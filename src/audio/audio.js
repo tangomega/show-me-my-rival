@@ -304,7 +304,7 @@
     if (name === 'type') { typeBlip(t, p, vol); return; }
     if (live >= (m[2] ? MAXV + 12 : MAXV)) return;
     v = voice(B[m[0]], vol * m[1]);
-    try { S[name](v, t, p, opts); } catch (e) { if (!v.s && v.n) vDone(v); oops(e); }
+    try { S[name](v, t, p, opts, H_API); } catch (e) { if (!v.s && v.n) vDone(v); oops(e); }
   }
 
   // ------------------------------------------------------------------ generated buffers
@@ -779,7 +779,7 @@
     }
     if (name) {
       c = newCue(name);
-      try { CUES[name](c, t); } catch (e) { dispose(c); c = null; oops(e); }
+      try { CUES[name](c, t, H_API); } catch (e) { dispose(c); c = null; oops(e); }
       if (c) {
         c.out.gain.setTargetAtTime(1, t, fade / 3); c.send.gain.setTargetAtTime(1, t, fade / 3);
         cue = c;
@@ -803,7 +803,24 @@
   function oops(e) { try { if (A.onerror) A.onerror(e); } catch (x) {} }   // dev hook; audio never throws into the game
   function safe(f) { return function (a, b) { try { return f(a, b); } catch (e) { oops(e); } }; }
 
-  function registerSfx(name, fn) { if (name && typeof fn === 'function') SFX[name] = fn; }
+  var H_API = {
+    D1: D1, D2: D2, D3: D3, D4: D4, H: H, X: X,
+    st: st, fq: fq, rnd: rnd, env: env,
+    osc: osc, noise: noise, biq: biq, trem: trem, metal: metal, fmBell: fmBell, voice: voice,
+    cg: cg, cf: cf, cbus: cbus, cosc: cosc, cnoise: cnoise, clfo: clfo, cseq: cseq,
+    grit: grit, mono: mono, mnote: mnote,
+    white: function () { return white; },
+    brown: function () { return brown; },
+    duck: function () { return duck; }
+  };
+
+  function registerSfx(name, fn, bus, trim, crit) {
+    if (!name || typeof fn !== 'function') return;
+    var b = typeof bus === 'number' ? clamp(bus | 0, 0, 3) : 2;
+    var tr = typeof trim === 'number' && isFinite(trim) && trim > 0 ? trim : 0.34;
+    S[name] = fn;
+    M[name] = [b, tr, crit ? 1 : 0];
+  }
   function registerMusic(name, fn) { if (name && typeof fn === 'function') CUES[name] = fn; }
 
   var A = R.Audio = {
@@ -818,7 +835,7 @@
     heartbeat: safe(heartbeat),// (bpm|0)
     registerSfx: registerSfx,
     registerMusic: registerMusic,
-    sfxNames: function () { return Object.keys(SFX); },
+    sfxNames: function () { return Object.keys(S); },
     musicNames: function () { return Object.keys(CUES); },
     _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm }; }
   };

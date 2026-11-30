@@ -780,6 +780,7 @@ function present(res, pm, coin) {
   const F = ['you ' + mname(pm).toUpperCase(), 'it ' + mname(rm).toUpperCase()];
   let head;
   if (res.clash) {
+    if (res.arcSurge) F.push((res.chargeAfter | 0) >= 3 ? 'ARC MAX!' : 'ARC +1!');
     if (hasEv(res.events, 'rupture')) {
       if (res.dmgP) F.push('you -' + res.dmgP);
       if (res.dmgR) F.push('it -' + res.dmgR);
@@ -791,6 +792,8 @@ function present(res, pm, coin) {
     const w = res.winner, ls = w === 'p' ? 'r' : 'p', dmg = ls === 'p' ? res.dmgP : res.dmgR;
     F.push(side(ls) + ' ' + (dmg > 0 ? '-' + dmg : '0'));
     if (res.hotWin) F.push('OVERCLOCK!');
+    if (res.groundWin && res.groundDmg > 0) F.push(res.groundDmg >= 3 ? 'GROUND SLAM!' : ('GROUND +' + (res.groundDmg | 0)));
+    else if (res.overload) F.push('OVERLOAD!');
     if (hasEv(res.events, 'overkill')) F.push(ui('overkill', 'OVERKILL'));
     if (res.guardBreak === ls) F.push(ui('guardBroken', 'GUARD BROKEN'));
     head = (w === 'p' ? 'You win the exchange' : 'It wins the exchange') + ': ' + dmg + ' damage to ' + (w === 'p' ? 'it' : 'you') +

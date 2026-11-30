@@ -832,6 +832,55 @@ T('relic_tuning_fork', () => {
   res = turn(d, 'F', 'G');
   eq(res.dmgR, 3, 'second Hot win: 2 + hot 1 = 3'); eq(d.p.hp, 16, 'no second heal'); ok(!boonFired(res, 'relic_tuning_fork'), 'no second event');
 });
+T('arc_flash', () => {
+  let d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['arc_flash']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 2 });
+  let res = turn(d, 'F', 'G');
+  eq(res.dmgR, 3, 'arc_flash +1 at charge 2 (2+1=3)'); ok(boonFired(res, 'arc_flash'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['arc_flash']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 1 });
+  res = turn(d, 'F', 'G');
+  eq(res.dmgR, 2, 'no arc_flash below charge 2'); ok(!boonFired(res, 'arc_flash'), 'no event');
+});
+T('surge_breaker', () => {
+  let d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['surge_breaker']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 0 });
+  let res = turn(d, 'F', 'S');
+  eq(d.p.status.fortify, 1, 'surge_breaker fortify 1 on 3+ dmg'); eq(d.charge, 2, 'Hot +1 and surge_breaker +1 = 2'); ok(boonFired(res, 'surge_breaker'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['surge_breaker']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 0 });
+  res = turn(d, 'S', 'G');
+  eq(d.p.status.fortify, 0, 'no fortify on 2 dmg'); ok(!boonFired(res, 'surge_breaker'), 'no event');
+});
+T('phantom_signal', () => {
+  let d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['phantom_signal']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 0 });
+  d.owner = 'r';
+  let res = turn(d, 'F', 'G');
+  eq(res.dmgR, 3, 'phantom_signal +1 when foe holds wire'); eq(d.charge, 1, '+1 Charge gained'); ok(boonFired(res, 'phantom_signal'), 'event');
+  d.owner = 'p';
+  res = turn(d, 'S', 'F');
+  eq(res.dmgR, 3, 'no bonus when player owns wire'); ok(!boonFired(res, 'phantom_signal'), 'no event');
+});
+T('tesla_coil', () => {
+  let d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['tesla_coil']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 2 });
+  let res = turn(d, 'G', 'S');
+  eq(d.r.status.bleed, 2, 'tesla_coil bleed 2 grounding at charge 2+'); ok(boonFired(res, 'tesla_coil'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['tesla_coil']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 1 });
+  res = turn(d, 'G', 'S');
+  eq(d.r.status.bleed, 0, 'no bleed below charge 2'); ok(!boonFired(res, 'tesla_coil'), 'no event');
+});
+T('phase_shift', () => {
+  let d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['phase_shift']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 2 });
+  let res = turn(d, 'F', 'G');
+  eq(res.dmgR, 4, 'phase_shift +2 on Cold win (2+2=4)'); eq(d.charge, 2, 'keeps Charge on Cold win'); ok(boonFired(res, 'phase_shift'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['phase_shift']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 2 });
+  res = turn(d, 'S', 'F');
+  eq(res.dmgR, 4, 'no bonus on Hot win (3+1=4)'); ok(!boonFired(res, 'phase_shift'), 'no event');
+});
+T('volt_siphon', () => {
+  let d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, []), r: C.newFighter(20, 15, ['volt_siphon']), hot: 'S', hotBonus: 1, startCharge: 2 });
+  let res = turn(d, 'G', 'F');
+  eq(d.r.hp, 16, 'volt_siphon heals 1 at charge 2+'); ok(boonFired(res, 'volt_siphon'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, []), r: C.newFighter(20, 15, ['volt_siphon']), hot: 'S', hotBonus: 1, startCharge: 1 });
+  res = turn(d, 'G', 'F');
+  eq(d.r.hp, 15, 'no heal below charge 2'); ok(!boonFired(res, 'volt_siphon'), 'no event');
+});
 
 (function () {
   let pass = 0, line = '';
@@ -2242,7 +2291,21 @@ section('10. Neon High (Hot Move, Boons, Circuit & Prism)');
     ok(R.Combat.callsOf(p3), 'Prism phase 3 calls shots');
     ok(RUN.cfg(run, p3).honesty > 0 && RUN.cfg(run, p3).honesty < 1, 'Prism phase 3 honesty strictly in (0,1)');
   }
-  console.log('  Neon High: Hot Move, rebound/rotate, payoff, 6 boons + 1 relic, 3 Amp tiers, 3-phase Prism verified');
+  // Capacitor Ground Discharge & Overload Surge priced accurately by payoff()
+  let dc = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, []), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, hotFocus: 0, startCharge: 3 });
+  const cpay = C.payoff(dc);
+  eq(cpay.F.S, -5, 'payoff prices Overload Hot Strike (3+1+1 = -5)');
+  eq(cpay.S.G, -5, 'payoff prices Ground Discharge at Charge 3 (2+3 = -5)');
+  eq(dc.charge, 3, 'payoff does not mutate duel.charge');
+  let cr = turn(dc, 'G', 'S');
+  eq(cr.dmgR, 5, 'Ground Discharge deals 2 + 3 = 5');
+  eq(cr.groundWin, 'p', 'groundWin set');
+  eq(dc.charge, 0, 'Ground Discharge empties capacitor');
+  eq(dc.p.status.fortify, 1, 'Max-charge Ground Slam grants fortify 1');
+  // Tier 4 (880V Arc Reactor) starts with Charge 1
+  const r4 = RUN.create(meta, { seed: 99, now: 1000, rival: 'neon', tier: 4, anyTier: true });
+  eq(RUN.startDuel(r4).charge, 1, '880V starts duel 1 with Charge 1');
+  console.log('  Neon High: Hot Move, Capacitor Ground/Overload, payoff, 12 boons + 1 relic, 4 Amp tiers, 3-phase Prism verified');
 })();
 
 // ================================================================== summary

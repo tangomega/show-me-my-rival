@@ -458,7 +458,12 @@
     if (!rv.isClassic && typeof rv.duelOpts === 'function') rv.duelOpts(opts, run, D);
     return opts;
   }
-  function healOf(run) { return Math.max(0, R.Run.HEAL - (stakeOf(run) >= 2 ? VT.healCut : 0)); }
+  function healOf(run) {
+    var rv = rivalDef(run);
+    var base = Math.max(0, R.Run.HEAL - (stakeOf(run) >= 2 ? VT.healCut : 0));
+    if (!rv.isClassic && typeof rv.healOf === 'function') return Math.max(0, Math.floor(num(rv.healOf(run, base), base)));
+    return base;
+  }
   function phaseHealOf(run, D) { return stakeOf(run) >= 5 ? 0 : (D && D.heal !== null && D.heal !== undefined ? D.heal : R.Run.PHASE2_HEAL); }
   function callsOn(run, n) { return stakeOf(run) >= 7 && n >= VT.callsFrom; }
   // The lights that are out for this run, in order: [{ k, id, name }].
@@ -609,6 +614,8 @@
       syncBleed(run);
     }
     syncCounters(run, meta);
+    var rvRec = rivalDef(run);
+    if (!rvRec.isClassic && typeof rvRec.onRecord === 'function') rvRec.onRecord(run, meta, result, sealed);
     run.pending = null;
     return sig;
   }

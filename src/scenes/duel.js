@@ -530,6 +530,7 @@
       sfx('clash_' + pm.toLowerCase());
       E.shake(1, 0.1); E.buzz(10);
       play(P, 'clash', 'once'); play(V, 'clash', 'once');
+      if (S.pr && typeof S.pr.onPresent === 'function') S.pr.onPresent(res, S, L, cx, cy, cx, floatText, sfx);
       slide(P, stepP - 5, 0.08); slide(V, -stepR + 5, 0.08);
       var rup = hasEv(res.events, 'rupture');
       if (rup) {
@@ -570,6 +571,7 @@
       else if (broke) { S.fx.burst('shard', lx - dir * 8, cy, 16); sfx('guard_break'); }
       else { S.fx.burst('spark', lx - dir * 6, cy, 8); sfx('hit'); }
       if (res.hotWin) { S.fx.burst('volt', lx, cy - 6, 12); sfx('volt', { pitch: res.hotWin === 'p' ? 1.15 : 0.9 }); floatText('OVERCLOCK!', cx, cy - 36, 31); }
+      if (S.pr && typeof S.pr.onPresent === 'function') S.pr.onPresent(res, S, L, cx, cy, lx, floatText, sfx);
       if (dmg > 0) {
         S.fx.burst('blood', lx, cy + 2, fin ? 14 : 6, { dir: dir > 0 ? 0 : Math.PI });
         floatText('-' + dmg, lx, headY(), 19, dmg >= 4);
@@ -779,12 +781,14 @@
         g.fillRect(110 + i * 6, y + 15, 4, 4);
       }
     }
-    // the Vigil (classic) or Voltage bars (Neon High) right of the ledger
+    // the Vigil (classic) or Voltage bars (custom rival tiers) right of the ledger
     if (S.neon) {
-      for (i = 0; i < 3; i++) {
-        var ax = 102 + i * 6, litA = i < S.amp;
-        g.fillStyle = hex(litA ? (i === 2 ? 31 : 28) : 4);
-        g.fillRect(ax, y + 26 - i, 4, 4 + i);
+      var tn = S.rvDef && Array.isArray(S.rvDef.tiers) ? Math.min(4, S.rvDef.tiers.length) : 3;
+      var step = tn > 3 ? 5 : 6;
+      for (i = 0; i < tn; i++) {
+        var ax = 101 + i * step, litA = i < S.amp;
+        g.fillStyle = hex(litA ? (i >= 3 ? 19 : i === 2 ? 31 : 28) : 4);
+        g.fillRect(ax, y + 27 - i, 3, 4 + i);
       }
     } else if (S.lights.length) {
       for (i = 0; i < 7; i++) {
@@ -968,6 +972,7 @@
       if (!S) return;
       var o = S.bgOpts, i;
       o.gutter = Math.max(S.gutter, S.deathblow ? 0.7 : 0); o.phase2 = S.phase2; o.floorY = L.floorY;
+      if (S.pr && typeof S.pr.updateBgOpts === 'function') S.pr.updateBgOpts(o, S.duel, S);
       R.Art.bg(g, 'cathedral', S.clock, o);
       if (S.hush) { g.fillStyle = hushPattern(g); g.fillRect(0, L.arenaY, 180, L.arenaH); }
       // loser of the moment is drawn first so the winner's blade overlaps
@@ -991,8 +996,8 @@
       if (S.called && S.input) R.Font.draw(g, S.calledText, PX, L.floorY - 84, 31, OPT_CS);
       // the stance is public: name it, so a loss is never a misread sprite
       if (S.input && S.tell) R.Font.draw(g, S.stanceText, 136, L.floorY - 96, MCOL[S.tell], OPT_CS);
-      // Neon High Overclock: public Hot Move indicator pill at top-center of arena
-      if (S.duel && S.duel.hot && !S.dying && !S.banner && !S.card) {
+      // Neon High Overclock: public Hot Move indicator pill at top-center of arena (skipped if rival draws its own)
+      if (S.duel && S.duel.hot && !S.dying && !S.banner && !S.card && !(S.pr && S.pr.customHotHud)) {
         var hy = L.arenaY + 8, hb = S.duel.hotBonus | 0;
         var hcol = (Math.floor(S.clock * 4) & 1) ? 31 : 28;
         g.fillStyle = hex(1); g.fillRect(36, hy, 108, 12);
