@@ -545,7 +545,14 @@
     relic_rusty_nail: { name: "Rusty Nail", flavor: "Pulled from a pew. It was holding a grudge." },
     relic_cracked_mirror: { name: "Cracked Mirror", flavor: "It shows two of you. Both look tense." },
     relic_dealers_thumb: { name: "Dealer's Thumb", flavor: "It was on the scale the whole time." },
-    relic_liars_coin: { name: "Liar's Coin", flavor: "Heads, true. Tails, false. It lands once a duel." }
+    relic_liars_coin: { name: "Liar's Coin", flavor: "Heads, true. Tails, false. It lands once a duel." },
+    live_wire: { name: "Live Wire", flavor: "Ride the Hot Move and keep the charge rolling." },
+    ground_fault: { name: "Ground Fault", flavor: "Bait the glow, catch the surge, turn it back." },
+    feedback_loop: { name: "Feedback Loop", flavor: "Meet on the live wire and hear the whole nave ring." },
+    prism_counter: { name: "Prism Break", flavor: "Crack a glowing bluff and drink the spark." },
+    static_cloak: { name: "Static Cloak", flavor: "Cold blows fizzle out. Only the Hot Move cuts deep." },
+    short_circuit: { name: "Short Circuit", flavor: "A live-wire hit leaves stinging arcs behind." },
+    relic_tuning_fork: { name: "Tuning Fork", flavor: "Hum on Neon's frequency and strike first." }
   };
 
   // ------------------------------------------------------------------ unlocks
@@ -574,7 +581,8 @@
     broken_15: { name: "Cracked", how: "Have your guard broken 15 times. Easy." },
     drafts_12: { name: "Collector", how: "Draft 12 boons. Choose badly; I enjoy it." },
     lies_15: { name: "Skeptic", how: "Beat 15 of my lying stances. Doubt me." },
-    runs_10: { name: "Regular", how: "Start 10 runs. You will. I know you." }
+    runs_10: { name: "Regular", how: "Start 10 runs. You will. I know you." },
+    neon_first_win: { name: "Overclocked", how: "Defeat Neon High at the Prism Altar." }
   };
 
   // ------------------------------------------------------------------ cosmetics, places, rules
@@ -584,17 +592,20 @@
     mourner: { name: "The Mourner", line: "Worn for your fifteen funerals. Black suits me." },
     jester: { name: "The Jester", line: "For the one who died in the doorway." },
     kintsugi: { name: "Kintsugi", line: "You broke it twice. I mended it in gold. Out of spite." },
-    blank: { name: "The Blank", line: "You gave me nothing to read. So I wear nothing." }
+    blank: { name: "The Blank", line: "You gave me nothing to read. So I wear nothing." },
+    neon: { name: "Neon Visor", line: "Prism glass and witchfire. Built for high voltage." }
   };
 
   var ARENAS = {
     cathedral: { name: "The Cathedral", line: "No roof, many candles. It's home." },
     blood_moon: { name: "Blood Moon", line: "Ten runs in, I had the moon repainted." },
-    pale_dawn: { name: "Pale Dawn", line: "Morning, after three defeats. I didn't order it." }
+    pale_dawn: { name: "Pale Dawn", line: "Morning, after three defeats. I didn't order it." },
+    neon_nave: { name: "Neon Nave", line: "Ultraviolet stone and electric witchfire candles." }
   };
 
   // Duel n is DUEL_NAMES[n - 1]; index 7 is phase 2 of the final duel.
   var DUEL_NAMES = ["The Nave", "Vespers", "The Leak", "Draught", "The Wake", "Blood Moon", "The Altar", "The Unmasked"];
+  var NEON_DUEL_NAMES = ["The Arcade", "Static", "Flicker", "Feedback", "Surge", "Blackout", "The Prism", "Overclock"];
 
   var RULES = {
     embers: { name: "EMBERS", line: "Tension never falls below one pip." },
@@ -609,7 +620,25 @@
     bell_3: { name: "LAUDS", line: "Every exchange is a Deathblow." },
     borrower: { name: "THE BORROWER", line: "It holds a copy of your boons." },
     likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
-    reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." }
+    reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
+    neon_showman: { name: "THE SHOWMAN", line: "Hot Move deals +1. Hot wins grant Focus." },
+    neon_overclock: { name: "OVERCLOCK", line: "Hot Move deals +2. Tension stays at 1+." },
+    neon_voltage: { name: "HIGH VOLTAGE", line: "Tension 2+. It calls your move aloud." }
+  };
+
+  // Neon High setup / Amp tier copy.
+  var NEON = {
+    name: "NEON HIGH",
+    sub: "OVERCLOCK DUELS · HOT MOVE",
+    remembers: "Neon remembers {runs} of you.",
+    circuitTitle: "THE CIRCUIT",
+    ampLocked: "Beat Neon High once to unlock 440V.",
+    ampUnlocked: "440V High Voltage is live!",
+    amps: {
+      amp_100: { name: "100V · Live Wire", rule: "Hot Move deals +1 for both. Loser's move turns Hot.", line: "Standard voltage. Ride the glow or bait my greed." },
+      amp_220: { name: "220V · Overdrive", rule: "Hot Move deals +2. Tension 1+ from duel 4. +1 HP late.", line: "Double the spark, half the mercy. High risk, high reward." },
+      amp_440: { name: "440V · High Voltage", rule: "Hot Move +2 and Focus 1. Called Shot from duel 5.", line: "Full wattage. I arrive armed and read you out loud." }
+    }
   };
 
   // The faces it can wear in the final duel (keys are R.Run.BOSSES ids).
@@ -724,9 +753,11 @@
   T.masks = MASKS;
   T.arenas = ARENAS;
   T.duelNames = DUEL_NAMES;
+  T.neonDuelNames = NEON_DUEL_NAMES;
   T.rules = RULES;
   T.vigil = VIGIL;
   T.bosses = BOSSES;
+  T.neon = NEON;
   T.ui = Object.assign({}, T.ui || {}, UI);
   if (T.taunts) T.taunts.dossier_headers = flatHeaders;   // the section-16 category name
 

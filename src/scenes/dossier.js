@@ -87,6 +87,12 @@
         add({ t: 'rec', h: 10 + ls.length * 9 + 5, label: String(rows[i].label || ''), value: String(rows[i].value || ''), lines: ls });
       }
     }
+    if (S.neon && G.meta && G.meta.neon) {
+      var nm = G.meta.neon;
+      head('NEON CIRCUIT');
+      add({ t: 'rec', h: 15, label: 'RUNS / WINS', value: (nm.runs | 0) + ' / ' + (nm.wins | 0), lines: [] });
+      add({ t: 'rec', h: 15, label: 'BEST VOLTAGE', value: nm.bestAmp ? R.Run.ampDef(nm.bestAmp).label : 'NONE', lines: [] });
+    }
     S.contentH += 8;
   }
 
@@ -154,11 +160,11 @@
   var scene = {
     enter: function (args) {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var i;
+      var i, isNeon = G.run ? R.Run.isNeon(G.run) : (G.selectedRival && G.selectedRival() === 'neon');
       S = {
-        clock: 0, from: (args && args.from) || 'title', leaving: false,
+        clock: 0, from: (args && args.from) || 'title', leaving: false, neon: isNeon,
         top: 0, bottom: 320, viewTop: 0, viewH: 0, contentH: 0, items: [], note: '',
-        title: K.ui('dossier', 'DOSSIER'),
+        title: isNeon ? 'NEON DOSSIER' : K.ui('dossier', 'DOSSIER'),
         scroll: K.scroll(),
         bBack: K.Button(40, 0, 100, 36, K.ui('back', 'BACK')),
         btns: null

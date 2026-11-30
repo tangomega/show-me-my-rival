@@ -51,6 +51,30 @@
   var VARIANTS = ['nave', 'vespers', 'leak', 'draught', 'wake', 'bloodmoon', 'altar'];
   var RARITIES = ['common', 'uncommon', 'rare'];
 
+  // Selectable rivals: 'classic' (the original) and 'neon' (Neon High — Overclock / Hot Move duelist).
+  var RIVALS = [
+    { id: 'classic', name: 'The Original' },
+    { id: 'neon', name: 'Neon High' }
+  ];
+  // Neon High Voltage tiers (risk-reward run modifiers). 100V and 220V are open immediately; 440V unlocks on a Neon win.
+  var AMPS = [
+    { k: 1, id: 'amp_100', label: '100V', name: 'Live Wire', hotBonus: 1, hotFocus: 0, floorFrom: 0, hpFrom: 0, callsFrom: 0, headStart: false },
+    { k: 2, id: 'amp_220', label: '220V', name: 'Overdrive', hotBonus: 2, hotFocus: 0, floorFrom: 4, hpFrom: 5, callsFrom: 0, headStart: false },
+    { k: 3, id: 'amp_440', label: '440V', name: 'High Voltage', hotBonus: 2, hotFocus: 1, floorFrom: 4, hpFrom: 5, callsFrom: 5, headStart: true }
+  ];
+  var AMP_MAX = AMPS.length;
+  var NEON_NAMES = ['The Arcade', 'Static', 'Flicker', 'Feedback', 'Surge', 'Blackout', 'The Prism'];
+  var NEON_HP = [6, 7, 8, 9, 9, 10, 6];
+  var NEON_EXPLOIT = [0.35, 0.55, 0.70, 0.80, 0.90, 0.96, 1.00];
+  var NEON_HONESTY = [0.90, 0.82, 0.72, 0.62, 0.52, 0.42, 0.38];
+  var NEON_BOSS = {
+    id: 'neon_prism', name: 'Neon High', phases: [
+      { name: 'The Showman', hp: 6, exploit: 0.92, honesty: 0.40, hotBonus: 1, innate: ['live_wire'], who: 'neon', mask: 'neon', arena: 'neon_nave', music: 'neon_boss', cards: ['neon_showman'] },
+      { name: 'Overclock', hp: 5, heal: 3, exploit: 0.98, honesty: 0.36, floor: 1, hotBonus: 2, who: 'neon2', mask: 'neon', arena: 'neon_nave', witch: true, music: 'neon_boss2', change: 'shatter', cards: ['neon_overclock'] },
+      { name: 'High Voltage', hp: 5, heal: 3, exploit: 1.00, honesty: 0.34, floor: 2, calls: true, hotBonus: 2, who: 'neon2', mask: 'neon', arena: 'neon_nave', witch: true, music: 'neon_boss2', change: 'swap', cards: ['neon_voltage'] }
+    ]
+  };
+
   function tau(e) { return Math.round((1.2 - 0.9 * e) * 100) / 100; }   // display copy of R.Brain.K.TAU_BASE - TAU_SLOPE * e
 
   var DUELS = [null];
@@ -131,11 +155,18 @@
       // max: lights the player has earned the right to put out. sel: how many they choose to. wins[s]: wins with s out.
       vigil: { max: 0, sel: 0, wins: [0, 0, 0, 0, 0, 0, 0, 0] },
       // max: how many faces (BOSSES, in order) have been earned. wins: { id: n }. last: the face of the previous run.
-      bosses: { max: 1, wins: {}, last: null }
+      bosses: { max: 1, wins: {}, last: null },
+      // Neon High progression: runs, wins, deaths, bestDuel, unlocked Amp tier (starts at 2 so 100V & 220V are live).
+      neon: { runs: 0, wins: 0, deaths: 0, bestDuel: 0, ampMax: 2, ampSel: 1, ampWins: [0, 0, 0, 0] }
     };
   }
+  function rivalOf(run) { return run && run.rival === 'neon' ? 'neon' : 'classic'; }
+  function isNeon(run) { return rivalOf(run) === 'neon'; }
+  function clampAmp(v) { v = Math.floor(num(v, 1)); return v < 1 ? 1 : v > AMP_MAX ? AMP_MAX : v; }
+  function ampOf(run) { return isNeon(run) ? clampAmp(run.amp) : 0; }
+  function ampDef(k) { return AMPS[clampAmp(k) - 1] || AMPS[0]; }
   function bossIndex(id) { for (var i = 0; i < BOSSES.length; i++) if (BOSSES[i].id === id) return i; return -1; }
-  function bossOf(run) { var i = run ? bossIndex(run.boss) : -1; return BOSSES[i < 0 ? 0 : i]; }
+  function bossOf(run) { if (isNeon(run)) return NEON_BOSS; var i = run ? bossIndex(run.boss) : -1; return BOSSES[i < 0 ? 0 : i]; }
   function phaseCount(run) { return bossOf(run).phases.length; }
   function clampStake(v) { v = Math.floor(num(v, 0)); return v < 0 ? 0 : v > VIGIL_MAX ? VIGIL_MAX : v; }
   function stakeOf(run) { return run ? clampStake(run.stake) : 0; }
@@ -157,7 +188,10 @@
     var d = isObj(run.duel) ? run.duel : null, ph = run.phase, atAltar = run.duelN === 7 && run.stage === 'duel';
     if (typeof ph !== 'number' || !isFinite(ph)) ph = d && typeof d.phase === 'number' && isFinite(d.phase) ? d.phase : 1;
     run.phase = Math.max(1, Math.floor(ph));
-    if (run.boss !== undefined && run.boss !== null && bossIndex(run.boss) < 0) {
+    if (isNeon(run)) {
+      run.boss = NEON_BOSS.id;
+      run.amp = clampAmp(run.amp);
+    } else if (run.boss !== undefined && run.boss !== null && bossIndex(run.boss) < 0) {
       var bs = meta.bosses, faces = [], fi;
       for (fi = 0; fi < bs.max; fi++) faces.push(BOSSES[fi].id);
       run.boss = faces[R.RNG.create((num(run.seed, 0) ^ 0x7f4a7c15) >>> 0).int(faces.length)];
@@ -209,6 +243,17 @@
     bs.max = Math.max(1, Math.min(BOSSES.length, Math.floor(Math.max(num(bs.max, 1), hiOf(bs.hi)))));
     if (!bs.wins || typeof bs.wins !== 'object') bs.wins = {};
     if (bossIndex(bs.last) < 0) bs.last = null;
+    var ne = meta.neon;
+    if (!ne || typeof ne !== 'object') ne = meta.neon = d.neon;
+    ne.runs = Math.max(0, Math.floor(num(ne.runs, 0)));
+    ne.wins = Math.max(0, Math.floor(num(ne.wins, 0)));
+    ne.deaths = Math.max(0, Math.floor(num(ne.deaths, 0)));
+    ne.bestDuel = Math.max(0, Math.min(8, Math.floor(num(ne.bestDuel, 0))));
+    ne.ampMax = Math.max(2, Math.min(AMP_MAX, Math.floor(num(ne.ampMax, 2))));
+    ne.ampSel = Math.min(clampAmp(ne.ampSel), ne.ampMax);
+    if (!Array.isArray(ne.ampWins)) ne.ampWins = [0, 0, 0, 0];
+    for (k = 0; k <= AMP_MAX; k++) ne.ampWins[k] = Math.max(0, Math.floor(num(ne.ampWins[k], 0)));
+    ne.ampWins.length = AMP_MAX + 1;
     return meta;
   }
 
@@ -231,17 +276,21 @@
     return s;
   }
 
-  function relics(meta) {
+  function relics(meta, rivalId) {
     meta = repair(meta);
-    return R.Boons.list.filter(function (b) { return b.relic && (!b.unlock || meta.unlocked[b.unlock]); });
+    var rv = rivalId === 'neon' ? 'neon' : 'classic';
+    return R.Boons.list.filter(function (b) {
+      return b.relic && (!b.unlock || meta.unlocked[b.unlock]) && (!b.rival || b.rival === rv);
+    });
   }
 
   // Draftable boons for a side ('p' | 'r'): never relics, only unlocked ones.
-  function pool(meta, side) {
+  function pool(meta, side, rivalId) {
     meta = repair(meta);
     var who = side === 'r' ? 'rival' : 'player';
+    var rv = rivalId === 'neon' ? 'neon' : 'classic';
     return R.Boons.list.filter(function (b) {
-      return !b.relic && (b.who === 'both' || b.who === who) && (!b.unlock || meta.unlocked[b.unlock]);
+      return !b.relic && (b.who === 'both' || b.who === who) && (!b.unlock || meta.unlocked[b.unlock]) && (!b.rival || b.rival === rv);
     });
   }
 
@@ -258,15 +307,19 @@
     mem.lastPlayed = now;
     if (mem.bestDuel < 1) mem.bestDuel = 1;
 
+    var rival = o.rival === 'neon' ? 'neon' : 'classic';
     var relicId = null;
     if (o.relicId) {
-      var owned = relics(meta);
+      var owned = relics(meta, rival);
       for (var i = 0; i < owned.length; i++) if (owned[i].id === o.relicId) relicId = o.relicId;
     }
     var seed = num(o.seed, 1) >>> 0;
     var maxHp = R.Run.PLAYER_MAX_HP;
-    var stake = clampStake(o.stake);
-    if (!o.anyStake && stake > meta.vigil.max) stake = meta.vigil.max;      // only earned lights (the sim passes anyStake)
+    var stake = rival === 'neon' ? 0 : clampStake(o.stake);
+    if (rival !== 'neon' && !o.anyStake && stake > meta.vigil.max) stake = meta.vigil.max;      // only earned lights (the sim passes anyStake)
+    var amp = rival === 'neon' ? clampAmp(o.amp !== undefined ? o.amp : meta.neon.ampSel) : 0;
+    if (rival === 'neon' && !o.anyAmp && amp > meta.neon.ampMax) amp = meta.neon.ampMax;
+    if (rival === 'neon') meta.neon.runs++;
     var run = {
       seed: seed,
       rngState: (seed ^ 0x51ed270b) >>> 0,
@@ -280,21 +333,25 @@
       runNo: mem.runs,                         // extra: this run's ordinal
       daysAway: days,                          // extra: days since the previous visit (for brain.beginRun)
       finished: null,
+      rival: rival,                            // 'classic' | 'neon'
+      amp: amp,                                // Neon High voltage tier (1..3), 0 for classic
       stake: stake,                            // the Vigil: how many lights are out for this run
-      rivalHead: null,                         // The Empty Hand: the boon the Rival walked in with
-      boss: BOSSES[0].id,                      // the face it will wear in duel 7
+      rivalHead: null,                         // The Empty Hand / 440V: the boon the Rival walked in with
+      boss: rival === 'neon' ? NEON_BOSS.id : BOSSES[0].id,   // the face it will wear in duel 7
       req: R.Run.RULES                         // the rules it is made under: a build below them parks it
     };
-    // Which face: any earned one, but not the one from the previous run (its own stream: the run's rng is untouched).
-    var bs = meta.bosses, bi = bossIndex(o.boss);
-    if (bi >= 0 && (o.anyBoss || bi < bs.max)) run.boss = BOSSES[bi].id;
-    else if (bs.max >= 2) {
-      var faces = [], fi;
-      for (fi = 0; fi < bs.max; fi++) if (BOSSES[fi].id !== bs.last) faces.push(BOSSES[fi].id);
-      run.boss = faces[R.RNG.create((seed ^ 0x7f4a7c15) >>> 0).int(faces.length)];
+    if (rival !== 'neon') {
+      // Which face: any earned one, but not the one from the previous run (its own stream: the run's rng is untouched).
+      var bs = meta.bosses, bi = bossIndex(o.boss);
+      if (bi >= 0 && (o.anyBoss || bi < bs.max)) run.boss = BOSSES[bi].id;
+      else if (bs.max >= 2) {
+        var faces = [], fi;
+        for (fi = 0; fi < bs.max; fi++) if (BOSSES[fi].id !== bs.last) faces.push(BOSSES[fi].id);
+        run.boss = faces[R.RNG.create((seed ^ 0x7f4a7c15) >>> 0).int(faces.length)];
+      }
+      bs.last = run.boss;
     }
-    bs.last = run.boss;
-    if (stake >= 4) {                          // The Empty Hand: it drafts once before duel 1 (bonfire-1 odds)
+    if (stake >= 4 || (rival === 'neon' && ampDef(amp).headStart)) {    // The Empty Hand / 440V: drafts once before duel 1
       var rng = rngOf(run);
       var head = rivalDraft(run, meta, o.dossier || null, rng);
       run.rngState = rng.state();
@@ -313,30 +370,50 @@
     var def = b.phases[k - 1], base = k === 1 ? D[7] : D.phase2;
     return { def: def, base: base, k: k, hp: num(def.hp, base.rivalHp), exploit: num(def.exploit, base.exploit), honesty: num(def.honesty, base.honesty) };
   }
-  // Everything a fight needs to know about itself: the numbers (after the Vigil) and, in duel 7, the phase's rules and look.
+  // Everything a fight needs to know about itself: the numbers (after the Vigil / Neon Amp) and, in duel 7, the phase's rules and look.
   function cfg(run, duel) {
-    var D = R.Run.DUELS, s = stakeOf(run);
+    var D = R.Run.DUELS, s = stakeOf(run), neon = isNeon(run);
     var n = duel ? duel.n : run.duelN, fin = n >= 7;
     var row = fin ? finalRow(run, duel ? duel.phase : run.phase) : null;
     var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
-    var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
-    if (s >= 1) {                                // one step early: the next duel's (or phase's) numbers
-      var next = !fin ? (n < 6 ? D[n + 1] : finalRow(run, 1)) : (k < count ? finalRow(run, k + 1) : null);
-      if (next) {
-        ex = next.exploit;
-        if (s >= 3) ho = fin ? (ho + next.honesty) / 2 : next.honesty;
+    var hp = fin ? row.hp : (neon ? NEON_HP[n - 1] : base.rivalHp);
+    var ex = fin ? row.exploit : (neon ? NEON_EXPLOIT[n - 1] : base.exploit);
+    var ho = fin ? row.honesty : (neon ? NEON_HONESTY[n - 1] : base.honesty);
+    var floor = def ? num(def.floor, 0) : 0;
+    var calls = !!(def && def.calls);
+    var hot = null, hotBonus = 0, hotFocus = 0;
+    if (neon) {
+      var amp = ampDef(ampOf(run));
+      hot = 'S';
+      hotBonus = Math.max(amp.hotBonus, def ? num(def.hotBonus, 1) : 1);
+      hotFocus = amp.hotFocus;
+      if (amp.floorFrom > 0 && n >= amp.floorFrom && floor < 1) floor = 1;
+      if (amp.hpFrom > 0 && n >= amp.hpFrom) hp += 1;
+      if (amp.callsFrom > 0 && n >= amp.callsFrom) calls = true;
+    } else {
+      if (s >= 1) {                                // one step early: the next duel's (or phase's) numbers
+        var next = !fin ? (n < 6 ? D[n + 1] : finalRow(run, 1)) : (k < count ? finalRow(run, k + 1) : null);
+        if (next) {
+          ex = next.exploit;
+          if (s >= 3) ho = fin ? (ho + next.honesty) / 2 : next.honesty;
+        }
       }
+      if (s >= 6) hp += VT.hp;
     }
-    if (s >= 6) hp += VT.hp;
     return {
-      n: base.n, name: (def && def.name) || base.name, rivalHp: hp, exploit: ex, honesty: ho, tau: tau(ex),
+      n: base.n, name: (def && def.name) || (neon ? NEON_NAMES[n - 1] : base.name), rivalHp: hp, exploit: ex, honesty: ho, tau: tau(ex),
       rivalBoons: base.rivalBoons, variant: base.variant,
       phase: k, phases: count, last: !fin || k >= count,
-      floor: def ? num(def.floor, 0) : 0, calls: !!(def && def.calls), stance: (def && def.stance) || null, mimic: !!(def && def.mimic),
+      floor: floor, calls: calls, stance: (def && def.stance) || null, mimic: !!(def && def.mimic),
+      hot: hot, hotBonus: hotBonus, hotFocus: hotFocus,
       innate: (def && def.innate) || null, fortify: def ? num(def.fortify, 0) : 0, copyBoons: !!(def && def.copyBoons),
       heal: def && typeof def.heal === 'number' ? def.heal : null,
-      who: (def && def.who) || 'rival', mask: (def && def.mask) || null, arena: (def && def.arena) || null, witch: !!(def && def.witch),
-      music: (def && def.music) || (fin ? 'boss' : 'drone'), change: (def && def.change) || null, cards: (def && def.cards) || null
+      who: (def && def.who) || (neon ? 'neon' : 'rival'),
+      mask: (def && def.mask) || (neon ? 'neon' : null),
+      arena: (def && def.arena) || (neon ? 'neon_nave' : null),
+      witch: !!(def && def.witch),
+      music: (def && def.music) || (neon ? (fin ? 'neon_boss' : 'neon_drone') : (fin ? 'boss' : 'drone')),
+      change: (def && def.change) || null, cards: (def && def.cards) || null
     };
   }
   // The Rival's fighter for a fight: its drafted boons plus whatever this phase lends it.
@@ -354,7 +431,10 @@
     return r;
   }
   function duelOpts(run, D, n, k, p, r) {
-    return { n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls || callsOn(run, n), stance: D.stance, mimic: D.mimic };
+    return {
+      n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls || callsOn(run, n),
+      stance: D.stance, mimic: D.mimic, hot: D.hot, hotBonus: D.hotBonus, hotFocus: D.hotFocus
+    };
   }
   function healOf(run) { return Math.max(0, R.Run.HEAL - (stakeOf(run) >= 2 ? VT.healCut : 0)); }
   function phaseHealOf(run, D) { return stakeOf(run) >= 5 ? 0 : (D && D.heal !== null && D.heal !== undefined ? D.heal : R.Run.PHASE2_HEAL); }
@@ -596,13 +676,13 @@
     ['S', 'S', { thorned_guard: 4, coiled_riposte: 2.5, stone_patience: 2, mourning_veil: 2 }],
     ['F', 'F', { serrated_edge: 3, iron_oath: 4, first_blood: 2, headsman: 2 }],
     ['repeat', 'repeat', { no_encores: 4, sealing_wax: 2.5 }],
-    ['predictable', 'predictable', { hungry_mask: 4 }],
-    ['trust', 'trust', { painted_smile: 3 }],
-    ['TEN', 'tags', { ash_veil: 3, deathblow_creed: 2 }],
-    ['TRK', 'tags', { iron_oath: 4 }],
+    ['predictable', 'predictable', { hungry_mask: 4, short_circuit: 2.5 }],
+    ['trust', 'trust', { painted_smile: 3, live_wire: 2 }],
+    ['TEN', 'tags', { ash_veil: 3, deathblow_creed: 2, ground_fault: 2.5, feedback_loop: 2 }],
+    ['TRK', 'tags', { iron_oath: 4, static_cloak: 2 }],
     ['BLD', 'tags', { carrion_comfort: 0.5, vampires_curtsy: 2 }],
-    ['RIP', 'tags', { turtle_cracker: 3, long_con: 2 }],
-    ['lowHp', null, { headsman: 3, salt_the_wound: 1.5 }]
+    ['RIP', 'tags', { turtle_cracker: 3, long_con: 2, live_wire: 2 }],
+    ['lowHp', null, { headsman: 3, salt_the_wound: 1.5, short_circuit: 2 }]
   ];
 
   function counterFor(id, ev) {
@@ -623,7 +703,7 @@
   function rivalDraft(run, meta, dossier, rng) {
     var bonfire = run.duelN;
     var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
-    var avail = pool(meta, 'r').filter(function (b) {
+    var avail = pool(meta, 'r', rivalOf(run)).filter(function (b) {
       if (has(run.rBoons, b.id) || has(run.pBoons, b.id)) return false;
       if (b.id === 'spare_mask' && bonfire >= 6) return false;      // cannot trigger in duel 7
       return true;
@@ -649,7 +729,7 @@
       b = byId(run.pBoons[i]);
       if (b && b.hooks.onDraft) b.hooks.onDraft(x);
     }
-    var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
+    var avail = pool(meta, 'p', rivalOf(run)).filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
     var out = drawN(avail, x.size, weights, rng, true);
     // From bonfire 2: at least one choice shares a tag with something the player owns
     if (bonfire >= 2 && out.length) {
@@ -796,6 +876,10 @@
       function (m) { return m.counters.liesCaught >= 15; });
     unlock('runs_10', 'arena', 'blood_moon', 'Blood Moon', 'Start 10 runs.',
       function (m) { return mem(m).runs >= 10; });
+    c = function (m) { return !!(m.neon && m.neon.wins >= 1); };
+    unlock('neon_first_win', 'relic', 'relic_tuning_fork', boonName('relic_tuning_fork'), 'Beat Neon High.', c);
+    unlock('neon_first_win', 'mask', 'neon', 'Neon Visor', 'Beat Neon High.', c);
+    unlock('neon_first_win', 'arena', 'neon_nave', 'Neon Nave', 'Beat Neon High.', c);
   })();
 
   function entriesFor(ids) {
@@ -806,8 +890,8 @@
   // The caller sets run.stats.score = brain.runScore() first. Safe to call twice.
   function finish(run, meta, now) {
     meta = repair(meta);
-    var s = statsOf(run), m = meta.memory, i, u;
-    if (run.finished) return { unlocks: entriesFor(run.finished.unlocks || []), firstWin: !!run.finished.firstWin, light: run.finished.light || 0, face: run.finished.face || null };
+    var s = statsOf(run), m = meta.memory, i, u, neon = isNeon(run);
+    if (run.finished) return { unlocks: entriesFor(run.finished.unlocks || []), firstWin: !!run.finished.firstWin, light: run.finished.light || 0, face: run.finished.face || null, amp: run.finished.amp || 0 };
     now = num(now, m.lastPlayed);
 
     closeSegment(run, run.stage === 'won' ? 'p' : (run.stage === 'dead' ? 'r' : null));
@@ -819,6 +903,11 @@
     var outcome = { won: won, died: died, duel: reached, score: score };
 
     if (reached > m.bestDuel) m.bestDuel = reached;
+    if (neon) {
+      if (reached > meta.neon.bestDuel) meta.neon.bestDuel = reached;
+      if (won) meta.neon.wins++;
+      else if (died) meta.neon.deaths++;
+    }
     if (won) {
       m.wins++;
       m.streakW++;
@@ -856,23 +945,31 @@
     }
     for (i = 0; i < ids.length; i++) meta.unlocked[ids[i]] = true;
 
-    // The Vigil: a win with every earned light out earns the next one. light = its number (1..7), or 0.
-    var light = 0, vg = meta.vigil, st = stakeOf(run);
-    if (won) {
-      vg.wins[st]++;
-      if (st >= vg.max && vg.max < VIGIL_MAX) { vg.max = st + 1; light = vg.max; vg.hi = Math.max(hiOf(vg.hi), vg.max); }
-    }
-
-    // The faces: beating the newest earned face earns the next. face = its id, or null.
-    var face = null, bs = meta.bosses, bx = bossIndex(bossOf(run).id);
-    if (won) {
-      bs.wins[BOSSES[bx].id] = num(bs.wins[BOSSES[bx].id], 0) + 1;
-      if (bx === bs.max - 1 && bs.max < BOSSES.length) { bs.max++; face = BOSSES[bs.max - 1].id; bs.hi = Math.max(hiOf(bs.hi), bs.max); }
+    var light = 0, face = null, ampUnlocked = 0;
+    if (neon) {
+      var ak = ampOf(run);
+      if (won && ak >= 1 && ak <= AMP_MAX) {
+        meta.neon.ampWins[ak] = num(meta.neon.ampWins[ak], 0) + 1;
+        if (meta.neon.ampMax < AMP_MAX) { meta.neon.ampMax = AMP_MAX; ampUnlocked = AMP_MAX; }
+      }
+    } else {
+      // The Vigil: a win with every earned light out earns the next one. light = its number (1..7), or 0.
+      var vg = meta.vigil, st = stakeOf(run);
+      if (won) {
+        vg.wins[st]++;
+        if (st >= vg.max && vg.max < VIGIL_MAX) { vg.max = st + 1; light = vg.max; vg.hi = Math.max(hiOf(vg.hi), vg.max); }
+      }
+      // The faces: beating the newest earned face earns the next. face = its id, or null.
+      var bs = meta.bosses, bx = bossIndex(bossOf(run).id);
+      if (won && bx >= 0) {
+        bs.wins[BOSSES[bx].id] = num(bs.wins[BOSSES[bx].id], 0) + 1;
+        if (bx === bs.max - 1 && bs.max < BOSSES.length) { bs.max++; face = BOSSES[bs.max - 1].id; bs.hi = Math.max(hiOf(bs.hi), bs.max); }
+      }
     }
 
     var firstWin = won && m.wins === 1;
-    run.finished = { unlocks: ids, firstWin: firstWin, outcome: outcome, light: light, face: face };
-    return { unlocks: entriesFor(ids), firstWin: firstWin, light: light, face: face };
+    run.finished = { unlocks: ids, firstWin: firstWin, outcome: outcome, light: light, face: face, amp: ampUnlocked };
+    return { unlocks: entriesFor(ids), firstWin: firstWin, light: light, face: face, amp: ampUnlocked };
   }
 
   R.Run = {
@@ -883,7 +980,14 @@
     UNLOCKS: UNLOCKS,
     VIGIL: VIGIL,
     BOSSES: BOSSES,
+    RIVALS: RIVALS,
+    AMPS: AMPS,
+    NEON_BOSS: NEON_BOSS,
     RULES: RULES,
+    rivalOf: rivalOf,
+    isNeon: isNeon,
+    ampOf: ampOf,
+    ampDef: ampDef,
     bossIndex: bossIndex,
     bossOf: bossOf,
     phaseCount: phaseCount,

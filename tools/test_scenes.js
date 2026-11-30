@@ -23,9 +23,9 @@ function fin(...a) { return a.every(v => typeof v === 'number' && isFinite(v)); 
 // ---------------------------------------------------------------------------------------------- recorders
 const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big mini_S mini_G mini_F st_guardBroken st_bleed st_fortify st_focus st_sealed ' +
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
-  'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
-const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
-const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits']);
+  'title_mask title_mask_neon logo bonfire_player bonfire_rival bonfire_neon lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank mask_neon').split(' '));
+const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember volt'.split(' '));
+const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'neon_drone', 'neon_boss', 'neon_boss2']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
 const rec = { panels: [], buttons: [], texts: 0, sfx: [], music: [], muted: null, commits: 0 };
@@ -177,6 +177,8 @@ function mkGame() {
     rng: R.RNG.create(101), crng: R.RNG.create(202), days: 0, last: null,
     calls: [], exit: null, saves: 0,
     hasRun() { return !!game.run; },
+    selectedRival() { const st = R.Save && R.Save.data && R.Save.data.settings; return st && st.rival === 'neon' ? 'neon' : 'classic'; },
+    selectRival(id) { const r = id === 'neon' ? 'neon' : 'classic'; if (R.Save && R.Save.data && R.Save.data.settings) { R.Save.data.settings.rival = r; R.Save.commit(); } },
     startFlow() { game.calls.push(['startFlow']); game.exit = 'startFlow'; },
     newRun(id) { game.calls.push(['newRun', id]); game.exit = 'newRun'; },
     resume() { game.calls.push(['resume']); game.exit = 'resume'; },
@@ -196,6 +198,7 @@ function mkGame() {
   };
   R.Game = G = game;
   R.Save.init(null);
+  R.Save.reset();
   if (R.Text.resetTaunts) R.Text.resetTaunts();
   return game;
 }
@@ -298,15 +301,19 @@ function staticChecks() {
 
 // ---------------------------------------------------------------------------------------------- scenarios
 function sTitle() {
-  // fresh save: minimal, the whole screen begins
+  // fresh save: rival selector + BEGIN, tap anywhere begins
   mkGame(); enter('title'); frames(30);
-  ok(rec.buttons.length === 1 && /BEGIN/.test(rec.buttons[0].label), 'first launch should show only BEGIN, got ' + rec.buttons.map(b => b.label));
+  ok(rec.buttons.length === 3 && !!btn('ORIGINAL') && !!btn('NEON HIGH') && !!btn(/BEGIN/), 'first launch should show ORIGINAL, NEON HIGH and BEGIN, got ' + rec.buttons.map(b => b.label));
   ok(rec.music.includes('title'), 'title music not requested');
+  tapBtn('NEON HIGH'); frames(5);
+  ok(G.selectedRival() === 'neon', 'tapping NEON HIGH selects neon rival');
+  tapBtn('ORIGINAL'); frames(5);
+  ok(G.selectedRival() === 'classic', 'tapping ORIGINAL selects classic rival');
   tap(20, E.safe.top + 30);
   ok(G.exit === 'startFlow', 'first launch: tap anywhere should begin');
   // returning player, no run
   mkGame(); G.meta.memory.runs = 7; G.meta.memory.deaths = 7; enter('title'); frames(600);
-  ok(rec.buttons.length === 4, 'returning title should have 4 buttons, has ' + rec.buttons.length);
+  ok(rec.buttons.length === 6, 'returning title should have 6 buttons, has ' + rec.buttons.length);
   for (const [label, scene] of [['DOSSIER', 'dossier'], ['UNLOCKS', 'unlocks'], ['SETTINGS', 'settings']]) {
     enter('title'); frames(5); tapBtn(label);
     const go = lastGo();
@@ -372,6 +379,17 @@ function sRelic() {
   enter('relic'); frames(3); tapBtn('BACK'); ok(lastGo() && lastGo().name === 'title', 'relic BACK -> title');
   mkGame(); G.meta.unlocked.first_death = true; enter('relic'); frames(30); fuzz(600, 9);
   if (G.exit === 'newRun') ok(G.calls[0][1] === null || G.calls[0][1] === 'relic_ashen_flask', 'fuzzed relic pick invalid');
+  // Neon High Circuit (100V / 220V / 440V) + Neon relic pool
+  mkGame(); unlockAll(); G.selectRival('neon');
+  const nRelics = R.Run.relics(G.meta, 'neon').map(b => b.id);
+  ok(nRelics.length === 7 && nRelics.includes('relic_tuning_fork'), 'expected 7 neon relics incl. tuning fork, got ' + nRelics.length);
+  enter('relic'); frames(10);
+  const ay = E.safe.top + 23 + 9;
+  tap(66 + 24, ay); frames(3); ok(G.meta.neon.ampSel === 2, 'neon 220V select, got ' + G.meta.neon.ampSel);
+  tap(122 + 24, ay); frames(3); ok(G.meta.neon.ampSel === 2, 'locked 440V must not select, got ' + G.meta.neon.ampSel);
+  G.meta.neon.ampMax = 3; enter('relic'); frames(3);
+  tap(122 + 24, ay); frames(3); ok(G.meta.neon.ampSel === 3, 'unlocked 440V select, got ' + G.meta.neon.ampSel);
+  tapBtn('CONFIRM'); ok(G.exit === 'newRun' && nRelics.includes(G.calls[0][1]), 'neon CONFIRM -> newRun');
 }
 
 function sBonfire() {
@@ -572,11 +590,11 @@ function sSettings() {
   mkGame(); unlockAll(); G.meta.seenCredits = true; enter('settings', { from: 'bonfire' }); frames(10);
   const pk = rec.buttons.filter(b => b.w === 172 && b.h === 24 && !b.label);
   const masks = new Set(), arenas = new Set(); c0 = rec.commits;
-  for (let i = 0; i < 5; i++) { tap(pk[0].x + 80, pk[0].y + 12); masks.add(R.Save.data.settings.mask); frames(3); }
-  for (let i = 0; i < 3; i++) { tap(pk[1].x + 80, pk[1].y + 12); arenas.add(R.Save.data.settings.arena); frames(3); }
-  ok(masks.size === 5 && R.Save.data.settings.mask === 'porcelain', 'mask cycle: ' + [...masks]);
-  ok(arenas.size === 3 && R.Save.data.settings.arena === 'cathedral', 'arena cycle: ' + [...arenas]);
-  ok(rec.commits === c0 + 8, 'every change commits (' + (rec.commits - c0) + ')');
+  for (let i = 0; i < 6; i++) { tap(pk[0].x + 80, pk[0].y + 12); masks.add(R.Save.data.settings.mask); frames(3); }
+  for (let i = 0; i < 4; i++) { tap(pk[1].x + 80, pk[1].y + 12); arenas.add(R.Save.data.settings.arena); frames(3); }
+  ok(masks.size === 6 && R.Save.data.settings.mask === 'porcelain', 'mask cycle: ' + [...masks]);
+  ok(arenas.size === 4 && R.Save.data.settings.arena === 'cathedral', 'arena cycle: ' + [...arenas]);
+  ok(rec.commits === c0 + 10, 'every change commits (' + (rec.commits - c0) + ')');
   // reset: a tap warns, a short hold cancels, a full hold erases
   const rb = btn('RESET SAVE'); ok(!!rb, 'RESET SAVE button');
   tap(rb.x + 50, rb.y + 10); frames(30); ok(!G.calls.length && !!btn('HOLD TO ERASE'), 'tap on reset only warns');

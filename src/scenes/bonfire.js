@@ -89,7 +89,7 @@
         S.rv.shown = true; S.rv.rise = 0;
         E.tween(S.rv, 'rise', 1, 0.45, 'out');
         K.sfx('rival_draft'); E.buzz(12);
-        S.fx.burst('ember', 90, L.floorY - 16, 8);
+        S.fx.burst(S.neon ? 'volt' : 'ember', 90, L.floorY - 16, 8);
         yield* wait(0.5);
         S.rv.text = true;
         yield* sayWait(rivalLine(), 1.3);
@@ -118,7 +118,7 @@
   function* leave(card) {
     var line = G.crng.chance(0.7) ? K.taunt('bonfire_player_pick', { boon: card.info.name }) : null;
     K.sfx('select'); E.buzz(15);
-    S.fx.burst('ember', card.x + (card.w >> 1), card.y + 8, 10);
+    S.fx.burst(S.neon ? 'volt' : 'ember', card.x + (card.w >> 1), card.y + 8, 10);
     S.typer.clear();
     yield 0.3;
     if (line) yield* sayWait(line, 1.2);
@@ -228,15 +228,16 @@
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var run = G.run, o = run && run.offer, mem = (G.meta && G.meta.memory) || {}, i, skip, key, next, names;
+      var run = G.run, o = run && run.offer, mem = (G.meta && G.meta.memory) || {}, i, skip, key, next, names, isNeon;
       if (!run || !o) { S = null; E.go('title'); return; }
+      isNeon = R.Run.isNeon(run);
       key = run.seed + ':' + (o.bonfire || run.duelN);
       skip = (memo.key === key && memo.step >= 1) || !!o.seen;
       next = (o.bonfire || run.duelN) + 1;
-      names = (R.Text && R.Text.duelNames) || [];
+      names = (R.Text && (isNeon ? R.Text.neonDuelNames : R.Text.duelNames)) || [];
       S = {
-        clock: 0, step: 0, tapped: false, key: key, offer: o,
-        firstEver: (mem.runs | 0) <= 1 && (mem.deaths | 0) === 0 && (mem.wins | 0) === 0 && (o.bonfire || run.duelN) === 1,
+        clock: 0, step: 0, tapped: false, key: key, offer: o, neon: isNeon,
+        firstEver: !isNeon && (mem.runs | 0) <= 1 && (mem.deaths | 0) === 0 && (mem.wins | 0) === 0 && (o.bonfire || run.duelN) === 1,
         cards: [], sel: -1, view: null, kind: '', note: '', noteCol: 7,
         pressCard: -1, pressPick: false, pressStrip: -1,
         rv: { info: o.rivalPick ? K.boonInfo(o.rivalPick, 48, 160) : null, desc: null, shown: false, text: false, rise: 0 },
@@ -245,7 +246,7 @@
         barOpts: { ticks: Math.max(1, run.pMaxHp) },
         // once more than one face has been earned, the last fire names the one that waits at the altar
         nextA: 'NEXT: DUEL ' + next,
-        nextB: next === 7 && R.Run.repairMeta(G.meta).bosses.max > 1
+        nextB: !isNeon && next === 7 && R.Run.repairMeta(G.meta).bosses.max > 1
           ? String((((R.Text || {}).bosses || {})[R.Run.bossOf(run).id] || {}).name || R.Run.bossOf(run).name).toUpperCase()
           : (names[next - 1] ? String(names[next - 1]).toUpperCase() : ''),
         banner: skip ? 9 : 0, restText: K.ui('rest', 'REST'),
@@ -269,7 +270,7 @@
       }
       layout();
       hpText();
-      S.fx.ambient('ember', 7, S.emberArea);
+      S.fx.ambient(S.neon ? 'voltAmb' : 'ember', S.neon ? 5 : 7, S.emberArea);
       K.music('bonfire', 1.2);
       E.co(function* () { yield* flow(skip); });
     },
@@ -294,7 +295,7 @@
       S.bgOpts.floorY = L.floorY;
       R.Art.bg(g, 'bonfire', S.clock, S.bgOpts);
       R.Art.sprite(g, 'bonfire_player', PX - 16, L.floorY - 32);
-      R.Art.sprite(g, 'bonfire_rival', RX - 16, L.floorY - 32);
+      R.Art.sprite(g, S.neon ? 'bonfire_neon' : 'bonfire_rival', RX - 16, L.floorY - 32);
       S.fx.draw(g);
       drawGround(g);
       drawPick(g);

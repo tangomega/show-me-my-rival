@@ -97,13 +97,13 @@ function restRun(pBoons, pHp, meta, seed) {
 section('0. Boon table sanity');
 (function () {
   const boons = B.list.filter(b => !b.relic), relics = B.list.filter(b => b.relic);
-  eq(boons.length, 36, 'boon count');
-  eq(relics.length, 6, 'relic count');
+  eq(boons.length, 42, 'boon count');
+  eq(relics.length, 7, 'relic count');
   const rar = { common: 0, uncommon: 0, rare: 0 }, who = { both: 0, rival: 0, player: 0 };
   boons.forEach(b => { rar[b.rarity]++; who[b.who]++; });
-  eq(rar.common + '/' + rar.uncommon + '/' + rar.rare, '14/14/8', 'rarity split C/U/R');
-  eq(who.both + '/' + who.rival + '/' + who.player, '21/6/9', 'who split both/rival/player');
-  eq(boons.filter(b => !b.unlock).length, 20, 'boons open from run 1');
+  eq(rar.common + '/' + rar.uncommon + '/' + rar.rare, '15/17/10', 'rarity split C/U/R');
+  eq(who.both + '/' + who.rival + '/' + who.player, '24/8/10', 'who split both/rival/player');
+  eq(boons.filter(b => !b.unlock).length, 26, 'boons open from run 1');
   eq(boons.filter(b => b.active).length, 3, 'actives');
   let maxLen = 0;
   B.list.forEach(b => {
@@ -114,11 +114,11 @@ section('0. Boon table sanity');
     ok(!b.unlock || RUN.UNLOCKS.some(u => u.id === b.unlock && u.ref === b.id), b.id + ' unlock entry exists');
   });
   B.TAGS.forEach(t => ok(boons.filter(b => b.tags.indexOf(t) >= 0).length >= 4, 'tag ' + t + ' has >= 4 boons'));
-  eq(RUN.UNLOCKS.length, 28, 'unlock entries (items)');
+  eq(RUN.UNLOCKS.length, 31, 'unlock entries (items)');
   const ids = {};
   RUN.UNLOCKS.forEach(u => { ids[u.id] = 1; ok(u.id && u.type && u.ref && u.name && u.how && typeof u.check === 'function', 'unlock entry complete: ' + u.id); });
-  eq(Object.keys(ids).length, 23, 'unlock conditions');
-  console.log('  36 boons (14C/14U/8R, 21 both / 6 rival / 9 player, 20 open), 6 relics, 28 unlock items / 23 conditions');
+  eq(Object.keys(ids).length, 24, 'unlock conditions');
+  console.log('  42 boons (16C/17U/9R, 26 both / 6 rival / 10 player, 26 open), 7 relics, 31 unlock items / 24 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,8,8,9,10,9', 'duel HP table');
   eq(RUN.DUELS.phase2.rivalHp, 7, 'phase 2 HP');
@@ -763,6 +763,61 @@ T('relic_liars_coin', () => {
   ok(!hasEv(C.beginTurn(d), 'info', 'relic_liars_coin'), 'no event on turn 2');
   d = mk();
   eq(C.info(d).coinTurn1, false, 'off without it');
+});
+T('live_wire', () => {
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, ['live_wire']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1 });
+  let res = turn(d, 'S', 'F');
+  eq(d.p.status.focus, 1, 'live_wire grants focus 1 on Hot win'); ok(boonFired(res, 'live_wire'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, ['live_wire']), r: C.newFighter(20, 20, []), hot: 'G', hotBonus: 1 });
+  res = turn(d, 'S', 'F');
+  eq(d.p.status.focus, 0, 'no focus on non-Hot win'); ok(!boonFired(res, 'live_wire'), 'no event');
+});
+T('ground_fault', () => {
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, ['ground_fault']), r: C.newFighter(20, 20, []), hot: 'F', hotBonus: 1 });
+  let res = turn(d, 'S', 'F');
+  eq(res.dmgR, 4, 'ground_fault +1 dmg beating foe Hot Move'); eq(d.p.status.fortify, 1, 'fortify 1'); ok(boonFired(res, 'ground_fault'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, ['ground_fault']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1 });
+  res = turn(d, 'S', 'F');
+  eq(d.p.status.fortify, 0, 'no fortify when foe did not play Hot Move'); ok(!boonFired(res, 'ground_fault'), 'no event');
+});
+T('feedback_loop', () => {
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 15, ['feedback_loop']), r: C.newFighter(20, 20, []), hot: 'G', hotBonus: 1 });
+  let res = turn(d, 'G', 'G');
+  eq(d.tension, 2, 'feedback_loop gives 2 pips on Hot clash'); eq(d.p.hp, 16, 'heals 1'); ok(boonFired(res, 'feedback_loop'), 'event');
+  d.hot = 'F'; res = turn(d, 'S', 'S');
+  eq(d.p.hp, 16, 'no heal on non-Hot clash'); ok(!boonFired(res, 'feedback_loop'), 'no event');
+});
+T('prism_counter', () => {
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 15, ['prism_counter']), r: C.newFighter(20, 20, []), hot: 'F', hotBonus: 1 });
+  let res = turn(d, 'S', 'F');
+  eq(d.r.status.sealed.F, 1, 'seals foe Hot Move'); eq(d.p.hp, 16, 'heals 1'); ok(boonFired(res, 'prism_counter'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 15, ['prism_counter']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1 });
+  res = turn(d, 'S', 'F');
+  eq(d.p.hp, 15, 'no trigger when foe not on Hot'); ok(!boonFired(res, 'prism_counter'), 'no event');
+});
+T('static_cloak', () => {
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, []), r: C.newFighter(20, 20, ['static_cloak']), hot: 'S', hotBonus: 1 });
+  let res = turn(d, 'S', 'F');
+  eq(res.dmgR, 5, 'Hot win deals +1 extra into Static Cloak (3+1+1=5)'); ok(boonFired(res, 'static_cloak'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, []), r: C.newFighter(20, 20, ['static_cloak']), hot: 'G', hotBonus: 1 });
+  res = turn(d, 'S', 'F');
+  eq(res.dmgR, 2, 'non-Hot win takes -1 (3-1=2)'); ok(boonFired(res, 'static_cloak'), 'event');
+});
+T('short_circuit', () => {
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, []), r: C.newFighter(20, 20, ['short_circuit']), hot: 'S', hotBonus: 1 });
+  let res = turn(d, 'F', 'S');
+  eq(d.p.status.bleed, 2, 'short_circuit applies bleed 2 on Hot win'); ok(boonFired(res, 'short_circuit'), 'event');
+  d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, []), r: C.newFighter(20, 20, ['short_circuit']), hot: 'G', hotBonus: 1 });
+  res = turn(d, 'F', 'S');
+  eq(d.p.status.bleed, 0, 'no bleed on non-Hot win'); ok(!boonFired(res, 'short_circuit'), 'no event');
+});
+T('relic_tuning_fork', () => {
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 15, ['relic_tuning_fork']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1 });
+  let res = turn(d, 'S', 'F');
+  eq(res.dmgR, 5, 'first Hot win: 3 + hot 1 + fork 1 = 5'); eq(d.p.hp, 16, 'heals 1'); ok(boonFired(res, 'relic_tuning_fork'), 'event');
+  // Hot rebounded to F; second Hot win should not retrigger
+  res = turn(d, 'F', 'G');
+  eq(res.dmgR, 3, 'second Hot win: 2 + hot 1 = 3'); eq(d.p.hp, 16, 'no second heal'); ok(!boonFired(res, 'relic_tuning_fork'), 'no second event');
 });
 
 (function () {
@@ -2120,6 +2175,61 @@ section('6. Dangerous combos (those measurable without the brain)');
     if (m === 'F') ok(healed <= 2 && chip > healed, 'combo 9: Rupture chip outpaces Masquerade heals');
     console.log('  9. clash farming on ' + m + ' (mirror_etiquette+resonance, 12 forced mirrors from 8/12 HP): healed ' + healed + ', Rupture chip ' + chip + ', HP trace ' + trace.join(' '));
   });
+})();
+
+// ================================================================== 10. Neon High (Overclock, Boons, Voltage, Prism)
+section('10. Neon High (Hot Move, Boons, Circuit & Prism)');
+(function () {
+  // Hot Move: +hotBonus on win, rebounds to losing move on decisive win, rotates to BEATS[pm] on clash
+  let d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, []), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, hotFocus: 0 });
+  const pay = C.payoff(d);
+  eq(pay.F.S, -4, 'payoff prices Hot Move Strike (+1 -> -4 for Rival)');
+  eq(d.hot, 'S', 'payoff does not mutate duel.hot');
+  let res = turn(d, 'S', 'F');
+  eq(res.dmgR, 4, 'Hot Move Strike win deals 3 + 1 = 4');
+  ok(res.hotWin && res.hotBefore === 'S' && res.hotAfter === 'F' && d.hot === 'F', 'Hot Move rebounds to losing move F');
+  ok(hasEv(res, 'hot', undefined, 'p'), 'hot event emitted');
+  res = turn(d, 'F', 'F');
+  ok(!res.hotWin && res.hotBefore === 'F' && d.hot === R.BEATS.F, 'clash rotates Hot Move to BEATS[F]=G');
+
+  // 440V hotFocus grants +1 Focus to Hot Move winner
+  d = C.newDuel({ n: 1, phase: 1, p: C.newFighter(20, 20, []), r: C.newFighter(20, 20, []), hot: 'G', hotBonus: 2, hotFocus: 1 });
+  res = turn(d, 'G', 'S');
+  eq(res.dmgR, 4, 'Hot Move Guard at +2 deals 2 + 2 = 4');
+  eq(d.p.status.focus, 1, 'hotFocus grants +1 Focus to winner');
+
+  // Classic pool excludes Neon boons; Neon pool includes them
+  const meta = allMeta();
+  const cPool = RUN.pool(meta, 'p', 'classic').map(b => b.id);
+  const nPool = RUN.pool(meta, 'p', 'neon').map(b => b.id);
+  ok(!cPool.includes('live_wire') && nPool.includes('live_wire'), 'classic excludes Neon boons, neon includes them');
+  ok(!RUN.relics(meta, 'classic').some(b => b.id === 'relic_tuning_fork'), 'classic excludes tuning fork');
+  ok(RUN.relics(meta, 'neon').some(b => b.id === 'relic_tuning_fork'), 'neon includes tuning fork');
+
+  // Neon run creation, 3 Voltage tiers, and 3-phase Prism Altar
+  for (const amp of [1, 2, 3]) {
+    const run = RUN.create(meta, { seed: 42 + amp, now: 1000, rival: 'neon', amp, anyAmp: true });
+    eq(run.rival, 'neon', 'run.rival === neon');
+    eq(run.amp, amp, 'run.amp === ' + amp);
+    eq(RUN.phaseCount(run), 3, 'Neon Prism has 3 phases');
+    const d1 = RUN.startDuel(run);
+    ok(MOVES.includes(d1.hot), 'Neon duel 1 has Hot Move');
+    eq(d1.hotBonus, amp >= 2 ? 2 : 1, 'amp ' + amp + ' hotBonus');
+    eq(d1.hotFocus, amp >= 3 ? 1 : 0, 'amp ' + amp + ' hotFocus');
+    run.duelN = 7;
+    const p1 = RUN.startDuel(run);
+    eq(RUN.cfg(run, p1).name, 'The Showman', 'Prism phase 1');
+    const p2 = RUN.startPhase(run, 2);
+    eq(RUN.cfg(run, p2).name, 'Overclock', 'Prism phase 2');
+    eq(p2.hotBonus, 2, 'Prism phase 2 hotBonus 2');
+    eq(R.Combat.floorOf(p2), 1, 'Prism phase 2 tension floor 1');
+    const p3 = RUN.startPhase(run, 3);
+    eq(RUN.cfg(run, p3).name, 'High Voltage', 'Prism phase 3');
+    eq(R.Combat.floorOf(p3), 2, 'Prism phase 3 tension floor 2');
+    ok(R.Combat.callsOf(p3), 'Prism phase 3 calls shots');
+    ok(RUN.cfg(run, p3).honesty > 0 && RUN.cfg(run, p3).honesty < 1, 'Prism phase 3 honesty strictly in (0,1)');
+  }
+  console.log('  Neon High: Hot Move, rebound/rotate, payoff, 6 boons + 1 relic, 3 Amp tiers, 3-phase Prism verified');
 })();
 
 // ================================================================== summary

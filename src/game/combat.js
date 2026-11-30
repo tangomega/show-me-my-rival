@@ -228,6 +228,9 @@
     // Rules of this fight (R.Run sets them from the boss table). Callers that pass only a phase get the
     // classic second phase: a tension floor of 1 (Embers) and Called Shot.
     var floor = typeof o.floor === 'number' ? Math.max(0, Math.min(TENSION_MAX, Math.floor(o.floor))) : (phase >= 2 ? 1 : 0);
+    var hot = (o.hot === 'S' || o.hot === 'G' || o.hot === 'F') ? o.hot : null;
+    var hotBonus = hot && typeof o.hotBonus === 'number' && o.hotBonus > 0 ? Math.floor(o.hotBonus) : (hot ? 1 : 0);
+    var hotFocus = hot && typeof o.hotFocus === 'number' && o.hotFocus > 0 ? Math.floor(o.hotFocus) : 0;
     var duel = {
       n: o.n || 1,
       phase: phase,
@@ -237,6 +240,9 @@
       calls: o.calls !== undefined ? !!o.calls : phase >= 2,   // Called Shot may be used in this duel
       stance: o.stance || null,                // 'none': the Rival shows no stance
       mimic: !!o.mimic,                        // the Rival picks its move the way the player would
+      hot: hot,                                // Neon High Overclock: the highlighted Hot Move ('S'|'G'|'F'|null)
+      hotBonus: hotBonus,                      // bonus damage when winning with the Hot Move
+      hotFocus: hotFocus,                      // bonus focus when winning with the Hot Move (440V)
       p: o.p || newFighter(12, 12, []),
       r: o.r || newFighter(6, 6, []),
       over: null,
@@ -317,7 +323,7 @@
       turn: duel.turn, pm: pm, rm: rm, winner: null, clash: false, dmgP: 0, dmgR: 0, healP: 0, healR: 0,
       tensionBefore: duel.tension, tensionAfter: duel.tension, deathblow: false, guardBreak: null,
       events: [], over: duel.over,
-      rupture: false, overkill: 0, brokenP: 0, brokenR: 0, called: null
+      rupture: false, overkill: 0, brokenP: 0, brokenR: 0, called: null, hotWin: null, hotBefore: duel.hot || null, hotAfter: duel.hot || null
     };
   }
 
@@ -383,6 +389,12 @@
       xw.base = xl.base = base;
       var dmg = runDamageHooks('outDamage', W, xw, base);
 
+      if (duel.hot && wm === duel.hot && duel.hotBonus > 0) { // Neon High Overclock: Hot Move bonus
+        dmg += duel.hotBonus;
+        res.hotWin = w;
+        ev.push({ t: 'hot', side: w, move: wm, n: duel.hotBonus });
+      }
+
       if (called && w === 'r' && pm === called) {            // Called Shot lands
         dmg += CALLED_BONUS;
         res.called = 'hit';
@@ -433,6 +445,10 @@
         if (RV.hp > 0 && applyStatus(st, 'r', 'guardBroken', 1)) { xp.brokeFoe = true; xr.brokeSelf = true; }
       }
 
+      if (duel.hot && wm === duel.hot && duel.hotFocus > 0 && W.hp > 0) {
+        applyStatus(st, w, 'focus', duel.hotFocus);
+      }
+
       runHooks('afterExchange', W, xw);                       // winner first
       if (L.hp > 0) runHooks('afterExchange', L, xl);
       W.results.push('W');
@@ -441,6 +457,11 @@
 
     P.moves.push(pm);
     RV.moves.push(rm);
+    if (duel.hot) {
+      // Overclock shifts: losing move rebounds on a decisive exchange; rotates on a clash.
+      duel.hot = res.clash ? BEATS[pm] : (res.winner === 'p' ? rm : pm);
+      res.hotAfter = duel.hot;
+    }
 
     // ---- end of turn: timers tick, expiries are announced --------------------
     for (i = 0; i < 2; i++) {

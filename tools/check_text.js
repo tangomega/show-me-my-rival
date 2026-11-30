@@ -299,22 +299,22 @@ for (const h of T.dossierHeaders) ok(h.length <= 26 && h === h.toUpperCase(), 'h
 ok(T.dossierEmpty.length === 4 && T.dossierEmpty.every(l => l.length <= 78), 'dossierEmpty');
 
 // boons / unlocks
-const BOONS = 'coiled_riposte thorned_guard stone_patience iron_oath resonance ash_veil deathblow_creed mirror_etiquette serrated_edge paper_cuts salt_the_wound carrion_comfort vampires_curtsy long_con turtle_cracker debt_collector cornered spite three_faces first_blood headsman no_encores painted_smile mourning_veil hungry_mask sealing_wax spare_mask keyhole truth_candle stolen_ledger liars_tally coin_of_fools broken_pattern ash_of_forgetting last_candle ember_hoard relic_ashen_flask relic_dented_buckler relic_rusty_nail relic_cracked_mirror relic_dealers_thumb relic_liars_coin'.split(' ');
-ok(BOONS.length === 42 && Object.keys(T.boon).length === 42, 'boon count ' + Object.keys(T.boon).length);
+const BOONS = 'coiled_riposte thorned_guard stone_patience iron_oath resonance ash_veil deathblow_creed mirror_etiquette serrated_edge paper_cuts salt_the_wound carrion_comfort vampires_curtsy long_con turtle_cracker debt_collector cornered spite three_faces first_blood headsman no_encores painted_smile mourning_veil hungry_mask sealing_wax spare_mask keyhole truth_candle stolen_ledger liars_tally coin_of_fools broken_pattern ash_of_forgetting last_candle ember_hoard live_wire ground_fault feedback_loop prism_counter static_cloak short_circuit relic_ashen_flask relic_dented_buckler relic_rusty_nail relic_cracked_mirror relic_dealers_thumb relic_liars_coin relic_tuning_fork'.split(' ');
+ok(BOONS.length === 49 && Object.keys(T.boon).length === 49, 'boon count ' + Object.keys(T.boon).length);
 const fl = new Set();
 for (const id of BOONS) {
   const b = T.boon[id];
   ok(b && b.name.length <= 20 && b.name.length > 0 && b.flavor.length <= 60 && b.flavor.length > 0, 'boon ' + id + ' ' + JSON.stringify(b));
   if (b) { ok(!fl.has(b.flavor), 'dup flavor'); fl.add(b.flavor); }
 }
-const UNL = 'first_death die_5 die_15 die_duel1 lose_3_row reach_3 reach_5 reach_7 first_win win_2 win_3 no_guard_duel no_strike_duel flawless_duel deathblows_5 bleed_20 ghost_run ghost_win read_25 broken_15 drafts_12 lies_15 runs_10'.split(' ');
-ok(UNL.length === 23 && Object.keys(T.unlock).length === 23, 'unlock count');
+const UNL = 'first_death die_5 die_15 die_duel1 lose_3_row reach_3 reach_5 reach_7 first_win win_2 win_3 no_guard_duel no_strike_duel flawless_duel deathblows_5 bleed_20 ghost_run ghost_win read_25 broken_15 drafts_12 lies_15 runs_10 neon_first_win'.split(' ');
+ok(UNL.length === 24 && Object.keys(T.unlock).length === 24, 'unlock count');
 for (const id of UNL) { const u = T.unlock[id]; ok(u && u.name.length <= 20 && u.how.length <= 48 && u.how.length > 0, 'unlock ' + id + ' ' + JSON.stringify(u)); }
 
-for (const k of ['porcelain', 'mourner', 'jester', 'kintsugi', 'blank']) ok(T.masks[k] && T.masks[k].name && T.masks[k].line && T.masks[k].line.length <= 60, 'mask ' + k);
-for (const k of ['cathedral', 'blood_moon', 'pale_dawn']) ok(T.arenas[k] && T.arenas[k].name && T.arenas[k].line && T.arenas[k].line.length <= 60, 'arena ' + k);
+for (const k of ['porcelain', 'mourner', 'jester', 'kintsugi', 'blank', 'neon']) ok(T.masks[k] && T.masks[k].name && T.masks[k].line && T.masks[k].line.length <= 60, 'mask ' + k);
+for (const k of ['cathedral', 'blood_moon', 'pale_dawn', 'neon_nave']) ok(T.arenas[k] && T.arenas[k].name && T.arenas[k].line && T.arenas[k].line.length <= 60, 'arena ' + k);
 ok(Array.isArray(T.duelNames) && T.duelNames.length === 8 && T.duelNames[0] === 'The Nave' && T.duelNames[7] === 'The Unmasked', 'duelNames');
-for (const k of ['embers', 'called_shot']) ok(T.rules[k] && T.rules[k].name && T.rules[k].line.length <= 44, 'rule ' + k + ' ' + (T.rules[k] && T.rules[k].line.length));
+for (const k of ['embers', 'called_shot', 'neon_showman', 'neon_overclock', 'neon_voltage']) ok(T.rules[k] && T.rules[k].name && T.rules[k].line.length <= 44, 'rule ' + k + ' ' + (T.rules[k] && T.rules[k].line.length));
 const UIK = 'tapToBegin continue newRun dossier unlocks settings back confirm none mute haptics mask arena replayCredits resetSave resetConfirm holdToErase youDied victory guardBroken deathblow sealed overkill rupture trueStance falseStance chooseRelic itChoosesFirst pickOne rest healed locked credit titleRemembers strike guard feint rotate'.split(' ');
 for (const k of UIK) ok(typeof T.ui[k] === 'string' && T.ui[k].length > 0, 'ui.' + k);
 ok(T.ui.credit === 'Developed by tangoSHELL · 2026', 'credit exact');

@@ -178,7 +178,7 @@ R.Run.defaultMeta() -> meta
                     lastWin:null|{move,hp,run,ts}, lastPlayed:ts|0, firstPlayed:ts|0, lastFavorite:move|null, totalTurns } }
 R.Run.relics(meta) -> boon[]                          // unlocked starting relics
 R.Run.pool(meta, side) -> boon[]                      // draftable boons for that side
-R.Run.create(meta, { seed, relicId|null, now, stake, anyStake, boss, anyBoss, dossier }) -> run
+R.Run.create(meta, { seed, relicId|null, now, stake, anyStake, boss, anyBoss, rival, amp, anyAmp, dossier }) -> run
   run = { seed, rngState, duelN:1, phase:1, stage:'duel'|'bonfire'|'won'|'dead',   // rngState: the offer + Rival-draft stream only (not the Rival's dice; reloads are safe because of pending)
           pHp, pMaxHp, pBoons:[id], rBoons:[id], duel:null|duel,
           offer:null|{ rivalPick:id, rivalWhy:null|'G'|'S'|'F'|'repeat'|'predictable'|'trust'|'tags', choices:[id x3..4], healed:int },
@@ -199,7 +199,7 @@ Added after ship (the Vigil and the faces of the final duel):
 meta.vigil  = { max, sel, wins:[8] }                  // lights earned, lights chosen, wins per number out
 meta.bosses = { max, wins:{id:n}, last:id|null }      // faces earned (BOSSES order), wins per face, last run's face
 run.stake, run.rivalHead, run.boss                    // lights out, The Empty Hand's boon, the face in duel 7
-R.Run.create(meta, { ..., stake, anyStake, boss, anyBoss, dossier })
+R.Run.create(meta, { ..., stake, anyStake, boss, anyBoss, rival, amp, anyAmp, dossier })
 R.Run.VIGIL            // [{ id, name }] x7             R.Run.VIGIL_TUNE   { healCut, hp, callsFrom }
 R.Run.BOSSES           // [{ id, name, phases:[{ name, hp, exploit, honesty, heal, floor, calls, stance, mimic, innate,
                        //    fortify, copyBoons, who, mask, arena, witch, music, change, cards }] }]

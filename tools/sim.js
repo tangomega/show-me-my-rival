@@ -51,6 +51,8 @@ const SAMPLE = { chainArrivals: 30, sdChains: 6, pooledArrivals: 100 };
 // ------------------------------------------------------------------ overrides
 let STAKE = 0;                                        // --set stake=N: every run is played with N lights of the Vigil out
 let BOSS = 'unmasked';                                // --set boss=id: the face worn in duel 7 (R.Run.BOSSES)
+let RIVAL_ID = 'classic';                             // --set rival=classic|neon
+let AMP = 1;                                          // --set amp=1..3 (Neon High voltage tier)
 
 // --set is strict and typed: the whole list is validated before anything is changed.
 //   hp, exploit, honesty           7 values (duels 1..7): hp integers >= 1, exploit / honesty in [0,1]
@@ -76,7 +78,8 @@ const TOP_KEYS = {
   hp: { n: 7, t: 'int', min: 1 }, exploit: { n: 7, t: 'unit' }, honesty: { n: 7, t: 'unit' },
   p2hp: { n: 1, t: 'int', min: 1 }, p2exploit: { n: 1, t: 'unit' }, p2honesty: { n: 1, t: 'unit' },
   heal: { n: 1, t: 'int', min: 0 }, p2heal: { n: 1, t: 'int', min: 0 }, maxhp: { n: 1, t: 'int', min: 1 },
-  stake: { n: 1, t: 'int', min: 0, max: RUN.VIGIL.length }
+  stake: { n: 1, t: 'int', min: 0, max: RUN.VIGIL.length },
+  amp: { n: 1, t: 'int', min: 1, max: 3 }
 };
 const NUM_RE = /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/;
 const ID_RE = /^[a-z0-9_]+$/;
@@ -138,6 +141,10 @@ function parseSet(list) {
       if (v !== 'all' && FACE_IDS.indexOf(v) < 0) throw usageError('--set ' + kv + ': unknown boss ' + JSON.stringify(v) + ' (have: ' + FACE_IDS.join(', ') + ', all)');
       return { kv: kv, key: k, kind: 'boss', target: 'boss', value: v };
     }
+    if (k === 'rival') {
+      if (v !== 'classic' && v !== 'neon') throw usageError('--set ' + kv + ': unknown rival ' + JSON.stringify(v) + ' (have: classic, neon)');
+      return { kv: kv, key: k, kind: 'rival', target: 'rival', value: v };
+    }
     const dot = k.indexOf('.'), pre = dot > 0 ? k.slice(0, dot) : '', name = k.slice(dot + 1);
     if (pre === 'V' || pre === 'K' || pre === 'A') {
       const tbl = pre === 'V' ? RUN.VIGIL_TUNE : pre === 'K' ? R.Brain.K : ADAPT;
@@ -179,8 +186,10 @@ function applySet(list) {
       else if (k === 'maxhp') RUN.PLAYER_MAX_HP = x;
       else if (k === 'p2heal') RUN.PHASE2_HEAL = x;
       else if (k === 'stake') STAKE = x;
+      else if (k === 'amp') AMP = x;
     }
     else if (it.kind === 'boss') BOSS = x;
+    else if (it.kind === 'rival') RIVAL_ID = x;
     else if (it.kind === 'V') RUN.VIGIL_TUNE[k] = x;
     else if (it.kind === 'K') R.Brain.K[k] = Array.isArray(x) ? x.slice() : x;
     else if (it.kind === 'A') ADAPT[k] = x;
@@ -653,6 +662,8 @@ function runChain(job) {
   const t0 = timing ? Date.now() : 0;
   const face = job.boss || BOSS;
   const stake = typeof job.stake === 'number' ? job.stake : STAKE;
+  const rivalId = job.rival || RIVAL_ID;
+  const amp = typeof job.amp === 'number' ? job.amp : AMP;
   if (FACE_IDS.indexOf(face) < 0) throw new Error('unknown boss ' + face);
   const st = newStats();
   st.chains = 1;
@@ -786,9 +797,10 @@ function runChain(job) {
     const finishNow = sr && typeof sr.finishNow === 'number' ? sr.finishNow : now + 300000;
     const runStake = sr ? (typeof sr.stake === 'number' ? sr.stake : 0) : stake;
     const runFace = sr ? (sr.boss || null) : face;
-    const owned = RUN.relics(meta).map(function (b) { return b.id; });
+    const owned = RUN.relics(meta, rivalId).map(function (b) { return b.id; });
     const relicId = bot.relic(owned);
     const co = { seed: seed, relicId: relicId, now: now, stake: runStake, anyStake: true, dossier: runStake >= 4 ? brain.dossier() : null };
+    if (rivalId === 'neon') { co.rival = 'neon'; co.amp = amp; co.anyAmp = true; }
     if (runFace) { co.boss = runFace; co.anyBoss = true; }
     const run = RUN.create(meta, co);
     brain.beginRun({ days: run.daysAway || 0 });

@@ -72,19 +72,20 @@
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var last = G.last || {}, T = R.Text || {}, i, fm;
+      var last = G.last || {}, T = R.Text || {}, i, fm, isNeon = last.rival === 'neon';
       var score = Math.max(0, Math.min(100, Math.round(last.score || 0)));
+      var ampLbl = isNeon && R.Run && R.Run.ampDef ? R.Run.ampDef(last.amp || 1).label : '';
       fm = last.finishingMove && T.move ? T.move(last.finishingMove) : '';
       S = {
-        clock: 0, skip: false, done: false, leaving: false, firstText: -1, firstWin: !!last.firstWin,
+        clock: 0, skip: false, done: false, leaving: false, firstText: -1, firstWin: !!last.firstWin, neon: isNeon,
         top: 0, bottom: 320, floorY: 100, maskY: 40, panelY: 0, panelH: 0, reelY: 0,
-        head: 0, title: K.ui('victory', 'THE MASK FALLS'),
+        head: 0, title: isNeon ? 'CIRCUIT BROKEN' : K.ui('victory', 'THE MASK FALLS'),
         line: K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '',
         lineN: 0, typer: K.typer(160, 3), panel: false,
-        rows: [], rowN: 0, boons: [], boonLabel: 'BOONS',
+        rows: [], rowN: 0, boons: [], boonLabel: isNeon ? ('NEON ' + ampLbl) : 'BOONS',
         reel: K.reel(last.unlocks || []),
         prompt: last.firstWin ? K.ui('tapToContinue', 'TAP TO CONTINUE') : K.ui('tapToRise', 'TAP TO RISE'),
-        fx: R.FX.create(120), bgOpts: { arena: 'pale_dawn', floorY: 0, variant: 7, gutter: 1, phase2: false },
+        fx: R.FX.create(120), bgOpts: { arena: isNeon ? 'neon_nave' : 'pale_dawn', floorY: 0, variant: 7, gutter: 1, phase2: false },
         credArgs: { from: 'victory' }
       };
       S.lineN = K.wrap(S.line, 160, 3).length;
@@ -95,7 +96,7 @@
       for (i = 0; last.boons && i < last.boons.length && i < 8; i++) S.boons.push(K.boonInfo(last.boons[i], 48));
       if (!S.boons.length) S.rows.push({ label: 'BOONS', value: 'NONE' });
       layout();
-      S.fx.ambient('ash', 5);
+      S.fx.ambient(S.neon ? 'voltAmb' : 'ash', 5);
       K.music(null, 1.5);
       E.co(function* () { yield* flow(); });
     },
@@ -114,7 +115,7 @@
       var i, y, lines, level;
       S.bgOpts.floorY = S.floorY;
       R.Art.bg(g, 'cathedral', S.clock, S.bgOpts);
-      R.Art.sprite(g, 'title_mask', 58, S.maskY);
+      R.Art.sprite(g, S.neon ? 'title_mask_neon' : 'title_mask', 58, S.maskY);
       S.fx.draw(g);
 
       if (S.head > 0) {

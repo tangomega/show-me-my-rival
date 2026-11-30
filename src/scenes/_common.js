@@ -13,7 +13,7 @@
   var RAR_COL = { common: 7, uncommon: 25, rare: 30 };
   var TYPE_LABEL = { boon: 'BOON', relic: 'RELIC', mask: 'MASK', arena: 'ARENA', vigil: 'LIGHT', face: 'FACE' };
   var TYPE_COL = { boon: 21, relic: 30, mask: 11, arena: 28, vigil: 22, face: 19 };
-  var ARENA_SWATCH = { cathedral: [26, 28], blood_moon: [16, 18], pale_dawn: [7, 22] };
+  var ARENA_SWATCH = { cathedral: [26, 28], blood_moon: [16, 18], pale_dawn: [7, 22], neon_nave: [29, 31] };
   var BAYER = [0, 2, 3, 1];
   var RAMP = [3, 5, 7, 8];                        // fade-in ramp for text on black (then the real colour)
 
@@ -50,7 +50,14 @@
     var G = R.Game;
     if (!R.Text || !R.Text.taunt) return null;
     var v = G && G.vars ? G.vars(extra) : (extra || {});
-    try { return R.Text.taunt(cat, v, G ? G.crng : null); } catch (e) { return null; }
+    var neon = !!(G && ((G.run && R.Run && R.Run.isNeon && R.Run.isNeon(G.run)) || (!G.run && G.last && G.last.rival === 'neon')));
+    try {
+      if (neon && R.Text.taunts && R.Text.taunts['neon_' + cat]) {
+        var nt = R.Text.taunt('neon_' + cat, v, G ? G.crng : null);
+        if (nt) return nt;
+      }
+      return R.Text.taunt(cat, v, G ? G.crng : null);
+    } catch (e) { return null; }
   }
 
   function wrap(text, maxPx, maxLines) {
@@ -315,7 +322,8 @@
     } else if (u.type === 'face') {
       x = T.bosses ? T.bosses[u.ref] : null;
       if (x && x.name) o.name = x.name;
-      o.desc = (x && x.line) || ''; o.icon = (x && x.icon) || 'mask_porcelain';
+      o.desc = (x && x.line) || '';
+      o.icon = u.ref === 'neon' ? 'mask_neon' : ((x && x.icon) || 'mask_porcelain');
     }
     o.nameLines = wrap(o.name, 48, 3);
     o.howLines = wrap(o.how, howW || 138, 2);

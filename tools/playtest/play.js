@@ -172,7 +172,13 @@ function vars(extra) {
   if (extra) for (const k in extra) if (extra[k] !== undefined && extra[k] !== null) v[k] = extra[k];
   return v;
 }
-function taunt(cat, extra) { return K.taunt(cat, extra); }
+function taunt(cat, extra) {
+  if (G.run && RUN.isNeon(G.run)) {
+    const nt = K.taunt('neon_' + cat, extra);
+    if (nt) return nt;
+  }
+  return K.taunt(cat, extra);
+}
 function speak(text, tag) {           // the Rival says something (a bubble): truncated as the 3-line bubble is
   if (!text) return false;
   const s = bubble(text);
@@ -463,7 +469,7 @@ function enterDuel() {
   const duel = resumed ? run.duel : rebuilt ? RUN.startPhase(run, run.phase, { rebuild: true }) : RUN.startDuel(run);
   const D = cfgOf(duel);
   ST.client.S = {
-    tutorial: run.duelN === 1 && !meta.seenTutorial, noStance: D.stance === 'none',
+    tutorial: run.duelN === 1 && !meta.seenTutorial && !RUN.isNeon(run), noStance: D.stance === 'none',
     cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,
     input: false, speech: null, only: null, called: null, coinMove: null
   };
@@ -477,6 +483,7 @@ function introLine() {
   let t = null;
   if (S.tutorial) return (T.tutorial && T.tutorial.intro) || null;
   if (n === 7) return bossTaunt('intro', 'final_duel_intro');
+  if (RUN.isNeon(run) && n === 1) { t = taunt('amp_' + RUN.ampOf(run)); if (t) return t; }
   if (n === 1 && lights.length) { t = taunt('vigil_' + lights[lights.length - 1].id); if (t) return t; }
   if (n === 1) {
     const runs = m.runs;
@@ -502,9 +509,10 @@ function introLine() {
   return null;
 }
 function intro() {
-  const run = G.run, n = run.duelN, faces = RUN.repairMeta(G.meta).bosses.max > 1, boss = RUN.bossOf(run);
+  const run = G.run, n = run.duelN, isNeon = RUN.isNeon(run), faces = !isNeon && RUN.repairMeta(G.meta).bosses.max > 1, boss = RUN.bossOf(run);
   const bname = faceName(boss.id);
-  const b = String(n === 7 && faces ? bname : (T.duelNames && T.duelNames[n - 1]) || '').toUpperCase();
+  const dNames = isNeon ? (T.neonDuelNames || T.duelNames) : T.duelNames;
+  const b = String(n === 7 && faces ? bname : (dNames && dNames[n - 1]) || '').toUpperCase();
   out('==== DUEL ' + n + (b ? ' - ' + b : '') + ' ====');
   const line = introLine();
   if (line) speak(line);
@@ -684,6 +692,8 @@ function reaction(res, sealed, pm, called) {
   if (S.cool > 0) return null;
   if (res.guardBreak === 'p' && roll(0.6)) t = taunt('guard_break_player', v);
   else if (res.guardBreak === 'r' && roll(0.6)) t = taunt('guard_break_rival', v);
+  else if (res.hotWin && RUN.isNeon(G.run) && roll(0.55)) t = taunt(res.winner === 'r' ? 'hot_hit_r' : 'hot_hit_p', v);
+  else if (res.hotBefore && res.winner === 'p' && sealed.move === res.hotBefore && RUN.isNeon(G.run) && roll(0.5)) t = taunt('hot_counter', v);
   else if (pAct > 0.6 && res.winner === 'r' && S.nRead < 2 && roll(0.5)) { t = taunt('read_you', v); S.nRead++; }
   else if (pAct < 0.2 && res.winner === 'p' && roll(0.6)) t = taunt('surprised', v);
   else if (!sealed.honest && res.winner === 'p' && roll(0.4)) t = taunt('lie_caught', v);
@@ -771,6 +781,7 @@ function present(res, pm, coin) {
   } else {
     const w = res.winner, ls = w === 'p' ? 'r' : 'p', dmg = ls === 'p' ? res.dmgP : res.dmgR;
     F.push(side(ls) + ' ' + (dmg > 0 ? '-' + dmg : '0'));
+    if (res.hotWin) F.push('OVERCLOCK!');
     if (hasEv(res.events, 'overkill')) F.push(ui('overkill', 'OVERKILL'));
     if (res.guardBreak === ls) F.push(ui('guardBroken', 'GUARD BROKEN'));
     head = (w === 'p' ? 'You win the exchange' : 'It wins the exchange') + ': ' + dmg + ' damage to ' + (w === 'p' ? 'it' : 'you') +
@@ -848,6 +859,7 @@ function duelScreen() {
   else head += ' - ' + String((T.duelNames || [])[duel.n - 1] || D.name).toUpperCase();
   L.push('---------------------------------------------------------------');
   L.push(head + (S.tutorial ? '   (first duel: the tutorial)' : ''));
+  if (duel.hot) L.push('Hot Move: ' + mname(duel.hot).toUpperCase() + ' (+' + (duel.hotBonus || 1) + ' dmg' + (duel.hotFocus ? ', +1 Focus' : '') + ')');
   L.push('Run #' + run.runNo + ' · run turn ' + (run.stats.turns + 1) + ' · duel turn ' + duel.turn + ' · duels won this run: ' + (run.duelN - 1) +
          (lights.length ? ' · VIGIL: ' + K.vigilLabel(lights.length) : ''));
   L.push('YOU ' + duel.p.hp + '/' + duel.p.maxHp + '   IT ' + duel.r.hp + '/' + duel.r.maxHp +

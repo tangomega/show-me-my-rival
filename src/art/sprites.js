@@ -28,7 +28,7 @@
     return { n: dur.length, dur: dur, loop: !!loop, total: t, loopFrom: loopFrom || 0, tail: tail, contact: contact === undefined ? -1 : contact, im: [], cv: [], raw: [] };
   }
   function table(who) {
-    var rv = who !== 'player', r2 = who === 'rival2';
+    var rv = who !== 'player', r2 = who === 'rival2' || who === 'neon2';
     var t = {
       idle: A(r2 ? rep(6, 160) : rep(4, rv ? 260 : 220), true),
       tell_S: A([80, 80, 120, 380, 380], true, 3),
@@ -45,14 +45,18 @@
       taunt2: A(rv ? [100, 100, 140, 100, 160] : rep(4, 120)),
       victory: A([120, 120, 160, 160, 200, 400])
     };
-    if (who === 'rival') t.transform = A(rep(10, 100));
+    if (who === 'rival' || who === 'neon') t.transform = A(rep(10, 100));
     return t;
   }
-  // 'mirror' = The Reflection: the player's own poses and timings, redrawn in the Rival's colours (see MIRROR_MAP).
-  var ANIMS = { player: table('player'), rival: table('rival'), rival2: table('rival2'), mirror: table('player') };
+  // 'mirror' = The Reflection; 'neon' / 'neon2' = Neon High (ultraviolet cloak, cyan trim, witchfire plasma blade).
+  var ANIMS = { player: table('player'), rival: table('rival'), rival2: table('rival2'), mirror: table('player'), neon: table('neon'), neon2: table('neon2') };
   // umber cloak -> the Rival's reds; bandages -> porcelain. Steel is left alone.
   var MIRROR_MAP = {};
   MIRROR_MAP[13] = 18; MIRROR_MAP[14] = 17; MIRROR_MAP[15] = 16; MIRROR_MAP[12] = 9; MIRROR_MAP[11] = 10;
+  // Neon High remap: wine/blood cloak -> ultraviolet/violet; crimson trim -> cyan; brass -> teal/cyan; steel -> witchfire.
+  var NEON_MAP = {};
+  NEON_MAP[16] = 29; NEON_MAP[17] = 29; NEON_MAP[18] = 30; NEON_MAP[19] = 28;
+  NEON_MAP[24] = 27; NEON_MAP[25] = 28; NEON_MAP[9] = 31;
 
   function anim(who, name) { var t = ANIMS[who]; return (t && t[name]) || null; }
 
@@ -208,7 +212,7 @@
     return img;
   }
 
-  var MASKS = ['porcelain', 'mourner', 'jester', 'kintsugi', 'blank'], MASK_IX = { porcelain: 0, mourner: 1, jester: 2, kintsugi: 3, blank: 4 };
+  var MASKS = ['porcelain', 'mourner', 'jester', 'kintsugi', 'blank', 'neon'], MASK_IX = { porcelain: 0, mourner: 1, jester: 2, kintsugi: 3, blank: 4, neon: 5 };
   var FACE = {}, HEADS = {}, HEADC = {}, SWAP = null;   // filled in by the Rival section
 
   function headPart(variant, mask, r2) {
@@ -912,6 +916,16 @@
     'cbaaaa.',
     '.cbaaa.',
     '..cba..']);
+  FACE.neon = Pix.parse([
+    '.tuuut.',
+    'tqqvqqs',
+    'tqqqqqs',
+    't1ss1ss',
+    'tqqqqqs',
+    'tvqqqqv',
+    'qtvvvv.',
+    '.qtqqu.',
+    '..qtq..']);
   FACE.shatter = Pix.parse([
     '...111.',
     '....111',
@@ -1557,8 +1571,8 @@
   // Frames, caches, public API
   // =============================================================================================
   function poseOf(who, name, f) {
-    var src = who === 'mirror' ? 'player' : who;
-    var list = FR[src][name] || (who === 'rival2' && FR.rival[name]) || FR[src].idle || FR.rival.idle;
+    var src = who === 'mirror' ? 'player' : who === 'neon' ? 'rival' : who === 'neon2' ? 'rival2' : who;
+    var list = FR[src][name] || ((src === 'rival2') && FR.rival[name]) || FR[src].idle || FR.rival.idle;
     return list[f < list.length ? f : list.length - 1];
   }
 
@@ -1566,16 +1580,18 @@
     var a = ANIMS[who][name], row = a.raw[mi] || (a.raw[mi] = []);
     if (row[f]) return row[f];
     if (who === 'mirror') return (row[f] = Pix.remapped(compose('player', poseOf(who, name, f), MASKS[0], f), MIRROR_MAP));
+    if (who === 'neon') return (row[f] = Pix.remapped(compose('rival', poseOf(who, name, f), MASKS[mi], f), NEON_MAP));
+    if (who === 'neon2') return (row[f] = Pix.remapped(compose('rival2', poseOf(who, name, f), MASKS[mi], f), NEON_MAP));
     return (row[f] = compose(who, poseOf(who, name, f), MASKS[mi], f));
   }
-  // rival2 afterimage: the silhouette of a frame in bruise violet, checkerboarded unless solid
-  function trail(img, solid) {
+  // rival2 / neon2 afterimage: bruise violet for rival2, electric cyan/witchfire for neon2
+  function trail(img, solid, neon) {
     var o = Pix.make(img.w, img.h), x, y;
-    for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) if (img.d[y * img.w + x] && (solid || ((x + y) & 1))) o.d[y * img.w + x] = 29;
+    for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) if (img.d[y * img.w + x] && (solid || ((x + y) & 1))) o.d[y * img.w + x] = neon ? ((y & 2) ? 31 : 28) : 29;
     return o;
   }
 
-  // Pure and cached: the composed frame as an indexed image (48x48; 48x56 for rival2). Feet centre = (24, bottom row).
+  // Pure and cached: the composed frame as an indexed image (48x48; 48x56 for rival2/neon2). Feet centre = (24, bottom row).
   function frameImg(who, name, f, mask) {
     var t = ANIMS[who], a, mi, row, img, cur, prev, S;
     if (!t) { who = 'player'; t = ANIMS.player; }
@@ -1586,13 +1602,13 @@
     img = row[f];
     if (img) return img;
     cur = rawImg(who, name, f, mi);
-    if (who !== 'rival2') return (row[f] = cur);
-    // the Unmasked drags a 2-px-offset afterimage of its previous frame (hold frames trail themselves, so they never jitter)
+    if (who !== 'rival2' && who !== 'neon2') return (row[f] = cur);
+    // the Unmasked / Neon Overdrive drags a 2-px-offset afterimage of its previous frame
     S = poseOf(who, name, f);
     prev = a.loopFrom && f >= a.loopFrom ? f : f > 0 ? f - 1 : a.loop ? a.n - 1 : -1;
     if (S.none || (prev < 0 && !S.blink)) return (row[f] = cur);
     img = Pix.make(cur.w, cur.h);
-    if (prev >= 0) Pix.blit(img, trail(rawImg(who, name, prev, mi), S.blink), S.blink ? 0 : -2, 0);
+    if (prev >= 0) Pix.blit(img, trail(rawImg(who, name, prev, mi), S.blink, who === 'neon2'), S.blink ? 0 : -2, 0);
     if (!S.blink) Pix.blit(img, cur, 0, 0);
     return (row[f] = img);
   }

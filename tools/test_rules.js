@@ -111,11 +111,12 @@ const CARD_SITES = [
   'scenes/duel.js: yield* showCards(S.form.cards);'
 ];
 
-const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
+const WHO_KNOWN = ['rival', 'rival2', 'mirror', 'neon', 'neon2'];
 const CHANGE_KNOWN = ['shatter', 'swap', 'bell'];
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
-  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards'];
+  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards',
+  'hot', 'hotBonus', 'hotFocus'];
 const FACE_KEYS = ['id', 'name', 'phases'];
 const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls', 'stance', 'mimic', 'innate', 'fortify', 'copyBoons',
   'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards'];

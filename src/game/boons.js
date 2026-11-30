@@ -37,9 +37,10 @@
   var list = [];
   var byId = {};
 
-  function def(id, name, rarity, who, tags, unlock, desc, active, hooks, relic) {
+  function def(id, name, rarity, who, tags, unlock, desc, active, hooks, relic, rival) {
     var b = {
       id: id, name: name, desc: desc, rarity: rarity, who: who, relic: !!relic,
+      rival: rival || null,
       tags: tags, unlock: unlock || null, active: active || null, hooks: hooks || {}
     };
     list.push(b);
@@ -412,6 +413,94 @@
         if (x.duel.turn === 1) x.events.push({ t: 'info', side: x.side, id: 'relic_liars_coin' });
       }
     }, true);
+
+  // ---------------------------------------------------------------- Neon High exclusives (6 boons + 1 relic)
+
+  def('live_wire', 'Live Wire', U, 'both', ['TEN', 'EXE'], null,
+    'Win with the Hot Move: gain focus 1', null, {
+      afterExchange: function (x) {
+        if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot) {
+          if (x.status('self', 'focus', 1)) fire(x, 'live_wire');
+        }
+      }
+    }, false, 'neon');
+
+  def('ground_fault', 'Ground Fault', U, 'both', ['RIP', 'TEN'], null,
+    'Beat the Hot Move: +1 damage and gain fortify 1', null, {
+      outDamage: function (x) {
+        if (x.duel && x.duel.hot && x.their === x.duel.hot) {
+          fire(x, 'ground_fault', { n: 1 });
+          return x.dmg + 1;
+        }
+        return x.dmg;
+      },
+      afterExchange: function (x) {
+        if (x.won && x.duel && x.duel.hot && x.their === x.duel.hot) {
+          x.status('self', 'fortify', 1);
+        }
+      }
+    }, false, 'neon');
+
+  def('feedback_loop', 'Feedback Loop', RA, 'both', ['CHA', 'TEN'], null,
+    'Clash on the Hot Move: 2 pips and heal 1 (2 per duel)', null, {
+      onClash: function (x) {
+        if (x.duel && x.duel.hot && x.my === x.duel.hot) {
+          if (x.tension < 3 && x.pips < 2) x.pips = 2;
+          cappedHeal(x, 'feedback_loop', 2);
+          fire(x, 'feedback_loop');
+        }
+      }
+    }, false, 'neon');
+
+  def('prism_counter', 'Prism Break', U, 'player', ['INF', 'CHA'], null,
+    'Beat foe Hot Move: seal that move 1 turn, heal 1 (2/duel)', null, {
+      afterExchange: function (x) {
+        if (x.won && x.duel && x.duel.hot && x.their === x.duel.hot) {
+          var fired = false;
+          if (x.status('foe', 'sealed', 1, { move: x.their })) fired = true;
+          if (cappedHeal(x, 'prism_counter', 2)) fired = true;
+          if (fired) fire(x, 'prism_counter');
+        }
+      }
+    }, false, 'neon');
+
+  def('static_cloak', 'Static Cloak', C, 'rival', ['RIP', 'CHA'], null,
+    'Takes -1 from non-Hot wins, +1 from Hot wins', null, {
+      inDamage: function (x) {
+        if (!x.duel || !x.duel.hot) return x.dmg;
+        if (x.their === x.duel.hot) { fire(x, 'static_cloak', { n: 1 }); return x.dmg + 1; }
+        if (x.dmg > 0) { fire(x, 'static_cloak', { n: -1 }); return x.dmg - 1; }
+        return x.dmg;
+      }
+    }, false, 'neon');
+
+  def('short_circuit', 'Short Circuit', RA, 'rival', ['TRK', 'EXE'], null,
+    'Wins with the Hot Move apply bleed 2', null, {
+      afterExchange: function (x) {
+        if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot) {
+          fire(x, 'short_circuit');
+          x.status('foe', 'bleed', 2);
+        }
+      }
+    }, false, 'neon');
+
+  def('relic_tuning_fork', 'Tuning Fork', RA, 'player', ['TEN'], 'neon_first_win',
+    'First Hot Move win each duel: +1 dmg and heal 1', null, {
+      duelStart: function (x) { x.self.counters.relic_tuning_fork = 0; },
+      outDamage: function (x) {
+        if (x.duel && x.duel.hot && x.my === x.duel.hot && !x.self.counters.relic_tuning_fork) {
+          fire(x, 'relic_tuning_fork', { n: 1 });
+          return x.dmg + 1;
+        }
+        return x.dmg;
+      },
+      afterExchange: function (x) {
+        if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot && !x.self.counters.relic_tuning_fork) {
+          x.self.counters.relic_tuning_fork = 1;
+          x.heal(1);
+        }
+      }
+    }, true, 'neon');
 
   R.Boons = {
     list: list,
