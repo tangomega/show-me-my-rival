@@ -47,6 +47,29 @@ const R = globalThis.RIVAL;
 const C = R.Combat, RUN = R.Run, T = R.Text, K = R.SceneKit;
 const MOVES = ['S', 'G', 'F'];
 const MNAME = { S: 'Strike', G: 'Guard', F: 'Feint' };
+// The rival a profile plays. It is fixed when the profile is made, so one profile = one brain = one rival, as in the
+// game (main.js keeps a brain per rival). 'classic' is the Original rival.
+function rivalId() { return (ST && ST.opts && ST.opts.rival) || 'classic'; }
+function rivalDefOf() { return R.Rivals ? R.Rivals.get(rivalId()) : { id: 'classic', isClassic: true }; }
+function tiersOf(rv) { return rv && !rv.isClassic && Array.isArray(rv.tiers) ? rv.tiers : []; }
+// The tier the next run uses: with --unlocks all, the profile's own pick (test option, any tier); else the game's.
+function tierSel(rv) {
+  if (!tiersOf(rv).length) return 0;
+  if (ST.opts.unlocks === 'all') return Math.max(1, Math.min(tiersOf(rv).length, ST.opts.tierAll | 0 || 1));
+  const m = RUN.repairMeta(G.meta);
+  return Math.min(rv.tierSel ? rv.tierSel(m) : 1, rv.tierMax ? rv.tierMax(m) : tiersOf(rv).length);
+}
+function tierMaxOf(rv) {
+  if (!tiersOf(rv).length) return 0;
+  if (ST.opts.unlocks === 'all') return tiersOf(rv).length;
+  return rv.tierMax ? rv.tierMax(RUN.repairMeta(G.meta)) : tiersOf(rv).length;
+}
+function setTier(rv, k) {
+  const max = tierMaxOf(rv), n = Math.max(1, Math.min(tiersOf(rv).length, k));
+  if (ST.opts.unlocks === 'all') ST.opts.tierAll = n;
+  else if (rv.setTierSel) rv.setTierSel(G.meta, n);
+  if (n > max) out('[tier clamped to ' + max + ': this profile has not unlocked tier ' + n + ']');
+}
 
 const CLOCK0 = 1.7e12;            // virtual clock start (ms)
 const TURN_MS = 3000;             // a few seconds per turn
@@ -109,7 +132,11 @@ function boonLine(id, indent) {
   return (indent || '') + x.name + ' [' + x.id + '] (' + x.tagLine + (x.active ? ' · ACTIVE x' + x.active.charges + '/duel' : '') + ') - ' + x.desc +
     (x.flavor ? '  "' + x.flavor + '"' : '');
 }
-function faceName(id) { const tb = (T.bosses || {})[id]; return (tb && tb.name) || (RUN.BOSSES.filter(function (b) { return b.id === id; })[0] || {}).name || id; }
+function faceName(id) {
+  const tb = (T.bosses || {})[id];
+  const rb = ((R.Rivals && R.Rivals.list) || []).filter(function (r) { return r.boss && r.boss.id === id; })[0];      // a rival's own boss
+  return (tb && tb.name) || (RUN.BOSSES.filter(function (b) { return b.id === id; })[0] || {}).name || (rb && (rb.boss.name || rb.name)) || id;
+}
 function keyOf(p) { return p ? p.n + '/' + p.phase + '/' + p.turn : '-'; }
 
 // ------------------------------------------------------------------ taunts: the real R.Text.taunt algorithm (text/taunts.js), with its
@@ -320,8 +347,10 @@ function newRun(relicId, o) {
   const t = ST.client.clock, seed = o.seed !== undefined ? (o.seed >>> 0) : freshSeed();
   const vg = RUN.repairMeta(G.meta).vigil, all = ST.opts.unlocks === 'all';
   const stake = all ? (ST.opts.stakeAll | 0) : Math.min(vg.sel, vg.max);
-  G.run = RUN.create(G.meta, { seed: seed, relicId: relicId || null, now: t, stake: stake, anyStake: all,
-                               boss: o.boss || undefined, anyBoss: !!o.boss, dossier: G.brain.dossier() });
+  const rv = rivalDefOf(), ro = {};
+  if (!rv.isClassic) { ro.rival = rv.id; if (tiersOf(rv).length) { ro.tier = tierSel(rv); ro.amp = ro.tier; ro.anyTier = all; } }
+  G.run = RUN.create(G.meta, Object.assign({ seed: seed, relicId: relicId || null, now: t, stake: rv.isClassic ? stake : 0, anyStake: all,
+                               boss: o.boss || undefined, anyBoss: !!o.boss, dossier: G.brain.dossier() }, ro));
   G.days = G.run.daysAway || 0;
   G.brain.beginRun({ days: G.days });
   G.rng = R.RNG.create(seed ^ 0x5bd1e995);
@@ -331,6 +360,7 @@ function newRun(relicId, o) {
   if (o.boss) notes.push('face forced to ' + faceName(G.run.boss) + ' (test option)');
   if (all) notes.push('all unlocks (test option)');
   out('[client] game source ' + SRC_HASH.slice(0, 16));
+  if (!rv.isClassic) { const td = RUN.tierDef ? RUN.tierDef(rv, RUN.tierOf(G.run)) : null; out('[client] rival ' + rv.name + (td ? ' · tier ' + td.k + ' ' + td.label + ' ' + td.name : '')); }
   if (notes.length) out('[test] ' + notes.join('; '));
   if (o.start7) start7();
   go('duel');
@@ -867,11 +897,18 @@ function duelScreen() {
   const L = [];
   const lights = RUN.lightsOut(run);
   let head = 'DUEL ' + duel.n + '/7';
-  if (duel.n === 7) head += ' - ' + faceName(RUN.bossOf(run).id).toUpperCase() + (D.phases > 1 ? ' - PHASE ' + duel.phase + '/' + D.phases + ': ' + String(D.name).toUpperCase() : '');
-  else head += ' - ' + String((T.duelNames || [])[duel.n - 1] || D.name).toUpperCase();
+  const rvd = rivalDefOf();
+  if (duel.n === 7) head += ' - ' + (rvd.isClassic ? faceName(RUN.bossOf(run).id) : String((rvd.boss && rvd.boss.name) || rvd.name)).toUpperCase() + (D.phases > 1 ? ' - PHASE ' + duel.phase + '/' + D.phases + ': ' + String(D.name).toUpperCase() : '');
+  else head += ' - ' + String((rvd.isClassic ? (T.duelNames || [])[duel.n - 1] : null) || D.name).toUpperCase();
   L.push('---------------------------------------------------------------');
   L.push(head + (S.tutorial ? '   (first duel: the tutorial)' : ''));
-  if (duel.hot) L.push('Hot Move: ' + mname(duel.hot).toUpperCase() + ' (+' + (duel.hotBonus || 1) + ' dmg' + (duel.hotFocus ? ', +1 Focus' : '') + ')');
+  if (duel.hot) L.push('Hot Move: ' + mname(duel.hot).toUpperCase() + ' (+' + (duel.hotBonus || 1) + ' dmg' + (duel.hotFocus ? ', +1 Focus' : '') + ')' + ((duel.charge | 0) >= 3 ? ' MAX' : ''));
+  if (duel.hot) {      // the Neon HUD's capacitor rail (present.js drawArenaHud): wire holder, three cells, ground readout
+    const ch = duel.charge | 0, fl = duel.chargeFloor | 0;
+    L.push('Capacitor: wire ' + (duel.owner === 'p' ? 'YOURS' : duel.owner === 'r' ? 'ITS' : 'nobody') + '   [' +
+           [0, 1, 2].map(function (i) { return i < ch ? '#' : i < fl ? '_' : '.'; }).join('') + '] ' + ch + '/3' +
+           (fl ? ' (floor ' + fl + ')' : '') + '   ' + (ch > 0 ? 'GND +' + ch : 'CAP 0/3'));
+  }
   L.push('Run #' + run.runNo + ' · run turn ' + (run.stats.turns + 1) + ' · duel turn ' + duel.turn + ' · duels won this run: ' + (run.duelN - 1) +
          (lights.length ? ' · VIGIL: ' + K.vigilLabel(lights.length) : ''));
   L.push('YOU ' + duel.p.hp + '/' + duel.p.maxHp + '   IT ' + duel.r.hp + '/' + duel.r.maxHp +
@@ -961,8 +998,8 @@ function enterBonfire() {
 }
 function bonfireScreen() {
   const run = G.run, o = run.offer, L = [];
-  const next = (o.bonfire || run.duelN) + 1, names = T.duelNames || [];
-  const nextB = next === 7 && RUN.repairMeta(G.meta).bosses.max > 1 ? faceName(RUN.bossOf(run).id).toUpperCase() : (names[next - 1] ? String(names[next - 1]).toUpperCase() : '');
+  const rvb = rivalDefOf(), next = (o.bonfire || run.duelN) + 1, names = (rvb.isClassic ? T.duelNames : (rvb.duelNames || T.neonDuelNames || T.duelNames)) || [];
+  const nextB = rvb.isClassic && next === 7 && RUN.repairMeta(G.meta).bosses.max > 1 ? faceName(RUN.bossOf(run).id).toUpperCase() : (names[next - 1] ? String(names[next - 1]).toUpperCase() : '');
   L.push('---------------------------------------------------------------');
   L.push('BONFIRE ' + (o.bonfire || run.duelN) + ' · YOU ' + run.pHp + '/' + run.pMaxHp + ' HP · NEXT: DUEL ' + next + (nextB ? ' - ' + nextB : ''));
   if (o.rivalPick) {
@@ -1064,8 +1101,25 @@ function renderTitle() {
   out(hasRun() ? '> show (continue the run) · abandon · dossier · unlocks' : '> new <profile> [options] · dossier · unlocks');
 }
 function renderRelic() {
-  const list = RUN.relics(G.meta), vg = RUN.repairMeta(G.meta).vigil, TV = T.vigil || {}, all = ST.opts.unlocks === 'all';
+  const list = RUN.relics(G.meta, rivalId()), vg = RUN.repairMeta(G.meta).vigil, TV = T.vigil || {}, all = ST.opts.unlocks === 'all';
   const sel = all ? (ST.opts.stakeAll | 0) : Math.min(vg.sel, vg.max);
+  const rv = rivalDefOf();
+  if (!rv.isClassic) {
+    const ts = tiersOf(rv), cur = tierSel(rv), max = tierMaxOf(rv), TN = (T[rv.id] && T[rv.id].amps) || {};
+    out('==== ' + ui('chooseRelic', 'CHOOSE A RELIC') + ' ====   ' + rv.name + (ts.length ? ' · ' + ts[cur - 1].label : ''));
+    if (ts.length) {
+      out('Tiers:');
+      for (const td of ts) {
+        const tx = TN[td.id] || {};
+        out('  ' + td.k + '. ' + (td.k === cur ? '[ON]    ' : td.k > max ? '[LOCKED]' : '[      ]') + ' ' + (tx.name || td.label + ' ' + td.name) + (tx.rule ? ' - ' + tx.rule : ''));
+      }
+    }
+    out('Relics:');
+    for (const b of list.slice(0, 8)) out(boonLine(b.id, '  '));
+    out('  ' + ui('none', 'NONE') + ' [none] - No relic. Just you, and what it already knows.');
+    out('> relic <relicId|none>' + (ts.length ? ' [--tier N] (N = 1..' + max + ')' : ''));
+    return;
+  }
   const right = K.vigilLabel(sel) || (vg.max > 0 ? (TV.allLit || 'ALL SEVEN LIT') : '');      // relic.js refreshLabel
   out('==== ' + ui('chooseRelic', 'CHOOSE A RELIC') + ' ====' + (right ? '   ' + right : ''));
   out((TV.title || 'THE VIGIL') + ' (seven lights; lights 1..N go out together):');
@@ -1175,7 +1229,7 @@ function unlocks() {
 
 // ------------------------------------------------------------------ commands
 const ALIASES = { play: 'move', use: 'active' };
-const OPTIONS = { new: ['unlocks', 'stake', 'boss', 'relic', 'start', 'seed'], relic: ['stake'] };
+const OPTIONS = { new: ['unlocks', 'stake', 'boss', 'relic', 'start', 'seed', 'rival', 'tier'], relic: ['stake', 'tier'] };
 const COMMANDS = ['new', 'show', 'move', 'active', 'relic', 'draft', 'ledger', 'dossier', 'unlocks', 'reload', 'wait', 'abandon'];
 function parseOpts(args, allowed) {
   const o = { _: [] };
@@ -1219,11 +1273,24 @@ function cmdNew(o) {
     if (o.unlocks !== 'natural' && o.unlocks !== 'all') fail('--unlocks is natural or all');
     ST.opts.unlocks = o.unlocks;
   }
+  if (o.rival !== undefined) {
+    const ids = ((R.Rivals && R.Rivals.list) || []).map(function (r) { return r.id; });
+    if (ids.indexOf('classic') < 0) ids.unshift('classic');
+    if (ids.indexOf(o.rival) < 0) fail('Unknown rival: ' + o.rival + '. Rivals: ' + ids.join(', '));
+    if (o.rival !== rivalId() && (G.meta.memory.runs | 0) > 0) fail('This profile plays ' + rivalId() + ': one profile, one rival, one brain. Use a new profile for ' + o.rival + '.');
+    ST.opts.rival = o.rival;
+  }
   if (ST.opts.unlocks === 'all') RUN.UNLOCKS.forEach(function (u) { G.meta.unlocked[u.id] = true; });
+  if (o.tier !== undefined) {
+    if (!tiersOf(rivalDefOf()).length) fail('--tier is for a rival with tiers (this profile plays ' + rivalId() + ')');
+    if (!/^\d+$/.test(o.tier)) fail('--tier takes a number');
+    setTier(rivalDefOf(), parseInt(o.tier, 10));
+  }
+  if (o.boss && !rivalDefOf().isClassic) fail('--boss picks a face of the Original rival');
   if (o.boss && !RUN.BOSSES.some(function (b) { return b.id === o.boss; })) fail('Unknown face: ' + o.boss + '. Faces: ' + RUN.BOSSES.map(function (b) { return b.id; }).join(', '));
   if (o.start !== undefined && o.start !== '7') fail('--start only takes 7');
   if (o.seed !== undefined && !/^\d+$/.test(o.seed)) fail('--seed takes a non-negative integer');
-  if (o.relic && o.relic !== 'none' && !RUN.relics(G.meta).some(function (b) { return b.id === o.relic; })) fail('Relic not owned: ' + o.relic + '. Owned: ' + (RUN.relics(G.meta).map(function (b) { return b.id; }).join(', ') || 'none'));
+  if (o.relic && o.relic !== 'none' && !RUN.relics(G.meta, rivalId()).some(function (b) { return b.id === o.relic; })) fail('Relic not owned: ' + o.relic + '. Owned: ' + (RUN.relics(G.meta, rivalId()).map(function (b) { return b.id; }).join(', ') || 'none'));
   const stake = o.stake !== undefined ? stakeOpt(o.stake) : null;
   // ten minutes since the previous run; a long op log means the app was closed between sessions
   if (G.meta.memory.runs > 0) ST.client.clock += RUN_GAP_MS;
@@ -1234,7 +1301,7 @@ function cmdNew(o) {
     if (ST.opts.unlocks !== 'all' && stake > vg.max) out('[stake clamped to the ' + vg.max + ' light' + (vg.max === 1 ? '' : 's') + ' this profile has earned]');
   }
   const pend = { seed: o.seed !== undefined ? Number(o.seed) : undefined, boss: o.boss || null, start7: o.start === '7' };
-  if (o.relic === undefined && (RUN.relics(G.meta).length || vg.max > 0)) {      // main.js startFlow: the relic screen first
+  if (o.relic === undefined && (RUN.relics(G.meta, rivalId()).length || (rivalDefOf().isClassic ? vg.max > 0 : tiersOf(rivalDefOf()).length > 0))) {      // main.js startFlow: the relic screen first
     ST.client.relicPending = pend;
     go('relic');
     return;
@@ -1245,10 +1312,15 @@ function cmdRelic(id, o) {
   if (ST.client.scene !== 'relic') fail('The relic choice is not on screen.');
   if (!id) fail('relic needs a relic id, or: relic none');
   const vg = RUN.repairMeta(G.meta).vigil;
-  if (id !== 'none' && !RUN.relics(G.meta).some(function (b) { return b.id === id; })) fail('Not a relic you own: ' + id);
+  if (id !== 'none' && !RUN.relics(G.meta, rivalId()).some(function (b) { return b.id === id; })) fail('Not a relic you own: ' + id);
   if (o.stake !== undefined) {
     const n = stakeOpt(o.stake);
     if (ST.opts.unlocks === 'all') ST.opts.stakeAll = n; else vg.sel = Math.min(n, vg.max);
+  }
+  if (o.tier !== undefined) {
+    if (!tiersOf(rivalDefOf()).length) fail('--tier is for a rival with tiers');
+    if (!/^\d+$/.test(o.tier)) fail('--tier takes a number');
+    setTier(rivalDefOf(), parseInt(o.tier, 10));
   }
   const pend = ST.client.relicPending || {};
   ST.client.relicPending = null;
@@ -1317,11 +1389,11 @@ function usage() {
   const faces = RUN.BOSSES.map(function (b) { return b.id; }).join('|');
   return [
     'Commands (any folder works; add --profiles <dir> to use another profiles folder):',
-    '  ' + CMD + ' new <profile> [--unlocks natural|all] [--stake N] [--boss ' + faces + '] [--relic <id>|none] [--start 7] [--seed N]',
+    '  ' + CMD + ' new <profile> [--rival <id>] [--tier N] [--unlocks natural|all] [--stake N] [--boss ' + faces + '] [--relic <id>|none] [--start 7] [--seed N]',
     '  ' + CMD + ' show <profile>               reprint the current screen',
     '  ' + CMD + ' move <profile> S|G|F         also 1|2|3 or STRIKE|GUARD|FEINT (alias: play)',
     '  ' + CMD + ' active <profile> <boonId>    use an active boon (alias: use)',
-    '  ' + CMD + ' relic <profile> <relicId|none> [--stake N]',
+    '  ' + CMD + ' relic <profile> <relicId|none> [--stake N] [--tier N]',
     '  ' + CMD + ' draft <profile> <boonId|none>',
     '  ' + CMD + ' ledger|dossier|unlocks <profile>',
     '  ' + CMD + ' reload <profile>             close and reopen the app',
@@ -1330,6 +1402,8 @@ function usage() {
     '  ' + CMD + ' selftest [--quick] [--seed N] [--profiles <dir>] [--keep]',
     '  ' + CMD + ' pins [--update]              check or refresh the scene-mirror pins',
     'Faces: ' + RUN.BOSSES.map(function (b) { return b.id; }).join(', '),
+    'Rivals: classic' + ((R.Rivals && R.Rivals.list) || []).filter(function (r) { return r.id !== 'classic'; }).map(function (r) { return ', ' + r.id + (tiersOf(r).length ? ' (tiers 1..' + tiersOf(r).length + ')' : ''); }).join('') +
+      '. --rival is fixed for a profile at its first run (one brain per rival, as in the game); --tier picks a rival tier, beyond the unlocked ones only with --unlocks all.',
     'Test options (the game has none of these): --unlocks all, --start 7, --boss, --seed, and --stake beyond the lights earned.'
   ].join('\n');
 }
@@ -1638,7 +1712,7 @@ function runSelftest(opts) {
       run(args);
       open(job.name, false);
       if (ST.client.scene === 'relic') {
-        const owned = RUN.relics(G.meta).map(function (b) { return b.id; });
+        const owned = RUN.relics(G.meta, rivalId()).map(function (b) { return b.id; });
         const pick = dice.next() < 0.4 || !owned.length ? 'none' : owned[dice.int(owned.length)];
         run(['relic', job.name, pick]);
       }
