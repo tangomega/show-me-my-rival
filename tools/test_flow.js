@@ -93,9 +93,23 @@ function mulberry(seed) {
 }
 
 // ---------------------------------------------------------------------------------------------- sources
-const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
+const ORDER_A = ['core/rng.js', 'core/rivals.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
 const ORDER_B = ['art/fx.js', 'audio/audio.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js',
   'game/boons.js', 'game/combat.js', 'game/run.js', 'core/engine.js'];
+function rivalList(kind) {
+  if (FLOW_SHA) {
+    try {
+      const out = gitText(['ls-tree', '-r', '--name-only', FLOW_SHA + ':src/rivals']).split('\n').map(f => f.trim()).filter(Boolean);
+      return out.filter(f => f.endsWith('/' + kind + '.js')).sort().map(f => 'rivals/' + f);
+    } catch (e) { return []; }
+  }
+  const dir = path.join(SRC, 'rivals');
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const id of fs.readdirSync(dir).sort()) if (fs.existsSync(path.join(dir, id, kind + '.js'))) out.push('rivals/' + id + '/' + kind + '.js');
+  return out;
+}
+const RIVAL_RULES = rivalList('rules'), RIVAL_PRES = rivalList('present');
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -117,9 +131,9 @@ function inline(name, code) { return new vm.Script(code, { filename: name }); }
 
 const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big mini_S mini_G mini_F st_guardBroken st_bleed st_fortify st_focus st_sealed ' +
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
-  'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
-const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
-const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits']);
+  'title_mask title_mask_neon logo bonfire_player bonfire_rival bonfire_neon lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank mask_neon').split(' '));
+const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember volt'.split(' '));
+const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'neon_drone', 'neon_boss', 'neon_boss2']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
 const PRELUDE = inline('prelude', `
@@ -146,7 +160,9 @@ const FAKE_ART = inline('fake-art', `
     sprite: function (g, name, x, y, opts) { H.sprite(name, x, y, opts); },
     sigil: function (g, x, y, state, move, side) { H.sigil(x, y, state, move, side); },
     bg: function (g, name, t, opts) { H.bg(name, t, opts); },
-    fg: function (g, name, t, opts) { H.bg(name, t, opts); }
+    fg: function (g, name, t, opts) { H.bg(name, t, opts); },
+    registerSprite: function () {},
+    registerArena: function () {}
   };
   R.UI = {
     panel: function (g, x, y, w, h, style) { H.panel(x, y, w, h, style); },
@@ -444,10 +460,15 @@ function makePage(store, view, opt) {
   try {
     PRELUDE.runInContext(ctx);
     if (opt.perf) PERF.runInContext(ctx);
-    for (const f of ORDER_A) script(f).runInContext(ctx);
+    for (const f of ORDER_A) { if (f === 'core/rivals.js' && !FLOW_SHA && !fs.existsSync(path.join(SRC, f))) continue; try { script(f).runInContext(ctx); } catch (e) { if (f !== 'core/rivals.js') throw e; } }
     FAKE_ART.runInContext(ctx);
-    for (const f of ORDER_B) { script(f).runInContext(ctx); if (f === 'audio/audio.js') FAKE_AUDIO.runInContext(ctx); }
+    for (const f of ORDER_B) {
+      script(f).runInContext(ctx);
+      if (f === 'audio/audio.js') FAKE_AUDIO.runInContext(ctx);
+      if (f === 'game/run.js') for (const rf of RIVAL_RULES) script(rf).runInContext(ctx);
+    }
     for (const f of SCENE_FILES) script(f).runInContext(ctx);
+    for (const rf of RIVAL_PRES) script(rf).runInContext(ctx);
     page.R = vm.runInContext('RIVAL', ctx);
     instrument(page);
     if (opt.beforeBoot) opt.beforeBoot(page);

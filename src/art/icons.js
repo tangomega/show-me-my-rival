@@ -998,9 +998,16 @@
 
   function warm() { for (var k in IMG) canvasOf(k); }
 
+  function registerSprite(name, gridOrImg) {
+    if (!name || !gridOrImg) return;
+    IMG[name] = Array.isArray(gridOrImg) ? Pix.parse(gridOrImg) : gridOrImg;
+    delete CV[name];
+  }
+
   R.Art = R.Art || {};
   R.Art.sprite = sprite;
   R.Art.sigil = sigil;
+  R.Art.registerSprite = registerSprite;
   R.Art.spriteImg = function (name) { return IMG[name] || null; };      // indexed source (tools, other art modules)
   R.Art.spriteNames = function () { return Object.keys(IMG); };
   R.Art.inits = R.Art.inits || [];

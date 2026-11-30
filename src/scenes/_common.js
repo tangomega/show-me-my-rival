@@ -50,15 +50,18 @@
     var G = R.Game;
     if (!R.Text || !R.Text.taunt) return null;
     var v = G && G.vars ? G.vars(extra) : (extra || {});
-    var neon = !!(G && ((G.run && R.Run && R.Run.isNeon && R.Run.isNeon(G.run)) || (!G.run && G.last && G.last.rival === 'neon')));
+    var rId = G ? (G.run ? (R.Run && R.Run.rivalOf ? R.Run.rivalOf(G.run) : 'classic') : (G.last && G.last.rival ? G.last.rival : 'classic')) : 'classic';
+    var pr = rId !== 'classic' && R.Rivals ? R.Rivals.getPres(rId) : null;
+    var pre = (pr && pr.tauntPrefix) || (rId !== 'classic' ? rId + '_' : '');
     try {
-      if (neon && R.Text.taunts && R.Text.taunts['neon_' + cat]) {
-        var nt = R.Text.taunt('neon_' + cat, v, G ? G.crng : null);
-        if (nt) return nt;
+      if (pre && R.Text.taunts && R.Text.taunts[pre + cat]) {
+        var rt = R.Text.taunt(pre + cat, v, G ? G.crng : null);
+        if (rt) return rt;
       }
       return R.Text.taunt(cat, v, G ? G.crng : null);
     } catch (e) { return null; }
   }
+  K.registerSwatch = function (arenaId, pair) { if (arenaId && Array.isArray(pair)) ARENA_SWATCH[arenaId] = pair; };
 
   function wrap(text, maxPx, maxLines) {
     if (text === null || text === undefined || text === '') return [];

@@ -140,5 +140,7 @@
     return fx;
   }
 
-  R.FX = { create: create, KINDS: KINDS };
+  function registerKind(name, spec) { if (name && spec) KINDS[name] = spec; }
+
+  R.FX = { create: create, KINDS: KINDS, registerKind: registerKind };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

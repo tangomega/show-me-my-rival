@@ -28,21 +28,31 @@ for (let i = 0; i < argv.length; i++) {
 const SRC = path.join(root, 'src');
 const SIM = path.join(root, 'tools', 'sim.js');
 
-// The pure files in build order (tools/build.js ORDER). A new file in a pure folder must be added here.
-const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js'];
+// The pure files in build order (tools/build.js ORDER). Rival rules modules under src/rivals/*/rules.js are auto-discovered.
+const ORDER = ['core/rng.js', 'core/rivals.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js'];
 const PURE_DIRS = ['ai', 'game', 'text'];
 
 let fails = 0;
 function fail(msg) { fails++; console.log('FAIL ' + msg); }
 
+function rivalRulesFiles() {
+  const dir = path.join(SRC, 'rivals');
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const id of fs.readdirSync(dir).sort()) {
+    if (fs.existsSync(path.join(dir, id, 'rules.js'))) out.push('rivals/' + id + '/rules.js');
+  }
+  return out;
+}
 function pureFiles() {
   const found = ['core/rng.js'];
+  if (fs.existsSync(path.join(SRC, 'core', 'rivals.js'))) found.push('core/rivals.js');
   for (const d of PURE_DIRS) {
     const dir = path.join(SRC, d);
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir).sort()) if (f.endsWith('.js')) found.push(d + '/' + f);
   }
-  return found;
+  return found.concat(rivalRulesFiles());
 }
 
 // ---------------------------------------------------------------- scanner
@@ -271,9 +281,10 @@ function frameOf(e) {
 // ---------------------------------------------------------------- main
 const t0 = Date.now();
 const files = pureFiles();
-for (const rel of files) if (ORDER.indexOf(rel) < 0) fail('new pure file src/' + rel + ': add it to ORDER in tools/lint_pure.js (build order, tools/build.js)');
-for (const rel of ORDER) if (files.indexOf(rel) < 0) fail('pure file src/' + rel + ' is missing');
-const present = ORDER.filter(function (r) { return files.indexOf(r) >= 0; });
+const expected = ORDER.concat(rivalRulesFiles());
+for (const rel of files) if (expected.indexOf(rel) < 0) fail('new pure file src/' + rel + ': add it to ORDER in tools/lint_pure.js (build order, tools/build.js)');
+for (const rel of expected) if (files.indexOf(rel) < 0) fail('pure file src/' + rel + ' is missing');
+const present = expected.filter(function (r) { return files.indexOf(r) >= 0; });
 console.log('lint_pure: ' + present.length + ' pure files: ' + present.map(function (r) { return 'src/' + r; }).join(', '));
 
 selfTest();

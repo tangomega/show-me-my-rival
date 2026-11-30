@@ -129,6 +129,101 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- core/rivals.js ----
+// SHOW ME MY RIVAL - Rival Arena SDK registry (pure; zero DOM / clock / randomness).
+// Every selectable rival registers its pure rules via R.Rivals.register(def) (src/rivals/<id>/rules.js)
+// and its optional visual/audio/HUD layer via R.Rivals.present(id, ui) (src/rivals/<id>/present.js).
+(function (R) {
+  'use strict';
+
+  var list = [];
+  var byId = Object.create(null);
+  var pres = Object.create(null);
+
+  var CLASSIC = {
+    id: 'classic',
+    name: 'ORIGINAL',
+    tagline: null,
+    accent: 18,
+    brainKey: 'brain',
+    metaKey: null,
+    isClassic: true
+  };
+  list.push(CLASSIC);
+  byId.classic = CLASSIC;
+
+  function register(def) {
+    if (!def || !def.id || def.id === 'classic') return def;
+    var id = String(def.id), k, i;
+    if (byId[id]) {
+      for (k in def) if (Object.prototype.hasOwnProperty.call(def, k)) byId[id][k] = def[k];
+      return byId[id];
+    }
+    def.id = id;
+    def.name = String(def.name || id.toUpperCase());
+    def.brainKey = def.brainKey || (id + 'Brain');
+    def.metaKey = def.metaKey || id;
+    def.accent = def.accent || 31;
+    def.isClassic = false;
+    list.push(def);
+    byId[id] = def;
+    if (def.boons && R.Boons && typeof R.Boons.register === 'function') {
+      for (i = 0; i < def.boons.length; i++) R.Boons.register(def.boons[i], id);
+    }
+    if (def.unlocks && R.Run && typeof R.Run.registerUnlocks === 'function') {
+      R.Run.registerUnlocks(id, def.unlocks);
+    }
+    return def;
+  }
+
+  function present(id, ui) {
+    if (!id || !ui) return ui;
+    var cur = pres[id] || (pres[id] = {}), k;
+    for (k in ui) if (Object.prototype.hasOwnProperty.call(ui, k)) cur[k] = ui[k];
+    return cur;
+  }
+
+  function get(id) { return (id && byId[id]) || CLASSIC; }
+  function getPres(id) { return (id && pres[id]) || null; }
+  function ids() {
+    var out = [], i;
+    for (i = 0; i < list.length; i++) out.push(list[i].id);
+    return out;
+  }
+  function ofRun(run) { return get(run && run.rival); }
+  function isClassic(runOrId) {
+    var id = typeof runOrId === 'string' ? runOrId : (runOrId && runOrId.rival);
+    return !id || id === 'classic' || !byId[id];
+  }
+  function indexOf(id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return i;
+    return 0;
+  }
+  function nextId(curId, dir) {
+    var n = list.length;
+    if (n <= 1) return CLASSIC.id;
+    var i = indexOf(curId);
+    return list[((i + (dir < 0 ? -1 : 1)) % n + n) % n].id;
+  }
+
+  R.Rivals = {
+    list: list,
+    byId: byId,
+    pres: pres,
+    register: register,
+    present: present,
+    get: get,
+    getPres: getPres,
+    ids: ids,
+    ofRun: ofRun,
+    isClassic: isClassic,
+    indexOf: indexOf,
+    nextId: nextId
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- core/save.js ----
 // SHOW ME MY RIVAL - persistence. Never throws; falls back to memory when storage is missing or hostile.
 (function (R) {
@@ -3423,9 +3518,16 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 
   function warm() { for (var k in IMG) canvasOf(k); }
 
+  function registerSprite(name, gridOrImg) {
+    if (!name || !gridOrImg) return;
+    IMG[name] = Array.isArray(gridOrImg) ? Pix.parse(gridOrImg) : gridOrImg;
+    delete CV[name];
+  }
+
   R.Art = R.Art || {};
   R.Art.sprite = sprite;
   R.Art.sigil = sigil;
+  R.Art.registerSprite = registerSprite;
   R.Art.spriteImg = function (name) { return IMG[name] || null; };      // indexed source (tools, other art modules)
   R.Art.spriteNames = function () { return Object.keys(IMG); };
   R.Art.inits = R.Art.inits || [];
@@ -4305,13 +4407,17 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   // ============================================================================================
   // Public API
   // ============================================================================================
+  var CUSTOM_ARENAS = Object.create(null);
+  function registerArena(id, fn) { if (id && typeof fn === 'function') CUSTOM_ARENAS[id] = fn; }
+
   // name: 'cathedral' | 'bonfire' | 'title'. t = seconds. Paints the whole buffer.
-  // opts: { floorY, variant:1..7, gutter:0..1, snuffed:0..7, phase2:bool, arena:'cathedral'|'blood_moon'|'pale_dawn' }
+  // opts: { floorY, variant:1..7, gutter:0..1, snuffed:0..7, phase2:bool, arena:'cathedral'|'blood_moon'|'pale_dawn'|... }
   function bg(g, name, t, opts) {
     var E = dims();
     t = t > 0 ? t : 0;
     if (name === 'bonfire') drawBonfire(g, t, opts, E);
     else if (name === 'title') drawTitle(g, t, opts, E);
+    else if (opts && opts.arena && CUSTOM_ARENAS[opts.arena]) CUSTOM_ARENAS[opts.arena](g, t, opts, E);
     else drawCathedral(g, t, opts, E);
   }
   // Foreground layer drawn over the fighters (cathedral only).
@@ -4323,6 +4429,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   R.Art = R.Art || {};
   R.Art.bg = bg;
   R.Art.fg = fg;
+  R.Art.registerArena = registerArena;
   R.Art.inits = R.Art.inits || [];
   R.Art.inits.push(function () { flames(); cathedral(1, 'cathedral', false); bonfire(); if (!ttl) { ttl = { img: buildTitle(), cv: null }; ttl.cv = bake(ttl.img); } if (!fgImg) { fgImg = buildFg(); fgCv = bake(fgImg); } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -4771,7 +4878,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     return fx;
   }
 
-  R.FX = { create: create, KINDS: KINDS };
+  function registerKind(name, spec) { if (name && spec) KINDS[name] = spec; }
+
+  R.FX = { create: create, KINDS: KINDS, registerKind: registerKind };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- audio/audio.js ----
@@ -5580,6 +5689,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   function oops(e) { try { if (A.onerror) A.onerror(e); } catch (x) {} }   // dev hook; audio never throws into the game
   function safe(f) { return function (a, b) { try { return f(a, b); } catch (e) { oops(e); } }; }
 
+  function registerSfx(name, fn) { if (name && typeof fn === 'function') SFX[name] = fn; }
+  function registerMusic(name, fn) { if (name && typeof fn === 'function') CUES[name] = fn; }
+
   var A = R.Audio = {
     ready: false,
     muted: false,
@@ -5590,6 +5702,10 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     sfx: safe(sfx),            // (name, opts?)  opts: { vol, pitch }; boon / rival_draft also take { n: 1..3 } or { rarity }
     music: safe(music),        // (name|null, fadeSec = 1)
     heartbeat: safe(heartbeat),// (bpm|0)
+    registerSfx: registerSfx,
+    registerMusic: registerMusic,
+    sfxNames: function () { return Object.keys(SFX); },
+    musicNames: function () { return Object.keys(CUES); },
     _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm }; }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -7335,6 +7451,18 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   T.neon = NEON;
   T.ui = Object.assign({}, T.ui || {}, UI);
   if (T.taunts) T.taunts.dossier_headers = flatHeaders;   // the section-16 category name
+  T.rivals = T.rivals || {};
+  T.registerRival = function (id, b) {
+    if (!id || !b) return;
+    T.rivals[id] = Object.assign(T.rivals[id] || {}, b);
+    if (b.boon) Object.assign(T.boon, b.boon);
+    if (b.unlock) Object.assign(T.unlock, b.unlock);
+    if (b.masks) Object.assign(T.masks, b.masks);
+    if (b.arenas) Object.assign(T.arenas, b.arenas);
+    if (b.rules) Object.assign(T.rules, b.rules);
+    if (b.bosses) Object.assign(T.bosses, b.bosses);
+    if (b.taunts && T.taunts) Object.assign(T.taunts, b.taunts);
+  };
 
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
@@ -8716,97 +8844,20 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       }
     }, true);
 
-  // ---------------------------------------------------------------- Neon High exclusives (6 boons + 1 relic)
-
-  def('live_wire', 'Live Wire', U, 'both', ['TEN', 'EXE'], null,
-    'Win with the Hot Move: gain focus 1', null, {
-      afterExchange: function (x) {
-        if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot) {
-          if (x.status('self', 'focus', 1)) fire(x, 'live_wire');
-        }
-      }
-    }, false, 'neon');
-
-  def('ground_fault', 'Ground Fault', U, 'both', ['RIP', 'TEN'], null,
-    'Beat the Hot Move: +1 damage and gain fortify 1', null, {
-      outDamage: function (x) {
-        if (x.duel && x.duel.hot && x.their === x.duel.hot) {
-          fire(x, 'ground_fault', { n: 1 });
-          return x.dmg + 1;
-        }
-        return x.dmg;
-      },
-      afterExchange: function (x) {
-        if (x.won && x.duel && x.duel.hot && x.their === x.duel.hot) {
-          x.status('self', 'fortify', 1);
-        }
-      }
-    }, false, 'neon');
-
-  def('feedback_loop', 'Feedback Loop', RA, 'both', ['CHA', 'TEN'], null,
-    'Clash on the Hot Move: 2 pips and heal 1 (2 per duel)', null, {
-      onClash: function (x) {
-        if (x.duel && x.duel.hot && x.my === x.duel.hot) {
-          if (x.tension < 3 && x.pips < 2) x.pips = 2;
-          cappedHeal(x, 'feedback_loop', 2);
-          fire(x, 'feedback_loop');
-        }
-      }
-    }, false, 'neon');
-
-  def('prism_counter', 'Prism Break', U, 'player', ['INF', 'CHA'], null,
-    'Beat foe Hot Move: seal that move 1 turn, heal 1 (2/duel)', null, {
-      afterExchange: function (x) {
-        if (x.won && x.duel && x.duel.hot && x.their === x.duel.hot) {
-          var fired = false;
-          if (x.status('foe', 'sealed', 1, { move: x.their })) fired = true;
-          if (cappedHeal(x, 'prism_counter', 2)) fired = true;
-          if (fired) fire(x, 'prism_counter');
-        }
-      }
-    }, false, 'neon');
-
-  def('static_cloak', 'Static Cloak', C, 'rival', ['RIP', 'CHA'], null,
-    'Takes -1 from non-Hot wins, +1 from Hot wins', null, {
-      inDamage: function (x) {
-        if (!x.duel || !x.duel.hot) return x.dmg;
-        if (x.their === x.duel.hot) { fire(x, 'static_cloak', { n: 1 }); return x.dmg + 1; }
-        if (x.dmg > 0) { fire(x, 'static_cloak', { n: -1 }); return x.dmg - 1; }
-        return x.dmg;
-      }
-    }, false, 'neon');
-
-  def('short_circuit', 'Short Circuit', RA, 'rival', ['TRK', 'EXE'], null,
-    'Wins with the Hot Move apply bleed 2', null, {
-      afterExchange: function (x) {
-        if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot) {
-          fire(x, 'short_circuit');
-          x.status('foe', 'bleed', 2);
-        }
-      }
-    }, false, 'neon');
-
-  def('relic_tuning_fork', 'Tuning Fork', RA, 'player', ['TEN'], 'neon_first_win',
-    'First Hot Move win each duel: +1 dmg and heal 1', null, {
-      duelStart: function (x) { x.self.counters.relic_tuning_fork = 0; },
-      outDamage: function (x) {
-        if (x.duel && x.duel.hot && x.my === x.duel.hot && !x.self.counters.relic_tuning_fork) {
-          fire(x, 'relic_tuning_fork', { n: 1 });
-          return x.dmg + 1;
-        }
-        return x.dmg;
-      },
-      afterExchange: function (x) {
-        if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot && !x.self.counters.relic_tuning_fork) {
-          x.self.counters.relic_tuning_fork = 1;
-          x.heal(1);
-        }
-      }
-    }, true, 'neon');
+  function register(spec, rivalId) {
+    if (!spec || !spec.id) return null;
+    if (byId[spec.id]) return byId[spec.id];
+    def(spec.id, spec.name, spec.rarity || C, spec.who || 'both', spec.tags || ['TEN'],
+      spec.unlock || null, spec.desc || '', spec.active || null, spec.hooks || {},
+      !!spec.relic, rivalId || spec.rival || null);
+    return byId[spec.id];
+  }
 
   R.Boons = {
     list: list,
     byId: byId,
+    register: register,
+    helpers: { fire: fire, low: low, prev: prev, cappedHeal: cappedHeal, intel: intel },
     TAGS: ['RIP', 'TEN', 'BLD', 'TRK', 'GMB', 'INF', 'CHA', 'EXE'],
     isLow: low
   };
@@ -9052,14 +9103,15 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       n: o.n || 1,
       phase: phase,
       turn: 1,
+      rival: o.rival || null,                  // optional R.Rivals id (null for Classic)
       tension: floor,                          // the duel starts at (and never drops below) its floor
       floor: floor,
       calls: o.calls !== undefined ? !!o.calls : phase >= 2,   // Called Shot may be used in this duel
       stance: o.stance || null,                // 'none': the Rival shows no stance
       mimic: !!o.mimic,                        // the Rival picks its move the way the player would
-      hot: hot,                                // Neon High Overclock: the highlighted Hot Move ('S'|'G'|'F'|null)
+      hot: hot,                                // Overclock Hot Move ('S'|'G'|'F'|null)
       hotBonus: hotBonus,                      // bonus damage when winning with the Hot Move
-      hotFocus: hotFocus,                      // bonus focus when winning with the Hot Move (440V)
+      hotFocus: hotFocus,                      // bonus focus when winning with the Hot Move
       p: o.p || newFighter(12, 12, []),
       r: o.r || newFighter(6, 6, []),
       over: null,
@@ -9068,6 +9120,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       begun: 0,
       tally: { lostP: 0, lostR: 0, bleedP: 0, bleedR: 0, healP: 0, healR: 0, bleedCounted: 0 }
     };
+    var rc = duel.rival && R.Rivals ? R.Rivals.get(duel.rival).combat : null;
+    if (rc && typeof rc.onDuelStart === 'function') rc.onDuelStart(duel, o);
     if (duel.phase === 1) {                    // phase 2 continues duel 7: no second duelStart
       var st = { duel: duel, ev: duel.pendingEvents, res: null, off: 0, brk: null, pre: null };
       runHooks('duelStart', duel.p, new X(st, 'p'));
@@ -9206,10 +9260,15 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       xw.base = xl.base = base;
       var dmg = runDamageHooks('outDamage', W, xw, base);
 
-      if (duel.hot && wm === duel.hot && duel.hotBonus > 0) { // Neon High Overclock: Hot Move bonus
+      if (duel.hot && wm === duel.hot && duel.hotBonus > 0) { // Overclock: Hot Move bonus
         dmg += duel.hotBonus;
         res.hotWin = w;
         ev.push({ t: 'hot', side: w, move: wm, n: duel.hotBonus });
+      }
+      var rc = duel.rival && R.Rivals ? R.Rivals.get(duel.rival).combat : null;
+      if (rc && typeof rc.onDamage === 'function') {
+        var rdv = rc.onDamage(duel, w, wm, dmg, res, ev);
+        if (typeof rdv === 'number' && isFinite(rdv)) dmg = rdv;
       }
 
       if (called && w === 'r' && pm === called) {            // Called Shot lands
@@ -9265,6 +9324,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       if (duel.hot && wm === duel.hot && duel.hotFocus > 0 && W.hp > 0) {
         applyStatus(st, w, 'focus', duel.hotFocus);
       }
+      if (rc && typeof rc.onWin === 'function') {
+        rc.onWin(duel, w, wm, res, ev, function (side, name, n, opts) { return applyStatus(st, side, name, n, opts); }, function (side, n) { return heal(st, side, n); });
+      }
 
       runHooks('afterExchange', W, xw);                       // winner first
       if (L.hp > 0) runHooks('afterExchange', L, xl);
@@ -9279,6 +9341,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       duel.hot = res.clash ? BEATS[pm] : (res.winner === 'p' ? rm : pm);
       res.hotAfter = duel.hot;
     }
+    var rcAfter = duel.rival && R.Rivals ? R.Rivals.get(duel.rival).combat : null;
+    if (rcAfter && typeof rcAfter.afterResolve === 'function') rcAfter.afterResolve(duel, pm, rm, res, ev);
 
     // ---- end of turn: timers tick, expiries are announced --------------------
     for (i = 0; i < 2; i++) {
@@ -9453,29 +9517,33 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   var VARIANTS = ['nave', 'vespers', 'leak', 'draught', 'wake', 'bloodmoon', 'altar'];
   var RARITIES = ['common', 'uncommon', 'rare'];
 
-  // Selectable rivals: 'classic' (the original) and 'neon' (Neon High — Overclock / Hot Move duelist).
-  var RIVALS = [
-    { id: 'classic', name: 'The Original' },
-    { id: 'neon', name: 'Neon High' }
-  ];
-  // Neon High Voltage tiers (risk-reward run modifiers). 100V and 220V are open immediately; 440V unlocks on a Neon win.
-  var AMPS = [
-    { k: 1, id: 'amp_100', label: '100V', name: 'Live Wire', hotBonus: 1, hotFocus: 0, floorFrom: 0, hpFrom: 0, callsFrom: 0, headStart: false },
-    { k: 2, id: 'amp_220', label: '220V', name: 'Overdrive', hotBonus: 2, hotFocus: 0, floorFrom: 4, hpFrom: 5, callsFrom: 0, headStart: false },
-    { k: 3, id: 'amp_440', label: '440V', name: 'High Voltage', hotBonus: 2, hotFocus: 1, floorFrom: 4, hpFrom: 5, callsFrom: 5, headStart: true }
-  ];
-  var AMP_MAX = AMPS.length;
-  var NEON_NAMES = ['The Arcade', 'Static', 'Flicker', 'Feedback', 'Surge', 'Blackout', 'The Prism'];
-  var NEON_HP = [6, 7, 8, 9, 9, 10, 6];
-  var NEON_EXPLOIT = [0.35, 0.55, 0.70, 0.80, 0.90, 0.96, 1.00];
-  var NEON_HONESTY = [0.90, 0.82, 0.72, 0.62, 0.52, 0.42, 0.38];
-  var NEON_BOSS = {
-    id: 'neon_prism', name: 'Neon High', phases: [
-      { name: 'The Showman', hp: 6, exploit: 0.92, honesty: 0.40, hotBonus: 1, innate: ['live_wire'], who: 'neon', mask: 'neon', arena: 'neon_nave', music: 'neon_boss', cards: ['neon_showman'] },
-      { name: 'Overclock', hp: 5, heal: 3, exploit: 0.98, honesty: 0.36, floor: 1, hotBonus: 2, who: 'neon2', mask: 'neon', arena: 'neon_nave', witch: true, music: 'neon_boss2', change: 'shatter', cards: ['neon_overclock'] },
-      { name: 'High Voltage', hp: 5, heal: 3, exploit: 1.00, honesty: 0.34, floor: 2, calls: true, hotBonus: 2, who: 'neon2', mask: 'neon', arena: 'neon_nave', witch: true, music: 'neon_boss2', change: 'swap', cards: ['neon_voltage'] }
-    ]
-  };
+  function rivalDef(idOrRun) {
+    var id = typeof idOrRun === 'string' ? idOrRun : (idOrRun && idOrRun.rival);
+    if (R.Rivals && typeof R.Rivals.get === 'function') return R.Rivals.get(id);
+    return { id: 'classic', name: 'ORIGINAL', isClassic: true };
+  }
+  function rivalOf(run) { return rivalDef(run).id; }
+  function isClassicRun(run) { return !!rivalDef(run).isClassic; }
+  function isNeon(run) { return rivalOf(run) === 'neon'; }
+  function tierMaxOf(rv) { return rv && Array.isArray(rv.tiers) && rv.tiers.length ? rv.tiers.length : 0; }
+  function clampTier(rv, v) {
+    var m = tierMaxOf(rv);
+    if (!m) return 0;
+    v = Math.floor(num(v, 1));
+    return v < 1 ? 1 : v > m ? m : v;
+  }
+  function tierOf(run) {
+    var rv = rivalDef(run);
+    if (rv.isClassic || !tierMaxOf(rv)) return 0;
+    return clampTier(rv, run.tier !== undefined ? run.tier : run.amp);
+  }
+  function tierDef(rvOrId, k) {
+    var rv = typeof rvOrId === 'object' && rvOrId && rvOrId.id ? rvOrId : rivalDef(rvOrId);
+    if (!tierMaxOf(rv)) return null;
+    return rv.tiers[clampTier(rv, k) - 1] || rv.tiers[0];
+  }
+  function ampOf(run) { return isNeon(run) ? tierOf(run) : 0; }
+  function ampDef(k) { return tierDef('neon', k) || { k: 1, id: 'amp_100', label: '100V', name: 'Live Wire', hotBonus: 1, hotFocus: 0 }; }
 
   function tau(e) { return Math.round((1.2 - 0.9 * e) * 100) / 100; }   // display copy of R.Brain.K.TAU_BASE - TAU_SLOPE * e
 
@@ -9546,7 +9614,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   // ---------------------------------------------------------------- meta
 
   function defaultMeta() {
-    return {
+    var m = {
       unlocked: {}, seenCredits: false, seenTutorial: false,
       counters: { deathblows: 0, bleedDealt: 0, reads: 0, guardBroken: 0, drafts: 0, liesCaught: 0 },
       memory: {
@@ -9557,18 +9625,23 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       // max: lights the player has earned the right to put out. sel: how many they choose to. wins[s]: wins with s out.
       vigil: { max: 0, sel: 0, wins: [0, 0, 0, 0, 0, 0, 0, 0] },
       // max: how many faces (BOSSES, in order) have been earned. wins: { id: n }. last: the face of the previous run.
-      bosses: { max: 1, wins: {}, last: null },
-      // Neon High progression: runs, wins, deaths, bestDuel, unlocked Amp tier (starts at 2 so 100V & 220V are live).
-      neon: { runs: 0, wins: 0, deaths: 0, bestDuel: 0, ampMax: 2, ampSel: 1, ampWins: [0, 0, 0, 0] }
+      bosses: { max: 1, wins: {}, last: null }
     };
+    if (R.Rivals && R.Rivals.list) {
+      for (var i = 0; i < R.Rivals.list.length; i++) {
+        var rv = R.Rivals.list[i];
+        if (!rv.isClassic && rv.metaKey && typeof rv.defaultMeta === 'function') m[rv.metaKey] = rv.defaultMeta();
+      }
+    }
+    return m;
   }
-  function rivalOf(run) { return run && run.rival === 'neon' ? 'neon' : 'classic'; }
-  function isNeon(run) { return rivalOf(run) === 'neon'; }
-  function clampAmp(v) { v = Math.floor(num(v, 1)); return v < 1 ? 1 : v > AMP_MAX ? AMP_MAX : v; }
-  function ampOf(run) { return isNeon(run) ? clampAmp(run.amp) : 0; }
-  function ampDef(k) { return AMPS[clampAmp(k) - 1] || AMPS[0]; }
   function bossIndex(id) { for (var i = 0; i < BOSSES.length; i++) if (BOSSES[i].id === id) return i; return -1; }
-  function bossOf(run) { if (isNeon(run)) return NEON_BOSS; var i = run ? bossIndex(run.boss) : -1; return BOSSES[i < 0 ? 0 : i]; }
+  function bossOf(run) {
+    var rv = rivalDef(run);
+    if (!rv.isClassic && rv.boss) return rv.boss;
+    var i = run ? bossIndex(run.boss) : -1;
+    return BOSSES[i < 0 ? 0 : i];
+  }
   function phaseCount(run) { return bossOf(run).phases.length; }
   function clampStake(v) { v = Math.floor(num(v, 0)); return v < 0 ? 0 : v > VIGIL_MAX ? VIGIL_MAX : v; }
   function stakeOf(run) { return run ? clampStake(run.stake) : 0; }
@@ -9590,9 +9663,14 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     var d = isObj(run.duel) ? run.duel : null, ph = run.phase, atAltar = run.duelN === 7 && run.stage === 'duel';
     if (typeof ph !== 'number' || !isFinite(ph)) ph = d && typeof d.phase === 'number' && isFinite(d.phase) ? d.phase : 1;
     run.phase = Math.max(1, Math.floor(ph));
-    if (isNeon(run)) {
-      run.boss = NEON_BOSS.id;
-      run.amp = clampAmp(run.amp);
+    var rv = rivalDef(run);
+    if (!rv.isClassic) {
+      run.rival = rv.id;
+      if (rv.boss) run.boss = rv.boss.id;
+      if (tierMaxOf(rv)) {
+        run.tier = clampTier(rv, run.tier !== undefined ? run.tier : run.amp);
+        run.amp = run.tier;
+      }
     } else if (run.boss !== undefined && run.boss !== null && bossIndex(run.boss) < 0) {
       var bs = meta.bosses, faces = [], fi;
       for (fi = 0; fi < bs.max; fi++) faces.push(BOSSES[fi].id);
@@ -9645,17 +9723,15 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     bs.max = Math.max(1, Math.min(BOSSES.length, Math.floor(Math.max(num(bs.max, 1), hiOf(bs.hi)))));
     if (!bs.wins || typeof bs.wins !== 'object') bs.wins = {};
     if (bossIndex(bs.last) < 0) bs.last = null;
-    var ne = meta.neon;
-    if (!ne || typeof ne !== 'object') ne = meta.neon = d.neon;
-    ne.runs = Math.max(0, Math.floor(num(ne.runs, 0)));
-    ne.wins = Math.max(0, Math.floor(num(ne.wins, 0)));
-    ne.deaths = Math.max(0, Math.floor(num(ne.deaths, 0)));
-    ne.bestDuel = Math.max(0, Math.min(8, Math.floor(num(ne.bestDuel, 0))));
-    ne.ampMax = Math.max(2, Math.min(AMP_MAX, Math.floor(num(ne.ampMax, 2))));
-    ne.ampSel = Math.min(clampAmp(ne.ampSel), ne.ampMax);
-    if (!Array.isArray(ne.ampWins)) ne.ampWins = [0, 0, 0, 0];
-    for (k = 0; k <= AMP_MAX; k++) ne.ampWins[k] = Math.max(0, Math.floor(num(ne.ampWins[k], 0)));
-    ne.ampWins.length = AMP_MAX + 1;
+    if (R.Rivals && R.Rivals.list) {
+      for (k = 0; k < R.Rivals.list.length; k++) {
+        var rv = R.Rivals.list[k];
+        if (!rv.isClassic && rv.metaKey) {
+          if (typeof rv.repairMeta === 'function') meta[rv.metaKey] = rv.repairMeta(meta[rv.metaKey]);
+          else if (!isObj(meta[rv.metaKey]) && typeof rv.defaultMeta === 'function') meta[rv.metaKey] = rv.defaultMeta();
+        }
+      }
+    }
     return meta;
   }
 
@@ -9680,7 +9756,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 
   function relics(meta, rivalId) {
     meta = repair(meta);
-    var rv = rivalId === 'neon' ? 'neon' : 'classic';
+    var rv = rivalDef(rivalId).id;
     return R.Boons.list.filter(function (b) {
       return b.relic && (!b.unlock || meta.unlocked[b.unlock]) && (!b.rival || b.rival === rv);
     });
@@ -9690,7 +9766,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   function pool(meta, side, rivalId) {
     meta = repair(meta);
     var who = side === 'r' ? 'rival' : 'player';
-    var rv = rivalId === 'neon' ? 'neon' : 'classic';
+    var rv = rivalDef(rivalId).id;
     return R.Boons.list.filter(function (b) {
       return !b.relic && (b.who === 'both' || b.who === who) && (!b.unlock || meta.unlocked[b.unlock]) && (!b.rival || b.rival === rv);
     });
@@ -9709,7 +9785,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     mem.lastPlayed = now;
     if (mem.bestDuel < 1) mem.bestDuel = 1;
 
-    var rival = o.rival === 'neon' ? 'neon' : 'classic';
+    var rv = rivalDef(o.rival);
+    var rival = rv.id;
     var relicId = null;
     if (o.relicId) {
       var owned = relics(meta, rival);
@@ -9717,11 +9794,16 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     }
     var seed = num(o.seed, 1) >>> 0;
     var maxHp = R.Run.PLAYER_MAX_HP;
-    var stake = rival === 'neon' ? 0 : clampStake(o.stake);
-    if (rival !== 'neon' && !o.anyStake && stake > meta.vigil.max) stake = meta.vigil.max;      // only earned lights (the sim passes anyStake)
-    var amp = rival === 'neon' ? clampAmp(o.amp !== undefined ? o.amp : meta.neon.ampSel) : 0;
-    if (rival === 'neon' && !o.anyAmp && amp > meta.neon.ampMax) amp = meta.neon.ampMax;
-    if (rival === 'neon') meta.neon.runs++;
+    var stake = rv.isClassic ? clampStake(o.stake) : 0;
+    if (rv.isClassic && !o.anyStake && stake > meta.vigil.max) stake = meta.vigil.max;      // only earned lights (the sim passes anyStake)
+    var tier = 0;
+    if (!rv.isClassic && tierMaxOf(rv)) {
+      var rawT = o.tier !== undefined ? o.tier : (o.amp !== undefined ? o.amp : (rv.tierSel ? rv.tierSel(meta) : 1));
+      tier = clampTier(rv, rawT);
+      var anyT = !!(o.anyTier || o.anyAmp);
+      var maxT = rv.tierMax ? rv.tierMax(meta) : tierMaxOf(rv);
+      if (!anyT && tier > maxT) tier = maxT;
+    }
     var run = {
       seed: seed,
       rngState: (seed ^ 0x51ed270b) >>> 0,
@@ -9735,14 +9817,15 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       runNo: mem.runs,                         // extra: this run's ordinal
       daysAway: days,                          // extra: days since the previous visit (for brain.beginRun)
       finished: null,
-      rival: rival,                            // 'classic' | 'neon'
-      amp: amp,                                // Neon High voltage tier (1..3), 0 for classic
+      rival: rival,                            // 'classic' | registered rival id
+      tier: tier,                              // rival difficulty/modifier tier (1..N), 0 for classic
+      amp: tier,                               // alias for Neon High voltage tier
       stake: stake,                            // the Vigil: how many lights are out for this run
-      rivalHead: null,                         // The Empty Hand / 440V: the boon the Rival walked in with
-      boss: rival === 'neon' ? NEON_BOSS.id : BOSSES[0].id,   // the face it will wear in duel 7
+      rivalHead: null,                         // The Empty Hand / high tier: the boon the Rival walked in with
+      boss: !rv.isClassic && rv.boss ? rv.boss.id : BOSSES[0].id,   // the face it will wear in duel 7
       req: R.Run.RULES                         // the rules it is made under: a build below them parks it
     };
-    if (rival !== 'neon') {
+    if (rv.isClassic) {
       // Which face: any earned one, but not the one from the previous run (its own stream: the run's rng is untouched).
       var bs = meta.bosses, bi = bossIndex(o.boss);
       if (bi >= 0 && (o.anyBoss || bi < bs.max)) run.boss = BOSSES[bi].id;
@@ -9752,8 +9835,11 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         run.boss = faces[R.RNG.create((seed ^ 0x7f4a7c15) >>> 0).int(faces.length)];
       }
       bs.last = run.boss;
+    } else if (typeof rv.onCreate === 'function') {
+      rv.onCreate(run, meta, tier, o);
     }
-    if (stake >= 4 || (rival === 'neon' && ampDef(amp).headStart)) {    // The Empty Hand / 440V: drafts once before duel 1
+    var headStart = rv.isClassic ? (stake >= 4) : (typeof rv.headStart === 'function' ? !!rv.headStart(tier, run) : !!(tierDef(rv, tier) && tierDef(rv, tier).headStart));
+    if (headStart) {
       var rng = rngOf(run);
       var head = rivalDraft(run, meta, o.dossier || null, rng);
       run.rngState = rng.state();
@@ -9772,27 +9858,18 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     var def = b.phases[k - 1], base = k === 1 ? D[7] : D.phase2;
     return { def: def, base: base, k: k, hp: num(def.hp, base.rivalHp), exploit: num(def.exploit, base.exploit), honesty: num(def.honesty, base.honesty) };
   }
-  // Everything a fight needs to know about itself: the numbers (after the Vigil / Neon Amp) and, in duel 7, the phase's rules and look.
+  // Everything a fight needs to know about itself: the numbers (after the Vigil / rival tier) and, in duel 7, the phase's rules and look.
   function cfg(run, duel) {
-    var D = R.Run.DUELS, s = stakeOf(run), neon = isNeon(run);
+    var D = R.Run.DUELS, s = stakeOf(run), rv = rivalDef(run);
     var n = duel ? duel.n : run.duelN, fin = n >= 7;
     var row = fin ? finalRow(run, duel ? duel.phase : run.phase) : null;
     var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
-    var hp = fin ? row.hp : (neon ? NEON_HP[n - 1] : base.rivalHp);
-    var ex = fin ? row.exploit : (neon ? NEON_EXPLOIT[n - 1] : base.exploit);
-    var ho = fin ? row.honesty : (neon ? NEON_HONESTY[n - 1] : base.honesty);
+    var hp = fin ? row.hp : base.rivalHp;
+    var ex = fin ? row.exploit : base.exploit;
+    var ho = fin ? row.honesty : base.honesty;
     var floor = def ? num(def.floor, 0) : 0;
     var calls = !!(def && def.calls);
-    var hot = null, hotBonus = 0, hotFocus = 0;
-    if (neon) {
-      var amp = ampDef(ampOf(run));
-      hot = 'S';
-      hotBonus = Math.max(amp.hotBonus, def ? num(def.hotBonus, 1) : 1);
-      hotFocus = amp.hotFocus;
-      if (amp.floorFrom > 0 && n >= amp.floorFrom && floor < 1) floor = 1;
-      if (amp.hpFrom > 0 && n >= amp.hpFrom) hp += 1;
-      if (amp.callsFrom > 0 && n >= amp.callsFrom) calls = true;
-    } else {
+    if (rv.isClassic) {
       if (s >= 1) {                                // one step early: the next duel's (or phase's) numbers
         var next = !fin ? (n < 6 ? D[n + 1] : finalRow(run, 1)) : (k < count ? finalRow(run, k + 1) : null);
         if (next) {
@@ -9802,21 +9879,26 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       }
       if (s >= 6) hp += VT.hp;
     }
-    return {
-      n: base.n, name: (def && def.name) || (neon ? NEON_NAMES[n - 1] : base.name), rivalHp: hp, exploit: ex, honesty: ho, tau: tau(ex),
+    var out = {
+      n: base.n, name: (def && def.name) || base.name, rivalHp: hp, exploit: ex, honesty: ho, tau: tau(ex),
       rivalBoons: base.rivalBoons, variant: base.variant,
       phase: k, phases: count, last: !fin || k >= count,
       floor: floor, calls: calls, stance: (def && def.stance) || null, mimic: !!(def && def.mimic),
-      hot: hot, hotBonus: hotBonus, hotFocus: hotFocus,
+      hot: null, hotBonus: 0, hotFocus: 0,
       innate: (def && def.innate) || null, fortify: def ? num(def.fortify, 0) : 0, copyBoons: !!(def && def.copyBoons),
       heal: def && typeof def.heal === 'number' ? def.heal : null,
-      who: (def && def.who) || (neon ? 'neon' : 'rival'),
-      mask: (def && def.mask) || (neon ? 'neon' : null),
-      arena: (def && def.arena) || (neon ? 'neon_nave' : null),
+      who: (def && def.who) || 'rival',
+      mask: (def && def.mask) || null,
+      arena: (def && def.arena) || null,
       witch: !!(def && def.witch),
-      music: (def && def.music) || (neon ? (fin ? 'neon_boss' : 'neon_drone') : (fin ? 'boss' : 'drone')),
+      music: (def && def.music) || (fin ? 'boss' : 'drone'),
       change: (def && def.change) || null, cards: (def && def.cards) || null
     };
+    if (!rv.isClassic && typeof rv.cfg === 'function') {
+      rv.cfg(out, run, duel, { n: n, fin: fin, k: k, count: count, def: def, tier: tierDef(rv, tierOf(run)) });
+      out.tau = tau(out.exploit);
+    }
+    return out;
   }
   // The Rival's fighter for a fight: its drafted boons plus whatever this phase lends it.
   function rivalFighter(run, D) {
@@ -9833,10 +9915,14 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     return r;
   }
   function duelOpts(run, D, n, k, p, r) {
-    return {
-      n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls || callsOn(run, n),
+    var rv = rivalDef(run);
+    var opts = {
+      n: n, phase: k, p: p, r: r, rival: rv.isClassic ? null : rv.id,
+      floor: D.floor, calls: D.calls || callsOn(run, n),
       stance: D.stance, mimic: D.mimic, hot: D.hot, hotBonus: D.hotBonus, hotFocus: D.hotFocus
     };
+    if (!rv.isClassic && typeof rv.duelOpts === 'function') rv.duelOpts(opts, run, D);
+    return opts;
   }
   function healOf(run) { return Math.max(0, R.Run.HEAL - (stakeOf(run) >= 2 ? VT.healCut : 0)); }
   function phaseHealOf(run, D) { return stakeOf(run) >= 5 ? 0 : (D && D.heal !== null && D.heal !== undefined ? D.heal : R.Run.PHASE2_HEAL); }
@@ -10112,12 +10198,13 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     });
     var cands = drawN(avail, RIVAL_CANDIDATES, weights, rng, false);
     if (!cands.length) return { id: null, why: null };
-    var ev = evidence(run, dossier), own = tagsOf(run.rBoons);
-    var w = [], cs = [], i, c;
+    var ev = evidence(run, dossier), own = tagsOf(run.rBoons), rv = rivalDef(run);
+    var w = [], cs = [], i, c, dm;
     for (i = 0; i < cands.length; i++) {
       c = counterFor(cands[i].id, ev);
       cs.push(c);
-      w.push(1 * c.mult * (sharesTag(cands[i], own) ? SYNERGY : 1) * rng.range(JITTER_LO, JITTER_HI));
+      dm = !rv.isClassic && typeof rv.draftMult === 'function' ? num(rv.draftMult(cands[i], run, ev), 1) : 1;
+      w.push(1 * c.mult * dm * (sharesTag(cands[i], own) ? SYNERGY : 1) * rng.range(JITTER_LO, JITTER_HI));
     }
     i = rng.weighted(w);
     return { id: cands[i].id, why: cs[i].mult >= WHY_THRESHOLD ? cs[i].why : null, counter: cs[i].mult };
@@ -10278,11 +10365,22 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       function (m) { return m.counters.liesCaught >= 15; });
     unlock('runs_10', 'arena', 'blood_moon', 'Blood Moon', 'Start 10 runs.',
       function (m) { return mem(m).runs >= 10; });
-    c = function (m) { return !!(m.neon && m.neon.wins >= 1); };
-    unlock('neon_first_win', 'relic', 'relic_tuning_fork', boonName('relic_tuning_fork'), 'Beat Neon High.', c);
-    unlock('neon_first_win', 'mask', 'neon', 'Neon Visor', 'Beat Neon High.', c);
-    unlock('neon_first_win', 'arena', 'neon_nave', 'Neon Nave', 'Beat Neon High.', c);
   })();
+
+  function registerUnlocks(rivalId, list) {
+    if (!Array.isArray(list)) return;
+    for (var i = 0; i < list.length; i++) {
+      var u = list[i];
+      if (!u || !u.id || !u.type || !u.ref) continue;
+      var dup = false;
+      for (var j = 0; j < UNLOCKS.length; j++) if (UNLOCKS[j].id === u.id && UNLOCKS[j].ref === u.ref) { dup = true; break; }
+      if (dup) continue;
+      UNLOCKS.push({
+        id: u.id, type: u.type, ref: u.ref, rival: rivalId || null,
+        name: u.name || boonName(u.ref), how: u.how || '', check: u.check
+      });
+    }
+  }
 
   function entriesFor(ids) {
     return UNLOCKS.filter(function (u) { return ids.indexOf(u.id) >= 0; });
@@ -10292,8 +10390,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   // The caller sets run.stats.score = brain.runScore() first. Safe to call twice.
   function finish(run, meta, now) {
     meta = repair(meta);
-    var s = statsOf(run), m = meta.memory, i, u, neon = isNeon(run);
-    if (run.finished) return { unlocks: entriesFor(run.finished.unlocks || []), firstWin: !!run.finished.firstWin, light: run.finished.light || 0, face: run.finished.face || null, amp: run.finished.amp || 0 };
+    var s = statsOf(run), m = meta.memory, i, u, rv = rivalDef(run);
+    if (run.finished) return { unlocks: entriesFor(run.finished.unlocks || []), firstWin: !!run.finished.firstWin, light: run.finished.light || 0, face: run.finished.face || null, amp: run.finished.amp || 0, tierUnlocked: run.finished.tierUnlocked || 0 };
     now = num(now, m.lastPlayed);
 
     closeSegment(run, run.stage === 'won' ? 'p' : (run.stage === 'dead' ? 'r' : null));
@@ -10305,10 +10403,10 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     var outcome = { won: won, died: died, duel: reached, score: score };
 
     if (reached > m.bestDuel) m.bestDuel = reached;
-    if (neon) {
-      if (reached > meta.neon.bestDuel) meta.neon.bestDuel = reached;
-      if (won) meta.neon.wins++;
-      else if (died) meta.neon.deaths++;
+    var tierUnlocked = 0;
+    if (!rv.isClassic && typeof rv.onFinish === 'function') {
+      var rf = rv.onFinish(run, meta, { won: won, died: died, reached: reached, tier: tierOf(run), score: score, now: now });
+      if (rf && rf.tierUnlocked) tierUnlocked = rf.tierUnlocked;
     }
     if (won) {
       m.wins++;
@@ -10347,14 +10445,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     }
     for (i = 0; i < ids.length; i++) meta.unlocked[ids[i]] = true;
 
-    var light = 0, face = null, ampUnlocked = 0;
-    if (neon) {
-      var ak = ampOf(run);
-      if (won && ak >= 1 && ak <= AMP_MAX) {
-        meta.neon.ampWins[ak] = num(meta.neon.ampWins[ak], 0) + 1;
-        if (meta.neon.ampMax < AMP_MAX) { meta.neon.ampMax = AMP_MAX; ampUnlocked = AMP_MAX; }
-      }
-    } else {
+    var light = 0, face = null;
+    if (rv.isClassic) {
       // The Vigil: a win with every earned light out earns the next one. light = its number (1..7), or 0.
       var vg = meta.vigil, st = stakeOf(run);
       if (won) {
@@ -10370,8 +10462,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     }
 
     var firstWin = won && m.wins === 1;
-    run.finished = { unlocks: ids, firstWin: firstWin, outcome: outcome, light: light, face: face, amp: ampUnlocked };
-    return { unlocks: entriesFor(ids), firstWin: firstWin, light: light, face: face, amp: ampUnlocked };
+    run.finished = { unlocks: ids, firstWin: firstWin, outcome: outcome, light: light, face: face, amp: tierUnlocked, tierUnlocked: tierUnlocked };
+    return { unlocks: entriesFor(ids), firstWin: firstWin, light: light, face: face, amp: tierUnlocked, tierUnlocked: tierUnlocked };
   }
 
   R.Run = {
@@ -10382,14 +10474,15 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     UNLOCKS: UNLOCKS,
     VIGIL: VIGIL,
     BOSSES: BOSSES,
-    RIVALS: RIVALS,
-    AMPS: AMPS,
-    NEON_BOSS: NEON_BOSS,
     RULES: RULES,
     rivalOf: rivalOf,
+    isClassic: isClassicRun,
     isNeon: isNeon,
+    tierOf: tierOf,
+    tierDef: tierDef,
     ampOf: ampOf,
     ampDef: ampDef,
+    registerUnlocks: registerUnlocks,
     bossIndex: bossIndex,
     bossOf: bossOf,
     phaseCount: phaseCount,
@@ -10415,6 +10508,248 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     pick: pick,
     finish: finish
   };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- rivals/neon/rules.js ----
+// SHOW ME MY RIVAL — NEON HIGH (pure rules module: zero DOM / clock / randomness).
+// Reference Rival Plugin built on R.Rivals (Rival Arena SDK).
+(function (R) {
+  'use strict';
+
+  var H = (R.Boons && R.Boons.helpers) || {};
+  var fire = H.fire, cappedHeal = H.cappedHeal;
+  var C = 'common', U = 'uncommon', RA = 'rare';
+
+  var AMPS = [
+    { k: 1, id: 'amp_100', label: '100V', name: 'Live Wire', hotBonus: 1, hotFocus: 0, floorFrom: 0, hpFrom: 0, callsFrom: 0, headStart: false },
+    { k: 2, id: 'amp_220', label: '220V', name: 'Overdrive', hotBonus: 2, hotFocus: 0, floorFrom: 4, hpFrom: 5, callsFrom: 0, headStart: false },
+    { k: 3, id: 'amp_440', label: '440V', name: 'High Voltage', hotBonus: 2, hotFocus: 1, floorFrom: 4, hpFrom: 5, callsFrom: 5, headStart: true }
+  ];
+  var AMP_MAX = AMPS.length;
+  var DUEL_NAMES = ['The Arcade', 'Static', 'Flicker', 'Feedback', 'Surge', 'Blackout', 'The Prism'];
+  var HP = [6, 7, 8, 9, 9, 10, 6];
+  var EXPLOIT = [0.35, 0.55, 0.70, 0.80, 0.90, 0.96, 1.00];
+  var HONESTY = [0.90, 0.82, 0.72, 0.62, 0.52, 0.42, 0.38];
+
+  var BOSS = {
+    id: 'neon_prism',
+    name: 'Neon High',
+    phases: [
+      { name: 'The Showman', hp: 6, exploit: 0.92, honesty: 0.40, hotBonus: 1, innate: ['live_wire'], who: 'neon', mask: 'neon', arena: 'neon_nave', music: 'neon_boss', cards: ['neon_showman'] },
+      { name: 'Overclock', hp: 5, heal: 3, exploit: 0.98, honesty: 0.36, floor: 1, hotBonus: 2, who: 'neon2', mask: 'neon', arena: 'neon_nave', witch: true, music: 'neon_boss2', change: 'shatter', cards: ['neon_overclock'] },
+      { name: 'High Voltage', hp: 5, heal: 3, exploit: 1.00, honesty: 0.34, floor: 2, calls: true, hotBonus: 2, who: 'neon2', mask: 'neon', arena: 'neon_nave', witch: true, music: 'neon_boss2', change: 'swap', cards: ['neon_voltage'] }
+    ]
+  };
+
+  var BOONS = [
+    {
+      id: 'live_wire', name: 'Live Wire', rarity: U, who: 'both', tags: ['TEN', 'EXE'], unlock: null,
+      desc: 'Win with the Hot Move: gain focus 1',
+      hooks: {
+        afterExchange: function (x) {
+          if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot) {
+            if (x.status('self', 'focus', 1)) fire(x, 'live_wire');
+          }
+        }
+      }
+    },
+    {
+      id: 'ground_fault', name: 'Ground Fault', rarity: U, who: 'both', tags: ['RIP', 'TEN'], unlock: null,
+      desc: 'Beat the Hot Move: +1 damage and gain fortify 1',
+      hooks: {
+        outDamage: function (x) {
+          if (x.duel && x.duel.hot && x.their === x.duel.hot) {
+            fire(x, 'ground_fault', { n: 1 });
+            return x.dmg + 1;
+          }
+          return x.dmg;
+        },
+        afterExchange: function (x) {
+          if (x.won && x.duel && x.duel.hot && x.their === x.duel.hot) x.status('self', 'fortify', 1);
+        }
+      }
+    },
+    {
+      id: 'feedback_loop', name: 'Feedback Loop', rarity: RA, who: 'both', tags: ['CHA', 'TEN'], unlock: null,
+      desc: 'Clash on the Hot Move: 2 pips and heal 1 (2 per duel)',
+      hooks: {
+        onClash: function (x) {
+          if (x.duel && x.duel.hot && x.my === x.duel.hot) {
+            if (x.tension < 3 && x.pips < 2) x.pips = 2;
+            cappedHeal(x, 'feedback_loop', 2);
+            fire(x, 'feedback_loop');
+          }
+        }
+      }
+    },
+    {
+      id: 'prism_counter', name: 'Prism Break', rarity: U, who: 'player', tags: ['INF', 'CHA'], unlock: null,
+      desc: 'Beat foe Hot Move: seal that move 1 turn, heal 1 (2/duel)',
+      hooks: {
+        afterExchange: function (x) {
+          if (x.won && x.duel && x.duel.hot && x.their === x.duel.hot) {
+            var fired = false;
+            if (x.status('foe', 'sealed', 1, { move: x.their })) fired = true;
+            if (cappedHeal(x, 'prism_counter', 2)) fired = true;
+            if (fired) fire(x, 'prism_counter');
+          }
+        }
+      }
+    },
+    {
+      id: 'static_cloak', name: 'Static Cloak', rarity: C, who: 'rival', tags: ['RIP', 'CHA'], unlock: null,
+      desc: 'Takes -1 from non-Hot wins, +1 from Hot wins',
+      hooks: {
+        inDamage: function (x) {
+          if (!x.duel || !x.duel.hot) return x.dmg;
+          if (x.their === x.duel.hot) { fire(x, 'static_cloak', { n: 1 }); return x.dmg + 1; }
+          if (x.dmg > 0) { fire(x, 'static_cloak', { n: -1 }); return x.dmg - 1; }
+          return x.dmg;
+        }
+      }
+    },
+    {
+      id: 'short_circuit', name: 'Short Circuit', rarity: RA, who: 'rival', tags: ['TRK', 'EXE'], unlock: null,
+      desc: 'Wins with the Hot Move apply bleed 2',
+      hooks: {
+        afterExchange: function (x) {
+          if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot) {
+            fire(x, 'short_circuit');
+            x.status('foe', 'bleed', 2);
+          }
+        }
+      }
+    },
+    {
+      id: 'relic_tuning_fork', name: 'Tuning Fork', rarity: RA, who: 'player', tags: ['TEN'], unlock: 'neon_first_win',
+      relic: true,
+      desc: 'First Hot Move win each duel: +1 dmg and heal 1',
+      hooks: {
+        duelStart: function (x) { x.self.counters.relic_tuning_fork = 0; },
+        outDamage: function (x) {
+          if (x.duel && x.duel.hot && x.my === x.duel.hot && !x.self.counters.relic_tuning_fork) {
+            fire(x, 'relic_tuning_fork', { n: 1 });
+            return x.dmg + 1;
+          }
+          return x.dmg;
+        },
+        afterExchange: function (x) {
+          if (x.won && x.duel && x.duel.hot && x.my === x.duel.hot && !x.self.counters.relic_tuning_fork) {
+            x.self.counters.relic_tuning_fork = 1;
+            x.heal(1);
+          }
+        }
+      }
+    }
+  ];
+
+  var UNLOCKS = [
+    { id: 'neon_first_win', type: 'relic', ref: 'relic_tuning_fork', name: 'Tuning Fork', how: 'Beat Neon High.', check: function (m) { return !!(m.neon && m.neon.wins >= 1); } },
+    { id: 'neon_first_win', type: 'mask', ref: 'neon', name: 'Neon Visor', how: 'Beat Neon High.', check: function (m) { return !!(m.neon && m.neon.wins >= 1); } },
+    { id: 'neon_first_win', type: 'arena', ref: 'neon_nave', name: 'Neon Nave', how: 'Beat Neon High.', check: function (m) { return !!(m.neon && m.neon.wins >= 1); } }
+  ];
+
+  function num(v, d) { return typeof v === 'number' && v === v && isFinite(v) ? v : d; }
+  function clampAmp(v) { v = Math.floor(num(v, 1)); return v < 1 ? 1 : v > AMP_MAX ? AMP_MAX : v; }
+
+  function defaultMeta() {
+    return { runs: 0, wins: 0, deaths: 0, bestDuel: 0, ampMax: 2, ampSel: 1, ampWins: [0, 0, 0, 0], bestAmp: 0 };
+  }
+  function repairMeta(raw) {
+    var ne = raw && typeof raw === 'object' ? raw : defaultMeta(), k;
+    ne.runs = Math.max(0, Math.floor(num(ne.runs, 0)));
+    ne.wins = Math.max(0, Math.floor(num(ne.wins, 0)));
+    ne.deaths = Math.max(0, Math.floor(num(ne.deaths, 0)));
+    ne.bestDuel = Math.max(0, Math.min(8, Math.floor(num(ne.bestDuel, 0))));
+    ne.ampMax = Math.max(2, Math.min(AMP_MAX, Math.floor(num(ne.ampMax, 2))));
+    ne.ampSel = Math.min(clampAmp(ne.ampSel), ne.ampMax);
+    if (!Array.isArray(ne.ampWins)) ne.ampWins = [0, 0, 0, 0];
+    var best = 0;
+    for (k = 0; k <= AMP_MAX; k++) {
+      ne.ampWins[k] = Math.max(0, Math.floor(num(ne.ampWins[k], 0)));
+      if (k >= 1 && ne.ampWins[k] > 0) best = k;
+    }
+    ne.ampWins.length = AMP_MAX + 1;
+    ne.bestAmp = Math.max(best, Math.min(AMP_MAX, Math.floor(num(ne.bestAmp, 0))));
+    return ne;
+  }
+
+  R.Rivals.register({
+    id: 'neon',
+    name: 'NEON HIGH',
+    shortName: 'NEON',
+    tagline: 'OVERCLOCK DUELS · HOT MOVE',
+    accent: 31,
+    brainKey: 'neonBrain',
+    metaKey: 'neon',
+    tiers: AMPS,
+    duelNames: DUEL_NAMES,
+    boss: BOSS,
+    boons: BOONS,
+    unlocks: UNLOCKS,
+    defaultMeta: defaultMeta,
+    repairMeta: repairMeta,
+    tierMax: function (meta) { return repairMeta(meta.neon).ampMax; },
+    tierSel: function (meta) { return repairMeta(meta.neon).ampSel; },
+    setTierSel: function (meta, k) {
+      var ne = repairMeta(meta.neon);
+      ne.ampSel = Math.min(clampAmp(k), ne.ampMax);
+      meta.neon = ne;
+    },
+    tierWins: function (meta, k) { return (meta.neon && meta.neon.ampWins && meta.neon.ampWins[k]) || 0; },
+    tierUnlockCard: function () {
+      var TN = (R.Text && R.Text.neon) || {};
+      return { id: 'neon_amp_3', type: 'face', ref: 'neon', name: '440V CIRCUIT', how: TN.ampUnlocked || '440V High Voltage is live!' };
+    },
+    onCreate: function (run, meta) {
+      meta.neon = repairMeta(meta.neon);
+      meta.neon.runs++;
+    },
+    cfg: function (out, run, duel, info) {
+      var amp = info.tier || AMPS[0], def = info.def, n = info.n, fin = info.fin;
+      if (!fin) {
+        out.rivalHp = HP[n - 1];
+        out.exploit = EXPLOIT[n - 1];
+        out.honesty = HONESTY[n - 1];
+        out.name = DUEL_NAMES[n - 1];
+      }
+      out.hot = 'S';
+      out.hotBonus = Math.max(amp.hotBonus, def ? num(def.hotBonus, 1) : 1);
+      out.hotFocus = amp.hotFocus;
+      if (amp.floorFrom > 0 && n >= amp.floorFrom && out.floor < 1) out.floor = 1;
+      if (amp.hpFrom > 0 && n >= amp.hpFrom) out.rivalHp += 1;
+      if (amp.callsFrom > 0 && n >= amp.callsFrom) out.calls = true;
+      out.who = (def && def.who) || 'neon';
+      out.mask = (def && def.mask) || 'neon';
+      out.arena = (def && def.arena) || 'neon_nave';
+      out.music = (def && def.music) || (fin ? 'neon_boss' : 'neon_drone');
+    },
+    draftMult: function (cand) {
+      return cand.rival === 'neon' ? 1.45 : 1;
+    },
+    onFinish: function (run, meta, res) {
+      var ne = meta.neon = repairMeta(meta.neon), tierUnlocked = 0;
+      if (res.reached > ne.bestDuel) ne.bestDuel = res.reached;
+      if (res.won) {
+        ne.wins++;
+        var ak = clampAmp(res.tier);
+        ne.ampWins[ak] = num(ne.ampWins[ak], 0) + 1;
+        if (ak > ne.bestAmp) ne.bestAmp = ak;
+        if (ne.ampMax < AMP_MAX) { ne.ampMax = AMP_MAX; tierUnlocked = AMP_MAX; }
+      } else if (res.died) {
+        ne.deaths++;
+      }
+      return { tierUnlocked: tierUnlocked };
+    }
+  });
+
+  // Backwards-compat exports on R.Run for existing scripts/tools
+  if (R.Run) {
+    R.Run.AMPS = AMPS;
+    R.Run.NEON_BOSS = BOSS;
+  }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -10984,15 +11319,18 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     var G = R.Game;
     if (!R.Text || !R.Text.taunt) return null;
     var v = G && G.vars ? G.vars(extra) : (extra || {});
-    var neon = !!(G && ((G.run && R.Run && R.Run.isNeon && R.Run.isNeon(G.run)) || (!G.run && G.last && G.last.rival === 'neon')));
+    var rId = G ? (G.run ? (R.Run && R.Run.rivalOf ? R.Run.rivalOf(G.run) : 'classic') : (G.last && G.last.rival ? G.last.rival : 'classic')) : 'classic';
+    var pr = rId !== 'classic' && R.Rivals ? R.Rivals.getPres(rId) : null;
+    var pre = (pr && pr.tauntPrefix) || (rId !== 'classic' ? rId + '_' : '');
     try {
-      if (neon && R.Text.taunts && R.Text.taunts['neon_' + cat]) {
-        var nt = R.Text.taunt('neon_' + cat, v, G ? G.crng : null);
-        if (nt) return nt;
+      if (pre && R.Text.taunts && R.Text.taunts[pre + cat]) {
+        var rt = R.Text.taunt(pre + cat, v, G ? G.crng : null);
+        if (rt) return rt;
       }
       return R.Text.taunt(cat, v, G ? G.crng : null);
     } catch (e) { return null; }
   }
+  K.registerSwatch = function (arenaId, pair) { if (arenaId && Array.isArray(pair)) ARENA_SWATCH[arenaId] = pair; };
 
   function wrap(text, maxPx, maxLines) {
     if (text === null || text === undefined || text === '') return [];
@@ -11520,7 +11858,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         S.rv.shown = true; S.rv.rise = 0;
         E.tween(S.rv, 'rise', 1, 0.45, 'out');
         K.sfx('rival_draft'); E.buzz(12);
-        S.fx.burst(S.neon ? 'volt' : 'ember', 90, L.floorY - 16, 8);
+        S.fx.burst(S.burstFx, 90, L.floorY - 16, 8);
         yield* wait(0.5);
         S.rv.text = true;
         yield* sayWait(rivalLine(), 1.3);
@@ -11549,7 +11887,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   function* leave(card) {
     var line = G.crng.chance(0.7) ? K.taunt('bonfire_player_pick', { boon: card.info.name }) : null;
     K.sfx('select'); E.buzz(15);
-    S.fx.burst(S.neon ? 'volt' : 'ember', card.x + (card.w >> 1), card.y + 8, 10);
+    S.fx.burst(S.burstFx, card.x + (card.w >> 1), card.y + 8, 10);
     S.typer.clear();
     yield 0.3;
     if (line) yield* sayWait(line, 1.2);
@@ -11659,16 +11997,20 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var run = G.run, o = run && run.offer, mem = (G.meta && G.meta.memory) || {}, i, skip, key, next, names, isNeon;
+      var run = G.run, o = run && run.offer, mem = (G.meta && G.meta.memory) || {}, i, skip, key, next, names;
       if (!run || !o) { S = null; E.go('title'); return; }
-      isNeon = R.Run.isNeon(run);
+      var rId = R.Run.rivalOf(run), rv = R.Rivals ? R.Rivals.get(rId) : { isClassic: true }, pr = R.Rivals ? R.Rivals.getPres(rId) : null;
+      var custom = !rv.isClassic;
       key = run.seed + ':' + (o.bonfire || run.duelN);
       skip = (memo.key === key && memo.step >= 1) || !!o.seen;
       next = (o.bonfire || run.duelN) + 1;
-      names = (R.Text && (isNeon ? R.Text.neonDuelNames : R.Text.duelNames)) || [];
+      names = (custom && rv.duelNames) || (R.Text && R.Text.duelNames) || [];
       S = {
-        clock: 0, step: 0, tapped: false, key: key, offer: o, neon: isNeon,
-        firstEver: !isNeon && (mem.runs | 0) <= 1 && (mem.deaths | 0) === 0 && (mem.wins | 0) === 0 && (o.bonfire || run.duelN) === 1,
+        clock: 0, step: 0, tapped: false, key: key, offer: o,
+        rivalSprite: (pr && pr.bonfireSprite) || 'bonfire_rival',
+        burstFx: (pr && pr.burstFx) || 'ember',
+        ambFx: (pr && pr.bonfireFx) || 'ember',
+        firstEver: !custom && (mem.runs | 0) <= 1 && (mem.deaths | 0) === 0 && (mem.wins | 0) === 0 && (o.bonfire || run.duelN) === 1,
         cards: [], sel: -1, view: null, kind: '', note: '', noteCol: 7,
         pressCard: -1, pressPick: false, pressStrip: -1,
         rv: { info: o.rivalPick ? K.boonInfo(o.rivalPick, 48, 160) : null, desc: null, shown: false, text: false, rise: 0 },
@@ -11677,7 +12019,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         barOpts: { ticks: Math.max(1, run.pMaxHp) },
         // once more than one face has been earned, the last fire names the one that waits at the altar
         nextA: 'NEXT: DUEL ' + next,
-        nextB: !isNeon && next === 7 && R.Run.repairMeta(G.meta).bosses.max > 1
+        nextB: !custom && next === 7 && R.Run.repairMeta(G.meta).bosses.max > 1
           ? String((((R.Text || {}).bosses || {})[R.Run.bossOf(run).id] || {}).name || R.Run.bossOf(run).name).toUpperCase()
           : (names[next - 1] ? String(names[next - 1]).toUpperCase() : ''),
         banner: skip ? 9 : 0, restText: K.ui('rest', 'REST'),
@@ -11701,7 +12043,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       }
       layout();
       hpText();
-      S.fx.ambient(S.neon ? 'voltAmb' : 'ember', S.neon ? 5 : 7, S.emberArea);
+      S.fx.ambient(S.ambFx, S.ambFx === 'ember' ? 7 : 5, S.emberArea);
       K.music('bonfire', 1.2);
       E.co(function* () { yield* flow(skip); });
     },
@@ -11726,7 +12068,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       S.bgOpts.floorY = L.floorY;
       R.Art.bg(g, 'bonfire', S.clock, S.bgOpts);
       R.Art.sprite(g, 'bonfire_player', PX - 16, L.floorY - 32);
-      R.Art.sprite(g, S.neon ? 'bonfire_neon' : 'bonfire_rival', RX - 16, L.floorY - 32);
+      R.Art.sprite(g, S.rivalSprite, RX - 16, L.floorY - 32);
       S.fx.draw(g);
       drawGround(g);
       drawPick(g);
@@ -12053,18 +12395,22 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
       var last = G.last || {}, T = R.Text || {}, i, st, s, text, chars = [], widths = [], total = 0, ex, cat;
-      var isNeon = last.rival === 'neon';
+      var rId = last.rival || 'classic', rv = R.Rivals ? R.Rivals.get(rId) : { isClassic: true }, pr = R.Rivals ? R.Rivals.getPres(rId) : null;
       var duel = last.duel | 0 || 1, score = Math.max(0, Math.min(100, Math.round(last.score || 0)));
-      var ampLbl = isNeon && R.Run && R.Run.ampDef ? R.Run.ampDef(last.amp || 1).label : '';
+      var td = !rv.isClassic && R.Run && R.Run.tierDef ? R.Run.tierDef(rv, last.tier || last.amp || 1) : null;
       ex = { duel: duel, rivalHp: last.rivalHp | 0, turns: last.turns | 0, score: score, hp: 0 };
       cat = duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
       text = K.ui('youDied', 'YOU DIED');
       for (i = 0; i < text.length; i++) { chars.push(text.charAt(i)); widths.push(R.Font.width(text.charAt(i), 3)); total += widths[i]; }
       S = {
-        clock: 0, skip: false, done: false, leaving: false, firstText: -1, neon: isNeon,
+        clock: 0, skip: false, done: false, leaving: false, firstText: -1,
+        maskSprite: (pr && pr.maskSprite) || 'title_mask',
+        ambFx: (pr && pr.deathFx) || 'ash',
         top: 0, bottom: 320, partY: 0, insY: 0, reelY: 0,
         died: 0, chars: chars, widths: widths, wSum: total, sub: false,
-        subLine: isNeon ? ('NEON ' + ampLbl + ' · DUEL ' + duel + '/7 · SCORE ' + score) : ('DUEL ' + duel + ' / 7 · PREDICTABILITY ' + score),
+        subLine: !rv.isClassic
+          ? (pr && typeof pr.deathSub === 'function' ? pr.deathSub(last, td, duel, score) : (rv.name + (td ? ' ' + td.label : '') + ' · DUEL ' + duel + '/7 · ' + score))
+          : ('DUEL ' + duel + ' / 7 · PREDICTABILITY ' + score),
         parting: K.taunt(cat, ex) || K.taunt('player_death', ex) || '...',
         partN: 0, typer: K.typer(164, 3),
         ins: [], insN: 0, insHead: K.ui('learned', 'WHAT I LEARNED'),
@@ -12082,7 +12428,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         if (s) S.ins.push({ lines: K.wrap(s, 156, 3), y: 0, t: -1 });
       }
       layout();
-      S.fx.ambient(S.neon ? 'voltAmb' : 'ash', 2);
+      S.fx.ambient(S.ambFx, 2);
       K.music('death', 1.5);
       E.co(function* () { yield* flow(); });
     },
@@ -12121,7 +12467,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         R.Font.draw(g, S.subLine, 90, S.top + 46, 7, K.C);
         if (S.sub2) R.Font.draw(g, S.sub2, 90, S.top + 56, 5, K.C);
       }
-      if (S.done && S.maskY >= 0) R.Art.sprite(g, S.neon ? 'title_mask_neon' : 'title_mask', 58, S.maskY);
+      if (S.done && S.maskY >= 0) R.Art.sprite(g, S.maskSprite, 58, S.maskY);
 
       // the parting line, typed on black
       if (S.typer.active) {
@@ -12246,11 +12592,12 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         add({ t: 'rec', h: 10 + ls.length * 9 + 5, label: String(rows[i].label || ''), value: String(rows[i].value || ''), lines: ls });
       }
     }
-    if (S.neon && G.meta && G.meta.neon) {
-      var nm = G.meta.neon;
-      head('NEON CIRCUIT');
-      add({ t: 'rec', h: 15, label: 'RUNS / WINS', value: (nm.runs | 0) + ' / ' + (nm.wins | 0), lines: [] });
-      add({ t: 'rec', h: 15, label: 'BEST VOLTAGE', value: nm.bestAmp ? R.Run.ampDef(nm.bestAmp).label : 'NONE', lines: [] });
+    if (S.pr && typeof S.pr.dossierSection === 'function' && G.meta) {
+      var sec = S.pr.dossierSection(G.meta, S.rv);
+      if (sec && sec.rows && sec.rows.length) {
+        head(sec.head || S.rv.name);
+        for (i = 0; i < sec.rows.length; i++) add({ t: 'rec', h: 15, label: sec.rows[i].label, value: sec.rows[i].value, lines: [] });
+      }
     }
     S.contentH += 8;
   }
@@ -12319,11 +12666,13 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   var scene = {
     enter: function (args) {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var i, isNeon = G.run ? R.Run.isNeon(G.run) : (G.selectedRival && G.selectedRival() === 'neon');
+      var i, rId = G.run ? R.Run.rivalOf(G.run) : (G.selectedRival ? G.selectedRival() : 'classic');
+      var rv = R.Rivals ? R.Rivals.get(rId) : { isClassic: true, name: 'ORIGINAL' };
+      var pr = R.Rivals ? R.Rivals.getPres(rId) : null;
       S = {
-        clock: 0, from: (args && args.from) || 'title', leaving: false, neon: isNeon,
+        clock: 0, from: (args && args.from) || 'title', leaving: false, rv: rv, pr: pr,
         top: 0, bottom: 320, viewTop: 0, viewH: 0, contentH: 0, items: [], note: '',
-        title: isNeon ? 'NEON DOSSIER' : K.ui('dossier', 'DOSSIER'),
+        title: (pr && pr.dossierTitle) || (!rv.isClassic ? (rv.name + ' DOSSIER') : K.ui('dossier', 'DOSSIER')),
         scroll: K.scroll(),
         bBack: K.Button(40, 0, 100, 36, K.ui('back', 'BACK')),
         btns: null
@@ -12414,8 +12763,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   }
   function taunt(cat, extra) {
     if (!R.Text || !R.Text.taunt) return null;
-    if (S && S.neon && R.Text.taunts && R.Text.taunts['neon_' + cat]) {
-      var nt = R.Text.taunt('neon_' + cat, G.vars(extra), G.crng);
+    var pre = S && S.tauntPrefix;
+    if (pre && R.Text.taunts && R.Text.taunts[pre + cat]) {
+      var nt = R.Text.taunt(pre + cat, G.vars(extra), G.crng);
       if (nt) return nt;
     }
     return R.Text.taunt(cat, G.vars(extra), G.crng);   // cosmetic rng: never the gameplay stream
@@ -12609,8 +12959,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     var m = G.meta.memory, run = G.run, n = run.duelN, t = null;
     if (S.tutorial) return (R.Text.tutorial && R.Text.tutorial.intro) || null;
     if (n === 7) return bossTaunt('intro', 'final_duel_intro');
-    if (S.neon && n === 1) {
-      t = taunt('neon_amp_' + S.amp);
+    if (S.pr && typeof S.pr.introLine === 'function') {
+      t = S.pr.introLine(run, S.duel, S, taunt);
       if (t) return t;
     }
     if (n === 1 && S.lights.length) {             // lights of the Vigil are out: it remarks on the newest
@@ -12642,9 +12992,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   }
 
   function* intro() {
-    var n = S.duelN, faces = !S.neon && R.Run.repairMeta(G.meta).bosses.max > 1, boss = R.Run.bossOf(G.run);
+    var n = S.duelN, custom = !S.rvDef.isClassic, faces = !custom && R.Run.repairMeta(G.meta).bosses.max > 1, boss = R.Run.bossOf(G.run);
     var bname = ((R.Text.bosses || {})[boss.id] || {}).name || boss.name;
-    var dnames = S.neon && R.Text.neonDuelNames ? R.Text.neonDuelNames : R.Text.duelNames;
+    var dnames = (custom && S.rvDef.duelNames) || R.Text.duelNames;
     // once more than one face has been earned, duel 7 is announced by the face that waits there
     S.banner = { t: 0, a: 'DUEL ' + n, b: String(n === 7 && faces ? bname : (dnames && dnames[n - 1]) || '').toUpperCase() };
     S.rv.ox = 50; play(S.rv, 'idle', 'loop');
@@ -12828,14 +13178,14 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     if (S.cool > 0) return null;
     if (res.guardBreak === 'p' && roll(0.6)) t = taunt('guard_break_player', v);
     else if (res.guardBreak === 'r' && roll(0.6)) t = taunt('guard_break_rival', v);
-    else if (S.neon && res.hotWin === 'r' && roll(0.55)) t = taunt('neon_hot_hit_r', v);
-    else if (S.neon && res.hotWin === 'p' && roll(0.55)) t = taunt('neon_hot_hit_p', v);
-    else if (S.neon && res.winner === 'p' && res.hotBefore && res.rm === res.hotBefore && roll(0.55)) t = taunt('neon_hot_counter', v);
-    else if (pAct > 0.6 && res.winner === 'r' && S.nRead < 2 && roll(0.5)) { t = taunt('read_you', v); S.nRead++; }
-    else if (pAct < 0.2 && res.winner === 'p' && roll(0.6)) { t = taunt('surprised', v); if (t) play(S.rv, 'taunt2', 'once'); }
-    else if (!sealed.honest && res.winner === 'p' && roll(0.4)) t = taunt('lie_caught', v);
-    else if (!sealed.honest && res.winner === 'r' && roll(0.3)) t = taunt('lie_worked', v);
-    else if (res.clash && roll(0.25)) t = taunt('clash_' + pm, v) || taunt('clash', v);
+    else if (S.pr && typeof S.pr.reactionLine === 'function') t = S.pr.reactionLine(res, sealed, pm, v, roll, taunt, S);
+    if (!t) {
+      if (pAct > 0.6 && res.winner === 'r' && S.nRead < 2 && roll(0.5)) { t = taunt('read_you', v); S.nRead++; }
+      else if (pAct < 0.2 && res.winner === 'p' && roll(0.6)) { t = taunt('surprised', v); if (t) play(S.rv, 'taunt2', 'once'); }
+      else if (!sealed.honest && res.winner === 'p' && roll(0.4)) t = taunt('lie_caught', v);
+      else if (!sealed.honest && res.winner === 'r' && roll(0.3)) t = taunt('lie_worked', v);
+      else if (res.clash && roll(0.25)) t = taunt('clash_' + pm, v) || taunt('clash', v);
+    }
     if (t) S.cool = 1;
     return t;
   }
@@ -13226,6 +13576,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         g.fillStyle = hex(29); g.fillRect(bx + 1, by + 1, 12, 7);
         R.Font.draw(g, '+' + (DIGIT[hotB] || '1'), bx + 7, by + 1, 31, OPT_C);
       }
+      if (S.pr && typeof S.pr.drawButtonOverlay === 'function') S.pr.drawButtonOverlay(g, m, BTN_X[m], L.btnY, 56, L.btnH, S.duel, S);
     }
   }
 
@@ -13237,12 +13588,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   }
   function vigilPage() {
     var out = [], i, li;
-    if (S.neon) {
-      var a = R.Run.ampDef(S.amp), TN = (R.Text && R.Text.neon) || {}, ta = TN.amps && TN.amps[a.id];
-      out.push({ name: (ta && ta.name) || a.label, lines: R.Font.wrap((ta && ta.rule) || '', 158) });
-      out.push({ name: 'OVERCLOCK', lines: R.Font.wrap('Hot Move shifts to the losing move each turn (rotates on clash).', 158) });
-      return out;
-    }
+    if (S.pr && typeof S.pr.ledgerPage === 'function') return S.pr.ledgerPage(S.duel, G.run, S);
     for (i = 0; i < S.lights.length; i++) { li = R.SceneKit.light(S.lights[i].k); if (li) out.push({ name: li.name, lines: R.Font.wrap(li.rule, 158) }); }
     return out;
   }
@@ -13272,20 +13618,25 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       // a stored final duel past phase 1 whose duel was dropped at boot (an older shape): rebuild that phase, not phase 1
       var rebuilt = !resumed && run.duelN === 7 && (run.phase | 0) > 1 && !run.duel;
       var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run);
-      var st = R.Save.data.settings, isN = R.Run.isNeon(run), amp = R.Run.ampOf(run);
+      var st = R.Save.data.settings, rId = R.Run.rivalOf(run);
+      var rvDef = R.Rivals ? R.Rivals.get(rId) : { id: 'classic', isClassic: true, accent: 18 };
+      var pr = R.Rivals ? R.Rivals.getPres(rId) : null;
+      var custom = !rvDef.isClassic, isN = custom, amp = R.Run.tierOf(run);
+      var td = custom ? R.Run.tierDef(rvDef, amp) : null;
       S = {
         duel: duel, duelN: run.duelN, clock: 0, phase2: false, form: null, noStance: false,
-        neon: isN, amp: amp, tutorial: run.duelN === 1 && !meta.seenTutorial && !isN,
-        pl: mkActor('player', PX, false), rv: mkActor(isN ? 'neon' : 'rival', RX, true),
+        rvDef: rvDef, pr: pr, tauntPrefix: (pr && pr.tauntPrefix) || (custom ? rId + '_' : ''),
+        neon: isN, amp: amp, tutorial: run.duelN === 1 && !meta.seenTutorial && !custom,
+        pl: mkActor('player', PX, false), rv: mkActor((pr && pr.who) || 'rival', RX, true),
         plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
-        rvOpts: [{ flip: true, white: false, mask: isN ? 'neon' : st.mask }, { flip: true, white: true, mask: isN ? 'neon' : st.mask }],
+        rvOpts: [{ flip: true, white: false, mask: (pr && pr.mask) || st.mask }, { flip: true, white: true, mask: (pr && pr.mask) || st.mask }],
         fx: R.FX.create(220), floats: [], bub: null,
         hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
         legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
         rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
-        lights: R.Run.lightsOut(run), vigilTitle: isN ? ('CIRCUIT: ' + R.Run.ampDef(amp).label) : ('VIGIL: ' + (R.SceneKit.vigilLabel(R.Run.stakeOf(run)) || '')),
+        lights: R.Run.lightsOut(run), vigilTitle: custom ? ((pr && pr.ledgerTitle ? pr.ledgerTitle(td) : (rvDef.name + (td ? ': ' + td.label : '')))) : ('VIGIL: ' + (R.SceneKit.vigilLabel(R.Run.stakeOf(run)) || '')),
         hotLabels: { S: 'HOT: STRIKE', G: 'HOT: GUARD', F: 'HOT: FEINT' },
         resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
         deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
@@ -13293,7 +13644,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         idleT: 0, idleSaid: false,
         actives: [], bst: { pressed: false, disabled: false, icon: 'S', glow: false, accent: 0, broken: false },
         labels: { S: ui('strike', 'STRIKE'), G: ui('guard', 'GUARD'), F: ui('feint', 'FEINT') },
-        bgOpts: { variant: run.duelN, gutter: 0, snuffed: R.Run.stakeOf(run), phase2: false, floorY: 0, arena: isN ? 'neon_nave' : st.arena }
+        bgOpts: { variant: run.duelN, gutter: 0, snuffed: R.Run.stakeOf(run), phase2: false, floorY: 0, arena: (pr && pr.arena) || st.arena }
       };
       setForm(duel);
       for (var i = 0; i < duel.p.boons.length; i++) {
@@ -13379,6 +13730,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         g.fillStyle = hex(29); g.fillRect(38, hy + 2, 104, 8);
         R.Font.draw(g, S.hotLabels[S.duel.hot] + ' +' + (DIGIT[hb] || '1'), 90, hy + 2, 31, OPT_C);
       }
+      if (S.pr && typeof S.pr.drawArenaHud === 'function' && !S.dying && !S.banner && !S.card) {
+        S.pr.drawArenaHud(g, S.duel, S, L);
+      }
       // floating numbers / labels
       for (i = 0; i < S.floats.length; i++) {
         var f = S.floats[i];
@@ -13458,19 +13812,18 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- scenes/relic.js ----
-// SHOW ME MY RIVAL — before duel 1: the Vigil (how many of the seven lights are out) and the relic choice.
-// Reached once a relic is unlocked or a light of the Vigil has been earned.
+// SHOW ME MY RIVAL — before duel 1: the Vigil (classic) or Rival Tier selector, and the relic choice.
 (function (R) {
   'use strict';
 
   var E, G, K, S = null;
   var CW = 56, NL = 7, VSTEP = 22, VX0 = 90 - 3 * VSTEP;      // candle centres: VX0 + i * VSTEP
-  var AMP_X = [10, 66, 122], AMP_W = 48, AMP_H = 19;          // Neon High Circuit (100V / 220V / 440V)
+  var TIER_H = 19;
 
-  function isNeonSel() {
-    if (G && typeof G.selectedRival === 'function') return G.selectedRival() === 'neon';
+  function curRivalId() {
+    if (G && typeof G.selectedRival === 'function') return G.selectedRival();
     var st = R.Save && R.Save.data && R.Save.data.settings;
-    return !!(st && st.rival === 'neon');
+    return R.Rivals ? R.Rivals.get(st && st.rival).id : (st && st.rival === 'neon' ? 'neon' : 'classic');
   }
 
   function layout() {
@@ -13478,6 +13831,12 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     S.top = L.top; S.bottom = L.bottom;
     S.btnY = L.bottom - 42;
     S.vy = L.top + 23;
+    if (S.tiers.length) {
+      var tn = Math.min(4, S.tiers.length), gap = 6, tw = Math.min(52, Math.floor((164 - gap * (tn - 1)) / tn));
+      var tx0 = (180 - (tn * tw + (tn - 1) * gap)) >> 1;
+      S.tierRects = [];
+      for (i = 0; i < tn; i++) S.tierRects.push({ x: tx0 + i * (tw + gap), w: tw });
+    }
     var cardsY = S.vy + 27;
     // card height gives way first on a short screen: the detail panel needs about 64 px
     S.ch = Math.max(30, Math.min(44, Math.floor((S.btnY - 4 - 64 - cardsY) / rows) - 4));
@@ -13502,9 +13861,12 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     return -1;
   }
   function lightAt(x, y) {
-    if (S.neon) {
-      if (y < S.vy - 2 || y >= S.vy + AMP_H + 2) return -1;
-      for (var i = 0; i < 3; i++) if (x >= AMP_X[i] && x < AMP_X[i] + AMP_W) return i;
+    if (S.tiers.length) {
+      if (y < S.vy - 2 || y >= S.vy + TIER_H + 2) return -1;
+      for (var i = 0; i < S.tierRects.length; i++) {
+        var r = S.tierRects[i];
+        if (x >= r.x && x < r.x + r.w) return i;
+      }
       return -1;
     }
     if (y < S.vy - 3 || y >= S.vy + 23) return -1;
@@ -13512,17 +13874,17 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     return j >= 0 && j < NL ? j : -1;
   }
 
-  // Wrap the detail text of light i (0-based) once, when it gains focus or its state changes.
+  // Wrap the detail text of light/tier i (0-based) once, when it gains focus or its state changes.
   function viewLight(i) {
-    if (S.neon) {
-      var A = (R.Run && R.Run.AMPS) || [], a = A[i], TN = (R.Text && R.Text.neon) || {}, ta = a && TN.amps ? TN.amps[a.id] : null;
-      var k = i + 1, locked = k > S.ne.ampMax, active = k === S.ampSel;
+    if (S.tiers.length) {
+      var a = S.tiers[i], k = i + 1, locked = k > S.tierMax, active = k === S.tierSel;
+      var info = S.pr && typeof S.pr.tierInfo === 'function' ? S.pr.tierInfo(a, locked, active, S.rv) : null;
       S.focus = 'vigil'; S.vk = i;
-      S.vName = (ta && ta.name) || (a ? a.label : '');
-      S.vNote = locked ? 'LOCKED' : active ? 'ACTIVE' : 'READY';
-      S.vNoteCol = locked ? 7 : active ? 31 : 28;
-      S.vRule = K.wrap(locked ? (TN.ampLocked || 'Beat Neon High once to unlock 440V.') : ((ta && ta.rule) || ''), 160, 2);
-      S.vLine = K.wrap(locked ? ((ta && ta.rule) || '') : ((ta && ta.line) || ''), 160, 2);
+      S.vName = (info && info.name) || (a ? (a.label + (a.name ? ' · ' + a.name : '')) : '');
+      S.vNote = (info && info.note) || (locked ? 'LOCKED' : active ? 'ACTIVE' : 'READY');
+      S.vNoteCol = (info && info.noteCol) || (locked ? 7 : active ? (S.rv.accent || 31) : 28);
+      S.vRule = K.wrap((info && info.rule) || (a && a.rule) || '', 160, 2);
+      S.vLine = K.wrap((info && info.line) || (a && a.line) || '', 160, 2);
       return;
     }
     var T = (R.Text && R.Text.vigil) || {}, li = K.light(i + 1), k2 = i + 1, vg = S.vg;
@@ -13535,9 +13897,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     S.vLine = K.wrap(locked2 ? (k2 === vg.max + 1 ? (T.intro || '') : '') : (li ? li.line : ''), 160, 3);
   }
   function refreshLabel() {
-    if (S.neon) {
-      var a = R.Run && R.Run.ampDef ? R.Run.ampDef(S.ampSel) : null;
-      S.right = a ? a.label : '100V';
+    if (S.tiers.length) {
+      var a = S.tiers[S.tierSel - 1] || S.tiers[0];
+      S.right = a ? a.label : null;
       return;
     }
     var T = (R.Text && R.Text.vigil) || {};
@@ -13545,12 +13907,14 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   }
 
   function tapLight(i) {
-    if (S.neon) {
+    if (S.tiers.length) {
       var k = i + 1;
-      if (k > S.ne.ampMax) { K.sfx('back'); viewLight(i); return; }
-      S.ampSel = k; S.ne.ampSel = k;
-      K.sfx('volt'); E.buzz(12);
-      S.fx.burst('volt', AMP_X[i] + (AMP_W >> 1), S.vy + 10, 6);
+      if (k > S.tierMax) { K.sfx('back'); viewLight(i); return; }
+      S.tierSel = k;
+      if (S.rv.setTierSel) S.rv.setTierSel(S.meta, k);
+      K.sfx((S.pr && S.pr.selectSfx) || 'select'); E.buzz(12);
+      var r = S.tierRects[i];
+      if (r) S.fx.burst((S.pr && S.pr.burstFx) || 'ember', r.x + (r.w >> 1), S.vy + 10, 6);
       refreshLabel();
       viewLight(i);
       return;
@@ -13575,29 +13939,34 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     if (S.leaving) return;
     S.leaving = true;
     K.sfx('back');
-    G.save();                                     // keeps the Vigil choice
+    G.save();                                     // keeps the Vigil / Tier choice
     E.go('title');
   }
 
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var neon = isNeonSel();
-      var list = R.Run.relics(G.meta, neon ? 'neon' : 'classic') || [], i;
-      var meta = R.Run.repairMeta(G.meta), vg = meta.vigil, ne = meta.neon;
+      var rId = curRivalId(), rv = R.Rivals ? R.Rivals.get(rId) : { id: 'classic', name: 'ORIGINAL', isClassic: true };
+      var pr = R.Rivals ? R.Rivals.getPres(rId) : null;
+      var list = R.Run.relics(G.meta, rId) || [], i;
+      var meta = R.Run.repairMeta(G.meta), vg = meta.vigil;
+      var tiers = !rv.isClassic && Array.isArray(rv.tiers) ? rv.tiers : [];
+      var tMax = tiers.length ? (rv.tierMax ? rv.tierMax(meta) : tiers.length) : 0;
+      var tSel = tiers.length ? Math.min(rv.tierSel ? rv.tierSel(meta) : 1, tMax) : 0;
       S = {
-        clock: 0, top: 0, bottom: 320, btnY: 0, detY: 0, detH: 0, vy: 0, ch: 44, leaving: false, neon: neon,
+        clock: 0, top: 0, bottom: 320, btnY: 0, detY: 0, detH: 0, vy: 0, ch: 44, leaving: false,
+        rv: rv, pr: pr, meta: meta, tiers: tiers, tierRects: [], tierMax: tMax, tierSel: tSel,
         items: [], pick: 0, pressCard: -1, pressLight: -1,
-        vg: vg, sel: Math.min(vg.sel, vg.max), ne: ne, ampSel: Math.min(ne.ampSel, ne.ampMax),
-        focus: neon && !list.length ? 'vigil' : 'relic', vk: neon ? Math.max(0, Math.min(ne.ampSel, ne.ampMax) - 1) : 0, right: null,
+        vg: vg, sel: Math.min(vg.sel, vg.max),
+        focus: tiers.length && !list.length ? 'vigil' : 'relic', vk: tiers.length ? Math.max(0, tSel - 1) : 0, right: null,
         vName: '', vNote: '', vNoteCol: 7, vRule: [], vLine: [],
         cst: { sel: false, dim: false, pressed: false, label: null },
-        title: neon ? 'NEON HIGH' : K.ui('chooseRelic', 'CHOOSE A RELIC'),
+        title: !rv.isClassic ? rv.name : K.ui('chooseRelic', 'CHOOSE A RELIC'),
         noneLabel: K.ui('none', 'NONE'),
-        noneLines: K.wrap(neon ? 'No relic. Ride the Hot Move on nerve alone.' : 'No relic. Just you, and what it already knows.', 160, 3),
+        noneLines: K.wrap((pr && pr.noneLine) || 'No relic. Just you, and what it already knows.', 160, 3),
         fx: R.FX.create(64),
         bBack: K.Button(4, 0, 52, 38, K.ui('back', 'BACK')),
-        bOk: K.Button(60, 0, 116, 38, K.ui('confirm', 'CONFIRM'), { glow: true, accent: neon ? 31 : 0 }),
+        bOk: K.Button(60, 0, 116, 38, K.ui('confirm', 'CONFIRM'), { glow: true, accent: !rv.isClassic ? (rv.accent || 31) : 0 }),
         btns: null
       };
       S.btns = [S.bBack, S.bOk];
@@ -13605,9 +13974,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       S.items.push({ info: null, x: 0, y: 0 });
       layout();
       refreshLabel();
-      if (neon) viewLight(S.vk);
-      if (neon && list.length) S.focus = 'relic';
-      S.fx.ambient(neon ? 'volt' : 'ash', 3);
+      if (tiers.length) viewLight(S.vk);
+      if (tiers.length && list.length) S.focus = 'relic';
+      S.fx.ambient((pr && pr.ambientFx) || 'ash', 3);
       K.music('title', 1);
     },
     exit: function () { S = null; },
@@ -13622,19 +13991,17 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       var i, it, st = S.cst, ty, k, state, x, vg = S.vg;
       g.fillStyle = K.hex(2); g.fillRect(0, 0, 180, E.H);
       K.topBar(g, S.title, S.right);
-      if (S.neon) {
-        // Neon High Circuit: three voltage tiers (100V / 220V / 440V)
-        var A = (R.Run && R.Run.AMPS) || [], active, locked, col;
-        for (i = 0; i < 3 && i < A.length; i++) {
-          k = i + 1;
-          locked = k > S.ne.ampMax; active = k === S.ampSel;
-          x = AMP_X[i];
-          col = locked ? 5 : active ? ((Math.floor(S.clock * 4) & 1) ? 31 : 28) : 30;
-          g.fillStyle = K.hex(1); g.fillRect(x, S.vy, AMP_W, AMP_H);
-          g.fillStyle = K.hex(col); g.fillRect(x + 1, S.vy + 1, AMP_W - 2, AMP_H - 2);
-          g.fillStyle = K.hex(active ? 29 : 2); g.fillRect(x + 2, S.vy + 2, AMP_W - 4, AMP_H - 4);
-          R.Font.draw(g, A[i].label, x + (AMP_W >> 1), S.vy + 6 + (S.pressLight === i ? 1 : 0), locked ? 6 : active ? 31 : 10, K.C);
-          if (S.ne.ampWins[k] > 0) { g.fillStyle = K.hex(31); g.fillRect(x + AMP_W - 6, S.vy + 3, 3, 3); }
+      if (S.tiers.length) {
+        var active, locked, col, r, acc = S.rv.accent || 31;
+        for (i = 0; i < S.tierRects.length; i++) {
+          k = i + 1; r = S.tierRects[i];
+          locked = k > S.tierMax; active = k === S.tierSel;
+          col = locked ? 5 : active ? ((Math.floor(S.clock * 4) & 1) ? acc : 28) : 30;
+          g.fillStyle = K.hex(1); g.fillRect(r.x, S.vy, r.w, TIER_H);
+          g.fillStyle = K.hex(col); g.fillRect(r.x + 1, S.vy + 1, r.w - 2, TIER_H - 2);
+          g.fillStyle = K.hex(active ? 29 : 2); g.fillRect(r.x + 2, S.vy + 2, r.w - 4, TIER_H - 4);
+          R.Font.draw(g, S.tiers[i].label, r.x + (r.w >> 1), S.vy + 6 + (S.pressLight === i ? 1 : 0), locked ? 6 : active ? acc : 10, K.C);
+          if (S.rv.tierWins && S.rv.tierWins(S.meta, k) > 0) { g.fillStyle = K.hex(acc); g.fillRect(r.x + r.w - 6, S.vy + 3, 3, 3); }
         }
       } else {
         // the Vigil: seven lights. Out ones smoke; unearned ones are cold wax.
@@ -13696,8 +14063,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     },
     key: function (k) { if (S && k === 'OK') confirm(); },
     back: function () { if (S) goBack(); },
-    // Test hook: where the lights are and what is chosen.
-    peek: function () { return S ? { sel: S.sel, max: S.vg.max, vy: S.vy, x0: VX0, step: VSTEP, focus: S.focus } : null; }
+    // Test hook: where the lights/tiers are and what is chosen.
+    peek: function () { return S ? { sel: S.sel, max: S.vg.max, vy: S.vy, x0: VX0, step: VSTEP, focus: S.focus, tierSel: S.tierSel, tierMax: S.tierMax, tierRects: S.tierRects } : null; }
   };
 
   R.Scenes = R.Scenes || {};
@@ -13889,7 +14256,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- scenes/title.js ----
-// SHOW ME MY RIVAL — title: the mask in the ash, the logo, one big button.
+// SHOW ME MY RIVAL — title: the mask in the ash, the logo, universal rival carousel, one big button.
 (function (R) {
   'use strict';
 
@@ -13897,75 +14264,95 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   var CANDLE_X = 133;                       // where the title backdrop stands its candle (embers rise from it)
 
   function memory() { return (G.meta && G.meta.memory) || {}; }
-  function neonMem() { return (G.meta && G.meta.neon) || {}; }
   function curRival() {
     if (G && typeof G.selectedRival === 'function') return G.selectedRival();
     var st = R.Save && R.Save.data && R.Save.data.settings;
-    return st && st.rival === 'neon' ? 'neon' : 'classic';
+    return R.Rivals ? R.Rivals.get(st && st.rival).id : (st && st.rival === 'neon' ? 'neon' : 'classic');
   }
   function setRival(id) {
     if (G && typeof G.selectRival === 'function') G.selectRival(id);
     else if (R.Save && R.Save.data && R.Save.data.settings) { R.Save.data.settings.rival = id; R.Save.commit(); }
   }
+  function rivalDef(id) { return R.Rivals ? R.Rivals.get(id) : { id: 'classic', name: 'ORIGINAL', accent: 18, isClassic: true }; }
+  function rivalPres(id) { return R.Rivals ? R.Rivals.getPres(id) : null; }
 
   // (Re)reads the game state: which buttons exist and what they say.
   function refresh() {
-    var L = K.layout(), runs = memory().runs | 0, has = !!G.hasRun(), by, rv = curRival(), neon = rv === 'neon';
-    var nRuns = neonMem().runs | 0, TN = (R.Text && R.Text.neon) || {};
+    var L = K.layout(), runs = memory().runs | 0, has = !!G.hasRun(), by, id = curRival();
+    var rv = rivalDef(id), pr = rivalPres(id), custom = !rv.isClassic;
+    var count = R.Rivals ? R.Rivals.list.length : 1;
+    var showPick = !has && count > 1;
     S.top = L.top; S.bottom = L.bottom;
     S.floorY = L.top + Math.round(L.h * 0.54);
     S.first = runs === 0 && !has;
     S.has = has;
-    S.neon = neon;
+    S.rivalId = id;
+    S.rv = rv;
+    S.pr = pr;
     S.canNew = has && typeof G.abandon === 'function';
     by = S.first ? L.bottom - 66 : L.bottom - 78;
     if (S.canNew) { S.bMain.set(8, by, 108, 36); S.bNew.set(120, by, 52, 36); }
     else S.bMain.set(14, by, 152, 36);
     S.bMain.label = has ? K.ui('continue', K.ui('cont', 'CONTINUE'))
       : S.first ? K.ui('tapToBegin', 'TAP TO BEGIN') : K.ui('begin', 'BEGIN');
-    S.bMain.st.accent = neon ? 31 : 0;
+    S.bMain.st.accent = custom ? (rv.accent || 31) : 0;
     S.bNew.hidden = !S.canNew;
     S.bNew.label = S.arm > 0 ? K.ui('sure', 'SURE?') : K.ui('newRun', 'NEW RUN');
     S.bNew.st.accent = S.arm > 0 ? 18 : 0;
     S.bNew.st.glow = S.arm > 0;
-    // Rival selector row sits cleanly above BEGIN whenever no run is in progress
-    S.bOrig.set(4, by - 26, 84, 22);
-    S.bNeon.set(92, by - 26, 84, 22);
-    S.bOrig.hidden = has;
-    S.bNeon.hidden = has;
-    S.bOrig.st.glow = !neon; S.bOrig.st.accent = !neon ? 18 : 0;
-    S.bNeon.st.glow = neon; S.bNeon.st.accent = neon ? 31 : 0;
+    // Universal rival carousel: works cleanly for 2 rivals or 20+ rivals
+    S.bPrev.set(4, by - 26, 24, 22);
+    S.bRival.set(30, by - 26, 120, 22);
+    S.bNext.set(152, by - 26, 24, 22);
+    S.bPrev.hidden = S.bRival.hidden = S.bNext.hidden = !showPick;
+    S.bRival.label = rv.name;
+    S.bRival.st.glow = custom;
+    S.bRival.st.accent = rv.accent || (custom ? 31 : 18);
     S.bDos.set(4, L.bottom - 38, 56, 24); S.bUnl.set(62, L.bottom - 38, 56, 24); S.bSet.set(120, L.bottom - 38, 56, 24);
     S.bDos.hidden = S.bUnl.hidden = S.bSet.hidden = S.first;
-    if (neon) {
-      S.remember = nRuns >= 1 ? K.fill(TN.remembers || 'Neon remembers {runs} of you.', { runs: nRuns })
-        : (TN.sub || 'OVERCLOCK DUELS · HOT MOVE');
+    if (custom) {
+      S.remember = pr && typeof pr.titleLine === 'function' ? pr.titleLine(G.meta, K)
+        : (rv.tagline || rv.name);
+      S.rememberCol = rv.accent || 31;
     } else {
       S.remember = runs >= 1 ? K.fill(K.ui('titleRemembers', 'It remembers {runs} of you.'), { runs: runs }) : null;
+      S.rememberCol = 8;
     }
-    S.bgOpts.neon = neon;
-    S.fx.ambient(neon ? 'volt' : 'ash', neon ? 5 : 4);
-    S.fx.ambient(neon ? 'ash' : 'volt', 0);
+    S.maskSprite = (pr && pr.maskSprite) || 'title_mask';
+    S.candleFx = (pr && pr.burstFx) || 'ember';
+    S.bgOpts.neon = !!(pr && pr.titleNeon);
+    S.bgOpts.rival = id;
+    if (pr && typeof pr.titleBgOpts === 'function') pr.titleBgOpts(S.bgOpts);
+    var amb = (pr && pr.ambientFx) || 'ash';
+    S.fx.ambient('ash', amb === 'ash' ? 4 : 0);
+    S.fx.ambient('volt', amb === 'volt' ? 5 : 0);
+    if (amb !== 'ash' && amb !== 'volt') S.fx.ambient(amb, 4);
+  }
+
+  function cycleRival(dir) {
+    if (!R.Rivals || R.Rivals.list.length <= 1) return;
+    var next = R.Rivals.nextId(S.rivalId, dir);
+    if (next === S.rivalId) return;
+    setRival(next);
+    var pr = rivalPres(next);
+    K.sfx((pr && pr.selectSfx) || 'select');
+    E.buzz(pr && pr.selectSfx ? 10 : 6);
+    if (pr && pr.burstFx) S.fx.burst(pr.burstFx, 90, S.floorY - 28, 12);
+    refresh();
   }
 
   function begin() {
     if (S.leaving) return;
     S.leaving = true;
-    K.sfx(S.neon ? 'volt' : 'select'); E.buzz(10);
+    K.sfx((S.pr && S.pr.selectSfx) || 'select'); E.buzz(10);
     G.startFlow();
   }
 
   function activate(b) {
     if (S.leaving) return;
     if (b === S.bMain) { begin(); return; }
-    if (b === S.bOrig) {
-      if (S.neon) { setRival('classic'); K.sfx('select'); E.buzz(6); refresh(); }
-      return;
-    }
-    if (b === S.bNeon) {
-      if (!S.neon) { setRival('neon'); K.sfx('volt'); E.buzz(10); S.fx.burst('volt', 90, S.floorY - 28, 12); refresh(); }
-      return;
-    }
+    if (b === S.bPrev) { cycleRival(-1); return; }
+    if (b === S.bNext || b === S.bRival) { cycleRival(1); return; }
     if (b === S.bNew) {
       if (S.arm > 0) {                                  // second tap: the current run is abandoned
         S.arm = 0;
@@ -13985,20 +14372,22 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
       S = {
-        clock: 0, top: 0, bottom: 320, floorY: 180, first: false, has: false, neon: false, canNew: false, leaving: false,
-        arm: 0, emberT: 0, remember: null, anyDown: false,
+        clock: 0, top: 0, bottom: 320, floorY: 180, first: false, has: false, canNew: false, leaving: false,
+        rivalId: 'classic', rv: null, pr: null, maskSprite: 'title_mask', candleFx: 'ember',
+        arm: 0, emberT: 0, remember: null, rememberCol: 8, anyDown: false,
         credit: K.ui('credit', 'Developed by tangoSHELL · 2026'),
-        fx: R.FX.create(96), bgOpts: { floorY: 0, neon: false }, fromArgs: { from: 'title' },
+        fx: R.FX.create(96), bgOpts: { floorY: 0, neon: false, rival: 'classic' }, fromArgs: { from: 'title' },
         bMain: K.Button(14, 0, 152, 36, '', { glow: true }),
         bNew: K.Button(120, 0, 52, 36, ''),
-        bOrig: K.Button(4, 0, 84, 22, 'ORIGINAL'),
-        bNeon: K.Button(92, 0, 84, 22, 'NEON HIGH'),
+        bPrev: K.Button(4, 0, 24, 22, '<'),
+        bRival: K.Button(30, 0, 120, 22, 'ORIGINAL'),
+        bNext: K.Button(152, 0, 24, 22, '>'),
         bDos: K.Button(4, 0, 56, 24, K.ui('dossier', 'DOSSIER')),
         bUnl: K.Button(62, 0, 56, 24, K.ui('unlocks', 'UNLOCKS')),
         bSet: K.Button(120, 0, 56, 24, K.ui('settings', 'SETTINGS')),
         btns: null
       };
-      S.btns = [S.bOrig, S.bNeon, S.bMain, S.bNew, S.bDos, S.bUnl, S.bSet];
+      S.btns = [S.bPrev, S.bRival, S.bNext, S.bMain, S.bNew, S.bDos, S.bUnl, S.bSet];
       refresh();
       K.music('title', 1.5);
     },
@@ -14009,7 +14398,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       S.clock += dt;
       if (S.arm > 0) { S.arm -= dt; if (S.arm <= 0) { S.arm = 0; refresh(); } }
       S.emberT += dt;
-      if (S.emberT >= 0.7) { S.emberT -= 0.7; S.fx.burst(S.neon ? 'volt' : 'ember', CANDLE_X, S.floorY - 8, S.neon ? 2 : 1); }
+      if (S.emberT >= 0.7) { S.emberT -= 0.7; S.fx.burst(S.candleFx, CANDLE_X, S.floorY - 8, S.candleFx === 'ember' ? 1 : 2); }
       S.fx.update(dt);
     },
     draw: function (g) {
@@ -14017,10 +14406,10 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       var i;
       S.bgOpts.floorY = S.floorY;
       R.Art.bg(g, 'title', S.clock, S.bgOpts);
-      R.Art.sprite(g, S.neon ? 'title_mask_neon' : 'title_mask', 58, S.floorY - 58);
+      R.Art.sprite(g, S.maskSprite, 58, S.floorY - 58);
       S.fx.draw(g);
       R.Art.sprite(g, 'logo', 30, S.top + 10);
-      if (S.remember) R.Font.draw(g, S.remember, 90, S.top + 50, S.neon ? 31 : 8, K.CS);
+      if (S.remember) R.Font.draw(g, S.remember, 90, S.top + 50, S.rememberCol, K.CS);
       for (i = 0; i < S.btns.length; i++) S.btns[i].draw(g);
       R.Font.draw(g, S.credit, 90, S.bottom - 10, 7, K.C);
     },
@@ -14296,20 +14685,23 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var last = G.last || {}, T = R.Text || {}, i, fm, isNeon = last.rival === 'neon';
+      var last = G.last || {}, T = R.Text || {}, i, fm;
+      var rId = last.rival || 'classic', rv = R.Rivals ? R.Rivals.get(rId) : { isClassic: true }, pr = R.Rivals ? R.Rivals.getPres(rId) : null;
       var score = Math.max(0, Math.min(100, Math.round(last.score || 0)));
-      var ampLbl = isNeon && R.Run && R.Run.ampDef ? R.Run.ampDef(last.amp || 1).label : '';
+      var td = !rv.isClassic && R.Run && R.Run.tierDef ? R.Run.tierDef(rv, last.tier || last.amp || 1) : null;
       fm = last.finishingMove && T.move ? T.move(last.finishingMove) : '';
       S = {
-        clock: 0, skip: false, done: false, leaving: false, firstText: -1, firstWin: !!last.firstWin, neon: isNeon,
+        clock: 0, skip: false, done: false, leaving: false, firstText: -1, firstWin: !!last.firstWin,
+        maskSprite: (pr && pr.maskSprite) || 'title_mask',
+        ambFx: (pr && pr.deathFx) || 'ash',
         top: 0, bottom: 320, floorY: 100, maskY: 40, panelY: 0, panelH: 0, reelY: 0,
-        head: 0, title: isNeon ? 'CIRCUIT BROKEN' : K.ui('victory', 'THE MASK FALLS'),
+        head: 0, title: (pr && pr.victoryTitle) || K.ui('victory', 'THE MASK FALLS'),
         line: K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '',
         lineN: 0, typer: K.typer(160, 3), panel: false,
-        rows: [], rowN: 0, boons: [], boonLabel: isNeon ? ('NEON ' + ampLbl) : 'BOONS',
+        rows: [], rowN: 0, boons: [], boonLabel: !rv.isClassic && td ? (rv.shortName || rv.name) + ' ' + td.label : 'BOONS',
         reel: K.reel(last.unlocks || []),
         prompt: last.firstWin ? K.ui('tapToContinue', 'TAP TO CONTINUE') : K.ui('tapToRise', 'TAP TO RISE'),
-        fx: R.FX.create(120), bgOpts: { arena: isNeon ? 'neon_nave' : 'pale_dawn', floorY: 0, variant: 7, gutter: 1, phase2: false },
+        fx: R.FX.create(120), bgOpts: { arena: (pr && pr.victoryArena) || 'pale_dawn', floorY: 0, variant: 7, gutter: 1, phase2: false },
         credArgs: { from: 'victory' }
       };
       S.lineN = K.wrap(S.line, 160, 3).length;
@@ -14320,7 +14712,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       for (i = 0; last.boons && i < last.boons.length && i < 8; i++) S.boons.push(K.boonInfo(last.boons[i], 48));
       if (!S.boons.length) S.rows.push({ label: 'BOONS', value: 'NONE' });
       layout();
-      S.fx.ambient(S.neon ? 'voltAmb' : 'ash', 5);
+      S.fx.ambient(S.ambFx, 5);
       K.music(null, 1.5);
       E.co(function* () { yield* flow(); });
     },
@@ -14339,7 +14731,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       var i, y, lines, level;
       S.bgOpts.floorY = S.floorY;
       R.Art.bg(g, 'cathedral', S.clock, S.bgOpts);
-      R.Art.sprite(g, S.neon ? 'title_mask_neon' : 'title_mask', 58, S.maskY);
+      R.Art.sprite(g, S.maskSprite, 58, S.maskY);
       S.fx.draw(g);
 
       if (S.head > 0) {
@@ -14379,6 +14771,90 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 
   R.Scenes = R.Scenes || {};
   R.Scenes.victory = scene;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- rivals/neon/present.js ----
+// SHOW ME MY RIVAL — NEON HIGH (presentation plugin: HUD, banter, visuals & dossier bindings).
+// Reference Rival Presentation built on R.Rivals.present('neon', ...).
+(function (R) {
+  'use strict';
+
+  R.Rivals.present('neon', {
+    maskSprite: 'title_mask_neon',
+    bonfireSprite: 'bonfire_neon',
+    iconSprite: 'mask_neon',
+    who: 'neon',
+    mask: 'neon',
+    arena: 'neon_nave',
+    victoryArena: 'neon_nave',
+    victoryTitle: 'CIRCUIT BROKEN',
+    dossierTitle: 'NEON DOSSIER',
+    titleNeon: true,
+    ambientFx: 'volt',
+    bonfireFx: 'voltAmb',
+    deathFx: 'voltAmb',
+    burstFx: 'volt',
+    selectSfx: 'volt',
+    tauntPrefix: 'neon_',
+    noneLine: 'No relic. Ride the Hot Move on nerve alone.',
+
+    titleLine: function (meta, K) {
+      var ne = (meta && meta.neon) || {}, TN = (R.Text && R.Text.neon) || {};
+      var runs = ne.runs | 0;
+      return runs >= 1 ? K.fill(TN.remembers || 'Neon remembers {runs} of you.', { runs: runs })
+        : (TN.sub || 'OVERCLOCK DUELS · HOT MOVE');
+    },
+
+    tierInfo: function (tier, locked, active) {
+      var TN = (R.Text && R.Text.neon) || {}, ta = tier && TN.amps ? TN.amps[tier.id] : null;
+      return {
+        name: (ta && ta.name) || (tier ? tier.label : ''),
+        note: locked ? 'LOCKED' : active ? 'ACTIVE' : 'READY',
+        noteCol: locked ? 7 : active ? 31 : 28,
+        rule: locked ? (TN.ampLocked || 'Beat Neon High once to unlock 440V.') : ((ta && ta.rule) || ''),
+        line: locked ? ((ta && ta.rule) || '') : ((ta && ta.line) || '')
+      };
+    },
+
+    introLine: function (run, duel, S, taunt) {
+      return run.duelN === 1 ? taunt('neon_amp_' + S.amp) : null;
+    },
+
+    reactionLine: function (res, sealed, pm, v, roll, taunt) {
+      if (res.hotWin === 'r' && roll(0.55)) return taunt('neon_hot_hit_r', v);
+      if (res.hotWin === 'p' && roll(0.55)) return taunt('neon_hot_hit_p', v);
+      if (res.winner === 'p' && res.hotBefore && res.rm === res.hotBefore && roll(0.55)) return taunt('neon_hot_counter', v);
+      return null;
+    },
+
+    ledgerTitle: function (td) {
+      return 'CIRCUIT: ' + (td ? td.label : '100V');
+    },
+
+    ledgerPage: function (duel, run, S) {
+      var a = R.Run.ampDef(S.amp), TN = (R.Text && R.Text.neon) || {}, ta = TN.amps && TN.amps[a.id];
+      return [
+        { name: (ta && ta.name) || a.label, lines: R.Font.wrap((ta && ta.rule) || '', 158) },
+        { name: 'OVERCLOCK', lines: R.Font.wrap('Hot Move shifts to the losing move each turn (rotates on clash).', 158) }
+      ];
+    },
+
+    deathSub: function (last, td, duel, score) {
+      return 'NEON ' + (td ? td.label : '100V') + ' · DUEL ' + duel + '/7 · SCORE ' + score;
+    },
+
+    dossierSection: function (meta) {
+      var nm = meta && meta.neon;
+      if (!nm) return null;
+      return {
+        head: 'NEON CIRCUIT',
+        rows: [
+          { label: 'RUNS / WINS', value: (nm.runs | 0) + ' / ' + (nm.wins | 0) },
+          { label: 'BEST VOLTAGE', value: nm.bestAmp ? R.Run.ampDef(nm.bestAmp).label : 'NONE' }
+        ]
+      };
+    }
+  });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- main.js ----
@@ -14437,13 +14913,17 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     selectedRival: function () {
       if (G.run && R.Run && R.Run.rivalOf) return R.Run.rivalOf(G.run);
       var st = R.Save && R.Save.data && R.Save.data.settings;
-      return st && st.rival === 'neon' ? 'neon' : 'classic';
+      var id = st && st.rival;
+      return R.Rivals ? R.Rivals.get(id).id : (id === 'neon' ? 'neon' : 'classic');
     },
 
     selectRival: function (id) {
-      var rv = id === 'neon' ? 'neon' : 'classic';
+      var rv = R.Rivals ? R.Rivals.get(id).id : (id === 'neon' ? 'neon' : 'classic');
       if (R.Save && R.Save.data && R.Save.data.settings) R.Save.data.settings.rival = rv;
-      if (G.brains && G.brains[rv]) G.brain = G.brains[rv];
+      if (G.brains) {
+        if (!G.brains[rv]) G.brains[rv] = R.Brain.create(null);
+        G.brain = G.brains[rv];
+      }
       if (R.Save && !R.Save.stale) R.Save.commit();
       return rv;
     },
@@ -14452,10 +14932,14 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     save: function () {
       if (R.Save.stale) return false;
       try {
-        var d = R.Save.data;
+        var d = R.Save.data, i, list = (R.Rivals && R.Rivals.list) || [], rv, cur = G.selectedRival();
         if (G.brains) {
           d.brain = G.brains.classic.serialize();
-          if (G.selectedRival() === 'neon' || d.neonBrain) d.neonBrain = G.brains.neon.serialize();
+          for (i = 0; i < list.length; i++) {
+            rv = list[i];
+            if (rv.isClassic || !G.brains[rv.id]) continue;
+            if (cur === rv.id || d[rv.brainKey]) d[rv.brainKey] = G.brains[rv.id].serialize();
+          }
         } else {
           d.brain = G.brain.serialize();
         }
@@ -14478,20 +14962,30 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 
     startFlow: function () {
       if (G.hasRun()) { G.resume(); return; }
-      var rv = G.selectedRival();
-      // the relic screen is also where the Vigil / Neon Circuit is set: open it once there is anything to choose (or for Neon High)
-      if ((rv === 'neon' || R.Run.relics(G.meta, rv).length || R.Run.repairMeta(G.meta).vigil.max > 0) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
+      var id = G.selectedRival(), rv = R.Rivals ? R.Rivals.get(id) : { id: id, isClassic: id === 'classic' };
+      var hasTiers = !rv.isClassic && Array.isArray(rv.tiers) && rv.tiers.length > 0;
+      // the relic screen is also where the Vigil / Rival tiers are set: open it once there is anything to choose
+      if ((hasTiers || R.Run.relics(G.meta, id).length || (rv.isClassic && R.Run.repairMeta(G.meta).vigil.max > 0)) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
       G.newRun(null);
     },
 
     newRun: function (relicId) {
-      var t = now(), seed = freshSeed(), rv = G.selectedRival();
+      var t = now(), seed = freshSeed(), id = G.selectedRival();
+      var rv = R.Rivals ? R.Rivals.get(id) : { id: id, isClassic: id === 'classic' };
       var meta = R.Run.repairMeta(G.meta);
-      if (G.brains && G.brains[rv]) G.brain = G.brains[rv];
+      if (G.brains) {
+        if (!G.brains[id]) G.brains[id] = R.Brain.create(null);
+        G.brain = G.brains[id];
+      }
       var opts = { seed: seed, relicId: relicId || null, now: t, dossier: G.brain.dossier() };
-      if (rv === 'neon') {
-        opts.rival = 'neon';
-        opts.amp = Math.min(meta.neon.ampSel, meta.neon.ampMax);
+      if (!rv.isClassic) {
+        opts.rival = rv.id;
+        if (Array.isArray(rv.tiers) && rv.tiers.length) {
+          var sel = rv.tierSel ? rv.tierSel(meta) : 1;
+          var max = rv.tierMax ? rv.tierMax(meta) : rv.tiers.length;
+          opts.tier = Math.min(sel, max);
+          opts.amp = opts.tier;
+        }
       } else {
         opts.stake = Math.min(meta.vigil.sel, meta.vigil.max);
       }
@@ -14565,9 +15059,11 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
         unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
       }
-      if (fin.amp > 0) {
-        var TN = (R.Text && R.Text.neon) || {};
-        unlocks.unshift({ id: 'neon_amp_' + fin.amp, type: 'face', ref: 'neon', name: '440V CIRCUIT', how: TN.ampUnlocked || '440V High Voltage is live!' });
+      if (fin.tierUnlocked > 0 || fin.amp > 0) {
+        var rId = R.Run.rivalOf(run), rvDef = R.Rivals ? R.Rivals.get(rId) : null;
+        var tk = fin.tierUnlocked || fin.amp, td = rvDef && R.Run.tierDef(rvDef, tk);
+        var card = rvDef && typeof rvDef.tierUnlockCard === 'function' ? rvDef.tierUnlockCard(tk, td) : null;
+        unlocks.unshift(card || { id: rId + '_tier_' + tk, type: 'face', ref: rId, name: (td ? td.label : ('TIER ' + tk)) + ' UNLOCKED', how: (td && td.name) || 'New challenge tier open!' });
       }
       if (!fin.light && won && stake >= R.Run.VIGIL.length && meta.vigil.wins[stake] === 1 && TV.lightlessWon) {
         unlocks.unshift({ id: 'vigil_lightless', type: 'vigil', ref: stake, name: TV.lightlessWon.name, how: TV.lightlessWon.how });
@@ -14579,7 +15075,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
         boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
         reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
-        stake: stake, boss: R.Run.bossOf(run).id, rival: R.Run.rivalOf(run), amp: R.Run.ampOf(run)
+        stake: stake, boss: R.Run.bossOf(run).id, rival: R.Run.rivalOf(run),
+        tier: R.Run.tierOf(run), amp: R.Run.ampOf(run)
       };
       G.run = null;
       G.save();
@@ -14626,7 +15123,9 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     resetAll: function () {
       R.Save.reset();
       if (R.Save.stale) { G.reboot(); return; }  // another tab saved since: its save is not erased from here
-      G.brains = { classic: R.Brain.create(null), neon: R.Brain.create(null) };
+      G.brains = {};
+      var list = (R.Rivals && R.Rivals.list) || [{ id: 'classic' }], i;
+      for (i = 0; i < list.length; i++) G.brains[list[i].id] = R.Brain.create(null);
       G.brain = G.brains.classic;
       G.meta = R.Run.defaultMeta();
       G.run = null; G.last = null; G.days = 0;
@@ -14638,14 +15137,18 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   // The boot load: the save from storage, the brain, the meta, the run to resume, and fresh dice. A stale tab
   // reboots through it too.
   function load() {
-    var storage = null;
+    var storage = null, i, list = (R.Rivals && R.Rivals.list) || [{ id: 'classic', brainKey: 'brain' }], rv;
     try { storage = window.localStorage; } catch (e) { storage = null; }
     R.Save.init(storage);
     var d = R.Save.data;
-    G.brains = { classic: R.Brain.create(d.brain || null), neon: R.Brain.create(d.neonBrain || null) };
+    G.brains = {};
+    for (i = 0; i < list.length; i++) {
+      rv = list[i];
+      G.brains[rv.id] = R.Brain.create(d[rv.brainKey || 'brain'] || null);
+    }
     G.meta = (d.meta && typeof d.meta === 'object') ? d.meta : R.Run.defaultMeta();
     G.run = loadRun(d);
-    G.brain = G.brains[G.selectedRival()];
+    G.brain = G.brains[G.selectedRival()] || G.brains.classic;
     G.days = G.run ? (G.run.daysAway || 0) : 0;
     var seed = freshSeed();
     G.rng = R.RNG.create(seed);

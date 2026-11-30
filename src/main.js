@@ -53,13 +53,17 @@
     selectedRival: function () {
       if (G.run && R.Run && R.Run.rivalOf) return R.Run.rivalOf(G.run);
       var st = R.Save && R.Save.data && R.Save.data.settings;
-      return st && st.rival === 'neon' ? 'neon' : 'classic';
+      var id = st && st.rival;
+      return R.Rivals ? R.Rivals.get(id).id : (id === 'neon' ? 'neon' : 'classic');
     },
 
     selectRival: function (id) {
-      var rv = id === 'neon' ? 'neon' : 'classic';
+      var rv = R.Rivals ? R.Rivals.get(id).id : (id === 'neon' ? 'neon' : 'classic');
       if (R.Save && R.Save.data && R.Save.data.settings) R.Save.data.settings.rival = rv;
-      if (G.brains && G.brains[rv]) G.brain = G.brains[rv];
+      if (G.brains) {
+        if (!G.brains[rv]) G.brains[rv] = R.Brain.create(null);
+        G.brain = G.brains[rv];
+      }
       if (R.Save && !R.Save.stale) R.Save.commit();
       return rv;
     },
@@ -68,10 +72,14 @@
     save: function () {
       if (R.Save.stale) return false;
       try {
-        var d = R.Save.data;
+        var d = R.Save.data, i, list = (R.Rivals && R.Rivals.list) || [], rv, cur = G.selectedRival();
         if (G.brains) {
           d.brain = G.brains.classic.serialize();
-          if (G.selectedRival() === 'neon' || d.neonBrain) d.neonBrain = G.brains.neon.serialize();
+          for (i = 0; i < list.length; i++) {
+            rv = list[i];
+            if (rv.isClassic || !G.brains[rv.id]) continue;
+            if (cur === rv.id || d[rv.brainKey]) d[rv.brainKey] = G.brains[rv.id].serialize();
+          }
         } else {
           d.brain = G.brain.serialize();
         }
@@ -94,20 +102,30 @@
 
     startFlow: function () {
       if (G.hasRun()) { G.resume(); return; }
-      var rv = G.selectedRival();
-      // the relic screen is also where the Vigil / Neon Circuit is set: open it once there is anything to choose (or for Neon High)
-      if ((rv === 'neon' || R.Run.relics(G.meta, rv).length || R.Run.repairMeta(G.meta).vigil.max > 0) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
+      var id = G.selectedRival(), rv = R.Rivals ? R.Rivals.get(id) : { id: id, isClassic: id === 'classic' };
+      var hasTiers = !rv.isClassic && Array.isArray(rv.tiers) && rv.tiers.length > 0;
+      // the relic screen is also where the Vigil / Rival tiers are set: open it once there is anything to choose
+      if ((hasTiers || R.Run.relics(G.meta, id).length || (rv.isClassic && R.Run.repairMeta(G.meta).vigil.max > 0)) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
       G.newRun(null);
     },
 
     newRun: function (relicId) {
-      var t = now(), seed = freshSeed(), rv = G.selectedRival();
+      var t = now(), seed = freshSeed(), id = G.selectedRival();
+      var rv = R.Rivals ? R.Rivals.get(id) : { id: id, isClassic: id === 'classic' };
       var meta = R.Run.repairMeta(G.meta);
-      if (G.brains && G.brains[rv]) G.brain = G.brains[rv];
+      if (G.brains) {
+        if (!G.brains[id]) G.brains[id] = R.Brain.create(null);
+        G.brain = G.brains[id];
+      }
       var opts = { seed: seed, relicId: relicId || null, now: t, dossier: G.brain.dossier() };
-      if (rv === 'neon') {
-        opts.rival = 'neon';
-        opts.amp = Math.min(meta.neon.ampSel, meta.neon.ampMax);
+      if (!rv.isClassic) {
+        opts.rival = rv.id;
+        if (Array.isArray(rv.tiers) && rv.tiers.length) {
+          var sel = rv.tierSel ? rv.tierSel(meta) : 1;
+          var max = rv.tierMax ? rv.tierMax(meta) : rv.tiers.length;
+          opts.tier = Math.min(sel, max);
+          opts.amp = opts.tier;
+        }
       } else {
         opts.stake = Math.min(meta.vigil.sel, meta.vigil.max);
       }
@@ -181,9 +199,11 @@
         var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
         unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
       }
-      if (fin.amp > 0) {
-        var TN = (R.Text && R.Text.neon) || {};
-        unlocks.unshift({ id: 'neon_amp_' + fin.amp, type: 'face', ref: 'neon', name: '440V CIRCUIT', how: TN.ampUnlocked || '440V High Voltage is live!' });
+      if (fin.tierUnlocked > 0 || fin.amp > 0) {
+        var rId = R.Run.rivalOf(run), rvDef = R.Rivals ? R.Rivals.get(rId) : null;
+        var tk = fin.tierUnlocked || fin.amp, td = rvDef && R.Run.tierDef(rvDef, tk);
+        var card = rvDef && typeof rvDef.tierUnlockCard === 'function' ? rvDef.tierUnlockCard(tk, td) : null;
+        unlocks.unshift(card || { id: rId + '_tier_' + tk, type: 'face', ref: rId, name: (td ? td.label : ('TIER ' + tk)) + ' UNLOCKED', how: (td && td.name) || 'New challenge tier open!' });
       }
       if (!fin.light && won && stake >= R.Run.VIGIL.length && meta.vigil.wins[stake] === 1 && TV.lightlessWon) {
         unlocks.unshift({ id: 'vigil_lightless', type: 'vigil', ref: stake, name: TV.lightlessWon.name, how: TV.lightlessWon.how });
@@ -195,7 +215,8 @@
         unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
         boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
         reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
-        stake: stake, boss: R.Run.bossOf(run).id, rival: R.Run.rivalOf(run), amp: R.Run.ampOf(run)
+        stake: stake, boss: R.Run.bossOf(run).id, rival: R.Run.rivalOf(run),
+        tier: R.Run.tierOf(run), amp: R.Run.ampOf(run)
       };
       G.run = null;
       G.save();
@@ -242,7 +263,9 @@
     resetAll: function () {
       R.Save.reset();
       if (R.Save.stale) { G.reboot(); return; }  // another tab saved since: its save is not erased from here
-      G.brains = { classic: R.Brain.create(null), neon: R.Brain.create(null) };
+      G.brains = {};
+      var list = (R.Rivals && R.Rivals.list) || [{ id: 'classic' }], i;
+      for (i = 0; i < list.length; i++) G.brains[list[i].id] = R.Brain.create(null);
       G.brain = G.brains.classic;
       G.meta = R.Run.defaultMeta();
       G.run = null; G.last = null; G.days = 0;
@@ -254,14 +277,18 @@
   // The boot load: the save from storage, the brain, the meta, the run to resume, and fresh dice. A stale tab
   // reboots through it too.
   function load() {
-    var storage = null;
+    var storage = null, i, list = (R.Rivals && R.Rivals.list) || [{ id: 'classic', brainKey: 'brain' }], rv;
     try { storage = window.localStorage; } catch (e) { storage = null; }
     R.Save.init(storage);
     var d = R.Save.data;
-    G.brains = { classic: R.Brain.create(d.brain || null), neon: R.Brain.create(d.neonBrain || null) };
+    G.brains = {};
+    for (i = 0; i < list.length; i++) {
+      rv = list[i];
+      G.brains[rv.id] = R.Brain.create(d[rv.brainKey || 'brain'] || null);
+    }
     G.meta = (d.meta && typeof d.meta === 'object') ? d.meta : R.Run.defaultMeta();
     G.run = loadRun(d);
-    G.brain = G.brains[G.selectedRival()];
+    G.brain = G.brains[G.selectedRival()] || G.brains.classic;
     G.days = G.run ? (G.run.daysAway || 0) : 0;
     var seed = freshSeed();
     G.rng = R.RNG.create(seed);

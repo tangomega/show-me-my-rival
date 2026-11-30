@@ -35,11 +35,16 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
-const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
+const MODULES = ['core/rng.js', 'core/rivals.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
   'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
+  const rdir = path.join(SRC, 'rivals');
+  if (fs.existsSync(rdir)) for (const id of fs.readdirSync(rdir).sort()) {
+    const rp = path.join(rdir, id, 'rules.js');
+    if (fs.existsSync(rp)) require(rp);
+  }
   R = globalThis.RIVAL;
   if (!R || !R.Run || !R.Combat || !R.Text || !R.Font || !R.Brain) throw new Error('the src modules did not define RIVAL.Run / Combat / Text / Font / Brain');
 }

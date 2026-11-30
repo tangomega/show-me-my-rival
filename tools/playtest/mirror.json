@@ -14,7 +14,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "taunt",
-   "sha256": "433ad4bf9f59080822f5a0b12fcbe8ebcb3f5175055809eb7a0d5d2df062f6a3"
+   "sha256": "70a27b0b3f56d33525e75547a1738df52e11de6815409573d40543398d76a692"
   },
   {
    "file": "src/scenes/duel.js",
@@ -74,12 +74,12 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "introLine",
-   "sha256": "6f1c3bab502e29f9c8aa63101aefb3cd3ccd8792f74cc3653086ab353ec9396d"
+   "sha256": "2a19993ada9eccb7fc777574163e662292de397b53f10ded5f0baac695161699"
   },
   {
    "file": "src/scenes/duel.js",
    "fn": "intro",
-   "sha256": "92e4a149c77657eebecb44faab2d88395705ac38b209ffe411ce4f35f6b6f75d"
+   "sha256": "21a243d0bb6e5785568eb098f6f74657bceaefb6ea37c18a89a6598b9a4f7d24"
   },
   {
    "file": "src/scenes/duel.js",
@@ -89,7 +89,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "reaction",
-   "sha256": "b8ad8b88e3040f68c540baec52fbebaac760e97ed32eca062e6b45ac9c212592"
+   "sha256": "d7e6f3c41f374a5931c89cebe177d631d73c237bcca752a59df282c76d5276be"
   },
   {
    "file": "src/scenes/duel.js",
@@ -144,7 +144,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "vigilPage",
-   "sha256": "25fc86eded7fcb43d460598f47d2d0b25a8fa1b9b290eeb10446883a24636847"
+   "sha256": "16dac600499fdce148ba137d7e10b79727466525f80fa76fabc05ea9370eb615"
   },
   {
    "file": "src/scenes/duel.js",
@@ -154,7 +154,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "enter",
-   "sha256": "edbef30056f1eb7ce6c94d7c100796bec7a0ccb84c44eed3ab55bafc6572a808"
+   "sha256": "2b6b79b9312da8bac0a9d2533916040918263b31a5a8e84d58667e5f974e820c"
   },
   {
    "file": "src/scenes/duel.js",
@@ -170,17 +170,17 @@
   {
    "file": "src/scenes/bonfire.js",
    "fn": "flow",
-   "sha256": "f353493d2378cdf46391bd8899a5139afb16866b66a5ed3b556cf10e919d1ccf"
+   "sha256": "9e2f793a3fc56c985a0d7e6a915b16406099cbc9016270de8ef4eee4519da504"
   },
   {
    "file": "src/scenes/bonfire.js",
    "fn": "leave",
-   "sha256": "c405d9b320844a525d4399a38d45a4fafdbba1b6c56621fd1adce2056d74b012"
+   "sha256": "f3a470912d6f17ab2734c3b43b2a85cb3d1b60b89ce9a1bc6d968fdecec9ac43"
   },
   {
    "file": "src/scenes/bonfire.js",
    "fn": "enter",
-   "sha256": "422a47c5be53c9ca0a6653a86180d971e589da66e4031f1d9bd20f78ecd93ecf"
+   "sha256": "d8b8773f0aaa1758ce4062b56625b63f17006ae5c2093d2f584ee9164ef4cee9"
   },
   {
    "file": "src/scenes/death.js",
@@ -190,7 +190,7 @@
   {
    "file": "src/scenes/death.js",
    "fn": "enter",
-   "sha256": "22c96c60c6f5c23072a3eb2e1026d355bd5480bcc29dc25fd322746552488761"
+   "sha256": "3eb22073070f914a0131f3a6001f5399291df79fa8ee21934b450b5268ae2d1a"
   },
   {
    "file": "src/scenes/victory.js",
@@ -200,7 +200,7 @@
   {
    "file": "src/scenes/victory.js",
    "fn": "enter",
-   "sha256": "660c5833b62d067faa62201f3568b42dd40894c38dde4ff16237b91f1822eb2e"
+   "sha256": "bb1573f6ce0a7aa18f08fa5866620b26caa8e4b4bcd2907fa7d70e302a0d4588"
   },
   {
    "file": "src/scenes/credits.js",
@@ -230,7 +230,7 @@
   {
    "file": "src/scenes/dossier.js",
    "fn": "build",
-   "sha256": "36fdc1f5828bd2e166120980df61536200439edca491e3744ea4af0f74dc6698"
+   "sha256": "57db168e534fbe5cb1423604facf3d3b4b8be79191f38bd58b0d210b0ff8da74"
   },
   {
    "file": "src/scenes/unlocks.js",
@@ -240,17 +240,17 @@
   {
    "file": "src/scenes/relic.js",
    "fn": "viewLight",
-   "sha256": "01702ff617609dcb05cf70146de601f571abffeec8ba138e6985f73a5330b2e3"
+   "sha256": "507674d947fd6f0f5f49a666a8c5ba71b1cf5679392dd5390a2d3afcdd86eb87"
   },
   {
    "file": "src/scenes/relic.js",
    "fn": "refreshLabel",
-   "sha256": "e4ae8d4c55686e2e72774cc96e18eee449252f9e4ba6de86cd5b3674ea959a83"
+   "sha256": "bd02af3626b7a2cc6536b7884a18899b7a87e79c5d52d8b373d0f8553334577c"
   },
   {
    "file": "src/scenes/relic.js",
    "fn": "tapLight",
-   "sha256": "490875188ad27abf537f5f596e33ca0b492039e66222b27e216464a5364847db"
+   "sha256": "966b291106a10fc9e24b75ad6b2e033b40fff970dafa5b04434ddc1822b5c3ab"
   },
   {
    "file": "src/scenes/relic.js",
@@ -260,7 +260,7 @@
   {
    "file": "src/scenes/relic.js",
    "fn": "enter",
-   "sha256": "4b8d1cc141b45ee7cce87628b00ed1c89be70c9a4b40bc79665045aebc403e8a"
+   "sha256": "af34c3eb3409173f86e3affca215b81f8766a946e6ea12ba36c847c7bdfe4ed3"
   },
   {
    "file": "src/scenes/title.js",
@@ -270,17 +270,17 @@
   {
    "file": "src/scenes/title.js",
    "fn": "refresh",
-   "sha256": "2fdddf4a1d48c7441bd666126adf31b44268b3f19f4633ed6e88c1c9ec781d9b"
+   "sha256": "fb73990cca77dfc2e7fb3611561ca514604249c32411d25a5a3e732418b04e87"
   },
   {
    "file": "src/scenes/title.js",
    "fn": "begin",
-   "sha256": "f810820a00f12e20137f95dcf372bdfce8f18e4148df3ee71431281ea998d0b4"
+   "sha256": "ac7cb0c6dba6b20fa3d53f187ee158f95aed88d691e5df280c149eae7ca01849"
   },
   {
    "file": "src/scenes/title.js",
    "fn": "activate",
-   "sha256": "d0416fa143cdd5e3bc088c3d407e5d1b168990aa6d903990a4a1c14f3b60927d"
+   "sha256": "d803d376d0ae8402f4ffeeb37c3e82afed4ce32670077a1d0467e5ab9d8430f7"
   },
   {
    "file": "src/main.js",
@@ -305,12 +305,12 @@
   {
    "file": "src/main.js",
    "fn": "startFlow",
-   "sha256": "4f2539ac7b5c65adacded6c6d0bcf718af75faa2b7abba9909991aa5e030044f"
+   "sha256": "844a2384def1b710954f89535893410c50ccb1d7fc8ed91be0301dda7eb2b0b5"
   },
   {
    "file": "src/main.js",
    "fn": "newRun",
-   "sha256": "91dbcc034700b2d9f4e684e1d26c7e7e0beb286ba38f162eee3472b2baf3ea11"
+   "sha256": "f393d91034d54bcdf59a8f904a6c622851088d26bdab1b9b7c6389d00e3b7848"
   },
   {
    "file": "src/main.js",
@@ -320,7 +320,7 @@
   {
    "file": "src/main.js",
    "fn": "duelOver",
-   "sha256": "a7aa2426cc4146e34b4027407aee55d962bbf12d6a27207624f281254ee1aa42"
+   "sha256": "f8f2795f4861410188b8255d0ece2b3e86c46cf0d3bf54d34525e7b0e8ac4595"
   },
   {
    "file": "src/main.js",
@@ -340,7 +340,7 @@
   {
    "file": "src/main.js",
    "fn": "load",
-   "sha256": "4ac7e28eb59eeccf44907ea9b183c266472e266c261941afc66d65bd00fecb9e"
+   "sha256": "0720f98c8bef239075f290efaca982e8ead00f9c6c0323e2a877d4e83043f8c0"
   },
   {
    "file": "src/main.js",

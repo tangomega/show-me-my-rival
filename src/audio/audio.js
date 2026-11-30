@@ -803,6 +803,9 @@
   function oops(e) { try { if (A.onerror) A.onerror(e); } catch (x) {} }   // dev hook; audio never throws into the game
   function safe(f) { return function (a, b) { try { return f(a, b); } catch (e) { oops(e); } }; }
 
+  function registerSfx(name, fn) { if (name && typeof fn === 'function') SFX[name] = fn; }
+  function registerMusic(name, fn) { if (name && typeof fn === 'function') CUES[name] = fn; }
+
   var A = R.Audio = {
     ready: false,
     muted: false,
@@ -813,6 +816,10 @@
     sfx: safe(sfx),            // (name, opts?)  opts: { vol, pitch }; boon / rival_draft also take { n: 1..3 } or { rarity }
     music: safe(music),        // (name|null, fadeSec = 1)
     heartbeat: safe(heartbeat),// (bpm|0)
+    registerSfx: registerSfx,
+    registerMusic: registerMusic,
+    sfxNames: function () { return Object.keys(SFX); },
+    musicNames: function () { return Object.keys(CUES); },
     _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm }; }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

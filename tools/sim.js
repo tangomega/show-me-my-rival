@@ -31,10 +31,19 @@ const os = require('os');
 const WT = require('worker_threads');
 const src = path.join(__dirname, '..', 'src');
 require(path.join(src, 'core', 'rng.js'));
+require(path.join(src, 'core', 'rivals.js'));
 require(path.join(src, 'ai', 'brain.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'run.js'));
+(function loadRivals() {
+  const dir = path.join(src, 'rivals');
+  if (!fs.existsSync(dir)) return;
+  for (const id of fs.readdirSync(dir).sort()) {
+    const p = path.join(dir, id, 'rules.js');
+    if (fs.existsSync(p)) require(p);
+  }
+})();
 const R = globalThis.RIVAL;
 const C = R.Combat, RUN = R.Run, B = R.Boons, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
 
@@ -79,7 +88,8 @@ const TOP_KEYS = {
   p2hp: { n: 1, t: 'int', min: 1 }, p2exploit: { n: 1, t: 'unit' }, p2honesty: { n: 1, t: 'unit' },
   heal: { n: 1, t: 'int', min: 0 }, p2heal: { n: 1, t: 'int', min: 0 }, maxhp: { n: 1, t: 'int', min: 1 },
   stake: { n: 1, t: 'int', min: 0, max: RUN.VIGIL.length },
-  amp: { n: 1, t: 'int', min: 1, max: 3 }
+  amp: { n: 1, t: 'int', min: 1, max: 4 },
+  tier: { n: 1, t: 'int', min: 1, max: 4 }
 };
 const NUM_RE = /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/;
 const ID_RE = /^[a-z0-9_]+$/;
@@ -142,7 +152,8 @@ function parseSet(list) {
       return { kv: kv, key: k, kind: 'boss', target: 'boss', value: v };
     }
     if (k === 'rival') {
-      if (v !== 'classic' && v !== 'neon') throw usageError('--set ' + kv + ': unknown rival ' + JSON.stringify(v) + ' (have: classic, neon)');
+      const rids = R.Rivals ? R.Rivals.ids() : ['classic', 'neon'];
+      if (rids.indexOf(v) < 0) throw usageError('--set ' + kv + ': unknown rival ' + JSON.stringify(v) + ' (have: ' + rids.join(', ') + ')');
       return { kv: kv, key: k, kind: 'rival', target: 'rival', value: v };
     }
     const dot = k.indexOf('.'), pre = dot > 0 ? k.slice(0, dot) : '', name = k.slice(dot + 1);
@@ -186,7 +197,7 @@ function applySet(list) {
       else if (k === 'maxhp') RUN.PLAYER_MAX_HP = x;
       else if (k === 'p2heal') RUN.PHASE2_HEAL = x;
       else if (k === 'stake') STAKE = x;
-      else if (k === 'amp') AMP = x;
+      else if (k === 'amp' || k === 'tier') AMP = x;
     }
     else if (it.kind === 'boss') BOSS = x;
     else if (it.kind === 'rival') RIVAL_ID = x;
@@ -800,7 +811,7 @@ function runChain(job) {
     const owned = RUN.relics(meta, rivalId).map(function (b) { return b.id; });
     const relicId = bot.relic(owned);
     const co = { seed: seed, relicId: relicId, now: now, stake: runStake, anyStake: true, dossier: runStake >= 4 ? brain.dossier() : null };
-    if (rivalId === 'neon') { co.rival = 'neon'; co.amp = amp; co.anyAmp = true; }
+    if (rivalId !== 'classic') { co.rival = rivalId; co.tier = amp; co.amp = amp; co.anyTier = true; co.anyAmp = true; }
     if (runFace) { co.boss = runFace; co.anyBoss = true; }
     const run = RUN.create(meta, co);
     brain.beginRun({ days: run.daysAway || 0 });

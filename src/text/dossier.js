@@ -760,5 +760,17 @@
   T.neon = NEON;
   T.ui = Object.assign({}, T.ui || {}, UI);
   if (T.taunts) T.taunts.dossier_headers = flatHeaders;   // the section-16 category name
+  T.rivals = T.rivals || {};
+  T.registerRival = function (id, b) {
+    if (!id || !b) return;
+    T.rivals[id] = Object.assign(T.rivals[id] || {}, b);
+    if (b.boon) Object.assign(T.boon, b.boon);
+    if (b.unlock) Object.assign(T.unlock, b.unlock);
+    if (b.masks) Object.assign(T.masks, b.masks);
+    if (b.arenas) Object.assign(T.arenas, b.arenas);
+    if (b.rules) Object.assign(T.rules, b.rules);
+    if (b.bosses) Object.assign(T.bosses, b.bosses);
+    if (b.taunts && T.taunts) Object.assign(T.taunts, b.taunts);
+  };
 
 })(globalThis.RIVAL = globalThis.RIVAL || {});

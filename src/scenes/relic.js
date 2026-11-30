@@ -1,16 +1,15 @@
-// SHOW ME MY RIVAL — before duel 1: the Vigil (how many of the seven lights are out) and the relic choice.
-// Reached once a relic is unlocked or a light of the Vigil has been earned.
+// SHOW ME MY RIVAL — before duel 1: the Vigil (classic) or Rival Tier selector, and the relic choice.
 (function (R) {
   'use strict';
 
   var E, G, K, S = null;
   var CW = 56, NL = 7, VSTEP = 22, VX0 = 90 - 3 * VSTEP;      // candle centres: VX0 + i * VSTEP
-  var AMP_X = [10, 66, 122], AMP_W = 48, AMP_H = 19;          // Neon High Circuit (100V / 220V / 440V)
+  var TIER_H = 19;
 
-  function isNeonSel() {
-    if (G && typeof G.selectedRival === 'function') return G.selectedRival() === 'neon';
+  function curRivalId() {
+    if (G && typeof G.selectedRival === 'function') return G.selectedRival();
     var st = R.Save && R.Save.data && R.Save.data.settings;
-    return !!(st && st.rival === 'neon');
+    return R.Rivals ? R.Rivals.get(st && st.rival).id : (st && st.rival === 'neon' ? 'neon' : 'classic');
   }
 
   function layout() {
@@ -18,6 +17,12 @@
     S.top = L.top; S.bottom = L.bottom;
     S.btnY = L.bottom - 42;
     S.vy = L.top + 23;
+    if (S.tiers.length) {
+      var tn = Math.min(4, S.tiers.length), gap = 6, tw = Math.min(52, Math.floor((164 - gap * (tn - 1)) / tn));
+      var tx0 = (180 - (tn * tw + (tn - 1) * gap)) >> 1;
+      S.tierRects = [];
+      for (i = 0; i < tn; i++) S.tierRects.push({ x: tx0 + i * (tw + gap), w: tw });
+    }
     var cardsY = S.vy + 27;
     // card height gives way first on a short screen: the detail panel needs about 64 px
     S.ch = Math.max(30, Math.min(44, Math.floor((S.btnY - 4 - 64 - cardsY) / rows) - 4));
@@ -42,9 +47,12 @@
     return -1;
   }
   function lightAt(x, y) {
-    if (S.neon) {
-      if (y < S.vy - 2 || y >= S.vy + AMP_H + 2) return -1;
-      for (var i = 0; i < 3; i++) if (x >= AMP_X[i] && x < AMP_X[i] + AMP_W) return i;
+    if (S.tiers.length) {
+      if (y < S.vy - 2 || y >= S.vy + TIER_H + 2) return -1;
+      for (var i = 0; i < S.tierRects.length; i++) {
+        var r = S.tierRects[i];
+        if (x >= r.x && x < r.x + r.w) return i;
+      }
       return -1;
     }
     if (y < S.vy - 3 || y >= S.vy + 23) return -1;
@@ -52,17 +60,17 @@
     return j >= 0 && j < NL ? j : -1;
   }
 
-  // Wrap the detail text of light i (0-based) once, when it gains focus or its state changes.
+  // Wrap the detail text of light/tier i (0-based) once, when it gains focus or its state changes.
   function viewLight(i) {
-    if (S.neon) {
-      var A = (R.Run && R.Run.AMPS) || [], a = A[i], TN = (R.Text && R.Text.neon) || {}, ta = a && TN.amps ? TN.amps[a.id] : null;
-      var k = i + 1, locked = k > S.ne.ampMax, active = k === S.ampSel;
+    if (S.tiers.length) {
+      var a = S.tiers[i], k = i + 1, locked = k > S.tierMax, active = k === S.tierSel;
+      var info = S.pr && typeof S.pr.tierInfo === 'function' ? S.pr.tierInfo(a, locked, active, S.rv) : null;
       S.focus = 'vigil'; S.vk = i;
-      S.vName = (ta && ta.name) || (a ? a.label : '');
-      S.vNote = locked ? 'LOCKED' : active ? 'ACTIVE' : 'READY';
-      S.vNoteCol = locked ? 7 : active ? 31 : 28;
-      S.vRule = K.wrap(locked ? (TN.ampLocked || 'Beat Neon High once to unlock 440V.') : ((ta && ta.rule) || ''), 160, 2);
-      S.vLine = K.wrap(locked ? ((ta && ta.rule) || '') : ((ta && ta.line) || ''), 160, 2);
+      S.vName = (info && info.name) || (a ? (a.label + (a.name ? ' · ' + a.name : '')) : '');
+      S.vNote = (info && info.note) || (locked ? 'LOCKED' : active ? 'ACTIVE' : 'READY');
+      S.vNoteCol = (info && info.noteCol) || (locked ? 7 : active ? (S.rv.accent || 31) : 28);
+      S.vRule = K.wrap((info && info.rule) || (a && a.rule) || '', 160, 2);
+      S.vLine = K.wrap((info && info.line) || (a && a.line) || '', 160, 2);
       return;
     }
     var T = (R.Text && R.Text.vigil) || {}, li = K.light(i + 1), k2 = i + 1, vg = S.vg;
@@ -75,9 +83,9 @@
     S.vLine = K.wrap(locked2 ? (k2 === vg.max + 1 ? (T.intro || '') : '') : (li ? li.line : ''), 160, 3);
   }
   function refreshLabel() {
-    if (S.neon) {
-      var a = R.Run && R.Run.ampDef ? R.Run.ampDef(S.ampSel) : null;
-      S.right = a ? a.label : '100V';
+    if (S.tiers.length) {
+      var a = S.tiers[S.tierSel - 1] || S.tiers[0];
+      S.right = a ? a.label : null;
       return;
     }
     var T = (R.Text && R.Text.vigil) || {};
@@ -85,12 +93,14 @@
   }
 
   function tapLight(i) {
-    if (S.neon) {
+    if (S.tiers.length) {
       var k = i + 1;
-      if (k > S.ne.ampMax) { K.sfx('back'); viewLight(i); return; }
-      S.ampSel = k; S.ne.ampSel = k;
-      K.sfx('volt'); E.buzz(12);
-      S.fx.burst('volt', AMP_X[i] + (AMP_W >> 1), S.vy + 10, 6);
+      if (k > S.tierMax) { K.sfx('back'); viewLight(i); return; }
+      S.tierSel = k;
+      if (S.rv.setTierSel) S.rv.setTierSel(S.meta, k);
+      K.sfx((S.pr && S.pr.selectSfx) || 'select'); E.buzz(12);
+      var r = S.tierRects[i];
+      if (r) S.fx.burst((S.pr && S.pr.burstFx) || 'ember', r.x + (r.w >> 1), S.vy + 10, 6);
       refreshLabel();
       viewLight(i);
       return;
@@ -115,29 +125,34 @@
     if (S.leaving) return;
     S.leaving = true;
     K.sfx('back');
-    G.save();                                     // keeps the Vigil choice
+    G.save();                                     // keeps the Vigil / Tier choice
     E.go('title');
   }
 
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var neon = isNeonSel();
-      var list = R.Run.relics(G.meta, neon ? 'neon' : 'classic') || [], i;
-      var meta = R.Run.repairMeta(G.meta), vg = meta.vigil, ne = meta.neon;
+      var rId = curRivalId(), rv = R.Rivals ? R.Rivals.get(rId) : { id: 'classic', name: 'ORIGINAL', isClassic: true };
+      var pr = R.Rivals ? R.Rivals.getPres(rId) : null;
+      var list = R.Run.relics(G.meta, rId) || [], i;
+      var meta = R.Run.repairMeta(G.meta), vg = meta.vigil;
+      var tiers = !rv.isClassic && Array.isArray(rv.tiers) ? rv.tiers : [];
+      var tMax = tiers.length ? (rv.tierMax ? rv.tierMax(meta) : tiers.length) : 0;
+      var tSel = tiers.length ? Math.min(rv.tierSel ? rv.tierSel(meta) : 1, tMax) : 0;
       S = {
-        clock: 0, top: 0, bottom: 320, btnY: 0, detY: 0, detH: 0, vy: 0, ch: 44, leaving: false, neon: neon,
+        clock: 0, top: 0, bottom: 320, btnY: 0, detY: 0, detH: 0, vy: 0, ch: 44, leaving: false,
+        rv: rv, pr: pr, meta: meta, tiers: tiers, tierRects: [], tierMax: tMax, tierSel: tSel,
         items: [], pick: 0, pressCard: -1, pressLight: -1,
-        vg: vg, sel: Math.min(vg.sel, vg.max), ne: ne, ampSel: Math.min(ne.ampSel, ne.ampMax),
-        focus: neon && !list.length ? 'vigil' : 'relic', vk: neon ? Math.max(0, Math.min(ne.ampSel, ne.ampMax) - 1) : 0, right: null,
+        vg: vg, sel: Math.min(vg.sel, vg.max),
+        focus: tiers.length && !list.length ? 'vigil' : 'relic', vk: tiers.length ? Math.max(0, tSel - 1) : 0, right: null,
         vName: '', vNote: '', vNoteCol: 7, vRule: [], vLine: [],
         cst: { sel: false, dim: false, pressed: false, label: null },
-        title: neon ? 'NEON HIGH' : K.ui('chooseRelic', 'CHOOSE A RELIC'),
+        title: !rv.isClassic ? rv.name : K.ui('chooseRelic', 'CHOOSE A RELIC'),
         noneLabel: K.ui('none', 'NONE'),
-        noneLines: K.wrap(neon ? 'No relic. Ride the Hot Move on nerve alone.' : 'No relic. Just you, and what it already knows.', 160, 3),
+        noneLines: K.wrap((pr && pr.noneLine) || 'No relic. Just you, and what it already knows.', 160, 3),
         fx: R.FX.create(64),
         bBack: K.Button(4, 0, 52, 38, K.ui('back', 'BACK')),
-        bOk: K.Button(60, 0, 116, 38, K.ui('confirm', 'CONFIRM'), { glow: true, accent: neon ? 31 : 0 }),
+        bOk: K.Button(60, 0, 116, 38, K.ui('confirm', 'CONFIRM'), { glow: true, accent: !rv.isClassic ? (rv.accent || 31) : 0 }),
         btns: null
       };
       S.btns = [S.bBack, S.bOk];
@@ -145,9 +160,9 @@
       S.items.push({ info: null, x: 0, y: 0 });
       layout();
       refreshLabel();
-      if (neon) viewLight(S.vk);
-      if (neon && list.length) S.focus = 'relic';
-      S.fx.ambient(neon ? 'volt' : 'ash', 3);
+      if (tiers.length) viewLight(S.vk);
+      if (tiers.length && list.length) S.focus = 'relic';
+      S.fx.ambient((pr && pr.ambientFx) || 'ash', 3);
       K.music('title', 1);
     },
     exit: function () { S = null; },
@@ -162,19 +177,17 @@
       var i, it, st = S.cst, ty, k, state, x, vg = S.vg;
       g.fillStyle = K.hex(2); g.fillRect(0, 0, 180, E.H);
       K.topBar(g, S.title, S.right);
-      if (S.neon) {
-        // Neon High Circuit: three voltage tiers (100V / 220V / 440V)
-        var A = (R.Run && R.Run.AMPS) || [], active, locked, col;
-        for (i = 0; i < 3 && i < A.length; i++) {
-          k = i + 1;
-          locked = k > S.ne.ampMax; active = k === S.ampSel;
-          x = AMP_X[i];
-          col = locked ? 5 : active ? ((Math.floor(S.clock * 4) & 1) ? 31 : 28) : 30;
-          g.fillStyle = K.hex(1); g.fillRect(x, S.vy, AMP_W, AMP_H);
-          g.fillStyle = K.hex(col); g.fillRect(x + 1, S.vy + 1, AMP_W - 2, AMP_H - 2);
-          g.fillStyle = K.hex(active ? 29 : 2); g.fillRect(x + 2, S.vy + 2, AMP_W - 4, AMP_H - 4);
-          R.Font.draw(g, A[i].label, x + (AMP_W >> 1), S.vy + 6 + (S.pressLight === i ? 1 : 0), locked ? 6 : active ? 31 : 10, K.C);
-          if (S.ne.ampWins[k] > 0) { g.fillStyle = K.hex(31); g.fillRect(x + AMP_W - 6, S.vy + 3, 3, 3); }
+      if (S.tiers.length) {
+        var active, locked, col, r, acc = S.rv.accent || 31;
+        for (i = 0; i < S.tierRects.length; i++) {
+          k = i + 1; r = S.tierRects[i];
+          locked = k > S.tierMax; active = k === S.tierSel;
+          col = locked ? 5 : active ? ((Math.floor(S.clock * 4) & 1) ? acc : 28) : 30;
+          g.fillStyle = K.hex(1); g.fillRect(r.x, S.vy, r.w, TIER_H);
+          g.fillStyle = K.hex(col); g.fillRect(r.x + 1, S.vy + 1, r.w - 2, TIER_H - 2);
+          g.fillStyle = K.hex(active ? 29 : 2); g.fillRect(r.x + 2, S.vy + 2, r.w - 4, TIER_H - 4);
+          R.Font.draw(g, S.tiers[i].label, r.x + (r.w >> 1), S.vy + 6 + (S.pressLight === i ? 1 : 0), locked ? 6 : active ? acc : 10, K.C);
+          if (S.rv.tierWins && S.rv.tierWins(S.meta, k) > 0) { g.fillStyle = K.hex(acc); g.fillRect(r.x + r.w - 6, S.vy + 3, 3, 3); }
         }
       } else {
         // the Vigil: seven lights. Out ones smoke; unearned ones are cold wax.
@@ -236,8 +249,8 @@
     },
     key: function (k) { if (S && k === 'OK') confirm(); },
     back: function () { if (S) goBack(); },
-    // Test hook: where the lights are and what is chosen.
-    peek: function () { return S ? { sel: S.sel, max: S.vg.max, vy: S.vy, x0: VX0, step: VSTEP, focus: S.focus } : null; }
+    // Test hook: where the lights/tiers are and what is chosen.
+    peek: function () { return S ? { sel: S.sel, max: S.vg.max, vy: S.vy, x0: VX0, step: VSTEP, focus: S.focus, tierSel: S.tierSel, tierMax: S.tierMax, tierRects: S.tierRects } : null; }
   };
 
   R.Scenes = R.Scenes || {};

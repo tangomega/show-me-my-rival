@@ -1,12 +1,22 @@
 // THE RIVAL — combat / boons / run tests + smoke sim.   node tools/test_combat.js   (exit 1 on failure)
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 require(path.join(src, 'core', 'rng.js'));
+require(path.join(src, 'core', 'rivals.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'run.js'));
 require(path.join(src, 'ai', 'brain.js'));            // only section 5b seals with the real brain
+(function loadRivals() {
+  const dir = path.join(src, 'rivals');
+  if (!fs.existsSync(dir)) return;
+  for (const id of fs.readdirSync(dir).sort()) {
+    const p = path.join(dir, id, 'rules.js');
+    if (fs.existsSync(p)) require(p);
+  }
+})();
 const R = globalThis.RIVAL;
 const C = R.Combat, B = R.Boons, RUN = R.Run, MOVES = R.MOVES;
 
@@ -97,14 +107,15 @@ function restRun(pBoons, pHp, meta, seed) {
 section('0. Boon table sanity');
 (function () {
   const boons = B.list.filter(b => !b.relic), relics = B.list.filter(b => b.relic);
-  eq(boons.length, 42, 'boon count');
-  eq(relics.length, 7, 'relic count');
+  const cBoons = boons.filter(b => !b.rival), cRelics = relics.filter(b => !b.rival);
+  eq(cBoons.length, 36, 'classic boon count');
+  eq(cRelics.length, 6, 'classic relic count');
   const rar = { common: 0, uncommon: 0, rare: 0 }, who = { both: 0, rival: 0, player: 0 };
-  boons.forEach(b => { rar[b.rarity]++; who[b.who]++; });
-  eq(rar.common + '/' + rar.uncommon + '/' + rar.rare, '15/17/10', 'rarity split C/U/R');
-  eq(who.both + '/' + who.rival + '/' + who.player, '24/8/10', 'who split both/rival/player');
-  eq(boons.filter(b => !b.unlock).length, 26, 'boons open from run 1');
-  eq(boons.filter(b => b.active).length, 3, 'actives');
+  cBoons.forEach(b => { rar[b.rarity]++; who[b.who]++; });
+  eq(rar.common + '/' + rar.uncommon + '/' + rar.rare, '14/14/8', 'classic rarity split C/U/R');
+  eq(who.both + '/' + who.rival + '/' + who.player, '21/6/9', 'classic who split both/rival/player');
+  eq(cBoons.filter(b => !b.unlock).length, 20, 'classic boons open from run 1');
+  eq(cBoons.filter(b => b.active).length, 3, 'classic actives');
   let maxLen = 0;
   B.list.forEach(b => {
     maxLen = Math.max(maxLen, b.desc.length);
@@ -113,12 +124,14 @@ section('0. Boon table sanity');
     ok(B.byId[b.id] === b, b.id + ' byId');
     ok(!b.unlock || RUN.UNLOCKS.some(u => u.id === b.unlock && u.ref === b.id), b.id + ' unlock entry exists');
   });
-  B.TAGS.forEach(t => ok(boons.filter(b => b.tags.indexOf(t) >= 0).length >= 4, 'tag ' + t + ' has >= 4 boons'));
-  eq(RUN.UNLOCKS.length, 31, 'unlock entries (items)');
+  B.TAGS.forEach(t => ok(cBoons.filter(b => b.tags.indexOf(t) >= 0).length >= 4, 'tag ' + t + ' has >= 4 classic boons'));
+  const cUnlocks = RUN.UNLOCKS.filter(u => !u.rival);
+  eq(cUnlocks.length, 28, 'classic unlock entries (items)');
   const ids = {};
-  RUN.UNLOCKS.forEach(u => { ids[u.id] = 1; ok(u.id && u.type && u.ref && u.name && u.how && typeof u.check === 'function', 'unlock entry complete: ' + u.id); });
-  eq(Object.keys(ids).length, 24, 'unlock conditions');
-  console.log('  42 boons (16C/17U/9R, 26 both / 6 rival / 10 player, 26 open), 7 relics, 31 unlock items / 24 conditions');
+  cUnlocks.forEach(u => { ids[u.id] = 1; });
+  RUN.UNLOCKS.forEach(u => { ok(u.id && u.type && u.ref && u.name && u.how && typeof u.check === 'function', 'unlock entry complete: ' + u.id); });
+  eq(Object.keys(ids).length, 23, 'classic unlock conditions');
+  console.log('  classic: 36 boons, 6 relics, 28 unlock items | total incl. rivals: ' + boons.length + ' boons, ' + relics.length + ' relics, ' + RUN.UNLOCKS.length + ' unlocks');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,8,8,9,10,9', 'duel HP table');
   eq(RUN.DUELS.phase2.rivalHp, 7, 'phase 2 HP');

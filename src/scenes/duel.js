@@ -33,8 +33,9 @@
   }
   function taunt(cat, extra) {
     if (!R.Text || !R.Text.taunt) return null;
-    if (S && S.neon && R.Text.taunts && R.Text.taunts['neon_' + cat]) {
-      var nt = R.Text.taunt('neon_' + cat, G.vars(extra), G.crng);
+    var pre = S && S.tauntPrefix;
+    if (pre && R.Text.taunts && R.Text.taunts[pre + cat]) {
+      var nt = R.Text.taunt(pre + cat, G.vars(extra), G.crng);
       if (nt) return nt;
     }
     return R.Text.taunt(cat, G.vars(extra), G.crng);   // cosmetic rng: never the gameplay stream
@@ -228,8 +229,8 @@
     var m = G.meta.memory, run = G.run, n = run.duelN, t = null;
     if (S.tutorial) return (R.Text.tutorial && R.Text.tutorial.intro) || null;
     if (n === 7) return bossTaunt('intro', 'final_duel_intro');
-    if (S.neon && n === 1) {
-      t = taunt('neon_amp_' + S.amp);
+    if (S.pr && typeof S.pr.introLine === 'function') {
+      t = S.pr.introLine(run, S.duel, S, taunt);
       if (t) return t;
     }
     if (n === 1 && S.lights.length) {             // lights of the Vigil are out: it remarks on the newest
@@ -261,9 +262,9 @@
   }
 
   function* intro() {
-    var n = S.duelN, faces = !S.neon && R.Run.repairMeta(G.meta).bosses.max > 1, boss = R.Run.bossOf(G.run);
+    var n = S.duelN, custom = !S.rvDef.isClassic, faces = !custom && R.Run.repairMeta(G.meta).bosses.max > 1, boss = R.Run.bossOf(G.run);
     var bname = ((R.Text.bosses || {})[boss.id] || {}).name || boss.name;
-    var dnames = S.neon && R.Text.neonDuelNames ? R.Text.neonDuelNames : R.Text.duelNames;
+    var dnames = (custom && S.rvDef.duelNames) || R.Text.duelNames;
     // once more than one face has been earned, duel 7 is announced by the face that waits there
     S.banner = { t: 0, a: 'DUEL ' + n, b: String(n === 7 && faces ? bname : (dnames && dnames[n - 1]) || '').toUpperCase() };
     S.rv.ox = 50; play(S.rv, 'idle', 'loop');
@@ -447,14 +448,14 @@
     if (S.cool > 0) return null;
     if (res.guardBreak === 'p' && roll(0.6)) t = taunt('guard_break_player', v);
     else if (res.guardBreak === 'r' && roll(0.6)) t = taunt('guard_break_rival', v);
-    else if (S.neon && res.hotWin === 'r' && roll(0.55)) t = taunt('neon_hot_hit_r', v);
-    else if (S.neon && res.hotWin === 'p' && roll(0.55)) t = taunt('neon_hot_hit_p', v);
-    else if (S.neon && res.winner === 'p' && res.hotBefore && res.rm === res.hotBefore && roll(0.55)) t = taunt('neon_hot_counter', v);
-    else if (pAct > 0.6 && res.winner === 'r' && S.nRead < 2 && roll(0.5)) { t = taunt('read_you', v); S.nRead++; }
-    else if (pAct < 0.2 && res.winner === 'p' && roll(0.6)) { t = taunt('surprised', v); if (t) play(S.rv, 'taunt2', 'once'); }
-    else if (!sealed.honest && res.winner === 'p' && roll(0.4)) t = taunt('lie_caught', v);
-    else if (!sealed.honest && res.winner === 'r' && roll(0.3)) t = taunt('lie_worked', v);
-    else if (res.clash && roll(0.25)) t = taunt('clash_' + pm, v) || taunt('clash', v);
+    else if (S.pr && typeof S.pr.reactionLine === 'function') t = S.pr.reactionLine(res, sealed, pm, v, roll, taunt, S);
+    if (!t) {
+      if (pAct > 0.6 && res.winner === 'r' && S.nRead < 2 && roll(0.5)) { t = taunt('read_you', v); S.nRead++; }
+      else if (pAct < 0.2 && res.winner === 'p' && roll(0.6)) { t = taunt('surprised', v); if (t) play(S.rv, 'taunt2', 'once'); }
+      else if (!sealed.honest && res.winner === 'p' && roll(0.4)) t = taunt('lie_caught', v);
+      else if (!sealed.honest && res.winner === 'r' && roll(0.3)) t = taunt('lie_worked', v);
+      else if (res.clash && roll(0.25)) t = taunt('clash_' + pm, v) || taunt('clash', v);
+    }
     if (t) S.cool = 1;
     return t;
   }
@@ -845,6 +846,7 @@
         g.fillStyle = hex(29); g.fillRect(bx + 1, by + 1, 12, 7);
         R.Font.draw(g, '+' + (DIGIT[hotB] || '1'), bx + 7, by + 1, 31, OPT_C);
       }
+      if (S.pr && typeof S.pr.drawButtonOverlay === 'function') S.pr.drawButtonOverlay(g, m, BTN_X[m], L.btnY, 56, L.btnH, S.duel, S);
     }
   }
 
@@ -856,12 +858,7 @@
   }
   function vigilPage() {
     var out = [], i, li;
-    if (S.neon) {
-      var a = R.Run.ampDef(S.amp), TN = (R.Text && R.Text.neon) || {}, ta = TN.amps && TN.amps[a.id];
-      out.push({ name: (ta && ta.name) || a.label, lines: R.Font.wrap((ta && ta.rule) || '', 158) });
-      out.push({ name: 'OVERCLOCK', lines: R.Font.wrap('Hot Move shifts to the losing move each turn (rotates on clash).', 158) });
-      return out;
-    }
+    if (S.pr && typeof S.pr.ledgerPage === 'function') return S.pr.ledgerPage(S.duel, G.run, S);
     for (i = 0; i < S.lights.length; i++) { li = R.SceneKit.light(S.lights[i].k); if (li) out.push({ name: li.name, lines: R.Font.wrap(li.rule, 158) }); }
     return out;
   }
@@ -891,20 +888,25 @@
       // a stored final duel past phase 1 whose duel was dropped at boot (an older shape): rebuild that phase, not phase 1
       var rebuilt = !resumed && run.duelN === 7 && (run.phase | 0) > 1 && !run.duel;
       var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run);
-      var st = R.Save.data.settings, isN = R.Run.isNeon(run), amp = R.Run.ampOf(run);
+      var st = R.Save.data.settings, rId = R.Run.rivalOf(run);
+      var rvDef = R.Rivals ? R.Rivals.get(rId) : { id: 'classic', isClassic: true, accent: 18 };
+      var pr = R.Rivals ? R.Rivals.getPres(rId) : null;
+      var custom = !rvDef.isClassic, isN = custom, amp = R.Run.tierOf(run);
+      var td = custom ? R.Run.tierDef(rvDef, amp) : null;
       S = {
         duel: duel, duelN: run.duelN, clock: 0, phase2: false, form: null, noStance: false,
-        neon: isN, amp: amp, tutorial: run.duelN === 1 && !meta.seenTutorial && !isN,
-        pl: mkActor('player', PX, false), rv: mkActor(isN ? 'neon' : 'rival', RX, true),
+        rvDef: rvDef, pr: pr, tauntPrefix: (pr && pr.tauntPrefix) || (custom ? rId + '_' : ''),
+        neon: isN, amp: amp, tutorial: run.duelN === 1 && !meta.seenTutorial && !custom,
+        pl: mkActor('player', PX, false), rv: mkActor((pr && pr.who) || 'rival', RX, true),
         plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
-        rvOpts: [{ flip: true, white: false, mask: isN ? 'neon' : st.mask }, { flip: true, white: true, mask: isN ? 'neon' : st.mask }],
+        rvOpts: [{ flip: true, white: false, mask: (pr && pr.mask) || st.mask }, { flip: true, white: true, mask: (pr && pr.mask) || st.mask }],
         fx: R.FX.create(220), floats: [], bub: null,
         hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
         legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
         rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
-        lights: R.Run.lightsOut(run), vigilTitle: isN ? ('CIRCUIT: ' + R.Run.ampDef(amp).label) : ('VIGIL: ' + (R.SceneKit.vigilLabel(R.Run.stakeOf(run)) || '')),
+        lights: R.Run.lightsOut(run), vigilTitle: custom ? ((pr && pr.ledgerTitle ? pr.ledgerTitle(td) : (rvDef.name + (td ? ': ' + td.label : '')))) : ('VIGIL: ' + (R.SceneKit.vigilLabel(R.Run.stakeOf(run)) || '')),
         hotLabels: { S: 'HOT: STRIKE', G: 'HOT: GUARD', F: 'HOT: FEINT' },
         resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
         deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
@@ -912,7 +914,7 @@
         idleT: 0, idleSaid: false,
         actives: [], bst: { pressed: false, disabled: false, icon: 'S', glow: false, accent: 0, broken: false },
         labels: { S: ui('strike', 'STRIKE'), G: ui('guard', 'GUARD'), F: ui('feint', 'FEINT') },
-        bgOpts: { variant: run.duelN, gutter: 0, snuffed: R.Run.stakeOf(run), phase2: false, floorY: 0, arena: isN ? 'neon_nave' : st.arena }
+        bgOpts: { variant: run.duelN, gutter: 0, snuffed: R.Run.stakeOf(run), phase2: false, floorY: 0, arena: (pr && pr.arena) || st.arena }
       };
       setForm(duel);
       for (var i = 0; i < duel.p.boons.length; i++) {
@@ -997,6 +999,9 @@
         g.fillStyle = hex(hcol); g.fillRect(37, hy + 1, 106, 10);
         g.fillStyle = hex(29); g.fillRect(38, hy + 2, 104, 8);
         R.Font.draw(g, S.hotLabels[S.duel.hot] + ' +' + (DIGIT[hb] || '1'), 90, hy + 2, 31, OPT_C);
+      }
+      if (S.pr && typeof S.pr.drawArenaHud === 'function' && !S.dying && !S.banner && !S.card) {
+        S.pr.drawArenaHud(g, S.duel, S, L);
       }
       // floating numbers / labels
       for (i = 0; i < S.floats.length; i++) {

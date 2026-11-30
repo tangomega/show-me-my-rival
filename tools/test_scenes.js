@@ -3,9 +3,17 @@
 // Fake: 2D context, R.Engine (manual clock, coroutines, tweens), R.Art / R.UI / R.FX / R.Audio (recorders), R.Game.
 //   node tools/test_scenes.js
 'use strict';
-const p = require('path'), src = p.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js',
+const fs = require('fs'), p = require('path'), src = p.join(__dirname, '..', 'src');
+for (const f of ['core/rng.js', 'core/rivals.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js',
   'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js']) require(p.join(src, f));
+(function loadRivals(kind) {
+  const dir = p.join(src, 'rivals');
+  if (!fs.existsSync(dir)) return;
+  for (const id of fs.readdirSync(dir).sort()) {
+    const f = p.join(dir, id, kind + '.js');
+    if (fs.existsSync(f)) require(f);
+  }
+})('rules');
 const R = globalThis.RIVAL;
 
 // ---------------------------------------------------------------------------------------------- failures
@@ -177,8 +185,8 @@ function mkGame() {
     rng: R.RNG.create(101), crng: R.RNG.create(202), days: 0, last: null,
     calls: [], exit: null, saves: 0,
     hasRun() { return !!game.run; },
-    selectedRival() { const st = R.Save && R.Save.data && R.Save.data.settings; return st && st.rival === 'neon' ? 'neon' : 'classic'; },
-    selectRival(id) { const r = id === 'neon' ? 'neon' : 'classic'; if (R.Save && R.Save.data && R.Save.data.settings) { R.Save.data.settings.rival = r; R.Save.commit(); } },
+    selectedRival() { const st = R.Save && R.Save.data && R.Save.data.settings; return R.Rivals ? R.Rivals.get(st && st.rival).id : 'classic'; },
+    selectRival(id) { const r = R.Rivals ? R.Rivals.get(id).id : 'classic'; if (R.Save && R.Save.data && R.Save.data.settings) { R.Save.data.settings.rival = r; R.Save.commit(); } },
     startFlow() { game.calls.push(['startFlow']); game.exit = 'startFlow'; },
     newRun(id) { game.calls.push(['newRun', id]); game.exit = 'newRun'; },
     resume() { game.calls.push(['resume']); game.exit = 'resume'; },
@@ -301,19 +309,24 @@ function staticChecks() {
 
 // ---------------------------------------------------------------------------------------------- scenarios
 function sTitle() {
-  // fresh save: rival selector + BEGIN, tap anywhere begins
+  // fresh save: universal rival carousel (< RIVAL >) + BEGIN, tap anywhere begins
   mkGame(); enter('title'); frames(30);
-  ok(rec.buttons.length === 3 && !!btn('ORIGINAL') && !!btn('NEON HIGH') && !!btn(/BEGIN/), 'first launch should show ORIGINAL, NEON HIGH and BEGIN, got ' + rec.buttons.map(b => b.label));
+  const multi = R.Rivals && R.Rivals.list.length > 1;
+  if (multi) {
+    ok(rec.buttons.length === 4 && !!btn('<') && !!btn('ORIGINAL') && !!btn('>') && !!btn(/BEGIN/), 'first launch should show < ORIGINAL > and BEGIN, got ' + rec.buttons.map(b => b.label));
+    tapBtn('>'); frames(5);
+    ok(G.selectedRival() === R.Rivals.list[1].id, 'tapping > cycles to next rival');
+    tapBtn('<'); frames(5);
+    ok(G.selectedRival() === 'classic', 'tapping < cycles back to classic rival');
+  } else {
+    ok(rec.buttons.length === 1 && /BEGIN/.test(rec.buttons[0].label), 'first launch should show only BEGIN');
+  }
   ok(rec.music.includes('title'), 'title music not requested');
-  tapBtn('NEON HIGH'); frames(5);
-  ok(G.selectedRival() === 'neon', 'tapping NEON HIGH selects neon rival');
-  tapBtn('ORIGINAL'); frames(5);
-  ok(G.selectedRival() === 'classic', 'tapping ORIGINAL selects classic rival');
   tap(20, E.safe.top + 30);
   ok(G.exit === 'startFlow', 'first launch: tap anywhere should begin');
   // returning player, no run
   mkGame(); G.meta.memory.runs = 7; G.meta.memory.deaths = 7; enter('title'); frames(600);
-  ok(rec.buttons.length === 6, 'returning title should have 6 buttons, has ' + rec.buttons.length);
+  ok(rec.buttons.length === (multi ? 7 : 4), 'returning title button count, has ' + rec.buttons.length);
   for (const [label, scene] of [['DOSSIER', 'dossier'], ['UNLOCKS', 'unlocks'], ['SETTINGS', 'settings']]) {
     enter('title'); frames(5); tapBtn(label);
     const go = lastGo();
@@ -384,11 +397,11 @@ function sRelic() {
   const nRelics = R.Run.relics(G.meta, 'neon').map(b => b.id);
   ok(nRelics.length === 7 && nRelics.includes('relic_tuning_fork'), 'expected 7 neon relics incl. tuning fork, got ' + nRelics.length);
   enter('relic'); frames(10);
-  const ay = E.safe.top + 23 + 9;
-  tap(66 + 24, ay); frames(3); ok(G.meta.neon.ampSel === 2, 'neon 220V select, got ' + G.meta.neon.ampSel);
-  tap(122 + 24, ay); frames(3); ok(G.meta.neon.ampSel === 2, 'locked 440V must not select, got ' + G.meta.neon.ampSel);
+  const pk = R.Scenes.relic.peek(), ay = pk.vy + 9;
+  tap(pk.tierRects[1].x + (pk.tierRects[1].w >> 1), ay); frames(3); ok(G.meta.neon.ampSel === 2, 'neon 220V select, got ' + G.meta.neon.ampSel);
+  tap(pk.tierRects[2].x + (pk.tierRects[2].w >> 1), ay); frames(3); ok(G.meta.neon.ampSel === 2, 'locked 440V must not select, got ' + G.meta.neon.ampSel);
   G.meta.neon.ampMax = 3; enter('relic'); frames(3);
-  tap(122 + 24, ay); frames(3); ok(G.meta.neon.ampSel === 3, 'unlocked 440V select, got ' + G.meta.neon.ampSel);
+  tap(pk.tierRects[2].x + (pk.tierRects[2].w >> 1), ay); frames(3); ok(G.meta.neon.ampSel === 3, 'unlocked 440V select, got ' + G.meta.neon.ampSel);
   tapBtn('CONFIRM'); ok(G.exit === 'newRun' && nRelics.includes(G.calls[0][1]), 'neon CONFIRM -> newRun');
 }
 
@@ -590,11 +603,13 @@ function sSettings() {
   mkGame(); unlockAll(); G.meta.seenCredits = true; enter('settings', { from: 'bonfire' }); frames(10);
   const pk = rec.buttons.filter(b => b.w === 172 && b.h === 24 && !b.label);
   const masks = new Set(), arenas = new Set(); c0 = rec.commits;
-  for (let i = 0; i < 6; i++) { tap(pk[0].x + 80, pk[0].y + 12); masks.add(R.Save.data.settings.mask); frames(3); }
-  for (let i = 0; i < 4; i++) { tap(pk[1].x + 80, pk[1].y + 12); arenas.add(R.Save.data.settings.arena); frames(3); }
-  ok(masks.size === 6 && R.Save.data.settings.mask === 'porcelain', 'mask cycle: ' + [...masks]);
-  ok(arenas.size === 4 && R.Save.data.settings.arena === 'cathedral', 'arena cycle: ' + [...arenas]);
-  ok(rec.commits === c0 + 10, 'every change commits (' + (rec.commits - c0) + ')');
+  const nMasks = 1 + new Set(R.Run.UNLOCKS.filter(u => u.type === 'mask').map(u => u.ref)).size;
+  const nArenas = 1 + new Set(R.Run.UNLOCKS.filter(u => u.type === 'arena').map(u => u.ref)).size;
+  for (let i = 0; i < nMasks; i++) { tap(pk[0].x + 80, pk[0].y + 12); masks.add(R.Save.data.settings.mask); frames(3); }
+  for (let i = 0; i < nArenas; i++) { tap(pk[1].x + 80, pk[1].y + 12); arenas.add(R.Save.data.settings.arena); frames(3); }
+  ok(masks.size === nMasks && R.Save.data.settings.mask === 'porcelain', 'mask cycle: ' + [...masks]);
+  ok(arenas.size === nArenas && R.Save.data.settings.arena === 'cathedral', 'arena cycle: ' + [...arenas]);
+  ok(rec.commits === c0 + nMasks + nArenas, 'every change commits (' + (rec.commits - c0) + ')');
   // reset: a tap warns, a short hold cancels, a full hold erases
   const rb = btn('RESET SAVE'); ok(!!rb, 'RESET SAVE button');
   tap(rb.x + 50, rb.y + 10); frames(30); ok(!G.calls.length && !!btn('HOLD TO ERASE'), 'tap on reset only warns');
@@ -628,6 +643,14 @@ const SCEN = [['title', sTitle], ['relic', sRelic], ['bonfire', sBonfire], ['dos
 const files = ['_common.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
 E = R.Engine = mkEngine(320, 0, 0);
 for (const f of files) require(p.join(src, 'scenes', f));
+(function loadPresent() {
+  const dir = p.join(src, 'rivals');
+  if (!fs.existsSync(dir)) return;
+  for (const id of fs.readdirSync(dir).sort()) {
+    const f = p.join(dir, id, 'present.js');
+    if (fs.existsSync(f)) require(f);
+  }
+})();
 {                                                                  // cards are panels too, for the text-fits check
   const K = R.SceneKit, card = K.card;
   K.card = function (g2, x, y, w, h, info, st) {

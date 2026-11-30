@@ -870,13 +870,17 @@
   // ============================================================================================
   // Public API
   // ============================================================================================
+  var CUSTOM_ARENAS = Object.create(null);
+  function registerArena(id, fn) { if (id && typeof fn === 'function') CUSTOM_ARENAS[id] = fn; }
+
   // name: 'cathedral' | 'bonfire' | 'title'. t = seconds. Paints the whole buffer.
-  // opts: { floorY, variant:1..7, gutter:0..1, snuffed:0..7, phase2:bool, arena:'cathedral'|'blood_moon'|'pale_dawn' }
+  // opts: { floorY, variant:1..7, gutter:0..1, snuffed:0..7, phase2:bool, arena:'cathedral'|'blood_moon'|'pale_dawn'|... }
   function bg(g, name, t, opts) {
     var E = dims();
     t = t > 0 ? t : 0;
     if (name === 'bonfire') drawBonfire(g, t, opts, E);
     else if (name === 'title') drawTitle(g, t, opts, E);
+    else if (opts && opts.arena && CUSTOM_ARENAS[opts.arena]) CUSTOM_ARENAS[opts.arena](g, t, opts, E);
     else drawCathedral(g, t, opts, E);
   }
   // Foreground layer drawn over the fighters (cathedral only).
@@ -888,6 +892,7 @@
   R.Art = R.Art || {};
   R.Art.bg = bg;
   R.Art.fg = fg;
+  R.Art.registerArena = registerArena;
   R.Art.inits = R.Art.inits || [];
   R.Art.inits.push(function () { flames(); cathedral(1, 'cathedral', false); bonfire(); if (!ttl) { ttl = { img: buildTitle(), cv: null }; ttl.cv = bake(ttl.img); } if (!fgImg) { fgImg = buildFg(); fgCv = bake(fgImg); } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

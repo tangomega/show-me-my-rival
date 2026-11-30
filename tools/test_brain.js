@@ -11,6 +11,7 @@ const vm = require('vm');
 const cp = require('child_process');
 const SRC = path.join(__dirname, '..', 'src');
 require(path.join(SRC, 'core', 'rng.js'));
+require(path.join(SRC, 'core', 'rivals.js'));
 require(path.join(SRC, 'ai', 'brain.js'));
 // The run tables, only for section 1c (which duels can hide the stance). Pure modules; the brain does not read them.
 require(path.join(SRC, 'game', 'boons.js'));

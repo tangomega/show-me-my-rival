@@ -542,10 +542,20 @@ function freshVerdict(TT, known, reviewed) {
 
 // cross-check with the real boon table if it loads (last: it replaces nothing in R.Text)
 try {
-  require(path.join(root, 'core', 'rng.js')); require(path.join(root, 'game', 'boons.js'));
+  require(path.join(root, 'core', 'rng.js'));
+  require(path.join(root, 'core', 'rivals.js'));
+  require(path.join(root, 'game', 'boons.js'));
+  const rdir = path.join(root, 'rivals');
+  if (fs.existsSync(rdir)) for (const id of fs.readdirSync(rdir).sort()) {
+    const rp = path.join(rdir, id, 'rules.js');
+    if (fs.existsSync(rp)) require(rp);
+  }
   const list = globalThis.RIVAL.Boons && globalThis.RIVAL.Boons.list;
   if (list) {
-    for (const b of list) ok(!!T.boon[b.id], 'R.Boons id without text: ' + b.id);
+    for (const b of list) {
+      const tb = T.boon[b.id];
+      ok(!!tb && tb.name.length > 0 && tb.name.length <= 20 && tb.flavor.length > 0 && tb.flavor.length <= 60, 'R.Boons id text valid: ' + b.id);
+    }
     for (const id of BOONS) ok(list.some(b => b.id === id), 'text id not in R.Boons: ' + id);
     console.log('cross-checked against R.Boons (' + list.length + ' boons)');
   }

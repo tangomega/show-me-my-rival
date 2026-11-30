@@ -235,14 +235,15 @@
       n: o.n || 1,
       phase: phase,
       turn: 1,
+      rival: o.rival || null,                  // optional R.Rivals id (null for Classic)
       tension: floor,                          // the duel starts at (and never drops below) its floor
       floor: floor,
       calls: o.calls !== undefined ? !!o.calls : phase >= 2,   // Called Shot may be used in this duel
       stance: o.stance || null,                // 'none': the Rival shows no stance
       mimic: !!o.mimic,                        // the Rival picks its move the way the player would
-      hot: hot,                                // Neon High Overclock: the highlighted Hot Move ('S'|'G'|'F'|null)
+      hot: hot,                                // Overclock Hot Move ('S'|'G'|'F'|null)
       hotBonus: hotBonus,                      // bonus damage when winning with the Hot Move
-      hotFocus: hotFocus,                      // bonus focus when winning with the Hot Move (440V)
+      hotFocus: hotFocus,                      // bonus focus when winning with the Hot Move
       p: o.p || newFighter(12, 12, []),
       r: o.r || newFighter(6, 6, []),
       over: null,
@@ -251,6 +252,8 @@
       begun: 0,
       tally: { lostP: 0, lostR: 0, bleedP: 0, bleedR: 0, healP: 0, healR: 0, bleedCounted: 0 }
     };
+    var rc = duel.rival && R.Rivals ? R.Rivals.get(duel.rival).combat : null;
+    if (rc && typeof rc.onDuelStart === 'function') rc.onDuelStart(duel, o);
     if (duel.phase === 1) {                    // phase 2 continues duel 7: no second duelStart
       var st = { duel: duel, ev: duel.pendingEvents, res: null, off: 0, brk: null, pre: null };
       runHooks('duelStart', duel.p, new X(st, 'p'));
@@ -389,10 +392,15 @@
       xw.base = xl.base = base;
       var dmg = runDamageHooks('outDamage', W, xw, base);
 
-      if (duel.hot && wm === duel.hot && duel.hotBonus > 0) { // Neon High Overclock: Hot Move bonus
+      if (duel.hot && wm === duel.hot && duel.hotBonus > 0) { // Overclock: Hot Move bonus
         dmg += duel.hotBonus;
         res.hotWin = w;
         ev.push({ t: 'hot', side: w, move: wm, n: duel.hotBonus });
+      }
+      var rc = duel.rival && R.Rivals ? R.Rivals.get(duel.rival).combat : null;
+      if (rc && typeof rc.onDamage === 'function') {
+        var rdv = rc.onDamage(duel, w, wm, dmg, res, ev);
+        if (typeof rdv === 'number' && isFinite(rdv)) dmg = rdv;
       }
 
       if (called && w === 'r' && pm === called) {            // Called Shot lands
@@ -448,6 +456,9 @@
       if (duel.hot && wm === duel.hot && duel.hotFocus > 0 && W.hp > 0) {
         applyStatus(st, w, 'focus', duel.hotFocus);
       }
+      if (rc && typeof rc.onWin === 'function') {
+        rc.onWin(duel, w, wm, res, ev, function (side, name, n, opts) { return applyStatus(st, side, name, n, opts); }, function (side, n) { return heal(st, side, n); });
+      }
 
       runHooks('afterExchange', W, xw);                       // winner first
       if (L.hp > 0) runHooks('afterExchange', L, xl);
@@ -462,6 +473,8 @@
       duel.hot = res.clash ? BEATS[pm] : (res.winner === 'p' ? rm : pm);
       res.hotAfter = duel.hot;
     }
+    var rcAfter = duel.rival && R.Rivals ? R.Rivals.get(duel.rival).combat : null;
+    if (rcAfter && typeof rcAfter.afterResolve === 'function') rcAfter.afterResolve(duel, pm, rm, res, ev);
 
     // ---- end of turn: timers tick, expiries are announced --------------------
     for (i = 0; i < 2; i++) {

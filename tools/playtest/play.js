@@ -31,9 +31,18 @@ const CMD = 'node tools/playtest/play.js';
 
 globalThis.RIVAL = globalThis.RIVAL || {};
 // The pure modules in build order, then the scene kit. Never core/save, core/engine, the other scenes or main.js.
-const LOAD = ['core/rng', 'art/palette', 'art/pix', 'art/font', 'text/strings', 'text/taunts', 'text/dossier',
+const LOAD = ['core/rng', 'core/rivals', 'art/palette', 'art/pix', 'art/font', 'text/strings', 'text/taunts', 'text/dossier',
               'ai/brain', 'game/boons', 'game/combat', 'game/run', 'scenes/_common'];
 LOAD.forEach(function (f) { require(path.join(SRC, f + '.js')); });
+(function loadRivals() {
+  const dir = path.join(SRC, 'rivals');
+  if (!fs.existsSync(dir)) return;
+  for (const id of fs.readdirSync(dir).sort()) {
+    const r = path.join(dir, id, 'rules.js'), pr = path.join(dir, id, 'present.js');
+    if (fs.existsSync(r)) require(r);
+    if (fs.existsSync(pr)) require(pr);
+  }
+})();
 const R = globalThis.RIVAL;
 const C = R.Combat, RUN = R.Run, T = R.Text, K = R.SceneKit;
 const MOVES = ['S', 'G', 'F'];
