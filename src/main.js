@@ -48,14 +48,41 @@
   }
 
   var G = R.Game = {
-    brain: null, meta: null, run: null, rng: null, crng: null, days: 0, last: null,
+    brain: null, brains: null, meta: null, run: null, rng: null, crng: null, days: 0, last: null,
+
+    selectedRival: function () {
+      if (G.run && R.Run && R.Run.rivalOf) return R.Run.rivalOf(G.run);
+      var st = R.Save && R.Save.data && R.Save.data.settings;
+      var id = st && st.rival;
+      return R.Rivals ? R.Rivals.get(id).id : (id === 'neon' ? 'neon' : 'classic');
+    },
+
+    selectRival: function (id) {
+      var rv = R.Rivals ? R.Rivals.get(id).id : (id === 'neon' ? 'neon' : 'classic');
+      if (R.Save && R.Save.data && R.Save.data.settings) R.Save.data.settings.rival = rv;
+      if (G.brains) {
+        if (!G.brains[rv]) G.brains[rv] = R.Brain.create(null);
+        G.brain = G.brains[rv];
+      }
+      if (R.Save && !R.Save.stale) R.Save.commit();
+      return rv;
+    },
 
     // true when the save reached storage. A stale tab (another tab saved after this one loaded) writes nothing.
     save: function () {
       if (R.Save.stale) return false;
       try {
-        var d = R.Save.data;
-        d.brain = G.brain.serialize();
+        var d = R.Save.data, i, list = (R.Rivals && R.Rivals.list) || [], rv, cur = G.selectedRival();
+        if (G.brains) {
+          d.brain = G.brains.classic.serialize();
+          for (i = 0; i < list.length; i++) {
+            rv = list[i];
+            if (rv.isClassic || !G.brains[rv.id]) continue;
+            if (cur === rv.id || d[rv.brainKey]) d[rv.brainKey] = G.brains[rv.id].serialize();
+          }
+        } else {
+          d.brain = G.brain.serialize();
+        }
         d.meta = G.meta;
         d.run = G.run;
         return R.Save.commit();
@@ -75,15 +102,34 @@
 
     startFlow: function () {
       if (G.hasRun()) { G.resume(); return; }
-      // the relic screen is also where the Vigil is set: open it once there is anything to choose
-      if ((R.Run.relics(G.meta).length || R.Run.repairMeta(G.meta).vigil.max > 0) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
+      var id = G.selectedRival(), rv = R.Rivals ? R.Rivals.get(id) : { id: id, isClassic: id === 'classic' };
+      var hasTiers = !rv.isClassic && Array.isArray(rv.tiers) && rv.tiers.length > 0;
+      // the relic screen is also where the Vigil / Rival tiers are set: open it once there is anything to choose
+      if ((hasTiers || R.Run.relics(G.meta, id).length || (rv.isClassic && R.Run.repairMeta(G.meta).vigil.max > 0)) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
       G.newRun(null);
     },
 
     newRun: function (relicId) {
-      var t = now(), seed = freshSeed();
-      var vg = R.Run.repairMeta(G.meta).vigil;
-      G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t, stake: Math.min(vg.sel, vg.max), dossier: G.brain.dossier() });
+      var t = now(), seed = freshSeed(), id = G.selectedRival();
+      var rv = R.Rivals ? R.Rivals.get(id) : { id: id, isClassic: id === 'classic' };
+      var meta = R.Run.repairMeta(G.meta);
+      if (G.brains) {
+        if (!G.brains[id]) G.brains[id] = R.Brain.create(null);
+        G.brain = G.brains[id];
+      }
+      var opts = { seed: seed, relicId: relicId || null, now: t, dossier: G.brain.dossier() };
+      if (!rv.isClassic) {
+        opts.rival = rv.id;
+        if (Array.isArray(rv.tiers) && rv.tiers.length) {
+          var sel = rv.tierSel ? rv.tierSel(meta) : 1;
+          var max = rv.tierMax ? rv.tierMax(meta) : rv.tiers.length;
+          opts.tier = Math.min(sel, max);
+          opts.amp = opts.tier;
+        }
+      } else {
+        opts.stake = Math.min(meta.vigil.sel, meta.vigil.max);
+      }
+      G.run = R.Run.create(G.meta, opts);
       G.days = G.run.daysAway || 0;
       G.brain.beginRun({ days: G.days });
       G.rng = R.RNG.create(seed ^ 0x5bd1e995);
@@ -153,6 +199,12 @@
         var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
         unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
       }
+      if (fin.tierUnlocked > 0 || fin.amp > 0) {
+        var rId = R.Run.rivalOf(run), rvDef = R.Rivals ? R.Rivals.get(rId) : null;
+        var tk = fin.tierUnlocked || fin.amp, td = rvDef && R.Run.tierDef(rvDef, tk);
+        var card = rvDef && typeof rvDef.tierUnlockCard === 'function' ? rvDef.tierUnlockCard(tk, td) : null;
+        unlocks.unshift(card || { id: rId + '_tier_' + tk, type: 'face', ref: rId, name: (td ? td.label : ('TIER ' + tk)) + ' UNLOCKED', how: (td && td.name) || 'New challenge tier open!' });
+      }
       if (!fin.light && won && stake >= R.Run.VIGIL.length && meta.vigil.wins[stake] === 1 && TV.lightlessWon) {
         unlocks.unshift({ id: 'vigil_lightless', type: 'vigil', ref: stake, name: TV.lightlessWon.name, how: TV.lightlessWon.how });
       }
@@ -162,7 +214,9 @@
         finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
         unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
         boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
-        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), stake: stake, boss: R.Run.bossOf(run).id
+        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
+        stake: stake, boss: R.Run.bossOf(run).id, rival: R.Run.rivalOf(run),
+        tier: R.Run.tierOf(run), amp: R.Run.ampOf(run)
       };
       G.run = null;
       G.save();
@@ -209,7 +263,10 @@
     resetAll: function () {
       R.Save.reset();
       if (R.Save.stale) { G.reboot(); return; }  // another tab saved since: its save is not erased from here
-      G.brain = R.Brain.create(null);
+      G.brains = {};
+      var list = (R.Rivals && R.Rivals.list) || [{ id: 'classic' }], i;
+      for (i = 0; i < list.length; i++) G.brains[list[i].id] = R.Brain.create(null);
+      G.brain = G.brains.classic;
       G.meta = R.Run.defaultMeta();
       G.run = null; G.last = null; G.days = 0;
       G.save();
@@ -220,13 +277,18 @@
   // The boot load: the save from storage, the brain, the meta, the run to resume, and fresh dice. A stale tab
   // reboots through it too.
   function load() {
-    var storage = null;
+    var storage = null, i, list = (R.Rivals && R.Rivals.list) || [{ id: 'classic', brainKey: 'brain' }], rv;
     try { storage = window.localStorage; } catch (e) { storage = null; }
     R.Save.init(storage);
     var d = R.Save.data;
-    G.brain = R.Brain.create(d.brain || null);
+    G.brains = {};
+    for (i = 0; i < list.length; i++) {
+      rv = list[i];
+      G.brains[rv.id] = R.Brain.create(d[rv.brainKey || 'brain'] || null);
+    }
     G.meta = (d.meta && typeof d.meta === 'object') ? d.meta : R.Run.defaultMeta();
     G.run = loadRun(d);
+    G.brain = G.brains[G.selectedRival()] || G.brains.classic;
     G.days = G.run ? (G.run.daysAway || 0) : 0;
     var seed = freshSeed();
     G.rng = R.RNG.create(seed);

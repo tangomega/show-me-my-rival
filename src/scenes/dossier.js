@@ -87,6 +87,13 @@
         add({ t: 'rec', h: 10 + ls.length * 9 + 5, label: String(rows[i].label || ''), value: String(rows[i].value || ''), lines: ls });
       }
     }
+    if (S.pr && typeof S.pr.dossierSection === 'function' && G.meta) {
+      var sec = S.pr.dossierSection(G.meta, S.rv);
+      if (sec && sec.rows && sec.rows.length) {
+        head(sec.head || S.rv.name);
+        for (i = 0; i < sec.rows.length; i++) add({ t: 'rec', h: 15, label: sec.rows[i].label, value: sec.rows[i].value, lines: [] });
+      }
+    }
     S.contentH += 8;
   }
 
@@ -154,11 +161,13 @@
   var scene = {
     enter: function (args) {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var i;
+      var i, rId = G.run ? R.Run.rivalOf(G.run) : (G.selectedRival ? G.selectedRival() : 'classic');
+      var rv = R.Rivals ? R.Rivals.get(rId) : { isClassic: true, name: 'ORIGINAL' };
+      var pr = R.Rivals ? R.Rivals.getPres(rId) : null;
       S = {
-        clock: 0, from: (args && args.from) || 'title', leaving: false,
+        clock: 0, from: (args && args.from) || 'title', leaving: false, rv: rv, pr: pr,
         top: 0, bottom: 320, viewTop: 0, viewH: 0, contentH: 0, items: [], note: '',
-        title: K.ui('dossier', 'DOSSIER'),
+        title: (pr && pr.dossierTitle) || (!rv.isClassic ? (rv.name + ' DOSSIER') : K.ui('dossier', 'DOSSIER')),
         scroll: K.scroll(),
         bBack: K.Button(40, 0, 100, 36, K.ui('back', 'BACK')),
         btns: null

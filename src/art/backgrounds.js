@@ -288,6 +288,8 @@
   var BLOOD = { 26: 16, 27: 17, 28: 19 };
   var BLOOD_FLOOR = { 13: 17, 14: 16, 15: 16 };                               // where a blood moon pools on the flagstones
   var DAWN = { 2: 4, 3: 5, 4: 6, 5: 7, 6: 8, 26: 7, 27: 8, 28: 9, 15: 14, 14: 13 };
+  var NEON_NAVE = { 26: 29, 27: 30, 28: 31, 13: 27, 14: 26, 15: 29 };         // Neon Nave: ultraviolet & witchfire prism light
+  var NEON_FLOOR = { 13: 28, 14: 27, 15: 29 };
   var SINK = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 13: 14, 14: 15, 15: 1 };             // phase 2: the walls sink toward void
 
   function beamL(fy) { return 77 - (fy + 92) * 0.348; }                   // the moonbeam: from under the window, down and to the left
@@ -450,7 +452,7 @@
         a = Math.min(x - (beamL(0) - fy * 0.9), (beamR(0) - fy * 0.5) - x);
         if (a < 0) continue;
         c = img.d[y * W + x];
-        t = arena === 1 || vc === 6 ? BLOOD_FLOOR[c] : MOON[c];
+        t = arena === 3 ? NEON_FLOOR[c] : (arena === 1 || vc === 6 ? BLOOD_FLOOR[c] : MOON[c]);
         if (t === undefined) continue;
         if ((a >= 2 && fy < 9) || dth(x, y, fy < 13 ? 2 : 1)) img.d[y * W + x] = t;
       }
@@ -512,8 +514,9 @@
   }
   function tone(img, vc, arena, p2) {
     if (arena === 2) remapAll(img, DAWN);
-    if (arena === 1 || vc === 6) remapAll(img, BLOOD);
-    if (vc >= 3 && vc <= 5 && arena !== 2) {                                 // the later duels are colder: the pale blocks go out
+    else if (arena === 3) remapAll(img, NEON_NAVE);
+    else if (arena === 1 || vc === 6) remapAll(img, BLOOD);
+    if (vc >= 3 && vc <= 5 && arena !== 2 && arena !== 3) {                   // the later duels are colder: the pale blocks go out
       for (var i = 0; i < img.d.length; i++) if (img.d[i] === 6 && ((i % W) > 14 && (i % W) < W - 15)) img.d[i] = 5;
     }
     if (p2) remapAll(img, SINK);
@@ -587,20 +590,21 @@
   var cath = [];
   function variantClass(v) { v = v | 0; return v < 3 ? 1 : v > 7 ? 7 : v; }     // duels 1 and 2 share a bake
   function cathedral(v, arena, p2) {
-    var a = arena === 'blood_moon' ? 1 : arena === 'pale_dawn' ? 2 : 0, key = (v * 3 + a) * 2 + (p2 ? 1 : 0), e = cath[key];
+    var a = arena === 'blood_moon' ? 1 : arena === 'pale_dawn' ? 2 : arena === 'neon_nave' ? 3 : 0, key = (v * 4 + a) * 2 + (p2 ? 1 : 0), e = cath[key];
     if (e) return e;
-    var list = v === 7 ? ALTAR : CANDLES, nLit = Math.min(list.length, LIT_COUNT[v]), table = p2 ? WITCH : WARM;
+    var list = v === 7 ? ALTAR : CANDLES, nLit = Math.min(list.length, LIT_COUNT[v]), table = (p2 || a === 3) ? WITCH : WARM;
     var base = buildCathedral(v, a, p2), lit1, lit2, lit3, i, ch;
     drawCandles(base, list, nLit);
     lit1 = lightPass(base, list, nLit, table, 1); lit2 = lightPass(base, list, nLit, table, 0.86); lit3 = lightPass(base, list, nLit, table, 0.5);
-    e = { img: base, cv: bake(base), list: list, n: nLit, pools: [], lit: lit1, chain: null, chainImg: null, mote: [0, 0] };
+    e = { img: base, cv: bake(base), list: list, n: nLit, pools: [], lit: lit1, chain: null, chainImg: null, mote: [0, 0], neon: a === 3 };
     for (i = 0; i < nLit; i++) e.pools.push([cutPool(base, lit1, list[i], 1), cutPool(base, lit2, list[i], 0.86), cutPool(base, lit3, list[i], 0.5)]);
     ch = Pix.make(9, 40);                                                   // swaying chain end + censer
     for (i = 0; i < 31; i++) chainPx(ch, 4, i, TOP - 104 + i);
     Pix.blit(ch, Pix.parse(CENSER), 1, 31);
     tone(ch, v, a, p2);
     e.chainImg = ch; e.chain = bake(ch);
-    e.mote[0] = a === 1 || v === 6 ? 17 : a === 2 ? 8 : 27; e.mote[1] = a === 1 || v === 6 ? 19 : a === 2 ? 9 : 28;
+    e.mote[0] = a === 3 ? 30 : (a === 1 || v === 6 ? 17 : a === 2 ? 8 : 27);
+    e.mote[1] = a === 3 ? 31 : (a === 1 || v === 6 ? 19 : a === 2 ? 9 : 28);
     cath[key] = e;
     return e;
   }
@@ -608,7 +612,7 @@
   function drawCathedral(g, t, opts, E) {
     var v = variantClass(opts && opts.variant), p2 = !!(opts && opts.phase2), e = cathedral(v, opts && opts.arena, p2);
     var floorY = Math.round(opts && opts.floorY > 0 ? opts.floorY : (E.lay ? E.lay.floorY : 172)), y0 = floorY - TOP;
-    var gut = opts && opts.gutter > 0 ? (opts.gutter > 1 ? 1 : opts.gutter) : 0, H = E.H, i, c, s, fr, st, sway, k, fy, mx, pool, off = p2 ? 5 : 0;
+    var gut = opts && opts.gutter > 0 ? (opts.gutter > 1 ? 1 : opts.gutter) : 0, H = E.H, i, c, s, fr, st, sway, k, fy, mx, pool, witch = p2 || e.neon, off = witch ? 5 : 0;
     // the Vigil: lights put out before the run stay out here too (the last candle never goes)
     var dark = opts && opts.snuffed > 0 ? Math.min(e.n - 1, Math.ceil(opts.snuffed * (e.n - 1) / 7)) : 0;
     flames();
@@ -643,7 +647,7 @@
         if (st < 2 && pool.cv) g.drawImage(pool.cv, pool.x, floorY + pool.y);
         continue;
       }
-      if (st < 2 && glowCv[0]) g.drawImage(glowCv[(st ? 1 : 0) + (p2 ? 2 : 0)], c[0] - 4, floorY + c[1] - 7);
+      if (st < 2 && glowCv[0]) g.drawImage(glowCv[(st ? 1 : 0) + (witch ? 2 : 0)], c[0] - 4, floorY + c[1] - 7);
       if (flameCv[0]) g.drawImage(flameCv[off + (st === 0 ? fr : st === 1 ? 3 : 4)], c[0] - 2, floorY + c[1] - 6);
     }
   }
@@ -799,7 +803,7 @@
   // Title: near-black ash, one candle
   // ============================================================================================
   var TTOP = 250, TBOT = 190, CANDLE_X = 133;
-  var ttl = null;
+  var ttl = null, ttlNeon = null;
   function buildTitle() {
     var H = TTOP + TBOT, img = Pix.make(W, H), x, y, fy, c, top, v, row, st, a, d;
     for (y = 0; y < H; y++) {
@@ -841,32 +845,42 @@
   }
   function drawTitle(g, t, opts, E) {
     var floorY = Math.round(opts && opts.floorY > 0 ? opts.floorY : Math.round(E.H * 0.56)), y0 = floorY - TTOP, H = E.H, fr, i, x, y;
+    var neon = !!(opts && opts.neon);
     if (!ttl) { ttl = { img: buildTitle(), cv: null }; ttl.cv = bake(ttl.img); }
+    if (neon && !ttlNeon) {
+      ttlNeon = { img: Pix.remapped(ttl.img, { 15: 29, 14: 26, 13: 27, 12: 28, 3: 29, 4: 26, 5: 27 }), cv: null };
+      ttlNeon.cv = bake(ttlNeon.img);
+    }
+    var cur = neon ? ttlNeon : ttl;
     flames();
-    if (ttl.cv) g.drawImage(ttl.cv, 0, y0);
+    if (cur.cv) g.drawImage(cur.cv, 0, y0);
     g.fillStyle = P[1];
     if (y0 > 0) g.fillRect(0, 0, W, y0);
     if (floorY + TBOT < H) g.fillRect(0, floorY + TBOT, W, H - floorY - TBOT);
-    for (i = 0; i < 9; i++) {                                               // motes hanging in the warm air
+    for (i = 0; i < 9; i++) {                                               // motes hanging in the warm/neon air
       y = floorY - 6 - ((i * 23 + t * (3 + (i % 4))) % 70);
       x = CANDLE_X - 46 + ((i * 41) % 84) + Math.sin(t * 0.5 + i * 2.1) * 3;
-      g.fillStyle = P[i % 3 === 0 ? 13 : 5]; g.fillRect(x | 0, y | 0, 1, 1);
+      g.fillStyle = P[neon ? (i % 3 === 0 ? 31 : 28) : (i % 3 === 0 ? 13 : 5)]; g.fillRect(x | 0, y | 0, 1, 1);
     }
     fr = h32(1, Math.floor(t / 0.14), 5) % 3;
-    if (glowCv[0]) g.drawImage(glowCv[0], CANDLE_X - 5, floorY - 13);
-    if (flameCv[0]) g.drawImage(flameCv[fr], CANDLE_X - 2, floorY - 11);
+    if (glowCv[0]) g.drawImage(glowCv[neon ? 2 : 0], CANDLE_X - 5, floorY - 13);
+    if (flameCv[0]) g.drawImage(flameCv[(neon ? 5 : 0) + fr], CANDLE_X - 2, floorY - 11);
   }
 
   // ============================================================================================
   // Public API
   // ============================================================================================
+  var CUSTOM_ARENAS = Object.create(null);
+  function registerArena(id, fn) { if (id && typeof fn === 'function') CUSTOM_ARENAS[id] = fn; }
+
   // name: 'cathedral' | 'bonfire' | 'title'. t = seconds. Paints the whole buffer.
-  // opts: { floorY, variant:1..7, gutter:0..1, snuffed:0..7, phase2:bool, arena:'cathedral'|'blood_moon'|'pale_dawn' }
+  // opts: { floorY, variant:1..7, gutter:0..1, snuffed:0..7, phase2:bool, arena:'cathedral'|'blood_moon'|'pale_dawn'|... }
   function bg(g, name, t, opts) {
     var E = dims();
     t = t > 0 ? t : 0;
     if (name === 'bonfire') drawBonfire(g, t, opts, E);
     else if (name === 'title') drawTitle(g, t, opts, E);
+    else if (opts && opts.arena && CUSTOM_ARENAS[opts.arena]) CUSTOM_ARENAS[opts.arena](g, t, opts, E);
     else drawCathedral(g, t, opts, E);
   }
   // Foreground layer drawn over the fighters (cathedral only).
@@ -878,6 +892,7 @@
   R.Art = R.Art || {};
   R.Art.bg = bg;
   R.Art.fg = fg;
+  R.Art.registerArena = registerArena;
   R.Art.inits = R.Art.inits || [];
   R.Art.inits.push(function () { flames(); cathedral(1, 'cathedral', false); bonfire(); if (!ttl) { ttl = { img: buildTitle(), cv: null }; ttl.cv = bake(ttl.img); } if (!fgImg) { fgImg = buildFg(); fgCv = bake(fgImg); } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

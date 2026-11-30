@@ -14,7 +14,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "taunt",
-   "sha256": "68f077d1b00467d4b05dd6b268e672861510d80e7198f0c60c739039b97c65a2"
+   "sha256": "70a27b0b3f56d33525e75547a1738df52e11de6815409573d40543398d76a692"
   },
   {
    "file": "src/scenes/duel.js",
@@ -74,12 +74,12 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "introLine",
-   "sha256": "a47b0adc1c6490624c7cc75638e28c5c77a130a65b378f1940baebbe8c3bdb49"
+   "sha256": "2a19993ada9eccb7fc777574163e662292de397b53f10ded5f0baac695161699"
   },
   {
    "file": "src/scenes/duel.js",
    "fn": "intro",
-   "sha256": "a9f40ff62116a36bf92ea35d4f855ed67e6ba7e0ba413b6c197277c3b6d0237e"
+   "sha256": "21a243d0bb6e5785568eb098f6f74657bceaefb6ea37c18a89a6598b9a4f7d24"
   },
   {
    "file": "src/scenes/duel.js",
@@ -89,7 +89,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "reaction",
-   "sha256": "e0849848bb34afc7e9673193aa148cf7223b506bdfce3b1630bd3202e977008c"
+   "sha256": "d7e6f3c41f374a5931c89cebe177d631d73c237bcca752a59df282c76d5276be"
   },
   {
    "file": "src/scenes/duel.js",
@@ -99,7 +99,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "present",
-   "sha256": "bd8031437a14d7af1a15143575fd2db6fa83b872f4d96f530d4b959afb335d94"
+   "sha256": "94ae97a0a9988278af1c668c8dea6f0a7ac9d34487184a75ef16b76cd023b5e5"
   },
   {
    "file": "src/scenes/duel.js",
@@ -144,7 +144,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "vigilPage",
-   "sha256": "4e9dcb8f4c9cce5b8ca998cbcd34a66ffc9ae38678e1453f50ed1b48ffbb318d"
+   "sha256": "16dac600499fdce148ba137d7e10b79727466525f80fa76fabc05ea9370eb615"
   },
   {
    "file": "src/scenes/duel.js",
@@ -154,7 +154,7 @@
   {
    "file": "src/scenes/duel.js",
    "fn": "enter",
-   "sha256": "6f9b5b3e9ebce818f7647a5a7d96624cc11a65076c893ffd73db89e859b4dd4b"
+   "sha256": "2b6b79b9312da8bac0a9d2533916040918263b31a5a8e84d58667e5f974e820c"
   },
   {
    "file": "src/scenes/duel.js",
@@ -170,17 +170,17 @@
   {
    "file": "src/scenes/bonfire.js",
    "fn": "flow",
-   "sha256": "d334f57a6b00bb3870fdd3d3082b720d3302cbc8ee6d361c64c2764d5ec5cd60"
+   "sha256": "9e2f793a3fc56c985a0d7e6a915b16406099cbc9016270de8ef4eee4519da504"
   },
   {
    "file": "src/scenes/bonfire.js",
    "fn": "leave",
-   "sha256": "c23ec590da7bc3c8b29e655b02a1d0d2530205c052a7f63494bd0456683ffa19"
+   "sha256": "f3a470912d6f17ab2734c3b43b2a85cb3d1b60b89ce9a1bc6d968fdecec9ac43"
   },
   {
    "file": "src/scenes/bonfire.js",
    "fn": "enter",
-   "sha256": "32cc601378196db27ff0e3703c3ed13c9e7319aa3d2ade5887845f2649706aa5"
+   "sha256": "d8b8773f0aaa1758ce4062b56625b63f17006ae5c2093d2f584ee9164ef4cee9"
   },
   {
    "file": "src/scenes/death.js",
@@ -190,7 +190,7 @@
   {
    "file": "src/scenes/death.js",
    "fn": "enter",
-   "sha256": "419b5e137c39300b50510de1571f032b8193f5b6c90a11e037fae32b911ef8a8"
+   "sha256": "3eb22073070f914a0131f3a6001f5399291df79fa8ee21934b450b5268ae2d1a"
   },
   {
    "file": "src/scenes/victory.js",
@@ -200,7 +200,7 @@
   {
    "file": "src/scenes/victory.js",
    "fn": "enter",
-   "sha256": "745d4edd89a61b0cf45e219cea15414ccc957382cbc27fef66fe71eedc4adc64"
+   "sha256": "bb1573f6ce0a7aa18f08fa5866620b26caa8e4b4bcd2907fa7d70e302a0d4588"
   },
   {
    "file": "src/scenes/credits.js",
@@ -230,7 +230,7 @@
   {
    "file": "src/scenes/dossier.js",
    "fn": "build",
-   "sha256": "dfc434b5bb560ac712c14b91554864288728d11b4c4768e5eb7ba9cf7c90a0dc"
+   "sha256": "57db168e534fbe5cb1423604facf3d3b4b8be79191f38bd58b0d210b0ff8da74"
   },
   {
    "file": "src/scenes/unlocks.js",
@@ -240,17 +240,17 @@
   {
    "file": "src/scenes/relic.js",
    "fn": "viewLight",
-   "sha256": "1389943c26fb4c7170151e6145b7653fc6c1052ddcdcf550066cd7d040fe25e2"
+   "sha256": "507674d947fd6f0f5f49a666a8c5ba71b1cf5679392dd5390a2d3afcdd86eb87"
   },
   {
    "file": "src/scenes/relic.js",
    "fn": "refreshLabel",
-   "sha256": "722a2d55f3f8d30fcf351ab65d5ab2b341b9e2262f175ef9cfadddb40b41ccc1"
+   "sha256": "bd02af3626b7a2cc6536b7884a18899b7a87e79c5d52d8b373d0f8553334577c"
   },
   {
    "file": "src/scenes/relic.js",
    "fn": "tapLight",
-   "sha256": "b04e24ee6f2182323bfae12d6e59fc222b45cd097586494632d01fa5094e984b"
+   "sha256": "966b291106a10fc9e24b75ad6b2e033b40fff970dafa5b04434ddc1822b5c3ab"
   },
   {
    "file": "src/scenes/relic.js",
@@ -260,7 +260,7 @@
   {
    "file": "src/scenes/relic.js",
    "fn": "enter",
-   "sha256": "8b42c3a51bc997ecf195cf13552701e24e75098bc22f3dc02972a2cf89f4498a"
+   "sha256": "af34c3eb3409173f86e3affca215b81f8766a946e6ea12ba36c847c7bdfe4ed3"
   },
   {
    "file": "src/scenes/title.js",
@@ -270,17 +270,17 @@
   {
    "file": "src/scenes/title.js",
    "fn": "refresh",
-   "sha256": "2c1b29a3a2f9c2412e09393ddd2853502161ebe2729f2edf5deefaae4f78ac25"
+   "sha256": "fb73990cca77dfc2e7fb3611561ca514604249c32411d25a5a3e732418b04e87"
   },
   {
    "file": "src/scenes/title.js",
    "fn": "begin",
-   "sha256": "cfbc7baec57f77f3772c24b0ad45474587d75f37c9e23fe7faaaeba21c87fb34"
+   "sha256": "ac7cb0c6dba6b20fa3d53f187ee158f95aed88d691e5df280c149eae7ca01849"
   },
   {
    "file": "src/scenes/title.js",
    "fn": "activate",
-   "sha256": "e1b2f6a1729c8a1448cc6f6b94af82de988b1ccae3d2cc555df0d289addcfaf6"
+   "sha256": "d803d376d0ae8402f4ffeeb37c3e82afed4ce32670077a1d0467e5ab9d8430f7"
   },
   {
    "file": "src/main.js",
@@ -305,12 +305,12 @@
   {
    "file": "src/main.js",
    "fn": "startFlow",
-   "sha256": "7a538ecf37aab32382ecd1df0430f97599af38a2877bcfdf8ec607d192b42c79"
+   "sha256": "844a2384def1b710954f89535893410c50ccb1d7fc8ed91be0301dda7eb2b0b5"
   },
   {
    "file": "src/main.js",
    "fn": "newRun",
-   "sha256": "9977f4d4cf9454dc460e4f8a7e2f5082e2c20c641bd69c1b5fb02ed919dd1df5"
+   "sha256": "f393d91034d54bcdf59a8f904a6c622851088d26bdab1b9b7c6389d00e3b7848"
   },
   {
    "file": "src/main.js",
@@ -320,7 +320,7 @@
   {
    "file": "src/main.js",
    "fn": "duelOver",
-   "sha256": "73a42f99d0c8f4230ea0fa11fdea267443e923663327862b3119d12607f87110"
+   "sha256": "f8f2795f4861410188b8255d0ece2b3e86c46cf0d3bf54d34525e7b0e8ac4595"
   },
   {
    "file": "src/main.js",
@@ -340,7 +340,7 @@
   {
    "file": "src/main.js",
    "fn": "load",
-   "sha256": "9ce1c61067701648e9061f9b16e70154925f1e1dfb277b29e3127e482b658fe3"
+   "sha256": "0720f98c8bef239075f290efaca982e8ead00f9c6c0323e2a877d4e83043f8c0"
   },
   {
    "file": "src/main.js",

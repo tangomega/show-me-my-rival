@@ -272,6 +272,12 @@
   def('ember', 1, 0.14, 0, function (v, t, p) {
     noise(v, t, 0.01 + rnd() * 0.03, 0.4 + rnd() * 1.2, { ft: 'bandpass', f: (1000 + rnd() * 3000) * p, q: 2 });
   });
+  def('volt', 2, 0.34, 0, function (v, t, p) {            // electric arc + harmonic chime
+    noise(v, t, 0.05, 1.0, { ft: 'bandpass', f: 2200 * p, f1: 5400 * p, gt: 0.04, q: 2.5, a: 0.002 });
+    osc(v, 'triangle', 587.33 * p, t, 0.09, 0.75, { f1: 1174.66 * p, gt: 0.07, a: 0.002 });
+    osc(v, 'sine', 880 * p, t + 0.025, 0.14, 0.5, { f1: 1318.5 * p, gt: 0.11, a: 0.004 });
+    osc(v, 'square', 293.66 * p, t, 0.06, 0.14, { a: 0.002 });
+  });
   M.type = [0, 1, 0];
 
   // typewriter blip: one pre-rendered buffer source per blip, nothing else
@@ -298,7 +304,7 @@
     if (name === 'type') { typeBlip(t, p, vol); return; }
     if (live >= (m[2] ? MAXV + 12 : MAXV)) return;
     v = voice(B[m[0]], vol * m[1]);
-    try { S[name](v, t, p, opts); } catch (e) { if (!v.s && v.n) vDone(v); oops(e); }
+    try { S[name](v, t, p, opts, H_API); } catch (e) { if (!v.s && v.n) vDone(v); oops(e); }
   }
 
   // ------------------------------------------------------------------ generated buffers
@@ -560,6 +566,69 @@
   CUES.boss = function (c, t) { mkBoss(c, t, false); };
   CUES.boss2 = function (c, t) { mkBoss(c, t, true); };
 
+  // Neon High cues: pulsing synth-cathedral arpeggio (neon_drone) and driving high-voltage boss themes (neon_boss / neon_boss2).
+  var NARP = [0, 3, 7, 10, 12, 10, 7, 3, 0, 3, 7, 12, 14, 12, 10, 7];
+  CUES.neon_drone = function (c, t) {
+    var padBus = cbus(c, 0.24, 0.4), arpBus = cbus(c, 0.18, 0.5), lp = cf(c, 'lowpass', 320, 2, padBus),
+      arpLP = cf(c, 'lowpass', 1400, 2, arpBus),
+      arp = mono(c, arpLP, ['triangle', 1, 0.8, 'pulse', 2, 0.25]),
+      sd = 15 / 104;
+    cosc(c, 'sawtooth', D1, -5, 0.9, lp); cosc(c, 'sawtooth', D1 * 1.5, 5, 0.7, lp);
+    cosc(c, 'triangle', D3, 0, 0.12, padBus);
+    clfo(c, 0.11, 140, lp.frequency);
+    clfo(c, 0.09, 500, arpLP.frequency);
+    cseq(c, sd, t + 0.05, function (i, tt) {
+      if (i & 1) return;
+      var s = (i >> 1) & 15, n = NARP[s];
+      mnote(arp, D3 * st(n), tt, sd * 1.6, (s & 3) === 0 ? 0.85 : 0.45, 0.005, 0.35);
+    });
+  };
+  var NBASS = [0, 0, 12, 0, 3, 3, 15, 3, 5, 5, 17, 5, 7, 7, 10, 7];
+  var NLEAD = [
+    [12, X, 10, 7, 12, H, 15, 14, 12, X, 10, 7, 5, H, 7, X],
+    [12, 14, 15, 14, 12, 10, 7, 10, 12, X, 15, 17, 15, 14, 12, H]
+  ];
+  function mkNeonBoss(c, t, two) {
+    var sd = 15 / (two ? 136 : 114), k,
+      bassBus = cbus(c, two ? 0.26 : 0.3, 0.08), leadBus = cbus(c, two ? 0.22 : 0.24, 0.42),
+      arpBus = cbus(c, two ? 0.16 : 0.12, 0.48), drumBus = cbus(c, 0.36, 0.12), snBus = cbus(c, 0.55, 0.35),
+      bassLP = cf(c, 'lowpass', two ? 680 : 480, 6, two ? grit(c, 2.5, bassBus) : bassBus),
+      leadLP = cf(c, 'lowpass', two ? 3200 : 2400, 2.5, two ? grit(c, 2, leadBus) : leadBus),
+      arpLP = cf(c, 'bandpass', two ? 1800 : 1200, 1.5, arpBus),
+      bass = mono(c, bassLP, ['sawtooth', 1, 1, 'pulse', 0.5, 0.45]),
+      lead = mono(c, leadLP, two ? ['pulse', 1, 1, 'sawtooth', 2, 0.35] : ['pulse', 1, 0.9, 'triangle', 2, 0.25]),
+      arp = mono(c, arpLP, ['triangle', 1, 0.9, 'sine', 2, 0.3]),
+      kick = mono(c, drumBus, ['sine', 1, 1, 'triangle', 2, 0.3]),
+      body = mono(c, snBus, ['triangle', 1, 0.45]),
+      sg = cg(c, 0.0001, snBus), vib = clfo(c, 6, 8);
+    cnoise(c, white, cf(c, 'highpass', 2200, 0.7, sg));
+    for (k = 0; k < lead.o.length; k++) vib.connect(lead.o[k].detune);
+    function kk(tt, pk, short) { mnote(kick, 118, tt, short ? sd * 0.85 : 0.18, pk, 0.002, 0, 44, 0.08); }
+    function sn(tt, pk, short) {
+      env(sg.gain, tt, 0.002, short ? sd * 0.85 : 0.16, pk);
+      mnote(body, 220, tt, 0.08, pk * 0.55, 0.002, 0, 150, 0.06);
+    }
+    cseq(c, sd, t + 0.05, function (i, tt) {
+      var s = i & 15, bar = i >> 4, bi = bar & 3, ph = (bar >> 2) & 1, fill = (bar & 3) === 3;
+      if (two || !(s & 1)) {
+        var bn = NBASS[(bi * 4 + (s >> 2)) & 15] + (two && (s & 1) ? 12 : 0);
+        mnote(bass, D2 * st(bn), tt, sd * (two ? 0.85 : 1.5), (s & 1) ? 0.55 : 0.9, 0.003, 0.4);
+      }
+      var an = NARP[s];
+      mnote(arp, D4 * st(an + (bi === 2 ? 5 : 0)), tt, sd * 0.75, two ? 0.65 : 0.45, 0.003, 0.25);
+      if (!(s & 1)) {
+        var row = NLEAD[ph], ln = row[s];
+        if (ln > X) mnote(lead, D4 * st(ln + (two && (bi === 3) ? 12 : 0)), tt, sd * 1.8, 0.85, 0.008, 0.55);
+      }
+      if (!(s & 3) && !duck) kk(tt, two ? 0.95 : 0.85);
+      if (s === 4 || s === 12) sn(tt, 0.78, fill && s === 12);
+      if (two && (s === 10 || s === 14) && !duck) kk(tt, 0.6, 1);
+      if (fill && s > 12) sn(tt, 0.35 + (s - 12) * 0.15, 1);
+    });
+  }
+  CUES.neon_boss = function (c, t) { mkNeonBoss(c, t, false); };
+  CUES.neon_boss2 = function (c, t) { mkNeonBoss(c, t, true); };
+
   // Credits: the motif in D Dorian at 66 on a triangle; Dm - Em - Am - and at last D major.
   var CCH = [[0, 3, 7, 12], [2, 5, 9, 14], [-5, 7, 10, 14], [0, 4, 7, 16]], CRT = [0, 2, 7, 0];
   var CLD = [[0, 2, 3, 2], [0, H, -5, H], [-3, -5, -7, -5], [0, H, H, H]], CARP = [0, 4, 7, 12];
@@ -710,7 +779,7 @@
     }
     if (name) {
       c = newCue(name);
-      try { CUES[name](c, t); } catch (e) { dispose(c); c = null; oops(e); }
+      try { CUES[name](c, t, H_API); } catch (e) { dispose(c); c = null; oops(e); }
       if (c) {
         c.out.gain.setTargetAtTime(1, t, fade / 3); c.send.gain.setTargetAtTime(1, t, fade / 3);
         cue = c;
@@ -734,6 +803,26 @@
   function oops(e) { try { if (A.onerror) A.onerror(e); } catch (x) {} }   // dev hook; audio never throws into the game
   function safe(f) { return function (a, b) { try { return f(a, b); } catch (e) { oops(e); } }; }
 
+  var H_API = {
+    D1: D1, D2: D2, D3: D3, D4: D4, H: H, X: X,
+    st: st, fq: fq, rnd: rnd, env: env,
+    osc: osc, noise: noise, biq: biq, trem: trem, metal: metal, fmBell: fmBell, voice: voice,
+    cg: cg, cf: cf, cbus: cbus, cosc: cosc, cnoise: cnoise, clfo: clfo, cseq: cseq,
+    grit: grit, mono: mono, mnote: mnote,
+    white: function () { return white; },
+    brown: function () { return brown; },
+    duck: function () { return duck; }
+  };
+
+  function registerSfx(name, fn, bus, trim, crit) {
+    if (!name || typeof fn !== 'function') return;
+    var b = typeof bus === 'number' ? clamp(bus | 0, 0, 3) : 2;
+    var tr = typeof trim === 'number' && isFinite(trim) && trim > 0 ? trim : 0.34;
+    S[name] = fn;
+    M[name] = [b, tr, crit ? 1 : 0];
+  }
+  function registerMusic(name, fn) { if (name && typeof fn === 'function') CUES[name] = fn; }
+
   var A = R.Audio = {
     ready: false,
     muted: false,
@@ -744,6 +833,10 @@
     sfx: safe(sfx),            // (name, opts?)  opts: { vol, pitch }; boon / rival_draft also take { n: 1..3 } or { rarity }
     music: safe(music),        // (name|null, fadeSec = 1)
     heartbeat: safe(heartbeat),// (bpm|0)
+    registerSfx: registerSfx,
+    registerMusic: registerMusic,
+    sfxNames: function () { return Object.keys(S); },
+    musicNames: function () { return Object.keys(CUES); },
     _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm }; }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

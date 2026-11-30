@@ -12,12 +12,14 @@
     shard: { g: 400, drag: 0.4, sp0: 50, sp1: 125, l0: 0.35, l1: 0.70, size: 2, sway: 0, dir: UP, spread: TAU, cols: [23, 10, 9, 28] },
     dust: { g: -10, drag: 3.2, sp0: 8, sp1: 30, l0: 0.30, l1: 0.65, size: 2, sway: 2, dir: UP, spread: Math.PI, cols: [13, 12, 7] },
     heal: { g: -46, drag: 1.3, sp0: 5, sp1: 20, l0: 0.6, l1: 1.1, size: 1, sway: 4, dir: UP, spread: 1.0, cols: [22, 23, 10, 21] },
+    volt: { g: 80, drag: 2.2, sp0: 45, sp1: 135, l0: 0.18, l1: 0.45, size: 2, sway: 0, dir: 0, spread: TAU, cols: [31, 28, 23, 30] },
     // ambient variants (constant drift, no gravity/drag, live until they leave the area)
     ashAmb: { g: 0, drag: 0, sp0: 8, sp1: 14, l0: 99, l1: 99, size: 1, sway: 5, dir: -UP, spread: 0.3, cols: [8, 7, 7] },
-    emberAmb: { g: 0, drag: 0, sp0: 9, sp1: 20, l0: 1.6, l1: 3.2, size: 1, sway: 7, dir: UP, spread: 0.5, cols: [20, 21, 22] }
+    emberAmb: { g: 0, drag: 0, sp0: 9, sp1: 20, l0: 1.6, l1: 3.2, size: 1, sway: 7, dir: UP, spread: 0.5, cols: [20, 21, 22] },
+    voltAmb: { g: 0, drag: 0, sp0: 12, sp1: 26, l0: 1.2, l1: 2.4, size: 1, sway: 10, dir: UP, spread: 0.6, cols: [31, 28, 30, 23] }
   };
-  var ORDER = ['spark', 'blood', 'ash', 'ember', 'shard', 'dust', 'heal', 'ashAmb', 'emberAmb'];
-  var AMB = { ash: 'ashAmb', ember: 'emberAmb' };
+  var ORDER = ['spark', 'blood', 'ash', 'ember', 'shard', 'dust', 'heal', 'volt', 'ashAmb', 'emberAmb', 'voltAmb'];
+  var AMB = { ash: 'ashAmb', ember: 'emberAmb', volt: 'voltAmb' };
 
   function create(max) {
     max = max > 0 ? max | 0 : 256;
@@ -26,7 +28,11 @@
     var kind = new Uint8Array(max), col = new Uint8Array(max), size = new Uint8Array(max);
     var n = 0, cursor = 0, clock = 0;
     // ambient emitters: one slot per ambient-capable kind
-    var amb = { ash: { rate: 0, acc: 0, x: 0, y: 0, w: 0, h: 0 }, ember: { rate: 0, acc: 0, x: 0, y: 0, w: 0, h: 0 } };
+    var amb = {
+      ash: { rate: 0, acc: 0, x: 0, y: 0, w: 0, h: 0 },
+      ember: { rate: 0, acc: 0, x: 0, y: 0, w: 0, h: 0 },
+      volt: { rate: 0, acc: 0, x: 0, y: 0, w: 0, h: 0 }
+    };
 
     function slot() {
       if (n < max) return n++;
@@ -50,6 +56,7 @@
     function ambSpawn(name, e, anywhere) {
       var W = e.w, H = e.h, i;
       if (name === 'ash') i = spawn('ashAmb', e.x + Math.random() * W, anywhere ? e.y + Math.random() * H : e.y - 2, -UP, 0.3, 1, null);
+      else if (name === 'volt') i = spawn('voltAmb', e.x + Math.random() * W, anywhere ? e.y + Math.random() * H : e.y + H + 1, UP, 0.6, 1, null);
       else i = spawn('emberAmb', e.x + Math.random() * W, anywhere ? e.y + Math.random() * H : e.y + H + 1, UP, 0.5, 1, null);
       return i;
     }
@@ -99,7 +106,7 @@
           K = KINDS[ORDER[kind[i]]];
           life[i] -= dt;
           k = kind[i];
-          if (life[i] <= 0 || (k === 7 && py[i] > amb.ash.y + amb.ash.h + 2)) {
+          if (life[i] <= 0 || (k === 8 && py[i] > amb.ash.y + amb.ash.h + 2)) {
             n--;                              // swap-remove
             if (i < n) {
               px[i] = px[n]; py[i] = py[n]; vx[i] = vx[n]; vy[i] = vy[n];
@@ -127,11 +134,17 @@
       // Removes every particle and stops the ambient emitters.
       clear: function () {
         n = 0; cursor = 0;
-        amb.ash.rate = amb.ash.acc = 0; amb.ember.rate = amb.ember.acc = 0;
+        amb.ash.rate = amb.ash.acc = 0; amb.ember.rate = amb.ember.acc = 0; amb.volt.rate = amb.volt.acc = 0;
       }
     };
     return fx;
   }
 
-  R.FX = { create: create, KINDS: KINDS };
+  function registerKind(name, spec) {
+    if (!name || !spec) return;
+    KINDS[name] = spec;
+    if (ORDER.indexOf(name) < 0) ORDER.push(name);
+  }
+
+  R.FX = { create: create, KINDS: KINDS, registerKind: registerKind };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

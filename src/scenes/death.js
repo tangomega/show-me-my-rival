@@ -86,16 +86,22 @@
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
       var last = G.last || {}, T = R.Text || {}, i, st, s, text, chars = [], widths = [], total = 0, ex, cat;
+      var rId = last.rival || 'classic', rv = R.Rivals ? R.Rivals.get(rId) : { isClassic: true }, pr = R.Rivals ? R.Rivals.getPres(rId) : null;
       var duel = last.duel | 0 || 1, score = Math.max(0, Math.min(100, Math.round(last.score || 0)));
+      var td = !rv.isClassic && R.Run && R.Run.tierDef ? R.Run.tierDef(rv, last.tier || last.amp || 1) : null;
       ex = { duel: duel, rivalHp: last.rivalHp | 0, turns: last.turns | 0, score: score, hp: 0 };
       cat = duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
       text = K.ui('youDied', 'YOU DIED');
       for (i = 0; i < text.length; i++) { chars.push(text.charAt(i)); widths.push(R.Font.width(text.charAt(i), 3)); total += widths[i]; }
       S = {
         clock: 0, skip: false, done: false, leaving: false, firstText: -1,
+        maskSprite: (pr && pr.maskSprite) || 'title_mask',
+        ambFx: (pr && pr.deathFx) || 'ash',
         top: 0, bottom: 320, partY: 0, insY: 0, reelY: 0,
         died: 0, chars: chars, widths: widths, wSum: total, sub: false,
-        subLine: 'DUEL ' + duel + ' / 7 · PREDICTABILITY ' + score,
+        subLine: !rv.isClassic
+          ? (pr && typeof pr.deathSub === 'function' ? pr.deathSub(last, td, duel, score) : (rv.name + (td ? ' ' + td.label : '') + ' · DUEL ' + duel + '/7 · ' + score))
+          : ('DUEL ' + duel + ' / 7 · PREDICTABILITY ' + score),
         parting: K.taunt(cat, ex) || K.taunt('player_death', ex) || '...',
         partN: 0, typer: K.typer(164, 3),
         ins: [], insN: 0, insHead: K.ui('learned', 'WHAT I LEARNED'),
@@ -113,7 +119,7 @@
         if (s) S.ins.push({ lines: K.wrap(s, 156, 3), y: 0, t: -1 });
       }
       layout();
-      S.fx.ambient('ash', 2);
+      S.fx.ambient(S.ambFx, 2);
       K.music('death', 1.5);
       E.co(function* () { yield* flow(); });
     },
@@ -152,7 +158,7 @@
         R.Font.draw(g, S.subLine, 90, S.top + 46, 7, K.C);
         if (S.sub2) R.Font.draw(g, S.sub2, 90, S.top + 56, 5, K.C);
       }
-      if (S.done && S.maskY >= 0) R.Art.sprite(g, 'title_mask', 58, S.maskY);
+      if (S.done && S.maskY >= 0) R.Art.sprite(g, S.maskSprite, 58, S.maskY);
 
       // the parting line, typed on black
       if (S.typer.active) {

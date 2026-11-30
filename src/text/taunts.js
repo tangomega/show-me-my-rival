@@ -560,6 +560,152 @@
       "Everything you are, facing you. Prove you are more."
     ],
 
+    // Neon High: electric showman rival (neon_<category> overrides classic categories during Neon runs).
+    neon_duel_intro: [
+      "Welcome to the Neon Nave. Follow the Hot Move, or bait it.",
+      "Step into the spotlight. The Hot Move hits harder for both of us.",
+      "Let's raise the frequency. Chase the glow if you dare.",
+      "New round, live wire. Show me if you can read the current.",
+      "The candles are burning electric tonight. Ready to spark?",
+      "Same three moves, higher voltage. Don't blink."
+    ],
+    neon_amp_1: [
+      "100V. Live Wire. The Hot Move adds +1 damage. Warm-up voltage.",
+      "100V on the dial. Follow the Hot Move, or punish my greed."
+    ],
+    neon_amp_2: [
+      "220V Overdrive! Hot Move deals +2, and late duels keep tension lit.",
+      "You dialed up 220V? Love the nerve. Let's blow a fuse."
+    ],
+    neon_amp_3: [
+      "440V High Voltage. Hot wins grant Focus, and I call my shots.",
+      "Maximum voltage. No safety rails. Show me what you've got!"
+    ],
+    neon_final_duel_intro: [
+      "Duel seven. The Prism Altar. Three phases, full wattage.",
+      "You made it to the main stage. Let's light up the whole nave.",
+      "The Prism Altar. Hope you drafted for the surge."
+    ],
+    boss_neon_prism_intro: [
+      "The Showman takes the stage. Watch the glow, not the grin.",
+      "Phase one. Every Hot Move win feeds my Focus. Come dance.",
+      "Welcome to the Prism. Let's see how long you stay grounded."
+    ],
+    boss_neon_prism_p2: [
+      "Visor cracked! Overclock live: Hot Move +2 and Embers stay lit!",
+      "Alright, you earned phase two. Crank the dial to Overclock!"
+    ],
+    boss_neon_prism_p3: [
+      "High Voltage! Two pips locked, and now I call your moves aloud!",
+      "Final phase! Every spark is lethal. Break my script or burn!"
+    ],
+    neon_hot_hit_r: [
+      "Hot Move landed! Feel that voltage?",
+      "You left the Hot Move wide open. Thanks for the surge!",
+      "Right on the wire! That glow is mine.",
+      "Overclocked and delivered. Try blocking the next wave."
+    ],
+    neon_hot_hit_p: [
+      "Ooh, clean Hot Move! Okay, you've got timing.",
+      "You rode the current right through me! Respect.",
+      "Direct surge! Keep playing like that and I'll have to try.",
+      "Nice spark! Now let's see where the glow rebounds."
+    ],
+    neon_hot_counter: [
+      "You baited my Hot Move! Clever play, challenger.",
+      "Grounded my surge cleanly. Alright, I'm awake now.",
+      "You read the greed and punished it. Now this is a duel!"
+    ],
+    neon_read_you: [
+      "Read your wavelength! {move} was broadcasting loud and clear.",
+      "Tuned right into your {moveLower}. Static never lies.",
+      "Saw that {moveLower} coming three volts away.",
+      "Locked onto your signal. You'll need a new frequency."
+    ],
+    neon_surprised: [
+      "Whoa! Off-frequency {moveLower}! Didn't have that on my dial.",
+      "You scrambled my readout! Now we're having fun.",
+      "A wild {moveLower}?! That actually rattled my visor.",
+      "Zero signal, pure nerve. Do that again!"
+    ],
+    neon_lie_worked: [
+      "Hook, line, and arc-flash! That stance was pure hologram.",
+      "Never trust a neon grin. That bluff paid in full.",
+      "Flashed {tellMove}, struck from the dark. Classic stagecraft."
+    ],
+    neon_lie_caught: [
+      "Saw straight through the hologram! Sharp eyes.",
+      "Busted my bluff! Okay, I'll turn down the theater.",
+      "You didn't buy {tellMove} for a second. Nicely done."
+    ],
+    neon_clash: [
+      "Sparks fly! Tension climbs and the Hot Move rotates.",
+      "Deadlocked on the wire! Voltage rising.",
+      "Same wavelength! Feel the air hum?"
+    ],
+    neon_clash_deathblow: [
+      "Three pips! Maximum charge! Next hit blows the roof off!",
+      "Deathblow live! One touch and somebody shorts out."
+    ],
+    neon_clash_rupture: [
+      "Overload! We both take the shock!",
+      "Short-circuit! Sparks on both sides, tension stays maxed!"
+    ],
+    neon_guard_break_player: [
+      "Shield shattered! Your Guard is offline next turn.",
+      "Cracked your circuit! No Guard to hide behind now."
+    ],
+    neon_guard_break_rival: [
+      "Agh, my guard shorted out! Enjoy the opening.",
+      "Shield blown! Alright, two moves left. Come at me."
+    ],
+    neon_called_shot_call: [
+      "Calling it live: {move}. Prove my scanner wrong!",
+      "Next signal on the dial: {move}. Dare to deviate?"
+    ],
+    neon_called_shot_right: [
+      "Called {move}, landed {move}! Right on the beat!",
+      "Read your mind in neon lights. Paid in full."
+    ],
+    neon_called_shot_wrong: [
+      "Whiffed the call! You broke my rhythm and my guard!",
+      "Off-script! Nice juke, my shield just blew!"
+    ],
+    neon_bonfire_rival_pick: [
+      "I'm grabbing {rivalBoon}. Let's see how you counter-wire.",
+      "{rivalBoon} fits my rig. Your turn on the draft."
+    ],
+    neon_bonfire_player_pick: [
+      "{boon}? Spicy build. Let's test it under load.",
+      "Drafting {boon}? Bold choice. Back to the stage!"
+    ],
+    neon_player_death: [
+      "Lights out! Good match though. Crank the dial and rematch?",
+      "Shorted out in duel {duel}. Come back with a wilder mix.",
+      "Circuit broken. I've saved your frequency for next round."
+    ],
+    neon_player_death_final: [
+      "So close to the crown! The Prism Altar bites back.",
+      "You pushed me to the Prism. One more run and you've got me."
+    ],
+    neon_rival_defeated: [
+      "Clean knockout! Take a breather at the fire, I'm recharging.",
+      "You out-sparked me that round. Wait till you see my next draft."
+    ],
+    neon_rival_defeated_final: [
+      "System overload! You beat Neon High at full wattage. Respect!",
+      "The visor's fried! What a show. Rematch at higher voltage?"
+    ],
+    neon_victory_summary: [
+      "You cleared the Prism in {turns} turns! Try cranking the Voltage.",
+      "Down to {hp} health and still standing. Best show all night!"
+    ],
+    neon_idle: [
+      "Hello? Earth to challenger? My seal's already humming.",
+      "Take your time, the neon stays bright all night.",
+      "Plotting a big brain move, or admiring the visor?"
+    ],
+
     final_duel_intro: [
       "Seven. The altar. You know every stone by now; you've died on most of them.",
       "No more lessons. I know you by heart. Come and be known.",

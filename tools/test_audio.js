@@ -174,8 +174,8 @@ function clean(label) {
 }
 
 const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'clash_g', 'clash_f', 'guard_break', 'seal', 'crack', 'tick',
-  'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember'];
-const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits'];
+  'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember', 'volt'];
+const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'neon_drone', 'neon_boss', 'neon_boss2'];
 const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat'];
 function pokeAll(A) {
   A.setMuted(true); A.setMuted(false); A.suspend(); A.resume();
