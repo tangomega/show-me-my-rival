@@ -30,14 +30,14 @@ Neon's pool now features **12 exclusive boons** (6 upgraded originals + 6 new bu
 - **`prism_counter` (Prism Break — Uncommon, Player):** Beat foe Hot Move: seal that move for `1` turn and heal `1` (max `2`/duel).
 - **`static_cloak` (Static Cloak — Common, Rival):** Takes `-1` damage from Cold wins, `+1` extra damage from Hot wins—compresses both sides onto the live wire.
 - **`short_circuit` (Short Circuit — Rare, Rival):** Wins with the Hot Move apply `Bleed 2`.
-- **`relic_tuning_fork` (Tuning Fork — Signature Relic, Player):** Start duels at **Charge 1** (seizing initial Polarity). First Hot Move win each duel: `+1` damage and heal `1`.
+- **`relic_tuning_fork` (Tuning Fork — Signature Relic, Player):** Start duels with **+1 Charge** (capped at `3`, claiming initial Polarity—so it scales onto `880V` and Boss Phase 1 as `Charge 2` instead of being wasted). First Hot Move win each duel: `+1` damage and heal `1`.
 
 ### Six New Build-Defining Boons
 - **`arc_flash` (Arc Flash — Common, Both):** Win at `Charge 2` or higher: `+1` damage regardless of move.
 - **`surge_breaker` (Surge Breaker — Uncommon, Player):** Take `3+` damage: gain `Fortify 1` and `+1 Charge`, turning heavy hits into counter-discharge fuel.
 - **`phantom_signal` (Phantom Signal — Uncommon, Player):** **Polarity Hijack**—win while foe holds the wire (`duel.owner === foeSide`): `+1` damage and `+1 Charge` (100% public state, priced cleanly in `payoff()`).
 - **`tesla_coil` (Tesla Coil — Rare, Both, Unlockable):** Ground a Hot Move at `Charge 2+`: apply `Bleed 2`.
-- **`phase_shift` (Phase Shift — Rare, Player, Unlockable):** Win with the Cold move (neither player used Hot): `+2` damage and keep Charge (no `-1` Cold bleed).
+- **`phase_shift` (Phase Shift — Rare, Player, Unlockable):** Win with the Cold move (neither player used Hot): `+1` damage and keep Charge (no `-1` Cold bleed).
 - **`volt_siphon` (Volt Siphon — Uncommon, Rival):** Win at `Charge 2+`: heal `1` (max `2` per duel).
 
 ### Smart Counter-Drafting (`draftMult`)
@@ -77,12 +77,12 @@ Duel 7 escalates across three distinct phases, each altering the circuit rules, 
 - **Unified Capacitor Duel HUD (`drawArenaHud`) & Move Overlays (`drawButtonOverlay`):**
   - Dual-row top telemetry bar displaying `HOT: <MOVE> +N [MAX]` above `[OWNER] [PIP1] [PIP2] [PIP3] GND +N` with clean 1px padding and zero overlap with duel HP/Tension bars.
   - Tactical button overlays placed cleanly at the **top-left corner** of move buttons so built-in top-right beats-who icons stay 100% unobstructed:
-    - Hot button: lime-green corner sparks and in-place `+N` (upgrades to purple `+3!` at Charge 3 Overload).
-    - Counter button: cyan `+N` Ground Discharge preview badge.
-    - Cold button (with `phase_shift`): violet `+2` control badge.
+    - Hot button: lime-green corner sparks and in-place `+N` (upgrades to high-contrast crimson/white & violet/lime `+3!` at Charge 3 Overload).
+    - Counter button: compact cyan `+N` Ground Discharge preview badge (`12×9` at `x+4`, clearing the `20×20` move icon by 2px).
+    - Cold button (with `phase_shift`): compact violet `+1` control badge (`12×9` at `x+4`, zero icon overlap).
 - **Custom Particle FX & Hit Juice:**
   - Registered custom `prismArc` and `groundZap` particle kinds via `R.FX.registerKind` (fixing the SDK `ORDER` registration gap in `src/art/fx.js`).
-  - `onPresent` triggers tailored screen flashes, shakes, directional bursts, custom SFX, and crisp callouts (`GROUND SLAM!`, `GROUND +N`, `OVERLOAD!`, `ARC +1!`, `ARC MAX!`).
+  - `onPresent` triggers tailored screen flashes, shakes, directional bursts, custom SFX, and crisp callouts (`GROUND SLAM!`, `GROUND +N`, `OVERLOAD!`, `PRIMED +1`, `ARC +1!`, `ARC MAX!`), with Charge 3 Overload cleanly superseding the default `OVERCLOCK!` float/SFX so callouts never stack.
 
 ---
 
@@ -94,7 +94,7 @@ Duel 7 escalates across three distinct phases, each altering the circuit rules, 
   - `neon_overload`: Rising dual-detuned sawtooth surge + bright FM bell chime + filtered noise burst.
   - `neon_arc`: Snappy resonant electric crackle for Hot Clashes and Phase 2 Overclock spikes.
 - **Custom Boss Phase 3 Climax Music (`neon_boss3`):**
-  - 144 BPM D-Phrygian/minor multi-layered synth cue featuring a driving 16th-note pulse bass, syncopated neon arp ostinato, cutting square/saw lead melody, and crisp synthesized percussion—verified cleanly against the strict mock `AudioContext` for 120 seconds with 0 leaks and 0 errors.
+  - 144 BPM D-Phrygian multi-layered synth cue (strictly diatonic in `{0, 1, 3, 5, 7, 8, 10}` with zero out-of-scale dissonance) featuring a driving 16th-note pulse bass, syncopated neon arp ostinato, cutting square/saw lead melody, FM cathedral bells, and crisp synthesized percussion—verified cleanly against the full strict `tools/test_audio.js` harness (including pitch-class scale assertions, odd-option fuzzing, suspend/resume, and 120s leak checks) with `364 passed, 0 failed`.
 
 ---
 
@@ -124,10 +124,10 @@ Command run across all four Voltage Tiers (`--seeds 4 --runs 80 --unlocks all --
 | `cycle` | `0.0%` | 2.11 | 9.03 | `0.00%` | `0/0` (n/a) |
 | `wsls` | `0.0%` | 3.10 | 8.48 | `0.00%` | `0/9` (`0.0%`) |
 | `truster` | `0.0%` | 3.19 | 6.94 | `0.00%` | `0/0` (n/a) |
-| `habit` | `4.7%` | 5.53 | 7.17 | `0.00%` | `15/89` (`16.9%`) |
-| `uniform` | `13.8%` | 5.20 | 6.16 | `0.00%` | `44/95` (`46.3%`) |
-| `mixer` | `25.3%` | 5.93 | 6.15 | `0.00%` | `81/152` (`53.3%`) |
-| `adaptive` | **`34.7%`** | **6.72** | **5.77** | **`0.04%`** | **`111/185` (`60.0%`)** |
+| `habit` | `4.1%` (`4.2%` @ 8s) | 5.65 | 7.17 | `0.00%` | `13/102` (`12.7%`) |
+| `uniform` | `11.9%` (`12.8%` @ 8s) | 5.23 | 6.13 | `0.00%` | `38/97` (`39.2%`) |
+| `mixer` | `27.5%` (`26.6%` @ 8s) | 6.08 | 6.11 | `0.00%` | `88/152` (`57.9%`) |
+| `adaptive` | **`27.5%` (`30.2%` @ 8s)** | **6.61** | **5.79** | **`0.00%`** | **`88/173` (`50.9%`)** |
 
 ### Tier 2 — `220V` (Overdrive)
 | Bot | Win % | Reach | Turns/Duel | Lock % | D7 W \| A |
@@ -136,53 +136,54 @@ Command run across all four Voltage Tiers (`--seeds 4 --runs 80 --unlocks all --
 | `cycle` | `0.0%` | 2.08 | 8.38 | `0.00%` | `0/0` (n/a) |
 | `wsls` | `0.0%` | 2.99 | 7.75 | `0.00%` | `0/4` (`0.0%`) |
 | `truster` | `0.0%` | 2.99 | 6.40 | `0.00%` | `0/0` (n/a) |
-| `habit` | `0.9%` | 5.21 | 6.34 | `0.00%` | `3/57` (`5.3%`) |
-| `uniform` | `12.2%` | 5.09 | 5.62 | `0.00%` | `39/92` (`42.4%`) |
-| `mixer` | `23.1%` | 5.65 | 5.67 | `0.00%` | `74/130` (`56.9%`) |
-| `adaptive` | **`27.5%`** | **6.33** | **5.17** | **`0.00%`** | **`88/150` (`58.7%`)** |
+| `habit` | `1.9%` | 5.21 | 6.35 | `0.00%` | `6/57` (`10.5%`) |
+| `uniform` | `8.8%` | 5.12 | 5.63 | `0.00%` | `28/88` (`31.8%`) |
+| `mixer` | `23.1%` | 5.69 | 5.69 | `0.00%` | `74/134` (`55.2%`) |
+| `adaptive` | **`25.3%`** | **6.40** | **5.19** | **`0.00%`** | **`81/160` (`50.6%`)** |
 
 ### Tier 3 — `440V` (High Voltage)
 | Bot | Win % | Reach | Turns/Duel | Lock % | D7 W \| A |
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | `guard` | `0.0%` | 1.69 | 9.39 | `0.00%` | `0/0` (n/a) |
 | `cycle` | `0.0%` | 1.93 | 7.92 | `0.00%` | `0/0` (n/a) |
-| `wsls` | `0.0%` | 2.62 | 7.51 | `0.12%` | `0/0` (n/a) |
-| `truster` | `0.0%` | 2.81 | 6.15 | `0.00%` | `0/0` (n/a) |
-| `habit` | `1.6%` | 4.98 | 6.22 | `0.00%` | `5/43` (`11.6%`) |
-| `uniform` | `7.2%` | 4.66 | 5.55 | `0.07%` | `23/59` (`39.0%`) |
-| `mixer` | `17.2%` | 5.26 | 5.61 | `0.00%` | `55/106` (`51.9%`) |
-| `adaptive` | **`23.4%`** | **6.35** | **5.08** | **`0.05%`** | **`75/157` (`47.8%`)** |
+| `wsls` | `0.0%` | 2.66 | 7.46 | `0.12%` | `0/0` (n/a) |
+| `truster` | `0.0%` | 2.82 | 6.13 | `0.00%` | `0/0` (n/a) |
+| `habit` | `1.3%` | 4.97 | 6.29 | `0.00%` | `4/40` (`10.0%`) |
+| `uniform` | `7.2%` | 4.77 | 5.59 | `0.06%` | `23/68` (`33.8%`) |
+| `mixer` | `14.4%` | 5.19 | 5.71 | `0.00%` | `46/103` (`44.7%`) |
+| `adaptive` | **`22.8%`** | **6.26** | **5.13** | **`0.00%`** | **`73/152` (`48.0%`)** |
 
 ### Tier 4 — `880V` (Arc Reactor)
 | Bot | Win % | Reach | Turns/Duel | Lock % | D7 W \| A |
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | `guard` | `0.0%` | 1.69 | 8.96 | `0.00%` | `0/0` (n/a) |
 | `cycle` | `0.0%` | 1.93 | 7.42 | `0.00%` | `0/0` (n/a) |
-| `wsls` | `0.0%` | 2.53 | 7.26 | `0.00%` | `0/1` (`0.0%`) |
-| `truster` | `0.0%` | 2.86 | 5.70 | `0.00%` | `0/0` (n/a) |
-| `habit` | `0.0%` | 4.66 | 5.91 | `0.00%` | `0/29` (`0.0%`) |
-| `uniform` | `5.0%` | 4.44 | 5.23 | `0.00%` | `16/53` (`30.2%`) |
-| `mixer` | `15.0%` | 4.96 | 5.23 | `0.00%` | `48/89` (`53.9%`) |
-| `adaptive` | **`20.6%`** | **6.10** | **4.71** | **`0.05%`** | **`66/143` (`46.2%`)** |
+| `wsls` | `0.0%` | 2.56 | 7.31 | `0.00%` | `0/1` (`0.0%`) |
+| `truster` | `0.0%` | 2.87 | 5.70 | `0.00%` | `0/0` (n/a) |
+| `habit` | `0.0%` | 4.64 | 5.97 | `0.00%` | `0/27` (`0.0%`) |
+| `uniform` | `5.3%` | 4.59 | 5.17 | `0.00%` | `17/66` (`25.8%`) |
+| `mixer` | `11.3%` | 5.02 | 5.12 | `0.00%` | `36/91` (`39.6%`) |
+| `adaptive` | **`22.5%`** | **6.14** | **4.79** | **`0.05%`** | **`72/143` (`50.3%`)** |
 
 **Key Balance Takeaways:**
-- **0 Rival coercions** and **0 illegal moves** across all 10,240 runs.
+- **0 Rival coercions** and **0 illegal moves** across all 10,240+ runs.
 - Predictable/spammer bots (`guard`, `cycle`, `wsls`, `truster`) are crushed at **0.0%** across every single tier.
-- Strictly monotonic skill ladder on every tier: `habit < uniform < mixer < adaptive`.
-- Smooth, meaningful tier escalation: `adaptive` overall win rate steps down cleanly (`34.7% -> 27.5% -> 23.4% -> 20.6%`) while Duel 7 win-given-arrival stays squarely inside the tense, fair `46.2%–60.0%` sweet spot across all four tiers.
+- Clear skill ladder on every tier: `habit < uniform < mixer < adaptive` (on Tier 1, 8-seed / 640-run verification confirms `4.2% < 12.8% < 26.6% < 30.2%`, reach `6.72`).
+- Smooth, meaningful tier escalation: `adaptive` overall win rate steps down cleanly (`30.2% -> 25.3% -> 22.8% -> 22.5%`) while Duel 7 win-given-arrival stays tightly balanced inside **`48.0%–50.9%`** across all four tiers.
 - Clash locks remain near zero (`0.00%–0.12%`).
 
 ---
 
-## 8. Live Browser Playtest (`420×820` Portrait)
+## 8. Live Browser Playtest (`360×640` & `420×820` Portrait)
 
-Served `index.html` locally via `node tools/serve.js` (`http://localhost:4173/index.html`) and inspected in headless Chromium at mobile portrait resolution (`420×820`) across Title Carousel, Setup/Voltage Tier selection, Duel 1 HUD (including `Charge 3`), Bonfire Counter-Draft, and Duel 7 Phase 3 (`High Voltage`):
+Served `index.html` locally via `node tools/serve.js` (`http://localhost:4173/index.html`) and inspected in headless Chromium at both exact `360×640` (`180×320` internal buffer) and `420×820` mobile portrait viewports across Title Carousel, Setup/Voltage Tier selection, Duel 1 HUD (`Charge 3` + Deathblow letterbox), Bonfire Counter-Draft, Duel 7 Phase 3 (`High Voltage`), Victory, and Neon Dossier:
 - **0 console errors, 0 uncaught page errors.**
 - **Visual polish issues caught and fixed during playtest:**
-  1. Initial `MAX` and `+3` move button badges overlapped the built-in top-right beats-who icons -> relocated Ground `+N` and `phase_shift` `+2` badges to the empty top-left corner and upgraded the Hot button's top-left badge in-place to `+3!` on Charge 3.
-  2. Top Hot/Capacitor HUD text sat tight against the horizontal box border -> added 1px vertical padding (`h=12` / `h=11`) for crisp legibility.
-  3. Title Carousel subtitle still displayed the legacy copy -> updated `R.Text.neon.sub` to `OVERCLOCK · CAPACITOR DUELS`.
-- Rebuilt `index.html` and re-verified screenshots after fixes; all scenes render crisply with zero clipping or overlap.
+  1. Initial `MAX` and `+3` move button badges overlapped the built-in top-right beats-who icons and later clipped the `20×20` move icon / bled black text into the black badge border on blink -> compacted badges to `12×9` (`+N`) and `15×9` (`+3!`) at `x+4` with high-contrast crimson/white & violet/lime blink (zero icon overlap, zero border bleed).
+  2. Deathblow 6px letterbox (`S.bars`) sliced the top border of `drawArenaHud` on `180×320` -> shifted `drawArenaHud` dynamically to `L.arenaY + Math.max(4, Math.ceil(S.bars || 0) + 1)`.
+  3. On `180×320`, the floating diamond prism core was half-buried behind the Capacitor HUD rail -> clamped `coreBaseY` cleanly below the HUD (`Math.max(76, floorY - 108)`) and capped equalizer bars below the core.
+  4. Unlocked `880V` tier detail panel still showed the lock hint -> updated `amp_880.line` to an unlocked meltdown taunt; fixed missing apostrophe in `neon_ground_10`.
+- Rebuilt `index.html` and re-verified screenshots at both `360×640` and `420×820`; all scenes render crisply with zero clipping or overlap.
 
 ---
 
@@ -196,5 +197,5 @@ Served `index.html` locally via `node tools/serve.js` (`http://localhost:4173/in
 - `src/scenes/duel.js` — Added optional, rival-agnostic presentation hooks (`pr.updateBgOpts`, `pr.onPresent`, `pr.customHotHud`) and 4-bar tier pips (zero effect on Classic; preserves all `test_rules.js` anchors).
 - `tools/test_combat.js` — Added unit tests covering all 6 new Neon boons, Capacitor Ground Discharge / Overload Surge, `payoff()` pricing fidelity, and Tier 4 (`880V`) behavior.
 - `tools/playtest/play.js` & `tools/playtest/mirror.json` — Mirrored Neon `onPresent` float text (`ARC +1!`, `ARC MAX!`, `GROUND +N`, `GROUND SLAM!`, `OVERLOAD!`) in `present()` and refreshed the `src/scenes/duel.js:present` mirror pin (`72/72`).
-- `index.html` — Rebuilt self-contained offline bundle via `node tools/build.js` (`~700.5 KB`, well under the `2.5 MB` budget).
+- `index.html` — Rebuilt self-contained offline bundle via `node tools/build.js` (`~701.4 KB`, well under the `2.5 MB` budget).
 - `RIVAL_CHANGELOG.md` — This design manifesto, balance report, and changelog.

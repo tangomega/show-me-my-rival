@@ -570,7 +570,7 @@
       if (riposte) { S.fx.burst('spark', lx - dir * 20, cy - 4, 12); sfx('clang'); }
       else if (broke) { S.fx.burst('shard', lx - dir * 8, cy, 16); sfx('guard_break'); }
       else { S.fx.burst('spark', lx - dir * 6, cy, 8); sfx('hit'); }
-      if (res.hotWin) { S.fx.burst('volt', lx, cy - 6, 12); sfx('volt', { pitch: res.hotWin === 'p' ? 1.15 : 0.9 }); floatText('OVERCLOCK!', cx, cy - 36, 31); }
+      if (res.hotWin && !res.overload) { S.fx.burst('volt', lx, cy - 6, 12); sfx('volt', { pitch: res.hotWin === 'p' ? 1.15 : 0.9 }); floatText('OVERCLOCK!', cx, cy - 36, 31); }
       if (S.pr && typeof S.pr.onPresent === 'function') S.pr.onPresent(res, S, L, cx, cy, lx, floatText, sfx);
       if (dmg > 0) {
         S.fx.burst('blood', lx, cy + 2, fin ? 14 : 6, { dir: dir > 0 ? 0 : Math.PI });

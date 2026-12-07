@@ -374,15 +374,20 @@
         }
       }
 
-      // 2. Central Prism Equalizer Bars (7 vertical columns reacting to tempo, charge & tension)
+      // 2. Floating Diamond Prism Core in the upper window (clamped cleanly below Capacitor HUD on 180x320)
+      var coreBaseY = Math.max(76, floorY - 108);
+      var coreY = coreBaseY + Math.round(Math.sin(t * 2.4) * 2);
+
+      // 3. Central Prism Equalizer Bars (7 vertical columns reacting to tempo, charge & tension, capped below core)
       var eqBaseY = floorY - 16;
+      var eqCap = Math.max(24, Math.min(112, eqBaseY - (coreBaseY + 12)));
       var tempo = 3.2 + energy * 0.9;
       for (var bi = 0; bi < 7; bi++) {
         var bx = 73 + bi * 5;
         var wave = 0.5 + 0.5 * Math.sin(t * tempo + bi * 1.15);
         var maxH = 22 + charge * 11 + tension * 8 + (bossPhase >= 3 ? 18 : 0);
-        var bh = Math.max(4, Math.round((0.25 + 0.75 * wave) * maxH * (1 - gut * 0.7)));
-        if (bh > 112) bh = 112;
+        var bh = Math.max(4, Math.round((0.25 + 0.75 * wave) * Math.min(maxH, eqCap) * (1 - gut * 0.7)));
+        if (bh > eqCap) bh = eqCap;
         var topY = eqBaseY - bh;
         g.fillStyle = hex(bossPhase >= 3 ? 18 : (p2 ? 27 : 29));
         g.fillRect(bx, topY + 2, 3, Math.max(1, bh - 2));
@@ -392,8 +397,7 @@
         g.fillRect(bx, topY, 3, 2);
       }
 
-      // 3. Floating Diamond Prism Core in the upper window
-      var coreY = floorY - 112 + Math.round(Math.sin(t * 2.4) * 2);
+      // Draw Floating Diamond Prism Core over the equalizer housing
       var coreCol = bossPhase >= 3 ? ((Math.floor(t * 8) & 1) ? 19 : 31) : (charge >= 3 ? 23 : (p2 ? 31 : 28));
       g.fillStyle = hex(29);
       g.fillRect(86, coreY - 6, 8, 13);
@@ -451,10 +455,10 @@
       if (!dim && (charge >= 3 || tension >= 3 || bossPhase >= 2)) {
         var slot = Math.floor(t * 10);
         if ((h32(slot, 1, 7) % 3) === 0) {
-          drawBolt(g, 88, coreY, 10, floorY - 64 - (slot % 30), (slot & 1) ? 23 : 31, slot);
+          drawBolt(g, 85, coreY, 10, Math.max(66, coreY - 10 + (slot % 24)), (slot & 1) ? 23 : 31, slot);
         }
         if ((h32(slot, 2, 13) % 3) === 0) {
-          drawBolt(g, 92, coreY, 170, floorY - 64 - ((slot + 11) % 30), (slot & 1) ? 28 : 31, slot + 7);
+          drawBolt(g, 95, coreY, 170, Math.max(66, coreY - 8 + ((slot + 11) % 18)), (slot & 1) ? 28 : 31, slot + 7);
         }
       }
 
@@ -498,13 +502,14 @@
   }
 
   if (R.Audio && typeof R.Audio.registerMusic === 'function') {
-    // Duel 7 Phase 3 — HIGH VOLTAGE (144 BPM D-Phrygian/minor cyber-cathedral climax)
-    var HOLD = -99;
+    // Duel 7 Phase 3 — HIGH VOLTAGE (144 BPM D-Phrygian cyber-cathedral climax; strictly in {0,1,3,5,7,8,10})
+    var REST = -98;
     var P3_BASS = [0, 0, 12, 0, 1, 1, 13, 1, 3, 3, 15, 3, 7, 5, 3, 1];
     var P3_ARP = [0, 7, 12, 15, 12, 7, 3, 10, 0, 7, 12, 13, 15, 12, 10, 7];
+    var P3_ARP_B2 = [3, 7, 10, 15, 12, 10, 7, 3, 5, 8, 12, 15, 13, 12, 10, 7];
     var P3_LEAD = [
-      [12, 15, 13, 12, 10, HOLD, 12, 15, 17, 15, 13, 12, 10, 7, 10, 12],
-      [15, 17, 19, 17, 15, 13, 12, 10, 12, 13, 15, 17, 19, HOLD, 15, 12]
+      [12, REST, 13, REST, 10, REST, 12, REST, 17, REST, 13, REST, 10, REST, 12, REST],
+      [15, REST, 19, REST, 15, REST, 12, REST, 13, REST, 15, REST, 19, REST, 15, REST]
     ];
     R.Audio.registerMusic('neon_boss3', function (c, t, H) {
       var sd = 15 / 144, k,
@@ -539,7 +544,7 @@
         var bn = P3_BASS[(bi * 4 + (s >> 2)) & 15] + ((s & 1) ? 12 : 0);
         H.mnote(bass, H.D2 * H.st(bn), tt, sd * 0.82, (s & 1) ? 0.58 : 0.92, 0.003, 0.35);
 
-        var an = P3_ARP[s] + (bi === 2 ? 3 : bi === 3 ? 12 : 0);
+        var an = bi === 2 ? P3_ARP_B2[s] : (P3_ARP[s] + (bi === 3 ? 12 : 0));
         H.mnote(arp, H.D4 * H.st(an), tt, sd * 0.72, (s & 3) === 0 ? 0.72 : 0.48, 0.003, 0.22);
 
         if (!(s & 1)) {
@@ -597,7 +602,7 @@
           'System spike! You actually cashed a 3-Charge Overload on me!'
         ],
         neon_overload_r: [
-          'OVERLOAD! Three bars of lightning straight off the live wire!',
+          'Overload! Three bars of lightning straight off the live wire!',
           'Maximum Charge, maximum voltage! Feel the prism burn!',
           'Three bars full and you let me swing Hot? Lights out!'
         ],
@@ -643,7 +648,7 @@
           'Same signal twice? {rivalBoon} is my favorite counter-wire.'
         ],
         neon_bonfire_rival_pick_predictable: [
-          'Score {score}? You are broadcasting in HD. Hello, {rivalBoon}.',
+          'Score {score}? You are broadcasting loud and clear. Hello, {rivalBoon}.',
           'Your pattern is neon-bright. {rivalBoon} cashes it in.'
         ],
         neon_bonfire_rival_pick_trust: [
@@ -749,13 +754,17 @@
         if (E) { E.flash(31, 0.14); E.shake(3, 0.20); }
         S.fx.burst('prismArc', lx, cy - 6, 18);
         sfx('neon_overload', { pitch: res.overload === 'p' ? 1.1 : 0.92 });
-        floatText('OVERLOAD!', cx, cy - 44, 23, true);
+        floatText('OVERLOAD!', cx, cy - 38, 23, true);
+      } else if (res.winner && res.hotBefore && (res.winner === 'p' ? res.rm : res.pm) === res.hotBefore && (res.chargeAfter | 0) > (res.chargeBefore | 0)) {
+        S.fx.burst('prismArc', lx, cy - 4, 8);
+        sfx('neon_arc', { pitch: 1.0 });
+        floatText('PRIMED +1', cx, cy - 34, 28);
       }
     },
 
     drawArenaHud: function (g, duel, S, L) {
       if (!duel || !duel.hot) return;
-      var y = L.arenaY + 4, hb = duel.hotBonus | 0, ch = duel.charge | 0, fl = duel.chargeFloor | 0;
+      var y = L.arenaY + Math.max(4, Math.ceil(S.bars || 0) + 1), hb = duel.hotBonus | 0, ch = duel.charge | 0, fl = duel.chargeFloor | 0;
       var hotM = duel.hot, blink = (Math.floor(S.clock * 4) & 1);
       var frameCol = ch >= 3 ? (blink ? 23 : 31) : (blink ? 31 : 28);
 
@@ -807,24 +816,24 @@
       if (move === duel.hot) {
         drawCornerSparks(g, x + 2, y + 2 + off, w - 4, h - 4 - off, ch >= 3 ? (blink ? 23 : 31) : (blink ? 31 : 28));
         if (ch >= 3) {
-          // Upgrade top-left badge cleanly in-place to show Overload (+hb+1!) without touching top-right mini-icon
+          // High-contrast Overload badge at top-left (covers default +hb pill; bright text on dark fill, zero border bleed)
           var tot = hb + 1;
-          g.fillStyle = hex(1); g.fillRect(x + 5, y + 5 + off, 20, 9);
-          g.fillStyle = hex(blink ? 31 : 29); g.fillRect(x + 6, y + 6 + off, 18, 7);
-          R.Font.draw(g, '+' + (DIGIT[tot] || '3') + '!', x + 15, y + 6 + off, blink ? 1 : 23, OPT_C);
+          g.fillStyle = hex(1); g.fillRect(x + 4, y + 5 + off, 15, 9);
+          g.fillStyle = hex(blink ? 18 : 29); g.fillRect(x + 5, y + 6 + off, 13, 7);
+          R.Font.draw(g, '+' + (DIGIT[tot] || '3') + '!', x + 12, y + 6 + off, blink ? 23 : 31, OPT_C);
         }
       } else if (move === LOSES_TO[duel.hot] && ch > 0) {
-        // Ground Discharge lightning-rod badge at top-left (zero overlap with top-right beats-who icon)
-        g.fillStyle = hex(1); g.fillRect(x + 5, y + 5 + off, 15, 9);
-        g.fillStyle = hex(26); g.fillRect(x + 6, y + 6 + off, 13, 7);
-        R.Font.draw(g, '+' + (DIGIT[ch] || '1'), x + 12, y + 6 + off, ch >= 3 && blink ? 23 : 28, OPT_C);
+        // Compact Ground Discharge badge at top-left (x+4..16: stays 2px clear of 20x20 move icon at x+18)
+        g.fillStyle = hex(1); g.fillRect(x + 4, y + 5 + off, 12, 9);
+        g.fillStyle = hex(26); g.fillRect(x + 5, y + 6 + off, 10, 7);
+        R.Font.draw(g, '+' + (DIGIT[ch] || '1'), x + 10, y + 6 + off, ch >= 3 && blink ? 23 : 28, OPT_C);
         g.fillStyle = hex(ch >= 3 ? 31 : 28);
         g.fillRect(x + 4, y + h - 4, w - 8, 1);
       } else if (move === BEATS[duel.hot] && duel.p && duel.p.boons && duel.p.boons.indexOf('phase_shift') >= 0) {
-        // Phase Shift Cold-move badge at top-left
-        g.fillStyle = hex(1); g.fillRect(x + 5, y + 5 + off, 15, 9);
-        g.fillStyle = hex(29); g.fillRect(x + 6, y + 6 + off, 13, 7);
-        R.Font.draw(g, '+2', x + 12, y + 6 + off, 30, OPT_C);
+        // Compact Phase Shift Cold-move badge at top-left (x+4..16: zero icon overlap)
+        g.fillStyle = hex(1); g.fillRect(x + 4, y + 5 + off, 12, 9);
+        g.fillStyle = hex(29); g.fillRect(x + 5, y + 6 + off, 10, 7);
+        R.Font.draw(g, '+1', x + 10, y + 6 + off, 30, OPT_C);
       }
     },
 
@@ -854,7 +863,7 @@
       return [
         { name: (ta && ta.name) || a.label, lines: R.Font.wrap((ta && ta.rule) || '', 158) },
         { name: 'OVERCLOCK WIRE', lines: R.Font.wrap('Hot Move shifts to loser on win (rotates on clash). Hot win adds +1 Charge.', 158) },
-        { name: 'CAPACITOR (0-3)', lines: R.Font.wrap('Beat foe Hot Move to GROUND for +Charge dmg (3: +Fortify). Hot at 3: +1 Overload.', 158) }
+        { name: 'CAPACITOR (0-3)', lines: R.Font.wrap('Ground foe Hot for +Charge (0: +1, 3: +Fortify). Cold bleeds -1. Hot at 3: +1 Overload.', 158) }
       ];
     },
 

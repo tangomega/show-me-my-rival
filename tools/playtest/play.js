@@ -821,9 +821,10 @@ function present(res, pm, coin) {
   } else {
     const w = res.winner, ls = w === 'p' ? 'r' : 'p', dmg = ls === 'p' ? res.dmgP : res.dmgR;
     F.push(side(ls) + ' ' + (dmg > 0 ? '-' + dmg : '0'));
-    if (res.hotWin) F.push('OVERCLOCK!');
+    if (res.hotWin && !res.overload) F.push('OVERCLOCK!');
     if (res.groundWin && res.groundDmg > 0) F.push(res.groundDmg >= 3 ? 'GROUND SLAM!' : ('GROUND +' + (res.groundDmg | 0)));
     else if (res.overload) F.push('OVERLOAD!');
+    else if (res.winner && res.hotBefore && (res.winner === 'p' ? res.rm : res.pm) === res.hotBefore && (res.chargeAfter | 0) > (res.chargeBefore | 0)) F.push('PRIMED +1');
     if (hasEv(res.events, 'overkill')) F.push(ui('overkill', 'OVERKILL'));
     if (res.guardBreak === ls) F.push(ui('guardBroken', 'GUARD BROKEN'));
     head = (w === 'p' ? 'You win the exchange' : 'It wins the exchange') + ': ' + dmg + ' damage to ' + (w === 'p' ? 'it' : 'you') +

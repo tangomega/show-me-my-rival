@@ -868,7 +868,7 @@ T('tesla_coil', () => {
 T('phase_shift', () => {
   let d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['phase_shift']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 2 });
   let res = turn(d, 'F', 'G');
-  eq(res.dmgR, 4, 'phase_shift +2 on Cold win (2+2=4)'); eq(d.charge, 2, 'keeps Charge on Cold win'); ok(boonFired(res, 'phase_shift'), 'event');
+  eq(res.dmgR, 3, 'phase_shift +1 on Cold win (2+1=3)'); eq(d.charge, 2, 'keeps Charge on Cold win'); ok(boonFired(res, 'phase_shift'), 'event');
   d = C.newDuel({ n: 1, phase: 1, rival: 'neon', p: C.newFighter(20, 20, ['phase_shift']), r: C.newFighter(20, 20, []), hot: 'S', hotBonus: 1, startCharge: 2 });
   res = turn(d, 'S', 'F');
   eq(res.dmgR, 4, 'no bonus on Hot win (3+1=4)'); ok(!boonFired(res, 'phase_shift'), 'no event');
@@ -2302,9 +2302,14 @@ section('10. Neon High (Hot Move, Boons, Circuit & Prism)');
   eq(cr.groundWin, 'p', 'groundWin set');
   eq(dc.charge, 0, 'Ground Discharge empties capacitor');
   eq(dc.p.status.fortify, 1, 'Max-charge Ground Slam grants fortify 1');
-  // Tier 4 (880V Arc Reactor) starts with Charge 1
+  // Tier 4 (880V Arc Reactor) starts with Charge 1; Tuning Fork stacks to Charge 2 with Player Polarity
   const r4 = RUN.create(meta, { seed: 99, now: 1000, rival: 'neon', tier: 4, anyTier: true });
   eq(RUN.startDuel(r4).charge, 1, '880V starts duel 1 with Charge 1');
+  meta.unlocked.neon_first_win = true;
+  const r4tf = RUN.create(meta, { seed: 99, now: 1000, rival: 'neon', tier: 4, anyTier: true, relicId: 'relic_tuning_fork' });
+  const d4tf = RUN.startDuel(r4tf);
+  eq(d4tf.charge, 2, 'Tuning Fork stacks +1 Charge on 880V (1 -> 2)');
+  eq(d4tf.owner, 'p', 'Tuning Fork claims Player Polarity on 880V');
   console.log('  Neon High: Hot Move, Capacitor Ground/Overload, payoff, 12 boons + 1 relic, 4 Amp tiers, 3-phase Prism verified');
 })();
 

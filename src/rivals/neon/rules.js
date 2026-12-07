@@ -191,12 +191,12 @@
     },
     {
       id: 'phase_shift', name: 'Phase Shift', rarity: RA, who: 'player', tags: ['CHA', 'EXE'], unlock: 'neon_amp2_win',
-      desc: 'Win with the Cold move: +2 damage and keep Charge',
+      desc: 'Win with the Cold move: +1 damage and keep Charge',
       hooks: {
         outDamage: function (x) {
           if (x.duel && x.duel.hot && x.my !== x.duel.hot && x.their !== x.duel.hot) {
-            fire(x, 'phase_shift', { n: 2 });
-            return x.dmg + 2;
+            fire(x, 'phase_shift', { n: 1 });
+            return x.dmg + 1;
           }
           return x.dmg;
         }
@@ -218,12 +218,12 @@
     {
       id: 'relic_tuning_fork', name: 'Tuning Fork', rarity: RA, who: 'player', tags: ['TEN'], unlock: 'neon_first_win',
       relic: true,
-      desc: 'Start duels at Charge 1. First Hot win: +1 dmg, heal 1',
+      desc: 'Start +1 Charge (yours). First Hot win: +1 dmg, heal 1',
       hooks: {
         duelStart: function (x) {
           x.self.counters.relic_tuning_fork = 0;
-          if (x.duel && (x.duel.charge | 0) < 1) {
-            x.duel.charge = 1;
+          if (x.duel) {
+            x.duel.charge = Math.min(3, (x.duel.charge | 0) + 1);
             x.duel.owner = x.side;
             fire(x, 'relic_tuning_fork');
           }
@@ -250,7 +250,7 @@
     { id: 'neon_first_win', type: 'mask', ref: 'neon', name: 'Neon Visor', how: 'Beat Neon High.', check: function (m) { return !!(m.neon && m.neon.wins >= 1); } },
     { id: 'neon_first_win', type: 'arena', ref: 'neon_nave', name: 'Neon Nave', how: 'Beat Neon High.', check: function (m) { return !!(m.neon && m.neon.wins >= 1); } },
     { id: 'neon_amp2_win', type: 'boon', ref: 'phase_shift', name: 'Phase Shift', how: 'Beat Neon High at 220V or higher.', check: function (m) { return !!(m.neon && m.neon.bestAmp >= 2); } },
-    { id: 'neon_ground_10', type: 'boon', ref: 'tesla_coil', name: 'Tesla Coil', how: 'Ground 10 of Neon Highs Hot Moves.', check: function (m) { return !!(m.neon && m.neon.grounds >= 10); } }
+    { id: 'neon_ground_10', type: 'boon', ref: 'tesla_coil', name: 'Tesla Coil', how: "Ground 10 of Neon High's Hot Moves.", check: function (m) { return !!(m.neon && m.neon.grounds >= 10); } }
   ];
 
   function num(v, d) { return typeof v === 'number' && v === v && isFinite(v) ? v : d; }
@@ -305,7 +305,7 @@
       },
       unlock: {
         neon_amp2_win: { name: 'Overdriven', how: 'Defeat Neon High at 220V or higher.' },
-        neon_ground_10: { name: 'Lightning Rod', how: 'Ground 10 of Neon Highs Hot Moves.' }
+        neon_ground_10: { name: 'Lightning Rod', how: "Ground 10 of Neon High's Hot Moves." }
       },
       rules: {
         neon_showman: { name: 'THE SHOWMAN', line: 'Hot +1 & Focus. Ground it to discharge.' },
@@ -333,7 +333,7 @@
       R.Text.neon.amps.amp_880 = {
         name: '880V · Arc Reactor',
         rule: 'Start Charge 1 (1+ late). Calls d4, +1 HP d4, -1 heal.',
-        line: 'Maximum meltdown. Beat 440V to unlock this circuit.'
+        line: 'Maximum meltdown. Live reactor, no mercy. Let it burn.'
       };
       R.Text.neon.ampLocked4 = 'Beat 440V High Voltage to unlock 880V.';
       R.Text.neon.ampUnlocked4 = '880V Arc Reactor is live!';
