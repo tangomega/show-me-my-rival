@@ -37,9 +37,10 @@
   var list = [];
   var byId = {};
 
-  function def(id, name, rarity, who, tags, unlock, desc, active, hooks, relic) {
+  function def(id, name, rarity, who, tags, unlock, desc, active, hooks, relic, rival) {
     var b = {
       id: id, name: name, desc: desc, rarity: rarity, who: who, relic: !!relic,
+      rival: rival || null,
       tags: tags, unlock: unlock || null, active: active || null, hooks: hooks || {}
     };
     list.push(b);
@@ -413,9 +414,20 @@
       }
     }, true);
 
+  function register(spec, rivalId) {
+    if (!spec || !spec.id) return null;
+    if (byId[spec.id]) return byId[spec.id];
+    def(spec.id, spec.name, spec.rarity || C, spec.who || 'both', spec.tags || ['TEN'],
+      spec.unlock || null, spec.desc || '', spec.active || null, spec.hooks || {},
+      !!spec.relic, rivalId || spec.rival || null);
+    return byId[spec.id];
+  }
+
   R.Boons = {
     list: list,
     byId: byId,
+    register: register,
+    helpers: { fire: fire, low: low, prev: prev, cappedHeal: cappedHeal, intel: intel },
     TAGS: ['RIP', 'TEN', 'BLD', 'TRK', 'GMB', 'INF', 'CHA', 'EXE'],
     isLow: low
   };

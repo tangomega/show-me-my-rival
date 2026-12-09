@@ -73,18 +73,22 @@
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
       var last = G.last || {}, T = R.Text || {}, i, fm;
+      var rId = last.rival || 'classic', rv = R.Rivals ? R.Rivals.get(rId) : { isClassic: true }, pr = R.Rivals ? R.Rivals.getPres(rId) : null;
       var score = Math.max(0, Math.min(100, Math.round(last.score || 0)));
+      var td = !rv.isClassic && R.Run && R.Run.tierDef ? R.Run.tierDef(rv, last.tier || last.amp || 1) : null;
       fm = last.finishingMove && T.move ? T.move(last.finishingMove) : '';
       S = {
         clock: 0, skip: false, done: false, leaving: false, firstText: -1, firstWin: !!last.firstWin,
+        maskSprite: (pr && pr.maskSprite) || 'title_mask',
+        ambFx: (pr && pr.deathFx) || 'ash',
         top: 0, bottom: 320, floorY: 100, maskY: 40, panelY: 0, panelH: 0, reelY: 0,
-        head: 0, title: K.ui('victory', 'THE MASK FALLS'),
+        head: 0, title: (pr && pr.victoryTitle) || K.ui('victory', 'THE MASK FALLS'),
         line: K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '',
         lineN: 0, typer: K.typer(160, 3), panel: false,
-        rows: [], rowN: 0, boons: [], boonLabel: 'BOONS',
+        rows: [], rowN: 0, boons: [], boonLabel: !rv.isClassic && td ? (rv.shortName || rv.name) + ' ' + td.label : 'BOONS',
         reel: K.reel(last.unlocks || []),
         prompt: last.firstWin ? K.ui('tapToContinue', 'TAP TO CONTINUE') : K.ui('tapToRise', 'TAP TO RISE'),
-        fx: R.FX.create(120), bgOpts: { arena: 'pale_dawn', floorY: 0, variant: 7, gutter: 1, phase2: false },
+        fx: R.FX.create(120), bgOpts: { arena: (pr && pr.victoryArena) || 'pale_dawn', floorY: 0, variant: 7, gutter: 1, phase2: false },
         credArgs: { from: 'victory' }
       };
       S.lineN = K.wrap(S.line, 160, 3).length;
@@ -95,7 +99,7 @@
       for (i = 0; last.boons && i < last.boons.length && i < 8; i++) S.boons.push(K.boonInfo(last.boons[i], 48));
       if (!S.boons.length) S.rows.push({ label: 'BOONS', value: 'NONE' });
       layout();
-      S.fx.ambient('ash', 5);
+      S.fx.ambient(S.ambFx, 5);
       K.music(null, 1.5);
       E.co(function* () { yield* flow(); });
     },
@@ -114,7 +118,7 @@
       var i, y, lines, level;
       S.bgOpts.floorY = S.floorY;
       R.Art.bg(g, 'cathedral', S.clock, S.bgOpts);
-      R.Art.sprite(g, 'title_mask', 58, S.maskY);
+      R.Art.sprite(g, S.maskSprite, 58, S.maskY);
       S.fx.draw(g);
 
       if (S.head > 0) {

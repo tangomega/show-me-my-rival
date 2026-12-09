@@ -23,23 +23,33 @@ for (let i = 0; i < argv.length; i++) {
 }
 
 // Build order is the contract in INTERFACES.md.
-const ORDER = [
-  'core/rng.js', 'core/save.js',
+const ORDER_PRE = [
+  'core/rng.js', 'core/rivals.js', 'core/save.js',
   'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/icons.js', 'art/backgrounds.js', 'art/ui.js', 'art/fx.js',
   'audio/audio.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js',
   'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/run.js',
-  'core/engine.js'
+  'game/boons.js', 'game/combat.js', 'game/run.js'
 ];
+const ORDER_POST = ['core/engine.js'];
 
+function rivalFiles(kind) {
+  const dir = path.join(src, 'rivals');
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const id of fs.readdirSync(dir).sort()) {
+    const p = path.join(dir, id, kind + '.js');
+    if (fs.existsSync(p)) out.push('rivals/' + id + '/' + kind + '.js');
+  }
+  return out;
+}
 function sceneFiles() {
   const dir = path.join(src, 'scenes');
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 }
 
-const files = ORDER.concat(sceneFiles(), ['main.js']);
+const files = ORDER_PRE.concat(rivalFiles('rules'), ORDER_POST, sceneFiles(), rivalFiles('present'), ['main.js']);
 const parts = [];
 const missing = [];
 for (const rel of files) {

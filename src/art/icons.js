@@ -476,6 +476,22 @@
       '...aaabbb...',
       '....bbbb....'
     ],
+    mask_neon: [
+      '...uuuuuu...',
+      '..utqvqttu..',
+      '.utqqvvqqtu.',
+      '.tqqqqqqqqt.',
+      '.t1ssssss1t.',
+      '.t1sn11ns1t.',
+      '.tqqqqqqqqt.',
+      '.tqqqssqqqt.',
+      '.tvqqqqqqvt.',
+      '.tvvvqqvvvt.',
+      '.tqvqvvqvqt.',
+      '..tqttttqt..',
+      '...tttttt...',
+      '....qqqq....'
+    ],
 
     // ---- bonfire: the Ashen, seated, sword across the knees (faces right, toward the fire) -------
     bonfire_player: [
@@ -838,6 +854,20 @@
     for (i = 0; i < SMILE_WIDER.length; i++) Pix.set(img, SMILE_WIDER[i][0], SMILE_WIDER[i][1], SMILE_WIDER[i][2]);
     IMG['title_mask#1'] = img;
 
+    // Neon High title mask (64x64) and seated bonfire figure: ultraviolet/teal visor with cyan eyes and witchfire grin
+    var NEON_MASK = { 10: 27, 11: 26, 12: 29, 9: 28, 8: 28, 18: 31, 17: 30, 19: 31, 16: 29, 13: 29, 14: 29, 15: 2 };
+    img = Pix.remapped(IMG.title_mask, NEON_MASK);
+    // glowing cyan visor slit across the eye sockets + white-hot pupils
+    Pix.fill(img, 14, 25, 36, 4, 1);
+    Pix.fill(img, 16, 26, 12, 2, 28); Pix.fill(img, 36, 26, 12, 2, 28);
+    Pix.fill(img, 19, 26, 5, 2, 23); Pix.fill(img, 40, 26, 5, 2, 23);
+    // prism diamond crest on the brow
+    Pix.fill(img, 31, 10, 2, 8, 30); Pix.fill(img, 30, 12, 4, 4, 31); Pix.fill(img, 31, 13, 2, 2, 23);
+    // violet rim accents on cheeks
+    Pix.fill(img, 11, 16, 2, 22, 30); Pix.fill(img, 51, 16, 2, 22, 30);
+    IMG.title_mask_neon = img;
+    IMG.bonfire_neon = Pix.remapped(IMG.bonfire_rival, { 16: 29, 17: 29, 18: 30, 19: 28, 10: 27, 11: 26, 12: 29, 24: 27, 25: 28, 9: 31 });
+
     // logo: 120x38. "SHOW ME MY" (ash) over "RIVAL" (bone) over a blood underline that drips once.
     img = Pix.make(120, 38);
     var words = ['SHOW', 'ME', 'MY'], w = 0, g;
@@ -968,9 +998,16 @@
 
   function warm() { for (var k in IMG) canvasOf(k); }
 
+  function registerSprite(name, gridOrImg) {
+    if (!name || !gridOrImg) return;
+    IMG[name] = Array.isArray(gridOrImg) ? Pix.parse(gridOrImg) : gridOrImg;
+    delete CV[name];
+  }
+
   R.Art = R.Art || {};
   R.Art.sprite = sprite;
   R.Art.sigil = sigil;
+  R.Art.registerSprite = registerSprite;
   R.Art.spriteImg = function (name) { return IMG[name] || null; };      // indexed source (tools, other art modules)
   R.Art.spriteNames = function () { return Object.keys(IMG); };
   R.Art.inits = R.Art.inits || [];

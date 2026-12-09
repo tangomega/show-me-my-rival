@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const SIZE_LIMIT = 700000;            // bytes: FAIL above this
-const SIZE_WARN = 650000;             // bytes: WARN above this
+const SIZE_LIMIT = 2500000;           // bytes: FAIL above this (multi-rival Arena showcase budget)
+const SIZE_WARN = 2000000;            // bytes: WARN above this
 const CREDIT = 'Developed by tangoSHELL \u00b7 2026';
 
 function sha(s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); }
