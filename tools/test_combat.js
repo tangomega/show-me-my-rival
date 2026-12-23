@@ -5,6 +5,7 @@ const src = path.join(__dirname, '..', 'src');
 require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
+require(path.join(src, 'game', 'altar.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 require(path.join(src, 'ai', 'brain.js'));            // only section 5b seals with the real brain
@@ -121,10 +122,11 @@ section('0. Boon table sanity');
   eq(Object.keys(ids).length, 23, 'unlock conditions');
   console.log('  36 boons (14C/14U/8R, 21 both / 6 rival / 9 player, 20 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
-  eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,8,8,9,10,9', 'duel HP table');
-  eq(RUN.DUELS.phase2.rivalHp, 7, 'phase 2 HP');
+  eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,8,8,9,10,8', 'duel HP table');
+  eq(RUN.DUELS.phase2.rivalHp, 8, 'act II HP');
+  eq(RUN.BOSSES[0].phases.map(p => p.hp === undefined ? '-' : p.hp).join(','), '-,-,6,11', 'acts III and IV give their own HP');
   eq(RUN.HEAL, 6, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
-  eq(RUN.PHASE2_HEAL, 4, 'PHASE2_HEAL');
+  eq(RUN.PHASE2_HEAL, 9, 'PHASE2_HEAL (the finisher G)');
 })();
 
 // ================================================================== 1. core rules
@@ -1209,7 +1211,7 @@ section('4b. Run, draft, memory and unlock checks');
     d = RUN.startDuel(run);
     eq(d.r.boons.filter(id => B.byId[id].who !== 'scar').length, n - 1, 'rival boons in duel ' + n);
     eq(d.r.maxHp, RUN.DUELS[n].rivalHp, 'rival HP duel ' + n);
-    for (let t = 0; t < 5; t++) { C.beginTurn(d); RUN.record(run, m, C.resolve(d, 'F', 'F'), { pred: { S: 0.3, G: 0.3, F: 0.4 }, honest: false }); }
+    for (let t = 0; t < 5; t++) { if (d.altar) d.altar.poise = { p: 0, r: 0 }; C.beginTurn(d); RUN.record(run, m, C.resolve(d, 'F', 'F'), { pred: { S: 0.3, G: 0.3, F: 0.4 }, honest: false }); }
     d.tension = 3; d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; d.r.status.sealed.F = 0; d.p.status.sealed.S = 0;
     C.beginTurn(d); const res = C.resolve(d, 'S', 'F', { unchecked: true });
     RUN.record(run, m, res, { pred: { S: 0.1, G: 0.5, F: 0.4 }, honest: false });
@@ -1220,10 +1222,16 @@ section('4b. Run, draft, memory and unlock checks');
   eq(run.stage, 'duel', 'duel 7 phase 1 won: waiting for startPhase2');
   run.duel.p.hp = 5; run.duel.p.status.bleed = 2; run.duel.p.status.guardBroken = 1;
   d = RUN.startPhase2(run);
-  ok(d.phase === 2 && d.tension === 1 && d.r.hp === RUN.DUELS.phase2.rivalHp, 'phase 2 duel');
+  ok(d.phase === 2 && d.tension === 0 && d.altar.act === 2 && d.r.hp === RUN.DUELS.phase2.rivalHp, 'phase 2 duel');
   eq(d.p.hp, Math.min(RUN.PLAYER_MAX_HP, 5 + RUN.PHASE2_HEAL), 'phase 2 heal (capped at max HP)'); ok(d.p.status.bleed === 0 && d.p.status.guardBroken === 0, 'statuses cleared');
   eq(d.r.boons.filter(id => B.byId[id].who !== 'scar').length, 6, 'rival keeps its boons');
   d.r.hp = 1; d.r.boons = []; C.beginTurn(d);
+  RUN.record(run, m, C.resolve(d, 'G', 'S'), null);
+  RUN.endDuel(run, m, 'p', null);
+  eq(run.stage, 'duel', 'act II won: two to go');
+  RUN.nextPhase(run); run.duel.over = 'p'; RUN.endDuel(run, m, 'p', null);
+  d = RUN.nextPhase(run); eq(run.phase, 4, 'act IV');
+  d.r.hp = 1; d.r.boons = []; d.p.status.sealed.G = 0; C.beginTurn(d);
   RUN.record(run, m, C.resolve(d, 'G', 'S'), null);
   RUN.endDuel(run, m, 'p', null);
   eq(run.stage, 'won', 'stage won');
@@ -1243,52 +1251,40 @@ section('4b. Run, draft, memory and unlock checks');
 section('4d. Faces: every boss walks its phases with the rules its table gives');
 {
   const BO = RUN.BOSSES, D = RUN.DUELS;
-  eq(BO.map(b => b.id).join(','), 'unmasked,three_faced,hours,reflection', 'the four faces');
-  eq(BO.map(b => b.phases.length).join(','), '2,3,4,3', 'phase counts');
+  eq(BO.map(b => b.id).join(','), 'unmasked,three_faced,hours,reflection', 'the four faces, in unlock order');
+  eq(BO.map(b => b.phases.length).join(','), '4,4,4,4', 'phase counts');
+  eq(RUN.repairMeta({}).bosses.max, 1, 'an old save has only The Unmasked');
+  eq(RUN.repairMeta({ bosses: { max: 99, wins: 7, last: 'nobody' } }).bosses.max, 4, 'a hand-edited boss record is clamped');
   eq(RUN.bossOf({}).id, 'unmasked', 'a run saved before the faces existed fights The Unmasked');
   eq(RUN.phaseCount({ boss: 'hours' }), 4, 'phaseCount reads the table');
   BO.forEach(b => b.phases.forEach((ph, i) => {
     (ph.innate || []).forEach(id => ok(B.byId[id] && B.byId[id].who !== 'player' && !B.byId[id].relic, b.id + ' phase ' + (i + 1) + ' lends a boon the Rival can hold: ' + id));
-    ok(i === 0 ? !ph.change : ['shatter', 'swap', 'bell'].indexOf(ph.change) >= 0, b.id + ' phase ' + (i + 1) + ' has a known way of arriving');
+    ok(i === 0 ? !ph.change : ['fall', 'cut', 'unmask'].indexOf(ph.change) >= 0, b.id + ' phase ' + (i + 1) + ' has a known way of arriving');
     ok(ph.floor === undefined || (ph.floor >= 0 && ph.floor <= 3), b.id + ' phase ' + (i + 1) + ' floor in range');
   }));
 
-  // which face a run meets: none until fight 6 is won, then the one its scars decide (R.Run.faceOf); opts.boss fixes it
+  // which face a run draws
   const m1 = allMeta();
-  eq(RUN.create(m1, { seed: 1, now: 1 }).boss, null, 'a new run has no face yet');
-  eq(RUN.create(m1, { seed: 1, now: 1, boss: 'hours' }).boss, 'hours', 'opts.boss fixes the face, no record needed');
-  eq(RUN.create(m1, { seed: 1, now: 1, boss: 'nobody' }).boss, null, 'an unknown opts.boss is ignored');
-  const upTo7 = (seed, boss) => {
-    const meta = allMeta(), run = RUN.create(meta, { seed: seed, now: 1, boss: boss }), rng = R.RNG.create(seed), seen = [];
-    for (let n = 1; n <= 6; n++) {
-      const d = RUN.startDuel(run);
-      while (!d.over) { d.p.hp = d.p.maxHp; C.beginTurn(d); if (d.over) break; const res = C.resolve(d, rng.pick(C.legal(d, 'p')), rng.pick(C.legal(d, 'r'))); RUN.record(run, meta, res, null); }
-      RUN.endDuel(run, meta, 'p', null);
-      seen.push(run.boss);
-      RUN.pick(run, run.offer.choices[0], meta);
-    }
-    return { run: run, seen: seen };
-  };
-  const faces = {}; let early = 0, off = 0, unstable = 0, moved = 0;
-  for (let i = 0; i < 60; i++) {
-    const a = upTo7(9000 + i), b = upTo7(9000 + i), c = upTo7(9000 + i, 'hours');
-    faces[a.run.boss] = 1;
-    if (a.seen.slice(0, 5).some(x => x !== null)) early++;
-    if (a.seen[5] !== RUN.faceOf(a.run) || RUN.bossIndex(a.run.boss) < 0) off++;
-    if (a.run.boss !== b.run.boss) unstable++;
-    if (c.run.boss !== 'hours') moved++;
-  }
-  eq(early, 0, 'no face is decided before fight 6 is won');
-  eq(off, 0, 'the sixth win decides the face by R.Run.faceOf');
-  eq(unstable, 0, 'the same fights give the same face');
-  eq(moved, 0, 'a face fixed by opts.boss stays');
-  ok(Object.keys(faces).length >= 3, 'different fights give different faces: ' + Object.keys(faces).join(','));
+  eq(RUN.create(m1, { seed: 1, now: 1 }).boss, 'unmasked', 'with one face earned every run is The Unmasked');
+  eq(RUN.create(m1, { seed: 1, now: 1, boss: 'hours' }).boss, 'unmasked', 'an unearned face cannot be asked for');
+  eq(RUN.create(m1, { seed: 1, now: 1, boss: 'hours', anyBoss: true }).boss, 'hours', 'anyBoss (the sim) can');
+  const m4 = allMeta(); m4.bosses.max = 4;
+  const seen = {}; let prev = null, repeats = 0;
+  for (let i = 0; i < 400; i++) { const r = RUN.create(m4, { seed: 9000 + i, now: 1 }); seen[r.boss] = (seen[r.boss] || 0) + 1; if (r.boss === prev) repeats++; prev = r.boss; }
+  eq(Object.keys(seen).length, 4, 'all four faces appear once earned');
+  eq(repeats, 0, 'the same face never comes twice in a row');
+  ok(Object.keys(seen).every(k => seen[k] > 60), 'the draw is roughly even: ' + JSON.stringify(seen));
+  const m2 = allMeta(); m2.bosses.max = 2; let alt = 0, last2 = null;
+  for (let i = 0; i < 20; i++) { const r = RUN.create(m2, { seed: 70 + i, now: 1 }); if (r.boss !== last2) alt++; last2 = r.boss; }
+  eq(alt, 20, 'with two faces earned they alternate');
+  const ma = allMeta(), mb = allMeta(); ma.bosses.max = mb.bosses.max = 4; ma.bosses.last = mb.bosses.last = 'hours';
+  eq(RUN.create(ma, { seed: 5, now: 1 }).boss, RUN.create(mb, { seed: 5, now: 1 }).boss, 'the draw depends only on the seed and the record');
 
   // walk every face
   BO.forEach(b => {
     {
       const meta = allMeta();
-      const run = RUN.create(meta, { seed: 31, now: 1.7e12, boss: b.id });
+      const run = RUN.create(meta, { seed: 31, now: 1.7e12, boss: b.id, anyBoss: true });
       run.pBoons.push('resonance', 'cornered', 'truth_candle');            // two it can copy, one active it cannot
       run.duelN = 7;
       let d = RUN.startDuel(run), hp = 12;
@@ -1320,6 +1316,7 @@ section('4d. Faces: every boss walks its phases with the rules its table gives')
           eq(run.stage, 'duel', tag + 'phase ' + k + ' won: the run goes on');
           const next = b.phases[k], heal = next.heal !== undefined ? next.heal : RUN.PHASE2_HEAL;
           d = RUN.nextPhase(run);
+          eq(d.p.status.fortify, heal > 0 ? 0 : R.Altar.TUNE.FORTIFY, tag + 'no heal to give: fortify entering phase ' + (k + 1));
           eq(d.p.hp, hp + heal, tag + 'heal entering phase ' + (k + 1));
           eq(d.pendingEvents.filter(e => e.t === 'heal').length, heal > 0 ? 1 : 0, tag + 'heal event entering phase ' + (k + 1));
           eq(d.p.moves.length, 0, tag + 'the player starts phase ' + (k + 1) + ' with a clean record');
@@ -1328,7 +1325,7 @@ section('4d. Faces: every boss walks its phases with the rules its table gives')
       ok(RUN.finish(run, meta, 1.7e12).firstWin, tag + 'finish');
       eq(meta.bosses.wins[b.id], 1, tag + 'the win is counted for this face');
       // a save in the middle of a phase survives a round trip and resumes in the same phase
-      const again = RUN.create(meta, { seed: 32, now: 1.7e12, boss: b.id });
+      const again = RUN.create(meta, { seed: 32, now: 1.7e12, boss: b.id, anyBoss: true });
       again.duelN = 7; RUN.startDuel(again); again.duel.over = 'p'; RUN.endDuel(again, meta, 'p', null); RUN.nextPhase(again);
       const copy = JSON.parse(JSON.stringify(again));
       eq(copy.duel.phase, 2, tag + 'phase survives a save');
@@ -1337,12 +1334,16 @@ section('4d. Faces: every boss walks its phases with the rules its table gives')
     }
   });
 
-  // wins are counted per face; nothing is earned
+  // earning faces: only beating the newest earned face earns the next
   const me = allMeta();
-  const beat = (id) => { const run = RUN.create(me, { seed: 3, now: 1.7e12, boss: id }); run.stage = 'won'; run.duelN = 7; run.phase = RUN.phaseCount(run); return RUN.finish(run, me, 1.7e12); };
-  const fb = beat('unmasked'); beat('unmasked'); beat('hours');
-  ok(!('face' in fb) && !('light' in fb), 'finish() earns no face and no light: ' + Object.keys(fb).join(','));
-  eq(JSON.stringify(me.bosses), JSON.stringify({ wins: { unmasked: 2, hours: 1 } }), 'wins are counted per face');
+  const beat = (id) => { const run = RUN.create(me, { seed: 3, now: 1.7e12, boss: id, anyBoss: true }); run.stage = 'won'; run.duelN = 7; run.phase = RUN.phaseCount(run); return RUN.finish(run, me, 1.7e12); };
+  eq(beat('unmasked').face, 'three_faced', 'beating The Unmasked earns The Three-Faced');
+  eq(beat('unmasked').face, null, 'beating an older face again earns nothing');
+  eq(beat('three_faced').face, 'hours', 'then The Hours');
+  eq(beat('hours').face, 'reflection', 'then The Reflection');
+  eq(beat('reflection').face, null, 'there is no fifth face');
+  eq(me.bosses.max, 4, 'all four earned');
+  eq(me.bosses.wins.unmasked, 2, 'wins are counted per face');
   // an older fight shape still works: a duel object with no rules on it behaves as it used to
   const legacy = mk([], [], { n: 7, phase: 2 }); delete legacy.floor; delete legacy.calls;
   eq(C.floorOf(legacy), 1, 'a phase-2 duel saved before the faces keeps its floor');
@@ -1366,7 +1367,7 @@ section('4d. Faces: every boss walks its phases with the rules its table gives')
 section('4e. Never-losing turns by source: 500 random reachable states per face phase');
 {
   const LOSES_TO = R.LOSES_TO;
-  const SOURCES = ['guard_break_r', 'guard_break_p', 'seal', 'fortify2', 'save', 'floor3', 'called', 'mimic', 'other'];
+  const SOURCES = ['guard_break_r', 'guard_break_p', 'seal', 'theft', 'fortify2', 'save', 'floor3', 'called', 'mimic', 'other'];
   // A cell can repeat when it lasts 3+ turns, whatever its source: a phase rule (left Infinity), a seal or a
   // guard break with 3+ turns left, or a save that can fire again. Designed sources last 1-2 turns.
   const repeats = c => c.left >= 3;
@@ -1382,7 +1383,13 @@ section('4e. Never-losing turns by source: 500 random reachable states per face 
           let tag, left;
           if (o === 'G' && sY.guardBroken > 0) { tag = 'guard_break_' + Y; left = sY.guardBroken; }
           else if (sY.sealed[o] > 0) { left = sY.sealed[o]; tag = left <= 2 ? 'seal' : 'other'; }
-          else { tag = ruleTag(d); left = Infinity; }
+          else if (d.altar && d.altar.stolen && [R.Altar.denied(d, Y)].indexOf(o) >= 0) {
+            // Act III: the answer to this move is the one he holds. Designed only because the foe can end it at once: its
+            // clash with this very move must be legal and must give the stolen move back.
+            const c = C.clone(d); c.pendingEvents = []; c.p.hp = c.p.maxHp; c.r.hp = c.r.maxHp; c.altar.poise = { p: 0, r: 0 };
+            C.resolve(c, m, m, { unchecked: true });
+            tag = 'theft'; left = LY.indexOf(m) >= 0 && !c.altar.stolen ? 1 : Infinity;
+          } else { tag = ruleTag(d); left = Infinity; }
           out.push({ side: X, move: m, level: 'exchange', tag: tag, left: left });
           return;
         }
@@ -1435,7 +1442,7 @@ section('4e. Never-losing turns by source: 500 random reachable states per face 
       let n = 0, tries = 0, calledN = 0, brokenN = 0, sealN = 0, hpLow = 0;
       while (n < N && tries < N * 20) {
         tries++;
-        const run = RUN.create(meta, { seed: 1 + rng.int(1e9), now: 1.7e12, boss: b.id,
+        const run = RUN.create(meta, { seed: 1 + rng.int(1e9), now: 1.7e12, boss: b.id, anyBoss: true,
                                        relicId: rng.chance(0.6) ? rng.pick(relics) : null });
         // what six bonfires may have given each side by duel 7 (the Rival sometimes holds a seal boon)
         sub(pPool.filter(id => run.pBoons.indexOf(id) < 0 && run.rBoons.indexOf(id) < 0), rng.int(7)).forEach(id => run.pBoons.push(id));
@@ -1487,7 +1494,7 @@ section('4e. Never-losing turns by source: 500 random reachable states per face 
       const rule = cnt.floor3 + cnt.called + cnt.mimic + cnt.other;
       console.log('    ' + pad(b.id, 11) + ' p' + k + ' ' + pad(b.phases[k - 1].name, 15) + lpad(n, 4) + ' states (broken ' + lpad(brokenN, 3) + ', sealed ' + lpad(sealN, 3) +
                   ', called ' + lpad(calledN, 3) + ', hp<=4 ' + lpad(hpLow, 3) + ')   gb_r ' + lpad(cnt.guard_break_r, 3) + '  gb_p ' + lpad(cnt.guard_break_p, 3) +
-                  '  seal ' + lpad(cnt.seal, 3) + '  fortify2 ' + lpad(cnt.fortify2, 3) + '  save ' + lpad(cnt.save, 3) + '  rule-driven ' + rule);
+                  '  seal ' + lpad(cnt.seal, 3) + '  theft ' + lpad(cnt.theft, 3) + '  fortify2 ' + lpad(cnt.fortify2, 3) + '  save ' + lpad(cnt.save, 3) + '  rule-driven ' + rule);
     }
   });
   eq(shortRows, 0, 'every face phase reached ' + N + ' states');
@@ -1507,6 +1514,11 @@ section('4e. Never-losing turns by source: 500 random reachable states per face 
   gb3.r.status.guardBroken = 3;
   C.beginTurn(gb3);
   ok(neverLosing(gb3).some(c => c.side === 'p' && c.move === 'S' && c.tag === 'guard_break_r' && repeats(c)), 'negative control: a guard break with 3 turns left is flagged');
+  const th = C.newDuel({ n: 7, phase: 3, floor: 0, p: C.newFighter(12, 12, []), r: C.newFighter(7, 7, []), altar: R.Altar.make({ act: 3, stolen: 'S' }) });
+  C.beginTurn(th);
+  ok(neverLosing(th).some(c => c.side === 'r' && c.move === 'F' && c.tag === 'theft' && !repeats(c)), 'control: holding Strike, his Feint cannot be beaten, but a clash ends it');
+  R.Altar.TUNE.WRENCH = false;
+  try { ok(neverLosing(th).some(c => c.tag === 'theft' && repeats(c)), 'negative control: a theft no clash can end is flagged'); } finally { R.Altar.TUNE.WRENCH = true; }
   // saves: an unspent Last Candle at 1 HP is designed (once per run); a save that fires again must be flagged.
   // Two stand-in boons are registered in the in-memory table for this check only (combat looks hooks up by id).
   const saveDuel = ids => { const d = C.newDuel({ n: 7, phase: 2, floor: 1, p: C.newFighter(12, 1, ids), r: C.newFighter(7, 7, []) }); C.beginTurn(d); return neverLosing(d).filter(c => c.side === 'p' && c.tag === 'save'); };
@@ -1536,7 +1548,7 @@ section("4f. Liar's Coin: at most one stamp per final duel");
     const per = [];
     {
       const meta = allMeta();
-      const run = RUN.create(meta, { seed: 31, now: 1.7e12, boss: b.id, relicId: 'relic_liars_coin' });
+      const run = RUN.create(meta, { seed: 31, now: 1.7e12, boss: b.id, anyBoss: true, relicId: 'relic_liars_coin' });
       if (run.pBoons.indexOf('relic_liars_coin') < 0) run.pBoons.unshift('relic_liars_coin');
       run.duelN = 7;
       const rng = R.RNG.create(77);
@@ -1547,6 +1559,7 @@ section("4f. Liar's Coin: at most one stamp per final duel");
         let turns = 0;
         phaseWalks++;
         for (let t = 0; t < TURNS && !d.over; t++) {
+          if (d.altar) d.altar.poise = { p: 0, r: 0 };
           d.p.hp = 99; d.r.hp = 99;                 // above any one exchange: the walk lives through TURNS turns of every phase
           const evs = C.beginTurn(d);
           if (d.over) break;
@@ -1583,7 +1596,7 @@ section("4f. Liar's Coin: at most one stamp per final duel");
 // old-shape duel-7 rebuild (startPhase with opts.rebuild: no second phase heal).
 section('4g. Save train 0: old progress kept, run.req, face and phase repair, the phase rebuild');
 {
-  const J = JSON.stringify;
+  const J = JSON.stringify, NB = RUN.BOSSES.length;
   // progress of older builds survives as stored, whatever it says
   for (const old of [{ max: 3, sel: 2, wins: [4, 1, 0, 1, 0, 0, 0, 0] }, { max: 9, sel: 9, hi: 9, wins: [1], winsX: { 9: 6 } }, { max: 'x' }, 7]) {
     const mv = rt(allMeta()); mv.vigil = rt(old); RUN.repairMeta(mv);
@@ -1591,43 +1604,71 @@ section('4g. Save train 0: old progress kept, run.req, face and phase repair, th
     eq(J(mv.vigil), J(old), 'a stored vigil is kept as stored through repair, a run and a win: ' + J(old));
     ok(!('stake' in rv), 'and a new run has no stake');
   }
-  let m = RUN.repairMeta({ bosses: { max: 5, hi: 5, wins: { hours: 2 }, last: 'hours' } });
-  eq(J(m.bosses), J({ max: 5, hi: 5, wins: { hours: 2 }, last: 'hours' }), 'stored bosses.max / hi / last are kept as stored');
-  eq(J(RUN.repairMeta({ bosses: { max: 2, wins: 7 } }).bosses), J({ max: 2, wins: {} }), 'a garbage bosses.wins is replaced, the rest kept');
-  eq(J(RUN.repairMeta({}).bosses), J({ wins: {} }), 'an empty meta gets bosses { wins }');
+  // bosses.hi
+  let m = RUN.repairMeta({ bosses: { max: 5, hi: 5 } });
+  ok(m.bosses.max === NB && m.bosses.hi === 5, 'bosses {max 5, hi 5}: max clamps to ' + NB + ', hi stays 5 (got ' + J(m.bosses) + ')');
+  m = RUN.repairMeta({ bosses: { max: 1, hi: 3, wins: {}, last: null } });
+  eq(m.bosses.max, 3, 'a max an older build lowered comes back from hi');
+  eq(RUN.repairMeta({ bosses: { max: 2, hi: 'x' } }).bosses.hi, 'x', 'a garbage hi is kept as stored (never dropped) and ignored');
+  eq(RUN.repairMeta({ bosses: { max: 2, hi: 'x' } }).bosses.max, 2, 'and does not raise max');
+  // a later build's face table: hi is read back in full once the table is longer (a scratch context)
+  {
+    const vm = require('vm'), ctx = vm.createContext({});
+    for (const f of ['core/rng.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js']) vm.runInContext(require('fs').readFileSync(path.join(src, f), 'utf8'), ctx);
+    const SR = vm.runInContext('RIVAL', ctx).Run;
+    SR.BOSSES.push({ id: 'scratch_face', name: 'Scratch', phases: [{ name: 'One' }, { name: 'Two', change: 'swap' }] });
+    eq(SR.repairMeta({ bosses: { max: 4, hi: 5 } }).bosses.max, 5, 'with a fifth face in the table, hi 5 earns it back');
+    const sm = SR.repairMeta({ bosses: { max: 4, hi: 4, wins: { reflection: 1 }, last: null } });
+    const sr = SR.create(sm, { seed: 1, now: 1 }); sr.stage = 'won'; sr.duelN = 7; sr.phase = 3; sr.boss = 'reflection';
+    SR.finish(sr, sm, 1);
+    ok(sm.bosses.max === 5 && sm.bosses.hi === 5, 'beating the newest face raises max and hi together: ' + J(sm.bosses));
+  }
   const mr = allMeta(); RUN.repairMeta(mr);
   const before = J(mr); RUN.repairMeta(mr);
-  eq(J(mr), before, 'repairMeta is idempotent');
-  ok(!('vigil' in mr) && !('max' in mr.bosses), 'a fresh meta has no candle or earned-face keys');
-  eq(RUN.RULES, 1, 'R.Run.RULES is 1');
+  eq(J(mr), before, 'repairMeta is idempotent and adds no shadow key by itself');
+  ok(!('hi' in mr.bosses) && !('vigil' in mr), 'a fresh meta has no shadow or candle keys');
+  // finish() writes hi when it raises max
+  const mf = allMeta(), rf = RUN.create(mf, { seed: 2, now: 1 });
+  rf.stage = 'won'; rf.duelN = 7; rf.phase = RUN.phaseCount(rf);
+  const ff = RUN.finish(rf, mf, 1);
+  ok(ff.face === 'three_faced' && mf.bosses.max === 2 && mf.bosses.hi === 2, 'the second face earned sets bosses.hi: ' + J(mf.bosses));
+  // create() never throws whatever max / hi say, and stamps run.req
+  let threw = 0, badFace = 0;
+  for (let mx = -5; mx <= 99; mx += 13) for (let hi = -5; hi <= 99; hi += 13) {
+    const mm = allMeta(); mm.bosses.max = mx; mm.bosses.hi = hi;
+    try { const r = RUN.create(mm, { seed: 100 + mx * 7 + hi, now: 1 }); if (RUN.bossIndex(r.boss) < 0 || RUN.bossIndex(r.boss) >= mm.bosses.max) badFace++; }
+    catch (e) { threw++; }
+  }
+  eq(threw, 0, 'R.Run.create never throws for bosses max and hi in -5..99');
+  eq(badFace, 0, 'and always draws an earned face');
+  eq(RUN.RULES, 1, 'R.Run.RULES is 1 (the seventh fight in four acts)');
   eq(RUN.create(allMeta(), { seed: 3, now: 1 }).req, RUN.RULES, 'a new run is stamped run.req = R.Run.RULES');
   eq(J([RUN.reqOf({}), RUN.reqOf({ req: 2.7 }), RUN.reqOf({ req: 'x' }), RUN.reqOf({ req: -1 }), RUN.reqOf(null)]), J([0, 2, 0, 0, 0]), 'reqOf reads a missing or garbage run.req as 0');
 
-  // repairRun: an unknown face is decided again from the scars at duel 7 (which restarts at phase 1), and is null
-  // before it. A missing face stays The Unmasked; a missing phase comes back from the duel; a stake is dropped.
-  const m3 = allMeta();
-  const base = RUN.create(m3, { seed: 41, now: 1, boss: 'hours' });
+  // repairRun: an unknown face is redrawn from the earned ones on the run's face stream; at duel 7 the final duel
+  // restarts at phase 1. A missing face stays The Unmasked; a missing phase comes back from the duel.
+  const m3 = allMeta(); m3.bosses.max = 3;
+  const base = RUN.create(m3, { seed: 41, now: 1, boss: 'hours', anyBoss: true });
   base.duelN = 7; RUN.startDuel(base); base.duel.over = 'p'; RUN.endDuel(base, m3, 'p', null); RUN.nextPhase(base); RUN.nextPhase(base);
   base.pending = { sealed: { move: 'S', tell: 'G', pred: { S: 0.3, G: 0.3, F: 0.4 } }, turn: base.duel.turn, n: 7, phase: 3, called: null };
   const r1 = rt(base); r1.boss = 'face_of_a_later_build';
   const mm1 = rt(m3), o1 = RUN.repairRun(r1, mm1);
-  ok(o1.redrawn && o1.restart && r1.boss === RUN.faceOf(r1) && RUN.bossIndex(r1.boss) >= 0, 'an unknown face at the altar is decided again from the scars: ' + r1.boss);
+  ok(o1.redrawn && o1.restart && RUN.bossIndex(r1.boss) >= 0 && RUN.bossIndex(r1.boss) < 3, 'an unknown face at the altar is redrawn from the earned faces: ' + r1.boss);
   ok(r1.phase === 1 && r1.duel === null && r1.pending === null, 'and the final duel restarts at phase 1 with no duel and no commit');
-  const r1b = rt(base); r1b.boss = 'face_of_a_later_build';
-  r1b.scars = [1, 2, 3, 4, 5, 6].map(n => ({ n: n, blow: 'F', won: { S: 0, G: 0, F: 3 }, used: { S: 0, G: 0, F: 3 }, turns: 5 }));
-  RUN.repairRun(r1b, rt(m3));
-  eq(r1b.boss, RUN.faceOf(r1b), 'six Feint scars decide it');
-  ok(r1b.boss !== r1.boss && r1b.scars.length === 6, 'differently from none (' + r1b.boss + ' / ' + r1.boss + ')');
+  eq(mm1.bosses.last, r1.boss, 'the redrawn face becomes bosses.last');
+  const r1b = rt(base); r1b.boss = 'face_of_a_later_build'; RUN.repairRun(r1b, rt(m3));
+  eq(r1b.boss, r1.boss, 'the redraw depends only on the run seed and the record');
   const r2 = rt(base); r2.duelN = 3; r2.phase = 1; r2.boss = 'face_of_a_later_build';
   const o2 = RUN.repairRun(r2, rt(m3));
-  ok(o2.redrawn && !o2.restart && r2.boss === null && r2.duel !== null && r2.pending !== null, 'before the final duel the face is open again and the duel and its commit stay');
+  ok(o2.redrawn && !o2.restart && r2.duel !== null && r2.pending !== null, 'before the final duel the redraw keeps the duel and its commit');
   const rs = rt(base); rs.stake = 5;
   const os = RUN.repairRun(rs, rt(m3));
   ok(!os.redrawn && !os.restart && !('stake' in rs) && J(rs) === J(base), 'a stored stake is dropped and nothing else changes');
   const r3 = rt(base); delete r3.boss;
+  r3.phase = 5;
   const o3 = RUN.repairRun(r3, rt(m3));
   ok(!o3.redrawn && r3.boss === undefined && RUN.bossOf(r3).id === 'unmasked', 'a run from before the faces stays The Unmasked (no redraw)');
-  ok(o3.restart && r3.phase === 1 && r3.duel === null, 'its phase 3 is past The Unmasked count: the final duel restarts');
+  ok(o3.restart && r3.phase === 1 && r3.duel === null, 'a phase past the face\'s count: the final duel restarts');
   const r4 = rt(base); r4.phase = 9;
   ok(RUN.repairRun(r4, rt(m3)).restart && r4.phase === 1 && r4.duel === null && r4.pending === null, 'a phase past the count restarts duel 7 at phase 1');
   const r5 = rt(base); delete r5.phase;
@@ -1792,7 +1833,8 @@ section('5b. Rival seals are never replaced at resolve (stand-in seals of 4 and 
     const rng = R.RNG.create(seed), grng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);   // the player's dice, G.rng
     const owned = RUN.relics(meta).map(b => b.id), now = 1.7e12 + seed * 1000;
     const run = RUN.create(meta, { seed: seed, relicId: owned.length && rng.chance(0.5) ? rng.pick(owned) : null, now: now,
-                                   boss: boss });
+                                   boss: boss, anyBoss: true,
+                                   law: rng.pick(R.Altar.LAWS).id, memory7: rng.pick([null, 'S', 'G', 'F']) });
     brain.beginRun({ days: run.daysAway || 0 });
     if (startPhase) {                          // straight into the final duel, with what six bonfires might have given
       const free = id => run.pBoons.indexOf(id) < 0 && run.rBoons.indexOf(id) < 0;
@@ -1817,7 +1859,8 @@ section('5b. Rival seals are never replaced at resolve (stand-in seals of 4 and 
         if (tut && tut.force) q.force = tut.force;
         if (duel.stance === 'none') q.noTell = true;
         if (duel.mimic) q.mimic = C.ctx(duel, 'r');
-        const sealed = brain.commit(q);
+        const sealed = duel.altar ? R.Altar.seal(duel, brain, q) : brain.commit(q);
+        if (duel.altar && !sealed.shown) q.noTell = true;            // a string's law may hide the stance
         if (q.force) seen.force++;
         if (q.noTell) seen.noTell++;
         if (q.force && q.noTell) seen.forceNoTell++;
@@ -1834,7 +1877,7 @@ section('5b. Rival seals are never replaced at resolve (stand-in seals of 4 and 
         }
         duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = coin;
         const res = sealResolve(duel, pm, sealed.move, BC, boss + ' seed ' + seed + ' duel ' + duel.n + '.' + duel.phase + ' turn ' + duel.turn + ' (' + (q.force ? 'force' : sealed.mode) + ')');
-        if (!tut || tut.observe) brain.observe(ctx, duel.stance === 'none' ? null : sealed.tell, pm, sealed.move);
+        if (!tut || tut.observe) brain.observe(ctx, q.noTell ? null : sealed.tell, pm, sealed.move, duel.altar ? legalP : undefined);
         RUN.record(run, meta, res, sealed);
         if (tut && tut.last) meta.seenTutorial = true;
         if (++turns > 200) throw new Error('duel over 200 turns');
@@ -1883,8 +1926,8 @@ section('5b. Rival seals are never replaced at resolve (stand-in seals of 4 and 
   eq(seen.sealedIllegal, 0, 'brain.commit sealed a move outside the legalR it was given');
   eq(BC.rival, 0, 'Rival coercions over ' + BC.seals + ' real-brain seals' + (BC.first ? ' (first: ' + BC.first + ')' : ''));
   eq(seen.forceNoTell, 0, 'a scripted (force) seal never has noTell');
-  ok(seen.force >= 3 && seen.noTell > 0 && seen.mimic > 0 && seen.called > 0 && hit === allPhases,
-     'coverage: force, noTell, mimic and Called Shot seals, every final-duel phase (' + hit + '/' + allPhases + ')');
+  ok(seen.force >= 3 && seen.noTell > 0 && seen.mimic > 0 && hit === allPhases,      // nothing turns the Called Shot on by itself: its rules are tested in section 1
+     'coverage: force, noTell and mimic seals, every final-duel phase (' + hit + '/' + allPhases + ')');
 })();
 
 // ================================================================== 6. dangerous combos

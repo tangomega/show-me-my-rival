@@ -206,7 +206,7 @@
 
   // Room ids are R.Trials' (fights 1 to 6). Without that module every run walks the same road and there are no doors.
   var ROAD = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
-  function roadIds() { return R.Trials && Array.isArray(R.Trials.ORDER) ? R.Trials.ORDER.slice(0, FIGHTS) : ROAD.slice(); }
+  function roadIds() { return R.Trials && Array.isArray(R.Trials.IDS) ? R.Trials.IDS.slice(0, FIGHTS) : ROAD.slice(); }
   function roomAt(run, n) { var l = run && Array.isArray(run.rooms) ? run.rooms : ROAD; return l[n - 1] || null; }
   // first: the classic order (the lesson needs the nave). Later runs start in any room; the doors order the rest.
   function road(rng, first) {

@@ -19,6 +19,8 @@
   var CLASH_KIND = { S: 'bind', G: 'standoff', F: 'masquerade' };
 
   function other(side) { return side === 'p' ? 'r' : 'p'; }
+  function altarOf(duel) { return duel.altar && R.Altar ? duel.altar : null; }   // the seventh fight's rules (game/altar.js)
+  function trialOf(duel) { return duel.trial && R.Trials ? duel.trial : null; }  // the rules of duels 1 to 6 (game/trials.js)
   function boonOf(id) { return R.Boons && R.Boons.byId[id]; }
   function isLow(f) { return f.hp <= Math.ceil(f.maxHp / 3); }
 
@@ -123,6 +125,11 @@
   function applyStatus(st, side, name, n, opts) {
     var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
     if (!(n > 0) || f.hp <= 0) return false;
+    // While the Rival holds a stolen move each side already has only two: no seal lands, and a broken guard strains instead.
+    if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {
+      if (name === 'guardBroken' && st.strain) st.strain[side] = 1;
+      return false;
+    }
     if (name === 'fortify' || name === 'focus') {
       cur = s[name];
       nv = opts && opts.max ? Math.max(cur, Math.min(STATUS_CAP, n)) : Math.min(STATUS_CAP, cur + n);
@@ -214,6 +221,7 @@
       st.ev.push({ t: 'saved', side: side, n: f.hp });
       return true;
     }
+    if (side === 'r' && trialOf(d) && R.Trials.rise(d, st.ev)) return true;       // the next ghost
     f.hp = 0;
     d.over = other(side);
     st.ev.push({ t: 'ko', side: side });
@@ -245,6 +253,8 @@
       begun: 0,
       tally: { lostP: 0, lostR: 0, bleedP: 0, bleedR: 0, healP: 0, healR: 0, bleedCounted: 0 }
     };
+    if (o.altar) duel.altar = o.altar;         // only in duel 7: every other duel keeps its shape
+    if (o.trial) duel.trial = o.trial;         // only in duels 1 to 6
     if (duel.phase === 1) {                    // phase 2 continues duel 7: no second duelStart
       var st = { duel: duel, ev: duel.pendingEvents, res: null, off: 0, brk: null, pre: null };
       runHooks('duelStart', duel.p, new X(st, 'p'));
@@ -255,9 +265,16 @@
 
   function legal(duel, side) {
     var s = duel[side].status, out = [];
+    if (trialOf(duel) && R.Trials.flurryDue(duel)) return ['S', 'G', 'F'];        // the bell mends guards and lifts seals
     if (s.sealed.S <= 0) out.push('S');
     if (s.guardBroken <= 0 && s.sealed.G <= 0) out.push('G');
     if (s.sealed.F <= 0) out.push('F');
+    var no = altarOf(duel) ? R.Altar.denied(duel, side) : null;
+    if (no) {                                  // the thief: seals and broken guards never add to a theft
+      out = [];
+      for (var i = 0; i < 3; i++) if (MOVES[i] !== no) out.push(MOVES[i]);
+      return out;
+    }
     if (out.length < 2) {                      // cannot happen through the rules; repair bad saves
       out = s.guardBroken > 0 ? ['S', 'F'] : ['S', 'G', 'F'];
     }
@@ -306,7 +323,9 @@
     if (!duel.over) {
       runHooks('turnStart', duel.p, new X(st, 'p'));
       runHooks('turnStart', duel.r, new X(st, 'r'));
+      if (altarOf(duel)) { var stolen = R.Altar.onTurn(duel); for (var i = 0; i < stolen.length; i++) ev.push(stolen[i]); }
     }
+    if (trialOf(duel)) R.Trials.onTurn(duel, ev);
     return ev;
   }
 
@@ -328,7 +347,7 @@
     var T = duel.tension;
     var intel = duel.intel || (duel.intel = newIntel());
     var st = {
-      duel: duel, ev: ev, res: res, off: 1,
+      duel: duel, ev: ev, res: res, off: 1, strain: { p: 0, r: 0 },
       brk: { p: null, r: null },
       pre: {
         p: { gb: P.status.guardBroken, sealed: { S: P.status.sealed.S, G: P.status.sealed.G, F: P.status.sealed.F } },
@@ -389,9 +408,14 @@
         ev.push({ t: 'called', side: 'r', move: called, result: 'hit', n: CALLED_BONUS });
       }
 
+      var hv = altarOf(duel) ? R.Altar.heavy(duel) : 0;       // the third blow of a string
+      if (hv > 0) { dmg += hv; ev.push({ t: 'heavy', side: w, n: hv }); }
+
       dmg += T;                                               // tension pips
       duel.tension = floorOf(duel);                           // Embers: back to the floor, not to 0
       if (T > 0) ev.push({ t: 'tension', n: duel.tension, from: T, spent: T });
+      var room = trialOf(duel) ? R.Trials.bonus(duel, w, wm, xl.my, T) : 0;
+      if (room) { dmg += room; ev.push({ t: 'room', side: w, n: room }); }
       if (T >= TENSION_MAX) { res.deathblow = true; ev.push({ t: 'deathblow', side: w }); }
 
       if (W.status.focus > 0) {                               // winner's focus
@@ -462,6 +486,8 @@
         }
       }
     }
+    if (altarOf(duel)) R.Altar.after(duel, res, st.strain);
+    if (trialOf(duel)) R.Trials.after(duel, res);
     res.guardBreak = res.brokenP > 0 ? 'p' : (res.brokenR > 0 ? 'r' : null);
     res.tensionAfter = duel.tension;
     res.over = duel.over;
@@ -506,6 +532,8 @@
         c.pendingEvents = [];
         r = doResolve(c, MOVES[j], MOVES[i]);
         v = r.dmgP - r.dmgR + r.healR - r.healP + BREAK_VALUE * (r.brokenP - r.brokenR);
+        if (r.poiseP !== undefined) v += R.Altar.TUNE.V_STRAIN * (r.poiseP - r.poiseR) + (c.altar.stolen ? R.Altar.TUNE.V_HOLD : 0);
+        if (trialOf(c)) v += R.Trials.value(duel.trial, c);
         if (c.over === 'r') v += LETHAL_VALUE;  // the cell kills the player
         if (c.over === 'p') v -= LETHAL_VALUE;  // the cell kills the Rival
         out[MOVES[i]][MOVES[j]] = v;

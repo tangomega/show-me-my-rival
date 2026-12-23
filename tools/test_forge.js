@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, B = R.Boons, F = R.Forge, RUN = R.Run;
 const MOVES = ['S', 'G', 'F'], BEATS = { S: 'F', G: 'S', F: 'G' }, LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
 const J = JSON.stringify, rt = o => JSON.parse(J(o));
@@ -23,6 +23,7 @@ const sealed = (tell, pred) => ({ move: 'S', tell: tell, honest: true, pred: pre
 // Wins fight n with the blow b ('B': it bleeds to death), on a run whose duelN is n. `pre` is called on the duel first.
 function winFight(run, meta, b, pre) {
   const d = RUN.startDuel(run);
+  d.trial = null;                                        // the rooms' own rules are tested elsewhere
   if (pre) pre(d);
   d.r.boons = []; d.p.boons = [];
   C.beginTurn(d);
@@ -98,9 +99,9 @@ for (const b of ['S', 'G', 'F', 'B']) {
 }
 {   // room and way
   const meta = RUN.defaultMeta(), run = newRun(null, meta);
-  winFight(run, meta, 'S', d => { d.trial = { id: 'moon', way: 'patient' }; });
-  eq([run.scars[0].room, run.scars[0].way], ['moon', 'patient'], 'room and way come from duel.trial');
-  eq(F.of(run).ways, { moon: 'patient' }, 'of().ways maps room to way');
+  winFight(run, meta, 'S', d => { d.trial = { id: 'moon', way: 'blind' }; });
+  eq([run.scars[0].room, run.scars[0].way], ['moon', 'blind'], 'room and way come from duel.trial');
+  eq(F.of(run).ways, { moon: 'blind' }, 'of().ways maps room to way');
 }
 
 // ------------------------------------------------------------------ 2. the charges
@@ -133,15 +134,15 @@ for (const m of MOVES) {
   const bled = n => { const d = fighterPair({ B: n }); d.r.status.bleed = 5; const hp = d.r.hp; for (let t = 0; t < 8; t++) { C.beginTurn(d); C.resolve(d, 'S', 'S'); d.tension = 0; } return hp - d.r.hp; };
   eq([bled(0), bled(1), bled(2)], [5, 4, 3], 'each Blood Scar closes one turn of bleeding');
 }
-{   // the charges of a fight: full again in the next one, kept spent between the phases of the seventh
-  const meta = RUN.defaultMeta(), run = newRun({ boss: 'hours' }, meta);
-  winSix(run, meta, 'SSSGGF'.split(''));
-  let d = RUN.startDuel(run);
-  eq([d.r.counters.scar_S, d.r.counters.scar_G, d.r.counters.scar_F, d.r.counters.scar_B], [3, 2, 1, undefined], 'the seventh fight is armed with all six');
-  C.beginTurn(d); d.r.hp = 1; d.r.counters.scar_S = 1; d.p.boons = [];
-  RUN.record(run, meta, C.resolve(d, 'S', 'F', { unchecked: true }), null);
-  RUN.endDuel(run, meta, 'p', null); d = RUN.nextPhase(run);
-  eq([d.phase, d.r.counters.scar_S, d.r.counters.scar_G], [2, 0, 2], 'a new phase of the same fight gives no charge back');
+{   // the charges of a fight: full again in the next one; the seventh fight reads the record itself (SEVENTH.md)
+  const meta = RUN.defaultMeta(), run = newRun({}, meta);
+  winFight(run, meta, 'S'); RUN.pick(run, run.offer.choices[0], meta);
+  winFight(run, meta, 'S', d => { eq(d.r.counters.scar_S, 1, 'fight 2 is armed with the first scar'); d.r.counters.scar_S = 0; });
+  RUN.pick(run, run.offer.choices[0], meta);
+  eq(RUN.startDuel(run).r.counters.scar_S, 2, 'fight 3 with both, spent or not');
+  winSix(newRun({}, meta), meta, 'SSSGGF'.split(''));
+  run.scars = 'SSSGGF'.split('').map((b, i) => scarOf(i + 1, b)); run.duelN = 7;
+  ok(!RUN.startDuel(run).r.boons.some(id => /^scar_/.test(id)), 'the seventh fight is not armed with scar charges');
 }
 
 // ------------------------------------------------------------------ 3. what it becomes
@@ -161,18 +162,15 @@ section('3. of(): deterministic, plain JSON, every body and temper reachable');
     if (J(rt(a)) !== J(a) || /NaN|undefined/.test(J(a))) notJson++;
     if (Math.abs(a.weight.S + a.weight.G + a.weight.F - 1) > 0.011) badSum++;      // each share is rounded to 0.01
     if (F.BODIES.indexOf(a.body) < 0 || F.TEMPERS.indexOf(a.temper) < 0 || a.key !== a.body + '.' + a.temper) badKey++;
-    if (RUN.bossIndex(RUN.faceOf(run)) < 0) badKey++;
     tempers[a.temper] = 1;
   }
-  eq([unstable, notJson, badSum, badKey], [0, 0, 0, 0], 'of() over 4000 runs: unstable, not JSON, shares off 1, unknown body / temper / face');
+  eq([unstable, notJson, badSum, badKey], [0, 0, 0, 0], 'of() over 4000 runs: unstable, not JSON, shares off 1, unknown body / temper');
   eq(Object.keys(tempers).sort(), F.TEMPERS.slice().sort(), 'every temper is reached');
   const built = { S: runOf('SSSSSS', { S: 3 }), G: runOf('GGGGGG', { G: 3 }), F: runOf('FFFFFF', { F: 3 }), even: runOf('SGFSGF', { S: 1, G: 1, F: 1 }), B: runOf('BBBSGF', { S: 1 }) };
   for (const a of MOVES) for (const b of MOVES) if (a !== b) built[a + b] = runOf(a + a + a + b + b + b, { [a]: 5, [b]: 4 });
   for (const k in built) { eq(F.of(built[k]).body, k, 'a run built to become ' + k); seen[F.of(built[k]).body] = 1; }
   eq(Object.keys(seen).sort(), F.BODIES.slice().sort(), 'every body is reached');
   eq([F.of(built.S).shape, F.of(built.SG).shape, F.of(built.even).shape], ['pure', 'split', 'even'], 'shapes');
-  const faces = {}; for (const k in built) faces[RUN.faceOf(built[k])] = 1;
-  eq(Object.keys(faces).length, RUN.BOSSES.length, 'every face is reached');
   eq([F.of(built.S).done, F.of(runOf('SSS')).done], [true, false], 'done only with six scars');
   const none = F.of({}); eq([none.done, none.counts, none.pairs], [false, { S: 0, G: 0, F: 0, B: 0 }, []], 'of() on an empty run');
   eq(F.of({ scars: [], carry: 'G' }).lead, 'G', 'the carried scar leans it');
@@ -189,7 +187,7 @@ section('4. finish(): made, first, the carried scar');
     winSix(run, meta, blows.split(''));
     const d = RUN.startDuel(run);
     if (last) {
-      RUN.endDuel(run, meta, 'p', null); RUN.nextPhase(run);
+      while (run.phase < RUN.phaseCount(run)) { run.duel.over = 'p'; RUN.endDuel(run, meta, 'p', null); RUN.nextPhase(run); }
       const e = run.duel; e.p.boons = []; e.r.boons = []; C.beginTurn(e);
       if (last === 'B') { e.r.hp = 9; RUN.record(run, meta, C.resolve(e, 'S', 'S'), null); e.r.hp = 1; e.r.status.bleed = 1; C.beginTurn(e); }
       else { e.r.hp = 1; RUN.record(run, meta, C.resolve(e, last, BEATS[last]), null); }
@@ -200,7 +198,7 @@ section('4. finish(): made, first, the carried scar');
   };
   const a = end('SSSSSS', 'F'), key = F.of(a.run).key;
   eq([a.carried, a.fin.made, a.fin.firstWin], [null, { key: key, first: true }, true], 'the first Rival made');
-  ok(!('face' in a.fin) && !('light' in a.fin), 'finish() has no face and no light');
+  ok(!('light' in a.fin), 'finish() earns no light');
   eq([meta.forge.carry, meta.forge.made[key].n, meta.forge.made[key].won], ['F', 1, 1], 'a won run carries its last blow and is counted');
   eq(RUN.finish(a.run, meta, 3000).made, a.fin.made, 'finish() twice gives the same');
   eq([meta.forge.made[key].n, meta.memory.wins], [1, 1], 'and counts once');
@@ -290,7 +288,7 @@ section('6. the road and its doors');
     const vet = () => { const m = RUN.defaultMeta(); m.seenTutorial = true; m.memory.runs = 5; return m; };
     const m0 = vet(), r0 = newRun(null, m0);
     eq([r0.rooms, winFight(r0, m0, 'S').doors], [F.ROAD, null], 'without R.Trials every run walks the same road and has no doors');
-    R.Trials = { ORDER: ORDER.slice() };
+    R.Trials = real;
     const m1 = RUN.defaultMeta(), r1 = newRun(null, m1);
     eq([r1.rooms, r1.freeRoad], [ORDER, false], 'the first run walks the fixed order');
     let firstDoors = 0; for (let n = 1; n <= 6; n++) { const off = winFight(r1, m1, 'S'); if (off.doors !== null) firstDoors++; RUN.pick(r1, off.choices[0], m1); }

@@ -1,0 +1,179 @@
+// SHOW ME MY RIVAL — render the audio offline in Chromium and measure it (we cannot listen, so we look).
+//   node tools/render_audio.js [cues|sfx|breath|compare|all] [name ...] [--sec 40] [--src file] [--x 0.2,0.6,1] [--full]
+// Writes spectrogram PNGs (log frequency 30 Hz - 16 kHz, 90 dB range) and WAVs into tools/out/audio/.
+//   cues     altar1..4 at each intensity plus the old cues once; RMS, peak, crest, centroid, onsets, limiter, bar similarity
+//   sfx      every sound: length, peak, RMS, centroid
+//   breath   how far breath(), silence and screen_cut pull the mix down and how fast it comes back
+//   compare  --src OLD: renders the seven original cues and 26 original sfx from both files with a seeded RNG, prints max sample difference
+'use strict';
+const fs = require('fs'), path = require('path');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { chromium = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')).chromium; }
+const { writePNG } = require('./png.js');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js');
+const av = process.argv.slice(2), opt = {}, pos = [];
+for (let i = 0; i < av.length; i++) { if (av[i] === '--full') opt.full = true; else if (av[i].startsWith('--')) opt[av[i].slice(2)] = av[++i]; else pos.push(av[i]); }
+const mode = pos.shift() || 'all', only = pos, SEC = +(opt.sec || 40), XS = (opt.x || '0.2,0.6,1').split(',').map(Number), SR = 44100;
+const OLD = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits'], ALTAR = ['altar1', 'altar2', 'altar3', 'altar4'];
+const OLDSFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'clash_g', 'clash_f', 'guard_break', 'seal', 'crack', 'tick',
+  'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember'];
+const NEWSFX = ['parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'splash', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
+  'screen_cut', 'mask_off', 'mind', 'bow'];
+
+// Runs in the page. script: [[time, method, ...args]]. The game's 50 ms timer is replaced by OfflineAudioContext.suspend points.
+async function pageRender(job) {
+  let seed = 12345; Math.random = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const off = new OfflineAudioContext(2, Math.ceil(job.sec * job.sr), job.sr), P = OfflineAudioContext.prototype;
+  let comp = null, tick = null, minRed = 0; const log = [], errs = [];
+  Object.defineProperty(off, 'state', { get() { return 'running'; } });
+  off.suspend = off.resume = function () { return Promise.resolve(); };
+  off.createDynamicsCompressor = function () { comp = P.createDynamicsCompressor.call(off); return comp; };
+  window.AudioContext = function () { return off; };
+  window.setInterval = function (f) { tick = f; return 1; }; window.clearInterval = function () { tick = null; };
+  window.RIVAL = {}; (0, eval)(job.code);
+  const A = window.RIVAL.Audio; A.onerror = function (e) { errs.push(String(e && e.stack || e)); };
+  const ev = job.script.slice(); let k = 0;
+  function fire(t) { while (k < ev.length && ev[k][0] <= t + 1e-6) { A[ev[k][1]].apply(A, ev[k].slice(2)); k++; } }
+  A.init(); fire(0);
+  for (let t = 0.05; t < job.sec - 0.01; t += 0.05) {
+    P.suspend.call(off, t).then(function () {
+      try { fire(off.currentTime + 0.003); if (tick) tick(); if (comp && off.currentTime > 0.6) { minRed = Math.min(minRed, comp.reduction); } log.push(A._dbg().live); } catch (e) { errs.push(String(e)); }
+      P.resume.call(off);
+    });
+  }
+  const t0 = performance.now(), buf = await P.startRendering.call(off), ms = performance.now() - t0;
+  function b64(f) { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
+  return { l: b64(buf.getChannelData(0)), r: b64(buf.getChannelData(1)), red: minRed, errs: errs.slice(0, 3), ms: ms };
+}
+
+const N = 2048, HANN = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = -2 * Math.PI / len;
+    for (let i = 0; i < n; i += len) for (let k = 0; k < len / 2; k++) {
+      const c = Math.cos(a * k), s = Math.sin(a * k), p = i + k, q = p + len / 2, xr = re[q] * c - im[q] * s, xi = re[q] * s + im[q] * c;
+      re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi;
+    }
+  }
+}
+const db = (x) => 20 * Math.log10(Math.max(x, 1e-6));
+function rmsOf(m, a, b) { let s = 0; a = Math.max(0, a | 0); b = Math.min(m.length, b | 0); for (let i = a; i < b; i++) s += m[i] * m[i]; return Math.sqrt(s / Math.max(1, b - a)); }
+function analyse(L, R, hop) {
+  const m = new Float32Array(L.length); let pk = 0;
+  for (let i = 0; i < m.length; i++) { m[i] = (L[i] + R[i]) / 2; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); }
+  const frames = [], cent = [], flux = []; let prev = null;
+  for (let p = 0; p + N <= m.length; p += hop) {
+    const re = new Float64Array(N), im = new Float64Array(N), mag = new Float32Array(N / 2); let a = 0, b = 0, fx = 0;
+    for (let i = 0; i < N; i++) re[i] = m[p + i] * HANN[i];
+    fft(re, im);
+    for (let i = 1; i < N / 2; i++) { mag[i] = Math.hypot(re[i], im[i]) / (N / 4); a += mag[i] * i; b += mag[i]; if (prev) { const d = Math.log1p(300 * mag[i]) - Math.log1p(300 * prev[i]); if (d > 0) fx += d; } }
+    frames.push(mag); cent.push(b > 1e-5 ? a / b * SR / N : 0); flux.push(fx); prev = mag;
+  }
+  let on = 0;                                              // onsets: flux peaks well over the local mean
+  for (let i = 3; i < flux.length - 3; i++) { let s = 0, c = 0; for (let j = Math.max(0, i - 12); j < Math.min(flux.length, i + 13); j++) { s += flux[j]; c++; } if (flux[i] > 1.5 * s / c && flux[i] > 6 && flux[i] >= Math.max(flux[i - 1], flux[i + 1], flux[i - 2], flux[i + 2])) on++; }
+  return { m, pk, rms: rmsOf(m, 0, m.length), frames, cent, on: on / (m.length / SR) };
+}
+function spectro(file, an, hop, marks) {
+  const W = Math.min(1600, an.frames.length), H = 300, px = new Uint8Array(W * H * 4), st = an.frames.length / W;
+  for (let x = 0; x < W; x++) {
+    const f = an.frames[x * st | 0];
+    for (let y = 0; y < H; y++) {
+      const hz = 30 * Math.pow(16000 / 30, 1 - y / H), hz2 = 30 * Math.pow(16000 / 30, 1 - (y - 1) / H), a = hz * N / SR, b = Math.max(a + 1, hz2 * N / SR); let v = 0;
+      for (let k = a | 0; k < b && k < N / 2; k++) v = Math.max(v, f[k]);
+      const q = Math.max(0, Math.min(1, (db(v) + 90) / 80)), o = (y * W + x) * 4;
+      px[o] = 255 * Math.min(1, q * 1.8); px[o + 1] = 255 * Math.max(0, q * 1.7 - 0.6); px[o + 2] = 255 * (q < 0.4 ? q * 1.2 : q < 0.7 ? 0.48 - (q - 0.4) : Math.max(0.18, Math.min(1, (q - 0.7) * 3))); px[o + 3] = 255;
+    }
+  }
+  (marks || []).forEach(function (t) { const x = Math.round(t * SR / hop / st); if (x < W) for (let y = 0; y < 8; y++) { const o = (y * W + x) * 4; px[o] = px[o + 1] = px[o + 2] = 255; } });
+  writePNG(file, W, H, px);
+}
+function wav(file, L, R) {
+  const b = Buffer.alloc(44 + L.length * 4);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + L.length * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);
+  b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(L.length * 4, 40);
+  const q = (x) => Math.max(-32768, Math.min(32767, Math.round(x * 32767)));
+  for (let i = 0; i < L.length; i++) { b.writeInt16LE(q(L[i]), 44 + i * 4); b.writeInt16LE(q(R[i]), 46 + i * 4); }
+  fs.writeFileSync(file, b);
+}
+const BAR_S = { altar1: 240 / 76, altar2: 240 / 148, altar3: 14 * 15 / 96, altar4: 4 }, LOOP = { altar1: 24, altar2: 32, altar3: 24, altar4: 32 };
+function chroma(an, hop, a, b) {                           // onset-shaped spectrum of one bar: 8 slices x 36 log bands
+  const v = []; for (let s = 0; s < 8; s++) { const o = new Float64Array(36), f0 = (a + (b - a) * s / 8) * SR / hop | 0, f1 = (a + (b - a) * (s + 1) / 8) * SR / hop | 0;
+    for (let f = f0; f < f1 && f < an.frames.length; f++) for (let k = 3; k < 400; k++) o[Math.min(35, Math.log2(k / 3) * 5 | 0)] += an.frames[f][k]; for (let k = 0; k < 36; k++) v.push(Math.log1p(200 * o[k] / Math.max(1, f1 - f0))); }
+  const mean = v.reduce((x, y) => x + y) / v.length; return v.map((x) => x - mean);
+}
+function cos(a, b) { let s = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { s += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return s / Math.sqrt(x * y || 1); }
+const pad = (s, n) => String(s).padEnd(n), f1 = (x) => x.toFixed(1);
+
+(async function () {
+  fs.mkdirSync(OUT, { recursive: true });
+  const code = fs.readFileSync(SRC, 'utf8'), browser = await chromium.launch(), page = await browser.newPage();
+  await page.goto('about:blank');
+  async function render(sec, script, src) {
+    const r = await page.evaluate(pageRender, { sec, sr: SR, script, code: src || code });
+    const dec = (s) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+    if (r.errs.length) { console.log('   ERRORS: ' + r.errs.join('\n')); process.exitCode = 1; }
+    return { L: dec(r.l), R: dec(r.r), red: r.red, ms: r.ms };
+  }
+  if (mode === 'cues' || mode === 'all') {
+    console.log(pad('cue', 9) + pad('x', 5) + pad('RMS dB', 8) + pad('peak', 7) + pad('crest', 7) + pad('limiter', 9) + pad('centroid Hz per fifth of the render', 38) + pad('onsets/s', 9) + 'render x realtime');
+    for (const name of (only.length ? only : OLD.concat(ALTAR))) for (const x of (ALTAR.includes(name) ? XS : [0])) {
+      const sec = opt.full && LOOP[name] ? BAR_S[name] * LOOP[name] + 1 : SEC, r = await render(sec, (x ? [[0, 'intensity', x]] : []).concat([[0, 'music', name, 0.05]])), an = analyse(r.L, r.R, 1024), c = [];
+      for (let q = 0; q < 5; q++) { const s = an.cent.slice(an.cent.length * q / 5 | 0, an.cent.length * (q + 1) / 5 | 0); c.push(Math.round(s.reduce((a, b) => a + b, 0) / s.length)); }
+      console.log(pad(name, 9) + pad(x || '-', 5) + pad(f1(db(an.rms)), 8) + pad(an.pk.toFixed(2), 7) + pad(f1(db(an.pk) - db(an.rms)), 7) + pad(f1(r.red), 9) + pad(c.join(' '), 38) + pad(an.on.toFixed(2), 9) + f1(sec * 1000 / r.ms));
+      const base = path.join(OUT, name + (x ? '_x' + x : '')), bs = BAR_S[name];
+      spectro(base + '.png', an, 1024, bs ? Array.from({ length: Math.ceil(sec / bs) }, (_, i) => 0.05 + i * bs) : null);
+      if (bs && x === XS[XS.length > 1 ? 1 : 0]) {
+        wav(path.join(OUT, name + '.wav'), r.L, r.R);
+        const nb = Math.min(LOOP[name], sec / bs | 0), bars = []; for (let b = 0; b < nb; b++) bars.push(chroma(an, 1024, 0.05 + b * bs, 0.05 + (b + 1) * bs));
+        const mean = bars[0].map((_, k) => bars.reduce((s, b) => s + b[k], 0) / nb); bars.forEach((b) => b.forEach((_, k) => { b[k] -= mean[k]; }));   // what every bar shares says nothing
+        const lag = (d) => { let s = 0, n = 0, mx = -1; for (let b = 0; b + d < nb; b++) { const q = cos(bars[b], bars[b + d]); s += q; n++; mx = Math.max(mx, q); } return n ? (s / n).toFixed(2) : '-'; };
+        console.log('          bar RMS dB: ' + bars.map((_, b) => Math.round(db(rmsOf(an.m, (0.05 + b * bs) * SR, (0.05 + (b + 1) * bs) * SR)))).join(' '));
+        console.log('          bar similarity (0 = unrelated, 1 = the same bar) at lag 1 / 2 / 4 / 8 / 16: ' + [1, 2, 4, 8, 16].map(lag).join(' / '));
+      }
+    }
+  }
+  if (mode === 'sfx' || mode === 'all') {
+    console.log('\n' + pad('sfx', 13) + pad('len -50dB', 10) + pad('peak', 7) + pad('RMS 0.3s', 9) + pad('centroid', 9) + pad('limiter', 8));
+    const cells = [];
+    for (const name of (only.length ? only : OLDSFX.concat(NEWSFX))) {
+      const r = await render(3.6, [[0.1, 'sfx', name]]), an = analyse(r.L, r.R, 128); let last = 0, e = 0, w = 0;
+      for (let i = 0; i < an.m.length; i++) if (Math.abs(an.m[i]) > 0.003) last = i;
+      const lo = 0.1 * SR / 128 | 0; for (let i = lo; i < Math.min(an.frames.length, lo + 260); i++) { let s = 0; for (let k = 1; k < N / 2; k++) s += an.frames[i][k]; e += an.cent[i] * s; w += s; }
+      let best = 0; for (let p = 0; p < 3 * SR; p += 2000) best = Math.max(best, rmsOf(an.m, p, p + 0.3 * SR));
+      console.log(pad((NEWSFX.includes(name) ? '* ' : '  ') + name, 13) + pad((last / SR - 0.1).toFixed(2), 10) + pad(an.pk.toFixed(2), 7) + pad(f1(db(best)), 9) + pad(Math.round(e / (w || 1)), 9) + pad(f1(r.red), 8));
+      if (NEWSFX.includes(name)) { spectro(path.join(OUT, 'sfx_' + name + '.png'), an, 128); wav(path.join(OUT, 'sfx_' + name + '.wav'), r.L, r.R); }
+    }
+    // a parry flurry climbing over the storm: the loudest honest moment
+    const fl = [[0, 'intensity', 1], [0, 'music', 'altar2', 0.05]]; [1, 1.122, 1.189, 1.335, 1.498, 1.587, 1.782, 2].forEach((p, i) => { fl.push([2 + i * 0.25, 'sfx', 'parry', { pitch: p }], [2 + i * 0.25, 'sfx', 'cut_big']); });
+    fl.push([4.2, 'sfx', 'posture'], [4.2, 'sfx', 'hit'], [6, 'sfx', 'thunder'], [6, 'sfx', 'glass_storm'], [6, 'sfx', 'final_blow']);
+    const r = await render(9, fl), an = analyse(r.L, r.R, 256);
+    console.log('  storm + 8 parries + 8 cuts + posture + thunder/glass/final blow: peak ' + an.pk.toFixed(2) + ', limiter ' + f1(r.red) + ' dB');
+    spectro(path.join(OUT, 'mix_storm.png'), an, 256); wav(path.join(OUT, 'mix_storm.wav'), r.L, r.R);
+  }
+  if (mode === 'breath' || mode === 'all') {
+    for (const [label, sec, script, probes] of [
+      ['breath 4-7 s', 10, [[4, 'breath', true], [7, 'breath', false]], [[2, 4], [5, 7], [7, 7.05], [7.08, 7.2], [7.2, 9]]],
+      ['breath in Deathblow, duck released first', 10, [[2, 'heartbeat', 100], [4, 'breath', true], [6, 'heartbeat', 0], [7, 'breath', false]], [[1, 2], [3, 4], [5, 6], [6.5, 7], [8, 10]]],
+      ['breath in Deathblow, breath released first', 10, [[2, 'heartbeat', 100], [4, 'breath', true], [6, 'breath', false], [7, 'heartbeat', 0]], [[1, 2], [3, 4], [5, 6], [6.5, 7], [8, 10]]],
+      ['altar4 resolve at 6 s', 60, [[0, 'music', 'altar4', 0.05], [6, 'resolve']], [[0, 8], [8, 24], [24, 40], [44, 60]]],
+      ['silence 0.8 at 4 s', 8, [[4, 'sfx', 'silence', { sec: 0.8 }]], [[2, 4], [4.05, 4.8], [4.9, 5.2], [6, 8]]],
+      ['screen_cut at 4 s', 8, [[4, 'sfx', 'screen_cut']], [[2, 4], [4, 4.2], [4.25, 4.6], [4.65, 5], [6, 8]]],
+      ['posture then silence then screen_cut', 9, [[4, 'sfx', 'posture'], [4.1, 'sfx', 'silence', { sec: 1 }], [4.6, 'sfx', 'screen_cut']], [[2, 4], [4.2, 5], [5.05, 5.18], [5.3, 6], [7, 9]]]
+    ]) {
+      const r = await render(sec, [[0, 'intensity', 0.6], [0, 'music', 'altar2', 0.05]].concat(script)), an = analyse(r.L, r.R, 256);
+      const cen = (a, b) => { const s = an.cent.slice(a * SR / 256 | 0, b * SR / 256 | 0); return Math.round(s.reduce((x, y) => x + y, 0) / Math.max(1, s.length)); };
+      console.log(pad(label, 44) + probes.map((p) => p[0] + '-' + p[1] + 's ' + f1(db(rmsOf(an.m, p[0] * SR, p[1] * SR))) + ' dB ' + cen(p[0], p[1]) + ' Hz').join(' | '));
+      spectro(path.join(OUT, 'mix_' + label.replace(/[^a-z0-9]+/gi, '_') + '.png'), an, 256);
+    }
+  }
+  if (mode === 'compare') {
+    const old = fs.readFileSync(opt.src, 'utf8'); let worst = 0;
+    const diff = (a, b) => { let d = 0; for (let i = 0; i < a.L.length; i++) d = Math.max(d, Math.abs(a.L[i] - b.L[i]), Math.abs(a.R[i] - b.R[i])); worst = Math.max(worst, d); return d; };
+    for (const n of OLD) { const s = [[0, 'music', n, 0.3], [6, 'heartbeat', 100], [9, 'heartbeat', 0]]; console.log(pad(n, 12) + diff(await render(SEC, s), await render(SEC, s, old))); }
+    let d = 0; for (const n of OLDSFX) d = Math.max(d, diff(await render(2.5, [[0.1, 'sfx', n]]), await render(2.5, [[0.1, 'sfx', n]], old)));
+    console.log('original sfx ' + d + '\nmax difference ' + worst); if (worst > 1e-4) process.exitCode = 1;
+  }
+  await browser.close();
+})();

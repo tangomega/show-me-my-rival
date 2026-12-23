@@ -46,6 +46,15 @@ const MIN = {
   duel_intro: 12, final_duel_intro: 6, phase2: 6, called_shot_call: 3, called_shot_right: 3, called_shot_wrong: 3,
   idle: 6, learned_lines: 10, victory_summary: 4, credits_footnotes: 8, dossier_headers: 12
 };
+// The seventh fight (SEVENTH.md): category -> least lines.
+const SEVENTH = {
+  intro_1: 6, p2: 5, p3: 5, p4: 5, mem_S: 4, mem_G: 4, mem_F: 4, string: 8, lie_hit: 6, deduced: 8, string_clean: 5,
+  balance_p: 6, balance_r: 6, steal_S: 4, steal_G: 4, steal_F: 4, return: 5, mind: 6, mind_right: 5, mind_wrong: 5, clash4: 4,
+  fin_S: 5, fin_G: 5, fin_F: 5, closed_S: 4, closed_G: 4, closed_F: 4, end_S: 4, end_G: 4, end_F: 4,
+  death_1: 4, death_2: 4, death_3: 4, death_4: 4, false_1: 3, false_cut: 5, false_again: 5,
+  law_one_truth: 3, law_no_repeat: 3, law_echo: 3
+};
+for (const k of Object.keys(SEVENTH)) MIN['seventh_' + k] = SEVENTH[k];
 const counts = {};
 let total = 0, totalAll = 0;
 for (const k of Object.keys(MIN)) ok(Array.isArray(T.taunts[k]) && T.taunts[k].length >= MIN[k], `category ${k}: ${T.taunts[k] ? T.taunts[k].length : 'MISSING'} < ${MIN[k]}`);
@@ -153,6 +162,52 @@ for (const cat of Object.keys(T.taunts)) {
   }
 }
 ok(ohAh <= 2, 'too many Oh/Ah openers: ' + ohAh);
+
+// --- the seventh fight: lines land mid-swing, so they are short; the last act is nearly silent; no stock phrasing
+require(path.join(root, 'art', 'font.js'));
+const Font = globalThis.RIVAL.Font;
+{
+  const QUIET = /^seventh_(p4|mind|mind_right|mind_wrong|clash4|end_[SGF]|death_4)$/;
+  const all = [];
+  for (const cat of Object.keys(T.taunts)) {
+    if (!/^seventh_/.test(cat)) continue;
+    ok(MIN[cat] !== undefined, 'seventh category not in the SEVENTH table: ' + cat);
+    for (const line of T.taunts[cat]) {
+      const id = cat + ': ' + JSON.stringify(line), w = worst(line);
+      all.push(w.length);
+      ok(w.length <= (QUIET.test(cat) ? 42 : 60), `seventh line too long (${w.length}) ` + id);
+      if (QUIET.test(cat)) ok(!line.includes('!'), 'act IV raises its voice ' + id);
+      ok(!/so different|[.] Not [^.]+[.] [A-Z][^.]*[.]$/i.test(line), 'stock phrasing ' + id);
+      for (const v of line.match(/\{\w+\}/g) || []) ok(/^\{(runs|deaths)\}$/.test(v), 'seventh line uses a variable besides runs / deaths ' + id);
+    }
+  }
+  const short = all.filter(n => n < 45).length;
+  ok(short >= all.length * 0.9, `seventh lines under 45 characters: ${short}/${all.length} (want 90%)`);
+  console.log('seventh: ' + all.length + ' lines, ' + short + ' under 45 characters, longest ' + Math.max(...all));
+
+  // rule cards as the scene draws them: name on one line, at most two lines of 140 px
+  for (const k of ['balance', 'stagger', 'law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo', 'thief', 'open_mind']) ok(!!T.rules[k], 'rule card missing: ' + k);
+  for (const k of Object.keys(T.rules)) {
+    const r = T.rules[k], n = Font.wrap(r.line, 140).length;
+    ok(Font.width(r.name) <= 140, 'rule card name too wide: ' + k);
+    ok(n <= 2, `rule card ${k} wraps to ${n} lines at 140 px: ${r.line}`);
+  }
+  // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
+  const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo heavy choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
+    'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
+    'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
+  for (const k of UI7) {
+    const v = T.ui['seventh_' + k];
+    if (typeof v !== 'string' || !v) { ok(false, 'ui.seventh_' + k + ' missing'); continue; }
+    for (const m of ['STRIKE', 'GUARD', 'FEINT']) {
+      const px = Font.width(v.replace('{move}', m).replace('{n}', '12'));
+      ok(px <= (/_line$/.test(k) || /^fin_|^end_/.test(k) ? 160 : 172), `ui.seventh_${k} is ${px} px: ${v}`);
+    }
+    for (const ch of v.replace(/\{\w+\}/g, '')) ok(Font.has(ch), 'ui.seventh_' + k + ': no glyph for ' + JSON.stringify(ch));
+    if (VERBOSE) console.log('  ui.seventh_' + k + ' ' + Font.width(v.replace('{move}', 'STRIKE')) + ' px');
+  }
+  for (const k of Object.keys(T.ui)) if (/^seventh_/.test(k)) ok(UI7.includes(k.slice(8)), 'ui key not in the checker: ' + k);
+}
 
 // --- fill
 ok(T.fill('{ctxPhrase}, you {moveLower}.', { ctxPhrase: 'on the first turn', moveLower: 'guard' }) === 'On the first turn, you guard.', 'fill basic');
@@ -350,6 +405,9 @@ const FRESH_POOLS = [
   ['low hp', ['player_low_hp', 'rival_low_hp'], ['run1', 'run2'], { duel: 3, turns: 20, score: 70, hp: 4, rivalHp: 3 }],
   ['final duel (the first face)', ['final_duel_intro', 'phase2'], ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
   ['final duel (later faces)', bossCats, ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
+  ['the seventh fight', Object.keys(SEVENTH).filter(k => !/^(mem_|closed_|false_again|law_|death_)/.test(k)).map(k => 'seventh_' + k), ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
+  ['the seventh fight, laws after a win', ['seventh_law_one_truth', 'seventh_law_no_repeat', 'seventh_law_echo'], ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
+  ['the seventh fight, death', ['seventh_death_1', 'seventh_death_2', 'seventh_death_3', 'seventh_death_4'], ['death1'], { duel: 7, turns: 80, score: 70, hp: 0, rivalHp: 3 }],
   ['final blow', ['rival_defeated_final'], ['run1', 'run2'], { duel: 7, turns: 90, score: 70, hp: 5, rivalHp: 0 }],
   ['victory screen', ['victory_summary'], ['win1', 'win2'], { duel: 7, turns: 120, score: 70, hp: 5 }],
   ['credits', ['credits_footnotes'], ['win1', 'win2'], { duel: 7, turns: 120, score: 70, hp: 5, rivalHp: 0 }]
@@ -439,10 +497,16 @@ const FRESH_OK = [
   "player_low_hp: Careful. This floor remembers everyone who fell on it.",
   "phase2: Embers, now. The tension never leaves. NEITHER DO I.",
   "phase2: I will name your move before you make it. And be RIGHT.",
-  "boss_hours_intro: Listen for the bell. Each time, the air gets sharper.",
   "boss_hours_p3: Matins. The dead of night. Two pips, always.",
   "boss_reflection_intro: I kept a copy of everything you drafted. It suits me.",
   "boss_three_faced_intro: Tonight I am several people. All of them know you.",
+  "seventh_intro_1: I've kept the evening free. All of it.",
+  "seventh_string_clean: I meant every one of those.",
+  "seventh_mind_right: I still know you.",
+  "seventh_mind_right: Good. I haven't lost all of you.",
+  "seventh_mind_wrong: Do that again. I want to know it.",
+  "seventh_end_S: I saw it coming. I stood still.",
+  "seventh_end_G: Put it up before I ask you why.",
   "rival_defeated_final: You learned me. I never thought to guard against that.",
   "rival_defeated_final: Keep the mask. I never knew what was under it either.",
   "rival_defeated_final: Well fought. No joke this time. I can't find one.",
