@@ -174,13 +174,18 @@ function clean(label) {
 }
 
 const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'clash_g', 'clash_f', 'guard_break', 'seal', 'crack', 'tick',
-  'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember'];
-const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits'];
-const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat'];
+  'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember',
+  'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'splash', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
+  'screen_cut', 'mask_off', 'mind', 'bow'];                // 'silence' makes no sound of its own: section 5
+const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4'];
+const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve'];
 function pokeAll(A) {
   A.setMuted(true); A.setMuted(false); A.suspend(); A.resume();
   SFX.forEach(function (n) { A.sfx(n); A.sfx(n, { pitch: 2, vol: 0.5 }); });
   A.sfx('nope'); A.sfx(); A.sfx(null, null); A.sfx('constructor'); A.sfx({}, 3);
+  A.sfx('silence'); A.sfx('silence', { sec: NaN }); A.sfx('silence', { sec: -4 }); A.sfx('silence', { sec: 1e9 }); A.sfx('silence', null);
+  A.intensity(0.7); A.intensity(NaN); A.intensity(); A.intensity('x'); A.intensity(-9); A.intensity(9); A.intensity(0.4);
+  A.breath(true); A.breath(1); A.breath(false); A.breath(); A.breath(true); A.resolve(); A.music('altar4', 1); A.resolve(); A.breath(0);
   A.music('boss', 1); A.music('nope'); A.music(null); A.music(); A.heartbeat(100); A.heartbeat(0); A.heartbeat(NaN); A.heartbeat('x');
 }
 
@@ -287,7 +292,9 @@ function pcs(list) {            // pitch classes relative to D, counting only va
   return Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
 }
 // boss2's lead is doubled a tritone below, so its allowed set is D Locrian plus D Locrian transposed by 6
-const SCALE = { boss: [0, 1, 3, 5, 7, 8, 10], boss2: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], credits: [0, 2, 3, 4, 5, 7, 9, 10] };
+const SCALE = { boss: [0, 1, 3, 5, 7, 8, 10], boss2: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], credits: [0, 2, 3, 4, 5, 7, 9, 10],
+  // no F sharp (4) in any altar cue before the last bar of altar4 (bar 32, past the 120 s rendered here); C sharp (11) only over the dominant
+  altar1: [0, 1, 3, 5, 6, 7, 8, 10], altar2: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar3: [0, 1, 2, 3, 5, 6, 7, 8, 10], altar4: [0, 1, 2, 3, 5, 7, 8, 10, 11] };
 const NAT = [0, 1, 2, 3, 5, 7, 8, 10];
 const stats = {};
 (function () {
@@ -331,6 +338,11 @@ const stats = {};
     ok(Math.abs(W.connected.size - mid) < 40, name + ': connected nodes drift ' + mid + ' -> ' + W.connected.size);
     const allowed = SCALE[name] || NAT;
     ok(p.every(function (x) { return allowed.indexOf(x) >= 0; }), name + ': out-of-scale pitch classes ' + p.join(','));
+    if (name.indexOf('altar') === 0) {
+      ok(pp.every(function (x) { return allowed.indexOf(x) >= 0; }), name + ': out-of-scale glides ' + pp.join(','));
+      ok([0, 3, 7].every(function (x) { return pp.indexOf(x) >= 0; }), name + ': no D minor in it: ' + pp.join(','));
+      ok(stats[name].perMin < 1500, name + ' builds ' + stats[name].perMin + ' nodes/min');
+    }
     if (name === 'boss') { ok(p.indexOf(7) >= 0 && p.indexOf(1) >= 0 && pp.indexOf(7) >= 0 && pp.indexOf(4) < 0 && pp.indexOf(6) < 0, 'boss pad/lead not D Phrygian: ' + pp.join(',')); ok(Math.abs(bars / 6 - 48) <= 1, 'boss tempo: ' + bars / 6 + ' bars in 120 s (want 48 = 96 bpm)'); }
     if (name === 'boss2') { ok(pp.indexOf(6) >= 0 && pp.indexOf(7) < 0 && pp.indexOf(4) < 0, 'boss2 pad is not Locrian (Ab, no A): ' + pp.join(',')); ok(Math.abs(bars / 6 - 66) <= 1, 'boss2 tempo: ' + bars / 6 + ' bars (want 66 = 132 bpm)'); }
     if (name === 'credits') { ok(pp.indexOf(4) >= 0 && p.indexOf(4) >= 0, 'credits never reaches F sharp (D major)'); ok(Math.abs(bars / 4 - 33) <= 1, 'credits tempo: ' + bars / 4 + ' bars (want 33 = 66 bpm)'); }
@@ -385,8 +397,54 @@ section('4. two minutes of `type` at 18 Hz');
   clean('type');
 })();
 
+// ================================================================== 5. the seventh fight: intensity, breath, silence, resolve
+section('5. intensity, breath, silence, resolve');
+(function () {
+  const quiet = function (label) { A.breath(false); A.heartbeat(0); A.music(null, 0.2); run(8); ok(W.liveSrc.size === 0 && W.connected.size === BASE && timers.size === 0, label + ' leaked: src ' + W.liveSrc.size + ' connected +' + (W.connected.size - BASE) + ' timers ' + timers.size); clean(label); };
+  ok(A._dbg().x === 0.4, 'default intensity is not 0.4: ' + A._dbg().x);
+  A.music('altar2', 0.1); run(2);
+  let e0 = W.events; A.intensity(0.4); run(5); const still = W.events - e0;
+  e0 = W.events; run(5, 0.05, function (i) { for (let k = 0; k < 4; k++) A.intensity(0.4 + 0.3 * Math.sin(i / 6 + k / 24)); });
+  const busy = W.events - e0; A.intensity(0.4);
+  console.log('    altar2 5 s: ' + still + ' param events idle, ' + busy + ' with intensity() called 4x per tick');
+  ok(busy > still && busy - still < 100 * 14, 'intensity(): not applied, or not rate-limited');
+  A.intensity(0); run(1); A.intensity(1); run(1); A.intensity(0.4); quiet('intensity');
+
+  // breath: every interleaving with the Deathblow duck, on every kind of cue, and spam
+  ['altar1', 'altar2', 'altar3', 'altar4', 'boss2', null].forEach(function (n) {
+    A.music(n, 0.1); run(1);
+    A.breath(true); const s1 = W.liveSrc.size, c1 = W.created; A.breath(true); ok(W.created === c1, 'breath(true) twice rebuilt the air');
+    ok(A._dbg().breath === true, 'breath flag'); run(1);
+    A.heartbeat(100); run(1); A.breath(false); run(0.5); A.breath(true); A.heartbeat(0); run(0.5); A.breath(false); run(1);
+    ok(s1 > 0 && A._dbg().breath === false, 'breath on ' + n);
+  });
+  for (let i = 0; i < 200; i++) { A.breath(!(i & 1)); step(0.016); }
+  ok(A._dbg().dying <= 12, 'breath spam piles up: ' + A._dbg().dying);
+  quiet('breath');
+  A.music('altar1', 0.1); A.breath(true); A.music('altar2', 0.1); ok(A._dbg().breath === true, 'an act change must not end the breath');
+  A.music('credits', 0.1); ok(A._dbg().breath === false, 'leaving the altar cues must end the breath'); quiet('breath across cues');
+
+  // the mix always comes back after hush: overlap everything, then read the final target of the gains that were touched
+  const P = Param.prototype, orig = P.setTargetAtTime, last = new Map();
+  P.setTargetAtTime = function (v, t, tc) { if (this.name === 'gain.gain' && tc !== undefined) last.set(this, v); return orig.call(this, v, t, tc); };
+  const c0 = W.created; A.sfx('silence', { sec: 0.5 }); ok(W.created === c0 && last.size === 2, 'silence should only move two gains: ' + last.size);
+  const hushed = Array.from(last.keys());
+  step(0.05); A.sfx('posture'); step(0.05); A.sfx('screen_cut'); step(0.05); A.sfx('silence', { sec: 0.1 }); A.sfx('silence'); A.sfx('silence', { sec: 'x' });
+  ok(hushed.every(function (p) { return last.get(p) === 1; }), 'the mix does not come back after overlapping silences');
+  P.setTargetAtTime = orig; quiet('silence');
+
+  // altar4: D major only in bar 32, or at the barline after resolve(), and then for good
+  const major = function () { const h = pcs(W.freqs.concat(W.targets)).indexOf(4) >= 0; W.freqs = []; W.targets = []; return h; };
+  W.freqs = []; W.targets = [];
+  A.resolve(); A.music('altar4', 0.1); run(123); ok(!major(), 'altar4 turned major before its last bar');
+  run(5); ok(major(), 'altar4 never turned major'); run(100); ok(!major(), 'altar4 is major after the loop');
+  A.resolve(); run(6); ok(major(), 'resolve() did not turn major within a bar and a half'); run(60);
+  W.freqs = []; W.targets = []; run(30); ok(W.targets.length === 0, 'the resolved chord moved'); ok(A._dbg().cue === 'altar4', 'resolved cue stopped');
+  W.freqs = W.targets = null; quiet('resolve');
+})();
+
 const size = fs.statSync(FILE).size;
 console.log('\naudio.js ' + (size / 1024).toFixed(1) + ' KB; boss creates ' + stats.boss.perMin + ' nodes/min, boss2 ' + stats.boss2.perMin + ' nodes/min');
-ok(size < 48 * 1024, 'audio.js is ' + size + ' bytes');
+ok(size < 74 * 1024, 'audio.js is ' + size + ' bytes');
 console.log(passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

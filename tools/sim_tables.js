@@ -23,7 +23,7 @@ const SIM_PATH = path.join(__dirname, 'sim.js');
 const SIM = require(SIM_PATH);                        // module mode: runs nothing; loads the pure modules
 const R = globalThis.RIVAL;
 const SAMPLE = SIM.SAMPLE;
-const MAIN_BOTS = ['adaptive', 'mixer', 'uniform', 'habit'];
+const MAIN_BOTS = ['reader', 'adaptive', 'mixer', 'uniform', 'habit'];
 
 function fail(msg) { console.error('sim_tables: ' + msg); process.exit(1); }
 function parse(argv) {
@@ -157,6 +157,18 @@ function phaseTables(docs, a, stake, L) {
           pc(g.big7, g.n), pc(g.ruptDuels, g.n), pc(g.lockDuels, g.n), g.bored + '/' + g.boredPhases,
           g.tells ? pc(g.honest, g.tells) + ' (' + g.tells + ')' : 'n/a (no stance shown)']).join(' | ') + ' |');
       }
+    });
+    L.push('');
+    // the seventh fight as a whole: exchanges over the acts played, act wins by posture, final win by law
+    const LW = R.Altar.LAWS.map(function (l) { return l.id; });
+    L.push('| bot | exchanges p10/p50/p90 | of the wins | act wins by posture I/II/III/IV % | staggers per act | ' + LW.join(' % | ') + ' % |');
+    L.push('|---|---|---|---|---|' + LW.map(function () { return '---|'; }).join(''));
+    MAIN_BOTS.forEach(function (b) {
+      const B = res[b];
+      if (!B || !B.fightHist || B.final.a < SAMPLE.pooledArrivals) return;
+      const q3 = function (h) { return quantileOf(h, 0.1) + '/' + quantileOf(h, 0.5) + '/' + quantileOf(h, 0.9); }, ph = [1, 2, 3, 4].map(function (k) { return B.phase[String(k)]; });
+      L.push('| ' + [b, q3(B.fightHist), q3(B.fightWinHist), ph.map(function (g) { return pc(g.poise, g.w); }).join(' / '), ph.map(function (g) { return g.n ? f2(g.stagger / g.n) : 'n/a'; }).join(' / ')]
+        .concat(LW.map(function (l) { const x = B.law[l]; return x ? pc(x.w, x.n) + ' (' + x.n + ')' : 'n/a'; })).join(' | ') + ' |');
     });
     L.push('');
   });

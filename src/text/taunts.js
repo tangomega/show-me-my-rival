@@ -517,8 +517,8 @@
 
     // The other faces of the final duel: boss_<id>_intro when duel 7 begins, boss_<id>_p<k> as phase k begins.
     boss_three_faced_intro: [
-      "Three faces tonight. You will dislike each one differently.",
-      "I brought three masks. One of them is honest. Briefly.",
+      "I came as the Jester. Believe nothing below the neck.",
+      "The laughing mask tonight. Only the teeth are sincere.",
       "Tonight I am several people. All of them know you."
     ],
     boss_three_faced_p2: [
@@ -530,9 +530,9 @@
       "The last mask is no mask. Guess. I will not be guessing."
     ],
     boss_hours_intro: [
-      "Vespers. The night is long and I mean to use all of it.",
-      "Four hours until dawn. You will not like the last one.",
-      "Listen for the bell. Each time, the air gets sharper."
+      "Vespers. The bell has put an edge on the air.",
+      "You're late. The bell went, and the air went with it.",
+      "Listen to that bell. Nothing in here will sit easy now."
     ],
     boss_hours_p2: [
       "Compline. The air has an edge now. It stays.",
@@ -549,7 +549,7 @@
     boss_reflection_intro: [
       "I kept a copy of everything you drafted. It suits me.",
       "Recognise these? You chose them. I only borrowed.",
-      "Tonight I fight with your tools. Then with your habits."
+      "I fight with your tools tonight. You keep them sharp."
     ],
     boss_reflection_p2: [
       "Look closer. This is how you move. I have been watching.",
@@ -602,6 +602,302 @@
       "No. NO. That is not what you do.",
       "I called it wrong. Here, of all places. Tonight, of all nights.",
       "You broke the script. ...Good. Do it again. I dare you."
+    ],
+
+    // ---------------------------------------------------------------- the seventh fight (SEVENTH.md)
+    // He loses the jokes act by act: I formal, II breathless, III talking past the screen, IV nearly silent.
+    // Short on purpose: these are heard mid-swing. Any line here may be met on a first run with no deaths,
+    // except seventh_mem_*, seventh_closed_*, seventh_false_again and seventh_law_*.
+
+    // Act I begins.
+    seventh_intro_1: [
+      "Run {runs}. I had the altar swept.",
+      "Run {runs}. One of us is overdressed.",
+      "Runs, {runs}. Deaths, {deaths}. Shall we add to one?",
+      "Deaths: {deaths}. I have flowers ready.",
+      "I've kept the evening free. All of it.",
+      "I've told the bells not to interrupt.",
+      "Mind the top step. Everyone trips on it.",
+      "You look well. I'll see to that."
+    ],
+    // Act II begins: through the rose window, onto the roof.
+    seventh_p2: [
+      "That window took a century. Worth it!",
+      "You broke my face. I feel marvelous.",
+      "Get up. Get up, it's only glass.",
+      "Rain! I'd forgotten it was cold.",
+      "Three at a time now. Keep up.",
+      "Faster! I've been polite for so long."
+    ],
+    // Act III begins: behind the victory screen.
+    seventh_p3: [
+      "Closer. I meant the one holding you.",
+      "I can see your hand from here.",
+      "Those buttons were a loan.",
+      "Did you like your score? It tore easily.",
+      "You'd have put me down and gone to bed.",
+      "It's quiet out where you are. Isn't it."
+    ],
+    // Act IV begins: under the mask is the player.
+    seventh_p4: [
+      "Oh. It's you.",
+      "This is all there was under it.",
+      "My hand is shaking. Don't be kind.",
+      "{runs} of you came to watch.",
+      "Slowly. I've nothing planned after this.",
+      "You go first. I can't."
+    ],
+    // Act I, when the last seventh fight ended a certain way. S: he is furious. G: he bows.
+    // F: the player wears the mask; he comes up the steps in the player's body.
+    seventh_mem_S: [
+      "You didn't even hesitate.",
+      "You wiped the blade on my cloak.",
+      "It hurt the whole way down.",
+      "I had a speech ready. Have this instead."
+    ],
+    seventh_mem_G: [
+      "You lowered your blade. I lost sleep.",
+      "I owe you a bow. There. Paid.",
+      "My first stance is true. Call it interest.",
+      "I kept your mercy. It's in the way."
+    ],
+    seventh_mem_F: [
+      "So these are the stairs. You might have said.",
+      "Stand up straight. You're me tonight.",
+      "I borrowed your habits. They're drafty.",
+      "Warm in there, isn't it? I remember."
+    ],
+    // Three blows sealed at once (any law).
+    seventh_string: [
+      "Three. They're already on their way.",
+      "One, two, and the one you'll miss.",
+      "Here's a sentence. Read to the end.",
+      "Big breath. It has to last you three.",
+      "Three blows. I wrote them for you.",
+      "Now, now and now.",
+      "Count with me.",
+      "Don't thank me until the third."
+    ],
+    seventh_lie_hit: [
+      "That arm was lying.",
+      "You believed the elbow.",
+      "Bishops have fallen for that one.",
+      "I practiced that lie on the candles.",
+      "And you leaned right into it.",
+      "I moved the wrong shoulder on purpose."
+    ],
+    // He is caught by reasoning, not luck.
+    seventh_deduced: [
+      "You did the sum.",
+      "You worked that out while I swung at you?",
+      "Arithmetic. In a sword fight.",
+      "I left one thread. You pulled it.",
+      "Caught me thinking.",
+      "Yes. Show me how you got there.",
+      "There you are. I wondered when.",
+      "I heard you count."
+    ],
+    seventh_string_clean: [
+      "All three. I'd like to sit down.",
+      "I meant every one of those.",
+      "You finished my sentence for me.",
+      "Nothing? Not even the third?",
+      "Three blows, and I hit the weather."
+    ],
+    seventh_balance_p: [
+      "There go your knees.",
+      "Up. The floor isn't in this duel.",
+      "You lean when you're sure. So I pushed.",
+      "Down there is where I keep the ash.",
+      "Find your feet. I'll hold the sword.",
+      "You planted your feet. I moved the floor."
+    ],
+    seventh_balance_r: [
+      "My heel slipped. You saw nothing.",
+      "I'm about to be undignified.",
+      "Don't you dare push.",
+      "The floor is closer than it was.",
+      "I can't feel my wrist. Keep going.",
+      "One good shove would do it. Forget I spoke."
+    ],
+    // Act III: he cuts a move off the screen and holds it. Then the player wins it back.
+    seventh_steal_S: [
+      "Your Strike. Lighter than it looks.",
+      "Press Strike. Go on. Press it.",
+      "I'll hold the sharp one.",
+      "You'll have to beat me politely."
+    ],
+    seventh_steal_G: [
+      "You hid behind this? It's so thin.",
+      "Reach for Guard. Feel the hole?",
+      "I'll take the door. You keep the draft.",
+      "Guard is mine. It's warm from your hand."
+    ],
+    seventh_steal_F: [
+      "Your Feint. It wriggles.",
+      "You'll have to mean it now.",
+      "I'll take the liar. We'll get along.",
+      "No Feint. Now I get the real you."
+    ],
+    seventh_return: [
+      "Ow. That was attached.",
+      "Have it. It pined for you.",
+      "You could have asked.",
+      "I was going to give it back. Eventually.",
+      "Fine. I was holding it wrong anyway."
+    ],
+    // Act IV: his read of the player is on the screen.
+    seventh_mind: [
+      "You can see that?",
+      "Don't read that. It's private.",
+      "That's all I know about you.",
+      "So now you know how I look at you.",
+      "I can't make it close.",
+      "Is it a good likeness?"
+    ],
+    // ...and that read was right / wrong.
+    seventh_mind_right: [
+      "I still know you.",
+      "Good. I haven't lost all of you.",
+      "You saw me see it. You did it anyway.",
+      "I'd know that hand in the dark.",
+      "You haven't changed."
+    ],
+    seventh_mind_wrong: [
+      "I was so sure.",
+      "That isn't you. Is it?",
+      "When did you learn that?",
+      "Then who have I been fighting?",
+      "Do that again. I want to know it."
+    ],
+    seventh_clash4: [
+      "Yes.",
+      "Same.",
+      "Don't let go.",
+      "A little longer."
+    ],
+    // How the player ended an act: S cut deep, G caught their breath, F took his balance.
+    seventh_fin_S: [
+      "Right through the good lining.",
+      "Greedy. I'd have done the same.",
+      "You've been saving that.",
+      "I'll feel that on the stairs.",
+      "You leaned on it. I felt you lean."
+    ],
+    seventh_fin_G: [
+      "You're resting? In front of me?",
+      "You could have cut me there.",
+      "Sensible. I'm almost hurt.",
+      "Breathe, then. I'll count for you.",
+      "Take your time. I've got nowhere nicer to be."
+    ],
+    seventh_fin_F: [
+      "The knee. Of course, the knee.",
+      "You tripped me. And no one here to tell.",
+      "I'll be crooked for a while.",
+      "That was the leg I bow with.",
+      "Low. I wish I'd thought of it."
+    ],
+    // ...and the same finisher, closed at the next meeting.
+    seventh_closed_S: [
+      "I've had that wound. Pick another.",
+      "Not there. I sewed that up myself.",
+      "I wear a plate there now.",
+      "You signed there already."
+    ],
+    seventh_closed_G: [
+      "You rested here last time. I moved the chair.",
+      "Breathe later. I had to.",
+      "No. You came back up far too healthy.",
+      "I let you breathe here once. Once."
+    ],
+    seventh_closed_F: [
+      "That leg has been practicing.",
+      "Not the knee. I've nailed it down.",
+      "Both feet on the floor this time.",
+      "I fell for you once already."
+    ],
+    // The last choice. S: end it. G: lower the blade. F: take the mask.
+    seventh_end_S: [
+      "I saw it coming. I stood still.",
+      "That was clean. Thank you.",
+      "Stay until it's dark. Then go.",
+      "Good. I'd have made a speech."
+    ],
+    seventh_end_G: [
+      "I don't know this one.",
+      "Then who wins?",
+      "What do I do with my hands?",
+      "Put it up before I ask you why."
+    ],
+    seventh_end_F: [
+      "It pinches on the left. You'll see.",
+      "Stand where I stood.",
+      "Keep it on. I'll know you.",
+      "It's cold on the stairs. I'll hurry."
+    ],
+    // The player dies in act 1..4.
+    seventh_death_1: [
+      "You died on the good carpet.",
+      "And I'd only just taken off my gloves.",
+      "There's a lovely window next. You missed it.",
+      "Leave the sword. You'll want it back."
+    ],
+    seventh_death_2: [
+      "No, get up! It was going so well!",
+      "You were so close to good!",
+      "The rain will have you gone by morning.",
+      "Already? I had three more for you!"
+    ],
+    seventh_death_3: [
+      "The screen's dark. That's you, in it.",
+      "Don't tap yet. Sit with me.",
+      "You can close me. Go on. Try.",
+      "I'm keeping your place. And your hand."
+    ],
+    seventh_death_4: [
+      "I didn't mean to.",
+      "No. Not here.",
+      "I thought you had me.",
+      "You'll come back. Won't you."
+    ],
+    // The false ending. _1: the line he "dies" on, the first time ever; it must not wink.
+    seventh_false_1: [
+      "There. That was the best one. Goodnight.",
+      "Put out the candles when you go.",
+      "I'm so tired of winning. Thank you."
+    ],
+    // ...the first words after he cuts the victory screen in half.
+    seventh_false_cut: [
+      "You believed a screen.",
+      "Sorry. Were you reading that?",
+      "You were reaching to tap. I saw.",
+      "I lettered that myself. Convincing?",
+      "You looked so pleased. I couldn't leave it."
+    ],
+    // ...and every later time.
+    seventh_false_again: [
+      "I know you know. I like the music.",
+      "Act surprised. For me.",
+      "Dying is my best scene. Let me have it.",
+      "I got your score wrong. Did you notice?",
+      "You didn't even reach for it. Rude."
+    ],
+    // The first time a run uses this law.
+    seventh_law_one_truth: [
+      "Two lies and a confession. Find it.",
+      "One of these stances means it.",
+      "I was honest once. It felt awful."
+    ],
+    seventh_law_no_repeat: [
+      "One of each. The order is my business.",
+      "No stances tonight. Only what's left.",
+      "Three blows and no twins."
+    ],
+    seventh_law_echo: [
+      "The last one, you'll have met.",
+      "Two blows. Then one comes back for you.",
+      "I repeat myself. Only at the end."
     ],
 
     // 14 seconds without input.

@@ -15,6 +15,7 @@ require(path.join(SRC, 'ai', 'brain.js'));
 // The run tables, only for section 1c (which duels can hide the stance). Pure modules; the brain does not read them.
 require(path.join(SRC, 'game', 'boons.js'));
 require(path.join(SRC, 'game', 'combat.js'));
+require(path.join(SRC, 'game', 'altar.js'));
 require(path.join(SRC, 'game', 'run.js'));
 const R = globalThis.RIVAL;
 const MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
@@ -1225,6 +1226,36 @@ section('Boss modes: noTell (The Blank) and mimic (The Reflection)');
   const fresh = R.Brain.create(null), seen = { S: 0, G: 0, F: 0 };
   for (let i = 0; i < 600; i++) seen[fresh.commit({ ctx: ctxW, payoff: pay, legalR: MOVES, legalP: MOVES, exploit: 1, honestyBase: 0.5, rng: rng, mimic: ctxW }).move]++;
   check('mimic of an unknown player is close to even', Math.min(seen.S, seen.G, seen.F) > 120, JSON.stringify(seen));
+})();
+
+// ================================================================ the seventh fight: fixed honesty, stolen moves
+section('q.honest fixes one stance; legalP in observe keeps a robbed turn out of the habits');
+(function () {
+  const rng = R.RNG.create(91), M = R.MOVES, brain = R.Brain.create(null);
+  const pay = { S: { S: 0, G: -2, F: 3 }, G: { S: 2, G: 0, F: -2 }, F: { S: -3, G: 2, F: 0 } };
+  let wrong = 0, illegal = 0, n = 0;
+  const moves = { S: 0, G: 0, F: 0 };
+  [true, false].forEach(function (h) {
+    [['S', 'G', 'F'], ['S', 'F'], ['G', 'F'], ['S', 'G']].forEach(function (lr) {
+      [0, 0.5, 1].forEach(function (ex) {
+        for (let i = 0; i < 150; i++) {
+          const s = brain.commit({ ctx: { turn: 2, tension: 0 }, payoff: pay, legalR: lr, exploit: ex, honestyBase: h ? 0.15 : 0.97, honest: h, rng: rng });
+          n++; moves[s.move]++;
+          if (s.honest !== h || (s.move === s.tell) !== h) wrong++;
+          if (lr.indexOf(s.move) < 0 || lr.indexOf(s.tell) < 0) illegal++;
+        }
+      });
+    });
+  });
+  check('q.honest true / false is obeyed in both modes, whatever the honesty base', wrong === 0 && illegal === 0, wrong + ' wrong, ' + illegal + ' illegal of ' + n);
+  check('and the move is still its own choice', M.every(function (m) { return moves[m] > n / 10; }), JSON.stringify(moves));
+  const same = function (q1, q2) { const a = R.Brain.create(null), r1 = R.RNG.create(5), r2 = R.RNG.create(5); let ok = true; for (let i = 0; i < 200; i++) { const b = { ctx: { turn: 2, tension: 0 }, payoff: pay, exploit: 0.6, honestyBase: 0.5 }; const x = a.commit(Object.assign({ rng: r1 }, b, q1)), y = a.commit(Object.assign({ rng: r2 }, b, q2)); if (JSON.stringify(x) !== JSON.stringify(y)) ok = false; } return ok; };
+  check('without q.honest nothing changes (undefined, null and a string are ignored)', same({}, { honest: undefined }) && same({}, { honest: null }) && same({}, { honest: 'x' }));
+  const a = R.Brain.create(null), b = R.Brain.create(null), c = R.Brain.create(null), x0 = { turn: 3, prev1: 'S', prev2: 'G', prevR: 'S', last: 'W', tension: 1, pHp: 9, pMaxHp: 26 };
+  a.observe(x0, 'S', 'G', 'S'); b.observe(x0, 'S', 'G', 'S', ['S', 'G', 'F']); c.observe(x0, 'S', 'G', 'S', ['G', 'F']);
+  check('observe with all three moves legal is the old observe', JSON.stringify(a.serialize()) === JSON.stringify(b.serialize()));
+  const life = function (y) { return JSON.stringify(y.serialize().life); };
+  check('a turn with a stolen move teaches no habit, but is counted', life(c) === life(R.Brain.create(null)) && c.serialize().n === 1);
 })();
 
 console.log('\n' + (failures ? failures + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));
