@@ -119,7 +119,8 @@ const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big 
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
   'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
 const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
-const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon']);
+if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
+const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
 const PRELUDE = inline('prelude', `
@@ -712,13 +713,14 @@ function makeMonitor(store) {
     }
     // ---- turn accounting
     if (st.turns !== mon.turns) {
-      ok(st.turns === mon.turns + 1, () => 'stats.turns jumped ' + mon.turns + ' -> ' + st.turns);
+      const fl = mon.commit && mon.commit.flurry, k = st.turns - mon.turns;      // the bell: up to three blows, sealed as one order
+      ok(k === 1 || (fl && k >= 1 && k <= 3), () => 'stats.turns jumped ' + mon.turns + ' -> ' + st.turns);
       mon.count.turns++;
       if (d && ok(d.r.moves.length > 0 && d.p.moves.length === d.r.moves.length, 'moves not recorded on the fighters')) {
-        const rm = d.r.moves[d.r.moves.length - 1];
+        const rm = fl ? d.r.moves.slice(-k).join('') : d.r.moves[d.r.moves.length - 1], sealedAs = mon.commit && (fl ? fl.slice(0, k).join('') : mon.commit.move);
         if (ok(!!mon.commit, 'a turn resolved without a commit having been observed')) {
-          ok(mon.commit.n === d.n && mon.commit.phase === d.phase && mon.commit.turn === d.turn - 1, 'the resolved turn is not the committed one');
-          ok(rm === mon.commit.move, () => 'the Rival played ' + rm + ' but had committed ' + mon.commit.move);
+          ok(mon.commit.n === d.n && mon.commit.phase === d.phase && mon.commit.turn === d.turn - k, 'the resolved turn is not the committed one');
+          ok(rm === sealedAs, () => 'the Rival played ' + rm + ' but had committed ' + sealedAs);
           if (mon.commit.reloaded) mon.count.midTurnVerified++;
         }
       }
@@ -740,7 +742,7 @@ function makeMonitor(store) {
         ok(s === mon.commit.str, () => 'the committed move/tell for duel ' + pend.n + ' turn ' + pend.turn + ' changed: ' + mon.commit.str + ' -> ' + s);
       } else {
         ok(pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase, 'run.pending is for another turn');
-        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, str: s, reloaded: false };
+        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false };
         if (pend.called) mon.count.calledShots++;
         if (pend.called) ok(R.Run.cfg(run, d).calls, () => 'a Called Shot in a fight without that rule: duel ' + d.n + ' phase ' + d.phase);
       }

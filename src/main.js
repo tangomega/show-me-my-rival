@@ -21,7 +21,7 @@
                Array.isArray(d.p.results) && Array.isArray(d.r.results) && Array.isArray(d.p.boons) && Array.isArray(d.r.boons))) {
       run.duel = null; run.pending = null;
     }
-    if (run.pending && !(q && q.pred && typeof q.move === 'string' && typeof q.tell === 'string')) run.pending = null;
+    if (run.pending && !(q && q.pred && typeof q.move === 'string' && (q.tell === null || typeof q.tell === 'string'))) run.pending = null;
     return true;
   }
   // The run to resume from a loaded save (R.Save.data), or null. A run made under newer rules than this build's
