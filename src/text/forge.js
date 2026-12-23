@@ -122,4 +122,20 @@
       "The last one of me bled out. This one was born bandaged."
     ]
   });
+
+  // ---- the fire (scenes/bonfire.js): what the first scar shows, and what it says as the last fights come near.
+  T.forge.fireKept = 'IT KEPT YOUR'; T.forge.fireOpen = ['YOU LEFT IT', 'OPEN'];
+  Object.assign(T.taunts, {
+    // over its pick, fires 4 and 5, when no habit of yours explains it
+    fire_late: [
+      "{rivalBoon}. Do you hear how quiet it has become?",
+      "{rivalBoon}. I moved closer. You did not notice.",
+      "I take {rivalBoon}. The fire is smaller. You are not.",
+      "{rivalBoon}. I hardly need it. I know your hands.",
+      "{rivalBoon}. Look at me. Look what you have made.",
+      "Give me {rivalBoon}. Few things are missing now."
+    ],
+    // the last fire: it stands. At most two lines of 86 px.
+    fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
+  });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

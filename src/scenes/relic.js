@@ -39,6 +39,7 @@
     S.leaving = true;
     var it = S.items[S.pick];
     K.sfx('select'); E.buzz(12);
+    G.meta.lastRelic = it && it.info ? it.info.id : '';      // saved by newRun; '' = none
     G.newRun(it && it.info ? it.info.id : null);
   }
   function goBack() {
@@ -69,6 +70,8 @@
       S.btns = [S.bBack, S.bOk];
       for (i = 0; i < list.length && i < 8; i++) S.items.push({ info: K.boonInfo(list[i].id, 48, 160), x: 0, y: 0 });
       S.items.push({ info: null, x: 0, y: 0 });
+      // the one you took last time is ready: CONFIRM is enough
+      for (i = 0; i < S.items.length; i++) if (G.meta.lastRelic === (S.items[i].info ? S.items[i].info.id : '')) S.pick = i;
       layout();
       S.fx.ambient('ash', 3);
       K.music('title', 1);

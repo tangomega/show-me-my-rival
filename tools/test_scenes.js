@@ -63,12 +63,13 @@ R.UI = {
     rec.panels.push({ kind: 'button', x, y, w, h, pad: 4 });
   },
   bubble(g, x, y, w, lines) {
+    if (curName === 'bonfire' && rec.hpY) ok(y + R.UI.bubbleH(lines.length) <= rec.hpY, 'the bubble covers the HP row: ' + y + ' + ' + lines.length + ' lines, HP at ' + rec.hpY);
     ok(lines.length <= 3, 'bubble with ' + lines.length + ' lines');
     for (const l of lines) ok(realWidth(l) <= w - 8, 'bubble line too wide: "' + l + '"');
     return Math.max(1, lines.length) * 9 + 5;
   },
   bubbleH(n) { return Math.max(1, n) * 9 + 5; },
-  bar(g, x, y, w, h, frac, lag) { ok(fin(x, y, w, h, frac, lag), 'bar NaN ' + [x, y, w, h, frac, lag]); },
+  bar(g, x, y, w, h, frac, lag) { ok(fin(x, y, w, h, frac, lag), 'bar NaN ' + [x, y, w, h, frac, lag]); rec.hpY = y; },
   hit(px, py, x, y, w, h) { return px >= x && py >= y && px < x + w && py < y + h; }
 };
 R.Art = {
@@ -349,6 +350,9 @@ function sRelic() {
     const want = i < relics.length ? relics[i] : null;
     ok(G.calls[0] && G.calls[0][1] === want, 'relic card ' + i + ' -> newRun(' + want + '), got ' + JSON.stringify(G.calls));
   }
+  // the last relic is chosen already; one that is gone is not
+  for (const last of [relics[3], '']) { G.meta.lastRelic = last; enter('relic'); frames(2); tapBtn('CONFIRM'); ok(G.calls[0] && G.calls[0][1] === (last || null) && G.meta.lastRelic === last, 'the last relic is preselected: ' + JSON.stringify([last, G.calls])); }
+  G.meta.lastRelic = 'relic_no_such'; enter('relic'); frames(2); tapBtn('CONFIRM'); ok(G.calls[0] && G.calls[0][1] === relics[0], 'an unknown last relic falls back to the first');
   // the scar the new Rival starts with takes a line above the cards
   for (const c of ['S', 'G', 'F', 'B']) { G.meta.forge.carry = c; enter('relic'); frames(60); }
   tap(8 + 28, E.safe.top + 42 + 10); frames(3); tapBtn('CONFIRM');
@@ -376,7 +380,7 @@ function sBonfire() {
   const cy = btn('CONFIRM').y - 3 - 66 - 2 - 46;
   tap(62 + 28, cy + 20); frames(2);
   ok(!btn('CONFIRM').disabled, 'CONFIRM enabled after selecting a card');
-  tap(40, Math.max(E.safe.top + 2, cy - 3 - 20 - 36 - 78) + 20); frames(2);
+  tap(40, cur.peek().pickY + 20); frames(2);
   ok(btn('CONFIRM').disabled, 'CONFIRM must lock while the Rival pick is in the detail panel');
   tap(8, cy - 3 - 20 + 10); frames(2);                               // strip (the player has no boons yet: nothing)
   tap(170, cy - 3 - 20 + 10); frames(2);                             // strip: the Rival's boon
@@ -424,10 +428,28 @@ function sBonfire() {
     tapBtn('ENTER');
     ok(run.offer.doors === null && run.rooms[n] === doors[which] && run.rBoons.indexOf(takes[which]) >= 0 && run.rBoons.indexOf(takes[1 - which]) < 0, 'door ' + which + ': its room and its boon, stored at once');
     frames(900); ok(!left() && btn('CONFIRM') && btn('CONFIRM').disabled, 'then the cards');
-    tap(4 + 28, y5 + 20); frames(2); tapBtn('CONFIRM');
+    const c0 = cur.peek().cards[0]; tap(c0.x + 20, c0.y + 10); frames(2); tapBtn('CONFIRM');
     ok(G.exit === 'draft' && G.calls[G.calls.length - 1][1] === choices[0], 'the card is stored in the moment of CONFIRM: ' + JSON.stringify(G.calls));
     frames(600); ok(E.gone === 'duel', 'and the scene goes to the duel');
   }
+
+  // pace: from the second run on every fire can be answered within 1.5 s, untouched; news plays over a screen that works
+  let changed = 0, same = 0;
+  for (let n = 1; n <= 6; n++) for (let k = 0; k < 3; k++) {
+    mkGame(); G.meta.memory.runs = 5; G.meta.memory.deaths = 4; G.meta.seenTutorial = true; run = runAtBonfire(n, 7000 + E.H + n * 10 + k);
+    const until = f => { let t = 0; while (!f() && t < 1000) { step(); t++; } return t / 60; };
+    if (k === 1 && n > 2) run.scars[n - 1].blow = 'S', run.scars[n - 1].used = { S: 9, G: 0, F: 0 };
+    enter('bonfire');
+    const fresh = cur.peek().news.fresh, had = !!run.offer.doors; let t = until(() => cur.peek().step === (had ? 5 : 1));
+    ok(t <= 1.5, 'fire ' + n + ' can be answered after ' + t.toFixed(2) + ' s');
+    rec.sfx.length = 0; let told = 0; for (let i = 0; i < 180; i++) { step(); if (cur.peek().news.t >= 0 && cur.peek().news.t < 9) told++; }
+    ok(fresh ? told > 60 && rec.sfx.includes('bell') : told === 0 && !rec.sfx.includes('bell'), 'fire ' + n + ': a changed name is news, the same name is not (' + fresh + ', ' + told + ')');
+    if (fresh) changed++; else same++;
+    if (had) { cur.key('S'); cur.key('OK'); t = until(() => cur.peek().step === 1); ok(t <= 1.5, 'fire ' + n + ': the cards come ' + t.toFixed(2) + ' s after the door'); }
+    frames(240); ok(cur.peek().cards.every(c => c.shown && c.h >= 26), 'cards shown, tall enough for two lines');
+    cur.key('S'); cur.key('OK'); t = until(() => E.gone === 'duel'); ok(t <= 1.5, 'fire ' + n + ': left after ' + t.toFixed(2) + ' s');
+  }
+  ok(changed > 0 && same > 0, 'both kinds of fire were seen: ' + changed + ' / ' + same);
 
   // every rivalWhy category speaks
   for (const why of [null, 'G', 'S', 'F', 'repeat', 'predictable', 'trust', 'tags']) {
