@@ -115,6 +115,14 @@ section('0. Boon table sanity');
     ok(B.byId[b.id] === b, b.id + ' byId');
     ok(!b.unlock || RUN.UNLOCKS.some(u => u.id === b.unlock && u.ref === b.id), b.id + ' unlock entry exists');
   });
+  // A card in the Rival's hands: from the player's side, never the player's own wording. Words nobody explains stay out.
+  B.list.forEach(b => {
+    ok(b.its && b.its.length <= 60, b.id + ' Rival text is ' + (b.its || '').length + ' chars (1 to 60)');
+    if (b.who === 'both' && b.id !== 'resonance') ok(b.its !== b.desc && /\b(it|its)\b/i.test(b.its), b.id + ' needs its own text in the Rival\'s hands: ' + b.its);
+    [b.desc, b.its].forEach(t => ok(!/fortify|focus|no stack|tension|riposte|\bfoe\b|bonfire/i.test(t), b.id + ' uses a word the game never explains: ' + t));
+    if (/bleed/i.test(b.desc)) ok(/1 HP/.test(b.note), b.id + ' must explain bleeding');
+    if (/\bpips?\b|clash/i.test(b.desc)) ok(/same move/.test(b.note), b.id + ' must explain a clash');
+  });
   B.TAGS.forEach(t => ok(boons.filter(b => b.tags.indexOf(t) >= 0).length >= 4, 'tag ' + t + ' has >= 4 boons'));
   eq(RUN.UNLOCKS.length, 28, 'unlock entries (items)');
   const ids = {};
@@ -1152,6 +1160,27 @@ section('4b. Run, draft, memory and unlock checks');
   }
   ok(tagOk === tagApplicable, 'tag guarantee from bonfire 2 (' + tagOk + '/' + tagApplicable + ')');
   console.log('  ' + offers + ' offers: tag guarantee ' + tagOk + '/' + tagApplicable + '; rare share by bonfire 1..6: ' + [1, 2, 3, 4, 5, 6].map(b => pct(rare[b], tot[b])).join(' '));
+
+  // no dead cards, for either side and behind either door; the offer stays full
+  {
+    const src = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'], fire = ['ember_hoard', 'ash_of_forgetting', 'spare_mask'];
+    const dead = (id, own, b) => (b >= 6 && fire.indexOf(id) >= 0) || (['salt_the_wound', 'carrion_comfort'].indexOf(id) >= 0 && !own.some(o => src.indexOf(o) >= 0));
+    let n = 0, bleed = 0;
+    for (let s = 0; s < 300; s++) {
+      const m = allMeta(), run = RUN.create(m, { seed: 52000 + s, now: 1 }), rng = R.RNG.create(s + 9);
+      for (let b = 1; b <= 6; b++) {
+        RUN.startDuel(run).over = 'p'; RUN.endDuel(run, m, 'p', null);
+        const of = run.offer, rest = run.rBoons.filter(id => id !== of.rivalPick);
+        ok(!dead(of.rivalPick, rest, b), 'the Rival drafts a dead card at fire ' + b + ': ' + of.rivalPick);
+        if (of.other) ok(!dead(of.other.id, rest, b), 'a dead card behind the other door at fire ' + b + ': ' + of.other.id);
+        of.choices.forEach(id => { n++; ok(!dead(id, run.pBoons, b), 'dead card offered at fire ' + b + ': ' + id); if (id === 'salt_the_wound' || id === 'carrion_comfort') bleed++; });
+        eq(of.choices.length, 3 + (of.fresh ? 1 : 0), 'a full offer at fire ' + b);
+        RUN.pick(run, rng.pick(of.choices), m, of.doors ? rng.pick(of.doors) : undefined);
+      }
+    }
+    ok(bleed > 0, 'bleed cards still come to a player who can make it bleed');
+    console.log('  no dead cards in ' + n + ' offered (bleed followers ' + bleed + ')');
+  }
 
   // counter-draft: a Guard-heavy run makes turtle_cracker far more likely and sets rivalWhy
   function counterRate(dossier, moves, target, mutate) {

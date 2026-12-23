@@ -122,14 +122,46 @@
     yield function () { return S.clock >= until || S.tapped; };
     S.tapped = false;
   }
+  // Names of boons that fired: one at a time in a lane of its own at the foot of the arena, clear of the stance, the
+  // numbers and the bubble. What fires with it is only counted.
+  var LANE_T = 1.1, BOON_ID = null;
+  function boonId(text) {
+    if (!BOON_ID) { BOON_ID = {}; for (var id in R.Boons.byId) BOON_ID[boonName(id).toUpperCase()] = id; }
+    return Object.prototype.hasOwnProperty.call(BOON_ID, text) ? BOON_ID[text] : null;
+  }
+  function lane(id, side) {
+    var n = S.lane, name = (side === 'r' ? 'ITS ' : '') + boonName(id).toUpperCase();
+    if (n.life > 0 && n.name === name) return;
+    if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
+    else { n.name = name; n.more = 0; n.born = S.clock; n.col = side === 'r' ? 19 : 21; }
+    n.life = LANE_T;
+    n.text = n.more ? n.name + ' +' + n.more + ' MORE' : n.name;
+    n.hw = (R.Font.width(n.text) >> 1) + 3;
+  }
+  // Is the foot of the arena taken while you choose? (the water's stance, the card over the three blows)
+  function laneTaken() { return S.input && (!!S.order || !!S.room && S.room.id === 'leak'); }
+  function drawLane(g) {
+    var n = S.lane, y = L.bandY - 17;
+    if (n.life <= 0 || laneTaken() || (n.life < 0.2 && (Math.floor(n.life * 30) & 1))) return;
+    g.fillStyle = hex(1); g.fillRect(90 - n.hw, y - 2, n.hw * 2, 11);
+    R.Font.draw(g, n.text, 90, y, n.col, OPT_C);
+  }
   function floatText(text, x, y, col, big) {
-    var f = null, i;
+    var f = null, i, o, h, id = boonId(String(text));
+    if (id) { lane(id, S.duel.r.boons.indexOf(id) >= 0 && S.duel.p.boons.indexOf(id) < 0 ? 'r' : 'p'); return {}; }
     for (i = 0; i < S.floats.length; i++) if (S.floats[i].life <= 0) { f = S.floats[i]; break; }
     if (!f) { if (S.floats.length >= 10) return {}; f = {}; S.floats.push(f); }
     f.text = String(text); f.x = x; f.y = y; f.col = col; f.life = 0.9; f.big = !!big;
     f.opts = f.big && f.text.length < 4 ? OPT_CS2 : OPT_CS;
     f.hw = (R.Font.width(f.text, f.opts === OPT_CS2 ? 2 : 1) >> 1) + 2;   // half width (+ shadow): keeps long names on screen
     f.a = null;                                // whose head it follows (_trials.js)
+    // never printed over another one: it goes above
+    h = f.opts === OPT_CS2 ? 17 : 9;
+    for (i = 0; i < S.floats.length; i++) {
+      o = S.floats[i];
+      if (o === f || o.life <= 0 || Math.abs(o.x - f.x) >= o.hw + f.hw) continue;
+      if (f.y < o.y + (o.opts === OPT_CS2 ? 17 : 9) && o.y < f.y + h) { f.y = o.y - h; i = -1; }
+    }
     return f;
   }
   function sideX(side) { return side === 'p' ? PX : RX; }
@@ -458,7 +490,7 @@
         floatText('+' + (e.n || 1), x, headY(), 28);
         sfx('heal');
       } else if (e.t === 'boon' && e.id) {
-        floatText(boonName(e.id).toUpperCase(), x, headY() - 10 - (i % 2) * 8, 21);
+        lane(e.id, e.side);
       } else if (e.t === 'saved') {
         floatText('NOT YET', x, headY() - 10, 23); E.flash(23, 0.2); sfx('bell');
       }
@@ -702,7 +734,7 @@
     var r = R.Combat.useActive(duel, id);
     if (!r || !r.ok) { sfx('back'); return; }
     sfx('boon'); E.buzz(10);
-    floatText(boonName(id).toUpperCase(), PX, headY() - 10, 21);
+    lane(id, 'p');
     if (r.kind === 'coin') {
       var lp = R.Combat.legal(duel, 'p');
       S.coin = true; S.choice = G.rng.pick(lp);
@@ -818,12 +850,12 @@
   }
 
   // Boon ledger: one page per fighter (S.overlay 1 = its boons, 2 = yours). Wrapped once when it opens.
-  function ledgerPage(ids) {
+  function ledgerPage(ids, its) {
     var out = [], i, b;
-    for (i = 0; i < ids.length; i++) { b = R.Boons.byId[ids[i]]; out.push({ name: boonName(ids[i]), lines: R.Font.wrap(b ? b.desc : '', 158) }); }
+    for (i = 0; i < ids.length; i++) { b = R.Boons.byId[ids[i]]; out.push({ name: boonName(ids[i]), lines: R.Font.wrap(b ? (its ? b.its : b.desc) : '', 158) }); }
     return out;
   }
-  function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
+  function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons, true), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
   function drawOverlay(g) {
     var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
     R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
@@ -860,7 +892,7 @@
         pl: mkActor('player', PX, false), rv: mkActor('rival', RX, true),
         plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
         rvOpts: [{ flip: true, white: false, mask: st.mask }, { flip: true, white: true, mask: st.mask }],
-        fx: R.FX.create(220), floats: [], bub: null,
+        fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, bub: null,
         hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
         legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
@@ -904,7 +936,8 @@
       S.rSigilT += dt; S.pSigilT += dt;
       S.fx.update(dt);
       tickBubble(dt);
-      for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
+      for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (S.input) f.life = 0; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
+      if (S.lane.life > 0) S.lane.life -= dt;
       // lag bars
       var sides = 'pr';
       for (i = 0; i < 2; i++) {
@@ -956,19 +989,20 @@
       // the stance is public: name it, so a loss is never a misread sprite
       if (S.input && S.tell) R.Font.draw(g, S.stanceText, 136, L.floorY - 96, MCOL[S.tell], OPT_CS);
       }
-      // floating numbers / labels
-      for (i = 0; i < S.floats.length; i++) {
+      // floating numbers / labels: gone while you choose, so the stance is never covered
+      for (i = 0; i < S.floats.length && !S.input; i++) {
         var f = S.floats[i];
         if (f.life > 0 && (f.life > 0.25 || (Math.floor(f.life * 30) & 1))) {
           R.Font.draw(g, f.text, Math.max(f.hw, Math.min(180 - f.hw, Math.round(f.x))), Math.round(f.y), f.col, f.opts);
         }
       }
+      drawLane(g);
       // deathblow letterbox
       if (S.bars >= 1) {
         var k = Math.floor(S.bars);
         g.fillStyle = hex(1); g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k); g.fillRect(0, L.bandY - k, 180, k);
       }
-      if (S.banner) {
+      if (S.banner && !S.input) {
         var bt = S.banner.t;
         if (bt < 1.9 || (Math.floor(bt * 20) & 1)) {
           R.Font.draw(g, S.banner.a, 90, L.arenaY + 16, 10, OPT_CS2);

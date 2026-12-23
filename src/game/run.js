@@ -654,17 +654,27 @@
     return { mult: mult, why: why };
   }
 
-  function rivalDraft(run, meta, dossier, rng, except) {
+  // Can this card still do anything for a side that holds `ids`? The last fire (6) has no fire after it, and nothing
+  // bleeds unless the side has a card that makes it bleed.
+  var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'];
+  function useful(id, ids, bonfire) {
+    if (id === 'spare_mask' || has(FIRE_ONLY, id)) return bonfire < 6;      // the spare mask cannot trigger in duel 7
+    return !has(NEEDS_BLEED, id) || BLEEDERS.some(function (b) { return has(ids, b); });
+  }
+
+  // `held`: what the Rival holds as it chooses (default: its list).
+  function rivalDraft(run, meta, dossier, rng, except, held) {
     var bonfire = run.duelN;
     var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
+    held = held || run.rBoons;
     var avail = pool(meta, 'r').filter(function (b) {
-      if (has(run.rBoons, b.id) || has(run.pBoons, b.id) || (except && has(except, b.id))) return false;
-      if (b.id === 'spare_mask' && bonfire >= 6) return false;      // cannot trigger in duel 7
-      return true;
+      return !(has(run.rBoons, b.id) || has(run.pBoons, b.id) || (except && has(except, b.id)));
     });
+    var good = avail.filter(function (b) { return useful(b.id, held, bonfire); });
+    if (good.length) avail = good;                                 // a dead card only when there is nothing else
     var cands = drawN(avail, RIVAL_CANDIDATES, weights, rng, false);
     if (!cands.length) return { id: null, why: null };
-    var ev = evidence(run, dossier), own = tagsOf(run.rBoons);
+    var ev = evidence(run, dossier), own = tagsOf(held);
     var w = [], cs = [], i, c;
     for (i = 0; i < cands.length; i++) {
       c = counterFor(cands[i].id, ev);
@@ -684,7 +694,12 @@
       if (b && b.hooks.onDraft) b.hooks.onDraft(x);
     }
     var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
-    var out = drawN(avail, Math.min(OFFER_MAX, x.size + extra), weights, rng, true);
+    var good = avail.filter(function (c) { return useful(c.id, run.pBoons, bonfire); });
+    var size = Math.min(OFFER_MAX, x.size + extra), out = drawN(good, size, weights, rng, true);
+    if (out.length < size) {                                       // too few left: the offer stays full all the same
+      var act = out.some(function (c) { return !!c.active; });
+      out = out.concat(drawN(avail.filter(function (c) { return out.indexOf(c) < 0 && !(act && c.active); }), size - out.length, weights, rng, true));
+    }
     // From bonfire 2: at least one choice shares a tag with something the player owns
     if (bonfire >= 2 && out.length) {
       var own = tagsOf(run.pBoons), any = false;
@@ -692,7 +707,7 @@
       if (!any) {
         var keep = out.slice(0, out.length - 1);
         var keepActive = keep.some(function (c) { return !!c.active; });
-        var cands = avail.filter(function (c) {
+        var cands = good.filter(function (c) {
           return sharesTag(c, own) && keep.indexOf(c) < 0 && !(keepActive && c.active);
         });
         b = drawOne(cands, weights, rng);
@@ -737,7 +752,7 @@
     if (pick.id) run.rBoons.push(pick.id);
     var fresh = R.Forge.fresh(run), choices = buildChoices(run, meta, rng, fresh ? 1 : 0);
     // behind the second door it takes something else (takeDoor)
-    var doors = R.Forge.doors(run, run.duelN), other = doors ? rivalDraft(run, meta, dossier || null, rng, choices) : null;
+    var doors = R.Forge.doors(run, run.duelN), other = doors ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();
 
     run.offer = {
