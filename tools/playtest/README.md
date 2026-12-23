@@ -20,13 +20,13 @@ Every command prints the screen and appends the command and its output to the pr
 
 | Command | What it does |
 |---|---|
-| `new <profile> [options]` | Start a run (a new profile is created on first use). Goes to the relic screen first when the profile owns a relic or has earned a light of the Vigil, as the game does. |
+| `new <profile> [options]` | Start a run (a new profile is created on first use). Goes to the relic screen first when the profile owns a relic; the game does the same. |
 | `show <profile>` | Print the current screen again. |
 | `move <profile> S\|G\|F` | Play a move. Also accepts `1`/`2`/`3` and `STRIKE`/`GUARD`/`FEINT`. Alias: `play`. |
 | `active <profile> <boonId>` | Use an active boon (Keyhole, Candle of Truth, Coin of Fools...). Alias: `use`. |
-| `relic <profile> <relicId\|none> [--stake N]` | Answer the relic screen (and set the lights out). |
+| `relic <profile> <relicId\|none>` | Answer the relic screen. |
 | `draft <profile> <boonId\|none>` | Take a card at a bonfire (`none` only when no card is left). |
-| `ledger <profile>` | Both fighters' boons, with their text, and the lights out. |
+| `ledger <profile>` | Both fighters' boons, with their text. |
 | `dossier <profile>` | The dossier, as the dossier scene presents it. |
 | `unlocks <profile>` | The unlocks screen: faces, boons, relics, masks, arenas. |
 | `reload <profile>` | Close and reopen the app: the brain is rebuilt from its saved form, with new dice. A sealed commit survives. |
@@ -40,9 +40,8 @@ Options of `new`:
 
 | Option | Meaning |
 |---|---|
-| `--unlocks natural\|all` | `natural` (default): unlocks are earned. `all`: **test option**, everything unlocked, and the stake is not limited by the lights earned. The choice stays with the profile. |
-| `--stake N` | Lights of the Vigil out (0 to 7). Clamped to the lights the profile has earned, unless `--unlocks all` (**test option** beyond what is earned). |
-| `--boss <faceId>` | **Test option**: force the face of duel 7. |
+| `--unlocks natural\|all` | `natural` (default): unlocks are earned. `all`: **test option**, everything unlocked. The choice stays with the profile. |
+| `--boss <faceId>` | **Test option**: force the face of duel 7 (otherwise the first six fights decide it). |
 | `--relic <id>\|none` | Skip the relic screen with this choice. |
 | `--start 7` | **Test option**: start at duel 7 (six bonfires drafted by the real rules, taking the first card each time; HP set to 17). |
 | `--seed N` | **Test option**: the run's seed. |
@@ -106,7 +105,7 @@ It plays complete runs through the same `exec()` the CLI uses, and checks:
 - **Mirror pins** (below), and **no absolute local paths** in the files of this folder.
 - **Isolation.** It writes only under its profiles folder: `--profiles <dir>`, or else a new temporary folder, removed at the end unless `--keep` is given. It then checks that `src/` and the default profiles folder are unchanged, and that no `_selftest_` entry appeared anywhere else (the repo root, `tools/`, this folder, the working folder).
 
-The full plan is 2 unlock modes × every face × 6 runs at stakes 0, 4 and 7, with `--start 7` on alternate runs. `--quick` plays one run per face and unlock mode. Both then add the four coverage runs. `--seed N` (default 1) seeds profile entropy and the test's own dice, so two runs with the same seed print the same summary apart from the `time` line. The first line of the summary is `SELFTEST PASSED` or `SELFTEST FAILED (n problems)`, followed by up to 25 `FAIL:` lines.
+The full plan is 2 unlock modes × every face × 6 runs, with `--start 7` on alternate runs. `--quick` plays one run per face and unlock mode. Both then add the four coverage runs. `--seed N` (default 1) seeds profile entropy and the test's own dice, so two runs with the same seed print the same summary apart from the `time` line. The first line of the summary is `SELFTEST PASSED` or `SELFTEST FAILED (n problems)`, followed by up to 25 `FAIL:` lines.
 
 How long it takes: `--quick` takes about 15 to 20 seconds. The full run takes about 4 minutes (229 s measured while other work shared the machine), because it plays all three moves from the saved state on every turn of all 52 runs, replays every commit, and runs the pre-pick step twice at every seal. Keep the full run out of any time limit of a few minutes that is shared with other suites running at the same time. The release gate runs `--quick`.
 
@@ -128,19 +127,19 @@ Mirrored now (lines as of this commit):
 
 | File | Functions (lines) |
 |---|---|
-| `src/scenes/duel.js` | mname 26, boonName 27-32, taunt 33-36, low 37, hasEv 38, say 77-86, cfgOf 136, setForm 138-146, argmaxMove 147-151, setLegal 175-179, hintFor 180-185, tutorialBeat 188-194, tutorialResult 195-201, flow 204-217, introLine 219-249, intro 251-283, turn 285-406, reaction 409-438, showEvents 441-461, present 463-573, outro 575-599, bossTaunt 602-605, showCards 606-615, transform 619-675, canPick 683, useActive 689-701, pick 702-706, the hint-row lines of drawButtons 784-809, ledgerPage 812-816, vigilPage 817-821, openLedger 822, enter 840-878 |
+| `src/scenes/duel.js` | mname 26, boonName 27-32, taunt 33-36, low 37, hasEv 38, say 77-86, cfgOf 136, setForm 138-146, argmaxMove 147-151, setLegal 175-179, hintFor 180-185, tutorialBeat 188-194, tutorialResult 195-201, flow 204-217, introLine 219-249, intro 251-283, turn 285-406, reaction 409-438, showEvents 441-461, present 463-573, outro 575-599, bossTaunt 602-605, showCards 606-615, transform 619-675, canPick 683, useActive 689-701, pick 702-706, the hint-row lines of drawButtons 784-809, ledgerPage 812-816, openLedger 822, enter 840-878 |
 | `src/scenes/bonfire.js` | rivalLine 62-66, flow 69-116, leave 118-127, enter 229-275 |
 | `src/scenes/death.js` | tap 56-65, enter 86-119 |
 | `src/scenes/victory.js` | tap 50-58, enter 73-101 |
 | `src/scenes/credits.js` | cast 16-19, build 21-47, enter 103-123 |
 | `src/scenes/dossier.js` | header 16-21, line 22-26, build 28-91 |
 | `src/scenes/unlocks.js` | build 9-44 |
-| `src/scenes/relic.js` | viewLight 44-53, refreshLabel 54-57, tapLight 59-67, confirm 69-75, enter 85-110 |
+| `src/scenes/relic.js` | confirm 69-75, enter 85-110 |
 | `src/scenes/title.js` | memory 8, refresh 11-30, begin 32-37, activate 39-55 |
 | `src/main.js` | validRun 12-25, nextGoal 28-36, hasRun 51, startFlow 53-58, newRun 60-70, resume 72-92, duelOver 94-147, draft 149-155, abandon 158-166, vars 168-184, boot 196-222 |
 | `src/text/taunts.js` | freshOrder 733-742, draw 744-756, taunt 760-774 (copied with the shuffle bags kept in the profile) |
 
-`R.SceneKit` (`src/scenes/_common.js`) loads under the client, so its helpers (`light`, `vigilLabel`, `boonInfo`, `unlockInfo`, `reel`, `fill`, `ui`, `wrap`, `taunt`) are called directly, not copied.
+`R.SceneKit` (`src/scenes/_common.js`) loads under the client, so its helpers (`boonInfo`, `unlockInfo`, `reel`, `fill`, `ui`, `wrap`, `taunt`) are called directly, not copied.
 
 ## Known fidelity gaps
 

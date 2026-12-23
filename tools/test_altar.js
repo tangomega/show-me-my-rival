@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/altar', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, A = R.Altar, C = R.Combat, RUN = R.Run, B = R.Boons, M = R.MOVES, LT = R.LOSES_TO, BEATS = R.BEATS, T = A.TUNE;
 const QUICK = process.argv.indexOf('--quick') >= 0;
 const LAWS = A.LAWS.map(l => l.id), J = JSON.stringify;
@@ -289,7 +289,7 @@ section('5. payoff() runs all of it on copies');
 
 // ================================================================== 6. the run
 section('6. Finishers, laws and endings');
-function meta7(o) { const m = RUN.repairMeta({}); RUN.UNLOCKS.forEach(u => { m.unlocked[u.id] = true; }); m.bosses.max = 4; Object.assign(m.altar, o); return RUN.repairMeta(m); }
+function meta7(o) { const m = RUN.repairMeta({}); RUN.UNLOCKS.forEach(u => { m.unlocked[u.id] = true; }); Object.assign(m.altar, o); return RUN.repairMeta(m); }
 function at7(meta, o) { const run = RUN.create(meta, Object.assign({ seed: 5, now: 1, anyBoss: true, wheel: 'BBBBBB'.split(''), lead: 'F' }, o)); run.duelN = 7; run.pHp = 12; RUN.startDuel(run); return run; }
 function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel, m); RUN.endDuel(run, meta, 'p', null); if (run.stage === 'duel') RUN.nextPhase(run, { finish: m }); return f; }
 {
@@ -329,7 +329,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     }
     winAct(nx, mt, 'G'); eq(RUN.cfg(nx, nx.duel).swap, false, 'the swap is act I only'); eq(nx.duel.mimic, false, 'and so is the mimic');
   });
-  { const mt = meta7({ end: 'F' }), run = at7(mt, { stake: 7, anyStake: true }); ok(run.duel.mimic && !run.duel.calls, 'the Mirror Rule: he never calls you while he plays as you, whatever the lights'); ok(RUN.cfg(run, run.duel).cards.indexOf('likeness') >= 0, 'and the card says he plays as you'); }
+  { const mt = meta7({ end: 'F' }), run = at7(mt, {}); ok(run.duel.mimic && !run.duel.calls, 'the Mirror Rule: he never calls you while he plays as you, whatever the lights'); ok(RUN.cfg(run, run.duel).cards.indexOf('likeness') >= 0, 'and the card says he plays as you'); }
   // a lost fight closes what it used, and leaves the ending
   { const mt = meta7({ end: 'G', law: 3, fin: { 1: null, 2: null, 3: 'F' } }), run = at7(mt, {}); winAct(run, mt, 'S'); run.duel.over = 'r'; RUN.endDuel(run, mt, 'r', null); RUN.finish(run, mt, 9);
     ok(mt.altar.fin[1] === 'S' && mt.altar.fin[3] === 'F' && mt.altar.end === 'G' && mt.altar.law === 3 && mt.altar.last === run.law && mt.altar.seen === 1, 'after a loss: ' + J(mt.altar)); }
@@ -543,8 +543,8 @@ section('13. The forge, the form and the opening');
   // the blow that ended each duel is on record, a bleed death too
   { const mt = meta7(), run = RUN.create(mt, { seed: 9, now: 1 }), want = [];
     for (let n = 1; n <= 6; n++) {
-      run.duelN = n; run.pHp = run.pMaxHp; const d = RUN.startDuel(run), m = M[n % 3], bleed = n === 4;
-      C.beginTurn(d); if (bleed) { C.resolve(d, 'S', 'S'); d.r.hp = 1; d.r.status.bleed = 2; C.beginTurn(d); } else { d.r.hp = 1; d.r.status.fortify = 0; const r = C.resolve(d, m, BEATS[m]); RUN.record(run, mt, r, null); }
+      run.duelN = n; run.pHp = run.pMaxHp; const d = RUN.startDuel(run); d.trial = null; const m = M[n % 3], bleed = n === 4;
+      C.beginTurn(d); if (bleed) { RUN.record(run, mt, C.resolve(d, 'S', 'S'), null); d.r.hp = 1; d.r.status.bleed = 2; C.beginTurn(d); } else { d.r.hp = 1; d.r.status.fortify = 0; const r = C.resolve(d, m, BEATS[m]); RUN.record(run, mt, r, null); }
       eq(d.over, 'p', 'duel ' + n + ' ends'); RUN.endDuel(run, mt, 'p', null); want.push(bleed ? 'B' : m);
     }
     eq(run.kills, want, 'run.kills'); eq(RUN.forgeOf(run).scars.map(s => s.blow), want, 'and the forge reads them'); run.stage = 'duel'; run.duelN = 7; RUN.startDuel(run); eq(A.wheel(run.duel).spokes, want, 'and they are the wheel'); }
@@ -565,10 +565,10 @@ section('13. The forge, the form and the opening');
   try {
     const mk = () => { const run = RUN.create(meta7({ seen: 2 }), { seed: 4, now: 1 }); six(run, ['S', 'S', 'S', 'G', 'F', 'B']); return run; };
     const scars = 'GGGGFB'.split('').map((b, i) => ({ n: i + 1, blow: b }));
-    R.Forge = { of: () => ({ scars: scars, lead: 'G', second: 'F', shape: 'pure', axes: { trust: 0.9, read: 0.1, blood: 0.2, haste: 0.2 } }) };
+    R.Forge = { __proto__: keep, of: () => ({ scars: scars, lead: 'G', second: 'F', shape: 'pure', axes: { trust: 0.9, read: 0.1, blood: 0.2, haste: 0.2 } }) };
     let run = mk(); RUN.startDuel(run); eq([run.wheel7.join(''), run.lead7], ['GGGGFB', 'G'], 'R.Forge.of is what counts where it exists'); eq(run.form7.slice(1, 3).sort(), [2, 3], 'trusting and pure: the Storm and the Thief');
-    const plain = (() => { const f = R.Forge; R.Forge = undefined; const r2 = mk(); RUN.startDuel(r2); R.Forge = f; return J([r2.wheel7, r2.lead7, r2.form7]); })();
-    [() => { throw new Error('x'); }, () => null, () => ({}), () => ({ scars: 'zz', lead: 7, axes: [] }), () => ({ scars: [null, { blow: 'Q' }], shape: 'odd', axes: { trust: NaN } })].forEach((g, i) => { R.Forge = { of: g }; run = mk(); RUN.startDuel(run); eq(J([run.wheel7, run.lead7, run.form7]), plain, 'a broken forge (' + i + ') falls back'); });
+    const plain = (() => { R.Forge = keep; const r2 = mk(); RUN.startDuel(r2); return J([r2.wheel7, r2.lead7, r2.form7]); })();
+    [() => { throw new Error('x'); }, () => null, () => ({}), () => ({ scars: 'zz', lead: 7, axes: [] }), () => ({ scars: [null, { blow: 'Q' }], shape: 'odd', axes: { trust: NaN } })].forEach((g, i) => { R.Forge = { __proto__: keep, of: g }; run = mk(); RUN.startDuel(run); eq(J([run.wheel7, run.lead7, run.form7]), plain, 'a broken forge (' + i + ') falls back'); });
   } finally { if (keep === undefined) delete R.Forge; else R.Forge = keep; }
   // the opening follows the lead
   const L = lead => { const run = RUN.create(meta7(), { seed: 5, now: 1, anyBoss: true, form: [1, 5, 6, 4], wheel: 'SGFSGF'.split(''), lead: lead }); run.duelN = 7; run.pBoons = B.list.filter(b => b.who === 'both' && !b.relic && !b.active).slice(0, 2).map(b => b.id); RUN.startDuel(run); return run; };

@@ -1,27 +1,40 @@
-// SHOW ME MY RIVAL — unlocks: every R.Run.UNLOCKS entry, grouped by type. Locked ones show how to earn them.
+// SHOW ME MY RIVAL — unlocks: the Rivals you made (R.Forge: 11 bodies x 6 tempers), the ways you won each room, then every R.Run.UNLOCKS entry, grouped by type. Locked ones show how to earn them.
 (function (R) {
   'use strict';
 
   var E, G, K, S = null;
   var GROUPS = [['boon', 'BOONS'], ['relic', 'RELICS'], ['mask', 'MASKS'], ['arena', 'ARENAS']];
-  var ROW_H = 26, DET_H = 58;
+  var ROW_H = 26, DET_H = 58, CELL_H = 13, CELL_X = 34, CELL_W = 23;
 
   function build() {
     var U = (R.Run && R.Run.UNLOCKS) || [], un = (G.meta && G.meta.unlocked) || {}, gi, i, n, got, all = 0, have = 0, head, o;
     S.rows.length = 0; S.contentH = 2;
-    // the faces of the final duel come first: earned ones show how often they have been beaten
-    var B = (R.Run && R.Run.BOSSES) || [], bs = R.Run.repairMeta(G.meta).bosses, TB = (R.Text && R.Text.bosses) || {}, wins;
-    head = { t: 'head', y: S.contentH, h: 18, text: 'FACES', count: bs.max + ' / ' + B.length };
+    // the Rivals you made: one cell each, a row per body and a column per temper
+    var F = R.Run.repairMeta(G.meta).forge, TF = R.Text.forge, keys = R.Forge.BODIES.length * R.Forge.TEMPERS.length, j, key, e, ids, w;
+    head = { t: 'head', y: S.contentH, h: 18, text: TF.gallery, count: Object.keys(F.made).length + ' / ' + keys };
     S.rows.push(head); S.contentH += 18;
-    for (i = 0; i < B.length; i++) {
-      o = K.unlockInfo({ id: 'face_' + B[i].id, type: 'face', ref: B[i].id, name: B[i].name, how: i < bs.max ? (TB[B[i].id] || {}).line : TB.unseen }, 146, 160);
-      o.t = 'row'; o.y = S.contentH; o.h = ROW_H; o.open = i < bs.max;
-      if (!o.open) o.descLines = [];
-      wins = bs.wins[B[i].id] || 0;
-      o.note = o.open ? (wins ? K.fill(TB.winsLabel || 'BEATEN {n}', { n: wins }) : (TB.unbeaten || 'UNBEATEN')) : S.lockedText;
-      o.sub = o.open ? B[i].phases.length + ' PHASES · ' + o.note : o.typeLabel;
-      S.rows.push(o); S.contentH += ROW_H + 2;
+    for (i = 0; i < R.Forge.BODIES.length; i++) {
+      o = { t: 'rivals', y: S.contentH, h: CELL_H, body: R.Forge.BODIES[i], cells: [] };
+      for (j = 0; j < R.Forge.TEMPERS.length; j++) {
+        key = o.body + '.' + R.Forge.TEMPERS[j]; e = F.made[key] || null;
+        o.cells.push({ key: key, met: !!e, won: e ? e.won : 0, open: !!e, name: TF.name(key), note: e ? (e.won ? 'BEATEN ' + e.won : 'NOT BEATEN') : S.unmet, typeCol: e && e.won ? 21 : 19,
+          descLines: K.wrap(TF.made(key), 160, 2), howLines: K.wrap(e ? TF.why(key) : TF.how(key), 160, 3) });
+      }
+      S.rows.push(o); S.contentH += CELL_H;
     }
+    S.contentH += 4;
+    // the ways each room was won
+    ids = (R.Trials && R.Trials.IDS) || []; n = 0;
+    head = { t: 'head', y: S.contentH, h: 18, text: 'WAYS TO WIN', count: '' };
+    S.rows.push(head); S.contentH += 18;
+    for (i = 0; i < ids.length; i++) {
+      w = R.Trials.byId[ids[i]]; got = 0; o = [];
+      for (j = 0; j < w.ways.length; j++) { e = F.ways[ids[i] + '.' + w.ways[j]]; if (e) got++; o.push(e ? TF.WAYS[ids[i]][w.ways[j]] : '? ? ?'); }
+      n += got;
+      S.rows.push({ t: 'way', y: S.contentH, h: 14, open: true, name: w.name, count: got + ' / ' + w.ways.length, note: got + ' / ' + w.ways.length, typeCol: 21, full: got === w.ways.length, descLines: o, howLines: [] });
+      S.contentH += 14;
+    }
+    head.count = n + ' / ' + ids.length * 2;
     S.contentH += 4;
     for (gi = 0; gi < GROUPS.length; gi++) {
       n = 0; got = 0;
@@ -57,10 +70,13 @@
     var cy = y - S.viewTop + S.scroll.off(), i, r;
     for (i = 0; i < S.rows.length; i++) {
       r = S.rows[i];
-      if (r.t === 'row' && cy >= r.y && cy < r.y + r.h) return i;
+      if (r.t !== 'head' && cy >= r.y && cy < r.y + r.h) return i;
     }
     return -1;
   }
+
+  function cellAt(r, x) { var i = Math.floor((x - CELL_X) / CELL_W); return i >= 0 && i < r.cells.length ? i : -1; }
+  function selected() { var r = S.sel >= 0 ? S.rows[S.sel] : null; return r && r.t === 'rivals' ? r.cells[S.cell] || null : r; }
 
   function goBack() {
     if (S.leaving) return;
@@ -69,8 +85,32 @@
     E.go(S.from);
   }
 
+  // One body: its blows on the left, then a small mask per temper: a dot unmet, an outline met, whole when beaten.
+  function drawRivals(g, r, y, sel) {
+    var i, x, c, two = r.body.length === 2 ? r.body.charAt(1) : null, a = r.body.charAt(0), FX = R.SceneForge;
+    if (r.body === 'even') { FX.mark(g, 6, y + 3, 'S'); FX.mark(g, 14, y + 3, 'G'); FX.mark(g, 22, y + 3, 'F'); }
+    else { FX.mark(g, 6, y + 3, a); if (two) FX.mark(g, 14, y + 3, two); }
+    if (r.body === 'even') { a = 'S'; two = 'G'; }
+    for (i = 0; i < r.cells.length; i++) {
+      c = r.cells[i]; x = CELL_X + i * CELL_W;
+      if (sel && i === S.cell) { g.fillStyle = K.hex(25); g.fillRect(x + 4, y, 14, 13); }
+      if (!c.met) { g.fillStyle = K.hex(4); g.fillRect(x + 10, y + 6, 2, 2); continue; }
+      g.fillStyle = K.hex(1); g.fillRect(x + 5, y + 1, 12, 11);
+      g.fillStyle = K.hex(c.won ? 11 : 5); g.fillRect(x + 6, y + 2, 10, 7); g.fillRect(x + 8, y + 9, 6, 2);
+      if (!c.won) { g.fillStyle = K.hex(2); g.fillRect(x + 7, y + 3, 8, 5); g.fillRect(x + 9, y + 8, 4, 2); }
+      g.fillStyle = K.hex(FX.LIT[a]); g.fillRect(x + 7, y + 4, 3, 2);
+      g.fillStyle = K.hex(FX.LIT[two || a]); g.fillRect(x + 12, y + 4, 3, 2);
+    }
+  }
+
   function drawRow(g, r, y, sel) {
     var i;
+    if (r.t === 'rivals') { drawRivals(g, r, y, sel); return; }
+    if (r.t === 'way') {
+      if (sel) { g.fillStyle = K.hex(4); g.fillRect(4, y, 170, r.h); }
+      R.Font.draw(g, r.name, 6, y + 4, r.full ? 10 : 8); R.Font.draw(g, r.count, 172, y + 4, r.full ? 21 : 7, K.RT);
+      return;
+    }
     if (r.t === 'head') {
       g.fillStyle = K.hex(5); g.fillRect(4, y + 14, 170, 1);
       R.Font.draw(g, r.text, 6, y + 5, 21);
@@ -91,7 +131,7 @@
   }
 
   function drawDetail(g) {
-    var r = S.sel >= 0 ? S.rows[S.sel] : null, i, y = S.detY + 5, lines;
+    var r = selected(), i, y = S.detY + 5, lines;
     R.UI.panel(g, 4, S.detY, 172, DET_H, 'dark');
     if (!r) {
       for (i = 0; i < S.hint.length; i++) R.Font.draw(g, S.hint[i], 90, S.detY + 20 + i * 9, 7, K.C);
@@ -113,7 +153,7 @@
       E = R.Engine; G = R.Game; K = R.SceneKit;
       S = {
         clock: 0, from: (args && args.from) || 'title', leaving: false,
-        top: 0, bottom: 320, viewTop: 0, viewH: 0, detY: 0, contentH: 0, rows: [], sel: -1, pressRow: -1, total: '',
+        top: 0, bottom: 320, viewTop: 0, viewH: 0, detY: 0, contentH: 0, rows: [], sel: -1, cell: 0, unmet: 'NOT MET', pressRow: -1, total: '',
         title: K.ui('unlocks', 'UNLOCKS'), lockedText: K.ui('locked', 'LOCKED'),
         hint: K.wrap('Tap an entry to read it.', 160, 2),
         scroll: K.scroll(),
@@ -162,7 +202,10 @@
       if (b === S.bBack) goBack();
       else if (!dragged && S.pressRow >= 0) {
         r = rowAt(x, y);
-        if (r === S.pressRow) { S.sel = r; K.sfx('tick'); }
+        if (r === S.pressRow) {
+          if (S.rows[r].t === 'rivals') { b = cellAt(S.rows[r], x); if (b >= 0) { S.sel = r; S.cell = b; K.sfx('tick'); } }
+          else { S.sel = r; K.sfx('tick'); }
+        }
       }
       S.pressRow = -1;
     },

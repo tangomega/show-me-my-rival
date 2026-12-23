@@ -2,7 +2,7 @@
 // SHOW ME MY RIVAL - turn-by-turn text client for persona playtests.
 //
 // Loads the repo's own game modules from src/ in place (never a copy), in build order (tools/build.js ORDER):
-// core/rng, the art and text tables, ai/brain, game/boons, game/combat, game/run, then scenes/_common.js for
+// core/rng, the art and text tables, ai/brain, game/boons, game/combat, game/forge, game/run, then scenes/_common.js for
 // R.SceneKit. It replays the call order of scenes/duel.js turn(), the bonfire, death, victory, credits, relic,
 // title, dossier and unlocks scenes, and the R.Game flow of main.js. Scene logic is mirrored line for line;
 // tools/playtest/mirror.json pins the source of every src function it mirrors, small helpers included (the MIRROR list
@@ -32,7 +32,7 @@ const CMD = 'node tools/playtest/play.js';
 globalThis.RIVAL = globalThis.RIVAL || {};
 // The pure modules in build order, then the scene kit. Never core/save, core/engine, the other scenes or main.js.
 const LOAD = ['core/rng', 'art/palette', 'art/pix', 'art/font', 'text/strings', 'text/taunts', 'text/dossier',
-              'ai/brain', 'game/boons', 'game/combat', 'game/run', 'scenes/_common'];
+              'ai/brain', 'game/boons', 'game/combat', 'game/forge', 'game/run', 'scenes/_common'];
 LOAD.forEach(function (f) { require(path.join(SRC, f + '.js')); });
 const R = globalThis.RIVAL;
 const C = R.Combat, RUN = R.Run, T = R.Text, K = R.SceneKit;
@@ -303,10 +303,8 @@ function nextGoal() {
 function newRun(relicId, o) {
   o = o || {};
   const t = ST.client.clock, seed = o.seed !== undefined ? (o.seed >>> 0) : freshSeed();
-  const vg = RUN.repairMeta(G.meta).vigil, all = ST.opts.unlocks === 'all';
-  const stake = all ? (ST.opts.stakeAll | 0) : Math.min(vg.sel, vg.max);
-  G.run = RUN.create(G.meta, { seed: seed, relicId: relicId || null, now: t, stake: stake, anyStake: all,
-                               boss: o.boss || undefined, anyBoss: !!o.boss, dossier: G.brain.dossier() });
+  const all = ST.opts.unlocks === 'all';
+  G.run = RUN.create(G.meta, { seed: seed, relicId: relicId || null, now: t, boss: o.boss || undefined });
   G.days = G.run.daysAway || 0;
   G.brain.beginRun({ days: G.days });
   G.rng = R.RNG.create(seed ^ 0x5bd1e995);
@@ -381,25 +379,13 @@ function duelOver(winner) {
   const fin = RUN.finish(run, meta, ST.client.clock) || {};
   const unlocks = [];
   for (const u of fin.unlocks || []) unlocks.push({ id: u.id, type: u.type, ref: u.ref, name: u.name, how: u.how });
-  const stake = RUN.stakeOf(run), TV = T.vigil || {};
-  if (fin.light > 0) {
-    const li = K.light(fin.light);
-    if (li) unlocks.unshift({ id: 'vigil_' + li.id, type: 'vigil', ref: fin.light, name: li.name, how: T.fill(TV.earned || '{rule}', { rule: li.rule }) });
-  }
-  if (fin.face) {
-    const TB = T.bosses || {}, tf = TB[fin.face] || {};
-    unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
-  }
-  if (!fin.light && won && stake >= RUN.VIGIL.length && meta.vigil.wins[stake] === 1 && TV.lightlessWon) {
-    unlocks.unshift({ id: 'vigil_lightless', type: 'vigil', ref: stake, name: TV.lightlessWon.name, how: TV.lightlessWon.how });
-  }
   G.last = {
     won: won, duel: run.duelN, phase: run.phase, rivalHp: d ? Math.max(0, d.r.hp) : 0,
     turns: run.stats.turns || 0, score: run.stats.score || 0,
     finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
     unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
     boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
-    reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), stake: stake, boss: RUN.bossOf(run).id
+    reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), boss: RUN.bossOf(run).id
   };
   G.run = null;
   go(won ? 'victory' : 'death');
@@ -473,11 +459,10 @@ function enterDuel() {
   else out('(The duel resumes where it was left.)');
 }
 function introLine() {
-  const m = G.meta.memory, run = G.run, S = ST.client.S, n = run.duelN, lights = RUN.lightsOut(run);
+  const m = G.meta.memory, run = G.run, S = ST.client.S, n = run.duelN;
   let t = null;
   if (S.tutorial) return (T.tutorial && T.tutorial.intro) || null;
   if (n === 7) return bossTaunt('intro', 'final_duel_intro');
-  if (n === 1 && lights.length) { t = taunt('vigil_' + lights[lights.length - 1].id); if (t) return t; }
   if (n === 1) {
     const runs = m.runs;
     if (G.days >= 2) t = taunt('returning');
@@ -502,16 +487,11 @@ function introLine() {
   return null;
 }
 function intro() {
-  const run = G.run, n = run.duelN, faces = RUN.repairMeta(G.meta).bosses.max > 1, boss = RUN.bossOf(run);
-  const bname = faceName(boss.id);
-  const b = String(n === 7 && faces ? bname : (T.duelNames && T.duelNames[n - 1]) || '').toUpperCase();
+  const run = G.run, n = run.duelN;
+  const b = String(n === 7 && run.boss ? faceName(run.boss) : (T.duelNames && T.duelNames[n - 1]) || '').toUpperCase();
   out('==== DUEL ' + n + (b ? ' - ' + b : '') + ' ====');
   const line = introLine();
   if (line) speak(line);
-  if (n === 1 && run.rivalHead && R.Boons.byId[run.rivalHead]) {
-    out('  [CARD] ' + boonName(run.rivalHead).toUpperCase() + ': ' + ((T.vigil || {}).armed || 'It did not come empty-handed.'));
-  }
-  if (n === 1 && faces) out('  [CARD] ' + bname.toUpperCase() + ': ' + ((T.bosses || {}).omen || 'waits at the altar tonight.'));
   if (n === 7) showCards(cfgOf(run.duel).cards);
 }
 // flow(): turns until the duel is over, a phase change in duel 7, or the outro.
@@ -842,14 +822,12 @@ function activesOf(duel) {
 function duelScreen() {
   const run = G.run, duel = run.duel, S = ST.client.S, pend = run.pending, sealed = pend.sealed, D = cfgOf(duel);
   const L = [];
-  const lights = RUN.lightsOut(run);
   let head = 'DUEL ' + duel.n + '/7';
   if (duel.n === 7) head += ' - ' + faceName(RUN.bossOf(run).id).toUpperCase() + (D.phases > 1 ? ' - PHASE ' + duel.phase + '/' + D.phases + ': ' + String(D.name).toUpperCase() : '');
   else head += ' - ' + String((T.duelNames || [])[duel.n - 1] || D.name).toUpperCase();
   L.push('---------------------------------------------------------------');
   L.push(head + (S.tutorial ? '   (first duel: the tutorial)' : ''));
-  L.push('Run #' + run.runNo + ' · run turn ' + (run.stats.turns + 1) + ' · duel turn ' + duel.turn + ' · duels won this run: ' + (run.duelN - 1) +
-         (lights.length ? ' · VIGIL: ' + K.vigilLabel(lights.length) : ''));
+  L.push('Run #' + run.runNo + ' · run turn ' + (run.stats.turns + 1) + ' · duel turn ' + duel.turn + ' · duels won this run: ' + (run.duelN - 1));
   L.push('YOU ' + duel.p.hp + '/' + duel.p.maxHp + '   IT ' + duel.r.hp + '/' + duel.r.maxHp +
          '   TENSION [' + '#'.repeat(duel.tension) + '.'.repeat(3 - duel.tension) + '] ' + duel.tension + '/3');
   L.push('Your status: ' + statusText(duel.p));
@@ -938,7 +916,7 @@ function enterBonfire() {
 function bonfireScreen() {
   const run = G.run, o = run.offer, L = [];
   const next = (o.bonfire || run.duelN) + 1, names = T.duelNames || [];
-  const nextB = next === 7 && RUN.repairMeta(G.meta).bosses.max > 1 ? faceName(RUN.bossOf(run).id).toUpperCase() : (names[next - 1] ? String(names[next - 1]).toUpperCase() : '');
+  const nextB = next === 7 && run.boss ? faceName(run.boss).toUpperCase() : (names[next - 1] ? String(names[next - 1]).toUpperCase() : '');
   L.push('---------------------------------------------------------------');
   L.push('BONFIRE ' + (o.bonfire || run.duelN) + ' · YOU ' + run.pHp + '/' + run.pMaxHp + ' HP · NEXT: DUEL ' + next + (nextB ? ' - ' + nextB : ''));
   if (o.rivalPick) {
@@ -1040,22 +1018,12 @@ function renderTitle() {
   out(hasRun() ? '> show (continue the run) · abandon · dossier · unlocks' : '> new <profile> [options] · dossier · unlocks');
 }
 function renderRelic() {
-  const list = RUN.relics(G.meta), vg = RUN.repairMeta(G.meta).vigil, TV = T.vigil || {}, all = ST.opts.unlocks === 'all';
-  const sel = all ? (ST.opts.stakeAll | 0) : Math.min(vg.sel, vg.max);
-  const right = K.vigilLabel(sel) || (vg.max > 0 ? (TV.allLit || 'ALL SEVEN LIT') : '');      // relic.js refreshLabel
-  out('==== ' + ui('chooseRelic', 'CHOOSE A RELIC') + ' ====' + (right ? '   ' + right : ''));
-  out((TV.title || 'THE VIGIL') + ' (seven lights; lights 1..N go out together):');
-  for (let k = 1; k <= 7; k++) {
-    const li = K.light(k), locked = k > vg.max && !all, isOut = k <= sel;
-    let s = '  ' + k + '. ' + (isOut ? '[OUT]   ' : locked ? '[LOCKED]' : '[LIT]   ') + ' ';
-    if (locked) s += (vg.max === 0 ? (TV.earnFirst || '') : (TV.earnNext || '')) + (k === vg.max + 1 && TV.intro ? '  "' + TV.intro + '"' : '');
-    else s += li.name + ' - ' + li.rule + (vg.wins[k] > 0 ? '  (won with ' + k + ' out)' : '');
-    out(s);
-  }
+  const list = RUN.relics(G.meta);
+  out('==== ' + ui('chooseRelic', 'CHOOSE A RELIC') + ' ====');
   out('Relics:');
   for (const b of list.slice(0, 8)) out(boonLine(b.id, '  '));
   out('  ' + ui('none', 'NONE') + ' [none] - No relic. Just you, and what it already knows.');
-  out('> relic <relicId|none> [--stake N] (N = lights out, 0..' + (all ? 7 : vg.max) + ')');
+  out('> relic <relicId|none>');
 }
 
 // ---- ledger / dossier / unlocks
@@ -1066,11 +1034,6 @@ function ledger() {
   out('==== LEDGER ====');
   out('ITS BOONS:'); if (!its.length) out('  (none yet)'); for (const id of its) out(boonLine(id, '  '));
   out('YOUR BOONS:'); if (!yours.length) out('  (none yet)'); for (const id of yours) out(boonLine(id, '  '));
-  const lights = RUN.lightsOut(run);
-  if (lights.length) {
-    out('VIGIL: ' + K.vigilLabel(RUN.stakeOf(run)));
-    for (const l of lights) { const li = K.light(l.k); if (li) out('  ' + li.name + ' - ' + li.rule); }
-  }
 }
 function dossier() {
   let dos = null;
@@ -1120,10 +1083,10 @@ function unlocks() {
   const GROUPS = [['boon', 'BOONS'], ['relic', 'RELICS'], ['mask', 'MASKS'], ['arena', 'ARENAS']];
   const L = [];
   let all = 0, have = 0;
-  L.push('-- FACES ' + bs.max + ' / ' + B.length + ' --');
+  L.push('-- FACES ' + B.filter(function (b) { return bs.wins[b.id] > 0; }).length + ' / ' + B.length + ' --');
   for (let i = 0; i < B.length; i++) {
-    const open = i < bs.max, wins = bs.wins[B[i].id] || 0;
-    if (open) L.push('  ' + faceName(B[i].id) + ' - ' + B[i].phases.length + ' PHASES · ' + (wins ? kfill(TB.winsLabel || 'BEATEN {n}', { n: wins }) : (TB.unbeaten || 'UNBEATEN')) + ' - ' + ((TB[B[i].id] || {}).line || ''));
+    const wins = bs.wins[B[i].id] || 0, open = wins > 0;
+    if (open) L.push('  ' + faceName(B[i].id) + ' - ' + B[i].phases.length + ' PHASES · ' + kfill(TB.winsLabel || 'BEATEN {n}', { n: wins }) + ' - ' + ((TB[B[i].id] || {}).line || ''));
     else L.push('  ? ? ? (' + ui('locked', 'LOCKED') + ') - ' + (TB.unseen || ''));
   }
   for (const gr of GROUPS) {
@@ -1145,13 +1108,11 @@ function unlocks() {
   }
   out('==== ' + ui('unlocks', 'UNLOCKS') + ' ====   ' + have + ' / ' + all);
   for (const l of L) out(l);
-  const vg = RUN.repairMeta(G.meta).vigil;
-  out('(The Vigil is not listed here in the game; it lives on the relic screen. Lights earned: ' + vg.max + ' / 7.)');
 }
 
 // ------------------------------------------------------------------ commands
 const ALIASES = { play: 'move', use: 'active' };
-const OPTIONS = { new: ['unlocks', 'stake', 'boss', 'relic', 'start', 'seed'], relic: ['stake'] };
+const OPTIONS = { new: ['unlocks', 'boss', 'relic', 'start', 'seed'] };
 const COMMANDS = ['new', 'show', 'move', 'active', 'relic', 'draft', 'ledger', 'dossier', 'unlocks', 'reload', 'wait', 'abandon'];
 function parseOpts(args, allowed) {
   const o = { _: [] };
@@ -1165,10 +1126,6 @@ function parseOpts(args, allowed) {
     o[k] = v; i++;
   }
   return o;
-}
-function stakeOpt(v) {
-  if (!/^\d+$/.test(String(v))) fail('--stake takes a number of lights out, 0..7.');
-  return Math.max(0, Math.min(7, parseInt(v, 10)));
 }
 function awaitingInput() { return ST.client.scene === 'duel' && G.run && G.run.duel && G.run.pending && ST.client.S && ST.client.S.input; }
 function ensureScene() {
@@ -1200,32 +1157,21 @@ function cmdNew(o) {
   if (o.start !== undefined && o.start !== '7') fail('--start only takes 7');
   if (o.seed !== undefined && !/^\d+$/.test(o.seed)) fail('--seed takes a non-negative integer');
   if (o.relic && o.relic !== 'none' && !RUN.relics(G.meta).some(function (b) { return b.id === o.relic; })) fail('Relic not owned: ' + o.relic + '. Owned: ' + (RUN.relics(G.meta).map(function (b) { return b.id; }).join(', ') || 'none'));
-  const stake = o.stake !== undefined ? stakeOpt(o.stake) : null;
   // ten minutes since the previous run; a long op log means the app was closed between sessions
   if (G.meta.memory.runs > 0) ST.client.clock += RUN_GAP_MS;
   if (ST.brainOps.length > OPLOG_COMPACT) boot(false);
-  const vg = RUN.repairMeta(G.meta).vigil;
-  if (stake !== null) {
-    if (ST.opts.unlocks === 'all') ST.opts.stakeAll = stake; else vg.sel = Math.min(stake, vg.max);
-    if (ST.opts.unlocks !== 'all' && stake > vg.max) out('[stake clamped to the ' + vg.max + ' light' + (vg.max === 1 ? '' : 's') + ' this profile has earned]');
-  }
   const pend = { seed: o.seed !== undefined ? Number(o.seed) : undefined, boss: o.boss || null, start7: o.start === '7' };
-  if (o.relic === undefined && (RUN.relics(G.meta).length || vg.max > 0)) {      // main.js startFlow: the relic screen first
+  if (o.relic === undefined && RUN.relics(G.meta).length) {      // main.js startFlow: the relic screen first
     ST.client.relicPending = pend;
     go('relic');
     return;
   }
   newRun(o.relic && o.relic !== 'none' ? o.relic : null, pend);
 }
-function cmdRelic(id, o) {
+function cmdRelic(id) {
   if (ST.client.scene !== 'relic') fail('The relic choice is not on screen.');
   if (!id) fail('relic needs a relic id, or: relic none');
-  const vg = RUN.repairMeta(G.meta).vigil;
   if (id !== 'none' && !RUN.relics(G.meta).some(function (b) { return b.id === id; })) fail('Not a relic you own: ' + id);
-  if (o.stake !== undefined) {
-    const n = stakeOpt(o.stake);
-    if (ST.opts.unlocks === 'all') ST.opts.stakeAll = n; else vg.sel = Math.min(n, vg.max);
-  }
   const pend = ST.client.relicPending || {};
   ST.client.relicPending = null;
   newRun(id !== 'none' ? id : null, pend);
@@ -1293,11 +1239,11 @@ function usage() {
   const faces = RUN.BOSSES.map(function (b) { return b.id; }).join('|');
   return [
     'Commands (any folder works; add --profiles <dir> to use another profiles folder):',
-    '  ' + CMD + ' new <profile> [--unlocks natural|all] [--stake N] [--boss ' + faces + '] [--relic <id>|none] [--start 7] [--seed N]',
+    '  ' + CMD + ' new <profile> [--unlocks natural|all] [--boss ' + faces + '] [--relic <id>|none] [--start 7] [--seed N]',
     '  ' + CMD + ' show <profile>               reprint the current screen',
     '  ' + CMD + ' move <profile> S|G|F         also 1|2|3 or STRIKE|GUARD|FEINT (alias: play)',
     '  ' + CMD + ' active <profile> <boonId>    use an active boon (alias: use)',
-    '  ' + CMD + ' relic <profile> <relicId|none> [--stake N]',
+    '  ' + CMD + ' relic <profile> <relicId|none>',
     '  ' + CMD + ' draft <profile> <boonId|none>',
     '  ' + CMD + ' ledger|dossier|unlocks <profile>',
     '  ' + CMD + ' reload <profile>             close and reopen the app',
@@ -1306,7 +1252,7 @@ function usage() {
     '  ' + CMD + ' selftest [--quick] [--seed N] [--profiles <dir>] [--keep]',
     '  ' + CMD + ' pins [--update]              check or refresh the scene-mirror pins',
     'Faces: ' + RUN.BOSSES.map(function (b) { return b.id; }).join(', '),
-    'Test options (the game has none of these): --unlocks all, --start 7, --boss, --seed, and --stake beyond the lights earned.'
+    'Test options (the game has none of these): --unlocks all, --start 7, --boss and --seed.'
   ].join('\n');
 }
 
@@ -1337,7 +1283,7 @@ function execCommand(argv, opts) {
       case 'show': cmdShow(); break;
       case 'move': ret = cmdMove(o._[0]); break;
       case 'active': ret = cmdActive(o._[0]); break;
-      case 'relic': cmdRelic(o._[0], o); break;
+      case 'relic': cmdRelic(o._[0]); break;
       case 'draft':
         if (ST.client.scene !== 'bonfire' || !G.run || !G.run.offer) fail('There is no bonfire on screen.');
         draft(o._[0]); break;
@@ -1376,7 +1322,7 @@ const MIRROR = [
   { file: 'src/scenes/duel.js', fns: ['mname', 'boonName', 'taunt', 'low', 'hasEv', 'say', 'cfgOf', 'setForm', 'argmaxMove', 'setLegal', 'hintFor',
                                      'tutorialBeat', 'tutorialResult', 'flow', 'introLine', 'intro', 'turn', 'reaction',
                                      'showEvents', 'present', 'outro', 'bossTaunt', 'showCards', 'transform', 'canPick', 'useActive', 'pick',
-                                     'ledgerPage', 'vigilPage', 'openLedger', 'enter'] },
+                                     'ledgerPage', 'openLedger', 'enter'] },
   { file: 'src/scenes/duel.js', fn: 'drawButtons', part: 'hint row', grep: /S\.hint \|\| S\.infoLine/ },
   { file: 'src/scenes/bonfire.js', fns: ['rivalLine', 'flow', 'leave', 'enter'] },
   { file: 'src/scenes/death.js', fns: ['tap', 'enter'] },
@@ -1384,7 +1330,7 @@ const MIRROR = [
   { file: 'src/scenes/credits.js', fns: ['cast', 'build', 'enter'] },
   { file: 'src/scenes/dossier.js', fns: ['header', 'line', 'build'] },
   { file: 'src/scenes/unlocks.js', fns: ['build'] },
-  { file: 'src/scenes/relic.js', fns: ['viewLight', 'refreshLabel', 'tapLight', 'confirm', 'enter'] },
+  { file: 'src/scenes/relic.js', fns: ['confirm', 'enter'] },
   { file: 'src/scenes/title.js', fns: ['memory', 'refresh', 'begin', 'activate'] },
   { file: 'src/main.js', fns: ['validRun', 'loadRun', 'nextGoal', 'hasRun', 'startFlow', 'newRun', 'resume', 'duelOver', 'draft', 'abandon', 'vars', 'load', 'boot'] },
   { file: 'src/text/taunts.js', fns: ['freshOrder', 'draw', 'taunt'] }
@@ -1510,7 +1456,7 @@ function runSelftest(opts) {
                     [/(\byou cannot Guard\b[^\n]*\byou cannot Guard\b)|(\bit cannot Guard\b[^\n]*\bit cannot Guard\b)/, 'a doubled "cannot Guard" line']];
   const dice = R.RNG.create(crypto.createHash('sha256').update('selftest|' + seed).digest().readUInt32LE(0) || 1);
   const n = { screens: 0, runs: 0, cover: 0, turns: 0, reloads: 0, indep: 0, illegal: 0, seals: 0, replays: 0, invariance: 0, wins: 0, phases: 0, bonfires: 0, actives: 0, tutorials: 0 };
-  const faces = {}, stakes = {}, endings = {};
+  const faces = {}, endings = {};
   const cov = { stance: 0, noTell: 0, mimic: 0, called: 0, coin: 0, resumed: 0, tutorial: 0 };
   let cliOk = true, pins = null, paths = [];
   function readState(name) { return JSON.parse(fs.readFileSync(path.join(profileDir(name), 'save.json'), 'utf8')); }
@@ -1590,24 +1536,24 @@ function runSelftest(opts) {
   ['natural', 'all'].forEach(function (u) {
     FACES.forEach(function (f, fi) {
       const name = prefix + u + '_' + f;
-      if (quick) PLAN.push({ name: name, unlocks: u, face: f, stake: [0, 4, 7][fi % 3], start7: fi !== 0 });
-      else for (let i = 0; i < 6; i++) PLAN.push({ name: name, unlocks: u, face: f, stake: [0, 4, 7][i % 3], start7: (i + fi) % 2 === 1 });
+      if (quick) PLAN.push({ name: name, unlocks: u, face: f, start7: fi !== 0 });
+      else for (let i = 0; i < 6; i++) PLAN.push({ name: name, unlocks: u, face: f, start7: (i + fi) % 2 === 1 });
     });
   });
   PLAN.forEach(function (job, ji) { job.oracle = ji % 2 ? 0.25 : 0.65; });
   const planned = PLAN.length;
   // coverage scenarios: every turn checked, a policy that peeks at the commit to win (to reach every phase)
-  if (coinId) PLAN.push({ name: prefix + 'cover_coin', unlocks: 'all', stake: 7, relic: 'none', oracle: 1, every: true, coin: true, cover: true });
-  if (blankFace) PLAN.push({ name: prefix + 'cover_blank', unlocks: 'all', face: blankFace, stake: 0, relic: 'none', start7: true, oracle: 1, every: true, reloadAt: 2, cover: true });
-  if (mirrorFace) PLAN.push({ name: prefix + 'cover_mirror', unlocks: 'all', face: mirrorFace, stake: 0, relic: 'none', start7: true, oracle: 1, every: true, reloadAt: 2, cover: true });
+  if (coinId) PLAN.push({ name: prefix + 'cover_coin', unlocks: 'all', relic: 'none', oracle: 1, every: true, coin: true, cover: true });
+  if (blankFace) PLAN.push({ name: prefix + 'cover_blank', unlocks: 'all', face: blankFace, relic: 'none', start7: true, oracle: 1, every: true, reloadAt: 2, cover: true });
+  if (mirrorFace) PLAN.push({ name: prefix + 'cover_mirror', unlocks: 'all', face: mirrorFace, relic: 'none', start7: true, oracle: 1, every: true, reloadAt: 2, cover: true });
   // and one fresh profile that plays into the sealed move after the tutorial, so a run always ends on the death screen
-  PLAN.push({ name: prefix + 'cover_death', unlocks: 'natural', stake: 0, relic: 'none', oracle: 0, lose: true, cover: true });
+  PLAN.push({ name: prefix + 'cover_death', unlocks: 'natural', relic: 'none', oracle: 0, lose: true, cover: true });
 
   try {
     TRACE = { screens: 0, prePick: 0, problems: [], last: null };
     clearOld();
     for (const job of PLAN) {
-      const args = ['new', job.name, '--unlocks', job.unlocks, '--stake', String(job.stake)];
+      const args = ['new', job.name, '--unlocks', job.unlocks];
       if (job.face) args.push('--boss', job.face);
       if (job.start7) args.push('--start', '7');
       if (job.relic) args.push('--relic', job.relic);
@@ -1621,8 +1567,7 @@ function runSelftest(opts) {
       open(job.name, false);
       if (!G.run) { bad('no run after new for ' + job.name); continue; }
       if (job.cover) n.cover++; else n.runs++;
-      faces[G.run.boss] = (faces[G.run.boss] || 0) + 1;
-      stakes[RUN.stakeOf(G.run)] = (stakes[RUN.stakeOf(G.run)] || 0) + 1;
+      const fk = G.run.boss || 'decided'; faces[fk] = (faces[fk] || 0) + 1;
       if (ST.client.S && ST.client.S.tutorial) n.tutorials++;
       let steps = 0, lastPhase = 1, coinDone = false, calledDone = false;
       for (;;) {
@@ -1782,7 +1727,7 @@ function runSelftest(opts) {
     'mode ' + (quick ? 'quick' : 'full') + ' · seed ' + seed + ' · game source ' + SRC_HASH.slice(0, 16),
     'runs ' + n.runs + ' (planned ' + planned + ') + coverage runs ' + n.cover + ' · turns ' + n.turns + ' · screens scanned ' + n.screens + ' · invariance checks ' + n.invariance,
     'endings ' + JSON.stringify(endings) + ' · victories ' + n.wins + ' · phase changes seen ' + n.phases + ' · bonfires ' + n.bonfires + ' · actives used ' + n.actives + ' · tutorials ' + n.tutorials,
-    'faces ' + JSON.stringify(faces) + ' · stakes (effective) ' + JSON.stringify(stakes),
+    'faces ' + JSON.stringify(faces),
     'seal-before-print checks ' + n.seal + ' · reloads ' + n.reloads + ' (commit unchanged) · sealed turns ' + n.seals + ' · counterfactual commit replays ' + n.replays +
       ' · counterfactual pre-pick checks ' + n.prePick,
     'move-independence checks ' + n.indep + ' (S, G and F each; illegal moves refused, save unchanged: ' + n.illegal + ')',

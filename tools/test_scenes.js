@@ -4,8 +4,8 @@
 //   node tools/test_scenes.js
 'use strict';
 const p = require('path'), src = p.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js',
-  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js']) require(p.join(src, f));
+for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js',
+  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js']) require(p.join(src, f));
 const R = globalThis.RIVAL;
 
 // ---------------------------------------------------------------------------------------------- failures
@@ -181,7 +181,7 @@ function mkGame() {
     newRun(id) { game.calls.push(['newRun', id]); game.exit = 'newRun'; },
     resume() { game.calls.push(['resume']); game.exit = 'resume'; },
     duelOver() {},
-    draft(id) { game.calls.push(['draft', id]); game.exit = 'draft'; },
+    draft(id, room) { game.calls.push(['draft', id, room]); game.exit = 'draft'; },
     abandon() { game.calls.push(['abandon']); game.run = null; },
     save() { game.saves++; },
     vars(extra) {
@@ -340,35 +340,18 @@ function sRelic() {
   for (let i = 0; i <= relics.length; i++) {
     enter('relic'); frames(3);
     const r = (i / 3) | 0, c = i % 3, inRow = Math.min(3, relics.length + 1 - r * 3), x0 = (180 - (inRow * 56 + (inRow - 1) * 2)) >> 1;
-    // mirrors relic.js layout(): the Vigil strip sits above the cards, and card height shrinks on short screens
-    const rows = Math.ceil((relics.length + 1) / 3), cardsY = E.safe.top + 50, btnY = E.H - E.safe.bottom - 42;
+    // mirrors relic.js layout(): card height shrinks on short screens
+    const rows = Math.ceil((relics.length + 1) / 3), cardsY = E.safe.top + 26, btnY = E.H - E.safe.bottom - 42;
     const ch = Math.max(30, Math.min(44, Math.floor((btnY - 4 - 64 - cardsY) / rows) - 4));
     tap(x0 + c * 58 + 28, cardsY + r * (ch + 4) + (ch >> 1)); frames(3);
     tapBtn('CONFIRM');
     const want = i < relics.length ? relics[i] : null;
     ok(G.calls[0] && G.calls[0][1] === want, 'relic card ' + i + ' -> newRun(' + want + '), got ' + JSON.stringify(G.calls));
   }
-  // the Vigil: light k is at x = 24 + (k - 1) * 22, just under the title strip
-  const lightX = k => 24 + (k - 1) * 22, lightY = () => E.safe.top + 23 + 8;
-  mkGame(); unlockAll(); enter('relic'); frames(3);
-  tap(lightX(1), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 0 && R.Scenes.relic.peek().focus === 'vigil', 'an unearned light was put out: sel ' + G.meta.vigil.sel);
-  G.meta.vigil.max = 4; enter('relic'); frames(3);
-  tap(lightX(3), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 3, 'tapping light 3 should put out 1-3, sel ' + G.meta.vigil.sel);
-  tap(lightX(6), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 3, 'a locked light changed the Vigil: sel ' + G.meta.vigil.sel);
-  tap(lightX(4), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 4, 'tapping light 4 should put out 1-4, sel ' + G.meta.vigil.sel);
-  tap(lightX(2), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 1, 'tapping an out light should relight it and those after it, sel ' + G.meta.vigil.sel);
-  tap(lightX(1), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 0, 'all lights should be lit again, sel ' + G.meta.vigil.sel);
-  tap(lightX(4), lightY()); frames(600);
-  tapBtn('CONFIRM'); ok(G.exit === 'newRun' && G.meta.vigil.sel === 4, 'CONFIRM after setting the Vigil: ' + G.exit + ' sel ' + G.meta.vigil.sel);
-  G.meta.vigil.max = 7; G.meta.vigil.sel = 7; G.meta.vigil.wins = [3, 2, 1, 1, 1, 1, 1, 1]; enter('relic'); frames(3);
-  for (let k = 1; k <= 7; k++) { tap(lightX(k), lightY()); frames(40); }      // relights all, then puts them out one by one
-  ok(G.meta.vigil.sel === 7, 'tapping each light in turn should end lightless, sel ' + G.meta.vigil.sel);
+  // the scar the new Rival starts with takes a line above the cards
+  for (const c of ['S', 'G', 'F', 'B']) { G.meta.forge.carry = c; enter('relic'); frames(60); }
+  tap(8 + 28, E.safe.top + 42 + 10); frames(3); tapBtn('CONFIRM');
+  ok(G.calls[0] && G.calls[0][1] === relics[0], 'the first card is under the carried scar: ' + JSON.stringify(G.calls));
   enter('relic'); frames(3); tapBtn('BACK'); ok(lastGo() && lastGo().name === 'title', 'relic BACK -> title');
   mkGame(); G.meta.unlocked.first_death = true; enter('relic'); frames(30); fuzz(600, 9);
   if (G.exit === 'newRun') ok(G.calls[0][1] === null || G.calls[0][1] === 'relic_ashen_flask', 'fuzzed relic pick invalid');
@@ -424,6 +407,22 @@ function sBonfire() {
   for (let i = 0; i < 5; i++) { tap(164 - i * 13 + 6, cy4 - 3 - 20 + 10); frames(2); }
   tap(4 + 87 + 40, cy4 + 24 + 11); frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[3], 'draft(choice 3) from the grid: ' + JSON.stringify(G.calls));
+
+  // the doors: from the second run on, after the card
+  for (const n of [1, 3, 4]) {
+    mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; G.meta.forge.ways = { 'nave.doors': 1, 'leak.drowned': 2, 'leak.shallow': 1, 'moon.blind': 1 };
+    run = runAtBonfire(n, 5000 + E.H + n); choices = run.offer.choices.slice(); const doors = run.offer.doors;
+    ok(doors && doors.length === 2, 'bonfire ' + n + ' offers two doors: ' + JSON.stringify(doors));
+    enter('bonfire'); frames(1100);
+    const y5 = btn('CONFIRM').y - 3 - 66 - 2 - 46;
+    tap(4 + 28, y5 + 20); frames(2); tapBtn('CONFIRM'); frames(40);
+    ok(!left() && btn('ENTER') && btn('ENTER').disabled, 'CONFIRM opens the doors, ENTER waits for one');
+    tapBtn('BACK'); frames(5); ok(!left() && btn('CONFIRM') && !btn('CONFIRM').disabled, 'BACK returns to the cards');
+    tapBtn('CONFIRM'); frames(40);
+    tap(40, y5 + 20); frames(20); tap(130, y5 + 20); frames(20); ok(!btn('ENTER').disabled, 'a door can be entered once chosen');
+    tapBtn('ENTER'); frames(600);
+    ok(G.exit === 'draft' && G.calls[0][1] === choices[0] && G.calls[0][2] === doors[1], 'draft(card, second door): ' + JSON.stringify(G.calls));
+  }
 
   // every rivalWhy category speaks
   for (const why of [null, 'G', 'S', 'F', 'repeat', 'predictable', 'trust', 'tags']) {
@@ -523,12 +522,28 @@ function sVictory() {
     insights: G.brain.runInsights(), boons: ['relic_ashen_flask', 'resonance', 'paper_cuts', 'spite', 'cornered', 'first_blood', 'three_faces'], rivalBoons: [] };
   enter('victory'); frames(1200);
   ok(!left(), 'victory must wait for a tap');
-  tap(90, 200); ok(lastGo() && lastGo().name === 'credits', 'first win -> credits');
-  G.last.firstWin = false; G.last.unlocks = []; G.last.boons = []; G.last.finishingMove = null;
-  enter('victory'); frames(10); tap(5, 5); ok(!left(), 'victory: first tap fast-forwards'); frames(20); tap(5, 5); ok(!left(), 'victory: too early to leave');
-  frames(90); tap(5, 5); ok(lastGo() && lastGo().name === 'title', 'later win -> title');
+  tapBtn('TITLE'); ok(lastGo() && lastGo().name === 'credits' && lastGo().args.next === 'title', 'first win, TITLE -> credits, then the title');
+  // the Rival of six fights, its wounds, and AGAIN: the first time by way of the credits, then straight into the next run
+  const rng = R.RNG.create(E.H + 5), blows = R.Forge.BLOWS;
+  for (let k = 0; k < 24; k++) {
+    const scars = [1, 2, 3, 4, 5, 6].map(n => { const b = rng.pick(blows), w = { S: rng.int(4), G: rng.int(4), F: rng.int(4) }, room = R.Trials.IDS[n - 1];
+      return { n, room, way: rng.pick(R.Trials.byId[room].ways), blow: b, lean: 'S', how: rng.pick(['clean', 'plain']), won: w, used: w, turns: 2 + rng.int(12), lost: rng.int(9), told: 6, trust: rng.int(7), read: rng.int(3) }; });
+    const rec7 = R.Forge.of({ scars, carry: null, pairs: {}, seed: k });
+    G.meta.forge.carry = blows[k & 3]; G.meta.forge.last = { key: rec7.key, won: true, run: 1, done: true, scars: scars.map(c => c.blow), carry: null };
+    G.meta.forge.made[rec7.key] = { n: 1, won: 1, run: 1 };
+    Object.assign(G.last, { rec: rec7, made: { key: rec7.key, first: k % 2 === 0 }, nudge: R.Text.forge.nudge(rec7, G.meta), firstWin: k === 0, unlocks: plainUnlocks(k % 3 ? [] : ['first_win', 'ghost_win']) });
+    G.meta.memory.runs = 31 + k;
+    enter('victory'); frames(k < 4 ? 900 : 60); if (!btn('AGAIN')) { tap(90, 60); frames(100); }
+    tapBtn('AGAIN');
+    if (k === 0) ok(lastGo() && lastGo().name === 'credits' && lastGo().args.next === 'run', 'first win, AGAIN -> credits, then the next run');
+    else ok(G.exit === 'startFlow', 'later win, AGAIN -> straight into the next run: ' + JSON.stringify(G.calls));
+    enter('title'); frames(240);
+  }
+  G.last.rec = null; G.last.made = null; G.last.firstWin = false; G.last.unlocks = []; G.last.nudge = '';
+  enter('victory'); frames(10); tap(5, 5); ok(!left(), 'victory: first tap fast-forwards'); frames(20); ok(!btn('AGAIN'), 'victory: too early to leave');
+  frames(90); tapBtn('TITLE'); ok(lastGo() && lastGo().name === 'title', 'later win -> title');
   G.last.firstWin = true; G.last.unlocks = plainUnlocks(['win_3']);
-  enter('victory'); fuzz(900, 12); frames(200); if (!left()) tap(9, 9);
+  enter('victory'); fuzz(900, 12); frames(200); if (!left()) tapBtn('AGAIN');
   ok(lastGo() && lastGo().name === 'credits', 'victory (fuzz) -> credits');
 }
 
@@ -607,7 +622,7 @@ function sUnlocks() {
 
 // ---------------------------------------------------------------------------------------------- run
 const SCEN = [['title', sTitle], ['relic', sRelic], ['bonfire', sBonfire], ['dossier', sDossier], ['death', sDeath], ['victory', sVictory], ['credits', sCredits], ['settings', sSettings], ['unlocks', sUnlocks]];
-const files = ['_common.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
+const files = ['_common.js', '_forge.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
 E = R.Engine = mkEngine(320, 0, 0);
 for (const f of files) require(p.join(src, 'scenes', f));
 {                                                                  // cards are panels too, for the text-fits check

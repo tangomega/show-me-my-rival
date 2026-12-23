@@ -1,0 +1,243 @@
+// SHOW ME MY RIVAL — the Forge: what fights 1 to 6 make of the Rival.
+// The blow that ends it is the blow it learns. Each of the first six fights leaves one scar on the run; the scars
+// harden it from then on (R.Boons.byId.scar_*), and together with how those fights were fought they decide which
+// Rival waits in the seventh (R.Forge.of). Pure: plain JSON in, plain JSON out, no dice, no DOM, no Date.
+(function (R) {
+  'use strict';
+
+  var MOVES = ['S', 'G', 'F'];
+  var BLOWS = ['S', 'G', 'F', 'B'];               // B: it bled out
+  var FIGHTS = 6;                                 // the fights that leave a scar
+  // How much each part of a fight weighs in what the Rival becomes. The whole fight outweighs its last blow:
+  // the exchanges won in a fight share WON between them, the killing blow adds BLOW, the carried scar CARRY.
+  var W = { WON: 2, BLOW: 1.25, CARRY: 0.75 };
+  var PURE = 0.62, EVEN = 0.13, BLED = 3;         // share of the leader for 'pure'; spread for 'even'; blood scars for an open wound
+
+  function num(v, d) { return typeof v === 'number' && v === v && isFinite(v) ? v : d; }
+  function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function isMove(m) { return m === 'S' || m === 'G' || m === 'F'; }
+  function isBlow(b) { return isMove(b) || b === 'B'; }
+
+  // ---------------------------------------------------------------- the notes on the fight in progress (run.seg)
+
+  function newSeg(run) {
+    return {
+      n: run.duelN, hp: run.pHp, turns: 0, told: 0, trust: 0, lies: 0, read: 0,
+      used: { S: 0, G: 0, F: 0 }, won: { S: 0, G: 0, F: 0 }, tension: 0, kill: null
+    };
+  }
+  function begin(run) { run.seg = newSeg(run); }
+  function segOf(run) {
+    var s = run.seg;
+    if (!isObj(s) || s.n !== run.duelN || !isObj(s.used) || !isObj(s.won)) { run.seg = s = newSeg(run); }
+    return s;
+  }
+  // One exchange. `sealed` may be null (tests, scripted turns).
+  function note(run, res, sealed) {
+    if (!res || !isMove(res.pm)) return;
+    var s = segOf(run), pm = res.pm;
+    s.turns++;
+    s.used[pm]++;
+    if (res.winner === 'p') s.won[pm]++;
+    s.tension = num(res.tensionBefore, 0);
+    if (sealed && sealed.tell && R.LOSES_TO) {
+      s.told++;
+      if (pm === R.LOSES_TO[sealed.tell]) s.trust++;           // it answered the stance it was shown
+    }
+    if (sealed && sealed.pred && sealed.pred[pm] > 0.6 && res.winner === 'r') s.read++;
+    s.kill = res.over === 'p' && res.winner === 'p' ? pm : null;    // still null when the fight is won: it bled out
+  }
+
+  // ---------------------------------------------------------------- scars
+
+  function leanOf(o) {                             // most used of S, G, F; null when nothing was
+    var best = null, i;
+    for (i = 0; i < 3; i++) if (o[MOVES[i]] > 0 && (best === null || o[MOVES[i]] > o[best])) best = MOVES[i];
+    return best;
+  }
+  function howOf(s, d, lost) {
+    var top = leanOf(s.used), p = d.p;
+    if (lost <= 0) return 'clean';
+    if (p.hp <= Math.ceil(p.maxHp / 4)) return 'desperate';
+    if (s.turns >= 5 && s.used[top] / s.turns >= 0.6) return 'stubborn';
+    if (s.kill && s.tension >= 3) return 'deathblow';
+    if (s.turns <= 4) return 'quick';
+    if (s.turns >= 11) return 'long';
+    return 'plain';
+  }
+  // Fight n was won: the scar it leaves. Called once per fight, from R.Run (closing the fight). Returns the scar or null.
+  function scar(run) {
+    var d = run.duel, n = run.duelN, s, t, lost, out, i;
+    if (!d || n < 1 || n > FIGHTS) return null;
+    if (!Array.isArray(run.scars)) run.scars = [];
+    for (i = 0; i < run.scars.length; i++) if (run.scars[i].n === n) return run.scars[i];
+    s = segOf(run); t = isObj(d.trial) ? d.trial : null;
+    lost = d.tally ? num(d.tally.lostP, 0) : Math.max(0, s.hp - d.p.hp);
+    out = {
+      n: n, room: (t && t.id) || roomAt(run, n), way: (t && t.way) || null,
+      blow: s.kill || 'B', lean: leanOf(s.won) || leanOf(s.used) || s.kill || 'S', how: howOf(s, d, lost),
+      won: { S: s.won.S, G: s.won.G, F: s.won.F }, used: { S: s.used.S, G: s.used.G, F: s.used.F },
+      turns: s.turns, lost: lost, told: s.told, trust: s.trust, read: s.read
+    };
+    run.scars.push(out);
+    return out;
+  }
+  // How many scars of each blow it carries into the fight in front of it (the carried one included).
+  function counts(run) {
+    var c = { S: 0, G: 0, F: 0, B: 0 }, l = run && run.scars, i;
+    if (run && isBlow(run.carry)) c[run.carry]++;
+    for (i = 0; l && i < l.length; i++) if (isBlow(l[i].blow)) c[l[i].blow]++;
+    return c;
+  }
+  // The scars as the Rival's fighter holds them: ids for its boon list, charges in its counters.
+  function arm(fighter, run) {
+    var c = counts(run), i, id;
+    for (i = 0; i < 4; i++) {
+      id = 'scar_' + BLOWS[i];
+      if (c[BLOWS[i]] > 0 && R.Boons.byId[id]) {
+        if (fighter.boons.indexOf(id) < 0) fighter.boons.push(id);
+        fighter.counters[id] = c[BLOWS[i]];
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- what it becomes
+
+  // Bodies: which moves made it. Tempers: how the hands that made it behaved. Names in R.Text.forge.
+  var BODIES = ['S', 'G', 'F', 'SG', 'SF', 'GS', 'GF', 'FS', 'FG', 'even', 'B'];
+  var TEMPERS = ['trust', 'read', 'blood', 'haste', 'clean', 'cold'];
+
+  // The record of a run so far. Complete once six scars are in; before that it is what it is becoming.
+  //   scars   the scars in order (run.scars), carry: the blow carried in from the last win or null
+  //   counts  { S, G, F, B } scars per blow, the carried one included      ways: { room: way }
+  //   weight  { S, G, F } shares (sum 1)   lead, second: moves   shape: 'pure' | 'split' | 'even'
+  //   axes    { trust, read, blood, haste } 0..1   temper: one of TEMPERS   body: one of BODIES
+  //   pairs   its three favourite two-move habits of yours this run: [{ a, b, n }]   (run.pairs)
+  //   key     body + '.' + temper: the Rival's identity in meta.forge.made
+  function of(run, meta) {
+    var l = (run && Array.isArray(run.scars)) ? run.scars : [], c = counts(run), w = { S: 0, G: 0, F: 0 };
+    var i, j, s, m, sum, turns = 0, told = 0, trust = 0, read = 0, lost = 0, clean = 0, ways = {}, order, body, shape, a;
+    if (run && isMove(run.carry)) w[run.carry] += W.CARRY;
+    for (i = 0; i < l.length; i++) {
+      s = l[i];
+      sum = s.won ? s.won.S + s.won.G + s.won.F : 0;
+      for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.WON * s.won[m] / sum; }
+      if (isMove(s.blow)) w[s.blow] += W.BLOW;
+      turns += num(s.turns, 0); told += num(s.told, 0); trust += num(s.trust, 0); read += num(s.read, 0); lost += num(s.lost, 0);
+      if (s.how === 'clean') clean++;
+      if (s.room && s.way) ways[s.room] = s.way;
+    }
+    sum = w.S + w.G + w.F;
+    for (j = 0; j < 3; j++) w[MOVES[j]] = sum > 0 ? w[MOVES[j]] / sum : 1 / 3;
+    order = MOVES.slice().sort(function (x, y) { return w[y] - w[x] || MOVES.indexOf(x) - MOVES.indexOf(y); });
+    if (w[order[0]] >= PURE) shape = 'pure';
+    else if (w[order[0]] - w[order[2]] <= EVEN) shape = 'even';
+    else shape = 'split';
+    body = c.B >= BLED ? 'B' : shape === 'pure' ? order[0] : shape === 'even' ? 'even' : order[0] + order[1];
+    a = {
+      trust: told ? r2(trust / told) : 0,
+      read: turns ? r2(Math.min(1, 4 * read / turns)) : 0,
+      blood: l.length ? r2(Math.min(1, lost / (7 * l.length))) : 0,
+      haste: l.length ? r2(Math.max(0, Math.min(1, (11 - turns / l.length) / 8))) : 0
+    };
+    return {
+      scars: l, carry: run && isBlow(run.carry) ? run.carry : null, counts: c, ways: ways,
+      weight: { S: r2(w.S), G: r2(w.G), F: r2(w.F) }, lead: order[0], second: order[1], shape: shape,
+      axes: a, temper: temperOf(a, clean, l.length), body: body, key: body + '.' + temperOf(a, clean, l.length),
+      pairs: pairsOf(run), done: l.length >= FIGHTS, seed: num(run && run.seed, 0) >>> 0,
+      past: meta ? pastOf(meta) : null
+    };
+  }
+  // The trait that stands furthest above what an ordinary run shows (TY: that ordinary run, and one step above it).
+  var TY = { trust: [0.42, 0.14], read: [0.30, 0.16], blood: [0.50, 0.17], haste: [0.50, 0.12] };
+  function temperOf(a, clean, n) {
+    var best = 'cold', top = 0.45, k, z;
+    if (n > 0 && clean * 3 >= n && clean >= 2) return 'clean';
+    for (k in TY) { z = (a[k] - TY[k][0]) / TY[k][1]; if (z > top) { top = z; best = k; } }
+    return best;
+  }
+  function pairsOf(run) {
+    var p = run && isObj(run.pairs) ? run.pairs : {}, out = [], i, j, n;
+    for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { n = num(p[MOVES[i] + MOVES[j]], 0); if (n > 0) out.push({ a: MOVES[i], b: MOVES[j], n: n }); }
+    out.sort(function (x, y) { return y.n - x.n; });
+    return out.slice(0, 3);
+  }
+
+  // ---------------------------------------------------------------- between runs (meta.forge)
+
+  // last: the last Rival made { key, blow, won, run }. made: { key: { n: times met at the altar, won: times beaten, run } }.
+  // ways: { 'room.way': times a fight was won that way }.
+  // carry: the blow that ended the last seventh fight you won; the next run's Rival starts with that scar. A loss clears it.
+  function defaults() { return { last: null, carry: null, made: {}, ways: {} }; }
+  function repair(meta) {
+    var f = meta.forge, k, e;
+    if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
+    if (!isBlow(f.carry)) f.carry = null;
+    if (!isObj(f.last) || typeof f.last.key !== 'string') f.last = null;
+    else if (!Array.isArray(f.last.scars)) f.last.scars = [];
+    if (!isObj(f.made)) f.made = {};
+    if (!isObj(f.ways)) f.ways = {};
+    for (k in f.ways) if (!(f.ways[k] > 0)) delete f.ways[k];
+    for (k in f.made) {
+      e = f.made[k];
+      if (!isObj(e)) { delete f.made[k]; continue; }
+      e.n = Math.max(1, Math.floor(num(e.n, 1))); e.won = Math.max(0, Math.floor(num(e.won, 0))); e.run = Math.max(0, Math.floor(num(e.run, 0)));
+    }
+    return f;
+  }
+  function pastOf(meta) {
+    var f = repair(meta), keys = Object.keys(f.made), won = 0, i;
+    for (i = 0; i < keys.length; i++) won += f.made[keys[i]].won;
+    return { wins: num(meta.memory && meta.memory.wins, 0), lastKey: f.last ? f.last.key : null, lastBlow: f.carry, met: keys.length, beaten: won, keys: keys };
+  }
+  // The run is over. Returns { key, first: this Rival was never met before, rec } for a run that reached the altar, else null.
+  function finish(run, meta, won) {
+    var f = repair(meta), rec = of(run), e, first, seg = isObj(run.seg) ? run.seg : null, i, row = [], way;
+    f.carry = won ? ((seg && seg.kill) || 'B') : null;
+    for (i = 0; i < rec.scars.length; i++) {
+      row.push(rec.scars[i].blow);
+      way = rec.scars[i].room && rec.scars[i].way ? rec.scars[i].room + '.' + rec.scars[i].way : null;
+      if (way) f.ways[way] = (f.ways[way] || 0) + 1;
+    }
+    f.last = { key: rec.key, won: !!won, run: num(run.runNo, 0), done: rec.done, scars: row, carry: rec.carry };
+    if (!rec.done || run.duelN < 7) return null;
+    e = f.made[rec.key]; first = !e;
+    if (!e) e = f.made[rec.key] = { n: 0, won: 0, run: num(run.runNo, 0) };
+    e.n++;
+    if (won) e.won++;
+    return { key: rec.key, first: first, rec: rec };
+  }
+
+  // ---------------------------------------------------------------- the road: which room each fight is in
+
+  // Room ids are R.Trials' (fights 1 to 6). Without that module every run walks the same road and there are no doors.
+  var ROAD = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
+  function roadIds() { return R.Trials && Array.isArray(R.Trials.IDS) ? R.Trials.IDS.slice(0, FIGHTS) : ROAD.slice(); }
+  function roomAt(run, n) { var l = run && Array.isArray(run.rooms) ? run.rooms : ROAD; return l[n - 1] || null; }
+  // first: the classic order (the lesson needs the nave). Later runs start in any room; the doors order the rest.
+  function road(rng, first) {
+    var ids = roadIds();
+    return first || !R.Trials ? ids : rng.shuffle(ids);
+  }
+  // The two rooms offered after fight n: null when the road is fixed or only one room is left.
+  function doors(run, n) {
+    if (!R.Trials || !run.freeRoad || !Array.isArray(run.rooms) || n + 1 >= FIGHTS) return null;
+    return [run.rooms[n], run.rooms[n + 1]];
+  }
+  function takeDoor(run, n, id) {                  // the next fight is in room id; the other door stays on the road
+    var i = run.rooms ? run.rooms.indexOf(id) : -1, t;
+    if (i <= n - 1) return false;
+    t = run.rooms[n]; run.rooms[n] = id; run.rooms[i] = t;
+    return true;
+  }
+
+  R.Forge = {
+    FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
+    begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
+    defaults: defaults, repair: repair, finish: finish,
+    road: road, doors: doors, takeDoor: takeDoor, roomAt: roomAt
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -5,6 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const FILE = path.join(__dirname, '..', 'src', 'audio', 'audio.js');
+const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js');
 
 let fails = 0, passes = 0;
 function ok(cond, msg) { if (cond) passes++; else { fails++; console.log('    FAIL: ' + msg); } }
@@ -156,13 +157,13 @@ const swallowed = [];
 function load(opts) {
   opts = opts || {};
   world(); timers.clear();
-  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)];
+  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)];
   if (opts.noAC) { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; }
   else if (opts.webkit) { delete globalThis.AudioContext; globalThis.webkitAudioContext = Ctx; }
   else globalThis.AudioContext = Ctx;
   globalThis.RIVAL = {};
   if (opts.save) globalThis.RIVAL.Save = opts.save;
-  require(FILE);
+  require(FILE); require(ROOMS_FILE);
   const A = globalThis.RIVAL.Audio;
   A.onerror = function (e) { swallowed.push((e && e.stack) || String(e)); };
   return A;
@@ -175,10 +176,12 @@ function clean(label) {
 
 const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'clash_g', 'clash_f', 'guard_break', 'seal', 'crack', 'tick',
   'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember',
-  'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'splash', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
+  'door_burst', 'big_bell', 'water_rise', 'plash', 'splash', 'gust', 'wind_turn', 'ghost_rest', 'eye_open', 'eye_shut', 'eclipse', 'ring_out', 'shove',
+  'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
   'screen_cut', 'mask_off', 'mind', 'bow',
   'clank', 'wheel_arm', 'resist', 'unlearned', 'toll', 'tick_low', 'bet', 'bet_win', 'bet_lose', 'yank', 'curtain', 'late', 'title_false', 'eye'];                // 'silence' makes no sound of its own: section 5
-const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7'];
+const ROOMS = ['room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon'];
+const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7'].concat(ROOMS);
 const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve', 'tollCount', 'stake'];
 function pokeAll(A) {
   A.setMuted(true); A.setMuted(false); A.suspend(); A.resume();
@@ -189,6 +192,7 @@ function pokeAll(A) {
   A.breath(true); A.breath(1); A.breath(false); A.breath(); A.breath(true); A.resolve(); A.music('altar4', 1); A.resolve(); A.breath(0);
   [0, 3, 2, 1, 0, 1, NaN, undefined, 'x', -4, 99].forEach(function (n) { A.tollCount(n); A.stake(n); }); A.tollCount(0, NaN); A.tollCount(3, 1e9); A.stake(1);
   A.music('boss', 1); A.music('nope'); A.music(null); A.music(); A.heartbeat(100); A.heartbeat(0); A.heartbeat(NaN); A.heartbeat('x');
+  A.intensity(0.5); A.intensity(NaN); A.intensity('x'); A.intensity(); A.intensity(9); A.intensity(-1);
 }
 
 // ================================================================== 0. no Web Audio at all
@@ -295,6 +299,8 @@ function pcs(list) {            // pitch classes relative to D, counting only va
 }
 // boss2's lead is doubled a tritone below, so its allowed set is D Locrian plus D Locrian transposed by 6
 const SCALE = { boss: [0, 1, 3, 5, 7, 8, 10], boss2: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], credits: [0, 2, 3, 4, 5, 7, 9, 10],
+  room_nave: [0, 2, 3, 4, 5, 7, 8, 9, 10, 11], room_vespers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], room_leak: [0, 2, 3, 5, 7, 9, 10],
+  room_draught: [0, 1, 2, 3, 5, 7, 8, 10, 11], room_wake: [0, 2, 3, 5, 7, 8, 9, 10, 11], room_moon: [0, 1, 2, 4, 5, 6, 7, 8, 11],
   // no F sharp (4) in any altar cue before the last bar of altar4 (bar 32, past the 120 s rendered here); C sharp (11) only over the dominant
   altar1: [0, 1, 3, 5, 6, 7, 8, 10], altar2: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar3: [0, 1, 2, 3, 5, 6, 7, 8, 10], altar4: [0, 1, 2, 3, 5, 7, 8, 10, 11],
   altar5: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar6: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar7: [0, 1, 2, 3, 5, 7, 8, 10] };
@@ -305,6 +311,7 @@ const stats = {};
   CUES.forEach(function (name, ci) {
     W.freqs = []; W.targets = []; W.starts = [];
     const c0 = W.created, e0 = W.events; let peakSrc = 0, peakConn = 0, mid = 0, t0 = W.now, susp = 0, sfxN = 0, sfxE = 0;
+    A.intensity(1);                                        // the rooms at their fullest
     A.music(name, ci % 2 ? 1 : 0.3);
     ok(A._dbg().cue === name, name + ' did not start');
     const n1 = W.created; A.music(name, 1);
@@ -349,7 +356,7 @@ const stats = {};
     if (name === 'boss') { ok(p.indexOf(7) >= 0 && p.indexOf(1) >= 0 && pp.indexOf(7) >= 0 && pp.indexOf(4) < 0 && pp.indexOf(6) < 0, 'boss pad/lead not D Phrygian: ' + pp.join(',')); ok(Math.abs(bars / 6 - 48) <= 1, 'boss tempo: ' + bars / 6 + ' bars in 120 s (want 48 = 96 bpm)'); }
     if (name === 'boss2') { ok(pp.indexOf(6) >= 0 && pp.indexOf(7) < 0 && pp.indexOf(4) < 0, 'boss2 pad is not Locrian (Ab, no A): ' + pp.join(',')); ok(Math.abs(bars / 6 - 66) <= 1, 'boss2 tempo: ' + bars / 6 + ' bars (want 66 = 132 bpm)'); }
     if (name === 'credits') { ok(pp.indexOf(4) >= 0 && p.indexOf(4) >= 0, 'credits never reaches F sharp (D major)'); ok(Math.abs(bars / 4 - 33) <= 1, 'credits tempo: ' + bars / 4 + ' bars (want 33 = 66 bpm)'); }
-    if (name !== 'credits' && name !== 'boss2') ok(p.indexOf(4) < 0, name + ' contains a major third (F sharp)');
+    if (name !== 'credits' && name !== 'boss2' && ROOMS.indexOf(name) < 0) ok(p.indexOf(4) < 0, name + ' contains a major third (F sharp)');
     if (!hbBuf) { const h = W.starts.filter(function (s) { return Math.abs(s[1].duration - 0.34) < 0.01; }); ok(h.length > 20, name + ': heartbeat did not play (' + h.length + ')'); hbBuf = h.length ? h[0][1] : null; }
     console.log('    ' + pad(name, 8) + ' peak sources ' + pad(peakSrc, 4) + ' peak connected ' + pad(peakConn, 4) + ' nodes/min ' + pad(stats[name].perMin, 7) +
       ' param events/min ' + pad(Math.round(stats[name].evMin), 6) + ' pitch classes [' + p.join(' ') + ']' + (pp.length ? ' pad [' + pp.join(' ') + ']' : ''));
@@ -381,6 +388,33 @@ const stats = {};
   ok(A._dbg().live === 0 && A._dbg().dying === 0, 'voices/cues left over');
   console.log('    after everything: ' + W.liveSrc.size + ' live sources, connected ' + W.connected.size + ' (baseline ' + BASE + '), out-of-order param events ' + W.ooo);
   clean('teardown');
+})();
+
+// ================================================================== 3b. intensity
+section('3b. intensity: every room, swept while it plays');
+(function () {
+  ROOMS.forEach(function (name) {
+    let peak = 0;
+    const made = [0, 0.5, 1].map(function (x) {
+      A.intensity(x); A.music(name, 0.1); run(1);
+      const c0 = W.created, e0 = W.events; run(60, 0.05, function () { peak = Math.max(peak, W.liveSrc.size); });
+      const r = [W.created - c0, W.events - e0]; A.music(null, 0.1); run(7);
+      ok(W.liveSrc.size === 0 && W.connected.size === BASE, name + ' @' + x + ' leaked ' + W.liveSrc.size + ' sources');
+      return r;
+    });
+    ok(made[0][1] < made[1][1] && made[1][1] < made[2][1], name + ': intensity adds no parts: ' + made.join(' / '));
+    ok(peak <= 36, name + ': ' + peak + ' sources at once');        // no heavier than boss2
+    A.music(name, 0.1); run(1); A.intensity(1);
+    const e1 = W.events; A.intensity(1); A.intensity(1.001); A.intensity(NaN);
+    ok(W.events === e1, name + ': a repeated intensity schedules events');
+    A.intensity(0); ok(W.events - e1 >= 3, name + ': fewer than three gates moved');
+    run(120, 0.05, function (i) { A.intensity(0.5 + 0.5 * Math.sin(i * 0.02)); });
+    A.music(null, 0.1); run(7);
+    ok(W.liveSrc.size === 0 && W.connected.size === BASE, name + ': leak after a sweep');
+    console.log('    ' + pad(name, 13) + ' nodes/param events per minute at 0, 0.5, 1 (peak sources ' + peak + '): ' + made.map(function (r) { return r.join('/'); }).join('  '));
+    clean(name + ' sweep');
+  });
+  A.intensity(0.4);
 })();
 
 // ================================================================== 4. typewriter spam

@@ -1,0 +1,114 @@
+// SHOW ME MY RIVAL — how the Forge looks (R.SceneForge): scar marks, the scarred mask, the beat in which it learns.
+// Rules and records are R.Forge's, words R.Text.forge's. Nothing here allocates per frame.
+(function (R) {
+  'use strict';
+
+  var DEEP = { S: 18, G: 27, F: 29, B: 16 }, LIT = { S: 19, G: 28, F: 30, B: 17 };
+  var CS = { align: 'center', shadow: 1 }, CS2 = { align: 'center', shadow: 1, scale: 2 };
+  // Where scar n sits on the 64x64 mask: x, y, direction.
+  var SPOT = [null, [18, 7, 1], [45, 29, -1], [13, 33, 1], [42, 6, -1], [36, 47, -1], [29, 17, 1]];
+
+  function px(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(x, y, w, h); }
+
+  // One mark, 5 x 7. blow null: an empty place. dim: spent in this fight.
+  function mark(g, x, y, blow, dim) {
+    var c = blow ? (dim ? 5 : LIT[blow]) : 4, d = blow ? (dim ? 4 : DEEP[blow]) : 4;
+    if (!blow) { px(g, c, x + 2, y + 3, 1, 1); return; }
+    if (blow === 'S') { px(g, c, x + 4, y, 1, 2); px(g, c, x + 3, y + 1, 1, 2); px(g, c, x + 2, y + 2, 1, 3); px(g, c, x + 1, y + 4, 1, 2); px(g, c, x, y + 5, 1, 2); }
+    else if (blow === 'G') { px(g, c, x, y + 1, 5, 2); px(g, d, x, y + 3, 5, 1); px(g, c, x + 1, y + 4, 3, 1); px(g, c, x + 2, y + 5, 1, 1); }
+    else if (blow === 'F') { px(g, c, x, y, 1, 3); px(g, c, x + 1, y + 2, 1, 2); px(g, c, x + 2, y + 3, 1, 2); px(g, c, x + 3, y + 2, 1, 2); px(g, c, x + 4, y, 1, 3); px(g, d, x + 2, y + 5, 1, 2); }
+    else { px(g, c, x + 2, y, 1, 2); px(g, c, x + 1, y + 2, 3, 3); px(g, 19, x + 1, y + 3, 1, 1); px(g, c, x + 2, y + 5, 1, 1); }
+  }
+
+  // Six marks in a row, 7 px apart. blows: array of up to six, in order.
+  function row(g, x, y, blows, lit) {
+    for (var i = 0; i < 6; i++) mark(g, x + i * 7, y, i < blows.length ? blows[i] : null, lit !== undefined && i >= lit);
+  }
+  function blowsOf(run) { var out = [], i; for (i = 0; run && run.scars && i < run.scars.length; i++) out.push(run.scars[i].blow); return out; }
+
+  // The wound scar n leaves on the big mask at (x, y); k = 0..1 how far it has opened.
+  function wound(g, x, y, n, blow, k, hot) {
+    var s = SPOT[n], d = s[2], ox = x + s[0], oy = y + s[1], c = hot ? 23 : LIT[blow], i, len;
+    if (blow === 'S') {                                // one long cut
+      len = Math.round(17 * k);
+      for (i = 0; i < len; i++) { px(g, 1, ox + d * (i >> 1), oy + i, 2, 1); if (i > 0 && i < 16) px(g, c, ox + d * (i >> 1) + (d > 0 ? 1 : 0), oy + i, 1, 1); }
+    } else if (blow === 'G') {                         // a dent, with cracks running out of it
+      len = Math.round(7 * k);
+      px(g, 1, ox - 2, oy + 5, 5, 4); px(g, DEEP.G, ox - 1, oy + 6, 3, 2); if (hot || k >= 1) px(g, c, ox, oy + 6, 1, 1);
+      for (i = 1; i <= len; i++) { px(g, 1, ox - 2 - i, oy + 5 - (i >> 1), 1, 1); px(g, 1, ox + 2 + i, oy + 8 + (i >> 1), 1, 1); px(g, i < 4 ? c : 1, ox + 2 + i, oy + 5 - (i >> 1), 1, 1); px(g, 1, ox + (i & 1), oy + 8 + i, 1, 1); }
+    } else if (blow === 'F') {                         // two quick thin ones, crossing
+      len = Math.round(10 * k);
+      for (i = 0; i < len; i++) { px(g, 1, ox + d * i, oy + (i >> 1), 1, 2); px(g, c, ox + d * i, oy + (i >> 1), 1, 1); if (i < 8) { px(g, 1, ox + d * (9 - i), oy + 1 + i, 1, 2); px(g, c, ox + d * (9 - i), oy + 1 + i, 1, 1); } }
+    } else {                                           // it never closed: three runs of blood
+      px(g, 1, ox - 2, oy, 6, 2); px(g, DEEP.B, ox - 1, oy, 4, 1);
+      len = Math.round(18 * k); px(g, 17, ox - 1, oy + 1, 1, Math.max(1, len >> 1)); px(g, 18, ox + 1, oy + 1, 1, Math.max(1, len)); px(g, 17, ox + 3, oy + 1, 1, Math.max(1, (len * 0.7) | 0));
+      px(g, 19, ox + 1, oy + Math.max(1, len), 1, 1);
+    }
+  }
+  // The mask with the wounds of a record. since: seconds since it appeared (they open one after another); null: all open.
+  function mask(g, x, y, blows, since, opts) {
+    var i, k;
+    R.Art.sprite(g, 'title_mask', x, y, opts);
+    for (i = 0; i < blows.length && i < 6; i++) {
+      k = since === null ? 1 : (since - i * 0.28) / 0.18;
+      if (k > 0) wound(g, x, y, i + 1, blows[i], Math.min(1, k), since !== null && k < 2.2);
+    }
+  }
+
+  // ---------------------------------------------------------------- in a fight
+
+  // hud state for the duel scene: the marks so far, and the carried one. Built on entry.
+  function hud(run) { return { blows: blowsOf(run), carry: run.carry || null, t: -1, blow: null, head: '', lines: null }; }
+  // Right of the ledger button. A mark is dim once its charge is spent in this fight (r.counters.scar_X).
+  function drawHud(g, h, duel, x, y) {
+    var c = duel.r.counters, left = { S: c.scar_S | 0, G: c.scar_G | 0, F: c.scar_F | 0, B: c.scar_B | 0 }, i, b, on, now = duel.n - 1;
+    if (h.carry) { on = left[h.carry] > 0; if (on) left[h.carry]--; mark(g, x - 1, y, h.carry, !on); px(g, 5, x + 5, y + 1, 1, 5); }
+    for (i = 0; i < 6; i++) {
+      b = i < h.blows.length ? h.blows[i] : null;
+      on = b ? left[b] > 0 : false;
+      if (on) left[b]--;
+      mark(g, x + (h.carry ? 7 : 0) + i * 6, y, b, i < now && !on);
+    }
+  }
+  // The fight is won: show what the blow taught it. S: the duel scene's state (S.forge = hud(run)).
+  function* learned(S) {
+    var E = R.Engine, until = S.clock + 2.3;
+    learn(S.forge, R.Game.run);
+    R.Audio.sfx('final_blow', { pitch: 0.7 }); E.shake(2, 0.2); E.buzz([15, 30, 40]);
+    yield 0.5;
+    R.Audio.sfx('seal', { pitch: 0.7 }); S.tapped = false; S.bub = null;
+    yield function () { return S.clock >= until || S.tapped; };
+  }
+  function learn(h, run) {
+    var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), t = R.Text.forge.learn(blow, c[blow] + 1, run.duelN === 6);
+    h.t = 0; h.blow = blow; h.head = t.head; h.lines = R.Font.wrap(t.line, 164); h.blows = h.blows.concat([blow]);
+  }
+  // The cut across the arena, and the words on it.
+  function drawLearn(g, h, top, height) {
+    var t = h.t, y = top + Math.round(height * 0.34), i, w;
+    if (t < 0) return;
+    if (t < 0.1) { px(g, 23, 0, y + 12, 180, 3); return; }
+    w = Math.min(1, (t - 0.1) / 0.14);
+    i = Math.round(22 * w);
+    px(g, 1, 0, y + 13 - i, 180, i * 2);
+    px(g, t < 0.35 ? 23 : LIT[h.blow], 0, y + 13 - i, 180, 1); px(g, t < 0.35 ? 23 : LIT[h.blow], 0, y + 12 + i, 180, 1);
+    if (w < 1) return;
+    R.Font.draw(g, h.head, 90, y - 5, t < 0.5 ? 23 : LIT[h.blow], CS);
+    row(g, 70, y + 7, h.blows, t < 0.5 ? h.blows.length - 1 : undefined);
+    if (t > 0.6) for (i = 0; i < h.lines.length && i < 2; i++) R.Font.draw(g, h.lines[i], 90, y + 18 + i * 9 - (h.lines.length > 1 ? 1 : 0), 10, CS);
+  }
+  // What it says as fight n opens, about the last blow it learned. null: nothing to say (or not this time).
+  function introLine(run, taunt, rng) {
+    var l = run.scars || [], last = l.length ? l[l.length - 1].blow : null, prev = l.length > 1 ? l[l.length - 2].blow : null;
+    if (run.duelN === 1) return run.carry ? taunt(run.carry === 'B' ? 'forge_carry_B' : 'forge_carry', { move: R.Text.move(run.carry) }) : null;
+    if (!last || run.duelN > 6 || !rng.chance(run.duelN === 2 ? 1 : 0.55)) return null;
+    if (last === 'B') return taunt('forge_scar_B');
+    return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
+  }
+
+  R.SceneForge = {
+    DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
+    mark: mark, row: row, blowsOf: blowsOf, mask: mask,
+    hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -1561,4 +1561,19 @@
     resolve: safe(resolve),    // ()  altar4: leave for the D major coda at the next barline and stay there
     _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm, x: inten, breath: brOn, toll: toll, stake: stk }; }
   };
+  // ------------------------------------------------------------------ extension point for src/audio/rooms.js
+  // intensity is sticky: a cue started later opens at the last value set. A cue listens by setting c.lvl(x, t).
+  A.intensity = safe(function (x) {
+    x = Math.round(clamp(num(x, inten), 0, 1) * 50) / 50;  // 2 % steps: a per-frame caller does not flood the timeline
+    if (x === inten) return;
+    inten = x;
+    if (ready && cue && cue.lvl) cue.lvl(x, now());
+  });
+  A._kit = {
+    CUES: CUES, def: def, H: H, X: X, D2: D2, D3: D3, D4: D4, st: st, clamp: clamp, rnd: rnd, biq: biq, env: env,
+    voice: voice, osc: osc, noise: noise, trem: trem, metal: metal, fmBell: fmBell,
+    cg: cg, cf: cf, cbus: cbus, cosc: cosc, cnoise: cnoise, clfo: clfo, cseq: cseq, grit: grit, mono: mono, mnote: mnote,
+    ctx: function () { return ctx; }, white: function () { return white; }, brown: function () { return brown; },
+    level: function () { return inten; }
+  };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

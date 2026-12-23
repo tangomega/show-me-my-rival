@@ -28,6 +28,8 @@
   var WANT = { S: 72, G: 62, F: 84 };
 
   function hex(i) { return R.Pal.hex[i]; }
+  // One set of canvases for the page: a new fight reuses them (phones run out of canvas memory before they collect it).
+  var CVS = null, MASK = ['..1111..', '.1aaaa1.', '1aaaaab1', '1a11a111', '1aaaaab1', '1aaaaab1', '1jaaajb1', '.1jjjb1.', '.1aab1..', '..111...'];
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function sgn(v) { return v < 0 ? -1 : 1; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -160,12 +162,13 @@
   // ------------------------------------------------------------------ the stage
   function create(o) {
     o = o || {};
-    E = R.Engine;
+    E = R.Engine; VL = -150; VR = 330; WL = -132; WR = 312;
     var st = { p: actor('player', 40, false), r: actor('rival', 130, true), act: 1, opts: {}, BREATH: BREATH, fx: R.FX.create(220), clock: 0, busy: false, last: '' };
     var P = st.p, V = st.r;
-    var cv = document.createElement('canvas'), wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
+    if (!CVS) CVS = { cv: document.createElement('canvas'), warm: document.createElement('canvas'), mask: R.Pix.toCanvas(R.Pix.parse(MASK)) };
+    var cv = CVS.cv, wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
     wg.imageSmoothingEnabled = false;
-    var warmCv = document.createElement('canvas'), warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
+    var warmCv = CVS.warm, warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
     var cam = { x: 0, z: 1, foc: 90, zt: 1, punch: 0, kx: 0, ky: 0, roll: 0, rollT: 0, sh: 0, creep: 0, look: 0, fast: 6, hold: null, zf: 0 };
     var acam = { x: 0, y: 0, z: 1 }, aopt = { floorY: 138, k: 0, souls: 0, held: null, flash: 0, top: 0, bottom: 170 };
     var breathing = false, moved = false, frozenN = 0, dark = 0, darkT = 0, dim = 0, black = 0;
@@ -173,7 +176,7 @@
     var BO = { dir: 0, spread: 1, speed: 1, colors: null };
     var warm = [], warmI = 0, warmF = 0, warmFl = 0;
 
-    var maskCv = R.Pix.toCanvas(R.Pix.parse(['..1111..', '.1aaaa1.', '1aaaaab1', '1a11a111', '1aaaaab1', '1aaaaab1', '1jaaajb1', '.1jjjb1.', '.1aab1..', '..111...']));
+    var maskCv = CVS.mask;
     // pools
     var GN = 28, gi = 0, gh = []; while (gh.length < GN) gh.push({ life: 0, l0: 1, def: null, who: '', clip: '', f: 0, flip: false, x: 0, y: 0, col: 17, vx: 0 });
     var SN = 8, si = 0, sl = []; while (sl.length < SN) sl.push({ t: 9, life: 0.1, x: 0, y: 0, r: 0, ang: 0, sw: 1, th: 8, sy: 1, c0: 23, c1: 19 });
@@ -251,18 +254,20 @@
     // ---------------------------------------------------------------- act
     // Duels 1 to 6: a place of the caller's own, fought in the manner of one of the seven styles.
     // q: { back(g, t, cam, o), front(g, t, cam, o), style: 1..7, bounds: [x0, x1], walls: [x|null, x|null], opts }
+    // or, for a room with its own live options: { o, mirror (reflections), glow (their strength), wet }; o gets floorY, top and bottom, and bounds are then what the camera may show.
     // opts: as setAct's, and strings (style 6 in this room hangs you on them), rim, wet / quiet (rain on the ground, a mirror of water underfoot).
     st.setArena = function (q) {
       arena = q || null;
-      if (q) applyAct(q.style || 1, q.opts, q);
+      if (q) { q.o = q.o || null; applyAct(q.style || 1, q.opts, q); }
     };
     st.setAct = function (act, a) { arena = null; applyAct(act, a, null); };
     function applyAct(act, a, q) {
       a = a || {};
       bounds[0] = q && q.bounds ? q.bounds[0] : -132; bounds[1] = q && q.bounds ? q.bounds[1] : 312;
       walls[0] = q && q.walls ? q.walls[0] : null; walls[1] = q && q.walls ? q.walls[1] : null;
+      if (q && q.o) { bounds[0] += 18; bounds[1] -= 18; }
       useBounds();
-      st.act = act; st.opts = a; WET = q ? !!a.wet : act === 2; QUIET = q ? !!a.quiet : act === 4;
+      st.act = act; st.opts = a; WET = q ? !!(a.wet || q.wet) : act === 2; QUIET = q ? !!a.quiet || !!q.o && act === 4 : act === 4;
       P.who = a.swap ? 'rival' : (a.pwho || 'player'); P.mask = a.pmask || null;
       V.who = a.swap ? 'player' : (a.who || OPP[act] || 'rival'); V.mask = a.mask || null;
       P.tcol = P.who === 'player' ? 13 : 17; V.tcol = V.who === 'rival2' ? 29 : V.who === 'player' ? 13 : 17;
@@ -275,8 +280,11 @@
     var DIMB = { 3: 0.75, 5: 0.5, 6: 0.5, 7: 0.12 }, DIMI = { 3: 0.25, 5: 0.25, 6: 0.25 };      // how far the room steps back while blades move, and before
     var WALLS = { 1: [-70, 245], 5: [-60, 254] };
     var rim = 0, RIM = { 2: 7, 3: 7, 4: 9, 5: 9, 6: 10, 7: 8 };
+    function roomOpts(h, fy) { var o = arena.o || aopt; if (o !== aopt) { o.floorY = fy; o.top = 0; o.bottom = h; } return o; }
     var arena = null, bounds = [-132, 312], walls = [null, null];
     function useBounds() { WL = bounds[0]; WR = bounds[1]; VL = Math.min(WL - 18, (WL + WR) / 2 - 90); VR = Math.max(WR + 18, (WL + WR) / 2 + 90); }
+    st.anchor = null;                          // world x the pair works its way to between exchanges; the Rival stands on its far side
+    st.flipY = false;                          // the whole picture upside down
     function warmUp() {
       var k, j, who, names = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash'];
       for (k in ALT) names.push(k);
@@ -397,11 +405,12 @@
       g.fillStyle = hex(1); g.fillRect(x - (w >> 1), fy, w, 2); g.fillRect(x - (w >> 1) + 3, fy + 2, w - 6, 1);
     }
     function mirrorOf(g, a, fy) {
-      var op = a.opt;
+      var op = a.opt, m = a.mclip ? R.Art.anim(a.who, a.mclip) : null, mt = a.mrate === 0 ? 0 : a.t;
       if (a.hidden) return;
-      g.save(); g.beginPath(); g.rect(0, fy + 1, W, 60); g.clip(); g.translate(0, fy + 1); g.scale(1, -0.62);
-      op.flip = a.flip; op.mask = a.mask || undefined; op.white = false; op.alpha = 0.42 * a.alpha;
+      g.save(); g.beginPath(); g.rect(0, fy + 1, W, 90); g.clip(); g.translate(0, fy + 1); g.scale(1, st.flipY ? -1 : -0.62);
+      op.flip = a.flip; op.mask = a.mask || undefined; op.white = false; op.alpha = (arena && arena.glow || 0.42) * a.alpha;
       if (a.tint) { g.globalAlpha = 0.5; drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, a.tint, 0, a.x - ox, a.y); g.globalAlpha = 1; }
+      else if (m) R.Art.fighter(g, a.who, a.mclip, mt < m.total ? R.Art.frameAt(m, mt) : m.loop ? R.Art.frameAt(m, mt % m.total) : m.n - 1, a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
       else R.Art.fighter(g, a.who, a.clip, frameOf(a), a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
       g.restore();
     }
@@ -504,12 +513,12 @@
         wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
         drawFx(wg, fy);
       } else {
-        if (arena) { wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); if (arena.back) arena.back(wg, st.clock, acam, aopt); }
+        if (arena) { wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); if (arena.back) arena.back(wg, st.clock, acam, roomOpts(h, fy)); }
         else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
         if (dim > 0.1) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
         if (dark > 0.02) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
-        if (QUIET) { drawWheel(wg, 1, 0, 0, fy); mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
+        if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         drawPanes(wg, fy); drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
@@ -519,7 +528,7 @@
         } else { drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
         drawFx(wg, fy);
         wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
-        if (arena) { if (arena.front) arena.front(wg, st.clock, acam, aopt); }
+        if (arena) { if (arena.front) arena.front(wg, st.clock, acam, roomOpts(h, fy)); }
         else if (R.Art.arena7fg) R.Art.arena7fg(wg, st.act, st.clock, acam, aopt);
       }
       if (fold > 0) {                          // the boards swing up on their front edge, and they were painted on
@@ -534,6 +543,7 @@
       sx = clamp(sx, 0, W - sw);
       g.imageSmoothingEnabled = false;
       n = Math.round(cam.roll + tilt);
+      if (st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
       if (!n) g.drawImage(cv, sx, sy, sw, sh, 0, A.y, W, h);
       else {                                                                    // a dutch tilt in whole-pixel steps: no rotated pixels
         for (k = 0; k < 12; k++) {
@@ -543,10 +553,11 @@
       }
       if (cur > 0) drawCurtain(g, A.y, h);
       if (!st.over) drawShards(g);
+      if (st.flipY) g.restore();
       VW.sx = VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
     };
     st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
-    st.headY = function (a) { return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
+    st.headY = function (a) { if (st.flipY && VW.h) return clamp(Math.round(VW.ay + VW.h - (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh) - 14, VW.ay + 18, VW.ay + VW.h - 40); return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
 
     // ---------------------------------------------------------------- shared phrases
     function foe(a) { return a === P ? V : P; }
@@ -1581,9 +1592,13 @@
       var fast = x.beat > 0, t = fast ? 0.13 : 0.18, d, want = WANT[move] || 72, tx, dist, far, clip = move ? 'tell_' + move : 'idle', act = st.act;
       reset();
       d = sgn(V.x - P.x); want += rnd(-5, 7);
+      if (st.anchor !== null) {                // a running fight: both make for the ground that was won
+        d = 1; dist = clamp(st.anchor - want / 2, WL + 8, WR - want - 8);
+        if (Math.abs(P.x - dist) > 12) { play(P, 'dash', 0.1); P.trail = 0.18; face(P, dist); go(P, dist, 0.2, eOut); sfx('dash', 1, 0.5); }
+      }
       if (P.down) play(P, 'rise', 0.16); else if (P.clip !== 'idle' && P.y === 0 && !fast) play(P, 'idle');
-      tx = P.x + d * want; dist = Math.abs(V.x - P.x); far = Math.abs(tx - V.x);
-      if (tx > WR - 30 || tx < WL + 30) { d = -d; tx = P.x + d * want; far = 999; }                 // no room on this side: he comes round
+      tx = (st.anchor !== null ? dist : P.x) + d * want; dist = Math.abs(V.x - P.x); far = Math.abs(tx - V.x);
+      if (st.anchor === null && (tx > WR - 30 || tx < WL + 30)) { d = -d; tx = P.x + d * want; far = 999; }                 // no room on this side: he comes round
       face(P, tx);
       if (act === 3 && (far > 60 || Math.random() < 0.5)) {
         if (Math.random() < 0.45 && P.x - d * want > WL + 30 && P.x - d * want < WR - 30) { d = -d; tx = P.x + d * want; }
@@ -1593,7 +1608,7 @@
       } else if (far > 12) {
         play(V, 'dash', 0.1); V.trail = far > 26 ? 0.22 : 0; V.skid = 0.3; face(V, tx); go(V, tx, act === 4 ? 0.3 : 0.2, eOut); yield far > 26 ? 0.1 : 0.05;
       }
-      if (far > 90 && dist > 150) { dashTo(P, P.x + d * 14, 0.16); }
+      if (st.anchor === null && far > 90 && dist > 150) { dashTo(P, P.x + d * 14, 0.16); }
       V.flip = d > 0; play(V, clip); V.t = 0; V.stance = move;
       if (act === 4) { ring(V.x, 3, 24, 0.2, 0.7, 28, 2); }
       sfx(move === 'S' ? 'whoosh_s' : move === 'G' ? 'guard_up' : 'whoosh_f', 0.9, 0.35);
@@ -1758,6 +1773,10 @@
     ['finisher', 'enter', 'transition', 'end', 'defeat', 'arm', 'posture', 'toll', 'bet', 'late'].forEach(function (n) { var f = st[n]; st[n] = function () { return st.quick(f.apply(st, arguments)); }; });
     st.cam = cam;
     st._frame = frameOf; st._pale = function () { return [X, Y]; }; st._fx = function () { var k, n = 0; for (k = 0; k < LN; k++) if (ln[k].t < ln[k].life) n += ln[k].t; for (k = 0; k < SN; k++) if (sl[k].t < sl[k].life) n += sl[k].t; for (k = 0; k < GN; k++) if (gh[k].life > 0) n += Math.round(gh[k].x); for (k = 0; k < RN; k++) if (rg[k].t < rg[k].life) n += rg[k].t; return n.toFixed(3); };
+    // The vocabulary, for finishers written elsewhere (src/scenes/_trials.js).
+    st.kit = { play: play, pose: pose, cut: cut, go: go, hop: hop, lift: lift, halt: halt, line: line, ring: ring, spark: spark, slash: slash, arc: arc, puff: puff, scar: scar, burst: burst,
+      blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
+      tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.setAct(1, {});
     return st;

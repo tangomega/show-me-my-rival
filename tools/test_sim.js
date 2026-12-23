@@ -71,8 +71,8 @@ const S = require(SIM);
 check(Array.isArray(S.BOT_NAMES) && S.BOT_NAMES.indexOf('adaptive') >= 0 && S.BORED_AFTER === 9 && S.MAX_PHASES >= 4, 'exports BOT_NAMES, BORED_AFTER, MAX_PHASES');
 {
   let a = null, err = null;
-  try { a = S.parseArgs(['node', 'sim.js', '--quick', '--set', 'boss=all', '--set', 'stake=7', '--json']); } catch (e) { err = e; }
-  check(a && a.faces.length === globalThis.RIVAL.Run.BOSSES.length && a.stake === 7 && a.combos === false && a.timing === false && a.seeds === 2, 'parseArgs normalises boss=all, stake, --quick and --json (implies no timing)', err ? err.message : JSON.stringify(a && { faces: a.faces, stake: a.stake }));
+  try { a = S.parseArgs(['node', 'sim.js', '--quick', '--set', 'boss=all', '--json']); } catch (e) { err = e; }
+  check(a && a.faces.length === globalThis.RIVAL.Run.BOSSES.length && !('stake' in a) && a.combos === false && a.timing === false && a.seeds === 2, 'parseArgs normalises boss=all, --quick and --json (implies no timing)', err ? err.message : JSON.stringify(a && { faces: a.faces }));
 }
 
 // ------------------------------------------------------------------ 2. strict --set
@@ -86,11 +86,11 @@ const BAD = [
   [['--set', 'M.8.floor=1'], 'M.8.floor=1'],
   [['--set', 'M.x.hp=4'], 'M.x.hp=4'],
   [['--set', 'M.1.change=bell'], 'M.1.change=bell'],
-  [['--set', 'stake=8'], 'stake=8'],
-  [['--set', 'stake=2.5'], 'stake=2.5'],
+  [['--set', 'stake=7'], 'stake=7'],
+  [['--set', 'B.hours.4.floor=2'], 'B.hours.4.floor=2'],
   [['--set', 'exploit=.1,.2'], 'exploit=.1,.2'],
   [['--set', 'K.NOPE=1'], 'K.NOPE=1'],
-  [['--set', 'V.nope=1'], 'V.nope=1'],
+  [['--set', 'V.hp=1'], 'V.hp=1'],
   [['--set', 'A.NOPE=1'], 'A.NOPE=1'],
   [['--set', 'K.LAMBDA=0.9'], 'K.LAMBDA=0.9'],
   [['--set', 'maxhp=abc'], 'maxhp=abc'],
@@ -126,7 +126,7 @@ BAD.forEach(function (c) {
   try { S.parseArgs(['node', 'sim.js'].concat(args)); } catch (e) { threw = e; }
   check(threw && threw.usage && /--label/.test(threw.message), 'refused: ' + args.join(' '), threw ? threw.message : 'accepted');
 });
-const GOOD = [['--set', 'form=5,6'], ['--set', 'wheel=SGFBSG'], ['--set', 'lead=even'], ['--set', 'M.4.floor=2'], ['--set', 'M.3.stance=none'], ['--set', 'boss=all'], ['--set', 'stake=7'], ['--set', 'K.LAMBDA=' + [0.93, 0.90, 0.85, 0.90, 0.85, 0.90, 0.80, 0.90, 0.88, 0.88, 0.92, 0.88, 0.88].join(',')]];
+const GOOD = [['--set', 'form=5,6'], ['--set', 'wheel=SGFBSG'], ['--set', 'lead=even'], ['--set', 'M.4.floor=2'], ['--set', 'M.3.stance=none'], ['--set', 'boss=all'], ['--set', 'K.LAMBDA=' + [0.93, 0.90, 0.85, 0.90, 0.85, 0.90, 0.80, 0.90, 0.88, 0.88, 0.92, 0.88, 0.88].join(',')]];
 GOOD.forEach(function (c) {
   const r = sim(TINY.concat(c));
   let ok = r.status === 0;
@@ -137,7 +137,7 @@ GOOD.forEach(function (c) {
   let threw = null;
   try { S.parseSet(['M.4.floor=2', 'hp=1,2']); } catch (e) { threw = e; }
   check(threw && threw.usage && /hp=1,2/.test(threw.message), 'parseSet refuses the whole list when one entry is bad', threw ? threw.message : 'no error');
-  const items = S.parseSet(['M.3.stance=none', 'M.2.calls=true', 'M.2.heal=null', 'stake=7', 'boss=unmasked']);
+  const items = S.parseSet(['M.3.stance=none', 'M.2.calls=true', 'M.2.heal=null', 'heal=7', 'boss=unmasked']);
   check(items[0].value === 'none' && items[1].value === true && items[2].del === true && items[3].value === 7 && items[4].value === 'unmasked', 'parseSet types its values (enum, boolean, null delete, integer, face)');
 }
 
@@ -163,8 +163,8 @@ if (doc) {
   })(doc, '');
   check(timingKeys.length === 0, '--json carries no timing or machine keys', timingKeys.slice(0, 5).join(' '));
   check(doc.format === 'rival-sim/1' && doc.args && doc.constants && doc.results && !doc.combos, 'top level: format, args, constants, results (no combos unless asked)');
-  check(deepEqual(doc.args.faces, ['unmasked']) && doc.args.stake === 0 && doc.args.runs === 40 && doc.args.seeds === 2 && deepEqual(doc.args.bots, S.BOT_NAMES), 'args are normalised (faces, stake, runs, seeds, bots)');
-  check(doc.constants.rivalHp.length === 7 && Object.keys(doc.constants.movements).join() === '1,2,3,4,5,6,7' && Object.keys(doc.constants.leads).length === 4 && doc.constants.altar.TOLL === 3 && typeof doc.constants.vigil.callsFrom === 'number', 'constants carry the duel table, the Vigil tune, the altar numbers, every movement and every opening');
+  check(deepEqual(doc.args.faces, ['unmasked']) && !('stake' in doc.args) && doc.args.runs === 40 && doc.args.seeds === 2 && deepEqual(doc.args.bots, S.BOT_NAMES), 'args are normalised (faces, runs, seeds, bots)');
+  check(doc.constants.rivalHp.length === 7 && Object.keys(doc.constants.movements).join() === '1,2,3,4,5,6,7' && Object.keys(doc.constants.leads).length === 4 && doc.constants.altar.TOLL === 3 && !('vigil' in doc.constants), 'constants carry the duel table, the altar numbers, every movement and every opening');
   const R = globalThis.RIVAL;
   const SEG_KEYS = ['n', 'w', 'deaths', 'turns', 'hist', 'decHist', 'le2dec', 'clash', 'rWin', 'pWin', 'big7', 'ruptDuels', 'lockDuels', 'bored', 'tells', 'honest', 'trap', 'counter', 'mirror', 'mv', 'q', 'rate', 'legalSum'];
   const BOT_KEYS = ['runs', 'wins', 'chains', 'bRuns', 'bWins', 'reach', 'deathAt', 'final', 'perChain', 'duel', 'phase', 'coerced', 'pb', 'rb', 'lifeScore', 'trust'];
@@ -200,7 +200,7 @@ if (doc) {
         if (ex !== g.turns || g.mv.S.pWin + g.mv.G.pWin + g.mv.F.pWin !== g.pWin) problems.push(P + 'phase ' + k + ' per-move counts disagree');
         if (g.tells > g.turns) problems.push(P + 'phase ' + k + ' tells ' + g.tells + ' > turns ' + g.turns);
       });
-      ['1', '2', '3', '4', '5', '6'].forEach(function (k) { if (B.duel[k].tells !== B.duel[k].turns) problems.push(P + 'duel ' + k + ' hides a stance'); });
+      ['1', '2', '3', '4', '5', '6'].forEach(function (k) { if (B.duel[k].tells > B.duel[k].turns || (B.duel[k].turns >= 20 && !B.duel[k].tells)) problems.push(P + 'duel ' + k + ' tells ' + B.duel[k].tells + ' of ' + B.duel[k].turns + ' turns'); });
       if (B.perChain.length !== B.chains) problems.push(P + 'perChain length ' + B.perChain.length + ' != chains ' + B.chains);
       if (sum(B.perChain, Object.keys(B.perChain), 'runs') !== B.runs) problems.push(P + 'perChain runs do not add up');
       let fa = 0, fw = 0;
@@ -223,13 +223,13 @@ if (doc) {
 
 section('4. --no-timing text: byte-identical across runs and --jobs values');
 {
-  const TARGS = ['--seed', '2', '--seeds', '2', '--runs', '30', '--unlocks', 'all', '--set', 'form=5,7', '--set', 'stake=7', '--no-timing'];
+  const TARGS = ['--seed', '2', '--seeds', '2', '--runs', '30', '--unlocks', 'all', '--set', 'form=5,7', '--no-timing'];
   const a = sim(TARGS.concat(['--jobs', '3'])), b = sim(TARGS.concat(['--jobs', '3'])), c = sim(TARGS.concat(['--jobs', '1']));
   check(a.status === 0 && b.status === 0 && c.status === 0, '--no-timing runs exit 0', [a.status, b.status, c.status].join(' ') + ' ' + a.err.slice(0, 300));
   check(a.out.length > 0 && a.out === b.out, 'two --no-timing runs are byte-identical (combos included)', firstDiff(a.out, b.out));
   check(a.out === c.out, '--no-timing with --jobs 1 and --jobs 3 is byte-identical', firstDiff(a.out, c.out));
   check(!/runs\/s|wall clock| workers/.test(a.out), '--no-timing prints no runs/s, wall clock or worker count');
-  check(/=== FINAL DUEL BY PHASE \(face unmasked, stake 7\) ===/.test(a.out) && /final win \| arrival: \d+\/\d+/.test(a.out) && /=== DANGEROUS COMBOS/.test(a.out),
+  check(/=== FINAL DUEL BY PHASE \(face unmasked\) ===/.test(a.out) && /final win \| arrival: \d+\/\d+/.test(a.out) && /=== DANGEROUS COMBOS/.test(a.out),
     'the text report has the per-phase table, the raw W/A lines and the combos');
 }
 
@@ -240,12 +240,18 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
   // two seventh fights that between them hold every kind of input: strings, a theft, a bell, a wager
   const FIGHTS = { 'form 2,3 lead S': { form: [1, 2, 3, 4], lead: 'S' }, 'form 5,6 lead F': { form: [1, 5, 6, 4], lead: 'F', wheel: ['F', 'F', 'F', 'S', 'G', 'B'] } };
   Object.keys(FIGHTS).forEach(function (face) {
-    const job = Object.assign({}, base, FIGHTS[face], { boss: 'unmasked', stake: 7 });
+    const job = Object.assign({}, base, FIGHTS[face], { boss: 'unmasked' });
     const plainRun = S.runChain(Object.assign({}, job));
     const logged = S.runChain(Object.assign({ commitLog: true, record: true }, job));
     check(!plainRun.commitLog && deepEqual(plainRun.stats, logged.stats), face + ': logging changes no statistic (no extra draw)');
     const L = logged.commitLog || [];
-    check(L.length > 0 && L.length === logged.stats.turns && logged.commits.length === L.length, face + ': one record per seal (' + L.length + ' seals)', L.length + ' records, ' + logged.stats.turns + ' turns');
+    // Fights 1-6: one record per turn, except the bell, whose order of three is not asked of the brain. Fight 7 seals
+    // strings of up to three at once, and an act can end inside one: never fewer records than turns that were not promised.
+    const early = L.filter(function (r) { return r.duel < 7; }).length;
+    let turns6 = 0;
+    for (let k = 1; k <= 6; k++) turns6 += logged.stats.seg[k].turns;
+    check(L.length > 0 && early === turns6 - logged.stats.bell && L.length >= logged.stats.turns - logged.stats.bell && logged.commits.length === L.length,
+      face + ': every seal that asks the brain is on record (' + L.length + ' seals; the bell orders its own ' + logged.stats.bell + ' blows)', L.length + ' records, ' + early + ' in fights 1-6 of ' + turns6 + ' turns; ' + logged.stats.turns + ' turns in all');
     let shapeBad = 0, firstShape = '', jsonBad = 0, firstJson = '', strBad = 0;
     L.forEach(function (r, i) {
       const keys = Object.keys(r).sort().join(','), qk = Object.keys(r.q || {}).filter(function (k) { return ['ctx', 'payoff', 'legalR', 'legalP', 'exploit', 'honestyBase', 'noTell', 'mimic', 'force'].indexOf(k) < 0; });
@@ -279,7 +285,7 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
   function control(name, re, install, uninstall) {
     let thrown = null, ran = 0;
     install(function () { ran++; });
-    try { S.runChain(Object.assign({}, base, { boss: 'unmasked', stake: 0 })); } catch (e) { thrown = e; } finally { uninstall(); }
+    try { S.runChain(Object.assign({}, base, { boss: 'unmasked' })); } catch (e) { thrown = e; } finally { uninstall(); }
     check(ran > 0 && thrown && re.test(thrown.message), 'control: ' + name + ' stops the chain with a clear error', thrown ? thrown.message.slice(0, 140) : 'no error (tamper ran ' + ran + ' times)');
   }
   // 1. the 30th seal names a move the Rival may not play (caught before resolve)
@@ -302,7 +308,7 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     let k = 0;
     Combat.resolve = function (duel, pm, rm) {
       const res = realResolve.apply(this, arguments);
-      if (++k !== 30) return res;
+      if (++k < 30) return res;                       // from the 30th on: some calls only try an order out on a copy (the bell)
       hit();
       return Object.assign({}, res, { rm: rm === 'S' ? 'G' : 'S' });
     };
@@ -312,7 +318,7 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     let k = 0;
     Combat.resolve = function () {
       const res = realResolve.apply(this, arguments);
-      if (++k !== 30) return res;
+      if (++k < 30) return res;                       // from the 30th on: some calls only try an order out on a copy (the bell)
       hit();
       return Object.assign({}, res, { events: (res.events || []).concat([{ t: 'note', side: 'r', text: 'illegal move replaced' }]) });
     };

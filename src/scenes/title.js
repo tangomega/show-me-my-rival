@@ -27,6 +27,10 @@
     S.bDos.set(4, L.bottom - 40, 56, 24); S.bUnl.set(62, L.bottom - 40, 56, 24); S.bSet.set(120, L.bottom - 40, 56, 24);
     S.bDos.hidden = S.bUnl.hidden = S.bSet.hidden = S.first;
     S.remember = runs >= 1 ? K.fill(K.ui('titleRemembers', 'It remembers {runs} of you.'), { runs: runs }) : null;
+    // the last Rival you made is still in the ash, wounds and all; a beaten one begins again with the last of them
+    var F = R.Run.repairMeta(G.meta).forge;
+    S.wounds = has ? R.SceneForge.blowsOf(G.run) : F.last ? F.last.scars : [];
+    S.carry = !has && F.carry ? K.fill(F.carry === 'B' ? R.Text.forge.carryB : R.Text.forge.carry, { move: R.Text.move(F.carry) }) : null;
   }
 
   function begin() {
@@ -89,10 +93,11 @@
       var i;
       S.bgOpts.floorY = S.floorY;
       R.Art.bg(g, 'title', S.clock, S.bgOpts);
-      R.Art.sprite(g, 'title_mask', 58, S.floorY - 58);
+      R.SceneForge.mask(g, 58, S.floorY - 58, S.wounds, S.clock - 0.6);
       S.fx.draw(g);
       R.Art.sprite(g, 'logo', 30, S.top + 14);
       if (S.remember) R.Font.draw(g, S.remember, 90, S.top + 54, 8, K.CS);
+      if (S.carry) R.Font.draw(g, S.carry, 90, S.top + 64, 19, K.CS);
       for (i = 0; i < S.btns.length; i++) S.btns[i].draw(g);
       R.Font.draw(g, S.credit, 90, S.bottom - 11, 7, K.C);
     },
