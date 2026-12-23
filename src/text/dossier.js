@@ -603,13 +603,22 @@
     jester: { name: "THE JESTER", line: "It lies often. A lying stance: winner deals +1." },
     mourner: { name: "THE MOURNER", line: "Its ripostes deal +1. Its first wound is dulled." },
     blank: { name: "THE BLANK", line: "It shows no stance. Read it anyway." },
-    hours: { name: "THE HOURS", line: "Four short fights. Each bell raises the tension." },
+    hours: { name: "THE HOURS", line: "The bell has rung. Tension never falls below one pip." },
     bell_1: { name: "COMPLINE", line: "Tension never falls below one pip." },
     bell_2: { name: "MATINS", line: "Tension never falls below two pips." },
     bell_3: { name: "LAUDS", line: "Every exchange is a Deathblow." },
     borrower: { name: "THE BORROWER", line: "It holds a copy of your boons." },
     likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
-    reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." }
+    reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
+    // the seventh fight (SEVENTH.md)
+    balance: { name: "BALANCE", line: "A won Guard strains its posture most. Break it, win the act." },
+    stagger: { name: "STAGGER", line: "If yours breaks: 3 damage, and no Guard next turn." },
+    law_one_lie: { name: "ONE LIE", line: "It seals three blows at once. Exactly one stance is false." },
+    law_one_truth: { name: "ONE TRUTH", line: "It seals three blows at once. Exactly one stance is true." },
+    law_no_repeat: { name: "NO TWO ALIKE", line: "No stances. One Strike, one Guard, one Feint, in any order." },
+    law_echo: { name: "THE ECHO", line: "Blows one and two differ. The third repeats one of them." },
+    thief: { name: "THE THIEF", line: "It holds one of your moves. Win any exchange to take it back." },
+    open_mind: { name: "THE OPEN MIND", line: "Tallest bar: the move it expects. It often counters that." }
   };
 
   // The faces it can wear in the final duel (keys are R.Run.BOSSES ids).
@@ -620,10 +629,10 @@
     winsLabel: "BEATEN {n}",
     unbeaten: "UNBEATEN",
     unseen: "Beat the face before it to meet this one.",
-    unmasked: { name: "The Unmasked", icon: "mask_porcelain", line: "The mask breaks. What is under it calls your moves." },
-    three_faced: { name: "The Three-Faced", icon: "mask_jester", line: "Three masks, three moods: the liar, the mourner, the blank." },
-    hours: { name: "The Hours", icon: "mask_mourner", line: "Four short fights. Each bell raises the tension." },
-    reflection: { name: "The Reflection", icon: "mask_blank", line: "It stops predicting you and starts being you." }
+    unmasked: { name: "The Unmasked", icon: "mask_porcelain", line: "It opens in the plain mask, with a sword and good manners." },
+    three_faced: { name: "The Three-Faced", icon: "mask_jester", line: "It opens as the Jester. Most of its stances lie." },
+    hours: { name: "The Hours", icon: "mask_mourner", line: "It opens on the bell. Tension never falls below one pip." },
+    reflection: { name: "The Reflection", icon: "mask_blank", line: "It opens with a copy of your boons." }
   };
 
   // The Vigil (stakes). Seven lights; each one the player puts out hands the Rival what it guarded.
@@ -649,7 +658,7 @@
         line: "I wore an honest face for you. It never fit." },
       empty_hand: { name: "The Empty Hand", rule: "It arrives with a boon already drafted.",
         line: "I used to arrive with nothing. Manners. I am past them." },
-      moments_peace: { name: "A Moment's Peace", rule: "No healing between the phases of the last duel.",
+      moments_peace: { name: "A Moment's Peace", rule: "No healing between the acts of the last duel.",
         line: "You caught your breath while I changed. Not tonight." },
       glass_jaw: { name: "The Glass Jaw", rule: "It has +{hp} health in every fight.",
         line: "You thought my jaw was glass. I let you think it." },
@@ -698,7 +707,49 @@
     strike: "STRIKE",
     guard: "GUARD",
     feint: "FEINT",
-    rotate: "ROTATE YOUR DEVICE"
+    rotate: "ROTATE YOUR DEVICE",
+
+    // the seventh fight (SEVENTH.md). {move} is a move name; the scene upper-cases it.
+    // seventh_holds names the stolen move, seventh_cannot the move that beats it (the Rival may not play that one).
+    seventh_act_1: "THE ALTAR",
+    seventh_act_2: "THE UNMASKED",
+    seventh_act_3: "THE THIEF",
+    seventh_act_4: "SHOW ME MY RIVAL",
+    // one line each, up to 172 px
+    seventh_law_one_lie: "THREE STANCES. ONE IS A LIE.",
+    seventh_law_one_truth: "THREE STANCES. ONE IS TRUE.",
+    seventh_law_no_repeat: "THREE BLOWS. NO TWO ALIKE.",
+    seventh_law_echo: "THE THIRD REPEATS ONE BEFORE IT.",
+    seventh_heavy: "LAST BLOW: +1",
+    // the finisher (acts I to III) and the ending (act IV)
+    seventh_choose: "CHOOSE THE BLOW",
+    seventh_fin_S: "CUT DEEP",
+    seventh_fin_S_line: "It starts 2 health down",
+    seventh_fin_G: "CATCH YOUR BREATH",
+    seventh_fin_G_line: "You heal {n}",
+    seventh_fin_G_none: "You gain fortify 1",
+    seventh_fin_F: "TAKE ITS BALANCE",
+    seventh_fin_F_line: "Its posture starts strained by 3",
+    seventh_fin_closed: "IT KNOWS THIS ONE",
+    seventh_end_S: "END IT",
+    seventh_end_G: "LOWER THE BLADE",
+    seventh_end_F: "TAKE THE MASK",
+    // posture, theft, the open mind
+    seventh_posture: "POSTURE",
+    seventh_posture_r: "ITS POSTURE BREAKS",
+    seventh_posture_p: "YOUR POSTURE BREAKS",
+    seventh_holds: "IT HOLDS YOUR {move}",
+    seventh_cannot: "SO IT CANNOT {move}",
+    seventh_returned: "YOURS AGAIN",
+    seventh_reads: "IT READS YOU",
+    // the false victory: the same labels as src/scenes/victory.js, so nothing gives it away
+    seventh_over: "IT IS OVER",
+    seventh_over_line: "You won. I'll miss the noise.",
+    seventh_over_turns: "TURNS",
+    seventh_over_score: "PREDICTABILITY",
+    seventh_over_move: "FINISHING MOVE",
+    seventh_over_hp: "HP LEFT",
+    seventh_over_tap: "TAP TO CONTINUE"
   };
 
   // ------------------------------------------------------------------ exports

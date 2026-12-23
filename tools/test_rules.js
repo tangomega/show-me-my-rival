@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js'];
+  'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/altar.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -79,14 +79,15 @@ function msDiff(got, want) {
 }
 
 // ================================================================================================ tables
-// Rows expected from the walk: 4 faces x 8 stakes x (6 duels + 2/3/4/3 phases). A new face or phase must update this.
-const ROWS_EXPECTED = 288;
+// Rows expected from the walk: 4 faces x 8 stakes x (6 duels + 4 acts). A new face or phase must update this.
+const ROWS_EXPECTED = 320;
 const STAKES = [0, 1, 2, 3, 4, 5, 6, 7];
 
 // Which rule cards (R.Text.rules ids) explain each live rule. A live rule needs one of them shown first.
 const RULE_CARDS = {
   calls: ['called_shot'],
-  'floor=1': ['embers', 'bell_1', 'reflection'],
+  'floor=1': ['embers', 'bell_1', 'reflection', 'hours'],
+  act1: ['balance'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'],
   'floor=2': ['bell_2'],
   'floor=3': ['bell_3'],
   'stance=none': ['blank'],
@@ -112,13 +113,13 @@ const CARD_SITES = [
 ];
 
 const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
-const CHANGE_KNOWN = ['shatter', 'swap', 'bell'];
+const CHANGE_KNOWN = ['fall', 'cut', 'unmask'];
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
-  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards'];
+  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'act', 'swap', 'law'];
 const FACE_KEYS = ['id', 'name', 'phases'];
 const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls', 'stance', 'mimic', 'innate', 'fortify', 'copyBoons',
-  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards'];
+  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'act'];
 // The faces whose intro / phase-2 line may come from the classic categories (scenes/duel.js bossTaunt fallback).
 const TAUNT_FALLBACK = { unmasked: { intro: 'final_duel_intro', p2: 'phase2' } };
 
@@ -132,12 +133,6 @@ const KNOWN = [
     text: 'B21: at stake 7 calls are live from duel 1, but rule cards show only in duel 7, so no CALLED SHOT card comes first',
     match: f => f.check === 'a' && f.rule === 'calls' && f.n >= 1 && f.n <= 6,
     cells: ['unmasked d1p1 s7', 'three_faced d1p1 s7', 'hours d1p1 s7', 'reflection d1p1 s7']
-  },
-  {
-    id: 'rule-mirror-calls', push: 'P1.2',
-    text: 'V2: a mimic phase makes calls (Mirror Rule broken: light 7 adds calls without looking at mimic)',
-    match: f => f.check === 'e',
-    cells: ['reflection d7p2 s7', 'reflection d7p3 s7']
   }
 ];
 
@@ -182,6 +177,7 @@ function mk(fails) {
 function liveRules(row) {
   const out = [], D = row.D;
   if (row.calls) out.push('calls');
+  if (D.act) out.push('act' + D.act);
   if (row.floor > 0) out.push('floor=' + row.floor);
   if (row.stance === 'none') out.push('stance=none');
   if (row.mimic) out.push('mimic');
@@ -272,7 +268,10 @@ function checkFaceText(faces, artSrc) {
     ok(!!t && str(t.name) && str(t.icon) && str(t.line), { check: 'c', face: b.id, msg: 'R.Text.bosses.' + b.id + ' needs name, icon and line' });
     if (t && str(t.icon)) ok(new RegExp('(^|[\\s{,])' + t.icon.replace(/[^\w]/g, '') + '\\s*:').test(artSrc), { check: 'c', face: b.id, msg: 'icon "' + t.icon + '" is not defined in src/art' });
     const kinds = ['intro'];
-    for (let k = 2; k <= b.phases.length; k++) kinds.push('p' + k);
+    for (let k = 2; k <= b.phases.length; k++) {
+      if (!b.phases[k - 1].act) { kinds.push('p' + k); continue; }     // acts II to IV are shared: so are their lines
+      ok(nonEmpty('seventh_p' + b.phases[k - 1].act), { check: 'c', face: b.id, msg: 'taunt category seventh_p' + b.phases[k - 1].act + ' is missing or empty' });
+    }
     for (const kind of kinds) {
       const cat = 'boss_' + b.id + '_' + kind, fb = TAUNT_FALLBACK[b.id] && TAUNT_FALLBACK[b.id][kind];
       if (nonEmpty(cat)) { ok(true); continue; }
@@ -388,6 +387,7 @@ const VIEW_MODELED = ['info.stamp', 'info.ledger', 'info.tallyH', 'tell'];
 const VIEW_PUBLIC = {
   use: 'function (id) {', n: 'duel.n', phase: 'duel.phase', turn: 'duel.turn', ctx: 'ctx', legalP: 'legalP', legalR: 'legalR',
   clashRun: 'clashRun', called: 'called', payoff: 'payoff', tension: 'duel.tension', mimic: '!!duel.mimic',
+  known: 'kn', mind: 'duel.altar ? ALTAR.mind(duel, sealed) : null', poise: 'duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null',
   pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0'
 };
 const VIEW_WINDOW = ['const inf = C.info(duel);', 'bot.pick('];                  // the player's window in fight()
@@ -542,6 +542,8 @@ function parityModel(simText, duelText, fails) {
   const sCalled = grab(fails, simText, /\bif \(([^\n]*?)\) called = argmaxMove\(brain\.predict\(ctx, legalP\), legalP\);/, 'the call decision', SIM, true);
   const anchors = [
     [simText, /\bconst noStance = duel\.stance === 'none';/, 'noStance from duel.stance', SIM],
+    [simText, /\bconst kn = duel\.altar \? ALTAR\.known\(duel\) : null;/, 'the public view of a string', SIM],
+    [simText, /\bconst hidden = noStance \|\| \(!!duel\.altar && !sealed\.shown\);/, 'hidden stances', SIM],
     [simText, /\bconst inf = C\.info\(duel\);/, 'inf = C.info(duel)', SIM],
     [simText, /\bview\.called = called;/, 'view.called = called', SIM],
     [simText, /exploit: cfg\.exploit, honestyBase: cfg\.honesty/, 'commit exploit / honestyBase', SIM],
@@ -569,7 +571,7 @@ function parityModel(simText, duelText, fails) {
   if (callScene !== sCalled[1]) fails.push({ check: 'parity', msg: 'call decision differs: sim "' + sCalled[1] + '", screen "' + cCalled[1] + '"' });
   try {
     return {
-      sim: new Function('inf', 'noStance', 'sealed', 'brain', 'cfg', 'view',
+      sim: new Function('inf', 'hidden', 'sealed', 'brain', 'cfg', 'view',
         'view.info.stamp = ' + sStamp[1] + ';\nview.info.ledger = ' + sLedger[1] + ';\nview.info.tallyH = ' + sTally[1] + ';\nview.tell = ' + sTell[1] + ';'),
       info: new Function('R', 'duel', 'S', 'sealed', 'mname', 'brain', 'cfg', cInfo[1]),
       hint: new Function('S', 'mname', 'ui', 'duel', cHint[2]),

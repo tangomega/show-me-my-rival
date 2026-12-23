@@ -367,7 +367,7 @@
     noise(v, t, 1.5, 1.1, { b: 1, ft: 'lowpass', f: 180 * p, f1: 1100 * p, a: 0.7 });
     for (var k = 0; k < 7; k++) { var f = (260 + k * 70 + rnd() * 90) * p; osc(v, 'sine', f, t + 0.15 + k * 0.16 + rnd() * 0.06, 0.1, 0.35, { f1: f * 1.8, a: 0.01 }); }
   });
-  def('splash', 3, 0.36, 0, function (v, t, p) {
+  def('plash', 3, 0.36, 0, function (v, t, p) {
     noise(v, t, 0.4, 1.3, { ft: 'bandpass', f: 2600 * p, f1: 600 * p, q: 0.7, a: 0.008 });
     osc(v, 'sine', 160 * p, t, 0.16, 0.7, { f1: 60 * p });
     for (var k = 0; k < 4; k++) { var f = (700 + rnd() * 900) * p; osc(v, 'sine', f, t + 0.14 + k * 0.07, 0.07, 0.3, { f1: f * 1.6 }); }

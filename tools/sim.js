@@ -34,11 +34,12 @@ require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'ai', 'brain.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
+require(path.join(src, 'game', 'altar.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
-const C = R.Combat, RUN = R.Run, B = R.Boons, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
+const C = R.Combat, RUN = R.Run, B = R.Boons, ALTAR = R.Altar, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
 
-const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive'];
+const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive', 'reader'];
 const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
 const BUCKET_NAMES = ['1-10', '11-50', '51-200', '201+'];
 
@@ -50,6 +51,7 @@ const SAMPLE = { chainArrivals: 30, sdChains: 6, pooledArrivals: 100 };
 
 // ------------------------------------------------------------------ overrides
 let STAKE = 0;                                        // --set stake=N: every run is played with N lights of the Vigil out
+let LAW = null;                                       // --set law=id: the law of every seventh fight (null = drawn)
 let BOSS = 'unmasked';                                // --set boss=id: the face worn in duel 7 (R.Run.BOSSES)
 
 // --set is strict and typed: the whole list is validated before anything is changed.
@@ -57,6 +59,8 @@ let BOSS = 'unmasked';                                // --set boss=id: the face
 //   p2hp | p2exploit | p2honesty   1 value: integer >= 1 | [0,1] | [0,1]
 //   heal, p2heal | maxhp           1 integer >= 0 | >= 1
 //   stake                          integer 0..7 (lights of the Vigil out)
+//   law                            the law of the seventh fight (R.Altar.LAWS id); default: drawn as in the game
+//   T.<k>                          k in R.Altar.TUNE: a finite number, or as many as the array holds; T.<table>.<key> for a table
 //   boss                           a face id (R.Run.BOSSES) or 'all' (CLI only: every face, one job each)
 //   V.<k>                          k in R.Run.VIGIL_TUNE, integer >= 0
 //   K.<k>                          k in R.Brain.K: one finite number, or as many as the array holds (LAMBDA)
@@ -67,7 +71,8 @@ const PHASE_FIELDS = {
   hp: { t: 'int', min: 1 }, exploit: { t: 'unit' }, honesty: { t: 'unit' },
   heal: { t: 'int', min: 0, later: true }, floor: { t: 'int', min: 0, max: 3 }, fortify: { t: 'int', min: 0 },
   calls: { t: 'bool' }, mimic: { t: 'bool' }, copyBoons: { t: 'bool' }, witch: { t: 'bool' },
-  stance: { t: 'enum', of: ['none'] }, change: { t: 'enum', of: ['shatter', 'swap', 'bell'], later: true },
+  stance: { t: 'enum', of: ['none'] }, change: { t: 'enum', of: ['fall', 'cut', 'unmask'], later: true },
+  act: { t: 'int', min: 1, max: 4 },
   who: { t: 'enum', of: ['rival', 'rival2', 'mirror'] },
   mask: { t: 'id' }, arena: { t: 'id' }, music: { t: 'id' },
   innate: { t: 'boons' }, cards: { t: 'ids' }
@@ -138,6 +143,17 @@ function parseSet(list) {
       if (v !== 'all' && FACE_IDS.indexOf(v) < 0) throw usageError('--set ' + kv + ': unknown boss ' + JSON.stringify(v) + ' (have: ' + FACE_IDS.join(', ') + ', all)');
       return { kv: kv, key: k, kind: 'boss', target: 'boss', value: v };
     }
+    if (k === 'law') {
+      if (ALTAR.lawIndex(v) < 0) throw usageError('--set ' + kv + ': unknown law ' + JSON.stringify(v) + ' (have: ' + ALTAR.LAWS.map(function (l) { return l.id; }).join(', ') + ')');
+      return { kv: kv, key: k, kind: 'law', target: 'law', value: v };
+    }
+    if (k.slice(0, 2) === 'T.') {
+      const p = k.split('.'), T = ALTAR.TUNE;
+      if (!own(T, p[1]) || p.length > 3 || (p.length === 3) !== (typeof T[p[1]] === 'object' && !Array.isArray(T[p[1]])) || (p.length === 3 && !own(T[p[1]], p[2])))
+        throw usageError('--set ' + kv + ': unknown key ' + k + ' (R.Altar.TUNE)');
+      const cur = p.length === 3 ? T[p[1]][p[2]] : T[p[1]];
+      return { kv: kv, key: k, kind: 'T', target: p.slice(1), value: Array.isArray(cur) ? parseList(kv, v, cur.length, { t: 'num' }) : parseList(kv, v, 1, { t: 'num' })[0] };
+    }
     const dot = k.indexOf('.'), pre = dot > 0 ? k.slice(0, dot) : '', name = k.slice(dot + 1);
     if (pre === 'V' || pre === 'K' || pre === 'A') {
       const tbl = pre === 'V' ? RUN.VIGIL_TUNE : pre === 'K' ? R.Brain.K : ADAPT;
@@ -181,6 +197,8 @@ function applySet(list) {
       else if (k === 'stake') STAKE = x;
     }
     else if (it.kind === 'boss') BOSS = x;
+    else if (it.kind === 'law') LAW = x;
+    else if (it.kind === 'T') { if (k.length === 2) ALTAR.TUNE[k[0]][k[1]] = x; else ALTAR.TUNE[k[0]] = x; }
     else if (it.kind === 'V') RUN.VIGIL_TUNE[k] = x;
     else if (it.kind === 'K') R.Brain.K[k] = Array.isArray(x) ? x.slice() : x;
     else if (it.kind === 'A') ADAPT[k] = x;
@@ -291,8 +309,10 @@ function draftAdaptive(o, rng) {
 
 // ------------------------------------------------------------------ bots
 // view = { n, phase, turn, ctx, legalP, legalR, tell, called, payoff, tension, pHp, rHp, pBoons, rBoons,
-//          charges, info:{stamp,ledger,tallyH}, rng, use(id) }
-// bot  = { relic(ownedIds), pick(view) -> move, after(view, pm, rm, res), draft(offerView) -> id, runStart(), duelStart(view) }
+//          charges, info:{stamp,ledger,tallyH}, known (R.Altar.known or null), mind (act IV: its prediction or null),
+//          poise (both postures or null), rng, use(id) }
+// bot  = { relic(ownedIds), pick(view) -> move, after(view, pm, rm, res), draft(offerView) -> id, runStart(), duelStart(view),
+//         finish(o) -> 'S'|'G'|'F' (o: { act, open: {S,G,F}, hp, maxHp }; default: any open one) }
 const CYCLE = ['S', 'G', 'F'];
 const NO_ACTIVES = {};
 const COIN_ONLY = { coin_of_fools: true };
@@ -338,6 +358,7 @@ const ADAPT = {
   W_BR: 0.75,          // share of the best response; the rest is the equilibrium mix
   CALLED_FEAR: 1.0,    // EV penalty on the called move
   STAKES: 5,           // |payoff| that makes an info active worth spending
+  FINISH: 0,           // duel 7 finishers: 0 = by its health, 1 / 2 / 3 = always S / G / F when open
   COIN_EDGE: 0.2       // flip the Coin of Fools when it beats the considered mix by this much
 };
 const PRIOR_H = [0, 0.88, 0.82, 0.72, 0.62, 0.54, 0.48, 0.42, 0.36];
@@ -398,14 +419,17 @@ function makeBot(name, rng) {
       return sampleDist(eq.p, v.legalP, rng);
     }, ['relic_rusty_nail', 'relic_dented_buckler', 'relic_ashen_flask'], COIN_ONLY);
   }
-  if (name === 'adaptive') return makeAdaptive(rng);
+  if (name === 'adaptive') return makeAdaptive(rng, false);
+  if (name === 'reader') return makeAdaptive(rng, true);
   throw new Error('unknown bot ' + name);
 }
 
 // A strong human: reads the stance through a running estimate of how often it is honest / a trap /
 // a double-bluff in each duel, best-responds to that estimate, and always keeps a share of the
 // equilibrium mix so that it never becomes a pattern itself.
-function makeAdaptive(rng) {
+// reader: the same player, who also uses what the seventh fight gives away: the law and the stances (known()), and in
+// act IV the prediction it can see (one level up).
+function makeAdaptive(rng, reader) {
   const A = ADAPT;
   const shape = [];                                   // [duel 1..8] -> decayed counts [honest, trap, double-bluff]
   for (let k = 0; k <= 8; k++) shape.push([0, 0, 0]);
@@ -424,6 +448,21 @@ function makeAdaptive(rng) {
   }
 
   const est = [0, 0, 0];
+  // What a player who reads the screen believes about this blow: q, over the Rival's moves.
+  function reason(v, q, eq) {
+    const kn = v.known, t = v.tell, i = kn.i;
+    if (kn.bow && t) { MOVES.forEach(function (m) { q[m] = m === t ? 1 : 0; }); return; }
+    if (kn.law && kn.out.length < 3) MOVES.forEach(function (m) { q[m] = has(kn.out, m) ? Math.max(0.15, eq.r[m]) : 0; });
+    else if (t && (kn.law === 'one_lie' || kn.law === 'one_truth')) {     // nothing is ruled out yet, but the law gives the odds
+      const h = i === 1 ? 0.5 : kn.law === 'one_lie' ? 2 / 3 : 1 / 3;
+      MOVES.forEach(function (m) { q[m] = m === t ? h : (1 - h) / 2; });
+    }
+    if (v.mind) {                                     // it shows what it expects: it leans to whatever beats that
+      const x = {}; let best = -Infinity;
+      MOVES.forEach(function (r) { x[r] = 0; v.legalP.forEach(function (p) { x[r] += v.mind[p] * v.payoff[r][p]; }); best = Math.max(best, x[r]); });
+      MOVES.forEach(function (r) { q[r] *= 0.3 + Math.exp((x[r] - best) / 0.6); });
+    }
+  }
   function pick(v) {
     const k = v.phase >= 2 ? 8 : v.n, t = v.tell, lp = v.legalP, lr = v.legalR;
     if (bored(v)) return rng.pick(lp);
@@ -446,6 +485,7 @@ function makeAdaptive(rng) {
       q[m] = Math.max(0.04, eq.r[m]) * f;
       if (mine) q[m] = f * (mine[m] + 1) / (mineN + 3);
     }
+    if (reader && v.known) reason(v, q, eq);
     // stakes: the biggest swing on the board this turn
     let stakes = 0;
     for (i = 0; i < lr.length; i++) for (let j = 0; j < lp.length; j++) stakes = Math.max(stakes, Math.abs(v.payoff[lr[i]][lp[j]]));
@@ -503,6 +543,12 @@ function makeAdaptive(rng) {
   }
 
   return {
+    finish: function (o) {                            // hurt: breathe; otherwise cut deep, else take its balance
+      const want = [null, 'S', 'G', 'F'][A.FINISH];
+      if (want && o.open[want]) return want;
+      if (o.open.G && o.hp <= o.maxHp * 0.6) return 'G';
+      return o.open.S ? 'S' : o.open.F ? 'F' : 'G';
+    },
     relic: preferRelic(['relic_liars_coin', 'relic_dented_buckler', 'relic_rusty_nail', 'relic_ashen_flask'], rng, 0.15), pick: pick, after: after, runStart: function () {}, duelStart: function () {},
     draft: function (o) { return draftAdaptive(o, rng); }
   };
@@ -532,7 +578,8 @@ function makeScripted(script) {
       if (id === undefined) throw new Error('script ran out of drafts in run ' + (ri + 1));
       return id;
     },
-    after: noop, runStart: noop, duelStart: noop
+    after: noop, runStart: noop, duelStart: noop,
+    finish: function () { return cur.finishers && cur.finishers.length ? cur.finishers.shift() : null; }
   };
 }
 
@@ -544,7 +591,7 @@ function newMv() { return { ex: 0, pWin: 0, rWin: 0 }; }
 function newSeg() {
   return {
     n: 0, w: 0, deaths: 0, turns: 0, hpIn: 0, hpOut: 0, tells: 0, honest: 0, trap: 0, rWin: 0, pWin: 0, clash: 0, big7: 0, counter: 0, mirror: 0,
-    rWinShown: 0, hist: zeros(HIST), dec: 0, decHist: zeros(HIST), le2dec: 0, le2t: 0, ruptDuels: 0, ruptures: 0, lockDuels: 0,
+    rWinShown: 0, hist: zeros(HIST), dec: 0, decHist: zeros(HIST), le2dec: 0, le2t: 0, ruptDuels: 0, ruptures: 0, lockDuels: 0, poise: 0, stagger: 0,
     bored: 0, boredPhases: 0, maxClashRun: 0, legalSum: 0, mv: { S: newMv(), G: newMv(), F: newMv() }
   };
 }
@@ -557,7 +604,8 @@ function newStats() {
     pb: {}, rb: {}, bonN: zeros(7), bonW: zeros(7), relic: {},
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
-    coerced: 0, ph: []
+    coerced: 0, ph: [],
+    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
   for (let k = 0; k <= MAX_PHASES; k++) s.ph.push(newSeg());
@@ -659,7 +707,7 @@ function runChain(job) {
   const brain = R.Brain.create(job.brain === undefined ? null : job.brain);
   const meta = job.meta ? JSON.parse(JSON.stringify(job.meta)) : RUN.defaultMeta();
   meta.seenTutorial = true;                           // the scripted first duel is not simulated
-  if (job.unlocks === 'all') RUN.UNLOCKS.forEach(function (u) { meta.unlocked[u.id] = true; });
+  if (job.unlocks === 'all') { RUN.UNLOCKS.forEach(function (u) { meta.unlocked[u.id] = true; }); meta.altar.law = ALTAR.LAWS.length; }
   const botRng = R.RNG.create(hash32(job.seed, job.bot, 'bot'));
   const script = job.script || null;
   const bot = script ? makeScripted(script) : makeBot(job.bot, botRng);
@@ -698,7 +746,9 @@ function runChain(job) {
       if (noStance) cq.noTell = true;                                   // as scenes/duel.js turn()
       if (duel.mimic) cq.mimic = C.ctx(duel, 'r');
       if (clog) { const rec = commitRecord(cq); clog.push(rec); commits.push(JSON.stringify(canon(rec))); }
-      const sealed = brain.commit(cq);
+      const sealed = duel.altar ? ALTAR.seal(duel, brain, cq) : brain.commit(cq);
+      const kn = duel.altar ? ALTAR.known(duel) : null;
+      const hidden = noStance || (!!duel.altar && !sealed.shown);       // a string may hide a stance
       if (!has(legalR, sealed.move)) {                                  // the harness never coerces a seal silently
         st.coerced++;
         throw new Error('the Rival sealed an illegal move ' + sealed.move + ' (legal ' + legalR.join(',') + ') in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + duel.turn);
@@ -708,10 +758,11 @@ function runChain(job) {
       const inf = C.info(duel);
       view.n = duel.n; view.phase = duel.phase; view.turn = duel.turn; view.ctx = ctx; view.legalP = legalP; view.legalR = legalR;
       view.clashRun = clashRun; if (duel.tension >= 3 && clashRun >= BORED_AFTER) locked = true;
-      view.tell = noStance ? null : sealed.tell; view.called = called; view.payoff = payoff; view.tension = duel.tension;
+      view.tell = hidden ? null : sealed.tell; view.called = called; view.payoff = payoff; view.tension = duel.tension;
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
+      view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;
-      view.info.stamp = inf.coinTurn1 && !noStance ? sealed.honest : null;
+      view.info.stamp = inf.coinTurn1 && !hidden ? sealed.honest : null;
       view.info.ledger = inf.ledger ? { top: sealed.top, dots: sealed.confidence > 0.66 ? 3 : sealed.confidence > 0.33 ? 2 : 1 } : null;
       view.info.tallyH = (!inf.ledger && inf.tally) ? Math.round(brain.honesty(cfg.honesty) * 10) * 10 : null;
       if (job.tap) {
@@ -733,14 +784,18 @@ function runChain(job) {
         st.coerced++;
         throw new Error('the Rival sealed move ' + sealed.move + ' was replaced at resolve by ' + res.rm + ' in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + res.turn);
       }
-      brain.observe(ctx, noStance ? null : sealed.tell, pm, sealed.move);
+      if (duel.altar) brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move, legalP);
+      else brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move);
       RUN.record(run, meta, res, sealed);
       bot.after(view, pm, sealed.move, res);
 
       // ---- statistics (the harness may look at everything)
       turns++;
-      countTurn(seg, !noStance, sealed, pm, res, legalP.length);
-      if (ph) countTurn(ph, !noStance, sealed, pm, res, legalP.length);
+      countTurn(seg, !hidden, sealed, pm, res, legalP.length);
+      if (ph) countTurn(ph, !hidden, sealed, pm, res, legalP.length);
+      if (ph && res.stagger) ph.stagger++;
+      if (ph && res.finish === 'poise') ph.poise++;
+      if (kn && kn.sure) { st.sureN++; if (res.winner === 'p') st.sureWon++; }
       if (!res.clash) dec++;
       if (view.boredHit) boredN++;
       st.legalSum += legalP.length; if (legalP.length === 2) st.legal2++;
@@ -757,8 +812,8 @@ function runChain(job) {
       if (clashRun > maxRun) maxRun = clashRun;
       if (res.rupture) { st.ruptureP += res.dmgP; st.ruptures++; rupt++; }
       if (res.clash && res.healP > 0) st.mirrorHeal += res.healP;
-      if (trace) trace.push('  d' + duel.n + (duel.phase === 2 ? 'b' : '') + ' t' + res.turn + ' tell ' + sealed.tell + ' R ' + sealed.move + ' P ' + pm +
-        (called ? ' called ' + called : '') + ' -> ' + (res.clash ? 'clash' : res.winner) + ' dmgP ' + res.dmgP + ' dmgR ' + res.dmgR + ' hp ' + duel.p.hp + '/' + duel.r.hp + ' T' + duel.tension + ' ' + sealed.mode);
+      if (trace) trace.push('  d' + duel.n + (duel.phase === 2 ? 'b' : '') + (duel.altar ? 'a' + duel.altar.act : '') + ' t' + res.turn + (sealed.beat === 0 || sealed.beat ? ' [' + kn.law + ' ' + (sealed.beat + 1) + '/3 out ' + kn.out.join('') + ']' : '') + ' tell ' + (hidden ? '-' : sealed.tell) + ' R ' + sealed.move + ' P ' + pm +
+        (called ? ' called ' + called : '') + ' -> ' + (res.clash ? 'clash' : res.winner) + ' dmgP ' + res.dmgP + ' dmgR ' + res.dmgR + ' hp ' + duel.p.hp + '/' + duel.r.hp + ' T' + duel.tension + ' ' + sealed.mode + (duel.altar ? ' poise ' + duel.altar.poise.p + '/' + duel.altar.poise.r + (duel.altar.stolen ? ' stolen ' + duel.altar.stolen : '') + (res.finish ? ' ' + res.finish : '') : ''));
       if (turns > 200) {
         throw new Error('duel over 200 turns: ' + JSON.stringify({ n: duel.n, phase: duel.phase, tension: duel.tension, p: duel.p, r: duel.r, payoff: payoff, tell: sealed.tell, move: sealed.move, pm: pm, mode: sealed.mode }));
       }
@@ -789,29 +844,49 @@ function runChain(job) {
     const owned = RUN.relics(meta).map(function (b) { return b.id; });
     const relicId = bot.relic(owned);
     const co = { seed: seed, relicId: relicId, now: now, stake: runStake, anyStake: true, dossier: runStake >= 4 ? brain.dossier() : null };
-    if (runFace) { co.boss = runFace; co.anyBoss = true; }
+    if (runFace) { co.boss = runFace; co.anyBoss = true; if (sr ? sr.law : LAW) co.law = sr ? sr.law : LAW; }
     const run = RUN.create(meta, co);
     brain.beginRun({ days: run.daysAway || 0 });
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, stake: runStake, boss: run.boss, relicId: relicId, moves: [], drafts: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, stake: runStake, boss: run.boss, law: run.law, relicId: relicId, moves: [], drafts: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
     }
     const picks = [], rpicks = [];                    // [bonfire, id]
-    let reached = 1, totalTurns = 0;
+    let reached = 1, totalTurns = 0, fightTurns = 0;
+    const chooseEnd = function (act) {                // the finisher: a closed one is never offered
+      const op = ALTAR.finishers(meta, act), all = MOVES.filter(function (m) { return op[m]; });
+      let m = bot.finish ? bot.finish({ act: act, open: op, hp: run.duel.p.hp, maxHp: run.duel.p.maxHp }) : null;
+      if (act === 4 || !m) m = m && script ? m : botRng.pick(all);
+      if (!op[m]) throw new Error(job.bot + ' chose a closed finisher ' + m);
+      if (recRun) recRun.finishers.push(m);
+      st.fin[m]++;
+      return ALTAR.finish(run.duel, m);
+    };
     if (trace) trace.push('run ' + (i + 1) + ' relic ' + relicId);
     for (;;) {
       RUN.startDuel(run);
       let winner = fight(run, rng, run.duelN);
       reached = run.duelN;
       while (winner === 'p' && run.duelN === 7 && run.phase < RUN.phaseCount(run)) {
-        RUN.endDuel(run, meta, 'p', null);            // closes the phase (the scene's transform())
-        RUN.nextPhase(run);
+        const fin = chooseEnd(run.phase);
+        fightTurns += run.duel.p.moves.length;
+        RUN.endDuel(run, meta, 'p', null);            // closes the act (the scene's transform())
+        RUN.nextPhase(run, { finish: fin });
         reached = 8;
         winner = fight(run, rng, 8);                  // every later phase is counted in the "P2+" column (and in ph[phase])
+      }
+      if (run.duelN === 7) {
+        if (winner === 'p') chooseEnd(run.phase);     // the ending
+        fightTurns += run.duel.p.moves.length;
+        st.fightHist[Math.min(HIST - 1, fightTurns)]++;
+        if (winner === 'p') st.fightWinHist[Math.min(HIST - 1, fightTurns)]++;
+        const lw = st.law[run.law] || (st.law[run.law] = { n: 0, w: 0, act: zeros(5), won: zeros(5) });
+        lw.n++; if (winner === 'p') lw.w++;
+        for (let k = 1; k <= run.phase; k++) { lw.act[k]++; if (k < run.phase || winner === 'p') lw.won[k]++; }
       }
       RUN.endDuel(run, meta, winner, brain.dossier());
       if (run.stage !== 'bonfire') break;
