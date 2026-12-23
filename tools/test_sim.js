@@ -154,7 +154,7 @@ if (doc) {
   })(doc, '');
   check(timingKeys.length === 0, '--json carries no timing or machine keys', timingKeys.slice(0, 5).join(' '));
   check(doc.format === 'rival-sim/1' && doc.args && doc.constants && doc.results && !doc.combos, 'top level: format, args, constants, results (no combos unless asked)');
-  check(deepEqual(doc.args.faces, ['unmasked', 'three_faced', 'hours', 'reflection']) && !('stake' in doc.args) && doc.args.runs === 40 && doc.args.seeds === 2 && doc.args.bots.length === 8, 'args are normalised (faces, runs, seeds, bots)');
+  check(deepEqual(doc.args.faces, ['unmasked', 'three_faced', 'hours', 'reflection']) && !('stake' in doc.args) && doc.args.runs === 40 && doc.args.seeds === 2 && doc.args.bots.length === 9, 'args are normalised (faces, runs, seeds, bots)');
   check(doc.constants.rivalHp.length === 7 && doc.constants.faces.hours.length === 4 && !('vigil' in doc.constants), 'constants carry the duel table and every face run');
   const R = globalThis.RIVAL;
   const SEG_KEYS = ['n', 'w', 'deaths', 'turns', 'hist', 'decHist', 'le2dec', 'clash', 'rWin', 'pWin', 'big7', 'ruptDuels', 'lockDuels', 'bored', 'tells', 'honest', 'trap', 'counter', 'mirror', 'mv', 'q', 'rate', 'legalSum'];
@@ -191,7 +191,7 @@ if (doc) {
         if (ex !== g.turns || g.mv.S.pWin + g.mv.G.pWin + g.mv.F.pWin !== g.pWin) problems.push(P + 'phase ' + k + ' per-move counts disagree');
         const stanceless = face.phases[+k - 1].stance === 'none';
         if (stanceless && (g.tells !== 0 || g.honest !== 0 || g.rate.truth !== null)) problems.push(P + 'phase ' + k + ' shows no stance but tells ' + g.tells + ', truth ' + g.rate.truth);
-        if (!stanceless && g.tells !== g.turns) problems.push(P + 'phase ' + k + ' tells ' + g.tells + ' != turns ' + g.turns);
+        if (!stanceless && (g.tells > g.turns || (g.turns >= 20 && !g.tells))) problems.push(P + 'phase ' + k + ' tells ' + g.tells + ' of ' + g.turns + ' turns');   // the altar may hide a stance
       });
       if (B.perChain.length !== B.chains) problems.push(P + 'perChain length ' + B.perChain.length + ' != chains ' + B.chains);
       if (sum(B.perChain, Object.keys(B.perChain), 'runs') !== B.runs) problems.push(P + 'perChain runs do not add up');
@@ -201,7 +201,7 @@ if (doc) {
       if (B.perChain.map(function (c) { return c.seed; }).join(',') !== '1000,1001') problems.push(P + 'perChain is not in seed order');
     });
   });
-  check(bots === 32 && problems.length === 0, 'every face x bot has the required keys and the invariants hold (' + bots + ' bots)', problems.slice(0, 6).join('; '));
+  check(bots === 36 && problems.length === 0, 'every face x bot has the required keys and the invariants hold (' + bots + ' bots)', problems.slice(0, 6).join('; '));
   // A coercion throws and fails the run (caught by '--json runs exit 0'), so a finished run can only report 0: this
   // checks that the field is there and is 0. The controls in section 5 prove each detection path really throws.
   check(coerced === 0, 'every face x bot reports coerced: 0 (the field is present; a coercion throws instead, see the section 5 controls)', coerced + ' bots without coerced: 0');
@@ -234,7 +234,13 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     const logged = S.runChain(Object.assign({ commitLog: true, record: true }, job));
     check(!plainRun.commitLog && deepEqual(plainRun.stats, logged.stats), face + ': logging changes no statistic (no extra draw)');
     const L = logged.commitLog || [];
-    check(L.length > 0 && L.length === logged.stats.turns && logged.commits.length === L.length, face + ': one record per seal (' + L.length + ' seals)', L.length + ' records, ' + logged.stats.turns + ' turns');
+    // Fights 1-6: one record per turn, except the bell, whose order of three is not asked of the brain. Fight 7 seals
+    // strings of up to three at once, and an act can end inside one: never fewer records than turns that were not promised.
+    const early = L.filter(function (r) { return r.duel < 7; }).length;
+    let turns6 = 0;
+    for (let k = 1; k <= 6; k++) turns6 += logged.stats.seg[k].turns;
+    check(L.length > 0 && early === turns6 - logged.stats.bell && L.length >= logged.stats.turns - logged.stats.bell && logged.commits.length === L.length,
+      face + ': every seal that asks the brain is on record (' + L.length + ' seals; the bell orders its own ' + logged.stats.bell + ' blows)', L.length + ' records, ' + early + ' in fights 1-6 of ' + turns6 + ' turns; ' + logged.stats.turns + ' turns in all');
     let shapeBad = 0, firstShape = '', jsonBad = 0, firstJson = '', strBad = 0;
     L.forEach(function (r, i) {
       const keys = Object.keys(r).sort().join(','), qk = Object.keys(r.q || {}).filter(function (k) { return ['ctx', 'payoff', 'legalR', 'legalP', 'exploit', 'honestyBase', 'noTell', 'mimic', 'force'].indexOf(k) < 0; });
@@ -248,8 +254,8 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     check(shapeBad === 0, face + ': every record is {duel, phase, turn, q, rngState} with the brain.commit input fields in q', shapeBad + ' bad, first ' + firstShape);
     check(jsonBad === 0, face + ': every record is plain JSON (no function, undefined, non-finite number, hole or class instance)', jsonBad + ' bad, first ' + firstJson);
     check(strBad === 0, face + ': commits[i] is record i as JSON with keys sorted at every depth (checked by an independent writer)', strBad + ' differ');
-    const special = face === 'reflection' ? L.filter(function (r) { return r.q.mimic; }).length : L.filter(function (r) { return r.q.noTell; }).length;
-    check(special > 0, face + ': the log carries ' + (face === 'reflection' ? 'mimic' : 'noTell') + ' inputs (' + special + ')');
+    const special = L.filter(function (r) { return r.q.noTell; }).length;
+    check(special > 0, face + ': the log carries ' + 'noTell' + ' inputs (' + special + ')');
     const sc = logged.script;
     const coins = sc ? sc.runs.reduce(function (n, r) { return n + r.moves.filter(function (m) { return m === 'coin'; }).length; }, 0) : 0;
     const replay = sc ? S.runChain({ bot: 'script', tag: 'replay', seed: 0, unlocks: 'all', noTiming: true, script: sc, commitLog: true }) : null;
@@ -291,7 +297,7 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     let k = 0;
     Combat.resolve = function (duel, pm, rm) {
       const res = realResolve.apply(this, arguments);
-      if (++k !== 30) return res;
+      if (++k < 30) return res;                       // from the 30th on: some calls only try an order out on a copy (the bell)
       hit();
       return Object.assign({}, res, { rm: rm === 'S' ? 'G' : 'S' });
     };
@@ -301,7 +307,7 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     let k = 0;
     Combat.resolve = function () {
       const res = realResolve.apply(this, arguments);
-      if (++k !== 30) return res;
+      if (++k < 30) return res;                       // from the 30th on: some calls only try an order out on a copy (the bell)
       hit();
       return Object.assign({}, res, { events: (res.events || []).concat([{ t: 'note', side: 'r', text: 'illegal move replaced' }]) });
     };

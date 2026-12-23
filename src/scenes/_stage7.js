@@ -20,6 +20,8 @@
   var WANT = { S: 72, G: 62, F: 84 };
 
   function hex(i) { return R.Pal.hex[i]; }
+  // One set of canvases for the page: a new fight reuses them (phones run out of canvas memory before they collect it).
+  var CVS = null, MASK = ['..1111..', '.1aaaa1.', '1aaaaab1', '1a11a111', '1aaaaab1', '1aaaaab1', '1jaaajb1', '.1jjjb1.', '.1aab1..', '..111...'];
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function sgn(v) { return v < 0 ? -1 : 1; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -141,9 +143,10 @@
     E = R.Engine; X0 = -150; X1 = 330; WL = -132; WR = 312;
     var st = { p: actor('player', 40, false), r: actor('rival', 130, true), act: 1, opts: {}, BREATH: BREATH, fx: R.FX.create(220), clock: 0, busy: false, last: '' };
     var P = st.p, V = st.r;
-    var cv = document.createElement('canvas'), wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
+    if (!CVS) CVS = { cv: document.createElement('canvas'), warm: document.createElement('canvas'), mask: R.Pix.toCanvas(R.Pix.parse(MASK)) };
+    var cv = CVS.cv, wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
     wg.imageSmoothingEnabled = false;
-    var warmCv = document.createElement('canvas'), warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
+    var warmCv = CVS.warm, warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
     var cam = { x: 0, z: 1, foc: 90, zt: 1, punch: 0, kx: 0, ky: 0, roll: 0, rollT: 0, sh: 0, creep: 0, look: 0, fast: 6, hold: null, zf: 0 };
     var acam = { x: 0, y: 0, z: 1 }, aopt = { floorY: 138, k: 0, souls: 0, held: null, flash: 0, top: 0, bottom: 170 };
     var breathing = false, moved = false, frozenN = 0, dark = 0, darkT = 0, black = 0;
@@ -151,7 +154,7 @@
     var BO = { dir: 0, spread: 1, speed: 1, colors: null };
     var warm = [], warmI = 0, warmF = 0, warmFl = 0;
 
-    var maskCv = R.Pix.toCanvas(R.Pix.parse(['..1111..', '.1aaaa1.', '1aaaaab1', '1a11a111', '1aaaaab1', '1aaaaab1', '1jaaajb1', '.1jjjb1.', '.1aab1..', '..111...']));
+    var maskCv = CVS.mask;
     // pools
     var GN = 28, gi = 0, gh = []; while (gh.length < GN) gh.push({ life: 0, l0: 1, def: null, who: '', clip: '', f: 0, flip: false, x: 0, y: 0, col: 17, vx: 0 });
     var SN = 8, si = 0, sl = []; while (sl.length < SN) sl.push({ t: 9, life: 0.1, x: 0, y: 0, r: 0, ang: 0, sw: 1, th: 8, sy: 1, c0: 23, c1: 19 });

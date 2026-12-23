@@ -15079,6 +15079,7 @@ unmask: ['stagger', 0, 5]
 };
 var WANT = { S: 72, G: 62, F: 84 };
 function hex(i) { return R.Pal.hex[i]; }
+var CVS = null, MASK = ['..1111..', '.1aaaa1.', '1aaaaab1', '1a11a111', '1aaaaab1', '1aaaaab1', '1jaaajb1', '.1jjjb1.', '.1aab1..', '..111...'];
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function sgn(v) { return v < 0 ? -1 : 1; }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -15187,16 +15188,17 @@ o = o || {};
 E = R.Engine; X0 = -150; X1 = 330; WL = -132; WR = 312;
 var st = { p: actor('player', 40, false), r: actor('rival', 130, true), act: 1, opts: {}, BREATH: BREATH, fx: R.FX.create(220), clock: 0, busy: false, last: '' };
 var P = st.p, V = st.r;
-var cv = document.createElement('canvas'), wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
+if (!CVS) CVS = { cv: document.createElement('canvas'), warm: document.createElement('canvas'), mask: R.Pix.toCanvas(R.Pix.parse(MASK)) };
+var cv = CVS.cv, wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
 wg.imageSmoothingEnabled = false;
-var warmCv = document.createElement('canvas'), warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
+var warmCv = CVS.warm, warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
 var cam = { x: 0, z: 1, foc: 90, zt: 1, punch: 0, kx: 0, ky: 0, roll: 0, rollT: 0, sh: 0, creep: 0, look: 0, fast: 6, hold: null, zf: 0 };
 var acam = { x: 0, y: 0, z: 1 }, aopt = { floorY: 138, k: 0, souls: 0, held: null, flash: 0, top: 0, bottom: 170 };
 var breathing = false, moved = false, frozenN = 0, dark = 0, darkT = 0, black = 0;
 var sil = { t: 0, mode: 0, bg: 1, a: 10, b: 19 };
 var BO = { dir: 0, spread: 1, speed: 1, colors: null };
 var warm = [], warmI = 0, warmF = 0, warmFl = 0;
-var maskCv = R.Pix.toCanvas(R.Pix.parse(['..1111..', '.1aaaa1.', '1aaaaab1', '1a11a111', '1aaaaab1', '1aaaaab1', '1jaaajb1', '.1jjjb1.', '.1aab1..', '..111...']));
+var maskCv = CVS.mask;
 var GN = 28, gi = 0, gh = []; while (gh.length < GN) gh.push({ life: 0, l0: 1, def: null, who: '', clip: '', f: 0, flip: false, x: 0, y: 0, col: 17, vx: 0 });
 var SN = 8, si = 0, sl = []; while (sl.length < SN) sl.push({ t: 9, life: 0.1, x: 0, y: 0, r: 0, ang: 0, sw: 1, th: 8, sy: 1, c0: 23, c1: 19 });
 var LN = 10, li = 0, ln = []; while (ln.length < LN) ln.push({ t: 9, life: 0.1, x0: 0, y0: 0, x1: 0, y1: 0, th: 2, c0: 23, c1: 19, scr: false });
@@ -16721,7 +16723,9 @@ S.step = 2;
 K.sfx('guard_up', { pitch: 0.5 }); E.buzz([10, 40, 20]);
 E.co(function* () { yield* leave(card, id); });
 }
-function doorView(id) {
+var VIEWS = {};                                    // by room id: six at most, kept for the page
+function doorView(id) { return id in VIEWS ? VIEWS[id] : (VIEWS[id] = bakeDoor(id)); }
+function bakeDoor(id) {
 var A = R.Art.ROOMS && R.Art.ROOMS[id], c, o, t;
 if (!A || typeof document === 'undefined') return null;
 try {
@@ -18460,7 +18464,7 @@ k = String(k).toLowerCase();
 var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : null;
 if (m) pick(m); else S.tapped = true;
 },
-peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called } : null; },
+peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, order: S.order ? S.order.slice() : null } : null; },
 pause: function () { if (S && G) G.save(); },
 back: function () { if (!S) return; if (S.overlay) S.overlay = 0; else openLedger(); },
 resize: function () { if (S) layout(); }       // update() does not run while paused / in hit-stop: keep the layout current

@@ -619,6 +619,13 @@ function makeScripted(script) {
       if (!c) throw new Error('script: the Coin of Fools was refused in run ' + (ri + 1) + ' (duel ' + v.n + ' turn ' + v.turn + ')');
       return c;
     },
+    // The bell: first was the scripted move; a fight that ended early recorded fewer blows, so the rest is filled in.
+    order: function (first) {
+      const o = [first];
+      for (let k = 0; k < 2 && MOVES.indexOf(cur.moves[mi + k]) >= 0 && o.indexOf(cur.moves[mi + k]) < 0; k++) o.push(cur.moves[mi + k]);
+      return o.concat(MOVES.filter(function (m) { return o.indexOf(m) < 0; }));
+    },
+    took: function (blows) { mi += blows - 1; },
     draft: function () {
       const id = cur.drafts[di++];
       if (id === undefined) throw new Error('script ran out of drafts in run ' + (ri + 1));
@@ -650,7 +657,7 @@ function newStats() {
     pb: {}, rb: {}, bonN: zeros(7), bonW: zeros(7), relic: {},
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
-    coerced: 0, ph: [], ways: {},
+    coerced: 0, bell: 0, ph: [], ways: {},
     fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
@@ -758,11 +765,17 @@ function runChain(job) {
   const bot = script ? makeScripted(script) : makeBot(job.bot, botRng);
   const trace = job.trace ? [] : null;
   const clog = job.commitLog === true ? [] : null, commits = clog ? [] : null;
+  if (clog) {                                         // logged where the brain is asked, after the room or the altar has had its say
+    const commit0 = brain.commit;
+    brain.commit = function (q) { const rec = commitRecord(q); clog.push(rec); commits.push(JSON.stringify(canon(rec))); return commit0.apply(brain, arguments); };
+  }
   const recRuns = job.record === true ? [] : null;
   let recRun = null;
   const view = { info: { stamp: null, ledger: null, tallyH: null }, rng: botRng };
   let cur = null;                                     // per-turn harness state reachable from view.use
-  view.use = function (id) {
+  view.use = function (id) {                          // as the scene's room.deny: no coin at the bell, no honesty without a stance
+    const kind = (B.byId[id].active || {}).kind;
+    if (cur.duel.trial && ((kind === 'coin' && cur.sealed.flurry) || (kind === 'honesty' && !cur.sealed.tell))) return null;
     const r = C.useActive(cur.duel, id);
     if (!r || !r.ok) return null;
     if (r.kind === 'coin') { cur.coin = true; cur.forced = cur.rng.pick(cur.legalP); return cur.forced; }   // as the scene: gameplay rng
@@ -790,7 +803,6 @@ function runChain(job) {
       const cq = { ctx: ctx, payoff: payoff, legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng };
       if (noStance) cq.noTell = true;                                   // as scenes/duel.js turn()
       if (duel.mimic) cq.mimic = C.ctx(duel, 'r');
-      if (clog) { const rec = commitRecord(cq); clog.push(rec); commits.push(JSON.stringify(canon(rec))); }
       const sealed = duel.altar ? ALTAR.seal(duel, brain, cq) : TR.seal(duel, brain, cq);
       const kn = duel.altar ? ALTAR.known(duel) : null;
       const hidden = noStance || sealed.tell === null || (!!duel.altar && !sealed.shown);       // a string may hide a stance
@@ -823,18 +835,22 @@ function runChain(job) {
       const coinAvail = duel.p.charges.coin_of_fools > 0;
       view.boredHit = 0;
       let pm = bot.pick(view), order = null;
-      if (flur) { order = orderFor(job.bot, view, duel, pm, botRng); pm = order[0]; cur.forced = null; cur.coin = false; }
+      if (flur) { order = script ? bot.order(pm) : orderFor(job.bot, view, duel, pm, botRng); pm = order[0]; cur.forced = null; cur.coin = false; }
       if (cur.forced) pm = cur.forced;
-      if (!has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
+      if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);
 
       duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
       TR.open(duel, sealed);
       const rs = flur ? TR.flurry(duel, order, sealed) : [C.resolve(duel, pm, sealed.move)];
       const res = rs[0];
-      if (res.rm !== sealed.move || (res.events || []).some(function (e) { return e && e.t === 'note' && e.side === 'r'; })) {
+      if (flur) st.bell += rs.length;
+      if (flur && script) bot.took(rs.length);
+      if (recRun) for (let fi = 1; fi < rs.length; fi++) recRun.moves.push(order[fi]);
+      const bad = rs.findIndex(function (r, i) { return r.rm !== (flur ? sealed.flurry[i] : sealed.move) || (r.events || []).some(function (e) { return e && e.t === 'note' && e.side === 'r'; }); });
+      if (bad >= 0) {
         st.coerced++;
-        throw new Error('the Rival sealed move ' + sealed.move + ' was replaced at resolve by ' + res.rm + ' in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + res.turn);
+        throw new Error('the Rival sealed move ' + (flur ? sealed.flurry[bad] : sealed.move) + ' was replaced at resolve by ' + rs[bad].rm + ' in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + res.turn);
       }
       if (duel.altar) brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move, legalP);
       else brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move);
