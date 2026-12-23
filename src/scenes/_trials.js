@@ -8,12 +8,12 @@
   var ORD = ['1', '2', '3'];
   // style: which phrases of the stage it may use (1 swords, 2 leaps and wind, 3 blinks and dark). bounds: the world it stands in.
   var LOOK = {
-    nave: { style: 1, bounds: [-20, 440] },
-    vespers: { style: 1, bounds: [-60, 240] },
-    leak: { style: 1, bounds: [-60, 240], mirror: true, glow: 0.8, wet: true },
-    draught: { style: 2, bounds: [-60, 240] },
-    wake: { style: 3, bounds: [-60, 240] },
-    moon: { style: 2, bounds: [-60, 240] }
+    nave: { style: 1, tag: 'n', bounds: [-20, 440] },
+    vespers: { style: 1, tag: 'v', bounds: [-60, 240] },
+    leak: { style: 1, tag: 'l', bounds: [-60, 240], mirror: true, glow: 0.8, wet: true },
+    draught: { style: 2, tag: 'd', bounds: [-60, 240] },
+    wake: { style: 3, tag: 'w', bounds: [-60, 240] },
+    moon: { style: 2, tag: 'm', bounds: [-60, 240] }
   };
   var DOOR = 360, NAVE0 = 78, NAVE1 = 306;     // the doors; where the pair stands at the first pace and at the last
   var C = { align: 'center', shadow: 1 }, RT = { align: 'right' }, C2 = { align: 'center' };
@@ -33,7 +33,10 @@
     var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, told = null, strip = '', stripCol = 10, t0 = 0, ended = false, turnedNow = false;
     var tab = [['WON ', 'S'], ['LOST ', 'G'], ['TIED ', 'F']], seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
 
-    st.setArena({ back: art.bg, front: art.fg, o: o, style: look.style, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet });
+    st.setArena({ back: art.bg, front: art.fg, o: o, style: look.style, tag: look.tag, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet });
+    // How this room moves: its entrance, turn, ends and its own swordplay (src/scenes/_moves_*.js)
+    var M = R.RoomMoves[id]({ st: st, k: k, P: P, V: V, o: o, want: want, S: S, L: L, E: E, K: K, sfx: sfx, DOOR: DOOR, view: function () { return view; } });
+    if (M.phrases) M.phrases(st.add);
     P.x = P.px = 58; V.x = V.px = 128;
     dress();
     snap();
@@ -101,36 +104,10 @@
     function dirOf() { return V.x < P.x ? -1 : 1; }
 
     // ---------------------------------------------------------------- entrances: about a second, each its own
-    var ENTER = {
-      nave: function* () {                     // it is standing down the aisle with its back to you
-        P.x = P.px = 8; V.x = V.px = 118; V.flip = false; k.go(P, 42, 0.8, k.eIO); k.play(P, 'dash', 0.2, 0, 1);
-        for (var i = 0; i < 3; i++) { yield 0.22; sfx('step', { pitch: 0.9 + i * 0.06 }); }
-        k.play(P, 'idle'); yield 0.1; V.flip = true; k.play(V, 'bow', 0.4); yield 0.4;
-      },
-      vespers: function* () {                  // down from the bell
-        V.y = -170; V.airborne = true; k.play(V, 'fall'); yield 0.3; sfx('big_bell', { pitch: 1 }); E.tween(o, 'ring', 1, 0.2); o.flash = 1;
-        V.trail = 0.5; k.lift(V, 0, 0.26, k.eIn); V.land = 'land'; yield 0.27; o.flash = 0; k.ring(V.x, 0, 90, 0.22, 0.5, 23, 5); k.shake(4); k.kick(0, 6); E.tween(o, 'ring', 0, 1.6); yield 0.4;
-      },
-      leak: function* () {                     // the reflection is there before the body is
-        V.tint = 1; V.mclip = 'idle'; k.ring(V.x, 3, 40, 0.2, 0.9, 28, 2); sfx('plash'); yield 0.45;
-        V.tint = 2; k.ring(V.x, 3, 26, 0.2, 0.7, 28, 2); sfx('plash', { pitch: 0.8 }); yield 0.35; V.tint = 0; V.mclip = null; yield 0.15;
-      },
-      draught: function* () {                  // the wind brings it in
-        want.gust = 1; sfx('gust'); V.free = true; V.x = V.px = 232; V.y = -30; k.play(V, 'air'); V.trail = 0.8; k.go(V, 124, 0.5, k.eOut); k.lift(V, 0, 0.5, k.eIn); V.land = 'land';
-        yield 0.2; k.skidBack(P, -1, 16, 0.4); yield 0.32; V.free = false; k.shake(2); yield 0.25; want.gust = 0; k.play(P, 'idle');
-      },
-      wake: function* () {                     // the first one stands up
-        k.play(V, 'kneel', 0.01); V.t = 9999; k.dark(0.6); yield 0.5; sfx('step', { pitch: 0.6 }); k.dark(0); k.play(V, 'rise', 0.5); k.burst('ash', V.x, -20, 10, -Math.PI / 2, 2); yield 0.55;
-      },
-      moon: function* () {                     // against the moon, and down
-        V.x = V.px = 150; V.y = -86; k.play(V, 'air'); want.eyes = 3; k.silhouette(36); sfx('eye_open'); yield 0.34; sfx('eye_open', { pitch: 0.9 }); yield 0.2;
-        V.trail = 0.4; k.go(V, 126, 0.24, k.eLin); k.lift(V, 0, 0.24, k.eIn); V.land = 'land'; yield 0.26; k.ring(V.x, 0, 70, 0.22, 0.4, 19, 4); k.shake(3); yield 0.2; want.eyes = view.eyes; sfx('eye_shut');
-      }
-    };
     room.intro = function* () {
       S.banner = { t: 0, a: 'DUEL ' + S.duelN, b: name };
       if (id === 'nave') { st.cam.foc = 60; }
-      yield* ENTER[id]();
+      yield* M.enter();
       k.play(P, 'idle'); if (V.clip !== 'idle') k.play(V, 'idle'); k.face(P); k.face(V);
       yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' + TR.byId[id].goal : ''), seen > 2 ? 1.6 : 6);      // read once, then only a reminder. A tap goes on
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
@@ -334,13 +311,8 @@
 
     // One ghost lies down, the next stands up.
     function* nextGhost(n) {
-      sfx('ghost_rest'); k.play(V, 'bow', 0.3); yield 0.2;
-      for (var i = 0; i < 4; i++) { V.alpha = 1 - (i + 1) * 0.25; k.burst('ash', V.x, -20, 5, -Math.PI / 2, 2); yield 0.07; }
-      V.hidden = true; o.laid = n; V.free = true;
-      if (n === 2) { k.dark(0.6); if (R.Audio) R.Audio.sfx('big_bell', { pitch: 0.7, vol: 0.6 }); E.tween(o, 'turn', 1, 0.8); }
-      yield 0.12;
-      var d = P.x > 90 ? -1 : 1; V.x = V.px = P.x + d * 74; V.y = 0; V.alpha = 1; V.hidden = false; V.free = false; k.play(V, 'rise', 0.3); k.face(V); k.face(P);
-      if (n === 2) { V.flip = P.flip; yield 0.3; k.face(V); k.dark(0); }
+      var i;
+      yield* M.handover(n);
       S.lag.r = 0; S.hp.r = 0; var full = S.duel.r.maxHp;
       for (i = 1; i <= full; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.03; }
       look2(); k.play(V, 'idle');
@@ -354,11 +326,7 @@
       if (id === 'wake') return;
       S.rSigil = 'gone'; S.pSigil = 'gone'; view = TR.view(S.duel);
       E.flash(23, 0.12); k.shake(4); k.punch(0.14); E.buzz([30, 40, 80]);
-      if (id === 'nave') { sfx('door_burst'); st.cam.hold = DOOR - 70; st.cam.fast = 7; E.tween(o, 'turn', 1, 0.7); E.tween(o, 'doors', 1, 0.7); yield 0.9; st.cam.hold = null; st.cam.fast = 6; }
-      if (id === 'vespers') { E.tween(o, 'turn', 1, 0.8); for (i = 0; i < 3; i++) { sfx('big_bell', { pitch: 1 + i * 0.1 }); o.ring = 0; E.tween(o, 'ring', 1, 0.2); o.flash = 1; k.shake(3); yield 0.12; o.flash = 0; yield 0.12; } E.tween(o, 'ring', 0, 1.5); }
-      if (id === 'leak') { sfx('water_rise'); k.black(1); o.turn = 1; yield 0.16; st.flipY = true; k.black(0); k.kick(0, 12); sfx('plash', { pitch: 0.5 }); E.flash(28, 0.15); k.ring(90, 3, 120, 0.2, 1, 28, 3); yield 0.5; }
-      if (id === 'draught') { want.gust = 1; sfx('gust', { pitch: 0.8 }); sfx('door_burst', { pitch: 0.7 }); E.tween(o, 'turn', 1, 0.6); k.skidBack(P, -1, 16, 0.5); k.skidBack(V, 1, 16, 0.5); k.burst('shard', 90, -80, 20, 0, 2, 1.6); yield 0.7; want.gust = 0; }
-      if (id === 'moon') { sfx('eclipse'); k.silhouette(50); E.tween(o, 'turn', 1, 0.8); want.eyes = Math.max(1, view.eyes); yield 0.85; }
+      yield* M.turning();
       k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V); look2(); heat();
       for (i = S.hp.r + 1; i <= S.duel.r.hp; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.05; }     // it gets back up
       K.syncHp();
@@ -367,38 +335,6 @@
     }
 
     // ---------------------------------------------------------------- the ends
-    var FIN = {
-      nave: function* (d) {                    // thrown out through the doors
-        k.go(P, V.x - 26, 0.16, k.eIn); k.play(P, 'dash', 0.1); k.play(V, 'stagger', 0.2); yield 0.17; k.cut(P, 'thrust', 0.07); yield 0.07; sfx('shove'); sfx('hit', { pitch: 0.7 }); E.hitStop(0.16); k.impact(1, 1, 10, 19); k.ring(V.x, -22, 40, 1, 0.3, 23, 5);
-        V.free = true; V.airborne = true; k.play(V, 'launch', 0.4); V.trail = 1; st.cam.hold = DOOR - 76; st.cam.fast = 9; E.tween(V, 'y', -34, 0.24, 'out'); E.tween(V, 'x', DOOR + 6, 0.36, 'lin'); yield 0.36;
-        sfx('door_burst'); sfx('ring_out'); E.flash(23, 0.2); k.shake(6); k.burst('shard', DOOR, -30, 20, 0, 2.4, 1.6); E.tween(o, 'end', 1, 0.9); E.tween(V, 'y', -6, 0.5, 'in'); E.tween(V, 'x', DOOR + 70, 0.5, 'out'); yield* k.slowmo(0.4, 0.5); yield 0.1; V.hidden = true;
-        P.free = false; k.play(P, 'dash', 0.2); k.go(P, DOOR - 60, 0.5, k.eIO); yield 0.5;
-      },
-      vespers: function* (d) {                 // up into the bell
-        k.cut(P, 'slash2', 0.08); yield 0.08; k.arc(P, 1, 32, 1); k.play(V, 'launch', 0.3); V.trail = 0.8; k.lift(V, -96, 0.2); st.cam.zf = 1; sfx('hit', { pitch: 1.2 }); yield 0.2;
-        sfx('big_bell', { pitch: 0.8 }); sfx('final_blow'); o.ring = 0; E.tween(o, 'ring', 1, 0.12); o.flash = 1; E.tween(o, 'end', 1, 0.6); k.impact(1, 23, 1, 1); E.hitStop(0.26); k.shake(6); k.ring(V.x, -110, 150, 1, 0.9, 23, 6); k.ring(V.x, -110, 80, 1, 0.6, 21, 4); yield 0.05; o.flash = 0;
-        yield* k.slowmo(0.25, 0.5); k.play(V, 'fall'); k.lift(V, 0, 0.26, k.eIn); V.land = 'tumble'; yield 0.28; k.shake(3); sfx('big_bell', { pitch: 1.1, vol: 0.5 }); k.scar(V.x - 16, 32, d); yield 0.35;
-      },
-      leak: function* (d) {                    // the reflection falls first. Then the rest of it understands
-        k.dashTo(P, V.x + d * 40, 0.16); k.play(V, 'idle'); V.white = 0; yield 0.18; k.play(P, 'land', 0.2); sfx('whoosh_s', { pitch: 0.6 }); k.line(V.x - d * 50, -24, V.x + d * 50, -24, 3, 0.4, 28); E.hitStop(0.12); yield 0.3;
-        V.mclip = 'death'; V.t = 0; sfx('plash', { pitch: 0.6 }); k.ring(V.x, 3, 60, 0.2, 1, 28, 2); E.tween(o, 'end', 1, 0.8); yield 0.75; sfx('step', { pitch: 0.5 }); yield 0.2;
-        sfx('final_blow'); V.white = 40; k.shake(3); k.play(V, 'death'); V.mclip = null; k.ring(V.x, 3, 110, 0.2, 1.1, 10, 3); yield 0.45;
-      },
-      draught: function* (d) {                 // the third gust has hands
-        want.gust = 1; sfx('gust', { pitch: 0.8 }); k.cut(P, 'strike', 0.08); yield 0.08; k.arc(P, 0, 36, 1); sfx('final_blow'); E.hitStop(0.2); k.impact(1, 1, 10, 19);
-        V.free = true; k.play(V, 'launch', 0.4); V.trail = 1.2; E.tween(V, 'x', V.x + d * 60, 0.3, 'out'); E.tween(V, 'y', -40, 0.3, 'out'); yield 0.26; k.play(V, 'air'); yield* k.slowmo(0.2, 0.5);
-        E.tween(V, 'x', V.x + d * 260, 0.6, 'in'); E.tween(V, 'y', -120, 0.6, 'in'); k.burst('ash', V.x, -40, 20, d > 0 ? 0 : Math.PI, 0.8, 2.4); E.tween(o, 'end', 1, 0.6); yield 0.6; V.hidden = true; want.gust = 0; want.wind = 0; yield 0.2;
-      },
-      wake: function* (d) {                    // it does its habit one last time, slowly, and you let it
-        var m = S.shownR || 'S'; k.go(P, V.x - d * 46, 0.2); k.dark(0.6); k.play(V, 'tell_' + m, 0.5); yield 0.5; k.play(P, 'bow', 0.5); sfx('ghost_rest'); yield 0.45; k.play(V, 'bow', 0.4); yield 0.35; k.play(V, 'kneel', 0.3); o.laid = 3; E.tween(o, 'end', 1, 0.6);
-        for (var i = 0; i < 5; i++) { V.alpha = 1 - (i + 1) * 0.2; k.burst('ash', V.x, -18, 5, -Math.PI / 2, 1.6); yield 0.09; } V.hidden = true; k.dark(0); yield 0.15;
-      },
-      moon: function* (d) {                    // one cut, through it and through what is watching
-        k.play(P, 'land', 0.12); yield 0.12; k.play(P, 'leap', 0.12); P.trail = 0.6; k.go(P, V.x - d * 30, 0.26); k.lift(P, -64, 0.26); st.cam.zf = 1; yield 0.24; k.silhouette(70); want.eyes = 3; o.eyes = 3; E.timeScale = 0.25; yield 0.12; E.timeScale = 1;
-        k.cut(P, 'strike', 0.06); k.go(P, V.x + d * 40, 0.12, k.eIn); k.lift(P, 0, 0.12, k.eIn); yield 0.06; k.line(V.x - d * 90, -150, V.x + d * 50, 6, 8, 0.6, 19); sfx('final_blow'); E.hitStop(0.26); k.shake(6); V.white = 40; V.hurt = 0.3; yield 0.05;
-        sfx('eye_shut'); sfx('eclipse', { pitch: 1.3 }); E.flash(19, 0.2); want.eyes = 0; E.tween(o, 'end', 1, 0.5); k.blood(V.x, -26, 18, -Math.PI / 2); yield* k.slowmo(0.3, 0.5); k.play(P, 'land', 0.2); yield 0.2;
-      }
-    };
     room.outro = function* (winner) {
       var duel = S.duel, t = duel.trial, sig = t.way === R.Trials.byId[id].ways[0], m = duel.p.moves[duel.p.moves.length - 1] || 'S', d;
       S.resolving = false; S.input = false; S.rSigil = 'gone'; S.pSigil = 'gone'; shown = null; ended = true; E.timeScale = 1;
@@ -406,7 +342,7 @@
       if (R.Audio) R.Audio.heartbeat(0);
       if (winner === 'p') {
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
-        if (sig) yield* FIN[id](d); else yield* st.finisher(m, look.style, false);
+        if (sig) yield* M.sig(d); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
         E.timeScale = 1; k.reset(); if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake')) { V.hidden = true; st.cam.hold = P.x; }
@@ -418,7 +354,7 @@
       } else {
         if (R.Audio) R.Audio.music(null, 1.2);
         E.buzz(200);
-        yield* st.defeat();
+        if (M.defeat) yield* M.defeat(); else yield* st.defeat();
         S.dying = 0.001; yield 0.9;
         G.duelOver('r');
       }

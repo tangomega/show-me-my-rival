@@ -236,7 +236,7 @@
       clearFx(); warmUp();
     };
     // Another room than the four of the seventh fight. a: { back(g, t, cam, o), front, o (their options; floorY, top and
-    // bottom are filled in), style 1..4 (which phrases), bounds [x0, x1], mirror (reflections), glow (their strength), wet }
+    // bottom are filled in), style 1..4 (which shared phrases), tag (a letter: phrases added with it belong to this room), bounds [x0, x1], mirror (reflections), glow (their strength), wet }
     var AR = null, AO = null;
     st.setArena = function (a) {
       AR = a; if (!a) return;
@@ -899,15 +899,16 @@
     // ---------------------------------------------------------------- the choice of a phrase
     // Fits the act, the side, the distance and the weight of the beat, and prefers what has not been seen lately.
     var recent = '';
-    function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if (L[k].acts.indexOf('' + act) >= 0 && (L[k].who === 'x' || L[k].who === side)) n.push(L[k]); return n; }
+    function own(v) { return !!AR && !!AR.tag && v.acts.indexOf(AR.tag) >= 0; }          // a phrase written for this room alone
+    function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((L[k].acts.indexOf('' + act) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side)) n.push(L[k]); return n; }
     function choose(cell, side, dist, o2) {
       var L = REP[cell], k, v, w, best = null, bw = -1, lastB = o2.beat === 2 || o2.last || o2.heavy || o2.fatal;
       for (k = 0; k < L.length; k++) {
         v = L[k];
-        if (v.acts.indexOf('' + st.act) < 0 || (v.who !== 'x' && v.who !== side)) continue;
+        if ((v.acts.indexOf('' + st.act) < 0 && !own(v)) || (v.who !== 'x' && v.who !== side)) continue;
         w = Math.random() + Math.min(2, (tick - v.used) * 0.16);
         if (v.id === recent || tick - v.used < 1) w -= 9;
-        if (v.acts.length < 2) w += 0.55; else if (v.acts.length < 3) w += 0.25;      // the act's own phrases
+        if (own(v)) w += 1.2; else if (v.acts.length < 2) w += 0.55; else if (v.acts.length < 3) w += 0.25;      // the act's own phrases
         if (dist < v.lo || dist > v.hi) w -= 1.2;
         if (lastB && v.heavy) w += 0.7; else if (o2.beat < 2 && o2.beat !== null && v.quick) w += 0.5;
         if (o2.beat !== null && o2.beat !== undefined && o2.beat < 2 && v.heavy) w -= 0.9;
@@ -916,7 +917,7 @@
       best.used = ++tick; recent = best.id; st.last = cell + ':' + best.id;
       return best;
     }
-    st.variants = REP; st.candidates = candidates;
+    st.add = add; st.variants = REP; st.candidates = candidates;
 
     st.exchange = function* (res, x) {
       x = x || {};
@@ -1087,7 +1088,8 @@
     // The vocabulary, for finishers written elsewhere (src/scenes/_trials.js).
     st.kit = { play: play, pose: pose, cut: cut, go: go, hop: hop, lift: lift, halt: halt, line: line, ring: ring, spark: spark, slash: slash, arc: arc, puff: puff, scar: scar, burst: burst,
       blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
-      tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin };
+      tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin, eDash: eDash,
+      settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.setAct(1, {});
     return st;
