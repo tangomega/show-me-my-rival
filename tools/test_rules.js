@@ -1,6 +1,6 @@
 // Resolved-config rule lint (tools only: it changes nothing under src/).
 //
-// Walks every face x phase x stake 0-7, plus duels 1-6, through the real R.Run.create / startDuel / startPhase.
+// Walks every face x phase, plus duels 1-6, through the real R.Run.create / startDuel / startPhase.
 // The rules of each fight are read off the duel those functions build (R.Combat.callsOf, mimic, stance, floor),
 // never rebuilt from the table; the look and the rule cards come from R.Run.cfg(run, duel). Checks:
 //   (a) every live rule's card is shown at or before the first fight where the rule goes live
@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js'];
+  'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/forge.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -48,7 +48,7 @@ function norm(s) { return String(s).replace(/\r\n?/g, '\n'); }
 function norm1(s) { return String(s).replace(/\s+/g, ' ').trim(); }
 function readText(...parts) { return norm(fs.readFileSync(path.join(...parts), 'utf8')); }
 function str(v) { return typeof v === 'string' && v.length > 0; }
-function cellOf(f) { return f.face + ' d' + f.n + 'p' + f.k + ' s' + f.stake; }
+function cellOf(f) { return f.face + ' d' + f.n + 'p' + f.k; }
 function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 // Source text without comments. With blankStrings every string literal becomes '' (a quoted word is never read as
 // code). Line breaks are kept. A quote left open (a regex literal, say) ends at the line break.
@@ -79,9 +79,8 @@ function msDiff(got, want) {
 }
 
 // ================================================================================================ tables
-// Rows expected from the walk: 4 faces x 8 stakes x (6 duels + 2/3/4/3 phases). A new face or phase must update this.
-const ROWS_EXPECTED = 288;
-const STAKES = [0, 1, 2, 3, 4, 5, 6, 7];
+// Rows expected from the walk: 4 faces x 6 duels + 2/3/4/3 phases. A new face or phase must update this.
+const ROWS_EXPECTED = 36;
 
 // Which rule cards (R.Text.rules ids) explain each live rule. A live rule needs one of them shown first.
 const RULE_CARDS = {
@@ -127,46 +126,32 @@ const CARD_NAME_PX = 150, CARD_LINE_PX = 140, CARD_LINES = 2;
 // Known-open defects, each scheduled for a later push. A failure a row's predicate matches is KNOWN only when its
 // cell is pinned below; a new cell is a FAIL, and a pinned cell that no longer fails is a FAIL (remove it in the fix).
 const KNOWN = [
-  {
-    id: 'rule-unsaid-card', push: 'P1.3',
-    text: 'B21: at stake 7 calls are live from duel 1, but rule cards show only in duel 7, so no CALLED SHOT card comes first',
-    match: f => f.check === 'a' && f.rule === 'calls' && f.n >= 1 && f.n <= 6,
-    cells: ['unmasked d1p1 s7', 'three_faced d1p1 s7', 'hours d1p1 s7', 'reflection d1p1 s7']
-  },
-  {
-    id: 'rule-mirror-calls', push: 'P1.2',
-    text: 'V2: a mimic phase makes calls (Mirror Rule broken: light 7 adds calls without looking at mimic)',
-    match: f => f.check === 'e',
-    cells: ['reflection d7p2 s7', 'reflection d7p3 s7']
-  }
 ];
 
 // ================================================================================================ the walk
-function rowOf(face, stake, run, d) {
+function rowOf(face, run, d) {
   const D = R.Run.cfg(run, d);
   return {
-    face, stake, n: d.n, k: d.phase,
+    face, n: d.n, k: d.phase,
     calls: R.Combat.callsOf(d), mimic: !!d.mimic, stance: d.stance === undefined ? null : d.stance, floor: R.Combat.floorOf(d),
     duel: { floor: d.floor, stance: d.stance === undefined ? null : d.stance, mimic: !!d.mimic, n: d.n, phase: d.phase },
     D
   };
 }
-// Every fight of every face (or of the listed faces) at every stake, in fight order. A malformed row that makes the
-// game code throw is a walk failure for that face and stake, not a crash.
+// Every fight of every face (or of the listed faces), in fight order. A malformed row that makes the
+// game code throw is a walk failure for that face, not a crash.
 function walk(faceIds) {
   const rows = [], errs = [];
   for (const b of R.Run.BOSSES) {
     if (faceIds && !faceIds.includes(b.id)) continue;
-    for (const s of STAKES) {
-      let at = 'R.Run.create';
-      try {
-        const run = R.Run.create(R.Run.defaultMeta(), { seed: 31, now: 1.7e12, boss: b.id, anyBoss: true, stake: s, anyStake: true });
-        if (run.boss !== b.id || R.Run.stakeOf(run) !== s) { errs.push('run for ' + b.id + ' s' + s + ' got face ' + run.boss + ' stake ' + R.Run.stakeOf(run)); continue; }
-        for (let n = 1; n <= 7; n++) { at = 'startDuel d' + n; run.duelN = n; rows.push(rowOf(b.id, s, run, R.Run.startDuel(run))); }
-        for (let k = 2; k <= b.phases.length; k++) { at = 'startPhase p' + k; rows.push(rowOf(b.id, s, run, R.Run.startPhase(run, k))); }
-      } catch (e) {
-        errs.push('face ' + b.id + ' s' + s + ': ' + at + ' threw: ' + (e && e.message ? e.message : String(e)));
-      }
+    let at = 'R.Run.create';
+    try {
+      const run = R.Run.create(R.Run.defaultMeta(), { seed: 31, now: 1.7e12, boss: b.id });
+      if (run.boss !== b.id) { errs.push('run for ' + b.id + ' got face ' + run.boss); continue; }
+      for (let n = 1; n <= 7; n++) { at = 'startDuel d' + n; run.duelN = n; rows.push(rowOf(b.id, run, R.Run.startDuel(run))); }
+      for (let k = 2; k <= b.phases.length; k++) { at = 'startPhase p' + k; rows.push(rowOf(b.id, run, R.Run.startPhase(run, k))); }
+    } catch (e) {
+      errs.push('face ' + b.id + ': ' + at + ' threw: ' + (e && e.message ? e.message : String(e)));
     }
   }
   return { rows, errs };
@@ -191,19 +176,19 @@ function liveRules(row) {
   return out;
 }
 
-// (a) card coverage, cumulative per (face, stake) in fight order; once per (face, stake, rule).
+// (a) card coverage, cumulative per face in fight order; once per (face, rule).
 function checkCoverage(rows) {
   const fails = [], ok = mk(fails);
   const shown = new Map(), live = new Map();
   for (const row of rows) {
-    const key = row.face + '/' + row.stake;
+    const key = row.face;
     if (!shown.has(key)) { shown.set(key, new Set()); live.set(key, new Set()); }
     const sh = shown.get(key), seen = live.get(key);
     for (const id of shownAt(row, row.D)) sh.add(id);
     for (const rule of liveRules(row)) {
       if (seen.has(rule)) continue;
       seen.add(rule);
-      const base = { check: 'a', rule, face: row.face, stake: row.stake, n: row.n, k: row.k };
+      const base = { check: 'a', rule, face: row.face, n: row.n, k: row.k };
       const ids = RULE_CARDS[rule];
       if (!ids) { ok(false, Object.assign(base, { msg: 'rule ' + rule + ' is live but has no card mapping in RULE_CARDS' })); continue; }
       ok(ids.some(id => sh.has(id)), Object.assign(base, { msg: 'rule ' + rule + ' live before any of [' + ids.join(', ') + '] was shown' }));
@@ -242,23 +227,17 @@ function checkCards(rows) {
   for (const row of rows) {
     const cards = row.D.cards;
     if (cards === null) continue;
-    if (!ok(Array.isArray(cards), { check: 'b', face: row.face, stake: row.stake, n: row.n, k: row.k, msg: 'cards is not an array' })) continue;
+    if (!ok(Array.isArray(cards), { check: 'b', face: row.face, n: row.n, k: row.k, msg: 'cards is not an array' })) continue;
     for (const id of cards) {
       const key = row.face + '/' + row.k + '/' + id;
       if (done.has(key)) continue;
       done.add(key);
-      ok(own(rules, id), { check: 'b', face: row.face, stake: row.stake, n: row.n, k: row.k, msg: 'card id "' + id + '" is not in R.Text.rules (the scene would skip it)' });
+      ok(own(rules, id), { check: 'b', face: row.face, n: row.n, k: row.k, msg: 'card id "' + id + '" is not in R.Text.rules (the scene would skip it)' });
     }
   }
-  // the two other cards the scene draws in the same panel: the omen (which face waits) and the Empty Hand (light 4)
+  // the other card the scene draws in the same panel: the omen (which face waits)
   const TB = R.Text.bosses || {};
   for (const b of R.Run.BOSSES) cardFit(ok, 'omen card ' + b.id, String((TB[b.id] && TB[b.id].name) || b.name).toUpperCase(), TB.omen);
-  const armed = (R.Text.vigil || {}).armed;
-  for (const b of R.Boons.list) {
-    if (b.relic) continue;
-    const nm = ((R.Text.boon && R.Text.boon[b.id] && R.Text.boon[b.id].name) || b.name || b.id).toUpperCase();
-    cardFit(ok, 'Empty Hand card ' + b.id, nm, armed);
-  }
   return fails;
 }
 
@@ -294,7 +273,7 @@ function checkLook(rows, faces, cues) {
     });
   }
   for (const row of rows) {
-    const D = row.D, c = { face: row.face, stake: row.stake, n: row.n, k: row.k, check: 'd' };
+    const D = row.D, c = { face: row.face, n: row.n, k: row.k, check: 'd' };
     const at = m => Object.assign({}, c, { msg: m });
     for (const key of Object.keys(D)) ok(CFG_KEYS.includes(key), at('unclassified cfg field "' + key + '": classify it in tools/test_rules.js'));
     ok(D.n === row.n && D.phase === row.k, at('cfg is for d' + D.n + 'p' + D.phase + ', the duel is d' + row.n + 'p' + row.k));
@@ -325,7 +304,7 @@ function checkMirrorHonesty(rows) {
   const K = R.Brain.K || {};
   ok(K.H_MIN > 0 && K.H_MAX < 1, { check: 'f', msg: 'the brain honesty clamp must stay inside (0, 1): H_MIN ' + K.H_MIN + ', H_MAX ' + K.H_MAX });
   for (const row of rows) {
-    const c = { face: row.face, stake: row.stake, n: row.n, k: row.k };
+    const c = { face: row.face, n: row.n, k: row.k };
     ok(!(row.mimic && row.calls), Object.assign({ check: 'e', msg: 'Mirror Rule: mimic fight makes calls' }, c));
     if (row.stance === 'none') continue;
     const h = row.D.honesty;
@@ -661,7 +640,7 @@ function classify(fails) {
   return { real, known };
 }
 function failLine(f) {
-  const where = f.face !== undefined && f.n !== undefined ? ' ' + f.face + ' s' + f.stake + ' d' + f.n + 'p' + f.k : f.face !== undefined ? ' ' + f.face : '';
+  const where = f.face !== undefined && f.n !== undefined ? ' ' + f.face + ' d' + f.n + 'p' + f.k : f.face !== undefined ? ' ' + f.face : '';
   return 'FAIL [' + f.check + (f.rule ? ' ' + f.rule : '') + where + '] ' + f.msg;
 }
 
@@ -707,12 +686,10 @@ function selfTests(src, base, parityOk) {
   {   // 1. a scratch face through the real walk: a mimic phase with a tension floor and no cards
     const res = withFace({ id: 'zz_scratch', name: 'scratch', phases: [{ name: 'a' }, { name: 'b', mimic: true, floor: 2, change: 'swap', cards: [] }] }, () => lintAll(src, ['zz_scratch']));
     const got = res.fails, has = pred => got.some(pred);
-    expect(res.rows.length === STAKES.length * 8, 'scratch face: the walk gave ' + res.rows.length + ' rows, expected ' + STAKES.length * 8);
-    for (const s of STAKES) {
-      expect(has(f => f.check === 'a' && f.rule === 'mimic' && f.stake === s && f.n === 7 && f.k === 2), 'scratch face: (a) mimic not caught at stake ' + s);
-      expect(has(f => f.check === 'a' && f.rule === 'floor=2' && f.stake === s && f.n === 7 && f.k === 2), 'scratch face: (a) floor=2 not caught at stake ' + s);
-    }
-    for (const r of res.rows) if (r.mimic && r.calls) expect(has(f => f.check === 'e' && f.stake === r.stake && f.n === r.n && f.k === r.k), 'scratch face: (e) missed a mimic fight that calls at ' + cellOf(r));
+    expect(res.rows.length === 8, 'scratch face: the walk gave ' + res.rows.length + ' rows, expected 8');
+    expect(has(f => f.check === 'a' && f.rule === 'mimic' && f.n === 7 && f.k === 2), 'scratch face: (a) mimic not caught');
+    expect(has(f => f.check === 'a' && f.rule === 'floor=2' && f.n === 7 && f.k === 2), 'scratch face: (a) floor=2 not caught');
+    for (const r of res.rows) if (r.mimic && r.calls) expect(has(f => f.check === 'e' && f.n === r.n && f.k === r.k), 'scratch face: (e) missed a mimic fight that calls at ' + cellOf(r));
     expect(has(f => f.check === 'c' && f.face === 'zz_scratch'), 'scratch face: (c) missing face text not caught');
     expect(JSON.stringify(R.Run.BOSSES) === before, 'scratch face: R.Run.BOSSES not restored');
   }
@@ -723,32 +700,22 @@ function selfTests(src, base, parityOk) {
     expect(!!res && res.fails.some(f => f.check === 'walk' || f.check === 'd'), 'malformed face: no walk or (d) failure reported');
     expect(JSON.stringify(R.Run.BOSSES) === before, 'malformed face: R.Run.BOSSES not restored');
   }
-  {   // 2. stale detection: with no failures every KNOWN row is stale; with light 7 switched off the calls rows are
-    const none = classify([]);
+  {   // 2. stale detection: with no failures every KNOWN row is stale (a scratch row stands in while the table is empty)
+    KNOWN.push({ id: 'zz-scratch', push: 'P0', text: 'scratch', match: () => false, cells: ['zz d1p1'] });
+    let none;
+    try { none = classify([]); expect(none.real.some(f => f.msg.indexOf('stale KNOWN row zz-scratch:') === 0), 'no failures: a scratch KNOWN row was not reported stale'); } finally { KNOWN.pop(); }
     for (const k of KNOWN) expect(none.real.some(f => f.msg.indexOf('stale KNOWN row ' + k.id + ':') === 0), 'no failures: KNOWN ' + k.id + ' was not reported stale');
-    const VT = R.Run.VIGIL_TUNE;
-    if (!VT || typeof VT.callsFrom !== 'number') skipped.push('stale KNOWN rows with light 7 off (R.Run.VIGIL_TUNE.callsFrom is gone)');
-    else {
-      const was = VT.callsFrom;
-      let got;
-      VT.callsFrom = 8;
-      try { got = classify(lintAll(src, null).fails); } finally { VT.callsFrom = was; }
-      for (const k of KNOWN.filter(x => x.id === 'rule-unsaid-card' || x.id === 'rule-mirror-calls')) {
-        expect(got.real.some(f => f.msg.indexOf('stale KNOWN row ' + k.id + ':') === 0), 'callsFrom 8: KNOWN ' + k.id + ' did not go stale');
-      }
-      expect(R.Run.VIGIL_TUNE.callsFrom === was, 'callsFrom not restored');
-    }
   }
-  {   // 3. a fixed stance: the first stance-shown final phase at stake 0 set to honesty 1, through the real walk
-    const tgt = base.rows.find(r => r.n === 7 && r.stake === 0 && r.stance !== 'none' && !r.mimic);
-    if (!tgt) skipped.push('(f) through the walk (no stance-shown final phase at stake 0)');
+  {   // 3. a fixed stance: the first stance-shown final phase set to honesty 1, through the real walk
+    const tgt = base.rows.find(r => r.n === 7 && r.stance !== 'none' && !r.mimic);
+    if (!tgt) skipped.push('(f) through the walk (no stance-shown final phase)');
     else {
       const ph = R.Run.BOSSES.find(b => b.id === tgt.face).phases[tgt.k - 1];
       const hadH = own(ph, 'honesty'), oldH = ph.honesty;
       let got;
       ph.honesty = 1;
       try { got = lintAll(src, [tgt.face]).fails; } finally { if (hadH) ph.honesty = oldH; else delete ph.honesty; }
-      expect(got.some(f => f.check === 'f' && f.face === tgt.face && f.stake === 0 && f.n === 7 && f.k === tgt.k), 'honesty 1 on ' + tgt.face + ' p' + tgt.k + ': (f) not caught');
+      expect(got.some(f => f.check === 'f' && f.face === tgt.face && f.n === 7 && f.k === tgt.k), 'honesty 1 on ' + tgt.face + ' p' + tgt.k + ': (f) not caught');
       expect(JSON.stringify(R.Run.BOSSES) === before, 'honesty mutation: R.Run.BOSSES not restored');
     }
     // (e) and (f) on edited copies of a row
@@ -830,10 +797,10 @@ function main(src) {
   const cls = classify(base.fails);
 
   if (VERBOSE) {
-    out.push('face         s  fight  calls mimic stance floor copy innate                       fort cards                    who    mask      arena      music change  honesty');
+    out.push('face         fight  calls mimic stance floor copy innate                       fort cards                    who    mask      arena      music change  honesty');
     for (const r of base.rows) {
       const D = r.D;
-      out.push([r.face.padEnd(12), String(r.stake).padEnd(2), ('d' + r.n + 'p' + r.k).padEnd(6), String(r.calls).padEnd(5), String(r.mimic).padEnd(5),
+      out.push([r.face.padEnd(12), ('d' + r.n + 'p' + r.k).padEnd(6), String(r.calls).padEnd(5), String(r.mimic).padEnd(5),
         String(r.stance).padEnd(6), String(r.floor).padEnd(5), String(D.copyBoons).padEnd(4), JSON.stringify(D.innate).padEnd(28), String(D.fortify).padEnd(4),
         JSON.stringify(D.cards).padEnd(24), String(D.who).padEnd(6), String(D.mask).padEnd(9), String(D.arena).padEnd(10), String(D.music).padEnd(5), String(D.change).padEnd(7),
         String(Math.round(D.honesty * 1000) / 1000)].join(' '));

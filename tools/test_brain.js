@@ -15,6 +15,7 @@ require(path.join(SRC, 'ai', 'brain.js'));
 // The run tables, only for section 1c (which duels can hide the stance). Pure modules; the brain does not read them.
 require(path.join(SRC, 'game', 'boons.js'));
 require(path.join(SRC, 'game', 'combat.js'));
+require(path.join(SRC, 'game', 'forge.js'));
 require(path.join(SRC, 'game', 'run.js'));
 const R = globalThis.RIVAL;
 const MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
@@ -464,17 +465,15 @@ section('1c. The scripted first duel (force) never meets a hidden stance (noTell
   const bad = [], hidden = [];
   let cells = 0;
   RUN.BOSSES.forEach(function (b) {
-    for (let s = 0; s <= RUN.VIGIL.length; s++) {
-      const run = RUN.create(RUN.defaultMeta(), { seed: 11, now: 1.7e12, boss: b.id, anyBoss: true, stake: s, anyStake: true });
-      const c = RUN.cfg(run, { n: 1, phase: 1 });
-      const d = RUN.startDuel(run);
-      cells++;
-      if (run.duelN !== 1 || c.stance === 'none' || d.stance === 'none') bad.push(b.id + ' stake ' + s);
-      for (let n = 2; n <= 6; n++) if (RUN.cfg(run, { n: n, phase: 1 }).stance === 'none') hidden.push('duel ' + n + ' ' + b.id + ' stake ' + s);
-    }
+    const run = RUN.create(RUN.defaultMeta(), { seed: 11, now: 1.7e12, boss: b.id });
+    const c = RUN.cfg(run, { n: 1, phase: 1 });
+    const d = RUN.startDuel(run);
+    cells++;
+    if (run.duelN !== 1 || c.stance === 'none' || d.stance === 'none') bad.push(b.id);
+    for (let n = 2; n <= 6; n++) if (RUN.cfg(run, { n: n, phase: 1 }).stance === 'none') hidden.push('duel ' + n + ' ' + b.id);
   });
-  console.log('  ' + cells + ' face x stake cells;  duels 2-6 that hide the stance: ' + (hidden.length ? hidden.join(', ') : 'none'));
-  check('duel 1 shows a stance for every face at every stake 0..' + RUN.VIGIL.length + ' (R.Run.cfg and startDuel)', bad.length === 0 && cells === RUN.BOSSES.length * (RUN.VIGIL.length + 1), bad.join(', '));
+  console.log('  ' + cells + ' faces;  duels 2-6 that hide the stance: ' + (hidden.length ? hidden.join(', ') : 'none'));
+  check('duel 1 shows a stance for every face (R.Run.cfg and startDuel)', bad.length === 0 && cells === RUN.BOSSES.length, bad.join(', '));
   // the scene side of the premise: q.force comes only from the tutorial, and the tutorial runs only in duel 1
   const scene = fs.readFileSync(path.join(SRC, 'scenes', 'duel.js'), 'utf8');
   const tutGate = /tutorial:\s*run\.duelN === 1 && !meta\.seenTutorial/.test(scene);

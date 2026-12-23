@@ -29,7 +29,7 @@ const ORDER = [
   'audio/audio.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js',
   'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/run.js',
+  'game/boons.js', 'game/combat.js', 'game/forge.js', 'game/run.js',
   'core/engine.js'
 ];
 

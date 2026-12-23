@@ -100,8 +100,8 @@ Required: `persona`, `runs_played`, `ratings`, `difficulty`, `summary`, `highlig
 
 ### veteran
 
-- **Setup:** first `new` with `--unlocks all`. Play 2 runs with `--stake 7` and 1 run with `--stake 4`.
-- **Play style:** an expert who has beaten the game many times and now plays with the Vigil's lights out. Judge whether the top end is a satisfying challenge or just unfair, whether each light feels like a new problem or only bigger numbers, and what would keep you playing for months.
+- **Setup:** first `new` with `--unlocks all`. Play 3 runs.
+- **Play style:** an expert who has beaten the game many times. Judge whether the seventh fight is a satisfying challenge or just unfair, whether how you fought the first six visibly changed it from run to run, and what would keep you playing for months.
 
 ### returner
 

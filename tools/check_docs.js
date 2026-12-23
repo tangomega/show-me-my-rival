@@ -69,8 +69,6 @@ const STALE_COMMENTS = [
     text: 'the header names the old checker path; the checker is tools/check_text.js' },
   { id: 'sprites-witchfire', file: 'src/art/sprites.js', anchor: 'appears nowhere else', push: 'P1.5',
     text: 'the rival2 header says witchfire appears nowhere else; phase rows with witch: true use it too' },
-  { id: 'run-calls-scope', file: 'src/game/run.js', anchor: 'callsFrom: first duel with Called Shot (light 7)', push: 'P1.2',
-    text: 'the Called Shot scope comments (light 7, the phase-row calls field) do not say that light 7 also makes a mimic phase call (the Mirror Rule)' },
   { id: 'combat-called-bonus', file: 'src/game/combat.js', anchor: 'phase 2 Called Shot: extra damage', push: 'P1.2',
     text: 'CALLED_BONUS is not phase-2-only: it applies in any duel where R.Combat.callsOf(duel) is true' },
   { id: 'combat-payoff-complete', file: 'src/game/combat.js', anchor: 'Complete value of each cell to the Rival', push: 'P1.2',
@@ -178,7 +176,7 @@ const ROOT_MD = FILES.filter(function (f) { return /\.md$/.test(f) && f.indexOf(
 const ALL_MD = FILES.filter(function (f) { return /\.md$/.test(f); }).sort();
 let R = null;
 try {
-  for (const f of ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js']) {
+  for (const f of ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/forge.js', 'game/run.js']) {
     require(path.join(ROOT, 'src', f));
   }
   R = globalThis.RIVAL;
