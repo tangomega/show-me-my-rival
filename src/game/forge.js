@@ -78,7 +78,8 @@
     lost = d.tally ? num(d.tally.lostP, 0) : Math.max(0, s.hp - d.p.hp);
     out = {
       n: n, room: (t && t.id) || roomAt(run, n), way: (t && t.way) || null,
-      blow: s.kill || (s.turns === 0 && d.p.results[d.p.results.length - 1] === 'W' && d.p.moves[d.p.moves.length - 1]) || 'B',   // no notes: a fight begun in an older build lean: leanOf(s.won) || leanOf(s.used) || s.kill || 'S', how: howOf(s, d, lost),
+      blow: s.kill || (s.turns === 0 && d.p.results[d.p.results.length - 1] === 'W' && d.p.moves[d.p.moves.length - 1]) || 'B',   // no notes: a fight begun in an older build
+      lean: leanOf(s.won) || leanOf(s.used) || s.kill || 'S', how: howOf(s, d, lost),
       won: { S: s.won.S, G: s.won.G, F: s.won.F }, used: { S: s.used.S, G: s.used.G, F: s.used.F },
       turns: s.turns, lost: lost, told: s.told, trust: s.trust, read: s.read
     };
