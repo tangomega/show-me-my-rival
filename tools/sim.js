@@ -435,7 +435,8 @@ function roomOdds(v) {
     o[v.body] = b * (1 - dl); o[v.mirror] = (1 - b) * (1 - dl);
     return o;
   }
-  if (v.habit && r.sore) { const tr = LOSES_TO[LOSES_TO[v.habit]]; for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.23 : 0; if (o[tr]) o[tr] = 0.54; return o; }
+  if (v.habit && r.sore && r.ghost === 2) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.33 : 0; return o; }
+  if (v.habit && r.sore && r.ghost === 0) { const tr = LOSES_TO[LOSES_TO[v.habit]]; for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.23 : 0; if (o[tr]) o[tr] = 0.54; return o; }
   if (v.habit) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.17 : 0; o[v.habit] = 0.66; return o; }
   if (r.id === 'moon') {
     const k = r.bet && has(v.legalR, LOSES_TO[r.bet]) ? TR.TUNE.moon.k[r.eyes] : 0;

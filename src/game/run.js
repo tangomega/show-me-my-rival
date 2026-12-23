@@ -13,9 +13,9 @@
   var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
   var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
-  var EXPLOIT = [0.30, 0.45, 0.55, 0.65, 0.74, 0.79, 1.00];
+  var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
   var PHASE2_EXPLOIT = 1.00;
-  var HONESTY = [0.97, 0.90, 0.82, 0.74, 0.64, 0.50, 0.36];
+  var HONESTY = [0.95, 0.90, 0.83, 0.76, 0.69, 0.62, 0.36];
   var PHASE2_HONESTY = 0.35;
   // Offer rarity weights [common, uncommon, rare] by bonfire number (1..6)
   var RARITY_WEIGHTS = [null, [70, 27, 3], [70, 27, 3], [50, 40, 10], [50, 40, 10], [35, 45, 20], [35, 45, 20]];
