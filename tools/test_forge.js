@@ -317,5 +317,40 @@ section('6. the road and its doors');
   } finally { if (had) R.Trials = real; else delete R.Trials; }
 }
 
+console.log('== 7. a new blow, a door, the last Rival');
+{
+  const F = R.Forge, sc = (b, i) => ({ n: i + 1, room: 'nave', blow: b, way: null, how: 'plain', lean: b, used: { S: 0, G: 0, F: 0 }, won: { S: 0, G: 0, F: 0 }, turns: 5, told: 0, trust: 0, lies: 0, read: 0, lost: 0 });
+  const mk = (s, carry) => ({ scars: s.split('').map(sc), carry: carry || null, duelN: s.length });
+  ok(!F.fresh(mk('S')) && F.fresh(mk('S', 'G')) && !F.fresh(mk('S', 'S')) && F.fresh(mk('SG')) && !F.fresh(mk('SGG')) && F.fresh(mk('SGB')), 'fresh: another blow than the one before');
+  ok(F.stale(mk('')) === null && F.stale(mk('', 'F')) === 'F' && F.stale(mk('SG', 'F')) === 'G', 'stale: the blow that earns nothing');
+  const a = F.ahead(mk('SSGG'));
+  ok(new Set([a.S, a.G, a.F]).size > 1, 'another fight can lead to different Rivals: ' + JSON.stringify(a));
+  let swapped = 0, extra = 0, met = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const meta = R.Run.repairMeta({}); meta.seenTutorial = true; meta.memory.runs = 5;
+    meta.forge.last = { key: F.of({ scars: 'SGFSGF'.split('').map(sc) }).key, won: true, run: 5, done: true, scars: ['S', 'G', 'F', 'S', 'G', 'F'], carry: null };
+    const run = R.Run.create(meta, { seed, now: 1e12 }); let last = null;
+    ok(run.ghost && run.ghost.scars.length === 6, 'the last Rival is stamped on the run');
+    for (let n = 1; n <= 6; n++) {
+      const d = R.Run.startDuel(run), kill = 'SGF'[(seed * n) % 3];
+      if (F.ghostOf(run)) { met++; ok(n === F.GHOST && ['S', 'G', 'F'].every(m => d.r.counters['scar_' + m] === 2), 'fight 4 is fought with its six wounds: ' + JSON.stringify(d.r.counters)); }
+      d.over = 'p'; run.seg.kill = kill; R.Run.endDuel(run, meta, 'p', null);
+      const o = run.offer, want = last !== null && kill !== last; last = kill;
+      ok(!!o.fresh === want, 'offer.fresh follows the blow'); if (want) { extra++; ok(o.choices.length === 4, 'one card more: ' + o.choices.length); }
+      if (o.doors) {
+        const other = o.other.id, first = o.rivalPick, saved = JSON.parse(JSON.stringify(run)), k = seed & 1, room = o.doors[k];
+        ok(other !== first && o.choices.indexOf(other) < 0 && run.rBoons.indexOf(other) < 0, 'two different boons, neither on a card');
+        ok(!R.Run.takeDoor(run, 'nowhere') && run.offer.doors, 'an unknown room is refused');
+        ok(R.Run.takeDoor(run, room) && run.offer.doors === null && run.offer.rivalPick === (k ? other : first), 'the door decides what it takes');
+        ok(run.rBoons.indexOf(k ? other : first) >= 0 && run.rBoons.indexOf(k ? first : other) < 0 && run.rooms[n] === room, 'its list and the road follow'); swapped += k;
+        ok(!R.Run.takeDoor(run, room), 'only once');
+        ok(R.Run.takeDoor(saved, room) && JSON.stringify(saved) === JSON.stringify(run), 'the same after a reload');
+      }
+      ok(R.Run.pick(run, o.choices[0], meta), 'a card is taken');
+    }
+  }
+  ok(swapped > 20 && extra > 40 && met === 40, 'covered: ' + [swapped, extra, met]);
+}
+
 console.log('test_forge: ' + (fails ? 'FAILED ' + fails + ' of ' + checks : 'ALL PASS - ' + checks) + ' checks');
 process.exitCode = fails ? 1 : 0;
