@@ -430,16 +430,19 @@ function roomOdds(v) {
   if (!r) return null;
   if (r.id === 'leak') {
     const k = r.stirred || !r.last ? 0.5 : (r.turned ? 0.29 : 0.71), b = r.last === 'm' ? 1 - k : k;
-    for (const m of MOVES) o[m] = 0.08;
-    o[v.body] = 0.92 * b; o[v.mirror] = 0.92 * (1 - b);
+    const dl = r.stirred ? TR.TUNE.leak.both : 0;
+    for (const m of MOVES) o[m] = dl;
+    o[v.body] = b * (1 - dl); o[v.mirror] = (1 - b) * (1 - dl);
     return o;
   }
+  if (v.habit && r.sore) { const tr = LOSES_TO[LOSES_TO[v.habit]]; for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.23 : 0; if (o[tr]) o[tr] = 0.54; return o; }
   if (v.habit) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.17 : 0; o[v.habit] = 0.66; return o; }
   if (r.id === 'moon') {
     const k = r.bet && has(v.legalR, LOSES_TO[r.bet]) ? TR.TUNE.moon.k[r.eyes] : 0;
     const eq = R.Brain.equilibrium(v.payoff, v.legalR, v.legalP);
     for (const m of v.legalR) o[m] = (1 - k) * eq.r[m];
-    if (k) o[LOSES_TO[r.bet]] += k;
+    const dp = k && r.eyes >= 2 ? TR.TUNE.moon.deep[r.wary] : 0;
+    if (k) { o[LOSES_TO[r.bet]] += k * (1 - dp); if (has(v.legalR, r.bet)) o[r.bet] += k * dp; }
     return o;
   }
   return null;
@@ -456,10 +459,15 @@ function orderFor(name, v, duel, first, rng) {
     const V = TR.flurryPayoff(duel), h = 0.62; let best = -1e9; const ev = [];
     for (let j = 0; j < 6; j++) {
       let x = 0, z = 0;
-      for (let i = 0; i < 6; i++) { const w = (TR.ORDERS[i][0] === v.tells[0] ? h : (1 - h) / 2) * (TR.ORDERS[i][2] === v.tells[2] ? h : (1 - h) / 2); x -= w * V[i][j]; z += w; }
-      ev.push(x / z); best = Math.max(best, x / z);
+      for (let i = 0; i < 6; i++) { const w = (TR.ORDERS[i][0] === v.tells[0] ? h : (1 - h) / 2) * (TR.ORDERS[i][2] === v.tells[2] ? h : (1 - h) / 2) * (!v.tells[1] || TR.ORDERS[i][1] === v.tells[1] ? 1 : 0); x -= w * V[i][j]; z += w; }
+      x = z > 0 ? x / z : 0; ev.push(x); best = Math.max(best, x);
     }
     return TR.ORDERS[rng.weighted(ev.map(function (x) { return Math.exp((x - best) / 0.8) + 0.03; }))].split('');
+  }
+  if (v.tells && v.tells[1] && rng.chance(name === 'uniform' ? 0 : 0.8)) {          // it heard the second blow: anyone answers that
+    const mid = LOSES_TO[v.tells[1]], o = MOVES.filter(function (m) { return m !== mid; });
+    if (o[1] === first || (o[0] !== first && rng.chance(0.5))) o.reverse();
+    return [o[0], mid, o[1]];
   }
   const rest = MOVES.filter(function (m) { return m !== first; });
   if (name !== 'cycle' && name !== 'guard' && rng.chance(name === 'habit' ? 0.3 : 0.5)) rest.reverse();

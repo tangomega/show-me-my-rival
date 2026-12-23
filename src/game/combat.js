@@ -125,6 +125,7 @@
   function applyStatus(st, side, name, n, opts) {
     var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
     if (!(n > 0) || f.hp <= 0) return false;
+    if (side === 'r' && st.duel.trial && st.duel.trial.fresh) return false;     // another ghost stands there now
     // While the Rival holds a stolen move each side already has only two: no seal lands, and a broken guard strains instead.
     if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {
       if (name === 'guardBroken' && st.strain) st.strain[side] = 1;
@@ -335,7 +336,7 @@
     return {
       turn: duel.turn, pm: pm, rm: rm, winner: null, clash: false, dmgP: 0, dmgR: 0, healP: 0, healR: 0,
       tensionBefore: duel.tension, tensionAfter: duel.tension, deathblow: false, guardBreak: null,
-      events: [], over: duel.over,
+      events: [], over: duel.over, prev: duel.p.moves.length ? duel.p.moves[duel.p.moves.length - 1] : null,
       rupture: false, overkill: 0, brokenP: 0, brokenR: 0, called: null
     };
   }
