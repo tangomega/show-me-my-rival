@@ -7,7 +7,7 @@
 (function (R) {
   'use strict';
 
-  var E = null, W = 180, BREATH = 0.12, WL = -132, WR = 312, PI = Math.PI;
+  var E = null, W = 180, BREATH = 0.12, WL = -132, WR = 312, X0 = -150, X1 = 330, PI = Math.PI;
   var CLD = 42, HIT = 30;                      // feet distance at which blades cross / at which a cut lands
   var OPP = { 1: 'rival', 2: 'rival2', 3: 'rival2', 4: 'mirror' };
   // Stand-ins for clips the sprite sheet may lack: [clip, first frame, last frame]
@@ -138,7 +138,7 @@
   // ------------------------------------------------------------------ the stage
   function create(o) {
     o = o || {};
-    E = R.Engine;
+    E = R.Engine; X0 = -150; X1 = 330; WL = -132; WR = 312;
     var st = { p: actor('player', 40, false), r: actor('rival', 130, true), act: 1, opts: {}, BREATH: BREATH, fx: R.FX.create(220), clock: 0, busy: false, last: '' };
     var P = st.p, V = st.r;
     var cv = document.createElement('canvas'), wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
@@ -232,6 +232,16 @@
       dark = darkT = 0; cam.zf = 0;
       clearFx(); warmUp();
     };
+    // Another room than the four of the seventh fight. a: { back(g, t, cam, o), front, o (their options; floorY, top and
+    // bottom are filled in), style 1..4 (which phrases), bounds [x0, x1], mirror (reflections), glow (their strength), wet }
+    var AR = null, AO = null;
+    st.setArena = function (a) {
+      AR = a; if (!a) return;
+      a.o = a.o || {}; st.setAct(a.style || 1, {}); WET = !!a.wet;
+      if (a.bounds) { X0 = a.bounds[0]; X1 = a.bounds[1]; WL = X0 + 18; WR = X1 - 18; }
+    };
+    st.anchor = null;                          // world x the pair works its way to between exchanges; the Rival stands on its far side
+    st.flipY = false;                          // the whole picture upside down
     function warmUp() {
       var k, j, who, names = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash'];
       for (k in ALT) names.push(k);
@@ -346,11 +356,12 @@
       g.fillStyle = hex(1); g.fillRect(x - (w >> 1), fy, w, 2); g.fillRect(x - (w >> 1) + 3, fy + 2, w - 6, 1);
     }
     function mirrorOf(g, a, fy) {
-      var op = a.opt;
+      var op = a.opt, m = a.mclip ? R.Art.anim(a.who, a.mclip) : null, mt = a.mrate === 0 ? 0 : a.t;
       if (a.hidden) return;
-      g.save(); g.beginPath(); g.rect(0, fy + 1, W, 60); g.clip(); g.translate(0, fy + 1); g.scale(1, -0.62);
-      op.flip = a.flip; op.mask = a.mask || undefined; op.white = false; op.alpha = 0.42 * a.alpha;
+      g.save(); g.beginPath(); g.rect(0, fy + 1, W, 90); g.clip(); g.translate(0, fy + 1); g.scale(1, st.flipY ? -1 : -0.62);
+      op.flip = a.flip; op.mask = a.mask || undefined; op.white = false; op.alpha = (AR && AR.glow || 0.42) * a.alpha;
       if (a.tint) { g.globalAlpha = 0.5; drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, a.tint, 0, a.x - ox, a.y); g.globalAlpha = 1; }
+      else if (m) R.Art.fighter(g, a.who, a.mclip, mt < m.total ? R.Art.frameAt(m, mt) : m.loop ? R.Art.frameAt(m, mt % m.total) : m.n - 1, a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
       else R.Art.fighter(g, a.who, a.clip, frameOf(a), a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
       g.restore();
     }
@@ -418,7 +429,7 @@
         lo = Math.max(P.x, V.x) + m - sw / 2; hi = Math.min(P.x, V.x) - m + sw / 2;
         if (lo > hi) x = (lo + hi) / 2; else x = clamp(x, lo, hi);
       }
-      VW.sw = sw; VW.x = Math.round(clamp(x + cam.kx, -150 + sw / 2, 330 - sw / 2) - sw / 2);
+      VW.sw = sw; VW.x = Math.round(clamp(x + cam.kx, X0 + sw / 2, X1 - sw / 2) - sw / 2);
     }
     var VW = { sw: W, x: 0 };
 
@@ -430,7 +441,7 @@
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
       view(); sw = VW.sw; sh = Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx;                          // the world is drawn 180 wide around the view
-      if (ox < -150) { sx += ox + 150; ox = -150; } if (ox > 150) { sx += ox - 150; ox = 150; }
+      if (ox < X0) { sx += ox - X0; ox = X0; } if (ox > X1 - W) { sx += ox - X1 + W; ox = X1 - W; }
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = st.opts.flash || 0;
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
@@ -440,10 +451,10 @@
         wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
         drawFx(wg, fy);
       } else {
-        if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
+        if (AR) { AO = AR.o; AO.floorY = fy; AO.top = 0; AO.bottom = h; AR.back(wg, st.clock, acam, AO); } else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
         if (dark > 0.02) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
-        if (st.act === 4) { mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
+        if (AR ? AR.mirror : st.act === 4) { mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
@@ -451,7 +462,7 @@
         } else { drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
         drawFx(wg, fy);
         wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
-        if (R.Art.arena7fg) R.Art.arena7fg(wg, st.act, st.clock, acam, aopt);
+        if (AR) { if (AR.front) AR.front(wg, st.clock, acam, AO); } else if (R.Art.arena7fg) R.Art.arena7fg(wg, st.act, st.clock, acam, aopt);
       }
       if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
@@ -462,6 +473,7 @@
       sx = clamp(sx, 0, W - sw);
       g.imageSmoothingEnabled = false;
       n = Math.round(cam.roll);
+      if (st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
       if (!n) g.drawImage(cv, sx, sy, sw, sh, 0, A.y, W, h);
       else {                                                                    // a dutch tilt in whole-pixel steps: no rotated pixels
         for (k = 0; k < 12; k++) {
@@ -469,10 +481,11 @@
           g.drawImage(cv, sx + sw * k / 12, clamp(sy + u, 0, h - sh), sw / 12, sh, k * 15, A.y, 15, h);
         }
       }
+      if (st.flipY) g.restore();
       VW.sx = VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
     };
     st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
-    st.headY = function (a) { return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
+    st.headY = function (a) { if (st.flipY && VW.h) return clamp(Math.round(VW.ay + VW.h - (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh) - 14, VW.ay + 18, VW.ay + VW.h - 40); return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
 
     // ---------------------------------------------------------------- shared phrases
     function foe(a) { return a === P ? V : P; }
@@ -929,9 +942,13 @@
       var fast = x.beat > 0, t = fast ? 0.13 : 0.18, d, want = WANT[move] || 72, tx, dist, far, clip = move ? 'tell_' + move : 'idle', act = st.act;
       reset();
       d = sgn(V.x - P.x); want += rnd(-5, 7);
+      if (st.anchor !== null) {                // a running fight: both make for the ground that was won
+        d = 1; dist = clamp(st.anchor - want / 2, WL + 8, WR - want - 8);
+        if (Math.abs(P.x - dist) > 12) { play(P, 'dash', 0.1); P.trail = 0.18; face(P, dist); go(P, dist, 0.2, eOut); sfx('dash', 1, 0.5); }
+      }
       if (P.down) play(P, 'rise', 0.16); else if (P.clip !== 'idle' && P.y === 0 && !fast) play(P, 'idle');
-      tx = P.x + d * want; dist = Math.abs(V.x - P.x); far = Math.abs(tx - V.x);
-      if (tx > WR - 30 || tx < WL + 30) { d = -d; tx = P.x + d * want; far = 999; }                 // no room on this side: he comes round
+      tx = (st.anchor !== null ? dist : P.x) + d * want; dist = Math.abs(V.x - P.x); far = Math.abs(tx - V.x);
+      if (st.anchor === null && (tx > WR - 30 || tx < WL + 30)) { d = -d; tx = P.x + d * want; far = 999; }                 // no room on this side: he comes round
       face(P, tx);
       if (act === 3 && (far > 60 || Math.random() < 0.5)) {
         if (Math.random() < 0.45 && P.x - d * want > WL + 30 && P.x - d * want < WR - 30) { d = -d; tx = P.x + d * want; }
@@ -941,7 +958,7 @@
       } else if (far > 12) {
         play(V, 'dash', 0.1); V.trail = far > 26 ? 0.22 : 0; V.skid = 0.3; face(V, tx); go(V, tx, act === 4 ? 0.3 : 0.2, eOut); yield far > 26 ? 0.1 : 0.05;
       }
-      if (far > 90 && dist > 150) { dashTo(P, P.x + d * 14, 0.16); }
+      if (st.anchor === null && far > 90 && dist > 150) { dashTo(P, P.x + d * 14, 0.16); }
       V.flip = d > 0; play(V, clip); V.t = 0; V.stance = move;
       if (act === 4) { ring(V.x, 3, 24, 0.2, 0.7, 28, 2); }
       sfx(move === 'S' ? 'whoosh_s' : move === 'G' ? 'guard_up' : 'whoosh_f', 0.9, 0.35);
@@ -1064,6 +1081,10 @@
     };
 
     st.cam = cam;
+    // The vocabulary, for finishers written elsewhere (src/scenes/_trials.js).
+    st.kit = { play: play, pose: pose, cut: cut, go: go, hop: hop, lift: lift, halt: halt, line: line, ring: ring, spark: spark, slash: slash, arc: arc, puff: puff, scar: scar, burst: burst,
+      blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
+      tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.setAct(1, {});
     return st;
