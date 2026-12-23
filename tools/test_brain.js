@@ -218,7 +218,7 @@ function mimicCtxOf(d) {
            tension: d.tension, pBroken: d.rBroken, rBroken: d.pBroken };
 }
 // Duel n's exploit and honesty base, roughly the run's ramp; 10% of turns hide the stance, 10% mimic.
-const RAMP_EXPLOIT = [0.3, 0.5, 0.65, 0.75, 0.85, 0.95, 1], RAMP_HONESTY = [0.97, 0.9, 0.82, 0.74, 0.64, 0.5, 0.42];
+const RAMP_EXPLOIT = [0.3, 0.45, 0.55, 0.65, 0.75, 0.82, 1], RAMP_HONESTY = [0.97, 0.9, 0.82, 0.74, 0.64, 0.5, 0.42];
 function rampQuestion(d, sit, modes) {
   const q = { ctx: ctxOf(d), payoff: payoffOf(d.tension), legalR: legalOf(d.rBroken), legalP: legalOf(d.pBroken),
               exploit: RAMP_EXPLOIT[d.n - 1], honestyBase: RAMP_HONESTY[d.n - 1] };

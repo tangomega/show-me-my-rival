@@ -122,7 +122,7 @@ section('0. Boon table sanity');
   eq(Object.keys(ids).length, 23, 'unlock conditions');
   console.log('  36 boons (14C/14U/8R, 21 both / 6 rival / 9 player, 20 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
-  eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,8,8,9,10,8', 'duel HP table');
+  eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,7,7,7,7,8', 'duel HP table');
   eq(RUN.DUELS.phase2.rivalHp, 8, 'act II HP');
   eq(RUN.BOSSES[0].phases.map(p => p.hp === undefined ? '-' : p.hp).join(','), '-,-,6,11', 'acts III and IV give their own HP');
   eq(RUN.HEAL, 6, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
