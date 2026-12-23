@@ -122,4 +122,47 @@
       "The last one of me bled out. This one was born bandaged."
     ]
   });
+
+  // ---------------------------------------------------------------- after a run (victory, death, title, the gallery)
+  // How to get there, for a Rival never met: one line for the body, one for the temper (the limits are R.Forge's).
+  var STEER_BODY = {
+    S: "Fight almost only with Strike.", G: "Fight almost only with Guard.", F: "Fight almost only with Feint.",
+    SG: "Mostly Strike, then Guard.", SF: "Mostly Strike, then Feint.", GS: "Mostly Guard, then Strike.",
+    GF: "Mostly Guard, then Feint.", FS: "Mostly Feint, then Strike.", FG: "Mostly Feint, then Guard.",
+    even: "Use all three moves equally.", B: "Let it bleed out in 3 fights."
+  };
+  var STEER_TEMPER = {
+    trust: "Answer the stance it shows, two turns in three.",
+    read: "Fall into habits. Let it read you, often.",
+    blood: "Lose 7 HP or more in most fights. Win anyway.",
+    haste: "Win in 6 turns or less, fight after fight.",
+    clean: "Lose no HP at all in half of your fights.",
+    cold: "No extremes: doubt it, take your time, stay whole."
+  };
+  // near = { key, n: the fight, k: how many fights, move, whole } from R.SceneAfter.near.
+  function nearLine(q) {
+    var m = T.move(q.move);
+    return q.k > 1 ? 'If the last ' + q.k + ' had been all ' + m + '.' : q.whole ? 'If fight ' + q.n + ' had been all ' + m + '.' : 'One more ' + m + ' to end fight ' + q.n + '.';
+  }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  // One thing to do about a habit (a stat of R.Brain.runInsights), in the Rival's words.
+  function tip(stat) {
+    var v = T.tauntVars(stat), m = { Strike: 'S', Guard: 'G', Feint: 'F' }[v.move];
+    if (m) return (v.ctxPhrase === 'in general' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
+    return { Trust: "You answer the stance I show. Once, do not.", Doubt: "You never believe my stances. Some of them are true.",
+      Repeat: "You play a move twice. I count on it. Switch.", Switch: "You never play a move twice in a row. Do it once.",
+      Copy: "You copy my last move. I am already past it.", Counter: "You answer my last move. Answer my next one." }[v.move] || null;
+  }
+  Object.assign(T.forge, {
+    steerBody: function (key) { return STEER_BODY[split(key).body] || ''; }, steerTemper: function (key) { return STEER_TEMPER[split(key).temper] || ''; },
+    nearLine: nearLine, nearHead: function (k) { return k > 1 ? k + ' FIGHTS AWAY' : 'ONE FIGHT AWAY'; }, tip: tip,
+    never: 'NEVER MET', isNew: 'NEW', metCount: ' MET',
+    waits: 'In fight 4 it comes back, scarred.', waitsName: '{name} is in fight 4.', nextCarry: 'The next one already knows {move}.', nextCarryB: 'The next one is born bandaged.',
+    killed: 'WHAT KILLED YOU', tryThis: 'TRY THIS', diedAt: 'FIGHT {duel} OF 7 · IT HAD {hp} HP LEFT', readYou: 'I read you {reads} times in {turns} turns.', readOnce: 'I read you once in {turns} turns.', notRead: 'I never even read you. You just lost the exchanges.',
+    wearMask: 'A new face for you: SETTINGS.', wearArena: 'A new place to fight: SETTINGS.',
+    unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
+    lastMade: 'YOUR LAST ONE',
+    settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
+    toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
+  });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

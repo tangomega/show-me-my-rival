@@ -31,6 +31,9 @@
     var F = R.Run.repairMeta(G.meta).forge;
     S.wounds = has ? R.SceneForge.blowsOf(G.run) : F.last ? F.last.scars : [];
     S.carry = !has && F.carry ? K.fill(F.carry === 'B' ? R.Text.forge.carryB : R.Text.forge.carry, { move: R.Text.move(F.carry) }) : null;
+    // and it is in the next run too, under its name
+    var gh = has ? null : R.Forge.ghostFrom(G.meta);
+    S.ghost = gh ? K.fill(R.Text.forge.waitsName, { name: R.Text.forge.name(gh.key) }) : null;
   }
 
   function begin() {
@@ -63,7 +66,7 @@
       E = R.Engine; G = R.Game; K = R.SceneKit;
       S = {
         clock: 0, top: 0, bottom: 320, floorY: 180, first: false, has: false, canNew: false, leaving: false,
-        arm: 0, emberT: 0, remember: null, anyDown: false,
+        arm: 0, emberT: 0, remember: null, carry: null, ghost: null, anyDown: false,
         credit: K.ui('credit', 'Developed by tangoSHELL · 2026'),
         fx: R.FX.create(96), bgOpts: { floorY: 0 }, fromArgs: { from: 'title' },
         bMain: K.Button(14, 0, 152, 40, '', { glow: true }),
@@ -97,7 +100,8 @@
       S.fx.draw(g);
       R.Art.sprite(g, 'logo', 30, S.top + 14);
       if (S.remember) R.Font.draw(g, S.remember, 90, S.top + 54, 8, K.CS);
-      if (S.carry) R.Font.draw(g, S.carry, 90, S.top + 64, 19, K.CS);
+      if (S.ghost) R.Font.draw(g, S.ghost, 90, S.top + 64, 19, K.CS);
+      if (S.carry) R.Font.draw(g, S.carry, 90, S.top + (S.ghost ? 74 : 64), S.ghost ? 8 : 19, K.CS);
       for (i = 0; i < S.btns.length; i++) S.btns[i].draw(g);
       R.Font.draw(g, S.credit, 90, S.bottom - 11, 7, K.C);
     },

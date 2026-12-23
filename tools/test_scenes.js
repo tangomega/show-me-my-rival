@@ -528,7 +528,7 @@ function sVictory() {
   enter('victory'); frames(1200);
   ok(!left(), 'victory must wait for a tap');
   tapBtn('TITLE'); ok(lastGo() && lastGo().name === 'credits' && lastGo().args.next === 'title', 'first win, TITLE -> credits, then the title');
-  // the Rival of six fights, its wounds, and AGAIN: the first time by way of the credits, then straight into the next run
+  // the Rival of six fights, its wounds, and AGAIN: always straight into the next run (TITLE rolls the credits after a first win)
   const rng = R.RNG.create(E.H + 5), blows = R.Forge.BLOWS;
   for (let k = 0; k < 24; k++) {
     const scars = [1, 2, 3, 4, 5, 6].map(n => { const b = rng.pick(blows), w = { S: rng.int(4), G: rng.int(4), F: rng.int(4) }, room = R.Trials.IDS[n - 1];
@@ -540,16 +540,34 @@ function sVictory() {
     G.meta.memory.runs = 31 + k;
     enter('victory'); frames(k < 4 ? 900 : 60); if (!btn('AGAIN')) { tap(90, 60); frames(100); }
     tapBtn('AGAIN');
-    if (k === 0) ok(lastGo() && lastGo().name === 'credits' && lastGo().args.next === 'run', 'first win, AGAIN -> credits, then the next run');
-    else ok(G.exit === 'startFlow', 'later win, AGAIN -> straight into the next run: ' + JSON.stringify(G.calls));
+    ok(G.exit === 'startFlow' && !E.gone, 'AGAIN -> straight into the next run (win ' + k + '): ' + JSON.stringify(G.calls));
+    // the Rival one fight away is really that: change the fight it names and the Forge makes that one
+    const q = R.SceneAfter.near(rec7, G.meta), one = { S: 0, G: 0, F: 0 };
+    ok(q && q.key !== rec7.key, 'no neighbour for ' + rec7.key);
+    if (q) {
+      one[q.move] = 1;
+      const alt = scars.map((c, i) => i >= q.n - 1 && i < q.n - 1 + q.k ? Object.assign({}, c, q.whole ? { blow: q.move, used: one, won: one } : { blow: q.move }) : c);
+      ok(R.Forge.of({ scars: alt, carry: null }).key === q.key, 'the neighbour ' + q.key + ' of ' + rec7.key + ' is not what the Forge makes');
+      ok(q.met === !!G.meta.forge.made[q.key], 'met flag of ' + q.key);
+    }
     enter('title'); frames(240);
   }
   G.last.rec = null; G.last.made = null; G.last.firstWin = false; G.last.unlocks = []; G.last.nudge = '';
   enter('victory'); frames(10); tap(5, 5); ok(!left(), 'victory: first tap fast-forwards'); frames(20); ok(!btn('AGAIN'), 'victory: too early to leave');
-  frames(90); tapBtn('TITLE'); ok(lastGo() && lastGo().name === 'title', 'later win -> title');
+  frames(110); tapBtn('TITLE'); ok(lastGo() && lastGo().name === 'title', 'later win -> title');
+  // how long until AGAIN: 12 unlocks untouched, and hurried; taps from the first frame on never skip the landing
+  for (const taps of [false, true]) {
+    G.last.unlocks = R.Run.UNLOCKS.slice(0, 12); rec.sfx.length = 0;
+    enter('victory'); let n = 1;
+    while (!btn('AGAIN') && n < 900) { if (taps) { down(90, 30); up(90, 30); } step(); n++; }
+    ok(n / 60 <= (taps ? 3 : 5.5), 'AGAIN after ' + (n / 60).toFixed(1) + ' s' + (taps ? ' of tapping' : ''));
+    ok(!left() && rec.sfx.includes('final_blow') && rec.sfx.includes('bell'), 'the landing must play before AGAIN');
+    frames(100); ok(rec.sfx.filter(s => s === 'unlock').length === 12, 'all 12 unlocks fall in within 1.7 s of AGAIN');
+    console.log('victory: AGAIN after ' + (n / 60).toFixed(2) + ' s' + (taps ? ', tapping' : ''));
+  }
   G.last.firstWin = true; G.last.unlocks = plainUnlocks(['win_3']);
   enter('victory'); fuzz(900, 12); frames(200); if (!left()) tapBtn('AGAIN');
-  ok(lastGo() && lastGo().name === 'credits', 'victory (fuzz) -> credits');
+  ok(G.exit === 'startFlow' || lastGo() && lastGo().name === 'credits', 'victory (fuzz) -> the next run or the credits');
 }
 
 function sCredits() {
@@ -627,7 +645,7 @@ function sUnlocks() {
 
 // ---------------------------------------------------------------------------------------------- run
 const SCEN = [['title', sTitle], ['relic', sRelic], ['bonfire', sBonfire], ['dossier', sDossier], ['death', sDeath], ['victory', sVictory], ['credits', sCredits], ['settings', sSettings], ['unlocks', sUnlocks]];
-const files = ['_common.js', '_forge.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
+const files = ['_after.js', '_common.js', '_forge.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
 E = R.Engine = mkEngine(320, 0, 0);
 for (const f of files) require(p.join(src, 'scenes', f));
 {                                                                  // cards are panels too, for the text-fits check

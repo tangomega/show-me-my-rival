@@ -4,21 +4,25 @@
 
   var E, G, K, S = null;
   var GROUPS = [['boon', 'BOONS'], ['relic', 'RELICS'], ['mask', 'MASKS'], ['arena', 'ARENAS']];
-  var ROW_H = 26, DET_H = 58, CELL_H = 13, CELL_X = 34, CELL_W = 23;
+  var ROW_H = 26, DET_H = 60, CELL_H = 13, CELL_X = 34, CELL_W = 23;
 
   function build() {
     var U = (R.Run && R.Run.UNLOCKS) || [], un = (G.meta && G.meta.unlocked) || {}, gi, i, n, got, all = 0, have = 0, head, o;
     S.rows.length = 0; S.contentH = 2;
     // the Rivals you made: one cell each, a row per body and a column per temper
-    var F = R.Run.repairMeta(G.meta).forge, TF = R.Text.forge, keys = R.Forge.BODIES.length * R.Forge.TEMPERS.length, j, key, e, ids, w;
+    var F = R.Run.repairMeta(G.meta).forge, TF = R.Text.forge, keys = R.Forge.BODIES.length * R.Forge.TEMPERS.length, j, key, e, ids, w, tag;
+    var last = G.last && G.last.rec, goal = last ? R.SceneAfter.near(last, G.meta) : null, mine = F.last && F.last.done ? F.last.key : null;
+    goal = goal && !goal.met ? goal.key : null;
     head = { t: 'head', y: S.contentH, h: 18, text: TF.gallery, count: Object.keys(F.made).length + ' / ' + keys };
     S.rows.push(head); S.contentH += 18;
     for (i = 0; i < R.Forge.BODIES.length; i++) {
       o = { t: 'rivals', y: S.contentH, h: CELL_H, body: R.Forge.BODIES[i], cells: [] };
       for (j = 0; j < R.Forge.TEMPERS.length; j++) {
         key = o.body + '.' + R.Forge.TEMPERS[j]; e = F.made[key] || null;
-        o.cells.push({ key: key, met: !!e, won: e ? e.won : 0, open: !!e, name: TF.name(key), note: e ? (e.won ? 'BEATEN ' + e.won : 'UNBEATEN') : S.unmet, typeCol: e && e.won ? 21 : 19,
-          descLines: K.wrap(TF.made(key), 160, 2), howLines: K.wrap(e ? TF.why(key) : TF.how(key), 160, 3) });
+        tag = key === goal ? TF.nearHead(1) : key === mine ? TF.lastMade : '';
+        o.cells.push({ key: key, met: !!e, won: e ? e.won : 0, open: !!e, goal: key === goal, last: key === mine, tag: tag, name: TF.name(key), note: e ? (e.won ? 'BEATEN ' + e.won : TF.unbeaten) : S.unmet, typeCol: e && e.won ? 21 : 19,
+          descLines: K.wrap(TF.made(key), 160, 2), howLines: e ? K.wrap(TF.why(key), 160, 3) : K.wrap(TF.steerBody(key), 160, 1).concat(K.wrap(TF.steerTemper(key), 160, 2)) });
+        if (S.sel < 0 && key === (goal || mine)) { S.sel = S.rows.length; S.cell = j; }        // opens on the one to hunt
       }
       S.rows.push(o); S.contentH += CELL_H;
     }
@@ -94,7 +98,8 @@
     for (i = 0; i < r.cells.length; i++) {
       c = r.cells[i]; x = CELL_X + i * CELL_W;
       if (sel && i === S.cell) { g.fillStyle = K.hex(25); g.fillRect(x + 4, y, 14, 13); }
-      if (!c.met) { g.fillStyle = K.hex(4); g.fillRect(x + 10, y + 6, 2, 2); continue; }
+      if (c.goal && (S.clock * 2.5 & 1) === 0) { g.fillStyle = K.hex(22); g.fillRect(x + 4, y, 14, 13); g.fillStyle = K.hex(2); g.fillRect(x + 5, y + 1, 12, 11); }
+      if (!c.met) { R.SceneAfter.shade(g, x + 5, y + 1, sel && i === S.cell || c.goal ? 6 : 4, 2); continue; }
       g.fillStyle = K.hex(1); g.fillRect(x + 5, y + 1, 12, 11);
       g.fillStyle = K.hex(c.won ? 11 : 5); g.fillRect(x + 6, y + 2, 10, 7); g.fillRect(x + 8, y + 9, 6, 2);
       if (!c.won) { g.fillStyle = K.hex(2); g.fillRect(x + 7, y + 3, 8, 5); g.fillRect(x + 9, y + 8, 4, 2); }
@@ -137,8 +142,9 @@
       for (i = 0; i < S.hint.length; i++) R.Font.draw(g, S.hint[i], 90, S.detY + 20 + i * 9, 7, K.C);
       return;
     }
-    R.Font.draw(g, r.open || r.met === false ? r.name : '? ? ?', 10, y, r.open ? 10 : 6);
+    R.Font.draw(g, r.open || r.met === false ? r.name : '? ? ?', 10, y, r.open ? 10 : 12);
     R.Font.draw(g, r.note, 170, r.met === undefined ? y : S.detY + DET_H - 11, r.open ? r.typeCol : 18, K.RT);
+    if (r.tag) R.Font.draw(g, r.tag, 10, S.detY + DET_H - 11, 21);
     y += 11;
     lines = r.open ? r.descLines : r.howLines;
     for (i = 0; i < lines.length && i < 3; i++) { R.Font.draw(g, lines[i], 10, y, r.open ? 10 : 8); y += 9; }
