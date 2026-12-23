@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - the four places of the seventh fight (SEVENTH.md 3). Loads after backgrounds.js.
 //
 //   R.Art.arena7(g, act, t, cam, o)     back layers     R.Art.arena7fg(g, act, t, cam, o)   front layers
-//     act  1 the altar, 2 the roof, 3 behind the screen, 4 the still water.  t = seconds.
+//     act  1 the altar, 2 the roof, 3 behind the screen, 4 the still water; 5 to 7 are in arena7b.js.  t = seconds.
 //     cam  { x, y } world offset in px (x about -150..150, y about -30..30). z is left to the caller (scale g).
 //     o    { floorY, k:0..1, flash:0..1, souls:0..66 (24; from 12 up some stand in the foreground), w:180, left:0, top:0, bottom:floorY+44 }
 //   R.Art.arena7ripple(x, y, power)     a footfall: x = world px, y = px below the floor line, power 0..1.5
@@ -151,10 +151,10 @@
         n=act===2?9:5;
         for (j=0; j<n; j++) {
           an=(j+0.5)/n*2-1; rad=a/life;
-          dot(g,act===2?(j&1?28:7):act===3?8:6,sx+an*(4+r.p*13)*rad+an*3,
-            sy-(act===1?2:9)*r.p*(1-an*an*0.7)*sin(rad*Math.PI)-1,act===1&&rad<0.5?2:1);
+          dot(g,act===2?(j&1?28:7):act===3?8:act===6?13:act===7?27:6,sx+an*(4+r.p*13)*rad+an*3,
+            sy-(act===1?2:9)*r.p*(1-an*an*0.7)*sin(rad*Math.PI)-1,(act===1||act===5)&&rad<0.5?2:1);
         }
-        if (act!==1) ring(g,sx,sy+1,2+a/life*9*r.p,1+a/life*2,2,act===2?27:5,0);
+        if (act!==1&&act!==5&&act!==6) ring(g,sx,sy+1,2+a/life*9*r.p,1+a/life*2,2,act===2||act===7?27:5,0);
       }
     }
   }
@@ -981,19 +981,21 @@
   function d2(g,c,x,y,f) { dot(g,c,x,y,f===1?1:2,f===3?2:1); if (f===2) dot(g,c,x+1,y+1,1); }
 
   // ---- public ----------------------------------------------------------------------------------
-  var O={ floorY:0,k:0,flash:0,souls:24,w:180,left:0,top:0,bottom:0 };
+  var O={ floorY:0,k:0,flash:0,souls:24,w:180,left:0,top:0,bottom:0,swing:null,hand:null,strings:null,tilt:0,reflect:null };
   function opts(o) {
     o=o||O;
     O.floorY=o.floorY>0?rd(o.floorY):172; O.k=cl(+o.k||0); O.flash=cl(+o.flash||0);
     O.souls=o.souls===undefined||o.souls===null?24:max(0,min(66,o.souls|0));
+    O.swing=typeof o.swing==='number'?max(-1,min(1,o.swing)):null; O.hand=o.hand||null; O.strings=o.strings||null; O.tilt=+o.tilt||0; O.reflect=o.reflect||null;
     O.w=o.w>0?o.w:180; O.left=o.left||0; O.top=o.top||0; O.bottom=o.bottom>0?o.bottom:O.floorY+44;
     return O;
   }
   var BUILD=[null,build1,build2,build3,build4],DRAW=[null,draw1,draw2,draw3,draw4],FRONT=[null,front1,front2,front3,front4];
-  function built(act) { return act===1?A1:act===2?A2:act===3?A3:A4; }
+  var BUILT={},PREP={};      // ids from arena7b.js that are baked
+  function built(act) { return act===1?A1:act===2?A2:act===3?A3:act===4?A4:BUILT[act]; }
   function run(g,act,t,cam,o,front) {
     var cx=cam&&cam.x||0,fy;
-    act=act>=1&&act<=4?act|0:1; o=opts(o); t=t>0?t:0;
+    act=DRAW[act|0]?act|0:1; o=opts(o); t=t>0?t:0;
     fy=o.floorY-rd(cam&&cam.y||0);
     if (!built(act)) BUILD[act]();
     g.save();
@@ -1010,9 +1012,10 @@
   }
   function prep(act) {
     var i;
-    if (typeof document==='undefined') return;
+    if (typeof document==='undefined'||!BUILD[act]) return;
     if (!built(act)) BUILD[act]();
-    if (!rainCv) buildRain();
+    if (PREP[act]) PREP[act]();
+    if (act<5&&!rainCv) buildRain();
     if (act===1) for (i=0; i<5; i++) A1.gl[i]=A1.gl[i]||glass(i);
     if (act===4) for (i=0; i<ST; i++) A4.sky[i]=A4.sky[i]||sky4(i);
   }
@@ -1022,6 +1025,9 @@
   R.Art.arena7fg=function (g,act,t,cam,o) { run(g,act,t,cam,o,true); };
   R.Art.arena7ripple=ripple;
   R.Art.arena7prep=prep;
+  // for arena7b.js: the tables it registers into, and the brushes both files paint with
+  R.Art._a7={ BUILD:BUILD,DRAW:DRAW,FRONT:FRONT,BUILT:BUILT,PREP:PREP,opts:opts,h32:h32,rnd:rnd,dth:dth,cl:cl,mod:mod,rampAt:rampAt,lay:lay,px:px,at:at,box:box,each:each,
+    disc:disc,line:line,poly:poly,rim:rim,done:done,put:put,shear:shear,floorLay:floorLay,chain:chain,textImg:textImg,stamp:stamp,fbm:fbm,dot:dot };
   R.Art.inits=R.Art.inits||[];
   R.Art.inits.push(function () { prep(1); });
 })(globalThis.RIVAL=globalThis.RIVAL||{});

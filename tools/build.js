@@ -25,7 +25,7 @@ for (let i = 0; i < argv.length; i++) {
 // Build order is the contract in INTERFACES.md.
 const ORDER = [
   'core/rng.js', 'core/save.js',
-  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/ui.js', 'art/fx.js',
+  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/arena7b.js', 'art/ui.js', 'art/fx.js',
   'audio/audio.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js',
   'ai/brain.js',

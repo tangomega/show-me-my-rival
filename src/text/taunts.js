@@ -605,7 +605,9 @@
     ],
 
     // ---------------------------------------------------------------- the seventh fight (SEVENTH.md)
-    // He loses the jokes act by act: I formal, II breathless, III talking past the screen, IV nearly silent.
+    // Pools with a number are keyed by movement id (altar.act), not by position: the order of the middle movements varies,
+    // so no line may say what came before it or what comes next. Each movement has its voice: 1 formal, 2 breathless,
+    // 3 talking past the screen, 4 nearly silent, 5 solemn, counting, 6 a showman, odious, 7 quiet and polite.
     // Short on purpose: these are heard mid-swing. Any line here may be met on a first run with no deaths,
     // except seventh_mem_*, seventh_closed_*, seventh_false_again and seventh_law_*.
 
@@ -620,17 +622,17 @@
       "Mind the top step. Everyone trips on it.",
       "You look well. I'll see to that."
     ],
-    // Act II begins: through the rose window, onto the roof.
-    seventh_p2: [
-      "That window took a century. Worth it!",
-      "You broke my face. I feel marvelous.",
-      "Get up. Get up, it's only glass.",
+    // Movement 2, the Storm: he goes through the back wall, onto the roof.
+    seventh_m2: [
+      "That wall took a century. Worth it!",
+      "Mind the hole. I made it in a hurry!",
+      "Get up. Get up, it's only plaster.",
       "Rain! I'd forgotten it was cold.",
       "Three at a time now. Keep up.",
       "Faster! I've been polite for so long."
     ],
-    // Act III begins: behind the victory screen.
-    seventh_p3: [
+    // Movement 3, the Thief: behind the victory screen.
+    seventh_m3: [
       "Closer. I meant the one holding you.",
       "I can see your hand from here.",
       "Those buttons were a loan.",
@@ -638,14 +640,223 @@
       "You'd have put me down and gone to bed.",
       "It's quiet out where you are. Isn't it."
     ],
-    // Act IV begins: under the mask is the player.
-    seventh_p4: [
+    // Movement 4, the Still Water: under the mask is the player.
+    seventh_m4: [
       "Oh. It's you.",
       "This is all there was under it.",
       "My hand is shaking. Don't be kind.",
       "{runs} of you came to watch.",
       "Slowly. I've nothing planned after this.",
       "You go first. I can't."
+    ],
+    // Movement 5, the Toll: the bell knocks the words off the screen.
+    seventh_m5: [
+      "After one, I stop warning you.",
+      "Three, then two, then one, then one of us.",
+      "It knocked the words down. Let them lie.",
+      "That bell is for one of us.",
+      "Kneel or don't. It counts either way.",
+      "The rope is worn where I hold it."
+    ],
+    // Movement 6, the Wager: the buttons hang on strings, and his hand presses one.
+    seventh_m6: [
+      "I've bet the lot on you being you!",
+      "Don't look at the strings! What strings?",
+      "Your thumb has a tell, darling!",
+      "Give them a hand! Not that one, it's mine.",
+      "Smile! You're the main act and the prize!",
+      "Step up, step up! Lose something nice!"
+    ],
+    // Movement 7, the Late Mirror: behind the title screen, a reflection that plays your last move.
+    seventh_m7: [
+      "Good evening. There are two of you now.",
+      "It asked me how you usually begin.",
+      "Please don't wave at it.",
+      "It does what you did. Do be careful.",
+      "I've asked it not to blink.",
+      "It's very polite. It waits for you to finish."
+    ],
+    // The wheel rises (movement 1). _S/_G/_F: most blades are that blow. _even: no blow has most of them.
+    seventh_arm: [
+      "Six ways you killed me. I brought them.",
+      "Look up. That's your handwriting.",
+      "Six blades. You'll know your own work.",
+      "I died six times tonight. I saved the parts.",
+      "Count them. You were there for all six.",
+      "These were in me. I had them cleaned."
+    ],
+    seventh_arm_S: [
+      "Red, mostly. You have a favorite.",
+      "Your Strike killed me until it couldn't.",
+      "I've been cut so often I have seams.",
+      "Your sword is in a rut. I live there now."
+    ],
+    seventh_arm_G: [
+      "You killed me by standing still. Rude.",
+      "Most of these are my own swings.",
+      "Blue, mostly. I kept running at walls.",
+      "I've stopped tripping over your Guard."
+    ],
+    seventh_arm_F: [
+      "Violet, mostly. You lied me to death.",
+      "I fell for it. And then for it. And then.",
+      "I know which wrist you lie with.",
+      "I was looking elsewhere for most of these."
+    ],
+    seventh_arm_even: [
+      "No favorite? I had to learn everything.",
+      "A bit of each. You've ruined my evening.",
+      "You killed me like you were tasting wines.",
+      "Couldn't settle on one? I'm almost touched."
+    ],
+    // He lost an exchange: the wheel turns one blade.
+    seventh_turn: [
+      "You hit me. I changed my mind.",
+      "Next, please.",
+      "That one's spent. I have five more.",
+      "I turn the other cheek. It's sharper.",
+      "Mind the wheel. It pinches.",
+      "Do that again and see who's here.",
+      "Good. Now I'm somebody else.",
+      "Hear the clank? That's me learning."
+    ],
+    // The blow on the top blade: it does little.
+    seventh_resist: [
+      "I've died of that. It bored me.",
+      "That worked better downstairs.",
+      "Was that you, or a draft?",
+      "You're hitting the scar. It doesn't mind.",
+      "I barely creased.",
+      "You killed me with that already.",
+      "I have a blade for that. Look up.",
+      "You had that one framed, didn't you."
+    ],
+    seventh_resist_S: [
+      "You cut where I'm already cut.",
+      "A Strike. I wore the thick coat.",
+      "Your Strike knows the way. So do I."
+    ],
+    seventh_resist_G: [
+      "That parry tripped me once. I bought shoes.",
+      "I saw the wall coming. I slowed down.",
+      "Your Guard again. I came in softly."
+    ],
+    seventh_resist_F: [
+      "Half of that was real. I felt that half.",
+      "We've met, your Feint and I.",
+      "I saw the lie. I let it in to get warm."
+    ],
+    // A blow that is nowhere on the wheel: it hurts more.
+    seventh_unlearned: [
+      "Where were you keeping that?",
+      "I've died six times. Not once of that.",
+      "That isn't on my wheel.",
+      "No scar there. Well. One now.",
+      "Six duels and you never mentioned it.",
+      "Nobody told me about that one."
+    ],
+    // The Toll. _3/_2/_1: the count. _hit: the player loses the exchange on 0. _miss: the player wins it.
+    // hold: a clash, so the count does not move.
+    seventh_toll_3: [
+      "Three.",
+      "Three. Breathe.",
+      "Three. It's early."
+    ],
+    seventh_toll_2: [
+      "Two.",
+      "Two. It's leaning.",
+      "Two. Come closer."
+    ],
+    seventh_toll_1: [
+      "One.",
+      "One. Look while you can.",
+      "One. Say something."
+    ],
+    seventh_toll_hit: [
+      "That was the hour.",
+      "You heard it coming. Everyone does.",
+      "Now you're counted.",
+      "The bell fell first. I followed it down.",
+      "It rang through you."
+    ],
+    seventh_toll_miss: [
+      "It rang for me.",
+      "I counted wrong.",
+      "I pulled the rope. It came down on me.",
+      "So that's how loud it is.",
+      "I should have stood further off."
+    ],
+    seventh_hold: [
+      "Hold it. Hold it there.",
+      "Not yet, then.",
+      "The bell is waiting on us.",
+      "Hush. We've stopped the hour."
+    ],
+    // The Wager. bet_<move>: he bets the player repeats it. _up: it was repeated, the stake rises.
+    // _won: the player lost with that move. _lost: the player won with another.
+    seventh_bet_S: [
+      "Another Strike! My money's on Strike!",
+      "One more Strike, for the cheap seats!",
+      "You've got the Strike face on! I'm in!",
+      "I'll put the altar on another Strike!"
+    ],
+    seventh_bet_G: [
+      "Another Guard! They can't help it, folks!",
+      "Hide again, friend. I've got money on it!",
+      "Up goes the Guard! Who'll give me odds?",
+      "My coat says you Guard. It's a good coat!"
+    ],
+    seventh_bet_F: [
+      "Fool me twice! I've got money on it!",
+      "Another Feint! It's basically a signature!",
+      "Once more with the wiggle!",
+      "You'll Feint. You're dying to. Feint!"
+    ],
+    seventh_bet_up: [
+      "You did it! Oh, you did it! Raise it!",
+      "Higher! They love you! I love you!",
+      "More on the table! Bless this thumb!",
+      "Somebody stop them! Don't you dare!",
+      "Ooh, it's getting heavy. Feel that?"
+    ],
+    seventh_bet_won: [
+      "Thank you! Tip your executioner!",
+      "You're my favorite customer!",
+      "Collecting! Mind your fingers!",
+      "I'd frame that, but I've spent it!",
+      "Never change! I've got a mortgage!",
+      "And they said you had no pattern!"
+    ],
+    seventh_bet_lost: [
+      "Fixed! Who fixed it? I fixed it!",
+      "Best of three! Best of nine!",
+      "That's my good coat you're winning!",
+      "I know a man who has your money.",
+      "Ow! The house does not enjoy this!",
+      "Who told you to have a second idea?"
+    ],
+    // The Late Mirror. _win: the reflection cuts him. _lose: he cuts it, and the player bleeds.
+    seventh_late_win: [
+      "Excuse me. One of you has cut me.",
+      "It caught me. It looked pleased.",
+      "I was watching you. My mistake.",
+      "It didn't breathe before it did that.",
+      "That was the other one. Well done, both.",
+      "You'd finished. It hadn't."
+    ],
+    seventh_late_lose: [
+      "I'm sorry. I was aiming at it.",
+      "You left it standing there for me.",
+      "It made your mistake after you did.",
+      "It reached for you just then.",
+      "It bled. That's yours, I think.",
+      "Be kinder to it. It learned from you."
+    ],
+    seventh_false_title: [
+      "There is no menu. I'm sorry.",
+      "I've been holding this pose for you.",
+      "You haven't left. Please, sit.",
+      "Please don't tap my face."
     ],
     // Act I, when the last seventh fight ended a certain way. S: he is furious. G: he bows.
     // F: the player wears the mask; he comes up the steps in the player's body.
@@ -836,11 +1047,11 @@
       "Keep it on. I'll know you.",
       "It's cold on the stairs. I'll hurry."
     ],
-    // The player dies in act 1..4.
+    // The player dies in movement 1..7 (movement id, not position).
     seventh_death_1: [
       "You died on the good carpet.",
       "And I'd only just taken off my gloves.",
-      "There's a lovely window next. You missed it.",
+      "There were three more of me upstairs.",
       "Leave the sword. You'll want it back."
     ],
     seventh_death_2: [
@@ -860,6 +1071,24 @@
       "No. Not here.",
       "I thought you had me.",
       "You'll come back. Won't you."
+    ],
+    seventh_death_5: [
+      "None. That's the number after one.",
+      "I'll stop the bell with my hand.",
+      "It will ring a while without you.",
+      "That was the last of them."
+    ],
+    seventh_death_6: [
+      "That's the show! Mind the body!",
+      "I'd like to thank your thumb!",
+      "Don't clap! They were good. Clap a little!",
+      "Same time tomorrow? I've sold your seat!"
+    ],
+    seventh_death_7: [
+      "Please lie still. It's copying you.",
+      "It fell a moment after you did.",
+      "The other one is still standing.",
+      "I'll see it out. You may stay."
     ],
     // The false ending. _1: the line he "dies" on, the first time ever; it must not wink.
     seventh_false_1: [
@@ -950,6 +1179,11 @@
       "You may go now. You won't."
     ]
   };
+
+  // The old names (by act) of the movement entry lines: the same arrays.
+  taunts.seventh_p2 = taunts.seventh_m2;
+  taunts.seventh_p3 = taunts.seventh_m3;
+  taunts.seventh_p4 = taunts.seventh_m4;
 
   // The scripted first duel (DESIGN.md section 17), keyed by beat.
   var tutorial = {

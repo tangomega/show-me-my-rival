@@ -23,7 +23,7 @@ const SIM_PATH = path.join(__dirname, 'sim.js');
 const SIM = require(SIM_PATH);                        // module mode: runs nothing; loads the pure modules
 const R = globalThis.RIVAL;
 const SAMPLE = SIM.SAMPLE;
-const MAIN_BOTS = ['reader', 'adaptive', 'mixer', 'uniform', 'habit'];
+const MAIN_BOTS = ['planner', 'reader', 'adaptive', 'mixer', 'uniform', 'habit'];
 
 function fail(msg) { console.error('sim_tables: ' + msg); process.exit(1); }
 function parse(argv) {
@@ -140,6 +140,7 @@ function phaseTables(docs, a, stake, L) {
   a.faces.forEach(function (face) {
     const def = R.Run.BOSSES.filter(function (b) { return b.id === face; })[0];
     const res = docs[face + '/' + stake].results[face];
+    const PLACE = ['The Altar', 'first middle', 'second middle', 'Still Water'];
     L.push('**' + def.name + '** (`' + face + '`, stake ' + stake + ')');
     L.push('');
     L.push('| bot | phase | exploit | arrive | win % | ±SE | turns | ≤2 dec % | ≤2 t % | clash % | 7+ % | rupt % | lock % | bored | truth % (shown) |');
@@ -149,7 +150,7 @@ function phaseTables(docs, a, stake, L) {
       if (!B) return;
       for (let k = 1; k <= def.phases.length; k++) {
         const g = B.phase[String(k)], ex = SIM.phaseCfg(face, stake, k).exploit;
-        const head = [b, k + ' ' + def.phases[k - 1].name, ex, g.n];
+        const head = [b, k + ' ' + PLACE[k - 1], ex, g.n];
         if (g.n < SAMPLE.pooledArrivals) { L.push('| ' + head.concat([INS, '', '', '', '', '', '', '', '', '', '']).join(' | ') + ' |'); continue; }
         const sp = spread(B.perChain.map(function (c) { return [c.phase[String(k)].w, c.phase[String(k)].n]; }));
         const turns = quantileOf(g.hist, 0.1) + '/' + quantileOf(g.hist, 0.5) + '/' + quantileOf(g.hist, 0.9) + ' (' + f2(g.turns / g.n) + ')';
@@ -171,6 +172,20 @@ function phaseTables(docs, a, stake, L) {
         .concat(LW.map(function (l) { const x = B.law[l]; return x ? pc(x.w, x.n) + ' (' + x.n + ')' : 'n/a'; })).join(' | ') + ' |');
     });
     L.push('');
+    // what the seventh fight was made of
+    const MV = R.Run.MOVEMENTS.filter(Boolean), have = MAIN_BOTS.filter(function (b) { return res[b] && res[b].final.a >= SAMPLE.pooledArrivals; });
+    const cell = function (x) { return !x || !x.n ? 'n/a' : pc(x.w, x.n) + ' (' + x.n + ')'; };
+    const table = function (title, key, rows) {
+      if (!rows.length || !have.length) return;
+      L.push('| ' + title + ' | ' + have.join(' | ') + ' |');
+      L.push('|---|' + have.map(function () { return '---|'; }).join(''));
+      rows.forEach(function (r) { L.push('| ' + r[1] + ' | ' + have.map(function (b) { return cell(res[b][key][r[0]]); }).join(' | ') + ' |'); });
+      L.push('');
+    };
+    const keys = function (key) { const o = {}; have.forEach(function (b) { Object.keys(res[b][key] || {}).forEach(function (k) { o[k] = 1; }); }); return Object.keys(o).sort(); };
+    table('movement won % (n)', 'mvt', MV.map(function (m) { return [String(m.act), m.act + ' ' + m.name]; }));
+    table('fight won %, by middle movements (n)', 'form', keys('form').map(function (k) { return [k, k]; }));
+    table('fight won %, by opening (n)', 'lead', keys('lead').map(function (k) { return [k, k]; }));
   });
 }
 
