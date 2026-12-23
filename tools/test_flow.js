@@ -20,7 +20,7 @@
 //   fixtures   every golden save in tools/fixtures/ (written by older builds) boots and resumes in the current one:
 //              the same stage, duel, phase and turn, the same commit where one was pending, no turn start applied
 //              twice, the tutorial, a four-card bonfire, a save between final-duel phases; plus the V1 rebuild, the
-//              run.req park, the unknown-face redraw, the shadow high-water keys, an empty store and memory-only storage
+//              run.req park, the unknown-face repair, stored candle progress, an empty store and memory-only storage
 //   stale      two pages on one storage: the tab that did not save last writes nothing and reloads from storage; an
 //              idle tab writes nothing; garbage generations; a save cleared elsewhere
 //   sealtrace  opt-in: per-seal trace of the commit and G.rng draw counts; prints "SEALTRACE <sha256>"
@@ -95,7 +95,7 @@ function mulberry(seed) {
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
 const ORDER_B = ['art/fx.js', 'audio/audio.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/run.js', 'core/engine.js'];
+  'game/boons.js', 'game/combat.js', 'game/forge.js', 'game/run.js', 'core/engine.js'];
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -465,7 +465,7 @@ function makePage(store, view, opt) {
 // Pure-module oracle (never touched by a page): used to predict what one beginTurn does to a saved duel.
 const oracle = (function () {
   const ctx = vm.createContext({});
-  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js']) script(f).runInContext(ctx);
+  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/forge.js', 'game/run.js']) script(f).runInContext(ctx);
   const R = vm.runInContext('RIVAL', ctx);
   return { R, json: vm.runInContext('(function (s) { return JSON.parse(s); })', ctx) };
 })();
@@ -599,7 +599,7 @@ function makeMonitor(store) {
     exp: null, runKey: undefined, turns: 0, duelN: 0, phase: 1, commit: null, inputOpen: false, pendingStr: null,
     offers: {}, bonfireHp: {}, after: null, phase2Hp: null, lastDuelHp: 0, sig: '', sigAt: 0, simSec: 0, runStartSec: 0,
     count: { runs: 0, deaths: 0, wins: 0, abandons: 0, turns: 0, bonfires: 0, fourCard: 0, phase2: 0, credits: 0, midTurnReloads: 0, midTurnVerified: 0,
-      betweenTurnVerified: 0, bonfireReloadVerified: 0, lethalReloads: 0, transformReloads: 0, relicRuns: 0, stakeRuns: 0, earlyCalls: 0, laterPhases: 0, faceRuns: 0, tutorialTurns: 0, calledShots: 0, activesUsed: 0, persistedEqual: 0 },
+      betweenTurnVerified: 0, bonfireReloadVerified: 0, lethalReloads: 0, transformReloads: 0, relicRuns: 0, laterPhases: 0, faceRuns: 0, tutorialTurns: 0, calledShots: 0, activesUsed: 0, persistedEqual: 0 },
     trust: true                                                     // false while storage is failing (nothing survives a reload)
   };
   const J = JSON.stringify;
@@ -656,11 +656,8 @@ function makeMonitor(store) {
         mon.exp.runs++; mon.count.runs++; mon.runStartSec = mon.simSec;
         ok(run.duelN === 1 && run.stats.turns === 0 && run.stage === 'duel', 'a new run must start at duel 1, turn 0');
         if (run.relicId) mon.count.relicRuns++;
-        if (run.stake > 0) mon.count.stakeRuns++;
-        if (run.boss && run.boss !== 'unmasked') mon.count.faceRuns++;
-        ok(R.Run.BOSSES.findIndex(b => b.id === run.boss) < G.meta.bosses.max, () => 'the run drew a face that was not earned: ' + run.boss);
-        ok(run.stake >= 0 && run.stake <= 7 && run.stake <= G.meta.vigil.max, () => 'run stake ' + run.stake + ' beyond the earned lights ' + G.meta.vigil.max);
-        ok((run.stake >= 4) === !!run.rivalHead, () => 'The Empty Hand: stake ' + run.stake + ' but head boon ' + run.rivalHead);
+        ok(run.boss === null, () => 'a new run already has a face: ' + run.boss);
+        ok(!('stake' in run) && !('rivalHead' in run), 'a new run must hold no stake and no head boon');
       }
       mon.runKey = key; mon.turns = 0; mon.duelN = key ? 1 : 0; mon.phase = 1; mon.commit = null; mon.inputOpen = false; mon.after = null; mon.phase2Hp = null;
     }
@@ -679,14 +676,14 @@ function makeMonitor(store) {
       return;
     }
     ok(run.duelN >= mon.duelN && run.duelN <= 7, () => 'duelN regressed or overflowed: ' + mon.duelN + ' -> ' + run.duelN);
-    if (run.duelN > mon.duelN) { ok(run.duelN === mon.duelN + 1, 'duelN skipped'); mon.duelN = run.duelN; mon.phase = 1; mon.phase2Hp = null; }
+    if (run.duelN > mon.duelN) { ok(run.duelN === mon.duelN + 1, 'duelN skipped'); if (run.duelN === 7 && run.boss && run.boss !== 'unmasked') mon.count.faceRuns++; mon.duelN = run.duelN; mon.phase = 1; mon.phase2Hp = null; }
     ok(!(run.phase < mon.phase && run.duelN === 7), () => 'phase regressed ' + mon.phase + ' -> ' + run.phase + ' @' + E.sceneName + ' (duel turn ' + (d && d.turn) + ', over ' + (d && d.over) + ', duel phase ' + (d && d.phase) + ', stats.turns ' + st.turns + ', last reload: ' + mon.lastReload + ', ' + (mon.simSec - mon.lastReloadAt).toFixed(1) + ' s ago)');
     if (run.duelN === 7 && run.phase > mon.phase) {                // a phase change just happened
       ok(run.phase === mon.phase + 1 && run.phase <= R.Run.phaseCount(run), () => 'phase jumped ' + mon.phase + ' -> ' + run.phase + ' (' + run.boss + ' has ' + R.Run.phaseCount(run) + ')');
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = R.Run.stakeOf(run) >= 5 ? 0 : (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL);
+        const row = R.Run.cfg(run, d), heal = row.heal !== null ? row.heal : R.Run.PHASE2_HEAL;
         mon.phase2Hp = d.p.hp;
         ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
@@ -699,7 +696,7 @@ function makeMonitor(store) {
     const relic = run.pBoons.length && /^relic_/.test(run.pBoons[0]) ? 1 : 0, done = run.stage === 'bonfire' ? run.duelN : run.duelN - 1;
     if (run.stage === 'duel' || run.stage === 'bonfire') {
       ok(run.pBoons.length === relic + (run.stage === 'bonfire' ? done - 1 : done), () => 'player boons ' + run.pBoons.length + ' at duel ' + run.duelN + ' stage ' + run.stage + ' (relic ' + relic + '): a reward was duplicated or lost');
-      ok(run.rBoons.length === done + (run.rivalHead ? 1 : 0), () => 'Rival boons ' + run.rBoons.length + ' after ' + done + ' finished duels (stage ' + run.stage + ')');
+      ok(run.rBoons.length === done, () => 'Rival boons ' + run.rBoons.length + ' after ' + done + ' finished duels (stage ' + run.stage + ')');
       ok(new Set(run.pBoons.concat(run.rBoons)).size === run.pBoons.length + run.rBoons.length, 'a boon is owned twice');
     }
     // ---- turn accounting
@@ -734,7 +731,7 @@ function makeMonitor(store) {
         ok(pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase, 'run.pending is for another turn');
         mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, str: s, reloaded: false };
         if (pend.called) mon.count.calledShots++;
-        if (pend.called && pend.phase === 1) { mon.count.earlyCalls++; ok(run.stake >= 7, () => 'a Called Shot before phase 2 at stake ' + run.stake); }
+        if (pend.called) ok(R.Run.cfg(run, d).calls, () => 'a Called Shot in a fight without that rule: duel ' + d.n + ' phase ' + d.phase);
       }
     }
     const pk = E.sceneName === 'duel' ? R.Scenes.duel.peek() : null;
@@ -941,10 +938,6 @@ function soak() {
       onRunEnd(page) { bytes.push(page.store.lastBytes); },
       onFrame(page) {
         if (page.frameNo === 5) page.E.debug = true;               // the engine's own t/c/w readout
-        // (white box) every other session plays with lights of the Vigil out: earned, then a different count each run
-        const pm = (i & 1) && page.G && !page.G.run ? page.G.meta : null;
-        if (pm && pm.vigil && pm.seenTutorial) { pm.vigil.max = 7; pm.vigil.sel = (pm.memory.runs * 3 + i) % 8; }
-        if (pm && pm.bosses && pm.seenTutorial) pm.bosses.max = page.R.Run.BOSSES.length;      // ... and with every face earned
         if (page.c.listeners !== page.bootListeners) { listenersGrew++; page.bootListeners = page.c.listeners; }
       }
     });
@@ -960,12 +953,11 @@ function soak() {
   ok(listenersGrew === 0, 'event listeners were added after boot (' + listenersGrew + ' times)');
   ok(c.wins > 0 && c.deaths > 0, 'the soak must see both wins and deaths (wins ' + c.wins + ', deaths ' + c.deaths + ')');
   ok(c.phase2 > 0, 'no run reached phase 2');
-  if (only === undefined && RUNS >= 20) ok(c.stakeRuns > 0, 'no run was played with lights of the Vigil out');
   ok(c.midTurnVerified > 0, 'no mid-turn reload was verified');
   ok(c.bonfireReloadVerified > 0, 'no bonfire reload was verified');
   ok(c.lethalReloads > 0 && c.transformReloads > 0, 'no reload after a lethal blow / during the transformation');
   console.log('soak: ' + total.runs + ' runs (' + c.wins + ' wins, ' + c.deaths + ' deaths incl. ' + c.abandons + ' abandoned), ' + c.turns + ' turns, ' + c.bonfires + ' bonfires (' + c.fourCard +
-    ' with 4 cards), ' + c.phase2 + ' phase-2, ' + c.relicRuns + ' relic runs, ' + c.stakeRuns + ' Vigil runs, ' + c.faceRuns + ' runs against a later face (' + c.laterPhases + ' third or fourth phases), ' + c.calledShots + ' called shots (' + c.earlyCalls + ' before phase 2), ' + c.tutorialTurns + ' tutorial turns');
+    ' with 4 cards), ' + c.phase2 + ' phase-2, ' + c.relicRuns + ' relic runs, ' + c.faceRuns + ' runs against a later face (' + c.laterPhases + ' third or fourth phases), ' + c.calledShots + ' called shots, ' + c.tutorialTurns + ' tutorial turns');
   console.log('      ' + total.frames + ' frames, ' + total.reloads + ' reloads: ' + Object.keys(total.kinds).sort().map(k => k + ' ' + total.kinds[k]).join(', '));
   console.log('      verified: mid-turn commit unchanged ' + c.midTurnVerified + '/' + c.midTurnReloads + ' reloads (the rest never resolved that turn before the next reload), between-turn state ' +
     c.betweenTurnVerified + ', bonfire offers ' + c.bonfireReloadVerified + ', stored==live at input ' + c.persistedEqual);
@@ -1083,37 +1075,38 @@ function corruptTests() {
     ['run.duel.intel/tally/begun', o => { if (o.run && o.run.duel) { delete o.run.duel.intel; delete o.run.duel.tally; delete o.run.duel.begun; delete o.run.duel.pendingEvents; } }],
     ['run.finished/runNo/daysAway', o => { if (o.run) { delete o.run.finished; delete o.run.runNo; delete o.run.daysAway; delete o.run.relicId; } }],
     ['v', o => { delete o.v; }],
-    // Every persisted field added since the first release gets a strip (each new field gets one; P1.1 added the last six),
+    // Every persisted field added since the first release gets a strip (each new field gets one),
     // then saves from a newer build: rules this build does not know (the run is parked and survives every save), a
-    // face it does not know (redrawn), shadow high-water keys above its tables (kept), and garbage in each new field.
-    ['meta.vigil', o => { if (o.meta) delete o.meta.vigil; }],
+    // face it does not know (decided again), candle progress and earned faces of older builds (kept as stored), and garbage in each new field.
     ['meta.bosses', o => { if (o.meta) delete o.meta.bosses; }],
-    ['run.stake', o => { if (o.run) delete o.run.stake; }],
     ['run.boss', o => { if (o.run) delete o.run.boss; }],
     ['run.phase', o => { if (o.run) delete o.run.phase; }],
     ['run.req', o => { if (o.run) delete o.run.req; }],
-    ['meta.bosses.hi', o => { if (o.meta && o.meta.bosses) delete o.meta.bosses.hi; }],
-    ['meta.vigil.hi', o => { if (o.meta && o.meta.vigil) delete o.meta.vigil.hi; }],
-    ['meta.vigil.winsX', o => { if (o.meta && o.meta.vigil) delete o.meta.vigil.winsX; }],
+    ['meta.forge', o => { if (o.meta) delete o.meta.forge; }],
+    ['run.scars/pairs/seg/carry', o => { if (o.run) { delete o.run.scars; delete o.run.pairs; delete o.run.seg; delete o.run.carry; } }],
+    ['run.rooms/freeRoad', o => { if (o.run) { delete o.run.rooms; delete o.run.freeRoad; } }],
     ['parked', o => { delete o.parked; }],
     ['newer: run.req=99', o => { if (o.run) o.run.req = 99; }, (res, o) => {
       const sv = res.store.parsed();
       if (o.run) ok(sv && JSON.stringify(sv.parked) === JSON.stringify(o.run), 'a run from newer rules must be parked as stored and survive a whole run of saves');
     }],
     ['newer: unknown run.boss', o => { if (o.run) o.run.boss = 'face_of_a_later_build'; }],
-    ['newer: hi and winsX above the tables', o => {
+    ['older: candles, earned faces and a stake', o => {
+      if (o.run) o.run.stake = 5;
       if (!o.meta) return;
-      const b = o.meta.bosses = o.meta.bosses || {}, v = o.meta.vigil = o.meta.vigil || {};
-      b.hi = 9; b.max = 9; v.hi = 12; v.max = 12;
-      v.wins = (Array.isArray(v.wins) ? v.wins.slice(0, 8) : []).concat([0, 0, 0, 0, 0, 0, 0, 0]).slice(0, 8).concat([3, 1]);
+      const b = o.meta.bosses = o.meta.bosses || {};
+      b.hi = 9; b.max = 9; b.last = 'hours';
+      o.meta.vigil = { max: 12, hi: 12, sel: 7, wins: [4, 1, 0, 0, 0, 0, 0, 0, 3, 1], winsX: { 9: 1 } };
     }, (res, o) => {
       const sv = res.store.parsed(), mt = sv && sv.meta;
-      if (o.meta) ok(mt && mt.bosses.hi === 9 && mt.vigil.hi === 12 && mt.vigil.winsX && mt.vigil.winsX['8'] === 3 && mt.vigil.winsX['9'] === 1 && mt.vigil.wins.length === 8 && mt.vigil.max === 7,
-        () => 'shadow high-water keys were lost or not applied: ' + JSON.stringify(mt && { bosses: mt.bosses, vigil: mt.vigil }));
+      if (o.meta) ok(mt && mt.bosses.hi === 9 && mt.bosses.max === 9 && mt.bosses.last === 'hours' && JSON.stringify(mt.vigil) === JSON.stringify(o.meta.vigil),
+        () => 'candle progress or earned faces were lost: ' + JSON.stringify(mt && { bosses: mt.bosses, vigil: mt.vigil }));
+      ok(!sv || !sv.run || !('stake' in sv.run), 'a stake is still stored on the run');
     }],
     ['garbage: the new fields', o => {
       if (o.run) { o.run.req = 'x'; o.run.phase = 'x'; o.run.boss = 7; }
-      if (o.meta) { o.meta.bosses = Object.assign({}, o.meta.bosses, { hi: 'x' }); o.meta.vigil = Object.assign({}, o.meta.vigil, { hi: {}, winsX: 7 }); }
+      if (o.run) { o.run.scars = 'x'; o.run.pairs = 7; o.run.seg = 'x'; o.run.carry = {}; o.run.stake = 'x'; }
+      if (o.meta) { o.meta.bosses = Object.assign({}, o.meta.bosses, { hi: 'x', wins: 7 }); o.meta.vigil = 7; o.meta.forge = { last: 7, carry: 'x', made: [] }; }
       o.parked = 'x';
     }, (res) => { const sv = res.store.parsed(); ok(sv && sv.parked === 'x', 'a parked value this build cannot read must be kept, never deleted'); }]
   ];
@@ -1516,29 +1509,29 @@ function qCanon(q) {
 }
 const RNG_INV = 0xdc58aa5d;                                         // mulberry32 adds 0x6d2b79f5 per draw: this is its inverse mod 2^32
 const MOVE_LABEL = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
-function veteranSave(stake) {                                       // every unlock, every face earned, the Vigil at `stake`
+function veteranSave() {                                            // every unlock
   const O = oracle.R.Run, meta = O.defaultMeta();
   O.UNLOCKS.forEach(u => { meta.unlocked[u.id] = true; });
-  meta.seenTutorial = true; meta.bosses.max = O.BOSSES.length; meta.vigil.max = O.VIGIL.length; meta.vigil.sel = stake || 0;
+  meta.seenTutorial = true;
   return JSON.stringify({ v: 1, settings: { muted: false, haptics: true, mask: 'porcelain', arena: 'cathedral' }, brain: null, meta, run: null });
 }
 
 // Deterministic driver: one page plays cfg.runs runs to the end. Nothing in it reads time or cosmetic output, and
 // a run's seed never depends on presentation time (the clock is pinned on the title and relic screens, Math.random
 // is the constant 0.5 outside a run), so the gameplay is a function of cfg alone.
-//   cfg = { clock0, runs, veteran?, stake?, face?, pre?:[boon ids], relic?, coin?, noise?, dt?, skips?, view?, qHash? }
-//   face / pre / relic are test-only injection through R.Run.create (the face drawn, boons granted at the start).
+//   cfg = { clock0, runs, veteran?, face?, pre?:[boon ids], relic?, coin?, noise?, dt?, skips?, view?, qHash? }
+//   face / pre / relic are test-only injection through R.Run.create (the face fixed, boons granted at the start).
 // At each input window the bot plays the tutorial's only move, else the move that beats the sealed one on three
 // turns of four and the one it beats on the fourth (falling back to the first legal move); with cfg.coin it throws
 // the Coin of Fools on turn 2 when all three moves are open. hk.onInput(x) sees the window first; hk.stop() ends.
 // Returns { log, frames, page, store, ended }: log = one entry per turn
-//   { run, face, stake, n, ph, t, tut, commit: commitOf(pending), dCommit, dSeal, dWindow, pm, coin[, qHash] }
+//   { run, face, n, ph, t, tut, commit: commitOf(pending), dCommit, dSeal, dWindow, pm, coin[, qHash] }
 // (G.rng draws: dCommit from the last resolve to the frame run.pending appears, dSeal from then until the buttons
 // light, dWindow from then until the resolve) and one per bonfire { run, draft, pick, rival }.
 function drive(cfg, hk) {
   hk = hk || {};
   const store = makeStore();
-  if (cfg.veteran) store.map.set(KEY, veteranSave(cfg.stake));
+  if (cfg.veteran) store.map.set(KEY, veteranSave());
   const saveMs = clock.ms;
   clock.ms = cfg.clock0;
   const noise = mulberry(cfg.noise || 1);
@@ -1557,7 +1550,7 @@ function drive(cfg, hk) {
         const create = R.Run.create;
         R.Run.create = function (meta, o) {
           const oo = Object.assign({}, o);
-          if (cfg.face) { oo.boss = cfg.face; oo.anyBoss = true; }
+          if (cfg.face) oo.boss = cfg.face;
           if (cfg.relic) oo.relicId = cfg.relic;
           const run = create.call(this, meta, oo);
           for (const id of cfg.pre || []) if (run.pBoons.indexOf(id) < 0) run.pBoons.push(id);
@@ -1620,7 +1613,7 @@ function drive(cfg, hk) {
       const kk = runIdx + ':' + d.n + ':' + d.phase + ':' + d.turn;
       if (sealKey !== kk) {                                          // the frame the seal appeared in
         sealKey = kk;
-        sealRec = { run: runIdx, face: run.boss, stake: run.stake, n: d.n, ph: d.phase, t: d.turn, tut: d.n === 1 && !G.meta.seenTutorial && d.turn <= 3, commit: commitOf(pend), dCommit: since() };
+        sealRec = { run: runIdx, face: run.boss, n: d.n, ph: d.phase, t: d.turn, tut: d.n === 1 && !G.meta.seenTutorial && d.turn <= 3, commit: commitOf(pend), dCommit: since() };
         if (cfg.qHash) sealRec.qHash = page.lastQ && page.lastQ.key === d.n + '.' + d.phase + '.' + d.turn ? page.lastQ.hash : null;
       }
     }
@@ -1635,7 +1628,7 @@ function drive(cfg, hk) {
         if (acts.length) { tapB(acts[0]); if (d.intel && d.intel.coin) { open.coin = true; continue; } }
       }
       let want = pk.only;
-      if (!want) { const rm = pend.sealed.move; want = (k++ % 4 === 3) ? R.BEATS[rm] : R.LOSES_TO[rm]; if (lp.indexOf(want) < 0) want = lp[0]; }
+      if (!want) { const rm = pend.sealed.move; want = (k++ % 6 === 5) ? R.BEATS[rm] : R.LOSES_TO[rm]; if (lp.indexOf(want) < 0) want = lp[0]; }
       const b = findBtn(page, MOVE_LABEL[want]);
       if (b) tapB(b);
       continue;
@@ -1750,15 +1743,15 @@ function blindTests() {
   const WANT = ['duels 1-6', 'unmasked:1', 'unmasked:2', 'three_faced:1', 'three_faced:2', 'hours:1', 'hours:2', 'hours:3', 'hours:4',
     'reflection:1', 'reflection:2', 'reflection:3', 'mimic', 'called', 'ledger', 'tally', 'coin stamp'];
   const CFGS = [
-    { name: 'unmasked s7 + Stolen Ledger', clock0: 1.86e12, veteran: true, stake: 7, face: 'unmasked', pre: ['stolen_ledger'] },
-    { name: 'three_faced s0 + Liar\'s Tally', clock0: 1.861e12, veteran: true, stake: 0, face: 'three_faced', pre: ['liars_tally'] },
-    { name: 'hours s0 + Liar\'s Coin', clock0: 1.862e12, veteran: true, stake: 0, face: 'hours', relic: 'relic_liars_coin' },
-    { name: 'reflection s0', clock0: 1.863e12, veteran: true, stake: 0, face: 'reflection' }
+    { name: 'unmasked + Stolen Ledger', clock0: 1.86e12, veteran: true, face: 'unmasked', pre: ['stolen_ledger'] },
+    { name: 'three_faced + Liar\'s Tally', clock0: 1.861e12, veteran: true, face: 'three_faced', pre: ['liars_tally'] },
+    { name: 'hours + Liar\'s Coin', clock0: 1.862e12, veteran: true, face: 'hours', relic: 'relic_liars_coin' },
+    { name: 'reflection', clock0: 1.863e12, veteran: true, face: 'reflection' }
   ];
   const covered = new Set(), samples = [], liveStarts = {};
   for (const c of CFGS) {
     let lastWin = null;
-    drive(c, {
+    drive(Object.assign({ runs: 3 }, c), {
       onInput(x) {
         const R = x.page.R, d = x.d, s = x.pend.sealed;
         const wk = x.run.seed + ':' + x.run.runNo + ':' + d.n + ':' + d.phase, here = x.page.store.raw();
@@ -1962,20 +1955,21 @@ function pauseTapTests() {
 // ============================================================================================== 12. sim-scene commit parity (feel-10 C4)
 // The real duel scene and tools/sim.js fight() must hand brain.commit the same input for the same history. The
 // scene's inputs are recorded (sim.commitInput on the scene's q, before the commit draws), with the run seeds,
-// clocks, relics, stakes, moves (or 'coin'), drafts and finish times; runChain replays them as a script and logs
-// its own. One page per stake, no reloads (boot reseeds G.rng). Faces are drawn naturally from the meta; each
-// face must finish at least one run in its last phase. The Coin of Fools is granted and thrown at stake 0.
+// clocks, relics, moves (or 'coin'), drafts and finish times; runChain replays them as a script and logs its own. No
+// reloads (boot reseeds G.rng). One page lets the fights decide the face, then one page per fixed face; each must
+// finish at least one run in the last phase. The Coin of Fools is granted and thrown on the first page.
 function parityTests() {
   where = 'parity';
   let sim = null;
   try { sim = require(path.join(__dirname, 'sim.js')); } catch (e) { fail('parity: tools/sim.js cannot be required: ' + (e && e.message)); return; }
   if (!sim || typeof sim.runChain !== 'function' || typeof sim.commitInput !== 'function') { fail('parity: tools/sim.js does not export runChain and commitInput'); return; }
   const t = Date.now(), faces = oracle.R.Run.BOSSES.map(b => b.id), MAXR = 12, lines = [];
-  for (const stake of [0, 7]) {
-    where = 'parity:' + (stake ? 'vigil' : 'plain') + '-s' + stake;     // fail() dedupes on where up to its first digit
+  for (const face of [null].concat(faces)) {
+    const nat = face === null;
+    where = 'parity:' + (face || 'decided');
     const rec = { commits: [], runs: [], firstMeta: null, coins: 0 }, covered = {};
     let cur = null, coinNext = false;
-    const cfg = { clock0: 1.88e12 + stake * 1e10, veteran: true, stake, runs: MAXR, skips: true, coin: stake === 0, pre: stake === 0 ? ['coin_of_fools'] : null };
+    const cfg = { clock0: 1.88e12 + (1 + faces.indexOf(face)) * 1e10, veteran: true, face: face || undefined, runs: MAXR, skips: true, coin: nat, pre: nat ? ['coin_of_fools'] : null };
     drive(cfg, {
       beforeBoot(p) {
         const R = p.R;
@@ -1989,7 +1983,7 @@ function parityTests() {
         R.Run.create = function (m, o) {
           if (rec.firstMeta === null) rec.firstMeta = JSON.stringify(m);
           const run = rc.apply(this, arguments);
-          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, stake: o.stake, moves: [], drafts: [], finishNow: null, boss: run.boss, commitStart: rec.commits.length, commitEnd: -1, end: null };
+          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], drafts: [], finishNow: null, boss: run.boss, commitStart: rec.commits.length, commitEnd: -1, end: null };
           rec.runs.push(cur);
           return run;
         };
@@ -2006,19 +2000,19 @@ function parityTests() {
         const rf = R.Run.finish;
         R.Run.finish = function (run, m, now) {
           if (cur && cur.finishNow === null) {
-            cur.finishNow = now; cur.commitEnd = rec.commits.length;
+            cur.boss = run.boss; cur.finishNow = now; cur.commitEnd = rec.commits.length;
             cur.end = { n: run.duelN, phase: run.phase, last: R.Run.phaseCount(run), stage: run.stage };
             if (run.duelN === 7 && run.phase === cur.end.last) covered[run.boss] = true;
           }
           return rf.apply(this, arguments);
         };
       },
-      stop: () => faces.every(f => covered[f]) && rec.runs.length && rec.runs[rec.runs.length - 1].finishNow !== null
+      stop: () => (nat ? Object.keys(covered).length > 0 : covered[face]) && rec.runs.length && rec.runs[rec.runs.length - 1].finishNow !== null
     });
     const fin = rec.runs.filter(r => r.finishNow !== null);
     if (!ok(fin.length > 0 && rec.firstMeta, 'parity: the scene finished no run')) continue;
     fin.forEach(r => ok(r.moves.length === r.commitEnd - r.commitStart, () => 'parity: run with seed ' + r.seed + ' resolved ' + r.moves.length + ' exchanges for ' + (r.commitEnd - r.commitStart) + ' commits'));
-    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, stake: r.stake, relicId: r.relicId, moves: r.moves, drafts: r.drafts })) };
+    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: face || undefined, relicId: r.relicId, moves: r.moves, drafts: r.drafts })) };
     // The sim's own brain is watched too (host realm, restored right after): if the replay throws because it went
     // another way, the commits it made up to there still locate the first difference.
     const HR = globalThis.RIVAL, realCreate = HR && HR.Brain && HR.Brain.create, seen = [];
@@ -2043,9 +2037,9 @@ function parityTests() {
       }
       fail('parity: commit input ' + first + ' (duel ' + a.duel + ' phase ' + a.phase + ' turn ' + a.turn + ') differs in ' + keys.join(', '));
     } else ok(first < 0, () => 'parity: commit input ' + first + ' exists on one side only');
-    for (const f of faces) ok(!!covered[f], () => 'parity coverage: ' + f + ' stake ' + stake + ' never finished a run in its last phase (' + fin.length + ' runs)');
+    ok(nat ? Object.keys(covered).length > 0 : !!covered[face], () => 'parity coverage: ' + (face || 'a decided face') + ' never finished a run in its last phase (' + fin.length + ' runs)');
     const fc = {}; fin.forEach(r => { fc[r.boss] = (fc[r.boss] || 0) + 1; });
-    lines.push('stake ' + stake + ': ' + fin.length + ' runs (' + faces.map(f => f + ' ' + (fc[f] || 0)).join(', ') + '), ' + (first < 0 && sc.length === sm.length ? sc.length + '/' + sm.length + ' identical' : 'MISMATCH at ' + first) +
+    lines.push((face || 'decided') + ': ' + fin.length + ' runs (' + faces.map(f => f + ' ' + (fc[f] || 0)).join(', ') + '), ' + (first < 0 && sc.length === sm.length ? sc.length + '/' + sm.length + ' identical' : 'MISMATCH at ' + first) +
       ', ' + rec.coins + ' coin throws');
   }
   where = 'parity';
@@ -2099,10 +2093,10 @@ function sealTraceTests() {
   where = 'sealtrace';
   const t = Date.now(), O = oracle.R.Run;
   const CFGS = [{ name: 'T1 fresh', clock0: 1.8e12 }];
-  O.BOSSES.forEach((b, i) => [0, 7].forEach(stake => {
-    const coin = (i + stake / 7) % 2 === 1;                          // the coin on half of them, both stakes and every face
-    CFGS.push({ name: b.id + ' s' + stake + (coin ? ' coin' : ''), clock0: 1.81e12 + (i * 2 + stake / 7) * 1e10, veteran: true, stake, face: b.id, pre: coin ? ['coin_of_fools'] : null, coin });
-  }));
+  O.BOSSES.forEach((b, i) => {
+    const coin = i % 2 === 1;                                        // the coin on half of them
+    CFGS.push({ name: b.id + (coin ? ' coin' : ''), clock0: 1.81e12 + i * 2e10, veteran: true, face: b.id, pre: coin ? ['coin_of_fools'] : null, coin });
+  });
   const all = [];
   for (const c of CFGS) {
     where = 'sealtrace:' + c.name;
@@ -2124,7 +2118,7 @@ function sealTraceTests() {
     if (c.coin) ok(turns.some(x => x.coin), 'seal trace ' + c.name + ': the Coin of Fools was never thrown');
     if (face === 'three_faced') ok(turns.some((x, i) => x.n === 7 && x.ph === 3 && cm[i].sealed.tell === cm[i].sealed.move && cm[i].sealed.honest), 'seal trace ' + c.name + ': no turn of the Blank (no stance)');
     if (face === 'reflection') ok(cm.some(x => x.sealed.mode === 'mimic'), 'seal trace ' + c.name + ': no mimic commit');
-    if (c.stake === 7 || face === 'unmasked') ok(cm.some(x => x.called), 'seal trace ' + c.name + ': no Called Shot');
+    if (face === 'unmasked') ok(cm.some(x => x.called), 'seal trace ' + c.name + ': no Called Shot');
     const hist = {};
     turns.forEach(x => { const h = x.dCommit + '/' + x.dWindow; hist[h] = (hist[h] || 0) + 1; });
     const fights = new Set(turns.map(x => x.n + (x.n === 7 ? '.' + x.ph : '')));
@@ -2149,8 +2143,8 @@ function sealTraceTests() {
 // phase and turn, keep a pending commit exactly (commitOf), apply a turn start once (the oracle) and never again once
 // saved as done, then play the turn out; a bonfire reopens with the same cards, HP and brain; a save between phases
 // becomes exactly one transform. The same saves, edited, drive the P1.1 repairs: the V1 rebuild of an old-shape
-// duel-7 save, a run from newer rules (parked, then restored), a face this build does not know (redrawn), a phase
-// past the face's count, a stripped run.phase, and shadow high-water keys; plus an empty store and memory-only storage.
+// duel-7 save, a run from newer rules (parked, then restored), a face this build does not know (decided again), a phase
+// past the face's count, a stripped run.phase, and candle progress with a stake (kept, dropped from the run); plus an empty store and memory-only storage.
 const GEN_KEY = 'rival.save.v1.gen';
 const FIX_DIR = path.join(ROOT, 'tools', 'fixtures');
 function loadFixtures() {
@@ -2194,6 +2188,7 @@ function playTurnOut(page) {
   return !!G.run && G.run.stats.turns === turns0 + 1;
 }
 function sameCommitPoint(sp, sd) { return !!(sp && sd && sp.turn === sd.turn && sp.n === sd.n && sp.phase === sd.phase); }
+function J1(v) { return JSON.stringify(v); }
 function fixtureResume(file, fx, tally) {
   const raw = fx.store[KEY], snap = JSON.parse(raw), sr = snap.run, sd = sr && sr.duel, e = fx.expect || {};
   if (!ok(!!(sr && (sd || sr.stage === 'bonfire')), 'fixture ' + file + ' holds no run to resume')) return;
@@ -2214,6 +2209,7 @@ function fixtureResume(file, fx, tally) {
     () => 'resumed at ' + [G.run.stage, G.run.duelN, G.run.phase, G.run.duel.turn] + ', the save was at ' + [sr.stage, sr.duelN, sr.phase, sd.turn]);
   if (sr.boss === undefined) ok(G.run.boss === undefined && R.Run.bossOf(G.run).id === 'unmasked', 'a run from before the faces must resume as The Unmasked');
   else ok(G.run.boss === sr.boss, 'the face changed at boot: ' + sr.boss + ' -> ' + G.run.boss);
+  ok(!('stake' in G.run), 'the stored stake must be dropped at boot');
   if (!ok(continueToInput(page), 'no input window after CONTINUE')) return;
   const d = G.run.duel, pend = G.run.pending, sp = sr.pending;
   if (e.tutorial && sp && sd.turn <= 2) {                            // turns 1-2 of the tutorial allow only the move that beats its seal
@@ -2239,6 +2235,7 @@ function fixtureResume(file, fx, tally) {
   ok(playTurnOut(page), 'the resumed turn did not resolve');
   const after = store.parsed();
   ok(after && after.run && after.run.pending === null && after.run.stats.turns === sr.stats.turns + 1, 'the resolve after a resume was not stored');
+  ok(after && J1(after.meta.vigil) === J1(snap.meta.vigil), () => 'stored candle progress was lost by a save: ' + J1(after && after.meta.vigil));
   tally[fx.sha] = (tally[fx.sha] || 0) + 1;
 }
 // A bonfire save (four cards, the Ash of Forgetting's forget already applied): it reopens with the same cards and HP,
@@ -2370,22 +2367,24 @@ function fixtureTests() {
         waitScene(page, 'title', 200); run60(page, 20); tapLabel(page, /BEGIN/);
         for (let i = 0; i < 600 && page.E.sceneName !== 'duel'; i++) { page.frame(16.7); if (page.E.sceneName === 'relic' && findBtn(page, 'CONFIRM')) tapLabel(page, 'CONFIRM'); }
         const sv = store.parsed();
-        ok(sv && sv.run && sv.run.req === 0 && sv.run.seed !== o.run.seed && J(sv.parked) === J(o.run), 'run.req 99: a new run is stamped req 0 and the parked run survives its saves');
+        ok(sv && sv.run && sv.run.req === page.R.Run.RULES && sv.run.seed !== o.run.seed && J(sv.parked) === J(o.run), 'run.req 99: a new run is stamped with this build\'s rules and the parked run survives its saves');
         sv.run = null;
         const b2 = bootSave({ [KEY]: J(sv) }, { beforeBoot(p) { p.R.Run.RULES = 99; } });
+        const back = JSON.parse(J(o.run)), RU = oracle.R.Run;            // what the repair of an older run makes of it
+        RU.repairRun(back, RU.repairMeta(JSON.parse(J(o.meta))));
         if (b2.page.alive) {
-          ok(J(b2.page.G.run) === J(o.run) && !('parked' in b2.page.R.Save.data), 'a build whose RULES reach run.req must restore the parked run and clear the slot');
+          ok(J(b2.page.G.run) === J(back) && !('parked' in b2.page.R.Save.data), 'a build whose RULES reach run.req must restore the parked run and clear the slot');
           b2.page.G.save();
           const s2 = b2.store.parsed();
-          ok(s2 && !('parked' in s2) && J(s2.run) === J(o.run), 'the restored run must be stored as the run, with no parked copy');
+          ok(s2 && !('parked' in s2) && J(s2.run) === J(back), 'the restored run must be stored as the run, with no parked copy');
           ok(continueToInput(b2.page) && commitOf(b2.page.G.run.pending) === commitOf(o.run.pending), 'the restored run must resume with its commit');
         }
       }
     }
   }
 
-  // A face this build does not know: redrawn from the earned faces and recorded as bosses.last. In the final duel that
-  // restarts duel 7 at phase 1; before it, the duel in progress and its commit are kept.
+  // A face this build does not know: decided again from the scars in the final duel, which restarts duel 7 at phase 1;
+  // before it the face is open again, and the duel in progress and its commit are kept.
   for (const [name, final] of [['0cba25d-d7p3-seal.json', true], ['0cba25d-d2-seal.json', false]]) {
     where = 'fixtures:unknown face ' + name;
     const o = by(name);
@@ -2393,12 +2392,12 @@ function fixtureTests() {
     o.run.boss = 'face_of_a_later_build';
     const { page } = bootSave({ [KEY]: J(o) });
     if (!page.alive) continue;
-    const G = page.G, R = page.R, run = G.run, idx = run ? R.Run.BOSSES.findIndex(b => b.id === run.boss) : -1;
+    const G = page.G, R = page.R, run = G.run;
     if (!ok(!!run, 'an unknown face must not drop the run')) continue;
-    ok(idx >= 0 && idx < G.meta.bosses.max && G.meta.bosses.last === run.boss, () => 'the unknown face should be redrawn from the earned ones and become bosses.last: ' + run.boss + ' (last ' + G.meta.bosses.last + ')');
+    ok(final ? R.Run.bossIndex(run.boss) >= 0 && run.boss === R.Run.faceOf(run) : run.boss === null, () => 'the unknown face should be decided again from the scars, or be open before duel 7: ' + run.boss);
     if (final) ok(run.phase === 1 && run.duel === null && run.pending === null, 'an unknown face in the final duel restarts duel 7 at phase 1');
     else ok(run.duel && run.duel.turn === o.run.duel.turn && commitOf(run.pending) === commitOf(o.run.pending), 'an unknown face before duel 7 keeps the duel and its commit');
-    if (ok(continueToInput(page), 'no input window after the redraw')) {
+    if (ok(continueToInput(page), 'no input window after the repair')) {
       const d = G.run.duel;
       ok(final ? d.n === 7 && d.phase === 1 && d.turn === 1 : d.n === o.run.duel.n && d.turn === o.run.duel.turn, () => 'resumed at duel ' + [d.n, d.phase, d.turn]);
     }
@@ -2421,24 +2420,21 @@ function fixtureTests() {
     }
   }
 
-  // Shadow high-water keys: a meta from a build with more faces and lights keeps them; this build plays the clamped
-  // view; an older build's lowered max is raised again from hi.
+  // Candle progress, earned faces and their shadow keys from older builds: kept as stored, read by nothing.
   {
-    where = 'fixtures:hi';
+    where = 'fixtures:candles';
     const o = by('0cba25d-d2-pre.json');
     if (o) {
       o.meta.bosses.max = 2; o.meta.bosses.hi = 6;                    // an older build lowered max in place, kept hi
       o.meta.vigil.max = 9; o.meta.vigil.hi = 9; o.meta.vigil.wins = [1, 0, 0, 0, 0, 0, 0, 0, 2, 1];
       const { store, page } = bootSave({ [KEY]: J(o) });
       if (page.alive) {
-        const bs = page.G.meta.bosses, vg = page.G.meta.vigil, B = page.R.Run.BOSSES.length, V = page.R.Run.VIGIL.length;
-        ok(bs.max === B && bs.hi === 6, () => 'bosses: max ' + bs.max + ' hi ' + bs.hi + ' (want ' + B + ' and 6)');
-        ok(vg.max === V && vg.hi === 9 && vg.wins.length === V + 1 && J(vg.winsX) === J({ 8: 2, 9: 1 }), () => 'vigil: ' + J(vg));
+        ok(!lostIn(o.meta, page.G.meta, 'meta'), () => 'a stored meta value changed at boot: ' + lostIn(o.meta, page.G.meta, 'meta'));
         page.G.save();
         const mt = store.parsed().meta;
-        ok(mt.bosses.hi === 6 && mt.vigil.hi === 9 && J(mt.vigil.winsX) === J({ 8: 2, 9: 1 }), 'the shadow keys must survive a save');
+        ok(mt.bosses.max === 2 && mt.bosses.hi === 6 && J(mt.vigil) === J(o.meta.vigil), 'the old progress must survive a save');
         const again = bootSave({ [KEY]: store.raw() });
-        if (again.page.alive) ok(J(again.page.G.meta) === J(mt), 'the repair of the shadow keys must be idempotent');
+        if (again.page.alive) ok(J(again.page.G.meta) === J(mt), 'the repair of an old meta must be idempotent');
       }
     }
   }
@@ -2469,7 +2465,7 @@ function fixtureTests() {
   }
   where = 'fixtures';
   console.log('fixtures: ' + all.length + ' golden saves (' + [...shas].map(s => s + ' ' + (tally[s] || 0)).join(', ') + ' resumed and played out): ' + tally.commit + ' with the pending commit kept, ' + tally.begin +
-    ' with one turn start (' + tally.bleed + ' saved after it), ' + tally.tutorial + ' tutorial, ' + tally.bonfire + ' bonfire, ' + tally.transform + ' between phases; V1 rebuild, parked run, unknown face, phase repairs, shadow keys, empty and memory-only storage; ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
+    ' with one turn start (' + tally.bleed + ' saved after it), ' + tally.tutorial + ' tutorial, ' + tally.bonfire + ' bonfire, ' + tally.transform + ' between phases; V1 rebuild, parked run, unknown face, phase repairs, candle progress, empty and memory-only storage; ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
 }
 // Frames until the buttons light (already in the duel scene), collecting drawn texts into `seen`.
 function continueFrames(page, seen) {
@@ -2509,8 +2505,8 @@ function staleTests() {
     ok(store.writes === wi && store.raw() === r0 && store.map.get(GEN_KEY) === gi, 'an idle tab\'s flush wrote to storage (writes +' + (store.writes - wi) + ', generation ' + gi + ' -> ' + store.map.get(GEN_KEY) + ')');
     ok(A.R.Save.check() === false && !A.R.Save.stale && inputOpen(A) && A.G.save() === true && store.writes === wi, 'an idle second tab must not make the playing tab stale');
   }
-  // (a) B earns a face and saves; A hears it through a storage event
-  B.G.meta.bosses.max = Math.min(B.R.Run.BOSSES.length, B.G.meta.bosses.max + 1);
+  // (a) B counts a win over a face and saves; A hears it through a storage event
+  B.G.meta.bosses.wins.hours = (B.G.meta.bosses.wins.hours | 0) + 1;
   ok(B.G.save() === true, 'G.save must return true when the save reached storage');
   const raw = store.raw(), w0 = store.writes, gen0 = store.map.get(GEN_KEY);
   ok(/^\d+$/.test(gen0 || ''), 'the generation key holds an integer: ' + gen0);
@@ -2522,7 +2518,7 @@ function staleTests() {
   A.setHidden(false);                                                // back in view: reloads from storage
   run60(A, 3);
   let sv = store.parsed();
-  ok(J(A.G.meta) === J(sv.meta) && A.G.meta.bosses.max === B.G.meta.bosses.max, 'after the reload tab A must have the stored meta (the face tab B earned)');
+  ok(J(A.G.meta) === J(sv.meta) && A.G.meta.bosses.wins.hours === B.G.meta.bosses.wins.hours, 'after the reload tab A must have the stored meta (the win tab B counted)');
   ok(J(A.G.run) === J(sv.run), 'after the reload tab A must have the stored run');
   ok(A.E.sceneName === 'title' && A.R.Save.stale === false, 'a reloaded tab starts from the title and is not stale: ' + A.E.sceneName);
   // (b) no storage event (a page restored from the back-forward cache): the next save finds a newer generation

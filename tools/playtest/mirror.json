@@ -143,11 +143,6 @@
   },
   {
    "file": "src/scenes/duel.js",
-   "fn": "vigilPage",
-   "sha256": "4e9dcb8f4c9cce5b8ca998cbcd34a66ffc9ae38678e1453f50ed1b48ffbb318d"
-  },
-  {
-   "file": "src/scenes/duel.js",
    "fn": "openLedger",
    "sha256": "d7fa683c8f413831c41020bc6b6afc5cfbe3f7aeced712106cc8052f3f61959a"
   },
@@ -236,21 +231,6 @@
    "file": "src/scenes/unlocks.js",
    "fn": "build",
    "sha256": "4ec7deb72a58440d2384cb87861ed0a9559cc29332f7ac8cd1be31f667591a0f"
-  },
-  {
-   "file": "src/scenes/relic.js",
-   "fn": "viewLight",
-   "sha256": "1389943c26fb4c7170151e6145b7653fc6c1052ddcdcf550066cd7d040fe25e2"
-  },
-  {
-   "file": "src/scenes/relic.js",
-   "fn": "refreshLabel",
-   "sha256": "722a2d55f3f8d30fcf351ab65d5ab2b341b9e2262f175ef9cfadddb40b41ccc1"
-  },
-  {
-   "file": "src/scenes/relic.js",
-   "fn": "tapLight",
-   "sha256": "b04e24ee6f2182323bfae12d6e59fc222b45cd097586494632d01fa5094e984b"
   },
   {
    "file": "src/scenes/relic.js",

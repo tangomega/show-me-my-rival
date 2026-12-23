@@ -29,7 +29,7 @@ const SRC = path.join(root, 'src');
 const SIM = path.join(root, 'tools', 'sim.js');
 
 // The pure files in build order (tools/build.js ORDER). A new file in a pure folder must be added here.
-const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/run.js'];
+const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js'];
 const PURE_DIRS = ['ai', 'game', 'text'];
 
 let fails = 0;
@@ -249,8 +249,8 @@ function trapFace(face, plan, files) {
   if (typeof sim.runChain !== 'function') throw new Error('tools/sim.js exports no runChain');
   const out = [];
   for (const p of plan) {
-    const r = sim.runChain({ bot: p.bot, tag: p.bot, seed: 1, runs: 20, unlocks: 'all', noTiming: true, boss: face, stake: p.stake, idx: 0 });
-    out.push({ bot: p.bot, stake: p.stake, runs: r && r.stats ? r.stats.runs : null });
+    const r = sim.runChain({ bot: p.bot, tag: p.bot, seed: 1, runs: 20, unlocks: 'all', noTiming: true, boss: face, idx: 0 });
+    out.push({ bot: p.bot, runs: r && r.stats ? r.stats.runs : null });
   }
   return out;
 }
@@ -285,7 +285,7 @@ for (const rel of present) {
 console.log('lint_pure: static pass: ' + hits + ' hit(s)');
 
 const FACES = ['unmasked', 'three_faced', 'hours', 'reflection'];
-const PLAN = [{ bot: 'mixer', stake: 0 }, { bot: 'adaptive', stake: 0 }, { bot: 'uniform', stake: 0 }, { bot: 'mixer', stake: 7 }];
+const PLAN = [{ bot: 'mixer' }, { bot: 'adaptive' }, { bot: 'uniform' }];
 let chains = 0, traps = 0;
 if (!fs.existsSync(SIM)) fail('trap: tools/sim.js not found');
 else {
@@ -294,7 +294,7 @@ else {
       const res = trapFace(face, PLAN, present);
       for (const r of res) {
         chains++;
-        if (r.runs !== 20) fail('trap ' + face + '/' + r.bot + '/stake ' + r.stake + ': played ' + r.runs + ' runs, expected 20');
+        if (r.runs !== 20) fail('trap ' + face + '/' + r.bot + ': played ' + r.runs + ' runs, expected 20');
       }
     } catch (e) {
       const msg = String(e && e.message || e);
@@ -303,6 +303,6 @@ else {
     }
   }
 }
-console.log('lint_pure: runtime trap: ' + chains + ' chains x 20 runs (' + FACES.length + ' faces; mixer, adaptive, uniform at stake 0, mixer at stake 7), ' + traps + ' trap(s)');
+console.log('lint_pure: runtime trap: ' + chains + ' chains x 20 runs (' + FACES.length + ' faces; mixer, adaptive, uniform), ' + traps + ' trap(s)');
 console.log(fails ? 'lint_pure: FAILED ' + fails : 'lint_pure: ALL PASS - ' + present.length + ' files, 0 static hits, ' + chains + ' trapped chains, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 process.exit(fails ? 1 : 0);

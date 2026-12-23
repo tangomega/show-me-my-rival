@@ -11899,6 +11899,32 @@ turnStart: function (x) {
 if (x.duel.turn === 1) x.events.push({ t: 'info', side: x.side, id: 'relic_liars_coin' });
 }
 }, true);
+function scar(move, name, desc, hooks) {
+var id = 'scar_' + move;
+byId[id] = { id: id, name: name, desc: desc, rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
+}
+function harden(move) {
+var id = 'scar_' + move;
+return {
+inDamage: function (x) {
+if (x.their !== move || !(x.self.counters[id] > 0) || x.dmg < 1) return x.dmg;
+x.self.counters[id]--;
+fire(x, id, { n: -1 });
+return x.dmg - 1;
+}
+};
+}
+scar('S', 'Strike Scar', 'A Strike killed it. Takes 1 off your Strikes, once per scar each fight', harden('S'));
+scar('G', 'Guard Scar', 'A Guard killed it. Takes 1 off your ripostes, once per scar each fight', harden('G'));
+scar('F', 'Feint Scar', 'A Feint killed it. Takes 1 off your Feints, once per scar each fight', harden('F'));
+scar('B', 'Blood Scar', 'It bled to death. Closes 1 turn of bleeding, once per scar each fight', {
+turnStart: function (x) {
+if (!(x.self.counters.scar_B > 0) || !(x.self.status.bleed > 0)) return;
+x.self.counters.scar_B--;
+x.self.status.bleed--;
+fire(x, 'scar_B', { n: -1 });
+}
+});
 R.Boons = {
 list: list,
 byId: byId,
@@ -12969,6 +12995,199 @@ heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- game/forge.js ----
+(function (R) {
+'use strict';
+var MOVES = ['S', 'G', 'F'];
+var BLOWS = ['S', 'G', 'F', 'B'];               // B: it bled out
+var FIGHTS = 6;                                 // the fights that leave a scar
+var W = { WON: 2, BLOW: 1.25, CARRY: 0.75 };
+var PURE = 0.62, EVEN = 0.13, BLED = 3;         // share of the leader for 'pure'; spread for 'even'; blood scars for an open wound
+function num(v, d) { return typeof v === 'number' && v === v && isFinite(v) ? v : d; }
+function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+function r2(v) { return Math.round(v * 100) / 100; }
+function isMove(m) { return m === 'S' || m === 'G' || m === 'F'; }
+function isBlow(b) { return isMove(b) || b === 'B'; }
+function newSeg(run) {
+return {
+n: run.duelN, hp: run.pHp, turns: 0, told: 0, trust: 0, lies: 0, read: 0,
+used: { S: 0, G: 0, F: 0 }, won: { S: 0, G: 0, F: 0 }, tension: 0, kill: null
+};
+}
+function begin(run) { run.seg = newSeg(run); }
+function segOf(run) {
+var s = run.seg;
+if (!isObj(s) || s.n !== run.duelN || !isObj(s.used) || !isObj(s.won)) { run.seg = s = newSeg(run); }
+return s;
+}
+function note(run, res, sealed) {
+if (!res || !isMove(res.pm)) return;
+var s = segOf(run), pm = res.pm;
+s.turns++;
+s.used[pm]++;
+if (res.winner === 'p') s.won[pm]++;
+s.tension = num(res.tensionBefore, 0);
+if (sealed && sealed.tell && R.LOSES_TO) {
+s.told++;
+if (pm === R.LOSES_TO[sealed.tell]) s.trust++;           // it answered the stance it was shown
+}
+if (sealed && sealed.pred && sealed.pred[pm] > 0.6 && res.winner === 'r') s.read++;
+s.kill = res.over === 'p' && res.winner === 'p' ? pm : null;    // still null when the fight is won: it bled out
+}
+function leanOf(o) {                             // most used of S, G, F; null when nothing was
+var best = null, i;
+for (i = 0; i < 3; i++) if (o[MOVES[i]] > 0 && (best === null || o[MOVES[i]] > o[best])) best = MOVES[i];
+return best;
+}
+function howOf(s, d, lost) {
+var top = leanOf(s.used), p = d.p;
+if (lost <= 0) return 'clean';
+if (p.hp <= Math.ceil(p.maxHp / 4)) return 'desperate';
+if (s.turns >= 5 && s.used[top] / s.turns >= 0.6) return 'stubborn';
+if (s.kill && s.tension >= 3) return 'deathblow';
+if (s.turns <= 4) return 'quick';
+if (s.turns >= 11) return 'long';
+return 'plain';
+}
+function scar(run) {
+var d = run.duel, n = run.duelN, s, t, lost, out, i;
+if (!d || n < 1 || n > FIGHTS) return null;
+if (!Array.isArray(run.scars)) run.scars = [];
+for (i = 0; i < run.scars.length; i++) if (run.scars[i].n === n) return run.scars[i];
+s = segOf(run); t = isObj(d.trial) ? d.trial : null;
+lost = d.tally ? num(d.tally.lostP, 0) : Math.max(0, s.hp - d.p.hp);
+out = {
+n: n, room: (t && t.id) || roomAt(run, n), way: (t && t.way) || null,
+blow: s.kill || 'B', lean: leanOf(s.won) || leanOf(s.used) || s.kill || 'S', how: howOf(s, d, lost),
+won: { S: s.won.S, G: s.won.G, F: s.won.F }, used: { S: s.used.S, G: s.used.G, F: s.used.F },
+turns: s.turns, lost: lost, told: s.told, trust: s.trust, read: s.read
+};
+run.scars.push(out);
+return out;
+}
+function counts(run) {
+var c = { S: 0, G: 0, F: 0, B: 0 }, l = run && run.scars, i;
+if (run && isBlow(run.carry)) c[run.carry]++;
+for (i = 0; l && i < l.length; i++) if (isBlow(l[i].blow)) c[l[i].blow]++;
+return c;
+}
+function arm(fighter, run) {
+var c = counts(run), i, id;
+for (i = 0; i < 4; i++) {
+id = 'scar_' + BLOWS[i];
+if (c[BLOWS[i]] > 0 && R.Boons.byId[id]) {
+if (fighter.boons.indexOf(id) < 0) fighter.boons.push(id);
+fighter.counters[id] = c[BLOWS[i]];
+}
+}
+}
+var BODIES = ['S', 'G', 'F', 'SG', 'SF', 'GS', 'GF', 'FS', 'FG', 'even', 'B'];
+var TEMPERS = ['trust', 'read', 'blood', 'haste', 'clean', 'cold'];
+function of(run, meta) {
+var l = (run && Array.isArray(run.scars)) ? run.scars : [], c = counts(run), w = { S: 0, G: 0, F: 0 };
+var i, j, s, m, sum, turns = 0, told = 0, trust = 0, read = 0, lost = 0, clean = 0, ways = {}, order, body, shape, a;
+if (run && isMove(run.carry)) w[run.carry] += W.CARRY;
+for (i = 0; i < l.length; i++) {
+s = l[i];
+sum = s.won ? s.won.S + s.won.G + s.won.F : 0;
+for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.WON * s.won[m] / sum; }
+if (isMove(s.blow)) w[s.blow] += W.BLOW;
+turns += num(s.turns, 0); told += num(s.told, 0); trust += num(s.trust, 0); read += num(s.read, 0); lost += num(s.lost, 0);
+if (s.how === 'clean') clean++;
+if (s.room && s.way) ways[s.room] = s.way;
+}
+sum = w.S + w.G + w.F;
+for (j = 0; j < 3; j++) w[MOVES[j]] = sum > 0 ? w[MOVES[j]] / sum : 1 / 3;
+order = MOVES.slice().sort(function (x, y) { return w[y] - w[x] || MOVES.indexOf(x) - MOVES.indexOf(y); });
+if (w[order[0]] >= PURE) shape = 'pure';
+else if (w[order[0]] - w[order[2]] <= EVEN) shape = 'even';
+else shape = 'split';
+body = c.B >= BLED ? 'B' : shape === 'pure' ? order[0] : shape === 'even' ? 'even' : order[0] + order[1];
+a = {
+trust: told ? r2(trust / told) : 0,
+read: turns ? r2(Math.min(1, 4 * read / turns)) : 0,
+blood: l.length ? r2(Math.min(1, lost / (7 * l.length))) : 0,
+haste: l.length ? r2(Math.max(0, Math.min(1, (11 - turns / l.length) / 8))) : 0
+};
+return {
+scars: l, carry: run && isBlow(run.carry) ? run.carry : null, counts: c, ways: ways,
+weight: { S: r2(w.S), G: r2(w.G), F: r2(w.F) }, lead: order[0], second: order[1], shape: shape,
+axes: a, temper: temperOf(a, clean, l.length), body: body, key: body + '.' + temperOf(a, clean, l.length),
+pairs: pairsOf(run), done: l.length >= FIGHTS, seed: num(run && run.seed, 0) >>> 0,
+past: meta ? pastOf(meta) : null
+};
+}
+var TY = { trust: [0.42, 0.14], read: [0.30, 0.16], blood: [0.50, 0.17], haste: [0.50, 0.12] };
+function temperOf(a, clean, n) {
+var best = 'cold', top = 0.45, k, z;
+if (n > 0 && clean * 3 >= n && clean >= 2) return 'clean';
+for (k in TY) { z = (a[k] - TY[k][0]) / TY[k][1]; if (z > top) { top = z; best = k; } }
+return best;
+}
+function pairsOf(run) {
+var p = run && isObj(run.pairs) ? run.pairs : {}, out = [], i, j, n;
+for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { n = num(p[MOVES[i] + MOVES[j]], 0); if (n > 0) out.push({ a: MOVES[i], b: MOVES[j], n: n }); }
+out.sort(function (x, y) { return y.n - x.n; });
+return out.slice(0, 3);
+}
+function defaults() { return { last: null, carry: null, made: {} }; }
+function repair(meta) {
+var f = meta.forge, k, e;
+if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
+if (!isBlow(f.carry)) f.carry = null;
+if (!isObj(f.last) || typeof f.last.key !== 'string') f.last = null;
+else if (!Array.isArray(f.last.scars)) f.last.scars = [];
+if (!isObj(f.made)) f.made = {};
+for (k in f.made) {
+e = f.made[k];
+if (!isObj(e)) { delete f.made[k]; continue; }
+e.n = Math.max(1, Math.floor(num(e.n, 1))); e.won = Math.max(0, Math.floor(num(e.won, 0))); e.run = Math.max(0, Math.floor(num(e.run, 0)));
+}
+return f;
+}
+function pastOf(meta) {
+var f = repair(meta), keys = Object.keys(f.made), won = 0, i;
+for (i = 0; i < keys.length; i++) won += f.made[keys[i]].won;
+return { wins: num(meta.memory && meta.memory.wins, 0), lastKey: f.last ? f.last.key : null, lastBlow: f.carry, met: keys.length, beaten: won, keys: keys };
+}
+function finish(run, meta, won) {
+var f = repair(meta), rec = of(run), e, first, seg = isObj(run.seg) ? run.seg : null, i, row = [];
+f.carry = won ? ((seg && seg.kill) || 'B') : null;
+for (i = 0; i < rec.scars.length; i++) row.push(rec.scars[i].blow);
+f.last = { key: rec.key, won: !!won, run: num(run.runNo, 0), done: rec.done, scars: row, carry: rec.carry };
+if (!rec.done || run.duelN < 7) return null;
+e = f.made[rec.key]; first = !e;
+if (!e) e = f.made[rec.key] = { n: 0, won: 0, run: num(run.runNo, 0) };
+e.n++;
+if (won) e.won++;
+return { key: rec.key, first: first, rec: rec };
+}
+var ROAD = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
+function roadIds() { return R.Trials && Array.isArray(R.Trials.IDS) ? R.Trials.IDS.slice(0, FIGHTS) : ROAD.slice(); }
+function roomAt(run, n) { var l = run && Array.isArray(run.rooms) ? run.rooms : ROAD; return l[n - 1] || null; }
+function road(rng, first) {
+var ids = roadIds();
+return first || !R.Trials ? ids : rng.shuffle(ids);
+}
+function doors(run, n) {
+if (!R.Trials || !run.freeRoad || !Array.isArray(run.rooms) || n + 1 >= FIGHTS) return null;
+return [run.rooms[n], run.rooms[n + 1]];
+}
+function takeDoor(run, n, id) {                  // the next fight is in room id; the other door stays on the road
+var i = run.rooms ? run.rooms.indexOf(id) : -1, t;
+if (i <= n - 1) return false;
+t = run.rooms[n]; run.rooms[n] = id; run.rooms[i] = t;
+return true;
+}
+R.Forge = {
+FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
+begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
+defaults: defaults, repair: repair, finish: finish,
+road: road, doors: doors, takeDoor: takeDoor, roomAt: roomAt
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- game/run.js ----
 (function (R) {
 'use strict';
@@ -12990,18 +13209,7 @@ var COUNTER_CAP = 8;                            // counter multipliers stack up 
 var WHY_THRESHOLD = 3;                          // counter >= this sets offer.rivalWhy
 var SHARE_G = 0.40, SHARE_S = 0.40, SHARE_F = 0.35;
 var REPEAT_PCT = 45, PREDICTABLE = 55, TRUST_HI = 60, TRUST_LO = 20;
-var VT = { healCut: 2, hp: 1, callsFrom: 1 };
-var VIGIL = [
-{ id: 'benefit_of_doubt', name: 'The Benefit of the Doubt' },   // 1: the exploit curve runs one duel early
-{ id: 'kinder_fire', name: 'The Kinder Fire' },                 // 2: bonfires heal less
-{ id: 'honest_face', name: 'The Honest Face' },                 // 3: the honesty curve runs one duel early
-{ id: 'empty_hand', name: 'The Empty Hand' },                   // 4: the Rival drafts once before duel 1
-{ id: 'moments_peace', name: "A Moment's Peace" },              // 5: no heal at the phase-2 transformation
-{ id: 'glass_jaw', name: 'The Glass Jaw' },                     // 6: the Rival has more health in every duel
-{ id: 'unsaid', name: 'The Unsaid' }                            // 7: Called Shot in every duel
-];
-var VIGIL_MAX = VIGIL.length;
-var RULES = 1;                                  // 1: the seventh fight in four acts (SEVENTH.md)
+var RULES = 1;                                  // 1: the seventh fight in four acts (SEVENTH.md), the rooms and the Forge
 var NAMES = ['The Nave', 'Vespers', 'The Leak', 'Draught', 'The Wake', 'Blood Moon', 'The Altar'];
 var VARIANTS = ['nave', 'vespers', 'leak', 'draught', 'wake', 'bloodmoon', 'altar'];
 var RARITIES = ['common', 'uncommon', 'rare'];
@@ -13058,9 +13266,9 @@ runs: 0, wins: 0, deaths: 0, streakW: 0, streakL: 0, bestDuel: 0,
 closestLoss: null, fastestDeath: null, lastWin: null,
 lastPlayed: 0, firstPlayed: 0, lastFavorite: null, favorites: [], totalTurns: 0
 },
-vigil: { max: 0, sel: 0, wins: [0, 0, 0, 0, 0, 0, 0, 0] },
 bosses: { max: 1, wins: {}, last: null },
-altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0 }
+altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0 },
+forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
 };
 }
 function bossIndex(id) { for (var i = 0; i < BOSSES.length; i++) if (BOSSES[i].id === id) return i; return -1; }
@@ -13068,8 +13276,6 @@ function bossOf(run) { var i = run ? bossIndex(run.boss) : -1; return BOSSES[i <
 function phaseCount(run) { return bossOf(run).phases.length; }
 function moveOr(v) { return v === 'S' || v === 'G' || v === 'F' ? v : null; }
 function lawOr(v, d) { return R.Altar.lawIndex(v) >= 0 ? v : d; }
-function clampStake(v) { v = Math.floor(num(v, 0)); return v < 0 ? 0 : v > VIGIL_MAX ? VIGIL_MAX : v; }
-function stakeOf(run) { return run ? clampStake(run.stake) : 0; }
 function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
 function hiOf(v) { return typeof v === 'number' && v > 0 && isFinite(v) ? Math.floor(v) : 0; }
 function reqOf(run) { var q = run && typeof run === 'object' ? run.req : 0; return typeof q === 'number' && q > 0 ? Math.floor(q) : 0; }
@@ -13078,6 +13284,10 @@ var out = { redrawn: false, restart: false };
 if (!isObj(run)) return out;
 meta = repair(meta);
 var d = isObj(run.duel) ? run.duel : null, ph = run.phase, atAltar = run.duelN === 7 && run.stage === 'duel';
+if (!Array.isArray(run.scars)) run.scars = [];
+run.scars = run.scars.filter(function (c) { return isObj(c) && c.n >= 1 && c.n <= 6 && R.Forge.BLOWS.indexOf(c.blow) >= 0; });
+if (R.Forge.BLOWS.indexOf(run.carry) < 0) run.carry = null;
+delete run.stake;                                          // lit candles from an older build: the run goes on without them
 if (typeof ph !== 'number' || !isFinite(ph)) ph = d && typeof d.phase === 'number' && isFinite(d.phase) ? d.phase : 1;
 run.phase = Math.max(1, Math.floor(ph));
 if (run.boss !== undefined && run.boss !== null && bossIndex(run.boss) < 0) {
@@ -13116,19 +13326,6 @@ else if (Array.isArray(dv)) { if (!Array.isArray(v)) meta[name][k] = []; }
 else if (v === undefined) meta[name][k] = dv;
 }
 }
-var vg = meta.vigil, wx;
-if (!vg || typeof vg !== 'object') vg = meta.vigil = d.vigil;
-vg.max = clampStake(Math.max(num(vg.max, 0), hiOf(vg.hi)));
-vg.sel = Math.min(clampStake(vg.sel), vg.max);
-if (!Array.isArray(vg.wins)) vg.wins = [];
-for (k = VIGIL_MAX + 1; k < vg.wins.length; k++) {
-wx = Math.max(0, Math.floor(num(vg.wins[k], 0)));
-if (!(wx > 0)) continue;
-if (!isObj(vg.winsX)) vg.winsX = {};
-vg.winsX[String(k)] = Math.max(hiOf(vg.winsX[String(k)]), wx);
-}
-for (k = 0; k <= VIGIL_MAX; k++) vg.wins[k] = Math.max(0, Math.floor(num(vg.wins[k], 0)));
-vg.wins.length = VIGIL_MAX + 1;
 var bs = meta.bosses;
 if (!bs || typeof bs !== 'object') bs = meta.bosses = d.bosses;
 bs.max = Math.max(1, Math.min(BOSSES.length, Math.floor(Math.max(num(bs.max, 1), hiOf(bs.hi)))));
@@ -13141,6 +13338,7 @@ al.last = lawOr(al.last, null);
 al.fin = finsOf(al.fin);
 al.end = moveOr(al.end);
 al.seen = Math.max(0, Math.floor(num(al.seen, 0)));
+R.Forge.repair(meta);
 return meta;
 }
 function newStats() {
@@ -13188,8 +13386,7 @@ for (var i = 0; i < owned.length; i++) if (owned[i].id === o.relicId) relicId = 
 }
 var seed = num(o.seed, 1) >>> 0;
 var maxHp = R.Run.PLAYER_MAX_HP;
-var stake = clampStake(o.stake);
-if (!o.anyStake && stake > meta.vigil.max) stake = meta.vigil.max;      // only earned lights (the sim passes anyStake)
+var firstRun = mem.runs <= 1 || !meta.seenTutorial;
 var run = {
 seed: seed,
 rngState: (seed ^ 0x51ed270b) >>> 0,
@@ -13203,9 +13400,11 @@ stats: newStats(),
 runNo: mem.runs,                         // extra: this run's ordinal
 daysAway: days,                          // extra: days since the previous visit (for brain.beginRun)
 finished: null,
-stake: stake,                            // the Vigil: how many lights are out for this run
-rivalHead: null,                         // The Empty Hand: the boon the Rival walked in with
 boss: BOSSES[0].id,                      // the face it will wear in duel 7
+scars: [], pairs: {}, seg: null,         // the Forge: one scar per won fight, two-move habits, notes on this fight
+carry: o.carry !== undefined ? o.carry : meta.forge.carry,      // the blow that ended the last seventh fight you won
+rooms: R.Forge.road(R.RNG.create((seed ^ 0x3c6ef372) >>> 0), firstRun),   // which room each of fights 1 to 6 is in
+freeRoad: !firstRun,                     // doors are offered at the fires
 req: R.Run.RULES                         // the rules it is made under: a build below them parks it
 };
 var bs = meta.bosses, bi = bossIndex(o.boss);
@@ -13223,12 +13422,6 @@ run.memory7 = o.anyBoss && o.memory7 !== undefined ? moveOr(o.memory7) : al.end;
 run.swap = run.memory7 === 'F';            // he waits in your body: act I has you in his
 run.shut7 = finsOf(al.fin);
 run.fin7 = finsOf(null);                   // the finishers of this run, by act
-if (stake >= 4) {                          // The Empty Hand: it drafts once before duel 1 (bonfire-1 odds)
-var rng = rngOf(run);
-var head = rivalDraft(run, meta, o.dossier || null, rng);
-run.rngState = rng.state();
-if (head.id) { run.rBoons.push(head.id); run.rivalHead = head.id; }
-}
 return run;
 }
 function finalRow(run, k) {
@@ -13238,20 +13431,12 @@ var def = b.phases[k - 1], base = k === 1 ? D[7] : D.phase2;
 return { def: def, base: base, k: k, hp: num(def.hp, base.rivalHp), exploit: num(def.exploit, base.exploit), honesty: num(def.honesty, base.honesty) };
 }
 function cfg(run, duel) {
-var D = R.Run.DUELS, s = stakeOf(run);
+var D = R.Run.DUELS;
 var n = duel ? duel.n : run.duelN, fin = n >= 7;
 var row = fin ? finalRow(run, duel ? duel.phase : run.phase) : null;
 var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
 var room = fin ? null : roomOf(run, n);
 var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
-if (s >= 1) {                                // one step early: the next duel's (or phase's) numbers
-var next = !fin ? (n < 6 ? D[n + 1] : finalRow(run, 1)) : (k < count ? finalRow(run, k + 1) : null);
-if (next) {
-ex = Math.max(ex, next.exploit);         // never gentler: the acts of duel 7 do not rise evenly
-if (s >= 3) ho = Math.min(ho, fin ? (ho + next.honesty) / 2 : next.honesty);
-}
-}
-if (s >= 6) hp += VT.hp;
 var swap = fin && k === 1 && !!run.swap, law = lawOr(run.law, R.Altar.LAWS[0].id), cards = (def && def.cards) || null;
 if (cards) {
 cards = cards.map(function (id) { return id === 'law' ? 'law_' + law : id; });
@@ -13281,6 +13466,7 @@ if (b && !b.relic && b.who === 'both' && !b.active && ids.indexOf(b.id) < 0) ids
 }
 var r = R.Combat.newFighter(D.rivalHp, D.rivalHp, ids);
 if (D.fortify > 0) r.status.fortify = D.fortify;
+if (D.n < 7) R.Forge.arm(r, run);            // in the seventh the scars are the wheel (SEVENTH.md)
 return r;
 }
 function roomOf(run, n) {
@@ -13289,17 +13475,10 @@ var id = Array.isArray(run.rooms) ? run.rooms[n - 1] : null;
 return R.Trials.byId[id] ? id : R.Trials.IDS[n - 1];
 }
 function duelOpts(run, D, n, k, p, r, altar, brain) {
-return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls || (callsOn(run, n) && !D.mimic),   // the Mirror Rule: what plays as you never calls you
+return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls,
 stance: D.stance, mimic: D.mimic };
 }
-function healOf(run) { return Math.max(0, R.Run.HEAL - (stakeOf(run) >= 2 ? VT.healCut : 0)); }
-function phaseHealOf(run, D) { return stakeOf(run) >= 5 ? 0 : (D && D.heal !== null && D.heal !== undefined ? D.heal : R.Run.PHASE2_HEAL); }
-function callsOn(run, n) { return stakeOf(run) >= 7 && n >= VT.callsFrom; }
-function lightsOut(run) {
-var out = [], s = stakeOf(run), i;
-for (i = 0; i < s; i++) out.push({ k: i + 1, id: VIGIL[i].id, name: VIGIL[i].name });
-return out;
-}
+function phaseHealOf(D) { return D && D.heal !== null && D.heal !== undefined ? D.heal : R.Run.PHASE2_HEAL; }
 function applySpent(fighter, spent) {
 for (var k in spent) if (spent[k]) fighter.counters[k] = 1;
 }
@@ -13333,6 +13512,7 @@ run.phase = 1;
 run.stage = 'duel';
 run.pending = null;
 run.offer = null;
+R.Forge.begin(run);
 var altar = null;
 if (run.duelN === 7) {
 run.fin7 = finsOf(null);
@@ -13352,6 +13532,7 @@ s.lowHpEnd = isLow(d.p.hp, d.p.maxHp);
 syncSpent(run);
 syncBleed(run);
 if (winner === 'p') {
+R.Forge.scar(run);                         // fights 1 to 6: the blow that ended it is the blow it learns
 if (turns >= 5 && moves.indexOf('G') < 0) s.flags.noGuardDuel = true;
 if (turns >= 5 && moves.indexOf('S') < 0) s.flags.noStrikeDuel = true;
 if (d.n >= 2 && d.tally && d.tally.lostP === 0) s.flags.flawlessDuel = true;
@@ -13381,7 +13562,7 @@ fin = R.Altar.choose((opts && opts.finish) || (old && old.altar && old.altar.fin
 run.fin7 = finsOf(run.fin7);
 run.fin7[k - 1] = fin;
 }
-if (fin === 'G') healed = Math.max(0, Math.min(phaseHealOf(run, D), p.maxHp - p.hp));
+if (fin === 'G') healed = Math.max(0, Math.min(phaseHealOf(D), p.maxHp - p.hp));
 p.hp += healed;
 if (fin === 'G' && !healed) p.status.fortify = T.FORTIFY;
 r = rivalFighter(run, D);
@@ -13416,6 +13597,8 @@ s.turns++;
 if (s.moves[pm] !== undefined) s.moves[pm]++;
 meta.memory.totalTurns++;
 var prev = d && d.p.moves.length >= 2 ? d.p.moves[d.p.moves.length - 2] : null;
+if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
+R.Forge.note(run, result, sealed);
 if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 if (result.clash) s.clashes++;
 else if (result.winner === 'p') {
@@ -13601,7 +13784,7 @@ return null;
 if (run.stage === 'bonfire' && run.offer) return run.offer;      // already built (double call)
 var x = {
 run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-low: isLow(run.pHp, run.pMaxHp), heal: healOf(run), events: []
+low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL, events: []
 };
 for (i = 0; i < run.pBoons.length; i++) {
 b = byId(run.pBoons[i]);
@@ -13616,22 +13799,25 @@ var choices = buildChoices(run, meta, rng);
 run.rngState = rng.state();
 run.offer = {
 rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
+doors: R.Forge.doors(run, run.duelN),       // the rooms the next fight can be in: [id, id] or null
 events: x.events,                    // extra: onRest events ({t:'boon'}, {t:'forget', n:0.5})
 bonfire: run.duelN                   // extra: bonfire number 1..6
 };
 run.stage = 'bonfire';
 return run.offer;
 }
-function pick(run, boonId, meta) {
+function pick(run, boonId, meta, room) {
 var s = statsOf(run);
 if (run.stage !== 'bonfire' || !run.offer) return false;
-var ch = run.offer.choices || [];
+var ch = run.offer.choices || [], doors = run.offer.doors;
+if (doors && room && doors.indexOf(room) < 0) return false;
 if (ch.length) {
 if (ch.indexOf(boonId) < 0) return false;
 run.pBoons.push(boonId);
 s.drafts++;
 }
 if (meta) syncCounters(run, repair(meta));
+if (doors && room) R.Forge.takeDoor(run, run.duelN, room);
 run.offer = null;
 run.duel = null;
 run.pending = null;
@@ -13667,11 +13853,11 @@ c = function (m) { return mem(m).bestDuel >= 7; };
 unlock('reach_7', 'boon', 'deathblow_creed', boonName('deathblow_creed'), 'Reach duel 7.', c);
 unlock('reach_7', 'boon', 'stolen_ledger', boonName('stolen_ledger'), 'Reach duel 7.', c);
 c = function (m) { return mem(m).wins >= 1; };
-unlock('first_win', 'boon', 'headsman', boonName('headsman'), 'Beat the Unmasked.', c);
-unlock('first_win', 'boon', 'spare_mask', boonName('spare_mask'), 'Beat the Unmasked.', c);
-unlock('win_2', 'mask', 'kintsugi', 'Kintsugi', 'Beat the Unmasked twice.',
+unlock('first_win', 'boon', 'headsman', boonName('headsman'), 'Win a run.', c);
+unlock('first_win', 'boon', 'spare_mask', boonName('spare_mask'), 'Win a run.', c);
+unlock('win_2', 'mask', 'kintsugi', 'Kintsugi', 'Win two runs.',
 function (m) { return mem(m).wins >= 2; });
-unlock('win_3', 'arena', 'pale_dawn', 'Pale Dawn', 'Beat the Unmasked three times.',
+unlock('win_3', 'arena', 'pale_dawn', 'Pale Dawn', 'Win three runs.',
 function (m) { return mem(m).wins >= 3; });
 c = function (m, run) { return !!(run && run.stats && run.stats.flags && run.stats.flags.noGuardDuel); };
 unlock('no_guard_duel', 'boon', 'long_con', boonName('long_con'), 'Win a duel of 5+ turns without Guard.', c);
@@ -13687,7 +13873,7 @@ function (m) { return m.counters.bleedDealt >= 20; });
 c = function (m, run, o) { return typeof o.score === 'number' && o.duel >= 4 && o.score < 35; };
 unlock('ghost_run', 'boon', 'broken_pattern', boonName('broken_pattern'), 'End a run at duel 4+ with predictability under 35.', c);
 unlock('ghost_run', 'boon', 'ash_of_forgetting', boonName('ash_of_forgetting'), 'End a run at duel 4+ with predictability under 35.', c);
-unlock('ghost_win', 'mask', 'blank', 'The Blank', 'Beat the Unmasked with predictability under 40.',
+unlock('ghost_win', 'mask', 'blank', 'The Blank', 'Win a run with predictability under 40.',
 function (m, run, o) { return !!o.won && typeof o.score === 'number' && o.score < 40; });
 unlock('read_25', 'boon', 'hungry_mask', boonName('hungry_mask'), 'Get read 25 times.',
 function (m) { return m.counters.reads >= 25; });
@@ -13706,7 +13892,7 @@ return UNLOCKS.filter(function (u) { return ids.indexOf(u.id) >= 0; });
 function finish(run, meta, now) {
 meta = repair(meta);
 var s = statsOf(run), m = meta.memory, i, u;
-if (run.finished) return { unlocks: entriesFor(run.finished.unlocks || []), firstWin: !!run.finished.firstWin, light: run.finished.light || 0, face: run.finished.face || null, law: run.finished.law || null };
+if (run.finished) return { unlocks: entriesFor(run.finished.unlocks || []), firstWin: !!run.finished.firstWin, face: run.finished.face || null, law: run.finished.law || null, made: run.finished.made || null };
 now = num(now, m.lastPlayed);
 closeSegment(run, run.stage === 'won' ? 'p' : (run.stage === 'dead' ? 'r' : null));
 syncCounters(run, meta);
@@ -13748,11 +13934,6 @@ try { ok = !!u.check(meta, run, outcome); } catch (e) { ok = false; }
 if (ok) ids.push(u.id);
 }
 for (i = 0; i < ids.length; i++) meta.unlocked[ids[i]] = true;
-var light = 0, vg = meta.vigil, st = stakeOf(run);
-if (won) {
-vg.wins[st]++;
-if (st >= vg.max && vg.max < VIGIL_MAX) { vg.max = st + 1; light = vg.max; vg.hi = Math.max(hiOf(vg.hi), vg.max); }
-}
 var face = null, bs = meta.bosses, bx = bossIndex(bossOf(run).id);
 if (won) {
 bs.wins[BOSSES[bx].id] = num(bs.wins[BOSSES[bx].id], 0) + 1;
@@ -13768,9 +13949,11 @@ al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
 if (al.law < R.Altar.LAWS.length) { al.law++; law = R.Altar.LAWS[al.law - 1].id; al.hi = Math.max(hiOf(al.hi), al.law); }
 }
 }
+var made = R.Forge.finish(run, meta, won);   // { key, first, rec } when the run reached the altar
+if (made) made = { key: made.key, first: made.first };
 var firstWin = won && m.wins === 1;
-run.finished = { unlocks: ids, firstWin: firstWin, outcome: outcome, light: light, face: face, law: law };
-return { unlocks: entriesFor(ids), firstWin: firstWin, light: light, face: face, law: law };
+run.finished = { unlocks: ids, firstWin: firstWin, outcome: outcome, face: face, law: law, made: made };
+return { unlocks: entriesFor(ids), firstWin: firstWin, face: face, law: law, made: made };
 }
 R.Run = {
 PLAYER_MAX_HP: PLAYER_MAX_HP,
@@ -13778,7 +13961,6 @@ HEAL: HEAL,
 PHASE2_HEAL: PHASE2_HEAL,
 DUELS: DUELS,
 UNLOCKS: UNLOCKS,
-VIGIL: VIGIL,
 BOSSES: BOSSES,
 RULES: RULES,
 bossIndex: bossIndex,
@@ -13788,11 +13970,7 @@ reqOf: reqOf,
 repairRun: repairRun,
 startPhase: startPhase,
 nextPhase: nextPhase,
-VIGIL_TUNE: VT,
 cfg: cfg,
-healOf: healOf,
-stakeOf: stakeOf,
-lightsOut: lightsOut,
 RARITY_WEIGHTS: RARITY_WEIGHTS,
 defaultMeta: defaultMeta,
 repairMeta: repair,
@@ -15787,7 +15965,7 @@ var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, 
 var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0 };
 var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY; } });
 var AR = { y: 0, h: 0 }, k = st.kit, P = st.p, V = st.r;
-var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, strip = '', stripCol = 10, t0 = 0, ended = false;
+var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, strip = '', stripCol = 10, t0 = 0, ended = false, turnedNow = false;
 var tab = [['WIN ', 'S'], ['LOSS ', 'G'], ['CLASH ', 'F']];
 st.setArena({ back: art.bg, front: art.fg, o: o, style: look.style, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet });
 P.x = P.px = 58; V.x = V.px = 128;
@@ -15835,9 +16013,12 @@ function heat() {
 var d = S.duel, x = 0.25 + (view.turned ? 0.25 : 0) + d.tension * 0.08 + (d.p.hp * 3 <= d.p.maxHp ? 0.15 : 0) + (view.flurry || view.gust ? 0.15 : 0) + (id === 'moon' ? view.eyes * 0.08 : 0);
 if (R.Audio && R.Audio.intensity) R.Audio.intensity(Math.min(1, x));
 }
+function putCard(a, b, sec) {
+card = { name: a, lines: R.Font.wrap(b, 144), until: sec ? S.clock + sec : 0 }; if (card.lines.length > 3) card.lines.length = 3;
+sfx('boon');
+}
 function* showCard(a, b, sec) {
-card = { name: a, lines: R.Font.wrap(b, 144) }; if (card.lines.length > 3) card.lines.length = 3;
-sfx('boon'); S.tapped = false;
+putCard(a, b, 0); S.tapped = false;
 var until = S.clock + sec;
 yield function () { return S.clock >= until || S.tapped; };
 card = null; S.tapped = false;
@@ -15963,12 +16144,12 @@ yield* present(rs, was, sealed);
 S.called = null; S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.order = null;
 if (S.cool > 0) S.cool--;
 var res = rs[rs.length - 1], line = tut ? K.tutorialResult(res.turn, pm) : null;
-if (!line && !tut && !res.over) line = comment(rs, was) || K.reaction(res, sealed, pm, called);
+if (!line && !tut && !res.over && !turnedNow) line = comment(rs, was) || K.reaction(res, sealed, pm, called);
 if (line) {
 if (tut || S.forceLine) { S.forceLine = false; if (!res.over) yield* K.sayWait(line, tut ? 1.2 : 0.3); else K.say(line, true); }
 else K.say(line);
 } else S.silent++;
-S.rSigil = 'gone'; S.pSigil = 'gone';
+turnedNow = false; S.rSigil = 'gone'; S.pSigil = 'gone';
 K.mood();
 };
 function comment(rs, was) {
@@ -16068,8 +16249,8 @@ if (id === 'leak') { sfx('water_rise'); k.black(1); o.turn = 1; yield 0.16; st.f
 if (id === 'draught') { want.gust = 1; sfx('gust', { pitch: 0.8 }); sfx('door_burst', { pitch: 0.7 }); E.tween(o, 'turn', 1, 0.6); k.skidBack(P, -1, 16, 0.5); k.skidBack(V, 1, 16, 0.5); k.burst('shard', 90, -80, 20, 0, 2, 1.6); yield 0.7; want.gust = 0; }
 if (id === 'moon') { sfx('eclipse'); k.silhouette(50); E.tween(o, 'turn', 1, 0.8); want.eyes = Math.max(1, view.eyes); yield 0.85; }
 k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V); look2(); heat();
-K.say(say('turn'), true);
-yield* showCard(name, line, 2);
+K.say(say('turn'), true); turnedNow = true;
+putCard(name, line, 3);                  // it stays up while you go on
 }
 var FIN = {
 nave: function* (d) {                    // thrown out through the doors
@@ -16143,6 +16324,7 @@ return (kind === 'coin' && !!S.order) || (kind === 'honesty' && !S.tell);
 room.place = function (m) { return S.order ? S.order.indexOf(m) + 1 : 0; };
 room.update = function (dt) {
 t0 += dt;
+if (card && card.until && S.clock > card.until) card = null;
 o.water = toward(o.water, want.water, dt * 1.6);
 o.wind = toward(o.wind, want.wind, dt * 2.2);
 o.gust = toward(o.gust, want.gust, dt * 4);

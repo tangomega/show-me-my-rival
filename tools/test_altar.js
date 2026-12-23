@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, A = R.Altar, C = R.Combat, RUN = R.Run, B = R.Boons, M = R.MOVES, LT = R.LOSES_TO, BEATS = R.BEATS, T = A.TUNE;
 const QUICK = process.argv.indexOf('--quick') >= 0;
 const LAWS = A.LAWS.map(l => l.id), J = JSON.stringify;
@@ -326,7 +326,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     }
     winAct(nx, mt, 'G'); eq(RUN.cfg(nx, nx.duel).swap, false, 'the swap is act I only'); eq(nx.duel.mimic, false, 'and so is the mimic');
   });
-  { const mt = meta7({ end: 'F' }), run = at7(mt, { stake: 7, anyStake: true }); ok(run.duel.mimic && !run.duel.calls, 'the Mirror Rule: he never calls you while he plays as you, whatever the lights'); ok(RUN.cfg(run, run.duel).cards.indexOf('likeness') >= 0, 'and the card says he plays as you'); }
+  { const mt = meta7({ end: 'F' }), run = at7(mt, {}); ok(run.duel.mimic && !run.duel.calls, 'the Mirror Rule: he never calls you while he plays as you, whatever the lights'); ok(RUN.cfg(run, run.duel).cards.indexOf('likeness') >= 0, 'and the card says he plays as you'); }
   // a lost fight closes what it used, and leaves the ending
   { const mt = meta7({ end: 'G', law: 3, fin: { 1: null, 2: null, 3: 'F' } }), run = at7(mt, {}); winAct(run, mt, 'S'); run.duel.over = 'r'; RUN.endDuel(run, mt, 'r', null); RUN.finish(run, mt, 9);
     ok(mt.altar.fin[1] === 'S' && mt.altar.fin[3] === 'F' && mt.altar.end === 'G' && mt.altar.law === 3 && mt.altar.last === run.law && mt.altar.seen === 1, 'after a loss: ' + J(mt.altar)); }

@@ -413,6 +413,36 @@
       }
     }, true);
 
+  // ---------------------------------------------------------------- scars (the Rival only; see R.Forge)
+  // Not boons to draft, so not in `list`: a scar is a blow that once killed it. Each one takes 1 off that blow, once a
+  // fight. The charges are the fighter's counters[id] (one per scar), set by R.Forge.arm.
+  function scar(move, name, desc, hooks) {
+    var id = 'scar_' + move;
+    byId[id] = { id: id, name: name, desc: desc, rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
+  }
+  function harden(move) {
+    var id = 'scar_' + move;
+    return {
+      inDamage: function (x) {
+        if (x.their !== move || !(x.self.counters[id] > 0) || x.dmg < 1) return x.dmg;
+        x.self.counters[id]--;
+        fire(x, id, { n: -1 });
+        return x.dmg - 1;
+      }
+    };
+  }
+  scar('S', 'Strike Scar', 'A Strike killed it. Takes 1 off your Strikes, once per scar each fight', harden('S'));
+  scar('G', 'Guard Scar', 'A Guard killed it. Takes 1 off your ripostes, once per scar each fight', harden('G'));
+  scar('F', 'Feint Scar', 'A Feint killed it. Takes 1 off your Feints, once per scar each fight', harden('F'));
+  scar('B', 'Blood Scar', 'It bled to death. Closes 1 turn of bleeding, once per scar each fight', {
+    turnStart: function (x) {
+      if (!(x.self.counters.scar_B > 0) || !(x.self.status.bleed > 0)) return;
+      x.self.counters.scar_B--;
+      x.self.status.bleed--;
+      fire(x, 'scar_B', { n: -1 });
+    }
+  });
+
   R.Boons = {
     list: list,
     byId: byId,

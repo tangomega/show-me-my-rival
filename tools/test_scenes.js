@@ -5,7 +5,7 @@
 'use strict';
 const p = require('path'), src = p.join(__dirname, '..', 'src');
 for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js',
-  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js']) require(p.join(src, f));
+  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js']) require(p.join(src, f));
 const R = globalThis.RIVAL;
 
 // ---------------------------------------------------------------------------------------------- failures
@@ -340,7 +340,7 @@ function sRelic() {
   for (let i = 0; i <= relics.length; i++) {
     enter('relic'); frames(3);
     const r = (i / 3) | 0, c = i % 3, inRow = Math.min(3, relics.length + 1 - r * 3), x0 = (180 - (inRow * 56 + (inRow - 1) * 2)) >> 1;
-    // mirrors relic.js layout(): the Vigil strip sits above the cards, and card height shrinks on short screens
+    // mirrors relic.js layout(): card height shrinks on short screens
     const rows = Math.ceil((relics.length + 1) / 3), cardsY = E.safe.top + 50, btnY = E.H - E.safe.bottom - 42;
     const ch = Math.max(30, Math.min(44, Math.floor((btnY - 4 - 64 - cardsY) / rows) - 4));
     tap(x0 + c * 58 + 28, cardsY + r * (ch + 4) + (ch >> 1)); frames(3);
@@ -348,27 +348,6 @@ function sRelic() {
     const want = i < relics.length ? relics[i] : null;
     ok(G.calls[0] && G.calls[0][1] === want, 'relic card ' + i + ' -> newRun(' + want + '), got ' + JSON.stringify(G.calls));
   }
-  // the Vigil: light k is at x = 24 + (k - 1) * 22, just under the title strip
-  const lightX = k => 24 + (k - 1) * 22, lightY = () => E.safe.top + 23 + 8;
-  mkGame(); unlockAll(); enter('relic'); frames(3);
-  tap(lightX(1), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 0 && R.Scenes.relic.peek().focus === 'vigil', 'an unearned light was put out: sel ' + G.meta.vigil.sel);
-  G.meta.vigil.max = 4; enter('relic'); frames(3);
-  tap(lightX(3), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 3, 'tapping light 3 should put out 1-3, sel ' + G.meta.vigil.sel);
-  tap(lightX(6), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 3, 'a locked light changed the Vigil: sel ' + G.meta.vigil.sel);
-  tap(lightX(4), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 4, 'tapping light 4 should put out 1-4, sel ' + G.meta.vigil.sel);
-  tap(lightX(2), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 1, 'tapping an out light should relight it and those after it, sel ' + G.meta.vigil.sel);
-  tap(lightX(1), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 0, 'all lights should be lit again, sel ' + G.meta.vigil.sel);
-  tap(lightX(4), lightY()); frames(600);
-  tapBtn('CONFIRM'); ok(G.exit === 'newRun' && G.meta.vigil.sel === 4, 'CONFIRM after setting the Vigil: ' + G.exit + ' sel ' + G.meta.vigil.sel);
-  G.meta.vigil.max = 7; G.meta.vigil.sel = 7; G.meta.vigil.wins = [3, 2, 1, 1, 1, 1, 1, 1]; enter('relic'); frames(3);
-  for (let k = 1; k <= 7; k++) { tap(lightX(k), lightY()); frames(40); }      // relights all, then puts them out one by one
-  ok(G.meta.vigil.sel === 7, 'tapping each light in turn should end lightless, sel ' + G.meta.vigil.sel);
   enter('relic'); frames(3); tapBtn('BACK'); ok(lastGo() && lastGo().name === 'title', 'relic BACK -> title');
   mkGame(); G.meta.unlocked.first_death = true; enter('relic'); frames(30); fuzz(600, 9);
   if (G.exit === 'newRun') ok(G.calls[0][1] === null || G.calls[0][1] === 'relic_ashen_flask', 'fuzzed relic pick invalid');

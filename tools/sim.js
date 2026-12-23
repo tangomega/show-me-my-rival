@@ -22,7 +22,6 @@
 //
 // --set overrides balance numbers for a sweep without editing files, e.g.
 //   --set maxhp=24 --set hp=5,6,7,7,8,9,8 --set p2hp=7 --set heal=6 --set p2heal=3 --set exploit=.15,.3,.45,.55,.65,.75,.9
-//   --set stake=5 (lights of the Vigil out)  --set V.healCut=2 --set V.hp=1 --set V.callsFrom=1
 //   --set honesty=.92,.85,.75,.65,.55,.5,.42 --set p2honesty=.35 --set p2exploit=1 --set K.H_TRUST_UP_LATE=0.8
 'use strict';
 const path = require('path');
@@ -36,6 +35,7 @@ require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'trials.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
 const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
@@ -51,7 +51,6 @@ const HIST = 64;                                      // turns / decisive-exchan
 const SAMPLE = { chainArrivals: 30, sdChains: 6, pooledArrivals: 100 };
 
 // ------------------------------------------------------------------ overrides
-let STAKE = 0;                                        // --set stake=N: every run is played with N lights of the Vigil out
 let LAW = null;                                       // --set law=id: the law of every seventh fight (null = drawn)
 let BOSS = 'unmasked';                                // --set boss=id: the face worn in duel 7 (R.Run.BOSSES)
 
@@ -59,11 +58,9 @@ let BOSS = 'unmasked';                                // --set boss=id: the face
 //   hp, exploit, honesty           7 values (duels 1..7): hp integers >= 1, exploit / honesty in [0,1]
 //   p2hp | p2exploit | p2honesty   1 value: integer >= 1 | [0,1] | [0,1]
 //   heal, p2heal | maxhp           1 integer >= 0 | >= 1
-//   stake                          integer 0..7 (lights of the Vigil out)
 //   law                            the law of the seventh fight (R.Altar.LAWS id); default: drawn as in the game
 //   T.<k>                          k in R.Altar.TUNE: a finite number, or as many as the array holds; T.<table>.<key> for a table
 //   boss                           a face id (R.Run.BOSSES) or 'all' (CLI only: every face, one job each)
-//   V.<k>                          k in R.Run.VIGIL_TUNE, integer >= 0
 //   K.<k>                          k in R.Brain.K: one finite number, or as many as the array holds (LAMBDA)
 //   A.<k>                          k in the adaptive bot's tunables (ADAPT), one finite number
 //   B.<face>.<phase>.<field>       one field of one phase of one face (PHASE_FIELDS); 'null' deletes the field
@@ -81,8 +78,7 @@ const PHASE_FIELDS = {
 const TOP_KEYS = {
   hp: { n: 7, t: 'int', min: 1 }, exploit: { n: 7, t: 'unit' }, honesty: { n: 7, t: 'unit' },
   p2hp: { n: 1, t: 'int', min: 1 }, p2exploit: { n: 1, t: 'unit' }, p2honesty: { n: 1, t: 'unit' },
-  heal: { n: 1, t: 'int', min: 0 }, p2heal: { n: 1, t: 'int', min: 0 }, maxhp: { n: 1, t: 'int', min: 1 },
-  stake: { n: 1, t: 'int', min: 0, max: RUN.VIGIL.length }
+  heal: { n: 1, t: 'int', min: 0 }, p2heal: { n: 1, t: 'int', min: 0 }, maxhp: { n: 1, t: 'int', min: 1 }
 };
 const NUM_RE = /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/;
 const ID_RE = /^[a-z0-9_]+$/;
@@ -156,13 +152,12 @@ function parseSet(list) {
       return { kv: kv, key: k, kind: 'T', target: p.slice(1), value: Array.isArray(cur) ? parseList(kv, v, cur.length, { t: 'num' }) : parseList(kv, v, 1, { t: 'num' })[0] };
     }
     const dot = k.indexOf('.'), pre = dot > 0 ? k.slice(0, dot) : '', name = k.slice(dot + 1);
-    if (pre === 'V' || pre === 'K' || pre === 'A') {
-      const tbl = pre === 'V' ? RUN.VIGIL_TUNE : pre === 'K' ? R.Brain.K : ADAPT;
+    if (pre === 'K' || pre === 'A') {
+      const tbl = pre === 'K' ? R.Brain.K : ADAPT;
       if (!own(tbl, name)) throw usageError('--set ' + kv + ': unknown key ' + k + ' (have: ' + Object.keys(tbl).map(function (x) { return pre + '.' + x; }).join(', ') + ')');
       const cur0 = tbl[name];
       if (Array.isArray(cur0)) return { kv: kv, key: k, kind: pre, target: name, value: parseList(kv, v, cur0.length, { t: 'num' }) };
-      const spec = pre === 'V' ? { t: 'int', min: 0 } : { t: 'num' };
-      return { kv: kv, key: k, kind: pre, target: name, value: parseList(kv, v, 1, spec)[0] };
+      return { kv: kv, key: k, kind: pre, target: name, value: parseList(kv, v, 1, { t: 'num' })[0] };
     }
     if (pre === 'B') {                                // B.<face>.<phase 1..n>.<field>, e.g. B.hours.4.floor=2
       const parts = k.split('.');
@@ -195,12 +190,10 @@ function applySet(list) {
       else if (k === 'heal') RUN.HEAL = x;
       else if (k === 'maxhp') RUN.PLAYER_MAX_HP = x;
       else if (k === 'p2heal') RUN.PHASE2_HEAL = x;
-      else if (k === 'stake') STAKE = x;
     }
     else if (it.kind === 'boss') BOSS = x;
     else if (it.kind === 'law') LAW = x;
     else if (it.kind === 'T') { if (k.length === 2) ALTAR.TUNE[k[0]][k[1]] = x; else ALTAR.TUNE[k[0]] = x; }
-    else if (it.kind === 'V') RUN.VIGIL_TUNE[k] = x;
     else if (it.kind === 'K') R.Brain.K[k] = Array.isArray(x) ? x.slice() : x;
     else if (it.kind === 'A') ADAPT[k] = x;
     else if (it.kind === 'B') {
@@ -599,7 +592,7 @@ function makeAdaptive(rng, reader) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, stake, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], boss?, rngState? }] }
 function makeScripted(script) {
   let ri = -1, mi = 0, di = 0, cur = null;
   function noop() {}
@@ -729,7 +722,7 @@ function endFight(g, f) {
 
 // ------------------------------------------------------------------ one chain of sequential runs
 // job = { bot, tag, seed, runs, unlocks:'natural'|'all', pre:{p:[],r:[]}|null, force:[ids]|null, forceR:[ids]|null, trace:bool,
-//         idx: job index (results merge in this order), boss: face id (default: --set boss), stake (default: --set stake),
+//         idx: job index (results merge in this order), boss: face id (default: --set boss),
 //         noTiming: never reads the clock }
 // In-process only (the CLI never sets these):
 //   meta       starting meta (deep-copied; seenTutorial is still forced true)
@@ -744,7 +737,6 @@ function runChain(job) {
   const timing = !job.noTiming;
   const t0 = timing ? Date.now() : 0;
   const face = job.boss || BOSS;
-  const stake = typeof job.stake === 'number' ? job.stake : STAKE;
   if (FACE_IDS.indexOf(face) < 0) throw new Error('unknown boss ' + face);
   const st = newStats();
   st.chains = 1;
@@ -895,18 +887,17 @@ function runChain(job) {
     const seed = sr ? sr.seed : hash32(job.seed, job.bot, i);
     const now = sr ? sr.now : 1.7e12 + i * 600000;
     const finishNow = sr && typeof sr.finishNow === 'number' ? sr.finishNow : now + 300000;
-    const runStake = sr ? (typeof sr.stake === 'number' ? sr.stake : 0) : stake;
     const runFace = sr ? (sr.boss || null) : face;
     const owned = RUN.relics(meta).map(function (b) { return b.id; });
     const relicId = bot.relic(owned);
-    const co = { seed: seed, relicId: relicId, now: now, stake: runStake, anyStake: true, dossier: runStake >= 4 ? brain.dossier() : null };
+    const co = { seed: seed, relicId: relicId, now: now };
     if (runFace) { co.boss = runFace; co.anyBoss = true; if (sr ? sr.law : LAW) co.law = sr ? sr.law : LAW; }
     const run = RUN.create(meta, co);
     brain.beginRun({ days: run.daysAway || 0 });
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, stake: runStake, boss: run.boss, law: run.law, relicId: relicId, moves: [], drafts: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, relicId: relicId, moves: [], drafts: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
@@ -990,7 +981,7 @@ function runChain(job) {
   st.lifeScore = brain.dossier().predictability;
   st.trust = brain.trust();
   if (timing) st.ms = Date.now() - t0;
-  const out = { bot: job.bot, tag: job.tag || job.bot, idx: job.idx, seed: job.seed, boss: face, stake: stake, stats: st, trace: trace };
+  const out = { bot: job.bot, tag: job.tag || job.bot, idx: job.idx, seed: job.seed, boss: face, stats: st, trace: trace };
   if (clog) { out.commitLog = clog; out.commits = commits; }
   if (recRuns) out.script = { runs: recRuns };
   return out;
@@ -1045,11 +1036,10 @@ function parseArgs(argv) {
   if (a.quick) { a.runs = Math.min(a.runs, 400); a.seeds = Math.min(a.seeds, 2); a.combos = false; }
   a.bots.forEach(function (b) { if (BOT_NAMES.indexOf(b) < 0) throw usageError('unknown bot ' + b + ' (have: ' + BOT_NAMES.join(', ') + ')'); });
   const items = parseSet(a.set);                      // strict: the whole list is checked before anything runs
-  let boss = BOSS, stake = STAKE;
-  items.forEach(function (it) { if (it.kind === 'boss') boss = it.value; if (it.kind === 'top' && it.key === 'stake') stake = it.value; });
+  let boss = BOSS;
+  items.forEach(function (it) { if (it.kind === 'boss') boss = it.value; });
   a.boss = boss;
   a.faces = boss === 'all' ? FACE_IDS.slice() : [boss];
-  a.stake = stake;
   if (boss === 'all' && combosFlag === null) a.combos = false;                     // boss=all: combos only on request
   if (combosFlag !== null) a.combos = combosFlag;
   if (a.json) a.timing = false;                                                     // --json implies --no-timing
@@ -1282,8 +1272,8 @@ function comboReport(by) {
 // ------------------------------------------------------------------ final duel by phase, raw W/A, --json
 function faceDef(face) { return RUN.BOSSES[FACE_IDS.indexOf(face)]; }
 function facePhases(face) { return faceDef(face).phases.length; }
-// The resolved numbers of one final-duel phase at one stake (no run needed: cfg reads only boss, stake and phase).
-function phaseCfg(face, stake, k) { return RUN.cfg({ boss: face, stake: stake, duelN: 7, phase: k }, { n: 7, phase: k }); }
+// The resolved numbers of one final-duel phase (no run needed: cfg reads only boss and phase).
+function phaseCfg(face, k) { return RUN.cfg({ boss: face, duelN: 7, phase: k }, { n: 7, phase: k }); }
 // Per-chain rates in percent over chains with at least `min` trials: { sd: sample SD or null, m: chains counted }.
 // The SD needs SAMPLE.sdChains counted chains.
 function chainSpread(pairs, min) {
@@ -1311,7 +1301,7 @@ function waLine(name, s, chains) {
     '   chain SD ' + (sp.sd === null ? 'insufficient sample (' + sp.m + ' of ' + pairs.length + ' chains with ' + SAMPLE.chainArrivals + '+ arrivals; needs ' + SAMPLE.sdChains + ')' : sp.sd.toFixed(2)) +
     '   SE ' + (A >= SAMPLE.pooledArrivals ? (100 * Math.sqrt(p * (1 - p) / A)).toFixed(2) : 'insufficient sample (' + A + ' arrivals; needs ' + SAMPLE.pooledArrivals + ')');
 }
-function phaseTable(byBot, bots, face, stake, chainsBy) {
+function phaseTable(byBot, bots, face, chainsBy) {
   const L = [], n = facePhases(face), def = faceDef(face);
   L.push('  turns = p10/p50/p90 (mean) per phase; <=2dec = phases settled within 2 decisive (non-clash) exchanges; <=2t = within 2 turns;');
   L.push('  clash% = clashes / turns; 7+%, rupt%, lock% = share of phases with a 7+ hit on the player, a Rupture, ' + BORED_AFTER + '+ clashes in a row at 3 pips;');
@@ -1333,7 +1323,7 @@ function phaseTable(byBot, bots, face, stake, chainsBy) {
       L.push('  ' + pad(label, 20) + lpad(g.n, 7) + lpad(pct(g.w, g.n), 7) + lpad(sp.sd === null ? 'n/a' : (sp.sd / Math.sqrt(sp.m)).toFixed(1), 7) + lpad(turns, 20) +
              lpad(pct(g.le2dec, g.n), 8) + lpad(pct(g.le2t, g.n), 7) + lpad(pct(g.clash, g.turns), 8) + lpad(pct(g.big7, g.n), 7) + lpad(pct(g.ruptDuels, g.n), 7) + lpad(pct(g.lockDuels, g.n), 7) +
              lpad(g.bored + '/' + g.boredPhases, 8) + '   ' + truth);
-      const ex = phaseCfg(face, stake, k).exploit, h = g.tells ? g.honest / g.tells : null;
+      const ex = phaseCfg(face, k).exploit, h = g.tells ? g.honest / g.tells : null;
       if (g.tells >= 200 && ex >= 0.75 && (h > 0.95 || h < 0.05)) alarms.push('  ALARM ' + b + ' ' + face + ' phase ' + k + ': the stance told the truth on ' + pct(g.honest, g.tells) + '% of ' + g.tells + ' shown turns (exploit ' + ex + ')');
     }
   });
@@ -1383,7 +1373,7 @@ function constantsJson(faces) {
     rivalHp: N.map(function (n) { return D[n].rivalHp; }), exploit: N.map(function (n) { return D[n].exploit; }), honesty: N.map(function (n) { return D[n].honesty; }),
     phase2: { rivalHp: D.phase2.rivalHp, exploit: D.phase2.exploit, honesty: D.phase2.honesty },
     playerMaxHp: RUN.PLAYER_MAX_HP, heal: RUN.HEAL, phase2Heal: RUN.PHASE2_HEAL, hitCap: C.HIT_CAP,
-    vigil: plain(RUN.VIGIL_TUNE), faces: fc
+    faces: fc
   };
 }
 
@@ -1414,7 +1404,7 @@ async function main() {
   if (multi) out('faces: ' + a.faces.join(', ') + ' (one job per face x bot x chain; run seeds are paired across faces)');
 
   if (a.trace) {
-    const tr = runChain({ bot: a.bots[0], seed: a.seed, runs: Math.min(a.runs, 3), unlocks: a.unlocks, trace: true, boss: a.faces[0], stake: a.stake, noTiming: !a.timing });
+    const tr = runChain({ bot: a.bots[0], seed: a.seed, runs: Math.min(a.runs, 3), unlocks: a.unlocks, trace: true, boss: a.faces[0], noTiming: !a.timing });
     out(tr.trace.join('\n'));
     return;
   }
@@ -1422,11 +1412,11 @@ async function main() {
   const jobs = [];
   a.faces.forEach(function (face) {
     a.bots.forEach(function (b) {
-      for (let s = 0; s < a.seeds; s++) jobs.push({ bot: b, tag: b, seed: a.seed * 1000 + s, runs: a.runs, unlocks: a.unlocks, boss: face, stake: a.stake, noTiming: !a.timing });
+      for (let s = 0; s < a.seeds; s++) jobs.push({ bot: b, tag: b, seed: a.seed * 1000 + s, runs: a.runs, unlocks: a.unlocks, boss: face, noTiming: !a.timing });
     });
   });
   const cj = a.combos ? comboJobs(a, Math.min(a.runs, 300), Math.max(2, Math.min(a.seeds, 4))) : [];
-  cj.forEach(function (j) { j.boss = a.faces[0]; j.stake = a.stake; j.noTiming = !a.timing; j.combo = true; });
+  cj.forEach(function (j) { j.boss = a.faces[0]; j.noTiming = !a.timing; j.combo = true; });
   const all = jobs.concat(cj);
   all.forEach(function (j, i) { j.idx = i; });
   const res = await runJobs(all, a.jobs, set);
@@ -1446,7 +1436,7 @@ async function main() {
   let hl0 = null;
   a.faces.forEach(function (face) {
     const byF = by[face];
-    if (multi) out('\n##### FACE ' + face + ' (' + faceDef(face).name + '), stake ' + a.stake + ' #####');
+    if (multi) out('\n##### FACE ' + face + ' (' + faceDef(face).name + ') #####');
     out('\n=== HEADLINE (run win rate %; buckets are the run ordinal inside a chain; 51+ = steady state) ===');
     const hl = headline(byF, a.bots, a.timing);
     if (!hl0) hl0 = hl;
@@ -1457,8 +1447,8 @@ async function main() {
     a.bots.forEach(function (b) { if (byF[b]) out(waLine(b, byF[b], chains[face][b])); });
     out('\n=== PER DUEL ===');
     out(perDuel(byF, a.bots).join('\n'));
-    out('\n=== FINAL DUEL BY PHASE (face ' + face + ', stake ' + a.stake + ') ===');
-    out(phaseTable(byF, a.bots, face, a.stake, chains[face]).join('\n'));
+    out('\n=== FINAL DUEL BY PHASE (face ' + face + ') ===');
+    out(phaseTable(byF, a.bots, face, chains[face]).join('\n'));
     if (a.boons) {
       out('\n=== BOONS ===');
       out(boonTables(byF, a.bots.filter(function (b) { return b === 'mixer' || b === 'adaptive'; })).join('\n'));
@@ -1488,7 +1478,7 @@ async function main() {
   if (a.json) {
     const doc = {
       format: 'rival-sim/1',
-      args: { seed: a.seed, seeds: a.seeds, runs: a.runs, unlocks: a.unlocks, combos: a.combos, boons: a.boons, bots: a.bots.slice(), faces: a.faces.slice(), stake: a.stake, set: a.set.slice() },
+      args: { seed: a.seed, seeds: a.seeds, runs: a.runs, unlocks: a.unlocks, combos: a.combos, boons: a.boons, bots: a.bots.slice(), faces: a.faces.slice(), set: a.set.slice() },
       constants: constantsJson(a.faces),
       results: {}
     };
