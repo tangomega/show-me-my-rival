@@ -24,11 +24,12 @@ This is the binding contract between modules. `DESIGN.md` says *what* the game i
 
 ```
 core/rng.js  core/save.js
-art/palette.js  art/pix.js  art/font.js  art/sprites.js  art/icons.js  art/backgrounds.js  art/ui.js  art/fx.js
-audio/audio.js
-text/strings.js  text/taunts.js  text/dossier.js
+art/palette.js  art/pix.js  art/font.js  art/sprites.js  art/icons.js  art/backgrounds.js
+art/arena7.js  art/rooms_a.js  art/rooms_b.js  art/rooms_c.js  art/ui.js  art/fx.js
+audio/audio.js  audio/rooms.js
+text/strings.js  text/taunts.js  text/dossier.js  text/forge.js  text/trials.js
 ai/brain.js
-game/boons.js  game/combat.js  game/run.js
+game/boons.js  game/combat.js  game/trials.js  game/altar.js  game/forge.js  game/run.js
 core/engine.js
 scenes/*.js (alphabetical)
 main.js
@@ -91,8 +92,8 @@ brain.dossier() -> dossier
 brain.habitFor(ctx) -> stat|null         // strongest shown-able habit relevant to this context
 brain.runInsights() -> stat[]            // up to 3, for the death/victory screen
 ```
-`q = { ctx, payoff, legalR:[move], legalP:[move], exploit:0..1, honestyBase:0..1, rng, force?:{move?, tell?}, noTell?:bool, mimic?:ctx }`
-(`force` is for the scripted tutorial only. `noTell`: no stance is shown (The Blank), so the stance is forced honest and carries nothing. `mimic`: the context from the Rival's seat, `R.Combat.ctx(duel, 'r')`; it samples its move from what it predicts the player would play in that seat (The Reflection).)
+`q = { ctx, payoff, legalR:[move], legalP:[move], exploit:0..1, honestyBase:0..1, rng, force?:{move?, tell?}, noTell?:bool, mimic?:ctx, honest?:bool }`
+(`force` is for the scripted tutorial only. `noTell`: no stance is shown (The Blank), so the stance is forced honest and carries nothing. `mimic`: the context from the Rival's seat, `R.Combat.ctx(duel, 'r')`; it samples its move from what it predicts the player would play in that seat (The Reflection). `honest`: fixes whether this one stance is true (the strings of `R.Altar`); the honesty dice are drawn all the same and it is ignored with `noTell`.)
 
 `sealed = { move, tell, honest:bool, pred:{S,G,F}, top:move, confidence:0..1, mode:'exploit'|'mix'|'mimic' }`
 - `pred` = predicted probability of each player move given ctx **and the tell it chose to show**; `top` = argmax.
@@ -127,7 +128,8 @@ Save (`brain.serialize()`, format `v:1`):
 ## R.Boons — `src/game/boons.js` (pure)
 
 ```
-R.Boons.list -> boon[]        R.Boons.byId[id] -> boon
+R.Boons.list -> boon[]        R.Boons.byId[id] -> boon   // byId also holds scar_S, scar_G, scar_F, scar_B (who:'scar'): never drafted, handed
+                                                         // to the Rival by R.Forge.arm, charges in fighter.counters[id]
 boon = { id, name, desc,            // desc = exact mechanical effect, <= 60 chars
          rarity:'common'|'uncommon'|'rare', who:'both'|'player'|'rival',
          relic:bool, tags:[string], unlock:null|unlockId,
@@ -147,8 +149,8 @@ R.Combat.newDuel({ n, phase, p:fighter, r:fighter }) -> duel   // runs duelStart
            intel:{ called:move|null, honest:bool|null, pred:{S,G,F}|null, coin:bool } }
   // duel.intel is written by the duel scene: `called` on Called Shot turns (R.Combat.callsOf(duel) && turn % 3 == 2, never on a
   // tutorial beat), before payoff and commit; `coin` by useActive during the player's window; `honest`, `pred` and `coin`
-  // right before resolve(). resolve() resets it afterwards, so payoff() sees only `called`. callsOf(duel) is true in the
-  // Unmasked's phase 2, in any phase whose row sets calls, and in every duel with light 7 out (R.Run sets duel.calls).
+  // right before resolve(). resolve() resets it afterwards, so payoff() sees only `called`. callsOf(duel) is true in a
+  // phase whose row sets calls (R.Run sets duel.calls); on a duel without that field, in phase 2.
 R.Combat.legal(duel, side) -> [move]            // never empty
 R.Combat.ctx(duel) -> ctx                        // for R.Brain
 R.Combat.payoff(duel) -> payoff[rm][pm]          // pure preview, no mutation
@@ -175,38 +177,49 @@ R.Run.defaultMeta() -> meta
   meta = { unlocked:{id:true}, seenCredits:false, seenTutorial:false,
            counters:{ deathblows, bleedDealt, reads, guardBroken, drafts, liesCaught },
            memory:{ runs, wins, deaths, streakW, streakL, bestDuel, closestLoss:null|{duel,rivalHp}, fastestDeath:null|{duel,turns},
-                    lastWin:null|{move,hp,run,ts}, lastPlayed:ts|0, firstPlayed:ts|0, lastFavorite:move|null, totalTurns } }
+                    lastWin:null|{move,hp,run,ts}, lastPlayed:ts|0, firstPlayed:ts|0, lastFavorite:move|null, favorites:[move], totalTurns },
+           bosses, altar, forge }                     // below; repairMeta(meta) fills in whatever a stored meta lacks
+R.Run.repairMeta(meta) -> meta                        // in place
 R.Run.relics(meta) -> boon[]                          // unlocked starting relics
 R.Run.pool(meta, side) -> boon[]                      // draftable boons for that side
-R.Run.create(meta, { seed, relicId|null, now, stake, anyStake, boss, anyBoss, dossier }) -> run
+R.Run.create(meta, { seed, relicId|null, now, boss, anyBoss, carry, law, memory7 }) -> run
+  // boss: a face already earned (any face with anyBoss). carry: the blow this run starts with (default meta.forge.carry).
+  // law, memory7: the seventh fight's law and remembered ending, read only with anyBoss (sim and tests)
   run = { seed, rngState, duelN:1, phase:1, stage:'duel'|'bonfire'|'won'|'dead',   // rngState: the offer + Rival-draft stream only (not the Rival's dice; reloads are safe because of pending)
           pHp, pMaxHp, pBoons:[id], rBoons:[id], duel:null|duel,
-          offer:null|{ rivalPick:id, rivalWhy:null|'G'|'S'|'F'|'repeat'|'predictable'|'trust'|'tags', choices:[id x3..4], healed:int },
+          offer:null|{ rivalPick:id, rivalWhy:null|'G'|'S'|'F'|'repeat'|'predictable'|'trust'|'tags', choices:[id x3..4], healed:int, bonfire:1..6, events:[event],
+                       fresh:bool,                    // the fight ended with a new blow: one card more (four at most)
+                       doors:null|[roomId, roomId],   // where the next fight can be; null when there is no choice or it was made
+                       other:null|{ id, why } },      // what the Rival takes behind doors[1] instead of rivalPick
           pending:null|{ sealed, turn, n, phase, called, seen_glimpse?, seen_honesty? },   // the Rival's commit for the current turn, saved before the buttons light (a reload replays it, never re-rolls it); seen_* = a Keyhole / Candle of Truth reveal already shown
           relicId:null|id,
           stats:{ turns, moves:{S,G,F}, wins, losses, clashes, reads, surprises, liesCaught, duelTurns:[...], flags:{} } }
-R.Run.startDuel(run) -> duel                          // sets run.duel
-R.Run.startPhase2(run) -> duel                        // final duel only; keeps the player fighter, heals R.Run.PHASE2_HEAL
+R.Run.startDuel(run, brain?) -> duel                  // sets run.duel; the brain gives the Wake's first ghost its habits
+R.Run.startPhase2(run) -> duel                        // final duel only; keeps the player fighter
 R.Run.record(run, meta, result, sealed)               // per-turn stats + lifetime counters (reads, surprises, lies caught...)
-R.Run.endDuel(run, meta, winner, dossier) -> void     // winner 'p': heal + build offer (stage 'bonfire') or stage 'won'; 'r': stage 'dead'
-R.Run.pick(run, boonId)                               // player drafts; run.duelN++, stage 'duel'
-R.Run.finish(run, meta, now) -> { unlocks:[unlock], firstWin:bool }   // updates memory + unlocks
+R.Run.endDuel(run, meta, winner, dossier) -> offer|null   // winner 'p': the scar, heal + build offer (stage 'bonfire') or stage 'won'; 'r': stage 'dead'
+R.Run.takeDoor(run, roomId) -> bool                   // go through one of offer.doors: sets the next room, settles rivalPick, clears doors and other
+R.Run.pick(run, boonId, meta?, roomId?) -> bool       // player drafts; run.duelN++, stage 'duel'. Doors still open: takes roomId, else the first
+R.Run.finish(run, meta, now) -> { unlocks:[unlock], firstWin:bool, face:id|null, law:id|null, made:null|{ key, first } }
+                                                      // updates memory, unlocks, faces, laws and meta.forge; made: the Rival met at the altar
 ```
 
-Added after ship (the Vigil and the faces of the final duel):
+The rooms, the Forge and the faces of the final duel:
 
 ```
-meta.vigil  = { max, sel, wins:[8] }                  // lights earned, lights chosen, wins per number out
 meta.bosses = { max, wins:{id:n}, last:id|null }      // faces earned (BOSSES order), wins per face, last run's face
-run.stake, run.rivalHead, run.boss                    // lights out, The Empty Hand's boon, the face in duel 7
-R.Run.create(meta, { ..., stake, anyStake, boss, anyBoss, dossier })
-R.Run.VIGIL            // [{ id, name }] x7             R.Run.VIGIL_TUNE   { healCut, hp, callsFrom }
+meta.altar  = { law, last, fin:{1,2,3}, end, seen }   // the seventh fight: laws earned, last law, finishers used, last ending, times fought
+meta.forge  = { last:null|{ key, won, run, done, scars:[blow], carry }, carry:blow|null,
+                made:{ key:{ n, won, run } }, ways:{ 'room.way': n } }      // see FORGE.md
+run.boss, run.law, run.memory7, run.swap, run.shut7, run.fin7               // the seventh fight of this run
+run.scars, run.carry, run.pairs, run.seg              // scars so far, the carried one, two-move habits, notes on this fight
+run.rooms:[roomId x6], run.freeRoad:bool              // the room of fights 1 to 6 in order; are doors offered
+run.ghost:null|{ key, scars:[blow x6] }               // the last run's Rival, back in fight 4
 R.Run.BOSSES           // [{ id, name, phases:[{ name, hp, exploit, honesty, heal, floor, calls, stance, mimic, innate,
                        //    fortify, copyBoons, who, mask, arena, witch, music, change, cards }] }]
-R.Run.cfg(run, duel) -> row                           // numbers after the Vigil + this phase's rules and look; use instead of DUELS
-R.Run.bossOf(run) / phaseCount(run) / stakeOf(run) / lightsOut(run) / healOf(run)
-R.Run.startPhase(run, k) / nextPhase(run) -> duel     // startPhase2(run) is startPhase(run, 2)
-R.Run.finish(...) also returns { light: 0..7, face: id|null }
+R.Run.cfg(run, duel) -> row                           // the numbers of this fight, its room, and in duel 7 this phase's rules and look; use instead of DUELS
+R.Run.bossOf(run) / phaseCount(run)
+R.Run.startPhase(run, k, opts?) / nextPhase(run, opts?) -> duel     // startPhase2(run) is startPhase(run, 2)
 duel.floor, duel.calls, duel.stance, duel.mimic       // set by R.Run; read with R.Combat.floorOf(duel) / callsOf(duel)
 R.Combat.ctx(duel, 'r')                               // the same picture from the Rival's seat
 brain.commit({ ..., noTell:true })                    // no stance is shown; honest is forced true after the honesty draw (same dice count)
@@ -216,17 +229,42 @@ brain.commit({ ..., mimic: ctxFromRivalSeat })        // it plays as the player 
 Save safety (P1.1, train 0):
 
 ```
-R.Run.RULES            // the rules this build plays (0); read at call time
+R.Run.RULES            // the rules this build plays (1); read at call time
 run.req                // the rules a run was made under (stamped by create); a build with RULES below it parks the run
 R.Run.reqOf(run) -> int                               // 0 for a run from before run.req, or a garbage value
 R.Run.bossIndex(id) -> index | -1
-R.Run.repairRun(run, meta) -> { redrawn, restart }    // in place, at load: a face this build does not know is redrawn
+R.Run.repairRun(run, meta) -> { redrawn, restart }    // in place, at load: scars, carry, ghost, rooms and doors it cannot read are
+                       // dropped or reset, run.stake of older builds is deleted; a face this build does not know is redrawn
                        // from the earned faces (its own seeded stream) and becomes meta.bosses.last; at duel 7 that,
                        // or a phase past the face's count, restarts the final duel at phase 1 (no duel, no pending)
 R.Run.startPhase(run, k, { rebuild:true })            // rebuild phase k of a stored final duel whose duel was dropped
                        // (an older shape): no second phase heal, no heal event; the scene plays it as resumed
-meta.bosses.hi, meta.vigil.hi, meta.vigil.winsX       // high-water shadows of bosses.max, vigil.max and wins past the
-                       // light table; never clamped or dropped, so an older build cannot lower what a newer one reads
+meta.bosses.hi, meta.altar.hi                         // high-water shadows of bosses.max and altar.law; never clamped
+                       // or dropped, so an older build cannot lower what a newer one reads
+meta.vigil             // only in metas of older builds: kept as stored, read by nothing
+```
+
+## R.Forge — `src/game/forge.js` (pure)
+
+A blow is `'S'|'G'|'F'|'B'` (`B`: it bled out). `FORGE.md` explains the rules.
+
+```
+R.Forge.FIGHTS (6), BLOWS, BODIES (11), TEMPERS (6), GHOST (4), W { USED, WON, BLOW, CARRY }, ROAD (classic order of the rooms)
+R.Forge.begin(run)                                    // a fight starts: fresh notes in run.seg
+R.Forge.note(run, result, sealed|null)                // one exchange (called by R.Run.record)
+R.Forge.scar(run) -> scar|null                        // the fight is won: one scar per fight 1..6, once
+  scar = { n, room, way, blow, won:{S,G,F}, used:{S,G,F}, turns, lost, told, trust, read }
+R.Forge.counts(run) -> { S, G, F, B }                 // scars per blow, the carried one included      tally([blow]) -> the same
+R.Forge.arm(fighter, run)                             // gives the Rival's fighter its scars and charges; in fight 4 the ghost's instead
+R.Forge.ghostFrom(meta) / ghostOf(run) -> { key, scars }|null      // to stamp on a new run / only in fight 4
+R.Forge.fresh(run) -> bool                            // did the last fight end with a new blow (one card more)?
+R.Forge.stale(run) -> blow|null                       // the blow that would earn nothing now
+R.Forge.ahead(run) -> { S:key, G:key, F:key }         // what one more fight with each move would make of it
+R.Forge.of(run, meta?) -> record                      // { scars, carry, counts, ways, weight, lead, second, shape, axes, temper, body,
+                                                      //   key, pairs, done, seed, past }
+R.Forge.defaults() ; repair(meta) -> meta.forge ; finish(run, meta, won) -> { key, first, rec }|null
+R.Forge.road(rng, first) -> [roomId x6] ; saneRoad(rooms) -> bool ; roomAt(run, n) -> roomId|null
+R.Forge.doors(run, n) -> [roomId, roomId]|null ; takeDoor(run, n, roomId) -> bool     // the road only; scenes use R.Game.door
 ```
 
 ## R.Engine — `src/core/engine.js` (DOM)
@@ -324,6 +362,7 @@ R.Text.dossierLine(stat) -> string               // mocking sentence for a brain
 R.Text.move(m) -> 'Strike'|'Guard'|'Feint'
 R.Text.boon[id] -> { name, flavor }              // overrides R.Boons name for display
 R.Text.ui -> { key: string }                     // all menu/UI strings
+R.Text.forge                                     // the Forge: name(key), made(key), why(key), how(key), learn(blow, n, six), nudge(rec, meta), labels
 ```
 
 ## R.Game — `src/main.js` (flow controller, owned by the lead)
@@ -338,14 +377,16 @@ R.Game.startFlow()               // title's main button: resume() if hasRun(), e
 R.Game.newRun(relicId|null)      // creates the run, brain.beginRun, saves, goes to 'duel'
 R.Game.resume()                  // continues a saved run at its stage ('duel' or 'bonfire')
 R.Game.duelOver(winner)          // called by the duel scene; routes to 'bonfire' / 'victory' / 'death'
-R.Game.draft(boonId)             // called by the bonfire scene; applies the pick, saves, goes to 'duel'
+R.Game.door(roomId) -> bool      // called by the bonfire scene: takes the door and saves
+R.Game.draft(boonId) -> bool     // called by the bonfire scene: applies the pick and saves; the scene goes to 'duel'
 R.Game.save() -> bool            // serializes brain + meta + run into R.Save and commits; false in a stale tab
 R.Game.reboot()                  // a stale tab: reload the save as a fresh page would and cut to 'title'
 R.Game.vars(extra?) -> object    // template variables for R.Text.taunt: runs, deaths, wins, days, streak, duel,
                                  // bestDuel, hp, rivalHp, turns, score, lastWinMove, lastWinHp (+ extra merged in)
 R.Game.last                      // result of the run that just ended, for 'death' / 'victory' / 'credits':
   { won:bool, duel:1..7, phase:1..4, rivalHp:int, turns:int, score:0..100, finishingMove:move|null, hp:int,
-    unlocks:[{ id, type, ref, name, how }], firstWin:bool, insights:stat[], boons:[id], rivalBoons:[id] }
+    unlocks:[{ id, type, ref, name, how }], firstWin:bool, insights:stat[], boons:[id], rivalBoons:[id],
+    rec, made:null|{ key, first }, nudge:string, boss:id, reads, surprises, tease }      // rec = R.Forge.of(run)
 R.Game.resetAll()                // settings "erase everything": wipes save, brain, meta; goes to 'title'
 ```
 Scene names: `title, relic, duel, bonfire, dossier, death, victory, credits, settings, unlocks`.
