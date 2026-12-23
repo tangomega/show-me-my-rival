@@ -813,6 +813,7 @@ function runChain(job) {
 
       // ---- the player's window: public information only
       const inf = C.info(duel);
+      if (duel.trial) Object.assign(inf, TR.info(duel, inf));
       view.n = duel.n; view.phase = duel.phase; view.turn = duel.turn; view.ctx = ctx; view.legalP = legalP; view.legalR = legalR;
       view.clashRun = clashRun; if (duel.tension >= 3 && clashRun >= BORED_AFTER) locked = true;
       view.called = called; view.payoff = payoff; view.tension = duel.tension;

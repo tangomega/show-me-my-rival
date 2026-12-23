@@ -77,7 +77,7 @@ for (const b of ['S', 'G', 'F', 'B']) {
 }
 {   // the counts of a scripted fight
   const meta = RUN.defaultMeta(), run = newRun(null, meta), d = RUN.startDuel(run);
-  d.r.hp = d.r.maxHp = 40;
+  d.trial = null; d.r.hp = d.r.maxHp = 40;
   const play = (pm, rm, s) => { C.beginTurn(d); RUN.record(run, meta, C.resolve(d, pm, rm), s); };
   play('G', 'S', sealed('S'));                                     // answers the stance shown, wins
   play('G', 'F', sealed('S', { S: 0.1, G: 0.8, F: 0.1 }));         // answers it again, and was read
@@ -99,7 +99,7 @@ for (const b of ['S', 'G', 'F', 'B']) {
 }
 {   // room and way
   const meta = RUN.defaultMeta(), run = newRun(null, meta);
-  winFight(run, meta, 'S', d => { d.trial = { id: 'moon', way: 'blind' }; });
+  winFight(run, meta, 'S', d => { d.trial = { id: 'moon', way: 'blind', turned: true, eyes: 0, bet: null, wary: 0 }; });
   eq([run.scars[0].room, run.scars[0].way], ['moon', 'blind'], 'room and way come from duel.trial');
   eq(F.of(run).ways, { moon: 'blind' }, 'of().ways maps room to way');
 }

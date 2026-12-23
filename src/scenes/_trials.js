@@ -190,9 +190,9 @@
       plates.b = shown.mirror ? 'WATER: ' + WORD[shown.mirror] : '';
       S.tell = sealed.tell; S.noStance = !sealed.tell;
 
-      var info = R.Combat.info(duel);
+      var info = TR.info(duel, R.Combat.info(duel));
       S.infoLine = null;
-      if (info && !flur && id !== 'leak' && id !== 'wake' && id !== 'moon') {   // elsewhere the room itself is what it shows
+      if (info) {
         if (info.coinTurn1 && duel.turn === 1 && sealed.tell) S.stamp = sealed.honest;
         if (info.ledger) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
         else if (info.tally) S.infoLine = 'HONESTY ~' + (Math.round(brain.honesty(cfg.honesty) * 10) * 10) + '%';
@@ -439,7 +439,7 @@
     };
     room.deny = function (boon) {              // actives that say nothing here
       var kind = (R.Boons.byId[boon].active || {}).kind;
-      return (kind === 'coin' && !!S.order) || (kind === 'honesty' && (!S.tell || !!S.order || id === 'leak'));
+      return (kind === 'coin' && !!S.order) || (kind === 'honesty' && !S.tell);
     };
     // Where the tail of its speech points: at it, wherever it stands.
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };

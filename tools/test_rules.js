@@ -382,7 +382,8 @@ const VIEW_CALLS = ['bot.pick', 'bot.after', 'JSON.stringify', 'roomOdds', 'trus
 const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
 // two the scene's S.reveal shows).
-const SIM_REVEALS = ["if (r.kind === 'glimpse') return cur.sealed.move;", "if (r.kind === 'honesty') return cur.sealed.honest;"];
+const SIM_REVEALS = ["if (r.kind === 'glimpse') return cur.sealed.move;", "if (r.kind === 'honesty') return cur.sealed.honest;",
+  "if (cur.duel.trial && ((kind === 'coin' && cur.sealed.flurry) || (kind === 'honesty' && !cur.sealed.tell))) return null;"];   // the scene's room.deny
 // The scene (src/scenes/duel.js): every write of a drawn turn field (or of any S field from the seal) that is not a
 // reset, as "<field> <- <seal reads or other>", and the scene's reads of the seal between the commit and the moment the
 // buttons light. Both multisets are pinned.

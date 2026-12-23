@@ -369,11 +369,23 @@
     return v;
   }
 
+  // What the insight boons can tell in this room (from R.Combat.info): nothing on the bell, and no honesty in per cent
+  // where the stance is not what the room is about.
+  function info(duel, inf) {
+    var t = duel.trial, o = {}, k, bell;
+    if (!t || !inf) return inf;
+    for (k in inf) o[k] = inf[k];
+    bell = flurryDue(duel);
+    if (bell) o.ledger = o.coinTurn1 = false;
+    if (bell || t.id === 'leak' || t.id === 'wake' || (t.id === 'moon' && t.eyes > 0)) o.tally = false;
+    return o;
+  }
+
   R.Trials = {
     IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
     hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, keepOf: keepOf,
     flurryDue: flurryDue, gustDue: gustDue, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
-    bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value
+    bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

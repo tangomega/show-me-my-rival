@@ -12801,11 +12801,20 @@ if (t.id === 'wake') { v.ghost = t.ghost; v.after = t.after; v.known = t.known; 
 if (t.id === 'moon') { v.eyes = t.eyes; v.bet = t.bet; v.wary = t.wary; v.pay = TUNE.moon.pay[t.eyes]; v.curse = TUNE.moon.curse[t.eyes]; }
 return v;
 }
+function info(duel, inf) {
+var t = duel.trial, o = {}, k, bell;
+if (!t || !inf) return inf;
+for (k in inf) o[k] = inf[k];
+bell = flurryDue(duel);
+if (bell) o.ledger = o.coinTurn1 = false;
+if (bell || t.id === 'leak' || t.id === 'wake' || (t.id === 'moon' && t.eyes > 0)) o.tally = false;
+return o;
+}
 R.Trials = {
 IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
 hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, keepOf: keepOf,
 flurryDue: flurryDue, gustDue: gustDue, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
-bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value
+bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -16252,9 +16261,9 @@ shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit 
 plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : '';
 plates.b = shown.mirror ? 'WATER: ' + WORD[shown.mirror] : '';
 S.tell = sealed.tell; S.noStance = !sealed.tell;
-var info = R.Combat.info(duel);
+var info = TR.info(duel, R.Combat.info(duel));
 S.infoLine = null;
-if (info && !flur && id !== 'leak' && id !== 'wake' && id !== 'moon') {   // elsewhere the room itself is what it shows
+if (info) {
 if (info.coinTurn1 && duel.turn === 1 && sealed.tell) S.stamp = sealed.honest;
 if (info.ledger) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
 else if (info.tally) S.infoLine = 'HONESTY ~' + (Math.round(brain.honesty(cfg.honesty) * 10) * 10) + '%';
@@ -16480,7 +16489,7 @@ return true;
 };
 room.deny = function (boon) {              // actives that say nothing here
 var kind = (R.Boons.byId[boon].active || {}).kind;
-return (kind === 'coin' && !!S.order) || (kind === 'honesty' && (!S.tell || !!S.order || id === 'leak'));
+return (kind === 'coin' && !!S.order) || (kind === 'honesty' && !S.tell);
 };
 room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
 room.place = function (m) { return S.order ? S.order.indexOf(m) + 1 : 0; };
