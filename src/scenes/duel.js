@@ -125,10 +125,12 @@
   function floatText(text, x, y, col, big) {
     var f = null, i;
     for (i = 0; i < S.floats.length; i++) if (S.floats[i].life <= 0) { f = S.floats[i]; break; }
-    if (!f) { if (S.floats.length >= 10) return; f = {}; S.floats.push(f); }
+    if (!f) { if (S.floats.length >= 10) return {}; f = {}; S.floats.push(f); }
     f.text = String(text); f.x = x; f.y = y; f.col = col; f.life = 0.9; f.big = !!big;
     f.opts = f.big && f.text.length < 4 ? OPT_CS2 : OPT_CS;
     f.hw = (R.Font.width(f.text, f.opts === OPT_CS2 ? 2 : 1) >> 1) + 2;   // half width (+ shadow): keeps long names on screen
+    f.a = null;                                // whose head it follows (_trials.js)
+    return f;
   }
   function sideX(side) { return side === 'p' ? PX : RX; }
   function headY() { return L.floorY - 46; }
@@ -791,7 +793,7 @@
     // active boons
     for (i = 0; i < S.actives.length; i++) {
       var id = S.actives[i], ch = (S.duel.p.charges && S.duel.p.charges[id]) || 0;
-      ACT_OPT.disabled = ch <= 0 || !S.input; ACT_OPT.pressed = S.pressA === i;
+      ACT_OPT.disabled = ch <= 0 || !S.input || !!(S.room && S.room.deny(id)); ACT_OPT.pressed = S.pressA === i;
       R.UI.button(g, 4 + i * 26, y + 1, 22, 22, '', ACT_OPT);
       R.Art.sprite(g, ACT_SPR[(R.Boons.byId[id].active || OPT_C).kind] || 'act_glimpse', 4 + i * 26 + 5, y + 5 + (S.pressA === i ? 1 : 0));
       if (ch > 0) R.Font.draw(g, DIGIT[ch] || '9', 4 + i * 26 + 20, y + 15, 22, OPT_R);
@@ -962,7 +964,7 @@
       // deathblow letterbox
       if (S.bars >= 1) {
         var k = Math.floor(S.bars);
-        g.fillStyle = hex(1); g.fillRect(0, L.arenaY, 180, k); g.fillRect(0, L.bandY - k, 180, k);
+        g.fillStyle = hex(1); g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k); g.fillRect(0, L.bandY - k, 180, k);
       }
       if (S.banner) {
         var bt = S.banner.t;
@@ -979,7 +981,7 @@
       if (S.forge.t >= 0) R.SceneForge.drawLearn(g, S.forge, L.arenaY, L.arenaH);
       drawHud(g);
       drawButtons(g);
-      if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), 136, 'up', S.phase2 ? OPT_P2 : null);
+      if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.card) {
         R.UI.panel(g, 14, L.arenaY + 40, 152, 44, 'card');
         R.Font.draw(g, S.card.name, 90, L.arenaY + 47, 31, OPT_C);

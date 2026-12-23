@@ -58,6 +58,7 @@
       ask = function (last) { return brain ? top(brain.predict({ last: last }, MOVES)) : (last === 'W' ? 'S' : last === 'L' ? 'G' : 'F'); };
       t.ghost = 0; t.known = 0; t.laid = []; t.hit = false; t.sore = 0;      // laid: which ghosts died on the habit they announced; sore: punished a moment ago
       t.after = { W: ask('W'), L: ask('L'), C: ask('C') };
+      if (t.after.W === t.after.L && t.after.L === t.after.C) t.after = { W: 'S', L: 'G', C: 'F' };   // three times the same is no habit to read
     }
     if (id === 'moon') { t.eyes = 0; t.bet = null; t.wary = 0; }
     return t;
@@ -295,7 +296,7 @@
     }
     if (t.id === 'wake') {
       n = w === 'p' && !!t.live && res.rm === t.live;
-      sig = t.known + (n ? 1 : 0) >= TUNE.wake.need;
+      sig = !t.fresh && t.known + (n ? 1 : 0) >= TUNE.wake.need;
       if (!t.fresh) t.sore = n ? 1 : 0;
       t.live = null; t.hit = false; t.fresh = false;
     }
