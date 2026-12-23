@@ -13,7 +13,7 @@
   var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
   var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
-  var EXPLOIT = [0.30, 0.45, 0.55, 0.65, 0.75, 0.82, 1.00];
+  var EXPLOIT = [0.30, 0.45, 0.55, 0.65, 0.74, 0.79, 1.00];
   var PHASE2_EXPLOIT = 1.00;
   var HONESTY = [0.97, 0.90, 0.82, 0.74, 0.64, 0.50, 0.36];
   var PHASE2_HONESTY = 0.35;
@@ -348,6 +348,7 @@
         if (b && !b.relic && b.who === 'both' && !b.active && ids.indexOf(b.id) < 0) ids.push(b.id);
       }
     }
+    if (D.room === 'moon') ids = ids.filter(function (id) { return id !== 'no_encores'; });     // the eyes live on repeats: it must not forbid them
     var r = R.Combat.newFighter(D.rivalHp, D.rivalHp, ids);
     if (D.fortify > 0) r.status.fortify = D.fortify;
     if (D.n < 7) R.Forge.arm(r, run);            // in the seventh the scars are the wheel (SEVENTH.md)
@@ -498,7 +499,7 @@
     if (s.moves[pm] !== undefined) s.moves[pm]++;
     meta.memory.totalTurns++;
 
-    var prev = d && d.p.moves.length >= 2 ? d.p.moves[d.p.moves.length - 2] : null;
+    var prev = result.prev !== undefined ? result.prev : d && d.p.moves.length >= 2 ? d.p.moves[d.p.moves.length - 2] : null;   // a flurry is recorded blow by blow
     if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
     R.Forge.note(run, result, sealed);
     if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
