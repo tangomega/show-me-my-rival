@@ -99,3 +99,36 @@ R.Art.arena7fg(g, act, t, cam, o)    // front layers (rain, foreground beams, as
 R.Stage.create(o) -> st              // o: { S, L, play, fx, sfx, floatText }  see src/scenes/_stage7.js
 ```
 World space: x grows right, the floor is y = floorY, the arena's centre is x = 90 at cam.x = 0. Worlds are about 480 px wide (x from -150 to 330).
+
+## 4. It adapts (added 2026-12-23, after the owner's second steer)
+
+The owner: "maybe everything in every run builds to the last fight ... it can determine what the experience of the last fight is", after Mahoraga: "everything you throw at it, it adapts to it". Picking one of four variants "is a simple and lazier answer". So fights 1 to 6 now build the seventh. This section overrides §0-§2 where they differ (fixed act order, faces deciding act I).
+
+### The wheel of six blades
+Every way you killed him in fights 1 to 6 is a blade he carries. Six blades stand behind him in a wheel, in the order he died, coloured by the blow that killed him (red Strike, blue Guard, violet Feint, dark Bleed). **The top blade is the blow he is adapted to right now.**
+- Winning with that blow does half damage (rounded down, at least 1) and no strain.
+- Every time he loses an exchange the wheel turns one blade, with a clank. The player always sees what comes next, so an exchange is also a move toward or away from a good blade.
+- A blow that is nowhere on the wheel was never learned: it deals +1.
+- A bleed blade at the top: bleeding does not hurt him that turn, all blows are normal.
+Six kills by Strike build a wheel Strike cannot turn. That is a player-made boss, and it makes fights 1 to 6 a question: how do you want to have won?
+State: `altar.wheel = { spokes:[6 of 'S'|'G'|'F'|'B'], i }`, carried from act to act. Public: `R.Altar.wheel(duel) -> { spokes, i, top, never:[moves not on it] }`. Events `{t:'turn', i, top}`, `{t:'resist', move}`, `{t:'unlearned', move}`; `res.resisted`, `res.unlearned`.
+Source: `R.Forge.of(run).scars[k].blow` (built by the run-to-run thread). While it is missing: derived from `run.stats.moves` proportions, deterministically from the run seed.
+
+### Seven movements, four per fight
+A fight is `run.form7 = [1, A, B, 4]`: the altar, two middle movements chosen by how you fought, and the still water. `altar.act` is the movement id; `duel.phase` is still the position 1..4.
+
+| id | Movement | Rule | Called up by | Fourth-wall break on arrival |
+|---|---|---|---|---|
+| 1 | The Altar | balance, the wheel | always | |
+| 2 | The Storm | three sealed blows under a law | you trust his stances (axes.trust) | he goes through the back wall of the stage |
+| 3 | The Thief | he takes the move you win with | one blow did most of the work (shape pure) | he cuts the victory screen |
+| 4 | The Still Water | open mind, strings, tension floor 1 | always | |
+| 5 | The Toll | a visible count 3-2-1. On 0 no stance is shown, damage and strain are doubled for both. A clash holds the bell: the count does not move | you kill fast and with blood (axes.blood, haste) | the bell knocks the HUD's words off |
+| 6 | The Wager | he openly bets you will repeat your last move. The stake starts at 1 and grows by 1 (max 3) each time you do repeat. Lose with the move he bet on: +stake to you. Win with another: +stake to him, and the stake returns to 1 | you have habits (axes.read) | your buttons are on strings; the hand presses one |
+| 7 | The Late Mirror | your reflection plays your previous move one beat late: after each exchange it also meets his blow. If it beats it he takes 1, if it loses to it you take 1 (never lethal to you) | you deceive (lead F) or never settle (shape even) | the title screen, and the mask on it looks at you |
+
+Choice: score each middle movement from the forge record, take the best two with a small seeded jitter, never the same pair as the last time (`meta.altar.pair`), order by seed. The first seventh fight ever always has 3 as B.
+Every rule sits inside the resolve, so the payoff matrix and the AI price it.
+
+### Stage and arena ids
+`R.Art.arena7(g, id, ...)` and `R.Stage` take ids 1..7. `R.Stage` also serves duels 1 to 6 of the other build: `st.setArena({ back(g,t,cam,o), front(g,t,cam,o), style: 1..7, bounds:[x0,x1] })`.
