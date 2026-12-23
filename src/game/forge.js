@@ -138,7 +138,7 @@
     a = {
       trust: told ? r2(trust / told) : 0,
       read: turns ? r2(Math.min(1, 4 * read / turns)) : 0,
-      blood: l.length ? r2(Math.min(1, lost / (7 * l.length))) : 0,
+      blood: l.length ? r2(Math.min(1, lost / (10 * l.length))) : 0,
       haste: l.length ? r2(Math.max(0, Math.min(1, (11 - turns / l.length) / 8))) : 0
     };
     return {
@@ -150,10 +150,10 @@
     };
   }
   // The trait that stands furthest above what an ordinary run shows (TY: that ordinary run, and one step above it).
-  var TY = { trust: [0.42, 0.14], read: [0.30, 0.16], blood: [0.50, 0.17], haste: [0.50, 0.12] };
+  var TY = { trust: [0.52, 0.15], read: [0.04, 0.10], blood: [0.60, 0.20], haste: [0.36, 0.15] };
   function temperOf(a, clean, n) {
     var best = 'cold', top = 0.45, k, z;
-    if (n > 0 && clean * 3 >= n && clean >= 2) return 'clean';
+    if (clean >= 2 && clean * 2 >= n) return 'clean';
     for (k in TY) { z = (a[k] - TY[k][0]) / TY[k][1]; if (z > top) { top = z; best = k; } }
     return best;
   }
