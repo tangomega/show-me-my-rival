@@ -15,7 +15,7 @@
       },
       // The turning point: the room itself changes.
       turning: function* () {
-        E.tween(o, 'turn', 1, 0.8); for (i = 0; i < 3; i++) { sfx('big_bell', { pitch: 1 + i * 0.1 }); o.ring = 0; E.tween(o, 'ring', 1, 0.2); o.flash = 1; k.shake(3); yield 0.12; o.flash = 0; yield 0.12; } E.tween(o, 'ring', 0, 1.5);
+        E.tween(o, 'turn', 1, 0.8); for (var i = 0; i < 3; i++) { sfx('big_bell', { pitch: 1 + i * 0.1 }); o.ring = 0; E.tween(o, 'ring', 1, 0.2); o.flash = 1; k.shake(3); yield 0.12; o.flash = 0; yield 0.12; } E.tween(o, 'ring', 0, 1.5);
       },
       // Killed the room's own way. d: the side the Rival stands on.
       sig: function* (d) {                 // up into the bell

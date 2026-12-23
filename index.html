@@ -15128,7 +15128,7 @@ V.y = -170; V.airborne = true; k.play(V, 'fall'); yield 0.3; sfx('big_bell', { p
 V.trail = 0.5; k.lift(V, 0, 0.26, k.eIn); V.land = 'land'; yield 0.27; o.flash = 0; k.ring(V.x, 0, 90, 0.22, 0.5, 23, 5); k.shake(4); k.kick(0, 6); E.tween(o, 'ring', 0, 1.6); yield 0.4;
 },
 turning: function* () {
-E.tween(o, 'turn', 1, 0.8); for (i = 0; i < 3; i++) { sfx('big_bell', { pitch: 1 + i * 0.1 }); o.ring = 0; E.tween(o, 'ring', 1, 0.2); o.flash = 1; k.shake(3); yield 0.12; o.flash = 0; yield 0.12; } E.tween(o, 'ring', 0, 1.5);
+E.tween(o, 'turn', 1, 0.8); for (var i = 0; i < 3; i++) { sfx('big_bell', { pitch: 1 + i * 0.1 }); o.ring = 0; E.tween(o, 'ring', 1, 0.2); o.flash = 1; k.shake(3); yield 0.12; o.flash = 0; yield 0.12; } E.tween(o, 'ring', 0, 1.5);
 },
 sig: function* (d) {                 // up into the bell
 k.cut(P, 'slash2', 0.08); yield 0.08; k.arc(P, 1, 32, 1); k.play(V, 'launch', 0.3); V.trail = 0.8; k.lift(V, -96, 0.2); st.cam.zf = 1; sfx('hit', { pitch: 1.2 }); yield 0.2;
