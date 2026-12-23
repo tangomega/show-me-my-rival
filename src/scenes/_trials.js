@@ -397,6 +397,7 @@
         yield 0.2; k.play(P, 'victory');
         K.floatText(WAY[t.way] || '', 90, L.arenaY + 30, sig ? 21 : 9, false);
         yield* K.sayWait(say(sig ? 'sig' : 'plain'), 0.9);
+        yield* R.SceneForge.learned(S);          // the blow that ended it is the blow it learns
         G.duelOver('p');
       } else {
         if (R.Audio) R.Audio.music(null, 1.2);

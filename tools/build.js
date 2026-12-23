@@ -27,7 +27,7 @@ const ORDER = [
   'core/rng.js', 'core/save.js',
   'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/ui.js', 'art/fx.js',
   'audio/audio.js', 'audio/rooms.js',
-  'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/trials.js',
+  'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js',
   'ai/brain.js',
   'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js',
   'core/engine.js'

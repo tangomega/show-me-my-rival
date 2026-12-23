@@ -94,7 +94,7 @@ function mulberry(seed) {
 
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
-const ORDER_B = ['art/fx.js', 'audio/audio.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/trials.js', 'ai/brain.js',
+const ORDER_B = ['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
   'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js', 'core/engine.js'];
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
@@ -119,7 +119,8 @@ const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big 
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
   'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
 const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
-const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits']);
+if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
+const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
 const PRELUDE = inline('prelude', `
@@ -142,6 +143,7 @@ const FAKE_ART = inline('fake-art', `
       return DEFS[name] || null;
     },
     frameAt: function (a, ms) { var f = (ms / a.dur[0]) | 0; return f < 0 ? 0 : f >= a.n ? a.n - 1 : f; },
+    frameImg: function () { return R.Pix.make(44, 48); },
     fighter: function (g, who, name, frame, x, y, opts) { H.fighter(who, name, frame, x, y, opts, DEFS[name]); },
     sprite: function (g, name, x, y, opts) { H.sprite(name, x, y, opts); },
     sigil: function (g, x, y, state, move, side) { H.sigil(x, y, state, move, side); },
@@ -446,7 +448,7 @@ function makePage(store, view, opt) {
     if (opt.perf) PERF.runInContext(ctx);
     for (const f of ORDER_A) script(f).runInContext(ctx);
     FAKE_ART.runInContext(ctx);
-    for (const f of ORDER_B) { script(f).runInContext(ctx); if (f === 'audio/audio.js') FAKE_AUDIO.runInContext(ctx); }
+    for (const f of ORDER_B) { script(f).runInContext(ctx); if (f === 'audio/rooms.js') FAKE_AUDIO.runInContext(ctx); }
     for (const f of SCENE_FILES) script(f).runInContext(ctx);
     page.R = vm.runInContext('RIVAL', ctx);
     instrument(page);
@@ -545,7 +547,13 @@ function makeBot(rng, style) {
         return;
       }
       case 'bonfire': {
-        const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER');
+        const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER'), door = findBtn(page, 'ENTER');
+        if (door) {                                                  // two doors (from the second run on)
+          if (!door.disabled && rng.chance(0.7)) tapBtn(page, door);
+          else if (rng.chance(0.05)) tapBtn(page, findBtn(page, 'BACK'));
+          else press(page, 5 + rng.int(170), bottom - 157 + rng.int(44), 0, 'up');
+          return;
+        }
         if (okb && !okb.disabled && rng.chance(0.75)) { tapBtn(page, okb); return; }
         if (dos && !dos.disabled) {                                  // the card choice is open
           const q = rng();
@@ -580,7 +588,12 @@ function makeBot(rng, style) {
         if (b) tapBtn(page, b);
         return;
       }
-      default:                                                        // death, victory, credits
+      case 'victory': {
+        b = findBtn(page, rng.chance(0.6) ? 'AGAIN' : 'TITLE');
+        if (b) tapBtn(page, b); else if (rng.chance(0.3)) press(page, 10 + rng.int(160), top + 20 + rng.int(200), 0, 'up');
+        return;
+      }
+      default:                                                        // death, credits
         if (rng.chance(0.3)) press(page, 10 + rng.int(160), top + 20 + rng.int(200), 0, 'up');
     }
   };
@@ -656,7 +669,6 @@ function makeMonitor(store) {
         mon.exp.runs++; mon.count.runs++; mon.runStartSec = mon.simSec;
         ok(run.duelN === 1 && run.stats.turns === 0 && run.stage === 'duel', 'a new run must start at duel 1, turn 0');
         if (run.relicId) mon.count.relicRuns++;
-        ok(run.boss === null, () => 'a new run already has a face: ' + run.boss);
         ok(!('stake' in run) && !('rivalHead' in run), 'a new run must hold no stake and no head boon');
       }
       mon.runKey = key; mon.turns = 0; mon.duelN = key ? 1 : 0; mon.phase = 1; mon.commit = null; mon.inputOpen = false; mon.after = null; mon.phase2Hp = null;
@@ -701,13 +713,14 @@ function makeMonitor(store) {
     }
     // ---- turn accounting
     if (st.turns !== mon.turns) {
-      ok(st.turns === mon.turns + 1, () => 'stats.turns jumped ' + mon.turns + ' -> ' + st.turns);
+      const fl = mon.commit && mon.commit.flurry, k = st.turns - mon.turns;      // the bell: up to three blows, sealed as one order
+      ok(k === 1 || (fl && k >= 1 && k <= 3), () => 'stats.turns jumped ' + mon.turns + ' -> ' + st.turns);
       mon.count.turns++;
       if (d && ok(d.r.moves.length > 0 && d.p.moves.length === d.r.moves.length, 'moves not recorded on the fighters')) {
-        const rm = d.r.moves[d.r.moves.length - 1];
+        const rm = fl ? d.r.moves.slice(-k).join('') : d.r.moves[d.r.moves.length - 1], sealedAs = mon.commit && (fl ? fl.slice(0, k).join('') : mon.commit.move);
         if (ok(!!mon.commit, 'a turn resolved without a commit having been observed')) {
-          ok(mon.commit.n === d.n && mon.commit.phase === d.phase && mon.commit.turn === d.turn - 1, 'the resolved turn is not the committed one');
-          ok(rm === mon.commit.move, () => 'the Rival played ' + rm + ' but had committed ' + mon.commit.move);
+          ok(mon.commit.n === d.n && mon.commit.phase === d.phase && mon.commit.turn === d.turn - k, 'the resolved turn is not the committed one');
+          ok(rm === sealedAs, () => 'the Rival played ' + rm + ' but had committed ' + sealedAs);
           if (mon.commit.reloaded) mon.count.midTurnVerified++;
         }
       }
@@ -729,7 +742,7 @@ function makeMonitor(store) {
         ok(s === mon.commit.str, () => 'the committed move/tell for duel ' + pend.n + ' turn ' + pend.turn + ' changed: ' + mon.commit.str + ' -> ' + s);
       } else {
         ok(pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase, 'run.pending is for another turn');
-        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, str: s, reloaded: false };
+        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false };
         if (pend.called) mon.count.calledShots++;
         if (pend.called) ok(R.Run.cfg(run, d).calls, () => 'a Called Shot in a fight without that rule: duel ' + d.n + ' phase ' + d.phase);
       }

@@ -21,7 +21,7 @@
                Array.isArray(d.p.results) && Array.isArray(d.r.results) && Array.isArray(d.p.boons) && Array.isArray(d.r.boons))) {
       run.duel = null; run.pending = null;
     }
-    if (run.pending && !(q && q.pred && typeof q.move === 'string' && typeof q.tell === 'string')) run.pending = null;
+    if (run.pending && !(q && q.pred && typeof q.move === 'string' && (q.tell === null || typeof q.tell === 'string'))) run.pending = null;
     return true;
   }
   // The run to resume from a loaded save (R.Save.data), or null. A run made under newer rules than this build's
@@ -75,14 +75,13 @@
 
     startFlow: function () {
       if (G.hasRun()) { G.resume(); return; }
-      // the relic screen is also where the Vigil is set: open it once there is anything to choose
       if (R.Run.relics(G.meta).length && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
       G.newRun(null);
     },
 
     newRun: function (relicId) {
       var t = now(), seed = freshSeed();
-      G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t, dossier: G.brain.dossier() });
+      G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t });
       G.days = G.run.daysAway || 0;
       G.brain.beginRun({ days: G.days });
       G.rng = R.RNG.create(seed ^ 0x5bd1e995);
@@ -137,7 +136,7 @@
       var won = run.stage === 'won';
       run.stats.score = G.brain.runScore();
       var insights = G.brain.runInsights() || [];
-      var fin = R.Run.finish(run, meta, now()) || {};
+      var rec = R.Forge.of(run), fin = R.Run.finish(run, meta, now()) || {};
       var unlocks = [], src = fin.unlocks || [];
       for (var k = 0; k < src.length; k++) {
         var u = src[k];
@@ -153,17 +152,20 @@
         finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
         unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
         boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
-        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), stake: 0, boss: R.Run.bossOf(run).id
+        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
+        // the Rival this run made (or was making): its record, whether it was new, the scar it began with
+        rec: rec, made: fin.made || null, nudge: R.Text.forge ? R.Text.forge.nudge(rec, meta) : '', boss: R.Run.bossOf(run).id
       };
       G.run = null;
       G.save();
       E.go(won ? 'victory' : 'death', null, won ? 0.9 : 0.7);
     },
 
-    draft: function (boonId) {
+    // room (optional): the door taken at the bonfire (R.Forge.doors)
+    draft: function (boonId, room) {
       var run = G.run;
       if (!run) { E.go('title'); return; }
-      if (!R.Run.pick(run, boonId, G.meta)) return;
+      if (!R.Run.pick(run, boonId, G.meta, room)) return;
       G.save();
       E.go('duel', null, 0.6);
     },
