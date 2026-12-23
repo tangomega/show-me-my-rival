@@ -37,6 +37,8 @@ After fights 1 to 4 you choose the room of the next fight from two doors (`run.f
 
 If your last run reached the altar (six scars, won or lost), that Rival comes back in the fourth fight, whatever room it is in. There it fights with its own six scars instead of the ones from this run, and without the carried one. Beating it leaves a normal scar on the new Rival. If your last run ended before the altar there is no ghost.
 
+It looks and moves like nobody else (`src/scenes/_ghost.js`, `src/art/ghost.js`): it arrives in the dark, its six wounds light up in the order you made them, they open again as its health falls, and it comes apart along them in the same order. It wears its own body in every room, the wake included.
+
 ## 6. Who it becomes
 
 A Rival is a body and a temper: `S.trust` is "The Smiling Butcher". 11 bodies x 6 tempers make 66. From the second scar on, every fire says what it is becoming. From the second to the fifth, until you tap a door or a card, it also shows where one more fight with each move would take it.
