@@ -770,7 +770,6 @@
         g.fillRect(110 + i * 6, y + 15, 4, 4);
       }
     }
-    // the Vigil: seven stubs right of the ledger, the dark ones first
     if (S.lights.length) {
       for (i = 0; i < 7; i++) {
         var vx = 101 + i * 3, dark = i < S.lights.length;
@@ -882,14 +881,14 @@
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
         rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
-        lights: R.Run.lightsOut(run), vigilTitle: 'VIGIL: ' + (R.SceneKit.vigilLabel(R.Run.stakeOf(run)) || ''),
+        lights: [], vigilTitle: '',
         resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
         deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
         cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,
         idleT: 0, idleSaid: false,
         actives: [], bst: { pressed: false, disabled: false, icon: 'S', glow: false, accent: 0, broken: false },
         labels: { S: ui('strike', 'STRIKE'), G: ui('guard', 'GUARD'), F: ui('feint', 'FEINT') },
-        bgOpts: { variant: run.duelN, gutter: 0, snuffed: R.Run.stakeOf(run), phase2: false, floorY: 0, arena: st.arena }
+        bgOpts: { variant: run.duelN, gutter: 0, snuffed: 0, phase2: false, floorY: 0, arena: st.arena }
       };
       setForm(duel);
       if (duel.trial && R.Trials.sane(duel.trial)) S.room = R.RoomScene.create(kit());
@@ -907,6 +906,7 @@
     exit: function () {
       E.timeScale = 1;
       if (R.Audio) R.Audio.heartbeat(0);
+      if (S.room && R.Audio && R.Audio.intensity) R.Audio.intensity(0.4);
       S = null;
     },
     update: function (dt) {

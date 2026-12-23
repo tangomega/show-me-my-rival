@@ -25,7 +25,7 @@
   // K: what duel.js lends (its S, layout and helpers)
   function create(K) {
     var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run;
-    var id = S.duel.trial.id, look = LOOK[id], art = R.Art.ROOMS[id], name = TR.byId[id].name.toUpperCase();
+    var id = S.duel.trial.id, look = LOOK[id], art = (R.Art.ROOMS && R.Art.ROOMS[id]) || {}, name = TR.byId[id].name.toUpperCase();
     var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0 };
     var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0 };
     var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY; } });
@@ -188,7 +188,7 @@
       S.infoLine = null;
       if (info) {
         if (info.coinTurn1 && duel.turn === 1 && sealed.tell) S.stamp = sealed.honest;
-        if (info.ledger && !flur) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
+        if (info.ledger) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
         else if (info.tally) S.infoLine = 'HONESTY ~' + (Math.round(brain.honesty(cfg.honesty) * 10) * 10) + '%';
       }
       if (tut && tut.line) K.say(tut.line, true);
@@ -501,7 +501,7 @@
         if (!P.hidden) R.Art.sigil(g, at(P) - 8, st.headY(P) - 18 + bob, S.pSigil, S.shownP, 'p');
       }
       if (card) {
-        q = card.lines.length * 9 + 24; y = L.arenaY + 34;
+        q = card.lines.length * 9 + 24; y = st.flipY ? L.bandY - q - 4 : L.arenaY + 34;   // clear of the stances
         R.UI.panel(g, 12, y, 156, q, 'card');
         R.Font.draw(g, card.name, 90, y + 6, 31, C2);
         for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 18 + i * 9, 10, C2);

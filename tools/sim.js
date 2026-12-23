@@ -794,10 +794,11 @@ function runChain(job) {
       const inf = C.info(duel);
       view.n = duel.n; view.phase = duel.phase; view.turn = duel.turn; view.ctx = ctx; view.legalP = legalP; view.legalR = legalR;
       view.clashRun = clashRun; if (duel.tension >= 3 && clashRun >= BORED_AFTER) locked = true;
-      view.tell = hidden ? null : sealed.tell; view.called = called; view.payoff = payoff; view.tension = duel.tension;
+      view.called = called; view.payoff = payoff; view.tension = duel.tension;
       const flur = !!sealed.flurry;
       view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
-      view.odds = roomOdds(view); if (view.mirror) view.tell = trusted(view);
+      view.odds = roomOdds(view);
+      view.tell = sealed.mirror ? trusted(view) : hidden ? null : sealed.tell;
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
       view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;

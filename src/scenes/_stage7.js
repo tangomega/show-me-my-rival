@@ -451,7 +451,7 @@
         wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
         drawFx(wg, fy);
       } else {
-        if (AR) { AO = AR.o; AO.floorY = fy; AO.top = 0; AO.bottom = h; AR.back(wg, st.clock, acam, AO); } else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
+        if (AR) { AO = AR.o; AO.floorY = fy; AO.top = 0; AO.bottom = h; if (AR.back) AR.back(wg, st.clock, acam, AO); else fallbackArena(wg, h, fy, st.act); } else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
         if (dark > 0.02) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
         if (AR ? AR.mirror : st.act === 4) { mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }

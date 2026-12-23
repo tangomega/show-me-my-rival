@@ -15337,7 +15337,7 @@ if (!second.hidden) drawGhost(wg, second.def, second.who, second.clip, frameOf(s
 wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
 drawFx(wg, fy);
 } else {
-if (AR) { AO = AR.o; AO.floorY = fy; AO.top = 0; AO.bottom = h; AR.back(wg, st.clock, acam, AO); } else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
+if (AR) { AO = AR.o; AO.floorY = fy; AO.top = 0; AO.bottom = h; if (AR.back) AR.back(wg, st.clock, acam, AO); else fallbackArena(wg, h, fy, st.act); } else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
 if (dark > 0.02) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
 for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
 if (AR ? AR.mirror : st.act === 4) { mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
@@ -15960,7 +15960,7 @@ function has(evs, t) { for (var i = 0; i < evs.length; i++) if (evs[i].t === t) 
 function toward(v, to, by) { return v < to ? Math.min(to, v + by) : Math.max(to, v - by); }
 function create(K) {
 var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run;
-var id = S.duel.trial.id, look = LOOK[id], art = R.Art.ROOMS[id], name = TR.byId[id].name.toUpperCase();
+var id = S.duel.trial.id, look = LOOK[id], art = (R.Art.ROOMS && R.Art.ROOMS[id]) || {}, name = TR.byId[id].name.toUpperCase();
 var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0 };
 var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0 };
 var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY; } });
@@ -16107,7 +16107,7 @@ var info = R.Combat.info(duel);
 S.infoLine = null;
 if (info) {
 if (info.coinTurn1 && duel.turn === 1 && sealed.tell) S.stamp = sealed.honest;
-if (info.ledger && !flur) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
+if (info.ledger) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
 else if (info.tally) S.infoLine = 'HONESTY ~' + (Math.round(brain.honesty(cfg.honesty) * 10) * 10) + '%';
 }
 if (tut && tut.line) K.say(tut.line, true);
@@ -16396,7 +16396,7 @@ if (S.rSigil !== 'gone' && !V.hidden) { drop = 0; R.Art.sigil(g, x - 8, y - 4 + 
 if (!P.hidden) R.Art.sigil(g, at(P) - 8, st.headY(P) - 18 + bob, S.pSigil, S.shownP, 'p');
 }
 if (card) {
-q = card.lines.length * 9 + 24; y = L.arenaY + 34;
+q = card.lines.length * 9 + 24; y = st.flipY ? L.bandY - q - 4 : L.arenaY + 34;   // clear of the stances
 R.UI.panel(g, 12, y, 156, q, 'card');
 R.Font.draw(g, card.name, 90, y + 6, 31, C2);
 for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 18 + i * 9, 10, C2);
@@ -18049,14 +18049,14 @@ legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, p
 only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
 rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
 muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
-lights: R.Run.lightsOut(run), vigilTitle: 'VIGIL: ' + (R.SceneKit.vigilLabel(R.Run.stakeOf(run)) || ''),
+lights: [], vigilTitle: '',
 resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
 deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
 cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,
 idleT: 0, idleSaid: false,
 actives: [], bst: { pressed: false, disabled: false, icon: 'S', glow: false, accent: 0, broken: false },
 labels: { S: ui('strike', 'STRIKE'), G: ui('guard', 'GUARD'), F: ui('feint', 'FEINT') },
-bgOpts: { variant: run.duelN, gutter: 0, snuffed: R.Run.stakeOf(run), phase2: false, floorY: 0, arena: st.arena }
+bgOpts: { variant: run.duelN, gutter: 0, snuffed: 0, phase2: false, floorY: 0, arena: st.arena }
 };
 setForm(duel);
 if (duel.trial && R.Trials.sane(duel.trial)) S.room = R.RoomScene.create(kit());
@@ -18074,6 +18074,7 @@ E.co(function* () { yield* flow(resumed, rebuilt); });
 exit: function () {
 E.timeScale = 1;
 if (R.Audio) R.Audio.heartbeat(0);
+if (S.room && R.Audio && R.Audio.intensity) R.Audio.intensity(0.4);
 S = null;
 },
 update: function (dt) {
@@ -19030,13 +19031,12 @@ E.go('title', null, 0);                    // no fade: the old scene must not ru
 hasRun: function () { return !!(G.run && (G.run.stage === 'duel' || G.run.stage === 'bonfire')); },
 startFlow: function () {
 if (G.hasRun()) { G.resume(); return; }
-if ((R.Run.relics(G.meta).length || R.Run.repairMeta(G.meta).vigil.max > 0) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
+if (R.Run.relics(G.meta).length && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
 G.newRun(null);
 },
 newRun: function (relicId) {
 var t = now(), seed = freshSeed();
-var vg = R.Run.repairMeta(G.meta).vigil;
-G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t, stake: Math.min(vg.sel, vg.max), dossier: G.brain.dossier() });
+G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t, dossier: G.brain.dossier() });
 G.days = G.run.daysAway || 0;
 G.brain.beginRun({ days: G.days });
 G.rng = R.RNG.create(seed ^ 0x5bd1e995);
@@ -19095,17 +19095,9 @@ for (var k = 0; k < src.length; k++) {
 var u = src[k];
 unlocks.push({ id: u.id, type: u.type, ref: u.ref, name: u.name, how: u.how });
 }
-var stake = R.Run.stakeOf(run), TV = (R.Text && R.Text.vigil) || {};
-if (fin.light > 0) {                       // a light of the Vigil was earned: it leads the reel
-var li = R.SceneKit && R.SceneKit.light ? R.SceneKit.light(fin.light) : null;
-if (li) unlocks.unshift({ id: 'vigil_' + li.id, type: 'vigil', ref: fin.light, name: li.name, how: R.Text.fill(TV.earned || '{rule}', { rule: li.rule }) });
-}
 if (fin.face) {                            // a new face was earned: it leads everything
 var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
 unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
-}
-if (!fin.light && won && stake >= R.Run.VIGIL.length && meta.vigil.wins[stake] === 1 && TV.lightlessWon) {
-unlocks.unshift({ id: 'vigil_lightless', type: 'vigil', ref: stake, name: TV.lightlessWon.name, how: TV.lightlessWon.how });
 }
 G.last = {
 won: won, duel: run.duelN, phase: run.phase, rivalHp: d ? Math.max(0, d.r.hp) : 0,
@@ -19113,7 +19105,7 @@ turns: run.stats.turns || 0, score: run.stats.score || 0,
 finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
 unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
 boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
-reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), stake: stake, boss: R.Run.bossOf(run).id
+reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), stake: 0, boss: R.Run.bossOf(run).id
 };
 G.run = null;
 G.save();

@@ -115,7 +115,7 @@ const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
 const CHANGE_KNOWN = ['fall', 'cut', 'unmask'];
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
-  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'act', 'swap', 'law'];
+  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'act', 'swap', 'law', 'room'];
 const FACE_KEYS = ['id', 'name', 'phases'];
 const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls', 'stance', 'mimic', 'innate', 'fortify', 'copyBoons',
   'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'act'];
@@ -373,10 +373,12 @@ const VIEW_PUBLIC = {
   use: 'function (id) {', n: 'duel.n', phase: 'duel.phase', turn: 'duel.turn', ctx: 'ctx', legalP: 'legalP', legalR: 'legalR',
   clashRun: 'clashRun', called: 'called', payoff: 'payoff', tension: 'duel.tension', mimic: '!!duel.mimic',
   known: 'kn', mind: 'duel.altar ? ALTAR.mind(duel, sealed) : null', poise: 'duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null',
-  pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0'
+  pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0',
+  // the rooms of duels 1 to 6: the state the strip names, and the stances shown (src/scenes/_trials.js)
+  room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)'
 };
 const VIEW_WINDOW = ['const inf = C.info(duel);', 'bot.pick('];                  // the player's window in fight()
-const VIEW_CALLS = ['bot.pick', 'bot.after', 'JSON.stringify'];                  // the only calls handed view or view.info
+const VIEW_CALLS = ['bot.pick', 'bot.after', 'JSON.stringify', 'roomOdds', 'trusted', 'orderFor'];                  // the only calls handed view or view.info
 const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
 // two the scene's S.reveal shows).
@@ -528,7 +530,7 @@ function parityModel(simText, duelText, fails) {
   const anchors = [
     [simText, /\bconst noStance = duel\.stance === 'none';/, 'noStance from duel.stance', SIM],
     [simText, /\bconst kn = duel\.altar \? ALTAR\.known\(duel\) : null;/, 'the public view of a string', SIM],
-    [simText, /\bconst hidden = noStance \|\| \(!!duel\.altar && !sealed\.shown\);/, 'hidden stances', SIM],
+    [simText, /\bconst hidden = noStance \|\| sealed\.tell === null \|\| \(!!duel\.altar && !sealed\.shown\);/, 'hidden stances', SIM],
     [simText, /\bconst inf = C\.info\(duel\);/, 'inf = C.info(duel)', SIM],
     [simText, /\bview\.called = called;/, 'view.called = called', SIM],
     [simText, /exploit: cfg\.exploit, honestyBase: cfg\.honesty/, 'commit exploit / honestyBase', SIM],
