@@ -167,8 +167,9 @@
   // ---------------------------------------------------------------- between runs (meta.forge)
 
   // last: the last Rival made { key, blow, won, run }. made: { key: { n: times met at the altar, won: times beaten, run } }.
+  // ways: { 'room.way': times a fight was won that way }.
   // carry: the blow that ended the last seventh fight you won; the next run's Rival starts with that scar. A loss clears it.
-  function defaults() { return { last: null, carry: null, made: {} }; }
+  function defaults() { return { last: null, carry: null, made: {}, ways: {} }; }
   function repair(meta) {
     var f = meta.forge, k, e;
     if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
@@ -176,6 +177,8 @@
     if (!isObj(f.last) || typeof f.last.key !== 'string') f.last = null;
     else if (!Array.isArray(f.last.scars)) f.last.scars = [];
     if (!isObj(f.made)) f.made = {};
+    if (!isObj(f.ways)) f.ways = {};
+    for (k in f.ways) if (!(f.ways[k] > 0)) delete f.ways[k];
     for (k in f.made) {
       e = f.made[k];
       if (!isObj(e)) { delete f.made[k]; continue; }
@@ -190,9 +193,13 @@
   }
   // The run is over. Returns { key, first: this Rival was never met before, rec } for a run that reached the altar, else null.
   function finish(run, meta, won) {
-    var f = repair(meta), rec = of(run), e, first, seg = isObj(run.seg) ? run.seg : null, i, row = [];
+    var f = repair(meta), rec = of(run), e, first, seg = isObj(run.seg) ? run.seg : null, i, row = [], way;
     f.carry = won ? ((seg && seg.kill) || 'B') : null;
-    for (i = 0; i < rec.scars.length; i++) row.push(rec.scars[i].blow);
+    for (i = 0; i < rec.scars.length; i++) {
+      row.push(rec.scars[i].blow);
+      way = rec.scars[i].room && rec.scars[i].way ? rec.scars[i].room + '.' + rec.scars[i].way : null;
+      if (way) f.ways[way] = (f.ways[way] || 0) + 1;
+    }
     f.last = { key: rec.key, won: !!won, run: num(run.runNo, 0), done: rec.done, scars: row, carry: rec.carry };
     if (!rec.done || run.duelN < 7) return null;
     e = f.made[rec.key]; first = !e;

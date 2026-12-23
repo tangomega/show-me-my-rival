@@ -87,6 +87,7 @@
       E = R.Engine; G = R.Game; K = R.SceneKit;
       var last = G.last || {}, T = R.Text || {}, i, st, s, text, chars = [], widths = [], total = 0, ex, cat;
       var duel = last.duel | 0 || 1, score = Math.max(0, Math.min(100, Math.round(last.score || 0)));
+      var rec = last.rec || null, named = !!(rec && rec.scars.length >= 2);
       ex = { duel: duel, rivalHp: last.rivalHp | 0, turns: last.turns | 0, score: score, hp: 0 };
       cat = duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
       text = K.ui('youDied', 'YOU DIED');
@@ -102,7 +103,9 @@
         reel: K.reel(last.unlocks || []),
         rise: K.ui('tapToRise', 'TAP TO RISE'),
         sub2: (last.turns | 0) > 0 ? 'READ YOU: ' + (last.reads | 0) + ' · SURPRISED IT: ' + (last.surprises | 0) : '',
-        teaseLines: last.tease && last.tease.how ? K.wrap('Next: ' + last.tease.how, 164, 2) : [], maskY: -1,
+        // what it had become so far, from two scars on; before that, the nearest unlock
+        wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [], bornT: -1, born: named,
+        teaseLines: named ? [T.forge.wasBecoming, T.forge.name(rec.key).toUpperCase()] : last.tease && last.tease.how ? K.wrap('Next: ' + last.tease.how, 164, 2) : [], maskY: -1,
         fx: R.FX.create(80)
       };
       S.partN = K.wrap(S.parting, 164, 3).length;
@@ -124,6 +127,7 @@
       var i;
       S.clock += dt;
       if (S.died > 0) S.died += dt;
+      if (S.done) S.bornT += dt;
       S.typer.update(dt);
       S.reel.update(dt);
       S.fx.update(dt);
@@ -152,7 +156,7 @@
         R.Font.draw(g, S.subLine, 90, S.top + 46, 7, K.C);
         if (S.sub2) R.Font.draw(g, S.sub2, 90, S.top + 56, 5, K.C);
       }
-      if (S.done && S.maskY >= 0) R.Art.sprite(g, 'title_mask', 58, S.maskY);
+      if (S.done && S.maskY >= 0) R.SceneForge.mask(g, 58, S.maskY, S.wounds, S.bornT);
 
       // the parting line, typed on black
       if (S.typer.active) {
@@ -175,7 +179,7 @@
 
       S.reel.draw(g, 4, S.reelY);
 
-      if (S.done) for (i = 0; i < S.teaseLines.length; i++) R.Font.draw(g, S.teaseLines[i], 90, S.bottom - 18 - (S.teaseLines.length - i) * 9, 7, K.C);
+      if (S.done) for (i = 0; i < S.teaseLines.length; i++) R.Font.draw(g, S.teaseLines[i], 90, S.bottom - 18 - (S.teaseLines.length - i) * 9, S.born && i === 1 ? 19 : 7, K.C);
       if (S.done && canLeave() && (Math.floor(S.clock * 1.7) & 1) === 0) R.Font.draw(g, S.rise, 90, S.bottom - 14, 10, K.C);
     },
     down: function () { if (S) tap(); },

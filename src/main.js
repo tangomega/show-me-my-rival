@@ -75,15 +75,13 @@
 
     startFlow: function () {
       if (G.hasRun()) { G.resume(); return; }
-      // the relic screen is also where the Vigil is set: open it once there is anything to choose
-      if ((R.Run.relics(G.meta).length || R.Run.repairMeta(G.meta).vigil.max > 0) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
+      if (R.Run.relics(G.meta).length && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
       G.newRun(null);
     },
 
     newRun: function (relicId) {
       var t = now(), seed = freshSeed();
-      var vg = R.Run.repairMeta(G.meta).vigil;
-      G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t, stake: Math.min(vg.sel, vg.max), dossier: G.brain.dossier() });
+      G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t });
       G.days = G.run.daysAway || 0;
       G.brain.beginRun({ days: G.days });
       G.rng = R.RNG.create(seed ^ 0x5bd1e995);
@@ -138,23 +136,15 @@
       var won = run.stage === 'won';
       run.stats.score = G.brain.runScore();
       var insights = G.brain.runInsights() || [];
-      var fin = R.Run.finish(run, meta, now()) || {};
+      var rec = R.Forge.of(run), fin = R.Run.finish(run, meta, now()) || {};
       var unlocks = [], src = fin.unlocks || [];
       for (var k = 0; k < src.length; k++) {
         var u = src[k];
         unlocks.push({ id: u.id, type: u.type, ref: u.ref, name: u.name, how: u.how });
       }
-      var stake = R.Run.stakeOf(run), TV = (R.Text && R.Text.vigil) || {};
-      if (fin.light > 0) {                       // a light of the Vigil was earned: it leads the reel
-        var li = R.SceneKit && R.SceneKit.light ? R.SceneKit.light(fin.light) : null;
-        if (li) unlocks.unshift({ id: 'vigil_' + li.id, type: 'vigil', ref: fin.light, name: li.name, how: R.Text.fill(TV.earned || '{rule}', { rule: li.rule }) });
-      }
       if (fin.face) {                            // a new face was earned: it leads everything
         var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
         unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
-      }
-      if (!fin.light && won && stake >= R.Run.VIGIL.length && meta.vigil.wins[stake] === 1 && TV.lightlessWon) {
-        unlocks.unshift({ id: 'vigil_lightless', type: 'vigil', ref: stake, name: TV.lightlessWon.name, how: TV.lightlessWon.how });
       }
       G.last = {
         won: won, duel: run.duelN, phase: run.phase, rivalHp: d ? Math.max(0, d.r.hp) : 0,
@@ -162,17 +152,20 @@
         finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
         unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
         boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
-        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), stake: stake, boss: R.Run.bossOf(run).id
+        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
+        // the Rival this run made (or was making): its record, whether it was new, the scar it began with
+        rec: rec, made: fin.made || null, nudge: R.Text.forge ? R.Text.forge.nudge(rec, meta) : '', boss: R.Run.bossOf(run).id
       };
       G.run = null;
       G.save();
       E.go(won ? 'victory' : 'death', null, won ? 0.9 : 0.7);
     },
 
-    draft: function (boonId) {
+    // room (optional): the door taken at the bonfire (R.Forge.doors)
+    draft: function (boonId, room) {
       var run = G.run;
       if (!run) { E.go('title'); return; }
-      if (!R.Run.pick(run, boonId, G.meta)) return;
+      if (!R.Run.pick(run, boonId, G.meta, room)) return;
       G.save();
       E.go('duel', null, 0.6);
     },
