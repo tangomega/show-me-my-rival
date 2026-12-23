@@ -411,7 +411,7 @@ section('3b. intensity: every room, swept while it plays');
     console.log('    ' + pad(name, 13) + ' nodes/param events per minute at 0, 0.5, 1 (peak sources ' + peak + '): ' + made.map(function (r) { return r.join('/'); }).join('  '));
     clean(name + ' sweep');
   });
-  A.intensity(0);
+  A.intensity(0.4);
 })();
 
 // ================================================================== 4. typewriter spam

@@ -29,7 +29,7 @@ const SRC = path.join(root, 'src');
 const SIM = path.join(root, 'tools', 'sim.js');
 
 // The pure files in build order (tools/build.js ORDER). A new file in a pure folder must be added here.
-const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js'];
+const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js'];
 const PURE_DIRS = ['ai', 'game', 'text'];
 
 let fails = 0;

@@ -18,7 +18,7 @@
       for (j = 0; j < R.Forge.TEMPERS.length; j++) {
         key = o.body + '.' + R.Forge.TEMPERS[j]; e = F.made[key] || null;
         o.cells.push({ key: key, met: !!e, won: e ? e.won : 0, open: !!e, name: TF.name(key), note: e ? (e.won ? 'BEATEN ' + e.won : 'NOT BEATEN') : S.unmet, typeCol: e && e.won ? 21 : 19,
-          descLines: K.wrap(TF.made(key), 160, 2), howLines: K.wrap(e ? TF.why(key) : TF.made(key), 160, 2) });
+          descLines: K.wrap(TF.made(key), 160, 2), howLines: K.wrap(e ? TF.why(key) : TF.how(key), 160, 3) });
       }
       S.rows.push(o); S.contentH += CELL_H;
     }

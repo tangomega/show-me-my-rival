@@ -70,11 +70,18 @@
       mark(g, x + (h.carry ? 7 : 0) + i * 6, y, b, i < now && !on);
     }
   }
-  // The fight is won: show what the blow taught it. Returns the seconds the beat takes.
+  // The fight is won: show what the blow taught it. S: the duel scene's state (S.forge = hud(run)).
+  function* learned(S) {
+    var E = R.Engine, until = S.clock + 2.3;
+    learn(S.forge, R.Game.run);
+    R.Audio.sfx('final_blow', { pitch: 0.7 }); E.shake(2, 0.2); E.buzz([15, 30, 40]);
+    yield 0.5;
+    R.Audio.sfx('seal', { pitch: 0.7 }); S.tapped = false; S.bub = null;
+    yield function () { return S.clock >= until || S.tapped; };
+  }
   function learn(h, run) {
     var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), t = R.Text.forge.learn(blow, c[blow] + 1, run.duelN === 6);
     h.t = 0; h.blow = blow; h.head = t.head; h.lines = R.Font.wrap(t.line, 164); h.blows = h.blows.concat([blow]);
-    return 2.3;
   }
   // The cut across the arena, and the words on it.
   function drawLearn(g, h, top, height) {
@@ -102,6 +109,6 @@
   R.SceneForge = {
     DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
     mark: mark, row: row, blowsOf: blowsOf, mask: mask,
-    hud: hud, drawHud: drawHud, learn: learn, drawLearn: drawLearn, introLine: introLine
+    hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

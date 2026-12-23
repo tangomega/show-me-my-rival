@@ -251,6 +251,7 @@
   }
 
   function* intro() {
+    if (S.room) { yield* S.room.intro(); return; }
     var n = S.duelN, faces = R.Run.repairMeta(G.meta).bosses.max > 1, boss = R.Run.bossOf(G.run);
     var bname = ((R.Text.bosses || {})[boss.id] || {}).name || boss.name;
     // once more than one face has been earned, duel 7 is announced by the face that waits there
@@ -278,6 +279,7 @@
   }
 
   function* turn() {
+    if (S.room) { yield* S.room.turn(); return; }
     var duel = S.duel, run = G.run, brain = G.brain;
     var pend = run.pending;
     var resume = !!(pend && pend.turn === duel.turn && pend.n === duel.n && pend.phase === duel.phase);
@@ -574,6 +576,7 @@
   }
 
   function* outro(winner) {
+    if (S.room) { yield* S.room.outro(winner); return; }
     var duel = S.duel, run = G.run, fin2 = run.duelN === 7 && duel.phase >= R.Run.phaseCount(run);
     E.timeScale = 1; S.resolving = false; S.input = false;
     if (R.Audio) R.Audio.heartbeat(0);
@@ -584,12 +587,7 @@
       if (fin2) { if (R.Audio) R.Audio.music(null, 1.5); S.fx.burst('ash', RX, L.floorY - 20, 24); }
       yield 0.5;
       play(S.pl, 'victory', 'stay');
-      if (run.duelN < 7) {                       // the blow that ended it is the blow it learns
-        var until = S.clock + R.SceneForge.learn(S.forge, run);
-        sfx('final_blow', { pitch: 0.7 }); E.shake(2, 0.2); E.buzz([15, 30, 40]);
-        yield 0.5; sfx('seal', { pitch: 0.7 }); S.tapped = false;
-        yield function () { return S.clock >= until || S.tapped; };
-      }
+      if (run.duelN < 7) yield* R.SceneForge.learned(S);
       var line = taunt(fin2 ? 'rival_defeated_final' : 'rival_defeated', { hp: duel.p.hp });
       yield* sayWait(line, fin2 ? 2.2 : 1.1);
       G.duelOver('p');
@@ -695,6 +693,7 @@
   }
   function useActive(i) {
     var id = S.actives[i], duel = S.duel;
+    if (S.room && S.room.deny(id)) { sfx('back'); return; }
     if (!S.input || S.only || !(duel.p.charges && duel.p.charges[id] > 0)) { sfx('back'); return; }
     // a stale tab would show a glimpse or stamp and then lose the spent charge: reboot instead
     if (R.Save.stale || R.Save.check()) { G.reboot(); return; }
@@ -709,6 +708,7 @@
     G.save();
   }
   function pick(m) {
+    if (S.room && S.room.pick(m)) return;
     if (!S.input || S.choice !== null) return;
     if (!canPick(m)) { sfx('back'); return; }
     S.choice = m;
@@ -809,6 +809,7 @@
       S.bst.accent = MCOL[m];
       S.bst.broken = S.input && !S.legal[m];
       R.UI.button(g, BTN_X[m], L.btnY, 56, L.btnH, S.labels[m], S.bst);
+      if (S.room && S.room.place(m)) R.Font.draw(g, DIGIT[S.room.place(m)], BTN_X[m] + 5, L.btnY + 5, 22);
     }
   }
 
@@ -834,6 +835,12 @@
     }
   }
 
+  // What a room (_trials.js) borrows from this scene.
+  function kit() {
+    return { S: S, L: L, say: say, sayWait: sayWait, taunt: taunt, reaction: reaction, introLine: introLine, floatText: floatText, hurt: hurt, syncHp: syncHp, hpText: hpText, setLegal: setLegal, mood: mood,
+      hintFor: hintFor, cfgOf: cfgOf, argmaxMove: argmaxMove, tutorialBeat: tutorialBeat, tutorialResult: tutorialResult, mname: mname, boonName: boonName };
+  }
+
   var scene = {
     enter: function (args) {
       E = R.Engine; G = R.Game;
@@ -842,7 +849,7 @@
       var resumed = !!(run.duel && !run.duel.over);
       // a stored final duel past phase 1 whose duel was dropped at boot (an older shape): rebuild that phase, not phase 1
       var rebuilt = !resumed && run.duelN === 7 && (run.phase | 0) > 1 && !run.duel;
-      var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run);
+      var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run, G.brain);
       var st = R.Save.data.settings;
       S = {
         duel: duel, duelN: run.duelN, clock: 0, phase2: false, form: null, noStance: false, tutorial: run.duelN === 1 && !meta.seenTutorial,
@@ -865,6 +872,7 @@
         bgOpts: { variant: run.duelN, gutter: 0, phase2: false, floorY: 0, arena: st.arena }
       };
       setForm(duel);
+      if (duel.trial && R.Trials.sane(duel.trial)) S.room = R.RoomScene.create(kit());
       for (var i = 0; i < duel.p.boons.length; i++) {
         var b = R.Boons.byId[duel.p.boons[i]];
         if (b && b.active && S.actives.length < 3) S.actives.push(b.id);
@@ -872,13 +880,14 @@
       play(S.pl, 'idle', 'loop'); play(S.rv, 'idle', 'loop');
       hpText(); setLegal();
       S.fx.ambient('ash', 5);
-      if (R.Audio) R.Audio.music(S.form.music, 1);
+      if (R.Audio) R.Audio.music(S.room ? 'room_' + S.room.id : S.form.music, 1);
       G.save();
       E.co(function* () { yield* flow(resumed, rebuilt); });
     },
     exit: function () {
       E.timeScale = 1;
       if (R.Audio) R.Audio.heartbeat(0);
+      if (S.room && R.Audio && R.Audio.intensity) R.Audio.intensity(0.4);
       S = null;
     },
     update: function (dt) {
@@ -886,6 +895,7 @@
       var ms = dt * 1000, i;
       S.clock += dt;
       layout();
+      if (S.room) S.room.update(dt);
       tickActor(S.pl, ms); tickActor(S.rv, ms);
       S.rSigilT += dt; S.pSigilT += dt;
       S.fx.update(dt);
@@ -917,6 +927,7 @@
       if (!S) return;
       var o = S.bgOpts, i;
       o.gutter = Math.max(S.gutter, S.deathblow ? 0.7 : 0); o.phase2 = S.phase2; o.floorY = L.floorY;
+      if (S.room) S.room.draw(g); else {
       R.Art.bg(g, 'cathedral', S.clock, o);
       if (S.hush) { g.fillStyle = hushPattern(g); g.fillRect(0, L.arenaY, 180, L.arenaH); }
       // loser of the moment is drawn first so the winner's blade overlaps
@@ -940,6 +951,7 @@
       if (S.called && S.input) R.Font.draw(g, S.calledText, PX, L.floorY - 84, 31, OPT_CS);
       // the stance is public: name it, so a loss is never a misread sprite
       if (S.input && S.tell) R.Font.draw(g, S.stanceText, 136, L.floorY - 96, MCOL[S.tell], OPT_CS);
+      }
       // floating numbers / labels
       for (i = 0; i < S.floats.length; i++) {
         var f = S.floats[i];
@@ -962,7 +974,7 @@
       if (S.dying > 0) {                         // the arena drains to black in steps
         g.fillStyle = hex(1);
         g.globalAlpha = Math.floor(S.dying * 4) / 4; g.fillRect(0, L.arenaY, 180, L.arenaH); g.globalAlpha = 1;
-        drawActor(g, S.pl);
+        if (!S.room) drawActor(g, S.pl);
       }
       if (S.forge.t >= 0) R.SceneForge.drawLearn(g, S.forge, L.arenaY, L.arenaH);
       drawHud(g);

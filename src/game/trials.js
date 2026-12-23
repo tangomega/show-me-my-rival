@@ -64,7 +64,7 @@
   // A stored trial this build can play?
   function sane(t) {
     if (!t || typeof t !== 'object' || !byId[t.id] || !(t.full > 0)) return false;
-    if (t.id === 'nave') return t.d > 0 && t.d0 > 0;
+    if (t.id === 'nave') return t.d >= 0 && t.d0 > 0;
     if (t.id === 'vespers' || t.id === 'draught') return t.count >= 0;
     if (t.id === 'wake') return t.ghost >= 0 && t.ghost < TUNE.wake.ghosts && !!t.after;
     if (t.id === 'moon') return t.eyes >= 0 && t.eyes <= 3;

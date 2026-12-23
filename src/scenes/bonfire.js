@@ -10,6 +10,7 @@
   var PX = 44, RX = 136;                       // seated figures (centre x)
   var DET_H = 66, CARD_H = 46, STRIP_H = 20;
   var DOOR_COL = { nave: [24, 21], vespers: [29, 30], leak: [26, 28], draught: [6, 8], wake: [24, 22], moon: [16, 18] };
+  var DOOR_Y = { nave: 62, vespers: 96, leak: 96, draught: 80, wake: 96, moon: 40 };      // which part of the backdrop shows
   var NOTE = { choice: '', pick: 'ITS PICK', own: 'YOURS', its: 'ITS' };
   var NOTE_COL = { choice: 7, pick: 19, own: 28, its: 19 };
 
@@ -163,12 +164,30 @@
     K.sfx('guard_up', { pitch: 0.5 }); E.buzz([10, 40, 20]);
     E.co(function* () { yield* leave(card, id); });
   }
+  // An 81 x 31 picture of a room, half size, baked once from its own backdrop.
+  function doorView(id) {
+    var A = R.Art.ROOMS && R.Art.ROOMS[id], c, o, t;
+    if (!A || typeof document === 'undefined') return null;
+    try {
+      c = document.createElement('canvas'); c.width = 180; c.height = 200;
+      A.bg(c.getContext('2d'), 1, { x: 0, y: 0, z: 1 }, { floorY: 160, top: 0, bottom: 200, turn: 0, flash: 0, end: 0, doors: 0, passed: 0, ring: 0, count: 0, water: 0.3, wind: 0, gust: 0, laid: 0, habit: 0, eyes: id === 'moon' ? 2 : 0, look: 0 });
+      o = document.createElement('canvas'); o.width = 81; o.height = 31; t = o.getContext('2d'); t.imageSmoothingEnabled = false;
+      t.drawImage(c, 9, DOOR_Y[id], 162, 62, 0, 0, 81, 31);
+      return o;
+    } catch (e) { return null; }
+  }
   function drawDoor(g, d, sel, dim) {
     var c = DOOR_COL[d.id] || DOOR_COL.nave, x = d.x, y = d.y + Math.round(d.oy) - (sel ? 3 : 0), i, w, on = sel && (Math.floor(S.clock * 3) & 1) === 0;
     g.fillStyle = K.hex(1); g.fillRect(x + 1, y, d.w - 2, d.h); g.fillRect(x, y + 1, d.w, d.h - 2);
     g.fillStyle = K.hex(on ? 23 : dim ? 4 : sel ? 10 : 6); g.fillRect(x + 1, y + 1, d.w - 2, d.h - 2);
     g.fillStyle = K.hex(2); g.fillRect(x + 2, y + 2, d.w - 4, d.h - 4);
-    for (i = 0; i < 28; i++) {                       // an arch, with the light of the room behind it
+    if (d.view === undefined) d.view = doorView(d.id);
+    if (d.view) {                                    // the room itself, seen through an arch
+      if (dim) g.globalAlpha = 0.35;
+      g.drawImage(d.view, x + 2, y + 2);
+      g.globalAlpha = 1; g.fillStyle = K.hex(2);
+      for (i = 0; i < 8; i++) { w = 8 - Math.round(Math.sqrt(64 - (8 - i) * (8 - i))); g.fillRect(x + 2, y + 2 + i, w, 1); g.fillRect(x + d.w - 2 - w, y + 2 + i, w, 1); }
+    } else for (i = 0; i < 28; i++) {                // no room art: a plain arch, with the light of the room behind it
       w = i < 10 ? Math.round(Math.sqrt(100 - (10 - i) * (10 - i)) * 1.5) : 15;
       g.fillStyle = K.hex(dim ? 3 : 5); g.fillRect(x + 42 - w - 2, y + 4 + i, w * 2 + 5, 1);
       g.fillStyle = K.hex(dim ? 4 : c[0]); g.fillRect(x + 42 - w, y + 4 + i, w * 2 + 1, 1);

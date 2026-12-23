@@ -20,12 +20,12 @@
     B: { noun: "Martyr", made: "You kept letting it bleed." }
   };
   var TEMPER = {
-    trust: { adj: "Smiling", why: "You believed my stances. I learned what to do with that." },
-    read: { adj: "Knowing", why: "You told me what you would do. I wrote it all down." },
-    blood: { adj: "Hungry", why: "You paid for every fight in blood. I got used to the taste." },
-    haste: { adj: "Restless", why: "You were always in a hurry. Now so am I." },
-    clean: { adj: "Immaculate", why: "I hardly touched you. I have been thinking about that." },
-    cold: { adj: "Patient", why: "You gave me little to work with. I can wait." }
+    trust: { adj: "Smiling", why: "You believed my stances. I learned what to do with that.", how: "Believe its stances." },
+    read: { adj: "Knowing", why: "You told me what you would do. I wrote it all down.", how: "Be easy to read." },
+    blood: { adj: "Hungry", why: "You paid for every fight in blood. I got used to the taste.", how: "Win, but bleed for it." },
+    haste: { adj: "Restless", why: "You were always in a hurry. Now so am I.", how: "Finish fights fast." },
+    clean: { adj: "Immaculate", why: "I hardly touched you. I have been thinking about that.", how: "Win without a scratch." },
+    cold: { adj: "Patient", why: "You gave me little to work with. I can wait.", how: "Give nothing away." }
   };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
@@ -50,8 +50,8 @@
     return {
       head: blow === 'B' ? 'IT LEARNS TO CLOT' : 'IT LEARNS ' + m.toUpperCase(),
       line: six ? 'Six scars. It is finished.'
-        : blow === 'B' ? (n > 1 ? n + ' turns of bleeding close in every fight.' : 'One turn of bleeding closes in every fight.')
-        : n > 1 ? 'Your first ' + n + ' ' + m + 's in a fight hurt it 1 less each.' : 'Your first ' + m + ' in a fight hurts it 1 less.'
+        : blow === 'B' ? (n > 1 ? 'It now skips ' + n + ' turns of bleeding.' : 'It now skips 1 turn of bleeding.')
+        : n > 1 ? 'Your first ' + n + ' ' + m + 's now deal 1 less.' : 'Your first ' + m + ' now deals 1 less.'
     };
   }
 
@@ -62,6 +62,7 @@
     return b && t ? 'The ' + t.adj + ' ' + b.noun : 'The Rival';
   }
   function made(key) { var b = BODY[split(key).body]; return b ? b.made : ''; }
+  function how(key) { var t = TEMPER[split(key).temper]; return made(key) + ' ' + (t ? t.how : ''); }
   function why(key) { var t = TEMPER[split(key).temper]; return t ? t.why : ''; }
 
   // One thing worth trying next time, from what this record and this run have never held. rec = R.Forge.of(run).
@@ -82,9 +83,9 @@
 
   T.forge = {
     BODY: BODY, TEMPER: TEMPER, WAYS: WAYS, TRY: TRY, learn: learn,
-    name: name, made: made, why: why, nudge: nudge, split: split,
+    name: name, made: made, why: why, how: how, nudge: nudge, split: split,
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
-    carry: 'It begins with the {move} that beat it.', carryB: 'It begins with the wound that beat it.',
+    carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
     gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Two doors. The other one waits.', enter: 'ENTER',
     unwalked: 'YOU HAVE NOT WON HERE YET', again: 'AGAIN', toTitle: 'TITLE'
   };
