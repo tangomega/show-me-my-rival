@@ -21,21 +21,21 @@ The words on the cards are `line`, `turn` and `goal` in `R.Trials.LIST`; every n
 
 | # | id | Rule | What makes it a choice | The turn | Signature way |
 |---|---|---|---|---|---|
-| 1 | `nave` | Strike drives it two paces to the doors but cuts 1 less. Guard and Feint cut 1 deeper and win no ground. | wanting to Strike is something it can read. A loss gives a pace back; with stone behind you it costs 1 more. Pillars you pass are kept | the doors open: every win drives it one pace more | `doors`: driven out, whatever health it has |
-| 2 | `vespers` | every third turn both sides order all three moves as one flurry | a quiet win lets you hear its true second blow. Each blow deals 1 less; the last of a sweep deals 2 more | the bell comes every second turn | `bell`: killed inside a flurry |
-| 3 | `leak` | body and reflection show different stances; one is true and tends to stay true | the move that cannot lose to either ties half the time, and a clash costs 1 health and stirs the water: then both may lie | the world turns over: the truth tends to change sides | `drowned`: killed right after a clash |
-| 4 | `draught` | the last to win holds the wind; every third turn it gusts and the holder's hit doubles (anyone's if nobody holds it) | win early to hold it, or steal it before it blows. A clash holds the gust over | the gust comes every second turn | `gust`: killed by your own gust |
-| 5 | `wake` | three ghosts, one announced habit each; punishing it deals 1 more | punished, each reacts in its own way for a turn: the first waits for you to repeat it, the second only does it harder, the last is shaken | the last ghost does what you just did | `habit`: two of the three die on their habit |
-| 6 | `moon` | eyes shut, it shows a stance. Each repeat opens an eye: no stance, but it bets you repeat again. Breaking the pattern deals +2, +4 or +6 | repeats are the price of the big hit. Once betrayed it expects the break, until that fails too | eclipse: one eye never closes | `betrayal`: killed by a break under two or three eyes |
+| 1 | `nave` | THE CHARGE. Strikes that win in a row drive it 2, 3, then 4 paces and cut 2 less. A Guard or Feint win ends the charge, banks the ground and cuts 1 deeper, 2 out of a charge | a loss drives you back to the last banked pace and hurts 1 more for each Strike in the charge (at most 2). A clash keeps the charge | the doors open: every win drives it one pace more. Until then they are shut: it stops at the last pace | `doors`: driven out, whatever health it has |
+| 2 | `vespers` | every third turn both sides order all three moves as one flurry | a quiet win lets you hear its true second blow, but then its third is hidden; a second quiet win makes the first stance certain. Each blow deals 1 less; the last of a sweep deals 2 more | the bell comes every second turn. Turned under the bell, it cannot die until the next one | `bell`: killed inside a flurry |
+| 3 | `leak` | body and reflection show different stances; one is true and leans to staying true. THE TIDE: each clash raises it (it is the tension, at most 3) and the next hit to land, whoever's, deals 2 more per level | a clash costs 1 health and then both may lie (a third of the time) | the world turns over: the truth leans to changing sides | `drowned`: killed with the tide at 2 or more |
+| 4 | `draught` | SPEND IT OR HOLD IT. Winning takes the wind, which grows by 1 an exchange (at most 6). A won Strike adds all of it and spends it; Guard and Feint hold it | a loss hands it over whole. From 3 on it shows no stance, only what it wants: to Strike when it holds the wind, to Guard when you do, to Feint after that failed. How often it gives in is one of three tempers, drawn per fight and worded on its label (may, wants to, aches to) | the wind grows by 2 | `gust`: killed by a Strike that spends 3 or more |
+| 5 | `wake` | three ghosts, one announced habit each; beating it deals 1 more. Matching it (a clash) makes the ghost trust you: the next read deals 3 more | trust is lost with an exchange, and a ghost that trusts keeps its habit a little less. Punished, each reacts in its own way for a turn: the first waits for you to repeat it, the second only does it harder, the last is shaken | the last ghost does what you just did | `habit`: two of the three die on their habit |
+| 6 | `moon` | eyes shut, it shows a stance. Each repeat opens an eye: no stance, but it bets you repeat again. Breaking the pattern deals +2, +4 or +6; being caught repeating costs 1 or 2 more | once betrayed it expects the break, until that fails too. Under two eyes a clash changes nothing. A move you cannot make is no bet | eclipse: one eye never closes. It stands at 1 health until a first eye has opened, for two exchanges at most | `betrayal`: killed by a break under two or three eyes |
 
 For all rooms:
-- **No fight ends before it turns.** A blow or wound that would kill it first leaves it standing (`hold`). At the turn it is back up to `RALLY` of its health, and its stances are less honest by `COOL`. The draught turns only after a gust has blown.
+- **No fight ends before it turns.** A blow or wound that would kill it first leaves it standing (`hold`). At the turn it is back up to `RALLY` of its health, and its stances are less honest by `COOL`. The scripted first fight does not turn until its fourth beat (`R.Trials.lesson`).
 - What a killing blow leaves behind (bleed, a broken guard) does not follow to the next ghost, nor to a Rival that stood up again.
 - A wound that ends the fight counts for the blow that left it (`trial.sig`).
 - `No Encores` is not carried into the moon: the eyes need repeats.
 - `R.Trials.info` decides what the insight boons may say in a room; the scene and the sim both use it.
 
-`tools/test_trials.js` also plays fixed scripts (the safe move in the leak, always beating the label in the wake, three eyes then break under the moon). None of them may win most fights.
+`tools/test_trials.js` also plays fixed scripts in five rooms (always charge, spend at once, who was true, always beat the label...). None of them may win 80% (nave: 85%) at 12 health without boons.
 
 A rule belongs to an id, not to a duel number. Health, honesty and exploit come from the slot, so a room can sit in any of slots 1 to 6 (`run.rooms`).
 
@@ -45,7 +45,7 @@ State on `duel.trial` (plain JSON). A duel without it behaves exactly as before.
 
 ```
 R.Trials.IDS, R.Trials.TUNE                       // all numbers in one block
-R.Trials.make(id, hp, brain) -> trial             // { id, turned:false, way:null, ... }
+R.Trials.make(id, hp, brain, seed) -> trial             // { id, turned:false, way:null, ... }
 R.Trials.info(duel, info) -> info                 // R.Combat.info, less what means nothing in this room
 R.Trials.view(duel) -> public view                // what may be on screen; never derived from the seal
 R.Trials.seal(duel, brain, q) -> sealed           // q as for brain.commit
@@ -81,3 +81,10 @@ Per room `o` extras:
 ## 4. Sound module: `src/audio/rooms.js`
 
 Six music cues, `room_nave` ... `room_moon`, and sfx listed there. Each cue takes a live intensity: `R.Audio.intensity(0..1)`.
+
+### What the scene hands to a room's phrases
+
+- `st.exchange(res, x)`, besides `heavy`, `fatal` and `beat`: `x.push` (paces, below 0 when you are driven back), `x.charge` (1 to 3, which Strike of the charge this is, else 0), `x.undone` (Strikes lost with it), `x.tide` (level spent), `x.pot` (wind spent), `x.trusted`, `x.broke` (the ghost broke its habit).
+- `o` for the arena: `o.charge` 0..3, `o.tide` 0..3, `o.pot` 0..6 eased, `o.trust` 0..1 eased, next to those in §3. In the draught `o.count` follows the wind.
+- `M.dress()`, when a room has it, is called when the fight is set up or resumed: put on whatever `C.view()` says is standing there.
+- Words of the room use `word()`: a lane under the strip, cleared before the stances show.
