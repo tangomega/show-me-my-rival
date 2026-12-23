@@ -25,11 +25,11 @@ for (let i = 0; i < argv.length; i++) {
 // Build order is the contract in INTERFACES.md.
 const ORDER = [
   'core/rng.js', 'core/save.js',
-  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/icons.js', 'art/backgrounds.js', 'art/ui.js', 'art/fx.js',
+  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/ui.js', 'art/fx.js',
   'audio/audio.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js',
   'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/run.js',
+  'game/boons.js', 'game/combat.js', 'game/altar.js', 'game/run.js',
   'core/engine.js'
 ];
 
@@ -37,6 +37,14 @@ function sceneFiles() {
   const dir = path.join(src, 'scenes');
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
+}
+
+// Whole-line comments and indentation stay in src/ and out of the page. A line is only touched outside template
+// literals and block comments; the sources use neither for code, and a file that does is inlined unchanged.
+function slim(code) {
+  const bare = code.replace(/^[ \t]*\/\/.*$/gm, '').replace(/\/\/[^\n]*`[^\n]*$/gm, '');
+  if (bare.indexOf('`') >= 0 || /\\\n/.test(code)) return code;
+  return code.split('\n').map(l => l.replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).join('\n');
 }
 
 const files = ORDER.concat(sceneFiles(), ['main.js']);
@@ -49,6 +57,7 @@ for (const rel of files) {
   if (/<!--/.test(code)) console.warn('  warning: "<!--" inside ' + rel + ' (legal, but avoid it inside an inline script)');
   // A literal "</script" would end the inline script block; "<\/script" is identical inside JS strings and regexes.
   code = code.replace(/<\/(script)/gi, '<\\/$1');
+  code = slim(code);
   parts.push('// ---- ' + rel + ' ----\n' + code.replace(/\s+$/, '') + '\n');
 }
 for (const rel of missing) console.log('  note: skipped (not written yet): src/' + rel);
