@@ -222,11 +222,11 @@
     }
   }
 
-  function introLine() {
+  function introLine(noScar) {
     var m = G.meta.memory, run = G.run, n = run.duelN, t = null;
     if (S.tutorial) return (R.Text.tutorial && R.Text.tutorial.intro) || null;
     if (n === 7) return bossTaunt('intro', 'final_duel_intro');
-    t = R.SceneForge.introLine(run, taunt, G.crng);       // the blow it learned last, or carried in
+    if (!noScar) t = R.SceneForge.introLine(run, taunt, G.crng);       // the blow it learned last, or carried in
     if (t) return t;
     if (n === 1) {
       var runs = m.runs;
@@ -801,6 +801,7 @@
     var hint = S.input ? (S.hint || S.infoLine) : null;
     if (hint) R.Font.draw(g, hint, 176, y + 8, S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
     // moves
+    S.edge = S.duelN < 7 && S.duel.r.hp <= 4 ? S.stale : null;
     for (i = 0; i < 3; i++) {
       m = MOVES[i];
       var dis = !S.input || !canPick(m);
@@ -811,6 +812,7 @@
       S.bst.accent = MCOL[m];
       S.bst.broken = S.input && !S.legal[m];
       R.UI.button(g, BTN_X[m], L.btnY, 56, L.btnH, S.labels[m], S.bst);
+      if (S.edge && m !== S.edge && !dis) R.Font.draw(g, '+', BTN_X[m] + 47, L.btnY + 4, (Math.floor(S.clock * 3) & 1) ? 23 : 21);     // ending it with this one earns a card
       if (S.room && S.room.place(m)) R.Font.draw(g, DIGIT[S.room.place(m)], BTN_X[m] + 5, L.btnY + 5, 22);
     }
   }
@@ -864,7 +866,7 @@
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
         rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
-        forge: R.SceneForge.hud(run),
+        forge: R.SceneForge.hud(run), stale: R.Forge.stale(run), edge: null,
         resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
         deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
         cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,

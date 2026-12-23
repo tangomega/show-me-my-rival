@@ -16,7 +16,7 @@
     GF: { noun: "Confessor", made: "Guard led. Feint followed." },
     FS: { noun: "Assassin", made: "Feint led. Strike followed." },
     FG: { noun: "Thief", made: "Feint led. Guard followed." },
-    even: { noun: "Mirror", made: "A little of everything." },
+    even: { noun: "Mirror", made: "You used a little of everything." },
     B: { noun: "Martyr", made: "You kept letting it bleed." }
   };
   var TEMPER = {
@@ -86,8 +86,10 @@
     name: name, made: made, why: why, how: how, nudge: nudge, split: split,
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
     carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
-    gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Two doors. The other one waits.', enter: 'ENTER',
-    unwalked: 'YOU HAVE NOT WON HERE YET', again: 'AGAIN', toTitle: 'TITLE'
+    gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
+    steer: 'ONE MORE FIGHT, MOSTLY WITH', goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'A NEW BLOW: ONE CARD MORE',
+    freshLine: 'A new blow: one card more.', staleLine: 'The same blow again: no extra card.',
+    ghostHead: 'IT CAME BACK', ghostLine: '{name}. You made it last time. It fights with the six scars it died with.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.
@@ -106,6 +108,11 @@
     forge_scar_B: [
       "I bled out. Slowly. I had time to think.",
       "You let me drip to death. I have learned to clot."
+    ],
+    forge_ghost: [
+      "You made me. Did you think I would stay down?",
+      "Remember me? You gave me every one of these.",
+      "I heard you were making another. I was here first."
     ],
     forge_carry: [
       "You ended the last one of me with {move}. I start there.",

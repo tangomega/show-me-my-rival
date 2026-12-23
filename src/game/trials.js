@@ -13,25 +13,27 @@
 
   // =====================================================================================
   // TUNE — every number of the rooms' rules (honesty, exploit and the slot's health are in R.Run).
-  // hp: the Rival's health here, as a share of the slot's.
+  // hp: the Rival's health here, as a share of the slot's. RALLY: the share it is back up to when its room turns, so every
+  // fight has a second half. COOL: how much less honest its stances are from then on.
+  var RALLY = 0.4, COOL = 0.1;
   var TUNE = {
-    nave: { hp: 1.35, paces: 0.65, behind: 1, pillar: 2, push: { S: 2, G: 0, F: 0 }, cut: { S: -1, G: 1, F: 1 }, turned: 1, back: 1, stone: 1, value: 0.6 },
-    vespers: { hp: 1.45, every: 3, turned: 2, quick: 1, sweep: 2 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
-    leak: { hp: 1.2, keep: [0.62, 0.78], breath: 1, both: 0.5, deep: 2 },   // keep: chance that the same one is true again; breath: what a clash costs you; both: after a clash, chance that both lie
-    draught: { hp: 1.45, every: 3, turned: 2, value: 0.7 },
-    wake: { hp: 0.7, ghosts: 3, obey: [0.5, 0.68], trap: [0.5, 0.66], sly: 0.55, bonus: 1, need: 2 },  // trap: how often a ghost that has just been punished waits for you to do it again
-    moon: { hp: 1.45, k: [0, 0.12, 0.3, 0.58], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.15, 0.6], value: 0.4, nerve: 0.5 }   // deep: share of its bets that expect you to break the pattern, before and after you did
+    nave: { hp: 1.7, paces: 0.5, behind: 1, pillar: 2, push: { S: 2, G: 0, F: 0 }, cut: { S: -1, G: 1, F: 1 }, turned: 1, back: 1, stone: 1, value: 0.6 },
+    vespers: { hp: 1.4, every: 3, turned: 2, quick: 1, sweep: 2 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
+    leak: { hp: 1.2, keep: [0.62, 0.78], breath: 1, both: 0.5, deep: 1 },   // keep: chance that the same one is true again; breath: what a clash costs you; both: after a clash, chance that both lie
+    draught: { hp: 1.4, every: 3, turned: 2, value: 0.7 },
+    wake: { hp: 0.7, ghosts: 3, obey: [0.46, 0.62], trap: [0.55, 0.72], sly: 0.55, stubborn: 0.62, bonus: 1, need: 2 },  // trap: how often a ghost that has just been punished waits for you to do it again
+    moon: { hp: 1.4, k: [0, 0.12, 0.3, 0.58], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.15, 0.6], value: 0.4, nerve: 0.5 }   // deep: share of its bets that expect you to break the pattern, before and after you did
   };
   // =====================================================================================
 
   // line: the rule. goal: what the room's own way of winning asks for. turn: what changes at the turning point.
   var LIST = [
-    { id: 'nave', name: 'The Nave', line: 'Strike drives it two paces to the doors. Guard and Feint cut deeper, but win no ground.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win now drives it one pace further.', ways: ['doors', 'blood'] },
+    { id: 'nave', name: 'The Nave', line: 'Strike drives it two paces to the doors. Guard and Feint cut deeper, but win no ground. Stone at your back: you bleed more.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win now drives it one pace further.', ways: ['doors', 'blood'] },
     { id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings: order all three moves. It orders its own. Win a quiet turn to hear its second.', goal: 'End it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
-    { id: 'leak', name: 'The Leak', line: 'Body or water: one tells the truth, and tends to go on telling it. A clash costs you a breath, and then both may lie.', goal: 'End it with the water at your waist.', turn: 'The world turns over. Now the truth changes sides.', ways: ['drowned', 'shallow'] },
-    { id: 'draught', name: 'Draught', line: 'The last to win has the wind. Every third turn it gusts, and the hit of whoever has it doubles.', goal: 'End it with your own gust.', turn: 'The wall is gone. It gusts every second turn.', ways: ['gust', 'calm'] },
-    { id: 'wake', name: 'The Wake', line: 'Three of you lie here, each with one habit. Punish it and it flinches: next, it waits for you to try again.', goal: 'End two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
-    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens. It bets you will do it again. Break the pattern to hit harder.', goal: 'End it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] }
+    { id: 'leak', name: 'The Leak', line: 'Body or water: one tells the truth, and tends to go on telling it. A clash costs you a breath, and then both may lie.', goal: 'Clash, then end it before the water drops.', turn: 'The world turns over. Now the truth changes sides.', ways: ['drowned', 'shallow'] },
+    { id: 'draught', name: 'Draught', line: 'The last to win has the wind. Every third turn it gusts, and the hit of whoever has it doubles. A clash holds the gust.', goal: 'End it with your own gust.', turn: 'The wall is gone. It gusts every second turn.', ways: ['gust', 'calm'] },
+    { id: 'wake', name: 'The Wake', line: 'Three of you lie here, each with one habit. Punish it and it changes, each in its own way.', goal: 'Lay two of the three to rest on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
+    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: no stance, but a bet that you do it again. Break the pattern to hit harder.', goal: 'End it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] }
   ];
   var byId = {}, IDS = [];
   LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -110,6 +112,7 @@
   function seal(duel, brain, q) {
     var t = duel.trial, s, m, h, T, rng = q.rng, L = q.legalR;
     if (!t || q.force) return brain.commit(q);
+    if (t.turned && t.id !== 'leak' && t.id !== 'wake') q.honestyBase = Math.max(0.35, q.honestyBase - COOL);
     if (flurryDue(duel)) return sealFlurry(duel, brain, q);
     if (t.id === 'leak') {
       T = TUNE.leak;
@@ -132,9 +135,10 @@
       T = TUNE.wake;
       s = blind(brain, q);
       h = clamp(brain.honesty(q.honestyBase), T.obey[0], T.obey[1]);
-      // Steady, it mostly keeps its habit. Punished a moment ago, it mostly waits for you to punish it again.
-      if (!t.sore && rng.next() < h) s.move = m;
-      else if (rng.next() < clamp(q.exploit, T.trap[0], T.trap[1]) * (t.sore ? 1 : T.sly) && has(L, LOSES_TO[LOSES_TO[m]])) s.move = LOSES_TO[LOSES_TO[m]];
+      // Steady, it mostly keeps its habit. Punished a moment ago, the first waits for you to punish it again, the second
+      // only does it harder, and the last is shaken: anything.
+      if (rng.next() < (t.sore ? [0, T.stubborn, 0][t.ghost] : h)) s.move = m;
+      else if (rng.next() < clamp(q.exploit, T.trap[0], T.trap[1]) * (!t.sore ? T.sly : [1, T.sly, 0][t.ghost]) && has(L, LOSES_TO[LOSES_TO[m]])) s.move = LOSES_TO[LOSES_TO[m]];
       s.tell = s.habit = m;
       s.honest = s.move === m;
       return s;
@@ -145,7 +149,8 @@
         s.move = LOSES_TO[t.bet]; s.top = t.bet; s.mode = 'bet';
         if (t.eyes >= 2 && rng.next() < TUNE.moon.deep[t.wary] && has(L, t.bet)) s.move = t.bet;   // it expects the break
       }
-      s.tell = null;
+      if (t.eyes > 0 || (t.bet === null && !t.turned)) s.tell = null;
+      else { s.honest = rng.next() < brain.honesty(q.honestyBase); s.tell = s.honest ? s.move : lie(rng, s.move, L); }     // eyes shut: it has to stand somehow
       return s;
     }
     return brain.commit(q);
@@ -242,7 +247,7 @@
   function rise(duel, ev) {
     var t = duel.trial;
     if (t.id !== 'wake' && !t.turned) {
-      duel.r.hp = 1; duel.r.status.bleed = 0;
+      duel.r.hp = 1; duel.r.status.bleed = 0; t.fresh = true;
       ev.push({ t: 'hold', side: 'r' });
       return true;
     }
@@ -291,14 +296,14 @@
       sig = gustDue(duel) && w === 'p' && t.wind !== 'r';
       res.gust = gustDue(duel);
       if (w && t.wind !== w) { t.wind = w; ev.push({ t: 'wind', side: w }); }
-      t.count = res.gust ? 0 : t.count + 1;
-      if (res.gust) t.gusts++;
+      if (!res.gust) t.count++;
+      else if (w) { t.count = 0; t.gusts++; }                       // a clash holds the gust: it blows again
     }
     if (t.id === 'wake') {
       n = w === 'p' && !!t.live && res.rm === t.live;
       sig = !t.fresh && t.known + (n ? 1 : 0) >= TUNE.wake.need;
       if (!t.fresh) t.sore = n ? 1 : 0;
-      t.live = null; t.hit = false; t.fresh = false;
+      t.live = null; t.hit = false;
     }
     if (t.id === 'moon') {
       n = t.eyes;
@@ -310,6 +315,7 @@
       t.bet = res.pm;
       if (t.eyes !== n) ev.push({ t: 'eyes', n: t.eyes, from: n });
     }
+    t.fresh = false;
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way
     settle(duel, ev, sig);
   }
@@ -323,6 +329,8 @@
       if (t.id === 'moon' && t.eyes < 1) t.eyes = 1;
       if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
       ev.push({ t: 'turned', id: t.id });
+      var up = Math.ceil(duel.r.maxHp * RALLY) - duel.r.hp;
+      if (up > 0) { duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
     }
   }
   // Start of a turn (after bleed): a bleed can turn the room or end it.
@@ -361,11 +369,23 @@
     return v;
   }
 
+  // What the insight boons can tell in this room (from R.Combat.info): nothing on the bell, and no honesty in per cent
+  // where the stance is not what the room is about.
+  function info(duel, inf) {
+    var t = duel.trial, o = {}, k, bell;
+    if (!t || !inf) return inf;
+    for (k in inf) o[k] = inf[k];
+    bell = flurryDue(duel);
+    if (bell) o.ledger = o.coinTurn1 = false;
+    if (bell || t.id === 'leak' || t.id === 'wake' || (t.id === 'moon' && t.eyes > 0)) o.tally = false;
+    return o;
+  }
+
   R.Trials = {
     IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
     hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, keepOf: keepOf,
     flurryDue: flurryDue, gustDue: gustDue, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
-    bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value
+    bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

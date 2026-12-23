@@ -550,7 +550,6 @@ function makeBot(rng, style) {
         const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER'), door = findBtn(page, 'ENTER');
         if (door) {                                                  // two doors (from the second run on)
           if (!door.disabled && rng.chance(0.7)) tapBtn(page, door);
-          else if (rng.chance(0.05)) tapBtn(page, findBtn(page, 'BACK'));
           else press(page, 5 + rng.int(170), bottom - 157 + rng.int(44), 0, 'up');
           return;
         }
@@ -610,7 +609,7 @@ function coreOf(d) {
 function makeMonitor(store) {
   const mon = {
     exp: null, runKey: undefined, turns: 0, duelN: 0, phase: 1, commit: null, inputOpen: false, pendingStr: null,
-    offers: {}, bonfireHp: {}, after: null, phase2Hp: null, lastDuelHp: 0, sig: '', sigAt: 0, simSec: 0, runStartSec: 0,
+    offers: {}, behind: {}, bonfireHp: {}, after: null, phase2Hp: null, lastDuelHp: 0, sig: '', sigAt: 0, simSec: 0, runStartSec: 0,
     count: { runs: 0, deaths: 0, wins: 0, abandons: 0, turns: 0, bonfires: 0, fourCard: 0, phase2: 0, credits: 0, midTurnReloads: 0, midTurnVerified: 0,
       betweenTurnVerified: 0, bonfireReloadVerified: 0, lethalReloads: 0, transformReloads: 0, relicRuns: 0, laterPhases: 0, faceRuns: 0, tutorialTurns: 0, calledShots: 0, activesUsed: 0, persistedEqual: 0 },
     trust: true                                                     // false while storage is failing (nothing survives a reload)
@@ -786,7 +785,12 @@ function makeMonitor(store) {
     if (run.stage === 'bonfire') {
       const o = run.offer, bk = key + ':' + run.duelN;
       if (ok(!!o, 'stage bonfire without an offer')) {
+        let swapped = false;
+        // Taking the second of two doors swaps in what the Rival drafts there: exactly the one shown behind it, once.
+        if (o.doors && o.other) mon.behind[bk] = [o.rivalPick, o.other.id];
+        else if (mon.behind[bk]) { ok(mon.behind[bk].indexOf(o.rivalPick) >= 0, 'the door gave the Rival a boon that it did not show'); swapped = o.rivalPick !== mon.behind[bk][0]; mon.behind[bk] = null; }
         const s = J({ c: o.choices, r: o.rivalPick, w: o.rivalWhy, h: o.healed });
+        if (swapped) mon.offers[bk] = s;
         if (!mon.offers[bk]) {
           mon.offers[bk] = s; mon.bonfireHp[bk] = run.pHp; mon.count.bonfires++;
           if (o.choices.length > 3) mon.count.fourCard++;

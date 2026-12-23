@@ -75,7 +75,7 @@
       intro: [
         'It opened its first eye the night you arrived.',
         'Do a thing twice up here and something leans closer.',
-        'I will not take a stance. It knows where I am. It wants to know you.',
+        'While its eyes are shut I still have to stand somehow. Once they open, I do not.',
         'It loves a pattern. Feed it one. Then see what you can take back.',
         'Everyone buried here was very reliable.'
       ],

@@ -49,10 +49,12 @@
     S.typer.skip();
     S.rowN = 1;
     S.reel.revealAll();
+    if (!S.done) S.doneAt = S.clock;
     S.done = true;
   }
 
-  function canLeave() { return S.done && S.firstText >= 0 && S.clock >= S.firstText + 1.2; }
+  // Never by the same double tap that hurried the screen: it stands complete for a moment first.
+  function canLeave() { return S.done && S.clock >= S.doneAt + 1; }
 
   // again: into the next run at once. The credits come first after the first win, whichever way you leave.
   function leave(again) {
@@ -83,7 +85,7 @@
       var last = G.last || {}, T = R.Text || {}, TF = T.forge, rec = last.rec || null, carry = R.Run.repairMeta(G.meta).forge.carry;
       var score = Math.max(0, Math.min(100, Math.round(last.score || 0))), i, lines;
       S = {
-        clock: 0, skip: false, done: false, leaving: false, firstText: -1, firstWin: !!last.firstWin,
+        clock: 0, skip: false, done: false, leaving: false, firstText: -1, doneAt: 0, firstWin: !!last.firstWin,
         top: 0, bottom: 320, floorY: 100, maskY: 40, panelY: 0, panelH: 0, reelY: 0,
         head: 0, title: K.ui('victory', 'THE MASK FALLS'),
         // who it was, and why: your six fights made it

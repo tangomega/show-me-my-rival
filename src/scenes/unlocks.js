@@ -17,7 +17,7 @@
       o = { t: 'rivals', y: S.contentH, h: CELL_H, body: R.Forge.BODIES[i], cells: [] };
       for (j = 0; j < R.Forge.TEMPERS.length; j++) {
         key = o.body + '.' + R.Forge.TEMPERS[j]; e = F.made[key] || null;
-        o.cells.push({ key: key, met: !!e, won: e ? e.won : 0, open: !!e, name: TF.name(key), note: e ? (e.won ? 'BEATEN ' + e.won : 'NOT BEATEN') : S.unmet, typeCol: e && e.won ? 21 : 19,
+        o.cells.push({ key: key, met: !!e, won: e ? e.won : 0, open: !!e, name: TF.name(key), note: e ? (e.won ? 'BEATEN ' + e.won : 'UNBEATEN') : S.unmet, typeCol: e && e.won ? 21 : 19,
           descLines: K.wrap(TF.made(key), 160, 2), howLines: K.wrap(e ? TF.why(key) : TF.how(key), 160, 3) });
       }
       S.rows.push(o); S.contentH += CELL_H;
@@ -29,7 +29,7 @@
     S.rows.push(head); S.contentH += 18;
     for (i = 0; i < ids.length; i++) {
       w = R.Trials.byId[ids[i]]; got = 0; o = [];
-      for (j = 0; j < w.ways.length; j++) { e = F.ways[ids[i] + '.' + w.ways[j]]; if (e) got++; o.push(e ? TF.WAYS[ids[i]][w.ways[j]] : '? ? ?'); }
+      for (j = 0; j < w.ways.length; j++) { e = F.ways[ids[i] + '.' + w.ways[j]]; if (e) got++; if (e || j) o.push(e ? TF.WAYS[ids[i]][w.ways[j]] : '? ? ?'); else o = K.wrap('Not yet: ' + w.goal, 160, 2); }
       n += got;
       S.rows.push({ t: 'way', y: S.contentH, h: 14, open: true, name: w.name, count: got + ' / ' + w.ways.length, note: got + ' / ' + w.ways.length, typeCol: 21, full: got === w.ways.length, descLines: o, howLines: [] });
       S.contentH += 14;
@@ -137,8 +137,8 @@
       for (i = 0; i < S.hint.length; i++) R.Font.draw(g, S.hint[i], 90, S.detY + 20 + i * 9, 7, K.C);
       return;
     }
-    R.Font.draw(g, r.open ? r.name : '? ? ?', 10, y, r.open ? 10 : 6);
-    R.Font.draw(g, r.note, 170, y, r.open ? r.typeCol : 18, K.RT);
+    R.Font.draw(g, r.open || r.met === false ? r.name : '? ? ?', 10, y, r.open ? 10 : 6);
+    R.Font.draw(g, r.note, 170, r.met === undefined ? y : S.detY + DET_H - 11, r.open ? r.typeCol : 18, K.RT);
     y += 11;
     lines = r.open ? r.descLines : r.howLines;
     for (i = 0; i < lines.length && i < 3; i++) { R.Font.draw(g, lines[i], 10, y, r.open ? 10 : 8); y += 9; }

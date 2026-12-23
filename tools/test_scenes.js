@@ -181,7 +181,8 @@ function mkGame() {
     newRun(id) { game.calls.push(['newRun', id]); game.exit = 'newRun'; },
     resume() { game.calls.push(['resume']); game.exit = 'resume'; },
     duelOver() {},
-    draft(id, room) { game.calls.push(['draft', id, room]); game.exit = 'draft'; },
+    draft(id) { game.calls.push(['draft', id]); game.exit = 'draft'; return true; },
+    door(id) { return R.Run.takeDoor(game.run, id); },
     abandon() { game.calls.push(['abandon']); game.run = null; },
     save() { game.saves++; },
     vars(extra) {
@@ -392,7 +393,9 @@ function sBonfire() {
   delete run.offer.seen;                                             // the module memo alone must be enough
   enter('bonfire'); frames(3);
   ok(btn('DOSSIER') && !btn('DOSSIER').disabled, 're-entered bonfire should be at the card choice at once');
-  tap(120 + 28, btn('CONFIRM').y - 3 - 66 - 2 - 46 + 20); frames(2); tapBtn('CONFIRM'); frames(600);
+  const cy3 = btn('CONFIRM').y - 3 - 66 - 2 - 46;                    // a new blow deals a fourth card, and four make a grid
+  if (choices.length > 3) tap(4 + 40, cy3 + 24 + 11); else tap(120 + 28, cy3 + 20);
+  frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[2], 'draft(choice 2) after the dossier round trip: ' + JSON.stringify(G.calls));
 
   // bonfire 5 with Dealer's Thumb: a 4-card offer, and both strips are populated
@@ -408,20 +411,22 @@ function sBonfire() {
   tap(4 + 87 + 40, cy4 + 24 + 11); frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[3], 'draft(choice 3) from the grid: ' + JSON.stringify(G.calls));
 
-  // the doors: from the second run on, after the card
-  for (const n of [1, 3, 4]) {
+  // the doors: from the second run on, before the Rival drafts
+  for (const n of [1, 3, 4]) for (const which of [0, 1]) {
     mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; G.meta.forge.ways = { 'nave.doors': 1, 'leak.drowned': 2, 'leak.shallow': 1, 'moon.blind': 1 };
-    run = runAtBonfire(n, 5000 + E.H + n); choices = run.offer.choices.slice(); const doors = run.offer.doors;
-    ok(doors && doors.length === 2, 'bonfire ' + n + ' offers two doors: ' + JSON.stringify(doors));
-    enter('bonfire'); frames(1100);
-    const y5 = btn('CONFIRM').y - 3 - 66 - 2 - 46;
-    tap(4 + 28, y5 + 20); frames(2); tapBtn('CONFIRM'); frames(40);
-    ok(!left() && btn('ENTER') && btn('ENTER').disabled, 'CONFIRM opens the doors, ENTER waits for one');
-    tapBtn('BACK'); frames(5); ok(!left() && btn('CONFIRM') && !btn('CONFIRM').disabled, 'BACK returns to the cards');
-    tapBtn('CONFIRM'); frames(40);
-    tap(40, y5 + 20); frames(20); tap(130, y5 + 20); frames(20); ok(!btn('ENTER').disabled, 'a door can be entered once chosen');
-    tapBtn('ENTER'); frames(600);
-    ok(G.exit === 'draft' && G.calls[0][1] === choices[0] && G.calls[0][2] === doors[1], 'draft(card, second door): ' + JSON.stringify(G.calls));
+    run = runAtBonfire(n, 5000 + E.H + n); choices = run.offer.choices.slice(); const doors = run.offer.doors, takes = [run.offer.rivalPick, run.offer.other && run.offer.other.id];
+    ok(doors && doors.length === 2 && takes[1] && takes[0] !== takes[1] && choices.indexOf(takes[1]) < 0, 'bonfire ' + n + ' offers two doors with a boon behind each: ' + JSON.stringify([doors, takes]));
+    enter('bonfire'); frames(500);
+    const y5 = btn('ENTER').y - 3 - 66 - 2 - 46;
+    ok(!left() && btn('ENTER').disabled, 'the doors come first, ENTER waits for one');
+    tapBtn('ENTER'); frames(5); ok(!left() && run.offer.doors, 'disabled ENTER must do nothing');
+    tap(which ? 40 : 130, y5 + 20); frames(20); tap(which ? 130 : 40, y5 + 20); frames(20); ok(!btn('ENTER').disabled, 'a door can be entered once chosen');
+    tapBtn('ENTER');
+    ok(run.offer.doors === null && run.rooms[n] === doors[which] && run.rBoons.indexOf(takes[which]) >= 0 && run.rBoons.indexOf(takes[1 - which]) < 0, 'door ' + which + ': its room and its boon, stored at once');
+    frames(900); ok(!left() && btn('CONFIRM') && btn('CONFIRM').disabled, 'then the cards');
+    tap(4 + 28, y5 + 20); frames(2); tapBtn('CONFIRM');
+    ok(G.exit === 'draft' && G.calls[G.calls.length - 1][1] === choices[0], 'the card is stored in the moment of CONFIRM: ' + JSON.stringify(G.calls));
+    frames(600); ok(E.gone === 'duel', 'and the scene goes to the duel');
   }
 
   // every rivalWhy category speaks

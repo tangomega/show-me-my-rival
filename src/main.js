@@ -161,20 +161,24 @@
       E.go(won ? 'victory' : 'death', null, won ? 0.9 : 0.7);
     },
 
-    // room (optional): the door taken at the bonfire (R.Forge.doors)
-    draft: function (boonId, room) {
-      var run = G.run;
-      if (!run) { E.go('title'); return; }
-      if (!R.Run.pick(run, boonId, G.meta, room)) return;
+    // The bonfire: a door, then a card. Each is stored in the moment it is taken; the scene leaves when it is done showing it.
+    door: function (room) {
+      if (!G.run || !R.Run.takeDoor(G.run, room)) return false;
       G.save();
-      E.go('duel', null, 0.6);
+      return true;
+    },
+    draft: function (boonId) {
+      if (!G.run || !R.Run.pick(G.run, boonId, G.meta)) return false;
+      G.save();
+      return true;
     },
 
     // Walk away from the current run. It counts as a death; the Rival will remember.
     abandon: function () {
       var run = G.run;
       if (!run) return;
-      if (run.stage !== 'won' && run.stage !== 'dead') R.Run.endDuel(run, G.meta, 'r', null);
+      var d = run.duel, won = !!d && d.over === 'p' && run.duelN === 7 && run.phase >= R.Run.phaseCount(run);   // closed on the last blow: that run was won
+      if (run.stage !== 'won' && run.stage !== 'dead') R.Run.endDuel(run, G.meta, won ? 'p' : 'r', null);
       run.stats.score = G.brain.runScore();
       R.Run.finish(run, G.meta, now());
       G.run = null; G.last = null;

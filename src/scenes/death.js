@@ -48,10 +48,11 @@
     S.insN = S.ins.length;
     for (i = 0; i < S.ins.length; i++) if (S.ins[i].t < 0) S.ins[i].t = 1;
     S.reel.revealAll();
+    if (!S.done) S.doneAt = S.clock;
     S.done = true;
   }
 
-  function canLeave() { return S.done && S.firstText >= 0 && S.clock >= S.firstText + 1.2; }
+  function canLeave() { return S.done && S.firstText >= 0 && S.clock >= Math.max(S.firstText + 1.2, S.doneAt + 0.7); }
 
   function tap() {
     if (S.leaving) return;
@@ -93,7 +94,7 @@
       text = K.ui('youDied', 'YOU DIED');
       for (i = 0; i < text.length; i++) { chars.push(text.charAt(i)); widths.push(R.Font.width(text.charAt(i), 3)); total += widths[i]; }
       S = {
-        clock: 0, skip: false, done: false, leaving: false, firstText: -1,
+        clock: 0, skip: false, done: false, leaving: false, firstText: -1, doneAt: 0,
         top: 0, bottom: 320, partY: 0, insY: 0, reelY: 0,
         died: 0, chars: chars, widths: widths, wSum: total, sub: false,
         subLine: 'DUEL ' + duel + ' / 7 · PREDICTABILITY ' + score,
@@ -105,7 +106,7 @@
         sub2: (last.turns | 0) > 0 ? 'READ YOU: ' + (last.reads | 0) + ' · SURPRISED IT: ' + (last.surprises | 0) : '',
         // what it had become so far, from two scars on; before that, the nearest unlock
         wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [], bornT: -1, born: named,
-        teaseLines: named ? [T.forge.wasBecoming, T.forge.name(rec.key).toUpperCase()] : last.tease && last.tease.how ? K.wrap('Next: ' + last.tease.how, 164, 2) : [], maskY: -1,
+        teaseLines: named ? [rec.done ? T.forge.became + (last.made && last.made.first ? ' · NEW' : '') : T.forge.wasBecoming, T.forge.name(rec.key).toUpperCase()] : last.tease && last.tease.how ? K.wrap('Next: ' + last.tease.how, 164, 2) : [], maskY: -1,
         fx: R.FX.create(80)
       };
       S.partN = K.wrap(S.parting, 164, 3).length;

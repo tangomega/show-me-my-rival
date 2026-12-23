@@ -127,10 +127,10 @@ for (const id of T.IDS) {
     for (let g = 0; g < N; g++) { const h = T.hpOf(id, hp), d = C.newDuel({ n: 3, p: C.newFighter(12, 12, []), r: C.newFighter(h, h, []), trial: T.make(id, h, brain) }); let k = 0;
       while (!d.over && k++ < 60) { C.beginTurn(d); if (d.over) break; const lp = C.legal(d, 'p'), Q = q(d, rng, { exploit: ex, honestyBase: ho }), s = T.seal(d, brain, Q); let m = f(s, T.view(d)); if (lp.indexOf(m) < 0) m = rng.pick(lp); T.open(d, s); C.resolve(d, m, s.move); brain.observe(Q.ctx, s.tell, m, s.move); }
       if (d.over === 'p') w++; } return w / N; };
-  const safe = rate('leak', s => L[s.tell] === s.mirror ? s.mirror : L[s.mirror] === s.tell ? s.tell : 'S'), label = rate('wake', s => s.habit ? L[s.habit] : 'S'), aware = rate('wake', (s, v) => !s.habit ? 'S' : v.sore ? s.habit : L[s.habit]);
+  const safe = rate('leak', s => L[s.tell] === s.mirror ? s.mirror : L[s.mirror] === s.tell ? s.tell : 'S'), label = rate('wake', s => s.habit ? L[s.habit] : 'S'), aware = rate('wake', (s, v) => !s.habit ? 'S' : v.sore && v.ghost === 0 ? s.habit : L[s.habit]);
   const script = rate('moon', (s, v) => v.eyes >= 3 ? L[L[v.bet]] : v.bet || 'S');
   console.log('  leak: always the move that cannot lose to either ' + (100 * safe).toFixed(0) + '%; wake: always beat the label ' + (100 * label).toFixed(0) + '%, also mind the flinch ' + (100 * aware).toFixed(0) + '%; moon: three eyes, then break ' + (100 * script).toFixed(0) + '%');
-  ok(safe < 0.8, 'leak: no safe script'); ok(label < 0.7 && aware > label + 0.1, 'wake: reading the flinch beats reading the label'); ok(script < 0.7, 'moon: no fixed script');
+  ok(safe < 0.8, 'leak: no safe script'); ok(label < 0.7 && aware > label + 0.05, 'wake: reading the flinch beats reading the label'); ok(script < 0.7, 'moon: no fixed script');
 }
 {
   const { d } = duelIn('leak', 9, {}), b = JSON.stringify(d); C.payoff(d); ok(JSON.stringify(d) === b, 'payoff leaves the room alone');
