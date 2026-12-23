@@ -192,7 +192,8 @@
     var T = (R.Text && R.Text.tutorial) || {};
     if (turn === 1) return { force: { move: 'S', tell: 'S' }, only: 'G', line: T.t1_tell, observe: false };
     if (turn === 2) return { force: { move: 'G', tell: 'G' }, only: 'F', line: T.t2_tell, observe: false };
-    if (turn === 3) return { force: { move: 'F', tell: 'S' }, only: null, line: T.t3_tell, observe: true, last: true };
+    if (turn === 3) return { force: { move: 'F', tell: 'S' }, only: null, line: T.t3_tell, observe: true };
+    if (turn === 4) return { force: { move: 'F', tell: 'F' }, only: 'S', line: T.t4_tell, observe: false, last: true };       // the room's own lesson
     return null;
   }
   function tutorialResult(turn, pm) {
@@ -200,6 +201,7 @@
     if (turn === 1) return T.t1_result;
     if (turn === 2) return T.t2_result;
     if (turn === 3) return pm === 'G' ? T.t3_guard : (pm === 'S' ? T.t3_strike : T.t3_feint);
+    if (turn === 4) return T.t4_result;
     return null;
   }
 

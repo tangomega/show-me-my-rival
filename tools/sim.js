@@ -395,7 +395,7 @@ function makeBot(name, rng) {
       if (c.turn === 1 && has(lp, 'S') && rng.chance(0.7)) return 'S';
       if (c.last === 'L' && has(lp, 'G') && rng.chance(0.7)) return 'G';
       if (c.last === 'W' && c.prev1 && has(lp, c.prev1) && rng.chance(0.6)) return c.prev1;
-      const m = LOSES_TO[v.tell];
+      const m = LOSES_TO[v.tell || (v.room && v.room.want)];
       if (has(lp, m) && rng.chance(0.7)) return m;
       return rng.pick(lp);
     }, ['relic_ashen_flask']);
@@ -429,7 +429,7 @@ function roomOdds(v) {
   const r = v.room, o = { S: 0, G: 0, F: 0 };
   if (!r) return null;
   if (r.id === 'leak') {
-    const k = r.stirred || !r.last ? 0.5 : (r.turned ? 0.29 : 0.71), b = r.last === 'm' ? 1 - k : k;
+    const k = r.stirred || !r.last ? 0.5 : (r.turned ? 0.4 : 0.6), b = r.last === 'm' ? 1 - k : k;
     const dl = r.stirred ? TR.TUNE.leak.both : 0;
     for (const m of MOVES) o[m] = dl;
     o[v.body] = b * (1 - dl); o[v.mirror] = (1 - b) * (1 - dl);
@@ -438,6 +438,12 @@ function roomOdds(v) {
   if (v.habit && r.sore && r.ghost === 2) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.33 : 0; return o; }
   if (v.habit && r.sore && r.ghost === 0) { const tr = LOSES_TO[LOSES_TO[v.habit]]; for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.23 : 0; if (o[tr]) o[tr] = 0.54; return o; }
   if (v.habit) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.17 : 0; o[v.habit] = 0.66; return o; }
+  if (r.want) {                                      // a strong wind: no stance, but the strip says what it wants
+    const eq = R.Brain.equilibrium(v.payoff, v.legalR, v.legalP), u = has(v.legalR, r.want) ? TR.TUNE.draught.urge[r.urge] : 0;
+    for (const m of v.legalR) o[m] = (1 - u) * eq.r[m];
+    if (u) o[r.want] += u;
+    return o;
+  }
   if (r.id === 'moon') {
     const k = r.bet && has(v.legalR, LOSES_TO[r.bet]) ? TR.TUNE.moon.k[r.eyes] : 0;
     const eq = R.Brain.equilibrium(v.payoff, v.legalR, v.legalP);
@@ -447,6 +453,12 @@ function roomOdds(v) {
     return o;
   }
   return null;
+}
+// What a move is worth in the wake beyond the board: the read of a habit, more when it trusts you, and the trust itself.
+function habitWorth(v, m, p) {
+  if (!v.habit || !v.room) return 0;
+  const W = TR.TUNE.wake;
+  return m === LOSES_TO[v.habit] ? p * (W.bonus + (v.room.trust ? W.trust : 0)) : m === v.habit && !v.room.trust ? p * W.trust * 0.5 : 0;
 }
 // The stance a player leans on in the leak: the one that told the truth last time (turned: the other one).
 function trusted(v) {
@@ -460,7 +472,7 @@ function orderFor(name, v, duel, first, rng) {
     const V = TR.flurryPayoff(duel), h = 0.62; let best = -1e9; const ev = [];
     for (let j = 0; j < 6; j++) {
       let x = 0, z = 0;
-      for (let i = 0; i < 6; i++) { const w = (TR.ORDERS[i][0] === v.tells[0] ? h : (1 - h) / 2) * (TR.ORDERS[i][2] === v.tells[2] ? h : (1 - h) / 2) * (!v.tells[1] || TR.ORDERS[i][1] === v.tells[1] ? 1 : 0); x -= w * V[i][j]; z += w; }
+      for (let i = 0; i < 6; i++) { const w = (TR.ORDERS[i][0] === v.tells[0] ? (v.room.ear > 1 ? 1 : h) : v.room.ear > 1 ? 0 : (1 - h) / 2) * (!v.tells[2] ? 1 : TR.ORDERS[i][2] === v.tells[2] ? h : (1 - h) / 2) * (!v.tells[1] || TR.ORDERS[i][1] === v.tells[1] ? 1 : 0); x -= w * V[i][j]; z += w; }
       x = z > 0 ? x / z : 0; ev.push(x); best = Math.max(best, x);
     }
     return TR.ORDERS[rng.weighted(ev.map(function (x) { return Math.exp((x - best) / 0.8) + 0.03; }))].split('');
@@ -560,6 +572,7 @@ function makeAdaptive(rng, reader) {
       let x = 0;
       for (let j = 0; j < lr.length; j++) x -= q[lr[j]] * v.payoff[lr[j]][m];
       if (v.called === m && !known) x -= A.CALLED_FEAR;
+      x += habitWorth(v, m, q[v.habit] || 0);
       ev[m] = x;
       if (x > best) best = x;
     }

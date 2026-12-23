@@ -159,6 +159,10 @@
     }
     if (run.phase > phaseCount(run)) { run.phase = 1; if (atAltar) out.restart = true; }
     if (d && d.altar && !R.Altar.sane(d.altar) && atAltar) out.restart = true;       // rules it cannot read: fight it again
+    if (d && d.trial && !R.Trials.sane(d.trial) && run.duelN <= 6 && isObj(d.r)) {     // a room from an older build: the same fight goes on under a fresh room
+      d.trial = R.Trials.make(roomOf(run, run.duelN), num(d.r.maxHp, 6), null, num(run.seed, 0) + run.duelN);
+      run.pending = null;
+    }
     // What this run's seventh fight is made of (missing on a run from before it had acts).
     run.law = lawOr(run.law, R.Altar.LAWS[0].id);
     run.memory7 = moveOr(run.memory7);
@@ -361,7 +365,7 @@
     return R.Trials.byId[id] ? id : R.Trials.IDS[n - 1];
   }
   function duelOpts(run, D, n, k, p, r, altar, brain) {
-    return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls,
+    return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain, num(run.seed, 0) + n) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls,
               stance: D.stance, mimic: D.mimic };
   }
   function phaseHealOf(D) { return D && D.heal !== null && D.heal !== undefined ? D.heal : R.Run.PHASE2_HEAL; }
