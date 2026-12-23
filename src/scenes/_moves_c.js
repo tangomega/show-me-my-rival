@@ -6,6 +6,8 @@
   var M = R.RoomMoves = R.RoomMoves || {}, PI = Math.PI;
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function sgn(v) { return v < 0 ? -1 : 1; }
+  // Someone is about to stand n behind L: at the edge of the world, L is brought forward first. Returns the place.
+  function behind(k, L, d, n) { var x = k.edge(L.x + d * n); if ((x - L.x) * d < n - 2) k.go(L, x - d * n, 0.12, k.eIO); return x; }
 
   // ==============================================================================================
   // DRAUGHT: nobody here jumps. The wind picks them up, holds them, and puts them down somewhere else.
@@ -44,7 +46,7 @@
           k.play(A, 'leap', 0.12); A.trail = 0.8; k.puff(A.x, d * 60, true); k.go(A, A.x - d * 24, 0.2, k.eOut); k.lift(A, -64, 0.2); sfx('whoosh_f', { pitch: 0.7 }); k.play(L, 'dash'); k.go(L, L.x - d * 20, 0.36, k.eIO);
           yield 0.16; k.play(A, 'air'); gust(d, 0.7); streaks(A.x, d, 3, 50, 100, A); yield 0.11;
           k.cut(A, 'slash2', 0.13); k.go(A, L.mx1 - d * (k.HIT + 2), 0.14, k.eIn); k.lift(A, -5, 0.14, k.eIn); streaks(A.x + d * 20, d, 4, 14, 70, A); yield 0.14;
-          k.slash(A.x + d * 6, -24, 34, d > 0 ? 0.2 : PI - 0.2, d, 9, 1, 1); k.blow(c, 'launch', 62, 28); lull(); k.play(A, 'land', 0.2); k.lift(A, 0, 0.08, k.eIn); k.go(A, A.x + d * 12, 0.26, k.eOut); A.skid = 0.3; yield* k.settle(c, 0.36);
+          k.slash(A.x + d * 6, -24, 34, d > 0 ? 0.2 : PI - 0.2, d, 9, 1, 1); k.blow(c, 'launch', 62, 28); lull(); k.play(A, 'land', 0.2); k.lift(A, 0, 0.08, k.eIn); k.go(A, A.x + d * 5, 0.26, k.eOut); A.skid = 0.3; yield* k.settle(c, 0.36);
         });
         add('S', 'release', 'd', 'x', 'h', 0, 300, function* (c, A, L, d) {      // it breathes in. Then it does not
           var i;
@@ -65,7 +67,7 @@
           k.play(A, 'tell_G', 0.2, 0, 2); k.play(L, 'leap', 0.1); L.trail = 0.3; k.puff(L.x, d * 60, true); k.go(L, A.x + d * 40, 0.22, k.eOut); k.lift(L, -50, 0.22); sfx('whoosh_f', { pitch: 0.8 }); yield 0.13; k.pose(L, 'strike', 1); yield 0.09;
           gust(d, 1, 0.8); k.play(A, 'guard', 0.12, 0, 2); k.go(L, A.x + d * 46, 0.24, k.eLin); k.lift(L, -53, 0.24, k.eLin); k.ring(A.x + d * 14, -34, 26, 1, 0.24, colOf(A), 3);
           streaks(A.x + d * 30, d, 4, 24, 100, A); yield 0.12; streaks(L.x, d, 4, 24, 100, A); L.hurt = 0.1; yield 0.12;
-          k.play(L, 'launch', 0.16); k.go(L, A.x + d * 80, 0.18, k.eIn); k.lift(L, -14, 0.18, k.eIn); L.trail = 0.3; k.cut(A, 'slash2', 0.17); A.trail = 0.2; k.go(A, A.x + d * 48, 0.17, k.eIn); yield 0.18;
+          k.play(L, 'launch', 0.16); k.go(L, A.x + d * 80, 0.18, k.eIn); k.lift(L, -14, 0.18, k.eIn); L.trail = 0.3; k.cut(A, 'slash2', 0.17); A.trail = 0.2; k.go(A, L.mx1 - d * 32, 0.17, k.eIn); yield 0.18;
           k.arc(A, 1, 34, 1); k.blow(c, 'slam', 44); lull(); yield* k.settle(c, 0.38);
         });
         add('G', 'headwind', 'd', 'x', '', 0, 300, function* (c, A, L, d) {      // it runs, and does not arrive
@@ -79,9 +81,10 @@
 
         // -- Feint
         add('F', 'banner', 'd', 'x', '', 0, 300, function* (c, A, L, d) {        // a banner goes by, and he with it
-          k.brace(L); k.play(A, 'tell_F', 0.12, 1, 3); k.go(A, A.x + d * 8, 0.2); gust(d, 0.7); o.sc = A === P ? 0 : 1; o.sd = d; o.sweep = 0.01; E.tween(o, 'sweep', 1, 0.52); sfx('whoosh_f', { pitch: 0.5 }); yield 0.26;
+          var x = behind(k, L, d, 44);
+          k.brace(L); k.play(A, 'tell_F', 0.12, 1, 3); k.go(A, A.x + d * 4, 0.2); gust(d, 0.7); o.sc = A === P ? 0 : 1; o.sd = d; o.sweep = 0.01; E.tween(o, 'sweep', 1, 0.52); sfx('whoosh_f', { pitch: 0.5 }); yield 0.26;
           A.hidden = true; k.halt(A); L.flip = d < 0; k.play(L, 'guard', 0.1, 1, 2); yield 0.1;
-          A.x = A.px = k.edge(L.x + d * 44); A.hidden = false; A.flip = d > 0; k.play(A, 'tell_F', 0.1, 2, 3); yield 0.11;
+          A.x = A.px = x; A.hidden = false; A.flip = d > 0; k.play(A, 'tell_F', 0.1, 2, 3); yield 0.11;
           k.cut(A, 'thrust', 0.07); A.trail = 0.1; k.go(A, L.x + d * 26, 0.07, k.eIn); yield 0.07; k.line(A.x, k.bl(A), L.x - d * 34, k.bl(A) - 1, 3, 0.14); k.blow(c, 'skid', 50, 0, -d); lull(); yield* k.settle(c, 0.32);
         });
         add('F', 'kite', 'd', 'x', '', 0, 200, function* (c, A, L, d) {          // blown off, it seems; and back in under the blade
@@ -219,14 +222,14 @@
         add('G', 'candleout', 'w', 'x', 'h', 0, 300, function* (c, A, L, d) {    // the lights go. Steel, steel; and they come back on the answer
           yield* k.rush(c, A, L, d, 0.18); k.play(A, 'parry', 0.1); k.tink(c, 12, 1); snuff(1); st.cam.hold = (A.x + L.x) / 2; A.hidden = L.hidden = true; yield 0.1;
           var i, x = st.cam.hold; for (i = 0; i < 2; i++) { k.spark(x + rnd(-14, 14), -24 - i * 14, 14, -PI / 2, 5, 230); k.line(x - 20, -34 + i * 16, x + 20, -20 - i * 14, 3, 0.1); sfx('clang', { pitch: 1 + i * 0.2, vol: 0.6 }); E.hitStop(0.02); yield 0.11; }
-          A.hidden = L.hidden = false; A.x = A.px = L.x + d * 36; k.halt(A); k.halt(L); A.flip = d > 0; k.play(L, 'stagger', 0.2, 0, 1); k.play(A, 'tell_S', 0.08, 2, 3); st.cam.hold = null; snuff(0); yield 0.12;
+          A.hidden = L.hidden = false; k.halt(A); k.halt(L); A.x = A.px = k.edge(L.x + d * 36); L.x = L.px = A.x - d * 36; A.flip = d > 0; k.play(L, 'stagger', 0.2, 0, 1); k.play(A, 'tell_S', 0.08, 2, 3); st.cam.hold = null; snuff(0); yield 0.12;
           k.cut(A, 'slash2', 0.07); k.go(A, L.x + d * k.HIT, 0.07); yield 0.07; k.arc(A, 0, 33, 1); k.blow(c, 'launch', 50, 18, -d); yield* k.settle(c, 0.34);
         });
 
         // -- Feint
         add('F', 'mourner', 'w', 'x', '', 0, 300, function* (c, A, L, d) {       // one of the mourners stands up. It is not a mourner
-          var x = k.edge(L.x + d * 34);
-          k.brace(L); k.play(A, 'tell_F', 0.1, 1, 3); mourner(x, -d, 1); k.burst('ash', x, -10, 4, -PI / 2, 2); yield 0.1; k.vanish(A); yield 0.1; mourner(x, -d, 4); k.go(L, L.x - d * 5, 0.2); yield 0.1;
+          var x = behind(k, L, d, 38);
+          k.brace(L); k.play(A, 'tell_F', 0.1, 1, 3); mourner(x, -d, 1); k.burst('ash', x, -10, 4, -PI / 2, 2); yield 0.1; k.vanish(A); yield 0.1; mourner(x, -d, 4); yield 0.1;
           mourner(x, -d, 2); sfx('step', { pitch: 0.8 }); yield 0.07; o.mk = 3; yield 0.08; o.mk = 0; A.hidden = false; A.x = A.px = x; A.flip = d > 0; k.burst('ash', x, -26, 10, -PI / 2, 4, 1.4); k.cut(A, 'thrust', 0.07); k.go(A, L.x + d * 26, 0.07); yield 0.07;
           k.line(A.x, k.bl(A), L.x - d * 30, k.bl(A) - 1, 3, 0.14); k.blow(c, 'skid', 50, 0, -d); yield* k.settle(c, 0.34);
         });
