@@ -28,7 +28,7 @@
     { id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings: order all three moves as one flurry.', turn: 'The bell will not wait. Every second turn.', ways: ['bell', 'silence'] },
     { id: 'leak', name: 'The Leak', line: 'Body and reflection disagree. The true one tends to stay true, until a clash.', turn: 'The world turns over. Now the truth changes sides.', ways: ['drowned', 'shallow'] },
     { id: 'draught', name: 'Draught', line: 'The last to win has the wind. Every third turn it gusts: their hit doubles.', turn: 'The wall is gone. It gusts every second turn.', ways: ['gust', 'calm'] },
-    { id: 'wake', name: 'The Wake', line: 'Three of you lie in wake. Each keeps one of your habits. Read it and hit harder.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
+    { id: 'wake', name: 'The Wake', line: 'Three of you lie here, each with one habit. Punish it to hit harder. End all three on theirs.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
     { id: 'moon', name: 'Blood Moon', line: 'Each repeat opens an eye. It bets on the next. Break the pattern to hit harder.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] }
   ];
   var byId = {}, IDS = [];
@@ -54,7 +54,7 @@
     if (id === 'draught') { t.count = 0; t.wind = null; }
     if (id === 'wake') {
       ask = function (last) { return brain ? top(brain.predict({ last: last }, MOVES)) : (last === 'W' ? 'S' : last === 'L' ? 'G' : 'F'); };
-      t.ghost = 0;
+      t.ghost = 0; t.known = 0; t.hit = false;                         // known: ghosts laid to rest on the habit they announced
       t.after = { W: ask('W'), L: ask('L'), C: ask('C') };
     }
     if (id === 'moon') { t.eyes = 0; t.bet = null; }
@@ -66,7 +66,7 @@
     if (!t || typeof t !== 'object' || !byId[t.id] || !(t.full > 0)) return false;
     if (t.id === 'nave') return t.d >= 0 && t.d0 > 0;
     if (t.id === 'vespers' || t.id === 'draught') return t.count >= 0;
-    if (t.id === 'wake') return t.ghost >= 0 && t.ghost < TUNE.wake.ghosts && !!t.after;
+    if (t.id === 'wake') return t.known >= 0 && t.ghost >= 0 && t.ghost < TUNE.wake.ghosts && !!t.after;
     if (t.id === 'moon') return t.eyes >= 0 && t.eyes <= 3;
     return true;
   }
@@ -217,7 +217,7 @@
     var t = duel.trial, n = 0, pm = w === 'p' ? wm : lm, M;
     if (t.id === 'vespers' && t.beat >= 0) n = -TUNE.vespers.quick;
     if (t.id === 'draught' && t.wind === w && gustDue(duel)) n = BASE[wm];
-    if (t.id === 'wake' && w === 'p' && t.live && lm === t.live) n = TUNE.wake.bonus;
+    if (t.id === 'wake' && w === 'p' && t.live && lm === t.live) { n = TUNE.wake.bonus; t.hit = true; }
     if (t.id === 'moon' && t.bet) {
       M = TUNE.moon;
       if (w === 'p' && pm !== t.bet) n = M.pay[t.eyes];
@@ -231,6 +231,7 @@
     var t = duel.trial;
     if (t.id !== 'wake' || t.ghost >= TUNE.wake.ghosts - 1) return false;
     t.ghost++;
+    if (t.hit) t.known++;
     duel.r.hp = duel.r.maxHp;
     duel.r.status.bleed = 0; duel.r.status.fortify = 0; duel.r.status.focus = 0;
     ev.push({ t: 'rise', side: 'r', n: t.ghost });
@@ -268,7 +269,7 @@
       if (w && t.wind !== w) { t.wind = w; ev.push({ t: 'wind', side: w }); }
       t.count = res.gust ? 0 : t.count + 1;
     }
-    if (t.id === 'wake') { sig = w === 'p' && !!t.live && res.rm === t.live; t.live = null; }
+    if (t.id === 'wake') { sig = w === 'p' && !!t.live && res.rm === t.live && t.known >= TUNE.wake.ghosts - 1; t.live = null; t.hit = false; }
     if (t.id === 'moon') {
       n = t.eyes;
       if (t.bet && res.pm === t.bet) t.eyes = Math.min(3, t.eyes + 1);
@@ -323,7 +324,7 @@
     if (t.count !== undefined) { v.count = t.count; v.every = every(t); }
     if (t.id === 'draught') v.wind = t.wind;
     if (t.id === 'leak') { v.last = t.last; v.stirred = t.stirred; }
-    if (t.id === 'wake') { v.ghost = t.ghost; v.after = t.after; }
+    if (t.id === 'wake') { v.ghost = t.ghost; v.after = t.after; v.known = t.known; }
     if (t.id === 'moon') { v.eyes = t.eyes; v.bet = t.bet; v.pay = TUNE.moon.pay[t.eyes]; v.curse = TUNE.moon.curse[t.eyes]; }
     return v;
   }

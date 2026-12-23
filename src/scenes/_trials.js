@@ -31,6 +31,7 @@
     var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY; } });
     var AR = { y: 0, h: 0 }, k = st.kit, P = st.p, V = st.r;
     var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, strip = '', stripCol = 10, t0 = 0, ended = false, turnedNow = false;
+    var known = [], kn = 0;                    // which ghosts went on their own habit
     var tab = [['WIN ', 'S'], ['LOSS ', 'G'], ['CLASH ', 'F']];
 
     st.setArena({ back: art.bg, front: art.fg, o: o, style: look.style, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet });
@@ -51,7 +52,7 @@
       if (id === 'vespers') o.count = Math.min(2, view.count + (view.turned ? 1 : 0));
       if (id === 'leak') want.water = S.duel.tension;
       if (id === 'draught') { want.wind = view.wind === 'p' ? 1 : view.wind === 'r' ? -1 : 0; o.count = Math.min(2, view.count + (view.turned ? 1 : 0)); }
-      if (id === 'wake') o.laid = view.ghost;
+      if (id === 'wake') { if (view.ghost > 0 && known[view.ghost - 1] === undefined) known[view.ghost - 1] = view.known > kn; kn = view.known; o.laid = view.ghost; }
       if (id === 'moon') want.eyes = view.eyes;
       label();
     }
@@ -459,7 +460,7 @@
         R.Font.draw(g, NPACE[view.d] || (NPACE[view.d] = view.d + (view.d === 1 ? ' PACE' : ' PACES')), 176, y + 2, view.turned ? 21 : 10, RT);
         return;
       }
-      if (id === 'wake') for (i = 0; i < 3; i++) pip(g, 5 + i * 7, y + 4, i >= view.ghost, i === view.ghost && on ? 10 : 9);
+      if (id === 'wake') for (i = 0; i < 3; i++) pip(g, 5 + i * 7, y + 4, i >= view.ghost || known[i], i < view.ghost ? 21 : i === view.ghost && on ? 10 : 9);
       if (id === 'wake' && view.ghost === 0) {
         x = 32; R.Font.draw(g, 'AFTER ', x, y + 2, 8); x += R.Font.width('AFTER ');
         for (i = 0; i < 3; i++) { R.Font.draw(g, tab[i][0], x, y + 2, 8); x += R.Font.width(tab[i][0]); R.Font.draw(g, tab[i][1], x, y + 2, MCOL[tab[i][1]]); x += 11; }
