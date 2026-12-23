@@ -165,7 +165,9 @@
     E.co(function* () { yield* leave(card, id); });
   }
   // An 81 x 31 picture of a room, half size, baked once from its own backdrop.
-  function doorView(id) {
+  var VIEWS = {};                                    // by room id: six at most, kept for the page
+  function doorView(id) { return id in VIEWS ? VIEWS[id] : (VIEWS[id] = bakeDoor(id)); }
+  function bakeDoor(id) {
     var A = R.Art.ROOMS && R.Art.ROOMS[id], c, o, t;
     if (!A || typeof document === 'undefined') return null;
     try {

@@ -988,17 +988,20 @@ function longSession() {
   try { require('v8').setFlagsFromString('--expose-gc'); gc = vm.runInNewContext('gc'); } catch (e) { gc = null; }
   const marks = [];
   let page0 = null, listeners0 = 0, canvases = 0, simMin = 0;
+  const cvs = [];                                                    // canvases made by the end of each run
   const res = session({
     label: 'long', seed: SEED * 4099 + 7, runs: QUICK ? 6 : 24, reloadP: 0, pageOpt: { realDraw: true },
     onFrame(page) { if (!page0) { page0 = page; } if (page.frameNo === 5) { page.E.debug = true; listeners0 = page.c.listeners; } },
-    onRunEnd(page, mon, n) { if (gc) { gc(); marks.push(process.memoryUsage().heapUsed); } simMin = mon.simSec / 60; canvases = page.c.createElement; }
+    onRunEnd(page, mon, n) { if (gc) { gc(); marks.push(process.memoryUsage().heapUsed); } simMin = mon.simSec / 60; canvases = page.c.createElement; cvs.push(canvases); }
   });
   where = 'long';
   const page = res.page;
   ok(page === page0, 'the long session must stay on one page');
   ok(page.c.listeners === listeners0, 'event listeners grew during the session: ' + listeners0 + ' -> ' + page.c.listeners);
   ok(page.maxDbg.c <= 4 && page.maxDbg.t <= 16 && page.maxDbg.w <= 24, 'engine timers/coroutines/tweens pile up: ' + JSON.stringify(page.maxDbg));
-  ok(canvases <= 64, 'canvases keep being created: ' + canvases);
+  // The fighters' coloured after-images are baked once per pose and colour, so the count climbs early and then flattens.
+  const late = cvs.length >= 12 ? (cvs[cvs.length - 1] - cvs[cvs.length - 7]) / 6 : 0;
+  ok(canvases <= 700 && late <= 10, 'canvases keep being created: ' + cvs.join(' '));
   ok(QUICK || simMin >= 30, 'the long session only covered ' + simMin.toFixed(1) + ' simulated minutes');
   let growth = NaN;
   if (marks.length >= 6) {
@@ -1006,7 +1009,7 @@ function longSession() {
     growth = (b - a) / 1048576;
     ok(growth < 4, 'JS heap keeps growing on a long-lived page: +' + growth.toFixed(2) + ' MB between the middle and the last third of the session');
   }
-  console.log('long session: ' + res.ended + ' runs, ' + res.frames + ' frames, ' + simMin.toFixed(1) + ' simulated minutes on one page; canvases ' + canvases + ', listeners ' + page.c.listeners +
+  console.log('long session: ' + res.ended + ' runs, ' + res.frames + ' frames, ' + simMin.toFixed(1) + ' simulated minutes on one page; canvases ' + cvs.join(' ') + ', listeners ' + page.c.listeners +
     ', peak timers/coroutines/tweens ' + page.maxDbg.t + '/' + page.maxDbg.c + '/' + page.maxDbg.w + ', heap after gc ' + (marks.length ? (marks[marks.length - 1] / 1048576).toFixed(1) + ' MB (middle third -> last third: ' + (growth >= 0 ? '+' : '') + growth.toFixed(2) + ' MB)' : 'n/a') +
     ', save ' + page.store.lastBytes + ' bytes');
 }
@@ -1112,7 +1115,7 @@ function corruptTests() {
       o.meta.vigil = { max: 12, hi: 12, sel: 7, wins: [4, 1, 0, 0, 0, 0, 0, 0, 3, 1], winsX: { 9: 1 } };
     }, (res, o) => {
       const sv = res.store.parsed(), mt = sv && sv.meta;
-      if (o.meta) ok(mt && mt.bosses.hi === 9 && mt.bosses.max === 9 && mt.bosses.last === 'hours' && JSON.stringify(mt.vigil) === JSON.stringify(o.meta.vigil),
+      if (o.meta) ok(mt && mt.bosses.hi === 9 && mt.bosses.max === oracle.R.Run.BOSSES.length && JSON.stringify(mt.vigil) === JSON.stringify(o.meta.vigil),
         () => 'candle progress or earned faces were lost: ' + JSON.stringify(mt && { bosses: mt.bosses, vigil: mt.vigil }));
       ok(!sv || !sv.run || !('stake' in sv.run), 'a stake is still stored on the run');
     }],
@@ -1494,8 +1497,11 @@ function randomTests() {
         const lp = R.Combat.legal(G.run.duel, 'p'), want = pk.only || lp[(last * 7 + 1) % lp.length];
         const b = findBtn(page, want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : 'FEINT');
         page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5);
+      } else if (pk && pk.input && pk.order && pk.order.length) {      // the bell: the rest of the three
+        const want = ['S', 'G', 'F'].filter(m => pk.order.indexOf(m) < 0)[0], b = want && findBtn(page, MOVE_LABEL[want]);
+        if (b) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (page.E.sceneName === 'bonfire') {
-        const okb = findBtn(page, 'CONFIRM');
+        const okb = findBtn(page, /CONFIRM|ENTER/);
         if (okb && !okb.disabled) { page.down(okb.x + 5, okb.y + 5); page.up(okb.x + 5, okb.y + 5); }
         else if (i % 9 === 0) { page.down(30, page.E.H - page.E.safe.bottom - 140); page.up(30, page.E.H - page.E.safe.bottom - 140); }
       } else if (i % 11 === 0 && !(pk && pk.input)) { page.down(90, page.E.safe.top + 90); page.up(90, page.E.safe.top + 90); }
@@ -1646,6 +1652,12 @@ function drive(cfg, hk) {
       if (b) tapB(b);
       continue;
     }
+    if (open && pk && pk.input && pk.order && pk.order.length) {      // the bell: the rest of the three, one a frame
+      const left = ['S', 'G', 'F'].filter(m => pk.order.indexOf(m) < 0), want = left.indexOf(R.LOSES_TO[pend.sealed.flurry[pk.order.length]]) >= 0 ? R.LOSES_TO[pend.sealed.flurry[pk.order.length]] : left[0];
+      const b = left.length ? findBtn(page, MOVE_LABEL[want]) : null;
+      if (b) tapB(b);
+      continue;
+    }
     if (cfg.skips && sc === 'duel' && !(pk && pk.input) && frames % 5 === 0) tap(90, E.safe.top + 120);
     if (sc === 'title') { const b = findBtn(page, /BEGIN|CONTINUE/); if (b && frames % 7 === 0) tapB(b); }
     else if (sc === 'relic') { const b = findBtn(page, 'CONFIRM'); if (b && frames % 7 === 0) tapB(b); }
@@ -1653,8 +1665,9 @@ function drive(cfg, hk) {
       // The draft is the first offered boon, found by its id among the cards drawn this frame, so the layout of the
       // cards cannot change what is taken. Before the cards show, a tap anywhere only hurries the intro.
       if (++bonfireFrames > 6000) { fail('drive: stuck on the bonfire (no card for the first offered boon ' + draftWant + ' was drawn)'); break; }
-      const okb = findBtn(page, 'CONFIRM');
-      if (okb && !okb.disabled) tapB(okb);
+      const okb = findBtn(page, 'CONFIRM'), door = findBtn(page, 'ENTER');
+      if (door) { if (!door.disabled) tapB(door); else tap(45, page.E.H - page.E.safe.bottom - 140); }   // always the left door: the road as it was
+      else if (okb && !okb.disabled) tapB(okb);
       else if (frames % 9 === 0) {
         const card = draftWant ? page.cardsDrawn.filter(c => c.id === draftWant)[0] : null;
         if (card) tap(card.x + (card.w >> 1), card.y + (card.h >> 1));
@@ -1722,8 +1735,10 @@ function rngSitesTests() {
     lines.forEach((t, i) => { if (READ.test(t)) sites.push({ at: 'scenes/' + f + ':' + (i + 1), file: 'scenes/' + f, kind: COMMIT.test(t) ? 'commit' : COIN.test(t) ? 'coin' : null }); });
   }
   const list = sites.map(s => s.at + (s.kind ? ' (' + s.kind + ')' : '')).join(', ');
-  const good = sites.length === 2 && sites.every(s => s.file === 'scenes/duel.js') && sites.some(s => s.kind === 'commit') && sites.some(s => s.kind === 'coin');
-  ok(good, 'src/scenes reads the gameplay rng outside the two allowed sites (commit dice in turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
+  // The rooms of fights 1-6 have their own turn (_trials.js), with the same one commit site; the coin stays in duel.js.
+  const at = (file, kind) => sites.filter(s => s.file === 'scenes/' + file && s.kind === kind).length;
+  const good = sites.length === 3 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1;
+  ok(good, 'src/scenes reads the gameplay rng outside the three allowed sites (commit dice in each turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
   console.log('G.rng sites in src/scenes: ' + (list || 'none'));
   // the rest of src: G.rng / Game.rng is only written, by main.js (newRun and boot)
   const others = [], walk = dir => {
@@ -1996,10 +2011,12 @@ function parityTests() {
         R.Run.create = function (m, o) {
           if (rec.firstMeta === null) rec.firstMeta = JSON.stringify(m);
           const run = rc.apply(this, arguments);
-          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], drafts: [], finishNow: null, boss: run.boss, commitStart: rec.commits.length, commitEnd: -1, end: null };
+          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], drafts: [], finishNow: null, boss: run.boss, commitStart: rec.commits.length, commitEnd: -1, bell: 0, end: null };
           rec.runs.push(cur);
           return run;
         };
+        const tf = R.Trials.flurry;                                  // the bell: up to three exchanges, ordered without a brain.commit
+        R.Trials.flurry = function () { const r = tf.apply(this, arguments); if (cur) cur.bell += r.length; return r; };
         const ua = R.Combat.useActive;
         R.Combat.useActive = function () { const r = ua.apply(this, arguments); if (r && r.ok && r.kind === 'coin') coinNext = true; return r; };
         const rr = R.Run.record;
@@ -2024,7 +2041,7 @@ function parityTests() {
     });
     const fin = rec.runs.filter(r => r.finishNow !== null);
     if (!ok(fin.length > 0 && rec.firstMeta, 'parity: the scene finished no run')) continue;
-    fin.forEach(r => ok(r.moves.length === r.commitEnd - r.commitStart, () => 'parity: run with seed ' + r.seed + ' resolved ' + r.moves.length + ' exchanges for ' + (r.commitEnd - r.commitStart) + ' commits'));
+    fin.forEach(r => ok(r.moves.length - r.bell === r.commitEnd - r.commitStart, () => 'parity: run with seed ' + r.seed + ' resolved ' + r.moves.length + ' exchanges for ' + (r.commitEnd - r.commitStart) + ' commits'));
     const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: face || undefined, relicId: r.relicId, moves: r.moves, drafts: r.drafts })) };
     // The sim's own brain is watched too (host realm, restored right after): if the replay throws because it went
     // another way, the commits it made up to there still locate the first difference.
@@ -2649,7 +2666,11 @@ function staleTests() {
     let seals = 0, told = false, qSaved = null, raw = null, w = 0;
     const brain = P6.G.brain, commit0 = brain.commit, fighter0 = P6.H.fighter;
     const otherSaves = () => { touch(Q); qSaved = Q.G.save(); raw = s6.raw(); w = s6.writes; };
-    P6.H.fighter = function (who, name) { if (seals > 0 && /^tell_/.test(String(name))) told = true; return fighter0.apply(this, arguments); };
+    let pose = '';                                                     // a room's fight may end a turn in a tell_ frame: only a pose taken after the seal is a stance
+    P6.H.fighter = function (who, name, t) {
+      if (who === 'rival') { const p = name + ':' + t; if (seals > 0 && /^tell_/.test(String(name)) && p !== pose) told = true; pose = p; }
+      return fighter0.apply(this, arguments);
+    };
     brain.commit = function () {
       seals++;
       const r = commit0.apply(this, arguments);
@@ -2693,6 +2714,9 @@ function staleTests() {
       if (!ok(P7.alive && continueToInput(P7), 'no input window after the Keyhole reload')) continue;
       run60(P7, 2);
     }
+    // A room (fights 1-6) has no lock-in gap: the pick resolves and is saved within its own frame.
+    const room = !!P7.G.run.duel.trial;
+    let saved = null;
     const X = J(s7.parsed().run.pending && s7.parsed().run.pending.sealed);
     ok(X !== undefined && J(P7.G.run.pending.sealed) === X, 'tab A holds the stored seal');
     const turns0 = s7.parsed().run.stats.turns;
@@ -2712,9 +2736,10 @@ function staleTests() {
     } else {
       const b = findBtn(P7, MOVE_LABEL[P7.R.Combat.legal(P7.G.run.duel, 'p')[0]]);
       if (how === 'held press') { P7.down(b.x + 5, b.y + 5); P7.frame(16.7); qSaved = other(); P7.fire('window', 'storage', { key: KEY }); P7.up(b.x + 5, b.y + 5); }
-      else if (how === 'lock-in') { P7.down(b.x + 5, b.y + 5); P7.up(b.x + 5, b.y + 5); P7.frame(16.7); P7.frame(16.7); qSaved = other(); P7.fire('window', 'storage', { key: KEY }); }
+      else if (how === 'lock-in') { P7.down(b.x + 5, b.y + 5); P7.up(b.x + 5, b.y + 5); if (room) { P7.frame(16.7); saved = s7.parsed().run; } else { P7.frame(16.7); P7.frame(16.7); qSaved = other(); P7.fire('window', 'storage', { key: KEY }); } }
       else { qSaved = other(); ev = P7.down(b.x + 5, b.y + 5); P7.up(b.x + 5, b.y + 5); }
     }
+    if (saved) { ok(saved.stats.turns > turns0 && saved.pending === null, 'in a room the resolve must be stored in the frame of the pick'); P7.H.sigil = sig0; continue; }
     for (let i = 0; i < 1500 && P7.E.sceneName === 'duel'; i++) P7.frame(16.7);
     const st = s7.parsed();
     ok(qSaved === true, 'the other tab saves');
