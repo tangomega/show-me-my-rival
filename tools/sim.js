@@ -34,10 +34,11 @@ require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'ai', 'brain.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
+require(path.join(src, 'game', 'trials.js'));
 require(path.join(src, 'game', 'altar.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
-const C = R.Combat, RUN = R.Run, B = R.Boons, ALTAR = R.Altar, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
+const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
 
 const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive', 'reader'];
 const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
@@ -397,6 +398,7 @@ function makeBot(name, rng) {
   if (name === 'habit') {
     return basicBot(rng, function (v) {
       const c = v.ctx, lp = v.legalP;
+      if (v.room && v.room.id === 'moon' && v.room.eyes >= 2 && rng.chance(0.6)) { const m = LOSES_TO[LOSES_TO[v.room.bet]]; if (has(lp, m)) return m; }   // anyone sees the eyes
       if (c.turn === 1 && has(lp, 'S') && rng.chance(0.7)) return 'S';
       if (c.last === 'L' && has(lp, 'G') && rng.chance(0.7)) return 'G';
       if (c.last === 'W' && c.prev1 && has(lp, c.prev1) && rng.chance(0.6)) return c.prev1;
@@ -429,6 +431,47 @@ function makeBot(name, rng) {
 // equilibrium mix so that it never becomes a pattern itself.
 // reader: the same player, who also uses what the seventh fight gives away: the law and the stances (known()), and in
 // act IV the prediction it can see (one level up).
+// What a careful player works out from the room (public information only): odds over the Rival's move, or null.
+function roomOdds(v) {
+  const r = v.room, o = { S: 0, G: 0, F: 0 };
+  if (!r) return null;
+  if (r.id === 'leak') {
+    const k = r.stirred || !r.last ? 0.5 : (r.turned ? 0.29 : 0.71), b = r.last === 'm' ? 1 - k : k;
+    for (const m of MOVES) o[m] = 0.08;
+    o[v.body] = 0.92 * b; o[v.mirror] = 0.92 * (1 - b);
+    return o;
+  }
+  if (v.habit) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.17 : 0; o[v.habit] = 0.66; return o; }
+  if (r.id === 'moon') {
+    const k = r.bet && has(v.legalR, LOSES_TO[r.bet]) ? TR.TUNE.moon.k[r.eyes] : 0;
+    const eq = R.Brain.equilibrium(v.payoff, v.legalR, v.legalP);
+    for (const m of v.legalR) o[m] = (1 - k) * eq.r[m];
+    if (k) o[LOSES_TO[r.bet]] += k;
+    return o;
+  }
+  return null;
+}
+// The stance a player leans on in the leak: the one that told the truth last time (turned: the other one).
+function trusted(v) {
+  const r = v.room;
+  if (!v.mirror || r.stirred || !r.last) return v.body;
+  return (r.last === 'b') !== r.turned ? v.body : v.mirror;
+}
+// An order for the bell. first: what the bot would have played as a single move.
+function orderFor(name, v, duel, first, rng) {
+  if (name === 'adaptive' || name === 'reader') {
+    const V = TR.flurryPayoff(duel), h = 0.62; let best = -1e9; const ev = [];
+    for (let j = 0; j < 6; j++) {
+      let x = 0, z = 0;
+      for (let i = 0; i < 6; i++) { const w = (TR.ORDERS[i][0] === v.tells[0] ? h : (1 - h) / 2) * (TR.ORDERS[i][2] === v.tells[2] ? h : (1 - h) / 2); x -= w * V[i][j]; z += w; }
+      ev.push(x / z); best = Math.max(best, x / z);
+    }
+    return TR.ORDERS[rng.weighted(ev.map(function (x) { return Math.exp((x - best) / 0.8) + 0.03; }))].split('');
+  }
+  const rest = MOVES.filter(function (m) { return m !== first; });
+  if (name !== 'cycle' && name !== 'guard' && rng.chance(name === 'habit' ? 0.3 : 0.5)) rest.reverse();
+  return [first].concat(rest);
+}
 function makeAdaptive(rng, reader) {
   const A = ADAPT;
   const shape = [];                                   // [duel 1..8] -> decayed counts [honest, trap, double-bluff]
@@ -484,6 +527,7 @@ function makeAdaptive(rng, reader) {
       const f = t === null ? 1 : (m === t ? est[0] : (m === BEATS[t] ? est[1] : est[2]));     // no stance shown: nothing to read
       q[m] = Math.max(0.04, eq.r[m]) * f;
       if (mine) q[m] = f * (mine[m] + 1) / (mineN + 3);
+      if (v.odds) q[m] = v.odds[m];
     }
     if (reader && v.known) reason(v, q, eq);
     // stakes: the biggest swing on the board this turn
@@ -604,7 +648,7 @@ function newStats() {
     pb: {}, rb: {}, bonN: zeros(7), bonW: zeros(7), relic: {},
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
-    coerced: 0, ph: [],
+    coerced: 0, ph: [], ways: {},
     fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
@@ -746,9 +790,9 @@ function runChain(job) {
       if (noStance) cq.noTell = true;                                   // as scenes/duel.js turn()
       if (duel.mimic) cq.mimic = C.ctx(duel, 'r');
       if (clog) { const rec = commitRecord(cq); clog.push(rec); commits.push(JSON.stringify(canon(rec))); }
-      const sealed = duel.altar ? ALTAR.seal(duel, brain, cq) : brain.commit(cq);
+      const sealed = duel.altar ? ALTAR.seal(duel, brain, cq) : TR.seal(duel, brain, cq);
       const kn = duel.altar ? ALTAR.known(duel) : null;
-      const hidden = noStance || (!!duel.altar && !sealed.shown);       // a string may hide a stance
+      const hidden = noStance || sealed.tell === null || (!!duel.altar && !sealed.shown);       // a string may hide a stance
       if (!has(legalR, sealed.move)) {                                  // the harness never coerces a seal silently
         st.coerced++;
         throw new Error('the Rival sealed an illegal move ' + sealed.move + ' (legal ' + legalR.join(',') + ') in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + duel.turn);
@@ -759,6 +803,9 @@ function runChain(job) {
       view.n = duel.n; view.phase = duel.phase; view.turn = duel.turn; view.ctx = ctx; view.legalP = legalP; view.legalR = legalR;
       view.clashRun = clashRun; if (duel.tension >= 3 && clashRun >= BORED_AFTER) locked = true;
       view.tell = hidden ? null : sealed.tell; view.called = called; view.payoff = payoff; view.tension = duel.tension;
+      const flur = !!sealed.flurry;
+      view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
+      view.odds = roomOdds(view); if (view.mirror) view.tell = trusted(view);
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
       view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;
@@ -773,13 +820,16 @@ function runChain(job) {
       cur = { duel: duel, sealed: sealed, legalP: legalP, rng: rng, coin: false, forced: null };
       const coinAvail = duel.p.charges.coin_of_fools > 0;
       view.boredHit = 0;
-      let pm = bot.pick(view);
+      let pm = bot.pick(view), order = null;
+      if (flur) { order = orderFor(job.bot, view, duel, pm, botRng); pm = order[0]; cur.forced = null; cur.coin = false; }
       if (cur.forced) pm = cur.forced;
       if (!has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);
 
       duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
-      const res = C.resolve(duel, pm, sealed.move);
+      TR.open(duel, sealed);
+      const rs = flur ? TR.flurry(duel, order, sealed) : [C.resolve(duel, pm, sealed.move)];
+      const res = rs[0];
       if (res.rm !== sealed.move || (res.events || []).some(function (e) { return e && e.t === 'note' && e.side === 'r'; })) {
         st.coerced++;
         throw new Error('the Rival sealed move ' + sealed.move + ' was replaced at resolve by ' + res.rm + ' in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + res.turn);
@@ -788,6 +838,11 @@ function runChain(job) {
       else brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move);
       RUN.record(run, meta, res, sealed);
       bot.after(view, pm, sealed.move, res);
+      for (let fi = 1; fi < rs.length; fi++) {
+        const fr = rs[fi]; RUN.record(run, meta, fr, null); turns++; if (!fr.clash) dec++;
+        countTurn(seg, false, sealed, order[fi], fr, 3);
+        if (fr.winner === 'r') { st.hitHist[Math.min(9, fr.dmgP)]++; if (fr.dmgP > st.maxHit) st.maxHit = fr.dmgP; if (fr.dmgP >= 7) big = true; }
+      }
 
       // ---- statistics (the harness may look at everything)
       turns++;
@@ -820,6 +875,7 @@ function runChain(job) {
       if (duel.over) break;
     }
     const won = duel.over === 'p';
+    if (duel.trial) { const w = duel.trial.way || 'lost', tw = st.ways[duel.trial.id] || (st.ways[duel.trial.id] = {}); tw[w] = (tw[w] || 0) + 1; if (duel.trial.turned) tw.turned = (tw.turned || 0) + 1; }
     const f = { won: won, over: duel.over, turns: turns, hpOut: Math.max(0, duel.p.hp), dec: dec, big: big, rupt: rupt, locked: locked, bored: boredN, maxRun: maxRun };
     endFight(seg, f);
     if (ph) endFight(ph, f);
@@ -868,7 +924,7 @@ function runChain(job) {
     };
     if (trace) trace.push('run ' + (i + 1) + ' relic ' + relicId);
     for (;;) {
-      RUN.startDuel(run);
+      RUN.startDuel(run, brain);
       let winner = fight(run, rng, run.duelN);
       reached = run.duelN;
       while (winner === 'p' && run.duelN === 7 && run.phase < RUN.phaseCount(run)) {

@@ -1689,7 +1689,7 @@ section('4g. Save train 0: shadow high-water keys, run.req, face and phase repai
   // a later build's face table: hi is read back in full once the table is longer (a scratch context)
   {
     const vm = require('vm'), ctx = vm.createContext({});
-    for (const f of ['core/rng.js', 'game/boons.js', 'game/combat.js', 'game/altar.js', 'game/run.js']) vm.runInContext(require('fs').readFileSync(path.join(src, f), 'utf8'), ctx);
+    for (const f of ['core/rng.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/run.js']) vm.runInContext(require('fs').readFileSync(path.join(src, f), 'utf8'), ctx);
     const SR = vm.runInContext('RIVAL', ctx).Run;
     SR.BOSSES.push({ id: 'scratch_face', name: 'Scratch', phases: [{ name: 'One' }, { name: 'Two', change: 'swap' }] });
     eq(SR.repairMeta({ bosses: { max: 4, hi: 5 } }).bosses.max, 5, 'with a fifth face in the table, hi 5 earns it back');

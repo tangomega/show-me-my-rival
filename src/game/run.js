@@ -350,6 +350,7 @@
     var n = duel ? duel.n : run.duelN, fin = n >= 7;
     var row = fin ? finalRow(run, duel ? duel.phase : run.phase) : null;
     var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
+    var room = fin ? null : roomOf(run, n);
     var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
     if (s >= 1) {                                // one step early: the next duel's (or phase's) numbers
       var next = !fin ? (n < 6 ? D[n + 1] : finalRow(run, 1)) : (k < count ? finalRow(run, k + 1) : null);
@@ -366,7 +367,7 @@
       if (swap) cards.push('likeness');
     }
     return {
-      n: base.n, name: (def && def.name) || base.name, rivalHp: hp, exploit: ex, honesty: ho, tau: tau(ex),
+      n: base.n, room: room, name: (def && def.name) || (room && R.Trials.byId[room].name) || base.name, rivalHp: room ? R.Trials.hpOf(room, hp) : hp, exploit: ex, honesty: ho, tau: tau(ex),
       rivalBoons: base.rivalBoons, variant: base.variant,
       phase: k, phases: count, last: !fin || k >= count,
       floor: def ? num(def.floor, 0) : 0, calls: !!(def && def.calls), stance: (def && def.stance) || null, mimic: swap || !!(def && def.mimic),
@@ -391,8 +392,14 @@
     if (D.fortify > 0) r.status.fortify = D.fortify;
     return r;
   }
-  function duelOpts(run, D, n, k, p, r, altar) {
-    return { altar: altar || null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls || (callsOn(run, n) && !D.mimic),   // the Mirror Rule: what plays as you never calls you
+  // The room (rule and arena, R.Trials) of duel n: run.rooms in order, or the classic order. Never the seventh fight.
+  function roomOf(run, n) {
+    if (!R.Trials || !(n >= 1 && n <= 6)) return null;
+    var id = Array.isArray(run.rooms) ? run.rooms[n - 1] : null;
+    return R.Trials.byId[id] ? id : R.Trials.IDS[n - 1];
+  }
+  function duelOpts(run, D, n, k, p, r, altar, brain) {
+    return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls || (callsOn(run, n) && !D.mimic),   // the Mirror Rule: what plays as you never calls you
               stance: D.stance, mimic: D.mimic };
   }
   function healOf(run) { return Math.max(0, R.Run.HEAL - (stakeOf(run) >= 2 ? VT.healCut : 0)); }
@@ -427,7 +434,8 @@
     if (s.drafts > s.draftsSynced) { c.drafts += s.drafts - s.draftsSynced; s.draftsSynced = s.drafts; }
   }
 
-  function startDuel(run) {
+  // brain (optional): the first ghost of the wake copies its picture of the player.
+  function startDuel(run, brain) {
     var s = statsOf(run);
     if (run.duelN < 1) run.duelN = 1;
     if (run.duelN > 7) run.duelN = 7;
@@ -445,7 +453,7 @@
       run.fin7 = finsOf(null);
       altar = R.Altar.make({ act: 1, law: D.law, first: run.memory7, shut: finsOf(run.shut7)[1] });
     }
-    run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar));
+    run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
     return run.duel;
   }
 

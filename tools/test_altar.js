@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/altar', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, A = R.Altar, C = R.Combat, RUN = R.Run, B = R.Boons, M = R.MOVES, LT = R.LOSES_TO, BEATS = R.BEATS, T = A.TUNE;
 const QUICK = process.argv.indexOf('--quick') >= 0;
 const LAWS = A.LAWS.map(l => l.id), J = JSON.stringify;

@@ -15,6 +15,7 @@ require(path.join(SRC, 'ai', 'brain.js'));
 // The run tables, only for section 1c (which duels can hide the stance). Pure modules; the brain does not read them.
 require(path.join(SRC, 'game', 'boons.js'));
 require(path.join(SRC, 'game', 'combat.js'));
+require(path.join(SRC, 'game', 'trials.js'));
 require(path.join(SRC, 'game', 'altar.js'));
 require(path.join(SRC, 'game', 'run.js'));
 const R = globalThis.RIVAL;
