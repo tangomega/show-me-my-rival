@@ -300,12 +300,73 @@
     return img;
   }
 
+  // What the fight does to a pier, and keeps. Stage 1: a bite out of the shaft. Stage 2: the middle of it is gone.
+  var HOLE = 62;                                                 // the wound reaches from here down to 6 above the floor
+  function buildWound(k) {
+    var img = Pix.make(44, HOLE + 5), x, y, fy, u, c, a, b, d, i;
+    for (y = 0; y < HOLE + 5; y++) for (x = 0; x < 44; x++) {
+      fy = y - HOLE; u = x - 22; c = 0;
+      if (k < 2 && u >= -8 && u < 8) {
+        d = Math.sqrt(u * u * 0.9 + (fy + 27) * (fy + 27) * 0.45) + (rnd(x >> 1, y >> 1, 201) - 0.5) * 3.4;
+        c = d < 4.6 ? 1 : d < 7 ? (u + fy + 27 < 0 ? 2 : 6) : d < 8.4 ? (u + fy + 27 < 0 ? 3 : 7) : 0;
+        for (i = 0; i < 4; i++) { a = (i & 1 ? 1 : -1) * (1 + Math.abs(fy + 27) * (0.16 + i * 0.05)) + Math.sin(fy * 0.8 + i * 2) * 1.2; if (Math.abs(u - a) < 0.6 && (i < 2 ? fy < -32 && fy > -56 : fy > -22 && fy < -9)) c = 1; }
+      } else if (k > 1 && u >= -8 && u < 8) {
+        a = -54 + Math.abs(rnd(x >> 1, 1, 202) * 11 - (u + 8) * 0.5); b = -15 + rnd(x >> 1, 2, 202) * 6 + u * 0.4;        // broken teeth, above and below
+        if (fy < a) c = fy > a - 1.6 ? 1 : fy > a - 3 ? 2 : SHAFT[u + 8]; else if (fy > b) c = fy < b + 1.4 ? 8 : fy < b + 2.6 ? 6 : SHAFT[u + 8];
+        if (fy > -10) c = 0;
+      }
+      a = (k > 1 ? 9 : 4) * (1 - Math.pow(Math.abs(u) / (k > 1 ? 22 : 14), 1.4)) * (0.55 + rnd(x >> 2, 3, 203) * 0.8);              // rubble at its foot
+      if (fy > 3 - a && fy < 4) c = fy < 4.4 - a ? 7 : rnd(x >> 1, y >> 1, 204) < 0.35 ? 3 : (x + y) % 5 ? 5 : 4;
+      if (c) img.d[y * 44 + x] = c;
+    }
+    return img;
+  }
+  var woundT = [0, 0, 0, 0, 0], woundK = [0, 0, 0, 0, 0];
+  function hole(g, cv, period, scroll, x, y0, dx, dy, w, h) {    // the same wall, seen where the stone was
+    var s = Math.round(scroll) % period; if (s < 0) s += period;
+    if (x + dx < 0) { w += x + dx; dx = -x; } if (w > 0 && cv) g.drawImage(cv, s + x + dx, dy + TOP, w, h, x + dx, y0 + TOP + dy, w, h);
+  }
+  function box(g, c, x, y, w, h) { g.fillStyle = P[c]; g.fillRect(x, y, w, h); }
+  function wounds(g, e, cx, fy, t, o) {
+    var B = o.broken, i, x, k, j, u, a, b;
+    for (i = 0; i < 5; i++) {
+      k = B ? B[i] | 0 : 0; if (k !== woundK[i]) { woundT[i] = k > woundK[i] ? t : -9; woundK[i] = k; }
+      x = 30 + i * BAY - cx; if (!k || x < -60 || x > W + 60) continue;
+      if (!e.wound[k]) e.wound[k] = bake(buildWound(k));
+      if (k > 1) for (j = 0; j < 2; j++) {
+        hole(g, e.aisle, FAR, cx * 0.3 + 600, x, fy - TOP, j ? -8 : -15, j ? -49 : -62, j ? 16 : 30, j ? 40 : 13);
+        hole(g, e.arcade, MID, cx * 0.6 + 600, x, fy - TOP, j ? -8 : -15, j ? -49 : -62, j ? 16 : 30, j ? 40 : 13);
+      }
+      g.drawImage(e.wound[k], x - 22, fy - HOLE);
+      if (k > 1) {                                               // its crown of candles lies in the rubble, still burning
+        box(g, 25, x - 13, fy - 5, 12, 1); g.fillRect(x - 2, fy - 4, 13, 1); box(g, 24, x - 11, fy - 4, 10, 1);
+        if (openness(o) < 0.6) for (j = 0; j < 2; j++) g.drawImage(flameCv[h32(i + j, Math.floor(t / 0.14 + j * 0.4), 5) % 3], x - 11 + j * 15, fy - 12 + j);
+      }
+      u = t - woundT[i]; if (u < 0 || u > 0.75) continue;
+      for (j = 0; j < 11; j++) {                                 // blocks thrown the way the body went
+        a = x + (o.smashD || 1) * u * (20 + rnd(i, j, 205) * 150); b = -14 - rnd(j, i, 206) * 40 - u * (30 + rnd(j, i, 207) * 90) + 420 * u * u; if (b > 0) b = -Math.abs(Math.sin(u * 14 + j)) * 3;
+        k = 2 + j % 4; a = Math.round(a); b = fy + Math.round(b); box(g, j % 3 ? 6 : 8, a, b - k, k + 1, k); box(g, 3, a, b - 1, k + 1, 1);
+      }
+      for (j = 0; j < 9; j++) { k = Math.round(9 * (1 - u / 0.75) * (0.5 + rnd(j, 1, 208))); g.fillStyle = P[j & 1 ? 7 : 6]; a = x + (rnd(j, 2, 208) - 0.5) * (24 + u * 90); b = fy - 6 - rnd(j, 3, 208) * 46 - u * 14; for (; k > 0; k -= 2, b += 2) g.fillRect(Math.round(a) - k + (j & 1), Math.round(b), k * 2, 1); }
+    }
+  }
+  function furrows(g, cx, fy, T) {                               // where steel and heels were dragged down the carpet
+    var i, x, a, b;
+    if (T) for (i = 0; i + 1 < T.length; i += 2) {
+      a = Math.min(T[i], T[i + 1]); b = Math.max(T[i], T[i + 1]);
+      for (x = Math.max(a, cx - 6 - (cx - 6 - a) % 6); x < b && x < cx + W; x += 6) {
+        box(g, 1, Math.round(x) - cx, fy + 9 + (h32(x | 0, i, 209) & 1), 6, 1); box(g, 15, Math.round(x) - cx, fy + 13 + (h32(x | 0, i, 210) & 1), 5, 1);
+        if (h32(x | 0, i, 211) % 3 === 0) box(g, 19, Math.round(x) - cx + 2, fy + 8, 2, 1);
+      }
+    }
+  }
+
   var nv = null, flameCv = null;
   function naveArt() {
     var wall, i;
     if (nv) return nv;
     nv = { aisle: bake(buildAisle()), arcade: bake(buildArcade()), wall: null, pool: null, floor: pair(buildFloor(false), buildFloor(true)),
-           end: pair(buildEnd(false), buildEnd(true)), leaves: [], air: [null, null, null],
+           end: pair(buildEnd(false), buildEnd(true)), leaves: [], air: [null, null, null], wound: [],
            fgP: [bake(buildFgPillar(false)), bake(buildFgPillar(true))], fgPew: [bake(buildFgPews(false)), bake(buildFgPews(true))] };
     wall = buildWall(); nv.wall = bake(wall); nv.pool = bake(buildPool(wall));
     flameCv = []; for (i = 0; i < FLAMES.length; i++) flameCv.push(bake(Pix.parse(FLAMES[i])));
@@ -336,12 +397,16 @@
     }
     tileX(g, e.wall, BAY, cx, y0);
     tileX(g, step(e.floor, ld), FLOOR, cx, fy);
-    pierLight(g, e, 30 - cx, fy, t, 0, 1, open > 0.6);
-    pierLight(g, e, -42 - cx, fy, t, 7, 1, open > 0.6);
+    furrows(g, cx, fy, o.torn);
+    if (!o.snuffed) {
+      if (!(o.broken && o.broken[0] > 1)) pierLight(g, e, 30 - cx, fy, t, 0, 1, open > 0.6);
+      pierLight(g, e, -42 - cx, fy, t, 7, 1, open > 0.6);
+    }
     for (i = 0; i < PILLARS.length; i++) {
       if (PILLARS[i] > doorX - DOOR_L - 12) break;
-      if (passed > i) pierLight(g, e, PILLARS[i] - cx, fy, t, i + 1, clamp(passed - i, 0, 1), open > 0.6);
+      if (passed > i && !(o.broken && o.broken[i + 1] > 1)) pierLight(g, e, PILLARS[i] - cx, fy, t, i + 1, clamp(passed - i, 0, 1), open > 0.6);
     }
+    wounds(g, e, cx, fy, t, o);
     // the end of the nave
     if (sd - DOOR_L < W) {
       g.drawImage(step(e.end, open > 0.05 ? Math.min(4, ld + 1) : 0), sd - DOOR_L, y0);
@@ -364,8 +429,9 @@
       // lit edges on every pier that faces the doors
       for (i = -1; i < 6; i++) {
         x = 30 + i * BAY; if (x > doorX - DOOR_L - 12) break;
-        g.fillStyle = P[open > 0.7 ? 21 : 20]; g.fillRect(x + 7 - cx, fy - 79, 1, 70); g.fillRect(x + 10 - cx, fy - 91, 1, 5); g.fillRect(x + 10 - cx, fy - 5, 1, 5);
-        g.fillStyle = P[24]; g.fillRect(x + 6 - cx, fy - 79, 1, 70); g.fillStyle = P[13]; g.fillRect(x + 4 - cx, fy - 79, 2, 70);
+        k = o.broken && o.broken[i] > 1 ? 24 : 70;
+        g.fillStyle = P[open > 0.7 ? 21 : 20]; g.fillRect(x + 7 - cx, fy - 79, 1, k); g.fillRect(x + 10 - cx, fy - 91, 1, 5); g.fillRect(x + 10 - cx, fy - 5, 1, 5);
+        g.fillStyle = P[24]; g.fillRect(x + 6 - cx, fy - 79, 1, k); g.fillStyle = P[13]; g.fillRect(x + 4 - cx, fy - 79, 2, k);
       }
     }
     // the burst: rolling dust off the sill while the doors are flung
@@ -676,6 +742,12 @@
         if (b > a) g.drawImage(e.scratch, a, y, b - a, 1, mx - MR + a, my - MR + y, b - a, 1);
       }
     }
+    b = num(o.cut, 0); if (b > 0.02) for (y = 14; y < MS - 14; y++) {  // the blow went on, across its face: it opens, and it weeps
+      r = y - MR; a = mx - MR + (num(o.cutD, 1) > 0 ? y : MS - y) + Math.round(Math.sin(y * 0.4) * 0.7); h = Math.max(1, Math.round(b * 5 * (1 - Math.abs(r) / 60)));
+      if (Math.abs(y - MR) / 57 > b * 3) continue;
+      g.fillStyle = P[b > 0.8 ? 23 : 18]; g.fillRect(a - (h >> 1) - 1, my + r, h + 2, 1); g.fillStyle = P[b > 0.8 ? 23 : b > 0.4 ? 19 : 1]; g.fillRect(a - (h >> 1), my + r, h, 1);
+      if (y % 13 === 4 && b < 0.95) { g.fillStyle = P[18]; g.fillRect(a, my + r, 1, Math.round((1 - b) * (18 + y % 5 * 9))); }
+    }
     g.drawImage(e.cloud, Math.round(((t * 2.6 + 60 - cx * 0.12) % 330 + 330) % 330) - 120, my - 60);
     g.drawImage(step(e.hill, k), Math.round(-PADX - cx * 0.25), fy - TOP);
     tileX(g, step(e.mistB, k), MIST, t * 3.1 + cx * 0.4 + 900, fy - 33);
@@ -693,7 +765,7 @@
   }
 
   // Everything the turning point needs, baked ahead of time: call at scene enter so the turn never stutters.
-  function primeNave() { var e = naveArt(), i; for (i = 0; i < 5; i++) { step(e.floor, i); step(e.end, i); } for (i = 0; i < 9; i++) if (!e.leaves[i]) e.leaves[i] = bake(buildLeaves(i)); for (i = 1; i < 3; i++) if (!e.air[i]) e.air[i] = bake(buildAir(i)); }
+  function primeNave() { var e = naveArt(), i; for (i = 0; i < 5; i++) { step(e.floor, i); step(e.end, i); } for (i = 0; i < 9; i++) if (!e.leaves[i]) e.leaves[i] = bake(buildLeaves(i)); for (i = 1; i < 3; i++) { if (!e.air[i]) e.air[i] = bake(buildAir(i)); if (!e.wound[i]) e.wound[i] = bake(buildWound(i)); } }
   function primeMoon() {
     var e = moonArt(), L = [e.sky, e.hill, e.yard, e.ground, e.fg, e.mistB, e.mistF], i, k;
     for (i = 0; i < L.length; i++) for (k = 0; k < 5; k++) step(L[i], k);
