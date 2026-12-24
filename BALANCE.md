@@ -153,7 +153,7 @@ The first, second and last rows were measured with the hit cap at 6 and before t
 ## 8. Follow-ups outside this pass
 
 - Decide the targets of §4: ruling 1 still states them.
-- Balance changes are checked against the exact sim digest in `tools/baseline.json`: `node tools/test_all.js` replays a short sim cell (2 chains × 60 runs per bot, all unlocks, no combos) and compares it byte for byte, so any change in pure-module behaviour fails the gate unless the same commit re-records the baseline. **The stored baseline is older than 2.0:** it was recorded at src digest `49e893c2b342` with other cells, and has to be re-recorded (`node tools/test_all.js --write-baseline`) before the gate can compare again.
+- Balance changes are checked against the exact sim digest in `tools/baseline.json`: `node tools/test_all.js` replays a short sim cell (2 chains × 60 runs per bot, all unlocks, no combos) and compares it byte for byte, so any change in pure-module behaviour fails the gate unless the same commit re-records the baseline. The stored baseline was recorded at src digest `bec15f17dc1b`.
 
 ## 8b. The Forge
 
@@ -189,13 +189,13 @@ Targets (for the whole fight, given arrival): attentive play 45 to 60%, random 2
 
 | Movement (health) | exploit | honesty | planner | reader | adaptive | mixer | uniform | habit | mean turns |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 The Altar (6) | 0.90 | 0.40 | 88.4 | 88.8 | 86.2 | 78.0 | 73.5 | 61.9 | 5.3 to 7.3 |
-| 2 The Storm (8) | 0.90 | 0.45 | 93.5 | 92.3 | 88.6 | 79.8 | 75.6 | 65.3 | 6.4 to 9.5 |
-| 3 The Thief (8) | 0.90 | 0.40 | 90.3 | 91.1 | 86.1 | 86.1 | 78.2 | 48.4 | 6.2 to 7.6 |
-| 4 Show Me My Rival (13) | 0.75 | 0.38 | 89.8 | 88.3 | 74.8 | 70.8 | 60.1 | 49.0 | 7.4 to 8.8 |
-| 5 The Toll (6) | 0.90 | 0.42 | 90.0 | 87.5 | 86.0 | 82.6 | 77.5 | 62.9 | 6.1 to 7.2 |
-| 6 The Wager (7) | 0.90 | 0.42 | 88.7 | 90.5 | 89.1 | 86.6 | 76.8 | 61.0 | 6.4 to 7.3 |
-| 7 The Late Mirror (9) | 0.90 | 0.42 | 88.3 | 86.9 | 87.2 | 86.0 | 72.0 | 50.3 | 7.3 to 8.1 |
+| The Altar (6), id 1 | 0.90 | 0.40 | 88.4 | 88.8 | 86.2 | 78.0 | 73.5 | 61.9 | 5.3 to 7.3 |
+| The Storm (8), id 2 | 0.90 | 0.45 | 93.5 | 92.3 | 88.6 | 79.8 | 75.6 | 65.3 | 6.4 to 9.5 |
+| The Thief (8), id 3 | 0.90 | 0.40 | 90.3 | 91.1 | 86.1 | 86.1 | 78.2 | 48.4 | 6.2 to 7.6 |
+| Show Me My Rival (13), id 4 | 0.75 | 0.38 | 89.8 | 88.3 | 74.8 | 70.8 | 60.1 | 49.0 | 7.4 to 8.8 |
+| The Toll (6), id 5 | 0.90 | 0.42 | 90.0 | 87.5 | 86.0 | 82.6 | 77.5 | 62.9 | 6.1 to 7.2 |
+| The Wager (7), id 6 | 0.90 | 0.42 | 88.7 | 90.5 | 89.1 | 86.6 | 76.8 | 61.0 | 6.4 to 7.3 |
+| The Late Mirror (9), id 7 | 0.90 | 0.42 | 88.3 | 86.9 | 87.2 | 86.0 | 72.0 | 50.3 | 7.3 to 8.1 |
 
 Movement 4 has 13 health when it brings back the strings, 10 with the toll, 11 with the wager, 12 with the late mirror. The rows are win % of that movement when it is played.
 
