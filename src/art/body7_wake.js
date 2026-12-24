@@ -1,120 +1,101 @@
 // SHOW ME MY RIVAL - the three dead of the Wake (ROOMS.md), and the ones who mourn them. All four are you: the skeleton, the
-// poses and the hood of ash7 (body7_ash.js), cut and coloured again.
-//   w_ash      grey, and coming apart: his back crumbles, the edges still glow, flakes go up from him
-//   w_drowned  deep green, bent, a cloak that reaches the floor, wet rags on both arms; it drips and stands in its own water
-//   w_mirror   your own outline in night blue with a thread of silver round it, and a light that slides over it as over glass
+// poses and the hood of ash7 (body7_ash.js), cut and coloured again. Each has one thing you see first:
+//   w_ash      pale, upright, thin: bites are missing from his back, and the pieces hang in the air behind him
+//   w_drowned  wet slate, bent double, a cloak that lies on the floor, rags on both arms; it drips and stands in its own water
+//   w_mirror   your own outline, black, with a white edge round it, and one band of light that slides over it as over glass
 //   w_mourn    no sword; hands folded. The room bakes stills of it (room6_wake.js); it never fights
+// Drawn on the grid that is shown (px), like ash7. See ART7.md, "Bodies".
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, M = Math, D = C.D, X0 = C.X0, Y0 = C.Y0, A = G.BODY.ash7;
-  var NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, BZ = P7.bronze, TE = P7.teal, PA = P7.patina, EM = P7.ember;
-  var LX0 = X0 - 84, LX1 = X0 + 76, LY0 = Y0 - 136, LY1 = Y0 + 4;       // where the body itself can be; a blade may reach out of it
+  var G = R.Rig7, C = G.C, P7 = C.P7, M = Math, RAD = M.PI / 180, X0 = C.X0, Y0 = C.Y0, A = G.BODY.ash7;
+  var NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone;
 
   function table(list) { var t = new Uint8Array(256), i, j, r; for (i = 0; i < 256; i++) t[i] = i; for (i = 0; i < list.length; i += 2) for (r = list[i], j = 0; j < r.length; j++) t[r[j]] = list[i + 1][M.min(j, list[i + 1].length - 1)]; return t; }
-  var GREY = table([WO, [SN[1], SN[3], SN[4], SN[5], BO[3], BO[4]], BO, [SN[1], SN[3], SN[4], SN[5], BO[3], BO[4]], SN, [SN[0], SN[1], SN[2], SN[3], SN[4]], BZ, [SN[1]], ST, [NI[0], SN[1], SN[3], SN[5], BO[3], BO[4]]]);
-  var WET = table([WO, [TE[0], TE[0], TE[1], TE[2], PA[2], PA[3]], BO, [TE[0], TE[1], TE[1], TE[2], PA[2], PA[3]], SN, [TE[0], TE[0], TE[1], TE[1], TE[2]], BZ, [TE[0]], ST, [TE[0], TE[1], PA[1], PA[2], PA[3], ST[5]]]);
-  var GLASS = table([WO, [NI[0], NI[1], NI[2], NI[3], NI[4], ST[4]], BO, [NI[1], NI[2], NI[2], NI[3], NI[5], ST[4]], SN, [NI[0], NI[0], NI[1], NI[1], NI[2]], BZ, [NI[1]]]);
-  var DUSK = table([WO, [SN[0], SN[0], SN[1], WO[1], SN[2], WO[2]], BO, [SN[0], SN[1], SN[1], SN[2], WO[2], WO[2]], SN, [SN[0], SN[0], SN[1], SN[1], SN[2]], BZ, [SN[0]], ST, [SN[0], SN[0], SN[1], SN[1], SN[2]]]);
+  // nine colours, nine, ten, six. The steel of a sword stays steel
+  var GREY = table([WO, [BO[0], BO[1], BO[2], BO[3], BO[4], BO[4]], SN, [NI[0], BO[0], BO[0], BO[1]]]);
+  var WET = table([WO, [NI[0], ST[0], ST[1], ST[2], ST[3], ST[3]], BO, [ST[1], ST[1], ST[2], ST[4]], SN, [NI[0], ST[0], ST[0], ST[1]]]);
+  var GLASS = table([WO, [NI[0], NI[0], NI[1], NI[2], NI[2], NI[3]], BO, [NI[1], NI[2], NI[3], ST[5]], SN, [NI[0], NI[0], NI[0], NI[1]]]);
+  var DUSK = table([WO, [NI[0], WO[0], WO[1], SN[2], SN[3], SN[3]], BO, [WO[0], WO[1], WO[1], SN[2]], SN, [NI[0], WO[0], WO[0], WO[1]], ST, [NI[0], WO[0], WO[1], WO[1]]]);
 
-  var steel = new Uint8Array(256); ST.forEach(function (c) { steel[c] = 1; });
-
-  // a small sheet of noise, 64 x 64, smooth
-  var NZ = new Float32Array(4096);
-  (function () {
-    var a = new Float32Array(256), i, x, y, u, v, j, k; for (i = 0; i < 256; i++) { k = M.imul(i + 3, 374761393); k = M.imul(k ^ (k >>> 13), 1274126177); a[i] = ((k ^ (k >>> 16)) >>> 0) / 4294967296; }
-    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) { u = (x & 3) / 4; v = (y & 3) / 4; i = x >> 2; j = y >> 2; k = (i + 1) & 15; NZ[y * 64 + x] = ((a[j * 16 + i] * (1 - u) + a[j * 16 + k] * u) * (1 - v) + (a[((j + 1) & 15) * 16 + i] * (1 - u) + a[((j + 1) & 15) * 16 + k] * u) * v) * 0.72 + 0.28 * a[(x * 7 + y * 13) & 255]; }
-  })();
-  function hs(k) { var n = M.imul(k + 11, 668265263); n = M.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
-  function pick(r, t) { return r[t < 0 ? 0 : t >= r.length ? r.length - 1 : t | 0]; }
   function copy(o, w) { var r = {}, k; for (k in o) r[k] = o[k]; for (k in w) r[k] = w[k]; return r; }
   function recut(ch) { return A.cloth.map(function (q) { return ch[q.id] ? copy(q, ch[q.id]) : q; }); }
-  function make(id, w) { var d = copy(A, w); delete d.stand; delete d.id; d.over = copy(A.over, w.over || {}); G.body(id, d); }
-  function paint(T) { var X, Y, c; for (Y = LY0; Y <= LY1; Y++) for (X = LX0; X <= LX1; X++) if ((c = C.at(X, Y)) && T[c] !== c) C.glow(X, Y, T[c], true); }
+  function make(id, w) { var d = copy(A, w); delete d.stand; delete d.id; delete d.mann; d.over = copy(A.over, w.over || {}); G.body(id, d); }
+  function paint(T) { var X, Y, c, D = C.D, x1 = M.min(C.W - 1, X0 + 74 * D), y1 = M.min(C.H - 1, Y0 + 6 * D); for (Y = 1; Y < y1; Y++) for (X = M.max(1, X0 - 74 * D | 0); X < x1; X++) if ((c = C.at(X, Y)) && T[c] !== c) C.glow(X, Y, T[c], true); }
+  // a block of whole units on the shown grid; only where nothing is, unless over
+  function block(x, y, w, h, c, over) { var D = C.D, a = M.floor(X0 + x * D), b = M.floor(Y0 - y * D), i, j, n = M.max(1, M.round(w * D)), m = M.max(1, M.round(h * D)); for (j = 0; j < m; j++) for (i = 0; i < n; i++) C.glow(a + i, b + j, c, over); }
 
   // ---------------------------------------------------------------- the first: what is left after the fire
-  function ragged(U, V, T, inner) {
-    var e = 0.9 - 0.34 * NZ[((U * 41 | 0) & 63)] - 0.1 * NZ[(((U * 160) | 0) & 63) + 640], t;
-    if (V > e || V > 0.3 && NZ[(((V * 26) | 0) & 63) * 64 + ((U * 46 | 0) & 63)] < 0.3 * V) return 0;
-    if (inner) return SN[T > 0.45 ? 3 : 2]; t = 2.2 + T * 2.2 + M.sin(U * 38) * 0.5;
-    return V > e - 0.05 ? WO[0] : pick(WO, M.min(4.6, t));
+  var TORN = [0.09, 0.55, 0.20, 0.88, 0.31, 0.42, 0.44, 0.78, 0.56, 0.5, 0.68, 0.92, 0.80, 0.46, 0.92, 0.8, 1.01, 0.5];       // [to U, how much of it is left]: broad steps, as a burnt edge breaks
+  function burnt(U, V, T, inner) { var i = 0; while (U > TORN[i]) i += 2; if (inner || V > TORN[i + 1]) return 0; return V > TORN[i + 1] - 0.12 ? WO[1] : (i >> 1) & 1 ? WO[3] : WO[2]; }
+  // the bites, taken out before the outline is drawn, so that each has an edge. # is gone
+  var BITE = [['.###.', '#####', '#####', '.####', '..##.'], ['###..', '####.', '#####', '.###.'], ['.##.', '####', '###.']];
+  function bite(n, x, y) {
+    var m = BITE[n], D = C.D, w = M.round(m[0].length * D), h = M.round(m.length * D), a = M.floor(X0 + x * D) - (w >> 1), b = M.floor(Y0 - y * D) - (h >> 1), i, j;
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) if (m[M.floor(j / D)].charCodeAt(M.floor(i / D)) === 35 && C.at(a + i, b + j)) C.set(a + i, b + j, 0);
   }
+  var OFF = [0, 9, 5, -4, 1, 2, 6, 7, 3, -7, 2, 12];
   make('w_ash', {
-    cloth: recut({ cloak: { col: ragged, mem: 0.004, air: 7, weight: 180 }, cape: { col: function (U, V, T, inner) { return V > 0.95 - 0.5 * NZ[(U * 60 | 0) & 63] ? 0 : inner ? SN[0] : pick(WO, 2.2 + T * 2.2); } } }),
+    cloth: recut({ cloak: { col: burnt, mem: 0.03, air: 4, weight: 160 }, cape: { col: function (U, V, T, inner) { var i = 0; while (U > TORN[i]) i += 2; return inner || V > TORN[i + 1] + 0.3 ? 0 : V > 0.7 ? WO[2] : T > 0.1 ? WO[4] : WO[3]; } } }),
+    over: { idle: [                                              // he stands very straight, because there is little left to hold him
+      { h: [-0.4, 10.9], n: [0, 19.8], b: 0.2, f: [3.6, 0], g: [-3.6, 0], a: [6, 10.4], s: -58, o: [-1, 9], r: 4 },
+      { h: [-0.4, 10.9], n: [0, 19.7], b: 0.2, f: [3.6, 0], g: [-3.6, 0], a: [6, 10.3], s: -58, o: [-1, 9], r: 3 },
+      { h: [-0.4, 10.8], n: [0, 19.5], b: 0.2, f: [3.6, 0], g: [-3.6, 0], a: [6, 10.2], s: -58, o: [-1, 8.9], r: 2 },
+      { h: [-0.4, 10.9], n: [0, 19.7], b: 0.2, f: [3.6, 0], g: [-3.6, 0], a: [6, 10.3], s: -58, o: [-1, 9], r: 3 }] },
+    draw: function (C, K) {
+      var F = K.F, U = K.U, c = K.cos < 0 ? -1 : 1, a = C.step(K.r, 10) * RAD; A.draw.call(this, C, K); if (K.clip === 'death') return;
+      bite(0, K.head[0] + (-4.6 * M.cos(a) - 4 * M.sin(a)) * c, K.head[1] + 4 * M.cos(a) - 4.6 * M.sin(a) * c);
+      bite(1, K.neck[0] - F[0] * 5.6 * c - U[0] * 6, K.neck[1] - F[1] * 5.6 * c - U[1] * 6); bite(2, K.knF[0] - 1.6, K.knF[1] - 1.5);
+    },
     after: function (C, K) {
-      var X, Y, c, n, v, b, t = K.t, sy = (t * 5) | 0, mx = X0 + K.mid[0] * D, my = Y0 - K.mid[1] * D, k, u, h, x, y, hx = X0 + K.hand[0] * D, hy = Y0 - K.hand[1] * D, ex = X0 + K.el[0] * D, ey = Y0 - K.el[1] * D;
-      // he comes apart from behind: noise eats the pixels that lie furthest back, and what it has just reached still burns
-      for (Y = LY0; Y <= LY1; Y++) for (X = LX0; X <= LX1; X++) {
-        if (!(c = C.at(X, Y))) continue;
-        if (steel[c] || M.abs(X - hx) + M.abs(Y - hy) < 13 || M.abs(X - ex) + M.abs(Y - ey) < 11) { C.glow(X, Y, GREY[c], true); continue; }      // never the arm that holds it, nor what it holds
-        b = (mx - 4 - X) * 0.042 + (Y < my - 14 ? (my - 14 - Y) * 0.004 : 0); if (b > 0 && Y < Y0 - 6) {
-          n = NZ[((Y + sy) & 63) * 64 + ((X + (sy >> 1)) & 63)]; v = M.min(0.62, 0.1 + b * 0.62);
-          if (n < v) { C.glow(X, Y, 0, true); continue; } if (n < v + 0.05) { C.glow(X, Y, n < v + 0.018 ? EM[3] : EM[1], true); continue; }
-        }
-        if (GREY[c] !== c) C.glow(X, Y, GREY[c], true);
+      var k, u, t = M.floor(K.t * 8) / 8, n, c = K.cos < 0 ? 1 : -1; paint(GREY);
+      for (k = 0; k < 6; k++) {                                  // the pieces: they leave him slowly, all the same way, growing smaller
+        u = (t * 0.16 + k * 0.1667) % 1; n = u < 0.34 ? 3 : 2;
+        block(K.mid[0] + c * (7 + OFF[k * 2] + u * 12) - K.vx * 0.05 * u, K.mid[1] + OFF[k * 2 + 1] + u * 14, n, n, u < 0.34 ? BO[3] : u < 0.7 ? BO[2] : BO[1], false);
       }
-      for (k = 0; k < 34; k++) {                                         // and goes up
-        u = (t * (0.22 + 0.3 * hs(k)) + hs(k + 50)) % 1; h = hs(k + 90) * 40 + 8; x = mx - 8 - hs(k + 130) * 14 - u * (14 + 26 * hs(k + 7)) - K.vx * 0.06 * u; y = Y0 - h - u * (22 + 40 * hs(k + 31)) + M.sin(t * 3 + k) * 2;
-        c = u < 0.12 ? EM[3] : u < 0.3 ? SN[5] : u < 0.7 ? SN[4] : SN[3]; C.glow(x, y, c, false); if (u < 0.55 && k & 1) C.glow(x + 1, y, c, false); if (u < 0.4 && k % 3 === 0) { C.glow(x, y + 1, c, false); C.glow(x + 1, y + 1, c, false); }
-      }
-      if (K.cos > 0 && K.clip !== 'death') { x = X0 + (K.head[0] + 1.9) * D; y = Y0 - (K.head[1] + 0.4) * D; C.glow(x, y, EM[4], true); C.glow(x + 1, y, EM[3], true); }      // one coal where an eye was
     }
   });
 
   // ---------------------------------------------------------------- the second: the river has not let go of him
-  function soaked(U, V, T, inner) {
-    var e = 0.985 - 0.07 * NZ[((U * 50 | 0) & 63) + 320], w, t;
-    if (V > e) return 0; if (inner) return pick(WO, 0.5 + T * 1.7 + M.sin(U * 40) * 0.4);
-    w = M.sin(U * 58 + M.sin(V * 6 + U * 13) * 1.4); t = 1.5 + T * 1.9 + w * 0.45;
-    if (w > 0.93 && T > 0.5 && NZ[(((V * 40) | 0) & 63) * 64 + ((U * 70 | 0) & 63)] > 0.45) return BO[5];      // wet: the folds shine in threads
-    return V > e - 0.04 ? WO[1] : pick(WO, M.min(3.9, t));
-  }
-  function rag(U, V, T, inner) { return V > 0.86 && (U * 7 & 1) ? 0 : V > 0.92 ? BO[4] : pick(WO, 1.5 + T * 1.9 + (U > 0.7 ? 1 : 0)); }
+  var WETF = C.folds([0, 0, 0.08, 1, 0.13, -1, 0.22, 0, 0.28, 1, 0.33, -1, 0.44, 0, 0.52, -1, 0.62, 0, 0.70, 1, 0.75, -1, 0.86, 0]);
+  function soaked(U, V, T, inner) { if (inner) return WO[1]; return V < 0.14 ? WO[3] : V > 0.93 ? WO[1] : WO[WETF(U) + (V < 0.75 && WETF(U) > 0 ? 3 : 2)]; }      // where a fold is wet it shines, in one stripe
+  function rag(U, V) { return V > 0.8 ? WO[4] : WO[2]; }
   function hang(id, len, w, at) { return { id: id, chain: true, N: 6, len: len, w: w, ph: len, air: 0.7, damp: 6, weight: 520, mem: 0.012, flutter: 0.3, at: at, col: rag, solid: false }; }
   var RAGS = [
-    hang('rag1', 11, 1.7, function (K, o) { o[0] = K.hand[0] * 0.62 + K.el[0] * 0.38; o[1] = K.hand[1] * 0.62 + K.el[1] * 0.38; o[2] = 6; }),
-    hang('rag2', 8, 1.4, function (K, o) { o[0] = K.hand[0] * 0.2 + K.el[0] * 0.8; o[1] = K.hand[1] * 0.2 + K.el[1] * 0.8; o[2] = 6; }),
-    hang('rag3', 9, 1.5, function (K, o) { o[0] = K.handF[0] * 0.5 + K.elF[0] * 0.5; o[1] = K.handF[1] * 0.5 + K.elF[1] * 0.5; o[2] = -5; }),
-    hang('rag4', 8, 0.8, function (K, o) { o[0] = K.head[0] - 1.2; o[1] = K.head[1] - 5; o[2] = 6; })
+    hang('rag1', 9, 2.4, function (K, o) { o[0] = K.hand[0] * 0.6 + K.el[0] * 0.4; o[1] = K.hand[1] * 0.6 + K.el[1] * 0.4; o[2] = 6; }),
+    hang('rag3', 9, 2.4, function (K, o) { o[0] = K.handF[0] * 0.5 + K.elF[0] * 0.5; o[1] = K.handF[1] * 0.5 + K.elF[1] * 0.5; o[2] = -5; })
   ];
   make('w_drowned', {
-    cloth: recut({ cloak: { len: function (th) { var b = 0.5 - 0.5 * M.cos(th * M.PI / 180); return 20 + 9 * b; }, mem: 0.035, air: 0.9, weight: 640, damp: 7, hem: [10.4, 11.4], col: soaked }, cape: { len: 7.4, air: 0.6, weight: 500, col: function (U, V, T, inner) { return V > 0.97 - 0.18 * NZ[(U * 40 | 0) & 63] ? 0 : inner ? WO[0] : pick(WO, 1.8 + T * 2.1); } }, strip: { len: 12, w: 1.1, air: 0.8, weight: 500 } }).concat(RAGS),
+    cloth: recut({ cloak: { len: function (th) { return 21 + 11 * (0.5 - 0.5 * M.cos(th * RAD)); }, mem: 0.035, air: 0.9, weight: 640, damp: 7, hem: [11, 11.6], col: soaked }, cape: { len: 7.4, air: 0.6, weight: 500, col: function (U, V, T, inner) { return inner ? WO[0] : V > 0.8 ? WO[1] : T > 0.4 ? WO[4] : WO[3]; } }, strip: { len: 12, w: 2, air: 0.8, weight: 500 } }).concat(RAGS),
     over: {
       idle: [
-        { h: [-0.8, 9.2], n: [2.6, 16.4], b: -1.4, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7.6], s: -28, o: [4.4, 6.4], r: -20 },
-        { h: [-0.8, 9], n: [2.8, 16], b: -1.5, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7.3], s: -28, o: [4.6, 6], r: -23 },
-        { h: [-0.8, 8.8], n: [2.9, 15.7], b: -1.6, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7], s: -27, o: [4.7, 5.8], r: -25 },
-        { h: [-0.8, 9], n: [2.7, 16.1], b: -1.5, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7.4], s: -28, o: [4.5, 6.1], r: -22 }]
+        { h: [-0.8, 9], n: [3.4, 15.4], b: -1.8, f: [5.2, 0], g: [-5.4, 0], a: [7.4, 7], s: -24, o: [6, 5.6], r: -18 },
+        { h: [-0.8, 8.8], n: [3.6, 15], b: -1.9, f: [5.2, 0], g: [-5.4, 0], a: [7.4, 6.7], s: -24, o: [6.2, 5.3], r: -19 },
+        { h: [-0.8, 8.6], n: [3.7, 14.7], b: -2, f: [5.2, 0], g: [-5.4, 0], a: [7.4, 6.4], s: -24, o: [6.3, 5.1], r: -20 },
+        { h: [-0.8, 8.8], n: [3.5, 15.1], b: -1.9, f: [5.2, 0], g: [-5.4, 0], a: [7.4, 6.8], s: -24, o: [6.1, 5.4], r: -19 }]
     },
-    draw: function (C, K) {
-      C.next(); C.sheet(K.rag3, 0); A.draw.call(this, C, K);
-      C.next(); C.sheet(K.rag2, 0); C.next(); C.sheet(K.rag1, 0); if (K.cos > 0) { C.next(); C.sheet(K.rag4, 0); }
-    },
+    draw: function (C, K) { C.next(); C.sheet(K.rag3, 0); A.draw.call(this, C, K); C.next(); C.sheet(K.rag1, 0); },
     after: function (C, K) {
-      var t = K.t, k, u, x, y, y0, w, i, n; paint(WET);
-      for (k = 0; k < 9; k++) {                                          // it runs off him
-        u = (t * (0.7 + 0.5 * hs(k)) + hs(k + 9)) % 1.4; if (u > 1) continue; y0 = k < 3 ? K.hand[1] - 6 : k < 5 ? K.handF[1] - 5 : 5 + 9 * hs(k + 20); x = k < 3 ? K.hand[0] - 1 + k * 0.6 : k < 5 ? K.handF[0] + k - 4 : K.hip[0] - 9 + 18 * hs(k + 40);
-        y = y0 - y0 * u * u; if (y < 0) continue; n = 1 + (u * 4 | 0); for (i = 0; i < n; i++) C.glow(X0 + x * D, Y0 - y * D - i, i ? TE[3] : PA[3], false);
+      var t = M.floor(K.t * 12) / 12, k, u, x, y0, y, w; paint(WET);
+      for (k = 0; k < 4; k++) {                                  // it runs off him: four drops, one after another
+        u = (t * 0.9 + k * 0.37) % 1.48; if (u > 1) continue; x = k === 0 ? K.hand[0] : k === 1 ? K.handF[0] : K.hip[0] + (k === 2 ? -10 : 6); y0 = k < 2 ? (k ? K.handF[1] : K.hand[1]) - 4 : 9; y = y0 * (1 - u * u); if (y > 1) block(x, y, 1, u > 0.4 ? 3 : 2, ST[4], false);
       }
-      for (k = 0; k < 3; k++) {                                          // and does not dry
-        w = [15, 11, 6][k] + M.sin(t * 1.3 + k * 2) * 0.8; y = Y0 + [1, 3, 5][k]; for (x = -w * D; x < w * D; x++) if (((x + (t * 9 | 0) + k * 17) % 23 + 23) % 23 > 3) C.glow(X0 + x + K.hip[0] * D, y, k === 1 && ((x + (t * 5 | 0)) % 31 + 31) % 31 < 6 ? PA[2] : TE[k ? 1 : 2], false);
-      }
-      if (K.cos > 0 && K.clip !== 'death') { x = X0 + (K.head[0] + 2) * D; y = Y0 - (K.head[1] + 0.2) * D; C.glow(x, y, PA[3], true); }
+      u = (t * 0.6 | 0) & 1;                                    // and does not dry: one flat pool, one light on it
+      for (k = 0; k < 3; k++) { w = [13, 16, 10][k] + (k === 1 ? u : 0); block(K.hip[0] - w, -k, 2 * w, 1, k === 1 ? ST[2] : ST[1], false); } block(K.hip[0] + (u ? 3 : 5), -1, 6, 1, ST[4], true);
     }
   });
 
   // ---------------------------------------------------------------- the last: almost you
   make('w_mirror', {
-    smearCol: [ST[5], ST[4], NI[5], NI[4]],
+    smearCol: [ST[5], ST[3], ST[1], NI[2]],
     after: function (C, K) {
-      var X, Y, c, m, s = (K.t * 46) % 340, u, gx = X0 + K.grip[0] * D, gy = Y0 - K.grip[1] * D, cs = M.cos(K.s * M.PI / 180), sn = M.sin(K.s * M.PI / 180);
-      for (Y = LY0; Y <= LY1; Y++) for (X = LX0; X <= LX1; X++) {
-        if (!(c = C.at(X, Y))) continue; m = GLASS[c];
-        u = (X - gx) * cs - (Y - gy) * sn; if (u > -14 && u < K.L * D + 3 && M.abs((X - gx) * sn + (Y - gy) * cs) < (M.abs(u - 4) < 4     ? 9 : 4)) m = GLASS[c];      // the sword is a sword
-        else if (!C.at(X, Y - 1) || !C.at(X + 1, Y)) m = ST[Y > Y0 - 30 ? 3 : 4]; else if (!C.at(X - 1, Y)) m = NI[4];
-        else { u = X + Y * 1.7 - LY0 - s; if (u > 0 && u < 5 || u > 9 && u < 11) m = m === NI[0] ? NI[2] : ST[3]; }
+      var X, Y, c, m, D = C.D, s = M.floor(K.t * 12) / 12 * 40 % 130, u, gx = X0 + K.grip[0] * D, gy = Y0 - K.grip[1] * D, cs = M.cos(K.s * RAD), sn = M.sin(K.s * RAD), x1 = M.min(C.W - 2, X0 + 74 * D), y1 = M.min(C.H - 2, Y0 + 4 * D);
+      for (Y = 2; Y < y1; Y++) for (X = M.max(2, X0 - 74 * D | 0); X < x1; X++) {
+        if (!(c = C.at(X, Y))) continue; m = GLASS[c]; u = ((X - gx) * cs - (Y - gy) * sn) / D;
+        if (u > -7 && u < K.L + 2 && M.abs((X - gx) * sn + (Y - gy) * cs) < (M.abs(u - 2) < 2 ? 5 : 2.4) * D) { if (m !== c) C.glow(X, Y, m, true); continue; }      // the sword is a sword
+        if (!C.at(X, Y - 1) || !C.at(X + 1, Y)) m = ST[5]; else if (!C.at(X - 1, Y)) m = ST[2];
+        else if (c !== NI[0]) { u = (X - X0 + Y0 - Y) / D + 30 - s; if (u > 0 && u < 4) m = ST[2]; }
         if (m !== c) C.glow(X, Y, m, true);
       }
-      if (K.cos > 0 && K.clip !== 'death') { X = X0 + (K.head[0] + 2) * D; Y = Y0 - (K.head[1] + 0.4) * D; C.glow(X, Y, ST[5], true); C.glow(X + 1, Y, ST[5], true); C.glow(X - 2, Y, ST[4], true); }
     }
   });
 

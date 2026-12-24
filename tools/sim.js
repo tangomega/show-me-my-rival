@@ -888,7 +888,7 @@ function runChain(job) {
     while (PRESS.of(duel)) {
       const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng }), o = PRESS.odds(duel);
       const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(cfg.honesty), o);
-      st.press.asked[PRESS.of(duel).n]++;
+      st.press.asked[PRESS.of(duel).n]++; if (recRun) (recRun.presses = recRun.presses || []).push(m);
       if (m === 'B') { const x = PRESS.out(duel); st.press.out++; st.press.fell += x.n; if (duel.over) st.press.ended++; break; }
       const r = PRESS.play(duel, m, sealed.move);
       brain.observe(ctx, sealed.tell, m, sealed.move, MOVES);

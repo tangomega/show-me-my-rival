@@ -928,7 +928,9 @@
       for (i = 0; i < S.floats.length && !S.input; i++) {
         var f = S.floats[i];
         if (f.life > 0 && (f.life > 0.25 || (Math.floor(f.life * 30) & 1))) {
-          R.Font.draw(g, f.text, Math.max(f.hw, Math.min(180 - f.hw, Math.round(f.x))), Math.round(f.y), f.col, f.opts);
+          var fx = Math.max(f.hw, Math.min(180 - f.hw, Math.round(f.x))), fy = Math.round(f.y);
+          if (S.room && f.text.length > 4 && f.opts !== OPT_CS2) { g.fillStyle = hex(0); g.fillRect(fx - f.hw, fy - 2, f.hw * 2, 11); }      // a word in a room stands on a dark plate, whatever is painted behind it
+          R.Font.draw(g, f.text, fx, fy, f.col, f.opts);
         }
       }
       drawLane(g);

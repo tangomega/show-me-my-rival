@@ -196,7 +196,7 @@ R.Run.create(meta, { seed, relicId|null, now, carry, anyBoss, law, memory7, form
                        gift:null|'card'|'rare'|'heal'|'vigor'|'deny',   // what the finishing blow gave (R.Forge.reward); rare: a keystone lies among the choices; vigor: pMaxHp rose; deny: rivalPick and other are null
                        doors:null|[roomId, roomId],   // where the next fight can be; null when there is no choice or it was made
                        other:null|{ id, why } },      // what the Rival takes behind doors[1] instead of rivalPick
-          pending:null|{ sealed, turn, n, phase, called, key?, seen_glimpse?, seen_honesty? },   // the Rival's commit for the current turn, saved before the buttons light (a reload replays it, never re-rolls it); seen_* = a Keyhole / Candle of Truth reveal already shown; key = the frozen moment of the Storm's held blow (R.Press7)
+          pending:null|{ sealed, turn, n, phase, called, key?, seen_glimpse?, seen_honesty? },   // the Rival's commit for the current turn, saved before the buttons light (a reload replays it, never re-rolls it); key = which blow of a held attack it is for (_press7.js); seen_* = a Keyhole / Candle of Truth reveal already shown
           relicId:null|id,
           stats:{ turns, moves:{S,G,F}, wins, losses, clashes, reads, surprises, liesCaught, duelTurns:[...], flags:{} } }
 R.Run.startDuel(run, brain?) -> duel                  // sets run.duel; the brain gives the Wake's first ghost its habits
