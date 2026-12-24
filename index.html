@@ -21396,7 +21396,7 @@ victory_summary:[
 ],
 credits_footnotes:[
 "Deaths provided by you. All {deaths} of them.",
-"One duelist was harmed. {deaths} times. I kept count.",
+"One duelist was harmed. Deaths: {deaths}, by my count.",
 "Candles lit by me. Every night. Nobody thanks me.",
 "The smile was painted by hand. Mine. It took an age.",
 "Your habits appear courtesy of you.",
@@ -22197,8 +22197,8 @@ seventh_habit_c: "AFTER A CLASH: IT {move}",
 seventh_habit_r: "AFTER ITS HIT: IT {move}",
 seventh_habit_p: "AFTER YOUR HIT: IT {move}",
 seventh_habit_saw: "IT SAW WHY YOU WON",
-seventh_habit_wary: "MAYBE IT {move}. IT SAW YOU LOOK",
-seventh_habit_drop: "IT WILL NOT DO THAT AGAIN",
+seventh_habit_wary: "IT {move} HERE, OR IT SWITCHES",
+seventh_habit_drop: "IT DROPS THAT HABIT",
 seventh_lesson_waits: "A WON {move} COSTS YOU 2 NOW",
 seventh_lesson_hit: "IT KEPT THIS ONE",
 seventh_lesson_less: "ONCE MORE, AND IT FORGETS",
@@ -29562,7 +29562,7 @@ if(l&&l.id===5){now=!l.n;t=now?'THE OLD BELL FALLS: ALL HITS x'+A.tuned(d,'TOLL_
 if(l&&l.id===6){now=l.row>0;t=!now?'WIN TWICE RUNNING: +'+T.POT+' HEALTH':l.side==='p'?'WIN AGAIN: +'+T.POT+' HEALTH':'IT WINS AGAIN: IT GETS +'+T.POT;c=now&&l.side==='r'?19:21;}
 if(l&&l.id===7&&m){now=true;t='GLASS: YOUR '+WORD[m]+' COMES AGAIN';c=28;}
 if(l&&l.id===11){now=!!l.n;t=now?(l.side==='p'?'YOU SLIDE: NEXT HIT ON YOU +':'IT SLIDES: YOUR NEXT HIT +')+T.SLIDE:l.row?(l.side==='p'?'LOSE AGAIN: YOU SLIDE':'WIN AGAIN: IT SLIDES'):'LOSE TWICE RUNNING: YOU SLIDE';c=l.side==='p'&&(now||l.row)?19:now?21:10;}
-if(l&&l.id===12){t='ERASED: ITS '+WORD[l.move]+' HITS ONLY '+T.RUBBED;c=10;}
+if(l&&l.id===12){t='MAX '+T.RUBBED+': ITS '+WORD[l.move]+(l.mine?', YOUR '+WORD[l.mine]:'');c=10;}
 rest_=t?{text:t,now:now,c:c}:null;
 }
 function sim(m,r){var q=A.forecast(S.duel,shown&&shown.tell,m,r);q.p+=q.bled;return q;}
@@ -29672,7 +29672,7 @@ var c=S.form.cards||[];
 return c.filter(function(id){return id.indexOf('law_')===0;})[0]||c.filter(function(id){return id!=='wheel';})[0]||c[0]||null;
 }
 function timely(id){return id==='wager'?!!bet:id==='open_mind'?!!mind:true;}
-function habitNow(){return!(habit&&habit.wary&&S.duel.altar.sign&&shown&&shown.tell===habit.move)&&!!(habit&&habit.move)&&!reciting;}
+function habitNow(){return!(habit&&habit.wary&&S.duel.altar.sign&&shown&&shown.tell===habit.move)&&!(habit&&habit.wary&&shown&&shown.two&&shown.tell!==habit.move&&shown.two!==habit.move)&&!!(habit&&habit.move)&&!reciting;}
 function waitsNow(){return S.input&&!reciting?R.Lesson7.waits(S.duel,shown&&!shown.two&&shown.tell||null):null;}
 function lasting(id){return id==='balance'||id==='wheel'||!R.Run.LOCAL[id]&&R.Run.laterOf(run,S.duel.phase).indexOf(id)>=0;}
 function fold(){if(card)told7()[card.id]=2;while(quiet.length)told7()[quiet.pop()]=2;card=null;}
@@ -30216,7 +30216,7 @@ R.Art.sprite(g,MINI[m],Math.round(q.x+(4+i*11+(m==='B'?1:2)-q.x)*u),Math.round(q
 }
 }
 function strips(g){
-var stop=S.input&&!reciting&&MOVES.some(function(m){return odds[m]&&odds[m].gated;})?'YOUR NEXT HIT IS BLOCKED, ONCE':S.input&&!reciting&&MOVES.some(function(m){return odds[m]&&odds[m].hit==='PAPER';})?'THE PAPER ONE TAKES THIS HIT':null;
+var stop=S.input&&!reciting&&MOVES.some(function(m){return odds[m]&&odds[m].gated;})?'YOUR NEXT HIT IS BLOCKED, ONCE':S.input&&!reciting&&MOVES.some(function(m){return odds[m]&&odds[m].hit==='PAPER';})?'A WIN ONLY CUTS THE PAPER NOW':null;
 var q,y=L.arenaY-Math.round((1-stripT)*22),i,j,x,m,n,a=S.duel.altar,to=S.press&&S.legal[S.press]&&wheel?(wheel.next[S.press]-wheel.i+6)%6:-1;
 if(wheel){
 g.fillStyle=hex(1);g.fillRect(0,y,180,14);
@@ -30252,7 +30252,7 @@ var top_=y;
 m=S.duel.phase*100+S.duel.turn;if(!A.five(a))fiveAt=0;else if(!fiveAt)fiveAt=m;
 n=habitNow()&&S.input;i=!n&&waitsNow();
 j=(n||i||rest_&&rest_.now||law)&&m-fiveAt>1;
-if((n=A.five(a))&&!(j&&n!=='F')&&!(n==='G'&&S.input&&!S.legal.G)){
+if((n=A.five(a))&&!(j&&n!=='F')&&!(n==='G'&&S.input&&!S.legal.G)&&!(n==='F'&&S.input&&shown&&shown.tell&&!shown.two)){
 g.fillStyle=hex(fiveT>0&&Math.floor(S.clock*8)&1?23:R.SceneForge.LIT[n]);g.fillRect(0,y,180,10);
 R.Font.draw(g,n==='F'&&S.input&&S.noStance?R.Text.karma.five.F.blind:R.Text.karma.five[n].strip,90,y+1,1,C2);y+=10;
 }
@@ -34145,7 +34145,7 @@ var o,i,m,x,y,dn,can,mine,a,n;
 if(on&&!ask_&&L.btnY){g.fillStyle=hex(1);g.fillRect(0,L.btnY-1,180,L.btnH+3);}
 if(!ask_||!S.input)return;
 o=ask_.o;mine=o.hides==='p';g.fillStyle=hex(1);g.fillRect(0,L.bandY+1,180,L.btnY+L.btnH-L.bandY+2);
-R.Font.draw(g,mine?'FOUND: YOU TAKE YOUR NUMBER':'FOUND: IT TAKES ITS NUMBER',90,L.btnY-27,mine?19:21,C2);
+R.Font.draw(g,mine?'FOUND: YOU TAKE YOUR NUMBER':'FOUND: IT TAKES THAT NUMBER',90,L.btnY-27,mine?19:21,C2);
 R.Font.draw(g,(o.last?'':'BOTH CUTS ')+(mine?(o.last?'IT MISSES':'MISS')+': IT TAKES IT':(o.last?'YOU MISS':'MISS')+': YOU TAKE IT'),90,L.btnY-13,mine?21:19,C2);
 for(i=0;i< 3;i++){
 m=MOVES[i];x=BX[m];can=o.can.indexOf(m)>=0;dn=S.press===m&&can?1:0;y=L.btnY+dn;n=o.worth[m];
