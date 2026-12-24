@@ -3,6 +3,8 @@
   'use strict';
   var D = R.Demo, SEVEN = ['where'];
   function seven(id, ends, flags, before) { return function () { D.run(ends, flags, 7, { before: before }); D.play(id, SEVEN); }; }
+  function champion(at) { return function () { R.Duel7Scene.done = function () { R.Engine.go('demo', { done: 'duel' }, 0.5); }; R.Duel7Scene.go(at); }; }
+  function part(id, p) { return function () { R.Engine.go('tale_' + id, { back: 'demo', part: p }, 0.4); }; }
   function tale(id) { return function () { R.Engine.go('tale_' + id, { back: 'demo' }, 0.4); }; }
   D.all = [
     { id: 'room', name: 'A ROOM AND ITS HEAVY BLOW', kind: 'built', by: 'Claude\'s, you asked for harder fights.', go: function () { D.run('SGF', null, 4, { room: 'draught' }); D.play('room', []); },
@@ -25,10 +27,10 @@
       text: 'He is behind you and he walks. Let him reach you and he beats you across the earth.',
       harsh: 'The first beating is thrilling. The fifth is waiting. Some turns still left testers no way out.',
       verdict: 'The best fight we have. Finish it first.' },
-    { id: 'duel', name: 'THE MERCIFUL: THE CHAMPION', kind: 'first', by: 'Yours. The raised order is Claude\'s.', need: function () { return R.Duel7; }, go: seven('duel', 'GGGGGG', { duel7: true }),
+    { id: 'duel', name: 'THE MERCIFUL: THE CHAMPION', kind: 'first', by: 'Yours. The raised order is Claude\'s.', need: function () { return R.Duel7Scene; }, go: champion('enter'), more: [['HE FALLS', champion('fall_r')], ['HE WINS', champion('kill_S')], ['YOU WIN', champion('last')]],
       text: 'A fair duel. Both hide the order of three moves. One of them hits far harder.',
-      harsh: 'Fair can turn into slow. Five places with one new rule each is what you already called lazy.',
-      verdict: 'Keep the fall. Cut three of the places.' },
+      harsh: 'Fair can turn into slow. It has two decisions worth making, and one of them comes only when somebody falls.',
+      verdict: 'Keep the fall. Keep it short.' },
     { id: 'lie', name: 'THE DECEITFUL: ONE LIE', kind: 'first', by: 'The horror is yours, the one lie Claude\'s.', need: function () { return R.Lie7; }, go: seven('lie', 'FFFFFF', { lie7: true }),
       text: 'It will lie to you exactly once. Every step you trust it makes that lie hurt more.',
       harsh: 'The best sentence in the game. But once you know the trick, what is left for the second run?',

@@ -4,7 +4,7 @@
 //   a stop that is the real game is caught when the game wants to go on without it (R.Demo.on: the scenes it may show).
 (function (R) {
   'use strict';
-  var E, G, K, S = null, done = {}, at = 0, C2 = { align: 'center' }, RT = { align: 'right' };
+  var E, G, K, S = null, done = {}, at = 0, C2 = { align: 'center' };
   var KIND = { built: ['BUILT', 28], first: ['FIRST VERSION', 21], try: ['AN IDEA YOU CAN TRY', 30], idea: ['ONLY AN IDEA', 30] };
   var D = R.Demo = { on: null, now: null, stops: [], done: done };
 
@@ -84,11 +84,11 @@
       if (S.max > S.scroll + 2) R.Font.draw(g, 'v', 170, S.y1 - 10, Math.floor(S.clock * 2) & 1 ? 21 : 7, C2);
       R.UI.button(g, 10, S.bottom - 38, 160, 32, Object.keys(done).length ? 'NEXT: ' + D.stops[at].name : 'BEGIN', { glow: true, accent: 21, pressed: S.press === 'next' });
     },
-    down: function (x, y) { if (!S || S.leaving) return; S.drag = { x: x, y: y, s: S.scroll, moved: false }; S.press = S.open < 0 ? (y > S.bottom - 40 ? 'next' : null) : y > S.bottom - 40 ? (x < 54 ? 'back' : 'go') : null; },
+    down: function (x, y) { if (!S || S.leaving) return; S.drag = { x: x, y: y, s: S.scroll, moved: false }; S.press = S.open < 0 ? (y > S.bottom - 40 ? 'next' : null) : y > S.bottom - 40 ? (x < 54 ? 'back' : 'go') : more(D.stops[S.open]) && y > S.bottom - 66 ? 'm' + Math.max(0, Math.min(D.stops[S.open].more.length - 1, Math.floor((x - 4) / (172 / D.stops[S.open].more.length)))) : null; },
     move: function (x, y) { if (!S || !S.drag || S.open >= 0) return; if (Math.abs(y - S.drag.y) > 4) { S.drag.moved = true; S.press = null; } if (S.drag.moved) S.scroll = Math.max(0, Math.min(S.max, S.drag.s + S.drag.y - y)); },
     up: function (x, y) {
       var d, p, i; if (!S || S.leaving) return; d = S.drag; p = S.press; S.drag = null; S.press = null; if (!d || d.moved || x < -99) return;
-      if (S.open >= 0) { if (p === 'go') start(D.stops[S.open]); else if (p === 'back') { S.open = -1; K.sfx('back'); } return; }
+      if (S.open >= 0) { if (/^m/.test(p || '')) { S.leaving = true; D.now = D.stops[S.open].id; K.sfx('seal'); D.stops[S.open].more[+p[1]][1](); } else if (p === 'go') start(D.stops[S.open]); else if (p === 'back') { S.open = -1; K.sfx('back'); } return; }
       if (p === 'next') { open(at); return; }
       i = Math.floor((y - S.y0 + S.scroll) / ROW); if (y > S.y0 && y < S.y1 && i >= 0 && i < D.stops.length) open(i);
     },
@@ -102,7 +102,11 @@
     var p = img[id], sy; if (!D.pics || !D.pics[id]) return false; if (!p) { p = img[id] = new Image(); p.src = D.pics[id]; } if (!p.naturalWidth) return true;
     h = Math.min(h, p.naturalHeight); sy = Math.max(0, Math.min(p.naturalHeight - h, Math.round((p.naturalHeight - h) * (up === undefined ? 0.8 : up)))); g.drawImage(p, Math.round((p.naturalWidth - w) / 2), sy, w, h, x, y, w, h); return true;
   };
-  function yy(g, o, y) { var h = S.bottom - 44 - y; if (h > 40 && D.pic(g, o.id, 1, y, 178, h, o.up)) { g.fillStyle = K.hex(5); g.fillRect(1, y - 1, 178, 1); } }
+  // o.more: [[word, start], ...] single moments, for whoever does not want to play up to them
+  function more(o) { return o.more && o.more.length; }
+  function yy(g, o, y) { var h = S.bottom - 44 - (more(o) ? 38 : 0) - y, w, i;
+    if (more(o)) { w = 172 / o.more.length; R.Font.draw(g, 'OR JUMP TO', 90, S.bottom - 76, 8, C2); for (i = 0; i < o.more.length; i++) R.UI.button(g, Math.round(5 + i * w), S.bottom - 65, Math.round(w - 3), 22, o.more[i][0], { pressed: S.press === 'm' + i }); }
+    if (h > 40 && D.pic(g, o.id, 1, y, 178, h, o.up)) { g.fillStyle = K.hex(5); g.fillRect(1, y - 1, 178, 1); } }
   function card(g, o) {
     var k = KIND[o.kind], hex = K.hex, y = S.top + 10, w;
     R.Font.draw(g, o.name, 8, y, 23, { scale: R.Font.width(o.name) * 2 > 166 ? 1 : 2 }); y += 24; w = R.Font.width(k[0]); g.fillStyle = hex(k[1]); g.fillRect(8, y - 2, w + 6, 11); R.Font.draw(g, k[0], 11, y, 1); y += 18;
