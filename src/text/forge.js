@@ -118,7 +118,6 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
-    slipSays: function (k, lies, n) { return SLIPS[k].toUpperCase() + (lies ? ': IT LIED ' + lies + ' OF ' + n : ': NO LIE IN ' + n); },
     // the seventh fight: it means one thing
     slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS STANCE IS A LIE'; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },

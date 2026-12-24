@@ -101,7 +101,6 @@
     if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }      // the six endings: no stance, so no sign to weigh
     if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }       // it means one thing, and the screen says it only while it shows: said at any other time, it was read as a warning
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
-    else if (k && p.sealed.habit && s.n[k][1]) { q.text = T.slipSays(k, s.n[k][0], s.n[k][1]); q.life = 1e6; q.col = s.n[k][0] ? 19 : 28; }      // in the wake, where the lie is the whole question: its record, while you choose
     else if (k && s.n[k][1] > 0) { q.text = T.slipOf(k, s.n[k][0], s.n[k][1]); q.col = s.n[k][0] * 2 > s.n[k][1] ? 19 : 28; q.life = 1e6; }      // what it has meant so far, said before you choose
     else q.life = Math.min(q.life, 0.6);
     q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
@@ -110,8 +109,8 @@
   function slipEnd(S, run) {
     var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
     q.open = false;
-    if (S.duel.n === 7 || q.life > 1e3) q.life = Math.min(q.life, 0.3);
-    if (S.duel.n === 7) return;
+    if (S.duel.n === 7) { q.life = Math.min(q.life, 0.3); return; }
+    q.life = Math.min(q.life, 0.3);
     if (!c || !q.n || c[1] === q.n[1]) return;
     q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
   }

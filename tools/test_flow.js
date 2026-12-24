@@ -917,7 +917,7 @@ function session(o) {
       if (ended >= o.runs) break;
       if (!mon.runKey && rng.chance(0.15)) clock.ms += 86.4e6 * (1 + rng.int(9));   // come back days later
     }
-    if (runFrames > 60000) { fail('run did not terminate within 60000 frames (' + bot.style + ') @' + page.E.sceneName); break; }
+    if (runFrames > 60000) { fail('run did not terminate within 60000 frames (' + bot.style + ') @' + page.E.sceneName + ' ' + stuckAt(page)); break; }
     // reload injection
     if (reloadP > 0 && runReloads < 14) {
       const c = category();
@@ -969,6 +969,11 @@ const total = { runs: 0, frames: 0, reloads: 0, kinds: {}, count: null, views: {
 function addCount(c) {
   if (!total.count) { total.count = Object.assign({}, c); return; }
   for (const k in c) total.count[k] += c[k];
+}
+// Where a run stands that never ended: enough to find it again.
+function stuckAt(page) {
+  const r = page.R.Game.run, d = r && r.duel; if (!d) return '';
+  return JSON.stringify({ n: r.duelN, form: r.form7 && r.form7.join(''), phase: r.phase, turn: d.turn, over: d.over, p: d.p.hp, r: d.r.hp, pending: !!r.pending, altar: d.altar, trial: d.trial });
 }
 function soak() {
   const per = Math.max(1, Math.round(RUNS / 10)), only = process.env.FLOW_ONLY;

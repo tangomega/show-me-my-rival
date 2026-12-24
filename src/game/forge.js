@@ -395,8 +395,8 @@
     if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;             // a pure route has signs of its own, or none
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
     var o = slipOdds(run, duel);
-    if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;                                   // never two lies in a row without it
     if (sealed.habit && sealed.honest === false && !lied(sealed)) return null;
+    if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;                                   // never two lies in a row without it
     if (x < (lied(sealed) ? o.lie : o.truth)) return s.a;
     return duel.n !== 7 && y < SLIP.IDLE ? s.b : null;       // in the seventh fight it has one sign, and that one counts
   }

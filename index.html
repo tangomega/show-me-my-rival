@@ -21297,7 +21297,6 @@ goalNew: 'Challenge: ', goalOld: 'Challenge: ', challenge: 'CHALLENGE', oneMore:
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
 signName: function (k) { return SLIPS[k].toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
-slipSays: function (k, lies, n) { return SLIPS[k].toUpperCase() + (lies ? ': IT LIED ' + lies + ' OF ' + n : ': NO LIE IN ' + n); },
 slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS STANCE IS A LIE'; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
 slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
@@ -25211,8 +25210,8 @@ if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed
 if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;
 var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
 var o = slipOdds(run, duel);
-if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;
 if (sealed.habit && sealed.honest === false && !lied(sealed)) return null;
+if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;
 if (x < (lied(sealed) ? o.lie : o.truth)) return s.a;
 return duel.n !== 7 && y < SLIP.IDLE ? s.b : null;
 }
@@ -29488,7 +29487,6 @@ q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
 if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }
 if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }
 else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
-else if (k && p.sealed.habit && s.n[k][1]) { q.text = T.slipSays(k, s.n[k][0], s.n[k][1]); q.life = 1e6; q.col = s.n[k][0] ? 19 : 28; }
 else if (k && s.n[k][1] > 0) { q.text = T.slipOf(k, s.n[k][0], s.n[k][1]); q.col = s.n[k][0] * 2 > s.n[k][1] ? 19 : 28; q.life = 1e6; }
 else q.life = Math.min(q.life, 0.6);
 q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
@@ -29496,8 +29494,8 @@ q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
 function slipEnd(S, run) {
 var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
 q.open = false;
-if (S.duel.n === 7 || q.life > 1e3) q.life = Math.min(q.life, 0.3);
-if (S.duel.n === 7) return;
+if (S.duel.n === 7) { q.life = Math.min(q.life, 0.3); return; }
+q.life = Math.min(q.life, 0.3);
 if (!c || !q.n || c[1] === q.n[1]) return;
 q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
 }
@@ -29800,7 +29798,7 @@ R.Font.draw(g, can ? NAME[m] : 'TOO MUCH', x + 28, y + L.btnH - 12, can ? 23 : 5
 g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, o.n ? 31 : 41);
 if (!o.n) R.Font.draw(g, o.by === 'p' ? 'THE BELL HIT IT: ONE BREATH LESS' : 'THE BELL HIT YOU: ONE BREATH LESS', 90, L.arenaY + 33, o.by === 'p' ? 28 : 19, C2);
 R.Font.draw(g, o.can.length > 1 ? 'PUSH HARDER THAN IT DOES' : 'YOU HAVE ONE BREATH TO GIVE', 90, L.arenaY + 3, 23, C2);
-R.Font.draw(g, 'WHO PUSHES LESS TAKES ' + o.hit + (o.hit >= o.php ? ' AND YOU DIE' : ''), 90, L.arenaY + 13, o.hit >= o.php ? 19 : 21, C2);
+R.Font.draw(g, o.hit >= o.php ? 'PUSH LESS AND YOU DIE' : 'WHO PUSHES LESS TAKES ' + o.hit, 90, L.arenaY + 13, o.hit >= o.php ? 19 : 21, C2);
 p = AMT[S.tell]; R.Font.draw(g, 'IT SHOWS A PUSH OF ' + p + '. TRUE ' + ask_.n + ' IN 10', 90, L.arenaY + 23, 9, C2);
 }
 function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (said && (said.t -= dt) <= 0) said = null; }
