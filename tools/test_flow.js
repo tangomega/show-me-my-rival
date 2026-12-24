@@ -94,7 +94,7 @@ function mulberry(seed) {
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pal7.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
 const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -477,7 +477,7 @@ function makePage(store, view, opt) {
 // Pure-module oracle (never touched by a page): used to predict what one beginTurn does to a saved duel.
 const oracle = (function () {
   const ctx = vm.createContext({});
-  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
+  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
   const R = vm.runInContext('RIVAL', ctx);
   return { R, json: vm.runInContext('(function (s) { return JSON.parse(s); })', ctx) };
 })();
@@ -708,7 +708,7 @@ function makeMonitor(store) {
       if (d) {
         const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0) + (d.p.boons.indexOf('vow_G') >= 0 ? R.Karma.TUNE.REST7 : 0) + (d.altar.soul === 'S' ? R.Karma.TUNE.FELL : 0) + (R.Run.phaseCount(run) === 5 ? R.Karma.TUNE.MIX_REST[run.phase] : 0);
         mon.phase2Hp = d.p.hp;
-        ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ' of ' + (run.form7 || []).join('') + ', expected +' + heal + ', ended ' + JSON.stringify(run.fin7) + ', vow ' + R.Forge.vow(run) + ', boons ' + d.p.boons.join(' ') + ')');
+        ok(d.p.hp === Math.min(d.p.maxHp, Math.max(d.altar.soul ? 0 : R.Altar.TUNE.LOW, Math.max(1, mon.lastDuelHp) + heal)), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ' of ' + (run.form7 || []).join('') + ', expected +' + heal + ', ended ' + JSON.stringify(run.fin7) + ', vow ' + R.Forge.vow(run) + ', boons ' + d.p.boons.join(' ') + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
       }
     }

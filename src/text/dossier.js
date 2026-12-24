@@ -634,6 +634,7 @@
     learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
     edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
     habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way twice, and it stops." },
+    lesson: { name: "WHAT IT KEPT", line: "It waits for a habit of your last fight here: that wins nothing. Win twice another way." },
     hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
     hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
     hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint strains it by 2 more." },
@@ -757,6 +758,11 @@
     seventh_habit_r: "AFTER ITS HIT: IT {move}",
     seventh_habit_p: "AFTER YOUR HIT: IT {move}",
     seventh_habit_drop: "IT WILL NOT DO THAT AGAIN",
+    // what it kept of the last seventh fight: it waits for a move this very turn, that move was played, it has given up on it
+    seventh_lesson_waits: "WIN WITHOUT YOUR {move}",
+    seventh_lesson_hit: "IT KEPT THIS ONE",
+    seventh_lesson_less: "IT IS LESS SURE",
+    seventh_lesson_drop: "IT FORGETS IT",
     seventh_hold_clash: "A CLASH CANNOT BREAK IT",
     seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
     // the toll: the count, the exchange on 0, a clash that holds it

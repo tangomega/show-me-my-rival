@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
+  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -109,11 +109,12 @@ const RULE_CARDS = {
 // and after the resolve). Those in R.Run.COUNTED go nowhere: the buttons' numbers say them. The anchor below fails if the
 // scene's card call sites change.
 function shownAt(row, D) {
-  return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card), D.act === 6 ? ['strings'] : [], D.fives ? ['five_S', 'five_G', 'five_F'] : []).filter(id => own(R.Text.rules, id)) : [];
+  return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card), D.act === 6 ? ['strings'] : [], D.fives ? ['five_S', 'five_G', 'five_F'] : [], D.act === 1 || D.act === 8 ? ['lesson'] : []).filter(id => own(R.Text.rules, id)) : [];
 }
 // Every line in src/ (outside src/text) that shows or reads rule cards, comments stripped. Matched by text.
 const CARD_SITES = [
   "scenes/_altar.js: cards(['five_' + k]); read();",
+  "scenes/_altar.js: if (run.lesson7 && kept && run.lesson7 !== '-') cards(['lesson']);",
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: cards(S.form.cards);',
@@ -482,7 +483,7 @@ const SCREENS = [
     reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 3, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
     order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
-      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
+      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
     reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 4, tell: 2, top: 1, two: 1 },      // whole: stored, and R.Altar.mind (what he expects, in the finale: the bars over the buttons); top: by the Ledger; shown, the third: put out by his eye or his glass (R.Things7), before it is saved
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', '.tell(sealed.shown', 'S.input = true;'] }

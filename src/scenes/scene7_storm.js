@@ -284,13 +284,43 @@
 
     function* clash(i) { thaw(); yield* side2.clash[i](); K.wheel.mute = true; FREEZE[i](first); }
 
-    function* out(i, c) { thaw(); cp(); yield* side2.out[i](c); yield* end(); }
+    function* out(i, c) { thaw(); cp(); yield* side2.out[i](c.dead ? { fall: function () {}, dead: true } : c); if (c.dead) yield* doom(c); yield* end(); }
 
     function* lose(i, rm, c) { thaw(); cr(); c.fall(); top(V); K.wheel.mute = false; yield* side2.lose[i][rm](c, rm); yield* end(); }
 
     var side2 = R.Storm7b({ st: st, K: K, P: P, V: V, cam: cam, X: X, put: put, look: look, raise: raise, at: at, top: top, cp: cp, cr: cr, touch: touch, meet: meet, land: land, tide: tide, sea: function () { return sea; }, d: function () { return d; } });
     st.tick = tick;
-    return { open: open, freeze: freeze, win: win, clash: clash, out: out, lose: lose, side: function (q) { if (q) { d = q; sided = true; } return d; } };
+    // ================================================================ lightning
+    // A crooked line out of the sky to (x, y), w thick, and what it lights. Drawn in whole pixels (draw), it stands for a moment and goes in two blinks
+    var lit = [];
+    function flash(x, y, w) {
+      var k, p = [], n = 9, s = x > (cam.hold === null ? x : cam.hold) ? -1 : 1, q = { t: st.clock, w: w, p: p, b: [] }; for (k = 0; k <= n; k++) p.push([x + s * (1 - k / n) * 40 + (k === n ? 0 : ((k * 53 + w * 17 + lit.length * 29) % 37) - 18), -190 + (y + 190) * k / n]);
+      for (k = 2; k < n - 1; k += 2) q.b.push([p[k], [p[k][0] + (k & 2 ? 13 : -15), p[k][1] + 15], [p[k][0] + (k & 2 ? 19 : -31), p[k][1] + 34]]);
+      lit.push(q); if (lit.length > 5) lit.shift(); st.opts.flash = 1; K.sfx('thunder', 0.8, 1); K.spark(x, y, 12, -PI / 2, 3, 200, 23, 28); K.kick(0, 3 * w);
+    }
+    function path(g, p, w, c, ox, fy) { var k, i, n, a, b; g.fillStyle = R.Pal.hex[c]; for (k = 1; k < p.length; k++) { a = p[k - 1]; b = p[k]; n = Math.max(1, Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])))); for (i = 0; i <= n; i++) g.fillRect(Math.round(a[0] + (b[0] - a[0]) * i / n - ox - w / 2), Math.round(fy + a[1] + (b[1] - a[1]) * i / n), w, 2); } }
+    function draw(g, ox, fy) {
+      var k, q, t; for (k = 0; k < lit.length; k++) { q = lit[k]; t = st.clock - q.t; if (t < 0 || t > 0.42 || t > 0.2 && t < 0.25 || t > 0.31 && t < 0.35) continue;
+        if (t < 0.31) { q.b.forEach(function (b) { path(g, b, 3, 28, ox, fy); path(g, b, 1, 23, ox, fy); }); path(g, q.p, q.w + 4, 28, ox, fy); } path(g, q.p, t < 0.31 ? q.w + 1 : 1, 23, ox, fy); }
+    }
+    // The second tie in a row: two blades locked over a wet roof, and neither lets go. A scene for R.Stage's exchange
+    function* bolt(c) {
+      var m = (P.x + V.x) / 2, s = V.x < P.x ? -1 : 1, b = K.bounds, k; m = Math.max(b[0] + 80, Math.min(b[1] - 80, m)); cam.hold = m; cam.fast = 8; K.play(P, 'dash'); K.play(V, 'dash'); P.trail = V.trail = 0.2; K.go(P, m - s * 21, 0.14, K.eIn); K.go(V, m + s * 21, 0.14, K.eIn); yield 0.14;
+      P.flip = s < 0; V.flip = s > 0; K.play(P, 'lock', 0.08); K.play(V, 'lock', 0.08); meet(1.2, -36, m); yield 0.12; cam.zf = 1.3; K.hit.hush(0.6, 0.9);
+      for (k = 0; k < 7; k++) { K.spark(m, -40 - k * 3, 3, -PI / 2, 1.6, 90 + k * 20, 28, 23); K.go(P, m - s * (21 - (k & 1)), 0.05); K.go(V, m + s * (21 - (k & 1 ^ 1)), 0.05); if (k & 1) K.sfx('tick', 0.8 + k * 0.12, 0.6); yield 0.07; }      // the hair stands up on both of them. They look up
+      flash(m, -48, 3); yield 0.03; K.silhouette(7); K.hold(0.14); cam.zf = 0; P.white = V.white = 90; P.hurt = V.hurt = 0.14; K.hit.peak('burst'); K.shake(6); K.kick(0, 8); K.ring(m, -40, 90, 1, 0.34, 23, 5); K.ring(m, 0, 70, 0.24, 0.4, 28, 4); c.done = true; if (c.o.hit) c.o.hit(); yield 0.05;
+      K.play(P, 'flung'); K.play(V, 'flung'); P.trail = V.trail = 0.5; K.hop(P, m - s * 70, 34, 0.4, 0); K.hop(V, m + s * 70, 28, 0.36, 0); flash(m, 0, 2); K.hit.slabs(m, 1, 1.2); K.hit.slabs(m, -1, 1.2); K.hit.gash(m, s, 60); yield 0.36;
+      V.airborne = false; V.y = 0; K.play(V, 'crouchland', undefined, 1); K.hit.dust(V.x, s, 0.9); yield 0.04; P.airborne = false; P.y = 0; K.play(P, 'crouchland', undefined, 1); K.hit.dust(P.x, -s, 0.7); K.sfx('land', 0.7, 1); for (k = 0; k < 3; k++) { K.puff(m + (k - 1) * 12, (k - 1) * 40, true); yield 0.12; } cam.hold = null;
+    }
+    // It ends him, and it was held all this time: the sky takes it out of your hands
+    function* doom(c) {
+      var x = V.x, k; K.play(V, 'kneel', 0.3); cam.hold = (P.x + V.x) / 2; cam.fast = 4; cam.zf = 1.35; K.hit.hush(1.1, 0.95); K.sfx('silence', 1); K.play(P, 'sheathe', 0.7); yield 0.62; K.sfx('tick', 0.6, 1); K.spark(x, -58, 4, -PI / 2, 1.5, 80, 28, 23); yield 0.16;
+      for (k = 0; k < 3; k++) { flash(x + [16, -12, 0][k], [-4, -10, -26][k], 1 + k); K.shake(2 + k); if (k < 2) { K.hit.slabs(x + [16, -12][k], k ? -1 : 1, 0.7); yield [0.13, 0.09][k]; } }
+      K.silhouette(10); K.hold(0.24); V.white = 120; K.hit.peak('burst'); cam.zf = 0; K.shake(8); K.kick(0, 12, d * 4); K.punch(0.3); K.ring(x, -26, 120, 1, 0.4, 23, 6); K.ring(x, 0, 110, 0.24, 0.5, 28, 6); c.fall(); yield 0.06;
+      K.play(V, 'launch', 0.2); K.hop(V, x, 46, 0.5, 0); V.trail = 0.4; K.hit.gash(x, d, 110); touch(-30, 90); tide(26, 5); yield 0.24; flash(x, V.y - 20, 2); V.white = 60; yield 0.26; V.airborne = false; V.y = 0; K.play(V, 'slam', 0.6, 1, 4); K.hit.slabs(x, 1, 1.6); K.hit.slabs(x, -1, 1.6); K.hit.dust(x, undefined, 1.4); K.shake(6); K.kick(0, 9); K.sfx('final_blow', 0.7, 1); K.sfx('splash', 0.5, 1); yield 0.55;
+      tide(0, 3); K.play(V, 'kneel', 0.5); yield 0.5; cam.hold = null;
+    }
+    return { open: open, bolt: bolt, draw: draw, freeze: freeze, win: win, clash: clash, out: out, lose: lose, side: function (q) { if (q) { d = q; sided = true; } return d; } };
   }
   R.Storm7 = { create: create };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -186,7 +186,7 @@ R.Run.defaultMeta() -> meta
 R.Run.repairMeta(meta) -> meta                        // in place
 R.Run.relics(meta) -> boon[]                          // unlocked starting relics
 R.Run.pool(meta, side) -> boon[]                      // draftable boons for that side
-R.Run.create(meta, { seed, relicId|null, now, carry, anyBoss, law, memory7, form, wheel, lead }) -> run
+R.Run.create(meta, { seed, relicId|null, now, carry, anyBoss, law, memory7, lesson, form, wheel, lead }) -> run
   // carry: the blow this run starts with (default meta.forge.carry). The rest is for the sim and tests and is read only with
   // anyBoss: true. law, memory7: the seventh fight's law and remembered ending. form: [1, A, B, 4], its movements. wheel: its
   // six blades. lead: how it opens, 'S'|'G'|'F'|'even' (R.Run.LEADS)
@@ -280,6 +280,7 @@ R.Forge.manner(run) -> temper|null                    // how it fights in this f
 R.Forge.armManner(fighter, run)                       // gives it manner_<temper>
 R.Forge.mannerSign(run) -> string|null                // the manner with the habit it knows: say it again when this changes
 R.Forge.mannerHonesty(run) -> 0|0.06                  // added to the honesty of the fight by R.Run.cfg
+R.Lesson7.learn(run.lean7) -> id|'-'|null             // meta.altar.lesson after a seventh fight; run.lesson7 in the next run (SEVENTH.md, What it kept)
 R.Forge.habitOf(run) -> { a, b }|null                 // your commonest two moves in a row
 R.Forge.ghostFrom(meta) / ghostOf(run) -> { key, scars, won }|null      // to stamp on a new run (meta.forge.wait before last) / only in fight 4
 R.Forge.stale(run) -> blow|null                       // the blow that would earn nothing now

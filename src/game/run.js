@@ -128,7 +128,7 @@
       // The seventh fight. law: how many laws are earned (R.Altar.LAWS, in order). last: the law of the last one fought.
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
       // pair: its two middle movements (ids, ascending). pair2: those of the one before.
-      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null, 4: null }, end: null, seen: 0, pair: null, pair2: null, open: null },
+      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null, 4: null }, end: null, seen: 0, pair: null, pair2: null, open: null, lesson: null },
       forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
     };
@@ -180,6 +180,8 @@
     // What this run's seventh fight is made of (missing on a run from before it had acts).
     run.law = lawOr(run.law, R.Altar.LAWS[0].id);
     run.memory7 = moveOr(run.memory7);
+    run.lesson7 = R.Lesson7.kept(run.lesson7);
+    if (!isObj(run.lean7)) run.lean7 = {};
     run.swap = run.memory7 === 'F';
     run.shut7 = finsOf(run.shut7);
     run.fin7 = finsOf(run.fin7);
@@ -233,6 +235,7 @@
     al.last = lawOr(al.last, null);
     al.fin = finsOf(al.fin);
     al.end = moveOr(al.end);
+    al.lesson = R.Lesson7.kept(al.lesson);
     al.seen = Math.max(0, Math.floor(num(al.seen, 0)));
     al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
     al.open = OPENINGS.indexOf(al.open) >= 0 ? al.open : al.seen > 0 ? 1 : null;      // before the six there was only the altar
@@ -323,6 +326,8 @@
     for (li = 0; li < al.law; li++) if (al.law === 1 || R.Altar.LAWS[li].id !== al.last) laws.push(R.Altar.LAWS[li].id);
     run.law = o.anyBoss && lawOr(o.law, null) ? o.law : laws[R.RNG.create((seed ^ 0x2545f491) >>> 0).int(laws.length)];
     run.memory7 = o.anyBoss && o.memory7 !== undefined ? moveOr(o.memory7) : al.end;
+    run.lesson7 = o.anyBoss ? R.Lesson7.kept(o.lesson) : al.lesson;      // the one pattern it kept of the last seventh fight ('-': it found none)
+    run.lean7 = {};                            // what you lean on in this one
     run.swap = run.memory7 === 'F';            // he waits in your body: act I has you in his
     run.after = R.Forge.after(meta);
     run.stain7 = R.Forge.stained(meta) ? R.Karma.TUNE.STAIN : 0;
@@ -605,7 +610,7 @@
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
       run.lent7 = 0;
-      altar = R.Altar.make({ act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
+      altar = R.Altar.make({ act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
       vowed(p, run);
     }
     var kept = R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
@@ -683,6 +688,7 @@
     if (fin === 'G') { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
     if (!rebuild && p.boons.indexOf('vow_G') >= 0 && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
     if (!rebuild && phaseCount(run) === 5) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
+    if (!rebuild && !soul7(run) && p.hp < Math.min(T.LOW, p.maxHp)) { healed += Math.min(T.LOW, p.maxHp) - p.hp; p.hp = Math.min(T.LOW, p.maxHp); }
     if (!rebuild && oa && oa.soul === 'S') { healed = Math.min(R.Karma.TUNE.FELL, p.maxHp - p.hp); p.hp += healed; }
     r = rivalFighter(run, D);
     if (fin === 'S') r.hp = Math.max(1, r.hp - T.CUT_HP);
@@ -698,7 +704,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
@@ -728,6 +734,10 @@
     R.Forge.note(run, result, sealed);
     if (sealed && d) sig.slip = R.Forge.noteSlip(run, d, result.turn, sealed);
     if (sealed && d && d.n === 7 && d.altar && !d.altar.soul && sealed.shown !== false && sealed.tell) d.altar.hid = sealed.honest === false && !sig.slip;      // a lie without its sign: the next one has it
+    if (sealed && d && d.n === 7 && d.altar && !d.altar.soul && !result.play && !result.six && (result.beat === null || result.beat === undefined)) {
+      if (!isObj(run.lean7)) run.lean7 = {};
+      R.Lesson7.note(run.lean7, result, d.r.moves.length > 1 ? d.r.moves[d.r.moves.length - 2] : null, sealed.shown !== false ? sealed.tell : null);
+    }
     if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 
     if (result.clash) s.clashes++;
@@ -1175,6 +1185,7 @@
       al.last = lawOr(run.law, al.last);
       if (formOr(run.form7)) { al.open = run.form7[0]; al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
       for (fk = 1; fk <= 4; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
+      if (!soul7(run)) al.lesson = R.Lesson7.learn(run.lean7) || al.lesson;       // won or lost, it takes one thing of yours along
       if (won) {
         al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
         if (al.law < R.Altar.LAWS.length) { al.law++; law = R.Altar.LAWS[al.law - 1].id; al.hi = Math.max(hiOf(al.hi), al.law); }
