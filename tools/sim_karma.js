@@ -74,14 +74,14 @@ function choose(d, tell, p, rng, noisy) {
 const DEEP = R.Hunt7.TUNE.MOST.map(n => n - 0.3), HS = 24, HP = 34;
 let solved = null;
 function solve() {
-  const H = R.Hunt7.TUNE, W = K.TUNE.WIND.S, at = Math.ceil(HS * K.TUNE.TURN), wv = H.WARY.length, V = [null, new Float64Array(5 * (HP + 1) * (HS + 1) * wv), new Float64Array(5 * (HP + 1) * (HS + 1) * wv)], ix = (g, p, r, c) => ((g * (HP + 1) + p) * (HS + 1) + r) * wv + c;
+  const H = R.Hunt7.TUNE, W = 0, at = Math.ceil(HS * K.TUNE.TURN), wv = H.WARY.length, V = [null, new Float64Array(5 * (HP + 1) * (HS + 1) * wv), new Float64Array(5 * (HP + 1) * (HS + 1) * wv)], ix = (g, p, r, c) => ((g * (HP + 1) + p) * (HS + 1) + r) * wv + c;
   const next = (st, g, p, r, c, m, y) => {                                              // what is worth what after this exchange
     const half = r <= at, step = half && st === 1 ? H.RUN : 1, max = half && st === 2 ? H.WALL : H.MAX, w = m === y ? 0 : R.BEATS[m] === y ? 1 : -1, nr = g <= H.NEAR; let q = Math.max(0, g - step);
-    if (w > 0 && m !== 'S') { q = m === 'F' ? max : Math.min(max, g + H.AWAY); c = 0; }
+    if (w > 0 && m !== 'S') { q = m === 'F' ? max : Math.min(max, g + H.AWAY); c = Math.max(0, c - H.FADE); }
     else if (w > 0) {
       const d = DEEP[nr ? 1 : 0], lo = Math.floor(d), one = n => { const s = r - n; if (s <= 0) return st === 2 ? 1 : V[2][ix(H.START, p, HS, 0)]; const t = !half && s <= at; return V[st][ix(t && st === 2 ? Math.min(q, H.WALL) : q, t ? Math.min(HP, p + W) : p, s, Math.min(wv - 1, c + 1))]; };
       return (1 - d + lo) * one(lo) + (d - lo) * one(lo + 1);
-    } else if (w < 0 ? nr : g === 0) { p -= H.BEATING[st]; if (p <= 0) return 0; q = H.AFTER; }
+    } else if (w < 0 ? nr : g === 0) { p -= H.BEATING[st]; if (p <= 0) return 0; q = H.AFTER; } else if (w < 0 && m === 'S') q = 0;
     return V[st][ix(q, p, r, c)];
   };
   const odds7 = (st, g, c, no, tell) => { const p = {}; if (tell) M.forEach(m => { p[m] = m === tell ? H.TRUE[g] : (1 - H.TRUE[g]) / 2; }); else { const v = R.Hunt7.view({ altar: { hunt: { stage: st, gap: g, max: 4, step: 1, no, struck: c, caught: 0, order: null } } }); M.forEach(m => { p[m] = m === no ? 0 : m === v.likely ? v.often : 1 - v.often; }); } return p; };

@@ -5,7 +5,7 @@
 //   a Strike you win    hurts him, deeper with him at your back, and he keeps coming
 //   a Guard you win     does no damage, and gets you some steps away
 //   a Feint you win     does no damage, and gets you as far away as one can be
-//   a tie, or a loss    he comes nearer. Away from him that is all: nothing touches you
+//   a tie, or a loss    he comes nearer. Away from him that is all: nothing touches you. Only a Strike that he Guards brings him to you at once
 //   a loss at your back he has you. That is the only way he ever hits you in a hunt, and it is not a hit but a beating (R.Beat7), after which he waits two steps from
 //                       where you lie. With no step left between you a tie is a beating, too, and the screen says so
 // Far away he shows a stance, and says how often it is true: the farther, the truer. At your back there is no stance any more, but his shadow is there before him, and it
@@ -14,7 +14,7 @@
 // it is the shadow that gives way.
 // The turn of stage 1: he takes two steps. Stage 2: he expects your Strike. Each one you land makes him Guard more often at your back; get away, and he has forgotten it. Its turn: no more road.
 //
-// State: duel.altar.hunt = { gap, max, step: how many he takes, no: the move the shadow rules out, struck: Strikes landed since you last got away, caught: beatings so far, order: which
+// State: duel.altar.hunt = { gap, max, step: how many he takes, no: the move the shadow rules out, struck: the Strikes he remembers, caught: beatings so far, order: which
 // beating comes when (mixed by the caller's dice at the first seal; none comes again before all have been) }. Plain data, saved with the duel. Only a run with run.hunt7 has it.
 (function (R) {
   'use strict';
@@ -24,11 +24,12 @@
     HIT: [4, 6], MOST: [7, 8],            // what a won Strike gains, and never more than this, whatever cards you carry: [away from him, at your back]
     TRUE: [0, 0, 0.4, 0.5, 0.7],          // how often his stance is true, by the steps between you; the screen says the same number
     AWAY: 2,                              // the steps that a won Guard gets you away
-    BEATING: [0, 12, 13],                 // what it costs to be caught, by stage
+    BEATING: [0, 10, 12],                 // what it costs to be caught, by stage
     BEATS: 4,                             // how many beatings there are (scene7_beat.js)
     KNOWS: 0.6,                           // how often he plays the likelier one at your back
     WARY: [0.4, 0.5, 0.6, 0.7, 0.8],      // stage 2: how often it is a Guard, by the Strikes you have landed since you last got away
     BORN: 6,                              // stage 2 begins with the six Strikes that ended the six before him
+    FADE: 2,                              // and each time you get away he forgets so many
     SURE: 2,                              // and from so many on his shadow never rules the Guard out
     AFTER: 2,                             // where he stands when you get up from a beating: it is no way out
     RUN: 2, WALL: 3                       // after the turn: of stage 1 he takes two steps, of stage 2 you can never be more than three away
@@ -94,13 +95,14 @@
     if (m !== 'S') clean(duel, res, 'r');                        // only a Strike hurts him
     duel.p.status.bleed = duel.r.status.bleed = 0; h.no = null;
     if (duel.over) return;
-    if (m === 'S') h.struck++; else if (away) h.struck = 0;
+    if (m === 'S') h.struck++; else if (away) h.struck = Math.max(0, h.struck - T.FADE);
     if (w === 'r' ? from <= T.NEAR : !w && from === 0) {
       n = Math.min(T.BEATING[h.stage], duel.p.hp); duel.p.hp -= n; duel.tally.lostP += n; res.dmgP += n; ev.push({ t: 'dmg', side: 'p', n: n, by: 'caught' }); ev.push({ t: 'caught', n: n, beat: h.order ? h.order[h.caught % h.order.length] : h.caught % T.BEATS }); h.caught++;
       if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); return; }
       h.gap = T.AFTER; ev.push({ t: 'steps', from: from, away: h.gap, to: h.gap }); return;
     }
-    to = lands(h, m); h.gap = to; ev.push({ t: 'steps', from: from, away: away ? to + 1 : from, to: to });      // away: where he stands before he takes his step
+    to = w === 'r' && res.pm === 'S' ? 0 : lands(h, m); h.gap = to;      // he has caught your Strike on his blade: he is on you
+    ev.push({ t: 'steps', from: from, away: away ? to + 1 : from, to: to });      // away: where he stands before he takes his step
   }
   function turn(duel) { var h = of(duel); if (h.stage === 1) h.step = T.RUN; else { h.max = T.WALL; h.gap = Math.min(h.gap, h.max); } }
   function whole(n, a, b) { return n >= a && n <= b && n === Math.floor(n); }
