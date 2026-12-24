@@ -6654,7 +6654,7 @@ var HEAD = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\npr
 var FS_MASK = HEAD + 'uniform sampler2D A;uniform vec2 d;void main(){float s=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)s+=texture2D(A,v+d*(vec2(float(i),float(j))-1.5)).a;gl_FragColor=vec4(s/16.);}';
 var FS_TONE = HEAD + 'uniform sampler2D B;uniform float fy;float l(vec3 c){return dot(c,vec3(.35,.5,.15));}vec3 at(int i,int j,float z){return texture2D(B,vec2((float(i)+.5+.3*float(j))/6.2,(z+(float(j)+.5)/4.)/3.*fy)).rgb;}' +
 'void main(){float z=floor(v.y*3.),k=floor(v.x*4.),n=0.,b=0.;vec3 m=vec3(0.),lo=m,hi=m,c,o=m;for(int j=0;j<4;j++)for(int i=0;i<6;i++)m+=at(i,j,z);m/=24.;' +
-'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:k<3.?hi:vec3(1.);n=9.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=distance(c,m);if(b<n){n=b;o=c;}}gl_FragColor=vec4(o,1.);}';
+'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:mix(m,hi,k<3.?.5:.8);n=9.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=distance(c,m)+3.*max(0.,l(c)-l(m)-.04);if(b<n){n=b;o=c;}}gl_FragColor=vec4(o,1.);}';
 var FS_MAIN = HEAD +
 'uniform sampler2D B,A,F,G,O,C,Y;uniform vec4 view;uniform vec3 size;uniform float roll,flip,t,dim,flat_,sat,con,haze,hazeY,otop,view2,floor_;' +
 'uniform vec3 drag,amb,body,sky,lift,gain;uniform float pop;uniform vec4 popP;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform float lq[' + NL + '];uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '];' +
@@ -6859,7 +6859,7 @@ if (v.flip) { ctx.save(); ctx.translate(0, y * 2 + h); ctx.scale(1, -1); }
 ctx.drawImage(c, 0, 0, W, V.h, x, y, w, h);
 if (v.flip) ctx.restore();
 }
-R.Lens7 = { D: D, grid: function (n) { GRID = n; }, plain: false, layers: layers, light: light, hush: hush, wave: wave, show: show, look: look, over: over, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, ms: slow, sw: S.sw }; } };
+R.Lens7 = { D: D, grid: function (n) { GRID = n; }, plain: false, layers: layers, light: light, hush: hush, wave: wave, show: show, look: look, over: over, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, ms: slow, sw: S.sw, sx: S.sx, sy: S.sy, sh: S.sh, roll: S.roll }; } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- art/look7.js ----
@@ -13617,6 +13617,7 @@ w = M.sin(v * 6.4 - K.own * 2.6 + 0.2) * 8 * M.min(1, v * 1.3) * (1.2 - 0.5 * v)
 }
 x = MX[N - 1] - MX[0]; a = (x > 0 ? 0 : M.min(1, -x / 24)) * 58 * RAD * M.max(0, 1 - M.abs(K.vx) / 220) * low; b = M.sin(a); a = M.cos(a);
 for (i = 1; i < N; i++) { x = MX[i] - MX[0]; y = MY[i] - MY[0]; MX[i] = MX[0] + x * a + y * b; MY[i] = MY[0] - x * b + y * a; }
+if (s < -0.01) for (i = 1; i < N; i++) { v = i / (N - 1); x = MX[i] - MX[0]; MX[i] = MX[0] + x - s * (M.abs(x) * 0.5 + 7 * M.sin(v * 2.4) + 5 * v - x); }      // locked in the air you are behind him: there it falls the other way, clear of your arms
 for (i = 0; i < N; i++) {
 v = i / (N - 1); a = i > 1 ? i - 2 : 0; b = i < N - 2 ? i + 2 : N - 1; dx = MX[b] - MX[a]; dy = MY[b] - MY[a]; l = M.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; w = sailW(v); th = dx > 0 ? -1 : 1;
 for (j = 0; j < SC; j++) {
@@ -13709,7 +13710,7 @@ kick: [                                              // once round, and the rags
 tweak: {
 tell_S: [NOGL, { gl: 0, h: [-1.6, 16.4], n: [-1, 28] }, { gl: 0, h: [-2.4, 17], n: [-4.4, 28.4], b: 1.8, a: [-9, 40], s: 170, o: [13, 32] }, { gl: 0, h: [-2.2, 17.4], n: [-3.8, 28.9], b: 1.7, a: [-8.2, 40.6], s: 163, o: [13.4, 31.4] }, { gl: 0, h: [-2.3, 17.2], n: [-4, 28.6], b: 1.8, a: [-8.4, 40.4], s: 165, o: [13.4, 31] }],
 tell_G: [NOGL, { gl: 0, h: [0, 10.6], n: [1.4, 21] }, { gl: 0, h: [-0.4, 8.8], n: [1.2, 19] }, { gl: 0, h: [-0.4, 9.2], n: [1.1, 19.6] }, { gl: 0, h: [-0.4, 9], n: [1.1, 19.3] }], tell_F: [NOGL, { gl: 0, h: [-2, 12.4], n: [-4.6, 22] }, { gl: 0, h: [-3.4, 10.2], n: [-7.6, 19], r: -9 }, { gl: 0, h: [-3, 10.6], n: [-6.8, 19.6], r: -8 }, { gl: 0, h: [-3.1, 10.4], n: [-7, 19.3], r: -8 }],
-bentback: [{ u: [-10, 0, -80, 1] }].concat(TAIL(4, [-52, 0, -48, 1])).map(function (p, i) { if (i) { p.a = [-17 - 0.1 * i, 16]; p.w = p.a; p.s = 268 + i % 3; } return p; }), airlock: [{ u: [60, 0, 80, 1] }].concat(TAIL(4, [105, 0, 88, 1])), undone: TAIL(4, [70, 0, 8, 1]),
+bentback: [{ u: [-10, 0, -80, 1] }].concat(TAIL(4, [-52, 0, -48, 1])).map(function (p, i) { if (i) { p.a = [-17 - 0.1 * i, 16]; p.w = p.a; p.s = 268 + i % 3; } return p; }), airlock: [{ u: [60, -1, 80, 1] }].concat(TAIL(4, [105, -1, 88, 1])), undone: TAIL(4, [70, 0, 8, 1]),
 bladeat: TAIL(5, [-30, 0, -112, 1]), wallclash: swim(2),
 taunt: [PL, PL, PL, PL, PL, PL, PL, PL, PL, PL, { w: [11, 22.6] }, { w: [9, 22.6] }],
 feint: [null, { u: [0, 0.5] }, { u: [0, 1] }, { u: [0, 1] }, { u: [0, 0] }, null]
@@ -15357,19 +15358,19 @@ function angOf(d) { return DIR[d & 3] + (d >> 2) * PI / 2; }
 var solidL = new Uint32Array(7), KI = { S: 0, G: 1, F: 2, B: 3 }, WY = 0;
 var HANG = {
 S: [['...22..', '...22..', '...22..', '.33333.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '.45556.', '.45556.', '.45556.', '.4556..', '45556..', '45556..', '4556...', '4556...', '456....', '46.....'],
-['..22..', '..22..', '.3333.', '..456.', '..456.', '..456.', '..456.', '..456.', '.4556.', '.4556.', '.456..', '4556..', '456...', '456...', '46....'],
+['..22..', '..22..', '333333', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '.456..', '.456..', '.456..', '.456..', '456...', '456...', '46....', '4.....'],
 ['..2..', '..2..', '.333.', '..55.', '..55.', '..55.', '.555.', '.55..', '555..', '55...']],
 G: [['...22...', '...22...', '...22...', '33333333', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.45556..', '.4556...', '.456....', '.46.....'],
-['..22..', '..22..', '333333', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.456..', '.46...'],
+['..22..', '..22..', '333333', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.456..', '.46...'],
 ['..2..', '..2..', '33333', '.555.', '.555.', '.555.', '.555.', '.555.', '.55..', '.5...']],
 F: [['...22...', '...22...', '...22...', '.33333..', '..4556..', '..4556..', '..45556.', '...45556', '...45556', '..45556.', '.45556..', '45556...', '45556...', '.45556..', '..45556.', '...45556', '...45556', '..45556.', '..4556..', '..456...', '..46....', '..4.....'],
-['..22..', '..22..', '.3333.', '.456..', '.4556.', '..4556', '..4556', '.4556.', '4556..', '4556..', '.4556.', '..4556', '..456.', '..46..'],
+['..22..', '..22..', '333333', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.456..', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.46...', '.4....'],
 ['..2..', '..2..', '.333.', '.55..', '..55.', '...55', '..55.', '.55..', '..55.', '..5..']],
 B: [['...22...', '...22...', '...22...', '..33333.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...45556', '....4556', '....4556', '6...4556', '66..4556', '56.45556', '4555556.', '.455556.', '..4444..'],
-['...22..', '...22..', '..3333.', '...456.', '...456.', '...456.', '...456.', '...4556', '....456', '6...456', '56.4556', '.45556.', '..444..'],
+['...22..', '...22..', '.333333', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '4..456.', '45.456.', '455556.', '.4556..'],
 ['...2.', '...2.', '..333', '...55', '...55', '...55', '5..55', '55.55', '.555.']]
 };
-var PLACE = [27, -8, 0, -22, -8, 1, -34, -14, 1, -19, -21, 2, -1, -24, 2, 16, -21, 2];
+var PLACE = [22, -8, 0, 11, -21, 1, -1, -24, 1, -13, -24, 1, -25, -21, 1, -37, -14, 1];
 function hang(q, lut, x, y, lim) {
 var j, i, r, l = q[0].length, c, n = q.length, a, b; x = M.round(x) - (l >> 1); y = M.round(y);
 for (j = -1; j <= n; j++) for (i = -1; i <= l; i++) {
@@ -15385,7 +15386,7 @@ HX = PLACE[a] + (PLACE[b] - PLACE[a]) * u; HY = PLACE[a + 1] + (PLACE[b + 1] - P
 }
 function wheel(g, wh, refl, ox, fy, solid, wy, frozenN, vis, top) {
 if (R.Engine && R.Art.fx7.bare === R.Engine.frame) return;      // the place has said, this very frame, that there is none (place7_8.js)
-var k, n, p, b, a, j = 0, jx = 0, s, u, w, dx, dy, lut, ki, off = refl ? wy : fy, x, y, side, flash = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 15 | 0) & 1), lost = wh.lost > 0, hush = !(wh.res > 0) && (!vis || since < 0.2 && beatW >= 0.6), t = R.Engine ? R.Engine.real : 0;      // while a blow is a shape not even the first sword is lit
+var k, n, p, b, a, far, j = 0, jx = 0, s, u, w, dx, dy, lut, ki, off = refl ? wy : fy, x, y, side, flash = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 15 | 0) & 1), lost = wh.lost > 0, hush = !(wh.res > 0) && (!vis || since < 0.2 && beatW >= 0.6), t = R.Engine ? R.Engine.real : 0;      // while a blow is a shape not even the first sword is lit
 open(g.canvas.height / 2, ox, off);
 if (st0) { side = wh.host ? st0.r.x - st0.p.x : st0.p.x - st0.r.x; if (M.abs(side) > 6) { side = side < 0 ? -1 : 1; if (t - wayT > 1) way = side; else if (t - wayT > 0.05) { way = side > way ? M.min(1, way + 0.4) : M.max(-1, way - 0.4); wayT = t; } if (t - wayT > 1) wayT = t; } }
 if (wh.fl > 0) { j = M.round(frozenN < 4 ? frozenN * wh.fl * 0.4 : wh.fl * 1.2); jx = M.round(wh.fd * j * 0.8); }
@@ -15393,20 +15394,20 @@ if (solid) solidL.fill(pack(solid));
 p = M.round((wh.rot - wh.sa * 3 / PI) * 5) / 5;                // a fifth of the way at a time
 for (n = 0; n < 6; n++) {                                      // from the far ones to the first
 k = ((M.round(p) + ORD[n]) % 6 + 6) % 6; b = wh.bl[k]; if (b.m === 1) continue;
-ki = KI[wh.spokes[k]] || 0; s = placeOf(k - p); a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
+ki = KI[wh.spokes[k]] || 0; s = placeOf(k - p); u = k - p; far = u - M.floor(u / 6) * 6 > 1.5; a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
 dx = wh.x + HX * way - wh.x - M.cos(a) * 11; dy = HY - M.sin(a) * 11;      // the stage thinks of a wheel of eleven units: this is what lies between its place and ours
 w = b.m === 0 ? 1 : b.m === 2 || b.m === 6 ? 0 : b.m === 5 ? 1 - cl(b.t * 5) : (u = cl(b.t / (b.T || 1)), b.m === 3 ? u : 1 - u);
 x = M.round(X(b.x + dx * w)); y = M.round(Y(b.y + dy * w));
 if (!b.m && b.home > 0.9 && !wh.spin) { x = M.round(X(wh.x)) + M.round(HX * way); y = M.round(Y(wh.y)) + M.round(HY) + (s < 2 && M.sin(clk * 1.6 + k * 1.9) > 0.3 ? 1 : 0); }
 if (!b.m) { x += jx + (HX * way < 0 ? -j : j); if (lost) x += k & 1 ? 1 : -1; }
-lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s === 2 ? FAR : LUT[KINDS[ki]][s === 0 && !hush ? flash ? 2 : 1 : 0];
+lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s === 1 && far ? FAR : LUT[KINDS[ki]][s === 0 && !hush ? flash ? 2 : 1 : 0];
 if (b.m === 0 || b.m === 3 && u > 0.7) hang(HANG[KINDS[ki]][s], lut, x, y, off + 1);
 else setBlade(blade(ki, 0, dirOf(b.a)), lut === FAR ? LUT[KINDS[ki]][0] : lut, x, y, off + 1);
 if (s === 0 && !refl) { NOW.x = x + C.x; NOW.y = y + 12 + C.y; }
 }
 WY = wy; flush(g, refl ? toWater : null);
 }
-var ORD = [4, 3, 5, 2, 1, 0], FAR = six2([N[0], N[1], D[2], N[2], N[2], N[2]], quiet);
+var ORD = [3, 2, 4, 5, 1, 0], FAR = six2([N[0], D[1], Z[2], N[2], N[3], N[4]], quiet);
 function toWater(g, x, y, w, h) { h = M.min(h, WY - y); if (h <= 0) return; g.save(); g.beginPath(); g.rect(0, WY + 1, W, 60); g.clip(); g.translate(0, WY + 1); g.scale(1, -0.62); g.globalAlpha = 0.34; g.drawImage(cv, x, y, w, h, x, y - WY, w, h); g.restore(); }
 R.Art = R.Art || {};
 var AT = { get x() { return ax_; }, get y() { return ay_; }, get vx() { return avx; }, get vy() { return avy; }, get down() { return down; } };
@@ -26255,6 +26256,7 @@ show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (
 var red = R.Red7Scene && st.red ? R.Red7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, line: line, cfg: function () { return K.cfgOf(S.duel); },
 show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (o) { odds = o; } }) : null;
 soul = R.Soul7Scene.create({ S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx });      // the three pure routes (_soul7.js)
+var pres = R.Present7.create({ S: S, L: L, st: st, sfx: sfx });      // how a stage opens, turns and ends (_present7.js)
 st.setAct(act(), opts());
 P.x = P.px = 58; V.x = V.px = 122; st.setWheel(S.duel.altar.wheel); if (S.duel.altar.six) six.restore(S.duel.altar.six);
 read(); bars.fp = bars.p; bars.fr = bars.r;
@@ -26281,7 +26283,7 @@ yield* st.quick(six.intro(S.duel.altar.six, function () { K.say(t || line('m8'),
 read(); stripT = 0; cards(S.form.cards); return;
 }
 if (soul.kind()) { name.b = R.Text.karma.names[soul.kind()][0]; st.p.x = st.p.px = 20; st.r.x = st.r.px = 150; yield 1.1; t = soul.opener(); }
-else yield* st.quick(st.enter(1));
+else { yield* st.quick(st.enter(1)); name = null; bare = true; yield* st.quick(pres.open(1, ui('act_1'))); bare = false; }
 if (mem) t = line('mem_' + mem); if (!t && !soul.kind()) t = line('intro_1');
 if (t) yield* K.sayWait(t, 0.4);
 if (w && !soul.kind()) {                 // the six ways you killed him
@@ -26371,6 +26373,7 @@ run.pending = null;
 if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
 S.resolving = true;
 yield* present(res, was, sealed);
+if (!soul.kind() && !a.six && !a.press && pres.due(duel, know.n > 0)) yield* st.quick(pres.turn(act()));
 S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.rSigil = 'gone'; S.pSigil = 'gone';
 if (S.cool > 0) S.cool--;
 e = duel.over ? null : comment(res, sealed, pm, was);
@@ -26554,8 +26557,9 @@ sting = !!trick && trick.big && trick.id !== 'title';
 G.save();
 if (AU && (!so || slain)) AU.music(null, sting ? 1.6 : 0.5);
 S.hp.r = 0; S.lag.r = Math.min(S.lag.r, 1);
-if (lies) { st.red.killed = false; yield 0.3; }
+if (lies) { st.red.killed = false; yield 0.3; }                      // red7: the row has flung him already
 else if (so) yield* soul.fall(so, slain); else yield* st.quick(st.finisher(m, soul.place(old), sting));
+if (!so && !trick && !lies && !old.altar.six) { bare = true; yield* st.quick(pres.close(soul.place(old))); bare = false; }
 if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); }
 if (trick) yield* F.play(trick.id, { to: duel.altar.act, act: old.altar.act, duel: duel, hp: duel.p.hp, again: trick.again, line: falseLine });
 else if (!so) { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
@@ -26570,7 +26574,9 @@ K.setLegal(); read();
 if (soul.kind()) { E.flash(so === 'S' ? 1 : 23, 0.12); st.setAct(act(), opts()); st.opts.k = soul.k(); P.x = P.px = 50; V.x = V.px = 130; yield so === 'S' ? 0.25 : 0.6; }
 else {
 if (old.altar.six && !sting) six.end();
+var why = name; name = null;            // the stage writes its own name (_present7.js)
 yield* st.quick(st.transition(soul.place(old), act(), opts()));
+if (!(old.altar.six && sting)) { bare = true; yield* st.quick(pres.open(act(), ui('act_' + act()), why && why.c, why && why.col)); }
 if (old.altar.six && sting) yield* gathering(duel, false);
 }
 st.setWheel(duel.altar.play ? null : duel.altar.wheel);
@@ -26633,7 +26639,7 @@ var i, d = S.duel, k;
 lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
 stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
 if (press) press.update(dt); if (red) red.update(dt);
-soul.update(dt);
+soul.update(dt, !!card); pres.update(dt);
 if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
 if (F.on) F.update(dt);
 if (st.long && S.tapped) { S.tapped = false; st.skip = true; }
@@ -26754,7 +26760,7 @@ for (n = S.duel.phase, i = 0; i < n; i++) { g.fillStyle = hex(i < n - 1 ? 18 : 2
 };
 room.over = function (g) {
 var i, m, x, a = S.duel.altar, t, w, h, y = L.btnY, o;
-if (choosing) { drawChoice(g); return; } if (press) press.over(g); if (red) red.over(g);
+pres.over(g); if (choosing) { drawChoice(g); return; } if (press) press.over(g); if (red) red.over(g);
 if (soul.asking()) soul.over(g);
 if (S.input && mind) for (i = 0; i < 3; i++) {
 m = MOVES[i]; if (!S.legal[m]) continue;
@@ -29486,6 +29492,130 @@ o.pe = 0; E.tween(o, 'peek', 1, 0.09); sfx('mind', 0.6); yield 0.24; o.pe = -2; 
 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- scenes/_present7.js ----
+(function (R) {
+'use strict';
+var C1 = { align: 'center', shadow: 1 }, C2 = { align: 'center', scale: 2, shadow: 1 }, STEEL = 28, VIOLET = 30, BONE = 10;
+function hex(i) { return R.Pal.hex[i]; }
+function create(o) {
+var E = R.Engine, S = o.S, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, sfx = o.sfx, api = {};
+var veil = 0, veilT = 0, title = null, flashT = 0, half = S.duel.r.hp * 2 <= S.duel.r.maxHp ? S.duel.phase : 0;
+function side() { return V.x < P.x ? -1 : 1; }            // where he stands, seen from you
+function stand() { k.face(P); k.face(V); k.play(P, 'idle'); k.play(V, 'idle'); }
+function jump(x, col) { st.opts.k = x; st.opts.flash = 1; flashT = 0.05; k.impact(2, 1, 1, col || 1); }
+function show(act, text, why, col) { title = { act: act, text: text, why: why, col: col, t: 0, out: 0 }; }
+function gone() { if (title) title.out = 0.001; }
+function music(x) { if (R.Audio && R.Audio.intensity) R.Audio.intensity(x); }
+function settle() { k.reset(); V.hidden = P.hidden = false; P.str = V.str = 0; k.black(0); k.dark(0); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; stand(); }
+var OPEN = {
+1: function* () {                        // you have come late: they all look round, once. Then they never did
+k.cam.fast = 2; k.cam.zf = 1; k.cam.hold = 90; yield 0.5; sfx('step', { pitch: 0.7 }); yield 0.7;
+jump(1); music(0); yield 1.5;
+jump(0); sfx('tick', { pitch: 0.5 }); yield 0.9;
+},
+2: function* () {                        // the end comes first, and then it all goes back to where it starts
+var d = side(), a = P.x, b = V.x, m = (a + b) / 2;
+jump(1, STEEL); P.x = P.px = m - d * 14; V.x = V.px = m + d * 14; k.pose(P, 'thrust', 1); k.pose(V, 'hit', 1); k.cam.hold = m; k.cam.zf = 1.3; k.cam.fast = 3; sfx('thunder'); yield 1.7;
+var L3 = [['strike', 'stagger', 26, 0.66], ['tell_S', 'guard', 44, 0.4], ['dash', 'dash', 58, 0.15]], i;
+for (i = 0; i < 3; i++) { jump(L3[i][3], STEEL); sfx('whoosh_f', { pitch: 1.5 - i * 0.3 }); k.pose(P, L3[i][0], 1); k.pose(V, L3[i][1], 1); P.x = P.px = m - d * L3[i][2] / 2; V.x = V.px = m + d * L3[i][2] / 2; yield 0.34 - i * 0.06; }
+jump(0, STEEL); P.x = P.px = a; V.x = V.px = b; stand(); k.cam.zf = 0.9; yield 0.8;
+},
+3: function* () {                        // three stances, alone in the dark; the hole is always one behind, and nearer
+var M = ['S', 'G', 'F'], i;
+V.hidden = true; k.cam.hold = P.x + side() * 20; k.cam.zf = 1; k.cam.fast = 2; k.play(P, 'idle'); yield 0.7;
+for (i = 0; i < 3; i++) { k.play(P, 'tell_' + M[i], 0.24); sfx('step', { pitch: 1.1 - i * 0.12 }); yield 0.62; jump([0.18, 0.36, 0.52][i], VIOLET); st.opts.last = M[i]; sfx('mind', { pitch: 0.9 - i * 0.12, vol: 0.5 }); yield 0.5; }
+k.play(P, 'idle'); yield 0.4; jump(0, VIOLET); st.opts.last = null; V.hidden = false; k.play(V, 'idle'); yield 0.5;
+},
+4: function* () {                        // nobody moves; both draw, and it is one movement
+k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; stand(); yield 1.8;
+k.play(P, 'bow', 1); k.play(V, 'bow', 1); k.ring(P.x, 3, 40, 0.2, 1.2, STEEL, 2); k.ring(V.x, 3, 40, 0.2, 1.2, STEEL, 2); sfx('bow'); yield 1.5; stand(); yield 0.5;
+},
+5: function* () {                        // the first swing makes no sound; the second presses both of you down
+k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; stand(); music(0); yield 1.3;
+jump(0.2); sfx('toll'); k.shake(4); k.pose(P, 'kneel', 1); k.pose(V, 'kneel', 1); k.puff(P.x, 0, true); k.puff(V.x, 0, true); yield 1; k.play(P, 'rise', 0.5); k.play(V, 'rise', 0.5); yield 0.6; jump(0); stand(); yield 0.4;
+},
+6: function* () {                        // he bows, and something has you bow as well
+k.cam.hold = 90; k.cam.zf = 1; k.cam.fast = 2; stand(); yield 0.7; k.play(V, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7;
+P.str = 1.5; sfx('yank'); k.play(P, 'launch', 0.3, 0, 0); k.lift(P, -7, 0.12); yield 0.4; k.lift(P, 0, 0.2); k.play(P, 'bow', 0.5, 0, 2); yield 0.9; sfx('yank', { pitch: 1.3 }); P.str = 0; k.play(P, 'land', 0.2); k.play(V, 'idle'); yield 0.6;
+},
+7: function* () {                        // everything in the hall is calm but the two of you
+k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.5; stand(); music(0); yield 1.4; k.face(P); P.flip = !P.flip; sfx('step', { vol: 0.5 }); yield 0.6; jump(0.6); sfx('tick', { pitch: 0.6 }); yield 1.1; k.face(P); jump(0); yield 0.5;
+}
+};
+var TURN = {
+1: function* () { k.face(V); V.flip = !V.flip; k.cam.hold = V.x; k.cam.zf = 1; k.cam.fast = 2; yield 0.7; jump(1); sfx('bell_far'); yield 1.1; k.face(V); k.play(V, 'bow', 0.5, 0, 1); sfx('bow'); k.dark(0.4); yield 0.7; k.dark(0); k.ring(V.x, 0, 90, 0.22, 0.7, 11, 5); k.shake(2); },
+2: function* () { k.ts(0.2); sfx('thunder'); k.pose(P, 'guard', 1); yield 0.16; k.ts(1); jump(0.75, STEEL); k.shake(5); k.cam.zf = 0.9; k.cam.hold = 90; k.burst('shard', 90, -110, 16, Math.PI / 2, 5, 1); yield 1.2; },
+3: function* () {                        // for a moment it is you who has been cut out
+var i, C = ['tell_S', 'tell_G', 'tell_F'];
+k.cam.hold = (P.x + V.x) / 2; k.cam.zf = 1.2; P.white = 1500; sfx('mind', { pitch: 0.4 }); k.shake(2); yield 0.4;
+for (i = 0; i < 3; i++) { k.play(V, C[i], 0.18); st.opts.last = 'SGF'.charAt(i); sfx('whoosh_f', { pitch: 1.4 - i * 0.2, vol: 0.5 }); yield 0.34; }
+jump(0.7, VIOLET); P.white = 0; yield 0.4;
+},
+4: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; stand(); k.dark(0.3); sfx('tick', { pitch: 0.4 }); yield 1; jump(0.8, STEEL); k.silhouette(40); sfx('bell_far'); yield 1.1; k.dark(0); k.ring(90, 3, 130, 0.2, 1.4, BONE, 3); },
+5: function* () { music(0); stand(); k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; yield 1.2; jump(0.75, 22); sfx('toll'); k.shake(6); k.kick(0, 8); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); k.lift(P, -30, 0.2); k.lift(V, -30, 0.2); yield 0.4; k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.2; k.play(P, 'land', 0.3); k.play(V, 'land', 0.3); k.shake(2); yield 0.4; },
+6: function* () {                        // his hand goes up, and yours does
+var i, C = ['tell_S', 'tell_G', 'tell_F'];
+k.cam.hold = 90; k.cam.zf = 1; stand(); P.str = 1.6; for (i = 0; i < 3; i++) { sfx('yank', { pitch: 0.9 + i * 0.15 }); k.play(V, C[i], 0.16); k.play(P, C[i], 0.16); yield 0.42; } jump(0.72); P.str = 0; k.play(P, 'land', 0.2); k.shake(3); yield 0.5;
+},
+7: function* () {                        // he is late by one breath, and then he is not
+k.cam.hold = 90; k.cam.zf = 1; stand(); k.play(P, 'bow', 0.4, 0, 2); yield 0.5; k.play(V, 'bow', 0.4, 0, 2); sfx('bow'); yield 0.6; k.play(P, 'idle'); k.play(V, 'idle'); jump(0.7); sfx('crack'); yield 0.7;
+}
+};
+var CLOSE = {
+1: function* () { k.cam.hold = V.x; k.cam.zf = 1; k.cam.fast = 1.6; k.play(V, 'kneel', 0.5); yield 0.6; jump(1); sfx('bell_far'); yield 1.2; k.play(P, 'bow', 0.6, 0, 2); yield 0.9; },
+2: function* () {                        // the picture it opened with
+var d = side(), m = (P.x + V.x) / 2;
+jump(1, STEEL); P.x = P.px = m - d * 14; V.x = V.px = m + d * 14; k.face(P); k.face(V); k.pose(P, 'thrust', 1); k.pose(V, 'hit', 1); k.cam.hold = m; k.cam.zf = 1.3; k.cam.fast = 3; sfx('thunder'); yield 1.8;
+},
+3: function* () { k.cam.hold = V.x; k.cam.zf = 1.2; k.cam.fast = 2; V.white = 1600; sfx('mind', { pitch: 0.5 }); yield 1.1; jump(1, VIOLET); V.hidden = true; sfx('tick', { pitch: 0.5 }); yield 0.9; },
+5: function* () { var i; k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; for (i = 0; i < 3; i++) { if (i < 2) sfx('toll', { pitch: 1 - i * 0.2, vol: 1 - i * 0.4 }); jump(1, 22); k.shake(4 - i * 2); k.play(V, i < 2 ? 'kneel' : 'death', 0.6); yield 0.8; } },
+6: function* () {                        // his strings are cut. So are yours; and yet you get up
+k.cam.hold = 90; k.cam.zf = 1; k.cam.fast = 2; V.str = 0.8; sfx('yank'); yield 0.5; V.str = 0; k.play(V, 'death', 0.5); sfx('clank', { pitch: 0.7 }); yield 0.7; jump(1); k.pose(P, 'kneel', 1); k.puff(P.x, 0, true); sfx('step', { pitch: 0.5 }); yield 1.1; k.play(P, 'rise', 0.9); yield 1;
+},
+7: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; V.white = 60; k.burst('shard', V.x, -26, 26, -Math.PI / 2, 4, 1.4); sfx('glass_storm'); V.hidden = true; yield 0.9; jump(1); yield 0.8; k.play(P, 'idle'); P.flip = !P.flip; yield 0.7; }
+};
+function* run(f) { S.bub = null; k.reset(); st.busy = true; yield* f(); st.busy = false; settle(); }
+api.open = function* (act, text, why, col) {
+if (!OPEN[act]) return;
+veilT = 1; show(act, text, why, col); yield* run(OPEN[act]); gone(); veilT = 0; st.opts.k = 0; st.opts.last = null; music(0.3);
+};
+api.turn = function* (act) { if (TURN[act]) yield* run(TURN[act]); };
+api.close = function* (act) { if (!CLOSE[act]) return; veilT = 1; S.bub = null; k.cam.fast = 3; yield* CLOSE[act](); V.white = 0;
+if (V.hidden) { k.blink(V, V.x); k.play(V, 'kneel', 0.2); sfx('mind', { pitch: 0.7 }); yield 0.35; }      // he is not gone. He is never gone
+else if (act === 6) { V.str = 0.8; sfx('yank'); k.play(V, 'rise', 0.5); yield 0.5; V.str = 0; }
+veilT = 0; };
+api.due = function (duel, inString) { if (inString || duel.over || half === duel.phase || duel.r.hp * 2 > duel.r.maxHp) return false; half = duel.phase; return true; };
+api.update = function (dt) {
+veil += Math.max(-dt * 5, Math.min(dt * 5, veilT - veil));
+if (flashT > 0) { flashT -= dt; if (flashT <= 0) st.opts.flash = 0; }
+if (!title) return;
+title.t += dt; if (title.out) { title.out += dt; if (title.out > 0.4) title = null; }
+};
+function put(g, s, x, y, col) { R.Font.draw(g, s, Math.round(x), Math.round(y), col, C2); }
+function flip(g, y, sx, sy) { g.save(); g.translate(90, Math.round(y)); g.scale(sx, sy); }
+function letters(g, s, y, col, f) {
+var w = R.Font.width(s, 2), x = 90 - w / 2, i, c, a;
+for (i = 0; i < s.length; i++) { c = s.charAt(i); a = R.Font.width(s.slice(0, i + 1), 2); f(c, i, x + a - R.Font.width(c, 2) / 2); }
+}
+var NAME = {
+1: function (g, s, y, t) { if (t > 0.6) put(g, s, 90, y, BONE); },
+2: function (g, s, y, t) { var n = Math.max(0, s.length - Math.max(0, Math.floor((t - 1.7) * 11))); letters(g, s, y, STEEL, function (c, i, x) { if (i < n) put(g, c, x, y, BONE); }); },      // written, and then not yet
+3: function (g, s, y, t) { letters(g, s, y, BONE, function (c, i, x) { if (c !== ' ' && (i % 3 !== 1 || t < 1.3 + i * 0.12)) put(g, c, x, y, BONE); }); },      // some of it is missing
+4: function (g, s, y, t) { if (t < 0.4) return; flip(g, L.floorY + 26, 1, -1); s = s.split(' MY '); for (var i = 0; i < s.length; i++) R.Font.draw(g, (i ? 'MY ' : '') + s[i], 0, -i * 18, STEEL, { align: 'center', scale: 2 }); g.restore(); },      // only in the water
+5: function (g, s, y, t) { flip(g, y + 14, -1, -1); R.Font.draw(g, s, Math.round(Math.sin(t * 2.2) * 5), 0, 21, C2); g.restore(); },      // upside down, by its foundations
+6: function (g, s, y, t) { letters(g, s, y, BONE, function (c, i, x) { var h = y - Math.max(0, 1 - Math.max(0, t - i * 0.09) * 3) * 60 + (i % 2 ? 2 : 0); if (c === ' ' || h < L.arenaY) return; g.fillStyle = hex(8); g.fillRect(Math.round(x), L.arenaY, 1, Math.round(h) - L.arenaY); put(g, c, x, h, BONE); }); },
+7: function (g, s, y, t) { flip(g, y, t < 1.4 || t > 2.5 ? -1 : 1, 1); R.Font.draw(g, s, 0, 0, BONE, C2); g.restore(); }
+};
+api.over = function (g) {
+var h;
+if (veil > 0.01) { g.fillStyle = hex(1); h = Math.ceil(L.arenaY * veil); g.fillRect(0, 0, 180, h); h = Math.ceil((E.H - L.bandY) * veil); g.fillRect(0, E.H - h, 180, h); }
+if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26, title.t); if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, L.bandY + 12, title.col, C1); }
+};
+return api;
+}
+R.Present7 = { create: create };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- scenes/_press7.js ----
 (function (R) {
 'use strict';
@@ -30443,7 +30573,7 @@ if (!CVS) CVS = { cv: document.createElement('canvas'), warm: document.createEle
 var cv = CVS.cv, wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
 wg.imageSmoothingEnabled = false;
 var warmCv = CVS.warm, warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
-var cam = { x: 0, z: 1, foc: 90, zt: 1, punch: 0, kx: 0, ky: 0, roll: 0, rollT: 0, sh: 0, creep: 0, look: 0, fast: 6, hold: null, zf: 0 };
+var cam = { x: 0, z: 1, foc: 90, zt: 1, punch: 0, kx: 0, ky: 0, roll: 0, rollT: 0, sh: 0, creep: 0, look: 0, fast: 6, hold: null, zf: 0, up: 0, low: 4, wait: 0, y0: 0, y1: 0 };
 var acam = { x: 0, y: 0, z: 1 }, aopt = { floorY: 138, k: 0, souls: 0, held: null, flash: 0, top: 0, bottom: 170 };
 var breathing = false, moved = false, frozenN = 0, dark = 0, darkT = 0, dim = 0, black = 0;
 var sil = { t: 0, mode: 0, bg: 1, a: 10, b: 19 };
@@ -30691,8 +30821,21 @@ cam.zt += (z - cam.zt) * Math.min(1, rdt * (z < cam.zt ? 12 : 8));
 cam.punch *= Math.max(0, 1 - 7 * dt);
 d = Math.max(0, 1 - 11 * dt); cam.kx *= d; cam.ky *= d; cam.roll *= Math.max(0, 1 - 8 * dt); cam.sh *= Math.max(0, 1 - 9 * dt); if (cam.sh < 0.3) cam.sh = 0;
 n = rdt * 6; dim += clamp((arena ? 0 : (st.busy ? DIMB : DIMI)[st.act] || 0) - dim, -n * 0.6, n * 0.6); dark += clamp(darkT - dark, -n, n);
+if (!arena) reach(rdt);
 warmStep();
 };
+function reach(rdt) {
+var k, a, u = st.act === 8 ? 134 : 40, now = u, low = -200, y, v;
+for (k = 0; k < 2; k++) {
+a = k ? V : P; v = k ? cam.y1 : cam.y0; if (k) cam.y1 = a.y; else cam.y0 = a.y; if (a.hidden || a.sink || a.off || a.free) continue;
+y = (a.eyeY === undefined ? 50 : a.eyeY) + 12 - a.y; now = Math.max(now, y); v = (v - a.y) / rdt; u = Math.max(u, y, y + clamp(v, 0, 400) * 0.06); low = Math.max(low, a.y + 5, 20 - y);
+}
+if (low < -199) low = 4;
+if (u > cam.up) { cam.up = Math.max(now - 4, cam.up + (u - cam.up) * Math.min(1, rdt * 20)); cam.wait = 0.2; } else if ((cam.wait -= rdt) < 0 && u < cam.up - 5) cam.up += (u + 3 - cam.up) * Math.min(1, rdt * 4);
+cam.low = Math.max(low, cam.low + (low - cam.low) * Math.min(1, rdt * 5));
+}
+function framed() { return hd && !arena && !st.scene; }                     // the scene of the Storm leads its own eye
+function sunk(h, fy) { return arena || st.scene || !R.Lens7 ? fy : fy + clamp(Math.round(cam.up) - fy, 0, Math.max(0, Math.min(h - 6, 178) - fy)); }
 function hdBody(g, a, x, y, mode, col) { if (!a.def || !a.def.hd) return false; if (!a.hidden) R.Art.live7(g, a, x, y, st.clock, mode, col); return true; }
 function drawActor(g, a, fy, still) {
 var op = a.opt, x = a.x - ox, y = fy + a.y, f;
@@ -30806,18 +30949,20 @@ function no() {}
 var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : { peak: no, slabs: no, chips: no, dust: no, gash: no, after: no, lamp: no, hush: no, hot: no, speed: no, gust: no };      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
 var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
 function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b;
-if (Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
+var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
+if (arena && Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
+if (framed()) sw = clamp((cam.up + cam.low) * W / cv.height, sw, W);
 if (!P.free && !V.free && !V.off && !P.hidden && !V.hidden) {
 k = arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
 a = Math.min(P.x - m, V.x - m - (V.flip ? k * 0.4 : k)); b = Math.max(P.x + m, V.x + m + (V.flip ? k : k * 0.4));
+if (framed()) for (k = 0; k < 2; k++) { lo = k ? V : P; hi = lo.x + (lo.flip ? 4 - lo.eyeX : lo.eyeX - 4); if (lo.eyeX !== undefined) { a = Math.min(a, hi - 11); b = Math.max(b, hi + 11); } }
 sw = Math.max(sw, Math.min(W, hd ? b - a : Math.ceil((b - a) / 2) * 2));                // never crop a fighter while the zoom catches up
 if (!arena && !hd) sw = even(sw, sw - 5);
 lo = b - sw / 2; hi = a + sw / 2;
 if (lo > hi) x = (lo + hi) / 2; else x = clamp(x, lo, hi);
 } else if (!arena && !hd) sw = even(sw, 0);
 if (!arena && cam.creep > 0) x += Math.sin(live * 0.6) * 3.4 * cam.creep;      // the held breath: the eye drifts, and the room moves behind them
-VW.sw = sw; VW.x = clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
+VW.sw = sw; VW.x = clamp(x + cam.kx + jolt, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
 }
 var VW = { sw: W, x: 0 }, EVEN = [180, 144, 120, 90];
 function even(sw, min) { for (var k = 0; k < 4; k++) if (Math.abs(sw - EVEN[k]) < 6 && EVEN[k] >= min) return EVEN[k]; return sw; }
@@ -30825,7 +30970,7 @@ st.draw = function (g) {
 var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
 var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, top, n, first, second;
 if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
-moved = false;
+moved = false; fy = sunk(h, fy);
 if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
 hd = R.Lens7 && (!arena || arena.light) ? R.Lens7.layers(h) : null;
 var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = B;
@@ -30877,11 +31022,12 @@ wg = F;
 if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
 top = Math.min(P.hidden ? 0 : P.y, V.hidden || V.off ? 0 : V.y);
 wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
+if (framed()) { u = fy - cam.up; sy = Math.min(sy, u); sy = Math.max(sy, Math.min(u, fy + cam.low - sh)); }
 sy = clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
 if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
 sx = clamp(sx, 0, W - sw);
 g.imageSmoothingEnabled = false;
-n = Math.round(cam.roll + tilt);
+n = arena ? Math.round(cam.roll + tilt) : 0;
 if (hd) present(g, A.y, h, fy, sx, sy, sw, sh);
 else {
 if (st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
@@ -30912,7 +31058,7 @@ for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x -
 for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
 }
 q.chroma = q.flat === 1 ? 0 : Math.max(q.chroma, Math.min(0.9, cam.sh * 0.22 + cam.punch * 1.4));
-VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = cam.roll + tilt; VO.flip = st.flipY; AY = ay;
+VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : 0; VO.flip = st.flipY; AY = ay;
 g.clearRect(0, ay, W, h); E.under = under;
 }
 st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
@@ -31995,15 +32141,18 @@ c.d = sgn(V.x - P.x); if (c.rup) apart(c, 20, 0.3); else { skidBack(P, -c.d, 14,
 });
 var recent = '';
 function akey(act) { return act === 8 ? '2' : act === 9 ? '1' : act === 10 ? '3' : '' + act; }                    // the three pure karma stages borrow phrases until they have their own
+function pure(v) { return st.act === 9 ? v.acts === 'M' : st.act === 10 && v.acts === 'D'; }      // soul7_merciful.js, soul7_deceitful.js
+function barred(v) { return st.act > 8 && !pure(v); }                   // those two fights say nothing that another stage has said
 function own(v) { return !!arena && !!arena.tag && v.acts.indexOf(arena.tag) >= 0; }          // a phrase written for this room alone
-function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
+function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((act > 8 ? L[k].acts === (act === 9 ? 'M' : 'D') : L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
 var CT = { S: 0, G: 0, F: 0, SS: 0, GG: 0, FF: 0 }, bladesAt = -9;
 function choose(cell, side, dist, o2) {
 var h = heat(), L = REP[cell], k, v, w, best = null, bw = -1, lastB = o2.beat === 2 || o2.last || o2.heavy || o2.fatal;
 for (k = 0; k < L.length; k++) {
 v = L[k];
 if ((v.last || v.blades) && (arena || v.blades && !wh.on)) continue;
-if ((v.acts.indexOf(akey(st.act)) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(akey(st.act)) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
+if (barred(v)) continue;
+if (!pure(v) && (v.acts.indexOf(akey(st.act)) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(akey(st.act)) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
 if (v.wall && !nearWall(side === 'r' ? V : P)) continue;
 w = Math.random() + Math.min(2, (tick - v.used) * 0.16);
 if (v.id === recent || tick - v.used < 1) w -= 9;
@@ -32045,7 +32194,7 @@ if (st.act === 4) {                       // the same step, at the same time
 n = Math.abs(P.x - V.x); k = clamp((58 - n) / 2, -9, 9) || -4; if (P.y === 0 && V.y === 0) { play(P, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); play(V, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); go(P, P.x - c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); go(V, V.x + c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); ring(P.x, 3, 18, 0.2, 0.5, 28, 2); ring(V.x, 3, 18, 0.2, 0.5, 28, 2); yield 0.16; } n = 0;
 if (v.key === 'S' || v.key === 'F') { LEAD = c.W; ECHO = c.L; }
 }
-if (hot > 0.3 && !c.quick && st.act !== 4 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
+if (hot > 0.3 && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
 yield* v.fn(c, c.W, c.L, c.d);
 LEAD = ECHO = null;
 if (!c.done) { c.done = true; if (x.hit) x.hit(); }
@@ -32253,6 +32402,7 @@ settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, 
 st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
 st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
 st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
 if (R.Storm7) st.storm = R.Storm7.create(st);
 if (R.Red7Moves) st.red = R.Red7Moves.create(st);
 st.setAct(1, {});
@@ -35861,6 +36011,161 @@ back: function () { if (S) goBack(); }
 };
 R.Scenes = R.Scenes || {};
 R.Scenes.settings = scene;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/soul7_deceitful.js ----
+(function (R) {
+'use strict';
+R.Soul7Deceitful = function (st) {
+var k = st.kit, cam = k.cam, VIOLET = 30, BONE = 10;
+function part(c, dist, t) { c.d = st.r.x < st.p.x ? -1 : 1; k.apart(c, dist, t); }      // they may have changed sides
+function near(z) { cam.fast = 6; cam.zf = z || 1.4; }
+function husk(a) { k.ghost(a, VIOLET, 0.5); k.burst('ash', a.x, -24, 5, -Math.PI / 2, 2, 1); k.sfx('mind', 1.3, 0.4); }
+function show(a, clip, sec, other) { k.play(a, a === st.r ? clip : other || 'idle', sec); }      // clips only he has
+st.add('S', 'husk', 'D', 'p', '', 0, 200, function* (c, A, L, d) {         // you cut a cloak. He applauds, behind you; so you cut that one
+var x = L.x; near(); k.play(A, 'tell_S', 0.14, 1, 3); yield 0.14; k.cut(A, 'strike', 0.09); k.go(A, x - d * 22, 0.09, k.eIn); yield 0.09; k.arc(A, 0, 28, 0); husk(L); L.hidden = true; yield 0.28;
+k.blink(L, x - d * 62); L.hidden = false; k.face(L); show(L, 'clap10', 0.2, 'bow'); k.sfx('tick', 1.4); yield 0.3; k.sfx('tick', 1.2); yield 0.16;
+A.flip = d > 0; k.cut(A, 'slash2', 0.08); k.go(A, L.x + d * 26, 0.08, k.eIn); yield 0.08; k.arc(A, 0, 32, 1); k.blow(c, 'skid', 34, 0, -d); yield* k.settle(c, 0.34);
+});
+st.add('S', 'twoofhim', 'D', 'p', 'h', 0, 200, function* (c, A, L, d) {    // left, right, left: the one that has a shadow
+var i, x = L.x; near(1.2); for (i = 0; i < 3; i++) { husk(L); k.blink(L, A.x + (i & 1 ? d : -d) * 52); k.face(L); k.play(L, 'tell_F', 0.1, 2, 3); k.face(A); yield 0.17; }
+k.cut(A, 'spin', 0.12); k.go(A, L.x + d * 27, 0.12, k.eIn); yield 0.12; k.arc(A, 0, 32, 1); k.blow(c, 'launch', 34, 12, -d); yield* k.settle(c, 0.38);
+});
+st.add('S', 'late', 'D', 'r', '', 0, 200, function* (c, A, L, d) {         // his cut misses you. Then it does not
+near(); k.play(L, 'feint', 0.2, 0, 4); k.go(L, A.x + d * 42, 0.2, k.eIn); yield 0.12; k.cut(A, 'strike', 0.08); yield 0.08; k.arc(A, 0, 24, 0); k.sfx('whoosh_s', 1.4); yield 0.12; show(A, 'host10', 0.5, 'bow'); yield 0.42;
+k.line(L.x - d * 40, -40, L.x + d * 40, -8, 3, 0.2, VIOLET); k.sfx('mind', 0.6); yield 0.06; k.blow(c, 'skid', 40); yield* k.settle(c, 0.32);
+});
+st.add('S', 'fromhind', 'D', 'r', 'q', 0, 200, function* (c, A, L, d) {
+near(); k.play(A, 'tell_S', 0.14, 1, 3); k.play(L, 'feint', 0.18, 0, 4); yield 0.14; husk(A); k.blink(A, L.x + d * 36); k.face(A); yield 0.1; k.cut(A, 'slash2', 0.07); yield 0.07; k.arc(A, 1, 28, 1); k.blow(c, 'skid', 42, 0, -d); yield* k.settle(c, 0.3);
+});
+st.add('G', 'shrug', 'D', 'p', '', 0, 200, function* (c, A, L, d) {        // held. He looks at his sword as if it had lied to him
+near(1.7); yield* k.rush(c, A, L, d, 0.16); k.play(A, 'parry', 0.12); k.tink(c, 12, 1); yield 0.1; show(L, 'back10', 0.3, 'idle'); yield 0.36; k.cut(A, 'thrust', 0.08); k.go(A, L.x - d * 25, 0.08, k.eIn); yield 0.08; k.blow(c, 'skid', 46); yield* k.settle(c, 0.32);
+});
+st.add('G', 'wrongblade', 'D', 'p', 'h', 0, 200, function* (c, A, L, d) {  // the first was painted. So was the second
+var i; near(1.4); k.brace(A); for (i = 0; i < 2; i++) { k.cut(L, i ? 'slash2' : 'strike', 0.1); k.go(L, A.x + d * 36, 0.1, k.eIn); yield 0.1; husk(L); k.blink(L, A.x + d * (74 - i * 20)); k.face(L); yield 0.14; }
+yield* k.rush(c, A, L, d, 0.12); k.play(A, 'parry', 0.1); k.tink(c, 16, 1.3); yield 0.1; k.cut(A, 'slash2', 0.07); yield 0.07; k.arc(A, 0, 30, 1); k.blow(c, 'launch', 44, 12); yield* k.settle(c, 0.36);
+});
+st.add('G', 'polite', 'D', 'r', '', 0, 200, function* (c, A, L, d) {       // he holds you with one hand behind his back
+near(1.6); yield* k.rush(c, A, L, d, 0.15); k.tink(c, 10, 0.8); show(A, 'back10', 0.2, 'guard'); k.play(L, 'lock'); yield 0.4; k.sfx('step', 0.8); k.cut(A, 'parry', 0.08); yield 0.08; k.blow(c, 'skid', 44); yield 0.12; show(A, 'host10', 0.4, 'bow'); yield 0.3; yield* k.settle(c, 0.16);
+});
+st.add('G', 'notthere', 'D', 'r', 'q', 0, 200, function* (c, A, L, d) {    // your sword stops against nothing
+var x = A.x; near(); k.play(A, 'guard', 0.12, 0, 1); k.cut(L, 'strike', 0.14); k.go(L, x + d * 36, 0.14, k.eIn); yield 0.14; k.tink(c, 9, 0.8); husk(A); k.vanish(A); yield 0.26; A.hidden = false; k.blink(A, L.x + d * 34); k.face(A); k.cut(A, 'thrust', 0.07); yield 0.07; k.blow(c, 'skid', 38, 0, -d); yield* k.settle(c, 0.3);
+});
+st.add('F', 'hisown', 'D', 'p', '', 0, 200, function* (c, A, L, d) {       // you fall down dead. He, of all people, believes it
+near(1.5); k.brace(L); k.play(A, 'stagger', 0.2); yield 0.2; k.play(A, 'kneel', 0.24); k.sfx('step', 0.5); yield 0.4; k.play(L, 'idle'); k.go(L, A.x + d * 34, 0.4, k.eIO); yield 0.44;
+k.cut(A, 'thrust', 0.08); k.go(A, L.x - d * 24, 0.08, k.eIn); yield 0.08; k.line(A.x, -16, L.x + d * 24, -30, 2, 0.14); k.blow(c, 'skid', 44); yield* k.settle(c, 0.36);
+});
+st.add('F', 'wrongway', 'D', 'p', 'q', 0, 200, function* (c, A, L, d) {
+near(); k.brace(L); k.go(A, A.x - d * 16, 0.14); A.flip = d > 0; k.play(A, 'dash', 0.12); yield 0.15; k.ghost(A, 9, 0.4); k.blink(A, L.x + d * 32, 9); k.face(A); yield 0.09; k.cut(A, 'slash2', 0.07); yield 0.07; k.arc(A, 1, 28, 1); k.blow(c, 'skid', 44, 0, -d); yield* k.settle(c, 0.32);
+});
+st.add('F', 'dies', 'D', 'r', 'h', 0, 200, function* (c, A, L, d) {        // he dies of nothing, beautifully. You lower your guard to look
+near(1.5); k.brace(L); k.play(A, 'death', 0.7, 2); k.sfx('final_blow', 1.2, 0.5); yield 0.8; k.play(L, 'idle'); k.go(L, A.x + d * 40, 0.4, k.eIO); yield 0.42; k.sfx('mind', 0.5); husk(A); k.blink(A, L.x + d * 34); k.face(A); yield 0.08;
+k.cut(A, 'thrust', 0.06); yield 0.06; k.line(A.x, -26, L.x - d * 26, -26, 2, 0.14, VIOLET); k.blow(c, 'skid', 46, 0, -d); yield* k.settle(c, 0.34);
+});
+st.add('F', 'hat', 'D', 'r', '', 0, 200, function* (c, A, L, d) {          // a bow; the sword comes round behind it
+near(1.5); k.brace(L); show(A, 'host10', 0.4, 'bow'); k.sfx('bow'); yield 0.46; k.cut(A, 'slash2', 0.08); k.go(A, L.x - d * 26, 0.08, k.eIn); yield 0.08; k.arc(A, 1, 30, 1); k.blow(c, 'skid', 42); yield* k.settle(c, 0.32);
+});
+st.add('SS', 'handshake', 'D', 'x', '', 0, 220, function* (c) {            // a clash, a bow, and the second cut that both had kept back
+near(1.7); yield* k.meet(c, 0.15); k.tink(c, 14, 1); yield 0.1; k.play(st.r, 'host10', 0.4); k.play(st.p, 'bow', 0.4, 0, 1); yield 0.5; k.cut(st.p, 'slash2', 0.08); k.cut(st.r, 'slash2', 0.08); yield 0.08; k.tink(c, 18, 1.4); k.fire(c); part(c, 34, 0.36); yield 0.34;
+});
+st.add('SS', 'swapped', 'D', 'x', 'q', 0, 220, function* (c) {
+var a = st.p.x, b = st.r.x; near(1.3); yield* k.meet(c, 0.13); k.tink(c, 14, 1); k.ghost(st.p, 9, 0.3); k.ghost(st.r, VIOLET, 0.3); k.blink(st.p, b, 9); k.blink(st.r, a); k.face(st.p); k.face(st.r); yield 0.1; yield* k.meet({ d: st.r.x > st.p.x ? 1 : -1 }, 0.13); k.tink(c, 16, 1.2); k.fire(c); part(c, 30, 0.34); yield 0.34;
+});
+st.add('GG', 'applause', 'D', 'x', '', 0, 220, function* (c) {             // nobody comes. He gives your patience a hand
+near(1.4); k.brace(st.p, 0.2); k.play(st.r, 'guard', 0.2, 0, 1); yield 0.5; k.play(st.r, 'clap10', 0.24); k.sfx('tick', 1.3); yield 0.25; k.sfx('tick', 1.1); yield 0.25; k.fire(c); k.sfx('tick', 0.9); yield 0.3; part(c, 12, 0.3); yield 0.3;
+});
+st.add('GG', 'mirrorwait', 'D', 'x', 'q', 0, 220, function* (c) {          // he guards a moment before you do, every time
+var i; near(1.3); for (i = 0; i < 3; i++) { k.play(st.r, i & 1 ? 'tell_S' : 'guard', 0.12); yield 0.1; k.play(st.p, i & 1 ? 'tell_S' : 'guard', 0.12); yield 0.18; } k.fire(c); part(c, 14, 0.3); yield 0.32;
+});
+st.add('FF', 'nobody', 'D', 'x', '', 0, 220, function* (c) {               // both are gone. Two cloaks fight, badly
+var a = st.p.x, b = st.r.x, m = (a + b) / 2, i; near(1.2); k.ghost(st.p, 9, 0.6); k.ghost(st.r, VIOLET, 0.6); k.vanish(st.p); k.vanish(st.r); for (i = 0; i < 3; i++) { yield 0.16; k.line(m - 30 + i * 8, -40 + i * 9, m + 30 - i * 8, -14 - i * 4, 2, 0.14, i & 1 ? 9 : VIOLET); k.sfx('whoosh_f', 1.3 - i * 0.1, 0.5); }
+st.p.hidden = st.r.hidden = false; k.blink(st.p, b, 9); k.blink(st.r, a); k.face(st.p); k.face(st.r); k.fire(c); yield 0.16; part(c, 10, 0.3); yield 0.3;
+});
+st.add('FF', 'afteryou', 'D', 'x', 'q', 0, 220, function* (c) {
+near(1.4); k.play(st.p, 'feint', 0.24, 0, 3); k.play(st.r, 'host10', 0.3); yield 0.36; k.sfx('step', 0.8); k.play(st.p, 'land', 0.14); k.play(st.r, 'feint', 0.2, 0, 3); k.ring((st.p.x + st.r.x) / 2, 0, 30, 0.22, 0.4, BONE, 2); k.fire(c); yield 0.2; part(c, 20, 0.3); yield 0.3;
+});
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/soul7_merciful.js ----
+(function (R) {
+'use strict';
+var PI = Math.PI;
+R.Soul7Merciful = function (st) {
+var k = st.kit, cam = k.cam, STEEL = 28, GOLD = 21;
+function part(c, dist, t) { c.d = st.r.x < st.p.x ? -1 : 1; k.apart(c, dist, t); }      // they may have changed sides
+function near(z) { cam.fast = 3; cam.zf = z || 1.5; }
+function calm(a) { k.play(a, 'idle'); k.face(a); }
+function leaf(x) { k.ring(x, 3, 34, 0.2, 0.9, STEEL, 2); }
+st.add('S', 'letin', 'M', 'p', '', 0, 200, function* (c, A, L, d) {
+near(); k.play(A, 'tell_S', 0.22, 1, 3); k.play(L, 'dash', 0.2, 0, 1); k.go(L, L.x + d * 12, 0.22, k.eIO); yield 0.28;
+k.play(L, 'idle'); k.sfx('step', 0.7); yield 0.24;                       // he has seen it. He stays
+k.cut(A, 'strike', 0.13); k.go(A, L.x - d * 24, 0.13, k.eIn); yield 0.13; k.arc(A, 0, 26, 0); k.blow(c, 'skid', 14); leaf(L.x); yield 0.4;
+k.go(A, A.x - d * 16, 0.4, k.eIO); calm(A); yield* k.settle(c, 0.3);
+});
+st.add('S', 'secondcut', 'M', 'p', 'h', 0, 200, function* (c, A, L, d) {   // two cuts that you stop yourself; the third you do not
+var i; near(1.4);
+for (i = 0; i < 2; i++) { k.cut(A, i ? 'slash2' : 'strike', 0.12); k.go(A, L.x - d * 34, 0.12, k.eIn); yield 0.12; k.halt(A); k.sfx('whoosh_s', 1.5, 0.4); k.line(L.x - d * 10, -34, L.x - d * 10, -16, 1, 0.14, STEEL); yield 0.24; k.play(A, 'guard', 0.12); k.go(A, A.x - d * 10, 0.2, k.eIO); yield 0.22; }
+k.play(A, 'tell_S', 0.2, 1, 3); yield 0.34; k.cut(A, 'strike', 0.1); k.go(A, L.x - d * 24, 0.1, k.eIn); yield 0.1; k.arc(A, 0, 30, 1); k.blow(c, 'skid', 20); yield* k.settle(c, 0.5);
+});
+st.add('S', 'flat', 'M', 'r', '', 0, 200, function* (c, A, L, d) {         // with the flat; and his other hand is there before you fall
+near(); k.play(L, 'feint', 0.24, 0, 4); k.go(L, A.x + d * 40, 0.22, k.eIn); k.play(A, 'tell_S', 0.24, 1, 3); yield 0.24;
+k.cut(A, 'slash2', 0.1); yield 0.1; k.arc(A, 0, 26, 0); k.blow(c, 'skid', 8); yield 0.14; k.go(A, L.x - d * 20, 0.2, k.eIO); k.play(A, 'bow', 0.3, 0, 1); leaf(L.x); yield 0.5;
+k.go(A, A.x - d * 26, 0.5, k.eIO); calm(A); yield* k.settle(c, 0.3);
+});
+st.add('S', 'waits', 'M', 'r', 'h', 0, 200, function* (c, A, L, d) {       // you run onto it. He is holding it away from you, and not far enough
+near(1.4); k.play(A, 'guard', 0.2, 0, 1); k.play(L, 'dash'); k.go(L, A.x + d * 34, 0.34, k.eIn); yield 0.2; k.go(A, A.x - d * 14, 0.3, k.eIO); k.play(A, 'tell_G', 0.2); yield 0.16;
+k.cut(A, 'strike', 0.09); yield 0.09; k.blow(c, 'skid', 24); k.play(A, 'land', 0.4); yield 0.36; calm(A); yield* k.settle(c, 0.2);
+});
+st.add('G', 'leddown', 'M', 'p', '', 0, 200, function* (c, A, L, d) {
+near(1.7); yield* k.rush(c, A, L, d, 0.3); k.play(A, 'parry', 0.24); k.tink(c, 5, 0.4); yield 0.2;
+k.play(A, 'land', 0.6); k.play(L, 'land', 0.6); k.sfx('clash_s', 0.5, 0.4); yield 0.62;                  // two swords, one point in the ground
+k.cut(A, 'thrust', 0.16); k.go(A, L.x - d * 24, 0.16, k.eIO); yield 0.16; k.blow(c, 'skid', 16); yield* k.settle(c, 0.4);
+});
+st.add('G', 'aside', 'M', 'p', 'q', 0, 200, function* (c, A, L, d) {       // you step aside, and give him the pommel in passing
+near(1.3); yield* k.rush(c, A, L, d, 0.24); k.tink(c, 6, 0.5); k.go(L, A.x - d * 30, 0.3, k.eOut); k.go(A, A.x + d * 8, 0.24, k.eIO); yield 0.2;
+A.flip = d > 0; k.cut(A, 'slash2', 0.12); yield 0.12; k.blow(c, 'skid', 16, 0, -d); yield* k.settle(c, 0.36);
+});
+st.add('G', 'catches', 'M', 'r', '', 0, 200, function* (c, A, L, d) {      // he catches your sword, and turns the point of his own away
+near(1.7); yield* k.rush(c, A, L, d, 0.26); k.play(A, 'lock'); k.play(L, 'lock'); k.tink(c, 7, 0.6); yield 0.5;
+k.go(A, A.x + d * 5, 0.3, k.eIO); k.go(L, L.x + d * 5, 0.3, k.eIO); k.sfx('step', 0.6); yield 0.34; k.cut(A, 'parry', 0.1); yield 0.1; k.blow(c, 'skid', 26); yield 0.2; calm(A); yield* k.settle(c, 0.3);
+});
+st.add('G', 'shoulderto', 'M', 'r', 'q', 0, 200, function* (c, A, L, d) {  // shoulder to shoulder, and past
+near(1.4); yield* k.rush(c, A, L, d, 0.24); k.tink(c, 6, 0.5); k.go(A, L.x + d * 6, 0.24, k.eIO); yield 0.2; k.blow(c, 'skid', 12, 0, -d); k.go(A, A.x + d * 26, 0.5, k.eIO); yield 0.5; calm(A); yield* k.settle(c, 0.1);
+});
+st.add('F', 'walkpast', 'M', 'p', '', 0, 200, function* (c, A, L, d) {     // no trick at all: you walk past his sword, and he watches you do it
+var i; near(1.4); k.brace(L, 0.3); for (i = 0; i < 3; i++) { k.play(A, 'dash', 0.2, 0, 1); k.go(A, A.x + (L.x + d * 26 - A.x) / (3 - i), 0.26, k.eIO); k.sfx('step', 0.9 + i * 0.06, 0.5); yield 0.28; }
+A.flip = d > 0; yield 0.2; k.cut(A, 'thrust', 0.14); yield 0.14; k.blow(c, 'skid', 14, 0, -d); leaf(L.x); yield* k.settle(c, 0.42);
+});
+st.add('F', 'lowered', 'M', 'p', 'q', 0, 200, function* (c, A, L, d) {     // you lower the sword. So does he; and that was the feint
+near(1.5); k.brace(L); k.play(A, 'offer', 0.7, 0, 2); yield 0.72; k.play(L, 'idle'); yield 0.22; k.cut(A, 'thrust', 0.1); k.go(A, L.x - d * 25, 0.1, k.eIn); yield 0.1; k.blow(c, 'skid', 22); yield* k.settle(c, 0.44);
+});
+st.add('F', 'behindyou', 'M', 'r', '', 0, 200, function* (c, A, L, d) {    // he is behind you already, and waits until you have turned round
+near(1.4); k.brace(L); k.go(A, L.x + d * 34, 0.6, k.eIO); k.play(A, 'dash', 0.3, 0, 1); k.sfx('step', 0.6); yield 0.62; k.play(A, 'idle'); k.face(A); yield 0.3; k.face(L); k.play(L, 'guard', 0.2); yield 0.24;
+k.cut(A, 'thrust', 0.12); k.go(A, L.x + d * 25, 0.12, k.eIn); yield 0.12; k.blow(c, 'skid', 18, 0, -d); yield* k.settle(c, 0.4);
+});
+st.add('F', 'openhand', 'M', 'r', 'q', 0, 200, function* (c, A, L, d) {    // he does not use the sword at all
+near(1.6); k.brace(L); k.play(A, 'feint', 0.4, 0, 3); k.go(A, L.x - d * 20, 0.4, k.eIO); yield 0.42; k.play(A, 'bow', 0.16, 0, 1); yield 0.12; k.blow(c, 'skid', 24); yield 0.2; calm(A); yield* k.settle(c, 0.3);
+});
+st.add('SS', 'atrest', 'M', 'x', '', 0, 220, function* (c) {               // the two swords meet, and stay, and go down together
+near(1.7); yield* k.meet(c, 0.26); k.tink(c, 5, 0.5); k.fire(c); k.play(st.p, 'lock'); k.play(st.r, 'lock'); yield 0.7; k.play(st.p, 'land', 0.6); k.play(st.r, 'land', 0.6); k.ring((st.p.x + st.r.x) / 2, 3, 60, 0.2, 1.2, GOLD, 2); yield 0.6; part(c, 24, 0.5); yield 0.4;
+});
+st.add('SS', 'halted', 'M', 'x', '', 0, 220, function* (c, A, L, d) {      // both stop, a hand from the other's neck
+near(1.7); k.play(st.p, 'tell_S', 0.24, 1, 3); k.play(st.r, 'tell_S', 0.24, 1, 3); yield 0.3; k.cut(st.p, 'strike', 0.14); k.cut(st.r, 'strike', 0.14); yield 0.12; k.pose(st.p, 'strike', 1); k.pose(st.r, 'strike', 1); k.fire(c); k.sfx('tick', 0.6); yield 0.8; part(c, 18, 0.5); yield 0.44;
+});
+st.add('GG', 'nod', 'M', 'x', '', 0, 220, function* (c) {               // both wait for the other. A breath; and both nod
+near(1.3); k.brace(st.p, 0.3); k.brace(st.r, 0.3); yield 0.9; k.fire(c); k.play(st.p, 'bow', 0.5, 0, 1); k.play(st.r, 'bow', 0.5, 0, 1); leaf(st.p.x); leaf(st.r.x); yield 0.7; part(c, 8, 0.3); yield 0.3;
+});
+st.add('GG', 'circleslow', 'M', 'x', '', 0, 220, function* (c) {           // once round each other, at a walk
+var P = st.p, V = st.r, a = P.x, b = V.x; near(1.2); k.brace(P); k.brace(V); yield 0.3; k.go(P, b, 1.1, k.eIO); k.go(V, a, 1.1, k.eIO); k.sfx('step', 0.7); yield 0.55; k.sfx('step', 0.6); k.fire(c); P.flip = !P.flip; V.flip = !V.flip; yield 0.6; part(c, 6, 0.2); yield 0.2;
+});
+st.add('FF', 'backtoback', 'M', 'x', '', 0, 220, function* (c) {           // past each other, and neither turns round at once
+var P = st.p, V = st.r, a = P.x, b = V.x, d = b > a ? 1 : -1; near(1.4); k.play(P, 'dash', 0.3, 0, 1); k.play(V, 'dash', 0.3, 0, 1); k.go(P, (a + b) / 2 + d * 12, 0.5, k.eIO); k.go(V, (a + b) / 2 - d * 12, 0.5, k.eIO); yield 0.52; k.play(P, 'idle'); k.play(V, 'idle'); k.fire(c); k.sfx('bow'); yield 0.9; k.go(P, b, 0.5, k.eIO); k.go(V, a, 0.5, k.eIO); yield 0.5; part(c, 2, 0.1); yield 0.2;
+});
+st.add('FF', 'both', 'M', 'x', 'q', 0, 220, function* (c, A, L, d) {       // the same step aside, the same way, twice; as in a corridor
+var P = st.p, V = st.r, i; near(1.4); for (i = 0; i < 3; i++) { k.play(P, 'feint', 0.26, 0, 2); k.play(V, 'feint', 0.26, 0, 2); k.go(P, P.x + (i & 1 ? 12 : -12), 0.24, k.eIO); k.go(V, V.x + (i & 1 ? 12 : -12), 0.24, k.eIO); k.sfx('step', 0.9, 0.5); yield 0.32; } k.fire(c); part(c, 10, 0.3); yield 0.34;
+});
+};
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- scenes/title.js ----
