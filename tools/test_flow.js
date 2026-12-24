@@ -1530,7 +1530,7 @@ function randomTests() {
         const lp = R.Combat.legal(G.run.duel, 'p'), good = R.LOSES_TO[G.run.pending.sealed.move], want = pk.only || (last % 7 !== 6 && lp.indexOf(good) >= 0 ? good : lp[(last * 7 + 1) % lp.length]);
         const b = findBtn(page, want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : 'FEINT');
         page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5);
-      } else if (pk && pk.finish) {                                     // the finishing blow
+      } else if (pk && (pk.finish || (pk.input && pk.choosing))) {      // the finishing blow, or how a movement ends
         const b = findBtn(page, MOVE_LABEL['SGF'[G.run.duelN % 3]]);
         if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && pk.input && pk.order && pk.order.length) {      // the bell: the rest of the three
@@ -1828,7 +1828,7 @@ function blindTests() {
   for (const c of CFGS) {
     let lastWin = null;
     drive(Object.assign({ runs: 8 }, c), {
-      stop: () => c.need.every(q => covered.has(q)),                  // up to 8 runs, until this page has shown what it is for
+      stop: () => c.need.every(q => covered.has(q) && (!/^movement/.test(q) || liveStarts[q].length >= 6)),                  // up to 8 runs, until this page has shown what it is for
       onInput(x) {
         const R = x.page.R, d = x.d, s = x.pend.sealed;
         const wk = x.run.seed + ':' + x.run.runNo + ':' + d.n + ':' + d.phase, here = x.page.store.raw();
@@ -2855,12 +2855,58 @@ function staleTests() {
   console.log('stale tab: idle second tab, storage event, generation mismatch, swallowed tap and key, failed generation write, garbage and wrapping generations, save cleared elsewhere, deny/failAll/failWrite, stale during the presentation (event, no event, during the seal), stale before the resolve (held press, lock-in, no event) and at a Keyhole; save generation ' + store.map.get(GEN_KEY) + ', ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
 }
 
+// ============================================================================================== 15. closed at the kneel
+// The seventh fight, a movement won, and the page closed before the last blow was chosen. The next visit must ask for
+// that blow, end the movement with the one picked and no other, and ask only once.
+function kneelTests() {
+  where = 'kneel';
+  const J = JSON.stringify;
+  let won = null;
+  drive({ clock0: 1.87e12, veteran: true, form: [1, 2, 3, 4], runs: 8 }, {
+    stop: () => !!won,
+    onInput(x) {
+      if (won || x.d.n !== 7 || x.d.phase !== 1 || (x.d.altar && x.d.altar.str)) return;
+      const lp = x.page.R.Combat.legal(x.d, 'p'), m = x.page.R.LOSES_TO[x.pend.sealed.move];
+      if (lp.indexOf(m) >= 0) won = { raw: x.page.store.raw(), m };
+    }
+  });
+  if (!ok(!!won, 'no opening movement was reached')) return;
+  const o = JSON.parse(won.raw);
+  o.run.duel.r.hp = 1;
+  const { store, page } = bootSave({ [KEY]: J(o) });
+  if (!page.alive || !ok(continueToInput(page), 'no input window before the last hit')) return;
+  const b0 = findBtn(page, MOVE_LABEL[won.m]);
+  page.down(b0.x + 5, b0.y + 5); page.up(b0.x + 5, b0.y + 5);
+  const kneels = sv => !!(sv && sv.run && sv.run.duel && sv.run.duel.altar && sv.run.duel.over === 'p' && !sv.run.duel.closed);
+  for (let i = 0; i < 1500 && !kneels(store.parsed()); i++) page.frame(16.7);
+  if (!ok(kneels(store.parsed()), 'the won movement was not stored before its last blow was chosen')) return;
+  const raw = store.raw();                                            // the page closes here
+  for (const m of ['S', 'G', 'F']) {
+    const { store: st, page: p } = bootSave({ [KEY]: raw });
+    if (!p.alive) continue;
+    waitScene(p, 'title', 400); run60(p, 20);
+    tapLabel(p, /CONTINUE/);
+    let asked = false;
+    for (let i = 0; i < 1500 && !asked; i++) { p.frame(16.7); const pk = p.E.sceneName === 'duel' ? p.R.Scenes.duel.peek() : null; asked = !!(pk && pk.input && pk.choosing); }
+    if (!ok(asked && st.parsed().run.duelN === 7 && st.parsed().run.phase === 1, () => 'CONTINUE must ask for the last blow, it went to ' + p.E.sceneName + ' phase ' + p.G.run.phase)) continue;
+    const b = findBtn(p, MOVE_LABEL[m]);
+    if (!b || b.disabled) { ok(m !== 'S', 'the strike must be open at the first kneel'); continue; }
+    p.down(b.x + 5, b.y + 5); p.up(b.x + 5, b.y + 5);
+    for (let i = 0; i < 600 && st.parsed().run.phase === 1; i++) p.frame(16.7);
+    const run = st.parsed().run;
+    ok(run.phase === 2 && !!run.fin7 && run.fin7[1] === m, () => 'the movement must end with the blow picked, ' + m + ': phase ' + run.phase + ', stored ' + J(run.fin7));
+    ok(continueToInput(bootSave({ [KEY]: st.raw() }).page), 'the next movement must open after another visit');
+  }
+  where = 'kneel';
+  console.log('kneel: a movement won, closed and opened again: the last blow is asked for, once, and kept');
+}
+
 // ============================================================================================== go
 // New sections go after the old ones: every page draws from the shared sysRand stream, so inserting one earlier
 // would change what the later sections play.
 const SECTIONS = {
   soak, long: longSession, storage: storageTests, corrupt: corruptTests, pause: pauseTests, scripted: scriptedReloads, layout: layoutTests, perf: perfProbe, random: randomTests,
-  rngsites: rngSitesTests, blind: blindTests, pausetap: pauseTapTests, parity: parityTests, coerce: coerceTests, fixtures: fixtureTests, stale: staleTests, sealtrace: sealTraceTests
+  rngsites: rngSitesTests, blind: blindTests, pausetap: pauseTapTests, parity: parityTests, coerce: coerceTests, fixtures: fixtureTests, stale: staleTests, kneel: kneelTests, sealtrace: sealTraceTests
 };
 const OPT_IN = ['sealtrace'];                                       // only when named in FLOW_SECTIONS
 function main() {

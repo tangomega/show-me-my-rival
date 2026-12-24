@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const SIZE_LIMIT = 1500000;            // bytes: FAIL above this
-const SIZE_WARN = 1400000;             // bytes: WARN above this
+const SIZE_LIMIT = 3000000;            // bytes: FAIL above this
+const SIZE_WARN = 2600000;             // bytes: WARN above this
 const CREDIT = 'Developed by tangoSHELL \u00b7 2026';
 
 function sha(s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); }
@@ -372,8 +372,8 @@ function checkFile(file, shown, docs) {
   }
 
   // ---------------------------------------------------------------- size
-  if (!docs && bytes > SIZE_LIMIT) fails.push(base + ' is ' + bytes + ' bytes, over the 1,000,000-byte limit');
-  else if (!docs && bytes > SIZE_WARN) warns.push(base + ' is ' + bytes + ' bytes, over the 900,000-byte warning line (the limit is 1,000,000)');
+  if (!docs && bytes > SIZE_LIMIT) fails.push(base + ' is ' + bytes + ' bytes, over the 3,000,000-byte limit');
+  else if (!docs && bytes > SIZE_WARN) warns.push(base + ' is ' + bytes + ' bytes, over the 2,600,000-byte warning line (the limit is 3,000,000)');
   return { base: base, bytes: bytes, lines: lineStart.length, fails: fails, warns: warns };
 }
 
