@@ -31562,8 +31562,8 @@ yield 0.35;k.silhouette(30);yield*hit('strike',19,true);o.look=(P.x-90)/60;k.pla
 G:function*(){
 var i,x=P.x,X=[90,58,122];
 cam.fast=7;look(1,90);o.eyes=want.eyes=3;P.free=true;s('eye_open',0.7);yield 0.3;
-for(i=0;i< 3;i++){k.play(P,'leap',0.12);k.go(P,X[i],0.3);k.lift(P,-84+i*14,0.3);P.trail=0.2;yield 0.3;k.pose(P,'guard',2);want.eyes=2-i;s('eye_shut',0.8+i*0.15);s('bell',0.9+i*0.1,0.35);k.ring(P.x,P.y-30,26,1,0.5,28,2);k.dark(0.15+i*0.15);yield 0.34;}
-k.go(P,x,0.6,k.eIO);k.lift(P,0,0.6,k.eLin);P.land='land';yield 0.62;P.free=false;o.eyes=0;k.play(P,'idle');k.face(P);yield 0.7;k.dark(0);
+for(i=0;i< 3;i++){k.play(P,'leap',0.12);k.go(P,X[i],0.3,k.eLin);k.lift(P,-84+i*14,0.3);P.trail=0.2;yield 0.3;k.pose(P,'guard',2);want.eyes=2-i;s('eye_shut',0.8+i*0.15);s('bell',0.9+i*0.1,0.35);k.ring(P.x,P.y-30,26,1,0.5,28,2);k.dark(0.15+i*0.15);yield 0.34;}
+k.go(P,x,0.6,k.eLin);k.lift(P,-26,0.3,k.eLin);yield 0.3;k.lift(P,0,0.3,k.eLin);P.land='land';yield 0.32;
 },
 F:function*(){
 var i;
