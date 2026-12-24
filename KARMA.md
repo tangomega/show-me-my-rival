@@ -27,7 +27,7 @@ A place is fought once: where an earlier fight has called it already, `placeOf` 
 
 27 orders under two openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
 
-**The replay.** A mixed run's last stage begins with your six endings, and you answer each. Fight 5 ended with a Strike: all six in order, and every one you miss makes the next cut deeper. Guard: only the last three. Feint: all six from the last to the first. A right answer takes 1 health and no posture: the fight itself comes after it. What most of the six were (`trait`) is a rule of what follows.
+**The replay.** A mixed run's last stage begins with your six endings, and you answer each. Fight 5 ended with a Strike: all six in order, and every one you miss makes the next cut deeper. Guard: only the last three. Feint: all six from the last to the first. In a fight of six stages every right answer also gives you that blade (SEVENTH.md, "The last stage of a mixed fight"). What most of the six were (`trait`) is a rule of what follows.
 
 **The sign.** One small sign on his body means one thing in the whole seventh fight: this stance is a lie (`R.Forge.SLIP.LIE7`, 6 lies in 10 show it). A stance without it promises nothing, but after a lie without the sign the next lie has it (`altar.hid`). In 4 of 10 lies he moves so that the answer that cannot lose only ties (`R.Altar.TUNE.WARY`). In fights 2 to 6 the screen says before you choose how often a sign has come with a lie so far.
 

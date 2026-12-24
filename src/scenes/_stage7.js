@@ -648,6 +648,7 @@
       if (framed()) { u = fy - cam.up; sy = Math.min(sy, u); sy = Math.max(sy, Math.min(u, fy + cam.low - sh)); }
       return clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
     }
+    function ASKEW(l) { return l.id === 11; }
     st.draw = function (g) {
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, n, first, second, near;
@@ -745,7 +746,7 @@
       for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
       }
       q.chroma = q.flat === 1 ? 0 : Math.max(q.chroma, Math.min(0.9, cam.sh * 0.22 + cam.punch * 1.4));
-      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : st.act === 11 ? -Math.round(st.tip) : 0; VO.flip = st.flipY; AY = ay;
+      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : st.act === 11 ? -Math.round(st.tip) : st.left && st.left.some && st.left.some(ASKEW) ? -Math.round(5 + Math.sin(st.clock * 0.7) * 2) : 0; VO.flip = st.flipY; AY = ay;
       g.clearRect(0, ay, W, h); E.under = under;
     }
     st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };

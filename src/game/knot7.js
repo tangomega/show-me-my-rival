@@ -1,7 +1,8 @@
 // SHOW ME MY RIVAL - the strings: the held blow of the Wager (SEVENTH_PACING.md). Pure rules: no screen, no clock, no dice but the caller's.
 //
 // In the seventh fight's sixth place, once a bet has been settled, the blow that settled it does not land. The hand above pulls both of you off
-// the boards, and it hangs between you. Each of you hangs by four strings: a Strike, a Guard, a Feint, and one more of what each has played most in this movement.
+// the boards, and it hangs between you. Each of you hangs by four strings: a Strike, a Guard, a Feint, and one more:
+// of what you have played most in this movement, and of what he has, or in every second run of one that the run has chosen.
 // Everybody sees all of them.
 //   A move is a string. What you play snaps, and so does what he plays: nothing comes twice, and what is left is known.
 //   Every exchange makes the blow heavier (GROW). It hangs over whoever lost the last one that had a winner.
@@ -20,10 +21,12 @@
     LINKS: 3,              // exchanges with a choice in them; the fourth plays itself
     GROW: [2, 3, 4],       // what each of them adds to it
     GIVE: 1,               // the share that falls on you when you let go behind
-    TRUE: [0.6, 0.5, 0.45] // how often his stance is true at each exchange, before what he knows of the player
+    // how often his stance is true at each exchange, before what he knows of the player. Another order in every run: the odds are on the screen, and no run's answer is the next one's
+    TRUE: [[0.6, 0.5, 0.45], [0.4, 0.65, 0.5], [0.5, 0.4, 0.65], [0.35, 0.5, 0.6]]
   };
 
   function of(duel) { return (duel && duel.altar && duel.altar.knot) || null; }
+  function truth(k) { return T.TRUE[(k.v | 0) % T.TRUE.length][k.n]; }
   function sorted(s) { return s.split('').sort().join(''); }
   function kinds(s) { return MOVES.filter(function (m) { return s.indexOf(m) >= 0; }); }
   function count(s, m) { return s.split(m).length - 1; }
@@ -39,11 +42,13 @@
     if (!a || a.soul || a.act !== 6 || a.knot || a.knots || duel.over || !w || res.stagger || res.beat !== null && res.beat !== undefined || R.Altar.owes(duel, null)) return false;
     return (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST && !!(res.bet && res.bet.won || duel.turn >= T.LATE);
   }
+  // This run's way, 0 to 3: from what the altar has of its own of every run (R.Altar.make: seed), and the exchanges it took to get here.
+  function way(a) { return Math.abs(a.seed | 0) % T.TRUE.length; }
   // Takes the blow back out of the health of the one it hit, and hangs it between them.
   function open(duel, res) {
     var a = duel.altar, w = res.winner, n = w === 'p' ? res.dmgR : res.dmgP;
     if (w === 'p') { duel.r.hp += n; duel.tally.lostR -= n; } else { duel.p.hp += n; duel.tally.lostP -= n; }
-    a.knot = { p: sorted('SGF' + habit(duel.p.moves, res.pm)), r: sorted('SGF' + habit(duel.r.moves, res.rm)), lead: w === 'p' ? 1 : -1, pot: n, n: 0, by: w, first: w === 'p' ? res.pm : res.rm, path: '' }; a.knots = (a.knots | 0) + 1;
+    a.knot = { p: sorted('SGF' + habit(duel.p.moves, res.pm)), r: sorted('SGF' + (way(a) & 1 ? MOVES[(a.seed >> 3) % 3] : habit(duel.r.moves, res.rm))), lead: w === 'p' ? 1 : -1, pot: n, n: 0, by: w, first: w === 'p' ? res.pm : res.rm, path: '', v: way(a) }; a.knots = (a.knots | 0) + 1;
     return a.knot;
   }
 
@@ -79,7 +84,7 @@
   function seal(duel, brain, q) {
     var c = {}, k, s;
     for (k in q) c[k] = q[k];
-    c.payoff = payoff(duel); c.legalR = legal(duel, 'r'); c.legalP = legal(duel, 'p'); c.honestyBase = T.TRUE[of(duel).n];
+    c.payoff = payoff(duel); c.legalR = legal(duel, 'r'); c.legalP = legal(duel, 'p'); c.honestyBase = truth(of(duel));
     s = brain.commit(c); s.beat = null; s.shown = true;
     return s;
   }
@@ -90,8 +95,8 @@
   function odds(duel) {
     var k = of(duel), o, i, m;
     if (!k) return null;
-    o = { p: k.p, r: k.r, lead: k.lead, pot: k.pot, next: k.pot + T.GROW[k.n], left: T.LINKS - k.n, out: k.lead > 0 ? k.pot : k.lead < 0 ? half(k.pot) : 0, truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, n: {} };
-    o.kills = k.lead > 0 && k.pot >= duel.r.hp; o.outDead = k.lead < 0 && o.out >= duel.p.hp;
+    o = { p: k.p, r: k.r, lead: k.lead, pot: k.pot, next: k.pot + T.GROW[k.n], left: T.LINKS - k.n, out: k.lead > 0 ? k.pot : k.lead < 0 ? half(k.pot) : 0, truth: truth(k), hp: duel.r.hp, php: duel.p.hp, n: {} };
+    o.kills = k.lead > 0 && k.pot >= duel.r.hp && !R.Altar.stands(duel, null); o.outDead = k.lead < 0 && o.out >= duel.p.hp;
     for (i = 0; i < 3; i++) { m = MOVES[i]; o.n[m] = count(k.p, m); }
     if (o.left === 1) {                          // the last choice: what is left after it plays itself, so its end is known. end[yours][his]: > 0 he falls, < 0 you, 0 both
       o.end = {}; kinds(k.p).forEach(function (a) { o.end[a] = {}; kinds(k.r).forEach(function (b) { o.end[a][b] = swing(swing(k.lead, a, b), k.p.replace(a, ''), k.r.replace(b, '')); }); });
@@ -118,6 +123,7 @@
   // One exchange. fall: { side: who falls, 'p', 'r', 'x' both (n each; both: false when he was dead before you landed), n, events }. Returns { pm, rm, winner, clash, lead, pot, n, last: null or { pm, rm, winner, clash, lead }: the strings that played themselves (null too when it was decided before that), done, fall, over }.
   function play(duel, pm, rm) {
     var k = of(duel), o = { pm: pm, rm: rm, winner: null, clash: pm === rm, was: k.lead, lead: k.lead, pot: k.pot, n: k.n, last: null, done: false, fall: null, over: null, turn: key(duel) }, w;
+    if (duel.altar.bet) duel.altar.bet.on = pm;            // what you played last is what he bets on next
     w = won(pm, rm); o.winner = w > 0 ? 'p' : w < 0 ? 'r' : null;
     k.p = k.p.replace(pm, ''); k.r = k.r.replace(rm, ''); k.lead = w || k.lead; k.pot += T.GROW[k.n]; k.n++; k.path += o.winner || 'c'; o.lead = k.lead; o.pot = k.pot;
     if (decided(k)) { o.done = true; o.fall = fall(duel, k.lead > 0 ? 'r' : k.lead < 0 ? 'p' : 'x', k.pot); }
@@ -131,7 +137,7 @@
 
   function sane(a) {
     var k = a.knot;
-    return k === undefined || k === null || !!(typeof k === 'object' && a.act === 6 && k.n >= 0 && k.n < T.LINKS && k.n === Math.floor(k.n) && [k.p, k.r].every(function (s) { return typeof s === 'string' && s.length === 4 - k.n && /^[SGF]+$/.test(s); }) &&
+    return k === undefined || k === null || !!(typeof k === 'object' && a.act === 6 && k.n >= 0 && k.n < T.LINKS && k.n === Math.floor(k.n) && (k.v === undefined || T.TRUE[k.v]) && [k.p, k.r].every(function (s) { return typeof s === 'string' && s.length === 4 - k.n && /^[SGF]+$/.test(s); }) &&
       k.pot > 0 && k.pot === Math.floor(k.pot) && k.lead === Math.floor(k.lead) && Math.abs(k.lead) <= 4 && (k.by === 'p' || k.by === 'r') && MOVES.indexOf(k.first) >= 0 && typeof k.path === 'string' && k.path.length === k.n && /^[prc]*$/.test(k.path));
   }
 

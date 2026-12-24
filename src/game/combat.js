@@ -232,7 +232,7 @@
   // hp <= 0: give onLethal hooks a chance; returns true if the fighter survived.
   function lethal(st, side, my, their) {
     var d = st.duel, f = d[side];
-    if (side === 'r' && altarOf(d) && R.Altar.owes(d, st.res) > 0) {               // not before the rule of the place has happened
+    if (side === 'r' && altarOf(d) && R.Altar.stands(d, st.res)) {               // not before the rule of the place has happened
       f.hp = 1;
       st.ev.push({ t: 'hold_poise', side: side });
       if (st.res) st.res.held = true;
@@ -433,7 +433,7 @@
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
       if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel, pm);
-      if (al && al.sign) i += R.Altar.TUNE.SIGN_TIE;             // a lie you knew about, and still only met
+      if (al && al.sign) i += R.Altar.signTie(duel);             // a lie you knew about, and still only met
       if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
@@ -459,8 +459,8 @@
         res.bolt = true; ev.push({ t: 'bolt' });
         i = Math.min(volt, P.hp - 1);
         if (i > 0) { hurt(st, 'p', i, 'bolt'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'bolt' }); xp.taken += i; }
-        hurt(st, 'r', volt, 'bolt');
-        ev.push({ t: 'dmg', side: 'r', n: volt, by: 'bolt' });
+        if (al.places) volt = Math.min(volt, RV.hp - 1);         // in the last stage only your own blow ends it
+        if (volt > 0) { hurt(st, 'r', volt, 'bolt'); ev.push({ t: 'dmg', side: 'r', n: volt, by: 'bolt' }); }
         if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
       if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
@@ -537,18 +537,21 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
-      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; al.left = null; ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
+      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
-      if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
+      if (al && al.play && l === 'r') dmg = R.Altar.answers(duel);       // it knows these six: a right answer is worth the same every time
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;
         ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });
         dmg = HIT_CAP;
       }
 
-      if (al && l === 'r' && !res.paper) dmg = R.Altar.gated(duel, dmg);
+      if (al && l === 'r' && !res.paper) {
+        i = dmg; dmg = R.Altar.gated(duel, dmg);
+        if (dmg < i && res.blade === 'p') { al.blades.p[pm]++; res.blade = null; for (i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'cuts_along') ev.splice(i, 1); }      // it would have cut nothing: you keep it
+      }
       if (sixOf(duel)) {
         dmg = R.Altar.sixHit(duel, res, w, pm, dmg);
         if (res.six.none) {                                    // nothing was there to cut: the pips stay lit, and one more

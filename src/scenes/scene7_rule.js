@@ -5,7 +5,7 @@
 //   button(g, x, y, m, a) on a button: what the move weighs, or how many strokes you have left for it
 (function (R) {
   'use strict';
-  var W = { S: 2, G: 1, F: 0 }, COL = { S: 19, G: 9, F: 14 };
+  var W = { S: 2, G: 1, F: 0 }, COL = { S: 19, G: 28, F: 30, B: 16 };
   function box(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(x, y, w, h); }
   function tilts(a) { return typeof a.tilt === 'number'; }
   function on(a) { return tilts(a) || !!a.ink; }

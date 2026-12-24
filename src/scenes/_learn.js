@@ -34,8 +34,10 @@
       if (k.knot) add('strings');
       if (x.play(duel)) add('recital');
       else {
-        if (k.rule && !k.soul) add(k.rule === 2 ? 'law_' + run.law : k.rule === 5 ? 'toll' : k.rule === 6 ? 'wager' : 'late');
+        if (k.rule && !k.soul && !k.all) add(k.rule === 2 ? 'law_' + run.law : k.rule === 5 ? 'toll' : k.rule === 6 ? 'wager' : 'late');
         c.forEach(function (id) { if (id !== 'recital' && id !== 'wheel' && id !== 'balance') add(id); });
+        if (k.all) ids.unshift('all_back');
+        if (k.lesson && k.lesson.left > 0 && !k.str && !k.all) ids.unshift('lesson');
         if ((x.habit(duel) || {}).move) add('habit');
         Object.keys(told).forEach(function (id) { if (R.Run.LOCAL[id] && R.Run.laterOf(run, duel.phase).indexOf(id) >= 0 || id.indexOf('lean_') === 0) add(id); });
         if (x.wheel(duel)) add('wheel');

@@ -47,7 +47,7 @@
   function goes(a, b, n, carry, hp, php, on) {
     var h = hit(carry);
     if (a > b) return h >= hp ? -hp - T.END : -h + (on ? on(0, hp - h, php) : 0);
-    if (a < b) return h >= php ? php + T.END : h + (on ? on(0, hp, php - h) : 0);
+    if (a < b) return h >= php ? n === T.PASSES - 1 ? php - 1 : php + T.END : h + (on ? on(0, hp, php - h) : 0);
     return on ? on(h, hp, php) : 0;
   }
   function table(p, r, n, carry, hp, php, memo) {
@@ -78,19 +78,19 @@
     return { by: k.by, p: k.p, r: k.r, n: k.n, of: T.PASSES, left: T.PASSES - k.n, hit: hit(k.carry), next: hit(hit(k.carry)), truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, can: kinds(k.p, k.n), his: kinds(k.r, k.n) };
   }
 
-  // The house goes by once. Returns { a, b: how hard each pushed, winner, n: what it did, carry, events }
-  function pass(duel, k, a, b) {
+  // The house goes by once. forced: you had nothing to choose here, and then it does not kill you. Returns { a, b: how hard each pushed, winner, n: what it did, carry, events }
+  function pass(duel, k, a, b, forced) {
     var o = { a: a, b: b, winner: a > b ? 'p' : a < b ? 'r' : null, n: 0, was: k.carry, carry: 0, events: [] }, side;
     k.p -= a; k.r -= b;
-    if (o.winner) { side = o.winner === 'p' ? 'r' : 'p'; o.n = hit(k.carry); o.events = R.Combat.strike(duel, side, o.n, 'house').events; }
+    if (o.winner) { side = o.winner === 'p' ? 'r' : 'p'; o.n = hit(k.carry); if (side === 'p' && forced) o.n = Math.min(o.n, duel.p.hp - 1); o.events = R.Combat.strike(duel, side, o.n, 'house').events; }
     k.carry = o.carry = next(k.carry, a, b); k.path += o.winner || 'c'; o.p = k.p; o.r = k.r;
     return o;
   }
   // One push. Returns { pm, rm, i: which pass it was, one: that pass, last: the one that nobody chose, if it came to it, done, over, turn }
   function play(duel, pm, rm) {
     var k = of(duel), o = { pm: pm, rm: rm, i: k.n, turn: key(duel), one: null, last: null, done: false, over: null };
-    o.one = pass(duel, k, AMT[pm], AMT[rm]); k.n++;
-    if (!duel.over && k.n === T.PASSES - 1) { o.last = pass(duel, k, k.p, k.r); k.n++; }
+    o.one = pass(duel, k, AMT[pm], AMT[rm], kinds(k.p, k.n).length < 2); k.n++;
+    if (!duel.over && k.n === T.PASSES - 1) { o.last = pass(duel, k, k.p, k.r, true); k.n++; }
     o.over = duel.over; o.done = !!duel.over || k.n >= T.PASSES;
     if (o.done) duel.altar.heave = null;
     return o;
