@@ -86,7 +86,7 @@ console.log('== 4. the three pure routes');
   { const rng = R.RNG.create(77); let lies = 0, shown = 0, bad = 0, n = 0;
     for (let st = 1; st <= 4; st++) { const d = go('F', st).duel, b = br(); eq(d.altar.liar.all.length, T.SIGNS[st], 'signs of stage ' + st); for (let i = 0; i < 400; i++) { d.altar.liar.now = null; d.turn = 2 + i; const x = seal(d, b, rng), it = d.altar.liar.now.indexOf(d.altar.liar.it) >= 0; n++; if (!x.honest) { lies++; if (it) shown++; } else if (it) bad++; } }
     eq(bad, 0, 'the true sign never comes with a true stance'); ok(lies / n > 0.45 && lies / n < 0.68 && shown / lies > 0.7, 'he lies ' + lies + ' of ' + n + ', signed ' + shown);
-    const d = go('F', 2).duel; d.p.hp = d.p.maxHp = 60; d.r.hp = 1; let r = turn(d, 'S', 'F', true, 'F'); eq([d.over, r.feigned, d.r.hp], [null, true, T.FEIGN], 'the first death is pretended'); d.r.hp = 1; d.r.status.guardBroken = 0; r = turn(d, 'G', 'S', true, 'S'); eq(d.over, 'p', 'the second is not'); }
+    const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 60; d.r.hp = 1; let r = turn(d, 'S', 'F', true, 'F'); eq([d.over, r.feigned, d.r.hp], [null, true, T.FEIGN], 'the first death is pretended'); d.r.hp = 1; d.r.status.guardBroken = 0; r = turn(d, 'G', 'S', true, 'S'); eq(d.over, 'p', 'the second is not'); }
   // reload anywhere
   for (const k of M) { const d = go(k, 3).duel; eq(A.sane(JSON.parse(J(d.altar))), true, 'a reload of route ' + k); }
 }

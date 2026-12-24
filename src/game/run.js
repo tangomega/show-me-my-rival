@@ -353,6 +353,11 @@
     }
     var so = soul7(run), lies = R.Karma.blow(run.scars, 3) === 'F' ? R.Karma.TUNE.LIES7 : 0;
     if (lies) def = merged(def, { honesty: num(def.honesty, base.honesty) - lies });
+    if (!so && R.Karma.recital(run.scars)) {     // six endings, not all of a kind: he has had six fights to get ready, too
+      var MT = R.Karma.TUNE;
+      if (id !== 8) def = merged(def, { hp: Math.round(num(def.hp, base.rivalHp) * MT.MIX_HP[k]), maxR: num(def.maxR, 0) + MT.MIX_R[k] });
+      def = merged(def, { hard: MT.MIX_HIT[k] });
+    }
     return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] : 0), exploit: num(def.exploit, base.exploit) * (so ? R.Karma.TUNE.EXPLOIT[so] : 1), honesty: num(def.honesty, base.honesty) };
   }
   // The pure route this seventh fight is on. A merciful one ends with the first of its stages that he did not live through.
@@ -394,7 +399,7 @@
       rivalBoons: base.rivalBoons, variant: base.variant,
       phase: k, phases: count, last: !fin || k >= count,
       floor: def ? num(def.floor, 0) : 0, calls: !!(def && def.calls), stance: (def && def.stance) || null, mimic: swap || !!(def && def.mimic),
-      innate: (def && def.innate) || null, fortify: def ? num(def.fortify, 0) : 0, maxR: def ? num(def.maxR, 0) : 0, copyBoons: !!(def && def.copyBoons),
+      innate: (def && def.innate) || null, fortify: def ? num(def.fortify, 0) : 0, maxR: def ? num(def.maxR, 0) : 0, hard: def ? num(def.hard, 0) : 0, copyBoons: !!(def && def.copyBoons),
       heal: def && typeof def.heal === 'number' ? def.heal : null,
       act: fin ? num(def.act, k) : 0, swap: swap, law: fin ? law : null,
       who: (def && def.who) || 'rival', mask: (!swap && def && def.mask) || null, arena: (def && def.arena) || null, witch: !!(def && def.witch),
@@ -595,7 +600,7 @@
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
       run.lent7 = 0;
-      altar = R.Altar.make({ act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, habit: R.Altar.habits(run.seed), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F' });
+      altar = R.Altar.make({ act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F' });
       vowed(p, run);
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
@@ -684,7 +689,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 && !R.Karma.pure(run.scars) ? R.Karma.recital(run.scars) : null, soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 && !R.Karma.pure(run.scars) ? R.Karma.recital(run.scars) : null, soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });

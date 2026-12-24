@@ -101,11 +101,12 @@
     }
     function at(a) { return st.screenX(a); }
     function num(side, text, col, big, up, stay) { var a = side === 'p' ? P : V, f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = stay ? null : a; }
+    var cardB = 0;                      // where the open rule card ends: no word starts above it
     var torn = S.duel.altar.stolen;     // torn: the button that is out of the panel right now
     // A word over the fight. It rises 15 px in its life: it starts low enough never to reach the strips or the name of the
     // place, and under whatever else is in the air.
     function word(text, col, big) {
-      var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
+      var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17, card ? cardB + 17 : 0), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
       for (i = 0; i < S.floats.length; i++) {
         o = S.floats[i]; h = o.big && o.text.length < 4 ? 18 : 10;
         if (o.life > 0 && Math.abs(o.x - 90) < o.hw + w && o.y < y + 10 && y < o.y + h) { y = o.y + h; i = -1; }
@@ -388,7 +389,7 @@
         else num(ls, n > 0 ? '-' + n : '0', n > 0 ? 19 : 8, n >= 4 || res.doubled);
         n = sumBy(ev, w, null, ['late', 'stagger']); if (n) { K.hurt(w, n); num(w, '-' + n, 19); }
         if (ls === 'p') E.buzz(res.guardBreak ? [20, 40, 20] : 30);
-        if (res.guardBreak && !res.stagger) num(ls, 'GUARD BROKEN', 28, false, 12);
+        if (res.guardBreak && !res.stagger) { if (soul.kind()) word('GUARD BROKEN', 28); else num(ls, 'GUARD BROKEN', 28, false, 12); }      // (the names of the signs are up there)
         // why it hurt that much: one reason, the biggest
         if (res.resisted) { sfx('resist'); st.kit.ring(V.x, -30, 40, 1, 0.24, 9, 5); }
         if (res.unlearned) sfx('unlearned');
@@ -586,7 +587,7 @@
       for (i = 0; i < S.floats.length; i++) if (S.floats[i].life > 0 && S.floats[i].a) S.floats[i].x = at(S.floats[i].a);
       bars.fp += (bars.p - bars.fp) * Math.min(1, dt * 6); bars.fr += (bars.r - bars.fr) * Math.min(1, dt * 6);
       if (fly) fly.t += dt; if (choosing) choosing.t += dt;
-      if (name) { name.t += dt; if (name.t > 2.4) name = null; }
+      if (name) { name.t += dt; if (name.t > 2.4 || S.input && name.t > 0.3) name = null; }
       if (!st.long && st.act === act()) {      // the place gives way as he does
         if (soul.kind()) st.opts.k += Math.max(-dt, Math.min(dt * 0.4, soul.k() - st.opts.k));
         k = 1 - Math.max(0, S.hp.r) / d.r.maxHp; if (!soul.kind() && S.hp.r > 0 && k > st.opts.k) st.opts.k += Math.min(dt * 0.6, k - st.opts.k);
@@ -656,7 +657,7 @@
       if (F.on) { F.draw(g); return; }
       st.draw(g);
       top = ended || red && red.on() || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY : strips(g);
-      if (card) top = drawCard(g, top + 3);
+      if (card) top = cardB = drawCard(g, top + 3);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {
         if (know.n && !press.asking()) {                          // three blows, sealed together

@@ -113,7 +113,7 @@
       toll: holds(is, 5) ? TUNE.TOLL : null, bet: holds(is, 6) ? { on: isMove(o.late) ? o.late : null, stake: fierce ? R.Karma.TUNE.STAKE : 1 } : null,
       late: holds(is, 7) && isMove(o.late) ? o.late : null,
       law: law, str: null, rest: TUNE.REST_IN[act],
-      stolen: act === 3 && !plain && isMove(o.stolen) ? o.stolen : null, grab: act === 3 ? (fierce ? R.Karma.TUNE.GRAB : TUNE.GRAB) : 0, fierce: fierce, play: play,
+      stolen: act === 3 && !plain && isMove(o.stolen) ? o.stolen : null, grab: act === 3 ? (fierce ? R.Karma.TUNE.GRAB : TUNE.GRAB) : 0, fierce: fierce, play: play, hard: plain ? 0 : Math.max(0, int(o.hard, 0)),
       burn: null,                                               // the move that burns
       last: act === 3 && !plain && isMove(o.stolen) ? o.stolen : null,
       open: plain || SOULS[o.trait] ? false : o.open !== undefined ? !!o.open : act === 4,
@@ -569,6 +569,7 @@
     if (trait(a) === 'F' && duel.intel && duel.intel.honest === false) {
       if (w === 'p') { n += R.Karma.TUNE.SEEN_T; res.caught = R.Karma.TUNE.SEEN_T; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.BELIEVED; res.fooled = R.Karma.TUNE.BELIEVED; }
     }
+    if (w === 'r' && a.hard > 0) n += a.hard;
     if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT;
     if (a.soul !== 'S' && bare(a) && w === 'r') n += R.Karma.TUNE[a.soul === 'G' ? 'HARD' : 'HARD_F'][a.stage];
     if (a.soul === 'F' && duel.intel && duel.intel.honest === false) {       // a lie seen through, a lie believed
