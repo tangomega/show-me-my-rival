@@ -87,8 +87,8 @@
     // ------------------------------------------------------------ letting it live
     // You put the sword away and go down on your knees too, so that it need not look up. You get up together.
     W.hand = function* () {
-      cam.fast = 3; yield* near(34); cam.zf = 1.6; cam.hold = (A.x + L.x) / 2; k.play(A, 'sheathe', 0.7); sfx('clank', 1.1, 0.5); yield 0.8; k.face(A); sfx('step', 0.7, 0.5); k.go(A, L.x - d * 27, 0.4, k.eIO); yield 0.4; k.play(A, 'kneel', 0.45); yield 1.2;      // it looks at you for a long time
-      k.ring((A.x + L.x) / 2, -20, 26, 1, 0.7, 28, 1); sfx('bell', 1.2, 0.5); voice('end_merciful'); k.play(L, 'rise', 0.8); k.play(A, 'rise', 0.8); yield 0.9; k.play(A, 'idle'); k.play(L, 'idle'); yield 0.5;
+      cam.fast = 3; yield* near(34); cam.zf = 1.6; cam.hold = (A.x + L.x) / 2; k.play(A, 'sheathe', 0.7); voice('end_merciful'); yield 0.8; k.face(A); sfx('step', 0.7, 0.5); k.go(A, L.x - d * 27, 0.4, k.eIO); yield 0.4; k.play(A, 'kneel', 0.45); yield 1.2;      // it looks at you for a long time
+      k.ring((A.x + L.x) / 2, -20, 26, 1, 0.7, 28, 1); sfx('bell', 1.2, 0.5); k.play(L, 'rise', 0.8); k.play(A, 'rise', 0.8); yield 0.9; k.play(A, 'idle'); k.play(L, 'idle'); yield 0.5;
       k.play(A, 'bow', 0.5, 0, 2); k.play(L, 'bow', 0.6, 0, 2); sfx('bow'); yield 0.9; k.play(A, 'idle'); cam.zf = 1.15; cam.hold = A.x; yield* leave(L, 3);
     };
     // The fourth or fifth. It cannot get up alone. So neither of you stands.
@@ -110,8 +110,8 @@
     // You mean it, this time. How is it to know?
     W.unsure = function* () {
       var i;
-      cam.fast = 3; yield* near(42); cam.zf = 1.4; cam.hold = (A.x + L.x) / 2; k.play(A, 'sheathe', 0.6); sfx('clank', 1, 0.5); yield 0.7; k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7; k.play(L, 'rise', 0.2); yield 0.2; k.play(L, 'guard', 0.12, 0, 2); k.go(L, L.x + d * 14, 0.2); sfx('guard_up', 1.1); k.puff(L.x, d * 20, false); yield 0.8;      // it has seen this before
-      k.play(A, 'idle'); k.go(A, A.x + d * 8, 0.4, k.eIO); yield 0.45; k.play(L, 'guard', 0.08, 0, 2); k.go(L, L.x + d * 16, 0.16); L.skid = 0.2; sfx('guard_up', 1.2); yield 0.6; k.pose(A, 'bow', 1); yield 0.5; voice('end_merciful'); k.play(A, 'idle');
+      cam.fast = 3; yield* near(42); cam.zf = 1.4; cam.hold = (A.x + L.x) / 2; k.play(A, 'sheathe', 0.6); voice('end_merciful'); yield 0.7; k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7; k.play(L, 'rise', 0.2); yield 0.2; k.play(L, 'guard', 0.12, 0, 2); k.go(L, L.x + d * 14, 0.2); sfx('guard_up', 1.1); k.puff(L.x, d * 20, false); yield 0.8;      // it has seen this before
+      k.play(A, 'idle'); k.go(A, A.x + d * 8, 0.4, k.eIO); yield 0.45; k.play(L, 'guard', 0.08, 0, 2); k.go(L, L.x + d * 16, 0.16); L.skid = 0.2; sfx('guard_up', 1.2); yield 0.6; k.pose(A, 'bow', 1); yield 0.5; k.play(A, 'idle');
       cam.zf = 1.1; cam.hold = A.x + d * 30; for (i = 0; i < 6; i++) { k.go(L, L.x + d * 19, 0.24, k.eIO); sfx('step', i & 1 ? 0.8 : 0.72, 0.5); yield 0.33; } L.hidden = true; k.play(A, 'bow', 0.8, 0, 1); yield 1; k.play(A, 'idle'); yield 0.2;      // backwards, all the way, with its guard up
     };
     function* leave(a, n) { a.flip = d < 0; yield* walk(a, A.x + d * 130, n, 0.24); a.hidden = true; yield 0.3; }
