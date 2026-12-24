@@ -476,7 +476,7 @@ const SCREENS = [
     reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 3, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
     order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
-      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
+      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
     reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 1 },      // whole: stored, and R.Altar.mind (what he expects, in the finale: the bars over the buttons); top: by the Ledger
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', '.tell(sealed.shown', 'S.input = true;'] }

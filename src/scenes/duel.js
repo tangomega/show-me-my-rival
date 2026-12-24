@@ -780,7 +780,7 @@
   function signPage() {
     var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
     [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
-    return { name: T.slipHead, lines: l.length ? l : [S.duel.altar && S.duel.altar.soul ? T.slipPure[S.duel.altar.soul] : T.slipNone] };
+    return { name: T.slipHead, lines: l.length ? l : R.Font.wrap(S.duel.altar && S.duel.altar.soul ? T.slipPure[S.duel.altar.soul] : T.slipNone, 158) };
   }
   function openLedger() {
     S.ledger = R.Learn.book(G.run, S.duel, L.btnY + L.btnH - 30 - L.arenaY - 18, function (side) { return side === 'r' ? [signPage()].concat(ledgerPage(S.duel.r.boons, true)) : ledgerPage(S.duel.p.boons); });

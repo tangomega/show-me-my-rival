@@ -47,7 +47,7 @@
     var S = q.S, st = q.st, k = st.kit, P = st.p, V = st.r, sfx = k.sfx, run = q.run, swapd = false;
     var N = k.actor('rival', 0, true), H = [], gen = null, wait = 0, ready = true, landed = true, bod = V, side = 1;
     var cur = 0, nx = -1, total = 6, blows = [], rooms = [], set = [], ring = { on: 0, to: 0, t: 0, close: 0, near: 0 }, moon = null, rope = null, thread = null, busy = false, front = null;
-    var pend = null, plan = null, hurry = false, lampT = 0, amb = 0, on = false, paints = {}, live = 0, warmN = 0;
+    var pend = null, plan = null, hurry = false, was = false, lampT = 0, amb = 0, on = false, paints = {}, live = 0, warmN = 0;
     var i;
     for (i = 0; i < 4; i++) { H.push({ a: k.actor('rival', 0, true), t: 9, k: 0, how: 'f', life: 0.6, ash: 0 }); H[i].a.hidden = true; }
     N.hidden = true;
@@ -359,7 +359,7 @@
       step: function (dt, rdt) {
         var n, h, b, L;
         if (!on) return;
-        if (busy && S.tapped && !st.long) { S.tapped = false; hurry = true; } if (hurry && busy) k.ts(3);      // a tap hurries whoever is coming
+        if (busy && !st.long) { if (S.tapped && was) hurry = true; S.tapped = false; } was = busy; if (hurry && busy) k.ts(3);      // a tap hurries whoever is coming
         live += rdt; ring.t += rdt * (S.input ? 0.55 : ring.close ? 0 : 1); if (ring.close) ring.near = Math.min(1, ring.near + rdt * 0.55); ring.on += clamp(ring.to - ring.on, -rdt * 3, rdt * 3); if (lampT > 0) lampT -= dt;
         feed(dt); if (!N.hidden) k.step(N, dt);
         if (pend && (pend.t -= dt) <= 0) { n = pend; pend = null; if (n.two) { husk(N, cur + 1, 'f'); N.hidden = true; } come(n.n); }
