@@ -64,5 +64,6 @@
     return api;
   }
 
-  R.SceneThings = { create: create, thing: thing };
+  // ON: false keeps the things out of fights 1 to 6: no stake on the card, no beat after the blow.
+  R.SceneThings = { ON: false, create: create, thing: thing };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

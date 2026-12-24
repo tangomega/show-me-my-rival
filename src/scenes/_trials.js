@@ -149,7 +149,7 @@
       if (gh) yield* gh.enter(); else yield* M.enter();
       k.play(P, 'idle'); if (V.clip !== 'idle') k.play(V, 'idle'); k.face(P); k.face(V);
       if (!S.tutorial) yield* showCard(name, TR.byId[id].line, seen > 1 ? 1.2 : seen ? 2.4 : 5.5);
-      if (!S.tutorial) yield* showCard(R.Text.forge.challenge, TR.byId[id].goal + ' ' + R.Text.things.stake((R.Things7.byRoom[id] || {}).id), seen > 1 ? 1.2 : 3);      // read once, then only a reminder. A tap goes on
+      if (!S.tutorial) yield* showCard(R.Text.forge.challenge, TR.byId[id].goal + ' ' + R.Text.things.stake(R.SceneThings.ON ? (R.Things7.byRoom[id] || {}).id : null), seen > 1 ? 1.2 : 3);      // read once, then only a reminder. A tap goes on
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
       yield* room.manner();
@@ -482,9 +482,11 @@
         yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
         hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
         yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
-        S.tapped = false; q = !(G.meta.told && G.meta.told.thing); took.show(id, t.way, q, function () { return { p: at(P), r: V.hidden ? null : at(V) }; });
-        yield function () { if (S.tapped) { S.tapped = false; took.tap(); } return took.over(); };
-        if (q) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; G.meta.told.thing = 1; G.save(); }
+        if (R.SceneThings.ON) {
+          S.tapped = false; q = !(G.meta.told && G.meta.told.thing); took.show(id, t.way, q, function () { return { p: at(P), r: V.hidden ? null : at(V) }; });
+          yield function () { if (S.tapped) { S.tapped = false; took.tap(); } return took.over(); };
+          if (q) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; G.meta.told.thing = 1; G.save(); }
+        }
         yield* R.SceneForge.learned(S);          // the blow that ended it is the blow it learns
         G.duelOver('p');
       } else {
