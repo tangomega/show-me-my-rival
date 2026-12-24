@@ -219,6 +219,12 @@
       q.life = q.l0 = life || 0.16; q.def = a.def; q.who = a.who; q.clip = a.clip; q.f = frameOf(a); q.flip = a.flip; q.x = a.x; q.y = a.y; q.col = col || a.tcol; q.vx = vx || 0;
       q.snap = a.def.hd && (!arena || arena.light) ? q.own = R.Art.snap7(a, q.own || null, q.col) : null;
     }
+    // a shape that stays: whole, in one colour, until its time is over (a ghost is a trail, and thins out at once)
+    var holes = [];
+    function hole(a, col, life) {
+      holes.push({ life: life || 1, def: a.def, who: a.who, clip: a.clip, f: frameOf(a), flip: a.flip, x: a.x, y: a.y, col: col, snap: a.def.hd ? R.Art.snap7(a, null, col) : null });
+      if (holes.length > 6) holes.shift();
+    }
     function slash(x, y, r, ang, sweep, th, sy, big) {
       var q = sl[si = (si + 1) % SN];
       q.t = 0; q.life = big ? 0.2 : 0.13; q.x = x; q.y = y; q.r = r; q.ang = ang; q.sw = sweep; q.th = th || r * 0.27; q.sy = sy || 1; q.c0 = 23; q.c1 = curCol;
@@ -420,11 +426,13 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
-      step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
+      if (st.knot) st.knot.update(dt);
+      step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); if (st.each) st.each(dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
       for (k = 0; k < SN; k++) sl[k].t += dt;
       for (k = 0; k < LN; k++) ln[k].t += dt + (rdt - dt) * 0.5;
+      for (k = holes.length - 1; k >= 0; k--) if ((holes[k].life -= dt) <= 0) holes.splice(k, 1);
       for (k = 0; k < RN; k++) rg[k].t += dt;
       for (k = 0; k < CN; k++) cr[k].t += dt;
       for (k = 0; k < KN; k++) if (kl[k] > 0) {
@@ -477,7 +485,11 @@
 
     // ---------------------------------------------------------------- draw
     // a body that is drawn live: mode 0 lit, 1 solid in col, 2 cut out with a thread of col, 3 as it was last shown. false: an old body, draw it the old way
-    function hdBody(g, a, x, y, mode, col) { if (!a.def || !a.def.hd) return false; if (!a.hidden) R.Art.live7(g, a, x, y, st.clock, mode, col); return true; }
+    function hdBody(g, a, x, y, mode, col) {
+      if (!a.def || !a.def.hd) return false; if (a.hidden) return true;
+      if (a.over) { g.save(); g.translate(0, y * 2); g.scale(1, -1); }          // he stands on what is above you, with his feet up (scene7_toll.js)
+      R.Art.live7(g, a, x, y, st.clock, mode, col); if (a.over) g.restore(); return true;
+    }
     function drawActor(g, a, fy, still) {
       var op = a.opt, x = a.x - ox, y = fy + a.y, f;
       if (a.hidden) return;
@@ -524,7 +536,7 @@
       if (st.act !== 6) return;
       hand.x += (P.x - 4 - hand.x) * 0.12; hand.y += ((P.str > 0 ? -104 : -92) + Math.sin(st.clock * 1.4) * 2 - hand.y) * 0.25; q = shoulders(P); d = P.flip ? -1 : 1;
       strs[0][0] = P.x + d * q.x - 8; strs[1][0] = P.x + d * q.x - 2; strs[2][0] = P.x + d * q.x + 3; strs[3][0] = P.x + d * q.x + 9; strs[0][1] = strs[3][1] = P.y + q.y; strs[1][1] = P.y + q.y - 8; strs[2][1] = P.y + q.y - 12;
-      if (!P.hidden && !P.sink) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
+      if (!P.hidden && !P.sink && !(st.knot && st.knot.on())) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
     }
 
     // what is in the air, handed to R.Art.fx7 (src/art/fx7.js) in the seventh fight's own places
@@ -651,8 +663,9 @@
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
+        for (k = 0; k < holes.length; k++) { q = holes[k]; if (q.life > 0.12 || Math.floor(q.life * 40) & 1) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
         drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
-        if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
+        if (st.knot && st.knot.on()) st.knot.draw(wg, ox, fy); else { if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy); }      // knot7
         if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
@@ -728,12 +741,12 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = null;
-      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = null;
+      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;
-      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0; st.inDark = st.empty = false;
+      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0; st.inDark = st.empty = false; holes.length = 0;
     }
     function blink(a, x, col) {                // gone from here, there
       if (a === V && !a.hidden) scatter(0.02, 170);
@@ -1001,7 +1014,13 @@
     // Runs a long sequence. As soon as st.skip is true (set by the caller, usually on a tap while st.long) the rest of
     // it is played out within one frame, unheard and unseen, under a blink of black: what it leaves is what it always leaves.
     st.skip = false; st.long = false;
-    st.quick = function* (gen) {
+    st.quick = function* (gen) {               // one that breaks ends there: the picture is cleared and the fight goes on
+      try { yield* quick(gen); } catch (e) {
+        broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0;
+      }
+    };
+    function broken(id, e) { if (typeof console !== 'undefined') console.error('fight 7, ' + id + ': ' + (e && e.stack || e)); }
+    function* quick(gen) {
       var r, w = 0, t0, n = 0;
       if (!gen) { st.skip = true; while (st.long && n++ < 60) yield 0; st.skip = false; return; }
       if (st.long) { yield* gen; return; }
@@ -1023,7 +1042,7 @@
         black = 1; yield 0.05; black = 0.5; yield 0.05; black = 0;
       }
       E.timeScale = 1; st.long = false; st.skip = false;
-    };
+    }
 
     // ---------------------------------------------------------------- the rooms' own machines
     // 5: the bell. swing -1..1 is handed to the arena; at the ends of a swing it sounds.
@@ -1896,6 +1915,10 @@
     }
     st.add = add; st.variants = REP; st.candidates = candidates;
 
+    // A scene that breaks ends there and is written down: the blow still lands and the fight goes on.
+    st.safe = function* (id, g) {
+      try { yield* g; return true; } catch (e) { broken(id, e); return false; }
+    };
     st.exchange = function* (res, x) {
       if (res && res.pm) { st.opts.last = res.pm; st.opts.blows = (st.opts.blows || 0) + 1; }      // the places of the seventh fight remember (ART7.md, the wrongness)
       x = x || {};
@@ -1921,7 +1944,7 @@
       }
       c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
       if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
-      yield* v.fn(c, c.W, c.L, c.d);
+      if (!(yield* st.safe(v.id, v.fn(c, c.W, c.L, c.d)))) { k = c.done; reset(); halt(P); halt(V); lift(P, 0, 0.1, eIn); lift(V, 0, 0.1, eIn); st.flipY = false; st.rise = 0; c.done = k; }
       LEAD = ECHO = null;
       if (!c.done) { c.done = true; if (x.hit) x.hit(); }
       while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
@@ -2145,7 +2168,7 @@
     st._frame = frameOf; st._pale = function () { return [X, Y]; }; st._fx = function () { var k, n = 0; for (k = 0; k < LN; k++) if (ln[k].t < ln[k].life) n += ln[k].t; for (k = 0; k < SN; k++) if (sl[k].t < sl[k].life) n += sl[k].t; for (k = 0; k < GN; k++) if (gh[k].life > 0) n += Math.round(gh[k].x); for (k = 0; k < RN; k++) if (rg[k].t < rg[k].life) n += rg[k].t; return n.toFixed(3); };
     // The vocabulary, for finishers written elsewhere (src/scenes/_trials.js).
     st.kit = { play: play, pose: pose, cut: cut, go: go, hop: hop, lift: lift, halt: halt, line: line, ring: ring, spark: spark, slash: slash, arc: arc, puff: puff, scar: scar, burst: burst,
-      blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
+      blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, hole: hole, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
       tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin, eDash: eDash,
       actor: actor, step: step, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
       settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD, bell: bell, bellTo: bellTo, tiltTo: tiltTo, toneRing: toneRing, toll: toll1, saw: saw };
@@ -2153,9 +2176,11 @@
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
     st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
     if (R.Places7) R.Places7(st);
+    if (R.Last7) R.Last7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
+    if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
     st.setAct(1, {});
     return st;
   }

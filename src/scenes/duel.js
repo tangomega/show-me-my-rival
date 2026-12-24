@@ -934,10 +934,10 @@
           R.Font.draw(g, f.text, fx, fy, f.col, f.opts);
         }
       }
-      drawLane(g);
+      if (!(S.room && S.room.wide && S.room.wide() > 0)) drawLane(g);
       R.SceneForge.drawSlip(g, S, L);
       // deathblow letterbox
-      if (S.bars >= 1) {
+      if (S.bars >= 1 && !(S.room && S.room.wide && S.room.wide() > 0)) {
         var k = Math.floor(S.bars);
         g.fillStyle = hex(1); g.fillRect(0, L.bandY - k, 180, k);
         if (!S.room || S.room.id !== 'altar') g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k);      // the seventh fight's rules stand there
@@ -956,11 +956,14 @@
       }
       if (S.forge.t >= 0) R.SceneForge.drawLearn(g, S.forge, L.arenaY, L.arenaH);
       if (S.room && S.room.takes && S.room.takes()) { if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), 90, 'up', OPT_P2); return; }
-      drawHud(g);
-      drawButtons(g);
+      var wide = S.room && S.room.wide ? S.room.wide() : 0;
+      if (wide > 0) {                            // a big blow has the whole screen: the bars go up out of it, the buttons down
+        wide = wide * wide * (3 - 2 * wide); g.save(); g.translate(0, -Math.round(wide * (L.arenaY + 2))); drawHud(g); g.restore();
+        g.save(); g.translate(0, Math.round(wide * (E.H - L.bandY + 2))); drawButtons(g); g.restore();
+      } else { drawHud(g); drawButtons(g); }
       if (S.room && S.room.over) S.room.over(g);
       if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY);
-      if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
+      if (S.bub) R.UI.bubble(g, 4, L.bandY + 2 + Math.round(wide * Math.max(0, E.H - 50 - L.bandY)), 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },
     down: function (x, y) {

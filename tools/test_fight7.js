@@ -37,7 +37,7 @@ const J = v => JSON.stringify(canon(v));
 // ------------------------------------------------------------------ recorder: the same code in the page and beside the sim
 function install(R, log) {
   const state = d => ({ over: d.over, hp: [d.p.hp, d.r.hp], tension: d.tension, altar: JSON.parse(JSON.stringify(d.altar)) });
-  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out, rp = R.Red7.play, ro = R.Red7.out;
+  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out, rp = R.Red7.play, ro = R.Red7.out, kp = R.Knot7.play, ko = R.Knot7.out;
   R.Brain.create = function () {
     const b = bc.apply(this, arguments), c = b.commit;
     b.commit = function (q) {
@@ -62,8 +62,8 @@ function install(R, log) {
     log.push({ k: 'press', phase, m: m || out.pm, rm: out.rm || null, out: JSON.parse(JSON.stringify(out)), state: state(duel) });
     return out;
   };
-  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B'); R.Red7.play = pressed(rp); R.Red7.out = pressed(ro, 'B');
-  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; R.Red7.play = rp; R.Red7.out = ro; };
+  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B'); R.Red7.play = pressed(rp); R.Red7.out = pressed(ro, 'B'); R.Knot7.play = pressed(kp); R.Knot7.out = pressed(ko, 'B');
+  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; R.Red7.play = rp; R.Red7.out = ro; R.Knot7.play = kp; R.Knot7.out = ko; };
 }
 
 // ------------------------------------------------------------------ in the page
@@ -93,7 +93,7 @@ function pageTools(src) {                                            // after th
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
-             known: RIVAL.Altar.known(d), press: d.altar.press || d.altar.red ? JSON.parse(JSON.stringify(d.altar.press || d.altar.red)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
+             known: RIVAL.Altar.known(d), press: d.altar.press || d.altar.red || d.altar.knot ? JSON.parse(JSON.stringify(d.altar.press || d.altar.red || d.altar.knot)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   const pick = RIVAL.Scenes7.pick;                                      // which long scenes came, kept over a reload
   RIVAL.Scenes7.pick = function () { const q = pick.apply(this, arguments); if (q) sessionStorage.setItem('__scenes', (sessionStorage.getItem('__scenes') || '') + q.scene.id + ' '); return q; };

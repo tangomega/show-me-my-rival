@@ -39,7 +39,7 @@
   } });
 
   // ---------------------------------------------------------------- the Thief, Feint over Guard: the light goes four times
-  add({ id: 'thief_lights', cell: 'F', acts: '3', who: 'x', len: 7.6, tags: ['blow:F'], end: false, fn: function* (c, A, L, d) {
+  add({ trick: 'dark', id: 'thief_lights', cell: 'F', acts: '3', who: 'x', len: 7.6, tags: ['blow:F'], end: false, fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, x = L.x, i, n = c.brief ? 1 : 4, S = [1, -1, 1, -1], C = ['tell_S', 'tell_G', 'strike', 'tell_F'], k0 = st.opts.k || 0, last = st.opts.last;
     cam.fast = 4; cam.zf = 1.3; cam.hold = x; k.play(L, 'guard', 0.2, 0, 1); k.play(A, 'tell_F', 0.3, 0, 3); yield 0.5;
     for (i = 0; i < n; i++) {                  // each time he stands somewhere else, one step nearer, and the guard turns to where he was
@@ -124,7 +124,7 @@
   } });
 
   // ---------------------------------------------------------------- the Thief, Strike over Feint: three lines in the dark. The light comes back, and both of them stand
-  add({ id: 'thief_three', cell: 'S', acts: '3', who: 'x', len: 7.6, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
+  add({ trick: 'dark', id: 'thief_three', cell: 'S', acts: '3', who: 'x', len: 7.6, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, i, n = c.brief ? 1 : 3, m = (A.x + L.x) / 2, Q = [[-60, -46, 60, -8], [58, -52, -50, -14], [-70, -26, 72, -26]];
     st.inDark = true;
     cam.fast = 3; cam.zf = 1.3; cam.hold = m; k.play(A, 'tell_S', 0.3, 0, 3); k.play(L, 'tell_F', 0.3, 0, 3); yield 0.7;
@@ -139,7 +139,7 @@
   } });
 
   // ---------------------------------------------------------------- the Thief, Guard over Strike: he cuts down everyone in the room who is not there
-  add({ id: 'thief_nobody', cell: 'G', acts: '3', who: 'x', len: 7.4, tags: ['blow:G'], end: false, fn: function* (c, A, L, d) {
+  add({ trick: 'dark', id: 'thief_nobody', cell: 'G', acts: '3', who: 'x', len: 7.4, tags: ['blow:G'], end: false, fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, m = A.x, i, x, n = c.brief ? 1 : 4, S = [1, -1, 1, -1], D = [44, 52, 28, 38];
     cam.fast = 4; cam.zf = 1.15; cam.hold = m; k.play(A, 'guard', 0.2, 0, 1); k.play(L, 'tell_S', 0.3, 0, 3); yield 0.6; k.black(1); yield 0.35;
     A.hidden = true; k.black(0);
@@ -155,7 +155,7 @@
   } });
 
   // ---------------------------------------------------------------- the Thief, Strike against Strike: only where the blades meet is there any room at all
-  add({ id: 'thief_sparks', cell: 'SS', acts: '3', who: 'x', len: 7, tags: [], fn: function* (c) {
+  add({ trick: 'dark', id: 'thief_sparks', cell: 'SS', acts: '3', who: 'x', len: 7, tags: [], fn: function* (c) {
     var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = (P.x + V.x) / 2, i, s = d, x = m, n = c.brief ? 3 : 9, X = [0, 46, -30, 58, -52, 20, -14, 34, 0], Y = [0, 0, -30, -8, -46, -60, -22, 0, 0], C = ['strike', 'slash2', 'aerial', 'thrust', 'aerial', 'spin', 'aerial', 'slash2', 'strike'];
     cam.fast = 6; cam.zf = 1.1; k.play(P, 'tell_S', 0.3, 0, 3); k.play(V, 'tell_S', 0.3, 0, 3); yield 0.6;
     for (i = 9 - n; i < 9; i++) {
