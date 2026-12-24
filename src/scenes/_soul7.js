@@ -132,6 +132,9 @@
     };
 
     // ---------------------------------------------------------------- under the health bars
+    // Which move he means is said by its name: after a held blow nobody can be asked to know which was the last.
+    function huntLine() { var l = S.duel.p.moves, m = l[l.length - 1]; return S.input && m && !(S.duel.r.status.guardBroken > 0) ? T.huntsNow + WORD[m] : T.hunts; }
+    function truth(g, y) { if (!S.input || !S.tell || view.fast) return y; g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.honest(Math.round(R.Karma.TUNE.HONEST_S * 10)), 90, y + 1, 8, C2); return y + 11; }
     api.strip = function (g, y) {
       var a = S.duel.altar, i, n, w, x, c;
       if (!view) return y;
@@ -142,17 +145,16 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
         R.Font.draw(g, view.breath ? T.breath : T.gasp + R.Karma.TUNE.GASP, 4, y + 1, view.breath ? 10 : 19);
         R.Font.draw(g, T.yours + view.fury, 4, y + 10, view.fury ? 21 : 7); R.Font.draw(g, T.its + view.rage, 176, y + 10, view.rage ? 19 : 7, { align: 'right' });
         y += 20; if (view.shared) { w = Math.round(176 * Math.max(0, S.hp.p) / Math.max(1, S.hp.p + S.hp.r)); g.fillStyle = hex(1); g.fillRect(0, y, 180, 12); g.fillStyle = hex(28); g.fillRect(2, y + 1, w, 9); g.fillStyle = hex(19); g.fillRect(2 + w, y + 1, 176 - w, 9); g.fillStyle = hex(23); g.fillRect(1 + w, y, 2, 11); R.Font.draw(g, T.share, 5, y + 2, 1); R.Font.draw(g, T.shareIts, 175, y + 2, 1, { align: 'right' }); y += 12; }
-        if (view.wont) {                          // the four habits: how often each was right. Its colour is the move it would play now
-          g.fillStyle = hex(1); g.fillRect(0, y, 180, 21); for (i = 0; i < 4; i++) { x = i & 1 ? 92 : 4; n = view.wont.hit[i]; c = S.input && view.wont.now ? MCOL[view.wont.now[i]] : 8; R.Font.draw(g, T.wonts[i], x, y + 1 + (i >> 1) * 10, c); R.Font.draw(g, n + '/' + view.wont.n, x + 80, y + 1 + (i >> 1) * 10, n === Math.max.apply(null, view.wont.hit) && n ? 21 : 7, { align: 'right' }); }
+        if (view.wont) {                          // the four habits: how often each was right. Before each stands the move it would play now
+          g.fillStyle = hex(1); g.fillRect(0, y, 180, 21); for (i = 0; i < 4; i++) { x = i & 1 ? 92 : 4; n = view.wont.hit[i]; c = n === Math.max.apply(null, view.wont.hit) && n ? 21 : 9; if (S.input && view.wont.now) R.Art.sprite(g, 'mini_' + view.wont.now[i], x - 1, y + 1 + (i >> 1) * 10); R.Font.draw(g, T.wonts[i], x + 10, y + 1 + (i >> 1) * 10, c); R.Font.draw(g, view.wont.n ? n + '/' + view.wont.n : '-', x + 84, y + 1 + (i >> 1) * 10, n === Math.max.apply(null, view.wont.hit) && n ? 21 : 7, { align: 'right' }); }
           y += 21;
         }
-        if (a.stage === 5) { for (i = 0; i < view.parts.length; i++) if (view.parts[i] !== 'wont') { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.parts[view.parts[i]] + (view.parts[i] === 'pull' ? view.pull + T.atMost : ''), 90, y + 1, 22, C2); y += 11; } return y; }
-        if (view.wont) return y;
-        if (view.hunts) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.hunts, 90, y + 1, 22, C2); return y + 11; }
+        if (a.stage === 5) { for (i = 0; i < view.parts.length; i++) if (view.parts[i] !== 'wont') { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, view.parts[i] === 'hunt' ? huntLine() : T.parts[view.parts[i]] + (view.parts[i] === 'pull' ? view.pull + T.atMost : ''), 90, y + 1, 22, C2); y += 11; } return truth(g, y); }
+        if (view.wont) return truth(g, y);
+        if (view.hunts) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, huntLine(), 90, y + 1, 22, C2); return truth(g, y + 11); }
         if (S.input && view.shared && view.half) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.pull + A.pull(a, S.duel), 90, y + 1, 22, C2); y += 11; }
-        else if (S.input && !view.again && !view.fast) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.honest(Math.round(R.Game.brain.honesty(K.cfgOf(S.duel).honesty) * 10)), 90, y + 1, 8, C2); y += 11; }
         if (S.input && view.again) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.again(WORD[view.again]), 90, y + 1, 22, C2); y += 11; }
-        return y;
+        return truth(g, y);
       }
       if (view.k === 'G') {
         n = view.need; w = Math.floor(138 / n); g.fillRect(0, y, 180, 12); R.Font.draw(g, T.trust, 4, y + 2, trustT > 0 ? 23 : 28);
@@ -219,7 +221,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       if ((e = has(ev, 'dmg', 'stagger')) && kind() === 'G') word(T.staggered + e.n, 19);
       if ((e = has(ev, 'dmg', 'wound'))) num('r', '-' + e.n, 19);
       if (has(ev, 'heal', 'bind')) word(T.bind, 28);
-      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].side === 'r' && !ev[i].by) word(T.itHeals + ev[i].n, 19);
+      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].side === 'r' && !ev[i].by && !res.over) word(T.itHeals + ev[i].n, 19);
       if (res.bought) { word(T.bought + R.Karma.TUNE.BOUGHT, 30, true); }
       if (res.caught && !res.feigned) { word(T.caught + res.caught, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
       if (res.fooled) { word(T.fooled + res.fooled, 30); if (!res.over && R.Game.crng.chance(0.5)) K.say(K.taunt('fooled')); }

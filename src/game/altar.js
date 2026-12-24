@@ -138,7 +138,7 @@
       // promised this turn, trust of need, bel: how sure he is of each of your words. liar: { all, it, now, out }, the signs. feign: deaths he can still pretend;
       // risen: his next turn has a new sign; true1: the first stance of this movement is true.
       soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? feigns(o.seed, sn) : 0, fake: so === 'F' ? fakeOf(o.seed, sn) : null, risen: false, slain: false, true1: !!o.true1,
-      part: 0, quick: so === 'S' && sn === 3 ? 2 : 0, wont: so === 'S' ? (dice(o.seed) >> 9) & 3 : 0, wt: null, cnt: null,      // part: which rule the last ruthless stage has now; quick: for how many more turns the third one shows no stance; wont: his habit there and in stage 3, wt: what each of WONTS would play; cnt: the three stances that are counted
+      part: 0, wont: so === 'S' ? (dice(o.seed) >> 9) & 3 : 0, wt: null, cnt: null,      // part: which rule the last ruthless stage has now; wont: his habit there and in stage 3, wt: what each of WONTS would play; cnt: the three stances that are counted
       guess: so === 'F' && sn === R.Karma.TUNE.BLUFF ? copy(R.Karma.TUNE.GUESS) : null,       // what he expects of the stance you show
       half: 0, tempt: 0, true9: so === 'G' && o.true9 !== false, deeds: so && isObj(o.deeds) ? copy(o.deeds) : {},      // half: has this stage turned; true9: no word was ever broken; deeds: what he has seen you do, for his lines
       word: null, trust: 0, bel: so === 'G' ? belief(o.bel, sn) : null, need: so === 'G' ? R.Karma.TUNE.TRUST[sn] + int(o.stain, 0) : 0,
@@ -158,15 +158,15 @@
   // The pure routes are fights of their own: no rule of a place, no wheel, no habit.
   function bare(a) { return !!a && !!a.soul; }
   // He has hit you so often in a row that nobody could read him.
-  function fast(a) { var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; if (a.soul === 'S' && (a.stage === 5 && a.half || a.quick > 0)) return true; return n > 0 && a.rage >= n; }
+  function fast(a) { var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; if (a.soul === 'S' && a.half && (a.stage === 5 || a.stage === 3)) return true; return n > 0 && a.rage >= n; }
   // The ruthless one does not stop: the blow that has just hit you comes again (R.Karma.TUNE.AGAIN: how often). That move, or null.
   // Does the last ruthless stage have this rule now? From its turn on it has two at a time, the next one with the one before.
   function has5(a, i) { return a.soul === 'S' && a.stage === 5 && (a.part === i || !!a.half && (a.part + 1) % 4 === i); }
   function hunts(a) { return a.soul === 'S' && (a.stage === 1 && !!a.half || has5(a, 0)); }
-  // From the turn of stage 3 on, and for a while in stage 5, he follows one habit: he copies you, beats what you played last, repeats himself, or
+  // All through stage 3 (from its turn on without a stance: then the habit is all there is to go by), and for a while in stage 5, he follows one habit: he copies you, beats what you played last, repeats himself, or
   // beats his own last move. Which one is drawn from the seed and never said; the screen counts how often each of the four was right (deeds.w0 to w3).
   var WONTS = 4;
-  function wonts(a) { return a.soul === 'S' && (a.stage === 3 && !!a.half || has5(a, 2)); }
+  function wonts(a) { return a.soul === 'S' && (a.stage === 3 || has5(a, 2)); }
   function wontsNow(duel) {
     var p = duel.p.moves[duel.p.moves.length - 1], r = duel.r.moves[duel.r.moves.length - 1];
     return p && r && !(duel.r.status.guardBroken > 0) ? [p, LOSES_TO[p], r, LOSES_TO[r]] : null;
@@ -189,7 +189,7 @@
   function turnsNow(duel) { var a = duel.altar; return !!a && !!a.five && !a.turned && !a.play && !a.places && !duel.over && !(a.six && a.five !== 'S') && !a.str && duel.r.hp * 2 <= duel.r.maxHp; }
   function halfNow(duel) {
     var a = duel.altar, p = duel.p.hp, r = duel.r.hp;
-    if (!a || !a.soul || a.half || duel.over || a.red || a.quick > 0) return false;
+    if (!a || !a.soul || a.half || duel.over || a.red) return false;
     if (a.soul === 'G') return a.trust * 2 >= a.need;
     return a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? Math.min(p, r) * 3 <= p + r : r <= duel.r.maxHp * R.Karma.TUNE[a.soul === 'S' && a.stage === 3 ? 'TURN_3' : 'TURN'];
   }
@@ -701,7 +701,7 @@
       m = again(duel);
       if (m && q.rng.next() < (wonts(a) ? R.Karma.TUNE.WONT : hunts(a) ? R.Karma.TUNE.HUNT : R.Karma.TUNE.AGAIN[a.stage])) {
         x = q.legalR.filter(function (y) { return y !== m; });
-        q.force = { move: m, tell: q.rng.next() < R.Karma.TUNE.HONEST_S || !x.length ? m : x[q.rng.int(x.length)] };
+        q.force = { move: m, tell: m };
       } else if (!m && duel.r.status.guardBroken > 0 && q.legalR.indexOf('S') >= 0 && q.legalR.indexOf('F') >= 0) q.force = { move: q.rng.next() < R.Karma.TUNE.OPEN_S ? 'S' : 'F', tell: q.legalR[q.rng.int(q.legalR.length)] };      // no guard: about as often the one as the other
     }
     if (five(a) === 'F') { q = copy(q); q.exploit *= R.Karma.TUNE.TWIN_X; }      // the second face is his weapon, not your habits
@@ -711,6 +711,10 @@
     if (!m && a && !a.soul && !q.noTell && !duel.mimic && !s.honest && q.rng.next() < TUNE.BEND[a.safe | 0]) {      // it lies as one who knows you: the answer that cannot lose to it mostly only ties
       x = MOVES.filter(function (y) { return LOSES_TO[y] === s.tell; })[0];
       if (q.legalR.indexOf(x) >= 0) s.move = x;
+    }
+    if (a && a.soul === 'S' && !q.noTell && typeof q.honest !== 'boolean') {      // whatever made him choose the blow: his stance is true as often as the line on the screen says
+      x = q.legalR.filter(function (y) { return y !== s.move; });
+      s.tell = q.rng.next() < R.Karma.TUNE.HONEST_S || !x.length ? s.move : x[q.rng.int(x.length)]; s.honest = s.tell === s.move;
     }
     s.beat = null;
     s.shown = !q.noTell;
@@ -873,7 +877,6 @@
   function after(duel, res, extra) {
     var a = duel.altar, ev = res.events, T = TUNE, w = res.winner, dp, dr, s, st, x, i;
     if (!a) return;
-    if (a.quick > 0) a.quick--;
     var free = !w && a.soul === 'F' && !!a.liar && !a.liar.code && proved(a) && duel.intel && (duel.intel.honest === false) !== !!a.liar.flip;      // a tie that the signs made free costs nothing, no posture either
     s = a.str;
     res.beat = s ? s.i : null;
