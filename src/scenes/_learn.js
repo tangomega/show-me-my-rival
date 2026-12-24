@@ -30,7 +30,7 @@
       out.push(entry(T.goal, x.goal));
     } else if (duel.altar) {
       for (k = duel.phase; k >= 1; k--) (R.Run.cfg(run, { n: 7, phase: k }).cards || []).forEach(function (id) { if (k === duel.phase || !R.Run.LOCAL[id]) add(id); });
-      Object.keys(told).reverse().forEach(function (id) { if (!R.Run.LOCAL[id] || (R.Run.cfg(run, duel).later || []).some(function (l) { return l.card === id; })) add(id); });
+      Object.keys(told).reverse().forEach(function (id) { if (!R.Run.LOCAL[id] || R.Run.laterOf(run, duel.phase).indexOf(id) >= 0) add(id); });
       ids.forEach(function (id) { c = all[id]; if (c && id !== 'returns') out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
     }
     function add(id) { if (ids.indexOf(id) < 0) ids.push(id); }

@@ -106,6 +106,7 @@ const RULE_CARDS = {
 // and each later movement's from its arrival (cfg.cards, three at most), one card a turn while the buttons are lit; the ones
 // in cfg.later wait for the first time their thing happens (R.Run.tell, asked before the seal and after the resolve). The
 // anchor below fails if the scene's card call sites change.
+// On a card, or (R.Run.QUIET) on the ? page only.
 function shownAt(row, D) {
   return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card)).filter(id => own(R.Text.rules, id)) : [];
 }
@@ -113,13 +114,15 @@ function shownAt(row, D) {
 const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
-  'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
+  'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || told7()[id] === 2) continue;',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
-  'scenes/_altar.js: cards((S.form.cards || []).slice(n));',
+  'scenes/_altar.js: for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(function (id) { return !R.Run.LOCAL[id]; }));',
+  'scenes/_altar.js: cards(R.Run.laterOf(run, S.duel.phase).filter(function (id) { return told7()[id] === 1; }));',
   'scenes/_altar.js: i = due.filter(function (id) { return !R.Run.LOCAL[id]; }); due = []; cards(S.form.cards); cards(i);',
   "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
-  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;',
+  'scenes/_altar.js: var now = due.filter(timely), id = now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;',
   'scenes/_learn.js: var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};'
 ];
 

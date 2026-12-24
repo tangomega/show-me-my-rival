@@ -91,8 +91,17 @@
     }
     function at(a) { return st.screenX(a); }
     function num(side, text, col, big, up) { var a = side === 'p' ? P : V, f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = a; }
-    var row = 0, torn = S.duel.altar.stolen;     // torn: the button that is out of the panel right now
-    function word(text, col, big) { K.floatText(text, 90, L.arenaY + 34 + (row % 3) * 13, col, big); row++; }
+    var torn = S.duel.altar.stolen;     // torn: the button that is out of the panel right now
+    // A word over the fight. It rises 15 px in its life: it starts low enough never to reach the strips or the name of the
+    // place, and under whatever else is in the air.
+    function word(text, col, big) {
+      var y = L.arenaY + (name ? name.a ? 76 : 69 : 52), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
+      for (i = 0; i < S.floats.length; i++) {
+        o = S.floats[i]; h = o.big && o.text.length < 4 ? 18 : 10;
+        if (o.life > 0 && Math.abs(o.x - 90) < o.hw + w && o.y < y + 10 && y < o.y + h) { y = o.y + h; i = -1; }
+      }
+      f = K.floatText(text, 90, y, col, big); f.y = y;
+    }
 
     // press7: a blow held in the air (_press7.js)
     var press = R.Press7Scene && st.storm ? R.Press7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, line: line, cfg: function () { return K.cfgOf(S.duel); },
@@ -106,16 +115,30 @@
     if (AU && AU.tollCount && S.duel.altar.toll !== null) AU.tollCount(S.duel.altar.toll, 0);
 
     // ---------------------------------------------------------------- cards
-    // A new rule is told while the player already holds the turn: one card a turn, never a wait.
-    var due = [];
+    // A new rule is told while the player already holds the turn, never a wait: one card every second turn at most, each
+    // while what it talks about is on the screen. A rule that changes no choice (R.Run.QUIET) only lights the ? button.
+    var due = [], turnNo = 0, dealtAt = -2;
+    function told7() { return run.told7 || (run.told7 = {}); }
     function cards(ids) {
-      for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);
+      for (var i = 0, id; ids && i < ids.length; i++) {
+        id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || told7()[id] === 2) continue;
+        if (R.Run.QUIET[id]) { S.ledgerNew = true; told7()[id] = 2; } else due.push(id);
+      }
     }
+    function timely(id) {
+      var d = S.duel, a = d.altar;
+      return id === 'habit' ? !!habit : id === 'burn' ? !!a.burn : id === 'edge' || id === 'wheel_3' ? R.Altar.happened(R.Run.WHEN[id], d, null) :
+        id === 'wheel' || id === 'wheel_2' ? !!wheel : id === 'toll_2' ? a.toll > 0 : true;
+    }
+    function urgent(id) { return id === 'burn' || id.indexOf('law_') === 0 && S.form.cards.indexOf(id) >= 0; }        // the turn cannot be played well without it
     function deal() {
-      if (!due.length) return;
-      var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;
+      turnNo++;
+      if (turnNo - dealtAt < 2) return;
+      var now = due.filter(timely), id = now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;
+      if (!id) return;
+      due.splice(due.indexOf(id), 1); dealtAt = turnNo;
       if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };
-      card = { name: c.name, lines: R.Font.wrap(c.line, 144), t: 0 }; S.banner = null; sfx('boon', { vol: 0.5 });
+      card = { id: id, name: c.name, lines: R.Font.wrap(c.line, 144), t: 0 }; S.banner = null; sfx('boon', { vol: 0.5 });
     }
 
     // ---------------------------------------------------------------- how it begins
@@ -137,10 +160,12 @@
       read(); stripT = 0;
       cards(S.form.cards);
     };
-    // Resumed: the cards of this movement the player has not been dealt yet, and on its first turn the line it opens with.
+    // Resumed: the cards the player has not been dealt yet, this movement's first, and on its first turn the line it opens with.
     room.manner = function* () {
       var n = S.duel.p.moves.length;
-      cards((S.form.cards || []).slice(n));
+      cards(S.form.cards);
+      for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(function (id) { return !R.Run.LOCAL[id]; }));
+      cards(R.Run.laterOf(run, S.duel.phase).filter(function (id) { return told7()[id] === 1; }));
       if (!n) K.say(opener());
       yield 0.01;
     };
@@ -205,6 +230,7 @@
       deal();
       S.input = true;
       yield function () { return S.choice !== null; };
+      if (card) told7()[card.id] = 2;          // read: the turn was played with it open. A page closed before that shows it again
       S.input = false; card = null; S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
       if (S.bub && !S.bub.sticky) S.bub = null;
       var pm = S.choice;
@@ -265,7 +291,7 @@
     // ---------------------------------------------------------------- the exchange
     function* present(res, was, sealed) {
       var ev = res.events, i, e, lateKill = res.late && res.over === 'p' && was.hpR - sumBy(ev, 'r', null, ['late', 'wrench']) > 0, r = res, fin = !!res.over && !lateKill && res.finish !== 'poise', fast = was.beat !== null && !res.over;
-      S.rSigil = 'crack'; S.pSigil = 'crack'; S.rSigilT = 0; S.pSigilT = 0; row = 0; sfx('crack');
+      S.rSigil = 'crack'; S.pSigil = 'crack'; S.rSigilT = 0; S.pSigilT = 0; sfx('crack');
       mind = null;
       if (AU && AU.tension) AU.tension(res.tensionAfter);
       if (res.tensionBefore >= 3 || fin || res.doubled) { sfx('draw'); E.buzz(12); yield 0.2; } else yield fast ? 0.05 : 0.09;
