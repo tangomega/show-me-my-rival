@@ -22,16 +22,18 @@
     api.kind = kind;
     api.place = function (duel) { var a = (duel || S.duel).altar; return a.soul ? PLACE[a.soul] : a.act === 8 ? 1 : a.act; };      // the six are fought in the altar's place
     // How far the place has come, 0 to 1 over all four stages: with the trust, or with what he has lost.
+    api.steps = function (stage) { return [0, 0, 1, 2, 2, 3][stage] || 0; };      // which of the drawn places a stage is fought in
+    api.asks = function () { var a = S.duel.altar; return !!a && (a.soul === 'G' || !!a.guess); };
     api.k = function () {
       var a = S.duel.altar, x = a.soul === 'G' ? a.trust / a.need : 1 - Math.max(0, S.duel.r.hp) / S.duel.r.maxHp;
-      return Math.min(1, (a.stage - 1 + Math.min(1, x)) / 4);
+      return Math.min(1, (a.stage - 1 + Math.min(1, x)) / 5);
     };
     api.read = function () {
       view = A.soul(S.duel);
       if (view && view.k === 'F') { var l = view.all.filter(function (x) { return view.out.indexOf(x) < 0; }), f = l.length === 1 ? l[0] : null; if (f && f !== found) { foundT = 0.6; sfx('mind'); } found = f; }
     };
     api.plate = function (duel) { var a = duel.altar; return T.names[a.soul][a.stage]; };
-    api.opener = function () { var a = S.duel.altar; return a.soul === 'S' ? null : K.taunt('soul_' + a.soul + '_' + a.stage + (a.soul === 'G' && a.stage === 4 && run.stain7 ? 's' : '')); };
+    api.opener = function () { var a = S.duel.altar; return a.soul === 'S' ? null : K.taunt('soul_' + a.soul + '_' + a.stage + (a.soul === 'G' && a.stage === R.Karma.TUNE.LAST_G && run.stain7 ? 's' : '')); };
     // The ruthless run is a silent one.
     api.silent = function () { return kind() === 'S'; };
 
@@ -39,44 +41,53 @@
     api.asking = function () { return asking; };
     api.ask = function* () {
       var a = S.duel.altar;
-      if (a.soul !== 'G' || a.word) return;
+      if (!api.asks() || a.word) return;
       asking = true; S.choice = null; S.idleT = 0; S.hint = null; st.breathe(true);
       S.input = true;
       yield function () { return S.choice !== null; };
       S.input = false; asking = false;
       A.give(S.duel, S.choice); S.choice = null; api.read();
-      sfx('seal', { pitch: 1.3 }); E.buzz(12); word(T.heard(WORD[a.word]), MCOL[a.word]);
+      sfx('seal', { pitch: 1.3 }); E.buzz(12); if (a.guess) k.play(P, 'tell_' + a.word, 0.2); else word(T.heard(WORD[a.word]), MCOL[a.word]);
       if (!R.Game.save() && R.Save.stale) { R.Game.reboot(); yield function () { return false; }; }
       yield 0.3;
     };
 
-    api.update = function (dt) { paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt; };
+    api.update = function (dt) { var h = S.duel.altar; if (h && h.guess && h.word && S.input && P.clip === 'idle') k.play(P, 'tell_' + h.word, 0.2); paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt; };
     // What the place shows of the rule (ART7.md): the heat and the time, the trust, the reflection.
     var KA = { heat: 0, time: 1, trust: 0, step: 0, broken: null, found: false, lying: false, sign: null, signs: [] };
     function paint(dt) {
       var a = S.duel.altar;
       if (!a.soul || !view) return;
-      if (st.red && st.red.show) { st.opts.karma = KA; KA.step = a.stage - 1; KA.heat = st.red.show.heat; KA.time = st.red.show.time; return; }      // red7: the row says what the place shows
-      st.opts.karma = KA; KA.step = a.stage - 1;
+      if (st.red && st.red.show) { st.opts.karma = KA; KA.step = api.steps(a.stage); KA.heat = st.red.show.heat; KA.time = st.red.show.time; return; }      // red7: the row says what the place shows
+      st.opts.karma = KA; KA.step = api.steps(a.stage); KA.stage = a.stage;
+      KA.share = view.shared ? S.hp.p / Math.max(1, S.hp.p + S.hp.r) : null; KA.wound = view.bleeds ? 1 - S.hp.r / S.duel.r.maxHp : null; KA.shown = view.k === 'B' ? view.word : null;
       if (KA.broken !== null) KA.broken += dt;
       if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = view.breath / view.breaths; }
-      else if (a.soul === 'G') KA.trust = (a.stage - 1 + view.trust / view.need) / 4;      // one sunrise over all four nights
+      else if (a.soul === 'G') KA.trust = (a.stage - 1 + view.trust / view.need) / 5;      // one sunrise over all the nights
+      else if (view.k === 'B') { KA.found = KA.lying = false; KA.sign = null; KA.signs = []; }
       else { KA.found = !!found; KA.sign = found; KA.signs = S.input && view.signs || []; KA.lying = !!found && KA.signs.indexOf(found) >= 0; }
     }
 
     // ---------------------------------------------------------------- what the buttons say
     api.tag = function (m, q, w, l) {
       var a = S.duel.altar;
-      if (a.soul === 'G' && !asking && a.word) {
+      if (a.guess) { q.tag = asking || !a.word ? null : T.bluff[A.bluff(a.word, m)]; q.col = 23; q.hot = false; if (!asking && a.word && w && w.over === 'p') { q.tag = 'ENDS IT'; q.hot = true; } }
+      else if (a.soul === 'G' && !asking && a.word) {
         if (w && w.over === 'p' && w.finish !== 'trust') { q.tag = T.kills; q.col = 19; q.hot = true; }
         else { q.tag = m === a.word ? T.keep : T.lie; q.col = m === a.word ? 21 : 9; q.hot = false; }
       } else if (a.soul === 'G' && asking && a.back && w && w.over === 'p') { q.tag = T.mayKill; q.col = 19; q.hot = true; }
       else if (a.soul === 'G') { q.tag = asking && view && view.said === m ? T.sameTag : null; q.col = 22; q.hot = false; }
-      else if (a.soul === 'F' && w && (w.over === 'p' || w.feign)) { q.tag = 'ENDS IT?'; q.col = 30; q.hot = false; }
+      else if (a.soul === 'F' && w && (w.over === 'p' || w.feign)) { q.tag = w.poise && !w.feign ? 'BREAKS IT' : 'ENDS IT?'; q.col = 30; q.hot = false; }
     };
     api.over = function (g) {                  // while he waits for your word: how sure he is of each
       var i, m, x, w;
-      if (!asking || !view) return;
+      if (!view || !S.input) return;
+      if (view.k === 'B') {                    // what he expects behind the stance you show
+        if (asking || !view.word) return;
+        for (i = 0; i < 3; i++) { m = MOVES[i]; if (!S.legal[m]) continue; x = BX[m]; w = Math.round(54 * view.guess[A.bluff(view.word, m)]); g.fillStyle = hex(1); g.fillRect(x, L.btnY - 14, 56, 6); g.fillStyle = hex(4); g.fillRect(x + 1, L.btnY - 13, 54, 4); g.fillStyle = hex(30); g.fillRect(x + 1, L.btnY - 13, w, 4); }
+        g.fillStyle = hex(1); g.fillRect(0, L.btnY - 25, 180, 11); R.Font.draw(g, T.believes, 90, L.btnY - 23, 9, C2); return;
+      }
+      if (!asking) return;
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue; x = BX[m]; w = Math.round(54 * view.belief[m]);
         g.fillStyle = hex(1); g.fillRect(x, L.btnY - 8, 56, 6); g.fillStyle = hex(4); g.fillRect(x + 1, L.btnY - 7, 54, 4); g.fillStyle = hex(28); g.fillRect(x + 1, L.btnY - 7, w, 4);
@@ -94,16 +105,18 @@
 for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 10 : view.breath ? 4 : Math.floor(S.clock * 4) & 1 ? 19 : 4); w = Math.floor(108 / view.breaths); g.fillRect(68 + i * w, y + 2, w - 3, 5); }
         R.Font.draw(g, view.breath ? T.breath : T.gasp + R.Karma.TUNE.GASP, 4, y + 1, view.breath ? 10 : 19);
         R.Font.draw(g, T.yours + view.fury, 4, y + 10, view.fury ? 21 : 7); R.Font.draw(g, T.its + view.rage, 176, y + 10, view.rage ? 19 : 7, { align: 'right' });
-        y += 20; if (S.input && view.again) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.again(WORD[view.again]), 90, y + 1, 22, C2); y += 11; }
+        y += 20; if (view.shared) { w = Math.round(176 * Math.max(0, S.hp.p) / Math.max(1, S.hp.p + S.hp.r)); g.fillStyle = hex(1); g.fillRect(0, y, 180, 12); g.fillStyle = hex(28); g.fillRect(2, y + 1, w, 9); g.fillStyle = hex(19); g.fillRect(2 + w, y + 1, 176 - w, 9); g.fillStyle = hex(23); g.fillRect(1 + w, y, 2, 11); R.Font.draw(g, T.share, 5, y + 2, 1); R.Font.draw(g, T.shareIts, 175, y + 2, 1, { align: 'right' }); y += 12; }
+        if (S.input && view.again) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.again(WORD[view.again]), 90, y + 1, 22, C2); y += 11; }
         return y;
       }
       if (view.k === 'G') {
         n = view.need; w = Math.floor(138 / n); g.fillRect(0, y, 180, 12); R.Font.draw(g, T.trust, 4, y + 2, trustT > 0 ? 23 : 28);
         for (i = 0; i < n; i++) { x = 36 + i * w; g.fillStyle = hex(i < view.trust ? (trustT > 0 && i >= view.trust - 2 ? 23 : 21) : 4); g.fillRect(x, y + 3, w - 2, 6); }
         y += 12;
-        if (S.input) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, a.frail === 1 && !asking ? T.frailLine(WORD[a.word]) : asking ? (S.duel.r.hp * 2 <= S.duel.r.maxHp ? T.hurtLine : T.wordLine) : T.heard(WORD[a.word]) + '. KEEP IT?', 90, y + 1, asking ? 21 : 10, C2); y += 11; }
+        if (S.input) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, a.frail === 1 && !asking ? T.frailLine(WORD[a.word]) : asking ? view.bleeds ? T.bleedLine(S.duel.r.hp) : (S.duel.r.hp * 2 <= S.duel.r.maxHp ? T.hurtLine : T.wordLine) : T.heard(WORD[a.word]) + '. KEEP IT?', 90, y + 1, asking ? 21 : 10, C2); y += 11; }
         return y;
       }
+      if (view.k === 'B') { g.fillRect(0, y, 180, 12); if (S.input) R.Font.draw(g, asking || !view.word ? T.showLine : T.shows(WORD[view.word]), 90, y + 2, asking ? 9 : MCOL[view.word], C2); return y + 12; }
       n = view.all.length; w = Math.floor(180 / n); g.fillRect(0, y, 180, 22);
       c = view.all.filter(function (q) { return view.out.indexOf(q) < 0; }); a = S.input && view.signs && !found ? c.filter(function (q) { return view.signs.indexOf(q) >= 0; }).length : -1;
       R.Font.draw(g, found ? T.found(T.signs[found]) : a === c.length ? T.allLit : a === 0 ? T.noneLit : T.which, 90, y + 2, found ? (foundT > 0 ? 23 : 21) : a === c.length ? 21 : 9, C2);
@@ -132,7 +145,10 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       if (has(ev, 'frail')) { word(T.frail, 19, true); sfx('mind', { pitch: 0.5 }); k.dark(0.5); k.play(V, 'kneel', 0.5); K.say(K.taunt('frail'), true); yield 1.3; k.dark(0); k.play(V, 'idle'); }
       if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
       if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }
-      if (res.caught) { word(T.caught + R.Karma.TUNE.CAUGHT, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
+      if ((e = has(ev, 'dmg', 'wound'))) num('r', '-1', 19);
+      if (has(ev, 'heal', 'bind')) word(T.bind, 28);
+      if (res.bought) { word(T.bought + R.Karma.TUNE.BOUGHT, 30, true); }
+      if (res.caught && !res.feigned) { word(T.caught + R.Karma.TUNE.CAUGHT, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
       if (res.fooled) { word(T.fooled + R.Karma.TUNE.SPITE, 30); if (!res.over && R.Game.crng.chance(0.5)) K.say(K.taunt('fooled')); }
       if ((e = has(ev, 'feign'))) yield* feigned(e.n);
       else if (has(ev, 'resign') && !res.over) { word(T.resign, 30); K.say(K.taunt('resign')); sfx('eye_shut'); yield 0.3; }
@@ -149,7 +165,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
         S.hp.p = S.lag.p = 0; K.hpText(); k.play(P, 'death', 0.9, 2); S.hp.r = S.lag.r = n; api.lie = 0.01; api.lieAs = ['YOU LOST', 'IT SAW YOU COMING']; yield 2.6;
         api.lie = 0; sfx('mind', { pitch: 0.4 }); E.flash(30, 0.12); k.play(P, 'rise', 0.5); S.hp.p = S.lag.p = was; K.hpText(); K.syncHp(); word(T.feignYou, 30, true); K.say(K.taunt('feign_you'), true); if (AU) AU.music(S.form.music, 0.6); yield 1.2; k.play(P, 'idle'); k.play(V, 'idle'); return;
       }
-      if (stage === 4) api.lieAs = ['SEVEN OF SEVEN', 'TAP TO GO ON']; else api.lieAs = null;
+      if (stage === 5) api.lieAs = ['SEVEN OF SEVEN', 'TAP TO GO ON']; else api.lieAs = null;
       S.hp.r = S.lag.r = 0; K.hpText(); S.bub = null;
       k.reset(); k.play(V, 'death', 0.7, 2); sfx('final_blow'); k.shake(4); if (AU) AU.music(null, 0.6); api.lie = 0.01;
       yield 2.2;

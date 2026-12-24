@@ -719,6 +719,7 @@
       if (a.word === 'G' && res.pm === 'G') { x = Math.min(R.Karma.TUNE.BIND, duel.r.maxHp - duel.r.hp); if (x > 0) { duel.r.hp += x; ev.push({ t: 'heal', side: 'r', n: x, by: 'bind' }); } }
       else { duel.r.hp--; ev.push({ t: 'dmg', side: 'r', n: 1, by: 'wound' }); if (duel.r.hp <= 0) { duel.over = 'p'; ev.push({ t: 'ko', side: 'r' }); } }
     }
+    if (a.soul === 'G' && a.stage === R.Karma.TUNE.BLEEDS) duel.p.status.guardBroken = 0;      // the hand that holds the wound is not broken
     if (a.guess && a.word) {                                                        // he learns what your stances are worth
       x = bluff(a.word, res.pm); ['T', 'L', 'D'].forEach(function (m) { a.guess[m] = (a.guess[m] + (m === x ? R.Karma.TUNE.LEARN : 0)) / (1 + R.Karma.TUNE.LEARN); });
       ev.push({ t: 'shown', k: x, won: w === 'p' }); a.word = null;

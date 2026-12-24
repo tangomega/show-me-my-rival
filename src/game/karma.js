@@ -44,7 +44,7 @@
     BLEEDS: 4, BIND: 3, LAST_G: 5,
     // The deceitful route: SIGNS he shows in stage 1 to 4, one of which never comes with the truth; CAUGHT: what a win over a lie gains, SPITE his over a believed one, HARD_F what every hit of his gains.
     // HONEST: how often his stance is true. CLASH_F: what a clash costs you. SHOWS: how many of his lies it comes with. DECOY: the same for the other signs, which stay away from as many truths. SEEN: lies caught until he changes the sign.
-    SIGNS: [0, 3, 4, 5, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 2, 2, 3, 2, 3], HONEST: [0, 0.4, 0.35, 0.3, 0.3, 0.3], CLASH_F: [0, 1, 2, 2, 1, 3], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.8, 0.75], SEEN: 3,
+    SIGNS: [0, 3, 4, 5, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 2, 2, 1, 1, 2], HONEST: [0, 0.4, 0.35, 0.3, 0.3, 0.3], CLASH_F: [0, 1, 2, 2, 1, 2], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.8, 0.75], SEEN: 3,
     // BLUFF: the stage in which you show the stance and he has to guess: GUESS, what he expects at first (the truth, the lie, the lie behind the lie), LEARN: how much more he expects what you have just done.
     // BOUGHT: what your hit gains when he fell for it.
     BLUFF: 4, GUESS: { T: 0.5, L: 0.3, D: 0.2 }, LEARN: 0.35, BOUGHT: 2,
@@ -54,8 +54,8 @@
     AGAIN: [0, 0.65, 0.65, 0.6, 0.55, 0.55], HONEST_S: 0.5, OPEN_S: 0.5,                    // the blow that has just hit you: how often he plays it again, and how often his stance says so
     STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
     FEIGNS: [0, 1, 0, 1, 0, 1],                        // how many deaths he pretends, by stage: nobody can count on it
-    FEIGN: 9,                                      // the deceitful route: the health he gets up with after his first death in a stage
-    SOUL_HP: { S: 4, G: 0, F: 5 },                // what a route adds to his health in every stage
+    FEIGN: 6,                                      // the deceitful route: the health he gets up with after his first death in a stage
+    SOUL_HP: { S: 4, G: 0, F: 3 },                // what a route adds to his health in every stage
     REST_P: 24,                                    // who arrives at a pure route with less health than this starts it with that
     EXPLOIT: { S: 0.75, G: 1, F: 0.6 },             // how much of his reading of you is left on a pure route: the route is his weapon, not your habits
     // What most of the six were (trait) is in the last stage of a mixed run, instead of the open mind. ROW: the most a row of hits adds. LAY: the Guards

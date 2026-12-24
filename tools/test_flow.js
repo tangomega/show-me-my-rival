@@ -764,7 +764,7 @@ function makeMonitor(store) {
     }
     const pk = E.sceneName === 'duel' ? R.Scenes.duel.peek() : null;
     if (pk && pk.input && pk.choosing === 'word') {                 // the merciful route: your word comes before his move
-      ok(!!d && d.altar && d.altar.soul === 'G' && !d.altar.word && !pend, 'a word is asked for at the wrong moment'); mon.inputOpen = false;
+      ok(!!d && d.altar && (d.altar.soul === 'G' || d.altar.guess) && !d.altar.word && !pend, 'a word is asked for at the wrong moment'); mon.inputOpen = false;
     } else if (pk && pk.input && pk.choosing) {                     // the finisher or the ending: he is beaten, nothing is sealed
       ok(!!d && d.n === 7 && d.over === 'p' && !pend, 'a finisher is offered while the fight goes on');
       ok((pk.choosing === 'end') === (d.phase === R.Run.phaseCount(run)), () => 'the wrong choice is offered after movement ' + d.phase + ': ' + pk.choosing);

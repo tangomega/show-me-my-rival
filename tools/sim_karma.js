@@ -121,7 +121,7 @@ function fight(ends, seed, skill, hp, out, trace) {
       d.intel = { honest: x.honest, tell: x.two ? null : tell, pred: x.pred, coin: false };
       const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, x.two ? null : tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++;
       if (!flag('no-row') && ROW.can(d, r)) row(d, ROW.open(d, r), brain, cfg, rng, skill, out, trace);
-      if (d.altar.soul === 'F') mem.past.push({ signs: now, honest: x.honest });
+      if (d.altar.soul === 'F' && now) mem.past.push({ signs: now, honest: x.honest });
       if (x.shown && !x.two) { honest = honest * 0.9 + (x.honest ? 1 : 0); seen = seen * 0.9 + 1; }
       if (r.finish) st.fin[r.finish] = (st.fin[r.finish] || 0) + 1;
       if (trace) console.log(run.phase, 't' + t, w ? 'word ' + w : '', 'tell', tell, 'he', x.move, 'you', pm, (r.winner || 'clash'), '-' + r.dmgP, '-' + r.dmgR, 'hp', d.p.hp, d.r.hp, 'poise', d.altar.poise.p, d.altar.poise.r, 'T' + d.tension, JSON.stringify(A.soul(d)), r.finish || '');

@@ -56,11 +56,11 @@
   }
   function dot(g, x, y, r, c, c2) { var i; for (i = -r; i <= r; i++) { g.fillStyle = K.hex(i < 0 && c2 !== undefined ? c2 : c); g.fillRect(x - r + Math.abs(i), y + i, (r - Math.abs(i)) * 2 + 1, 1); } }
 
-  // The three places at the ends of the map, small: a black sun, a rising one, and a mask with its reflection.
+  // The three places at the ends of the map, small: a black sun, a rising one, and two masks, one that smiles.
   var ICON = {
     S: ['...rrrrr...', '..rkkkkkr..', '.rkkkkkkkr.', 'rkkkkkkkkkr', 'rkkkkkkkkkr', 'rkkkkkkkkkr', '.rkkkkkkkr.', '..rkkkkkr..', '...rrrrr...'],
     G: ['.....y.....', '.y.......y.', '....yyy....', '..yyyyyyy..', '.yyyyyyyyy.', 'yyyyyyyyyyy', 'ttttttttttt', '..ttttttt..', '...........'],
-    F: ['...www.....', '..wwwww....', '..wkwkw....', '..wwwww....', '...www.....', 'vvvvvvvvvvv', '....vvv....', '...vkvkv...', '....vvv....']
+    F: ['.wwww......', 'wwwwww.....', 'wkwwkw.vvv.', 'wwwwwwvvvvv', 'wkkkkwvkvkv', '.wwwwvvvvvv', '..wwwvvkkvv', '.....vkvvkv', '......vvvv.']
   }, INK = { r: 19, k: 1, y: 21, t: 26, w: 23, v: 30 };
   function icon(g, k, x, y) { var l = ICON[k], i, j, c; for (i = 0; i < l.length; i++) for (j = 0; j < l[i].length; j++) { c = l[i].charAt(j); if (c !== '.') { g.fillStyle = K.hex(INK[c]); g.fillRect(x - 5 + j, y - 4 + i, 1, 1); } } }
 

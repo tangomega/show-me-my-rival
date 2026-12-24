@@ -16,6 +16,8 @@
       cam.zf = 1.9; k.pair(A, L, 'hold', 'held7', 21); k.sfx('step', 0.6); yield 0.6; leaf(L.x); yield 1.1; yield* handup(A, L);
     }
     function* handup(A, L) {
+      var du = R.Game && R.Game.run && R.Game.run.duel;
+      if (du && du.altar && du.altar.slain && du.over && L === st.r) { k.play(L, 'kneel', 0.3, 0, 1); yield 0.6; return; }      // it is dead: there is nobody to help up
       cam.zf = 1.7; k.play(L, 'kneel', 0.2, 0, 1); k.go(A, L.x - (L.x < A.x ? -1 : 1) * 37, 0.3, k.eIO); yield 0.3; k.pair(A, L, 'offhand', 'takehand', A === st.p ? 38 : 36); yield 0.9; k.sfx('clash_s', 0.5, 0.25); yield 0.9; cam.zf = 1.4; calm(A); calm(L); yield 0.25;
     }
     function leaf(x) { k.ring(x, 3, 34, 0.2, 0.9, STEEL, 2); }
