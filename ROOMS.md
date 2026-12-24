@@ -37,7 +37,7 @@ For all rooms:
 - After two true stances in a row each further one is less likely to be true (`BAIT`).
 - Damage a hit had beyond what the half-health hold let through is owed too, up to 8 in all.
 - With its guard broken the Rival would mostly Strike. `BROKEN` of those times it Feints instead, so Strike is not a free answer.
-- **Cornered** (`CORNER`). After two player wins in a row it hides its stance for one turn, and its hit deals 3 more until it lands one or the blades clash. Winning the hidden turn leaves a pip. Not in the wake, not on the bell, not in the very first fight.
+- **Cornered** (`CORNER`). After two player wins in a row it hides its stance for one turn, and until it lands one or the blades clash its hit deals 3 more and yours 2 more. Not in the wake, not on the bell, not in the very first fight.
 - **A broken guard** (`LUNGE`). While one side's guard is broken, Strike against Strike costs the other side 2, but never its last health. So Strike is not a free answer.
 - After the first run (`run.freeRoad`) the early rooms are less honest and the sixth has 1 more health (`AGAIN` in `src/game/run.js`).
 - What a killing blow leaves behind (bleed, a broken guard) does not follow to the next ghost, nor to a Rival that stood up again.

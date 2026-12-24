@@ -760,6 +760,7 @@
       S.bst.accent = MCOL[m];
       S.bst.broken = S.input && !S.legal[m] && !S.finish;
       R.UI.button(g, BTN_X[m], L.btnY, 56, L.btnH, S.labels[m], S.bst);
+      if (S.room && S.room.foot && S.input && !dis) S.room.foot(g, BTN_X[m], L.btnY, m);
       if (S.room && S.room.place(m)) R.Font.draw(g, DIGIT[S.room.place(m)], BTN_X[m] + 5, L.btnY + 5, 22);
     }
   }

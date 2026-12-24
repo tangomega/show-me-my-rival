@@ -155,6 +155,7 @@ const FAKE_ART = inline('fake-art', `
     button: function (g, x, y, w, h, label, st) { H.button(x, y, w, h, label, st); },
     bubble: function (g, x, y, w, lines, tailX, tailDir, opts) { H.bubble(x, y, w, lines, opts); },
     bar: function (g, x, y, w, h, frac, lag, pal, opts) { H.bar(x, y, w, h, frac, lag, pal, opts); },
+    skull: function () {},
     hit: function (px, py, x, y, w, h) { return px >= x && py >= y && px < x + w && py < y + h; }
   };
   var realDraw = R.Font.draw, realWrap = R.Font.wrap, realWidth = R.Font.width;
@@ -917,7 +918,7 @@ function session(o) {
     // reload injection
     if (reloadP > 0 && runReloads < 14) {
       const c = category();
-      if (c !== cat) { cat = c; const k = c[0]; plan = rng.chance(P[k] * reloadP) ? { at: frames + rng.int(SPAN[k]), cat: c } : null; }
+      if (c !== cat) { cat = c; const k = c[0]; plan = rng.chance(P[k] * reloadP) || (k === 'D' && !kinds[c]) ? { at: frames + rng.int(SPAN[k]), cat: c } : null; }
       if ((plan && frames >= plan.at) || rng.chance(0.0003 * reloadP)) {
         const why = plan && frames >= plan.at ? plan.cat : 'R:random(' + c + ')';
         plan = null; cat = '';
