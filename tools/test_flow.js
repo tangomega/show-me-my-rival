@@ -973,7 +973,7 @@ function addCount(c) {
 // Where a run stands that never ended: enough to find it again.
 function stuckAt(page) {
   const r = page.R.Game.run, d = r && r.duel; if (!d) return '';
-  return JSON.stringify({ n: r.duelN, form: r.form7 && r.form7.join(''), phase: r.phase, turn: d.turn, over: d.over, p: d.p.hp, r: d.r.hp, pending: !!r.pending, altar: d.altar, trial: d.trial });
+  return JSON.stringify({ buttons: page.buttons.map(q => q.label + (q.disabled ? '-' : '')), n: r.duelN, form: r.form7 && r.form7.join(''), phase: r.phase, turn: d.turn, over: d.over, p: d.p.hp, r: d.r.hp, pending: !!r.pending, altar: d.altar, trial: d.trial });
 }
 function soak() {
   const per = Math.max(1, Math.round(RUNS / 10)), only = process.env.FLOW_ONLY;

@@ -33,7 +33,7 @@ for (let i = 0; i < 500; i++) { // the screen keeps its word, from anywhere, and
     const q = H.odds(d), k = JSON.parse(J(H.of(d))), c = JSON.parse(J(d)), hp = [d.p.hp, d.r.hp], key = H.key(d), pm = rng.chance(0.12) ? 'B' : rng.pick(M), rm = rng.pick(M);
     ok(R.Altar.sane(c.altar), 'it can be saved ' + J(k));
     if (pm === 'B') { const o = H.out(d); ok(o.n === q.out && o.side === (k.val > 0 ? 'r' : k.val < 0 ? 'p' : null) && (d.over === 'r') === q.outDead, 'let it come: ' + J([q, o])); continue; }
-    const o = H.play(d, pm, rm), b = q.by[rm]; ok(o.val === k.val + b.add + (BEATS[pm] === rm ? q.win : BEATS[rm] === pm ? -q.lose : 0) && o.broke === b.broke, 'the columns are true ' + J([q, o])); ok(J(H.play(c, pm, rm)) === J(o) && J(c) === J(d), 'the same after a reload');
+    const o = H.play(d, pm, rm), b = q.by[rm]; ok(o.val === k.val + b.add + (BEATS[pm] === rm ? q.win : BEATS[rm] === pm ? -q.lose : Math.sign(k.val) * T.TIE) && o.broke === b.broke, 'the columns are true ' + J([q, o])); ok(J(H.play(c, pm, rm)) === J(o) && J(c) === J(d), 'the same after a reload');
     if (o.done) ok(o.fall.side === (o.val > 0 ? 'r' : o.val < 0 ? 'p' : null) && o.fall.n === Math.abs(o.val), 'it arrives where it stands'); else ok(H.key(d) !== key && J([d.p.hp, d.r.hp]) === J(hp) && o.list.length <= o.n + 2, 'nobody is hurt before that');
   }
 }

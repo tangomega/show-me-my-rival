@@ -83,11 +83,12 @@
     }
     function over(g) {
       var o, i, j, m, x, y, w, n, dn, can, c, p;
+      if (on && !ask_) { g.fillStyle = hex(1); g.fillRect(0, L.btnY - 1, 180, L.btnH + 3); }
       if (!ask_ || !S.input) return;
       o = ask_.o; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
       n = S.press && AMT[S.press] && o.can.indexOf(S.press) >= 0 ? AMT[S.press] : 0;
       breath(g, L.bandY + 5, 'YOU HAVE', o.p, H.TUNE.FULL, 28, n); breath(g, L.bandY + 16, 'IT HAS', o.r, H.TUNE.FULL, 19, 0);
-      R.Font.draw(g, 'PASS ' + (o.n + 1) + ' OF ' + o.of + '. THE LAST TAKES ALL', 90, L.btnY - 16, 9, C2);
+      R.Font.draw(g, 'PUSH ' + (o.n + 1) + ' OF ' + (o.of - 1) + ', THEN ALL THAT IS LEFT', 90, L.btnY - 16, 9, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; c = can ? 21 : 5;
         g.fillStyle = hex(c); g.fillRect(x, y, 56, L.btnH); g.fillStyle = hex(3); g.fillRect(x + 1, y + 1, 54, L.btnH - 2); g.fillStyle = hex(1); g.fillRect(x + 2, y + 2, 52, 1);
@@ -98,7 +99,7 @@
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, o.n ? 31 : 41);
       if (!o.n) R.Font.draw(g, o.by === 'p' ? 'THE BELL HIT IT: ONE BREATH LESS' : 'THE BELL HIT YOU: ONE BREATH LESS', 90, L.arenaY + 33, o.by === 'p' ? 28 : 19, C2);
       R.Font.draw(g, o.can.length > 1 ? 'PUSH HARDER THAN IT DOES' : 'YOU HAVE ONE BREATH TO GIVE', 90, L.arenaY + 3, 23, C2);
-      R.Font.draw(g, o.hit >= o.php ? 'PUSH LESS AND YOU DIE' : 'WHO PUSHES LESS TAKES ' + o.hit, 90, L.arenaY + 13, o.hit >= o.php ? 19 : 21, C2);
+      R.Font.draw(g, 'LESS TAKES ' + o.hit + (o.next > o.hit ? '. A TIE MAKES IT ' + o.next : '. A TIE KEEPS IT'), 90, L.arenaY + 13, o.hit >= o.php ? 19 : 21, C2);
       p = AMT[S.tell]; R.Font.draw(g, 'IT SHOWS A PUSH OF ' + p + '. TRUE ' + ask_.n + ' IN 10', 90, L.arenaY + 23, 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (said && (said.t -= dt) <= 0) said = null; }

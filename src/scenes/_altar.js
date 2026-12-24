@@ -307,8 +307,8 @@
       if (knot && R.Knot7.can(duel, res)) R.Knot7.open(duel, res);      // knot7
       if (echo && R.Echo7.can(duel, res)) R.Echo7.open(duel, res);      // echo7
       if (heave && R.Heave7.can(duel, res)) R.Heave7.open(duel, res);      // heave7
-      if (duel.things && R.Things7.busy(duel)) duel.things.past = null;      // the blow is still in the air: there is no way back
       if (shape && R.Shape7.can(duel, res)) R.Shape7.open(duel);           // shape7
+      if (duel.things && R.Things7.busy(duel)) duel.things.past = null;      // the blow is still in the air: there is no way back
       if (a.knot) { cards(['strings']); told7().strings = told7().strings || 1; }
       run.pending = null;
       if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
@@ -774,8 +774,8 @@
       var i, m, x, a = S.duel.altar, t, w, h, y = L.btnY, o;
       pres.over(g); if (choosing) { drawChoice(g); return; }
       if (S.input && reciting && !reciting.grim) { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, R.Text.forge.recitalAt(reciting), 90, L.arenaY + 3, 9, C2); } if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
-      if (shape && shape.asking()) { shape.over(g); return; }                        // nor here: they say where
-      if (heave && heave.asking()) { heave.over(g); return; }                        // its three buttons say how much, and nothing else
+      if (shape && shape.on()) { shape.over(g); return; }                        // nor here: they say where
+      if (heave && heave.on()) { heave.over(g); return; }                        // its three buttons say how much, and nothing else
       if (soul.asking()) soul.over(g);
       if (S.input && mind) for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;

@@ -57,7 +57,7 @@
     return !!t && Array.isArray(t.p) && Array.isArray(t.r) && t.p.concat(t.r).every(function (id) { return !!byId[id]; }) && !!t.hurt && t.since >= 0;
   }
   // A held blow, the six and the three endings have their own rules: nothing works there.
-  function busy(duel) { var a = duel.altar || {}; return !!(duel.over || a.press || a.red || a.knot || a.echo || a.heave || a.six || a.play); }
+  function busy(duel) { var a = duel.altar || {}; return !!(duel.over || a.press || a.red || a.knot || a.echo || a.heave || a.shape || a.six || a.play); }
   // sealed: his committed move, or null before he has chosen (that is when he spends his).
   function able(duel, side, id, sealed) {
     var t = duel.things, d = byId[id], f = duel[side], a = duel.altar || {}, o = other(side);

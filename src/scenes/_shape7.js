@@ -39,7 +39,7 @@
         o = H.play(d(), S.choice, sealed.move);
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
-        A.wide(true); yield* T.cut(o, numbers(o));
+        A.wide(true); T.vary = (G.run.seed >>> 0) + d().turn + o.half; yield* T.cut(o, numbers(o));
         if (o.over) break;
         if (!o.done) yield* T.between(false); else if (!o.half) { yield* T.swap(); A.word('NOW THEY ARE ALL YOU', 23); } else yield* T.rise();
       }
@@ -76,14 +76,15 @@
     }
     function over(g) {
       var o, i, m, x, y, dn, can, mine, a, n;
+      if (on && !ask_ && L.btnY) { g.fillStyle = hex(1); g.fillRect(0, L.btnY - 1, 180, L.btnH + 3); }             // they are not Strike, Guard and Feint now
       if (!ask_ || !S.input) return;
       o = ask_.o; mine = o.hides === 'p'; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
-      R.Font.draw(g, 'FOUND: ' + (mine ? 'YOU TAKE ' : 'IT TAKES ') + o.hit + (mine && o.hit >= o.php ? ' AND DIE' : ''), 90, L.btnY - 27, mine ? 19 : 21, C2);
-      R.Font.draw(g, 'IF NOT, ' + (mine ? 'IT TAKES' : 'YOU TAKE') + ':', 90, L.btnY - 13, mine ? 21 : 19, C2);
+      R.Font.draw(g, mine ? 'FOUND: YOU TAKE YOUR NUMBER' : 'FOUND: IT TAKES ITS NUMBER', 90, L.btnY - 27, mine ? 19 : 21, C2);
+      R.Font.draw(g, (o.last ? '' : 'BOTH CUTS ') + (mine ? (o.last ? 'IT MISSES' : 'MISS') + ': IT TAKES IT' : (o.last ? 'YOU MISS' : 'MISS') + ': YOU TAKE IT'), 90, L.btnY - 13, mine ? 21 : 19, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; n = o.worth[m];
         g.fillStyle = hex(can ? 21 : 5); g.fillRect(x, y, 56, L.btnH); g.fillStyle = hex(3); g.fillRect(x + 1, y + 1, 54, L.btnH - 2); g.fillStyle = hex(1); g.fillRect(x + 2, y + 2, 52, 1);
-        if (can) R.Font.draw(g, String(n), x + 40, y + 6, mine ? 21 : 19, BIG); icon(g, m, x + (can ? 16 : 28), y + 9, can ? 23 : 5);
+        if (can) R.Font.draw(g, String(n), x + 40, y + 6, n >= o.php ? 19 : 21, BIG); icon(g, m, x + (can ? 16 : 28), y + 9, can ? 23 : 5);
         R.Font.draw(g, can ? NAME[m] : 'GONE', x + 28, y + L.btnH - 12, can ? 23 : 5, C2);
       }
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31); a = 'TRUE ' + ask_.n + ' IN 10';
