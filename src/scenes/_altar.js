@@ -422,17 +422,16 @@
       else if (nextD.change === 'mirror') yield* falseTitle();
       else { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
-      if (old.altar.six && !sting) {           // the last of them is down, and the man himself comes in for his blades
-        K.say(line('arm')); if (AU) AU.music(old.altar.six ? 'altar1' : null, 0.4); yield* st.quick(six.gather(duel.altar.wheel.spokes, S.duel.phase === 1 && st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask)); S.bub = null;
-      }
+      if (old.altar.six) { if (sting) six.bare('rival', S.rvOpts[0].mask); else yield* gathering(duel, true); }
       S.duel = duel; K.setForm(duel); torn = null;
       if (AU) AU.music(S.form.music, 0.25);
       if (AU && AU.tollCount && duel.altar.toll !== null) AU.tollCount(duel.altar.toll, 0);
       bars.p = duel.altar.poise.p / duel.altar.max.p; bars.r = 0; bars.fr = 0;
       name = { t: -0.4, a: null, b: ui('act_' + act()) };
       K.setLegal(); read();
-      if (old.altar.six) six.end();
+      if (old.altar.six && !sting) six.end();
       yield* st.quick(st.transition(place(old.altar.act), act(), opts()));
+      if (old.altar.six && sting) yield* gathering(duel, false);
       st.setWheel(duel.altar.wheel);
       if (duel.altar.stolen) yield* theft(duel.altar.stolen);
       base = duel.r.hp; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; S.lowSaid.r = false;
@@ -445,6 +444,11 @@
       S.noSkip = false;
     };
 
+    // The last of the six is down, and the man himself comes in for his blades (after the false ending: when he has cut it).
+    function* gathering(duel, last) {
+      K.say(line('arm')); if (AU && last) AU.music('altar1', 0.4);
+      yield* st.quick(six.gather(duel.altar.wheel.spokes, 'rival', S.rvOpts[0].mask, last)); S.bub = null;
+    }
     function hush() { for (var i = 0; i < S.floats.length; i++) S.floats[i].life = 0; }
     // The victory screen. It is no copy: the real scene, with this run's Rival, until he cuts it.
     function* falseEnding(hp) {

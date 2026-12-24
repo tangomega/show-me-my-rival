@@ -437,14 +437,14 @@
       var w = k.wheel, i, b, s = V.x < 90 ? 1 : -1, x, near;
       if (last !== false) husk(V, 5, 'f'); for (i = 0; i < 6; i++) if (!set[i]) plant(i, 90, -20, true);
       k.reset(); N.hidden = V.hidden = true; gen = null; nx = -1; ring.to = 0; st.busy = true; undress(V, who, mask); st.cam.fast = 3; st.cam.zf = 1; st.cam.hold = P.x + s * 34;
-      k.face(P, P.x + s * 60); k.play(P, 'land', 0.3); yield 0.45; k.play(P, 'idle'); k.dark(0.55); sfx('bell_far', 0.7, 0.8); yield 0.2;
+      k.face(P, P.x + s * 60); k.play(P, 'land', 0.24); k.dark(0.36); sfx('bell_far', 0.7, 0.8); yield 0.3; k.play(P, 'idle');
       x = at(P.x + s * 104); if (x > 260 || x < -80) { s = -s; x = P.x + s * 104; k.face(P, x); }
       V.x = V.px = x; V.y = 0; V.hidden = false; V.free = true; V.tint = 1; V.flip = s > 0; k.play(V, 'idle');
       st.setWheel({ spokes: spokes, i: 0 }); w.mute = false;
       for (i = 0; i < 6; i++) { b = w.bl[i]; b.m = 6; b.x = b.x0 = set[i].x; b.y = b.y0 = -13; b.a = b.a0 = set[i].a; b.vx = b.vy = 0; set[i].taken = true; }
-      st.cam.hold = (P.x + V.x) / 2;
-      for (i = 0; i < 3; i++) { k.play(V, 'dash', 0.14, 0, 1); k.go(V, V.x - s * 11, 0.22, k.eIO); yield 0.2; V.tint = [2, 4, 0][i]; sfx('step', 0.55 + i * 0.06, 1); k.ring(V.x, 0, 30 + i * 10, 0.22, 0.3, 6 + i, 2); k.play(V, 'idle'); if (!i) for (near = 0; near < 6; near++) w.bl[near].t = 0; yield 0.1; }      // three steps
-      V.free = false; k.play(V, 'bow', 0.4, 0, 2); sfx('bow', 0.8, 1); st.cam.zf = 1.25; yield 0.24;
+      st.cam.hold = (P.x + V.x) / 2 + s * 14; st.cam.zf = 1.25;
+      for (i = 0; i < 3; i++) { k.play(V, 'dash', 0.14, 0, 1); k.go(V, V.x - s * 11, 0.22, k.eIO); yield 0.17; V.tint = [3, 0, 0][i]; sfx('step', 0.55 + i * 0.06, 1); k.ring(V.x, 0, 30 + i * 10, 0.22, 0.3, 6 + i, 2); k.play(V, 'idle'); if (!i) for (near = 0; near < 6; near++) w.bl[near].t = 0; yield 0.05; }      // three steps
+      V.free = false; k.play(V, 'bow', 0.4, 0, 2); sfx('bow', 0.8, 1); st.cam.hold = V.x - s * 26; st.cam.zf = 1.6; yield 0.2;
       for (i = 0; i < 6; i++) {                // nobody touches them
         b = w.bl[i]; b.x0 = b.x; b.y0 = b.y; b.a0 = b.a; b.t = 0; b.T = 0.24 - i * 0.02; b.m = 3; k.spark(b.x, -1, 6, -PI / 2, 1.4, 150, 23, BCOL[blows[i]]); k.puff(b.x, 0, false); sfx('whoosh_f', 0.9 + i * 0.1, 0.6); yield b.T;
         k.ring(w.x, w.y, 16 + i * 6, 1, 0.2, BCOL[blows[i]], 2); sfx('wheel_arm', 0.84 + i * 0.06, 0.7 + i * 0.06); V.hurt = 0.05; k.pose(V, i & 1 ? 'stagger' : 'hit', 1); k.lift(V, i & 1 ? 0 : -3 - i, 0.06, k.eOut); k.shake(0.8 + i * 0.4); if (i === 3) k.skidBack(P, -s, 10, 0.3);
@@ -454,7 +454,7 @@
     }
     function end() { var i; on = false; st.aux = null; set = []; gen = null; nx = -1; moon = rope = thread = null; V.off = false; N.hidden = true; for (i = 0; i < 4; i++) H[i].a.hidden = true; V.paint = null; }
 
-    return { begin: begin, restore: restore, intro: intro, options: options, hit: hit, after: after, tell: tell, gather: gather, end: end, look: look, spot: spot,
+    return { begin: begin, restore: restore, intro: intro, options: options, hit: hit, after: after, tell: tell, gather: gather, end: end, bare: function (who, mask) { undress(V, who, mask); }, look: look, spot: spot,
       dress: function () { dress(V, Math.max(0, cur)); }, close: function () { ring.close = 1; }, planted: function () { return set.filter(Boolean).length; },
       peek: function () { return { cur: cur, nx: nx, rooms: rooms.slice(), ready: ready, landed: landed, set: set.map(function (b) { return b ? Math.round(b.x) : null; }), ring: ring.on, v: V.who + '/' + V.mask }; } };
   }
