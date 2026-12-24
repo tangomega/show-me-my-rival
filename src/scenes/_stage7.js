@@ -1894,7 +1894,7 @@
       if (hd && R.Art.fx7) { c.cp = R.Art.fx7.move(pm, c.cp); c.cr = R.Art.fx7.move(rm, c.cr); }
       curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (arena) c.nopeak = true; if (R.Art.hit7) R.Art.hit7.begin(c);
       if (P.y === 0) face(P); if (V.y === 0) face(V);
-      v = x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
+      v = x.scene ? { id: x.scene.id, key: clash ? pm + pm : side === 'p' ? pm : rm, fn: x.scene.fn } : x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
       if (st.act === 6 && (!arena || st.opts.strings) && !P.hidden && P.y === 0 && v.id !== 'cutstrings') {       // something moves you before you do
         tug(P, 6); hand.y -= 3; yield 0.075; P.str = 0.16; lift(P, 0, 0.05, eIn); yield 0.035;
       }
@@ -1902,7 +1902,8 @@
         n = Math.abs(P.x - V.x); k = clamp((58 - n) / 2, -9, 9) || -4; if (P.y === 0 && V.y === 0) { play(P, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); play(V, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); go(P, P.x - c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); go(V, V.x + c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); ring(P.x, 3, 18, 0.2, 0.5, 28, 2); ring(V.x, 3, 18, 0.2, 0.5, 28, 2); yield 0.16; } n = 0;
         if (v.key === 'S' || v.key === 'F') { LEAD = c.W; ECHO = c.L; }
       }
-      if (hot > 0.3 && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
+      c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
+      if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
       yield* v.fn(c, c.W, c.L, c.d);
       LEAD = ECHO = null;
       if (!c.done) { c.done = true; if (x.hit) x.hit(); }
@@ -2126,6 +2127,7 @@
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
     st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+    if (R.Places7) R.Places7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     st.setAct(1, {});
