@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for the Scale and the Page (src/game/weigh7.js), on plain duels.   node tools/test_weigh7.js
 'use strict';
 const path = require('path');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/knot7', 'game/echo7', 'game/shape7', 'game/heave7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/lie7', 'game/knot7', 'game/echo7', 'game/shape7', 'game/heave7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, W = R.Weigh7, T = W.TUNE, M = ['S', 'G', 'F'], J = JSON.stringify, BEATS = { S: 'F', G: 'S', F: 'G' };
 let n = 0, bad = 0;
 function ok(v, what) { n++; if (!v && ++bad < 30) console.log('FAIL ' + what); }

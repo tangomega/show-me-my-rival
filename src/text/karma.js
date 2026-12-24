@@ -46,6 +46,21 @@
       wins: { S: '+1 STEP', G: '+2 \u2665+2', F: 'LOSES IT' },
       again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', 'Far away a lost turn only brings it nearer. At your back it is a beating.']
     },
+    // the one lie (lie7.js). Every line is true, always: that is the point of it
+    oneLie: {
+      bow: ['I WILL LIE TO YOU', 'EXACTLY ONCE.'], name: 'EXACTLY ONCE',
+      cost: function (n) { return 'IF THIS IS THE LIE: ' + n; }, kills: 'IT WOULD KILL YOU', sure: 'THIS ONE IS TRUE',
+      believe: 'BELIEVE', doubt: 'DOUBT', let: 'LET IT HIT',
+      empty: ['YOU KNEW.', 'IT COUNTS FOR NOTHING.'], checked: 'YOU CHECKED.',
+      believed: ['THAT WAS IT.', 'THANK YOU FOR BELIEVING ME.'], caught: ['THAT WAS IT.', 'YOU WERE RIGHT, ONCE.'], tied: ['THAT WAS IT.'],
+      // the last screen. told: did the lie come; d: how often you doubted; right: 1 if one of those was the lie. { big: lines, small }
+      end: function (told, d, right) {
+        var n = d - right, w = d === 0 ? 'YOU NEVER DOUBTED IT.' : d === 1 ? 'YOU DOUBTED IT ONCE.' : 'YOU DOUBTED IT ' + d + ' TIMES.';
+        if (!told) return { big: ['IT NEVER LIED TO YOU.', w, 'IT STILL OWES YOU ONE.'], small: null };
+        return { big: ['IT LIED TO YOU ONCE.', w], small: !d ? null : d === 1 ? (right ? 'THAT WAS THE LIE.' : 'THAT WAS THE TRUTH.') : n === d ? 'ALL OF THOSE WERE THE TRUTH.' : n + (n === 1 ? ' OF THOSE WAS THE TRUTH.' : ' OF THOSE WERE THE TRUTH.') };
+      },
+      again: 'TAP TO PLAY AGAIN'
+    },
     // the pure routes: the plate of each stage
     names: {
       S: ['NO MERCY', 'DO NOT STOP', 'NO WAY BACK', 'TOO FAST', 'ONE LIFE FOR TWO', 'ALL OF IT AGAIN'],

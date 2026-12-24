@@ -141,7 +141,9 @@
   function bossIndex(id) { for (var i = 0; i < BOSSES.length; i++) if (BOSSES[i].id === id) return i; return -1; }
   function bossOf(run) { var i = run ? bossIndex(run.boss) : -1; return BOSSES[i < 0 ? 0 : i]; }
   // A pure route has four stages, any other fight six. One that was stored with four or five keeps them.
-  function phaseCount(run) { return ((run && formOr(run.form7)) || FORM).length; }
+  function phaseCount(run) { return lie7(run) ? 1 : ((run && formOr(run.form7)) || FORM).length; }
+  // The one lie (lie7.js): a pure deceitful run whose seventh fight is that one, and one stage long.
+  function lie7(run) { return !!(run && run.lie7 && R.Lie7) && R.Karma.pure(run.scars) === 'F'; }
   // A run with six endings that are not all of a kind, in a form of its own (an old form of four stages has no rest between them).
   function mixed7(run) { return phaseCount(run) > 4 && !R.Karma.pure(run.scars); }
   function moveOr(v) { return v === 'S' || v === 'G' || v === 'F' ? v : null; }
@@ -413,6 +415,7 @@
         if (k === 2 && opened(run) === 8) cards = ['wheel'].concat(cards);       // the wheel comes with him, after them
         if (soul7(run)) { cards = run.hunt7 && soul7(run) === 'S' ? ['hunt_' + k] : R.Karma.CARDS[soul7(run)][k].slice(); third = null; }
         later = (soul7(run) ? soul7(run) === 'G' ? ['stagger'] : ['stagger', 'balance'] : laterOf(run, k)).filter(function (id) { return id !== third; });
+        if (lie7(run)) { cards = []; later = []; }
         later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
       }
     }
@@ -630,14 +633,16 @@
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
       run.lent7 = 0;
-      altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
+      altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, lie: lie7(run), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
       vowed(p, run);
+      if (altar.lie) { p = R.Lie7.fighters(); r = p.r; p = p.p; rested = 0; }      // no cards, no scars, and health of its own
     }
-    var kept = R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
+    var kept = altar && altar.lie ? null : R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
     if (kept) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
-    if (run.duelN === 7 && R.Things7) R.Things7.begin(run, run.duel, null);
+    if (run.duelN === 7 && R.Things7 && !(altar && altar.lie)) R.Things7.begin(run, run.duel, null);
+    if (altar && altar.lie) { run.duel.floor = run.duel.tension = 0; run.duel.pendingEvents = []; return run.duel; }
     if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;       // he comes back furious: the air is already tight
     return run.duel;
   }
@@ -1247,7 +1252,7 @@
     RULES: RULES,
     bossIndex: bossIndex,
     bossOf: bossOf,
-    phaseCount: phaseCount, mixed7: mixed7, leftBy: leftBy,
+    phaseCount: phaseCount, lie7: lie7, mixed7: mixed7, leftBy: leftBy,
     tell: tell,
     ruleFor: ruleFor,
     WHEN: WHEN, LOCAL: LOCAL, COUNTED: COUNTED, laterOf: laterOf,
