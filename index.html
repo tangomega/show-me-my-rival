@@ -22416,7 +22416,7 @@ if (!mn || sign === run.mannerWas) return;
 if (!met || typeof met !== 'object') met = G.meta.manners = {};
 sfx('mind', { pitch: 0.7 }); k.shake(2);
 yield* showCard(gh ? T.name(run.ghost.key).toUpperCase() : T.mannerHead(mn), (gh ? (run.ghost.won === false ? T.ghostWon : T.ghostLost) + ' ' : '') + T.manner(mn, R.Forge.habitOf(run)), met[mn] > 1 ? 2 : 4);
-met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign;
+met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign; G.save();
 };
 room.turn = function* () {
 var duel = S.duel, brain = G.brain, pend = run.pending;
