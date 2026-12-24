@@ -20910,7 +20910,7 @@ var m = blow === 'B' ? '' : T.move(blow);
 return {
 head: blow === 'B' ? 'IT LEARNS TO CLOT' : 'IT LEARNS ' + m.toUpperCase(),
 line: six ? 'Six scars. It is finished.'
-: n === 3 ? 'Three of a kind. In fight 7 ' + { S: 'your Strike deals 1 more.', G: 'a won Guard heals you 1.', F: 'a won Feint strains it by 2 more.', B: 'it starts each movement 1 HP down.' }[blow]
+: n === 3 ? 'In fight 7 ' + { S: 'your Strike deals 1 more.', G: 'a won Guard heals you 1.', F: 'a won Feint strains it 2 more.', B: 'it starts each movement 1 HP down.' }[blow]
 : blow === 'B' ? (n > 1 ? 'It now skips ' + n + ' turns of bleeding.' : 'It now skips 1 turn of bleeding.')
 : n > 1 ? 'Your first ' + n + ' ' + m + 's now deal 1 less.' : 'Your first ' + m + ' now deals 1 less.'
 };
@@ -24674,9 +24674,9 @@ return s;
 }
 function key(duel) { var p = of(duel); return duel.turn + 'p' + p.tries; }
 function odds(duel) {
-var p = of(duel), hp = duel.r.hp;
+var p = of(duel), hp = duel.r.hp, held = R.Altar.owes(duel, null) > 0;      // he cannot fall before the rule of the place has happened: then nothing ends him here
 if (!p || last(p)) return null;
-return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), held: p.held, ends: p.held >= hp, carry: carryOf(p.held - hp), dead: T.HIT[p.n] >= duel.p.hp };
+return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), held: p.held, ends: !held && p.held >= hp, carry: held ? 0 : carryOf(p.held - hp), dead: T.HIT[p.n] >= duel.p.hp };
 }
 function carryOf(over) { return over > 0 ? Math.min(T.CARRY_MAX, Math.floor(over * T.CARRY)) : 0; }
 function fall(duel, n) {
@@ -27495,7 +27495,7 @@ close: function () { if (open) inside(function () { sc.exit(); }); open = false;
 function body(who, x, y, z, flip, mask) { return { who: who, x: x, y: y, z: z, flip: flip, mask: mask || null, clip: 'idle', f0: 0, f1: 0, sec: 0, t: 0, hide: false, white: 0, alpha: 1 }; }
 function act(a, clip, sec, f0, f1) {        // f1 < f0 plays it backwards
 var d = R.Art.anim(a.who, clip);
-a.clip = d ? clip : 'idle'; a.t = 0; a.sec = sec || 0; a.f0 = f0 || 0; a.f1 = f1 === undefined ? (d ? d.n - 1 : 0) : f1;
+a.clip = d ? clip : 'idle'; a.t = 0; a.sec = sec || 0; a.f0 = d ? f0 || 0 : 0; a.f1 = d ? f1 === undefined ? d.n - 1 : f1 : 0;
 }
 function frameOf(a) {
 var d = R.Art.anim(a.who, a.clip), n;
@@ -27742,7 +27742,7 @@ px(g, 1, 0, my, W, 27); px(g, 24, 0, my, W, 1); px(g, 24, 0, my + 26, W, 1); R.F
 if (!P.hidden) drawBody(g, stand(pp, P)); if (!V.hidden) drawBody(g, stand(vv, V));      // the names pass behind them
 if (A.on) { A.y = pos[A.on] + 1 - Math.max(0, A.h || 0); }
 drawBody(g, A);
-if (word) { g.save(); g.translate(Math.round(word.x), Math.round(word.y)); g.rotate(word.a); g.scale(word.z, word.z); R.Font.draw(g, W1, 0, -4, word.z > 6 ? 23 : 19, CS); g.restore(); }
+if (word) { g.save(); g.translate(Math.round(word.x), Math.round(word.y)); g.rotate(word.a); g.scale(Math.min(10, word.z), Math.min(10, word.z)); R.Font.draw(g, W1, 0, -4, word.z > 6 ? 23 : 19, CS); g.restore(); }
 if (crack) cracks(g, 90, H * 0.42, Math.min(1, crack));
 };
 tick = function (dt) { veil = Math.min(1, veil + dt * 3); if (drop >= 0) drop += dt; if (crack) crack += dt * 9; };
@@ -29935,6 +29935,8 @@ R.Six7 = { create: create, LOOK: LOOK };
 (function (R) {
 'use strict';
 var bladeCv = {};                          // the wheel's blades, baked once for every fight of the session
+function none() {}
+var QUIET_HIT = { peak: none, slabs: none, chips: none, dust: none, gash: none, after: none, lamp: none, hush: none, hot: none, speed: none, gust: none };
 var E = null, W = 180, BREATH = 0.12, WL = -132, WR = 312, VL = -150, VR = 330, PI = Math.PI;
 var CLD = 42, HIT = 30;                      // feet distance at which blades cross / at which a cut lands
 var OPP = { 1: 'rival', 2: 'rival2', 3: 'rival2', 4: 'mirror', 5: 'rival2', 6: 'rival2', 7: 'rival2' };
@@ -31881,7 +31883,7 @@ tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; 
 actor: actor, step: step, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
 settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD };
 st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
-st.hit = st.kit.hit = H;
+st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
 st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
 if (R.Storm7) st.storm = R.Storm7.create(st);
 st.setAct(1, {});

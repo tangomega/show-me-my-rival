@@ -60,9 +60,9 @@
 
   // What each choice would do, for the buttons.
   function odds(duel) {
-    var p = of(duel), hp = duel.r.hp;
+    var p = of(duel), hp = duel.r.hp, held = R.Altar.owes(duel, null) > 0;      // he cannot fall before the rule of the place has happened: then nothing ends him here
     if (!p || last(p)) return null;
-    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), held: p.held, ends: p.held >= hp, carry: carryOf(p.held - hp), dead: T.HIT[p.n] >= duel.p.hp };
+    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), held: p.held, ends: !held && p.held >= hp, carry: held ? 0 : carryOf(p.held - hp), dead: T.HIT[p.n] >= duel.p.hp };
   }
   function carryOf(over) { return over > 0 ? Math.min(T.CARRY_MAX, Math.floor(over * T.CARRY)) : 0; }
 

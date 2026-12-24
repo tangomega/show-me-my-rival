@@ -35,6 +35,7 @@ require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'trials.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'press7.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
@@ -658,7 +659,7 @@ function makeAdaptive(rng, reader, planner) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'|'B' (a held blow let go)], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), boss?, rngState? }] }
 function makeScripted(script) {
   let ri = -1, mi = 0, di = 0, cur = null;
   function noop() {}
@@ -716,7 +717,7 @@ function newStats() {
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
     coerced: 0, bell: 0, ph: [], ways: {},
-    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }   // the seventh fight as a whole
+    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, press: { n: 0, links: 0, won: 0, out: 0, fell: 0, hit: 0 }, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
   for (let k = 0; k <= MAX_PHASES; k++) s.ph.push(newSeg());
@@ -861,6 +862,35 @@ function runChain(job) {
     return out;
   };
 
+  // The blow held in the air (src/game/press7.js), as src/scenes/_press7.js plays it: he seals an answer, the player presses on
+  // or breaks off. A bot breaks off when what it holds ends the movement or when a lost link would kill it, and otherwise presses
+  // on as long as its own record of exchanges won and lost makes the next link worth more than it risks.
+  const seen = { n: 0, w: 0, l: 0 };
+  function pressOn(run, duel, rng, mt) {
+    const P7 = R.Press7;
+    let p;
+    st.press.n++;
+    while ((p = P7.of(duel))) {
+      const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), key = P7.key(duel), pay = P7.payoff(duel), o = P7.odds(duel);
+      const sealed = P7.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng });
+      const v = Object.assign({}, view, { ctx: ctx, legalP: MOVES.slice(), legalR: MOVES.slice(), clashRun: 0, called: null, payoff: pay, room: null, body: sealed.tell, mirror: null, habit: null, tells: null, odds: null,
+        tell: sealed.tell, slip: R.Forge.slip(run, duel, key, sealed), known: null, mind: null, charges: {}, pHp: duel.p.hp, rHp: duel.r.hp, info: { stamp: null, ledger: null, tallyH: null } });
+      const dare = !o.ends && !o.dead && (seen.w + 1) * o.gain > (seen.l + 1) * (o.hit + p.held - o.keep);
+      const m = script || dare ? bot.pick(v) : 'B';
+      if (recRun) recRun.moves.push(m);
+      if (m === 'B') { st.press.out++; st.press.fell += P7.out(duel).n; break; }
+      const r = P7.play(duel, m, sealed.move);
+      brain.observe(ctx, sealed.tell, m, sealed.move, MOVES);
+      R.Forge.noteSlip(run, duel, r.turn, sealed);
+      bot.after(v, m, sealed.move, r);
+      st.press.links++; if (r.winner === 'p') st.press.won++;
+      if (r.fall) st.press.fell += r.fall.n;
+      if (r.hit) { st.press.hit += r.hit; if (mt) mt.dmgP += r.hit; }
+      if (trace) trace.push('    held: ' + m + ' against ' + sealed.move + ' (' + sealed.tell + '), now ' + r.held + (r.done ? ', it falls' : '') + ' hp ' + duel.p.hp + '/' + duel.r.hp);
+    }
+    run.pHp = Math.max(0, duel.p.hp);
+  }
+
   function fight(run, rng, k) {
     const duel = run.duel, seg = st.seg[k], ph = duel.n === 7 ? st.ph[duel.phase] : null;
     const mid = duel.altar ? String(duel.altar.act) : null, mt = mid ? st.mvt[mid] || (st.mvt[mid] = { n: 0, w: 0, t: 0, stagger: 0, poise: 0, resisted: 0, unlearned: 0, held: 0, burned: 0, dmgP: 0, dmgR: 0, hpIn: 0, rang: 0, hist: zeros(HIST) }) : null;
@@ -974,6 +1004,9 @@ function runChain(job) {
       if (turns > 200) {
         throw new Error('duel over 200 turns: ' + JSON.stringify({ n: duel.n, phase: duel.phase, tension: duel.tension, p: duel.p, r: duel.r, payoff: payoff, tell: sealed.tell, move: sealed.move, pm: pm, mode: sealed.mode }));
       }
+      if (res.winner === 'p') seen.w++; else if (res.winner === 'r') seen.l++;
+      seen.n++;
+      if (R.Press7.can(duel, res)) { R.Press7.open(duel, res); pressOn(run, duel, rng, mt); }
       if (duel.over) break;
     }
     const won = duel.over === 'p';

@@ -192,43 +192,60 @@ Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d; "fe
 
 | Movement (health) | exploit | honesty | planner | reader | adaptive | mixer | habit |
 |---|---|---|---|---|---|---|---|
-| The Altar (11) | 0.90 | 0.40 | 95 | 95 | 95 | 76 | 57 |
-| The Storm (11) | 0.90 | 0.45 | 92 | 90 | 86 | few | 53 |
-| The Thief (11) | 0.90 | 0.40 | 87 | 85 | 85 | 61 | few |
-| Show Me My Rival (17) | 0.75 | 0.38 | 77 | 76 | 66 | 36 | few |
-| The Toll (12) | 0.90 | 0.42 | 89 | 85 | 89 | 61 | 48 |
-| The Wager (11) | 0.90 | 0.42 | 89 | 90 | 90 | 59 | 41 |
-| The Late Mirror (12) | 0.90 | 0.42 | 87 | 88 | 81 | 65 | few |
+| The Altar (11) | 0.90 | 0.40 | 96 | 95 | 94 | 77 | 59 |
+| The Storm (14) | 0.90 | 0.45 | 84 | 85 | 73 | few | 42 |
+| The Thief (11) | 0.90 | 0.40 | 83 | 81 | 80 | 64 | 30 |
+| Show Me My Rival (17) | 0.75 | 0.38 | 75 | 74 | 63 | 40 | 28 |
+| The Toll (12) | 0.90 | 0.42 | 89 | 80 | 84 | 56 | 40 |
+| The Wager (11) | 0.90 | 0.42 | 87 | 84 | 85 | 59 | 46 |
+| The Late Mirror (12) | 0.90 | 0.42 | 84 | 83 | 80 | 65 | 41 |
+| The Six (6) | 0.80 | 0.55 | 93 | 88 | 91 | 81 | 62 |
 
+- **The Six against the Altar,** from the same arrivals and with the same three movements after it (`balance7 --only open --n 400`, planner / reader / adaptive / mixer / uniform / habit; one standard error is 0.7 to 1.8 points):
+
+| | The Altar | The Six |
+|---|---|---|
+| movement won % | 95 / 94 / 93 / 77 / 72 / 53 | 91 / 90 / 90 / 79 / 75 / 57 |
+| exchanges, mean | 7.0 / 7.1 / 7.4 / 8.5 / 8.2 / 9.6 | 8.1 / 8.2 / 8.3 / 8.3 / 8.2 / 9.1 |
+| health it costs | 5.1 / 5.2 / 5.9 / 9.4 / 9.8 / 13.3 | 6.7 / 7.4 / 7.5 / 10.3 / 10.5 / 14.2 |
+| wins by a broken posture % | 22 / 23 / 21 / 12 / 14 / 13 | 39 / 39 / 41 / 50 / 43 / 60 |
+| the whole fight won % | 62 / 60 / 52 / 12 / 8 / 2 | 53 / 50 / 46 / 12 / 8 / 1 |
+
+  The Six ask more of a good player (his fight is 6 to 10 points harder with them) and a little less of a bad one. Not met: the habit bot takes 60% of its wins there by posture; half was the limit.
+- **The ghosts' numbers:** `SWEEP` 3, `SHADE` 0.5, `GRUDGE` 2, `LEND` 3, posture 5, six health, nothing owed.
+- **The held blow** (`src/game/press7.js`, the Storm only) is played by the sim. A bot breaks off when what it holds ends him or when a lost link would kill it; otherwise it presses on while its own record of exchanges makes the next link worth more than it risks. It does not weigh what pressing wins later.
 - A Feint-led opening lowers the Altar's honesty to 0.30. Show Me My Rival has 17 health when it brings back the Storm, 14, 15 or 16 with the Toll, the Wager or the Late Mirror (`RETURNS`).
 - `tools/balance7.js` plays only the seventh fight, from arrivals it caches (240 a bot; 900 fights a bot are played from them): `--cache <file>`, `--only own,form,wheel,lead`, `--bots`, `--set`. The tables below are its own. `cover` is a bot that only plays moves that cannot lose; it is there to see that this does not pay.
 
-Exchanges of the movements won, p10 / p50 / p90, and how often the bell of the Toll fell:
+Exchanges of the movements won, p10 / p50 / p90 (`balance7 --only own --n 400`), and how often the bell of the Toll fell:
 
 | Movement | adaptive | planner | mixer |
 |---|---|---|---|
-| 1 The Altar | 4 / 6 / 11 | 4 / 6 / 11 | 4 / 7 / 12 |
-| 2 The Storm | 3 / 6 / 11 | 3 / 7 / 11 | 3 / 7 / 13 |
-| 3 The Thief | 4 / 6 / 9 | 3 / 6 / 9 | 4 / 7 / 11 |
-| 4 Show Me My Rival | 5 / 8 / 13 | 5 / 9 / 14 | 5 / 9 / 13 |
-| 5 The Toll | 3 / 6 / 9, bell 99% | 3 / 6 / 9, bell 96% | 4 / 6 / 10, bell 89% |
-| 6 The Wager | 3 / 6 / 10 | 3 / 5 / 9 | 3 / 6 / 12 |
-| 7 The Late Mirror | 3 / 6 / 10 | 4 / 7 / 10 | 4 / 7 / 11 |
+| 1 The Altar | 4 / 6 / 11 | 4 / 6 / 11 | 4 / 8 / 13 |
+| 2 The Storm | 4 / 7 / 12 | 3 / 7 / 12 | 5 / 10 / 16 |
+| 3 The Thief | 4 / 6 / 9 | 3 / 5 / 9 | 3 / 7 / 11 |
+| 4 Show Me My Rival | 5 / 8 / 12 | 5 / 8 / 13 | 5 / 8 / 14 |
+| 5 The Toll | 3 / 5 / 9, bell 98% | 3 / 6 / 10, bell 95% | 4 / 7 / 11, bell 87% |
+| 6 The Wager | 3 / 6 / 10 | 3 / 6 / 9 | 4 / 7 / 11 |
+| 7 The Late Mirror | 3 / 6 / 11 | 3 / 6 / 10 | 4 / 7 / 12 |
+| 8 The Six | 6 / 8 / 11 | 5 / 8 / 11 | 6 / 8 / 11 |
 
 Health when each movement starts, mean (p10 / p50 / p90). Nothing gives it back but the Guard finisher:
 
 | Place | planner | adaptive | mixer |
 |---|---|---|---|
-| 1 | 19.5 (16/18/26) | 19.3 (16/18/26) | 18.1 (16/16/25) |
-| 2 | 15.9 (7/16/24) | 16.0 (8/16/24) | 12.5 (4/12/21) |
-| 3 | 13.6 (5/14/21) | 13.3 (5/14/22) | 9.9 (1/9/18) |
-| 4 | 12.1 (5/12/20) | 11.8 (4/11/20) | 8.2 (1/8/17) |
+| 1 | 19.4 (16/17/26) | 19.4 (16/18/25) | 18.2 (16/16/25) |
+| 2 | 15.9 (8/16/24) | 15.5 (7/16/23) | 12.6 (4/13/22) |
+| 3 | 13.1 (5/13/21) | 12.6 (5/12/21) | 9.9 (1/9/19) |
+| 4 | 11.3 (4/11/19) | 10.4 (2/10/19) | 8.1 (1/6/17) |
 
 - **One exchange** takes 0 from the adaptive bot in 61% of them, 1 in 17%, 2 in 10%, 3 in 6%, 4 in 3%, 5 in 2%, 6 in 1%, never more.
 - **Balance** ends 12% of its movements. He is held up by his debt (`OWED`) in 7%; most often in the Toll and the Storm.
 - **Habits:** it sees 5.0 in a fight, 3.0 get a name, and it wins 2.9 exchanges through them; the mixer, which does not look, 1.2.
 - **The three finishers,** the same one after every movement (planner / reader / adaptive): cut deep 60 / 51 / 45, catch your breath 60 / 57 / 46, take his balance 56 / 53 / 42. One standard error is about 3.
 - **The sign that comes with a lie** (`--set A.WATCH=1`: the bot reads `R.Forge.slip`): planner 72, reader 70, adaptive 59.
+
+The wheels, forms, leads and finishers below were measured before the Storm had 14 health, before the Six and before the sim played the held blow; read them against each other, not against the tables above.
 
 | Fight won %, by wheel | planner | reader | adaptive | mixer |
 |---|---|---|---|---|
@@ -253,21 +270,21 @@ By form the adaptive bot wins 40% (2,3) to 57% (5,6), the reader 47% (3,7) to 62
 
 | Bot | W/A | win given arrival % | chain SD | SE | band | run win % | before the longer movements |
 |---|---|---|---|---|---|---|---|
-| planner | 821/1422 | 57.7 | 2.44 | 1.31 | 4.9 | 25.7 | 72.9 |
-| reader | 788/1401 | 56.2 | 3.32 | 1.33 | 6.6 | 24.6 | 67.8 |
-| adaptive | 663/1434 | 46.2 | 2.82 | 1.32 | 5.6 | 20.7 | 56.5 |
-| mixer | 47/475 | 9.9 | 2.26 | 1.37 | 4.5 | 1.5 | 47.5 |
-| uniform | 13/301 | 4.3 | 1.37 | 1.17 | 3.0 | 0.4 | 33.1 |
-| habit | 20/667 | 3.0 | 1.72 | 0.66 | 3.4 | 0.6 | 16.8 |
+| planner | 707/1373 | 51.5 | 2.82 | 1.35 | 5.6 | 22.1 | 72.9 |
+| reader | 601/1312 | 45.8 | 2.30 | 1.38 | 4.6 | 18.8 | 67.8 |
+| adaptive | 502/1356 | 37.0 | 3.46 | 1.31 | 6.9 | 15.7 | 56.5 |
+| mixer | 48/458 | 10.5 | 4.05 | 1.43 | 8.1 | 1.5 | 47.5 |
+| uniform | 17/335 | 5.1 | 2.09 | 1.20 | 4.2 | 0.5 | 33.1 |
+| habit | 16/653 | 2.5 | 2.24 | 0.61 | 4.5 | 0.5 | 16.8 |
 
 By position, adaptive bot (turns = p10 / p50 / p90; truth = honest share of shown stances):
 
 | Position | arrive | win % | turns | clash % | 7+ hit % | Rupture % | truth % |
 |---|---|---|---|---|---|---|---|
-| 1 The Altar | 1434 | 95.2 | 4 / 6 / 11 | 25.6 | 0 | 4.5 | 35.2 |
-| 2 first middle one | 1365 | 90.0 | 3 / 6 / 11 | 29.8 | 0 | 5.6 | 42.5 |
-| 3 second middle one | 1229 | 81.9 | 3 / 6 / 10 | 29.1 | 0 | 4.6 | 43.4 |
-| 4 Show Me My Rival | 1006 | 65.9 | 4 / 8 / 13 | 28.5 | 0 | 7.6 | 40.9 |
+| 1 The Altar or the Six | 1356 | 92.8 | 4 / 8 / 11 | 28.3 | 0 | 11.0 | 39.7 |
+| 2 first middle one | 1258 | 82.9 | 3 / 7 / 11 | 28.8 | 0 | 6.0 | 42.1 |
+| 3 second middle one | 1043 | 76.0 | 3 / 6 / 10 | 28.5 | 0 | 5.4 | 43.0 |
+| 4 Show Me My Rival | 793 | 63.3 | 4 / 8 / 12 | 27.3 | 0 | 6.2 | 40.6 |
 
 - A won seventh fight takes 27 exchanges in the middle case, 20 at the 10th percentile, 39 at the 95th.
 - **Target not met: a player who does not look.** 15 to 25% was asked for bots that ignore everything; the mixer wins 10% and the uniform bot 4%. Twice as many exchanges and no healing let skill decide more. Putting everyone back on 7 health at the start of each movement was tried: mixer 15, uniform 9, but the planner and the reader 62, and the wound no longer counts.

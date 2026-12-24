@@ -94,7 +94,7 @@ function mulberry(seed) {
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
 const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js', 'core/engine.js']);
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -287,7 +287,8 @@ function makePage(store, view, opt) {
       const scale = opts && opts.scale > 1 ? opts.scale | 0 : 1, w = H.width(text, scale);
       const x0 = opts && opts.align === 'center' ? x - (w >> 1) : opts && opts.align === 'right' ? x - w : x;
       const m = H.at || [1, 1, 0, 0], left = Math.round(m[2] + x0 * m[0]), wide = Math.round(w * m[0]);      // where it lands under the context's own transform
-      if (left < 0 || left + wide > 180) fail('text off screen (' + left + '..' + (left + wide) + ') @' + page.scene() + ': "' + text + '"');
+      if (!m[4] && (left < 0 || left + wide > 180)) fail(      // m[4]: turned. A card cut in two and thrown away is not text to be read
+        'text off screen (' + left + '..' + (left + wide) + ') @' + page.scene() + ': "' + text + '"');
     },
     fighter(who, name, frame, x, y, opts, def) {
       H.fresh(opts);
@@ -342,7 +343,7 @@ function makePage(store, view, opt) {
       drawImage(img, a, b) { page.c.drawImage++; if (!img) fail('drawImage without a source'); if (a !== a || b !== b) fail('drawImage NaN @' + page.scene()); },
       clearRect() {}, strokeRect() {}, beginPath() {}, closePath() {}, rect() {}, clip() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {}, arc() {},
       save() { page.c.save++; stack.push(t); t = t.slice(); }, restore() { page.c.save--; if (stack.length) t = stack.pop(); },
-      translate(x, y) { t[2] += x * t[0]; t[3] += y * t[1]; }, scale(x, y) { t[0] *= x; t[1] *= y; }, rotate() {},
+      translate(x, y) { t[2] += x * t[0]; t[3] += y * t[1]; }, scale(x, y) { t[0] *= x; t[1] *= y; }, rotate(a) { if (a) t[4] = 1; },
       setTransform(a, b, c, d, e, f) { t = [a, d, e, f]; }, resetTransform() { t = [1, 1, 0, 0]; },
       createPattern() { return {}; },
       createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; },
@@ -476,7 +477,7 @@ function makePage(store, view, opt) {
 // Pure-module oracle (never touched by a page): used to predict what one beginTurn does to a saved duel.
 const oracle = (function () {
   const ctx = vm.createContext({});
-  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js']) script(f).runInContext(ctx);
+  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/run.js']) script(f).runInContext(ctx);
   const R = vm.runInContext('RIVAL', ctx);
   return { R, json: vm.runInContext('(function (s) { return JSON.parse(s); })', ctx) };
 })();
@@ -610,7 +611,7 @@ function makeBot(rng, style) {
 
 // ---------------------------------------------------------------------------------------------- the monitor
 // Host-side expectations that survive reloads.
-function commitOf(p) { return JSON.stringify({ sealed: p.sealed, turn: p.turn, n: p.n, phase: p.phase, called: p.called || null }); }
+function commitOf(p) { return JSON.stringify({ sealed: p.sealed, turn: p.turn, n: p.n, phase: p.phase, called: p.called || null, key: p.key }); }      // key: an answer to a blow held in the air (src/game/press7.js)
 function coreOf(d) {
   const f = x => ({ hp: x.hp, maxHp: x.maxHp, status: x.status, charges: x.charges, counters: x.counters, moves: x.moves, results: x.results, boons: x.boons });
   return JSON.stringify({ n: d.n, phase: d.phase, turn: d.turn, tension: d.tension, over: d.over, begun: d.begun, p: f(d.p), r: f(d.r), tally: d.tally });
@@ -704,7 +705,7 @@ function makeMonitor(store) {
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = R.Altar.TUNE.BREATH + ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0);
+        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0);
         mon.phase2Hp = d.p.hp;
         ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
@@ -751,11 +752,12 @@ function makeMonitor(store) {
     const pend = run.pending;
     if (pend && d) {
       const s = commitOf(pend);
-      if (mon.commit && mon.commit.n === pend.n && mon.commit.phase === pend.phase && mon.commit.turn === pend.turn) {
+      if (mon.commit && mon.commit.n === pend.n && mon.commit.phase === pend.phase && mon.commit.turn === pend.turn && mon.commit.key === pend.key) {
         ok(s === mon.commit.str, () => 'the committed move/tell for duel ' + pend.n + ' turn ' + pend.turn + ' changed: ' + mon.commit.str + ' -> ' + s);
       } else {
         ok(pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase, 'run.pending is for another turn');
-        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false };
+        ok(pend.key === undefined ? !(d.altar && d.altar.press) : pend.key === R.Press7.key(d), 'the seal is not for what is being asked: a turn, or the blow held in the air');
+        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, key: pend.key, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false };
         if (pend.called) mon.count.calledShots++;
         if (pend.called) ok(R.Run.cfg(run, d).calls, () => 'a Called Shot in a fight without that rule: duel ' + d.n + ' phase ' + d.phase);
       }
@@ -777,7 +779,7 @@ function makeMonitor(store) {
             ok(R.Altar.tolls(d) || !!(d.altar.str && !R.Altar.SHOWN[d.altar.law || d.altar.str.law][d.altar.str.i]), 'a stance is hidden and no rule hides it');
           } else ok(pk.tell === pend.sealed.tell, 'the stance shown is not the committed tell');
           if (d.n === 7 && d.altar.str) ok(d.altar.str.beats[d.altar.str.i].move === pend.sealed.move, 'the pending blow is not the blow of the string that was sealed whole');
-          ok(R.Combat.legal(d, 'r').indexOf(pend.sealed.move) >= 0, 'the committed move is not legal');
+          ok((pend.key ? R.MOVES : R.Combat.legal(d, 'r')).indexOf(pend.sealed.move) >= 0, 'the committed move is not legal');      // no blow is stolen from a held one
           if (pk.only) mon.count.tutorialTurns++;
           if (mon.trust) {
             const saved = store.parsed();
@@ -794,7 +796,7 @@ function makeMonitor(store) {
               mon.commit.reloaded = true;
             } else {
               const o = oracle.json(J(a.run.duel));
-              oracle.R.Combat.beginTurn(o);
+              if (!o.altar || !o.altar.press) oracle.R.Combat.beginTurn(o);      // closed with a blow in the air: that turn has not begun
               ok(coreOf(d) === coreOf(o), () => 'reload between turns: turn start applied wrongly (expected ' + coreOf(o) + ' got ' + coreOf(d) + ')');
               mon.count.betweenTurnVerified++;
             }
@@ -828,7 +830,8 @@ function makeMonitor(store) {
       }
     } else if (d && d.turn === 1 && !d.over && d.phase === 1 && run.duelN > 1 && !d.p.moves.length) {
       const prev = mon.bonfireHp[key + ':' + (run.duelN - 1)];
-      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === prev, () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
+      const from = run.duelN === 7 ? Math.max(prev, Math.min(d.p.maxHp, R.Altar.TUNE.REST_P)) : prev;      // the seventh fight's rest
+      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === from, () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
     }
     mon.progress(page, E.sceneName + '|' + run.duelN + '|' + run.phase + '|' + run.stage + '|' + st.turns + '|' + (d ? d.turn + (d.over || '') : '') + '|' + (pend ? 1 : 0) + '|' + (pk && pk.input ? 1 : 0) + '|' + page.buttons.map(b => (b.disabled ? '-' : '+')).join(''));
   };
@@ -1633,7 +1636,7 @@ function drive(cfg, hk) {
   if (!page.alive) { clock.ms = saveMs; return out; }
   const G = page.G, R = page.R, E = page.E, log = out.log;
   let rngObj = null, s0 = 0, runIdx = 0, lastKey = null, lastTurns = -1, open = null, sealKey = null, sealRec = null, k = 0, frames = 0, inBonfire = false;
-  let draftWant = null, bonfireFrames = 0, ends = 0, lastEnd = '';
+  let heldKey = null, heldK = 0, draftWant = null, bonfireFrames = 0, ends = 0, lastEnd = '';
   const since = () => { if (!rngObj) return 0; const s1 = rngObj.state(), n = Math.imul((s1 - s0) >>> 0, RNG_INV) >>> 0; s0 = s1; return n; };
   const tap = (x, y) => { page.down(x, y); page.up(x, y); };
   const tapB = b => tap(b.x + 5, b.y + 5);
@@ -1665,7 +1668,7 @@ function drive(cfg, hk) {
       draftWant = null;
       log.push({ run: runIdx, draft: run.duelN - 1, pick: run.pBoons[run.pBoons.length - 1], rival: run.rBoons[run.rBoons.length - 1] });
     }
-    const sealed = !!(pend && d && pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase);
+    const sealed = !!(pend && !pend.key && d && pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase);
     if (sealed && !open) {
       const kk = runIdx + ':' + d.n + ':' + d.phase + ':' + d.turn;
       if (sealKey !== kk) {                                          // the frame the seal appeared in
@@ -1680,6 +1683,12 @@ function drive(cfg, hk) {
       if (q !== lastEnd) { lastEnd = q; ends++; }
       const b = findBtn(page, MOVE_LABEL[can[ends % can.length]]);
       if (b && !b.disabled && frames % 5 === 0) tapB(b);
+      continue;
+    }
+    if (pk && pk.input && pend && pend.key) {                        // the blow held in the air: on, on, let go; the third one is turned round
+      if (heldKey !== run.seed + pend.key) { heldKey = run.seed + pend.key; heldK++; }
+      const rm = pend.sealed.move;
+      if (heldK % 5 === 3) page.key('b'); else { const b = findBtn(page, MOVE_LABEL[heldK % 5 === 4 ? R.BEATS[rm] : R.LOSES_TO[rm]]); if (b) tapB(b); }
       continue;
     }
     if (pk && pk.input && sealed && !open && sealRec) {               // the buttons lit
@@ -1783,10 +1792,10 @@ function rngSitesTests() {
   }
   const list = sites.map(s => s.at + (s.kind ? ' (' + s.kind + ')' : '')).join(', ');
   // The rooms of fights 1-6 (_trials.js) and the seventh fight (_altar.js) have their own turn, each with the same one commit
-  // site; the coin stays in duel.js.
+  // site; the coin stays in duel.js. The held blow (_press7.js) seals answers of its own.
   const at = (file, kind) => sites.filter(s => s.file === 'scenes/' + file && s.kind === kind).length;
-  const good = sites.length === 4 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1 && at('_altar.js', 'commit') === 1;
-  ok(good, 'src/scenes reads the gameplay rng outside the four allowed sites (commit dice in each turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
+  const good = sites.length === 5 && at('_press7.js', 'commit') === 1 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1 && at('_altar.js', 'commit') === 1;
+  ok(good, 'src/scenes reads the gameplay rng outside the five allowed sites (commit dice in each turn() and for the held blow, Coin of Fools pick in useActive()): ' + (list || 'none found'));
   console.log('G.rng sites in src/scenes: ' + (list || 'none'));
   // the rest of src: G.rng / Game.rng is only written, by main.js (newRun and boot)
   const others = [], walk = dir => {
@@ -2104,6 +2113,9 @@ function parityTests() {
           coinNext = false;
           return rr.apply(this, arguments);
         };
+        const pp = R.Press7.play, po = R.Press7.out;                   // the blow held in the air: one commit for every answer
+        R.Press7.play = function (du, pm) { if (cur) { cur.asked++; cur.moves.push(pm); } return pp.apply(this, arguments); };
+        R.Press7.out = function () { if (cur) { cur.asked++; cur.moves.push('B'); } return po.apply(this, arguments); };
         const ew = R.Forge.endWith;
         R.Forge.endWith = function (run, blow) { const r = ew.apply(this, arguments); if (r && cur) cur.blows.push(blow); return r; };
         const rp = R.Run.pick;
@@ -2205,7 +2217,7 @@ function coerceTests() {
 function sealTraceTests() {
   where = 'sealtrace';
   const t = Date.now(), O = oracle.R.Run;
-  const CFGS = [{ name: 'T1 fresh', clock0: 1.8e12 }];
+  const CFGS = [{ name: 'T1 fresh', clock0: 1.804e12 }];
   [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them
     const coin = i % 2 === 1;
     CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: 1.81e12 + i * 2e10, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
@@ -2873,7 +2885,7 @@ function kneelTests() {
   });
   if (!ok(!!won, 'no opening movement was reached')) return;
   const o = JSON.parse(won.raw);
-  o.run.duel.r.hp = 1;
+  o.run.duel.r.hp = 1; o.run.duel.altar.owed = 0;                    // one blow away: what the place still asks has happened
   const { store, page } = bootSave({ [KEY]: J(o) });
   if (!page.alive || !ok(continueToInput(page), 'no input window before the last hit')) return;
   const b0 = findBtn(page, MOVE_LABEL[won.m]);

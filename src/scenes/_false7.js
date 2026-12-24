@@ -90,7 +90,7 @@
   function body(who, x, y, z, flip, mask) { return { who: who, x: x, y: y, z: z, flip: flip, mask: mask || null, clip: 'idle', f0: 0, f1: 0, sec: 0, t: 0, hide: false, white: 0, alpha: 1 }; }
   function act(a, clip, sec, f0, f1) {        // f1 < f0 plays it backwards
     var d = R.Art.anim(a.who, clip);
-    a.clip = d ? clip : 'idle'; a.t = 0; a.sec = sec || 0; a.f0 = f0 || 0; a.f1 = f1 === undefined ? (d ? d.n - 1 : 0) : f1;
+    a.clip = d ? clip : 'idle'; a.t = 0; a.sec = sec || 0; a.f0 = d ? f0 || 0 : 0; a.f1 = d ? f1 === undefined ? d.n - 1 : f1 : 0;
   }
   function frameOf(a) {
     var d = R.Art.anim(a.who, a.clip), n;
@@ -356,7 +356,7 @@
         if (!P.hidden) drawBody(g, stand(pp, P)); if (!V.hidden) drawBody(g, stand(vv, V));      // the names pass behind them
         if (A.on) { A.y = pos[A.on] + 1 - Math.max(0, A.h || 0); }
         drawBody(g, A);
-        if (word) { g.save(); g.translate(Math.round(word.x), Math.round(word.y)); g.rotate(word.a); g.scale(word.z, word.z); R.Font.draw(g, W1, 0, -4, word.z > 6 ? 23 : 19, CS); g.restore(); }
+        if (word) { g.save(); g.translate(Math.round(word.x), Math.round(word.y)); g.rotate(word.a); g.scale(Math.min(10, word.z), Math.min(10, word.z)); R.Font.draw(g, W1, 0, -4, word.z > 6 ? 23 : 19, CS); g.restore(); }
         if (crack) cracks(g, 90, H * 0.42, Math.min(1, crack));
       };
       tick = function (dt) { veil = Math.min(1, veil + dt * 3); if (drop >= 0) drop += dt; if (crack) crack += dt * 9; };

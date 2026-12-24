@@ -22,13 +22,13 @@ A fight is `run.form7 = [O, A, B, 4]`: an opening (the altar, 1, or the Six, 8),
 | id | Movement | Health | Rule | Called up by | He cannot fall until (`OWED`) |
 |---|---|---|---|---|---|
 | 1 | The Altar | 11 | posture and the wheel | the opening of a first fight, then every other one | four exchanges |
-| 2 | The Storm | 11 | three blows sealed at once, under a law | you answer the stance he shows | three blows of strings |
+| 2 | The Storm | 14 | three blows sealed at once, under a law | you answer the stance he shows | three blows of strings |
 | 3 | The Thief | 11 | he takes the move you win with | one blow does most of the work | you tore a move back twice |
 | 4 | Show Me My Rival (the still water) | 17, 14, 15 or 16 | what he expects of you is shown; a middle rule returns | always last | the rule that returned has happened (`OWED_4`) |
 | 5 | The Toll | 12 | a count 2, 1, then the bell | quick fights that cost blood | the bell has fallen |
 | 6 | The Wager | 11 | he bets that you repeat your last move | you repeat yourself, and he reads it | a bet was settled |
 | 7 | The Late Mirror | 12 | your previous move strikes too, one beat late | you win with Feint, or never settle on one blow | three late blows |
-| 8 | The Six | 6 (one per ghost) | the six Rivals of this run come back; none falls to the blow that ended it | opens every other fight, never the first | it does not hold: a break fells two |
+| 8 | The Six | 6 (one per ghost) | the six Rivals of this run come back; none falls to the blow that ended it, the first time | opens every other fight, never the first | it does not hold: a break fells two |
 
 **The choice** (`R.Run.build7`, once, when duel 7 starts; never recomputed). `scores7` measures each middle movement against the usual value and spread of its axis (`AXIS` in `src/game/run.js`), adds a small seeded jitter, and takes the two loudest. Never the pair of the last fight (`meta.altar.pair`). The order is seeded. The very first seventh fight always has the Thief third.
 
@@ -76,16 +76,18 @@ Six blades in the order he died, coloured by the blow that ended each of fights 
 Six kills by one blow build a rival that blow cannot beat: harder for everyone, hopeless for nobody (`BALANCE.md` §8c).
 
 ### The Six
-The altar stands empty. The six Rivals of this run come back in the order of the fights, one at a time, each in the coat, mask and manner of the room it died in (`run.scars`). **None of them falls to the blow that ended it.** His health is the number still standing.
-- **A win fells one,** whatever the damage. With the blow it died of: `NO HIT`. Nothing falls, he takes 1 strain and you keep the pip. The button says so before you press it.
+The altar stands empty. The six Rivals of this run come back in the order of the fights, one at a time, each in the coat, mask and manner of the room it died in (`run.scars`). **None of them falls to the blow that ended it, the first time.** His health is the number still standing.
+- **A win fells one,** whatever the damage. With the blow it died of: `NO HIT`. Nothing falls, he takes 1 strain and you keep the pip. The button says so before you press it. It holds once: after that any blow fells this ghost (`bare`), and the line under the strip says so.
 - **A ghost that bled out** falls to any blow, but cannot bleed.
-- **Four damage or more** (`SWEEP`: tension, boons) carries into the next one and fells it too, unless the next died of that same blow.
-- **Breaking the posture** they share (8) fells two, and the second may be one your blow cannot hurt.
+- **Three damage or more** (`SWEEP`: tension, boons) carries into the next one and fells it too, unless the next died of that same blow.
+- **Breaking the posture** they share (5) fells two, and the second may be one your blow cannot hurt.
 - **The last falls alone.** No sweep or break takes it along with another.
-- **A ghost that cuts you leaves.** It deals half damage (rounded down, at least 1), its place in the strip shows a cut, and it lends 1 health, 3 at most, to the next movement. The last one stays until it falls.
+- **A ghost that cuts you leaves.** It deals half damage (`SHADE`, rounded down, at least 1), its place in the strip shows a cut, it lends 1 health, 3 at most, to the next movement, and **the ghosts after it hit 2 harder** (`GRUDGE`; no blow takes more than `HIT_P`, 6). The last one stays until it falls.
 - He knows which blow is useless: the payoff matrix prices it. The ghosts get harder one by one (`ramp`).
 - Tension carries from ghost to ghost. There is no wheel yet, so no scars and no opening string: after an ending with Strike you start with 1 tension instead.
-- When the last is down the Rival walks in and the six blades they left go to his back. This is where the wheel is armed. If the Thief is next, he cuts the false ending first and then gathers them.
+- His habits rest here, and nothing is owed.
+- Each ghost stands in a body and colours of its own (`LOOK.body`, `LOOK.dye`), so the six are told apart by outline.
+- When the last is down the Rival walks in and the six blades they left go to his back. This is where the wheel is armed. His bar is hidden until he has them. A tap hurries the entrances, the gathering and the way on.
 
 ### The Storm: strings
 He seals three blows at once. You answer one at a time and see each result before the next. The law of the run (`run.law`) says what may be deduced:
@@ -144,7 +146,7 @@ duel.altar = {
   toll: null|0..2, bet: null|{ on: move|null, stake: 1..3 }, late: move|null,
   law: id|null, str: null | { beats: [{ move, tell, honest, pred, top, confidence, mode } x3], i: 0..2, law }, rest: int,
   stolen: move|null, grab: int, last: move|null, burn: move|null,   // the thief
-  six: null | { blows: [x6], i: 0..5, past: [null|'f'|'c' x6] },   // the Six: 'f' felled, 'c' cut you and left
+  six: null | { blows: [x6], i: 0..5, past: [null|'f'|'c' x6] },   // the Six: 'f' felled, 'c' cut you and left. bare: 1 once the blow that ended this ghost has failed
   open: bool, first: 'S'|'G'|null, shut: move|null, fin: move|null
 }
 ```
@@ -173,7 +175,7 @@ R.Altar.habit(duel) -> { id, left, move|null } | null       // null until it has
 R.Altar.forecast(duel, tell, m, r) -> { p, r, over, poise, held }   // the exact outcome of a pair; tell is what the screen shows. (Broken Pattern can add to r: it depends on his prediction)
 R.Altar.handOf(wheel) -> [move|'B']                          // what the wheel honed in you
 R.Altar.breathe(fighter, n) -> { heal, block }               // the Guard finisher, for the screen and the rules
-R.Altar.six(duel) -> { blows, past, i, left, blow, no: move|null, last, lent } | null      // no: the blow that cannot fell this one
+R.Altar.six(duel) -> { blows, past, i, left, blow, no: move|null, last, lent, cuts } | null      // no: the blow that cannot fell this one yet
 R.Altar.tolls(duel) -> bool                    R.Altar.betOn(duel) -> move|null
 ```
 
