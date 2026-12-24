@@ -49,7 +49,7 @@
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
         S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
-        yield* T.link(i, o.side, o.winner === 'p' ? m : o.winner === 'r' ? sealed.move : null, was, calls(o)); hang(o.pot, o.side); world(o.side, i);
+        yield* T.link(i, o.side, o.winner === 'p' ? m : o.winner === 'r' ? sealed.move : null, was, calls(o), m); hang(o.pot, o.side); world(o.side, i);
         if (o.heal) { A.num('p', '+' + o.heal, 28, false, 8); A.sfx('heal'); K.syncHp(); }
         if (o.clash) A.word('NEITHER. IT GROWS', 9); else if (o.side !== was) A.word(o.side === 'p' ? 'YOUR ROW' : 'ITS ROW', o.side === 'p' ? 21 : 19, true);
         if (o.fall) { yield* T.fall(-1, o.fall.side, falls(o.fall)); fall(o.fall); }
@@ -67,8 +67,8 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      o = H.odds(duel); ask_ = { t: 0, o: o, i: H.of(duel).n, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-      for (i = 0, q = {}; i < 3; i++) q[MOVES[i]] = { hit: '+' + (o.win - o.pot), c: 21, risk: '', dead: o.last && o.dead, tag: o.kills ? 'KILLS IT' : null, col: 19, t: 0.25 };
+      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, i: H.of(duel).n, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      for (i = 0, q = {}; i < 3; i++) q[MOVES[i]] = { hit: '+' + (o.win - o.pot), c: 21, risk: '', dead: o.last && o.dead, tag: null, col: 19, t: 0.25 };
       A.odds(q);
       m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD() && AUD().breath) AUD().breath(true);
@@ -84,24 +84,32 @@
     // ---------------------------------------------------------------- drawing
     // What hangs there, on the health it will take
     function hud(g) {
-      var a, y;
+      var a, y, x, w;
       if (!on || !pot || !over_ || told_ > 0) return;
       a = over_ === 'r' ? st.r : st.p; if (a.hidden) return;
-      y = Math.max(L.arenaY + 16, Math.round(st.headY(a) - (over_ === 'r' && ask_ ? 40 : 26) - (pop > 0 ? pop * 24 : 0)));
+      y = Math.max(L.arenaY + (ask_ ? 28 : 16), Math.round(st.headY(a) - (over_ === 'r' && ask_ ? 40 : 26) - (pop > 0 ? pop * 24 : 0)));
       if (ask_ && ask_.i === 2) y = L.arenaY + 60;                              // in front of the sun they are one shape: beside it
-      R.Font.draw(g, String(pot), ask_ && ask_.i === 2 ? 22 : Math.max(14, Math.min(166, st.screenX(a))), y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
+      x = ask_ && ask_.i === 2 ? 24 : Math.max(16, Math.min(164, st.screenX(a))); w = String(pot).length * 9 + 5;
+      g.fillStyle = hex(over_ === 'r' ? 21 : 19); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27);      // on its own black: the page is white and the sun is not
+      R.Font.draw(g, String(pot), x, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
+    }
+    function cell(g, x, name, side, n, kills, last) {
+      R.Font.draw(g, name, x, L.bandY + 5, 9, C2);
+      R.Font.draw(g, kills ? (side === 'r' ? 'KILLS IT' : 'KILLS YOU') : last ? (side === 'r' ? 'IT TAKES ' : 'YOU TAKE ') + n : n + (side === 'r' ? ' ON IT' : ' ON YOU'), x, L.bandY + 14, side === 'r' ? 21 : 19, C2);
     }
     function over(g) {
       var o, y = L.btnY - 34, s, p, me;
       if (!ask_ || !S.input) return;
       o = ask_.o; p = S.press === 'B'; me = o.side === 'p';
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
-      R.Font.draw(g, me ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php, 90, L.bandY + 6, me ? 21 : 19, C2);
-      R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : 'WIN: ' + o.win + ' OVER IT   LOSE: ' + o.lose + ' OVER YOU', 90, L.bandY + 15, 9, C2);
-      s = 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
+      // what each end of it would do. A tie stays where it is, and the last one falls whoever it is over
+      cell(g, 30, 'WIN', 'r', o.win, o.kills, o.last); cell(g, 90, 'TIE', me ? 'r' : 'p', o.tie, me ? o.tieKills : o.last && o.tie >= o.php, o.last); cell(g, 150, 'LOSE', 'p', o.lose, o.last && o.dead, o.last);
+      g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 21);
+      R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : me ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php, 90, L.arenaY + 3, me ? 21 : 19, C2);
+      R.Font.draw(g, 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : me ? 21 : 19); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, me ? 'LET IT FALL: IT TAKES ' + o.pot : 'GIVE WAY: YOU TAKE ' + o.out, 90, y + 4 + (p ? 1 : 0), 23, C2);
-      R.Font.draw(g, me ? 'ALL OF IT, NOW' : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : 'HALF OF IT, AND ITS ROW IS BROKEN', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, me ? 'ALL OF IT, NOW' : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : 'HALF OF IT. ITS ROW ENDS', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return pot; } };

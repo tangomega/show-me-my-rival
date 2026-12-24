@@ -11,11 +11,15 @@ const WIN = ['S', 'F'], LOSE = ['F', 'S'], TIE = ['G', 'G'];
 
 for (const stage of [1, 2, 3, 4]) for (const w of ['p', 'r']) for (const n of [0, 1, 2]) {      // when
   const d = duel({ stage, [w === 'p' ? 'fury' : 'rage']: n }), r = w === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S');
-  ok(H.can(d, r) === (stage > 2 && n > K.HEAT[stage]), 'stage ' + stage + ', ' + w + ' hits with a row of ' + n);
+  ok(H.can(d, r) === (stage > 1 && n > K.HEAT[stage]), 'stage ' + stage + ', ' + w + ' hits with a row of ' + n);
 }
 for (const soul of ['G', 'F']) { const d = duel({ soul }); ok(!H.can(d, C.resolve(d, 'S', 'F')), 'only on the ruthless route'); }
 { const d = duel({ fury: 2 }); ok(!H.can(d, C.resolve(d, 'G', 'G')), 'not after a clash'); }
 { const d = duel({ fury: 2 }); d.r.hp = 3; const r = C.resolve(d, 'S', 'F'); ok(d.over === 'p' && !H.can(d, r), 'never on a hit that ends him'); }
+{ // what hit you before a row says nothing about what comes after it
+  const d = duel({ rage: 1 }); d.r.moves.push('F'); const r = C.resolve(d, 'F', 'S'); d.p.results.push('L'); d.r.moves.push('S');
+  ok(R.Altar.soul(d).again === 'S', 'the blow that hit you may come again'); H.open(d, r); H.out(d); ok(R.Altar.soul(d).again === null, 'not after a row'); d.p.results.push('L'); ok(R.Altar.soul(d).again === 'S', 'and again after the next one');
+}
 { // opened by you
   const d = duel({ fury: 1 }), r = C.resolve(d, 'S', 'F'), n = r.dmgR, hp = d.p.hp; H.open(d, r); const p = H.of(d);
   ok(d.r.hp === 60 && d.tally.lostR === 0 && p.pot === n && p.side === 'p' && p.from === 'S', 'the hit hangs over him and has not fallen');
