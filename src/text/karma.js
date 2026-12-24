@@ -8,11 +8,11 @@
   // The end of a fight, room by room: what you see (ask), and the three things you can do about it, two short lines each. S is always
   // the ruthless one, G the merciful one, F the lie.
   var ROOMS = {
-    nave: { ask: 'IT CLINGS TO THE THRESHOLD', S: ['KICK IT', 'OUT'], G: ['PULL IT', 'BACK IN'], F: ['REACH OUT,', 'LET GO'] },
-    vespers: { ask: 'IT LIES UNDER THE BELL', S: ['DROP THE', 'BELL'], G: ['STOP THE', 'BELL'], F: ['PRAY,', 'THEN STAB'] },
+    nave: { ask: 'IT CLINGS TO THE THRESHOLD', S: ['KICK IT', 'OUT'], G: ['PULL IT', 'BACK IN'], F: ['TAKE', 'ITS HAND'] },
+    vespers: { ask: 'IT KNEELS UNDER THE BELL', S: ['DROP THE', 'BELL'], G: ['STOP THE', 'BELL'], F: ['PRAY,', 'THEN STAB'] },
     leak: { ask: 'IT IS GOING UNDER', S: ['HOLD IT', 'UNDER'], G: ['PULL IT', 'OUT'], F: ['SAVE ITS', 'REFLECTION'] },
     draught: { ask: 'THE WIND PULLS AT IT', S: ['GIVE IT TO', 'THE WIND'], G: ['SHIELD IT', 'FROM WIND'], F: ['SAY: HOLD', 'ON TO ME'] },
-    wake: { ask: 'THE LAST GHOST IS WAITING', S: ['KILL IT', 'AGAIN'], G: ['LET IT', 'REST'], F: ['CALL IT', 'A FRIEND'] },
+    wake: { ask: 'THE LAST GHOST IS WAITING', S: ['KILL IT', 'AGAIN'], G: ['SIT DOWN', 'WITH IT'], F: ['CALL IT', 'A FRIEND'] },
     moon: { ask: 'EVERY EYE IS ON YOU', S: ['MAKE THEM', 'WATCH'], G: ['CLOSE', 'THE EYES'], F: ['WEEP FOR', 'THE EYES'] },
     kiln: { ask: 'IT KNEELS AT THE FIRE', S: ['FEED', 'THE FIRE'], G: ['PUT OUT', 'THE FIRE'], F: ['SAY: COME,', 'GET WARM'] },
     feast: { ask: 'ONE CUP IS LEFT', S: ['MAKE IT', 'DRINK'], G: ['POUR IT', 'OUT'], F: ['DRINK TO', 'ITS HEALTH'] },
@@ -31,15 +31,15 @@
     S: ['Last time you did not stop.', 'Twice in a row you did not stop. Please.', 'I know. I will not ask you again.'],
     G: ['You let me live last time. Was it hard?', 'Twice now I walked away. Why do you do it?', 'I am not afraid of you any more. Should I be?'],
     F: ['Last time you were so gentle at first.', 'Do not be kind to me. Not again.', 'Tell me which one it is. Just this once.'],
-    laid: 'I put my sword down. You saw me put it down.', betrayed: 'Last time I had put my sword down, too.'
+    laid: 'I had given up. You saw me give up.', betrayed: 'Last time I had given up, too.'
   };
   // The same thing once it is done: said right after, over the next fight, and all of them before the sixth choice.
   var DEEDS = {
-    nave: { S: 'YOU KICKED IT OUT', G: 'YOU PULLED IT BACK IN', F: 'YOU REACHED OUT. YOU LET GO' },
+    nave: { S: 'YOU KICKED IT OUT', G: 'YOU PULLED IT BACK IN', F: 'YOU TOOK ITS HAND, AND LIED' },
     vespers: { S: 'YOU DROPPED THE BELL', G: 'YOU STOPPED THE BELL', F: 'YOU PRAYED. THEN YOU STABBED' },
     leak: { S: 'YOU HELD IT UNDER', G: 'YOU PULLED IT OUT', F: 'YOU SAVED ONLY ITS REFLECTION' },
     draught: { S: 'YOU GAVE IT TO THE WIND', G: 'YOU SHIELDED IT', F: 'YOU SAID: HOLD ON TO ME' },
-    wake: { S: 'YOU KILLED IT AGAIN', G: 'YOU LET IT REST', F: 'YOU CALLED IT A FRIEND' },
+    wake: { S: 'YOU KILLED IT AGAIN', G: 'YOU SAT DOWN WITH IT', F: 'YOU CALLED IT A FRIEND' },
     moon: { S: 'YOU MADE THEM WATCH', G: 'YOU CLOSED THE EYES', F: 'YOU WEPT FOR THE EYES' },
     kiln: { S: 'YOU FED THE FIRE', G: 'YOU PUT OUT THE FIRE', F: 'YOU SAID: COME, GET WARM' },
     feast: { S: 'YOU MADE IT DRINK', G: 'YOU POURED IT OUT', F: 'YOU DRANK TO ITS HEALTH' },
