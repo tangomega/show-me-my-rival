@@ -354,10 +354,11 @@
     if (holds(a, 5) && !(a.toll >= 0 && a.toll <= TUNE.TOLL && a.toll === Math.floor(a.toll))) return false;
     if (holds(a, 6) && !(a.bet && a.bet.stake >= 1 && a.bet.stake <= TUNE.BET_MAX && (a.bet.on === null || isMove(a.bet.on)))) return false;
     if (a.play && !(playOr(a.play.seq) && a.play.i >= 0 && a.play.i < a.play.seq.length)) return false;
-    if (a.trait && !(SOULS[a.trait] && a.rage >= 0 && a.fury >= 0 && a.guards > 0)) return false;
+    if (a.trait && !(SOULS[a.trait] && a.rage >= 0 && a.fury >= 0 && a.guards >= 0)) return false;      // 0: it has just been won that way
     if (a.soul && !(SOULS[a.soul] && a.stage >= 1 && a.stage <= 4 && a.rage >= 0 && a.fury >= 0 && a.breath >= 0 && (a.soul !== 'G' || a.need > 0 && a.trust >= 0 && a.bel && (a.word === null || isMove(a.word))) && (a.soul !== 'F' || a.liar && Array.isArray(a.liar.all) && a.liar.all.indexOf(a.liar.it) >= 0 && Array.isArray(a.liar.out)))) return false;
     if (a.press && !(R.Press7 && R.Press7.sane(a))) return false;
     if (a.red && !(R.Red7 && R.Red7.sane(a))) return false;
+    if (a.echo && !(R.Echo7 && R.Echo7.sane(a))) return false;
     if (a.knot && !(R.Knot7 && R.Knot7.sane(a))) return false;
     var s = a.str, i;
     if (s === null) return true;

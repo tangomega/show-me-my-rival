@@ -426,7 +426,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
-      if (st.knot) st.knot.update(dt);
+      if (st.knot) st.knot.update(dt); if (st.echo) st.echo.update(dt);
       step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); if (st.each) st.each(dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
@@ -664,7 +664,7 @@
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         for (k = 0; k < holes.length; k++) { q = holes[k]; if (q.life > 0.12 || Math.floor(q.life * 40) & 1) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
-        drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
+        drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy); if (st.echo) st.echo.draw(wg, ox, fy);
         if (st.knot && st.knot.on()) st.knot.draw(wg, ox, fy); else { if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy); }      // knot7
         if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
@@ -2160,7 +2160,7 @@
     st.kit = { play: play, pose: pose, cut: cut, go: go, hop: hop, lift: lift, halt: halt, line: line, ring: ring, spark: spark, slash: slash, arc: arc, puff: puff, scar: scar, burst: burst,
       blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, hole: hole, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
       tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin, eDash: eDash,
-      actor: actor, step: step, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
+      actor: actor, step: step, pane: pane, pale: function (g, a, fy) { drawPale(g, a, fy); }, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
       settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD, bell: bell, bellTo: bellTo, tiltTo: tiltTo, toneRing: toneRing, toll: toll1, saw: saw };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
@@ -2171,6 +2171,7 @@
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
     if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
+    if (R.Echo7Moves) st.echo = R.Echo7Moves.create(st);
     st.setAct(1, {});
     return st;
   }

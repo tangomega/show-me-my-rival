@@ -534,6 +534,7 @@ section('12. All seven movements: two legal moves each, pure look-ahead, public 
   ok(worst === 2, 'the fewest legal moves: ' + worst); eq(Object.keys(rules4), ['2', '5', '6', '7'], 'every finale was played');
   const bad = (act, f) => { const d = duelOf({ act: act, altar: { wheel: 'SGFSGF'.split(''), late: 'S' } }); f(d.altar); return A.sane(d.altar); };
   ok(!bad(5, a => { a.toll = 9; }) && !bad(5, a => { a.toll = null; }) && !bad(6, a => { a.bet = null; }) && !bad(6, a => { a.bet.stake = 0; }) && !bad(6, a => { a.bet.on = 'Q'; }) && !bad(1, a => { a.wheel.i = 6; }) && !bad(1, a => { a.wheel.spokes = [1]; }) && !bad(1, a => { a.act = 8; }) && !bad(4, a => { a.rule = 3; }) && !bad(4, a => { a.rule = 5; }) && !bad(4, a => { a.rule = 6; }) && !bad(7, a => { a.late = 'Q'; }) && !bad(3, a => { a.burn = 'Q'; }) && !bad(1, a => { a.owed = -1; }) && bad(4, () => {}) && bad(5, () => {}), 'sane() refuses what cannot be played');
+  { const d = duelOf({ act: 4, altar: {} }); d.altar.trait = 'G'; d.altar.rage = d.altar.fury = 0; d.altar.guards = 0; ok(A.sane(d.altar), 'a fight just won by three laid guards can be read back: closing the game there must not start it again'); d.altar.guards = -1; ok(!A.sane(d.altar), 'less than none is refused'); }
   console.log('  ' + turns + ' turns (' + Object.keys(per).map(k => k + ': ' + per[k]).join(', ') + ')');
 }
 
