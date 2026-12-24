@@ -30,7 +30,7 @@
     var wide = 0, wideTo = 0;                   // 1: the big blows have the whole screen; the bars and the buttons have slid out of it
     var AR = { y: 0, h: 0 }, P = st.p, V = st.r, room = { st: st, id: 'altar' }, F = R.False7.create(K, st, room);
     var six = R.Six7.create({ S: S, st: st, run: run });      // movement 8: the bodies and their comings and goings (_six7.js)
-    var hold = false, wasLong = false, card = null, habit = null, habitT = 0, shown = null, know = null, mind = null, wheel = null, bet = null, ended = false, odds = {}, law = null, lawC = 10, lawT = 0, roll = 0, stripT = 1, stripB = 35;
+    var hold = false, wasLong = false, arriving = null, card = null, habit = null, habitT = 0, shown = null, know = null, mind = null, wheel = null, bet = null, ended = false, odds = {}, law = null, lawC = 10, lawT = 0, roll = 0, stripT = 1, stripB = 35;
     var sixv = null, bars = { p: 0, r: 0, fp: 0, fr: 0 }, choosing = null, fly = null, bare = false, name = null, lit = 0, boltT = 3, boltN = 0, lates = 0, brokeT = 0, soul = null;
 
     function sfx(n, q) { if (AU) AU.sfx(n, q); }
@@ -59,7 +59,7 @@
       else if (a.stolen) { law = 'YOU: NO ' + WORD[a.stolen] + '. IT: NO ' + WORD[BEATS_BY[a.stolen]]; lawC = 19; }
       else if (t === 3 && a.last) { law = 'IT TAKES ' + WORD[a.last] + (a.grab > 1 ? ' IN ' + a.grab + ' TURNS' : ' NEXT TURN'); lawC = 19; }
       else if (A.bolts(d)) { law = 'TIE AGAIN: LIGHTNING, BOTH LOSE ' + A.TUNE.BOLT; lawC = 23; }
-      else if (a.law && a.rest < 9) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }
+      else if (a.law && a.rest > 0 && a.rest < 9 && !d.p.status.guardBroken && !d.r.status.guardBroken) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }      // a broken guard puts it off, and then nothing is promised
       if (law !== i) lawT = 0.3;
     }
     // What each button would do now if it wins and if it loses: played on copies by the real rules, with nothing of the seal.
@@ -205,10 +205,11 @@
         for (i = 0; i < 6; i++) n[w.spokes[i]]++;
         for (i in n) if (n[i] > n[top]) top = i;
         K.say(line(n[top] >= 4 && top !== 'B' ? 'arm_' + top : n.S === 2 && n.G === 2 && n.F === 2 ? 'arm_even' : 'arm'), true);
-        yield* st.quick(st.arm(w.spokes));
-        st.setWheel(w);
-      }
-      read(); stripT = 0;
+        arriving = [];
+        yield* st.quick(st.arm(w.spokes, function (k) { arriving[k] = { m: w.spokes[k], t: 0, x: at(V), y: st.headY(V) }; }));
+        st.setWheel(w); yield 0.5; arriving = null;
+      } else stripT = 0;
+      read();
       cards(S.form.cards);
     };
     // Resumed: the cards the player has not been dealt yet, this movement's first, and on its first turn the line it opens with.
@@ -292,7 +293,7 @@
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
       S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
       R.SceneForge.slipBegin(S, run); if (leans && S.slip && S.slip.k) S.infoLine = null;      // the sign comes with the buttons, whose numbers count it
-      reckon(shown.two ? [shown.tell, shown.two] : legalR);
+      reckon(shown.two ? [shown.tell, shown.two] : know.n ? legalR.filter(function (m) { return know.out.indexOf(m) >= 0; }) : legalR);      // a string: only what its rule still allows
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
@@ -428,7 +429,7 @@
       if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
       if (!res.over && !res.stagger && has(ev, 'lesson_less')) { word(ui('lesson_less'), 10); sfx('tick_low'); }
       if (!res.over && !res.stagger && has(ev, 'lesson_drop')) { word(ui('lesson_drop'), 23, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 10, 4); yield 0.2; }
-      if (res.stagger && !res.over) { word(ui('posture_p'), 19); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
+      if (res.stagger && !res.over) { i = sumBy(ev, 'p', ['stagger']); word(ui('posture_p', { n: i }).replace(': -0', ''), 19); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
       if (res.finish === 'poise') { if (!res.six) word(ui('posture_r'), 23); E.buzz([40, 40, 120]); yield* st.quick(st.posture('r')); }
       S.beat = -1; if (soul.kind()) yield* soul.after(res); read(); K.syncHp(); K.setLegal(); heat();
       if (!res.over && !S.duel.altar.heave && (e = has(ev, 'toll'))) yield* tolling(e);      // heave7: the house itself comes down instead of the count
@@ -672,6 +673,8 @@
       if (press) press.update(dt); if (red) red.update(dt); if (knot) knot.update(dt); if (echo) echo.update(dt); if (heave) heave.update(dt); if (shape) shape.update(dt);
       soul.update(dt); pres.update(dt); if (things) things.update(dt);
       if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
+      if (arriving) for (i = 0; i < 6; i++) if (arriving[i]) arriving[i].t += dt;
+      if (S.infoLine && S.infoLine.indexOf('LIES ') === 0 && (S.stamp !== null || st.opts.karma && st.opts.karma.lying)) S.infoLine = null;      // the screen knows it by now
       if (F.on) F.update(dt);
       if (st.long && S.tapped && wasLong) st.skip = true;      // only a tap made while it plays: the one that chose the move is no wish to skip what it brings
       if (st.long) S.tapped = false; wasLong = st.long;
@@ -696,6 +699,19 @@
     function mark(g, x, y, ok) {               // a blow already played: its stance was true (tick) or a lie (cross)
       g.fillStyle = hex(1); g.fillRect(x, y, 11, 9); g.fillStyle = hex(ok ? 28 : 19);
       for (var i = 0; i < 5; i++) { if (ok) g.fillRect(x + 2 + i, y + (i < 2 ? 4 + i : 7 - i), 2, 2); else { g.fillRect(x + 2 + i, y + 2 + i, 2, 1); g.fillRect(x + 6 - i, y + 2 + i, 2, 1); } }
+    }
+    // Your six endings, on their way from his body to their places at the top
+    function arrivals(g) {
+      var i, q, u, m;
+      g.fillStyle = hex(1); g.fillRect(0, L.arenaY, 180, 14); g.fillStyle = hex(4); g.fillRect(0, L.arenaY + 14, 180, 1);
+      R.Font.draw(g, 'YOUR SIX ENDINGS', 176, L.arenaY + 3, 21, RT);
+      for (i = 0; i < 6; i++) {
+        q = arriving[i]; g.fillStyle = hex(3); g.fillRect(4 + i * 11, L.arenaY + 1, 10, 10); g.fillStyle = hex(2); g.fillRect(5 + i * 11, L.arenaY + 2, 8, 8);
+        if (!q) continue;
+        u = Math.min(1, q.t / 0.22); u = 1 - (1 - u) * (1 - u); m = q.m;
+        if (u === 1 && q.t < 0.34) { g.fillStyle = hex(23); g.fillRect(4 + i * 11, L.arenaY + 1, 10, 10); }
+        R.Art.sprite(g, MINI[m], Math.round(q.x + (4 + i * 11 + (m === 'B' ? 1 : 2) - q.x) * u), Math.round(q.y + (L.arenaY + (m === 'B' ? 2 : 3) - q.y) * u));
+      }
     }
     function strips(g) {
       var q, y = L.arenaY - Math.round((1 - stripT) * 22), i, j, x, m, n, a = S.duel.altar, to = S.press && S.legal[S.press] && wheel ? (wheel.next[S.press] - wheel.i + 6) % 6 : -1;
@@ -766,6 +782,7 @@
       if (F.on) { F.draw(g); return; }
       st.draw(g);
       top = ended || wide > 0 || red && red.on() || knot && knot.on() || echo && echo.on() || heave && heave.on() || shape && shape.on() || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY + (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() || shape && shape.asking() ? 32 : red && red.asking() ? 22 : 0) : strips(g);
+      if (arriving) arrivals(g);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {
         if (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() || shape && shape.asking()) {}                             // it says so itself (_knot7.js)

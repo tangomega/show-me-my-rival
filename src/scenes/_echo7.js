@@ -98,7 +98,7 @@
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       // Which of them would hit and which would break is on their own heads (scene7_echo.js), for the move he shows
       R.Font.draw(g, 'IT LEANS TO ' + WORD[ask_.lean], 90, L.bandY + 4, COL[ask_.lean], C2);
-      R.Font.draw(g, !o.list ? 'NOBODY STANDS WITH YOU' : o.list.length === 1 ? 'YOUR LAST ' + WORD[o.list] + ' FIGHTS WITH YOU' : o.by[S.tell].hits || o.by[S.tell].broke ? 'GREEN HITS WITH YOU, RED BREAKS' : 'YOUR LAST MOVES FIGHT WITH YOU', 90, L.bandY + 14, 9, C2);
+      R.Font.draw(g, !o.list ? 'NOBODY STANDS WITH YOU' : o.list.length === 1 ? 'YOUR LAST ' + WORD[o.list] + ' FIGHTS WITH YOU' : o.by[S.tell].hits || o.by[S.tell].broke ? 'GREEN HELPS YOU. RED IS LOST' : 'YOUR LAST MOVES FIGHT WITH YOU', 90, L.bandY + 14, 9, C2);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
       R.Font.draw(g, 'PRESS ON, OR LET IT COME?', 90, L.arenaY + 3, 23, C2);
       R.Font.draw(g, o.val > 0 ? o.out + ' DAMAGE ON ITS WAY TO IT' : o.val < 0 ? o.out + ' DAMAGE ON ITS WAY TO YOU' : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 13, c, C2);

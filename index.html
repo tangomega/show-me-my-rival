@@ -20589,17 +20589,16 @@ idle:[
 "Dust is settling on you. I'd move, if I were you."
 ],
 learned_lines:[
-"This run: {pct}% {move} {ctxPhrase}.",
-"Tonight you chose {move} {ctxPhrase}, {pct}% of the time.",
-"{ctxPhrase}: {move}, {pct}% this run. I leaned on that.",
-"Lesson: {ctxPhrase}, you {moveLower}. {pct}% this time.",
-"{pct}% {move} {ctxPhrase}. That's where I found you.",
-"For the record: {move} {ctxPhrase}, {pct}%.",
-"{ctxPhrase}, {pct}% {move}. Write it down. I did.",
-"Noted this run: you {moveLower} {ctxPhrase}. {pct}%.",
-"{move} {ctxPhrase}, {pct}%. That goes in the book.",
+"You {moveLower} {ctxPhrase}. {pct}% of the time, this run.",
+"{ctxPhrase}, you {moveLower}. {pct}%. I found you there.",
+"{ctxPhrase}, you {moveLower} {pct}% of the time. I used that.",
+"{ctxPhrase}, you {moveLower}. {pct}% this run. I waited for it.",
 "I learned this: {ctxPhrase}, you {moveLower}. {pct}%.",
-"{pct}% of the time, {ctxPhrase}, you chose {move}."
+"You {moveLower} {ctxPhrase}, {pct}%. I wrote it down.",
+"Lesson: {ctxPhrase}, you {moveLower}. {pct}% this time.",
+"Noted this run: you {moveLower} {ctxPhrase}. {pct}%.",
+"You {moveLower} {ctxPhrase}. {pct}%. Into the book.",
+"{pct}% of the time, {ctxPhrase}, you {moveLower}. I counted."
 ],
 victory_summary:[
 "You won. It took {deaths} deaths. I enjoyed every one.",
@@ -21397,11 +21396,15 @@ seventh_habit_c: "AFTER A CLASH: IT {move}",
 seventh_habit_r: "AFTER ITS HIT: IT {move}",
 seventh_habit_p: "AFTER YOUR HIT: IT {move}",
 seventh_habit_drop: "IT WILL NOT DO THAT AGAIN",
+<<<<<<< HEAD
 seventh_lesson_waits: "WIN WITHOUT YOUR {move}",
 seventh_lesson_hit: "IT KEPT THIS ONE",
 seventh_lesson_less: "IT IS LESS SURE",
 seventh_lesson_drop: "IT FORGETS IT",
 seventh_hold_clash: "A CLASH CANNOT BREAK IT",
+=======
+seventh_hold_clash: "WIN A TURN TO BREAK ITS BAR",
+>>>>>>> origin/claude/project-thread-3esr7j
 seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
 seventh_toll: "TOLL {n}",
 seventh_toll_0: "NO STANCE",
@@ -21428,7 +21431,7 @@ seventh_end_G: "LOWER THE BLADE",
 seventh_end_F: "TAKE THE MASK",
 seventh_posture: "POSTURE",
 seventh_posture_r: "ITS POSTURE BAR IS FULL",
-seventh_posture_p: "YOUR POSTURE BAR IS FULL: -2",
+seventh_posture_p: "YOUR POSTURE BAR IS FULL: -{n}",
 seventh_holds: "IT HOLDS YOUR {move}",
 seventh_cannot: "SO IT CANNOT {move}",
 seventh_returned: "YOURS AGAIN",
@@ -21696,7 +21699,7 @@ remembers:'FIGHT 7 REMEMBERS EVERY ENDING',yields:'IT YIELDS',yieldIn:function(n
 mostly:{S:'YOU WERE MOSTLY RUTHLESS',G:'YOU WERE MOSTLY MERCIFUL',F:'YOU WERE MOSTLY DECEITFUL'},laid:function(n){return n?n+' MORE':'IT YIELDS';},
 lean:{S:'ONLY RUTHLESS SO FAR',G:'ONLY MERCY SO FAR',F:'ONLY LIES SO FAR'},
 names:{
-S:['NO MERCY','DO NOT STOP','IT FEEDS YOU','TOO FAST','ONLY STEEL'],
+S:['NO MERCY','DO NOT STOP','NO WAY BACK','TOO FAST','ONLY STEEL'],
 G:['MERCY','GIVE YOUR WORD','IT IS LISTENING','IT WANTS TO BELIEVE','YOUR LAST WORD'],
 F:['DECEIT','A WARM WELCOME','SUCH MANNERS','NOT A WORD OF IT','NOBODY IS LYING']
 },
@@ -21706,7 +21709,7 @@ word:'GIVE YOUR WORD',wordLine:'SHORT BAR: IT HARDLY COUNTERS',hurtLine:'IF IT H
 trust:'TRUST',kept:'KEPT',paid:'KEPT, AND IT HURT',broken:'YOU LIED',forgiven:'A LIE TO SPARE IT',frail:'IT CANNOT TAKE ONE MORE BLOW',frailLine:'KEEP THIS WORD AND YOU KILL IT',same:'THE SAME WORD AGAIN',sameTag:'AGAIN: -1',short:function(n){return'FIGHT 7 OF 7 · '+n+' TRUST SHORT';},down:'IT PUTS THE SWORD DOWN',slain:'YOU KILLED IT',
 yours:'YOUR NEXT HIT +',its:'ITS NEXT HIT +',breath:'BREATH',gasp:'NO BREATH -',gasped:'OUT OF BREATH',fast:'TOO FAST TO READ',again:function(m){return m+' HIT YOU. LIKELY AGAIN';},fed:'YOUR HITS IN A ROW HEAL YOU',
 signs:{breath:'BREATH',eye:'EYE',drip:'DROP',feather:'PLUME',dust:'DUST'},which:'ONE SIGN ONLY COMES WITH LIES',allLit:'ALL THAT ARE LEFT ARE LIT: A LIE',noneLit:'NONE IS LIT. IT MAY STILL LIE',found:function(w){return w+' MEANS IT LIES';},
-feign:'IT ONLY PRETENDED',feignYou:'YOU ONLY THOUGHT SO',resign:'IT CHANGES ITS SIGN. START AGAIN',caught:'LIE CAUGHT +',fooled:'YOU BELIEVED IT +',
+feign:'IT ONLY PRETENDED',feignYou:'YOU ONLY THOUGHT SO',resign:'IT CHANGES ITS SIGN. START AGAIN',caught:'LIE CAUGHT +',fooled:'ITS LIE WORKED: +',
 hand:['TAKE','ITS HAND'],
 where:'WHERE YOU LANDED',corner:{S:'RUTHLESS',G:'MERCIFUL',F:'DECEITFUL'},dark:'?',count:function(n,of){return n+' OF '+of+' PLACES SEEN';},
 land:{
@@ -23016,7 +23019,7 @@ if(x.won&&x.status('foe','sealed',1,{move:x.their}))fire(x,'sealing_wax',{move:x
 }
 });
 def('spare_mask','Spare Mask',RA,'rival',['GMB'],'first_win',
-'Once per run it survives a killing blow. Not in duel 7',null,{
+'Once per run it survives a killing blow, but not in fight 7',null,{
 onLethal:function(x){
 var c=x.self.counters;
 if(x.self.hp>0||c.spent_spare_mask||x.duel.n>=7)return;
@@ -28096,7 +28099,7 @@ function big(on){wideTo=on?1:0;}
 var wide=0,wideTo=0;
 var AR={y:0,h:0},P=st.p,V=st.r,room={st:st,id:'altar'},F=R.False7.create(K,st,room);
 var six=R.Six7.create({S:S,st:st,run:run});
-var hold=false,wasLong=false,card=null,habit=null,habitT=0,shown=null,know=null,mind=null,wheel=null,bet=null,ended=false,odds={},law=null,lawC=10,lawT=0,roll=0,stripT=1,stripB=35;
+var hold=false,wasLong=false,arriving=null,card=null,habit=null,habitT=0,shown=null,know=null,mind=null,wheel=null,bet=null,ended=false,odds={},law=null,lawC=10,lawT=0,roll=0,stripT=1,stripB=35;
 var sixv=null,bars={p:0,r:0,fp:0,fr:0},choosing=null,fly=null,bare=false,name=null,lit=0,boltT=3,boltN=0,lates=0,brokeT=0,soul=null;
 function sfx(n,q){if(AU)AU.sfx(n,q);}
 function ui(k,v){var u=(R.Text.ui||{})['seventh_'+k]||'';if(v)for(var q in v)u=u.replace('{'+q+'}',v[q]);return u;}
@@ -28122,8 +28125,12 @@ else if(a.bet){law=bet?'IT BETS '+a.bet.stake+' YOU REPEAT '+WORD[bet]:null;lawC
 else if(t===7||a.rule===7){law=a.late?'YOUR LAST '+WORD[a.late]+' HITS TOO':null;lawC=28;}
 else if(a.stolen){law='YOU: NO '+WORD[a.stolen]+'. IT: NO '+WORD[BEATS_BY[a.stolen]];lawC=19;}
 else if(t===3&&a.last){law='IT TAKES '+WORD[a.last]+(a.grab>1?' IN '+a.grab+' TURNS':' NEXT TURN');lawC=19;}
+<<<<<<< HEAD
 else if(A.bolts(d)){law='TIE AGAIN: LIGHTNING, BOTH LOSE '+A.TUNE.BOLT;lawC=23;}
 else if(a.law&&a.rest< 9){law=a.rest>1?'IT PLANS 3 BLOWS IN '+a.rest+' TURNS':'NEXT TURN: IT PLANS 3 BLOWS';lawC=21;}
+=======
+else if(a.law&&a.rest>0&&a.rest< 9&&!d.p.status.guardBroken&&!d.r.status.guardBroken){law=a.rest>1?'IT PLANS 3 BLOWS IN '+a.rest+' TURNS':'NEXT TURN: IT PLANS 3 BLOWS';lawC=21;}
+>>>>>>> origin/claude/project-thread-3esr7j
 if(law!==i)lawT=0.3;
 }
 function sim(m,r){var q=A.forecast(S.duel,shown&&shown.tell,m,r);q.p+=q.bled;return q;}
@@ -28247,10 +28254,11 @@ if(w&&!soul.kind()){
 for(i=0;i< 6;i++)n[w.spokes[i]]++;
 for(i in n)if(n[i]>n[top])top=i;
 K.say(line(n[top]>=4&&top!=='B'?'arm_'+top:n.S===2&&n.G===2&&n.F===2?'arm_even':'arm'),true);
-yield*st.quick(st.arm(w.spokes));
-st.setWheel(w);
-}
-read();stripT=0;
+arriving=[];
+yield*st.quick(st.arm(w.spokes,function(k){arriving[k]={m:w.spokes[k],t:0,x:at(V),y:st.headY(V)};}));
+st.setWheel(w);yield 0.5;arriving=null;
+}else stripT=0;
+read();
 cards(S.form.cards);
 };
 room.manner=function*(){
@@ -28322,8 +28330,13 @@ if(resume&&pend.seen_glimpse)S.glass=sealed.move;
 if(resume&&pend.seen_honesty)S.stamp=sealed.honest;
 S.choice=null;S.coin=false;S.idleT=0;S.fast=false;E.timeScale=1;S.only=null;S.glow=null;
 S.hint=hint(duel);S.glow=a.burn&&S.legal[a.burn]?a.burn:null;
+<<<<<<< HEAD
 R.SceneForge.slipBegin(S,run);if(leans&&S.slip&&S.slip.k)S.infoLine=null;
 reckon(shown.two?[shown.tell,shown.two]:legalR);
+=======
+R.SceneForge.slipBegin(S,run);
+reckon(shown.two?[shown.tell,shown.two]:know.n?legalR.filter(function(m){return know.out.indexOf(m)>=0;}):legalR);
+>>>>>>> origin/claude/project-thread-3esr7j
 hold=true;st.breathe(true);if(AU&&AU.breath)AU.breath(true);
 if(due&&timely(due))yield*heard();
 deal();if(card){S.infoLine=null;S.bub=null;}
@@ -28446,9 +28459,13 @@ if(!res.over)yield*st.turnWheel(e.i,{});else st.setWheel(S.duel.altar.wheel);
 if(has(ev,'hold_poise'))word(ui(has(ev,'hold_poise').clash?'hold_clash':'hold_poise'),9);
 if(has(ev,'habit')&&!res.over&&!res.stagger)sfx('mind');
 if(has(ev,'habit_drop')&&!res.over&&!res.stagger){word(ui('habit_drop'),19,true);sfx('mind',{pitch:0.6});st.kit.ring(V.x,-40,60,1,0.35,19,4);E.buzz([20,30,20]);yield 0.2;}
+<<<<<<< HEAD
 if(!res.over&&!res.stagger&&has(ev,'lesson_less')){word(ui('lesson_less'),10);sfx('tick_low');}
 if(!res.over&&!res.stagger&&has(ev,'lesson_drop')){word(ui('lesson_drop'),23,true);sfx('mind',{pitch:0.6});st.kit.ring(V.x,-40,60,1,0.35,10,4);yield 0.2;}
 if(res.stagger&&!res.over){word(ui('posture_p'),19);brokeT=0.6;E.buzz([30,40,80]);yield*st.quick(st.stagger('p'));}
+=======
+if(res.stagger&&!res.over){i=sumBy(ev,'p',['stagger']);word(ui('posture_p',{n:i}).replace(': -0',''),19);brokeT=0.6;E.buzz([30,40,80]);yield*st.quick(st.stagger('p'));}
+>>>>>>> origin/claude/project-thread-3esr7j
 if(res.finish==='poise'){if(!res.six)word(ui('posture_r'),23);E.buzz([40,40,120]);yield*st.quick(st.posture('r'));}
 S.beat=-1;if(soul.kind())yield*soul.after(res);read();K.syncHp();K.setLegal();heat();
 if(!res.over&&!S.duel.altar.heave&&(e=has(ev,'toll')))yield*tolling(e);
@@ -28677,6 +28694,8 @@ stripT=Math.min(1,stripT+dt*5);roll*=Math.max(0,1-dt*12);if(Math.abs(roll)< 0.5)
 if(press)press.update(dt);if(red)red.update(dt);if(knot)knot.update(dt);if(echo)echo.update(dt);if(heave)heave.update(dt);if(shape)shape.update(dt);
 soul.update(dt);pres.update(dt);if(things)things.update(dt);
 if(S.input)for(i in odds)if(odds[i].t>0)odds[i].t-=dt;
+if(arriving)for(i=0;i< 6;i++)if(arriving[i])arriving[i].t+=dt;
+if(S.infoLine&&S.infoLine.indexOf('LIES ')===0&&(S.stamp!==null||st.opts.karma&&st.opts.karma.lying))S.infoLine=null;
 if(F.on)F.update(dt);
 if(st.long&&S.tapped&&wasLong)st.skip=true;
 if(st.long)S.tapped=false;wasLong=st.long;
@@ -28699,6 +28718,18 @@ g.fillStyle=hex(1);g.fillRect(x-w,y-2,w*2,10);R.Font.draw(g,text,x,y,col,C2);
 function mark(g,x,y,ok){
 g.fillStyle=hex(1);g.fillRect(x,y,11,9);g.fillStyle=hex(ok?28:19);
 for(var i=0;i< 5;i++){if(ok)g.fillRect(x+2+i,y+(i< 2?4+i:7-i),2,2);else{g.fillRect(x+2+i,y+2+i,2,1);g.fillRect(x+6-i,y+2+i,2,1);}}
+}
+function arrivals(g){
+var i,q,u,m;
+g.fillStyle=hex(1);g.fillRect(0,L.arenaY,180,14);g.fillStyle=hex(4);g.fillRect(0,L.arenaY+14,180,1);
+R.Font.draw(g,'YOUR SIX ENDINGS',176,L.arenaY+3,21,RT);
+for(i=0;i< 6;i++){
+q=arriving[i];g.fillStyle=hex(3);g.fillRect(4+i*11,L.arenaY+1,10,10);g.fillStyle=hex(2);g.fillRect(5+i*11,L.arenaY+2,8,8);
+if(!q)continue;
+u=Math.min(1,q.t/0.22);u=1-(1-u)*(1-u);m=q.m;
+if(u===1&&q.t< 0.34){g.fillStyle=hex(23);g.fillRect(4+i*11,L.arenaY+1,10,10);}
+R.Art.sprite(g,MINI[m],Math.round(q.x+(4+i*11+(m==='B'?1:2)-q.x)*u),Math.round(q.y+(L.arenaY+(m==='B'?2:3)-q.y)*u));
+}
 }
 function strips(g){
 var q,y=L.arenaY-Math.round((1-stripT)*22),i,j,x,m,n,a=S.duel.altar,to=S.press&&S.legal[S.press]&&wheel?(wheel.next[S.press]-wheel.i+6)%6:-1;
@@ -28767,6 +28798,7 @@ var x,y,i,q,m,top,bob=Math.floor(S.clock*1.7)&1;
 if(F.on){F.draw(g);return;}
 st.draw(g);
 top=ended||wide>0||red&&red.on()||knot&&knot.on()||echo&&echo.on()||heave&&heave.on()||shape&&shape.on()||press&&(press.on()||S.duel.over&&S.duel.altar.pressed)?L.arenaY+(knot&&knot.asking()||echo&&echo.asking()||heave&&heave.asking()||shape&&shape.asking()?32:red&&red.asking()?22:0):strips(g);
+if(arriving)arrivals(g);
 x=at(V);y=Math.max(top+14,st.headY(V)-14);
 if(S.input&&shown&&!choosing){
 if(knot&&knot.asking()||echo&&echo.asking()||heave&&heave.asking()||shape&&shape.asking()){}
@@ -29414,8 +29446,13 @@ var o,y=L.btnY-34,p,c,w,i,s;
 if(!ask_||!S.input)return;
 o=ask_.o;c=col(o.val);
 g.fillStyle=hex(1);g.fillRect(0,L.bandY+1,180,L.btnY-L.bandY-1);
+<<<<<<< HEAD
 R.Font.draw(g,'IT LEANS TO '+WORD[ask_.lean],90,L.bandY+4,COL[ask_.lean],C2);
 R.Font.draw(g,!o.list?'NOBODY STANDS WITH YOU':o.list.length===1?'YOUR LAST '+WORD[o.list]+' FIGHTS WITH YOU':o.by[S.tell].hits||o.by[S.tell].broke?'GREEN HITS WITH YOU, RED BREAKS':'YOUR LAST MOVES FIGHT WITH YOU',90,L.bandY+14,9,C2);
+=======
+R.Font.draw(g,o.val?'A TIE MAKES IT '+(o.out+R.Echo7.TUNE.TIE):'A TIE CHANGES NOTHING',90,L.bandY+4,9,C2);
+R.Font.draw(g,!o.list?'NOBODY STANDS WITH YOU':o.list.length===1?'YOUR LAST '+WORD[o.list]+' FIGHTS WITH YOU':o.by[S.tell].hits||o.by[S.tell].broke?'GREEN HELPS YOU. RED IS LOST':'YOUR LAST MOVES FIGHT WITH YOU',90,L.bandY+14,9,C2);
+>>>>>>> origin/claude/project-thread-3esr7j
 g.fillStyle=hex(1);g.fillRect(0,L.arenaY+1,180,31);
 R.Font.draw(g,'PRESS ON, OR LET IT COME?',90,L.arenaY+3,23,C2);
 R.Font.draw(g,o.val>0?o.out+' DAMAGE ON ITS WAY TO IT':o.val< 0?o.out+' DAMAGE ON ITS WAY TO YOU':'NOTHING IS ON ITS WAY',90,L.arenaY+13,c,C2);
@@ -30505,7 +30542,7 @@ turned:'Now',goal:'Challenge',
 moves:'The moves',movesLine:'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
 clash:'A clash',clashLine:'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
 price:'Under each move',priceLine:'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',
-status:{guardBroken:['Broken guard','No Guard until the next turn is over.'],bleed:['Bleeding','Loses 1 health as each turn begins, {n} more.'],fortify:['Block','Takes {n} off the next hit.'],focus:['Focus','Its next hit deals {n} more.']},
+status:{guardBroken:['Broken guard','No Guard until the next turn is over.'],bleed:['Bleeding','Loses 1 health as each turn begins, {n} more.'],fortify:['Block','Takes {n} off the next hit.'],focus:['Focus','This next hit deals {n} more.']},
 you:'You: ',it:'The Rival: ',lies:'Its stance',
 dry:'Bleeding does nothing to it now.',ghosts:'Strains its posture by 1 as each turn begins, {n} more.',
 sign:'A SIGN: ',signLine:' Some signs come with lies, some mean nothing. The ? keeps count.',
@@ -32302,8 +32339,8 @@ g.fillStyle=hex(1);g.fillRect(0,L.arenaY+1,180,21);
 R.Font.draw(g,o.last?'THE LAST ONE. THEN IT FALLS':o.pot+' DAMAGE HANGS OVER '+(me?'IT':'YOU'),90,L.arenaY+3,me?21:19,C2);
 R.Font.draw(g,'ITS STANCE IS TRUE '+(S.slip&&S.slip.k?0:ask_.n)+' TIMES IN 10',90,L.arenaY+13,9,C2);
 s=172;g.fillStyle=hex(p?23:me?21:19);g.fillRect(90-(s>>1),y+(p?1:0),s,22);g.fillStyle=hex(3);g.fillRect(91-(s>>1),y+1+(p?1:0),s-2,20);
-R.Font.draw(g,me?'LET IT FALL: IT TAKES '+o.pot:'GIVE WAY: YOU TAKE '+o.out,90,y+4+(p?1:0),23,C2);
-R.Font.draw(g,me?(o.last?'ALL OF IT, NOW':'ELSE IT FALLS IN '+o.left+' EXCHANGES'):o.outDead?'HALF OF IT, AND IT KILLS YOU':o.last?'HALF OF IT. ITS ROW ENDS':'HALF NOW, OR ALL IN '+o.left+' EXCHANGES',90,y+13+(p?1:0),o.outDead?19:9,C2);
+R.Font.draw(g,me?'LET IT FALL: IT TAKES '+o.pot:'GIVE WAY: YOU TAKE ONLY '+o.out,90,y+4+(p?1:0),23,C2);
+R.Font.draw(g,me?(o.last?'ALL OF IT, NOW':'OR LET IT GROW. '+o.left+' TURNS LEFT'):o.outDead?'HALF OF IT, AND IT KILLS YOU':o.last?'HALF OF IT. ITS ROW ENDS':'OR ALL OF IT IN '+o.left+' TURNS',90,y+13+(p?1:0),o.outDead?19:9,C2);
 }
 function update(dt){if(pop>0)pop-=dt;if(ask_)ask_.t+=dt;if(told_>0&&(told_-=dt)<=0&&on&&!ask_)S.rSigil=S.pSigil='gone';}
 return{begin:begin,loop:loop,hud:hud,over:over,update:update,on:function(){return on;},asking:function(){return!!ask_;},held:function(){return pot;}};
@@ -33962,7 +33999,7 @@ for (k = 0; k < steps; k++) {
 wh.rT += way / 2; clank(3, false); yield steps > 1 ? 0.07 : 0.11; wh.rT += way / 2; yield 0.045; clank(7, true); yield steps > 1 ? 0.06 : 0.16;
 }
 };
-st.arm = function* (spokes) {
+st.arm = function* (spokes, each) {
 var k, b, T = [0.46, 0.38, 0.3, 0.23, 0.18, 0.14], X = [-62, 48, -34, 74, -82, 22], d;
 reset(); st.busy = true; wh.spokes = spokes.slice(0, 6); wh.i = wh.rot = wh.rT = 0; wh.on = true; wheelHome(); d = sgn(P.x - V.x) || -1;
 for (k = 0; k < 6; k++) wh.bl[k].m = 1;
@@ -33971,7 +34008,7 @@ for (k = 0; k < 6; k++) {
 b = wh.bl[k]; b.x = b.x0 = clamp(V.x + X[k], WL + 4, WR - 4); if (Math.abs(b.x - P.x) < 12) b.x = b.x0 = b.x + d * -20; b.y0 = 20; b.h = -10 - (k % 3) * 5; b.y = 20; b.a = b.a0 = PI / 2 + (k & 1 ? 0.1 : -0.12); b.t = 0; b.T = T[k] * 0.6; b.m = 2;
 scar(b.x - 4, 8, 1); spark(b.x, -1, 5, -PI / 2, 1.2, 130, 22, 13); puff(b.x, 0, false); sfx('tick_low', 0.7 + k * 0.09, 0.8); yield T[k] * 0.55;
 b.x0 = b.x; b.y0 = b.y; b.a0 = b.a; b.t = 0; b.T = T[k] * 0.45; b.m = 3; sfx('whoosh_f', 0.9 + k * 0.1, 0.5); yield T[k] * 0.45;
-ring(wh.x, wh.y, 14 + k * 5, 1, 0.2, EDGE[KIND[wh.spokes[k]] || 0][1], 2); sfx('wheel_arm', 0.84 + k * 0.06, 0.7 + k * 0.06); V.hurt = 0.05; if (k < 5) pose(V, k & 1 ? 'stagger' : 'hit', 1); lift(V, k & 1 ? 0 : -3 - k, 0.07, eOut); go(V, V.x + sgn(V.x - b.x0) * (k & 1 ? -3 : 3), 0.06); if (k === 2) play(P, 'guard', 0.2, 0, 1); if (k === 4) skidBack(P, d, P.x + d * 8 > WL + 24 && P.x + d * 8 < WR - 24 ? 8 : 0, 0.3); kick(k & 1 ? 2 : -2, 1);
+ring(wh.x, wh.y, 14 + k * 5, 1, 0.2, EDGE[KIND[wh.spokes[k]] || 0][1], 2); sfx('wheel_arm', 0.84 + k * 0.06, 0.7 + k * 0.06); if (each) each(k); V.hurt = 0.05; if (k < 5) pose(V, k & 1 ? 'stagger' : 'hit', 1); lift(V, k & 1 ? 0 : -3 - k, 0.07, eOut); go(V, V.x + sgn(V.x - b.x0) * (k & 1 ? -3 : 3), 0.06); if (k === 2) play(P, 'guard', 0.2, 0, 1); if (k === 4) skidBack(P, d, P.x + d * 8 > WL + 24 && P.x + d * 8 < WR - 24 ? 8 : 0, 0.3); kick(k & 1 ? 2 : -2, 1);
 }
 wh.rT += 6; wh.i = 0; wh.res = 0.5; lift(V, 0, 0.05, eIn); play(V, 'rise', 0.24); ring(wh.x, wh.y, 90, 1, 0.5, 23, 4); ring(V.x, 0, 80, 0.22, 0.5, 11, 4); shake(4); kick(0, 5, 3); sfx('phase2', 0.9, 0.9); burst('ember', wh.x, wh.y, 16, -PI / 2, 5, 2); cam.zf = 0; yield 0.3;
 wh.rot -= 6; wh.rT -= 6; cam.hold = null; cam.fast = 6; play(V, 'idle'); st.busy = false; yield 0.12;
@@ -37728,6 +37765,7 @@ if(S.room&&S.room.place(m))R.Font.draw(g,DIGIT[S.room.place(m)],BTN_X[m]+5,L.btn
 function ledgerPage(ids,its){
 var out=[],i,b;
 for(i=0;i< ids.length;i++){
+if(S.duel.altar&&ids[i]==='spare_mask')continue;
 b=R.Boons.byId[ids[i]];
 out.push({name:boonName(ids[i]),lines:R.Font.wrap(!b?'':ids[i]==='manner_read'?R.Text.forge.manner('read',R.Forge.habitOf(G.run)):its?b.its:b.desc,158)});
 }

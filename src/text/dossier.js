@@ -763,7 +763,7 @@
     seventh_lesson_hit: "IT KEPT THIS ONE",
     seventh_lesson_less: "IT IS LESS SURE",
     seventh_lesson_drop: "IT FORGETS IT",
-    seventh_hold_clash: "A CLASH CANNOT BREAK IT",
+    seventh_hold_clash: "WIN A TURN TO BREAK ITS BAR",
     seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
     // the toll: the count, the exchange on 0, a clash that holds it
     seventh_toll: "TOLL {n}",
@@ -795,7 +795,7 @@
     // posture, theft, the open mind
     seventh_posture: "POSTURE",
     seventh_posture_r: "ITS POSTURE BAR IS FULL",
-    seventh_posture_p: "YOUR POSTURE BAR IS FULL: -2",
+    seventh_posture_p: "YOUR POSTURE BAR IS FULL: -{n}",
     seventh_holds: "IT HOLDS YOUR {move}",
     seventh_cannot: "SO IT CANNOT {move}",
     seventh_returned: "YOURS AGAIN",
