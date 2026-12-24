@@ -77,7 +77,7 @@
         add('S', 'pendulum', 'v', 'x', 'q', 0, 300, function* (c, A, L, d) {      // hangs from the clapper and swings through
           under(1); play(L, 'feint', 0.3, 0, 3); go(L, B + d * 18, 0.26, k.eIO); up(A, B - d * 46, -44, 0.12); yield 0.12;
           toll(c, 0.6, d); cut(A, 'spin', 0.13); A.flip = d < 0; A.trail = 0.4; hop(A, B + d * 54, -26, 0.28, -34); yield 0.13;
-          k.slash(B, -132, 118, PI / 2, -d, 9, 1, 1); blow(c, 'launch', 40, 18, -d); yield 0.14; play(A, 'fall'); lift(A, 0, 0.14, k.eIn); A.land = 'land'; yield 0.16; yield* settle(c, 0.12);
+          k.slash(B, -72, 50, PI / 2, -d, 9, 1, 1); blow(c, 'launch', 40, 18, -d); yield 0.14; play(A, 'fall'); lift(A, 0, 0.14, k.eIn); A.land = 'land'; yield 0.16; yield* settle(c, 0.12);
         });
         add('G', 'rung', 'v', 'x', 'q', 0, 300, function* (c, A, L, d) {          // its blade is sent up into the rim, and sings all the way down its arm
           under(1.12); play(A, 'dash', 0.1); go(A, B - d * 24, 0.1); yield 0.09; yield* k.rush(c, A, L, d, 0.14);
@@ -214,7 +214,7 @@
           cut(A, 'slash2', 0.08); yield 0.08; A.y = 0; o.sunk[0] = null; arc(A, 1, 36, 1); L.y = 0; splash(L.x, 18, 260); blow(c, 'launch', 42, 26, -d); o.sunk[1] = null; yield* settle(c, 0.34);
         });
         add('F', 'skim', 'l', 'x', 'q', 0, 300, function* (c, A, L, d) {          // flat along the surface, in under the guard and out of the other side
-          k.brace(L); play(A, 'land', 0.08); yield 0.07; play(A, 'dash'); A.trail = 0.3; go(A, L.x + d * 36, 0.2, k.eDash); snd('plash', 1.5); yield 0.07; splash(L.x - d * 12, 16, 260, d > 0 ? -0.5 : PI + 0.5); yield 0.05; play(L, 'stagger', 0.16, 0, 1); splash(L.x + d * 14, 10, 200); yield 0.09;
+          k.brace(L); play(A, 'land', 0.08); yield 0.07; play(A, 'dash'); A.trail = 0.3; go(A, L.x + d * 31, 0.2, k.eDash); snd('plash', 1.5); yield 0.07; splash(L.x - d * 12, 16, 260, d > 0 ? -0.5 : PI + 0.5); yield 0.05; play(L, 'stagger', 0.16, 0, 1); splash(L.x + d * 14, 10, 200); yield 0.09;
           A.flip = d > 0; cut(A, 'spin', 0.07); yield 0.07; k.slash(A.x - d * 6, -16, 34, d > 0 ? PI : 0, -d, 8, 0.6, 1); blow(c, 'skid', 46, 0, -d); yield* settle(c, 0.32);
         });
         add('SS', 'wakewave', 'l', 'x', 'h', 0, 300, function* (c, A, L, d) {     // steel meets, and the water leaves in both directions
@@ -226,7 +226,7 @@
           var i, m = (P.x + V.x) / 2; cam.hold = m; go(P, m - d * 23, 0.2, k.eIO); go(V, m + d * 23, 0.2, k.eIO); play(P, 'tell_G', 0.2, 0, 2); play(V, 'tell_G', 0.2, 0, 2); P.mclip = V.mclip = 'tell_S'; k.dark(0.55); yield 0.22;
           for (i = 0; i < 2; i++) {
             play(P, 'guard', 0.2, 0, 1); play(V, 'guard', 0.2, 0, 1); P.mclip = V.mclip = i ? 'slash2' : 'strike'; yield i ? 0.12 : 0.19;
-            ring(m, 20, 18 + i * 8, 1, 0.2, 10, 3); line(m - 24, 14 + i * 6, m + 24, 26 - i * 6, 3, 0.14, i ? c.cr : c.cp); ripple(m, 40 + i * 40, 10); snd('clash_s', 0.6 + i * 0.1); E.hitStop(0.05); shake(1.5 + i);
+            ring(m, 20, 18 + i * 8, 0.28, 0.24, 10, 2); line(m - 24, 14 + i * 6, m + 24, 26 - i * 6, 3, 0.14, i ? c.cr : c.cp); ripple(m, 40 + i * 40, 10); snd('clash_s', 0.6 + i * 0.1); E.hitStop(0.05); shake(1.5 + i);
           }
           fire(c); k.dark(0); P.mclip = V.mclip = null; splash(m, 22, 300); wave(0, m + d * 8, d, 1); wave(1, m - d * 8, -d, 1); apart(c, 36, 0.36); yield 0.32;
         });
