@@ -8,9 +8,9 @@
 
   var E, G, K, S = null;
   var memo = { key: null, step: 0 };           // which bonfire has already played its intro (dossier round trip)
-  var L = { top: 0, bottom: 320, btnY: 0, detY: 0, cardsY: 0, stripY: 0, floorY: 0, panelY: 0, header: false, talkY: 0, maskY: 0, mask: false };
+  var L = { top: 0, bottom: 320, btnY: 0, detY: 0, cardsY: 0, stripY: 0, floorY: 0, panelY: 0, detH: 66, pitch: 13, header: false, talkY: 0, maskY: 0, mask: false };
   var PX = 44, RX = 136;                       // seated figures (centre x)
-  var DET_H = 66, CARD_H = 46, STRIP_H = 20, GRID_H = 26;
+  var DET_H = 66, DET_SHORT = 55, CARD_H = 46, STRIP_H = 20, GRID_H = 26;
   // By fire 1..6: where it sits (at the last one it stands), how far the light has shrunk, sparks a second, its pulse.
   var SEAT = [0, 136, 136, 132, 126, 117, 118], DARK = [0, 0, 0, 1, 2, 3, 4], SPARKS = [0, 6, 7, 10, 14, 20, 28], PULSE = [0, 0, 0, 0, 0, 40, 52];
   var LIGHT = [0, 92, 76, 62, 50, 38, 26, 16];   // radius of the firelight by darkness; two more steps for a flicker
@@ -34,21 +34,29 @@
       if (S.doors && run.rBoons[i] === o.rivalPick) continue;            // not drafted yet: it waits for the door
       S.rStrip.push(run.rBoons[i] === pick ? S.rv.info : K.boonInfo(run.rBoons[i], 48, 160));
     }
+    layStrip();
     S.nextA = S.doors ? '' : 'NEXT: DUEL ' + next;
     S.nextB = S.doors ? '' : String(next < 7 && R.Trials ? R.Trials.byId[R.Forge.roomAt(run, next)].name : names[next - 1] || '').toUpperCase();
+  }
+
+  // The boons of both sides spread over the row as far as it goes: up to 22 px each; an icon is 12.
+  function layStrip() {
+    var n = S.pStrip.length + S.rStrip.length;
+    L.pitch = Math.max(12, Math.min(22, Math.floor((n <= 9 ? 138 : 172) / Math.max(1, n))));
   }
 
   function layout() {
     var b = K.layout(), n = S.cards.length, i, c, x0, dy;
     L.top = b.top; L.bottom = b.bottom;
     L.btnY = b.bottom - 40;
-    L.detY = L.btnY - 3 - DET_H;
+    L.detH = b.h < 306 ? DET_SHORT : DET_H;                  // browser bars showing: the fire needs the rows more
+    L.detY = L.btnY - 3 - L.detH;
     L.cardsY = L.detY - 2 - (n > 3 ? GRID_H * 2 + 1 : CARD_H);
     L.stripY = L.cardsY - 3 - STRIP_H;
     L.floorY = L.stripY - (L.stripY - L.top < 150 ? 30 : 36);
     L.talkY = L.floorY - 34;                                 // over their heads: its line, or its name
     L.panelY = Math.max(b.top + 2, L.talkY - 77);
-    L.header = L.panelY - 11 >= b.top + 1;
+    L.header = L.panelY - 11 >= b.top + 1;                   // else the panel says it in place of the name (the card has that)
     L.maskY = L.talkY - 2 - MASK;
     L.mask = L.maskY >= b.top;
     if (L.mask) L.maskY -= (L.maskY - b.top) >> 1;
@@ -337,21 +345,21 @@
     if (!d) { drawSteer(g, R.Text.forge.where, R.Text.forge.whereHint); return; }
     R.Font.draw(g, d.takes, 10, y, 19); y += 10;
     for (i = 0; i < d.desc.length; i++) { R.Font.draw(g, d.desc[i], 10, y, 10); y += 9; }
-    y = L.detY + DET_H - 3 - d.goal.length * 9;
+    y = L.detY + L.detH - 3 - d.goal.length * 9;
     for (i = 0; i < d.goal.length; i++) R.Font.draw(g, d.goal[i], 10, y + i * 9, d.won ? 7 : 21);
   }
   // Nothing chosen yet: where each move would take the Rival from here (from the second scar on, while one more counts).
   function drawSteer(g, head, hint) {
-    var i;
+    var i, up = L.detH < DET_H ? 2 : 0;
     if (!S.steer) {
       R.Font.draw(g, head, 90, L.detY + 14, 21, K.C);
       if (typeof hint === 'string') R.Font.draw(g, hint, 90, L.detY + 28, 8, K.C);
       else for (i = 0; i < hint.length; i++) R.Font.draw(g, hint[i], 90, L.detY + 28 + i * 9, 8, K.C);
       return;
     }
-    R.Font.draw(g, head, 90, L.detY + 6, 21, K.C);
-    R.Font.draw(g, R.Text.forge.steer, 90, L.detY + 18, 7, K.C);
-    R.SceneForge.drawSteer(g, 22, L.detY + 31, S.steer);
+    R.Font.draw(g, head, 90, L.detY + 6 - up, 21, K.C);
+    R.Font.draw(g, R.Text.forge.steer, 90, L.detY + 18 - up * 2, 7, K.C);
+    R.SceneForge.drawSteer(g, 22, L.detY + (up ? 24 : 31), S.steer);
   }
 
   function confirm() {
@@ -379,10 +387,14 @@
   function pickAt(x, y) { return S.rv.text && x >= 4 && x < 176 && y >= L.panelY && y < L.panelY + 44; }
   // >= 0: the player's boon i; <= -2: the Rival's boon (-2 - j); -1: nothing.
   function stripAt(x, y) {
-    if (y < L.stripY || y >= L.stripY + STRIP_H) return -1;
-    if (x >= 4 && x < 4 + S.pStrip.length * 13) return ((x - 4) / 13) | 0;
-    if (x < 176 && x >= 176 - S.rStrip.length * 13) return -2 - (((175 - x) / 13) | 0);
-    return -1;
+    if (y < L.stripY - 4 || y >= L.stripY + STRIP_H) return -1;
+    var i = iconAt(x, S.pStrip.length), j = iconAt(179 - x, S.rStrip.length);
+    return i >= 0 ? i : j >= 0 ? -2 - j : -1;
+  }
+  // Which of n icons, counted from the edge: an icon is 12 px wide, 4 px in; its zone reaches halfway to the next, and to the edge.
+  function iconAt(d, n) {
+    if (!n || d < 0 || d >= 4 + n * L.pitch) return -1;
+    return Math.max(0, Math.min(n - 1, Math.floor((d - 4 + ((L.pitch - 12) >> 1)) / L.pitch)));
   }
 
   // ------------------------------------------------------------------ drawing
@@ -456,15 +468,19 @@
   }
   // Its words, over its head. At the last fire it stands, so they hang to its left.
   function drawTalk(g) {
-    var v = S.typer.view(), n = S.typer.lines.length, h = n * 9 + 5, y = L.talkY - 4 - h, x;
+    var v = S.typer.view(), n = S.typer.lines.length, h = n * 9 + 5, y = L.talkY - 4 - h, x, low;
     while (v.length < n) v.push('');                         // the bubble keeps its size while it types
+    if (S.n === 6) y = L.floorY - 32 - h;
+    low = S.rv.shown && !S.doors && y < L.panelY + 45;       // a short screen: under its pick, never over it
+    if (low) y = Math.min(L.panelY + 45, L.floorY + 8 - h);
     if (y < L.top) y = L.top;
     if (S.n < 6) {
-      R.UI.bubble(g, 4, y, 172, v, S.rx - 3, 'down');
+      R.UI.bubble(g, 4, y, 172, v, S.rx - 3, low ? null : 'down');
+      if (low) return;
       g.fillStyle = K.hex(10); g.fillRect(S.rx - 6, y + h - 2, 4, 2);          // the tail grows out of the body
       return;
     }
-    y = L.floorY - 32 - h; x = 4 + S.lastW;
+    x = 4 + S.lastW;
     R.UI.bubble(g, 4, y, S.lastW, v, 0, null);
     g.fillStyle = K.hex(1); g.fillRect(x, y + 6, 2, 5); g.fillRect(x + 2, y + 7, 2, 3); g.fillRect(x + 4, y + 8, 1, 1);
     g.fillStyle = K.hex(10); g.fillRect(x - 1, y + 7, 2, 3); g.fillRect(x + 1, y + 8, 2, 1);
@@ -478,7 +494,7 @@
     if (rv.text) {
       if (L.header) R.Font.draw(g, S.pickHead, 90, L.panelY - 10, 19, K.CS);
       R.UI.panel(g, 4, L.panelY, 114, 44, 'dark');
-      R.Font.draw(g, rv.info.name, 9, L.panelY + 4, 19);
+      R.Font.draw(g, L.header ? rv.info.name : S.pickHead, 9, L.panelY + 4, 19);
       for (i = 0; i < rv.desc.length; i++) R.Font.draw(g, rv.desc[i], 9, L.panelY + 14 + i * 9, 10);
     }
     S.cst.sel = S.view === rv.info; S.cst.dim = false; S.cst.pressed = S.pressPick;
@@ -492,20 +508,20 @@
     g.fillStyle = K.hex(5); g.fillRect(0, y, 180, 1);
     g.fillStyle = K.hex(3); g.fillRect(0, y + STRIP_H - 1, 180, 1);
     for (i = 0; i < np; i++) {
-      info = S.pStrip[i]; x = 4 + i * 13;
+      info = S.pStrip[i]; x = 4 + i * L.pitch;
       if (S.view === info) { g.fillStyle = K.hex(5); g.fillRect(x - 1, y + 2, 14, 16); }
       K.icon(g, info, x, y + 3);
       g.fillStyle = K.hex(28); g.fillRect(x + 1, y + 16, 10, 1);
     }
     for (i = 0; i < nr; i++) {
-      info = S.rStrip[i]; x = 164 - i * 13;
+      info = S.rStrip[i]; x = 164 - i * L.pitch;
       if (S.view === info) { g.fillStyle = K.hex(5); g.fillRect(x - 1, y + 2, 14, 16); }
       K.icon(g, info, x, y + 3);
       g.fillStyle = K.hex(i === nr - 1 && blink ? 23 : 18); g.fillRect(x + 1, y + 16, 10, 1);
     }
     if (np + nr <= 9) {
-      R.Font.draw(g, 'YOU', 6 + np * 13, y + 7, 6);
-      R.Font.draw(g, 'IT', 174 - nr * 13, y + 7, 6, K.RT);
+      R.Font.draw(g, 'YOU', 6 + np * L.pitch, y + 7, 6);
+      R.Font.draw(g, 'IT', 174 - nr * L.pitch, y + 7, 6, K.RT);
     }
   }
 
@@ -525,9 +541,9 @@
   }
 
   function drawDetail(g) {
-    R.UI.panel(g, 4, L.detY, 172, DET_H, 'dark');
+    R.UI.panel(g, 4, L.detY, 172, L.detH, 'dark');
     if (S.doors) { if (S.doors[0].shown && !S.push) drawDoorDetail(g); return; }
-    if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol); return; }
+    if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol, L.detH - 7); return; }
     if (S.step < 1) return;
     drawSteer(g, S.pickOne, S.hint);
   }
@@ -625,14 +641,20 @@
       }
     },
     down: function (x, y) {
-      if (!S) return;
-      if (S.step === 5) { if (!K.press(S.btns, x, y)) { S.pressDoor = doorAt(x, y); if (S.pressDoor >= 0) K.sfx('tick'); } return; }
-      if (S.step !== 1) { S.tapped = true; return; }
-      if (K.press(S.btns, x, y)) return;
+      if (!S) return false;
+      if (S.step === 5) {
+        if (K.press(S.btns, x, y)) return true;
+        S.pressDoor = doorAt(x, y);
+        if (S.pressDoor >= 0) K.sfx('tick');
+        return S.pressDoor >= 0;
+      }
+      if (S.step !== 1) { S.tapped = true; return false; }
+      if (K.press(S.btns, x, y)) return true;
       S.pressCard = cardAt(x, y);
-      if (S.pressCard >= 0) { K.sfx('tick'); return; }
-      if (pickAt(x, y)) { S.pressPick = true; return; }
+      if (S.pressCard >= 0) { K.sfx('tick'); return true; }
+      if (pickAt(x, y)) { S.pressPick = true; return true; }
       S.pressStrip = stripAt(x, y);
+      return S.pressStrip !== -1;
     },
     up: function (x, y) {
       if (!S) return;
@@ -675,7 +697,7 @@
     pause: function () { if (S && G) G.save(); },
     back: function () { if (S) S.tapped = true; },
     // Test hook: the doors on screen.
-    peek: function () { return S ? { step: S.step, doors: S.doors, door: S.door, cards: S.cards, pickY: L.panelY, news: S.news, talking: S.typer.active } : null; }
+    peek: function () { return S ? { step: S.step, doors: S.doors, door: S.door, cards: S.cards, pickY: L.panelY, strip: { y: L.stripY, h: STRIP_H, pitch: L.pitch, own: S.pStrip.length, its: S.rStrip.length }, view: S.view, news: S.news, talking: S.typer.active } : null; }
   };
 
   R.Scenes = R.Scenes || {};

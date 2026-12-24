@@ -271,7 +271,7 @@ R.Forge.doors(run, n) -> [roomId, roomId]|null ; takeDoor(run, n, roomId) -> boo
 
 ```
 E = R.Engine
-E.W = 180 ; E.H (320..400, set at init/resize) ; E.safe = { top, bottom } (internal px)
+E.W = 180 ; E.H (276..400, set at init/resize) ; E.safe = { top, bottom } (internal px)
 E.init(canvas) ; E.start()
 E.scene(name, def)          // def: { enter(args), exit(), update(dt), draw(g), down(x,y), up(x,y), move(x,y), back() }
 E.go(name, args, fadeSec=0.25)       // fade out, swap, fade in; clears the old scene's timers/coroutines
@@ -287,7 +287,7 @@ E.paused                    // true while the document is hidden, after pagehide
                             // visibilitychange, focus, pageshow, a key or a tap; loop + audio suspended while true
 ```
 - Rendering: scenes draw to the 180×H buffer `g`; the engine blits it to the visible canvas at an integer scale of device pixels with smoothing off; letterbox is black. dt is clamped to 50 ms.
-- Input: pointer events mapped to internal coordinates; multi-touch ignored (first pointer only); context menu, selection, scroll, pinch and double-tap zoom are suppressed in the HTML/CSS shell.
+- Input: pointer events mapped to internal coordinates; one pointer at a time: `down()` returns true when it took hold of a control and false when not, and a finger that holds nothing gives way to the next (the duel, which returns nothing: any finger above `E.lay.rowY`). The tap or key that ends a pause is not delivered; context menu, selection, scroll, pinch and double-tap zoom are suppressed in the HTML/CSS shell.
 - The first pointerdown anywhere calls `R.Audio.init()`.
 
 ## R.Pal / R.Font / R.Art / R.UI / R.FX — `src/art/*`

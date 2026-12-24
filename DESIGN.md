@@ -89,7 +89,7 @@ Save/resume: `R.Game.save()` runs after `brain.commit` (the duel scene writes `r
 | **Buttons** STRIKE / GUARD / FEINT | 4,262,56,52 / 62,262,56,52 / 120,262,56,52 | icon 20×20 on top, label below, 6×6 "beats" mini-icon in corner |
 | Bottom pad | 0,314,180,6 | plus `E.safe.bottom` |
 
-Stretch (E = H − 320, 0..80): arena height += min(E,40) (rows added at the top; fighters, floor and sigils stay anchored to the arena bottom); button height += clamp(E−40, 0, 24); the rest (≤16) goes to the bottom pad. Everything below the arena shifts down. H = clamp(floor(180·vh/vw), 320, 400); scale = largest integer fitting both axes; letterbox colour 1. **KNOWN BUG (B36):** the page behind the canvas is still #000 (fixed in P1.5).
+Stretch (E = H − 320, −44..80; below 0 the arena gives up rows at its top): arena height += min(E,40) (rows added at the top; fighters, floor and sigils stay anchored to the arena bottom); button height += clamp(E−40, 0, 24); the rest (≤16) goes to the bottom pad. Everything below the arena shifts down. H = clamp(floor(180·vh/vw), 276, 400); scale = largest integer fitting both axes; letterbox colour 1. **KNOWN BUG (B36):** the page behind the canvas is still #000 (fixed in P1.5).
 
 ## 4. Combat rules & math
 
