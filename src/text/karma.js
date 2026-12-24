@@ -30,7 +30,7 @@
     // and what the death screen calls the one that stopped you there, with one thing to try
     fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
-    word: 'GIVE YOUR WORD', wordLine: 'WHICH MOVE WILL YOU MAKE?', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', wordKills: 'WORD KILLS', lieKills: 'LIE KILLS', believes: 'IT BELIEVES',
+    word: 'GIVE YOUR WORD', wordLine: 'WHICH MOVE WILL YOU MAKE?', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', believes: 'IT BELIEVES',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
     yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO AIR -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'IT FEEDS YOU',
     signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE OF THEM ALWAYS MEANS A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
@@ -47,13 +47,13 @@
   };
 
   Object.assign(T.rules, {
-    soul_S: { name: 'NO MERCY', line: 'Six times you did not stop. Every hit in a row deals 1 more: its hits, and yours.' },
+    soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
     soul_S2: { name: 'NOBODY RESTS', line: 'Every turn you lose costs a breath. A win gives one back. Without breath, it costs 2 HP.' },
     soul_S3: { name: 'IT FEEDS YOU', line: 'From your second hit in a row on, each gives you 1 HP back.' },
     soul_S6: { name: 'THE ROW', line: 'A second hit in a row may hang in the air and grow. Then it falls on whoever is under it.' },
     soul_S4: { name: 'TOO FAST TO READ', line: 'After two hits in a row it shows no stance. But the blow that hit you mostly comes again.' },
     soul_S5: { name: 'ONLY STEEL', line: 'Every hit deals 1 more from the start, its and yours.' },
-    soul_G: { name: 'GIVE YOUR WORD', line: 'Before it moves, tell it which move you will make. Then make it, even if it hurts.' },
+    soul_G: { name: 'GIVE YOUR WORD', line: 'Say your move, then make it. A word kept earns trust. A lie costs all trust, and 2 HP.' },
     soul_G2: { name: 'TRUST', line: 'Keep it: 1 trust, 2 if it hurt you. Full four times, the sword goes down. Do not kill it.' },
     soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
     soul_G4: { name: 'IT BELIEVES YOU', line: 'The bar over a move shows how sure it is of that word. The surer, the better it answers it.' },

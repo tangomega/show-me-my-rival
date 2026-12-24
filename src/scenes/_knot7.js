@@ -95,7 +95,7 @@
       g.fillStyle = hex(col(lead)); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27);
       R.Font.draw(g, String(pot), x, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : col(lead), BIG);
     }
-    function cell(g, x, name, l, n) { R.Font.draw(g, name, x, L.bandY + 5, 9, C2); R.Font.draw(g, l > 0 ? n + ' ON IT' : l < 0 ? n + ' ON YOU' : Math.ceil(n / 2) + ' EACH', x, L.bandY + 14, col(l), C2); }
+    function cell(g, x, name, l, n) { R.Font.draw(g, name, x, L.bandY + 5, 9, C2); R.Font.draw(g, l > 0 ? 'IT \u2665-' + n : l < 0 ? 'YOU \u2665-' + n : 'BOTH \u2665-' + Math.ceil(n / 2), x, L.bandY + 14, col(l), C2); }
     // The last string of each plays itself, and everybody can see which one that will be: so this is not a guess any more, but a table
     function ends(g, x, e) {
       var i, m, y = L.bandY + 5, t, w; if (!e) return;
@@ -120,10 +120,10 @@
       if (o.end) for (s = 0; s < 3; s++) ends(g, 31 + s * 59, o.end[MOVES[s]]);                    // the last choice: how it ends, over each of your moves
       else { cell(g, 31, 'WIN', o.lead + 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', o.lead - 1, o.next); }
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
-      R.Font.draw(g, o.lead > 0 ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.lead < 0 ? o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php : o.pot + ' HANG OVER BOTH OF YOU', 90, L.arenaY + 3, c, C2);
+      R.Font.draw(g, o.pot + ' DAMAGE HANGS OVER ' + (o.lead > 0 ? 'IT' : o.lead < 0 ? 'YOU' : 'YOU BOTH'), 90, L.arenaY + 3, c, C2);
       strings(g, L.arenaY + 13); said(g, L.arenaY + 23); p = S.press === 'B';
       s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
-      R.Font.draw(g, o.lead > 0 ? 'CUT IT DOWN: IT TAKES ' + o.out : o.lead < 0 ? 'LET GO: YOU TAKE ' + o.out : 'LET GO NOW: NOBODY IS HURT', 90, y + 4 + (p ? 1 : 0), 23, C2);
+      R.Font.draw(g, o.lead > 0 ? 'CUT NOW: IT TAKES ' + o.out : o.lead < 0 ? 'LET GO: YOU TAKE ' + o.out : 'LET GO NOW: NOBODY IS HURT', 90, y + 4 + (p ? 1 : 0), 23, C2);
       R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.end ? 'OR CHOOSE: THIS IS THE LAST' : 'OR ' + o.left + ' MORE. THE LAST PLAYS ITSELF', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
