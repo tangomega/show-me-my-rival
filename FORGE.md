@@ -167,3 +167,5 @@ A sign never says which of the other two moves is coming. There is none where th
 ## 12. The omen: what your fighting calls
 
 From the fire after fight 4 on, the Rival says which middle movement of the seventh fight your fighting is calling, and why (`omen_<id>`; at the last fire `omen_last_<id>`). `R.Run.omen(run)` is the louder of the two movements that would come if the seventh fight began now. It is null, and the Rival says something else, when that movement owes little to how you fought (a score under `OMEN`), so that the reason it gives is true. After fight 6 nothing changes any more, so the last omen always comes.
+
+Under the cards the fire names the place itself: THE LAST FIGHT, IF YOU GO ON (at the last fire: THE LAST FIGHT HOLDS) and the movement's name (`omenHead`).

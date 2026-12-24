@@ -19974,8 +19974,10 @@ GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMP
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
+slipSly: function (k) { return 'NOW IT SOMETIMES FAKES ' + SLIPS[k].toUpperCase(); },
 slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
 endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
+omenHead: function (sure) { return sure ? 'THE LAST FIGHT HOLDS' : 'THE LAST FIGHT, IF YOU GO ON'; },
 waitsHere: 'Behind both, an old face waits.', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
 cost: function (n) { return n > 1 ? 'FIRST ' + n + ': -1' : 'FIRST: -1'; },      // what the scar takes off that blow in every fight from now on
 ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
@@ -23302,6 +23304,103 @@ road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- game/scenes7.js ----
+(function (R) {
+'use strict';
+var CELLS = ['S', 'G', 'F', 'SS', 'GG', 'FF'], POSES = ['open', 'lock', 'air', 'wall', 'down'], ACTS = '1234567';
+var TUNE = { SHORT: 7, MID: 14, DROUGHT: 5, CALL: 3, FRESH: 2.5, ECHO: 3, WHOLE: 1, CUT: 5, RESET: 0.4 };
+var list = [], byId = {};
+function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+function size(s) { return s.len <= TUNE.SHORT ? 'short' : s.len <= TUNE.MID ? 'mid' : 'long'; }
+function wrong(s) {
+if (!isObj(s) || typeof s.id !== 'string' || !s.id) return 'no id';
+if (CELLS.indexOf(s.cell) < 0) return s.id + ': cell ' + s.cell;
+if (typeof s.acts !== 'string' || !s.acts || s.acts.split('').some(function (a) { return ACTS.indexOf(a) < 0; })) return s.id + ': acts ' + s.acts;
+if (['p', 'r', 'x'].indexOf(s.who) < 0 || s.cell.length === 2 && s.who !== 'x') return s.id + ': who ' + s.who;
+if (!(s.len > 0 && s.len <= 24)) return s.id + ': len ' + s.len;
+if (!(s.cut >= 0 && s.cut < s.len)) return s.id + ': cut ' + s.cut;
+if (POSES.indexOf(s.from) < 0 || POSES.indexOf(s.to) < 0) return s.id + ': pose ' + s.from + ' to ' + s.to;
+if (!Array.isArray(s.tags) || s.tags.some(function (t) { return !/^(blow|room|card|temper|body):\w+$/.test(t); })) return s.id + ': tags ' + s.tags;
+return null;
+}
+function add(def) {
+var s = Object.assign({ acts: ACTS, who: 'x', from: 'open', to: 'open', tags: [] }, def), w;
+if (s.cut === undefined) s.cut = Math.max(0, s.len - TUNE.CUT);
+w = wrong(s) || (byId[s.id] ? s.id + ': twice' : null);
+if (w) throw new Error('scene ' + w);
+list.push(s); byId[s.id] = s;
+return s;
+}
+function stateOf(run) {
+var s = run.scenes7;
+if (!isObj(s) || !Array.isArray(s.used)) s = run.scenes7 = { used: [], since: 1, act: 0, n: 0, echo: false };
+s.used = s.used.filter(function (id) { return typeof id === 'string'; });
+if (!(s.since >= 0)) s.since = 1;
+if (!(s.n >= 0)) s.n = 0;
+return s;
+}
+function countsOf(meta) {
+var a = isObj(meta.altar) ? meta.altar : (meta.altar = {});
+if (!isObj(a.scenes)) a.scenes = {};
+return a.scenes;
+}
+function seen(meta, id) { var n = countsOf(meta)[id]; return n > 0 ? n | 0 : 0; }
+function calls(run) {
+var out = {}, f = R.Forge && R.Forge.of ? R.Forge.of(run) : {};
+function put(k, id) { if (typeof id === 'string' && id) out[k + ':' + id] = (out[k + ':' + id] || 0) + 1; }
+(run.scars || []).forEach(function (s) { put('blow', s.blow); });
+(run.rooms || []).slice(0, 6).forEach(function (r) { put('room', r); });
+(run.pBoons || []).forEach(function (b) { put('card', b); });
+put('temper', f.temper); put('body', f.body);
+return out;
+}
+function called(s, c) { return s.tags.some(function (t) { return c[t] >= (t.indexOf('blow:') === 0 ? 2 : 1); }); }
+function want(st, ctx) {
+var last = byId[st.used[st.used.length - 1]], l = last ? size(last) : 'mid';
+if (ctx.end) return 'long';
+if (l === 'long') return ctx.roll < 0.65 ? 'short' : 'mid';
+if (ctx.earned || st.since >= TUNE.DROUGHT) return 'long';
+if (l === 'short') return ctx.roll < 0.2 ? 'short' : 'mid';
+return ctx.roll < 0.5 ? 'short' : 'mid';
+}
+var NEAR = { short: { short: 1, mid: 0.25, long: 0 }, mid: { short: 0.35, mid: 1, long: 0.1 }, long: { short: 0.05, mid: 0.4, long: 1 } };
+function pick(run, meta, ctx) {
+var st = stateOf(run), c = calls(run), pose = ctx.pose || 'open', last = byId[st.used[st.used.length - 1]], w, L, best, i, total = 0, r, k, reset;
+if (st.act !== ctx.act) { st.act = ctx.act; st.n = 0; st.echo = false; }
+L = list.filter(function (s) {
+return s.cell === ctx.cell && s.acts.indexOf('' + ctx.act) >= 0 && (s.who === 'x' || s.who === ctx.side) && (s.end === undefined || s.end === !!ctx.end) &&
+(s.from === pose || s.from === 'open');
+});
+if (!L.length) return null;
+if (L.some(fresh)) L = L.filter(fresh);
+else { k = Math.min.apply(null, L.map(when)); L = L.filter(function (s) { return when(s) === k; }); }      // all of them came: the one longest ago
+if (!ctx.end && last && size(last) === 'long' && L.some(function (s) { return size(s) !== 'long'; })) L = L.filter(function (s) { return size(s) !== 'long'; });
+if (!st.echo && st.n + 1 >= TUNE.ECHO && L.some(function (s) { return called(s, c); })) L = L.filter(function (s) { return called(s, c); });
+w = want(st, { end: ctx.end, earned: ctx.earned, roll: ctx.rng.next() });
+w = L.map(function (s) { return (NEAR[w][size(s)] || 0.001) * (called(s, c) ? TUNE.CALL : 1) * (seen(meta, s.id) ? 1 : TUNE.FRESH) * (s.from === pose ? 1 : TUNE.RESET); });
+for (i = 0; i < w.length; i++) total += w[i];
+r = ctx.rng.next() * total;
+for (i = 0; i < w.length - 1; i++) { r -= w[i]; if (r < 0) break; }
+best = L[i];
+reset = best.from !== pose;
+st.used.push(best.id); st.n++;
+st.since = size(best) === 'long' ? 0 : st.since + 1;
+if (called(best, c)) st.echo = true;
+k = whole(meta, best.id);
+return { scene: best, whole: k, from: k ? 0 : best.cut, reset: reset };
+function fresh(s) { return st.used.indexOf(s.id) < 0; }
+function when(s) { return st.used.lastIndexOf(s.id); }
+}
+function whole(meta, id) { return !!(meta.altar && meta.altar.allScenes) || seen(meta, id) < TUNE.WHOLE; }
+function done(meta, id) { if (byId[id]) countsOf(meta)[id] = Math.min(99, seen(meta, id) + 1); }
+R.Scenes7 = {
+TUNE: TUNE, CELLS: CELLS, POSES: POSES,
+add: add, wrong: wrong, all: function () { return list.slice(); }, get: function (id) { return byId[id] || null; }, size: size,
+calls: calls, called: called, pick: pick, whole: whole, seen: seen, done: done, stateOf: stateOf
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- game/run.js ----
 (function (R) {
 'use strict';
@@ -26050,6 +26149,7 @@ function slipBegin(S, run) {
 var p = run.pending, k = p && R.Forge.slip(run, S.duel, S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
 q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
 if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
+else if (S.duel.n === 7 && S.duel.phase === 1 && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipSly(s.a); q.life = 4; q.col = 19; }
 else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
 else q.life = Math.min(q.life, 0.6);
 q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
@@ -30023,6 +30123,7 @@ yield* wait(hold);
 }
 function omenLine() {
 var id = S.n >= 4 && !S.firstEver ? R.Run.omen(G.run) : null;
+S.omen = id ? K.ui('seventh_act_' + id, null) : null;
 return id ? K.taunt((S.n === 6 ? 'omen_last_' : 'omen_') + id, {}) : null;
 }
 function rivalLine() {
@@ -30431,11 +30532,16 @@ K.card(g, c.x, c.y + Math.round(c.oy) - (st.sel ? (c.h >= 30 ? 3 : 1) : 0), c.w,
 }
 }
 function drawDetail(g) {
+var i;
 R.UI.panel(g, 4, L.detY, 172, L.detH, 'dark');
 if (S.doors) { if (S.doors[0].shown && !S.push) drawDoorDetail(g); return; }
 if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol, L.detH - 7); return; }
 if (S.step < 1) return;
-drawHint(g, S.pickOne, S.hint);
+i = S.omen && !S.doors && L.detH >= 62;
+drawHint(g, S.pickOne, i ? S.hint.slice(0, 1).map(function (l) { return l.split('.')[0] + '.'; }) : S.hint);
+if (i) {         // what its words mean, for who does not trust a riddle
+R.Font.draw(g, R.Text.forge.omenHead(S.n === 6), 90, L.detY + L.detH - 21, 8, K.CS); R.Font.draw(g, S.omen, 90, L.detY + L.detH - 11, 19, K.CS);
+}
 }
 var scene = {
 enter: function () {

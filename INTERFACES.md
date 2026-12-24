@@ -297,6 +297,19 @@ R.Forge.doors(run, n) -> [roomId, roomId]|null ; takeDoor(run, n, roomId) -> boo
 
 `R.SceneForge` (`src/scenes/_forge.js`) draws it. `yield* R.SceneForge.finisher(S)` is the kneel: it waits for the player's blow, calls `endWith`, saves and returns the blow; `drawFinisher` draws the three offers over the move buttons; `learned(S)` shows the new scar.
 
+## R.Scenes7 — `src/game/scenes7.js` (pure)
+
+Which fight scene of the seventh fight an exchange becomes. The header of the file explains every field of a scene.
+
+```
+R.Scenes7.add(def)                         // registers a scene; throws when it is unsound
+R.Scenes7.pick(run, meta, { act, cell, side, pose, earned, end, rng }) -> { scene, whole, from, reset } | null
+R.Scenes7.done(meta, id)                   // it was seen: next time only its last seconds play
+R.Scenes7.calls(run) / called(scene, calls)   // what the run calls: blows, rooms, cards, temper, body
+```
+
+`run.scenes7` holds what this fight has shown, `meta.altar.scenes` how often each scene was seen, `meta.altar.allScenes` the setting that plays every scene whole. Checked by `tools/test_scenes7.js`.
+
 ## R.Trials and R.Altar — `src/game/trials.js`, `src/game/altar.js` (pure)
 
 Their contracts are in `ROOMS.md` and `SEVENTH.md`. One addition: `R.Trials.believed(duel, sealed) -> move|null` is the stance a trusting player goes by. That is the one shown; in the Leak, which shows two, the one likelier to be true, or null when neither is. It uses public information only and goes into `duel.intel.tell`.
