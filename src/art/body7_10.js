@@ -35,6 +35,11 @@
     o = side ? 1.4 * (s < 0 ? -1 : 1) : 0.9 * s; C.next(); C.stamp(FB, w, h, x + o * M.cos(a * RAD), y - 0.6 + o * M.sin(a * RAD), a);
     C.next(); C.poly(LOCK, WO[3], x - 0.6 * s, y, a);                                       // the hair is combed back from the brow
   }
+  // one of the two smiling lids is up: a black eye with one white point, that goes from the room to you
+  function wide(K) {                                                                       // last of all: his sleeve crosses the mask when he lifts the sword
+    var x = K.head[0], y = K.head[1], yaw = C.near(0, 29 + K.look), t = age() % 2.2, L = t > 1.95 ? LID : t % 1.1 < 0.55 ? OPEN : OPEN2, m = yaw < 0 ? -1 : 1; mark(L, x + (m > 0 ? -0.5 : -3.5), y + 3, 'eye');
+  }
+  var OPEN = ['kkk', 'kkw', 'kkk'], OPEN2 = ['kkk', 'wkk', 'kkk'], LID = ['www', 'kkk', 'www'];
   var HAIR = [-4.4, -4.2, -5.6, -1, -5.4, 3, -3.4, 6, 0, 7, 3.2, 6, 4.8, 3.4, 4.4, 0.6, 2, -2, -1, -4.8], LOCK = [-4.8, 1.2, -4.8, 3.4, -3, 6, 0, 7, 3.2, 6, 4.8, 3.8, 3, 4.6, 0, 4.6, -2.6, 3.4, -3.4, 1.2];
   function hairSh(x, y) { return y < 0 || x < -4 ? WO[2] : WO[3]; }
 
@@ -105,8 +110,41 @@
       else { q = (q + 3.4) % 6.2; if (q < 0.42) P[20] = q < 0.1 || q > 0.32 ? -7 : -13; }          // a small nod, now and then
     } else s.since = -1;
     if (a.wrong === 1) { for (i = 0; i < 3; i++) { c = P[11 + i]; P[11 + i] = P[16 + i]; P[16 + i] = c; } } else if (a.wrong === 2) { P[35] = 1; P[24] = -P[23] - 29; if (P[20] < 0) P[20] = 0; }
+    SIGN.on = a.wrong === undefined && SIGN.key > 0 && M.abs(now - SIGN.at) < 0.3 && (a.clip === 'idle' || a.clip.slice(0, 5) === 'tell_');      // a.wrong: the one in the floor, who has none
   }
   var CLAPS = CLAP.map(function (p) { return [p.a[0] * 1.45, p.a[1] * 1.66, p.o[0] * 1.45, p.o[1] * 1.66]; });
+
+  // ---------------------------------------------------------------- the five signs (o.karma.signs): small things about him that he cannot help. While he stands and while he threatens, never in a blow, and the same whether he lies
+  // or not. Every sign is a few drawings by hand, eight a second or slower, on real time; the first drawing comes at once. The one you have found (o.karma.sign) has a rim of gold where the others have a dark one.
+  var SIGN = { list: null, found: null, at: -9, from: -9, key: '', on: false }, SK = { w: BO[5], l: BO[4], g: ST[3], s: BO[3], k: NI[0], b: ST[4], d: ST[2] };
+  R.Art.signs10 = function (list, found, now) {                                            // the place says each frame which of them show
+    var i, k = 0; if (list) for (i = 0; i < list.length; i++) k += BIT[list[i]] || 0; if (k !== SIGN.key) { SIGN.key = k; SIGN.from = now; } SIGN.list = list; SIGN.found = found; SIGN.at = now;
+  };
+  var BIT = { breath: 1, eye: 2, drip: 4, feather: 8, dust: 16 };
+  function shows(id) { return SIGN.on && (SIGN.key & BIT[id]) > 0; }
+  function age() { return M.max(0, SIGN.at - SIGN.from); }
+  // rows of letters with a rim one pixel wide round them, the upper left corner at x, y (units, y up)
+  function mark(L, x, y, id) {
+    var D = C.D, h = L.length, w = L[0].length, a = M.round(C.X0 + x * D), b = M.round(C.Y0 - y * D), n = M.round((w + 2) * D), m = M.round((h + 2) * D), i, j, u, v, c, rim = SIGN.found === id ? AU[3] : id === 'eye' ? 0 : id === 'drip' ? y > 12 ? 0 : ST[4] : ST[1], ring = L[0].length > 3 && id === 'drip', gold = SIGN.found === id; if (ring) rim = 0;
+    for (j = 0; j < m; j++) { v = M.floor(j / D) - 1; for (i = 0; i < n; i++) { u = M.floor(i / D) - 1; c = cell(L, u, v, w, h); if (c) C.glow(a + i, b + j, gold && ring ? AU[3] : gold && c === 'g' ? ST[1] : SK[c], true); else if (rim && (cell(L, u - 1, v, w, h) || cell(L, u + 1, v, w, h) || cell(L, u, v - 1, w, h) || cell(L, u, v + 1, w, h))) C.glow(a + i, b + j, rim, true); } }
+  }
+  function cell(L, u, v, w, h) { if (u < 0 || v < 0 || u >= w || v >= h) return ''; var c = L[v].charAt(u); return c === '.' ? '' : c; }
+  var PUFF = [['ww', 'ww'], ['.www', 'wwww', 'wwwl'], ['..www.', '.wwwww', 'wwwwwl', '.wwll.'], ['..ww..', 'wwwww.', '.wwwll', '..wl..'], ['....w.', '.ww...', '.wl.w.']];
+  var DROP = [['kk'], ['kk', 'kk', 'kk'], ['.k.', '.k.', 'kkk', 'kkk']], RING = [['bbbb'], ['.bbbb.', 'b....b', '.bbbb.'], ['..bbbbbb..', 'b........b', '..bbbbbb..']];
+  var PLUME = [['.www......', 'wwwwww....', '..wgggww..', '....wwwgg.', '.........g'], ['.wwwwww...', 'wwgggggggg', '..www.w...'], ['......www.', '....wwwwww', '..wwgggw..', '.ggwww....', 'g.........'], ['...wwwwww.', 'ggggggggww', '...w.www..']];
+  var HEAP = [['..ww..', 'wwwwss'], ['...ww...', '.wwwwws.', 'wwwwwsss'], ['....ww....', '...wwww...', '.wwwwwwss.', 'wwwwwwssss']];
+  function signs(K) {
+    var t = age(), q, i, h = K.handF, x, y;
+    if (shows('eye')) wide(K);
+    if (shows('breath')) { q = t % 1.2; i = q < 0.1 ? 0 : q < 0.24 ? 1 : q < 0.5 ? 2 : q < 0.72 ? 3 : q < 0.88 ? 4 : -1; if (i >= 0) mark(PUFF[i], K.head[0] + 4.4 + q * 9, K.head[1] - 0.6 + q * 5, 'breath'); }
+    if (shows('drip')) {
+      q = t % 1.3; x = h[0] - 1; y = h[1] - 2;
+      if (q < 0.36) mark(DROP[q < 0.12 ? 0 : q < 0.24 ? 1 : 2], x - 1, y, 'drip'); else { q -= 0.36; i = y - 150 * q * q; if (i > 3) mark(DROP[2], x - 1, i, 'drip'); else { q -= M.sqrt(M.max(0, y - 3) / 150); i = q < 0.08 ? 0 : q < 0.2 ? 1 : 2; if (q < 0.42) mark(RING[i], x - [2, 3, 5][i], 1, 'drip'); } }
+    }
+    if (shows('feather')) { q = t % 2.4; i = M.floor(q / 0.3) % 4; mark(PLUME[i], K.neck[0] - 27 + [0, 3, 5, 2][i], K.neck[1] + 12 - M.floor(q / 0.15) * 2.4, 'feather'); }
+    if (shows('dust')) { i = K.clip === 'idle'; x = K.neck[0] + (i ? -12 : K.clip === 'tell_G' ? -17 : 12); y = K.sh[1] - (K.clip === 'tell_G' ? 10 : 3); for (i = 0; i < 4; i++) { q = (t * 1.6 + i * 0.25) % 1; mark(ONE, x + (i & 1), y - M.round(q * (y - 3)), 'dust'); } i = t < 0.6 ? 0 : t < 1.4 ? 1 : 2; mark(HEAP[i], x - 2 - i, 2 + i, 'dust'); }
+  }
+  var ONE = ['ww', 'ws'];
 
   function sheath(K) {
     var D = C.D, n = M.round(25 * D), i, x, y, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), hx = K.hip[0] - K.F[0] * 3, hy = K.hip[1] - K.F[1] * 3 + 0.6; for (i = 0; i < n; i++) { x = M.round(C.X0 + hx * D + c * i); y = M.round(C.Y0 - hy * D - s * i); if (y < C.Y0) C.glow(x, y, i > n - 1 - 3 * D ? AU[3] : VI[2]); if (D > 1.5 && y + 1 < C.Y0) C.glow(x, y + 1, i > n - 1 - 3 * D ? AU[3] : VI[2]); }
@@ -129,7 +167,7 @@
       { id: 'queue', chain: true, N: 5, len: 9, w: 1.6, wid: tailW, ph: 1, air: 2.6, mem: 0.01, at: function (K, o) { o[0] = K.head[0] - K.F[0] * 4.8 - K.U[0] * 2.4; o[1] = K.head[1] - K.F[1] * 4.8 - K.U[1] * 2.4; o[2] = -1; }, still: true, col: tailCol, solid: false }
     ],
     // the sword at his hip: a thin dark sheath, one pixel, only where nothing is
-    after: function (C, K) { if (K.planted && K.sb) sheath(K); },
+    after: function (C, K) { if (K.planted && K.sb) sheath(K); if (SIGN.on) signs(K); SIGN.on = false; },
     draw: function (C, K) {
       undo(); var B = this, near = K.swN && !K.sb, own = K.planted && K.sb;                             // own: the sword hangs at his hip, both hands are free
       C.next(); C.sheet(K.queue, 0); C.next(); C.sheet(K.coat, -1);
