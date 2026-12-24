@@ -1036,7 +1036,7 @@
     st.skip = false; st.long = false;
     st.quick = function* (gen) {               // one that breaks ends there: the picture is cleared and the fight goes on
       try { yield* quick(gen); } catch (e) {
-        broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0;
+        broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0; if (R.Art.way7) R.Art.way7.step = null;
       }
     };
     function broken(id, e) { if (typeof console !== 'undefined') console.error('fight 7, ' + id + ': ' + (e && e.stack || e)); }
@@ -2227,6 +2227,7 @@
     st.kit.walk = function (a, x) { var t = Math.abs(x - a.x) / (a === P ? 40 : 50); play(a, 'walk'); a.flip = x < a.x; go(a, x, t, eLin); return t; };      // real steps, at the speed they were drawn for (poses7.js)
     st.kit.pair = function (A, L, one, two, at, sec) { var g = sgn(L.x - A.x); halt(A); halt(L); A.flip = g < 0; L.flip = g > 0; A.y = L.y = 0; go(A, L.x - g * at, 0.12, eIO); play(A, one, sec); play(L, two, sec); st.top = A === P ? 'p' : 'r'; };      // two who touch
     st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+    if (R.Art.way7) { R.Art.way7.step = null; R.Art.way7.u = 1; }      // a passage that was left halfway (scene7_pure.js)
     if (R.Places7) R.Places7(st);
     if (R.Last7) R.Last7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);

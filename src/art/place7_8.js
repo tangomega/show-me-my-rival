@@ -6,8 +6,12 @@
 // The world is taken away by k: a ruined city, banners, crows | the banners lie | the horizon alone | not even that, and the sun hangs there whole.
 // Woodcut: what is black in front of the sun is cut free of it by a white line. The bodies are drawn once in white, a pixel to each side, under themselves.
 // The wheel is not drawn here: the six stand in his back (body7_8.js). The player's browns become ink (map7).
+// This file is the first of its four places. The other three (a blade for a bridge, the fall, the page as a clock) are in place7_8b.js: STEP says which.
 (function (R) {
   'use strict';
+  // Which of its four places a pure fight stands in, 0 to 3: the stage, unless a passage says otherwise (scene7_pure.js). u: how far that passage is, 0 to 1
+  var WAY = R.Art.way7 = { step: null, u: 1 };
+  R.Art.step7 = function (o) { var q = o.karma; return WAY.step !== null ? WAY.step : q && q.step !== undefined ? q.step : Math.max(0, Math.min(3, Math.floor((o.k || 0) * 4 + 0.001))); };
   var M = Math, round = M.round, max = M.max, Z = R.Art.paint7, Q = R.Pal.R7, hex = R.Pal.hex, A = null;
   var INK = Q.night[0], G1 = Q.stone[1], G2 = Q.stone[3], G3 = Q.stone[5], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var HZ = 12, SR = 60, SX = 90, SY = -68, SP = 0.06;                         // the horizon over the floor line; the sun: radius, middle, parallax
@@ -128,6 +132,12 @@
     // one of the six leaves him with every quarter of the way; the others when he falls. The last fifth of the time has room for the sun, his face and the red, and for nothing else
     R.Art.last8 = late; A.fresh = A.at < 0 && now - A.t > 0.7; A.t = now;
     if (A.st) { i = M.min(4, M.floor((o.k || 0) * 4 + 0.001)); if (A.st.r.clip === 'death' && !A.fresh) { shed(max(i, R.Art.gone8), now); } else { R.Art.gone8 = 0; if (i > A.out || A.fresh || o.k < 0.25 || i < A.base) shed(i, now); } A.base = i; R.Art.shed8 = A.st.r.clip === 'death' ? R.Art.shed8 : M.max(i, A.out); if (R.Art.live7 && !A.st.r.hidden && A.st.r.def && A.st.r.def.hd) R.Art.live7(g, A.st.r, -200, 0, A.st.clock, 1, PAPER); if (late) ROWS.n = 0; else fan(A.st.r, cx, fy); }
+    i = R.Art.step7(o); if (i && R.Art.more8) {
+      ROWS.n = 0; R.Art.more8(g, i, { cx: cx, fy: fy, bot: bot, t: t, now: now, heat: heat, time: time, k: o.k || 0 });
+      if (A.st) { if (i === 3) planted(g, cx, fy, now, -999); cutOut(g, A.st.r, cx, fy, false, false); cutOut(g, A.st.p, cx, fy, false); if (i !== 2) shadow(g, A.st.r, cx, fy, i === 1 ? 0 : heat, i === 1 ? 32 : bot); }
+      return;
+    }
+    if (R.Art.sun8) R.Art.sun8.span = null;
     g.fillStyle = hex[PAPER]; g.fillRect(0, 0, 180, fy + bot);
     left = M.ceil(time * STEPS - 0.001); w = (heat ? 4 : 3) + (time > 0 && time <= 0.2 && now * 2 % 1 < 0.3 ? 2 : 0);
     point(g, sx, fy, late ? POINT[3] : POINT[n], A.at < 0 && A.fresh);

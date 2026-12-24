@@ -181,11 +181,11 @@
   } });
 
   // ---------------------------------------------------------------- Guard against Guard: neither of them moves. The water does not have the patience
-  add({ id: 'water_patience', cell: 'GG', acts: '4', who: 'x', len: 7.5, tags: [], fn: function* (c) {
+  add({ id: 'water_patience', cell: 'GG', acts: '4', who: 'x', len: 5.8, tags: [], fn: function* (c) {
     var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, t, s = d, a, b, k0 = st.opts.k || 0, C = ['strike', 'slash2', 'spin', 'thrust'];
-    cam.hold = m; cam.zf = 1; low(30); cam.fast = 2; k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); k.go(P, m - d * 34, 0.4, k.eIO); k.go(V, m + d * 34, 0.35, k.eIO); yield 0.4; a = free(k, P, 'guard'); b = free(k, V, 'guard'); a.alpha = b.alpha = 2.2; k.dark(0.35); yield c.brief ? 0.1 : 0.35;
-    k.play(a, 'idle'); k.play(b, 'idle'); a.flip = !a.flip; yield 0.1; b.flip = !b.flip; k.sfx('tick', 0.5); yield 0.3; a.flip = d < 0; b.flip = d > 0; yield 0.2;      // they look round, the two down there. And begin
-    for (i = c.brief ? 3 : 0; i < 5; i++) {
+    cam.hold = m; cam.zf = 1; low(30); cam.fast = 2; k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); k.go(P, m - d * 34, 0.4, k.eIO); k.go(V, m + d * 34, 0.35, k.eIO); yield 0.4; a = free(k, P, 'guard'); b = free(k, V, 'guard'); a.alpha = b.alpha = 2.2; k.dark(0.35); yield c.brief ? 0.1 : 0.2;
+    k.play(a, 'idle'); k.play(b, 'idle'); a.flip = !a.flip; yield 0.1; b.flip = !b.flip; k.sfx('tick', 0.5); yield 0.2; a.flip = d < 0; b.flip = d > 0; yield 0.12;      // they look round, the two down there. And begin
+    for (i = c.brief ? 3 : 1; i < 5; i++) {
       t = 0.24 - i * 0.025; k.cut(a, C[i % 4], t * 0.6); k.cut(b, C[(i + 1) % 4], t * 0.6); k.go(a, m - s * 20, t * 0.6, k.eIn); k.go(b, m + s * 20, t * 0.6, k.eIn); yield t * 0.6; below(k, m, 0.3 + i * 0.3); k.play(P, i & 1 ? 'parry' : 'guard', 0.1, 0, 1); k.play(V, i & 1 ? 'guard' : 'parry', 0.1, 0, 1); k.go(P, m - d * (35 + i * 2), 0.12, k.eOut); k.go(V, m + d * (35 + i * 2), 0.12, k.eOut); P.skid = V.skid = 0.1; if (i > 1) { splash(k, P.x, 5 + i * 3); splash(k, V.x, 5 + i * 3); k.shake(i - 1); }      // every blow down there arrives up here
       if (i === 2 || i === 4) jump(Math.min(1, k0 + i * 0.15)); yield 0.07; dim();
       if (i & 1) { k.go(a, m + s * 40, 0.16); k.go(b, m - s * 40, 0.16); s = -s; } else { k.go(a, m - s * 40, 0.16); k.go(b, m + s * 40, 0.16); } yield 0.14; a.flip = s < 0; b.flip = s > 0; yield 0.14;
