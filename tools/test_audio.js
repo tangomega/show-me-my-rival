@@ -180,11 +180,11 @@ const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'cla
   'tide', 'stone', 'candle_out', 'wind_spend', 'trust', 'charge',
   'quench', 'iron_glow', 'glass_clink', 'cup_pour', 'toast', 'lamp_on', 'lamp_off', 'curtain_fall', 'applause',
   'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
-  'screen_cut', 'mask_off', 'mind', 'bow',
+  'screen_cut', 'mask_off', 'mind', 'bow', 'clash', 'draw', 'swing', 'bell_far',
   'clank', 'wheel_arm', 'resist', 'unlearned', 'toll', 'tick_low', 'bet', 'bet_win', 'bet_lose', 'yank', 'curtain', 'late', 'title_false', 'eye'];                // 'silence' makes no sound of its own: section 5
 const ROOMS = ['room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon', 'room_kiln', 'room_feast', 'room_stage'];
 const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7'].concat(ROOMS);
-const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve', 'tollCount', 'stake'];
+const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve', 'tollCount', 'stake', 'tension'];
 function pokeAll(A) {
   A.setMuted(true); A.setMuted(false); A.suspend(); A.resume();
   SFX.forEach(function (n) { A.sfx(n); A.sfx(n, { pitch: 2, vol: 0.5 }); });

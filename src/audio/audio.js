@@ -1,6 +1,7 @@
 // SHOW ME MY RIVAL — R.Audio. Every sound is synthesised at runtime with the Web Audio API; no assets.
 // Chain: sfx voices -> 4 buses (fixed reverb-send levels) -> sfxBus ┐
 //        music cue (dry fader + wet fader) -> music low-pass -> musBus ┴-> mix -> master -> limiter -> out
+//        in the seventh fight the music bus dips under every blow and sinks under sfx('draw') until the blow lands (dip, below)
 //        both buses and the reverb return meet in `mix` (hush() empties it), so a cut or a silence takes everything.
 //        breath() swaps the music's direct path for a muffled one; a cue's pulse goes round it.
 //        one shared convolver (generated 1.8 s dark impulse) is "the cathedral".
@@ -18,6 +19,7 @@
   var cue = null, dying = [], want = null, hbWant = 0;
   var hbBpm = 0, hbNext = 0, hbLast = -9, duck = false;
   var mix, over, plsG, brD, brW, brSD, brSW, brOn = false, air = null, hushEnd = 0, inten = 0.4;
+  var duckD, duckS, drawn = null, drawTo = 0, tens = 0, meetN = 0, meetAt = -9, lastAt = {};
   var E0 = {}, H = -99, X = -98;
   var D1 = 36.708, D2 = 73.416, D3 = 146.83, D4 = 293.66;
 
@@ -156,6 +158,31 @@
     });
   }
 
+  // The music alone steps aside: to `v` at `t`, back from `t + sec`. Only under the altar cues. A new call replaces the old one.
+  function dip(t, v, down, sec, back) {
+    [duckD, duckS].forEach(function (g) {
+      g.gain.cancelScheduledValues(t);
+      g.gain.setTargetAtTime(v, t, down); g.gain.setTargetAtTime(1, t + sec, back);
+    });
+  }
+  // A blow lands. If a breath was drawn for it (sfx 'draw'), this is what ends the silence, however long the wind-up took.
+  function lands(t, d, w) {
+    if (drawn && drawTo > t) { drawn.gain.cancelScheduledValues(t); drawn.gain.setTargetAtTime(0, t, 0.008); }
+    drawn = null; drawTo = 0;
+    if (cue && cue.lay) dip(t, 1 - (1 - d[0]) * w, 0.004, d[1] * (0.6 + 0.4 * w), d[2]);
+  }
+  var DIP = { hit: [0.5, 0.11, 0.09], parry: [0.55, 0.09, 0.09], clash: [0.6, 0.07, 0.08], clash_s: [0.7, 0.06, 0.08], cut_big: [0.55, 0.11, 0.1], resist: [0.3, 0.13, 0.1], late: [0.45, 0.14, 0.12],
+    unlearned: [0.35, 0.24, 0.2], guard_break: [0.4, 0.2, 0.15], final_blow: [0.12, 0.42, 0.45], posture: [0.1, 0.7, 0.5], thunder: [0.7, 0.2, 0.3] };
+  // One blow, one sound: two callers on the same frame are one event (seconds within which a repeat is dropped).
+  var ONCE = { parry: 0.012, clash: 0.012, draw: 0.3, deathblow: 0.1, final_blow: 0.012, posture: 0.1, guard_break: 0.012, resist: 0.05, unlearned: 0.05, clank: 0.012, wheel_arm: 0.012, swing: 0.012, toll: 1.2 };
+  // Blade on blade climbs D minor pentatonic: a flurry goes up a step a blow, and starts higher the higher the tension.
+  var CLIMB = [0, 3, 5, 7, 10, 12, 15, 17, 19], LEAN = [0, 0, 1, 3];
+  function climb(t, name) {
+    var k = LEAN[tens];
+    if (name === 'clash' || name === 'parry') { meetN = t - meetAt < 0.3 ? Math.min(meetN + 1, 5) : 0; meetAt = t; k = (name === 'clash' ? k : 0) + meetN; }
+    return st(CLIMB[k]);
+  }
+
   // ------------------------------------------------------------------ SFX
   var S = Object.create(null), M = Object.create(null);
   function def(name, bus, trim, crit, fn) { S[name] = fn; M[name] = [bus, trim, crit]; }
@@ -203,12 +230,21 @@
     noise(v, t, 0.06, 0.5, { ft: 'bandpass', f: 1300 * p, q: 1.2, a: 0.006 });
     noise(v, t, 0.11, 0.8, { b: 1, ft: 'lowpass', f: 600 * p, a: 0.01 });
   });
-  def('hit', 1, 0.43, 1, function (v, t, p) {
-    osc(v, 'sine', 120 * p, t + 0.006, 0.22, 0.75, { f1: 45 * p, gt: 0.14, a: 0.008 });
-    osc(v, 'triangle', 620 * p, t, 0.36, 1.15, { f1: 210 * p, gt: 0.32, a: 0.003 });   // the body
-    osc(v, 'triangle', 415 * p, t + 0.012, 0.26, 0.5, { f1: 150 * p, gt: 0.16, a: 0.003 });
+  // { dmg } makes it heavier: lower, longer, more floor under it. Without it, a pitch below 1 says the same thing.
+  def('hit', 1, 0.43, 1, function (v, t, p, o) {
+    var w = o.dmg > 0 ? clamp((o.dmg - 1) / 5, 0, 1) : clamp((1 - p) * 1.6, 0, 1), k = 1 + 0.3 * w;
+    if (o.dmg > 0) p *= 1.06 - 0.34 * w;
+    noise(v, t, 0.009, 1.1, { ft: 'highpass', f: 3600, a: 0.0008 });                          // the edge arriving
+    osc(v, 'sine', 120 * p, t + 0.006, 0.22 + 0.24 * w, 0.75 + 0.6 * w, { f1: 45 * p, gt: 0.14 + 0.08 * w, a: 0.008 });
+    osc(v, 'triangle', 620 * p, t, 0.36, 1.15 * k, { f1: 210 * p, gt: 0.32, a: 0.003 });      // the body
+    osc(v, 'triangle', 415 * p, t + 0.012, 0.26, 0.5 * k, { f1: 150 * p, gt: 0.16, a: 0.003 });
     noise(v, t, 0.17, 1.9, { ft: 'bandpass', f: 1500 * p, f1: 650 * p, q: 0.8, a: 0.003 });    // the bite
-    noise(v, t + 0.035, 0.2, 1, { ft: 'bandpass', f: 700 * p, f1: 350 * p, q: 0.8, a: 0.01 }); // and what gives way after it
+    noise(v, t + 0.035, 0.2 + 0.18 * w, 1 + 0.3 * w, { ft: 'bandpass', f: 700 * p, f1: 350 * p, q: 0.8, a: 0.01 }); // and what gives way after it
+    if (w > 0.3) {                                         // a heavy one goes on into the floor, and the steel sings after it
+      noise(v, t + 0.05, 0.75, 1.1 * w, { b: 1, ft: 'lowpass', f: 330, a: 0.03 });
+      osc(v, 'triangle', 73.42, t + 0.03, 0.6, 0.5 * w, { a: 0.02 });
+      osc(v, 'sine', 1174.66, t + 0.02, 0.9, 0.09 * w, { a: 0.01 }); osc(v, 'sine', 1181, t + 0.02, 0.8, 0.07 * w, { a: 0.01 });
+    }
   });
   def('clang', 2, 0.44, 1, function (v, t, p) { metal(v, t, p, 0.55, 1); });
   def('clash_s', 2, 0.38, 0, function (v, t, p) {        // bind: two strikes, the second shimmering
@@ -304,6 +340,28 @@
     }
     noise(v, t, 0.014, pk * 1.6, { ft: 'highpass', f: 4200, a: 0.001 });
   }
+  // clash: two edges meeting and neither giving. Short, hard and rough where the parry is one clear bar
+  def('clash', 2, 0.56, 1, function (v, t, p) {
+    noise(v, t, 0.01, 1.5, { ft: 'highpass', f: 3000, a: 0.0008 });
+    metal(v, t, 1.1225 * p, 0.42, 1);                      // D and A
+    metal(v, t + 0.018, 1.19 * p, 0.2, 0.4);               // the other blade, a semitone off
+    noise(v, t, 0.09, 1.3, { ft: 'bandpass', f: 2300 * p, f1: 1500 * p, q: 1.4, a: 0.001 });
+    osc(v, 'triangle', 293.66 * p, t, 0.11, 0.7, { f1: 196 * p, gt: 0.08, a: 0.002 });
+    osc(v, 'sine', 165, t, 0.09, 0.6, { f1: 90, gt: 0.06, a: 0.002 });
+  });
+  // the breath before a blow that ends something. The music sinks almost to nothing and stays there until a blow lands, { sec } at most (1.3)
+  def('draw', 2, 0.5, 1, function (v, t, p, o) {
+    var d = clamp(num(o.sec, 1.3), 0.2, 4);
+    noise(v, t, 0.5, 0.75, { ft: 'bandpass', f: 320 * p, f1: 1500 * p, gt: 0.42, q: 0.8, a: 0.4, x: 1 });
+    osc(v, 'sine', 1174.66, t + 0.1, d, 0.035, { a: 0.3, s: Math.max(0, d - 0.6) }); osc(v, 'sine', 1181.5, t + 0.1, d, 0.025, { a: 0.3, s: Math.max(0, d - 0.6) });
+    drawn = v.o; drawTo = t + d + 0.15;
+    if (cue && cue.lay) dip(t, 0.05, 0.05, d, 0.35);
+  });
+  // a blade on its way: loudest { sec } seconds from now, when it arrives
+  def('swing', 1, 0.62, 0, function (v, t, p, o) {
+    var d = clamp(num(o.sec, 0.08), 0.03, 0.4);
+    noise(v, t, d + 0.07, 1.5, { ft: 'bandpass', f: 480 * p, f1: 2900 * p, gt: d, q: 1.4, a: d, x: 1 });
+  });
   def('parry', 2, 0.4, 1, function (v, t, p) {
     blade(v, t, 1174.66 * p, 1.5, 0.55, 5);
     osc(v, 'triangle', 587.33 * p, t, 0.32, 0.4, { a: 0.002 });
@@ -317,12 +375,12 @@
     osc(v, 'sine', 1244.5 * p, t, 0.9, 0.16, { f1: 1396.9 * p, a: 0.1, s: 0.5, d: g });
     blade(v, t, 880 * p, 0.35, 0.3, 2);
   });
-  def('cut_big', 2, 0.42, 1, function (v, t, p) {
-    noise(v, t, 0.2, 2.2, { ft: 'bandpass', f: 500 * p, f1: 5200 * p, gt: 0.11, q: 1.1, a: 0.06, x: 1 });
-    noise(v, t + 0.07, 0.5, 0.9, { ft: 'bandpass', f: 5200 * p, f1: 700 * p, gt: 0.4, q: 0.9 });
-    metal(v, t + 0.07, 1.35 * p, 0.4, 0.5, 0.8);
-    osc(v, 'sine', 130 * p, t + 0.07, 0.35, 1, { f1: 40 * p, gt: 0.2, a: 0.003 });
-    osc(v, 'triangle', 220 * p, t + 0.07, 0.16, 0.45, { f1: 80 * p, gt: 0.12, a: 0.003 });
+  def('cut_big', 2, 0.42, 1, function (v, t, p) {          // it is through him already: the blow first, the air closing after it
+    noise(v, t, 0.012, 1.4, { ft: 'highpass', f: 3200, a: 0.0008 });
+    noise(v, t, 0.5, 1.5, { ft: 'bandpass', f: 5200 * p, f1: 600 * p, gt: 0.36, q: 0.9, a: 0.002 });
+    metal(v, t, 1.35 * p, 0.4, 0.5, 0.8);
+    osc(v, 'sine', 130 * p, t, 0.4, 1.1, { f1: 40 * p, gt: 0.2, a: 0.003 });
+    osc(v, 'triangle', 220 * p, t, 0.2, 0.55, { f1: 80 * p, gt: 0.12, a: 0.003 });
   });
   def('dash', 1, 0.42, 0, function (v, t, p) {
     noise(v, t, 0.2, 1.7, { ft: 'bandpass', f: 700 * p, f1: 2600 * p, gt: 0.08, q: 1.1, a: 0.012 });
@@ -413,8 +471,8 @@
   def('give_back', 2, 0.28, 1, function (v, t, p) {
     paper(v, t, 0.16, 1.7, 4600 * p, 2400 * p);
     brass(v, t + 0.06, 146.83 * p, 220 * p, 0.45, 0.45);
-    blade(v, t + 0.2, 880 * p, 0.7, 0.4, 3);
-    osc(v, 'sine', 120 * p, t + 0.2, 0.14, 0.9, { f1: 60 * p, gt: 0.1 });
+    blade(v, t + 0.3, 880 * p, 0.7, 0.4, 3);          // it is back in your hand
+    osc(v, 'sine', 120 * p, t + 0.3, 0.14, 0.9, { f1: 60 * p, gt: 0.1 });
   });
   def('screen_cut', 2, 0.55, 1, function (v, t, p) {       // the whole mix is what gets cut, this sound included
     noise(v, t, 0.16, 2, { ft: 'bandpass', f: 900 * p, f1: 9000 * p, gt: 0.1, q: 0.9, a: 0.03, x: 1 });
@@ -459,6 +517,10 @@
     osc(v, 'sine', 110 * p, t, 1.1, 1.1, { f1: 36.7 * p, gt: 0.22, a: 0.002 });
     osc(v, 'triangle', 311.13 * p, t, 1.8, 0.16, { a: 0.004 });   // the flat second, dying inside it
   });
+  def('bell_far', 3, 0.2, 0, function (v, t, p) {          // the same bell when it only swings: no blow in it, half its partials, gone in 2 s
+    great(v, t, 146.83 * p, 2.4, 0.5, 5);
+    noise(v, t, 0.06, 0.4, { ft: 'bandpass', f: 900 * p, q: 0.8, a: 0.004 });
+  });
   def('tick_low', 1, 0.42, 0, function (v, t, p) {         // the count drops by one: an escapement the size of a door
     osc(v, 'sine', 146.83 * p, t, 0.13, 0.9, { f1: 73.4 * p, gt: 0.05, a: 0.001 });
     osc(v, 'triangle', 440 * p, t, 0.05, 0.4, { a: 0.001 });
@@ -475,25 +537,26 @@
     }
     noise(v, t, 0.02, pk * 1.4, { ft: 'bandpass', f: 2400, q: 0.8, a: 0.001 });
   }
-  def('clank', 2, 0.42, 1, function (v, t, p) {            // the wheel turns one blade: drag, drop, settle
-    noise(v, t, 0.1, 0.8, { ft: 'bandpass', f: 520 * p, f1: 900 * p, gt: 0.09, q: 5, a: 0.05, d: trem(v, t, 47, 0.14, 0.45) });
-    iron(v, t + 0.09, 196 * p, 0.62, 0.62, 6);
-    osc(v, 'sine', 105 * p, t + 0.09, 0.3, 1, { f1: 44 * p, gt: 0.13, a: 0.002 });
-    noise(v, t + 0.09, 0.12, 0.8, { ft: 'lowpass', f: 700 * p });
-    iron(v, t + 0.235, 233 * p, 0.2, 0.22, 4);
+  def('clank', 2, 0.42, 1, function (v, t, p) {            // the wheel turns one blade: it drops on the frame it is called, drags, settles
+    iron(v, t, 196 * p, 0.62, 0.62, 6);
+    osc(v, 'sine', 105 * p, t, 0.3, 1, { f1: 44 * p, gt: 0.13, a: 0.002 });
+    noise(v, t, 0.12, 0.8, { ft: 'lowpass', f: 700 * p });
+    noise(v, t + 0.05, 0.1, 0.6, { ft: 'bandpass', f: 900 * p, f1: 520 * p, gt: 0.09, q: 5, a: 0.02, d: trem(v, t + 0.05, 47, 0.14, 0.45) });
+    iron(v, t + 0.145, 233 * p, 0.2, 0.22, 4);
   });
-  def('wheel_arm', 2, 0.36, 1, function (v, t, p) {        // a blade runs home into its socket, and stays
-    noise(v, t, 0.2, 1.3, { ft: 'bandpass', f: 1500 * p, f1: 5200 * p, gt: 0.18, q: 3, a: 0.13, x: 1 });
-    iron(v, t + 0.19, 262 * p, 0.3, 0.6, 5);
-    osc(v, 'sine', 130 * p, t + 0.19, 0.2, 1, { f1: 55 * p, gt: 0.09, a: 0.002 });
-    blade(v, t + 0.2, 880 * p, 1.1, 0.26, 3);
+  def('wheel_arm', 2, 0.36, 1, function (v, t, p) {        // a blade runs home into its socket, and stays. The flight before it is a whoosh of its own
+    iron(v, t, 262 * p, 0.3, 0.6, 5);
+    osc(v, 'sine', 130 * p, t, 0.2, 1, { f1: 55 * p, gt: 0.09, a: 0.002 });
+    noise(v, t, 0.07, 0.9, { ft: 'bandpass', f: 5200 * p, f1: 1500 * p, gt: 0.06, q: 2, a: 0.001 });
+    blade(v, t + 0.01, 880 * p, 1.1, 0.26, 3);
   });
-  def('resist', 1, 0.6, 1, function (v, t, p) {            // the blow he has learned: all weight, no ring, no reverb
-    osc(v, 'sine', 150 * p, t, 0.12, 1, { f1: 62 * p, gt: 0.06, a: 0.002 });
-    osc(v, 'triangle', 233 * p, t, 0.07, 0.6, { f1: 170 * p, gt: 0.05, a: 0.002 });
-    osc(v, 'square', 415 * p, t, 0.045, 0.16, { a: 0.001 }); osc(v, 'square', 587 * p, t, 0.03, 0.12, { a: 0.001 });
-    noise(v, t, 0.06, 1.3, { ft: 'bandpass', f: 620 * p, q: 1.6, a: 0.001 });
-    noise(v, t + 0.05, 0.14, 0.4, { b: 1, ft: 'lowpass', f: 420 * p, a: 0.01 });
+  def('resist', 1, 0.72, 1, function (v, t, p) {           // the blow he has learned: a slammed door. All weight, no ring, no reverb
+    osc(v, 'sine', 150 * p, t, 0.16, 1.1, { f1: 58 * p, gt: 0.08, a: 0.002 });
+    osc(v, 'triangle', 311 * p, t, 0.1, 1.1, { f1: 185 * p, gt: 0.07, a: 0.0015 });
+    osc(v, 'square', 415 * p, t, 0.07, 0.42, { a: 0.001 }); osc(v, 'square', 587 * p, t, 0.05, 0.3, { a: 0.001 });
+    noise(v, t, 0.075, 2.6, { ft: 'bandpass', f: 720 * p, q: 1.1, a: 0.001 });
+    noise(v, t, 0.03, 1.5, { ft: 'bandpass', f: 2100 * p, q: 1.2, a: 0.0008 });
+    noise(v, t + 0.05, 0.16, 0.5, { b: 1, ft: 'lowpass', f: 420 * p, a: 0.01 });
   });
   def('unlearned', 2, 0.38, 1, function (v, t, p) {        // the one he never saw: through the plate, and the air lights up
     var k, f = [587.33, 880, 1174.66, 1760, 2349.3];
@@ -574,11 +637,11 @@
   def('eye', 2, 0.25, 1, function (v, t, p) {              // a lid, wet; then attention, which has a pitch; then it stops
     noise(v, t, 0.05, 0.8, { ft: 'bandpass', f: 1100 * p, f1: 420 * p, gt: 0.045, q: 4, a: 0.008 });
     noise(v, t + 0.07, 0.04, 0.6, { ft: 'bandpass', f: 700 * p, f1: 1700 * p, gt: 0.035, q: 5, a: 0.008 });
-    osc(v, 'sine', 77.78 * p, t, 1.16, 0.9, { a: 1.05, x: 1 }); osc(v, 'triangle', 155.56 * p, t, 1.16, 0.6, { a: 1.05, x: 1, f1: 146.83 * p });
-    osc(v, 'triangle', 146.83 * p, t, 1.16, 0.6, { a: 1.05, x: 1 });
-    osc(v, 'sine', 1174.66 * p, t + 0.1, 1.06, 0.3, { a: 0.95, x: 1, f1: 1244.5 * p }); osc(v, 'sine', 1318.5 * p, t + 0.1, 1.06, 0.24, { a: 0.95, x: 1, f1: 1244.5 * p });
-    osc(v, 'sine', 2489 * p, t + 1.12, 1.3, 0.09, { a: 0.01 }); osc(v, 'sine', 2502 * p, t + 1.12, 1.2, 0.07, { a: 0.01 });
-    osc(v, 'sine', 65 * p, t + 1.12, 0.35, 0.9, { f1: 38 * p, gt: 0.2, a: 0.003 });
+    osc(v, 'sine', 77.78 * p, t, 0.79, 0.9, { a: 0.7, x: 1 }); osc(v, 'triangle', 155.56 * p, t, 0.79, 0.6, { a: 0.7, x: 1, f1: 146.83 * p });
+    osc(v, 'triangle', 146.83 * p, t, 0.79, 0.6, { a: 0.7, x: 1 });
+    osc(v, 'sine', 1174.66 * p, t + 0.1, 0.69, 0.3, { a: 0.6, x: 1, f1: 1244.5 * p }); osc(v, 'sine', 1318.5 * p, t + 0.1, 0.69, 0.24, { a: 0.6, x: 1, f1: 1244.5 * p });
+    osc(v, 'sine', 2489 * p, t + 0.75, 1.3, 0.09, { a: 0.01 }); osc(v, 'sine', 2502 * p, t + 0.75, 1.2, 0.07, { a: 0.01 });
+    osc(v, 'sine', 65 * p, t + 0.75, 0.35, 0.9, { f1: 38 * p, gt: 0.2, a: 0.003 });
   });
   M.type = [0, 1, 0];
   M.silence = [0, 1, 0];                                   // sfx('silence', { sec: 0.6 }): not a sound, the absence of all of them
@@ -607,6 +670,10 @@
     if (name === 'silence') { hush(t, clamp(num(opts.sec, 0.5), 0.05, 6), 0.03); return; }
     if (name === 'type') { typeBlip(t, p, vol); return; }
     if (live >= (m[2] ? MAXV + 12 : MAXV)) return;
+    if (ONCE[name]) { if (t - num(lastAt[name], -9) < ONCE[name]) return; lastAt[name] = t; }
+    if (name === 'clash' || name === 'parry' || tens && (name === 'clash_s' || name === 'clash_g')) p *= climb(t, name);
+    if (DIP[name]) lands(t, DIP[name], name === 'hit' && opts.dmg > 0 ? clamp(0.4 + opts.dmg * 0.12, 0.5, 1) : Math.min(1, vol));
+    if (name === 'hit' && opts.dmg > 0) vol *= clamp(0.72 + opts.dmg * 0.085, 0.8, 1.25);
     v = voice(B[m[0]], vol * m[1]);
     try { S[name](v, t, p, opts); } catch (e) { if (!v.s && v.n) vDone(v); oops(e); }
   }
@@ -1407,12 +1474,13 @@
     comp.connect(roof); roof.connect(ctx.destination);
     master = gainNode(muted ? 0 : MASTER, comp);
     mix = gainNode(1, master); over = gainNode(1, master);
-    sfxBus = gainNode(1, mix); musBus = gainNode(0.55, mix);
+    sfxBus = gainNode(1, mix); duckD = gainNode(1, mix); musBus = gainNode(0.55, duckD);
     brD = gainNode(1, musBus); brW = gainNode(0, musBus); plsG = gainNode(0.6, musBus);
     musLP = biq('lowpass', 18000, 0.5, brD);
     musLP.connect(biq('lowpass', 380, 0.5, brW));
     revIn = gainNode(1);
-    brSD = gainNode(1, revIn); brSW = gainNode(0, revIn);
+    duckS = gainNode(1, revIn);
+    brSD = gainNode(1, duckS); brSW = gainNode(0, duckS);
     musSendLP = biq('lowpass', 18000, 0.5, brSD);
     musSendLP.connect(biq('lowpass', 500, 0.5, brSW));
     pre = ctx.createDelay(0.1); pre.delayTime.value = 0.022;
@@ -1463,7 +1531,7 @@
   function music(name, fade) {
     if (name === undefined || name === '') name = null;
     if (name !== null && !CUES[name]) return;
-    if (brOn && (!name || name.indexOf('altar'))) breath(false);   // a scene that left mid-breath
+    if (!name || name.indexOf('altar')) { tens = 0; if (brOn) breath(false); }   // a scene that left mid-breath
     if (!ready) { want = name; return; }
     if ((cue ? cue.name : null) === name) return;
     var t = now(), c, old = cue;
@@ -1540,6 +1608,7 @@
     t = now() + 0.005 + clamp(num(wait, 0.9), 0, 4);
     cue.toll(n, was, t);
     if (n || muted || held) return;
+    lastAt.toll = t;                                       // whoever asks for sfx('toll') on this frame, or on that one, has it already
     v = voice(B[M.toll[0]], M.toll[1]);
     try { S.toll(v, t, 1, E0); } catch (e) { if (!v.s && v.n) vDone(v); oops(e); }
   }
@@ -1548,6 +1617,7 @@
     if (n === stk) return;
     stk = n; if (ready && cue && cue.stake) cue.stake(n);
   }
+  function tension(n) { tens = clamp(Math.round(num(n, 0)), 0, 3); }   // clashes start higher the more there is. 0 when the altar cues end
   function oops(e) { try { if (A.onerror) A.onerror(e); } catch (x) {} }   // dev hook; audio never throws into the game
   function safe(f) { return function (a, b) { try { return f(a, b); } catch (e) { oops(e); } }; }
 
@@ -1558,15 +1628,16 @@
     setMuted: safe(setMuted),
     suspend: safe(suspend),
     resume: safe(resume),
-    sfx: safe(sfx),            // (name, opts?)  opts: { vol, pitch }; boon / rival_draft also take { n: 1..3 } or { rarity }
+    sfx: safe(sfx),            // (name, opts?)  opts: { vol, pitch }; hit takes { dmg }; draw, swing and silence take { sec }; boon / rival_draft also take { n: 1..3 } or { rarity }
     music: safe(music),        // (name|null, fadeSec = 1)
     heartbeat: safe(heartbeat),// (bpm|0)
     intensity: safe(intensity),// (0..1, default 0.4)  layers of the altar cues; keeps its value across cues
     breath: safe(breath),      // (on)  the held breath
     tollCount: safe(tollCount),// (3|2|1|0, wait = 0.9)  altar5: sheds the room and adds a layer per step; 0 = silence, then the bell after `wait` s
     stake: safe(stake),        // (1|2|3)  altar6: how drunk the waltz is. Both dials return to their first value when their cue ends
+    tension: safe(tension),    // (0..3)  the bind so far: how high the next clash starts
     resolve: safe(resolve),    // ()  altar4: leave for the D major coda at the next barline and stay there
-    _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm, x: inten, breath: brOn, toll: toll, stake: stk }; }
+    _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm, x: inten, breath: brOn, toll: toll, stake: stk, tension: tens }; }
   };
   // ------------------------------------------------------------------ extension point for src/audio/rooms.js
   // intensity is sticky: a cue started later opens at the last value set. A cue listens by setting c.lvl(x, t).
