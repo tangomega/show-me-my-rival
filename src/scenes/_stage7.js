@@ -25,7 +25,7 @@
   var ALT = {
     dash: ['tell_F', 2, 4], leap: ['tell_S', 0, 2], air: ['tell_S', 2, 3], fall: ['strike', 0, 1], spin: ['strike', 1, 4], parry: ['guard', 1, 3],
     slash2: ['strike', 0, 4], thrust: ['feint', 3, 5], land: ['tell_F', 0, 1], launch: ['hit', 1, 2], tumble: ['stagger', 2, 4],
-    kneel: ['stagger', 3, 5], rise: ['clash', 2, 3], bow: ['taunt2', 0, 2], lock: ['clash', 0, 0], skid: ['hit', 1, 2], sheathe: ['tell_F', 0, 3], iai: ['strike', 3, 4],
+    swept: ['guard', 1, 2], twisted: ['hit', 1, 2], sway: ['hit', 1, 2], sinking: ['clash', 0, 0], low: ['strike', 0, 3], kneel: ['stagger', 3, 5], rise: ['clash', 2, 3], bow: ['taunt2', 0, 2], lock: ['clash', 0, 0], skid: ['hit', 1, 2], sheathe: ['tell_F', 0, 3], iai: ['strike', 3, 4],
     unmask: ['stagger', 0, 5]
   };
   var WANT = { S: 72, G: 62, F: 84 };
@@ -50,18 +50,22 @@
   function eOut(p) { p = 1 - p; return 1 - p * p * p; }
   function eIO(p) { return p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p); }
   function eJerk(p) { var k = Math.min(2, Math.floor(p * 3)), f = Math.min(1, (p * 3 - k) * 2.6); return p >= 1 ? 1 : (k + f + Math.sin(f * PI) * 0.12) / 3; }        // pulled, and pulled, and pulled
+  function eHop(p) { return p + Math.sin(p * 2 * PI) * 0.045; }          // sideways in a leap: a little quicker off the floor and into it than at the top
+  // how much of a leap's height there is at p: up in 45 percent of the time, slower and slower; 12 percent hung there; then it drops
+  function arch(p) { if (p < 0.45) { p = 1 - p / 0.45; return 1 - p * p; } if (p < 0.57) return 1; p = (p - 0.57) / 0.43; return p >= 1 ? 0 : 1 - p * p; }
+  function beat3(k, t) { return t * (k % 3 === 2 ? 1.6 : 0.76); }          // blows in a row: short, short, long
   function eDash(p) { return p < 0.3 ? p * p * 2.2 : 1 - Math.pow((1 - p) / 0.7, 2.4) * 0.802; }     // a coil, then all of it at once
 
   // ------------------------------------------------------------------ actors
   function actor(who, x, flip) {
     return { who: who, mask: null, x: x, y: 0, flip: !!flip, anim: 'idle', clip: 'idle', def: null, t: 0, f0: 0, f1: 0, seg: 0, rate: 1, pre: 0,
       white: 0, hidden: false, alpha: 1, tint: 0, trail: 0, tcol: 17, gAcc: 0, land: '', next: '', nextT: 0, stance: null, vx: 0, px: x, airborne: false,
-      mx0: 0, mx1: 0, mt: 0, md: 0, me: eLin, my0: 0, my1: 0, mh: 0, yt: 0, yd: 0, ye: eLin, skid: 0, dAcc: 0, free: false, down: false, hurt: 0, drift: 0, sink: false, str: 0, pale: 0,
+      mx0: 0, mx1: 0, mt: 0, md: 0, me: eLin, my0: 0, my1: 0, mh: 0, yt: 0, yd: 0, ye: eLin, skid: 0, dAcc: 0, free: false, down: false, hurt: 0, drift: 0, sink: false, str: 0, pale: 0, getup: false, haste: 1, after: 1, glide: false,
       opt: { flip: false, mask: undefined, white: false, alpha: 1 } };
   }
   function resolve(a, name) {
     var d = R.Art.anim(a.who, name), m;
-    a.next = ''; a.anim = name; a.clip = name; a.def = d; a.f0 = 0; a.pre = 0; a.rate = 1; a.t = 0; a.seg = 0;
+    a.next = ''; a.anim = name; a.clip = name; a.def = d; a.f0 = 0; a.pre = 0; a.rate = 1; a.haste = 1; a.t = 0; a.seg = 0;
     if (!d) {
       m = ALT[name] || ['idle', 0, 0];
       a.clip = m[0]; a.def = R.Art.anim(a.who, m[0]) || R.Art.anim('player', 'idle');
@@ -80,7 +84,7 @@
     play0(a, name, sec, from, to);
   }
   function play0(a, name, sec, from, to) {
-    resolve(a, name);
+    resolve(a, name); if (name !== 'launch' && name !== 'tumble') a.getup = false;
     if (from !== undefined && a.clip === name) { a.f0 = clamp(from, 0, a.def.n - 1); a.f1 = to === undefined ? a.def.n - 1 : clamp(to, 0, a.def.n - 1); }
     if (sec > 0) a.seg = sec;
     else if (from !== undefined && a.clip === name) a.seg = 0.07 * (a.f1 - a.f0 + 1);
@@ -118,7 +122,7 @@
   }
   // leave the floor: an arc of height h that comes down on x (or on height y1)
   function hop(a, x, h, sec, y1) {
-    go(a, x, sec, eLin);
+    go(a, x, sec, eHop);
     a.my0 = a.y; a.my1 = y1 || 0; a.mh = h; a.yt = 0; a.yd = sec; a.ye = eLin; a.airborne = true;
   }
   function lift(a, y, sec, ease) { a.my0 = a.y; a.my1 = y; a.mh = 0; a.yt = 0; a.yd = sec; a.ye = ease || eOut; a.airborne = true; }
@@ -340,14 +344,15 @@
     // ---------------------------------------------------------------- update
     function step(a, dt) {
       var p, k, sp;
-      a.t += (breathing && !arena ? Math.max(dt, rtick * 0.5) : dt) * 1000 * (a.pre > 0 && a.t < a.pre ? a.rate : 1);
+      a.t += (breathing && !arena ? Math.max(dt, rtick * 0.5) : dt) * 1000 * (a.pre > 0 && a.t < a.pre ? a.rate : a.haste);
+      if (a.getup && a.clip === 'tumble' && a.y === 0 && a.t >= (a.seg > 0 ? a.seg * 1000 : a.def.total)) { face(a); play0(a, 'rise'); a.haste = a.after; }
       if (a.next) { a.nextT -= dt; if (a.nextT <= 0.001) play0(a, a.next); }
       if (a.white > 0) a.white -= dt * 1000;
       if (a.hurt > 0) a.hurt -= dt;
       if (a.mt < a.md) { a.mt += dt; p = a.mt >= a.md ? 1 : a.mt / a.md; a.x = a.mx0 + (a.mx1 - a.mx0) * a.me(p); }
       if (a.yt < a.yd) {
         a.yt += dt; p = a.yt >= a.yd ? 1 : a.yt / a.yd; k = a.ye(p);
-        a.y = a.my0 + (a.my1 - a.my0) * k - 4 * a.mh * p * (1 - p);
+        a.y = a.my0 + (a.my1 - a.my0) * k - (a.mh ? a.mh * arch(p) : 0);
         if (p === 1 && a.my1 === 0 && a.airborne) {
           a.airborne = false; a.y = 0; if (hd && R.Art.hit7) R.Art.hit7.land(a);
           puff(a.x - 7, -40, true); puff(a.x + 7, 40, true);
@@ -371,11 +376,12 @@
     function loose(a) { return !a.hidden && !a.down && a.y > -20 && !(a.yt < a.yd) && !(a.mt < a.md && Math.abs(a.mx1 - a.x) > 9) && (a.clip === 'idle' || a.clip.slice(0, 5) === 'tell_'); }
     function prowl(rdt) {
       var d, a, k;
+      V.glide = breathing && !!V.def.hd;                       // while you choose he slides, exactly (ART7.md, the wrongness). In a fight he has feet, and so have you, always
       if (st.long || st.still || st.scene || (!breathing && st.busy) || st.anchor !== null) { pw.wait = breathing ? 0 : 0.2; pw.u = 1; pw.n = 0; return; }
       if (breathing && P.y === 0 && !P.hidden && (P.clip === 'land' || P.clip === 'rise')) play(P, 'idle');
       if (pw.u < 1) {
         pw.u = Math.min(1, pw.u + rdt * 3.2); k = eIO(pw.u); d = pw.u === 1 ? 0 : -Math.round(Math.sin(pw.u * PI) * 2.6);
-        if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = V.def.hd ? 0 : d;      // he slides, exactly (ART7.md, the wrongness)
+        if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = P.def.hd ? 0 : d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = V.def.hd ? 0 : d;
         if (pw.p1 !== pw.p0) P.x = P.px = pw.p0 + (pw.p1 - pw.p0) * k; if (pw.v1 !== pw.v0) V.x = V.px = pw.v0 + (pw.v1 - pw.v0) * (V.def.hd ? pw.u : k);
         if (pw.u === 1) { a = pw.n & 1 ? P : V; if (loose(a) && a.y === 0) puff(a.x + (a.flip ? 6 : -6), 0, false); }
         return;
@@ -766,7 +772,7 @@
       if (c.broke) { burst('shard', L.x - d * 8, y, 12, d > 0 ? -0.4 : PI + 0.4, 1.8, 1.2); ring(L.x, y, 26, 1, 0.2, 28, 5); sfx('guard_break'); if (how === 'skid') how = 'break'; }
       kx_ *= 0.75 + pw * 0.3; room = d > 0 ? WR - L.x : L.x - WL; if (room < 90) kx_ *= Math.max(0.3, room / 90);
       if (c.fatal && how !== 'slam') how = 'drop';
-      halt(L); L.trail = 0.2;
+      halt(L); L.trail = 0.2; L.getup = !c.fatal && !arena && !!L.def.hd; L.after = 1;
       if (how === 'skid') { play(L, 'hit', 0.34, 1, 2); go(L, L.x + d * kx_, 0.36, eOut); L.skid = 0.4; }
       else if (how === 'break') { play(L, 'stagger'); go(L, L.x + d * kx_, 0.42, eOut); L.skid = 0.4; }
       else if (how === 'launch') { play(L, 'launch', 0.3); hop(L, L.x + d * kx_, h || 24, 0.36); L.land = 'tumble'; }
@@ -786,7 +792,7 @@
       if (c.fatal) return;
       if (!c.quick) {
         if (W1.y === 0) face(W1);
-        if (L.y === 0 && !c.broke) { face(L); play(L, L.down ? 'rise' : 'land', 0.12); }
+        if (L.y === 0 && !c.broke) { if (!L.getup || !L.down) { face(L); play(L, L.down ? 'rise' : 'land', 0.12); } }      // who lies there finishes his fall and gets up in his own way (step)
       }
     }
     function dashTo(a, x, t, e) { play(a, 'dash', 0); a.trail = t + 0.06; face(a, x); go(a, x, t, e || eDash); sfx('dash', 1, 0.8); }
@@ -1213,9 +1219,9 @@
     add('S', 'three', '1', 'x', 'h', 0, 120, function* (c, A, L, d) {           // two he slips, the third he does not
       var k;
       for (k = 0; k < 2; k++) {
-        cut(A, k ? 'slash2' : 'strike', 0.11); A.trail = 0.12; go(A, L.x - d * 40, 0.12, eIn); yield 0.08; play(L, 'dash'); L.trail = 0.16; hop(L, L.x + d * 24, 6, 0.16); yield 0.03; arc(A, k, 26, 0); yield 0.1;
+        cut(A, k ? 'slash2' : 'strike', 0.11); A.trail = 0.12; go(A, L.x - d * 40, 0.12, eIn); yield 0.08; play(L, 'sway', 0.2, k * 2, k * 2 + 1); L.trail = 0.1; go(L, L.x + d * 24, 0.15, eOut); yield 0.03; arc(A, k, 26, 0); yield k ? 0.13 : 0.08;
       }
-      dashTo(L, A.x + d * 32, 0.12, eIn); yield 0.05; cut(A, 'strike', 0.07); go(A, A.x + d * 5, 0.07); yield 0.07; arc(A, 0, 32, 1); blow(c, 'launch', 48, 18); yield* settle(c, 0.36);
+      dashTo(L, A.x + d * 32, 0.12, eIn); play(L, 'dash', 0.13, 0, 1); yield 0.05; cut(A, 'strike', 0.07); go(A, A.x + d * 5, 0.07); yield 0.07; arc(A, 0, 32, 1); blow(c, 'launch', 48, 18); yield* settle(c, 0.36);
     });
     add('S', 'bait', '1236', 'x', 'q', 0, 120, function* (c, A, L, d) {          // a step out of reach, and all the way back in
       play(A, 'dash', 0.1); A.trail = 0.1; hop(A, A.x - d * 26, 9, 0.17); play(L, 'feint', 0.24, 1, 5); L.trail = 0.18; go(L, A.x + d * 16, 0.19, eIn); yield 0.19;
@@ -1231,7 +1237,7 @@
       var k, s = 1;
       play(L, 'feint', 0.2, 0, 4); go(L, L.x - d * 14, 0.14); vanish(A); darkT = 0.7; yield 0.15;
       for (k = 0; k < 3; k++) {
-        s = -s; line(L.x - s * 120, -44 + k * 9, L.x + s * 120, -14 + k * 5, 3, 0.13); sfx('whoosh_s', 1 + k * 0.12); play(L, 'hit', 0.1, 1, 2); L.flip = s < 0; go(L, L.x + s * 7, 0.09); spark(L.x, -24, 4, s > 0 ? 0 : PI, 0.8, 200); hold(0.02); yield 0.09;
+        s = -s; line(L.x - s * 120, -44 + k * 9, L.x + s * 120, -14 + k * 5, 3, 0.13); sfx('whoosh_s', 1 + k * 0.12); play(L, 'hit', 0.1, 1, 2); L.flip = s < 0; go(L, L.x + s * 7, 0.09); spark(L.x, -24, 4, s > 0 ? 0 : PI, 0.8, 200); hold(0.02); yield beat3(k, 0.09);
       }
       darkT = 0; A.x = A.px = L.x - s * 110; A.hidden = false; cut(A, 'strike', 0.1); face(A); A.trail = 0.16; go(A, L.x - s * HIT, 0.1, eIn); yield 0.1; arc(A, 0, 36, 1); blow(c, 'launch', 46, 22, s); yield* settle(c, 0.34);
     });
@@ -1300,7 +1306,7 @@
     add('G', 'blind', '3', 'p', '', 0, 300, function* (c, A, L, d) {           // left, right, then a thrust into nothing
       var k, s = -d;
       play(L, 'strike', 0.16, 0, 1); vanish(L); darkT = 0.7; play(A, 'guard', 0.14, 0, 1); yield 0.14;
-      for (k = 0; k < 3; k++) { s = -s; A.flip = s < 0; line(A.x + s * 110, -40 + k * 6, A.x + s * 14, -28, 3, 0.1, 31); play(A, 'parry', 0.1); spark(A.x + s * 18, -30, 8, s > 0 ? PI : 0, 1.8, 220); ring(A.x + s * 18, -30, 18, 1, 0.18, 23, 3); sfx('parry', 1, 0.8); go(A, A.x - s * 5, 0.08); hold(0.025); yield 0.1; }
+      for (k = 0; k < 3; k++) { s = -s; A.flip = s < 0; line(A.x + s * 110, -40 + k * 6, A.x + s * 14, -28, 3, 0.1, 31); play(A, 'parry', 0.1); spark(A.x + s * 18, -30, 8, s > 0 ? PI : 0, 1.8, 220); ring(A.x + s * 18, -30, 18, 1, 0.18, 23, 3); sfx('parry', 1, 0.8); go(A, A.x - s * 5, 0.08); hold(0.025); yield beat3(k, 0.1); }
       s = -s; A.flip = s < 0; cut(A, 'thrust', 0.08); go(A, A.x + s * 16, 0.08); L.x = L.px = A.x + s * 52; yield 0.08;
       L.hidden = false; darkT = 0; line(A.x, bl(A), A.x + s * 60, bl(A) - 1, 3, 0.14); blow(c, 'launch', 40, 16, s); yield* settle(c, 0.34);
     });
@@ -1349,7 +1355,7 @@
       brace(L, 0.12); play(A, 'tell_F', 0.06, 2, 3); yield 0.05;
       for (k = 0; k < 3; k++) {
         A.flip = s < 0; cut(A, k & 1 ? 'strike' : 'slash2', 0.06); A.trail = 0.14; go(A, L.x + s * 46, 0.13, eOut); yield 0.06;
-        if (k < 2) { line(L.x - s * 34, -16 - k * 16, L.x + s * 34, -34 + k * 14, 3, 0.12); spark(L.x, -27, 7, s > 0 ? 0 : PI, 1, 230); L.white = 25; play(L, 'guard', 0.1, 1, 2); go(L, L.x + s * 4, 0.06); sfx('clash_s', 1 + k * 0.2, 0.7); hold(0.02); yield 0.09; }
+        if (k < 2) { line(L.x - s * 34, -16 - k * 16, L.x + s * 34, -34 + k * 14, 3, 0.12); spark(L.x, -27, 7, s > 0 ? 0 : PI, 1, 230); L.white = 25; play(L, k ? 'twisted' : 'swept'); go(L, L.x + s * (k ? 7 : 4), k ? 0.1 : 0.06, eOut); if (k) { L.skid = 0.12; puff(L.x - s * 8, s * 40, false); } sfx('clash_s', 1 + k * 0.2, 0.7); hold(k ? 0.05 : 0.03); yield k ? 0.1 : 0.067; }      // the guard goes; then the foot; then he
         s = -s;
       }
       s = -s; line(L.x - s * 60, -26, L.x + s * 60, -24, 5, 0.16); blow(c, 'launch', 34, 24, arena ? s : -s); A.skid = 0.2; yield 0.14; face(A); yield* settle(c, 0.2);
@@ -1365,7 +1371,7 @@
     add('F', 'many', '3', 'x', 'h', 0, 300, function* (c, A, L, d) {           // four of him. The fifth is real
       var k, s = 1;
       brace(L); play(A, 'tell_F', 0.1, 1, 3); yield 0.08; vanish(A); darkT = 0.5; pose(A, 'dash', 1); if (!R.Art.anim(A.who, 'dash')) pose(A, 'tell_F', 3);
-      for (k = 0; k < 4; k++) { s = -s; A.x = A.px = L.x + s * (62 - k * 4); A.flip = s > 0; ghost(A, k & 1 ? 30 : 29, 0.28, -s * 200); sfx('whoosh_f', 1 + k * 0.1, 0.5); L.flip = s < 0; yield 0.075; }
+      for (k = 0; k < 4; k++) { s = -s; A.x = A.px = L.x + s * (62 - k * 4); A.flip = s > 0; ghost(A, k & 1 ? 30 : 29, 0.28, -s * 200); sfx('whoosh_f', 1 + k * 0.1, 0.5); L.flip = s < 0; yield beat3(k, 0.075); }
       A.x = A.px = L.x + s * 50; A.flip = s > 0; A.hidden = false; darkT = 0; L.flip = s > 0; cut(A, 'thrust', 0.07); A.trail = 0.1; go(A, L.x + s * 25, 0.07, eIn); yield 0.07; line(A.x + s * 30, bl(A), L.x - s * 34, bl(A), 3, 0.14, 30); blow(c, 'launch', 46, 16, -s); yield* settle(c, 0.34);
     });
     add('F', 'reflection', '4', 'x', '', 0, 300, function* (c, A, L, d) {      // down into the water, up out of the other's shadow
@@ -1386,14 +1392,14 @@
     add('SS', 'lock', '12357', 'x', 'h', 0, 220, function* (c, A, L, d) {        // blade on blade, and neither will give
       var k, m;
       yield* meet(c, 0.17); tink(c, 16, 1.2); fire(c); play(P, 'lock'); play(V, 'lock'); cam.zf = 1.9; yield 0.04;
-      for (k = 0; k < 4; k++) { m = (k & 1 ? 1 : -1) * (7 + k * 2); go(P, P.x + m, 0.08, eIO); go(V, V.x + m, 0.08, eIO); spark((P.x + V.x) / 2, -31, 4, m > 0 ? -0.9 : PI + 0.9, 0.9, 200); if (k & 1) sfx('clash_s', 0.7 + k * 0.1, 0.5); yield 0.085; }
+      for (k = 0; k < 4; k++) { m = (k & 1 ? 1 : -1) * (7 + k * 2); go(P, P.x + m, beat3(k, 0.08), eIO); go(V, V.x + m, beat3(k, 0.08), eIO); spark((P.x + V.x) / 2, -31, 4, m > 0 ? -0.9 : PI + 0.9, 0.9, 200); if (k & 1) sfx('clash_s', 0.7 + k * 0.1, 0.5); yield beat3(k, 0.085); }
       cam.zf = 0; tink(c, 14, 1); apart(c, 34, 0.36); yield 0.3;
     });
     add('SS', 'storm', '1236', 'x', 'h', 0, 220, function* (c, A, L, d) {       // five in a second
-      var k, n = 4, dr = Math.random() < 0.5 ? 1 : -1;
+      var k, w, n = 4, dr = Math.random() < 0.5 ? 1 : -1;
       yield* meet(c, 0.16); tink(c, 9, 0.7); fire(c);
       for (k = 0; k < n; k++) {
-        yield 0.015; cut(P, k & 1 ? 'strike' : 'slash2', 0.075); cut(V, k & 1 ? 'slash2' : 'strike', 0.075); go(P, P.x + dr * 6, 0.07); go(V, V.x + dr * 6, 0.07); yield 0.075;
+        yield 0.015; w = beat3(k, 0.075); cut(P, k & 1 ? 'strike' : 'slash2', w); cut(V, k & 1 ? 'slash2' : 'strike', w); go(P, P.x + dr * 6, w); go(V, V.x + dr * 6, w); yield w;
         curCol = k & 1 ? c.cr : c.cp; arc(k & 1 ? V : P, k & 1, 23, 0); tink(c, 6 + k, k === n - 1 ? 1.2 : 0, -20 - (k * 13) % 26);
       }
       apart(c, 40, 0.38); yield 0.3;
@@ -1414,7 +1420,7 @@
     add('SS', 'dark', '3', 'x', 'h', 0, 300, function* (c, A, L, d) {          // you see only where the blades met
       var k, m = (P.x + V.x) / 2, x, y;
       play(P, 'dash'); dashTo(V, m + d * 24, 0.12, eIn); go(P, m - d * 24, 0.12, eIn); P.trail = 0.2; yield 0.1; darkT = 1; tink(c, 8, 0.7); fire(c); vanish(V); vanish(P); cam.hold = m; yield 0.07;
-      for (k = 0; k < 5; k++) { x = m + (k & 1 ? 1 : -1) * rnd(12, 52); y = rnd(-62, -14); ring(x, y, 20, 1, 0.16, 23, 3); spark(x, y, 9, -PI / 2, 6, 230, 23, k & 1 ? 31 : 21); line(x - 16, y + rnd(-9, 9), x + 16, y - rnd(-9, 9), 3, 0.1, k & 1 ? c.cp : c.cr); sfx('clash', 1, 0.6); hold(0.02); yield 0.085; }
+      for (k = 0; k < 5; k++) { x = m + (k & 1 ? 1 : -1) * rnd(12, 52); y = rnd(-62, -14); ring(x, y, 20, 1, 0.16, 23, 3); spark(x, y, 9, -PI / 2, 6, 230, 23, k & 1 ? 31 : 21); line(x - 16, y + rnd(-9, 9), x + 16, y - rnd(-9, 9), 3, 0.1, k & 1 ? c.cp : c.cr); sfx('clash', 1, 0.6); hold(0.02); yield beat3(k, 0.085); }
       darkT = 0; cam.hold = null; P.hidden = V.hidden = false; P.x = P.px = m + d * 22; V.x = V.px = m - d * 22; c.d = -d; face(P); face(V); tink(c, 14, 1.2); apart(c, 34, 0.36); yield 0.32;
     });
     add('SS', 'moon', '4', 'x', 'h', 0, 300, function* (c, A, L, d) {          // two shapes against the moon
@@ -1453,7 +1459,7 @@
     add('GG', 'orbit', '3', 'x', '', 0, 300, function* (c, A, L, d) {          // he knocks on every side of you
       var k, s = d;
       play(P, 'guard', 0.12, 0, 1); play(V, 'tell_G', 0.1, 0, 2); yield 0.1;
-      for (k = 0; k < 3; k++) { blink(V, P.x + s * 34); V.flip = s > 0; P.flip = s < 0; play(V, 'parry', 0.1); play(P, 'parry', 0.1); spark(P.x + s * 17, -30, 6, -PI / 2, 3, 180, 23, 31); sfx('clash_s', 0.9 + k * 0.15, 0.6); hold(0.02); if (!k) fire(c); yield 0.13; s = -s; }
+      for (k = 0; k < 3; k++) { blink(V, P.x + s * 34); V.flip = s > 0; P.flip = s < 0; play(V, 'parry', 0.1); play(P, 'parry', 0.1); spark(P.x + s * 17, -30, 6, -PI / 2, 3, 180, 23, 31); sfx('clash_s', 0.9 + k * 0.15, 0.6); hold(0.02); if (!k) fire(c); yield beat3(k, 0.13); s = -s; }
       c.d = sgn(V.x - P.x); apart(c, 28, 0.32); yield 0.26;
     });
     add('GG', 'ripples', '4', 'x', '', 0, 300, function* (c, A, L, d) {        // nothing moves but the water
@@ -1491,7 +1497,7 @@
     add('FF', 'shadows', '3', 'x', 'h', 0, 300, function* (c, A, L, d) {       // a room full of afterimages, fighting
       var k, m = (P.x + V.x) / 2, s = d;
       play(P, 'dash'); play(V, 'dash'); yield 0.06; cam.hold = m; vanish(P); vanish(V); darkT = 0.6; fire(c);
-      for (k = 0; k < 4; k++) { s = -s; P.x = m - s * rnd(26, 46); V.x = m + s * rnd(26, 46); P.y = V.y = k & 1 ? -rnd(10, 40) : 0; P.flip = s < 0; V.flip = s > 0; pose(P, k & 1 ? 'strike' : 'feint', k & 1 ? 2 : 4); pose(V, k & 1 ? 'strike' : 'feint', k & 1 ? 2 : 4); ghost(P, 12, 0.2, s * 160); ghost(V, 30, 0.2, -s * 160); spark(m, -24 + P.y * 0.6, 5, -PI / 2, 5, 190); sfx('clash_s', rnd(0.9, 1.3), 0.5); yield 0.095; }
+      for (k = 0; k < 4; k++) { s = -s; P.x = m - s * rnd(26, 46); V.x = m + s * rnd(26, 46); P.y = V.y = k & 1 ? -rnd(10, 40) : 0; P.flip = s < 0; V.flip = s > 0; pose(P, k & 1 ? 'strike' : 'feint', k & 1 ? 2 : 4); pose(V, k & 1 ? 'strike' : 'feint', k & 1 ? 2 : 4); ghost(P, 12, 0.2, s * 160); ghost(V, 30, 0.2, -s * 160); spark(m, -24 + P.y * 0.6, 5, -PI / 2, 5, 190); sfx('clash_s', rnd(0.9, 1.3), 0.5); yield beat3(k, 0.095); }
       darkT = 0; cam.hold = null; P.y = V.y = 0; P.hidden = V.hidden = false; P.x = P.px = m - s * 22; V.x = V.px = m + s * 22; c.d = s; tink(c, 12, 0.8); apart(c, 30, 0.34); yield 0.3;
     });
     add('FF', 'under', '4', 'x', '', 0, 300, function* (c, A, L, d) {          // both sink, and trade reflections
@@ -1544,8 +1550,12 @@
     });
     add('SS', 'hammers', '5', 'x', 'h', 0, 240, function* (c, A, L, d) {          // two smiths, one anvil: a blow each way the bell goes
       var k, s = d;
-      bellTo(s, 0.24); play(P, 'tell_S', 0.1, 1, 3); play(V, 'tell_S', 0.1, 1, 3); yield 0.07; yield* meet(c, 0.17); tink(c, 14, 1.1); fire(c); tiltTo(s * 5);
-      for (k = 0; k < 2; k++) { s = -s; yield 0.05; play(P, 'tell_S', 0.12, 1, 3); play(V, 'tell_S', 0.12, 1, 3); go(P, P.x - d * 7, 0.12, eOut); go(V, V.x + d * 7, 0.12, eOut); bellTo(s, 0.22); yield 0.13; cut(P, 'strike', 0.09); cut(V, 'strike', 0.09); go(P, P.x + d * 7, 0.09, eIn); go(V, V.x - d * 7, 0.09, eIn); yield 0.09; curCol = k ? c.cp : c.cr; tink(c, 12, 1 + k * 0.4, -26 - k * 10); scar((P.x + V.x) / 2 - 10, 20, s); tiltTo(s * 6); }
+      function lay(t) { go(P, P.x + d * 7, t, eIn); go(V, V.x - d * 7, t, eIn); }
+      function draw_(t) { go(P, P.x - d * 7, t, eOut); go(V, V.x + d * 7, t, eOut); }
+      bellTo(s, 0.24); play(P, 'tell_S', 0.13, 1, 3); play(V, 'tell_S', 0.13, 1, 3); yield 0.133; yield* meet(c, 0.13); tink(c, 14, 1.1, -34); fire(c); tiltTo(s * 5); yield 0.05;      // high
+      s = -s; pose(P, 'low', 0); pose(V, 'low', 0); draw_(0.08); bellTo(s, 0.2); yield 0.083; play(P, 'low', 0.06, 0, 1); play(V, 'low', 0.06, 0, 1); lay(0.06); yield 0.06; curCol = c.cr; tink(c, 10, 0.8, -10); tiltTo(s * 6); yield 0.05;      // low
+      s = -s; play(P, 'tell_S', 0.2, 0, 3); play(V, 'tell_S', 0.2, 0, 3); draw_(0.2); bellTo(s, 0.3); yield 0.233; cut(P, 'strike', 0.08); cut(V, 'strike', 0.08); lay(0.08); yield 0.08; curCol = c.cp;      // and the one it was all for: they stay in it, and go down with it
+      play(P, 'sinking'); play(V, 'sinking'); tink(c, 14, 1.4, -30); scar((P.x + V.x) / 2 - 10, 20, s); tiltTo(s * 6); hold(0.07); for (k = 0; k < 3; k++) { spark((P.x + V.x) / 2, -28 + k * 4, 3, -PI / 2, 2, 150); yield 0.055; }
       apart(c, 40, 0.4); yield 0.34;
     });
     add('SS', 'rung', '5', 'x', '', 0, 260, function* (c, A, L, d) {              // both leap for the other; both find the bell
@@ -1611,7 +1621,7 @@
     add('F', 'shells', '6', 'x', 'h', 0, 260, function* (c, A, L, d) {            // three cups. You were watching the wrong one
       var k, s = d, xs = [-46, 46, 62];
       brace(L, 0.12); play(A, 'spin', 0.12); yield 0.1; vanish(A); pose(A, 'bow', 1); cam.hold = L.x;
-      for (k = 0; k < 5; k++) { s = -s; A.x = A.px = L.x + s * xs[k % 2]; A.flip = s > 0; ghost(A, 19, 0.17, -s * 90); A.x = A.px = L.x - s * (xs[k % 2] + 8); A.flip = s < 0; ghost(A, k & 1 ? 18 : 25, 0.17, s * 90); sfx('tick', 0.9 + k * 0.12, 0.9); L.flip = s < 0; yield 0.066; }
+      for (k = 0; k < 5; k++) { s = -s; A.x = A.px = L.x + s * xs[k % 2]; A.flip = s > 0; ghost(A, 19, 0.17, -s * 90); A.x = A.px = L.x - s * (xs[k % 2] + 8); A.flip = s < 0; ghost(A, k & 1 ? 18 : 25, 0.17, s * 90); sfx('tick', 0.9 + k * 0.12, 0.9); L.flip = s < 0; yield beat3(k, 0.066); }
       s = L.flip ? 1 : -1; cam.hold = null; A.x = A.px = L.x + s * 44; A.flip = s > 0; A.hidden = false; cut(A, 'thrust', 0.09); A.trail = 0.12; go(A, L.x + s * 25, 0.09, eIn); yield 0.09; line(A.x + s * 20, bl(A), L.x - s * 34, bl(A), 3, 0.14); blow(c, 'launch', 48, 14, -s); yield* settle(c, 0.34);
     });
     add('F', 'flies', '6', 'x', '', 0, 240, function* (c, A, L, d) {              // down the trap, and in again from the flies
@@ -1621,7 +1631,7 @@
     add('SS', 'marionettes', '6', 'x', 'h', 0, 240, function* (c, A, L, d) {      // wound up, and set at each other
       var k;
       yield* meet(c, 0.16); tink(c, 9, 0.8); fire(c);
-      for (k = 0; k < 3; k++) { P.str = V.str = 0.3; play(P, 'tell_S', 0.03, 3, 3); play(V, 'tell_S', 0.03, 3, 3); go(P, P.x - d * 9, 0.05); go(V, V.x + d * 9, 0.05); sfx('tick', 1.2); yield 0.085; cut(P, 'strike', 0.05); cut(V, 'strike', 0.05); go(P, P.x + d * 9, 0.05); go(V, V.x - d * 9, 0.05); yield 0.05; curCol = k & 1 ? c.cr : c.cp; arc(k & 1 ? V : P, 0, 24, 0); tink(c, 7 + k * 3, k === 2 ? 1.3 : 0.3, -26 - k * 7); }
+      for (k = 0; k < 3; k++) { P.str = V.str = 0.3; play(P, 'tell_S', 0.03, 3, 3); play(V, 'tell_S', 0.03, 3, 3); go(P, P.x - d * 9, 0.05); go(V, V.x + d * 9, 0.05); sfx('tick', 1.2); yield beat3(k, 0.085); cut(P, 'strike', 0.05); cut(V, 'strike', 0.05); go(P, P.x + d * 9, 0.05); go(V, V.x - d * 9, 0.05); yield 0.05; curCol = k & 1 ? c.cr : c.cp; arc(k & 1 ? V : P, 0, 24, 0); tink(c, 7 + k * 3, k === 2 ? 1.3 : 0.3, -26 - k * 7); }
       P.str = V.str = 0; apart(c, 38, 0.38); yield 0.3;
     });
     add('SS', 'tangle', '6', 'x', '', 0, 260, function* (c, A, L, d) {            // hauled into the air, swung, and let go
@@ -1631,7 +1641,7 @@
     });
     add('GG', 'clockwork', '6', 'x', '', 0, 200, function* (c, A, L, d) {         // step, tick. Step, tick. Neither may blink
       var m = (P.x + V.x) / 2, k;
-      for (k = 0; k < 3; k++) { P.str = V.str = 0.2; pose(P, k & 1 ? 'guard' : 'tell_G', k & 1 ? 1 : 2); pose(V, k & 1 ? 'guard' : 'tell_G', k & 1 ? 1 : 2); go(P, m - d * (32 - k * 6.5), 0.06); go(V, m + d * (32 - k * 6.5), 0.06); hop(P, P.mx1, 3, 0.07); hop(V, V.mx1, 3, 0.07); sfx('tick', 0.7 + k * 0.15); yield 0.115; }
+      for (k = 0; k < 3; k++) { P.str = V.str = 0.2; pose(P, k & 1 ? 'guard' : 'tell_G', k & 1 ? 1 : 2); pose(V, k & 1 ? 'guard' : 'tell_G', k & 1 ? 1 : 2); go(P, m - d * (32 - k * 6.5), 0.06); go(V, m + d * (32 - k * 6.5), 0.06); hop(P, P.mx1, 3, 0.07); hop(V, V.mx1, 3, 0.07); sfx('tick', 0.7 + k * 0.15); yield beat3(k, 0.115); }
       play(P, 'parry', 0.1); play(V, 'parry', 0.1); tink(c, 13, 1.2, -32); ring(m, -30, 40, 1, 0.24, 25, 3); fire(c); yield 0.05; apart(c, 34, 0.36); yield 0.3;
     });
     add('GG', 'coin', '6', 'x', 'h', 0, 220, function* (c, A, L, d) {             // a coin goes up between them. They both hit it
@@ -1735,7 +1745,7 @@
     add('GG', 'bind', '123', 'x', 'h', 0, 200, function* (c, A, L, d) {          // guard to guard, and a slow argument about the floor
       var k, m = (P.x + V.x) / 2;
       play(P, 'guard', 0.13, 0, 1); play(V, 'guard', 0.13, 0, 1); P.trail = V.trail = 0.16; go(P, m - d * 14, 0.14, eIn); go(V, m + d * 14, 0.14, eIn); yield 0.14; tink(c, 14, 1.2, -30); ring(m, 0, 44, 0.24, 0.3, WET ? 28 : 11, 4); puff(m - 12, -70, true); puff(m + 12, 70, true); fire(c); play(P, 'lock'); play(V, 'lock'); cam.zf = 1.9;
-      for (k = 0; k < 3; k++) { m = (k & 1 ? -1 : 1) * (6 + k * 5); P.skid = V.skid = 0.12; go(P, P.x + m, 0.085, eIO); go(V, V.x + m, 0.085, eIO); spark((P.x + V.x) / 2, -34, 5, m > 0 ? -0.8 : PI + 0.8, 1, 190, 23, 28); if (k & 1) sfx('clash_g', 0.8 + k * 0.1, 0.6); yield 0.09; }
+      for (k = 0; k < 3; k++) { m = (k & 1 ? -1 : 1) * (6 + k * 5); P.skid = V.skid = 0.12; go(P, P.x + m, beat3(k, 0.085), eIO); go(V, V.x + m, beat3(k, 0.085), eIO); spark((P.x + V.x) / 2, -34, 5, m > 0 ? -0.8 : PI + 0.8, 1, 190, 23, 28); if (k & 1) sfx('clash_g', 0.8 + k * 0.1, 0.6); yield beat3(k, 0.09); }
       cam.zf = 0; play(P, 'parry', 0.1); play(V, 'parry', 0.1); tink(c, 14, 1.2, -30); scar((P.x + V.x) / 2 - 12, 24, 1); yield 0.03; apart(c, 36, 0.38); yield 0.3;
     });
     add('FF', 'needles', '123', 'x', 'h', 0, 240, function* (c, A, L, d) {       // three points, three throats, three turns of the head
@@ -1894,7 +1904,7 @@
       if (hd && R.Art.fx7) { c.cp = R.Art.fx7.move(pm, c.cp); c.cr = R.Art.fx7.move(rm, c.cr); }
       curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (arena) c.nopeak = true; if (R.Art.hit7) R.Art.hit7.begin(c);
       if (P.y === 0) face(P); if (V.y === 0) face(V);
-      v = x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
+      v = x.scene ? { id: x.scene.id, key: clash ? pm + pm : side === 'p' ? pm : rm, fn: x.scene.fn } : x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
       if (st.act === 6 && (!arena || st.opts.strings) && !P.hidden && P.y === 0 && v.id !== 'cutstrings') {       // something moves you before you do
         tug(P, 6); hand.y -= 3; yield 0.075; P.str = 0.16; lift(P, 0, 0.05, eIn); yield 0.035;
       }
@@ -1902,7 +1912,8 @@
         n = Math.abs(P.x - V.x); k = clamp((58 - n) / 2, -9, 9) || -4; if (P.y === 0 && V.y === 0) { play(P, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); play(V, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); go(P, P.x - c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); go(V, V.x + c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); ring(P.x, 3, 18, 0.2, 0.5, 28, 2); ring(V.x, 3, 18, 0.2, 0.5, 28, 2); yield 0.16; } n = 0;
         if (v.key === 'S' || v.key === 'F') { LEAD = c.W; ECHO = c.L; }
       }
-      if (hot > 0.3 && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
+      c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
+      if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
       yield* v.fn(c, c.W, c.L, c.d);
       LEAD = ECHO = null;
       if (!c.done) { c.done = true; if (x.hit) x.hit(); }
@@ -1914,6 +1925,13 @@
     function find(cell, id) { var L = REP[cell], k; for (k = 0; k < L.length; k++) if (L[k].id === id) return L[k]; return L[0]; }
 
     // ---------------------------------------------------------------- the stance
+    // He was on the floor: he gets up before he threatens. Each body in its own time, but never more than `most` seconds from now (-> how long it takes)
+    function standing(a, most) {
+      var t; if (arena || a.hidden || !a.def.hd || !a.down && a.clip !== 'rise') return 0; a.getup = false;
+      if (a.clip === 'tumble' && !(a.seg > 0) && (t = (a.def.total - a.t) / 1000) > 0.03) { a.getup = true; a.haste = Math.max(1, t / 0.12); t = Math.min(t, 0.12); a.after = Math.max(1, R.Art.anim(a.who, 'rise').total / 1000 / (most - t)); return Math.min(most, t + R.Art.anim(a.who, 'rise').total / 1000); }      // still falling: the end of it first
+      if (a.clip !== 'rise') { face(a); play0(a, 'rise'); } else if (a.seg > 0) return 0;
+      t = (a.def.total - a.t) / 1000; if (!(t > 0)) return 0; if (t > most) { a.haste = t / most; t = most; } return t;
+    }
     st.tell = function* (move, x) {
       x = x || {};
       var fast = x.beat > 0, t = fast ? 0.13 : 0.18, d, k, px = P.x, want = WANT[move] || 72, tx, dist, far, clip = move ? 'tell_' + move : 'idle', act = st.act;
@@ -1923,6 +1941,7 @@
         d = 1; dist = clamp(st.anchor - want / 2, WL + 8, WR - want - 8);
         if (Math.abs(P.x - dist) > 12) { play(P, 'dash', 0.1); P.trail = 0.18; face(P, dist); go(P, dist, 0.2, eOut); sfx('dash', 1, 0.5); }
       }
+      k = Math.max(standing(P, fast ? 0.4 : 0.48), standing(V, fast ? 0.4 : 0.48)); if (k > 0) { yield k; px = P.x; }
       if (P.down) play(P, 'rise', 0.16); else if (P.clip !== 'idle' && P.y === 0 && !fast) play(P, 'idle');
       if (!arena && st.anchor === null && !fast && act !== 4 && !P.hidden && !V.hidden && P.y === 0 && V.y === 0) {      // the ground changes hands between the blows too
         k = Math.random(); far = Math.abs(V.x - P.x);
@@ -2126,6 +2145,7 @@
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
     st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+    if (R.Places7) R.Places7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);

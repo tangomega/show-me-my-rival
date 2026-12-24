@@ -548,6 +548,8 @@ function checkSimView(simText, fails) {
   if (picks.length !== 2 || picks[0].split(HELD_SEAL + ' ' + HELD_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|PRESS)\b/.test(picks[1])) bad('what a bot sees of a held blow changed (pinned: HELD_SEAL, HELD_PICK, HELD_ARGS)');
   const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function pressOn(')[0].split(ROW_ARGS);
   if (rows.length !== 2 || rows[0].split(ROW_SEAL + ' ' + ROW_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|ROW)\b/.test(rows[1])) bad('what a bot sees of a row changed (pinned: ROW_SEAL, ROW_PICK, ROW_ARGS)');
+    if ((rows.join('').match(/sealed\.move/g) || []).length !== 4) bad('the seal of a row is read somewhere else');
+  if ((heldPart.match(/sealed\.move/g) || []).length !== 4) bad('the seal of a held blow is read somewhere else (is it legal, the message if not, the play, what he learns from it)');
   if (norm1(kept).indexOf(VIEW_AHEAD) < 0) bad('the body of view.ahead changed (pinned: VIEW_AHEAD)');
   // the reveals
   const rev = kept.split('\n').map(l => l.trim()).filter(l => /(?<![.\w$])cur\s*(\.\s*sealed\b|\[)/.test(l)).sort();
@@ -882,6 +884,7 @@ function selfTests(src, base, parityOk) {
       mutate('the held blow shows its seal', 'sim', /pressPick\(sealed\.tell, /, 'pressPick(sealed.move, ', VIEWG);
       mutate('the stance of a held blow changed before the pick', 'sim', /const m = bot\.press /, 'sealed.tell = sealed.move; const m = bot.press ', VIEWG);
       mutate('the held pick reaches past its inputs', 'sim', /let best = 'B', top = 0;/, s => s + ' if (cur) tell = cur.sealed.move;', VIEWG);
+      mutate('the held choice read from the seal afterwards', 'sim', /(const m = bot\.press \? [^\n]*)/, '$1 if (sealed.move === \'S\') o.gain = 0;', VIEWG);
       mutate('view handed to a helper', 'sim', TALLY, s => s + '\n      zzLeak(view, sealed);', VIEWG);
       const pub = Object.keys(VIEW_PUBLIC).find(k => k !== 'use' && k !== 'ahead');
       mutate('a public view field read from the seal', 'sim', new RegExp('\\bview\\.' + pub + ' = [^;\n]+;'), 'view.' + pub + ' = sealed.move;', VIEWG);
