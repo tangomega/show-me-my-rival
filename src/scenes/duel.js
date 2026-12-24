@@ -815,6 +815,7 @@
       E = R.Engine; G = R.Game;
       var run = G.run, meta = G.meta;
       layout();
+      if (run.duel7 && run.duelN === 7 && R.Duel7Scene) { S = null; E.co(function* () { yield 0; R.Duel7Scene.go('enter'); }); return; }      // the champion's duel is a scene of its own (scene7_duel.js)
       if (run.duelN === 7 && run.duel && !run.duel.altar) run.duel = null;      // from before the seventh fight had its own scene
       // a movement won whose last blow is not chosen yet waits for that choice
       var resumed = !!(run.duel && (!run.duel.over || (run.duel.altar && run.duel.over === 'p' && !run.duel.closed))) || R.Forge.waits(run);

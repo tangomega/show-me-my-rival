@@ -26,7 +26,7 @@
     return d;
   }
   var AR = { y: 0, h: 0 };
-  function light() { var d = S.duel; S.d.karma.trust = Math.min(0.92, (2 * d.max - d.hp.p - d.hp.r) / (2 * d.max) * 0.92); if (d.cut) { S.d.karma.trust = S.stop; S.d.karma.broken = 9; } }      // every blow brings the day nearer; a cut stops it where it is
+  function light() { var d = S.duel; S.d.karma.trust = Math.min(0.92, (2 * d.max - d.hp.p - d.hp.r) / (2 * d.max) * 0.92); if (d.cut) { S.d.karma.trust = S.stop; S.d.karma.broken = 1.9; } }      // every blow brings the day nearer; a cut stops it where it is
   function hurt(l) { S.shown[l] = S.duel.hp[l]; S.num.push({ l: l, n: S.lastN, t: 0 }); light(); E.buzz(l === 'p' ? [30, 30, 60] : 20); }
 
   // ---------------------------------------------------------------- the way through it
