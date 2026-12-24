@@ -372,6 +372,7 @@
       hurt({ duel: duel, ev: ev, res: null }, side, n, by);
       ev.push({ t: 'dmg', side: side, n: n, by: by });
       if (duel[side].hp <= 0) lethal({ duel: duel, ev: ev, res: null, off: 0, brk: null, pre: null }, side);
+      if (duel.over === 'r') duel.fell = by;                // a held blow of the seventh fight, not the exchange before it (death.js)
     }
     return { events: ev, over: duel.over };
   }
