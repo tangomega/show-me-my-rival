@@ -430,8 +430,8 @@
     }
     return out;
   }
-  // What the numbers on the buttons already count. No card and no line on the ? page.
-  var COUNTED = { scars: 1, hand_S: 1, hand_B: 1, learn: 1, edge: 1, burn: 1, six_3: 1 };
+  // What the numbers on the buttons already count, or what says itself when it happens. No card and no line on the ? page.
+  var COUNTED = { scars: 1, hand_S: 1, hand_G: 1, hand_F: 1, hand_B: 1, learn: 1, edge: 1, burn: 1, six_3: 1, six_4: 1, wheel_2: 1, wheel_3: 1, bulwark: 1, borrower: 1, jester: 1 };
   // Cards that only mean something while their movement (or its rule, in the finale) is on.
   var LOCAL = { six_3: 1, six_4: 1, bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
   // The waiting cards whose moment is now, each of them once per fight: [R.Text.rules ids]. res: the result just resolved, or

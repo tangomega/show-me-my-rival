@@ -129,7 +129,7 @@
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
-    causeOf: function (c) { return 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+    causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
     recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'HOW DID YOU END ' + (t ? t.name.toUpperCase() : 'FIGHT ' + p.n) + '? ' + (p.i + 1) + '/' + p.of; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'

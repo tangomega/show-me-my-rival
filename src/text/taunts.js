@@ -165,7 +165,7 @@
       "A scratch. The mask is fine. That's what matters.",
       "Enjoy this. I've watched you waste better leads.",
       "{rivalHp} health. More than I need, if you stay yourself.",
-      "You're winning. Don't let it go to your hands.",
+      "You cut well. Don't let it go to your hands.",
       "Blood on the cloak. It's dark in here. Nobody will know.",
       "Close. This is where you get clever. And die.",
       "Cornered? I was born in one.",
