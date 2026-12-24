@@ -284,7 +284,7 @@ function playOut(run, meta, seed, opts) {
 section('6. the road and its doors');
 {
   const had = Object.prototype.hasOwnProperty.call(R, 'Trials'), real = R.Trials;
-  const ORDER = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
+  const ORDER = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'], ALL = real.IDS;
   try {
     delete R.Trials;
     const vet = () => { const m = RUN.defaultMeta(); m.seenTutorial = true; m.memory.runs = 5; return m; };
@@ -292,31 +292,152 @@ section('6. the road and its doors');
     eq([r0.rooms, winFight(r0, m0, 'S').doors], [F.ROAD, null], 'without R.Trials every run walks the same road and has no doors');
     R.Trials = real;
     const m1 = RUN.defaultMeta(), r1 = newRun(null, m1);
-    eq([r1.rooms, r1.freeRoad], [ORDER, false], 'the first run walks the fixed order');
+    eq([r1.rooms, r1.freeRoad], [ALL, false], 'the first run walks the fixed order');
     let firstDoors = 0; for (let n = 1; n <= 6; n++) { const off = winFight(r1, m1, 'S'); if (off.doors !== null) firstDoors++; RUN.pick(r1, off.choices[0], m1); }
     eq([firstDoors, r1.scars.map(s => s.room)], [0, ORDER], 'and has no doors');
     const orders = {}, starts = {}; let badRoad = 0, badDoors = 0, badVisit = 0, refused = 0, unstable = 0;
     for (let i = 0; i < 300; i++) {
       const m = vet(), run = newRun({ seed: i * 7919 + 1 }, m), rng = R.RNG.create(i + 1);
-      if (run.rooms.slice().sort().join() !== ORDER.slice().sort().join()) badRoad++;
+      if (run.rooms.slice().sort().join() !== ALL.slice().sort().join()) badRoad++;
       if (J(newRun({ seed: i * 7919 + 1 }, vet()).rooms) !== J(run.rooms)) unstable++;
       orders[run.rooms.join()] = 1; starts[run.rooms[0]] = 1;
       const visited = [];
       for (let n = 1; n <= 6; n++) {
         const off = winFight(run, m, 'S'), here = F.roomAt(run, n);
         visited.push(here);
-        const left = ORDER.filter(x => visited.indexOf(x) < 0), doors = off.doors;
-        if (n <= 4 ? !(doors && doors.length === 2 && doors[0] !== doors[1] && doors.every(x => left.indexOf(x) >= 0)) : doors !== null) { badDoors++; RUN.pick(run, off.choices[0], m); continue; }
+        const left = ALL.filter(x => visited.indexOf(x) < 0), doors = off.doors;
+        if (n <= 5 ? !(doors && doors.length === 2 && doors[0] !== doors[1] && doors.every(x => left.indexOf(x) >= 0)) : doors !== null) { badDoors++; RUN.pick(run, off.choices[0], m); continue; }
         if (doors && RUN.pick(run, off.choices[0], m, here) !== false) refused++;        // a room already visited is no door
         const take = doors ? rng.pick([doors[0], doors[1], null]) : null;
         if (!RUN.pick(run, off.choices[0], m, take || undefined)) badDoors++;
         if (n < 6 && doors && F.roomAt(run, n + 1) !== (take || doors[0])) badDoors++;
       }
-      if (visited.slice().sort().join() !== ORDER.slice().sort().join() || J(run.scars.map(s => s.room)) !== J(visited)) badVisit++;
+      if (visited.some((x, i) => ALL.indexOf(x) < 0 || visited.indexOf(x) !== i) || visited.length !== 6 || J(run.scars.map(s => s.room)) !== J(visited)) badVisit++;
     }
-    eq([badRoad, unstable, badDoors, refused, badVisit], [0, 0, 0, 0, 0], '300 later runs: road not a permutation, not from the seed, bad doors, a visited room taken, a room missed or visited twice');
-    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === 6, 'the roads differ (' + Object.keys(orders).length + ' orders)');
+    eq([badRoad, unstable, badDoors, refused, badVisit], [0, 0, 0, 0, 0], '300 later runs: road not a permutation, not from the seed, bad doors, a visited room taken, a room visited twice');
+    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === ALL.length, 'the roads differ (' + Object.keys(orders).length + ' orders)');
   } finally { if (had) R.Trials = real; else delete R.Trials; }
+}
+
+console.log('== 7. a new blow, a door, the last Rival');
+{
+  const F = R.Forge, sc = (b, i) => ({ n: i + 1, room: 'nave', blow: b, way: null, how: 'plain', lean: b, used: { S: 0, G: 0, F: 0 }, won: { S: 0, G: 0, F: 0 }, turns: 5, told: 0, trust: 0, lies: 0, read: 0, lost: 0 });
+  const mk = (s, carry) => ({ scars: s.split('').map(sc), carry: carry || null, duelN: s.length });
+  ok(!F.fresh(mk('S')) && F.fresh(mk('S', 'G')) && !F.fresh(mk('S', 'S')) && F.fresh(mk('SG')) && !F.fresh(mk('SGG')) && F.fresh(mk('SGB')), 'fresh: another blow than the one before');
+  ok(F.stale(mk('')) === null && F.stale(mk('', 'F')) === 'F' && F.stale(mk('SG', 'F')) === 'G', 'stale: the blow that earns nothing');
+  const a = F.ahead(mk('SSGG'));
+  ok(new Set([a.S, a.G, a.F]).size > 1, 'another fight can lead to different Rivals: ' + JSON.stringify(a));
+  let swapped = 0, extra = 0, met = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const meta = R.Run.repairMeta({}); meta.seenTutorial = true; meta.memory.runs = 5;
+    meta.forge.last = { key: F.of({ scars: 'SGFSGF'.split('').map(sc) }).key, won: true, run: 5, done: true, scars: ['S', 'G', 'F', 'S', 'G', 'F'], carry: null };
+    const run = R.Run.create(meta, { seed, now: 1e12 }); let last = null;
+    ok(run.ghost && run.ghost.scars.length === 6, 'the last Rival is stamped on the run');
+    for (let n = 1; n <= 6; n++) {
+      const d = R.Run.startDuel(run), kill = 'SGF'[(seed * n) % 3];
+      if (F.ghostOf(run)) { met++; ok(n === F.GHOST && ['S', 'G', 'F'].every(m => d.r.counters['scar_' + m] === 2), 'fight 4 is fought with its six wounds: ' + JSON.stringify(d.r.counters)); }
+      d.over = 'p'; run.seg.kill = kill; R.Run.endDuel(run, meta, 'p', null);
+      const o = run.offer, want = kill === last ? null : { S: 'card', G: 'heal', F: 'deny' }[kill]; last = kill;
+      ok(o.gift === want, 'the gift follows the blow: ' + o.gift + ' / ' + want); if (want) extra++;
+      ok(o.choices.length === (want === 'card' ? 4 : 3), 'one card more: ' + o.choices.length);
+      ok((o.rivalPick === null) === (want === 'deny') && !(want === 'deny' && o.other), 'it takes nothing after a Feint');
+      if (o.doors && want === 'deny') { const k = seed & 1, room = o.doors[k]; ok(R.Run.takeDoor(run, room) && run.rooms[n] === room && run.offer.rivalPick === null && run.rBoons.length < n, 'a door without a boon'); }
+      if (o.doors) {
+        const other = o.other.id, first = o.rivalPick, saved = JSON.parse(JSON.stringify(run)), k = seed & 1, room = o.doors[k];
+        ok(other !== first && o.choices.indexOf(other) < 0 && run.rBoons.indexOf(other) < 0, 'two different boons, neither on a card');
+        ok(!R.Run.takeDoor(run, 'nowhere') && run.offer.doors, 'an unknown room is refused');
+        ok(R.Run.takeDoor(run, room) && run.offer.doors === null && run.offer.rivalPick === (k ? other : first), 'the door decides what it takes');
+        ok(run.rBoons.indexOf(k ? other : first) >= 0 && run.rBoons.indexOf(k ? first : other) < 0 && run.rooms[n] === room, 'its list and the road follow'); swapped += k;
+        ok(!R.Run.takeDoor(run, room), 'only once');
+        ok(R.Run.takeDoor(saved, room) && JSON.stringify(saved) === JSON.stringify(run), 'the same after a reload');
+      }
+      ok(R.Run.pick(run, o.choices[0], meta), 'a card is taken');
+    }
+  }
+  ok(swapped > 20 && extra > 40 && met === 40, 'covered: ' + [swapped, extra, met]);
+}
+
+console.log('== 8. how it fights, and how a fight ends');
+{
+  const F = R.Forge, C = R.Combat;
+  const run = R.Run.create(R.Run.repairMeta({}), { seed: 4, now: 1e12 }), meta = R.Run.repairMeta({});
+  const seen = {};
+  for (let n = 1; n <= 6; n++) {
+    const d = R.Run.startDuel(run), t = F.manner(run), mine = d.r.boons.filter(b => /^manner_/.test(b));
+    ok(n < 3 ? t === null && !mine.length : mine.length === 1 && mine[0] === 'manner_' + t, 'one manner from fight 3 on: ' + n + ' ' + mine);
+    seen[t] = 1;
+    ok(!F.endWith(run, 'S'), 'no finishing blow while the fight goes on');
+    d.over = 'p'; run.seg.turns = 5; run.seg.kill = n === 2 ? null : 'S';
+    ok(F.endWith(run, 'B') === (n === 2), 'letting it bleed is a choice only when it bled out');
+    ok(F.endWith(run, 'F') && F.endWith(run, 'G') && run.seg.kill === 'G' && !F.endWith(run, 'X'), 'the last choice counts');
+    R.Run.endDuel(run, meta, 'p', null);
+    ok(run.scars[n - 1].blow === 'G' && !F.endWith(run, 'S'), 'the scar is the chosen blow, for good');
+    R.Run.pick(run, run.offer.choices[0], meta);
+  }
+  R.Run.startDuel(run); ok(F.manner(run) === null && !run.duel.r.boons.some(b => /^manner_/.test(b)), 'none in the seventh');
+  // what each manner does to one exchange
+  const hit = (id, pm, rm, set) => {
+    const d = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 26, []), r: C.newFighter(20, 20, ['manner_' + id]) });
+    C.beginTurn(d); if (set) set(d); const r = C.resolve(d, pm, rm); return [r.dmgR, r.dmgP, d.tension];
+  };
+  const tell = (t, honest) => d => { d.intel.tell = t; d.intel.honest = honest; };
+  eq([hit('trust', 'G', 'S', tell('S', true)), hit('trust', 'S', 'F', tell('S', false)), hit('trust', 'G', 'F', tell('S', false)), hit('trust', 'S', 'F')], [[1, 0, 0], [4, 0, 0], [0, 3, 0], [3, 0, 0]], 'smiling');
+  const after = l => d => { d.r.counters.manner_read = 2; d.p.moves.push(l); d.r.moves.push('S'); d.p.results.push('L'); d.r.results.push('W'); };       // knows: S, then G
+  eq([hit('read', 'G', 'F', after('S')), hit('read', 'S', 'F', after('S')), hit('read', 'S', 'F', after('F')), hit('read', 'G', 'S', after('S'))], [[0, 3, 0], [4, 0, 0], [3, 0, 0], [2, 0, 0]], 'knowing');
+  eq([hit('blood', 'S', 'F'), hit('blood', 'F', 'S')], [[4, 0, 0], [0, 4, 0]], 'hungry');
+  const last = x => d => { d.p.results.push(x); d.r.results.push(x === 'W' ? 'L' : 'C'); };
+  eq([hit('haste', 'S', 'F', last('W')), hit('haste', 'S', 'F', last('C')), hit('haste', 'S', 'F')], [[1, 0, 0], [4, 0, 0], [3, 0, 0]], 'restless');
+  eq([hit('clean', 'S', 'S'), hit('clean', 'S', 'S', d => { d.p.hp = 1; })], [[0, 1, 2], [0, 0, 2]], 'immaculate');
+  eq([hit('cold', 'F', 'S', tell('S', true)), hit('cold', 'F', 'S', tell('G', false))], [[0, 4, 0], [0, 3, 0]], 'patient');
+}
+
+// ------------------------------------------------------------------ 9. the preview, the closed page, new rooms, one cut a hit
+section('9. the finishing blow keeps its word');
+{
+  const meta = R.Run.repairMeta({}); meta.seenTutorial = true; meta.memory.runs = 5;
+  let wrong = 0, dirty = 0, held = 0, n = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const run = R.Run.create(meta, { seed, now: 1e12 }), rng = R.RNG.create(seed);
+    for (let f = 1; f <= 6; f++) {
+      const d = R.Run.startDuel(run), u = { S: 1 + rng.int(5), G: rng.int(5), F: rng.int(5) };
+      ok(!F.waits(run), 'a fight in progress waits for nothing');
+      d.over = 'p'; Object.assign(run.seg, { kill: 'S', turns: u.S + u.G + u.F, used: u, won: { S: 1, G: u.G >> 1, F: u.F >> 1 }, told: 5, trust: rng.int(6) });
+      if (!F.waits(run) || !F.waits(JSON.parse(JSON.stringify(run)))) held++;
+      const was = JSON.stringify(run), blow = 'SGF'[rng.int(3)], key = F.wouldBe(run, blow);
+      if (JSON.stringify(run) !== was) dirty++;
+      F.endWith(run, blow);
+      if (F.waits(JSON.parse(JSON.stringify(run)))) held++;
+      R.Run.endDuel(run, meta, 'p', null); n++;
+      if (F.of(run).key !== key) wrong++;
+      const left = run.offer.choices.slice(1);
+      R.Run.pick(run, run.offer.choices[0], meta);
+      ok(left.every(id => run.passed[id] === f), 'the cards left lying are remembered');
+    }
+  }
+  eq([wrong, dirty, held], [0, 0, 0], n + ' fights: the Rival named on the button is the one it becomes; looking changes nothing; a closed page asks again, once');
+  // rooms never seen come first and spread out
+  const seen = {}; F.ROAD.forEach(r => { seen[r] = 1; });
+  const unseen = R.Trials.IDS.filter(r => !seen[r]);
+  for (let s = 1; s <= 50; s++) {
+    const road = F.road(R.RNG.create(s), false, seen);
+    ok(F.saneRoad(road) && road.length === R.Trials.IDS.length && unseen.every(r => road.indexOf(r) < 6 && road.indexOf(r) % 2 === 0), 'every new room is on the road: ' + road);
+  }
+  // the one that ended the last run comes back too
+  const m2 = R.Run.repairMeta({}); m2.memory.runs = 2;
+  m2.forge.last = { key: 'SG.blood', won: false, run: 2, done: false, scars: ['S', 'G'], carry: null };
+  eq(F.ghostFrom(m2), { key: 'SG.blood', scars: ['S', 'G'], won: false }, 'a Rival with two scars that ended the run');
+  m2.forge.last.scars = []; eq(F.ghostFrom(m2), null, 'nobody without a scar');
+  // a hit is cut once, and never with three pips
+  const cut = (T, boons, set) => {
+    const d = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 26, []), r: C.newFighter(20, 20, boons) });
+    C.beginTurn(d); d.r.counters.scar_S = 1; d.tension = T; d.p.results.push('W'); d.r.results.push('L'); if (set) set(d);
+    return [C.resolve(d, 'S', 'F').dmgR, d.r.counters.scar_S];
+  };
+  eq([cut(0, ['scar_S']), cut(0, ['scar_S', 'manner_haste']), cut(0, ['manner_haste', 'scar_S']), cut(3, ['scar_S', 'manner_haste'])], [[2, 0], [2, 0], [1, 1], [6, 1]], 'scar and manner do not add up');
+  const h = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 10, []), r: C.newFighter(20, 20, ['manner_blood']) }); C.beginTurn(h); C.resolve(h, 'S', 'F'); eq(h.p.hp, 11, 'hungry: a win feeds you');
+  // two stances: which one a trusting player goes by
+  const leak = (last, turned, stirred) => R.Trials.believed({ trial: { id: 'leak', last, turned, stirred } }, { tell: 'S', mirror: 'G' });
+  eq([leak(null, false, false), leak('b', false, false), leak('m', false, false), leak('b', true, false), leak('b', false, true)], [null, 'S', 'G', 'G', null], 'the leak');
 }
 
 console.log('test_forge: ' + (fails ? 'FAILED ' + fails + ' of ' + checks : 'ALL PASS - ' + checks) + ' checks');

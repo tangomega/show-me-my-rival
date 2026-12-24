@@ -77,6 +77,8 @@
     this.taken = 0;
     this.dealt = 0;
     this.pips = 1;
+    this.cut = 0;                               // onClash: HP the clash costs the other side (never the last one)
+    this.shaved = false;                        // inDamage: a scar or a manner has already cut this hit
     this.brokeFoe = false;
     this.brokeSelf = false;
     this.foeBleeding = this.foe.status.bleed > 0;
@@ -86,6 +88,7 @@
     return applyStatus(this._, target === 'foe' ? other(this.side) : this.side, name, n, opts);
   };
   X.prototype.heal = function (n) { return heal(this._, this.side, n); };
+  X.prototype.feed = function (n) { return heal(this._, other(this.side), n); };          // the other side heals
   X.prototype.cancelBreak = function () { return cancelBreak(this._, this.side); };
 
   function runHooks(name, fighter, x) {
@@ -387,6 +390,7 @@
       ev.push({ t: 'clash', kind: CLASH_KIND[pm], move: pm, tension: T });
       runHooks('onClash', P, xp);
       runHooks('onClash', RV, xr);
+      if (xr.cut > 0 && P.hp > xr.cut) { hurt(st, 'p', xr.cut, 'clash'); ev.push({ t: 'dmg', side: 'p', n: xr.cut, by: 'clash' }); xp.taken += xr.cut; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
         // move sealed for both, the two moves left always contain a dominant one and the duel locks.

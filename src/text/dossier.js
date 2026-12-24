@@ -452,8 +452,8 @@
         var how = lm ? "A " + lm : "A win";
         rows.push({ id: 'lastWin', label: 'LAST WIN', value: lr !== null ? 'RUN ' + Math.round(lr) : (lm ? lm.toUpperCase() : 'ONCE'), jab:
           lh === null ? how + " finished me. I replay it nightly."
-          : lh <= 3 ? how + ", with " + Math.round(lh) + " health left. Barely counts."
-          : how + ", with " + Math.round(lh) + " health left. I replay it." });
+          : lh <= 3 ? how + ", with " + Math.round(lh) + " HP left. Barely counts."
+          : how + ", with " + Math.round(lh) + " HP left. I replay it." });
       }
 
       if (sw >= 1) rows.push({ id: 'streak', label: 'STREAK', value: plural(Math.round(sw), 'WIN', 'WINS'), jab: band(sw, [
@@ -559,7 +559,7 @@
     lose_3_row: { name: "A Tradition", how: "Lose 3 runs in a row. No effort required." },
     reach_3: { name: "Third Bell", how: "Reach duel 3. The bar is on the floor." },
     reach_5: { name: "The Wake", how: "Reach duel 5. I'll act surprised." },
-    reach_7: { name: "The Altar", how: "Reach duel 7. Bring a candle for the altar." },
+    reach_7: { name: "The Altar", how: "Reach duel 7. I'll leave the door open." },
     first_win: { name: "Unmasked", how: "Beat me. All of me. Good luck." },
     win_2: { name: "Not a Fluke", how: "Beat me twice. Once was a rounding error." },
     win_3: { name: "Daybreak", how: "Beat me three times. I'll allow a sunrise." },
@@ -740,10 +740,10 @@
     // the finisher (positions 1 to 3) and the ending (movement 4)
     seventh_choose: "CHOOSE THE BLOW",
     seventh_fin_S: "CUT DEEP",
-    seventh_fin_S_line: "It starts 2 health down",
-    seventh_fin_G: "CATCH YOUR BREATH",
+    seventh_fin_S_line: "It starts 2 HP down",
+    seventh_fin_G: "BIND YOUR WOUNDS",
     seventh_fin_G_line: "You heal {n}",
-    seventh_fin_G_none: "You gain fortify 1",
+    seventh_fin_G_none: "You block 1 of the next hit",
     seventh_fin_F: "TAKE ITS BALANCE",
     seventh_fin_F_line: "Its posture starts strained by 2",
     seventh_fin_closed: "IT KNOWS THIS ONE",

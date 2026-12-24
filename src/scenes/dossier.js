@@ -48,7 +48,7 @@
       // predictability gauge
       var score = Math.max(0, Math.min(100, Math.round(dos.predictability || 0)));
       ls = K.wrap(T.predictabilityLine ? T.predictabilityLine(known ? score : NaN) : '', TW, 4);
-      add({ t: 'gauge', h: 24 + ls.length * 9 + 6, frac: known ? score / 100 : 0, num: known ? String(score) : '??',
+      add({ t: 'gauge', h: 34 + ls.length * 9 + 6, frac: known ? score / 100 : 0, num: known ? score + ' OF 100' : '??',
             col: !known ? 6 : score <= 25 ? 28 : score < 60 ? 21 : 18, lines: ls, label: 'PREDICTABILITY' });
       // habits and tells, strongest first
       shown = 0;
@@ -68,7 +68,8 @@
         var wc = Math.round(TW * c / sum), wm = Math.round(TW * m / sum);
         if (wc + wm > TW) wm = TW - wc;
         head(header('tell', tell.n));
-        add({ t: 'tell', h: 36, wc: wc, wm: wm, wu: TW - wc - wm, sc: c + '%', sm: m + '%', su: u + '%' });
+        para('It shows a stance. You answer with the move that:', 8, false);
+        add({ t: 'tell', h: 45, wc: wc, wm: wm, wu: TW - wc - wm, sc: c + '%', sm: m + '%', su: u + '%' });
       }
       // the habit they broke
       if (dos.broken) {
@@ -121,9 +122,10 @@
         R.Font.draw(g, it.label, X0, y, 7);
         R.Font.draw(g, it.num, X0 + TW, y, 10, K.RT);
         R.UI.bar(g, X0, y + 10, TW, 8, it.frac, it.frac, it.col, null);
+        R.Font.draw(g, 'HARD TO READ', X0, y + 21, 28); R.Font.draw(g, 'EASY TO READ', X0 + TW, y + 21, 18, K.RT);
         g.fillStyle = K.hex(1);
         g.fillRect(X0 + Math.round(TW * 0.25), y + 10, 1, 8); g.fillRect(X0 + Math.round(TW * 0.6), y + 10, 1, 8);
-        for (i = 0; i < it.lines.length; i++) R.Font.draw(g, it.lines[i], X0, y + 23 + i * 9, 11);
+        for (i = 0; i < it.lines.length; i++) R.Font.draw(g, it.lines[i], X0, y + 34 + i * 9, 11);
         break;
       case 'stat':
         if (it.icon) R.Art.sprite(g, it.icon, X0, y);
@@ -139,9 +141,9 @@
         g.fillStyle = K.hex(1);
         if (it.wc > 0 && it.wc < TW) g.fillRect(X0 + it.wc, y, 1, 9);
         if (it.wu > 0 && it.wc + it.wm < TW) g.fillRect(X0 + it.wc + it.wm, y, 1, 9);
-        R.Font.draw(g, 'BELIEVE', 35, y + 13, 28, K.C); R.Font.draw(g, it.sc, 35, y + 22, 10, K.C);
-        R.Font.draw(g, 'COPY', 90, y + 13, 21, K.C); R.Font.draw(g, it.sm, 90, y + 22, 10, K.C);
-        R.Font.draw(g, 'DEFY', 145, y + 13, 30, K.C); R.Font.draw(g, it.su, 145, y + 22, 10, K.C);
+        R.Font.draw(g, 'BEATS IT', 35, y + 13, 28, K.C); R.Font.draw(g, it.sc, 35, y + 31, 10, K.C); R.Font.draw(g, 'TRUST', 35, y + 22, 7, K.C);
+        R.Font.draw(g, 'TIES IT', 90, y + 13, 21, K.C); R.Font.draw(g, it.sm, 90, y + 31, 10, K.C); R.Font.draw(g, 'COPYING', 90, y + 22, 7, K.C);
+        R.Font.draw(g, 'LOSES TO IT', 142, y + 13, 30, K.C); R.Font.draw(g, it.su, 142, y + 31, 10, K.C); R.Font.draw(g, 'DOUBT', 142, y + 22, 7, K.C);
         break;
       case 'rec':
         R.Font.draw(g, it.label, X0, y, 7);

@@ -16,16 +16,16 @@
     GF: { noun: "Confessor", made: "Guard led. Feint followed." },
     FS: { noun: "Assassin", made: "Feint led. Strike followed." },
     FG: { noun: "Thief", made: "Feint led. Guard followed." },
-    even: { noun: "Mirror", made: "A little of everything." },
+    even: { noun: "Mirror", made: "You used a little of everything." },
     B: { noun: "Martyr", made: "You kept letting it bleed." }
   };
   var TEMPER = {
-    trust: { adj: "Smiling", why: "You believed my stances. I learned what to do with that.", how: "Believe its stances." },
-    read: { adj: "Knowing", why: "You told me what you would do. I wrote it all down.", how: "Be easy to read." },
-    blood: { adj: "Hungry", why: "You paid for every fight in blood. I got used to the taste.", how: "Win, but bleed for it." },
-    haste: { adj: "Restless", why: "You were always in a hurry. Now so am I.", how: "Finish fights fast." },
-    clean: { adj: "Immaculate", why: "I hardly touched you. I have been thinking about that.", how: "Win without a scratch." },
-    cold: { adj: "Patient", why: "You gave me little to work with. I can wait.", how: "Give nothing away." }
+    trust: { adj: "Smiling", why: ["You believed my stances. I learned what to do with that.", "I showed, you obeyed. It was almost sweet.", "You read my shoulders. I wrote on them."], how: "Believe its stances." },
+    read: { adj: "Knowing", why: ["You told me what you would do. I wrote it all down.", "You have a rhythm. I can hum it.", "I knew your next move before you liked it."], how: "Be easy to read." },
+    blood: { adj: "Hungry", why: ["You paid for every fight in blood. I got used to the taste.", "You bleed so freely. I built myself around it.", "Every win cost you. I kept the change."], how: "Win, but bleed for it." },
+    haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You never let me finish a thought. I stopped having them.", "Quick work, all of it. I learned to be quicker."], how: "Finish fights fast." },
+    clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
+    cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
@@ -33,7 +33,10 @@
     leak: { drowned: "Drowned at high water", shallow: "Cut down in the shallows" },
     draught: { gust: "Killed on the gust", calm: "Killed in the calm" },
     wake: { habit: "Caught in its own habit", force: "Beaten by force" },
-    moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" }
+    moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" },
+    kiln: { white: "Killed white-hot", ash: "Killed before it glowed" },
+    feast: { toast: "Killed by its own cup", hunger: "Killed at the table" },
+    stage: { curtain: "Killed by the curtain", walkout: "Killed in the middle of the act" }
   };
   // What to try: shown after a run, about something this record has never held.
   var TRY = {
@@ -42,7 +45,10 @@
     leak: { drowned: "You have never held me under in the Leak.", shallow: "I have never died in shallow water. Embarrassing." },
     draught: { gust: "I have never died on the gust. Nobody waits for it.", calm: "I have never died in still air." },
     wake: { habit: "My ghosts have habits. You have never used one to finish.", force: "You have never just hit the ghosts until they stopped." },
-    moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." }
+    moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." },
+    kiln: { white: "You have never waited for white in the Kiln.", ash: "I have never died cold in the Kiln." },
+    feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
+    stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
   };
   // n: how many scars of this blow it holds now. six: this was the last one it takes.
   function learn(blow, n, six) {
@@ -55,6 +61,25 @@
     };
   }
 
+  // What a finishing blow gives. short: over its button; line: once it is done.
+  var GIFT = {
+    card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
+    heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
+    deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
+    same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
+    none: { short: ['', ''], line: 'It gives you nothing for that.' }
+  };
+  // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
+  var MANNER = {
+    trust: "You believe its stances. Win by answering one: 1 less. Win any other way: 1 more. Lose by answering: 1 more.",
+    read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
+    blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
+    haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
+    clean: "You are never cut. Now every clash costs you 1 HP, and lights 1 pip more.",
+    cold: "You doubt it, so it lies less. Lose to a stance that was true: 1 more."
+  };
+  function manner(t, habit) { return MANNER[t].replace('{a}', habit ? T.move(habit.a) : '').replace('{b}', habit ? T.move(habit.b) : ''); }
+
   function split(key) { var i = String(key).lastIndexOf('.'); return { body: String(key).slice(0, i), temper: String(key).slice(i + 1) }; }
   // "The Smiling Butcher" from a key ("S.trust").
   function name(key) {
@@ -63,7 +88,7 @@
   }
   function made(key) { var b = BODY[split(key).body]; return b ? b.made : ''; }
   function how(key) { var t = TEMPER[split(key).temper]; return made(key) + ' ' + (t ? t.how : ''); }
-  function why(key) { var t = TEMPER[split(key).temper]; return t ? t.why : ''; }
+  function why(key, n) { var t = TEMPER[split(key).temper]; return t ? t.why[(n | 0) % t.why.length] : ''; }          // n: any count that moves on from run to run
 
   // One thing worth trying next time, from what this record and this run have never held. rec = R.Forge.of(run).
   function nudge(rec, meta) {
@@ -86,8 +111,13 @@
     name: name, made: made, why: why, how: how, nudge: nudge, split: split,
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
     carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
-    gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Two doors. The other one waits.', enter: 'ENTER',
-    unwalked: 'YOU HAVE NOT WON HERE YET', again: 'AGAIN', toTitle: 'TITLE'
+    gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
+    goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
+    GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
+    endIt: 'END IT. WHAT WILL IT BECOME?', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
+    cost: function (n) { return n > 1 ? n + ' HITS -1' : '1 HIT -1'; },      // what the scar takes off that blow in every fight from now on
+    ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it last run.', ghostWon: 'It ended your last run.',
+    tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.
@@ -107,6 +137,11 @@
       "I bled out. Slowly. I had time to think.",
       "You let me drip to death. I have learned to clot."
     ],
+    forge_ghost: [
+      "You made me. Did you think I would stay down?",
+      "Remember me? You gave me every one of these.",
+      "I heard you were making another. I was here first."
+    ],
     forge_carry: [
       "You ended the last one of me with {move}. I start there.",
       "That {move} was a fine ending. It makes a better beginning."
@@ -114,5 +149,64 @@
     forge_carry_B: [
       "The last one of me bled out. This one was born bandaged."
     ]
+  });
+
+  // ---------------------------------------------------------------- after a run (victory, death, title, the gallery)
+  // How to get there, for a Rival never met: one line for the body, one for the temper (the limits are R.Forge's).
+  var STEER_BODY = {
+    S: "Fight almost only with Strike.", G: "Fight almost only with Guard.", F: "Fight almost only with Feint.",
+    SG: "Mostly Strike, then Guard.", SF: "Mostly Strike, then Feint.", GS: "Mostly Guard, then Strike.",
+    GF: "Mostly Guard, then Feint.", FS: "Mostly Feint, then Strike.", FG: "Mostly Feint, then Guard.",
+    even: "Use all three moves equally.", B: "Let it bleed out in 3 fights."
+  };
+  var STEER_TEMPER = {
+    trust: "Answer the stance it shows, two turns in three.",
+    read: "Fall into habits. Let it read you, often.",
+    blood: "Lose 7 HP or more in most fights. Win anyway.",
+    haste: "Win in 6 turns or less, fight after fight.",
+    clean: "Lose no HP at all in half of your fights.",
+    cold: "No extremes: doubt it, take your time, stay whole."
+  };
+  // near = { key, n: the fight, k: how many fights, move, whole } from R.SceneAfter.near.
+  function nearLine(q) {
+    var m = T.move(q.move);
+    return q.k > 1 ? 'If the last ' + q.k + ' had been all ' + m + '.' : q.whole ? 'If fight ' + q.n + ' had been all ' + m + '.' : 'One more ' + m + ' to end fight ' + q.n + '.';
+  }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  // One thing to do about a habit (a stat of R.Brain.runInsights), in the Rival's words.
+  function tip(stat) {
+    var v = T.tauntVars(stat), m = { Strike: 'S', Guard: 'G', Feint: 'F' }[v.move];
+    if (m) return (v.ctxPhrase === 'in general' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
+    return { Trust: "You answer the stance I show. Once, do not.", Doubt: "You never believe my stances. Some of them are true.",
+      Repeat: "You play a move twice. I count on it. Switch.", Switch: "You never play a move twice in a row. Do it once.",
+      Copy: "You copy my last move. I am already past it.", Counter: "You answer my last move. Answer my next one." }[v.move] || null;
+  }
+  Object.assign(T.forge, {
+    steerBody: function (key) { return STEER_BODY[split(key).body] || ''; }, steerTemper: function (key) { return STEER_TEMPER[split(key).temper] || ''; },
+    nearLine: nearLine, nearHead: function (k) { return k > 1 ? k + ' FIGHTS AWAY' : 'ONE FIGHT AWAY'; }, tip: tip,
+    never: 'NEVER MET', isNew: 'NEW', metCount: ' MET',
+    waits: 'In fight 4 it comes back, scarred.', waitsName: '{name} is in fight 4.', nextCarry: 'The next one already knows {move}.', nextCarryB: 'The next one is born bandaged.',
+    killed: 'WHAT KILLED YOU', tryThis: 'TRY THIS', diedAt: 'FIGHT {duel} OF 7 · IT HAD {hp} HP LEFT', readYou: 'I read you {reads} times in {turns} turns.', readOnce: 'I read you once in {turns} turns.', notRead: 'I never even read you. You just lost the exchanges.',
+    wearMask: 'A new face for you: SETTINGS.', wearArena: 'A new place to fight: SETTINGS.',
+    unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
+    lastMade: 'YOUR LAST ONE',
+    settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
+    toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
+  });
+
+  // ---- the fire (scenes/bonfire.js): what the first scar shows, and what it says as the last fights come near.
+  T.forge.fireKept = 'IT KEPT YOUR'; T.forge.fireOpen = ['YOU LEFT IT', 'OPEN'];
+  Object.assign(T.taunts, {
+    // over its pick, fires 4 and 5, when no habit of yours explains it
+    fire_late: [
+      "{rivalBoon}. Do you hear how quiet it has become?",
+      "{rivalBoon}. I moved closer. You did not notice.",
+      "I take {rivalBoon}. The fire is smaller. You are not.",
+      "{rivalBoon}. I hardly need it. I know your hands.",
+      "{rivalBoon}. Look at me. Look what you have made.",
+      "Give me {rivalBoon}. Few things are missing now."
+    ],
+    // the last fire: it stands. At most two lines of 86 px.
+    fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

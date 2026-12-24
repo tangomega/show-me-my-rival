@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - end-to-end flow test.   node tools/test_flow.js [runs=200] [seed=1] [--quick] [--verbose]
 //
 // Every "page load" is a fresh vm context that evaluates the REAL sources in build order: core/rng, core/save,
-// art/palette, art/pix, art/font, art/fx, audio/audio, text/*, ai/brain, game/*, core/engine, scenes/*, main.js.
+// art/palette, art/pix, art/font, art/ghost, art/fx, audio/audio, text/*, ai/brain, game/*, core/engine, scenes/*, main.js.
 // Faked: the DOM (canvas, 2D context, rAF, pointer/keyboard/visibility events, safe-area probe, matchMedia,
 // localStorage with switchable failure modes) and R.Art / R.UI (validating recorders; the artists own those files).
 // A bot plays complete runs through the real scenes by dispatching pointer and key events at the real engine;
@@ -14,7 +14,7 @@
 //   soak long storage corrupt pause scripted layout perf random   the original flow tests
 //   rngsites   static: src/scenes reads the gameplay rng only at the commit and the Coin of Fools pick
 //   blind      the frames and sounds before the pick do not depend on which lie was sealed (?debug on and off)
-//   pausetap   a tap or key that only ends a pause must not pick a move (KNOWN until P1.6)
+//   pausetap   a tap or key that only ends a pause must not pick a move; a resting thumb must not block the other one
 //   parity     the real duel scene and tools/sim.js runChain feed brain.commit identical inputs
 //   coerce     positive control for the Rival-coercion counter (a forged save with an illegal sealed move)
 //   fixtures   every golden save in tools/fixtures/ (written by older builds) boots and resumes in the current one:
@@ -51,9 +51,7 @@ const PATCHED = flags.includes('--patched');                         // run agai
 const KNOWN_ROWS = {
   // (V1, an old-shape duel-7 save restarting at phase 1, was fixed in P1.1 by the rebuild in duel.js enter(): a
   // "phase regressed" failure is a plain FAIL again.)
-  // O13 (fixed by P1.6): engine.js pDown / keydown end the pause and deliver the same event to the scene.
-  'pause-tap-pointer': { push: 'P1.6', text: 'a pointer-down that only ends a pause also picks a move (O13)' },
-  'pause-tap-key': { push: 'P1.6', text: 'a key press that only ends a pause also picks a move (O13)' }
+  // (O13, a tap or key that only ends a pause also picking a move, is fixed: section pausetap asserts it.)
 };
 
 // ---------------------------------------------------------------------------------------------- failures
@@ -94,8 +92,9 @@ function mulberry(seed) {
 
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
-const ORDER_B = ['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js', 'core/engine.js'];
+// art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
+const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -119,8 +118,8 @@ const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big 
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
   'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
 const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
-if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
-const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon']);
+if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js', 'rooms2.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
+const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon', 'room_kiln', 'room_feast', 'room_stage']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
 const PRELUDE = inline('prelude', `
@@ -213,7 +212,8 @@ const VIEWS = [
   { name: '412x915@2.625+safe32/24', vw: 412, vh: 915, dpr: 2.625, st: 32, sb: 24 },
   { name: '360x800@3.5+safe30/20', vw: 360, vh: 800, dpr: 3.5, st: 30, sb: 20 },
   { name: '430x932@3+safe59/34', vw: 430, vh: 932, dpr: 3, st: 59, sb: 34 },
-  { name: '768x1024@2', vw: 768, vh: 1024, dpr: 2, st: 24, sb: 20 }
+  { name: '768x1024@2', vw: 768, vh: 1024, dpr: 2, st: 24, sb: 20 },
+  { name: '375x553@2', vw: 375, vh: 553, dpr: 2, st: 0, sb: 0 }        // iPhone SE with the browser bars: H = 276, the smallest
 ];
 const clock = { ms: 1.75e12 };                                    // wall clock shared by every page (Date.now)
 const sysRand = mulberry(SEED * 7919 + 13);                       // what the pages see as Math.random
@@ -550,7 +550,6 @@ function makeBot(rng, style) {
         const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER'), door = findBtn(page, 'ENTER');
         if (door) {                                                  // two doors (from the second run on)
           if (!door.disabled && rng.chance(0.7)) tapBtn(page, door);
-          else if (rng.chance(0.05)) tapBtn(page, findBtn(page, 'BACK'));
           else press(page, 5 + rng.int(170), bottom - 157 + rng.int(44), 0, 'up');
           return;
         }
@@ -610,7 +609,7 @@ function coreOf(d) {
 function makeMonitor(store) {
   const mon = {
     exp: null, runKey: undefined, turns: 0, duelN: 0, phase: 1, commit: null, inputOpen: false, pendingStr: null,
-    offers: {}, bonfireHp: {}, after: null, phase2Hp: null, lastDuelHp: 0, sig: '', sigAt: 0, simSec: 0, runStartSec: 0,
+    offers: {}, behind: {}, bonfireHp: {}, after: null, phase2Hp: null, lastDuelHp: 0, sig: '', sigAt: 0, simSec: 0, runStartSec: 0,
     count: { runs: 0, deaths: 0, wins: 0, abandons: 0, turns: 0, bonfires: 0, fourCard: 0, phase2: 0, credits: 0, midTurnReloads: 0, midTurnVerified: 0,
       betweenTurnVerified: 0, bonfireReloadVerified: 0, lethalReloads: 0, transformReloads: 0, relicRuns: 0, laterPhases: 0, forms: {}, tutorialTurns: 0, calledShots: 0, activesUsed: 0, persistedEqual: 0 },
     trust: true                                                     // false while storage is failing (nothing survives a reload)
@@ -708,7 +707,9 @@ function makeMonitor(store) {
     const relic = run.pBoons.length && /^relic_/.test(run.pBoons[0]) ? 1 : 0, done = run.stage === 'bonfire' ? run.duelN : run.duelN - 1;
     if (run.stage === 'duel' || run.stage === 'bonfire') {
       ok(run.pBoons.length === relic + (run.stage === 'bonfire' ? done - 1 : done), () => 'player boons ' + run.pBoons.length + ' at duel ' + run.duelN + ' stage ' + run.stage + ' (relic ' + relic + '): a reward was duplicated or lost');
-      ok(run.rBoons.length === done, () => 'Rival boons ' + run.rBoons.length + ' after ' + done + ' finished duels (stage ' + run.stage + ')');
+      // Each fight ended with a Feint that was not the blow before it cost the Rival its draft (R.Forge.reward).
+      const denied = run.scars.filter((c, i) => c.n <= done && c.blow === 'F' && (i ? run.scars[i - 1].blow : run.carry) !== 'F').length;
+      ok(run.rBoons.length === done - denied, () => 'Rival boons ' + run.rBoons.length + ' (denied ' + denied + ') after ' + done + ' finished duels (stage ' + run.stage + ')');
       ok(new Set(run.pBoons.concat(run.rBoons)).size === run.pBoons.length + run.rBoons.length, 'a boon is owned twice');
     }
     // ---- turn accounting
@@ -786,7 +787,12 @@ function makeMonitor(store) {
     if (run.stage === 'bonfire') {
       const o = run.offer, bk = key + ':' + run.duelN;
       if (ok(!!o, 'stage bonfire without an offer')) {
+        let swapped = false;
+        // Taking the second of two doors swaps in what the Rival drafts there: exactly the one shown behind it, once.
+        if (o.doors && o.other) mon.behind[bk] = [o.rivalPick, o.other.id];
+        else if (mon.behind[bk]) { ok(mon.behind[bk].indexOf(o.rivalPick) >= 0, 'the door gave the Rival a boon that it did not show'); swapped = o.rivalPick !== mon.behind[bk][0]; mon.behind[bk] = null; }
         const s = J({ c: o.choices, r: o.rivalPick, w: o.rivalWhy, h: o.healed });
+        if (swapped) mon.offers[bk] = s;
         if (!mon.offers[bk]) {
           mon.offers[bk] = s; mon.bonfireHp[bk] = run.pHp; mon.count.bonfires++;
           if (o.choices.length > 3) mon.count.fourCard++;
@@ -1001,7 +1007,7 @@ function longSession() {
   ok(page.maxDbg.c <= 4 && page.maxDbg.t <= 16 && page.maxDbg.w <= 24, 'engine timers/coroutines/tweens pile up: ' + JSON.stringify(page.maxDbg));
   // The fighters' coloured after-images are baked once per pose and colour, so the count climbs early and then flattens.
   const late = cvs.length >= 12 ? (cvs[cvs.length - 1] - cvs[cvs.length - 7]) / 6 : 0;
-  ok(canvases <= 700 && late <= 10, 'canvases keep being created: ' + cvs.join(' '));
+  ok(canvases <= 900 && late <= 10, 'canvases keep being created: ' + cvs.join(' '));
   ok(QUICK || simMin >= 30, 'the long session only covered ' + simMin.toFixed(1) + ' simulated minutes');
   let growth = NaN;
   if (marks.length >= 6) {
@@ -1316,7 +1322,7 @@ function scriptedReloads() {
   }
   // (f) the boon ledger must list every boon of both fighters, also late in a run
   where = 'scripted:ledger';
-  store = makeStore(); page = makePage(store, VIEWS[2]);            // 360x640@1: H = 320, the smallest arena
+  store = makeStore(); page = makePage(store, VIEWS[10]);           // 375x553@2: H = 276, the smallest arena
   playUntil(page, store, p => p.G.run && p.G.run.duelN === 7 && p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input, { what: 'duel 7 input', seed: 41, max: 600000 });
   if (page.G.run && page.G.run.duelN === 7) {
     const seen = new Set(), R = page.R, nameOf = id => ((R.Text.boon[id] || {}).name) || R.Boons.byId[id].name;
@@ -1363,7 +1369,7 @@ function layoutTests() {
     const E = page.E;
     run60(page, 5);
     const cw = page.canvas.width, ch = page.canvas.height, dw = Math.round(v.vw * v.dpr), dh = Math.round(v.vh * v.dpr);
-    ok(E.H >= 320 && E.H <= 400, 'E.H out of range: ' + E.H);
+    ok(E.H >= 276 && E.H <= 400, 'E.H out of range: ' + E.H);
     ok(cw === 180 * E.scale && ch === E.H * E.scale && E.scale === (E.scale | 0) && E.scale >= 1, 'canvas is not an integer multiple: ' + cw + 'x' + ch + ' scale ' + E.scale);
     ok(cw <= dw && ch <= dh, 'canvas larger than the viewport: ' + cw + 'x' + ch + ' in ' + dw + 'x' + dh);
     ok(E.H - E.safe.top - E.safe.bottom >= 268, 'usable height under 268: ' + (E.H - E.safe.top - E.safe.bottom));
@@ -1942,9 +1948,8 @@ function blindLive(raw, swap, debug, want) {
 
 // ============================================================================================== 11. a tap that only ends a pause
 // After a blur the game is paused; the next pointer-down or key press ends the pause. It must not also press a
-// button: the player cannot see what is under the finger behind the PAUSED banner. Today engine.js delivers that
-// same event to the scene (O13, P1.6), so each case prints its KNOWN row; any other outcome is a FAIL, and once
-// the move is no longer picked the row is stale (FAIL until it is removed here and in tools/known.json).
+// button: the player cannot see what is under the finger behind the PAUSED banner (O13). The same press once more does
+// pick the move. Then two fingers: one that holds nothing gives way to the next, one on a button does not.
 function pauseTapTests() {
   where = 'pausetap';
   const clockSave = clock.ms;
@@ -1954,8 +1959,8 @@ function pauseTapTests() {
   const E = page.E, G = page.G, R = page.R;
   const free = p => p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input && !p.R.Scenes.duel.peek().only && p.G.run.pending;
   const kinds = [
-    ['pause-tap-pointer', 'a pointer-down', (m, b) => { page.down(b.x + 10, b.y + 10); page.frame(16.7); page.up(b.x + 10, b.y + 10); }],
-    ['pause-tap-key', 'a key press', m => page.key(m === 'S' ? '1' : m === 'G' ? '2' : '3')]
+    ['pointer', 'a pointer-down', (m, b) => { page.down(b.x + 10, b.y + 10); page.frame(16.7); page.up(b.x + 10, b.y + 10); }],
+    ['key', 'a key press', m => page.key(m === 'S' ? '1' : m === 'G' ? '2' : '3')]
   ];
   const seen = [];
   for (const [id, what, press] of kinds) {
@@ -1971,13 +1976,30 @@ function pauseTapTests() {
     run60(page, 90);
     const n = G.run ? G.run.stats.turns - turns : -1, d = G.run && G.run.duel, last = d && d.p.moves.length ? d.p.moves[d.p.moves.length - 1] : null;
     ok(E.paused === false, what + ' must end the pause');
-    if (n === 1 && last === m) knownHit(id);                          // today: the move under the finger / key is picked
-    else if (n === 0) fail('stale KNOWN row ' + id + ': remove it from tools/known.json in the fixing commit (and assert that ' + what + ' that only ends a pause picks no move)');
-    else fail(what + ' that ends a pause changed behaviour in an unexpected way: ' + n + ' turn(s) resolved, last player move ' + last + ', pressed ' + m);
+    ok(n === 0, () => what + ' that only ends a pause must pick no move: ' + n + ' turn(s) resolved, last player move ' + last + ', pressed ' + m);
+    if (!ok(free(page), 'pausetap: the input window must still be open')) break;
+    press(m, btn); run60(page, 5);
+    for (let i = 0; i < 400 && G.run && G.run.stats.turns === turns; i++) page.frame(16.7);
+    ok(G.run && G.run.stats.turns === turns + 1, 'the next ' + id + ' press must pick the move');
     seen.push(id + ' ' + n);
   }
+  // two thumbs
+  for (const rest of ['arena', 'button']) {
+    if (!playUntil(page, store, free, { what: 'a free input window (two thumbs, ' + rest + ')', seed: 71 + seen.length })) break;
+    run60(page, 10);
+    const turns = G.run.stats.turns, open = ['S', 'G', 'F'].filter(m => R.Combat.legal(G.run.duel, 'p').indexOf(m) >= 0).map(m => findBtn(page, MOVE_LABEL[m])).filter(q => q && !q.disabled).map(q => Object.assign({}, q));
+    if (!ok(open.length > 1, 'pausetap: two open move buttons are needed')) break;
+    const a = rest === 'arena' ? { x: 90, y: E.lay.arenaY + 70 } : { x: open[0].x + 10, y: open[0].y + 10 }, b = { x: open[1].x + 10, y: open[1].y + 10 };
+    page.down(a.x, a.y, 1); run60(page, 3); page.down(b.x, b.y, 2); run60(page, 3); page.up(b.x, b.y, 2); run60(page, 3);
+    const d = page.R.Scenes.duel.peek();
+    ok(rest === 'arena' ? !(d && d.input) : !!(d && d.input), rest === 'arena' ? 'a thumb resting on the arena blocks the other one' : 'a second finger must not take over from a held button');
+    page.up(a.x, a.y, 1);
+    for (let i = 0; i < 400 && G.run && G.run.stats.turns === turns; i++) page.frame(16.7);
+    ok(G.run && G.run.stats.turns === turns + 1, 'two thumbs (' + rest + '): one move must be played');
+    seen.push('thumb on ' + rest + ' 0');
+  }
   clock.ms = clockSave;
-  console.log('pausetap: ' + seen.map(s => s.replace(/ (\d+)$/, ': $1 move picked')).join(', '));
+  console.log('pausetap: ' + seen.join(', '));
 }
 
 // ============================================================================================== 12. sim-scene commit parity (feel-10 C4)

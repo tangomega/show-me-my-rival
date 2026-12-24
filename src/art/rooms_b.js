@@ -168,15 +168,17 @@
     }
     return 0;
   }
-  var bellCv = [];
-  function bellFrame(i) {
-    var c = bellCv[i + NF], im, x, y, co, si, dx, dy;
+  var bellCv = [], bellIm = [], bellLit = [], LIT = { 16: 14, 15: 24, 14: 25, 24: 21, 25: 22, 12: 23, 30: 10, 29: 30 };
+  function bellFrame(i, lit) {                                                // lit: the instant something hits it
+    var c = (lit ? bellLit : bellCv)[i + NF], im, x, y, co, si, dx, dy;
     if (c) return c;
+    if (lit) { bellFrame(i); return (bellLit[i + NF] = bake(Pix.remapped(bellIm[i + NF], LIT))); }
     im = Pix.make(180, 164); co = Math.cos(i * STEP); si = Math.sin(i * STEP);
     for (y = 0; y < 164; y++) for (x = 0; x < 180; x++) {
       dx = x + 0.5 - 90; dy = y + 0.5 - 56;                                   // positive angle swings the mouth to the right
       im.d[y * 180 + x] = bellAt(dx * co - dy * si, dx * si + dy * co, x, y);
     }
+    bellIm[i + NF] = im;
     return (bellCv[i + NF] = bake(im));
   }
 
@@ -352,15 +354,19 @@
 
   // bell state for this frame
   var bA = 0, bC = 0, bX = 0;
-  function swing(t, ring) {
-    bA = ring * NF * STEP * Math.sin(t * 2.9);
-    bC = ring * NF * STEP * 1.35 * Math.sin(t * 2.9 - 0.75) + 0.008 * Math.sin(t * 1.1);        // the clapper comes after
+  // o.hitAt / hitD / hitP: when, which way and how hard something last struck it. The blow starts its own swing.
+  function swing(t, ring, o) {
+    var q = o.hitAt === undefined ? 9 : t - o.hitAt, a = q >= 0 && q < 5 ? NF * STEP * o.hitP * o.hitD * Math.exp(-0.7 * q) : 0, m = NF * STEP;
+    ring *= 1 - Math.min(1, Math.abs(a) / m);
+    bA = ring * m * Math.sin(t * 2.9) + a * Math.sin(q * 4.4);
+    if (bA > m) bA = m; else if (bA < -m) bA = -m;
+    bC = ring * m * 1.35 * Math.sin(t * 2.9 - 0.75) + 0.008 * Math.sin(t * 1.1) - a * 1.9 * Math.sin(q * 4.4 - 0.5);        // the clapper comes after
     bX = 90 + shift(FFRAME);
   }
 
   function vespersBg(g, t, cam, o) {
     var v = vesp(), turn = cl(o.turn), ring = cl(o.ring), flash = cl(o.flash), end = cl(o.end), n = o.count | 0, i, k, x, y, q;
-    begin(cam, o); swing(t, ring);
+    begin(cam, o); swing(t, ring, o);
     var sw = shift(FWALL), sf = shift(FFRAME), storm = turn > 0.6 && (mod(t, 5.3) < 0.07 || (mod(t, 5.3) > 0.14 && mod(t, 5.3) < 0.2));
     dot(g, 0, C0, W, C1 - C0, 1);
     put(g, flash > 0.35 || storm ? v.flash : v.sky, shift(FSKY) - 10, FY - VUP);
@@ -389,7 +395,8 @@
       if (n > i && (h32(i, Math.floor(t * 7), 131) & 3) === 0) dot(g, x + k, y + 6, 1, 1, 22);
     }
     // the bell, then its clapper hanging out of the dark
-    put(g, bellFrame(Math.round(bA / STEP)), bX - 90, FY + PIV - 56);
+    put(g, bellFrame(Math.round(bA / STEP), flash > 0.35), bX - 90, FY + PIV - 56);
+    for (k = -NF; k <= NF; k++) if (!bellCv[k + NF]) { bellFrame(k); break; }                    // the rest of its angles, one a frame
     for (k = 82; k < 100; k++) dot(g, bX + Math.sin(bC) * k - 1, FY + PIV + Math.cos(bC) * k, 3, 1, k & 1 ? 14 : 15);
     put(g, v.clap, Math.round(bX + Math.sin(bC) * 101) - 6, FY + PIV + Math.round(Math.cos(bC) * 101) - 6);
     // dust turning in the light
@@ -401,7 +408,7 @@
 
   function vespersFg(g, t, cam, o) {
     var turn = cl(o.turn), ring = cl(o.ring), i, x, y, q, n;
-    begin(cam, o); swing(t, ring);
+    begin(cam, o); swing(t, ring, o);
     var sf = shift(FFRAME), base = Math.max(C0, FY - 150), len = FY - base;
     // dust shaken off the frame
     n = ring > 0.35 ? Math.round((ring - 0.25) * 34) : 0;
@@ -563,11 +570,53 @@
     return o;
   }
 
+  // What lives in it: an arm, and the wave a tide leaves in.
+  var HAND = [
+    '...1.1..1...',
+    '..1s1s11s1..',
+    '..1s1s11s1..',
+    '..1s1s1s11.1',
+    '.11sqss1111s',
+    '.1ssqss11s1s',
+    '..1sssss1ss1',
+    '..1rssssss1.',
+    '...1rsssr1..',
+    '....1rsr1...',
+    '....1rsr1...',
+    '....1rsq1...',
+    '....1rrq1...',
+    '...1rrsq1...',
+    '...1rrq1....',
+    '...1rsq1....',
+    '...1rrq1....',
+    '..1rrsq1....',
+    '..1rrqq1....',
+    '..1rrqq1....',
+    '.1rrsqq1....',
+    '.1rrqqq1....'
+  ];
+  var SURF = { 26: 4, 27: 5, 28: 8, 9: 31 };
+  function waveImg(h) {                                                       // a breaker running to the right: a long back, a lip curling over
+    var w = Math.round(h * 1.9), im = Pix.make(w, h), n = Math.round(w * 0.66), r = h * 0.3, x, y, u, d, a, e;
+    for (x = 0; x < w; x++) for (y = 0; y < h; y++) {
+      u = h - 1 - y; e = 0;
+      if (x < n) { a = h * Math.pow(x / n, 1.9); if (u < a) e = u > a - 1.5 ? 10 : u > a - 4 ? 28 : mod(Math.round(a - u), 7) < 2 && dth(x, y, 3) ? 27 : 26; }
+      else { a = r * 1.15 * Math.pow(1 - (x - n) / (w - n), 2.4) * 1.4; if (u < a) e = u > a - 1.5 ? 28 : 26; }
+      d = Math.sqrt((x - n) * (x - n) + (u - h + r) * (u - h + r)); a = Math.atan2(u - h + r, x - n);
+      if (x >= n - 1 && d < r && d > r * (0.15 + 0.6 * (1.57 - a) / 2.2) && a > -0.75) e = d > r - 1.5 ? 10 : d > r - 3.5 ? 28 : 27;
+      if (e && u > h * 0.7 && h32(x, y, 171) % 9 === 0) e = 23;
+      if (e) im.d[y * w + x] = e;
+    }
+    return im;
+  }
+  // Rows the water stands above the floor line: ankle, knee, waist.
+  function level(w) { return !(w > 0) ? 0 : w < 1 ? w * 5 : w < 2 ? 5 + (w - 1) * 7 : 12 + (Math.min(3, w) - 2) * 7; }
+
   var lk = null;
   function leakSet() {
     var i, k, im, x, y, d, m;
     if (lk) return lk;
-    lk = { src: [lBack(0), lNear(), lBack(1)], set: [], ring: [], haze: null, over: [[], []], line: [[], []], body: [] };
+    lk = { src: [lBack(0), lNear(), lBack(1)], set: [], ring: [], haze: null, over: [[], []], line: [[], []], body: [], wave: [], hand: [] };
     for (m = 0; m < 2; m++) {
       lk.set.push({
         back: bake(m ? Pix.remapped(lk.src[0], TURN) : lk.src[0]), near: bake(m ? Pix.remapped(lk.src[1], TURN) : lk.src[1]), rb: [], rn: []
@@ -590,9 +639,14 @@
         }
         lk.line[m].push(bake(im));
       }
-      im = Pix.make(W, 16);
-      for (y = 0; y < 16; y++) for (x = 0; x < W; x++) if (dth(x, y, 2)) im.d[y * W + x] = m ? 4 : 26; else if (y > 7 && dth(x, y, 3)) im.d[y * W + x] = 1;
+      im = Pix.make(W, 22);                                                   // the risen water, in front of whoever stands in it
+      for (y = 0; y < 22; y++) for (x = 0; x < W; x++) {
+        d = Math.sin(x * 0.09 + y * 1.9) + Math.sin(x * 0.037 - y * 0.8);
+        im.d[y * W + x] = y < 3 && !dth(x, y, 3) ? 0 : d > 1.62 ? (m ? 6 : 28) : d > 1.2 ? (m ? 5 : 27) : y > 9 && dth(x, y, y > 15 ? 2 : 1) ? 1 : m ? 4 : 26;
+      }
       lk.body.push(bake(im));
+      for (k = 0; k < 3; k++) for (i = 0; i < 2; i++) { im = waveImg([17, 29, 44][k]); if (m) im = Pix.remapped(im, SURF); lk.wave.push(bake(i ? Pix.flipX(im) : im)); }
+      im = Pix.parse(HAND); lk.hand.push(bake(m ? Pix.remapped(im, SURF) : im));
       for (k = 0; k < 6; k++) {                                               // rings where a drop lands
         i = 3 + k * 4; im = Pix.make(2 * i + 3, 2 * Math.ceil(i / 4) + 3);
         for (x = 0; x < im.w; x++) for (y = 0; y < im.h; y++) {
@@ -644,17 +698,51 @@
     else dot(g, 0, FY, W, 1, lit ? 5 : 26);
   }
 
+  var LO = { flip: false, mask: undefined, alpha: 1 };
+  // o.sunk: up to two fighters whose lower world is open water (they are going under, or have lost their reflection).
+  // o.lone: a reflection with nobody above it. o.waves: { at, x, d, n }. o.who: both fighters. o.hand 0..1 at o.handX.
   function leakFg(g, t, cam, o) {
-    var s = leakSet(), turn = cl(o.turn), m = turn > 0.5 ? 1 : 0, w = o.water > 0 ? Math.min(3, o.water) : 0, i, d, q, x, y, r, lv, up;
+    var s = leakSet(), turn = cl(o.turn), m = turn > 0.5 ? 1 : 0, i, k, d, q, x, y, r, lv, up, a, cv;
     begin(cam, o);
     up = m && o.flipped === false;                                           // see DRIPS below
+    k = cl(o.end) > 0.3 ? 0 : Math.floor(t * 5.5) % NW;
+    if (o.sunk) for (i = 0; i < 2; i++) if ((a = o.sunk[i])) {
+      g.save(); g.beginPath(); g.rect(Math.round(a.x - CX) - 34, FY + 1, 68, C1); g.clip();
+      dot(g, 0, FY + 1, W, C1, 1); put(g, mirrorFrame(s, m, 0, k), shift(FBACK) - MB, FY); put(g, mirrorFrame(s, m, 1, k), shift(FNEAR) - MN, FY);
+      g.restore();
+    }
+    if ((a = o.lone) && (d = R.Art.anim(a.who, a.clip))) {
+      g.save(); g.beginPath(); g.rect(0, FY + 1, W, C1); g.clip(); g.translate(0, FY + 1); g.scale(1, m ? -1 : -0.62);
+      q = Math.max(0, (t - a.at) * 1000); if (d.loop) q %= d.total;
+      LO.flip = a.flip; LO.mask = a.mask || undefined; LO.alpha = a.a;
+      R.Art.fighter(g, a.who, a.clip, R.Art.frameAt(d, q), a.x - CX + Math.sin(t * 3) * 0.7, 0, LO); g.restore();
+    }
     put(g, s.over[m][Math.floor(t * 3) & 3], 0, FY);
-    // the water comes up over their boots
-    lv = Math.round(w < 1 ? w * 4 : w < 2 ? 4 + (w - 1) * 5 : 9 + (w - 2) * 6);
+    lv = Math.round(level(o.water));
+    // the wave a spent tide leaves in
+    if (o.waves) for (i = 0; i < 2; i++) if ((a = o.waves[i]) && (q = (t - a.at) / 0.75) >= 0 && q < 1) {
+      cv = s.wave[m * 6 + (a.n - 1) * 2 + (a.d > 0 ? 0 : 1)]; r = q < 0.18 ? 0.45 + q / 0.18 * 0.55 : 1 - (q - 0.18) / 0.82 * (q - 0.18) / 0.82;
+      x = a.x - CX + a.d * (150 * q * (1.5 - 0.5 * q)); y = Math.round(cv.height * r);
+      put(g, cv, Math.round(x) - (a.d > 0 ? Math.round(cv.width * 0.66) : Math.round(cv.width * 0.34)), FY + 1 - y, C0, FY + 1);
+      for (k = 0; k < 10 + a.n * 5; k++) {                                    // spray, thrown off the lip
+        r = q * 0.75 - (k % 5) * 0.03; if (r <= 0) continue;
+        y = -(40 + a.n * 34 + (h32(k, 1, 173) % 70)) * r + 300 * r * r - cv.height * 0.6; if (y > 0) continue;
+        dot(g, a.x - CX + a.d * (((h32(k, 2, 173) % 190) - 40) * r + (k % 7) * 3), FY + y, k % 3 ? 1 : 2, k % 4 ? 2 : 3, k % 3 ? (m ? 8 : 28) : 10);
+      }
+    }
     if (lv > 0) {
-      put(g, s.body[m], 0, FY - 16, FY - lv, FY);
+      put(g, s.body[m], 0, FY - lv, FY - lv, FY + 1);
       put(g, s.line[m][Math.floor(t * 3.2) & 3], 0, FY - lv - 1);
     }
+    // where a body breaks the surface, and what it drags behind it
+    if (o.who) for (i = 0; i < 2; i++) {
+      a = o.who[i]; if (a.hidden || a.y < -lv || a.y > 44) continue;
+      x = a.x - CX; r = Math.min(150, Math.abs(a.vx)); d = a.vx < 0 ? 1 : -1; y = FY - lv;
+      q = Math.floor(t * 5 + i) & 1; dot(g, x - 11 - q, y, 5, 1, 10); dot(g, x + 6 + q, y, 6, 1, 10); dot(g, x - 6, y + 1, 12, 1, m ? 8 : 28);
+      if (r > 30) for (k = 0; k < 4; k++) dot(g, d > 0 ? x + 10 + k * 7 : x - 10 - k * 7 - r * 0.12, y - (k & 1) + (k > 2 ? 1 : 0), 3 + r * 0.1, 1, k < 2 ? 10 : m ? 8 : 28);
+      if (r > 90) { dot(g, x - d * 13, y - 4, 2, 4, 10); dot(g, x - d * 16, y - 7 - q * 2, 1, 3, 28); dot(g, x - d * 10, y - 6 + q, 1, 2, 23); }
+    }
+    r = cl(o.hand); if (r > 0) { cv = s.hand[m]; y = FY - lv - Math.round(cv.height * r); put(g, cv, Math.round(o.handX - CX) - 6 + (Math.floor(t * 9) & 1), y, C0, FY - lv + 1); dot(g, o.handX - CX - 9, FY - lv, 18, 1, 10); }
     // Drops run from the vault to the water; the scene's flip makes them rise on screen once the world has turned.
     // If a scene does not flip the arena it passes o.flipped = false and they rise here instead.
     for (i = 0; i < DRIPS.length; i++) {
@@ -668,5 +756,5 @@
   R.Art = R.Art || {};
   R.Art.ROOMS = R.Art.ROOMS || {};
   R.Art.ROOMS.vespers = { bg: vespersBg, fg: vespersFg };
-  R.Art.ROOMS.leak = { bg: leakBg, fg: leakFg };
+  R.Art.ROOMS.leak = { bg: leakBg, fg: leakFg, level: level };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

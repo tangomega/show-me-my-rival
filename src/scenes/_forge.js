@@ -58,21 +58,22 @@
   // ---------------------------------------------------------------- in a fight
 
   // hud state for the duel scene: the marks so far, and the carried one. Built on entry.
-  function hud(run) { return { blows: blowsOf(run), carry: run.carry || null, t: -1, blow: null, head: '', lines: null }; }
+  // ghost: in the fight where the last Rival comes back, the marks are the ones it died with.
+  function hud(run) { var g = R.Forge.ghostOf(run); return { blows: blowsOf(run), ghost: g ? g.scars : null, carry: run.carry || null, t: -1, blow: null, head: '', lines: null }; }
   // Right of the ledger button. A mark is dim once its charge is spent in this fight (r.counters.scar_X).
   function drawHud(g, h, duel, x, y) {
-    var c = duel.r.counters, left = { S: c.scar_S | 0, G: c.scar_G | 0, F: c.scar_F | 0, B: c.scar_B | 0 }, i, b, on, now = duel.n - 1;
-    if (h.carry) { on = left[h.carry] > 0; if (on) left[h.carry]--; mark(g, x - 1, y, h.carry, !on); px(g, 5, x + 5, y + 1, 1, 5); }
+    var c = duel.r.counters, left = { S: c.scar_S | 0, G: c.scar_G | 0, F: c.scar_F | 0, B: c.scar_B | 0 }, i, b, on, l = h.t < 0 && h.ghost || h.blows, carry = l === h.blows && h.carry, now = l === h.blows ? duel.n - 1 : 6;
+    if (carry) { on = left[carry] > 0; if (on) left[carry]--; mark(g, x - 1, y, carry, !on); px(g, 5, x + 5, y + 1, 1, 5); }
     for (i = 0; i < 6; i++) {
-      b = i < h.blows.length ? h.blows[i] : null;
+      b = i < l.length ? l[i] : null;
       on = b ? left[b] > 0 : false;
       if (on) left[b]--;
-      mark(g, x + (h.carry ? 7 : 0) + i * 6, y, b, i < now && !on);
+      mark(g, x + (carry ? 7 : 0) + i * 6, y, b, i < now && !on);
     }
   }
   // The fight is won: show what the blow taught it. S: the duel scene's state (S.forge = hud(run)).
   function* learned(S) {
-    var E = R.Engine, until = S.clock + 2.3;
+    var E = R.Engine, until = S.clock + 1.9;
     learn(S.forge, R.Game.run);
     R.Audio.sfx('final_blow', { pitch: 0.7 }); E.shake(2, 0.2); E.buzz([15, 30, 40]);
     yield 0.5;
@@ -80,9 +81,45 @@
     yield function () { return S.clock >= until || S.tapped; };
   }
   function learn(h, run) {
-    var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), t = R.Text.forge.learn(blow, c[blow] + 1, run.duelN === 6);
-    h.t = 0; h.blow = blow; h.head = t.head; h.lines = R.Font.wrap(t.line, 164); h.blows = h.blows.concat([blow]);
+    var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), gift = giftOf(run, blow), t = R.Text.forge.learn(blow, c[blow] + 1, (run.scars || []).length >= 5);
+    h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || 'none'].line];
+    h.fresh = !!gift; h.blows = h.blows.concat([blow]);
   }
+  function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
+
+  // ---------------------------------------------------------------- the finishing blow
+  // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
+  // S.finish = { cols: [{ m, gift, lines, noun, n }], bleed, sel, from }: before S.clock is from, a tap still belongs to the fight.
+  function* finisher(S) {
+    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), F, i, g;
+    if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
+    F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, from: S.clock + 0.45 };
+    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
+    S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
+    R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
+    yield function () { return F.sel !== null; };
+    S.finish = null; S.press = null;
+    R.Forge.endWith(run, F.sel);
+    R.Game.save();
+    R.Audio.sfx('seal'); R.Engine.buzz([10, 30, 30]);
+    return F.sel;
+  }
+  // Its words stand right above the three move buttons. xs: their x, w: their width, y: where the band of buttons begins.
+  function drawFinisher(g, F, xs, w, y) {
+    var T = R.Text.forge, i, k, c, x, h = F.bleed ? 87 : 66, y0 = y - h;
+    px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
+    R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS);
+    for (i = 0; i < 3; i++) {
+      c = F.cols[i]; x = xs[c.m] + (w >> 1);
+      for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.gift ? 23 : 7, CS);
+      R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
+      R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
+      if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
+    }
+    if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
+    return y0;
+  }
+
   // The cut across the arena, and the words on it.
   function drawLearn(g, h, top, height) {
     var t = h.t, y = top + Math.round(height * 0.34), i, w;
@@ -95,12 +132,13 @@
     if (w < 1) return;
     R.Font.draw(g, h.head, 90, y - 5, t < 0.5 ? 23 : LIT[h.blow], CS);
     row(g, 70, y + 7, h.blows, t < 0.5 ? h.blows.length - 1 : undefined);
-    if (t > 0.6) for (i = 0; i < h.lines.length && i < 2; i++) R.Font.draw(g, h.lines[i], 90, y + 18 + i * 9 - (h.lines.length > 1 ? 1 : 0), 10, CS);
+    if (t > 0.6) for (i = 0; i < h.lines.length && i < 2; i++) R.Font.draw(g, h.lines[i], 90, y + 18 + i * 9 - (h.lines.length > 1 ? 1 : 0), i ? (h.fresh ? 21 : 7) : 10, CS);
   }
   // What it says as fight n opens, about the last blow it learned. null: nothing to say (or not this time).
   function introLine(run, taunt, rng) {
     var l = run.scars || [], last = l.length ? l[l.length - 1].blow : null, prev = l.length > 1 ? l[l.length - 2].blow : null;
     if (run.duelN === 1) return run.carry ? taunt(run.carry === 'B' ? 'forge_carry_B' : 'forge_carry', { move: R.Text.move(run.carry) }) : null;
+    if (R.Forge.ghostOf(run)) return taunt('forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
     if (!last || run.duelN > 6 || !rng.chance(run.duelN === 2 ? 1 : 0.55)) return null;
     if (last === 'B') return taunt('forge_scar_B');
     return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
@@ -109,6 +147,6 @@
   R.SceneForge = {
     DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
     mark: mark, row: row, blowsOf: blowsOf, mask: mask,
-    hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine
+    hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine, finisher: finisher, drawFinisher: drawFinisher
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -5,7 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const FILE = path.join(__dirname, '..', 'src', 'audio', 'audio.js');
-const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js');
+const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js');
 
 let fails = 0, passes = 0;
 function ok(cond, msg) { if (cond) passes++; else { fails++; console.log('    FAIL: ' + msg); } }
@@ -157,13 +157,13 @@ const swallowed = [];
 function load(opts) {
   opts = opts || {};
   world(); timers.clear();
-  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)];
+  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)];
   if (opts.noAC) { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; }
   else if (opts.webkit) { delete globalThis.AudioContext; globalThis.webkitAudioContext = Ctx; }
   else globalThis.AudioContext = Ctx;
   globalThis.RIVAL = {};
   if (opts.save) globalThis.RIVAL.Save = opts.save;
-  require(FILE); require(ROOMS_FILE);
+  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE);
   const A = globalThis.RIVAL.Audio;
   A.onerror = function (e) { swallowed.push((e && e.stack) || String(e)); };
   return A;
@@ -177,10 +177,12 @@ function clean(label) {
 const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'clash_g', 'clash_f', 'guard_break', 'seal', 'crack', 'tick',
   'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember',
   'door_burst', 'big_bell', 'water_rise', 'plash', 'splash', 'gust', 'wind_turn', 'ghost_rest', 'eye_open', 'eye_shut', 'eclipse', 'ring_out', 'shove',
+  'tide', 'stone', 'candle_out', 'wind_spend', 'trust', 'charge',
+  'quench', 'iron_glow', 'glass_clink', 'cup_pour', 'toast', 'lamp_on', 'lamp_off', 'curtain_fall', 'applause',
   'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
   'screen_cut', 'mask_off', 'mind', 'bow',
   'clank', 'wheel_arm', 'resist', 'unlearned', 'toll', 'tick_low', 'bet', 'bet_win', 'bet_lose', 'yank', 'curtain', 'late', 'title_false', 'eye'];                // 'silence' makes no sound of its own: section 5
-const ROOMS = ['room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon'];
+const ROOMS = ['room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon', 'room_kiln', 'room_feast', 'room_stage'];
 const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7'].concat(ROOMS);
 const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve', 'tollCount', 'stake'];
 function pokeAll(A) {
@@ -301,6 +303,8 @@ function pcs(list) {            // pitch classes relative to D, counting only va
 const SCALE = { boss: [0, 1, 3, 5, 7, 8, 10], boss2: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], credits: [0, 2, 3, 4, 5, 7, 9, 10],
   room_nave: [0, 2, 3, 4, 5, 7, 8, 9, 10, 11], room_vespers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], room_leak: [0, 2, 3, 5, 7, 9, 10],
   room_draught: [0, 1, 2, 3, 5, 7, 8, 10, 11], room_wake: [0, 2, 3, 5, 7, 8, 9, 10, 11], room_moon: [0, 1, 2, 4, 5, 6, 7, 8, 11],
+  // kiln: D Phrygian dominant. feast: any key once drunk; section 3c holds it to D major and its borrowed chords while sober. stage: Hungarian minor, a D7 and an E flat
+  room_kiln: [0, 1, 4, 5, 7, 8, 10], room_feast: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], room_stage: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11],
   // no F sharp (4) in any altar cue before the last bar of altar4 (bar 32, past the 120 s rendered here); C sharp (11) only over the dominant
   altar1: [0, 1, 3, 5, 6, 7, 8, 10], altar2: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar3: [0, 1, 2, 3, 5, 6, 7, 8, 10], altar4: [0, 1, 2, 3, 5, 7, 8, 10, 11],
   altar5: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar6: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar7: [0, 1, 2, 3, 5, 7, 8, 10] };
@@ -415,6 +419,19 @@ section('3b. intensity: every room, swept while it plays');
     clean(name + ' sweep');
   });
   A.intensity(0.4);
+})();
+
+// ================================================================== 3c. the feast keeps its manners until it has drunk
+section('3c. the feast: D major while sober, other keys once drunk');
+(function () {
+  const heard = function (x) {
+    A.intensity(x); A.music('room_feast', 0.1); run(1); W.freqs = []; W.targets = []; run(31);
+    const p = pcs(W.freqs.concat(W.targets)); W.freqs = W.targets = null; A.music(null, 0.1); run(7); return p;
+  };
+  const sober = heard(0.3), drunk = heard(0.75), MAJ = [0, 2, 4, 5, 7, 9, 11];
+  ok(sober.every(function (n) { return MAJ.indexOf(n) >= 0; }) && sober.indexOf(4) >= 0, 'the sober feast leaves D major: ' + sober.join(' '));
+  ok(drunk.some(function (n) { return MAJ.indexOf(n) < 0; }), 'the drunk feast never modulates');
+  A.intensity(0.4); clean('feast keys');
 })();
 
 // ================================================================== 4. typewriter spam

@@ -15,20 +15,6 @@
       "suite": "tools/test_combat.js",
       "step": "test_combat",
       "description": "feel-10 C3 / B08: Liar's Coin stamps turn 1 of every final-duel phase instead of once per final duel; fixed by the coinTurn1 gate in P1.2"
-    },
-    {
-      "id": "pause-tap-pointer",
-      "push": "P1.6",
-      "suite": "tools/test_flow.js",
-      "step": "test_flow",
-      "description": "O13: a pointer-down that only ends a pause reaches the scene and picks a move; fixed in the engine pause handling in P1.6"
-    },
-    {
-      "id": "pause-tap-key",
-      "push": "P1.6",
-      "suite": "tools/test_flow.js",
-      "step": "test_flow",
-      "description": "O13: a key press that only ends a pause reaches the scene and picks a move; fixed in the engine pause handling in P1.6"
     }
   ]
 }

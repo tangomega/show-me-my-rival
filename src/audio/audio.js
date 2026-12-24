@@ -173,6 +173,7 @@
     osc(v, 'square', 440 * p, t, 0.07, 0.1, { f1: 330 * p, gt: 0.07 });
   });
   def('seal', 1, 0.5, 0, function (v, t, p) {            // wax stamp
+    noise(v, t, 0.1, 1.8, { ft: 'bandpass', f: 1200 * p, f1: 700 * p, q: 0.9 });   // the part a phone can play
     noise(v, t, 0.04, 1.6, { ft: 'bandpass', f: 300 * p, q: 4 });
     osc(v, 'sine', 90 * p, t, 0.16, 1, { f1: 50 * p, gt: 0.12 });
     osc(v, 'triangle', 180 * p, t, 0.12, 0.3, { f1: 100 * p, gt: 0.1 });
@@ -183,10 +184,10 @@
     noise(v, t + 0.09, 0.014, 1, { ft: 'highpass', f: 6000 * p });
     osc(v, 'sine', 2400 * p, t, 0.12, 0.35);
   });
-  def('whoosh_s', 1, 0.34, 0, function (v, t, p) {
+  def('whoosh_s', 1, 0.8, 0, function (v, t, p) {
     noise(v, t, 0.16, 1.6, { ft: 'bandpass', f: 400 * p, f1: 2400 * p, gt: 0.14, q: 1.5, a: 0.02 });
   });
-  def('whoosh_f', 1, 0.24, 0, function (v, t, p) {
+  def('whoosh_f', 1, 0.6, 0, function (v, t, p) {
     var d = v.o, fl;
     if (ctx.createStereoPanner) {                        // slight stereo wobble
       d = ctx.createStereoPanner(); d.connect(v.o); v.n.push(d);
@@ -198,12 +199,16 @@
   def('guard_up', 1, 0.36, 0, function (v, t, p) {
     osc(v, 'triangle', 147 * p, t, 0.16, 0.9, { a: 0.01 });
     osc(v, 'triangle', 294 * p, t, 0.12, 0.3, { a: 0.01 });
+    osc(v, 'triangle', 588 * p, t, 0.18, 0.6, { a: 0.008 });
+    noise(v, t, 0.06, 0.5, { ft: 'bandpass', f: 1300 * p, q: 1.2, a: 0.006 });
     noise(v, t, 0.11, 0.8, { b: 1, ft: 'lowpass', f: 600 * p, a: 0.01 });
   });
-  def('hit', 1, 0.5, 1, function (v, t, p) {
-    osc(v, 'sine', 120 * p, t, 0.16, 1, { f1: 45 * p, gt: 0.12, a: 0.002 });
-    osc(v, 'triangle', 240 * p, t, 0.11, 0.4, { f1: 90 * p, gt: 0.09, a: 0.002 });
-    noise(v, t, 0.09, 0.8, { ft: 'lowpass', f: 800 * p });
+  def('hit', 1, 0.43, 1, function (v, t, p) {
+    osc(v, 'sine', 120 * p, t + 0.006, 0.22, 0.75, { f1: 45 * p, gt: 0.14, a: 0.008 });
+    osc(v, 'triangle', 620 * p, t, 0.36, 1.15, { f1: 210 * p, gt: 0.32, a: 0.003 });   // the body
+    osc(v, 'triangle', 415 * p, t + 0.012, 0.26, 0.5, { f1: 150 * p, gt: 0.16, a: 0.003 });
+    noise(v, t, 0.17, 1.9, { ft: 'bandpass', f: 1500 * p, f1: 650 * p, q: 0.8, a: 0.003 });    // the bite
+    noise(v, t + 0.035, 0.2, 1, { ft: 'bandpass', f: 700 * p, f1: 350 * p, q: 0.8, a: 0.01 }); // and what gives way after it
   });
   def('clang', 2, 0.44, 1, function (v, t, p) { metal(v, t, p, 0.55, 1); });
   def('clash_s', 2, 0.38, 0, function (v, t, p) {        // bind: two strikes, the second shimmering
@@ -233,14 +238,16 @@
   });
   // Fired on contact, so the recipe's pre-swell cannot lead it: the music drops under a 400 Hz
   // low-pass at the blow and the noise becomes the air rushing back in afterwards.
-  def('final_blow', 1, 0.6, 1, function (v, t, p) {
-    lpTo(400, t, 0.015); lpTo(18000, t + 1, 0.4);
-    metal(v, t, 0.75 * p, 1.5, 1);
-    metal(v, t, 1.5 * p, 0.6, 0.45);
-    noise(v, t, 0.03, 1.2, { ft: 'highpass', f: 1500 });
+  def('final_blow', 1, 0.36, 1, function (v, t, p) {
+    musLP.frequency.cancelScheduledValues(t); musSendLP.frequency.cancelScheduledValues(t);   // blows in a row share one dip
+    lpTo(400, t, 0.015); lpTo(18000, t + 0.8, 0.4);
+    metal(v, t, 0.75 * p, 2.4, 1.35);
+    metal(v, t + 0.012, 1.5 * p, 1.4, 0.65);
+    noise(v, t, 0.45, 1.7, { ft: 'bandpass', f: 1700 * p, f1: 600 * p, q: 0.7 });
+    osc(v, 'triangle', 620 * p, t, 0.8, 1.1, { f1: 190 * p, gt: 0.5, a: 0.003 });
     noise(v, t + 0.02, 0.9, 0.35, { ft: 'bandpass', f: 2400 * p, f1: 500 * p, gt: 0.8, q: 0.7, a: 0.03 });
-    osc(v, 'sine', 80 * p, t, 0.9, 1, { f1: 40 * p, gt: 0.5 });
-    osc(v, 'triangle', 160 * p, t, 0.6, 0.4, { f1: 80 * p, gt: 0.5 });
+    osc(v, 'sine', 80 * p, t + 0.015, 0.6, 0.6, { f1: 40 * p, gt: 0.4, a: 0.012 });   // just behind the edge, so the two do not stack
+    osc(v, 'triangle', 160 * p, t + 0.01, 0.5, 0.4, { f1: 80 * p, gt: 0.4 });
   });
   def('heal', 3, 0.24, 0, function (v, t, p) {
     osc(v, 'sine', 293.66 * p, t, 0.5, 0.35, { a: 0.08 });
@@ -278,10 +285,11 @@
     for (k = 0; k < 4; k++) osc(v, 'triangle', f[k] * p, t + k * 0.1, k === 3 ? 0.5 : 0.25, 0.7);
     noise(v, t, 0.5, 0.25, { ft: 'highpass', f: 5000, a: 0.12 });
   });
-  def('step', 1, 0.32, 0, function (v, t, p) {
+  def('step', 1, 0.38, 0, function (v, t, p) {
     noise(v, t, 0.05, 0.9, { b: 1, ft: 'lowpass', f: 500 * p });
     osc(v, 'sine', 70 * p, t, 0.05, 0.9);
-    osc(v, 'triangle', 140 * p, t, 0.04, 0.35);
+    osc(v, 'triangle', 330 * p, t, 0.06, 0.45, { f1: 170 * p });
+    noise(v, t, 0.08, 1.7, { ft: 'bandpass', f: 1000 * p, f1: 600 * p, q: 0.9 });   // the sole on the stone
   });
   def('ember', 1, 0.14, 0, function (v, t, p) {
     noise(v, t, 0.01 + rnd() * 0.03, 0.4 + rnd() * 1.2, { ft: 'bandpass', f: (1000 + rnd() * 3000) * p, q: 2 });
@@ -675,9 +683,9 @@
     return (curves[k] = c);
   }
 
-  function knee() {                                        // input is halved, so the curve covers -2..2
-    var c = new Float32Array(4097), i, x, a;
-    for (i = 0; i < 4097; i++) { x = (i - 2048) / 1024; a = Math.abs(x); c[i] = a <= 0.85 ? x : (x < 0 ? -1 : 1) * (0.85 + 0.14 * (1 - Math.exp(-(a - 0.85) / 0.14))); }
+  function roofCurve() {                                   // straight up to 0.72, then bends: the first 2 ms of a blow slip past the limiter
+    var c = new Float32Array(2049), i, x, a;
+    for (i = 0; i < 2049; i++) { x = i / 1024 - 1; a = Math.abs(x); c[i] = a < 0.72 ? x : (x < 0 ? -1 : 1) * (0.72 + 0.22 * Math.tanh((a - 0.72) / 0.22)); }
     return c;
   }
 
@@ -1392,12 +1400,11 @@
     s.start(now()); s.stop(now() + 0.05);
   }
   function build() {
-    var comp = ctx.createDynamicsCompressor(), clip, pre, conv, i, SEND = [0, 0.12, 0.3, 0.6];
+    var comp = ctx.createDynamicsCompressor(), roof, pre, conv, i, SEND = [0, 0.12, 0.3, 0.6];
     comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 14;
-    comp.attack.value = 0.002; comp.release.value = 0.2;
-    if (ctx.createWaveShaper) {                            // the limiter's 2 ms attack lets a pile-up past full scale: straight up to 0.85, then a knee to 0.99
-      clip = ctx.createWaveShaper(); clip.curve = knee(); clip.connect(ctx.destination); comp.connect(gainNode(0.5, clip));
-    } else comp.connect(ctx.destination);
+    comp.attack.value = 0.002; comp.release.value = 0.12;
+    roof = ctx.createWaveShaper(); roof.curve = roofCurve();
+    comp.connect(roof); roof.connect(ctx.destination);
     master = gainNode(muted ? 0 : MASTER, comp);
     mix = gainNode(1, master); over = gainNode(1, master);
     sfxBus = gainNode(1, mix); musBus = gainNode(0.55, mix);
