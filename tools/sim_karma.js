@@ -92,7 +92,7 @@ function row(d, p, brain, cfg, rng, skill, out, trace) {
   const w = rowOut(out); w.n++; w.by[p.side]++; const hp0 = d.p.hp;
   const worth = (side, pot, last) => side === 'p' ? pot + (pot >= d.r.hp ? 12 : 0) : -(last ? pot + (pot >= d.p.hp ? 40 : 0) : pot * 0.75 + (Math.ceil(pot / 2) >= d.p.hp ? 40 : 0));
   while (ROW.of(d)) {
-    const ctx = C.ctx(d), o = ROW.odds(d), x = ROW.seal(d, brain, { ctx, exploit: cfg.exploit, rng }), h = brain.honesty(o.truth), lp = C.legal(d, 'p'), lr = C.legal(d, 'r');
+    const ctx = C.ctx(d), o = ROW.odds(d), x = ROW.seal(d, brain, { ctx, exploit: cfg.exploit, rng }), h = o.truth, lp = C.legal(d, 'p'), lr = C.legal(d, 'r');
     let pm = 'B', top = o.side === 'p' ? o.pot : -(o.out + (o.outDead ? 60 : 0));
     w.asked[p.n + p.side] = (w.asked[p.n + p.side] || 0) + 1;
     lp.forEach(m => { let v = 0; lr.forEach(q => { const u = q === x.tell ? h : (1 - h) / 2, z = m === q ? 0 : R.BEATS[m] === q ? 1 : -1; v += u * (z > 0 ? worth('p', o.win, o.last) + 1.3 * o.feed : z ? worth('r', o.lose, o.last) : worth(o.side, o.tie, o.last)); }); if (v > top) { top = v; pm = m; } });
