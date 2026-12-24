@@ -98,7 +98,7 @@
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
         c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
-        if (!w) o.hit = c ? 'CLASH' : 'HIT 0'; else if (w.paper) o.hit = 'PAPER'; if (w && w.gated && w.r < 3) o.gated = true;      // the paper one goes first; it cannot fall that low yet
+        if (!w) o.hit = c ? 'CLASH' : 'HIT 0'; else if (w.paper && !w.r) o.hit = 'PAPER'; if (w && w.gated && w.r < 3) o.gated = true;      // the paper one goes first; it cannot fall that low yet
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
         o.dead = !!w && w.dead && soul.kind() === 'G' || !!l && l.dead || !!c && c.dead && !!soul.kind();
@@ -478,6 +478,7 @@
       if (!res.over && (e = has(ev, 'come'))) yield* arrives(e.id);
       if (has(ev, 'brink') && !S.duel.over) { word(ui('brink'), 23, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 23, 4); E.buzz([20, 30, 60]); } else if (has(ev, 'hold_poise') && has(ev, 'hold_poise').clash) word(ui('hold_clash'), 9);
       if (has(ev, 'habit') && !res.over && !res.stagger) sfx('mind');      // the gold line says it when it counts
+      if (has(ev, 'habit_saw') && !res.over && !res.stagger) { word(ui('habit_saw'), 19, true); sfx('mind', { pitch: 0.8 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); yield 0.2; }
       if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
       if (!res.over && !res.stagger && has(ev, 'lesson_less')) { word(ui('lesson_less'), 10); sfx('tick_low'); }
       if (!res.over && !res.stagger && has(ev, 'lesson_drop')) { word(ui('lesson_drop'), 23, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 10, 4); yield 0.2; }
@@ -517,7 +518,7 @@
         else if (!soul.kind() && res.fooled) word(R.Text.karma.fooled + res.fooled, 30);
         if (res.burned) { sfx('unlearned', { pitch: 1.2 }); st.kit.burst('ember', V.x, -26, 20, -Math.PI / 2, 4, 2); }
         if (res.bet && res.bet.won) sfx(res.bet.won === 'p' ? 'bet_win' : 'bet_lose');
-        if (res.paper && st.leaves) { st.leaves.tear(); word('ONLY PAPER', 10, true); }
+        if (res.paper && st.leaves) { st.leaves.tear(); word(res.dmgR ? 'THE PAPER TOOK HALF' : 'ONLY PAPER', 10, true); }
         if (res.known) { word(ui('lesson_hit'), 23, true); sfx('mind', { pitch: 0.5 }); E.buzz([20, 60, 20]); }
         else if (res.doubled) word(ui('double'), 22, true);
         else if (res.burned) word('IT BURNS +' + A.TUNE.BURN, 22, true);
@@ -838,7 +839,7 @@
       }
       if (n) {                                 // gold
         g.fillStyle = hex(21); g.fillRect(0, y, 180, 10);
-        R.Font.draw(g, ui('habit_' + habit.id.charAt(0), { move: DOES[habit.move] }), 90, y + 1, 1, C2);
+        R.Font.draw(g, ui(habit.wary ? 'habit_wary' : 'habit_' + habit.id.charAt(0), { move: DOES[habit.move] }), 90, y + 1, 1, C2);
                 y += 10;
       }
       g.fillStyle = hex(4); g.fillRect(0, y, 180, 1); stripB = Math.max(35, y - L.arenaY);

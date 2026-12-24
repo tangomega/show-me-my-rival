@@ -13,7 +13,7 @@ console.log('== 1. the Scale');
 {
   let d = duel(11); eq([d.altar.tilt, d.altar.ink, d.altar.pick], [0, null, null], 'level');
   let r = C.resolve(d, 'F', 'S'); eq([d.altar.tilt, evs(r.events, 'tilt')[0]], [2, { t: 'tilt', from: 0, to: 2 }], 'its Strike sinks it by two');
-  r = C.resolve(d, 'G', 'G'); eq([d.altar.tilt, evs(r.events, 'fell').length], [2, 1], 'a tie: the lower one slips, and two low it falls'); d.altar.pick = null; d.altar.falls = 0; { const e = duel(11); C.resolve(e, 'G', 'G'); eq(e.altar.tilt, 0, 'on a level beam a tie moves nothing'); e.altar.tilt = -1; C.resolve(e, 'S', 'S'); eq(e.altar.tilt, -2, 'you slip as well'); }
+  r = C.resolve(d, 'G', 'G'); eq([d.altar.tilt, evs(r.events, 'fell').length], [2, 0], 'a tie throws nobody off'); { const e = duel(11); C.resolve(e, 'G', 'G'); eq(e.altar.tilt, 0, 'on a level beam a tie moves nothing'); e.altar.tilt = -1; C.resolve(e, 'S', 'S'); eq(e.altar.tilt, -2, 'you slip as well'); }
   const hp = d.r.hp; r = C.resolve(d, 'F', 'G'); eq([evs(r.events, 'fell')[0].who, d.altar.pick], ['r', { id: 11, who: 'r' }], 'and the next step is its fall');
   ok(A.sane(JSON.parse(J(d.altar))), 'a reload in the middle is fine'); eq(d.r.hp, hp - r.dmgR, 'nothing of the fall has been taken yet');
   for (const yes of [false, true]) { const c = C.clone(d), h = c.r.hp, o = W.odds(c), e = W.answer(c, yes), q = yes ? o.yes : o.no; eq([h - c.r.hp, c.altar.tilt, c.altar.pick], [T.FALL_R + (yes ? T.LEAP : 0), yes ? -2 : 0, null], yes ? 'leap' : 'stand'); eq([q.r, q.tilt], [h - c.r.hp, c.altar.tilt], 'as the panel says'); ok(evs(e, 'tilt').length === 1, 'the beam moves'); }
