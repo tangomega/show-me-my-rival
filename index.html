@@ -21270,7 +21270,7 @@ soul_S3: { name: 'IT FEEDS YOU', line: 'From your second hit in a row on, each g
 soul_S6: { name: 'THE ROW', line: 'A second hit in a row may hang in the air and grow. Then it falls on whoever is under it.' },
 soul_S4: { name: 'TOO FAST TO READ', line: 'After two hits in a row it shows no stance. But the blow that hit you mostly comes again.' },
 soul_S5: { name: 'ONLY STEEL', line: 'Every hit deals 1 more from the start, its and yours.' },
-soul_G: { name: 'GIVE YOUR WORD', line: 'Say your move, then make it. A word kept earns trust. A lie costs all trust, and 2 HP.' },
+soul_G: { name: 'GIVE YOUR WORD', line: 'Say your move, then make it. Kept: 1 trust. A lie costs all trust, and 2 HP. Do not kill it.' },
 soul_G2: { name: 'TRUST', line: 'Keep it: 1 trust, 2 if it hurt you. Full four times, the sword goes down. Do not kill it.' },
 soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
 soul_G4: { name: 'IT BELIEVES YOU', line: 'The bar over a move shows how sure it is of that word. The surer, the better it answers it.' },
@@ -28566,7 +28566,7 @@ function AUD() { return R.Audio; }
 function col(l) { return l > 0 ? 21 : l < 0 ? 19 : 9; }
 function hud(g) {
 var y, w, n = Math.abs(val);
-if (!on || !val || told_ > 0) return;
+if (!on || !val || told_ > 0 || ask_) return;
 y = A.floor(); y += L.bandY - 27 - L.floorY + Math.min(24, Math.max(0, y - L.floorY));
 w = String(n).length * 9 + 5; y -= Math.round(pop > 0 ? pop * 24 : 0);
 g.fillStyle = hex(col(val)); g.fillRect(90 - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(90 - w, y - 3, 2 * w, 27);
@@ -28583,9 +28583,10 @@ o = ask_.o; c = col(o.val);
 g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
 if (o.list) for (i = 0; i < 3; i++) cell(g, 31 + i * 59, MOVES[i], o.by[MOVES[i]]); else R.Font.draw(g, 'NOBODY STANDS WITH YOU', 90, L.bandY + 9, 9, C2);
 g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
-R.Font.draw(g, o.val > 0 ? o.out + ' ON ITS WAY TO IT. IT HAS ' + o.hp : o.val < 0 ? o.out + ' ON ITS WAY TO YOU. YOU HAVE ' + o.php : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 3, c, C2);
+R.Font.draw(g, o.val > 0 ? o.out + ' DAMAGE ON ITS WAY TO IT' : o.val < 0 ? o.out + ' DAMAGE ON ITS WAY TO YOU' : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 3, c, C2);
 R.Font.draw(g, !o.list ? 'IT BROKE ALL OF YOUR PAST' : o.left === R.Echo7.TUNE.LINKS ? 'YOUR PAST MOVE PLAYS AGAIN' : 'YOUR PAST MOVES PLAY AGAIN', 90, L.arenaY + 13, 9, C2);
-p = 'SHOWS ' + WORD[S.tell] + '. TRUE ' + ask_.n + ' TIMES IN 10'; w = 90 - (R.Font.width(p) >> 1); R.Font.draw(g, p, w, L.arenaY + 23, 9); R.Font.draw(g, WORD[S.tell], w + R.Font.width('SHOWS '), L.arenaY + 23, COL[S.tell]);
+p = ['SHOWS', WORD[S.tell], 'TRUE ' + ask_.n + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
+for (i = 0; i < 3; i++) { R.Font.draw(g, p[i], w, L.arenaY + 23, i === 1 ? COL[S.tell] : 9); w += R.Font.width(p[i]) + 6; }
 p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
 R.Font.draw(g, o.val > 0 ? 'LET IT COME: IT TAKES ' + o.out : o.val < 0 ? 'LET IT COME: YOU TAKE ' + o.out : 'LET IT END HERE', 90, y + 4 + p, 23, C2);
 R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR AGAIN: YOUR MOVE STAYS TOO' : 'OR ONCE MORE, THEN IT ARRIVES', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
@@ -29644,7 +29645,7 @@ R.Font.draw(g, o.pot + ' DAMAGE HANGS OVER ' + (o.lead > 0 ? 'IT' : o.lead < 0 ?
 strings(g, L.arenaY + 13); said(g, L.arenaY + 23); p = S.press === 'B';
 s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
 R.Font.draw(g, o.lead > 0 ? 'CUT NOW: IT TAKES ' + o.out : o.lead < 0 ? 'LET GO: YOU TAKE ' + o.out : 'LET GO NOW: NOBODY IS HURT', 90, y + 4 + (p ? 1 : 0), 23, C2);
-R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.end ? 'OR CHOOSE: THIS IS THE LAST' : 'OR ' + o.left + ' MORE. THE LAST PLAYS ITSELF', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
+R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.end ? 'OR CHOOSE: THIS IS THE LAST' : 'OR PLAY A MOVE. ' + o.left + ' LEFT', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
 }
 function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
 return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return pot; } };
@@ -31194,7 +31195,7 @@ if (veil > 0.01 && !(o.wide && o.wide())) { g.fillStyle = hex(1); h = Math.ceil(
 if (title && title.act !== 4 && o.wide && o.wide() && !(title.out > 0.2)) {
 h = Math.round(Math.min(1, title.t * 5) * (title.why && title.t > 0.8 ? 30 : 17) * (title.out ? 1 - title.out * 5 : 1)); g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 74 - 17, 180, 17 + h); g.fillStyle = hex(3); g.fillRect(0, L.arenaY + 74 + h, 180, 1);
 }
-if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26 + Math.round(40 * (o.wide ? o.wide() : 0)), title.t); if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, o.wide && o.wide() ? L.arenaY + 92 : L.bandY + 12, title.col, C1); }
+if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26 + Math.round(40 * (o.wide ? o.wide() : 0)), title.t); if (title.act === 4 && title.why && title.t > 0.8 && veil > 0.9 && o.wide && o.wide()) { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 87, 180, 15); } if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, o.wide && o.wide() ? L.arenaY + 92 : L.bandY + 12, title.col, C1); }
 };
 return api;
 }
