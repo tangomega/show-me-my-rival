@@ -532,6 +532,14 @@
 
     // what is in the air, handed to R.Art.fx7 (src/art/fx7.js) in the seventh fight's own places
     var POOL = { ghosts: gh, slashes: sl, lines: ln, rings: rg, scars: cr, props: pr, sparks: { n: KN, x: kx, y: ky, vx: kvx, vy: kvy, life: kl, col: kc }, dust: { n: DN, x: dx_, y: dy_, t: dt_, big: ds } };
+    function drawLines(g, fy) {
+      var k, q, u, s0, s1;
+      for (k = 0; k < LN; k++) { q = ln[k]; if (q.t >= q.life) continue;
+        u = q.t / q.life; s0 = u < 0.5 ? 0 : (u - 0.5) * 1.6; s1 = q.life > 0.3 ? 1 : Math.min(1, 0.6 + u * 4);
+        g.fillStyle = hex(q.c1); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u * 0.6) + (q.th > 1 ? 2 : 0), s0, s1);
+        if (q.th > 1) { g.fillStyle = hex(q.c0); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u), s0, s1); }
+      }
+    }
     function drawFx(g, fy) {
       if (hd && R.Art.fx7) { R.Art.fx7.front(g, POOL, ox, fy, st, frozenN); return; }
       var k, q, u, p, c, s, fr, tl, th, lc = -1, r, y, j, s0, s1, H;
@@ -560,11 +568,7 @@
         g.fillStyle = hex(q.c1); lune(g, q.x - ox, Math.round(fy + q.y), q.r, c, s, th, q.sy, Math.sin(fr) * q.sw, -Math.cos(fr) * q.sw, -Math.sin(tl) * q.sw, Math.cos(tl) * q.sw);
         if (u < 0.8) { g.fillStyle = hex(q.c0); lune(g, q.x - ox + c, Math.round(fy + q.y + s), q.r - 1, c, s, th * 0.55, q.sy, Math.sin(fr) * q.sw, -Math.cos(fr) * q.sw, -Math.sin(tl) * q.sw, Math.cos(tl) * q.sw); }
       }
-      for (k = 0; k < LN; k++) { q = ln[k]; if (q.t >= q.life) continue;
-        u = q.t / q.life; s0 = u < 0.5 ? 0 : (u - 0.5) * 1.6; s1 = q.life > 0.3 ? 1 : Math.min(1, 0.6 + u * 4);
-        g.fillStyle = hex(q.c1); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u * 0.6) + (q.th > 1 ? 2 : 0), s0, s1);
-        if (q.th > 1) { g.fillStyle = hex(q.c0); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u), s0, s1); }
-      }
+      drawLines(g, fy);
       for (k = 0; k < KN; k++) if (kl[k] > 0) {
         if (kc[k] !== lc) { lc = kc[k]; g.fillStyle = hex(lc); }
         c = kx[k] - ox; s = fy + ky[k]; j = Math.max(Math.abs(kvx[k]), Math.abs(kvy[k])) * 0.03; if (j > 6) j = 6;
@@ -667,7 +671,7 @@
         n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); if (hd) wg.drawImage(wg.canvas, 0, (fy + 1) * 2, W * 2, (h - fy - 1) * 2, 0, 0, W, n); else wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
       }
       wg = F;
-      if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
+      if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; if (st.inDark) drawLines(wg, fy); }      // inDark: a scene draws its cuts on the dark
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
       top = Math.min(P.hidden ? 0 : P.y, V.hidden || V.off ? 0 : V.y);
       wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
@@ -732,7 +736,7 @@
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;
-      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0;
+      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0; st.inDark = st.empty = false;
     }
     function blink(a, x, col) {                // gone from here, there
       if (a === V && !a.hidden) scatter(0.02, 170);
@@ -2152,6 +2156,7 @@
     if (R.Places7) R.Places7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
+    if (R.Red7Moves) st.red = R.Red7Moves.create(st);
     st.setAct(1, {});
     return st;
   }

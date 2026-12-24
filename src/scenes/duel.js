@@ -710,9 +710,9 @@
       diamond(g, 76 + i * 10, y + 14 - (on && pop ? 1 : 0), on ? ((Math.floor(S.clock * 8 + i) & 1) ? 22 : 21) : 4);
     }
     // boon ledger button
-    g.fillStyle = hex(S.ledgerHot ? 25 : 24); g.fillRect(83, y + 22, 14, 11);
+    g.fillStyle = hex(S.ledgerHot ? 25 : S.ledgerNew ? (Math.floor(S.clock * 3) & 1 ? 21 : 22) : 24); g.fillRect(83, y + 22, 14, 11);      // gold: a rule went there unread
     g.fillStyle = hex(3); g.fillRect(84, y + 23, 12, 9);
-    R.Font.draw(g, '?', 90, y + 24, 12, OPT_C);
+    R.Font.draw(g, '?', 90, y + 24, S.ledgerNew ? 21 : 12, OPT_C);
     if (S.room && S.room.hud) S.room.hud(g, y + 11);      // duel 7: posture, and the movements fought so far
     // the scars it has taken in this run, dim once spent in this fight (R.Forge); the seventh fight wears them as a wheel
     if (n < 7) R.SceneForge.drawHud(g, S.forge, d, 101, y + 24);
@@ -783,7 +783,7 @@
   }
   function openLedger() {
     S.ledger = R.Learn.book(G.run, S.duel, L.btnY + L.btnH - 30 - L.arenaY - 18, function (side) { return side === 'r' ? [signPage()].concat(ledgerPage(S.duel.r.boons, true)) : ledgerPage(S.duel.p.boons); });
-    S.overlay = 1; sfx('tick');
+    S.overlay = 1; S.ledgerNew = false; sfx('tick');
   }
   function drawOverlay(g) {
     var T = R.Learn.T, page = S.ledger[S.overlay - 1], list = page.list, y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
@@ -830,7 +830,7 @@
         rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
         forge: R.SceneForge.hud(run), finish: null,
-        resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
+        resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false, ledgerNew: false,
         deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, dying: 0,
         cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,
         idleT: 0, idleSaid: false,

@@ -36,7 +36,7 @@
   // peak of the storm, not its start. Never inside a string (its last blow may), never on a blow that ends him.
   function can(duel, res) {
     var a = duel && duel.altar;
-    return !!(a && a.act === 2 && (!a.soul || a.soul === 'S') && !a.press && (a.pressed | 0) < T.SCENES && !(duel.turn - a.pressAt < 3) && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR >= T.LEAST && !res.stagger &&
+    return !!(a && !a.soul && a.act === 2 && !a.press && (a.pressed | 0) < T.SCENES && !(duel.turn - a.pressAt < 3) && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR >= T.LEAST && !res.stagger &&
               (res.beat === null || res.beat === undefined || res.beat === 2));
   }
   // Takes the blow back out of his health and holds it.
