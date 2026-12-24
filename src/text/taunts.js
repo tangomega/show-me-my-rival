@@ -1117,6 +1117,54 @@
       "I got your score wrong. Did you notice?",
       "You didn't even reach for it. Rude."
     ],
+    // The other moments that pretend it is over (src/scenes/_false7.js): his first words when each one breaks.
+    // The campfire: he took the card you were reaching for.
+    seventh_false_fire: [
+      "I like that card too.",
+      "You sat down. I didn't.",
+      "There was never a seventh fire.",
+      "Was that one yours?"
+    ],
+    // The credits: he climbed them, and kicked a name at you.
+    seventh_false_roll: [
+      "I'm billed first. I checked.",
+      "Nobody reads these. I climb them.",
+      "Mind your name. It's heavy.",
+      "I'm not in this for the credit."
+    ],
+    // The death screen: your own ashes got up and put his mask on.
+    seventh_false_dead: [
+      "Get up. That was only a rehearsal.",
+      "You looked good dead. Let me show you.",
+      "You left that lying around.",
+      "Not yet. I'd have felt it."
+    ],
+    // Duel 1 again: a painted cathedral, and it fell over.
+    seventh_false_next: [
+      "Mind the scenery.",
+      "One, two, skip a few, seven.",
+      "Did you miss who I was?",
+      "It was only ever painted on."
+    ],
+    // A photograph in his notebook, and he climbed out of it.
+    seventh_false_photo: [
+      "I blinked. We'll take another.",
+      "That's a bad page to end on.",
+      "I don't keep well in frames.",
+      "Hold still. No? Good."
+    ],
+    // The health bars were being put away, and yours was nailed down.
+    seventh_false_hud: [
+      "Keep it, then. You'll need it.",
+      "I was only tidying.",
+      "Fine. We'll leave them up."
+    ],
+    // The game was paused. He was not.
+    seventh_false_pause: [
+      "You stopped. I didn't.",
+      "I don't have one of those.",
+      "Finished resting?"
+    ],
     // The first time a run uses this law.
     seventh_law_one_truth: [
       "Two lies and a confession. Find it.",
