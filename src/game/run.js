@@ -97,7 +97,7 @@
   // with tools/sim.js on the records R.Forge.of makes, over the runs that reach duel 7. rush: (blood + haste) / 2. again: how
   // often you repeated your last move. top: the share of your favourite blow. gap: favourite minus rarest. feint: Feint's share.
   var AXIS = { trust: [0.47, 0.13], rush: [0.51, 0.08], read: [0.03, 0.07], again: [0.26, 0.075], top: [0.39, 0.04], gap: [0.11, 0.065], feint: [0.34, 0.055] };
-  var FORM_JITTER = 1, FORM_AGAIN = 1.5;           // FORM_AGAIN: how much quieter a movement of the last seventh fight is
+  var FORM_JITTER = 1, FORM_AGAIN = 1.5, FORM_PRIOR = 0.75;     // how much quieter a movement of the last seventh fight is, and one of the fight before that
   // The four faces of older builds are one fight now. The id is kept, so old saves, texts and win counts still mean it.
   var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
 
@@ -128,8 +128,8 @@
       bosses: { max: 1, wins: {}, last: null },
       // The seventh fight. law: how many laws are earned (R.Altar.LAWS, in order). last: the law of the last one fought.
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
-      // pair: its two middle movements (ids, ascending), never the same pair twice running.
-      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null },
+      // pair: its two middle movements (ids, ascending). pair2: those of the one before. Neither pair comes in the next.
+      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null },
       forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
     };
@@ -184,6 +184,7 @@
     run.fin7 = finsOf(run.fin7);
     if (run.told7 !== undefined && !isObj(run.told7)) run.told7 = {};
     if (run.pair7 === undefined) { run.pair7 = meta.altar.pair; run.first7 = meta.altar.seen === 0; }
+    if (run.prior7 === undefined) run.prior7 = meta.altar.pair2;
     if (out.restart) { run.phase = 1; run.duel = null; run.pending = null; }
     else if (atAltar && d) {
       if (!formOr(run.form7)) {                              // stored by a build with a fixed order of acts
@@ -233,7 +234,7 @@
     al.fin = finsOf(al.fin);
     al.end = moveOr(al.end);
     al.seen = Math.max(0, Math.floor(num(al.seen, 0)));
-    al.pair = pairOr(al.pair);
+    al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
     R.Forge.repair(meta);
     return meta;
   }
@@ -326,7 +327,7 @@
     run.fin7 = finsOf(null);                   // the finishers of this run, by position (1..3)
     // Its form, wheel and opening are read off duels 1 to 6 when duel 7 starts (build7). o.form / o.wheel / o.lead: sim and tests.
     run.kills = [];                            // the blow that ended each duel: 'S' | 'G' | 'F' | 'B' (it bled out)
-    run.pair7 = al.pair;
+    run.pair7 = al.pair; run.prior7 = al.pair2;
     run.first7 = al.seen === 0;
     run.form7 = o.anyBoss ? formOr(o.form) : null;
     run.wheel7 = o.anyBoss && R.Altar.wheelOf(o.wheel) ? R.Altar.wheelOf(o.wheel).spokes : null;
@@ -489,14 +490,15 @@
       7: 0.7 * (loud(w.F, 'feint') - loud(gap, 'gap'))                  // you deceive, or never settle on one blow
     };
   }
-  // [1, A, B, 4]: the two loudest, where a movement of the last fight is quieter, and never the same pair; the very first fight has the Thief third.
+  // [1, A, B, 4]: the two loudest, where a movement of the last fight is quieter, and never a pair of the last two fights; the very first fight has the Thief third.
+  function same2(a, b) { return !!a && a[0] === b[0] && a[1] === b[1]; }
   function form7Of(run, f) {
-    var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), i, j, v, best = -1e9, form = null, p;
-    for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0);
+    var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), pp = pairOr(run.prior7), i, j, v, best = -1e9, form = null, p;
+    for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0) - (pp && pp.indexOf(MIDDLE[i]) >= 0 ? FORM_PRIOR : 0);
     var flip = rng.next() < 0.5;
     for (i = 0; i < MIDDLE.length; i++) for (j = i + 1; j < MIDDLE.length; j++) {
       p = [MIDDLE[i], MIDDLE[j]];
-      if (run.first7 ? p.indexOf(3) < 0 : pr && pr[0] === p[0] && pr[1] === p[1]) continue;
+      if (run.first7 ? p.indexOf(3) < 0 : same2(pr, p) || same2(pp, p)) continue;
       v = sc[p[0]] + sc[p[1]];
       if (v > best) { best = v; form = p; }
     }
@@ -1139,7 +1141,7 @@
     if (run.duelN >= 7 && run.duel) {
       al.seen++;
       al.last = lawOr(run.law, al.last);
-      if (formOr(run.form7)) al.pair = pairOr(run.form7.slice(1, 3));
+      if (formOr(run.form7)) { al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
       for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
       if (won) {
         al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);

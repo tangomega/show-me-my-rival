@@ -222,7 +222,7 @@ run.scars, run.carry, run.pairs, run.seg              // scars so far, the carri
 run.rooms:[roomId x9], run.freeRoad:bool              // every room in order (fights 1 to 6 use the first six); are doors offered
 run.ghost:null|{ key, scars:[blow x1..6], won:bool }  // an earlier run's Rival, back in fight 4; won: did you beat it
 run.passed = { boonId: bonfire }, run.mannerWas       // cards left lying (away for two fires) ; the manner last announced
-run.law, run.memory7, run.swap, run.shut7, run.fin7, run.pair7, run.first7   // the seventh fight, fixed when the run is made (fin7 fills up)
+run.law, run.memory7, run.swap, run.shut7, run.fin7, run.pair7, run.prior7, run.first7   // the seventh fight, fixed when the run is made (fin7 fills up)
 run.kills:[blow x6], run.form7, run.wheel7, run.lead7       // the last three are fixed by build7 when duel 7 starts, once
 R.Run.MOVEMENTS[1..7]  // { act, name, hp, exploit, honesty, floor?, who, mask?, witch?, music, change, cards } ; MIDDLE [2,3,5,6,7]
 R.Run.LEADS            // { S, G, F, even }: what the opening adds to movement 1
