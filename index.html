@@ -31942,15 +31942,18 @@ c.d = sgn(V.x - P.x); if (c.rup) apart(c, 20, 0.3); else { skidBack(P, -c.d, 14,
 });
 var recent = '';
 function akey(act) { return act === 8 ? '2' : act === 9 ? '1' : act === 10 ? '3' : '' + act; }                    // the three pure karma stages borrow phrases until they have their own
+function pure(v) { return st.act === 9 ? v.acts === 'M' : st.act === 10 && v.acts === 'D'; }      // soul7_merciful.js, soul7_deceitful.js
+function barred(v) { return st.act > 8 && !pure(v); }                   // those two fights say nothing that another stage has said
 function own(v) { return !!arena && !!arena.tag && v.acts.indexOf(arena.tag) >= 0; }          // a phrase written for this room alone
-function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
+function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((act > 8 ? L[k].acts === (act === 9 ? 'M' : 'D') : L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
 var CT = { S: 0, G: 0, F: 0, SS: 0, GG: 0, FF: 0 }, bladesAt = -9;
 function choose(cell, side, dist, o2) {
 var h = heat(), L = REP[cell], k, v, w, best = null, bw = -1, lastB = o2.beat === 2 || o2.last || o2.heavy || o2.fatal;
 for (k = 0; k < L.length; k++) {
 v = L[k];
 if ((v.last || v.blades) && (arena || v.blades && !wh.on)) continue;
-if ((v.acts.indexOf(akey(st.act)) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(akey(st.act)) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
+if (barred(v)) continue;
+if (!pure(v) && (v.acts.indexOf(akey(st.act)) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(akey(st.act)) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
 if (v.wall && !nearWall(side === 'r' ? V : P)) continue;
 w = Math.random() + Math.min(2, (tick - v.used) * 0.16);
 if (v.id === recent || tick - v.used < 1) w -= 9;
@@ -31992,7 +31995,7 @@ if (st.act === 4) {                       // the same step, at the same time
 n = Math.abs(P.x - V.x); k = clamp((58 - n) / 2, -9, 9) || -4; if (P.y === 0 && V.y === 0) { play(P, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); play(V, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); go(P, P.x - c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); go(V, V.x + c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); ring(P.x, 3, 18, 0.2, 0.5, 28, 2); ring(V.x, 3, 18, 0.2, 0.5, 28, 2); yield 0.16; } n = 0;
 if (v.key === 'S' || v.key === 'F') { LEAD = c.W; ECHO = c.L; }
 }
-if (hot > 0.3 && !c.quick && st.act !== 4 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
+if (hot > 0.3 && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
 yield* v.fn(c, c.W, c.L, c.d);
 LEAD = ECHO = null;
 if (!c.done) { c.done = true; if (x.hit) x.hit(); }
@@ -32200,6 +32203,7 @@ settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, 
 st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
 st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
 st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
 if (R.Storm7) st.storm = R.Storm7.create(st);
 st.setAct(1, {});
 return st;
@@ -35561,6 +35565,161 @@ back: function () { if (S) goBack(); }
 };
 R.Scenes = R.Scenes || {};
 R.Scenes.settings = scene;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/soul7_deceitful.js ----
+(function (R) {
+'use strict';
+R.Soul7Deceitful = function (st) {
+var k = st.kit, cam = k.cam, VIOLET = 30, BONE = 10;
+function part(c, dist, t) { c.d = st.r.x < st.p.x ? -1 : 1; k.apart(c, dist, t); }      // they may have changed sides
+function near(z) { cam.fast = 6; cam.zf = z || 1.4; }
+function husk(a) { k.ghost(a, VIOLET, 0.5); k.burst('ash', a.x, -24, 5, -Math.PI / 2, 2, 1); k.sfx('mind', 1.3, 0.4); }
+function show(a, clip, sec, other) { k.play(a, a === st.r ? clip : other || 'idle', sec); }      // clips only he has
+st.add('S', 'husk', 'D', 'p', '', 0, 200, function* (c, A, L, d) {         // you cut a cloak. He applauds, behind you; so you cut that one
+var x = L.x; near(); k.play(A, 'tell_S', 0.14, 1, 3); yield 0.14; k.cut(A, 'strike', 0.09); k.go(A, x - d * 22, 0.09, k.eIn); yield 0.09; k.arc(A, 0, 28, 0); husk(L); L.hidden = true; yield 0.28;
+k.blink(L, x - d * 62); L.hidden = false; k.face(L); show(L, 'clap10', 0.2, 'bow'); k.sfx('tick', 1.4); yield 0.3; k.sfx('tick', 1.2); yield 0.16;
+A.flip = d > 0; k.cut(A, 'slash2', 0.08); k.go(A, L.x + d * 26, 0.08, k.eIn); yield 0.08; k.arc(A, 0, 32, 1); k.blow(c, 'skid', 34, 0, -d); yield* k.settle(c, 0.34);
+});
+st.add('S', 'twoofhim', 'D', 'p', 'h', 0, 200, function* (c, A, L, d) {    // left, right, left: the one that has a shadow
+var i, x = L.x; near(1.2); for (i = 0; i < 3; i++) { husk(L); k.blink(L, A.x + (i & 1 ? d : -d) * 52); k.face(L); k.play(L, 'tell_F', 0.1, 2, 3); k.face(A); yield 0.17; }
+k.cut(A, 'spin', 0.12); k.go(A, L.x + d * 27, 0.12, k.eIn); yield 0.12; k.arc(A, 0, 32, 1); k.blow(c, 'launch', 34, 12, -d); yield* k.settle(c, 0.38);
+});
+st.add('S', 'late', 'D', 'r', '', 0, 200, function* (c, A, L, d) {         // his cut misses you. Then it does not
+near(); k.play(L, 'feint', 0.2, 0, 4); k.go(L, A.x + d * 42, 0.2, k.eIn); yield 0.12; k.cut(A, 'strike', 0.08); yield 0.08; k.arc(A, 0, 24, 0); k.sfx('whoosh_s', 1.4); yield 0.12; show(A, 'host10', 0.5, 'bow'); yield 0.42;
+k.line(L.x - d * 40, -40, L.x + d * 40, -8, 3, 0.2, VIOLET); k.sfx('mind', 0.6); yield 0.06; k.blow(c, 'skid', 40); yield* k.settle(c, 0.32);
+});
+st.add('S', 'fromhind', 'D', 'r', 'q', 0, 200, function* (c, A, L, d) {
+near(); k.play(A, 'tell_S', 0.14, 1, 3); k.play(L, 'feint', 0.18, 0, 4); yield 0.14; husk(A); k.blink(A, L.x + d * 36); k.face(A); yield 0.1; k.cut(A, 'slash2', 0.07); yield 0.07; k.arc(A, 1, 28, 1); k.blow(c, 'skid', 42, 0, -d); yield* k.settle(c, 0.3);
+});
+st.add('G', 'shrug', 'D', 'p', '', 0, 200, function* (c, A, L, d) {        // held. He looks at his sword as if it had lied to him
+near(1.7); yield* k.rush(c, A, L, d, 0.16); k.play(A, 'parry', 0.12); k.tink(c, 12, 1); yield 0.1; show(L, 'back10', 0.3, 'idle'); yield 0.36; k.cut(A, 'thrust', 0.08); k.go(A, L.x - d * 25, 0.08, k.eIn); yield 0.08; k.blow(c, 'skid', 46); yield* k.settle(c, 0.32);
+});
+st.add('G', 'wrongblade', 'D', 'p', 'h', 0, 200, function* (c, A, L, d) {  // the first was painted. So was the second
+var i; near(1.4); k.brace(A); for (i = 0; i < 2; i++) { k.cut(L, i ? 'slash2' : 'strike', 0.1); k.go(L, A.x + d * 36, 0.1, k.eIn); yield 0.1; husk(L); k.blink(L, A.x + d * (74 - i * 20)); k.face(L); yield 0.14; }
+yield* k.rush(c, A, L, d, 0.12); k.play(A, 'parry', 0.1); k.tink(c, 16, 1.3); yield 0.1; k.cut(A, 'slash2', 0.07); yield 0.07; k.arc(A, 0, 30, 1); k.blow(c, 'launch', 44, 12); yield* k.settle(c, 0.36);
+});
+st.add('G', 'polite', 'D', 'r', '', 0, 200, function* (c, A, L, d) {       // he holds you with one hand behind his back
+near(1.6); yield* k.rush(c, A, L, d, 0.15); k.tink(c, 10, 0.8); show(A, 'back10', 0.2, 'guard'); k.play(L, 'lock'); yield 0.4; k.sfx('step', 0.8); k.cut(A, 'parry', 0.08); yield 0.08; k.blow(c, 'skid', 44); yield 0.12; show(A, 'host10', 0.4, 'bow'); yield 0.3; yield* k.settle(c, 0.16);
+});
+st.add('G', 'notthere', 'D', 'r', 'q', 0, 200, function* (c, A, L, d) {    // your sword stops against nothing
+var x = A.x; near(); k.play(A, 'guard', 0.12, 0, 1); k.cut(L, 'strike', 0.14); k.go(L, x + d * 36, 0.14, k.eIn); yield 0.14; k.tink(c, 9, 0.8); husk(A); k.vanish(A); yield 0.26; A.hidden = false; k.blink(A, L.x + d * 34); k.face(A); k.cut(A, 'thrust', 0.07); yield 0.07; k.blow(c, 'skid', 38, 0, -d); yield* k.settle(c, 0.3);
+});
+st.add('F', 'hisown', 'D', 'p', '', 0, 200, function* (c, A, L, d) {       // you fall down dead. He, of all people, believes it
+near(1.5); k.brace(L); k.play(A, 'stagger', 0.2); yield 0.2; k.play(A, 'kneel', 0.24); k.sfx('step', 0.5); yield 0.4; k.play(L, 'idle'); k.go(L, A.x + d * 34, 0.4, k.eIO); yield 0.44;
+k.cut(A, 'thrust', 0.08); k.go(A, L.x - d * 24, 0.08, k.eIn); yield 0.08; k.line(A.x, -16, L.x + d * 24, -30, 2, 0.14); k.blow(c, 'skid', 44); yield* k.settle(c, 0.36);
+});
+st.add('F', 'wrongway', 'D', 'p', 'q', 0, 200, function* (c, A, L, d) {
+near(); k.brace(L); k.go(A, A.x - d * 16, 0.14); A.flip = d > 0; k.play(A, 'dash', 0.12); yield 0.15; k.ghost(A, 9, 0.4); k.blink(A, L.x + d * 32, 9); k.face(A); yield 0.09; k.cut(A, 'slash2', 0.07); yield 0.07; k.arc(A, 1, 28, 1); k.blow(c, 'skid', 44, 0, -d); yield* k.settle(c, 0.32);
+});
+st.add('F', 'dies', 'D', 'r', 'h', 0, 200, function* (c, A, L, d) {        // he dies of nothing, beautifully. You lower your guard to look
+near(1.5); k.brace(L); k.play(A, 'death', 0.7, 2); k.sfx('final_blow', 1.2, 0.5); yield 0.8; k.play(L, 'idle'); k.go(L, A.x + d * 40, 0.4, k.eIO); yield 0.42; k.sfx('mind', 0.5); husk(A); k.blink(A, L.x + d * 34); k.face(A); yield 0.08;
+k.cut(A, 'thrust', 0.06); yield 0.06; k.line(A.x, -26, L.x - d * 26, -26, 2, 0.14, VIOLET); k.blow(c, 'skid', 46, 0, -d); yield* k.settle(c, 0.34);
+});
+st.add('F', 'hat', 'D', 'r', '', 0, 200, function* (c, A, L, d) {          // a bow; the sword comes round behind it
+near(1.5); k.brace(L); show(A, 'host10', 0.4, 'bow'); k.sfx('bow'); yield 0.46; k.cut(A, 'slash2', 0.08); k.go(A, L.x - d * 26, 0.08, k.eIn); yield 0.08; k.arc(A, 1, 30, 1); k.blow(c, 'skid', 42); yield* k.settle(c, 0.32);
+});
+st.add('SS', 'handshake', 'D', 'x', '', 0, 220, function* (c) {            // a clash, a bow, and the second cut that both had kept back
+near(1.7); yield* k.meet(c, 0.15); k.tink(c, 14, 1); yield 0.1; k.play(st.r, 'host10', 0.4); k.play(st.p, 'bow', 0.4, 0, 1); yield 0.5; k.cut(st.p, 'slash2', 0.08); k.cut(st.r, 'slash2', 0.08); yield 0.08; k.tink(c, 18, 1.4); k.fire(c); part(c, 34, 0.36); yield 0.34;
+});
+st.add('SS', 'swapped', 'D', 'x', 'q', 0, 220, function* (c) {
+var a = st.p.x, b = st.r.x; near(1.3); yield* k.meet(c, 0.13); k.tink(c, 14, 1); k.ghost(st.p, 9, 0.3); k.ghost(st.r, VIOLET, 0.3); k.blink(st.p, b, 9); k.blink(st.r, a); k.face(st.p); k.face(st.r); yield 0.1; yield* k.meet({ d: st.r.x > st.p.x ? 1 : -1 }, 0.13); k.tink(c, 16, 1.2); k.fire(c); part(c, 30, 0.34); yield 0.34;
+});
+st.add('GG', 'applause', 'D', 'x', '', 0, 220, function* (c) {             // nobody comes. He gives your patience a hand
+near(1.4); k.brace(st.p, 0.2); k.play(st.r, 'guard', 0.2, 0, 1); yield 0.5; k.play(st.r, 'clap10', 0.24); k.sfx('tick', 1.3); yield 0.25; k.sfx('tick', 1.1); yield 0.25; k.fire(c); k.sfx('tick', 0.9); yield 0.3; part(c, 12, 0.3); yield 0.3;
+});
+st.add('GG', 'mirrorwait', 'D', 'x', 'q', 0, 220, function* (c) {          // he guards a moment before you do, every time
+var i; near(1.3); for (i = 0; i < 3; i++) { k.play(st.r, i & 1 ? 'tell_S' : 'guard', 0.12); yield 0.1; k.play(st.p, i & 1 ? 'tell_S' : 'guard', 0.12); yield 0.18; } k.fire(c); part(c, 14, 0.3); yield 0.32;
+});
+st.add('FF', 'nobody', 'D', 'x', '', 0, 220, function* (c) {               // both are gone. Two cloaks fight, badly
+var a = st.p.x, b = st.r.x, m = (a + b) / 2, i; near(1.2); k.ghost(st.p, 9, 0.6); k.ghost(st.r, VIOLET, 0.6); k.vanish(st.p); k.vanish(st.r); for (i = 0; i < 3; i++) { yield 0.16; k.line(m - 30 + i * 8, -40 + i * 9, m + 30 - i * 8, -14 - i * 4, 2, 0.14, i & 1 ? 9 : VIOLET); k.sfx('whoosh_f', 1.3 - i * 0.1, 0.5); }
+st.p.hidden = st.r.hidden = false; k.blink(st.p, b, 9); k.blink(st.r, a); k.face(st.p); k.face(st.r); k.fire(c); yield 0.16; part(c, 10, 0.3); yield 0.3;
+});
+st.add('FF', 'afteryou', 'D', 'x', 'q', 0, 220, function* (c) {
+near(1.4); k.play(st.p, 'feint', 0.24, 0, 3); k.play(st.r, 'host10', 0.3); yield 0.36; k.sfx('step', 0.8); k.play(st.p, 'land', 0.14); k.play(st.r, 'feint', 0.2, 0, 3); k.ring((st.p.x + st.r.x) / 2, 0, 30, 0.22, 0.4, BONE, 2); k.fire(c); yield 0.2; part(c, 20, 0.3); yield 0.3;
+});
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/soul7_merciful.js ----
+(function (R) {
+'use strict';
+var PI = Math.PI;
+R.Soul7Merciful = function (st) {
+var k = st.kit, cam = k.cam, STEEL = 28, GOLD = 21;
+function part(c, dist, t) { c.d = st.r.x < st.p.x ? -1 : 1; k.apart(c, dist, t); }      // they may have changed sides
+function near(z) { cam.fast = 3; cam.zf = z || 1.5; }
+function calm(a) { k.play(a, 'idle'); k.face(a); }
+function leaf(x) { k.ring(x, 3, 34, 0.2, 0.9, STEEL, 2); }
+st.add('S', 'letin', 'M', 'p', '', 0, 200, function* (c, A, L, d) {
+near(); k.play(A, 'tell_S', 0.22, 1, 3); k.play(L, 'dash', 0.2, 0, 1); k.go(L, L.x + d * 12, 0.22, k.eIO); yield 0.28;
+k.play(L, 'idle'); k.sfx('step', 0.7); yield 0.24;                       // he has seen it. He stays
+k.cut(A, 'strike', 0.13); k.go(A, L.x - d * 24, 0.13, k.eIn); yield 0.13; k.arc(A, 0, 26, 0); k.blow(c, 'skid', 14); leaf(L.x); yield 0.4;
+k.go(A, A.x - d * 16, 0.4, k.eIO); calm(A); yield* k.settle(c, 0.3);
+});
+st.add('S', 'secondcut', 'M', 'p', 'h', 0, 200, function* (c, A, L, d) {   // two cuts that you stop yourself; the third you do not
+var i; near(1.4);
+for (i = 0; i < 2; i++) { k.cut(A, i ? 'slash2' : 'strike', 0.12); k.go(A, L.x - d * 34, 0.12, k.eIn); yield 0.12; k.halt(A); k.sfx('whoosh_s', 1.5, 0.4); k.line(L.x - d * 10, -34, L.x - d * 10, -16, 1, 0.14, STEEL); yield 0.24; k.play(A, 'guard', 0.12); k.go(A, A.x - d * 10, 0.2, k.eIO); yield 0.22; }
+k.play(A, 'tell_S', 0.2, 1, 3); yield 0.34; k.cut(A, 'strike', 0.1); k.go(A, L.x - d * 24, 0.1, k.eIn); yield 0.1; k.arc(A, 0, 30, 1); k.blow(c, 'skid', 20); yield* k.settle(c, 0.5);
+});
+st.add('S', 'flat', 'M', 'r', '', 0, 200, function* (c, A, L, d) {         // with the flat; and his other hand is there before you fall
+near(); k.play(L, 'feint', 0.24, 0, 4); k.go(L, A.x + d * 40, 0.22, k.eIn); k.play(A, 'tell_S', 0.24, 1, 3); yield 0.24;
+k.cut(A, 'slash2', 0.1); yield 0.1; k.arc(A, 0, 26, 0); k.blow(c, 'skid', 8); yield 0.14; k.go(A, L.x - d * 20, 0.2, k.eIO); k.play(A, 'bow', 0.3, 0, 1); leaf(L.x); yield 0.5;
+k.go(A, A.x - d * 26, 0.5, k.eIO); calm(A); yield* k.settle(c, 0.3);
+});
+st.add('S', 'waits', 'M', 'r', 'h', 0, 200, function* (c, A, L, d) {       // you run onto it. He is holding it away from you, and not far enough
+near(1.4); k.play(A, 'guard', 0.2, 0, 1); k.play(L, 'dash'); k.go(L, A.x + d * 34, 0.34, k.eIn); yield 0.2; k.go(A, A.x - d * 14, 0.3, k.eIO); k.play(A, 'tell_G', 0.2); yield 0.16;
+k.cut(A, 'strike', 0.09); yield 0.09; k.blow(c, 'skid', 24); k.play(A, 'land', 0.4); yield 0.36; calm(A); yield* k.settle(c, 0.2);
+});
+st.add('G', 'leddown', 'M', 'p', '', 0, 200, function* (c, A, L, d) {
+near(1.7); yield* k.rush(c, A, L, d, 0.3); k.play(A, 'parry', 0.24); k.tink(c, 5, 0.4); yield 0.2;
+k.play(A, 'land', 0.6); k.play(L, 'land', 0.6); k.sfx('clash_s', 0.5, 0.4); yield 0.62;                  // two swords, one point in the ground
+k.cut(A, 'thrust', 0.16); k.go(A, L.x - d * 24, 0.16, k.eIO); yield 0.16; k.blow(c, 'skid', 16); yield* k.settle(c, 0.4);
+});
+st.add('G', 'aside', 'M', 'p', 'q', 0, 200, function* (c, A, L, d) {       // you step aside, and give him the pommel in passing
+near(1.3); yield* k.rush(c, A, L, d, 0.24); k.tink(c, 6, 0.5); k.go(L, A.x - d * 30, 0.3, k.eOut); k.go(A, A.x + d * 8, 0.24, k.eIO); yield 0.2;
+A.flip = d > 0; k.cut(A, 'slash2', 0.12); yield 0.12; k.blow(c, 'skid', 16, 0, -d); yield* k.settle(c, 0.36);
+});
+st.add('G', 'catches', 'M', 'r', '', 0, 200, function* (c, A, L, d) {      // he catches your sword, and turns the point of his own away
+near(1.7); yield* k.rush(c, A, L, d, 0.26); k.play(A, 'lock'); k.play(L, 'lock'); k.tink(c, 7, 0.6); yield 0.5;
+k.go(A, A.x + d * 5, 0.3, k.eIO); k.go(L, L.x + d * 5, 0.3, k.eIO); k.sfx('step', 0.6); yield 0.34; k.cut(A, 'parry', 0.1); yield 0.1; k.blow(c, 'skid', 26); yield 0.2; calm(A); yield* k.settle(c, 0.3);
+});
+st.add('G', 'shoulderto', 'M', 'r', 'q', 0, 200, function* (c, A, L, d) {  // shoulder to shoulder, and past
+near(1.4); yield* k.rush(c, A, L, d, 0.24); k.tink(c, 6, 0.5); k.go(A, L.x + d * 6, 0.24, k.eIO); yield 0.2; k.blow(c, 'skid', 12, 0, -d); k.go(A, A.x + d * 26, 0.5, k.eIO); yield 0.5; calm(A); yield* k.settle(c, 0.1);
+});
+st.add('F', 'walkpast', 'M', 'p', '', 0, 200, function* (c, A, L, d) {     // no trick at all: you walk past his sword, and he watches you do it
+var i; near(1.4); k.brace(L, 0.3); for (i = 0; i < 3; i++) { k.play(A, 'dash', 0.2, 0, 1); k.go(A, A.x + (L.x + d * 26 - A.x) / (3 - i), 0.26, k.eIO); k.sfx('step', 0.9 + i * 0.06, 0.5); yield 0.28; }
+A.flip = d > 0; yield 0.2; k.cut(A, 'thrust', 0.14); yield 0.14; k.blow(c, 'skid', 14, 0, -d); leaf(L.x); yield* k.settle(c, 0.42);
+});
+st.add('F', 'lowered', 'M', 'p', 'q', 0, 200, function* (c, A, L, d) {     // you lower the sword. So does he; and that was the feint
+near(1.5); k.brace(L); k.play(A, 'offer', 0.7, 0, 2); yield 0.72; k.play(L, 'idle'); yield 0.22; k.cut(A, 'thrust', 0.1); k.go(A, L.x - d * 25, 0.1, k.eIn); yield 0.1; k.blow(c, 'skid', 22); yield* k.settle(c, 0.44);
+});
+st.add('F', 'behindyou', 'M', 'r', '', 0, 200, function* (c, A, L, d) {    // he is behind you already, and waits until you have turned round
+near(1.4); k.brace(L); k.go(A, L.x + d * 34, 0.6, k.eIO); k.play(A, 'dash', 0.3, 0, 1); k.sfx('step', 0.6); yield 0.62; k.play(A, 'idle'); k.face(A); yield 0.3; k.face(L); k.play(L, 'guard', 0.2); yield 0.24;
+k.cut(A, 'thrust', 0.12); k.go(A, L.x + d * 25, 0.12, k.eIn); yield 0.12; k.blow(c, 'skid', 18, 0, -d); yield* k.settle(c, 0.4);
+});
+st.add('F', 'openhand', 'M', 'r', 'q', 0, 200, function* (c, A, L, d) {    // he does not use the sword at all
+near(1.6); k.brace(L); k.play(A, 'feint', 0.4, 0, 3); k.go(A, L.x - d * 20, 0.4, k.eIO); yield 0.42; k.play(A, 'bow', 0.16, 0, 1); yield 0.12; k.blow(c, 'skid', 24); yield 0.2; calm(A); yield* k.settle(c, 0.3);
+});
+st.add('SS', 'atrest', 'M', 'x', '', 0, 220, function* (c) {               // the two swords meet, and stay, and go down together
+near(1.7); yield* k.meet(c, 0.26); k.tink(c, 5, 0.5); k.fire(c); k.play(st.p, 'lock'); k.play(st.r, 'lock'); yield 0.7; k.play(st.p, 'land', 0.6); k.play(st.r, 'land', 0.6); k.ring((st.p.x + st.r.x) / 2, 3, 60, 0.2, 1.2, GOLD, 2); yield 0.6; part(c, 24, 0.5); yield 0.4;
+});
+st.add('SS', 'halted', 'M', 'x', '', 0, 220, function* (c, A, L, d) {      // both stop, a hand from the other's neck
+near(1.7); k.play(st.p, 'tell_S', 0.24, 1, 3); k.play(st.r, 'tell_S', 0.24, 1, 3); yield 0.3; k.cut(st.p, 'strike', 0.14); k.cut(st.r, 'strike', 0.14); yield 0.12; k.pose(st.p, 'strike', 1); k.pose(st.r, 'strike', 1); k.fire(c); k.sfx('tick', 0.6); yield 0.8; part(c, 18, 0.5); yield 0.44;
+});
+st.add('GG', 'nod', 'M', 'x', '', 0, 220, function* (c) {               // both wait for the other. A breath; and both nod
+near(1.3); k.brace(st.p, 0.3); k.brace(st.r, 0.3); yield 0.9; k.fire(c); k.play(st.p, 'bow', 0.5, 0, 1); k.play(st.r, 'bow', 0.5, 0, 1); leaf(st.p.x); leaf(st.r.x); yield 0.7; part(c, 8, 0.3); yield 0.3;
+});
+st.add('GG', 'circleslow', 'M', 'x', '', 0, 220, function* (c) {           // once round each other, at a walk
+var P = st.p, V = st.r, a = P.x, b = V.x; near(1.2); k.brace(P); k.brace(V); yield 0.3; k.go(P, b, 1.1, k.eIO); k.go(V, a, 1.1, k.eIO); k.sfx('step', 0.7); yield 0.55; k.sfx('step', 0.6); k.fire(c); P.flip = !P.flip; V.flip = !V.flip; yield 0.6; part(c, 6, 0.2); yield 0.2;
+});
+st.add('FF', 'backtoback', 'M', 'x', '', 0, 220, function* (c) {           // past each other, and neither turns round at once
+var P = st.p, V = st.r, a = P.x, b = V.x, d = b > a ? 1 : -1; near(1.4); k.play(P, 'dash', 0.3, 0, 1); k.play(V, 'dash', 0.3, 0, 1); k.go(P, (a + b) / 2 + d * 12, 0.5, k.eIO); k.go(V, (a + b) / 2 - d * 12, 0.5, k.eIO); yield 0.52; k.play(P, 'idle'); k.play(V, 'idle'); k.fire(c); k.sfx('bow'); yield 0.9; k.go(P, b, 0.5, k.eIO); k.go(V, a, 0.5, k.eIO); yield 0.5; part(c, 2, 0.1); yield 0.2;
+});
+st.add('FF', 'both', 'M', 'x', 'q', 0, 220, function* (c, A, L, d) {       // the same step aside, the same way, twice; as in a corridor
+var P = st.p, V = st.r, i; near(1.4); for (i = 0; i < 3; i++) { k.play(P, 'feint', 0.26, 0, 2); k.play(V, 'feint', 0.26, 0, 2); k.go(P, P.x + (i & 1 ? 12 : -12), 0.24, k.eIO); k.go(V, V.x + (i & 1 ? 12 : -12), 0.24, k.eIO); k.sfx('step', 0.9, 0.5); yield 0.32; } k.fire(c); part(c, 10, 0.3); yield 0.34;
+});
+};
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- scenes/title.js ----
