@@ -62,7 +62,7 @@ About 105 choices in twenty minutes; 75 to 80 of them are exchanges, the rest pr
 
 The fight as it is today (f49218b, four fights): 13 to 22 choices, one about every 4 s, 1 to 1.4 minutes of picture and 2 to 3 minutes in all; the false ending and the Thief's theft are one wait of 23 s. The choices must stay as close together while the fight grows tenfold.
 
-Testers play each prototype and the present fight, in a different order each. They note, at the moment it happens: *I was watching*, *I wanted to skip*, *I forgot I was playing rock, paper, scissors*. A prototype wins when it has the fewest of the first two and the scene its testers retell afterwards. Claude testers judge choices, clarity and pictures; only a person at a screen can judge the wait.
+Testers play each prototype and the present fight, in a different order each. They note, at the moment it happens: *I was watching*, *I wanted to skip*, *I forgot the rules and just fought*. A prototype wins when it has the fewest of the first two and the scene its testers retell afterwards. Scripted testers can judge choices, clarity and pictures; only a person at a screen can judge the wait.
 
 ## Proposed: what you took
 
@@ -80,7 +80,7 @@ Every room of fights 1 to 6 holds one thing. Win the room its own way (`R.Trials
 | Feast | the cup | the next hit gives back the last one taken, at most 5 |
 | Stage | the curtain | the last exchange never happened, not even a death |
 
-Rules: `src/game/things7.js` (not in the build), checked by `tools/test_things7.js`. In a copy of the sim (400 runs, 2 seeds; the winner of the seventh fight, for a stance reader who knows the sign / the adaptive bot / the habit bot):
+Rules: `src/game/things7.js` (in the build, called by nothing yet), checked by `tools/test_things7.js`. In a copy of the sim (400 runs, 2 seeds; the winner of the seventh fight, for a stance reader who knows the sign / the adaptive bot / the habit bot):
 
 | | reader | adaptive | habit |
 |---|---|---|---|
