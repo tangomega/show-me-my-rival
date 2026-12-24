@@ -24,8 +24,8 @@
     KEEP: 0.5,             // share of what was held that still falls then
     SLIP: 1,               // what a clash costs of what is held, or two who copy each other would hang there for ever
     SHED: 3,               // strain the player sheds by breaking off
-    CARRY: 0.5,            // share of what his health could not hold that his next movement starts without
-    CARRY_TOP: 1,          // the same after the last link has landed: all of it. This is what the last dare is for
+    CARRY: 1,              // share of what his health could not hold that his next movement starts without: holding enough to end him is no reason to stop
+    CARRY_TOP: 1,          // the same after the last link has landed
     CARRY_MAX: 5           // never more than half of the shortest movement (11), so the button keeps its word
   };
 

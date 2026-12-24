@@ -48,7 +48,9 @@ const MIN = {
 };
 // The seventh fight (SEVENTH.md): category -> least lines.
 const SEVENTH = {
-  intro_1: 6, m2: 6, m3: 6, m4: 6, m5: 6, m6: 6, m7: 6, mem_S: 4, mem_G: 4, mem_F: 4, string: 8, lie_hit: 6, deduced: 8, string_clean: 5,
+  intro_1: 6, m2: 6, m3: 6, m4: 6, m5: 6, m6: 6, m7: 6, mem_S: 4, mem_G: 4, mem_F: 4, string: 8,
+  lesson_SS: 2, lesson_SG: 2, lesson_SF: 2, lesson_GS: 2, lesson_GG: 2, lesson_GF: 2, lesson_FS: 2, lesson_FG: 2, lesson_FF: 2, lesson_tb: 2, lesson_tc: 2, lesson_tl: 2, lesson_none: 2, lesson_hit: 4, lesson_drop: 3,
+  lie_hit: 6, deduced: 8, string_clean: 5,
   balance_p: 6, balance_r: 6, steal_S: 4, steal_G: 4, steal_F: 4, return: 5, mind: 6, mind_right: 5, mind_wrong: 5, clash4: 4,
   fin_S: 5, fin_G: 5, fin_F: 5, closed_S: 4, closed_G: 4, closed_F: 4, end_S: 4, end_G: 4, end_F: 4,
   death_1: 4, death_2: 4, death_3: 4, death_4: 4, false_1: 3, false_cut: 5, false_again: 5, false_fire: 4, false_roll: 4, false_dead: 4, false_next: 4, false_photo: 4, false_hud: 3, false_pause: 3,
@@ -214,6 +216,7 @@ const Font = globalThis.RIVAL.Font;
   ok(/Win or clash to take it back\.$/.test(T.rules.thief.line), 'rule card thief: a clash returns the move too');
   // a card is exact: it says the number the rules use
   require(path.join(root, 'game', 'altar.js'));
+  require(path.join(root, 'game', 'lesson7.js'));
   const TU = globalThis.RIVAL.Altar.TUNE, says = (k, re, m) => ok(re.test(T.rules[k].line), `rule card ${k}: ${m}: ${T.rules[k].line}`);
   says('learn', new RegExp('\\+' + TU.UNLEARNED + ', once'), 'TUNE.UNLEARNED');
   says('burn', new RegExp('\\+' + TU.BURN + '\\b'), 'TUNE.BURN');
@@ -238,7 +241,7 @@ const Font = globalThis.RIVAL.Font;
   // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
   const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
     'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
-    'act_5 act_6 act_7 act_8 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise hold_clash toll toll_0 double bet stake bet_line late habit_c habit_r habit_p habit_drop ' +
+    'act_5 act_6 act_7 act_8 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise hold_clash toll toll_0 double bet stake bet_line late habit_c habit_r habit_p habit_drop lesson_waits lesson_hit lesson_less lesson_drop ' +
     'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
   for (const k of UI7) {
     const v = T.ui['seventh_' + k];
@@ -449,7 +452,7 @@ const FRESH_POOLS = [
   ['low hp', ['player_low_hp', 'rival_low_hp'], ['run1', 'run2'], { duel: 3, turns: 20, score: 70, hp: 4, rivalHp: 3 }],
   ['final duel (the first face)', ['final_duel_intro', 'phase2'], ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
   ['final duel (later faces)', bossCats, ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
-  ['the seventh fight', Object.keys(SEVENTH).filter(k => !/^(mem_|closed_|false_again|law_|death_)/.test(k)).map(k => 'seventh_' + k), ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
+  ['the seventh fight', Object.keys(SEVENTH).filter(k => !/^(mem_|closed_|false_again|law_|lesson_|death_)/.test(k)).map(k => 'seventh_' + k), ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
   ['the seventh fight, laws after a win', ['seventh_law_one_truth', 'seventh_law_no_repeat', 'seventh_law_echo'], ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
   ['the seventh fight, death', ['seventh_death_1', 'seventh_death_2', 'seventh_death_3', 'seventh_death_4', 'seventh_death_5', 'seventh_death_6', 'seventh_death_7', 'seventh_death_8'], ['death1'], { duel: 7, turns: 80, score: 70, hp: 0, rivalHp: 3 }],
   ['final blow', ['rival_defeated_final'], ['run1', 'run2'], { duel: 7, turns: 90, score: 70, hp: 5, rivalHp: 0 }],

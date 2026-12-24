@@ -25,7 +25,7 @@
   function of(duel) { return (duel && duel.altar && duel.altar.heave) || null; }
   function can(duel, res) {
     var a = duel && duel.altar;
-    return !(!a || a.soul || a.act !== 5 || a.heave || a.heaves || duel.over || !res || !res.winner || !res.doubled || res.stagger || res.beat !== null && res.beat !== undefined);
+    return !(!a || a.soul || a.act !== 5 || a.heave || a.heaves || duel.over || !res || !res.winner || res.known || !res.doubled || res.stagger || res.beat !== null && res.beat !== undefined);
   }
   function open(duel, res) {
     var a = duel.altar, w = res.winner;

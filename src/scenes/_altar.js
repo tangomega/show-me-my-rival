@@ -58,6 +58,7 @@
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
       else if (a.stolen) { law = 'YOU: NO ' + WORD[a.stolen] + '. IT: NO ' + WORD[BEATS_BY[a.stolen]]; lawC = 19; }
       else if (t === 3 && a.last) { law = 'IT TAKES ' + WORD[a.last] + (a.grab > 1 ? ' IN ' + a.grab + ' TURNS' : ' NEXT TURN'); lawC = 19; }
+      else if (A.bolts(d)) { law = 'TIE AGAIN: LIGHTNING, BOTH LOSE ' + A.TUNE.BOLT; lawC = 23; }
       else if (a.law && a.rest < 9) { law = a.rest > 1 ? 'THREE BLOWS AT ONCE IN ' + a.rest + ' TURNS' : 'NEXT TURN: THREE BLOWS AT ONCE'; lawC = 21; }
       if (law !== i) lawT = 0.3;
     }
@@ -98,6 +99,7 @@
         if (c && c.dead && !o.dead && mind) o.dead = true;
         else if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (soul.kind()) soul.tag(m, o, w, l);
+        if (R.Lesson7.waits(S.duel, shown && shown.tell || null) === m && w) { o.tag = 'IT KNOWS'; o.col = 9; o.skull = o.hot = false; o.c = 8; }
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
       }
     }
@@ -171,6 +173,7 @@
     }
     function timely(id) { return id === 'wager' ? !!bet : id === 'open_mind' ? !!mind : true; }
     function habitNow() { return !!(habit && habit.move) && !reciting; }        // his habit holds this very turn
+    function waitsNow() { return S.input && !reciting ? R.Lesson7.waits(S.duel, shown && shown.tell || null) : null; }      // the move it waits for this very turn
     // Of the rules of the places before this one, those that still mean something here.
     function lasting(id) { return id === 'balance' || id === 'wheel' || !R.Run.LOCAL[id] && R.Run.laterOf(run, S.duel.phase).indexOf(id) >= 0; }
     function fold() { if (card) told7()[card.id] = 2; while (quiet.length) told7()[quiet.pop()] = 2; card = null; }      // read: the turn was played with it open. A page closed before that shows it again
@@ -184,18 +187,19 @@
 
     // ---------------------------------------------------------------- how it begins
     room.intro = function* () {
-      var w = S.duel.altar.wheel, n = { S: 0, G: 0, F: 0, B: 0 }, i, top = 'S', rec = R.Forge.of(run), mem = run.memory7, t = null;
+      var w = S.duel.altar.wheel, n = { S: 0, G: 0, F: 0, B: 0 }, i, top = 'S', rec = R.Forge.of(run), mem = run.memory7, t = null, kept = keptLine();
+      if (run.lesson7 && kept && run.lesson7 !== '-') cards(['lesson']);
       st.setWheel(null); wheel = null; law = null;
       if (AU) AU.music(S.form.music, 1.4);
       name = { t: 0, a: 'DUEL 7', b: String(R.Text.forge && rec.key ? R.Text.forge.name(rec.key) : 'THE ALTAR').toUpperCase() };
       if (S.duel.altar.six) {                  // nobody is waiting for you here
-        name.b = ui('act_8'); t = mem ? line('mem_' + mem) : null;
+        name.b = ui('act_8'); t = kept || (mem ? line('mem_' + mem) : null);
         yield* st.quick(six.intro(S.duel.altar.six, function () { K.say(t || line('m8'), true); }));
         read(); stripT = 0; cards(S.form.cards); return;
       }
       if (soul.kind()) { name.b = R.Text.karma.names[soul.kind()][0]; st.p.x = st.p.px = 20; st.r.x = st.r.px = 150; yield 1.1; t = soul.opener(); }
       else { yield* st.quick(st.enter(1)); name = null; bare = true; yield* st.quick(pres.open(1, ui('act_1'))); bare = false; }
-      if (mem) t = line('mem_' + mem); if (!t && !soul.kind()) t = line('intro_1');
+      if (mem) t = line('mem_' + mem); if (kept) t = kept; if (!t && !soul.kind()) t = line('intro_1');
       if (t) yield* K.sayWait(t, 0.4);
       if (w && !soul.kind()) {                 // the six ways you killed him
         for (i = 0; i < 6; i++) n[w.spokes[i]]++;
@@ -217,7 +221,8 @@
       yield 0.01;
     };
     function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? U.HONEST[a.stage] : a.soul === 'G' ? U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
-    function opener() { if (soul.kind()) return soul.opener(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
+    function keptLine() { return !soul.kind() && run.lesson7 ? line('lesson_' + (run.lesson7 === '-' ? 'none' : run.lesson7)) : null; }      // what it kept of your last seventh fight, said once
+    function opener() { if (soul.kind()) return soul.opener(); if (S.duel.phase === 1 && run.lesson7) return keptLine(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
 
     // ---------------------------------------------------------------- one turn
     room.turn = function* () {
@@ -267,7 +272,8 @@
       S.tell = shown.tell; S.noStance = !shown.tell;
       var info = R.Combat.info(duel);
       S.infoLine = mind ? 'IT EXPECTS ' + WORD[MOVES.reduce(function (a, b) { return mind[b] > mind[a] ? b : a; })] : null;      // the bars over the buttons, in words
-      if (info && !mind && !reciting) {
+      if (!mind && !reciting && !know.n && !a.soul && (act() === 7 || a.rule === 7) && a.late) S.infoLine = 'IT LEANS TO ' + WORD[A.lean(R.Combat.payoff(duel), legalR, legalP)];      // the one clue of the late mirror
+      else if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
         if (info.ledger) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
         else if (info.tally && !know.n && shown.tell && !(S.slip && S.slip.k)) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
@@ -363,6 +369,8 @@
     // when there has been none for a while. Everything it needs to know is already resolved.
     function scene(res, was, fin) {
       var a = S.duel.altar, mem, earned, cell, side;
+      if (res.known && st.lesson && was.beat === null && !res.over) return { scene: { id: 'lesson_' + res.pm, fn: st.lesson[res.pm] }, whole: true };
+      if (res.bolt && st.storm && was.beat === null) return { scene: { id: 'bolt_' + res.pm, fn: st.storm.bolt }, whole: true };
       if (soul.kind() || a.six || a.press || a.knot || a.echo || res.six || res.play || res.rupture || was.beat !== null || res.over === 'r' || S.duel.over && act() === 4) return null;
       mem = R.Scenes7.stateOf(run); earned = !!(res.burned || res.unlearned || res.doubled || res.heavy || res.habit || fin);
       if (!earned && mem.since < 3) { mem.since++; return null; }
@@ -387,7 +395,7 @@
       if (sc) { S.bub = null; ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }      // the long way is for what you win, or share
       if (sc && !ex.brief || ex.fatal && !S.duel.altar.press && !S.duel.altar.knot && !S.duel.altar.echo) wideTo = 1;
       var held = !!S.duel.altar.echo;
-      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
+      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief && !res.known && !res.bolt) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
       wideTo = 0;
       if (was.beat !== null && was.beat < 2) S.rSigil = S.pSigil = 'gone';
       for (i = 0; i < ev.length; i++) side(ev[i]);
@@ -405,6 +413,8 @@
       if (has(ev, 'hold_poise')) word(ui(has(ev, 'hold_poise').clash ? 'hold_clash' : 'hold_poise'), 9);
       if (has(ev, 'habit') && !res.over && !res.stagger) sfx('mind');      // the gold line says it when it counts
       if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
+      if (!res.over && !res.stagger && has(ev, 'lesson_less')) { word(ui('lesson_less'), 10); sfx('tick_low'); }
+      if (!res.over && !res.stagger && has(ev, 'lesson_drop')) { word(ui('lesson_drop'), 23, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 10, 4); yield 0.2; }
       if (res.stagger && !res.over) { word(ui('posture_p'), 19); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
       if (res.finish === 'poise') { if (!res.six) word(ui('posture_r'), 23); E.buzz([40, 40, 120]); yield* st.quick(st.posture('r')); }
       S.beat = -1; if (soul.kind()) yield* soul.after(res); read(); K.syncHp(); K.setLegal(); heat();
@@ -418,10 +428,11 @@
         var ev = res.events, w = res.winner, ls = w === 'p' ? 'r' : 'p', n, e;
         if (has(ev, 'string_end') && !res.over) sfx('string', { pitch: 1.2, vol: 0.6 });
         if (!w) {
-          if (has(ev, 'rupture')) { e = n = sumBy(ev, 'p', ['rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19); n = sumBy(ev, 'r', ['rupture']); K.hurt('r', n); if (n) num('r', '-' + n, 19); if (e && n) word('BOTH ARE HURT', 23, true); E.buzz([20, 40, 20]); }
+          if (has(ev, 'rupture') && !res.bolt) { e = n = sumBy(ev, 'p', ['rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19); n = sumBy(ev, 'r', ['rupture']); K.hurt('r', n); if (n) num('r', '-' + n, 19); if (e && n) word('BOTH ARE HURT', 23, true); E.buzz([20, 40, 20]); }
           else if (res.tensionAfter > res.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch: [1, 1.1225, 1.4983, 1.7818][res.tensionAfter] || 1.7818, vol: 0.5 }); if (res.tensionAfter >= 3 && res.tensionBefore < 3) word('NEXT HIT +3', 21, true); }
           if ((n = sumBy(ev, 'p', ['clash']))) { K.hurt('p', n); num('p', '-' + n, 19); }
           if ((n = sumBy(ev, 'r', ['wrench']))) { K.hurt('r', n); num('r', '-' + n, 19); }
+          if (res.bolt) { n = sumBy(ev, 'p', ['bolt', 'rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19, true, 8); n = sumBy(ev, 'r', ['bolt', 'rupture']); K.hurt('r', n); num('r', '-' + n, 19, true, 8); E.buzz([20, 30, 90]); }
           strain(res); return;
         }
         n = sumBy(ev, ls, null, ['late', 'stagger', 'posture']); K.hurt(ls, n);
@@ -439,7 +450,8 @@
         else if (!soul.kind() && res.fooled) word(R.Text.karma.fooled + res.fooled, 30);
         if (res.burned) { sfx('unlearned', { pitch: 1.2 }); st.kit.burst('ember', V.x, -26, 20, -Math.PI / 2, 4, 2); }
         if (res.bet && res.bet.won) sfx(res.bet.won === 'p' ? 'bet_win' : 'bet_lose');
-        if (res.doubled) word(ui('double'), 22, true);
+        if (res.known) { word(ui('lesson_hit'), 23, true); sfx('mind', { pitch: 0.5 }); E.buzz([20, 60, 20]); }
+        else if (res.doubled) word(ui('double'), 22, true);
         else if (res.burned) word('IT BURNS +' + A.TUNE.BURN, 22, true);
         else if (res.bet && res.bet.won) word((res.bet.won === 'p' ? 'YOU TAKE THE STAKE +' : 'IT TAKES THE STAKE +') + res.bet.stake, res.bet.won === 'p' ? 21 : 19);
         else if ((e = has(ev, 'edge'))) word('ITS BEST BLOW +' + e.n, 19);
@@ -479,6 +491,8 @@
       if (soul.kind()) return null;            // it has its own words, or none
       if (!S.lowSaid.r && S.duel.r.hp * 3 <= S.duel.r.maxHp) S.lowSaid.r = true;
       if (res.stagger) return line('balance_p');
+      if (res.known) return line('lesson_hit');
+      if (has(ev, 'lesson_drop')) return line('lesson_drop');
       if (res.six) { i = res.six; if (i.none) return line('six_none'); if (i.to > i.from && G.crng.chance(0.6)) return line('six_in'); }
       if (has(ev, 'learn')) return line('learn') || line('unlearned');
       if (has(ev, 'return')) return line('return');
@@ -695,10 +709,17 @@
         y += 14;
       }
       n = habitNow() && S.input;               // one line of rule: his habit while it holds this very turn, else the rule of the place
-      if (law && !n && !(card && (card.id === 'six' || card.id.indexOf('law_') === 0))) {
+      m = n ? null : waitsNow();
+      if (law && !n && !m && !(card && (card.id === 'six' || card.id.indexOf('law_') === 0))) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 10); x = a.toll !== null && !reciting ? 98 : 90;
         R.Font.draw(g, law, x, y + 1, lawT > 0 ? 23 : a.toll === 0 && Math.floor(S.clock * 3) & 1 ? 19 : lawC, C2);
         if (a.toll !== null && !reciting) for (i = 0; i < A.TUNE.TOLL; i++) { g.fillStyle = hex(i < A.TUNE.TOLL - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
+        y += 10;
+      }
+      if (m) {                                 // white: the one thing it kept of you. The dots: how often it has to be beaten another way
+        g.fillStyle = hex(10); g.fillRect(0, y, 180, 10);
+        R.Font.draw(g, ui('lesson_waits', { move: WORD[m] }), 84, y + 1, 1, C2);
+        for (i = 0; i < R.Lesson7.TUNE.LEFT; i++) { g.fillStyle = hex(i < a.lesson.left ? 1 : 8); g.fillRect(168 + i * 6, y + 3, 4, 4); }
         y += 10;
       }
       if (n) {                                 // gold. The dots: how often it can still be used

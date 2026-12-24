@@ -413,6 +413,7 @@
     if (al) {
       res.doubled = R.Altar.tolls(duel);
       res.resisted = res.unlearned = res.burned = res.held = false;
+      res.waits = R.Lesson7.waits(duel);                       // the move it has seen coming since the last seventh fight
       res.edge = 0;
       res.bet = res.late = null;
       res.habit = R.Altar.habitMove(duel) === rm ? al.habit.ids[al.habit.i] : null;
@@ -447,6 +448,14 @@
       } else {
         duel.tension = Math.min(TENSION_MAX, T + Math.max(1, xp.pips, xr.pips));
         ev.push({ t: 'tension', n: duel.tension, from: T });
+      }
+      if (al && R.Altar.bolts(duel) && !duel.over) {              // the second tie in a row: the storm decides it
+        res.bolt = true; ev.push({ t: 'bolt' });
+        i = Math.min(R.Altar.TUNE.BOLT, P.hp - 1);
+        if (i > 0) { hurt(st, 'p', i, 'bolt'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'bolt' }); xp.taken += i; }
+        hurt(st, 'r', R.Altar.TUNE.BOLT, 'bolt');
+        ev.push({ t: 'dmg', side: 'r', n: R.Altar.TUNE.BOLT, by: 'bolt' });
+        if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
       if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
         hurt(st, 'r', R.Altar.TUNE.WRENCH_DMG, 'wrench');
@@ -521,6 +530,7 @@
         res.resisted = true;
         ev.push({ t: 'resist', move: pm });
       }
+      if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
@@ -545,7 +555,7 @@
 
       if (L.hp <= 0) lethal(st, l, xl.my, xl.their);
 
-      if (wm === 'F' && L.hp > 0 && !res.resisted && !(res.six && res.six.none)) {          // Feint beat Guard: guard break (not on a guard that knows it)
+      if (wm === 'F' && L.hp > 0 && !res.resisted && !res.known && !(res.six && res.six.none)) {          // Feint beat Guard: guard break (not on a guard that knows it)
         if (applyStatus(st, l, 'guardBroken', 1)) { xw.brokeFoe = true; xl.brokeSelf = true; }
       }
       if (called && w === 'p' && pm !== called) {             // Called Shot missed: the Rival staggers
@@ -557,6 +567,7 @@
       if (al && w === 'p' && wm === 'G' && R.Altar.hand(duel, 'G')) heal(st, 'p', R.Altar.TUNE.HAND_G);
       runHooks('afterExchange', W, xw);                       // winner first
       if (L.hp > 0) runHooks('afterExchange', L, xl);
+      if (res.known && (i = Math.min(R.Lesson7.TUNE.RIPOSTE, P.hp - 1)) > 0) { hurt(st, 'p', i, 'lesson'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'lesson' }); }
       W.results.push('W');
       L.results.push('L');
     }

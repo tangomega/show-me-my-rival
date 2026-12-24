@@ -99,7 +99,7 @@ async function play(b, steps, o) {
   }
   const errs = p.errs; await p.close(); return { log, errs, stuck };
 }
-module.exports = { play };
+module.exports = { play, open, pick, pw };
 if (require.main === module) (async () => {
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
   const list = has('all') ? RED ? ['o', 'w.w.w.w', 'l.l.l.l', 'c.c.c.c', 'w.l.w.l', 'l.w.c.o', 'l.o', 'w.w.o', 'l.l.o', 'w.c.l.o'] : ['w.w.w', 'o', 'w.o', 'w.w.o', 'l', 'w.l', 'w.w.l', 'c.w.c.w.c.w', 'c.c.o'] : [process.argv[2] || 'w.w.w'], seeds = has('all') ? [1, 2, 3, 4, 5] : [+arg('seed', 1)];

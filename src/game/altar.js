@@ -17,6 +17,7 @@
   // TUNE — every number of the fight's rules (health, exploit and honesty per act are in R.Run.BOSSES).
   var TUNE = {
     STRAIN: { S: 1, G: 3, F: 2 },     // strain on the loser, by the winning move (a parry is a Guard that wins)
+    BOLT: 2,                          // the Storm: every tie after the first in a row, health off both of you (never your last). Blades held together up there are the highest thing on the roof
     CLASH: 1,                         // strain on him from a clash
     CLASH_P: 2,                       // strain on you from a clash: a tie is never free, he has more of them in him
     COVER: 1,                         // health a clash with the top blade's move costs you (never the last one), and it strains him not at all
@@ -58,6 +59,7 @@
     HEAVY: 1,                         // extra damage on the third blow of a string
     REST: 1, REST_4: 3,               // single exchanges after each string: in the storm, in the still water
     REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0],   // single exchanges before a movement's first string
+    LOW: 10,                          // nobody goes into a new movement with less health than this: two hits are no fight
     GRAB: 2,                          // the thief takes again at the start of the second turn after a return (one free turn)
     CUT_HP: 3,                        // finisher S: health its next act starts without
     CUT_POISE: 3,                     // finisher F: strain its next act starts with (G heals R.Run.PHASE2_HEAL and sheds your strain)
@@ -107,7 +109,7 @@
     var play = act === 4 && playOr(o.play) ? { seq: playOr(o.play), i: 0, right: 0, grim: !!o.grim } : null, fierce = !!o.fierce && act !== 1 && act !== 4 && act !== SIX;
     var w = wheelOf(o.wheel), mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
     var a = {
-      act: act, rule: rule, habit: plain ? null : habitOr(o.habit),
+      act: act, rule: rule, habit: plain ? null : habitOr(o.habit), lesson: plain ? null : R.Lesson7.lessonOr(o.lesson),
       owed: plain ? 0 : act === 4 ? TUNE.OWED_4[rule] : TUNE.OWED[act],                             // his posture holds until this is 0
       poise: { p: Math.max(0, Math.min(mp - 1, int(o.pP, 0))), r: Math.max(0, Math.min(mr - 1, int(o.rP, 0))) }, max: { p: mp, r: mr },
       wheel: plain || act === SIX ? null : w,                   // the six bring it: he puts it on when the last of them is down
@@ -302,6 +304,9 @@
   // A clash with the blow he is adapted to is his.
   function covers(duel, m) { return !!m && top(duel) === m; }
 
+  // The Storm: would a tie now bring the lightning down? Not inside a string, where a tie is one of three.
+  function bolts(duel) { var a = duel && duel.altar, r = duel && duel.p.results; return holds(a, 2) && !a.str && !duel.over && r.length > 0 && r[r.length - 1] === 'C'; }
+
   // What a clash with move m costs the player in itself. On the deceitful route no answer is a safe one, except to a lie that was not believed.
   function clashes(duel, m) {
     var a = duel.altar, q = duel.intel;
@@ -355,6 +360,7 @@
     if (a.rule !== undefined && a.rule !== null && [2, 5, 6, 7].indexOf(a.rule) < 0) return false;
     if (a.owed !== undefined && !(a.owed >= 0 && a.owed === Math.floor(a.owed))) return false;
     if (a.habit && !habitOr(a.habit)) return false;
+    if (a.lesson && !R.Lesson7.lessonOr(a.lesson)) return false;
     if (a.burn !== undefined && a.burn !== null && !isMove(a.burn)) return false;
     if (a.late !== undefined && a.late !== null && !isMove(a.late)) return false;
     if (holds(a, 5) && !(a.toll >= 0 && a.toll <= TUNE.TOLL && a.toll === Math.floor(a.toll))) return false;
@@ -615,6 +621,10 @@
     return n - (k === 1 || (k === 2 ? a.str : k === 3 ? a.stolen && (w === 'p' || (!w && TUNE.WRENCH)) : k === 5 ? res.doubled : k === 6 ? res.bet && res.bet.won : a.late) ? 1 : 0);
   }
 
+  // The Late Mirror: what he would play most, if he knew nothing of you: his own best mix against this board. PUBLIC, for it is worked out from
+  // what is on the screen. True 4 to 5 times in 10, against 2 for his least likely: with a stance that says the same it is worth more.
+  function lean(payoff, legalR, legalP) { var r = R.Brain.equilibrium(payoff, legalR, legalP).r, b = legalR[0]; legalR.forEach(function (m) { if (r[m] > r[b] + 1e-9) b = m; }); return b; }
+
   // Called at the end of R.Combat's resolve, after the timers have ticked. Deterministic, and touches only its own duel:
   // payoff() runs it on clones. extra = { p, r }: strain from guard breaks the theft turned aside.
   function after(duel, res, extra) {
@@ -676,7 +686,7 @@
       dr = w === 'p' ? (Math.floor(x * ((res.resisted ? 0 : T.STRAIN[res.pm]) + (res.pm === 'F' && hand(duel, 'F') ? T.HAND_F : 0)) * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : covers(duel, res.pm) ? 0 : x * T.CLASH;   // a full hand: he cannot recover
       if (s && !w) { dp = T.PRESS; dr = 0; }
       if (!w && !a.six && !a.soul && a.poise.p < a.max.p) dp = Math.min(dp, a.max.p - 1 - a.poise.p);      // a clash breaks neither of you
-      if (a.play && w === 'p') dr = 0;                          // the recital: he has died of these already
+      if (res.known || a.play && w === 'p') dr = 0;                          // the recital: he has died of these already
       if (a.six) dr = w === 'r' ? 0 : res.six && res.six.none ? T.NONE : dr + (a.six.chip || 0);
       if (extra) { dp += extra.p; dr += extra.r; }
       dp = Math.max(-a.poise.p, dp);
@@ -705,17 +715,18 @@
     if (a.six) sixAfter(duel, res);
     if (res.habit) {                                              // the habit showed; after HABIT defeats through it he drops it
       if (!a.habit.seen) { a.habit.seen = 1; ev.push({ t: 'habit', id: res.habit }); }
-      else if (w === 'p' && ++a.habit.hit >= T.HABIT) {
+      else if (w === 'p' && !res.known && ++a.habit.hit >= T.HABIT) {
         ev.push({ t: 'habit_drop', id: res.habit });
         a.habit.i = (a.habit.i + 1) % a.habit.ids.length; a.habit.seen = a.habit.hit = 0;
       }
     }
 
-    if (w === 'p' && a.wheel && !a.play && res.unlearned) {                  // a new blow works once: it is engraved over the top blade
+    R.Lesson7.after(duel, res);
+    if (w === 'p' && a.wheel && !a.play && res.unlearned && !res.known) {                  // a new blow works once: it is engraved over the top blade
       a.wheel.spokes[a.wheel.i] = res.pm;
       ev.push({ t: 'learn', i: a.wheel.i, move: res.pm });
     }
-    if (w === 'p' && a.wheel && !a.play) {                                   // every exchange he loses turns the wheel, by the blow that landed
+    if (w === 'p' && a.wheel && !a.play && !res.known) {                                   // every exchange he loses turns the wheel, by the blow that landed
       a.wheel.i = turned(a.wheel, res.pm);
       ev.push({ t: 'turn', i: a.wheel.i, top: a.wheel.spokes[a.wheel.i] });
     }
@@ -852,7 +863,7 @@
   R.Altar = {
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, forecast: forecast,
     play: play, opens: opens, trait: trait, soul: soul, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
-    lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
+    lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };
 

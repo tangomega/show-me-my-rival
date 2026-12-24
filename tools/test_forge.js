@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, B = R.Boons, F = R.Forge, RUN = R.Run;
 const MOVES = ['S', 'G', 'F'], BEATS = { S: 'F', G: 'S', F: 'G' }, LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
 const J = JSON.stringify, rt = o => JSON.parse(J(o));
