@@ -109,6 +109,7 @@
     // A word over the fight. It rises 15 px in its life: it starts low enough never to reach the strips or the name of the
     // place, and under whatever else is in the air.
     function word(text, col, big) {
+      if (wideTo && !big) return;             // nothing is written over the big blows
       var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17, card ? cardB + 17 : 0), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
       for (i = 0; i < S.floats.length; i++) {
         o = S.floats[i]; h = o.big && o.text.length < 4 ? 18 : 10;
@@ -338,7 +339,7 @@
     // when there has been none for a while. Everything it needs to know is already resolved.
     function scene(res, was, fin) {
       var a = S.duel.altar, mem, earned, cell, side;
-      if (soul.kind() || a.six || a.press || a.knot || a.echo || res.six || res.play || res.rupture || was.beat !== null || res.over === 'r' || S.duel.over && S.duel.phase === 4) return null;
+      if (soul.kind() || a.six || a.press || a.knot || a.echo || res.six || res.play || res.rupture || was.beat !== null || res.over === 'r' || S.duel.over && act() === 4) return null;
       mem = R.Scenes7.stateOf(run); earned = !!(res.burned || res.unlearned || res.doubled || res.heavy || res.habit || fin);
       if (!earned && mem.since < 3) { mem.since++; return null; }
       cell = res.clash ? res.pm + res.pm : res.winner === 'p' ? res.pm : res.rm; side = res.clash ? 'x' : res.winner;
@@ -357,7 +358,7 @@
       var own = res.six ? six.options(res) : {};
       var sc = scene(res, was, fin), ex = {      // press7
         pm: res.pm, rm: res.rm, beat: was.beat, last: !own.next && (was.beat === null || was.beat === 2), next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : own.next || null, force: own.force,
-        heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && S.duel.phase === 4 || res.over === 'r', hit: hitter(res, was)
+        heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && act() === 4 || res.over === 'r', hit: hitter(res, was)
       };
       if (sc) { ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }      // the long way is for what you win, or share
       if (sc && !ex.brief || ex.fatal && !S.duel.altar.press && !S.duel.altar.knot && !S.duel.altar.echo) wideTo = 1;
@@ -598,6 +599,8 @@
     room.update = function (dt) {
       var i, d = S.duel, k;
       if (wide !== wideTo) wide = wideTo > wide ? Math.min(1, wide + dt * 4) : S.input ? 0 : Math.max(0, wide - dt * 4);
+      st.wide = wide > 0 || wideTo > 0;       // (_forge.js: the count of its lies waits off the picture)
+      st.near = act() === 4 ? 1 + 0.35 * wide : 1;      // the last place is nearly empty: the eye comes closer to the two of you
       lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
       if (press) press.update(dt); if (red) red.update(dt); if (knot) knot.update(dt); if (echo) echo.update(dt);

@@ -609,7 +609,7 @@
     var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : { peak: no, slabs: no, chips: no, dust: no, gash: no, after: no, lamp: no, hush: no, hot: no, speed: no, gust: no };      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
     var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-      var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
+      var z = clamp((cam.zt + cam.punch) * (st.near || 1), 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
       if (arena && Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
       if (framed()) sw = clamp((cam.up + cam.low) * W / cv.height, sw, W);
       if (!P.free && !V.free && !V.off && !P.hidden && !V.hidden) {
@@ -741,8 +741,8 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = null;
-      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = null;
+      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;
@@ -1014,7 +1014,13 @@
     // Runs a long sequence. As soon as st.skip is true (set by the caller, usually on a tap while st.long) the rest of
     // it is played out within one frame, unheard and unseen, under a blink of black: what it leaves is what it always leaves.
     st.skip = false; st.long = false;
-    st.quick = function* (gen) {
+    st.quick = function* (gen) {               // one that breaks ends there: the picture is cleared and the fight goes on
+      try { yield* quick(gen); } catch (e) {
+        broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0;
+      }
+    };
+    function broken(id, e) { if (typeof console !== 'undefined') console.error('fight 7, ' + id + ': ' + (e && e.stack || e)); }
+    function* quick(gen) {
       var r, w = 0, t0, n = 0;
       if (!gen) { st.skip = true; while (st.long && n++ < 60) yield 0; st.skip = false; return; }
       if (st.long) { yield* gen; return; }
@@ -1036,7 +1042,7 @@
         black = 1; yield 0.05; black = 0.5; yield 0.05; black = 0;
       }
       E.timeScale = 1; st.long = false; st.skip = false;
-    };
+    }
 
     // ---------------------------------------------------------------- the rooms' own machines
     // 5: the bell. swing -1..1 is handed to the arena; at the ends of a swing it sounds.
@@ -1909,6 +1915,10 @@
     }
     st.add = add; st.variants = REP; st.candidates = candidates;
 
+    // A scene that breaks ends there and is written down: the blow still lands and the fight goes on.
+    st.safe = function* (id, g) {
+      try { yield* g; return true; } catch (e) { broken(id, e); return false; }
+    };
     st.exchange = function* (res, x) {
       if (res && res.pm) { st.opts.last = res.pm; st.opts.blows = (st.opts.blows || 0) + 1; }      // the places of the seventh fight remember (ART7.md, the wrongness)
       x = x || {};
@@ -1934,7 +1944,7 @@
       }
       c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
       if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
-      yield* v.fn(c, c.W, c.L, c.d);
+      if (!(yield* st.safe(v.id, v.fn(c, c.W, c.L, c.d)))) { k = c.done; reset(); halt(P); halt(V); lift(P, 0, 0.1, eIn); lift(V, 0, 0.1, eIn); st.flipY = false; st.rise = 0; c.done = k; }
       LEAD = ECHO = null;
       if (!c.done) { c.done = true; if (x.hit) x.hit(); }
       while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
