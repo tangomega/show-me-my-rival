@@ -368,7 +368,7 @@
         pm: res.pm, rm: res.rm, beat: was.beat, last: !own.next && (was.beat === null || was.beat === 2), next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : own.next || null, force: own.force,
         heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && act() === 4 || res.over === 'r', hit: hitter(res, was)
       };
-      if (sc) { ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }      // the long way is for what you win, or share
+      if (sc) { S.bub = null; ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }      // the long way is for what you win, or share
       if (sc && !ex.brief || ex.fatal && !S.duel.altar.press && !S.duel.altar.knot && !S.duel.altar.echo) wideTo = 1;
       var held = !!S.duel.altar.echo;
       if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);

@@ -9,6 +9,8 @@
 //  clip        n  c  what the frames are                                   where it touches, pairs, travel
 //  sprint      6  -  contact, down, push; the same on the other leg (loop) go 250..500 units/s forward. One stride pair = 0.32 s
 //  wallrun     6  -  the sprint stood on end, along the wall (loop)        UP a wall in front: soles at x 8..11 (you), 16..21 (he). lift() up 200..300/s, no x
+//  climb       4  -  reach, hold, haul, stretched (loop, 0.27 s)           UP a string at x 8 (you), 10 (he). lift() up 150..220/s, no x
+//  ropecut     4  2  drawn back, over, CUT, through                        one hand and both feet stay on that string. D 40 you > he, 48 he > you
 //  spincut     5  3  load, back to you, belly down, CUT, tuck              airborne (body 10..30 up): tip at 45,15 you / 66,28 he. D 32 you > he, 44 he > you
 //  kickoff     5  3  feet land, coil, coil HELD, PUSH, stretch             soles on a wall BEHIND at x -16 (you), -26 (he). go forward 400+ from frame 3
 //  aerial      5  3  rise, bow, bow HELD, CUT, follow through              cut at y -12..-16: tip 37,1 you / 53,5 he. D 32 you > he, 42 he > you. End with land or crouchland
@@ -77,6 +79,30 @@
   function upright(p, n, a, o) { return mix(p, { n: [p.h[0] + n[0], p.h[1] + n[1]], b: 0.6, a: [p.h[0] + a[0], p.h[1] + a[1]], s: 205, o: p.of ? [p.h[0] + o[0], p.h[1] + o[1]] : [p.h[0] - o[0] * 0.7, p.h[1] + o[1] * 0.4], r: -16 }); }
   P.wallrun = P.sprint.map(function (p) { return turned(mix(upright(p, [7.8, 4.6], [-7, 1], [10, 6]), { s: 197, r: -4, y: p.y || 0, t: p.t || 0 }), 90, PS, 0, 9, 4); });
   V.wallrun = V.sprint.map(function (p) { return turned(upright(p, [4, 10.6], [-9, 3], [12, 8]), 90, VS, 0, 14, 5); });
+
+  // ---------------------------------------------------------------- climb, ropecut: a string that hangs before him, x 8 (you) and 10 (he) from his feet. The free hand and the feet hold it, the sword waits
+  clip('climb', [60, 70, 80, 60], { loop: true, fast: 0.04, go: [0, 190], quiet: true });
+  P.climb = [
+    { h: [-1.6, 11.6], n: [0, 20.4], b: 0.6, f: [6.6, 8.4], g: [4.6, 4.6], a: [-8, 14], s: 236, o: [6.4, 32], of: 1, fg: 1, r: 16, y: 10 },
+    { h: [-2.4, 10.8], n: [-0.4, 19.6], b: 0.9, f: [6.6, 8.8], g: [4.8, 5], a: [-8.6, 13], s: 232, o: [6.4, 31.4], of: 1, fg: 1, r: 18, y: 6 },
+    { h: [0.6, 10.4], n: [1.4, 19.4], b: 0.2, f: [6.4, 3.4], g: [4.6, 0.4], a: [-7, 11], s: 240, o: [6.6, 23], of: 1, fg: 1, r: 8, y: -12 },
+    { h: [1, 10.8], n: [1.8, 19.8], b: 0, f: [6, 1], g: [4.4, -1.4], a: [-6.4, 11], s: 244, o: [6.6, 17], of: 1, fg: 1, r: 4, y: -16 }];
+  V.climb = [
+    { h: [-3, 18], n: [-1, 29], b: 0.8, f: [7.4, 11], g: [5, 6], a: [-11, 20], s: 238, o: [7, 44], of: 1, fg: 1, oe: 1, r: 14 },
+    { h: [-4, 17], n: [-1.6, 28], b: 1.2, f: [7.4, 11.4], g: [5.2, 6.6], a: [-11.6, 19], s: 234, o: [7, 43], of: 1, fg: 1, oe: 1, r: 18 },
+    { h: [-0.4, 15.6], n: [1.2, 27], b: 0.2, f: [7, 4], g: [5, 0.4], a: [-10, 16], s: 242, o: [7.2, 32], of: 1, fg: 1, oe: 1, r: 6 },
+    { h: [0.2, 16], n: [1.8, 27.4], b: 0, f: [6.6, 1], g: [4.6, -2], a: [-9.4, 16], s: 246, o: [7.2, 25], of: 1, fg: 1, oe: 1, r: 2 }];
+  clip('ropecut', [90, 45, 60, 160], { contact: 2, snap: [0.5, 0, 0, 0.4], fast: 0.05 });
+  P.ropecut = [
+    { h: [-3.4, 10], n: [-3.4, 18.8], b: 1.2, f: [6.6, 7.4], g: [4.8, 3.6], a: [-10, 25], s: 160, o: [6.4, 28], of: 1, fg: 1, r: 10 },
+    { h: [-3, 9.8], n: [-2, 18.8], b: 1, f: [6.6, 7.4], g: [4.8, 3.6], a: [-4, 29], s: 118, o: [6.4, 28], of: 1, fg: 1, r: 4 },
+    { h: [-1.4, 9.4], n: [3.4, 17.4], b: -0.4, f: [6.6, 7], g: [4.8, 3.2], a: [13, 17], s: -6, o: [6, 28], fg: 1, r: -8 },
+    { h: [-1.6, 9.4], n: [3, 16.8], b: -0.8, f: [6.6, 7], g: [4.8, 3.2], a: [8, 8.6], s: -62, o: [6, 28], fg: 1, r: -12 }];
+  V.ropecut = [
+    { h: [-4.6, 16.4], n: [-4.4, 27.6], b: 1.6, f: [7.4, 10], g: [5.2, 5], a: [-13, 34], s: 158, o: [7, 38], of: 1, fg: 1, oe: 1, r: 10 },
+    { h: [-4, 16], n: [-3, 27.4], b: 1.4, f: [7.4, 10], g: [5.2, 5], a: [-6, 40], s: 122, o: [7, 38], of: 1, fg: 1, oe: 1, r: 4 },
+    { h: [-2, 15.4], n: [3.4, 25.4], b: -0.4, f: [7.4, 9.6], g: [5.2, 4.6], a: [13, 23], s: -14, o: [6.6, 38], fg: 1, oe: 1, r: -8 },
+    { h: [-2.2, 15.4], n: [3, 24.6], b: -0.8, f: [7.4, 9.6], g: [5.2, 4.6], a: [9, 13], s: -58, o: [6.6, 38], fg: 1, oe: 1, r: -12 }];
 
   // ---------------------------------------------------------------- spincut: a corkscrew in the air
   clip('spincut', [80, 45, 45, 70, 110], { contact: 3, snap: [0.4, 0, 0, 0.5, 0], fast: 0.05, go: [60, -20] });

@@ -10526,13 +10526,14 @@ var FING = [
 [[0.505, 0.03, 0.188], [0.24, 0.15, 0.11], [3, 34, 60], 0.17, 0.049]
 ];
 var PULL = [[-3, -4, -2], [-16, -10, -6], [-20, -14, -6], [-8, -10, -8]];
+var SHUT = [34, 46, 40];
 function proj(q, S, o) {
 var c = cos(DROOP), s = sin(DROOP), f = q[0] * c + q[1] * s, u = q[1] * c - q[0] * s, x = -f * CP + q[2] * SP, z = f * SP + q[2] * CP;
 o = o || []; o[0] = x * S; o[1] = -(u * CT - z * ST) * S; o[2] = (z * CT + u * ST) * S; return o;
 }
-function joints(pull) {
+function joints(pull, shut) {
 var J = { F: [], T: [] }, i, j, F, p, a, g;
-for (i = 0; i < 4; i++) { F = FING[i]; p = F[0].slice(); g = [p.slice()]; for (j = 0; j < 3; j++) { a = (F[2][j] + PULL[i][j] * pull) * PI / 180 - DROOP; p = [p[0] + F[1][j] * cos(a) * cos(F[3]), p[1] - F[1][j] * sin(a), p[2] + F[1][j] * cos(a) * sin(F[3])]; g.push(p); } J.F.push(g); }
+for (i = 0; i < 4; i++) { F = FING[i]; p = F[0].slice(); g = [p.slice()]; for (j = 0; j < 3; j++) { a = (F[2][j] + PULL[i][j] * pull + (shut && i === 2 ? SHUT[j] : 0)) * PI / 180 - DROOP; p = [p[0] + F[1][j] * cos(a) * cos(F[3]), p[1] - F[1][j] * sin(a), p[2] + F[1][j] * cos(a) * sin(F[3])]; g.push(p); } J.F.push(g); }
 J.T = [[0.10, -0.03, 0.10], [0.275, -0.085, 0.25], [0.40, -0.155 + 0.03 * pull, 0.285], [0.485, -0.235 + 0.05 * pull, 0.265]];
 J.W = [0, 0, 0]; J.E = [-1.0, 0.10, -0.16];
 return J;
@@ -10552,7 +10553,7 @@ B.Z[i] = z; B.X[i] = nx; B.Y[i] = ny; B.N[i] = n; B.M[i] = m; B.T[i] = t * al3; 
 }
 function along(a, b, t) { return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; }
 function* buildHand(S, arm, pull, o) {
-var J = joints(pull), P2 = S * 2, w = M.ceil((1.16 + arm * 0.72) * P2), h = M.ceil((0.80 + arm * 0.36) * P2), n = w * h, i, j, F, r, wr = [0, -0.005, 0];
+var J = joints(pull, o.shut), P2 = S * 2, w = M.ceil((1.16 + arm * 0.72) * P2), h = M.ceil((0.80 + arm * 0.36) * P2), n = w * h, i, j, F, r, wr = [0, -0.005, 0];
 B = { S: P2, w: w, h: h, x: M.round(-0.90 * P2), y: M.round(-(0.20 + arm * 0.36) * P2), Z: new Float32Array(n).fill(NO), X: new Float32Array(n), Y: new Float32Array(n), N: new Float32Array(n), T: new Float32Array(n), U: new Float32Array(n), M: new Uint8Array(n) };
 for (i = 0; i < 4; i++) { F = FING[i][0]; piece([0.05, 0.0, -0.075 + i * 0.05], 0.078, [F[0] - 0.035, F[1] - 0.02, F[2] * 0.93], 0.072, o.palm, 0.14); yield; }
 piece([0.06, -0.03, 0.07], 0.085, J.T[1], 0.06, o.palm, 0.09); yield;
@@ -10690,6 +10691,7 @@ function () { A = { p: null, pd: 1, n: 0, t: -9, seen: 0, f: 0, hx: new Float32A
 function* () { tmp = yield* evening(); }, function* () { A.sky = yield* sea(tmp); tmp = null; },
 function* () { A.fl = [(yield* boards(1))]; }, function* () { A.fl.push((yield* boards(0))); }, function* () { A.edge = (yield* edge()); A.ap = (yield* apron()); A.cup = (yield* cup()); A.fm = FL.map(flame); },
 function* () { tmp = yield* buildHand(84, 1.6, 0, LI); }, function* () { A.h2 = [yield* cut(tmp, TON[2], KEY)]; tmp = null; },
+function* () { LI.shut = true; tmp = yield* buildHand(84, 1.6, 0, LI); LI.shut = false; }, function* () { A.grip = yield* cut(tmp, TON[2], KEY); tmp = null; },
 function* () { A.h1 = [drawn(1.15, TON[1], 0, 1)]; yield; A.h1.push(drawn(1.15, TON[1], 1, 1)); yield; A.h0 = [drawn(0.68, TON[0], 0)]; yield; A.h0.push(drawn(0.68, TON[0], 1)); },
 function* () { A.dn = night(); yield; A.wv = [(yield* wave(V0, V2)), (yield* wave(INK, V1))]; }, function* () { A.fr = (yield* sides()); A.pel = (yield* pelmet()); },
 function* () { A.bd = [yield* little(0.8), yield* little(0.5)]; yield; A.dl = CUTS.map(function (c) { return c.map(doll); }); A.c0 = chain([A.h0, A.h1, A.h2], [0, 6, 13], [0, 7, 9], -58); A.c1 = chain([A.h0, A.h1, A.h2], [0, 3, 2], [0, 5, 6], -57); }
@@ -10714,7 +10716,7 @@ var H = A.opts && A.opts.hands, i, k, s, q, x = A.px - cx, y = min(0, A.py), j =
 if (H) { x = H.x - cx; y = H.y; v = H.tug ? 1 : 0; H.D = A.D; H.last = A.hy[2]; H.storey = STOREY; }
 if (abs(v) > 0.28 && abs(A.vx) <= 0.28) A.tug = 0; A.vx = v; A.tug += max(0, dt);
 if (A.c !== (A.n ? A.c1 : A.c0)) { A.c = A.n ? A.c1 : A.c0; A.h = A.c.h; j = true; }
-if (A.fresh || dt > 0.5 || dt < 0 || A.unseen || A.cross > 1.6 && A.busy) { A.D = x > 90 ? -1 : 1; A.cx0 = cx; }
+if (A.fresh || dt > 0.5 || dt < 0 || !(H && H.at) && (A.unseen || A.cross > 1.6 && A.busy)) { A.D = x > 90 ? -1 : 1; A.cx0 = cx; }
 A.cross = (x > 90) === (A.D > 0) ? A.cross + max(0, dt) : 0;
 i = A.D > 0 ? 40 : 140; q = x - i;
 q = o.floorY; UPS[1] = A.n ? 0 : (147 - q) * (q > 147 ? 0.35 : 0.2); UPS[2] = A.n ? 0 : (147 - q) * (q > 147 ? 0.62 : 0.5); q = x - i;
@@ -10731,8 +10733,12 @@ for (var k = 0; k < 4; k++) { if (up) string(g, px(i + 1, k, 1), fy + py(i + 1, 
 }
 var STOREY = 210;
 function again(g, fy) {
-var i, k, y; if (fy - STOREY + A.hy[2] < -50) { ropes(g, 2, false, fy); return; }
-for (i = 1; i < 9; i++) { y = fy - i * STOREY; if (y + A.hy[2] > 420) continue; for (k = 0; k < 4; k++) string(g, px(2, k, 1), y + py(2, k, 1), px(2, k, 0), y + STOREY + py(2, k, 0), B4); if (y + A.hy[2] < -50) return; handAt(g, 2, y); }
+var i, k, y, H = A.opts && A.opts.hands, w = 0, u; if (fy - STOREY + A.hy[2] < -50) { ropes(g, 2, false, fy); return; }
+for (i = 1; i < 9; i++) {
+u = w; w = H && H.at === i ? H.down : 0; y = fy - i * STOREY + w; if (y + A.hy[2] > 420) continue;
+for (k = 0; k < 4; k++) string(g, px(2, k, 1), y + py(2, k, 1), px(2, k, 0), y - w + STOREY + u + py(2, k, 0), B4);
+if (y + A.hy[2] < -50) return; if (w && H.shut) sp(g, A.grip, A.hx[2], y + A.hy[2], A.D < 0); else handAt(g, 2, y);
+}
 }
 function back(g, t, cx, fy, o) {
 var dt = t - A.t, n, x, y, i, s, d, a, q;
@@ -12643,6 +12649,28 @@ clip('wallrun', [50, 45, 50, 50, 45, 50], { loop: true, fast: 0.06, go: [0, 230]
 function upright(p, n, a, o) { return mix(p, { n: [p.h[0] + n[0], p.h[1] + n[1]], b: 0.6, a: [p.h[0] + a[0], p.h[1] + a[1]], s: 205, o: p.of ? [p.h[0] + o[0], p.h[1] + o[1]] : [p.h[0] - o[0] * 0.7, p.h[1] + o[1] * 0.4], r: -16 }); }
 P.wallrun = P.sprint.map(function (p) { return turned(mix(upright(p, [7.8, 4.6], [-7, 1], [10, 6]), { s: 197, r: -4, y: p.y || 0, t: p.t || 0 }), 90, PS, 0, 9, 4); });
 V.wallrun = V.sprint.map(function (p) { return turned(upright(p, [4, 10.6], [-9, 3], [12, 8]), 90, VS, 0, 14, 5); });
+clip('climb', [60, 70, 80, 60], { loop: true, fast: 0.04, go: [0, 190], quiet: true });
+P.climb = [
+{ h: [-1.6, 11.6], n: [0, 20.4], b: 0.6, f: [6.6, 8.4], g: [4.6, 4.6], a: [-8, 14], s: 236, o: [6.4, 32], of: 1, fg: 1, r: 16, y: 10 },
+{ h: [-2.4, 10.8], n: [-0.4, 19.6], b: 0.9, f: [6.6, 8.8], g: [4.8, 5], a: [-8.6, 13], s: 232, o: [6.4, 31.4], of: 1, fg: 1, r: 18, y: 6 },
+{ h: [0.6, 10.4], n: [1.4, 19.4], b: 0.2, f: [6.4, 3.4], g: [4.6, 0.4], a: [-7, 11], s: 240, o: [6.6, 23], of: 1, fg: 1, r: 8, y: -12 },
+{ h: [1, 10.8], n: [1.8, 19.8], b: 0, f: [6, 1], g: [4.4, -1.4], a: [-6.4, 11], s: 244, o: [6.6, 17], of: 1, fg: 1, r: 4, y: -16 }];
+V.climb = [
+{ h: [-3, 18], n: [-1, 29], b: 0.8, f: [7.4, 11], g: [5, 6], a: [-11, 20], s: 238, o: [7, 44], of: 1, fg: 1, oe: 1, r: 14 },
+{ h: [-4, 17], n: [-1.6, 28], b: 1.2, f: [7.4, 11.4], g: [5.2, 6.6], a: [-11.6, 19], s: 234, o: [7, 43], of: 1, fg: 1, oe: 1, r: 18 },
+{ h: [-0.4, 15.6], n: [1.2, 27], b: 0.2, f: [7, 4], g: [5, 0.4], a: [-10, 16], s: 242, o: [7.2, 32], of: 1, fg: 1, oe: 1, r: 6 },
+{ h: [0.2, 16], n: [1.8, 27.4], b: 0, f: [6.6, 1], g: [4.6, -2], a: [-9.4, 16], s: 246, o: [7.2, 25], of: 1, fg: 1, oe: 1, r: 2 }];
+clip('ropecut', [90, 45, 60, 160], { contact: 2, snap: [0.5, 0, 0, 0.4], fast: 0.05 });
+P.ropecut = [
+{ h: [-3.4, 10], n: [-3.4, 18.8], b: 1.2, f: [6.6, 7.4], g: [4.8, 3.6], a: [-10, 25], s: 160, o: [6.4, 28], of: 1, fg: 1, r: 10 },
+{ h: [-3, 9.8], n: [-2, 18.8], b: 1, f: [6.6, 7.4], g: [4.8, 3.6], a: [-4, 29], s: 118, o: [6.4, 28], of: 1, fg: 1, r: 4 },
+{ h: [-1.4, 9.4], n: [3.4, 17.4], b: -0.4, f: [6.6, 7], g: [4.8, 3.2], a: [13, 17], s: -6, o: [6, 28], fg: 1, r: -8 },
+{ h: [-1.6, 9.4], n: [3, 16.8], b: -0.8, f: [6.6, 7], g: [4.8, 3.2], a: [8, 8.6], s: -62, o: [6, 28], fg: 1, r: -12 }];
+V.ropecut = [
+{ h: [-4.6, 16.4], n: [-4.4, 27.6], b: 1.6, f: [7.4, 10], g: [5.2, 5], a: [-13, 34], s: 158, o: [7, 38], of: 1, fg: 1, oe: 1, r: 10 },
+{ h: [-4, 16], n: [-3, 27.4], b: 1.4, f: [7.4, 10], g: [5.2, 5], a: [-6, 40], s: 122, o: [7, 38], of: 1, fg: 1, oe: 1, r: 4 },
+{ h: [-2, 15.4], n: [3.4, 25.4], b: -0.4, f: [7.4, 9.6], g: [5.2, 4.6], a: [13, 23], s: -14, o: [6.6, 38], fg: 1, oe: 1, r: -8 },
+{ h: [-2.2, 15.4], n: [3, 24.6], b: -0.8, f: [7.4, 9.6], g: [5.2, 4.6], a: [9, 13], s: -58, o: [6.6, 38], fg: 1, oe: 1, r: -12 }];
 clip('spincut', [80, 45, 45, 70, 110], { contact: 3, snap: [0.4, 0, 0, 0.5, 0], fast: 0.05, go: [60, -20] });
 P.spincut = [
 { h: [-2, 12], n: [3, 18.6], b: 1.6, f: [4, 6], g: [-8, 4], a: [-9, 16], s: 190, e: 1, o: [11, 19], of: 1, fg: 1, y: 60, t: -40, r: -4 },
@@ -16012,10 +16040,10 @@ var HN = new Float32Array(256);
 (function () { var k, s = 77; for (k = 0; k < 256; k++) { s = M.imul(s ^ (s >>> 13), 1540483477) + 12345 | 0; HN[k] = ((s ^ (s >>> 15)) >>> 0) / 4294967296; } })();
 var bx = 0, by = 0, ex = 0, ey = 0, mvx = 0, mvy = 0;
 function steelOf(a) {
-var s = a.rig7, h, d = a.flip ? -1 : 1, r, x, y;
+var s = a.rig7, h, d = a.flip ? -1 : 1, v, r, x, y;
 if (s && s.hn > 0 && a.def && a.def.hd) {
-h = s.hist; r = h[2] * PI / 180; bx = a.x + d * h[0]; by = a.y - h[1]; ex = bx + d * M.cos(r) * h[3]; ey = by - M.sin(r) * h[3];
-if (s.hn > 2) { r = h[12] * PI / 180; x = a.x + d * (h[10] + M.cos(r) * h[13]); y = a.y - h[11] - M.sin(r) * h[13]; mvx = ex - x; mvy = ey - y; } else mvx = mvy = 0;
+h = s.hist; v = a.over ? -1 : 1; r = h[2] * PI / 180; bx = a.x + d * h[0]; by = a.y - v * h[1]; ex = bx + d * M.cos(r) * h[3]; ey = by - v * M.sin(r) * h[3];
+if (s.hn > 2) { r = h[12] * PI / 180; x = a.x + d * (h[10] + M.cos(r) * h[13]); y = a.y - v * (h[11] + M.sin(r) * h[13]); mvx = ex - x; mvy = ey - y; } else mvx = mvy = 0;
 } else { bx = a.x + d * 9; by = a.y - 24; ex = bx + d * 26; ey = by - 6; mvx = d * 9; mvy = 2; }
 }
 var I = { x: 90, y: -24, d: 1, pw: 1, m: 'S', win: null, fatal: false, ang: 0, t: -9, both: false }, ctx = null;
@@ -16418,10 +16446,10 @@ if (drag > 0) { q.dragX = M.cos(dragD); q.dragY = M.sin(dragD); q.drag = drag; }
 var TN = 8, TRK = [track(), track()];
 function track() { return { hit: false, s: new Float32Array(44), p: new Float32Array(TN * 5), n: 0, clk: -1, fast: -9, who: null, fl: false, at: -1, m: 0, w: 0, col: null, x: new Float32Array(44), y: new Float32Array(44), u: new Float32Array(44), v: new Float32Array(44) }; }
 function follow(a, q) {
-var s = a.rig7, h, p = q.p, i, d = a.flip ? -1 : 1, r, dx, dy;
+var s = a.rig7, h, p = q.p, i, d = a.flip ? -1 : 1, v = a.over ? -1 : 1, r, dx, dy;
 if (!s || a.hidden || !(s.hn > 0) || !a.def || !a.def.hd) { q.n = 0; return; } if (st.clock === q.clk) return; if (st.clock < q.clk || q.who !== a.who || q.fl !== a.flip) q.n = 0;
 q.clk = st.clock; q.who = a.who; q.fl = a.flip; h = s.hist; for (i = TN * 5 - 1; i > 4; i--) p[i] = p[i - 5]; r = h[2] * PI / 180;
-p[0] = a.x + d * h[0]; p[1] = a.y - h[1]; p[2] = M.atan2(-M.sin(r), d * M.cos(r)); p[3] = h[3]; p[4] = h[4] === 1 && s.fi >= a.def.contact - 1 ? 1 : 0; if (q.n < TN) q.n++;
+p[0] = a.x + d * h[0]; p[1] = a.y - v * h[1]; p[2] = M.atan2(-v * M.sin(r), d * M.cos(r)); p[3] = h[3]; p[4] = h[4] === 1 && s.fi >= a.def.contact - 1 ? 1 : 0; if (q.n < TN) q.n++;
 if (q.n > 1 && M.abs(p[0] - p[5]) + M.abs(p[1] - p[6]) > 40) q.n = 1;
 if (q.n > 1 && p[4]) { dx = p[0] + M.cos(p[2]) * p[3] - p[5] - M.cos(p[7]) * p[8]; dy = p[1] + M.sin(p[2]) * p[3] - p[6] - M.sin(p[7]) * p[8]; if (dx * dx + dy * dy > 60) { q.fast = now(); q.at = -1; q.hit = false; } }
 }
@@ -23627,7 +23655,7 @@ if (!w && t.live && res.pm === t.live) { if (t.trust < T.most) { t.trust++; ev.p
 else if (t.live) t.trust = held ? 0 : w === 'r' ? Math.max(0, t.trust - 1) : t.trust;
 }
 t.kept = t.live && res.pm === t.live ? t.kept + 1 : 0;
-if (res.clash) duel.tension = res.tensionBefore;                                   // in here a clash builds trust and nothing else
+if (res.clash) duel.tension = res.tensionBefore;
 t.live = null; t.hit = false;
 }
 if (t.id === 'moon') {
@@ -27527,7 +27555,7 @@ var sc = scene(res, was, fin), ex = {
 pm: res.pm, rm: res.rm, beat: was.beat, last: !own.next && (was.beat === null || was.beat === 2), next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : own.next || null, force: own.force,
 heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && act() === 4 || res.over === 'r', hit: hitter(res, was)
 };
-if (sc) { ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }
+if (sc) { S.bub = null; ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }
 if (sc && !ex.brief || ex.fatal && !S.duel.altar.press && !S.duel.altar.knot && !S.duel.altar.echo) wideTo = 1;
 var held = !!S.duel.altar.echo;
 if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
@@ -38486,10 +38514,10 @@ k.go(A, m - d * 24, 0.42); k.go(L, m + d * 24, 0.42); k.lift(A, -86, 0.42); k.li
 k.black(1); k.sfx('silence', 1); yield 0.13; k.bellTo(0, 0.01); lawn(k, A, L, d, true); k.play(A, 'crouchland'); k.play(L, 'crouchland'); light(k0 + 0.2); k.black(0); k.sfx('land', 0.7); k.shake(2); yield 0.85;
 k.play(A, 'idle'); k.play(L, 'idle'); yield 0.45; s = d;
 for (i = c.brief ? 3 : 0; i < 4; i++) {
-t = 0.2 - i * 0.02; k.cut(A, C[i][0], t); k.cut(L, C[i][1], t); k.go(A, m - s * 21, t, k.eIn); k.go(L, m + s * 21, t, k.eIn); yield t; steel(k, c, 10 + i * 3, 0.9 + i * 0.15); if (i === 1) { light(k0 + 0.4); st.opts.flash = 1; } yield 0.06; st.opts.flash = 0;
-if (i === 1) { A.trail = L.trail = 0.2; k.go(A, m + s * 30, 0.18, k.eIO); k.go(L, m - s * 30, 0.18, k.eIO); yield 0.18; s = -s; A.flip = s < 0; L.flip = s > 0; yield 0.1; } else { k.play(A, 'skid'); k.play(L, 'skid'); k.go(A, m - s * 33, 0.2, k.eOut); k.go(L, m + s * 33, 0.2, k.eOut); yield 0.24 - i * 0.03; }
+t = 0.2 - i * 0.02; k.cut(A, C[i][0], t); k.cut(L, C[i][1], t); k.go(A, m - s * 25, t, k.eIn); k.go(L, m + s * 25, t, k.eIn); yield t; steel(k, c, 10 + i * 3, 0.9 + i * 0.15); if (i === 1) { light(k0 + 0.4); st.opts.flash = 1; } yield 0.06; st.opts.flash = 0;
+if (i === 1) { A.trail = L.trail = 0.2; k.go(A, m + s * 30, 0.18, k.eIO); k.go(L, m - s * 30, 0.18, k.eIO); yield 0.18; s = -s; A.flip = s < 0; L.flip = s > 0; yield 0.1; } else { k.play(A, 'skid'); k.play(L, 'skid'); k.go(A, m - s * 35, 0.2, k.eOut); k.go(L, m + s * 35, 0.2, k.eOut); yield 0.24 - i * 0.03; }
 }
-k.cut(A, 'strike', 0.13); k.cut(L, 'strike', 0.13); k.go(A, m - s * 21, 0.13, k.eIn); k.go(L, m + s * 21, 0.13, k.eIn); yield 0.13; steel(k, c, 18, 1.4); k.play(A, 'lock'); k.play(L, 'lock'); yield 0.3;
+k.cut(A, 'strike', 0.13); k.cut(L, 'strike', 0.13); k.go(A, m - s * 25, 0.13, k.eIn); k.go(L, m + s * 25, 0.13, k.eIn); yield 0.13; steel(k, c, 18, 1.4); k.play(A, 'lock'); k.play(L, 'lock'); yield 0.3;
 for (i = 0; i < 3; i++) { t = (i & 1 ? -1 : 1) * s * 5; k.go(A, A.x + t, 0.16, k.eIO); k.go(L, L.x + t, 0.16, k.eIO); k.bellTo((i & 1 ? 1 : -1) * 0.25 * (i + 1), 0.2); yield 0.2; }
 light(k0 + 0.6); k.bellTo(s, 0.26); yield 0.24; k.black(1); k.sfx('toll', 1, 0.8); yield 0.1; k.halt(A); k.halt(L);
 lawn(k, A, L, d, false); d = s; A.flip = d < 0; L.flip = d > 0; A.x = A.px = m - d * 26; L.x = L.px = m + d * 8; A.y = -104; L.y = -78; k.play(A, 'tell_S', 0.1, 2, 3); k.play(L, 'fall'); k.bell.fl = 1; k.black(0); k.toneRing(1); A.trail = L.trail = 0.4;
@@ -38561,16 +38589,56 @@ k.play(L, 'launch', 0.4, 0, 2); k.lift(L, -30, 0.24); k.play(A, 'air'); k.lift(A
 L.free = true; A.trail = 0.3; k.play(A, 'spin', 0.14); k.go(A, x + s * 4, 0.14, k.eIn); k.lift(A, -4, 0.14); yield 0.14; d = s; A.flip = d < 0; k.cut(A, 'slash2', 0.08); k.go(A, L.x - d * 24, 0.08); yield 0.08; A.y = 0; k.halt(A); A.airborne = false; L.free = false; k.lune(A, 1, 40, 1);
 c.pow = Math.max(c.pow, 1.15); st.opts.k = k0; k.blow(c, 'launch', 54, 40, d); k.tiltTo(d * 6); cam.zf = 1; yield* k.settle(c, 0.65); close(k, k0);
 } });
-add({ id: 'toll_hours', cell: 'SS', acts: '5', who: 'x', len: 6.6, tags: [], fn: function* (c) {
-var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, t, b = 1, n = 6, k0 = open(k), C = [['strike', 'strike'], ['slash2', 'spin'], ['spin', 'strike'], ['strike', 'slash2'], ['slash2', 'slash2'], ['spin', 'spin']], H = [-36, -16, -30, -40, -14, -30];
-cam.hold = m; cam.zf = 1.05; cam.fast = 4; k.play(P, 'tell_S', 0.3, 0, 3); k.play(V, 'tell_S', 0.3, 0, 3); k.go(P, m - d * 40, 0.35, k.eIO); k.go(V, m + d * 40, 0.35, k.eIO); k.bellTo(-b, 0.5); yield 0.55;
-for (i = c.brief ? 3 : 0; i < n; i++) {
-t = 0.52 - i * 0.065; k.bellTo(b, t); yield t - 0.13; k.cut(P, C[i][0], 0.12); k.cut(V, C[i][1], 0.12); P.trail = V.trail = 0.14; k.go(P, m - d * 21, 0.12, k.eIn); k.go(V, m + d * 21, 0.12, k.eIn); yield 0.12;
-k.col(i & 1 ? c.cr : c.cp); k.tink(even(c), 10 + i * 3, 0.8 + i * 0.14, H[i]); k.bell.fl = 1; k.toneRing(0.5 + i * 0.1); k.sfx('toll', 1 + i * 0.05, 0.4 + i * 0.06); light(k0 + 0.1 * (i + 1)); k.tiltTo(b * (3 + i)); yield 0.05;
-k.play(P, 'skid'); k.play(V, 'skid'); k.go(P, m - d * (44 - i * 2), 0.14, k.eOut); k.go(V, m + d * (44 - i * 2), 0.14, k.eOut); yield 0.12; b = -b; k.play(P, 'tell_S', 0.1, 1, 3); k.play(V, 'tell_S', 0.1, 1, 3);
+add({ id: 'toll_hours', cell: 'SS', acts: '5', who: 'x', len: 9.7, tags: [], fn: function* (c) {
+var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, b = 1, k0 = open(k);
+function far(x, t) { k.go(P, m - d * x, t, k.eIO); k.go(V, m + d * x, t, k.eIO); }
+function up() { k.play(P, 'tell_S', 0.12, 1, 3); k.play(V, 'tell_S', 0.12, 1, 3); }
+function meet(p, v, t, x) { k.cut(P, p, t); k.cut(V, v, t); P.trail = V.trail = 0.14; k.go(P, m - d * x, t, k.eIn); k.go(V, m + d * x, t, k.eIn); }
+function sound(i, pow) { k.bell.fl = 1; k.toneRing(0.5 + pow * 0.4); k.sfx('toll', 1 + i * 0.05, 0.4 + pow * 0.3); light(k0 + 0.1 * (i + 1)); k.tiltTo(b * (3 + pow * 3)); k.shake(1 + pow * 2); }
+function* both(i, t, p, v, y) { k.bellTo(b, t); yield t - 0.12; meet(p, v, 0.12, 21); yield 0.12; k.tink(even(c), 10 + i * 3, 0.8 + i * 0.14, y); sound(i, i * 0.2); yield 0.05; k.play(P, 'skid'); k.play(V, 'skid'); far(44, 0.14); yield 0.16; b = -b; up(); }
+cam.hold = m; cam.zf = 1.05; cam.fast = 4; k.play(P, 'tell_S', 0.3, 0, 3); k.play(V, 'tell_S', 0.3, 0, 3); far(40, 0.35); k.bellTo(-b, 0.5); yield 0.55;
+if (!c.brief) {
+yield* both(0, 0.52, 'strike', 'strike', -36); yield* both(1, 0.46, 'slash2', 'spin', -16);
+k.bellTo(b, 0.42); yield 0.26; k.play(P, 'dash'); k.play(V, 'dash'); P.trail = V.trail = 0.3; k.cut(P, 'low', 0.14); k.cut(V, 'spin', 0.14); k.go(P, m + d * 40, 0.24, k.eIO); k.go(V, m - d * 40, 0.24, k.eIO); k.sfx('whoosh_s', 0.9); yield 0.16;
+sound(2, 0.5); yield 0.1; P.flip = d > 0; V.flip = d < 0; k.play(P, 'skid'); k.play(V, 'skid'); k.puff(P.x, 0, d > 0); k.puff(V.x, 0, d < 0); yield 0.32; P.flip = !P.flip; V.flip = !V.flip; k.play(P, 'land', 0.2); k.play(V, 'land', 0.2); yield 0.3; d = -d; b = -b; up(); yield 0.16;
+k.bellTo(b, 0.5); yield 0.14; meet('strike', 'strike', 0.12, 21); yield 0.12; k.tink(even(c), 18, 1.2, -34); k.play(P, 'lock'); k.play(V, 'lock'); cam.zf = 1.2; yield 0.24; sound(3, 0.9); k.hold(0.06); yield 0.05;
+for (var i = 0; i < 9; i++) { k.go(P, m - d * 21 + (i & 1 ? 1.5 : -1.5), 0.05); k.go(V, m + d * 21 + (i & 1 ? 1.5 : -1.5), 0.05); if (i % 3 === 0) k.spark(m, -34, 5, -PI / 2, 2.4, 120); yield 0.05; }
+cam.zf = 1.05; k.play(P, 'skid'); k.play(V, 'skid'); far(46, 0.2); yield 0.24; b = -b; up(); k.bellTo(b * 0.3, 0.5); yield 0.22;
+meet('slash2', 'strike', 0.1, 21); yield 0.1; k.tink(even(c), 16, 1.2, -22); far(26, 0.1); yield 0.14; k.pose(P, 'idle', 0); k.pose(V, 'idle', 0); k.sfx('silence', 1); k.bellTo(b * 0.8, 0.8); yield 0.8;
+k.bellTo(b, 0.05); yield 0.05; sound(4, 1.2); k.kick(0, -5); P.skid = V.skid = 0.3; k.play(P, 'skid'); k.play(V, 'skid'); far(48, 0.24); yield 0.34; b = -b; up();
 }
-k.dark(0.5); cam.fast = 1.6; cam.zf = 1.3; k.bellTo(b, 0.9); k.go(P, m - d * 54, 0.6, k.eIO); k.go(V, m + d * 54, 0.6, k.eIO); yield 0.85; k.dark(0); cam.fast = 9; cam.zf = 1; k.bellTo(-b, 0.24); k.play(P, 'dash'); k.play(V, 'dash'); P.trail = V.trail = 0.3; k.go(P, m - d * 21, 0.24, k.eIn); k.go(V, m + d * 21, 0.24, k.eIn); yield 0.12; k.cut(P, 'strike', 0.12); k.cut(V, 'strike', 0.12); yield 0.12;
+yield* both(5, 0.3, 'spin', 'spin', -30);
+k.dark(0.5); cam.fast = 1.6; cam.zf = 1.3; k.bellTo(b, 0.9); far(54, 0.6); yield 0.85; k.dark(0); cam.fast = 9; cam.zf = 1; k.bellTo(-b, 0.24); k.play(P, 'dash'); k.play(V, 'dash'); P.trail = V.trail = 0.3; k.go(P, m - d * 21, 0.24, k.eIn); k.go(V, m + d * 21, 0.24, k.eIn); yield 0.12; k.cut(P, 'strike', 0.12); k.cut(V, 'strike', 0.12); yield 0.12;
 k.tink(even(c), 26, 1.8, -34); k.hit.peak('lock'); k.bell.fl = 1; k.toneRing(1); k.sfx('toll', 1, 1); st.opts.k = k0; k.fire(c); boards(k, m, 16); yield 0.1; k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); k.hop(P, m - d * 56, 34, 0.42); k.hop(V, m + d * 56, 34, 0.42); P.land = V.land = 'crouchland'; k.tiltTo(-b * 6); yield 0.5; if (c.rup) k.apart(c, 14, 0.2); cam.hold = null; cam.zf = 0; yield 0.45; close(k, k0);
+} });
+var HOME = { on: false, x: 0, l: 9, w: 11 }, SHADE = ['  ###  ', ' ##### ', ' ##### ', '  ###  ', ' ##### ', '#######', '#######', '#######', '#######'];
+function windows(g, ox, fy) {
+var x, y, a, X = Math.round(90 - ox * 0.27), Y = Math.round(fy + GRASS), Q = R.Pal.R7, C = R.Pal.hex;
+function b(x, y, w, h, c) { g.fillStyle = C[c]; g.fillRect(X + x, Y + y, w, h); }
+b(-20, 6, 13, 11, Q.steel[1]); b(9, 6, 11, 11, Q.steel[1]);
+if (!HOME.on) return; b(HOME.l, 6, HOME.w, 11, Q.gold[4]); b(HOME.l - 1, 0, HOME.w + 2, 2, Q.gold[4]); a = Math.round(HOME.w - HOME.x * (HOME.w + 7) / 2);
+if (HOME.x > 0) for (y = 0; y < 9; y++) for (x = 0; x < 7; x++) if (SHADE[y][x] === '#' && a + x >= 0 && a + x < HOME.w) b(HOME.l + a + x, 14 - y, 1, 1, Q.wood[1]);
+}
+add({ id: 'toll_home', cell: 'GG', acts: '5', who: 'x', len: 11, tags: [], fn: function* (c) {
+var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, t, k0 = open(k);
+function far(x, sec) { k.go(P, m - d * x, sec, k.eIO); k.go(V, m + d * x, sec, k.eIO); }
+function lamp(on) { HOME.on = on; k.dark(on ? 0 : 0.4); k.sfx('tick', on ? 0.7 : 0.5); }
+function still(a, f) { k.pose(a, 'bow', f); }
+cam.hold = m; cam.zf = 1; cam.fast = 4; k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); far(26, 0.35); yield 0.4; k.tink(even(c), 8, 0.8, -34);
+if (!c.brief) { yield 0.1; k.bellTo(0, 0.4); k.play(P, 'leap', 0.12); k.play(V, 'leap', 0.12); P.trail = V.trail = 0.4; boards(k, P.x, 6); boards(k, V.x, 6); far(32, 0.3); k.lift(P, -92, 0.32); k.lift(V, -92, 0.32); k.sfx('whoosh_f', 0.7); yield 0.28; } else k.bellTo(0, 0.1);
+k.black(1); k.sfx('silence', 1); yield 0.14; k.bellTo(0, 0.01); lawn(k, P, V, d, true); t = st.each; st.each = function (dt) { t(dt); k.bell.a = k.bell.v = 0; }; st.behind = windows; HOME.on = false; HOME.x = 0; HOME.l = d > 0 ? -20 : 9; HOME.w = d > 0 ? 13 : 11; st.opts.k = 0.05; far(28, 0.01); k.dark(0.4); k.play(P, 'crouchland', 0.4); k.play(V, 'crouchland', 0.4); k.black(0); k.sfx('land', 0.7); k.shake(2); yield 0.55;
+for (i = c.brief ? 2 : 0; i < 3; i++) {
+k.cut(i & 1 ? P : V, i === 2 ? 'spin' : 'strike', 0.16); k.play(i & 1 ? V : P, 'guard', 0.12, 0, 1); far(25, 0.16); yield 0.16; k.play(i & 1 ? V : P, 'parry', 0.12); steel(k, c, 9 + i * 3, 0.8 + i * 0.2); yield 0.08; if (i < 2) { far(33, 0.16); yield 0.2; }
+}
+k.play(P, 'lock'); k.play(V, 'lock'); yield 0.3; lamp(true); yield 0.7;
+k.play(P, 'sheathe', 0.4); k.play(V, 'sheathe', 0.4); yield 0.42;
+P.flip = d > 0; V.flip = d < 0; k.play(P, 'idle'); k.play(V, 'idle'); for (i = 1; i < 4; i++) { far(25 + i * 5, 0.14); k.sfx('step', 1.5, 0.25); yield 0.2; }
+still(P, 0); still(V, 0); yield 0.2; for (i = 0; i < 9; i++) { HOME.x = (i + 1) / 9; if (i % 4 === 0) k.sfx('step', 0.7, 0.3); yield 0.07; }
+yield 1; V.flip = !V.flip; yield 0.35; V.flip = !V.flip; yield 0.45;
+for (i = 8; i >= 0; i--) { HOME.x = i / 9; yield 0.06; } yield 0.25; lamp(false); yield 0.5;
+P.flip = d < 0; V.flip = d > 0; k.cut(P, 'slash2', 0.09); k.cut(V, 'slash2', 0.09); far(25, 0.09); yield 0.09; steel(k, c, 20, 1.6); k.hold(0.05); yield 0.1; k.play(P, 'lock'); k.play(V, 'lock'); yield 0.22;
+lamp(true); yield 0.35; k.bellTo(d, 0.3); yield 0.1; k.black(1); k.sfx('toll', 1, 0.9); yield 0.1; k.halt(P); k.halt(V); st.behind = null; lawn(k, P, V, d, false); st.opts.k = k0; P.x = P.px = m - d * 24; V.x = V.px = m + d * 24; P.y = V.y = -84; k.play(P, 'fall'); k.play(V, 'fall'); k.bell.fl = 1; k.black(0); k.toneRing(1);
+P.trail = V.trail = 0.3; k.lift(P, 0, 0.26, k.eIn); k.lift(V, 0, 0.26, k.eIn); yield 0.26; P.y = V.y = 0; k.halt(P); k.halt(V); P.airborne = V.airborne = false; k.play(P, 'guard', 0.1, 1, 1); k.play(V, 'guard', 0.1, 1, 1); boards(k, m, 14); k.tink(even(c), 18, 1.5, -32); k.fire(c); yield 0.06; k.apart(c, 34, 0.4); k.tiltTo(-d * 5); cam.hold = null; cam.zf = 0; yield 0.5; close(k, k0);
 } });
 add({ id: 'toll_stubborn', cell: 'GG', acts: '5', who: 'x', len: 8.2, tags: [], fn: function* (c) {
 var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, j, far, b = 1, k0 = open(k);
@@ -38604,9 +38672,9 @@ var PI = Math.PI, add = R.Scenes7.add, st = null, before = R.Places7;
 R.Places7 = function (stage) { if (before) before(stage); st = stage; };
 var EVEN = { W: null, L: null, o: { pm: 'S', rm: 'S' } };
 function even(c) { EVEN.W = st.p; EVEN.L = st.r; EVEN.pow = c.pow; return EVEN; }
-var H = { x: 90, y: 0, tug: 0 }, TIE = [], DOLL = [], up = false, floor0 = 0, step = null;
+var H = { x: 90, y: 0, tug: 0, at: 0, down: 0, shut: false }, TIE = [], ROPE = [], DOLL = [], up = false, floor0 = 0, step = null;
 function begin(k) {
-TIE.length = 0; DOLL.length = 0; up = false; step = null; H.x = 90; H.y = 0; H.tug = 0; st.opts.hands = H;
+TIE.length = ROPE.length = DOLL.length = 0; up = false; step = null; H.x = 90; H.y = 0; H.tug = H.at = H.down = 0; H.shut = false; st.opts.hands = H;
 st.p.loose = st.r.loose = true; st.p.free = st.r.free = true; st.behind = draw; floor0 = st.rise || 0;
 st.each = function (dt) {
 var i, n;
@@ -38615,7 +38683,7 @@ if (up) { n = Math.max(0, -Math.max(st.p.y, st.r.y) - 96); st.rise += (n - st.ri
 };
 return st.opts.k || 0;
 }
-function end(k0) { up = false; step = null; TIE.length = DOLL.length = 0; st.rise = floor0; st.each = st.behind = null; st.opts.hands = null; st.p.loose = st.r.loose = false; st.p.free = st.r.free = false; st.opts.k = k0; }
+function end(k0) { up = false; step = null; TIE.length = ROPE.length = DOLL.length = 0; st.rise = floor0; st.each = st.behind = null; st.opts.hands = null; st.p.loose = st.r.loose = false; st.p.free = st.r.free = false; st.opts.k = k0; }
 function tie(a, x, y) { var i; for (i = 0; i < TIE.length; i++) if (TIE[i].a === a) { TIE.splice(i, 1); break; } if (x !== null) TIE.push({ a: a, x: x, y: y }); }
 function twitch() { H.tug = 0.12; }
 function thread(g, x0, y0, x1, y1) {
@@ -38630,8 +38698,13 @@ for (i = 0; i < TIE.length; i++) {
 q = TIE[i]; a = q.a; if (a.hidden) continue; d = a.over ? -1 : 1;
 for (j = 0; j < 3; j++) { x = a.x + AT[j * 2]; y = a.y + d * AT[j * 2 + 1]; if (q.y === undefined) thread(g, x - ox, fy + y, x - ox + (q.x - a.x) * 0.5, -2); else thread(g, x - ox, fy + y, q.x - ox + (j - 1) * 4, Math.max(-2, fy + q.y)); }
 }
+for (i = 0; i < ROPE.length; i++) {
+q = ROPE[i]; a = q.a; y = Math.max(-2, fy + q.y0);
+if (a && !a.hidden) { d = (a.flip ? -1 : 1) * (a === st.p ? 8.5 : 10.5); x = a.x + d - ox; j = a === st.p ? 45 : 71; bend(g, q.x - ox, y, x, fy + a.y - j); bend(g, x, fy + a.y - j, x, fy + a.y - 6); bend(g, x, fy + a.y - 6, q.x - ox, fy + 2); } else bend(g, q.x - ox, y, q.x - ox, fy + 2);
+}
 for (i = 0; i < DOLL.length; i++) st.kit.drawActor(g, DOLL[i], fy, false);
 }
+function bend(g, x0, y0, x1, y1) { if (y1 > y0) { thread(g, x0, y0, x1, y1); thread(g, x0 + 0.5, y0, x1 + 0.5, y1); } }
 function snip(k, a) { var x = a.x, y = a.y - 40; tie(a, null); k.spark(x, y, 7, PI / 2, 2.6, 130); k.line(x - 20, y - 8, x + 20, y - 2, 3, 0.16); k.sfx('whoosh_s', 1.4); }
 function light(x) { st.opts.k = Math.max(st.opts.k || 0, Math.min(1, x)); }
 function put(k, a, x, y) { k.halt(a); a.x = a.px = x; a.y = y || 0; a.airborne = false; a.land = ''; }
@@ -38660,19 +38733,29 @@ A.trail = L.trail = 0.3; k.lift(A, base * (0.68 - i * 0.29), t, i ? k.eLin : k.e
 H.y = 0; d = s; k.play(L, 'fall'); L.white = 30; k.lift(L, 0, 0.13, k.eIn); k.lift(A, -34, 0.1); k.go(A, L.x - d * 26, 0.12); yield 0.1; k.cut(A, 'strike', 0.1); k.lift(A, 0, 0.1, k.eIn); yield 0.1; put(k, A, A.x); put(k, L, L.x); up = false; st.rise = floor0; k.lune(A, 0, 38, 1);
 c.pow = Math.max(c.pow, 1.15); end(k0); k.blow(c, 'slam', 42, 0, d); dust(k, L.x, 14); yield* k.settle(c, 0.6);
 } });
-add({ id: 'wager_climb', cell: 'S', acts: '6', who: 'x', len: 7.8, tags: ['blow:S'], fn: function* (c, A, L, d) {
-var k = st.kit, cam = k.cam, m = 90, k0 = begin(k), i, n = c.brief ? 1 : 5, s = d, t, top = c.brief ? -84 : -540, y;
-cam.hold = m; cam.zf = 1; cam.fast = 4; H.x = m; k.play(A, 'sprint'); k.play(L, 'sprint'); k.go(A, m - d * 26, 0.3, k.eIn); k.go(L, m + d * 26, 0.3, k.eIn); A.trail = L.trail = 0.3; yield 0.26; k.play(A, 'leap', 0.1); k.play(L, 'leap', 0.1); dust(k, A.x, 5); dust(k, L.x, 5); up = !c.brief; light(k0 + 0.5);
-k.lift(A, -30, 0.14); k.lift(L, -30, 0.14); k.sfx('whoosh_f', 0.8); yield 0.14; A.flip = d < 0; L.flip = d > 0;
+add({ id: 'wager_climb', cell: 'S', acts: '6', who: 'x', len: 8.5, tags: ['blow:S'], fn: function* (c, A, L, d) {
+var k = st.kit, cam = k.cam, m = 90, k0 = begin(k), i, n = c.brief ? 1 : 4, s = d, t, top = c.brief ? -84 : -540, y = -30, h, RA = { x: m - d * 15, a: null, y0: top }, RL = { x: m + d * 15, a: null, y0: top }, q;
+function hold(w, o, x, r) { r.a = w; w.x = w.px = x; w.flip = o > 0; k.play(w, 'climb'); }
+ROPE.push(RA, RL); cam.hold = m; cam.zf = 1; cam.fast = 4; H.x = m; k.play(A, 'sprint'); k.play(L, 'sprint'); k.go(A, m - d * 26, 0.3, k.eIn); k.go(L, m + d * 26, 0.3, k.eIn); A.trail = L.trail = 0.3; yield 0.26; k.play(A, 'leap', 0.1); k.play(L, 'leap', 0.1); dust(k, A.x, 5); dust(k, L.x, 5); up = !c.brief; light(k0 + 0.5);
+k.lift(A, y, 0.14); k.lift(L, y, 0.14); k.sfx('whoosh_f', 0.8); yield 0.14;
 for (i = 0; i < n; i++) {
-t = c.brief ? 0.3 : 0.56 - i * 0.05; y = -30 + (top + 30) * (i + 1) / n; k.play(A, 'wallrun'); k.play(L, 'wallrun'); A.trail = L.trail = t; k.lift(A, y - (i & 1 ? 0 : 12), t, k.eLin); k.lift(L, y - (i & 1 ? 12 : 0), t, k.eLin); k.sfx('step', 1 + i * 0.1, 0.8);
-yield t * 0.5; k.sfx('step', 1.2 + i * 0.1, 0.6); yield t * 0.5 - 0.12; k.cut(A, i & 1 ? 'spin' : 'slash2', 0.12); k.cut(L, i & 1 ? 'slash2' : 'strike', 0.12); k.go(A, m - s * 13, 0.12, k.eIn); k.go(L, m + s * 13, 0.12, k.eIn); yield 0.12;
-steel(k, c, 11 + i * 2, 0.9 + i * 0.14, m, (A.y + L.y) / 2 - 26); twitch(); s = -s; k.go(A, m - s * 26, 0.12, k.eOut); k.go(L, m + s * 26, 0.12, k.eOut); yield 0.1; A.flip = s < 0; L.flip = s > 0;
+hold(A, -s, m - s * 25, RA); hold(L, s, m + s * 25, RL); A.trail = L.trail = 0; h = (top - y) / (n - i); t = c.brief ? 0.3 : 0.6 - i * 0.05; y += h; k.lift(A, y + (i & 1 ? 0 : 5), t, k.eLin); k.lift(L, y + (i & 1 ? 5 : 0), t, k.eLin);
+for (q = 0; q < 2; q++) { k.sfx('step', 1.1 + i * 0.1 + q * 0.2, 0.7); yield t / 2; }
+if (i & 1) {
+RA.a = RL.a = null; k.play(A, 'leap', 0.08); k.play(L, 'leap', 0.08); A.trail = L.trail = 0.3; y -= 16; k.lift(A, y - 8, 0.2, k.eOut); k.lift(L, y + 8, 0.2, k.eOut); k.go(A, m - s * 17, 0.14, k.eIn); k.go(L, m + s * 17, 0.14, k.eIn); k.sfx('whoosh_f', 0.9); yield 0.05; k.cut(A, 'spincut', 0.1); k.cut(L, 'slash2', 0.1); yield 0.1;
+steel(k, c, 12 + i * 2, 1 + i * 0.12, m, y - 26); twitch(); k.go(A, m + s * 25, 0.16, k.eOut); k.go(L, m - s * 25, 0.16, k.eOut); yield 0.15; s = -s; q = RA.x; RA.x = RL.x; RL.x = q; k.sfx('step', 0.8, 1);
+} else {
+k.cut(A, 'ropecut', 0.16); k.cut(L, 'ropecut', 0.16); yield 0.06; k.go(A, m - s * 20, 0.1, k.eIn); k.go(L, m + s * 20, 0.1, k.eIn); yield 0.1; steel(k, c, 11 + i * 2, 0.9 + i * 0.14, m, y - 28); twitch(); k.go(A, m - s * 32, 0.2, k.eOut); k.go(L, m + s * 32, 0.2, k.eOut); yield 0.22; k.go(A, m - s * 25, 0.12, k.eIO); k.go(L, m + s * 25, 0.12, k.eIO); yield 0.08;
 }
-k.play(A, 'flip', 0.3); k.play(L, 'flip', 0.3); k.lift(A, top - 22, 0.16); k.lift(L, top - 22, 0.16); yield 0.16; k.lift(A, top, 0.14, k.eIn); k.lift(L, top, 0.14, k.eIn); yield 0.14; k.play(A, 'crouchland'); k.play(L, 'crouchland'); k.sfx('land', 0.8); k.shake(2); k.go(A, m - s * 30, 0.2); k.go(L, m + s * 30, 0.2); yield 0.4;
-if (!c.brief) { k.play(A, 'idle'); k.play(L, 'idle'); cam.fast = 1.4; k.dark(0.25); k.sfx('silence', 1); H.y = -26; yield 0.55; twitch(); yield 0.35; k.dark(0); cam.fast = 9; }
-k.play(A, 'tell_S', 0.14, 0, 3); k.play(L, 'tell_S', 0.14, 0, 3); yield 0.16; k.cut(A, 'strike', 0.1); k.cut(L, 'strike', 0.1); k.go(A, m - s * 13, 0.1, k.eIn); k.go(L, m + s * 13, 0.1, k.eIn); yield 0.1; steel(k, c, 22, 1.6, m, top - 32); k.play(A, 'lock'); k.play(L, 'lock'); yield 0.22;
-k.play(A, 'air'); k.play(L, 'air'); A.trail = L.trail = 0.6; t = c.brief ? 0.16 : 0.62; k.lift(A, -46, t, k.eIn); k.lift(L, -40, t, k.eIn); k.go(A, m - s * 9, t); k.go(L, m + s * 9, t); k.sfx('whoosh_f', 0.5); H.y = 0; for (i = 0; i < 4; i++) { if (!c.brief) k.puff(m + (i & 1 ? 40 : -40), top * (1 - i / 4), true); if (i < 2) { k.cut(i ? L : A, 'spin', t / 4); } yield t / 4; }
+}
+RA.a = RL.a = null; A.flip = s < 0; L.flip = s > 0; k.play(A, 'flip', 0.3); k.play(L, 'flip', 0.3); k.lift(A, top - 22, 0.16); k.lift(L, top - 22, 0.16); k.go(A, m - s * 24, 0.3); k.go(L, m + s * 24, 0.3); yield 0.16; k.lift(A, top, 0.14, k.eIn); k.lift(L, top, 0.14, k.eIn); yield 0.14; k.play(A, 'crouchland', 0.3); k.play(L, 'crouchland', 0.3); k.sfx('land', 0.8); k.shake(2); yield 0.4;
+if (!c.brief) {
+k.play(A, 'tell_S', 0.2, 0, 3); k.play(L, 'tell_S', 0.2, 0, 3); cam.fast = 1.4; k.dark(0.25); k.sfx('silence', 1); H.at = 3; for (i = 0; i <= 42; i++) { H.down = 112 * k.eIO(i / 42); yield 1 / 60; } yield 0.12; k.dark(0); cam.fast = 9;
+} else { k.play(A, 'tell_S', 0.14, 0, 3); k.play(L, 'tell_S', 0.14, 0, 3); yield 0.16; }
+k.cut(A, 'strike', 0.1); k.cut(L, 'strike', 0.1); k.go(A, m - s * 20, 0.1, k.eIn); k.go(L, m + s * 20, 0.1, k.eIn); yield 0.1; steel(k, c, 22, 1.6, m, top - 32); k.play(A, 'lock'); k.play(L, 'lock'); yield 0.24;
+if (!c.brief) { H.shut = true; H.down = 122; st.opts.flash = 1; k.hold(0.09); k.shake(6); k.kick(0, 9); k.sfx('land', 0.4, 1); A.white = L.white = 30; for (i = -1; i < 2; i++) k.puff(m + i * 14, top - 40, i & 1); yield 0.03; st.opts.flash = 0; }
+k.play(A, c.brief ? 'air' : 'flung'); k.play(L, c.brief ? 'air' : 'flung'); A.trail = L.trail = 0.6; t = c.brief ? 0.16 : 0.7; k.lift(A, -46, t, k.eIn); k.lift(L, -40, t, k.eIn); k.go(A, m - s * 34, t * 0.4, k.eOut); k.go(L, m + s * 34, t * 0.4, k.eOut); k.sfx('whoosh_f', 0.5); H.y = 0;
+yield t * 0.42; H.at = H.down = 0; H.shut = false; k.play(A, 'aerial', t * 0.5, 0, 2); k.play(L, 'fall'); k.go(A, m - s * 16, t * 0.56, k.eIO); k.go(L, m + s * 16, t * 0.56, k.eIO); if (!c.brief) for (i = 0; i < 4; i++) k.puff(m + (i & 1 ? 44 : -44), top * (0.7 - i * 0.16), true); yield t * 0.4; k.cut(A, 'slash2', t * 0.18); k.cut(L, 'spin', t * 0.18); yield t * 0.18;
 d = s; steel(k, c, 14, 1.3, m, -66); L.white = 30; k.play(L, 'fall'); k.lift(L, 0, 0.13, k.eIn); k.play(A, 'tell_S', 0.06, 2, 3); k.go(A, L.x - d * 27, 0.16); yield 0.08; k.cut(A, 'strike', 0.1); k.lift(A, 0, 0.1, k.eIn); yield 0.1; put(k, A, A.x); put(k, L, L.x); k.lune(A, 0, 38, 1);
 c.pow = Math.max(c.pow, 1.2); end(k0); k.blow(c, 'slam', 44, 0, d); dust(k, L.x, 16); yield* k.settle(c, 0.6);
 } });
