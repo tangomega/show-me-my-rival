@@ -8,6 +8,7 @@
   var T7 = R.HuntEnd7.pen, clamp = T7.clamp, mix = T7.mix, half = T7.half, noise = T7.noise, box = T7.box, disc = T7.disc, bar = T7.bar;
 
   // ---------------------------------------------------------------- a few postures nobody else needs
+  if (!R.Rig7) return;                          // no bodies, no picture: the tests that only listen
   var G = R.Rig7, V7 = G.POSE.rival, P7 = G.POSE.player;
   function but(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
   var OPEN = { o: [18, 17], of: 1, oe: 1, fg: 1, a: [-5, 13], s: 205, l: 0, in: 2, y: 34, t: -30, r: 0 };      // one arm out, the hand open, the sword where it hangs

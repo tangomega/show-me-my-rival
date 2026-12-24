@@ -105,8 +105,9 @@
   }
 
   // The sword: long, plain, a grip and a small bar. The steel goes on last and has no outline: two pixels of white and one of ink along its back, so it is a light on the sun and a line on the paper
-  function hilt(C, K) { var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1]; C.next(); C.line(x - c * 6, y - s * 6, x + c * 1.4, y + s * 1.4, INK, 2); C.line(x + c * 1.8 + s * 2.4, y + s * 1.8 - c * 2.4, x + c * 1.8 - s * 2.4, y + s * 1.8 + c * 2.4, INK, 2); }
+  function hilt(C, K) { if (bare) return; var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1]; C.next(); C.line(x - c * 6, y - s * 6, x + c * 1.4, y + s * 1.4, INK, 2); C.line(x + c * 1.8 + s * 2.4, y + s * 1.8 - c * 2.4, x + c * 1.8 - s * 2.4, y + s * 1.8 + c * 2.4, INK, 2); }
   function steel(C, K) {
+    if (bare) return;
     var D = C.D, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, n = M.round(K.L * D * M.max(M.abs(c), M.abs(s))), bx = M.floor(C.X0 + K.grip[0] * D), by = M.floor(C.Y0 - K.grip[1] * D), w = M.round((b * 2.1 > a ? 2.4 : 1.9) * D), t = M.max(1, M.round(D)), over = !!(K.swN && !K.sb), edge = R.Art.heat8 >= 2 ? RED : INK, i, j, k, q;
     for (i = M.round(3 * D); i <= n; i++) {
       k = M.floor(i * b / a + 0.5); q = i > n - 3 * D ? M.max(1, M.round(w * (n - i) / (3 * D))) : w;
@@ -117,7 +118,8 @@
 
   function still(o) { o.h = [0, 16.2]; o.f = [3.8, 0]; o.g = [-3.4, 0]; return o; }
   function dead(n, r) { return { h: [0, 16.2], n: [r < -10 ? 0.8 : 0.2, r < -10 ? 27.4 : 28], b: r < -10 ? -0.4 : 0.2, f: [3.8, 0], g: [-3.4, 0], a: [6, 14.4], e: -1, s: -30, o: [-3.4, 13], oe: -1, r: r, u: [n, 0, 0, 0] }; }
-  G.body('k8', {
+  var bare = false, HIS;      // bare: his hands are empty, for one drawing (k8b, below)
+  G.body('k8', HIS = {
     px: true, from: 'rival', poses: 'rival', scale: [1.45, 1.66], face: 36, shoulder: 8.2, hipw: 2.6, drop: 3.4, arm: [11.4, 11.6], leg: [14.2, 14.2], ankle: 2, blade: 40, head: [8.4, 1.4],
     armw: [2.9, 1.8, 1.5], legw: [3.1, 2.1, 1.6],  cuff: false, smearCol: [WHITE, WHITE, INK, INK],
     guard: hilt, after: steel, live: function (P, s, a) { HIM.x = a.x; HIM.y = a.y; HIM.d = a.flip ? -1 : 1; },
@@ -174,4 +176,6 @@
       { h: [3.4, 13], n: [9.6, 23], b: -0.4, f: [12, 0], g: [-11, 0.8], a: [2, 12], s: 206, o: [-1, 16], r: -10 },
       { h: [0.4, 16.2], n: [1.4, 28], b: 0.2, f: [3.8, 0], g: [-3.4, 0], a: [7, 14.6], e: -1, s: -40, o: [-3.4, 13], oe: -1, r: 0 }]
   }, { tumble: [45, 65, 80, 60, 90], rise: [50, 80, 170, 150] }, { tumble: [0.2, 0.7, 0.5, 0.3, 0], rise: [0, 0, 0.6, 0] });
+  // The same man without his sword: the hunt, once he has thrown it away (scene7_hands.js). The six in his back stay where they are
+  (function () { var q = {}, k; for (k in HIS) if (k !== 'stand' && k !== 'id') q[k] = HIS[k]; q.blade = 4; q.guard = null; q.after = null; q.draw = function (C, K) { bare = true; HIS.draw.call(this, C, K); bare = false; }; G.body('k8b', q); })();
 })(globalThis.RIVAL = globalThis.RIVAL || {});
