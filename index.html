@@ -11871,11 +11871,11 @@ for(i=0;i< 4;i++){
 q=THINGS[i];c=A.things[night?1:0][i];d=t-A.at[i];x=q.x;y=0;if(i< n){if(d>0.75)continue;to=tip< 0?-1:1;x+=to*(20+d*200);if((x-MIDX)*to>120)y=((x-MIDX)*to-120)*1.6;}
 g.drawImage(c,round(x-cx)-(c.width>>1),fy-c.height+round(y));
 }
-x=END[0]-cx;q=END[1]-END[0];box(g,night?S[2]:W[1],x,fy,q,THICK);box(g,night?S[4]:Y[3],x,fy,q,1);box(g,night?S[1]:W[0],x,fy+THICK-3,q,3);
-for(i=END[0]+9;i< END[1];i+=18){d=M.abs(i-MIDX)< 3;box(g,night?S[0]:W[0],i-cx,fy+1,1,d?5:(i-END[0])%54===9?4:2);}
+x=END[0]-cx;q=END[1]-END[0];box(g,night?S[0]:W[1],x,fy,q,THICK);box(g,night?S[4]:Y[3],x,fy,q,1);box(g,night?N[0]:W[0],x,fy+THICK-3,q,3);
+for(i=END[0]+9;i< END[1];i+=18){d=M.abs(i-MIDX)< 3;box(g,night?S[2]:W[0],i-cx,fy+1,1,d?5:(i-END[0])%54===9?4:2);}
 box(g,G[3],MIDX-cx-2,fy+THICK-3,4,3);box(g,G[4],MIDX-cx-1,fy+THICK-3,2,1);
 for(i=0;i< 2;i++){x=END[i]-cx+(i?-4:0);box(g,night?S[3]:W[2],x,fy-3,4,THICK+5);}
-if(A.st)[A.st.p,A.st.r].forEach(function(a){if(a.hidden||a.y< -34)return;d=a.y< -8?7:11;box(g,night?S[0]:W[0],a.x-cx-d,fy+1,d*2,2);});
+if(A.st)[A.st.p,A.st.r].forEach(function(a){if(a.hidden||a.y< -34)return;d=a.y< -8?7:11;box(g,night?N[0]:W[0],a.x-cx-d,fy+1,d*2,2);});
 }
 R.Art.PLACE7[11]={pals:[],build:build,back:back,front:function(){}};
 var PAL=[Y[4],Y[3],G[2],G[3],G[4],B[5],B[4],B[3],B[2],N[0],N[1],N[2],S[0],S[1],S[2],S[3],S[4],S[5],W[0],W[1],W[2],W[3],W[4],W[5],O[1],Q.cloth[2],Q.cloth[3],Q.violet[3],T[0],T[1],T[2],T[3],B[1]];
@@ -22350,7 +22350,7 @@ fell:{S:{adj:'THE ONE YOU',noun:'WOKE',tip:'The blow that has just hit you often
 word:'GIVE YOUR WORD',honest:function(n){return n< 5?'ITS STANCE IS A LIE '+(10-n)+' TIMES IN 10':'ITS STANCE IS TRUE '+n+' TIMES IN 10';},tip3F:'Of every three stances one is true. After two lies comes the truth.',tip4:{S:'Every hit counts twice here: it takes and it gives. Break its row first.',G:'Keep a Guard whenever it has 3 or less. The other words earn the trust.',F:'Look at the bars. Play what beats its answer to the longest one.'},wordLine:'LONG BAR: IT EXPECTS THAT WORD',bleedLine:function(n){return'IT DIES IN '+n+'. KEEP A GUARD: +2';},showLine:'SHOW IT A STANCE. ANY STANCE',shows:function(w){return'YOU SHOW '+w+'. AND THEN?';},bluff:{T:'TRUE',L:'A LIE',D:'TWO LIES'},bought:'IT BELIEVED YOU +',bind:'THE WOUND HOLDS',share:'YOU',shareIts:'IT',heard:function(w){return'YOU SAID '+w;},keep:'YOUR WORD',lie:'A LIE',kills:'KILLS IT',mayKill:'KILLS IT?',heldBack:'YOU HOLD BACK: IT KEEPS 1 HP',staggered:'YOU LOSE YOUR FOOTING -',believes:'IT EXPECTS',
 bled:'YOU ARE BLEEDING',leaves:'LEAVES 1',lieHeals:'A LIE: +',fakeWin:[['IT IS OVER','YOU WON'],['IT IS DEAD','WELL FOUGHT'],['STAGE CLEARED','IT WILL NOT GET UP']],fakeEnd:[['SEVEN OF SEVEN','TAP TO GO ON'],['THE END','THANK YOU FOR PLAYING'],['RUN COMPLETE','TAP TO GO ON']],itHeals:'THAT HIT HEALS IT: +',tie2:'SECOND TIE: BOTH -',crack:'ITS POSTURE BREAKS: -',cracks:'POSTURE FULL: 8 MORE, NOT THE END',wonLost:['YOU WON: ITS NEXT STANCE LIES','YOU LOST: ITS NEXT STANCE IS TRUE'],tempts:'A LIE NOW WOULD HEAL YOU ',tempted:'IT HEALS YOU TO LIE',pull:'EVERY HIT NOW DEALS +',hunts:'IT OFTEN BEATS YOUR LAST MOVE',huntsNow:'OFTEN BEATS YOUR LAST: ',atMost:', 8 AT MOST',bleedFast:function(n){return n+' LEFT, -2 A TURN. GUARD: +2';},
 wonts:['COPIES YOU','BEATS YOU','REPEATS','BEATS SELF'],parts:{hunt:'IT OFTEN BEATS YOUR LAST MOVE',row:'A HIT HANGS UNLESS IT ENDS IT',wont:'ITS HABIT',pull:'HITS DEAL +'},oneOf:'ONE OF EVERY THREE IS TRUE',counted:{T:'TRUE',L:'LIE',N:'?'},countLie:'THE TRUE ONE IS GONE: A LIE',countTrue:'TWO LIES ARE OUT: THIS IS TRUE',codeIs:'EACH SIGN COMES WITH ONE BLOW',codeNot:'A SIGN SAYS WHAT IT DOES NOT DO',not:'NOT ',
-poise:'POSTURE FULL: THE STAGE ENDS',
+poise:'POSTURE FULL: STAGE ENDS',
 toyed:'IT LETS YOU LIVE. ONCE',whichTrue:'ONE SIGN ONLY COMES WITH TRUTH',allTrue:'ALL THAT ARE LEFT ARE LIT: TRUE',foundTrue:function(w){return w+' MEANS IT IS TRUE';},unlit:function(w,n){return'NO '+w+': A LIE '+(n< 1?'RARELY':n===1?'ONCE IN 10':n+' TIMES IN 10');},wordKills:'YOUR WORD MAY KILL IT NOW',keptKills:'KEPT: KILLS',wind:'SECOND WIND',holds:'NOT BEFORE ITS RULE TURNS',yourLast:'ITS STANCE IS YOUR LAST MOVE',
 trust:'TRUST',kept:'KEPT',paid:'KEPT, AND IT HURT',broken:'YOU LIED',forgiven:'A LIE TO SPARE IT',frail:'ITS STRENGTH IS GONE: 1 HP',frailLine:function(w){return'YOUR '+w+' WOULD KILL IT';},same:'THE SAME WORD AGAIN',sameTag:'AGAIN: -1',short:function(n){return'FIGHT 7 OF 7 · '+n+' TRUST SHORT';},down:'IT PUTS THE SWORD DOWN',slain:'YOU KILLED IT',
 yours:'YOUR NEXT HIT +',its:'ITS NEXT HIT +',breath:'BREATH',gasp:'NO BREATH -',gasped:'OUT OF BREATH',fast:'TOO FAST TO READ',again:function(m){return m+' HIT YOU. OFTEN COMES AGAIN';},fed:'YOUR HITS IN A ROW HEAL YOU',
@@ -33293,7 +33293,7 @@ var q=of(),a,hurt;open_();A.wide(true);yield*st.quick(R.Slide11(st,q.who,true));
 st.opts.tilt=d().altar.tilt||0;st.opts.tipx=null;shut();
 }
 function*strokes(play){
-var q=of(),a;open_();yield*st.quick(R.Held12(st,q.move));a=yield*ask();A.wide(true);yield*st.quick(R.Done12(st,a.yes));st.opts.ink=d().altar.ink;yield*play(a.ev,sum(a.ev,'r'),pay(a.ev));if(healed(a.ev)){A.num('p','+'+healed(a.ev),28,true);K.syncHp();yield 0.3;}shut();
+var q=of(),a;open_();A.wide(false);yield*st.quick(R.Held12(st,q.move));a=yield*ask();A.wide(true);yield*st.quick(R.Done12(st,a.yes));st.opts.ink=d().altar.ink;yield*play(a.ev,sum(a.ev,'r'),pay(a.ev));if(healed(a.ev)){A.num('p','+'+healed(a.ev),28,true);K.syncHp();yield 0.3;}shut();
 }
 function*begin(play){if(of().id===12)yield*strokes(play);else yield*edge();}
 function*loop(){
@@ -40304,7 +40304,7 @@ box(g,1,x-15,y,30,62);box(g,28,x-15,y,30,1);box(g,28,x-15,y,1,62);box(g,28,x+14,
 me.who=P.who;if(me.clip!==CLIP[l.move]||me.was!==l.move){K.pose(me,CLIP[l.move],0);me.was=l.move;}n=me.def&&me.def.contact>0?me.def.contact:1;K.pose(me,CLIP[l.move],Math.floor(t*7)%(n+5)>n?n:Math.floor(t*7)%(n+5));
 me.flip=P.flip;me.x=ox+x;me.y=0;g.save();g.beginPath();g.rect(x-14,y+1,28,61);g.clip();K.pale(g,me,fy);g.restore();
 }
-if(l.id===12&&l.move)drawing(g,24,fy-104+Math.round(Math.sin(t*1.1)*1.5),l.move);
+if(l.id===12&&l.move)drawing(g,24,fy-90+Math.round(Math.sin(t*1.1)*1.5),l.move);
 if(l.id===11)chair(g,ox,fy);
 }
 var MAN={S:[8,17,3,9,3,9,12,3],G:[8,17,13,15,13,21,13,7],F:[8,17,15,18,15,18,25,18]},HUE={S:19,G:27,F:30};
@@ -40488,7 +40488,13 @@ PG.pen={x:x+d*30,y:40,up:false,hover:true};
 };
 R.Done12=function*(stage,all){
 st=stage;var k=st.kit,cam=k.cam,i;if(PG.pen)PG.pen.hover=false;
-if(all){for(i=0;i< PG.lines.length;i++){PG.lines[i].w=4;PG.lines[i].c=RED;k.sfx('whoosh_f',1+i*0.12);k.shake(2+i);yield 0.07;}if(PG.pen)PG.pen.up=true;yield 0.08;}else{lift();k.sfx('step',1.2);yield 0.2;}
+var P=st.p,V=st.r,d=sgn(V.x-P.x),u,l,q=PG.lines.map(function(o){return o.q.slice();});
+if(all){for(i=0;i< PG.lines.length;i++){PG.lines[i].w=4;PG.lines[i].c=RED;k.sfx('whoosh_f',1+i*0.12);k.shake(2+i);yield 0.07;}if(PG.pen)PG.pen.up=true;yield 0.08;}
+else{
+if(PG.lines[0]){PG.lines[0].w=4;PG.lines[0].c=RED;}k.sfx('whoosh_f',1);lift();
+for(u=0;u< 1;u+=0.07){for(i=1;i< q.length;i++){l=[P.x-d*9,30-i*8,P.x+d*9,25-i*8];PG.lines[i].q=q[i].map(function(v,j){return v+((l[j]===undefined?l[j-2]:l[j])-v)*ease(u);});}yield 0.016;}
+P.white=14;k.ring(P.x,-24,34,1,0.3,28,3);k.sfx('mind',1.3);k.spark(P.x,-22,8,-PI/2,5,70);PG.lines.length=1;yield 0.16;
+}
 bye();cam.hold=null;cam.zf=0;
 };
 R.Kill12=function*(stage){
