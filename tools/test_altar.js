@@ -649,22 +649,22 @@ section('15. No movement ends by balance before its rule');
   const rng = R.RNG.create(151), first = {}; let held = 0, broke = 0;
   for (let n = 0; n < (QUICK ? 400 : 1600); n++) {
     const act = 1 + n % 7, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, k = rule || act, br = R.Brain.create(null);
-    const d = duelOf({ act: act, pMax: 900, rMax: 900, altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), rP: T.CUT_POISE } }); const need = act === 4 ? T.OWED_4[rule] : T.OWED[act]; let done = false, seen = 0;
+    const d = duelOf({ act: act, pMax: 900, rMax: 900, altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), rP: T.CUT_POISE } }); const need = act === 4 ? T.OWED_4[rule] : T.OWED[act]; let done = false, seen = 0, caught = 0;
     ok(T.MAX_R[act] > T.CUT_POISE + T.STRAIN.G || d.altar.owed > 0, 'the balance finisher and one parry end nothing');
     d.altar.poise.r = d.altar.max.r - 1;                                       // always one touch away
     for (let turn = 1; turn < 240; turn++) {
       const t = sealTurn(d, br, rng), lastBlow = d.altar.str ? d.altar.str.i : null, had = d.altar.stolen, bell = A.tolls(d), pm = rng.pick(t.lp), was = d.altar.poise.r, r = play(d, br, t, pm);
       seen += k === 1 || (k === 2 && lastBlow !== null) || (k === 3 && had && (r.winner === 'p' || (!r.winner && T.WRENCH))) || (k === 5 && bell) || (k === 6 && !!(r.bet && r.bet.won)) || (k === 7 && !!r.late) ? 1 : 0;
       done = seen >= need;
-      const h = ev(r, 'hold_poise').length; eq(!!r.held, h === 1, 'res.held'); if (h) held++;
+      const h = ev(r, 'hold_poise').length; eq(!!r.held, h === 1, 'res.held'); if (h) held++; if (ev(r, 'brink').length) { caught++; ok(caught === 1 && r.held && d.altar.brink === true, 'he is caught once in a stage'); }
       if (!r.finish) ok(d.altar.poise.r - was === r.poiseR, 'the strain told is the strain added');
-      if (h) ok((!done || !r.winner) && !d.over && d.altar.poise.r === d.altar.max.r - 1, 'held one below the limit, and only before the rule or on a clash');
-      if (r.finish) { ok(done, 'movement ' + act + (rule ? ' (' + rule + ')' : '') + ' ended on turn ' + turn + ' before its rule had happened'); broke++; first[k] = Math.min(first[k] || 99, turn); break; }
+      if (h) ok((!done && caught === 1 || !r.winner) && !d.over && d.altar.poise.r === d.altar.max.r - 1, 'held one below the limit, and only before the rule or on a clash');
+      if (r.finish) { ok(done || caught === 1, 'movement ' + act + (rule ? ' (' + rule + ')' : '') + ' ended on turn ' + turn + ' before its rule had happened, and he had not been caught'); broke++; first[k] = Math.min(first[k] || 99, turn); break; }
       if (done) ok(d.altar.owed === 0, 'nothing is owed once it has happened');
     }
     ok(d.over === 'p', 'and it does end');
   }
-  M.forEach(m => { const d = duelOf({ rHp: 1 }); let k = 0; while (!d.over && k++ < 20) { d.r.status.guardBroken = 0; C.beginTurn(d); const r = C.resolve(d, m, BEATS[m]); if (d.over) break; ok(d.r.hp === 1 && r.held && ev(r, 'hold_poise').length === 1, 'nor by blood: he stays at 1, and says so'); } eq(k, T.OWED[1], 'and falls on the exchange that pays the debt'); });
+  M.forEach(m => { const d = duelOf({ rHp: 1 }); let k = 0; while (!d.over && k++ < 20) { d.r.status.guardBroken = 0; C.beginTurn(d); const r = C.resolve(d, m, BEATS[m]); if (d.over) break; ok(d.r.hp === 1 && r.held && ev(r, 'hold_poise').length === 1, 'nor by blood: he stays at 1, and says so'); } eq(k, Math.min(2, T.OWED[1]), 'once: the next blow ends it'); });
   console.log('  ' + held + ' times held, ' + broke + ' broken; the earliest turn by rule ' + J(first));
 }
 

@@ -1993,7 +1993,7 @@
       tense = Math.max(res.tensionBefore || 0, res.tensionAfter || 0); hot = arena ? 0 : heat();
       base = (st.act === 4 ? 0.8 : 1) * (1 + 0.16 * hot); reset(); ts(1); st.busy = true; t0 = E.time; hitT = -1;
       W1 = side === 'r' ? V : P; dmg = clash ? Math.max(res.dmgP || 0, res.dmgR || 0) : (side === 'r' ? res.dmgP : res.dmgR) || 0;
-      c = { clash: clash, W: W1, L: foe(W1), d: sgn(foe(W1).x - W1.x), dmg: dmg, o: x, done: false, slow: false, fatal: !!(x.fatal || res.over), broke: !clash && !!res.guardBreak, quick: x.next !== undefined && x.next !== null && !x.last, rup: false,
+      c = { clash: clash, W: W1, L: foe(W1), d: sgn(foe(W1).x - W1.x), dmg: dmg, o: x, done: false, slow: false, fatal: !!(x.fatal || res.over) && !(res.over === 'p' && res.events.some(function (e) { return e.t === 'fell'; })), broke: !clash && !!res.guardBreak, quick: x.next !== undefined && x.next !== null && !x.last, rup: false,
         pow: clamp(0.35 + dmg * 0.17 + (heavy ? 0.35 : 0), 0.35, 1.7), cp: st.opts.swap ? 19 : 9, cr: V.who === 'rival2' ? 31 : st.act === 4 ? 28 : ashen(V) ? 12 : 19 };
       if (res.events) for (k = 0; k < res.events.length; k++) {
         if (res.events[k].t === 'rupture') c.rup = true;

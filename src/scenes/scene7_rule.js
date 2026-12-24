@@ -10,7 +10,7 @@
   function tilts(a) { return typeof a.tilt === 'number'; }
   function on(a) { return tilts(a) || !!a.ink; }
   function law(a, d) {
-    if (!tilts(a)) return null; var n = Math.abs(a.tilt), me = a.tilt < 0, T = R.Weigh7.TUNE, dmg = me ? T.FALL_P + (a.fierce ? T.HARD : 0) : T.FALL_R; if (d && d[me ? 'p' : 'r'].hp <= dmg) dmg = 0;      // a fall never takes the last health: then it is not said what it takes
+    if (!tilts(a)) return null; var n = Math.abs(a.tilt), me = a.tilt < 0, T = R.Weigh7.TUNE, dmg = (me ? T.FALL_P + (a.fierce ? T.HARD : 0) : T.FALL_R) + Math.min(T.DEEPEST, T.DEEP * (a.falls | 0)); if (me && d && d.p.hp <= dmg) dmg = 0;      // the next fall. Yours never takes the last health: then it is not said what it takes
     return n === 0 ? { text: 'LEVEL. THE HEAVIER MOVE SINKS', c: 10 } : { text: (me ? 'YOU HANG ' : 'IT HANGS ') + n + ' LOW. AT 3 ' + (me ? 'YOU FALL' : 'IT FALLS') + (dmg ? ': -' + dmg : ''), c: me ? 19 : 21 };
   }
   // a stroke of the pencil, five high, never quite upright; one that is rubbed out is a grey dot

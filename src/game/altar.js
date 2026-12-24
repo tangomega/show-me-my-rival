@@ -210,10 +210,15 @@
   }
   function breaths(a) { return R.Karma.TUNE.BREATH[a.stage]; }
   // Until he has turned no blow takes more than two thirds of his health, so that fight 5 shows in every stage.
-  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || a.soul === 'S' && a.stage === 2 && !a.reds) && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED); return !!a && !a.six && (a.places ? !a.all : a.least > TUNE.LAST || !!a.five && !a.turned && !a.play); }
+  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || a.soul === 'S' && a.stage === 2 && !a.reds) && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED); return !!a && !a.six && !a.brink && (a.places ? !a.all : a.least > TUNE.LAST || !!a.five && !a.turned && !a.play); }
   // Too early in a middle stage for its held blow, which can end it: it lasts LEAST exchanges, and the held blow is for the last of them.
-  function soon(duel) { var a = duel.altar; return !!a && !a.soul && !a.places && a.least > TUNE.LAST; }
+  function soon(duel) { var a = duel.altar; return !!a && !a.soul && !a.places && !a.brink && a.least > TUNE.LAST; }
   function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
+  // THE BRINK. He is caught once in a stage, whether it was his health or his bar, and what was too much of that blow is lost. That is his turn: from then on every hit lands
+  // in full and any of them can end it. The pure routes turn by their own rule (halve).
+  function caught(duel, ev) { var a = duel.altar; if (a.soul || a.six || a.brink) return; a.brink = true; ev.push({ t: 'brink' }); }
+  // A hit that is not an exchange: what it takes from him now
+  function lands(duel, n, ev) { var k = gated(duel, n); if (k < n && ev) caught(duel, ev); return k; }
   // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
   function twin(duel, q, s) {
     var low = q.legalR.filter(function (m) { return LOSES_TO[m] === s.move; })[0], high = q.legalR.filter(function (m) { return m === LOSES_TO[s.move]; })[0], x;
@@ -482,10 +487,10 @@
   // ---------------------------------------------------------------- the last part of the last stage (mixed runs)
   // At half his health, once the rule that returned has been there for MID exchanges, the places of this run come back: the first at once, one more after every exchange, and all
   // of them stay. Every other rule rests. He cannot fall before the last of them is there, and then only to a blow of yours.
-  function gathers(duel) { var a = duel.altar; return !!a && !!a.places && !a.all && !a.play && !a.str && !(a.least > 0) && !duel.over && duel.r.hp * 2 <= duel.r.maxHp; }
+  function gathers(duel) { var a = duel.altar; return !!a && !!a.places && !a.all && !a.play && !a.str && (a.brink || !(a.least > 0)) && !duel.over && duel.r.hp * 2 <= duel.r.maxHp; }
   function gather(duel) {
     var a = duel.altar;
-    a.all = { due: a.places.slice(1), on: [comes(duel, a.places[0])] }; a.owed = a.all.due.length;
+    a.all = { due: a.places.slice(1), on: [comes(duel, a.places[0])] }; a.owed = a.all.due.length; a.brink = false;
     a.toll = a.bet = a.late = a.law = a.burn = null; a.rest = 0;
     return a.places[0];
   }
@@ -496,6 +501,7 @@
   // There his balance ends nothing: what broke it takes BREAK4 health, and he stands again.
   function crack(duel, res) {
     var a = duel.altar, n = Math.max(0, Math.min(TUNE.BREAK4, duel.r.hp - 1, a.all ? 99 : duel.r.hp - Math.ceil(duel.r.maxHp / 3)));
+    if (gate(duel) && n < TUNE.BREAK4) caught(duel, res.events);
     a.poise.r = 0; res.shaken = n; res.events.push({ t: 'poise_break', side: 'r' });
     if (n > 0) { duel.r.hp -= n; duel.tally.lostR += n; res.dmgR += n; res.events.push({ t: 'dmg', side: 'r', n: n, by: 'posture' }); }
   }
@@ -880,9 +886,9 @@
     if (k > SIX) return R.Weigh7.shown(duel, res) || duel.turn >= (k === R.Weigh7.SCALE ? R.Weigh7.TUNE.LAST : TUNE.LEAST) ? 0 : n;
     return n - (k === 1 || (k === 2 ? a.str : k === 3 ? a.stolen && (w === 'p' || (!w && TUNE.WRENCH)) : k === 5 ? res.doubled : k === 6 ? res.bet && res.bet.won : a.late) ? 1 : 0);
   }
-  // PUBLIC. Can nothing make him fall yet? Not before the rule of the place has happened, nor before the stage has lasted LEAST exchanges. A held blow (res null)
+  // PUBLIC. Can nothing make him fall yet? Not before the rule of the place has happened, and only once (caught). A held blow (res null)
   // only waits for the rule: what its panel has promised happens.
-  function stands(duel, res) { return owes(duel, res) > 0 || !!res && duel.altar.least > 1; }
+  function stands(duel, res) { return !duel.altar.brink && owes(duel, res) > 0; }
   // PUBLIC. What a clash costs under the sign of a lie: more for every time in a row that you gave it the safe answer.
   function signTie(duel) { return TUNE.SIGN_TIE + (duel.altar.safe | 0); }
 
@@ -1000,10 +1006,10 @@
       if (extra) { dp += extra.p; dr += extra.r; }
       dp = Math.max(-a.poise.p, dp);
       dr = a.soul === 'G' || a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? 0 : Math.max(-a.poise.r, dr);       // a merciful run brings nobody to his knees, and one life for two ends when one of you has all of it
-      if ((!a.places && (a.owed > 0 || a.least > 0 || gate(duel)) || !w && !a.six) && !duel.over && a.poise.r + dr >= a.max.r) {   // not yet: one below the limit. A clash never ends a stage
+      if ((!a.places && !a.brink && (a.owed > 0 || gate(duel)) || !w && !a.six) && !duel.over && a.poise.r + dr >= a.max.r) {   // not yet: one below the limit. A clash never ends a stage
         dr = a.max.r - 1 - a.poise.r;
         if (!res.held) ev.push({ t: 'hold_poise', side: 'r', clash: !w && !(a.owed > 0) });
-        res.held = true;
+        res.held = true; if (w) caught(duel, ev);
       }
       a.poise.p += dp;
       a.poise.r += dr;
@@ -1190,7 +1196,7 @@
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, stands: stands, signTie: signTie, forecast: forecast,
     play: play, all: all, blades: blades, answers: answers, lefts: lefts, used: used, opens: opens, trait: trait, five: five, soul: soul, again: again, cap: cap, pull: pull, sure: sure, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, rubbed: rubbed, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
-    left: left, leftOf: leftOf, rings: rings, gate: gate, gated: gated, soon: soon, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
+    left: left, leftOf: leftOf, rings: rings, gate: gate, gated: gated, caught: caught, lands: lands, soon: soon, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

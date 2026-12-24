@@ -111,7 +111,7 @@
           if (!o.tag && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
         }
         else if (w && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; o.full = !!w.poise; }
-        else if (w && w.held && !soul.kind()) { if (!reciting && (S.duel.altar.all || S.duel.r.hp - w.r === 1)) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'IT STANDS'; o.col = 9; } }      // it keeps its feet: said before, not after
+        else if (w && w.held && !soul.kind()) { if (!reciting && (S.duel.altar.all || S.duel.r.hp - w.r === 1)) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'BAR HOLDS'; o.col = 9; } }      // it keeps its feet: said before, not after
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = S.form.last ? 'TIE ENDS IT' : 'TIE WINS'; o.col = 23; o.hot = true; }      // the foot says CLASH
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
@@ -476,7 +476,7 @@
       if ((e = has(ev, 'pot'))) { word(!e.n ? e.side === 'p' ? 'NOTHING TO HEAL' : 'IT HAD NOTHING TO HEAL' : (e.side === 'p' ? 'YOU GET ' : 'IT GETS ') + e.n + ' HEALTH', e.side === 'p' ? 21 : 19, true); sfx(e.side === 'p' ? 'bet_win' : 'bet_lose'); K.syncHp(); st.kit.ring((e.side === 'p' ? P : V).x, -30, 50, 1, 0.35, 21, 4); yield 0.3; }
       if (res.shaken !== undefined && !res.over) { word(R.Text.forge.shaken(res.shaken), 23, true); E.buzz([40, 40, 90]); yield* st.quick(st.stagger('r')); }
       if (!res.over && (e = has(ev, 'come'))) yield* arrives(e.id);
-      if (has(ev, 'hold_poise')) word(ui(has(ev, 'hold_poise').clash ? 'hold_clash' : 'hold_poise'), 9);
+      if (has(ev, 'brink') && !S.duel.over) { word(ui('brink'), 23, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 23, 4); E.buzz([20, 30, 60]); } else if (has(ev, 'hold_poise') && has(ev, 'hold_poise').clash) word(ui('hold_clash'), 9);
       if (has(ev, 'habit') && !res.over && !res.stagger) sfx('mind');      // the gold line says it when it counts
       if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
       if (!res.over && !res.stagger && has(ev, 'lesson_less')) { word(ui('lesson_less'), 10); sfx('tick_low'); }
@@ -501,11 +501,11 @@
           if (res.bolt) { n = sumBy(ev, 'p', ['bolt', 'rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19, true, 8); n = sumBy(ev, 'r', ['bolt', 'rupture']); K.hurt('r', n); num('r', '-' + n, 19, true, 8); E.buzz([20, 30, 90]); }
           strain(res); return;
         }
-        n = sumBy(ev, ls, null, ['late', 'stagger', 'posture', 'crack']); K.hurt(ls, n);
+        n = sumBy(ev, ls, null, ['fell', 'late', 'stagger', 'posture', 'crack']); K.hurt(ls, n);
         if (res.six) { if (res.six.to > res.six.from || res.over) law = ' '; six.hit(res); if (sixv) for (e = 0; e < res.six.felled; e++) sixv.past[sixv.i++] = 'f'; }
         if (res.six && ls === 'r') { if (res.six.none) { num('r', ui('six_none'), 8, true, 0, true); sfx('resist'); } else if (n) num('r', n > 1 ? ui('six_two') : ui('six_one'), n > 1 ? 23 : 21, n > 1, 0, true); else num('r', '0', 8); }
         else num(ls, n > 0 ? '-' + n : '0', n > 0 ? 19 : 8, n >= 4 || res.doubled);
-        n = sumBy(ev, w, null, ['late', 'stagger']); if (n) { K.hurt(w, n); num(w, '-' + n, 19); }
+        n = sumBy(ev, w, null, ['fell', 'late', 'stagger']); if (n) { K.hurt(w, n); num(w, '-' + n, 19); }
         if (ls === 'p') E.buzz(res.guardBreak ? [20, 40, 20] : 30);
         if (res.guardBreak && !res.stagger && !res.over) { if (soul.kind()) word('GUARD BROKEN', 28); else num(ls, 'GUARD BROKEN', 28, false, 12); }      // (the names of the signs are up there)
         // why it hurt that much: one reason, the biggest
@@ -776,7 +776,7 @@
       }
     }
     function strips(g) {
-      var stop = S.input && !reciting && MOVES.some(function (m) { return odds[m] && odds[m].gated; }) ? 'IT KEEPS ' + Math.ceil(S.duel.r.maxHp / 3) + ' HEALTH FOR NOW' : null;      // why the numbers on the buttons are so small
+      var stop = S.input && !reciting && MOVES.some(function (m) { return odds[m] && odds[m].gated; }) ? 'IT CATCHES ITSELF ONCE' : null;      // why the numbers on the buttons are so small
       var q, y = L.arenaY - Math.round((1 - stripT) * 22), i, j, x, m, n, a = S.duel.altar, to = S.press && S.legal[S.press] && wheel ? (wheel.next[S.press] - wheel.i + 6) % 6 : -1;
       if (wheel) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 14);

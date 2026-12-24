@@ -4,6 +4,7 @@
 // and every time both of you put a shoulder to it. It is not a question of what beats what, and nobody can break it off. The question is how much.
 //   Each of you has so much breath, and it has to last: whoever struck when the bell fell has FULL, the other one less.
 //   A push takes one breath, two or three of them. One must be left for every pass still to come.
+//   One of the pushes counts double, and both know from the start which one (big): the first or the second. Were it a later one, saving would be the only right way to begin.
 //   Whoever pushed harder sends the house into the other: HIT. As hard as each other: it stays, and the next pass is worth as much more.
 //   Into the last pass goes everything that is left, so nobody chooses there: whoever has saved more has it.
 // Both see at any time what the other has left. The three buttons say how much: S one, G two, F three. He learns nothing from it about how you fight.
@@ -29,36 +30,36 @@
   }
   function open(duel, res) {
     var a = duel.altar, w = res.winner;
-    a.heave = { p: w === 'p' ? T.FULL : T.LESS, r: w === 'r' ? T.FULL : T.LESS, n: 0, carry: 0, by: w, path: '' }; a.heaves = (a.heaves | 0) + 1;
+    a.heave = { p: w === 'p' ? T.FULL : T.LESS, r: w === 'r' ? T.FULL : T.LESS, n: 0, carry: 0, by: w, path: '', big: (duel.turn + duel.p.hp + duel.r.hp) % 2 }; a.heaves = (a.heaves | 0) + 1;
     return a.heave;
   }
   function kinds(left, n) { return MOVES.filter(function (m) { return left - AMT[m] >= T.PASSES - 1 - n; }); }
-  function hit(carry) { return Math.min(T.MOST, T.HIT + carry); }
-  function next(carry, a, b) { return a === b ? hit(carry) : 0; }
+  function hit(k, n, carry) { return Math.min(T.MOST, T.HIT * (n === k.big ? 2 : 1) + carry); }
+  function next(k, n, carry, a, b) { return a === b ? hit(k, n, carry) : 0; }
 
   // What a position is worth to the Rival, in health, when both spend their breath as well as it can be spent
-  function worth(p, r, n, carry, hp, php, memo) {
+  function worth(q, p, r, n, carry, hp, php, memo) {
     var k;
-    if (n === T.PASSES - 1) return goes(p, r, n, carry, hp, php, null);
+    if (n === T.PASSES - 1) return goes(q, p, r, n, carry, hp, php, null);
     k = [p, r, n, carry, hp, php].join('/'); if (k in memo) return memo[k];
-    return (memo[k] = R.Brain.equilibrium(table(p, r, n, carry, hp, php, memo), kinds(r, n), kinds(p, n)).value);
+    return (memo[k] = R.Brain.equilibrium(table(q, p, r, n, carry, hp, php, memo), kinds(r, n), kinds(p, n)).value);
   }
   // a and b into pass n, and what comes after it. hp: his health, php: yours
-  function goes(a, b, n, carry, hp, php, on) {
-    var h = hit(carry);
+  function goes(q, a, b, n, carry, hp, php, on) {
+    var h = hit(q, n, carry);
     if (a > b) return h >= hp ? -hp - T.END : -h + (on ? on(0, hp - h, php) : 0);
     if (a < b) return h >= php ? n === T.PASSES - 1 ? php - 1 : php + T.END : h + (on ? on(0, hp, php - h) : 0);
     return on ? on(h, hp, php) : 0;
   }
-  function table(p, r, n, carry, hp, php, memo) {
+  function table(q, p, r, n, carry, hp, php, memo) {
     var o = {}, lp = kinds(p, n), lr = kinds(r, n);
     MOVES.forEach(function (x) { o[x] = {}; MOVES.forEach(function (y) {
       var a = AMT[y], b = AMT[x];
-      o[x][y] = lr.indexOf(x) >= 0 && lp.indexOf(y) >= 0 ? goes(a, b, n, carry, hp, php, function (c, h, q) { return worth(p - a, r - b, n + 1, c, h, q, memo); }) : 0;
+      o[x][y] = lr.indexOf(x) >= 0 && lp.indexOf(y) >= 0 ? goes(q, a, b, n, carry, hp, php, function (c, h, u) { return worth(q, p - a, r - b, n + 1, c, h, u, memo); }) : 0;
     }); });
     return o;
   }
-  function payoff(duel) { var k = of(duel); return table(k.p, k.r, k.n, k.carry, duel.r.hp, duel.p.hp, {}); }
+  function payoff(duel) { var k = of(duel); return table(k, k.p, k.r, k.n, k.carry, duel.r.hp, duel.p.hp, {}); }
   function legal(duel, side) { var k = of(duel); return kinds(k[side], k.n); }
   // One answer. What the player likes to strike with says nothing about his breath, so he plays the numbers, not the player
   function seal(duel, brain, q) {
@@ -75,17 +76,17 @@
   function odds(duel) {
     var k = of(duel);
     if (!k) return null;
-    return { by: k.by, p: k.p, r: k.r, n: k.n, of: T.PASSES, left: T.PASSES - k.n, hit: hit(k.carry), next: hit(hit(k.carry)), truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, can: kinds(k.p, k.n), his: kinds(k.r, k.n) };
+    return { by: k.by, p: k.p, r: k.r, n: k.n, of: T.PASSES, left: T.PASSES - k.n, hit: hit(k, k.n, k.carry), next: hit(k, k.n + 1, hit(k, k.n, k.carry)), big: k.big, truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, can: kinds(k.p, k.n), his: kinds(k.r, k.n) };
   }
 
   // The house goes by once. forced: you had nothing to choose here, and then it does not kill you. Returns { a, b: how hard each pushed, winner, n: what it did, carry, events }
   // last: the one with nothing left after it. Even there, it comes down between you: half of it for each, and it kills nobody.
   function pass(duel, k, a, b, forced, last) {
-    var o = { a: a, b: b, winner: a > b ? 'p' : a < b ? 'r' : null, n: 0, was: k.carry, carry: 0, events: [] }, side;
+    var i = last ? T.PASSES - 1 : k.n, o = { a: a, b: b, winner: a > b ? 'p' : a < b ? 'r' : null, n: 0, was: k.carry, carry: 0, events: [] }, side;
     k.p -= a; k.r -= b;
-    if (o.winner) { side = o.winner === 'p' ? 'r' : 'p'; o.n = hit(k.carry); if (side === 'p' && forced) o.n = Math.min(o.n, duel.p.hp - 1); o.events = R.Combat.strike(duel, side, o.n, 'house').events; }
-    else if (last) { side = Math.floor(hit(k.carry) / 2); o.both = { p: Math.min(side, duel.p.hp - 1), r: Math.min(side, duel.r.hp - 1) }; ['r', 'p'].forEach(function (s) { if (o.both[s] > 0) o.events = o.events.concat(R.Combat.strike(duel, s, o.both[s], 'house').events); }); }
-    k.carry = o.carry = next(k.carry, a, b); k.path += o.winner || 'c'; o.p = k.p; o.r = k.r;
+    if (o.winner) { side = o.winner === 'p' ? 'r' : 'p'; o.n = hit(k, i, k.carry); if (side === 'p' && forced) o.n = Math.min(o.n, duel.p.hp - 1); o.events = R.Combat.strike(duel, side, o.n, 'house').events; }
+    else if (last) { side = Math.floor(hit(k, i, k.carry) / 2); o.both = { p: Math.min(side, duel.p.hp - 1), r: Math.min(side, duel.r.hp - 1) }; ['r', 'p'].forEach(function (s) { if (o.both[s] > 0) o.events = o.events.concat(R.Combat.strike(duel, s, o.both[s], 'house').events); }); }
+    k.carry = o.carry = next(k, i, k.carry, a, b); k.path += o.winner || 'c'; o.p = k.p; o.r = k.r;
     return o;
   }
   // One push. Returns { pm, rm, i: which pass it was, one: that pass, last: the one that nobody chose, if it came to it, done, over, turn }
@@ -100,7 +101,7 @@
 
   function sane(a) {
     var k = a.heave;
-    return k === undefined || k === null || !!(typeof k === 'object' && a.act === 5 && k.n >= 0 && k.n < T.PASSES - 1 && k.n === Math.floor(k.n) && (k.by === 'p' || k.by === 'r') && k.carry >= 0 && k.carry <= T.MOST && k.carry % T.HIT === 0 &&
+    return k === undefined || k === null || !!(typeof k === 'object' && a.act === 5 && k.n >= 0 && k.n < T.PASSES - 1 && k.n === Math.floor(k.n) && (k.by === 'p' || k.by === 'r') && k.carry >= 0 && k.carry <= T.MOST && k.carry % T.HIT === 0 && (k.big === undefined || k.big >= 0 && k.big < T.PASSES && k.big === Math.floor(k.big)) &&
       ['p', 'r'].every(function (s) { return k[s] === Math.floor(k[s]) && k[s] >= T.PASSES - k.n && k[s] <= (k.by === s ? T.FULL : T.LESS) - k.n; }) && typeof k.path === 'string' && k.path.length === k.n && /^[prc]*$/.test(k.path));
   }
 
