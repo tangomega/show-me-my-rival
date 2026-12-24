@@ -1,0 +1,82 @@
+// SHOW ME MY RIVAL - the hunt: the ruthless seventh fight as Frank wants it to feel, fight or flight (KARMA.md). Pure rules: no screen, no clock, no dice but the caller's.
+//
+// Nothing about the three moves changes. What changes is where he is: so many steps behind you. After every exchange he comes nearer.
+//   a Strike you win    hurts him, more the nearer he is, and holds him off for a moment
+//   a Guard you win     gives you two steps and some health
+//   a Feint you win     loses him: he is as far away as he can be
+//   a tie               he comes on
+//   an exchange you lose, away from him: nothing touches you, but he is nearer than he was. At your back: he has you. That is the only way he ever hits you in a hunt,
+//                       and it is not a hit but a beating (R.Beat7), after which you lie as far away as he could throw you. With no step left between you a tie is lost, too
+// Far away he shows a stance, and says how often it is true. At your back there is no stance any more, but his shadow is there before him, and it never lies:
+// it shows one move that he will NOT play. So the turn in which you know most is the one in which you can lose most.
+// Stage 2: he has watched what you do when he is at your back. The screen counts it, and says what he takes from it.
+//
+// State: duel.altar.hunt = { gap, max, step: how many he takes, no: the move the shadow rules out, near: { S, G, F } }. Plain data, saved with the duel. Only a run with run.hunt7 has it.
+(function (R) {
+  'use strict';
+  var MOVES = ['S', 'G', 'F'], LOSES_TO = { S: 'G', G: 'F', F: 'S' };
+  var T = {
+    MAX: 5, START: 4, NEAR: 1,            // steps. NEAR: from here on he is at your back
+    HIT: [3, 2, 1, 0, 0, 0],              // what your hits gain, by the steps between you
+    TRUE: [0, 0, 0.4, 0.5, 0.6, 0.6],     // how often his stance is true; the screen says the same number
+    PUSH: { S: 1, G: 2 }, BREATH: 2,      // the steps a won Strike and a won Guard give you, and the health of a won Guard
+    BEATING: [0, 8, 9], LOSE: 1,          // what it costs to be caught, by stage; the steps more that he makes when you lose away from him
+    BEATS: 3,                             // how many beatings there are (scene7_beat.js). None comes again before all have been
+    KNOWS: 0.6, SEEN: 2,                  // stage 2: how often he answers what you mostly do with him at your back, and from how many of them on
+    RUN: 2, WALL: 3                       // after the turn: of stage 1 he takes two steps, of stage 2 there are only three steps of ground left
+  };
+
+  function of(duel) { return (duel && duel.altar && duel.altar.hunt) || null; }
+  function start(stage) { return { stage: stage, gap: T.START, max: T.MAX, step: 1, no: null, near: { S: 0, G: 0, F: 0 }, caught: 0 }; }
+  function near(h) { return h.gap <= T.NEAR; }
+  function hit(h) { return T.HIT[h.gap]; }
+  // What a hit of his takes in the exchange itself: nothing. Either you are out of his reach, or he has you, and then it is a beating (after)
+  function touch() { return 0; }
+  // What you have done most with him at your back, if anything: { move, n }
+  function habit(h) {
+    var best = null, i, m, tie = false;
+    if (h.stage !== 2) return null;
+    for (i = 0; i < 3; i++) { m = MOVES[i]; if (!best || h.near[m] > h.near[best]) { best = m; tie = false; } else if (h.near[m] === h.near[best]) tie = true; }
+    return tie || h.near[best] < T.SEEN ? null : best;
+  }
+  // PUBLIC. What the screen may show.
+  function view(duel) {
+    var h = of(duel); if (!h) return null;
+    return { gap: h.gap, max: h.max, step: h.step, near: near(h), no: near(h) ? h.no : null, truth: near(h) ? 0 : T.TRUE[h.gap], stage: h.stage, count: h.stage === 2 ? h.near : null, habit: near(h) ? habit(h) : null, hit: hit(h), beating: near(h) ? T.BEATING[h.stage] : 0 };
+  }
+  // His answer for this turn. q as for brain.commit.
+  function seal(duel, brain, q) {
+    var h = of(duel), c = {}, k, s, m, x;
+    for (k in q) c[k] = q[k];
+    if (near(h)) {
+      c.noTell = true; h.no = null;
+      if (c.legalR.length > 2) { h.no = c.legalR[c.rng.int(c.legalR.length)]; c.legalR = c.legalR.filter(function (y) { return y !== h.no; }); }
+      m = habit(h); x = m && LOSES_TO[m];
+      if (x && c.legalR.indexOf(x) >= 0 && c.rng.next() < T.KNOWS) c.force = { move: x, tell: x };
+    }
+    s = brain.commit(c); s.beat = null; s.shown = !c.noTell;
+    if (s.shown) { k = c.legalR.filter(function (y) { return y !== s.move; }); s.tell = c.rng.next() < T.TRUE[h.gap] || !k.length ? s.move : k[c.rng.int(k.length)]; s.honest = s.tell === s.move; }
+    return s;
+  }
+  // Called at the end of R.Combat's resolve (R.Altar.after), before anything else of the route is counted.
+  function after(duel, res) {
+    var h = of(duel), w = res.winner, ev = res.events, from = h.gap, to = from, n;
+    duel.tension = res.tensionAfter = 0; duel.r.status.guardBroken = duel.p.status.guardBroken = 0;
+    if (near(h)) h.near[res.pm]++;
+    h.no = null;
+    if (w === 'p') {
+      if (res.pm === 'F') to = h.max; else to = Math.min(h.max, from + T.PUSH[res.pm]);
+      if (res.pm === 'G' && !duel.over && (n = Math.min(T.BREATH, duel.p.maxHp - duel.p.hp)) > 0) { duel.p.hp += n; res.healP += n; ev.push({ t: 'heal', side: 'p', n: n, by: 'away' }); }
+    } else if (!duel.over && (w ? near(h) : from === 0)) {
+      n = Math.min(T.BEATING[h.stage], duel.p.hp); duel.p.hp -= n; duel.tally.lostP += n; res.dmgP += n; ev.push({ t: 'dmg', side: 'p', n: n, by: 'caught' }); ev.push({ t: 'caught', n: n, beat: h.caught }); h.caught++; to = h.max;
+      if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
+    } else if (w) to = Math.max(0, from - T.LOSE);
+    if (duel.over) return;
+    h.gap = Math.max(0, to - h.step); ev.push({ t: 'steps', from: from, away: to, to: h.gap });
+  }
+  function turn(duel) { var h = of(duel); if (h.stage === 1) h.step = T.RUN; else { h.max = T.WALL; h.gap = Math.min(h.gap, h.max - 1); } }
+  function sane(h) { return h === undefined || h === null || !!(typeof h === 'object' && h.gap >= 0 && h.gap <= T.MAX && h.gap === Math.floor(h.gap) && h.max >= T.WALL && h.max <= T.MAX && (h.step === 1 || h.step === T.RUN) && h.near && MOVES.every(function (m) { return h.near[m] >= 0; }) && (h.no === null || MOVES.indexOf(h.no) >= 0)); }
+
+  R.Hunt7 = { TUNE: T, of: of, start: start, near: near, hit: hit, touch: touch, view: view, seal: seal, after: after, turn: turn, sane: sane };
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
