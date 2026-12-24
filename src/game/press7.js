@@ -36,7 +36,7 @@
   // peak of the storm, not its start. Never inside a string (its last blow may), never on a blow that ends him.
   function can(duel, res) {
     var a = duel && duel.altar;
-    return !!(a && a.act === 2 && !a.press && (a.pressed | 0) < T.SCENES && !(duel.turn - a.pressAt < 3) && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR >= T.LEAST && !res.stagger &&
+    return !!(a && !a.soul && a.act === 2 && !a.press && (a.pressed | 0) < T.SCENES && !(duel.turn - a.pressAt < 3) && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR >= T.LEAST && !res.stagger &&
               (res.beat === null || res.beat === undefined || res.beat === 2));
   }
   // Takes the blow back out of his health and holds it.
@@ -68,7 +68,7 @@
   function odds(duel) {
     var p = of(duel), hp = duel.r.hp, held = R.Altar.owes(duel, null) > 0;      // he cannot fall before the rule of the place has happened: then nothing ends him here
     if (!p || last(p)) return null;
-    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), tie: Math.max(0, p.held - T.SLIP), held: p.held, ends: !held && p.held >= hp, wins: !held && p.held + T.GAIN[p.n] >= hp, shed: Math.min(T.SHED, duel.altar.poise.p), truth: T.TRUE[p.n], carry: held ? 0 : carryOf(p.held - hp), carryWin: !held && p.n === T.GAIN.length - 1 ? carryOf(p.held + T.GAIN[p.n] - hp, true) : 0, dead: T.HIT[p.n] >= duel.p.hp };
+    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), tie: Math.max(0, p.held - T.SLIP), held: p.held, ends: !held && p.held >= hp, wins: !held && p.held + T.GAIN[p.n] >= hp, shed: Math.min(T.SHED, duel.altar.poise.p), truth: T.TRUE[p.n], carry: held ? 0 : carryOf(p.held - hp), carryWin: held ? 0 : carryOf(p.held + T.GAIN[p.n] - hp, p.n === T.GAIN.length - 1), hp: hp, dead: T.HIT[p.n] >= duel.p.hp };
   }
   function carryOf(over, top) { return over > 0 ? Math.min(T.CARRY_MAX, Math.floor(over * (top ? T.CARRY_TOP : T.CARRY))) : 0; }
 

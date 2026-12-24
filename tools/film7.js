@@ -4,7 +4,7 @@
 //   node tools/film7.js key <act> [option]        the one picture staged by tools/key7_<act>.js (st, tick, R, opt), 1080 px wide
 //   node tools/film7.js reel <act> <cells> [karma as json|json] [end: v:clip:seconds,w:seconds]   a film at 30 pictures a second, as numbered files
 //   node tools/film7.js bench <act> [cells]        milliseconds a frame while they fight. SLOW=4 slows the processor like a phone's; PLAIN=1 leaves the chip's part out (it is painted by the processor here)
-//   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.
+//   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.  TALL=390 the whole phone screen.
 'use strict';
 const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
@@ -14,19 +14,20 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
 (async () => {
   const [cmd, ...a] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), S = cmd === 'strip' ? (+a[3] || 2) : 4;
-  const p = await b.newPage({ viewport: { width: 180 * S, height: 330 * S } });
+  const p = await b.newPage({ viewport: { width: 180 * S, height: Math.max(330, +process.env.TALL || 0) * S } });
   p.on('pageerror', e => console.log('PAGE', e.stack || e.message)); p.on('console', m => { if (/error|warn/.test(m.type())) console.log(m.type(), m.text()); });
   await p.setContent('<style>body{margin:0;overflow:hidden;background:#000}canvas{position:absolute}</style><canvas id="game"></canvas>');
   for (const f of FILES) if (fs.existsSync(path.join(root, 'src', f))) await p.addScriptTag({ path: path.join(root, 'src', f) });
+  await p.evaluate(t => { window.TALL = t; }, +process.env.TALL || 0);
   await p.evaluate(([plain, who, spokes, GRID]) => {
     const R = RIVAL, E = R.Engine; R.Lens7.plain = plain; if (R.Lens7.grid && GRID) R.Lens7.grid(GRID); let raf = null, now = 1000; window.requestAnimationFrame = f => { raf = f; return 1; };
-    E.scene('demo', { enter() { window.st = R.Stage.create({ sfx() {}, getFloorY: () => E.lay.floorY, getArena: () => ({ y: E.lay.arenaY, h: E.lay.arenaH }) }); }, update(dt) { st.update(dt); }, draw(g) { st.draw(g); } });
+    E.scene('demo', { enter() { window.st = R.Stage.create({ sfx() {}, getFloorY: () => window.TALL ? TALL - 100 : E.lay.floorY, getArena: () => window.TALL ? { y: 0, h: TALL } : { y: E.lay.arenaY, h: E.lay.arenaH } }); }, update(dt) { st.update(dt); }, draw(g) { st.draw(g); } });
     E.init(document.getElementById('game')); Object.defineProperty(document, 'visibilityState', { get: () => 'visible' }); E.start(); E.go('demo', null, 0);
     window.tick = ms => { now += ms; const f = raf; raf = null; E.paused = false; f(now); }; for (let i = 0; i < 4; i++) tick(16);
     window.act = n => { st.setAct(n, { souls: 40, who: who || undefined }); st.setWheel({ spokes: spokes.split(''), i: 0 }); for (let i = 0; i < 90; i++) tick(16); };
     const BEATS = { S: 'F', G: 'S', F: 'G' };
     window.mk = (pm, rm) => { const w = pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', d = { S: 3, G: 2, F: 2 }[w === 'p' ? pm : rm]; return { pm, rm, clash: !w, winner: w, dmgP: w === 'r' ? d : 0, dmgR: w === 'p' ? d : 0, guardBreak: w && (w === 'p' ? pm : rm) === 'F' ? (w === 'p' ? 'r' : 'p') : null, over: null, events: [] }; };
-    window.pic = (k, f) => { const c = document.getElementById('game'), L = E.lay, s = c.width / 180, o = document.createElement('canvas'); o.width = 180 * k; o.height = L.arenaH * k; o.getContext('2d').drawImage(c, 0, L.arenaY * s, c.width, L.arenaH * s, 0, 0, o.width, o.height); return f ? o.toDataURL('image/jpeg', 0.92) : o; };
+    window.pic = (k, f) => { const c = document.getElementById('game'), L = window.TALL ? { arenaY: 0, arenaH: TALL } : E.lay, s = c.width / 180, o = document.createElement('canvas'); o.width = 180 * k; o.height = L.arenaH * k; o.getContext('2d').drawImage(c, 0, L.arenaY * s, c.width, L.arenaH * s, 0, 0, o.width, o.height); return f ? o.toDataURL('image/jpeg', 0.92) : o; };
   }, [!!process.env.PLAIN, process.env.WHO || '', process.env.SPOKES || 'SGSFBG', +process.env.GRID || 0]);
   const save = (n, d) => { const f = path.join(out, n + (/^data:image\/png/.test(d) ? '.png' : '.jpg')); fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f); };
   if (cmd === 'stills') for (const n of (/,/.test(a[0]) || +a[0] === 10 ? a[0].split(',') : a[0] || '1234567')) save('still_' + n, await p.evaluate(n => { act(+n); return pic(4, 1); }, n));

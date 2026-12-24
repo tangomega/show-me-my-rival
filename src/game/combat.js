@@ -560,6 +560,7 @@
         res.late = lb;
         ev.push({ t: 'late', move: lb.move, result: lb.result });
         side = lb.result === 'W' ? 'r' : lb.result === 'L' ? 'p' : null;
+        if (side === 'r' && duel.altar.act === 4 && res.winner === 'r') ln = 0;                   // in the last stage it wins nothing for you that you have just lost
         if (side === 'p') ln = Math.min(ln, P.hp - 1, R.Altar.TUNE.HIT_P - res.dmgP);        // it cannot kill you
         if (side && ln > 0) {
           hurt(st, side, ln, 'late');

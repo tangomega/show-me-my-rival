@@ -107,6 +107,7 @@ const RULE_CARDS = {
 // and each later movement's from its arrival (cfg.cards, three at most), one card a turn while the buttons are lit; the ones
 // in cfg.later wait for the first time their thing happens (R.Run.tell, asked before the seal and after the resolve). The
 // anchor below fails if the scene's card call sites change.
+// On a card, or (R.Run.QUIET) on the ? page only.
 function shownAt(row, D) {
   return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card)).filter(id => own(R.Text.rules, id)) : [];
 }
@@ -114,14 +115,16 @@ function shownAt(row, D) {
 const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: read(); stripT = 0; cards(S.form.cards); return;',
-  'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
+  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
-  'scenes/_altar.js: cards((S.form.cards || []).slice(n));',
-  'scenes/_altar.js: i = due.filter(function (id) { return !R.Run.LOCAL[id]; }); due = []; cards(S.form.cards); cards(i);',
+  'scenes/_altar.js: for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(lasting));',
+  'scenes/_altar.js: cards(R.Run.laterOf(run, S.duel.phase).filter(function (id) { return told7()[id] === 1; }));',
+  'scenes/_altar.js: i = due.filter(lasting); due = []; cards(S.form.cards); cards(i);',
   "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
-  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;',
+  'scenes/_altar.js: var now = due.filter(timely), id = now.filter(isLaw)[0] || now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;',
   'scenes/_learn.js: var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};'
 ];
 
@@ -129,7 +132,7 @@ const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
 const CHANGE_KNOWN = [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'];        // by the movement entered (cfg.act)
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
-  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'room', 'ramp'];      // ramp: the Six get harder one by one
+  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'hard', 'room', 'ramp'];      // ramp: the Six get harder one by one
 const LEAD_KEYS = ['string', 'maxR'];                    // what an opening may add besides (string: the law card says it)
 const FACE_KEYS = ['id', 'name', 'phases'];
 const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls', 'stance', 'mimic', 'innate', 'fortify', 'copyBoons',
@@ -430,6 +433,14 @@ const VIEW_CALLS = ['bot.pick', 'bot.after', 'JSON.stringify', 'roomOdds', 'trus
 const HELD_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);';
 const HELD_PICK = "const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));";
 const HELD_ARGS = 'function pressPick(tell, h, o, lp, lr) {';
+// The third: the row of the ruthless (R.Red7, src/scenes/_red7.js), with the same view.
+const ROW_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = ROW.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = ROW.odds(duel);';
+const ROW_PICK = "const m = bot.press ? bot.press() : rowPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));";
+const ROW_ARGS = 'function rowPick(tell, h, o, lp, lr) {';
+// The fourth: the strings of the Wager (R.Knot7, src/scenes/_knot7.js). Each side's strings are on the screen, so what the ends are worth can be worked out from them.
+const KNOT_SEAL = "const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = KNOT.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = KNOT.odds(duel), ends = KNOT.payoff(duel), lp = KNOT.legal(duel, 'p');";
+const KNOT_PICK = "const m = bot.press ? bot.press() : knotPick(sealed.tell, brain.honesty(o.truth), o, lp, KNOT.legal(duel, 'r'), ends);";
+const KNOT_ARGS = 'function knotPick(tell, h, o, lp, lr, ends) {';
 const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)', 'bot.after(v, m, sealed.move, r)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
 // two the scene's S.reveal shows).
@@ -542,6 +553,12 @@ function checkSimView(simText, fails) {
   const heldPart = norm1(kept).split('function pressOn(').slice(1).join('').split('function fight(')[0];
   const picks = heldPart.split(HELD_ARGS);
   if (picks.length !== 2 || picks[0].split(HELD_SEAL + ' ' + HELD_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|PRESS)\b/.test(picks[1])) bad('what a bot sees of a held blow changed (pinned: HELD_SEAL, HELD_PICK, HELD_ARGS)');
+  const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function knotOn(')[0].split('function pressOn(')[0].split(ROW_ARGS);
+  if (rows.length !== 2 || rows[0].split(ROW_SEAL + ' ' + ROW_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|ROW)\b/.test(rows[1])) bad('what a bot sees of a row changed (pinned: ROW_SEAL, ROW_PICK, ROW_ARGS)');
+  const ties = norm1(kept).split('function knotOn(').slice(1).join('').split('function pressOn(')[0].split(KNOT_ARGS);
+  if (ties.length !== 2 || ties[0].split(KNOT_SEAL + ' ' + KNOT_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|KNOT)\b/.test(ties[1])) bad('what a bot sees of the strings changed (pinned: KNOT_SEAL, KNOT_PICK, KNOT_ARGS)');
+    if ((rows.join('').match(/sealed\.move/g) || []).length !== 4) bad('the seal of a row is read somewhere else');
+  if ((heldPart.match(/sealed\.move/g) || []).length !== 4) bad('the seal of a held blow is read somewhere else (is it legal, the message if not, the play, what he learns from it)');
   if (norm1(kept).indexOf(VIEW_AHEAD) < 0) bad('the body of view.ahead changed (pinned: VIEW_AHEAD)');
   // the reveals
   const rev = kept.split('\n').map(l => l.trim()).filter(l => /(?<![.\w$])cur\s*(\.\s*sealed\b|\[)/.test(l)).sort();
@@ -876,6 +893,7 @@ function selfTests(src, base, parityOk) {
       mutate('the held blow shows its seal', 'sim', /pressPick\(sealed\.tell, /, 'pressPick(sealed.move, ', VIEWG);
       mutate('the stance of a held blow changed before the pick', 'sim', /const m = bot\.press /, 'sealed.tell = sealed.move; const m = bot.press ', VIEWG);
       mutate('the held pick reaches past its inputs', 'sim', /let best = 'B', top = 0;/, s => s + ' if (cur) tell = cur.sealed.move;', VIEWG);
+      mutate('the held choice read from the seal afterwards', 'sim', /(const m = bot\.press \? [^\n]*)/, '$1 if (sealed.move === \'S\') o.gain = 0;', VIEWG);
       mutate('view handed to a helper', 'sim', TALLY, s => s + '\n      zzLeak(view, sealed);', VIEWG);
       const pub = Object.keys(VIEW_PUBLIC).find(k => k !== 'use' && k !== 'ahead');
       mutate('a public view field read from the seal', 'sim', new RegExp('\\bview\\.' + pub + ' = [^;\n]+;'), 'view.' + pub + ' = sealed.move;', VIEWG);

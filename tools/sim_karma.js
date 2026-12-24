@@ -5,11 +5,12 @@
 // now and then a blunder; first: someone who has not understood the route's rule yet.
 'use strict';
 const path = require('path');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/press7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, K = R.Karma, RUN = R.Run, M = R.MOVES, LOSES = R.LOSES_TO;
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }, flag = n => process.argv.indexOf('--' + n) >= 0;
 // --set TRUST=0,8,9,10,12 --set RAGE=2: another number for one of R.Karma.TUNE's.
 process.argv.forEach((x, i, l) => { if (l[i - 1] === '--set') { const [k, v] = x.split('='), o = k.indexOf('.') > 0 ? [K.TUNE[k.split('.')[0]], k.split('.')[1]] : [K.TUNE, k]; if (o[0][o[1]] === undefined) throw Error('no ' + k); o[0][o[1]] = v.indexOf(',') < 0 ? +v : v.split(',').map(Number); } });
+if (process.env.RED) Object.assign(R.Red7.TUNE, JSON.parse(process.env.RED));
 const SAME = arg('same', null);          // --same S: the merciful bot always gives this word
 const BLUNDER = { good: 0.02, plain: 0.12, first: 0.12 };
 
@@ -73,6 +74,25 @@ function keep(d, tell, w, rng, first) {
   const safe = l.filter(m => !danger(m) && !(f[m].r > 0)); if (safe.length) return safe[0];
   return l.filter(m => !danger(m))[0] || w;
 }
+// The row of the ruthless (red7.js). What each choice would leave hanging, weighed one exchange ahead; whoever is under it wants out.
+const ROW = R.Red7, rowOut = out => out.row || (out.row = { n: 0, by: { p: 0, r: 0 }, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, asked: [], out: [], gave: 0, stop: 0, killed: 0, died: 0, flips: 0 });
+function row(d, p, brain, cfg, rng, skill, out, trace) {
+  const w = rowOut(out); w.n++; w.by[p.side]++; const hp0 = d.p.hp;
+  const worth = (side, pot, last) => side === 'p' ? pot + (pot >= d.r.hp ? 12 : 0) : -(last ? pot + (pot >= d.p.hp ? 40 : 0) : pot * 0.75 + (Math.ceil(pot / 2) >= d.p.hp ? 40 : 0));
+  while (ROW.of(d)) {
+    const ctx = C.ctx(d), o = ROW.odds(d), x = ROW.seal(d, brain, { ctx, exploit: cfg.exploit, rng }), h = brain.honesty(o.truth), lp = C.legal(d, 'p'), lr = C.legal(d, 'r');
+    let pm = 'B', top = o.side === 'p' ? o.pot : -(o.out + (o.outDead ? 60 : 0));
+    w.asked[p.n + p.side] = (w.asked[p.n + p.side] || 0) + 1;
+    lp.forEach(m => { let v = 0; lr.forEach(q => { const u = q === x.tell ? h : (1 - h) / 2, z = m === q ? 0 : R.BEATS[m] === q ? 1 : -1; v += u * (z > 0 ? worth('p', o.win, o.last) + 1.3 * o.feed : z ? worth('r', o.lose, o.last) : worth(o.side, o.tie, o.last)); }); if (v > top) { top = v; pm = m; } });
+    if (skill === 'first' || rng.chance(BLUNDER[skill])) pm = rng.pick(lp.concat(skill === 'first' ? ['B'] : []));
+    if (skill === 'press') pm = LOSES[LOSES[x.tell]] && lp.indexOf(LOSES[x.tell]) >= 0 ? LOSES[x.tell] : lp[0];
+    let f;
+    if (trace) console.log('   row', JSON.stringify(ROW.of(d)), 'tell', x.tell, 'he', x.move, 'you', pm);
+    if (pm === 'B') { w.out[p.n + p.side] = (w.out[p.n + p.side] || 0) + 1; f = ROW.out(d); if (f.gave) w.gave++; else w.stop++; }
+    else { const r = ROW.play(d, pm, x.move); w.links++; if (r.side !== r.was) w.flips++; brain.observe(ctx, x.tell, pm, x.move, M); f = r.fall; }
+    if (f) { w.fell[f.side]++; w.sum[f.side] += f.n; if (d.over === 'p') w.killed++; if (d.over === 'r') w.died++; }
+  }
+}
 function fight(ends, seed, skill, hp, out, trace) {
   const { run, meta, rng } = arrive(ends, seed, hp), brain = R.Brain.create({}), first = skill === 'first', mem = { h: 0.5, past: [], exact: skill === 'good' };
   brain.beginRun({ days: 0 }); let guard = 0, honest = 1, seen = 2, last = null;
@@ -84,14 +104,15 @@ function fight(ends, seed, skill, hp, out, trace) {
       if (d.altar.soul === 'G') { w = word(d, rng, first); A.give(d, w); }
       const x = A.seal(d, brain, { ctx, payoff: C.payoff(d), legalR: C.legal(d, 'r'), legalP: lp, exploit: cfg.exploit, honestyBase: cfg.honesty, rng }), tell = x.shown ? x.tell : null;
       let pm;
-      const kn = A.known(d); mem.h = honest / seen;
+      const kn = A.known(d), s7 = A.soul(d); mem.h = honest / seen;
       if (w) pm = keep(d, tell, w, rng, first);
-      else { const p = odds(d, tell, x.shown, mem, first); if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
+      else { const p = odds(d, tell, x.shown, mem, first); if (s7 && s7.again && !first) { let n = 0; M.forEach(m => { p[m] *= m === s7.again ? K.TUNE.AGAIN + 0.12 : (1 - K.TUNE.AGAIN) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
         pm = choose(d, tell, p, rng, 1.5); }
-      if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // the clock ran out, or a slip
+      if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // a slip
       d.intel = { honest: x.honest, pred: x.pred, coin: false };
       const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++;
+      if (!flag('no-row') && ROW.can(d, r)) row(d, ROW.open(d, r), brain, cfg, rng, skill, out, trace);
       if (d.altar.soul === 'F') mem.past.push({ signs: now, honest: x.honest });
       if (x.shown) { honest = honest * 0.9 + (x.honest ? 1 : 0); seen = seen * 0.9 + 1; }
       if (r.finish) st.fin[r.finish] = (st.fin[r.finish] || 0) + 1;
@@ -110,6 +131,7 @@ function table(ends, skill, runs, hp) {
   for (let i = 0; i < runs; i++) fight(ends, i + 1, skill, hp, out, false);
   const f = x => x.toFixed(1);
   console.log((ends + ' ' + skill).padEnd(14) + 'wins ' + String(Math.round(100 * out.won / runs)).padStart(3) + '%  hp left ' + f(out.left / Math.max(1, out.won)) + '  turns by stage ' + [1, 2, 3, 4].map(k => f(out.st[k].t / Math.max(1, out.st[k].n))).join(' ') + '  hp on entry ' + [1, 2, 3, 4].map(k => f(out.st[k].hp / Math.max(1, out.st[k].n))).join(' ') + '  died in ' + out.died.slice(1).join(' ') + (out.slain ? '  killed him ' + out.slain + ', won without ' + Math.round(100 * out.pure / runs) + '%' : ''));
+  if (out.row) console.log('   row', JSON.stringify(Object.assign({}, out.row, { asked: Object.assign({}, out.row.asked), out: Object.assign({}, out.row.out) })));
   return out;
 }
 if (require.main === module) {
