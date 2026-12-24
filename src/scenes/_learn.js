@@ -12,7 +12,8 @@
     clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
     price: 'Under each move', priceLine: 'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',
     status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'Its next hit deals {n} more.'] },
-    you: 'You: ', it: 'The Rival: ',
+    you: 'You: ', it: 'The Rival: ', lies: 'Its stance',
+    dry: 'Bleeding does nothing to it now.', ghosts: 'Strains its posture by 1 as each turn begins, {n} more.',
     sign: 'A SIGN: ', signLine: ' Some signs come with lies, some mean nothing. The ? keeps count.',
     signs: { breath: 'Its breath showed as it stood.', eye: 'An eye flashed in the mask.', drip: 'A drop fell from its face.', feather: 'A feather fell beside it.', dust: 'Its heel stirred up dust.' }
   };
@@ -50,15 +51,21 @@
     ['p', 'r'].forEach(function (s) {
       Object.keys(T.status).forEach(function (k) {
         var n = duel[s].status[k];
-        if (n > 0) out.push(entry((s === 'p' ? T.you : T.it) + T.status[k][0].toLowerCase(), T.status[k][1].replace('{n}', n)));
+        if (n > 0) out.push(entry((s === 'p' ? T.you : T.it) + T.status[k][0].toLowerCase(), (k === 'bleed' && s === 'r' && bleeds(duel) || T.status[k][1]).replace('{n}', n)));
       });
     });
     return out;
   }
+  // What bleeding does to the seventh Rival where it does not take health (R.Combat, bleedTick), or null.
+  function bleeds(duel) {
+    var a = duel.altar, w = a && R.Altar.wheel(duel), x = a && R.Altar.six(duel);
+    if (x) return x.blow === 'B' ? T.dry : T.ghosts;
+    return a && (w && w.top === 'B' || a.soul === 'G' && duel.r.hp <= 1) ? T.dry : null;
+  }
   // room: the pixels a page has. boons(side): the entries duel.js makes of a fighter's boons. A page that is full goes on on the next.
   function book(run, duel, room, boons) {
     var out = [];
-    cut(T.fight, 23, marks(duel).concat(rules(run, duel), [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
+    cut(T.fight, 23, (duel.r.boons.indexOf('grudge_F') >= 0 ? [entry(T.lies, R.Boons.byId.grudge_F.its + '.')] : []).concat(marks(duel), rules(run, duel), [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
     cut(T.its, 19, boons('r')); cut(T.yours, 21, boons('p'));
     function cut(title, col, list) {
       var page = { title: title, col: col, list: [] }, h = 0, i, n;

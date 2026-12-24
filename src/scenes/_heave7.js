@@ -95,7 +95,8 @@
         w = AMT[m] * 9 - 2; for (j = 0; j < AMT[m]; j++) { g.fillStyle = hex(can ? 28 : 4); g.fillRect(x + 28 - (w >> 1) + j * 9, y + 30, 7, 5); }
         R.Font.draw(g, can ? NAME[m] : 'TOO MUCH', x + 28, y + L.btnH - 12, can ? 23 : 5, C2);
       }
-      g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
+      g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, o.n ? 31 : 41);
+      if (!o.n) R.Font.draw(g, o.by === 'p' ? 'THE BELL HIT IT: ONE BREATH LESS' : 'THE BELL HIT YOU: ONE BREATH LESS', 90, L.arenaY + 33, o.by === 'p' ? 28 : 19, C2);
       R.Font.draw(g, o.can.length > 1 ? 'PUSH HARDER THAN IT DOES' : 'YOU HAVE ONE BREATH TO GIVE', 90, L.arenaY + 3, 23, C2);
       R.Font.draw(g, 'WHO PUSHES LESS TAKES ' + o.hit + (o.hit >= o.php ? ' AND YOU DIE' : ''), 90, L.arenaY + 13, o.hit >= o.php ? 19 : 21, C2);
       p = AMT[S.tell]; R.Font.draw(g, 'IT SHOWS A PUSH OF ' + p + '. TRUE ' + ask_.n + ' IN 10', 90, L.arenaY + 23, 9, C2);

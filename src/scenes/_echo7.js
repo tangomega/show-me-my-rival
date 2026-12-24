@@ -105,7 +105,7 @@
       for (i = 0; i < 3; i++) { R.Font.draw(g, p[i], w, L.arenaY + 23, i === 1 ? COL[S.tell] : 9); w += R.Font.width(p[i]) + 6; }
       p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
       R.Font.draw(g, 'LET IT COME', 90, y + 4 + p, 23, C2);
-      R.Font.draw(g, o.outDead ? 'IT KILLS YOU' : o.left > 1 ? 'IT COMES ANYWAY AFTER ' + o.left + ' MORE' : 'ONCE MORE AND IT COMES ANYWAY', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR TAP A MOVE TO ADD IT' : 'OR TAP ONE LAST MOVE TO ADD IT', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return val; } };

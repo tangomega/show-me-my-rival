@@ -71,7 +71,7 @@
       case 'opening': return 'on the first turn';
       case 'after_loss': return 'after you take a hit';
       case 'after_win': return 'after you land a hit';
-      case 'repeat': return 'given the chance';
+      case 'repeat': return 'from turn to turn';
       case 'two_step': return o.prevMove ? 'after a ' + o.prevMove : 'after your last move';
       case 'loop3': return (o.a && o.b) ? 'after ' + o.a + ' then ' + o.b : 'in your little waltz';
       case 'low_hp': return "when you're nearly dead";
@@ -641,7 +641,7 @@
     scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act begins. Six: 2." },
     bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it blocks 1 of your first hit." },
     burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
-    recital: { name: "SIX ENDINGS", line: "It strikes with the blows you ended it with, in order. Beat each one." },
+    recital: { name: "SIX ENDINGS", line: "It repeats your six finishing blows, in order. Beat each one." },
     fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
     fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
     fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },
@@ -751,19 +751,17 @@
     seventh_wheel_next: "NEXT",
     seventh_wheel_never: "NEVER LEARNED",
     seventh_learned: "IT LEARNED {move}",
-    seventh_burning: "{move} BURNS",
+    seventh_burning: "WIN WITH {move}: +{n} DAMAGE",
     // his habit, once it has shown itself: what it follows, and what he always does then
     seventh_habit_c: "AFTER A CLASH: IT {move}",
     seventh_habit_r: "AFTER ITS HIT: IT {move}",
     seventh_habit_p: "AFTER YOUR HIT: IT {move}",
-    seventh_habit: "A HABIT",
     seventh_habit_drop: "IT DROPS THAT HABIT",
     seventh_hold_clash: "A CLASH CANNOT BREAK IT",
     seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
     // the toll: the count, the exchange on 0, a clash that holds it
     seventh_toll: "TOLL {n}",
     seventh_toll_0: "NO STANCE",
-    seventh_toll_held: "THE BELL HOLDS",
     seventh_double: "DOUBLE",
     // the wager: the bet and its stake on one line, or apart
     seventh_bet: "IT BETS: {move}",
