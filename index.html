@@ -20653,7 +20653,7 @@ S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +
 G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 2 Guards and it yields.' },
 F: { name: 'DECEITFUL', act: ['SAY IT', 'IS OVER'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
 B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
-done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 2 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, 'Stage 4 of fight 7: {stage}.', 'The last stage adds {stage}.'],
+done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, 'Stage 2 of fight 7: {stage}.', 'The last stage adds {stage}.'],
 only: function (n, k) { return n >= 6 ? 'Six of six. It changes fight 7.' : n + ' of 6 ' + { S: 'ruthless', G: 'merciful', F: 'deceitful' }[k] + '. Six change fight 7.'; },
 place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
 remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'GUARD IT ' + n + ' MORE: IT YIELDS'; }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
@@ -23996,8 +23996,8 @@ var PLACES = { S: [5, 2, 3], G: [6, 2, 3], F: [7, 3, 2], B: [2, 3, 5] };        
 function placeOf(k, used) { var l = PLACES[k]; if (k === 'G' && used.indexOf(5) >= 0) l = [6, 3, 2]; return l.filter(function (x) { return used.indexOf(x) < 0; })[0]; }
 var MIDDLES = [2, 3, 5];                         // the fights whose endings call the stages between the first and the last
 var SIX = 8;
-var PIECE = [null, 'open', 'stage2', 'stage3', 'carry', 'stage4', 'last'];
-var OF = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 6 };       // which fight is behind stage k of a mixed run
+var PIECE = [null, 'open', 'stage4', 'stage3', 'carry', 'stage2', 'last'];
+var OF = { 1: 1, 2: 5, 3: 3, 4: 2, 5: 6 };       // which fight is behind stage k of a mixed run
 var TAGS = { S: ['EXE', 'BLD'], G: ['RIP', 'TEN'], F: ['TRK', 'CHA', 'INF'] };    // the cards of a character (R.Boons tags)
 var TUNE = {
 GIFT: 2,                                       // max HP for a challenge met
@@ -24030,21 +24030,22 @@ function metNow(run) { var t = run && run.duel && run.duel.trial; return !!t && 
 function scarOf(scars, n) { for (var i = 0; Array.isArray(scars) && i < scars.length; i++) if (scars[i] && scars[i].n === n && isKind(scars[i].blow)) return scars[i]; return null; }
 function entry(c) { return { n: c.n, blow: c.blow, room: c.room || null, met: met(c.room, c.way), betrayed: c.way === 'yield' && c.blow !== 'G' }; }
 var SIGNKINDS = ['breath', 'eye', 'drip', 'feather', 'dust'];       // R.SceneForge draws them; in fights 1 to 6 one of them is his (R.Forge.slip)
-function stage(scars, k) {
+function called(scars, n) {
 var used = [], i, c, id = null;
-for (i = 0; i <= k - 2 && i < MIDDLES.length; i++) {
+for (i = 0; i <= MIDDLES.indexOf(n); i++) {
 c = scarOf(scars, MIDDLES[i]); id = null;
 if (c) { id = placeOf(c.blow, used); used.push(id); }
 }
 return id;
 }
-function form(scars) { var a = stage(scars, 2), b = stage(scars, 3), c = stage(scars, 4); return !a || !b || !c ? null : pure(scars) ? [1, a, b, 4] : [blow(scars, 1) === 'S' ? SIX : 1, a, b, c, 4]; }
+function stage(scars, k) { return called(scars, OF[k]); }
+function form(scars) { var a = stage(scars, 2), b = stage(scars, 3), c = stage(scars, 4); return !a || !b || !c ? null : pure(scars) ? [1, c, b, 4] : [blow(scars, 1) === 'S' ? SIX : 1, a, b, c, 4]; }
 function last(scars) { var c = scarOf(scars, 6); return c && isChar(c.blow) ? STAGE[c.blow] : null; }
 function blow(scars, n) { var c = scarOf(scars, n); return c && isChar(c.blow) ? c.blow : null; }
 function cause(scars, k) {
 var c = scarOf(scars, OF[k]), o;
 if (!c) return null;
-o = entry(c); o.twice = k > 2 && MIDDLES.indexOf(c.n) > 0 && MIDDLES.slice(0, MIDDLES.indexOf(c.n)).some(function (n) { var x = scarOf(scars, n); return !!x && x.blow === c.blow; });
+o = entry(c); o.twice = k > 1 && MIDDLES.indexOf(c.n) > 0 && MIDDLES.slice(0, MIDDLES.indexOf(c.n)).some(function (n) { var x = scarOf(scars, n); return !!x && x.blow === c.blow; });
 return o;
 }
 function recital(scars) {
@@ -25294,7 +25295,7 @@ for (var i = 0; Array.isArray(l) && i < l.length; i++) if (isObj(l[i]) && (l[i].
 return { n: n, blow: b };
 }
 function form7Of(run, f) { return R.Karma.form(f.scars) || FORM.slice(); }
-function omen(run) { return R.Karma.stage(run.scars, 4) || R.Karma.stage(run.scars, 3) || R.Karma.stage(run.scars, 2); }
+function omen(run) { return R.Karma.stage(run.scars, 2) || R.Karma.stage(run.scars, 3) || R.Karma.stage(run.scars, 4); }
 function cause7(run, k) {
 var f = formOr(run.form7), last = !!f && k === f.length, c = R.Karma.cause(run.scars, last ? 5 : k);
 return c && f && (k === 1 || last || R.Karma.stage(run.scars, k) === f[k - 1]) ? c : null;
@@ -38580,7 +38581,7 @@ else t = [top === 2 ? L.middle : zero.length ? L.edge : L.inside];
 return t.concat(doorOf(e));
 }
 function doorOf(e) {
-var s = e.path.map(function (b, i) { return { n: i + 1, blow: b }; }), T = R.Text.karma, id = R.Karma.stage(s, 4);
+var s = e.path.map(function (b, i) { return { n: i + 1, blow: b }; }), T = R.Text.karma, id = R.Karma.stage(s, 2);
 return R.Karma.pure(s) || !T.place[id] || !R.Text.move(e.path[4]) ? [] : [T.door(5, R.Text.move(e.path[4]), T.place[id])];
 }
 function layout() {

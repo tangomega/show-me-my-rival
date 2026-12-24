@@ -11,8 +11,8 @@
     G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 2 Guards and it yields.' },
     F: { name: 'DECEITFUL', act: ['SAY IT', 'IS OVER'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
     B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
-    // once it is done: what that makes of the seventh fight. By stage: from fights 2, 5 and 6
-    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 2 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, 'Stage 4 of fight 7: {stage}.', 'The last stage adds {stage}.'],
+    // once it is done: what that makes of the seventh fight. Fights 5, 3 and 2 set stages 2, 3 and 4, fight 6 the last
+    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, 'Stage 2 of fight 7: {stage}.', 'The last stage adds {stage}.'],
     only: function (n, k) { return n >= 6 ? 'Six of six. It changes fight 7.' : n + ' of 6 ' + { S: 'ruthless', G: 'merciful', F: 'deceitful' }[k] + '. Six change fight 7.'; },
     place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
     remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'GUARD IT ' + n + ' MORE: IT YIELDS'; }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',

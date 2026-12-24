@@ -18,10 +18,10 @@
   function placeOf(k, used) { var l = PLACES[k]; if (k === 'G' && used.indexOf(5) >= 0) l = [6, 3, 2]; return l.filter(function (x) { return used.indexOf(x) < 0; })[0]; }
   var MIDDLES = [2, 3, 5];                         // the fights whose endings call the stages between the first and the last
   var SIX = 8;
-  // The piece of the seventh fight that the ending of fight n sets: how he opens, the second stage, what he brings, what you
-  // carry, the third stage, the rule his last stage brings back.
-  var PIECE = [null, 'open', 'stage2', 'stage3', 'carry', 'stage4', 'last'];
-  var OF = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 6 };       // which fight is behind stage k of a mixed run
+  // The piece of the seventh fight that the ending of fight n sets: how he opens, the fourth stage, the third, what you
+  // carry, the second stage, the rule his last stage brings back. The latest ending comes first, so that you meet what it changed.
+  var PIECE = [null, 'open', 'stage4', 'stage3', 'carry', 'stage2', 'last'];
+  var OF = { 1: 1, 2: 5, 3: 3, 4: 2, 5: 6 };       // which fight is behind stage k of a mixed run
   var TAGS = { S: ['EXE', 'BLD'], G: ['RIP', 'TEN'], F: ['TRK', 'CHA', 'INF'] };    // the cards of a character (R.Boons tags)
   var TUNE = {
     GIFT: 2,                                       // max HP for a challenge met
@@ -73,18 +73,20 @@
 
   var SIGNKINDS = ['breath', 'eye', 'drip', 'feather', 'dust'];       // R.SceneForge draws them; in fights 1 to 6 one of them is his (R.Forge.slip)
 
-  // What stage k (2, 3 or 4) is, as far as the endings say: the movement id, or null while its fight has not been won.
-  function stage(scars, k) {
+  // The place that the ending of fight n (MIDDLES) calls: the movement id, or null while that fight has not been won. The earlier fight chooses first.
+  function called(scars, n) {
     var used = [], i, c, id = null;
-    for (i = 0; i <= k - 2 && i < MIDDLES.length; i++) {
+    for (i = 0; i <= MIDDLES.indexOf(n); i++) {
       c = scarOf(scars, MIDDLES[i]); id = null;
       if (c) { id = placeOf(c.blow, used); used.push(id); }
     }
     return id;
   }
+  // What stage k (2, 3 or 4) of a mixed run is, as far as the endings say.
+  function stage(scars, k) { return called(scars, OF[k]); }
   // The movements of the seventh fight. A ruthless first ending opens it with the six you killed (8), any other with the altar (1). A pure route opens in its own way.
   // It has four stages, any other five.
-  function form(scars) { var a = stage(scars, 2), b = stage(scars, 3), c = stage(scars, 4); return !a || !b || !c ? null : pure(scars) ? [1, a, b, 4] : [blow(scars, 1) === 'S' ? SIX : 1, a, b, c, 4]; }
+  function form(scars) { var a = stage(scars, 2), b = stage(scars, 3), c = stage(scars, 4); return !a || !b || !c ? null : pure(scars) ? [1, c, b, 4] : [blow(scars, 1) === 'S' ? SIX : 1, a, b, c, 4]; }
   // The rule the last stage brings back (a movement id), or null.
   function last(scars) { var c = scarOf(scars, 6); return c && isChar(c.blow) ? STAGE[c.blow] : null; }
   // The character of fight n's ending, or null.
@@ -93,7 +95,7 @@
   function cause(scars, k) {
     var c = scarOf(scars, OF[k]), o;
     if (!c) return null;
-    o = entry(c); o.twice = k > 2 && MIDDLES.indexOf(c.n) > 0 && MIDDLES.slice(0, MIDDLES.indexOf(c.n)).some(function (n) { var x = scarOf(scars, n); return !!x && x.blow === c.blow; });
+    o = entry(c); o.twice = k > 1 && MIDDLES.indexOf(c.n) > 0 && MIDDLES.slice(0, MIDDLES.indexOf(c.n)).some(function (n) { var x = scarOf(scars, n); return !!x && x.blow === c.blow; });
     return o;
   }
   // The six endings in order, or null for a run that does not have them all.

@@ -508,7 +508,7 @@
   }
   function form7Of(run, f) { return R.Karma.form(f.scars) || FORM.slice(); }
   // The middle movement the last ending has settled: the second stage at the fire after fight 2, then the third, from fight 5 on the fourth.
-  function omen(run) { return R.Karma.stage(run.scars, 4) || R.Karma.stage(run.scars, 3) || R.Karma.stage(run.scars, 2); }
+  function omen(run) { return R.Karma.stage(run.scars, 2) || R.Karma.stage(run.scars, 3) || R.Karma.stage(run.scars, 4); }
   // Who called stage k of this run's seventh fight, when that stage is the one that ending calls (an old save may differ).
   function cause7(run, k) {
     var f = formOr(run.form7), last = !!f && k === f.length, c = R.Karma.cause(run.scars, last ? 5 : k);
