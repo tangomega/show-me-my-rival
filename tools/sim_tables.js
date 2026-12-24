@@ -183,6 +183,7 @@ function phaseTables(docs, a, L) {
     };
     const keys = function (key) { const o = {}; have.forEach(function (b) { Object.keys(res[b][key] || {}).forEach(function (k) { o[k] = 1; }); }); return Object.keys(o).sort(); };
     table('movement won % (n)', 'mvt', MV.map(function (m) { return [String(m.act), m.act + ' ' + m.name]; }));
+    table('still water won %, by the rule it brings back (n)', 'rule', keys('rule').map(function (k) { return [k, k]; }));
     table('fight won %, by middle movements (n)', 'form', keys('form').map(function (k) { return [k, k]; }));
     table('fight won %, by opening (n)', 'lead', keys('lead').map(function (k) { return [k, k]; }));
   });

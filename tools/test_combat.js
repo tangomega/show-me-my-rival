@@ -123,7 +123,7 @@ section('0. Boon table sanity');
   console.log('  36 boons (14C/14U/8R, 21 both / 6 rival / 9 player, 20 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,7,7,7,7,8', 'duel HP table');
-  eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '6,9,8,12,7,8,8', 'every movement gives its own HP');
+  eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '5,8,8,13,6,7,9', 'every movement gives its own HP');
   eq(RUN.HEAL, 6, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
   eq(RUN.PHASE2_HEAL, 9, 'PHASE2_HEAL (the finisher G)');
 })();
@@ -1250,7 +1250,7 @@ section('4b. Run, draft, memory and unlock checks');
 // The seventh fight has no faces any more: a form (four movements), an opening and a wheel. These four between them hold
 // every movement and every opening. phases = what each position's row should come to (written here, not read from cfg).
 const FORMS = [[[1, 2, 3, 4], 'S'], [[1, 5, 6, 4], 'G'], [[1, 7, 2, 4], 'F'], [[1, 6, 7, 4], 'even']].map(x => ({
-  id: x[0].join('') + x[1], form: x[0], lead: x[1], phases: x[0].map((id, i) => i ? RUN.MOVEMENTS[id] : Object.assign({}, RUN.MOVEMENTS[1], RUN.LEADS[x[1]]))
+  id: x[0].join('') + x[1], form: x[0], lead: x[1], phases: x[0].map((id, i) => id === 4 ? Object.assign({}, RUN.MOVEMENTS[4], RUN.RETURNS[RUN.ruleFor({ form7: x[0] })]) : i ? RUN.MOVEMENTS[id] : Object.assign({}, RUN.MOVEMENTS[1], RUN.LEADS[x[1]]))
 }));
 const MIXED = ['S', 'G', 'F', 'S', 'G', 'F'];
 section('4d. The seventh fight: every form walks its movements with the rules the table gives');

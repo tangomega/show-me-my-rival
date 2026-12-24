@@ -92,7 +92,7 @@ const ROWS_EXPECTED = 40;
 const RULE_CARDS = {
   calls: ['called_shot'],
   'floor=1': ['embers', 'bell_1', 'reflection', 'hours'],
-  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'],
+  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'], learn: ['learn'], burn: ['burn'], returns: ['returns'],
   'floor=2': ['bell_2'],
   'floor=3': ['bell_3'],
   'stance=none': ['blank'],
@@ -103,10 +103,11 @@ const RULE_CARDS = {
   fortify: ['mourner', 'bulwark']
 };
 // The scene's card schedule (src/scenes/duel.js): rule cards appear only in duel 7, the first phase's in the intro and
-// each later phase's at its transformation, or when that phase is rebuilt from an older-shape save (flow(), P1.1 V1:
+// each later phase's at its transformation (cfg.cards, three at most); the ones in cfg.later wait for the first time their
+// thing happens (R.Run.tell), or when that phase is rebuilt from an older-shape save (flow(), P1.1 V1:
 // the same cards for the same phase). The anchor below fails if the scene's card call sites change.
 function shownAt(row, D) {
-  return row.n === 7 ? (D.cards || []).filter(id => own(R.Text.rules, id)) : [];
+  return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card)).filter(id => own(R.Text.rules, id)) : [];
 }
 // Every line in src/ (outside src/text) that shows or reads rule cards, comments stripped. Matched by text.
 const CARD_SITES = [
@@ -121,15 +122,15 @@ const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
 const CHANGE_KNOWN = [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'];        // by the movement entered (cfg.act)
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
-  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'act', 'swap', 'law', 'maxR', 'room'];
+  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'room'];
 const LEAD_KEYS = ['string', 'maxR'];                    // what an opening may add besides (string: the law card says it)
 const FACE_KEYS = ['id', 'name', 'phases'];
 const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls', 'stance', 'mimic', 'innate', 'fortify', 'copyBoons',
-  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'act'];
+  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act'];
 // The faces whose intro / phase-2 line may come from the classic categories (scenes/duel.js bossTaunt fallback).
 const TAUNT_FALLBACK = { unmasked: { intro: 'final_duel_intro', p2: 'phase2' } };
 
-const CARD_NAME_PX = 150, CARD_LINE_PX = 140, CARD_LINES = 2;
+const CARD_NAME_PX = 150, CARD_LINE_PX = 140, CARD_LINES = 2, CARDS_AT_ONCE = 3;
 
 // Known-open defects, each scheduled for a later push. A failure a row's predicate matches is KNOWN only when its
 // cell is pinned below; a new cell is a FAIL, and a pinned cell that no longer fails is a FAIL (remove it in the fix).
@@ -148,6 +149,7 @@ function rowOf(face, run, d) {
     face, n: d.n, k: d.phase,
     calls: R.Combat.callsOf(d), mimic: !!d.mimic, stance: d.stance === undefined ? null : d.stance, floor: R.Combat.floorOf(d),
     wheel: !!R.Altar.wheel(d),
+    learn: R.Altar.wheel(d) !== null && R.Altar.wheel(d).never.length > 0 && R.Altar.wheel(d).spokes.some(b => b !== 'B'),
     edge: edgeEver(d), scar: d.n === 7 && R.Altar.scarOf(run.wheel7) > 0,
     duel: { floor: d.floor, stance: d.stance === undefined ? null : d.stance, mimic: !!d.mimic, n: d.n, phase: d.phase },
     D
@@ -183,6 +185,9 @@ function liveRules(row) {
   if (row.calls) out.push('calls');
   if (D.act) out.push('act' + D.act);
   if (row.wheel) out.push('wheel');
+  if (row.learn) out.push('learn');
+  if (D.act === 3) out.push('burn');
+  if (D.act === 4) out.push('returns');
   if (row.edge) out.push('edge');
   if (row.scar) out.push('scar');
   if (row.floor > 0) out.push('floor=' + row.floor);
@@ -233,7 +238,7 @@ function checkCards(rows) {
   const rules = R.Text.rules || {};
   // which faces and phases name each card (cfg.cards), so a card failure says whose card it is
   const namedBy = new Map();
-  for (const row of rows) for (const id of Array.isArray(row.D.cards) ? row.D.cards : []) {
+  for (const row of rows) for (const id of (Array.isArray(row.D.cards) ? row.D.cards : []).concat((row.D.later || []).map(x => x.card))) {
     if (!namedBy.has(id)) namedBy.set(id, new Set());
     namedBy.get(id).add(row.face + ' p' + row.k);
   }
@@ -246,7 +251,10 @@ function checkCards(rows) {
     const cards = row.D.cards;
     if (cards === null) continue;
     if (!ok(Array.isArray(cards), { check: 'b', face: row.face, n: row.n, k: row.k, msg: 'cards is not an array' })) continue;
-    for (const id of cards) {
+    ok(cards.length <= CARDS_AT_ONCE, { check: 'b', face: row.face, n: row.n, k: row.k, msg: 'opens with ' + cards.length + ' cards (max ' + CARDS_AT_ONCE + '): ' + cards });
+    const later = row.D.later || [];
+    for (const x of later) ok(str(x.when) && R.Run.WHEN[x.card] === x.when && cards.indexOf(x.card) < 0, { check: 'b', face: row.face, n: row.n, k: row.k, msg: 'waiting card ' + JSON.stringify(x) + ' has no moment, or opens the movement too' });
+    for (const id of cards.concat(later.map(x => x.card))) {
       const key = row.face + '/' + row.k + '/' + id;
       if (done.has(key)) continue;
       done.add(key);

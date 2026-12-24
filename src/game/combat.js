@@ -374,7 +374,7 @@
     var al = altarOf(duel);
     if (al) {
       res.doubled = R.Altar.tolls(duel);
-      res.resisted = res.unlearned = false;
+      res.resisted = res.unlearned = res.burned = res.held = false;
       res.edge = 0;
       res.bet = res.late = null;
       if (al.bet && R.Altar.betOn(duel)) res.bet = { on: al.bet.on, stake: al.bet.stake, won: null };
@@ -467,7 +467,7 @@
 
       dmg = Math.round(dmg);
       if (!(dmg > 0)) dmg = 0;
-      if (al && R.Altar.resists(duel, w, pm)) {               // the wheel: he has died of this blow before
+      if (al && R.Altar.resists(duel, w, pm, res)) {               // the wheel: he has died of this blow before
         dmg = dmg > 0 ? Math.max(1, Math.floor(dmg / 2)) : 0;
         res.resisted = true;
         ev.push({ t: 'resist', move: pm });
