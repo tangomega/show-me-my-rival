@@ -10,7 +10,7 @@
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
   var HEAL = 5;                                   // bonfire heal
-  var PHASE2_HEAL = 4;                         // duel 7: what the finisher G (catch your breath) heals between acts
+  var PHASE2_HEAL = 9;                        // duel 7: what the finisher G (catch your breath) heals between acts
   var RIVAL_HP = [6, 8, 9, 10, 11, 11, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
@@ -72,7 +72,7 @@
     { act: 1, name: 'The Altar', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['habit', 'edge', 'stagger', 'hand_S', 'hand_G', 'hand_F', 'hand_B', 'learn', 'wheel_3', 'scars'] },
     { act: 2, name: 'The Storm', hp: 14, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
     { act: 3, name: 'The Thief', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
-    { act: 4, name: 'Show Me My Rival', hp: 16, exploit: 0.75, honesty: 0.38, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'returns'] },
+    { act: 4, name: 'Show Me My Rival', hp: 18, exploit: 0.75, honesty: 0.38, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'returns'] },
     { act: 5, name: 'The Toll', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'], later: ['toll_2'] },
     { act: 6, name: 'The Wager', hp: 11, exploit: 0.90, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager', 'wager_2'] },
     { act: 7, name: 'The Late Mirror', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] },
@@ -306,6 +306,7 @@
     var run = {
       seed: seed,
       rngState: (seed ^ 0x51ed270b) >>> 0,
+      again7: !!(meta.altar && meta.altar.seen > 0),                    // has met the seventh fight before: the recital turns some of the endings round (R.Karma.replay)
       duelN: 1, phase: 1, stage: 'duel',
       pHp: maxHp, pMaxHp: maxHp,
       pBoons: relicId ? [relicId] : [],        // the relic is the first boon the player owns
@@ -722,7 +723,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars, run.again7 ? run.seed : null) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= R.Altar.SHUTS ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });

@@ -80,7 +80,7 @@
     // that make him put the sword down. LIES_T: how much more he lies; BELIEVED: what his hit gains when you believed it, SEEN_T yours when you did not.
     ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
     // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 6. MIX_7: the same for the Late Mirror, which is slow. SOUL_R: what a route adds to his posture.
-    MIX_HP: [0, 1.15, 1.2, 1.2, 1.2, 1.3, 1.35], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 1, 1, 1], MIX_REST: [0, 0, 9, 9, 9, 8, 8], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 6 },
+    MIX_HP: [0, 1.15, 1.2, 1.2, 1.2, 1.3, 1.35], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 0, 1, 0], MIX_REST: [0, 0, 3, 3, 3, 2, 2], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 6 },
     FORGOT: 2,                                     // the recital: what his hit gains on a wrong answer
     RIGHT: 1, HP: 4, PERFECT: 2,                   // the recital: damage of a right answer, health it adds, strain when all are right
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces
@@ -132,7 +132,17 @@
 
   // What the last stage of a mixed run replays, by the ending of fight 5. S: all six in order, and every one you miss makes the next cut
   // deeper. G: only the last three, it lets you off the rest. F: all six, from the last to the first. A turned back: in order.
-  function replay(scars) { var l = recital(scars), k = blow(scars, 5); return !l ? null : k === 'G' ? l.slice(3) : k === 'F' ? l.reverse() : l; }
+  // seed: a player who has been here before. Then one ending of every three comes turned round, never the first of all: instead of it he plays what beats your
+  // answer to it, and the screen says that he does. blow is what he plays, was the ending. A back that was turned has nothing to turn.
+  function replay(scars, seed) {
+    var l = recital(scars), k = blow(scars, 5), can, n, rng, c;
+    if (!l) return null;
+    l = k === 'G' ? l.slice(3) : k === 'F' ? l.reverse() : l;
+    if (seed === undefined || seed === null) return l;
+    can = l.filter(function (x, i) { return i > 0 && isChar(x.blow); }); rng = R.RNG.create(((seed | 0) ^ 0x2c1b3a59) >>> 0);
+    for (n = Math.floor(l.length / 3); n > 0 && can.length; n--) { c = can.splice(rng.int(can.length), 1)[0]; c.was = c.blow; c.blow = R.LOSES_TO[R.LOSES_TO[c.blow]]; c.turned = true; }
+    return l;
+  }
 
   // ---------------------------------------------------------------- routes
   // The character every ending so far shares, and how many there are: { k, n }. k null: mixed, or none yet.

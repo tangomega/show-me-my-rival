@@ -39,7 +39,7 @@
 
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner;
-    if (!a || a.soul || a.act !== 6 || a.knot || a.knots || duel.over || !w || res.stagger || res.beat !== null && res.beat !== undefined || R.Altar.owes(duel, null)) return false;
+    if (!a || a.soul || a.act !== 6 || a.knot || a.knots || duel.over || !w || res.stagger || res.beat !== null && res.beat !== undefined || R.Altar.owes(duel, null) || R.Altar.soon(duel)) return false;
     return (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST && !!(res.bet && res.bet.won || duel.turn >= T.LATE);
   }
   // This run's way, 0 to 3: from what the altar has of its own of every run (R.Altar.make: seed), and the exchanges it took to get here.

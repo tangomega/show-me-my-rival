@@ -20,7 +20,7 @@
       return {
         count: function (a, b) { said = { a: a, b: b, t: 1.5 }; val = 0; E.buzz(12); },
         hit: function (j, of) { if (j < of - 1 || !last) take(H.TUNE.HIT); },
-        stays: function () { val = none ? 0 : Math.min(H.TUNE.MOST, q.carry + H.TUNE.HIT); pop = 0.4; A.word(none ? 'EVEN: IT GOES BACK UP' : 'EVEN: THE NEXT TAKES ' + val, 23); },
+        stays: function () { if (q.both) { val = 0; ['r', 'p'].forEach(function (s) { if (!q.both[s]) return; K.hurt(s, Math.min(q.both[s], S.hp[s])); A.num(s, '-' + q.both[s], 19, true); }); E.buzz([30, 40, 80]); A.word('EVEN: HALF OF IT FOR EACH', 23); return; } val = none ? 0 : Math.min(H.TUNE.MOST, q.carry + H.TUNE.HIT); pop = 0.4; A.word(none ? 'EVEN: IT GOES BACK UP' : 'EVEN: THE NEXT TAKES ' + val, 23); },
         fall: function () { var i; take(left); for (i = 0; i < q.events.length; i++) if (q.events[i].t === 'saved') A.num(q.events[i].side || w, 'NOT YET', 23, false, 16); },
         dead: last ? d().over : null, kneel: true
       };

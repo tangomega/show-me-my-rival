@@ -295,7 +295,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
   const REST = R.Karma.TUNE.MIX_REST[2]; eq(hpG, Math.min(plain.duel.p.maxHp, T.REST_P + RUN.PHASE2_HEAL + REST), 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
   const s = at7(meta7(), {}); winAct(s, meta7(), 'S'); ok(s.duel.p.hp === T.REST_P + REST && s.duel.r.hp === full - T.CUT_HP, 'S cuts his health; no more rest than any other');
   const f = at7(meta7(), {}); winAct(f, meta7(), 'F'); ok(f.duel.p.hp === T.REST_P + REST && f.duel.r.hp === full && f.duel.altar.poise.r === T.CUT_POISE, 'F starts him off balance');
-  const h = at7(meta7(), {}); h.duel.p.hp = h.duel.p.maxHp; winAct(h, meta7(), 'G'); ok(h.duel.p.status.fortify === RUN.PHASE2_HEAL / T.BLOCK, 'G at full health blocks');
+  const h = at7(meta7(), {}); h.duel.p.hp = h.duel.p.maxHp; winAct(h, meta7(), 'G'); ok(h.duel.p.status.fortify === Math.min(3, Math.ceil(RUN.PHASE2_HEAL / T.BLOCK)), 'G at full health blocks');
   [0, 1, 2, 3, 4, 5].forEach(miss => { const b = A.breathe({ hp: 26 - miss, maxHp: 26 }, 4); eq(b, { heal: Math.min(4, miss), block: [2, 2, 1, 1, 0, 0][miss] }, 'the breath, ' + miss + ' missing'); });
   const none = at7(meta7(), {}); none.duel.over = 'p'; RUN.endDuel(none, meta7(), 'p', null); RUN.nextPhase(none); ok(none.fin7[1] === 'G' && none.duel.p.hp === hpG, 'no choice given counts as G');
   M.forEach(m => [1, 2, 3].forEach(act => {
@@ -652,7 +652,7 @@ section('15. No movement ends by balance before its rule');
     const d = duelOf({ act: act, pMax: 900, rMax: 900, altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), rP: T.CUT_POISE } }); const need = act === 4 ? T.OWED_4[rule] : T.OWED[act]; let done = false, seen = 0;
     ok(T.MAX_R[act] > T.CUT_POISE + T.STRAIN.G || d.altar.owed > 0, 'the balance finisher and one parry end nothing');
     d.altar.poise.r = d.altar.max.r - 1;                                       // always one touch away
-    for (let turn = 1; turn < 90; turn++) {
+    for (let turn = 1; turn < 240; turn++) {
       const t = sealTurn(d, br, rng), lastBlow = d.altar.str ? d.altar.str.i : null, had = d.altar.stolen, bell = A.tolls(d), pm = rng.pick(t.lp), was = d.altar.poise.r, r = play(d, br, t, pm);
       seen += k === 1 || (k === 2 && lastBlow !== null) || (k === 3 && had && (r.winner === 'p' || (!r.winner && T.WRENCH))) || (k === 5 && bell) || (k === 6 && !!(r.bet && r.bet.won)) || (k === 7 && !!r.late) ? 1 : 0;
       done = seen >= need;
