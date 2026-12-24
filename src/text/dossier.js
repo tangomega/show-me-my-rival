@@ -637,7 +637,7 @@
     hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
     hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
     hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint strains it by 2 more." },
-    hand_B: { name: "DARK HAND", line: "Three dark blades: it starts each movement 2 HP down." },
+    hand_B: { name: "DARK HAND", line: "Three dark blades: it starts each movement 1 HP down." },
     scars: { name: "SCARS", line: "Five blades alike: each movement starts it with fortify 1. Six: 2." },
     bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it starts with fortify 1." },
     burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },

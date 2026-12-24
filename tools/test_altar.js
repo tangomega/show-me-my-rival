@@ -415,7 +415,7 @@ section('8. The wheel of six blades');
     if (won) {
       const hone = pm === 'S' && w.spokes.filter(b => b === 'S').length >= 3 ? T.HAND_S : 0, base = b.dmgR + hone * (act === 5 && b.doubled ? T.TOLL_X : 1), raw = base + (topB !== 'B' && w.spokes.indexOf(pm) < 0 ? T.UNLEARNED : 0);
       eq(a.dmgR, topB === pm ? Math.max(1, Math.floor(base / 2)) : raw, 'damage of ' + pm + ' under ' + topB);
-      eq(a.poiseR, topB === pm ? 0 : Math.floor((b.poiseR + (pm === 'F' && w.spokes.filter(b => b === 'F').length >= 3 ? T.HAND_F : 0)) * (topB === 'B' ? T.B_STRAIN : 1)), 'strain of ' + pm + ' under ' + topB);
+      eq(a.poiseR, Math.floor(((topB === pm ? 0 : b.poiseR) + (pm === 'F' && w.spokes.filter(b => b === 'F').length >= 3 ? T.HAND_F : 0)) * (topB === 'B' ? T.B_STRAIN : 1)), 'strain of ' + pm + ' under ' + topB);
       eq([!!a.resisted, !!a.unlearned], [topB === pm, topB !== 'B' && w.spokes.indexOf(pm) < 0], 'the result says so');
       eq(d.altar.wheel.i, v.next[pm], 'the wheel stops where wheel().next said'); eq(ev(a, 'turn').map(e => [e.i, e.top]), [[v.next[pm], w.spokes[v.next[pm]]]], 'turn event');
       if (pm === 'F') eq(d.r.status.guardBroken > 0, topB !== 'F', 'a guard that knows the Feint does not break');
@@ -707,6 +707,65 @@ section('17. Waiting cards: told once, at their moment, and a reload does not te
     const waited = got.filter(x => !/^law_/.test(x)); eq(new Set(waited).size, waited.length, 'no card twice: ' + got);
   }
   eq(most, 3, 'never more than three at once'); console.log('  told at their moment: ' + Object.keys(told).sort().join(', '));
+}
+
+// ================================================================== 18. his habits
+section('18. The habits: true whenever they are named, dropped after two defeats, never read from the seal');
+{
+  const rng = R.RNG.create(181), per = {}; let live = 0, drops = 0, lies = 0;
+  for (let n = 0; n < (QUICK ? 200 : 900); n++) {
+    const act = 1 + n % 7, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, br = R.Brain.create(null);
+    const d = duelOf({ act: act, pMax: 900, rMax: 900, altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), habit: A.habits(n + 1) } }); d.altar.max = { p: 1e9, r: 1e9 };
+    eq(new Set(d.altar.habit.ids).size, 6, 'six different habits');
+    let hit = 0, name = null;
+    for (let k = 0; k < 40 && !d.over; k++) {
+      C.beginTurn(d); const c = rt(d), t = sealTurn(c, br, rng), h = A.habit(c), last = d.altar.habit;   // a sealed copy: as the screen sees it
+      ok((h === null) === !last.seen, 'public only once it was named');
+      if (h && h.move) {
+        live++; per[h.id] = (per[h.id] || 0) + 1; eq(t.sealed.move, h.move, 'the habit ' + h.id + ' is what he does'); if (t.sealed.shown && t.sealed.tell !== t.sealed.move) lies++;
+        ok(!c.altar.str && t.lr.indexOf(h.move) >= 0, 'never in a string, never a move he cannot make');
+      }
+      if (h && h.id !== name) { name = h.id; hit = 0; }
+      const u = (Object.assign(d, c), t), pm = h && h.move && rng.chance(0.7) && u.lp.indexOf(LT[h.move]) >= 0 ? LT[h.move] : rng.pick(u.lp), id = last.ids[last.i], r = play(d, br, u, pm);
+      ok(!r.habit || r.habit === id, 'the result names the habit it was');
+      ok(!h || !h.move || r.habit === id, 'and says when it was');
+      if (h && r.habit && r.winner === 'p') hit++;
+      const dr = ev(r, 'habit_drop').length; eq(dr, h && r.habit && hit >= T.HABIT ? 1 : 0, 'dropped on defeat ' + T.HABIT); if (dr) { drops++; ok(d.altar.habit.ids[d.altar.habit.i] !== id && !d.altar.habit.seen, 'the next one starts unseen'); name = null; }
+      if (ev(r, 'habit').length) ok(!h && d.altar.habit.seen === 1, 'named once, when it first happens');
+      ok(A.sane(rt(d.altar)), 'and it can be stored');
+    }
+  }
+  ok(Object.keys(per).length === 6 && drops > 50 && lies > 20, 'all six come, are dropped, and his stance may still lie: ' + J([per, drops, lies]));
+  console.log('  ' + live + ' turns decided by a named habit, ' + drops + ' dropped, ' + lies + ' with a stance that lied');
+}
+
+// ================================================================== 19. what a button says
+section('19. The forecast is what happens, and one exchange never takes more than ' + T.HIT_P);
+{
+  const rng = R.RNG.create(191), all = B.list.filter(b => !b.relic).map(b => b.id), most = {}; let cells = 0;
+  for (let n = 0; n < (QUICK ? 300 : 1500); n++) {
+    const act = 1 + n % 7, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, ids = rng.shuffle(all.slice()).slice(0, rng.int(9)), br = R.Brain.create(null);
+    const d = duelOf({ act: act, pHp: 60, pMax: 60, rMax: 60, pB: ids.filter(i => B.byId[i].who !== 'rival'), rB: ids.filter(i => B.byId[i].who !== 'player'),
+      altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), wheel: [0, 0, 0, 0, 0, 0].map(() => rng.pick(['S', 'G', 'F', 'B'])), habit: A.habits(n + 1) } });
+    for (let k = 0; k < 14 && !d.over; k++) {
+      d.p.hp = Math.max(d.p.hp, 12); d.r.hp = Math.max(d.r.hp, 9); if (rng.chance(0.3)) d.tension = 3;
+      const t = sealTurn(d, br, rng); if (d.over) break; const shown = t.sealed.shown ? t.sealed.tell : null, was = J(d), pm = rng.pick(t.lp), f = A.forecast(d, shown, pm, t.sealed.move); ok(J(d) === was, 'forecast() writes nothing');
+      const r = play(d, br, t, pm), took = [0, 0]; r.events.forEach(e => { if (e.t === 'dmg') took[e.side === 'p' ? 0 : 1] += e.n; }); cells++;
+      if (shown && ids.indexOf('broken_pattern') >= 0) ok(f.p === took[0] && f.r <= took[1], 'Broken Pattern pays by what he expected, which nobody is told: at least that much');
+      else if (shown) eq([f.p, f.r, f.over, f.poise, !!f.held], [took[0], took[1], d.over, r.finish === 'poise', !!r.held], 'the forecast of ' + pm + ' against ' + t.sealed.move + ' in movement ' + act + ' (' + ids + ')');
+      most[act] = Math.max(most[act] || 0, took[0]); ok(took[0] <= T.HIT_P, 'one exchange took ' + took[0] + ' in movement ' + act + ' (' + ids + '): ' + J(r.events));
+    }
+  }
+  console.log('  ' + cells + ' exchanges; the most one took, by movement: ' + J(most));
+}
+
+// ================================================================== 20. what is carried in
+section('20. Health is carried: nobody starts below ' + T.REST_P + ', and dark blades cost him health');
+{
+  [1, 9, T.REST_P, 22].forEach(hp => { const run = RUN.create(meta7(), { seed: 3, now: 1, anyBoss: true, form: [1, 2, 6, 4], wheel: 'BBBSGF'.split(''), lead: 'F' }); run.duelN = 7; run.pHp = hp; const d = RUN.startDuel(run);
+    eq([d.p.hp, run.pHp], [Math.max(hp, T.REST_P), Math.max(hp, T.REST_P)], 'arriving with ' + hp); eq(d.r.hp, RUN.MOVEMENTS[1].hp - T.HAND_B, 'three dark blades'); });
+  eq([A.handOf('SSSGGG'.split('')), A.handOf('SSGGFF'.split('')), A.handOf('BBBBSS'.split(''))], [['S', 'G'], [], ['B']], 'handOf()');
+  const f = { hp: 25, maxHp: 30 }; eq([A.breathe(f, 4), A.breathe({ hp: 28, maxHp: 30 }, 4), A.breathe({ hp: 30, maxHp: 30 }, 4)], [{ heal: 4, block: 0 }, { heal: 2, block: 1 }, { heal: 0, block: 2 }], 'breathe(), also above 26');
 }
 
 console.log('\n' + (fail ? 'test_altar: FAILED ' + fail + ' of ' + (pass + fail) : 'test_altar: ALL PASS - ' + pass + ' checks'));
