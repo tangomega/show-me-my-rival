@@ -23621,7 +23621,7 @@ if (!w && t.live && res.pm === t.live) { if (t.trust < T.most) { t.trust++; ev.p
 else if (t.live) t.trust = held ? 0 : w === 'r' ? Math.max(0, t.trust - 1) : t.trust;
 }
 t.kept = t.live && res.pm === t.live ? t.kept + 1 : 0;
-if (res.clash) duel.tension = res.tensionBefore;                                   // in here a clash builds trust and nothing else
+if (res.clash) duel.tension = res.tensionBefore;
 t.live = null; t.hit = false;
 }
 if (t.id === 'moon') {
