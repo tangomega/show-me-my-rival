@@ -194,7 +194,7 @@
       yield function () { if (S.tapped) { S.tapped = false; if (S.clock > guard) quick = true; } return quick || S.clock >= until; };
     }
     function* fade(to, sec) { E.tween(F, 'dark', to, sec, 'lin'); yield* beat(sec); if (quick) F.dark = to; }
-    function* cut(sec) { F.dark = 0; E.tween(F, 'dark', 1, sec, 'lin'); yield* wait(sec + 0.02); F.dark = 1; }      // out, as every screen of the game goes out
+    function* cut(sec) { away(); F.dark = 0; E.tween(F, 'dark', 1, sec, 'lin'); yield* wait(sec + 0.02); F.dark = 1; }      // out, as every screen of the game goes out
     function* rise(sec) { E.tween(F, 'dark', 0, sec, 'lin'); yield 0.01; }
     function breaks() { quick = false; S.tapped = false; guard = S.clock + 0.25; hush(); }
     function falls(sec) { k.play(V, 'death'); sfx('final_blow'); return wait(sec); }
@@ -231,7 +231,7 @@
       if (!o.again) yield* K.sayWait(K.taunt('seventh_false_1'), 0.7);
       away(); F.full = true; view = function (g) { px(g, 1, 0, 0, W, H); if (t - t0 > 0.3) R.Font.draw(g, SK.ui('seventh_over', 'IT IS OVER'), 90, (H >> 1) - 20, 21, { align: 'center', shadow: 1, scale: 2 }); }; t0 = t;
       yield* wait(o.again ? 0.7 : 1.2);
-      B = W7 = box('victory', null, G.run, { won: true, rec: rec, hp: o.hp, turns: s.turns || 0, score: G.brain.runScore() || 0, unlocks: [], made: { first: !G.meta.forge.made[rec.key] } });
+      B = W7 = box('victory', null, G.run, { won: true, again: o.again, rec: rec, hp: o.hp, turns: s.turns || 0, score: G.brain.runScore() || 0, unlocks: [], made: { first: !G.meta.forge.made[rec.key] } });
       view = function (g) { W7.draw(g); }; S.tapped = false;
       until = Infinity;                       // until it stands complete, and then as long as it takes to want AGAIN
       yield function () { if (S.tapped) { S.tapped = false; W7.down(-1, -1); if (until < Infinity) until = 0; } if (until === Infinity && W7.peek().done) until = S.clock + (o.again ? 0.5 : 1.2); return S.clock >= until; };
@@ -475,7 +475,7 @@
 
     // ---------------------------------------------------------------- light: the health bars are put away
     ACTS.hud = function* (o) {
-      var H = E.H, pic, y1 = L.hudY + 33, z = 1, hx = 140, hy = -30, held = null, one, mine, mid, pin = 0, down, T = { y: -30 };
+      var H = E.H, pic, y1 = L.hudY + 33, z = 1.5, hx = 140, hy = -30, held = null, one, mine, mid, pin = 0, down, T = { y: -30 };
       yield* wait(0.25); away(); S.hp.p = S.lag.p = o.hp; K.hpText(); yield 0.02; yield 0.02; pic = E.snapshot();
       one = { cv: crop(pic, 102, 0, 78, y1), x: 102, y: 0, a: 0 }; mid = { cv: crop(pic, 77, 0, 25, y1), x: 77, y: 0, a: 0 }; mine = { cv: crop(pic, 0, 0, 77, y1), x: 0, y: 0, a: 0 }; down = { cv: crop(pic, 0, L.bandY, W, H - L.bandY), x: 0, y: L.bandY, a: 0 };
       F.full = true;
@@ -484,16 +484,16 @@
         st.draw(g); px(g, 1, 0, 0, W, y1 + 1); px(g, 3, 0, y1, W, 1); px(g, 2, 0, L.bandY, W, H - L.bandY); piece(g, down);
         piece(g, mid); piece(g, one); piece(g, mine);
         if (pin) { px(g, 1, 36, L.hudY + 1, 5, 46); px(g, 10, 37, L.hudY + 20, 3, 26); px(g, 9, 39, L.hudY + 20, 1, 26); px(g, 25, 32, L.hudY + 17, 13, 3); px(g, 13, 37, L.hudY + 4, 3, 13); px(g, 25, 36, L.hudY + 2, 5, 3); }
-        if (hy > -20) hand(g, hx, hy, z);
+        if (hy > -24) hand(g, hx, hy, z);
       };
       function grab(q, dx) { held = q; q.dx = dx; q.dy = hy - q.y; sfx('tick', { pitch: 0.7 }); }
       hx = 141; tick = function () { hy = T.y; if (held) { held.x = hx - held.dx; held.y = hy - held.dy; } };
-      sfx('step', { pitch: 0.7 }); E.tween(T, 'y', 14, 0.26, 'out'); yield* wait(0.32); hy = T.y; grab(one, 39); E.tween(T, 'y', -46, 0.24, 'in'); yield* wait(0.27);
-      held = null; hx = 90; T.y = -30; E.tween(T, 'y', 14, 0.18, 'out'); yield* wait(0.22); hy = T.y; grab(mid, 13); E.tween(T, 'y', -46, 0.18, 'in'); yield* wait(0.2);
-      held = null; hx = 54; T.y = -30; E.tween(T, 'y', 14, 0.2, 'out'); yield* wait(0.26);
-      breaks(); hy = T.y; grab(mine, 54); E.tween(T, 'y', 6, 0.1, 'out'); E.tween(mine, 'a', -0.12, 0.1, 'out'); yield* beat(0.12);
-      pin = 1; held = null; mine.x = mine.y = 0; mine.a = 0; T.y = 14; sfx('clang'); E.shake(4, 0.2); E.hitStop(0.06); E.buzz([30, 30, 60]); fx.burst('spark', 38, L.hudY + 14, 22); yield* beat(0.12);      // yours stays
-      E.tween(T, 'y', -50, 0.1, 'in'); yield* beat(0.12);
+      sfx('step', { pitch: 0.7 }); E.tween(T, 'y', 20, 0.26, 'out'); yield* wait(0.32); hy = T.y; grab(one, 39); E.tween(T, 'y', -52, 0.24, 'in'); yield* wait(0.27);
+      held = null; hx = 90; T.y = -26; E.tween(T, 'y', 20, 0.18, 'out'); yield* wait(0.22); hy = T.y; grab(mid, 13); E.tween(T, 'y', -52, 0.18, 'in'); yield* wait(0.2);
+      held = null; hx = 54; T.y = -26; E.tween(T, 'y', 20, 0.2, 'out'); yield* wait(0.26);
+      breaks(); hy = T.y; grab(mine, 54); E.tween(T, 'y', 10, 0.1, 'out'); E.tween(mine, 'a', -0.12, 0.1, 'out'); yield* beat(0.12);
+      pin = 1; held = null; mine.x = mine.y = 0; mine.a = 0; T.y = 20; sfx('clang'); E.shake(4, 0.2); E.hitStop(0.06); E.buzz([30, 30, 60]); fx.burst('spark', 38, L.hudY + 14, 22); yield* beat(0.12);      // yours stays
+      E.tween(T, 'y', -60, 0.1, 'in'); yield* beat(0.12);
       E.tween(one, 'y', 0, 0.1, 'in'); one.x = 102; one.y = -40; mid.x = 77; mid.y = -40; E.tween(mid, 'y', 0, 0.12, 'in'); yield* beat(0.13); sfx('clank'); E.shake(3, 0.15); fx.burst('dust', 140, y1, 14);
     };
 

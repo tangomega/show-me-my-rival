@@ -135,7 +135,7 @@
       i = name.lastIndexOf(' ');
       text = rec ? TF.made(rec.key) + ' ' + TF.why(rec.key, G.meta.memory.runs) : K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '';
       S = {
-        clock: 0, skip: false, landed: false, done: false, leaving: false, doneAt: 0, firstWin: !!last.firstWin, repeat: !last.firstWin && (G.meta.memory.wins | 0) > 1,
+        clock: 0, skip: false, landed: false, done: false, leaving: false, doneAt: 0, firstWin: !!last.firstWin, repeat: !last.firstWin && (!!last.again || (G.meta.memory.wins | 0) > 1),
         top: 0, bottom: 320, floorY: 100, cy: 90, scale: 2, nameY: 0, nameH: 49, restY: 0, whyY: 0, whyH: 0, hookY: 0, hookH: 0, unlY: 0, compact: false,
         dropT: -1, landT: -1, woundT: -1, nameT: -1, restT: -1, whyT: -1, hookT: -1,
         adj: name.slice(0, i), noun: name.slice(i + 1), wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [],
