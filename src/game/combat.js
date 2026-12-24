@@ -348,6 +348,17 @@
     return ev;
   }
 
+  // One blow outside an exchange (R.Press7): health, tally, and the boons that refuse a death. { events, over }
+  function strike(duel, side, n, by) {
+    var ev = [];
+    if (n > 0 && !duel.over) {
+      hurt({ duel: duel, ev: ev, res: null }, side, n, by);
+      ev.push({ t: 'dmg', side: side, n: n, by: by });
+      if (duel[side].hp <= 0) lethal({ duel: duel, ev: ev, res: null, off: 0, brk: null, pre: null }, side);
+    }
+    return { events: ev, over: duel.over };
+  }
+
   // ---------------------------------------------------------------- resolve
 
   function emptyResult(duel, pm, rm) {
@@ -644,6 +655,7 @@
     payoff: payoff,
     beginTurn: beginTurn,
     resolve: resolve,
+    strike: strike,
     useActive: useActive,
     info: info,
     isLow: isLow,

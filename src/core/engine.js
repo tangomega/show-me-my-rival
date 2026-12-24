@@ -31,7 +31,7 @@
 
   // input
   var ptrId = null, ptrLive = false, ptrIdle = false, ptrX = 0, ptrY = 0, gestured = false;
-  var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', 'Enter': 'OK', ' ': 'OK' };
+  var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', '4': 'B', 'b': 'B', 'B': 'B', 'Enter': 'OK', ' ': 'OK' };
 
   // debug readout
   var dbgAcc = 0, dbgFrames = 0, dbgWork = 0, dbgText = '';

@@ -975,6 +975,7 @@
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
       var a = activeAt(x, y), m = btnAt(x, y);
       if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
+      if (S.fourth && S.input && y >= L.btnY - 36 && y < L.btnY - 10) { S.press = 'B'; sfx('tick'); return; }      // press7: break off
       if (a >= 0) { S.pressA = a; return; }
       if (m && S.input) { S.press = m; if (canPick(m)) sfx('tick'); return; }
       if (S.resolving && !S.noSkip && !S.fast) { S.fast = true; E.timeScale = 3; }
@@ -982,14 +983,14 @@
     up: function (x, y) {
       if (!S) return;
       if (S.pressA >= 0) { var a = activeAt(x, y); if (a === S.pressA) useActive(a); S.pressA = -1; return; }
-      if (S.press) { var m = btnAt(x, y); if (m === S.press) pick(m); S.press = null; }
+      if (S.press) { var m = S.press === 'B' ? (y >= L.btnY - 40 && y < L.btnY - 6 ? 'B' : null) : btnAt(x, y); if (m === S.press) pick(m); S.press = null; }
     },
     key: function (k) {
       if (!S) return;
       if (S.overlay) { scene.back(); return; }
       k = String(k).toLowerCase();
       if (S.room && S.room.skips && S.room.skips()) { S.tapped = true; return; }
-      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.finish ? 'B' : null;
+      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && (S.finish || S.fourth) ? 'B' : null;
       if (m) pick(m); else S.tapped = true;
     },
     // Test hook: public information only (what a player can see on screen).

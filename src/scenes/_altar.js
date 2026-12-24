@@ -97,6 +97,10 @@
     var row = 0, torn = S.duel.altar.stolen;     // torn: the button that is out of the panel right now
     function word(text, col, big) { K.floatText(text, 90, L.arenaY + 34 + (row % 3) * 13, col, big); row++; }
 
+    // press7: a blow held in the air (_press7.js)
+    var press = R.Press7Scene && st.storm ? R.Press7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, line: line, cfg: function () { return K.cfgOf(S.duel); },
+      show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (o) { odds = o; } }) : null;
+
     // A fight that opens in the middle: everything where it stands.
     st.setAct(act(), opts());
     P.x = P.px = 58; V.x = V.px = 122; st.setWheel(S.duel.altar.wheel);
@@ -150,6 +154,7 @@
       var duel = S.duel, brain = G.brain, a = duel.altar, pend = run.pending, evs, e, i;
       var resume = !!(pend && pend.turn === duel.turn && pend.n === duel.n && pend.phase === duel.phase), beat = a.str ? a.str.i : 0;
       S.resolving = false; S.noSkip = true;
+      if (a.press && press) { yield* press.loop(); S.beat = -1; read(); heat(); ended = !!duel.over; return; }      // press7: closed with the blow still in the air
 
       if (!resume) {
         evs = R.Combat.beginTurn(duel);
@@ -215,6 +220,7 @@
       brain.observe(ctx, sealed.shown ? sealed.tell : null, pm, sealed.move, legalP);
       R.Run.record(run, G.meta, res, sealed);
       var told = R.Run.tell(run, duel, res);
+      if (press && R.Press7.can(duel, res)) R.Press7.open(duel, res);
       run.pending = null;
       if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
 
@@ -269,7 +275,7 @@
       shown = null; S.rSigil = 'open'; S.pSigil = 'open'; S.shownR = res.rm; S.shownP = res.pm;
       if (was.burn === res.pm) { st.kit.burst('ember', P.x, -24, 12, -Math.PI / 2, 3, 1.6); P.trail = 0.5; }
       if (res.over && !fin) { r = {}; for (e in res) r[e] = res[e]; r.over = null; }
-      yield* st.exchange(r, {
+      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else yield* st.exchange(r, {
         pm: res.pm, rm: res.rm, beat: was.beat, last: was.beat === null || was.beat === 2, next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : null,
         heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && S.duel.phase === 4 || res.over === 'r', hit: hitter(res, was)
       });
@@ -485,7 +491,7 @@
     // ---------------------------------------------------------------- input
     room.pick = function () { return false; };
     room.skips = function () { return !!(title || over); };          // his screens: any tap or key moves them on
-    room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || (kind === 'honesty' && !S.tell); };
+    room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || (kind === 'honesty' && !S.tell); };
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
     room.place = function () { return 0; };
     room.choosing = function () { return choosing ? choosing.kind : null; };
@@ -495,6 +501,7 @@
       var i, d = S.duel, k;
       lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
+      if (press) press.update(dt);
       if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
       if (over && over.real && !over.stop) R.Scenes.victory.update(dt); if (title && !title.look) R.Scenes.title.update(dt);
       if (st.long && S.tapped) { S.tapped = false; st.skip = true; }
@@ -551,11 +558,11 @@
       if (title) { drawTitle(g); return; }
       if (cut) { g.fillStyle = hex(1); g.fillRect(0, 0, 180, E.H); } else if (!over || !over.real) st.draw(g);
       if (over) { drawOver(g); return; }
-      top = ended ? L.arenaY : strips(g);
+      top = ended || press && press.on() ? L.arenaY : strips(g);
       if (card) top = drawCard(g, top + 3);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {
-        if (know.n) {                          // three blows, sealed together
+        if (know.n && !press.asking()) {                          // three blows, sealed together
           q = Math.max(4, Math.min(118, x - 31));
           for (i = 0; i < 3; i++) {
             m = i < know.i ? know.past[i].move : know.tells[i];
@@ -586,7 +593,7 @@
     }
     // Posture: from the middle outwards, under each health bar (duel.js calls this inside its HUD).
     room.hud = function (g, y) {
-      var i, w, c, x, v, n;
+      var i, w, c, x, v, n; if (press) press.hud(g, y);
       for (i = 0; i < 2; i++) {
         x = i ? 104 : 4; v = i ? bars.fr : bars.fp; n = Math.round(35 * Math.min(1, i ? bars.r : bars.p)); w = Math.round(35 * Math.min(1, v)); c = v > 0.99 || (!i && brokeT > 0) ? 23 : v > 0.7 ? (Math.floor(S.clock * 5) & 1 ? 22 : 19) : 21;
         g.fillStyle = hex(1); g.fillRect(x, y, 72, 4); g.fillStyle = hex(4); g.fillRect(x + 1, y + 1, 70, 2);
@@ -598,7 +605,7 @@
     // On and around the three buttons: what each would do here, the hole he left, what he thinks of you.
     room.over = function (g) {
       var i, m, x, a = S.duel.altar, t, w, h, y = L.btnY, o;
-      if (choosing) { drawChoice(g); return; }
+      if (choosing) { drawChoice(g); return; } if (press) press.over(g);
       if (S.input && mind) for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
         o = mind[m] >= mind.S && mind[m] >= mind.G && mind[m] >= mind.F; w = Math.round(54 * mind[m]);
