@@ -1019,20 +1019,23 @@ function longSession() {
   try { require('v8').setFlagsFromString('--expose-gc'); gc = vm.runInNewContext('gc'); } catch (e) { gc = null; }
   const marks = [];
   let page0 = null, listeners0 = 0, canvases = 0, simMin = 0;
-  const cvs = [];                                                    // canvases made by the end of each run
+  const cvs = [], sevens = new Set(), at7 = [];                      // canvases made, and fight 7s opened, by the end of each run
   const res = session({
     label: 'long', seed: SEED * 4099 + 7, runs: QUICK ? 6 : 24, reloadP: 0, pageOpt: { realDraw: true },
-    onFrame(page) { if (!page0) { page0 = page; } if (page.frameNo === 5) { page.E.debug = true; listeners0 = page.c.listeners; } },
-    onRunEnd(page, mon, n) { if (gc) { gc(); marks.push(process.memoryUsage().heapUsed); } simMin = mon.simSec / 60; canvases = page.c.createElement; cvs.push(canvases); }
+    onFrame(page) { if (!page0) { page0 = page; } const r7 = page.G.run; if (r7 && r7.duelN === 7 && r7.stage === 'duel') sevens.add(r7.seed); if (page.frameNo === 5) { page.E.debug = true; listeners0 = page.c.listeners; } },
+    onRunEnd(page, mon, n) { at7.push(sevens.size); if (gc) { gc(); marks.push(process.memoryUsage().heapUsed); } simMin = mon.simSec / 60; canvases = page.c.createElement; cvs.push(canvases); }
   });
   where = 'long';
   const page = res.page;
   ok(page === page0, 'the long session must stay on one page');
   ok(page.c.listeners === listeners0, 'event listeners grew during the session: ' + listeners0 + ' -> ' + page.c.listeners);
   ok(page.maxDbg.c <= 4 && page.maxDbg.t <= 16 && page.maxDbg.w <= 24, 'engine timers/coroutines/tweens pile up: ' + JSON.stringify(page.maxDbg));
-  // The fighters' coloured after-images are baked once per pose and colour, so the count climbs early and then flattens.
-  const back = cvs.length >= 12 ? 6 : 3, late = cvs.length > back + 1 ? (cvs[cvs.length - 1] - cvs[cvs.length - 1 - back]) / back : 0;
-  ok(canvases <= 1000 && late <= 10, 'canvases keep being created: ' + cvs.join(' '));
+  // The fighters' coloured after-images are baked once per pose and colour, so that count climbs early and then flattens.
+  // The wheel's blades are baked at up to 64 angles, and again for every fight 7 (_stage7.js keeps bladeCv per stage), so
+  // each fight 7 may add its own; anything else that grows with the number of runs is a leak.
+  const PER7 = 300, net = cvs.map((n, i) => n - PER7 * at7[i]);
+  const back = cvs.length >= 12 ? 6 : 3, late = cvs.length > back + 1 ? (net[net.length - 1] - net[net.length - 1 - back]) / back : 0;
+  ok(net[net.length - 1] <= 900 && late <= 10, 'canvases keep being created: ' + cvs.join(' ') + ' (fight 7s opened: ' + at7.join(' ') + ')');
   ok(QUICK || simMin >= 30, 'the long session only covered ' + simMin.toFixed(1) + ' simulated minutes');
   let growth = NaN;
   if (marks.length >= 6) {
@@ -1040,7 +1043,7 @@ function longSession() {
     growth = (b - a) / 1048576;
     ok(growth < 4, 'JS heap keeps growing on a long-lived page: +' + growth.toFixed(2) + ' MB between the middle and the last third of the session');
   }
-  console.log('long session: ' + res.ended + ' runs, ' + res.frames + ' frames, ' + simMin.toFixed(1) + ' simulated minutes on one page; canvases ' + cvs.join(' ') + ', listeners ' + page.c.listeners +
+  console.log('long session: ' + res.ended + ' runs, ' + res.frames + ' frames, ' + simMin.toFixed(1) + ' simulated minutes on one page; canvases ' + cvs.join(' ') + ' (fight 7s opened ' + at7.join(' ') + '), listeners ' + page.c.listeners +
     ', peak timers/coroutines/tweens ' + page.maxDbg.t + '/' + page.maxDbg.c + '/' + page.maxDbg.w + ', heap after gc ' + (marks.length ? (marks[marks.length - 1] / 1048576).toFixed(1) + ' MB (middle third -> last third: ' + (growth >= 0 ? '+' : '') + growth.toFixed(2) + ' MB)' : 'n/a') +
     ', save ' + page.store.lastBytes + ' bytes');
 }
