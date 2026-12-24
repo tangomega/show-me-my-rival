@@ -436,7 +436,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); k = performance.now(); bakeNext(); busyT = performance.now() - k; smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
-      if (st.knot) st.knot.update(dt); if (st.echo) st.echo.update(dt); if (st.heave) st.heave.update(dt);
+      if (st.knot) st.knot.update(dt); if (st.echo) st.echo.update(dt); if (st.heave) st.heave.update(dt); if (st.shape) st.shape.update(dt);
       step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); if (st.each) st.each(dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
@@ -684,7 +684,7 @@
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         for (k = 0; k < holes.length; k++) { q = holes[k]; if (q.life > 0.12 || Math.floor(q.life * 40) & 1) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
-        drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy); if (st.echo) st.echo.draw(wg, ox, fy);
+        drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy); if (st.echo) st.echo.draw(wg, ox, fy); if (st.shape) st.shape.draw(wg, ox, fy);
         if (st.knot && st.knot.on()) st.knot.draw(wg, ox, fy); else { if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy); }      // knot7
         if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
@@ -701,6 +701,7 @@
         n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); if (hd) wg.drawImage(wg.canvas, 0, (fy + 1) * 2, W * 2, (h - fy - 1) * 2, 0, 0, W, n); else wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
       }
       wg = F;
+      if (st.shape) st.shape.over(wg, ox, fy);
       if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; if (st.inDark) drawLines(wg, fy); }      // inDark: a scene draws its cuts on the dark
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
       wg = wg0; sy = rowOf(h, fy, sh); if (near) R.Lens7.wide();
@@ -758,7 +759,7 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = st.opts.nostair = null;
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = st.opts.nostair = st.opts.whole = null;
       if (st.lent) { a = st.lent; st.lent = null; a(); }      // a scene that lent them other bodies, and broke
       for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
@@ -2217,6 +2218,7 @@
     if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
     if (R.Echo7Moves) st.echo = R.Echo7Moves.create(st);
     if (R.Heave7Moves) st.heave = R.Heave7Moves.create(st);
+    if (R.Shape7Moves) st.shape = R.Shape7Moves.create(st);
     st.setAct(1, {});
     return st;
   }

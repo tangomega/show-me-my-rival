@@ -14,7 +14,7 @@
   var PI = Math.PI, X = 90, COL = { S: 19, G: 28, F: 30 }, BEATS = { S: 'F', G: 'S', F: 'G' }, SLOT = [56, -72, 74, -30];      // where each of them stands in the first frame of it; you are at HOME
   var HOME = -52, D = { strike: [30, 42], slash2: [31, 43], kick: [34, 44], pommel: [36, 39], spincut: [32, 44], aerial: [32, 42], thrust: [38, 50] };
   function create(st) {
-    var K = st.kit, P = st.p, V = st.r, cam = K.cam, on = false, all = [], tape = [], rec = 0, turn = 0, seen = {}, guests = [];      // all: those who stand there, the oldest first: actors with m (their move), v (their way), k (their place)
+    var K = st.kit, P = st.p, V = st.r, cam = K.cam, on = false, all = [], tape = [], rec = 0, turn = 0, seen = {}, guests = [], fate = null;      // all: those who stand there, the oldest first: actors with m (their move), v (their way), k (their place)
     if (!K.hit) { K = Object.create(K); K.hit = {}; ['dust', 'gash', 'hot', 'hush', 'peak', 'slabs', 'speed'].forEach(function (n) { K.hit[n] = function () {}; }); }
     function sg(a, b) { return b.x < a.x ? -1 : 1; }
     function reach(a, clip) { return D[clip][a === V ? 1 : 0]; }
@@ -51,11 +51,18 @@
     function sync(list) {                        // after a reload: exactly those the rules know of
       var i, h = all.map(function (a) { return a.m; }).join(''); if (h === list) return; all = []; for (i = 0; i < list.length; i++) all.push(mirror(list.charAt(i), i, i & 1));
     }
+    // What becomes of it if he does what he shows: green, it hits him too; red and crossed out, it breaks; else nothing
+    function mark(q, x, y, w) {
+      var i; if (!w) return;
+      q.fillStyle = R.Pal.hex[1]; q.fillRect(x - 8, y - 3, 17, 13); q.fillStyle = R.Pal.hex[w > 0 ? 21 : 19]; q.fillRect(x - 7, y - 2, 15, 11);
+      if (w > 0) { R.Font.draw(q, '+' + R.Echo7.TUNE.ECHO, x + 1, y, 1, { align: 'center' }); return; }
+      q.fillStyle = R.Pal.hex[1]; for (i = -3; i <= 3; i++) { q.fillRect(x + i, y + 3 + i, 2, 1); q.fillRect(x + i, y + 3 - i, 2, 1); }
+    }
     function draw(q, ox, fy, front) {
       var i, a, x, y; for (i = 0; i < guests.length; i++) if (!guests[i].hidden) K.pale(q, guests[i], fy); if (!on) return;
       for (i = 0; i < all.length; i++) {
         a = all[i]; if (a.hidden || (a.k > 1) === !front) continue; x = a.x - ox; y = fy + a.y; K.pale(q, a, fy);
-        if (st.still && x > 6 && x < 174) { q.fillStyle = R.Pal.hex[1]; q.fillRect(Math.round(x) - 5, y - 58, 11, 11); q.fillStyle = R.Pal.hex[COL[a.m]]; q.fillRect(Math.round(x) - 4, y - 57, 9, 9); R.Font.draw(q, a.m, Math.round(x) + 1, y - 56, 1, { align: 'center' }); }
+        if (st.still && fate && x > 6 && x < 174) mark(q, Math.round(x), y - 57, R.BEATS[a.m] === fate ? 1 : R.BEATS[fate] === a.m ? -1 : 0);
       }
     }
     function snap(a) { return { a: a, c: a.clip, f: K.frameOf(a), l: a.flip, x: a.x, y: a.y, h: a.hidden }; }
@@ -75,8 +82,8 @@
 
     // ================================================================ the first frame of it
     function stand(who) { var i, a; put(V, X); K.pose(V, 'idle', 0); put(P, X + HOME); K.pose(P, 'idle', 0); P.hidden = V.hidden = false; for (i = 0; i < all.length; i++) { a = all[i]; a.fresh = false; a.hidden = false; put(a, X + SLOT[a.k]); K.pose(a, 'tell_' + a.m, 2); look(a, V); } look(P, V); look(V, P); if (who) top(who); }
-    function freeze(k) { begin(); sync(k.list); stand(P); cam.zf = 1.05; turn = k.n; st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true); }
-    function show(m) { K.pose(V, 'tell_' + m, 2); }                // his stance, in his body
+    function freeze(k) { fate = null; begin(); sync(k.list); stand(P); cam.zf = 1.05; turn = k.n; st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true); }
+    function show(m) { fate = m; K.pose(V, 'tell_' + m, 2); }                // his stance, in his body
     function thaw() { st.still = false; if (R.Art.hit7) R.Art.hit7.choose(false); cam.zf = 0; tape = []; rec = 1; tape.push([V, P].concat(all).map(snap)); }
 
     // ================================================================ what each of them does in it, every time. a: whoever does it, he is where he always is

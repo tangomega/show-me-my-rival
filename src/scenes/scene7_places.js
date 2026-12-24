@@ -113,7 +113,7 @@
     var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i;
     cam.fast = 2; cam.zf = 1; cam.hold = 90; k.play(A, 'land', 0.3); k.play(L, 'guard', 0.2, 0, 1); k.go(A, 90 - d * 34, 0.4, k.eIO); k.go(L, 90 + d * 34, 0.4, k.eIO); yield 0.45; k.face(A); k.face(L);
     if (!c.brief) {
-      k.play(A, 'idle'); k.sfx('step', 0.8); yield 0.5; k.play(A, 'kneel', 0.7); k.sfx('sheathe', 0.8, 0.6); k.ring(A.x, 2, 30, 0.2, 0.8, 11, 2); yield 1.2;
+      k.play(A, 'idle'); k.sfx('step', 0.8); yield 0.5; k.play(A, 'kneel', 0.7); k.sfx('draw', 0.8, 0.6); k.ring(A.x, 2, 30, 0.2, 0.8, 11, 2); yield 1.2;
       for (i = 0; i < 3; i++) { jump(Math.min(1, k0 + 0.34 * (i + 1))); k.sfx('tick', 0.8 - i * 0.14); yield 0.06; dim(); k.go(L, L.x + d * 3, 0.2); yield 0.46 - i * 0.08; }      // row by row they turn round
     } else { k.play(A, 'kneel', 0.2); jump(1); yield 0.3; dim(); }
     A.free = true; cam.hold = L.x - d * 8; cam.zf = 1.6; cam.fast = 2.4; yield 0.7; L.flip = !L.flip; k.play(L, 'guard', 0.3, 0, 1); k.sfx('step', 1.1, 0.5); yield 0.75;      // who is behind him?
@@ -147,7 +147,7 @@
       k.black(0); yield 0.1;
     }
     k.black(1); yield 0.6; st.inDark = false; k.halt(A); k.halt(L); A.y = L.y = 0; A.airborne = L.airborne = false; A.x = A.px = m + d * 34; L.x = L.px = m - d * 34; A.flip = d < 0; L.flip = d > 0; k.pose(A, 'strike', 4); k.pose(L, 'thrust', 3); k.black(0); cam.zf = 1.1; yield 1.1;      // back to back. Not a sound
-    k.play(A, 'sheathe', 0.7); k.sfx('sheathe', 0.9); yield 0.75; c.pow = Math.max(c.pow, 1.1); k.line(L.x - 16, -40, L.x + 16, -8, 3, 0.24); k.blow(c, 'launch', 34, 16, -d); cam.zf = 1; yield* k.settle(c, 0.7);
+    k.play(A, 'sheathe', 0.7); k.sfx('draw', 0.9); yield 0.75; c.pow = Math.max(c.pow, 1.1); k.line(L.x - 16, -40, L.x + 16, -8, 3, 0.24); k.blow(c, 'launch', 34, 16, -d); cam.zf = 1; yield* k.settle(c, 0.7);
   } });
 
   // ---------------------------------------------------------------- the Thief, Guard over Strike: he cuts down everyone in the room who is not there
