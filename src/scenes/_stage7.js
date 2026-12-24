@@ -2262,6 +2262,7 @@
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
     if (R.Beat7) st.beat = R.Beat7.create(st);
+    if (R.HuntEnd7) st.huntEnd = R.HuntEnd7.create(st);
     if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
     if (R.Echo7Moves) st.echo = R.Echo7Moves.create(st);
     if (R.Heave7Moves) st.heave = R.Heave7Moves.create(st);
