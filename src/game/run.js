@@ -687,7 +687,7 @@
     p.results = [];
     var shut = finsOf(run.shut7), fin = null, healed = 0, T = R.Altar.TUNE;
     if (!rebuild) {
-      fin = oa && oa.soul && !oa.slain ? oa.soul : R.Altar.choose((opts && opts.finish) || (oa && oa.fin), shut[k - 1]);      // a pure route ends every stage in its own way
+      fin = oa && oa.soul && !oa.slain ? oa.soul : R.Altar.choose((opts && opts.finish) || (oa && oa.fin), k - 1 <= R.Altar.SHUTS ? shut[k - 1] : null);      // a pure route ends every stage in its own way
       run.fin7 = finsOf(run.fin7);
       run.fin7[k - 1] = fin;
     }
@@ -718,7 +718,7 @@
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
       act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), left: leftBy(run, k), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
-      pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
+      pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= R.Altar.SHUTS ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
     if (R.Things7) R.Things7.begin(run, run.duel, old);

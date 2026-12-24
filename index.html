@@ -25364,9 +25364,10 @@ if(!c.over){lost=c.tally.lostP;R.Combat.beginTurn(c);out.bled=c.tally.lostP-lost
 out.dead=c.over==='r';
 return out;
 }
+var SHUTS=3;
 function finishers(meta,act){
 if(act&&typeof act==='object')act=act.phase;
-var f=meta&&meta.altar&&meta.altar.fin,shut=act>=1&&act<=3&&f?f[act]:null;
+var f=meta&&meta.altar&&meta.altar.fin,shut=act>=1&&act<=SHUTS&&f?f[act]:null;
 return{S:shut!=='S',G:shut!=='G',F:shut!=='F'};
 }
 function choose(m,shut){return isMove(m)&&m!==shut?m:shut!=='G'?'G':'S';}
@@ -25381,6 +25382,7 @@ a.fin=choose(m,a.shut);
 return a.fin;
 }
 R.Altar={
+SHUTS:SHUTS,
 HABITS:HABITS,habits:habits,habit:habit,habitMove:habitMove,hand:hand,handOf:handOf,covers:covers,clashes:clashes,owes:owes,forecast:forecast,
 play:play,opens:opens,trait:trait,five:five,soul:soul,pull:pull,bluff:bluff,proved:proved,toy:toy,breaths:breaths,honest:honest,give:give,bare:bare,feign:feign,tuned:tuned,LAWS:LAWS,TUNE:TUNE,SHOWN:SHOWN,six:six,sixHit:sixHit,lentOf:lentOf,holds:holds,happened:happened,
 lawIndex:lawIndex,make:make,sane:sane,wheel:wheel,wheelOf:wheelOf,scarOf:scarOf,edgeMax:edgeMax,tolls:tolls,betOn:betOn,bonus:bonus,bolts:bolts,lean:lean,resists:resists,lateBlow:lateBlow,onTurn:onTurn,denied:denied,stringDue:stringDue,seal:seal,known:known,mind:mind,
@@ -27189,7 +27191,7 @@ p.moves=[];
 p.results=[];
 var shut=finsOf(run.shut7),fin=null,healed=0,T=R.Altar.TUNE;
 if(!rebuild){
-fin=oa&&oa.soul&&!oa.slain?oa.soul:R.Altar.choose((opts&&opts.finish)||(oa&&oa.fin),shut[k-1]);
+fin=oa&&oa.soul&&!oa.slain?oa.soul:R.Altar.choose((opts&&opts.finish)||(oa&&oa.fin),k-1<=R.Altar.SHUTS?shut[k-1]:null);
 run.fin7=finsOf(run.fin7);
 run.fin7[k-1]=fin;
 }
@@ -27220,7 +27222,7 @@ run.pending=null;
 run.pHp=p.hp;
 run.duel=R.Combat.newDuel(duelOpts(run,D,7,k,p,r,R.Altar.make({
 act:D.act,law:D.law,rule:ruleFor(run),fierce:!!(cause7(run,k)||{}).met,play:D.act===4&&!R.Karma.pure(run.scars)?R.Karma.replay(run.scars):null,grim:R.Karma.blow(run.scars,5)==='S',soul:soul7(run),left:leftBy(run,k),stage:k,seed:run.seed,trait:R.Karma.trait(run.scars),maxR:D.maxR,hard:D.hard,bel:oa?oa.bel:null,true9:!oa||!!oa.true9,deeds:oa?oa.deeds:null,stain:k===R.Karma.TUNE.LAST_G?num(run.stain7,0):0,true1:R.Forge.vow(run)==='F',five:R.Karma.blow(run.scars,5),stolen:D.act===3?favourite(s):null,late:before,wheel:oa&&oa.wheel?oa.wheel:run.wheel7,habit:oa?oa.habit:R.Altar.habits(run.seed),lesson:oa?oa.lesson:R.Lesson7.fresh(run.lesson7),
-pP:oa&&fin!=='G'?Math.floor(oa.poise.p*T.CARRY_P):0,rP:fin==='F'?T.CUT_POISE:0,shut:k<=3?shut[k]:null
+pP:oa&&fin!=='G'?Math.floor(oa.poise.p*T.CARRY_P):0,rP:fin==='F'?T.CUT_POISE:0,shut:k<=R.Altar.SHUTS?shut[k]:null
 })));
 if(k===2&&oa&&oa.six&&(kept=R.Forge.armKeep(p,r,run,false,true)))run.duel.pendingEvents.push({t:'keep',kind:kept.kind,n:kept.n});
 if(R.Things7)R.Things7.begin(run,run.duel,old);
