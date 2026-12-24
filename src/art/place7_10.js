@@ -125,10 +125,13 @@
     else { q = w || A.first || A.wrong || (clap = r.clip === 'clap10') ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w || A.first && q === r) a.t += LATE * 1000 * (r.rate || 0); else if (clap) a.t = M.max(0, a.t - 120); }      // found: the floor is ahead of him by as much as it was behind. Unfound it applauds with him, a beat off, and never with the sword of half a second ago in its hand: that is so whether he lies or not
     if (r.clip !== 'host10') A.bows = now; a.near = now - A.bows > NEAR && !r.hidden ? A.p.x < r.x ? -13 : 13 : 0;      // one step, all at once
     if (w === 1) map = null;                                                  // and he has his own colours down there, he alone: it is told at a glance
+    q = R.Art.way7 && R.Art.way7.below; if (q && q.r) { told(a, q.r, q, now, r); w = 0; }
     if (R.Art.anim(a.who, a.clip)) show(g, a, r, w === 2 || a.clip === 'back10' ? M.floor(now * 15) / 15 : now, cx, map);
   }
+  // For a killing blow (R.Kill10) the two below can be told what to do: way7.below = { p: clip, r: clip, at: 0 }. Nobody chooses anything then
+  function told(a, clip, w, now, src) { if (!w.at) w.at = now; lie(a, clip); a.t = (now - w.at) * 1000; a.flip = src.flip; a.hidden = false; a.wrong = 0; }
   function you(g, now, cx, o, map) {
-    var a = A.P, p = A.p, w = knows(o); same(a, p); if (now - A.look > 0.07 || now < A.look) { A.look = now; a.turn = cl(a.turn + (w ? 0.34 : -0.34)); if (a.turn > 0.98) a.turn = 1; }      // you look round in three drawings
+    var a = A.P, p = A.p, w = knows(o), b = R.Art.way7 && R.Art.way7.below; same(a, p); if (b && b.p) told(a, b.p, b, now, p); if (now - A.look > 0.07 || now < A.look) { A.look = now; a.turn = cl(a.turn + (w ? 0.34 : -0.34)); if (a.turn > 0.98) a.turn = 1; }      // you look round in three drawings
     if (R.Art.anim(a.who, a.clip)) show(g, a, p, now, cx, map);
   }
   // the chandelier after a heavy blow: one pixel to the side and back, six times, slower and slower

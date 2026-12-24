@@ -115,7 +115,7 @@ function shownAt(row, D) {
 const CARD_SITES = [
   "scenes/_altar.js: cards(['five_' + k]); read();",
   "scenes/_altar.js: else if (e.t === 'half') { yield* soul.turn(e); cards(['half_' + e.k + e.stage]); read(); }",
-  "scenes/_soul7.js: turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(gesture(e.k)); turnOf = null; k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V);",
+  "scenes/_soul7.js: turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;",
   "scenes/_altar.js: if (run.lesson7 && kept && run.lesson7 !== '-') cards(['lesson']);",
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
