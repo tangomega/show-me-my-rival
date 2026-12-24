@@ -410,7 +410,7 @@
       if (!busy) S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.6); sfx(k === 'S' ? 'phase2' : k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]);
       st.kit.play(V, k === 'S' ? 'rise' : k === 'G' ? 'kneel' : 'tell_F', 0.3); fiveT = again ? 1.4 : 2.2; yield again ? 0.2 : 0.35;
       st.opts.lean = k; E.flash(c, 0.16); st.kit.shake(k === 'S' ? 5 : 2); st.kit.dark(0); st.kit.ring(V.x, -28, 90, 1, 0.5, c, 5); st.kit.ring(V.x, -28, 50, 0.4, 0.4, 23, 3); st.kit.burst('ember', V.x, -24, 16, -Math.PI / 2, 3, 1.8);
-      if (!busy) K.say(K.taunt(again ? 'five_' + k + 's' : id) || T.line, true); yield again ? 0.4 : 0.9;      // what he was saying is not cut off, and nobody stands and waits for it st.kit.play(V, 'idle');
+      if (!busy) K.say(K.taunt(again ? 'five_' + k + 's' : id) || T.line, true); yield again ? 0.4 : 0.9; st.kit.play(V, 'idle');      // what he was saying is not cut off, and nobody stands and waits for it
       cards(['five_' + k]); read();
     }
     // Half his health is gone in the last stage: the first of the places is there again, and the others will follow.
