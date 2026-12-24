@@ -59,7 +59,7 @@
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
       else if (a.stolen) { law = 'YOU: NO ' + WORD[a.stolen] + '. IT: NO ' + WORD[BEATS_BY[a.stolen]]; lawC = 19; }
-      else if (t === 3 && a.last) { law = a.grab > 1 ? 'STEALS YOUR LAST WIN IN ' + a.grab + ' TURNS' : 'STEALS YOUR LAST WIN NEXT: ' + WORD[a.last]; lawC = 19; }
+      else if (t === 3 && a.last) { law = a.grab > 1 ? 'STEALS YOUR LAST WIN IN ' + a.grab + ' TURNS' : 'IT STEALS YOUR ' + WORD[a.last] + ' NEXT'; lawC = 19; }
       else if (A.bolts(d)) { law = 'TIE AGAIN: LIGHTNING, BOTH LOSE ' + A.TUNE.BOLT; lawC = 23; }
       else if (a.law && a.rest > 0 && a.rest < 9 && !d.p.status.guardBroken && !d.r.status.guardBroken) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }      // a broken guard puts it off, and then nothing is promised
       if (d.over && !a.six) law = null;          // he is beaten: nothing of what the place does comes any more
@@ -75,7 +75,7 @@
       if (l && l.id === 6) { now = l.row > 0; t = !now ? 'WIN TWICE RUNNING: +' + T.POT + ' HEALTH' : l.side === 'p' ? 'WIN AGAIN: +' + T.POT + ' HEALTH' : 'IT WINS AGAIN: IT GETS +' + T.POT; c = now && l.side === 'r' ? 19 : 21; }
       if (l && l.id === 7 && m) { t = 'GLASS: YOUR ' + WORD[m] + ' COMES AGAIN'; c = 28; }
       if (l && l.id === 11) { now = !!l.n; t = now ? (l.side === 'p' ? 'YOU SLIDE: NEXT HIT ON YOU +' : 'IT SLIDES: YOUR NEXT HIT +') + T.SLIDE : l.row ? (l.side === 'p' ? 'LOSE AGAIN: YOU SLIDE' : 'WIN AGAIN: IT SLIDES') : 'LOSE TWICE RUNNING: YOU SLIDE'; c = l.side === 'p' && (now || l.row) ? 19 : now ? 21 : 10; }
-      if (l && l.id === 12) { t = 'MAX ' + T.RUBBED + ': ITS ' + WORD[l.move] + ', YOUR ' + WORD[l.mine]; c = 10; }
+      if (l && l.id === 12) { t = 'HIT ONLY ' + T.RUBBED + ': ITS ' + WORD[l.move] + ', YOUR ' + WORD[l.mine]; c = 10; }
       rest_ = t ? { text: t, now: now, c: c } : null;
     }
     // What each button would do now if it wins and if it loses: played on copies by the real rules, with nothing of the seal.
@@ -399,7 +399,7 @@
       cards(['five_' + k]); read();
     }
     // Half his health is gone in the last stage: the first of the places is there again, and the others will follow.
-    var PLACE = { 2: 'THE STORM', 3: 'THE THIEF', 5: 'THE TOLL', 6: 'THE WAGER', 7: 'THE LATE MIRROR', 11: 'THE SCALE', 12: 'THE PAGE' };
+    var PLACE = { 2: 'THE STORM IS', 3: 'THE PAPER ONE IS', 5: 'THE BELL IS', 6: 'THE HEARTS ARE', 7: 'THE GLASS IS', 11: 'THE BEAM IS', 12: 'THE ERASER IS' };
     function* together(id) {
       S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.7); sfx('phase2', { pitch: 0.7 }); E.buzz([30, 40, 30, 40, 120]); st.kit.play(V, 'rise', 0.4); st.kit.lift(V, -26, 0.7); yield 0.5;
       for (var i = 0; i < 3; i++) { st.kit.ring(V.x, -46, 150 - i * 34, 0.2, 0.42, i & 1 ? 21 : 23, 4); sfx('bell', { pitch: 0.6 + i * 0.2 }); st.kit.shake(2 + i * 2); yield 0.22; }
@@ -408,7 +408,7 @@
     }
     function* arrives(id) {
       E.flash(id === 2 ? 28 : id === 5 ? 22 : id === 6 ? 19 : id === 7 ? 26 : 23, 0.14); st.kit.shake(4); st.kit.ring(90 + st.kit.cam.x, -90, 80, 1, 0.4, 23, 3); sfx(id === 5 ? 'bell' : id === 2 ? 'thunder' : id === 7 ? 'late' : id === 3 ? 'steal' : 'string', { pitch: 0.8 });
-      word(PLACE[id] + ' IS BACK', 23, true); read(); yield 0.45;
+      word(PLACE[id] + ' BACK', 23, true); read(); yield 0.45;
     }
     // The button itself leaves the panel, and hangs in his hand.
     function* theft(m) {
