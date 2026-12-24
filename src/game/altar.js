@@ -116,12 +116,13 @@
       stolen: act === 3 && !plain && isMove(o.stolen) ? o.stolen : null, grab: act === 3 ? (fierce ? R.Karma.TUNE.GRAB : TUNE.GRAB) : 0, fierce: fierce, play: play,
       burn: null,                                               // the move that burns
       last: act === 3 && !plain && isMove(o.stolen) ? o.stolen : null,
-      open: plain ? false : o.open !== undefined ? !!o.open : act === 4,
+      open: plain || SOULS[o.trait] ? false : o.open !== undefined ? !!o.open : act === 4,
       first: first, shut: isMove(o.shut) ? o.shut : null, fin: null,
+      trait: act === 4 && !plain && SOULS[o.trait] ? o.trait : null, guards: R.Karma.TUNE.LAY,      // what most of the six endings were (R.Karma.trait), live once the recital is over
       // The pure routes (R.Karma.pure). stage: 1 to 4. rage, fury: hits he and you have landed in a row. word: the move you
       // promised this turn, trust of need, bel: how sure he is of each of your words. liar: { all, it, now, out }, the signs. feign: deaths he can still pretend;
       // risen: his next turn has a new sign; true1: the first stance of this movement is true.
-      soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? 1 : 0, risen: false, slain: false, true1: !!o.true1,
+      soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? R.Karma.TUNE.FEIGNS[sn] : 0, risen: false, slain: false, true1: !!o.true1 && !(so === 'F' && sn > 1),      // a liar bows once
       word: null, trust: 0, bel: so === 'G' ? belief(o.bel, sn) : null, need: so === 'G' ? R.Karma.TUNE.TRUST[sn] + int(o.stain, 0) : 0,
       liar: so === 'F' ? liar(R.Karma.TUNE.SIGNS[sn], R.RNG.create(((int(o.seed, 1) ^ 0x51ab3c7d) + sn * 7919) >>> 0)) : null
     };
@@ -141,6 +142,8 @@
     var a = duel.altar, l = duel.p.results, m = duel.r.moves[duel.r.moves.length - 1];
     return a.soul === 'S' && l.length && l[l.length - 1] === 'L' && R.Combat.legal(duel, 'r').indexOf(m) >= 0 ? m : null;
   }
+  // PUBLIC. What most of the six endings were, while it is a rule of this fight (the last stage of a mixed run): 'S' | 'G' | 'F' | null.
+  function trait(a) { return a && a.trait && !a.play && !a.soul ? a.trait : null; }
   // PUBLIC. The rule of a pure route: { k, rage, fury | word, trust, need, belief (of each move) | signs, out }, or null. What he pretends is
   // never told, and neither is which sign it is.
   function soul(duel) {
@@ -351,6 +354,7 @@
     if (holds(a, 5) && !(a.toll >= 0 && a.toll <= TUNE.TOLL && a.toll === Math.floor(a.toll))) return false;
     if (holds(a, 6) && !(a.bet && a.bet.stake >= 1 && a.bet.stake <= TUNE.BET_MAX && (a.bet.on === null || isMove(a.bet.on)))) return false;
     if (a.play && !(playOr(a.play.seq) && a.play.i >= 0 && a.play.i < a.play.seq.length)) return false;
+    if (a.trait && !(SOULS[a.trait] && a.rage >= 0 && a.fury >= 0 && a.guards > 0)) return false;
     if (a.soul && !(SOULS[a.soul] && a.stage >= 1 && a.stage <= 4 && a.rage >= 0 && a.fury >= 0 && a.breath >= 0 && (a.soul !== 'G' || a.need > 0 && a.trust >= 0 && a.bel && (a.word === null || isMove(a.word))) && (a.soul !== 'F' || a.liar && Array.isArray(a.liar.all) && a.liar.all.indexOf(a.liar.it) >= 0 && Array.isArray(a.liar.out)))) return false;
     if (a.press && !(R.Press7 && R.Press7.sane(a))) return false;
     var s = a.str, i;
@@ -560,6 +564,11 @@
     if (w === 'p' && pm === 'S' && hand(duel, 'S')) n += TUNE.HAND_S;
     if (w === 'r' && a.soul === 'S' && a.rage > 0) { n += a.rage; res.events.push({ t: 'rage', n: a.rage }); }
     if (w === 'p' && a.soul === 'S' && a.fury > 0) { n += a.fury; res.events.push({ t: 'fury', n: a.fury }); }
+    if (trait(a) === 'S') { if (w === 'r' && a.rage > 0) { n += a.rage; res.events.push({ t: 'rage', n: a.rage }); } if (w === 'p' && a.fury > 0) { n += a.fury; res.events.push({ t: 'fury', n: a.fury }); } }
+    if (trait(a) === 'F' && duel.intel && duel.intel.honest === false) {
+      if (w === 'p') { n += R.Karma.TUNE.SEEN_T; res.caught = R.Karma.TUNE.SEEN_T; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.BELIEVED; res.fooled = R.Karma.TUNE.BELIEVED; }
+    }
+    if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT;
     if (a.soul !== 'S' && bare(a) && w === 'r') n += R.Karma.TUNE[a.soul === 'G' ? 'HARD' : 'HARD_F'][a.stage];
     if (a.soul === 'F' && duel.intel && duel.intel.honest === false) {       // a lie seen through, a lie believed
       if (w === 'p') { n += R.Karma.TUNE.CAUGHT; res.caught = true; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.SPITE; res.fooled = true; }
@@ -606,6 +615,11 @@
       if (w === 'p' && a.fury >= R.Karma.TUNE.FEED_AT && duel.over !== 'r' && (x = Math.min(R.Karma.TUNE.FEED, duel.p.maxHp - duel.p.hp)) > 0) { duel.p.hp += x; res.healP += x; ev.push({ t: 'heal', side: 'p', n: x, by: 'fury' }); }
       a.fury = w === 'p' ? Math.min(R.Karma.TUNE.FURY, a.fury + 1) : R.Karma.TUNE.HEAT[a.stage];
     }
+    if (trait(a) === 'S' && w) { a.rage = w === 'r' ? Math.min(R.Karma.TUNE.ROW, a.rage + 1) : 0; a.fury = w === 'p' ? Math.min(R.Karma.TUNE.ROW, a.fury + 1) : 0; }
+    if (trait(a) === 'G' && w === 'p' && res.pm === 'G' && !duel.over) {
+      a.guards--; ev.push({ t: 'laid', n: a.guards });
+      if (a.guards <= 0) { duel.over = 'p'; res.finish = 'trust'; }
+    }
     if (a.soul === 'S' && !duel.over) {
       if (w === 'p') a.breath = Math.min(R.Karma.TUNE.BREATH[a.stage], a.breath + 1);
       else if (a.breath > 0) a.breath--;
@@ -614,6 +628,7 @@
         if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
       }
     }
+    if (a.soul === 'G' && duel.over === 'r' && a.word && res.pm !== a.word && LOSES_TO[res.rm] === a.word) a.gave = true;       // you lied so that it would live, and died of it
     if (a.soul === 'G' && !duel.over && a.word) {
       x = R.Karma.TUNE;
       if (res.pm === a.word) {
@@ -815,7 +830,7 @@
 
   R.Altar = {
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, forecast: forecast,
-    play: play, soul: soul, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
+    play: play, trait: trait, soul: soul, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };

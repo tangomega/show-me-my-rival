@@ -14,6 +14,7 @@
 //   st.long: something is playing that a tap may cut short with st.skip = true.  *st.quick(gen): the same for a sequence of yours.
 (function (R) {
   'use strict';
+  var GRADE = { S: 18, G: 21, F: 30 };
 
   var bladeCv = {};                          // the wheel's blades, baked once for every fight of the session
   function none() {}
@@ -634,7 +635,7 @@
         drawFx(wg, fy);
       } else {
         if (arena) { wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); if (arena.back) arena.back(wg, st.clock, acam, roomOpts(h, fy)); }
-        else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, false)) { /* drawn */ }
+        else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, false)) { if (st.opts.lean) grade(wg, h, st.opts.lean); }
         else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
         if (dim > 0.1 && !hd) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
         if (!hd) band(wg, fy);
@@ -1857,6 +1858,8 @@
     // ---------------------------------------------------------------- the choice of a phrase
     // Fits the act, the side, the distance and the weight of the beat, and prefers what has not been seen lately.
     var recent = '';
+    // The last stage in the colour of what most of a run's endings were (R.Karma.trait): the place keeps its light and shade, whole tones only.
+    function grade(g, h, k) { g.save(); g.globalCompositeOperation = 'color'; g.fillStyle = hex(GRADE[k]); g.fillRect(0, 0, W, h); g.restore(); }
     function akey(act) { return act === 8 ? '2' : act === 9 ? '1' : act === 10 ? '3' : '' + act; }                    // the three pure karma stages borrow phrases until they have their own
     function pure(v) { return st.act === 9 ? v.acts === 'M' : st.act === 10 && v.acts === 'D'; }      // soul7_merciful.js, soul7_deceitful.js
     function barred(v) { return st.act > 8 && !pure(v); }                   // those two fights say nothing that another stage has said

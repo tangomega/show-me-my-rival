@@ -24,7 +24,7 @@
     read: { adj: "Knowing", why: ["You told me what you would do. I wrote it all down.", "You have a rhythm. I can hum it.", "I knew your next move before you liked it."], how: "Be easy to read." },
     blood: { adj: "Hungry", why: ["You paid for every fight in blood. I got used to the taste.", "You bleed so freely. I built myself around it.", "Every win cost you. I kept the change."], how: "Win, but bleed for it." },
     haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You never let me finish a thought. I stopped having them.", "Quick work, all of it. I learned to be quicker."], how: "Finish fights fast." },
-    clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
+    clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Six nights, and I hardly scratched you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
     cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
   var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
@@ -51,23 +51,23 @@
     feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
     stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
   };
-  // What the last blow has settled, in the Rival's own ledger. o: { blow, n: the fight, met, gift: a key of GIFT }. Words: R.Text.karma.
+  // What the last blow has settled, in the Rival's own ledger. o: { blow, n: the fight, stage: the movement of the seventh it called, met, gift: a key of GIFT }. Words: R.Text.karma.
   function learn(o) {
-    var K = T.karma, l = [{ text: K.done[o.n], hot: true }];
+    var K = T.karma, d = K.done[o.n], l = [{ text: typeof d === 'string' ? d.replace('{stage}', K.place[o.stage] || 'its favourite') : d[o.blow] || '', hot: true }];
     if (o.n < 6) l.push({ text: K[o.blow].back });
     if (GIFT[o.gift] && GIFT[o.gift].line) l.push({ text: GIFT[o.gift].line });
     if (o.met) l.push({ text: 'Challenge met: 2 max HP more.', hot: true });
     return { head: K[o.blow].name, lines: l };
   }
 
-  // What a finishing blow gives. short: over its button; line: once it is done.
+  // What a finishing blow gives. short: on the button's line; line: once it is done.
   var GIFT = {
-    card: { short: ['A WIDER', 'CHOICE'], line: 'The fire will offer a wider choice.' },
-    heal: { short: ['REST FOR', '3 HP MORE'], line: 'You will rest for 3 HP more.' },
-    rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
-    vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
-    deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
-    none: { short: ['', ''], line: '' }
+    card: { short: 'A wider choice of cards', line: 'The fire will offer a wider choice.' },
+    heal: { short: 'Rest for 3 HP more', line: 'You will rest for 3 HP more.' },
+    rare: { short: 'One card will be rare', line: 'One of the cards at the fire will be rare.' },
+    vigor: { short: '2 max HP more', line: 'You will carry 2 HP more from now on.' },
+    deny: { short: 'It takes no power', line: 'It will take no power at this fire.' },
+    none: { short: '', line: '' }
   };
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
   var MANNER = {

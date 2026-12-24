@@ -86,7 +86,7 @@
   var RETURNS = { 2: {}, 5: { hp: 14 }, 6: { hp: 15 }, 7: { hp: 16 } };
   // The moment of a card that waits: a `when` of R.Altar.happened.
   var WHEN = {
-    open_mind: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
+    open_mind: 'played', lean_S: 'played', lean_G: 'played', lean_F: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
     toll_2: 'held', late_2: 'late', bulwark: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
   };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
@@ -190,7 +190,8 @@
       }
       build7(run);
       if (d.altar && (run.phase !== 1 || OPENINGS.indexOf(d.altar.act) >= 0) && d.altar.act !== run.form7[run.phase - 1]) run.form7[run.phase - 1] = d.altar.act;
-      if (d.altar && !d.altar.wheel && !d.altar.six) d.altar.wheel = R.Altar.wheelOf(run.wheel7);
+      if (d.altar && d.altar.soul) d.altar.wheel = null;      // a pure route has none: an older build put it there after a reload
+      else if (d.altar && !d.altar.wheel && !d.altar.six) d.altar.wheel = R.Altar.wheelOf(run.wheel7);
     }
     return out;
   }
@@ -343,7 +344,7 @@
     var def = MOVEMENTS[id], base = k === 1 ? D[7] : D.phase2;
     if (id === 4) {
       def = merged(def, RETURNS[ruleFor(run)]);
-      if (R.Karma.recital(run.scars) && !R.Karma.pure(run.scars)) def = merged(def, { hp: num(def.hp, base.rivalHp) + R.Karma.TUNE.HP, cards: ['recital'], later: MOVEMENTS[4].cards });       // it begins with your six endings
+      if (R.Karma.recital(run.scars) && !R.Karma.pure(run.scars)) def = merged(def, { hp: num(def.hp, base.rivalHp) + R.Karma.TUNE.HP, cards: ['recital'], later: R.Karma.trait(run.scars) ? ['lean_' + R.Karma.trait(run.scars)] : MOVEMENTS[4].cards, honesty: num(def.honesty, base.honesty) - (R.Karma.trait(run.scars) === 'F' ? R.Karma.TUNE.LIES_T : 0) });       // it begins with your six endings
     } else if ((k === 2 || k === 3) && cause7(run, k) && cause7(run, k).met) def = merged(def, { cards: (def.cards || []).concat('fierce_' + id) });
     if (k === 2 && opened(run) === 8) def = merged(def, { hp: num(def.hp, base.rivalHp) + Math.max(0, num(run.lent7, 0)) });      // what the ghosts that cut you lent him
     if (id === 1 && LEADS[run.lead7]) {          // act I is coloured by how the player got here
@@ -576,7 +577,7 @@
     if (run.duelN > 7) run.duelN = 7;
     if (run.duelN === 7) build7(run);
     var D = cfg(run, { n: run.duelN, phase: 1 });
-    var rested = run.duelN === 7 ? Math.max(0, Math.min(run.pMaxHp, R.Altar.TUNE.REST_P) - run.pHp) : 0;   // nobody climbs to the altar on his knees
+    var rested = run.duelN === 7 ? Math.max(0, Math.min(run.pMaxHp, soul7(run) ? R.Karma.TUNE.REST_P : R.Altar.TUNE.REST_P) - run.pHp) : 0;   // nobody climbs to the altar on his knees
     var p = R.Combat.newFighter(run.pMaxHp, run.pHp + rested, run.pBoons);
     R.Forge.armPlayer(p, run);
     var r = rivalFighter(run, D);
@@ -681,7 +682,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 && !R.Karma.pure(run.scars) ? R.Karma.recital(run.scars) : null, soul: soul7(run), stage: k, seed: run.seed, rage: oa ? oa.rage : 0, fury: oa ? oa.fury : 0, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 && !R.Karma.pure(run.scars) ? R.Karma.recital(run.scars) : null, soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });

@@ -36,7 +36,7 @@
     function act() { return soul ? soul.place() : S.duel.altar.act === 8 ? 1 : S.duel.altar.act; }      // the place: a pure route has its own, the six are fought in the altar's
     function opts() {
       var D = S.form;
-      return { who: D.who, mask: D.mask || (D.who === 'rival' ? S.rvOpts[0].mask : null), swap: !!D.swap && S.duel.phase === 1, souls: Math.min(66, (G.meta.memory && G.meta.memory.deaths) || 0), k: 0, held: S.duel.altar.stolen, flash: 0 };
+      return { who: D.who, mask: D.mask || (D.who === 'rival' ? S.rvOpts[0].mask : null), swap: !!D.swap && S.duel.phase === 1, souls: Math.min(66, (G.meta.memory && G.meta.memory.deaths) || 0), k: 0, held: S.duel.altar.stolen, flash: 0, lean: S.duel.altar.trait || null };
     }
     function read() {                          // the public state of the rules, once per change
       var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act(), e, no6;
@@ -79,9 +79,9 @@
           o.hit = w.r ? 'FELL ' + w.r : 'NO HIT'; o.c = w.r ? 21 : 8;
           if (A.six(S.duel).no === m && !w.r) { o.tag = ui('six_tag'); o.col = 8; }
           else if (w.r > 1) { o.tag = w.poise ? 'BREAKS ' + w.r : 'TAKES TWO'; o.col = 23; o.hot = true; }
-          else if (w.over === 'p') { o.tag = 'ENDS IT'; o.col = 23; o.hot = true; }
+          else if (w.over === 'p') { o.tag = 'CAN END IT'; o.col = 23; o.hot = true; }
         }
-        else if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
+        else if (w && w.over === 'p') { o.tag = w.poise ? 'CAN BREAK' : 'CAN END IT'; o.col = 23; o.hot = true; }
         else if (w && w.held) { if (!reciting) { o.tag = 'HOLDS ON'; o.col = 9; } }
         else if (w && !w.r) { o.tag = 'BLOCKED'; o.col = o.c = 8; }
         else if (a.burn === m) { o.tag = 'BURNS +' + A.TUNE.BURN; o.col = 22; }
@@ -344,6 +344,9 @@
         // why it hurt that much: one reason, the biggest
         if (res.resisted) { sfx('resist'); st.kit.ring(V.x, -30, 40, 1, 0.24, 9, 5); }
         if (res.unlearned) sfx('unlearned');
+        if ((e = has(ev, 'laid'))) word(R.Text.karma.laid(e.n), 28);
+        else if (!soul.kind() && res.caught) word(R.Text.karma.caught + res.caught, 21);
+        else if (!soul.kind() && res.fooled) word(R.Text.karma.fooled + res.fooled, 30);
         if (res.burned) { sfx('unlearned', { pitch: 1.2 }); st.kit.burst('ember', V.x, -26, 20, -Math.PI / 2, 4, 2); }
         if (res.bet && res.bet.won) sfx(res.bet.won === 'p' ? 'bet_win' : 'bet_lose');
         if (res.doubled) word(ui('double'), 22, true);
@@ -450,7 +453,7 @@
       if (AU && AU.tollCount && duel.altar.toll !== null) AU.tollCount(duel.altar.toll, 0);
       bars.p = duel.altar.poise.p / duel.altar.max.p; bars.r = 0; bars.fr = 0;
       cause = R.Run.cause7(run, duel.phase); reciting = null;
-      name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: !cause || soul.kind() ? null : cause.twice ? R.Text.forge.twice : R.Text.forge.causeOf(cause), col: cause ? R.SceneForge.LIT[cause.blow] : 10 };
+      name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: soul.kind() ? null : duel.altar.trait ? R.Text.karma.mostly[duel.altar.trait] : !cause ? null : cause.twice ? R.Text.forge.twice : R.Text.forge.causeOf(cause), col: duel.altar.trait ? R.SceneForge.LIT[duel.altar.trait] : cause ? R.SceneForge.LIT[cause.blow] : 10 };
       K.setLegal(); read();
       if (soul.kind()) { E.flash(so === 'S' ? 1 : 23, 0.12); st.setAct(act(), opts()); st.opts.k = soul.k(); P.x = P.px = 50; V.x = V.px = 130; yield so === 'S' ? 0.25 : 0.6; }
       else {
@@ -500,13 +503,13 @@
         S.hp.r = 0; S.lag.r = 0; K.hpText();
         if (soul.kind()) { yield* st.quick(soul.end(m)); G.duelOver('p'); return; }
         yield* st.quick(st.end(m));
-        yield* last(line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
+        yield* last(S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
         G.duelOver('p');
       } else {
         if (AU) AU.music(null, 1.2);
         E.buzz(200); if (S.duel.altar.six) six.close();
-        if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
-        t = soul.kind() === 'S' ? null : line('death_' + S.duel.altar.act); S.dying = 0.001;
+        if (S.duel.altar.gave) yield* soul.gave(); else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
+        t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : line('death_' + S.duel.altar.act); S.dying = 0.001;
         yield* last(t, 1.2);
         G.duelOver('r');
       }
@@ -570,7 +573,7 @@
         R.Font.draw(g, wheel.top === 'B' ? 'NO STRAIN, NO BLEED' : WORD[wheel.top] + ' HALVED', 176, y + 3, wheel.top === 'B' ? 9 : MCOL[wheel.top], RT);
         y += 14;
       }
-      if (soul.kind()) y = soul.strip(g, y);
+      if (soul.kind()) y = soul.strip(g, y); else if (A.trait(a)) y = soul.lean(g, y);
       if (a.six && sixv) {                     // six of them, each under the blow that ended it. Framed: the one that stands there
         q = sixv; g.fillStyle = hex(1); g.fillRect(0, y, 180, 14);
         for (i = 0; i < 6; i++) {
