@@ -4,7 +4,7 @@
 //   Its units are the world's, with y upwards from the floor. Every scene takes its own lines away again. A scene looks the same whoever wins it, up to its last second. A tap ends it.
 (function (R) {
   'use strict';
-  var add = R.Scenes7.add, PG = R.Art.page12, PI = Math.PI, st = null, INK = R.Pal.R7.night[4], RED = R.Pal.R7.cloth[3], RED2 = R.Pal.R7.cloth[2];
+  var add = R.Scenes7.add, PG = R.Art.page12 || { under: [], blank: [], lines: [], fill: [], pen: null, slit: null, clear: function () { }, work: function () { } }, PI = Math.PI, st = null, INK = R.Pal.R7.night[4], RED = R.Pal.R7.cloth[3], RED2 = R.Pal.R7.cloth[2];
   function on() { st = R.Page7; PG.clear(); return st.kit; }
   function sgn(v) { return v < 0 ? -1 : 1; }
   function ease(u) { return u * u * (3 - 2 * u); }
@@ -20,7 +20,7 @@
   function bare(x, w, y0, y1) { var i, a = [], h = 7; for (i = 0; y0 + i * h < y1; i++) a.push({ x: Math.round(x - w / 2 + jag(i) * 7 - 3), w: Math.round(w + jag(i + 5) * 8 - 4), y0: y0 + i * h, y1: Math.min(y1, y0 + (i + 1) * h) }); return a; }
   function* rub(x, w, y0, y1, dt, then, on) {
     var a = bare(x, w, y0, y1), n = a.length, t = 0, i = 0, k = st.kit, s; PG.work();
-    while (t < dt) { yield 0.016; t += 0.016; while (i < n && i < t / dt * n) { s = a[i]; (on || PG.blank).push(s); if (i % 2 === 0) { k.sfx('skid', 1.3, 0.3); k.spark(s.x + (i & 2 ? s.w : 0), -s.y0 - 4, 2, -PI / 2, 2, 60); } if (then) then(s.y1); i++; } s = a[Math.max(0, i - 1)]; PG.pen = { x: x + Math.sin(t * 46) * w * 0.4, y: s.y0 + 3, up: true }; }
+    while (t < dt) { yield 0.016; t += 0.016; while (i < n && i < t / dt * n) { s = a[i]; (on || PG.blank).push(s); if (i % 2 === 0) { k.sfx('step', 1.3, 0.3); k.spark(s.x + (i & 2 ? s.w : 0), -s.y0 - 4, 2, -PI / 2, 2, 60); } if (then) then(s.y1); i++; } s = a[Math.max(0, i - 1)]; PG.pen = { x: x + Math.sin(t * 46) * w * 0.4, y: s.y0 + 3, up: true }; }
     return a;
   }
   // the patch closes again from the floor up: what stands behind it is drawn anew

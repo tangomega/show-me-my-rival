@@ -798,6 +798,9 @@ function makeMonitor(store) {
               ok(coreOf(d) === coreOf(a.run.duel), () => 'mid-turn reload changed the duel: ' + coreOf(a.run.duel) + ' -> ' + coreOf(d));
               ok(commitOf(pend) === commitOf(sp), 'mid-turn reload changed the commit');
               mon.commit.reloaded = true;
+            } else if (a.run.duel.altar && a.run.duel.altar.pick && !(d.altar && d.altar.pick)) {      // closed while the Scale or the Page asked, and answered since: one of the two answers, then the turn
+              const both = [true, false].map(yes => { const o = oracle.json(J(a.run.duel)); oracle.R.Weigh7.answer(o, yes); if (!o.over) oracle.R.Combat.beginTurn(o); return coreOf(o); });
+              ok(both.indexOf(coreOf(d)) >= 0, () => 'reload at a question: neither of its answers (' + both.join(' or ') + ') got ' + coreOf(d)); mon.count.betweenTurnVerified++;
             } else {
               const o = oracle.json(J(a.run.duel));
               if (!(o.altar && (o.altar.pick || o.altar.press || o.altar.red || o.altar.knot || o.altar.echo || o.altar.heave || o.altar.shape))) oracle.R.Combat.beginTurn(o);      // a blow still held: the turn has not begun
