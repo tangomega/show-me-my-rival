@@ -249,14 +249,13 @@
   // whose duel had an older shape; it plays as resumed, with that phase's rule cards shown again.
   function* flow(resumed, rebuilt) {
     var run = G.run;
-    if (rebuilt) yield* showCards(S.form.cards);
-    else if (!resumed) yield* intro();
+    if (!resumed) yield* intro();
     else if (S.room && !S.duel.over) yield* S.room.manner();        // closed before it had said how it fights
     for (;;) {
       while (!S.duel.over) yield* turn();
       var winner = S.duel.over;
       if (winner === 'p' && run.duelN === 7 && S.duel.phase < R.Run.phaseCount(run)) {
-        yield* transform();
+        yield* S.room.next();
         continue;
       }
       yield* outro(winner);
@@ -267,7 +266,7 @@
   function introLine(noScar) {
     var m = G.meta.memory, run = G.run, n = run.duelN, t = null;
     if (S.tutorial) return (R.Text.tutorial && R.Text.tutorial.intro) || null;
-    if (n === 7) return bossTaunt('intro', 'final_duel_intro');
+    if (n === 7) return taunt('final_duel_intro');
     if (!noScar) t = R.SceneForge.introLine(run, taunt, G.crng);       // the blow it learned last, or carried in
     if (t) return t;
     if (n === 1) {
@@ -647,82 +646,6 @@
     }
   }
 
-  // One Rival line for this boss and phase, falling back to the classic category.
-  function bossTaunt(kind, fallback) {
-    var id = R.Run.bossOf(G.run).id;
-    return taunt('boss_' + id + '_' + kind) || (fallback ? taunt(fallback) : null);
-  }
-  function* showCards(ids) {
-    var rules = (R.Text && R.Text.rules) || {}, k, until;
-    for (k = 0; ids && k < ids.length; k++) {
-      if (!rules[ids[k]]) continue;
-      S.card = rules[ids[k]]; sfx('boon'); S.tapped = false;
-      until = S.clock + 2.4;
-      yield function () { return S.clock >= until || S.tapped; };
-    }
-    S.card = null; S.tapped = false;
-  }
-
-  // Duel 7: one phase of its face ends and the next begins. How it looks depends on the next phase's `change`:
-  // 'shatter' (the mask breaks), 'swap' (another mask), 'bell' (the hour turns).
-  function* transform() {
-    var run = G.run, k;
-    var next = R.Run.cfg(run, { n: 7, phase: S.duel.phase + 1 });
-    var newMusic = next.music !== S.form.music;
-    E.timeScale = 1; S.noSkip = true; S.resolving = false;
-    S.rSigil = 'gone'; S.pSigil = 'gone'; S.bub = null; S.tell = null;
-    if (R.Audio) { if (newMusic) R.Audio.music(null, 0.4); R.Audio.heartbeat(0); }
-    play(S.rv, 'stagger', 'stay'); slide(S.rv, 0, 0.3);
-    play(S.pl, 'idle', 'loop'); slide(S.pl, 0, 0.3);
-    if (next.change === 'bell') {                // the hour turns: the candles gutter and the bell counts the phase in
-      yield 0.5;
-      E.tween(S, 'gutter', 1, 0.6);
-      for (k = 1; k < next.phase; k++) { sfx('bell', { pitch: 0.62 }); E.shake(2, 0.25); E.buzz(40); yield 0.55; }
-      yield 0.3;
-    } else if (next.change === 'swap') {         // it turns away and comes back wearing another face
-      yield 0.7;
-      say('...', true);
-      yield 0.6;
-      S.bub = null;
-      E.flash(23, 0.2); E.shake(3, 0.35); sfx('phase2', { pitch: 1.25 }); E.buzz([30, 40, 60]);
-      S.fx.burst('shard', RX, L.floorY - 40, 10);
-      E.tween(S, 'gutter', 1, 0.3);
-      yield 0.45;
-    } else {                                     // the mask breaks
-      yield 0.8;
-      say('...', true);
-      yield 0.9;
-      S.bub = null;
-      play(S.rv, 'transform', 'stay');
-      var total = S.rv.def.total / 1000;
-      yield total * 0.45;
-      E.flash(23, 0.25); E.shake(4, 0.5); sfx('phase2'); E.buzz([40, 60, 120]);
-      S.fx.burst('shard', RX, L.floorY - 40, 16);
-      E.tween(S, 'gutter', 1, 0.8);
-      yield total * 0.55 + 0.5;
-    }
-    // it rises
-    R.Run.endDuel(run, G.meta, 'p', null);       // closes the phase (no bonfire: the run stays in stage 'duel')
-    var hpWas = S.duel.p.hp;
-    var duel = R.Run.nextPhase(run);
-    S.duel = duel; setForm(duel);
-    play(S.rv, 'idle', 'loop');
-    E.flash(S.phase2 ? 31 : 23, 0.3);
-    if (R.Audio && newMusic) R.Audio.music(S.form.music, 0.3);
-    E.tween(S, 'gutter', 0, 0.6);
-    S.hp.r = 0; S.lag.r = 0; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; hpText();
-    S.lowSaid.r = false;
-    if (duel.p.hp > hpWas) { S.fx.burst('heal', PX, L.floorY - 20, 8); sfx('heal'); }      // A Moment's Peace out: no breath caught
-    var steps = duel.r.hp;
-    for (k = 1; k <= steps; k++) { S.hp.r = k; S.lag.r = k; hpText(); sfx('tick', { pitch: 0.8 + k * 0.05 }); yield 0.07; }
-    mood();
-    G.save();
-    play(S.rv, 'taunt', 'once');
-    yield* sayWait(bossTaunt('p' + duel.phase, 'phase2'), 1.2);
-    yield* showCards(S.form.cards);
-    S.noSkip = false;
-  }
-
   // ------------------------------------------------------------------ input
   function btnAt(x, y) {
     if (y < L.btnY || y >= L.btnY + L.btnH) return null;
@@ -781,8 +704,9 @@
     BAR_P.ticks = d.p.maxHp; BAR_R.ticks = d.r.maxHp;
     R.UI.bar(g, 4, y + 4, 72, 7, S.hp.p / d.p.maxHp, S.lag.p / d.p.maxHp, pulse, BAR_P);
     R.UI.bar(g, 104, y + 4, 72, 7, S.hp.r / d.r.maxHp, S.lag.r / d.r.maxHp, S.phase2 ? 31 : 18, BAR_R);
-    R.Font.draw(g, S.txtP, 4, y + 13, 10);
-    R.Font.draw(g, S.txtR, 176, y + 13, 10, OPT_R);
+    var ty = S.room && S.room.hud ? y + 16 : y + 13;
+    R.Font.draw(g, S.txtP, 4, ty, 10);
+    R.Font.draw(g, S.txtR, 176, ty, 10, OPT_R);
     // duel pips
     var n = S.duelN;
     for (i = 1; i <= 7; i++) {
@@ -800,13 +724,7 @@
     g.fillStyle = hex(S.ledgerHot ? 25 : 24); g.fillRect(83, y + 23, 14, 9);
     g.fillStyle = hex(3); g.fillRect(84, y + 24, 12, 7);
     g.fillStyle = hex(12); g.fillRect(86, y + 26, 8, 1); g.fillRect(86, y + 28, 8, 1);
-    // duel 7: one pip per phase of the face, under its health bar (spent, current, still to come)
-    if (S.form && S.form.phases > 1) {
-      for (i = 0; i < S.form.phases; i++) {
-        g.fillStyle = hex(i < d.phase - 1 ? 5 : i === d.phase - 1 ? ((Math.floor(S.clock * 2) & 1) ? 19 : 18) : 17);
-        g.fillRect(110 + i * 6, y + 15, 4, 4);
-      }
-    }
+    if (S.room && S.room.hud) S.room.hud(g, y + 11);      // duel 7: posture, and the movements fought so far
     // the scars it has taken in this run, dim once spent in this fight (R.Forge); the seventh fight wears them as a wheel
     if (n < 7) R.SceneForge.drawHud(g, S.forge, d, 101, y + 24);
     // statuses
@@ -886,7 +804,7 @@
   // What a room (_trials.js) borrows from this scene.
   function kit() {
     return { S: S, L: L, say: say, sayWait: sayWait, taunt: taunt, reaction: reaction, introLine: introLine, floatText: floatText, hurt: hurt, syncHp: syncHp, hpText: hpText, setLegal: setLegal, mood: mood,
-      hintFor: hintFor, cfgOf: cfgOf, argmaxMove: argmaxMove, tutorialBeat: tutorialBeat, tutorialResult: tutorialResult, mname: mname, boonName: boonName, lane: lane };
+      hintFor: hintFor, cfgOf: cfgOf, argmaxMove: argmaxMove, tutorialBeat: tutorialBeat, tutorialResult: tutorialResult, mname: mname, boonName: boonName, lane: lane, setForm: setForm };
   }
 
   var scene = {
@@ -921,6 +839,7 @@
       };
       setForm(duel);
       if (duel.trial && R.Trials.sane(duel.trial)) S.room = R.RoomScene.create(kit());
+      else if (duel.altar) S.room = R.AltarScene.create(kit());
       for (var i = 0; i < duel.p.boons.length; i++) {
         var b = R.Boons.byId[duel.p.boons[i]];
         if (b && b.active && S.actives.length < 3) S.actives.push(b.id);
@@ -928,7 +847,7 @@
       play(S.pl, 'idle', 'loop'); play(S.rv, 'idle', 'loop');
       hpText(); setLegal();
       S.fx.ambient('ash', 5);
-      if (R.Audio) R.Audio.music(S.room ? 'room_' + S.room.id : S.form.music, 1);
+      if (R.Audio) R.Audio.music(S.room && !S.room.music ? 'room_' + S.room.id : S.form.music, 1);
       G.save();
       E.co(function* () { yield* flow(resumed, rebuilt); });
     },
@@ -1027,8 +946,10 @@
         if (!S.room) drawActor(g, S.pl);
       }
       if (S.forge.t >= 0) R.SceneForge.drawLearn(g, S.forge, L.arenaY, L.arenaH);
+      if (S.room && S.room.takes && S.room.takes()) { if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), 90, 'up', OPT_P2); return; }
       drawHud(g);
       drawButtons(g);
+      if (S.room && S.room.over) S.room.over(g);
       if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3);
       if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.card) {
@@ -1072,7 +993,7 @@
       if (m) pick(m); else S.tapped = true;
     },
     // Test hook: public information only (what a player can see on screen).
-    peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, order: S.order ? S.order.slice() : null, finish: S.finish ? (S.finish.bleed ? 'SGFB' : 'SGF') : null } : null; },
+    peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, order: S.order ? S.order.slice() : null, choosing: S.room && S.room.choosing ? S.room.choosing() : null, finish: S.finish ? (S.finish.bleed ? 'SGFB' : 'SGF') : null } : null; },
     pause: function () { if (S && G) G.save(); },
     back: function () { if (!S) return; if (S.overlay) S.overlay = 0; else openLedger(); },
     resize: function () { if (S) layout(); }       // update() does not run while paused / in hit-stop: keep the layout current
