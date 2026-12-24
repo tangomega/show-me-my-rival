@@ -17,8 +17,8 @@
   var HOT = [20, 19, 19, 18];
   var CUT = { S: 'clash_s', G: 'clash_g', F: 'clash_f', B: 'seal' };
   var MASK = 64, PUSH = 0.5;
-  var DOOR_COL = { nave: [24, 21], vespers: [29, 30], leak: [26, 28], draught: [6, 8], wake: [24, 22], moon: [16, 18] };
-  var DOOR_Y = { nave: 62, vespers: 96, leak: 96, draught: 80, wake: 96, moon: 40 };      // which part of the backdrop shows
+  var DOOR_COL = { nave: [24, 21], vespers: [29, 30], leak: [26, 28], draught: [6, 8], wake: [24, 22], moon: [16, 18], kiln: [20, 22], feast: [18, 21], stage: [19, 23] };
+  var DOOR_Y = { nave: 62, vespers: 96, leak: 96, draught: 80, wake: 96, moon: 40, kiln: 90, feast: 90, stage: 80 };      // which part of the backdrop shows
   var NOTE = { choice: '', pick: 'ITS PICK', own: 'YOURS', its: 'ITS' };
   var NOTE_COL = { choice: 7, pick: 19, own: 28, its: 19 };
 
@@ -293,14 +293,14 @@
     E.after(0.22, function () { K.sfx('step', { pitch: 0.85 }); });
   }
   // An 81 x 31 picture of a room, half size, baked once from its own backdrop.
-  var VIEWS = {};                                    // by room id: six at most, kept for the page
+  var VIEWS = {};                                    // by room id, kept for the page
   function doorView(id) { return id in VIEWS ? VIEWS[id] : (VIEWS[id] = bakeDoor(id)); }
   function bakeDoor(id) {
     var A = R.Art.ROOMS && R.Art.ROOMS[id], c, o, t;
     if (!A || typeof document === 'undefined') return null;
     try {
       c = document.createElement('canvas'); c.width = 180; c.height = 200;
-      A.bg(c.getContext('2d'), 1, { x: 0, y: 0, z: 1 }, { floorY: 160, top: 0, bottom: 200, turn: 0, flash: 0, end: 0, doors: 0, passed: 0, ring: 0, count: 0, water: 0.3, wind: 0, gust: 0, laid: 0, habit: 0, eyes: id === 'moon' ? 2 : 0, look: 0 });
+      A.bg(c.getContext('2d'), 1, { x: 0, y: 0, z: 1 }, { floorY: 160, top: 0, bottom: 200, turn: 0, flash: 0, end: 0, doors: 0, passed: 0, ring: 0, count: 0, water: 0.3, wind: 0, gust: 0, laid: 0, habit: 0, eyes: id === 'moon' ? 2 : 0, look: 0, heatP: { S: 1, G: 2, F: 3 }, heatR: { S: 3, G: 1, F: 2 }, cupP: 2, cupR: 3, toast: 0, lamp: { S: 1, G: 1, F: 0 }, act: 0 });
       o = document.createElement('canvas'); o.width = 81; o.height = 31; t = o.getContext('2d'); t.imageSmoothingEnabled = false;
       t.drawImage(c, 9, DOOR_Y[id], 162, 62, 0, 0, 81, 31);
       o.room = c;                                    // the whole room, for the way in

@@ -25,8 +25,8 @@ for (let i = 0; i < argv.length; i++) {
 // Build order is the contract in INTERFACES.md.
 const ORDER = [
   'core/rng.js', 'core/save.js',
-  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/ghost.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/arena7b.js', 'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/ui.js', 'art/fx.js',
-  'audio/audio.js', 'audio/rooms.js',
+  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/ghost.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/arena7b.js', 'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/room_kiln.js', 'art/room_feast.js', 'art/room_stage.js', 'art/ui.js', 'art/fx.js',
+  'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js',
   'ai/brain.js',
   'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js',

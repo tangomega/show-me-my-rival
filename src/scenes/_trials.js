@@ -13,9 +13,12 @@
     leak: { style: 1, tag: 'l', bounds: [-60, 240], mirror: true, glow: 0.8, wet: true },
     draught: { style: 2, tag: 'd', bounds: [-60, 240] },
     wake: { style: 3, tag: 'w', bounds: [-60, 240] },
-    moon: { style: 2, tag: 'm', bounds: [-60, 240] }
+    moon: { style: 2, tag: 'm', bounds: [-60, 240] },
+    kiln: { style: 1, tag: 'k', bounds: [-60, 240] },
+    feast: { style: 1, tag: 'f', bounds: [-60, 240] },
+    stage: { style: 2, tag: 's', bounds: [-60, 240] }
   };
-  var STRIKES = [0, 1, 2, 3, 4, 5].map(function (n) { return 'STRIKE: ' + n; }), PACES = ['', '1 PACE'], PEAL = [1, 1.189, 1.498];
+  var STRIKES = [0, 1, 2, 3, 4, 5].map(function (n) { return 'STRIKE: ' + n; }), PACES = ['', '1 PACE'];
   var DOOR = 360, NAVE0 = 78, NAVE1 = 306;     // the doors; where the pair stands at the first pace and at the last
   var C = { align: 'center', shadow: 1 }, RT = { align: 'right' }, C2 = { align: 'center' };
 
@@ -27,12 +30,13 @@
   function create(K) {
     var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run;
     var id = S.duel.trial.id, look = LOOK[id], art = (R.Art.ROOMS && R.Art.ROOMS[id]) || {}, name = TR.byId[id].name.toUpperCase();
-    var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0 };
-    var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0, pot: 0, trust: 0 };
+    var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0,
+      heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0 };
+    var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0, pot: 0, trust: 0, cupP: 0, cupR: 0, toast: 0 };
     var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY; } });
     var AR = { y: 0, h: 0 }, k = st.kit, P = st.p, V = st.r;
     var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, told = null, strip = '', stripCol = 10, t0 = 0, ended = false, turnedNow = false, row = 0, neither = false, open = 0;
-    var tab = [['WON ', 'S'], ['LOST ', 'G'], ['TIED ', 'F']], seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
+    var HAB = ['AFTER YOU LOSE, IT ', 'AFTER YOU WIN, IT ', 'AFTER A CLASH, IT '], DOES = { S: 'STRIKES', G: 'GUARDS', F: 'FEINTS' }, tab = [], seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
 
     st.setArena({ back: art.bg, front: art.fg, o: o, style: look.style, tag: look.tag, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet });
     // How this room moves: its entrance, turn, ends and its own swordplay (src/scenes/_moves_*.js)
@@ -59,12 +63,22 @@
       if (id === 'draught') { want.wind = view.wind === 'p' ? 1 : view.wind === 'r' ? -1 : 0; want.pot = view.pot; o.count = Math.min(2, view.pot >> 1); }
       if (id === 'wake') { o.laid = view.ghost; want.trust = view.trust; }
       if (id === 'moon') { want.eyes = view.eyes; open = view.eyes; }
+      if (id === 'feast') { want.cupP = view.cup.p; want.cupR = view.cup.r; want.toast = view.toast ? 1 : 0; }
+      if (id === 'stage') o.act = view.turned ? 1 : 0;
       label();
     }
     function snap() {                          // no easing: a scene that opens in the middle of a fight
       look2();
-      o.turn = view.turned ? 1 : 0; o.doors = o.turn; o.water = want.water; o.wind = want.wind; o.eyes = want.eyes; o.pot = want.pot; o.trust = want.trust; st.flipY = id === 'leak' && view.turned;
+      o.turn = view.turned ? 1 : 0; o.doors = o.turn; o.water = want.water; o.wind = want.wind; o.eyes = want.eyes; o.pot = want.pot; o.trust = want.trust; o.cupP = want.cupP; o.cupR = want.cupR; o.toast = want.toast; ease(9); st.flipY = id === 'leak' && view.turned;
       if (id === 'nave') { P.x = P.px = st.anchor - 36; V.x = V.px = st.anchor + 36; st.cam.foc = st.anchor; }
+    }
+    // Heat and lamps follow the rules, one value for each move.
+    function ease(by) {
+      for (var i = 0; i < 3; i++) {
+        var m = MOVES[i];
+        if (id === 'kiln') { o.heatP[m] = toward(o.heatP[m], view.mine[m], by); o.heatR[m] = toward(o.heatR[m], view.its[m], by); }
+        if (id === 'stage') o.lamp[m] = toward(o.lamp[m], view.lamps.indexOf(m) >= 0 ? 1 : 0, by);
+      }
     }
     // The line under the health bars: the state of the rule, in words.
     function label() {
@@ -84,16 +98,19 @@
       if (id === 'wake') {
         strip = w.sore ? ['IT FLINCHED. IT WAITS', 'IT DID NOT FEEL IT', 'IT IS SHAKING'][w.ghost] : w.trust ? 'IT TRUSTS YOU. BEAT IT: +' + (TR.TUNE.wake.bonus + TR.TUNE.wake.trust) : w.ghost === 0 ? '' : w.ghost === 1 ? 'IT DOES WHAT YOU WOULD' : 'IT DOES WHAT YOU JUST DID';
         if (w.sore) stripCol = 19; else if (w.trust) stripCol = 21;
-        tab[0][1] = w.after.W; tab[1][1] = w.after.L; tab[2][1] = w.after.C;
+        tab[0] = HAB[0] + DOES[w.after.W]; tab[1] = HAB[1] + DOES[w.after.L]; tab[2] = HAB[2] + DOES[w.after.C];
       }
       if (id === 'moon') {
         strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'IT WAITS. REPEAT ' + WORD[w.bet] + ' TO END IT' : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
           : 'BET: ' + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '? BREAK +' : '. BREAK +') + w.pay + (w.curse ? '. REPEAT -' + w.curse : '');
         if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
       }
+      if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
+      if (id === 'stage') strip = w.lamps.length === 2 ? (w.turned ? 'ONE MORE KILLS IT' : 'ONE MORE ENDS THE ACT') : (w.turned ? 'ACT TWO' : 'ACT ONE') + '. LIGHT ALL THREE';
+      if (id === 'stage' && w.lamps.length === 2) stripCol = 21;
     }
     function heat() {
-      var d = S.duel, x = 0.4 + (view.turned ? 0.2 : 0) + d.tension * 0.08 + (d.p.hp * 3 <= d.p.maxHp ? 0.15 : 0) + (view.flurry || view.gust || view.run > 1 ? 0.15 : 0) + (id === 'moon' ? view.eyes * 0.08 : 0);
+      var d = S.duel, x = 0.4 + (view.turned ? 0.2 : 0) + d.tension * 0.08 + (d.p.hp * 3 <= d.p.maxHp ? 0.15 : 0) + (view.flurry || view.gust || view.run > 1 || view.toast || (view.lamps && view.lamps.length > 1) ? 0.15 : 0) + (id === 'moon' ? view.eyes * 0.08 : 0);
       if (R.Audio && R.Audio.intensity) R.Audio.intensity(Math.min(1, x));
     }
 
@@ -244,9 +261,9 @@
       var r = rs[rs.length - 1], lost = 0, i, hit;
       if (S.cool > 0) return null;
       for (i = 0; i < rs.length; i++) if (rs[i].winner === 'r') lost++;
-      hit = id === 'nave' ? r.undone > 0 || (r.push < 0 && !was.run) : id === 'vespers' ? r.beat !== undefined && lost >= 2 : id === 'draught' ? r.winner === 'r' && r.pot > 1
+      hit = id === 'nave' ? r.undone > 0 || (r.push < 0 && !was.run) : id === 'vespers' ? r.beat !== undefined && lost >= 2 : id === 'draught' ? r.winner === 'r' && r.pot > 1 : id === 'kiln' ? r.winner === 'r' && r.heat > 1 : id === 'feast' ? r.drank > 1 && r.winner === 'r' : id === 'stage' ? r.dark > 0
         : id === 'moon' ? r.winner === 'r' && was.eyes >= 2 && r.pm === was.bet : id === 'wake' ? r.winner === 'r' && told && told.habit && r.rm !== told.habit : r.winner === 'r' && !!told && !!told.mirror;
-      if (!hit || !G.crng.chance(id === 'vespers' || id === 'moon' ? 0.9 : 0.35)) return null;
+      if (!hit || !G.crng.chance(id === 'vespers' || id === 'moon' || id === 'feast' ? 0.9 : 0.35)) return null;
       S.cool = 2;
       return say('beat');
     }
@@ -268,6 +285,11 @@
       else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR ITS FIRST TWO' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
       else if (e.t === 'dmg' && e.by === 'breath') { K.hurt('p', e.n); num('p', '-' + e.n + ' BREATH', 28); sfx('plash', { pitch: 0.7 }); }
       else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
+      else if (e.t === 'pour') { sfx('plash', { pitch: 1.5, vol: 0.5 }); }
+      else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); }
+      else if (e.t === 'drink') { if (e.n) word((e.side === 'p' ? 'YOU DRINK ' : 'IT DRINKS ') + e.n, e.side === 'p' ? 19 : 21, e.n > 2); }
+      else if (e.t === 'lamp') { word(e.n > 2 ? 'ALL THREE LIT' : WORD[e.move] + ' IS LIT', 21, e.n > 2); sfx('candle_out', { pitch: 1.5 + e.n * 0.2 }); }
+      else if (e.t === 'dark') { word(e.n > 1 ? 'THE LAMPS GO OUT' : 'A LAMP GOES OUT', 19); sfx('candle_out'); }
       else if (e.t === 'saved') { num(e.side, 'NOT YET', 23, false, 16); E.flash(23, 0.2); sfx('bell'); }
     }
 
@@ -281,12 +303,12 @@
       shown = null; want.habit = 0; named = 0; hush(); neither = id === 'leak' && sealed.truth === null;
       for (i = 0; i < n; i++) {
         r = rs[i]; S.rSigil = 'open'; S.pSigil = 'open'; S.shownP = r.pm; S.shownR = r.rm; S.beat = n > 1 || r.beat !== undefined ? i : -1;
-        if (r.beat !== undefined) { sfx('big_bell', { pitch: PEAL[i], vol: 0.6 }); E.tween(o, 'ring', i & 1 ? 0.4 : 1, 0.2); }
         var rose = has(r.events, 'rise'), last = i === n - 1;
         yield* st.exchange(out && last ? noEnd(r) : r, {
           pm: r.pm, rm: r.rm, beat: r.beat !== undefined ? i : null, last: last, next: last ? null : rs[i + 1].pm,
-          heavy: r.tensionBefore >= 2 || (r.beat === 2) || r.pot > 1 || r.paid > 1 || r.push > 2 || r.undone > 1 || !!r.trusted, fatal: !!rose,
+          heavy: r.tensionBefore >= 2 || (r.beat === 2) || r.pot > 1 || r.paid > 1 || r.push > 2 || r.undone > 1 || !!r.trusted || r.heat > 2 || r.drank > 1 || r.lamp > 2, fatal: !!rose,
           push: r.push || 0, charge: r.winner === 'p' && r.pm === 'S' ? r.charge || 0 : 0, undone: r.undone || 0, tide: id === 'leak' ? r.tensionBefore : 0, pot: r.pot || 0, trusted: !!r.trusted, broke: !!r.broke,
+          heat: r.heat || 0, toast: !!r.toast, drank: r.drank || 0, swapped: !!r.swapped, lamp: r.lamp || 0, act: r.act || 0, dark: r.dark || 0,
           hit: hitter(r, was)
         });
         if (id === 'leak') V.mclip = null;
@@ -323,6 +345,7 @@
         if (id === 'wake' && w === 'p' && r.rm && told && told.habit === r.rm) num('r', r.trusted ? 'IT TRUSTED YOU' : 'HABIT READ', 21, false, 20);
         if (id === 'nave' && r.push) { sfx('shove'); if (r.undone) word('CHARGE BROKEN', 19); else if (w === 'p') word(PACES[r.push] || r.push + ' PACES', 21, r.push > 2); }
         if (id === 'nave' && r.banked) word('GROUND BANKED', 25);
+        if (id === 'kiln' && r.heat > 1) word(r.heat > 2 ? 'WHITE HOT' : 'RED HOT', w === 'p' ? 21 : 19, r.heat > 2);
         if (id === 'moon' && w === 'r' && r.pm === was.bet && was.eyes >= 2) word('IT KNEW', 19);
         if (S.duel.tension === 0 && r.tensionBefore > 0) S.pipPop = 0.3;
       };
@@ -367,8 +390,8 @@
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake')) { V.hidden = true; st.cam.hold = P.x; }
         yield 0.2; k.play(P, 'victory');
-        hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && open > 0 ? 'WHILE IT WATCHED' : WAY[t.way] || '', sig ? 21 : 9, false);
-        yield* K.sayWait(say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : 'plain'), 0.25);
+        hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', sig ? 21 : 9, false);
+        yield* K.sayWait(say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
         yield* R.SceneForge.learned(S);          // the blow that ended it is the blow it learns
         G.duelOver('p');
       } else {
@@ -379,7 +402,7 @@
         G.duelOver('r');
       }
     };
-    var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'KNOWN BY HEART', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN' };
+    var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'KNOWN BY HEART', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN', white: 'WHITE HOT', ash: 'GONE COLD', toast: 'TO YOUR HEALTH', hunger: 'STILL HUNGRY', curtain: 'CURTAIN', walkout: 'WALKED OUT' };
 
     // ---------------------------------------------------------------- input
     // The bell: two taps place the first two, the third is what is left. Tapping a placed move takes it back.
@@ -415,6 +438,7 @@
       o.trust = toward(o.trust, want.trust, dt * 3);
       o.habit = toward(o.habit, want.habit, dt * 3);
       o.eyes = toward(o.eyes, want.eyes, dt * 5);
+      o.cupP = toward(o.cupP, want.cupP, dt * 7); o.cupR = toward(o.cupR, want.cupR, dt * 7); o.toast = toward(o.toast, want.toast, dt * 3); ease(dt * 4);
       o.look = toward(o.look, P.x < 60 ? -1 : P.x > 120 ? 1 : 0, dt * 1.5);
       st.update(hold ? dt * st.BREATH : dt);
       if (gh) gh.update(dt);
@@ -426,6 +450,10 @@
       R.Font.draw(g, text, x, y, col, C2);
     }
     function pip(g, x, y, on, col) { g.fillStyle = hex(1); g.fillRect(x - 1, y - 1, 6, 6); g.fillStyle = hex(on ? col : 5); g.fillRect(x, y, 4, 4); }
+    function iron(g, x, y, m, h, on) {
+      R.Font.draw(g, m, x, y + 2, h > 2 ? (on ? 23 : 22) : h ? 10 : 7);
+      for (var i = 0; i < 3; i++) { g.fillStyle = hex(i < h ? (h > 2 ? 22 : i ? 20 : 19) : 5); g.fillRect(x + 7 + i * 3, y + 3 + (2 - i), 2, 4 + i); }
+    }
     function drawStrip(g) {
       var y = L.arenaY, i, n, w, x, c, on = Math.floor(S.clock * 3) & 1;
       if (ended) return;
@@ -442,11 +470,21 @@
       }
       if (id === 'wake') for (i = 0; i < 3; i++) pip(g, 5 + i * 7, y + 4, i >= view.ghost || view.laid[i], i < view.ghost ? 21 : i === view.ghost && on ? 10 : 9);
       if (id === 'wake' && view.ghost === 0 && !view.sore && !view.trust) {
-        x = 32; R.Font.draw(g, 'IF IT ', x, y + 2, 8); x += R.Font.width('IF IT ');
-        for (i = 0; i < 3; i++) { R.Font.draw(g, tab[i][0], x, y + 2, 8); x += R.Font.width(tab[i][0]); R.Font.draw(g, tab[i][1], x, y + 2, MCOL[tab[i][1]]); x += 11; }
+        R.Font.draw(g, tab[Math.floor(S.clock / 2.4) % 3], 101, y + 2, 10, C2);          // its habits, one after the other
         return;
       }
       if (S.beat >= 0) { R.Font.draw(g, BLOW[S.beat], 90, y + 2, 21, C2); return; }
+      if (id === 'kiln') {                     // both racks of irons: S, G and F, each with its heat
+        R.Font.draw(g, 'YOU', 5, y + 2, 9); R.Font.draw(g, 'IT', 175, y + 2, 9, RT);
+        for (i = 0; i < 3; i++) { iron(g, 27 + i * 20, y, MOVES[i], view.mine[MOVES[i]], on); iron(g, 104 + i * 20, y, MOVES[i], view.its[MOVES[i]], on); }
+        return;
+      }
+      if (id === 'feast') {                    // both cups, and where a toast is called
+        n = view.cup.p + view.cup.r; R.Font.draw(g, 'YOUR CUP ' + view.cup.p, 5, y + 2, view.cup.p > 2 ? 19 : 10); R.Font.draw(g, 'ITS CUP ' + view.cup.r, 175, y + 2, view.cup.r > 2 ? 21 : 10, RT);
+        if (view.toast) R.Font.draw(g, strip, 90, y + 2, on ? 22 : 21, C2); else for (i = 0; i < view.brim; i++) pip(g, 73 + i * 7, y + 4, i < n, 19);
+        return;
+      }
+      if (id === 'stage') for (i = 0; i < 3; i++) { c = view.lamps.indexOf(MOVES[i]) >= 0; g.fillStyle = hex(c ? 22 : 5); g.fillRect(4 + i * 10, y + 1, 9, 9); R.Font.draw(g, MOVES[i], 9 + i * 10, y + 2, c ? 1 : 9, C2); }
       if (id === 'vespers') for (i = 0; i < view.every; i++) pip(g, 5 + i * 7, y + 4, i <= view.count, i === view.every - 1 ? 19 : 21);
       if (id === 'leak') for (i = 0; i < 3; i++) pip(g, 5 + i * 7, y + 4, i < view.tide, i === 2 ? 23 : 28);
       if (id === 'draught') for (i = 0; i < TR.TUNE.draught.cap; i++) { g.fillStyle = hex(i < view.pot ? (view.wind === 'r' ? 19 : 21) : 5); g.fillRect(5 + i * 4, y + 8 - i, 3, 1 + i); }     // it swells

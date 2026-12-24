@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL — the six rooms (R.Trials): the rules of duels 1 to 6. Design and contract: ROOMS.md.
+// SHOW ME MY RIVAL — the rooms (R.Trials): the rules of duels 1 to 6. Design and contract: ROOMS.md.
 // Pure (no DOM, no Date, no Math.random). All state is duel.trial (plain JSON); a duel without it is untouched.
 //
 // Fairness: everything the Rival chooses is chosen in seal(), before the player's buttons light. view() is what may be
@@ -31,7 +31,13 @@
     wake: { hp: 0.86, ghosts: 3, obey: [0.46, 0.62], trap: [0.55, 0.72], sly: [0.8, 0.8, 0.3], stubborn: 0.62, bonus: 1, trust: 2, doubt: 0.06, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
-    moon: { hp: 1.4, k: [0, 0.12, 0.3, 0.58], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.15, 0.6], value: 0.4, nerve: 0.5, stall: 2 }
+    moon: { hp: 1.4, k: [0, 0.24, 0.42, 0.62], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.15, 0.6], value: 0.4, nerve: 0.5, stall: 2 },
+    // heat: what a win deals for the heat of the move, yours and its. rest: how much a move you leave alone heats up.
+    kiln: { hp: 1.45, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
+    // pour: what a win adds to the loser's cup. quick: how much less it deals at once. brim: both cups together, from which a toast is called.
+    feast: { hp: 1.5, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
+    // act: health its first act leaves it at most, as a share. value: what one lamp is worth to it.
+    stage: { hp: 1.4, value: 0.8, solo: 1, nerve: 0.55 }
   };
   // =====================================================================================
 
@@ -42,7 +48,10 @@
     { id: 'leak', name: 'The Leak', line: 'Body or water: one shows the truth. A clash costs you 1 and lifts the tide. The next hit, yours or its, deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
     { id: 'draught', name: 'Draught', line: 'Win to take the wind. It grows each turn. A Strike spends all of it as damage. Guard and Feint hold it. Lose, and it is theirs.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
     { id: 'wake', name: 'The Wake', line: 'Three of you lie here. Each shows its habit. Beat the habit for 1 more. Match it first and it trusts you: then 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
-    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] }
+    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] },
+    { id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
+    { id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
+    { id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. Now a loss puts out every lamp.', ways: ['curtain', 'walkout'] }
   ];
   var byId = {}, IDS = [];
   LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -63,7 +72,7 @@
     if (!byId[id]) return null;
     var t = { id: id, turned: false, way: null, hp: hp, full: hp }, ask;
     if (id === 'nave') { t.d = t.d0 = Math.max(4, Math.round(hp * TUNE.nave.paces)); t.max = t.d0 + TUNE.nave.behind; t.bank = t.d; t.run = 0; }        // bank: where a lost charge puts you back; run: Strikes in the charge
-    if (id === 'vespers') { t.count = 0; t.beat = -1; t.ear = 0; t.held = false; }        // ear: quiet turns won since the last bell; held: it turned under the bell, and stands until the next one
+    if (id === 'vespers') { t.count = 0; t.beat = -1; t.ear = 0; }        // ear: quiet turns won since the last bell
     if (id === 'leak') { t.last = null; t.stirred = false; }
     if (id === 'draught') { t.wind = null; t.pot = 0; t.urge = Math.abs(Math.floor(seed || 0)) % TUNE.draught.urge.length; t.wary = { p: 0, r: 0 }; }   // wary: its urge failed last time, while p or r held the wind
     if (id === 'wake') {
@@ -73,19 +82,31 @@
       if (t.after.W === t.after.L && t.after.L === t.after.C) t.after = { W: 'S', L: 'G', C: 'F' };   // three times the same is no habit to read
     }
     if (id === 'moon') { t.eyes = 0; t.bet = null; t.wary = 0; t.seen = false; t.wait = 0; t.off = false; }      // off: you cannot make the move it bets on, so there is no bet
+    if (id === 'kiln') { t.p = warm(); t.r = warm(); }                      // the heat of each move, on both sides
+    if (id === 'feast') t.cup = { p: 0, r: 0 };
+    if (id === 'stage') t.lamps = [];                                        // the moves you have won with in this act, in order
     return t;
   }
+
+  function warm() { var h = TUNE.kiln.start; return { S: h, G: h, F: h }; }
 
   // A stored trial this build can play?
   function sane(t) {
     if (!t || typeof t !== 'object' || !byId[t.id] || !(t.full > 0)) return false;
     if (t.id === 'nave') return t.d >= 0 && t.d0 > 0 && t.bank >= 0 && t.run >= 0;
-    if (t.id === 'vespers') return t.count >= 0 && typeof t.ear === 'number' && typeof t.held === 'boolean';
+    if (t.id === 'vespers') return t.count >= 0 && typeof t.ear === 'number';
     if (t.id === 'draught') return t.pot >= 0 && TUNE.draught.urge[t.urge] > 0 && !!t.wary && typeof t.wary === 'object';
     if (t.id === 'wake') return t.known >= 0 && t.trust >= 0 && Array.isArray(t.laid) && t.ghost >= 0 && t.ghost < TUNE.wake.ghosts && !!t.after;
     if (t.id === 'moon') return t.eyes >= 0 && t.eyes <= 3 && t.wait >= 0;
+    if (t.id === 'kiln') return hot(t.p) && hot(t.r);
+    if (t.id === 'feast') return !!t.cup && t.cup.p >= 0 && t.cup.r >= 0;
+    if (t.id === 'stage') return Array.isArray(t.lamps) && t.lamps.length < 3 && t.lamps.every(isMove);
     return true;
   }
+
+  function hot(h) { return !!h && MOVES.every(function (m) { return h[m] >= 0 && h[m] <= TUNE.kiln.top; }); }
+  // The cups are full enough: whoever loses this exchange drinks theirs (public).
+  function toastDue(duel) { var t = duel.trial; return !!t && t.id === 'feast' && t.cup.p + t.cup.r >= TUNE.feast.brim; }
 
   function every(t) { var T = TUNE[t.id]; return t.turned ? T.turned : T.every; }
   function flurryDue(duel) { var t = duel.trial; return !!t && t.id === 'vespers' && t.count >= every(t) - 1; }
@@ -178,6 +199,7 @@
       s.tell = null;
       return s;
     }
+    if (t.id === 'kiln' || t.id === 'stage' || t.id === 'feast') q.exploit *= TUNE[t.id].nerve;      // what lies on the table already tells both of you a lot
     return brain.commit(q);
   }
   // Chance that whichever told the truth last time tells it again.
@@ -237,7 +259,6 @@
     var out = [], i, r;
     for (i = 0; i < 3 && !duel.over; i++) {
       duel.trial.beat = i;
-      if (!i) duel.trial.held = false;
       r = R.Combat.resolve(duel, order[i], sealed.flurry[i], { unchecked: true });
       r.beat = i;
       out.push(r);
@@ -254,6 +275,14 @@
   // Damage added to a decisive exchange (after boons and tension). w: the winner's side. T: tension spent.
   function bonus(duel, w, wm, lm, T) {
     var t = duel.trial, n = 0, pm = w === 'p' ? wm : lm, bet, M, won;
+    t.sig = false; t.own = false;                  // own: this very blow is the room's own way to kill, so nothing keeps it standing
+    if (t.id === 'kiln') { n = TUNE.kiln.pay[w][t[w][wm]]; t.own = w === 'p' && t.p[wm] >= TUNE.kiln.top; }
+    if (t.id === 'feast') { n = toastDue(duel) ? t.cup[w === 'p' ? 'r' : 'p'] : -TUNE.feast.quick; t.own = w === 'p' && toastDue(duel) && t.cup.r >= TUNE.feast.deep; }
+    if (t.id === 'stage' && w === 'r') n = t.lamps.length > 1 ? TUNE.stage.solo : 0;
+    if (t.id === 'leak') t.own = w === 'p' && T >= TUNE.leak.deep;
+    if (t.id === 'vespers') t.own = w === 'p' && t.beat >= 0;
+    if (t.id === 'draught') t.own = w === 'p' && t.wind === 'p' && wm === 'S' && t.pot >= TUNE.draught.big;
+    if (t.id === 'moon') t.own = w === 'p' && !!betOf(t) && wm !== betOf(t) && t.eyes >= 2;
     if (t.id === 'nave') n = w === 'p' ? TUNE.nave.cut[wm] + (wm !== 'S' && t.run ? TUNE.nave.cash : 0) : Math.min(TUNE.nave.hurt, t.run);
     if (t.id === 'leak') n = TUNE.leak.tide * T;
     if (t.id === 'vespers' && t.beat >= 0) {
@@ -271,11 +300,12 @@
     return n;
   }
 
-  // The Rival is at 0: does it stay up? No fight ends before its room has turned; in the wake the next ghost rises.
+  // The Rival is at 0: does it stay up? A plain blow cannot end a fight before its room has turned; the room's own way can.
+  // In the wake the next ghost rises.
   // Called by the lethal step. The counters stay: they are once per duel.
   function rise(duel, ev) {
     var t = duel.trial;
-    if (t.id !== 'wake' && (!t.turned || t.held)) {
+    if (t.id !== 'wake' && !t.turned && !t.own && !t.sig) {
       duel.r.hp = 1; duel.r.status.bleed = 0; t.fresh = true;
       ev.push({ t: 'hold', side: 'r' });
       return true;
@@ -298,6 +328,7 @@
     var t = duel.trial, ev = res.events, w = res.winner, T, n, sig = false, held;
     if (t.id === 'nave') {
       T = TUNE.nave;
+      if (t.run > 1) t.used = true;
       if (w === 'p') {
         n = (res.pm === 'S' ? T.drive[Math.min(T.drive.length - 1, t.run)] : 0) + (t.turned ? T.turned : 0);
         n = Math.min(n, t.d - (t.turned ? 0 : 1));                         // the doors are shut until it turns
@@ -317,6 +348,7 @@
     }
     if (t.id === 'vespers') { sig = t.beat >= 0; if (t.beat < 0) { t.count++; if (w === 'p' && t.ear < 2) { t.ear++; ev.push({ t: 'heard', n: t.ear }); } } }
     if (t.id === 'leak') {
+      if (res.clash) t.used = true;
       sig = res.tensionBefore >= TUNE.leak.deep;
       t.stirred = res.clash;
       if (res.clash && !res.rupture && duel.p.hp > 1) {
@@ -329,7 +361,7 @@
     if (t.id === 'draught') {
       T = TUNE.draught; held = t.wind; n = t.pot; res.pot = 0;
       if (held && n >= T.big) t.wary[held] = !t.wary[held] && w === 'p' && res.rm === (held === 'r' ? 'S' : 'G') ? 1 : 0;
-      if (w && held === w && (w === 'p' ? res.pm : res.rm) === 'S') { res.pot = n; t.pot = 0; }
+      if (w && held === w && (w === 'p' ? res.pm : res.rm) === 'S') { res.pot = n; t.pot = 0; if (w === 'p' && n > 1) t.used = true; }
       else t.pot = Math.min(T.cap, n + (t.turned ? T.turned : T.grow));
       sig = w === 'p' && res.pot >= T.big;
       if (w && held !== w) { t.wind = w; res.took = true; ev.push({ t: 'wind', side: w }); }
@@ -337,6 +369,7 @@
     if (t.id === 'wake') {
       n = w === 'p' && !!t.live && res.rm === t.live;
       sig = !t.fresh && t.known + (n ? 1 : 0) >= TUNE.wake.need;
+      if (n) t.used = true;
       if (t.live && res.rm !== t.live) res.broke = true;
       if (!t.fresh) {
         t.sore = n ? 1 : 0;
@@ -354,23 +387,49 @@
         if (held && w === 'p' && TUNE.moon.pay[n] > 0) { sig = n >= 2; res.paid = TUNE.moon.pay[n]; if (sig) t.wary = res.rm === held ? 0 : 1; ev.push({ t: 'betrayed', n: res.paid }); }
         t.eyes = t.turned ? 1 : 0; t.bet = res.pm;
       }
-      if (t.eyes > 0) t.seen = true;
+      if (t.eyes > 0) t.seen = t.used = true;
       if (t.eyes !== n) ev.push({ t: 'eyes', n: t.eyes, from: n });
       t.off = !has(R.Combat.legal(duel, 'p'), t.bet);
     }
-    t.fresh = false;
+    if (t.id === 'kiln') {
+      T = TUNE.kiln;
+      res.heat = w ? t[w][w === 'p' ? res.pm : res.rm] : 0;
+      sig = w === 'p' && res.heat >= T.top;
+      if (sig) t.used = true;
+      cool(t.p, res.pm, t.turned ? T.turned : T.rest); cool(t.r, res.rm, t.turned ? T.turned : T.rest);
+    }
+    if (t.id === 'feast') {
+      T = TUNE.feast; res.toast = held = t.cup.p + t.cup.r >= T.brim;          // read before anything is poured
+      if (!w) { n = t.cup.p; t.cup.p = t.cup.r; t.cup.r = n; if (n !== t.cup.p) { res.swapped = true; t.used = true; ev.push({ t: 'swap' }); } }
+      else if (held) { n = w === 'p' ? 'r' : 'p'; res.drank = t.cup[n]; t.cup[n] = 0; sig = w === 'p' && res.drank >= T.deep; if (sig) t.used = true; ev.push({ t: 'drink', side: n, n: res.drank }); }
+      else { n = w === 'p' ? 'r' : 'p'; t.cup[n] = Math.min(T.cap, t.cup[n] + T.pour); ev.push({ t: 'pour', side: n, n: T.pour }); }
+      if (t.turned) { t.cup.p = Math.min(T.cap, t.cup.p + T.turned); t.cup.r = Math.min(T.cap, t.cup.r + T.turned); }
+    }
+    if (t.id === 'stage') {
+      if (w === 'p' && !has(t.lamps, res.pm)) {
+        t.lamps.push(res.pm); res.lamp = t.lamps.length; ev.push({ t: 'lamp', move: res.pm, n: res.lamp });
+        if (res.lamp === 3) {
+          t.lamps = []; res.act = t.turned ? 2 : 1; t.used = true;
+          if (t.turned) { sig = true; if (!duel.over) { duel.over = 'p'; ev.push({ t: 'ringout' }); } }
+          else if (!t.lesson) t.cue = true;                                       // the act is over: the room turns
+        }
+      } else if (w === 'r' && t.lamps.length) { res.dark = t.turned ? t.lamps.length : 1; t.lamps = t.turned ? [] : t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
+    }
+    t.fresh = false; t.own = false;
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way
     settle(duel, ev, sig);
   }
+  // The move just made is quenched; the two left alone heat up.
+  function cool(h, m, n) { MOVES.forEach(function (x) { h[x] = x === m ? 0 : Math.min(TUNE.kiln.top, h[x] + n); }); }
   // The turning point and the way the fight was won.
   function settle(duel, ev, sig) {
     var t = duel.trial;
     if (duel.over === 'p') { t.way = byId[t.id].ways[sig ? 0 : 1]; return; }
     if (duel.over || t.turned || t.id === 'wake' || t.lesson) return;
-    if (duel.r.hp * 2 <= duel.r.maxHp || (t.id === 'nave' && t.d * 2 <= t.d0)) {
+    if (duel.r.hp * 2 <= duel.r.maxHp || (t.id === 'nave' && t.d * 2 <= t.d0) || t.cue) {
       if (t.id === 'moon' && !t.seen && t.wait++ < TUNE.moon.stall) return;       // it stands and waits to be looked at
       t.turned = true;
-      if (t.beat >= 0) t.held = true;
+      delete t.cue;
       if (t.id === 'moon' && t.eyes < 1) t.eyes = 1;
       if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
       ev.push({ t: 'turned', id: t.id });
@@ -395,9 +454,13 @@
     if (t.id === 'nave') return TUNE.nave.value * (t.d - a.d);
     if (t.id === 'draught') return windWorth(t) - windWorth(a);
     if (t.id === 'moon') return TUNE.moon.value * (a.eyes - t.eyes);
+    if (t.id === 'kiln') return TUNE.kiln.value * (sum(t.r) - sum(a.r) - sum(t.p) + sum(a.p));
+    if (t.id === 'feast') return TUNE.feast.value * (t.cup.p - a.cup.p - t.cup.r + a.cup.r);
+    if (t.id === 'stage') return t.turned === a.turned ? TUNE.stage.value * (a.lamps.length - t.lamps.length) : -2;
     return 0;
   }
 
+  function sum(h) { return h.S + h.G + h.F; }
   function windWorth(t) { return t.wind ? (t.wind === 'r' ? 1 : -1) * (0.5 + TUNE.draught.value * t.pot) : 0; }
 
   // Tell the room what was sealed, right before the resolve (scene and sim). Nothing before the pick may call it.
@@ -415,11 +478,15 @@
     v = { id: t.id, turned: t.turned, flurry: flurryDue(duel), gust: bigWind(duel) };
     if (t.id === 'nave') { v.d = t.d; v.d0 = t.d0; v.max = t.max; v.bank = t.bank; v.run = t.run; v.next = TUNE.nave.drive[Math.min(TUNE.nave.drive.length - 1, t.run)] + (t.turned ? TUNE.nave.turned : 0); }
     if (t.count !== undefined) { v.count = t.count; v.every = every(t); }
-    if (t.id === 'vespers') { v.ear = t.ear; v.held = t.held; }
+    if (t.id === 'vespers') { v.ear = t.ear; }
     if (t.id === 'draught') { v.wind = t.wind; v.pot = t.pot; v.urge = t.urge; v.want = urge(duel); }
     if (t.id === 'leak') { v.last = t.last; v.stirred = t.stirred; v.tide = duel.tension; }
     if (t.id === 'wake') { v.ghost = t.ghost; v.after = t.after; v.known = t.known; v.laid = t.laid; v.sore = t.sore; v.trust = t.trust; }
     if (t.id === 'moon') { v.eyes = t.eyes; v.bet = betOf(t); v.last = t.bet; v.wary = t.wary; v.waits = t.wait > 0 && !t.turned; v.pay = v.bet ? TUNE.moon.pay[t.eyes] : 0; v.curse = v.bet ? TUNE.moon.curse[t.eyes] : 0; }
+    if (t.id === 'kiln') { v.mine = t.p; v.its = t.r; v.top = TUNE.kiln.top; }
+    if (t.id === 'feast') { v.cup = t.cup; v.toast = toastDue(duel); v.brim = TUNE.feast.brim; }
+    if (t.id === 'stage') v.lamps = t.lamps;
+    v.used = !!t.used;
     return v;
   }
 
@@ -438,7 +505,7 @@
   R.Trials = {
     IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
     hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, keepOf: keepOf,
-    flurryDue: flurryDue, bigWind: bigWind, urge: urge, lesson: lesson, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+    flurryDue: flurryDue, bigWind: bigWind, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
     bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
   };
 

@@ -33,7 +33,10 @@
     leak: { drowned: "Drowned at high water", shallow: "Cut down in the shallows" },
     draught: { gust: "Killed on the gust", calm: "Killed in the calm" },
     wake: { habit: "Caught in its own habit", force: "Beaten by force" },
-    moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" }
+    moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" },
+    kiln: { white: "Killed white-hot", ash: "Killed before it glowed" },
+    feast: { toast: "Killed by its own cup", hunger: "Killed at the table" },
+    stage: { curtain: "Killed by the curtain", walkout: "Killed in the middle of the act" }
   };
   // What to try: shown after a run, about something this record has never held.
   var TRY = {
@@ -42,7 +45,10 @@
     leak: { drowned: "You have never held me under in the Leak.", shallow: "I have never died in shallow water. Embarrassing." },
     draught: { gust: "I have never died on the gust. Nobody waits for it.", calm: "I have never died in still air." },
     wake: { habit: "My ghosts have habits. You have never used one to finish.", force: "You have never just hit the ghosts until they stopped." },
-    moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." }
+    moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." },
+    kiln: { white: "You have never waited for white in the Kiln.", ash: "I have never died cold in the Kiln." },
+    feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
+    stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
   };
   // n: how many scars of this blow it holds now. six: this was the last one it takes.
   function learn(blow, n, six) {

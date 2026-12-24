@@ -8269,6 +8269,33 @@ R.Art.ROOMS.draught = { bg: draughtBg, fg: draughtFg };
 R.Art.ROOMS.wake = { bg: wakeBg, fg: wakeFg };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- art/room_kiln.js ----
+(function (R) {
+'use strict';
+var P = R.Pal.hex;
+function bg(g, t, cam, o) { g.fillStyle = P[3]; g.fillRect(0, o.top, 180, o.floorY - o.top); g.fillStyle = P[5]; g.fillRect(0, o.floorY, 180, o.bottom - o.floorY); }
+R.Art.ROOMS = R.Art.ROOMS || {};
+R.Art.ROOMS.kiln = { bg: bg, fg: function () {} };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/room_feast.js ----
+(function (R) {
+'use strict';
+var P = R.Pal.hex;
+function bg(g, t, cam, o) { g.fillStyle = P[3]; g.fillRect(0, o.top, 180, o.floorY - o.top); g.fillStyle = P[5]; g.fillRect(0, o.floorY, 180, o.bottom - o.floorY); }
+R.Art.ROOMS = R.Art.ROOMS || {};
+R.Art.ROOMS.feast = { bg: bg, fg: function () {} };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/room_stage.js ----
+(function (R) {
+'use strict';
+var P = R.Pal.hex;
+function bg(g, t, cam, o) { g.fillStyle = P[3]; g.fillRect(0, o.top, 180, o.floorY - o.top); g.fillStyle = P[5]; g.fillRect(0, o.floorY, 180, o.bottom - o.floorY); }
+R.Art.ROOMS = R.Art.ROOMS || {};
+R.Art.ROOMS.stage = { bg: bg, fg: function () {} };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- art/ui.js ----
 (function (R) {
 'use strict';
@@ -10619,6 +10646,15 @@ noise(v, t + 0.04, 0.26, 0.9, { ft: 'bandpass', f: 900 * p, f1: 350 * p, q: 1.2,
 });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- audio/rooms2.js ----
+(function (R) {
+'use strict';
+var K = R.Audio && R.Audio._kit;
+if (!K) return;
+var CUES = K.CUES;
+CUES.room_kiln = CUES.room_nave; CUES.room_feast = CUES.room_vespers; CUES.room_stage = CUES.room_wake;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- text/strings.js ----
 (function (R) {
 'use strict';
@@ -12511,7 +12547,10 @@ vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
 leak: { drowned: "Drowned at high water", shallow: "Cut down in the shallows" },
 draught: { gust: "Killed on the gust", calm: "Killed in the calm" },
 wake: { habit: "Caught in its own habit", force: "Beaten by force" },
-moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" }
+moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" },
+kiln: { white: "Killed white-hot", ash: "Killed before it glowed" },
+feast: { toast: "Killed by its own cup", hunger: "Killed at the table" },
+stage: { curtain: "Killed by the curtain", walkout: "Killed in the middle of the act" }
 };
 var TRY = {
 nave: { doors: "Nobody has driven me out of the Nave's doors yet.", blood: "I have never bled out on the Nave's floor." },
@@ -12519,7 +12558,10 @@ vespers: { bell: "I have never died on the bell. It would be fitting.", silence:
 leak: { drowned: "You have never held me under in the Leak.", shallow: "I have never died in shallow water. Embarrassing." },
 draught: { gust: "I have never died on the gust. Nobody waits for it.", calm: "I have never died in still air." },
 wake: { habit: "My ghosts have habits. You have never used one to finish.", force: "You have never just hit the ghosts until they stopped." },
-moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." }
+moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." },
+kiln: { white: "You have never waited for white in the Kiln.", ash: "I have never died cold in the Kiln." },
+feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
+stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
 };
 function learn(blow, n, six) {
 var m = blow === 'B' ? '' : T.move(blow);
@@ -12658,7 +12700,8 @@ intro: [
 turn: ['Who opened the doors? Who opened the DOORS?', 'Cold air. I had forgotten it.', 'Not outside. You do not want me outside.'],
 beat: ['Back you go.', 'That was my floor. It still is.', 'One step forward for you. One step is all it was.', 'You lean when you are winning.', 'You should have stopped at two.', 'All that ground. You only had to keep it.'],
 sig: ['Oh. There is a sky.', 'So that is what is past the doors. I will see you in the next room.', 'You did not beat me. You only put me out.', 'It is snowing out here. Did you know?'],
-plain: ['Leave me by the third pillar. I liked it there.', 'The doors were right behind me. You did not even need them.', 'All that floor, and you chose blood.']
+plain: ['Leave me by the third pillar. I liked it there.', 'The doors were right behind me. You did not even need them.', 'All that floor, and it ends in blood.'],
+pure: ['You never even tried to move me.', 'All that floor, and you wanted none of it.']
 },
 vespers: {
 intro: [
@@ -12671,7 +12714,8 @@ intro: [
 turn: ['It has lost count. Now it only rings.', 'Again. Again. It wants an ending.', 'You feel it in your teeth now. So do I.'],
 beat: ['One, two, three. You came in late.', 'You had the notes. In the wrong order.', 'The bell liked my version better.', 'I wrote that one while you were climbing.'],
 sig: ['On the beat. Oh, that was well played.', 'You let the bell do it. Clever. Cruel.', 'Let it ring. Let it ring until I am out of it.'],
-plain: ['In the silence. Nobody will even look up.', 'You killed me between the strokes. How rude.', 'It was about to ring. You heard it too.']
+plain: ['In the silence. Nobody will even look up.', 'You killed me between the strokes. How rude.', 'It was about to ring. You heard it too.'],
+pure: ['The quiet got me. I was listening for something else.', 'No bell. Nobody will even look up.']
 },
 leak: {
 intro: [
@@ -12684,7 +12728,8 @@ intro: [
 turn: ['Which way were you standing?', 'There. Now you are the reflection.', 'Up is only a habit.'],
 beat: ['You believed the wrong one of me.', 'The water did tell you. You were watching my hands.', 'We had a bet, the water and I.', 'It lied for me. It has never done that for you.'],
 sig: ['It went down first. Did you see? It went first.', 'You held your breath longer than I did.', 'Deep enough now. Leave the water where it is.'],
-plain: ['Ankle deep. I drowned ankle deep.', 'My reflection is still standing. Do not turn your back on it.', 'You never let it rise. Afraid of what was in it?']
+plain: ['Ankle deep. I drowned ankle deep.', 'My reflection is still standing. Do not turn your back on it.', 'Look. It stopped moving a moment after I did.'],
+pure: ['You never let it rise. Afraid of what was in it?', 'Hardly a ripple. You are careful with water.']
 },
 draught: {
 intro: [
@@ -12697,7 +12742,8 @@ intro: [
 turn: ['There goes the rest of the wall.', 'It is not blowing any more. It is breathing.', 'It grows faster now. Hold on to something.'],
 beat: ['That was not me. That was the weather.', 'You were leaning the wrong way.', 'You saved all that up for me? How kind.', 'You let it grow. What did you expect?'],
 sig: ['It has me. It has', 'Let go, it says. How reasonable.', 'You waited until it was big enough. Good. Goodb'],
-plain: ['Not a breath of wind. What a small way to go.', 'And now it is calm. Now.', 'Close the shutters when you leave. If you find any.']
+plain: ['Not a breath of wind. What a small way to go.', 'And now it is calm. Now.', 'Close the shutters when you leave. If you find any.'],
+pure: ['It was at your back the whole time. You never used it.', 'You never once let it carry your blade.']
 },
 wake: {
 intro: [
@@ -12710,7 +12756,8 @@ intro: [
 turn: ['This one died most recently. You may remember it.', 'The last one is very fresh. It is still doing what you do.', 'It is not copying you. It is remembering you.'],
 beat: ['It broke its habit for you. What an honour.', 'You were sure of it. So was it, once.', 'They can surprise you. You could, too, before.', 'It told you what it would do. It did not promise.'],
 sig: ['There. You know that one by heart.', 'You saw it coming. They never did.', 'Rest now. You always did that. Rest.'],
-plain: ['You could have listened to it. You just hit it.', 'It wanted to be known. Only that.', 'Blow the candles out. There is a row still empty.']
+plain: ['You knew one of them. The others will remember that.', 'It wanted to be known. Only that.', 'Blow the candles out. There is a row still empty.'],
+pure: ['You could have listened to them. You just hit them.', 'Three of you, and you recognised none.']
 },
 moon: {
 intro: [
@@ -12723,8 +12770,51 @@ intro: [
 turn: ['It has stopped blinking.', 'Now it is only looking at you.', 'That one will not close again. I am sorry. I am not.'],
 beat: ['It bet on you. It won.', 'Again? Oh, it hoped you would do that again.', 'You fed it and forgot to stop.', 'That is what a favourite move costs.'],
 sig: ['It was so sure of you. We both were.', 'You taught it to trust you. And then that.', 'All its eyes at once. I have never seen it flinch.'],
-plain: ['Without once letting it see you. Shy.', 'It was hardly even watching.', 'Then you do not know what it would have paid.'],
+plain: ['It had stopped looking by then.', 'It paid you once. You did not ask it again.', 'It blinked. That is all it took.'],
+pure: ['Without once letting it see you. Shy.', 'Then you do not know what it would have paid.'],
 open: ['It was watching. It saw you do it.', 'You did it to its face. No trick at all.', 'It had its eye open and its bet down, and you did not care.']
+},
+kiln: {
+intro: [
+'They made both of us in here. I came out first.',
+'Leave a thing alone long enough and it starts to glow. I know.',
+'Mind the one you never use. It is the one that burns.',
+'You keep looking at the fire. It has been looking at you for longer.',
+'Every cup in this room was a person who used one hand too often.'
+],
+turn: ['It has cracked. It was always going to crack.', 'There. Now nothing in here is cold.', 'Can you smell that? That is us.'],
+beat: ['I had been saving that one.', 'You saw it glowing. You stood there anyway.', 'Hot, was it?', 'It sat in the fire all night, thinking about you.'],
+sig: ['White. I never saw anyone wait for white.', 'Oh, that is warm. That is almost kind.', 'You let it cook. You let ME cook.'],
+plain: ['It had only just begun to glow.', 'Leave me on the shelf with the others.', 'Not hot enough. I will come out crooked.'],
+pure: ['Cold iron. In here. Unbelievable.', 'All that fire, and you never waited for it.']
+},
+feast: {
+intro: [
+'Sit. Everyone who ever lost to me is already here.',
+'Do not worry about the wine. You will know the taste.',
+'I poured yours myself. I always do.',
+'They are not asleep. They are being polite.',
+'We drink to whoever is about to lose. It is only manners.'
+],
+turn: ['The host has taken an interest. Hold out your cup.', 'Nobody is allowed to stop pouring now.', 'More. There is always more in you.'],
+beat: ['To your health. What is left of it.', 'All of it. You leave nothing in the cup at this table.', 'You filled that one yourself, you know.', 'Bitter? That is the part you did not dodge.'],
+sig: ['Ah. That one was mine. I remember bleeding it.', 'To the winner, then. How rude of you to be right.', 'You changed the cups. When did you change the cups?'],
+plain: ['I had not finished.', 'You could have waited for the toast.', 'Somebody take my chair. Not you.'],
+pure: ['You never touched the cups. Were you never thirsty?', 'You came to dinner and only used the knife.']
+},
+stage: {
+intro: [
+'Full house tonight. Every seat is someone you were.',
+'They have seen this one before. They come back for the ending.',
+'Try to show them something new. They can tell.',
+'Do not wave. They will not wave back.',
+'I know my lines. Do you know yours?'
+],
+turn: ['Second act. This is where most of them lose the thread.', 'They stopped coughing. They only do that when it gets good.', 'You went off script. They leaned in.'],
+beat: ['Lights.', 'You forgot what came next. I did not.', 'Somebody up there just sighed.', 'And you had them. You nearly had them.'],
+sig: ['What an ending. I hate that it was yours.', 'Listen. They are standing. I cannot see for whom.', 'All three. You did all three. Now bow, or they will not let you leave.'],
+plain: ['In the middle of a scene. Really.', 'That is not how it ends. Ask them.', 'They will want their money back.'],
+pure: ['You did the same thing until I fell over. That is not a play.', 'Nobody lit anything. I died in the dark.']
 }
 };
 var LESSON = { t4_tell: 'Go on, Strike. Strikes in a row drive me to those doors.', t4_result: 'Further each time. Guard or Feint keeps the ground. Losing does not.' };
@@ -14545,7 +14635,10 @@ vespers: { hp: 1.4, every: 3, turned: 2, quick: 1, sweep: 2 },  // quick: each b
 leak: { hp: 1.2, keep: [0.55, 0.63], breath: 1, both: 0.34, tide: 1, deep: 2 },
 draught: { hp: 1.4, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
 wake: { hp: 0.86, ghosts: 3, obey: [0.46, 0.62], trap: [0.55, 0.72], sly: [0.8, 0.8, 0.3], stubborn: 0.62, bonus: 1, trust: 2, doubt: 0.06, need: 2 },
-moon: { hp: 1.4, k: [0, 0.12, 0.3, 0.58], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.15, 0.6], value: 0.4, nerve: 0.5, stall: 2 }
+moon: { hp: 1.4, k: [0, 0.24, 0.42, 0.62], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.15, 0.6], value: 0.4, nerve: 0.5, stall: 2 },
+kiln: { hp: 1.45, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
+feast: { hp: 1.5, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
+stage: { hp: 1.4, value: 0.8, solo: 1, nerve: 0.55 }
 };
 var LIST = [
 { id: 'nave', name: 'The Nave', line: 'Strikes that win in a row drive it 2, 3, then 4 paces. Guard or Feint cuts deeper and banks the ground. Lose, and the charge is undone.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win now drives it one pace more.', ways: ['doors', 'blood'] },
@@ -14553,7 +14646,10 @@ var LIST = [
 { id: 'leak', name: 'The Leak', line: 'Body or water: one shows the truth. A clash costs you 1 and lifts the tide. The next hit, yours or its, deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
 { id: 'draught', name: 'Draught', line: 'Win to take the wind. It grows each turn. A Strike spends all of it as damage. Guard and Feint hold it. Lose, and it is theirs.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
 { id: 'wake', name: 'The Wake', line: 'Three of you lie here. Each shows its habit. Beat the habit for 1 more. Match it first and it trusts you: then 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
-{ id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] }
+{ id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] },
+{ id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
+{ id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
+{ id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. Now a loss puts out every lamp.', ways: ['curtain', 'walkout'] }
 ];
 var byId = {}, IDS = [];
 LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -14567,7 +14663,7 @@ function make(id, hp, brain, seed) {
 if (!byId[id]) return null;
 var t = { id: id, turned: false, way: null, hp: hp, full: hp }, ask;
 if (id === 'nave') { t.d = t.d0 = Math.max(4, Math.round(hp * TUNE.nave.paces)); t.max = t.d0 + TUNE.nave.behind; t.bank = t.d; t.run = 0; }        // bank: where a lost charge puts you back; run: Strikes in the charge
-if (id === 'vespers') { t.count = 0; t.beat = -1; t.ear = 0; t.held = false; }        // ear: quiet turns won since the last bell; held: it turned under the bell, and stands until the next one
+if (id === 'vespers') { t.count = 0; t.beat = -1; t.ear = 0; }        // ear: quiet turns won since the last bell
 if (id === 'leak') { t.last = null; t.stirred = false; }
 if (id === 'draught') { t.wind = null; t.pot = 0; t.urge = Math.abs(Math.floor(seed || 0)) % TUNE.draught.urge.length; t.wary = { p: 0, r: 0 }; }   // wary: its urge failed last time, while p or r held the wind
 if (id === 'wake') {
@@ -14577,17 +14673,26 @@ t.after = { W: ask('W'), L: ask('L'), C: ask('C') };
 if (t.after.W === t.after.L && t.after.L === t.after.C) t.after = { W: 'S', L: 'G', C: 'F' };   // three times the same is no habit to read
 }
 if (id === 'moon') { t.eyes = 0; t.bet = null; t.wary = 0; t.seen = false; t.wait = 0; t.off = false; }      // off: you cannot make the move it bets on, so there is no bet
+if (id === 'kiln') { t.p = warm(); t.r = warm(); }                      // the heat of each move, on both sides
+if (id === 'feast') t.cup = { p: 0, r: 0 };
+if (id === 'stage') t.lamps = [];                                        // the moves you have won with in this act, in order
 return t;
 }
+function warm() { var h = TUNE.kiln.start; return { S: h, G: h, F: h }; }
 function sane(t) {
 if (!t || typeof t !== 'object' || !byId[t.id] || !(t.full > 0)) return false;
 if (t.id === 'nave') return t.d >= 0 && t.d0 > 0 && t.bank >= 0 && t.run >= 0;
-if (t.id === 'vespers') return t.count >= 0 && typeof t.ear === 'number' && typeof t.held === 'boolean';
+if (t.id === 'vespers') return t.count >= 0 && typeof t.ear === 'number';
 if (t.id === 'draught') return t.pot >= 0 && TUNE.draught.urge[t.urge] > 0 && !!t.wary && typeof t.wary === 'object';
 if (t.id === 'wake') return t.known >= 0 && t.trust >= 0 && Array.isArray(t.laid) && t.ghost >= 0 && t.ghost < TUNE.wake.ghosts && !!t.after;
 if (t.id === 'moon') return t.eyes >= 0 && t.eyes <= 3 && t.wait >= 0;
+if (t.id === 'kiln') return hot(t.p) && hot(t.r);
+if (t.id === 'feast') return !!t.cup && t.cup.p >= 0 && t.cup.r >= 0;
+if (t.id === 'stage') return Array.isArray(t.lamps) && t.lamps.length < 3 && t.lamps.every(isMove);
 return true;
 }
+function hot(h) { return !!h && MOVES.every(function (m) { return h[m] >= 0 && h[m] <= TUNE.kiln.top; }); }
+function toastDue(duel) { var t = duel.trial; return !!t && t.id === 'feast' && t.cup.p + t.cup.r >= TUNE.feast.brim; }
 function every(t) { var T = TUNE[t.id]; return t.turned ? T.turned : T.every; }
 function flurryDue(duel) { var t = duel.trial; return !!t && t.id === 'vespers' && t.count >= every(t) - 1; }
 function bigWind(duel) { var t = duel.trial; return !!t && t.id === 'draught' && !!t.wind && t.pot >= TUNE.draught.big; }
@@ -14662,6 +14767,7 @@ if (has(L, m) && rng.next() < TUNE.draught.urge[t.urge]) { s.move = m; s.mode = 
 s.tell = null;
 return s;
 }
+if (t.id === 'kiln' || t.id === 'stage' || t.id === 'feast') q.exploit *= TUNE[t.id].nerve;      // what lies on the table already tells both of you a lot
 return brain.commit(q);
 }
 function keepOf(t, honesty) {
@@ -14715,7 +14821,6 @@ function flurry(duel, order, sealed) {
 var out = [], i, r;
 for (i = 0; i < 3 && !duel.over; i++) {
 duel.trial.beat = i;
-if (!i) duel.trial.held = false;
 r = R.Combat.resolve(duel, order[i], sealed.flurry[i], { unchecked: true });
 r.beat = i;
 out.push(r);
@@ -14728,6 +14833,14 @@ return out;
 function validOrder(o) { return Array.isArray(o) && o.length === 3 && ORDERS.indexOf(o.join('')) >= 0; }
 function bonus(duel, w, wm, lm, T) {
 var t = duel.trial, n = 0, pm = w === 'p' ? wm : lm, bet, M, won;
+t.sig = false; t.own = false;                  // own: this very blow is the room's own way to kill, so nothing keeps it standing
+if (t.id === 'kiln') { n = TUNE.kiln.pay[w][t[w][wm]]; t.own = w === 'p' && t.p[wm] >= TUNE.kiln.top; }
+if (t.id === 'feast') { n = toastDue(duel) ? t.cup[w === 'p' ? 'r' : 'p'] : -TUNE.feast.quick; t.own = w === 'p' && toastDue(duel) && t.cup.r >= TUNE.feast.deep; }
+if (t.id === 'stage' && w === 'r') n = t.lamps.length > 1 ? TUNE.stage.solo : 0;
+if (t.id === 'leak') t.own = w === 'p' && T >= TUNE.leak.deep;
+if (t.id === 'vespers') t.own = w === 'p' && t.beat >= 0;
+if (t.id === 'draught') t.own = w === 'p' && t.wind === 'p' && wm === 'S' && t.pot >= TUNE.draught.big;
+if (t.id === 'moon') t.own = w === 'p' && !!betOf(t) && wm !== betOf(t) && t.eyes >= 2;
 if (t.id === 'nave') n = w === 'p' ? TUNE.nave.cut[wm] + (wm !== 'S' && t.run ? TUNE.nave.cash : 0) : Math.min(TUNE.nave.hurt, t.run);
 if (t.id === 'leak') n = TUNE.leak.tide * T;
 if (t.id === 'vespers' && t.beat >= 0) {
@@ -14746,7 +14859,7 @@ return n;
 }
 function rise(duel, ev) {
 var t = duel.trial;
-if (t.id !== 'wake' && (!t.turned || t.held)) {
+if (t.id !== 'wake' && !t.turned && !t.own && !t.sig) {
 duel.r.hp = 1; duel.r.status.bleed = 0; t.fresh = true;
 ev.push({ t: 'hold', side: 'r' });
 return true;
@@ -14766,6 +14879,7 @@ function after(duel, res) {
 var t = duel.trial, ev = res.events, w = res.winner, T, n, sig = false, held;
 if (t.id === 'nave') {
 T = TUNE.nave;
+if (t.run > 1) t.used = true;
 if (w === 'p') {
 n = (res.pm === 'S' ? T.drive[Math.min(T.drive.length - 1, t.run)] : 0) + (t.turned ? T.turned : 0);
 n = Math.min(n, t.d - (t.turned ? 0 : 1));                         // the doors are shut until it turns
@@ -14785,6 +14899,7 @@ res.charge = t.run;
 }
 if (t.id === 'vespers') { sig = t.beat >= 0; if (t.beat < 0) { t.count++; if (w === 'p' && t.ear < 2) { t.ear++; ev.push({ t: 'heard', n: t.ear }); } } }
 if (t.id === 'leak') {
+if (res.clash) t.used = true;
 sig = res.tensionBefore >= TUNE.leak.deep;
 t.stirred = res.clash;
 if (res.clash && !res.rupture && duel.p.hp > 1) {
@@ -14797,7 +14912,7 @@ if (t.now !== undefined) { t.last = t.now; delete t.now; }
 if (t.id === 'draught') {
 T = TUNE.draught; held = t.wind; n = t.pot; res.pot = 0;
 if (held && n >= T.big) t.wary[held] = !t.wary[held] && w === 'p' && res.rm === (held === 'r' ? 'S' : 'G') ? 1 : 0;
-if (w && held === w && (w === 'p' ? res.pm : res.rm) === 'S') { res.pot = n; t.pot = 0; }
+if (w && held === w && (w === 'p' ? res.pm : res.rm) === 'S') { res.pot = n; t.pot = 0; if (w === 'p' && n > 1) t.used = true; }
 else t.pot = Math.min(T.cap, n + (t.turned ? T.turned : T.grow));
 sig = w === 'p' && res.pot >= T.big;
 if (w && held !== w) { t.wind = w; res.took = true; ev.push({ t: 'wind', side: w }); }
@@ -14805,6 +14920,7 @@ if (w && held !== w) { t.wind = w; res.took = true; ev.push({ t: 'wind', side: w
 if (t.id === 'wake') {
 n = w === 'p' && !!t.live && res.rm === t.live;
 sig = !t.fresh && t.known + (n ? 1 : 0) >= TUNE.wake.need;
+if (n) t.used = true;
 if (t.live && res.rm !== t.live) res.broke = true;
 if (!t.fresh) {
 t.sore = n ? 1 : 0;
@@ -14822,22 +14938,47 @@ else {
 if (held && w === 'p' && TUNE.moon.pay[n] > 0) { sig = n >= 2; res.paid = TUNE.moon.pay[n]; if (sig) t.wary = res.rm === held ? 0 : 1; ev.push({ t: 'betrayed', n: res.paid }); }
 t.eyes = t.turned ? 1 : 0; t.bet = res.pm;
 }
-if (t.eyes > 0) t.seen = true;
+if (t.eyes > 0) t.seen = t.used = true;
 if (t.eyes !== n) ev.push({ t: 'eyes', n: t.eyes, from: n });
 t.off = !has(R.Combat.legal(duel, 'p'), t.bet);
 }
-t.fresh = false;
+if (t.id === 'kiln') {
+T = TUNE.kiln;
+res.heat = w ? t[w][w === 'p' ? res.pm : res.rm] : 0;
+sig = w === 'p' && res.heat >= T.top;
+if (sig) t.used = true;
+cool(t.p, res.pm, t.turned ? T.turned : T.rest); cool(t.r, res.rm, t.turned ? T.turned : T.rest);
+}
+if (t.id === 'feast') {
+T = TUNE.feast; res.toast = held = t.cup.p + t.cup.r >= T.brim;          // read before anything is poured
+if (!w) { n = t.cup.p; t.cup.p = t.cup.r; t.cup.r = n; if (n !== t.cup.p) { res.swapped = true; t.used = true; ev.push({ t: 'swap' }); } }
+else if (held) { n = w === 'p' ? 'r' : 'p'; res.drank = t.cup[n]; t.cup[n] = 0; sig = w === 'p' && res.drank >= T.deep; if (sig) t.used = true; ev.push({ t: 'drink', side: n, n: res.drank }); }
+else { n = w === 'p' ? 'r' : 'p'; t.cup[n] = Math.min(T.cap, t.cup[n] + T.pour); ev.push({ t: 'pour', side: n, n: T.pour }); }
+if (t.turned) { t.cup.p = Math.min(T.cap, t.cup.p + T.turned); t.cup.r = Math.min(T.cap, t.cup.r + T.turned); }
+}
+if (t.id === 'stage') {
+if (w === 'p' && !has(t.lamps, res.pm)) {
+t.lamps.push(res.pm); res.lamp = t.lamps.length; ev.push({ t: 'lamp', move: res.pm, n: res.lamp });
+if (res.lamp === 3) {
+t.lamps = []; res.act = t.turned ? 2 : 1; t.used = true;
+if (t.turned) { sig = true; if (!duel.over) { duel.over = 'p'; ev.push({ t: 'ringout' }); } }
+else if (!t.lesson) t.cue = true;                                       // the act is over: the room turns
+}
+} else if (w === 'r' && t.lamps.length) { res.dark = t.turned ? t.lamps.length : 1; t.lamps = t.turned ? [] : t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
+}
+t.fresh = false; t.own = false;
 t.sig = sig;                                                   // a wound this blow left behind ends it the same way
 settle(duel, ev, sig);
 }
+function cool(h, m, n) { MOVES.forEach(function (x) { h[x] = x === m ? 0 : Math.min(TUNE.kiln.top, h[x] + n); }); }
 function settle(duel, ev, sig) {
 var t = duel.trial;
 if (duel.over === 'p') { t.way = byId[t.id].ways[sig ? 0 : 1]; return; }
 if (duel.over || t.turned || t.id === 'wake' || t.lesson) return;
-if (duel.r.hp * 2 <= duel.r.maxHp || (t.id === 'nave' && t.d * 2 <= t.d0)) {
+if (duel.r.hp * 2 <= duel.r.maxHp || (t.id === 'nave' && t.d * 2 <= t.d0) || t.cue) {
 if (t.id === 'moon' && !t.seen && t.wait++ < TUNE.moon.stall) return;       // it stands and waits to be looked at
 t.turned = true;
-if (t.beat >= 0) t.held = true;
+delete t.cue;
 if (t.id === 'moon' && t.eyes < 1) t.eyes = 1;
 if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
 ev.push({ t: 'turned', id: t.id });
@@ -14858,8 +14999,12 @@ if (duel.over) return 0;
 if (t.id === 'nave') return TUNE.nave.value * (t.d - a.d);
 if (t.id === 'draught') return windWorth(t) - windWorth(a);
 if (t.id === 'moon') return TUNE.moon.value * (a.eyes - t.eyes);
+if (t.id === 'kiln') return TUNE.kiln.value * (sum(t.r) - sum(a.r) - sum(t.p) + sum(a.p));
+if (t.id === 'feast') return TUNE.feast.value * (t.cup.p - a.cup.p - t.cup.r + a.cup.r);
+if (t.id === 'stage') return t.turned === a.turned ? TUNE.stage.value * (a.lamps.length - t.lamps.length) : -2;
 return 0;
 }
+function sum(h) { return h.S + h.G + h.F; }
 function windWorth(t) { return t.wind ? (t.wind === 'r' ? 1 : -1) * (0.5 + TUNE.draught.value * t.pot) : 0; }
 function open(duel, sealed) {
 var t = duel.trial;
@@ -14873,11 +15018,15 @@ if (!t) return null;
 v = { id: t.id, turned: t.turned, flurry: flurryDue(duel), gust: bigWind(duel) };
 if (t.id === 'nave') { v.d = t.d; v.d0 = t.d0; v.max = t.max; v.bank = t.bank; v.run = t.run; v.next = TUNE.nave.drive[Math.min(TUNE.nave.drive.length - 1, t.run)] + (t.turned ? TUNE.nave.turned : 0); }
 if (t.count !== undefined) { v.count = t.count; v.every = every(t); }
-if (t.id === 'vespers') { v.ear = t.ear; v.held = t.held; }
+if (t.id === 'vespers') { v.ear = t.ear; }
 if (t.id === 'draught') { v.wind = t.wind; v.pot = t.pot; v.urge = t.urge; v.want = urge(duel); }
 if (t.id === 'leak') { v.last = t.last; v.stirred = t.stirred; v.tide = duel.tension; }
 if (t.id === 'wake') { v.ghost = t.ghost; v.after = t.after; v.known = t.known; v.laid = t.laid; v.sore = t.sore; v.trust = t.trust; }
 if (t.id === 'moon') { v.eyes = t.eyes; v.bet = betOf(t); v.last = t.bet; v.wary = t.wary; v.waits = t.wait > 0 && !t.turned; v.pay = v.bet ? TUNE.moon.pay[t.eyes] : 0; v.curse = v.bet ? TUNE.moon.curse[t.eyes] : 0; }
+if (t.id === 'kiln') { v.mine = t.p; v.its = t.r; v.top = TUNE.kiln.top; }
+if (t.id === 'feast') { v.cup = t.cup; v.toast = toastDue(duel); v.brim = TUNE.feast.brim; }
+if (t.id === 'stage') v.lamps = t.lamps;
+v.used = !!t.used;
 return v;
 }
 function info(duel, inf) {
@@ -14892,7 +15041,7 @@ return o;
 R.Trials = {
 IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
 hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, keepOf: keepOf,
-flurryDue: flurryDue, bigWind: bigWind, urge: urge, lesson: lesson, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+flurryDue: flurryDue, bigWind: bigWind, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
 bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
@@ -15453,13 +15602,13 @@ if (won) e.won++;
 return { key: rec.key, first: first, rec: rec };
 }
 var ROAD = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
-function roadIds() { return R.Trials && Array.isArray(R.Trials.IDS) ? R.Trials.IDS.slice(0, FIGHTS) : ROAD.slice(); }
+function roadIds() { return R.Trials && Array.isArray(R.Trials.IDS) ? R.Trials.IDS.slice() : ROAD.slice(); }
 function roomAt(run, n) { var l = run && Array.isArray(run.rooms) ? run.rooms : ROAD; return l[n - 1] || null; }
 function road(rng, first) {
 var ids = roadIds();
 return first || !R.Trials ? ids : rng.shuffle(ids);
 }
-function sane(rooms) { return Array.isArray(rooms) && rooms.slice().sort().join() === roadIds().slice().sort().join(); }
+function sane(rooms) { var ids = roadIds(); return Array.isArray(rooms) && rooms.length >= FIGHTS && rooms.every(function (id, i) { return ids.indexOf(id) >= 0 && rooms.indexOf(id) === i; }); }
 function doors(run, n) {
 if (!R.Trials || !run.freeRoad || !Array.isArray(run.rooms) || n + 1 >= FIGHTS) return null;
 return [run.rooms[n], run.rooms[n + 1]];
@@ -18397,6 +18546,33 @@ o.laid = 0; o.grave = 1; V.hidden = false; V.x = V.px = 90 - d * 34; k.play(V, '
 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- scenes/_moves_feast.js ----
+(function (R) {
+'use strict';
+var M = R.RoomMoves = R.RoomMoves || {};
+M.feast = function (C) {
+return { enter: function* () { yield 0.3; }, turning: function* () { yield 0.3; }, sig: function* (d) { yield 0.3; } };
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/_moves_kiln.js ----
+(function (R) {
+'use strict';
+var M = R.RoomMoves = R.RoomMoves || {};
+M.kiln = function (C) {
+return { enter: function* () { yield 0.3; }, turning: function* () { yield 0.3; }, sig: function* (d) { yield 0.3; } };
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/_moves_stage.js ----
+(function (R) {
+'use strict';
+var M = R.RoomMoves = R.RoomMoves || {};
+M.stage = function (C) {
+return { enter: function* () { yield 0.3; }, turning: function* () { yield 0.3; }, sig: function* (d) { yield 0.3; } };
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- scenes/_stage7.js ----
 (function (R) {
 'use strict';
@@ -20065,9 +20241,12 @@ vespers: { style: 1, tag: 'v', bounds: [-60, 240] },
 leak: { style: 1, tag: 'l', bounds: [-60, 240], mirror: true, glow: 0.8, wet: true },
 draught: { style: 2, tag: 'd', bounds: [-60, 240] },
 wake: { style: 3, tag: 'w', bounds: [-60, 240] },
-moon: { style: 2, tag: 'm', bounds: [-60, 240] }
+moon: { style: 2, tag: 'm', bounds: [-60, 240] },
+kiln: { style: 1, tag: 'k', bounds: [-60, 240] },
+feast: { style: 1, tag: 'f', bounds: [-60, 240] },
+stage: { style: 2, tag: 's', bounds: [-60, 240] }
 };
-var STRIKES = [0, 1, 2, 3, 4, 5].map(function (n) { return 'STRIKE: ' + n; }), PACES = ['', '1 PACE'], PEAL = [1, 1.189, 1.498];
+var STRIKES = [0, 1, 2, 3, 4, 5].map(function (n) { return 'STRIKE: ' + n; }), PACES = ['', '1 PACE'];
 var DOOR = 360, NAVE0 = 78, NAVE1 = 306;     // the doors; where the pair stands at the first pace and at the last
 var C = { align: 'center', shadow: 1 }, RT = { align: 'right' }, C2 = { align: 'center' };
 function hex(i) { return R.Pal.hex[i]; }
@@ -20076,12 +20255,13 @@ function toward(v, to, by) { return v < to ? Math.min(to, v + by) : Math.max(to,
 function create(K) {
 var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run;
 var id = S.duel.trial.id, look = LOOK[id], art = (R.Art.ROOMS && R.Art.ROOMS[id]) || {}, name = TR.byId[id].name.toUpperCase();
-var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0 };
-var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0, pot: 0, trust: 0 };
+var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0,
+heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0 };
+var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0, pot: 0, trust: 0, cupP: 0, cupR: 0, toast: 0 };
 var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY; } });
 var AR = { y: 0, h: 0 }, k = st.kit, P = st.p, V = st.r;
 var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, told = null, strip = '', stripCol = 10, t0 = 0, ended = false, turnedNow = false, row = 0, neither = false, open = 0;
-var tab = [['WON ', 'S'], ['LOST ', 'G'], ['TIED ', 'F']], seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
+var HAB = ['AFTER YOU LOSE, IT ', 'AFTER YOU WIN, IT ', 'AFTER A CLASH, IT '], DOES = { S: 'STRIKES', G: 'GUARDS', F: 'FEINTS' }, tab = [], seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
 st.setArena({ back: art.bg, front: art.fg, o: o, style: look.style, tag: look.tag, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet });
 var M = R.RoomMoves[id]({ st: st, k: k, P: P, V: V, o: o, want: want, S: S, L: L, E: E, K: K, sfx: sfx, DOOR: DOOR, view: function () { return view; } });
 if (M.phrases) M.phrases(st.add);
@@ -20104,12 +20284,21 @@ if (id === 'leak') want.water = o.tide = view.tide;
 if (id === 'draught') { want.wind = view.wind === 'p' ? 1 : view.wind === 'r' ? -1 : 0; want.pot = view.pot; o.count = Math.min(2, view.pot >> 1); }
 if (id === 'wake') { o.laid = view.ghost; want.trust = view.trust; }
 if (id === 'moon') { want.eyes = view.eyes; open = view.eyes; }
+if (id === 'feast') { want.cupP = view.cup.p; want.cupR = view.cup.r; want.toast = view.toast ? 1 : 0; }
+if (id === 'stage') o.act = view.turned ? 1 : 0;
 label();
 }
 function snap() {                          // no easing: a scene that opens in the middle of a fight
 look2();
-o.turn = view.turned ? 1 : 0; o.doors = o.turn; o.water = want.water; o.wind = want.wind; o.eyes = want.eyes; o.pot = want.pot; o.trust = want.trust; st.flipY = id === 'leak' && view.turned;
+o.turn = view.turned ? 1 : 0; o.doors = o.turn; o.water = want.water; o.wind = want.wind; o.eyes = want.eyes; o.pot = want.pot; o.trust = want.trust; o.cupP = want.cupP; o.cupR = want.cupR; o.toast = want.toast; ease(9); st.flipY = id === 'leak' && view.turned;
 if (id === 'nave') { P.x = P.px = st.anchor - 36; V.x = V.px = st.anchor + 36; st.cam.foc = st.anchor; }
+}
+function ease(by) {
+for (var i = 0; i < 3; i++) {
+var m = MOVES[i];
+if (id === 'kiln') { o.heatP[m] = toward(o.heatP[m], view.mine[m], by); o.heatR[m] = toward(o.heatR[m], view.its[m], by); }
+if (id === 'stage') o.lamp[m] = toward(o.lamp[m], view.lamps.indexOf(m) >= 0 ? 1 : 0, by);
+}
 }
 function label() {
 var n, w = view;
@@ -20128,16 +20317,19 @@ if (id === 'draught') { strip = !w.wind ? 'WIN TO TAKE THE WIND' : (w.wind === '
 if (id === 'wake') {
 strip = w.sore ? ['IT FLINCHED. IT WAITS', 'IT DID NOT FEEL IT', 'IT IS SHAKING'][w.ghost] : w.trust ? 'IT TRUSTS YOU. BEAT IT: +' + (TR.TUNE.wake.bonus + TR.TUNE.wake.trust) : w.ghost === 0 ? '' : w.ghost === 1 ? 'IT DOES WHAT YOU WOULD' : 'IT DOES WHAT YOU JUST DID';
 if (w.sore) stripCol = 19; else if (w.trust) stripCol = 21;
-tab[0][1] = w.after.W; tab[1][1] = w.after.L; tab[2][1] = w.after.C;
+tab[0] = HAB[0] + DOES[w.after.W]; tab[1] = HAB[1] + DOES[w.after.L]; tab[2] = HAB[2] + DOES[w.after.C];
 }
 if (id === 'moon') {
 strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'IT WAITS. REPEAT ' + WORD[w.bet] + ' TO END IT' : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
 : 'BET: ' + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '? BREAK +' : '. BREAK +') + w.pay + (w.curse ? '. REPEAT -' + w.curse : '');
 if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
 }
+if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
+if (id === 'stage') strip = w.lamps.length === 2 ? (w.turned ? 'ONE MORE KILLS IT' : 'ONE MORE ENDS THE ACT') : (w.turned ? 'ACT TWO' : 'ACT ONE') + '. LIGHT ALL THREE';
+if (id === 'stage' && w.lamps.length === 2) stripCol = 21;
 }
 function heat() {
-var d = S.duel, x = 0.4 + (view.turned ? 0.2 : 0) + d.tension * 0.08 + (d.p.hp * 3 <= d.p.maxHp ? 0.15 : 0) + (view.flurry || view.gust || view.run > 1 ? 0.15 : 0) + (id === 'moon' ? view.eyes * 0.08 : 0);
+var d = S.duel, x = 0.4 + (view.turned ? 0.2 : 0) + d.tension * 0.08 + (d.p.hp * 3 <= d.p.maxHp ? 0.15 : 0) + (view.flurry || view.gust || view.run > 1 || view.toast || (view.lamps && view.lamps.length > 1) ? 0.15 : 0) + (id === 'moon' ? view.eyes * 0.08 : 0);
 if (R.Audio && R.Audio.intensity) R.Audio.intensity(Math.min(1, x));
 }
 function putCard(a, b, sec) {
@@ -20266,9 +20458,9 @@ function comment(rs, was) {
 var r = rs[rs.length - 1], lost = 0, i, hit;
 if (S.cool > 0) return null;
 for (i = 0; i < rs.length; i++) if (rs[i].winner === 'r') lost++;
-hit = id === 'nave' ? r.undone > 0 || (r.push < 0 && !was.run) : id === 'vespers' ? r.beat !== undefined && lost >= 2 : id === 'draught' ? r.winner === 'r' && r.pot > 1
+hit = id === 'nave' ? r.undone > 0 || (r.push < 0 && !was.run) : id === 'vespers' ? r.beat !== undefined && lost >= 2 : id === 'draught' ? r.winner === 'r' && r.pot > 1 : id === 'kiln' ? r.winner === 'r' && r.heat > 1 : id === 'feast' ? r.drank > 1 && r.winner === 'r' : id === 'stage' ? r.dark > 0
 : id === 'moon' ? r.winner === 'r' && was.eyes >= 2 && r.pm === was.bet : id === 'wake' ? r.winner === 'r' && told && told.habit && r.rm !== told.habit : r.winner === 'r' && !!told && !!told.mirror;
-if (!hit || !G.crng.chance(id === 'vespers' || id === 'moon' ? 0.9 : 0.35)) return null;
+if (!hit || !G.crng.chance(id === 'vespers' || id === 'moon' || id === 'feast' ? 0.9 : 0.35)) return null;
 S.cool = 2;
 return say('beat');
 }
@@ -20288,6 +20480,11 @@ else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 16); E.flash(19, 0.15)
 else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR ITS FIRST TWO' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
 else if (e.t === 'dmg' && e.by === 'breath') { K.hurt('p', e.n); num('p', '-' + e.n + ' BREATH', 28); sfx('plash', { pitch: 0.7 }); }
 else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
+else if (e.t === 'pour') { sfx('plash', { pitch: 1.5, vol: 0.5 }); }
+else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); }
+else if (e.t === 'drink') { if (e.n) word((e.side === 'p' ? 'YOU DRINK ' : 'IT DRINKS ') + e.n, e.side === 'p' ? 19 : 21, e.n > 2); }
+else if (e.t === 'lamp') { word(e.n > 2 ? 'ALL THREE LIT' : WORD[e.move] + ' IS LIT', 21, e.n > 2); sfx('candle_out', { pitch: 1.5 + e.n * 0.2 }); }
+else if (e.t === 'dark') { word(e.n > 1 ? 'THE LAMPS GO OUT' : 'A LAMP GOES OUT', 19); sfx('candle_out'); }
 else if (e.t === 'saved') { num(e.side, 'NOT YET', 23, false, 16); E.flash(23, 0.2); sfx('bell'); }
 }
 function* present(rs, was, sealed) {
@@ -20299,12 +20496,12 @@ if (id === 'leak') { if (sealed.truth !== 'm') V.mclip = null; }          // the
 shown = null; want.habit = 0; named = 0; hush(); neither = id === 'leak' && sealed.truth === null;
 for (i = 0; i < n; i++) {
 r = rs[i]; S.rSigil = 'open'; S.pSigil = 'open'; S.shownP = r.pm; S.shownR = r.rm; S.beat = n > 1 || r.beat !== undefined ? i : -1;
-if (r.beat !== undefined) { sfx('big_bell', { pitch: PEAL[i], vol: 0.6 }); E.tween(o, 'ring', i & 1 ? 0.4 : 1, 0.2); }
 var rose = has(r.events, 'rise'), last = i === n - 1;
 yield* st.exchange(out && last ? noEnd(r) : r, {
 pm: r.pm, rm: r.rm, beat: r.beat !== undefined ? i : null, last: last, next: last ? null : rs[i + 1].pm,
-heavy: r.tensionBefore >= 2 || (r.beat === 2) || r.pot > 1 || r.paid > 1 || r.push > 2 || r.undone > 1 || !!r.trusted, fatal: !!rose,
+heavy: r.tensionBefore >= 2 || (r.beat === 2) || r.pot > 1 || r.paid > 1 || r.push > 2 || r.undone > 1 || !!r.trusted || r.heat > 2 || r.drank > 1 || r.lamp > 2, fatal: !!rose,
 push: r.push || 0, charge: r.winner === 'p' && r.pm === 'S' ? r.charge || 0 : 0, undone: r.undone || 0, tide: id === 'leak' ? r.tensionBefore : 0, pot: r.pot || 0, trusted: !!r.trusted, broke: !!r.broke,
+heat: r.heat || 0, toast: !!r.toast, drank: r.drank || 0, swapped: !!r.swapped, lamp: r.lamp || 0, act: r.act || 0, dark: r.dark || 0,
 hit: hitter(r, was)
 });
 if (id === 'leak') V.mclip = null;
@@ -20341,6 +20538,7 @@ if (id === 'leak' && r.tensionBefore) word('THE TIDE +' + r.tensionBefore * (1 +
 if (id === 'wake' && w === 'p' && r.rm && told && told.habit === r.rm) num('r', r.trusted ? 'IT TRUSTED YOU' : 'HABIT READ', 21, false, 20);
 if (id === 'nave' && r.push) { sfx('shove'); if (r.undone) word('CHARGE BROKEN', 19); else if (w === 'p') word(PACES[r.push] || r.push + ' PACES', 21, r.push > 2); }
 if (id === 'nave' && r.banked) word('GROUND BANKED', 25);
+if (id === 'kiln' && r.heat > 1) word(r.heat > 2 ? 'WHITE HOT' : 'RED HOT', w === 'p' ? 21 : 19, r.heat > 2);
 if (id === 'moon' && w === 'r' && r.pm === was.bet && was.eyes >= 2) word('IT KNEW', 19);
 if (S.duel.tension === 0 && r.tensionBefore > 0) S.pipPop = 0.3;
 };
@@ -20379,8 +20577,8 @@ E.timeScale = 1; k.reset(); if (gh) sig = false; else if (!sig || (!V.hidden && 
 if (id === 'nave' && sig) V.hidden = true;
 if (sig && (id === 'nave' || id === 'draught' || id === 'wake')) { V.hidden = true; st.cam.hold = P.x; }
 yield 0.2; k.play(P, 'victory');
-hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && open > 0 ? 'WHILE IT WATCHED' : WAY[t.way] || '', sig ? 21 : 9, false);
-yield* K.sayWait(say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : 'plain'), 0.25);
+hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', sig ? 21 : 9, false);
+yield* K.sayWait(say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
 yield* R.SceneForge.learned(S);          // the blow that ended it is the blow it learns
 G.duelOver('p');
 } else {
@@ -20391,7 +20589,7 @@ S.dying = 0.001; yield 0.6;
 G.duelOver('r');
 }
 };
-var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'KNOWN BY HEART', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN' };
+var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'KNOWN BY HEART', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN', white: 'WHITE HOT', ash: 'GONE COLD', toast: 'TO YOUR HEALTH', hunger: 'STILL HUNGRY', curtain: 'CURTAIN', walkout: 'WALKED OUT' };
 room.pick = function (m) {
 var a = S.order, i;
 if (!a) return false;
@@ -20420,6 +20618,7 @@ o.pot = toward(o.pot, want.pot, dt * 8);
 o.trust = toward(o.trust, want.trust, dt * 3);
 o.habit = toward(o.habit, want.habit, dt * 3);
 o.eyes = toward(o.eyes, want.eyes, dt * 5);
+o.cupP = toward(o.cupP, want.cupP, dt * 7); o.cupR = toward(o.cupR, want.cupR, dt * 7); o.toast = toward(o.toast, want.toast, dt * 3); ease(dt * 4);
 o.look = toward(o.look, P.x < 60 ? -1 : P.x > 120 ? 1 : 0, dt * 1.5);
 st.update(hold ? dt * st.BREATH : dt);
 if (gh) gh.update(dt);
@@ -20431,6 +20630,10 @@ g.fillStyle = hex(1); g.fillRect(x - w, y - 2, w * 2, 10);
 R.Font.draw(g, text, x, y, col, C2);
 }
 function pip(g, x, y, on, col) { g.fillStyle = hex(1); g.fillRect(x - 1, y - 1, 6, 6); g.fillStyle = hex(on ? col : 5); g.fillRect(x, y, 4, 4); }
+function iron(g, x, y, m, h, on) {
+R.Font.draw(g, m, x, y + 2, h > 2 ? (on ? 23 : 22) : h ? 10 : 7);
+for (var i = 0; i < 3; i++) { g.fillStyle = hex(i < h ? (h > 2 ? 22 : i ? 20 : 19) : 5); g.fillRect(x + 7 + i * 3, y + 3 + (2 - i), 2, 4 + i); }
+}
 function drawStrip(g) {
 var y = L.arenaY, i, n, w, x, c, on = Math.floor(S.clock * 3) & 1;
 if (ended) return;
@@ -20447,11 +20650,21 @@ return;
 }
 if (id === 'wake') for (i = 0; i < 3; i++) pip(g, 5 + i * 7, y + 4, i >= view.ghost || view.laid[i], i < view.ghost ? 21 : i === view.ghost && on ? 10 : 9);
 if (id === 'wake' && view.ghost === 0 && !view.sore && !view.trust) {
-x = 32; R.Font.draw(g, 'IF IT ', x, y + 2, 8); x += R.Font.width('IF IT ');
-for (i = 0; i < 3; i++) { R.Font.draw(g, tab[i][0], x, y + 2, 8); x += R.Font.width(tab[i][0]); R.Font.draw(g, tab[i][1], x, y + 2, MCOL[tab[i][1]]); x += 11; }
+R.Font.draw(g, tab[Math.floor(S.clock / 2.4) % 3], 101, y + 2, 10, C2);          // its habits, one after the other
 return;
 }
 if (S.beat >= 0) { R.Font.draw(g, BLOW[S.beat], 90, y + 2, 21, C2); return; }
+if (id === 'kiln') {                     // both racks of irons: S, G and F, each with its heat
+R.Font.draw(g, 'YOU', 5, y + 2, 9); R.Font.draw(g, 'IT', 175, y + 2, 9, RT);
+for (i = 0; i < 3; i++) { iron(g, 27 + i * 20, y, MOVES[i], view.mine[MOVES[i]], on); iron(g, 104 + i * 20, y, MOVES[i], view.its[MOVES[i]], on); }
+return;
+}
+if (id === 'feast') {                    // both cups, and where a toast is called
+n = view.cup.p + view.cup.r; R.Font.draw(g, 'YOUR CUP ' + view.cup.p, 5, y + 2, view.cup.p > 2 ? 19 : 10); R.Font.draw(g, 'ITS CUP ' + view.cup.r, 175, y + 2, view.cup.r > 2 ? 21 : 10, RT);
+if (view.toast) R.Font.draw(g, strip, 90, y + 2, on ? 22 : 21, C2); else for (i = 0; i < view.brim; i++) pip(g, 73 + i * 7, y + 4, i < n, 19);
+return;
+}
+if (id === 'stage') for (i = 0; i < 3; i++) { c = view.lamps.indexOf(MOVES[i]) >= 0; g.fillStyle = hex(c ? 22 : 5); g.fillRect(4 + i * 10, y + 1, 9, 9); R.Font.draw(g, MOVES[i], 9 + i * 10, y + 2, c ? 1 : 9, C2); }
 if (id === 'vespers') for (i = 0; i < view.every; i++) pip(g, 5 + i * 7, y + 4, i <= view.count, i === view.every - 1 ? 19 : 21);
 if (id === 'leak') for (i = 0; i < 3; i++) pip(g, 5 + i * 7, y + 4, i < view.tide, i === 2 ? 23 : 28);
 if (id === 'draught') for (i = 0; i < TR.TUNE.draught.cap; i++) { g.fillStyle = hex(i < view.pot ? (view.wind === 'r' ? 19 : 21) : 5); g.fillRect(5 + i * 4, y + 8 - i, 3, 1 + i); }     // it swells
@@ -20517,8 +20730,8 @@ var LIGHT = [0, 92, 76, 62, 50, 38, 26, 16];   // radius of the firelight by dar
 var HOT = [20, 19, 19, 18];
 var CUT = { S: 'clash_s', G: 'clash_g', F: 'clash_f', B: 'seal' };
 var MASK = 64, PUSH = 0.5;
-var DOOR_COL = { nave: [24, 21], vespers: [29, 30], leak: [26, 28], draught: [6, 8], wake: [24, 22], moon: [16, 18] };
-var DOOR_Y = { nave: 62, vespers: 96, leak: 96, draught: 80, wake: 96, moon: 40 };      // which part of the backdrop shows
+var DOOR_COL = { nave: [24, 21], vespers: [29, 30], leak: [26, 28], draught: [6, 8], wake: [24, 22], moon: [16, 18], kiln: [20, 22], feast: [18, 21], stage: [19, 23] };
+var DOOR_Y = { nave: 62, vespers: 96, leak: 96, draught: 80, wake: 96, moon: 40, kiln: 90, feast: 90, stage: 80 };      // which part of the backdrop shows
 var NOTE = { choice: '', pick: 'ITS PICK', own: 'YOURS', its: 'ITS' };
 var NOTE_COL = { choice: 7, pick: 19, own: 28, its: 19 };
 function readOffer() {
@@ -20765,14 +20978,14 @@ S.typer.clear();
 K.sfx('guard_up', { pitch: 0.5 }); K.sfx('step'); E.buzz([10, 40, 20]);
 E.after(0.22, function () { K.sfx('step', { pitch: 0.85 }); });
 }
-var VIEWS = {};                                    // by room id: six at most, kept for the page
+var VIEWS = {};                                    // by room id, kept for the page
 function doorView(id) { return id in VIEWS ? VIEWS[id] : (VIEWS[id] = bakeDoor(id)); }
 function bakeDoor(id) {
 var A = R.Art.ROOMS && R.Art.ROOMS[id], c, o, t;
 if (!A || typeof document === 'undefined') return null;
 try {
 c = document.createElement('canvas'); c.width = 180; c.height = 200;
-A.bg(c.getContext('2d'), 1, { x: 0, y: 0, z: 1 }, { floorY: 160, top: 0, bottom: 200, turn: 0, flash: 0, end: 0, doors: 0, passed: 0, ring: 0, count: 0, water: 0.3, wind: 0, gust: 0, laid: 0, habit: 0, eyes: id === 'moon' ? 2 : 0, look: 0 });
+A.bg(c.getContext('2d'), 1, { x: 0, y: 0, z: 1 }, { floorY: 160, top: 0, bottom: 200, turn: 0, flash: 0, end: 0, doors: 0, passed: 0, ring: 0, count: 0, water: 0.3, wind: 0, gust: 0, laid: 0, habit: 0, eyes: id === 'moon' ? 2 : 0, look: 0, heatP: { S: 1, G: 2, F: 3 }, heatR: { S: 3, G: 1, F: 2 }, cupP: 2, cupR: 3, toast: 0, lamp: { S: 1, G: 1, F: 0 }, act: 0 });
 o = document.createElement('canvas'); o.width = 81; o.height = 31; t = o.getContext('2d'); t.imageSmoothingEnabled = false;
 t.drawImage(c, 9, DOOR_Y[id], 162, 62, 0, 0, 81, 31);
 o.room = c;                                    // the whole room, for the way in
