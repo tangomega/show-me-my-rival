@@ -15,6 +15,10 @@ require(path.join(SRC, 'ai', 'brain.js'));
 // The run tables, only for section 1c (which duels can hide the stance). Pure modules; the brain does not read them.
 require(path.join(SRC, 'game', 'boons.js'));
 require(path.join(SRC, 'game', 'combat.js'));
+require(path.join(SRC, 'game', 'trials.js'));
+require(path.join(SRC, 'game', 'altar.js'));
+require(path.join(SRC, 'game', 'karma.js'));
+require(path.join(SRC, 'game', 'forge.js'));
 require(path.join(SRC, 'game', 'run.js'));
 const R = globalThis.RIVAL;
 const MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
@@ -215,7 +219,7 @@ function mimicCtxOf(d) {
            tension: d.tension, pBroken: d.rBroken, rBroken: d.pBroken };
 }
 // Duel n's exploit and honesty base, roughly the run's ramp; 10% of turns hide the stance, 10% mimic.
-const RAMP_EXPLOIT = [0.3, 0.5, 0.65, 0.75, 0.85, 0.95, 1], RAMP_HONESTY = [0.97, 0.9, 0.82, 0.74, 0.64, 0.5, 0.42];
+const RAMP_EXPLOIT = [0.3, 0.45, 0.55, 0.65, 0.75, 0.82, 1], RAMP_HONESTY = [0.97, 0.9, 0.82, 0.74, 0.64, 0.5, 0.42];
 function rampQuestion(d, sit, modes) {
   const q = { ctx: ctxOf(d), payoff: payoffOf(d.tension), legalR: legalOf(d.rBroken), legalP: legalOf(d.pBroken),
               exploit: RAMP_EXPLOIT[d.n - 1], honestyBase: RAMP_HONESTY[d.n - 1] };
@@ -377,7 +381,7 @@ section('1. Fairness, determinism, commit does not learn');
 })();
 
 // ================================================================ 1b. the boss modes keep the seal blind
-// Section 1 covers exploit / mix only. The Blank (q.noTell) and the Reflection (q.mimic) take their own
+// Section 1 covers exploit / mix only. A hidden stance (q.noTell) and the swapped bodies (q.mimic) take their own
 // branches in commit(), so each gets the same proof: the sealed output AND the number of dice it rolls are
 // a function of q alone. Every commit runs on a fresh copy of the same brain from the same rng state; the
 // three copies differ only in the player move smuggled into q, q.ctx and q.mimic.
@@ -463,18 +467,17 @@ section('1c. The scripted first duel (force) never meets a hidden stance (noTell
   const RUN = R.Run;
   const bad = [], hidden = [];
   let cells = 0;
-  RUN.BOSSES.forEach(function (b) {
-    for (let s = 0; s <= RUN.VIGIL.length; s++) {
-      const run = RUN.create(RUN.defaultMeta(), { seed: 11, now: 1.7e12, boss: b.id, anyBoss: true, stake: s, anyStake: true });
-      const c = RUN.cfg(run, { n: 1, phase: 1 });
-      const d = RUN.startDuel(run);
-      cells++;
-      if (run.duelN !== 1 || c.stance === 'none' || d.stance === 'none') bad.push(b.id + ' stake ' + s);
-      for (let n = 2; n <= 6; n++) if (RUN.cfg(run, { n: n, phase: 1 }).stance === 'none') hidden.push('duel ' + n + ' ' + b.id + ' stake ' + s);
-    }
+  R.Trials.IDS.forEach(function (room) {                // whichever room duel 1 is in
+    const run = RUN.create(RUN.defaultMeta(), { seed: 11, now: 1.7e12 });
+    run.rooms = [room].concat(R.Trials.IDS.filter(function (x) { return x !== room; }));
+    const c = RUN.cfg(run, { n: 1, phase: 1 });
+    const d = RUN.startDuel(run);
+    cells++;
+    if (run.duelN !== 1 || c.stance === 'none' || d.stance === 'none') bad.push(room);
+    for (let n = 2; n <= 6; n++) if (RUN.cfg(run, { n: n, phase: 1 }).stance === 'none') hidden.push('duel ' + n + ' after ' + room);
   });
-  console.log('  ' + cells + ' face x stake cells;  duels 2-6 that hide the stance: ' + (hidden.length ? hidden.join(', ') : 'none'));
-  check('duel 1 shows a stance for every face at every stake 0..' + RUN.VIGIL.length + ' (R.Run.cfg and startDuel)', bad.length === 0 && cells === RUN.BOSSES.length * (RUN.VIGIL.length + 1), bad.join(', '));
+  console.log('  ' + cells + ' rooms;  duels 2-6 that hide the stance: ' + (hidden.length ? hidden.join(', ') : 'none'));
+  check('duel 1 shows a stance in every room (R.Run.cfg and startDuel)', bad.length === 0 && cells === R.Trials.IDS.length, bad.join(', '));
   // the scene side of the premise: q.force comes only from the tutorial, and the tutorial runs only in duel 1
   const scene = fs.readFileSync(path.join(SRC, 'scenes', 'duel.js'), 'utf8');
   const tutGate = /tutorial:\s*run\.duelN === 1 && !meta\.seenTutorial/.test(scene);
@@ -596,7 +599,7 @@ section('2b. Dominated moves by mode (2,000 random payoffs with a strictly domin
           'n ' + n + ', illegal ' + illegal + ', wrong mode ' + badMode);
     if (mode !== 'mimic') check('dominated moves by mode: ' + mode + (BOUND[mode] ? ' <= ' + (100 * BOUND[mode]) + '%' : ' none'), n > 0 && dom <= BOUND[mode] * n, dom + ' of ' + n);
   });
-  // The Reflection samples the player's own habits without a dominance filter (brain.js mimic branch).
+  // A mimic samples the player's own habits without a dominance filter (brain.js mimic branch).
   // Report-only until the filter lands; it becomes an assertion then.
   console.log('INFO c1-mimic-dominated: ' + (100 * out.mimic.dom / Math.max(1, out.mimic.n)).toFixed(1) + '% (fix P1.2, B18/V6)');
 })();
@@ -1179,8 +1182,8 @@ section('8. Timing and bounded state');
   check('state size after 20,000 turns still under 12 KB', JSON.stringify(st.brain.serialize()).length < 12288, JSON.stringify(st.brain.serialize()).length + ' bytes');
 })();
 
-// ------------------------------------------------------------------ the faces: no stance, and playing as the player
-section('Boss modes: noTell (The Blank) and mimic (The Reflection)');
+// ------------------------------------------------------------------ the seventh fight: no stance, and playing as the player
+section('Boss modes: noTell (a hidden stance) and mimic (it plays as the player)');
 (function () {
   const pay = { S: { S: 0, G: -2, F: 3 }, G: { S: 2, G: 0, F: -2 }, F: { S: -3, G: 2, F: 0 } };
   const ctxW = { duel: 7, phase: 2, turn: 4, prev1: 'G', prev2: 'S', prevR: 'F', last: 'W', pHp: 12, pMaxHp: 26, rHp: 4, rMaxHp: 5, tension: 0, pBroken: false, rBroken: false };
@@ -1225,6 +1228,36 @@ section('Boss modes: noTell (The Blank) and mimic (The Reflection)');
   const fresh = R.Brain.create(null), seen = { S: 0, G: 0, F: 0 };
   for (let i = 0; i < 600; i++) seen[fresh.commit({ ctx: ctxW, payoff: pay, legalR: MOVES, legalP: MOVES, exploit: 1, honestyBase: 0.5, rng: rng, mimic: ctxW }).move]++;
   check('mimic of an unknown player is close to even', Math.min(seen.S, seen.G, seen.F) > 120, JSON.stringify(seen));
+})();
+
+// ================================================================ the seventh fight: fixed honesty, stolen moves
+section('q.honest fixes one stance; legalP in observe keeps a robbed turn out of the habits');
+(function () {
+  const rng = R.RNG.create(91), M = R.MOVES, brain = R.Brain.create(null);
+  const pay = { S: { S: 0, G: -2, F: 3 }, G: { S: 2, G: 0, F: -2 }, F: { S: -3, G: 2, F: 0 } };
+  let wrong = 0, illegal = 0, n = 0;
+  const moves = { S: 0, G: 0, F: 0 };
+  [true, false].forEach(function (h) {
+    [['S', 'G', 'F'], ['S', 'F'], ['G', 'F'], ['S', 'G']].forEach(function (lr) {
+      [0, 0.5, 1].forEach(function (ex) {
+        for (let i = 0; i < 150; i++) {
+          const s = brain.commit({ ctx: { turn: 2, tension: 0 }, payoff: pay, legalR: lr, exploit: ex, honestyBase: h ? 0.15 : 0.97, honest: h, rng: rng });
+          n++; moves[s.move]++;
+          if (s.honest !== h || (s.move === s.tell) !== h) wrong++;
+          if (lr.indexOf(s.move) < 0 || lr.indexOf(s.tell) < 0) illegal++;
+        }
+      });
+    });
+  });
+  check('q.honest true / false is obeyed in both modes, whatever the honesty base', wrong === 0 && illegal === 0, wrong + ' wrong, ' + illegal + ' illegal of ' + n);
+  check('and the move is still its own choice', M.every(function (m) { return moves[m] > n / 10; }), JSON.stringify(moves));
+  const same = function (q1, q2) { const a = R.Brain.create(null), r1 = R.RNG.create(5), r2 = R.RNG.create(5); let ok = true; for (let i = 0; i < 200; i++) { const b = { ctx: { turn: 2, tension: 0 }, payoff: pay, exploit: 0.6, honestyBase: 0.5 }; const x = a.commit(Object.assign({ rng: r1 }, b, q1)), y = a.commit(Object.assign({ rng: r2 }, b, q2)); if (JSON.stringify(x) !== JSON.stringify(y)) ok = false; } return ok; };
+  check('without q.honest nothing changes (undefined, null and a string are ignored)', same({}, { honest: undefined }) && same({}, { honest: null }) && same({}, { honest: 'x' }));
+  const a = R.Brain.create(null), b = R.Brain.create(null), c = R.Brain.create(null), x0 = { turn: 3, prev1: 'S', prev2: 'G', prevR: 'S', last: 'W', tension: 1, pHp: 9, pMaxHp: 26 };
+  a.observe(x0, 'S', 'G', 'S'); b.observe(x0, 'S', 'G', 'S', ['S', 'G', 'F']); c.observe(x0, 'S', 'G', 'S', ['G', 'F']);
+  check('observe with all three moves legal is the old observe', JSON.stringify(a.serialize()) === JSON.stringify(b.serialize()));
+  const life = function (y) { return JSON.stringify(y.serialize().life); };
+  check('a turn with a stolen move teaches no habit, but is counted', life(c) === life(R.Brain.create(null)) && c.serialize().n === 1);
 })();
 
 console.log('\n' + (failures ? failures + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed'));

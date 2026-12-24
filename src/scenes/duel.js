@@ -47,7 +47,8 @@
     else { arenaH = Math.max(118, arenaH + ex); }
     L.top = top; L.hudY = top; L.arenaY = top + 34; L.arenaH = arenaH;
     L.floorY = L.arenaY + arenaH - 32;
-    L.bandY = L.arenaY + arenaH; L.rowY = L.bandY + 34; L.btnY = L.rowY + 24; L.btnH = btnH;
+    L.bandY = L.arenaY + arenaH; L.btnY = L.bandY + 58; L.btnH = btnH;
+    L.rowY = L.bandY + (S && S.room ? 25 : 34);       // these write over the buttons
   }
 
   // ------------------------------------------------------------------ actors
@@ -94,6 +95,7 @@
         b.acc -= 0.028; b.n++;
         if ((b.n & 1) === 0) sfx('type');
       }
+      if (S.input && G.run && G.run.duelN === 7) b.n = b.total;      // the turn is yours: nothing still types
       if (b.n >= b.total) b.done = true;
     } else {
       b.hold -= dt;
@@ -122,13 +124,54 @@
     yield function () { return S.clock >= until || S.tapped; };
     S.tapped = false;
   }
+  // Names of boons that fired: one at a time in a lane of its own at the foot of the arena, clear of the stance, the
+  // numbers and the bubble. What fires with it is only counted.
+  var LANE_T = 1.1, BOON_ID = null;
+  function boonId(text) {
+    if (!BOON_ID) { BOON_ID = {}; for (var id in R.Boons.byId) BOON_ID[boonName(id).toUpperCase()] = id; }
+    return Object.prototype.hasOwnProperty.call(BOON_ID, text) ? BOON_ID[text] : null;
+  }
+  function laneName(id, side, by) {
+    var name = boonName(id).toUpperCase();
+    if (id.indexOf('grudge_') === 0) return name + (by ? ': HIT ' + (by > 0 ? '+' : '') + by : '');
+    if (id.indexOf('manner_') === 0) return name + (by ? ': HIT ' + (by > 0 ? '+' : '') + by : id === 'manner_clean' ? ': -1 HP' : '');
+    return (side === 'r' ? 'ITS ' : '') + name;
+  }
+  // by: what a scar or a manner did to the hit.
+  function lane(id, side, by) {
+    var n = S.lane, name = laneName(id, side, by);
+    if (n.life > 0 && n.name === name) return;
+    if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
+    else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 || id.indexOf('grudge_') === 0 ? 10 : side === 'r' ? 19 : 21; }
+    n.life = LANE_T;
+    n.text = n.name;
+    n.hw = (R.Font.width(n.text) >> 1) + 3;
+  }
+  // Is the foot of the arena taken while you choose? (the water's stance, the card over the three blows)
+  function laneTaken() { return S.input && (!!S.order || !!S.room && S.room.id === 'leak'); }
+  function drawLane(g) {
+    var n = S.lane, y = L.bandY - 17;
+    if (n.life <= 0 || laneTaken() || (n.life < 0.2 && (Math.floor(n.life * 30) & 1))) return;
+    g.fillStyle = hex(1); g.fillRect(90 - n.hw, y - 2, n.hw * 2, 11);
+    R.Font.draw(g, n.text, 90, y, n.col, OPT_C);
+  }
   function floatText(text, x, y, col, big) {
-    var f = null, i;
+    var f = null, i, o, h, id = boonId(String(text));
+    if (id) { lane(id, S.duel.r.boons.indexOf(id) >= 0 && S.duel.p.boons.indexOf(id) < 0 ? 'r' : 'p'); return {}; }
     for (i = 0; i < S.floats.length; i++) if (S.floats[i].life <= 0) { f = S.floats[i]; break; }
-    if (!f) { if (S.floats.length >= 10) return; f = {}; S.floats.push(f); }
+    if (!f) { if (S.floats.length >= 10) return {}; f = {}; S.floats.push(f); }
     f.text = String(text); f.x = x; f.y = y; f.col = col; f.life = 0.9; f.big = !!big;
     f.opts = f.big && f.text.length < 4 ? OPT_CS2 : OPT_CS;
     f.hw = (R.Font.width(f.text, f.opts === OPT_CS2 ? 2 : 1) >> 1) + 2;   // half width (+ shadow): keeps long names on screen
+    f.a = null;                                // whose head it follows (_trials.js)
+    // never printed over another one: it goes above
+    h = f.opts === OPT_CS2 ? 17 : 9;
+    for (i = 0; i < S.floats.length; i++) {
+      o = S.floats[i];
+      if (o === f || o.life <= 0 || Math.abs(o.x - f.x) >= o.hw + f.hw) continue;
+      if (f.y < o.y + (o.opts === OPT_CS2 ? 17 : 9) && o.y < f.y + h) { f.y = o.y - h; i = -1; }
+    }
+    return f;
   }
   function sideX(side) { return side === 'p' ? PX : RX; }
   function headY() { return L.floorY - 46; }
@@ -164,7 +207,7 @@
   }
   function hurt(side, n) {
     if (n <= 0) return;
-    S.hp[side] = Math.max(0, S.hp[side] - n);
+    S.hp[side] = Math.max(side === 'p' && S.duel && !S.duel.over && S.duel.p.hp > 0 ? 1 : 0, S.hp[side] - n);      // who lives never reads 0
     S.lagWait[side] = 0.3;
     hpText();
   }
@@ -190,7 +233,8 @@
     var T = (R.Text && R.Text.tutorial) || {};
     if (turn === 1) return { force: { move: 'S', tell: 'S' }, only: 'G', line: T.t1_tell, observe: false };
     if (turn === 2) return { force: { move: 'G', tell: 'G' }, only: 'F', line: T.t2_tell, observe: false };
-    if (turn === 3) return { force: { move: 'F', tell: 'S' }, only: null, line: T.t3_tell, observe: true, last: true };
+    if (turn === 3) return { force: { move: 'F', tell: 'S' }, only: null, line: T.t3_tell, observe: true };
+    if (turn === 4) return { force: { move: 'F', tell: 'F' }, only: 'S', line: T.t4_tell, observe: false, last: true };       // the room's own lesson
     return null;
   }
   function tutorialResult(turn, pm) {
@@ -198,21 +242,21 @@
     if (turn === 1) return T.t1_result;
     if (turn === 2) return T.t2_result;
     if (turn === 3) return pm === 'G' ? T.t3_guard : (pm === 'S' ? T.t3_strike : T.t3_feint);
+    if (turn === 4) return T.t4_result;
     return null;
   }
 
   // ------------------------------------------------------------------ main flow
-  // resumed: a stored duel goes on (no intro). rebuilt: a later phase of the final duel was rebuilt from a stored run
-  // whose duel had an older shape; it plays as resumed, with that phase's rule cards shown again.
-  function* flow(resumed, rebuilt) {
+  // resumed: a stored duel goes on (no intro), also a later movement of the last one that had to be rebuilt.
+  function* flow(resumed) {
     var run = G.run;
-    if (rebuilt) yield* showCards(S.form.cards);
-    else if (!resumed) yield* intro();
+    if (!resumed) yield* intro();
+    else if (S.room && !S.duel.over) yield* S.room.manner();        // closed before it had said how it fights
     for (;;) {
       while (!S.duel.over) yield* turn();
       var winner = S.duel.over;
       if (winner === 'p' && run.duelN === 7 && S.duel.phase < R.Run.phaseCount(run)) {
-        yield* transform();
+        yield* S.room.next();
         continue;
       }
       yield* outro(winner);
@@ -220,14 +264,11 @@
     }
   }
 
-  function introLine() {
+  function introLine(noScar) {
     var m = G.meta.memory, run = G.run, n = run.duelN, t = null;
     if (S.tutorial) return (R.Text.tutorial && R.Text.tutorial.intro) || null;
-    if (n === 7) return bossTaunt('intro', 'final_duel_intro');
-    if (n === 1 && S.lights.length) {             // lights of the Vigil are out: it remarks on the newest
-      t = taunt('vigil_' + S.lights[S.lights.length - 1].id);
-      if (t) return t;
-    }
+    if (!noScar) t = R.SceneForge.introLine(run, taunt, G.crng);       // the blow it learned last, or carried in
+    if (t) return t;
     if (n === 1) {
       var runs = m.runs;
       if (G.days >= 2) t = taunt('returning');
@@ -253,10 +294,9 @@
   }
 
   function* intro() {
-    var n = S.duelN, faces = R.Run.repairMeta(G.meta).bosses.max > 1, boss = R.Run.bossOf(G.run);
-    var bname = ((R.Text.bosses || {})[boss.id] || {}).name || boss.name;
-    // once more than one face has been earned, duel 7 is announced by the face that waits there
-    S.banner = { t: 0, a: 'DUEL ' + n, b: String(n === 7 && faces ? bname : (R.Text.duelNames && R.Text.duelNames[n - 1]) || '').toUpperCase() };
+    if (S.room) { yield* S.room.intro(); return; }
+    var n = S.duelN;
+    S.banner = { t: 0, a: 'DUEL ' + n, b: String(S.form.name || (R.Text.duelNames && R.Text.duelNames[n - 1]) || '').toUpperCase() };
     S.rv.ox = 50; play(S.rv, 'idle', 'loop');
     slide(S.rv, 0, 0.5);
     sfx('step');
@@ -264,29 +304,15 @@
     yield 0.45;
     var line = introLine();
     if (line) {
-      play(S.rv, n === 7 ? 'taunt2' : 'taunt', 'once');
+      play(S.rv, 'taunt', 'once');
       yield* sayWait(line, 1.0);
     } else {
       yield 0.4;
     }
-    if (n === 1 && G.run.rivalHead && R.Boons.byId[G.run.rivalHead]) {      // The Empty Hand: show what it walked in with
-      S.card = { name: boonName(G.run.rivalHead).toUpperCase(), line: ((R.Text.vigil || {}).armed) || 'It did not come empty-handed.' };
-      sfx('boon'); S.tapped = false;
-      var until = S.clock + 2.6;
-      yield function () { return S.clock >= until || S.tapped; };
-      S.card = null; S.tapped = false;
-    }
-    if (n === 1 && faces) {                      // which face waits at the altar: said up front, so you can draft for it
-      S.card = { name: bname.toUpperCase(), line: ((R.Text.bosses || {}).omen) || 'waits at the altar tonight.' };
-      sfx('bell', { pitch: 0.8 }); S.tapped = false;
-      var until2 = S.clock + 2.6;
-      yield function () { return S.clock >= until2 || S.tapped; };
-      S.card = null; S.tapped = false;
-    }
-    if (n === 7) yield* showCards(S.form.cards);  // the first phase's rule, if this face has one
   }
 
   function* turn() {
+    if (S.room) { yield* S.room.turn(); return; }
     var duel = S.duel, run = G.run, brain = G.brain;
     var pend = run.pending;
     var resume = !!(pend && pend.turn === duel.turn && pend.n === duel.n && pend.phase === duel.phase);
@@ -388,7 +414,7 @@
     yield 0.2;
 
     // 5. resolve the rules now; everything after this is presentation
-    duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
+    duel.intel.honest = sealed.honest; duel.intel.tell = sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
     var tensionBefore = duel.tension;
     var res = R.Combat.resolve(duel, pm, sealed.move);
     if (!tut || tut.observe) brain.observe(ctx, S.noStance ? null : sealed.tell, pm, sealed.move);   // no stance shown: nothing learned about stances
@@ -430,7 +456,7 @@
       if (pm === called && res.winner === 'r') return taunt('called_shot_right', v);
       if (pm !== called) return taunt('called_shot_wrong', v);
     }
-    if (hasEv(res.events, 'rupture')) { S.forceLine = true; return taunt('clash_rupture', v); }
+    if (hasEv(res.events, 'rupture') && res.dmgP + res.dmgR > 0) { S.forceLine = true; return taunt('clash_rupture', v); }
     if (!S.lowSaid.p && low(duel.p)) { S.lowSaid.p = true; S.forceLine = true; return taunt('player_low_hp', v); }
     if (!S.lowSaid.r && low(duel.r)) { S.lowSaid.r = true; S.forceLine = true; return taunt('rival_low_hp', v); }
     if (res.clash && res.tensionAfter >= 3 && res.tensionBefore < 3) return taunt('clash_deathblow', v);
@@ -463,7 +489,7 @@
         floatText('+' + (e.n || 1), x, headY(), 28);
         sfx('heal');
       } else if (e.t === 'boon' && e.id) {
-        floatText(boonName(e.id).toUpperCase(), x, headY() - 10 - (i % 2) * 8, 21);
+        lane(e.id, e.side);
       } else if (e.t === 'saved') {
         floatText('NOT YET', x, headY() - 10, 23); E.flash(23, 0.2); sfx('bell');
       }
@@ -583,18 +609,19 @@
   }
 
   function* outro(winner) {
-    var duel = S.duel, run = G.run, fin2 = run.duelN === 7 && duel.phase >= R.Run.phaseCount(run);
+    if (S.room) { yield* S.room.outro(winner); return; }
+    var duel = S.duel, run = G.run;
     E.timeScale = 1; S.resolving = false; S.input = false;
     if (R.Audio) R.Audio.heartbeat(0);
     if (winner === 'p') {
       S.rSigil = 'gone'; S.pSigil = 'gone';
       slide(S.rv, 0, 0.3);
       play(S.rv, 'death', 'stay');
-      if (fin2) { if (R.Audio) R.Audio.music(null, 1.5); S.fx.burst('ash', RX, L.floorY - 20, 24); }
       yield 0.5;
       play(S.pl, 'victory', 'stay');
-      var line = taunt(fin2 ? 'rival_defeated_final' : 'rival_defeated', { hp: duel.p.hp });
-      yield* sayWait(line, fin2 ? 2.2 : 1.1);
+      yield* R.SceneForge.learned(S);
+      var line = taunt('rival_defeated', { hp: duel.p.hp });
+      yield* sayWait(line, 1.1);
       G.duelOver('p');
     } else {
       if (R.Audio) R.Audio.music(null, 1.2);
@@ -606,82 +633,6 @@
       yield 1.5;
       G.duelOver('r');
     }
-  }
-
-  // One Rival line for this boss and phase, falling back to the classic category.
-  function bossTaunt(kind, fallback) {
-    var id = R.Run.bossOf(G.run).id;
-    return taunt('boss_' + id + '_' + kind) || (fallback ? taunt(fallback) : null);
-  }
-  function* showCards(ids) {
-    var rules = (R.Text && R.Text.rules) || {}, k, until;
-    for (k = 0; ids && k < ids.length; k++) {
-      if (!rules[ids[k]]) continue;
-      S.card = rules[ids[k]]; sfx('boon'); S.tapped = false;
-      until = S.clock + 2.4;
-      yield function () { return S.clock >= until || S.tapped; };
-    }
-    S.card = null; S.tapped = false;
-  }
-
-  // Duel 7: one phase of its face ends and the next begins. How it looks depends on the next phase's `change`:
-  // 'shatter' (the mask breaks), 'swap' (another mask), 'bell' (the hour turns).
-  function* transform() {
-    var run = G.run, k;
-    var next = R.Run.cfg(run, { n: 7, phase: S.duel.phase + 1 });
-    var newMusic = next.music !== S.form.music;
-    E.timeScale = 1; S.noSkip = true; S.resolving = false;
-    S.rSigil = 'gone'; S.pSigil = 'gone'; S.bub = null; S.tell = null;
-    if (R.Audio) { if (newMusic) R.Audio.music(null, 0.4); R.Audio.heartbeat(0); }
-    play(S.rv, 'stagger', 'stay'); slide(S.rv, 0, 0.3);
-    play(S.pl, 'idle', 'loop'); slide(S.pl, 0, 0.3);
-    if (next.change === 'bell') {                // the hour turns: the candles gutter and the bell counts the phase in
-      yield 0.5;
-      E.tween(S, 'gutter', 1, 0.6);
-      for (k = 1; k < next.phase; k++) { sfx('bell', { pitch: 0.62 }); E.shake(2, 0.25); E.buzz(40); yield 0.55; }
-      yield 0.3;
-    } else if (next.change === 'swap') {         // it turns away and comes back wearing another face
-      yield 0.7;
-      say('...', true);
-      yield 0.6;
-      S.bub = null;
-      E.flash(23, 0.2); E.shake(3, 0.35); sfx('phase2', { pitch: 1.25 }); E.buzz([30, 40, 60]);
-      S.fx.burst('shard', RX, L.floorY - 40, 10);
-      E.tween(S, 'gutter', 1, 0.3);
-      yield 0.45;
-    } else {                                     // the mask breaks
-      yield 0.8;
-      say('...', true);
-      yield 0.9;
-      S.bub = null;
-      play(S.rv, 'transform', 'stay');
-      var total = S.rv.def.total / 1000;
-      yield total * 0.45;
-      E.flash(23, 0.25); E.shake(4, 0.5); sfx('phase2'); E.buzz([40, 60, 120]);
-      S.fx.burst('shard', RX, L.floorY - 40, 16);
-      E.tween(S, 'gutter', 1, 0.8);
-      yield total * 0.55 + 0.5;
-    }
-    // it rises
-    R.Run.endDuel(run, G.meta, 'p', null);       // closes the phase (no bonfire: the run stays in stage 'duel')
-    var hpWas = S.duel.p.hp;
-    var duel = R.Run.nextPhase(run);
-    S.duel = duel; setForm(duel);
-    play(S.rv, 'idle', 'loop');
-    E.flash(S.phase2 ? 31 : 23, 0.3);
-    if (R.Audio && newMusic) R.Audio.music(S.form.music, 0.3);
-    E.tween(S, 'gutter', 0, 0.6);
-    S.hp.r = 0; S.lag.r = 0; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; hpText();
-    S.lowSaid.r = false;
-    if (duel.p.hp > hpWas) { S.fx.burst('heal', PX, L.floorY - 20, 8); sfx('heal'); }      // A Moment's Peace out: no breath caught
-    var steps = duel.r.hp;
-    for (k = 1; k <= steps; k++) { S.hp.r = k; S.lag.r = k; hpText(); sfx('tick', { pitch: 0.8 + k * 0.05 }); yield 0.07; }
-    mood();
-    G.save();
-    play(S.rv, 'taunt', 'once');
-    yield* sayWait(bossTaunt('p' + duel.phase, 'phase2'), 1.2);
-    yield* showCards(S.form.cards);
-    S.noSkip = false;
   }
 
   // ------------------------------------------------------------------ input
@@ -698,13 +649,14 @@
   }
   function useActive(i) {
     var id = S.actives[i], duel = S.duel;
+    if (S.room && S.room.deny(id)) { sfx('back'); return; }
     if (!S.input || S.only || !(duel.p.charges && duel.p.charges[id] > 0)) { sfx('back'); return; }
     // a stale tab would show a glimpse or stamp and then lose the spent charge: reboot instead
     if (R.Save.stale || R.Save.check()) { G.reboot(); return; }
     var r = R.Combat.useActive(duel, id);
     if (!r || !r.ok) { sfx('back'); return; }
     sfx('boon'); E.buzz(10);
-    floatText(boonName(id).toUpperCase(), PX, headY() - 10, 21);
+    lane(id, 'p');
     if (r.kind === 'coin') {
       var lp = R.Combat.legal(duel, 'p');
       S.coin = true; S.choice = G.rng.pick(lp);
@@ -712,6 +664,8 @@
     G.save();
   }
   function pick(m) {
+    if (S.finish) { if (S.clock < S.finish.from) return; if (m !== 'B') S.finish.sel = m; return; }
+    if (S.room && S.room.pick(m)) return;
     if (!S.input || S.choice !== null) return;
     if (!canPick(m)) { sfx('back'); return; }
     S.choice = m;
@@ -738,9 +692,11 @@
     var pulse = low(d.p) && (Math.floor(S.clock * 2.2) & 1) ? 19 : 18;
     BAR_P.ticks = d.p.maxHp; BAR_R.ticks = d.r.maxHp;
     R.UI.bar(g, 4, y + 4, 72, 7, S.hp.p / d.p.maxHp, S.lag.p / d.p.maxHp, pulse, BAR_P);
-    R.UI.bar(g, 104, y + 4, 72, 7, S.hp.r / d.r.maxHp, S.lag.r / d.r.maxHp, S.phase2 ? 31 : 18, BAR_R);
-    R.Font.draw(g, S.txtP, 4, y + 13, 10);
-    R.Font.draw(g, S.txtR, 176, y + 13, 10, OPT_R);
+    var bare = !!(S.room && S.room.bare && S.room.bare());
+    if (!bare) R.UI.bar(g, 104, y + 4, 72, 7, S.hp.r / d.r.maxHp, S.lag.r / d.r.maxHp, S.phase2 ? 31 : 18, BAR_R);
+    var ty = S.room && S.room.hud ? y + 16 : y + 13;
+    R.Font.draw(g, S.txtP, 4, ty, 10);
+    if (!bare) R.Font.draw(g, S.txtR, 176, ty, 10, OPT_R);
     // duel pips
     var n = S.duelN;
     for (i = 1; i <= 7; i++) {
@@ -755,24 +711,12 @@
       diamond(g, 76 + i * 10, y + 14 - (on && pop ? 1 : 0), on ? ((Math.floor(S.clock * 8 + i) & 1) ? 22 : 21) : 4);
     }
     // boon ledger button
-    g.fillStyle = hex(S.ledgerHot ? 25 : 24); g.fillRect(83, y + 23, 14, 9);
-    g.fillStyle = hex(3); g.fillRect(84, y + 24, 12, 7);
-    g.fillStyle = hex(12); g.fillRect(86, y + 26, 8, 1); g.fillRect(86, y + 28, 8, 1);
-    // duel 7: one pip per phase of the face, under its health bar (spent, current, still to come)
-    if (S.form && S.form.phases > 1) {
-      for (i = 0; i < S.form.phases; i++) {
-        g.fillStyle = hex(i < d.phase - 1 ? 5 : i === d.phase - 1 ? ((Math.floor(S.clock * 2) & 1) ? 19 : 18) : 17);
-        g.fillRect(110 + i * 6, y + 15, 4, 4);
-      }
-    }
-    // the Vigil: seven stubs right of the ledger, the dark ones first
-    if (S.lights.length) {
-      for (i = 0; i < 7; i++) {
-        var vx = 101 + i * 3, dark = i < S.lights.length;
-        g.fillStyle = hex(dark ? 6 : 11); g.fillRect(vx, y + (dark ? 28 : 27), 2, dark ? 3 : 4);
-        if (!dark) { g.fillStyle = hex((Math.floor(S.clock * 5 + i) & 3) ? 21 : 22); g.fillRect(vx, y + 25, 2, 2); }
-      }
-    }
+    g.fillStyle = hex(S.ledgerHot ? 25 : S.ledgerNew ? (Math.floor(S.clock * 3) & 1 ? 21 : 22) : 24); g.fillRect(83, y + 22, 14, 11);      // gold: a rule went there unread
+    g.fillStyle = hex(3); g.fillRect(84, y + 23, 12, 9);
+    R.Font.draw(g, '?', 90, y + 24, S.ledgerNew ? 21 : 12, OPT_C);
+    if (S.room && S.room.hud) S.room.hud(g, y + 11);      // duel 7: posture, and the movements fought so far
+    // the scars it has taken in this run, dim once spent in this fight (R.Forge); the seventh fight wears them as a wheel
+    if (n < 7) R.SceneForge.drawHud(g, S.forge, d, 101, y + 24);
     // statuses
     var px = 4, rx = 168, s;
     for (i = 0; i < STATUS.length; i++) {
@@ -800,53 +744,68 @@
     // active boons
     for (i = 0; i < S.actives.length; i++) {
       var id = S.actives[i], ch = (S.duel.p.charges && S.duel.p.charges[id]) || 0;
-      ACT_OPT.disabled = ch <= 0 || !S.input; ACT_OPT.pressed = S.pressA === i;
+      ACT_OPT.disabled = ch <= 0 || !S.input || !!(S.room && S.room.deny(id)); ACT_OPT.pressed = S.pressA === i;
       R.UI.button(g, 4 + i * 26, y + 1, 22, 22, '', ACT_OPT);
       R.Art.sprite(g, ACT_SPR[(R.Boons.byId[id].active || OPT_C).kind] || 'act_glimpse', 4 + i * 26 + 5, y + 5 + (S.pressA === i ? 1 : 0));
       if (ch > 0) R.Font.draw(g, DIGIT[ch] || '9', 4 + i * 26 + 20, y + 15, 22, OPT_R);
     }
-    var hint = S.input ? (S.hint || S.infoLine) : null;
-    if (hint) R.Font.draw(g, hint, 176, y + 8, S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
+    var hint = S.input ? (S.hint && !(S.infoLine && Math.floor(S.clock / 1.4) & 1) ? S.hint : S.infoLine || S.hint) : null;      // both: in turn
+    if (hint) R.Font.draw(g, hint, 176, y + 8, hint === S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
     // moves
     for (i = 0; i < 3; i++) {
       m = MOVES[i];
-      var dis = !S.input || !canPick(m);
+      var dis = !S.finish && (!S.input || !canPick(m));
       S.bst.pressed = S.press === m && !dis;
       S.bst.disabled = dis;
-      S.bst.icon = m;
+      S.bst.icon = m; S.bst.foot = !!S.room;
       S.bst.glow = S.input && S.glow === m;
       S.bst.accent = MCOL[m];
-      S.bst.broken = S.input && !S.legal[m];
+      S.bst.broken = S.input && !S.legal[m] && !S.finish;
       R.UI.button(g, BTN_X[m], L.btnY, 56, L.btnH, S.labels[m], S.bst);
+      if (S.room && S.room.foot && S.input && !dis) S.room.foot(g, BTN_X[m], L.btnY, m);
+      if (S.room && S.room.place(m)) R.Font.draw(g, DIGIT[S.room.place(m)], BTN_X[m] + 5, L.btnY + 5, 22);
     }
   }
 
-  // Boon ledger: one page per fighter (S.overlay 1 = its boons, 2 = yours). Wrapped once when it opens.
-  function ledgerPage(ids) {
+  // The book (_learn.js): the rules of this fight, its boons, yours. S.overlay = the open page, from 1. Wrapped once when it opens.
+  function ledgerPage(ids, its) {
     var out = [], i, b;
-    for (i = 0; i < ids.length; i++) { b = R.Boons.byId[ids[i]]; out.push({ name: boonName(ids[i]), lines: R.Font.wrap(b ? b.desc : '', 158) }); }
+    for (i = 0; i < ids.length; i++) {
+      b = R.Boons.byId[ids[i]];
+      out.push({ name: boonName(ids[i]), lines: R.Font.wrap(!b ? '' : ids[i] === 'manner_read' ? R.Text.forge.manner('read', R.Forge.habitOf(G.run)) : its ? b.its : b.desc, 158) });
+    }
     return out;
   }
-  function vigilPage() {
-    var out = [], i, li;
-    for (i = 0; i < S.lights.length; i++) { li = R.SceneKit.light(S.lights[i].k); if (li) out.push({ name: li.name, lines: R.Font.wrap(li.rule, 158) }); }
-    return out;
+  // The Rival's page begins with its signs, as counted so far.
+  function signPage() {
+    var s = R.Forge.slips(G.run), T = R.Text.forge, l = [], a = S.duel.altar;
+    if (a) return { name: T.slipHead, lines: a.soul ? R.Font.wrap(T.slipPure[a.soul], 158) : T.slipIn7(s.a) };
+    [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
+    return { name: T.slipHead, lines: l.length ? l : R.Font.wrap(T.slipNone, 158) };
   }
-  function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons), ledgerPage(S.duel.p.boons), vigilPage()]; S.overlay = 1; sfx('tick'); }
+  function openLedger() {
+    S.ledger = R.Learn.book(G.run, S.duel, L.btnY + L.btnH - 30 - L.arenaY - 18, function (side) { return side === 'r' ? [signPage()].concat(ledgerPage(S.duel.r.boons, true)) : ledgerPage(S.duel.p.boons); });
+    S.overlay = 1; S.ledgerNew = false; sfx('tick');
+  }
   function drawOverlay(g) {
-    var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
-    var more = pg === 2 && S.lights.length;
+    var T = R.Learn.T, page = S.ledger[S.overlay - 1], list = page.list, y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
     R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
-    R.Font.draw(g, its ? 'ITS BOONS' : pg === 2 ? 'YOUR BOONS' : S.vigilTitle, 10, y, its ? 19 : pg === 2 ? 21 : 8);
-    R.Font.draw(g, its ? 'TAP: YOURS' : more ? 'TAP: VIGIL' : 'TAP: CLOSE', 170, y, 7, OPT_R);
+    R.Font.draw(g, page.title, 10, y, page.col);
+    R.Font.draw(g, S.overlay < S.ledger.length ? T.next : T.close, 170, y, 7, OPT_R);
     y += 12;
-    if (!list.length) R.Font.draw(g, '(none yet)', 10, y, 7);
+    if (!list.length) R.Font.draw(g, T.none, 10, y, 7);
     R.UI.button(g, 10, bot - 26, 160, 22, S.muteText, MUTE_ST);
-    for (i = 0; i < list.length && y + 9 + list[i].lines.length * 8 <= bot - 30; i++) {
-      R.Font.draw(g, list[i].name, 10, y, 10); y += 9;
-      for (k = 0; k < list[i].lines.length; k++) { R.Font.draw(g, list[i].lines[k], 14, y, 8); y += 8; }
+    for (i = 0; i < list.length; i++) {
+      R.Font.draw(g, list[i].name, 10, y, page.col === 23 ? 21 : 10); y += 9;
+      for (k = 0; k < list[i].lines.length; k++) { R.Font.draw(g, list[i].lines[k], 14, y, page.col === 23 ? 10 : 8); y += 8; }
       y += 2;
     }
+  }
+
+  // What a room (_trials.js) borrows from this scene.
+  function kit() {
+    return { S: S, L: L, say: say, sayWait: sayWait, taunt: taunt, reaction: reaction, introLine: introLine, floatText: floatText, hurt: hurt, syncHp: syncHp, hpText: hpText, setLegal: setLegal, mood: mood,
+      hintFor: hintFor, cfgOf: cfgOf, argmaxMove: argmaxMove, tutorialBeat: tutorialBeat, tutorialResult: tutorialResult, mname: mname, boonName: boonName, lane: lane, setForm: setForm };
   }
 
   var scene = {
@@ -854,32 +813,36 @@
       E = R.Engine; G = R.Game;
       var run = G.run, meta = G.meta;
       layout();
-      var resumed = !!(run.duel && !run.duel.over);
+      if (run.duelN === 7 && run.duel && !run.duel.altar) run.duel = null;      // from before the seventh fight had its own scene
+      // a movement won whose last blow is not chosen yet waits for that choice
+      var resumed = !!(run.duel && (!run.duel.over || (run.duel.altar && run.duel.over === 'p' && !run.duel.closed))) || R.Forge.waits(run);
       // a stored final duel past phase 1 whose duel was dropped at boot (an older shape): rebuild that phase, not phase 1
       var rebuilt = !resumed && run.duelN === 7 && (run.phase | 0) > 1 && !run.duel;
-      var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run);
+      var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run, G.brain);
       var st = R.Save.data.settings;
       S = {
         duel: duel, duelN: run.duelN, clock: 0, phase2: false, form: null, noStance: false, tutorial: run.duelN === 1 && !meta.seenTutorial,
         pl: mkActor('player', PX, false), rv: mkActor('rival', RX, true),
         plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
         rvOpts: [{ flip: true, white: false, mask: st.mask }, { flip: true, white: true, mask: st.mask }],
-        fx: R.FX.create(220), floats: [], bub: null,
+        fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, slip: { k: null, t: 0, n: null, open: false, text: '', life: 0, hw: 0, col: 10 }, bub: null,
         hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
         legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
         rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
-        lights: R.Run.lightsOut(run), vigilTitle: 'VIGIL: ' + (R.SceneKit.vigilLabel(R.Run.stakeOf(run)) || ''),
-        resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
-        deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
+        forge: R.SceneForge.hud(run), finish: null,
+        resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false, ledgerNew: false,
+        deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, dying: 0,
         cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,
         idleT: 0, idleSaid: false,
         actives: [], bst: { pressed: false, disabled: false, icon: 'S', glow: false, accent: 0, broken: false },
         labels: { S: ui('strike', 'STRIKE'), G: ui('guard', 'GUARD'), F: ui('feint', 'FEINT') },
-        bgOpts: { variant: run.duelN, gutter: 0, snuffed: R.Run.stakeOf(run), phase2: false, floorY: 0, arena: st.arena }
+        bgOpts: { variant: run.duelN, gutter: 0, phase2: false, floorY: 0, arena: st.arena }
       };
       setForm(duel);
+      if (duel.trial && R.Trials.sane(duel.trial)) S.room = R.RoomScene.create(kit());
+      else if (duel.altar) S.room = R.AltarScene.create(kit());
       for (var i = 0; i < duel.p.boons.length; i++) {
         var b = R.Boons.byId[duel.p.boons[i]];
         if (b && b.active && S.actives.length < 3) S.actives.push(b.id);
@@ -887,13 +850,14 @@
       play(S.pl, 'idle', 'loop'); play(S.rv, 'idle', 'loop');
       hpText(); setLegal();
       S.fx.ambient('ash', 5);
-      if (R.Audio) R.Audio.music(S.form.music, 1);
+      if (R.Audio) R.Audio.music(S.room && !S.room.music ? 'room_' + S.room.id : S.form.music, 1);
       G.save();
-      E.co(function* () { yield* flow(resumed, rebuilt); });
+      E.co(function* () { yield* flow(resumed || rebuilt); });
     },
     exit: function () {
       E.timeScale = 1;
       if (R.Audio) R.Audio.heartbeat(0);
+      if (S.room && R.Audio && R.Audio.intensity) R.Audio.intensity(0.4);
       S = null;
     },
     update: function (dt) {
@@ -901,11 +865,17 @@
       var ms = dt * 1000, i;
       S.clock += dt;
       layout();
+      if (S.room) S.room.update(dt);
       tickActor(S.pl, ms); tickActor(S.rv, ms);
       S.rSigilT += dt; S.pSigilT += dt;
       S.fx.update(dt);
       tickBubble(dt);
-      for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
+      for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (S.input) f.life = 0; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
+      if (S.lane.life > 0) S.lane.life -= dt;
+      if (S.slip.life > 0) S.slip.life -= dt;
+      if (S.input && !S.slip.open && !S.finish && G.run.pending) R.SceneForge.slipBegin(S, G.run);
+      else if (S.slip.open && !G.run.pending) R.SceneForge.slipEnd(S, G.run);
+      if (S.slip.open) S.slip.t += dt;
       // lag bars
       var sides = 'pr';
       for (i = 0; i < 2; i++) {
@@ -916,6 +886,7 @@
         }
       }
       if (S.pipPop > 0) S.pipPop -= dt;
+      if (S.forge.t >= 0) S.forge.t += dt;
       var wantBars = S.deathblow ? 6 : 0;
       if (S.bars < wantBars) S.bars = Math.min(wantBars, S.bars + 30 * dt);
       else if (S.bars > wantBars) S.bars = Math.max(wantBars, S.bars - 30 * dt);
@@ -931,6 +902,7 @@
       if (!S) return;
       var o = S.bgOpts, i;
       o.gutter = Math.max(S.gutter, S.deathblow ? 0.7 : 0); o.phase2 = S.phase2; o.floorY = L.floorY;
+      if (S.room) S.room.draw(g); else {
       R.Art.bg(g, 'cathedral', S.clock, o);
       if (S.hush) { g.fillStyle = hushPattern(g); g.fillRect(0, L.arenaY, 180, L.arenaH); }
       // loser of the moment is drawn first so the winner's blade overlaps
@@ -954,19 +926,25 @@
       if (S.called && S.input) R.Font.draw(g, S.calledText, PX, L.floorY - 84, 31, OPT_CS);
       // the stance is public: name it, so a loss is never a misread sprite
       if (S.input && S.tell) R.Font.draw(g, S.stanceText, 136, L.floorY - 96, MCOL[S.tell], OPT_CS);
-      // floating numbers / labels
-      for (i = 0; i < S.floats.length; i++) {
+      }
+      // floating numbers / labels: gone while you choose, so the stance is never covered
+      for (i = 0; i < S.floats.length && !S.input; i++) {
         var f = S.floats[i];
         if (f.life > 0 && (f.life > 0.25 || (Math.floor(f.life * 30) & 1))) {
-          R.Font.draw(g, f.text, Math.max(f.hw, Math.min(180 - f.hw, Math.round(f.x))), Math.round(f.y), f.col, f.opts);
+          var fx = Math.max(f.hw, Math.min(180 - f.hw, Math.round(f.x))), fy = Math.round(f.y);
+          if (S.room && f.text.length > 4 && f.opts !== OPT_CS2) { g.fillStyle = hex(0); g.fillRect(fx - f.hw, fy - 2, f.hw * 2, 11); }      // a word in a room stands on a dark plate, whatever is painted behind it
+          R.Font.draw(g, f.text, fx, fy, f.col, f.opts);
         }
       }
+      if (!(S.room && S.room.wide && S.room.wide() > 0)) drawLane(g);
+      R.SceneForge.drawSlip(g, S, L);
       // deathblow letterbox
-      if (S.bars >= 1) {
+      if (S.bars >= 1 && !(S.room && S.room.wide && S.room.wide() > 0)) {
         var k = Math.floor(S.bars);
-        g.fillStyle = hex(1); g.fillRect(0, L.arenaY, 180, k); g.fillRect(0, L.bandY - k, 180, k);
+        g.fillStyle = hex(1); g.fillRect(0, L.bandY - k, 180, k);
+        if (!S.room || S.room.id !== 'altar') g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k);      // the seventh fight's rules stand there
       }
-      if (S.banner) {
+      if (S.banner && !S.input) {
         var bt = S.banner.t;
         if (bt < 1.9 || (Math.floor(bt * 20) & 1)) {
           R.Font.draw(g, S.banner.a, 90, L.arenaY + 16, 10, OPT_CS2);
@@ -976,17 +954,18 @@
       if (S.dying > 0) {                         // the arena drains to black in steps
         g.fillStyle = hex(1);
         g.globalAlpha = Math.floor(S.dying * 4) / 4; g.fillRect(0, L.arenaY, 180, L.arenaH); g.globalAlpha = 1;
-        drawActor(g, S.pl);
+        if (!S.room) drawActor(g, S.pl);
       }
-      drawHud(g);
-      drawButtons(g);
-      if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), 136, 'up', S.phase2 ? OPT_P2 : null);
-      if (S.card) {
-        R.UI.panel(g, 14, L.arenaY + 40, 152, 44, 'card');
-        R.Font.draw(g, S.card.name, 90, L.arenaY + 47, 31, OPT_C);
-        var cl = S.card.lines || (S.card.lines = R.Font.wrap(S.card.line, 140));   // wrapped once per card
-        for (i = 0; i < cl.length && i < 2; i++) R.Font.draw(g, cl[i], 90, L.arenaY + 60 + i * 9, 10, OPT_C);
-      }
+      if (S.forge.t >= 0) R.SceneForge.drawLearn(g, S.forge, L.arenaY, L.arenaH);
+      if (S.room && S.room.takes && S.room.takes()) { if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), 90, 'up', OPT_P2); return; }
+      var wide = S.room && S.room.wide ? S.room.wide() : 0;
+      if (wide > 0) {                            // a big blow has the whole screen: the bars go up out of it, the buttons down
+        wide = wide * wide * (3 - 2 * wide); g.save(); g.translate(0, -Math.round(wide * (L.arenaY + 2))); drawHud(g); g.restore();
+        g.save(); g.translate(0, Math.round(wide * (E.H - L.bandY + 2))); drawButtons(g); g.restore();
+      } else { drawHud(g); drawButtons(g); }
+      if (S.room && S.room.over) S.room.over(g);
+      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY);
+      if (S.bub && !S.fourth && !(S.room && S.room.choosing && S.room.choosing())) R.UI.bubble(g, 4, L.bandY + 2 + Math.round(wide * Math.max(0, E.H - 50 - L.bandY)), 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },
     down: function (x, y) {
@@ -1000,31 +979,36 @@
           R.Save.commit(); sfx('tick');
           return;
         }
-        S.overlay = S.overlay === 1 ? 2 : (S.overlay === 2 && S.lights.length ? 3 : 0); sfx(S.overlay ? 'tick' : 'back'); return;
+        S.overlay = S.overlay < S.ledger.length ? S.overlay + 1 : 0; sfx(S.overlay ? 'tick' : 'back'); return;
       }
       S.tapped = true;
+      if (S.room && S.room.skips && S.room.skips(x, y)) return;
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
-      var a = activeAt(x, y);
+      if (S.input && S.room && y >= L.arenaY - 1 && y < L.arenaY + 12) { openLedger(); return; }      // the strip: the rule it is about
+      var a = activeAt(x, y), m = btnAt(x, y);
+      if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } return; }
+      if (S.fourth && S.input && y >= L.btnY - 36 && y < L.btnY - 10) { S.press = 'B'; sfx('tick'); return; }      // press7: break off
       if (a >= 0) { S.pressA = a; return; }
-      var m = btnAt(x, y);
       if (m && S.input) { S.press = m; if (canPick(m)) sfx('tick'); return; }
       if (S.resolving && !S.noSkip && !S.fast) { S.fast = true; E.timeScale = 3; }
     },
     up: function (x, y) {
       if (!S) return;
       if (S.pressA >= 0) { var a = activeAt(x, y); if (a === S.pressA) useActive(a); S.pressA = -1; return; }
-      if (S.press) { var m = btnAt(x, y); if (m === S.press) pick(m); S.press = null; }
+      if (S.press) { var m = S.press === 'B' ? (y >= L.btnY - 40 && y < L.btnY - 6 ? 'B' : null) : btnAt(x, y); if (m === S.press) pick(m); S.press = null; }
     },
     key: function (k) {
       if (!S) return;
+      if (S.overlay) { scene.back(); return; }
       k = String(k).toLowerCase();
-      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : null;
+      if (S.room && S.room.skips && S.room.skips(-1, -1, k)) { S.tapped = true; return; }
+      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.fourth ? 'B' : null;
       if (m) pick(m); else S.tapped = true;
     },
     // Test hook: public information only (what a player can see on screen).
-    peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called } : null; },
+    peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, book: !!S.overlay, order: S.order ? S.order.slice() : null, choosing: S.room && S.room.choosing ? S.room.choosing() : null, finish: S.finish ? (S.finish.bleed ? 'SGFB' : 'SGF') : null } : null; },
     pause: function () { if (S && G) G.save(); },
-    back: function () { if (!S) return; if (S.overlay) S.overlay = 0; else openLedger(); },
+    back: function () { if (!S) return; if (S.room && S.room.skips && S.room.skips(-1, -1)) S.tapped = true; else if (S.overlay) S.overlay = 0; else openLedger(); },
     resize: function () { if (S) layout(); }       // update() does not run while paused / in hit-stop: keep the layout current
   };
 

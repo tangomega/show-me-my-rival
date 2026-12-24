@@ -25,11 +25,17 @@ for (let i = 0; i < argv.length; i++) {
 // Build order is the contract in INTERFACES.md.
 const ORDER = [
   'core/rng.js', 'core/save.js',
-  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/icons.js', 'art/backgrounds.js', 'art/ui.js', 'art/fx.js',
-  'audio/audio.js',
-  'text/strings.js', 'text/taunts.js', 'text/dossier.js',
+  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/ghost.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/arena7b.js', 'art/ui.js', 'art/fx.js',
+  // the seventh fight's picture (ART7.md)
+  'art/pal7.js', 'gfx/lens7.js', 'art/look7.js', 'art/light6.js', 'art/paint7.js',
+  // the nine rooms of fights 1 to 6 (LOOK6.md): after paint7's brushes and light6's default light
+  'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/room6_draught.js', 'art/room6_wake.js', 'art/room_kiln.js', 'art/room6_feast.js', 'art/room_feast.js', 'art/room6_stage.js', 'art/room_stage.js',
+  'art/place7_1.js', 'art/place7_2.js', 'art/place7_3.js', 'art/place7_4.js', 'art/place7_5.js', 'art/place7_6.js', 'art/place7_7.js', 'art/place7_8.js', 'art/place7_9.js', 'art/place7_10.js',
+  'art/rig7.js', 'art/poses7.js', 'art/body7_ash.js', 'art/body7_wake.js', 'art/body7_1.js', 'art/body7_r1.js', 'art/body7_r1g.js', 'art/body7_2.js', 'art/body7_3.js', 'art/body7_4.js', 'art/body7_5.js', 'art/body7_6.js', 'art/body7_7.js', 'art/body7_8.js', 'art/body7_9.js', 'art/body7_10.js', 'art/fx7.js', 'art/hit7.js', 'art/hit7b.js',
+  'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js',
+  'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js',
   'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/run.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js',
   'core/engine.js'
 ];
 
@@ -37,6 +43,19 @@ function sceneFiles() {
   const dir = path.join(src, 'scenes');
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
+}
+
+// Whole-line comments and indentation stay in src/ and out of the page. A line is only touched outside template
+// literals and block comments; the sources use neither for code, and a file that does is inlined unchanged.
+// A remark behind code goes too, if three spaces stand before it and every quote before it is closed.
+function tail(l) {
+  const m = /^(.*?[;,{}()\]\w'"])[ \t]{3,}\/\/ .*$/.exec(l); if (!m) return l;
+  const n = q => (m[1].replace(/\\./g, '').split(q).length - 1) % 2; return n("'") || n('"') ? l : m[1];
+}
+function slim(code) {
+  const bare = code.replace(/^[ \t]*\/\/.*$/gm, '').replace(/\/\/[^\n]*`[^\n]*$/gm, '');
+  if (bare.indexOf('`') >= 0 || /\\\n/.test(code)) return code;
+  return code.split('\n').map(l => tail(l).replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).join('\n');
 }
 
 const files = ORDER.concat(sceneFiles(), ['main.js']);
@@ -49,6 +68,7 @@ for (const rel of files) {
   if (/<!--/.test(code)) console.warn('  warning: "<!--" inside ' + rel + ' (legal, but avoid it inside an inline script)');
   // A literal "</script" would end the inline script block; "<\/script" is identical inside JS strings and regexes.
   code = code.replace(/<\/(script)/gi, '<\\/$1');
+  code = slim(code);
   parts.push('// ---- ' + rel + ' ----\n' + code.replace(/\s+$/, '') + '\n');
 }
 for (const rel of missing) console.log('  note: skipped (not written yet): src/' + rel);

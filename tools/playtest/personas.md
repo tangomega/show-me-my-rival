@@ -6,8 +6,7 @@ Each playtester gets one prompt, built from three parts:
 2. **One persona**: its section under "The twelve personas" (setup and play style).
 3. **The profile line**: `Your profile: <key>` (for example `Your profile: turtle`). The profile's folder is `tools/playtest/profiles/<key>/`.
 
-A persona is a way of playing, not a person. Fresh profiles mean a profile name that does not exist yet: the first `new` command creates it. Options given to the first `new` (such as `--unlocks all`) stay with the profile.
-
+A persona is a way of playing, not a person. Fresh profiles mean a profile name that does not exist yet: the first `new` command creates it. 
 ---
 
 ## Shared rules
@@ -23,9 +22,9 @@ That paragraph is all you know. Everything else you learn from what the game pri
 - Play only through the text client, one command per decision: `node tools/playtest/play.js <command> <your profile> [...]`. Run `node tools/playtest/play.js help` to see the commands. They work from any folder.
 - Read the screen each command prints, decide as your persona would, then send the next command. Never script several decisions into one command.
 - You are a player, not a developer. Do not open `save.json` (it holds the Rival's sealed move), the game's source in `src/`, anything else in `tools/`, the docs or planning notes, or any other playtester's profile. Do not edit `save.json` or `transcript.md`.
-- The client prints the phone screen as text. The `Floats:` line shows the labels and numbers that float up in the game. The `log:` lines are the client's own notes; the real game has no such log. Judge the game, not the text formatting.
+- The client prints the phone screen as text. "What happened" lists every text that appeared, in order. "What the picture shows" is the client's own words for what the game draws without words. Judge the game, not the text formatting.
 - After every duel, add two or three lines to `journal.md` in your profile folder: what you felt, what you understood or did not, and what the Rival seemed to know about you.
-- If a command crashes or something looks wrong, write down the exact command and its output as a bug. Set `maybe_harness` to true if the text client, rather than the game, might be at fault. Then try `show` or `reload`, and carry on if you can.
+- If a command crashes or something looks wrong, write down the exact command and its output as a bug. Set `maybe_harness` to true if the text client, rather than the game, might be at fault. Then try `show`, and carry on if you can.
 - Budget: about 250 commands in total.
 
 ### Your report
@@ -80,8 +79,8 @@ Required: `persona`, `runs_played`, `ratings`, `difficulty`, `summary`, `highlig
 
 ### breaker
 
-- **Setup:** first `new` with `--unlocks all`. Play 3 runs, and use every trick you can find.
-- **Play style:** a min-maxer hunting for exploits: dominant strategies, broken boon combinations, abuse of `reload` and of actives, edge cases (guard break, sealed moves, Rupture, tension), anything that wins without playing the mind game. Report every exploit with exact steps.
+- **Setup:** fresh profile. Play 3 runs, and use every trick you can find.
+- **Play style:** a min-maxer hunting for exploits: dominant strategies, broken boon combinations, abuse of actives and of the reload that every command is, edge cases (guard break, sealed moves, Rupture, tension), anything that wins without playing the mind game. Report every exploit with exact steps.
 
 ### lore
 
@@ -95,13 +94,13 @@ Required: `persona`, `runs_played`, `ratings`, `difficulty`, `summary`, `highlig
 
 ### bossrush
 
-- **Setup:** first `new` with `--unlocks all`. Use `--start 7` and `--boss <face>` to fight every face that `help` lists at least once, then fight the one you found hardest again.
-- **Play style:** you care about the finale. For each face, judge: did you understand its rules from what the game showed you, did each phase feel different, was it fair, and did it feel like a climax? Compare the faces with each other.
+- **Setup:** fresh profile. Use `--start 7` with `--form` (1234, 1567, 1372, 1456) to play the last fight in several shapes, then play the one you found hardest again.
+- **Play style:** you care about the finale. For each shape, judge: did you understand its rules from what the game showed you, did each movement feel different, was it fair, and did it feel like a climax? Compare them with each other.
 
 ### veteran
 
-- **Setup:** first `new` with `--unlocks all`. Play 2 runs with `--stake 7` and 1 run with `--stake 4`.
-- **Play style:** an expert who has beaten the game many times and now plays with the Vigil's lights out. Judge whether the top end is a satisfying challenge or just unfair, whether each light feels like a new problem or only bigger numbers, and what would keep you playing for months.
+- **Setup:** fresh profile. Play 3 runs.
+- **Play style:** an expert who has beaten the game many times. Judge whether the seventh fight is a satisfying challenge or just unfair, whether how you fought the first six visibly changed it from run to run, and what would keep you playing for months.
 
 ### returner
 

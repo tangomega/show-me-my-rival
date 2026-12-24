@@ -1,57 +1,42 @@
 // SHOW ME MY RIVAL — YOU DIED. Entered on black, after the duel scene has played the death and faded.
-// Timeline (DESIGN 14): black -> "YOU DIED" dithers in, spacing widens -> the Rival's parting line ->
-// what it learned this run -> unlock cards -> TAP TO RISE. First tap fast-forwards; the exit tap is
-// only taken 1.2 s after the first text is on screen.
+// What it was becoming, what killed you, one thing to try, and AGAIN after about two seconds. The unlocks fall in
+// meanwhile. The first tap completes the screen; the leaving tap (anywhere) is only taken once it could be read.
 (function (R) {
   'use strict';
 
-  var E, G, K, S = null;
-  var SCALE3 = { scale: 3 };
+  var E, G, K, A, S = null;
+  var SCALE3 = { scale: 3 }, MASK = 64;
 
   function* wait(sec) {
     var until = S.clock + sec;
     yield function () { return !S || S.skip || S.clock >= until; };
   }
-  function markText() { if (S.firstText < 0) S.firstText = S.clock; }
 
   function* flow() {
-    var i;
-    yield* wait(0.5);
-    S.died = 0.0001;
+    yield* wait(0.2);
+    S.died = 0.0001; S.firstText = S.clock;
     K.sfx('you_died'); E.buzz(200);
-    yield* wait(2.5);
-    S.sub = true; markText();
-    if (S.typer.set(S.parting, 0, true)) {
-      yield function () { return !S || S.skip || S.typer.done; };
-      yield* wait(1.0);
-    }
-    for (i = 0; i < S.ins.length; i++) {
-      S.insN = i + 1; S.ins[i].t = 0;
-      if (!S.skip) K.sfx('tick', { pitch: 0.8 });
-      yield* wait(0.3);
-    }
-    if (S.ins.length) yield* wait(0.6);
-    while (!S.skip && S.reel.shown < S.reel.n) {
-      S.reel.reveal();
-      yield* wait(1.5);
-    }
+    yield* wait(0.45);
+    S.bornT = 0;
+    if (!S.skip) K.sfx(S.wounds.length ? 'hit' : 'tick', { pitch: 0.6 });
+    yield* wait(0.35);
+    S.insN = 1;
+    if (!S.skip && S.ins.length) K.sfx('tick', { pitch: 0.8 });
+    yield* wait(0.3);
     finish();
   }
 
-  // Everything on screen, final state.
+  // Everything on screen.
   function finish() {
-    var i;
-    if (S.died < 3) S.died = 3;
-    S.sub = true; markText();
-    if (S.parting && !S.typer.active) S.typer.set(S.parting, 0, true);
-    S.typer.skip();
+    if (S.skip && S.died < 1) S.died = 1;
+    if (S.firstText < 0) S.firstText = S.clock;
+    if (S.bornT < 0) S.bornT = 0;
     S.insN = S.ins.length;
-    for (i = 0; i < S.ins.length; i++) if (S.ins[i].t < 0) S.ins[i].t = 1;
-    S.reel.revealAll();
-    S.done = true;
+    S.unl.start();
+    S.doneAt = S.clock; S.done = true;
   }
 
-  function canLeave() { return S.done && S.firstText >= 0 && S.clock >= S.firstText + 1.2; }
+  function canLeave() { return S.done && S.clock >= Math.max(S.firstText + 1.2, S.doneAt + 0.7); }
 
   function tap() {
     if (S.leaving) return;
@@ -64,54 +49,67 @@
     else E.go('title', null, 0.4);
   }
 
+  function insH() { for (var i = 0, h = 0; i < S.ins.length; i++) h += 11 + S.ins[i].lines.length * 9 + 4; return h; }
+
   function layout() {
-    var L = K.layout(), y, i;
+    var L = K.layout(), y, i, room, gap;
     S.top = L.top; S.bottom = L.bottom;
-    y = L.top + (S.sub2 ? 68 : 58);
-    S.partY = y;
-    y += Math.max(1, S.partN) * 9 + 8;
-    S.insY = y;
-    if (S.ins.length) {
-      y += 11;
-      for (i = 0; i < S.ins.length; i++) { S.ins[i].y = y; y += S.ins[i].lines.length * 9 + 4; }
-      y += 4;
-    }
-    S.reelY = Math.min(y, L.bottom - 22 - S.teaseLines.length * 9 - S.reel.h);
-    // the mask watches from whatever darkness is left
-    var free = (L.bottom - 26 - S.teaseLines.length * 9) - (S.reelY + S.reel.h);
-    S.maskY = free >= 74 ? S.reelY + S.reel.h + ((free - 64) >> 1) : -1;
+    S.bAgain.set(30, L.bottom - 36, 120, 34);
+    room = L.h - 38 - 50 - 9 - (MASK + 5) - insH() - (S.unl.h ? S.unl.h + 2 : 0);
+    S.partN = room >= S.part.length * 9 + 3 ? S.part.length : 0;       // its parting line, where there is room for it
+    gap = Math.min(12, Math.max(0, room - (S.partN ? S.partN * 9 + 3 : 0)) >> 2);
+    y = L.top + 8 + (gap >> 1); S.diedY = y;
+    y += 32; S.subY = y; y += 13;
+    S.partY = y; if (S.partN) y += S.partN * 9 + 3;
+    y += gap; S.maskY = y; y += MASK + 5 + gap;
+    for (i = 0; i < S.ins.length; i++) { S.ins[i].y = y; y += 11 + S.ins[i].lines.length * 9 + 4; }
+    S.unlY = Math.min(y + (gap >> 1), L.bottom - 38 - S.unl.h);
   }
+
+  function block(head, text, col) { if (text) S.ins.push({ head: head, lines: K.wrap(text, 160, 3), col: col, y: 0 }); }
 
   var scene = {
     enter: function () {
-      E = R.Engine; G = R.Game; K = R.SceneKit;
-      var last = G.last || {}, T = R.Text || {}, i, st, s, text, chars = [], widths = [], total = 0, ex, cat;
-      var duel = last.duel | 0 || 1, score = Math.max(0, Math.min(100, Math.round(last.score || 0)));
-      ex = { duel: duel, rivalHp: last.rivalHp | 0, turns: last.turns | 0, score: score, hp: 0 };
-      cat = duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
+      E = R.Engine; G = R.Game; K = R.SceneKit; A = R.SceneAfter;
+      var last = G.last || {}, T = R.Text || {}, TF = T.forge, i, st = last.insights && last.insights[0], text, chars = [], widths = [], total = 0, ex, cat, name, pure, a, m, made = R.Run.repairMeta(G.meta).forge.made;
+      var duel = last.duel | 0 || 1, score = Math.max(0, Math.min(100, Math.round(last.score || 0))), rec = last.rec || null, n = rec ? rec.scars.length : 0, reads = last.reads | 0, turns = last.turns | 0;
+      ex = { duel: duel, rivalHp: last.rivalHp | 0, turns: turns, score: score, hp: 0, reads: reads };
+      cat = last.short ? 'short_G' : duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
       text = K.ui('youDied', 'YOU DIED');
       for (i = 0; i < text.length; i++) { chars.push(text.charAt(i)); widths.push(R.Font.width(text.charAt(i), 3)); total += widths[i]; }
+      name = n ? TF.name(rec.key).toUpperCase() : TF.nobody;
+      i = name.lastIndexOf(' ');
+      pure = last.land && !last.land.broke && Math.max(last.land.at.S, last.land.at.G, last.land.at.F) === 6 ? T.karma.fell[last.land.path[0]] : null;
       S = {
-        clock: 0, skip: false, done: false, leaving: false, firstText: -1,
-        top: 0, bottom: 320, partY: 0, insY: 0, reelY: 0,
-        died: 0, chars: chars, widths: widths, wSum: total, sub: false,
-        subLine: 'DUEL ' + duel + ' / 7 · PREDICTABILITY ' + score,
-        parting: K.taunt(cat, ex) || K.taunt('player_death', ex) || '...',
-        partN: 0, typer: K.typer(164, 3),
-        ins: [], insN: 0, insHead: K.ui('learned', 'WHAT I LEARNED'),
-        reel: K.reel(last.unlocks || []),
-        rise: K.ui('tapToRise', 'TAP TO RISE'),
-        sub2: (last.turns | 0) > 0 ? 'READ YOU: ' + (last.reads | 0) + ' · SURPRISED IT: ' + (last.surprises | 0) : '',
-        teaseLines: last.tease && last.tease.how ? K.wrap('Next: ' + last.tease.how, 164, 2) : [], maskY: -1,
+        clock: 0, skip: false, done: false, leaving: false, firstText: -1, doneAt: 0,
+        top: 0, bottom: 320, diedY: 0, subY: 0, partY: 0, partN: 0, maskY: 0, unlY: 0,
+        died: 0, chars: chars, widths: widths, wSum: total,
+        subLine: last.short ? T.karma.short(last.short) : K.fill(TF.diedAt, { duel: duel, hp: Math.max(1, last.rivalHp | 0) }),
+        part: K.wrap(K.taunt(cat, ex) || K.taunt('player_death', ex) || '...', 164, 2),
+        // what it had become so far: its scars and its name
+        wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [], bornT: -1,
+        head: rec && rec.done ? TF.became + (last.made && last.made.first ? ' · ' + TF.isNew : '') : TF.wasBecoming,
+        adj: pure ? pure.adj : name.slice(0, i), noun: pure ? pure.noun : name.slice(i + 1), side: K.wrap(n >= R.Forge.FIGHTS ? TF.unbeaten : n ? TF.toGo(R.Forge.FIGHTS - n) : '', 60, 1)[0] || '',
+        ins: [], insN: 0, unl: A.cascade(last.unlocks),
+        bAgain: K.Button(30, 0, 120, 34, TF.again, { glow: true }),
         fx: R.FX.create(80)
       };
-      S.partN = K.wrap(S.parting, 164, 3).length;
-      for (i = 0; last.insights && i < last.insights.length && i < 3; i++) {
-        st = last.insights[i]; s = null;
-        try { s = T.taunt && T.tauntVars ? T.taunt('learned_lines', T.tauntVars(st), G.crng) : null; } catch (e) { s = null; }
-        if (!s) { try { s = T.dossierLine ? T.dossierLine(st) : null; } catch (e2) { s = null; } }
-        if (s) S.ins.push({ lines: K.wrap(s, 156, 3), y: 0, t: -1 });
+      // what killed you: the habit it used most, else how often it read you
+      text = null;
+      if (st) { try { text = T.taunt('learned_lines', T.tauntVars(st), G.crng); } catch (e) { text = null; } }
+      if (!text && turns) text = K.fill(reads > 1 ? TF.readYou : reads ? TF.readOnce : TF.notRead, ex);
+      block(TF.killed, (last.fell && TF.fell[last.fell] ? TF.fell[last.fell] + ' ' : last.blow ? K.fill(TF.theBlow, { its: T.move(last.blow.its), yours: T.move(last.blow.yours) }) + ' ' : '') + (text || ''), 19);
+      // one thing to try: break that habit; without one, where it was going
+      text = st ? TF.tip(st) : null;
+      if (!text && rec && n && n < R.Forge.FIGHTS) {
+        a = R.Forge.ahead({ scars: rec.scars, carry: rec.carry });
+        for (i = 2; i >= 0; i--) if (!m || !made[a[R.Forge.BLOWS[i]]]) m = R.Forge.BLOWS[i];
+        text = K.fill(TF.steerOn, { move: T.move(m), name: TF.name(a[m]) });
       }
+      if (rec && rec.done) text = TF.lost7[last.act] || TF.settle;
+      if (pure) text = pure.tip;
+      if (last.fell && TF.fellTip[last.fell]) text = TF.fellTip[last.fell];
+      block(TF.tryThis, text || TF.noScar, 22);
       layout();
       S.fx.ambient('ash', 2);
       K.music('death', 1.5);
@@ -121,62 +119,54 @@
     resize: function () { if (S) layout(); },
     update: function (dt) {
       if (!S) return;
-      var i;
       S.clock += dt;
       if (S.died > 0) S.died += dt;
-      S.typer.update(dt);
-      S.reel.update(dt);
+      if (S.bornT >= 0) S.bornT += dt * 3;
+      S.bAgain.hidden = !canLeave();
+      S.unl.update(dt);
       S.fx.update(dt);
-      for (i = 0; i < S.insN; i++) if (S.ins[i].t >= 0 && S.ins[i].t < 1) S.ins[i].t = Math.min(1, S.ins[i].t + dt * 4);
     },
     draw: function (g) {
       if (!S) return;
-      var i, j, x, y, it, lines, gap, w, level, dx;
+      var i, j, x, y, it, gap, w, level;
       g.fillStyle = K.hex(1); g.fillRect(0, 0, 180, E.H);
       S.fx.draw(g);
 
-      // YOU DIED: dithers in over 4 steps while the letter spacing widens for 2 s
+      // YOU DIED: dithers in over 4 steps while the letter spacing widens
       if (S.died > 0) {
-        gap = 3 + Math.min(4, Math.floor(S.died * 2));              // 3 -> 7 px between glyphs
+        gap = 3 + Math.min(4, Math.floor(S.died * 4));              // 3 -> 7 px between glyphs
         w = S.wSum + (S.chars.length - 1) * gap;
-        x = 90 - (w >> 1); y = S.top + 16;
+        x = 90 - (w >> 1); y = S.diedY;
         for (i = 0; i < S.chars.length; i++) {
           if (S.chars[i] !== ' ') R.Font.draw(g, S.chars[i], x, y, 18, SCALE3);
           x += S.widths[i] + gap;
         }
-        level = Math.floor(S.died / 0.225) + 1;
+        level = Math.floor(S.died / 0.1) + 1;
         if (level < 4) K.dither(g, 90 - (w >> 1), y, w, 24, level, 3, 1);
-        g.fillStyle = K.hex(16); g.fillRect(90 - (w >> 1), y + 27, level >= 4 ? w : 0, 1);
-      }
-      if (S.sub) {
-        R.Font.draw(g, S.subLine, 90, S.top + 46, 7, K.C);
-        if (S.sub2) R.Font.draw(g, S.sub2, 90, S.top + 56, 5, K.C);
-      }
-      if (S.done && S.maskY >= 0) R.Art.sprite(g, 'title_mask', 58, S.maskY);
-
-      // the parting line, typed on black
-      if (S.typer.active) {
-        lines = S.typer.view();
-        x = 90 - (S.typer.w >> 1);
-        for (i = 0; i < lines.length; i++) R.Font.draw(g, lines[i], x, S.partY + i * 9, 10);
+        else { g.fillStyle = K.hex(16); g.fillRect(90 - (w >> 1), y + 27, w, 1); }
+        R.Font.draw(g, S.subLine, 90, S.subY, 7, K.C);
+        for (i = 0; i < S.partN; i++) R.Font.draw(g, S.part[i], 90, S.partY + i * 9, 10, K.C);
       }
 
-      // what it learned
-      if (S.insN > 0) {
-        R.Font.draw(g, S.insHead, 8, S.insY, 18);
-        for (i = 0; i < S.insN; i++) {
-          it = S.ins[i];
-          if (it.t < 0) continue;
-          dx = Math.round((1 - it.t) * 12);
-          g.fillStyle = K.hex(17); g.fillRect(8 + dx, it.y, 1, it.lines.length * 9 - 2);
-          for (j = 0; j < it.lines.length; j++) R.Font.draw(g, it.lines[j], 13 + dx, it.y + j * 9, K.ramp(it.t, 11));
-        }
+      if (S.bornT >= 0) {
+        A.portrait(g, 36, S.maskY + 32, 1, S.wounds, S.bornT);
+        y = S.maskY + 5;
+        R.Font.draw(g, S.head, 75, y, 7);
+        R.Font.draw(g, S.adj, 75, y + 13, 10);
+        R.Font.draw(g, S.noun, 75, y + 23, S.wounds.length ? 19 : 6, A.L2);
+        R.SceneForge.row(g, 75, y + 45, S.wounds);
+        R.Font.draw(g, S.side, 176, y + 45, 7, K.RT);
       }
 
-      S.reel.draw(g, 4, S.reelY);
+      for (i = 0; i < S.insN; i++) {
+        it = S.ins[i];
+        g.fillStyle = K.hex(it.col); g.fillRect(6, it.y, 1, 9 + it.lines.length * 9);
+        R.Font.draw(g, it.head, 11, it.y, it.col);
+        for (j = 0; j < it.lines.length; j++) R.Font.draw(g, it.lines[j], 11, it.y + 11 + j * 9, 10);
+      }
 
-      if (S.done) for (i = 0; i < S.teaseLines.length; i++) R.Font.draw(g, S.teaseLines[i], 90, S.bottom - 18 - (S.teaseLines.length - i) * 9, 7, K.C);
-      if (S.done && canLeave() && (Math.floor(S.clock * 1.7) & 1) === 0) R.Font.draw(g, S.rise, 90, S.bottom - 14, 10, K.C);
+      S.unl.draw(g, S.unlY);
+      S.bAgain.draw(g);
     },
     down: function () { if (S) tap(); },
     key: function () { if (S) tap(); },

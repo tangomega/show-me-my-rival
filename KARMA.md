@@ -1,0 +1,59 @@
+# Karma
+
+How fights 1 to 6 are ended decides the seventh. Code: `src/game/karma.js` (pure; every number in `R.Karma.TUNE`), `src/game/altar.js` (the rules of the pure routes, `altar.soul`), `src/scenes/_karma.js` (the endings), `_soul7.js` (screens and finales), `_company.js` (the fires), `where.js` (the map), `src/text/karma.js` (every word).
+
+## The three characters
+
+| ending | character | next fight | cards at the fire |
+|---|---|---|---|
+| Strike | ruthless: don't stop | its Strikes +1 | EXE, BLD |
+| Guard | merciful: let it live | your first 3 hits -1, but 3 won Guards make it yield | RIP, TEN |
+| Feint | deceitful: fake mercy | it lies more | TRK, CHA, INF |
+
+There is no neutral button: neutral is what mixing gives. The challenge of a room is its own way of being won (`ways[0]`); a Rival that yielded counts too. Met: +2 max HP, and the stage that ending calls is fiercer. Switched off for now (`R.SceneThings.ON` in `src/scenes/_things.js`): after the blow one short beat shows who takes the thing of the room into the seventh fight: you when it was won by `ways[0]`, else the Rival (`src/game/things7.js`).
+
+## What each ending sets (`PIECE`)
+
+| fight | piece of the seventh |
+|---|---|
+| 1 | stage 1: Strike the Six you killed, Guard the altar with a true first stance, Feint he waits in your body |
+| 2 | stage 4: Strike the Toll, Guard the Wager, Feint the Late Mirror |
+| 3 | stage 3, by the same table; and what he brings |
+| 4 | what you carry |
+| 5 | stage 2, by the same table; and how the last stage begins (`replay`) |
+| 6 | the rule his last stage (5) brings back |
+
+A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, fight 5 last, and what fight 5 chose is met first, so the newest choice shows soonest. A mixed run has five stages, a pure route four, a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
+
+27 orders under two openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
+
+**The replay.** A mixed run's last stage begins with your six endings, and you answer each. Fight 5 ended with a Strike: all six in order, and every one you miss makes the next cut deeper. Guard: only the last three. Feint: all six from the last to the first. A right answer takes 1 health and no posture: the fight itself comes after it. What most of the six were (`trait`) is a rule of what follows.
+
+**The sign.** One small sign on his body means one thing in the whole seventh fight: this stance is a lie (`R.Forge.SLIP.LIE7`, 6 lies in 10 show it). A stance without it promises nothing, but after a lie without the sign the next lie has it (`altar.hid`). In 4 of 10 lies he moves so that the answer that cannot lose only ties (`R.Altar.TUNE.WARY`). In fights 2 to 6 the screen says before you choose how often a sign has come with a lie so far.
+
+**No tie ends a stage** of the seventh fight: a tie breaks nobody's posture, it stays one below the limit until somebody wins an exchange.
+
+## The pure routes (six of a kind)
+
+No wheel, no habits, no rule of a place. Four stages each, a place and a body of their own (ART7.md, stages 8 to 10).
+
+- **Ruthless.** Every hit in a row deals 1 more, his and yours. Every exchange you lose costs a breath, a win gives one back, a clash neither, and without breath it costs 2 HP. The blow that has just hit you mostly comes again (`AGAIN`): answering it is the skill of the fight. In stages 1 and 2 a line says so, after that you have to remember it. In stages 3 and 4 he shows no stance after two hits in a row. There is no clock (DESIGN.md, ruling 20). **The row** (`src/game/red7.js`, at most twice in each of stages 2 to 4): the second hit in a row, yours or his, does not land. It hangs over the one it was meant for, every exchange adds to it, and a win makes it yours. After four exchanges it falls on whoever is under it; before that you can let yours fall, or give way under his and take half. State: `duel.altar.red` and `reds`; the scene is `scene7_red.js` (your move picks one of three ways through each exchange), the screen `_red7.js`.
+- **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs all trust and 2 HP, unless it spared him a hit. From stage 2 on the same word twice in a row is worth 1 less. Full trust ends the stage; the light in the sky counts all four. In stages 3 and 4 his stance is always true. He does not bleed here. Once a stage, a kept word that would kill him stops at 1 health (`altar.back`); the next one kills. Killing him ends the route (`run.broke7`) and the game skips the last choice.
+- **Deceitful.** Most of his stances are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. Three of his deaths are pretended (`FEIGNS`). The signs change after three lies caught, not after a death. A clash is free only against a lie you did not follow, and only once in a row.
+
+## What stays
+
+The fires show whom you spared and whom you did not. `R.Forge.landing` puts every finished run on a map of 28 places between the three corners; corners stay dark until reached. A finished pure route is remembered in the next run (`run.after`), and after a ruthless one the last merciful stage wants more trust (`STAIN`).
+
+## Balance
+
+`node tools/sim_karma.js` (`--set` tries another number). Bots, not people: `good` weighs everything on the screen, `plain` does not read the signs, `first` ignores the rule of the route. 80 to 150 runs each, 30 HP on entry, one random card per fire:
+
+| route | good | without it | exchanges in a win |
+|---|---|---|---|
+| ruthless | 43% | 16% (`first`) | 30 |
+| merciful | 51% (37% without killing him) | 15% (0%) | 27 |
+| deceitful | 48% | 23% (0% `first`) | 34 |
+| mixed (eight runs) | 41 to 79%, more the more endings were merciful | 1 to 8% | 45 to 48 |
+
+Twenty-seven Claude players in six rounds (24 December): fight 7 scored 7 to 8 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7. No person has tested these numbers yet.

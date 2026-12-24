@@ -15,6 +15,9 @@ const OUT = path.join(__dirname, 'out');
 const BG3 = R.Pal.rgb[3], LIGHT = R.Pal.rgb[9];
 const ALL = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash', 'death', 'taunt', 'taunt2', 'victory', 'transform'];
 
+// the seventh fight's acrobatics (112x72 frames, iai 144x72)
+const ACRO = ['dash', 'leap', 'air', 'fall', 'land', 'spin', 'slash2', 'thrust', 'parry', 'lock', 'launch', 'tumble', 'skid', 'kneel', 'rise', 'bow', 'sheathe', 'iai', 'unmask'];
+
 function frames(who, name, mask) {
   const a = A.anim(who, name), out = [];
   if (!a) return out;
@@ -73,6 +76,42 @@ const groups = {
     const rows = [];
     for (const who of ['player', 'rival', 'rival2']) for (const n of ALL) rows.push([who, n]);
     strip('fighters_all.png', rows, 12, 2);
+  },
+  acro() {
+    // three clips groups per fighter at 3x
+    const sets = [ACRO.slice(0, 6), ACRO.slice(6, 12), ACRO.slice(12, 17)];
+    for (const who of ['player', 'rival', 'rival2', 'mirror']) {
+      sets.forEach((set, i) => strip('acro_' + who + '_' + (i + 1) + '.png', set.map(n => [who, n]), 5, 3));
+      strip('acro_' + who + '_iai.png', [[who, 'iai']], 3, 3);
+    }
+    strip('acro_unmask.png', [['rival2', 'unmask'], ['mirror', 'idle']], 4, 4);
+    for (const who of ['player', 'rival']) strip('acro_' + who + '_sil.png', ACRO.slice(0, 17).map(n => [who, n]), 5, 1, LIGHT, true);
+  },
+  duet() {
+    // choreographed exchanges, read left to right: [player clip, frame, x, height, rival clip, frame, x, height]
+    const lines = {
+      slash2_parry: [['slash2', 0, 62, 0, 'idle', 0, 112, 0], ['slash2', 1, 68, 0, 'parry', 0, 112, 0], ['slash2', 2, 72, 0, 'parry', 0, 114, 0], ['slash2', 3, 72, 0, 'parry', 1, 118, 0], ['slash2', 4, 70, 0, 'parry', 2, 119, 0]],
+      thrust_launch: [['skid', 0, 40, 0, 'dash', 2, 130, 0], ['parry', 0, 50, 0, 'thrust', 1, 98, 0], ['parry', 1, 48, 0, 'thrust', 2, 96, 0], ['slash2', 2, 66, 0, 'launch', 0, 104, 4], ['slash2', 3, 66, 0, 'launch', 1, 118, 10], ['land', 2, 64, 0, 'tumble', 0, 134, 0], ['idle', 0, 62, 0, 'tumble', 2, 142, 0], ['idle', 1, 62, 0, 'tumble', 3, 146, 0]],
+      leap_fall: [['guard', 1, 50, 0, 'leap', 0, 130, 0], ['guard', 1, 50, 0, 'leap', 1, 122, 6], ['guard', 1, 50, 0, 'leap', 2, 112, 20], ['guard', 1, 50, 0, 'air', 0, 98, 28], ['leap', 0, 48, 0, 'fall', 0, 84, 18], ['tumble', 1, 38, 0, 'land', 0, 70, 0], ['tumble', 3, 30, 0, 'land', 1, 66, 0]],
+      lock_spin: [['dash', 2, 50, 0, 'dash', 3, 130, 0], ['lock', 0, 70, 0, 'lock', 0, 108, 0], ['lock', 1, 70, 0, 'lock', 1, 108, 0], ['parry', 1, 60, 0, 'spin', 0, 112, 0], ['parry', 2, 58, 0, 'spin', 1, 110, 0], ['parry', 0, 56, 0, 'spin', 2, 106, 0], ['parry', 1, 52, 0, 'spin', 3, 106, 0]],
+      iai: [['sheathe', 3, 46, 0, 'sheathe', 3, 134, 0], ['iai', 0, 112, 0, 'iai', 0, 68, 0], ['iai', 1, 118, 0, 'iai', 1, 62, 0], ['iai', 2, 120, 0, 'kneel', 0, 60, 0]]
+    };
+    const W = 180, H = 90, FL = 80;
+    for (const who2 of ['rival', 'rival2']) {
+      const cells = [];
+      for (const k in lines) {
+        for (const p of lines[k]) {
+          const img = Pix.make(W, H), a = A.frameImg('player', p[0], p[1]), b = Pix.flipX(A.frameImg(who2, p[4], p[5]));
+          Pix.fill(img, 0, FL, W, 1, 5); Pix.fill(img, 0, FL + 1, W, H - FL - 1, 2);
+          Pix.blit(img, b, p[6] - b.w / 2, FL - b.h - p[7]);
+          Pix.blit(img, a, p[2] - a.w / 2, FL - a.h - p[3]);
+          cells.push({ img: img });
+        }
+        pad(cells, 4);
+      }
+      sheet(path.join(OUT, 'acro_duet_' + who2 + '.png'), R, cells, { scale: 2, cols: 4, bg: BG3 });
+    }
+    console.log('acro_duet_rival.png / acro_duet_rival2.png: ' + Object.keys(lines).join(', '));
   },
   scene() {
     // player (facing right) and Rival (flipped) 92 px apart on a floor line, with the scene's lunge slides applied

@@ -2,7 +2,8 @@
 (function (R) {
   'use strict';
 
-  var W = 180, MIN_H = 320, MAX_H = 400, MAX_DT = 0.05;
+  // 276: an iPhone SE with the browser bars showing (375 x 553) still gets four device px per pixel.
+  var W = 180, MIN_H = 276, MAX_H = 400, MAX_DT = 0.05;
 
   var canvas = null, vctx = null;          // visible canvas (device pixels)
   var buf = null, g = null;                // internal 180 x H buffer
@@ -29,8 +30,8 @@
   var cos = [], coN = 0, tws = [], twN = 0;
 
   // input
-  var ptrId = null, ptrLive = false, ptrX = 0, ptrY = 0, gestured = false;
-  var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', 'Enter': 'OK', ' ': 'OK' };
+  var ptrId = null, ptrLive = false, ptrIdle = false, ptrX = 0, ptrY = 0, gestured = false;
+  var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', '4': 'B', 'b': 'B', 'B': 'B', 'Enter': 'OK', ' ': 'OK' };
 
   // debug readout
   var dbgAcc = 0, dbgFrames = 0, dbgWork = 0, dbgText = '';
@@ -47,6 +48,8 @@
     real: 0,              // unscaled seconds since scene enter (keeps running through hit-stop; for UI blinks)
     frame: 0,
     timeScale: 1,
+    thrift: 0,            // 0..3: how much is saved on a slow machine, see load()
+    work: 0,              // ms of work in a frame, smoothed
     paused: false,
     rotated: false,       // landscape on a touch device: the CSS overlay is up, updates are frozen
     scale: 1,             // device px per internal px
@@ -99,7 +102,7 @@
     var dw = Math.max(1, Math.round(vw * dpr)), dh = Math.max(1, Math.round(vh * dpr));
     var H = Math.floor(W * vh / vw); H = H < MIN_H ? MIN_H : H > MAX_H ? MAX_H : H;
     var s = Math.min(Math.floor(dw / W), Math.floor(dh / H)); if (s < 1) s = 1;
-    // With the scale fixed, take any spare whole rows (still within 320..400) instead of letterboxing them.
+    // With the scale fixed, take any spare whole rows (still within MIN_H..MAX_H) instead of letterboxing them.
     var H2 = Math.floor(dh / s); H2 = H2 > MAX_H ? MAX_H : H2; if (H2 > H) H = H2;
 
     cw = W * s; ch = H * s;
@@ -238,6 +241,16 @@
   E.hitStop = function (sec) { if (sec > hs) hs = sec; };
   E.shake = function (px, sec) { shMag = px > 0 ? px : 0; shDur = shT = sec > 0 ? sec : 0; };
   E.flash = function (palIndex, sec) { flCol = palIndex; flDur = flT = sec > 0 ? sec : 0; };
+  // A scene may leave part of the buffer clear and set E.under(ctx, x, y, scale) while it draws: the engine calls it under
+  // the buffer, at the size of the screen. E.snapshot() is the whole picture as last drawn, 180 wide, for whoever wants to copy it.
+  E.under = null;
+  E.snapshot = function (k) {
+    var c = document.createElement('canvas'), q; k = k || 1; c.width = W * k; c.height = E.H * k; q = c.getContext('2d'); q.imageSmoothingEnabled = false;
+    q.fillStyle = hex(1); q.fillRect(0, 0, c.width, c.height);
+    if (E.under) E.under(q, 0, 0, k);
+    q.imageSmoothingEnabled = false; q.drawImage(buf, 0, 0, W, E.H, 0, 0, c.width, c.height);
+    return c;
+  };
   E.buzz = function (pattern) {
     try {
       if (R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.haptics === false) return false;
@@ -262,7 +275,7 @@
 
   function releasePointer() {
     if (ptrLive && cur && cur.up) { ptrLive = false; cur.up(-9999, -9999); }
-    ptrLive = false; ptrId = null;
+    ptrLive = false; ptrId = null; ptrIdle = false;
   }
 
   function swap() {
@@ -312,7 +325,7 @@
     raw = (ts - lastTs) / 1000; lastTs = ts;
     if (!(raw > 0)) raw = 0; if (raw > MAX_DT) raw = MAX_DT;
     if (E.paused || E.rotated) raw = 0;
-    t0 = E.debug ? performance.now() : 0;
+    t0 = performance.now();
 
     // transition bookkeeping (real time)
     if (hasNext && trPhase !== 1) { trPhase = 1; trT = 0; trDur = cur ? nxFade : 0; }
@@ -337,6 +350,7 @@
     // draw
     g.globalAlpha = 1;
     g.fillStyle = hex(1); g.fillRect(0, 0, W, E.H);
+    E.under = null;
     if (cur && cur.draw) cur.draw(g);
     g.globalAlpha = 1;
     if (flT > 0) {                                               // flash: 4 discrete alpha steps
@@ -364,7 +378,20 @@
     } else { shX = 0; shY = 0; }
     if (shX || shY || wasShaking) { vctx.fillStyle = hex(1); vctx.fillRect(0, 0, cw, ch); }
     wasShaking = !!(shX || shY);
+    if (E.under) E.under(vctx, shX * E.scale, shY * E.scale, E.scale);
     vctx.drawImage(buf, 0, 0, W, E.H, shX * E.scale, shY * E.scale, cw, ch);
+    load(performance.now() - t0);
+  }
+
+  // How much a machine has to spare. E.thrift: 0 everything as drawn; 1 bodies that only breathe are redrawn every other
+  // frame; 2 all of them are; 3 every third frame. It goes up when the work of a frame (not the display, which
+  // may be slow by itself) nears the 16 ms there are, and comes back only after a long calm, once: no flicker between two looks.
+  var work = 0, workN = 0, calmT = 0, backs = 0;
+  function load(ms) {
+    if (E.paused || ms > 60) return;                             // a scene being built is not the pace of the game
+    work += (ms - work) * 0.05; E.work = work; workN++;
+    if (work > (E.thrift ? 12 : 9.5) && E.thrift < 3 && workN > 40) { E.thrift++; workN = 0; calmT = 0; }
+    else if (work < 4 && E.thrift && backs < 1) { if (++calmT > 1200) { E.thrift--; backs++; calmT = 0; workN = 0; } } else calmT = 0;
   }
 
   function drawDebug(raw, t0) {
@@ -389,14 +416,20 @@
   function ix(clientX) { return Math.floor((clientX - cssL) / cssPer); }
   function iy(clientY) { return Math.floor((clientY - cssT) / cssPer); }
 
+  // Did this press take hold of nothing, so that another finger may take over? A scene's down() answers with true (a
+  // control is held) or false (nothing is). The duel does not answer: above its active row everything acts on the
+  // press itself, so a finger there holds nothing. Any other scene that does not answer keeps its first finger.
+  function idlePress(held, y) {
+    return held === false || (held === undefined && E.sceneName === 'duel' && y < E.lay.rowY);
+  }
   function pDown(id, cx, cy) {
     firstGesture();
-    if (E.paused && !hidden()) setPaused(false);
-    if (ptrId !== null && ptrId === id) releasePointer();        // its "up" was lost (released outside the window)
-    if (ptrId !== null) return;                                  // first pointer only
+    if (E.paused && !hidden()) { setPaused(false); return; }     // the tap that ends a pause does nothing else
+    if (ptrId !== null && (ptrId === id || ptrIdle)) releasePointer();   // its "up" was lost (released outside the window), or it holds nothing
+    if (ptrId !== null) return;                                  // one pointer at a time: a held control is never interrupted
     ptrId = id; ptrX = ix(cx); ptrY = iy(cy);
     ptrLive = !blocked() && !!cur;
-    if (ptrLive && cur.down) cur.down(ptrX, ptrY);
+    ptrIdle = !ptrLive || !cur.down || idlePress(cur.down(ptrX, ptrY), ptrY);
   }
   function pMove(id, cx, cy) {
     if (id !== ptrId) return;
@@ -452,7 +485,7 @@
       if (k === '`') { E.debug = !E.debug; return; }
       if (e.repeat) return;
       firstGesture();
-      if (E.paused && !hidden()) setPaused(false);
+      if (E.paused && !hidden()) { setPaused(false); if (KEYS[k]) e.preventDefault(); return; }     // like a tap: it only ends the pause
       m = KEYS[k];
       if (m) { if (cur && cur.key && !blocked()) cur.key(m); e.preventDefault(); }
       else if (k === 'Escape' || k === 'Backspace') { if (cur && cur.back && !blocked()) cur.back(); e.preventDefault(); }
@@ -477,7 +510,7 @@
     canvas = cv || document.getElementById('game');
     vctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     buf = document.createElement('canvas'); buf.width = W; buf.height = MIN_H;
-    g = buf.getContext('2d', { alpha: false }) || buf.getContext('2d');
+    g = buf.getContext('2d');                                    // see-through where a scene asks for a picture under it (E.under)
     E.canvas = canvas; E.buffer = buf; E.g = g;
     probe = document.getElementById('safe');
     if (!probe) {                                                // shell without a probe: make one

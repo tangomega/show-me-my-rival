@@ -11,8 +11,8 @@
 //    construct and Date.now), performance, crypto, timers, Intl, the DOM globals (self, top, parent and frames
 //    included), storage and the toLocale*/
 //    localeCompare methods throw "PURE-TRAP: <name>". tools/sim.js is then loaded into the same context as a
-//    module (it starts no workers there) and its runChain plays 20 runs per bot and face with noTiming set.
-//    Any trap, any other error, or a chain that does not finish its 20 runs is a FAIL.
+//    module (it starts no workers there) and its runChain plays 30 runs per bot and seventh fight with noTiming set.
+//    Any trap, any other error, or a chain that does not finish its 30 runs is a FAIL.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -29,7 +29,7 @@ const SRC = path.join(root, 'src');
 const SIM = path.join(root, 'tools', 'sim.js');
 
 // The pure files in build order (tools/build.js ORDER). A new file in a pure folder must be added here.
-const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js'];
+const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js'];
 const PURE_DIRS = ['ai', 'game', 'text'];
 
 let fails = 0;
@@ -216,7 +216,7 @@ const TRAP_PREAMBLE = [
   '})();'
 ].join('\n');
 
-// One fresh context per face: load the pure files, then sim.js as a CommonJS module, then play.
+// One fresh context per seventh fight: load the pure files, then sim.js as a CommonJS module, then play.
 function trapFace(face, plan, files) {
   const ctx = vm.createContext({ console: console });
   vm.runInContext(TRAP_PREAMBLE, ctx, { filename: 'lint_pure-trap-preamble.js' });
@@ -249,8 +249,8 @@ function trapFace(face, plan, files) {
   if (typeof sim.runChain !== 'function') throw new Error('tools/sim.js exports no runChain');
   const out = [];
   for (const p of plan) {
-    const r = sim.runChain({ bot: p.bot, tag: p.bot, seed: 1, runs: 20, unlocks: 'all', noTiming: true, boss: face, stake: p.stake, idx: 0 });
-    out.push({ bot: p.bot, stake: p.stake, runs: r && r.stats ? r.stats.runs : null });
+    const r = sim.runChain({ bot: p.bot, tag: p.bot, seed: 1, runs: 30, unlocks: 'all', noTiming: true, boss: 'unmasked', form: FACES[face].form, lead: FACES[face].lead, idx: 0 });
+    out.push({ bot: p.bot, runs: r && r.stats ? r.stats.runs : null, acts: r && r.stats ? Object.keys(r.stats.mvt) : [] });
   }
   return out;
 }
@@ -284,17 +284,23 @@ for (const rel of present) {
 }
 console.log('lint_pure: static pass: ' + hits + ' hit(s)');
 
-const FACES = ['unmasked', 'three_faced', 'hours', 'reflection'];
-const PLAN = [{ bot: 'mixer', stake: 0 }, { bot: 'adaptive', stake: 0 }, { bot: 'uniform', stake: 0 }, { bot: 'mixer', stake: 7 }];
+// Seventh fights that between them hold every movement and every opening (R.Run.MOVEMENTS, LEADS).
+const FACES = {
+  S: { form: [1, 2, 3, 4], lead: 'S' }, G: { form: [1, 5, 6, 4], lead: 'G' },
+  F: { form: [1, 7, 2, 4], lead: 'F' }, even: { form: [1, 6, 7, 4], lead: 'even' }, six: { form: [8, 3, 6, 4], lead: 'even' }
+};
+const PLAN = [{ bot: 'mixer' }, { bot: 'adaptive' }, { bot: 'uniform' }];
 let chains = 0, traps = 0;
 if (!fs.existsSync(SIM)) fail('trap: tools/sim.js not found');
 else {
-  for (const face of FACES) {
+  for (const face of Object.keys(FACES)) {
     try {
       const res = trapFace(face, PLAN, present);
+      const seen = new Set([].concat(...res.map((r) => r.acts)));
+      for (const id of FACES[face].form) if (!seen.has(String(id))) fail('trap ' + face + ': no run reached movement ' + id);
       for (const r of res) {
         chains++;
-        if (r.runs !== 20) fail('trap ' + face + '/' + r.bot + '/stake ' + r.stake + ': played ' + r.runs + ' runs, expected 20');
+        if (r.runs !== 30) fail('trap ' + face + '/' + r.bot + ': played ' + r.runs + ' runs, expected 30');
       }
     } catch (e) {
       const msg = String(e && e.message || e);
@@ -303,6 +309,6 @@ else {
     }
   }
 }
-console.log('lint_pure: runtime trap: ' + chains + ' chains x 20 runs (' + FACES.length + ' faces; mixer, adaptive, uniform at stake 0, mixer at stake 7), ' + traps + ' trap(s)');
+console.log('lint_pure: runtime trap: ' + chains + ' chains x 30 runs (' + Object.keys(FACES).length + ' seventh fights; mixer, adaptive, uniform), ' + traps + ' trap(s)');
 console.log(fails ? 'lint_pure: FAILED ' + fails : 'lint_pure: ALL PASS - ' + present.length + ' files, 0 static hits, ' + chains + ' trapped chains, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 process.exit(fails ? 1 : 0);

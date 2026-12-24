@@ -1,0 +1,134 @@
+// SHOW ME MY RIVAL — words for karma (R.Text.karma, KARMA.md): the three characters, what an ending sets, the rule cards and
+// the voice of the three pure routes, and the picture at the end. Loaded after forge.js. Everything it says is calm.
+(function (R) {
+  'use strict';
+
+  var T = R.Text = R.Text || {};
+
+  T.karma = {
+    // act: what you do, over the button. name: what it says about you, once you have done it. next: how it comes back.
+    S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +1', back: 'Next fight: its Strikes deal 1 more.' },
+    G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 3 Guards and it yields.' },
+    F: { name: 'DECEITFUL', act: ['FAKE', 'MERCY'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
+    B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
+    // once it is done: what that makes of the seventh fight. Fights 5, 3 and 2 set stages 2, 3 and 4, fight 6 the last
+    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, 'Stage 2 of fight 7: {stage}.', 'The last stage adds {stage}.'],
+    only: function (n, k) { return n >= 6 ? 'Six of six. It changes fight 7.' : n + ' of 6 ' + { S: 'ruthless', G: 'merciful', F: 'deceitful' }[k] + '. Six change fight 7.'; },
+    place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
+    remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'WIN ' + n + (n === 1 ? ' MORE GUARD' : ' MORE GUARDS'); }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
+    // the lean of a run, from the third ending of a kind on, at the fire
+    mostly: { S: 'YOU WERE MOSTLY RUTHLESS', G: 'YOU WERE MOSTLY MERCIFUL', F: 'YOU WERE MOSTLY DECEITFUL' }, laid: function (n) { return n ? n + ' MORE' : 'IT YIELDS'; },
+    lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
+    // the pure routes: the plate of each stage
+    names: {
+      S: ['NO MERCY', 'DO NOT STOP', 'IT FEEDS YOU', 'TOO FAST', 'ONLY STEEL'],
+      G: ['MERCY', 'GIVE YOUR WORD', 'IT IS LISTENING', 'IT WANTS TO BELIEVE', 'THE LAST NIGHT'],
+      F: ['DECEIT', 'A WARM WELCOME', 'SUCH MANNERS', 'NOT A WORD OF IT', 'NOBODY IS LYING']
+    },
+    // what the end screen calls the Rival of a pure route that was finished
+    made: { late: { adj: 'THE ONE', noun: 'THAT CAME BACK', why: 'You killed it once. It got up again, and this time you lowered the blade.' }, broke: { adj: 'THE ONE', noun: 'YOU KILLED', why: 'Six times you let it live. The seventh time it trusted you.' }, S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
+    // and what the death screen calls the one that stopped you there, with one thing to try
+    fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
+    // on the screen of a pure route
+    word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', hurtLine: 'A WORD THAT HURTS YOU PAYS DOUBLE', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
+    trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
+    yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
+    signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE SIGN ONLY COMES WITH LIES', allLit: 'ALL THAT ARE LEFT ARE LIT: A LIE', noneLit: 'NONE IS LIT. IT MAY STILL LIE', found: function (w) { return w + ' MEANS IT LIES'; },
+    feign: 'IT ONLY PRETENDED', resign: 'IT CHANGES ITS SIGN. START AGAIN', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
+    hand: ['TAKE', 'ITS HAND'],
+    // the picture at the end
+    where: 'WHERE YOU LANDED', corner: { S: 'RUTHLESS', G: 'MERCIFUL', F: 'DECEITFUL' }, dark: '?', count: function (n, of) { return n + ' OF ' + of + ' PLACES SEEN'; },
+    land: {
+      S6: ['No mercy at all.', 'There is nothing past this edge.'], G6: ['Mercy, six times.', 'There is nothing past this edge.'], F6: ['Six lies, all believed.', 'There is nothing past this edge.'],
+      edge: 'You are on the edge between two of them.', middle: 'The very middle. All of them, evenly.', near: { S: 'Nearly without mercy.', G: 'Nearly without blood.', F: 'Nearly without truth.' }, inside: 'Somewhere in between. All three edges are still far.'
+    },
+    one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', gave: ['You lied once, so that it would live.', 'It carried you to the lantern.'],
+    door: function (n, blow, stage) { return 'Your ' + blow + ' in fight ' + n + ' opened ' + stage + '. Another ending opens another stage.'; }, ruled: function (k) { return 'Most of it was ' + k + ', and so was the last stage.'; }, broke: ['Six times you let it live.', 'In the last fight you killed it.'], late: ['You killed it in the last fight.', 'It came back, and you let it live.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
+  };
+
+  Object.assign(T.rules, {
+    soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
+    soul_S2: { name: 'NOBODY RESTS', line: 'Every turn you lose costs a breath. A win gives one back. Without breath, it costs 2 HP.' },
+    soul_S3: { name: 'IT FEEDS YOU', line: 'From your second hit in a row on, each gives you 1 HP back.' },
+    soul_S6: { name: 'THE ROW', line: 'A second hit in a row may hang in the air and grow. Then it falls on whoever is under it.' },
+    soul_S4: { name: 'TOO FAST TO READ', line: 'After two hits in a row it shows no stance. But the blow that hit you mostly comes again.' },
+    soul_S5: { name: 'ONLY STEEL', line: 'Every hit deals 1 more from the start, its and yours.' },
+    soul_G: { name: 'GIVE YOUR WORD', line: 'Say your move, then make it. Kept: 1 trust. A lie costs all trust, and 2 HP. Do not kill it.' },
+    soul_G2: { name: 'TRUST', line: 'Keep it: 1 trust, 2 if it hurt you. Full four times, the sword goes down. Do not kill it.' },
+    soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
+    soul_G4: { name: 'IT EXPECTS', line: 'The longer the bar over a move, the more it expects that word, and the better it answers.' },
+    soul_G7: { name: 'SAY SOMETHING NEW', line: 'From here on, the same word twice in a row earns 1 trust less.' },
+    soul_G5: { name: 'DO NOT KILL IT', line: 'Once a night a word you keep stops short of its life. The next such blow kills it.' },
+    soul_F: { name: 'NOT A WORD IS TRUE', line: 'Most stances are lies. Watch the signs on its body: one of them only comes with a lie.' },
+    soul_F2: { name: 'SUCH A SHAME', line: 'One that came with the truth is crossed out. Catch three lies and it picks new signs.' },
+    soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash hurts. Only if you saw through a lie, the first in a row is free.' },
+    soul_F4: { name: 'IT DIES WELL', line: 'It knows how to die. You will not know which time it means it.' },
+    soul_G6: { name: 'IT GIVES ITS WORD', line: 'Here its stance is always true. It has decided to trust you first.' },
+    lean_S: { name: 'MOSTLY RUTHLESS', line: 'So is this last stage. Every hit in a row deals 1 more, yours and its.' },
+    lean_G: { name: 'MOSTLY MERCIFUL', line: 'Win 3 Guards here and it puts its sword down.' },
+    lean_F: { name: 'MOSTLY DECEITFUL', line: 'It lies more now. See through a lie: you hit 1 harder. Believe one: it does.' }
+  });
+
+  Object.assign(T.taunts, {
+    // how it comes back, by the ending you gave it
+    karma_S: ["You did not stop. I counted.", "I was down. You kept going. My turn.", "I remember every one after the first."],
+    karma_G: ["You let me go. I came back. Why did you?", "You could have. I have thought of little else.", "I live. I do not know what I owe you."],
+    karma_F: ["You said it was over. I believed you.", "You lowered your sword so gently.", "I was thanking you. I had not finished."],
+    karma_B: ["It ended without you.", "I bled out alone. That was new."],
+    karma_S2: ["Again you did not stop.", "I tried to get up. Again."],
+    karma_G2: ["Again you let me live. I am running out of reasons to fight.", "If you beat my blade aside often enough, I will put it down."],
+    karma_F2: ["I believed you twice. What does that make me?", "You sounded even kinder this time."],
+    // the third, fourth and fifth of a kind (R.Karma.lean): the world has begun to lean with you
+    karma_S3: ["You no longer look at me when you do it."], karma_S4: ["..."], karma_S5: ["..."],
+    karma_G3: ["The others like you were quicker. I like this better."], karma_G4: ["I left my shield at your fire. I hope that is all right."], karma_G5: ["One more night. Then I have to ask you something."],
+    karma_F3: ["You are very good at this. May I watch?"], karma_F4: ["I have been practising your face."], karma_F5: ["Do not worry. I believe every word you say."],
+    karma_betrayed: ["I had yielded.", "My sword was on the floor."],
+    yielded: ["Enough. You win. I am putting it down.", "I yield. I had forgotten how that feels."],
+    // the seventh fight: how each ending is used
+    call_S: ["You would not stop. Hear what that sounds like."],
+    call_G: ["You let me live. I would like to bet on that."],
+    call_F: ["You said it was over. This is what came after."],
+    call_B: ["It ended without you. So did the sky."],
+    call_twice: ["The same ending, twice. I kept count."],
+    odd: ["Five times the same. And then fight {n}. Why fight {n}?", "It was fight {n}, was it not? The one time you were someone else."],
+    recital_S: ["All six, in order. In fight 5 you did not stop. So I will not, either."],
+    recital_G: ["In fight 5 you let me live. I will only ask you for the last three."],
+    recital_F: ["In fight 5 you lied to me. So we will do it backwards."],
+    recital_all: ["You remember all of it. So do I."],
+    recital_none: ["Not one. I remember every one of them."],
+    omen_2: ["You ended me the same way twice. There is a storm in that."],
+    omen_3: ["You ended me the same way twice. I will take that from you."],
+    omen_5: ["You did not stop. Somewhere a bell has not stopped, either."],
+    omen_6: ["You let me live. I will offer you a fair bet."],
+    omen_7: ["You said it was over. There is a mirror that heard you."],
+    omen_pure_G: ["Six times you let me live. Tomorrow I will have to ask you why."],
+    omen_pure_F: ["Sleep well. I have told you everything."],
+    // the first fight after a pure route was finished
+    karma_after_S: ["You again. It has been very quiet since."], karma_after_G: ["Do I know you? I feel I should not be afraid of you."], karma_after_F: ["Do not mind the face. It was yours first."],
+    omen_last_2: ["The same ending, twice. The storm has your name."],
+    omen_last_3: ["The same ending, twice. I want it."],
+    omen_last_5: ["You did not stop. Neither will the bell."],
+    omen_last_6: ["You let me live. Put something on it."],
+    omen_last_7: ["You go first. The mirror comes after."],
+    // the merciful route
+    soul_G_1: ["You never finished it. Not once. Show me that it was not luck."], soul_G_2: ["Say it again. I want to hear you mean it."], soul_G_3: ["I keep waiting for the lie. It is tiring."], soul_G_4: ["Everyone I ever trusted was holding a sword. So are you."],
+    soul_G_4s: ["I know your hands. You were here before, and they were red. Prove it to me twice."],
+    kept: ["You said so. And you did.", "You could have lied there.", "That is what you told me. That is what it was."], kept_hurt: ["I hit you, and you still did it.", "That must have hurt.", "You knew it would hurt. You said it anyway."],
+    broken: ["There it is.", "I knew it. I hoped not, but I knew.", "You gave me your word."],
+    forgiven: ["You lied. So that it would miss me.", "That one I will forget."],
+    down: ["I am so tired of holding this.", "I believe you. I do not know when it happened.", "Lower. A little lower. There."],
+    short_G: ["I wanted to believe you. I was nearly there.", "One more kept word, and I would have put it down.", "I did not want to win this."],
+    slain: ["Oh. So that was it."], gave: ["You lied. So that it would miss me. Nobody has ever done that."],
+    mostly_S: ["You were kind once or twice. I remember the other times."], mostly_G: ["You hurt me less than you could have. I counted that, too."], mostly_F: ["I still do not know which of your bows was real."],
+    // the deceitful route
+    soul_F_1: ["Welcome. I have told you nothing but the truth. Shall we?"], soul_F_2: ["You look well. You always look well."], soul_F_3: ["I would never hurt you. Look at my hands."], soul_F_4: ["One of us two is lying. I have forgotten which."],
+    feign: ["Forgive me. It seemed to make you so happy.", "Was it convincing? Be honest.", "I learned that from you. The kneeling most of all.", "You smiled. Just for a moment.", "Did you want me to stay down?", "You have seen this before. You still looked.", "I practised that one in the mirror."],
+    resign: ["You were staring. That is not polite.", "Ah. I will stop doing that."],
+    caught: ["You wound me.", "How unkind. How true."],
+    fooled: ["Thank you for trusting me.", "You believed that? How sweet."],
+    // the ends
+    end_S1: ["Thank you."], end_S2: ["I did not know how to do it. You showed me six times."], end_S3: ["You can stop now. I will not."],
+    end_F1: ["You win. Really. Take my hand."], end_F2: ["It fits."], end_F3: ["Wait here. I will not be long."],
+    end_G1: ["It is down. Look. It is down."], end_G2: ["You go first. I will bring the lantern."]
+  });
+})(globalThis.RIVAL = globalThis.RIVAL || {});

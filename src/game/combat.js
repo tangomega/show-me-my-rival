@@ -19,6 +19,9 @@
   var CLASH_KIND = { S: 'bind', G: 'standoff', F: 'masquerade' };
 
   function other(side) { return side === 'p' ? 'r' : 'p'; }
+  function altarOf(duel) { return duel.altar && R.Altar ? duel.altar : null; }   // the seventh fight's rules (game/altar.js)
+  function sixOf(duel) { var a = altarOf(duel); return a && a.six ? a.six : null; }   // the six ghosts of the seventh fight: health counts them
+  function trialOf(duel) { return duel.trial && R.Trials ? duel.trial : null; }  // the rules of duels 1 to 6 (game/trials.js)
   function boonOf(id) { return R.Boons && R.Boons.byId[id]; }
   function isLow(f) { return f.hp <= Math.ceil(f.maxHp / 3); }
 
@@ -75,6 +78,9 @@
     this.taken = 0;
     this.dealt = 0;
     this.pips = 1;
+    this.cut = 0;                               // onClash: HP the clash costs the other side (never the last one)
+    this.raw = 0;                               // inDamage: the hit before anything took from it
+    this.toll = 0;                              // onClash: HP the clash costs its own side (never the last one)
     this.brokeFoe = false;
     this.brokeSelf = false;
     this.foeBleeding = this.foe.status.bleed > 0;
@@ -84,6 +90,7 @@
     return applyStatus(this._, target === 'foe' ? other(this.side) : this.side, name, n, opts);
   };
   X.prototype.heal = function (n) { return heal(this._, this.side, n); };
+  X.prototype.feed = function (n) { return heal(this._, other(this.side), n); };          // the other side heals
   X.prototype.cancelBreak = function () { return cancelBreak(this._, this.side); };
 
   function runHooks(name, fighter, x) {
@@ -123,6 +130,23 @@
   function applyStatus(st, side, name, n, opts) {
     var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
     if (!(n > 0) || f.hp <= 0) return false;
+    if (side === 'r' && st.duel.trial && st.duel.trial.fresh) return false;     // another ghost stands there now
+    if (side === 'r' && altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;      // it plays your endings back: nothing takes the next one from it
+    if (side === 'r' && sixOf(st.duel) && sixOf(st.duel).fresh && (name === 'guardBroken' || name === 'sealed')) return false;
+    // While the Rival holds a stolen move each side already has only two: no seal lands, and a broken guard strains instead.
+    if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {
+      if (name === 'guardBroken' && st.strain) st.strain[side] = 1;
+      return false;
+    }
+    // A string is sealed whole: nothing may change the blows still to come. A guard broken inside it opens when it ends.
+    if (side === 'r' && (name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.str && (!st.res || st.duel.altar.str.i < 2)) {
+      if (name === 'sealed') return false;
+      cur = st.duel.altar.str.open || 0;
+      if (n <= cur) return false;
+      st.duel.altar.str.open = n;
+      if (!cur) ev.push({ t: 'string_open' });
+      return true;
+    }
     if (name === 'fortify' || name === 'focus') {
       cur = s[name];
       nv = opts && opts.max ? Math.max(cur, Math.min(STATUS_CAP, n)) : Math.min(STATUS_CAP, cur + n);
@@ -185,7 +209,7 @@
 
   function heal(st, side, n) {
     var f = st.duel[side];
-    if (!(n > 0) || f.hp <= 0) return 0;
+    if (!(n > 0) || f.hp <= 0 || side === 'r' && sixOf(st.duel)) return 0;       // nobody gets up again
     var h = Math.min(Math.floor(n), f.maxHp - f.hp);
     if (h <= 0) return 0;
     f.hp += h;
@@ -207,6 +231,16 @@
   // hp <= 0: give onLethal hooks a chance; returns true if the fighter survived.
   function lethal(st, side, my, their) {
     var d = st.duel, f = d[side];
+    if (side === 'r' && altarOf(d) && R.Altar.owes(d, st.res) > 0) {               // not before the rule of the place has happened
+      f.hp = 1;
+      st.ev.push({ t: 'hold_poise', side: side });
+      if (st.res) st.res.held = true;
+      return true;
+    }
+    if (side === 'r' && altarOf(d) && d.altar.soul === 'G' && !d.altar.back && d.altar.word && st.res && st.res.pm === d.altar.word) {      // your word stops short of its life, once a night
+      f.hp = 1; d.altar.back = true; st.ev.push({ t: 'held_back', side: side });
+      return true;
+    }
     var x = new X(st, side, my, their);
     x.lost = true;
     runHooks('onLethal', f, x);
@@ -214,6 +248,8 @@
       st.ev.push({ t: 'saved', side: side, n: f.hp });
       return true;
     }
+    if (side === 'r' && trialOf(d) && R.Trials.rise(d, st.ev)) return true;       // the next ghost
+    if (side === 'r' && altarOf(d) && R.Altar.feign(d, st.ev)) return true;       // he only pretended (the deceitful route)
     f.hp = 0;
     d.over = other(side);
     st.ev.push({ t: 'ko', side: side });
@@ -245,6 +281,8 @@
       begun: 0,
       tally: { lostP: 0, lostR: 0, bleedP: 0, bleedR: 0, healP: 0, healR: 0, bleedCounted: 0 }
     };
+    if (o.altar) duel.altar = o.altar;         // only in duel 7: every other duel keeps its shape
+    if (o.trial) duel.trial = o.trial;         // only in duels 1 to 6
     if (duel.phase === 1) {                    // phase 2 continues duel 7: no second duelStart
       var st = { duel: duel, ev: duel.pendingEvents, res: null, off: 0, brk: null, pre: null };
       runHooks('duelStart', duel.p, new X(st, 'p'));
@@ -255,9 +293,16 @@
 
   function legal(duel, side) {
     var s = duel[side].status, out = [];
+    if (trialOf(duel) && R.Trials.flurryDue(duel)) return ['S', 'G', 'F'];        // the bell mends guards and lifts seals
     if (s.sealed.S <= 0) out.push('S');
     if (s.guardBroken <= 0 && s.sealed.G <= 0) out.push('G');
     if (s.sealed.F <= 0) out.push('F');
+    var no = altarOf(duel) ? R.Altar.denied(duel, side) : null;
+    if (no) {                                  // the thief: seals and broken guards never add to a theft
+      out = [];
+      for (var i = 0; i < 3; i++) if (MOVES[i] !== no) out.push(MOVES[i]);
+      return out;
+    }
     if (out.length < 2) {                      // cannot happen through the rules; repair bad saves
       out = s.guardBroken > 0 ? ['S', 'F'] : ['S', 'G', 'F'];
     }
@@ -288,6 +333,19 @@
     var f = st.duel[side];
     if (f.status.bleed <= 0 || f.hp <= 0) return;
     f.status.bleed--;
+    if (side === 'r' && sixOf(st.duel)) {                      // a ghost has no blood to lose, but it weakens them all. One that bled to death does not even feel it
+      var al = st.duel.altar;
+      if (al.six.blows[al.six.i] === 'B') st.ev.push({ t: 'resist', move: 'B' });
+      else if (al.poise.r < al.max.r - 1) { al.poise.r++; st.ev.push({ t: 'poise', side: 'r', n: 1, by: 'bleed' }); }
+      if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
+      return;
+    }
+    if (side === 'r' && altarOf(st.duel) && R.Altar.wheel(st.duel) && R.Altar.wheel(st.duel).top === 'B') {   // he has bled to death before
+      st.ev.push({ t: 'resist', move: 'B' });
+      if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
+      return;
+    }
+    if (side === 'r' && altarOf(st.duel) && st.duel.altar.soul === 'G') { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // an old card must not kill what you spare: here it does not bleed
     hurt(st, side, 1, 'bleed');
     st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
     if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
@@ -306,8 +364,22 @@
     if (!duel.over) {
       runHooks('turnStart', duel.p, new X(st, 'p'));
       runHooks('turnStart', duel.r, new X(st, 'r'));
+      if (altarOf(duel)) { var stolen = R.Altar.onTurn(duel); for (var i = 0; i < stolen.length; i++) ev.push(stolen[i]); }
     }
+    if (trialOf(duel)) R.Trials.onTurn(duel, ev);
     return ev;
+  }
+
+  // One blow outside an exchange (R.Press7): health, tally, and the boons that refuse a death. { events, over }
+  function strike(duel, side, n, by) {
+    var ev = [];
+    if (n > 0 && !duel.over) {
+      hurt({ duel: duel, ev: ev, res: null }, side, n, by);
+      ev.push({ t: 'dmg', side: side, n: n, by: by });
+      if (duel[side].hp <= 0) lethal({ duel: duel, ev: ev, res: null, off: 0, brk: null, pre: null }, side);
+      if (duel.over === 'r') duel.fell = by;                // a held blow of the seventh fight, not the exchange before it (death.js)
+    }
+    return { events: ev, over: duel.over };
   }
 
   // ---------------------------------------------------------------- resolve
@@ -316,7 +388,7 @@
     return {
       turn: duel.turn, pm: pm, rm: rm, winner: null, clash: false, dmgP: 0, dmgR: 0, healP: 0, healR: 0,
       tensionBefore: duel.tension, tensionAfter: duel.tension, deathblow: false, guardBreak: null,
-      events: [], over: duel.over,
+      events: [], over: duel.over, prev: duel.p.moves.length ? duel.p.moves[duel.p.moves.length - 1] : null,
       rupture: false, overkill: 0, brokenP: 0, brokenR: 0, called: null
     };
   }
@@ -328,7 +400,7 @@
     var T = duel.tension;
     var intel = duel.intel || (duel.intel = newIntel());
     var st = {
-      duel: duel, ev: ev, res: res, off: 1,
+      duel: duel, ev: ev, res: res, off: 1, strain: { p: 0, r: 0 },
       brk: { p: null, r: null },
       pre: {
         p: { gb: P.status.guardBroken, sealed: { S: P.status.sealed.S, G: P.status.sealed.G, F: P.status.sealed.F } },
@@ -337,6 +409,15 @@
     };
     var xp = new X(st, 'p', pm, rm), xr = new X(st, 'r', rm, pm);
     var i, m, side, f, s;
+    var al = altarOf(duel);
+    if (al) {
+      res.doubled = R.Altar.tolls(duel);
+      res.resisted = res.unlearned = res.burned = res.held = false;
+      res.edge = 0;
+      res.bet = res.late = null;
+      res.habit = R.Altar.habitMove(duel) === rm ? al.habit.ids[al.habit.i] : null;
+      if (al.bet && R.Altar.betOn(duel)) res.bet = { on: al.bet.on, stake: al.bet.stake, won: null };
+    }
 
     if (pm === rm) {
       // ---- clash -------------------------------------------------------------
@@ -345,13 +426,17 @@
       ev.push({ t: 'clash', kind: CLASH_KIND[pm], move: pm, tension: T });
       runHooks('onClash', P, xp);
       runHooks('onClash', RV, xr);
+      i = Math.max(xr.cut, xp.toll);
+      if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel, pm);
+      if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
         // move sealed for both, the two moves left always contain a dominant one and the duel locks.
         res.rupture = true;
         ev.push({ t: 'rupture', move: pm });
-        for (i = 0; i < 2; i++) {
+        for (i = 0; i < 2 && P.hp > 1 && (RV.hp > 1 || sixOf(duel)); i++) {      // both pay, or nobody does
           side = i === 0 ? 'r' : 'p';
+          if (side === 'r' && sixOf(duel)) { al.six.chip = 1; continue; }        // they pay in balance
           f = duel[side];
           if (f.hp > 1) {
             hurt(st, side, 1, 'rupture');
@@ -362,6 +447,11 @@
       } else {
         duel.tension = Math.min(TENSION_MAX, T + Math.max(1, xp.pips, xr.pips));
         ev.push({ t: 'tension', n: duel.tension, from: T });
+      }
+      if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
+        hurt(st, 'r', R.Altar.TUNE.WRENCH_DMG, 'wrench');
+        ev.push({ t: 'dmg', side: 'r', n: R.Altar.TUNE.WRENCH_DMG, by: 'wrench' });
+        if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
       runHooks('afterExchange', P, xp);
       runHooks('afterExchange', RV, xr);
@@ -380,6 +470,7 @@
       xl.lost = true;
 
       var base = BASE[wm];
+      if (al && w === 'r') base = Math.max(1, base - R.Altar.TUNE.SOFT);      // a long fight: what fills it is the count of the blows, not one of them
       xw.base = xl.base = base;
       var dmg = runDamageHooks('outDamage', W, xw, base);
 
@@ -389,9 +480,16 @@
         ev.push({ t: 'called', side: 'r', move: called, result: 'hit', n: CALLED_BONUS });
       }
 
+      var hv = altarOf(duel) ? R.Altar.heavy(duel) : 0;       // the third blow of a string
+      if (hv > 0) { dmg += hv; ev.push({ t: 'heavy', side: w, n: hv }); }
+
+      if (al) dmg += R.Altar.bonus(duel, res, w, pm);         // an unlearned blow, the wager
+
       dmg += T;                                               // tension pips
       duel.tension = floorOf(duel);                           // Embers: back to the floor, not to 0
       if (T > 0) ev.push({ t: 'tension', n: duel.tension, from: T, spent: T });
+      var room = trialOf(duel) ? R.Trials.bonus(duel, w, wm, xl.my, T) : 0;
+      if (room) { dmg += room; ev.push({ t: 'room', side: w, n: room }); }
       if (T >= TENSION_MAX) { res.deathblow = true; ev.push({ t: 'deathblow', side: w }); }
 
       if (W.status.focus > 0) {                               // winner's focus
@@ -400,9 +498,15 @@
         W.status.focus = 0;
       }
 
-      dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
+      if (res.doubled) dmg *= R.Altar.tuned(duel, 'TOLL_X');            // the bell
 
-      if (L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
+      // In the rooms a payoff is never taken from the player: nothing lessens a hit with three pips, or one that the room pays 2 for
+      // or more. And a won exchange always cuts.
+      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2);
+      xl.raw = dmg;
+      if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
+
+      if (!whole && L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
         var red = Math.min(L.status.fortify, dmg);
         dmg -= red;
         ev.push({ t: 'status', side: l, id: 'fortify', n: 0, op: 'consume', spent: red });
@@ -411,10 +515,27 @@
 
       dmg = Math.round(dmg);
       if (!(dmg > 0)) dmg = 0;
+      if (w === 'p' && trialOf(duel) && dmg < 1) dmg = 1;
+      if (al && R.Altar.resists(duel, w, pm, res)) {               // the wheel: he has died of this blow before
+        dmg = dmg > 0 ? Math.max(1, Math.floor(dmg / 2)) : 0;
+        res.resisted = true;
+        ev.push({ t: 'resist', move: pm });
+      }
+      if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
+      if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
+      if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;
         ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });
         dmg = HIT_CAP;
+      }
+
+      if (sixOf(duel)) {
+        dmg = R.Altar.sixHit(duel, res, w, pm, dmg);
+        if (res.six.none) {                                    // nothing was there to cut: the pips stay lit, and one more
+          duel.tension = Math.min(TENSION_MAX, Math.max(T, duel.tension) + R.Altar.TUNE.NONE);
+          if (duel.tension > T) ev.push({ t: 'tension', n: duel.tension, from: T });
+        }
       }
 
       hurt(st, l, dmg, 'exchange');
@@ -424,7 +545,7 @@
 
       if (L.hp <= 0) lethal(st, l, xl.my, xl.their);
 
-      if (wm === 'F' && L.hp > 0) {                           // Feint beat Guard: guard break
+      if (wm === 'F' && L.hp > 0 && !res.resisted && !(res.six && res.six.none)) {          // Feint beat Guard: guard break (not on a guard that knows it)
         if (applyStatus(st, l, 'guardBroken', 1)) { xw.brokeFoe = true; xl.brokeSelf = true; }
       }
       if (called && w === 'p' && pm !== called) {             // Called Shot missed: the Rival staggers
@@ -433,10 +554,27 @@
         if (RV.hp > 0 && applyStatus(st, 'r', 'guardBroken', 1)) { xp.brokeFoe = true; xr.brokeSelf = true; }
       }
 
+      if (al && w === 'p' && wm === 'G' && R.Altar.hand(duel, 'G')) heal(st, 'p', R.Altar.TUNE.HAND_G);
       runHooks('afterExchange', W, xw);                       // winner first
       if (L.hp > 0) runHooks('afterExchange', L, xl);
       W.results.push('W');
       L.results.push('L');
+    }
+
+    if (al && !duel.over) {                                   // the late mirror
+      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.tuned(duel, 'LATE');
+      if (lb) {
+        res.late = lb;
+        ev.push({ t: 'late', move: lb.move, result: lb.result });
+        side = lb.result === 'W' ? 'r' : lb.result === 'L' ? 'p' : null;
+        if (side === 'r' && duel.altar.act === 4 && res.winner === 'r') ln = 0;                   // in the last stage it wins nothing for you that you have just lost
+        if (side === 'p') ln = Math.min(ln, P.hp - 1, R.Altar.TUNE.HIT_P - res.dmgP);        // it cannot kill you
+        if (side && ln > 0) {
+          hurt(st, side, ln, 'late');
+          ev.push({ t: 'dmg', side: side, n: ln, by: 'late' });
+          if (side === 'r' && RV.hp <= 0) lethal(st, 'r', rm, pm);
+        }
+      }
     }
 
     P.moves.push(pm);
@@ -462,6 +600,8 @@
         }
       }
     }
+    if (altarOf(duel)) R.Altar.after(duel, res, st.strain);
+    if (trialOf(duel)) R.Trials.after(duel, res);
     res.guardBreak = res.brokenP > 0 ? 'p' : (res.brokenR > 0 ? 'r' : null);
     res.tensionAfter = duel.tension;
     res.over = duel.over;
@@ -506,6 +646,10 @@
         c.pendingEvents = [];
         r = doResolve(c, MOVES[j], MOVES[i]);
         v = r.dmgP - r.dmgR + r.healR - r.healP + BREAK_VALUE * (r.brokenP - r.brokenR);
+        if (r.six) v += r.dmgR - R.Altar.TUNE.V_FELL * r.dmgR - (r.six.none ? R.Altar.TUNE.V_NONE : 0);     // counted in ghosts, not in health
+        if (r.poiseP !== undefined) v += R.Altar.TUNE.V_STRAIN * (r.poiseP - r.poiseR) + (c.altar.stolen ? R.Altar.TUNE.V_HOLD : 0);
+        if (c.altar && c.altar.str) v -= BREAK_VALUE * ((c.altar.str.open || 0) - (duel.altar.str.open || 0));   // it opens when the string ends
+        if (trialOf(c)) v += R.Trials.value(duel.trial, c);
         if (c.over === 'r') v += LETHAL_VALUE;  // the cell kills the player
         if (c.over === 'p') v -= LETHAL_VALUE;  // the cell kills the Rival
         out[MOVES[i]][MOVES[j]] = v;
@@ -552,6 +696,7 @@
     payoff: payoff,
     beginTurn: beginTurn,
     resolve: resolve,
+    strike: strike,
     useActive: useActive,
     info: info,
     isLow: isLow,

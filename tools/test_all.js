@@ -11,7 +11,7 @@
 // Steps: in-sync (a fresh build of src equals index.html once line endings are normalised), check (tools/check.js
 // on that build), check-docs-names (tools/check.js --docs: the name lint over every tracked .md), the suites as
 // concurrent child processes (FLOW_* and RIVAL_* variables removed from their environment), the corrupt section
-// of test_flow in full mode at seeds 1-3, check_docs when the tree has it, the sim digest (8 cells, compared exactly
+// of test_flow in full mode at seeds 1-3, check_docs when the tree has it, the sim digest (one cell per boss, compared exactly
 // with tools/baseline.json), the seal trace (compared with baseline.json), degeneracy bounds on the digest, then
 // test_combat and test_brain one at a time (both have wall-clock assertions).
 //
@@ -41,11 +41,10 @@ const REPO = path.resolve(__dirname, '..');
 const T0 = Date.now();
 
 // ------------------------------------------------------------------ constants
-const FACES = ['unmasked', 'three_faced', 'hours', 'reflection'];
-const STAKES = [0, 7];
+const FACES = ['unmasked'];                            // R.Run.BOSSES: one fight, whose form is drawn from the run
 const DIGEST_ARGS = ['--json', '--seed', '1', '--seeds', '2', '--runs', '60', '--no-combos', '--unlocks', 'all'];
-function cellArgs(face, stake) { return DIGEST_ARGS.concat(['--set', 'boss=' + face, '--set', 'stake=' + stake, '--jobs', '2']); }
-function cellKey(face, stake) { return face + '/' + stake; }
+function cellArgs(face) { return DIGEST_ARGS.concat(['--set', 'boss=' + face, '--jobs', '2']); }
+function cellKey(face) { return face; }
 // Degeneracy bounds (final-duel phases only; duels 1-6 are reported as INFO).
 const BOUND = { minSample: 200, lockPct: 1.0, runWinGap: 0.10, honestLo: 0.10, honestHi: 0.95, moveWin: 0.60 };
 const REPORT_MIN = 100;                               // report-only table: smaller samples print "insufficient sample"
@@ -55,18 +54,18 @@ const RUN_COLS = ['runs', 'wins', 'chains', 'duels', 'turns', 'reach', 'big7', '
 const SEG_COLS = ['n', 'w', 'deaths', 'turns', 'hpIn', 'hpOut', 'tells', 'honest', 'trap', 'counter', 'mirror', 'rWin', 'pWin', 'clash', 'big7',
   'ruptDuels', 'lockDuels', 'mv.S.ex', 'mv.S.pWin', 'mv.S.rWin', 'mv.G.ex', 'mv.G.pWin', 'mv.G.rWin', 'mv.F.ex', 'mv.F.pWin', 'mv.F.rWin'];
 const BOTS_REQUIRED = ['guard', 'truster', 'mixer'];
-const DIGEST_FAIL_TEXT = 'pure-module behaviour changed: confirm intended, regenerate the baseline in this commit, run the per-face protocol';
+const DIGEST_FAIL_TEXT = 'pure-module behaviour changed: confirm intended, regenerate the baseline in this commit, rerun tools/sim_tables.js';
 
 // ------------------------------------------------------------------ arguments
 const opt = { worktree: false, keep: false, writeBaseline: false, full: false, parallel: Math.max(2, os.cpus().length - 2), only: null, onlyRaw: null };
-const CELL_STEPS = FACES.reduce(function (a, f) { return a.concat(STAKES.map(function (s) { return 'digest ' + cellKey(f, s); })); }, []);
+const CELL_STEPS = FACES.map(function (f) { return 'digest ' + cellKey(f); });
 // Every step name --only accepts is listed here (a group, or a member of one); main() checks that the step table
 // below has no step missing from it.
 const GROUPS = {
   'in-sync': ['in-sync'], check: ['check', 'check-docs-names'], corrupt: ['corrupt-1', 'corrupt-2', 'corrupt-3'], sealtrace: ['sealtrace'], test_brain: ['test_brain'],
   digest: CELL_STEPS.concat(['bounds']),
   bounds: CELL_STEPS.concat(['bounds']),                  // the bounds are computed from the digest cells
-  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
+  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_karma', 'test_altar', 'test_scenes7', 'test_things7', 'test_press7', 'test_red7', 'test_knot7', 'test_echo7', 'test_heave7', 'test_shape7', 'test_taps', 'test_fight7', 'test_forge', 'test_trials', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
   'test_flow-full': ['test_flow-full']                    // runs only together with --full
 };
 const STEP_NAMES = new Set();
@@ -345,6 +344,21 @@ const SUITES = [
   { step: 'playtest', script: 'tools/playtest/play.js', args: ['selftest', '--quick', '--seed', '1', '--profiles', path.join(TMP, 'playtest-profiles')], est: 20 },
   { step: 'sealtrace', script: 'tools/test_flow.js', args: ['--quick'], env: { FLOW_SECTIONS: 'sealtrace' }, est: 15, seal: true },
   { step: 'test_rules', script: 'tools/test_rules.js', args: [], est: 10 },
+  { step: 'test_altar', script: 'tools/test_altar.js', args: [], est: 25 },
+  { step: 'test_scenes7', script: 'tools/test_scenes7.js', args: [], est: 2 },
+  { step: 'test_things7', script: 'tools/test_things7.js', args: [], est: 1 },
+  { step: 'test_press7', script: 'tools/test_press7.js', args: [], est: 1 },
+  { step: 'test_karma', script: 'tools/test_karma.js', args: [], est: 3 },
+  { step: 'test_red7', script: 'tools/test_red7.js', args: [], est: 1 },
+  { step: 'test_knot7', script: 'tools/test_knot7.js', args: [], est: 1 },
+  { step: 'test_echo7', script: 'tools/test_echo7.js', args: [], est: 1 },
+  { step: 'test_heave7', script: 'tools/test_heave7.js', args: [], est: 1 },
+  { step: 'test_shape7', script: 'tools/test_shape7.js', args: [], est: 1 },
+  { step: 'test_fight7', script: 'tools/test_fight7.js', args: [], est: 60 },                // a real browser: playwright with Chromium
+  { step: 'test_taps', script: 'tools/test_taps.js', args: [], est: 60 },                  // the same, with taps instead of keys
+  { step: 'test_karma', script: 'tools/test_karma.js', args: [], est: 3 },
+  { step: 'test_forge', script: 'tools/test_forge.js', args: [], est: 3 },
+  { step: 'test_trials', script: 'tools/test_trials.js', args: [], est: 6 },
   { step: 'lint_pure', script: 'tools/lint_pure.js', args: [], est: 6 },
   { step: 'test_scenes', script: 'tools/test_scenes.js', args: [], est: 3 },
   { step: 'check_text', script: 'tools/check_text.js', args: [], est: 1 },
@@ -354,7 +368,7 @@ const SUITES = [
 ];
 if (opt.full) SUITES.unshift({ step: 'test_flow-full', script: 'tools/test_flow.js', args: ['200'], est: 300 });
 const CELLS = [];
-for (const f of FACES) for (const s of STAKES) CELLS.push({ step: 'digest ' + cellKey(f, s), script: 'tools/sim.js', args: cellArgs(f, s), est: 3, weight: 2, digest: { face: f, stake: s } });
+for (const f of FACES) CELLS.push({ step: 'digest ' + cellKey(f), script: 'tools/sim.js', args: cellArgs(f), est: 3, weight: 2, digest: { face: f } });
 // Suites with wall-clock assertions (payoff() time, the brain's commit time) run after the pool, one at a time, so a
 // busy machine cannot fail them.
 const ALONE = [
@@ -572,7 +586,7 @@ function boundRow(name, r, what) {
 }
 // Report-only figures with standard errors (kept in the logs).
 function reportTable(docs) {
-  const L = ['report-only: per face/stake and bot: run win, final-duel win given arrival (W/A), clash%, rupt%, 7+ hit%, each +-SE (n); n < ' + REPORT_MIN + ' = insufficient sample', ''];
+  const L = ['report-only: per face and bot: run win, final-duel win given arrival (W/A), clash%, rupt%, 7+ hit%, each +-SE (n); n < ' + REPORT_MIN + ' = insufficient sample', ''];
   function f(x, n) { if (n < REPORT_MIN) return 'insufficient sample (n ' + n + ')'; const p = x / n; return pct(p) + ' +-' + (100 * Math.sqrt(p * (1 - p) / n)).toFixed(1) + ' (n ' + n + ')'; }
   for (const key of Object.keys(docs).sort()) {
     const { face, doc } = docs[key];
@@ -676,7 +690,7 @@ function scanLines(step, stdout, found, malformed) {
     if (!e) continue;
     cellsRun++;
     const { task, r } = e;
-    const key = cellKey(task.digest.face, task.digest.stake);
+    const key = cellKey(task.digest.face);
     if (r.timedOut || r.code !== 0) { cellsAllMatch = false; addRow(task.step, 'FAIL', r.ms, 'sim exited ' + r.code + (r.timedOut ? ' (timed out)' : '') + ': ' + clip(errLine(r.all), 100), r.log); continue; }
     let doc, newRows;
     try { doc = JSON.parse(r.stdout); newRows = cellRows(doc, task.digest.face); } catch (err) {
@@ -707,8 +721,8 @@ function scanLines(step, stdout, found, malformed) {
     if (!okCells) addRow('write-baseline', 'FAIL', 0, 'not written: ' + (CELLS.length - Object.keys(newCells).length) + ' digest cell(s) did not produce a document');
     else {
       const doc = {
-        about: 'Release-gate baseline (tools/test_all.js). Regenerate only with: node tools/test_all.js --write-baseline (in the commit that changes pure-module behaviour, after reading the diff). cells: one sim digest per face and stake, sha256 of the exact stdout plus the columns used for the per-column diff. srcSha256: SHA-256 over the sorted records "<path>\\0<LF content>\\0" of every file under src/. sealTrace: the SEALTRACE line of FLOW_SECTIONS=sealtrace node tools/test_flow.js --quick.',
-        args: DIGEST_ARGS.concat(['--set', 'boss=<face>', '--set', 'stake=<stake>', '--jobs', '2']),
+        about: 'Release-gate baseline (tools/test_all.js). Regenerate only with: node tools/test_all.js --write-baseline (in the commit that changes pure-module behaviour, after reading the diff). cells: one sim digest per face, sha256 of the exact stdout plus the columns used for the per-column diff. srcSha256: SHA-256 over the sorted records "<path>\\0<LF content>\\0" of every file under src/. sealTrace: the SEALTRACE line of FLOW_SECTIONS=sealtrace node tools/test_flow.js --quick.',
+        args: DIGEST_ARGS.concat(['--set', 'boss=<face>', '--jobs', '2']),
         cells: newCells,
         columns: { run: RUN_COLS, seg: SEG_COLS },
         faces: FACES,
@@ -717,8 +731,7 @@ function scanLines(step, stdout, found, malformed) {
         sealTrace: sealHex,
         simSha256: simNow,
         srcFiles: srcNow ? srcNow.files : 0,
-        srcSha256: srcNow ? srcNow.sha : null,
-        stakes: STAKES
+        srcSha256: srcNow ? srcNow.sha : null
       };
       if (!sealHex) delete doc.sealTrace;
       const target = path.join(REPO, 'tools', 'baseline.json');
@@ -730,7 +743,7 @@ function scanLines(step, stdout, found, malformed) {
         ', src ' + (srcNow ? srcNow.sha.slice(0, 12) : '-') + (sealHex ? ', sealTrace ' + sealHex.slice(0, 12) : ', NO sealTrace') + ')');
       if (!sealHex) addRow('sealTrace', 'NOTE', 0, 'written without sealTrace: test_flow printed no SEALTRACE line');
     }
-  } else if (wanted('digest ' + cellKey(FACES[0], STAKES[0])) || wanted('sealtrace')) {
+  } else if (wanted('digest ' + cellKey(FACES[0])) || wanted('sealtrace')) {
     const ch = baselineChanges();
     for (const n of ch.notes) addRow('baseline', 'NOTE', 0, n);
     if (ch.inCommit) banners.push(opt.worktree ? 'BASELINE CHANGED IN THE WORKING TREE (tools/baseline.json differs from HEAD ' + headSha + ')' : 'BASELINE CHANGED IN THIS COMMIT');
@@ -827,7 +840,7 @@ function scanLines(step, stdout, found, malformed) {
     console.log('\n' + b.title + ':');
     for (const l of b.lines) console.log('  ' + l);
   }
-  // The last 20 lines of each failed step's log; identical failures (all 8 digest cells, say) print once.
+  // The last 20 lines of each failed step's log; identical failures (two flow steps, say) print once.
   const shownTails = new Set(), sameAs = [];
   for (const r of rows) {
     if (r.result !== 'FAIL' || !r.log) continue;
