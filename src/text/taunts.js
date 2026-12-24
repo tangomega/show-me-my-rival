@@ -1227,7 +1227,7 @@
     // Death / victory screen: wraps one runInsights() stat (vars from R.Text.tauntVars).
     learned_lines: [
       "This run: {pct}% {move} {ctxPhrase}.",
-      "Tonight you chose {move} {ctxPhrase}, {pct}% of the time.",
+      "{move} {ctxPhrase}: {pct}% of tonight.",
       "{ctxPhrase}: {move}, {pct}% this run. I leaned on that.",
       "Lesson: {ctxPhrase}, you {moveLower}. {pct}% this time.",
       "{pct}% {move} {ctxPhrase}. That's where I found you.",

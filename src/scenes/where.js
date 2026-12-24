@@ -70,6 +70,7 @@
     y += k === 'G' ? -14 : 14;
     if (e && (!now || S.landT >= 0)) {
       icon(g, k, x, y); R.Font.draw(g, T.corner[k], k === 'S' ? 4 : k === 'F' ? 176 : 90, k === 'G' ? y - 14 : y + 8, now && S.landT < 0.3 ? 23 : COL[k], k === 'S' ? undefined : k === 'F' ? K.RT : K.C);
+      if (now && S.land.broke && S.landT > 0.9) { g.fillStyle = K.hex(19); g.fillRect(56, y - 11, 68, 1); }      // you killed it after all
     } else R.Font.draw(g, T.dark, x, y - 3, Math.floor(S.clock * 1.5) % 4 === (k === 'S' ? 0 : k === 'G' ? 1 : 2) ? 8 : 5, K.C);
   }
 
@@ -107,8 +108,9 @@
         line(g, px(a), py(a), px(a) + (px(b) - px(a)) * r, py(a) + (py(b) - py(a)) * r, COL[S.land.path[i]]);
       }
       a = walk(S.land.path, S.from); b = walk(S.land.path, S.n); x = Math.round(px(a) + (px(b) - px(a)) * k); y = Math.round(py(a) + (py(b) - py(a)) * k);
+      if (S.land.broke && !S.land.late && S.landT > 0.6) { r = Math.min(1, (S.landT - 0.6) * 1.6); x -= Math.round(9 * r); y += Math.round(22 * r * r); }      // the corner does not hold you
       if (S.landT >= 0 && S.landT < 0.5) { r = Math.round(6 + S.landT * 60); g.fillStyle = K.hex(23); for (i = 0; i < 24; i++) g.fillRect(Math.round(x + Math.cos(i * 0.2618) * r), Math.round(y + Math.sin(i * 0.2618) * r), 1, 1); }
-      if (S.landT >= 0) { dot(g, x, y, 6 + (Math.floor(S.clock * 2) & 1), 1); dot(g, x, y, 5, tint(S.land.at)); dot(g, x, y, 3, 23); } else { dot(g, x, y, 4, 1); dot(g, x, y, 3, 23); }
+      if (S.landT >= 0) { dot(g, x, y, 6 + (Math.floor(S.clock * 2) & 1), 1); dot(g, x, y, 5, S.land.broke && !S.land.late && S.landT > 0.6 ? 19 : tint(S.land.at)); dot(g, x, y, 3, 23); } else { dot(g, x, y, 4, 1); dot(g, x, y, 3, 23); }
       if (S.textT >= 0) {
         y = S.textY; if (S.land.first) { R.Font.draw(g, T.first, 90, y, 21, K.C); } y += 13;
         for (i = 0; i < S.lines.length; i++) { R.Font.draw(g, S.lines[i], 90, y, K.ramp(S.textT * 3 - i * 0.6, 10), K.C); y += 10; }

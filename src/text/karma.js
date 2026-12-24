@@ -29,7 +29,7 @@
     // once it is done: what that makes of the seventh fight. Fights 5, 3 and 2 set stages 2, 3 and 4, fight 6 the last
     // The ending of fight 5 runs through the whole seventh fight of a mixed run (R.Altar.five). strip: the rule while it holds
     five: {
-      S: { strip: 'FROM FIGHT 5: HITS +2, CLASH -1' }, G: { strip: 'FROM FIGHT 5: ONLY GUARD ENDS IT', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE' }
+      S: { strip: 'FROM FIGHT 5: HITS +2, CLASH -1' }, G: { strip: 'FIGHT 5: A WON GUARD ENDS IT', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE' }
     },
     done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, { S: 'In fight 7 it will not stop, either.', G: 'In fight 7 it will offer you mercy.', F: 'In fight 7 it will have two faces.' }, 'The last stage adds {stage}.'],
     only: function (n, k) { return n >= 6 ? 'Six of six. Fight 7 is another fight now.' : { S: 'Nothing but cruelty so far. It notices.', G: 'Nothing but mercy so far. It notices.', F: 'Nothing but lies so far. It notices.' }[k]; },
@@ -50,7 +50,7 @@
     fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
     word: 'GIVE YOUR WORD', wordLine: 'SHORT BAR: IT HARDLY COUNTERS', hurtLine: 'IF IT HURTS YOU: TRUST x2', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
-    trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', frail: 'IT CANNOT TAKE ONE MORE BLOW', frailLine: 'KEEP THIS WORD AND YOU KILL IT', same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
+    trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', frail: 'IT CANNOT TAKE ONE MORE BLOW', frailLine: function (w) { return 'YOUR ' + w + ' WOULD KILL IT. LIE'; }, same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
     yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
     signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE SIGN ONLY COMES WITH LIES', allLit: 'ALL THAT ARE LEFT ARE LIT: A LIE', noneLit: 'NONE IS LIT. IT MAY STILL LIE', found: function (w) { return w + ' MEANS IT LIES'; },
     feign: 'IT ONLY PRETENDED', feignYou: 'YOU ONLY THOUGHT SO', resign: 'IT CHANGES ITS SIGN. START AGAIN', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',

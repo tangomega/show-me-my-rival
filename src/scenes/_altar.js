@@ -66,7 +66,7 @@
     // What he can still answer with, by all that the screen has said: his sign (this stance is a lie), the coin, the glass.
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
-      l = S.glass ? [S.glass] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && soul.kind() === 'G' && R.Karma.TUNE.TRUE[S.duel.altar.stage] === 1 ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {

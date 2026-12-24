@@ -680,12 +680,14 @@
       run.fin7 = finsOf(run.fin7);
       run.fin7[k - 1] = fin;
     }
-    if (fin === 'G') { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
-    if (!rebuild && p.boons.indexOf('vow_G') >= 0 && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
-    if (!rebuild && phaseCount(run) === 5) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
+    var cold = !!(oa && oa.slain) && !rebuild;      // the Rival that trusted you is dead: nothing heals you, and what comes for you is whole
+    if (fin === 'G' && !cold) { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
+    if (!rebuild && !cold && p.boons.indexOf('vow_G') >= 0 && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
+    if (!rebuild && !cold && phaseCount(run) === 5) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
     if (!rebuild && oa && oa.soul === 'S') { healed = Math.min(R.Karma.TUNE.FELL, p.maxHp - p.hp); p.hp += healed; }
     r = rivalFighter(run, D);
-    if (fin === 'S') r.hp = Math.max(1, r.hp - T.CUT_HP);
+    if (fin === 'S' && !cold) r.hp = Math.max(1, r.hp - T.CUT_HP);
+    if (run.broke7) r.hp = r.maxHp = r.maxHp + R.Karma.TUNE.BETRAYED;
     if (oa && R.Press7) r.hp -= R.Press7.carried(oa, r.hp);      // press7: what fell on him was more than that body could hold
     if (old) {                                   // same duel: per-duel caps and charges carry over
       var key;                                   // (not k: that is the phase number)
