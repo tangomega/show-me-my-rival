@@ -24,13 +24,13 @@
   add({ id: 'altar_walk', cell: 'S', acts: '1', who: 'x', len: 9.6, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 1 : 4, C = ['thrust', 'slash2', 'strike', 'thrust'], Y = [-30, -34, -18, -38];
     cam.fast = 2; cam.zf = 0.9; cam.hold = 90; k.vanish(L); yield 0.3; k.blink(L, 90 + d * 40); k.face(L); k.play(L, 'tell_F', 0.3, 0, 3); if (n > 1) k.go(A, 90 - d * 58, 0.4, k.eIO); yield 0.7;
-    k.play(A, 'idle'); k.face(A); yield 0.4;
+    k.play(A, 'stand'); k.face(A); yield 0.4;
     for (i = 0; i < n; i++) {                  // a step; a blade past his cheek, his ear, his knee; a step
-      k.go(A, L.x - d * (74 - (i + 4 - n) * 13), 0.42, k.eIO); k.sfx('step', 0.8 - i * 0.05, 0.9); k.puff(A.x, 0); yield 0.44;
-      k.cut(L, C[i], 0.09); k.go(L, L.x - d * 5, 0.09); if (i < 3) k.play(A, i === 1 ? 'dash' : 'sway', 0.22, 0, i === 1 ? 1 : undefined); yield 0.09; k.line(L.x - d * 12, Y[i], A.x - d * 24, Y[i] - 2, 2, 0.2); k.lune(L, i & 1, 30, 0); k.sfx('whoosh_s', 1.3 - i * 0.1); jump(k0 + 0.2 * (i + 1)); yield 0.06; dim(); yield 0.2; k.play(A, 'idle');
+      k.sfx('step', 0.8 - i * 0.05, 0.9); yield k.walk(A, L.x - d * (74 - (i + 4 - n) * 8)); k.play(A, 'stand'); k.sfx('step', 0.75 - i * 0.05, 0.7);
+      k.cut(L, C[i], 0.09); k.go(L, L.x - d * 5, 0.09); if (i < 3) k.play(A, i === 1 ? 'dash' : 'sway', 0.22, 0, i === 1 ? 1 : undefined); yield 0.09; k.line(L.x - d * 12, Y[i], A.x - d * 24, Y[i] - 2, 2, 0.2); k.lune(L, i & 1, 30, 0); k.sfx('whoosh_s', 1.3 - i * 0.1); jump(k0 + 0.2 * (i + 1)); yield 0.06; dim(); yield 0.2; k.play(A, 'stand');
       k.play(L, 'guard', 0.14, 0, 1); k.go(L, L.x + d * (7 + i * 3), 0.26, k.eOut); L.skid = 0.2; cam.zf = 0.95 + i * 0.16; yield 0.36 + i * 0.06;
     }
-    cam.zf = 1.8; k.play(L, 'tell_F', 0.3, 0, 3); k.go(A, L.x - d * 24, 0.5, k.eIO); k.sfx('step', 0.5); k.dark(0.45); yield 0.55; k.play(L, 'hit', 0.3, 0, 1); k.go(L, L.x + d * 5, 0.3, k.eOut); k.go(A, A.x + d * 5, 0.3, k.eOut); k.sfx('step', 0.4); yield 0.5;      // as near as one can be, and nearer: he pushes the sword aside with his chest
+    cam.zf = 1.8; k.dark(0.45); k.sfx('step', 0.5); yield k.walk(A, L.x - d * 42); k.play(L, 'guard', 0.1, 0, 1); yield 0.25; k.pair(A, L, 'pushaside', 'pushed', A === st.p ? 42 : 40); k.sfx('step', 0.4); yield 0.85;      // as near as one can be: and he puts the sword aside with his bare hand
     k.dark(0); k.cut(A, 'strike', 0.08); yield 0.08; k.lune(A, 0, 42, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'launch', 90, 26, d); cam.zf = 0.9; cam.hold = null; yield* k.settle(c, 0.8);
     st.opts.k = k0;
   } });
@@ -177,9 +177,8 @@
     st.lent = function () { be(P, a); be(V, b); };
     yield off(0.12); put(P, 90 - d * 34); put(V, 90 + d * 34); face(); be(V, a); yield 0.3; k.black(0); jump(0.75); yield 0.06; dim();
     cam.zf = 1.5; cam.fast = 2; k.sfx('mind', 0.6, 0.5); k.play(P, 'tell_S', 0.24, 0, 2); yield 0.14; k.play(V, 'tell_S', 0.24, 0, 2); yield 0.5;      // the light is on again, and there are two of you
-    k.play(P, 'bow', 0.6, 0, 1); yield 0.16; k.play(V, 'bow', 0.6, 0, 1); k.sfx('tick', 0.4); yield 0.7;                                               // both look down at their hands
-    yield off(0.1); be(P, b); be(V, b); k.play(P, 'bow', 0.1, 0, 1); k.play(V, 'bow', 0.1, 0, 1); yield 0.24; k.black(0); jump(1); yield 0.06; dim(); k.sfx('mind', 0.45, 0.6); yield 0.5;      // and two of him
-    k.play(P, 'idle', 0.4); yield 0.1; k.play(V, 'idle', 0.4); yield 0.6;
+    k.play(P, 'lookhands7'); yield 0.12; k.play(V, 'lookhands7'); k.sfx('tick', 0.4); yield 1.3;                                               // both look down at their hands
+    yield off(0.1); be(P, b); be(V, b); k.play(P, 'lookhands7', 0.1, 2, 4); k.play(V, 'lookhands7', 0.1, 2, 4); yield 0.24; k.black(0); jump(1); yield 0.06; dim(); k.sfx('mind', 0.45, 0.6); yield 1.1;      // and two of him
     yield off(0.1); be(P, a); st.lent = null; k.play(P, 'tell_F', 0.1, 0, 3); k.play(V, 'tell_S', 0.1, 0, 3); yield 0.24; k.black(0); k.sfx('mind', 1.2, 0.4); yield 0.4;      // it is put right. One hopes
     cam.zf = 1; cam.fast = 8; k.cut(P, 'strike', 0.12); k.cut(V, 'feint', 0.12); k.go(P, 90 - d * 20, 0.12, k.eIn); k.go(V, 90 + d * 20, 0.12, k.eIn); yield 0.12; k.tink(c, 20, 1.6); k.fire(c); k.apart(c, 34, 0.4); cam.hold = null; yield 0.6;
     st.opts.k = k0;

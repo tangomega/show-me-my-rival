@@ -196,7 +196,7 @@
     var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, x = L.x;
     cam.fast = 2.4; cam.zf = 1.1; cam.hold = 90; k.play(L, 'guard', 0.2, 0, 1); k.play(A, 'idle'); yield 0.6;
     if (!c.brief) {
-      A.flip = !A.flip; k.play(A, 'dash', 0.8, 0, 1); for (i = 0; i < 4; i++) { k.go(A, A.x - d * 22, 0.34, k.eIO); k.sfx('step', 1 - i * 0.07, 0.6 - i * 0.1); yield 0.38; }      // he simply walks away
+      i = k.walk(A, 90 - d * 116); for (x = 0; x < 5; x++) { k.sfx('step', 1 - x * 0.07, 0.6 - x * 0.1); yield i / 5; }      // he simply walks away
       A.hidden = true; yield 0.7;
     } else A.hidden = true;
     for (i = 0; i < 3; i++) { jump(Math.min(1, k0 + 0.25 * (i + 1))); L.flip = !L.flip; k.play(L, 'guard', 0.12, 0, 1); k.sfx('guard_up', 1.1 - i * 0.12, 0.5); k.go(L, L.x + (i & 1 ? 1 : -1) * d * 5, 0.2); yield 0.05; dim(); yield 0.42 - i * 0.07; }      // now it walks past in the glass, late, and he turns with it
