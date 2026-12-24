@@ -14,11 +14,11 @@ function sheet(cols, crop) {
 function clip(a, name, every) { var n = 0, T; pose(a, name); T = a.def.total + 200; while (n * 16.7 < T) { if (n % every === 0) shoot(name + ' ' + Math.round(n * 16.7)); tick(16.7); n++; } }
 if (num) {
   var k = opt === '' ? 1 : +opt; set(k, Math.min(3, Math.floor(k * 4)), k === 1 ? 36 : 40, k === 1 ? 131 : 128);
-  if (opt === '') { pose(st.p, 'offer', 700); pose(st.r, 'laydown', 3300); run(60, function (j) { st.p.t = 700; st.r.t = 3300 + j; }); }
-} else if (opt === 'up') { set(1, 3, 40, 128); pose(st.p, 'offer', 700); pose(st.r, 'arise', 0); run(330, function () { if (st.p.t > 1500) st.p.t = 1400; }); }
+  if (opt === '') { pose(st.p, 'offer', 2400); pose(st.r, 'laydown', 3300); run(60, function (j) { st.p.t = 2400; st.r.t = 3300 + j; }); }
+} else if (opt === 'up') { set(1, 3, 40, 128); pose(st.p, 'offer', 2400); pose(st.r, 'arise', 0); run(330, function () { st.p.t = 2400; }); }
 else if (opt === 'offer') { set(1, 3); clip(st.p, 'offer', 12); sheet(4); }
 else if (opt === 'laydown' || opt === 'arise' || opt === 'flinch') { set(opt === 'flinch' ? 0.5 : 1, opt === 'flinch' ? 1 : 3); clip(st.r, opt, opt === 'flinch' ? 4 : 14); sheet(5, 0.3); }
-else if (opt === 'peak') { set(0.92, 3); KR.trust = 1; run(60, function (j) { if (j % 15 === 0) shoot('trust 1 ' + j); }); pose(st.p, 'offer'); clip(st.r, 'laydown', 25); st.p.t = 1400; clip(st.r, 'arise', 25); sheet(6); }
+else if (opt === 'peak') { set(0.92, 3); KR.trust = 1; run(60, function (j) { if (j % 15 === 0) shoot('trust 1 ' + j); }); pose(st.p, 'offer'); clip(st.r, 'laydown', 25); st.p.t = 2400; clip(st.r, 'arise', 25); sheet(6); }
 else if (opt === 'again') { set(1, 3); KR.trust = 0; run(90, function (j) { KR.broken = j / 60; }); KR.broken = null; run(20); shoot('alone'); for (i = 1; i < 12; i++) { KR.trust = i / 12; run(40); shoot('' + i); } sheet(4); }
 else if (opt === 'broken') { [0, 0.2, 0.5, 0.8].forEach(function (k) { set(k, 0); }); set(1, 3); shoot('before'); KR.trust = 0; KR.step = 0; run(130, function (j) { KR.broken = j / 60; if (j % 6 === 5) shoot(KR.broken.toFixed(2)); }); KR.broken = null; run(30); shoot('later'); sheet(6); }
 else if (opt === 'climb') { set(0, 0); run(700, function (j) { KR.trust = Math.min(1, Math.floor(j / 100) / 6); KR.step = Math.min(3, Math.floor(KR.trust * 4)); if (j % 25 === 0) shoot(KR.trust.toFixed(2)); }); sheet(7); }

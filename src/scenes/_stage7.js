@@ -280,7 +280,7 @@
       st.act = act; st.opts = a; WET = q ? !!(a.wet || q.wet) : act === 2; QUIET = q ? !!a.quiet || !!q.o && act === 4 : act === 4;
       P.who = body(a.swap ? 'rival' : (a.pwho || 'player'), q, act); P.mask = a.pmask || null;
       V.who = body(a.swap ? 'player' : (a.who || OPP[act] || 'rival'), q, act); V.mask = a.mask || null;
-      P.tcol = ashen(P) ? 13 : 17; V.tcol = V.who === 'rival2' ? 29 : ashen(V) ? 13 : 17;
+      P.tcol = ashen(P) ? 13 : 17; V.tcol = V.who === 'rival2' ? 29 : ashen(V) ? 13 : act === 2 ? 9 : 17;
       if (act === 4) { P.tcol = 2; V.tcol = 16; }
       play(P, 'idle'); play(V, 'idle');
       rim = a.rim !== undefined ? a.rim : q ? 0 : RIM[act] || 0;

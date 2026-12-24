@@ -2,7 +2,8 @@
 // The bronze is four flat tones in great bows, with one row of small cast houses in it; the clapper is a house, hung upside down by its garden.
 // Everything about the house keeps to its own up and down: its tree, its table, its smoke. What changes, changes on a toll.
 //
-// All of it is painted at one pixel to a unit. The house is turned to 17 angles beforehand by whole-pixel shears, so no pixel of it is ever lost.
+// All of it is painted at one pixel to a unit. The house has three drawings, upright, leaning one in eight and one in four, and the last two mirrored:
+// every line of it goes down in even steps, and all of them step at the same columns. It is never turned as a picture.
 (function (R) {
   'use strict';
   var M = Math, sin = M.sin, cos = M.cos, abs = M.abs, min = M.min, max = M.max, floor = M.floor, sqrt = M.sqrt, Z = R.Art.paint7, Q = R.Pal.R7, hex = R.Pal.hex, A = null;
@@ -58,7 +59,7 @@
   }
 
   // ================================================================ the clapper: a house. x across, y up from its own ground
-  var FX = 58, FY0 = -30, FY1 = 66, NA = 17;             // one turned picture: x -58..57, y -30..65 around the middle of its ground
+  var FX = 58, FY0 = -30, FY1 = 66, NA = 5, LEAN = [-1 / 4, -1 / 8, 0, 1 / 8, 1 / 4];             // one drawing: x -58..57, y -30..65 around the middle of its ground
   function house(s) {
     var l = pic(-40, -16, 40, 50), x, y, k, c, w;
     function b(x, y, w, h, c) { Z.box(l, x, y, w, h, c); }
@@ -73,7 +74,8 @@
     // chimney
     b(12, 32, 7, 11, E[1]); b(12, 32, 2, 11, E[2]); b(11, 42, 9, 2, O[3]); b(12, 38, 7, 1, W[0]);
     // the roof: four courses of a few slates each
-    for (y = 0; y < 16; y++) for (w = 27 - (y >> 1), x = -w; x < w; x++) { k = y >> 2; c = y % 4 === 0 ? S[1] : (x + 80 + (k & 1) * 4) % 8 === 0 ? S[1] : S[2]; if (c === S[2] && [3, 9, 14, 24, 28, 39][(floor((x + 80 + (k & 1) * 4) / 8) + k * 3) % 6] % 3 === 0 && y % 4 === 3) c = S[3]; Z.set(l, x, 21 + y, c); }
+    for (y = 0; y < 16; y++) for (w = 27 - (y >> 1), x = -w; x < w; x++) { k = y >> 2; c = y % 4 === 0 ? S[1] : S[2]; Z.set(l, x, 21 + y, c); }
+    [[-22, 26], [-13, 22], [10, 26], [15, 22], [-14, 34], [9, 34]].forEach(function (q) { b(q[0], q[1], 7, 3, S[3]); });      // six slates say a roof
     b(-20, 37, 40, 1, S[3]);
     // walls
     b(-23, 0, 46, 20, W[5]); b(-23, 17, 46, 3, W[4]); b(-23, 0, 46, 2, B[2]); b(-23, 2, 1, 18, O[5]); b(22, 2, 1, 18, O[3]); b(-27, 20, 54, 1, O[5]);
@@ -91,14 +93,14 @@
     for (x = 0; x < 3; x++) { b(-37 + x * 4, 0, 2, 7, O[5]); b(27 + x * 4, 0, 2, 7, O[5]); } b(-37, 3, 12, 2, O[3]); b(25, 3, 12, 2, O[3]);
     return l;
   }
-  // turned by three shears of whole pixels: what was one pixel stays one pixel
-  function angleOf(i) { return (i / (NA - 1) * 2 - 1) * SWING; }
+  // Each lean is the same drawing set down again on a slope of 1 : 8 or 1 : 4: first the levels go down in even steps, then the uprights. What was one pixel stays one pixel
   function turned(s, only) {
-    var l = house(s), c = document.createElement('canvas'), o = pic(0, 0, FX * 2 * NA, FY1 - FY0), i, X, Y, v, a, t, n, x, y; c = o;
-    for (i = 0; i < NA; i++) { a = angleOf(i); t = M.tan(a / 2); n = sin(a); for (Y = 0; Y < l.h; Y++) for (X = 0; X < l.w; X++) { v = l.img.d[Y * l.w + X]; if (!v) continue; y = Y + l.oy; x = X + l.ox - M.round(y * t); y += M.round(x * n); x -= M.round(y * t); Z.set(c, i * FX * 2 + FX + x, y - FY0, only || v); } }
+    var l = house(s), c = document.createElement('canvas'), o = pic(0, 0, FX * 2 * NA, FY1 - FY0), i, X, Y, v, n, x, y; c = o;
+    for (i = 0; i < NA; i++) { n = LEAN[i]; for (Y = 0; Y < l.h; Y++) for (X = 0; X < l.w; X++) { v = l.img.d[Y * l.w + X]; if (!v) continue; x = X + l.ox; y = Y + l.oy + floor(x * n + 0.5); x -= floor(y * n + 0.5); Z.set(c, i * FX * 2 + FX + x, y - FY0, only || v); } }
     return bake(c);
   }
-  function show(g, s, x, y, a) { var i = M.round((a / SWING + 1) / 2 * (NA - 1)); i = max(0, min(NA - 1, i)); g.drawImage(s.cv, i * FX * 2, 0, FX * 2, FY1 - FY0, Z.half(x) - FX, Z.half(y) + FY0, FX * 2, FY1 - FY0); }
+  function lean(a) { a /= SWING; return a < -0.72 ? 0 : a < -0.26 ? 1 : a <= 0.26 ? 2 : a <= 0.72 ? 3 : 4; }
+  function show(g, s, x, y, a) { var i = lean(a); g.drawImage(s.cv, i * FX * 2, 0, FX * 2, FY1 - FY0, M.round(x) - FX, M.round(y) + FY0, FX * 2, FY1 - FY0); }
 
   // ================================================================ the stage: a few wide planks, one beam, the furnace under them
   var PLANK = 34;
@@ -162,7 +164,8 @@
       q = at(hx, py, a, 0, 30); x = q.x; y = q.y; e = sin(a) * 90; g.globalAlpha = 0.2; g.fillStyle = hex[G[4]]; g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + 8, y); g.lineTo(x + 32 - e, fy + REAR); g.lineTo(x - 32 - e, fy + REAR); g.fill(); g.globalAlpha = 1;
     }
     // the stem and the house
-    q = at(hx, py, a, 0, 0); x = q.x; y = q.y; g.save(); g.translate(hx, py); g.rotate(a); g.fillStyle = hex[S[1]]; g.fillRect(-3, -10, 6, GND - 2); g.fillStyle = hex[S[2]]; g.fillRect(-2, -10, 2, GND - 2); g.restore();
+    q = at(hx, py, a, 0, 0); x = q.x; y = q.y; n = LEAN[lean(a)]; e = n ? abs(1 / n) : 64; l = M.round(x); i = M.round(y) - 12;
+    for (n = n < 0 ? -1 : 1, x = l + n * 2; i > -e; i -= e, x += n) { g.fillStyle = hex[S[1]]; g.fillRect(x - 3, i - e, 6, e); g.fillStyle = hex[S[2]]; g.fillRect(x - 2, i - e, 2, e); } x = q.x;      // the stem: from its garden up, in the same even steps
     show(g, A.house[s], x, y, a);
     for (i = 0; i < 3; i++) { e = (i / 3 + t * 0.05) % 1; q = at(hx, py, a, 15.5, 46); put(g, A.puff[min(2, floor(e * 3))], q.x + M.round(sin(e * 5 + i) * 2 - a * 12 * e), q.y + 2 + e * 20); }      // smoke, which rises, for them
     if (f > 0.55 && abs(a) > SWING * 0.6) { q = strike(a < 0 ? -1 : 1, hx, py); x = M.round(q.x); y = M.round(q.y); e = M.round((f - 0.55) * 30); g.fillStyle = hex[G[5]]; g.fillRect(x - e, y - 1, e * 2, 2); g.fillRect(x - 1, y - (e >> 1), 2, e); e >>= 2; g.fillRect(x - e, y - e, e * 2, e * 2); }
@@ -180,7 +183,7 @@
   // ---------------------------------------------------------------------------------------------- light
   // No lamps: the light of the furnace and of the house is painted. The place at rest is dimmed a quarter, so it is lit a quarter over.
   var PAL = [
-    W[0], W[1], B[1], B[2], W[4], W[5], B[3], E[0], E[1], E[2], E[3], G[4], G[5], P[1], P[2], S[1], S[2], S[3], O[3], O[5], CL[0], CL[1], CL[2], CL[3], Q.night[0], Q.violet[3]];
+    W[0], W[1], B[1], B[2], W[4], W[5], B[3], E[0], E[1], E[2], E[3], G[4], G[5], P[0], P[1], P[2], B[4], S[1], S[2], S[3], O[3], O[5], CL[0], CL[1], CL[2], CL[3], Q.night[0], Q.violet[3]];
   function set3(a, x, y, z) { a[0] = x; a[1] = y; a[2] = z; }
   R.Art.LOOK7[5] = function (q, t, cx, fy, o, st) {
     var f = o.flash || 0, s = state(t, o.k || 0, f), on = s > 4 ? 1 : 0;

@@ -4,37 +4,47 @@
 (function (R) {
   'use strict';
   var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180;
-  // Eight colours and no more
+  // Eight colours, and the shaded side of the red
   var INK = P7.night[0], G1 = P7.stone[1], G2 = P7.stone[3], G3 = P7.stone[5], BONE = P7.bone[4], WHITE = P7.bone[5], RED = P7.cloth[4];
 
-  // ---------------------------------------------------------------- the six: [degrees from the line of his spine, backwards; how far out the guard stands; the guard: half its width; its kind]
-  var SIX = [[10, 23, 3], [32, 20, 3], [54, 24, 3], [76, 20, 3], [98, 23, 3], [120, 19, 3]];
-  var INKS = mat([INK, INK, INK], 0, 3);
+  // ---------------------------------------------------------------- the six: [degrees from the line of his spine, backwards; how far out the guard stands]
+  // Solid hilts, cut the way a block is cut: bone where the sun is behind them, ink where the paper is. R.Art.shed8: how many have left him for good (they stand in the ground, place7_8.js);
+  // R.Art.fan8: the outline of what is left of the fan, so that the place can keep the red and the white line out of it; R.Art.last8: the last of the time, when they are gone too
+  var SIX = [[3, 24], [20, 19], [37, 24], [54, 19], [71, 24], [88, 19]], RANK = [4, 1, 5, 2, 3, 0], EVEN = [0, 14.04, 26.57, 45, 63.43, 75.96, 90];
+  var INKS = mat([INK, INK, INK], 0, 3), FAN = R.Art.fan8 = { n: 0, p: new Float32Array(32) }; R.Art.shed8 = 0; R.Art.gone8 = 0; R.Art.last8 = false;
   // The hilts are loose in him. When he goes they stay a little behind, each later than the one above it, and when he has stopped they come to rest one after another
   var LAG = new Float32Array(6), VEL = new Float32Array(6), was = 0;
   function loose(K) {
     var dt = K.t - was, i, to = M.max(-20, M.min(20, (K.vx || 0) * 0.07)), w; was = K.t; if (dt < 0 || dt > 0.25) { LAG.fill(0); VEL.fill(0); return; } if (dt > 0.04) dt = 0.04;
     for (i = 0; i < 6; i++) { w = 15 - i * 1.5; VEL[i] += ((to - LAG[i]) * w * w - VEL[i] * 2 * 0.3 * w) * dt; LAG[i] = M.max(-22, M.min(22, LAG[i] + VEL[i] * dt)); }
   }
-  // At the end they slide out, one by one, and lie where they fall: [x behind him, how high, its way]
-  var LIE = [[-15, 2.4, 1], [-34, 1.2, -1], [13, 1.2, -1], [-26, 4, -1], [21, 3.6, 1], [-40, 3.4, 1]];
-  function sword(x, y, dx, dy, a, b) {                                                   // from its guard at x, y along dx, dy: a steel bare on the one side, b of grip on the other
-    var g = 1 / C.D; C.next(); C.line(x - dx * a - dy * g, y - dy * a + dx * g, x - dy * g, y + dx * g, INK, 1); C.line(x - dx * a + dy * g, y - dy * a - dx * g, x + dy * g, y - dx * g, INK, 1); C.line(x - dx * a, y - dy * a, x, y, WHITE, 1);
-    C.line(x, y, x + dx * b, y + dy * b, INK, 2); C.line(x - dy * 3, y + dx * 3, x + dy * 3, y - dx * 3, INK, 2);
+  function even(a) { var q = M.floor(a / 90), r = a - q * 90, i, b = 0; for (i = 1; i < 7; i++) if (M.abs(EVEN[i] - r) < M.abs(EVEN[b] - r)) b = i; return q * 90 + EVEN[b]; }
+  var HIM = { x: 0, y: 0, d: 1 };
+  function onSun(X, Y) { var q = R.Art.sun8, x, y; if (!q) return false; x = HIM.x + HIM.d * (X + 0.5 - C.X0) / C.D - q.x; y = HIM.y + (Y + 0.5 - C.Y0) / C.D - q.y; return x * x + y * y < q.r * q.r; }
+  // a straight bar, t pixels thick, in even steps, in colour c (0: bone or ink, as above): one pixel along its longer way at a time
+  function bar(x0, y0, x1, y1, t, c) {
+    var D = C.D, a = C.X0 + x0 * D, b = C.Y0 - y0 * D, dx = (x1 - x0) * D, dy = -(y1 - y0) * D, st = M.abs(dy) > M.abs(dx), n = M.max(1, M.round(st ? M.abs(dy) : M.abs(dx))), i, k, X, Y, o, d, e; dx /= n; dy /= n; o = (t - 1) / 2;
+    for (i = 0; i <= n; i++) { X = M.floor(a + dx * i + 0.01); Y = M.floor(b + dy * i + 0.01); for (k = 0; k < t; k++) { d = st ? X + k - M.floor(o) : X; e = st ? Y : Y + k - M.floor(o); C.set(d, e, c || (onSun(d, e) ? BONE : INK)); } }
   }
+  function sword(x, y, dx, dy, a) {                                                      // x, y the guard; dx, dy the way of the grip; a of bare steel behind it
+    var D = C.D, t = M.round(2 * D), e = 1 / D, q = 2.8, w = M.min(M.abs(dx), M.abs(dy)) > 0.4 ? 1 : 0; C.next(); t += w;
+    bar(x - dx * a, y - dy * a, x, y, M.round(D) + 2 + w, INK); bar(x - dx * a, y - dy * a, x, y, M.round(D) + w, WHITE);
+    bar(x, y, x + dx * (8.6 + e), y + dy * (8.6 + e), t + 2, INK); bar(x - dy * (q + e) - dx * e, y + dx * (q + e) - dy * e, x + dy * (q + e) - dx * e, y - dx * (q + e) - dy * e, t + 2, INK);
+    bar(x + dx, y + dy, x + dx * 8.6, y + dy * 8.6, t, 0); bar(x - dy * q, y + dx * q, x + dy * q, y - dx * q, t, 0);
+  }
+  // when he holds the blade out behind him (F), the fan stands higher and the sash falls lower: nothing lies on the steel
   function six(K) {
-    var i, q, a, dx, dy, U = K.U, F = K.F, m = M.max(-1, M.min(1, K.cos * 1.7)), x, y, bx, by, g, r;
-    var gone = K.u[0], o, s8; loose(K); if (gone > 5.9) gone = 6;
-    for (i = 0; i < 6; i++) if (gone >= i + 0.99) { q = LIE[i]; sword(q[0], q[1], q[2], 0, 21, 8); }
-    if (gone < 6) { C.next(); C.cap(K.neck[0] - U[0] * 8 - F[0] * 4 * m, K.neck[1] - U[1] * 8 - F[1] * 4 * m, 9, K.neck[0] - U[0] * 9 - F[0] * 4 * m, K.neck[1] - U[1] * 9 - F[1] * 4 * m, 9, INKS); }      // the dark they stand in
+    var i, q, a, dx, dy, U = K.U, F = K.F, m = M.max(-1, M.min(1, K.cos * 1.7)), sg = m < 0 ? -1 : 1, x, y, r, n = 0, o, base = R.Art.shed8, gone = base + (K.u[0] > 5.9 ? 6 : K.u[0]) / 6 * (6 - base); FAN.n = 0;
+    loose(K); if (K.clip === 'death') R.Art.gone8 = M.max(base, M.floor(gone + 0.02)); if (R.Art.last8 && K.clip !== 'death' || gone > 5.98) return;
+    C.next(); C.cap(K.neck[0] - U[0] * 8 - F[0] * 4 * m, K.neck[1] - U[1] * 8 - F[1] * 4 * m, 9, K.neck[0] - U[0] * 9 - F[0] * 4 * m, K.neck[1] - U[1] * 9 - F[1] * 4 * m, 9, INKS);      // the dark they stand in
+    FAN.p[0] = K.neck[0] - U[0] * 20; FAN.p[1] = K.neck[1] - U[1] * 20; FAN.p[2] = K.neck[0]; FAN.p[3] = K.neck[1] + 3; n = 2;
     for (i = 0; i < 6; i++) {
-      o = gone - i; if (o >= 0.99) continue; q = SIX[i]; a = (q[0] + M.round(LAG[i] / 4) * 4) * RAD; r = q[1]; bx = -M.sin(a) * m; by = M.cos(a); dx = U[0] * by + F[0] * bx; dy = U[1] * by + F[1] * bx; g = M.sqrt(dx * dx + dy * dy) || 1; dx /= g; dy /= g;
+      o = gone - RANK[i]; if (o >= 0.98) continue; q = SIX[i]; a = even(M.atan2(U[1], U[0]) / RAD + (q[0] - (K.clip === 'tell_F' ? 26 : 0) + M.round(LAG[i] / 4) * 4) * sg) * RAD; dx = M.cos(a); dy = M.sin(a); r = q[1] - 4 * (1 - M.abs(m));
       x = K.neck[0] - U[0] * (4 + i * 1.3) - F[0] * 2 * m; y = K.neck[1] - U[1] * (4 + i * 1.3) - F[1] * 2 * m;      // where it went in: down the spine, one under the other
-      if (o > 0) { o = M.round(o * 4) / 4; s8 = 14 * M.min(1, o * 2); y -= o > 0.5 ? (o - 0.5) * 60 : 0; sword(x + dx * (r + s8), M.max(3, y + dy * (r + s8)), dx, dy, 6 + s8, 9); continue; }      // it comes out by itself, straight, and drops
-      C.next(); g = 1 / C.D; C.line(x + dx * 6 - dy * g, y + dy * 6 + dx * g, x + dx * r - dy * g, y + dy * r + dx * g, INK, 1); C.line(x + dx * 6 + dy * g, y + dy * 6 - dx * g, x + dx * r + dy * g, y + dy * r - dx * g, INK, 1); C.line(x + dx * 8, y + dy * 8, x + dx * r, y + dy * r, WHITE, 1);                              // a hand's breadth of steel
-      C.line(x + dx * r, y + dy * r, x + dx * (r + 9), y + dy * (r + 9), INK, 2);          // the grip
-      g = q[2]; C.line(x + dx * r - dy * g, y + dy * r + dx * g, x + dx * r + dy * g, y + dy * r - dx * g, INK, 2);      // the guard
+      if (o > 0) r += M.round(o * 4) * 3.5;                                                // it comes out by itself, straight. Then it drops, and the place has it
+      x += dx * r; y += dy * r; sword(x, y, dx, dy, r - 5); if (n === 2) { FAN.p[4] = x + dy * 6 * sg; FAN.p[5] = y - dx * 6 * sg; n = 3; } FAN.p[n * 2] = x + dx * 12 + dy * 6 * sg; FAN.p[n * 2 + 1] = y + dy * 12 - dx * 6 * sg; n++; FAN.p[n * 2] = x + dx * 12 - dy * 6 * sg; FAN.p[n * 2 + 1] = y + dy * 12 + dx * 6 * sg; n++;
     }
+    FAN.n = n;
   }
 
   // ---------------------------------------------------------------- the face: white, shut, and a crack from the brow to the jaw that nobody has mended
@@ -77,14 +87,16 @@
   }
   function wrapCol(U, V, T, inner) { return V > 1 - TEETH[U * 12 | 0] ? 0 : inner ? INK : T > 0.35 ? G1 : INK; }
   var TEETH = [0, 0.2, 0.36, 0.1, 0, 0.24, 0.4, 0.12, 0, 0.3, 0.16, 0, 0];
-  function sashCol() { return RED; }
-  // The sash is the one thing here that a wind takes, and there is no wind: it streams away behind him, broad, with a slow wave running out of it, whatever he does. When the last of the six has left him it hangs
+  // The sash is the one thing here that a wind takes, and there is no wind: it stands out behind him whatever he does. Four drawings, six a second, each one held: broad after the
+  // knot, one hard fold, then narrow, and torn in two at the end. One more for when he runs. When the last of the six has left him it hangs. [the near piece, the piece behind the fold, its shaded side]
+  var DARK = P7.cloth[2], SASH = [
+    [[1, 2, -8, 5, -20, 9, -32, 10, -35, 7, -30, 2, -20, 2, -8, -1, 1, -2], [-32, 10, -35, 7, -44, 3, -56, -4, -52, -4.6, -58, -9, -47, -5, -38, -1, -30, 2], [-35, 7, -30, 2, -36, -0.4, -44, 3]],
+    [[1, 2, -8, 4, -20, 6, -33, 5, -37, 2, -31, -2, -20, -1, -8, -1, 1, -2], [-33, 5, -37, 2, -46, 4, -60, 3, -55, 0.6, -61, -2, -48, -1, -38, -3, -31, -2], [-37, 2, -31, -2, -38, -3, -46, 1]],
+    [[1, 2, -8, 2, -20, 1, -31, -2, -34, -6, -28, -9, -18, -6, -8, -3, 1, -2], [-31, -2, -34, -6, -43, 0, -56, 6, -53, 2, -58, 0, -44, -5, -35, -10, -28, -9], [-34, -6, -28, -9, -35, -10, -43, -4]],
+    [[1, 2, -8, 3, -19, 5, -30, 7, -34, 4, -28, -1, -18, -2, -8, -2, 1, -2], [-30, 7, -34, 4, -44, 4, -57, 0, -53, -1, -58, -5, -45, -2, -35, -2.6, -28, -1], [-34, 4, -28, -1, -35, -2.6, -44, 1]],
+    [[1, 2, -10, 3.4, -24, 4.4, -38, 4, -41, 1.6, -36, -1.4, -24, -1.6, -10, -2, 1, -2], [-38, 4, -41, 1.6, -52, 2.4, -66, 3, -60, 1, -67, -1, -52, -1.4, -36, -1.4], [-41, 1.6, -36, -1.4, -44, -1.4, -50, 0.6]]], HANG = [[1, 2, -3, 2.4, -6, -4, -6.6, -14, -5.4, -19, -1.4, -17, -0.6, -6], [-6.6, -14, -5.4, -19, -7, -24, -5, -23, -3.4, -26, -1.8, -22, -1.4, -17], [-5.4, -19, -1.4, -17, -2, -20, -4.6, -21]];
   function stream(K) {
-    var q = K.sash, N = q.N, i, v, a, w, m = -1, end = M.round(M.max(0, M.min(1, (K.u[0] - 3) / 3)) * 4) / 4, x = K.hip[0] - 3.4, y = K.hip[1] + 1.4, st = 64 / (N - 1), rise = K.vx > 60 ? 0 : 6;
-    for (i = 0; i < N; i++) {                                                              // eight drawings and round again: seven a second, each one held
-      v = i / (N - 1); a = (rise + M.sin((M.floor(K.t * 7) & 7) * 0.7854 - v * 5.6) * (12 + 30 * v) * (1 - end)) * RAD - end * 1.45; if (i) { if (end && y < 3.5) a = 0; x += m * M.cos(a) * st; y += M.sin(a) * st; } w = (1.6 + 2.6 * M.min(1, v * 1.6)) * (v > 0.86 ? 1 - (v - 0.86) * 5 : 1); if (y < 3) y = 3; if (end && y < 3.5) w = 1.4;
-      q.x[i * 2] = x; q.x[i * 2 + 1] = x; q.y[i * 2] = y + w; q.y[i * 2 + 1] = y - w; q.z[i * 2] = q.z[i * 2 + 1] = -1;
-    }
+    var q = K.u[0] > 4.4 ? HANG : K.vx > 60 ? SASH[4] : SASH[M.floor(K.t * 6) & 3], x = K.hip[0] - 1, y = K.hip[1] + 1, a; a = K.clip === 'tell_F' && q !== HANG ? 40 : 0; C.next(); C.poly(q[1], RED, x, y, a); C.poly(q[2], DARK, x, y, a); C.next(); C.poly(q[0], RED, x, y, a);
   }
 
   // The sword: long, plain, a grip and a small bar. The steel goes on last and has no outline: two pixels of white and one of ink along its back, so it is a light on the sun and a line on the paper
@@ -93,6 +105,7 @@
     var D = C.D, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, n = M.round(K.L * D * M.max(M.abs(c), M.abs(s))), bx = M.floor(C.X0 + K.grip[0] * D), by = M.floor(C.Y0 - K.grip[1] * D), w = M.round((b * 2.1 > a ? 2.4 : 1.9) * D), t = M.max(1, M.round(D)), over = !!(K.swN && !K.sb), edge = R.Art.heat8 >= 2 ? RED : INK, i, j, k, q;
     for (i = M.round(3 * D); i <= n; i++) {
       k = M.floor(i * b / a + 0.5); q = i > n - 3 * D ? M.max(1, M.round(w * (n - i) / (3 * D))) : w;
+      j = st ? bx + sx * (k + t) : by + sy * k - t; if (!onSun(st ? j : bx + sx * i, st ? by + sy * i : j)) for (j = -t; j < 0; j++) C.glow(st ? bx + sx * (k - j) : bx + sx * i, st ? by + sy * i : by + sy * k + j, edge, over);      // on the paper it is a line on both sides
       for (j = 0; j < q + t; j++) C.glow(st ? bx + sx * (k - j) : bx + sx * i, st ? by + sy * i : by + sy * k + j, j < q ? WHITE : edge, over);
     }
   }
@@ -102,7 +115,7 @@
   G.body('k8', {
     px: true, from: 'rival', poses: 'rival', scale: [1.45, 1.66], face: 36, shoulder: 8.2, hipw: 2.6, drop: 3.4, arm: [11.4, 11.6], leg: [14.2, 14.2], ankle: 2, blade: 40, head: [8.4, 1.4],
     armw: [2.9, 1.8, 1.5], legw: [3.1, 2.1, 1.6],  cuff: false, smearCol: [WHITE, WHITE, INK, INK],
-    guard: hilt, after: steel,
+    guard: hilt, after: steel, live: function (P, s, a) { HIM.x = a.x; HIM.y = a.y; HIM.d = a.flip ? -1 : 1; },
     mat: { arm: skin, armF: skinF, glove: wrap, gloveF: wrapF, leg: HOSE, legF: HOSE, boot: BOOT, bootF: HOSE },
     solid: [5, 4, 3.4],
     over: { idle: [
@@ -116,16 +129,14 @@
     // His legs never tell. From the first drawing of a threat to the last he stands as he stood; it is the sword that has gone somewhere, and the shoulders with it
     tweak: { tell_S: [still({ n: [0.4, 27.8] }), still({ n: [-0.6, 28], o: [4, 35], fg: 0 }), still({ n: [-2, 27.6], b: 0.8, a: [-5, 40], o: [-2.6, 38.6], fg: 0, r: 4 }), still({ n: [-1.6, 28], b: 0.6, a: [-3.6, 40.4], o: [-1.2, 38.8], fg: 0, r: 2 }), still({ n: [-1.8, 27.8], b: 0.7, a: [-4, 40], o: [-1.6, 38.6], fg: 0, r: 2 })],
       tell_G: [still({ n: [0.6, 27.8], a: [10, 22], o: [9.6, 23.6] }), still({ n: [0.8, 27.4], b: 0, a: [10.4, 20], s: 84, o: [10.6, 26], r: -4 }), still({ n: [0.8, 27.2], b: 0, a: [10.8, 19], s: 90, o: [11, 25.6], r: -5 }), still({ n: [0.6, 27.6], b: 0, a: [10.8, 19.6], s: 90, o: [11, 26], r: -4 }), still({ n: [0.6, 27.4], b: 0, a: [10.8, 19.4], s: 90, o: [11, 25.8], r: -4 })],
-      tell_F: [still({ n: [-0.4, 27.8] }), still({ n: [-1.6, 27.4], a: [-6, 18.6], r: -2 }), still({ n: [-2.4, 26.8], b: 0.6, a: [-8.6, 18.4], o: [-3, 18], r: -3 }), still({ n: [-2, 27.2], b: 0.5, a: [-8, 19], o: [-3, 18.4], r: -2 }), still({ n: [-2.2, 27], b: 0.5, a: [-8.2, 18.8], o: [-3, 18.2], r: -2 })],
       dash: [{ h: [1, 15.4], n: [5, 26], f: [7, 1], g: [-5, 0], a: [-5, 16], r: -2 }, null, null, null], strike: [{ o: [-3.6, 36.6], fg: 0 }, { o: [-3.6, 37.4] }, { o: [4, 34.6] }, null, null] },
     cloth: [
-      { id: 'wrap', C: 13, N: 5, th: [4, 356], pin: 'hip', top: [3.6, 4.3], drop: 1, hem: [5.6, 6.4], len: 12, mem: 0.05, air: 2, still: true, col: wrapCol, sub: 2 },
-      { id: 'sash', chain: true, N: 14, len: 46, w: 3.6, ph: 0, air: 4.4, weight: 90, mem: 0.004, at: function (K, o) { o[0] = K.hip[0] - K.F[0] * 4; o[1] = K.hip[1] + 1; o[2] = -1; }, col: sashCol, solid: false }
+      { id: 'wrap', C: 13, N: 5, th: [4, 356], pin: 'hip', top: [3.6, 4.3], drop: 1, hem: [5.6, 6.4], len: 12, mem: 0.05, air: 2, still: true, col: wrapCol, sub: 2 }
     ],
     draw: function (C, K) {
       var B = this, near = K.swN && !K.sb, up;
       if (K.sin >= 0) six(K);
-      stream(K); C.next(); C.sheet(K.sash, 0);
+      stream(K);
       if (!near) { limb(K, B, false, 0); hilt(C, K); }
       if (!K.off) limb(K, B, true, 0);
       C.next(); C.sheet(K.wrap, -1); C.leg(K, B, true); C.leg(K, B, false);

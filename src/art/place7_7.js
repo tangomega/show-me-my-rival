@@ -8,7 +8,7 @@
 // Between them hang two plain dark ones (DARK): there o.reflect shows the player as he was a moment ago.
 // The great one lays a table, and the table does not stop at the glass: the near end of it stands in the hall, with a plate and a
 // chair, for you (outside()). When he has seen you the table is gone; at the end the chair is gone as well.
-// The daylight falls out of the glass and lies on the floor as slanted shapes; the floor holds the pictures in a few slices.
+// The daylight falls out of the glass and lies on the floor as slanted shapes; the light of a window lies in it.
 //
 // How it is drawn: flat shapes with hard edges, colours of PAL only, nothing thinner than a unit. Heads are set pixel by pixel.
 (function (R) {
@@ -30,6 +30,11 @@
   function oval(l, x, y, rx, ry, c) { Z.disc(l, x * 2, y * 2, rx * 2, c, ry * 2); }
   function sp(g, l, x, y) { g.drawImage(l.cv, half(x + l.ox / 2), half(y + l.oy / 2), l.w / 2, l.h / 2); }
   function done(l) { return Z.done(l, 0); }
+  // While blades move the day in the rooms goes down two tones, one after the other: every picture that is lit exists three times
+  var DOWN = new Uint8Array(256); (function () { var i, q = [G5, Z4, Z4, Z3, Z3, Z2, Z2, W2, B4, B3, B3, W4, W5, W4, W4, W3, W3, W2, W2, W1, G3, Z3, P3, P2, P2, P1, P1, P0]; for (i = 0; i < 256; i++) DOWN[i] = i; for (i = 0; i < q.length; i += 2) DOWN[q[i]] = q[i + 1]; })();
+  function lit(l) {
+    var o = [], i, k, d = l.img.d, m; for (k = 0; k < 3; k++) { m = { p: l.p, ox: l.ox, oy: l.oy, w: l.w, h: l.h, img: R.Pix.make(l.w, l.h), cv: null }; m.img.d.set(d); o.push(done(m)); for (i = 0; i < d.length; i++) d[i] = DOWN[d[i]]; } return o;
+  }
   // pixels set by hand, one letter each
   var COL = { h: W3, m: W2, d: W2, t: W2, s: W5, k: W4, e: W1, q: W4, w: B4, v: B3, g: P2, n: P1, c: G3, o: Z3 };
   function dots(l, L, x, y) { var i, j, c; for (j = 0; j < L.length; j++) for (i = 0; i < L[j].length; i++) if ((c = L[j][i]) !== '.') box(l, x + i, y + j, 1, 1, c === 'h' && (i < 2 || L[j][i - 2] === '.') ? W4 : COL[c]); }
@@ -137,11 +142,11 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
     function () { var n = visit(5, 24, FRONT, 27); hands(n, 24, 61, function (t) { P(t, [17, 58, 31, 58, 32, 70, 16, 70], B4); P(t, [27, 58, 31, 58, 32, 70, 28, 70], B3); }); return n; }];
   function curtain() {                                                     // drawn, with the day in the slit where the halves meet
     var l = sheet(0, 0, 44, RH), i; box(l, 0, 0, 44, RH, W2); for (i = 0; i < 6; i++) { box(l, [1, 8, 15, 24, 31, 38][i], 4, 2, RH, Z2); box(l, [5, 12, 19, 28, 35, 42][i], 4, 2, RH, W1); }
-    box(l, 21.5, 4, 1, RH, G5); box(l, 0, 0, 44, 3, W3); box(l, 0, 3, 44, 1, W1); return done(l);
+    box(l, 21.5, 4, 1, RH, G5); box(l, 0, 0, 44, 3, W3); box(l, 0, 3, 44, 1, W1); return lit(l);
   }
   var LIFE = [empty, old, function () { return supper(0); }, asleep, scarf, washing];
   // what lies on the glass: two strokes in a corner
-  function glint(w) { var l = sheet(0, 0, w, RH); P(l, [w - 11, 0, w - 8, 0, w, 8, w, 11], G5); P(l, [w - 5, 0, w - 4, 0, w, 4, w, 5], G5); return done(l); }
+  function glint(w) { var l = sheet(0, 0, w, RH); P(l, [w - 11, 0, w - 8, 0, w, 8, w, 11], G5); P(l, [w - 5, 0, w - 4, 0, w, 4, w, 5], G5); return lit(l); }
 
   // ------------------------------------------------------------------------------------------------ the hall
   var ROOM = [{ x: 279, w: 22, y: -120 }, { x: -11, w: 22, y: -121 }, { x: 78, w: 27, y: -126 }, { x: 141, w: 22, y: -119 }, { x: 227, w: 22, y: -122 }, { x: -64, w: 22, y: -119 }], DARK = [31, 184], DW = 11, DT = -113, DH = 64, RS = 0.62;      // y: top of the glass
@@ -167,8 +172,9 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
       if (kind === 3) return x > 9 && x < 25 ? (y < 26 ? Z4 : Z3) : abs(x) < hw ? (y < 12 ? Z2 : W2) : undefined;
       if (abs(x) > hw) return;
       if (kind === 1) { a = (y - 34) / 7; if (y < 29 ? abs(x) < 9.5 : a * a < 1 && abs(x) < 5.4 * M.sqrt(1 - a * a)) return y < 12 ? W2 : W1; }      // his shadow comes out to us
+      if (kind === 0) { a = x / hw; if (y > 16 && y < 34 && a > -0.62 && a < 0.62 && abs(a) > 0.05) return Z3; }      // and in it the window, with its bar
       return c;
-    }); return done(l);
+    }); return lit(l);
   }
   function near() { var l = sheet(0, -230, 30, 46); box(l, 0, -230, 27, 276, INK); box(l, 25, -230, 1, 276, P1); return done(l); }      // the edge of a mirror that is close to us
   // your place: the near end of the table with a plate on it, and a chair
@@ -179,17 +185,17 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
       box(l, -14, -40, 2, 12, W5); box(l, -1, -40, 2, 12, W5); box(l, 10, -40, 2, 12, W5); into(l, function (t) { oval(t, 0, -45, 6, 2, B4); }); into(l, function (t) { cup(t, 10, -43); });
     }
     into(l, function (t) { box(t, -8, -39, 2, 35, W3); box(t, 6, -39, 2, 35, W2); box(t, -8, -39, 1, 35, W4); box(t, -8, -39, 16, 3, W3); box(t, -8, -39, 16, 1, W4); box(t, -6, -32, 12, 3, W3); box(t, -9, -21, 18, 3, W3); box(t, -9, -21, 18, 1, W4); });
-    return done(l);
+    return lit(l);
   }
 
   var PIC = [], steps = [
-    function () { A = { n: 0, t: -9, k: 0, lk: 0, lb: 0, cx: 0, S: [0, 0, 0, 0, 0, 0] }; PIC = [[], [], [], [], [], []]; A.wall = wall(); },
+    function () { A = { busy: false, calm: 0, dn: 0, dt: -9, t0: 0, n: 0, t: -9, k: 0, lk: 0, lb: 0, cx: 0, S: [0, 0, 0, 0, 0, 0] }; PIC = [[], [], [], [], [], []]; A.wall = wall(); },
     function () { A.fl = floorL(); }
   ];
-  function add(i) { steps.push(function () { PIC[i][0] = done(LIFE[i]()); }, function () { PIC[i][1] = done(VISIT[i]()); }); }
+  function add(i) { steps.push(function () { PIC[i][0] = lit(LIFE[i]()); }, function () { PIC[i][1] = lit(VISIT[i]()); }); }
   for (var i0 = 0; i0 < 6; i0++) add(i0);
   steps.push(
-    function () { var c = curtain(), i; for (i = 0; i < 6; i++) PIC[i][2] = i === 2 ? done(supper(2)) : c; A.g0 = glint(44); A.g1 = glint(54); A.dk = dark(); A.edge = near(); },
+    function () { var c = curtain(), i; for (i = 0; i < 6; i++) PIC[i][2] = i === 2 ? lit(supper(2)) : c; A.g0 = glint(44); A.g1 = glint(54); A.dk = dark(); A.edge = near(); },
     function () { A.st = [strip(22, 0), strip(22, 1), strip(22, 2)]; }, function () { A.sg = [strip(27, 0), strip(27, 1), strip(27, 3)]; }, function () { A.t1 = outside(1); A.t3 = outside(0); }
   );
   function build() { for (var i = 0; i < steps.length; i++) steps[i](); }
@@ -203,33 +209,35 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
     for (i = 0; i < 6; i++) A.S[i] = 0; for (i = 0; i < A.n; i++) A.S[ORDER[i]]++;
     A.t = t; A.lb = A.lk; A.cx = cx;
   }
-  var PO = { i: 0, x: 0, y: 0, w: 0, h: 0, wx: 0, floorY: 0 };
-  function late(g, x, w, y, h, cx, fy, o, al) {                              // the hall as this glass has it: a beat late
-    if (!o.reflect) return;
-    g.save(); g.beginPath(); g.rect(x - w, y, w * 2, h); g.clip(); g.translate(x, y + h - 5); g.scale(RS, RS);
-    PO.x = -w / RS; PO.w = w * 2 / RS; PO.h = h / RS; PO.y = 5 / RS - PO.h; PO.wx = 90 + cx + (x - 90) * 0.5; g.globalAlpha = al; o.reflect(g, PO); g.restore(); g.globalAlpha = 1;
+  // The hall as a dark glass has it: you, whole, sword and body, a beat late; or, when you do not stand before it, nothing at all
+  var RO = { flip: false, mask: undefined }, HN = 40, HIST = []; for (var h0 = 0; h0 < HN; h0++) HIST.push({ at: -9, who: '', clip: '', f: 0, flip: false, x: 0, y: 0 }); var hi = 0;
+  function remember(t, a) { var q, r = a.rig7; if (!r || a.hidden || a.white || HIST[hi].at === t) return; hi = (hi + 1) % HN; q = HIST[hi]; q.at = t; q.who = a.who; q.clip = a.clip; q.f = r.fi || 0; q.flip = !!a.flip; q.x = a.x; q.y = a.y; }
+  function late(g, x, w, y, h, cx, fy, o, al, t) {
+    var k, q, b = null, d; if (!o.reflect) return;
+    for (k = 0; k < HN; k++) { q = HIST[k]; if (q.who && t - q.at >= 0.3 && t - q.at < 0.42 && (!b || q.at > b.at)) b = q; }
+    if (!b) return; d = b.x - (90 + cx + (x - 90) * 0.5); if (abs(d) > w / RS - 3) return;
+    g.save(); g.beginPath(); g.rect(x - w, y, w * 2, h); g.clip(); g.translate(x, y + h - 5); g.scale(RS, RS); g.globalAlpha = al; RO.flip = b.flip; R.Art.fighter(g, b.who, b.clip, b.f, d, b.y, RO); g.restore(); g.globalAlpha = 1;
+  }
+  function dusk(t) {                                                         // down in two quick steps when the blades go, up again when all is still for a moment
+    var d = t - A.dt; if (A.busy) A.calm = 0; else if (t > A.t0) A.calm += t - A.t0; A.t0 = t; if (d >= 0 && d < 0.05) return; A.dt = t;
+    if (d < 0 || d > 0.5) A.dn = A.busy ? 2 : 0; else if (A.busy) A.dn = min(2, A.dn + 1); else if (A.calm > 0.25) A.dn = max(0, A.dn - 1);
   }
   function back(g, t, cx, fy, o) {
-    var k = cl(o.k || 0), i, x, y, s, w; turn(t, cx, k); g.imageSmoothingEnabled = false;
+    var k = cl(o.k || 0), i, x, y, s, w; turn(t, cx, k); dusk(t); g.imageSmoothingEnabled = false;
     if (fy > 200) { g.fillStyle = hex[T0]; g.fillRect(0, 0, 180, fy - 200); } sp(g, A.wall, -cx * WP, fy);
     for (i = 0; i < 6; i++) {
       w = ROOM[i].w; x = half(ROOM[i].x - cx * WP); if (x < -w || x > 180 + w) continue; s = min(2, A.S[i]);
-      y = fy + ROOM[i].y; sp(g, PIC[i][s], x - w, y); if (s === 2 && i !== 2) late(g, x, w, y, RH, cx, fy, o, 0.7); sp(g, i === 2 ? A.g1 : A.g0, x - w, y);
+      y = fy + ROOM[i].y; sp(g, PIC[i][s][A.dn], x - w, y); if (s === 2 && i !== 2) late(g, x, w, y, RH, cx, fy, o, 0.7, t); if (!A.dn) sp(g, (i === 2 ? A.g1 : A.g0)[0], x - w, y);
     }
-    for (i = 0; i < DARK.length; i++) { x = half(DARK[i] - cx * WP); if (x < -DW || x > 180 + DW) continue; y = fy + DT; sp(g, A.dk, x, y); late(g, x, DW, y, DH, cx, fy, o, 0.92); }
+    for (i = 0; i < DARK.length; i++) { x = half(DARK[i] - cx * WP); if (x < -DW || x > 180 + DW) continue; y = fy + DT; sp(g, A.dk, x, y); late(g, x, DW, y, DH, cx, fy, o, 0.92, t); }
     under(g, t, cx, fy);
-    if (A.S[2] < 2) { x = half(ROOM[2].x - cx * WP); if (x > -50 && x < 230) sp(g, A.S[2] ? A.t3 : A.t1, x, fy); }      // when he has seen you only the chair is left; then not even that
+    if (A.S[2] < 2) { x = half(ROOM[2].x - cx * WP); if (x > -50 && x < 230) sp(g, (A.S[2] ? A.t3 : A.t1)[A.dn], x, fy); }      // when he has seen you only the chair is left; then not even that
   }
-  var SLICE = [9, 3, 0.9, 15, 2, 0.8, 21, 2, 0.6, 27, 1, 0.5];                 // y, height, width: where the wet floor still holds the picture
-  function under(g, t, cx, fy) {                                           // the floor, the light that lies on it, and the pictures upside down in a few slices
-    var i, j, q = A.fl, n, h, s, x, y, r, u; g.save(); g.transform(1, 0, -cx / EYE, 1, 0, 0); n = -cx * (1 - fy / EYE); g.drawImage(q.cv, q.ox / 2 + n, fy + q.oy / 2, q.w / 2, q.h / 2); g.restore();
+  function under(g, t, cx, fy) {                                           // the floor, and the day that lies on it in one slanted shape for each glass
+    var i, q = A.fl, n, h, s, x; g.save(); g.transform(1, 0, -cx / EYE, 1, 0, 0); n = -cx * (1 - fy / EYE); g.drawImage(q.cv, q.ox / 2 + n, fy + q.oy / 2, q.w / 2, q.h / 2); g.restore();
     for (i = 0; i < 6; i++) {
-      x = ROOM[i].x - cx * WP; if (x < -60 || x > 240) continue; s = min(2, A.S[i]); q = (i === 2 ? A.sg : A.st)[s]; h = (x - 90) / WP / EYE;
+      x = ROOM[i].x - cx * WP; if (x < -60 || x > 240) continue; s = min(2, A.S[i]); q = (i === 2 ? A.sg : A.st)[s][A.dn]; h = (x - 90) / WP / EYE;
       g.save(); g.transform(1, 0, h, 1, half(90 + (x - 90) / WP) - h * fy, 0); g.drawImage(q.cv, q.ox / 2, fy + WY, q.w / 2, LH); g.restore();
-    }
-    for (i = 0; i < 6; i++) {
-      x = half(ROOM[i].x - cx * WP); s = A.S[i] > 1; u = s ? i === 2 ? 8 : 2 : ROOM[i].w; if (s && i === 2) x += 17; if (x < -u || x > 180 + u) continue;
-      for (j = 0; j < SLICE.length; j += 3) { r = half(u * SLICE[j + 2]); g.fillStyle = hex[j < 3 ? Z4 : j < 6 ? Z3 : Z2]; g.fillRect(x - r + (sin(t * 0.7 + j * 1.3 + i) > 0 ? 1 : -1), fy + SLICE[j], r * 2, SLICE[j + 1]); }
     }
   }
   function front(g, t, cx, fy) {
@@ -242,8 +250,8 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
   // ------------------------------------------------------------------------------------------------ the light: the place is painted as it is seen; the lamps are for the bodies
   var DAWN = [1, 0.86, 0.68];
   function set3(a, x, y, z) { a[0] = x; a[1] = y; a[2] = z; }
-  R.Art.LOOK7[7] = function (q, t, cx, fy, o) {
-    var f = o && o.flash || 0; if (A) A.lk++; q.pal = PAL;
+  R.Art.LOOK7[7] = function (q, t, cx, fy, o, st) {
+    var f = o && o.flash || 0; if (A) { A.lk++; if (st) { A.busy = !!st.busy; remember(t, st.p); } } q.pal = PAL;
     set3(q.amb, 1.1 + f * 0.4, 1.1 + f * 0.4, 1.1 + f * 0.4); set3(q.body, 0.84, 0.88, 0.9); set3(q.sky, 0.36, 0.48, 0.46);      // cold, from high up
     R.Lens7.light(90, fy + 90, 110, 0.2, DAWN, true);                       // the day on the floor; it stops at the knee
     q.ray = null; q.fog = 0; q.con = 1; q.sat = 1;

@@ -40,7 +40,7 @@
   function block(im, x, y, c) { var i = (y * im.w + x) * 2; im.d[i] = im.d[i + 1] = im.d[i + im.w] = im.d[i + im.w + 1] = c; }       // one unit = 2 x 2 fine pixels
 
   // ------------------------------------------------------------------------------------------------ the congregation
-  // One figure for all of them: no two may differ. Half its width at a height, both in units of the nave.
+  // One figure for all of them, but for a few in the near rows who sit in their own way (ODD). Half its width at a height, both in units of the nave.
   var HW = [44.4, 0.4, 43.4, 2, 41.8, 4, 39.4, 6.2, 36.4, 7.9, 33, 8.9, 30, 8.8, 27.6, 7.6, 26.2, 7, 25, 8.2, 23.4, 11.4, 21, 14, 17.6, 15.6, 13, 16.2, 0, 16.2];
   function halfw(h) { var i; if (h >= HW[0]) return 0; for (i = 2; i < HW.length; i += 2) if (h >= HW[i]) return mix(HW[i + 1], HW[i - 1], (h - HW[i]) / (HW[i - 2] - HW[i])); return 16.2; }
   // dark, middle, light: dark by us, bluer to where the window stands, and past it into the dark again
@@ -55,6 +55,15 @@
     if (h > 24.4 && h < 24.4 + max(one, 2.2)) return r[0];              // the shade under the hood
     if (h > 24.4) return u > (one > 2.4 ? 3 : 1.5 + (h - 24) * 0.17) ? r[0] : r[1];      // one long fold from the point of it down the back
     return u > 5 + (24 - h) * 0.45 ? r[0] : r[1];
+  }
+  // Set by hand: 1 bent over, 2 taller, 3 leans to the one beside him, 4 not there. [row, seat from the aisle, which]
+  var ODD = [[0, 1, 1], [0, -4, 2], [1, 2, 3], [1, -4, 1], [1, -2, 2], [2, 3, 2], [2, -5, 4], [2, -2, 3], [3, 4, 1], [3, -4, 3]], KINDS = 4;
+  function odd(i, k) { for (var n = 0; n < ODD.length; n++) if (ODD[n][0] === i && ODD[n][1] === k) return ODD[n][2]; return 0; }
+  function posed(v, u, h, one, r, turned) {
+    if (v === 1 && h > 20) return figure(u + (h - 20) * 0.16, h < 24 ? 20 + (h - 20) * 0.6 : h + 6, one, r, turned);
+    if (v === 2 && h > 18) return figure(u, h < 24 ? 18 : h - 6, one, r, turned);
+    if (v === 3 && h > 10) return figure(u + (h - 10) * 0.2, h + (h > 26 ? 2 : 0), one, r, turned);
+    return figure(u, h, one, r, turned);
   }
   var WHEEL = ['..b..', '.b.b.', 'b.g.b', '.b.b.', '..b..'], CROSS = ['.w.', 'wbw', '.w.'];        // this place, in a hood
   var WHEEL2 = ['...rrr...', '.bb.r.bb.', '.bb...bb.', 'r...g...r', 'rr.ggg.rr', 'r...g...r', '.bb...bb.', '.bb.r.bb.', '...rrr...'];
@@ -71,14 +80,14 @@
   function since(i, j) { var a = j + 1, b = (i - SEATROW) * 1.5, d = sqrt(a * a * 1.1 + b * b * 0.8) + (rnd(i, j, 417) - 0.5) * 0.9, n; for (n = 1; n < 8; n++) if (d < RING[n]) return n; return 8; }
   function stamp(im, q, X, Y, r) { var x, y, c; for (y = 0; y < q.length; y++) for (x = 0; x < q[y].length; x++) { c = q[y][x]; c = c === 'b' ? S[4] : c === 'g' ? G[4] : c === 'r' ? C[3] : c === 'l' ? r[2] : c === 'm' ? r[1] : c === 'd' ? r[0] : c === 'k' ? N[0] : c === 'w' ? N[5] : 0; if (c) { im.d[(Y + y * 2) * im.w + X + x * 2] = im.d[(Y + y * 2) * im.w + X + x * 2 + 1] = im.d[(Y + y * 2 + 1) * im.w + X + x * 2] = im.d[(Y + y * 2 + 1) * im.w + X + x * 2 + 1] = c; } } }
   function row(i) {
-    var wd = WIDE[i], s = wd / STEP, one = 1 / s, r = FAR[i], base = round(VY + TALL * s), top = base - (i > 3 ? FAROFF[i][0].length : M.ceil(HIGH * s)), h = (base - top) * 2, sw = (i > 3 ? FAROFF[i][0][0].length : wd + 1) * 2, sp, k, x, y, c, u, v, half, q, n, o, a;
-    sp = R.Pix.make(sw * 2, h);
-    for (k = 0; k < 2; k++) {
+    var wd = WIDE[i], s = wd / STEP, one = 1 / s, r = FAR[i], base = round(VY + TALL * s), top = base - (i > 3 ? FAROFF[i][0].length : M.ceil((HIGH + 6) * s)), h = (base - top) * 2, sw = (i > 3 ? FAROFF[i][0][0].length : wd + 1) * 2, sp, k, x, y, c, u, v, half, q, n, o, a, z, vn = i > 3 ? 1 : KINDS;
+    sp = R.Pix.make(sw * 2 * vn, h);
+    for (z = 0; z < vn; z++) for (k = 0; k < 2; k++) {
       if (i > 3) { stamp(sp, FAROFF[i][k], k * sw, 0, r); continue; }
-      for (y = 0; y < h; y++) for (x = 0; x < sw; x++) { c = figure((x + 0.5 - sw / 2) / 2 / s, (h - y - 0.5) / 2 / s, one, r, k); if (c) sp.d[y * sw * 2 + k * sw + x] = c; }
-      if (k) { q = i < 2 ? WHEEL : CROSS; stamp(sp, q, sw + (sw >> 1) - q.length, h - 2 * round(33.2 * s) - q.length, r); }
+      o = (z * 2 + k) * sw; for (y = 0; y < h; y++) for (x = 0; x < sw; x++) { c = posed(z, (x + 0.5 - sw / 2) / 2 / s, (h - y - 0.5) / 2 / s, one, r, k); if (c) sp.d[y * sp.w + o + x] = c; }
+      if (k) { q = i < 2 ? WHEEL : CROSS; stamp(sp, q, o + (sw >> 1) - q.length - 2 * round([0, 1.6, 0, 4.4][z] * s), h - 2 * round((33.2 + [0, -6, 6, -2][z]) * s) - q.length, r); }
     }
-    half = M.ceil((94 + 150 * s) / wd) * wd + wd; q = { s: s, w: half * 4, h: h, top: top, sw: sw, sp: R.Pix.toCanvas(sp), cv: [], g: [], at: [], n: [] }; o = half * 2; a = round(AISLE * s);
+    half = M.ceil((94 + 150 * s) / wd) * wd + wd; q = { s: s, w: half * 4, h: h, top: top, sw: sw, sp: R.Pix.toCanvas(sp), cv: [], g: [], at: [], n: [], v: [] }; o = half * 2; a = round(AISLE * s);
     if (i < 4) {                                                        // the bench: one dark board, its upper edge lit; at the aisle it ends in a post
       c = R.Pix.make(q.w, h);
       for (y = 0; y < h; y++) for (x = 0; x < q.w; x++) {
@@ -91,12 +100,12 @@
     }
     for (k = 0; k < 2; k++) { c = canvas(q.w, h); q.cv.push(c); q.g.push(c.getContext('2d')); }
     n = floor((half - a) / wd) + 1;
-    for (k = -n; k < n; k++) { if (i === SEATROW && k === -1) continue; x = k < 0 ? o - a * 2 + k * wd * 2 : o + a * 2 + k * wd * 2; q.at.push(x + wd - (sw >> 1)); q.n.push(since(i, k)); }
+    for (k = -n; k < n; k++) { if (i === SEATROW && k === -1) continue; z = i > 3 ? 0 : odd(i, k); if (z === 4) continue; x = k < 0 ? o - a * 2 + k * wd * 2 : o + a * 2 + k * wd * 2; q.at.push(x + wd - (sw >> 1)); q.n.push(since(i, k)); q.v.push(z); }
     return q;
   }
   function seat(q, b, step) {                                             // put one row together in its canvas b
     var g = q.g[b], k; g.clearRect(0, 0, q.w, q.h);
-    for (k = 0; k < q.at.length; k++) g.drawImage(q.sp, q.n[k] <= step ? q.sw : 0, 0, q.sw, q.h, q.at[k], 0, q.sw, q.h);
+    for (k = 0; k < q.at.length; k++) g.drawImage(q.sp, (q.v[k] * 2 + (q.n[k] <= step ? 1 : 0)) * q.sw, 0, q.sw, q.h, q.at[k], 0, q.sw, q.h);
     if (q.pew) g.drawImage(q.pew, 0, 0);
   }
   var FLIP = 0;
