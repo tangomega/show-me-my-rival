@@ -22,11 +22,12 @@
     add({ t: 'page', h: ls.length * 9 + 24, p: p, lines: ls, sub: sub, name: T().when[p.t] + ': ' + P.up(p.m) });
   }
   function T() { return R.Text.pages; }
+  function share(all, sum) { var o = {}; ['S', 'G', 'F'].forEach(function (m) { o[m] = sum ? Math.round(100 * all[m] / sum) + '%' : '?'; }); return o; }
 
   function you() {
     var b = S.run ? R.Pages.of(S.run) : null, memo = R.Pages.memo(G.meta), all = b && b.all.S + b.all.G + b.all.F > 3 ? b.all : memo.all, sum = all.S + all.G + all.F, live, gone, i;
     head(T().title[S.lean || 'N']);
-    add({ t: 'sketch', h: 58, all: all, sum: sum });
+    add({ t: 'sketch', h: 58, all: all, pct: share(all, sum) });
     para(T().under[S.lean || 'N'], 13, true);
     live = b ? b.live : memo.carry ? [memo.carry] : [];
     head(T().live);
@@ -149,7 +150,7 @@
         n = R.Art.anim('player', 'idle'); R.Art.fighter(g, 'player', 'idle', n ? R.Art.frameAt(n, S.clock * 1000 % n.total) : 0, 74, y + 48, S.fig);
         for (i = 0; i < 3; i++) {
           m = MOVES[i]; x = PT[m]; rect(g, DARK[m], x[0], y + x[1], 108 - x[0], 1); rect(g, DARK[m], x[0] - 1, y + x[1] - 1, 3, 3);
-          R.Font.draw(g, P.up(m), 111, y + x[1] - 3, DARK[m]); R.Font.draw(g, it.sum ? Math.round(100 * it.all[m] / it.sum) + '%' : '?', X0 + TW, y + x[1] - 3, 1, K.RT);
+          R.Font.draw(g, P.up(m), 111, y + x[1] - 3, DARK[m]); R.Font.draw(g, it.pct[m], X0 + TW, y + x[1] - 3, 1, K.RT);
         }
         break;
       case 'page':

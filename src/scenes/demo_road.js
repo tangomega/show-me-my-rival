@@ -5,6 +5,7 @@
   function seven(id, ends, flags, before) { return function () { D.run(ends, flags, 7, { before: before }); D.play(id, SEVEN); }; }
   function hunt(hp, gap) { return function () { R.Hunt7.again = hunt(hp, gap); D.run('SSSSSS', { hunt7: true }, 7, { before: function (r) { if (hp) r.duel.p.hp = hp; if (gap) r.duel.altar.hunt.gap = gap; } }); D.play('hunt', SEVEN); }; }
   function champion(at) { return function () { R.Duel7Scene.done = function () { R.Engine.go('demo', { done: 'duel' }, 0.5); }; R.Duel7Scene.go(at); }; }
+  function oneLie(jump, kill) { return function () { var L = R.Lie7; L.jump = jump || null; L.kill = kill || null; L.again = oneLie(jump, kill); D.run('FFFFFF', { lie7: true }, 7); L.jump = L.kill = null; D.play('lie', SEVEN); }; }
   function part(id, p) { return function () { R.Engine.go('tale_' + id, { back: 'demo', part: p }, 0.4); }; }
   // a fire with three believable pages, and a fight in which he believes a habit you have shown him
   function pages() {
@@ -18,10 +19,10 @@
       text: 'Fight 4 of 7. The Rival gathers a heavy blow you must break in time.',
       harsh: 'Good to look at, but six of these in a row are still six rounds of the same guessing.',
       verdict: 'Keep. Stop adding rules here.' },
-    { id: 'end', name: 'HOW YOU FINISH HIM', kind: 'built', by: 'Yours.', go: function () { D.lastBlow('SSSS'); D.play('end', []); },
-      text: 'You have killed four others. Win with your first move, then choose the end.',
-      harsh: 'The strongest idea in the game, behind the weakest screen: players read the bonus and forget the man.',
-      verdict: 'Never show the bonus before the blow.' },
+    { id: 'end', name: 'HOW YOU FINISH HIM', kind: 'built', by: 'Yours.', go: function () { D.lastBlow('SSSSS'); D.play('end', []); },
+      text: 'You have killed five others. Win with your first move. He asks you for something. Hold a button to do it.',
+      harsh: 'The strongest idea in the game, now without a price list. But one tester still felt little in fights 3 and 4.',
+      verdict: 'Keep. The bonus must stay hidden.' },
     { id: 'fire', name: 'THE DOSSIER', kind: 'first', by: 'Yours. The planted lie is Claude\'s.', go: pages, more: [['PLANT A LIE', planted]],
       text: 'He writes down your habits. Burn a page, or keep it and use it against him.',
       harsh: 'The one idea that joins the six fights together. It also adds one more thing to read.',
@@ -38,7 +39,7 @@
       text: 'A fair duel. Both hide the order of three moves. One of them hits far harder.',
       harsh: 'Fair can turn into slow. It has two decisions worth making, and one of them comes only when somebody falls.',
       verdict: 'Keep the fall. Keep it short.' },
-    { id: 'lie', name: 'THE DECEITFUL: ONE LIE', kind: 'first', by: 'The horror is yours, the one lie Claude\'s.', need: function () { return R.Lie7; }, go: seven('lie', 'FFFFFF', { lie7: true }),
+    { id: 'lie', name: 'THE DECEITFUL: ONE LIE', kind: 'first', by: 'The horror is yours, the one lie Claude\'s.', need: function () { return R.Lie7; }, go: function () { oneLie()(); }, more: [['THE LIE', function () { oneLie({ at: 0, step: 6 })(); }], ['HE WINS', function () { oneLie(null, 'S')(); }]],
       text: 'It will lie to you exactly once. Every step you trust it makes that lie hurt more.',
       harsh: 'The best sentence in the game. But once you know the trick, what is left for the second run?',
       verdict: 'Keep it bare. No fake endings.' },
@@ -54,10 +55,10 @@
       text: 'Merciful and deceitful together. Who wins holds the other over the ice: cut, or spare?',
       harsh: 'The clearest rule of all the new fights. But is it a boss, or one very good scene?',
       verdict: 'Test it longer before you build it.' },
-    { id: 'hollow', name: 'THE HOLLOW', kind: 'try', by: 'Claude\'s.', need: 'tale_hollow', go: tale('hollow'),
-      text: 'You were a little of everything. So is he.',
-      harsh: 'The finished mixed fight already does this job.',
-      verdict: 'Merge him into the mixed fight.' },
+    { id: 'hollow', name: 'THE HOLLOW', kind: 'try', by: 'The gap in the table is yours, the rest Claude\'s.', need: 'tale_hollow', go: tale('hollow'), more: [['HE WINS', part('hollow', 'kill_F')], ['YOU WIN', part('hollow', 'final')]],
+      text: 'You used all three. An empty coat with your six men inside. A blow you throw is gone until all are thrown.',
+      harsh: 'Planning your last blow is new and good. But the finished mixed fight already serves this player.',
+      verdict: 'Put his rule into the mixed fight.' },
     { id: 'mixed', name: 'THE MIXED FIGHT 7', kind: 'built', by: 'Yours: everything builds to fight 7.', go: seven('mixed', 'GGSFSF', null),
       text: 'Six stages, about 40 exchanges. The most finished fight in the game. Long.',
       harsh: 'Beautiful and hard to read. Testers never gave its clarity more than 5.5 of 10.',

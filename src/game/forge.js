@@ -83,6 +83,7 @@
       won: { S: s.won.S, G: s.won.G, F: s.won.F }, used: { S: s.used.S, G: s.used.G, F: s.used.F },
       turns: s.turns, lost: lost, told: s.told, trust: s.trust, read: s.read
     };
+    if (isMove(s.wav) && s.wav !== out.blow) out.wav = s.wav;            // the ending you nearly chose
     run.scars.push(out);
     return out;
   }

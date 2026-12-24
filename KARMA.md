@@ -35,7 +35,20 @@ There are seven middle places, and a run meets four. Fight 2 chooses first, then
 
 **Fight 5 in every stage.** From the first turn at which the Rival has half its health or less, each stage of a mixed run obeys the ending of fight 5 (`altar.five`, `turnsNow`). Strike: every hit deals 2 more and a clash costs 1 (`FURY5`, `TIE5`). Guard: one won Guard ends the stage, every other hit is halved. Feint: it stands there twice and one stance is true; a clash costs 1, then 2, then 3 (`TWIN_C`). The first blow that would take it below a third of its health before that stops there (`gated`, once in a stage: SEVENTH.md, the brink), so the rule always gets its turn.
 
-**What an ending pays.** Each of the nine rooms asks its own question and pays in its own coin (`R.Forge.PAY`: a card, health, a denied draft, a harder first hit, a wounded Rival, a softer first wound). A met challenge doubles it. The screen shows "?" until you have done that ending in that room once.
+**What an ending pays.** Each of the nine rooms asks its own question and pays in its own coin (`R.Forge.PAY`: a card, health, a denied draft, a harder first hit, a wounded Rival, a softer first wound). A met challenge doubles it. Nothing on the screen says so before you choose: it is told at the fire.
+
+## The choice
+
+`finisher` in `src/scenes/_forge.js`, words in `src/text/karma.js` (`PLEA`, `KNOWS`, `DEEDS`). It is meant to be a decision about it, not about a bonus.
+
+- **It asks.** The music stops. On its knees it asks for something that belongs to the room, then says what it knows of you: the last ending, how often in a row it was that one, whether it had yielded.
+- **You hold.** No list of gains and prices. A button is held (`holdFor`, about 1.5 seconds), and until then letting go stops it. After a quarter of the way the screen says plainly what you are about to do (kill it, let it live, lie and then kill it), and it answers. It thanks you for mercy and for the lie in the same words, because it cannot tell. After two kills in a row it no longer asks you to wait.
+- **It gets easier.** What you have done most takes less time with every ending, anything else more. Nothing says so.
+- **Looking is not free.** Once the screen has said what you are about to do, letting go is seen: it answers, more tired each time, and if you then end it the other way the next fight opens with it (`scar.wav`).
+- **It is said back.** Afterwards the screen says what you did in words (`YOU HELD IT UNDER`), and nothing about what it pays: that waits for the fire (`R.Text.forge.paid`). The next fight opens with the same words and what came of it (`deed`).
+- **The sixth time** your five endings pass one after another before it speaks.
+
+`node tools/film_choice.js` takes pictures of all of it.
 
 ## How the last blow looks
 
@@ -48,7 +61,7 @@ The same blow is done differently by somebody with another past (`R.Karma.mood`:
 | merciful | one quick cut and a bow (`mercy`) | kneels with it (`hand`), from 3 on catches it (`kin`) | holds it until it is over (`regret`) |
 | deceitful | from behind, as it goes home (`back`) | it does not believe you (`unsure`) | helps it up first (`charm`), from 3 on in its arms (`cradle`) |
 
-If the challenge of the room was met, the room's own kill follows and only the beginning plays. In fight 7 he does your last blow to you the same way. A tap goes past it. `node tools/film_ends.js` films all of them as contact sheets.
+This is the how. What is done is on the button (`DROP THE BELL`): `src/scenes/_ends.js` plays it in the room, three acts for each of the nine. A kill and a lie begin in the manner above and end in the act, a mercy begins with the act and goes on in the manner. The Rival who comes back in fight 4 falls to pieces instead, whatever the button said; only a mercy is played in full. `--acts` films the 27. In fight 7 he does your last blow to you the same way. A tap goes past it. `node tools/film_ends.js` films all of them as contact sheets.
 
 ## The pure routes (six of a kind)
 
@@ -95,15 +108,15 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 | deceitful | 45% | 0% | 55 |
 | mixed (eight runs) | 32 to 57% | 0 to 16% | 45 to 48 |
 
-Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
+Thirty-three test players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
 
 ## The hunt (preview only)
 
 A first stretch, two stages, of an all-ruthless seventh fight built on being hunted. `run.hunt7` switches it on; the normal game never sets it, and only the button in `tools/preview.js` does. Rules in `src/game/hunt7.js`, screen in `src/scenes/scene7_hunt.js`, the beatings in `src/scenes/scene7_beat.js`, tests in `tools/test_hunt7.js`.
 
 - Who only ever struck is now the prey: only a won Strike hurts him, and a won Strike never gets you away. A won Guard gains two steps, a won Feint the whole road. He takes a step after every turn.
-- Far away a lost turn only brings him nearer, and he shows a stance; the screen says how often it is true. At your back his shadow rules one move out for certain, and the screen names the likelier of the other two and how often it comes. Two buttons can always win there.
+- Far away a lost turn only brings him nearer, except a Strike that he Guards: then he is on you, with no step left. He shows a stance; the screen says how often it is true. At your back his shadow rules one move out for certain, and the screen names the likelier of the other two and how often it comes. Two buttons can always win there.
 - Lose with him at your back, or tie with no step left, and it is a beating (four of them, 12 to 16 seconds, mixed anew for each fight, none twice before all have been). One that was seen in full comes back as a cut of about five seconds (`R.Beat7.seen`). He then waits two steps from where you lie.
-- Stage 1 turns: he takes two steps. Stage 2 begins with the six Strikes that ended the six before him: the more he remembers, the more often he Guards at your back; get away and he forgets them. It turns: three steps of road are left.
+- Stage 1 turns: he takes two steps. Stage 2 begins with the six Strikes that ended the six before him: the more he remembers, the more often he Guards at your back; each time you get away he forgets two. It turns: three steps of road are left.
 - The beating that would kill you is his finishing blow instead (`src/scenes/scene7_fall.js`, 27 seconds, a tap skips to its last picture).
 - For filming: `R.Hunt7.demo = { beat: 0..3, short: false }` makes every beating that one until it is null; `tools/film_beat7.js` and `tools/film_fall7.js` play them alone.

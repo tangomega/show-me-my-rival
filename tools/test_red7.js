@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for the row of the ruthless (src/game/red7.js), on plain duels.   node tools/test_red7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/lie7.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Red7, T = H.TUNE, K = R.Karma.TUNE;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('FAIL ' + m); } }, J = JSON.stringify;

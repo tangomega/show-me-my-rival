@@ -206,7 +206,7 @@ const CMD = {
       if (k.only && m !== k.only) no('The game asks for ' + NAME[k.only] + ' this turn.');
     }
     events = true;
-    for (const m of ms) { if (m === 'B') { const e = now.filter(q => /^(BREAK OFF|TURN YOUR BACK)/.test(q.t))[0]; tap(e.x + 4, e.y + 4); } else press(NAME[m]); frames(2); }
+    for (const m of ms) { if (m === 'B') { const e = now.filter(q => /^(BREAK OFF|TURN YOUR BACK)/.test(q.t))[0]; tap(e.x + 4, e.y + 4); } else if (k.finish) { const b = button(NAME[m]); page.down(b.x + 9, b.y + 9); for (let i = 0; i < 300 && peek() && peek().finish; i++) frame(); page.up(b.x + 9, b.y + 9); } else press(NAME[m]); frames(2); }
     settle(); story(); screen();
   },
   use(a) {

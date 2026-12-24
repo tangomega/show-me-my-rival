@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for the hunt (src/game/hunt7.js), over whole random fights with random cards.   node tools/test_hunt7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/things7', 'game/run']) require(path.join(src, f + '.js'));
+for (const f of ['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/lie7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/things7', 'game/run']) require(path.join(src, f + '.js'));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, H = R.Hunt7, T = H.TUNE, RUN = R.Run, M = ['S', 'G', 'F'];
 let checks = 0, fails = 0; const seen = {};
 const ok = (c, m) => { checks++; if (!c) { fails++; if (!seen[m]) { seen[m] = 1; console.log('FAIL ' + m); } } }, has = (r, t, by) => r.events.find(e => e.t === t && (!by || e.by === by));
@@ -28,7 +28,7 @@ for (let seed = 1; seed <= 250; seed++) {
         ok(lr.length === 3 && !!y.no, 'the shadow is always there'); const can = lp.filter(m => BEATS[m] !== y.no); shut[0]++; if (lp.length < 3) shut[1]++; ok(can.length === 2, 'two buttons can win at your back: ' + can + ' of ' + lp + ', not ' + y.no); ok(can.some(m => R.LOSES_TO[m] === y.no), 'and one of them cannot lose'); }
       if (x.shown && lr.length === 3) { const q = truth[gap] || (truth[gap] = [0, 0]), z = told[x.tell] || (told[x.tell] = [0, 0]); q[1]++; z[1] += v.truth; if (x.tell === x.move) { q[0]++; z[0]++; } }
       ok(A.sane === undefined || H.sane(JSON.parse(JSON.stringify(h))), 'it can be saved');
-      const pm = rng.pick(lp), f = A.forecast(d, x.shown ? x.tell : null, pm, x.move), res = C.resolve(d, pm, x.move), lost = res.winner === 'r' || !res.winner && gap === 0, c = has(res, 'caught'), to = res.winner === 'p' ? v.to[pm] : v.to.N, cut = res.events.reduce((a, e) => a + (e.t === 'dmg' && e.side === 'r' ? e.n : 0), 0);
+      const pm = rng.pick(lp), f = A.forecast(d, x.shown ? x.tell : null, pm, x.move), res = C.resolve(d, pm, x.move), lost = res.winner === 'r' || !res.winner && gap === 0, c = has(res, 'caught'), to = res.winner === 'p' ? v.to[pm] : res.winner && pm === 'S' ? 0 : v.to.N, cut = res.events.reduce((a, e) => a + (e.t === 'dmg' && e.side === 'r' ? e.n : 0), 0);
       if (d.over !== 'p') ok(!!c === (lost && near), 'he has you when you lose at your back, or tie with no room, and only then');
       ok((cut > 0) === (res.winner === 'p' && pm === 'S') || res.winner === 'p' && pm === 'S', 'only a Strike hurts him: ' + pm + ' ' + res.winner + ' -' + cut); if (d.over === 'p') ok(res.winner === 'p' && pm === 'S', 'and only a Strike ends him'); if (res.winner !== 'p' || pm !== 'S') ok(d.r.hp >= hpR && !d.r.status.bleed, 'nothing else takes health from him'); ok(cut <= T.MOST[near ? 1 : 0], 'nor more than it may');
       if (!d.over && !c) { ok(H.of(d).gap === to, 'he stands where the button said: ' + H.of(d).gap + ' for ' + to); if (res.winner === 'p') ok(pm === 'S' ? to <= gap : to >= gap, 'a Strike never gets you away, a Guard and a Feint do'); }

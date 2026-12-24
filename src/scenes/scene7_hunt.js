@@ -46,7 +46,7 @@
         // a tap has cut it short: where it would have ended
         if (Math.abs(P.x - V.x) < 60) { P.x = P.px = 146; V.x = V.px = 34; k.face(P); k.face(V); } return;
       }
-      if (res.winner === 'r') { word(why, 19); yield* st.quick(slip(res)); return; }
+      if (res.winner === 'r') { word(res.pm === 'S' ? T.onYou : why, 19); yield* st.quick(slip(res)); return; }
       yield* st.quick(st.exchange(res, ex));
       if (res.clash) word(T.tieFar, 9);
     };
@@ -105,7 +105,7 @@
         for (i = 0; i < 3; i++) { k.play(V, 'stalk', 0.1); k.go(V, V.x - e * 16, 0.5, k.eIO); yield 0.42; o.sfx('hunt_step', { near: 2 - i, pan: 0 }); yield 0.2; } k.play(V, 'stand', 0.1); yield 0.6;      // it is he who steps back
       } else yield 0.5;
       if (!R.Hunt7.again) return;
-      end = { t: 0, l: win ? T.endWon : T.endLost }; yield 0.8; S.tapped = false; yield function () { return S.tapped; };
+      end = { t: 0, l: win ? T.endWon : [T.endLost[0], T.endLost[1][S.duel.p.moves[S.duel.p.moves.length - 1]] || T.endLost[1].S] }; yield 0.8; S.tapped = false; yield function () { return S.tapped; };
       R.Hunt7.again(); yield function () { return false; };
     };
 
@@ -136,12 +136,12 @@
     // What each button does: a Strike hurts, a Guard and a Feint get you away; and how many steps are between you after it
     api.tag = function (m, q, w, l) {
       var h = view(); if (h.near && !w) { if (q.hit === 'CLASH') q.hit = 'TIE'; q.tag = T.cannot; q.col = 9; q.hot = q.skull = false; return; } if (w && w.over === 'p') return;
-      if (!w) return; if (m !== 'S') { q.hit = T.away; q.c = MCOL[m]; } q.tag = T.to + h.to[m]; q.col = MCOL[m]; q.hot = false;
+      if (!w) return; if (m !== 'S') { q.hit = T.away; q.c = MCOL[m]; } q.tag = T.to + h.to[m] + (m === 'S' && !h.near && l && h.to.S ? ' OR 0' : ''); q.col = MCOL[m]; q.hot = false;
     };
     api.drawEnd = function (g) {
-      if (!end) return; var y = 70, i, l, hex = R.Pal.hex, j; g.fillStyle = hex[1]; g.fillRect(0, y - 14, 180, 108); g.fillStyle = hex[19]; g.fillRect(0, y - 14, 180, 1); g.fillRect(0, y + 93, 180, 1);
-      R.Font.draw(g, end.l[0], 90, y, 23, { align: 'center', scale: 2 }); y += 26; l = R.Font.wrap(end.l[1], 160); for (j = 0; j < l.length; j++) R.Font.draw(g, l[j], 90, y + j * 10, 10, C2);
-      if (Math.floor(end.t * 2) & 1) R.Font.draw(g, T.again, 90, 70 + 78, 21, C2);
+      if (!end) return; var y = 172, top = y, i, l, hex = R.Pal.hex, j; g.fillStyle = hex[1]; g.fillRect(0, y - 11, 180, 80); g.fillStyle = hex[19]; g.fillRect(0, y - 11, 180, 1);
+      R.Font.draw(g, end.l[0], 90, y, 23, { align: 'center', scale: 2 }); y += 24; l = R.Font.wrap(end.l[1], 160); for (j = 0; j < l.length; j++) R.Font.draw(g, l[j], 90, y + j * 10, 10, C2);
+      if (Math.floor(end.t * 2) & 1) R.Font.draw(g, T.again, 90, top + 52, 21, C2);
     };
     return api;
   }

@@ -31,8 +31,7 @@
   }
 
   function create(st) {
-    var K = st.kit, P = st.p, V = st.r, cam = K.cam, sfx = K.sfx, H = 330, clock = 0, sh = 0, on = false, api = {}, S = K.actor(R.Art.body7('r1', 'rival'), 0, true), setAct = st.setAct;
-    S.hidden = false;
+    var K = st.kit, P = st.p, V = st.r, cam = K.cam, sfx = K.sfx, H = 330, clock = 0, sh = 0, on = false, api = {}, S = null, setAct = st.setAct;
 
     function* run(sec, fn) { var t = 0; while (t < sec) { if (fn) fn(t / sec, 1 / 60); clock += 1 / 60; sh *= 0.88; if (sh < 0.4) sh = 0; yield 1 / 60; t += 1 / 60; } if (fn) fn(1, 0); }
     function fig(g, a, x, y, z, col, turn, flip) {
@@ -169,7 +168,8 @@
 
     api.on = function () { return on; };
     api.clear = function () { if (!on) return; on = false; st.wild = null; R.Art.shed8 = 0; };
-    api.fall = function* (c) {                 // broken off, the picture is given back; played out, the last one stays
+    api.fall = function* (c) { if (!S) { S = K.actor(R.Art.body7('r1', 'rival'), 0, true); S.hidden = false; }      // the six dead share one body
+                      // broken off, the picture is given back; played out, the last one stays
       var ok = false; on = true;
       try { yield* play(c); ok = true; } finally {
         if (!ok) api.clear(); sh = 0; him = you = line = null; K.ts(1); K.halt(P); K.halt(V); P.hidden = V.hidden = false; P.y = V.y = 0; P.white = 0; K.pose(P, 'slam', 4); cam.hold = null; cam.zf = 0; cam.fast = 6;

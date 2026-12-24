@@ -33,7 +33,7 @@
     var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run, lastAt = 0;
     var id = S.duel.trial.id, look = LOOK[id], art = (R.Art.ROOMS && R.Art.ROOMS[id]) || {}, name = TR.byId[id].name.toUpperCase();
     var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0,
-      heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0 };
+      heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0, drop: 0 };
     var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0, pot: 0, trust: 0, cupP: 0, cupR: 0, toast: 0 };
     var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY - (id === 'leak' ? 22 : 0); } });
     var AR = { y: 0, h: 0 }, k = st.kit, P = st.p, V = st.r;
@@ -42,7 +42,7 @@
 
     st.setArena({ id: id, back: art.bg, front: art.fg, o: o, style: look.style, tag: look.tag, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet, light: R.Lens7 && R.Art.LIGHT6 && R.Art.LIGHT6[id] || null });
     // How this room moves: its entrance, turn, ends and its own swordplay (src/scenes/_moves_*.js)
-    var M = R.RoomMoves[id]({ st: st, k: k, P: P, V: V, o: o, want: want, S: S, L: L, E: E, K: K, sfx: sfx, DOOR: DOOR, view: function () { return view; } });
+    var lent = { st: st, k: k, P: P, V: V, o: o, want: want, S: S, L: L, E: E, K: K, sfx: sfx, DOOR: DOOR, view: function () { return view; } }, M = R.RoomMoves[id](lent);
     if (M.phrases) M.phrases(st.add);
     var blow = R.RoomFalls(id, { st: st, k: k, P: P, V: V, o: o, want: want, E: E, sfx: sfx, heat: function () { for (var i = 0; i < 3; i++) o.heatR[MOVES[i]] = 3; } });      // the heavy blow it gathers (_falls.js)
     P.x = P.px = 58; V.x = V.px = 128;
@@ -158,6 +158,7 @@
       // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
+      if (!S.tutorial) yield* R.SceneForge.deed(S, run);
       if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
     };
 
@@ -503,8 +504,16 @@
     var took = R.SceneThings.create(S, L);
     // The last blow, done the way the endings before it have made you (_karma_ways.js). A tap goes past it, but not the tap that chose it.
     function* done(blow, open) { S.tapped = false; lastAt = S.clock + 0.4; yield* st.quick(R.KarmaScene.finish(st, blow, P, V, open, R.Karma.mood(run.scars))); lastAt = 0; S.tapped = false; }
+    // What the button said, done in this room (_ends.js). A kill and a lie begin in your manner, a mercy goes on in it.
+    function* act(blow) {
+      if (blow !== 'G') yield* done(blow, true);
+      k.reset(); if (blow !== 'F') k.play(V, 'kneel', 0.1); k.face(P); k.face(V); st.top = 'p'; S.tapped = false; lastAt = S.clock + 0.4;
+      yield* st.quick(R.RoomEnds.run(id, blow, lent, M, dirOf()));
+      lastAt = 0; S.tapped = false; E.timeScale = 1; k.ts(1); k.black(0); k.dark(0); st.cam.hold = null; st.cam.zf = 0; st.cam.fast = 6; P.free = V.free = false; P.hidden = false;
+      if (blow === 'G') { V.hidden = false; k.reset(); k.face(P); k.face(V); if (R.KarmaWays.pick('G', R.Karma.mood(run.scars))) yield* done('G', false); else { yield* st.quick(R.RoomEnds.run(id, 'leave', lent, M, dirOf())); k.reset(); st.cam.hold = null; st.cam.zf = 0; st.cam.fast = 6; S.tapped = false; } } else if (!V.hidden && V.clip !== 'death') V.hidden = true;
+    }
     room.outro = function* (winner) {
-      var duel = S.duel, t = duel.trial, own = t.way === R.Trials.byId[id].ways[0], sig = own, m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null, q;
+      var duel = S.duel, t = duel.trial, own = t.way === R.Trials.byId[id].ways[0], sig = own, m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null, q, did = false;
       S.resolving = false; S.input = false; S.rSigil = 'gone'; S.pSigil = 'gone'; shown = null; ended = true; E.timeScale = 1;
       card = null;
       if (R.Audio) R.Audio.heartbeat(0);
@@ -514,13 +523,13 @@
         k.face(P); k.face(V);
         S.hp.r = S.lag.r = 0; K.hpText();                     // thrown out or under the curtain, it is over: no health left to show
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
-        if (gh) yield* gh.fall(d); else if (blow === 'G' && !V.hidden) { sig = false; yield* done(blow, false); } else if (sig) { if (blow && !V.hidden) { yield* done(blow, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* done(blow, false); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
-        E.timeScale = 1; k.reset(); if (gh) sig = false; else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
+        if (gh && blow !== 'G') { if (blow === 'F' && !V.hidden) { yield* done('F', true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* gh.fall(d); } else if (blow && !V.hidden && R.RoomEnds.has(id, blow)) { did = true; sig = own = false; yield* act(blow); } else if (blow === 'G' && !V.hidden) { sig = false; yield* done(blow, false); } else if (sig && M.sig) { if (blow && !V.hidden) { yield* done(blow, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* done(blow, false); else yield* st.finisher(m, look.style, false);
+        E.timeScale = 1; q = did && blow !== 'G' && V.hidden; k.reset(); if (q) V.hidden = true; if (gh && blow !== 'G') sig = own = false; else if (did) { if (V.hidden) st.cam.hold = P.x; } else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
         yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
-        hush(); word(blow === 'G' && t.way !== 'yield' ? 'IT LIVES' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
-        yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+        hush(); word(blow === 'G' ? 'IT LIVES' : blow && !own ? '' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
+        if (blow === 'G' || own || !blow) yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : blow === 'G' ? K.taunt('spared') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
         if (R.SceneThings.ON) {
           S.tapped = false; q = !(G.meta.told && G.meta.told.thing); took.show(id, t.way, q, function () { return { p: at(P), r: V.hidden ? null : at(V) }; });
           yield function () { if (S.tapped) { S.tapped = false; took.tap(); } return took.over(); };
