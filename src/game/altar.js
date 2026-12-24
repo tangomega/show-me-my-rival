@@ -24,7 +24,7 @@
     RECOVER: 1,                       // strain the winner sheds
     //      -  1  2  3  4  5  6  7  8    by movement id
     MAX_P: [0, 8, 8, 8, 8, 8, 8, 8, 8],  // the player's posture
-    MAX_R: [0, 6, 7, 7, 9, 7, 7, 7, 6],  // the Rival's posture
+    MAX_R: [0, 6, 7, 7, 9, 7, 7, 7, 5],  // the Rival's posture
     REST_P: 16,                       // who arrives with less health than this starts the fight with it
     SOFT: 1,                          // his blows deal this much less than yours before anything is added (never under 1)
     HIT_P: 6,                         // the most one exchange can take from the player, all of it together
@@ -47,12 +47,13 @@
     LATE: 1,                          // movement 7: damage of the late reflection's blow
     WRENCH: true,                     // movement 3: a clash tears the stolen move back too, not only a win
     WRENCH_DMG: 2,                    // movement 3: what a clash costs him while his hand is full
-    SWEEP: 4,                         // movement 8: a hit of this much goes through into the next ghost as well
+    SWEEP: 3,                         // movement 8: a hit of this much goes through into the next ghost as well
     SHADE: 0.5,                       // movement 8: the share of its damage a ghost deals, rounded down, at least 1
+    GRUDGE: 2,                        // movement 8: how much harder the rest of them hit for each one that has already cut you
     NONE: 1,                          // movement 8: what the blow that once ended it does instead: this much strain, and this many pips
     LEND: 3,                          // movement 8: the most health the ghosts that cut you lend to what follows
     V_FELL: 2,                        // payoff value of a ghost
-    V_NONE: 0.7,                      // payoff value of a blow that finds nothing to cut (it lit a pip)
+    V_NONE: 1.3,                      // payoff value of a blow that finds nothing to cut (it lit a pip)
     HEAVY: 1,                         // extra damage on the third blow of a string
     REST: 1, REST_4: 3,               // single exchanges after each string: in the storm, in the still water
     REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0],   // single exchanges before a movement's first string
@@ -119,23 +120,26 @@
 
   // ---------------------------------------------------------------- the six (movement 8)
   // The Rival's health is the number of them left: hp === 6 - i. None of them falls to the blow that ended it (none under 'B':
-  // that one cannot bleed). Every decided exchange but one with that blow moves the line on: you fell the one before you, or it
+  // that one cannot bleed) - once: what found nothing there finds it the next time (bare). Every decided exchange but one with that blow moves the line on: you fell the one before you, or it
   // cuts you and is gone. The last one stays until it falls, and it falls alone: neither a sweep nor a break takes it with another.
 
-  // PUBLIC. { blows, past, i, left, blow, no (the move that cannot hurt it, or null), last, lent }
+  // Whoever cuts you leaves the taste of it to the rest: every cut so far makes theirs GRUDGE deeper.
+
+  // PUBLIC. { blows, past, i, left, blow, no (the move that cannot hurt it, or null), last, lent, cuts }
   function six(duel) {
     var a = duel && duel.altar, s = a && a.six, b;
     if (!s) return null;
     b = s.blows[s.i] || null;
-    return { blows: s.blows.slice(), past: s.past.slice(), i: s.i, left: 6 - s.i, blow: b, no: isMove(b) ? b : null, last: s.i === 5, lent: lentOf(s) };
+    return { blows: s.blows.slice(), past: s.past.slice(), i: s.i, left: 6 - s.i, blow: b, no: isMove(b) && !s.bare ? b : null, last: s.i === 5, lent: lentOf(s), cuts: cuts(s) };
   }
-  function lentOf(s) { return s ? Math.min(TUNE.LEND, s.past.filter(function (x) { return x === 'c'; }).length) : 0; }
+  function cuts(s) { return s.past.filter(function (x) { return x === 'c'; }).length; }
+  function lentOf(s) { return s ? Math.min(TUNE.LEND, cuts(s)) : 0; }
   // A landed hit of n in this movement, called by R.Combat before it is taken: what the loser loses.
   function sixHit(duel, res, w, pm, n) {
     var s = duel.altar.six, k = 0;
     res.six = { from: s.i, to: s.i, hit: n, felled: 0, broke: 0, none: false, cut: false };
-    if (w === 'r') return n > 0 ? Math.max(1, Math.floor(n * TUNE.SHADE)) : 0;
-    if (s.blows[s.i] === pm) { res.six.none = true; res.events.push({ t: 'none', move: pm }); return 0; }
+    if (w === 'r') return n > 0 ? Math.min(TUNE.HIT_P, Math.max(1, Math.floor(n * TUNE.SHADE)) + TUNE.GRUDGE * cuts(s)) : 0;
+    if (s.blows[s.i] === pm && !s.bare) { res.six.none = true; s.bare = true; res.events.push({ t: 'none', move: pm }); return 0; }
     k = n >= TUNE.SWEEP && s.i < 4 && s.blows[s.i + 1] !== pm ? 2 : 1;          // no veil and no fortify saves it: a win fells one
     s.fresh = k > 0;                                            // another one stands there now: no broken guard, no seal
     return (res.six.felled = k);
@@ -151,6 +155,7 @@
     }
     q.to = s.i; delete s.fresh; delete s.chip;
     if (q.to === q.from) return;
+    delete s.bare;
     res.events.push({ t: 'six', from: q.from, to: q.to, cut: q.cut });
     st.guardBroken = 0; st.sealed = { S: 0, G: 0, F: 0 }; st.fortify = 0; st.focus = 0; res.brokenR = 0;
   }

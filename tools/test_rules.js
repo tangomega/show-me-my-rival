@@ -114,7 +114,6 @@ function shownAt(row, D) {
 const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
-  'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: read(); stripT = 0; cards(S.form.cards); return;',
   'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
   'scenes/_altar.js: function cards(ids) {',

@@ -228,7 +228,7 @@ const Font = globalThis.RIVAL.Font;
   ok(TU.HAND === 3 && TU.HABIT === 2, 'rule cards hand_*, habit: three blades, two wins');
   says('wheel', new RegExp('costs you ' + TU.COVER + '\\.'), 'TUNE.COVER');
   ok(new RegExp('by ' + TU.CLASH_P + ',').test(T.rules.stagger.line), 'rule card stagger: TUNE.CLASH_P');
-  says('six_2', new RegExp('Land ' + TU.SWEEP + ' '), 'TUNE.SWEEP'); says('six_3', new RegExp(TU.LEND + ' at most'), 'TUNE.LEND');
+  says('six_2', new RegExp('Land ' + TU.SWEEP + ' '), 'TUNE.SWEEP'); says('six_3', new RegExp(TU.LEND + ' at most'), 'TUNE.LEND'); says('six_3', new RegExp('hit ' + TU.GRUDGE + ' harder'), 'TUNE.GRUDGE');
   says('stagger', new RegExp(': ' + TU.STAGGER + ' damage'), 'TUNE.STAGGER');
   ok(new RegExp('by ' + TU.CUT_POISE + '$').test(T.ui.seventh_fin_F_line) && new RegExp(' ' + TU.CUT_HP + ' ').test(T.ui.seventh_fin_S_line), 'the finishers say what they do');
   // the duel 1 card and the last bonfire say what the wheel will be; no text may promise one of the retired faces
@@ -238,7 +238,7 @@ const Font = globalThis.RIVAL.Font;
   // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
   const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo heavy choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
     'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
-    'act_5 act_6 act_7 act_8 six_law six_law_B six_tag six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise toll toll_0 toll_held double bet stake bet_line late habit habit_cs habit_cc habit_rs habit_rf habit_pg habit_pc habit_drop clash_p ' +
+    'act_5 act_6 act_7 act_8 six_law six_law_B six_law_bare six_tag six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise toll toll_0 toll_held double bet stake bet_line late habit habit_cs habit_cc habit_rs habit_rf habit_pg habit_pc habit_drop clash_p ' +
     'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
   for (const k of UI7) {
     const v = T.ui['seventh_' + k];

@@ -714,7 +714,7 @@ section('18. The habits: true whenever they are named, dropped after two defeats
 {
   const rng = R.RNG.create(181), per = {}; let live = 0, drops = 0, lies = 0;
   for (let n = 0; n < (QUICK ? 200 : 900); n++) {
-    const act = 1 + n % 7, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, br = R.Brain.create(null);
+    const act = 1 + n % 8, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, br = R.Brain.create(null);
     const d = duelOf({ act: act, pMax: 900, rMax: 900, altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), habit: A.habits(n + 1) } }); d.altar.max = { p: 1e9, r: 1e9 };
     eq(new Set(d.altar.habit.ids).size, 6, 'six different habits');
     let hit = 0, name = null;
@@ -744,7 +744,7 @@ section('19. The forecast is what happens, and one exchange never takes more tha
 {
   const rng = R.RNG.create(191), all = B.list.filter(b => !b.relic).map(b => b.id), most = {}; let cells = 0;
   for (let n = 0; n < (QUICK ? 300 : 1500); n++) {
-    const act = 1 + n % 7, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, ids = rng.shuffle(all.slice()).slice(0, rng.int(9)), br = R.Brain.create(null);
+    const act = 1 + n % 8, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, ids = rng.shuffle(all.slice()).slice(0, rng.int(9)), br = R.Brain.create(null);
     const d = duelOf({ act: act, pHp: 60, pMax: 60, rMax: 60, pB: ids.filter(i => B.byId[i].who !== 'rival'), rB: ids.filter(i => B.byId[i].who !== 'player'),
       altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), wheel: [0, 0, 0, 0, 0, 0].map(() => rng.pick(['S', 'G', 'F', 'B'])), habit: A.habits(n + 1) } });
     for (let k = 0; k < 14 && !d.over; k++) {
@@ -817,6 +817,12 @@ section('21. The Six: none of them falls to the blow that ended it');
   // it cuts you: half its blow, and it is gone; the last one stays
   M.forEach(m => { const run = at8(), d = run.duel; d.altar.max.p = 1e9; d.r.boons = []; const full = C.resolve(Object.assign(rt(d), { altar: Object.assign(rt(d.altar), { six: null }) }), BEATS[m], m); const hp = d.p.hp, r = lose(d, m); eq([hp - d.p.hp, d.altar.six.past[0], d.r.hp, A.lentOf(d.altar.six)], [Math.max(1, Math.floor(full.dmgP * T.SHADE)), 'c', 5, 1], 'half, rounded down; gone; one more health for him'); ok(ev(r, 'lent').length === 1, 'lent event'); whole(d);
     d.altar.six.i = 5; d.altar.six.past = ['f', 'f', 'c', 'c', 'c', 'c']; d.r.hp = 1; d.p.hp = 20; lose(d, m); eq([d.altar.six.i, d.r.hp, A.lentOf(d.altar.six)], [5, 1, T.LEND], 'the last one stays; never more than ' + T.LEND); });
+  // each one that has cut you makes the rest hit harder, never past the cap; forecast() says it
+  for (let k = 0; k <= 5; k++) M.forEach(m => { const d = at8().duel; d.altar.max.p = 1e9; d.p.boons = []; d.r.boons = []; d.p.hp = 26; d.altar.six.i = 5; d.altar.six.past = [0, 1, 2, 3, 4].map(j => j < k ? 'c' : 'f').concat([null]); d.r.hp = 1;
+    const base = C.resolve(Object.assign(rt(d), { altar: Object.assign(rt(d.altar), { six: null }) }), BEATS[m], m).dmgP, f = A.forecast(d, null, BEATS[m], m), r = lose(d, m);
+    eq([r.dmgP, f.p], [Math.min(T.HIT_P, Math.max(1, Math.floor(base * T.SHADE)) + T.GRUDGE * k), r.dmgP], k + ' cuts, ' + m); });
+  // the blow that ended it finds nothing once, and then it falls to that one too; the next one is whole again
+  M.forEach(m => { const d = at8({ wheel: [m, m, m, m, m, m] }).duel; d.altar.max.r = 1e9; d.p.boons = []; d.r.boons = []; let r = beat(d, m); eq([r.six.none, A.six(d).no, A.sane(rt(d.altar))], [true, null, true], 'nothing, the first time ' + m); r = beat(d, m); eq([r.six.none, r.six.felled, A.six(d).no], [false, 1, m], 'then it falls, and the next one stands there new'); whole(d); });
   // a clash moves nobody; balance fells two, whatever ended them; the end by balance is an end
   { const d = at8().duel; C.beginTurn(d); const r = C.resolve(d, 'S', 'S'); eq([d.altar.six.i, d.r.hp, r.six.felled], [0, 6, 0], 'a clash moves nobody'); }
   M.forEach(m => { const d = at8({ wheel: [m, m, m, m, m, m] }).duel; d.altar.poise.r = d.altar.max.r - 1; const r = beat(d, m); eq([d.altar.six.i, r.six.none, r.six.broke, d.altar.poise.r, d.over], [2, true, 2, 0, null], 'broken posture fells two, even with the shut blow ' + m); whole(d); });

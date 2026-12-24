@@ -15,16 +15,17 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   // What each room left on its Rival. coat: the cloth in that room's colours. rim: the light it brings with it.
+  // Under the lens (R.Lens7) each is one of the seven bodies of the fight instead (body), its ramps dyed in the room's colours (dye).
   var LOOK = {
-    nave: { name: 'THE NAVE', mask: 'porcelain', rim: 10, lamp: 9, coat: { 16: 5, 17: 6, 18: 8, 13: 7, 14: 5 } },
-    vespers: { name: 'VESPERS', mask: 'mourner', rim: 22, lamp: 21, coat: { 16: 78, 17: 24, 18: 25, 13: 24, 14: 78 } },
-    leak: { name: 'THE LEAK', mask: 'blank', rim: 28, lamp: 28, coat: { 16: 63, 17: 27, 18: 28, 13: 27, 14: 26 } },
-    draught: { name: 'DRAUGHT', mask: 'porcelain', rim: 9, lamp: 61, coat: { 16: 58, 17: 59, 18: 61, 13: 60, 14: 58 } },
-    wake: { name: 'THE WAKE', mask: null, who: 'mirror', rim: 8, lamp: 8, coat: null },
-    moon: { name: 'BLOOD MOON', mask: 'kintsugi', rim: 19, lamp: 19, coat: { 16: 17, 17: 18, 18: 19, 13: 18, 14: 17 } },
-    kiln: { name: 'THE KILN', mask: 'blank', rim: 20, lamp: 20, coat: { 16: 1, 17: 15, 18: 74, 13: 73, 14: 15 } },
-    feast: { name: 'THE FEAST', mask: 'jester', rim: 30, lamp: 30, coat: { 16: 68, 17: 29, 18: 30, 13: 29, 14: 68 } },
-    stage: { name: 'THE STAGE', mask: 'jester', rim: 21, lamp: 21, coat: { 16: 80, 17: 13, 18: 11, 13: 12, 14: 13 } }
+    nave: { name: 'THE NAVE', mask: 'porcelain', rim: 10, lamp: 9, coat: { 16: 5, 17: 6, 18: 8, 13: 7, 14: 5 }, body: 'k1', dye: { cloth: 'stone' } },
+    vespers: { name: 'VESPERS', mask: 'mourner', rim: 22, lamp: 21, coat: { 16: 78, 17: 24, 18: 25, 13: 24, 14: 78 }, body: 'k5' },
+    leak: { name: 'THE LEAK', mask: 'blank', rim: 28, lamp: 28, coat: { 16: 63, 17: 27, 18: 28, 13: 27, 14: 26 }, body: 'k7' },
+    draught: { name: 'DRAUGHT', mask: 'porcelain', rim: 9, lamp: 61, coat: { 16: 58, 17: 59, 18: 61, 13: 60, 14: 58 }, body: 'k2', dye: { cloth: 'steel' } },
+    wake: { name: 'THE WAKE', mask: null, who: 'mirror', rim: 8, lamp: 8, coat: null, body: 'k4' },
+    moon: { name: 'BLOOD MOON', mask: 'kintsugi', rim: 19, lamp: 19, coat: { 16: 17, 17: 18, 18: 19, 13: 18, 14: 17 }, body: 'k1' },
+    kiln: { name: 'THE KILN', mask: 'blank', rim: 20, lamp: 20, coat: { 16: 1, 17: 15, 18: 74, 13: 73, 14: 15 }, body: 'k5', dye: { bronze: 'ember', patina: 'ember', cloth: 'wood' } },
+    feast: { name: 'THE FEAST', mask: 'jester', rim: 30, lamp: 30, coat: { 16: 68, 17: 29, 18: 30, 13: 29, 14: 68 }, body: 'k3', dye: { cloth: 'violet', wood: 'violet' } },
+    stage: { name: 'THE STAGE', mask: 'jester', rim: 21, lamp: 21, coat: { 16: 80, 17: 13, 18: 11, 13: 12, 14: 13 }, body: 'k6', dye: { cloth: 'gold' } }
   };
   var ORDER = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
   var KIND = { S: 0, G: 1, F: 2, B: 3 }, BCOL = { S: 19, G: 28, F: 30, B: 18 };
@@ -32,17 +33,31 @@
   var CLOTH = {};                              // the dressed poses by room, kept from fight to fight; only the rooms of this run
   var WANT = { S: 72, G: 62, F: 84 };
 
+  // The dye as the table a body is drawn through (actor.map7, rig7.js): every shade of one ramp in the same shade of another.
+  var DYES = {};
+  function dyeOf(id) {
+    var L = LOOK[id], P7 = R.Pal.R7, m = DYES[id], q, a, b, i;
+    if (!L.dye || !P7) return null; if (m) return m;
+    m = DYES[id] = new Uint8Array(256); for (i = 0; i < 256; i++) m[i] = i;
+    for (q in L.dye) { a = P7[q]; b = P7[L.dye[q]]; for (i = 0; i < a.length; i++) m[a[i]] = b[Math.round(i * (b.length - 1) / (a.length - 1))]; }
+    return m;
+  }
+
   function create(q) {
     var S = q.S, st = q.st, k = st.kit, P = st.p, V = st.r, sfx = k.sfx, run = q.run, swapd = false;
     var N = k.actor('rival', 0, true), H = [], gen = null, wait = 0, ready = true, landed = true, bod = V, side = 1;
     var cur = 0, nx = -1, total = 6, blows = [], rooms = [], set = [], ring = { on: 0, to: 0, t: 0, close: 0, near: 0 }, moon = null, rope = null, thread = null, busy = false, front = null;
-    var pend = null, plan = null, lampT = 0, amb = 0, on = false, paints = {}, live = 0, warmN = 0;
+    var pend = null, plan = null, hurry = false, lampT = 0, amb = 0, on = false, paints = {}, live = 0, warmN = 0;
     var i;
     for (i = 0; i < 4; i++) { H.push({ a: k.actor('rival', 0, true), t: 9, k: 0, how: 'f', life: 0.6, ash: 0 }); H[i].a.hidden = true; }
     N.hidden = true;
 
     // ---------------------------------------------------------------- who they are
     function look(n) { return LOOK[rooms[n]] || LOOK.nave; }
+    function whoOf(n) {                        // the body it comes in
+      var L = look(n), old = st.opts.swap ? 'player' : L.who || 'rival';
+      return !R.Lens7 || !R.Art.body7 ? old : st.opts.swap ? R.Art.body7('ash7', old) : L.body ? R.Art.body7(L.body, old) : old;
+    }
     // The cloth of a room over the body of the rig; the hem is already coming apart.
     function paintOf(n) {
       var L = look(n), id = rooms[n]; if (paints[id]) return paints[id];
@@ -66,10 +81,10 @@
     }
     function dress(a, n) {
       var L = look(n);
-      a.who = st.opts.swap ? 'player' : L.who || 'rival'; a.mask = a.who === 'rival' ? L.mask : null; a.tcol = L.coat ? L.coat[17] : 7; a.paint = paintOf(n); a.tint = 0; a.alpha = 1; a.white = 0; a.sink = false; a.free = a.off = false; a.str = 0; a.trail = 0; a.down = false; a.land = '';
+      a.who = whoOf(n); a.map7 = st.opts.swap ? null : dyeOf(rooms[n]) || null; a.mask = a.who === 'rival' ? L.mask : null; a.tcol = L.coat ? L.coat[17] : 7; a.paint = paintOf(n); a.tint = 0; a.alpha = 1; a.white = 0; a.sink = false; a.free = a.off = false; a.str = 0; a.trail = 0; a.down = false; a.land = '';
     }
-    function copy(a, b) { for (var n in a) if (n !== 'opt') b[n] = a[n]; }
-    function undress(a, who, mask) { a.off = false; a.paint = null; a.who = who; a.mask = mask; a.tcol = 17; }
+    function copy(a, b) { var n, rig = b.rig7; for (n in a) if (n !== 'opt') b[n] = a[n]; b.rig7 = a.rig7; a.rig7 = rig; }      // the hanging of its cloth goes with it, and is nobody else's
+    function undress(a, who, mask) { if (R.Lens7 && R.Art.body7) who = who === 'player' ? R.Art.body7('ash7', who) : R.Art.body7('k1', who); a.off = false; a.map7 = null; a.paint = null; a.who = who; a.mask = mask; a.tcol = 17; }
 
     // ---------------------------------------------------------------- the blades in the floor
     function plant(n, x, y, fast) {            // out of its hand, over, and point first into the stone
@@ -211,7 +226,7 @@
     // The new one steps in. It ends in the stance of the move it has already sealed.
     function* arrive(move) {
       var n = 0, s, want = (WANT[move] || 72) + rnd(-4, 5), x, far;
-      busy = st.busy = true; st.cam.hold = null; st.cam.fast = 9; k.dark(0); st.cam.zf = 0; k.ts(1);
+      busy = st.busy = true; hurry = false; st.cam.hold = null; st.cam.fast = 9; k.dark(0); st.cam.zf = 0; k.ts(1);
       if (P.down) k.play(P, 'rise', 0.1);
       become();
       while (!ready && n++ < 60) yield 0.016;
@@ -224,7 +239,7 @@
       k.play(V, 'leap', 0.05); V.land = ''; k.hop(V, far, V.y < 0 ? 0 : 9, 0.15); V.flip = s > 0; k.puff(V.x, s * 40, false); yield 0.15;
       V.y = 0; V.airborne = false; k.play(V, move ? 'tell_' + move : 'idle'); V.t = 0; V.stance = move; V.flip = s > 0; facing(s);
       sfx(move === 'S' ? 'whoosh_s' : move === 'G' ? 'guard_up' : 'whoosh_f', 0.9, 0.35);
-      yield 0.12; if (P.y < 0) yield 0.05; k.play(P, 'idle'); facing(s); k.go(V, V.x + s * 4, 0.5, k.eOut); st.cam.fast = 6; busy = st.busy = false;
+      yield 0.12; if (P.y < 0) yield 0.05; k.play(P, 'idle'); facing(s); k.go(V, V.x + s * 4, 0.5, k.eOut); st.cam.fast = 6; busy = st.busy = false; if (hurry) { hurry = false; k.ts(1); }
     }
     // In place of st.tell: only the first stance of a new one is an arrival.
     function* tell(move, x) { if (nx >= 0 || !landed) yield* arrive(move); else yield* st.tell(move, x); }
@@ -325,7 +340,7 @@
       for (n = 5; n > top; n--) {
         if (set[n]) continue;
         v = spot(n);
-        L = look(n); who = st.opts.swap ? 'player' : L.who || 'rival'; d = R.Art.anim(who, 'idle'); if (!d) continue;
+        L = look(n); who = whoOf(n); d = R.Art.anim(who, 'idle'); if (!d) continue;
         f = Math.floor(live * 3 + n * 1.7) % d.n; x = v.x - ox; y = fy + v.y + Math.round((1 - ring.on) * 26);
         if (x < -24 || x > 204) continue;
         g.save(); g.beginPath(); g.rect(0, 0, 180, fy - 3); g.clip();
@@ -344,6 +359,7 @@
       step: function (dt, rdt) {
         var n, h, b, L;
         if (!on) return;
+        if (busy && S.tapped && !st.long) { S.tapped = false; hurry = true; } if (hurry && busy) k.ts(3);      // a tap hurries whoever is coming
         live += rdt; ring.t += rdt * (S.input ? 0.55 : ring.close ? 0 : 1); if (ring.close) ring.near = Math.min(1, ring.near + rdt * 0.55); ring.on += clamp(ring.to - ring.on, -rdt * 3, rdt * 3); if (lampT > 0) lampT -= dt;
         feed(dt); if (!N.hidden) k.step(N, dt);
         if (pend && (pend.t -= dt) <= 0) { n = pend; pend = null; if (n.two) { husk(N, cur + 1, 'f'); N.hidden = true; } come(n.n); }
@@ -389,12 +405,12 @@
           if (!N.hidden) { if (mode === 2) k.cutout(g, N, fy); else k.drawActor(g, N, fy, still); }
           return;
         }
-        if (front && n !== 0 && (h = R.Art.anim(LOOK[rooms[front.n]].who || 'rival', 'dash'))) {      // and one of them goes by between you and them
-          w = front.t / 0.34; w = front.d > 0 ? -70 + w * 320 : 250 - w * 320; r = LOOK[rooms[front.n]].who || 'rival';
+        if (front && n !== 0 && (h = R.Art.anim(whoOf(front.n), 'dash'))) {      // and one of them goes by between you and them
+          w = front.t / 0.34; w = front.d > 0 ? -70 + w * 320 : 250 - w * 320; r = whoOf(front.n);
           g.save(); g.translate(Math.round(w), fy + 46); g.scale(3, 3); k.drawGhost(g, h, r, 'dash', 1 + (front.t * 12 | 0) % 3, front.d < 0, look(front.n).rim, 0, -front.d / 2, -0.5); k.drawGhost(g, h, r, 'dash', 1 + (front.t * 12 | 0) % 3, front.d < 0, 1, 0, 0, 0); g.restore();
         }
         if (Q && Q.light) {                    // each carries its own light in with it
-          a = nx >= 0 && !N.hidden ? N : V; n = nx >= 0 && !N.hidden ? nx : cur; if (!a.hidden && a.paint) Q.light(a.x - ox, fy + a.y - 24, 58, 0.75, look(n).lamp, true);
+          a = nx >= 0 && !N.hidden ? N : V; n = nx >= 0 && !N.hidden ? nx : cur; if (!a.hidden && a.paint && n >= 0) Q.light(a.x - ox, fy + a.y - 24, 58, 0.75, look(n).lamp, true);
           for (n = 0; n < 6; n++) if (set[n] && !set[n].taken && set[n].t >= set[n].T) Q.light(set[n].x - ox, fy - 8, 15, 0.5 + (set[n].lit > 0 ? 1 : 0), BCOL[blows[n]], false);
           if (moon) Q.light(moon.x - ox, fy - 96, moon.r * 3, 1.1, 19, true);
         }

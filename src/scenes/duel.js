@@ -691,10 +691,11 @@
     var pulse = low(d.p) && (Math.floor(S.clock * 2.2) & 1) ? 19 : 18;
     BAR_P.ticks = d.p.maxHp; BAR_R.ticks = d.r.maxHp;
     R.UI.bar(g, 4, y + 4, 72, 7, S.hp.p / d.p.maxHp, S.lag.p / d.p.maxHp, pulse, BAR_P);
-    R.UI.bar(g, 104, y + 4, 72, 7, S.hp.r / d.r.maxHp, S.lag.r / d.r.maxHp, S.phase2 ? 31 : 18, BAR_R);
+    var bare = !!(S.room && S.room.bare && S.room.bare());
+    if (!bare) R.UI.bar(g, 104, y + 4, 72, 7, S.hp.r / d.r.maxHp, S.lag.r / d.r.maxHp, S.phase2 ? 31 : 18, BAR_R);
     var ty = S.room && S.room.hud ? y + 16 : y + 13;
     R.Font.draw(g, S.txtP, 4, ty, 10);
-    R.Font.draw(g, S.txtR, 176, ty, 10, OPT_R);
+    if (!bare) R.Font.draw(g, S.txtR, 176, ty, 10, OPT_R);
     // duel pips
     var n = S.duelN;
     for (i = 1; i <= 7; i++) {
