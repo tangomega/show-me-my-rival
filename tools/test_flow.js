@@ -94,7 +94,7 @@ function mulberry(seed) {
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pal7.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
 const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/run.js', 'core/engine.js']);
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -477,7 +477,7 @@ function makePage(store, view, opt) {
 // Pure-module oracle (never touched by a page): used to predict what one beginTurn does to a saved duel.
 const oracle = (function () {
   const ctx = vm.createContext({});
-  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/run.js']) script(f).runInContext(ctx);
+  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/run.js']) script(f).runInContext(ctx);
   const R = vm.runInContext('RIVAL', ctx);
   return { R, json: vm.runInContext('(function (s) { return JSON.parse(s); })', ctx) };
 })();
@@ -777,7 +777,7 @@ function makeMonitor(store) {
           if (d.stance === 'none') ok(pk.tell === null, 'a stance was shown in a fight that shows none');
           else if (d.n === 7 && !pend.sealed.shown) {                // a string's hidden blow, or under the bell
             ok(pk.tell === null, 'a stance was shown that the law or the bell hides');
-            ok(!!d.altar.soul || d.altar.act === 4 || !!R.Press7.of(d) || !!R.Red7.of(d) || R.Altar.tolls(d) || !!(d.altar.str && !R.Altar.SHOWN[d.altar.law || d.altar.str.law][d.altar.str.i]), 'a stance is hidden and no rule hides it');
+            ok(!!d.altar.soul || d.altar.act === 4 || !!R.Press7.of(d) || !!R.Red7.of(d) || !!R.Knot7.of(d) || R.Altar.tolls(d) || !!(d.altar.str && !R.Altar.SHOWN[d.altar.law || d.altar.str.law][d.altar.str.i]), 'a stance is hidden and no rule hides it');
           } else ok(pk.tell === pend.sealed.tell, 'the stance shown is not the committed tell');
           if (d.n === 7 && d.altar.str) ok(d.altar.str.beats[d.altar.str.i].move === pend.sealed.move, 'the pending blow is not the blow of the string that was sealed whole');
           ok((pend.key ? R.MOVES : R.Combat.legal(d, 'r')).indexOf(pend.sealed.move) >= 0, 'the committed move is not legal');      // no blow is stolen from a held one
@@ -797,7 +797,7 @@ function makeMonitor(store) {
               mon.commit.reloaded = true;
             } else {
               const o = oracle.json(J(a.run.duel));
-              if (!(o.altar && (o.altar.press || o.altar.red))) oracle.R.Combat.beginTurn(o);      // a blow still held: the turn has not begun
+              if (!(o.altar && (o.altar.press || o.altar.red || o.altar.knot))) oracle.R.Combat.beginTurn(o);      // a blow still held: the turn has not begun
               ok(coreOf(d) === coreOf(o), () => 'reload between turns: turn start applied wrongly (expected ' + coreOf(o) + ' got ' + coreOf(d) + ')');
               mon.count.betweenTurnVerified++;
             }
@@ -1796,11 +1796,11 @@ function rngSitesTests() {
     lines.forEach((t, i) => { if (READ.test(t)) sites.push({ at: 'scenes/' + f + ':' + (i + 1), file: 'scenes/' + f, kind: COMMIT.test(t) ? 'commit' : COIN.test(t) ? 'coin' : null }); });
   }
   const list = sites.map(s => s.at + (s.kind ? ' (' + s.kind + ')' : '')).join(', ');
-  // The rooms of fights 1-6 (_trials.js) and the seventh fight (_altar.js, and _press7.js and _red7.js for a held blow) have their own turn, each with the same one commit
+  // The rooms of fights 1-6 (_trials.js) and the seventh fight (_altar.js, and _press7.js, _red7.js and _knot7.js for a held blow) have their own turn, each with the same one commit
   // site; the coin stays in duel.js.
   const at = (file, kind) => sites.filter(s => s.file === 'scenes/' + file && s.kind === kind).length;
-  const good = sites.length === 6 && at('_press7.js', 'commit') === 1 && at('_red7.js', 'commit') === 1 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1 && at('_altar.js', 'commit') === 1;
-  ok(good, 'src/scenes reads the gameplay rng outside the five allowed sites (commit dice in each turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
+  const good = sites.length === 7 && at('_knot7.js', 'commit') === 1 && at('_press7.js', 'commit') === 1 && at('_red7.js', 'commit') === 1 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1 && at('_altar.js', 'commit') === 1;
+  ok(good, 'src/scenes reads the gameplay rng outside the seven allowed sites (commit dice in each turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
   console.log('G.rng sites in src/scenes: ' + (list || 'none'));
   // the rest of src: G.rng / Game.rng is only written, by main.js (newRun and boot)
   const others = [], walk = dir => {
@@ -2120,7 +2120,7 @@ function parityTests() {
           return rr.apply(this, arguments);
         };
         // A blow held in the storm: every answer is asked of the brain, also the one that is let go under.
-        [R.Press7, R.Red7].forEach(H => ['play', 'out'].forEach(k => { const f = H[k]; H[k] = function (duel, pm) { if (cur) { cur.asked++; cur.presses.push(k === 'out' ? 'B' : pm); } return f.apply(this, arguments); }; }));
+        [R.Press7, R.Red7, R.Knot7].forEach(H => ['play', 'out'].forEach(k => { const f = H[k]; H[k] = function (duel, pm) { if (cur) { cur.asked++; cur.presses.push(k === 'out' ? 'B' : pm); } return f.apply(this, arguments); }; }));
         const ew = R.Forge.endWith;
         R.Forge.endWith = function (run, blow) { const r = ew.apply(this, arguments); if (r && cur) cur.blows.push(blow); return r; };
         const rp = R.Run.pick;

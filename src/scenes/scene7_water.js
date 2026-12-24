@@ -70,7 +70,7 @@
   // ---------------------------------------------------------------- Strike over Feint: the picture turns over, and the ones who stand are the ones in the water
   add({ id: 'water_over', cell: 'S', acts: '4', who: 'x', len: 8.5, tags: ['blow:S', 'body:mirror'], fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, m = 90, k0 = st.opts.k || 0, i, t, s = d, ga, gl;
-    function turn(on) { st.flipY = on; shore = want = st.rise = on ? -34 : 0; A.tint = L.tint = on ? R.Pal.R7.night[0] : 0; if (on) { ga = late(k, A, 0); gl = late(k, L, 0); ga.alpha = gl.alpha = 2.4; } else { shore = -20; home(k, k0); } }
+    function turn(on) { st.flipY = on; shore = want = st.rise = on ? -34 : 0; A.tint = L.tint = on ? (R.Pal.R7 ? R.Pal.R7.night[0] : 1) : 0; if (on) { ga = late(k, A, 0); gl = late(k, L, 0); ga.alpha = gl.alpha = 2.4; } else { shore = -20; home(k, k0); } }
     cam.hold = m; cam.fast = 4; cam.zf = 1.2;
     if (!c.brief) {
       yield* k.meet({ d: st.r.x > st.p.x ? 1 : -1 }, 0.24); k.tink(even(c), 16, 1.2); k.play(A, 'lock'); k.play(L, 'lock'); cam.zf = 1.6; yield 0.1;

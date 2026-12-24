@@ -426,6 +426,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
+      if (st.knot) st.knot.update(dt);
       step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); if (st.each) st.each(dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
@@ -535,7 +536,7 @@
       if (st.act !== 6) return;
       hand.x += (P.x - 4 - hand.x) * 0.12; hand.y += ((P.str > 0 ? -104 : -92) + Math.sin(st.clock * 1.4) * 2 - hand.y) * 0.25; q = shoulders(P); d = P.flip ? -1 : 1;
       strs[0][0] = P.x + d * q.x - 8; strs[1][0] = P.x + d * q.x - 2; strs[2][0] = P.x + d * q.x + 3; strs[3][0] = P.x + d * q.x + 9; strs[0][1] = strs[3][1] = P.y + q.y; strs[1][1] = P.y + q.y - 8; strs[2][1] = P.y + q.y - 12;
-      if (!P.hidden && !P.sink) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
+      if (!P.hidden && !P.sink && !(st.knot && st.knot.on())) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
     }
 
     // what is in the air, handed to R.Art.fx7 (src/art/fx7.js) in the seventh fight's own places
@@ -664,7 +665,7 @@
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         for (k = 0; k < holes.length; k++) { q = holes[k]; if (q.life > 0.12 || Math.floor(q.life * 40) & 1) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
         drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
-        if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
+        if (st.knot && st.knot.on()) st.knot.draw(wg, ox, fy); else { if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy); }      // knot7
         if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
@@ -2169,6 +2170,7 @@
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
+    if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
     st.setAct(1, {});
     return st;
   }
