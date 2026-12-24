@@ -13,13 +13,16 @@ const menu = `
 <style>#pv{position:fixed;inset:0;z-index:99;background:#0b0a12;color:#ece6d8;font:16px/1.4 ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;align-items:center;gap:10px;overflow:auto;padding:20px;text-align:center}
 #pv h1{font-size:22px;margin:0}#pv button{flex:none}#pv p{margin:0 0 8px;max-width:34ch;color:#a9a4b8}#pv button{font:inherit;width:min(320px,100%);min-height:52px;background:#1d1a2b;color:#ece6d8;border:2px solid #b98436;cursor:pointer}#pv button:focus-visible{outline:3px solid #fff}#pv small{color:#a9a4b8}</style>
 <div id="pv"><h1>Show me my rival</h1><p>Play the whole game, or jump straight to fight 7 with six endings already chosen.</p>
-<button data-e="">Whole game</button><button data-e="SSSSSS">Fight 7: ruthless</button><button data-e="SSSSSS" data-h="1">NEW: the hunt, first stretch</button><button data-e="GGGGGG">Fight 7: merciful</button><button data-e="FFFFFF">Fight 7: deceitful</button><button data-e="SGFSGF">Fight 7: mixed</button><button data-e="SGFSFF">The same mix, but fight 5 differs</button>
+<button data-e="">Whole game</button><button data-e="SSSSSS">Fight 7: ruthless</button><button data-e="SSSSSS" data-h="1">NEW: the hunt, first stretch</button><button data-c="enter">NEW: the champion's duel (merciful)</button><button data-e="GGGGGG">Fight 7: merciful</button><button data-e="FFFFFF">Fight 7: deceitful</button><button data-e="SGFSGF">Fight 7: mixed</button><button data-e="SGFSFF">The same mix, but fight 5 differs</button>
 <p>Or see only the finishing blows. Your first move wins the fight; then choose how to end it. Each past makes the same blow look different.</p>
 <button data-l="">Finish: your very first</button><button data-l="SSS">Finish: after 3 kills</button><button data-l="SSSSS">Finish: after 5 kills</button><button data-l="GGGGG">Finish: after sparing 5</button><button data-l="FFFFF">Finish: after 5 lies</button>
+<p>The champion's duel, one moment at a time.</p>
+<button data-c="fall_r">He falls: your choice</button><button data-c="fall_p">You fall</button><button data-c="kill_S">His last blow: Strike</button><button data-c="kill_G">His last blow: Guard</button><button data-c="kill_F">His last blow: Feint</button><button data-c="last">Your last blow: three endings</button>
 <small>A jump replaces the run you are in.</small></div>
 <script>['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach(function (t) { document.getElementById('pv').addEventListener(t, function (ev) { ev.stopPropagation(); }); });      // the game stops every touch, and a stopped touch is no click
 document.getElementById('pv').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'), R = RIVAL, G = R.Game, r, i, e, o; if (!b) return; e = b.dataset.e;
+  if (b.dataset.c) { document.getElementById('pv').remove(); if (R.Audio && R.Audio.init) R.Audio.init(); R.Duel7Scene.go(b.dataset.c); return; }
   if (b.dataset.l !== undefined) { last(b.dataset.l); return; }
   document.getElementById('pv').remove(); if (R.Audio && R.Audio.init) R.Audio.init(); if (!e) return; if (b.dataset.h) R.Hunt7.again = function () { jump(e, true); }; jump(e, !!b.dataset.h);
 });
