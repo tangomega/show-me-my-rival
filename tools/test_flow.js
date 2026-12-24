@@ -1552,6 +1552,9 @@ function randomTests() {
       } else if (pk && (pk.finish || (pk.input && pk.choosing))) {      // the finishing blow, or how a movement ends
         const b = findBtn(page, MOVE_LABEL['SGF'[G.run.duelN % 3]]);
         if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
+      } else if (pk && pk.input && G.run.duel && G.run.duel.altar && G.run.duel.altar.pick) {      // a question with two answers: the lower one
+        const b = findBtn(page, 'STRIKE');
+        if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && pk.input && pk.order && pk.order.length) {      // the bell: the rest of the three
         const want = ['S', 'G', 'F'].filter(m => pk.order.indexOf(m) < 0)[0], b = want && findBtn(page, MOVE_LABEL[want]);
         if (b) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }

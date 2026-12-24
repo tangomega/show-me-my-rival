@@ -123,7 +123,7 @@
         if (soul.kind() === 'F' && x >= S.duel.p.hp) o.dead = true;
         if (left) { x = [BEATS_BY[m], m].reduce(function (v, q) { return left.indexOf(q) < 0 ? v : Math.max(v, sim(m, q).p); }, 0); o.risk = '\u2665-?'; o.big = false; o.dead = x >= S.duel.p.hp; if (o.tag === 'KILLS YOU' || o.skull) { o.tag = null; o.skull = false; } }      // it may let you live, once. Nobody has told you
         if (R.Lesson7.waits(S.duel, shown && !shown.two && shown.tell || null) === m && w) { o.tag = 'COUNTERED'; o.col = 9; o.skull = o.hot = false; o.c = 8; }
-        if (reciting && w && S.duel.altar.places && !reciting.back) { x = BEATS[m]; if (x !== 'S') { o.tag = x === 'G' ? 'HEAL ' + A.TUNE.BACK_G : 'BAR +' + A.TUNE.BACK_F; o.col = x === 'G' ? 28 : 21; } }      // what beating that ending gives you, and so nothing about which it is
+        if (reciting && w && S.duel.altar.places && !a.now && !reciting.back) { x = BEATS[m]; if (x !== 'S') { o.tag = x === 'G' ? 'HEAL ' + A.TUNE.BACK_G : 'BAR +' + A.TUNE.BACK_F; o.col = x === 'G' ? 28 : 21; } }      // what beating that ending gives you, and so nothing about which it is
         if (!reciting && w && !o.tag && w.shaken !== undefined) { o.tag = S.duel.r.hp - w.r === 1 ? 'LEAVES 1' : 'BAR FULL'; o.col = 23; }
         x = A.left(S.duel, 12);
         if (!o.tag && !soul.kind() && !reciting && S.slip && S.slip.k && c && c.p && !o.dead) { o.tag = 'TIE \u2665-' + (c.p); o.col = 19; }      // the price of the safe answer, where it is paid
