@@ -15,7 +15,7 @@
     deceitful: { name: "THE DECEITFUL",
       rule: "\"I will lie to you exactly once.\" And that is true.",
       law: "You made truth worthless. Now you hear it and cannot use it.",
-      out: null,
+      out: {"S":["The Walk Back","One cut, and nothing seems to have happened. He offers you his arm, and you walk back together, past the lamps, to the table. Six are already sitting there, and there are seven chairs."],"G":["Held","He catches everything you throw at him and folds it up like cloth. Then he folds you up. He holds you, the two of you begin to turn, and only one comes out."],"F":["The Hand","You have won. He kneels before you with his hand out. Then the picture turns over, and you get your own ending done to you, six times. The seventh time there is no floor."]},
       end: {"S":["The first honest thing","No trick, no hand, one plain cut. It is the only true thing you did in seven fights. Under the painted face is yours."],"G":["Nobody believes you","You mean it this time. He smiles, waits for the blade, and goes on waiting. You leave. He never lowers his guard."],"F":["Two open hands","You hold out your hand. So does he. Both of you are hiding the other one. The picture cuts before we know who walks out."]} },
     just: { name: "THE JUST",
       rule: "Cut him with a blow, and his same blow takes 4 more from you. Let him up, and all his cuts are wiped.",
@@ -33,9 +33,9 @@
       out: {"S":["It Was Quick","He cuts the cord at once. Then he spends the night trying to catch the end of it. You watch from under the ice."],"G":["One Step from the Shore","He carries you all the way across, stops one step before the shore, looks at his hand, and carries you back."],"F":["He Let You Go","He sets you on your feet and lets you walk toward the morning, as far as the cord goes."]},
       end: {"S":["Nobody owes anybody","You cut him openly, with him watching. You walk home alone."],"G":["You meant it","You hold out your hand and mean it. He answers with one more blind hand of yours. It only surely works if no closed one is left."],"F":["The next one looks at your hand","He believes you. Then you let go. The next stranger you meet steps back from your hand."]} },
     hollow: { name: "THE HOLLOW",
-      rule: "A blow you throw is gone until all three are thrown. The last one left hits hardest. The same goes for him.",
-      law: "One was killed, one was spared, one was lied to. All of them are in there.",
-      out: {"S":["Each in His Turn","They come out one after another, in the order you met them, and each does to you what you did to him."],"G":["Room for One More","Nobody hits you. The coat walks over you, closes, and walks on. Now there are seven in it."],"F":["Nobody Was in It","He helps you up and into the coat. Then your three blows walk out of it, one by one, and it falls down empty."]},
-      end: {"S":["Only the blade was left","You gave the other two away. One cut, straight through the coat."],"G":["Two walk home","You hold the coat open. The ones you spared go home. The others have nowhere to go."],"F":["Somebody must wear it","You step inside and close it. In your next run the first Rival meets a coat."]} }
+      rule: "A blow you throw is gone until all of yours are thrown. The same goes for him. The last one left hits for 4 more.",
+      law: "You kept every option open for six fights. In the seventh, they run out.",
+      out: {"S":["Each in His Turn","The six come out in the order you met them, and do to you what you did to them. The ones you spared do nothing. The coat closes, empty."],"G":["Room for One More","Nobody hits you. The coat closes around you and walks away, with seven inside."],"F":["Nobody Was in It","He helps you into the coat. Your own Strike, Guard and Feint walk out of you, and the coat sinks to a heap."]},
+      end: {"S":["Only the blade was left","You had to give up two blows for good, and you kept Strike. You cut the coat through."],"G":["The way out","You had to give up two blows for good, and you kept Guard. You hold the coat open, and only the ones you spared walk home."],"F":["Somebody must wear it","You had to give up two blows for good, and you kept Feint. You step inside and it closes. The first Rival of your next run meets a coat."]} }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

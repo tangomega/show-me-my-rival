@@ -33,7 +33,7 @@
   }
   // the first exchange wins it: only to see how a fight is ended
   D.lastBlow = function (past, room) {
-    var r = D.run('', null, 1, { room: room || 'nave' }), Cb = R.Combat, real = D.resolve || (D.resolve = Cb.resolve); r.scars = past.split('').map(function (b, i) { return { n: i + 2, blow: b, room: 'nave', way: null }; }); r.duel.r.hp = 1;
+    var r = D.run(past, null, past.length + 1, { room: room || 'nave' }), Cb = R.Combat, real = D.resolve || (D.resolve = Cb.resolve); r.duel.r.hp = 1;
     Cb.resolve = function (d, p, q, x) {
       if (d !== r.duel) return real(d, p, q, x);
       d.r.hp = 1; d.r.status.fortify = 0; var o = real(d, p, { S: 'F', G: 'S', F: 'G' }[p], Object.assign({ unchecked: true }, x)); if (d.over && d.trial) d.trial.way = R.Trials.byId[d.trial.id].ways[1]; return o;
