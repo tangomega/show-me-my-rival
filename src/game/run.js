@@ -724,6 +724,7 @@
     if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
     R.Forge.note(run, result, sealed);
     if (sealed && d) sig.slip = R.Forge.noteSlip(run, d, result.turn, sealed);
+    if (sealed && d && d.n === 7 && d.altar && !d.altar.soul && sealed.shown !== false && sealed.tell) d.altar.hid = sealed.honest === false && !sig.slip;      // a lie without its sign: the next one has it
     if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 
     if (result.clash) s.clashes++;

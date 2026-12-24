@@ -236,6 +236,10 @@
       if (st.res) st.res.held = true;
       return true;
     }
+    if (side === 'r' && altarOf(d) && d.altar.soul === 'G' && !d.altar.back && d.altar.word && st.res && st.res.pm === d.altar.word) {      // your word stops short of its life, once a night
+      f.hp = 1; d.altar.back = true; st.ev.push({ t: 'held_back', side: side });
+      return true;
+    }
     var x = new X(st, side, my, their);
     x.lost = true;
     runHooks('onLethal', f, x);
