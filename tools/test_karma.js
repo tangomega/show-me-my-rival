@@ -70,7 +70,7 @@ for (let n = 0; n < 240; n++) {
 { // the last part: half his health gone and the returned rule seen, every place comes back, one an exchange; nothing but a landed blow ends it, and not before all are there
   const all = [2, 3, 5, 6, 7, 11, 12]; let ended = 0;
   for (let n = 0; n < 160; n++) {
-    const rng = R.RNG.create(4000 + n), run = at7(['SGFSGF', 'GGGSGF', 'SSSGSS', 'FFGFFS'][n % 4], 6, n + 1), br = R.Brain.create({}); let d = run.duel, seen = 0, due = null;
+    const rng = R.RNG.create(4000 + n), run = at7(['SGFSGF', 'GGGSGF', 'SSSGSS', 'FFGFFS'][n % 4], 6, n + 1), br = R.Brain.create({}); let d = run.duel, seen = 0, due = null, caught = 0;
     d.p.hp = d.p.maxHp = 300;
     for (let t = 0; t < 200 && !d.over; t++) {
       d = run.duel = JSON.parse(J(d)); ok(A.sane(d.altar), 'a reload is fine'); const ev = C.beginTurn(d), x = A.all(d);
@@ -79,8 +79,8 @@ for (let n = 0; n < 240; n++) {
       if (x) { eq(x.due, due, 'one more every turn'); ok(!d.altar.str && !d.altar.bet && !A.tolls(d) && !A.known(d).n && A.habitMove(d) === null && A.five(d.altar) === null, 'the other rules rest'); }
       const s = seal(d, br, rng), lp = C.legal(d, 'p'), pm = rng.next() < 0.5 && lp.indexOf(ANSWER[s.move]) >= 0 ? ANSWER[s.move] : rng.pick(lp), hp = d.r.hp, f = A.forecast(d, null, pm, s.move), res = C.resolve(d, pm, s.move);
       eq(f.over, d.over, 'the buttons know');
-      if (!x) ok(hp * 3 <= d.r.maxHp + 2 ? hp - d.r.hp <= 3 : d.r.hp * 3 >= d.r.maxHp - 6, 'hardly under a third before ' + J([hp, d.r.hp, d.r.maxHp])); if (x && due) { ok(d.r.hp >= 1 && !d.over, 'not before all are there'); due--; }
-      if (d.over) { ended++; ok(d.over === 'p' && res.winner === 'p' && !res.finish && x && !x.due && hp > 0, 'only a blow you landed ends it ' + J([d.over, res.winner, res.finish])); }
+      if (!x) ok(hp * 3 <= d.r.maxHp + 2 ? hp - d.r.hp <= 3 : d.r.hp * 3 >= d.r.maxHp - 6, 'hardly under a third before ' + J([hp, d.r.hp, d.r.maxHp])); if (x && due) { ok(!d.over || caught, 'not before all are there, unless he was caught once'); due--; } if (x && res.events.some(e => e.t === 'brink')) { ok(!caught && d.r.hp === 1, 'once'); caught = 1; }
+      if (d.over) { ended++; ok(d.over === 'p' && res.winner === 'p' && !res.finish && x && (!x.due || caught) && hp > 0, 'only a blow you landed ends it ' + J([d.over, res.winner, res.finish])); }
     }
     ok(d.over, 'it ends');
   }

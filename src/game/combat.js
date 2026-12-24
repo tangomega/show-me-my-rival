@@ -236,6 +236,7 @@
       f.hp = 1;
       st.ev.push({ t: 'hold_poise', side: side });
       if (st.res) st.res.held = true;
+      R.Altar.caught(d, st.ev);
       return true;
     }
     if (side === 'r' && altarOf(d) && d.altar.soul === 'G' && !d.altar.back && d.altar.word && st.res && st.res.pm === d.altar.word) {      // your word stops short of its life, once a night
@@ -523,7 +524,7 @@
       xl.raw = dmg;
       if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
 
-      if (!whole && L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
+      if (!whole && L.status.fortify > 0 && dmg > 0 && !(al && al.ink)) {                  // loser's fortify: consumed by this hit
         var red = Math.min(L.status.fortify, dmg);
         dmg -= red;
         ev.push({ t: 'status', side: l, id: 'fortify', n: 0, op: 'consume', spent: red });
@@ -533,7 +534,8 @@
       dmg = Math.round(dmg);
       if (!(dmg > 0)) dmg = 0;
       if (w === 'p' && trialOf(duel) && dmg < 1) dmg = 1;
-      if (al && R.Altar.resists(duel, w, pm, res)) {               // the wheel: he has died of this blow before
+      if (al && al.ink) dmg = R.Weigh7.hits(duel, w, pm, rm, res) + T;       // the Page: nothing you or he own counts on paper, only the strokes and what the whole place adds
+      if (al && !al.ink && R.Altar.resists(duel, w, pm, res)) {               // the wheel: he has died of this blow before
         dmg = dmg > 0 ? Math.max(1, Math.floor(dmg / 2)) : 0;
         res.resisted = true;
         ev.push({ t: 'resist', move: pm });
@@ -553,7 +555,7 @@
       }
 
       if (al && l === 'r' && !res.paper) {
-        i = dmg; dmg = R.Altar.gated(duel, dmg); if (dmg < i) res.gated = true;
+        i = dmg; dmg = R.Altar.lands(duel, dmg, ev); if (dmg < i) res.gated = true;
         if (dmg < i && res.blade === 'p') { al.blades.p[pm]++; res.blade = null; for (i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'cuts_along') ev.splice(i, 1); }      // it would have cut nothing: you keep it
       }
       if (sixOf(duel)) {

@@ -111,7 +111,7 @@
           if (!o.tag && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
         }
         else if (w && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; o.full = !!w.poise; }
-        else if (w && w.held && !soul.kind()) { if (!reciting && (S.duel.altar.all || S.duel.r.hp - w.r === 1)) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'IT STANDS'; o.col = 9; } }      // it keeps its feet: said before, not after
+        else if (w && w.held && !soul.kind()) { if (!reciting && (S.duel.altar.all || S.duel.r.hp - w.r === 1)) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'BAR HOLDS'; o.col = 9; } }      // it keeps its feet: said before, not after
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = S.form.last ? 'TIE ENDS IT' : 'TIE WINS'; o.col = 23; o.hot = true; }      // the foot says CLASH
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
@@ -476,7 +476,7 @@
       if ((e = has(ev, 'pot'))) { word(!e.n ? e.side === 'p' ? 'NOTHING TO HEAL' : 'IT HAD NOTHING TO HEAL' : (e.side === 'p' ? 'YOU GET ' : 'IT GETS ') + e.n + ' HEALTH', e.side === 'p' ? 21 : 19, true); sfx(e.side === 'p' ? 'bet_win' : 'bet_lose'); K.syncHp(); st.kit.ring((e.side === 'p' ? P : V).x, -30, 50, 1, 0.35, 21, 4); yield 0.3; }
       if (res.shaken !== undefined && !res.over) { word(R.Text.forge.shaken(res.shaken), 23, true); E.buzz([40, 40, 90]); yield* st.quick(st.stagger('r')); }
       if (!res.over && (e = has(ev, 'come'))) yield* arrives(e.id);
-      if (has(ev, 'hold_poise')) word(ui(has(ev, 'hold_poise').clash ? 'hold_clash' : 'hold_poise'), 9);
+      if (has(ev, 'brink') && !S.duel.over) { word(ui('brink'), 23, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 23, 4); E.buzz([20, 30, 60]); } else if (has(ev, 'hold_poise') && has(ev, 'hold_poise').clash) word(ui('hold_clash'), 9);
       if (has(ev, 'habit') && !res.over && !res.stagger) sfx('mind');      // the gold line says it when it counts
       if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
       if (!res.over && !res.stagger && has(ev, 'lesson_less')) { word(ui('lesson_less'), 10); sfx('tick_low'); }
@@ -776,7 +776,7 @@
       }
     }
     function strips(g) {
-      var stop = S.input && !reciting && MOVES.some(function (m) { return odds[m] && odds[m].gated; }) ? 'IT KEEPS ' + Math.ceil(S.duel.r.maxHp / 3) + ' HEALTH FOR NOW' : null;      // why the numbers on the buttons are so small
+      var stop = S.input && !reciting && MOVES.some(function (m) { return odds[m] && odds[m].gated; }) ? 'IT CATCHES ITSELF ONCE' : null;      // why the numbers on the buttons are so small
       var q, y = L.arenaY - Math.round((1 - stripT) * 22), i, j, x, m, n, a = S.duel.altar, to = S.press && S.legal[S.press] && wheel ? (wheel.next[S.press] - wheel.i + 6) % 6 : -1;
       if (wheel) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 14);

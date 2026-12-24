@@ -371,7 +371,7 @@
     if (lies) def = merged(def, { honesty: num(def.honesty, base.honesty) - lies });
     if (!so && R.Karma.recital(run.scars)) {     // six endings, not all of a kind: he has had six fights to get ready, too
       var MT = R.Karma.TUNE, sk = id === 4 ? 6 : k;
-      if (id !== 8) def = merged(def, { hp: Math.round(num(def.hp, base.rivalHp) * MT.MIX_HP[sk] * (id === 7 ? MT.MIX_7 : 1)), maxR: num(def.maxR, 0) + MT.MIX_R[sk] });
+      if (id !== 8) def = merged(def, { hp: Math.round(num(def.hp, base.rivalHp) * MT.MIX_HP[sk] * (MT.MIX_AT[id] || 1)), maxR: num(def.maxR, 0) + MT.MIX_R[sk] });
       def = merged(def, { hard: MT.MIX_HIT[sk] });
     }
     if (so && R.Karma.TUNE.SOUL_R[so]) def = merged(def, { maxR: num(def.maxR, 0) + R.Karma.TUNE.SOUL_R[so] });

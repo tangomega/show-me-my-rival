@@ -20,7 +20,7 @@
       return {
         count: function (a, b) { said = { a: a, b: b, t: 1.5 }; val = 0; E.buzz(12); },
         hit: function (j, of) { if (j < of - 1 || !last) take(H.TUNE.HIT); },
-        stays: function () { if (q.both) { val = 0; ['r', 'p'].forEach(function (s) { if (!q.both[s]) return; K.hurt(s, Math.min(q.both[s], S.hp[s])); A.num(s, '-' + q.both[s], 19, true); }); E.buzz([30, 40, 80]); A.word('EVEN: HALF OF IT FOR EACH', 23); return; } val = none ? 0 : Math.min(H.TUNE.MOST, q.carry + H.TUNE.HIT); pop = 0.4; A.word(none ? 'EVEN: IT GOES BACK UP' : 'EVEN: THE NEXT TAKES ' + val, 23); },
+        stays: function () { if (q.both) { val = 0; ['r', 'p'].forEach(function (s) { if (!q.both[s]) return; K.hurt(s, Math.min(q.both[s], S.hp[s])); A.num(s, '-' + q.both[s], 19, true); }); E.buzz([30, 40, 80]); A.word('EVEN: HALF OF IT FOR EACH', 23); return; } val = none ? 0 : H.of(d()) ? H.odds(d()).hit : q.carry; pop = 0.4; A.word(none ? 'EVEN: IT GOES BACK UP' : 'EVEN: THE NEXT TAKES ' + val, 23); },
         fall: function () { var i; take(left); for (i = 0; i < q.events.length; i++) if (q.events[i].t === 'saved') A.num(q.events[i].side || w, 'NOT YET', 23, false, 16); },
         dead: last ? d().over : null, kneel: true
       };
@@ -88,7 +88,7 @@
       o = ask_.o; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
       n = S.press && AMT[S.press] && o.can.indexOf(S.press) >= 0 ? AMT[S.press] : 0;
       breath(g, L.bandY + 5, 'YOU HAVE', o.p, H.TUNE.FULL, 28, n); breath(g, L.bandY + 16, 'IT HAS', o.r, H.TUNE.FULL, 19, 0);
-      R.Font.draw(g, o.can.length < 3 ? 'KEEP 1 BREATH FOR EACH PUSH LEFT' : 'PUSH ' + (o.n + 1) + ' OF ' + (o.of - 1) + '. KEEP SOME FOR THE END', 90, L.btnY - 16, 9, C2);
+      R.Font.draw(g, o.can.length < 3 ? 'KEEP 1 BREATH FOR EACH PUSH LEFT' : o.big === o.n ? 'THIS PUSH COUNTS DOUBLE' : o.big > o.n ? 'THE NEXT PUSH COUNTS DOUBLE' : 'KEEP SOME FOR THE LAST PUSH', 90, L.btnY - 16, 9, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; c = can ? 21 : 5;
         g.fillStyle = hex(c); g.fillRect(x, y, 56, L.btnH); g.fillStyle = hex(3); g.fillRect(x + 1, y + 1, 54, L.btnH - 2); g.fillStyle = hex(1); g.fillRect(x + 2, y + 2, 52, 1);
