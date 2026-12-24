@@ -45,7 +45,7 @@
       var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act(), e, no6;
       soul.read(); e = habit && habit.id; wheel = A.wheel(d); if (!a.six) sixv = null; know = A.known(d); habit = know.habit; if (habit && habit.id !== e) habitT = 0.6; bet = a.bet ? A.betOn(d) : null;
       if (wheel && i >= 0 && i !== wheel.i) { i = (wheel.i - i + 6) % 6; roll = (i > 3 ? i - 6 : i) * 11; }
-      st.opts.held = a.stolen; sixv = A.six(d);
+      if (!st.busy) { st.opts.tilt = a.tilt || 0; st.opts.ink = a.ink || null; } st.opts.held = a.stolen; sixv = A.six(d);
       bars.p = a.poise.p / a.max.p; bars.r = a.poise.r / a.max.r;
       if (AU && AU.stake && a.bet) AU.stake(a.bet.stake);
       i = A.left(d); st.left = A.lefts(d).map(function (i) { return { id: i.id, n: i.n, side: i.side, row: i.row, move: i.id === 7 ? d.p.moves[d.p.moves.length - 2] || null : null }; }); if (a.all) i = A.rings(d) && A.left(d, 5) || (e = A.left(d, 6)) && e.row > 0 && e || A.left(d, 5) || i; leftSay(d, i); all = A.all(d);
@@ -54,6 +54,7 @@
       if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
       else if (reciting) { law = R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
+      else if (R.Rule7 && R.Rule7.law(a)) { law = R.Rule7.law(a).text; lawC = R.Rule7.law(a).c; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'BELL NEXT, UNLESS YOU TIE' : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
@@ -423,7 +424,7 @@
       mem = R.Scenes7.stateOf(run); earned = !!(res.burned || res.unlearned || res.doubled || res.heavy || res.habit || fin);
       if (!earned && mem.since < 3) { mem.since++; return null; }
       cell = res.clash ? res.pm + res.pm : res.winner === 'p' ? res.pm : res.rm; side = res.clash ? 'x' : res.winner;
-      if (!R.Scenes7.all().some(function (q) { return q.cell === cell && q.acts.indexOf('' + a.act) >= 0 && (q.who === 'x' || q.who === side) && mem.used.indexOf(q.id) < 0; })) { mem.since++; return null; }      // each comes once a fight
+      if (!R.Scenes7.all().some(function (q) { return q.cell === cell && q.acts.indexOf(R.Scenes7.actKey(a.act)) >= 0 && (q.who === 'x' || q.who === side) && mem.used.indexOf(q.id) < 0; })) { mem.since++; return null; }      // each comes once a fight
       return R.Scenes7.pick(run, G.meta, { act: a.act, cell: cell, side: side, pose: 'open', earned: earned, end: !!fin, rng: G.crng });
     }
     function* present(res, was, sealed) {
@@ -438,7 +439,8 @@
       var own = res.six ? six.options(res) : {};
       var sc = scene(res, was, fin), ex = {      // press7
         pm: res.pm, rm: res.rm, beat: was.beat, last: !own.next && (was.beat === null || was.beat === 2), next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : own.next || null, force: own.force,
-        heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && act() === 4 || res.over === 'r', hit: hitter(res, was)
+        heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && act() === 4 || res.over === 'r', hit: hitter(res, was),
+        fell: function (e) { num(e.who, '-' + e.dmg, 23, true); word(e.who === 'p' ? 'YOU FALL' : 'IT FALLS', e.who === 'p' ? 19 : 21, true); E.buzz([40, 30, 90]); K.syncHp(); }
       };
       if (sc) { S.bub = null; ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }      // the long way is for what you win, or share
       if (sc && !ex.brief || ex.fatal && !S.duel.altar.press && !S.duel.altar.knot && !S.duel.altar.echo) wideTo = 1;
@@ -806,6 +808,7 @@
         if (a.toll !== null && !reciting) for (i = 0; i < A.TUNE.TOLL; i++) { g.fillStyle = hex(i < A.TUNE.TOLL - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
         y += 10;
       }
+      if (R.Rule7 && !(card && card.id.indexOf('law_') === 0)) y = R.Rule7.row(g, y, a, MINI);
       if (m) {                                 // white: the one thing it kept of you. The dots: how often it has to be beaten another way
         g.fillStyle = hex(10); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, ui('lesson_waits', { move: WORD[m] }), 84, y + 1, 1, C2);
@@ -913,7 +916,7 @@
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m];
         if (torn === m) hole(g, x, y, m);
-        else if (S.input && S.legal[m] && !soul.asking() && (o = odds[m])) { readout(g, x, y, o, a.burn === m, S.press === m); blades(g, x, y + (S.press === m ? 1 : 0), m); }
+        else if (S.input && S.legal[m] && !soul.asking() && (o = odds[m])) { readout(g, x, y, o, a.burn === m, S.press === m); blades(g, x, y + (S.press === m ? 1 : 0), m); if (R.Rule7) R.Rule7.button(g, x, y + (S.press === m ? 1 : 0), m, a); }
       }
       if (fly) {
         t = Math.min(1, fly.t / fly.dur); if (fly.back) t = 1 - t; t = t * t; x = BX[fly.m] + (at(V) - 28 - BX[fly.m]) * t; h = y + (st.headY(V) - 10 - y) * t - Math.sin(t * Math.PI) * 26;
