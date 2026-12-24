@@ -14,6 +14,7 @@
 // there are chairs on it, the right way up, and with every step one more is taken (audience). When he bows for long, the one below comes a step nearer (NEAR).
 //
 // The floor needs 60 units under the feet to show him whole: st.rise = -34. With less, the two in it are drawn foreshortened.
+// This file is the first of its four places; the hall upside down, the doors and the room that is only in the floor are in place7_10b.js.
 (function (R) {
   'use strict';
   var M = Math, Z = R.Art.paint7, Q = R.Pal.R7, cl = Z.cl, half = Z.half, hex = R.Pal.hex;
@@ -121,7 +122,7 @@
     var a = A.V, r = A.r, w = knows(o), q, clap; note(r, now); if (r.who && r.who !== 'k10' && r.who !== a.who) return;
     if (w === 2) { lie(a, 'truth10'); a.flip = r.flip; a.hidden = false; a.wrong = 0; }
     else if (a.clip === 'truth10' || a.clip === 'back10' && now >= A.since && now - A.since < 0.14) { if (a.clip === 'truth10') A.since = now; lie(a, 'back10'); a.flip = r.flip; }      // he closes his eyes and lowers it before he goes on
-    else { q = w || A.wrong || (clap = r.clip === 'clap10') ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w) a.t += LATE * 1000 * (r.rate || 0); else if (clap) a.t = M.max(0, a.t - 120); }      // found: the floor is ahead of him by as much as it was behind. Unfound it applauds with him, a beat off, and never with the sword of half a second ago in its hand: that is so whether he lies or not
+    else { q = w || A.first || A.wrong || (clap = r.clip === 'clap10') ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w || A.first && q === r) a.t += LATE * 1000 * (r.rate || 0); else if (clap) a.t = M.max(0, a.t - 120); }      // found: the floor is ahead of him by as much as it was behind. Unfound it applauds with him, a beat off, and never with the sword of half a second ago in its hand: that is so whether he lies or not
     if (r.clip !== 'host10') A.bows = now; a.near = now - A.bows > NEAR && !r.hidden ? A.p.x < r.x ? -13 : 13 : 0;      // one step, all at once
     if (w === 1) map = null;                                                  // and he has his own colours down there, he alone: it is told at a glance
     if (R.Art.anim(a.who, a.clip)) show(g, a, r, w === 2 || a.clip === 'back10' ? M.floor(now * 15) / 15 : now, cx, map);
@@ -149,6 +150,12 @@
     A.still = t === A.t ? A.still + 1 : 0; A.t = t;
     if (A.looks - A.seen > 1 || A.still > 2 || now - A.at > 0.3 || now < A.at || n < A.n) { A.n = n; A.wrong = (o.blows || 0) % 3; }      // the picture was away, or the whole world stood still in a heavy blow
     A.seen = A.looks; A.at = now; n = A.n;
+    i = R.Art.step7(o); if (i && R.Art.more10) {
+      s = R.Lens7 && R.Lens7.state && R.Lens7.state().sw || 180; s = (bot - fy) * M.min(1, s / 180); s = s >= 54 ? 1 : s >= 41 ? 0.75 : 0.5;
+      R.Art.more10(g, i, { A: A, cx: cx, fy: fy, hz: hz, bot: bot, now: now, n: (o.blows || 0) % 5, k: k, sway: sway(now) }); A.first = i === 2;
+      g.save(); g.beginPath(); g.rect(0, fy + 1, 180, bot); g.clip(); g.translate(0, fy + 1); g.scale(1, -s); you(g, now, cx, o, i === 2 ? A.me : null); host(g, now, cx, o, i === 2 ? A.map : null); g.restore(); return;
+    }
+    A.first = false; if (o.karma) n = M.min(n, 1);
     up = n === 5 ? A.room[4] : A.day; down = n === 5 ? A.day : A.room[n]; g.imageSmoothingEnabled = false;
     x = half(up.ox / 2 - cx * PX); g.fillStyle = hex[n === 5 ? NIGHT.hi : DAY.hi]; g.fillRect(0, 0, 180, hz); g.drawImage(up.cv, x, hz + TOP, up.w / 2, up.h / 2);
     if (hz > -TOP) { i = A.top[n === 5 ? 1 : 0]; g.drawImage(i.cv, x, hz + UP, i.w / 2, i.h / 2); if (A.scene[n]) g.drawImage(A.scene[n], half(90 - cx * PX) - 32, hz + OM + 1); }
@@ -166,7 +173,8 @@
   var LINE = [[-76, 5, 30], [160, 5, 34], [168, 21, 22]];         // the polish: a few long lights that lie on it
   function front() {}
 
-  R.Art.PLACE7[10] = { pals: [PAL], build: build, back: back, front: front, steps: steps };
+  R.Art.kit10 = { box: box, two: two, arch: arch, lettered: lettered, scenes: scenes, SCENE: SCENE, audience: audience, DAY: DAY, NIGHT: NIGHT, HZ: HZ, TOP: TOP, PX: PX, YOU: YOU, HE: HE };
+  R.Art.PLACE7[10] = { pals: [PAL], build: build, back: back, front: front, steps: steps.concat(function* () { if (R.Art.build10) yield* R.Art.build10(); }) };
   R.Art.LOOK7[10] = function (q, t, cx, fy, o, st) {
     if (A) { A.looks++; if (st && st.p) A.st = st; }
     q.pal = PAL; q.amb = [1.18, 1.18, 1.18]; q.body = [1.12, 1.12, 1.12]; q.sky = [0.1, 0.1, 0.1]; q.ray = null; q.fog = 0; q.con = 1; q.sat = 1;

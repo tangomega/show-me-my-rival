@@ -85,6 +85,7 @@
     for (y = Y0; y <= Y1; y++) U.fill(0, y * W + X0, y * W + X1 + 1);
     return true;
   }
+  var SPAN = [0, 0];
   function hs(a, b, y, c) {                  // a row, b not included
     var o, w;
     if (WS && (w = WS.get(c)) !== undefined) { c = w; if (c === INV) { cutIn(a, b, y); return; } }
@@ -94,6 +95,7 @@
   }
   function cutIn(a, b, y) {                  // the row is ink where the paper is and white where the sun is
     var q = R.Art.sun8, u, w, x, z = C.sc, l, r; if (!q) { hs(a, b, y, INK); return; }
+    if (q.span) { q.span((y + 0.5 - Y(0)) / z, SPAN); l = M.max(a, M.min(b, M.round(X(SPAN[0])))); r = M.max(l, M.min(b, M.round(X(SPAN[1])))); hs(a, l, y, q.inv ? WHITE : INK); hs(l, r, y, q.inv ? INK : WHITE); hs(r, b, y, q.inv ? WHITE : INK); return; }      // place7_8b.js: the dark of this row, from .. to
     u = y + 0.5 - Y(q.y); w = q.r * z; w = u * u < w * w && y < Y(q.hz) ? M.sqrt(w * w - u * u) : 0; if (!w) { hs(a, b, y, INK); return; }
     x = X(q.x); l = M.max(a, M.min(b, M.round(x - w))); r = M.max(l, M.min(b, M.round(x + w))); hs(a, l, y, INK); hs(l, r, y, WHITE); hs(r, b, y, INK);
   }
