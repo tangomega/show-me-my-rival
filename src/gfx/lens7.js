@@ -223,8 +223,8 @@
       if (q.flat < 1) { gl.useProgram(P.mask.p); gl.uniform1i(P.mask.u.A, 1); gl.uniform2f(P.mask.u.d, 1.5 / W, 1.5 / Hh); pass(T.G); }
       if (q.drag > 0 && toneAt !== (k = Math.floor(q.t * 13))) { toneAt = k; gl.useProgram(P.tone.p); gl.uniform1i(P.tone.u.B, 0); gl.uniform1f(P.tone.u.fy, q.fogY / Hh); pass(T.Y); }
     }
-    bind(4, T.O); if (over.on) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, Hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, over.bytes);
-    k = cube(q.pal); bind(3, T.G.t); bind(5, k); bind(6, T.Y.t); gl.useProgram(P.main.p); u = P.main.u;
+    k = cube(q.pal); bind(4, T.O); if (over.on) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, Hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, over.bytes);
+    bind(3, T.G.t); bind(5, k); bind(6, T.Y.t); gl.useProgram(P.main.p); u = P.main.u;
     gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u.G, 3); gl.uniform1i(u.O, 4); gl.uniform1i(u.C, 5); gl.uniform1i(u.Y, 6);
     gl.uniform4f(u.view, V.sx, V.sy, V.sw / w, q.haze < 0 ? -1 : 1); gl.uniform3f(u.size, w, h, over.on ? 1 : 0); gl.uniform1f(u.view2, Hh * D); gl.uniform1f(u.roll, V.roll * 2 * GRID); gl.uniform1f(u.flip, V.flip ? 1 : 0); gl.uniform1f(u.otop, over.top || over.cover ? 1 : 0);
     gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, Math.round(q.dim * 3) / 3); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.haze, Math.abs(q.haze)); gl.uniform1f(u.hazeY, q.hazeY);
