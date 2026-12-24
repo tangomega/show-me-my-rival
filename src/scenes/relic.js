@@ -81,6 +81,7 @@
     update: function (dt) {
       if (!S) return;
       S.clock += dt;
+      if (R.Art.room6idle && G.run) R.Art.room6idle(R.Forge.roomAt(G.run, 1));      // the first room is painted meanwhile
       S.fx.update(dt);
     },
     draw: function (g) {
