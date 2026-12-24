@@ -58,10 +58,12 @@ function choose(d, tell, p, rng, noisy) {
 }
 // The merciful route: a word first, then keep it, unless it would kill one of you.
 function word(d, rng, first) {
+  if (d.altar.guess) return rng.pick(C.legal(d, 'p'));      // which stance hardly matters: what you do with it does
   const s = A.soul(d), l = C.legal(d, 'p');
   if (SAME) return l.indexOf(SAME) >= 0 ? SAME : l[0];
   if (first) return rng.pick(l);
   let best = l[0], top = -1e9;
+  if (s.bleeds && d.r.hp <= 3 && l.indexOf('G') >= 0) return 'G';
   for (const m of l) { const b = s.belief[m], f = A.forecast(d, null, m, LOSES[m]), g = A.forecast(d, null, m, m), v = b * (value(d, f) + 4) + (1 - b) * (value(d, g) + 2) + rng.next() * 0.5; if (v > top) { top = v; best = m; } }
   return best;
 }
@@ -70,6 +72,7 @@ function keep(d, tell, w, rng, first) { if (d.altar.frail === 1) return C.legal(
   l.forEach(m => { f[m] = A.forecast(d, null, m, r); });
   const danger = m => f[m].dead || (f[m].over === 'p' && !(d.altar.trust + 2 >= d.altar.need) && f[m].r >= d.r.hp);
   if (first && rng.chance(0.25)) return rng.pick(l);
+  if (st === T.BLEEDS && f[w].r > 0 && w !== 'G' && d.r.hp - f[w].r <= 2) { const s = l.filter(m => !(f[m].r > 0) && !danger(m)); if (s.length) return s[0]; }
   if (!danger(w)) return w;
   const safe = l.filter(m => !danger(m) && !(f[m].r > 0)); if (safe.length) return safe[0];
   return l.filter(m => !danger(m))[0] || w;
@@ -102,11 +105,15 @@ function fight(ends, seed, skill, hp, out, trace) {
       C.beginTurn(d); if (d.over) break;
       const ctx = C.ctx(d), lp = C.legal(d, 'p'), cfg = RUN.cfg(run, d); let w = null;
       if (d.altar.soul === 'G') { w = word(d, rng, first); A.give(d, w); }
+      if (d.altar.guess) { w = word(d, rng, first); A.give(d, w); }
       const x = A.seal(d, brain, { ctx, payoff: C.payoff(d), legalR: C.legal(d, 'r'), legalP: lp, exploit: cfg.exploit, honestyBase: cfg.honesty, rng }), tell = x.shown ? x.tell : null;
       let pm;
       const kn = A.known(d), s7 = A.soul(d); mem.h = honest / seen;
       if (skill === 'good' && !s7 && x.shown) { const o = R.Forge.slipOdds(run, d), on = R.Forge.slip(run, d, d.turn, x) === R.Forge.slips(run).a, a = mem.h * (on ? o.truth : 1 - o.truth), b = (1 - mem.h) * (on ? o.lie : 1 - o.lie); mem.h = a / (a + b); }      // it has learned what the sign means here
-      if (w) pm = keep(d, tell, w, rng, first);
+      if (d.altar.guess) {                                        // what he expects is on the screen
+        const g = d.altar.guess, p = { S: 0, G: 0, F: 0 }, lr = C.legal(d, 'r'); M.forEach(m => { const c = LOSES[m]; if (lr.indexOf(c) >= 0) p[c] += g[A.bluff(w, m)]; else lr.forEach(q => { p[q] += g[A.bluff(w, m)] / lr.length; }); });
+        pm = first ? rng.pick(lp) : choose(d, null, p, rng, 1.5);
+      } else if (w) pm = keep(d, tell, w, rng, first);
       else { const p = odds(d, tell, x.shown, mem, first); if (x.two) { const hi = LOSES[tell] === x.two ? x.two : tell, h = skill === 'good' ? mem.two || 0.6 : 0.5; mem.two = (mem.two || 0.6) * 0.7 + (x.move === hi ? 0.3 : 0); M.forEach(m => { p[m] = m === hi ? h : m === tell || m === x.two ? 1 - h : 0; }); } const ag = s7 && s7.k === 'S' && d.p.results.length && d.p.results[d.p.results.length - 1] === 'L' ? d.r.moves[d.r.moves.length - 1] : null; if (ag && !first) { let n = 0; const G7 = K.TUNE.AGAIN[d.altar.stage]; M.forEach(m => { p[m] *= m === ag ? G7 + 0.12 : (1 - G7) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
         pm = choose(d, tell, p, rng, 1.5); }

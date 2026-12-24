@@ -14,7 +14,7 @@
   'use strict';
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
-    STAGES: [2, 3, 4],     // of the route
+    STAGES: [2, 3, 5],     // of the route
     MANY: 2,               // how often it hangs in each
     LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
     LINKS: 4,              // exchanges, and then it falls
