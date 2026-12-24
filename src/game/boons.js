@@ -507,14 +507,14 @@
   // Not boons to draft, so not in `list`: how it comes back from the ending you gave it, for the one fight after. Set by
   // R.Forge.arm. A hit is only ever cut once, by a grudge or by its manner, and a hit with three pips never.
   function grudge(move, name, desc, hooks) {
-    var id = 'grudge_' + move;
+    var id = move.length > 1 ? move : 'grudge_' + move;
     byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'grudge', relic: false, tags: [], unlock: null, active: null, hooks: hooks };
   }
   function canCut(x) { return x.dmg > 1 && x.dmg >= x.raw && x.tension < 3; }             // raw: the hit before anything took from it
   grudge('S', 'Vicious', 'You did not stop. Neither does it: its Strikes deal 1 more in this fight', {
     outDamage: function (x) { if (x.my !== 'S') return x.dmg; fire(x, 'grudge_S', { n: 1 }); return x.dmg + 1; }
   });
-  grudge('G', 'Steadfast', 'You let it stand. Now it stands firm: your first 3 hits in this fight do 1 less', {
+  grudge('G', 'Steadfast', 'You let it live. Your first 3 hits in this fight do 1 less, but beat it with Guard 3 times and it yields', {
     inDamage: function (x) {
       if (!(x.self.counters.grudge_G > 0) || !canCut(x)) return x.dmg;
       x.self.counters.grudge_G--;
@@ -522,7 +522,11 @@
       return x.dmg - 1;
     }
   });
-  grudge('F', 'Unsettled', 'You did something wrong to it. Its stances lie more often in this fight', {});
+  grudge('F', 'Deceived', 'It believed you once. Its stances lie more often in this fight', {});
+  // What you carry into the seventh fight from the ending of fight 4 (R.Forge.arm7). vow_G and vow_F work in R.Run and R.Altar.
+  grudge('vow_S', 'Merciless', 'Your Strikes deal 1 more', { outDamage: function (x) { return x.my === 'S' ? x.dmg + 1 : x.dmg; } });
+  grudge('vow_G', 'Forgiven', 'You rest for 2 HP before every stage', {});
+  grudge('vow_F', 'Trusted', 'The first stance of every stage is true', {});
 
   // ---------------------------------------------------------------- manners (the Rival only; see R.Forge.manner)
   // How it fights you from fight 3 to 6: an answer to how you have fought so far, looked at again after every fight.

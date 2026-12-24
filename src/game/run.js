@@ -337,14 +337,18 @@
     var def = MOVEMENTS[id], base = k === 1 ? D[7] : D.phase2;
     if (id === 4) {
       def = merged(def, RETURNS[ruleFor(run)]);
-      if (R.Karma.recital(run.scars)) def = merged(def, { hp: num(def.hp, base.rivalHp) + R.Karma.TUNE.HP, cards: ['recital'], later: MOVEMENTS[4].cards });       // it begins with your six endings
-    } else if (k > 1 && cause7(run, k) && cause7(run, k).met) def = merged(def, { cards: (def.cards || []).concat('fierce_' + id) });
+      if (R.Karma.recital(run.scars) && !R.Karma.pure(run.scars)) def = merged(def, { hp: num(def.hp, base.rivalHp) + R.Karma.TUNE.HP, cards: ['recital'], later: MOVEMENTS[4].cards });       // it begins with your six endings
+    } else if ((k === 2 || k === 3) && cause7(run, k) && cause7(run, k).met) def = merged(def, { cards: (def.cards || []).concat('fierce_' + id) });
     if (k === 1 && LEADS[run.lead7]) {           // act I is coloured by how the player got here
       def = merged(def, LEADS[run.lead7]);
       if (run.swap) { def.mask = null; def.string = false; }
     }
-    return { def: def, base: base, k: k, hp: num(def.hp, base.rivalHp), exploit: num(def.exploit, base.exploit), honesty: num(def.honesty, base.honesty) };
+    var so = soul7(run), lies = R.Karma.blow(run.scars, 3) === 'F' ? R.Karma.TUNE.LIES7 : 0;
+    if (lies) def = merged(def, { honesty: num(def.honesty, base.honesty) - lies });
+    return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] : 0), exploit: num(def.exploit, base.exploit), honesty: num(def.honesty, base.honesty) };
   }
+  // The pure route this seventh fight is on. A merciful one ends with the first of its stages that he did not live through.
+  function soul7(run) { var k = R.Karma.pure(run.scars); return k === 'G' && run.broke7 ? null : k; }
   function merged(a, b) {
     var c = {}, k;
     for (k in a) c[k] = a[k];
@@ -368,6 +372,8 @@
       if (fin) {
         var third = thirdOf(run, law);
         if (k === 1) cards.push(third);
+        if (k === 1 && soul7(run)) { cards = ['balance', 'soul_' + soul7(run)]; third = null; }
+        if (k === 1 && R.Karma.recital(run.scars)) { cards = cards.concat('pact'); }
         later = laterOf(run, k).filter(function (id) { return id !== third; });
         later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
       }
@@ -419,10 +425,11 @@
   // The middle movement whose rule the finale examines: the Storm if the fight had it, else the last one that is not the
   // Thief (his rule needs his hand).
   function ruleFor(run) {
-    var f = formOr(run.form7) || FORM;
+    var f = formOr(run.form7) || FORM, l = R.Karma.last(run.scars);
+    if (l) return l;
     return f.indexOf(2) >= 0 ? 2 : f[2] !== 3 ? f[2] : f[1];
   }
-  function opensWithString(run) { return !run.swap && (run.memory7 === 'S' || run.lead7 === 'S'); }
+  function opensWithString(run) { return !run.swap && !soul7(run) && (run.memory7 === 'S' || run.lead7 === 'S'); }
 
   // ---------------------------------------------------------------- what duels 1 to 6 make of it (SEVENTH.md §4)
 
@@ -484,7 +491,7 @@
   // Who called stage k of this run's seventh fight, when that stage is the one that ending calls (an old save may differ).
   function cause7(run, k) {
     var c = R.Karma.cause(run.scars, k), f = formOr(run.form7);
-    return c && f && R.Karma.stage(run.scars, k) === f[k - 1] ? c : null;
+    return c && f && (k === 1 || k === 4 || R.Karma.stage(run.scars, k) === f[k - 1]) ? c : null;
   }
   // Fixes run.form7, run.wheel7 and run.lead7, once: called when duel 7 starts, and never recomputed after.
   function build7(run) {
@@ -493,7 +500,7 @@
     f = forgeOf(run);
     if (!formOr(run.form7)) run.form7 = form7Of(run, f);
     if (!R.Altar.wheelOf(run.wheel7)) run.wheel7 = f.scars.map(function (x) { return x.blow; });
-    if (!LEADS[run.lead7]) run.lead7 = f.shape === 'even' ? 'even' : f.lead;
+    if (!LEADS[run.lead7]) run.lead7 = R.Karma.blow(run.scars, 1) || (f.shape === 'even' ? 'even' : f.lead);
   }
 
   // The Rival's fighter for a fight: its drafted boons, whatever this phase lends it, and the scars it carries.
@@ -511,6 +518,7 @@
     var r = R.Combat.newFighter(hp, hp, ids);
     var fort = D.fortify + (run.duelN === 7 ? R.Altar.scarOf(run.wheel7) : 0);
     if (fort > 0) r.status.fortify = Math.min(3, fort);
+    if (D.n >= 7) R.Forge.arm7(r, run);
     if (D.n < 7) R.Forge.armManner(r, run);
     if (D.n < 7) R.Forge.arm(r, run);            // in the seventh the scars are the wheel (SEVENTH.md)
     return r;
@@ -571,12 +579,16 @@
     if (run.duelN === 7) {
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
-      altar = R.Altar.make({ act: 1, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, habit: R.Altar.habits(run.seed) });
+      altar = R.Altar.make({ act: 1, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, habit: R.Altar.habits(run.seed), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F' });
+      vowed(p, run);
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
     return run.duel;
   }
+
+  // The ending of fight 4, for the whole seventh fight.
+  function vowed(p, run) { var v = R.Forge.vow(run); if (v && p.boons.indexOf('vow_' + v) < 0) p.boons.push('vow_' + v); }
 
   // Close the books on the fight that just ended (a duel, or one phase of duel 7). Idempotent.
   function closeSegment(run, winner) {
@@ -625,6 +637,8 @@
       R.Forge.armPlayer(p, run);
       applySpent(p, s.spent.p);
     }
+    vowed(p, run);
+    if (old && old.altar && old.altar.slain) run.broke7 = true;
     var before = p.moves.length ? p.moves[p.moves.length - 1] : moveOr(s.lastMove), oa = old && old.altar;
     p.status = { guardBroken: 0, bleed: 0, fortify: 0, focus: 0, sealed: { S: 0, G: 0, F: 0 } };
     p.moves = [];
@@ -636,6 +650,7 @@
       run.fin7[k - 1] = fin;
     }
     if (fin === 'G') { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
+    if (!rebuild && R.Forge.vow(run) === 'G' && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
     r = rivalFighter(run, D);
     if (fin === 'S') r.hp = Math.max(1, r.hp - T.CUT_HP);
     if (oa && R.Press7) r.hp -= R.Press7.carried(oa, r.hp);      // press7: what fell on him was more than that body could hold
@@ -650,7 +665,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 ? R.Karma.recital(run.scars) : null, stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 && !R.Karma.pure(run.scars) ? R.Karma.recital(run.scars) : null, soul: soul7(run), stage: k, seed: run.seed, rage: oa ? oa.rage : 0, kept: oa ? Math.floor(oa.kept / 2) : 0, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
@@ -857,7 +872,8 @@
     return x.size;
   }
   // rare: a keystone lies among them (R.Boons: key).
-  function buildChoices(run, meta, rng, extra, rare) {
+  // kind: the character of the last ending. All cards but one are of its kind (R.Karma.TAGS), as far as there are enough.
+  function buildChoices(run, meta, rng, extra, rare, kind) {
     var bonfire = run.duelN, i, b;
     var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
     var all = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); }), avail = all.filter(function (c) { return !c.key; });
@@ -865,7 +881,10 @@
     // a card left lying at one of the last two fires stays away while there are enough others
     var left = isObj(run.passed) ? run.passed : {}, other = good.filter(function (c) { return !(left[c.id] >= bonfire - 2); });
     if (other.length >= 2 * OFFER_MAX) good = other;
-    var size = Math.min(OFFER_MAX, handSize(run) + extra), out = drawN(good, size, weights, rng, true);
+    var size = Math.min(OFFER_MAX, handSize(run) + extra), out, tags = R.Karma.TAGS[kind];
+    var fam = tags ? good.filter(function (c) { return c.tags.some(function (t) { return tags.indexOf(t) >= 0; }); }) : [];
+    out = drawN(fam.length >= size - 1 ? fam : good, size - 1, weights, rng, true);
+    out = out.concat(drawN(good.filter(function (c) { return out.indexOf(c) < 0 && !(c.active && out.some(function (o) { return !!o.active; })); }), size - out.length, weights, rng, true));
     if (out.length < size) {                                       // too few left: the offer stays full all the same
       var act = out.some(function (c) { return !!c.active; });
       out = out.concat(drawN(avail.filter(function (c) { return out.indexOf(c) < 0 && !(act && c.active); }), size - out.length, weights, rng, true));
@@ -933,7 +952,7 @@
     var pick = rivalDraft(run, meta, dossier || null, rng);
     if (gift === 'deny') pick = { id: null, why: null };            // the dice are drawn all the same
     if (pick.id) run.rBoons.push(pick.id);
-    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || KEY_FIRES.indexOf(run.duelN) >= 0);
+    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || KEY_FIRES.indexOf(run.duelN) >= 0, blow);
     // behind the second door it takes something else (takeDoor)
     var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();
@@ -1145,7 +1164,7 @@
     MIDDLE: MIDDLE,
     LEADS: LEADS,
     forgeOf: forgeOf,
-    cause7: cause7,
+    cause7: cause7, soul7: soul7,
     build7: build7,
     omen: omen,
     RULES: RULES,

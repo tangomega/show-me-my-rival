@@ -136,8 +136,16 @@
     var b = grudge(run), id = 'grudge_' + b;
     if (!isMove(b)) return;
     if (fighter.boons.indexOf(id) < 0) fighter.boons.push(id);
-    if (b === 'G') fighter.counters[id] = R.Karma.TUNE.HOLDS;
+    if (b === 'G') { fighter.counters[id] = R.Karma.TUNE.HOLDS; fighter.counters.yield = R.Karma.TUNE.YIELD; }
   }
+  // The seventh fight: what he brings (the ending of fight 3) and what you carry (that of fight 4).
+  function arm7(r, run) {
+    var b = R.Karma.blow(run.scars, 3), id = 'grudge_' + b;
+    if (!b || r.boons.indexOf(id) >= 0) return;
+    r.boons.push(id);
+    if (b === 'G') r.counters[id] = R.Karma.TUNE.HOLDS;
+  }
+  function vow(run) { return R.Karma.blow(run.scars, 4); }
 
   // What the player's own oaths have grown to (boons oath_X): the fights of this run ended with each move.
   function armPlayer(fighter, run) {
@@ -383,7 +391,7 @@
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
     begin: begin, note: note, scar: scar, counts: counts, arm: arm, grudge: grudge, armPlayer: armPlayer, of: of,
     defaults: defaults, repair: repair, finish: finish,
-    manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
+    manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, arm7: arm7, vow: vow, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
     ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
     road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
   };

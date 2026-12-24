@@ -242,6 +242,7 @@
       return true;
     }
     if (side === 'r' && trialOf(d) && R.Trials.rise(d, st.ev)) return true;       // the next ghost
+    if (side === 'r' && altarOf(d) && R.Altar.feign(d, st.ev)) return true;       // he only pretended (the deceitful route)
     f.hp = 0;
     d.over = other(side);
     st.ev.push({ t: 'ko', side: side });

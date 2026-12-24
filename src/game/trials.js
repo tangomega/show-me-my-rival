@@ -473,7 +473,14 @@
     t.raw = null;
     t.fresh = false; t.own = false;
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way
+    n = duel.r.counters;                                           // one you spared: beaten with Guard often enough, it yields (R.Karma)
+    if (w === 'p' && res.pm === 'G' && n.yield > 0 && duel.over !== 'r') {
+      n.yield--;
+      ev.push({ t: 'yield', n: n.yield });
+      if (!n.yield) { res.yielded = true; if (!duel.over) duel.over = 'p'; }
+    }
     settle(duel, ev, sig);
+    if (res.yielded) t.way = 'yield';
   }
   // The move just made is quenched; the two left alone heat up.
   function cool(h, m, n) { MOVES.forEach(function (x) { h[x] = x === m ? 0 : Math.min(TUNE.kiln.top, h[x] + n); }); }
