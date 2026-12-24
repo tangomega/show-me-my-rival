@@ -6,6 +6,7 @@ require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'lesson7.js'));
 require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));

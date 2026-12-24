@@ -17,6 +17,7 @@ require(path.join(SRC, 'game', 'boons.js'));
 require(path.join(SRC, 'game', 'combat.js'));
 require(path.join(SRC, 'game', 'trials.js'));
 require(path.join(SRC, 'game', 'altar.js'));
+require(path.join(SRC, 'game', 'lesson7.js'));
 require(path.join(SRC, 'game', 'karma.js'));
 require(path.join(SRC, 'game', 'forge.js'));
 require(path.join(SRC, 'game', 'run.js'));

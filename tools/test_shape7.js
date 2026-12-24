@@ -2,7 +2,7 @@
 //   node tools/test_shape7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Shape7, T = H.TUNE, M = ['S', 'G', 'F'], WORTH = { S: 2, G: 3, F: 5 };
 let n = 0, bad = 0; function ok(v, m) { n++; if (!v && bad++ < 20) console.log('FAIL', m); }
 const copy = o => JSON.parse(JSON.stringify(o));

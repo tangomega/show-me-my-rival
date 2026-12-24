@@ -2,7 +2,7 @@
 //   node tools/test_scenes7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, Z = R.Scenes7;
 let checks = 0, fails = 0;
 function ok(c, m) { checks++; if (!c) { fails++; console.log('FAIL ' + m); } }
