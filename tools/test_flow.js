@@ -1715,9 +1715,10 @@ function drive(cfg, hk) {
         if (card) tap(card.x + (card.w >> 1), card.y + (card.h >> 1));
         else tap(90, E.safe.top + 90);
       }
-    } else if (sc !== 'duel' && frames % 11 === 0) tap(90, E.safe.top + 90);
+    } else if (sc !== 'duel' && frames % 11 === 0) { const b = sc === 'victory' && findBtn(page, 'TITLE'); if (b) tapB(b); else tap(90, E.safe.top + 90); }
     if (sc !== 'bonfire') bonfireFrames = 0;
   }
+  if (frames >= (cfg.maxFrames || 400000)) fail('drive: still going after ' + frames + ' frames (' + out.ended + ' of ' + (cfg.runs || 1) + ' runs ended) @' + E.sceneName);
   out.frames = frames;
   clock.ms = saveMs;
   return out;
@@ -1817,7 +1818,7 @@ function blindTests() {
     { name: 'Storm, Thief + Stolen Ledger', clock0: 1.86e12, veteran: true, form: [1, 2, 3, 4], pre: ['stolen_ledger'] },
     { name: 'Toll, Wager + Liar\'s Tally', clock0: 1.861e12, veteran: true, form: [1, 5, 6, 4], pre: ['liars_tally'] },
     { name: 'Late Mirror, Storm + Liar\'s Coin', clock0: 1.862e12, veteran: true, form: [1, 7, 2, 4], relic: 'relic_liars_coin' },
-    { name: 'the swapped bodies', clock0: 1.863e12, veteran: true, form: [1, 6, 7, 4], memory7: 'F' }
+    { name: 'the swapped bodies', clock0: 1.863e12, veteran: true, form: [1, 6, 7, 4], memory7: 'F', runs: 6 }
   ];
   const covered = new Set(), samples = [], liveStarts = {};
   let strings = 0;
@@ -1833,7 +1834,7 @@ function blindTests() {
         const lies = R.MOVES.filter(m => m !== s.tell), lr = R.Combat.legal(d, 'r');
         if (!lies.every(m => lr.indexOf(m) >= 0)) return;
         const cats = blindCats(R, x.run, d, x.pend.called);
-        for (const q of liveKeys(cats)) {                              // starts for the live path: one turn earlier, then this window
+        for (const q of cats) {                              // starts for the live path: one turn earlier, then this window
           const l = liveStarts[q] = liveStarts[q] || [];
           if (l.length < (q === 'mimic' ? 12 : 3)) l.push({ prev, raw: here });
         }
@@ -1881,11 +1882,11 @@ function blindTests() {
   // Live path: turn()'s commit branch (a resumed turn takes the pending branch instead). For each category below,
   // a fight in that category is resumed one turn before a lying window (else at it) and the first lying commit of
   // that category is swapped as it is sealed.
-  const LIVE_WANT = ['duels 1-6'].concat(['final:movement', 'mimic']);
+  const LIVE_WANT = ['duels 1-6', 'movement:1', 'movement:2', 'movement:3', 'movement:4', 'movement:5', 'movement:6', 'movement:7', 'mimic'];
   const liveCov = new Set(), liveLabels = [];
   for (const want of LIVE_WANT) {
     if (liveCov.has(want)) continue;
-    const has = cats => liveKeys(cats).indexOf(want) >= 0;
+    const has = cats => cats.indexOf(want) >= 0;
     let done = false;
     for (const st of liveStarts[want] || []) {
       for (const start of [st.prev, st.raw]) {
@@ -1899,7 +1900,7 @@ function blindTests() {
           ok(at === -1, () => 'frames before the pick differ when only the sealed lie changes (live, ' + JSON.stringify(la.target) + ', frame ' + at + ', debug ' + (j === 1) + ')');
           compared++;
         });
-        liveKeys(la0.target.cats).forEach(q => liveCov.add(q));
+        la0.target.cats.forEach(q => liveCov.add(q));
         liveLabels.push('duel ' + la0.target.n + '.' + la0.target.phase + ' turn ' + la0.target.turn + ' [' + la0.target.cats.join(', ') + ']');
         live++; done = true;
       }
@@ -1913,7 +1914,7 @@ function blindTests() {
     LIVE_WANT.filter(q => liveCov.has(q)).join(', ') + '), ' + compared + ' frame-stream comparisons with ?debug off and on, ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
   if (VERBOSE) { samples.forEach(s => console.log('  ' + s.label + ' [' + s.cats.join(', ') + ']')); liveLabels.forEach(s => console.log('  live ' + s)); }
 }
-// Blind-test categories of a lying window or commit (the same names as WANT), and the keys the live path covers.
+// Blind-test categories of a lying window or commit (the same names as WANT).
 function blindCats(R, run, d, called) {
   const inf = R.Combat.info(d), cats = [d.n === 7 ? 'movement:' + d.altar.act : 'duels 1-6'];
   if (d.mimic) cats.push('mimic');
@@ -1922,7 +1923,6 @@ function blindCats(R, run, d, called) {
   if (inf.coinTurn1 && d.turn === 1) cats.push('coin stamp');
   return cats;
 }
-function liveKeys(cats) { return cats.map(q => /^(\w+):\d+$/.test(q) ? 'final:' + q.split(':')[0] : q); }
 function firstDiff(a, b) { const n = Math.min(a.length, b.length); for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i; return a.length === b.length ? -1 : n; }
 function blindPage(raw, debug) {
   clock.ms = 1.9e12;
@@ -1978,7 +1978,10 @@ function blindLive(raw, swap, debug, want) {
     step();
     if (tail >= 0) { if (--tail === 0) break; continue; }
     const pk = page.E.sceneName === 'duel' ? page.R.Scenes.duel.peek() : null, run = G.run;
-    if (pk && pk.input && run && run.pending) {
+    if (pk && (pk.finish || (pk.input && pk.choosing))) {              // how a fight or a movement is ended
+      const b = i % 5 === 0 && page.buttons.filter(q => /STRIKE|GUARD|FEINT/.test(q.label) && !q.disabled)[0];
+      if (b) { page.down(b.x + 4, b.y + 4); step(); page.up(b.x + 4, b.y + 4); }
+    } else if (pk && pk.input && run && run.pending) {
       const d = run.duel;
       if (out.target && d.n === out.target.n && d.turn === out.target.turn && d.phase === out.target.phase) { out.inputAt = out.hashes.length - 1; tail = 300; continue; }
       if (run.stats.turns !== lastTurn) {
