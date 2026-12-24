@@ -2,6 +2,7 @@
 //   node tools/film7.js stills [acts]              one 720 px wide still of each movement -> tools/out/film7/still_<act>.png
 //   node tools/film7.js strip <act> <cells> [every] [scale]   frames of real exchanges as a contact sheet; cells like SF,SS,GS (player, Rival), tells included
 //   node tools/film7.js key <act> [option]        the one picture staged by tools/key7_<act>.js (st, tick, R, opt), 1080 px wide
+//   node tools/film7.js scene <id> [every] [scale]  a long scene as a contact sheet (no id: their names)
 //   node tools/film7.js reel <act> <cells> [karma as json|json] [end: v:clip:seconds,w:seconds]   a film at 30 pictures a second, as numbered files
 //   node tools/film7.js bench <act> [cells]        milliseconds a frame while they fight. SLOW=4 slows the processor like a phone's; PLAIN=1 leaves the chip's part out (it is painted by the processor here)
 //   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.  TALL=390 the whole phone screen.
@@ -10,7 +11,8 @@ const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
 const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
 const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
-const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js', 'scenes/soul7_merciful.js', 'scenes/soul7_deceitful.js']);
+const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js', 'scenes/soul7_merciful.js', 'scenes/soul7_deceitful.js']).filter(f => f !== 'game/scenes7.js');
+if (process.argv[2] === 'scene') FILES.splice(FILES.indexOf('scenes/_stage7.js'), 0, 'game/scenes7.js', ...fs.readdirSync(path.join(root, 'src/scenes')).filter(f => /^scene7_/.test(f)).sort().map(f => 'scenes/' + f));
 (async () => {
   const [cmd, ...a] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), S = cmd === 'strip' ? (+a[3] || 2) : 4;
@@ -40,6 +42,16 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
     const cols = Math.max(2, Math.floor(1500 / (180 * S))), w = fr[0][0].width, h = fr[0][0].height, o = document.createElement('canvas'); o.width = cols * (w + 3); o.height = Math.ceil(fr.length / cols) * (h + 3); const g = o.getContext('2d'); g.fillStyle = '#f0f'; g.fillRect(0, 0, o.width, o.height); g.font = '12px monospace';
     fr.forEach(([c, l], i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(c, x, y); g.fillStyle = '#fd8'; g.fillText(i * every + ' ' + l, x + 4, y + 13); }); return o.toDataURL('image/jpeg', 0.9);
   }, [a[0], a[1] || 'SF,SS,GS', +a[2] || 4, S]));
+  else if (cmd === 'scene') {                                    // one long scene (R.Scenes7) as a contact sheet. LOSE=1: he wins it. TALL=390 as in the game
+    const r = await p.evaluate(([id, every, S, lose]) => {
+      const q = RIVAL.Scenes7.all().filter(z => z.id === id)[0]; if (!q) return RIVAL.Scenes7.all().map(z => z.id).join(' ');
+      const n = +q.acts[0], c = q.cell, beat = { S: 'F', G: 'S', F: 'G' }, pm = c.length > 1 ? c[0] : lose ? beat[c] : c, rm = c.length > 1 ? c[1] : lose ? c : beat[c], fr = []; act(n); let done = false, k = 0;
+      RIVAL.Engine.co(function* () { yield* st.exchange(mk(pm, rm), { pm, rm, act: n, scene: q, hit() {} }); yield 0.4; done = true; });
+      while (!done && k < 1100) { tick(1000 / 60); if (k++ % every === 0) fr.push(pic(S)); }
+      const cols = Math.floor(1900 / (180 * S)), w = fr[0].width, h = fr[0].height, o = document.createElement('canvas'), g = o.getContext('2d'); o.width = cols * (w + 3); o.height = Math.ceil(fr.length / cols) * (h + 3); g.font = '11px monospace';
+      fr.forEach((f, i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(f, x, y); g.fillStyle = '#fd8'; g.fillText(i * every, x + 4, y + 13); }); return o.toDataURL('image/jpeg', 0.9);
+    }, [a[0], +a[1] || 8, +a[2] || 1, !!process.env.LOSE]); if (/^data/.test(r)) save('scene_' + a[0] + (process.env.LOSE ? '_lose' : ''), r); else console.log(r);
+  }
   else if (cmd === 'reel') {                                     // a silent film: frames as numbered pictures, for ffmpeg
     const dir = path.join(out, 'reel_' + a[0]); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     await p.evaluate(([n, cells, karma, end]) => {
