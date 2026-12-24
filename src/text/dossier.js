@@ -626,10 +626,10 @@
     law_no_repeat: { name: "NO TWO ALIKE", line: "No stances. One Strike, one Guard, one Feint, in any order." },
     law_echo: { name: "THE ECHO", line: "Blows one and two differ. The third repeats one of them." },
     thief: { name: "THE THIEF", line: "It holds one of your moves. Win or clash to take it back." },
-    open_mind: { name: "THE OPEN MIND", line: "Tallest bar: the move it expects. It often counters that." },
+    open_mind: { name: "THE OPEN MIND", line: "The eye sits over the move it expects. It often counters that." },
     // Which of these open a movement and which wait for their moment: R.Run.cfg().cards / .later
-    wheel: { name: "THE WHEEL", line: "The top blade's blow does half damage and no strain." },
-    wheel_2: { name: "THE WHEEL TURNS", line: "A Strike turns it 1 blade on, a Feint 2 on, a Guard 1 back." },
+    wheel: { name: "THE WHEEL", line: "The blow in the gold frame does half damage and no strain." },
+    wheel_2: { name: "THE WHEEL TURNS", line: "Each win turns it. A coloured mark: where that move takes it." },
     wheel_3: { name: "THE DARK BLADE", line: "On top, nothing strains it and bleeding does no harm." },
     learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
     edge: { name: "ITS BEST BLOW", line: "A blow on 3+ blades: when on top, its own hits harder." },

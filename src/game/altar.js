@@ -42,7 +42,7 @@
     REST: { one_lie: 3, one_truth: 3, no_repeat: 3, echo: 3 },   // single exchanges after each string
     REST_IN: [0, 0, 0, 0, 2, 0, 0, 0],   // single exchanges before a movement's first string
     GRAB: 3,                          // the thief takes again at the start of the third turn after a return (two free turns)
-    BREATH: 10,                       // what the player heals between movements whatever the finisher (G heals more)
+    BREATH: 7,                        // what the player heals between movements whatever the finisher (G heals more)
     CUT_HP: 2,                        // finisher S: health its next act starts without
     CUT_POISE: 2,                     // finisher F: strain its next act starts with
     FORTIFY: 1,                       // finisher G when there is nothing to heal
@@ -243,6 +243,7 @@
     if (a && a.str) return blow(duel, q.legalP);
     if (tolls(duel)) { q = copy(q); q.noTell = true; }            // under the bell he shows nothing
     if (a && a.first === 'G' && duel.turn === 1) { q = copy(q); q.honest = true; }    // he bows: the first stance is true
+    if (duel.mimic && !q.mimic) { q = copy(q); q.mimic = R.Combat.ctx(duel, 'r'); }   // the bodies are swapped: it plays as you would
     s = brain.commit(q);
     s.beat = null;
     s.shown = !q.noTell;

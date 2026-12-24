@@ -69,7 +69,7 @@
   //   cards       [R.Text.rules ids] shown first; 'law' stands for the card of this run's law (cfg() resolves it)
   //   later       [R.Text.rules ids] shown the first time their moment comes (WHEN), in this movement or a later one
   var MOVEMENTS = [null,
-    { act: 1, name: 'The Altar', hp: 5, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['stagger', 'edge', 'learn', 'wheel_3', 'scars'] },
+    { act: 1, name: 'The Altar', hp: 6, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['stagger', 'edge', 'learn', 'wheel_3', 'scars'] },
     { act: 2, name: 'The Storm', hp: 8, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
     { act: 3, name: 'The Thief', hp: 8, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
     { act: 4, name: 'Show Me My Rival', hp: 13, exploit: 0.75, honesty: 0.38, floor: 1, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'embers', 'returns'] },

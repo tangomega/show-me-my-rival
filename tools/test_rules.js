@@ -102,20 +102,23 @@ const RULE_CARDS = {
   'innate:thorned_guard': ['mourner'],
   fortify: ['mourner', 'bulwark']
 };
-// The scene's card schedule (src/scenes/duel.js): rule cards appear only in duel 7, the first phase's in the intro and
-// each later phase's at its transformation (cfg.cards, three at most); the ones in cfg.later wait for the first time their
-// thing happens (R.Run.tell), or when that phase is rebuilt from an older-shape save (flow(), P1.1 V1:
-// the same cards for the same phase). The anchor below fails if the scene's card call sites change.
+// The scene's card schedule (src/scenes/_altar.js): rule cards appear only in duel 7, the first movement's from its intro
+// and each later movement's from its arrival (cfg.cards, three at most), one card a turn while the buttons are lit; the ones
+// in cfg.later wait for the first time their thing happens (R.Run.tell, asked before the seal and after the resolve). The
+// anchor below fails if the scene's card call sites change.
 function shownAt(row, D) {
   return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card)).filter(id => own(R.Text.rules, id)) : [];
 }
 // Every line in src/ (outside src/text) that shows or reads rule cards, comments stripped. Matched by text.
 const CARD_SITES = [
-  'scenes/duel.js: if (rebuilt) yield* showCards(S.form.cards);',
-  'scenes/duel.js: if (n === 7) yield* showCards(S.form.cards);',
-  'scenes/duel.js: function* showCards(ids) {',
-  'scenes/duel.js: var rules = (R.Text && R.Text.rules) || {}, k, until;',
-  'scenes/duel.js: yield* showCards(S.form.cards);'
+  'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
+  'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
+  'scenes/_altar.js: function cards(ids) {',
+  'scenes/_altar.js: if (!duel.over) cards(told);',
+  'scenes/_altar.js: var c = R.Text.rules[due.shift()];',
+  'scenes/duel.js: if (n === 7) yield* showCards(S.form.cards);'
 ];
 
 const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
@@ -357,7 +360,7 @@ function scanCardSites(files) {
   for (const [rel, text] of files) {
     for (const raw of text.split('\n')) {
       const line = raw.replace(/\/\/.*$/, '').trim();
-      if (/showCards\(|Text\.rules|\.rules\[/.test(line)) got.push(rel + ': ' + line);
+      if (/(?<![.\w$])cards\(|showCards\(|Text\.rules|\.rules\[/.test(line)) got.push(rel + ': ' + line);
     }
   }
   return got;
@@ -435,6 +438,22 @@ const SCREEN_WRITES = [
 ];
 const SCREEN_WINDOW = ['sealed = brain.commit(q);', 'S.input = true;'];
 const SCREEN_READS = { '(whole)': 1, confidence: 2, honest: 3, move: 2, tell: 3, top: 1 };
+// The same for the scenes that duel.js hands its fights to: the rooms of fights 1 to 6 and the seventh fight. order: what
+// must happen first to last (sealed, stored on the run, saved, shown, buttons lit).
+const SCREENS = [
+  { file: 'src/scenes/duel.js', key: 'duel', window: SCREEN_WINDOW, writes: SCREEN_WRITES, reads: SCREEN_READS,
+    order: ['sealed = brain.commit(q);', 'run.pending = { sealed: sealed,', 'G.save()', 'S.tell = sealed.tell;', 'S.input = true;'] },
+  { file: 'src/scenes/_trials.js', key: 'trials', window: ['sealed = TR.seal(duel, brain, q);', 'S.input = true;'], writes: [
+      'called <- other', 'calledText <- other', 'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other',
+      'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'noStance <- sealed.tell', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- sealed.tell'],
+    reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 2, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
+    order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
+  { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
+      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
+      'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
+    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 1 },      // whole: stored, and R.Altar.mind
+    order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.shown', 'S.input = true;'] }
+];
 
 // The argument list of every call in code (strings blanked), at its own depth only: [{ callee, args, at }].
 const NOT_CALLS = ['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'with', 'delete', 'void', 'new', 'yield'];
@@ -518,10 +537,10 @@ function checkSimView(simText, fails) {
   if (JSON.stringify(rev) !== JSON.stringify(SIM_REVEALS.slice().sort())) bad('the reveal lines that read cur.sealed changed: ' + msDiff(rev, SIM_REVEALS));
   return fails.length === n0;
 }
-function checkScreenWrites(duelText, fails) {
-  const FILE = 'src/scenes/duel.js';
-  const bad = msg => fails.push({ check: 'parity', msg: msg + ' (' + FILE + '); the sim and the screen must change in lockstep: check SPEC, then update SCREEN_WRITES / SCREEN_READS in tools/test_rules.js' });
-  const code = codeOnly(duelText, true);
+function checkScreenWrites(text, fails, scr) {
+  const FILE = scr.file, SCREEN_WINDOW = scr.window, SCREEN_READS = scr.reads;
+  const bad = msg => fails.push({ check: 'parity', msg: msg + ' (' + FILE + '); the sim and the screen must change in lockstep: check SPEC, then update SCREENS in tools/test_rules.js' });
+  const code = codeOnly(text, true);
   const n0 = fails.length;
   checks++;
   const got = [];
@@ -534,7 +553,7 @@ function checkScreenWrites(duelText, fails) {
     got.push(m[1] + ' <- ' + (src.length ? src.join('+') : 'other'));
   }
   got.sort();
-  const want = SCREEN_WRITES.slice().sort();
+  const want = scr.writes.slice().sort();
   if (JSON.stringify(got) !== JSON.stringify(want)) bad('the drawn turn fields written outside a reset changed: ' + msDiff(got, want));
   const a = code.indexOf(SCREEN_WINDOW[0]), b = a < 0 ? -1 : code.indexOf(SCREEN_WINDOW[1], a);
   if (a < 0 || b < 0) bad('extractor broke: the input window ' + JSON.stringify(SCREEN_WINDOW[0]) + ' ... ' + JSON.stringify(SCREEN_WINDOW[1]) + ' not found');
@@ -547,6 +566,12 @@ function checkScreenWrites(duelText, fails) {
     }
     const sortObj = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
     if (sortObj(reads) !== sortObj(SCREEN_READS)) bad('the scene\'s reads of the seal before the buttons light changed: now ' + sortObj(reads) + ', pinned ' + sortObj(SCREEN_READS));
+  }
+  let at = a;
+  for (const step of scr.order) {                                      // sealed and saved before anything of it can be seen
+    const i = at < 0 ? -1 : code.indexOf(step, at);
+    if (i < 0) { bad('the order of a turn changed: ' + JSON.stringify(step) + ' no longer follows (pinned: ' + scr.order.map(x => JSON.stringify(x)).join(', ') + ')'); break; }
+    at = i;
   }
   return fails.length === n0;
 }
@@ -618,10 +643,11 @@ function* gridStates() {
       for (const conf of [0.2, 0.33, 0.34, 0.5, 0.66, 0.67, 0.9]) for (const h of [0.42, 0.97]) for (const honest of [true, false]) for (const top of ['S', 'F'])
         yield { called, gb, tension, ledger, tally, coin, turn, noStance, conf, h, honest, top, tell: top === 'S' ? 'G' : 'S' };
 }
-function checkParity(simText, duelText) {
+let SRC_ROOMS = null;                                    // { trials, altar }: set by main()
+function checkParity(simText, duelText, rooms) {
   const fails = [];
   checkSimView(simText, fails);
-  checkScreenWrites(duelText, fails);
+  for (const scr of SCREENS) { const t = scr.key === 'duel' ? duelText : (rooms || SRC_ROOMS)[scr.key]; checkScreenWrites(t, fails, scr); }
   const m = parityModel(simText, duelText, fails);
   const stat = { states: 0, info: 0, hintInfo: 0, hidden: 0 };
   if (!m) return { fails, stat };
@@ -710,7 +736,8 @@ function sources() {
   const artSrc = files.filter(([r]) => r.startsWith('art/')).map(([, t]) => t).join('\n');
   const cues = new Set();
   for (const mm of readText(SRC, 'audio', 'audio.js').matchAll(/CUES\.(\w+)\s*=/g)) cues.add(mm[1]);
-  return { files, artSrc, cues, sim: readText(ROOT, 'tools', 'sim.js'), duel: readText(SRC, 'scenes', 'duel.js') };
+  return { files, artSrc, cues, sim: readText(ROOT, 'tools', 'sim.js'), duel: readText(SRC, 'scenes', 'duel.js'),
+    rooms: { trials: readText(SRC, 'scenes', '_trials.js'), altar: readText(SRC, 'scenes', '_altar.js') } };
 }
 
 // Every check over the walk; a check that throws on malformed data is a FAIL of that check, not a crash.
@@ -838,10 +865,20 @@ function selfTests(src, base, parityOk) {
       mutate('bot.pick handed the seal', 'sim', /\bbot\.pick\(view\)/, 'bot.pick(view, sealed)', VIEWG);
       mutate('view handed to a helper', 'sim', TALLY, s => s + '\n      zzLeak(view, sealed);', VIEWG);
       const pub = Object.keys(VIEW_PUBLIC).find(k => k !== 'use' && k !== 'ahead');
-      mutate('a public view field read from the seal', 'sim', new RegExp('\\bview\\.' + pub + ' = [^;\\n]+;'), 'view.' + pub + ' = sealed.move;', VIEWG);
+      mutate('a public view field read from the seal', 'sim', new RegExp('\\bview\\.' + pub + ' = [^;\n]+;'), 'view.' + pub + ' = sealed.move;', VIEWG);
       mutate('a reveal that hands the bot the stance', 'sim', /\breturn cur\.sealed\.honest;/, s => s + '\n    if (r.kind === \'zz\') return cur.sealed.tell;', VIEWG);
       // the screen guards: a second conditional stance write, a seal read through a local
       mutate('a second, conditional S.tell write', 'duel', HINT, s => s + '\n    if (S.called) S.tell = sealed.move;', SCRG);
+      for (const scr of SCREENS) if (scr.key !== 'duel') {
+        const cut = (what, from, to) => {
+          const t = src.rooms[scr.key].replace(from, to), pf = checkParity(src.sim, src.duel, Object.assign({}, src.rooms, { [scr.key]: t })).fails;
+          expect(t !== src.rooms[scr.key] && pf.some(f => f.msg.indexOf('(' + scr.file + ')') > 0), 'parity: ' + what + ' in ' + scr.file + ' was not caught');
+        };
+        cut('a second S.tell write', 'S.input = true;\n      yield', 'if (S.coin) S.tell = sealed.move;\n      S.input = true;\n      yield');
+        cut('a seal read through a local', 'S.input = true;\n      yield', 'var zzPeek = sealed.move; S.input = true;\n      yield');
+        cut('a stance shown before the save', /(run\.pending = \{ sealed: sealed,[^\n]*\n)/, 'yield* st.tell(sealed.shown ? sealed.tell : null, {}); st.tell(sealed.tell);\n$1');
+        cut('a seal that is not stored', 'run.pending = { sealed: sealed,', 'run.zz = { sealed: sealed,');
+      }
       mutate('a seal read through a local', 'duel', HINT, s => s + '\n    var zzPeek = sealed.move; S.bub = zzPeek;', SCRG);
     }
   }
@@ -856,6 +893,7 @@ function main(src) {
   checks++;
   if (src.cues.size === 0 || !src.cues.has('boss')) base.fails.push({ check: 'd', msg: 'extractor broke: no CUES.<name> = assignments found in src/audio/audio.js' });
   base.fails.push(...checkCardSites(src.files));
+  SRC_ROOMS = src.rooms;
   const par = checkParity(src.sim, src.duel);
   base.fails.push(...par.fails);
   const cls = classify(base.fails);

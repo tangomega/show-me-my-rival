@@ -1,0 +1,52 @@
+// SHOW ME MY RIVAL - win rates of the seventh fight on its own.
+//
+//   node tools/balance7.js [--n 300] [--chains 3] [--jobs 3] [--bots a,b] [--only own,form,wheel,lead] [--cache file] [--set k=v ...]
+//
+// Every bot first plays whole runs with tools/sim.js, and the state in which it reaches duel 7 (health, boons, the brain that
+// has watched it) is kept. The seventh fight is then played --n times per chain from those arrivals: as the run made it
+// ("own"), with each pair of middle movements, with each wheel, with each opening. So a rule is measured on the fight, not on
+// who gets there, and a change of R.Altar.TUNE (--set T.x=...) is compared on the same arrivals (--cache keeps them).
+// Same options, same numbers: nothing here is random. Read BALANCE.md 8c for the targets.
+'use strict';
+const fs = require('fs');
+const sim = require('./sim.js');
+const A = { n: 300, chains: 3, jobs: 3, bots: ['planner', 'reader', 'adaptive', 'mixer', 'uniform', 'habit'], only: ['own', 'form', 'wheel', 'lead'], cache: null, set: [] };
+for (let i = 2; i < process.argv.length; i++) {
+  const k = process.argv[i].replace(/^--/, ''), v = process.argv[++i];
+  if (!(k in A) || v === undefined) { console.error('balance7: unknown or empty option ' + k); process.exit(2); }
+  if (k === 'set') A.set.push(v); else A[k] = Array.isArray(A[k]) ? v.split(',') : typeof A[k] === 'number' ? +v : v;
+}
+const M = [2, 3, 5, 6, 7], PAIRS = [];
+M.forEach(a => M.forEach(b => { if (a < b) PAIRS.push([a, b]); }));
+const WHEELS = ['SSSSSS', 'GGGGGG', 'FFFFFF', 'BBBBBB', 'SGFSGF', 'SSSSGF', 'BBSSGF'], LEADS = ['S', 'G', 'F', 'even'];
+const pct = (w, n) => n ? (100 * w / n).toFixed(1).padStart(6) : '     -';
+
+async function main() {
+  let from = A.cache && fs.existsSync(A.cache) ? JSON.parse(fs.readFileSync(A.cache, 'utf8')) : null;
+  if (!from) {
+    const jobs = [];
+    for (const bot of A.bots) for (let c = 0; c < A.chains; c++) jobs.push({ bot, tag: bot, idx: jobs.length, seed: 7000 + c, runs: { uniform: 700, mixer: 600, habit: 500 }[bot] || 220, arrivals: 80, unlocks: 'all', boss: 'unmasked', noTiming: true });
+    from = {};
+    (await sim.runJobs(jobs, A.jobs, [])).forEach(r => { (from[r.tag] = from[r.tag] || []).push(r.arrivals); });
+    if (A.cache) fs.writeFileSync(A.cache, JSON.stringify(from));
+  }
+  console.log('arrivals: ' + A.bots.map(b => b + ' ' + from[b].reduce((n, x) => n + x.length, 0)).join(', ') + (A.set.length ? '   set ' + A.set.join(' ') : ''));
+  const rows = [];
+  if (A.only.includes('own')) rows.push(['own', {}]);
+  if (A.only.includes('form')) PAIRS.forEach((p, i) => rows.push(['form ' + p.join(','), { form: [1].concat(i % 2 ? p.slice().reverse() : p, 4) }]));
+  if (A.only.includes('wheel')) WHEELS.forEach(w => rows.push(['wheel ' + w, { wheel: w.split('') }]));
+  if (A.only.includes('lead')) LEADS.forEach(l => rows.push(['lead ' + l, { lead: l }]));
+  const jobs = [];
+  rows.forEach(([tag, o]) => A.bots.forEach(bot => { for (let c = 0; c < A.chains; c++) if (from[bot][c].length) jobs.push(Object.assign({ bot, tag: tag + '|' + bot, idx: jobs.length, seed: 9000 + c, runs: A.n, from: from[bot][c], unlocks: 'all', boss: 'unmasked', noTiming: true }, o)); }));
+  const by = {};
+  (await sim.runJobs(jobs, A.jobs, A.set)).forEach(r => { by[r.tag] = by[r.tag] ? sim.merge(by[r.tag], r.stats) : r.stats; });
+  console.log('fight won %'.padEnd(16) + A.bots.map(b => b.padStart(9)).join(''));
+  for (const [tag] of rows) console.log(tag.padEnd(16) + A.bots.map(b => { const s = by[tag + '|' + b]; return s ? '   ' + pct(s.wins, s.runs) : '        -'; }).join(''));
+  if (A.only.includes('own')) {
+    console.log('\nas the run made it: movement won %, mean turns (movement id: ' + A.bots.join(' / ') + ')');
+    for (let id = 1; id <= 7; id++) console.log(('  ' + id).padEnd(16) + A.bots.map(b => { const m = by['own|' + b].mvt[id]; return m ? '   ' + pct(m.w, m.n) : '        -'; }).join('') + '   turns' + A.bots.map(b => { const m = by['own|' + b].mvt[id]; return m ? ' ' + (m.t / m.n).toFixed(1) : ' -'; }).join(''));
+    console.log('turns, whole fight'.padEnd(20) + A.bots.map(b => { const h = by['own|' + b].fightHist; return b + ' ' + (h.reduce((s, x, i) => s + x * i, 0) / h.reduce((s, x) => s + x, 0)).toFixed(1); }).join(', '));
+    console.log('drawn forms'.padEnd(20) + A.bots.map(b => { const f = by['own|' + b].form, n = {}; let t = 0; for (const k in f) { t += f[k].n; k.split(',').forEach(x => { n[x] = (n[x] || 0) + f[k].n; }); } return b + ' ' + M.map(x => x + ':' + Math.round(100 * (n[x] || 0) / t)).join(' '); }).join(' | '));
+  }
+}
+main().catch(e => { console.error(e); process.exit(1); });

@@ -39,7 +39,8 @@
 
   // A layer: parallax p, rows y0..y1 relative to the floor, wide enough for a 200 px view at cam.x +-155.
   function lay(p,y0,y1,w,ox) {
-    var m=12+ceil(155*abs(p));
+    var m=12+ceil(155*abs(p)),i;
+    if (PART) { i=PART.li++; return PART.l[i]||(PART.l[i]={ p:p,ox:ox===undefined?-m:ox,oy:y0,w:w||180+2*m,h:y1-y0,img:Pix.make(w||180+2*m,y1-y0),cv:null }); }
     return { p:p,ox:ox===undefined?-m:ox,oy:y0,w:w||180+2*m,h:y1-y0,img:Pix.make(w||180+2*m,y1-y0),cv:null };
   }
   function px(l,x,y,c) { Pix.set(l.img,rd(x)-l.ox,rd(y)-l.oy,c); }
@@ -47,7 +48,16 @@
   function box(l,x,y,w,h,c) { Pix.fill(l.img,x-l.ox,y-l.oy,w,h,c); }
   // f(x, y, colour) -> new colour, or undefined to leave it
   function each(l,f) {
-    var d=l.img.d,i=0,x,y,r;
+    var d,i=0,x,y,r,k;
+    if (PART) {                              // a layer in bites: a few rows, a look at the clock
+      k=PART.ei++; y=PART.e[k]||0; if (y>=l.h) return; d=l.img.d; i=y*l.w;
+      for (; y<l.h; y++) {
+        for (x=0; x<l.w; x++,i++) { r=f(x+l.ox,y+l.oy,d[i]); if (r!==undefined) d[i]=r; }
+        if (until&&(y&1)&&y<l.h-1&&performance.now()>until) { PART.e[k]=y+1; throw STOP; }
+      }
+      PART.e[k]=l.h; return;
+    }
+    d=l.img.d;
     for (y=0; y<l.h; y++) for (x=0; x<l.w; x++,i++) { r=f(x+l.ox,y+l.oy,d[i]); if (r!==undefined) d[i]=r; }
   }
   function disc(l,cx,cy,r,c) {
@@ -83,7 +93,21 @@
       if ((c?n!==c:!n)&&(!lv||dth(x,y,lv))) l.img.d[y*l.w+x]=to;
     }
   }
-  function done(l) { l.cv=Pix.toCanvas(l.img); l.img=null; return l; }
+  // Baking in small bites. A build is written as one function; its heavy parts go through J(key, make), which keeps what
+  // is made. While R.Art.arena7warm runs, J stops the build as soon as the time is up (it throws STOP) and the next bite
+  // starts the function again: what is kept comes back at once, and work goes on where it stopped.
+  // many = true: `make` only lays layers and fills them with each(), so each() itself may stop between two rows.
+  var KEPT={},HALF={},STOP={ stop:1 },until=0,PART=null;
+  function J(key,make,many) {
+    var r=KEPT[key],was=PART;
+    if (r!==undefined) return r;
+    if (until&&performance.now()>until) throw STOP;
+    PART=many?HALF[key]||(HALF[key]={ l:[],e:[] }):null; if (PART) PART.li=PART.ei=0;
+    try { r=make(); } finally { PART=was; }
+    delete HALF[key]; KEPT[key]=r===undefined?null:r;
+    return r;
+  }
+  function done(l) { if (l.img) l.cv=Pix.toCanvas(l.img); l.img=null; return l; }
   function put(g,l,cx,fy) { g.drawImage(l.cv,rd(l.ox-cx*l.p),fy+l.oy); }
   // Perspective floor: row y (relative to the floor line) has scale and parallax 1 + y / D.
   function shear(g,l,cx,fy) {
@@ -637,11 +661,11 @@
   }
   function build2() {
     var a={},i,x;
-    a.c0=cloud(-262,-30,80,46,11,0,[2,3,4,5,7,8],[4,29,30,7,8,9]);
-    a.c1=cloud(-262,-92,64,30,23,0.5,[1,2,3,29,5],[2,4,29,8,10]);
-    a.c2=cloud(-150,-52,80,14,37,0.66,[2,3,4,5],[4,29,30,8]);
-    a.tow=[towers(0),towers(1)]; a.lean=[leaning(0),leaning(1)]; a.town=[town(0),town(1)];
-    a.garg=gargoyles(); a.floor=floor2();
+    a.c0=J('2c0',function () { return cloud(-262,-30,80,46,11,0,[2,3,4,5,7,8],[4,29,30,7,8,9]); },true);
+    a.c1=J('2c1',function () { return cloud(-262,-92,64,30,23,0.5,[1,2,3,29,5],[2,4,29,8,10]); },true);
+    a.c2=J('2c2',function () { return cloud(-150,-52,80,14,37,0.66,[2,3,4,5],[4,29,30,8]); },true);
+    [0,1].forEach(function (n) { (a.tow=a.tow||[])[n]=J('2t'+n,function () { return towers(n); }); (a.lean=a.lean||[])[n]=J('2l'+n,function () { return leaning(n); }); (a.town=a.town||[])[n]=J('2w'+n,function () { return town(n); }); });
+    a.garg=J('2g',gargoyles); a.floor=J('2f',floor2,true);
     a.bolt=[0,1,2].map(function (n) {
       var l=lay(0,-230,-30,90,0),x=45,y=-230,X,Y,bx,by,j;
       while (y<-34) { X=x+(rnd(n,y,1)-0.5)*22; Y=y+5+rnd(n,y,2)*12; line(l,x+1,y,X+1,Y,28,2); line(l,x,y,X,Y,23,2);
@@ -758,28 +782,31 @@
     ['S',-40,-112,0.82,1.9,0],['G',222,-98,0.82,-1.7,0],['bar',196,-164,0.74,0,0],['d1',12,-152,0.74,0.9,0],['d0',171,-70,0.74,-0.8,0],['d1',-74,-60,0.74,1.1,0],['F',292,-120,0.82,1.6,0]
   ];
   function build3() {
-    var a={ b:[] },m=screenImg(),src={},l,hi,lo,i,k,q,L,n,x,y;
-    hi=lay(0.55,-262,0); lo=lay(0.55,-262,0);
-    paste(lo,m,86,-82,-0.035,1); paste(hi,m,97,-106,0.052,-1);
+    var a={ b:[] },m=J('3m',screenImg),src={},l,hi,lo,i,k,q,L,n,x,y;
+    lo=J('3s0',function () { L=lay(0.55,-262,0); paste(L,m,86,-82,-0.035,1); return L; }); hi=J('3s1',function () { L=lay(0.55,-262,0); paste(L,m,97,-106,0.052,-1); return L; });
+    q=J('3s',function () {
     [[32,0.9],[160,1]].forEach(function (r) { for (y=-262; y<-100; y++) { x=r[0]+rd(sin((y+262)*0.012)*r[1]); if (at(hi,x,y)) break; px(hi,x,y,13); px(hi,x+1,y,y%3?14:15); } });
     // struts: the lower half is propped up from behind like a stage flat
     line(lo,24,-26,14,0,14,2); line(lo,150,-30,162,0,14,2); box(lo,6,-3,20,3,15); box(lo,152,-3,20,3,15);
     each(lo,function (x,y,v) { if (v&&y>-46&&dth(x,y,min(4,flo((y+50)/5)))) return v>9?DIM[v]:v>2&&v<9?2:v; });
-    a.loR=mirror(lo,60); a.hi=done(hi); a.lo=done(lo);
+    return [mirror(lo,60),done(hi),done(lo)]; });
+    a.loR=q[0]; a.hi=q[1]; a.lo=q[2];
     // the back wall of the theatre: letters the size of houses, and the raw grid of the display
+    a.far=J('3f',function () {
     l=lay(0.16,-262,0); q=textImg('RIVAL',11,2);
     each(l,function (x,y) { return mod(x,12)===0&&mod(y,12)===0?3:undefined; });
-    stamp(l,q,-70,-190); a.far=l;
-    n=Pix.clone(l.img); for (i=0; i<l.h; i++) if (i>100&&i<112) for (k=0; k<l.w; k++) l.img.d[i*l.w+k]=Pix.get(n,k-9,i); done(l);
+    stamp(l,q,-70,-190);
+    n=Pix.clone(l.img); for (i=0; i<l.h; i++) if (i>100&&i<112) for (k=0; k<l.w; k++) l.img.d[i*l.w+k]=Pix.get(n,k-9,i); return done(l); },true);
     src.bar=hudBar(); src.S=hudButton('S'); src.G=hudButton('G'); src.F=hudButton('F'); src.d1=hudDiamond(1); src.d0=hudDiamond(0);
     src.V=textImg('V',5,10); src.R=textImg('R',6,10);
     a.rot={};
     BITS.forEach(function (b) {
       var key=b[0]+b[5]; if (a.rot[key]) return;
       var s=b[5]?Pix.remapped(src[b[0]],DIM):src[b[0]],r=ceil(sqrt(s.w*s.w+s.h*s.h)/2)+1,set=[];
-      for (k=0; k<ROT; k++) { L=lay(0,-r,r,r*2,-r); paste(L,s,0,0,k/ROT*TAU,0); set.push(done(L)); }
+      for (k=0; k<ROT; k++) set.push(J('3r'+key+k,function () { L=lay(0,-r,r,r*2,-r); paste(L,s,0,0,k/ROT*TAU,0); return done(L); }));
       a.rot[key]={ r:r,f:set };
     });
+    a.floor=J('3g',function () {
     l=floorLay(64,0,60);
     each(l,function (x,y) {
       var s=1+y/64,X=(x-90)/s,z=60/s;
@@ -787,7 +814,7 @@
       if (mod(X,34)<0.7/s||z%13<0.5/s) return y<34?3:2;
       return;
     });
-    a.floor=done(l);
+    return done(l); },true);
     // cables in the near dark, and the corner of a frame that fell
     l=lay(1.35,-262,62); a.fg=l;
     [[-60,90,7],[-6,60,-5],[4,140,4],[176,110,-6],[250,150,6]].forEach(function (r) {
@@ -932,16 +959,17 @@
   function build4() {
     var a={ sky:[],s:null,n:-1,st:-1 },l,q,y;
     // the nearest of them stand behind you: shoulders and hoods at the edge of the picture
-    l=a.fg=lay(1.5,-8,94);
+    l=a.fg=J('4f',function () {
+    l=lay(1.5,-8,94);
     [[-180,12,1],[-112,6,-1],[-58,18,1],[9,7,1],[173,11,-1],[238,5,-1],[304,10,1],[350,16,-1]].forEach(function (r) {
       for (y=0; y<94; y++) { q=y<14?sqrt(y+0.6)*3.1:y<17?9:9+min(10,sqrt(y-16)*4); box(l,rd(r[0]-q+max(0,5-y)*r[2]*0.5),r[1]+y,rd(q*2),1,1); }
-    });
-    a.fgs=[27,27,7,18,19,20].map(function (c,j) { var k={ p:l.p,ox:l.ox,oy:l.oy,w:l.w,h:l.h,img:Pix.clone(l.img) }; rim(k,0,0,-1,c); rim(k,1,1,0,c,4,-8,30); return done(k); });
+    }); return l; });
+    a.fgs=[27,27,7,18,19,20].map(function (c,j) { return J('4f'+j,function () { var k={ p:l.p,ox:l.ox,oy:l.oy,w:l.w,h:l.h,img:Pix.clone(l.img) }; rim(k,0,0,-1,c); rim(k,1,1,0,c,4,-8,30); return done(k); }); });
     return (A4=a);
   }
   function st4(k) { return min(ST-1,flo(k*(ST-1)+0.001)); }
   function draw4(g,t,cx,fy,o) {
-    var a=A4||build4(),s=st4(o.k),sk=a.sky[s]||(a.sky[s]=sky4(s)),i,y,x,w,d,l,m,n=o.souls,r;
+    var a=A4||build4(),s=st4(o.k),sk=a.sky[s]||(a.sky[s]=J('4s'+s,skyJ(s),true)),i,y,x,w,d,l,m,n=o.souls,r;
     W4=GLINT[s];
     if (a.n!==n||a.st!==s) { a.s=souls(n,s); a.n=n; a.st=s; }
     put(g,sk[0],cx,fy);
@@ -991,7 +1019,7 @@
     return O;
   }
   var BUILD=[null,build1,build2,build3,build4],DRAW=[null,draw1,draw2,draw3,draw4],FRONT=[null,front1,front2,front3,front4];
-  var BUILT={},PREP={};      // ids from arena7b.js that are baked
+  var READY={},BUILT={},PREP={};      // ids from arena7b.js that are baked
   function built(act) { return act===1?A1:act===2?A2:act===3?A3:act===4?A4:BUILT[act]; }
   function run(g,act,t,cam,o,front) {
     var cx=cam&&cam.x||0,fy;
@@ -1016,18 +1044,28 @@
     if (!built(act)) BUILD[act]();
     if (PREP[act]) PREP[act]();
     if (act<5&&!rainCv) buildRain();
-    if (act===1) for (i=0; i<5; i++) A1.gl[i]=A1.gl[i]||glass(i);
-    if (act===4) for (i=0; i<ST; i++) A4.sky[i]=A4.sky[i]||sky4(i);
+    if (act===1) for (i=0; i<5; i++) A1.gl[i]=A1.gl[i]||J('1g'+i,glassJ(i));
+    if (act===4) for (i=0; i<ST; i++) A4.sky[i]=A4.sky[i]||J('4s'+i,skyJ(i),true);
+    READY[act]=true;
+  }
+  function glassJ(i) { return function () { return glass(i); }; }
+  function skyJ(i) { return function () { return sky4(i); }; }
+  // Bakes `act` for at most `ms` milliseconds; true when there is nothing left to do.
+  function warm(act,ms) {
+    if (READY[act]||typeof document==='undefined'||!BUILD[act]) return true;
+    until=performance.now()+ms;
+    try { prep(act); } catch (e) { if (e!==STOP) throw e; } finally { until=0; }
+    return !!READY[act];
   }
 
   R.Art=R.Art||{};
   R.Art.arena7=function (g,act,t,cam,o) { run(g,act,t,cam,o,false); };
   R.Art.arena7fg=function (g,act,t,cam,o) { run(g,act,t,cam,o,true); };
   R.Art.arena7ripple=ripple;
-  R.Art.arena7prep=prep;
+  R.Art.arena7prep=prep; R.Art.arena7warm=warm; R.Art._a7kept=KEPT;
   // for arena7b.js: the tables it registers into, and the brushes both files paint with
   R.Art._a7={ BUILD:BUILD,DRAW:DRAW,FRONT:FRONT,BUILT:BUILT,PREP:PREP,opts:opts,h32:h32,rnd:rnd,dth:dth,cl:cl,mod:mod,rampAt:rampAt,lay:lay,px:px,at:at,box:box,each:each,
-    disc:disc,line:line,poly:poly,rim:rim,done:done,put:put,shear:shear,floorLay:floorLay,chain:chain,textImg:textImg,stamp:stamp,fbm:fbm,dot:dot };
+    disc:disc,line:line,poly:poly,rim:rim,done:done,put:put,shear:shear,J:J,floorLay:floorLay,chain:chain,textImg:textImg,stamp:stamp,fbm:fbm,dot:dot };
   R.Art.inits=R.Art.inits||[];
   R.Art.inits.push(function () { prep(1); });
 })(globalThis.RIVAL=globalThis.RIVAL||{});
