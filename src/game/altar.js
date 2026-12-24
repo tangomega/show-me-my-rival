@@ -145,6 +145,7 @@
     if (a.late !== undefined && a.late !== null && !isMove(a.late)) return false;
     if (holds(a, 5) && !(a.toll >= 0 && a.toll <= TUNE.TOLL && a.toll === Math.floor(a.toll))) return false;
     if (holds(a, 6) && !(a.bet && a.bet.stake >= 1 && a.bet.stake <= TUNE.BET_MAX && (a.bet.on === null || isMove(a.bet.on)))) return false;
+    if (a.press && !(R.Press7 && R.Press7.sane(a))) return false;
     var s = a.str, i;
     if (s === null) return true;
     if (!s || lawIndex(s.law) < 0 || !Array.isArray(s.beats) || s.beats.length !== 3 || !(s.i >= 0 && s.i <= 2)) return false;
