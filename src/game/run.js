@@ -633,8 +633,8 @@
       altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
       vowed(p, run);
     }
-    if (altar && altar.hunt) r.hp = r.maxHp = R.Hunt7.TUNE.BODY[1];
     var kept = R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
+    if (altar && altar.hunt) { r = R.Hunt7.body(1); if (kept && kept.kind === 'weak') kept = null; }      // the same one each time
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
     if (kept) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
@@ -727,13 +727,13 @@
     if (soul7(run) === 'S' && !run.hunt7 && k === R.Karma.TUNE.SHARED && !rebuild) {      // one life for two: a little more of it yours: yours is what you bring
       r.hp = Math.max(8, Math.round(p.hp * R.Karma.TUNE.LIFE / (1 - R.Karma.TUNE.LIFE))); r.maxHp = r.hp + p.hp;
     }
-    if (run.hunt7 && soul7(run) === 'S') r.hp = r.maxHp = R.Hunt7.TUNE.BODY[k];
+    if (run.hunt7 && soul7(run) === 'S') r = R.Hunt7.body(k);
     run.phase = k;
     run.stage = 'duel';
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars, run.again7 ? run.seed : null) : null, grim: R.Karma.blow(run.scars, 5) === 'S', hunt: !!run.hunt7, caught: oa && oa.hunt ? oa.hunt.caught : 0, order: oa && oa.hunt ? oa.hunt.order : null, struck: oa && oa.hunt ? oa.hunt.struck : 0, soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars, run.again7 ? run.seed : null) : null, grim: R.Karma.blow(run.scars, 5) === 'S', hunt: !!run.hunt7, caught: oa && oa.hunt ? oa.hunt.caught : 0, order: oa && oa.hunt ? oa.hunt.order : null, struck: oa && oa.hunt ? oa.hunt.struck : 0, held: oa && oa.hunt ? oa.hunt.held : 0, soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= R.Altar.SHUTS ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });

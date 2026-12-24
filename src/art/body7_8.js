@@ -177,5 +177,7 @@
       { h: [0.4, 16.2], n: [1.4, 28], b: 0.2, f: [3.8, 0], g: [-3.4, 0], a: [7, 14.6], e: -1, s: -40, o: [-3.4, 13], oe: -1, r: 0 }]
   }, { tumble: [45, 65, 80, 60, 90], rise: [50, 80, 170, 150] }, { tumble: [0.2, 0.7, 0.5, 0.3, 0], rise: [0, 0, 0.6, 0] });
   // The same man without his sword: the hunt, once he has thrown it away (scene7_hands.js). The six in his back stay where they are
-  (function () { var q = {}, k; for (k in HIS) if (k !== 'stand' && k !== 'id') q[k] = HIS[k]; q.blade = 4; q.guard = null; q.after = null; q.draw = function (C, K) { bare = true; HIS.draw.call(this, C, K); bare = false; }; G.body('k8b', q); })();
+  (function () { var q = {}, k; for (k in HIS) if (k !== 'stand' && k !== 'id') q[k] = HIS[k]; q.blade = 4; q.guard = null; q.after = null; q.draw = function (C, K) { bare = true; HIS.draw.call(this, C, K); bare = false; }; G.body('k8b', q);
+    q = G.OWN.k8b; ['launch', 'tumble', 'rise'].forEach(function (k) { var d = R.Art.anim('k8b', k), e = R.Art.anim('k8', k); q[k] = G.OWN.k8[k]; ['n', 'dur', 'total', 'snap'].forEach(function (i) { d[i] = e[i]; }); });      // and he falls as he always did
+  })();
 })(globalThis.RIVAL = globalThis.RIVAL || {});

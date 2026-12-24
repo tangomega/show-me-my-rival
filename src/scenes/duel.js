@@ -707,7 +707,7 @@
     }
     // tension pips
     var lit = d.tension, pop = S.pipPop > 0;
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 3 && !(d.altar && d.altar.hunt); i++) {      // nothing is counted there in a hunt
       var on = i < lit;
       diamond(g, 76 + i * 10, y + 14 - (on && pop ? 1 : 0), on ? ((Math.floor(S.clock * 8 + i) & 1) ? 22 : 21) : 4);
     }

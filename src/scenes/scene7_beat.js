@@ -60,9 +60,9 @@
       if (c.say) c.say(); yield 0.24 * q;
     }
     // and how it ends: you come down where you began, on the other side of him, and it is quiet. from: where you come from, 'side' or 'top'
-    function* back(from, q) {
+    function* back(from, q, near) {
       var x = d > 0 ? 34 : 146, e = d > 0 ? 1 : -1, i;      // from the right you come in at the left: it is a round world
-      gone(); K.reset(); cam.hold = 90; cam.zf = 1; cam.fast = 30; cam.foc = 90; V.x = V.px = x + e * 112; V.y = 0; V.hidden = false; K.play(V, 'stand'); V.flip = e > 0; P.hidden = false; st.top = 'p';
+      gone(); K.reset(); cam.hold = 90; cam.zf = 1; cam.fast = 30; cam.foc = 90; V.x = V.px = x + e * (near || 112); V.y = 0; V.hidden = false; K.play(V, 'stand'); V.flip = e > 0; P.hidden = false; st.top = 'p';
       if (from === 'drop') { P.x = P.px = x; P.y = 0; P.flip = e < 0; K.pose(P, 'slam', 4); sfx('hunt_step', 1, 1, { near: 2 }); yield q ? 0.25 : 0.4; cam.hold = null; cam.zf = 0; cam.fast = 6; return; }      // nothing falls: he has put you down
       if (from === 'top') {
         P.x = P.px = x; P.y = -230; P.flip = e < 0; K.play(P, 'undone'); K.lift(P, 0, 0.2, K.eIn); P.trail = 0.3; sfx('whoosh_f', 0.5, 1); yield 0.2; P.y = 0; K.play(P, 'slam', 0.6, 1, 4);
@@ -348,16 +348,19 @@
       yield* back('drop', s);
     }
 
-    var LIST = [up, down, out, through];
-    function* play(n, c) { yield* begin(c); yield* LIST[n](c); yield* rises(c.dead, c.short); }
+    var LIST = [up, down, out, through], pen = { run: run, paint: paint, fig: fig, cut: cut, pop: pop, spill: spill, fx: fx, big: big, gone: gone, begin: begin, back: back, rises: rises, sun: sun, house: house, ringOf: ringOf, box: box, bar: bar, disc: disc, noise: noise, clamp: clamp, mix: mix,
+      quake: function (n) { sh = n; }, wipe: function () { pops.length = bits.length = 0; }, dir: function () { return d; }, now: function () { return clock; }, hand: function (b) { BLOW = b ? FIST : STEEL; } }, k0;
+    var STEEL = BLOW, FIST = { S: ['straight', 45, 'hit'], G: ['knee', 28, 'gutted'], F: ['uppercut', 26, 'stagger'] };      // with his sword, and without
+    for (k0 in R.Beat7.more) LIST[k0] = R.Beat7.more[k0](st, pen);      // beatings from other files (scene7_hands.js): more[n] = function (st, pen) -> function* (c). They end themselves: c.pin true leaves you on your back at his feet
+    function* play(n, c) { if (n > 3) { yield* LIST[n](c); if (!c.pin) yield* rises(c.dead, c.short); return; } yield* begin(c); yield* LIST[n](c); yield* rises(c.dead, c.short); }
     return function (n, c) {                   // whatever happens in there, the picture is given back
-      var D = R.Hunt7 && R.Hunt7.demo, k = {}, i, it, r, t = 0, done = !!D; for (i in c) k[i] = c[i]; if (D) { if (D.beat >= 0) n = D.beat; k.short = !!D.short; } n = (n | 0) % LIST.length; it = play(n, k);
+      var D = R.Hunt7 && R.Hunt7.demo, k = {}, i, it, r, t = 0, done = !!D; for (i in c) k[i] = c[i]; if (D) { if (D.beat >= 0) n = D.beat; k.short = !!D.short; } n = LIST[n | 0] ? n | 0 : 0; it = play(n, k);
       return (function* () { try { while (!(r = it.next()).done) { yield r.value; t += r.value; if (!done && !st.skip && t >= 3) { done = true; mark(n); } } } finally { gone(); P.hidden = V.hidden = false; P.y = V.y = 0; K.ts(1); cam.hold = null; cam.zf = 0; cam.fast = 6; } })();
     };
   }
   // Which of them have been there for longer than three seconds, in any fight
   function told() { var m = R.Game && R.Game.meta; if (!m) return null; if (!m.told || typeof m.told !== 'object') m.told = {}; return m.told; }
-  function seen(n) { var t = told(); return !!(t && t['beat' + (n | 0) % 4]); }
+  function seen(n) { var t = told(); return !!(t && t['beat' + (n | 0)]); }
   function mark(n) { var t = told(); if (t) t['beat' + n] = 1; }
-  R.Beat7 = { create: create, seen: seen, N: 4 };
+  R.Beat7 = { create: create, seen: seen, N: 4, more: R.Beat7 && R.Beat7.more || {} };      // more: 4 THROWN (scene7_hands.js), 5 (scene7_hands2.js)
 })(globalThis.RIVAL = globalThis.RIVAL || {});

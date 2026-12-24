@@ -70,34 +70,35 @@ function choose(d, tell, p, rng, noisy) {
   return best;
 }
 // The hunt (hunt7.js), solved: how likely he who reads everything and never slips wins the whole fight from here, by { stage, gap, hp, his hp, x, y }. x, y: what else the stage counts:
-// 2 the Strikes he remembers; 3 those, and the road; 4 the turns without a Strike; 5 the steps of your own figure, and whether his Guard is open. Cards aside: a Strike takes DEEP far
-// away and at your back. Its choice is what "best" means below. Every beating is a step down in health and every wound in his, so one health after the other can be settled.
-const DEEP = R.Hunt7.TUNE.MOST.map(n => n - 0.3), HP = 40, HS = Math.max.apply(null, R.Hunt7.TUNE.BODY), NX = 5, NY = 4, NG = R.Hunt7.TUNE.MAX + 1;
+// 2 the Strikes he remembers; 3 those, and the road; 4 the turns without a Strike; 5 the steps of your own figure, and whether his Guard is open. Cards aside. KICK: how often a player
+// kicks out of the pin of stage 4 in time. Its choice is what "best" means below. Every beating is a step down in health and every wound in his, so one health after the other can be settled.
+const KICK = +arg('kick', 0.6), HP = 40, HS = Math.max.apply(null, R.Hunt7.TUNE.BODY), NX = 5, NY = 4, NG = R.Hunt7.TUNE.MAX + 1;
 let solved = null;
 function solve() {
   const H = R.Hunt7.TUNE, wv = H.WARY.length, V = [1, 2, 3, 4, 5, 6].map(() => new Float64Array(NG * (HP + 1) * (HS + 1) * NX * NY)); V.unshift(null);
   const ix = (g, p, r, x, y) => (((p * (HS + 1) + r) * NG + g) * NX + x) * NY + y, begin = (st, p, c) => st > 5 ? 1 : V[st][ix(H.START[st], p, H.BODY[st], st === 2 ? wv - 1 : st === 3 ? Math.min(wv - 1, c) : st === 5 ? H.BEHIND - 1 : 0, st === 3 ? H.MAX - H.LEAST : 0)];
   const at = [0, 1, 2, 3, 4, 5].map(k => H.BODY[k] * K.TUNE.TURN);
   const next = (st, g, p, r, x, y, m, z) => {                                             // what is worth what after this exchange
-    const half = r <= at[st], w = m === z ? 0 : R.BEATS[m] === z ? 1 : -1, nr = g <= H.NEAR, knows = st === 2 || st === 3, gets = w > 0 && m !== 'S', step = half && (st === 1 || st === 5) ? H.RUN : 1;
+    const half = r <= at[st], w = m === z ? 0 : R.BEATS[m] === z ? 1 : -1, nr = g <= H.NEAR, knows = st === 2 || st === 3, gets = w > 0 && m !== 'S', step = Math.max(st < 5 && g >= H.MAX ? H.LONG : 1, half && st === 1 ? H.RUN : 1);
     let q, max = st === 3 ? y + H.LEAST : st === 2 && half ? H.WALL : H.MAX, hit = w > 0 && m === 'S' && (st < 5 || nr), dead = false;
     if (st === 5) {
-      let own = x + 1; q = w > 0 ? m === 'S' ? nr ? H.LOOSE : Math.max(0, g - H.CLOSE) : Math.min(max, g + H.FLEES[m]) : g; own = gets ? Math.min(H.OWN, own + H.BACK[m]) : w > 0 ? own : own - step; y = w > 0 && m === 'F' ? 1 : 0;
-      if (own <= 0) { dead = true; q = Math.max(q, H.LOOSE); own = H.LATER; } x = own - 1;
+      let own = x + 1; q = w > 0 ? m === 'S' ? nr ? H.LOOSE : Math.max(0, g - H.CLOSE) : g : g; own = gets ? Math.min(H.OWN, own + H.BACK[m]) : w > 0 || !w && !half ? own : own - 1; y = w > 0 && m === 'F' ? 1 : 0;
+      if (own <= 0) { dead = true; own = H.LATER; } x = own - 1;
     } else {
       q = gets ? m === 'F' ? max : Math.min(max, g + H.AWAY) : Math.max(0, g - step); if (w < 0 ? nr : !w && g === 0) { dead = true; q = Math.min(H.AFTER, max); } else if (w < 0 && m === 'S') q = 0;
       if (knows) x = gets ? Math.max(0, x - H.FADE) : hit ? Math.min(wv - 1, x + 1) : x; if (st === 4) x = m === 'S' ? 0 : Math.min(H.PULLS[0], x + 1);
       if (st === 3 && y > 0 && (hit || half && w < 0 && m === 'S')) { y--; q = Math.min(q, y + H.LEAST); }
     }
+    if (dead && st === 4) { p = Math.max(1, p - H.BEATING[4]); return KICK * V[4][ix(q, p, r, x, y)] + (1 - KICK) * (p > H.PIN ? V[4][ix(q, p - H.PIN, r, x, y)] : 0); }
     if (dead) { p -= H.BEATING[st]; if (p <= 0) return 0; }
     if (!hit) return V[st][ix(q, p, r, x, y)];
-    const d = DEEP[nr ? 1 : 0], lo = Math.floor(d), one = n => { let s = r - n; if (!half && s <= 0) s = 1; return s <= 0 ? begin(st + 1, p, x) : V[st][ix(!half && s <= at[st] && st === 2 ? Math.min(q, H.WALL) : q, p, s, x, y)]; };
-    return (1 - d + lo) * one(lo) + (d - lo) * one(lo + 1);
+    const one = n => { let s = r - n; if (!half && s <= 0) s = 1; return s <= 0 ? begin(st + 1, p, x) : V[st][ix(!half && s <= at[st] && st === 2 ? Math.min(q, H.WALL) : q, p, s, x, y)]; };
+    return one(H.HIT[nr ? 1 : 0]);
   };
   const due = (st, r, x) => st === 4 && x >= H.PULLS[r <= at[4] ? 1 : 0], P = (a, b, c) => ({ S: a, G: b, F: c });
   const cases = (st, g, r, x, y) => {                                                   // what the screen can say: { p: his moves, l: yours }
     if (due(st, r, x)) { const q = H.GRIP; return [{ p: P((1 - q) / 2, q, (1 - q) / 2), l: ['S'] }]; } if (st === 5 && y) return [{ p: P(H.OPEN, 0, 1 - H.OPEN), l: M }];
-    if (g > H.NEAR) return M.map(t => { const p = {}; M.forEach(m => { p[m] = m === t ? H.TRUE[g] : (1 - H.TRUE[g]) / 2; }); return { p, l: M }; });
+    if (g > H.NEAR) return M.map(t => { const p = {}; M.forEach(m => { p[m] = m === t ? H[st === 5 ? 'TRUE_5' : 'TRUE'][g] : (1 - H[st === 5 ? 'TRUE_5' : 'TRUE'][g]) / 2; }); return { p, l: M }; });
     return ((st === 2 || st === 3) && x >= H.SURE ? ['S', 'F'] : M).map(no => { const h = R.Hunt7.start(st, 0, null, x), v = (h.gap = g, h.no = no, h.struck = x, h.idle = st === 4 ? x : 0, R.Hunt7.view({ altar: { hunt: h }, p: { status: { sealed: {} } } })), p = {}; M.forEach(m => { p[m] = m === no ? 0 : m === v.likely ? v.often : 1 - v.often; }); return { p, l: M }; });
   };
   for (let st = 5; st >= 1; st--) { const X = st === 1 ? 1 : st === 4 ? H.PULLS[0] + 1 : st === 5 ? H.OWN : wv, Y = st === 3 ? H.MAX - H.LEAST + 1 : st === 5 ? 2 : 1, mem = {};
@@ -194,7 +195,7 @@ function fight(ends, seed, skill, hp, out, trace) {
       }
       if (!w && rng.chance(BLUNDER[skill] || 0)) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // a slip
       d.intel = { honest: x.honest, tell: x.two ? null : tell, pred: x.pred, coin: false };
-      const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, x.two ? null : tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++;
+      const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, x.two ? null : tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++; if (d.altar.hunt && d.altar.hunt.pin && rng.chance(KICK)) R.Hunt7.kick(d);
       if (!flag('no-row') && ROW.can(d, r)) row(d, ROW.open(d, r), brain, cfg, rng, skill, out, trace);
       if (d.altar.soul === 'F' && now) mem.past.push({ signs: now, honest: x.honest });
       if (x.shown && !x.two) { honest = honest * 0.9 + (x.honest ? 1 : 0); seen = seen * 0.9 + 1; }

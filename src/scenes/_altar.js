@@ -171,7 +171,7 @@
       run.pHp = Math.max(0, S.duel.p.hp); if (all) { st.setWheel(S.duel.altar.wheel); S.bub = null; S.tell = null; shown = null; mind = null; S.lag.p = S.duel.p.hp; S.lag.r = S.duel.r.hp; }
       read(); K.syncHp(); K.setLegal(); heat(); if (S.input) reckon(R.Combat.legal(S.duel, 'r'));
     } }) : null;
-    var hunt7 = R.Hunt7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, wide: function (on) { wideTo = on ? 1 : 0; }, run: run, choose: function* () { var m; bare = false; m = yield* choose('end', { S: true, G: true, F: true }); bare = true; if (ended) { m = A.finish(S.duel, m); G.save(); } return m; } });
+    var hunt7 = R.Hunt7Scene.create({ save: function () { G.save(); }, bare: function () { return bare; }, S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, wide: function (on) { wideTo = on ? 1 : 0; }, run: run, choose: function* () { var m; bare = false; m = yield* choose('end', { S: true, G: true, F: true }); bare = true; if (ended) { m = A.finish(S.duel, m); G.save(); } return m; } });
     soul = R.Soul7Scene.create({ hunt: hunt7, S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx });      // the three pure routes (_soul7.js)
     var pres = R.Present7.create({ S: S, L: L, st: st, sfx: sfx, wide: function () { return wide; }, floor: ground });      // how a stage opens, turns and ends (_present7.js)
     // A fight that opens in the middle: everything where it stands.
@@ -377,6 +377,7 @@
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i], a = e.side === 'p' ? P : V;
         if (e.t === 'bleed') { K.hurt(e.side, e.n || 1); num(e.side, '-' + (e.n || 1), 19); if (e.side === 'p' && soul.kind()) word(R.Text.karma.bled, 19); a.white = 40; st.kit.blood(a.x, -24, 5, -Math.PI / 2); sfx('hit', { pitch: 0.6 }); yield 0.16; }
+        else if (e.t === 'dmg' && e.by === 'pin') { hunt7.owed(e.n); yield 0.5; }
         else if (e.t === 'steal') yield* theft(e.move);
         else if (e.t === 'five') yield* turning(e.k);
         else if (e.t === 'all') yield* together(e.id);
@@ -721,7 +722,7 @@
 
     // ---------------------------------------------------------------- input
     room.pick = function () { return false; };
-    room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (F.on) { F.tap(x, y, k); return true; } return !!things && !k && things.tap(x, y); };          // his screens: any tap or key moves them on
+    room.skips = function (x, y, k) { if (hunt7.pinned()) return true; if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (F.on) { F.tap(x, y, k); return true; } return !!things && !k && things.tap(x, y); };          // his screens: any tap or key moves them on
     room.deny = function (id) { var kind = id ? (R.Boons.byId[id].active || {}).kind : null; return !!choosing || !!(pick && pick.on()) || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || !!(shape && shape.on()) || (kind === 'honesty' && !S.tell); };
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
     room.place = function () { return 0; };
@@ -874,7 +875,7 @@
             if (i < know.i && know.past[i].honest !== null) mark(g, q + i * 20 + 3, y + 13, know.past[i].honest);
           }
           plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? stance() : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : S.slip.k ? 19 : shown.tell ? MCOL[shown.tell] : 8);
-        } else if (shown.tell || !reciting && !S.duel.altar.guess) plate(g, shown.tell ? stance() : (S.duel.altar.hunt ? hunt7.plate() || 'NO STANCE' : soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
+        } else if (shown.tell || !reciting && !S.duel.altar.guess) plate(g, shown.tell ? stance() : (S.duel.altar.hunt ? hunt7.plate() || 'NO STANCE' : soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, S.duel.altar.hunt ? Math.max(top + 4, st.headY(V) - 26) : y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
         if (know.bow && shown.tell) plate(g, 'IT BOWS. THIS ONE IS TRUE', 90, top + 4, 28);
         if (S.duel.turn === 1 && !P.hidden && !soul.kind()) plate(g, 'YOU', at(P), Math.max(top + 14, st.headY(P) - 14), 28);      // the bodies change from stage to stage
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 34, 'open', S.glass, 'r');
@@ -902,7 +903,7 @@
     }
     // Posture: from the middle outwards, under each health bar (duel.js calls this inside its HUD).
     room.hud = function (g, y) {
-      var i, w, c, x, v, n; if (press) press.hud(g, y); if (red) red.hud(g); if (knot) knot.hud(g); if (echo) echo.hud(g); if (heave) heave.hud(g); if (S.duel.altar.hunt) return;
+      var i, w, c, x, v, n; if (press) press.hud(g, y); if (red) red.hud(g); if (knot) knot.hud(g); if (echo) echo.hud(g); if (heave) heave.hud(g); if (S.duel.altar.hunt) { hunt7.hud(g, y); return; }
       for (i = 0; i < (bare || soul.kind() === 'G' ? 1 : 2); i++) {
         if (i && S.duel.altar.five && !S.duel.altar.turned && !(S.duel.altar.six && S.duel.altar.five !== 'S')) { g.fillStyle = hex(1); g.fillRect(138, y - 9, 4, 9); g.fillStyle = hex(R.SceneForge.LIT[S.duel.altar.five]); g.fillRect(139, y - 9, 2, 9); }       // where he turns
         x = i ? 104 : 4; v = i ? bars.fr : bars.fp; n = Math.round(35 * Math.min(1, i ? bars.r : bars.p)); w = Math.round(35 * Math.min(1, v)); c = v > 0.99 || (!i && brokeT > 0) ? 23 : v > 0.7 ? (Math.floor(S.clock * 5) & 1 ? 22 : 19) : 21;
@@ -957,8 +958,9 @@
         g.fillStyle = hex(f & 2 ? 22 : 20); g.fillRect(x, y, 56, 2); g.fillRect(x, y + h - 2, 56, 2); g.fillRect(x, y, 2, h); g.fillRect(x + 54, y, 2, h);
       }
       g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
-      R.Font.draw(g, o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
-      if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : o.big && f & 4 ? 23 : 19, RT);
+      k = S.duel.altar.hunt ? 2 : 0; if (k) { g.fillStyle = hex(1); g.fillRect(x + 2, by, 52, 9); }      // its words are longer
+      R.Font.draw(g, o.hit, x + 6 - k, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
+      if (o.dead) skull(g, x + 43 + k, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51 + k, by + 1, o.risk === SAFE ? 28 : o.big && f & 4 ? 23 : 19, RT);
       if (o.tag) {                             // in the last stage just under the eye
         w = (R.Font.width(o.tag) >> 1) + (o.skull ? 8 : 3); k = y - (mind ? 3 : 5) - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
         g.fillStyle = hex(i ? 19 : o.col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);

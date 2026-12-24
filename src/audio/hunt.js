@@ -3,6 +3,7 @@
 //   hunt_step     { near: 0..3, pan: -1..1 }   his footstep. Far: a dull weight through the ground. 3, at your back: heel, sole, grit and his gear
 //   hunt_breath   { left: 0..1 }               yours: in, and out. The less is left, the shorter and rougher
 //   hunt_heart    { rate: 0..1 }               one double beat
+//   the cue hunt_drums: his fourth stage. Four drums, and nothing else at all
 //   hunt_silence                               his steps stop: a last pull of air, and then the music is not there for 0.8 s
 (function (R) {
   'use strict';
@@ -40,6 +41,19 @@
       noise(v, t + b[0], 0.07, 3 * k * b[1], { ft: 'bandpass', f: 400 * p, q: 0.8, a: 0.003 });                                   // so that a small speaker beats too
     });
   });
+
+  // 150 a minute, eight bars: a floor drum that runs, a big one that stands, sticks on the rim; in the eighth bar they all fall down the stairs
+  var RUN = ['9040604090406050', '9040604090605070', '9004600490046004', '9040604097008070'], BIG = ['9000000000000000', '9000000070000000', '9000009000009000', '9000900090009090'], RIM = ['0000700000007000', '0000700000007003', '0050005000500050', '0000700000007777'];
+  K.CUES.hunt_drums = function (c, t) {
+    var g = K.cg(c, 0.42, c.out), w = K.cg(c, 0.12, c.send), run = K.mono(c, g, ['sine', 1, 1, 'triangle', 1.6, 0.5]), big = K.mono(c, g, ['sine', 1, 1, 'triangle', 2, 0.45]), low = K.mono(c, g, ['triangle', 1, 0.8]), air = K.cg(c, 0.0001, g), rim = K.cg(c, 0.0001, g);
+    K.cnoise(c, K.white(), K.cf(c, 'lowpass', 900, 0.7, air)); K.cnoise(c, K.white(), K.cf(c, 'bandpass', 1700, 1.2, rim)); g.connect(w);
+    K.cseq(c, 0.1, t + 0.05, function (i, tt) {
+      var s = i & 15, bar = (i >> 4) & 7, k = bar === 7 ? 3 : bar === 3 || bar === 6 ? 2 : bar & 1, n = +RUN[k][s], b = +BIG[k][s], r = +RIM[k][s];
+      if (n) { K.mnote(run, n > 7 ? 118 : 150, tt, 0.13, n / 13, 0.003, 0, 74, 0.05); K.env(air.gain, tt, 0.002, 0.07, n / 26); }
+      if (b) { K.mnote(big, 92, tt, 0.42, b / 8, 0.003, 0, 40, 0.12); K.mnote(low, 172, tt, 0.12, b / 16, 0.002, 0, 88, 0.05); }
+      if (r) K.env(rim.gain, tt, 0.001, 0.05, r / 12);
+    });
+  };
 
   def('hunt_silence', 0, 0.3, 1, function (v, t, p) {
     noise(v, t, 0.16, 1.3, { ft: 'lowpass', f: 2600 * p, f1: 180 * p, a: 0.1, x: 1 });                                     // the air leaves

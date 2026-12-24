@@ -91,7 +91,7 @@
     };
     // 4: his sash
     IN[4] = function* () {
-      var t = 0, wind = 0, close = 0, taut = 0, jerk = 0, fl = 0, i; K.play(V, 'stand', 0.05); K.play(P, 'guard', 0.1, 0, 1);
+      var t = 0, wind = 0, close = 0, taut = 0, jerk = 0, fl = 0, i; if (R.Hands7) yield* R.Hands7.enter(st, { run: run, paint: paint, fig: fig, cut: cut, blade: blade, town: town, quake: function (n) { sh = n; } }); K.play(V, 'stand', 0.05);      // first his sword goes (scene7_hands.js) K.play(P, 'guard', 0.1, 0, 1);
       paint(function (g) {
         var y = M.round(H * 0.6), i, u, x, w, k, z = 1.7, hx = taut && jerk ? 133 : 124, hy = y - (taut && jerk ? 62 : 27) ;
         if (!close) {
@@ -110,11 +110,11 @@
         for (i = 0; i < 6; i++) { u = clamp(wind * 6 - i, 0, 1); if (!u) continue; x = 74 + i * 18 - (i > 3 ? 54 : 0); w = i > 3 ? 9 : 0; k = i > 3 ? 14 : -20; bar(g, INK, x + w, y - 34, x + w + k * u, y - 34 + 68 * u, 11); bar(g, RED, x + w, y - 34, x + w + k * u, y - 34 + 68 * u, 8); bar(g, DARK, x + w + 3, y - 34, x + w + 3 + k * u, y - 34 + 68 * u, 1.5); }
         band(g, 0, y + mix(70, 6, wind), 74, y + mix(34, 10, wind), wind >= 1 ? 0 : 14 * (1 - wind), 12, wind >= 1 ? 0 : 5, clock); g.restore();
       });
-      yield* run(0.45); K.play(V, 'hurl', 0.22); sfx('whoosh_f', 0.6, 1); yield* run(0.2); yield* run(0.36, function (u) { t = u; }); sfx('clank', 1.2, 0.7);
+      yield* run(0.2); K.play(V, 'hurl', 0.22); sfx('whoosh_f', 0.6, 1); yield* run(0.2); yield* run(0.36, function (u) { t = u; }); sfx('clank', 1.2, 0.7);
       close = 1; for (i = 0; i < 6; i++) { yield* run(0.15 - i * 0.012, function (u) { wind = (i + u) / 6; }); sfx('string', 0.6 + i * 0.1, 0.8); sh = 1 + i * 0.4; }
       yield* run(0.28); close = 2; sh = 9; sfx('clash_g', 0.45, 1); K.hold(0.14); yield* run(0.16);
-      close = 0; taut = 1; K.play(V, 'catch', 0.05, 1, 2); fl = 1; jerk = 1; K.play(P, 'tell_S', 0.04, 0, 3); sfx('hit', 0.6, 0.8); yield* run(0.07); fl = 0; yield* run(0.4);
-      K.play(P, 'guard', 0.3, 0, 1); yield* run(0.42, function (u) { jerk = u < 0.3 ? 1 : 0.02; }); K.play(P, 'tell_S', 0.04, 0, 3); jerk = 1; sh = 8; sfx('string', 0.4, 1); sfx('hunt_heart', 1, 1, { rate: 0.6 }); yield* run(0.75);      // you pull it down. It goes up
+      close = 0; taut = 1; K.play(V, 'catch', 0.05, 1, 2); fl = 1; jerk = 1; K.play(P, 'tell_S', 0.04, 0, 3); sfx('hit', 0.6, 0.8); yield* run(0.07); fl = 0; yield* run(0.25);
+      K.play(P, 'guard', 0.3, 0, 1); yield* run(0.42, function (u) { jerk = u < 0.3 ? 1 : 0.02; }); K.play(P, 'tell_S', 0.04, 0, 3); jerk = 1; sh = 8; sfx('string', 0.4, 1); sfx('hunt_heart', 1, 1, { rate: 0.6 }); yield* run(0.5);      // you pull it down. It goes up
     };
     // 5: he runs. And out of your footprints
     IN[5] = function* () {

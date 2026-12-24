@@ -41,7 +41,7 @@
         if ((x.habit(duel) || {}).move) add('habit');
         Object.keys(told).forEach(function (id) { if (R.Run.LOCAL[id] && R.Run.laterOf(run, duel.phase).indexOf(id) >= 0 || id.indexOf('lean_') === 0) add(id); });
         if (x.wheel(duel)) add('wheel');
-        add(k.soul ? 'stagger' : 'balance');
+        if (!k.hunt) add(k.soul ? 'stagger' : 'balance');
       }
       ids.slice(0, 3).forEach(function (id) { c = all[id]; if (c) out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
     }
@@ -67,8 +67,12 @@
   // room: the pixels a page has. boons(side): the entries duel.js makes of a fighter's boons. A page that is full goes on on the next.
   function book(run, duel, room, boons) {
     var out = [];
-    var hunt = duel.altar && duel.altar.hunt;
-    cut(T.fight, 23, (duel.r.boons.indexOf('grudge_F') >= 0 ? [entry(T.lies, R.Boons.byId.grudge_F.its + '.')] : []).concat(marks(duel), rules(run, duel), [entry(T.moves, hunt ? T.movesBare : T.movesLine)], hunt || duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
+    var hunt = duel.altar && duel.altar.hunt, x;
+    if (hunt) {                                // no clash pips, no posture, no cards of his: only what holds there
+      x = R.Text.karma.hunt[duel.altar.stage === 5 ? 'help5' : 'help'];
+      cut(T.fight, 23, marks(duel).concat(rules(run, duel), [entry(x[0], x[1]), entry(T.moves, T.movesBare)])); cut(T.yours, 21, boons('p')); return out;
+    }
+    cut(T.fight, 23, (duel.r.boons.indexOf('grudge_F') >= 0 ? [entry(T.lies, R.Boons.byId.grudge_F.its + '.')] : []).concat(marks(duel), rules(run, duel), [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
     cut(T.its, 19, boons('r')); cut(T.yours, 21, boons('p'));
     function cut(title, col, list) {
       var page = { title: title, col: col, list: [] }, h = 0, i, n;
