@@ -246,7 +246,7 @@
       o.flash = 0;
       if (id === 'wake' && !sealed.habit) strip = 'IT CANNOT. IT IS GUESSING';
       if (sealed.mirror) V.mclip = 'tell_' + sealed.mirror;
-      if (id === 'wake') want.habit = 1;
+      if (id === 'wake') { want.habit = 1; o.shown = sealed.habit || ''; }      // the habit that is announced: its shadow shows it
       shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit || null, tells: sealed.tells || null };
       plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : view.want ? 'IT ' + MAY[view.urge] + WORD[view.want] : '';
       if (tut) { /* one lesson at a time: these rules cannot come into play while the first fight is scripted */ }
