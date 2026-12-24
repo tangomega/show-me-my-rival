@@ -721,7 +721,9 @@
         wideTo = 1; bare = true; st.left = null;
         if (st.last7) yield* st.last7(m, run.form7);      // through every place once more (last7.js)
         yield* st.quick(st.end(m));
-        yield* last(S.duel.altar.five && S.duel.altar.five !== m ? K.taunt('five_end_' + S.duel.altar.five) : S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
+        t = S.duel.altar.five && S.duel.altar.five !== m ? K.taunt('five_end_' + S.duel.altar.five) : S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m);
+        if (m === 'F' && st.heir) { if (t) K.say(t, true); yield* st.heir(function () { S.bub = null; }); }      // his last words go with you to where he stood; then somebody comes in where you came in
+        else yield* last(t, G.meta.memory.wins ? 0.55 : 1.1);
         G.duelOver('p');
       } else {
         if (AU) AU.music(null, 1.2);
@@ -734,7 +736,12 @@
         if (S.duel.altar.gave) yield* soul.gave(); else if (soul.truthful()) yield* soul.kept(); else if (so === 'S' && S.duel.altar.stage === 5 && S.duel.r.hp <= 6) yield* st.quick(R.KarmaScene.finish(st, 'S', V, P, false, { id: 'close', n: 1 }));      // it was that close
         else if (died && so !== 'G' && S.duel.fell !== 'house' && S.duel.fell !== 'shape') yield* st.quick(R.Fall7(st, so, soul.steps(S.duel.altar.stage), died)); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (R.Dies7 && R.Dies7[act()]) yield* st.quick(R.Dies7[act()](st)); else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P, false, R.Karma.mood(run.scars))); else yield* st.quick(st.defeat());      // the last thing you did to him
         t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : soul.truthful() ? K.taunt('kept_end') : line('death_' + S.duel.altar.act); S.dying = 0.001;
-        st.pace = 1; yield* last(t, died ? 0.6 : 1.2);
+        st.pace = 1;
+        if (!so && !V.hidden && !P.hidden && V.y === 0 && act() !== 11 && act() !== 12) {      // nobody stands and waits for the dark: he says it over his shoulder, going
+          if (t) K.say(t, true); m = V.x < P.x ? -1 : 1; V.flip = m < 0;
+          for (died = 0; died < 3; died++) { if (V.x + m * 13 > st.kit.bounds[1] - 20 || V.x + m * 13 < st.kit.bounds[0] + 20) break; st.kit.play(V, 'dash', 0.12, 0, 1); st.kit.go(V, V.x + m * 12, 0.24, st.kit.eIO); yield 0.2; st.kit.play(V, 'idle'); sfx('step', { pitch: 0.7, vol: 0.5 }); yield 0.1; }
+          yield* last(null, Math.max(0.3, (t ? String(t).length * 0.028 + 0.7 : 0.6) - died * 0.3));
+        } else yield* last(t, died ? 0.6 : 1.2);
         G.duelOver('r');
       }
     };
