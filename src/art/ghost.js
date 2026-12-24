@@ -1,6 +1,8 @@
 // SHOW ME MY RIVAL - the look of the Rival that came back (fight 4): drained cloth, a torn cloak, six open wounds in the
 // colours of the blows that made them, eyes like embers. The Rival drawn with the mask 'ghost' gets this look, wherever it
 // is drawn (mirrored, upside down). The scene (src/scenes/_ghost.js) owns the look object.
+// The fine body of the same Rival, for rooms drawn through the lens, is src/art/body7_r1g.js: it reads the same look object
+// (actor.glook). What is painted here is the stand-in for a page without it.
 // Everything baked goes into the slots of one canvas, reused in a ring.
 (function (R) {
   'use strict';
@@ -200,7 +202,9 @@
     else base(g, who, name, frame, x, y, opts);
   };
   R.GhostLook = {
-    LIT: LIT, DEEP: DEEP, split: split,
+    LIT: LIT, DEEP: DEEP, now: function () { return clock; },
+    // the six pieces of a body: of the fine one as it stands (actor), or of a frame of the old one
+    split: function (who, name, f, actor) { return who === 'r1g' ? R.Ghost7.split(actor) : split(who, name, f); },
     // lit: wounds shown. burn: wounds that have opened again. dim < 1: only a black shape, its wounds and its eyes.
     // actor: the stage's. hold: the pose it shows between two steps. free: no steps (blows must land on time).
     make: function (scars, actor) {

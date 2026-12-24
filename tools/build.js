@@ -25,10 +25,13 @@ for (let i = 0; i < argv.length; i++) {
 // Build order is the contract in INTERFACES.md.
 const ORDER = [
   'core/rng.js', 'core/save.js',
-  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/ghost.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/arena7b.js', 'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/room_kiln.js', 'art/room_feast.js', 'art/room_stage.js', 'art/ui.js', 'art/fx.js',
+  'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/ghost.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/arena7b.js', 'art/ui.js', 'art/fx.js',
   // the seventh fight's picture (ART7.md)
-  'art/pal7.js', 'gfx/lens7.js', 'art/look7.js', 'art/paint7.js', 'art/place7_1.js', 'art/place7_2.js', 'art/place7_3.js', 'art/place7_4.js', 'art/place7_5.js', 'art/place7_6.js', 'art/place7_7.js',
-  'art/rig7.js', 'art/poses7.js', 'art/body7_ash.js', 'art/body7_1.js', 'art/body7_2.js', 'art/body7_3.js', 'art/body7_4.js', 'art/body7_5.js', 'art/body7_6.js', 'art/body7_7.js', 'art/fx7.js', 'art/hit7.js',
+  'art/pal7.js', 'gfx/lens7.js', 'art/look7.js', 'art/light6.js', 'art/paint7.js',
+  // the nine rooms of fights 1 to 6 (LOOK6.md): after paint7's brushes and light6's default light
+  'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/room6_draught.js', 'art/room6_wake.js', 'art/room_kiln.js', 'art/room6_feast.js', 'art/room_feast.js', 'art/room6_stage.js', 'art/room_stage.js',
+  'art/place7_1.js', 'art/place7_2.js', 'art/place7_3.js', 'art/place7_4.js', 'art/place7_5.js', 'art/place7_6.js', 'art/place7_7.js',
+  'art/rig7.js', 'art/poses7.js', 'art/body7_ash.js', 'art/body7_wake.js', 'art/body7_1.js', 'art/body7_r1.js', 'art/body7_r1g.js', 'art/body7_2.js', 'art/body7_3.js', 'art/body7_4.js', 'art/body7_5.js', 'art/body7_6.js', 'art/body7_7.js', 'art/fx7.js', 'art/hit7.js',
   'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js',
   'ai/brain.js',

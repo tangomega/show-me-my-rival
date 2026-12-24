@@ -57,7 +57,7 @@
     return {
       head: blow === 'B' ? 'IT LEARNS TO CLOT' : 'IT LEARNS ' + m.toUpperCase(),
       line: six ? 'Six scars. It is finished.'
-        : n === 3 ? 'Three of a kind. In fight 7 ' + { S: 'your Strike deals 1 more.', G: 'a won Guard heals you 1.', F: 'a won Feint strains it by 2 more.', B: 'it starts each movement 1 HP down.' }[blow]
+        : n === 3 ? { S: 'In fight 7 your Strike deals 1 more.', G: 'In fight 7 a won Guard heals you 1.', F: 'In fight 7 a won Feint strains 2 more.', B: 'In fight 7 it starts each part 1 HP down.' }[blow]
         : blow === 'B' ? (n > 1 ? 'It now skips ' + n + ' turns of bleeding.' : 'It now skips 1 turn of bleeding.')
         : n > 1 ? 'Your first ' + n + ' ' + m + 's now deal 1 less.' : 'Your first ' + m + ' now deals 1 less.'
     };

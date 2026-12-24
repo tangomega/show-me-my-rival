@@ -86,7 +86,7 @@
           k.play(A, 'land', 0.12); if (Math.abs(k.edge(A.x - d * 18) - A.x) > 10) k.go(A, A.x - d * 18, 0.12); x = A.x + d * 12; drop(2, x, 0.14, 0); f.d = d; k.play(L, 'dash'); k.go(L, x + d * 44, 0.12, k.eIn); yield 0.13; thud(x, 1.5);
           k.cut(L, 'strike', 0.08); L.trail = 0.1; k.go(L, x + d * 32, 0.08, k.eIn); yield 0.08; k.spark(x + d * 6, -28, 10, d > 0 ? 0 : PI, 2, 190, 12, 13); sfx('clash_g', 0.6); E.hitStop(0.05); k.play(L, 'lock'); k.kick(-d * 2, 0); yield 0.05;
           for (x = 0; x < 2; x++) { k.go(L, L.x + d * (x ? -3 : 3), 0.05); f.x += x ? -1 : 1; yield 0.055; }          // the blade is in the wood
-          k.cut(A, 'thrust', 0.07); k.go(A, f.x - d * 16, 0.07, k.eIn); yield 0.07; sfx('clang', 0.5, 0.7); k.kick(d * 4, 0); f.front = 1; E.tween(f, 'tip', 1, 0.17, 'in'); yield 0.13;
+          k.cut(A, 'thrust', 0.07); k.go(A, f.x - d * 16, 0.07, k.eIn); yield 0.07; sfx('clang', 0.5, 0.7); k.kick(d * 4, 0); E.tween(f, 'tip', 1, 0.17, 'in'); yield 0.08; f.front = 1; yield 0.05;
           k.blow(c, 'slam', 12); k.burst('dust', f.x + d * 30, -4, 18, -PI / 2, 3, 2.6); sfx('door_burst', 1.1, 0.7); k.shake(3); yield 0.05; f.front = 0; yield* k.settle(c, 0.38);
         });
 
