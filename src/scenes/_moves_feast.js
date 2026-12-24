@@ -10,7 +10,7 @@
   M.feast = function (C) {
     var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, want = C.want, S = C.S, E = C.E, sfx = C.sfx, th = [], i;
     for (i = 0; i < 6; i++) th.push({ on: false, k: '', t0: 0, T: 0, x0: 0, y0: 0, x1: 0, y1: 0, h: 0, r: 0, f: 0, a: null, dx: 0, dy: 0, lie: false });
-    o.th = th; o.sp = { on: false, x: 0, a: 0, d: 1 }; o.chx = 90; o.ch = 0; o.chL = 44;
+    o.th = th; o.sp = { on: false, x: 0, a: 0, d: 1 }; o.chx = 90; o.ch = 0; o.pair = [P, V]; o.chL = 4;
 
     // Something from the table: thrown from one place to another, or carried by someone.
     function toss(kind, x0, y0, x1, y1, h, T, r) {
@@ -59,8 +59,8 @@
     return {
       // Dinner is served.
       enter: function* () {
-        st.cam.zf = 1.06; st.cam.hold = 96; o.low = 1; o.domeOn = true; o.domeX = V.x; o.dome = 1; o.domeUp = 1; k.play(V, 'bow', 0.01, 1, 1); V.t = 0; k.play(P, 'dash'); k.go(P, P.x + 8, 0.4, k.eOut); E.tween(o, 'domeUp', 0, 0.3, 'out'); yield 0.34; sfx('clang', { pitch: 1.5, vol: 0.5 }); k.play(P, 'idle'); yield 0.12;
-        E.tween(o, 'dome', 0, 0.5, 'in'); sfx('bell', { pitch: 0.6 }); k.burst('ash', V.x, -6, 16, -PI / 2, 2.4, 1.6); k.puff(V.x - 18, -70, true); k.puff(V.x + 18, 70, true); yield 0.16; E.tween(o, 'low', 0, 0.4); k.burst('ash', V.x, -30, 10, -PI / 2, 3, 1.4); k.play(V, 'bow', 0.6, 1, 3); sfx('bow'); yield 0.62; o.domeOn = false; st.cam.zf = 0; st.cam.hold = null;
+        st.cam.zf = 1.06; st.cam.hold = 96; o.low = 1; o.domeOn = true; o.domeX = V.x; o.dome = 1; o.domeUp = 1; k.play(V, 'bow', 0.01, 1, 1); V.t = 0; V.hidden = true; k.play(P, 'dash'); k.go(P, P.x + 8, 0.4, k.eOut); E.tween(o, 'domeUp', 0, 0.3, 'out'); yield 0.34; sfx('clang', { pitch: 1.5, vol: 0.5 }); k.play(P, 'idle'); yield 0.12;
+        V.hidden = false; E.tween(o, 'dome', 0, 0.5, 'in'); sfx('bell', { pitch: 0.6 }); k.burst('ash', V.x, -6, 16, -PI / 2, 2.4, 1.6); k.puff(V.x - 18, -70, true); k.puff(V.x + 18, 70, true); yield 0.16; E.tween(o, 'low', 0, 0.4); k.burst('ash', V.x, -30, 10, -PI / 2, 3, 1.4); k.play(V, 'bow', 0.6, 1, 3); sfx('bow'); yield 0.62; o.domeOn = false; st.cam.zf = 0; st.cam.hold = null;
       },
 
       phrases: function (add) {
@@ -83,7 +83,7 @@
           var a = 0.62; o.chx = A.x + d * 58; E.tween(o, 'chL', 88, 0.18, 'in'); o.ch = -d * 0.2; E.tween(o, 'ch', -d * a, 0.18); sfx('string', { pitch: 0.5 }); k.play(L, 'feint', 0.4, 0, 4); k.go(L, o.chx + d * 32, 0.5, k.eIO); k.play(A, 'leap', 0.1); A.trail = 0.9; k.puff(A.x, -d * 60, true); k.go(A, o.chx - d * Math.sin(a) * 88, 0.18); k.lift(A, -196 + Math.cos(a) * 88 + 70, 0.18); st.cam.zf = 1; yield 0.18;
           k.halt(A); k.play(A, 'air'); sfx('clang', { pitch: 0.6, vol: 0.6 }); k.spark(A.x, A.y - 50, 8, PI / 2, 2.5, 120, 22, 21); yield* swing(A, -d * a, d * 0.34, 0.34);
           st.cam.zf = 0; E.tween(o, 'ch', d * 0.75, 0.24, 'out'); k.cut(A, 'strike', 0.1); k.go(A, o.chx + d * 32 - d * 24, 0.1, k.eIn); k.lift(A, 0, 0.1, k.eIn); for (var j = 0; j < 4; j++) k.line(A.x + rnd(-20, 20), -90, A.x + d * 14 + rnd(-14, 14), -30, 1, 0.14, 21, 22); yield 0.1;
-          A.airborne = false; A.y = 0; k.slash(A.x + d * 6, -30, 38, d > 0 ? 0.5 : PI - 0.5, d, 10, 1, 1); k.burst('ember', A.x, -90, 14, PI / 2, 2.4, 2); k.blow(c, 'slam', 42); E.after(0.16, function () { E.tween(o, 'ch', -d * 0.3, 0.4); E.tween(o, 'chL', 44, 0.6); }); yield* k.settle(c, 0.36); E.tween(o, 'ch', 0, 0.5);
+          A.airborne = false; A.y = 0; k.slash(A.x + d * 6, -30, 38, d > 0 ? 0.5 : PI - 0.5, d, 10, 1, 1); k.burst('ember', A.x, -90, 14, PI / 2, 2.4, 2); k.blow(c, 'slam', 42); E.after(0.16, function () { E.tween(o, 'ch', -d * 0.3, 0.4); E.tween(o, 'chL', 4, 0.6); }); yield* k.settle(c, 0.36); E.tween(o, 'ch', 0, 0.5);
         });
 
         // -- Guard
