@@ -1,182 +1,106 @@
-// SHOW ME MY RIVAL - THE HOLLOW (k3), the Rival in the Thief's void: a scarecrow with one giant hand, and a place cut out of his chest.
-// What is wrong with him: the hole has a hood, a cloak and a sword. It is one of the holes of the place (white, paper-sharp, nothing behind it), and you would fit.
-// See ART7.md, "Bodies". The great arm is his own: K.u = [wrist x, wrist y, angle of the hand, curl 0 open .. 1 fist] in game units,
+// SHOW ME MY RIVAL - THE HOLLOW (k3), the Rival in the Thief's void: a tall coat of red-brown lacquer, stiff as a cupboard, with one plain hole through the chest.
+// What is wrong with him: it is not a wound. It is a round hole, neatly made, and you see the world behind him through it. Half of his face has been taken out as neatly.
+// One arm is far too long, and from the elbow down it is gilded: the only gold on him, and the hand that takes your move.
+// Drawn on the grid that is shown (px). See ART7.md, "Bodies". The great arm is his own: K.u = [wrist x, wrist y, angle of the hand, curl 0 open .. 1 fist] in game units,
 // K.fg = which way its elbow goes and how far (-1 back .. 1 forward). An actor with .held = 'S' | 'G' | 'F' has an ember in the fist: steady, and only while it is shut.
 (function (R) {
   'use strict';
   var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180;
-  var CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, WO = P7.wood, ST = P7.steel, SN = P7.stone, EM = P7.ember, VI = P7.violet;
+  var CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, WO = P7.wood, ST = P7.steel, VI = P7.violet;
 
-  // ---------------------------------------------------------------- cloth: what is left of the red mantle, gone to ash from the hem up
-  function hash(n) { n = M.imul(n + 11, 374761393); n = M.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) % 1000 / 1000; }
-  var HT = new Float32Array(1024), hi; for (hi = 0; hi < 1024; hi++) HT[hi] = hash(hi);
-  var WV = new Float32Array(1024); for (hi = 0; hi < 1024; hi++) WV[hi] = M.sin(hi * M.PI / 512);
-  function wave(a) { return WV[a * 162.97 + 4096 & 1023]; }                // a sine from a table: the colours of cloth ask for it at every pixel
-  // torn into n strips: each has its own width and its own end. 0 = cloth, 1 = the frayed edge, 2 = nothing
-  function torn(U, V, n, from, seed) {
-    var k = M.min(n - 1, U * n | 0), f = U * n - k, a = HT[k + seed], end = 0.74 + 0.26 * a, d, w;
-    if (V > end) return 2;
-    d = (V - end + 0.18) * 5.5;                                           // near its end it goes to squares, like a picture that is not there any more
-    if (d > 0 && HT[(U * n * 2 | 0) + (V * 20 | 0) * 47 + seed & 1023] < d * 0.5) return 2;
-    if (V > end - 0.04) return 1;
-    if (V < from) return 0;
-    d = (V - from) / (1 - from); w = 0.12 + 0.62 * d * (0.5 + 0.8 * HT[k + seed + 40]) + 0.10 * wave(V * 23 + k * 2) * d + (HT[(V * 26 | 0) + k * 53 + seed & 1023] < 0.16 ? 0.14 : 0); f = M.abs(f - 0.5 + 0.10 * wave(V * 9 + k * 3) * d) * 2;
-    return f > 1 - w * 0.75 ? 2 : f > 1 - w * 0.75 - 0.16 ? 1 : 0;
+  // Sixteen colours and no more: night 0; wood 0, 1, 2, 3, 5; cloth 1, 2, 3; gold 1 .. 4; bone 3, 5; steel 3.
+  // ---------------------------------------------------------------- the coat: boards, not cloth. Three planes of lacquer and one long light down its front edge; a straight hem
+  var LQ = [CL[1], CL[2], CL[3]], COATF = C.folds([0, 0, 0.10, 1, 0.20, 0, 0.34, -1, 0.5, 0, 0.62, -1, 0.80, 0, 0.90, 1]);
+  function coatCol(U, V, T, inner) {
+    if (inner) return V > 0.94 ? CL[1] : WO[0];
+    if (U < 0.03 || U > 0.97) return CL[1];
+    return V > 0.93 ? CL[1] : LQ[1 + COATF(U)];
   }
-  var RED = [WO[0], CL[0], CL[1], CL[2], CL[3]], ASHY = [WO[0], WO[1], SN[2], BO[1], BO[2]], LIN = [BO[0], BO[1], BO[2], BO[3], BO[4]], INN = [WO[0], CL[0], CL[0], CL[1], CL[1]];
-  function pick(r, t) { return r[t < 0 ? 0 : t > 4 ? 4 : t | 0]; }
-  // the mantle: long pale strips with the old red between them, all of it going to ash
-  function mantleCol(U, V, T, inner) {
-    var q = torn(U, V, 7, 0.30, 5), k = U * 7 | 0, t; if (q > 1) return 0;
-    t = 1.4 + T * 2.1 + wave(U * 44 + wave(V * 5) * 0.8) * (0.3 + V * 0.4);
-    if (inner) return pick(INN, t);
-    if (q) t -= 1;
-    return k === 1 || k === 4 ? pick(RED, t - V * 0.5) : pick(LIN, t + 0.1 - V * V * 1.4);
-  }
-  function shawlCol(U, V, T, inner) {
-    var q = torn(U, V, 8, 0.45, 21), t; if (q > 1) return 0;
-    if (inner) return pick(INN, 1 + T * 2);
-    t = 1.9 + T * 2.2 + wave(U * 44) * (0.2 + V * 0.6) - V * 0.4; if (q) t -= 1;
-    return pick(LIN, t);
-  }
-  var SK = [RED, ASHY, RED, RED, ASHY, RED];
-  function skirtCol(U, V, T, inner) {
-    var q = torn(U, V, 6, 0.12, 62), k = M.min(5, U * 6 | 0), t; if (q > 1) return 0;
-    t = 2.1 + T * 2.3 + wave(U * 38 + V * 3) * 0.7 - V * V * 1.5; if (inner) return pick(INN, t - 0.6); if (q) t -= 0.9;
-    return pick(SK[k], t);
-  }
-  function stripCol(U, V, T, inner) { var t = 1.7 + T * 1.8 - V * 0.6; return V > 0.93 && U > 0.5 ? 0 : pick(LIN, inner ? t - 1 : t); }
-  function redStrip(U, V, T, inner) { var t = 2 + T * 1.8; return V > 0.92 && U < 0.5 ? 0 : V > 0.7 ? pick(ASHY, t) : pick(RED, inner ? t - 1 : t); }
-  function stripW(v) { return 1.7 + 0.7 * M.sin(v * 5) - v * 0.5; }
 
-  // ---------------------------------------------------------------- the face: whole and calm, with a piece cut off it
-  function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.20 : 1); }
-  var RX = 4.5, RY = 6.1, COWL = [WO[0], CL[0], CL[0], CL[1], CL[2]];
-  // One straight cut, as with a knife along a rule, from the crown past the far eye to the jaw. What was beyond it has been taken. The rest is asleep
-  function cutAt(lon, y) { return lon * 0.105 + y * 0.30 - 3.3; }                                                        // above 0: gone
-  function cowlSh(lon, v, l) { return lon > -74 && lon < 74 ? NI[0] : pick(COWL, 1.2 + l * 2.7); }
-  function maskSh(lon, v, l) {
-    var y = v * RY * 2, d = cutAt(lon, y);
-    if (lon > 80 || lon < -80) return cowlSh(lon, v, l);
-    if (d > 0) return d < 0.42 ? AU[4] : NI[0];
-    return BO[C.calm(lon, y, l, 0, 0.5)];
+  // ---------------------------------------------------------------- the face: one half of a mask, cut down the middle as with a saw, and nothing beside it
+  var KEY = { w: BO[5], l: BO[3], k: WO[0], n: BO[3], d: CL[1], s: WO[0] };
+  var FRONT = ['..wwwd..', '.lwwwdd.', 'lwwwwddd', 'lwwwwsss', 'lwwwwsss', 'lkkkwsss', 'lwwwwsss', 'lwwwnsss', 'lwwwwss.', '.lwkkss.', '..llls..'];
+  var SIDE = ['..wwwd.', '.lwwwdd', 'lwwwwdd', 'lwwwwss', 'lwwwwss', 'lkkkwss', 'lwwwwss', 'lwwwnss', 'lwwwwss', '.lwkks.', '..lls..'];
+  var BENT = ['..wwwd..', '.lwwwdd.', 'lwwwwddd', 'lwwwwsss', 'lwwwwsss', 'lkkkwsss', 'lwwwwsss', 'lwwwwsss', 'lwwwwss.', '.lwwwss.', '..llls..'];
+  var FB = new Uint8Array(24 * 30), SKULL = [-4, -4.6, -5.2, -1, -5, 3, -3.2, 5.8, 0, 6.8, 3, 5.8, 4.4, 3, 4.4, -1, 2, -5.2, -1.6, -5.6];
+  function skullSh(x, y) { return y > 3 && x < 1 ? CL[2] : CL[1]; }
+  function face(K) {
+    var yaw = C.near(0, 27 + K.look), a = C.step(K.r, 12), D = C.D, s = M.sin(yaw * RAD), x = K.head[0], y = K.head[1], side = M.abs(yaw) > 58, m = s < 0 ? -1 : 1, L, w, h, i, j, n, c, o;
+    C.next(); C.poly(SKULL, skullSh, x - 0.9 * s, y, a, m); if (M.abs(yaw) > 104) return;
+    L = side ? SIDE : M.abs(a) > 20 ? BENT : FRONT; n = L[0].length; w = M.round(n * D); h = M.round(11 * D);
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) { c = L[M.min(10, M.floor(j / D))][M.min(n - 1, M.floor((yaw < 0 ? w - 1 - i : i) / D))]; FB[j * w + i] = c === '.' ? 0 : KEY[c]; }
+    o = side ? 1.4 * m : 0.7 * s; C.next(); C.stamp(FB, w, h, x + o * M.cos(a * RAD), y - 0.5 + o * M.sin(a * RAD), a);
   }
-  var CRACK = [-22, 0.97, -30, 0.74, -24, 0.58, -44, 0.42];
-  function seam(K, p, x, y) {
-    var i, a = K.r * RAD, X, Y, Z, qx, qy, qz, c = M.cos(a), s = M.sin(a), w;
-    for (i = 0; i < p.length; i += 2) {
-      w = (p[i] + K.fy) * RAD; Z = M.cos(w); X = M.sin(w) * RX * skull(p[i + 1]); Y = p[i + 1] * RY;
-      if (i && Z > 0.05 && qz > 0.05) C.line(x + qx * c - qy * s, y + qx * s + qy * c, x + X * c - Y * s, y + X * s + Y * c, AU[3]);
-      qx = X; qy = Y; qz = Z;
+
+  // ---------------------------------------------------------------- the body: a board with square shoulders, a high stiff collar behind the head
+  var lacq = mat(LQ, 0, 3), lacqF = mat([CL[1], CL[1], CL[2]], 0, 3), hose = mat([WO[0], CL[1], WO[2]], 0, 3), hoseF = mat([WO[0], WO[0], CL[1]], 0, 3), glove = mat([BO[3], BO[5], BO[5]], 0, 3), neckM = mat([WO[0], WO[0], WO[2]], 0, 3);
+  var BOARD = [-9.4, 2.2, -8.4, 4.2, 7.8, 4.2, 8.8, 2.2, 7.6, -8, 6.4, -19, -6.2, -19, -7.8, -8], COLLAR = [-5.6, -1, -7, 8, -4.6, 9, -0.6, 2.6, 2.4, 2.2, 4.4, 4.4, 5, 3.4, 4, -1];
+  function boardSh(x, y) { return x > 5.6 ? CL[3] : x > -5.4 ? CL[2] : CL[1]; }
+  function boardBack(x, y) { return x > 3 ? CL[1] : CL[2]; }
+  function torso(K) {
+    var h = K.hip, n = K.neck, U = K.U, L = M.sqrt((n[0] - h[0]) * (n[0] - h[0]) + (n[1] - h[1]) * (n[1] - h[1])), a = M.atan2(n[1] - h[1], n[0] - h[0]) / RAD - 90, w = 0.72 + 0.28 * M.abs(K.cos), b = K.cos < 0;
+    C.next(); C.poly(BOARD, b ? boardBack : boardSh, n[0] - U[0] * 5, n[1] - U[1] * 5, a, w, M.max(0.4, (L - 4) / 17));
+  }
+  function collar(K) { var b = K.cos < 0; C.next(); C.poly(COLLAR, b ? CL[2] : CL[1], K.neck[0] - K.U[0] * 2, K.neck[1] - K.U[1] * 2, M.atan2(K.U[1], K.U[0]) / RAD - 90, b ? -1 : 1); }
+  // The hole goes through whatever he has on, and through him. It is round; as he turns it closes like a coin. Its far edge shows how thick he is
+  function hole(K) {
+    var n = K.neck, U = K.U, F = K.F, D = C.D, x = M.round(C.X0 + (n[0] - U[0] * 10 - F[0] * 0.4) * D), y = M.round(C.Y0 - (n[1] - U[1] * 10 - F[1] * 0.4) * D), r = M.round(5 * D), w = M.round(r * M.max(0.45, M.min(1, 0.3 + 0.88 * M.abs(K.cos)))), X, Y, u, v, k = K.cos < 0 ? -1 : 1, t = M.max(1, M.round(D * 0.8)); C.next();
+    for (Y = -r; Y < r; Y++) for (X = -w; X < w; X++) {
+      u = (X + 0.5) / w; v = (Y + 0.5) / r; if (u * u + v * v > 1) continue;
+      u = (X + 0.5 + k * t * 0.5) / (w - t * 1.5); v = (Y + 0.5 - t * 0.5) / (r - t * 1.5); C.set(x + X, y + Y, u * u + v * v > 1 ? k * X < 0 && Y > -r * 0.4 ? WO[3] : WO[5] : 0);
     }
   }
-  // the cowl: a torn peak that has slipped off the back of the head, and the wrappings that hold the head on
-  var PEAK = [1.8, 6.5, -1.5, 8.2, -5.6, 8.4, -9.6, 6.6, -13, 2.2, -12.4, -0.8, -10.4, 1.6, -7.6, 1.2, -7.2, -1.2, -8, -4.4, -5, -6.6, -1, -7.4, 2, -4];
-  function peakSh(x, y) { var t = 1.5 + y * 0.30 + M.sin(x * 1.1 + y * 0.9) * 0.9; return pick(COWL, t); }
-  var WRAP = mat([WO[0], BO[0], BO[1], BO[2], BO[3]], 0.2, 4.2), NAPE = mat([WO[0], CL[0], CL[0], CL[1], CL[1]], 0.2, 4);
-  function nape(K) {
-    var n = K.neck, h = K.head, U = K.U, F = K.F, dx = h[0] - n[0], dy = h[1] - n[1];
-    C.next(); C.cap(n[0] - U[0] * 1.4, n[1] - U[1] * 1.4, 3.6, n[0] + dx * 0.5, n[1] + dy * 0.5, 2.9, NAPE);
-    C.next(); C.cap(n[0] - F[0] * 2.8 + dx * 0.12, n[1] - F[1] * 2.8 + dy * 0.12, 1.3, n[0] + F[0] * 2.8 + dx * 0.02, n[1] + F[1] * 2.8 + dy * 0.02, 1.3, WRAP);
-    C.next(); C.cap(n[0] - F[0] * 2.4 + dx * 0.24, n[1] - F[1] * 2.4 + dy * 0.24, 1.1, n[0] + F[0] * 2.6 + dx * 0.34, n[1] + F[1] * 2.6 + dy * 0.34, 1.1, WRAP);
-  }
-  function face(K) {
-    var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * RAD, yaw = C.near(0, 29 + K.look);
-    K.fy = yaw; C.next(); C.poly(PEAK, peakSh, x, y, K.r, M.abs(yaw) > 90 ? -1 : 1, 1);
-    C.next(); C.egg(x - 0.5 * M.cos(a), y + 0.2, K.r, yaw, RX + 0.6, RY + 0.6, skull, cowlSh);
-    C.egg(x, y, K.r, yaw, RX, RY, skull, maskSh); seam(K, CRACK, x, y);
-  }
 
-  // ---------------------------------------------------------------- the chest, and what was cut out of it
-  var PT = [0, 0, 0], NECK = { pin: 'neck' };
-  // you: the hood with its point behind, the cloak, two feet, the sword held low. 0, 0 = the middle of it; y up
-  var CUT = [-5.0, 6.3, -2.6, 8.7, 0, 9.4, 2.4, 8.4, 3.3, 6.2, 2.7, 4.0, 1.3, 3.0, 2.8, 1.9, 3.1, -0.8, 2.7, -4.6, 3.3, -8.6, 1.0, -8.6, 0.5, -5.2, -0.8, -5.2, -1.2, -8.6, -3.5, -8.6, -2.9, -5.0, -4.6, -4.6, -3.7, 0, -2.8, 2.2, -1.4, 3.0, -2.4, 4.8], SWD = [2.6, 1.0, 3.3, 0.6, 8.2, -5.6, 7.4, -5.6, 2.4, -0.4];
-  var LINING = mat([WO[0], CL[0], CL[0], CL[1], CL[1], CL[2]], 0.2, 4.2, function (t, along, side) { return t + wave(side * 9 + 20) * 0.55; }), HIP = mat([AU[0], AU[1], AU[2], AU[3]], 0.2, 3), rag = mat([WO[0], BO[0], BO[1], BO[2], BO[3], BO[4]], 0.6, 4.9, function (t, along) { return along % 5 < 1 ? t - 1.6 : t; }), ragF = mat([WO[0], BO[0], BO[1], BO[2], BO[3]], 0.5, 4.2, function (t, along) { return along % 5 < 1 ? t - 1.4 : t; });
-  function torso(K) {
-    var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.86 + 0.14 * M.abs(K.cos);
-    C.next(); C.cap(m[0], m[1], 5.6 * w, h[0], h[1] - 1, 5.0 * w, LINING); C.cap(n[0] - U[0] * 5.4, n[1] - U[1] * 5.4, 6.2 * w, m[0], m[1], 5.6 * w, LINING);
-    C.next(); C.cap(h[0] - 3.4 * w, h[1] - 0.6, 1.2, h[0] + 3.6 * w, h[1] - 1.2, 1.1, HIP);
-  }
-
-  // It goes through whatever he has on, and through him: from behind it is the same hole. Paper has no depth, only an edge
-  function cutout(K) {
-    var h = K.hip, n = K.neck, dx = n[0] - h[0], dy = n[1] - h[1], ang = M.atan2(dy, dx) / RAD - 90, L = M.sqrt(dx * dx + dy * dy), f = K.sin < 0 ? -1 : 1, z = 0.66 + 0.34 * M.abs(K.sin), s = M.min(1, L / 17) * 0.94, x = h[0] + dx * 0.33 + K.F[0] * 1.2 * f, y = h[1] + dy * 0.33 + K.F[1] * 1.2 * f;
-    C.next(); C.poly(CUT, NI[0], x - 0.5, y + 0.5, ang, z * f, s); C.poly(CUT, NI[0], x + 0.5, y - 0.5, ang, z * f, s); C.poly(CUT, BO[5], x, y, ang, z * f, s); C.poly(SWD, BO[5], x, y, ang, z * f, s);
-  }
-
-  // ---------------------------------------------------------------- the great arm
-  var B1 = 17, B2 = 16, EL = [0, 0], WR = [0, 0], HELD = '', heldIn = '', EMB = { S: [CL[3], CL[4], CL[5]], G: [ST[2], ST[3], ST[4]], F: [VI[2], VI[3], VI[4]] };
-  var gild = mat([AU[0], AU[1], AU[2], AU[3], AU[3], AU[4]], 0.3, 5), dull = mat([AU[0], AU[0], AU[1], AU[2], AU[3]], 0, 4.4), knuck = mat([NI[0], AU[0], AU[1], AU[1]], 0, 3);
+  // ---------------------------------------------------------------- the great arm: lacquer to the elbow, then gold: a long bracer that widens to the wrist, a hand as big as his head
+  var B1 = 17, B2 = 16, EL = [0, 0], WR = [0, 0], HELD = '', heldIn = '', EMB = { S: [CL[3], CL[4]], G: [ST[2], ST[3]], F: [VI[2], VI[4]] };
+  var gild = mat([AU[2], AU[3], AU[4]], 0, 3), dull = mat([AU[1], AU[2], AU[3]], 0, 3);
   function solveArm(K) {
-    var s = K.shF, dx = K.u[0] - s[0], dy = K.u[1] - s[1], d = M.sqrt(dx * dx + dy * dy) || 0.01, p, h, L = B1 + B2 - 0.3;
+    var s = K.shF, dx = K.u[0] - s[0], dy = K.u[1] - s[1], d = M.sqrt(dx * dx + dy * dy) || 0.01, p, h, L = B1 + B2 - 0.3, D = C.D;
     if (d > L) { dx *= L / d; dy *= L / d; d = L; }
     WR[0] = s[0] + dx; WR[1] = M.max(3, s[1] + dy); p = (d * d + B1 * B1 - B2 * B2) / (2 * d); h = M.sqrt(M.max(0, B1 * B1 - p * p)) * K.fg;
     EL[0] = s[0] + dx / d * p - dy / d * h; EL[1] = M.max(3, s[1] + dy / d * p + dx / d * h);
+    EL[0] = M.round(EL[0] * D) / D; EL[1] = M.round(EL[1] * D) / D; WR[0] = M.round(WR[0] * D) / D; WR[1] = M.round(WR[1] * D) / D;
   }
-  var CUFF = [0, 2.6, -3, 3, -7.5, 4.6, -11.5, 6.2, -12.6, 4.4, -11.4, 1.6, -12.8, -1.6, -11.2, -5, -7, -4, -3, -2.9, 0, -2.5];
-  function cuffSh(x, y) {
-    var e = 2.6 + M.max(0, -x) * 0.28, v = y / e, t;
-    if (x < -10.2 && x > -10.9) return AU[0]; if (x > -1.6 && x < -0.9) return AU[0];
-    if (x < -10.9 || x > -0.9) return AU[v > 0.3 ? 4 : v > -0.4 ? 3 : 2];
-    if (M.abs(v - 0.08) < 0.09) return AU[4]; if (v < 0 && v > -0.16) return AU[1];                 // the ridge down the middle
-    t = v > 0.55 ? 3 : v > 0.05 ? 2.6 : v > -0.55 ? 1.6 : 1; return AU[t | 0];
-  }
-  var PALM = [-1.4, -2.8, -1.2, 2.8, 3, 4.4, 7.6, 4.9, 9.4, 3.4, 9.6, -1, 8.4, -4, 3, -4.2];
-  function palmSh(x, y) {
-    if (x > 7.2 && x < 7.8) return AU[0]; if (x > 2.6 && x < 3.1 && y > -2) return AU[0];
-    if (y > 3.4) return AU[4]; if (y < -2.7) return AU[1];
-    if (x > 3.4 && x < 6.6 && (M.abs(y - 2.3) < 0.28 || M.abs(y - 0.1) < 0.28 || M.abs(y + 2) < 0.28)) return AU[1];                 // tendons, cut into the plate
-    if (x > 0.4 && x < 1.1 && y > 1.6 && y < 2.3) return AU[4];
-    return AU[x > 7.8 ? 3 : y > 1.2 ? 3 : 2];
-  }
-  // four fingers: root (along, across), length, how far it spreads when open, and when shut
-  var FING = [[8.6, -3.0, 0.84, -24, -6], [9.2, -0.8, 1.0, -8, 2], [9.2, 1.4, 1.06, 8, 9], [8.4, 3.6, 0.96, 25, 15]], SEG = [5.4, 4.4, 3.9], WID = [1.75, 1.55, 1.35, 0.35];
-  function finger(x, y, a, len, c1, c2, c3, m) {
-    var i, c, s, x1, y1; C.next();
-    for (i = 0; i < 3; i++) {
-      a += i === 0 ? c1 : i === 1 ? c2 : c3; c = M.cos(a * RAD); s = M.sin(a * RAD); x1 = x + c * SEG[i] * len; y1 = y + s * SEG[i] * len; if (y1 < 0.6) y1 = 0.6;
-      C.cap(x + c * 0.5, y + s * 0.5, WID[i], x1 - c * 0.3, y1 - s * 0.3, i === 2 ? WID[3] : WID[i] * 0.86, m); if (i < 2) C.cap(x1, y1, WID[i + 1] * 0.8, x1, y1, WID[i + 1] * 0.8, knuck); x = x1; y = y1;
-    }
+  var CUFF = [-16, -1.8, -4, -3.6, 0.6, -3, 0.6, 3, -4, 3.6, -16, 1.8];
+  function cuffSh(x, y) { return x > -1.4 ? AU[1] : y > 0.8 ? AU[4] : y > -1.4 ? AU[3] : AU[2]; }
+  var PALM = [0, -3, 0, 3, 3, 4.6, 8, 4.6, 8.4, -3.6, 4, -4.2];
+  function palmSh(x, y) { return y > 2 ? AU[4] : y > -2 ? AU[3] : AU[2]; }
+  // three fingers and a thumb: where it leaves the palm (along, across), length, how far it points aside
+  var FING = [[7.6, -2.6, 0.9, -20], [8.2, 0.4, 1.06, 0], [7.4, 3.4, 0.98, 20]];
+  function finger(x, y, a, len, c1, c2, m) {
+    var c = M.cos(a * RAD), s, x1, y1; a += c1; c = M.cos(a * RAD); s = M.sin(a * RAD); x1 = x + c * 5.4 * len; y1 = M.max(1.4, y + s * 5.4 * len); C.next(); C.cap(x, y, 1.6, x1, y1, 1.4, m);
+    a += c2; c = M.cos(a * RAD); s = M.sin(a * RAD); C.cap(x1, y1, 1.4, x1 + c * 5 * len, M.max(1, y1 + s * 5 * len), 0.9, m);
   }
   var FLAME = [0, -2.4, 1.8, -1, 1.5, 1, 0.3, 3.4, -0.5, 1.6, -1.6, 1, -1.9, -1];
-  function greatHand(K) {
-    var a = K.u[2], cu = M.max(0, M.min(1, K.u[3])), c = M.cos(a * RAD), s = M.sin(a * RAD), x = WR[0], y = WR[1], i, f, e, k;
-    k = -14 - cu * 58; e = EMB[HELD];
-    // the thumb closes from the other side
-    C.next(); f = a - 62 + cu * 6; finger(x + c * 2.6 + s * 3, y + s * 2.6 - c * 3, f, 0.82, 0, 22 + cu * 30, 16 + cu * 34, dull);
-    for (i = 0; i < 4; i++) {
-      if (i === 1 && e && cu > 0.42) { f = x + c * 11 + s * 4.4; k = y + s * 11 - c * 4.4; C.next(); C.poly(FLAME, e[0], f, k, 0, 1.25, 1.15); C.poly(FLAME, e[1], f, k - 0.2, 0, 0.85, 0.8); C.poly(FLAME, e[2], f, k - 0.5, 0, 0.45, 0.45); k = -14 - cu * 58; }
-      f = FING[i]; finger(x + c * f[0] - s * f[1], y + s * f[0] + c * f[1], a + f[3] + (f[4] - f[3]) * cu, f[2], k * 0.55, k * 1.1, k * 0.8, i < 2 ? dull : gild);
-    }
+  var FIST = [0, -3, 0, 3, 2.6, 4.8, 8.4, 4.8, 10, 3, 10, -3.4, 7.6, -5, 2.6, -4.4];
+  function fistSh(x, y) { return x > 5.4 && (M.abs(y - 1.4) < 0.5 || M.abs(y + 1.8) < 0.5) ? AU[1] : palmSh(x, y); }
+  function greatHand(K) {                                                 // the hand has five drawings from open to shut, no more
+    var a = C.step(K.u[2], 6), cu = C.step(M.max(0, M.min(1, K.u[3])), 0.25), c = M.cos(a * RAD), s = M.sin(a * RAD), x = WR[0], y = WR[1], i, f, e = EMB[HELD], hx = x + c * 9, hy = y + s * 9;
+    if (e && cu > 0.4) { C.next(); C.poly(FLAME, e[0], hx - s * 6, hy + c * 6, 0, 1.6, 1.6); C.poly(FLAME, e[1], hx - s * 6, hy + c * 6 - 0.6, 0, 0.8, 0.8); }
+    if (cu > 0.7) { C.next(); C.poly(FIST, fistSh, x, y, a); C.next(); C.cap(x + c * 3 + s * 3.4, y + s * 3 - c * 3.4, 1.5, x + c * 7.4 + s * 2.6, y + s * 7.4 - c * 2.6, 1.5, gild); return; }
+    finger(x + c * 2.4 + s * 3, M.max(1.4, y + s * 2.4 - c * 3), a - 58, 0.8, 0, 24 + cu * 50, dull);
+    for (i = 0; i < 3; i++) { f = FING[i]; finger(x + c * f[0] - s * f[1], M.max(1.4, y + s * f[0] + c * f[1]), a + f[3] * (1 - cu), f[2], -cu * 44, -14 - cu * 90, i ? gild : dull); }
     C.next(); C.poly(PALM, palmSh, x, y, a);
-    for (i = 0; i < 4; i++) { f = FING[i]; k = f[0] - 0.9; C.cap(x + c * k - s * f[1], y + s * k + c * f[1], 1.1, x + c * k - s * f[1], y + s * k + c * f[1], 1.1, i < 2 ? dull : gild); }
   }
   function greatArm(K, what) {                                             // 1 the upper arm, 2 the rest
     var s = K.shF, dx = WR[0] - EL[0], dy = WR[1] - EL[1];
-    if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.5, EL[0], EL[1], 1.9, ragF); }
-    if (what === 1) return;
-    C.next(); C.cap(EL[0], EL[1], 1.9, WR[0], WR[1], 1.8, ragF);
-    C.next(); C.poly(CUFF, cuffSh, WR[0], WR[1], M.atan2(dy, dx) / RAD); greatHand(K);
+    if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.8, EL[0], EL[1], 2.2, lacqF); } if (what === 1) return;
+    greatHand(K); C.next(); C.poly(CUFF, cuffSh, WR[0], WR[1], M.atan2(dy, dx) / RAD);
   }
-
-  // ---------------------------------------------------------------- what comes off him: squares, upwards, always at the same quiet rate, behind him
-  function flakes(C, K) {
-    var i, u, h, x, y, n, a, b;
-    for (i = 0; i < 9; i++) {
-      h = hash(i + 200); u = K.t * (0.20 + h * 0.12) + h * 7; n = u | 0; u -= n; a = hash(i * 31 + n * 7); b = hash(i * 17 + n * 13);
-      if (i < 5) { x = K.sh[0] - 3 - a * 5; y = K.sh[1] - 1; } else { x = K.hip[0] - 4 - a * 11; y = 7 + b * 12; }
-      x = C.X0 + (x - u * 9 + M.sin(u * 6 + i) * 1.6) * 2; y = C.Y0 - (y + u * 24) * 2; h = u < 0.55 ? 2 : 1; a = u < 0.4 ? BO[2] : u < 0.75 ? BO[1] : BO[0];
-      C.glow(x, y, a); if (h > 1) { C.glow(x + 1, y, a); C.glow(x, y + 1, a); C.glow(x + 1, y + 1, a); }
-    }
+  function limb(K, what) {
+    var s = K.sh, e = K.el, h = K.hand, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+    if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.6, e[0], e[1], 2, lacq); } if (what === 1) return;
+    C.next(); C.cap(e[0], e[1], 2, h[0] - dx * 2, h[1] - dy * 2, 1.6, lacq); C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, glove);
   }
+  function guard(C, K) { var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0] + c * 1.6, y = K.grip[1] + s * 1.6; C.line(x + s * 2.6, y - c * 2.6, x - s * 2.6, y + c * 2.6, BO[3], 2); }
 
   // ================================================================ how he moves. The great hand goes first; the rest of him is dragged after it
   // [wrist x, y, angle, curl] and the elbow, for every frame of every clip
-  var REST = [19, 18.6, -84, 0.66], over = {};
+  var REST = [14, 20.6, -90, 0.25], over = {};
   function mix(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
   function clip(name, rows) { over[name] = rows.map(function (q, i) { return q.h ? q : mix(G.POSE.rival[name][i], q); }); }
-  function idl(dy, dn, r, u, a) { return { h: [-1, 15.4 + dy], n: [2.4, 26 + dn], b: -0.9, f: [4, 0], g: [-4.4, 0], a: [-8.4, 15 + a], e: 1, s: 218, of: 1, fg: 1, r: r, u: u }; }
-  clip('idle', [idl(0, 0, -9, REST, 0), idl(0, 0.2, -8, [19.2, 18.9, -83, 0.63], 0.1), idl(0, 0.35, -7, [19.3, 19.2, -82, 0.6], 0.2), idl(0, 0.3, -7, [19.3, 19.1, -82, 0.61], 0.2), idl(-0.1, 0, -9, [19.1, 18.7, -84, 0.66], 0.1), idl(-0.1, -0.2, -10, [19, 18.3, -85, 0.7], 0)]);
+  function idl(dy, dn, r, u, a) { return { h: [0, 16.2 + dy], n: [0.4, 28 + dn], b: 0.2, f: [2.6, 0], g: [-2.8, 0], a: [-9.6, 16.4 + a], e: -1, s: 236, of: 1, fg: 0.35, r: r, u: u }; }
+  clip('idle', [idl(0, 0, 0, REST, 0), idl(0, 0, 0, REST, 0)]);                       // straight up, like a thing that has been put there; the great hand hangs to the floor
   clip('tell_S', [
     { u: [22, 22, -50, 0.4], fg: 1, of: 1 }, { u: [27, 34, -5, 0.2], fg: 0.8, of: 1, a: [-3, 38], e: 1 }, { u: [30, 41, 22, 0.02], fg: 0.6, of: 1, gl: 0, a: [-9.4, 37.4], e: 1 }, { u: [29.4, 40, 18, 0.06], fg: 0.6, of: 1, gl: 0, a: [-8.6, 38], e: 1 }, { u: [29.6, 40.5, 20, 0.04], fg: 0.6, of: 1, gl: 0, a: [-9, 37.6], e: 1 }]);
   clip('tell_G', [
@@ -218,35 +142,27 @@
   clip('victory', [idl(0, 0, -7, REST, 0), { u: [24, 26, 0, 0.2], fg: 0.8, of: 1, a: [-9, 19], s: 190, e: 1 }, { u: [28, 32, 10, 0.05], fg: 0.6, of: 1 }, { u: [20, 14, -40, 0.3], fg: 1, of: 1 }, { u: [20, 10, -40, 0.35], fg: 1, of: 1 }, { u: [20, 11, -44, 0.4], fg: 1, of: 1 }]);
   clip('unmask', [{ u: [18, 34, 96, 0.3], fg: -1, of: 1, a: [-8.4, 15], s: 218, l: 20, e: 1 }, { u: [17, 34, 104, 0.45], fg: -1, of: 1, a: [-7.6, 14.4], s: 216, l: 20, e: 1 }, { u: [20, 34, 90, 0.4], fg: -1, of: 1, a: [-8.6, 15], s: 218, l: 20, e: 1 }, { u: [25, 26, 20, 0.5], fg: 0.4, of: 1, a: [-7, 13.6], s: 214, l: 20, e: 1 }, { u: [25, 12, -30, 0.4], fg: 1, of: 1, a: [-7, 10], s: 204, l: 20, e: 1 }, { u: [23, 7, -16, 0.35], fg: 1, of: 1, a: [-8, 8], s: 198, l: 20, e: 1 }, { u: [21, 12, -60, 0.5], fg: 1, of: 1, a: [-8, 11], s: 206, l: 20, e: 1 }, { u: REST, fg: 1, of: 1, a: [-8.4, 14], s: 214, l: 20, e: 1 }]);
 
-  var greave = mat([NI[0], WO[0], WO[1], WO[2], SN[4]], 0, 4.4), greaveF = mat([NI[0], WO[0], WO[1], WO[2]], 0, 3), shin = mat([NI[0], WO[0], WO[1], WO[2], BO[1], AU[2], AU[3]], 0, 4.4, function (t, along) { return along < 3 ? t + 2.4 : t; }), shinF = mat([NI[0], WO[0], WO[0], WO[1]], 0, 3.2);
   G.body('k3', {
-    from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.6, hipw: 2.5, drop: 3.2, arm: [11, 11.4], leg: [14.2, 14.2], ankle: 2, blade: 35.4, head: [7.6, 2],
-    armw: [1.8, 1.4, 1.1], legw: [2.1, 1.6, 1.3], bladew: [2.6, 1.2], quillon: 3.6, cuff: false,
-    mat: { arm: rag, armF: ragF, glove: rag, gloveF: ragF, leg: greave, legF: greaveF, boot: shin, bootF: shinF },
-    greatArm: true, solid: [5, 4.4, 3.2], over: over,
+    px: true, from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.6, hipw: 2.5, drop: 3.2, arm: [11, 11.4], leg: [14.2, 14.2], ankle: 2, blade: 35.4, head: [8.4, 1.6],
+    armw: [2.6, 2, 1.6], legw: [2.4, 1.9, 1.5], bladeu: 1.2, quillon: 3, cuff: false, guard: guard, steel: [NI[0], ST[1], ST[2], ST[3], BO[3], BO[5]],
+    mat: { arm: lacq, armF: lacqF, glove: glove, gloveF: lacqF, leg: hose, legF: hoseF, boot: hose, bootF: hoseF },
+    greatArm: true, solid: [5, 4.8, 3.2], over: over,
     cloth: [
-      { id: 'skirt', C: 13, N: 6, th: [10, 350], pin: 'hip', top: [3.4, 4], drop: 0, hem: [6.4, 8.4], len: 23, mem: 0.03, air: 2.6, col: skirtCol, sub: 2 },
-      { id: 'mantle', C: 13, N: 8, th: [82, 306], pin: 'neck', top: [2.4, 3.4], drop: 1, yoke: [4.6, 9, 2.4, 0.6], hem: [9, 12.5], len: 41, mem: 0.02, air: 2.8, follow: 0.3, col: mantleCol, sub: 2 },
-      { id: 'shawl', C: 13, N: 5, th: [74, 316], pin: 'neck', top: [2.7, 3.8], drop: 0.4, yoke: [5.2, 9.8, 2, 0.6], hem: [7, 11.4], len: 12, mem: 0.05, air: 2.4, follow: 0.4, col: shawlCol, sub: 2, solid: false },
-      { id: 'slvA', chain: true, N: 7, len: 14, w: 2, wid: stripW, ph: 1, air: 2.8, mem: 0.008, at: function (K, o) { solveArm(K); o[0] = EL[0]; o[1] = EL[1]; o[2] = 0; }, col: stripCol, solid: false, sub: 1 },
-      { id: 'slvB', chain: true, N: 8, len: 19, w: 2, wid: stripW, ph: 3, air: 3.2, mem: 0.008, at: function (K, o) { o[0] = (EL[0] + K.shF[0]) / 2; o[1] = (EL[1] + K.shF[1]) / 2; o[2] = 0; }, col: redStrip, solid: false, sub: 1 }
+      { id: 'coat', C: 13, N: 6, th: [8, 352], pin: 'hip', top: [4.4, 5.6], drop: -2, hem: [7.4, 9.6], len: 25, mem: 0.10, air: 1.6, flutter: 0.4, still: true, col: coatCol, sub: 2 }
     ],
     live: function (P, s, a) { heldIn = a.held || ''; },
     draw: function (C, K) {
-      var B = this; HELD = heldIn; heldIn = ''; solveArm(K);
-      C.sheet(K.mantle, -1, -3); C.next(); C.sheet(K.shawl, -1, -3);
-      if (!K.swN || K.sb) { C.arm(K, B, false, 0); C.blade(K, B); }
-      C.next(); C.sheet(K.slvB, 0); greatArm(K, 1); if (!K.off) { C.next(); C.sheet(K.slvA, 0); greatArm(K, 2); }
-      C.next(); C.sheet(K.skirt, -1);
-      C.leg(K, B, true); C.leg(K, B, false);
-      torso(K);
-      C.next(); C.sheet(K.skirt, 1);
-      C.next(); C.sheet(K.mantle, 2, -3); C.next(); C.sheet(K.mantle, 1); C.next(); C.sheet(K.shawl, 2, -3); C.next(); C.sheet(K.shawl, 1);
-      cutout(K); if (K.swN && !K.sb) C.arm(K, B, false, 1);
-      nape(K); face(K);
-      if (K.off) { C.next(); C.sheet(K.slvA, 0); greatArm(K, 2); }
-      if (K.swN && !K.sb) { C.blade(K, B); C.arm(K, B, false, 2); }
-    },
-    after: flakes
+      var B = this, near = K.swN && !K.sb; HELD = heldIn; heldIn = ''; solveArm(K);
+      if (K.cos >= 0) collar(K);
+      if (!near) { limb(K, 0); C.blade(K, B); }
+      if (!K.off) greatArm(K, 0); else greatArm(K, 1);
+      C.next(); C.sheet(K.coat, -1); C.leg(K, B, true); C.leg(K, B, false); C.next(); C.sheet(K.coat, 1);
+      torso(K); hole(K);
+      C.next(); C.cap(K.neck[0] - K.U[0], K.neck[1] - K.U[1], 2.2, K.neck[0] + K.U[0] * 3, K.neck[1] + K.U[1] * 3, 1.9, neckM);
+      if (near) limb(K, 1);
+      face(K); if (K.cos < 0) collar(K);
+      if (K.off) greatArm(K, 2);
+      if (near) { C.blade(K, B); limb(K, 2); }
+    }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

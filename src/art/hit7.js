@@ -45,6 +45,8 @@
   // A drawing is worked out twice in its life (the second time closer) and shown from memory in between (a slow phone does it once).
   // ink, paper, accent, deep: one palette for each of the three blows and one for steel on steel. The ground is always the dark one: what moves is the shape, not the brightness of the screen
   var PAL = { S: [N[0], O[5], K[4], K[1]], G: [N[0], S[5], N[4], N[2]], F: [V[0], O[5], V[3], V[1]], X: [R7.ember[0], O[5], R7.ember[3], R7.ember[1]], D: [N[0], S[4], R7.teal[2], R7.teal[1]] }, PK = {};
+  // the last three have their own paper: ink on bone and one red | grey dusk | plaster, violet and steel. T: he strikes
+  var OWN = { 8: { U: [O[4], N[0], N[0], R7.stone[5]], T: [O[4], N[0], K[4], K[4]] }, 9: { U: [S[1], O[4], O[2], R7.teal[1]] }, 10: { S: [V[1], O[5], V[3], V[2]], G: [N[1], O[5], S[4], N[2]], F: [V[1], O[5], V[4], V[2]], U: [N[1], O[5], S[4], V[1]] } };
   var Q = { on: false, want: null, t0: 0, n: 0, i: -1, seed: 1, kind: ['', '', '', '', ''], ms: [0, 0, 0, 0, 0], tot: 0, x: 0, y: 0, d: 1, a: 0, m: 'S', win: null, lose: null, w: 1, dim: false, state: -1 };
   // Two bags of compositions, one for steel on steel and one for a blow that lands. A bag is emptied before anything in it comes back.
   var SEQ = { X: ['lock', 'split'], H: ['sweep', 'split', 'flung'] };
@@ -70,6 +72,7 @@
     Q.m = o.m || (I.both ? 'X' : I.m); w = Q.w = o.w !== undefined ? o.w : I.fatal ? 2 : I.pw >= 1.25 ? 1 : 0; b = Q.m === 'X' ? 'X' : 'H';
     Q.dim = X.calm || st.act === 4;
     if (Q.dim) { if (Q.t0 - dimAt < 1.1) { Q.on = false; return; } dimAt = Q.t0; Q.m = 'D'; } else if (w < 2 && !mayFlash(Q.t0)) { Q.on = false; return; }
+    if (st.act === 9 && w < 2) { Q.on = false; return; }      // the quiet one keeps its picture: a drawing only for the last blow
     Q.n = w === 2 && !Q.dim && !o.kind ? 2 : 1; for (k = 0; k < Q.n; k++) { Q.kind[k] = o.kind ? OLD[o.kind] || o.kind : draw1(b, Q.seed + k); if (!DRAW[Q.kind[k]]) Q.kind[k] = 'sweep'; Q.ms[k] = w === 2 ? 0.12 : w ? 0.115 : 0.085; t += Q.ms[k]; }
     Q.tot = t; X.hold(M.min(0.3, t + 0.05)); swapped(Q.t0); swapped(Q.t0 + t);
   }
@@ -80,8 +83,8 @@
     if (Q.want) compose(); if (!Q.on) return false;
     t = now() - Q.t0; if (t < -0.01 || t >= Q.tot - 0.004) { Q.on = false; return false; }
     for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm && dear < 14 ? 1 : 0);
-    if (!PK[Q.m]) PK[Q.m] = PAL[Q.m].map(function (c) { return B.pack(c); });
-    pk = PK[Q.m]; GH = h * 2; if (k !== Q.state) { if (Q.state < 0) { field(g, Q.win, FA); field(g, Q.lose, FB); } Q.state = k; setup(k & 1); DRAW[Q.kind[i]](k & 1); fit(); x = clockMs(); paint(); x = clockMs() - x; dear = dear < 0 ? x : dear + (x - dear) * 0.4; }
+    x = st.act + Q.m + (Q.win === X.V); if (!PK[x]) { pk = OWN[st.act]; pk = pk && (pk[Q.m] || (Q.win === X.V ? pk.T : null) || pk.U) || PAL[Q.m]; PK[x] = pk.map(function (c) { return B.pack(c); }); }
+    pk = PK[x]; GH = h * 2; if (k !== Q.state) { if (Q.state < 0) { field(g, Q.win, FA); field(g, Q.lose, FB); } Q.state = k; setup(k & 1); DRAW[Q.kind[i]](k & 1); fit(); x = clockMs(); paint(); x = clockMs() - x; dear = dear < 0 ? x : dear + (x - dear) * 0.4; }
     B.tick(st, frozenN); LUT = pk; R.Lens7.over.cover = true; R.Lens7.over.paint = plateOut; flat = 2; return true;
   }
   var LUT = null; function plateOut(V, o) { var k, n = W * o.h; for (k = 0; k < n; k++) o.px[k] = LUT[PIC[k]]; }
@@ -126,7 +129,7 @@
     var f, i, l, n = 0, x = 0, y = 0; for (f = FA, i = 0; i < 2; i++, f = FB) if (f.on && f.show && !f.rot) { l = M.abs(f.a.x - C.wx) + 15; if (C.z * l > 172) C.z = M.max(2.4, 172 / l); l = M.abs(f.a.y - 24 - C.wy) + 24; if (C.z * l > GH * 0.52) C.z = M.max(2.4, GH * 0.52 / l); x += f.a.x; y += f.a.y - 25; n++; }
     if (n) { C.cx = 180 - M.max(-90, M.min(90, (x / n - C.wx) * C.z * 0.8)); C.cy -= M.max(-70, M.min(70, (y / n - C.wy) * C.z * 0.6)); }      // the middle of the paper is between the two, the blow is where it is
   }
-  function body(f, z, x, y, lit) { f.z = z; f.x = x; f.y = y; f.rot = 0; f.hi = lit ? 1 : 2; f.mid = lit ? 2 : 3; f.dk = 0; f.show = true; }
+  function body(f, z, x, y, lit) { f.z = z; f.x = x; f.y = y; f.rot = 0; f.hi = lit ? 1 : 2; f.mid = lit ? 2 : 3; f.dk = 0; f.show = true; if (st.act === 8) { f.hi = 0; f.mid = f.dk = 1; } }      // on paper the bodies are the ink
   function vn(x, y) { var i = M.floor(x), j = M.floor(y), a = x - i, b = y - j, k = (i * 37 + j * 91) & 255, l = (i * 37 + 37 + j * 91) & 255; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (HN[k] * (1 - a) + HN[l] * a) * (1 - b) + (HN[(k + 91) & 255] * (1 - a) + HN[(l + 91) & 255] * a) * b; }
   // steel is drawn, not read: a line that does not tremble, light above and shade below. 1, 2, or 0 beside it
   function steelAt(f, wx, wy) {
@@ -146,8 +149,10 @@
   function turn(y, x) {                      // atan2 / PI, quickly
     var a = x < 0 ? -x : x, b = y < 0 ? -y : y, q = (a < b ? a / b : b / a) || 0, v = q * (0.25 + 0.0869 * (1 - q)); if (a < b) v = 0.5 - v; if (x < 0) v = 1 - v; return y < 0 ? -v : v;
   }
+  function inked(k, side) { return side < 0 && Q.win !== X.V ? k ? 0 : 1 : k; }      // where the ground is ink itself, the ink of a body turns to paper
+  function stroke(c) { return Q.win === X.V ? 2 : c === 1 || c === 2 ? 0 : 1; }      // his is red; yours is ink on the page and page on the ink
   function paint() {
-    var ix, iy, x, y, o = 0, dx, dy, u, v, w, k, cr = M.cos(C.roll), sr = M.sin(C.roll), ca = M.cos(Z.a), sa = M.sin(Z.a), s, t, c, n = 0, wx, wy, f, q, r, sd = C.seed, a, b, l, br, z = 1 / C.z, side, i, ll = C.lr * C.lr * 4, rr = J.round * J.round, go = Z.w + 10, H = GH >> 1;
+    var ink = st.act === 8, ix, iy, x, y, o = 0, dx, dy, u, v, w, k, cr = M.cos(C.roll), sr = M.sin(C.roll), ca = M.cos(Z.a), sa = M.sin(Z.a), s, t, c, n = 0, wx, wy, f, q, r, sd = C.seed, a, b, l, br, z = 1 / C.z, side, i, ll = C.lr * C.lr * 4, rr = J.round * J.round, go = Z.w + 10, H = GH >> 1;
     for (f = FA, i = 0; i < 2; i++, f = FB) if (f.rot) { f.co = M.cos(f.rot); f.si = M.sin(f.rot); }
     for (iy = 0, y = 1; iy < H; iy++, y += 2) for (ix = 0, x = 1; ix < W; ix++, x += 2, o++) {
       dx = x - C.cx; dy = y - C.cy; s = dx * ca + dy * sa; t = -dx * sa + dy * ca;
@@ -172,11 +177,11 @@
         br = i ? 2 : l > b - 4 - 3 * r ? 2 : Z.c;
       }
       // the one it reached, the blow, the one who struck
-      if (br >= 0 && !Z.over) c = br;
-      if (FB.on && FB.show) { k = look(FB, wx, wy); b = k > -2 ? steelAt(FB, wx, wy) : 0; if (b) k = b === 1 ? FB.hi : FB.mid; if (k === 4) k = c || side ? 0 : 3; if (k >= 0) c = side < 0 ? (k === 2 ? 3 : 0) : k; }
-      if (br >= 0 && Z.over) c = br;
-      if (FA.on && FA.show) { k = look(FA, wx, wy); b = k > -2 ? steelAt(FA, wx, wy) : 0; if (b) k = b === 1 ? FA.hi : FA.mid; if (k === 4) k = c || side ? 0 : 3; if (k >= 0) c = side < 0 ? (k === 1 ? 1 : k === 2 ? 3 : 0) : k; }
-      if (br >= 0 && Z.top && k !== FA.hi) c = br;
+      if (br >= 0 && !Z.over) c = ink ? stroke(c) : br;
+      if (FB.on && FB.show) { k = look(FB, wx, wy); b = k > -2 ? steelAt(FB, wx, wy) : 0; if (b) k = ink || b === 2 ? FB.mid : FB.hi; if (k === 4) k = c || side || ink ? 0 : 3; if (k >= 0) c = ink ? inked(k, side) : side < 0 ? (k === 2 ? 3 : 0) : k; }
+      if (br >= 0 && Z.over) c = ink ? stroke(c) : br;
+      if (FA.on && FA.show) { k = look(FA, wx, wy); b = k > -2 ? steelAt(FA, wx, wy) : 0; if (b) k = ink || b === 2 ? FA.mid : FA.hi; if (k === 4) k = c || side || ink ? 0 : 3; if (k >= 0) c = ink ? inked(k, side) : side < 0 ? (k === 1 ? 1 : k === 2 ? 3 : 0) : k; }
+      if (br >= 0 && Z.top && k !== FA.hi) c = ink ? stroke(c) : br;
       PIC[o] = c;
     }
     clean(H); clean(H); crumbs(H);
@@ -215,7 +220,8 @@
   // stone, slate, page, water, plank, plank, glass: half width and depth of a plate, how high it jumps, what lies under it
   var MAT = {
     1: { w: 9, z: 5, up: 8, tone: [R7.stone[4], R7.stone[3], R7.stone[1]], hot: 0 }, 2: { w: 7, z: 4, up: 10, tone: [S[3], S[2], S[0]], hot: 0 }, 3: { w: 8, z: 4, up: 12, tone: [O[3], O[1], R7.wood[0]], hot: 0 }, 4: { w: 0, z: 0, up: 0, tone: [R7.teal[3], R7.teal[2], R7.teal[0]], hot: 0 },
-    5: { w: 13, z: 3, up: 9, tone: [R7.bronze[3], R7.bronze[2], R7.bronze[0]], hot: 1 }, 6: { w: 14, z: 3, up: 8, tone: [R7.wood[4], R7.wood[3], R7.wood[1]], hot: 0 }, 7: { w: 8, z: 5, up: 11, tone: [S[4], R7.teal[2], R7.teal[0]], hot: 0 }
+    5: { w: 13, z: 3, up: 9, tone: [R7.bronze[3], R7.bronze[2], R7.bronze[0]], hot: 1 }, 6: { w: 14, z: 3, up: 8, tone: [R7.wood[4], R7.wood[3], R7.wood[1]], hot: 0 }, 7: { w: 8, z: 5, up: 11, tone: [S[4], R7.teal[2], R7.teal[0]], hot: 0 },
+    8: { w: 5, z: 2, up: 0, tone: [R7.ember[4], R7.ember[4], R7.ember[4]], hot: 0 }, 9: { w: 5, z: 2, up: 0, tone: [S[3], S[1], S[1]], hot: 0 }, 10: { w: 5, z: 2, up: 0, tone: [O[5], S[4], V[2]], hot: 0 }
   };
   var EN = 18, ei = 0, ev = [], k0, ice0 = 0, skip = 0, choosing = false, thin = 0, gust = 0, gustD = 1, gx = 90, lastR = 0;
   for (k0 = 0; k0 < EN; k0++) ev.push({ k: '', on: false, x: 0, y: 0, d: 1, pw: 1, a: 0, n: 0, seed: 0, t0: 0, i0: 0, c: 0, lie: 0, run: 0, old: 0 });
@@ -246,17 +252,17 @@
     }
   }
   function chips(e, front) {                 // splinters: they have weight. Out along the blow, a bounce, and there they lie
-    var A = B.act(e.act), q = MAT[e.act] || MAT[1], k, s = e.seed + 40, a, v, f, x, y, t = B.on2(e.lie), z = e.old > 0.2 ? 0.6 : 1, c0 = B.pack(q.tone[0]), c1 = B.pack(q.tone[2]), n = M.min(7, e.n), S;
+    var A = B.act(e.act), q = MAT[e.act] || MAT[1], k, s = e.seed + 40, a, v, f, x, y, t = B.on2(e.lie), z = e.old > 0.2 ? 0.6 : 1, c0 = B.pack(q.tone[0]), c1 = B.pack(q.tone[2]), n = M.min(A.bare ? 3 : 7, e.n), S;
     for (k = 0; k < n; k++) {
       f = 1 + 15 * B.rn(k, s); if (f > 9 !== front) continue;
       a = (e.d > 0 ? -0.62 : PI + 0.62) + (B.rn(k, s + 2) - 0.5) * 1.25; v = (90 + 170 * B.rn(k, s + 3)) * (0.7 + 0.35 * e.pw); B.ball(e.x + e.d * 10 * B.rn(k, s + 4), e.y, M.cos(a) * v, M.sin(a) * v, 620, t, f, 0.36);
-      if (!B.at.down && quietOf(e, k)) continue; x = B.X(B.at.x); y = B.Y(B.at.y); if (x < -5 || x > W + 5) continue; S = B.C.sc;
+      if (A.bare && (B.at.down > 0.12 || thin > 0)) continue; if (!B.at.down && quietOf(e, k)) continue; x = B.X(B.at.x); y = B.Y(B.at.y); if (x < -5 || x > W + 5) continue; S = B.C.sc;
       if (q.w === 0) { if (!B.at.down) B.seg(x - B.at.vx * 0.014 * S, y - B.at.vy * 0.014 * S, x, y, S, 2 * S, A.dust[2]); else if (B.at.down < 0.3) B.arcs(x, y, (2 + 14 * B.at.down) * S, (1 + 4 * B.at.down) * S, S, A.dust[B.at.down < 0.15 ? 2 : 3], B.at.down < 0.15 ? 4095 : 0xdb7); continue; }
       v = (0.7 + 1.1 * B.rn(k, s + 1) * B.rn(k, s + 7)) * z; if (e.act === 3) { v = M.round((1 + 2 * v) * S); B.box(x - v / 2, y - v + 1, v, v, c0); if (v > 2) B.box(x - v / 2, y, v, 1, c1); } else B.chip(x, y, B.at.down ? 3 : k + (t * 15 | 0), v, c0, c1);      // his world breaks into squares
     }
   }
   function wall(e) {                         // dust with a front: the newest cloud leads, the older ones behind it come apart
-    var A = B.act(e.act), k, n = e.pw > 0.9 ? 4 : 3, t = B.on2(e.lie), x = e.x + e.d * (4 + (38 + 26 * e.pw) * (1 - M.exp(-4 * t))), d, z = M.min(1.5, 0.75 + 0.5 * e.pw); if (thin > 0) t += thin * 0.4;
+    var A = B.act(e.act), k, n = A.bare ? 2 : e.pw > 0.9 ? 4 : 3, t = B.on2(e.lie), x = e.x + e.d * (4 + (38 + 26 * e.pw) * (1 - M.exp(-4 * t))), d, z = M.min(1.5, 0.75 + 0.5 * e.pw); if (thin > 0) t += thin * 0.4;
     for (k = 0; k < n; k++) { d = (t + (n - 1 - (n - 1 - k)) * 0.05) / (0.085 + 0.02 * e.pw) | 0; if (d > 4) continue; if (A.water || A.wet) B.crown(B.X(x - e.d * k * 13 * M.min(1, t * 9)), B.Y(2), d, z * (1 - 0.14 * k), k & 1 ? -1 : 1, A.dust); else B.puff(B.X(x - e.d * k * 13 * M.min(1, t * 9)), B.Y(2 - (A.up ? d * 3 : 0)), d, z * (1 - 0.14 * k), k & 1 ? -1 : 1, A.dust); }
   }
   function scraps(e) {                       // a piece or two of his mantle: they fall like cloth, one fold after another, long after the blow
@@ -267,6 +273,7 @@
       B.pt(x - w, y - l); B.pt(x, y - f - S); B.pt(x, y - f + 2 * S); B.pt(x - w, y - l + 2 * S); B.fill(B.pack(A.thread[0])); B.pt(x, y - f - S); B.pt(x + w, y + l); B.pt(x + w * 0.8, y + l + 2 * S); B.pt(x, y - f + 2 * S); B.fill(B.pack(A.thread[1]));
     }
   }
+  function bare() { return !!B.act(st.act).bare; }
   function falling(e) {                      // the place lets go of a little of itself: three crumbs, from above (ash: from below)
     var A = B.act(e.act), k, s = e.seed + 80, t = B.on2(e.lie) - 0.12, v, S = B.C.sc;
     for (k = 0; k < 3; k++) { v = t - 0.2 * k; if (v < 0 || v > 0.9 || quietOf(e, k)) continue; B.box(B.X(e.x + (B.rn(k, s) - 0.5) * 130), B.Y(A.up ? -20 * v - 60 * v * v : M.min(3, -110 + 25 * B.rn(k, s + 2) + 165 * v * v)), M.round((k ? 2 : 3) * S), M.round((v > 0.3 && !A.up ? 3 : 2) * S), A.dust[k ? 3 : 2]); }
@@ -278,8 +285,9 @@
   function gash(e) {                         // the line of the cut goes on in the floor. It glows, and cools from its ends
     var t = B.on2(e.lie), w = e.n * M.min(1, t * 16 + 0.2), x = B.X(e.x), y = B.Y(4), A = B.act(e.act), k, r, d; if (e.old > 0.25) return;
     if (A.water) { d = t / 0.1 | 0; if (d < 4) for (k = 0; k < 2; k++) B.seg(x + e.d * w * d * 0.18, y + k * 3, x + e.d * w * (1 - 0.2 * k), y + k * 3 + 2, d < 2 ? 2 : 1, 1, A.dust[k ? 3 : d < 2 ? 1 : 2]); return; }
+    if (st.act > 7) { if (e.old > 0) w *= 0.6; B.pt(x, y); B.pt(x + e.d * w * 0.3, y - 1.4); B.pt(x + e.d * w, y + 3); B.pt(x + e.d * w * 0.3, y + 1.4); B.fill(st.act === 8 ? B.INV : B.pack(N[1])); return; }      // on paper, on parquet: one clean cut
     vein(e, x, y, w, 0, 6, e.old > 0 ? 1 : 3, B.pack(N[0])); for (k = 1; k < 6; k += 2) { r = B.rn(k, e.seed); B.seg(x + e.d * w * k / 7, y + veinY(e, k), x + e.d * (w * k / 7 + 5 + 6 * r), y + veinY(e, k) + (k & 2 ? -3 : 4), 1, 1, B.pack(N[0])); }
-    d = t < 0.1 ? 0 : t < 0.35 ? 1 : t < 0.7 ? 2 : t < 1.1 ? 3 : 4; if (d < 4 && thin < 1) vein(e, x, y, w, d > 2 ? 2 : d > 1 ? 1 : 0, d > 2 ? 3 : d > 1 ? 4 : 6, d < 2 ? 2 : 1, T.E[d < 2 ? 1 : d]);
+    d = t < 0.1 ? 0 : t < 0.35 ? 1 : t < 0.7 ? 2 : t < 1.1 ? 3 : 4; if (d < 4 && thin < 1 && !bare()) vein(e, x, y, w, d > 2 ? 2 : d > 1 ? 1 : 0, d > 2 ? 3 : d > 1 ? 4 : 6, d < 2 ? 2 : 1, T.E[d < 2 ? 1 : d]);
   }
   function edge(e) {                         // steel that has met steel stays hot where it was touched: two drawings
     var u = e.run / 0.2, k, a, l, x0, y0, x1, y1, m, dx, dy, w = 0.2 + 0.1 * e.pw, S = B.C.sc;
@@ -287,8 +295,17 @@
     for (k = 0; k < 2; k++) { a = k ? X.V : X.P; if (a.hidden || !a.def || !a.def.hd) continue; steelOf(a); dx = ex - bx; dy = ey - by; l = dx * dx + dy * dy || 1; if (e.c < 2) { m = cl(((e.x - bx) * dx + (e.y - by) * dy) / l); if (k) e.a = M.max(0.25, m); else e.m = M.max(0.25, m); e.c++; } m = k ? e.a : e.m;
       x0 = M.max(0.12, m - w); x1 = M.min(0.98, m + w); y0 = B.Y(by + dy * x0); y1 = B.Y(by + dy * x1); x0 = B.X(bx + dx * x0); x1 = B.X(bx + dx * x1); B.seg(x0, y0, x1, y1, S, u < 0.5 ? 2 * S : S, T.E[u < 0.5 ? 1 : 2]); }
   }
+  // Speed on a page that must stay a page: a few strokes along the way, blunt in front and drawn out behind, under the two of them. Three drawings in turn, 13 a second
+  var goX = 1, goY = 0;
+  function strokes() {
+    var l = M.floor(st.clock * 13) % 3, k, u, v, n = st.act === 9 ? 3 : 6, L, w, up = M.abs(goX) < 0.5, d = (up ? goY : goX) < 0 ? -1 : 1, f = B.Y(-14), c = st.act === 8 ? B.INV : B.pack(st.act === 9 ? O[2] : S[3]), x, s;
+    for (k = 0; k < n; k++) {
+      s = l * 40 + k * 7; u = B.rn(k, s) * 200 - 10; L = 34 + 70 * B.rn(k, s + 1); w = B.rn(k, s + 2) > 0.6 ? 3 : 2;
+      if (up) { v = (k + 0.2 + 0.6 * B.rn(k, s + 3)) * 180 / n | 0; x = u * 0.6; B.pt(v, x); B.pt(v + w, x); B.pt(v + 1, x - d * L); B.pt(v, x - d * L); } else { v = ((k + 0.2 + 0.6 * B.rn(k, s + 3)) * (f - 6) / n | 0) + 4; B.pt(u, v); B.pt(u, v + w); B.pt(u - d * L, v + 1); B.pt(u - d * L, v); } B.fill(c);
+    }
+  }
   function under() {
-    var k, e; if (!X || !brush()) return; age();
+    var k, e; if (!X || !brush()) return; age(); if (drag > 0 && bare()) strokes();
     for (k = 0; k < EN; k++) { e = ev[(ei + 1 + k) % EN]; if (!e.on) continue; if (e.k === 'gash') gash(e); else if (e.k === 'slab') slabs(e); }
     for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; if (e.k === 'wall') wall(e); else if (e.k === 'chips') chips(e, false); }
   }
@@ -305,14 +322,15 @@
     var L = R.Lens7, q = L.look, k, e, u, a, v, b, j; if (!X || !B) return;
     if (!choosing && !X.off()) { follow(X.P, TRK[0]); follow(X.V, TRK[1]); }
     if (flat === 2) { q.flat = 1; q.whole = 1; flat = 1; return; }
-    if (dimK > 0 && L.hush) L.hush(dimK);
-    for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on || thin > 0) continue;
+    if (dimK > 0 && L.hush && !bare()) L.hush(dimK);
+    for (k = 0; k < EN && !bare(); k++) { e = ev[k]; if (!e.on || thin > 0) continue;
       if (e.k === 'lamp') { u = e.run / (0.1 + 0.08 * e.pw); if (u < 1) { u = u < 0.5 ? 1 : 0.45; L.light(e.x - ox, fy + e.y, 54 + 52 * e.pw, (0.55 + 0.75 * e.pw) * e.dim * u, LAMP[e.m] || LAMP.S, e.pw > 0.7, 0); if (u === 1 && e.dim > 0.4 && e.pw > 0.6) { q.pop = 0.75; q.popX = e.x - ox; q.popY = fy + 5; q.popR = 34 + 26 * e.pw; } } }
       else if (e.k === 'edge' && e.run < 0.1) L.light(e.x - ox, fy + e.y, 34, 0.7, LAMP.X, false, 0);
     }
     // the place smears behind a dash, a chase or a fall. It holds through a stop as one drawing; the end of it brings the place back
     v = 0; if (dragT > 0) { v = 1; dragT -= frozenN ? 0 : 0.0167; } else for (k = 0; k < 2; k++) { a = k ? X.V : X.P; if (a.hidden || !(a.md > 0)) continue; b = M.abs(a.vx); if (b > 300 && a.mt < a.md && M.abs(a.mx1 - a.mx0) > 52) { u = cl((b - 260) / 420); if (u > v) { v = u; dragD = a.vx > 0 ? 0 : PI; } } else if (a.yt < a.yd && !a.sink && a.my0 - a.my1 < -44 && a.yt > a.yd * 0.35) { v = M.max(v, 0.7); dragD = PI / 2; } }
     if (frozenN > 1 && drag === 0 || choosing) v = 0; drag = v > drag ? v : M.max(v, drag - 0.2); if (drag < 0.15) drag = 0;      // bar after bar, and the place is whole again
+    if (drag > 0 && bare()) { goX = M.cos(dragD); goY = M.sin(dragD); return; }
     if (drag > 0) { q.dragX = M.cos(dragD); q.dragY = M.sin(dragD); q.drag = drag; }
   }
 
@@ -341,7 +359,7 @@
         }
       }
       for (i = 0; i < 3; i++) for (k = 1; k < n - 1; k++) { q.x[k] = (q.x[k - 1] + 2 * q.x[k] + q.x[k + 1]) / 4; q.y[k] = (q.y[k - 1] + 2 * q.y[k] + q.y[k + 1]) / 4; }
-      if (n > 3 && len > 20 && turn > 0.5) { q.m = n; q.w = (big ? 12 : 6.5) * M.min(1, len / 60); q.col = T[moveOf(ctx ? a === X.P ? ctx.cp : ctx.cr : 0)]; } if (d > 0) { q.at = d; q.n = 1; }
+      if (n > 3 && len > 20 && turn > 0.5) { q.m = n; q.w = (big ? 12 : 6.5) * M.min(1, len / 60); q.col = st.act === 8 ? B.mover(a.x, st) : T[moveOf(ctx ? a === X.P ? ctx.cp : ctx.cr : 0)]; } if (d > 0) { q.at = d; q.n = 1; }
     }
     if (q.m < 4) return; for (k = 0; k < q.m; k++) { B.TX[k] = B.X(q.x[k]); B.TY[k] = B.Y(q.y[k]); B.UX[k] = q.u[k]; B.UY[k] = q.v[k]; } B.crescent(q.m, d, q.w * B.C.sc, q.col);
   }
@@ -386,10 +404,10 @@
   }
   function shock(x, d, pw) { gust = M.min(1.4, M.max(gust, pw * 0.8)); gustD = d; gx = x; }
   function doChips(x, y, d, pw, n) { var e = add('chips', x, y, d, pw); e.n = n || 3 + pw * 5 | 0; e.act = st.act; }
-  function doSlabs(x, d, pw) { var e; if (st.act === 4) { doWall(x, d, pw); return; } e = add('slab', x, 0, d, pw); e.act = st.act; e.n = 3 + M.round(pw * 1.2); }
+  function doSlabs(x, d, pw) { var e; if (st.act === 4 || st.act > 7) { doWall(x, d, pw); if (st.act === 8) doGash(x, d, 40 + 20 * pw | 0); return; } e = add('slab', x, 0, d, pw); e.act = st.act; e.n = 3 + M.round(pw * 1.2); }
   function doWall(x, d, pw) { add('wall', x, 0, d, pw).act = st.act; }
-  function doGash(x, d, n) { var e = add('gash', x, 0, d, 1); e.n = n; e.act = st.act; }
-  function doAfter(x, y, d, pw) { var e = add('rags', x, y, d, pw); e.act = st.act; e.n = 2 + pw * 2 | 0; e = add('fall', x, 0, d, pw); e.act = st.act; e.n = 3 + pw * 3 | 0; }
+  function doGash(x, d, n) { if (st.act === 9) return; var e = add('gash', x, 0, d, 1); e.n = n; e.act = st.act; }
+  function doAfter(x, y, d, pw) { var e = add('rags', x, y, d, pw); e.act = st.act; e.n = 2 + pw * 2 | 0; if (st.act > 7) return; e = add('fall', x, 0, d, pw); e.act = st.act; e.n = 3 + pw * 3 | 0; }
   function blow(c, how, d, pw, y, col) {
     var m, L = c.L; if (!X || !brush()) return; m = moveOf(col); tell(L.x - d * 4, y, d, pw, m, c.W, c.fatal, false); TRK[0].fast = TRK[1].fast = -9; TRK[0].n = TRK[1].n = 0; dimW = 0; dimT = 0;
     lamp(L.x - d * 6, y, pw, m); if (how === 'slam') { doSlabs(L.x - d * 4, d, pw); doWall(L.x + 6, 1, pw * 0.9); doWall(L.x - 6, -1, pw * 0.6); doChips(L.x, -3, d, pw, 5 + pw * 7 | 0); shock(L.x, d, 0.5 + pw * 0.4); }
