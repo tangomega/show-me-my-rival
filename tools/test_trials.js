@@ -82,8 +82,10 @@ console.log('--- the rules, one by one');
   const c = duelIn('wake', 20).d; T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 1, 'wake: keep faith and it trusts you');
   T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 2, 'wake: and more each time');
   T.open(c, { habit: 'S' }); const ct = c.tension, r1 = C.resolve(c, 'G', 'S'); ok(r1.dmgR === Math.min(C.HIT_CAP || 8, 2 + ct + 6) && c.trial.trust === 0 && r1.trusted === 2 && c.trial.told === 2, 'wake: breaking faith deals 3 more for each trust, and it is remembered');
-  T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); T.open(c, { habit: 'S' }); const cu = c.tension, r2 = C.resolve(c, 'S', 'G'); ok(c.trial.trust === 0 && r2.broke && r2.dmgP === 2 + cu + 2, 'wake: it can break faith too, for 2 more, and that costs one trust'); c.p.status.guardBroken = 0;
+  T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); T.open(c, { habit: 'S' }); const cu = c.tension, r2 = C.resolve(c, 'S', 'G'); ok(c.trial.trust === 0 && r2.broke && r2.dmgP === 2 + cu + 2 + T.TUNE.wake.hurt, 'wake: it can break faith too, for 2 more, and that costs one trust'); c.p.status.guardBroken = 0;
   T.open(c, { habit: 'S' }); ok(C.resolve(c, 'G', 'F').doubted && T.oath({ trust: 1, told: 1, kept: 0 }).doubt > T.oath({ trust: 1, told: 2, kept: 0 }).doubt, 'wake: it doubts you, most of all where you broke faith before');
+  const g = duelIn('wake', 20).d; T.open(g, { habit: 'S' }); const r3 = C.resolve(g, 'S', 'F'); ok(r3.winner === 'p' && r3.dmgR === 1 && g.trial.trust === 1, 'wake: a copy that wins cuts for 1 and earns trust');
+  g.r.hp = 1; T.open(g, { habit: 'S' }); C.resolve(g, 'S', 'F'); ok(g.r.hp === 1 && g.trial.ghost === 0 && g.trial.trust === 2, 'wake: and never kills');
   c.p.status.guardBroken = 0; c.p.status.sealed.S = 2; c.p.moves.push('S'); c.trial.ghost = 2; ok(T.habit(c, null) === 'G', 'wake: it only gives a word that you can keep and break');
 }
 {

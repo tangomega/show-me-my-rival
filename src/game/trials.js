@@ -34,10 +34,10 @@
     // it to kill is the room's own way. urge: by fight, how often it does what the wind makes it want.
     draught: { hp: 1.5, slack: 0.06, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
     // Its word is the move it announces. word: by trust, how often it keeps it, breaks it (and beats whoever kept faith) or doubts you (and
-    // beats whoever breaks faith). wary: how much more it doubts you at the trust at which you last broke faith. tired: for each time after the first in a row
+    // beats whoever breaks faith). wary: how much more it doubts you, instead of lying, at the trust at which you last broke faith. tired: for each time after the first in a row
     // that you kept faith, how much more it lies instead of doubting you. trust: what each level adds to
-    // your hit when you break faith, and betrayed: to its own. most: the deepest trust. need: ghosts killed while they trusted you.
-    wake: { hp: 0.5, ghosts: 3, word: [[0.42, 0.24, 0.34], [0.46, 0.32, 0.22], [0.4, 0.38, 0.22]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, most: 2, need: 2 },
+    // your hit when you break faith, and betrayed: to its own. hurt: what each hit of its deals more. gentle: how much less a copy deals when it wins, so it cuts for 1. most: the deepest trust. need: ghosts killed while they trusted you.
+    wake: { hp: 0.5, ghosts: 3, word: [[0.36, 0.34, 0.3], [0.38, 0.38, 0.24], [0.32, 0.42, 0.26]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, hurt: 1, gentle: 8, most: 2, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
     moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
@@ -56,7 +56,7 @@
     { id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings. Then you and it each put all three moves in order. Win the turns before it to hear part of its order.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
     { id: 'leak', name: 'The Leak', line: 'Its body shows one move, its reflection another. One is always true. A clash costs you 2, then 3, then 4, but the next hit deals 2 more.', goal: 'Clash twice in a row, then kill it with the next hit.', turn: 'The world turns over. Now the truth likes to change sides.', ways: ['drowned', 'shallow'] },
     { id: 'draught', name: 'Draught', line: 'Win and the wind is yours. It grows every turn, until a winning Strike spends it all as damage. Lose a turn and it is the Rival\'s.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
-    { id: 'wake', name: 'The Wake', line: 'Your dead tell you their next move. KEEP to it and they trust you. BREAK it: 3 more for each trust. If they lie, DOUBT wins.', goal: 'Kill two of the three by breaking a trust they gave you.', turn: 'The last one gives your own last move as its word.', ways: ['habit', 'force'] },
+    { id: 'wake', name: 'The Wake', line: 'Your dead say their next move. Copy it to earn trust. Betray it for 3 more damage per trust. But they may lie to beat your copy, or expect the betrayal.', goal: 'Kill two of the three by betraying them while they trust you.', turn: 'The last one says the move you just made, if it can.', ways: ['habit', 'force'] },
     { id: 'moon', name: 'Blood Moon', line: 'Play the same move twice and an eye opens: it hides its stance and bets you repeat again. Win with another move to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
     { id: 'kiln', name: 'The Kiln', line: 'A move you do not use heats up and hits harder. Use it and it goes cold and hits weaker. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
     { id: 'feast', name: 'The Feast', line: 'Every win fills the loser\'s cup. A clash swaps the cups. At 5 in all comes a toast: whoever loses it drinks their cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
@@ -86,7 +86,7 @@
     if (id === 'draught') { t.wind = null; t.pot = 0; t.urge = Math.abs(Math.floor(seed || 0)) % TUNE.draught.urge.length; t.wary = { p: 0, r: 0 }; }   // wary: its urge failed last time, while p or r held the wind
     if (id === 'wake') {
       ask = function (last) { return brain ? top(brain.predict({ last: last }, MOVES)) : (last === 'W' ? 'S' : last === 'L' ? 'G' : 'F'); }; last = Math.abs(Math.floor(seed || 0)) % 6;
-      t.ghost = 0; t.known = 0; t.laid = []; t.hit = false; t.trust = t.kept = 0; t.told = null;      // laid: which ghosts died trusting you; told: at which trust you last broke faith. They talk to each other
+      t.ghost = 0; t.known = 0; t.laid = []; t.hit = t.soft = false; t.trust = t.kept = 0; t.told = null;      // laid: which ghosts died trusting you; told: at which trust you last broke faith. They talk to each other
       t.after = { W: ask('W'), L: ask('L'), C: ask('C') };
       if (last > 2 || (t.after.W === t.after.L && t.after.L === t.after.C)) { ask = ORDERS[last]; t.after = { W: ask[0], L: ask[1], C: ask[2] }; }   // half the time a stranger's habits, so it is not always the same first ghost
     }
@@ -139,7 +139,7 @@
   // How often a ghost keeps its word, breaks it or doubts you (public): by its trust, and by what the dead have told each other.
   function oath(t) {
     var W = TUNE.wake, a = W.word[t.trust], x = t.told === t.trust ? W.wary : 0, k = Math.min(W.most, Math.max(0, t.kept - 1)) * W.tired;
-    return { keep: a[0] - x, lie: a[1] + k, doubt: a[2] + x - k };
+    return { keep: a[0], lie: a[1] + k - x, doubt: a[2] + x - k };
   }
 
   // The word the ghost in front of you gives (public), or null. Only moves both of you can make.
@@ -333,7 +333,9 @@
     if (t.id === 'draught' && t.wind === w && wm === 'S') n = t.pot;
     if (t.id === 'wake' && t.live) {
       if (w === 'p' && lm === t.live) { n = TUNE.wake.trust * t.trust; t.hit = t.trust > 0; t.told = t.trust; }
-      if (w === 'r' && lm === t.live) n = TUNE.wake.betrayed * t.trust;
+      t.soft = w === 'p' && wm === t.live;
+      if (t.soft) n = -TUNE.wake.gentle;                             // it expected a betrayal and you copied it: that earns trust, not blood
+      if (w === 'r') n = TUNE.wake.hurt + (lm === t.live ? TUNE.wake.betrayed * t.trust : 0);
     }
     bet = t.id === 'moon' ? betOf(t) : null;
     if (bet) {
@@ -355,6 +357,11 @@
     if (t.id !== 'wake' && !t.turned && !t.own && !t.sig) {
       t.spare = (t.spare || 0) + Math.max(0, 1 - duel.r.hp);                   // what the blow had left
       duel.r.hp = 1; duel.r.status.bleed = 0; t.fresh = true;
+      ev.push({ t: 'hold', side: 'r' });
+      return true;
+    }
+    if (t.id === 'wake' && t.soft) {                                // a copy earns trust: it never kills
+      duel.r.hp = 1; duel.r.status.bleed = 0;
       ev.push({ t: 'hold', side: 'r' });
       return true;
     }
@@ -429,12 +436,12 @@
       if (!t.fresh) {
         res.trusted = n ? t.trust : 0;
         if (held) t.told = t.trust;
-        if (!w && t.live && res.pm === t.live) { if (t.trust < T.most) { t.trust++; ev.push({ t: 'trust', n: t.trust }); } }
+        if (w !== 'r' && t.live && res.pm === t.live) { if (t.trust < T.most) { t.trust++; ev.push({ t: 'trust', n: t.trust }); } }
         else if (t.live) t.trust = held ? 0 : w === 'r' ? Math.max(0, t.trust - 1) : t.trust;       // a lie costs one trust. Breaking faith costs it all
       }
       t.kept = t.live && res.pm === t.live ? t.kept + 1 : 0;
       if (res.clash) duel.tension = res.tensionBefore;                                   // in here a clash builds trust and nothing else
-      t.live = null; t.hit = false;
+      t.live = null; t.hit = t.soft = false;
     }
     if (t.id === 'moon') {
       n = t.eyes; held = betOf(t);
