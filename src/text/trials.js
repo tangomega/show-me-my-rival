@@ -118,7 +118,7 @@
       turn: ['The host has taken an interest. Hold out your cup.', 'Nobody is allowed to stop pouring now.', 'More. There is always more in you.'],
       beat: ['To your health. What is left of it.', 'All of it. You leave nothing in the cup at this table.', 'You filled that one yourself, you know.', 'Bitter? That is the part you did not dodge.'],
       sig: ['Ah. That one was mine. I remember bleeding it.', 'To the winner, then. How rude of you to be right.', 'You changed the cups. When did you change the cups?'],
-      plain: ['I had not finished.', 'You could have waited for the toast.', 'Somebody take my chair. Not you.'],
+      plain: ['I had not finished.', 'You could have let the cup fill first.', 'Somebody take my chair. Not you.'],
       pure: ['You never touched the cups. Were you never thirsty?', 'You came to dinner and only used the knife.']
     },
     stage: {

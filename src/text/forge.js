@@ -27,6 +27,7 @@
     clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
     cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
+  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
     vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
@@ -63,8 +64,11 @@
 
   // What a finishing blow gives. short: over its button; line: once it is done.
   var GIFT = {
-    card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
+    card: { short: ['A WIDER', 'CHOICE'], line: 'The fire will offer a wider choice.' },
     heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
+    rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
+    vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
+    oath: { short: ['YOUR OATH', 'GROWS'], line: 'Your oath grows by 1.' },
     deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
     same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
     none: { short: ['', ''], line: 'It gives you nothing for that.' }
@@ -75,7 +79,7 @@
     read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
     blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
     haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
-    clean: "You are never cut. Now every clash costs you 1 HP, and lights 1 pip more.",
+    clean: "You are hardly ever cut. Now every clash costs you 1 HP, and lights 1 pip more.",
     cold: "You doubt it, so it lies less. Lose to a stance that was true: 1 more."
   };
   function manner(t, habit) { return MANNER[t].replace('{a}', habit ? T.move(habit.a) : '').replace('{b}', habit ? T.move(habit.b) : ''); }
@@ -114,9 +118,15 @@
     gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
     goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
     GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
-    endIt: 'END IT. WHAT WILL IT BECOME?', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
-    cost: function (n) { return n > 1 ? n + ' HITS -1' : '1 HIT -1'; },      // what the scar takes off that blow in every fight from now on
-    ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it last run.', ghostWon: 'It ended your last run.',
+    // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
+    slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
+    slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
+    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
+    slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
+    endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
+    waitsHere: 'Behind both, an old face waits.', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
+    cost: function (n) { return n > 1 ? 'FIRST ' + n + ': -1' : 'FIRST: -1'; },      // what the scar takes off that blow in every fight from now on
+    ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
@@ -136,6 +146,11 @@
     forge_scar_B: [
       "I bled out. Slowly. I had time to think.",
       "You let me drip to death. I have learned to clot."
+    ],
+    forge_ghost_won: [
+      "I outlived you. I came to do it again.",
+      "You left in a hurry last time. We were not done.",
+      "I kept everything you did to me. Look."
     ],
     forge_ghost: [
       "You made me. Did you think I would stay down?",
@@ -176,6 +191,9 @@
   // One thing to do about a habit (a stat of R.Brain.runInsights), in the Rival's words.
   function tip(stat) {
     var v = T.tauntVars(stat), m = { Strike: 'S', Guard: 'G', Feint: 'F' }[v.move];
+    // a broken guard takes one answer away
+    if (m === 'S' && stat.id === 'vs_broken') return 'When my guard is broken you always Strike. I know. Play Guard now and then.';
+    if (m === 'F' && stat.id === 'broken_panic') return 'With your guard broken, I wait for your Feint. Play Strike.';
     if (m) return (v.ctxPhrase === 'in general' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
     return { Trust: "You answer the stance I show. Once, do not.", Doubt: "You never believe my stances. Some of them are true.",
       Repeat: "You play a move twice. I count on it. Switch.", Switch: "You never play a move twice in a row. Do it once.",
@@ -191,6 +209,14 @@
     unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
     lastMade: 'YOUR LAST ONE',
     settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
+    // Fallen in the seventh fight: what to try in the movement you fell in, by its id.
+    settleIn: 'Settle it in fight 4 next time. ',
+    lost7: {
+      1: "The top blade halves its own blow. Win with another.", 2: "The law makes the third blow the surest. Wait for it.",
+      3: "A clash also brings your stolen move back.", 4: "The bars show what it expects of you. Do not do it.",
+      5: "A clash holds the bell. The count stands still.", 6: "It bets that you repeat. Win with a new move and it pays.",
+      7: "Your last move strikes again. Choose two at a time."
+    },
     toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
   });
 
@@ -207,6 +233,17 @@
       "Give me {rivalBoon}. Few things are missing now."
     ],
     // the last fire: it stands. At most two lines of 86 px.
+    // The movement of the seventh fight that your fighting calls (R.Run.omen): at the fires after fights 4 and 5, then at the last.
+    omen_2: ["You answer every stance I show. Go on, and we end in a storm.", "Still trusting what I show you? The storm is nearly here."],
+    omen_3: ["One blow does your work. Go on, and I will steal it.", "That one blow again. I will need it more than you."],
+    omen_5: ["You cut, and you cut fast. Go on, and a bell will count for us.", "Always in a hurry. The bell will be, too."],
+    omen_6: ["You have habits. Go on, and I will bet on them.", "I know what you do next. I will put money on it."],
+    omen_7: ["You are hard to pin down. Go on, and only a mirror will do.", "You never settle. Your reflection will be late, but it will come."],
+    omen_last_2: ["You trusted my stances. Trust the storm."],
+    omen_last_3: ["One blow did your work. I want it."],
+    omen_last_5: ["You were quick. The bell is quicker."],
+    omen_last_6: ["You have habits. I will bet on them."],
+    omen_last_7: ["You never settled. The mirror will."],
     fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

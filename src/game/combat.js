@@ -78,7 +78,8 @@
     this.dealt = 0;
     this.pips = 1;
     this.cut = 0;                               // onClash: HP the clash costs the other side (never the last one)
-    this.shaved = false;                        // inDamage: a scar or a manner has already cut this hit
+    this.raw = 0;                               // inDamage: the hit before anything took from it
+    this.toll = 0;                              // onClash: HP the clash costs its own side (never the last one)
     this.brokeFoe = false;
     this.brokeSelf = false;
     this.foeBleeding = this.foe.status.bleed > 0;
@@ -390,13 +391,14 @@
       ev.push({ t: 'clash', kind: CLASH_KIND[pm], move: pm, tension: T });
       runHooks('onClash', P, xp);
       runHooks('onClash', RV, xr);
-      if (xr.cut > 0 && P.hp > xr.cut) { hurt(st, 'p', xr.cut, 'clash'); ev.push({ t: 'dmg', side: 'p', n: xr.cut, by: 'clash' }); xp.taken += xr.cut; }
+      i = Math.max(xr.cut, xp.toll);
+      if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
         // move sealed for both, the two moves left always contain a dominant one and the duel locks.
         res.rupture = true;
         ev.push({ t: 'rupture', move: pm });
-        for (i = 0; i < 2; i++) {
+        for (i = 0; i < 2 && P.hp > 1 && RV.hp > 1; i++) {      // both pay, or nobody does
           side = i === 0 ? 'r' : 'p';
           f = duel[side];
           if (f.hp > 1) {
@@ -460,9 +462,13 @@
 
       if (res.doubled) dmg *= R.Altar.TUNE.TOLL_X;            // the bell
 
-      dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
+      // In the rooms a payoff is never taken from the player: nothing lessens a hit with three pips, or one that the room pays 2 for
+      // or more. And a won exchange always cuts.
+      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2);
+      xl.raw = dmg;
+      if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
 
-      if (L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
+      if (!whole && L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
         var red = Math.min(L.status.fortify, dmg);
         dmg -= red;
         ev.push({ t: 'status', side: l, id: 'fortify', n: 0, op: 'consume', spent: red });
@@ -471,6 +477,7 @@
 
       dmg = Math.round(dmg);
       if (!(dmg > 0)) dmg = 0;
+      if (w === 'p' && trialOf(duel) && dmg < 1) dmg = 1;
       if (al && R.Altar.resists(duel, w, pm, res)) {               // the wheel: he has died of this blow before
         dmg = dmg > 0 ? Math.max(1, Math.floor(dmg / 2)) : 0;
         res.resisted = true;

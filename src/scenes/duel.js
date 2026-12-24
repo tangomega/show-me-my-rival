@@ -141,7 +141,7 @@
     var n = S.lane, name = laneName(id, side, by);
     if (n.life > 0 && n.name === name) return;
     if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
-    else { n.name = name; n.more = 0; n.born = S.clock; n.col = side === 'r' ? 19 : 21; }
+    else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 ? 10 : side === 'r' ? 19 : 21; }
     n.life = LANE_T;
     n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
     n.hw = (R.Font.width(n.text) >> 1) + 3;
@@ -455,7 +455,7 @@
       if (pm === called && res.winner === 'r') return taunt('called_shot_right', v);
       if (pm !== called) return taunt('called_shot_wrong', v);
     }
-    if (hasEv(res.events, 'rupture')) { S.forceLine = true; return taunt('clash_rupture', v); }
+    if (hasEv(res.events, 'rupture') && res.dmgP + res.dmgR > 0) { S.forceLine = true; return taunt('clash_rupture', v); }
     if (!S.lowSaid.p && low(duel.p)) { S.lowSaid.p = true; S.forceLine = true; return taunt('player_low_hp', v); }
     if (!S.lowSaid.r && low(duel.r)) { S.lowSaid.r = true; S.forceLine = true; return taunt('rival_low_hp', v); }
     if (res.clash && res.tensionAfter >= 3 && res.tensionBefore < 3) return taunt('clash_deathblow', v);
@@ -747,8 +747,8 @@
       R.Art.sprite(g, ACT_SPR[(R.Boons.byId[id].active || OPT_C).kind] || 'act_glimpse', 4 + i * 26 + 5, y + 5 + (S.pressA === i ? 1 : 0));
       if (ch > 0) R.Font.draw(g, DIGIT[ch] || '9', 4 + i * 26 + 20, y + 15, 22, OPT_R);
     }
-    var hint = S.input ? (S.hint || S.infoLine) : null;
-    if (hint) R.Font.draw(g, hint, 176, y + 8, S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
+    var hint = S.input ? (S.hint && !(S.infoLine && Math.floor(S.clock / 1.4) & 1) ? S.hint : S.infoLine || S.hint) : null;      // both: in turn
+    if (hint) R.Font.draw(g, hint, 176, y + 8, hint === S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
     // moves
     for (i = 0; i < 3; i++) {
       m = MOVES[i];
@@ -773,7 +773,13 @@
     }
     return out;
   }
-  function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons, true), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
+  // The Rival's page begins with its signs, as counted so far.
+  function signPage() {
+    var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
+    [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
+    return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
+  }
+  function openLedger() { S.ledger = [[signPage()].concat(ledgerPage(S.duel.r.boons, true)), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
   function drawOverlay(g) {
     var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
     R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
@@ -812,7 +818,7 @@
         pl: mkActor('player', PX, false), rv: mkActor('rival', RX, true),
         plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
         rvOpts: [{ flip: true, white: false, mask: st.mask }, { flip: true, white: true, mask: st.mask }],
-        fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, bub: null,
+        fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, slip: { k: null, t: 0, n: null, open: false, text: '', life: 0, hw: 0, col: 10 }, bub: null,
         hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
         legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
@@ -859,6 +865,10 @@
       tickBubble(dt);
       for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (S.input) f.life = 0; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
       if (S.lane.life > 0) S.lane.life -= dt;
+      if (S.slip.life > 0) S.slip.life -= dt;
+      if (S.input && !S.slip.open && !S.finish && G.run.pending) R.SceneForge.slipBegin(S, G.run);
+      else if (S.slip.open && !G.run.pending) R.SceneForge.slipEnd(S, G.run);
+      if (S.slip.open) S.slip.t += dt;
       // lag bars
       var sides = 'pr';
       for (i = 0; i < 2; i++) {
@@ -918,6 +928,7 @@
         }
       }
       drawLane(g);
+      R.SceneForge.drawSlip(g, S, L);
       // deathblow letterbox
       if (S.bars >= 1) {
         var k = Math.floor(S.bars);
@@ -941,7 +952,7 @@
       drawHud(g);
       drawButtons(g);
       if (S.room && S.room.over) S.room.over(g);
-      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3);
+      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from);
       if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },
@@ -974,6 +985,7 @@
     },
     key: function (k) {
       if (!S) return;
+      if (S.overlay) { scene.back(); return; }
       k = String(k).toLowerCase();
       if (S.room && S.room.skips && S.room.skips()) { S.tapped = true; return; }
       var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.finish ? 'B' : null;

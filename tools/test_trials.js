@@ -94,6 +94,8 @@ console.log('--- the rules, one by one');
   ok(T.view(d).bet === null && T.view(d).pay === 0, 'moon: no bet on a move you cannot make'); C.resolve(d, 'S', 'F'); ok(d.trial.eyes === 2 && T.view(d).bet === 'S', 'moon: it waits, and bets on that move next');
   ({ d } = duelIn('moon', 9)); d.r.hp = 3; C.resolve(d, 'S', 'F'); ok(!d.trial.turned && d.r.hp === 1 && T.view(d).waits, 'moon: it stands until an eye has opened'); C.resolve(d, 'S', 'F'); ok(d.trial.turned && d.trial.eyes === 1, 'moon: then the sky turns');
   ({ d } = duelIn('moon', 9)); d.r.hp = 3; C.resolve(d, 'S', 'F'); C.resolve(d, 'G', 'S'); C.resolve(d, 'F', 'G'); ok(d.trial.turned, 'moon: it does not wait for ever');
+  ({ d } = duelIn('moon', 9, { turned: true, eyes: 1, bet: 'S' })); const was = d.p.hp, its = d.r.hp; C.resolve(d, 'G', 'G'); ok(d.p.hp === was - 1 && d.r.hp === its - 1, 'moon: a clash under the eclipse burns both for 1');
+  ({ d } = duelIn('moon', 9, { turned: true, eyes: 1, bet: 'S' })); d.p.hp = d.r.hp = 1; C.resolve(d, 'G', 'G'); ok(!d.over && d.p.hp === 1 && d.r.hp === 1, 'moon: that burn never kills');
 }
 {
   const { d } = duelIn('leak', 30); T.open(d, { truth: 'm' }); C.resolve(d, 'S', 'F'); ok(d.trial.last === 'm' && !d.trial.stirred && !('now' in d.trial), 'leak: who told the truth is remembered');
@@ -117,8 +119,24 @@ console.log('--- the rules, one by one');
 {
   let { d } = duelIn('stage', 60); C.resolve(d, 'S', 'F'); C.resolve(d, 'S', 'F'); ok(d.trial.lamps.join('') === 'S', 'stage: a repeat lights nothing'); C.resolve(d, 'G', 'S'); C.resolve(d, 'S', 'G'); ok(d.trial.lamps.join('') === 'S', 'stage: a loss puts out the last lamp');
   C.resolve(d, 'G', 'S'); const r = C.resolve(d, 'F', 'G'); ok(r.act === 1 && d.trial.turned && !d.over && !d.trial.lamps.length, 'stage: three lamps end the first act');
-  C.resolve(d, 'S', 'F'); C.resolve(d, 'G', 'S'); d.tension = 0; const l = C.resolve(d, 'F', 'S'); ok(l.dmgP === 3 + 2, 'stage: under two lamps every hit is heavier'); C.resolve(d, 'G', 'S'); C.resolve(d, 'F', 'G');
+  C.resolve(d, 'S', 'F'); C.resolve(d, 'G', 'S'); d.tension = 0; const l = C.resolve(d, 'F', 'S'); ok(l.dmgP === 3 + 2 + T.CORNER.hit, 'stage: under two lamps every hit is heavier, and it is cornered'); C.resolve(d, 'G', 'S'); C.resolve(d, 'F', 'G');
   ok(d.over === 'p' && d.trial.way === 'curtain' && d.r.hp > 0, 'stage: three more bring the curtain down');
+}
+
+{ // cornered: two wins running, one hidden turn, a harder hit until it lands or the blades clash
+  let { d, brain } = duelIn('feast', 60); const rg = R.RNG.create(11), seal = () => T.seal(d, brain, q(d, rg));
+  C.resolve(d, 'G', 'S'); ok(!T.view(d).cornered && seal().tell, 'cornered: not after one win'); C.resolve(d, 'G', 'S');
+  ok(T.view(d).hides && seal().tell === null, 'cornered: after two it hides its stance'); d.tension = 0; const h = C.resolve(d, 'G', 'S');
+  ok(d.tension === 1 && h.events.some(e => e.t === 'held'), 'cornered: win the hidden turn and a pip stays'); ok(T.view(d).cornered && !T.view(d).hides && seal().tell, 'cornered: then it stands again, still cornered');
+  d.tension = 0; d.trial.cup = { p: 0, r: 0 }; const l = C.resolve(d, 'G', 'F'); ok(l.dmgP === 3 - 1 + T.CORNER.hit || l.dmgP === 2 - 1 + T.CORNER.hit, 'cornered: its hit is heavier'); ok(!T.view(d).cornered, 'cornered: and that ends it');
+  C.resolve(d, 'G', 'S'); C.resolve(d, 'G', 'S'); C.resolve(d, 'G', 'G'); ok(!T.view(d).cornered, 'cornered: a clash ends it too');
+  const c = duelIn('nave', 30).d; T.lesson(c, true); C.resolve(c, 'S', 'F'); T.lesson(c, false); C.resolve(c, 'S', 'F'); C.resolve(c, 'S', 'F'); ok(!T.view(c).cornered, 'cornered: never in the fight that teaches');
+}
+{ // a broken guard: Strike against Strike costs the other side
+  const mk = side => { const d = duelIn('kiln', 30).d; d[side].status.guardBroken = 1; d.begun = 0; C.beginTurn(d); return d; };
+  let d = mk('r'), p = d.p.hp, r = d.r.hp; ok(T.view(d).lunge, 'lunge: shown'); C.resolve(d, 'S', 'S'); ok(d.p.hp === p - T.LUNGE && d.r.hp === r, 'lunge: its guard is broken, you pay');
+  d = mk('p'); p = d.p.hp; r = d.r.hp; C.resolve(d, 'S', 'S'); ok(d.p.hp === p && d.r.hp === r - T.LUNGE, 'lunge: yours is, it pays');
+  d = mk('r'); d.p.hp = 1; C.resolve(d, 'S', 'S'); ok(d.p.hp === 1 && !d.over, 'lunge: never the last health');
 }
 
 console.log('--- the seal: legal, fair, saved, and never a move that cannot lose');

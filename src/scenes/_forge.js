@@ -82,19 +82,58 @@
   }
   function learn(h, run) {
     var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), gift = giftOf(run, blow), t = R.Text.forge.learn(blow, c[blow] + 1, (run.scars || []).length >= 5);
-    h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || 'none'].line];
+    h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || (sworn(run, blow) ? 'oath' : 'none')].line];
     h.fresh = !!gift; h.blows = h.blows.concat([blow]);
   }
   function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
 
+  // ---------------------------------------------------------------- the slip
+  // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
+  function slipBegin(S, run) {
+    var p = run.pending, k = p && R.Forge.slip(run, S.duel, S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
+    q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
+    if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
+    else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
+    else q.life = Math.min(q.life, 0.6);
+    q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
+  }
+  // The stance has shown what it was: the count goes up on screen, once.
+  function slipEnd(S, run) {
+    var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
+    q.open = false;
+    if (!c || !q.n || c[1] === q.n[1]) return;
+    q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
+  }
+  // x, y: its eyes on screen. d: the way it faces. foot: the floor. It goes on until you choose, each shape
+  // edged in black, so that no fire, eye or blade of the place is taken for it.
+  function edged(g, c, x, y, w, h) { x = Math.round(x); y = Math.round(y); px(g, 1, x - 1, y - 1, w + 2, h + 2); px(g, c, x, y, w, h); }
+  function slipSign(g, k, t, x, y, d, foot) {
+    var u, i, a, n;
+    if ((t -= 0.15) < 0) return;
+    if (k === 'breath') for (i = 0; i < 3; i++) { a = (t * 0.9 + i / 3) % 1; if (t * 0.9 < 1 - i / 3 && i) continue; n = a < 0.3 ? 3 : a < 0.7 ? 5 : 4; edged(g, a < 0.7 ? 11 : 9, x + d * (9 + a * 18) - (n >> 1), y + 4 - a * 9, n, n - 1); }
+    if (k === 'eye') {                         // a flare across the mask, and out again
+      u = t % 1.1; a = u < 0.08 ? 3 : u < 0.6 ? 8 : u < 0.75 ? 4 : 1; x += d * 3; y -= 1;
+      px(g, 1, x - a - 1, y - 1, a * 2 + 3, 3); px(g, 1, x - 1, y - (a >> 1) - 1, 3, (a >> 1) * 2 + 3); px(g, 23, x - a, y, a * 2 + 1, 1); px(g, 23, x, y - (a >> 1), 1, (a >> 1) * 2 + 1); if (a > 2) px(g, 11, x - 1, y - 1, 3, 3);
+    }
+    if (k === 'drip') { u = t % 1.1; a = Math.min(1, u / 0.7); x += d * 4; if (a < 1) edged(g, 11, x - 1, y + 7 + (foot - y - 12) * a * a, 3, 5); else { edged(g, 11, x - 5, foot - 1, 11, 1); px(g, 11, x - 4, foot - 5, 2, 2); px(g, 11, x + 3, foot - 6, 2, 2); } }
+    if (k === 'feather') { u = t % 2; a = Math.sin(u * 5); x += -d * 9 + a * 6; y += 4 + (foot - y - 6) * u / 2; edged(g, 11, x - 5, y, 10, 3); px(g, 11, Math.round(x) + (a > 0 ? 4 : -6), Math.round(y) - 1, 2, 1); px(g, 9, Math.round(x) - 4, Math.round(y) + 1, 8, 1); }
+    if (k === 'dust') for (i = 0; i < 4; i++) { a = (t * 1.1 + i / 4) % 1; n = a < 0.5 ? 4 : 3; edged(g, a < 0.6 ? 10 : 8, x - d * (7 + a * (14 + i * 4)), foot - 3 - a * (6 + i * 4), n, n - 1); }
+  }
+  function drawSlip(g, S, L) {
+    var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
+    if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x - (V.x < st.p.x ? 3 : -3) : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y + 1 : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
+    if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
+  }
+
   // ---------------------------------------------------------------- the finishing blow
   // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
   // S.finish = { cols: [{ m, gift, lines, noun, n }], bleed, sel, from }: before S.clock is from, a tap still belongs to the fight.
+  function sworn(run, m) { return run.pBoons.indexOf('oath_' + m) >= 0; }
   function* finisher(S) {
-    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), F, i, g;
+    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), made = R.Run.repairMeta(R.Game.meta).forge.made, F, i, g;
     if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
     F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, from: S.clock + 0.45 };
-    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
+    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || (sworn(run, M[i]) ? 'oath' : 'same')].short, good: !!g || sworn(run, M[i]), fresh: run.duelN === R.Forge.FIGHTS && !made[R.Forge.wouldBe(run, M[i])], noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
     S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
     R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
     yield function () { return F.sel !== null; };
@@ -105,19 +144,22 @@
     return F.sel;
   }
   // Its words stand right above the three move buttons. xs: their x, w: their width, y: where the band of buttons begins.
-  function drawFinisher(g, F, xs, w, y) {
-    var T = R.Text.forge, i, k, c, x, h = F.bleed ? 87 : 66, y0 = y - h;
+  // early: a tap would not count yet, so the buttons are still dark.
+  function drawFinisher(g, F, xs, w, y, early) {
+    var T = R.Text.forge, i, k, c, x, h = F.bleed ? 97 : 76, y0 = y - h;
     px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
-    R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS);
+    R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS); R.Font.draw(g, T.endCost, 90, y0 + 14, 8, CS); y0 += 10;
     for (i = 0; i < 3; i++) {
       c = F.cols[i]; x = xs[c.m] + (w >> 1);
-      for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.gift ? 23 : 7, CS);
+      for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.good ? 23 : 7, CS);
       R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
       R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
+      if (c.fresh) R.Font.draw(g, T.isNewName, x, y0 + 58, 21, CS);
       if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
     }
+    if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 60); g.globalAlpha = 1; }
     if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
-    return y0;
+    return y0 - 10;
   }
 
   // The cut across the arena, and the words on it.
@@ -138,13 +180,13 @@
   function introLine(run, taunt, rng) {
     var l = run.scars || [], last = l.length ? l[l.length - 1].blow : null, prev = l.length > 1 ? l[l.length - 2].blow : null;
     if (run.duelN === 1) return run.carry ? taunt(run.carry === 'B' ? 'forge_carry_B' : 'forge_carry', { move: R.Text.move(run.carry) }) : null;
-    if (R.Forge.ghostOf(run)) return taunt('forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
+    if (R.Forge.ghostOf(run)) return taunt(run.ghost.won === false ? 'forge_ghost_won' : 'forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
     if (!last || run.duelN > 6 || !rng.chance(run.duelN === 2 ? 1 : 0.55)) return null;
     if (last === 'B') return taunt('forge_scar_B');
     return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
   }
 
-  R.SceneForge = {
+  R.SceneForge = { slipBegin: slipBegin, slipEnd: slipEnd, drawSlip: drawSlip,
     DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
     mark: mark, row: row, blowsOf: blowsOf, mask: mask,
     hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine, finisher: finisher, drawFinisher: drawFinisher

@@ -15,6 +15,7 @@
 (function (R) {
   'use strict';
 
+  var bladeCv = {};                          // the wheel's blades, baked once for every fight of the session
   var E = null, W = 180, BREATH = 0.12, WL = -132, WR = 312, VL = -150, VR = 330, PI = Math.PI;
   var CLD = 42, HIT = 30;                      // feet distance at which blades cross / at which a cut lands
   var OPP = { 1: 'rival', 2: 'rival2', 3: 'rival2', 4: 'mirror', 5: 'rival2', 6: 'rival2', 7: 'rival2' };
@@ -757,7 +758,7 @@
     // The six ways he has died, hanging behind his shoulders. The hub follows his body on a spring, every blade
     // follows its place on the hub on a spring of its own, so the halo trails him, tilts, scatters and comes home.
     // Spoke j points up when wh.rot === j. A blade's image is raster work at 64 angles, baked when first seen.
-    var KIND = { S: 0, G: 1, F: 2, B: 3 }, EDGE = [[18, 19, 21], [27, 28, 23], [29, 30, 23], [16, 17, 18]], BA = 64, bladeCv = {};
+    var KIND = { S: 0, G: 1, F: 2, B: 3 }, EDGE = [[18, 19, 21], [27, 28, 23], [29, 30, 23], [16, 17, 18]], BA = 64;
     var wh = { on: false, spokes: [], i: 0, rot: 0, rT: 0, rv: 0, x: 0, y: -31, vx: 0, vy: 0, tilt: 0, fl: 0, fd: 1, res: 0, lost: 0, mute: false, bl: [], host: null, fx: 0, fy: 0, gx: 0, gy: 0, sa: 0, spin: 0, fell: false };
     for (i = 0; i < 6; i++) wh.bl.push({ x: 0, y: 0, vx: 0, vy: 0, a: 0, wait: 0, home: 1, m: 0, t: 0, T: 0, x0: 0, y0: 0, a0: 0, h: 0, sp: 0 });
     var HR = 11;                               // from the hub to a blade's grip

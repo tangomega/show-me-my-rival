@@ -5,7 +5,7 @@
   'use strict';
 
   var MOVES = ['S', 'G', 'F'], MCOL = { S: 19, G: 28, F: 30 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
-  var ORD = ['1', '2', '3'], MAY = ['MAY ', 'WANTS TO ', 'ACHES TO '];       // how greedy the wind makes it (view.urge)
+  var ORD = ['1', '2', '3'], MAY = ['MAY ', 'LIKES TO ', 'LOVES TO '];       // how greedy the wind makes it (view.urge)
   // style: which phrases of the stage it may use (1 swords, 2 leaps and wind, 3 blinks and dark). bounds: the world it stands in.
   var LOOK = {
     nave: { style: 1, tag: 'n', bounds: [-20, 440] },
@@ -96,12 +96,12 @@
       }
       if (id === 'draught') { strip = !w.wind ? 'WIN TO TAKE THE WIND' : (w.wind === 'p' ? 'YOUR WIND: STRIKE +' : 'ITS WIND: STRIKE +') + w.pot; if (w.gust) stripCol = w.wind === 'p' ? 21 : 19; }
       if (id === 'wake') {
-        strip = w.sore ? ['HIT, IT WAITS FOR YOU', 'HIT, IT DOES IT HARDER', 'SHAKEN: ANYTHING GOES'][w.ghost] : w.trust ? 'IT TRUSTS YOU. BETRAY IT: +' + (TR.TUNE.wake.bonus + TR.TUNE.wake.trust) : w.ghost === 0 ? 'COPY IT TO EARN TRUST' : w.ghost === 1 ? 'IT DOES WHAT YOU WOULD' : 'IT DOES WHAT YOU JUST DID';
+        strip = w.sore ? ['HURT, IT SETS A TRAP', 'HURT, IT REPEATS ITSELF', 'SHAKEN: ANYTHING GOES'][w.ghost] : w.trust ? 'IT TRUSTS YOU. BETRAY IT: +' + (TR.TUNE.wake.bonus + TR.TUNE.wake.trust) : w.ghost === 0 ? 'COPY IT TO EARN TRUST' : w.ghost === 1 ? 'IT DOES WHAT YOU WOULD' : 'IT DOES WHAT YOU JUST DID';
         if (w.sore) stripCol = 19; else if (w.trust) stripCol = 21;
       }
       if (id === 'moon') {
-        strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'IT WAITS. REPEAT ' + WORD[w.bet] + ' TO END IT' : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
-          : 'BET: ' + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '? BREAK +' : '. BREAK +') + w.pay + (w.curse ? '. REPEAT -' + w.curse : '');
+        strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'IT CANNOT DIE YET. REPEAT ' + WORD[w.bet] : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
+          : 'MAY BET ' + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '? BREAK +' : '. BREAK +') + w.pay + (w.curse ? '. REPEAT -' + w.curse : '');
         if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
       }
       if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
@@ -125,6 +125,13 @@
       yield function () { return S.clock >= until || S.tapped; };
       card = null; S.tapped = false;
     }
+    function* once(key, a, b) {                // a rule of every room, told in full the first two times it comes up
+      var told = G.meta.told;
+      if (!told || typeof told !== 'object') told = G.meta.told = {};
+      if ((told[key] | 0) > 1) return;
+      told[key] = (told[key] | 0) + 1; G.save();
+      yield* showCard(a, b, 5);
+    }
     function at(a) { return st.screenX(a); }
     function num(side, text, col, big, up) { var a = side === 'p' ? P : V; var f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = a; }
     // Words of the room itself: their own lane under the strip, one row each, never over a stance or a head.
@@ -142,7 +149,7 @@
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
       yield* room.manner();
-      if (gh) return;                          // its name was enough
+      if (gh) { yield* K.sayWait(R.SceneForge.introLine(run, K.taunt, G.crng), 0.5); return; }
       // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
@@ -156,7 +163,7 @@
       if (!met || typeof met !== 'object') met = G.meta.manners = {};
       sfx('mind', { pitch: 0.7 }); k.shake(2);
       yield* showCard(gh ? T.name(run.ghost.key).toUpperCase() : T.mannerHead(mn), (gh ? (run.ghost.won === false ? T.ghostWon : T.ghostLost) + ' ' : '') + T.manner(mn, R.Forge.habitOf(run)), met[mn] > 1 ? 2 : 4);
-      met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign;
+      met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign; G.save();
     };
 
     // ---------------------------------------------------------------- one turn
@@ -208,6 +215,13 @@
       if (id === 'wake') want.habit = 1;
       shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit || null, tells: sealed.tells || null };
       plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : view.want ? 'IT ' + MAY[view.urge] + WORD[view.want] : '';
+      if (view.cornered) {
+        if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
+        yield* once('corner', 'CORNERED', 'Beat me twice running and I hide my stance for a turn. My hit deals ' + TR.CORNER.hit + ' more until I land one or we clash.');
+      } else if (view.lunge) {
+        word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
+        yield* once('lunge', 'NOTHING TO LOSE', 'A broken guard makes a wild blade. If you both Strike while mine is broken, you lose ' + TR.LUNGE + '. While yours is broken, I do.');
+      }
       plates.b = shown.mirror ? 'WATER: ' + WORD[shown.mirror] : '';
       S.tell = sealed.tell; S.noStance = !sealed.tell;
 
@@ -297,6 +311,9 @@
       else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 16); E.flash(19, 0.15); sfx('bell', { pitch: 0.6 }); }
       else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR HOW IT STARTS' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
       else if (e.t === 'dmg' && (e.by === 'breath' || e.by === 'clash')) { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
+      else if (e.t === 'dmg' && e.by === 'burn') { K.hurt(e.side, 1); num(e.side, '-1', 19); if (e.side === 'p') sfx('ember'); }
+      else if (e.t === 'dmg' && e.by === 'lunge') { K.hurt(e.side, e.n); num(e.side, '-' + e.n, 19); k.shake(2); sfx('hit', { pitch: 0.8 }); }
+      else if (e.t === 'held') { word('YOU HELD. NEXT HIT +1', 21); sfx('bell', { pitch: 1.2 }); }
       else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
       else if (e.t === 'pour') sfx('cup_pour');
       else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); sfx('glass_clink'); }
@@ -521,7 +538,8 @@
         } else if (shown.mirror) {
           plate(g, plates.a, x, st.flipY ? (card ? L.bandY - card.lines.length * 9 - 40 : Math.min(L.bandY - 12, y + 18)) : y - 4, MCOL[shown.tell]);
           plate(g, plates.b, x, st.flipY ? L.arenaY + 22 : L.bandY - 12, MCOL[shown.mirror]);
-        } else if (plates.a) plate(g, plates.a, x, y - 6, view.sore ? 19 : MCOL[shown.habit || shown.tell || view.want]);
+        } else if (plates.a) plate(g, plates.a, x, y - 6, view.sore ? 19 : view.cornered && !shown.tell && !shown.habit ? 19 : MCOL[shown.habit || shown.tell || view.want]);
+        if (view.cornered && !shown.tells) plate(g, 'ITS HIT +' + TR.CORNER.hit, x, st.flipY ? y - 4 : y - (S.stamp !== null ? 30 : 18), 19);
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 6, 'open', S.glass, 'r');
         if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y - 18, S.stamp ? 28 : 19);
         if (S.called) plate(g, S.calledText, at(P), st.headY(P) - 18, 31);
