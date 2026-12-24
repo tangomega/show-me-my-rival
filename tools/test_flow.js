@@ -1291,6 +1291,7 @@ function scriptedReloads() {
   playUntil(page, store, p => p.G.run && p.G.run.duelN >= 2 && p.E.sceneName === 'duel', { what: 'duel 2', seed: 8 });
   page = makePage(store, VIEWS[5]); waitScene(page, 'title', 120); run60(page, 40);
   tapLabel(page, 'SETTINGS'); waitScene(page, 'settings', 120); run60(page, 30);
+  if (page.R.Save.data.settings.muted) { tapLabel(page, /^MUTE/); run60(page, 5); }      // the bot may have pressed MUTE on its way here
   tapLabel(page, /^MUTE/); run60(page, 5);
   ok(page.R.Save.data.settings.muted === true && store.parsed().settings.muted === true, 'mute not stored');
   const rb = findBtn(page, /RESET SAVE|HOLD TO ERASE/);

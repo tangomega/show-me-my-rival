@@ -419,7 +419,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
-      step(P, dt); step(V, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
+      step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
       for (k = 0; k < SN; k++) sl[k].t += dt;
@@ -505,12 +505,12 @@
       w = Math.max(6, Math.round(22 + a.y * 0.14)); x = Math.round(a.x - ox);
       g.fillStyle = hex(1); g.fillRect(x - (w >> 1), fy, w, 2); g.fillRect(x - (w >> 1) + 3, fy + 2, w - 6, 1);
     }
-    function mirrorOf(g, a, fy) {
-      var op = a.opt, m = a.mclip ? R.Art.anim(a.who, a.mclip) : null, mt = a.mrate === 0 ? 0 : a.t;
+    function mirrorOf(g, a, fy) {               // a.glass: what the water shows in place of a (an actor of its own: src/scenes/scene7_water.js)
+      var own = a.glass ? 0 : 3; a = a.glass || a; var op = a.opt, m = a.mclip ? R.Art.anim(a.who, a.mclip) : null, mt = a.mrate === 0 ? 0 : a.t;
       if (a.hidden) return;
-      g.save(); g.beginPath(); g.rect(0, fy + 1, W, 90); g.clip(); g.translate(0, fy + 1); g.scale(1, st.flipY ? -1 : -0.62);
+      g.save(); g.beginPath(); g.rect(0, fy + 1, W, 90); g.clip(); g.translate(0, fy + 1); g.scale(1, st.flipY || !own ? -1 : -0.62);
       op.flip = a.flip; op.mask = a.mask || undefined; op.white = false; op.alpha = (arena && arena.glow || 0.42) * a.alpha;
-      if (!m && a.def.hd) { g.globalAlpha = op.alpha; hdBody(g, a, a.x - ox + Math.sin(st.clock * 3) * 0.7, a.y, 3); g.globalAlpha = 1; }
+      if (!m && a.def.hd) { g.globalAlpha = op.alpha; hdBody(g, a, a.x - ox + Math.sin(st.clock * 3) * 0.7, a.y, own); g.globalAlpha = 1; }
       else if (a.tint) { g.globalAlpha = 0.5; drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, a.tint, 0, a.x - ox, a.y); g.globalAlpha = 1; }
       else if (m) R.Art.fighter(g, a.who, a.mclip, mt < m.total ? R.Art.frameAt(m, mt) : m.loop ? R.Art.frameAt(m, mt % m.total) : m.n - 1, a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
       else R.Art.fighter(g, a.who, a.clip, frameOf(a), a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
@@ -528,6 +528,14 @@
 
     // what is in the air, handed to R.Art.fx7 (src/art/fx7.js) in the seventh fight's own places
     var POOL = { ghosts: gh, slashes: sl, lines: ln, rings: rg, scars: cr, props: pr, sparks: { n: KN, x: kx, y: ky, vx: kvx, vy: kvy, life: kl, col: kc }, dust: { n: DN, x: dx_, y: dy_, t: dt_, big: ds } };
+    function drawLines(g, fy) {
+      var k, q, u, s0, s1;
+      for (k = 0; k < LN; k++) { q = ln[k]; if (q.t >= q.life) continue;
+        u = q.t / q.life; s0 = u < 0.5 ? 0 : (u - 0.5) * 1.6; s1 = q.life > 0.3 ? 1 : Math.min(1, 0.6 + u * 4);
+        g.fillStyle = hex(q.c1); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u * 0.6) + (q.th > 1 ? 2 : 0), s0, s1);
+        if (q.th > 1) { g.fillStyle = hex(q.c0); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u), s0, s1); }
+      }
+    }
     function drawFx(g, fy) {
       if (hd && R.Art.fx7) { R.Art.fx7.front(g, POOL, ox, fy, st, frozenN); return; }
       var k, q, u, p, c, s, fr, tl, th, lc = -1, r, y, j, s0, s1, H;
@@ -556,11 +564,7 @@
         g.fillStyle = hex(q.c1); lune(g, q.x - ox, Math.round(fy + q.y), q.r, c, s, th, q.sy, Math.sin(fr) * q.sw, -Math.cos(fr) * q.sw, -Math.sin(tl) * q.sw, Math.cos(tl) * q.sw);
         if (u < 0.8) { g.fillStyle = hex(q.c0); lune(g, q.x - ox + c, Math.round(fy + q.y + s), q.r - 1, c, s, th * 0.55, q.sy, Math.sin(fr) * q.sw, -Math.cos(fr) * q.sw, -Math.sin(tl) * q.sw, Math.cos(tl) * q.sw); }
       }
-      for (k = 0; k < LN; k++) { q = ln[k]; if (q.t >= q.life) continue;
-        u = q.t / q.life; s0 = u < 0.5 ? 0 : (u - 0.5) * 1.6; s1 = q.life > 0.3 ? 1 : Math.min(1, 0.6 + u * 4);
-        g.fillStyle = hex(q.c1); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u * 0.6) + (q.th > 1 ? 2 : 0), s0, s1);
-        if (q.th > 1) { g.fillStyle = hex(q.c0); stroke(g, q.x0 - ox, fy + q.y0, q.x1 - ox, fy + q.y1, q.th * (1 - u), s0, s1); }
-      }
+      drawLines(g, fy);
       for (k = 0; k < KN; k++) if (kl[k] > 0) {
         if (kc[k] !== lc) { lc = kc[k]; g.fillStyle = hex(lc); }
         c = kx[k] - ox; s = fy + ky[k]; j = Math.max(Math.abs(kvx[k]), Math.abs(kvy[k])) * 0.03; if (j > 6) j = 6;
@@ -642,7 +646,7 @@
         if (hd && R.Art.fx7) R.Art.fx7.floor(wg, POOL, ox, fy, st); else
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
         if (st.aux) st.aux.draw(wg, 0, fy, ox, still, sil.mode);
-        if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); if (!hd || first !== P) mirrorOf(wg, first, fy); if (!hd || second !== P) mirrorOf(wg, second, fy); }
+        if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); if (!hd || first !== P || P.glass) mirrorOf(wg, first, fy); if (!hd || second !== P || P.glass) mirrorOf(wg, second, fy); }
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
@@ -663,7 +667,7 @@
         n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); if (hd) wg.drawImage(wg.canvas, 0, (fy + 1) * 2, W * 2, (h - fy - 1) * 2, 0, 0, W, n); else wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
       }
       wg = F;
-      if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
+      if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; if (st.inDark) drawLines(wg, fy); }      // inDark: a scene draws its cuts on the dark
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
       top = Math.min(P.hidden ? 0 : P.y, V.hidden || V.off ? 0 : V.y);
       wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
@@ -724,11 +728,11 @@
     function reset() {
       var k, a;
       LEAD = ECHO = null;
-      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
+      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;
-      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0;
+      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0; st.inDark = st.empty = false;
     }
     function blink(a, x, col) {                // gone from here, there
       if (a === V && !a.hidden) scatter(0.02, 170);
@@ -1910,7 +1914,7 @@
       }
       if (st.act === 4) {                       // the same step, at the same time
         n = Math.abs(P.x - V.x); k = clamp((58 - n) / 2, -9, 9) || -4; if (P.y === 0 && V.y === 0) { play(P, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); play(V, 'tell_' + (clash ? pm : side === 'p' ? pm : rm), 0.2, 0, 3); go(P, P.x - c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); go(V, V.x + c.d * (side === 'r' ? -1 : 1) * k, 0.16, eIO); ring(P.x, 3, 18, 0.2, 0.5, 28, 2); ring(V.x, 3, 18, 0.2, 0.5, 28, 2); yield 0.16; } n = 0;
-        if (v.key === 'S' || v.key === 'F') { LEAD = c.W; ECHO = c.L; }
+        if (!x.scene && (v.key === 'S' || v.key === 'F')) { LEAD = c.W; ECHO = c.L; }
       }
       c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
       if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
@@ -2141,7 +2145,7 @@
       blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
       tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin, eDash: eDash,
       actor: actor, step: step, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
-      settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD };
+      settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD, bell: bell, bellTo: bellTo, tiltTo: tiltTo, toneRing: toneRing, toll: toll1, saw: saw };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
     st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
