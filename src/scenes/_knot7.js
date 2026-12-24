@@ -6,7 +6,7 @@
   var MOVES = ['S', 'G', 'F'], COL = { S: 19, G: 28, F: 30 }, C2 = { align: 'center' }, BIG = { align: 'center', shadow: 1, scale: 3 };
   function hex(i) { return R.Pal.hex[i]; }
 
-  // A: as for R.Press7Scene
+  // A: as for R.Press7Scene, and wide(on): the whole screen for what happens between two choices; floor(): where the boards are then
   function create(A) {
     var E = R.Engine, G = R.Game, H = R.Knot7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.knot, on = false, pot = 0, lead = 0, pop = 0, ask_ = null, told_ = 0;
     function d() { return S.duel; }
@@ -16,7 +16,7 @@
     function hang(n, l) { pot = n; lead = l; pop = 0.4; A.sfx('string', { pitch: 0.7 + n * 0.03 }); E.buzz(l < 0 ? [30, 30, 60] : 20); }
     function fall(f) {
       var i;
-      if (!f || f.told) return; f.told = true; pot = 0;
+      A.wide(false); if (!f || f.told) return; f.told = true; pot = 0;      // the bars are back in time to show it
       if (f.n > 0) { K.hurt(f.side, Math.min(f.n, S.hp[f.side])); A.num(f.side, '-' + f.n, 19, true); }
       E.buzz([30, 40, 120]); for (i = 0; i < f.events.length; i++) if (f.events[i].t === 'saved') A.num(f.side, 'NOT YET', 23, false, 16);
     }
@@ -24,7 +24,7 @@
     function calls(n, l) { return { hit: function (k) { hang(n, l); pop = 0.2 + 0.2 * k; }, fall: function () {} }; }
 
     function* begin() {
-      var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; pot = 0;
+      var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; pot = 0; A.wide(true);
       yield* T.open(k.by, k.first, k, calls(k.pot, k.lead));
       yield* loop();
     }
@@ -32,12 +32,12 @@
       var k, i, m, o, sealed, run = G.run, side;
       on = true; S.noSkip = true;
       while ((k = H.of(d()))) {
-        i = k.n; pot = k.pot; lead = k.lead; T.freeze(k, ahead(k));
+        i = k.n; pot = k.pot; lead = k.lead; T.freeze(k, ahead(k)); A.wide(false);
         sealed = yield* ask();
         m = S.choice; if (!sealed) return;
         if (m === 'B') {
           side = k.lead; o = H.out(d()); run.pending = null; sync(); if (!save()) yield function () { return false; };
-          A.sfx('draw', { sec: 0.5 }); pot = side ? pot : 0;
+          A.sfx('draw', { sec: 0.5 }); pot = side ? pot : 0; A.wide(true);
           if (side > 0) yield* T.cutloose(falls(o)); else if (side < 0) yield* T.fall('p', falls(o), true); else yield* T.down(falls(o));
           fall(o); break;
         }
@@ -45,7 +45,7 @@
         G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, MOVES);
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
-        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
+        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; A.wide(true); yield 0.16;
         side = o.lead > 0 ? 'p' : o.lead < 0 ? 'r' : o.winner || ahead(k);
         yield* T.link(i, o, side, calls(o.pot, o.lead)); hang(o.pot, o.lead);
         if (o.last) {
@@ -55,7 +55,7 @@
         }
         S.rSigil = S.pSigil = 'gone';
       }
-      on = false; pot = 0; K.syncHp(); K.setLegal();
+      A.wide(false); on = false; pot = 0; K.syncHp(); K.setLegal();
     }
     // The world has stopped. He seals an answer; the player has all the time there is.
     function* ask() {
@@ -87,7 +87,7 @@
     function hud(g) {
       var y, x, w;
       if (!on || !pot || told_ > 0) return;
-      y = L.bandY - 42;                                                       // on the boards, where nobody is standing any more
+      y = A.floor() + L.bandY - 42 - L.floorY;                                                       // on the boards, where nobody is standing any more
       x = 90; w = String(pot).length * 9 + 5; y -= Math.round(pop > 0 ? pop * 24 : 0);
       g.fillStyle = hex(col(lead)); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27);
       R.Font.draw(g, String(pot), x, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : col(lead), BIG);

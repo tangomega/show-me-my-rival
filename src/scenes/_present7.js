@@ -128,15 +128,15 @@
       1: function (g, s, y, t) { if (t > 0.6) put(g, s, 90, y, BONE); },
       2: function (g, s, y, t) { var n = Math.max(0, s.length - Math.max(0, Math.floor((t - 1.7) * 11))); letters(g, s, y, STEEL, function (c, i, x) { if (i < n) put(g, c, x, y, BONE); }); },      // written, and then not yet
       3: function (g, s, y, t) { letters(g, s, y, BONE, function (c, i, x) { if (c !== ' ' && (i % 3 !== 1 || t < 1.3 + i * 0.12)) put(g, c, x, y, BONE); }); },      // some of it is missing
-      4: function (g, s, y, t) { if (t < 0.4) return; flip(g, L.floorY + 26, 1, -1); s = s.split(' MY '); for (var i = 0; i < s.length; i++) R.Font.draw(g, (i ? 'MY ' : '') + s[i], 0, -i * 18, STEEL, { align: 'center', scale: 2 }); g.restore(); },      // only in the water
+      4: function (g, s, y, t) { if (t < 0.4) return; flip(g, (o.floor ? o.floor() : L.floorY) + 26, 1, -1); s = s.split(' MY '); for (var i = 0; i < s.length; i++) R.Font.draw(g, (i ? 'MY ' : '') + s[i], 0, -i * 18, STEEL, { align: 'center', scale: 2 }); g.restore(); },      // only in the water
       5: function (g, s, y, t) { flip(g, y + 14, -1, -1); R.Font.draw(g, s, Math.round(Math.sin(t * 2.2) * 5), 0, 21, C2); g.restore(); },      // upside down, by its foundations
       6: function (g, s, y, t) { letters(g, s, y, BONE, function (c, i, x) { var h = y - Math.max(0, 1 - Math.max(0, t - i * 0.09) * 3) * 60 + (i % 2 ? 2 : 0); if (c === ' ' || h < L.arenaY) return; g.fillStyle = hex(8); g.fillRect(Math.round(x), L.arenaY, 1, Math.round(h) - L.arenaY); put(g, c, x, h, BONE); }); },
       7: function (g, s, y, t) { flip(g, y, t < 1.4 || t > 2.5 ? -1 : 1, 1); R.Font.draw(g, s, 0, 0, BONE, C2); g.restore(); }
     };
     api.over = function (g) {
       var h;
-      if (veil > 0.01) { g.fillStyle = hex(1); h = Math.ceil(L.arenaY * veil); g.fillRect(0, 0, 180, h); h = Math.ceil((E.H - L.bandY) * veil); g.fillRect(0, E.H - h, 180, h); }
-      if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26, title.t); if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, L.bandY + 12, title.col, C1); }
+      if (veil > 0.01 && !(o.wide && o.wide())) { g.fillStyle = hex(1); h = Math.ceil(L.arenaY * veil); g.fillRect(0, 0, 180, h); h = Math.ceil((E.H - L.bandY) * veil); g.fillRect(0, E.H - h, 180, h); }
+      if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26 + Math.round(40 * (o.wide ? o.wide() : 0)), title.t); if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, o.wide && o.wide() ? L.arenaY + 92 : L.bandY + 12, title.col, C1); }
     };
     return api;
   }

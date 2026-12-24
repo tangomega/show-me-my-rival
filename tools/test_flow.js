@@ -797,7 +797,7 @@ function makeMonitor(store) {
               mon.commit.reloaded = true;
             } else {
               const o = oracle.json(J(a.run.duel));
-              if (!(o.altar && (o.altar.press || o.altar.red))) oracle.R.Combat.beginTurn(o);      // a blow still held: the turn has not begun
+              if (!(o.altar && (o.altar.press || o.altar.red || o.altar.knot))) oracle.R.Combat.beginTurn(o);      // a blow still held: the turn has not begun
               ok(coreOf(d) === coreOf(o), () => 'reload between turns: turn start applied wrongly (expected ' + coreOf(o) + ' got ' + coreOf(d) + ')');
               mon.count.betweenTurnVerified++;
             }

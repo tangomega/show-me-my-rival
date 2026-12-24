@@ -190,7 +190,7 @@
       }
     }
     // or one takes the other by the coat and throws him at the sky, and goes after him. The one who throws has won nothing by it
-    function* heave(W, L) {
+    function* throwOff(W, L) {
       var s = sg(L, W), x = sunX(), k; face2(W, L); K.cut(W, 'thrust', 0.1); K.go(L, W.x - s * 32, 0.1); yield 0.09; K.play(L, 'deflect'); meet(0.6, -28); yield 0.07; K.play(L, 'hurl', 0.3); K.play(W, 'caught', 0.1, 1, 2); K.go(W, L.x - s * 21, 0.1); yield 0.12; K.go(W, L.x + s * 25, 0.1); K.lift(W, -20, 0.1); yield 0.1;
       K.sfx('whoosh_f', 0.5, 1); K.shake(3); K.puff(L.x, -s * 70, true); K.play(W, 'flung'); W.trail = 0.7; cam.hold = x; cam.fast = 9; K.go(W, x + s * 46, 0.34); K.lift(W, -92, 0.34); yield 0.1; K.play(L, 'wallrun'); L.trail = 0.9; L.flip = false; K.go(L, x - s * 20, 0.3); K.lift(L, -70, 0.3); K.hit.speed(0.3, s, true); yield 0.24;
       // he comes to rest on nothing, and pushes off it
@@ -262,7 +262,7 @@
       for (k = 0; k < 9; k++) { a = k * 2.4; K.line(x - 120 * Math.cos(a), -34 - 90 * Math.sin(a), x + 120 * Math.cos(a), -34 + 90 * Math.sin(a), 1 + k * 0.4, 0.95 - k * 0.07, k & 1 ? 19 : 1); K.sfx('cut_big', 1.3 + k * 0.05, 0.5); K.shake(0.6 + k * 0.2); yield Math.max(0.045, 0.16 - k * 0.018); }
       yield 0.16; W.hidden = L.hidden = false; put(W, x - s * 36); put(L, x + s * 36); face2(W, L); K.pose(W, 'slash2', 2); K.pose(L, 'spincut', 3); meet(1.4, -30, x); yield 0.12;
     }
-    var COL = { S: 19, G: 28, F: 30 }, MID = [[race, plough, absent], [rise, heave, wheel], [drop, grind, leaf], [last, stand, star]], WAY = { S: 0, G: 1, F: 2 }, ways = 0, seen = {};      // by what you pressed
+    var COL = { S: 19, G: 28, F: 30 }, MID = [[race, plough, absent], [rise, throwOff, wheel], [drop, grind, leaf], [last, stand, star]], WAY = { S: 0, G: 1, F: 2 }, ways = 0, seen = {};      // by what you pressed
 
     // ================================================================ the hit that decides an exchange, by the move that wins it, into the next pose
     function* down(A, L, s, h) { K.play(L, 'flung'); L.trail = 0.3; K.hop(L, L.x + s * 44, h, 0.26); yield 0.26; K.play(L, 'crouchland', 0.2, 1, 3); K.hit.dust(L.x, s, 1); K.shake(3); K.sfx('land', 0.8, 1); L.skid = 0.3; K.go(L, L.x + s * 12, 0.2); L.flip = s > 0; }
