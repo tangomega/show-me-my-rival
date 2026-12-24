@@ -37,7 +37,7 @@
     // beats whoever breaks faith). wary: how much more it doubts you at the trust at which you last broke faith. tired: for each time after the first in a row
     // that you kept faith, how much more it lies instead of doubting you. trust: what each level adds to
     // your hit when you break faith, and betrayed: to its own. most: the deepest trust. need: ghosts killed while they trusted you.
-    wake: { hp: 0.45, ghosts: 3, word: [[0.42, 0.24, 0.34], [0.46, 0.32, 0.22], [0.4, 0.38, 0.22]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, most: 2, need: 2 },
+    wake: { hp: 0.5, ghosts: 3, word: [[0.42, 0.24, 0.34], [0.46, 0.32, 0.22], [0.4, 0.38, 0.22]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, most: 2, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
     moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
