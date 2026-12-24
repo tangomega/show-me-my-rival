@@ -469,7 +469,7 @@
   // ================================================================ every frame
   // mt: a clock that runs only while the two of them move. rate: 0 still .. 1 a dash.
   // What the stage may ask for, in st.opts (or in o):
-  //   side   { x, d }      the sea stands at the end of the roof with its face at x; d 1 = it lies to the right of x, -1 to the left
+  //   side   { x, d, y }   the sea stands at the end of the roof with its face at x; d 1 = it lies to the right of x, -1 to the left. y: how far its face has run down past them
   //   fall   0..1          the wall comes down (0.6 s suits it) and is gone at 1. The picture depends on nothing else, so it may run at any speed, both ways
   //   splash { x, y, t }   or a list (4 are drawn): x in the world, y from the floor (up is minus), t seconds since the touch. Within 16 of side.x it is on the side
   //   bodies [{ x, y }]    only if others than st.p and st.r are to burst the drops
@@ -496,10 +496,11 @@
 
   // ---------------------------------------------------------------- the block at the end of the roof
   function blockAt(g, q, cx, fy, lean) {
-    var x = half(q.x - cx), y, d = q.d < 0 ? -1 : 1, i, a = A, h, n; if (d > 0 ? x > 196 : x < -16) return;
+    var x = half(q.x - cx), y, d = q.d < 0 ? -1 : 1, i, a = A, h, n, r = mod(q.y || 0, 400); if (d > 0 ? x > 196 : x < -16) return;
     g.save(); g.translate(x, fy); g.scale(d, 1);
     if (lean > 0) for (y = 8, i = 0; i < 64 && y > -fy - 6; i++) { h = i * 3.5 - 8; n = 1 + lean * max(0, h) / 300; y -= 3.5 * n; g.drawImage(a.block, 0, BH - (i + 1) * 7, BW, 7, half(BX0 - lean * max(0, h) * h / 230), y, 64, 3.5 * n + 0.5); }      // it bows over the roof
-    else for (y = 8, i = 0; y > -fy - 8 && i < 3; y -= 400, i++) g.drawImage(a.block, BX0, y - 400, 64, 400);
+    else for (y = 8 + r, i = 0; y > -fy - 8 && i < 4; y -= 400, i++) g.drawImage(a.block, BX0, y - 400, 64, 400);
+    if (lean <= 0) for (n = 50; (d > 0 ? x + n < 180 : x - n > 0); n += 42) for (y = 8, i = 0; y > -fy - 8 && i < 3; y -= 400, i++) g.drawImage(a.block, 44, 0, 84, BH, n, y - 400, 42, 400);      // it has come in over the roof: more of the same water behind its face
     if (lean < 0.9) g.drawImage(a.foot, -34, -8, 84, 42); g.restore();
   }
   // ---------------------------------------------------------------- something touches the water
