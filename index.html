@@ -30099,8 +30099,10 @@ K.say(K.taunt('end_F3'), true); yield 2.6; S.bub = null; yield 0.4;
 }
 function* dawn() {
 k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 0.76;
-k.play(P, 'offer', 0.8); yield 0.9; k.play(V, 'laydown', 2.4); sfx('step', { pitch: 0.6 }); yield 2.2; sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 }); yield 1.4;      // it lies in the grass, and it is day (place7_9.js jumps to it)
-yield* tell('end_G1', 1.1); yield 0.3; yield* tell('end_G2', 1.2);
+k.play(P, 'offer', 0.8); yield 0.9; k.play(V, 'laydown', 7); yield 1.1; sfx('step', { pitch: 0.6 }); yield 3.2;
+sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 });      // it lies in the grass, and it is day (place7_9.js jumps to it)
+yield 1; yield* tell('end_G1', 0.9); k.play(V, 'arise', 6.7); yield 3.6; sfx('mind', { pitch: 0.6, vol: 0.5 }); yield 3.1; k.play(V, 'bare');      // he stands up without the mask
+yield* tell('end_G2', 1.4);
 }
 api.read();
 return api;
