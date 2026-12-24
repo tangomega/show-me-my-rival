@@ -8,7 +8,7 @@
 //
 //  clip        n  c  what the frames are                                   where it touches, pairs, travel
 //  sprint      6  -  contact, down, push; the same on the other leg (loop) go 250..500 units/s forward. One stride pair = 0.32 s
-//  wallrun     6  -  the sprint stood on end (loop)                        UP a wall in front: soles at x 8..11 (you), 16..21 (he). lift() up 200..300/s, no x
+//  wallrun     6  -  the sprint stood on end, along the wall (loop)        UP a wall in front: soles at x 8..11 (you), 16..21 (he). lift() up 200..300/s, no x
 //  spincut     5  3  load, back to you, belly down, CUT, tuck              airborne (body 10..30 up): tip at 45,15 you / 66,28 he. D 32 you > he, 44 he > you
 //  kickoff     5  3  feet land, coil, coil HELD, PUSH, stretch             soles on a wall BEHIND at x -16 (you), -26 (he). go forward 400+ from frame 3
 //  aerial      5  3  rise, bow, bow HELD, CUT, follow through              cut at y -12..-16: tip 37,1 you / 53,5 he. D 32 you > he, 42 he > you. End with land or crouchland
@@ -30,6 +30,17 @@
 //  iaidraw     5  3  hand on hilt, coil HELD, one frame, CUT held 1.1 s    rising cut, tip 50,8 -> 44,38 you / 73,15 -> 65,60 he. D 34 you > he, 44 he > you, or go right through: +70..90 in the 0.05 s before c
 //  flurry      8  0  down, up, thrust, over, DEEP, back, across, high      loop, 66 ms each. Hits on 0 1 2 4 6 7 (3 and 5 load). tip 42 / 56 out, thrust 52 / 74. D 40..44: blades cross. Start the other half a loop on (a.t = 264)
 //
+// Made for a stop of the world (hold = the frames that loop, 1.3 to 1.5 s each, a breath apart; cloth and storm run at a seventh by themselves). "he +x, +y" = where he stands from you.
+//  bentback    5  1  as he was, BENT, hold 2 3 4                           throat at -8,22 you / -15,33 he. k2's sword hangs 11 below his feet: he must be at an edge
+//  bladeat     5  1  load, LAID ON, hold 2 3 4                             you > he: he +25, facing you. he > you: he +41, facing you
+//  airlock     5  1  apart, LOCKED, hold 2 3 4                             both in the air, a ring: he hangs head down. BOTH FLIPS THE SAME. he +50, +5 (k4 +39, +17). Lift both 20 or more
+//  wallclash   8  1  wind, CROSSED, then the run with the blades crossed   up a wall ahead, both flips the same: he -6, +49 above you (loop 2..7, 0.29 s; k4 -12, +57). Same lift() for both, up 200..300/s
+//  ride        5  1  drop, KNEEL, hold 2 3 4 (0.4 s each)                  on undone, flips opposite: you -4, +40 above him. he > you: he 0, +24 above you
+//  undone      4  -  tipping over, hold 1 2 3 (0.4 s each)                 falling on his back, head first and to his rear. The cloth goes up even if the actor stands and the picture moves
+//  sink        7  1  falling, FLOOR, deepest, down 0.9 s, stir, hold 5 6   a.y must be 0 at frame 1. The head comes up from 1.2 to 1.85 s; stop it before that with play(a, 'sink', sec, 0, 3)
+//  getup7      7  -  kneeling, lean, half up, back down, up, draw, idle    2.7 s, from sink. Its last frame is idle
+//  k2 has his own sprint, wallrun and kick: he swims, and the rags are the whip. kick: once round himself, tip of the rags at 41,22 on frame 2, D 43
+//
 // Stage stand-ins for a sprite body: see ALT in _stage7.js. R.Rig7.clip (rig7.js) makes a clip; the k3 / k5 lines at the end fit two odd bodies to these poses.
 (function (R) {
   'use strict';
@@ -41,17 +52,17 @@
     for (k = 0; k < 6; k++) if (p[q[k]]) { up = k > 3 ? 2 : 0; x = (p[q[k]][0] - cx) * sk[0]; y = (p[q[k]][1] - cy) * sk[1] + up; r[q[k]] = [cx + (x * c - y * s) / sk[0], cy + (x * s + y * c - up) / sk[1] + (up_ || 0)]; }
     r.s = (p.s || 0) + deg; r.r = (p.r || 0) + deg; return r;
   }
-  var PS = [1.32, 1.42], VS = [1.45, 1.66];
+  var PS = [1.32, 1.42], VS = [1.45, 1.66]; G.turned = turned;
 
   // ---------------------------------------------------------------- sprint
   clip('sprint', [55, 45, 55, 55, 45, 55], { loop: true, fast: 0.05, go: [420, 0], wind: -600 });
   P.sprint = [
-    { h: [-1, 8], n: [7, 13.4], b: -0.6, f: [9.6, 0.4], g: [-10, 5], a: [-6, 9.6], s: 186, o: [12, 9], of: 1, r: 2 },
-    { h: [0, 7.4], n: [8.4, 12], b: -0.8, f: [0, 0], g: [-3, 5.6], a: [-4, 8], s: 182, o: [6, 7], of: 1, r: 4 },
-    { h: [1.4, 9], n: [9.6, 14], b: 0.2, f: [-10, 1], g: [9.6, 5.6], a: [-2, 8.4], s: 190, o: [-2, 12], r: 0 },
-    { h: [-1, 8], n: [7, 13.4], b: -0.6, g: [9.6, 0.4], f: [-10, 5], a: [-3, 8.4], s: 184, o: [-3, 11], r: 2 },
-    { h: [0, 7.4], n: [8.4, 12], b: -0.8, g: [0, 0], f: [-3, 5.6], a: [-4, 8], s: 180, o: [6, 7], of: 1, r: 4 },
-    { h: [1.4, 9], n: [9.6, 14], b: 0.2, g: [-10, 1], f: [9.6, 5.6], a: [-7, 11], s: 188, o: [13, 11], of: 1, r: 0 }];
+    { h: [-1, 8.8], n: [5.4, 15.8], b: -0.5, f: [8.8, 0.3], g: [-10, 8.6], a: [-8, 9.4], s: 197, o: [13, 13.6], of: 1, r: -2, y: -16, t: 10},
+    { h: [0, 7.5], n: [6.4, 14.3], b: -0.9, f: [1, 0], g: [-6.4, 6.4], a: [-7, 8.4], s: 193, o: [8, 9.4], of: 1, r: 2},
+    { h: [1.2, 9.8], n: [7.8, 16.6], b: 0.5, f: [-11, 1.4], g: [8.6, 7.4], a: [-7.4, 11.4], s: 201, o: [-2, 12], r: -2, y: 14, t: -8},
+    { h: [-1, 8.8], n: [5.4, 15.8], b: -0.5, g: [8.8, 0.3], f: [-10, 8.6], a: [-7, 10], s: 198, o: [-6, 12], r: -2, y: 18, t: -12},
+    { h: [0, 7.5], n: [6.4, 14.3], b: -0.9, g: [1, 0], f: [-6.4, 6.4], a: [-7, 8.6], s: 194, o: [6, 8.4], of: 1, r: 2},
+    { h: [1.2, 9.8], n: [7.8, 16.6], b: 0.5, g: [-11, 1.4], f: [8.6, 7.4], a: [-9, 10.8], s: 199, o: [14, 15], of: 1, r: -2, y: -18, t: 12}];
   V.sprint = [
     { h: [-2, 11.4], n: [9.6, 18.6], b: -0.8, f: [14, 0.4], g: [-15, 7], a: [-8, 14], s: 184, o: [16, 15], of: 1, fg: 1, r: 4 },
     { h: [0, 10.4], n: [11.6, 16.4], b: -1, f: [0, 0], g: [-4, 8], a: [-6, 11], s: 180, o: [9, 10], of: 1, fg: 1, r: 6 },
@@ -61,9 +72,9 @@
     { h: [2, 12.4], n: [13, 19], b: 0.2, g: [-15, 1], f: [13, 7.6], a: [-9, 15], s: 187, o: [18, 17], of: 1, fg: 1, r: 2 }];
 
   // ---------------------------------------------------------------- wallrun: the sprint, stood on its end
-  clip('wallrun', [50, 45, 50, 50, 45, 50], { loop: true, fast: 0.06, go: [0, 230] });
+  clip('wallrun', [50, 45, 50, 50, 45, 50], { loop: true, fast: 0.06, go: [0, 230], rise: -0.6 });
   function upright(p, n, a, o) { return mix(p, { n: [p.h[0] + n[0], p.h[1] + n[1]], b: 0.6, a: [p.h[0] + a[0], p.h[1] + a[1]], s: 205, o: p.of ? [p.h[0] + o[0], p.h[1] + o[1]] : [p.h[0] - o[0] * 0.7, p.h[1] + o[1] * 0.4], r: -16 }); }
-  P.wallrun = P.sprint.map(function (p) { return turned(upright(p, [3, 7.6], [-6, 2], [9, 5]), 90, PS, 0, 9, 4); });
+  P.wallrun = P.sprint.map(function (p) { return turned(mix(upright(p, [7.8, 4.6], [-7, 1], [10, 6]), { s: 197, r: -4, y: p.y || 0, t: p.t || 0 }), 90, PS, 0, 9, 4); });
   V.wallrun = V.sprint.map(function (p) { return turned(upright(p, [4, 10.6], [-9, 3], [12, 8]), 90, VS, 0, 14, 5); });
 
   // ---------------------------------------------------------------- spincut: a corkscrew in the air
@@ -311,6 +322,121 @@
     { h: [3, 11], n: [7, 22], b: -0.6, f: [13, 0], g: [-12, 0], a: [22, 24], s: 8, y: -44, t: 34, o: [-8, 25], fg: 1, r: -4 },
     { h: [2, 15.4], n: [-1, 27.4], b: 3, f: [10, 0], g: [-8, 0], a: [9, 41], s: 84, e: 1, o: [-10, 18], fg: 1, y: -20, t: 14, r: 12 }];
 
+  // ---------------------------------------------------------------- wallclash: both on the same wall, one above the other. He looks back down over his shoulder; the blades stay crossed while they run
+  clip('wallclash', [70, 90, 50, 45, 50, 50, 45, 50], { contact: 1, loop: true, loopFrom: 2, snap: [0.4, 0, 0, 0, 0, 0, 0, 0], quiet: true, fast: 0.05, go: [0, 230], rise: -0.6 });
+  (function () {
+    function up(p, n, a, s, o, m) { return mix(p, mix({ n: [p.h[0] + n[0], p.h[1] + n[1]], b: 0.4, a: [p.h[0] + a[0], p.h[1] + a[1]], s: s, o: [p.h[0] + o[0], p.h[1] + o[1]], of: 1, e: -1, fg: 0 }, m)); }
+    var j = [0, 0.5, 0.2, -0.3, 0.4, -0.2], q, i, p;
+    P.wallclash = [up(P.sprint[2], [3, 7.8], [-7, 11], 120, [-4, 9], { e: 1, u: [1, 0, 1], r: 0, y: 0, t: 0 }), up(P.sprint[0], [7.4, 5], [15.6, 9.6], 33, [11, 9], { u: [1], r: 6, y: 0, t: 0 })];
+    V.wallclash = [up(V.sprint[2], [3, 11], [6, 20], 60, [9, 9], { e: 1, fg: 1, r: 4, y: -20, t: -10 }), up(V.sprint[0], [6, 9.6], [-10, 7], 154, [16, 12], { e: 1, fg: 1, r: 10, y: -24, t: -44 })];
+    for (i = 0; i < 6; i++) {
+      P.wallclash.push(up(P.sprint[i], [7.4, 5], [15.4 + j[i], 9.4 - j[i]], 34 + j[i] * 3, [11, 9], { u: [1], r: 4 + j[i] * 4, y: 0, t: 0 }));
+      V.wallclash.push(up(V.sprint[i], [5.6, 10], [-10 - j[i], 7 + j[i]], 153 + j[i] * 3, [15, 13 + j[i] * 2], { e: 1, fg: 1, r: 10, y: -24, t: -44 }));
+    }
+    for (q = 0; q < 2; q++) { p = q ? V : P; p.wallclash = p.wallclash.map(function (k) { k = turned(k, 90, q ? VS : PS, 0, q ? 14 : 9, q ? 8 : 4); if (q) k.w = k.a; return k; }); }
+  })();
+
+  // ---------------------------------------------------------------- bentback / bladeat: one line from his heel to your point. Held: made for a stop of the world of several seconds
+  clip('bentback', [70, 110, 1300, 1500, 1300], { contact: 1, loop: true, loopFrom: 2, snap: [0.3, 0, 0, 0, 0], quiet: true, fast: 0.03, go: [-30, -10], deep: 2 });
+  P.bentback = [
+    { h: [1, 10], n: [-1, 18.4], b: 1, f: [6, 0], g: [-5, 0], a: [-3, 20], s: 130, e: 1, o: [7, 16], fg: 1, r: 14 },
+    { h: [2.6, 10], n: [-5, 15.4], b: 3.4, f: [7, 0], g: [1, 0], a: [-15, 11.6], s: 214, o: [-16, 18], oe: 1, fg: 1, r: 50 },
+    { h: [2.2, 9.8], n: [-5.6, 14.8], b: 3.4, f: [7, 0], g: [1, 0], a: [-15.6, 11], s: 212, o: [-17, 17], oe: 1, fg: 1, r: 56 },
+    { h: [2.2, 9.9], n: [-5.6, 15.1], b: 3.6, f: [7, 0], g: [1, 0], a: [-15.8, 11.4], s: 214, o: [-17.2, 17.8], oe: 1, fg: 1, r: 54 },
+    { h: [2.2, 9.8], n: [-5.7, 14.9], b: 3.5, f: [7, 0], g: [1, 0], a: [-15.7, 11.1], s: 213, o: [-17.1, 17.2], oe: 1, fg: 1, r: 57 }];
+  V.bentback = [
+    { h: [0, 14.6], n: [-2, 26], b: 1, f: [7, 0], g: [-6, 0], a: [-6, 27], s: 140, e: 1, o: [9, 25], fg: 1, r: 12 },
+    { h: [2.6, 15], n: [-8.6, 21], b: 4.6, f: [8, 0], g: [3, 0], a: [-21, 16], s: 214, o: [-25, 24], oe: 1, fg: 1, r: 58 },
+    { h: [2, 14.6], n: [-9.4, 20.2], b: 4.6, f: [8, 0], g: [3, 0], a: [-21.6, 15], s: 212, o: [-26, 22], oe: 1, fg: 1, r: 64 },
+    { h: [2.1, 14.8], n: [-9.4, 20.6], b: 4.9, f: [8, 0], g: [3, 0], a: [-21.8, 15.6], s: 214, o: [-26.4, 23], oe: 1, fg: 1, r: 62 },
+    { h: [2, 14.7], n: [-9.5, 20.3], b: 4.7, f: [8, 0], g: [3, 0], a: [-21.7, 15.3], s: 213, o: [-26.2, 22.2], oe: 1, fg: 1, r: 65 }];
+  clip('bladeat', [70, 110, 1300, 1500, 1300], { contact: 1, loop: true, loopFrom: 2, snap: [0.5, 0, 0, 0, 0], fast: 0.04, go: [60, 0], deep: 2 });
+  P.bladeat = [
+    { h: [-3, 7.4], n: [-1, 15.6], b: 0.6, f: [8, 0], g: [-8, 0], a: [-9, 13], s: 170, u: [1], y: 20, t: -14, r: 2 },
+    { h: [2, 7.4], n: [8, 14.4], b: 0.4, f: [11, 0], g: [-11.4, 0.8], a: [15.4, 17.4], s: 14, u: [1], r: 8 },
+    { h: [1.6, 7.2], n: [7.4, 14.2], b: 0.2, f: [11, 0], g: [-11.4, 0.8], a: [15, 17], s: 13, u: [1], r: 6 },
+    { h: [1.6, 7.3], n: [7.4, 14.4], b: 0.3, f: [11, 0], g: [-11.4, 0.8], a: [15, 17.2], s: 13.6, u: [1], r: 7 },
+    { h: [1.6, 7.1], n: [7.5, 14.1], b: 0.1, f: [11, 0], g: [-11.4, 0.8], a: [15.1, 17], s: 13, u: [1], r: 5 }];
+  V.bladeat = [
+    { h: [-3, 13], n: [-3, 24.6], b: 1, f: [9, 0], g: [-11, 0], a: [-10, 27], s: 160, e: 1, o: [10, 24], of: 1, fg: 1, r: -2 },
+    { h: [4, 11.6], n: [11.6, 20.6], b: -0.8, f: [14, 0], g: [-15, 0.8], a: [15, 18.6], s: -22, e: 1, o: [-8, 27], oe: 1, fg: 1, r: -22 },
+    { h: [3.6, 11.4], n: [11, 20.4], b: -1, f: [14, 0], g: [-15, 0.8], a: [14.6, 18.4], s: -21, e: 1, o: [-9, 26.4], oe: 1, fg: 1, r: -24 },
+    { h: [3.6, 11.6], n: [11, 20.7], b: -0.9, f: [14, 0], g: [-15, 0.8], a: [14.6, 18.7], s: -21.5, e: 1, o: [-9.4, 27], oe: 1, fg: 1, r: -23 },
+    { h: [3.6, 11.4], n: [11.1, 20.3], b: -1.1, f: [14, 0], g: [-15, 0.8], a: [14.7, 18.4], s: -21, e: 1, o: [-9.2, 26.2], oe: 1, fg: 1, r: -25 }];
+
+  // ---------------------------------------------------------------- airlock: a ring of two. The one is the other turned upside down, so however the picture turns, one of them stands
+  clip('airlock', [80, 90, 1300, 1500, 1300], { contact: 1, loop: true, loopFrom: 2, snap: [0.3, 0, 0, 0, 0], quiet: true, fast: 0.05, go: [40, 60], deep: 2 });
+  P.airlock = [
+    { h: [-2, 12], n: [0, 20.4], b: 1.4, f: [5, 5], g: [-3, 3], a: [-7, 25], s: 140, e: 1, u: [1, 0, 1], r: 2 },
+    { h: [-3.4, 11.4], n: [-0.6, 19.6], b: -2, f: [11, 9], g: [8, 3], a: [10.4, 23], s: 52, u: [1], r: 6 },
+    { h: [-3.6, 11.4], n: [-1, 19.6], b: -2.3, f: [11.4, 9.4], g: [8.4, 3], a: [10, 23], s: 50, u: [1], r: 8 },
+    { h: [-3.7, 11.5], n: [-1, 19.8], b: -2.5, f: [11.8, 10], g: [8, 3.6], a: [10, 23.2], s: 51, u: [1], r: 10 },
+    { h: [-3.6, 11.4], n: [-1.1, 19.6], b: -2.4, f: [11.4, 9.6], g: [8.6, 3.2], a: [10, 23], s: 50, u: [1], r: 7 }];
+  V.airlock = [
+    { h: [-3, 17], n: [0, 28], b: 1.4, f: [7, 8], g: [-4, 5], a: [-8, 36], s: 140, e: -1, o: [12, 34], of: 1, fg: 1, r: 2 },
+    { h: [-5, 16], n: [-1, 27], b: -3, f: [12, 13], g: [8, 6], a: [15, 24.4], s: -34, o: [-14, 33], oe: -1, fg: 1, r: 8 },
+    { h: [-5.2, 16], n: [-1.4, 27], b: -3.4, f: [12.6, 13.6], g: [8.4, 6.4], a: [14.6, 24.4], s: -32, o: [-15, 32], oe: -1, fg: 1, r: 10 },
+    { h: [-5.3, 16.1], n: [-1.4, 27.2], b: -3.6, f: [13, 14.2], g: [8, 6.8], a: [14.6, 24.6], s: -33, o: [-15.6, 33], oe: -1, fg: 1, r: 12 },
+    { h: [-5.2, 16], n: [-1.5, 27], b: -3.4, f: [12.6, 13.8], g: [8.6, 6.6], a: [14.6, 24.4], s: -32, o: [-15.2, 32.4], oe: -1, fg: 1, r: 9 }].map(function (p) { return turned(p, 180, VS, 0, 21); });
+
+  // ---------------------------------------------------------------- ride / undone: the long way down. What is loose goes up
+  clip('ride', [90, 110, 420, 380, 420], { contact: 1, loop: true, loopFrom: 2, snap: [0.4, 0, 0, 0, 0], quiet: true, fast: 0.05, go: [0, -330], rise: 1 });
+  P.ride = [
+    { h: [-2, 12], n: [1, 20], b: 1, f: [6, 6], g: [-5, 4], a: [2, 28], s: -84, w: [2, 28], e: 1, u: [1, 1], r: -10 },
+    { h: [-3.4, 5.6], n: [1.4, 13], b: -1.2, f: [6, 0], g: [-9.6, 0], a: [6.4, 17.6], s: -90, w: [6.4, 17.6], e: 1, u: [1, 1], r: -20 },
+    { h: [-3.2, 6], n: [1.2, 13.6], b: -0.9, f: [6, 0], g: [-9.6, 0], a: [6.4, 18], s: -90, w: [6.4, 18], e: 1, u: [1, 1], r: -14 },
+    { h: [-3.3, 5.8], n: [1.4, 13.3], b: -1, f: [6, 0], g: [-9.6, 0], a: [6.6, 17.9], s: -89, w: [6.6, 17.9], e: 1, u: [1, 1], r: -17 },
+    { h: [-3.2, 6.1], n: [1.1, 13.7], b: -0.8, f: [6, 0], g: [-9.6, 0], a: [6.3, 18.1], s: -91, w: [6.3, 18.1], e: 1, u: [1, 1], r: -13 }];
+  V.ride = [
+    { h: [-2, 17], n: [1, 28], b: 1, f: [8, 8], g: [-7, 6], a: [3, 36], s: -84, w: [3, 36], e: 1, o: [-10, 32], oe: 1, fg: 1, r: -8 },
+    { h: [-4.4, 8.6], n: [2, 18.6], b: -1.6, f: [9, 0], g: [-13, 0], a: [9, 23], s: -90, w: [9, 23], e: 1, o: [-12, 28], oe: 1, fg: 1, r: -20 },
+    { h: [-4.2, 9], n: [1.8, 19.4], b: -1.2, f: [9, 0], g: [-13, 0], a: [9, 23.4], s: -90, w: [9, 23.4], e: 1, o: [-13, 29], oe: 1, fg: 1, r: -14 },
+    { h: [-4.3, 8.8], n: [2, 19], b: -1.4, f: [9, 0], g: [-13, 0], a: [9.2, 23.2], s: -89, w: [9.2, 23.2], e: 1, o: [-12.6, 30], oe: 1, fg: 1, r: -17 },
+    { h: [-4.2, 9.1], n: [1.7, 19.5], b: -1.1, f: [9, 0], g: [-13, 0], a: [8.9, 23.5], s: -91, w: [8.9, 23.5], e: 1, o: [-13.4, 29.4], oe: 1, fg: 1, r: -13 }];
+  clip('undone', [110, 420, 380, 420], { loop: true, loopFrom: 1, quiet: true, fast: 0.08, go: [0, -330], rise: 1 });
+  (function () {
+    var p = { h: [0, 9.6], n: [-1.4, 18], b: 2.4, f: [10, 7], g: [7.4, 2], a: [11, 20], s: 40, e: 1, o: [8, 23.6], oe: 1, fg: 1, r: 24 }, v = { h: [0, 13], n: [-2, 24.4], b: 2.6, f: [14, 8], g: [10, 2], a: [14, 31], s: 20, e: 1, o: [6, 37], oe: 1, fg: 1, r: 14 };
+    var F = [{ d: -36, x: 0, y: 0 }, { d: 0, x: 0, y: 0 }, { d: 2, x: 1, y: -0.8 }, { d: -1, x: -0.6, y: 0.8 }];
+    function list(p, sk, cy, up_) { return F.map(function (q) { return turned(mix(p, { b: p.b + q.y * 0.3, a: [p.a[0] + q.x, p.a[1] + q.y], o: [p.o[0] - q.x, p.o[1] + q.y], f: [p.f[0], p.f[1] + q.x], g: [p.g[0], p.g[1] - q.x], s: p.s + q.x * 4 }), 104 + q.d, sk, 0, cy, up_); }); }
+    P.undone = list(p, PS, 13, 0); V.undone = list(v, VS, 18, 0);
+  })();
+
+  // ---------------------------------------------------------------- sink / getup7: the whole fall arrives. For a while nobody is there. Then a head
+  clip('sink', [70, 90, 160, 900, 620, 1300, 1300], { contact: 1, loop: true, loopFrom: 5, snap: [0, 0.4, 0, 0.45, 0, 0, 0], fast: 0.03, quiet: true, go: [0, -200] });
+  P.sink = [
+    { h: [-1, 11], n: [2, 18.6], b: 0.6, f: [5, 5], g: [-7, 5], a: [6, 23], s: -80, w: [6, 23], e: 1, u: [1, 1], r: -10 },
+    { h: [-3.6, 4], n: [2.4, 9], b: -2.4, f: [5.4, 0], g: [-10, 0], a: [11.6, 12.4], s: -88, w: [11.6, 12.4], l: 11.8, u: [1], r: -52 },
+    { h: [-4.4, 3.2], n: [1.8, 6.8], b: -2.8, f: [5.4, 0], g: [-10.4, 0], a: [11.4, 11.6], s: -88, w: [11.4, 11.6], l: 11, u: [1], r: -76 },
+    { h: [-4.4, 3.4], n: [1.7, 7.3], b: -2.7, f: [5.4, 0], g: [-10.2, 0], a: [11.4, 11.8], s: -88, w: [11.4, 11.8], l: 11.2, u: [1], r: -72 },
+    { h: [-4.4, 3.6], n: [1.5, 8], b: -2.4, f: [5.4, 0], g: [-10.2, 0], a: [11.4, 11.8], s: -88, w: [11.4, 11.8], l: 11.2, u: [1], r: -62 },
+    { h: [-4.2, 4.4], n: [0.4, 11.2], b: -1, f: [5.4, 0], g: [-10.2, 0], a: [11.4, 12], s: -88, w: [11.4, 12], l: 11.4, u: [1], r: 12 },
+    { h: [-4.2, 4.2], n: [0.5, 10.8], b: -1.2, f: [5.4, 0], g: [-10.2, 0], a: [11.4, 12], s: -88, w: [11.4, 12], l: 11.4, u: [1], r: 9 }];
+  V.sink = [
+    { h: [-1, 15], n: [2, 26], b: 0.8, f: [7, 7], g: [-10, 7], a: [8, 27], s: -80, w: [8, 27], e: 1, o: [-12, 32], oe: 1, fg: 1, r: -10 },
+    { h: [-5, 6.4], n: [5, 12.6], b: -3.4, f: [8, 0], g: [-15, 0], a: [13.6, 10.6], s: -86, w: [13.8, 10.6], l: 9, o: [9, 0.8], of: 1, fg: 1, r: -50 },
+    { h: [-5.4, 5], n: [5.6, 9.6], b: -4, f: [8, 0], g: [-15.6, 0], a: [13.8, 9], s: -86, w: [14, 9], l: 7.4, o: [9, 0.8], of: 1, fg: 1, r: -72 },
+    { h: [-5.4, 5.4], n: [5.4, 10.4], b: -3.8, f: [8, 0], g: [-15.4, 0], a: [13.8, 9.4], s: -86, w: [14, 9.4], l: 7.8, o: [9, 0.8], of: 1, fg: 1, r: -68 },
+    { h: [-5.4, 5.6], n: [5, 11.4], b: -3.4, f: [8, 0], g: [-15.4, 0], a: [13.8, 9.6], s: -86, w: [14, 9.6], l: 8, o: [9, 0.8], of: 1, fg: 1, r: -56 },
+    { h: [-5.4, 6.6], n: [4, 15], b: -1.6, f: [8, 0], g: [-15.4, 0], a: [13.8, 10], s: -86, w: [14, 10], l: 8.4, o: [9, 0.8], of: 1, fg: 1, r: 8 },
+    { h: [-5.4, 6.4], n: [4.2, 14.5], b: -1.9, f: [8, 0], g: [-15.4, 0], a: [13.8, 9.8], s: -86, w: [14, 9.8], l: 8.2, o: [9, 0.8], of: 1, fg: 1, r: 5 }];
+  clip('getup7', [260, 420, 300, 420, 520, 380, 420], { quiet: true, fast: 0.16 });
+  P.getup7 = [
+    { h: [-4.2, 4.4], n: [0.4, 11.2], b: -1, f: [5.4, 0], g: [-10.2, 0], a: [11.4, 12], s: -88, w: [11.4, 12], l: 11.4, u: [1], r: 8 },
+    { h: [-3, 4.4], n: [3, 11], b: -2, f: [5.4, 0], g: [-9.4, 0], a: [11.4, 11.6], s: -86, w: [11.4, 11.6], l: 11, u: [1, 1], r: -34 },
+    { h: [-1.6, 7.8], n: [4.4, 14], b: -1.8, f: [5.4, 0], g: [-8.4, 0], a: [11.4, 12.4], s: -85, w: [11.4, 12.4], l: 11.8, u: [1, 1], r: -28 },
+    { h: [-3, 4.6], n: [2.2, 9.4], b: -2.6, f: [5.4, 0], g: [-8.4, 0], a: [11.4, 11.6], s: -90, w: [11.4, 11.6], l: 11, u: [1], r: -60 },
+    { h: [-0.4, 8.8], n: [4.6, 15.4], b: -2, f: [5.4, 0], g: [-6, 0], a: [11.2, 13], s: -86, w: [11.2, 13], l: 12.4, u: [1], r: -30 },
+    { h: [-0.6, 9.6], n: [2.6, 17.4], b: -1.2, f: [5.4, 0], g: [-5.6, 0], a: [9, 13.4], s: -66, u: [1], r: -18 },
+    { h: [-0.4, 10.4], n: [1.4, 18.8], b: -0.5, f: [5.6, 0], g: [-5.4, 0], a: [7.6, 11.2], s: -40, u: [1], r: -5 }];
+  V.getup7 = [
+    { h: [-5.4, 6.6], n: [4, 15], b: -1.6, f: [8, 0], g: [-15.4, 0], a: [13.8, 10], s: -86, w: [14, 10], l: 8.4, o: [9, 0.8], of: 1, fg: 1, r: 6 },
+    { h: [-4.4, 6.4], n: [6, 14], b: -3, f: [8, 0], g: [-14, 0], a: [13.8, 10.6], s: -86, w: [14, 10.6], l: 9, o: [12.6, 13], of: 1, r: -40 },
+    { h: [-3, 10], n: [6, 18.6], b: -2.8, f: [8, 0], g: [-12, 0], a: [13.8, 13], s: -86, w: [14, 13], l: 11.4, o: [12.8, 15.4], of: 1, r: -34 },
+    { h: [-4, 7.4], n: [6, 15], b: -3.4, f: [8, 0], g: [-12, 0], a: [13.8, 11], s: -89, w: [14, 11], l: 9.4, o: [12.8, 13.4], of: 1, r: -54 },
+    { h: [-1, 12.6], n: [6.4, 22], b: -2.8, f: [8, 0], g: [-8, 0], a: [13.8, 17], s: -86, w: [14, 17], l: 15.4, o: [12.8, 19.4], of: 1, r: -30 },
+    { h: [-0.6, 14.6], n: [3, 25.4], b: -1.2, f: [7, 0], g: [-7, 0], a: [12, 20], s: -70, o: [10, 22], of: 1, r: -16 },
+    { h: [-0.4, 16], n: [0.6, 27.6], b: 0.2, f: [6, 0], g: [-6, 0], a: [11, 18], s: -52, o: [-6, 17], r: -2 }];
+
   // ---------------------------------------------------------------- the third body's great arm (its u: wrist x, wrist y, angle, curl) goes where the off hand of these poses goes
   (function () {
     var T = G.TWEAK.k3 = {}, HOLD = { catch: [0.5, 0.1, 0.6, 0.72, 0.68], hurl: [0.6, 0.6, 0.6, 0.05, 0.3] }, k;
@@ -324,4 +450,28 @@
     for (k in G.EXTRA) T[k] = great(k);
     G.TWEAK.k5 = { catch: [null, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.3 }], hurl: [{ oe: -0.3 }, null, null, { oe: -0.3 }, null] };      // his arms are long: keep the holding one straight
   })();
+
+  // the fourth body has your bones and his part: upside down in the airlock, above you on the wall
+  G.TWEAK.k4 = {
+    airlock: P.airlock.map(function (p, i) { return turned(mix(p, { a: [i ? 11.4 : -7, i ? 15.6 : 25], e: i ? -1 : 1, s: i ? -32 - i % 2 : 140, u: [0, 0, i ? 0 : 1], o: [-9, 20], oe: 1, fg: 1 }), 180, PS, 0, 15); }),
+    wallclash: P.sprint.slice(2, 3).concat(P.sprint.slice(0, 1), P.sprint).map(function (p) { var k = turned(mix(p, { n: [p.h[0] + 6.4, p.h[1] + 5.8], b: 0.4, a: [p.h[0] - 8, p.h[1] + 3], e: 1, s: 154, o: [p.h[0] + 13, p.h[1] + 9], of: 1, fg: 1, r: 6, y: -20, t: -30 }), 90, PS, 0, 9, 4); k.w = k.a; return k; })
+  };
+
+  // ---------------------------------------------------------------- cloth in a stop of the world, and in a fall. For every body, from the clip:
+  // deep: n   from frame n on the clocks of cloth and storm run at a seventh and nothing has weight: it hangs in the air as if under water, turning
+  // rise: 1   the wind of a fall comes from below: whatever is loose stands straight up, also when the picture moves and the actor does not
+  var body0 = G.body, SLOW = 0.14;
+  function air(s, a) {
+    var d = a.def, deep = d.deep !== undefined, i, q, b, t = 0, k, r, back;
+    if (deep) { if (d.deepAt === undefined) { for (i = 0; i < d.deep; i++) t += d.dur[i]; d.deepAt = t; } deep = a.seg > 0 ? a.f0 + (a.f1 - a.f0 + 1) * a.t / (a.seg * 1000) >= d.deep : a.t >= d.deepAt; }
+    k = s.slow7 === undefined ? 1 : s.slow7; k = s.slow7 = deep ? M.max(SLOW, k - 0.06) : 1;                       // it does not stop at once: it runs out
+    if (k < 1) { if (s.time > s.t7) s.time = s.t7 + (s.time - s.t7) * k; if (s.own > s.o7) s.own = s.o7 + (s.own - s.o7) * k; } s.t7 = s.time; s.o7 = s.own;
+    r = d.rise || 0; if (r) s.up7 = s.time; back = !r && !deep && s.up7 !== undefined && s.time >= s.up7 && s.time - s.up7 < 0.45;      // out of a fall: the cut of the cloth has it back, or it would stay folded over his head
+    for (i = 0; i < s.cloth.length; i++) {
+      q = s.cloth[i].q; b = q.own7 || (q.own7 = [q.weight === undefined ? 260 : q.weight, q.mem === undefined ? 0.03 : q.mem, q.air === undefined ? 2.4 : q.air, q.flutter === undefined ? 1 : q.flutter]);
+      if (r) { q.weight = -1300 * r; q.mem = b[1] * 0.08; q.air = b[2]; q.flutter = b[3] * 1.6; } else if (deep) { q.weight = b[0] * 0.06; q.mem = b[1] * (q.chain ? 0.7 : 0.06); q.air = q.chain ? 5 : 1.6; q.flutter = b[3] * 0.5; }      // a ribbon keeps its line, or it would knot
+      else { q.weight = b[0]; q.mem = back ? 0.14 : b[1]; q.air = b[2]; q.flutter = b[3]; }
+    }
+  }
+  G.body = function (id, def) { var live = def.live; def.live = function (P, s, a) { air(s, a); if (live) live.call(this, P, s, a); }; return body0(id, def); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -90,7 +90,7 @@
   function body(who, x, y, z, flip, mask) { return { who: who, x: x, y: y, z: z, flip: flip, mask: mask || null, clip: 'idle', f0: 0, f1: 0, sec: 0, t: 0, hide: false, white: 0, alpha: 1 }; }
   function act(a, clip, sec, f0, f1) {        // f1 < f0 plays it backwards
     var d = R.Art.anim(a.who, clip);
-    a.clip = d ? clip : 'idle'; a.t = 0; a.sec = sec || 0; a.f0 = d ? f0 || 0 : 0; a.f1 = d ? f1 === undefined ? d.n - 1 : f1 : 0;
+    a.clip = d ? clip : 'idle'; a.t = 0; a.sec = sec || 0; a.f0 = d && f0 || 0; a.f1 = !d ? 0 : f1 === undefined ? d.n - 1 : f1;      // a drawing that is missing: he stands
   }
   function frameOf(a) {
     var d = R.Art.anim(a.who, a.clip), n;

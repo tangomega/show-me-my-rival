@@ -1,371 +1,465 @@
 // SHOW ME MY RIVAL - place 2 of the seventh fight (ART7.md): THE STORM. "It has already happened."
 // A small wet roof, and the sea standing upright around it, stopped in the act of falling. A drowned town hangs in it with its
 // windows lit, sideways where the water climbs. The rain hangs in the air and goes on only while the two of you move.
-//   The wall is painted eight times, one picture for each step of k: five of a wave with sky left in it, three of a ceiling.
-//   A step is changed behind an impact drawing or in a rush of the camera, so nobody sees it lean (see `when it leans`).
+//   Every picture is painted one pixel to a unit, in whole palette colours: flat shapes with hard edges, no noise anywhere.
+//   The wall is painted six times, one picture for each step of k: a wave that comes further over, until only its eye is open.
+//   For the stage: a block of the sea at the end of the roof, its fall and rise, and what happens where it is touched (see `every frame`).
+//   A step is changed behind an impact drawing or in a rush of the camera, so nobody sees it lean (see `motion`).
 (function (R) {
   'use strict';
-  var M = Math, sin = M.sin, cos = M.cos, abs = M.abs, sqrt = M.sqrt, flo = M.floor, min = M.min, max = M.max, PI = M.PI;
-  var Z, P7, RGB, A = null, PXN = 0;
+  var M = Math, sin = M.sin, cos = M.cos, abs = M.abs, sqrt = M.sqrt, flo = M.floor, rnd = M.round, min = M.min, max = M.max, PI = M.PI;
+  var Z, P7 = R.Pal.R7, A = null, PXN = 0;
   var DEPTH = 74;                                         // the floor's vanishing line lies this far above it
-  // ---------------------------------------------------------------- noise from a table (many octaves, many pixels)
-  var LAT = null;
+  // The colours of the place. T water, S foam and moon, N night and slate, G the lamps
+  var T = P7.teal, S = P7.steel, N = P7.night, G = P7.gold, W = P7.wood;
+  var LAT = null;                                         // a table of chance: which drop, which window
   function lattice() { var i, s = 9127; LAT = new Float32Array(65536); for (i = 0; i < 65536; i++) { s = (M.imul(s, 1103515245) + 12345) | 0; LAT[i] = ((s >>> 8) & 0xffff) / 65535; } }
-  function nz(x, y) {
-    var i = flo(x), j = flo(y), u = x - i, v = y - j, a, b, c, d, r; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-    i &= 255; r = i + 1 & 255; j &= 255; a = LAT[j << 8 | i]; b = LAT[j << 8 | r]; j = j + 1 & 255; c = LAT[j << 8 | i]; d = LAT[j << 8 | r];
-    a += (b - a) * u; c += (d - c) * u; return a + (c - a) * v;
-  }
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-  function sm(a, b, v) { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); }
+  function sm(a, b, v) { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }
   function mod(a, b) { return ((a % b) + b) % b; }
   function half(v) { return M.round(v * 2) / 2; }
 
-  // ---------------------------------------------------------------- colour: ramps of the palette, more steps in between
-  function lut(list, n) {
-    var o = new Uint8Array(n * 3), i, f, k, a, b, c;
-    for (i = 0; i < n; i++) { f = i / (n - 1) * (list.length - 1); k = min(list.length - 2, flo(f)); f -= k; a = RGB[list[k]] || list[k]; b = RGB[list[k + 1]] || list[k + 1]; for (c = 0; c < 3; c++) o[i * 3 + c] = a[c] + (b[c] - a[c]) * f; }
-    o.n = n; return o;
+  // ================================================================ the brushes. All numbers in units, y < 0 above the floor.
+  function pic(x0, y0, w, h) { return { x0: x0, y0: y0, w: w, h: h, d: new Uint8Array(w * h) }; }
+  function bake(p) { PXN += p.w * p.h; return R.Pix.toCanvas(p); }
+  function spr(p, par) { return { cv: bake(p), x: p.x0, y: p.y0, p: par, w: p.w, h: p.h }; }
+  function put(g, s, cx, fy) { g.drawImage(s.cv, half(s.x - cx * s.p), fy + s.y, s.w, s.h); }
+  function dot(p, x, y, c) { x = flo(x) - p.x0; y = flo(y) - p.y0; if (x >= 0 && y >= 0 && x < p.w && y < p.h) p.d[y * p.w + x] = c; }
+  function box(p, x, y, w, h, c) { var i, j; for (j = 0; j < h; j++) for (i = 0; i < w; i++) dot(p, x + i, y + j, c); }
+  function at(p, x, y) { x -= p.x0; y -= p.y0; return x >= 0 && y >= 0 && x < p.w && y < p.h ? p.d[y * p.w + x] : 0; }
+  // a polygon [x, y, x, y ...]: a pixel is in when its middle is, so that corners on whole numbers give even steps
+  function poly(p, q, c) {
+    var n = q.length, i, j, y, a = 1e9, b = -1e9, xs, k, x, Y; for (i = 1; i < n; i += 2) { a = min(a, q[i]); b = max(b, q[i]); }
+    for (y = max(p.y0, flo(a)); y < min(p.y0 + p.h, b); y++) { Y = y + 0.5; xs = []; for (i = 0, j = n - 2; i < n; j = i, i += 2) if ((q[i + 1] > Y) !== (q[j + 1] > Y)) xs.push(q[i] + (Y - q[i + 1]) / (q[j + 1] - q[i + 1]) * (q[j] - q[i])); xs.sort(function (u, v) { return u - v; });
+      for (k = 0; k + 1 < xs.length; k += 2) for (x = M.ceil(xs[k] - 0.5); x < xs[k + 1] - 0.5; x++) dot(p, x, y, c); }
   }
-  function mixc(a, b, t) { a = RGB[a] || a; b = RGB[b] || b; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-  function sheet(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; PXN += w * h; return c; }
-  // paint(w, h, f): f(x, y, out) sets out[0..3] (rgb, alpha 0..1)
-  function paint(w, h, f) {
-    var c = sheet(w, h), g = c.getContext('2d'), id = g.createImageData(w, h), d = id.data, o = new Float64Array(4), x, y, i = 0;
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++, i += 4) { o[3] = 0; f(x, y, o); if (o[3] > 0) { d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; d[i + 3] = o[3] * 255; } }
-    g.putImageData(id, 0, 0); return c;
+  function disc(p, x, y, r, c, ry) { var a, b, e = ry || r; for (b = flo(y - e); b <= y + e; b++) for (a = flo(x - r); a <= x + r; a++) if ((a + 0.5 - x) * (a + 0.5 - x) / (r * r) + (b + 0.5 - y) * (b + 0.5 - y) / (e * e) <= 1) dot(p, a, b, c); }
+  // a picture written out by hand, one letter a pixel
+  function letters(p, x, y, rows, key, up) { var i, j, r; for (j = 0; j < rows.length; j++) { r = rows[up ? rows.length - 1 - j : j]; for (i = 0; i < r.length; i++) if (key[r[i]]) dot(p, x + i, y + j, key[r[i]]); } }
+  // A claw of foam: a hook that thins out along a bend, white, with one flat shade on its hollow side. q collects several, so that they are one body.
+  function claw(q, x, y, a, len, w, bend) { var n = max(6, rnd(len)), i, t; for (i = 0; i <= n; i++) { t = i / n; q.push(x, y, w * M.pow(1 - t, 0.8), a, bend < 0 ? -1 : 1); a += bend / n * (0.3 + 2.1 * t * t); x += cos(a) * len / n; y += sin(a) * len / n; } }
+  function inkClaws(p, q, line, lit, shade) {
+    var k, i, r; for (k = 0; k < 3; k++) for (i = 0; i < q.length; i += 5) { r = q[i + 2]; if (k === 0) { if (line) disc(p, q[i], q[i + 1], r + 1.1, line); } else if (k === 1) disc(p, q[i], q[i + 1], max(0.72, r), r > 1.4 ? shade : lit); else if (r > 1.4) disc(p, q[i] + sin(q[i + 3]) * r * 0.42 * q[i + 4], q[i + 1] - cos(q[i + 3]) * r * 0.42 * q[i + 4], r * 0.72, lit); }
+    // no crumbs: a spot of shade that stands in the white is painted over
+    var x, y, a, b, n, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (i = 0; i < q.length; i += 5) { x0 = min(x0, q[i]); x1 = max(x1, q[i]); y0 = min(y0, q[i + 1]); y1 = max(y1, q[i + 1]); }
+    for (k = 0; k < 3; k++) for (y = flo(y0) - 8; y < y1 + 8; y++) for (x = flo(x0) - 8; x < x1 + 8; x++) if (at(p, x, y) === shade) { for (n = 0, b = -1; b < 2; b++) for (a = -1; a < 2; a++) if (at(p, x + a, y + b) === lit) n++; if (n > 4) dot(p, x, y, lit); }
+    // nor a hole of a few pixels: what the white shuts in all round, and is smaller than a window, is white
+    var X0 = flo(x0) - 6, Y0 = flo(y0) - 6, X1 = flo(x1) + 6, Y1 = flo(y1) + 6, seen = {}, st, key, o, cells, open; for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) {
+      if (seen[y * 999 + x] || at(p, x, y) === lit) continue; st = [x, y]; cells = []; open = false; seen[y * 999 + x] = 1;
+      while (st.length) { b = st.pop(); a = st.pop(); cells.push(a, b); for (k = 0; k < 4; k++) { o = a + (k === 0) - (k === 1); n = b + (k === 2) - (k === 3); if (o < X0 || n < Y0 || o >= X1 || n >= Y1) { open = true; continue; } key = n * 999 + o; if (!seen[key] && at(p, o, n) !== lit) { seen[key] = 1; st.push(o, n); } } }
+      if (!open && cells.length < 50) for (k = 0; k < cells.length; k += 2) dot(p, cells[k], cells[k + 1], lit);
+    }
   }
-  function soft(cv, r) { var c = sheet(cv.width, cv.height), g = c.getContext('2d'); g.filter = 'blur(' + r + 'px)'; g.drawImage(cv, 0, 0); if (!g.filter) return cv; return c; }
 
-  function rnd(a, b) { return Z.rnd(a, b, 77); }
-  // ================================================================ reliefs. All numbers in units, y < 0 above the floor.
-  var STONE = 1, COPPER = 2, IRON = 3, GLASS = 4, SLATE = 5, LEAD = 6, FIRE = 7, WOOD = 8, OUT = -999;
-  function rel(p, x0, x1, y0, y1) { var w = (x1 - x0) * 2, h = (y1 - y0) * 2, H = new Float32Array(w * h); H.fill(OUT); return { p: p, x0: x0, y0: y0, w: w, h: h, H: H, m: new Uint8Array(w * h) }; }
-  // f(ux, uy) -> height or OUT, in a box; put where higher (cut = 1: always)
-  function form(r, x0, y0, x1, y1, mat, f, cut) {
-    var a = max(0, flo((x0 - r.x0) * 2)), b = min(r.w - 1, M.ceil((x1 - r.x0) * 2)), c = max(0, flo((y0 - r.y0) * 2)), d = min(r.h - 1, M.ceil((y1 - r.y0) * 2)), x, y, z, i;
-    for (y = c; y <= d; y++) for (x = a; x <= b; x++) { z = f(x / 2 + r.x0 + 0.25, y / 2 + r.y0 + 0.25); i = y * r.w + x; if (z > OUT && (cut ? r.H[i] > OUT : z > r.H[i])) { r.H[i] = z; r.m[i] = mat; } }
-  }
-  function slab(r, x, y, w, h, z, mat, round) { form(r, x, y, x + w, y + h, mat, function (X, Y) { if (X < x || X > x + w || Y < y || Y > y + h) return OUT; var u = (X - x) / w * 2 - 1; return z + (round ? round * sqrt(max(0, 1 - u * u)) : 0); }); }
-  // a moulding: a half-round course that stands out over the wall
-  function course(r, x, y, w, h, z, mat) { form(r, x, y, x + w, y + h, mat || STONE, function (X, Y) { if (X < x || X > x + w || Y < y || Y > y + h) return OUT; var u = (Y - y) / h * 2 - 1; return z + h * sqrt(max(0, 1 - u * u)); }); }
-  function bar(r, x0, y0, x1, y1, w0, w1, z, mat) {
-    var dx = x1 - x0, dy = y1 - y0, q = dx * dx + dy * dy || 1, W = max(w0, w1);
-    form(r, min(x0, x1) - W, min(y0, y1) - W, max(x0, x1) + W, max(y0, y1) + W, mat, function (X, Y) { var t = cl(((X - x0) * dx + (Y - y0) * dy) / q), d = M.hypot(X - x0 - dx * t, Y - y0 - dy * t), w = w0 + (w1 - w0) * t; return d > w ? OUT : z + sqrt(w * w - d * d); });
-  }
-  // Stone has courses, copper has seams, everything has weather.
-  function weather(r, amp, joint) {
-    var x, y, i, m, X, Y, row, c, h;
-    for (y = 0, i = 0; y < r.h; y++) for (x = 0; x < r.w; x++, i++) {
-      m = r.m[i]; if (!m || m === GLASS || m === FIRE) continue; X = x + r.x0 * 2; Y = y + r.y0 * 2; h = 0;
-      if (m === STONE && joint) { row = flo(Y / 7); c = flo((X + (row & 1) * 7 + LAT[row & 255] * 5) / 15); if (mod(Y, 7) < 1 && nz(X * 0.09, row * 1.7) > 0.4) h -= joint; else if (mod(X + (row & 1) * 7 + LAT[row & 255] * 5, 15) < 1 && LAT[(c & 255) | (row & 255) << 8] > 0.45) h -= joint; h += (LAT[(c * 7 & 255) | (row * 3 & 255) << 8] - 0.5) * 0.5; }
-      if (m === COPPER && mod(Y + X * 0.15, 9) < 1) h -= 0.35;
-      r.H[i] += h + (nz(X * 0.13, Y * 0.13) * 0.65 + nz(X * 0.37, Y * 0.37) * 0.35 - 0.5) * amp;
+  // ================================================================ the town. A house leans only by steps a hand would draw: upright, 1:2, 1:1, 2:1, flat
+  var DIR = [0, -1, 1, -2, 1, -1, 2, -1, 1, 0, 2, 1, 1, 1, 1, 2, 0, 1, -1, 2, -1, 1, -2, 1, -1, 0, -2, -1, -1, -1, -1, -2];
+  // c: { w wall, s its shaded side, r roof, q its shaded side, e the edge the moon finds, l lamp, n a dark window }
+  // kind 0: gable to the front. 1: a long house. 2: the church. 3: the clock tower. side: which way the light comes from, seen from the house
+  function house(p, bx, by, dir, w, h, kind, c, seed, side) {
+    var vx = DIR[(dir & 15) * 2], vy = DIR[(dir & 15) * 2 + 1], ux = -vy, uy = vx, L = sqrt(vx * vx + vy * vy), n = max(2, rnd(w / L / 2)), m = max(2, rnd(h / L)), f = side < 0 ? -1 : 1, t, r;
+    function q(c) { var a = [], i; for (i = 1; i < arguments.length; i += 2) a.push(bx + ux * arguments[i] * f + vx * arguments[i + 1], by + uy * arguments[i] * f + vy * arguments[i + 1]); poly(p, a, c); }
+    function pane(a, b, lit, big) { var x = flo(bx + ux * a / L * f + vx * b / L), y = flo(by + uy * a / L * f + vy * b / L), d = dir & 15; if (d % 8 === 0) box(p, x - 1, y - 2, 3, big ? 5 : 4, lit); else if (d % 4 === 0) box(p, x - 2, y - 1, big ? 5 : 4, 3, lit); else box(p, x - 1, y - 1, 3, 3, lit); }
+    function rows(a0, a1, b0, b1) { var i, j, nx = max(1, flo((a1 - a0 - 1) / 6)), ny = max(1, flo((b1 - b0) / 7)), sx = (a1 - a0) / nx; for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) pane(a0 + sx * (i + 0.5), b0 + (b1 - b0) * (j + 0.5) / ny + 0.5, LAT[seed * 31 + j * 7 + i * 3] < 0.62 ? c.l : c.n); }
+    if (kind === 0) {
+      r = n; q(c.w, -n, 0, n, 0, n, m, -n, m); q(c.s, -n, 0, -n + max(1, rnd(n * 0.45)), 0, -n + max(1, rnd(n * 0.45)), m, -n, m);
+      q(c.e, 0, m + r + 1, n + 1, m, n + 1, m - 1, 0, m + r); q(c.r, 0, m + r, n + 1, m - 1, n - 1, m - 1, 0, m + r - 2); q(c.q, 0, m + r + 1, -n - 1, m, -n - 1, m - 1, -n + 1, m - 1, 0, m + r - 2);
+      q(c.w, 0, m + r - 2, n - 1, m - 1, -n + 1, m - 1); rows(-n * L + 1, n * L - 1, 1, m * L - 1); if (n * L > 9) pane(0, (m + r * 0.36) * L, c.l);
+    } else if (kind === 1) {
+      r = max(2, rnd(9 / L)); t = rnd(n * 0.5); q(c.s, t, m, t + max(1, rnd(3 / L)), m, t + max(1, rnd(3 / L)), m + r + rnd(4 / L), t, m + r + rnd(4 / L));
+      q(c.w, -n, 0, n, 0, n, m, -n, m); q(c.s, -n, 0, -n + max(1, rnd(3 / L)), 0, -n + max(1, rnd(3 / L)), m, -n, m); q(c.r, -n - 1, m, n + 1, m, n + 1 - r, m + r, -n - 1 + r, m + r); q(c.q, -n - 1, m, -n - 1 + r, m + r, -n + r + rnd(4 / L), m + r, -n + rnd(4 / L), m);
+      q(c.e, n + 1, m, n + 1 - r, m + r, n - r, m + r, n, m); rows(-n * L + 2, n * L - 2, 1, m * L - 1); pane(L * n * 0.1, (m + r * 0.4) * L, c.l);
+    } else if (kind === 2) {
+      t = max(1, rnd(n * 0.34)); r = rnd(n * 0.5); q(c.w, -n, 0, n, 0, n, m, -n, m); q(c.r, -n - 1, m, n + 1, m, n - 1, m + r, -n - 1, m + r); q(c.e, n + 1, m, n - 1, m + r, n - 2, m + r, n, m);
+      q(c.s, -n, 0, -n + t * 2, 0, -n + t * 2, m + r * 2, -n, m + r * 2); q(c.w, -n + t, 0, -n + t * 2, 0, -n + t * 2, m + r * 2, -n + t, m + r * 2);
+      q(c.q, -n - 1, m + r * 2, -n + t, m + r * 2 + t * 3, -n + t, m + r * 2); q(c.r, -n + t, m + r * 2 + t * 3, -n + t * 2 + 1, m + r * 2, -n + t, m + r * 2); q(c.e, -n + t, m + r * 2 + t * 3, -n + t * 2 + 1, m + r * 2, -n + t * 2, m + r * 2);
+      pane((-n + t) * L, (m + r) * L, c.l, true); for (t = -n + t * 2 + 3 / L; t < n - 1 / L; t += 6 / L) pane((t + 0.5 / L) * L, m * L * 0.5, c.l, true);
+    } else {
+      q(c.w, -n, 0, n, 0, n, m, -n, m); q(c.s, -n, 0, -n + max(1, rnd(n * 0.6)), 0, -n + max(1, rnd(n * 0.6)), m, -n, m); q(c.e, -n - 1, m, n + 1, m, n + 1, m + 1, -n - 1, m + 1);
+      q(c.q, -n, m + 1, 0, m + 1, 0, m + 1 + n * 2); q(c.r, 0, m + 1, n, m + 1, 0, m + 1 + n * 2); t = m * L - n * L; vx = bx + vx * t / L; vy = by + vy * t / L; r = min(5.5, n * L - 1.5);
+      disc(p, rnd(vx), rnd(vy), r, c.l); box(p, rnd(vx), rnd(vy) - 3, 1, 4, N[0]); box(p, rnd(vx), rnd(vy), 3, 1, N[0]); 
     }
   }
-  // Light a relief. L = { x, y (the light, in the relief's own units), key, fill, amb, col, z, warm: [x, y, r, s], haze: f(X, Y) 0..1, hazeC, luts, glow(X, Y, m, o) }
-  function shade(r, L, L2) {
-    var w = r.w, h = r.h, H = r.H, m = r.m, B = r.B, T, x, y, i, j, s, c, n, q, z, zl, zr, zu, zd, nx, ny, nl, X, Y, dx, dy, d, v, lu, k, wm, hz, o = new Float64Array(3), hw = w >> 1, hh = h >> 1, S, al, nr;
-    // how deep a pixel lies in its surroundings
-    if (!B) { B = r.B = new Float32Array(hw * hh); T = new Float32Array(hw * hh); S = new Float32Array(hw); r.V = new Float32Array(hw * hh); for (y = 0, i = 0; y < hh; y++) for (x = 0; x < hw; x++, i++) { j = m[(y * w + x) * 2]; if (j) { X = x + r.x0; Y = y + r.y0; r.V[i] = nz(X * 0.13, Y * 0.07) - 0.5 - (j === STONE || j === COPPER ? sm(0.56, 0.8, nz(X * 0.8, Y * 0.045)) * 0.6 : 0); } }
-      if (!L.flat) { for (y = 0; y < hh; y++) { s = 0; j = y * hw; for (x = -4; x < hw; x++) { if (x + 3 < hw) { q = H[(y * w + x + 3) * 2]; s += q > OUT ? q : -6; } if (x > 3) { q = H[(y * w + x - 4) * 2]; s -= q > OUT ? q : -6; } if (x >= 0) T[j + x] = s; } }
-        for (y = 0; y < hh; y++) { j = y * hw; for (x = 0; x < hw; x++) { S[x] += (y + 3 < hh ? T[j + 3 * hw + x] : 0) - (y > 3 ? T[j - 4 * hw + x] : 0); if (!y) S[x] += T[x] + T[hw + x] + T[2 * hw + x]; B[j + x] = S[x] / 49; } } } }
-    var cv = sheet(w, h), g = cv.getContext('2d'), id = g.createImageData(w, h), D = id.data, D1 = D, V = r.V, LS = L2 ? [L, L2] : [L], np = LS.length, pp, b, cv2, g2, id2, D2, hz1, hz2, W, em = RGB[P7.ember[3]], em2 = RGB[P7.ember[2]];
-    if (L2) { cv2 = sheet(w, h); g2 = cv2.getContext('2d'); id2 = g2.createImageData(w, h); D2 = id2.data; }
-    for (y = 0, i = 0; y < h; y++) for (Y = y / 2 + r.y0, hz1 = L.haze ? L.haze(0, Y) : 0, hz2 = L2 ? L2.haze(0, Y) : 0, al = L.fade ? 255 * (1 - sm(L.fade[0], L.fade[1], Y)) : 255, x = 0; x < w; x++, i++) {
-      c = m[i]; if (!c) continue; z = H[i]; X = x / 2 + r.x0; L = LS[0]; k = i * 4;
-      if ((c === GLASS || c === FIRE) && L.glow && L.glow(X, Y, c, o, z)) { D[k] = o[0]; D[k + 1] = o[1]; D[k + 2] = o[2]; D[k + 3] = 255; if (D2) { D2[k] = o[0]; D2[k + 1] = o[1]; D2[k + 2] = o[2]; D2[k + 3] = 255; } continue; }
-      zl = x ? H[i - 1] : z; zr = x < w - 1 ? H[i + 1] : z; zu = y ? H[i - w] : z; zd = y < h - 1 ? H[i + w] : z;
-      nx = max(-4, min(4, z - zr)) - max(-4, min(4, z - zl)); ny = max(-4, min(4, z - zd)) - max(-4, min(4, z - zu)); nl = 1 / sqrt(nx * nx + ny * ny + 1.7); nx *= nl; ny *= nl; n = 1.3 * nl; b = (y >> 1) * hw + (x >> 1);
-      for (pp = 0; pp < np; pp++) {
-      L = LS[pp]; hz = pp ? hz2 : hz1; D = pp ? D2 : D1; nr = L.near; W = L.warm; dx = L.x - X; dy = L.y - Y; d = 1 / sqrt(dx * dx + dy * dy + 1); dx *= d; dy *= d;
-      v = L.amb + L.fill * (0.5 - 0.5 * ny) * (0.6 + 0.4 * n) + L.key * max(0, nx * dx + ny * dy + L.z * n) * (L.fall ? cl(1.15 - 1 / (d * L.fall)) : 1);
-      if (!L.flat) v *= max(0.35, min(1.12, 1 + (z - B[b]) * 0.075));
-      v += V[b] * L.vary; if (nr) v += nr[0] * n * cl(1 - 1 / d / nr[1]);
-      lu = L.luts[c] || L.luts[1]; q = cl(v) * (lu.n - 1) + (LAT[(x * 13 + y * 57) & 65535] - 0.5) * 0.7; q = (q < 0 ? 0 : q > lu.n - 1 ? lu.n - 1 : M.round(q)) * 3;
-      o[0] = lu[q] + (L.hazeC[0] - lu[q]) * hz; o[1] = lu[q + 1] + (L.hazeC[1] - lu[q + 1]) * hz; o[2] = lu[q + 2] + (L.hazeC[2] - lu[q + 2]) * hz;
-      for (wm = 0, j = 0; W && j < W.length; j += 4) { dx = W[j] - X; dy = W[j + 1] - Y; d = sqrt(dx * dx + dy * dy) + 0.01; wm = cl(1 - d / W[j + 2]); if (wm > 0) { wm = wm * wm * W[j + 3] * max(0, 0.25 * n + (nx * dx + ny * dy) / d); o[0] += em[0] * wm; o[1] += (em2[1] + em[1]) * 0.5 * wm; o[2] += em2[2] * wm; } }
-      D[k] = o[0]; D[k + 1] = o[1]; D[k + 2] = o[2]; D[k + 3] = al;
-      } D = D1;
-    }
-    g.putImageData(id, 0, 0); if (L2) { g2.putImageData(id2, 0, 0); return [cv, cv2]; } return cv;
-  }
-  function spr(cv, x0, y0, p) { return { cv: cv, x: x0, y: y0, p: p, w: cv.width / 2, h: cv.height / 2 }; }
-  function put(g, s, cx, fy, dx, dy) { g.drawImage(s.cv, half(s.x - cx * s.p + (dx || 0)), fy + s.y + (dy || 0), s.w, s.h); }
 
   // ================================================================ the sea
-  // One picture is SW x SH fine pixels: world x SX0.., from SY0 above the floor down to just under it.
-  var SX0 = -16, SY0 = -172, SW = 424, SH = 348, SP = 0.09, MX = 101, MY = -115;      // MX, MY: the moon behind the water
-  var WATER = null, FOAM = null, NIGHT = null, WN = 26;
+  // One picture is SW x SH: world x SX0.., from SY0 above the floor down to just under it. Six pictures, one for
+  // each step of k. In the last there is no sky left. What lies over them (seen only in a climb) is one more, `high`: sea, crest, and a hole of night.
+  var SX0 = -16, SY0 = -212, SW = 230, SH = 214, SP = 0.09, MX = 104, MY = -119, NS = 6;      // MX, MY: the moon behind the water
   // The wave's edge, from the top of the picture over the crest to the tip, back along the inside and out over the far wall.
-  // Left and below of it is water. EDGE0 at k 0, EDGE1 when it has nearly closed.
-  var EDGE0 = [48, -220, 66, -178, 92, -152, 124, -134, 147, -114, 153, -94, 146, -80, 138, -92, 122, -101, 102, -102, 84, -93, 76, -78, 80, -64, 96, -55, 120, -52, 146, -54, 172, -62, 204, -78, 240, -92];
-  var EDGE1 = [156, -220, 186, -186, 214, -160, 232, -134, 226, -108, 208, -90, 178, -76, 172, -84, 154, -96, 134, -99, 114, -95, 104, -86, 104, -76, 114, -70, 130, -67, 148, -67, 172, -70, 204, -84, 240, -100];
+  // Left and below of it is water. EDGE0 at k 0, EDGE1 past the middle, EDGE2 when it has closed over you and only its eye is open.
+  var EDGE0 = [48, -230, 66, -182, 92, -154, 124, -135, 147, -114, 153, -94, 146, -80, 138, -92, 122, -101, 102, -102, 84, -93, 76, -78, 80, -64, 96, -55, 120, -52, 146, -54, 172, -62, 204, -78, 240, -92];
+  var EDGE1 = [156, -230, 186, -190, 212, -160, 226, -134, 220, -108, 204, -86, 180, -72, 172, -84, 154, -96, 134, -101, 114, -97, 102, -87, 100, -74, 112, -65, 130, -61, 150, -61, 174, -66, 204, -80, 240, -96];
+  var EDGE2 = [270, -230, 264, -190, 252, -154, 240, -112, 214, -70, 184, -56, 156, -54, 157, -68, 147, -82, 131, -90, 113, -91, 99, -84, 92, -72, 97, -60, 112, -53, 134, -50, 164, -52, 204, -58, 240, -64];
   var TIP = 6;                                            // the point of the edge that is the tip
   function spline(q, n) {                                 // Catmull-Rom through the points, n pieces between two
     var o = [], m = q.length / 2, i, j, k, t, a, b, c, d; for (i = 0; i < m - 1; i++) for (j = 0; j < n; j++) { t = j / n; for (k = 0; k < 2; k++) { a = q[max(0, i - 1) * 2 + k]; b = q[i * 2 + k]; c = q[(i + 1) * 2 + k]; d = q[min(m - 1, i + 2) * 2 + k]; o.push(b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))); } } o.push(q[q.length - 2], q[q.length - 1]); return o;
   }
-  // how far every eighth pixel lies from the edge (water > 0), and where along it
-  var GW = (SW >> 3) + 2, GH = (SH >> 3) + 3, DF = null, TF = null;
-  function field(q, n) {
-    var x, y, i, j, X, Y, x0, y0, dx, dy, t, d, b, bt, c, m = q.length / 2; if (!DF) { DF = new Float32Array(GW * GH); TF = new Float32Array(GW * GH); }
-    for (y = 0, j = 0; y < GH; y++) for (x = 0; x < GW; x++, j++) {
-      X = x * 4 + SX0; Y = y * 4 + SY0; b = 1e9; c = false;
-      for (i = 0; i < m - 1; i++) {
-        x0 = q[i * 2]; y0 = q[i * 2 + 1]; dx = q[i * 2 + 2] - x0; dy = q[i * 2 + 3] - y0; t = cl(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy)); d = X - x0 - dx * t; t = (Y - y0 - dy * t); d = d * d + t * t; if (d < b) { b = d; bt = i / n; }
-        if ((y0 > Y) !== (y0 + dy > Y) && X < x0 + (Y - y0) / dy * dx) c = !c;                                    // crossings to the right of the point
-      }
-      if (Y >= y0 + dy) c = !c;                                                                                   // the far side, down from the last point
-      DF[j] = sqrt(b) * (c ? 1 : -1); TF[j] = bt;
+  // tongues: a border between two tones is cut into long points that all lean the way the water runs. s along the edge, d away from it -> 0..1
+  function tongue(s, d, len, lean) { var p = mod((s + d * lean) / len, 1); p = p < 0.72 ? p / 0.72 : (1 - p) / 0.28; return p * sqrt(p); }
+  // the town along the wave: angle round its middle, width, height, kind
+  var ROUND = [0.86, 26, 14, 0, 1.34, 34, 13, 1, 1.8, 24, 16, 0, 2.22, 32, 14, 1, 2.68, 24, 17, 0, 3.12, 28, 15, 2, 3.6, 20, 27, 3, 3.98, 28, 14, 1, 4.32, 22, 16, 0, 4.94, 34, 14, 1, 5.72, 30, 14, 1];
+  var TX = 116, TY = -78, TRX = 108, TRY = 76;             // the street: a ring round the eye of the wave
+  function street(X, Y) { X = (X - TX) / TRX; Y = (Y - TY) / TRY; return sqrt(X * X + Y * Y); }
+  var LIT = null, DIM = null, NIGHTLY = null, FARLY = null;
+  function houses(p, u) {
+    var i, n, t, x, y, a, c, s; for (i = 0, n = 0; i < ROUND.length; i += 4, n++) {
+      t = ROUND[i] + u * 0.05; x = TX + TRX * cos(t); y = min(-3, TY + TRY * sin(t)); a = mod(rnd(M.atan2(-cos(t) / TRX, sin(t) / TRY) / (PI / 8)), 16);
+      x = rnd(x); y = rnd(y); c = at(p, x, y); if (y > SY0 && (!c || c === N[2] || c === N[3])) continue; s = -DIR[a * 2 + 1] * (MX - x) + DIR[a * 2] * (MY - y);
+      house(p, x, y, a, ROUND[i + 1], ROUND[i + 2], ROUND[i + 3], y > -44 ? DIM : LIT, n + 5, s);
     }
   }
-  // The town. A house is stamped whole, turned the way the water holds it: upright below, on its side where the wave climbs,
-  // on its head above. TOWN[0] hangs around the wave, TOWN[1] from the ceiling. Bright = brightness, + 2 where a window is lit.
-  var TOWN = [null, null], CX = 118, CY = -78;
-  function house(b, bx, by, ang, w, h, roof, c, seed) {     // foot in the middle, degrees from upright, units
-    var s = sin(ang), k = cos(ang), top = h + (roof === 2 ? w * 1.9 : roof === 1 ? w * 0.62 : roof === 3 ? w * 0.5 : 0), R0 = max(top, w) + 2, x, y, X, Y, u, v, e, f, q, o, x0 = max(0, flo((bx - R0 - SX0) * 2)), x1 = min(SW - 1, (bx + R0 - SX0) * 2), y0 = max(0, flo((by - R0 - SY0) * 2)), y1 = min(SH - 1, (by + R0 - SY0) * 2);
-    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
-      X = x / 2 + SX0 - bx + 0.25; Y = y / 2 + SY0 - by + 0.25; u = X * k + Y * s; v = X * s - Y * k; if (v < 0 || v > top || abs(u) > w / 2 + 0.6) continue;
-      e = u / (w / 2); f = 0;
-      if (v <= h) { if (abs(e) > 1) continue; q = e < 0.3 ? 0.8 : 0.5; if (v > h - 0.7) q *= 0.6; if (e >= 0.3 && e < 0.38) q = 0.95;
-        o = mod(v, 4.6); X = mod(u + w / 2, 2.8); if (v < h - 2.4 && v > 2 && o > 1.5 && o < 3.6 && X > 0.9 && X < 2.1 && abs(e) < 0.86) { q *= 0.45; if (rnd(flo(v / 4.6) * 31 + flo((u + w / 2) / 2.8), seed) < (c < 0.9 ? 0.16 : 0.34)) f = 2; } }
-      else { o = (v - h) / (top - h); if (roof === 3 ? e * e + o * o > 1 : abs(e) > (roof === 2 ? 0.92 : 1.12) * (1 - o)) continue; q = e < 0.05 * (1 - o) ? 1 : 0.62; if (mod(v, 1.5) < 0.5) q *= 0.88; }
-      b[y * SW + x] = c * q * (0.55 + 0.45 * min(1, v / 14)) + f + 0.01;
-    }
-  }
-  function* town() {
-    var a = TOWN[0] = new Float32Array(SW * SH), b = TOWN[1] = new Float32Array(SW * SH), i, j, t, r, w, h, q, row, x, n = 0, c, U;
-    // three rows, the far ones first; t runs around the wave from its foot on the right, below, up the left and over
-    for (row = 0; row < 2; row++) for (t = 0.34 + row * 0.1; t < 5; t += q) {
-      n++; w = 11 + rnd(n, 1) * 6; h = [23, 9][row] + rnd(n, 2) * [16, 10][row]; q = rnd(n, 3); c = [0.45, 1][row]; r = [94, 91][row] + rnd(n, 5) * 4; U = row ? q < 0.17 : q < 0.1;
-      house(a, CX + r * 1.22 * cos(t), CY + r * sin(t), t - PI / 2 + (rnd(n, 6) - 0.5) * 0.14, U ? 8 : w, U ? 32 + rnd(n, 7) * 8 : h, U ? 2 : q > 0.93 ? 3 : 1, c, n); q = (w + 1 + rnd(n, 4) * [16, 7][row]) / 96; if (n % 14 === 0) yield; }
-    yield;
-    for (row = 0; row < 2; row++) for (x = -20 + row * 5; x < 204; x += q) { n++; w = 12 + rnd(n, 1) * 7; h = [25, 9][row] + rnd(n, 2) * [16, 11][row]; q = rnd(n, 3); c = [0.45, 1][row]; U = row ? q < 0.17 : q < 0.1; house(b, x, -146 - rnd(n, 5) * 3, PI + (rnd(n, 6) - 0.5) * 0.08, U ? 9 : w, U ? 33 + rnd(n, 7) * 8 : h, U ? 2 : q > 0.93 ? 3 : 1, c, n); q = w + 1 + rnd(n, 4) * [18, 8][row]; if (n % 14 === 0) yield; }
-  }
-  // torn lace: bright threads between cells that lie around scattered points. -> 0 on a thread, growing into the holes
-  function lace(x, y) {
-    var i = flo(x), j = flo(y), a = 9, b = 9, u, v, d, p, q, h;
-    for (q = j - 1; q <= j + 1; q++) for (p = i - 1; p <= i + 1; p++) { h = (q * 57 + p * 131) & 65535; u = p + LAT[h] - x; v = q + LAT[(h + 7919) & 65535] - y; d = u * u + v * v; if (d < a) { b = a; a = d; } else if (d < b) b = d; }
-    return sqrt(b) - sqrt(a);
-  }
-  function lampAt(x, y, r) { x = (x - MX) / 1.15; y -= MY; return M.exp(-(x * x + y * y) / (r * r)); }
-  function put3(D, i, l, v) { var q = M.round(cl(v) * (l.n - 1)) * 3; D[i] = l[q]; D[i + 1] = l[q + 1]; D[i + 2] = l[q + 2]; }
-  // a wave with sky left in it. u 0..1: how far it has come over
   function* wave(n, u) {
-    var q = [], i, x, y, X, Y, d, t, r, a, dx, dy, e = u * u * (3 - 2 * u), Cx = 118 + 18 * u, Cy = -78 - 4 * u, cv = sheet(SW, SH), g = cv.getContext('2d'), id = g.createImageData(SW, SH), D = id.data, k, v, m, w, c, f, s, gx, gy, tr, b, wx, wy, h, foamW, l, mr = 11, em = RGB[P7.ember[4]], TC = TOWN[0], ca = cos(u * 0.42), sa = sin(u * 0.42);
-    for (i = 0; i < EDGE0.length; i++) q.push(EDGE0[i] + (EDGE1[i] - EDGE0[i]) * e);
-    field(spline(q, 5), 5); yield;
-    for (y = 0, i = 0; y < SH; y++) { if (y && y % 58 === 0) yield; for (x = 0; x < SW; x++, i += 4) {
-      X = x / 2 + SX0; Y = y / 2 + SY0; dx = (x & 7) / 8; dy = (y & 7) / 8; k = (y >> 3) * GW + (x >> 3);
-      d = (DF[k] * (1 - dx) + DF[k + 1] * dx) * (1 - dy) + (DF[k + GW] * (1 - dx) + DF[k + GW + 1] * dx) * dy; t = TF[(y + 4 >> 3) * GW + (x + 4 >> 3)];
-      wx = nz(X * 0.16, Y * 0.16) - 0.5; wy = nz(X * 0.16 + 40, Y * 0.16 + 9) - 0.5; d += wx * 5; if (d < 16 && d > -14) d += (nz(X * 0.5 + 9, Y * 0.5) - 0.5) * 2.2;
-      m = lampAt(X, Y, 34); D[i + 3] = 255;
-      foamW = t < 12 ? 4.5 + 7 * M.exp(-(t - TIP) * (t - TIP) / 5) : 2.2; foamW *= 1 + 0.25 * u;
-      f = 0; if (d < foamW * 1.7 && d > -foamW * 0.55) {                                                 // lace, thick at the edge, thinner inwards, a few torn pieces outside
-        l = lace((X + wx * 5) * 0.27, (Y + wy * 5) * 0.27); s = d > 0 ? 1 - d / (foamW * 1.7) : 1 + d / (foamW * 0.55); f = l < 0.05 + 0.42 * s * s ? 0.45 + 0.55 * s : 0; if (d > 0 && d < foamW * 0.4) f = max(f, 0.8); }
-      if (d <= 0 && !f) {                                                                                   // the night that is left
-        r = 0.1 + 0.24 * M.exp(-((X - MX) * (X - MX) + (Y - MY) * (Y - MY)) / 3600) + 0.2 * sm(-110, -52, Y) + (nz(X * 0.02 + 3, Y * 0.09) - 0.5) * 0.06; put3(D, i, NIGHT, r); if (rnd(x, y) > 0.9975 && r < 0.5) put3(D, i, NIGHT, 0.75); continue; }
-      dx = (X - Cx) / 1.28; dy = Y - Cy; r = sqrt(dx * dx + dy * dy); a = M.atan2(dy, dx);
-      // light that comes through: the thinner the water the more
-      tr = M.exp(-max(0, d) / 26); b = nz(a * 5.5 + wx * 0.7, r * 0.17) * 0.6 + nz(a * 9 + 7, r * 0.5) * 0.4;                    // long threads along the way the water climbs
-      v = 0.07 + 0.05 * sm(0, -120, Y) + tr * (0.12 + 0.4 * m) + 0.1 * m; v *= 0.74 + 0.52 * b; l = 1 - abs(2 * nz(a * 1.7 + 30 + wx * 0.5, r * 0.3 + wx) - 1); if (l > 0.9) v += (0.05 + 0.16 * m) * tr + 0.02;
-      // the town, deep inside
-      dx = X - CX; dy = Y - CY; h = CX + dx * ca + dy * sa * 1.22 + wx * 2.2 + sin(Y * 0.5) * 0.5; k = CY - dx * sa / 1.22 + dy * ca + wy * 2.2; k = flo((k - SY0) * 2); h = flo((h - SX0) * 2); c = k >= 0 && k < SH && h >= 0 && h < SW ? TC[k * SW + h] : 0; w = c >= 2; if (w) c -= 2;
-      s = (0.42 + 0.58 * sm(-30, -70, Y)) * sm(3, 16, d); if (c > 0) v += (0.13 + 0.38 * c + 0.12 * m - v) * 0.88 * s; else v *= 1 - 0.32 * s * sm(40, 70, sqrt(dx * dx / 1.5 + dy * dy));
-      put3(D, i, WATER, v);
-      if (w && s > 0.1) { s *= 0.62 + 0.34 * sm(-40, -70, Y); D[i] += (em[0] - D[i]) * s; D[i + 1] += (em[1] - D[i + 1]) * s; D[i + 2] += (em[2] - D[i + 2]) * s * 0.7; }
-      s = X - MX - wx * 2; k = Y - MY - wy * 2.5; s = sqrt(s * s + k * k); if (s < mr && d > 0) put3(D, i, WATER, (0.68 + 0.2 * sm(mr, mr - 5, s) - 0.1 * nz(X * 0.2, Y * 0.3)) * (1 - 0.14 * u));      // the moon itself, through the lip
-      if (f) put3(D, i, FOAM, f * (0.44 + 0.55 * m) + 0.1 * (d < 1.5 ? 1 : 0));
-    } }
-    small(D, n); g.putImageData(id, 0, 0); A.sea[n] = cv;
+    var q = [], i, y, e = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, E0 = u < 0.6 ? EDGE0 : EDGE1, E1 = u < 0.6 ? EDGE1 : EDGE2, p = pic(SX0, SY0, SW, SH), len = [0], c = [], k, a;
+    e = e * e * (3 - 2 * e); for (i = 0; i < E0.length; i++) q.push(E0[i] + (E1[i] - E0[i]) * e);
+    q = spline(q, 5); for (i = 2; i < q.length; i += 2) len.push(len[len.length - 1] + M.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1]));
+    for (y = 0; y < SH; y += 24) { water(p, q, len, u, y, min(SH, y + 24)); yield; }
+    moon(p); houses(p, u); yield;
+    // the claws of the crest. They are few, and each is as long as a house
+    for (i = 0; i < CLAWS.length; i += 5) { k = rnd(CLAWS[i] * 5) * 2; a = M.atan2(q[k + 3] - q[k + 1], q[k + 2] - q[k]); claw(c, q[k], q[k + 1], a + CLAWS[i + 1], CLAWS[i + 2], CLAWS[i + 3], CLAWS[i + 4]); }
+    inkClaws(p, c, 0, S[5], T[4]); k = TIP * 10; if (u < 0.5) for (i = 0; i < FLUNG.length; i += 3) if ((a = at(p, rnd(q[k] + FLUNG[i]), rnd(q[k + 1] + FLUNG[i + 1]) + 3)) === N[2] || a === N[3]) box(p, rnd(q[k] + FLUNG[i]), rnd(q[k + 1] + FLUNG[i + 1]), FLUNG[i + 2], FLUNG[i + 2] + 1, S[5]);
+    A.sea[n] = bake(p);
   }
-  // things that give the size: a lighthouse at the foot of the wall, birds that hang in the air
-  function small(D, n) {
-    function dot(X, Y, c, k) { var i = (flo((Y - SY0) * 2) * SW + flo((X - SX0) * 2)) * 4; c = RGB[c]; k = k || 1; D[i] += (c[0] - D[i]) * k; D[i + 1] += (c[1] - D[i + 1]) * k; D[i + 2] += (c[2] - D[i + 2]) * k; }
-    var i, x, y, w, X, Y, s, B = [88, -86, 1, 94, -89, 1, 99, -85, 0, 91, -80, 0, 104, -88, 1, 150, -72, 0, 155, -75, 1, 40, -62, 0, 36, -58, 1];
-    for (i = 0; i < B.length; i += 3) { X = B[i] + n * 1.5; Y = B[i + 1] + (n > 4 ? 26 : 0); s = B[i + 2]; w = s ? 3 : 2; for (x = -w; x <= w; x++) dot(X + x / 2, Y - (abs(x) === w ? 0 : x ? 0.5 : 0), P7.steel[4], abs(x) === w ? 0.5 : 0.9); }
-    X = 166; for (y = 0; y < 22; y++) { w = y > 18 ? 1 : 1.5 + (18 - y) * 0.06; for (x = -w; x <= w; x += 0.5) dot(X + x / 2, -6 - y / 2, y === 17 || y === 18 ? P7.ember[4] : y % 7 < 3 ? P7.steel[3] : P7.steel[2], x > 0 && y < 17 ? 0.5 : 0.9); }
-    for (x = -14; x <= 14; x++) for (y = 0; y < 5 - abs(x) * 0.3 + LAT[x + 60] * 2; y++) dot(X + x / 2, -3 - y / 2, P7.night[0]);
-    for (x = 0; x < 60; x++) for (y = -x / 9 | 0; y <= x / 9; y++) dot(X - 1.5 - x / 2, -14.5 + y / 2, P7.gold[4], 0.3 * (1 - x / 60));
-  }
-  function* ceiling(n, gap) {
-    var x, y, i, X, Y, cv = sheet(SW, SH), g = cv.getContext('2d'), id = g.createImageData(SW, SH), D = id.data, w, u, v, m, r, a, b, c, l, h, k, s, wx, HZ = -52, em = RGB[P7.ember[4]], lip, back, f, q;
-    for (y = 0, i = 0; y < SH; y++) { if (y && y % 70 === 0) yield; for (x = 0; x < SW; x++, i += 4) {
-      X = x / 2 + SX0; Y = y / 2 + SY0; D[i + 3] = 255; wx = nz(X * 0.12, Y * 0.12) - 0.5;
-      lip = -72 + (X - 90) * (X - 90) * 0.0011 - gap * 0.5 + wx * 5; back = lip + gap * sm(20, 150, X) * 1.2;
-      m = M.exp(-((X - MX) * (X - MX) / 900 + (Y + 104) * (Y + 104) / 1100));
-      if (gap && Y > lip && Y < back) { put3(D, i, NIGHT, 0.24 + 0.24 * sm(lip, back, Y) + 0.16 * M.exp(-(X - MX) * (X - MX) / 4000)); f = min(Y - lip, back - Y); s = lace(X * 0.27, Y * 0.27); if (f < 1 || f < 7 && s < 0.5 - f * 0.07) put3(D, i, FOAM, (Y - lip < back - Y ? 0.62 : 0.5) + 0.25 * M.exp(-(X - MX) * (X - MX) / 1800)); continue; }
-      if (Y < lip) {                                                                                         // the underside of the sea, seen flat from below: near at the top, far at the bottom
-        w = 46 / (HZ - Y); u = (X - 96) * w; v = 46 * w; q = nz(u * 0.13 + 50, v * 0.2) - 0.5;
-        a = 1 - abs(2 * nz(u * 0.11 + q * 1.5 + 9, v * 0.34) - 1); b = 1 - abs(2 * nz(u * 0.24 + 20 + q * 2, v * 0.7 + 5) - 1);
-        s = 0.12 + 0.36 * m + 0.05 * sm(-70, -130, Y); r = s * (0.5 + 0.55 * a * a + 0.35 * b * b) + (a > 0.9 ? 0.1 + 0.2 * m : 0);
-        // the town hangs from above with its roofs down
-        k = flo((Y + q * 5 + sin(Y * 0.7) * 0.5 - SY0) * 2); h = flo((X + q * 7 - SX0) * 2); c = k >= 0 && k < SH && h >= 0 && h < SW ? TOWN[1][k * SW + h] : 0; f = c >= 2; if (f) c -= 2;
-        if (c > 0) r += (0.13 + 0.4 * c + 0.16 * m - r) * 0.86; else r *= 0.62 + 0.38 * sm(-122, -100, Y); put3(D, i, WATER, r); if (f) { s = 0.9; D[i] += (em[0] - D[i]) * s; D[i + 1] += (em[1] - D[i + 1]) * s; D[i + 2] += (em[2] - D[i + 2]) * s * 0.7; }
-      } else {                                                                                                // the wall behind you: calm
-        r = 0.055 + 0.16 * M.exp(-(Y - max(lip, back)) / 9) * (0.5 + 0.5 * nz(X * 0.07, 3)) + 0.05 * nz(X * 0.09 + wx, Y * 0.02); put3(D, i, WATER, r);
+  // where on the edge, which way from it, how long, how wide, how it bends
+  var CLAWS = [4.45, -0.3, 27, 5, 0.95, 5.6, 0.1, 15, 4, 0.9];
+  var FLUNG = [18, 9, 2, 14, 17, 1, 25, 15, 1, 9, 24, 2, 21, 27, 1];                          // drops thrown ahead of the tip
+  function water(p, q, len, u, ya, yb) {
+    var m = q.length / 2, i, j, x, y, X, Y, x0, y0, dx, dy, t, d, b, s, c, bt, w, v, o;
+    for (y = ya; y < yb; y++) for (x = 0, o = y * SW; x < SW; x++, o++) {
+      X = x + SX0 + 0.5; Y = y + SY0 + 0.5; b = 1e9; c = false;
+      for (i = 0; i < m - 1; i++) { x0 = q[i * 2]; y0 = q[i * 2 + 1]; dx = q[i * 2 + 2] - x0; dy = q[i * 2 + 3] - y0; t = cl(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy)); d = X - x0 - dx * t; w = Y - y0 - dy * t; d = d * d + w * w; if (d < b) { b = d; s = len[i] + t * (len[i + 1] - len[i]); bt = (i + t) / 5; } if ((y0 > Y) !== (y0 + dy > Y) && X < x0 + (Y - y0) / dy * dx) c = !c; }
+      if (Y >= y0 + dy) c = !c; d = sqrt(b);
+      if (!c) { if (u === 1) v = d < 5 + 7 * tongue(s, d, 58, 0.9) ? T[1] : T[0]; else v = Y > -76 + 5 * sin(X * 0.05) ? N[3] : N[2]; }      // at the end there is no night in the eye: only more sea
+      else {
+        w = bt < 5.8 ? 2 + 4 * tongue(s, 0, 47, 0) * sm(1.6, 4, bt) : bt < 7.5 ? 2.4 : 1.4 + 1.8 * tongue(s, 0, 64, 0); v = tongue(s, d, 46, bt < TIP ? 1.1 : -1.1);
+        if (d < w) v = S[5]; else if (d < w + 1.5) v = T[4];
+        else if (d < 7 + 11 * v) v = T[3];
+        else if (d < 16 + 20 * v) v = T[2];
+        else if (d < 40 + 26 * tongue(s + 20, d, 74, -0.8)) v = T[1]; else v = T[0];
+        w = street(X, Y); if (d > 12 && w > 1) v = w < 1.018 ? T[1] : w < 1.17 ? N[0] : T[0];
       }
-    } }
-    small(D, n); g.putImageData(id, 0, 0); A.sea[n] = cv;
+      p.d[o] = v;
+    }
+  }
+  // the moon: a disc, two flat patches, and the water before it cut into three slices
+  function moon(p, dry) {
+    var x, y, d, c, X; for (y = -13; y < 13; y++) for (x = -16; x < 16; x++) { X = x + 0.5 + (dry ? 0 : y > 4 ? 1 : y < -6 ? -1 : 0); d = M.hypot(X, y + 0.5); if (d > 12) continue; c = S[5]; if (M.hypot(X + 4, (y + 4) * 1.2) < 4.6 || M.hypot((X - 3) * 0.8, y - 4) < 4.2) c = S[4]; dot(p, MX + x, MY + y, c); }
+  }
+  // a few stars, each put where the picture is empty
+  var STARS = [158, -150, 174, -132, 166, -112, 186, -120, 142, -160, 112, -88, 126, -80, 104, -72, 160, -84, 178, -92, 96, -80, 138, -66];
+  function stars(p, q, on) { for (var i = 0; i < q.length; i += 2) if (at(p, q[i], q[i + 1]) === on) dot(p, q[i], q[i + 1], i % 6 ? S[3] : S[5]); }
+
+  // Over the wall: a second lip of sea, a last street of the town the right way up in it, the crest, and night. Rows HY0 .. -164.
+  // Its lowest rows belong to the place itself (a tall telephone sees them all the time).
+  var HY0 = -352, HH = 188;
+  function* high() {
+    var p = pic(SX0, HY0, SW, HH), q = [], x, y, X, Y, d, v, lip, top, H = [14, 34, 18, 1, 50, 24, 20, 0, 88, 34, 18, 2, 126, 30, 20, 1, 164, 24, 26, 3, 196, 30, 18, 0], i, C;
+    var LIP = [-16, 34, 118, 172, 230], DIP = [20, 13, 22, 15];                                     // four bights, no two alike
+    function lipAt(X) { var i = 0, u; while (i < 3 && X >= LIP[i + 1]) i++; u = (X - LIP[i]) / (LIP[i + 1] - LIP[i]) * 2 - 1; return -186 - DIP[i] * (1 - u * u); }
+    function topAt(X) { return -262 - 14 * sin(X * 0.034 - 0.5); }
+    for (y = 0; y < HH; y++) for (x = 0; x < SW; x++) {
+      X = x + SX0 + 0.5; Y = y + HY0 + 0.5; lip = lipAt(X); top = topAt(X); d = lip - Y; if (d < 0) continue;
+      if (Y < top) { dot(p, X, Y, Y > top - 26 - 5 * sin(X * 0.05) ? N[3] : N[2]); continue; }
+      v = d < 2.2 ? S[5] : d < 3.6 ? T[4] : d < 5 + 9 * tongue(X, d, 40, 1) ? T[2] : 0; if (!v) { d = Y - top; v = d < 2 + 3.5 * tongue(X, 0, 61, 0) ? S[5] : d < 6 ? T[4] : d < 8 + 9 * tongue(X, d, 46, 1.1) ? T[3] : d < 16 + 16 * tongue(X, d, 46, 1.1) ? T[2] : T[1]; if (v === T[1] && Y > -226 + 4 * sin(X * 0.06)) v = T[0]; }
+      dot(p, X, Y, v);
+    }
+    yield; for (i = 0; i < H.length; i += 4) house(p, H[i], rnd(lipAt(H[i])) - 14, 0, H[i + 1], H[i + 2], H[i + 3], LIT, i + 40, i < 8 ? 1 : -1); yield;
+    C = [70, 1, 88, 1.5, 98, 0.8]; for (i = 0; i < C.length; i += 2) claw(q, C[i], topAt(C[i]) + 1, -0.5, 16 * C[i + 1], 3.6 * C[i + 1], 1.2); inkClaws(p, q, 0, S[5], T[4]);
+    stars(p, [20, -300, 44, -330, 70, -280, 98, -316, 120, -286, 150, -324, 172, -296, 4, -334, 132, -340, 186, -334, 84, -344, 58, -306], N[2]); A.high = bake(p);
+  }
+  // The block of water at the end of the roof, its cut face at x 0. It repeats after 400 units.
+  var BX0 = -14, BW = 128, BH = 400, DW = 96;
+  function* block() {
+    var p = pic(BX0, 0, BW, BH), x, y, d, v, i, q = [], H = [30, 32, 16, 1, 72, 24, 20, 0, 118, 32, 16, 2, 160, 30, 18, 1, 204, 24, 22, 0, 244, 26, 22, 3, 288, 34, 16, 1, 330, 24, 18, 0, 370, 32, 16, 1];
+    for (y = 0; y < BH; y++) for (x = 0; x < BW - 14 - 14 * tongue(y, 0, 100, 0); x++) { d = tongue(y, x, 80, 0.9); v = x < 2 ? S[5] : x < 4 ? T[4] : x < 7 + 4 * d ? T[3] : x < 13 + 10 * d ? T[2] : x < 47 ? T[1] : T[0]; dot(p, x, y, v); }
+    yield;                                                                                                        // three long glints, as on a pane
+    for (i = 0; i < 4; i++) { y = 20 + i * 100; poly(p, [12, y + 50, 47, y + 15, 47, y + 25, 12, y + 60], T[2]); poly(p, [12, y + 64, 47, y + 29, 47, y + 32, 12, y + 67], T[2]); }
+    for (i = 0; i < H.length; i += 4) house(p, 47, H[i], 12, H[i + 1], H[i + 2], H[i + 3], LIT, i + 9, 1); yield;
+    for (i = 0; i < 5; i++) claw(q, 1, 26 + i * 80, -PI / 2 - 0.5, 9, 2.4, -1.4); inkClaws(p, q, 0, S[5], T[4]); A.block = bake(p); yield;
+    // the water behind it, as often as it is wanted: a street that is farther off, its lamps dim
+    p = pic(0, 0, DW, BH); H = [44, 30, 16, 1, 112, 24, 20, 0, 206, 26, 20, 3, 296, 32, 15, 1, 352, 22, 18, 0]; for (y = 0; y < BH; y++) for (x = 0; x < DW; x++) dot(p, x, y, x > 30 + 20 * tongue(y, x, 100, 0.8) && x < 76 ? T[1] : T[0]);
+    for (i = 0; i < H.length; i += 4) house(p, 76, H[i], 12, H[i + 1], H[i + 2], H[i + 3], FARLY, i + 21, 1); A.deep = bake(p);
+    // where it stands on the slates: a heap of foam, and its light on the wet roof. Rows -8 .. 34
+    p = pic(-16, -8, 132, 42); q = [-9, 4, 2, 1, 1, 6, 10, 3, 4, 30, 5, 3, 37, 3, 5, 45, 5, 3, 74, 4, 4, 81, 5, 3, 104, 4, 5];
+    poly(p, [2, -8, 116, -8, 116, 6, 2, 6], T[1]); box(p, 0, 6, 116, 1, S[5]); box(p, 2, 7, 114, 1, T[4]); for (i = 0; i < q.length; i += 3) disc(p, q[i], q[i + 1] + 1.6, q[i + 2], T[4]); for (i = 0; i < q.length; i += 3) disc(p, q[i], q[i + 1], q[i + 2], S[5]);
+    box(p, 4, 14, 60, 2, T[3]); box(p, 16, 19, 74, 2, T[2]); box(p, 24, 26, 44, 3, T[2]); A.foot = bake(p);
   }
 
-  // ================================================================ the roof underfoot
-  function slates(x0, x1) {
-    var y1 = 34, r = rel(1, x0, x1, -1, y1), y, x, i = 0, X, Y, s, u, v, k, row, f, id, off, z, e, d, tone = new Float32Array(r.w * r.h), wet = new Float32Array(r.w * r.h), LD = 45, lead, ww, lx;
-    for (y = 0; y < r.h; y++) for (x = 0; x < r.w; x++, i++) {
-      X = x / 2 + x0 + 0.25; Y = y / 2 - 1 + 0.25; s = 1 + max(0, Y) / DEPTH; u = (X - 90) / s; v = DEPTH / s; if (Y < 0) { r.H[i] = 1.5; r.m[i] = LEAD; tone[i] = 0.06; wet[i] = 0.7; continue; }
-      
-      k = (DEPTH - v) / 3.05; row = flo(k); f = k - row; ww = 7.6; off = row * 3.8 + LAT[row * 17 + 5] * 2.4; id = flo((u + off) / ww); e = (u + off) / ww - id; off = LAT[(id & 255) | (row & 255) << 8];
-      lx = mod(u + 22, LD) - LD / 2; lead = abs(lx) < 1.25;
-      if (lead) { r.H[i] = 3 + sqrt(1.6 - lx * lx) * 1.7; r.m[i] = LEAD; tone[i] = -0.02 + (mod(v, 7) < 0.35 ? -0.12 : 0); wet[i] = 0.55; continue; }
-      z = f * 1.7 * s + (off - 0.5) * 1.1 + (e - 0.5) * (LAT[(id * 3 & 255) | (row * 5 & 255) << 8] - 0.5) * 2;       // each slate lies over the one behind it and tilts a little
-      if (off > 0.955) { r.H[i] = -1.5 + (abs(mod(u, 3) - 1.5) < 0.4 ? 1 : 0); r.m[i] = WOOD; tone[i] = -0.06; continue; }
-      if (e < 0.055 / s || e > 1 - 0.03) { z -= 2; } if (off > 0.8 && f > 0.72 && e < 0.4) z -= 1.7;                                           // joints, chipped corners
-      r.H[i] = z; r.m[i] = SLATE; tone[i] = (off - 0.5) * 0.17; wet[i] = 0.5 + 0.5 * off + (abs(lx) < 4 ? 0.2 : 0);
-    }
-    r.tone = tone; r.wet = wet; weather(r, 0.5, 0); return r;
+  // ================================================================ it comes down: seven drawings, in flat colours like cut paper
+  var FW = 230, FY0 = -176, FH = 214, HITX = 96;           // HITX: where it strikes
+  // falling water above a lip that hangs in bights from claw to claw (D: where, how long, how wide): a white border, and long tongues of the three tones above it
+  function curtain(p, D, mid, base, bow, turn) {
+    var x, y, X, Y, d, v, i, u, l, q = []; function low(X) { return base - bow * (X - mid) * (X - mid); }
+    for (i = 0; i < D.length; i += 3) { claw(q, D[i], low(D[i]) - 5, PI / 2 + (mid - D[i]) * 0.006, D[i + 1], D[i + 2], D[i] < mid ? turn : -turn); u = D[i] < mid ? 1 : -1; claw(q, D[i] - u * 9, low(D[i]) - 12, PI / 2 + (mid - D[i]) * 0.006, D[i + 1] * 0.62, D[i + 2] * 0.6, u * turn); } inkClaws(p, q, 0, S[5], T[4]);
+    for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; for (i = 0; i < D.length - 6 && X >= D[i + 3]; i += 3); u = (X - D[i]) / (D[i + 3] - D[i]) * 2 - 1; l = low(X) - 15 * max(0, 1 - u * u); for (y = 0; y < FH; y++) { Y = y + FY0 + 0.5; d = l - Y; if (d < 0) break; v = d < 3 ? S[5] : d < 5 ? T[4] : d < 8 + 26 * tongue(X, d, 38, 0.14) ? T[3] : d < 24 + 60 * tongue(X + 17, d, 53, -0.1) ? T[2] : T[1]; dot(p, X, Y, v); } }
   }
-  function floorSheet(r, cv) {
-    // the relief gives the slates their edges, the sky lies on them as long soft streaks
-    var g = cv.getContext('2d'), id = g.getImageData(0, 0, r.w, r.h), D = id.data, x, y, i, X, Y, s, u, v, w, e, c = mixc(P7.steel[2], P7.teal[3], 0.5), c2 = mixc(P7.steel[3], P7.teal[4], 0.5), n, ex, dim, cf = sheet(r.w, r.h), gf = cf.getContext('2d'), idf = gf.createImageData(r.w, r.h), F = idf.data, cb = RGB[P7.teal[4]];
-    for (y = 0, i = 0; y < r.h; y++) for (x = 0; x < r.w; x++, i++) {
-      if (!r.m[i]) continue; X = x / 2 + r.x0; Y = y / 2 + r.y0; s = 1 + max(0, Y) / DEPTH; u = (X - 90) / s; ex = abs(X - 90 - 20 * s);
-      n = nz(X * 0.13, Y * 0.12 + 7) * 0.65 + nz(X * 0.42, Y * 0.2) * 0.35; w = r.wet[i] * sm(0.4, 0.74, n);
-      e = w * (0.5 * sm(30, 0, Y) + 0.16) + w * 0.35 * M.exp(-ex / 26); dim = 1 + r.tone[i] * 2.4 - 0.4 * sm(12, 36, Y);
-      n = i * 4; F[n] = cb[0] * 0.85; F[n + 1] = cb[1] * 0.92; F[n + 2] = cb[2]; F[n + 3] = 255 * cl(w * 0.55 + max(0, D[n + 2] - 70) * 0.004); D[n] = D[n] * dim * (1 - e) + c[0] * e; D[n + 1] = D[n + 1] * dim * (1 - e) + c[1] * e; D[n + 2] = D[n + 2] * dim * (1 - e) + c[2] * e;
-      if (e > 0.5) { v = (e - 0.5) * 0.8; D[n] += (c2[0] - D[n]) * v; D[n + 1] += (c2[1] - D[n + 1]) * v; D[n + 2] += (c2[2] - D[n + 2]) * v; }
-    }
-    g.putImageData(id, 0, 0); gf.putImageData(idf, 0, 0); A.floor.push(spr(cv, r.x0, r.y0, 1)); A.floorF.push(spr(cf, r.x0, r.y0, 1));
+  function* falling() {
+    var p, q, i, x, y, X, Y, a, r, v, f = A.fall = [], L, D;
+    function sheet() { q = []; p = pic(SX0, FY0, FW, FH); }
+    function end() { f.push(bake(p)); }
+    // 0: the crest arrives over your head
+    sheet(); curtain(p, [-30, 26, 5, 6, 30, 7, 50, 34, 8, 104, 40, 9, 142, 28, 7, 176, 36, 7, 214, 24, 5], 80, -96, 0.0034, 1.7); end(); yield;
+    // 1: the whole weight, claws to the ground
+    sheet(); curtain(p, [-40, 40, 8, 14, 52, 11, 78, 40, 9, 126, 58, 13, 172, 44, 10, 226, 40, 8], 92, -34, 0.0042, 1.6); end(); yield;
+    // 2: it strikes. Spikes of white out of one point, no two alike
+    sheet(); D = [150, 60, 118, 170, 84, 190, 96, 140, 176, 70, 128]; for (y = 0; y < FH; y++) for (x = 0; x < FW; x++) {
+      X = x + SX0 + 0.5 - HITX; Y = y + FY0 + 0.5 - 2; r = sqrt(X * X + Y * Y * (Y > 0 ? 9 : 1)); a = mod(M.atan2(Y, X) + PI, PI * 2) / PI * 9; i = flo(a); a = abs(a - i - 0.5) * 2; v = D[i % 11]; v = 30 + (v - 30) * (1 - a) * (1 - a); dot(p, X + HITX, Y + 2, r < v ? S[5] : r < v * 1.22 + 5 ? T[4] : r < v * 1.7 + 20 ? T[3] : i & 1 ? T[2] : T[1]);
+    } yield;
+    D = [0.3, 74, 0.72, 96, 1.2, 110, 1.9, 112, 2.4, 92, 2.86, 70]; for (i = 0; i < D.length; i += 2) claw(q, HITX + cos(-D[i]) * 30, sin(-D[i]) * 30, -D[i], D[i + 1], 10, D[i] < 1.57 ? 1.2 : -1.2); inkClaws(p, q, 0, S[5], T[4]); disc(p, HITX, 2, 46, S[5], 40); end(); yield;
+    // 3: white, and what is left of the water in it: seven splinters that all point at you
+    sheet(); p.d.fill(S[5]); D = [-2.9, 0.07, 74, -2.45, 0.05, 96, -2, 0.09, 82, -1.5, 0.045, 104, -1.12, 0.08, 78, -0.7, 0.05, 98, -0.22, 0.08, 80]; for (i = 0; i < D.length; i += 3) { a = D[i]; r = D[i + 1]; poly(p, [HITX + cos(a) * D[i + 2], sin(a) * D[i + 2], HITX + cos(a - r) * 330, sin(a - r) * 330, HITX + cos(a + r) * 330, sin(a + r) * 330], T[4]); poly(p, [HITX + cos(a) * (D[i + 2] + 40), sin(a) * (D[i + 2] + 40), HITX + cos(a) * 330, sin(a) * 330, HITX + cos(a + r) * 330, sin(a + r) * 330], T[3]); } end(); yield;
+    // 4: the white tears open; what went down comes up again
+    sheet(); D = [8, 60, 11, -0.5, 34, 104, 14, -0.3, 64, 82, 12, -0.16, 98, 146, 16, 0.05, 130, 92, 13, 0.2, 160, 116, 14, 0.34, 188, 62, 11, 0.5]; for (i = 0; i < D.length; i += 4) claw(q, D[i], 6, -PI / 2 + D[i + 3] * 0.5, D[i + 1], D[i + 2], D[i + 3] < 0 ? -1.7 : 1.7); inkClaws(p, q, T[2], S[5], T[4]);
+    for (y = -18; y < 38; y++) for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; if (y > -10 - 6 * abs(sin(X * 0.07))) dot(p, X, y, y > 6 + 5 * tongue(X, y, 50, 2) ? T[4] : S[5]); } end(); yield;
+    // 5: it runs off the roof; the last of it is still in the air
+    sheet(); for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; a = abs(X - HITX) / 100; L = -4 - 11 * a * a - 3 * abs(sin(X * 0.09)); for (y = flo(L); y < 0; y++) dot(p, X, y, y < L + 2 ? S[5] : T[4]); }
+    pools(p, [[2, 0, 120, S[5]], [8, -20, 76, T[4]], [13, 26, 100, T[3]], [19, -34, 90, T[4]], [26, 14, 130, T[3]], [33, -10, 100, T[2]]]);
+    D = [10, -34, 3, 28, -78, 2, 42, -24, 2, 56, -112, 3, 74, -52, 2, 88, -140, 2, 104, -88, 4, 118, -30, 2, 132, -122, 2, 146, -62, 3, 164, -96, 2, 182, -40, 3]; for (i = 0; i < D.length; i += 3) drip(p, D[i], D[i + 1], D[i + 2]); end();
+    // 6: thin water on an empty roof
+    sheet(); pools(p, [[5, 20, 52, T[3]], [12, -50, 44, T[2]], [19, 54, 60, T[3]], [28, -20, 70, T[2]]]); end(); yield;
+    // Three more that come between. 7, just before 2: all of it stands on one point, and the first white runs out flat to both sides
+    sheet(); p.d.fill(T[1]); D = [-16, 34, T[2], 30, 60, T[3], 66, 78, T[2], 86, 108, T[4], 116, 132, T[2], 138, 170, T[3], 184, 214, T[2]]; for (i = 0; i < D.length; i += 3) poly(p, [D[i], FY0, D[i + 1], FY0, HITX + (D[i + 1] - HITX) * 0.12, 6, HITX + (D[i] - HITX) * 0.12, 6], D[i + 2]);
+    box(p, SX0, 6, FW, 32, T[0]); D = [-14, 0, 24, -7, 34, -20, 58, -14, 70, -44, 84, -26, 97, -62, 108, -28, 124, -40, 134, -15, 160, -22, 170, -7, 206, 0, 160, 12, 96, 18, 34, 12]; q = D.slice(); for (i = 1; i < q.length; i += 2) q[i] = q[i] < 0 ? q[i] - 6 : q[i] + 4; poly(p, q, T[4]); poly(p, D, S[5]); q = []; end(); yield;
+    // 8, after 3: the white is a sheet that breaks, and through the cracks there is night, and the two of you
+    sheet(); p.d.fill(S[5]); D = [[-16, -176, 44, -176, 66, -92, 82, -40, 40, -74, -16, -112], [64, -176, 128, -176, 112, -100, 100, -52, 84, -104], [150, -176, 214, -176, 214, -120, 158, -66, 118, -36, 136, -96], [214, -92, 214, -34, 160, -20, 122, -16, 168, -52], [-16, -84, 34, -46, 74, -20, 24, -22, -16, -36]];
+    for (i = 0; i < D.length; i++) { q = D[i]; poly(p, q, T[4]); L = []; X = Y = 0; for (x = 0; x < q.length; x += 2) { X += q[x] / (q.length / 2); Y += q[x + 1] / (q.length / 2); } for (x = 0; x < q.length; x += 2) L.push(q[x] <= SX0 || q[x] >= SX0 + FW ? q[x] : q[x] + (X - q[x]) * 0.16, q[x + 1] <= FY0 ? q[x + 1] : q[x + 1] + (Y - q[x + 1]) * 0.16); poly(p, L, 0); } q = []; end(); yield;
+    // 9, before 4: it comes back up as one low wall with a torn top
+    sheet(); D = [-10, 54, 11, 10, 76, 12, 32, 50, 10, 56, 96, 14, 80, 66, 12, 98, 128, 17, 120, 74, 13, 142, 104, 14, 166, 58, 11, 188, 84, 13, 210, 50, 10]; for (i = 0; i < D.length; i += 3) claw(q, D[i], 4, -PI / 2 + (D[i] - HITX) * 0.0022, D[i + 1], D[i + 2], D[i] < HITX ? -0.35 : 0.35); inkClaws(p, q, 0, S[5], T[4]);
+    for (y = -34; y < 38; y++) for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; if (y > -22 - 8 * abs(sin(X * 0.09))) dot(p, X, y, y > 10 + 5 * tongue(X, y, 50, 2) ? T[4] : S[5]); } end();
+  }
+  function pools(p, q) { var i, s, x; for (i = 0; i < q.length; i++) { s = q[i]; x = HITX + s[1]; box(p, x - s[2] / 2 + 6, s[0], s[2] - 12, 1, s[3]); box(p, x - s[2] / 2, s[0] + 1, s[2], 2, s[3]); box(p, x - s[2] / 2 + 14, s[0] + 3, s[2] - 24, 1, s[3]); } }
+  function drip(p, x, y, r) { box(p, x, y - 4, 1, 8, S[5]); box(p, x - 1, y - 1, 3, r + 1, S[5]); if (r > 2) box(p, x, y, 1, 2, T[4]); }
+  // What the sea was standing in front of. Nothing: a night, a moon with no water before it, and the town, dry, far below, its lamps lit.
+  function* bare() {
+    var p = pic(SX0, SY0, SW, SH), i, H = [-4, 26, 14, 0, 26, 32, 10, 1, 58, 22, 16, 0, 86, 26, 12, 2, 118, 34, 11, 1, 146, 20, 22, 3, 172, 30, 11, 1, 198, 22, 14, 0, 222, 28, 11, 1];
+    box(p, SX0, SY0, SW, SH, N[2]); for (i = 0; i < SW; i++) box(p, SX0 + i, rnd(-52 - 7 * sin((i + 6) * 0.03)), 1, 60, N[3]); yield; moon(p, true);
+    for (i = 0; i < H.length; i += 4) house(p, H[i], 0, 0, H[i + 1], H[i + 2], H[i + 3], NIGHTLY, i + 3, 1);
+    stars(p, [10, -150, 34, -120, 24, -92, 58, -158, 62, -104, 76, -134, 132, -92, 140, -148, 158, -120, 176, -96, 182, -152, 46, -72, 92, -84, 190, -74], N[2]); A.bare = bake(p);
   }
 
-  // the ridge behind the fight, and what stands on it far to the sides
+  // ================================================================ something touches the standing water
+  function* touch() {
+    var i, j, k, p, q, x, y, d, a, R0 = [9, 17, 25, 32, 37, 39], len = [7, 15, 22, 27, 29], n; A.ring = []; A.crown = []; A.spur = [];
+    for (i = 0; i < 6; i++) { p = pic(-40, -40, 80, 80); for (y = -40; y < 40; y++) for (x = -40; x < 40; x++) { d = M.hypot(x + 0.5, y + 0.5); a = M.atan2(y + 0.5, x + 0.5); for (j = 0; j < 2; j++) { k = R0[i] - j * 8; if (k > 9 && d <= k && d > k - (i < 3 && !j ? 2 : 1) && (!j || i > 1) && mod(a / PI * 1.5 + j * 0.6 + i * 0.13, 1) < 0.72 - i * 0.07) dot(p, x, y, j ? T[3] : i < 3 ? S[5] : T[4]); } } A.ring.push(bake(p)); }
+    yield;
+    // crowns: fingers of water with a drop at the end; near the end they are drops alone, and stay. j 0: from the front, 1: from the side
+    for (j = 0; j < 2; j++) for (i = 0; i < 5; i++) {
+      p = pic(j ? -54 : -32, -32, 64, 64); q = []; n = 6; if (i < 3) disc(p, j ? -1 : 0, 0, j ? [5, 8, 7][i] : [4, 5, 3][i], S[5], j ? [8, 14, 16][i] : [4, 5, 3][i]); if (j && i && i < 3) disc(p, 1, 0, [0, 5, 5][i], T[3], [0, 11, 14][i]);
+      for (k = 0; k < n; k++) { a = j ? PI + (k - 2.5) * 0.3 : k / n * PI * 2 + 0.35; d = len[i] * (k & 1 ? 0.72 : 1) * (j ? 1.4 : 1); y = j ? (k - 2.5) * len[i] * 0.24 : 0; if (i && i < 3) claw(q, cos(a) * d * (j ? 0.2 : 0.5), y + sin(a) * d * 0.5 * (1 - j), a, d * (j ? 0.8 : 0.5), 1.4, j ? (2.5 - k) * 0.35 : 0.01); disc(p, cos(a) * d, y + sin(a) * d, i && !(k & 1) ? 2 : 1.2, S[5]); if (i > 2) dot(p, cos(a) * d * 0.7, y + sin(a) * d * 0.7, T[4]); }
+      inkClaws(p, q, 0, S[5], T[4]); (j ? A.spur : A.crown).push(bake(p));
+    }
+  }
+
+  // ================================================================ the roof underfoot: seven rows of slates, as wide as doors, in two tones
+  // They are drawn anew each frame, row of pixels by row of pixels, so that a joint is a straight line of even steps wherever the camera stands.
+  var ROWS = [0, 4, 9, 15, 22, 31, 42, 56];
+  function slates(g, cx, fy, shine) {
+    var H = R.Pal.hex, base = H[shine ? S[1] : N[2]], other = H[shine ? S[2] : S[1]], wet = H[shine ? S[3] : S[2]], pool = H[shine ? S[4] : S[2]], line = H[N[0]], r, y, s, o, k, k0, k1, a, b, t;
+    fy = rnd(fy); g.fillStyle = line; g.fillRect(0, fy - 1, 180, 1);
+    for (r = 0; r < 7; r++) { o = r & 1 ? 15 : 0;
+      for (y = ROWS[r]; y < ROWS[r + 1]; y++) {
+        if (y === ROWS[r + 1] - 1) { g.fillStyle = line; g.fillRect(0, fy + y, 180, 1); continue; }
+        s = 1 + (y + 0.5) / DEPTH; k0 = flo((cx + 90 - 90 / s + o + 600) / 30); k1 = flo((cx + 90 + 90 / s + o + 600) / 30); g.fillStyle = base; g.fillRect(0, fy + y, 180, 1);
+        for (k = k0; k <= k1; k++) { t = (k * 5 + r * 3) % 7; a = rnd((k * 30 - 600 - o - cx - 90) * s + 90); b = rnd(((k + 1) * 30 - 600 - o - cx - 90) * s + 90);
+          if (t === 1 || t === 4) { g.fillStyle = t === 1 && y === ROWS[r] ? wet : other; g.fillRect(a, fy + y, b - a, 1); }                                   // the wet edge of one that lies a little higher
+          if (t === 4 && r > 0 && y - ROWS[r] === (r > 3 ? 3 : 2)) { g.fillStyle = pool; g.fillRect(a + rnd(6 * s), fy + y, rnd(12 * s), 1); }              // water standing in a hollow
+          g.fillStyle = line; g.fillRect(a, fy + y, 1, 1); }
+      }
+    }
+  }
+  // the ridge behind the fight: a row of round tiles, and a chimney far out on either side
   function ridge() {
-    var r = rel(0.94, -150, 334, -58, 6), i, x, w, q = [-62, 236], X;
-    form(r, -150, -6, 334, 6, STONE, function (U, V) { var k = flo(U / 6.5), u = U / 6.5 - k - 0.5, h = 2.1 + LAT[k & 255 | 512] * 0.8; if (LAT[k & 255 | 1024] > 0.94) h = 0.4; return V > -h * sqrt(max(0, 1 - 3.4 * u * u)) - 0.6 ? 1 + 1.6 * sqrt(max(0, 1 - 4 * u * u)) : OUT; });      // half-round tiles
-    for (i = 0; i < 2; i++) { X = q[i]; slab(r, X - 9, -25, 18, 30, 3, STONE); course(r, X - 10.5, -27, 21, 2.6, 4); for (x = -1; x < 2; x++) { w = X + x * 5.6; slab(r, w - 1.8, -33 - (x + i & 1) * 2, 3.6, 8, 3, STONE, 1.6); course(r, w - 2.2, -34 - (x + i & 1) * 2, 4.4, 1.4, 4); } }
-    x = 128 + 170; bar(r, x, 4, x, -46, 0.55, 0.4, 2, IRON); bar(r, -20, 4, -20, -40, 0.5, 0.4, 2, IRON);
-    weather(r, 0.6, 0.6); return r;
+    var p = pic(-150, -40, 484, 42), x, i; for (x = -150; x < 334; x += 12) { box(p, x, -2, 11, 3, S[1]); box(p, x + 1, -3, 9, 1, S[2]); box(p, x + 11, -2, 1, 3, N[0]); box(p, x, 0, 12, 2, N[0]); }
+    for (i = 0; i < 2; i++) { x = i ? 228 : -70; box(p, x, -24, 18, 24, N[2]); box(p, i ? x : x + 12, -24, 6, 24, S[1]); box(p, x - 2, -28, 22, 4, S[1]); box(p, x - 2, -29, 22, 1, S[2]); box(p, x + 1, -36, 5, 7, N[2]); box(p, x + 11, -34, 5, 5, N[2]); box(p, x + 1, -36, 5, 1, S[2]); box(p, x + 11, -34, 5, 1, S[2]); }
+    return p;
   }
-  // ================================================================ the rain that has stopped
-  function beads(n, seed, len, w, streak) {                 // one sheet of drops, 240 x 200 units, that repeats
-    var W = 480, H = 400, cv = sheet(W, H), g = cv.getContext('2d'), i, x, y, l, j, s, c = [P7.teal[3], P7.patina[3], P7.steel[4], P7.steel[5]];
-    for (i = 0; i < n; i++) { x = flo(rnd(i, seed) * W); y = flo(rnd(i, seed + 1) * H); if (nz(x * 0.014, y * 0.01 + seed) < 0.34) continue; s = 0.6 + 0.8 * rnd(i, seed + 2); l = max(1, M.round(len * s)); j = w > 1 && s > 1 ? 2 : 1;
-      if (streak) { l = M.round(l * 7); g.globalAlpha = 0.07 * w; g.fillStyle = R.Pal.hex[c[1]]; g.fillRect(x, y - l, j, l * 0.5); g.globalAlpha = 0.17 * w; g.fillRect(x, y - l * 0.5, j, l * 0.5); g.globalAlpha = 0.34 * w; g.fillStyle = R.Pal.hex[c[2]]; g.fillRect(x, y, j, 2); if (y < l) { g.globalAlpha = 0.12 * w; g.fillRect(x, y + H - l, j, l); } }
-      else { g.globalAlpha = 1; g.fillStyle = R.Pal.hex[c[w > 1 ? 1 : 0]]; g.fillRect(x, y - l, j, l); g.fillStyle = R.Pal.hex[c[w > 1 ? 3 : 2]]; g.fillRect(x, y, j, w > 1 ? 2 : 1); if (j > 1) { g.fillStyle = R.Pal.hex[c[0]]; g.fillRect(x + 1, y - l, 1, l); } }
-    }
-    return cv;
-  }
-  // a large drop close to the eye: the whole scene in it, upside down
-  function drop(src, r) {
-    var n = r * 4 + 6, c0 = RGB[P7.night[0]], hi = RGB[P7.steel[5]], jd = RGB[P7.teal[4]], bn = RGB[P7.wood[3]], rd = RGB[P7.cloth[3]];
-    return paint(n, n + r, function (x, y, o) {
-      var u = (x - n / 2 + 0.5) / (r * 2), v = (y - n * 0.5 - r * 0.5 + 0.5) / (r * 2), d, k, X, Y, i, e; if (v < 0) u /= 1 - 0.5 * v * v * (v < -0.6 ? 1.6 : 1); v /= v < 0 ? 1.28 : 1; d = sqrt(u * u + v * v); if (d > 1) return;
-      k = 0.55 + 0.75 * d * d; X = 96 - u * k * 92; Y = -62 - v * k * 92; o[3] = 1;                                                // upside down, bent towards the rim
-      if (Y > 0) { o[0] = c0[0] + 14; o[1] = c0[1] + 22; o[2] = c0[2] + 26; }
-      else { i = (min(SH - 1, max(0, flo((Y - SY0) * 2))) * SW + min(SW - 1, max(0, flo((X - SX0) * 2)))) * 4; o[0] = src[i] * 1.15; o[1] = src[i + 1] * 1.15; o[2] = src[i + 2] * 1.15; }
-      if (Y > -30 && Y < 0) { if (abs(X - 62) < 7 + Y * 0.12) { o[0] = bn[0]; o[1] = bn[1]; o[2] = bn[2]; } if (abs(X - 124) < 7 + Y * 0.12) { o[0] = rd[0]; o[1] = rd[1]; o[2] = rd[2]; } }      // two figures
-      e = sm(0.8, 1, d); o[0] *= 1 - 0.75 * e; o[1] *= 1 - 0.68 * e; o[2] *= 1 - 0.6 * e;
-      if (d > 0.72 && v > 0.35) { e = sm(0.72, 0.86, d) * sm(1, 0.92, d) * 0.7; o[0] += (jd[0] - o[0]) * e; o[1] += (jd[1] - o[1]) * e; o[2] += (jd[2] - o[2]) * e; }
-      if (M.hypot(u + 0.36, v + 0.4) < 0.13) { o[0] = hi[0]; o[1] = hi[1]; o[2] = hi[2]; }
-    });
-  }
-  // light through the ceiling, lying on the slates as a net
-  function ripples() {
-    var w = 512, h = 72, c = RGB[P7.teal[4]], hi = RGB[P7.patina[3]];
-    return paint(w, h, function (x, y, o) { var Y = y / 2, s = 1 + Y / DEPTH, u = (x / 2 - 128) / s, v = DEPTH / s, q = nz(u * 0.1, v * 0.2) - 0.5, q2 = nz(u * 0.1 + 60, v * 0.2) - 0.5, l = lace(u * 0.085 + q * 0.9, v * 0.17 + q2 * 0.9), k = sm(0.17, 0.02, l); k = k > 0.75 ? 1 : k > 0.3 ? 0.5 : k > 0.05 ? 0.2 : 0; o[0] = k === 1 ? hi[0] : c[0]; o[1] = k === 1 ? hi[1] : c[1]; o[2] = k === 1 ? hi[2] : c[2]; o[3] = k * sm(0, 16, x) * sm(w, w - 16, x); });
-  }
-  function glowOf(n, c, pow) { return paint(n, n, function (x, y, o) { var r = M.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) / (n / 2); if (r >= 1) return; o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = M.pow(1 - r, pow); }); }
-  // the boat, keel up against the water; 34 x 30 fine pixels
-  function boat() {
-    var ROWS = [
-      '..........mmmmmmmmmmmmmmmmmm..........', '......mmmmhhhhhhhhhhhhhhhhhhmmmm......', '....mmhhhhhhhhhhhhhhhhhhhhhhhhhhmm....', '...mhhhhddddddddddddddddddddhhhhhhm...', '..mhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhm..', '..wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..', '.www......ppp......ss............www..', '.ww......ppppp.....ss..........l..ww..',
-      '.w.......ppppp.....ss..........l...w..', '.........pppppp....ss.........LLL.....', '..........pppp.....ss........LLYLL....', '..........ppp......ss........LYYYL....', '...........p.......ss........LLYLL....', '...................ss.........LLL.....', '...................ss.................', '...................ss.................', '...................ss.................', '.............bbbbbbbbbbbbbb...........', '..............bbbbbbbbbbbb............', '...................ss.................', '...................s..................', '...................s..................'];
-    var c = { m: P7.night[0], d: P7.night[0], h: P7.wood[1], w: P7.wood[4], p: P7.night[0], b: P7.bone[1], s: P7.wood[3], l: P7.wood[2], L: P7.ember[4], Y: P7.gold[5] };
-    return paint(38, ROWS.length, function (x, y, o) { var k = ROWS[y][x], q; if (k === '.') return; q = RGB[c[k]]; o[0] = q[0]; o[1] = q[1]; o[2] = q[2]; o[3] = 1; });
-  }
+  // the moon on the wet slates: five bars, the longest in the middle
+  function glade() { var p = pic(-20, 0, 40, 40); box(p, -7, 2, 13, 1, S[4]); box(p, -14, 6, 25, 2, S[2]); box(p, -4, 6, 11, 1, S[4]); box(p, -9, 12, 21, 2, S[2]); box(p, -15, 19, 24, 2, S[1]); box(p, -6, 19, 11, 1, S[3]); box(p, -8, 27, 19, 2, S[1]); return p; }
+  // ================================================================ the rain that has stopped: one sheet of drops, 240 x 200 units, that repeats
+  function beads(n, seed, l, c, tip) { var p = pic(0, 0, 240, 200), i, x, y, j; for (i = 0; i < n; i++) { x = flo((i + 0.15 + 0.7 * LAT[i * 7 + seed]) / n * 240); y = flo(mod(i * 0.618 + LAT[i * 5 + seed] * 0.12, 1) * 200); for (j = 0; j < l; j++) dot(p, x, mod(y - j, 200), j ? c : tip); } return bake(p); }
+  // The boat, the right way up as it was drawn; it hangs keel to the water. A lantern on a pole, and somebody with your hood who rows on.
+  var BOAT = [
+    '.yyy......................',
+    'yyLyy......mmm............',
+    'yLLLy.....mwwmm...........',
+    'yyLyy.....mwkkm...........',
+    '.yyy......mmkkm........ww.',
+    '..d.......mmmm........ww..',
+    '..d......mmmmmdww....w....',
+    '..d.....mmmmmddd.www......',
+    'wwdww...mmmmmddd...www..ww',
+    '.wwwwwwwwwwwwwwwwwwwwwwww.',
+    '..mmmmmmmmmmmmmmmmmmmmmm..',
+    '...dddddddddddddddddddd...',
+    '.....kddddddddddddddk.....'];
 
   // ================================================================
   function* build(z) {                                    // yields between layers: see warm() in paint7.js
-    var a, i, L, r, s, ex, hz, sl; Z = z; P7 = Z.R; RGB = R.Pal.rgb; if (!LAT) lattice(); PXN = 0; A = a = { sea: [], drop: [], floor: [], floorF: [] };
-    WATER = lut([P7.night[0], P7.teal[0], P7.teal[0], mixc(P7.teal[0], P7.teal[1], 0.5), P7.teal[1], mixc(P7.teal[1], P7.patina[1], 0.5), mixc(P7.teal[2], P7.patina[1], 0.5), P7.teal[2], mixc(P7.teal[2], P7.teal[3], 0.5), P7.teal[3], P7.patina[3], P7.teal[4], mixc(P7.patina[3], P7.steel[5], 0.6), P7.steel[5]], WN);
-    FOAM = lut([P7.teal[1], P7.teal[2], mixc(P7.teal[3], P7.steel[2], 0.5), P7.steel[3], P7.steel[4], P7.steel[5], P7.steel[5]], 12);
-    NIGHT = lut([P7.night[0], P7.night[1], P7.night[2], P7.night[3], mixc(P7.night[4], P7.steel[2], 0.5), P7.steel[2], P7.steel[3]], 14);
-    yield* town(); yield;
-    for (i = 0; i < 5; i++) { yield* wave(i, i / 4); yield; }
-    yield* ceiling(5, 26); yield; yield* ceiling(6, 9); yield; yield* ceiling(7, 0); yield;
-    hz = mixc(P7.teal[1], P7.steel[1], 0.4); sl = lut([P7.night[0], P7.stone[0], P7.steel[0], P7.teal[0], P7.steel[1], mixc(P7.steel[1], P7.teal[1], 0.5), P7.steel[2], P7.steel[3], P7.steel[4]], 26);
-    ex = [0, sl, sl, lut([P7.night[0], P7.steel[0], P7.steel[1], P7.steel[3]], 16), 0, sl, lut([P7.night[1], P7.steel[0], P7.steel[1], P7.steel[2], P7.steel[3], P7.steel[4]], 22), 0, lut([P7.wood[0], P7.wood[1], P7.wood[2]], 10)];
-    r = ridge(); a.ridge = spr(shade(r, { x: 104, y: -120, key: 0.6, fill: 0.16, amb: 0.03, z: 0.04, vary: 0.1, hazeC: hz, haze: function () { return 0; }, luts: ex }), r.x0, r.y0, r.p); yield;
-    L = { flat: true, x: 104, y: -60, key: 0.5, fill: 0.2, amb: 0.1, z: 0.2, vary: 0.16, hazeC: hz, haze: function (X, Y) { return 0.2 * sm(9, -1, Y); }, luts: ex };
-    for (i = 0; i < 3; i++) { r = slates([-224, -16, 194][i], [-12, 198, 404][i]); yield; s = shade(r, L); yield; floorSheet(r, s); yield; }
-    a.net = ripples(); a.boat = boat(); a.cold = glowOf(96, RGB[P7.teal[4]], 1.7); a.warm = glowOf(48, RGB[P7.ember[3]], 1.8); yield;
-    a.far = [beads(420, 3, 1.5, 0.7, 0), beads(420, 3, 1.5, 0.7, 1)]; yield; a.mid = [beads(210, 9, 4, 1.4, 0), beads(210, 9, 4, 1.4, 1)]; a.fore = [beads(70, 15, 6, 1.6, 0), beads(70, 15, 6, 1.6, 1)]; yield;
-    for (i = 0; i < 2; i++) { r = a.sea[i * 7].getContext('2d').getImageData(0, 0, SW, SH).data; a.drop.push(soft(drop(r, 8), 0.7), soft(drop(r, 5), 0.6), soft(drop(r, 11), 1)); yield; }
-    R.Art.PLACE7[2].px = PXN;
+    var a, s, p; Z = z; if (!LAT) lattice(); PXN = 0; A = a = { sea: [] };
+    FARLY = { w: T[2], s: T[1], r: T[2], q: T[1], e: T[3], l: G[2], n: T[0] }; LIT = { w: T[2], s: T[1], r: T[3], q: T[2], e: T[4], l: G[4], n: T[0] }; DIM = { w: T[1], s: T[0], r: T[1], q: T[0], e: T[2], l: G[2], n: T[0] }; NIGHTLY = { w: N[1], s: N[1], r: N[1], q: N[1], e: N[1], l: G[4], n: N[2] };
+    yield* wave(0, 0); yield; yield* wave(NS - 1, 1); yield;                                                // the first and the last; those between follow (see `between`)
+    yield* high(); yield;
+    a.ridge = spr(ridge(), 1); a.glade = spr(glade(), SP); yield;
+    p = pic(0, 0, 26, 13); letters(p, 0, 0, BOAT, { y: G[3], L: G[4], m: W[3], w: W[4], d: W[2], k: N[0] }, true); a.boat = bake(p);
+    a.far = [beads(16, 3, 3, T[2], T[3]), beads(16, 3, 16, T[2], T[3])]; a.mid = [beads(9, 41, 4, T[3], S[5]), beads(9, 41, 22, T[3], S[4])]; a.fore = beads(5, 77, 34, S[3], S[5]); yield;
+    R.Art.PLACE7[2].px = PXN; late();
+    // The place is ready. What only the showpiece, a climb or a touch can ask for follows, while there is time. Somebody who
+    // comes back at once is waiting for the picture (prep): then it is over here, and back() goes on with it in quiet moments.
+    while (LATE) { s = performance.now(); yield; if (performance.now() - s < 0.3) return; later(); }
   }
+  function* between() { for (var i = 1; i < NS - 1; i++) { yield* wave(i, i / (NS - 1)); yield; } }
+  var LATE = null, LGEN = null, LREST = 0, ORDER = ['waves', 'block', 'touch', 'bare', 'fall'];
+  function late() { LGEN = { waves: between(), block: block(), touch: touch(), bare: bare(), fall: falling() }; LATE = ORDER.slice(); }
+  function need(k) { var i = LATE ? LATE.indexOf(k) : -1; if (i < 0) return; while (!LGEN[k].next().done); LATE.splice(i, 1); R.Art.PLACE7[2].px = PXN; if (!LATE.length) LATE = LGEN = null; }      // at once
+  function later() { if (LATE && LGEN[LATE[0]].next().done) need(LATE[0]); }                      // one small step
+  function wants(F, q, tl) { if (!LATE) return; if (!A.sea[shown]) need('waves'); if (q) need('block'); if (tl) need('touch'); if (F > 0) { need('fall'); need('bare'); } }
+  // On a slow machine a step is felt, so: only when nothing moves, and six times as long a rest after it.
+  function quietly(ok) { var t; if (!LATE || !ok) return; t = performance.now(); if (t < LREST) return; later(); LREST = performance.now(); LREST += max(30, (LREST - t) * 6); }
 
   // ================================================================ every frame
   // mt: a clock that runs only while the two of them move. rate: 0 still .. 1 a dash.
-  var ST = null, mt = 0, rate = 0, lastT = -1, px = 0, py = 0, rx = 0, ry = 0, lcx = 0, shown = 0, seen = false, wait = 0, real = 0, bx = 46, NA = [1, 1, 1, 1, 1];
+  // What the stage may ask for, in st.opts (or in o):
+  //   side   { x, d, y }   the sea stands at the end of the roof with its face at x; d 1 = it lies to the right of x, -1 to the left. y (or nothing): how far its face has run down past them
+  //   fall   0..1          the wall comes down (0.6 s suits it) and is gone at 1. The picture depends on nothing else, so it may run at any speed, both ways
+  //   splash { x, y, t }   or a list (4 are drawn): x in the world, y from the floor (up is minus), t seconds since the touch. Within 16 of side.x it is on the side
+  //   bodies [{ x, y }]    only if others than st.p and st.r are to burst the drops
+  var ST = null, mt = 0, rate = 0, lastT = -1, px = 0, py = 0, rx = 0, ry = 0, lcx = 0, shown = 0, seen = false, wait = 0, real = 0, bx = 46, NA = [1, 1];
+  function opt(o, k) { return o[k] !== undefined ? o[k] : ST && ST.opts ? ST.opts[k] : undefined; }
+  function step(k) { return min(NS - 1, flo(k * (NS - 1) + 0.3)); }
   function motion(t, cx, k) {
-    var dt = t - lastT, v = 0, p, r, n = min(7, flo(k * 7 + 0.3)), now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0; lastT = t;
+    var dt = t - lastT, v = 0, p, r, n = step(k), now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0; lastT = t;
     if (n !== shown && (abs(n - shown) > 1 && (dt < 0 || dt > 0.2 || n < shown || abs(n - shown) > 2))) shown = n;
-    if (dt < 0 || dt > 0.2) dt = 0;
+    if (dt < 0 || dt > 0.2) dt = 0; DT = dt;
     if (ST) { p = ST.p; r = ST.r; if (dt > 0) { v = min(30, abs(p.x - px) + abs(p.y - py) + abs(r.x - rx) + abs(r.y - ry)); if (p.clip !== 'idle' || r.clip !== 'idle') mt += dt * 0.1; } px = p.x; py = p.y; rx = r.x; ry = r.y; }
     else if (dt > 0) { v = abs(cx - lcx); if (v < 0.3) v = 0; }
     if (v < 0.02) v = 0; mt += v / 230; v = min(1, v / max(dt, 0.0166) / 300); rate += (v - rate) * (v > rate ? 0.5 : 0.3); if (!v && rate < 0.03) rate = 0;
     // when it leans: behind an impact drawing (see LOOK7), else in a rush of the camera
     if (n !== shown) { wait += dt; if (dt > 0 && abs(cx - lcx) / dt > 150 || wait > 6 && rate > 0.4) { shown = n; wait = 0; } } else wait = 0;
-    lcx = cx; p = now - real; real = now; bx += min(0.05, max(0, p)) * 2.6; if (bx > 214) bx = -44;
+    lcx = cx; p = now - real; real = now; bx += min(0.05, max(0, p)) * 2.6; if (bx > 230) bx = -60;
   }
-  function hidden(k) { shown = min(7, flo(k * 7 + 0.3)); wait = 0; }
-  function sheets(g, cv, x, y, fy, al) { var i, j; if (al <= 0.02) return; g.globalAlpha = al; x = -mod(x, 240); y = mod(y, 200) - 200 + fy - 172; for (j = 0; j < 3; j++) if (y + j * 200 > -200 && y + j * 200 < fy + 40) for (i = 0; i < 2; i++) if (x + i * 240 < 180) g.drawImage(cv, half(x + i * 240), half(y + j * 200), 240, 200); g.globalAlpha = 1; }
-  function rain(g, q, cx, p, sp, fy, al) { var s = sm(0.2, 0.55, rate); sheets(g, q[0], cx * p, mt * sp, fy, al * (1 - s)); sheets(g, q[1], cx * p, mt * sp, fy, al * s); }
-
-  function back(g, t, cx, fy, o) {
-    var a = A, k = o.k || 0, f = o.flash || 0, x, y, s; motion(t, cx, k); s = a.sea[shown]; seen = true;
-    x = half(SX0 - cx * SP); g.drawImage(s, x, fy + SY0, SW / 2, SH / 2); if (fy + SY0 > 0) g.drawImage(s, 0, 0, SW, 1, x, 0, SW / 2, fy + SY0);
-    if (f > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, f); g.drawImage(s, x, fy + SY0, SW / 2, SH / 2); g.globalAlpha = f * 0.35; g.imageSmoothingEnabled = true; g.drawImage(a.cold, MX - cx * SP - 130, fy - 190, 260, 200); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
-    if (shown > 5) { x = bx - cx * SP; y = fy - 94 + (bx - 90) * (bx - 90) * 0.0006; g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.drawImage(a.warm, x - 17, y - 12, 36, 36); g.globalAlpha = 0.6; g.drawImage(a.warm, x - 5, y - 22, 12, 28); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(a.boat, half(x - 14.5), half(y), 19, 11); Z.dot(g, P7.patina[3], x - 25, y - 0.5, 10, 0.5); Z.dot(g, P7.teal[4], x + 6, y - 0.5, 7, 0.5); Z.dot(g, P7.teal[3], x - 38, y - 1.5, 17, 0.5); }
-    rain(g, a.far, cx, 0.3, 150, fy, 0.75);
-    put(g, a.ridge, cx, fy); roof(g, t, cx, fy, k, f);
-    rain(g, a.mid, cx, 0.8, 250, fy, 0.9);
+  var DT = 0, RAIN = 1;                                   // RAIN 0..1: after the fall it comes back within a second, a few drops first
+  // people who asked for less motion get the fall without its glare
+  function calm() { try { return !!(R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.calm) || typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function hidden(k) { shown = step(k); wait = 0; }
+  function sheets(g, cv, x, y, fy) { var i, j; x = -mod(x, 240); y = mod(y, 200) - 200 + mod(fy, 200) - 200; for (j = 0; j < 4; j++) if (y + j * 200 > -200 && y + j * 200 < fy + 40) for (i = 0; i < 2; i++) if (x + i * 240 < 180) g.drawImage(cv, half(x + i * 240), half(y + j * 200), 240, 200); }
+  function rain(g, q, cx, p, sp, fy) { sheets(g, q[rate > 0.35 ? 1 : 0], cx * p, mt * sp, fy); }                 // hanging, or running
+  // ---------------------------------------------------------------- the block at the end of the roof
+  // y: how far its face has run down past them. Its picture runs with it, and begins again after BH
+  function strips(g, cv, x, w, r, fy, lean) {
+    var i, y, h, n; if (lean > 0) for (y = 8, i = 0; i < 56 && y > -fy - 6; i++) { h = i * 4 - 8; n = 1 + lean * max(0, h) / 300; y -= 4 * n; g.drawImage(cv, 0, mod(BH - (i + 1) * 4 - r, BH), w, 4, half(x - lean * max(0, h) * h / 230), y, w, 4 * n + 0.5); }      // it bows over the roof
+    else for (y = 8 + r; y > -fy - 8; y -= BH) g.drawImage(cv, x, y - BH, w, BH);
   }
-  function tile(g, s, cx, fy, al) { g.globalAlpha = al; g.drawImage(s.cv, half(s.x - cx), fy + s.y, s.w, s.h); g.globalAlpha = 1; }
-  function roof(g, t, cx, fy, k, f) {
-    var a = A, i, n, u, v, e, x, y;
-    g.save(); g.transform(1, 0, -cx / DEPTH, 1, cx * fy / DEPTH, 0); for (i = 0; i < 3; i++) tile(g, a.floor[i], cx, fy, 1); if (f > 0) for (i = 0; i < 3; i++) tile(g, a.floorF[i], cx, fy, f * 0.8);
-    if (shown > 2) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (shown - 2) * 0.12; x = -mod(cx + mt * 9, 240) - 8; g.drawImage(a.net, half(x), fy, 256, 36); g.drawImage(a.net, half(x + 240), fy, 256, 36); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
-    g.restore();
-    g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.24 + 0.12 * f; g.drawImage(a.cold, MX - cx * SP - 40, fy - 12, 80, 44); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over';
-    // drops that had just struck when it stopped: small crowns of water
-    n = 24; for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = Z.rnd(e, i, 3) * 184 - 2; y = Z.rnd(e, i, 4); y = 1 + y * y * 31; crown(g, x, fy + y, v, 0.7 + y / 30); }
+  function blockAt(g, q, cx, fy, lean) {
+    var x = half(q.x - cx), d = q.d < 0 ? -1 : 1, a = A, n, r = rnd(mod(q.y || 0, BH) / 4) * 4 % BH; if (d > 0 ? x > 196 : x < -16) return; if (lean <= 0) r = rnd(mod(q.y || 0, BH)) % BH;
+    g.save(); g.translate(x, fy); g.scale(d, 1); g.save(); g.beginPath(); g.rect(-400, -fy - 8, 800, fy + 16); g.clip();
+    for (n = 84; (d > 0 ? x + n - 60 < 180 : x - n + 60 > 0) && n < 500; n += DW) strips(g, a.deep, n, DW, (r + n * 2) % BH >> 2 << 2, fy, lean);      // it has come in over the roof: more of the same water behind its face
+    strips(g, a.block, BX0, BW, r, fy, lean); g.restore();
+    if (lean < 0.9) { for (n = 100; d > 0 ? x + n < 180 : x - n > 0; n += 100) g.drawImage(a.foot, 18, 0, 100, 42, n, -8, 100, 42); g.drawImage(a.foot, -16, -8, 132, 42); } g.restore();
   }
-  function crown(g, x, y, v, s) { var c = P7.steel, d = P7.patina[3]; if (v < 0.4) { Z.dot(g, c[5], x - 1.5 * s, y - 2 * s, 0.5, s); Z.dot(g, c[5], x + 1.5 * s, y - 2.5 * s, 0.5, s); Z.dot(g, d, x, y - 1.5 * s, 0.5, s); Z.dot(g, d, x - s, y, 2 * s + 0.5, 0.5); } else if (v < 0.7) { Z.dot(g, c[5], x - 2.5 * s, y - 3 * s, 0.5, 0.5); Z.dot(g, c[5], x + 2 * s, y - 4 * s, 0.5, 0.5); Z.dot(g, c[4], x, y - 3 * s, 0.5, s); Z.dot(g, d, x - 2 * s, y, 4 * s, 0.5); } else { Z.dot(g, c[2], x - 3 * s, y, 1.5 * s, 0.5); Z.dot(g, c[2], x + 1.5 * s, y, 1.5 * s, 0.5); } }
-
-  // x, y at mt 0, which drop, speed
-  var NEAR = [18, -96, 0, 1, 96, -138, 1, 1.15, 168, -30, 2, 1.05, 236, -112, 1, 0.9, 300, -66, 0, 1.1];
-  function front(g, t, cx, fy, o) {
-    var a = A, i, n, x, y, s, h, b = shown > 4 ? 3 : 0, w;
-    rain(g, a.fore, cx, 1.2, 380, fy, 0.9);
-    g.imageSmoothingEnabled = true;
-    for (i = 0, n = 0; i < NEAR.length; i += 4, n++) {
-      s = a.drop[NEAR[i + 2] + b]; h = s.height / 2; w = s.width / 2; x = mod(NEAR[i] - cx * 1.5, 340) - 60; y = fy - 190 + mod(NEAR[i + 1] + 190 + mt * 430 * NEAR[i + 3], 240);
-      // never in front of a body that stands still
-      h = 1; if (ST) { h = min(abs(x - ST.p.x + cx), abs(x - ST.r.x + cx)); h = y > fy - 96 && y < fy + 10 ? sm(14, 30, h) : 1; } NA[n] += (h - NA[n]) * 0.2; if (x < -20 || x > 200 || NA[n] < 0.03) continue;
-      g.globalAlpha = NA[n]; g.drawImage(s, x - w / 2, y - s.height / 4 * (1 + rate * 0.4), w, s.height / 2 * (1 + rate * 0.8));
+  // ---------------------------------------------------------------- something touches the water
+  var SPX = new Float64Array(16), SPN = 0;                // x, y, the camera when it began, the age it was seen at
+  var ONE = [null];
+  function touches(s) { if (!s) return null; if (s.length === undefined) { ONE[0] = s; return ONE; } return s; }
+  function camOf(s, cx) { var i; for (i = 0; i < 16; i += 4) if (SPX[i] === s.x && SPX[i + 1] === s.y && s.t >= SPX[i + 3] - 0.5) { SPX[i + 3] = s.t; return SPX[i + 2]; } i = SPN; SPN = (SPN + 4) % 16; SPX[i] = s.x; SPX[i + 1] = s.y; SPX[i + 2] = cx; SPX[i + 3] = s.t; return cx; }
+  function onSide(s, q) { return !!q && abs(s.x - q.x) < 16; }
+  function touched(g, list, q, cx, fy, when, sea, sx) {         // when 0: on the wall; 1: out of the side. Always behind the two of them: no drop lies on a face
+    var i, j, s, x, y, t, r, w, sd, d, a = A, u, v, n = min(4, list.length), c0; for (i = 0; i < n; i++) {
+      s = list[i]; if (!s || !(s.t >= 0) || s.t > 3) continue; t = s.t; sd = onSide(s, q); if (sd !== !!when) continue; y = half(fy + s.y); d = sd && q.d < 0 ? -1 : 1; if (sd) x = half(q.x - cx); else { c0 = camOf(s, cx); x = half(s.x - c0 - (cx - c0) * SP); }
+      if (x < -50 || x > 230 || y < -50) continue;
+      w = 2.2 * M.exp(-t * 2.4) * (i < 2 ? 1 : 0); if (w > 0.25) for (j = -11; j < 11; j++) { u = half(sin(j * 1.15 + t * 34) * w * (1 - abs(j) / 13)); if (!u) continue;                          // the water shivers, and the lamps in it
+        if (sd) { v = min(BH - 2, mod(BH - 8 + s.y + j * 2 - (q.y || 0), BH)); g.save(); g.translate(x, 0); g.scale(d, 1); g.drawImage(a.block, 18, flo(v), 46, 2, 4 + u, y + j * 2, 46, 2); g.restore(); }
+        else { v = flo(s.y + j * 2 - SY0); if (v < 0 || v > SH - 2) continue; r = flo(x - sx) - 26; if (r < 2 || r > SW - 55) continue; g.drawImage(sea, r, v, 52, 2, x - 26 + u, y + j * 2, 52, 2); } }
+      j = t < 0.05 ? 0 : t < 0.12 ? 1 : t < 0.22 ? 2 : t < 0.36 ? 3 : t < 0.56 ? 4 : 5; if (t < 0.9) { if (sd) { g.save(); g.translate(x + 4 * d, y); g.scale(d, 1); g.drawImage(a.ring[j], 40, 0, 40, 80, 0, -40, 40, 80); g.restore(); } else g.drawImage(a.ring[j], x - 40, y - 40, 80, 80); }
+      crownAt(g, a, t, x, y, sd, d);
     }
-    g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+  }
+  // pulled out towards us; then it hangs, as everything here does, and is drawn back in
+  function crownAt(g, a, t, x, y, sd, d) {
+    var j = t < 0.05 ? 0 : t < 0.11 ? 1 : t < 0.2 ? 2 : t < 0.36 ? 3 : 4, s = t > 2.2 ? 1 - (t - 2.2) / 0.5 : 1; if (s <= 0) return;
+    if (j === 4) s *= 1 + 0.1 * min(1, (t - 0.36) * 4); j = t > 2.5 ? 2 : t > 2.4 ? 3 : j;
+    g.save(); g.translate(x, y); g.scale((sd ? d : 1) * s, s); g.drawImage((sd ? a.spur : a.crown)[j], sd ? -54 : -32, -32, 64, 64); g.restore();
+  }
+  // ---------------------------------------------------------------- the fall. Times of the drawings; all else is a function of f alone
+  var KEY = [0.2, 0.32, 0.42, 0.49, 0.6, 0.75, 0.88, 1.01], THROWN = 16;
+  function drawingAt(f) { var i = 0; while (f >= KEY[i]) i++; return i - 1; }                    // -1: it leans; 0..6
+  function leanOf(f) { var u = f / 0.32; return u < 0.18 ? -0.06 * sin(u / 0.18 * PI) : 2.7 * M.pow((u - 0.18) / 0.82, 1.6); }      // it draws breath, then comes
+  function leaning(g, cv, x, fy, k) {                     // the top comes at us: it grows with its height
+    var i, h, s, y = 2, H = 7; for (i = 0; i < 26; i++) { h = i * H; s = 1 + k * h * h / 32400 * 0.9; y -= H * s; g.drawImage(cv, 0, SH - (i + 1) * H, SW, H, x - (s - 1) * 100, fy + y, SW * s, H * s + 0.5); if (fy + y < -4) break; }
+  }
+  function plate(g, i, cx, fy, dy, s) {                   // a drawing of the fall; where the floor has sunk it is pulled up to the top of the picture
+    var h = FH, w = FW, y = fy + FY0 + dy, x = half(SX0 - cx * SP); if (s !== 1) { dy = y - h * (s - 1) * 0.82; h = dy + h * s; dy = min(0, dy); g.drawImage(A.fall[i], x + (HITX - SX0) * (1 - s), dy, w * s, h - dy); return; } if (y > 0) g.drawImage(A.fall[i], x, 0, w, y + h); else g.drawImage(A.fall[i], x, half(y), w, h);
+  }
+  function runoff(g, f, cx, fy) {                         // the drops fall out of the air, the floor empties to both sides
+    var cv = A.fall[5], n = -FY0 - 18, x = half(SX0 - cx * SP), u = (f - 0.75) / 0.13, s = 1 + 0.7 * u * u, m = x + HITX - SX0; if (f > 0.75) g.drawImage(cv, 0, 0, FW, n, x, half(fy + FY0 - 14 + u * 90), FW, n);
+    g.drawImage(cv, 0, n + 18, FW, FH - n - 18, half(m - (m - x) * s), fy, FW * s, FH - n - 18); u = half(u * u * 17); if (u < 18) g.drawImage(cv, 0, n, FW, flo(18 - u), half(m - (m - x) * s), fy - 18 + u, FW * s, flo(18 - u));
+  }
+  function thrown(g, f, cx, fy) {                         // drops: out of the blow, up, over and away, or straight up into nothing when it runs back
+    var i, u = (f - 0.44) / 0.44, a, v, x, y, s; if (u <= 0 || u >= 1) return; g.fillStyle = R.Pal.hex[P7.steel[5]];
+    for (i = 0; i < THROWN; i++) { a = PI + 0.12 + Z.rnd(i, 1, 9) * (PI - 0.24); v = 70 + 150 * Z.rnd(i, 2, 9); x = HITX - 16 + SX0 + 16 + cos(a) * v * u * 1.25; y = 4 + sin(a) * v * u * 1.5 + 175 * u * u; s = i % 4 ? 1 : 2; if (y > 26) continue; g.fillRect(rnd(x), rnd(fy + y), s, s * (u < 0.5 ? 3 : 2)); }
   }
 
-  R.Art.PLACE7[2] = { build: build, back: back, front: front };
+  // Lightning is one short step up of every tone, however long the flash is asked for; never over the dry town, which is a quiet picture
+  var FL = 0, FT = 9;
+  function strike(f, F) { if (f > FL + 0.2) FT = 0; else FT += DT; FL = f; return f > 0.3 && FT < 0.22 && !F ? 1 : 0; }
+  function back(g, t, cx, fy, o) {
+    var a = A, k = o.k || 0, f = o.flash || 0, x, y, s, F = cl(opt(o, 'fall') || 0), q = opt(o, 'side'), dr = drawingAt(F), l, tl = touches(opt(o, 'splash')); motion(t, cx, k); f = strike(f, F); RAIN = F > 0 ? 0 : min(1, RAIN + DT * 1.4); wants(F, q, tl); quietly(!rate && !F && !q && !tl && !(ST && ST.busy)); s = dr >= 3 ? a.bare : a.sea[shown]; seen = true;
+    x = half(SX0 - cx * SP); y = fy + SY0;
+    if (fy + (dr >= 3 ? SY0 : HY0) > 0) { g.fillStyle = R.Pal.hex[N[2]]; g.fillRect(0, 0, 180, fy); }
+    if (dr >= 3) g.drawImage(s, x, y, SW, SH);
+    else {
+      if (F > 0) { l = leanOf(F); leaning(g, s, x, fy, l); } else g.drawImage(s, x, y, SW, SH);
+      if (fy > 160) g.drawImage(a.high, x, fy + HY0, SW, HH);
+    }
+    if (f > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(s, x, y, SW, SH); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }      // lightning: every tone one step up
+    if (shown > 3 && dr < 0 && F < 0.05) { l = (bx + 60) / 290 * PI * 2; l = 122 + 11 * sin(l); g.drawImage(a.boat, rnd(l - 13 - cx * SP), rnd(fy - (shown > 4 ? 88 : 93) + (l - 122) * (l - 122) * 0.03), 26, 13); }      // it hangs from the roof of the eye
+    if (tl && F < 0.05) touched(g, tl, q, cx, fy, 0, s, x);
+    if (!F && RAIN > 0.4) { rain(g, a.far, cx, 0.3, 150, fy); g.drawImage(s, MX - 12 - SX0, MY - 12 - SY0, 24, 24, x + MX - 12 - SX0, fy + MY - 12, 24, 24); }      // none before the moon
+    put(g, a.ridge, cx, fy); roof(g, cx, fy, f > 0 || F > 0.6 && F < 0.8, F);
+    if (q && dr < 1) { blockAt(g, q, cx, fy, F > 0.05 ? (F - 0.05) * 3.4 : 0); if (tl && F < 0.05) touched(g, tl, q, cx, fy, 1); }
+    if (!F && RAIN > 0.8) rain(g, a.mid, cx, 0.8, 250, fy);
+    if (dr === 0) plate(g, 0, cx, fy, (F - KEY[0]) * 150 - 8, 1); if (dr === 6) plate(g, 6, cx, fy, 0, 1);
+  }
+  function roof(g, cx, fy, lit, F) {
+    var i, n, u, v, e, x, y; slates(g, cx, fy, lit);
+    g.drawImage(A.glade.cv, half(MX - cx * SP - 20), fy, 40, 40);
+    // drops that had just struck when it stopped: small crowns of water
+    if (F) return; n = rnd(6 * RAIN); for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = rnd(Z.rnd(e, i, 3) * 184 - 2); y = Z.rnd(e, i, 4); y = rnd(fy + 3 + y * y * 28); crown(g, x, y, v); }
+  }
+  function crown(g, x, y, v) { g.fillStyle = R.Pal.hex[S[3]]; if (v < 0.5) { g.fillRect(x - 2, y, 5, 1); g.fillStyle = R.Pal.hex[S[5]]; g.fillRect(x, y - 3, 1, 2); } else g.fillRect(x - 3, y, 7, 1); }
+
+  // ---------------------------------------------------------------- drops that hang where they fight: 24 x 16 of them, each with a place of its own
+  // A body that comes through bursts them; the pieces hang for a while, then the drop is whole again.
+  var HX = 24, HY = 16, AGE = new Float32Array(HX * HY), POS = [0, 0, 0, 0], HAD = 0, SPD = [0, 0]; AGE.fill(9);
+  function hanging(g, cx, fy, o) {
+    var B = opt(o, 'bodies'), i, j, n = 0, x, y, k, s, c = 0, X, Y, l = rate > 0.2 ? 6 + rnd(rate * 10) : 3, e, u, hx = R.Pal.hex, p;
+    if (B) for (i = 0; i < B.length && n < 2; i++, n++) { X = B[i].x; Y = B[i].y || 0; SPD[n] = HAD ? abs(X - POS[n * 2]) + abs(Y - POS[n * 2 + 1]) : 0; POS[n * 2] = X; POS[n * 2 + 1] = Y; }
+    else if (ST) for (n = 0; n < 2; n++) { p = n ? ST.r : ST.p; SPD[n] = HAD ? abs(p.x - POS[n * 2]) + abs(p.y - POS[n * 2 + 1]) : 0; POS[n * 2] = p.x; POS[n * 2 + 1] = p.y; } HAD = 1;
+    for (j = 0; j < HY; j++) for (i = 0; i < HX; i++, c++) {
+      AGE[c] += DT; if (LAT[c * 7 + 3] < 0.8 || LAT[c + 5000] > RAIN * 1.01) continue; x = -150 + (i + LAT[c * 5 + 900]) * 20; y = 24 - mod((j + LAT[c * 3 + 1700]) * 20 - mt * 250 * (0.85 + 0.3 * LAT[c + 2500]), 320);
+      for (k = 0; k < n; k++) { s = x - POS[k * 2]; u = y - POS[k * 2 + 1]; if (abs(s) < 10 && u > -52 && u < 2) { if (AGE[c] > 2.6 && SPD[k] > 0.8) AGE[c] = 0; else if (AGE[c] > 2.6 || AGE[c] > 0.22) AGE[c] = 2; } }      // burst, or simply not there while somebody stands in it
+      X = x - cx; Y = fy + y; if (X < -14 || X > 194 || Y < -14 || Y > fy + 22 || abs(X - MX + cx * SP) < 13 && abs(Y - fy - MY) < 15) continue; e = AGE[c];
+      if (e > 2.6) { g.fillStyle = hx[T[4]]; g.fillRect(rnd(X), rnd(Y - l), 1, l); g.fillStyle = hx[S[5]]; g.fillRect(rnd(X), rnd(Y), 1, 1); }
+      else if (e < 1.9) { u = 1 - M.exp(-e * 11); g.fillStyle = hx[e < 0.1 ? S[5] : T[4]]; for (k = 0; k < (e < 1.4 ? 4 : 2); k++) { s = k * 1.26 + LAT[c + k] * 1.1; g.fillRect(rnd(X + cos(s) * (3 + 9 * LAT[c + k * 9 + 1]) * u), rnd(Y + sin(s) * (3 + 9 * LAT[c + k * 9 + 1]) * u), 1, k < 2 ? 2 : 1); } }
+    }
+  }
+  function front(g, t, cx, fy, o) {
+    var a = A, F = cl(opt(o, 'fall') || 0), dr = drawingAt(F); wants(F, opt(o, 'side'), touches(opt(o, 'splash')));
+    if (F > 0) {
+      if (F >= 0.42 && F < 0.452) plate(g, 7, cx, fy, 0, 1 + (F - 0.42) * 1.6); else if (F >= 0.545 && F < 0.6) plate(g, 8, cx, fy, 0, 1 + (F - 0.545) * 2.4); else if (F >= 0.6 && F < 0.64) plate(g, 9, cx, fy, 12 - (F - 0.6) * 450, 1); else if (dr === 1) plate(g, 1, cx, fy, (F - 0.32) * 260 - 14, 1); else if (dr === 2) plate(g, 2, cx, fy, 0, 1 + (F - 0.42) * 1.6); else if (dr === 3) plate(g, 3, cx, fy, 0, 1 + (F - 0.49) * 1.2); else if (dr === 4) { g.save(); if (F > 0.69) { g.beginPath(); g.rect(0, 0, 180, fy); g.clip(); } plate(g, 4, cx, fy, F < 0.67 ? 8 - 18 * sin((F - 0.6) / 0.07 * PI * 0.5) : -10 + 200 * M.pow((F - 0.67) / 0.08, 2), 1); g.restore(); } else if (dr === 5) runoff(g, F, cx, fy);
+      if (dr === 4 && F > 0.69) runoff(g, 0.75, cx, fy);
+      thrown(g, F, cx, fy); return;
+    }
+    hanging(g, cx, fy, o);
+    if (rate > 0.35 && RAIN > 0.5) sheets(g, a.fore, cx * 1.2, mt * 380, fy);
+  }
+
+  // The colours of the finished picture: his reds and gold, your browns, steel and porcelain, the red and the violet of a move, then night and water
+  var PAL = [P7.cloth[1], P7.cloth[2], P7.cloth[3], P7.cloth[4], P7.gold[2], P7.gold[3], P7.gold[4], W[1], W[2], W[3], W[4], P7.bone[3], P7.violet[3], S[1], S[2], S[3], S[4], S[5], P7.bone[4], N[0], N[1], N[2], N[3], T[0], T[1], T[2], T[3], T[4]];
+  R.Art.PLACE7[2] = { build: build, back: back, front: front, side: true };         // side: it draws the block at the end of the roof itself
   R.Art.LOOK7[2] = function (q, t, cx, fy, o, st) {
-    var f = o.flash || 0, k, x = MX - cx * SP; if (!seen) hidden(o.k || 0); seen = false; if (st && st.p && st.r) ST = st; k = shown / 7;      // not drawn: an impact drawing had the screen
-    q.amb = [0.96 + f * 0.05, 1 + f * 0.08, 1.02 + f * 0.12]; q.body = [0.5, 0.62, 0.7]; q.sky = [0.34 + f, 0.66 + f, 0.66 + f];
-    R.Lens7.light(x, fy - 100, 130, 0.62 + 0.15 * k, [0.55, 0.95, 0.9], true);
-    if (f > 0.05) R.Lens7.light(96, fy - 120, 250, 0.4 * f, [0.6, 0.95, 0.95], true);
-    if (shown > 5) R.Lens7.light(bx - cx * SP + 4, fy - 92, 46, 0.35, [1, 0.6, 0.25], true);
-    q.ray = { x: x, y: fy + MY, s: 0.4 + 0.25 * f, col: [0.5, 0.95, 0.88], len: 0.75 };
-    q.fog = 0.2; q.fogC = [0.1, 0.24, 0.26]; q.fogV = 0; q.fogH = 40; q.lift = [0, 0.008, 0.014]; q.con = 1.1; q.sat = 1.06; q.bloom = 0.62; q.vig = 0.5;
+    var f = FT < 0.22 ? o.flash || 0 : 0, F, w, s, i; if (!seen) hidden(o.k || 0); seen = false; if (st && st.p && st.r) ST = st;      // not drawn: an impact drawing had the screen
+    F = cl(opt(o, 'fall') || 0); w = sm(0.36, 0.46, F) * sm(0.68, 0.58, F);                                                   // w: how white it is
+    // The place is painted in the colours it is seen in, so its light is plain white, with no lamp of its own: the moon stands on the bodies' edges only
+    q.amb = [1, 1, 1]; q.body = [0.92 + 0.3 * f, 0.98 + 0.3 * f, 1.04 + 0.3 * f]; q.sky = [0.24 + f * 0.4, 0.42 + f * 0.4, 0.46 + f * 0.4];
+    s = touches(opt(o, 'splash')); if (s && !F) for (i = 0; i < s.length && i < 1; i++) if (s[i] && s[i].t >= 0 && s[i].t < 0.7) R.Lens7.wave(s[i].x - cx, fy + s[i].y, 4 + 62 * (1 - M.exp(-s[i].t * 4)), 10, 3.2 * (1 - s[i].t / 0.7));
+    q.ray = null; q.fog = 0; q.lift = [0, 0, 0]; q.con = 1; q.sat = 1; q.gain = [1.12, 1.12, 1.12]; q.pal = PAL; if (w > 0 && calm()) q.gain = [1.12 - 0.6 * w, 1.12 - 0.56 * w, 1.12 - 0.52 * w];
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

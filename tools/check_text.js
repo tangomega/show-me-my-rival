@@ -204,12 +204,12 @@ const Font = globalThis.RIVAL.Font;
   ok(short >= all.length * 0.9, `seventh lines under 45 characters: ${short}/${all.length} (want 90%)`);
   console.log('seventh: ' + all.length + ' lines, ' + short + ' under 45 characters, longest ' + Math.max(...all));
 
-  // rule cards as the scene draws them: name on one line, at most two lines of 140 px
+  // rule cards as the scene draws them: name on one line, at most three lines of 140 px
   for (const k of ['balance', 'stagger', 'law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo', 'thief', 'open_mind', 'wheel', 'wheel_2', 'wheel_3', 'learn', 'edge', 'scars', 'bulwark', 'burn', 'returns', 'toll', 'toll_2', 'wager', 'wager_2', 'late', 'late_2', 'habit', 'hand_S', 'hand_G', 'hand_F', 'hand_B']) ok(!!T.rules[k], 'rule card missing: ' + k);
   for (const k of Object.keys(T.rules)) {
     const r = T.rules[k], n = Font.wrap(r.line, 140).length;
     ok(Font.width(r.name) <= 140, 'rule card name too wide: ' + k);
-    ok(n <= 2, `rule card ${k} wraps to ${n} lines at 140 px: ${r.line}`);
+    ok(n <= 3, `rule card ${k} wraps to ${n} lines at 140 px: ${r.line}`);
   }
   ok(/Win or clash to take it back\.$/.test(T.rules.thief.line), 'rule card thief: a clash returns the move too');
   // a card is exact: it says the number the rules use

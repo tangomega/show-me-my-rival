@@ -705,7 +705,7 @@ function makeMonitor(store) {
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0);
+        const row = R.Run.cfg(run, d), heal = (run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0;
         mon.phase2Hp = d.p.hp;
         ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
@@ -752,12 +752,11 @@ function makeMonitor(store) {
     const pend = run.pending;
     if (pend && d) {
       const s = commitOf(pend);
-      if (mon.commit && mon.commit.n === pend.n && mon.commit.phase === pend.phase && mon.commit.turn === pend.turn && mon.commit.key === pend.key) {
+      if (mon.commit && mon.commit.n === pend.n && mon.commit.phase === pend.phase && mon.commit.turn === pend.turn && mon.commit.key === (pend.key || null)) {      // key: an answer against a blow held in the storm
         ok(s === mon.commit.str, () => 'the committed move/tell for duel ' + pend.n + ' turn ' + pend.turn + ' changed: ' + mon.commit.str + ' -> ' + s);
       } else {
         ok(pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase, 'run.pending is for another turn');
-        ok(pend.key === undefined ? !(d.altar && d.altar.press) : pend.key === R.Press7.key(d), 'the seal is not for what is being asked: a turn, or the blow held in the air');
-        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, key: pend.key, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false };
+        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false, key: pend.key || null };
         if (pend.called) mon.count.calledShots++;
         if (pend.called) ok(R.Run.cfg(run, d).calls, () => 'a Called Shot in a fight without that rule: duel ' + d.n + ' phase ' + d.phase);
       }
@@ -796,7 +795,7 @@ function makeMonitor(store) {
               mon.commit.reloaded = true;
             } else {
               const o = oracle.json(J(a.run.duel));
-              if (!o.altar || !o.altar.press) oracle.R.Combat.beginTurn(o);      // closed with a blow in the air: that turn has not begun
+              if (!(o.altar && o.altar.press)) oracle.R.Combat.beginTurn(o);      // a blow still held: the turn has not begun
               ok(coreOf(d) === coreOf(o), () => 'reload between turns: turn start applied wrongly (expected ' + coreOf(o) + ' got ' + coreOf(d) + ')');
               mon.count.betweenTurnVerified++;
             }
@@ -830,8 +829,7 @@ function makeMonitor(store) {
       }
     } else if (d && d.turn === 1 && !d.over && d.phase === 1 && run.duelN > 1 && !d.p.moves.length) {
       const prev = mon.bonfireHp[key + ':' + (run.duelN - 1)];
-      const from = run.duelN === 7 ? Math.max(prev, Math.min(d.p.maxHp, R.Altar.TUNE.REST_P)) : prev;      // the seventh fight's rest
-      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === from, () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
+      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === (run.duelN === 7 ? Math.max(prev, Math.min(d.p.maxHp, R.Altar.TUNE.REST_P)) : prev), () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
     }
     mon.progress(page, E.sceneName + '|' + run.duelN + '|' + run.phase + '|' + run.stage + '|' + st.turns + '|' + (d ? d.turn + (d.over || '') : '') + '|' + (pend ? 1 : 0) + '|' + (pk && pk.input ? 1 : 0) + '|' + page.buttons.map(b => (b.disabled ? '-' : '+')).join(''));
   };
@@ -1358,7 +1356,7 @@ function scriptedReloads() {
     const seen = new Set(), R = page.R, nameOf = id => ((R.Text.boon[id] || {}).name) || R.Boons.byId[id].name;
     page.keepTexts = true;
     tapXY(page, 90, page.E.safe.top + 26);
-    for (let k = 0; k < 3; k++) { run60(page, 3); for (const t of page.lastTexts) seen.add(t); tapXY(page, 90, page.E.safe.top + 120); }
+    for (let k = 0; k < 16 && (!k || R.Scenes.duel.peek().book); k++) { run60(page, 3); for (const t of page.lastTexts) seen.add(t); tapXY(page, 90, page.E.safe.top + 120); }
     page.keepTexts = false;
     const missR = page.G.run.rBoons.filter(id => !seen.has(nameOf(id))), missP = page.G.run.pBoons.filter(id => !seen.has(nameOf(id)));
     ok(missR.length === 0 && missP.length === 0, 'the boon ledger does not list ' + missR.length + ' of the Rival\'s ' + page.G.run.rBoons.length + ' boons and ' + missP.length + ' of the player\'s ' + page.G.run.pBoons.length + ' at duel 7');
@@ -1635,8 +1633,8 @@ function drive(cfg, hk) {
   const out = { log: [], frames: 0, page, store, ended: 0 };
   if (!page.alive) { clock.ms = saveMs; return out; }
   const G = page.G, R = page.R, E = page.E, log = out.log;
-  let rngObj = null, s0 = 0, runIdx = 0, lastKey = null, lastTurns = -1, open = null, sealKey = null, sealRec = null, k = 0, frames = 0, inBonfire = false;
-  let heldKey = null, heldK = 0, draftWant = null, bonfireFrames = 0, ends = 0, lastEnd = '';
+  let rngObj = null, s0 = 0, runIdx = 0, lastKey = null, lastTurns = -1, open = null, sealKey = null, sealRec = null, k = 0, frames = 0, inBonfire = false, pressKey = null, presses = 0;
+  let draftWant = null, bonfireFrames = 0, ends = 0, lastEnd = '';
   const since = () => { if (!rngObj) return 0; const s1 = rngObj.state(), n = Math.imul((s1 - s0) >>> 0, RNG_INV) >>> 0; s0 = s1; return n; };
   const tap = (x, y) => { page.down(x, y); page.up(x, y); };
   const tapB = b => tap(b.x + 5, b.y + 5);
@@ -1668,7 +1666,17 @@ function drive(cfg, hk) {
       draftWant = null;
       log.push({ run: runIdx, draft: run.duelN - 1, pick: run.pBoons[run.pBoons.length - 1], rival: run.rBoons[run.rBoons.length - 1] });
     }
-    const sealed = !!(pend && !pend.key && d && pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase);
+    const sealed = !!(pend && d && pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase);
+    if (sc === 'duel' && d && d.altar && d.altar.press) {            // a blow held in the storm: win, win, win; every fourth one lets go, every fifth loses
+      const pk7 = R.Scenes.duel.peek();
+      if (sealed && pend.key && pk7 && pk7.input && pressKey !== runIdx + ':' + pend.key + ':' + d.altar.press.tries) {
+        pressKey = runIdx + ':' + pend.key + ':' + d.altar.press.tries; presses++;
+        const lp = R.Combat.legal(d, 'p'), rm = pend.sealed.move, w = presses % 4 === 0 ? null : presses % 5 === 0 ? R.BEATS[rm] : R.LOSES_TO[rm];
+        const b = findBtn(page, MOVE_LABEL[w]);
+        if (w && lp.indexOf(w) >= 0 && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
+      }
+      since(); continue;                                             // its draws belong to no turn
+    }
     if (sealed && !open) {
       const kk = runIdx + ':' + d.n + ':' + d.phase + ':' + d.turn;
       if (sealKey !== kk) {                                          // the frame the seal appeared in
@@ -1683,12 +1691,6 @@ function drive(cfg, hk) {
       if (q !== lastEnd) { lastEnd = q; ends++; }
       const b = findBtn(page, MOVE_LABEL[can[ends % can.length]]);
       if (b && !b.disabled && frames % 5 === 0) tapB(b);
-      continue;
-    }
-    if (pk && pk.input && pend && pend.key) {                        // the blow held in the air: on, on, let go; the third one is turned round
-      if (heldKey !== run.seed + pend.key) { heldKey = run.seed + pend.key; heldK++; }
-      const rm = pend.sealed.move;
-      if (heldK % 5 === 3) page.key('b'); else { const b = findBtn(page, MOVE_LABEL[heldK % 5 === 4 ? R.BEATS[rm] : R.LOSES_TO[rm]]); if (b) tapB(b); }
       continue;
     }
     if (pk && pk.input && sealed && !open && sealRec) {               // the buttons lit
@@ -1791,11 +1793,11 @@ function rngSitesTests() {
     lines.forEach((t, i) => { if (READ.test(t)) sites.push({ at: 'scenes/' + f + ':' + (i + 1), file: 'scenes/' + f, kind: COMMIT.test(t) ? 'commit' : COIN.test(t) ? 'coin' : null }); });
   }
   const list = sites.map(s => s.at + (s.kind ? ' (' + s.kind + ')' : '')).join(', ');
-  // The rooms of fights 1-6 (_trials.js) and the seventh fight (_altar.js) have their own turn, each with the same one commit
-  // site; the coin stays in duel.js. The held blow (_press7.js) seals answers of its own.
+  // The rooms of fights 1-6 (_trials.js) and the seventh fight (_altar.js, and _press7.js for a held blow) have their own turn, each with the same one commit
+  // site; the coin stays in duel.js.
   const at = (file, kind) => sites.filter(s => s.file === 'scenes/' + file && s.kind === kind).length;
   const good = sites.length === 5 && at('_press7.js', 'commit') === 1 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1 && at('_altar.js', 'commit') === 1;
-  ok(good, 'src/scenes reads the gameplay rng outside the five allowed sites (commit dice in each turn() and for the held blow, Coin of Fools pick in useActive()): ' + (list || 'none found'));
+  ok(good, 'src/scenes reads the gameplay rng outside the five allowed sites (commit dice in each turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
   console.log('G.rng sites in src/scenes: ' + (list || 'none'));
   // the rest of src: G.rng / Game.rng is only written, by main.js (newRun and boot)
   const others = [], walk = dir => {
@@ -2022,7 +2024,7 @@ function pauseTapTests() {
   const store = makeStore(), page = makePage(store, VIEWS[5], { randomTrap: mulberry(9001), ts: 1000 });
   if (!page.alive) { clock.ms = clockSave; return; }
   const E = page.E, G = page.G, R = page.R;
-  const free = p => p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input && !p.R.Scenes.duel.peek().only && p.G.run.pending;
+  const free = p => p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input && !p.R.Scenes.duel.peek().only && !p.R.Scenes.duel.peek().book && p.G.run.pending;
   const kinds = [
     ['pointer', 'a pointer-down', (m, b) => { page.down(b.x + 10, b.y + 10); page.frame(16.7); page.up(b.x + 10, b.y + 10); }],
     ['key', 'a key press', m => page.key(m === 'S' ? '1' : m === 'G' ? '2' : '3')]
@@ -2098,7 +2100,7 @@ function parityTests() {
         R.Run.create = function (m, o) {
           if (rec.firstMeta === null) rec.firstMeta = JSON.stringify(m);
           const run = rc.apply(this, arguments);
-          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], drafts: [], blows: [], finishers: [], finishNow: null, commitStart: rec.commits.length, commitEnd: -1, asked: 0, end: null };
+          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], presses: [], drafts: [], blows: [], finishers: [], finishNow: null, commitStart: rec.commits.length, commitEnd: -1, asked: 0, end: null };
           rec.runs.push(cur);
           return run;
         };
@@ -2113,9 +2115,8 @@ function parityTests() {
           coinNext = false;
           return rr.apply(this, arguments);
         };
-        const pp = R.Press7.play, po = R.Press7.out;                   // the blow held in the air: one commit for every answer
-        R.Press7.play = function (du, pm) { if (cur) { cur.asked++; cur.moves.push(pm); } return pp.apply(this, arguments); };
-        R.Press7.out = function () { if (cur) { cur.asked++; cur.moves.push('B'); } return po.apply(this, arguments); };
+        // A blow held in the storm: every answer is asked of the brain, also the one that is let go under.
+        ['play', 'out'].forEach(k => { const f = R.Press7[k]; R.Press7[k] = function (duel, pm) { if (cur) { cur.asked++; cur.presses.push(k === 'out' ? 'B' : pm); } return f.apply(this, arguments); }; });
         const ew = R.Forge.endWith;
         R.Forge.endWith = function (run, blow) { const r = ew.apply(this, arguments); if (r && cur) cur.blows.push(blow); return r; };
         const rp = R.Run.pick;
@@ -2138,7 +2139,7 @@ function parityTests() {
     const fin = rec.runs.filter(r => r.finishNow !== null);
     if (!ok(fin.length > 0 && rec.firstMeta, 'parity: the scene finished no run')) continue;
     fin.forEach(r => ok(r.asked === r.commitEnd - r.commitStart, () => 'parity: run with seed ' + r.seed + ' resolved exchanges that ask for ' + r.asked + ' commits, and made ' + (r.commitEnd - r.commitStart)));
-    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: form ? 'unmasked' : undefined, form: form || undefined, relicId: r.relicId, moves: r.moves, drafts: r.drafts, blows: r.blows, finishers: r.finishers })) };
+    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: form ? 'unmasked' : undefined, form: form || undefined, relicId: r.relicId, moves: r.moves, presses: r.presses, drafts: r.drafts, blows: r.blows, finishers: r.finishers })) };
     // The sim's own brain is watched too (host realm, restored right after): if the replay throws because it went
     // another way, the commits it made up to there still locate the first difference.
     const HR = globalThis.RIVAL, realCreate = HR && HR.Brain && HR.Brain.create, seen = [];
@@ -2885,7 +2886,7 @@ function kneelTests() {
   });
   if (!ok(!!won, 'no opening movement was reached')) return;
   const o = JSON.parse(won.raw);
-  o.run.duel.r.hp = 1; o.run.duel.altar.owed = 0;                    // one blow away: what the place still asks has happened
+  o.run.duel.r.hp = 1; o.run.duel.altar.owed = 0;                  // the movement has shown its rule: he may fall
   const { store, page } = bootSave({ [KEY]: J(o) });
   if (!page.alive || !ok(continueToInput(page), 'no input window before the last hit')) return;
   const b0 = findBtn(page, MOVE_LABEL[won.m]);

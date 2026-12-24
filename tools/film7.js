@@ -1,6 +1,7 @@
 // Dev-only: films the seventh fight as a phone shows it, light and all, by stepping the real engine and stage in a browser.
 //   node tools/film7.js stills [acts]              one 720 px wide still of each movement -> tools/out/film7/still_<act>.png
 //   node tools/film7.js strip <act> <cells> [every] [scale]   frames of real exchanges as a contact sheet; cells like SF,SS,GS (player, Rival), tells included
+//   node tools/film7.js key <act> [option]        the one picture staged by tools/key7_<act>.js (st, tick, R, opt), 1080 px wide
 //   node tools/film7.js bench <act>                milliseconds per frame on this machine (no graphics chip here: only compare runs)
 //   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.
 'use strict';
@@ -16,8 +17,8 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
   p.on('pageerror', e => console.log('PAGE', e.stack || e.message)); p.on('console', m => { if (/error|warn/.test(m.type())) console.log(m.type(), m.text()); });
   await p.setContent('<style>body{margin:0;overflow:hidden;background:#000}canvas{position:absolute}</style><canvas id="game"></canvas>');
   for (const f of FILES) if (fs.existsSync(path.join(root, 'src', f))) await p.addScriptTag({ path: path.join(root, 'src', f) });
-  await p.evaluate(([plain, who, spokes]) => {
-    const R = RIVAL, E = R.Engine; R.Lens7.plain = plain; let raf = null, now = 1000; window.requestAnimationFrame = f => { raf = f; return 1; };
+  await p.evaluate(([plain, who, spokes, GRID]) => {
+    const R = RIVAL, E = R.Engine; R.Lens7.plain = plain; if (R.Lens7.grid && GRID) R.Lens7.grid(GRID); let raf = null, now = 1000; window.requestAnimationFrame = f => { raf = f; return 1; };
     E.scene('demo', { enter() { window.st = R.Stage.create({ sfx() {}, getFloorY: () => E.lay.floorY, getArena: () => ({ y: E.lay.arenaY, h: E.lay.arenaH }) }); }, update(dt) { st.update(dt); }, draw(g) { st.draw(g); } });
     E.init(document.getElementById('game')); Object.defineProperty(document, 'visibilityState', { get: () => 'visible' }); E.start(); E.go('demo', null, 0);
     window.tick = ms => { now += ms; const f = raf; raf = null; E.paused = false; f(now); }; for (let i = 0; i < 4; i++) tick(16);
@@ -25,9 +26,10 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
     const BEATS = { S: 'F', G: 'S', F: 'G' };
     window.mk = (pm, rm) => { const w = pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', d = { S: 3, G: 2, F: 2 }[w === 'p' ? pm : rm]; return { pm, rm, clash: !w, winner: w, dmgP: w === 'r' ? d : 0, dmgR: w === 'p' ? d : 0, guardBreak: w && (w === 'p' ? pm : rm) === 'F' ? (w === 'p' ? 'r' : 'p') : null, over: null, events: [] }; };
     window.pic = (k, f) => { const c = document.getElementById('game'), L = E.lay, s = c.width / 180, o = document.createElement('canvas'); o.width = 180 * k; o.height = L.arenaH * k; o.getContext('2d').drawImage(c, 0, L.arenaY * s, c.width, L.arenaH * s, 0, 0, o.width, o.height); return f ? o.toDataURL('image/jpeg', 0.92) : o; };
-  }, [!!process.env.PLAIN, process.env.WHO || '', process.env.SPOKES || 'SGSFBG']);
+  }, [!!process.env.PLAIN, process.env.WHO || '', process.env.SPOKES || 'SGSFBG', +process.env.GRID || 0]);
   const save = (n, d) => { const f = path.join(out, n + (/^data:image\/png/.test(d) ? '.png' : '.jpg')); fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f); };
-  if (cmd === 'stills') for (const n of (a[0] || '1234567')) save('still_' + n, await p.evaluate(n => { act(+n); return pic(4, 1); }, n));
+  if (cmd === 'stills') for (const n of (/,/.test(a[0]) || +a[0] === 10 ? a[0].split(',') : a[0] || '1234567')) save('still_' + n, await p.evaluate(n => { act(+n); return pic(4, 1); }, n));
+  else if (cmd === 'key') { const f = fs.readFileSync(path.join(__dirname, 'key7_' + a[0] + '.js'), 'utf8'); save('key_' + a[0] + (a[1] || ''), await p.evaluate(([n, f, o]) => { act(+n); new Function('st', 'tick', 'R', 'opt', f)(st, tick, RIVAL, o); return pic(6, 1); }, [a[0], f, a[1] || ''])); }
   else if (cmd === 'strip') save('strip_' + a[0], await p.evaluate(([n, cells, every, S]) => {
     act(+n); const E = RIVAL.Engine, fr = []; let k = 0, lab = '', done = false;
     E.co(function* () { for (const c of cells.split(',')) { lab = c + ' tell'; yield* st.tell(c[1], {}); yield 0.25; lab = c; yield* st.exchange(mk(c[0], c[1]), { pm: c[0], rm: c[1], act: +n, hit() { lab = c + ' HIT'; } }); yield 0.1; } done = true; });
