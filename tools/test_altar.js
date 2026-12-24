@@ -308,6 +308,11 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     if (m === 'G') ok(run.duel.p.hp === Math.min(run.duel.p.maxHp, hp + R.Karma.TUNE.MIX_REST[act + 1]), 'a closed G heals nothing');
   }));
   ok(M.every(m => A.finishers(meta7({ fin: { 1: 'S', 2: 'S', 3: 'S' } }), 4)[m]), 'the ending is always a free choice');
+  M.forEach(m => [1, 2, 3, 4, 5].forEach(act => {            // what the button offers is what you get, in every stage (Breathe once turned into Cut Deep in stages 4 and 5)
+    const mt = meta7({ fin: { 1: m, 2: m, 3: m, 4: m, 5: m } }), run = at7(mt, {}); run.form7 = [1, 2, 3, 5, 6, 4];
+    for (let k = 1; k < act; k++) winAct(run, mt, m === 'S' ? 'F' : 'S');
+    const op = A.finishers(mt, run.duel); M.filter(x => op[x]).slice(-1).concat(op[m] ? [m] : []).forEach(x => { const c = JSON.parse(J(run)); winAct(c, mt, x); ok(c.fin7[act] === x || c.fin7[act - 1] === x, 'stage ' + act + ': picked ' + x + ', got ' + J(c.fin7)); });
+  }));
   [null, undefined, {}, { altar: null }, { altar: { fin: 'x' } }, { altar: { fin: { 1: 'Q' } } }].forEach(x => ok(M.filter(m => A.finishers(x, 1)[m]).length >= 2, 'finishers() on ' + J(x)));
 
   // a whole fight, remembered
