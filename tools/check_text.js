@@ -228,7 +228,7 @@ const Font = globalThis.RIVAL.Font;
   says('hand_G', new RegExp('heals you ' + TU.HAND_G + '\\.'), 'TUNE.HAND_G');
   says('hand_F', new RegExp('by ' + TU.HAND_F + ' more'), 'TUNE.HAND_F');
   says('hand_B', new RegExp(' ' + TU.HAND_B + ' HP down'), 'TUNE.HAND_B');
-  ok(TU.HAND === 3 && TU.HABIT === 2, 'rule cards hand_*, habit: three blades, two wins');
+  ok(TU.HAND === 3 && TU.HABIT === 1, 'rule cards hand_*, habit: three blades, one win');
   says('wheel', new RegExp('costs you ' + TU.COVER + '\\.'), 'TUNE.COVER');
   ok(new RegExp('by ' + TU.CLASH_P + ',').test(T.rules.stagger.line), 'rule card stagger: TUNE.CLASH_P');
   says('six_2', new RegExp('Land ' + TU.SWEEP + ' '), 'TUNE.SWEEP'); says('six_3', new RegExp(TU.LEND + ' at most'), 'TUNE.LEND'); says('six_3', new RegExp('hit ' + TU.GRUDGE + ' harder'), 'TUNE.GRUDGE');

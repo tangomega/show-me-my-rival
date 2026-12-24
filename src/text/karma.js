@@ -26,12 +26,12 @@
     G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 3 Guards and it yields.' },
     F: { name: 'DECEITFUL', act: ['FAKE', 'MERCY'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
     B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
-    // once it is done: what that makes of the seventh fight. Fights 5, 3 and 2 set stages 2, 3 and 4, fight 6 the last
+    // once it is done: what that makes of the seventh fight. Fights 5, 4, 3 and 2 set stages 2 to 5, fight 6 the last
     // The ending of fight 5 runs through the whole seventh fight of a mixed run (R.Altar.five). strip: the rule while it holds
     five: {
       S: { strip: 'FROM FIGHT 5: HITS +2, CLASH -1' }, G: { strip: 'FROM FIGHT 5: ONLY GUARD ENDS IT', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE' }
     },
-    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, { S: 'In fight 7 it will not stop, either.', G: 'In fight 7 it will offer you mercy.', F: 'In fight 7 it will have two faces.' }, 'The last stage adds {stage}.'],
+    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 5 of fight 7: {stage}.', 'Stage 4 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, { S: 'In fight 7 it will not stop, either.', G: 'In fight 7 it will offer you mercy.', F: 'In fight 7 it will have two faces.' }, 'The last stage adds {stage}.'],
     only: function (n, k) { return n >= 6 ? 'Six of six. Fight 7 is another fight now.' : { S: 'Nothing but cruelty so far. It notices.', G: 'Nothing but mercy so far. It notices.', F: 'Nothing but lies so far. It notices.' }[k]; },
     place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
     remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'WIN ' + n + (n === 1 ? ' MORE GUARD' : ' MORE GUARDS'); }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',

@@ -90,7 +90,7 @@
   // The stage of the seventh fight that this ending would call, or null when this fight calls none (R.Karma.PIECE).
   function called(run, blow) {
     var p = R.Karma.PIECE[run.duelN], l = (run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }]);
-    return p === 'stage2' ? R.Karma.stage(l, 2) : p === 'stage3' ? R.Karma.stage(l, 3) : p === 'stage4' ? R.Karma.stage(l, 4) : p === 'last' ? R.Karma.last(l) : null;
+    return /^stage/.test(p) ? R.Karma.called(l, run.duelN) : p === 'last' ? R.Karma.last(l) : null;
   }
 
   // ---------------------------------------------------------------- the slip

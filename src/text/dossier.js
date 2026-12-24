@@ -633,7 +633,7 @@
     wheel_3: { name: "THE DARK BLADE", line: "While it is in the gold frame, your wins add nothing to its bar, and it does not bleed." },
     learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
     edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
-    habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way twice, and it stops." },
+    habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way once, and it stops." },
     lesson: { name: "WHAT IT KEPT", line: "It waits for a habit of your last fight here: that wins nothing. Win twice another way." },
     hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
     hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
@@ -659,6 +659,11 @@
     strings: { name: "THE STRINGS", line: "Each move you play is gone. The blow hangs over whoever lost last." },
     wager_2: { name: "THE STAKE", line: "Win with another move and the stake is yours to deal. Each repeat raises it, up to 3." },
     late: { name: "THE LATE MIRROR", line: "The move you played last turn strikes again, against this turn's blow." },
+    left_2: { name: "THE STORM CAME ALONG", line: "Every tie brings lightning. You both lose 1." },
+    left_3: { name: "ONE OF PAPER", line: "It stands before the Rival. Your first hit only cuts it, but shakes the Rival twice as much." },
+    left_5: { name: "THE BELL CAME ALONG", line: "Every 4th exchange it falls, and all hits are doubled." },
+    left_6: { name: "HEALTH HANGS HERE", line: "Win two exchanges running and you get 3. So can it." },
+    left_7: { name: "A PANE CAME ALONG", line: "Your move of two turns ago strikes again. If it wins, it takes 1. If it loses, you do." },
     late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }
   };
 

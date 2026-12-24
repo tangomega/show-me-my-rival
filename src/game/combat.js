@@ -346,6 +346,7 @@
       return;
     }
     if (side === 'r' && altarOf(st.duel) && st.duel.altar.soul === 'G') { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // an old card must not kill what you spare: here it does not bleed
+    if (side === 'r' && f.hp === 1 && altarOf(st.duel)) { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // the last of it is never taken by a wound: that blow is yours
     hurt(st, side, 1, 'bleed');
     st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
     if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
@@ -411,7 +412,7 @@
     var i, m, side, f, s;
     var al = altarOf(duel);
     if (al) {
-      res.doubled = R.Altar.tolls(duel);
+      res.doubled = R.Altar.tolls(duel) || R.Altar.rings(duel);
       res.resisted = res.unlearned = res.burned = res.held = false;
       res.waits = R.Lesson7.waits(duel);                       // the move it has seen coming since the last seventh fight
       res.edge = 0;
@@ -429,6 +430,7 @@
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
       if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel, pm);
+      if (al && al.sign) i += R.Altar.TUNE.SIGN_TIE;             // a lie you knew about, and still only met
       if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
@@ -449,12 +451,13 @@
         duel.tension = Math.min(TENSION_MAX, T + Math.max(1, xp.pips, xr.pips));
         ev.push({ t: 'tension', n: duel.tension, from: T });
       }
-      if (al && R.Altar.bolts(duel) && !duel.over) {              // the second tie in a row: the storm decides it
+      var volt = !al || duel.over ? 0 : R.Altar.bolts(duel) ? R.Altar.TUNE.BOLT : R.Altar.left(duel, 2) ? R.Altar.TUNE.LEFT.BOLT : 0;
+      if (volt > 0) {              // the second tie in a row: the storm decides it. Where it has only come along, every tie
         res.bolt = true; ev.push({ t: 'bolt' });
-        i = Math.min(R.Altar.TUNE.BOLT, P.hp - 1);
+        i = Math.min(volt, P.hp - 1);
         if (i > 0) { hurt(st, 'p', i, 'bolt'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'bolt' }); xp.taken += i; }
-        hurt(st, 'r', R.Altar.TUNE.BOLT, 'bolt');
-        ev.push({ t: 'dmg', side: 'r', n: R.Altar.TUNE.BOLT, by: 'bolt' });
+        hurt(st, 'r', volt, 'bolt');
+        ev.push({ t: 'dmg', side: 'r', n: volt, by: 'bolt' });
         if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
       if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
@@ -531,6 +534,7 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
+      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; al.left = null; ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
@@ -541,7 +545,7 @@
         dmg = HIT_CAP;
       }
 
-      if (al && l === 'r') dmg = R.Altar.gated(duel, dmg);
+      if (al && l === 'r' && !res.paper) dmg = R.Altar.gated(duel, dmg);
       if (sixOf(duel)) {
         dmg = R.Altar.sixHit(duel, res, w, pm, dmg);
         if (res.six.none) {                                    // nothing was there to cut: the pips stay lit, and one more
@@ -557,7 +561,7 @@
 
       if (L.hp <= 0) lethal(st, l, xl.my, xl.their);
 
-      if (wm === 'F' && L.hp > 0 && !res.resisted && !res.known && !(res.six && res.six.none)) {          // Feint beat Guard: guard break (not on a guard that knows it)
+      if (wm === 'F' && L.hp > 0 && !res.resisted && !res.known && !res.paper && !(res.six && res.six.none)) {          // Feint beat Guard: guard break (not on a guard that knows it)
         if (applyStatus(st, l, 'guardBroken', 1)) { xw.brokeFoe = true; xl.brokeSelf = true; }
       }
       if (called && w === 'p' && pm !== called) {             // Called Shot missed: the Rival staggers
@@ -575,7 +579,7 @@
     }
 
     if (al && !duel.over) {                                   // the late mirror
-      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.tuned(duel, 'LATE');
+      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.left(duel, 7) ? R.Altar.TUNE.LEFT.LATE : R.Altar.tuned(duel, 'LATE');
       if (lb) {
         res.late = lb;
         ev.push({ t: 'late', move: lb.move, result: lb.result });
