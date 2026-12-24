@@ -666,7 +666,7 @@
     left_3: { name: "ONE OF PAPER", line: "It stands before the Rival. Your first hit only cuts it, but shakes the Rival twice as much." },
     left_5: { name: "THE BELL CAME ALONG", line: "Every 3rd exchange it falls, and all hits are doubled." },
     left_6: { name: "HEALTH HANGS HERE", line: "Win two exchanges running and you get 3. So can it." },
-    scale: { name: "THE SCALE", line: "Strike weighs 2, Guard 1, Feint 0. The heavier move sinks. Three steps down, you fall." },
+    scale: { name: "THE SCALE", line: "Strike weighs 2, Guard 1, Feint 0. The heavier move sinks. Three steps down is a fall." },
     page: { name: "THE PAGE", line: "A move hits for its strokes. Played, it drops to 1. The others grow by 1, up to 3." },
     page_2: { name: "THREE STROKES", line: "One lands at once. The other two cut deeper, or they heal you. You say which." },
     left_11: { name: "THE FLOOR STILL TIPS", line: "Lose two exchanges running and you slide: the next hit you take is 1 more. So does it." },

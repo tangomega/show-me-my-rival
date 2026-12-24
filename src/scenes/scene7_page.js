@@ -124,6 +124,16 @@
     V.x = V.px = x; k.play(V, 'kneel', 0.2); V.hidden = false; k.face(V); yield* fillIn(a, 0.4); PG.clear(); k.play(P, 'idle', 0.2); k.puff(x, 0); yield 0.24; cam.hold = null; cam.zf = 0; cam.fast = 6;      // and drawn once more, on his knees
   };
 
+  // ================================================================ your death: you were only drawn. From the feet up, and the hand on the sword last. He looks at what is left, and it is nothing
+  R.Dies7 = R.Dies7 || {};
+  R.Dies7[12] = function* (stage) {
+    st = stage; var k = st.kit, cam = k.cam, P = st.p, V = st.r, d = sgn(V.x - P.x), x = 90 - d * 24, s, i; PG.clear(); k.reset(); st.top = 'r'; cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(P); k.face(V); k.play(P, 'stagger'); k.go(P, x, 0.3, k.eOut); k.go(V, 90 + d * 38, 0.3, k.eIO); yield 0.36; k.play(P, 'kneel', 0.3); k.sfx('step', 0.5); yield 0.4;
+    PG.pen = { x: x, y: 130, up: false }; k.sfx('tick', 0.8); yield 0.3; PG.pen.up = true; k.sfx('clank', 0.8); k.shake(2); k.play(V, 'idle'); yield 0.36;
+    cam.zf = 1.2; yield* rub(x, 50, 0, 16, 0.5); PG.pen.y = 40; yield 0.24; k.play(P, 'stagger', 0.5); s = { q: [x + d * 6, 22, x + d * 22, 10], w: 2, c: INK }; yield* rub(x, 52, 16, 56, 0.7); P.hidden = true; PG.lines.push(s); PG.pen = null; yield 0.7;      // a line is left: it was the sword
+    PG.pen = { x: x + d * 14, y: 16, up: true }; k.sfx('step', 1.3, 0.4); yield 0.12; take(s); k.silhouette(5); k.sfx('final_blow', 1.2, 0.5); k.shake(3); yield 0.3; PG.pen = null; cam.zf = 1; PG.blank.forEach(function (o) { PG.under.push(o); }); PG.blank.length = 0; yield 0.4;      // the bare paper lies behind him now
+    k.play(V, 'walk'); k.go(V, x + d * 26, 0.7, k.eIO); yield 0.7; k.play(V, 'idle'); yield 0.6;
+  };
+
   // ================================================================ there, and away
   R.Way12 = {
     into: function* (stage) {                  // a white sheet. A line for the ground, then you, then him; and the summer's day comes in from below
