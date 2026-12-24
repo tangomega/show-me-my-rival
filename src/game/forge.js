@@ -268,7 +268,7 @@
   // ways: { 'room.way': times a fight was won that way }.
   // karma: { blow: times done }, and { 'c' + movement: 1 } once an ending has called it: what the finishing screen may name.
   // carry: the blow that ended the last seventh fight you won; the next run's Rival starts with that scar. A loss clears it.
-  function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {}, karma: {} }; }
+  function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {}, map: {} }; }
   function repair(meta) {
     var f = meta.forge, k, e;
     if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
@@ -278,7 +278,13 @@
     if (!isObj(f.wait) || typeof f.wait.key !== 'string' || !Array.isArray(f.wait.scars)) f.wait = null;
     if (!isObj(f.made)) f.made = {};
     if (!isObj(f.ways)) f.ways = {};
-    if (!isObj(f.karma)) f.karma = {};
+    if (!isObj(f.map)) f.map = {};
+    delete f.karma;
+    for (k in f.map) {
+      e = f.map[k];
+      if (!isObj(e) || !R.Karma.spotOf(k)) { delete f.map[k]; continue; }
+      e.n = Math.max(1, Math.floor(num(e.n, 1))); e.won = Math.max(0, Math.floor(num(e.won, 0)));
+    }
     for (k in f.ways) if (!(f.ways[k] > 0)) delete f.ways[k];
     for (k in f.made) {
       e = f.made[k];
@@ -292,9 +298,22 @@
     for (i = 0; i < keys.length; i++) won += f.made[keys[i]].won;
     return { wins: num(meta.memory && meta.memory.wins, 0), lastKey: f.last ? f.last.key : null, lastBlow: f.carry, met: keys.length, beaten: won, keys: keys };
   }
+  // Where the run lies on the map of the three routes (meta.forge.map), marked there: { at, key, first, won, broke, path, odd }, or
+  // null. broke: a run of six mercies that killed him after all; its corner is seen, not won.
+  function landing(run, f, won, kill) {
+    var at = R.Karma.spot(run.scars), key, e, broke;
+    if (!at) return null;
+    key = R.Karma.spotKey(at); e = f.map[key]; broke = at.G === FIGHTS && (!!run.broke7 || won && kill !== 'G');
+    if (!e) f.map[key] = { n: 1, won: won && !broke ? 1 : 0 }; else { e.n++; if (won && !broke) e.won++; }
+    return { at: at, key: key, first: !e, won: !!won, broke: broke, path: R.Karma.recital(run.scars).map(function (c) { return c.blow; }), odd: R.Karma.odd(run.scars) };
+  }
+  // Hands that have finished the ruthless route and not yet the merciful one: the last night of mercy asks for more (R.Altar, stain).
+  function stained(meta) { var m = repair(meta).map; return !!(m.S6G0F0 && m.S6G0F0.won) && !(m.S0G6F0 && m.S0G6F0.won); }
+  // The pure route that the last run finished, or null: the next one begins with a word about it.
+  function after(meta) { var l = repair(meta).last, k; if (!l || !l.won || l.scars.length !== FIGHTS) return null; k = l.scars[0]; return R.Karma.CHARS.indexOf(k) >= 0 && l.scars.every(function (b) { return b === k; }) ? k : null; }
   // The run is over. Returns { key, first: this Rival was never met before, rec } for a run that reached the altar, else null.
   function finish(run, meta, won) {
-    var f = repair(meta), rec = of(run), e, first, seg = isObj(run.seg) ? run.seg : null, i, row = [], way;
+    var f = repair(meta), rec = of(run), e, first, seg = isObj(run.seg) ? run.seg : null, i, row = [], way, land;
     f.carry = won ? ((seg && seg.kill) || 'B') : null;
     for (i = 0; i < rec.scars.length; i++) {
       row.push(rec.scars[i].blow);
@@ -304,11 +323,12 @@
     f.last = { key: rec.key, won: !!won, run: num(run.runNo, 0), done: rec.done, scars: row, carry: rec.carry };
     f.wait = run.ghost && run.duelN < GHOST ? { key: run.ghost.key, scars: run.ghost.scars.slice(), won: run.ghost.won } : null;
     if (!rec.done || run.duelN < 7) return null;
+    land = landing(run, f, won, f.carry);
     e = f.made[rec.key]; first = !e;
     if (!e) e = f.made[rec.key] = { n: 0, won: 0, run: num(run.runNo, 0) };
     e.n++;
     if (won) e.won++;
-    return { key: rec.key, first: first, rec: rec };
+    return { key: rec.key, first: first, rec: rec, land: land };
   }
 
   // ---------------------------------------------------------------- the road: which room each fight is in
@@ -390,7 +410,7 @@
     SIGNS: SIGNS, SLIP: SLIP, slips: slips, slip: slip, slipOdds: slipOdds, noteSlip: noteSlip, fakes: fakes,
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
     begin: begin, note: note, scar: scar, counts: counts, arm: arm, grudge: grudge, armPlayer: armPlayer, of: of,
-    defaults: defaults, repair: repair, finish: finish,
+    defaults: defaults, repair: repair, finish: finish, stained: stained, after: after,
     manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, arm7: arm7, vow: vow, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
     ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
     road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt

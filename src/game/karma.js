@@ -38,6 +38,7 @@
     // HONEST: how often his stance is true. CLASH_F: what a clash costs you. SHOWS: how many of his lies it comes with. DECOY: the same for the other signs, which stay away from as many truths. SEEN: lies caught until he changes the sign.
     SIGNS: [0, 3, 4, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 1, 1, 2, 2], HONEST: [0, 0.5, 0.45, 0.4, 0.4], CLASH_F: [0, 1, 1, 2, 2], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.75], SEEN: 2,
     CLOCK: [0, 7, 6, 5, 4], GLANCE: [0, 0, 0, 1.6, 1.6],    // the ruthless route: seconds to choose in; after how many his stance is gone again (0: it stays)
+    STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
     FEIGN: 5,                                      // the deceitful route: the health he gets up with after his first death in a stage
     SOUL_HP: { S: -2, G: 0, F: 2 },                // what a route adds to his health in every stage
     EXPLOIT: { S: 0.6, G: 1, F: 0.6 },             // how much of his reading of you is left on a pure route: the route is his weapon, not your habits
@@ -106,12 +107,18 @@
   // How far the world has gone along with a route, 0 to 3: from the third ending of a kind on (what the fires and he show of it).
   function depth(scars) { var l = lean(scars); return l.k && l.n >= 3 ? Math.min(3, l.n - 2) : 0; }
 
+  // Where a run with six endings lies between the three routes: { S, G, F }, six in all, or null. Its key in meta.forge.map.
+  function spot(scars) { var l = recital(scars), o = { S: 0, G: 0, F: 0 }, i; for (i = 0; l && i < l.length; i++) { if (!isChar(l[i].blow)) return null; o[l[i].blow]++; } return l ? o : null; }
+  function spotKey(o) { return 'S' + o.S + 'G' + o.G + 'F' + o.F; }
+  function spotOf(key) { var m = /^S([0-6])G([0-6])F([0-6])$/.exec(key), o = m ? { S: +m[1], G: +m[2], F: +m[3] } : null; return o && o.S + o.G + o.F === FIGHTS ? o : null; }
+  var SPOTS = (FIGHTS + 1) * (FIGHTS + 2) / 2;
+
   // The cards (R.Text.rules) that each stage of a pure route opens with.
   var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S3'], ['soul_S4'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G4'], [], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], ['soul_F4'], [], []] };
 
   R.Karma = {
-    CARDS: CARDS,     KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, TWICE: TWICE, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
-    cause: cause, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth
+    CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, TWICE: TWICE, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
+    cause: cause, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, SPOTS: SPOTS
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

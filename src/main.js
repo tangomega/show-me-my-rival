@@ -156,11 +156,11 @@
         blow: d && !won && d.p.results[d.p.results.length - 1] === 'L' ? { its: d.r.moves[d.r.moves.length - 1], yours: d.p.moves[d.p.moves.length - 1] } : null,      // the exchange that killed you
         reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
         // the Rival this run made (or was making): its record, whether it was new, the scar it began with
-        rec: rec, made: fin.made || null, nudge: R.Text.forge ? R.Text.forge.nudge(rec, meta) : '', boss: R.Run.bossOf(run).id
+        rec: rec, made: fin.made || null, land: (fin.made && fin.made.land) || null, nudge: R.Text.forge ? R.Text.forge.nudge(rec, meta) : '', boss: R.Run.bossOf(run).id
       };
       G.run = null;
       G.save();
-      E.go(won ? 'victory' : 'death', null, won ? (fin.firstWin ? 0.9 : 0.5) : 0.7);
+      E.go(G.last.land ? 'where' : won ? 'victory' : 'death', null, won ? (fin.firstWin ? 0.9 : 0.5) : 0.7);      // where a seventh fight has landed comes first
     },
 
     // The bonfire: a door, then a card. Each is stored in the moment it is taken; the scene leaves when it is done showing it.

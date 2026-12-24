@@ -111,7 +111,7 @@
         n = view.need; w = Math.floor(138 / n); g.fillRect(0, y, 180, 12); R.Font.draw(g, T.trust, 4, y + 2, trustT > 0 ? 23 : 28);
         for (i = 0; i < n; i++) { x = 36 + i * w; g.fillStyle = hex(i < view.trust ? (trustT > 0 && i >= view.trust - 2 ? 23 : 21) : 4); g.fillRect(x, y + 3, w - 2, 6); }
         y += 12;
-        if (S.input) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, asking ? T.word + ': ' + T.wordLine : T.heard(WORD[a.word]) + '. KEEP IT?', 90, y + 1, asking ? 21 : 10, C2); y += 11; }
+        if (S.input) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, asking ? T.wordLine : T.heard(WORD[a.word]) + '. KEEP IT?', 90, y + 1, asking ? 21 : 10, C2); y += 11; }
         return y;
       }
       n = view.all.length; w = Math.floor(180 / n); g.fillRect(0, y, 180, 22);
@@ -174,9 +174,11 @@
     api.labels = function () { return LABEL[kind()] || null; };
     api.end = function* (m) {
       var soul = kind();
-      if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V); yield* K.sayWait(K.taunt('slain'), 1.2); return; }
+      if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V); yield* tell('slain', 1.2); return; }
       if (soul === 'S') yield* thanks(); else if (soul === 'F') yield* swap(); else yield* dawn();
     };
+    // A line of his that is waited for. In seconds, because st.quick only knows those.
+    function* tell(id, hold) { var t = K.taunt(id); if (!t) return; K.say(t, true); yield 0.4 + t.length * 0.034 + hold; S.bub = null; }
     function* out(a, to) { var x = a.x, i, n = 10; k.face(a, to); k.play(a, 'idle'); for (i = 1; i <= n; i++) { k.go(a, x + (to - x) * i / n, 0.3, k.eIO); sfx('step', { pitch: i % 2 ? 0.8 : 0.72, vol: 0.6 }); yield 0.3; } }
     // RUTHLESS: you do not stop. Then he gets up, thanks you, and shows you what he has learned: your six endings, in your order.
     function* thanks() {
@@ -185,13 +187,13 @@
       if (R.Audio) R.Audio.music(null, 0.5);
       yield 1.6;                               // nothing. For longer than is comfortable
       k.play(V, 'rise', 1.4); yield 1.5; k.play(V, 'idle'); k.face(V); d = V.x < P.x ? 1 : -1; k.cam.fast = 2; k.cam.zf = 1.4; k.cam.hold = (P.x + V.x) / 2; yield 0.7;
-      yield* K.sayWait(K.taunt('end_S1'), 0.9); S.bub = null;
+      yield* tell('end_S1', 0.9);
       for (i = 0; i < l.length; i++) {
         k.dashTo(V, P.x - d * 30, 0.08, k.eIO); yield 0.1; k.cut(V, i % 2 ? 'slash2' : 'strike', 0.06); yield 0.06;
         k.impact(1, 1, 10, 19); k.line(P.x - d * 60, -46 + i * 6, P.x + d * 50, -10 - (i % 3) * 8, 3, 0.4, 23, 19); sfx('hit', { pitch: 0.9 - i * 0.07 }); k.shake(2 + i * 0.5); P.white = 24; E.buzz(20); word(String(i + 1), 19, true);
         k.play(P, i < 5 ? 'stagger' : 'kneel', 0.2); yield i < 5 ? 0.3 : 0.6;
       }
-      k.play(V, 'idle'); yield* K.sayWait(K.taunt('end_S2'), 1); S.bub = null;
+      k.play(V, 'idle'); yield* tell('end_S2', 1);
       k.cam.zf = 1.2; k.cam.hold = P.x; yield* out(V, P.x + d * 130); V.hidden = true;           // past you, and on, the way you came
       K.say(K.taunt('end_S3'), true); yield 2.4; S.bub = null; yield 0.4;
     }
@@ -202,14 +204,14 @@
       k.dashTo(P, V.x + d * 30, 0.7, k.eIO); yield 0.8; k.play(P, 'bow', 0.5, 0, 2); k.play(V, 'bow', 0.5, 0, 2); sfx('bow'); yield 1;
       k.dark(0.8); sfx('mind', { pitch: 0.4 }); yield 0.7; k.impact(2, 1, 1, 1);
       w = P.who; P.who = V.who; V.who = w; m = P.mask; P.mask = V.mask; V.mask = m; k.play(P, 'idle'); k.play(V, 'idle'); k.dark(0); E.flash(23, 0.1); yield 1.1;      // the same two, the wrong way round
-      yield* K.sayWait(K.taunt('end_F2'), 0.8); S.bub = null; k.cam.hold = P.x; k.cam.zf = 1.2; yield* out(V, P.x + d * 130); V.hidden = true;
+      yield* tell('end_F2', 0.8); k.cam.hold = P.x; k.cam.zf = 1.2; yield* out(V, P.x + d * 130); V.hidden = true;
       K.say(K.taunt('end_F3'), true); yield 2.6; S.bub = null; yield 0.4;
     }
     // MERCIFUL: he puts it down.
     function* dawn() {
-      k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 1;
-      k.play(P, 'offer', 0.8); yield 0.9; k.play(V, 'laydown', 2.4); sfx('step', { pitch: 0.6 }); yield 2.2; sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); yield 0.9;
-      yield* K.sayWait(K.taunt('end_G1'), 1.1); S.bub = null; yield 0.3; yield* K.sayWait(K.taunt('end_G2'), 1.2); S.bub = null;
+      k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 0.76;
+      k.play(P, 'offer', 0.8); yield 0.9; k.play(V, 'laydown', 2.4); sfx('step', { pitch: 0.6 }); yield 2.2; sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 }); yield 1.4;      // it lies in the grass, and it is day (place7_9.js jumps to it)
+      yield* tell('end_G1', 1.1); yield 0.3; yield* tell('end_G2', 1.2);
     }
     api.read();
     return api;

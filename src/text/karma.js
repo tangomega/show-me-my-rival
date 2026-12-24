@@ -31,20 +31,22 @@
       G: ['MERCY', 'GIVE YOUR WORD', 'IT IS LISTENING', 'IT WANTS TO BELIEVE', 'THE LAST NIGHT'],
       F: ['DECEIT', 'A WARM WELCOME', 'SUCH MANNERS', 'NOT A WORD OF IT', 'NOBODY IS LYING']
     },
+    // what the end screen calls the Rival of a pure route that was finished
+    made: { S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
     // on the screen of a pure route
     word: 'GIVE YOUR WORD', wordLine: 'WHICH MOVE WILL YOU MAKE?', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', believes: 'IT BELIEVES',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
     yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', clock: 'TOO SLOW', fed: 'IT FEEDS YOU',
-    signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'FEATHER', dust: 'DUST' }, which: 'ONE OF THESE ONLY COMES WITH A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
+    signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE OF THEM ALWAYS MEANS A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
     feign: 'IT ONLY PRETENDED', resign: 'IT FELT YOU LOOK', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
     hand: ['TAKE', 'ITS HAND'],
     // the picture at the end
     where: 'WHERE YOU LANDED', corner: { S: 'RUTHLESS', G: 'MERCIFUL', F: 'DECEITFUL' }, dark: '?', count: function (n, of) { return n + ' OF ' + of + ' PLACES SEEN'; },
     land: {
       S6: ['No mercy at all.', 'There is nothing past this edge.'], G6: ['Mercy, six times.', 'There is nothing past this edge.'], F6: ['Six lies, all believed.', 'There is nothing past this edge.'],
-      edge: 'You are on the edge between two of them.', middle: 'The very middle. All of them, evenly.', near: { S: 'Nearly without mercy.', G: 'Nearly without blood.', F: 'Nearly without truth.' }, inside: 'Somewhere in between.'
+      edge: 'You are on the edge between two of them.', middle: 'The very middle. All of them, evenly.', near: { S: 'Nearly without mercy.', G: 'Nearly without blood.', F: 'Nearly without truth.' }, inside: 'Somewhere in between. All three edges are still far.'
     },
-    one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', won: 'You won here.', tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
+    one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', broke: ['One night away from the edge.', 'Then you killed it.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
   };
 
   Object.assign(T.rules, {
@@ -94,6 +96,10 @@
     omen_5: ["You did not stop. Somewhere a bell has not stopped, either."],
     omen_6: ["You let me live. I will offer you a fair bet."],
     omen_7: ["You said it was over. There is a mirror that heard you."],
+    omen_pure_G: ["Six times you let me live. Tomorrow I will have to ask you why."],
+    omen_pure_F: ["Sleep well. I have told you everything."],
+    // the first fight after a pure route was finished
+    karma_after_S: ["You again. It has been very quiet since."], karma_after_G: ["Do I know you? I feel I should not be afraid of you."], karma_after_F: ["Do not mind the face. It was yours first."],
     omen_last_2: ["The storm has your name."],
     omen_last_3: ["The same ending, twice. I want it."],
     omen_last_5: ["You did not stop. Neither will the bell."],

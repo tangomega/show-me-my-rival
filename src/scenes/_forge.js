@@ -199,6 +199,7 @@
   // What it says as fight n opens, about the last blow it learned. null: nothing to say (or not this time).
   function introLine(run, taunt, rng) {
     var l = run.scars || [], last = l.length ? l[l.length - 1].blow : null, prev = l.length > 1 ? l[l.length - 2].blow : null;
+    if (run.duelN === 1 && run.after) return taunt('karma_after_' + run.after);
     if (run.duelN === 1) return run.carry ? taunt(isMove(run.carry) ? 'forge_carry' : 'karma_B', { move: R.Text.move(run.carry) }) : null;
     if (R.Forge.ghostOf(run)) return taunt(run.ghost.won === false ? 'forge_ghost_won' : 'forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
     if (!last || run.duelN > 6) return null;       // it always speaks of the last ending: that is what has changed

@@ -102,12 +102,17 @@
 
   // Its line over its pick. From the fourth fire on: what your fighting is making of the last fight, and why. Else a habit of yours if it has one, darker near the end. Two lines where three do not fit.
   function omenLine() {
-    var id = S.n >= 4 && !S.firstEver ? R.Run.omen(G.run) : null;
+    var id = S.n >= 4 && !S.firstEver ? R.Run.omen(G.run) : null, l = R.Karma.lean(G.run.scars), T = R.Text.karma;
+    if (id && l.k && l.n >= 4) {                             // on the way to a pure route: the fight it leads to has no stages of the others
+      S.omen = l.n === 6 ? T.names[l.k][0] : T.lean[l.k];
+      return l.n === 6 ? K.taunt('omen_pure_' + l.k, {}) : null;
+    }
     S.omen = id ? K.ui('seventh_act_' + id, null) : null;
     return id ? K.taunt((S.n === 6 ? 'omen_last_' : 'omen_') + id, {}) : null;
   }
   // With a pick to speak over. Where it took none (its power was denied), it has only the omen to tell.
   function rivalLine() {
+    if (S.seat === 'gone') { omenLine(); return null; }      // nobody there to say it
     if (!S.rv.info) return omenLine();
     var o = S.offer, v = { rivalBoon: S.rv.info.name }, t = null, i, room = L.talkY - L.panelY - 44 >= 33;
     for (i = 0; i < 6; i++) {
@@ -439,8 +444,14 @@
   }
   function drawSitters(g) {
     var x = S.rx, y = L.floorY, a;
+    R.SceneCompany.draw(g, S.scars, y, S.clock);
     R.Art.sprite(g, 'bonfire_player', PX - 16, y - 32);
-    if (S.n < 6) { R.Art.sprite(g, 'bonfire_rival', x - 16, y - 32); return; }
+    if (S.seat === 'gone') return;
+    if (S.seat === 'you') {                                  // it sits there, or stands, as you
+      if (S.n < 6) { g.save(); g.translate(x + 16, y - 32); g.scale(-1, 1); R.Art.sprite(g, 'bonfire_player', 0, 0); g.restore(); return; }
+      a = R.Art.anim('player', 'idle'); R.Art.fighter(g, 'player', 'idle', a ? R.Art.frameAt(a, S.clock * 1000 % a.total) : 0, x, y, S.standOpts); return;
+    }
+    if (S.n < 6 || S.seat === 'still') { R.Art.sprite(g, 'bonfire_rival', x - 16, y - 32); return; }
     a = R.Art.anim('rival', 'idle');                         // the last fire: it is on its feet
     R.Art.fighter(g, 'rival', 'idle', a ? R.Art.frameAt(a, S.clock * 1000 % a.total) : 0, x, y, S.standOpts);
   }
@@ -575,6 +586,7 @@
       become = n >= 2 ? R.Text.forge.name(R.Forge.of(run).key).toUpperCase() : null;
       S = {
         clock: 0, step: 0, tapped: false, key: key, offer: o, n: now, rx: SEAT[now], duck: 0, sparks: 0, push: null, pushT: 0,
+        seat: R.SceneCompany.seat(run.scars, now),
         firstEver: (mem.runs | 0) <= 1 && (mem.deaths | 0) === 0 && (mem.wins | 0) === 0 && (o.bonfire || run.duelN) === 1,
         cards: [], sel: -1, view: null, kind: '', note: '', noteCol: 7,
         pressCard: -1, pressPick: false, pressStrip: -1, pressDoor: -1,
@@ -604,7 +616,7 @@
       layout();
       hpText();
       S.fx.ambient('ember', SPARKS[now] * 0.6, S.emberArea);
-      K.music(now === 6 ? 'drone' : 'bonfire', 1.2);          // no tune at the last one: wind, a bell, and its pulse
+      K.music(now === 6 || S.seat === 'gone' ? 'drone' : 'bonfire', 1.2);          // no tune at the last one: wind, a bell, and its pulse
       if (R.Audio && PULSE[now]) R.Audio.heartbeat(PULSE[now]);
       E.co(function* () { yield* flow(skip); });
     },

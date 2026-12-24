@@ -317,6 +317,8 @@
     run.law = o.anyBoss && lawOr(o.law, null) ? o.law : laws[R.RNG.create((seed ^ 0x2545f491) >>> 0).int(laws.length)];
     run.memory7 = o.anyBoss && o.memory7 !== undefined ? moveOr(o.memory7) : al.end;
     run.swap = run.memory7 === 'F';            // he waits in your body: act I has you in his
+    run.after = R.Forge.after(meta);
+    run.stain7 = R.Forge.stained(meta) ? R.Karma.TUNE.STAIN : 0;
     run.shut7 = finsOf(al.fin);
     run.fin7 = finsOf(null);                   // the finishers of this run, by position (1..3)
     // Its form, wheel and opening are read off duels 1 to 6 when duel 7 starts (build7). o.form / o.wheel / o.lead: sim and tests.
@@ -1147,8 +1149,8 @@
     }
 
     if (won && isObj(run.seg) && run.duel && run.duel.altar && moveOr(run.duel.altar.fin)) run.seg.kill = run.duel.altar.fin;      // it remembers the ending you chose, not the hit before it
-    var made = R.Forge.finish(run, meta, won);   // { key, first, rec } when the run reached the altar
-    if (made) made = { key: made.key, first: made.first };
+    var made = R.Forge.finish(run, meta, won);   // { key, first, rec, land } when the run reached the altar
+    if (made) made = { key: made.key, first: made.first, land: made.land };
     var firstWin = won && m.wins === 1;
     run.finished = { unlocks: ids, firstWin: firstWin, outcome: outcome, face: null, law: law, made: made };
     return { unlocks: entriesFor(ids), firstWin: firstWin, face: null, law: law, made: made };
