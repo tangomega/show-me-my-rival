@@ -31,7 +31,7 @@
   function words(e) {
     var T = R.Text.karma, L = T.land, o = e.at, top = Math.max(o.S, o.G, o.F), k = MOVES.filter(function (m) { return o[m] === top; })[0], zero = MOVES.filter(function (m) { return !o[m]; }), t;
     if (e.gave) return T.gave;
-    if (e.broke) return T.broke;
+    if (e.broke) return e.late ? T.late : T.broke;
     if (top === 6) t = L[k + 6];
     else if (top === 5) return [L.near[k], T.one(e.odd.n)].concat(doorOf(e));
     else t = [top === 2 ? L.middle : zero.length ? L.edge : L.inside];

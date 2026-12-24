@@ -16131,6 +16131,7 @@ var e = add(st, k, x, y, M.cos(dir) < 0 ? -1 : 1, 1); e.n = n; e.dir = dir; e.sp
 'use strict';
 var M = Math, PI = M.PI, P = R.Pal, R7 = P.R7, W = 180, B = null, T, X = null, E = null, st = null;
 var K = R7.cloth, G = R7.gold, O = R7.bone, S = R7.steel, N = R7.night, V = R7.violet;
+var NONE = {};
 function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 function eO(p) { p = 1 - cl(p); return 1 - p * p * p; }
 function now() { return R.Engine ? R.Engine.real : 0; }
@@ -16155,36 +16156,46 @@ function moveOf(col) { return col === 28 || col === 27 || col === 26 ? 'G' : col
 var PAL = { S: [K[1], K[3], N[0], O[5]], G: [N[2], N[4], N[0], S[5]], F: [V[1], V[3], N[0], O[5]] }, PK = {};
 var OWN = { 8: { U: [R7.stone[3], O[4], N[0], O[5], K[4]], T: [K[4], O[4], N[0], O[5], K[4]] }, 9: { U: [R7.wood[3], S[2], N[0], O[4], R7.wood[4]] }, 10: { U: [V[2], S[3], N[0], O[5], G[3]], F: [V[1], V[3], N[0], O[5], G[3]] } };
 var CLOTH = { 1: [K[2], N[3], O[4], G[3]], 2: [S[2], R7.teal[2], O[4], G[3]], 3: [K[2], R7.wood[3], O[5], G[3]], 4: [N[2], R7.teal[1], S[4], G[4]], 5: [R7.patina[1], K[1], O[5], G[3]], 6: [V[2], K[2], O[5], G[3]], 7: [S[2], R7.patina[0], S[5], G[3]], 8: [K[4], R7.stone[4], O[5], K[4]], 9: [R7.wood[3], S[2], O[4], R7.wood[4]], 10: [V[2], S[3], O[5], G[3]] };
-var Q = { on: false, want: null, t0: 0, n: 0, i: -1, seed: 1, kind: ['', '', '', '', ''], ms: [0, 0, 0, 0, 0], tot: 0, x: 0, y: 0, d: 1, a: 0, m: 'S', win: null, lose: null, w: 1, dim: false, state: -1 };
-var SEQ = { X: ['close', 'eyes', 'low'], H: ['cut', 'thrust', 'flung'] };
-var OLD = { close: 'cut', hands: 'cut', under: 'flung', burst: 'flung', lines: 'thrust', pane: 'thrust', hole: 'flung', ink: 'cut', sweep: 'cut', split: 'thrust' }, FOR = { S: 'cut', G: 'flung', F: 'thrust' };
-var BAG = { X: [], H: [] }, lastK = '', showN = '', lastT = -9, swaps = new Float64Array(4), swi = 0, dimAt = -9;
-function draw1(b, seed) {
-var g = BAG[b], s = SEQ[b], k, j, t;
-if (!g.length) { for (k = 0; k < s.length; k++) g.push(s[k]); for (k = g.length - 1; k > 0; k--) { j = B.rn(k, seed) * (k + 1) | 0; t = g[k]; g[k] = g[j]; g[j] = t; } }
-if (g.length > 1 && g[g.length - 1] === lastK) { t = g[0]; g[0] = g[g.length - 1]; g[g.length - 1] = t; }
-return (lastK = g.pop());
+var Q = { on: false, want: null, t0: 0, n: 0, i: -1, kind: ['', '', '', '', ''], ms: [0, 0, 0, 0, 0], tot: 0, x: 0, y: 0, d: 1, a: 0, m: 'S', win: null, lose: null, w: 1, dim: false, state: -1 };
+var SEQ = { X: ['close', 'eyes', 'low'], H: ['cut', 'thrust', 'flung'], S: ['sa', 'sb'], G: ['ga', 'gb'], F: ['fa', 'fb'], END: ['enda', 'endb', 'endc'] }, FAR0 = 4, AGAIN = 8;
+var MEM = { n: 0, exch: 0, last: -99, visit: 0, seen: {}, at: {}, own: -1 }, kill = null, actWas = -1, lastT = -9, swaps = new Float64Array(4), swi = 0, dimAt = -9;
+function visit() { if (st.act !== actWas) { actWas = st.act; MEM.visit++; } }
+function pick(list, hard) {
+var k, a, q, best = '', bv = 1e9; for (k = 0; k < list.length; k++) { q = list[k]; a = MEM.seen[q]; if (a !== undefined && MEM.n - a <= AGAIN && (hard || MEM.at[q] === MEM.visit)) continue; a = a === undefined ? -(TIE[q] || (TIE[q] = Math.random())) : a + 1; if (a < bv) { bv = a; best = q; } } return best;
+}
+function saw(k) { MEM.seen[k] = MEM.n++; MEM.at[k] = MEM.visit; }
+function choice(m, w, mine1) {
+var p = 'st' + st.act, quiet = st.act === 9 || st.act === 4; visit();
+if (w < 2 && MEM.exch - MEM.last <= FAR0) return '';
+if (st.act === 9 && !(w === 2 && mine1)) return '';
+if (m !== 'X' && MORE[p] && MEM.own !== MEM.visit) { MEM.own = MEM.visit; return p; }
+return quiet && w < 2 ? '' : pick(m === 'X' ? SEQ.X : (SEQ[m] || NOTHING).concat(SEQ.H));
+}
+var NOTHING = [], TIE = {};
+function ahead() {
+var l = MORE['st' + st.act] && MEM.own !== MEM.visit ? ['st' + st.act] : [], k, q, i; if (st.act === 9) return l; for (i = 0; i < 5; i++) { k = 'SGFXE'.charAt(i); q = i === 4 ? pick(SEQ.END, true) : i === 3 ? pick(SEQ.X) : pick(SEQ[k].concat(SEQ.H)); if (q && l.indexOf(q) < 0) l.push(q); } return l;
 }
 function swapped(t) { swaps[swi = (swi + 1) & 3] = t; }
-function mayFlash(t) { var k, n = 0; for (k = 0; k < 4; k++) if (swaps[k] > 0 && t - swaps[k] < 1.05 && t - swaps[k] > 0.05) n++; return n + 2 <= 3; }
+function mayFlash(t, more) { var k, n = 0; for (k = 0; k < 4; k++) if (swaps[k] > 0 && M.abs(t - swaps[k]) < 1.05) n++; return n + more <= 3; }
 function compose(h) {
-var o = Q.want, fresh = now() - I.t < 0.05, W1, w, k, t = 0, b;
-Q.want = null; Q.on = true; Q.t0 = now(); Q.i = -1; Q.state = -1; Q.seed = (Q.seed * 5 + 37) & 4095;
-W1 = o.win || (fresh && I.win) || (st.top === 'r' ? X.V : X.P); Q.win = W1; Q.lose = W1 === X.P ? X.V : X.P;
-if (!there(Q.win) && !there(Q.lose)) { Q.on = false; return; }
+var o = Q.want, fresh = now() - I.t < 0.05, W1, w, k, t, m, one, two = '';
+Q.want = null; Q.on = false; Q.t0 = now(); Q.i = -1; Q.state = -1;
+W1 = o.win || (kill && X.P) || (fresh && I.win) || (st.top === 'r' ? X.V : X.P); Q.win = W1; Q.lose = W1 === X.P ? X.V : X.P;
+if (!there(Q.win) && !there(Q.lose)) return;
 Q.d = o.d || (fresh ? I.d : Q.lose.x < W1.x ? -1 : 1);
 if (!fresh) { steelOf(W1); I.ang = Q.d > 0 ? -0.18 : PI + 0.18; I.both = !!(ctx && ctx.clash); I.m = moveOf(X.col()); I.fatal = false; I.pw = 1.3; }
 Q.x = o.x !== undefined ? o.x : fresh ? I.x : (X.P.x + X.V.x) / 2; Q.y = o.y !== undefined ? o.y : fresh ? I.y : (X.P.y + X.V.y) / 2 - 25;
-Q.m = o.m || (I.both ? 'X' : I.m); w = Q.w = o.w !== undefined ? o.w : I.fatal ? 2 : I.pw >= 1.25 ? 1 : 0; b = Q.m === 'X' ? 'X' : 'H';
+m = o.m || (kill ? kill : o.kind === 'lock' || SEQ.X.indexOf(o.kind) >= 0 && I.both || I.both ? 'X' : I.m); w = Q.w = kill ? 2 : o.w !== undefined ? o.w : I.fatal ? 2 : I.pw >= 1.25 ? 1 : 0;
 Q.dim = X.calm || st.act === 4;
-if (Q.dim) { if (Q.t0 - dimAt < 1.1) { Q.on = false; return; } dimAt = Q.t0; Q.m = 'D'; } else if (w < 2 && !mayFlash(Q.t0)) { Q.on = false; return; }
-if (st.act === 9 && w < 2) { Q.on = false; return; }
-if (h > 260) { if (Q.t0 - lastT < (w === 2 ? 0.3 : 0.6) && Q.t0 > lastT) { Q.on = false; return; } }
-Q.n = w === 2 && !Q.dim && !o.kind && h <= 260 ? 2 : 1; for (k = 0; k < Q.n; k++) { Q.kind[k] = o.kind && o.kind !== 'lock' ? OLD[o.kind] || o.kind : !k && FOR[Q.m] && FOR[Q.m] !== lastK ? (lastK = FOR[Q.m]) : draw1(b, Q.seed + k); if (!PLATE[Q.kind[k]]) Q.kind[k] = 'cut'; if (h > 260) { lastT = Q.t0; for (var j = 0; j < 2 && Q.kind[k] === showN; j++) Q.kind[k] = draw1(b, Q.seed + 7 + j); showN = lastK = Q.kind[k]; } Q.ms[k] = w === 2 ? h > 260 ? 0.19 : 0.12 : w ? 0.115 : 0.085; t += Q.ms[k]; }
-Q.tot = t; X.hold(M.min(0.3, t + 0.05)); swapped(Q.t0); swapped(Q.t0 + t);
+if (Q.t0 >= dimAt && Q.t0 - dimAt < 1.1 && Q.dim || !mayFlash(Q.t0, 2)) return;
+if (h > 260 && Q.t0 > lastT && Q.t0 - lastT < (w === 2 ? 0.3 : 0.6)) return;
+one = choice(m, w, W1 === X.P); if (!one) return; if (MORE[one] || w === 2) kill = null; if (w === 2 && st.act !== 9 && !X.calm && mayFlash(Q.t0, 3)) two = pick(SEQ.END, true);
+Q.on = true; if (Q.dim) dimAt = Q.t0; lastT = Q.t0; MEM.last = MEM.exch; saw(one); if (two) saw(two); Q.m = Q.dim || /^st/.test(one) ? 'X' : m;
+Q.n = two ? 2 : 1; Q.kind[0] = one; Q.kind[1] = two; Q.ms[0] = two ? 0.13 : st.act === 9 ? 0.26 : w === 2 ? 0.19 : w ? 0.125 : 0.1; Q.ms[1] = two ? 0.2 : 0; t = Q.ms[0] + Q.ms[1];
+Q.tot = t; X.hold(M.min(0.3, t + 0.05)); for (k = 0; k < Q.n; k++) swapped(Q.t0 + (k ? Q.ms[0] : 0)); swapped(Q.t0 + t);
 }
-function inks(act, m, w) {
-var c = CLOTH[act] || CLOTH[1], o = OWN[act], p = PAL[m]; if (m === 'X' || m === 'D') return [c[0], c[1], N[0], c[2], c[3]];
+function inks(act, m, w, kind) {
+var c = CLOTH[act] || CLOTH[1], o = OWN[act], p = PAL[m]; if (act === 8 && kind === 'st8') return [K[4], K[4], N[0], O[5], K[4]]; if (m === 'X' || m === 'D') return [c[0], c[1], N[0], c[2], c[3]];
 if (o) o = o[m] || (w !== 'you' && o.T) || o.U; return o || [p[0], p[1], p[2], p[3], c[3]];
 }
 function there(a) { return !!(a && !a.hidden && a.rig7 && a.rig7.ix); }
@@ -16193,15 +16204,16 @@ var t, i, k, x, w;
 if (!X || !brush() || (!Q.want && !Q.on)) return false;
 if (Q.want) compose(h); if (!Q.on) return false;
 t = now() - Q.t0; if (t < -0.01 || t >= Q.tot - 0.004) { Q.on = false; return false; }
-for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm ? 1 : 0);
-w = face(Q.win); x = st.act + Q.m + w; if (!PK[x]) PK[x] = inks(st.act, Q.m, w).map(function (c) { return B.pack(c); });
-PH = M.min(420, h | 0); if (k !== Q.state) { Q.state = k; plate(Q.kind[i], w, face(Q.lose), Q.d < 0 ? -1 : 1, k & 1); }
+for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm && !still(Q.kind[i]) ? 1 : 0);
+w = face(Q.win); i = Q.kind[Q.i]; x = /^end/.test(i) ? 'X' : Q.m; t = x; x = st.act + x + w + (/^st/.test(i) ? 's' : ''); if (!PK[x]) PK[x] = inks(st.act, t, w, i).map(function (c) { return B.pack(c); });
+PH = M.min(420, h | 0); if (k !== Q.state) { Q.state = k; plate(i, w, face(Q.lose), Q.d < 0 ? -1 : 1, k & 1); }
 B.tick(st, frozenN); LUT = PK[x]; R.Lens7.over.cover = true; R.Lens7.over.paint = plateOut; flat = 2; return true;
 }
-var DONE = {}, part = -1, nth = 0, JOB = { l: null, act: 0, h: 0, i: 0, p: 0, d: null };
+var DONE = {}, part = -1, nth = 0, JOB = { l: null, act: 0, h: 0, i: 0, p: 0, c: 0, d: null };
 function nameOf(kind, w, l, d, s) { return kind + w + l + d + s + PH; }
+function still(kind) { return /^end|^st9/.test(kind); }
 function tall() { return PH > 260; }
-function comp(kind) { return tall() ? HIGH[kind] : PLATE[kind]; }
+function comp(kind) { return MORE[kind] || (tall() ? HIGH[kind] : PLATE[kind]); }
 function plate(kind, w, l, d, s) {
 var n = nameOf(kind, w, l, d, s), q = DONE[n]; if (q) { PIC.set(q); return; }
 part = -1; comp(kind)(w, l, d, s); crumbs(PH, 0, PH); DONE[n] = PIC.slice(0, W * PH);
@@ -16209,16 +16221,17 @@ part = -1; comp(kind)(w, l, d, s); crumbs(PH, 0, PH); DONE[n] = PIC.slice(0, W *
 function mine() { return nth++, part < 0 || nth - 1 === part; }
 function prime(act, h, ms) { var end = performance.now() + ms; while (!cutNext(act, h)) if (performance.now() >= end) return false; return true; }
 function cutNext(act, h) {
-var j = JOB, q, main = PIC, ph = PH, k, i, d, n, STRIP = 24; h = M.min(420, h | 0); if (act === 9) return true;
-if (!j.l || j.act !== act || j.h !== h) { if (j.act !== act) DONE = {};
+var j = JOB, q, main = PIC, ph = PH, k, i, d, n, L, STRIP = 24; h = M.min(420, h | 0);
+visit(); if (!j.l || j.act !== act || j.h !== h || j.n !== MEM.n || j.v !== MEM.visit) { d = j.act === act && j.h === h ? DONE : {}; DONE = {}; j.n = MEM.n; j.v = MEM.visit; PH = h;
 j.act = act; j.h = h; j.i = j.p = 0; j.l = []; if (!j.d) j.d = new Uint8Array(W * 420);
-q = BODY['k' + act] ? 'k' + act : 'k1'; for (k = 0; k < 6; k++) for (i = 0; i < 2; i++) for (d = 1; d > -2; d -= 2) for (n = 0; n < 2; n++) j.l.push([['close', 'cut', 'low', 'flung', 'eyes', 'thrust'][k], i ? q : 'you', i ? 'you' : q, d, n]);
-}
+q = BODY['k' + act] ? 'k' + act : 'k1'; L = ahead(); for (k in d) for (i = 0; i < L.length; i++) if (k.indexOf(L[i] + 'k') === 0 || k.indexOf(L[i] + 'you') === 0) DONE[k] = d[k];
+for (k = 0; k < L.length; k++) for (i = 0; i < 2; i++) for (d = 1; d > -2; d -= 2) for (n = 0; n < (still(L[k]) ? 1 : 2); n++) if (act !== 9 || !i) j.l.push([L[k], i ? q : 'you', i ? 'you' : q, d, n]);
+PH = ph; }
 PH = h; while (j.i < j.l.length && !j.p && (q = j.l[j.i], DONE[nameOf(q[0], q[1], q[2], q[3], q[4])])) j.i++;
 if (j.i >= j.l.length) { PH = ph; return true; }
 q = j.l[j.i]; PIC = j.d;
-if (j.p < 8) { part = j.p; nth = 0; comp(q[0])(q[1], q[2], q[3], q[4]); part = -1; } else crumbs(PH, (j.p - 8) * STRIP, (j.p - 7) * STRIP);
-if (j.p++ >= 8 && (j.p - 8) * STRIP >= PH) { DONE[nameOf(q[0], q[1], q[2], q[3], q[4])] = PIC.slice(0, W * PH); j.p = 0; j.i++; }
+if (j.p >= 0) { part = j.p; nth = 0; comp(q[0])(q[1], q[2], q[3], q[4]); part = -1; if (++j.p >= nth) { j.p = -1; j.c = 0; } }
+else { crumbs(PH, j.c * STRIP, (j.c + 1) * STRIP); if (++j.c * STRIP >= PH) { DONE[nameOf(q[0], q[1], q[2], q[3], q[4])] = PIC.slice(0, W * PH); j.p = 0; j.i++; } }
 PIC = main; PH = ph; return false;
 }
 var LUT = null; function plateOut(V, o) { var k, n = W * M.min(PH, o.h); for (k = 0; k < n; k++) o.px[k] = LUT[PIC[k]]; }
@@ -16312,9 +16325,9 @@ function parts(l) { for (var k = 0; k < l.length; k++) snip(l[k][0] || YOU, l[k]
 var YOU = 0;
 function free(o, v) { return SHT[o] === 9 || SHT[o] === v; }
 function grow(v, n) { var x, y, o, k, q; for (y = M.max(2, SY0 - 4); y < M.min(PH - 2, SY1 + 5); y++) for (x = 2, o = y * W + 2; x < W - 2; x++, o++) if (SHT[o] !== 9 && SHT[o] < v && (free(o + 1, v) || free(o - 1, v) || free(o + W, v) || free(o - W, v))) for (k = 0; k < n; k++) { q = o + RIM[k] + RIM[k + 12] * W; if (SHT[q] === 9) SHT[q] = v; } }
-function laid(rim, inside) {
-var o, n = W * M.min(PH, SY1 + 6), c; grow(10, 4); if (rim) grow(11, 12);
-for (o = W * M.max(0, SY0 - 5); o < n; o++) if ((c = SHT[o]) !== 9 && (!inside || inside(o % W, o / W | 0))) PIC[o] = c === 11 ? 1 : c === 10 ? 2 : c;
+function laid(rim, inside, map) {
+var o, n = W * M.min(PH, SY1 + 6), c, i; grow(10, 4); if (rim) grow(11, 12);
+for (o = W * M.max(0, SY0 - 5); o < n; o++) if ((c = SHT[o]) !== 9 && (!inside || inside(o % W, o / W | 0))) { i = c === 11 ? 1 : c === 10 ? 2 : c; PIC[o] = map ? map[i] : i; }
 }
 function shape(col, p, flip, mx, my) { PEN.d = PIC; PEN.f = flip; PEN.x = mx; PEN.y = my; at0(0, 0, 0); snip(col, p, 0); }
 var QU = new Int32Array(8), SEEN = new Uint8Array(W * 420);
@@ -16329,12 +16342,12 @@ if (e < 5) for (q = 0; q < e; q++) { S[Q[q]] = 1; if (b !== c) I[Q[q]] = b; }
 }
 function big(m) { return M.min(m, M.max(0.92, PH / 180)); }
 function head(who) { parts(HEAD[who][0]); parts(HEAD[who][2]); parts(HEAD[who][1]); }
-function bust(who, f, x, y, z, deg, rim) { if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); at0(0, 0, deg); head(who); laid(rim); }
+function bust(who, f, x, y, z, deg, rim, o) { if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); at0(0, 0, deg); head(who); o = o || NONE; laid(rim, o.on, o.map); }
 function iron(w, l) { snip(2, [2, -7 * w, l - 16, -7 * w, l + 2, 0, l - 10, 7 * w, 2, 7 * w], 0); snip(3, [4, -5 * w, l - 16, -5 * w, l - 2, 0, l - 14, 1, 4, 1], 0); snip(1, [4, 2, l - 16, 2, l - 11, 4.6 * w, 4, 4.6 * w], 0); }
-function sword(x0, y0, x1, y1, f, z, zb, who, rim) {
+function sword(x0, y0, x1, y1, f, z, zb, who, rim, o) {
 var a = M.atan2(y1 - y0, (x1 - x0) * f) * 180 / PI, l = M.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) / zb, w = who === 'k5' ? 1.7 : who === 'k10' ? 0.7 : 1; if (!mine()) return; YOU = who === 'you' ? 1 : 0;
 blank(f, x0, y0, zb); at0(0, 0, a); iron(w, l);
-PEN.z = PEN.w = z; at0(PEN.c * -26 - PEN.s * 14, PEN.s * -26 + PEN.c * 14, 24); parts(ARM[who]); at0(0, 0, a); parts(FISTS); laid(rim);
+PEN.z = PEN.w = z; at0(PEN.c * -26 - PEN.s * 14, PEN.s * -26 + PEN.c * 14, 24); parts(ARM[who]); at0(0, 0, a); parts(FISTS); o = o || NONE; laid(rim, o.on, o.map);
 }
 function wedge(who, f, x, y, z, c, k, up) {
 if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); snip(2, [-90, -90, 90, -90, 90, 90, -90, 90], 0); head(who); laid(0, up ? function (X, Y) { return (Y - c) * up > M.abs(X - 90) * k; } : function (X, Y) { return (90 - X) * f > M.abs(Y - c) * k; });
@@ -16423,14 +16436,16 @@ put(3, s ? [90, 236, 134, 130, 180, 60, 180, 110, 146, 170] : [56, 300, 92, 190,
 tower(l, -d, 90 + d * (48 + q), 6 - q * 2, 1.2, 1, -62); tower(w, d, 90 - d * (92 - q), 150, 1.34, 1);
 }
 };
-function tower(who, f, x, y, z, rim, r) {
-var b = BODY[who], h = who === 'you' || who === 'k4' ? 1 : 0, k, n; if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); PEN.r = r || 0; at0(0, 0, 0); parts(b[0]);
+function tower(who, f, x, y, z, rim, r, o) {
+var b = BODY[who], h = who === 'you' || who === 'k4' ? 1 : 0, k, n; if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); o = o || NONE; if (o.v) PEN.w = -z; PEN.r = r || 0; at0(0, 0, 0); parts(b[0]);
 for (k = 0; k < 2; k++) { at0(54, h ? 42 : 36, h ? -4 : -10); PEN.c *= 0.46; PEN.s *= 0.46; if (k) parts(HEAD[who][1]); else if (!h) parts(HEAD[who][0]); at0(0, 0, 0); if (h && k) parts(b[2]); if (!k) { parts(b[1]); if (!h) parts(b[2]); } }
-at0(84, 70, -58); PEN.c *= 0.55; PEN.s *= 0.55; n = who === 'k5' ? 1.7 : who === 'k10' ? 0.7 : 1; iron(n, 136); parts(FISTS); PEN.r = 0; laid(rim);
+at0(84, 70, o.a === undefined ? -58 : o.a); PEN.c *= 0.55; PEN.s *= 0.55; n = who === 'k5' ? 1.7 : who === 'k10' ? 0.7 : 1; if (!o.bare) { iron(n, 136); parts(FISTS); } PEN.r = 0; laid(rim, o.on, o.map);
 }
 function page(d, a, b) { if (!mine()) return; PIC.fill(1); if (a) lay(0, a, d); if (b) lay(0, b, d); }
 function put(c, p, d) { if (mine()) lay(c, p, d); }
 function lay(c, p, d) { PEN.z = 1; PEN.w = PH / (tall() ? 390 : 180); shape(c, p, d, d > 0 ? 0 : W, 0); }
+var MORE = {}, KIT = { page: page, put: put, bust: bust, sword: sword, tower: tower, laid: laid, blank: blank, parts: parts, snip: snip, at: at0, iron: iron, mine: mine, big: big, tall: tall, pen: PEN, HEAD: HEAD, ARM: ARM, FISTS: FISTS,
+high: function () { return PH; }, you: function (w) { YOU = w === 'you' ? 1 : 0; }, more: MORE };
 var MAT = {
 1: { w: 9, z: 5, up: 8, tone: [R7.stone[4], R7.stone[3], R7.stone[1]], hot: 0 }, 2: { w: 7, z: 4, up: 10, tone: [S[3], S[2], S[0]], hot: 0 }, 3: { w: 8, z: 4, up: 12, tone: [O[3], O[1], R7.wood[0]], hot: 0 }, 4: { w: 0, z: 0, up: 0, tone: [R7.teal[3], R7.teal[2], R7.teal[0]], hot: 0 },
 5: { w: 13, z: 3, up: 9, tone: [R7.bronze[3], R7.bronze[2], R7.bronze[0]], hot: 1 }, 6: { w: 14, z: 3, up: 8, tone: [R7.wood[4], R7.wood[3], R7.wood[1]], hot: 0 }, 7: { w: 8, z: 5, up: 11, tone: [S[2], R7.teal[2], R7.teal[0]], hot: 0 },
@@ -16617,25 +16632,27 @@ if (st.act === 9 && c.broke && !c.fatal) { shock(L.x, d, 1.7); return; }
 lamp(L.x - d * 6, y, pw, m); if (how === 'slam') { doSlabs(L.x - d * 4, d, pw); doWall(L.x + 6, 1, pw * 0.9); doWall(L.x - 6, -1, pw * 0.6); doChips(L.x, -3, d, pw, 5 + pw * 7 | 0); shock(L.x, d, 0.5 + pw * 0.4); }
 else if (pw >= 1.05) { if (m === 'S') doGash(L.x - d * 20, d, 44 + 26 * pw | 0); else if (m === 'G') doSlabs(L.x + d * 4, d, pw * 0.75); else doWall(L.x + d * 4, d, pw); doChips(L.x, m === 'F' ? y : -3, d, pw, 4 + pw * 4 | 0); shock(L.x, d, pw * 0.75); } else if (pw > 0.6) doChips(L.x - d * 3, -4, d, pw * 0.8, 3);
 if (pw >= 1.05) doAfter(L.x, y, d, pw);
-if (pw >= 1.15 && !Q.want && !c.nopeak && st.act !== 4) Q.want = NONE;
+if ((pw >= 1.2 || c.fatal) && !Q.want && !c.nopeak) Q.want = NONE;
 }
 function steel(x, y, big, d, parry) {
-if (!X || !brush()) return; if (big >= 0.5) { tell(x, y, d, big, 'G', st.top === 'r' ? X.V : X.P, false, !parry); } if (big >= 0.5) lamp(x, y, big * 0.8, 'X', big >= 1.15); if (big >= 1) { shock(x, d, big * 0.5); if (big >= 1.15 && !Q.want && st.act !== 4) Q.want = NONE; }
+if (!X || !brush()) return; if (big >= 0.5) { tell(x, y, d, big, 'G', st.top === 'r' ? X.V : X.P, false, !parry); } if (big >= 0.5) lamp(x, y, big * 0.8, 'X', big >= 1.15); if (big >= 1) { shock(x, d, big * 0.5); if (big >= 1.4 && !Q.want && st.act !== 4) Q.want = NONE; }
 }
 function land(a) { var h; if (!X || !brush()) return; h = (a.mh || 0) + M.max(0, -(a.my0 || 0)); if (h < 34) return; h = M.min(1.2, h / 62); doWall(a.x + 5, 1, h); doWall(a.x - 5, -1, h * 0.75); if (h > 0.8) doChips(a.x, -2, a.vx < 0 ? -1 : 1, 0.6, 4); }
 var dimL = -9;
 function wind(a, lead) { if (!X || !ctx || ctx.done || a !== ctx.W || ctx.clash || ctx.pow < 1.05 || !(lead > 0.055) || M.abs(R.Engine.real - dimL) < 1.4) return; dimL = R.Engine.real; dimW = (ctx.fatal ? 0.62 : 0.42) * (st.act === 4 || X.calm ? 0.4 : 1); dimT = lead + 0.05; }
-function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; R.Art.ink7.still = st && st.act === 9 && !c.fatal; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
+function hear(o, n, f) { var g = o && o[n]; if (!g || g.heard) return; o[n] = function () { f(arguments); return g.apply(o, arguments); }; o[n].heard = true; }
+function killing(m) { kill = m === 'G' || m === 'F' ? m : 'S'; }
+function ears() { hear(st, 'finisher', function (a) { killing(a[0]); }); hear(R.KarmaScene, 'finish', function (a) { killing(a[1]); }); }
+function begin(c) { var k; ctx = c; kill = null; if (c) { MEM.exch++; ears(); visit(); } R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; R.Art.ink7.still = st && st.act === 9 && !c.fatal; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
 function choose(on) { var k; if (!on && choosing) for (k = 0; k < EN; k++) if (ev[k].on && !lying(ev[k])) ev[k].on = false;
-choosing = on; if (on) { gust = 0; dimT = dimK = dragT = 0; Q.on = false; Q.want = null; } }
+choosing = on; if (on) { kill = null; gust = 0; dimT = dimK = dragT = 0; Q.on = false; Q.want = null; } }
 function peak(mode, bg) {
-if (!X || !brush()) return false; if (mode !== 1) return false; if (bg !== 1) { swapped(now()); swapped(now() + 0.05); return false; }
+if (!X || !brush()) return false; if (mode === 2 && kill && st.act === 4 && /^(strike|parry|thrust|slash)/.test(X.P.clip)) mode = 1; if (mode !== 1) return false; if (bg !== 1) { swapped(now()); swapped(now() + 0.05); return false; }
 if (!Q.want) Q.want = NONE; return true;
 }
-var NONE = {};
 function room(s, n) { var f = s[n]; if (f) s[n] = function (q) { s.room7 = n === 'setArena' && !!q; return f.apply(s, arguments); }; }
 function bind(api) {
-var o = api; X = o; st = o.st; clear(); Q.seed = Math.random() * 4096 | 0; BAG.X.length = BAG.H.length = 0; TRK[0].n = TRK[1].n = 0;
+var o = api; X = o; st = o.st; clear(); actWas = -1; kill = null; TRK[0].n = TRK[1].n = 0;
 if (st.room7 === undefined) { st.room7 = false; room(st, 'setArena'); room(st, 'setAct'); }
 try { o.calm = !!(R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.calm) || !!(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { o.calm = false; }
 function dir(d) { return d || (o.V.x < o.P.x ? -1 : 1) * (st.top === 'r' ? -1 : 1); }
@@ -16656,8 +16673,152 @@ gust: function (d, pw) { if (on()) shock(lost().x, dir(d), pw || 1); }
 };
 }
 R.Art = R.Art || {};
-R.Art.hit7 = { bind: bind, peak: peak, blow: blow, steel: steel, land: land, wind: wind, begin: begin, choose: choose, clear: clear, frame: frame, prime: prime, under: under, over: over, lights: lights, form: form, owns: owns, drew: drew, way: function () { return I.ang; }, lone: lone, shades: shades,
-_q: Q, _ev: ev, _seq: SEQ, _swaps: swaps, _plates: PLATE };
+R.Art.hit7 = { kit: KIT, bind: bind, peak: peak, blow: blow, steel: steel, land: land, wind: wind, begin: begin, choose: choose, clear: clear, frame: frame, prime: prime, under: under, over: over, lights: lights, form: form, owns: owns, drew: drew, way: function () { return I.ang; }, lone: lone, shades: shades,
+_q: Q, _ev: ev, _mem: MEM, _seq: SEQ, _swaps: swaps, _plates: PLATE };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/hit7b.js ----
+(function (R) {
+'use strict';
+if (!R.Art || !R.Art.hit7) return;
+var A = R.Art.hit7.kit, M = Math, N = A.more, P = A.pen, R7 = R.Pal.R7, BLACK = [2, 2, 2, 2, 2], WHITE = [3, 3, 3, 3, 3], DARK = [1, 0, 2, 3, 4], TURN = [3, 2, 1, 0, 4], FREE = { bare: 1 };
+var page = A.page, put = A.put, bust = A.bust, sword = A.sword, tower = A.tower;
+function T() { return A.tall(); }
+function man(who, f, cx, cy, z, rim, r, o) { tower(who, f, cx - f * 50 * z, cy - (o && o.v ? -90 : 90) * z, z, rim, r, o); }
+function cut(f, x, y, z, deg, list, rim, o) { if (!A.mine()) return; o = o || {}; A.you(o.who); A.blank(f, x, y, z); A.at(0, 0, deg); A.parts(list); A.laid(rim, o.on, o.map); }
+function bar(c, x0, y0, x1, y1, w, d, w1) { var a = M.atan2(y1 - y0, x1 - x0), s = M.sin(a) * w / 2, k = M.cos(a) * w / 2, q = w1 === undefined ? 1 : w1 / w; put(c, [x0 + s, y0 - k, x1 + s * q, y1 - k * q, x1 - s * q, y1 + k * q, x0 - s, y0 + k], d); }
+function pane(p, d) {
+var n = p.length, e = [], k, j, m = A.high() / (T() ? 390 : 180), c = 0, x, y;
+for (k = 0; k < n; k += 2) c += p[k] * p[(k + 3) % n] - p[(k + 2) % n] * p[k + 1]; c = c < 0 ? -1 : 1;
+for (k = 0; k < n; k += 2) { j = (k + 2) % n; x = (p[j] - p[k]) * c; y = (p[j + 1] - p[k + 1]) * c * m; e.push(-y, x, y * p[k] - x * p[k + 1] * m); }
+return function (X, Y) { X = d > 0 ? X : 179 - X; for (var i = 0; i < e.length; i += 3) if (e[i] * X + e[i + 1] * Y + e[i + 2] < 0) return false; return true; };
+}
+function ring8(c, x, y, r, d) { var q = r * 0.41; put(c, [x - q, y - r, x + q, y - r, x + r, y - q, x + r, y + q, x + q, y + r, x - q, y + r, x - r, y + q, x - r, y - q], d); }
+var HAND = [[2,-22,-12,20,-16,25,10,18,34,16,62,-16,62,-18,38,-27,18],[2,-24,-6,-33,-34,-35,-58,-24,-62,-14,-36,-8,-8],[2,-12,-10,-15,-40,-14,-74,-1,-74,1,-40,2,-10],[2,0,-10,3,-40,6,-68,18,-67,17,-38,12,-10],[2,9,-10,17,-34,24,-55,35,-51,29,-28,22,-6],[2,-24,20,-46,2,-59,-15,-51,-24,-34,-11,-18,-6],
+[3,-19,-6,18,-11,21,10,14,33,13,60,-13,60,-14,35,-23,16],[3,-20,-8,-30,-35,-32,-56,-26,-58,-17,-35,-11,-9],[3,-8,-12,-12,-40,-11,-70,-4,-70,-2,-40,-1,-12],[3,2,-12,6,-40,9,-64,15,-63,14,-38,9,-12],[3,11,-11,20,-33,26,-51,32,-48,26,-28,18,-9],[3,-20,14,-43,-1,-55,-15,-51,-19,-34,-7,-18,-2],
+[0,8,-9,18,-11,21,10,14,33,13,60,4,60,6,34,12,12],[2,-20,-24,-14,-26,-13,-23,-19,-21],[2,-10,-32,-3,-33,-3,-30,-10,-29],[2,7,-30,14,-30,14,-27,7,-27],[2,-17,14,-6,4,10,2,10,5,-5,7,-15,17]],
+BANDS = [[2,-22,20,20,12,20,15,-21,24],[2,-17,38,17,30,16,33,-16,42],[2,-16,54,16,48,16,51,-16,57]];
+function hand(who, f, x, y, z, deg, rim, o) { if (!A.mine()) return; o = o || {}; A.you(who); A.blank(f, x, y, z); A.at(-M.sin(deg * M.PI / 180) * 54, M.cos(deg * M.PI / 180) * 54, deg); A.parts(A.ARM[who]); A.at(0, 0, deg); A.parts(HAND); if (who === 'you' || who === 'k4') A.parts(BANDS); A.laid(rim, o.on, o.map); }
+var BACK = [[2,-30,90,-28,18,-19,-12,-7,-28,7,-28,19,-12,28,18,30,90],[0,-25,90,-23,17,-15,-9,-5,-22,2,-22,-3,0,-6,90],[3,5,-23,14,-9,23,17,25,90,21,90,18,18,9,-6]];
+var LIT = [[2,-30,90,-28,18,-19,-12,-7,-28,7,-28,19,-12,28,18,30,90],[1,-25,90,-23,17,-15,-9,-5,-22,5,-22,15,-9,23,17,25,90],[2,-14,30,-14,0,0,-16,14,0,14,30,0,42],[3,-5,26,-5,8,0,-2,5,8,5,26],[2,-1,26,-1,12,1,12,1,26]];
+function rows(y, z, n, dx, d, turned) { var k; if (!A.mine()) return; A.you('k1'); A.blank(d, 90, y, z); for (k = 0; k < n; k++) { A.at((k - (n - 1) / 2) * dx, k & 1 ? 3 : 0, 0); A.parts(k === turned ? LIT : BACK); } A.laid(0); }
+N.st1 = function (w, l, d, s) {
+var t = T(), q = s * 2, y = t ? 128 : 60, r = t ? 84 : 56; page(d, t ? [0, 0, 40, 0, 0, 200] : [0, 0, 36, 0, 0, 90], t ? [180, 0, 180, 200, 140, 0] : [180, 0, 180, 90, 144, 0]);
+ring8(2, 90, y, r + 5, 1); ring8(3, 90, y, r, 1);
+man(l, -d, 90 + d * ((t ? 40 : 34) + q), t ? 108 : 50, t ? 0.72 : 0.46, 0, -56, FREE); man(w, d, 90 - d * (t ? 36 : 32), t ? 150 : 74, t ? 0.86 : 0.56, 1);
+if (t) { rows(222, 0.55, 7, 56, d); rows(266, 0.95, 5, 57, d, 3); rows(334, 1.7, 3, 58, d); } else { rows(118, 0.42, 9, 56, d); rows(140, 0.72, 5, 57, d, 3); rows(172, 1.2, 3, 60, d); }
+};
+N.st2 = function (w, l, d, s) {
+var t = T(), q = s * 3; page(d, null, null);
+put(2, t ? [0, 0, 180, 0, 180, 390, 0, 390, 0, 330, 60, 366, 130, 356, 172, 300, 174, 120, 146, 60, 90, 40, 30, 64, 0, 110] : [0, 0, 180, 0, 180, 180, 0, 180, 0, 150, 50, 172, 120, 170, 166, 142, 174, 70, 148, 26, 90, 12, 34, 24, 0, 50], d);
+put(3, t ? [30, 128, 60, 84, 100, 72, 146, 96, 164, 160, 160, 280, 146, 262, 144, 300, 126, 276, 120, 324, 100, 290, 88, 330, 74, 286, 54, 300, 52, 262, 24, 262, 34, 226, 12, 200] : [22, 62, 50, 32, 94, 24, 140, 38, 164, 78, 158, 126, 146, 112, 138, 136, 122, 122, 112, 150, 96, 130, 80, 150, 70, 126, 48, 134, 46, 114, 20, 110, 30, 92, 12, 82], d);
+man(l, d, 90 + d * ((t ? 30 : 48) + q), t ? 296 : 100, t ? 0.92 : 0.56, 1, 118, FREE); man(w, -d, 90 - d * (t ? 24 : 34), t ? 148 : 86, t ? 1.2 : 0.8, 1, 180);
+};
+N.st3 = function (w, l, d, s) {
+var t = T(), q = s * 4, z = t ? 1.5 : 0.98, x = 90 + d * (t ? 26 : 36), y = t ? 138 : 92; page(d, t ? [0, 390, 0, 210, 180, 330, 180, 390] : [0, 180, 0, 120, 180, 156, 180, 180], null);
+man(l, -d, x - d * 3, y + 4, z, 0, -10, { map: BLACK, bare: 1 }); man(l, -d, x, y, z, 0, -10, { map: WHITE, bare: 1 });
+if (t) { bust(w, d, 90 - d * 50, 290, 1.45, 8, 1); sword(90 - d * 6, 344, 90 + d * (78 + q), 92, d, 1.3, 1.25, w, 1); }
+else { bust(w, d, 90 - d * 62, 78, 0.95, 12, 1); sword(90 - d * 36, 132, 90 + d * (84 + q), 70, d, 1.1, 0.8, w, 1); }
+};
+N.st4 = function (w, l, d, s) {
+var t = T(), c = t ? 195 : 90, z = t ? 0.94 : 0.5, q = s * 2, o = { v: 1, map: DARK }, h = t ? 86 : 45; page(d, null, null);
+ring8(3, 90 + d * (t ? 26 : 24), t ? 92 : 44, t ? 66 : 34, 1); put(0, t ? [0, 195, 180, 195, 180, 390, 0, 390] : [0, 90, 180, 90, 180, 180, 0, 180], d); ring8(1, 90 + d * (t ? 26 : 24), t ? 298 : 136, t ? 66 : 34, 1);
+man(l, -d, 90 + d * ((t ? 40 : 40) + q), c - h * 1.25, z * 0.86, 1, -50, FREE); man(w, d, 90 - d * (t ? 42 : 38), c - h, z, 1);
+man(w, d, 90 - d * ((t ? 40 : 38) + q), c + h * 1.25, z * 0.86, 1, -50, { v: 1, map: DARK, bare: 1 }); man(l, -d, 90 + d * (t ? 42 : 40), c + h, z, 1, 0, o);
+bar(3, 0, c, 180, c, t ? 5 : 3, d); bar(3, 10, c + (t ? 14 : 8), 80, c + (t ? 14 : 8), t ? 3 : 2, d); bar(3, 108, c + (t ? 24 : 14), 166, c + (t ? 24 : 14), t ? 3 : 2, d);
+};
+N.st5 = function (w, l, d, s) {
+var t = T(), q = s * 2, f = t ? 2.17 : 1, z = t ? 0.62 : 0.4; function v(p) { for (var k = 1; k < p.length; k += 2) p[k] *= f; return p; }
+page(d, null, null); put(2, v([0, 180, 6, 120, 22, 60, 50, 0, 130, 0, 158, 60, 174, 120, 180, 180]), d); put(0, v([6, 180, 12, 122, 28, 62, 55, 0, 125, 0, 152, 62, 168, 122, 174, 180]), d); put(2, v([20, 180, 26, 124, 40, 66, 64, 0, 68, 0, 45, 66, 31, 124, 25, 180]), d);
+put(3, v(t ? [128, 0, 134, 30, 118, 42, 140, 62, 126, 80, 154, 104, 142, 118, 170, 180, 22, 180, 96, 130, 76, 118, 104, 96, 88, 76, 112, 60, 98, 44, 120, 28, 114, 0] : [126, 0, 116, 28, 136, 50, 124, 82, 156, 118, 172, 180, 18, 180, 88, 122, 90, 84, 104, 56, 90, 28]), d);
+house(d, 74, t ? 10 : 0, t ? 1.9 : 1.15); man(l, -d, 90 + d * (30 + q), t ? 306 : 138, z * 0.92, 1, -56, FREE); man(w, d, 90 - d * 28, t ? 330 : 144, z, 1); put(2, v([0, 174, 180, 174, 180, 180, 0, 180]), d);
+};
+function house(d, x, y, z) { cut(1, 90 + d * (x - 90), y, z, 0, [[2,-3,-30,3,-30,3,2,-3,2],[2,-26,0,26,0,26,28,34,28,0,56,-34,28,-26,28],[1,-22,3,22,3,22,28,-22,28],[2,8,3,22,3,22,28,8,28],[4,-15,9,-3,9,-3,21,-15,21],[2,-10,9,-8,9,-8,21,-10,21],[3,-26,31,26,31,0,51],[0,4,31,26,31,0,51],[2,14,28,22,28,22,50,14,50]], 1); }
+N.st6 = function (w, l, d, s) {
+var t = T(), q = s * 3, y = t ? 104 : 30, k, g; page(d, t ? [0, 390, 0, 260, 180, 330, 180, 390] : [0, 180, 0, 130, 180, 156, 180, 180], null);
+g = t ? [[97, 208, 116, 320], [134, 194, 142, 292], [177, 130, 172, 300], [68, 198, 76, 222]] : [[114, 86, 122, 150], [134, 78, 140, 130], [158, 44, 160, 126], [98, 80, 96, 92]];
+for (k = 0; k < 4; k++) { bar(2, g[k][0], g[k][1], g[k][2], g[k][3], t ? 8 : 6, d); bar(3, g[k][0], g[k][1], g[k][2], g[k][3], t ? 3 : 2, d); }
+man(l, -d, 90 + d * ((t ? 42 : 46) + q), t ? 316 : 142, t ? 0.8 : 0.46, 1, -40, FREE); man(w, d, 90 - d * (t ? 44 : 46), t ? 296 : 128, t ? 1 : 0.62, 1);
+put(3, t ? [78, 218, 86, 206, 88, 222, 108, 226, 92, 234, 96, 252, 82, 240, 64, 250, 72, 234, 58, 224] : [96, 88, 103, 80, 104, 92, 116, 95, 106, 100, 108, 112, 99, 104, 88, 110, 92, 100, 82, 94], d);
+hand('you', d, 90 + d * (t ? 4 : 22), y, t ? 1.55 : 0.85, 184, 1);
+};
+N.st7 = function (w, l, d, s) {
+var t = T(), q = s * 2, f = t ? 390 / 180 : 1, k, p, i = [], c = [1, 0, 3, 1, 0], z = t ? 1 : 0.62;
+p = t ? [[0, 0, 110, 0, 78, 150, 0, 178], [110, 0, 180, 0, 180, 170, 78, 150], [180, 170, 180, 390, 136, 390, 78, 150], [78, 150, 136, 390, 40, 390], [0, 178, 78, 150, 40, 390, 0, 390]] : [[0, 0, 92, 0, 74, 72, 0, 90], [92, 0, 180, 0, 180, 82, 74, 72], [180, 82, 180, 180, 124, 180, 74, 72], [74, 72, 124, 180, 44, 180], [0, 90, 74, 72, 44, 180, 0, 180]];
+for (k = 0; k < 5; k++) { put(c[k], p[k], d); i.push({ on: pane(p[k], d) }); }
+bust(w, d, 90 - d * (t ? 48 : 52), t ? 84 : 40, t ? 1.5 : 0.95, 8, 0, i[0]); bust(l, -d, 90 + d * ((t ? 50 : 46) + q), t ? 82 : 38, t ? 1.3 : 0.85, -30, 0, i[1]);
+i[2].bare = 1; man(l, -d, 90 + d * ((t ? 54 : 56) + q), t ? 284 : 132, z * 0.82, 0, -62, i[2]);
+sword(90 - d * 6, t ? 350 : 168, 90 - d * 4, t ? 178 : 88, d, t ? 1.1 : 0.62, t ? 0.9 : 0.55, w, 0, i[3]); man(w, d, 90 - d * (t ? 62 : 68), t ? 300 : 136, z, 0, 0, i[4]);
+for (k = 0; k < 5; k++) { p = t ? [110, 0, 180, 170, 136, 390, 40, 390, 0, 178] : [92, 0, 180, 82, 124, 180, 44, 180, 0, 90]; f = t ? [78, 150] : [74, 72]; bar(2, f[0], f[1], p[k * 2], p[k * 2 + 1], t ? 9 : 7, d); bar(3, f[0], f[1], p[k * 2], p[k * 2 + 1], t ? 3 : 2, d); }
+};
+var HILT = [[2,0,-7,42,-7,42,-17,51,-17,51,-7,72,-7,76,-9,82,-6,82,6,76,9,72,7,51,7,51,17,42,17,42,7,0,7],[3,0,-4,42,-4,42,0,0,0],[3,44,-14,49,-14,49,14,44,14],[3,54,-3,58,-3,56,4,52,4],[3,62,-3,66,-3,64,4,60,4],[3,74,-4,79,-3,79,3,74,4]], BENT = [2, 2, 2, 3, 2];
+N.st8 = function (w, l, d, s) {
+var t = T(), q = s * 3, x = 90 + d * (t ? 22 : 34), y = t ? 262 : 118, z = t ? 1.5 : 0.92, k, a = [-164, -140, -92, -68, -44, -20]; page(d, null, null);
+for (k = 0; k < 6; k++) if (k !== 1) cut(d, x, y, z * (t ? 1.3 : 1.25), a[k], HILT, 0);
+man(l, -d, x + d * (t ? 4 : 2), t ? 330 : 160, z * 1.1, 0, 24, { bare: 1, map: BENT });
+sword(90 - d * ((t ? 48 : 46) - q), t ? 96 : 36, x, y, d, t ? 1.7 : 1.1, t ? 1.5 : 0.9, w, 1, { map: BENT });
+};
+N.st9 = function (w, l, d) {
+var t = T(); page(d, t ? [0, 390, 0, 300, 180, 300, 180, 390] : [0, 180, 0, 150, 180, 150, 180, 180], null);
+bust(l, -d, 90 + d * (t ? 38 : 50), t ? 122 : 62, t ? 1.3 : 0.9, -8, 0); sword(90 - d * (t ? 150 : 130), t ? 226 : 110, 90 + d * (t ? 34 : 36), t ? 210 : 104, d, 1, t ? 1.1 : 0.85, w, 1);
+hand(l, d, 90 - d * (t ? 26 : 22), t ? 262 : 116, t ? 1.25 : 0.84, d * 0 - 62, 1);
+};
+N.st10 = function (w, l, d, s) {
+var t = T(), q = s * 3, u = t ? [0, 0, 180, 0, 180, 164, 0, 226] : [0, 0, 180, 0, 180, 76, 0, 104], v = t ? [0, 226, 180, 164, 180, 390, 0, 390] : [0, 104, 180, 76, 180, 180, 0, 180], a = { on: pane(u, d) }, b = { on: pane(v, d), map: TURN }, z = t ? 1.35 : 0.84;
+page(d, null, null); put(3, t ? [70, 200, 120, 60, 180, 0, 180, 164] : [74, 92, 110, 30, 180, 0, 180, 76], d);
+bust(l, -d, 90 + d * ((t ? 34 : 44) + q), t ? 74 : 38, z, -22, 0, a); bust(w, d, 90 - d * (t ? 54 : 58), t ? 112 : 54, z, 10, 1, a); sword(90 - d * (t ? 20 : 26), t ? 172 : 84, 90 + d * 84, t ? 92 : 50, d, t ? 1 : 0.7, t ? 1 : 0.66, w, 1, a);
+put(2, v, d); put(0, t ? [0, 390, 0, 250, 90, 390] : [0, 180, 0, 118, 70, 180], d);
+bust(w, d, 90 - d * ((t ? 34 : 44) + q), t ? 284 : 136, z, -22, 0, b); bust(l, -d, 90 + d * (t ? 54 : 58), t ? 300 : 144, z, 10, 1, b); sword(90 + d * (t ? 20 : 26), t ? 362 : 174, 90 - d * 84, t ? 290 : 140, -d, t ? 1 : 0.7, t ? 1 : 0.66, l, 1, b);
+bar(2, 0, u[7], 180, u[5], t ? 10 : 7, d); bar(3, 0, u[7], 180, u[5], t ? 4 : 2, d);
+};
+N.sa = function (w, l, d, s) {
+var t = T(), q = s * 3, u = t ? [0, 0, 180, 0, 180, 20, 0, 370] : [0, 0, 180, 0, 180, 14, 0, 166], v = t ? [180, 20, 180, 390, 0, 390, 0, 370] : [180, 14, 180, 180, 0, 180, 0, 166];
+page(d, v, null); bust(l, -d, 90 - d * ((t ? 32 : 42) + q), t ? 120 : 56, t ? 1.6 : 1.12, 30, 0, { on: pane(u, d) }); bust(w, d, 90 + d * (t ? 34 : 34), t ? 286 : 122, t ? 1.6 : 1.12, -8, 0, { on: pane(v, d) });
+sword(90 - d * (t ? 66 : 62), t ? 324 : 146, 90 + d * 84, t ? 28 : 18, d, t ? 1.5 : 1.15, t ? 2 : 1.6, w, 1);
+};
+N.sb = function (w, l, d, s) {
+var t = T(), q = s * 3, x = 90 - d * (t ? 30 : 22), y = t ? 196 : 94, a = t ? 82 : 66; page(d, t ? [0, 0, 60, 0, 0, 160] : [0, 0, 60, 0, 0, 80], t ? [180, 160, 180, 390, 60, 390] : [180, 60, 180, 180, 80, 180]);
+bust(l, -d, 90 + d * ((t ? 54 : 58) + q), (t ? 266 : 118) + q, t ? 1.4 : 0.95, -30, 0); bust(w, d, 90 - d * (t ? 20 : 34), t ? 88 : 42, t ? 1.45 : 0.92, 16, 1);
+cut(d, x, y, t ? 1.5 : 1, a, [[2,8,-9,150,-36,230,-50,230,50,150,36,8,9],[3,10,-6,230,-44,230,4,10,1],[1,10,2,230,10,230,44,10,6]], 1); cut(d, x, y, t ? 1.5 : 1.1, a, A.FISTS, 1, { who: w });
+};
+N.ga = function (w, l, d, s) {
+var t = T(), q = s * 5, z = t ? 1.4 : 0.95; page(d, null, t ? [0, 390, 0, 250, 180, 180, 180, 390] : [0, 180, 0, 130, 180, 90, 180, 180]);
+put(3, t ? [96, 190, 120, 130, 100, 60, 140, 110, 180, 40, 160, 130, 180, 170, 150, 170, 180, 260, 134, 200] : [92, 86, 104, 56, 90, 20, 122, 48, 160, 4, 146, 54, 180, 66, 144, 78, 170, 118, 120, 92], d);
+bust(l, -d, 90 + d * ((t ? 44 : 60) + q), t ? 292 : 126, t ? 1.3 : 0.86, -20, 0); bust(w, d, 90 - d * (t ? 40 : 56), t ? 132 : 70, z * 1.15, 4, 1);
+cut(-d, 90 + d * ((t ? 62 : 62) + q), t ? 236 : 104, t ? 1 : 0.62, t ? 46 : 30, STUMP, 1, { who: l }); sword(90 - d * (t ? 26 : 26), t ? 292 : 140, 90 + d * (t ? 30 : 34), t ? 60 : 22, d, t ? 1.4 : 1, t ? 1.4 : 0.95, w, 1);
+cut(d, 90 + d * ((t ? 62 : 62) + q), (t ? 90 : 30) - q, t ? 1.1 : 0.7, -58, SHARD, 1); cut(d, 90 + d * ((t ? 38 : 38) + q), (t ? 158 : 62) - q, t ? 0.9 : 0.6, 40, CHIP, 0); cut(d, 90 + d * (t ? 74 : 78), t ? 168 : 72, t ? 1 : 0.6, -70, CHIP, 0);
+};
+var SHARD = [[2,-34,-8,-24,-2,-32,8,34,8,52,0,38,-8],[3,-28,-5,36,-5,46,0,-19,0],[0,-20,2,44,2,33,5,-26,5]], STUMP = [[2,4,-7,52,-7,44,-1,56,2,48,7,4,7],[3,4,-5,47,-5,40,0,4,0],[1,4,2,48,3,45,5,4,5]].concat(A.FISTS), CHIP = [[2,-14,-8,12,-10,16,6,-8,10],[3,-9,-5,9,-6,11,3,-5,6]];
+N.gb = function (w, l, d, s) {
+var t = T(), q = s * 3; page(d, t ? [180, 0, 180, 390, 120, 390, 60, 0] : [180, 0, 180, 180, 120, 180, 80, 0], null);
+put(3, t ? [96, 200, 180, 110, 180, 290] : [96, 96, 180, 40, 180, 140], d); man(l, -d, 90 + d * ((t ? 66 : 58) + q), t ? 116 : 86, t ? 0.8 : 0.62, 1, -62, FREE);
+bust(w, d, 90 - d * (t ? 48 : 40), t ? 200 : 88, t ? 2.6 : 1.9, 0, 1); sword(90 + d * (t ? 30 : 16), t ? 330 : 156, 90 + d * (t ? 42 : 28), t ? -40 : -60, d, t ? 1.9 : 1.4, t ? 2 : 1.6, w, 1);
+};
+var EMPTY = [[2,-30,-30,-14,-52,8,-56,28,-42,34,-18,30,4,46,40,30,34,38,76,18,56,8,92,-6,60,-24,84,-26,48,-46,58,-34,14],[1,-26,-28,-12,-47,8,-51,24,-39,29,-18,25,4,38,32,26,28,30,62,16,46,8,76,-4,50,-20,68,-22,40,-38,48,-29,14],[2,-14,-26,2,-38,16,-32,20,-14,8,4,-8,0],[0,10,8,24,4,36,30,26,26,29,58,16,44,9,70]];
+N.fa = function (w, l, d, s) {
+var t = T(), q = s * 3; page(d, t ? [0, 390, 0, 220, 180, 390] : [0, 180, 0, 90, 130, 180], null);
+put(3, t ? [180, 0, 180, 200, 70, 150, 100, 0] : [180, 0, 180, 130, 100, 90, 110, 0], d);
+cut(d, 90 + d * (t ? 42 : 54), t ? 92 : 62, t ? 1.4 : 0.92, 8, EMPTY, 1, { who: w }); man(l, d, 90 + d * ((t ? 4 : 0) + q), t ? 212 : 108, t ? 1.05 : 0.74, 1, 10, { a: t ? -74 : -24 });
+bust(w, d, 90 - d * (t ? 52 : 66), t ? 268 : 92, t ? 1.35 : 0.86, 8, 1); sword(90 - d * (t ? 34 : 60), t ? 340 : 142, 90 + d * ((t ? 40 : 10) + q), t ? 236 : 116, d, t ? 1.2 : 0.8, t ? 1 : 0.6, w, 1);
+};
+N.fb = function (w, l, d, s) {
+var t = T(), q = s * 4; page(d, null, t ? [0, 390, 180, 390, 180, 300, 0, 350] : [0, 180, 180, 180, 180, 140, 0, 160]);
+put(3, t ? [180, 60, 180, 220, 120, 140] : [180, 30, 180, 120, 130, 70], d); cut(d, 90 + d * (t ? 66 : 72), t ? 118 : 56, t ? 0.62 : 0.44, 0, EMPTY, 0, { who: w, map: BLACK });
+bust(l, d, 90 + d * (t ? 4 : 8), t ? 176 : 80, t ? 1.9 : 1.35, 4, 0); sword(90 - d * ((t ? 54 : 60) - q), t ? 340 : 152, 90 + d * ((t ? 52 : 40) + q), t ? 262 : 116, d, t ? 1.7 : 1.2, t ? 1.3 : 1, w, 1);
+};
+N.enda = function (w, l, d) {
+var t = T(), f = t ? 326 : 150, z = t ? 0.62 : 0.42, y = f - 90 * z + 3; page(d, t ? [0, 326, 180, 326, 180, 390, 0, 390] : [0, 150, 180, 150, 180, 180, 0, 180], null);
+bar(3, 0, t ? 284 : 126, 180, t ? 262 : 112, t ? 4 : 3, d); man(l, d, 90 - d * 44, y + 4, z * 0.96, 0, 16, { map: BLACK, bare: 1 }); man(w, d, 90 + d * 42, y, z, 0, 0, { map: BLACK, a: 38 });
+};
+N.endb = function (w, l, d) {
+var t = T(); page(d, null, null); put(2, t ? [0, 0, 180, 0, 180, 300, 0, 330] : [0, 0, 180, 0, 180, 140, 0, 154], d);
+cut(d, 90 - d * (t ? 26 : 30), t ? 330 : 112, t ? 1.5 : 0.95, t ? -130 : -150, HILT, 1); hand(l, d, 90 + d * (t ? 26 : 34), t ? 168 : 80, t ? 1.7 : 1.15, -36, 1);
+};
+var CLOTHS = [[2,2,-30,22,-33,32,-20,34,8,33,20,28,30,17,39,2,33,-6,8]];
+N.endc = function (w, l, d) {
+var t = T(), y = l === 'you' || l === 'k4'; page(d, null, null); put(2, t ? [0, 0, 180, 0, 180, 390, 0, 390] : [0, 0, 180, 0, 180, 180, 0, 180], d);
+bar(1, 0, t ? 356 : 166, 180, t ? 356 : 166, 3, d); cut(-d, 90 + d * (t ? 4 : 6), t ? 176 : 80, t ? 1.9 : 1.3, 38, y ? CLOTHS.concat(A.HEAD.you[1].slice(5)) : A.HEAD[l][1], 1, { who: l });
+};
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- audio/audio.js ----
@@ -20967,6 +21128,7 @@ seventh_habit_r: "AFTER ITS HIT: IT {move}",
 seventh_habit_p: "AFTER YOUR HIT: IT {move}",
 seventh_habit: "A HABIT",
 seventh_habit_drop: "IT DROPS THAT HABIT",
+seventh_hold_clash: "A CLASH CANNOT BREAK IT",
 seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
 seventh_toll: "TOLL {n}",
 seventh_toll_0: "NO STANCE",
@@ -20993,8 +21155,8 @@ seventh_end_S: "END IT",
 seventh_end_G: "LOWER THE BLADE",
 seventh_end_F: "TAKE THE MASK",
 seventh_posture: "POSTURE",
-seventh_posture_r: "ITS POSTURE BREAKS",
-seventh_posture_p: "YOUR POSTURE BREAKS",
+seventh_posture_r: "ITS BAR IS FULL",
+seventh_posture_p: "YOUR BAR IS FULL: -2",
 seventh_holds: "IT HOLDS YOUR {move}",
 seventh_cannot: "SO IT CANNOT {move}",
 seventh_returned: "YOURS AGAIN",
@@ -21139,6 +21301,7 @@ signName: function (k) { return SLIPS[k].toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
 slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS STANCE IS A LIE'; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
+slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
 endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
 omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
@@ -21235,7 +21398,7 @@ var T = R.Text = R.Text || {};
 T.karma = {
 S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +1', back: 'Next fight: its Strikes deal 1 more.' },
 G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 3 Guards and it yields.' },
-F: { name: 'DECEITFUL', act: ['SAY IT', 'IS OVER'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
+F: { name: 'DECEITFUL', act: ['FAKE', 'MERCY'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
 B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
 done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, 'Stage 2 of fight 7: {stage}.', 'The last stage adds {stage}.'],
 only: function (n, k) { return n >= 6 ? 'Six of six. It changes fight 7.' : n + ' of 6 ' + { S: 'ruthless', G: 'merciful', F: 'deceitful' }[k] + '. Six change fight 7.'; },
@@ -21248,9 +21411,9 @@ S: ['NO MERCY', 'DO NOT STOP', 'IT FEEDS YOU', 'TOO FAST', 'ONLY STEEL'],
 G: ['MERCY', 'GIVE YOUR WORD', 'IT IS LISTENING', 'IT WANTS TO BELIEVE', 'THE LAST NIGHT'],
 F: ['DECEIT', 'A WARM WELCOME', 'SUCH MANNERS', 'NOT A WORD OF IT', 'NOBODY IS LYING']
 },
-made: { broke: { adj: 'THE ONE', noun: 'YOU KILLED', why: 'Six times you let it live. The seventh time it trusted you.' }, S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
+made: { late: { adj: 'THE ONE', noun: 'THAT CAME BACK', why: 'You killed it once. It got up again, and this time you lowered the blade.' }, broke: { adj: 'THE ONE', noun: 'YOU KILLED', why: 'Six times you let it live. The seventh time it trusted you.' }, S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
 fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
-word: 'GIVE YOUR WORD', wordLine: 'WHICH MOVE WILL YOU MAKE?', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', believes: 'IT BELIEVES',
+word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
 trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
 yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO AIR -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'IT FEEDS YOU',
 signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE OF THEM ALWAYS MEANS A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
@@ -21262,7 +21425,7 @@ S6: ['No mercy at all.', 'There is nothing past this edge.'], G6: ['Mercy, six t
 edge: 'You are on the edge between two of them.', middle: 'The very middle. All of them, evenly.', near: { S: 'Nearly without mercy.', G: 'Nearly without blood.', F: 'Nearly without truth.' }, inside: 'Somewhere in between. All three edges are still far.'
 },
 one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', gave: ['You lied once, so that it would live.', 'It carried you to the lantern.'],
-door: function (n, blow, stage) { return 'Your ' + blow + ' in fight ' + n + ' opened ' + stage + '. Another ending opens another stage.'; }, ruled: function (k) { return 'Most of it was ' + k + ', and so was the last stage.'; }, broke: ['One night away from the edge.', 'Then you killed it.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
+door: function (n, blow, stage) { return 'Your ' + blow + ' in fight ' + n + ' opened ' + stage + '. Another ending opens another stage.'; }, ruled: function (k) { return 'Most of it was ' + k + ', and so was the last stage.'; }, broke: ['Six times you let it live.', 'In the last fight you killed it.'], late: ['You killed it in the last fight.', 'It came back, and you let it live.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
 };
 Object.assign(T.rules, {
 soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
@@ -21274,9 +21437,9 @@ soul_S5: { name: 'ONLY STEEL', line: 'Every hit deals 1 more from the start, its
 soul_G: { name: 'GIVE YOUR WORD', line: 'Say your move, then make it. Kept: 1 trust. A lie costs all trust, and 2 HP. Do not kill it.' },
 soul_G2: { name: 'TRUST', line: 'Keep it: 1 trust, 2 if it hurt you. Full four times, the sword goes down. Do not kill it.' },
 soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
-soul_G4: { name: 'IT BELIEVES YOU', line: 'The bar over a move shows how sure it is of that word. The surer, the better it answers it.' },
+soul_G4: { name: 'IT EXPECTS', line: 'The longer the bar over a move, the more it expects that word, and the better it answers.' },
 soul_G7: { name: 'SAY SOMETHING NEW', line: 'From here on, the same word twice in a row earns 1 trust less.' },
-soul_G5: { name: 'DO NOT KILL IT', line: 'If it dies, mercy ends with it.' },
+soul_G5: { name: 'DO NOT KILL IT', line: 'Once a night a word you keep stops short of its life. The next such blow kills it.' },
 soul_F: { name: 'NOT A WORD IS TRUE', line: 'Most stances are lies. Watch the signs on its body: one of them only comes with a lie.' },
 soul_F2: { name: 'SUCH A SHAME', line: 'One that came with the truth is crossed out. Catch three lies and it picks new signs.' },
 soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash hurts. Only if you saw through a lie, the first in a row is free.' },
@@ -21341,6 +21504,29 @@ end_S1: ["Thank you."], end_S2: ["I did not know how to do it. You showed me six
 end_F1: ["You win. Really. Take my hand."], end_F2: ["It fits."], end_F3: ["Wait here. I will not be long."],
 end_G1: ["It is down. Look. It is down."], end_G2: ["You go first. I will bring the lantern."]
 });
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- text/things7.js ----
+(function (R) {
+'use strict';
+var T = R.Text = R.Text || {};
+var NAME = { door: 'THE DOOR', bell: 'THE BELL', reflection: 'THE GLASS', wind: 'THE WIND', ghost: 'THE GHOST', eye: 'THE EYE', coal: 'THE COAL', cup: 'THE CUP', curtain: 'THE CURTAIN' };
+T.things7 = {
+name: NAME,
+line: {
+door: 'YOU STAND FIRM AGAIN', bell: 'NEXT HIT +4 FOR EITHER', reflection: 'SHOWS ITS REAL MOVE', wind: 'STRAINS ITS POSTURE BY 4', ghost: 'TAKES THE NEXT HIT',
+eye: 'IS THE STANCE A LIE?', coal: 'YOUR NEXT HIT +3', cup: 'HEALS THE LAST HIT, UP TO 5', curtain: 'UNDOES THE LAST TURN'
+},
+has: 'IT HAS ', theirs: { door: 'IT CAN STAND FIRM AGAIN', bell: 'NEXT HIT +4 FOR EITHER', reflection: 'IT CAN HIDE ITS STANCE', wind: 'STRAINS YOUR POSTURE BY 4', ghost: 'TAKES YOUR NEXT HIT', eye: 'IT CAN HIDE ITS STANCE', coal: 'ITS NEXT HIT +3', cup: 'HEALS THE LAST HIT, UP TO 5', curtain: 'IT CAN UNDO A HIT OF 5 OR MORE' },
+tap: 'TAP AGAIN TO USE IT ONCE', not: 'NOT NOW',
+used: function (o) {
+return { door: 'YOU STAND FIRM', bell: 'NEXT HIT +4', reflection: 'ITS REAL MOVE', wind: 'ITS POSTURE STRAINS', ghost: 'IT STANDS BEFORE YOU', eye: 'IT CANNOT HIDE', coal: 'YOUR NEXT HIT +3', cup: '+' + o.n, curtain: 'IT NEVER HAPPENED' }[o.id];
+},
+its: function (o) {
+return { door: 'THE DOOR: IT STANDS FIRM', bell: 'ITS BELL: NEXT HIT +4', reflection: 'ITS GLASS: NO STANCE', wind: 'ITS WIND STRAINS YOU', ghost: 'ITS GHOST TAKES A HIT', eye: 'ITS EYE SHUTS: NO STANCE', coal: 'ITS COAL: ITS HIT +3', cup: 'ITS CUP: HEALS ' + o.n, curtain: 'IT NEVER HAPPENED' }[o.id];
+}
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- text/trials.js ----
@@ -21476,7 +21662,14 @@ pure: ['You did the same thing until I fell over. That is not a play.', 'Nobody 
 }
 };
 var LESSON = { t4_tell: 'Go on, Strike. Strikes in a row drive me to those doors.', t4_result: 'Further each time. Guard or Feint keeps the ground. Losing does not.' };
+var THINGS = { door: 'door', bell: 'bell', reflection: 'reflection', wind: 'wind', ghost: 'ghost', eye: 'eye', coal: 'coal', cup: 'cup', curtain: 'curtain' };
 var T = R.Text = R.Text || {}, id, k;
+T.things = {
+names: THINGS,
+stake: function (id) { return THINGS[id] ? 'Do it for 2 max HP and the ' + THINGS[id] + '.' : 'Do it for 2 max HP.'; },
+takes: function (mine, id) { return (mine ? 'YOU TAKE THE ' : 'IT TAKES THE ') + THINGS[id].toUpperCase(); },
+first: function (mine) { return mine ? 'You will need it in the last fight.' : 'It will use it in the last fight.'; }
+};
 T.tutorial = T.tutorial || {};
 for (k in LESSON) T.tutorial[k] = LESSON[k];
 T.taunts = T.taunts || {};
@@ -22994,6 +23187,10 @@ st.ev.push({ t: 'hold_poise', side: side });
 if (st.res) st.res.held = true;
 return true;
 }
+if (side === 'r' && altarOf(d) && d.altar.soul === 'G' && !d.altar.back && d.altar.word && st.res && st.res.pm === d.altar.word) {
+f.hp = 1; d.altar.back = true; st.ev.push({ t: 'held_back', side: side });
+return true;
+}
 var x = new X(st, side, my, their);
 x.lost = true;
 runHooks('onLethal', f, x);
@@ -23087,7 +23284,7 @@ st.ev.push({ t: 'resist', move: 'B' });
 if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
 return;
 }
-if (side === 'r' && f.hp <= 1 && altarOf(st.duel) && st.duel.altar.soul === 'G') return;
+if (side === 'r' && altarOf(st.duel) && st.duel.altar.soul === 'G') { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }
 hurt(st, side, 1, 'bleed');
 st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
 if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
@@ -23927,6 +24124,7 @@ OWED_4: { 2: 3, 5: 1, 6: 1, 7: 2 },
 BURN: 2,
 TOLL: 2,
 TOLL_X: 2,
+WARY: 0.4,
 BET_MAX: 3,
 LATE: 1,
 WRENCH: true,
@@ -24275,6 +24473,10 @@ q.force = { move: m, tell: q.rng.next() < R.Karma.TUNE.HONEST_S || !x.length ? m
 m = habitMove(duel);
 if (m) q = byHabit(brain, q, m);
 s = brain.commit(q);
+if (!m && a && !a.soul && !q.noTell && !duel.mimic && !s.honest && q.rng.next() < TUNE.WARY) {
+x = MOVES.filter(function (y) { return LOSES_TO[y] === s.tell; })[0];
+if (q.legalR.indexOf(x) >= 0) s.move = x;
+}
 s.beat = null;
 s.shown = !q.noTell;
 return s;
@@ -24430,6 +24632,7 @@ x = res.doubled ? tuned(duel, 'TOLL_X') : 1;
 dp = w === 'r' ? x * T.STRAIN[res.rm] : w === 'p' ? -T.RECOVER : x * T.CLASH_P;
 dr = w === 'p' ? (Math.floor(x * ((res.resisted ? 0 : T.STRAIN[res.pm]) + (res.pm === 'F' && hand(duel, 'F') ? T.HAND_F : 0)) * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : covers(duel, res.pm) ? 0 : x * T.CLASH;
 if (s && !w) { dp = T.PRESS; dr = 0; }
+if (!w && !a.six && !a.soul && a.poise.p < a.max.p) dp = Math.min(dp, a.max.p - 1 - a.poise.p);
 if (a.play && w === 'p') dr = 0;
 if (a.six) dr = w === 'r' ? 0 : res.six && res.six.none ? T.NONE : dr + (a.six.chip || 0);
 if (extra) { dp += extra.p; dr += extra.r; }
@@ -24437,7 +24640,7 @@ dp = Math.max(-a.poise.p, dp);
 dr = a.soul === 'G' ? 0 : Math.max(-a.poise.r, dr);
 if ((a.owed > 0 || !w && !a.six) && !duel.over && a.poise.r + dr >= a.max.r) {
 dr = a.max.r - 1 - a.poise.r;
-if (!res.held) ev.push({ t: 'hold_poise', side: 'r' });
+if (!res.held) ev.push({ t: 'hold_poise', side: 'r', clash: !w && !(a.owed > 0) });
 res.held = true;
 }
 a.poise.p += dp;
@@ -24511,8 +24714,9 @@ ev.push({ t: 'burn', move: st });
 }
 }
 if (holds(a, 5) && !duel.over) {
-if (w) a.toll = a.toll > 0 ? a.toll - 1 : T.TOLL;
-ev.push({ t: 'toll', n: a.toll, held: !w });
+a.rang = w || a.toll ? 0 : (a.rang | 0) + 1; x = !w && a.rang < 2;
+if (!x) { a.toll = a.toll > 0 ? a.toll - 1 : T.TOLL; a.rang = 0; }
+ev.push({ t: 'toll', n: a.toll, held: x });
 }
 if (a.bet && !a.play) {
 if (res.pm === a.bet.on) a.bet.stake = Math.min(T.BET_MAX, a.bet.stake + 1);
@@ -24619,7 +24823,7 @@ SOUL_HP: { S: 9, G: 0, F: 8 },
 REST_P: 24,
 EXPLOIT: { S: 0.6, G: 1, F: 0.6 },
 ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
-MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 1, 1, 1, 2], MIX_REST: [0, 0, 2, 2, 2, 2], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 3 },
+MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 1, 1, 1, 2], MIX_REST: [0, 0, 1, 1, 1, 1], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 3 },
 FORGOT: 1,
 RIGHT: 1, HP: 4, PERFECT: 2,
 TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1
@@ -24932,7 +25136,7 @@ var at = R.Karma.spot(run.scars), key, e, broke;
 if (!at) return null;
 key = R.Karma.spotKey(at); e = f.map[key]; broke = at.G === FIGHTS && (!!run.broke7 || won && kill !== 'G');
 if (!e) f.map[key] = { n: 1, won: won && !broke ? 1 : 0 }; else { e.n++; if (won && !broke) e.won++; }
-return { at: at, key: key, first: !e, won: !!won, broke: broke, gave: !!(run.duel && run.duel.altar && run.duel.altar.gave), path: R.Karma.recital(run.scars).map(function (c) { return c.blow; }), odd: R.Karma.odd(run.scars) };
+return { at: at, key: key, first: !e, won: !!won, broke: broke, late: broke && !!won && kill === 'G', gave: !!(run.duel && run.duel.altar && run.duel.altar.gave), path: R.Karma.recital(run.scars).map(function (c) { return c.blow; }), odd: R.Karma.odd(run.scars) };
 }
 function stained(meta) { var m = repair(meta).map; return !!(m.S6G0F0 && m.S6G0F0.won) && !(m.S0G6F0 && m.S0G6F0.won); }
 function after(meta) { var l = repair(meta).last, k; if (!l || !l.won || l.scars.length !== FIGHTS) return null; k = l.scars[0]; return R.Karma.CHARS.indexOf(k) >= 0 && l.scars.every(function (b) { return b === k; }) ? k : null; }
@@ -24983,7 +25187,7 @@ if (o !== undefined) { l.splice(l.indexOf(o), 1); l.push(o); }
 return true;
 }
 var SIGNS = ['breath', 'eye', 'drip', 'feather', 'dust'];
-var SLIP = { LIE: 0.5, LIE7: 0.65, IDLE: 0.3 };
+var SLIP = { LIE: 0.5, LIE7: 0.6, IDLE: 0.3 };
 function slips(run) {
 var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
 if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
@@ -24999,6 +25203,7 @@ if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed
 if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;
 var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
 var o = slipOdds(run, duel);
+if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;
 if (x < (sealed.honest === false ? o.lie : o.truth)) return s.a;
 return duel.n !== 7 && y < SLIP.IDLE ? s.b : null;
 }
@@ -25122,58 +25327,66 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 (function (R) {
 'use strict';
 var LIST = [
-{ room: 'nave', id: 'door', use: 'skip', when: 'open' },
+{ room: 'nave', id: 'door', use: 'stand', when: 'open' },
 { room: 'vespers', id: 'bell', use: 'both', n: 4, when: 'open' },
-{ room: 'leak', id: 'reflection', use: 'twice', when: 'open' },
-{ room: 'draught', id: 'wind', use: 'pips', n: 3, when: 'open' },
+{ room: 'leak', id: 'reflection', use: 'show', when: 'open' },
+{ room: 'draught', id: 'wind', use: 'push', n: 4, when: 'open' },
 { room: 'wake', id: 'ghost', use: 'shield', when: 'open' },
 { room: 'moon', id: 'eye', use: 'true', when: 'open' },
 { room: 'kiln', id: 'coal', use: 'focus', n: 3, when: 'open' },
-{ room: 'feast', id: 'cup', use: 'drink', when: 'open' },
+{ room: 'feast', id: 'cup', use: 'drink', n: 5, when: 'open' },
 { room: 'stage', id: 'curtain', use: 'again', when: 'hurt' }
 ];
-var TUNE = { HURT: 5, PACE: 4, FIRST: 2, CUP: 5, SHIELD: 20 };
-var byRoom = {}, byId = {}, BEATS = { S: 'F', G: 'S', F: 'G' };
+var TUNE = { HURT: 5, PACE: 4, FIRST: 2, SHIELD: 20 };
+var byRoom = {}, byId = {};
 LIST.forEach(function (t) { byRoom[t.room] = t; byId[t.id] = t; });
 function other(s) { return s === 'p' ? 'r' : 'p'; }
 function deal(run) {
 var out = { p: [], r: [] };
 (run.scars || []).forEach(function (s) {
 var t = byRoom[s.room], room = R.Trials && R.Trials.byId[s.room];
-if (t) out[room && s.way === room.ways[0] ? 'p' : 'r'].push(t.id);
+if (t) out[room && (s.way === room.ways[0] || s.way === 'yield') ? 'p' : 'r'].push(t.id);
 });
 return out;
 }
-function begin(duel, held) {
-duel.things = { p: held.p.slice(), r: held.r.slice(), since: 99, hurt: { p: 0, r: 0 }, bell: false, twice: null, clear: null, past: null };
-return duel.things;
+function make(held) { return { p: held.p.slice(), r: held.r.slice(), since: 99, hurt: { p: 0, r: 0 }, bell: 0, hide: false, past: null }; }
+function begin(run, duel, old) {
+if (!R.Things7.ON || !duel.altar || duel.altar.soul) return null;
+var t = duel.things = old && old.things ? R.Combat.clone(old.things) : make(deal(run));
+t.past = null; t.bell = 0; t.hide = false; t.hurt = { p: 0, r: 0 };
+return t;
 }
-function able(duel, side, id) {
-var t = duel.things, d = byId[id];
-if (!t || !d || duel.over && d.use !== 'again' || t[side].indexOf(id) < 0) return false;
+function sane(t) {
+return !!t && Array.isArray(t.p) && Array.isArray(t.r) && t.p.concat(t.r).every(function (id) { return !!byId[id]; }) && !!t.hurt && t.since >= 0;
+}
+function busy(duel) { var a = duel.altar || {}; return !!(duel.over || a.press || a.red || a.knot || a.echo || a.heave || a.six || a.play); }
+function able(duel, side, id, sealed) {
+var t = duel.things, d = byId[id], f = duel[side], a = duel.altar || {}, o = other(side);
+if (!t || !d || busy(duel) || t[side].indexOf(id) < 0) return false;
 if (d.use === 'again') return !!t.past;
-if (d.use === 'pips') return duel.tension < d.n;
-if (d.use === 'drink') return t.hurt[side] > 0;
-if (d.use === 'twice' || d.use === 'true') return !t.twice && !t.clear;
+if (d.use === 'stand') return !!(f.status.guardBroken || a.poise && a.poise[side] > 0);
+if (d.use === 'push') return !!(a.poise && a.poise[o] < a.max[o] - 1);
+if (d.use === 'drink') return t.hurt[side] > 0 && f.hp < f.maxHp;
+if (d.use === 'show' || d.use === 'true') return side === 'r' ? !a.str && a.toll !== 0 && !t.hide : !!sealed && (d.use === 'show' || !!sealed.shown && !!sealed.tell);
 if (d.use === 'both') return !t.bell;
+if (d.use === 'shield') return !f.status.fortify;
 return true;
 }
-function spend(duel, side, id) {
-var t, d, out, f, past;
-if (!able(duel, side, id)) return null;
+function spend(duel, side, id, sealed) {
+var t, d, out, f, past, a = duel.altar || {}, o = other(side);
+if (!able(duel, side, id, sealed)) return null;
 t = duel.things; d = byId[id]; f = duel[side]; out = { id: id, side: side, use: d.use, n: d.n || 0 };
 t[side].splice(t[side].indexOf(id), 1);
 if (side === 'r') t.since = 0;
 if (d.use === 'focus') f.status.focus += d.n;
 else if (d.use === 'both') { duel.p.status.focus += d.n; duel.r.status.focus += d.n; t.bell = d.n; }
-else if (d.use === 'pips') duel.tension = d.n;
-else if (d.use === 'shield') f.status.fortify += TUNE.SHIELD;
-else if (d.use === 'drink') { out.n = Math.min(TUNE.CUP, t.hurt[side]); f.status.focus += out.n; }
-else if (d.use === 'twice') t.twice = side;
-else if (d.use === 'true') t.clear = side;
-else if (d.use === 'skip') { duel.turn++; duel.begun = duel.turn; }
+else if (d.use === 'stand') { f.status.guardBroken = 0; if (a.poise) a.poise[side] = 0; }
+else if (d.use === 'push') { out.n = Math.min(d.n, a.max[o] - 1 - a.poise[o]); a.poise[o] += out.n; }
+else if (d.use === 'shield') f.status.fortify = TUNE.SHIELD;
+else if (d.use === 'drink') { out.n = Math.min(d.n, t.hurt[side], f.maxHp - f.hp); f.hp += out.n; t.hurt[side] = 0; }
+else if (side === 'r' && (d.use === 'show' || d.use === 'true')) t.hide = true;
 else if (d.use === 'again') {
-past = t.past; t.past = null;
+past = t.past; t.past = null; t.hurt = { p: 0, r: 0 }; t.bell = past.bell; past = past.duel;
 Object.keys(duel).forEach(function (k) { if (k !== 'things') delete duel[k]; });
 Object.assign(duel, past);
 }
@@ -25186,26 +25399,25 @@ if (when === 'open' && (t.since < TUNE.PACE || duel.turn < TUNE.FIRST)) return n
 if (when === 'hurt' && t.hurt.r < TUNE.HURT) return null;
 for (i = 0; i < t.r.length; i++) {
 d = byId[t.r[i]];
-if (d.when !== when || !able(duel, 'r', d.id)) continue;
-return d.id;
+if (d.when === when && able(duel, 'r', d.id, null)) return d.id;
 }
 return null;
 }
-function resolve(duel, pm, rm, pm2, rm2) {
-var t = duel.things, past, res, a, i, l;
-if (!t) return R.Combat.resolve(duel, pm, rm);
-delete duel.things; past = R.Combat.clone(duel); duel.things = t;
-if (t.twice === 'p' && pm2 && rank(pm2, rm) > rank(pm, rm)) pm = pm2;
-if (t.twice === 'r' && rm2 && rank(rm2, pm) > rank(rm, pm)) rm = rm2;
-t.twice = t.clear = null;
-res = R.Combat.resolve(duel, pm, rm);
-t.past = past; t.since++;
-for (i = 0; i < 2; i++) { a = i ? 'p' : 'r'; l = a === 'p' ? res.dmgP : res.dmgR; if (l > 0) t.hurt[a] = l; else if (res.winner === a) t.hurt[a] = 0; }
-if (t.bell && res.winner) { a = duel[other(res.winner)].status; a.focus = Math.max(0, a.focus - t.bell); t.bell = false; }
-return res;
+function before(duel) {
+var t = duel.things;
+if (!t) return;
+delete duel.things; t.past = { duel: R.Combat.clone(duel), bell: t.bell }; duel.things = t;
+t.hide = false;
 }
-function rank(m, foe) { return BEATS[m] === foe ? 2 : m === foe ? 1 : 0; }
-R.Things7 = { LIST: LIST, TUNE: TUNE, byId: byId, byRoom: byRoom, deal: deal, begin: begin, able: able, spend: spend, his: his, resolve: resolve };
+function after(duel, res) {
+var t = duel.things, i, a, l;
+if (!t) return;
+t.since++;
+for (i = 0; i < 2; i++) { a = i ? 'p' : 'r'; l = a === 'p' ? res.dmgP : res.dmgR; if (l > 0) t.hurt[a] = l; }
+if (t.bell && res.winner) { a = duel[other(res.winner)].status; a.focus = Math.max(0, a.focus - t.bell); t.bell = 0; }
+if (busy(duel)) t.past = null;
+}
+R.Things7 = { ON: false, LIST: LIST, TUNE: TUNE, byId: byId, byRoom: byRoom, deal: deal, make: make, begin: begin, sane: sane, busy: busy, able: able, spend: spend, his: his, before: before, after: after };
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
@@ -25771,6 +25983,7 @@ if (typeof ph !== 'number' || !isFinite(ph)) ph = d && typeof d.phase === 'numbe
 run.phase = Math.max(1, Math.floor(ph));
 if (run.boss !== undefined && run.boss !== null && bossIndex(run.boss) < 0) { run.boss = BOSSES[0].id; out.redrawn = true; }
 if (run.phase > phaseCount(run)) { run.phase = 1; if (atAltar) out.restart = true; }
+if (d && d.things && !(R.Things7 && R.Things7.sane(d.things))) delete d.things;
 if (d && d.altar && !R.Altar.sane(d.altar) && atAltar) out.restart = true;
 if (d && d.trial && !R.Trials.sane(d.trial) && run.duelN <= 6 && isObj(d.r)) {
 d.trial = R.Trials.make(roomOf(run, run.duelN), num(d.r.maxHp, 6), null, num(run.seed, 0) + run.duelN);
@@ -26075,6 +26288,7 @@ if (formOr(run.form7) && R.Altar.wheelOf(run.wheel7) && LEADS[run.lead7]) return
 f = forgeOf(run);
 if (!formOr(run.form7)) run.form7 = form7Of(run, f);
 if (!R.Altar.wheelOf(run.wheel7)) run.wheel7 = f.scars.map(function (x) { return x.blow; });
+if (R.Karma.blow(run.scars, 1)) { run.memory7 = R.Karma.blow(run.scars, 1); run.swap = run.memory7 === 'F'; }
 if (soul7(run)) { run.swap = false; run.memory7 = null; }
 if (!LEADS[run.lead7]) run.lead7 = R.Karma.blow(run.scars, 1) || (f.shape === 'even' ? 'even' : f.lead);
 }
@@ -26154,6 +26368,7 @@ vowed(p, run);
 }
 run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
 if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
+if (run.duelN === 7 && R.Things7) R.Things7.begin(run, run.duel, null);
 if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;
 return run.duel;
 }
@@ -26231,6 +26446,7 @@ run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
 act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
 pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
 })));
+if (R.Things7) R.Things7.begin(run, run.duel, old);
 if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
 if (healed > 0) run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: healed });
 return run.duel;
@@ -26251,6 +26467,7 @@ var prev = result.prev !== undefined ? result.prev : d && d.p.moves.length >= 2 
 if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
 R.Forge.note(run, result, sealed);
 if (sealed && d) sig.slip = R.Forge.noteSlip(run, d, result.turn, sealed);
+if (sealed && d && d.n === 7 && d.altar && !d.altar.soul && sealed.shown !== false && sealed.tell) d.altar.hid = sealed.honest === false && !sig.slip;
 if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 if (result.clash) s.clashes++;
 else if (result.winner === 'p') {
@@ -27443,6 +27660,10 @@ var echo = R.Echo7Scene && st.echo ? R.Echo7Scene.create({ S: S, K: K, L: L, st:
 show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (o) { odds = o; }, wide: big, floor: ground }) : null;
 var heave = R.Heave7Scene && st.heave ? R.Heave7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, line: line, cfg: function () { return K.cfgOf(S.duel); },
 show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (o) { odds = o; }, wide: big, floor: ground }) : null;
+var things = R.Things7Scene ? R.Things7Scene.create({ S: S, L: L, st: st, word: word, sfx: sfx, hold: function () { return !!choosing || room.deny(null); }, sync: function (all) {
+run.pHp = Math.max(0, S.duel.p.hp); if (all) { st.setWheel(S.duel.altar.wheel); S.bub = null; S.tell = null; shown = null; mind = null; S.lag.p = S.duel.p.hp; S.lag.r = S.duel.r.hp; }
+read(); K.syncHp(); K.setLegal(); heat(); if (S.input) reckon(R.Combat.legal(S.duel, 'r'));
+} }) : null;
 soul = R.Soul7Scene.create({ S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx });
 var pres = R.Present7.create({ S: S, L: L, st: st, sfx: sfx, wide: function () { return wide; }, floor: ground });
 st.setAct(act(), opts());
@@ -27523,6 +27744,7 @@ K.syncHp();
 if (duel.over) { ended = true; return; }
 cards(R.Run.tell(run, duel, null));
 }
+if (!resume && things) yield* things.his('open');
 read(); K.mood(); heat();
 if (!duel.intel) duel.intel = {};
 var ctx = R.Combat.ctx(duel), legalP = K.setLegal(), legalR = R.Combat.legal(duel, 'r'), cfg = K.cfgOf(duel), sealed;
@@ -27531,6 +27753,7 @@ if (resume) sealed = pend.sealed;
 else {
 if (R.Save.stale || R.Save.check()) { G.reboot(); yield function () { return false; }; }
 sealed = A.seal(duel, brain, { ctx: ctx, payoff: R.Combat.payoff(duel), legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: G.rng });
+if (duel.things && duel.things.hide && !a.str) sealed.shown = false;
 run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null };
 if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
 }
@@ -27566,10 +27789,11 @@ yield function () { return S.choice !== null; };
 S.input = false; fold(); S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
 if (S.bub && !S.bub.sticky) S.bub = null;
 var pm = S.choice;
+if (pm === 'again') { S.infoLine = null; S.stamp = null; S.glass = null; S.rSigil = S.pSigil = 'gone'; yield* things.back('p'); return; }
 S.pSigil = 'sealed'; S.pSigilT = 0; S.shownP = pm; S.shownR = sealed.move;
 sfx('select'); E.buzz(8);
 duel.intel.honest = sealed.honest; duel.intel.tell = sealed.shown ? sealed.tell : null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
-var was = { stolen: a.stolen, burn: a.burn, beat: know.n ? beat : null, stake: a.bet ? a.bet.stake : 0, wheel: wheel, hpR: duel.r.hp }, res = R.Combat.resolve(duel, pm, sealed.move);
+var was = { stolen: a.stolen, burn: a.burn, beat: know.n ? beat : null, stake: a.bet ? a.bet.stake : 0, wheel: wheel, hpR: duel.r.hp }, res; if (things) R.Things7.before(duel); res = R.Combat.resolve(duel, pm, sealed.move); if (things) R.Things7.after(duel, res);
 brain.observe(ctx, sealed.shown ? sealed.tell : null, pm, sealed.move, legalP);
 R.Run.record(run, G.meta, res, sealed);
 var told = R.Run.tell(run, duel, res);
@@ -27578,6 +27802,7 @@ if (red && R.Red7.can(duel, res)) R.Red7.open(duel, res);
 if (knot && R.Knot7.can(duel, res)) R.Knot7.open(duel, res);
 if (echo && R.Echo7.can(duel, res)) R.Echo7.open(duel, res);
 if (heave && R.Heave7.can(duel, res)) R.Heave7.open(duel, res);
+if (duel.things && R.Things7.busy(duel)) duel.things.past = null;
 if (a.knot) { cards(['strings']); told7().strings = told7().strings || 1; }
 run.pending = null;
 if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
@@ -27591,6 +27816,7 @@ e = duel.over ? null : comment(res, sealed, pm, was);
 if (e) K.say(e); else S.silent++;
 if (!duel.over) cards(told);
 K.mood();
+if (things && !duel.over && (yield* things.his('hurt'))) yield* things.back('r');
 };
 function hint(d) {
 if (d.p.status.guardBroken > 0) return 'GUARD BROKEN';
@@ -27661,7 +27887,7 @@ if (!(res.over === 'r') && (e = has(ev, 'turn'))) {
 if (has(ev, 'learn')) { word(ui('learned', { move: WORD[res.pm] }), 31); sfx('mind', { pitch: 0.6 }); st.setWheel({ spokes: S.duel.altar.wheel.spokes, i: was.wheel.i }); st.kit.ring(V.x, -40, 60, 1, 0.35, MCOL[res.pm], 4); if (!res.over) yield 0.16; }
 if (!res.over) yield* st.turnWheel(e.i, {}); else st.setWheel(S.duel.altar.wheel);
 }
-if (has(ev, 'hold_poise')) word(ui('hold_poise'), 9);
+if (has(ev, 'hold_poise')) word(ui(has(ev, 'hold_poise').clash ? 'hold_clash' : 'hold_poise'), 9);
 if (has(ev, 'habit') && !res.over && !res.stagger) { word(ui('habit'), 21); sfx('mind'); }
 if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
 if (res.stagger && !res.over) { word(ui('posture_p'), 19); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
@@ -27768,7 +27994,11 @@ S.input = false; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath
 m = S.choice; choosing = null; sfx('draw', { sec: 1.6 }); E.buzz(30);
 return m;
 }
-function healed() { return A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0); }
+function healed() {
+var o = A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0), K = R.Karma.TUNE, more = (R.Forge.vow(run) === 'G' ? K.REST7 : 0) + (run.form7 && run.form7.length === 5 ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
+o.heal = Math.min(S.duel.p.maxHp - S.duel.p.hp, o.heal + more);
+return o;
+}
 room.next = function* () {
 var old = S.duel, nextD, m, duel, i, base, D, hpWas = old.p.hp, sting, trick, so = soul.kind(), slain = !!old.altar.slain;
 E.timeScale = 1; S.noSkip = true; S.resolving = false; S.rSigil = 'gone'; S.pSigil = 'gone'; S.tell = null; shown = null; mind = null; ended = true;
@@ -27862,8 +28092,8 @@ G.duelOver('r');
 }
 };
 room.pick = function () { return false; };
-room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (!F.on) return false; F.tap(x, y, k); return true; };
-room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || (kind === 'honesty' && !S.tell); };
+room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (F.on) { F.tap(x, y, k); return true; } return !!things && !k && things.tap(x, y); };
+room.deny = function (id) { var kind = id ? (R.Boons.byId[id].active || {}).kind : null; return !!choosing || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || (kind === 'honesty' && !S.tell); };
 room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
 room.place = function () { return 0; };
 room.bare = function () { return bare; };
@@ -27876,7 +28106,7 @@ st.near = act() === 4 ? 1 + 0.35 * wide : 1;
 lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
 stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
 if (press) press.update(dt); if (red) red.update(dt); if (knot) knot.update(dt); if (echo) echo.update(dt); if (heave) heave.update(dt);
-soul.update(dt); pres.update(dt);
+soul.update(dt); pres.update(dt); if (things) things.update(dt);
 if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
 if (F.on) F.update(dt);
 if (st.long && S.tapped) { S.tapped = false; st.skip = true; }
@@ -27915,7 +28145,7 @@ g.restore();
 g.fillStyle = hex(roll ? 23 : 21); g.fillRect(3, y, 12, 1); g.fillRect(3, y + 11, 12, 1); g.fillRect(3, y, 1, 12); g.fillRect(14, y, 1, 12);
 for (n in wheel.next) { j = (wheel.next[n] - wheel.i + 6) % 6; g.fillStyle = hex(MCOL[n]); g.fillRect(6 + j * 11, y + 12, 6, 1); }
 if (A.trait(a) && !soul.kind()) soul.lean(g, y);
-else if (wheel.top === 'B') R.Font.draw(g, 'ITS POSTURE IS SAFE', 176, y + 3, 9, RT);
+if (things) things.hud(g, y);
 y += 14;
 }
 if (soul.kind()) y = soul.strip(g, y);
@@ -28023,6 +28253,7 @@ t = Math.min(1, fly.t / fly.dur); if (fly.back) t = 1 - t; t = t * t; x = BX[fly
 g.save(); g.translate(Math.round(x + 28), Math.round(h + 20)); g.scale(1 - t * 0.6, 1 - t * 0.6); g.rotate(t * 0.9);
 g.fillStyle = hex(1); g.fillRect(-29, -21, 58, 42); g.fillStyle = hex(MCOL[fly.m]); g.fillRect(-28, -20, 56, 40); g.fillStyle = hex(3); g.fillRect(-26, -18, 52, 36); R.Font.draw(g, WORD[fly.m], 0, -3, 10, C2); g.restore();
 }
+if (things && !choosing) things.draw(g);
 if (card && S.input) drawCard(g);
 };
 function readout(g, x, y, o, burn, press) {
@@ -28063,7 +28294,7 @@ for (i = 0; i < 3; i++) {
 m = MOVES[i]; open = choosing.open[m]; c = BX[m] + 28; j = Math.max(0, 6 - Math.floor(choosing.t * 30) + i * 3); if (choosing.t > 0.6) j = 0;
 if (i) { g.fillStyle = hex(5); g.fillRect(BX[m] - 2, y + 17, 1, 36); }
 if (end) { l = (soul.labels() || CHOICE.end)[m]; R.Font.draw(g, l[0], c, y + 22 + j, MCOL[m], C2); R.Font.draw(g, l[1], c, y + 32 + j, MCOL[m], C2); continue; }
-if (!open) { R.Font.draw(g, 'NOT TWICE', c, y + 24, 6, C2); R.Font.draw(g, 'IN A ROW', c, y + 34, 6, C2); continue; }
+if (!open) { R.Font.draw(g, 'YOU TOOK IT', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
 R.Font.draw(g, CHOICE[m], c, y + 17 + j, MCOL[m], C2);
 l = m === 'S' ? ['IT STARTS', 'AT \u2665-' + T.CUT_HP] : m === 'F' ? ['IT STARTS', 'BAR +' + T.CUT_POISE] : [];
 if (m === 'G') { if (choosing.gift.heal) l.push('YOU \u2665+' + choosing.gift.heal); if (choosing.gift.block) l.push('BLOCK ' + choosing.gift.block); if (d.altar.poise.p) l.push('YOUR BAR 0'); }
@@ -29165,6 +29396,7 @@ q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
 if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }
 if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }
 else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
+else if (k && s.n[k][1] > 0) { q.text = T.slipOf(k, s.n[k][0], s.n[k][1]); q.col = s.n[k][0] * 2 > s.n[k][1] ? 19 : 28; q.life = 1e6; }
 else q.life = Math.min(q.life, 0.6);
 q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
 }
@@ -29172,6 +29404,7 @@ function slipEnd(S, run) {
 var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
 q.open = false;
 if (S.duel.n === 7) { q.life = Math.min(q.life, 0.3); return; }
+q.life = Math.min(q.life, 0.3);
 if (!c || !q.n || c[1] === q.n[1]) return;
 q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
 }
@@ -31928,7 +32161,8 @@ var a = S.duel.altar;
 if (a.soul === 'G' && !asking && a.word) {
 if (w && w.over === 'p' && w.finish !== 'trust') { q.tag = T.kills; q.col = 19; q.hot = true; }
 else { q.tag = m === a.word ? T.keep : T.lie; q.col = m === a.word ? 21 : 9; q.hot = false; }
-} else if (a.soul === 'G') { q.tag = asking && view && view.said === m ? T.sameTag : null; q.col = 22; q.hot = false; }
+} else if (a.soul === 'G' && asking && a.back && w && w.over === 'p') { q.tag = T.mayKill; q.col = 19; q.hot = true; }
+else if (a.soul === 'G') { q.tag = asking && view && view.said === m ? T.sameTag : null; q.col = 22; q.hot = false; }
 else if (a.soul === 'F' && w && w.over === 'p') { q.tag = 'ENDS IT?'; q.col = 30; q.hot = false; }
 };
 api.over = function (g) {
@@ -31978,6 +32212,7 @@ var ev = res.events, e, i;
 api.read();
 if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);
 if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.same ? T.same : e.n > 1 ? T.paid : T.kept, e.same ? 22 : e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt(e.n > 1 ? 'kept_hurt' : 'kept')); yield 0.2; }
+if (has(ev, 'held_back')) { word(T.heldBack, 21, true); yield 0.5; }
 if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
 if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }
 if (res.caught) { word(T.caught + R.Karma.TUNE.CAUGHT, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
@@ -32011,7 +32246,7 @@ if (slain) { k.play(V, 'death', 0.9, 2); sfx('final_blow', { pitch: 0.6 }); word
 k.reset(); k.face(P); k.face(V); k.cam.fast = 3; k.cam.zf = 1.4; k.play(P, 'bow', 0.5, 0, 1); k.play(V, 'bow', 0.8, 0, 1); sfx('clank', { pitch: 0.8, vol: 0.5 });
 word(T.down, 28); K.say(K.taunt('down'), true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield 1.5; S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
 };
-var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LET IT', 'LIVE'], F: ['SAY IT', 'IS OVER'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
+var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LET IT', 'LIVE'], F: ['FAKE', 'MERCY'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
 api.labels = function () { return LABEL[kind()] || null; };
 api.end = function* (m) {
 var soul = kind();
@@ -34129,6 +34364,151 @@ return st;
 R.Stage = { create: create, BREATH: BREATH };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- scenes/_things.js ----
+(function (R) {
+'use strict';
+var W = 16, RISE = 0.3, GO = 1.35, GONE = 1.75, FIRST = 1.6, LEAVE = 0.35;
+var INK = { k: 1, d: 4, m: 6, a: 8, w: 10, b: 11, u: 13, o: 24, y: 25, l: 21, f: 22, r: 18, e: 19, h: 20, t: 26, c: 27, s: 28, v: 29 };
+var DRAFT = {
+door: ['', '    kkkkkkkk', '   koooooooyk', '   kouuuuuuyk', '   koukkkkuyk', '   koukkkkuyk', '   kouuuuuuyk', '   kouuuuuuyk', '   kouuuulfyk', '   kouuuuuuyk', '   koukkkkuyk', '   koukkkkuyk', '   koukkkkuyk', '   kouuuuuuyk', '   kkkkkkkkkk'],
+bell: ['', '      kkkk', '      kyyk', '     kkyykk', '    koyylyyk', '    koyylyyk', '    koyylyyk', '    koyylyyk', '   kooyylyyyk', '   kooyylyyyk', '  koooyylyyyyk', '  kkkkkkkkkkkk', '      kook', '       kk'],
+reflection: ['', '     kkkkkk', '    kyyyyyyk', '   kyttttccyk', '   kytkkktcyk', '   kytkwwkcyk', '   kytkwkkcyk', '   kyttkkkcyk', '   kytkkkkkyk', '   kytkkkkkyk', '    kyyyyyyk', '     kkyykk', '      kook', '      kook', '       kk'],
+wind: ['', '', '     sss', '    s   s', '        s', '  wwwwwws', '', ' ssssssssssss', '             s', '  wwwwww     s', '        w  ss', '        w', '    s  w', '     ss'],
+ghost: ['', '     kkkkk', '    kaaaaak', '   kawwwwwak', '   kwwwwwwak', '   kwkkwkkak', '   kwkkwkkak', '   kwwwwwwak', '   kwwwwwwak', '   kwwwwwwak', '   kawwwwwak', '   kawwwwaak', '   kakawakak', '    k ka k k', '       k'],
+eye: ['', '', '', '     kkkkkk', '   kkwwwwwwkk', '  kwwwrrrrwwwk', ' kwwwrekkerwwwk', ' kwwwrkkkkrwwwk', ' kwwwrekkerwwwk', '  kwwwrrrrwwwk', '   kkwwwwwwkk', '     kkkkkk'],
+coal: ['', '', '', '      kkkk', '    kkddddkk', '   kddhhddddk', '  kddhfhdddek', '  kdddhhddehk', ' kddeddddehlek', ' kdehedddddeek', ' kddeddhhddddk', '  kddddhfhddk', '   kkddddddk', '     kkkkkk'],
+cup: ['', '   kkkkkkkkkk', '   kreeeeeerk', '   kyrrrrrryk', '   kyylyyyyok', '   kyylyyyyok', '    kylyyyok', '     kyyyok', '      kyok', '      kyok', '      kyok', '     kyyyok', '    kylyyyok', '    kkkkkkkk'],
+curtain: ['', ' kkkkkkkkkkkkkk', ' kyylyylyylyyok', ' kkkkkkkkkkkkkk', '  kerreekreerk', '  kerreekreerk', '  kerreekreerk', '  kerreekreerk', '  kerrek kreek', '  kllllk klllk', '  kerrk   kerk', '  kerek   kerk', '  kerek   kerk', '  kkkkk   kkkk']
+};
+var made = {};
+function draft(id) {
+var c = made[id], g, x, y, s;
+if (c || !DRAFT[id]) return c || null;
+c = made[id] = document.createElement('canvas'); c.width = c.height = W; g = c.getContext('2d');
+for (y = 0; y < DRAFT[id].length; y++) for (s = DRAFT[id][y], x = 0; x < s.length; x++) if (INK[s[x]]) { g.fillStyle = R.Pal.hex[INK[s[x]]]; g.fillRect(x, y, 1, 1); }
+return c;
+}
+function thing(g, id, x, y) {
+var n = 'thing_' + id, m = R.Art.spriteImg && R.Art.spriteImg(n), c;
+if (m) { R.Art.sprite(g, n, x - (m.w >> 1), y - (m.h >> 1)); return; }
+c = draft(id); if (c) g.drawImage(c, Math.round(x) - W / 2, Math.round(y) - W / 2);
+}
+function create(S, L) {
+var q = null, api = {};
+function sfx(n, p) { if (R.Audio) R.Audio.sfx(n, { pitch: p }); }
+api.show = function (room, way, first, who) {
+var t = R.Things7.byRoom[room], held, T = R.Text.things, mine;
+if (!t) return null;
+held = R.Things7.deal({ scars: [{ room: room, way: way }] }); mine = held.p.length > 0;
+q = { id: t.id, mine: mine, who: who, t: 0, line: T.takes(mine, t.id), more: first ? T.first(mine) : null, go: GO + (first ? FIRST : 0) };
+sfx('select', 0.6); return mine ? 'p' : 'r';
+};
+api.over = function () { return !q || q.t >= q.go + GONE - GO + LEAVE; };
+api.tap = function () { if (q && q.t < q.go) q.t = q.go; };
+api.update = function (dt) { var b; if (!q) return; b = q.t; q.t += dt; if (b < q.go && q.t >= q.go) sfx('whoosh_f', q.mine ? 1.1 : 0.7); if (b < q.go + GONE - GO && q.t >= q.go + GONE - GO) { sfx(q.mine ? 'boon' : 'seal', q.mine ? 1 : 0.6); R.Engine.buzz(10); } };
+api.draw = function (g) {
+var y0, x, y, u, w, to, hex = R.Pal.hex, C = { align: 'center' };
+if (!q || api.over()) return;
+y0 = L.arenaY + 62; u = Math.min(1, q.t / RISE); u = 1 - (1 - u) * (1 - u); x = 90; y = L.floorY - 10 + (y0 - L.floorY + 10) * u;
+if (q.t < q.go + GONE - GO) {
+if (q.t > RISE && q.t < q.go) {
+w = Math.max(R.Font.width(q.line), q.more ? R.Font.width(q.more) : 0) / 2 + 5; g.fillStyle = hex[1]; g.fillRect(Math.floor(90 - w), y0 - 11, Math.ceil(w * 2), q.more ? 46 : 36);
+R.Font.draw(g, q.line, 90, y0 + 15, q.mine ? 21 : 19, C); if (q.more) R.Font.draw(g, q.more, 90, y0 + 25, 10, C);
+}
+if (q.t > q.go) { u = (q.t - q.go) / (GONE - GO); u *= u; w = q.who(); to = q.mine ? w.p : w.r === null ? (w.p > 90 ? -12 : 192) : w.r; x += (to - x) * u; y += (L.floorY - 22 - y) * u - Math.sin(u * Math.PI) * 14; }
+thing(g, q.id, x, y);
+}
+};
+return api;
+}
+R.SceneThings = { ON: false, create: create, thing: thing };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/_things7.js ----
+(function (R) {
+'use strict';
+var C2 = { align: 'center' }, W = 18, PITCH = 20;
+function hex(i) { return R.Pal.hex[i]; }
+function create(A) {
+var S = A.S, L = A.L, st = A.st, H = R.Things7, T = R.Text.things7, G = R.Game, sel = null, his_ = null, row = -99, t = 0, gone = [];
+function all() { return S.duel && S.duel.things || null; }
+function sealed() { return G.run.pending ? G.run.pending.sealed : null; }
+function can(id) { return S.input && S.choice === null && !A.hold() && H.able(S.duel, 'p', id, sealed()); }
+function x0() { return 4 + S.actives.length * 26; }
+function at(x, y) {
+var a = all(), i;
+if (!a || y < L.rowY + 1 || y >= L.rowY + 23) return null;
+i = Math.floor((x - x0()) / PITCH);
+return x >= x0() && i >= 0 && i < a.p.length ? a.p[i] : null;
+}
+function icon(g, id, x, y) { if (R.Art.spriteImg && R.Art.spriteImg('thing_' + id)) R.Art.sprite(g, 'thing_' + id, x, y); else R.Font.draw(g, T.name[id].slice(4, 6), x + 6, y + 2, 23, C2); }
+function tap(x, y) {
+var id, i;
+if (!all() || !S.input || S.choice !== null || A.hold()) { sel = null; return false; }
+i = Math.floor((177 - x) / 15); his_ = y >= row && y < row + 14 && i >= 0 && i < all().r.length && all().r[i] !== his_ ? all().r[i] : null; if (his_) { sel = null; A.sfx('tick'); return true; }
+id = at(x, y);
+if (id && id === sel && can(id)) { sel = null; use(id); return true; }
+if (id) { sel = id; t = 0; A.sfx('tick'); return true; }
+if (sel) { sel = null; return y < L.btnY; }
+return false;
+}
+function use(id) {
+if (R.Save.stale || R.Save.check()) { G.reboot(); return; }
+var o = H.spend(S.duel, 'p', id, sealed());
+if (!o) { A.sfx('back'); return; }
+A.sfx('boon'); R.Engine.buzz(16); gone.push({ id: id, t: 0, x: x0() + S.duel.things.p.length * PITCH });
+if (o.use === 'again') { G.run.pending = null; G.save(); S.choice = 'again'; return; }
+if (o.use === 'show' && S.reveal) S.reveal('glimpse'); else if (o.use === 'true' && S.reveal) S.reveal('honesty');
+G.save(); A.sync(); A.word(T.used(o), 21); act(o);
+}
+function act(o) { var f = R.ThingArt && R.ThingArt[o.id], a = o.side === 'p' ? st.p : st.r; if (!f) st.kit.ring(a.x, -26, 46, 1, 0.4, 21, 4); return f ? f(st, a, a === st.p ? st.r : st.p) : null; }
+function* his(when) {
+var id = H.his(S.duel, when), o, g;
+if (!id) return false;
+o = H.spend(S.duel, 'r', id, null); if (!o) return false;
+if (o.use === 'again') { G.run.pending = null; G.save(); }
+A.sfx('mind', { pitch: 0.7 }); R.Engine.buzz(24); A.word(T.its(o), 19, true); g = act(o);
+if (g) yield* st.quick(g); else yield 0.7;
+A.sync();
+return o.use === 'again';
+}
+function* back(side) {
+var o = { id: 'curtain', side: side, use: 'again' }, g;
+if (side === 'p') { A.word(T.used(o), 21, true); g = act(o); if (g) yield* st.quick(g); }
+if (!g) { st.kit.black(1); A.sfx('silence'); yield 0.3; st.kit.black(0); }
+A.sync(true); A.sfx('crack'); yield 0.25;
+}
+function plate(g, l, y, c) {
+var w = Math.max(R.Font.width(l[0]), R.Font.width(l[1])) + 8, x = Math.min(90, 179 - (w >> 1));
+g.fillStyle = hex(c); g.fillRect(x - (w >> 1) - 1, y, w + 2, 24); g.fillStyle = hex(1); g.fillRect(x - (w >> 1), y + 1, w, 22);
+R.Font.draw(g, l[0], x, y + 4, 23, C2); R.Font.draw(g, l[1], x, y + 14, c, C2);
+}
+function update(dt) { t += dt; for (var i = gone.length - 1; i >= 0; i--) if ((gone[i].t += dt) > 0.5) gone.splice(i, 1); if (!S.input) sel = his_ = null; }
+function draw(g) {
+var a = all(), i, id, x, y = L.rowY + 1, on;
+if (!a) return;
+for (i = 0; i < a.p.length; i++) {
+id = a.p[i]; x = x0() + i * PITCH; on = can(id);
+g.fillStyle = hex(id === sel ? 23 : on ? 21 : 5); g.fillRect(x, y + 1, W, W); g.fillStyle = hex(id === sel ? 4 : 2); g.fillRect(x + 1, y + 2, W - 2, W - 2);
+if (!on) g.globalAlpha = 0.45; icon(g, id, x + 3, y + 4); g.globalAlpha = 1;
+}
+for (i = 0; i < gone.length; i++) if (Math.floor(gone[i].t * 16) & 1) icon(g, gone[i].id, gone[i].x + 3, y + 4 - Math.round(gone[i].t * 30));
+if (sel && a.p.indexOf(sel) >= 0) {
+plate(g, [T.name[sel] + ': ' + T.line[sel], can(sel) ? T.tap : T.not], L.rowY - 24, 21);
+}
+}
+function hud(g, y) {
+var a = all(), i;
+if (!a) return;
+row = y;
+for (i = 0; i < a.r.length; i++) { g.fillStyle = hex(19); g.fillRect(163 - i * 15, y, 14, 14); g.fillStyle = hex(2); g.fillRect(164 - i * 15, y + 1, 12, 12); icon(g, a.r[i], 164 - i * 15, y + 1); }
+if (his_ && a.r.indexOf(his_) >= 0) plate(g, [T.has + T.name[his_], T.theirs[his_]], y + 16, 19);
+}
+return { tap: tap, his: his, back: back, update: update, draw: draw, hud: hud, open: function () { return sel; } };
+}
+R.Things7Scene = { create: create };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- scenes/_trials.js ----
 (function (R) {
 'use strict';
@@ -34262,7 +34642,7 @@ if (id === 'nave') { st.cam.foc = 60; }
 if (gh) yield* gh.enter(); else yield* M.enter();
 k.play(P, 'idle'); if (V.clip !== 'idle') k.play(V, 'idle'); k.face(P); k.face(V);
 if (!S.tutorial) yield* showCard(name, TR.byId[id].line, seen > 1 ? 1.2 : seen ? 2.4 : 5.5);
-if (!S.tutorial) yield* showCard(R.Text.forge.challenge, TR.byId[id].goal + ' ' + CHALLENGE, seen > 1 ? 1.2 : 3);
+if (!S.tutorial) yield* showCard(R.Text.forge.challenge, TR.byId[id].goal + ' ' + R.Text.things.stake(R.SceneThings.ON ? (R.Things7.byRoom[id] || {}).id : null), seen > 1 ? 1.2 : 3);
 if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
 G.meta.rooms[id] = seen + 1;
 yield* room.manner();
@@ -34542,8 +34922,9 @@ K.syncHp();
 K.say(say('turn'), true); turnedNow = true;
 yield* showCard(name, line, seen > 2 ? 1.4 : 3);
 }
+var took = R.SceneThings.create(S, L);
 room.outro = function* (winner) {
-var duel = S.duel, t = duel.trial, sig = t.way === R.Trials.byId[id].ways[0], m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null;
+var duel = S.duel, t = duel.trial, own = t.way === R.Trials.byId[id].ways[0], sig = own, m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null, q;
 S.resolving = false; S.input = false; S.rSigil = 'gone'; S.pSigil = 'gone'; shown = null; ended = true; E.timeScale = 1;
 card = null;
 if (R.Audio) R.Audio.heartbeat(0);
@@ -34558,8 +34939,13 @@ E.timeScale = 1; k.reset(); if (gh) sig = false; else if (blow && !sig) V.hidden
 if (id === 'nave' && sig) V.hidden = true;
 if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
 yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
-hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', sig ? 21 : 9, false);
-yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+hush(); word(blow === 'G' && t.way !== 'yield' ? 'IT LIVES' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
+yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+if (R.SceneThings.ON) {
+S.tapped = false; q = !(G.meta.told && G.meta.told.thing); took.show(id, t.way, q, function () { return { p: at(P), r: V.hidden ? null : at(V) }; });
+yield function () { if (S.tapped) { S.tapped = false; took.tap(); } return took.over(); };
+if (q) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; G.meta.told.thing = 1; G.save(); }
+}
 yield* R.SceneForge.learned(S);
 G.duelOver('p');
 } else {
@@ -34570,7 +34956,6 @@ S.dying = 0.001; yield 0.6;
 G.duelOver('r');
 }
 };
-var CHALLENGE = 'Do it for 2 max HP.';
 var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'IT TRUSTED YOU', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN', white: 'WHITE HOT', ash: 'GONE COLD', toast: 'TO YOUR HEALTH', hunger: 'STILL HUNGRY', curtain: 'CURTAIN', walkout: 'WALKED OUT', 'yield': 'IT YIELDS' };
 room.pick = function (m) {
 var a = S.order, i;
@@ -34604,6 +34989,7 @@ o.cupP = toward(o.cupP, want.cupP, dt * 7); o.cupR = toward(o.cupR, want.cupR, d
 o.look = toward(o.look, P.x < 60 ? -1 : P.x > 120 ? 1 : 0, dt * 1.5);
 st.update(hold ? dt * st.BREATH : dt);
 if (gh) gh.update(dt);
+took.update(dt);
 };
 function plate(g, text, x, y, col) {
 var w = (R.Font.width(text) >> 1) + 3;
@@ -34690,6 +35076,7 @@ R.Font.draw(g, card.name, 90, y + 6, 31, C2);
 if (card.tap && R.Font.width(card.name) < 100 && Math.floor(S.clock * 2) & 1) R.Font.draw(g, 'TAP', 160, y + 6, 8, RT);
 for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 18 + i * 9, 10, C2);
 }
+took.draw(g);
 };
 if (art.prime) art.prime();
 return room;
@@ -36582,9 +36969,10 @@ out.push({ name: boonName(ids[i]), lines: R.Font.wrap(!b ? '' : ids[i] === 'mann
 return out;
 }
 function signPage() {
-var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
+var s = R.Forge.slips(G.run), T = R.Text.forge, l = [], a = S.duel.altar;
+if (a) return { name: T.slipHead, lines: a.soul ? [T.slipPure[a.soul]] : T.slipIn7(s.a) };
 [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
-return { name: T.slipHead, lines: l.length ? l : [S.duel.altar && S.duel.altar.soul ? T.slipPure[S.duel.altar.soul] : T.slipNone] };
+return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
 }
 function openLedger() {
 S.ledger = R.Learn.book(G.run, S.duel, L.btnY + L.btnH - 30 - L.arenaY - 18, function (side) { return side === 'r' ? [signPage()].concat(ledgerPage(S.duel.r.boons, true)) : ledgerPage(S.duel.p.boons); });
@@ -39980,7 +40368,7 @@ var last = G.last || {}, T = R.Text || {}, TF = T.forge, f = R.Run.repairMeta(G.
 var score = Math.max(0, Math.min(100, Math.round(last.score || 0))), name, i, near = rec ? A.near(rec, G.meta) : null, text, pure;
 name = rec ? TF.name(rec.key).toUpperCase() : 'THE MASK FALLS';
 i = name.lastIndexOf(' ');
-pure = last.land && last.land.broke ? T.karma.made.broke : last.land && Math.max(last.land.at.S, last.land.at.G, last.land.at.F) === 6 ? T.karma.made[last.land.path[0]] : null;
+pure = last.land && last.land.broke ? T.karma.made[last.land.late ? 'late' : 'broke'] : last.land && Math.max(last.land.at.S, last.land.at.G, last.land.at.F) === 6 ? T.karma.made[last.land.path[0]] : null;
 text = rec ? TF.made(rec.key) + ' ' + TF.why(rec.key, G.meta.memory.runs) : K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '';
 if (pure) text = pure.why;
 S = {
@@ -40092,7 +40480,7 @@ S.skip = false; S.done = true; S.doneAt = S.clock;
 function words(e) {
 var T = R.Text.karma, L = T.land, o = e.at, top = Math.max(o.S, o.G, o.F), k = MOVES.filter(function (m) { return o[m] === top; })[0], zero = MOVES.filter(function (m) { return !o[m]; }), t;
 if (e.gave) return T.gave;
-if (e.broke) return T.broke;
+if (e.broke) return e.late ? T.late : T.broke;
 if (top === 6) t = L[k + 6];
 else if (top === 5) return [L.near[k], T.one(e.odd.n)].concat(doorOf(e));
 else t = [top === 2 ? L.middle : zero.length ? L.edge : L.inside];
