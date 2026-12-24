@@ -49,10 +49,10 @@
     // and what the death screen calls the one that stopped you there, with one thing to try
     fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
-    word: 'GIVE YOUR WORD', honest: function (n) { return n < 5 ? 'ITS STANCE IS A LIE ' + (10 - n) + ' TIMES IN 10' : 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, tip3F: 'At half it turns around: from then on the sign that is left comes with the truth.', tip4: { S: 'Every hit counts twice here: it takes and it gives. Break its row first.', G: 'Keep a Guard whenever it has 3 or less. The other words earn the trust.', F: 'Look at the bars. Play what beats its answer to the longest one.' }, wordLine: 'LONG BAR: IT EXPECTS THAT WORD', bleedLine: function (n) { return 'IT DIES IN ' + n + '. KEEP A GUARD: +3'; }, showLine: 'SHOW IT A STANCE. ANY STANCE', shows: function (w) { return 'YOU SHOW ' + w + '. AND THEN?'; }, bluff: { T: 'TRUE', L: 'A LIE', D: 'TWO LIES' }, bought: 'IT BELIEVED YOU +', bind: 'THE WOUND HOLDS', share: 'YOU', shareIts: 'IT', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. NEVER AGAIN', believes: 'IT EXPECTS',
-    bled: 'YOU ARE BLEEDING', leaves: 'LEAVES 1', lieHeals: 'A LIE: +', fakeWin: [['IT IS OVER', 'YOU WON'], ['IT IS DEAD', 'WELL FOUGHT'], ['STAGE CLEARED', 'IT WILL NOT GET UP']], fakeEnd: [['SEVEN OF SEVEN', 'TAP TO GO ON'], ['THE END', 'THANK YOU FOR PLAYING'], ['RUN COMPLETE', 'TAP TO GO ON']], tie2: 'SECOND TIE: BOTH -2', tempts: 'A LIE NOW WOULD HEAL YOU ', tempted: 'IT HEALS YOU TO LIE', pull: 'EVERY HIT NOW DEALS +', hunts: function (m) { return 'IT OFTEN ANSWERS YOU: ' + m; }, bleedFast: function (n) { return n + ' LEFT, -2 A TURN. GUARD: +3'; },
+    word: 'GIVE YOUR WORD', honest: function (n) { return n < 5 ? 'ITS STANCE IS A LIE ' + (10 - n) + ' TIMES IN 10' : 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, tip3F: 'At half it turns around: from then on the sign that is left comes with the truth.', tip4: { S: 'Every hit counts twice here: it takes and it gives. Break its row first.', G: 'Keep a Guard whenever it has 3 or less. The other words earn the trust.', F: 'Look at the bars. Play what beats its answer to the longest one.' }, wordLine: 'LONG BAR: IT EXPECTS THAT WORD', bleedLine: function (n) { return 'IT DIES IN ' + n + '. KEEP A GUARD: +2'; }, showLine: 'SHOW IT A STANCE. ANY STANCE', shows: function (w) { return 'YOU SHOW ' + w + '. AND THEN?'; }, bluff: { T: 'TRUE', L: 'A LIE', D: 'TWO LIES' }, bought: 'IT BELIEVED YOU +', bind: 'THE WOUND HOLDS', share: 'YOU', shareIts: 'IT', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK: IT KEEPS 1 HP', staggered: 'YOU LOSE YOUR FOOTING -', believes: 'IT EXPECTS',
+    bled: 'YOU ARE BLEEDING', leaves: 'LEAVES 1', lieHeals: 'A LIE: +', fakeWin: [['IT IS OVER', 'YOU WON'], ['IT IS DEAD', 'WELL FOUGHT'], ['STAGE CLEARED', 'IT WILL NOT GET UP']], fakeEnd: [['SEVEN OF SEVEN', 'TAP TO GO ON'], ['THE END', 'THANK YOU FOR PLAYING'], ['RUN COMPLETE', 'TAP TO GO ON']], tie2: 'SECOND TIE: BOTH -2', tempts: 'A LIE NOW WOULD HEAL YOU ', tempted: 'IT HEALS YOU TO LIE', pull: 'EVERY HIT NOW DEALS +', hunts: function (m) { return 'IT OFTEN ANSWERS YOU: ' + m; }, bleedFast: function (n) { return n + ' LEFT, -2 A TURN. GUARD: +2'; },
     toyed: 'IT LETS YOU LIVE. ONCE', whichTrue: 'ONE SIGN ONLY COMES WITH TRUTH', allTrue: 'ALL THAT ARE LEFT ARE LIT: TRUE', foundTrue: function (w) { return w + ' MEANS IT IS TRUE'; }, unlit: function (w, n) { return 'NO ' + w + ': A LIE ' + (n < 1 ? 'RARELY' : n === 1 ? 'ONCE IN 10' : n + ' TIMES IN 10'); }, wordKills: 'YOUR WORD MAY KILL IT NOW', keptKills: 'KEPT: KILLS', wind: 'SECOND WIND', holds: 'NOT BEFORE ITS RULE TURNS', yourLast: 'ITS STANCE IS YOUR LAST MOVE',
-    trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', frail: 'IT CANNOT TAKE ONE MORE BLOW', frailLine: function (w) { return 'YOUR ' + w + ' WOULD KILL IT'; }, same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
+    trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', frail: 'ITS STRENGTH IS GONE: 1 HP', frailLine: function (w) { return 'YOUR ' + w + ' WOULD KILL IT'; }, same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
     yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. OFTEN COMES AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
     signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE SIGN ONLY COMES WITH LIES', allLit: 'ALL THAT ARE LEFT ARE LIT: A LIE', noneLit: 'NONE IS LIT. IT MAY STILL LIE', found: function (w) { return w + ' MEANS IT LIES'; },
     feign: 'IT ONLY PRETENDED', feignYou: 'YOU ONLY THOUGHT SO', resign: 'IT CHANGES ITS SIGN. START AGAIN', caught: 'LIE CAUGHT +', fooled: 'ITS LIE WORKED: +',
@@ -74,19 +74,18 @@
     soul_S4: { name: 'TOO FAST TO READ', line: 'After two hits in a row it shows no stance. But the blow that hit you mostly comes again.' },
     soul_S5: { name: 'ONLY STEEL', line: 'Every hit deals 1 more from the start, its and yours.' },
     soul_S7: { name: 'ONE LIFE FOR TWO', line: 'Your health and its health are one now. What one loses, the other gets, until one has it all.' },
-    soul_G8: { name: 'IT IS BLEEDING', line: 'It loses 1 HP every turn. A Guard you promised and kept gives it 3. Earn its trust in time.' },
+    soul_G8: { name: 'IT IS BLEEDING', line: 'It loses 1 HP every turn. A Guard you promised and kept gives it 2. Earn its trust in time.' },
     soul_F5: { name: 'NOW YOU LIE', line: 'You show a stance. The bars say what it expects you to do then. It plays what beats that.' },
     soul_F6: { name: 'IT LEARNS', line: 'The bars show what it expects: most of all what you did last. A lie it believes hits 2 harder.' },
     soul_G: { name: 'GIVE YOUR WORD', line: 'Say your move, then make it. Kept: 1 trust. A lie costs half of it, and 2 HP. Do not kill it.' },
     soul_G2: { name: 'TRUST', line: 'Keep it: 1 trust, 2 if it hurt you. Full five times, the sword goes down. Do not kill it.' },
     soul_G3: { name: 'A LIE', line: 'A broken word costs half the trust, and 2 HP. A lie that spares it a hit costs nothing.' },
     soul_G4: { name: 'IT EXPECTS', line: 'The longer the bar over a move, the more it expects that word, and the better it answers.' },
-    soul_G7: { name: 'SAY SOMETHING NEW', line: 'From here on, the same word twice in a row earns 1 trust less.' },
+    soul_G7: { name: 'SAY SOMETHING NEW', line: 'The same word twice in a row earns 1 less. In a fixed order it hears the next one.' },
     soul_G5: { name: 'DO NOT KILL IT', line: 'The first kept word that would kill it leaves it 1 HP. The next one kills it.' },
     soul_F: { name: 'NOT A WORD IS TRUE', line: 'Most stances are lies. Watch the signs on its body: one of them only comes with a lie.' },
     soul_F2: { name: 'SUCH A SHAME', line: 'One that came with the truth is crossed out. Catch three lies and it picks new signs.' },
     soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash hurts. But when every sign that is left is lit, it lies, and then a clash is free.' },
-    soul_G6: { name: 'IT GIVES ITS WORD', line: 'Here its stance is always true. It has decided to trust you first.' },
     half_S1: { name: 'NOW IT ANSWERS YOU', line: 'What hit you says nothing now. It mostly plays what beats your last move.' },
     half_S2: { name: 'EVERY HIT HANGS', line: 'Now even a first hit hangs in the air as THE ROW, yours and its. Twice.' },
     half_S3: { name: 'ONE BREATH LEFT', line: 'One breath is all you have in this stage now. Without it, a lost turn costs 2 HP.' },
@@ -94,8 +93,8 @@
     half_S5: { name: 'NO STANCE ANY MORE', line: 'It shows nothing now. But the blow that hit you still mostly comes again.' },
     half_G1: { name: 'IT TRUSTS YOU FIRST', line: 'From now on the stance it shows you is always true.' },
     half_G2: { name: 'IT SEES YOUR WOUNDS', line: 'When you are badly hurt, one lie a stage heals you 8. It still costs half the trust.' },
-    half_G3: { name: 'IT HANGS ON YOUR WORDS', line: 'It expects every word of yours more now. A kept word that hurts you counts double.' },
-    half_G4: { name: 'THE WOUND OPENS', line: 'It loses 2 HP a turn now. A Guard you promised and kept still gives it 3.' },
+    half_G3: { name: 'IT HANGS ON YOUR WORDS', line: 'It expects every word of yours more now. More of the kept ones will hurt you.' },
+    half_G4: { name: 'THE WOUND OPENS', line: 'It loses 2 HP a turn now. A Guard you promised and kept still gives it 2.' },
     half_G5: { name: 'ITS ARM GROWS TIRED', line: 'It wants to stop. Its hits deal 2 less now.' },
     half_F1: { name: 'THE LIES GROW', line: 'A lie you catch hits 1 harder now. So does a lie you believe.' },
     half_F2: { name: 'IT STANDS LIKE YOU', line: 'Its stance is always your last move now. Mostly it does something else.' },
@@ -180,6 +179,6 @@
     // the ends
     end_S1: ["Thank you."], end_S2: ["I did not know how to do it. You showed me six times."], end_S3: ["You can stop now. I will not."],
     end_F1: ["You win. Really. Take my hand."], end_F2: ["It fits."], end_F3: ["Wait here. I will not be long."],
-    end_G1: ["It is down. Look. It is down."], end_G2: ["You go first. I will bring the lantern."]
+    end_G1: ["It is down. Look. It is down."], end_G1_lied: ["You lied to me. And then you did not. Look. It is down."], end_G2_spared: ["One lie, so that I would live. I will not tell anyone. You go first."], end_G2: ["You go first. I will bring the lantern."]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

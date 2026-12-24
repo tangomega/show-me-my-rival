@@ -80,7 +80,7 @@
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
       if (know.n) legalR = legalR.filter(function (m) { return know.out.indexOf(m) >= 0; });      // three blows at once: what the law leaves
-      l = S.glass ? [S.glass] : t && soul.kind() === 'G' && R.Karma.TUNE.TRUE[S.duel.altar.stage] === 1 ? [t] : t && soul.lies() ? legalR.filter(function (m) { return m !== t; }) : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && soul.lies() ? legalR.filter(function (m) { return m !== t; }) : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {
@@ -234,7 +234,7 @@
       if (!n) K.say(opener());
       yield 0.01;
     };
-    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'G' ? a.half ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
+    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'G' ? A.sure(a) ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
     function keptLine() { return !soul.kind() && run.lesson7 ? line('lesson_' + (run.lesson7 === '-' ? 'none' : run.lesson7)) : null; }      // what it kept of your last seventh fight, said once
     function opener() { if (soul.kind()) return soul.opener(); if (S.duel.phase === 1 && run.lesson7) return keptLine(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
 

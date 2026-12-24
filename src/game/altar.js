@@ -178,10 +178,10 @@
     if (a.soul === 'G' && a.stage === 3) MOVES.forEach(function (m) { a.bel[m] = Math.max(a.bel[m], T.FAITH); });
     if (a.soul === 'F' && a.stage === 3) { a.risen = true; }
   }
-  // From the turn of stage 2 on, whoever is badly hurt is offered one lie a stage that does him good.
+  // From the turn of stage 2 on, whoever is badly hurt and has some trust to lose is offered one lie a stage that does him good.
   function tempts(duel) {
     var a = duel.altar;
-    if (a.soul !== 'G' || a.tempted || !(a.stage > 2 || a.stage === 2 && a.half) || duel.p.hp * 2 > duel.p.maxHp) return false;
+    if (a.soul !== 'G' || a.tempted || !(a.stage > 2 || a.stage === 2 && a.half) || a.trust < 4 || a.frail || duel.p.hp * 2 > duel.p.maxHp) return false;
     a.tempted = true; a.tempt = R.Karma.TUNE.TEMPT; return true;
   }
   function breaths(a) { return a.half && a.stage === 3 ? R.Karma.TUNE.AIR : R.Karma.TUNE.BREATH[a.stage]; }
@@ -207,6 +207,8 @@
     if (a.guess) return { k: 'B', half: a.half, word: a.word, guess: copy(a.guess) };
     return { k: 'F', half: a.half, flip: !!a.liar.flip, odds: honest(a), all: a.liar.all.slice(), signs: a.liar.now ? a.liar.now.slice() : null, out: a.liar.out.slice() };
   }
+  // PUBLIC. Is every stance he shows now a true one (the merciful route)?
+  function sure(a) { return !!a && a.soul === 'G' && (!!a.half || R.Karma.TUNE.TRUE[a.stage] === 1); }
   // How sure he is of each of your words as a stage begins: half of what the last stage taught him, and never under the first doubt.
   function belief(old, sn) {
     var b = R.Karma.TUNE.BELIEF, o = {};
@@ -224,7 +226,7 @@
     if (q.legalR.indexOf(m) < 0) { x = q.legalR.filter(function (y) { return y !== c; }); m = x[q.rng.int(x.length)]; }
     MOVES.forEach(function (y) { pred[y] = y === w ? b : (1 - b) / 2; });
     x = q.legalR.filter(function (y) { return y !== m; });
-    t = a.frail === 1 || q.rng.next() < (a.half ? 1 : T.TRUE[a.stage]) || !x.length ? m : x[q.rng.int(x.length)];
+    t = a.frail === 1 || sure(a) || q.rng.next() < T.TRUE[a.stage] || !x.length ? m : x[q.rng.int(x.length)];
     return { move: m, tell: t, honest: t === m, pred: pred, top: w, confidence: b, mode: 'word', beat: null, shown: true };
   }
   // The stance is yours. What move m would be: T the truth, L the lie that beats what believes you, D the one that beats who sees that coming.
@@ -803,6 +805,7 @@
         dp = (res.dmgP > 0 ? x.PAID : x.KEPT) - (a.stage > 1 && a.said === a.word ? 1 : 0);      // from stage 2 on the same word twice in a row is worth 1 less
         a.trust = Math.min(a.need, a.trust + dp); if (res.dmgP > 0) deed(a, 'paid');
         MOVES.forEach(function (m) { a.bel[m] = m === res.pm ? Math.min(x.BELIEF[2], a.bel[m] + x.BELIEF[1]) : Math.max(a.half && a.stage === 3 ? x.FAITH : x.BELIEF[0], a.bel[m] - x.FADE); });
+        if (a.stage > 1 && a.said && a.said !== a.word) MOVES.forEach(function (m) { if (m !== a.word && m !== a.said) a.bel[m] = Math.min(x.BELIEF[2], a.bel[m] + x.ROTA); });
         ev.push({ t: 'kept', n: dp, trust: a.trust, same: a.stage > 1 && a.said === a.word });
         if (a.stage === R.Karma.TUNE.LAST_G && !a.frail && a.trust >= a.need - 2) {          // the one turn on which keeping it would kill him
           a.frail = 1; a.back = true; a.trust = Math.min(a.trust, a.need - 1); duel.r.hp = 1; ev.push({ t: 'frail' });
@@ -1034,7 +1037,7 @@
   R.Altar = {
     SHUTS: SHUTS,
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, forecast: forecast,
-    play: play, opens: opens, trait: trait, five: five, soul: soul, pull: pull, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
+    play: play, opens: opens, trait: trait, five: five, soul: soul, pull: pull, sure: sure, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     left: left, leftOf: leftOf, rings: rings, gate: gate, gated: gated, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };
