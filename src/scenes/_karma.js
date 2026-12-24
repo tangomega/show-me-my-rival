@@ -70,9 +70,12 @@
 
   var WAYS = { S: S, G: G, F: F, B: S }, COL = { S: 19, G: 28, F: 30, B: 10 };
   // a: who does it, l: who it is done to. open: only as far as the last blow, because the room strikes it (the challenge was met).
-  function* finish(stage, blow, a, l, open) {
+  // mood: what the endings before this one have made of you (R.Karma.mood): the same blow is done in another way (_karma_ways.js).
+  function* finish(stage, blow, a, l, open, mood) {
+    var id = mood && R.KarmaWays ? R.KarmaWays.pick(blow, mood) : null;
     half = !!open; pace = a === stage.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
-    yield* (blow === 'G' && a !== stage.p && !half ? leaves : WAYS[blow])();
+    if (id && !(blow === 'G' && (half || a !== stage.p))) yield* R.KarmaWays.make({ st: st, k: k, A: A, L: L, d: d, half: half, n: mood.n, walk: walk, near: near, spare: spare })[id]();
+    else yield* (blow === 'G' && a !== stage.p && !half ? leaves : WAYS[blow])();
     k.dark(0); k.ts(1); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; A.free = L.free = false;
   }
 

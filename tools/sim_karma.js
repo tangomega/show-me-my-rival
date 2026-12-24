@@ -31,7 +31,8 @@ function arrive(ends, seed, hp) {
 function odds(d, tell, shown, mem, first) {
   const legal = C.legal(d, 'r'), p = { S: 0, G: 0, F: 0 }, s = A.soul(d);
   let h = !shown ? null : mem.h;
-  if (s && s.count && !first) h = s.count.length > 2 || !s.count.length ? 1 / 3 : s.count.indexOf(true) >= 0 ? 0 : s.count.length === 2 ? 1 : 0.5;
+  if (s && s.echo && !first) { h = s.echo === 'L' ? 1 : s.echo === 'W' ? 0 : 0.35; if (!h) { const x = LOSES[tell]; p[x] = 0.4; p[LOSES[x]] = 0.6; legal.indexOf(x) < 0 && (p[x] = 0); legal.indexOf(LOSES[x]) < 0 && (p[LOSES[x]] = 0); return p; } }
+  else if (s && s.count && !first) h = s.count.length > 2 || !s.count.length ? 1 / 3 : s.count.indexOf(true) >= 0 ? 0 : s.count.length === 2 ? 1 : 0.5;
   else if (s && s.code && !first) {                                                       // a sign for each blow, and after the turn for one he does not play
     h = 0.33; const c = s.signs[0] && s.code[s.signs[0]];
     if (c) { legal.forEach(m => { p[m] = s.half ? (m === c ? 0 : m === tell ? 0.4 : 0.6) : m === c ? 1 : 0; }); const n = p.S + p.G + p.F; if (n) { M.forEach(m => { p[m] /= n; }); return p; } }

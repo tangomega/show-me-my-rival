@@ -293,6 +293,7 @@
       if (act === 9 && !q && R.Art.step7 && R.Art.step7(a) === 3) { bounds[0] = 16; bounds[1] = 164; }      // a little island: nobody fights on the water (place7_9b.js)
       if (act === 11 && !q) { bounds[0] = -18; bounds[1] = 198; }                    // the beam has two ends (place7_11.js)
       useBounds();
+      if (R.Audio && R.Audio.place) R.Audio.place(q ? q.id || null : act);      // what the floor, the steel and the air of this place sound like (audio/fight.js)
       st.act = act; st.opts = a; WET = q ? !!(a.wet || q.wet) : act === 2; QUIET = q ? !!a.quiet || !!q.o && act === 4 : act === 4;
       P.who = body(a.swap ? 'rival' : (a.pwho || 'player'), q, act); P.mask = a.pmask || null;
       V.who = body(a.swap ? 'player' : (a.who || OPP[act] || 'rival'), q, act); V.mask = a.mask || null;
