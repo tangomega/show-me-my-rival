@@ -201,7 +201,7 @@ Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d; "fe
 | The Late Mirror (12) | 0.90 | 0.42 | 87 | 88 | 81 | 65 | few |
 
 - A Feint-led opening lowers the Altar's honesty to 0.30. Show Me My Rival has 17 health when it brings back the Storm, 14, 15 or 16 with the Toll, the Wager or the Late Mirror (`RETURNS`).
-- `tools/balance7.js` plays only the seventh fight, from arrivals it caches (240 a bot, eight fights each): `--cache <file>`, `--only own,form,wheel,lead`, `--bots`, `--set`. The tables below are its own. `cover` is a bot that only plays moves that cannot lose; it is there to see that this does not pay.
+- `tools/balance7.js` plays only the seventh fight, from arrivals it caches (240 a bot; 900 fights a bot are played from them): `--cache <file>`, `--only own,form,wheel,lead`, `--bots`, `--set`. The tables below are its own. `cover` is a bot that only plays moves that cannot lose; it is there to see that this does not pay.
 
 Exchanges of the movements won, p10 / p50 / p90, and how often the bell of the Toll fell:
 
