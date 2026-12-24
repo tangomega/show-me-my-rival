@@ -516,12 +516,12 @@
         S.hp.r = S.lag.r = 0; K.hpText();                     // thrown out or under the curtain, it is over: no health left to show
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
         if (gh && blow !== 'G') { if (blow === 'F' && !V.hidden) { yield* done('F', true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* gh.fall(d); } else if (blow === 'G' && !V.hidden) { sig = false; yield* done(blow, false); } else if (sig) { if (blow && !V.hidden) { yield* done(blow, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* done(blow, false); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
-        E.timeScale = 1; k.reset(); if (gh && blow !== 'G') sig = false; else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
+        E.timeScale = 1; k.reset(); if (gh && blow !== 'G') sig = own = false; else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
         yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
         hush(); word(blow === 'G' ? 'IT LIVES' : blow && !own ? '' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
-        if (blow === 'G' || own || t.way === 'yield' || !blow) yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : blow === 'G' ? K.taunt('spared') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+        if (blow === 'G' || own || (t.way === 'yield' && !gh) || !blow) yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : blow === 'G' ? K.taunt('spared') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
         if (R.SceneThings.ON) {
           S.tapped = false; q = !(G.meta.told && G.meta.told.thing); took.show(id, t.way, q, function () { return { p: at(P), r: V.hidden ? null : at(V) }; });
           yield function () { if (S.tapped) { S.tapped = false; took.tap(); } return took.over(); };
