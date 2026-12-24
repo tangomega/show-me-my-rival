@@ -122,7 +122,7 @@
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
     // the seventh fight: it means one thing
-    slipIs: function (k, n) { return SLIPS[k].toUpperCase() + ': A LIE. A TIE COSTS ' + n; },
+    slipIs: function (k, n) { return SLIPS[k].toUpperCase() + ': A LIE' + (n ? '. A TIE COSTS ' + n : ''); },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None here. Its stance can lie.', G: 'None here. Its stance can lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
@@ -132,7 +132,7 @@
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
     causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
-    recital: function (p) { return p.back ? 'FIGHT ' + p.n + ': YOU TURNED YOUR BACK' : 'YOUR LAST BLOW OF FIGHT ' + p.n; }, recitalAt: function (p) { return p.grim ? 'COMES BACK. BEAT IT. ITS HITS +' + p.grim : p.back ? 'SO IT DOES AS IT LIKES' : 'COMES BACK AT YOU. BEAT IT'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM', broke: 'A TIE: THAT BLADE BREAKS', shaken: function (n) { return n ? 'BALANCE BROKEN: \u2665-' + n : 'BALANCE BROKEN'; }, coming: function (n) { return 'EVERYTHING COMES BACK: ' + n + ' MORE'; }, here: 'ALL OF IT IS HERE. IT CAN FALL',
+    recital: function (p) { return p.back ? 'FIGHT ' + p.n + ': YOU TURNED YOUR BACK' : p.turned ? 'YOUR BLOW OF FIGHT ' + p.n + ', TURNED' : 'YOUR LAST BLOW OF FIGHT ' + p.n; }, recitalAt: function (p) { return p.turned ? p.grim ? 'IT BEATS YOUR ANSWER. HITS +' + p.grim : 'IT PLAYS WHAT BEATS YOUR ANSWER' : p.grim ? 'COMES BACK. BEAT IT. ITS HITS +' + p.grim : p.back ? 'SO IT DOES AS IT LIKES' : 'COMES BACK AT YOU. BEAT IT'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM', broke: 'A TIE: THAT BLADE BREAKS', shaken: function (n) { return n ? 'ITS BAR IS FULL: \u2665-' + n : 'ITS BAR IS FULL'; }, coming: function (n) { return 'EVERYTHING COMES BACK: ' + n + ' MORE'; }, here: 'ALL OF IT IS HERE. IT CAN FALL',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };

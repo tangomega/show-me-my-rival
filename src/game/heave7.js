@@ -25,7 +25,7 @@
   function of(duel) { return (duel && duel.altar && duel.altar.heave) || null; }
   function can(duel, res) {
     var a = duel && duel.altar;
-    return !(!a || a.soul || a.act !== 5 || a.heave || a.heaves || duel.over || !res || !res.winner || res.known || !res.doubled || res.stagger || res.beat !== null && res.beat !== undefined);
+    return !(!a || a.soul || a.act !== 5 || a.heave || a.heaves || duel.over || !res || !res.winner || res.known || !res.doubled || R.Altar.soon(duel) || res.stagger || res.beat !== null && res.beat !== undefined);
   }
   function open(duel, res) {
     var a = duel.altar, w = res.winner;
@@ -79,10 +79,12 @@
   }
 
   // The house goes by once. forced: you had nothing to choose here, and then it does not kill you. Returns { a, b: how hard each pushed, winner, n: what it did, carry, events }
-  function pass(duel, k, a, b, forced) {
+  // last: the one with nothing left after it. Even there, it comes down between you: half of it for each, and it kills nobody.
+  function pass(duel, k, a, b, forced, last) {
     var o = { a: a, b: b, winner: a > b ? 'p' : a < b ? 'r' : null, n: 0, was: k.carry, carry: 0, events: [] }, side;
     k.p -= a; k.r -= b;
     if (o.winner) { side = o.winner === 'p' ? 'r' : 'p'; o.n = hit(k.carry); if (side === 'p' && forced) o.n = Math.min(o.n, duel.p.hp - 1); o.events = R.Combat.strike(duel, side, o.n, 'house').events; }
+    else if (last) { side = Math.floor(hit(k.carry) / 2); o.both = { p: Math.min(side, duel.p.hp - 1), r: Math.min(side, duel.r.hp - 1) }; ['r', 'p'].forEach(function (s) { if (o.both[s] > 0) o.events = o.events.concat(R.Combat.strike(duel, s, o.both[s], 'house').events); }); }
     k.carry = o.carry = next(k.carry, a, b); k.path += o.winner || 'c'; o.p = k.p; o.r = k.r;
     return o;
   }
@@ -90,7 +92,7 @@
   function play(duel, pm, rm) {
     var k = of(duel), o = { pm: pm, rm: rm, i: k.n, turn: key(duel), one: null, last: null, done: false, over: null };
     o.one = pass(duel, k, AMT[pm], AMT[rm], kinds(k.p, k.n).length < 2); k.n++;
-    if (!duel.over && k.n === T.PASSES - 1) { o.last = pass(duel, k, k.p, k.r, true); k.n++; }
+    if (!duel.over && k.n === T.PASSES - 1) { o.last = pass(duel, k, k.p, k.r, true, true); k.n++; }
     o.over = duel.over; o.done = !!duel.over || k.n >= T.PASSES;
     if (o.done) duel.altar.heave = null;
     return o;

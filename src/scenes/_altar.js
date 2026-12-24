@@ -13,7 +13,7 @@
   var MINI = { S: 'mini_S', G: 'mini_G', F: 'mini_F', B: 'st_bleed' };
 
   // The finishers and the endings, as they stand over the buttons.
-  var CHOICE = { S: 'CUT DEEP', G: 'BREATHE', F: 'UNBALANCE', end: { S: ['END', 'IT'], G: ['LOWER', 'THE BLADE'], F: ['TAKE', 'THE MASK'] } };
+  var CHOICE = { S: 'CUT DEEP', G: 'BREATHE', F: 'SHAKE IT', end: { S: ['END', 'IT'], G: ['LOWER', 'THE BLADE'], F: ['TAKE', 'THE MASK'] } };
 
   function hex(i) { return R.Pal.hex[i]; }
   function has(evs, t) { for (var i = 0; evs && i < evs.length; i++) if (evs[i].t === t) return evs[i]; return null; }
@@ -62,6 +62,7 @@
       else if (t === 3 && a.last) { law = a.grab > 1 ? 'STEALS YOUR LAST WIN IN ' + a.grab + ' TURNS' : 'STEALS YOUR LAST WIN NEXT: ' + WORD[a.last]; lawC = 19; }
       else if (A.bolts(d)) { law = 'TIE AGAIN: LIGHTNING, BOTH LOSE ' + A.TUNE.BOLT; lawC = 23; }
       else if (a.law && a.rest > 0 && a.rest < 9 && !d.p.status.guardBroken && !d.r.status.guardBroken) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }      // a broken guard puts it off, and then nothing is promised
+      if (d.over && !a.six) law = null;          // he is beaten: nothing of what the place does comes any more
       if (law !== i) lawT = 0.3;
     }
     // What the place before left behind, in one line. now: it counts this very turn
@@ -69,7 +70,7 @@
     function leftSay(d, l) {
       var m = l && l.id === 7 ? d.p.moves[d.p.moves.length - 2] || null : null, t = null, now = false, c = 9, T = A.TUNE.LEFT;
       if (l && l.id === 2) { t = 'STORM: A TIE COSTS BOTH ' + T.BOLT; c = 23; }
-      if (l && l.id === 3) { t = 'PAPER: FIRST HIT DOES 0, SHAKES x2'; c = 10; }
+      if (l && l.id === 3) { t = 'PAPER: FIRST HIT DOES 0, BAR x2'; c = 10; }
       if (l && l.id === 5) { now = !l.n; t = now ? 'THE OLD BELL FALLS: ALL HITS x' + A.tuned(d, 'TOLL_X') : 'OLD BELL: ALL HITS x' + A.tuned(d, 'TOLL_X') + ' IN ' + l.n; c = now ? 22 : 25; }
       if (l && l.id === 6) { now = l.row > 0; t = !now ? 'WIN TWICE RUNNING: +' + T.POT + ' HEALTH' : l.side === 'p' ? 'WIN AGAIN: +' + T.POT + ' HEALTH' : 'IT WINS AGAIN: IT GETS +' + T.POT; c = now && l.side === 'r' ? 19 : 21; }
       if (l && l.id === 7 && m) { t = 'GLASS: YOUR ' + WORD[m] + ' COMES AGAIN'; c = 28; }
@@ -86,6 +87,7 @@
       l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
+    function top3(o) { return MOVES.reduce(function (a, b) { return o[b] > o[a] ? b : a; }); }
     function reckon(legalR) {
       var a = S.duel.altar, i, m, o, w, l, was = odds, c, x, end;
       odds = {}; legalR = open_(legalR); var left = soul.left(legalR); if (left && !left.length) left = null;      // left: what the signs have proved; the buttons do not do that sum for you
@@ -96,7 +98,7 @@
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
         c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
-        if (!w) o.hit = c ? 'CLASH' : 'HIT 0';
+        if (!w) o.hit = c ? 'CLASH' : 'HIT 0'; else if (w.paper) o.hit = 'PAPER'; if (w && w.gated) o.gated = true;      // the paper one goes first; it cannot fall that low yet
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
         o.dead = !!w && w.dead && soul.kind() === 'G' || !!l && l.dead || !!c && c.dead && !!soul.kind();
@@ -109,9 +111,9 @@
           if (!o.tag && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
         }
         else if (w && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; o.full = !!w.poise; }
-        else if (w && w.held && !soul.kind()) { if (!reciting && (S.duel.altar.all || S.duel.r.hp - w.r === 1)) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'BAR HOLDS'; o.col = 9; } }      // it keeps its feet: said before, not after
+        else if (w && w.held && !soul.kind()) { if (!reciting && (S.duel.altar.all || S.duel.r.hp - w.r === 1)) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'IT STANDS'; o.col = 9; } }      // it keeps its feet: said before, not after
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
-        if (!w && c && c.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }      // the foot says CLASH
+        if (!w && c && c.over === 'p') { o.tag = S.form.last ? 'TIE ENDS IT' : 'TIE WINS'; o.col = 23; o.hot = true; }      // the foot says CLASH
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (l && l.dead && c && !c.dead && !o.tag && !soul.kind()) { o.tag = c.p ? 'TIE: \u2665-' + c.p : 'TIE: SAFE'; o.col = 10; }      // the skull is for losing with it
         if (soul.kind()) soul.tag(m, o, w, l);
@@ -119,7 +121,7 @@
         if (soul.kind() === 'F' && x >= S.duel.p.hp) o.dead = true;
         if (left) { x = [BEATS_BY[m], m].reduce(function (v, q) { return left.indexOf(q) < 0 ? v : Math.max(v, sim(m, q).p); }, 0); o.risk = '\u2665-?'; o.big = false; o.dead = x >= S.duel.p.hp; if (o.tag === 'KILLS YOU' || o.skull) { o.tag = null; o.skull = false; } }      // it may let you live, once. Nobody has told you
         if (R.Lesson7.waits(S.duel, shown && !shown.two && shown.tell || null) === m && w) { o.tag = 'COUNTERED'; o.col = 9; o.skull = o.hot = false; o.c = 8; }
-        if (reciting && w && S.duel.altar.places && !reciting.back) { x = BEATS[m]; if (x !== 'S') { o.tag = x === 'G' ? 'HEAL ' + A.TUNE.BACK_G : 'SHAKES ' + A.TUNE.BACK_F; o.col = x === 'G' ? 28 : 21; } }      // what beating that ending gives you, and so nothing about which it is
+        if (reciting && w && S.duel.altar.places && !reciting.back) { x = BEATS[m]; if (x !== 'S') { o.tag = x === 'G' ? 'HEAL ' + A.TUNE.BACK_G : 'BAR +' + A.TUNE.BACK_F; o.col = x === 'G' ? 28 : 21; } }      // what beating that ending gives you, and so nothing about which it is
         if (!reciting && w && !o.tag && w.shaken !== undefined) { o.tag = 'BREAKS IT'; o.col = 23; }
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
       }
@@ -297,8 +299,8 @@
       if (shown.two) { st.twin(shown.two); yield 0.3; }
       S.tell = shown.tell; S.noStance = !shown.tell;
       var info = R.Combat.info(duel);
-      S.infoLine = mind ? 'IT EXPECTS YOUR ' + WORD[MOVES.reduce(function (a, b) { return mind[b] > mind[a] ? b : a; })] : null;      // the eye over the button, in words
-      var leans = !mind && !reciting && !know.n && !a.soul && (act() === 7 || a.rule === 7) && a.late;
+      S.infoLine = mind ? 'IT EXPECTS YOUR ' + WORD[top3(mind)] : null;      // the eye over the button, in words
+      var leans = !mind && !reciting && !know.n && !a.soul && !shown.two && (act() === 7 || a.rule === 7) && a.late;
       if (leans) S.infoLine = 'IT LEANS TO ' + WORD[A.lean(R.Combat.payoff(duel), legalR, legalP)];      // the one clue of the late mirror
       else if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
@@ -317,6 +319,7 @@
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
       S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
       R.SceneForge.slipBegin(S, run); if (leans && S.slip && S.slip.k) S.infoLine = null;      // the sign comes with the buttons, whose numbers count it
+      if (mind && open_(legalR).indexOf(BEATS_BY[top3(mind)]) < 0) { mind = null; S.infoLine = null; }      // the screen has already ruled out what it would play against that
       reckon(shown.two ? [shown.tell, shown.two] : know.n ? legalR.filter(function (m) { return know.out.indexOf(m) >= 0; }) : legalR);      // a string: only what its rule still allows
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
@@ -520,7 +523,7 @@
         else if (res.burned) word('IT BURNS +' + A.TUNE.BURN, 22, true);
         else if (res.bet && res.bet.won) word((res.bet.won === 'p' ? 'YOU TAKE THE STAKE +' : 'IT TAKES THE STAKE +') + res.bet.stake, res.bet.won === 'p' ? 21 : 19);
         else if ((e = has(ev, 'edge'))) word('ITS BEST BLOW +' + e.n, 19);
-        else if ((e = has(ev, 'cuts_along'))) word((e.side === 'p' ? 'YOUR ' : 'ITS ') + 'SECOND ' + WORD[e.move] + ' +' + e.n, e.side === 'p' ? 21 : 19);
+        else if ((e = has(ev, 'cuts_along'))) word('THE ' + WORD[e.move] + (e.side === 'p' ? ' YOU TOOK: +' : ' IT KEPT: +') + e.n, e.side === 'p' ? 21 : 19);
         else if (res.unlearned) word('NEVER LEARNED +' + A.TUNE.UNLEARNED, 21);
         else if (res.resisted) word(WORD[res.pm] + ' HALVED', 8);
         if (S.duel.tension === 0 && res.tensionBefore > 0) S.pipPop = 0.3;
@@ -594,7 +597,7 @@
     }
     // What GUARD gives you here, with what every new stage gives you anyway (R.Run's nextPhase).
     function healed() {
-      var o = A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (R.Run.mixed7(run) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
+      var o = A.breathe(S.duel.p, R.Run.breath(run, S.duel.phase)), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (R.Run.mixed7(run) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
       o.heal = Math.min(S.duel.p.maxHp - S.duel.p.hp, o.heal + more);
       return o;
     }
@@ -773,6 +776,7 @@
       }
     }
     function strips(g) {
+      var stop = S.input && !reciting && MOVES.some(function (m) { return odds[m] && odds[m].gated; }) ? 'IT KEEPS ' + Math.ceil(S.duel.r.maxHp / 3) + ' HEALTH FOR NOW' : null;      // why the numbers on the buttons are so small
       var q, y = L.arenaY - Math.round((1 - stripT) * 22), i, j, x, m, n, a = S.duel.altar, to = S.press && S.legal[S.press] && wheel ? (wheel.next[S.press] - wheel.i + 6) % 6 : -1;
       if (wheel) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 14);
@@ -816,9 +820,9 @@
       }
       n = habitNow() && S.input;               // one line of rule: his habit while it holds this very turn, else the rule of the place
       m = n ? null : waitsNow();
-      if (law && !n && !m && !(card && (card.id === 'six' || card.id.indexOf('law_') === 0))) {
+      if ((stop || law) && !n && !m && !(card && (card.id === 'six' || card.id.indexOf('law_') === 0))) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 10); x = a.toll !== null && !reciting ? 98 : 90;
-        R.Font.draw(g, law, x, y + 1, lawT > 0 ? 23 : a.toll === 0 && Math.floor(S.clock * 3) & 1 ? 19 : lawC, C2);
+        R.Font.draw(g, stop || law, x, y + 1, lawT > 0 ? 23 : a.toll === 0 && Math.floor(S.clock * 3) & 1 ? 19 : lawC, C2);
         if (a.toll !== null && !reciting) for (i = 0; i < A.TUNE.TOLL; i++) { g.fillStyle = hex(i < A.TUNE.TOLL - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
         y += 10;
       }
@@ -867,7 +871,7 @@
           plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? stance() : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : S.slip.k ? 19 : shown.tell ? MCOL[shown.tell] : 8);
         } else if (shown.tell || !reciting && !S.duel.altar.guess) plate(g, shown.tell ? stance() : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
         if (know.bow && shown.tell) plate(g, 'IT BOWS. THIS ONE IS TRUE', 90, top + 4, 28);
-        if (st.opts.swap && S.duel.turn === 1 && !P.hidden) plate(g, 'YOU', at(P), Math.max(top + 14, st.headY(P) - 14), 28);      // you wear its red now
+        if (S.duel.turn === 1 && !P.hidden && !soul.kind()) plate(g, 'YOU', at(P), Math.max(top + 14, st.headY(P) - 14), 28);      // the bodies change from stage to stage
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 34, 'open', S.glass, 'r');
         if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y + 12, S.stamp ? 28 : 19);
       } else if (S.pSigil !== 'gone' && !ended && !S.input) {
@@ -886,7 +890,7 @@
     // A new rule stands between the picture and the buttons, where nobody is. It covers the items: a tap on it, or a move, takes it away
     function cardH() { return card.lines.length * 9 + 19; }
     function drawCard(g) {
-      var i, y = Math.min(L.bandY + 3, L.btnY - (soul.kind() === 'G' ? 16 : 11) - cardH()) + Math.max(0, 9 - Math.floor(card.t * 60));
+      var i, y = Math.min(L.bandY + 3, L.btnY - (soul.kind() === 'G' || MOVES.some(function (m) { return odds[m] && odds[m].tag; }) ? 17 : 11) - cardH()) + Math.max(0, 9 - Math.floor(card.t * 60));
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - (soul.kind() === 'G' ? 17 : 11));      // the bars of what it expects stay in sight
       R.UI.panel(g, 12, y, 156, cardH(), 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
       for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
@@ -913,7 +917,7 @@
       for (i = 0; i < n; i++) {
         t = i === q.i; x = 90 - n * 9 + i * 18 + 1; c = t ? 21 : 5;
         g.fillStyle = hex(c); g.fillRect(x, y, 16, 14); g.fillStyle = hex(1); g.fillRect(x + 1, y + 1, 14, 12);
-        if (i < q.i) R.Art.sprite(g, MINI[q.seq[i].blow], x + 4, y + 3); else R.Font.draw(g, t ? '?' : String(q.seq[i].n), x + 8, y + 3, t ? (Math.floor(S.clock * 3) & 1 ? 23 : 21) : 6, C2);
+        if (i < q.i) R.Art.sprite(g, MINI[q.seq[i].was || q.seq[i].blow], x + 4, y + 3); else R.Font.draw(g, t ? '?' : String(q.seq[i].n), x + 8, y + 3, t ? (Math.floor(S.clock * 3) & 1 ? 23 : 21) : 6, C2);
       }
     }
     room.over = function (g) {
@@ -988,7 +992,7 @@
         if (end) { l = (soul.labels() || CHOICE.end)[m]; R.Font.draw(g, l[0], c, y + 22 + j, MCOL[m], C2); R.Font.draw(g, l[1], c, y + 32 + j, MCOL[m], C2); continue; }
         if (!open) { R.Font.draw(g, 'YOU TOOK IT', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
         R.Font.draw(g, CHOICE[m], c, y + 17 + j, MCOL[m], C2);
-        l = m === 'S' ? ['IT STARTS', 'AT \u2665-' + T.CUT_HP] : m === 'F' ? ['ITS BAR', 'IS AT ' + T.CUT_POISE] : [];
+        l = m === 'S' ? ['IT STARTS', 'AT \u2665-' + T.CUT_HP] : m === 'F' ? ['ITS BAR', 'STARTS AT ' + T.CUT_POISE] : [];
         if (m === 'G') { if (choosing.gift.heal) l.push('YOU \u2665+' + choosing.gift.heal); if (choosing.gift.block) l.push('ITS HIT -' + choosing.gift.block); if (d.altar.poise.p) l.push('BAR 0'); }
         for (k = 0; k < l.length; k++) R.Font.draw(g, l[k], c, y + 28 + k * 9 + j, m === 'G' ? 28 : 21, C2);
       }

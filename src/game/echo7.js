@@ -28,7 +28,7 @@
   function won(pm, rm) { return pm === rm ? 0 : BEATS[pm] === rm ? 1 : -1; }
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner;
-    if (!a || a.soul || a.act !== 7 || a.echo || a.echoes || duel.over || !w || res.stagger || res.beat !== null && res.beat !== undefined || duel.turn < T.LATE || R.Altar.owes(duel, null)) return false;
+    if (!a || a.soul || a.act !== 7 || a.echo || a.echoes || duel.over || !w || res.stagger || res.beat !== null && res.beat !== undefined || duel.turn < T.LATE || R.Altar.owes(duel, null) || R.Altar.soon(duel)) return false;
     return (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST;
   }
   // Takes the blow back out of the health of the one it hit: it is only on its way.
