@@ -2,7 +2,7 @@
 //   node tools/test_karma.js     exit 1 on failure
 'use strict';
 const path = require('path');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/press7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, K = R.Karma, RUN = R.Run, M = ['S', 'G', 'F'], ANSWER = { S: 'G', G: 'F', F: 'S' }, J = JSON.stringify;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; if (fails < 40) console.log('FAIL ' + m); } }, eq = (a, b, m) => ok(J(a) === J(b), m + ': got ' + J(a) + ', want ' + J(b));
@@ -61,7 +61,7 @@ for (let n = 0; n < 240; n++) {
     ok(!d.over, 'nobody falls to it');
   }
   ok(d.altar.play === null && A.wheel(d) && J(d.altar.wheel) === wheel && d.altar.owed === owed && d.r.hp >= hp - 6 * K.TUNE.RIGHT - 2, 'then the fight begins as it would have');
-  C.beginTurn(d); ok(RUN.tell(run, d, null).indexOf('open_mind') >= 0, 'and its own cards come');
+  C.beginTurn(d); { const lean = K.trait(run.scars); eq(d.altar.trait, lean, 'the last stage is what most of the six were'); ok(RUN.tell(run, d, null).indexOf(lean ? 'lean_' + lean : 'open_mind') >= 0, 'and its own cards come'); }
 }
 { const run = at7('SGFSFB', 4); run.scars.length = 0; RUN.startPhase(run, 4, { rebuild: true }); eq([run.duel.altar.play, RUN.cfg(run, run.duel).cards], [null, ['open_mind', 'returns']], 'without six endings the last stage is as before'); }
 console.log('  ' + turns + ' turns');

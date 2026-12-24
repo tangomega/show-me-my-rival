@@ -56,6 +56,7 @@
     function paint(dt) {
       var a = S.duel.altar;
       if (!a.soul || !view) return;
+      if (st.red && st.red.show) { st.opts.karma = KA; KA.step = a.stage - 1; KA.heat = st.red.show.heat; KA.time = st.red.show.time; return; }      // red7: the row says what the place shows
       st.opts.karma = KA; KA.step = a.stage - 1;
       if (KA.broken !== null) KA.broken += dt;
       if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = view.breath / view.breaths; }
