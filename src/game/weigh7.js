@@ -10,16 +10,20 @@
 // rubbed out to 1, and the other two grow by 1, up to MOST. duel.altar.ink: { p: { S, G, F }, r: { S, G, F } }.
 //   You win with a move of MOST strokes: one of them lands at once, and you say where the others go. INTO IT: they cut as well. ONTO YOU: they close the last wound you
 //   were given here, however deep it is (altar.wound).
+// THE LAST STAGE (movement 4 of a mixed run) asks once, when he has been caught there (Altar.caught) and stands up again.
+//   ONE MORE BLOW: whoever wins an exchange next has won the fight (altar.now), you or he. Ties go on.
+//   BREATHE: you get REST_P health back, and he REST_R.
 // Whoever has nothing to decide is not asked: a wound of less than a stroke, or strokes that end it.
 //
-// State: duel.altar.pick = { id: 11, who: 'p' | 'r' } or { id: 12, move } while you are being asked. It is set inside the exchange (Altar.after), and nothing else goes on before answer().
+// State: duel.altar.pick = { id: 11, who: 'p' | 'r' }, { id: 12, move } or { id: 4 } while you are being asked. It is set inside the exchange (Altar.after), and nothing else goes on before answer().
 (function (R) {
   'use strict';
-  var MOVES = ['S', 'G', 'F'], SCALE = 11, PAGE = 12;
+  var MOVES = ['S', 'G', 'F'], SCALE = 11, PAGE = 12, EDGE = 4;
   var T = {
     W: { S: 2, G: 1, F: 0 }, EDGE: 3, FALL_R: 4, FALL_P: 3, DEEP: 1, DEEPEST: 2, LEAP: 3, DRAG_P: 4, DRAG_R: 4, GIVEN: 1,
     HARD: 1,                             // a fiercer Scale (R.Karma: its challenge was met): what your falls take more. On a fiercer Page its moves are only rubbed out to 1 + HARD
     START: 2, MOST: 3, CUT: 2,              // CUT: what one stroke takes
+    REST_P: 8, REST_R: 5,                // the last question: what both get back if you breathe
     LAST: 7,                             // exchanges after which the Scale has been seen, fall or no fall
     SLIDE: 1,                            // what it leaves behind: whoever loses two exchanges running slides, and the next hit takes this much more (Altar.TUNE.LEFT)
     V_TILT: [0, 1.2, 2.1], V_INK: 0.6, V_PICK: 4      // what the Rival thinks of it, in health: a step of the beam, a stroke, what your answer is worth to you
@@ -53,6 +57,11 @@
   function slips(a, res) { return res.clash && a.tilt && Math.abs(a.tilt) < T.EDGE - 1 ? (a.tilt > 0 ? 1 : -1) : 0; }
   function after(duel, res) {
     var a = duel.altar, ev = res.events, to, was;
+    if (a.now && !duel.over && res.winner) {      // one more blow: this was it
+      to = res.winner === 'p' ? 'r' : 'p'; was = duel[to].hp; duel[to].hp = 0; duel.tally[to === 'p' ? 'lostP' : 'lostR'] += was; res[to === 'p' ? 'dmgP' : 'dmgR'] += was; duel.over = res.winner;
+      ev.push({ t: 'dmg', side: to, n: was, by: 'now' }, { t: 'ko', side: to });
+    }
+    if (a.places && !a.now && !duel.over && ev.some(function (e) { return e.t === 'brink'; })) a.pick = { id: EDGE };
     if (tilts(a) && !duel.over) {
       was = a.tilt; to = was + T.W[res.rm] - T.W[res.pm] + slips(a, res);
       if (Math.abs(to) < T.EDGE) settle(a, to, ev);
@@ -76,7 +85,7 @@
   function asks(duel) {
     var k = of(duel), a = duel.altar;
     if (!k || duel.over) return false;
-    return k.id === PAGE ? drawn(duel) >= T.CUT && duel.r.hp > into(duel) : k.who === 'r' ? duel.r.hp > T.FALL_R + deep(a) : duel.p.hp > falls(duel, T.FALL_P + T.DRAG_P);
+    return k.id === EDGE || (k.id === PAGE ? drawn(duel) >= T.CUT && duel.r.hp > into(duel) : k.who === 'r' ? duel.r.hp > T.FALL_R + deep(a) : duel.p.hp > falls(duel, T.FALL_P + T.DRAG_P));
   }
 
   function drawn(duel) { return Math.min(duel.altar.wound | 0, duel.p.maxHp - duel.p.hp); }
@@ -85,10 +94,12 @@
   function odds(duel) {
     var k = of(duel), r = duel.r.hp, p = duel.p.hp - 1, n = deep(duel.altar);
     if (!k) return null;
+    if (k.id === EDGE) return { id: EDGE, yes: { p: 0, r: 0, heal: 0 }, no: { p: 0, r: 0, heal: rests(duel, 'p'), back: rests(duel, 'r') } };
     if (k.id === PAGE) return { id: PAGE, move: k.move, yes: { p: 0, r: Math.min(r, into(duel)), heal: 0 }, no: { p: 0, r: 0, heal: drawn(duel) } };
     if (k.who === 'r') return { id: SCALE, who: 'r', yes: { p: 0, r: Math.min(r, T.FALL_R + n + T.LEAP), heal: 0, tilt: -2 }, no: { p: 0, r: Math.min(r, T.FALL_R + n), heal: 0, tilt: 0 } };
     return { id: SCALE, who: 'p', yes: { p: Math.min(p, falls(duel, T.FALL_P + T.DRAG_P)), r: Math.min(r, T.DRAG_R + n), heal: 0, tilt: 0 }, no: { p: Math.min(p, falls(duel, T.FALL_P)), r: 0, heal: 0, tilt: T.GIVEN } };
   }
+  function rests(duel, side) { return Math.max(0, Math.min(T[side === 'p' ? 'REST_P' : 'REST_R'], duel[side].maxHp - duel[side].hp)); }
   function into(duel, ev) { return R.Altar.lands(duel, T.CUT * (T.MOST - 1), ev); }
 
   // PUBLIC. yes: LEAP AFTER IT, DRAG IT DOWN, INTO IT. no: STAND, LET GO, ONTO YOU. Returns its events
@@ -96,6 +107,11 @@
     var k = of(duel), a = duel.altar, ev = [], n;
     if (!k) return ev;
     a.pick = null;
+    if (k.id === EDGE) {
+      if (yes) { a.now = 1; return ev; }
+      ['p', 'r'].forEach(function (s) { n = rests(duel, s); if (n > 0) { duel[s].hp += n; duel.tally[s === 'p' ? 'healP' : 'healR'] += n; ev.push({ t: 'heal', side: s, n: n, by: 'edge' }); } });
+      return ev;
+    }
     if (k.id === PAGE) {
       if (yes) { n = into(duel, ev); return ev.concat(R.Combat.strike(duel, 'r', n, 'ink').events); }
       n = drawn(duel); a.wound = 0;
@@ -117,7 +133,7 @@
   function value(duel) {
     var a = duel.altar, k = of(duel), v = 0;
     if (tilts(a) && !k) v -= (a.tilt < 0 ? -1 : 1) * T.V_TILT[Math.abs(a.tilt)];
-    if (k) v += k.id === PAGE ? -T.V_PICK : k.who === 'r' ? -T.FALL_R - deep(a) - 0.5 : falls(duel, T.FALL_P);
+    if (k && k.id !== EDGE) v += k.id === PAGE ? -T.V_PICK : k.who === 'r' ? -T.FALL_R - deep(a) - 0.5 : falls(duel, T.FALL_P);
     if (a.ink) MOVES.forEach(function (m) { v += T.V_INK * (a.ink.r[m] - a.ink.p[m]); });
     return v;
   }
@@ -127,9 +143,9 @@
     if ((a.act === SCALE) !== tilts(a) || tilts(a) && !(Math.abs(a.tilt) < T.EDGE && a.tilt === Math.floor(a.tilt))) return false;
     if ((a.act === PAGE) !== !!a.ink || a.ink && !(st(a.ink.p) && st(a.ink.r))) return false;
     if (a.wound !== undefined && !(a.wound >= 0 && a.wound < 99) || a.falls !== undefined && !(a.falls >= 0)) return false;
-    return !k || k.id === a.act && (k.id === SCALE ? k.who === 'p' || k.who === 'r' : k.id === PAGE && MOVES.indexOf(k.move) >= 0);
+    return !k || k.id === a.act && (k.id === SCALE ? k.who === 'p' || k.who === 'r' : k.id === EDGE ? !!a.places : k.id === PAGE && MOVES.indexOf(k.move) >= 0);
   }
 
-  R.Weigh7 = { TUNE: T, SCALE: SCALE, PAGE: PAGE, of: of, start: start, base: base, hits: hits, splits: splits, after: after, asks: asks, odds: odds, answer: answer, play: play, shown: shown, value: value, sane: sane };
+  R.Weigh7 = { TUNE: T, SCALE: SCALE, PAGE: PAGE, EDGE: EDGE, of: of, start: start, base: base, hits: hits, splits: splits, after: after, asks: asks, odds: odds, answer: answer, play: play, shown: shown, value: value, sane: sane };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

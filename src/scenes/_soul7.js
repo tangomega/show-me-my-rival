@@ -209,7 +209,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     }
     // The last stage of a mixed run: what most of its endings were. Beside the wheel, so it takes no line of its own.
     api.lean = function (g, y) {
-      var a = S.duel.altar, k = A.trait(a), t = k === 'S' ? (a.fury ? T.yours + a.fury : a.rage ? T.its + a.rage : '') : k === 'G' ? T.yieldIn(a.guards) : '';
+      var a = S.duel.altar, k = A.trait(a), t = k === 'S' ? (a.fury ? T.yours + a.fury : a.rage ? T.its + a.rage : '') : k === 'G' && !a.now ? T.yieldIn(a.guards) : '';
       if (t) R.Font.draw(g, t, 176, y + 3, k === 'S' ? (a.fury ? 21 : 19) : MCOL[k], { align: 'right' });
     };
 

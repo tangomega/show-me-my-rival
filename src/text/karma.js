@@ -64,7 +64,7 @@
     B: { name: 'NEUTRAL', act: ['', ''] },
     // The ending of fight 5 runs through the whole seventh fight of a mixed run (R.Altar.five). strip: the rule while it holds
     five: {
-      S: { strip: 'FROM FIGHT 5: HITS +2, CLASH -1' }, G: { strip: 'FIGHT 5: A WON GUARD ENDS IT', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE', blind: 'FROM FIGHT 5: TIES HURT MORE' }
+      S: { strip: 'FROM FIGHT 5: HITS +2, CLASH -1' }, G: { strip: 'WON GUARD ENDS IT, LOST ONE: -3', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE', blind: 'FROM FIGHT 5: TIES HURT MORE' }
     },
     only: function (n, k) { return n >= 6 ? 'Six of six. Fight 7 is another fight now.' : { S: 'Nothing but cruelty so far. It notices.', G: 'Nothing but mercy so far. It notices.', F: 'Nothing but lies so far. It notices.' }[k]; },
     place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror', 11: 'the Scale', 12: 'the Page' },
@@ -168,7 +168,7 @@
     half_F4: { name: 'IT WATCHES CLOSELY', line: 'What you did last, TRUE, A LIE or TWO LIES, is what it now expects again.' },
     half_F5: { name: 'THE SIGNS LIE, TOO', line: 'Now a sign only comes with a blow it does not play. And every tie in a row costs more.' },
     five_S: { name: 'YOU DID NOT STOP', line: 'Not in fight 5. So at half health: all hits 2 more, and a clash costs you 1.' },
-    five_G: { name: 'YOU LET IT LIVE', line: 'In fight 5. So at half health one won Guard ends the stage. Your other hits are halved.' },
+    five_G: { name: 'YOU LET IT LIVE', line: 'In fight 5. So at half health a won Guard ends the stage. A lost one costs 3 more.' },
     five_F: { name: 'YOU FAKED MERCY', line: 'In fight 5. So at half health it stands there twice. One is true. A clash costs 1, 2, then 3.' },
     lean_S: { name: 'MOSTLY RUTHLESS', line: 'So is this last stage. Every hit in a row deals 1 more, yours and its.' },
     lean_G: { name: 'MOSTLY MERCIFUL', line: 'Every third Guard you win here fills its bar.' },

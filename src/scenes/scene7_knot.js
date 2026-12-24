@@ -64,17 +64,21 @@
 
     // ================================================================ how they hang while the world waits. i: strings gone
     function held(a, clip) { K.play(a, clip); a.t = 300; }
-    function hang(i, A, L) {                    // A is ahead, or was the last to hit
+    function hang(i, A, L, lead) {              // A is ahead, or was the last to hit
       var s = sg(A, L);
+      if (lead) {                                // somebody pays for it if it falls now: he is low, up to his knees in the boards, with it over his head. The other is up in the ropes, out of its way
+        put(A, X - s * (30 + i * 3), LOW - 30 - i * 5); put(L, X + s * (24 + i * 3), 9 + i * 2); L.sink = true; K.pose(A, 'aerial', 1); held(L, L === P ? 'bentback' : 'undone'); cam.zf = 1; cam.hold = X; A.flip = L.x < A.x; L.flip = A.x < L.x; return;
+      }
       if (i === 0) { put(A, X - s * g(A, 16, 21), LOW + 2); put(L, X + s * g(A, 16, 21), LOW - 2); K.pose(A, 'thrust', 2); K.pose(L, 'bentback', 2); cam.zf = 1.15; }
       else if (i === 1) { put(A, X - s * 24, LOW - 9); put(L, X + s * 24, LOW + 9); K.pose(A, 'spincut', 1); held(L, 'undone'); cam.zf = 1.15; }
       else { put(A, X - s * 29, LOW); put(L, X + s * 29, LOW); held(P, 'airlock'); held(V, 'airlock'); A.flip = L.flip = V.x < P.x; cam.zf = 1.15; cam.hold = X; return; }
       A.flip = L.x < A.x; L.flip = A.x < L.x; cam.hold = X;
     }
     function freeze(k, side) {                  // side: who is ahead (or was the last one to hit)
-      var A = side === 'p' ? P : V, L = A === P ? V : P; begin(); strung(k.p, k.r); hang(k.n, A, L); top(A); st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true);
+      var A = side === 'p' ? P : V, L = A === P ? V : P; begin(); strung(k.p, k.r); hang(k.n, A, L, k.lead); top(A); st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true);
     }
-    function thaw() { st.still = false; if (R.Art.hit7) R.Art.hit7.choose(false); cam.zf = 0; }
+    function show(m) { K.pose(V, 'tell_' + m, 2); }      // his stance, in his body, wherever he hangs
+    function thaw() { st.still = false; P.sink = V.sink = false; if (R.Art.hit7) R.Art.hit7.choose(false); cam.zf = 0; }
 
     // ================================================================ open
     function* open(side, m, k, c) {
@@ -222,7 +226,7 @@
     function* cutloose(c) {
       var s = sg(P, V), i, m; thaw(); top(P); K.play(P, 'leap'); swing(P, X - s * 60, AIR - 20, 0.2, 4); yield 0.2; K.cut(P, 'spincut', 0.12); swing(P, V.x + s * 40, V.y - 44, 0.2, 26); yield 0.12; K.line(V.x - 60, V.y - 52, V.x + 60, V.y - 62, 4, 0.4, 1); K.sfx('cut_big', 0.8, 1); m = ropes.r.map(function (q) { return q.m; }); for (i = 0; i < m.length - 1; i++) { snap(V, m[i]); yield 0.05; } yield 0.06; yield* fall('r', c, true);
     }
-    var api = { open: open, freeze: freeze, link: link, last: last, fall: fall, down: down, cutloose: cutloose, draw: draw, update: update, on: function () { return on; }, mid: function () { return X; }, strung: strung, both: both, vary: 0 };      // vary: which of the two sets of ways is played this time (_knot7.js)
+    var api = { open: open, freeze: freeze, show: show, link: link, last: last, fall: fall, down: down, cutloose: cutloose, draw: draw, update: update, on: function () { return on; }, mid: function () { return X; }, strung: strung, both: both, vary: 0 };      // vary: which of the two sets of ways is played this time (_knot7.js)
     return api;
   }
   R.Knot7Moves = { create: create };

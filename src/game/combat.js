@@ -555,7 +555,6 @@
       if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = al.all ? Math.ceil(dmg / 2) : 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper. In the last part of the last stage it is torn in passing, and takes half
       if (al && dmg > R.Altar.TUNE.LEFT.RUBBED && R.Altar.rubbed(duel, w, wm)) { dmg = R.Altar.TUNE.LEFT.RUBBED; res.rubbed = true; ev.push({ t: 'rubbed', side: w, move: wm }); }
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.cap(al, R.Altar.TUNE.HIT_P));
-      if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Altar.answers(duel);       // it knows these six: a right answer is worth the same every time
       if (al && al.hunt && l === 'p') dmg = R.Hunt7.touch(al.hunt); else if (al && al.hunt) dmg = Math.min(dmg, R.Hunt7.most(al.hunt, pm));       // the hunt: he has you, or he has not (hunt7.js)
