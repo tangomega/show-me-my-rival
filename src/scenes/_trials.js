@@ -182,7 +182,8 @@
       e = R.Combat.resolve(c, m, r);
       for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') q[e.events[i].side] += e.events[i].n;
       if (!c.over) { bled = c.tally.lostP; R.Combat.beginTurn(c); q.p += c.tally.lostP - bled; }      // an open wound takes its share before the next choice
-      q.over = c.over; q.up = !c.over && !!(has(e.events, 'hold') || has(e.events, 'saved'));
+      q.saved = c.r.hp === S.duel.r.hp;                             // a copy that wins never kills: at 1 health it takes nothing
+      q.yielded = !!e.yielded; q.over = c.over; q.up = !c.over && !!(has(e.events, 'hold') || has(e.events, 'saved'));
       return q;
     }
     function reckon(legalR) {
@@ -193,7 +194,7 @@
         m = MOVES[i]; if (!S.legal[m]) continue;
         w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null; c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);                    // the worst that can happen, a clash included: some clashes cost health
-        price[m] = { hit: !w ? (c ? 'CLASH' : 'HIT 0') : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: x ? '\u2665-' + x : SAFE, note: note(m, w && w.up), dead: !!l && l.over === 'r' || !!c && c.over === 'r' };
+        price[m] = { hit: !w ? (c ? 'CLASH' : 'HIT 0') : w.yielded ? 'IT YIELDS' : w.over === 'p' ? 'KILLS' : 'HIT ' + (id === 'wake' && m === shown.habit && w.saved ? 0 : w.r), col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: x ? '\u2665-' + x : SAFE, note: note(m, w && w.up), dead: !!l && l.over === 'r' || !!c && c.over === 'r' };
       }
     }
     // A word over a button: what this move is in this room. A blow that ought to kill and will not says so before you spend it.
@@ -289,11 +290,11 @@
       if (tut) { /* one lesson at a time: these rules cannot come into play while the first fight is scripted */ }
       else if (view.cornered) {
         if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); k.play(V, 'stagger', 0.2); k.burst('ember', V.x, -18, 10, -Math.PI / 2, 2.4);       // bent, bleeding, and about to try anything
-          if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
-        if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. Its hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until it lands one or you clash.');
+          if (!plates.a) plates.a = 'IT OFTEN BEATS YOUR ' + WORD[duel.p.moves[duel.p.moves.length - 1]]; word('CORNERED: NO STANCE', 19); }
+        if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. It often plays what beats your last move. Until it lands a hit or you clash: its hit +' + TR.CORNER.hit + ', yours +' + TR.CORNER.take + '.');
       } else if (view.lunge) {
         word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
+        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken: it mostly Strikes, and at times it Feints. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
       }
       if (id === 'leak' && !tut && Math.abs(view.meek) > 1) word(view.meek > 0 ? 'IT EXPECTS THE SAFE ANSWER' : 'IT EXPECTS YOU TO DARE', 19);      // what the water has learned
       if (id === 'wake' && view.wary && !tut) yield* once('wary', 'IT MAY EXPECT IT', 'The dead talk. You betrayed one at this much trust, so this one is likely to expect it, and less likely to lie. Copying beats that.');
@@ -399,7 +400,7 @@
       else if (e.t === 'held') { word('CORNERED: +' + TR.CORNER.take, 21, true); sfx('bell', { pitch: 1.2 }); }
       else if (e.t === 'trust') { num('r', e.n > 1 ? 'FULL TRUST' : 'IT TRUSTS YOU', 21, e.n > 1, 14); sfx('bell', { pitch: 1.2 + e.n * 0.2, vol: 0.5 }); }
       else if (e.t === 'pillar') { word(e.n > e.from ? 'A PILLAR PASSED: HITS +' + e.n : 'A PILLAR LOST: HITS +' + e.n, e.n > e.from ? 21 : 19, e.n > e.from); sfx(e.n > e.from ? 'lamp_on' : 'lamp_off', { pitch: 1 + e.n * 0.12 }); if (e.n > e.from) E.flash(21, 0.08); }
-      else if (e.t === 'yield') { if (e.n) num('r', R.Text.karma.yieldIn(e.n), 28, false, 14); sfx('bell', { pitch: 1.5, vol: 0.4 }); }
+      else if (e.t === 'yield') { if (e.n) { num('r', R.Text.karma.yieldIn(e.n), 28, false, 14); if (e.early) word('NOT BEFORE THE ROOM TURNS', 28); } sfx('bell', { pitch: 1.5, vol: 0.4 }); }
       else if (e.t === 'artbreak') word('BROKEN. YOUR NEXT HIT +' + e.n, 21, true);
       else if (e.t === 'lock') word('ONE BROKEN. ' + e.n + ' TO GO', 21);
       else if (e.t === 'pour') sfx('cup_pour');

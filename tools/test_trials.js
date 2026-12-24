@@ -184,6 +184,12 @@ for (const id of T.IDS) {
 { // What the killing blow leaves behind does not follow to the next ghost.
   const { d } = duelIn('wake', 9); d.r.hp = 1; C.resolve(d, 'F', 'G'); ok(d.trial.ghost === 1 && d.r.status.guardBroken === 0, 'wake: a broken guard dies with its ghost');
 }
+{ // One you spared yields to three Guards, but never before its room has turned. Cornered, it often goes for what beats your last move.
+  const d = duelIn('nave', 30).d; d.r.counters.yield = 3; for (let i = 0; i < 5; i++) { d.trial.d = d.trial.d0; C.resolve(d, 'G', 'S'); }
+  ok(!d.over && !d.trial.turned && d.r.counters.yield === 1, 'yield: not before the room has turned'); d.trial.turned = true; const r = C.resolve(d, 'G', 'S'); ok(r.yielded && d.over === 'p' && d.trial.way === 'yield', 'yield: the last Guard is won after it');
+  const rng = R.RNG.create(5); let n = 0; for (let i = 0; i < 600; i++) { const e = duelIn('nave', 30); e.d.p.moves = ['F', 'S']; e.d.trial.wins = T.CORNER.at; const s = T.seal(e.d, e.brain, q(e.d, rng)); ok(s.tell === null || i, 'cornered: no stance'); if (s.move === 'G') n++; }
+  ok(n > 270 && n < 400, 'cornered: it often beats your last move ' + n);
+}
 { // The heavy blow (ROOMS.md §1b).
   const A = T.ART, blow = (id, o, n, hp) => { const e = duelIn(id, hp || 30); e.d.n = n || 3; if (e.d.trial.count !== undefined) e.d.trial.count = 0; e.d.trial.rest = 9; e.d.trial.art = Object.assign({ locks: ['S'], open: [], left: 3, hit: 4 }, o); return e.d; };
   let { d } = duelIn('nave', 30), r, n = 0;
