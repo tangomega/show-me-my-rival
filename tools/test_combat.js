@@ -134,9 +134,9 @@ section('0. Boon table sanity');
   console.log('  44 boons (14C/14U/16R, 21 both / 6 rival / 17 player, 28 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,8,9,10,11,11,8', 'duel HP table');
-  eq(RUN.MOVEMENTS.filter(p => p).map(p => p.hp).join(','), '11,14,11,16,12,11,12,6,12,11', 'every movement gives its own HP');
+  eq(RUN.MOVEMENTS.filter(p => p).map(p => p.hp).join(','), '11,14,11,18,12,11,12,6,12,11', 'every movement gives its own HP');
   eq(RUN.HEAL, 5, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
-  eq(RUN.PHASE2_HEAL, 4, 'PHASE2_HEAL (the finisher G)');
+  eq(RUN.PHASE2_HEAL, 11, 'PHASE2_HEAL (the finisher G)');
 })();
 
 // ================================================================== 1. core rules

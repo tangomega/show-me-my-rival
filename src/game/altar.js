@@ -60,7 +60,7 @@
     BLADE: 2,                         // the last stage: what one of the six blades adds to the hit it strikes along with
     BACK_S: 2, BACK_G: 2, BACK_F: 3,  // what a right answer does there: damage of a Strike, health of a Guard, strain of a Feint
     BREAK4: 6,                        // what breaking his balance takes there
-    MID: 3, SWELL: 2,                 // the last stage: exchanges its middle part lasts at least; health he gains with each place that comes back
+    MID: 3,                           // the last stage: exchanges its middle part lasts at least
     LEAST: 5, LAST: 2,                // exchanges a middle stage lasts at least; until the last so many of them two thirds of his health is the most you can take
     BEND: [0.25, 0.4, 0.55, 0.7],     // share of the lies that are bent to the move that ties with the safe answer: more for every time you gave it to a sign, less for every time you did not
     HEAVY: 1,                         // extra damage on the third blow of a string
@@ -69,8 +69,8 @@
     LEFT: { BELL: 2, BOLT: 1, POT: 3, ROW: 2, LATE: 1, SLIDE: 1, RUBBED: 2 },      // what the last place left behind (leftOf)
     LOW: 10,                          // nobody goes into a new movement with less health than this: two hits are no fight
     GRAB: 2,                          // the thief takes again at the start of the second turn after a return (one free turn)
-    CUT_HP: 3,                        // finisher S: health its next act starts without
-    CUT_POISE: 3,                     // finisher F: strain its next act starts with (G heals R.Run.PHASE2_HEAL and sheds your strain)
+    CUT_HP: 5,                        // finisher S: health its next act starts without
+    CUT_POISE: 4,                     // finisher F: strain its next act starts with (G heals R.Run.PHASE2_HEAL and sheds your strain)
     BLOCK: 2,                         // finisher G: each this much it could not heal blocks 1 of the next hit
     // Where the lie (one_lie) or the truth (one_truth) sits: equilibrium of the string game, then a lean on trust.
     SPOT: { one_lie: [0.33, 0.37, 0.30], one_truth: [0.34, 0.26, 0.40] },
@@ -211,6 +211,8 @@
   function breaths(a) { return R.Karma.TUNE.BREATH[a.stage]; }
   // Until he has turned no blow takes more than two thirds of his health, so that fight 5 shows in every stage.
   function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || a.soul === 'S' && a.stage === 2 && !a.reds) && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED); return !!a && !a.six && (a.places ? !a.all : a.least > TUNE.LAST || !!a.five && !a.turned && !a.play); }
+  // Too early in a middle stage for its held blow, which can end it: it lasts LEAST exchanges, and the held blow is for the last of them.
+  function soon(duel) { var a = duel.altar; return !!a && !a.soul && !a.places && a.least > TUNE.LAST; }
   function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
   // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
   function twin(duel, q, s) {
@@ -345,7 +347,7 @@
   // PUBLIC. Where the recital is: { i, n, of, room, met }, or null when there is none. It never says which ending it is.
   function play(duel) {
     var p = duel && duel.altar && duel.altar.play, c = p && p.seq[p.i];
-    return c ? { i: p.i, of: p.seq.length, n: c.n, room: c.room, met: c.met, back: c.blow === 'B', grim: p.grim ? p.i - p.right : 0 } : null;
+    return c ? { i: p.i, of: p.seq.length, n: c.n, room: c.room, met: c.met, turned: !!c.turned, back: c.blow === 'B', grim: p.grim ? p.i - p.right : 0 } : null;
   }
   // ---------------------------------------------------------------- the six (movement 8)
   // The Rival's health is the number of them left: hp === 6 - i. None of them falls to the blow that ended it (none under 'B':
@@ -835,7 +837,7 @@
     if (w && five(a) === 'S' && (w === 'r' || !a.six)) { n += R.Karma.TUNE.FURY5; res.events.push({ t: 'five', n: R.Karma.TUNE.FURY5 }); }
     if (w === 'r' && a.hard > 0) n += a.hard;
     if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT + (a.play.grim ? a.play.i - a.play.right : 0);      // grim: every one you missed is in it
-    if (a.soul === 'S' && w === 'r') n += R.Karma.TUNE.HARD_S[a.stage];
+    if (a.soul === 'S' && w === 'r') n += a.stage === 3 && !a.half ? 0 : R.Karma.TUNE.HARD_S[a.stage];      // in stage 3 he hits lighter until it turns: there is a habit to find first
     if (w && a.soul === 'S') n += pull(a, duel);
     if (w === 'r' && a.soul === 'G' && a.half && a.stage === 5) n -= R.Karma.TUNE.SOFT;
     if (a.soul !== 'S' && bare(a) && w === 'r') n += R.Karma.TUNE[a.soul === 'G' ? 'HARD' : 'HARD_F'][a.stage];
@@ -1039,7 +1041,7 @@
     R.Lesson7.after(duel, res);
     a.sign = false;
     leftAfter(duel, res);
-    if (a.all && a.all.due.length && !duel.over) { x = a.all.due.shift(); a.all.on.push(comes(duel, x)); a.owed = a.all.due.length; ev.push({ t: 'come', id: x, due: a.owed }); x = Math.min(T.SWELL, duel.r.maxHp - duel.r.hp); if (x > 0) { duel.r.hp += x; res.healR += x; ev.push({ t: 'heal', side: 'r', n: x, by: 'place' }); } }
+    if (a.all && a.all.due.length && !duel.over) { x = a.all.due.shift(); a.all.on.push(comes(duel, x)); a.owed = a.all.due.length; ev.push({ t: 'come', id: x, due: a.owed }); }
     if (w === 'p' && a.wheel && !a.play && res.unlearned && !res.known) {                  // a new blow works once: it is engraved over the top blade
       a.wheel.spokes[a.wheel.i] = res.pm;
       ev.push({ t: 'learn', i: a.wheel.i, move: res.pm });
@@ -1188,7 +1190,7 @@
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, stands: stands, signTie: signTie, forecast: forecast,
     play: play, all: all, blades: blades, answers: answers, lefts: lefts, used: used, opens: opens, trait: trait, five: five, soul: soul, again: again, cap: cap, pull: pull, sure: sure, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, rubbed: rubbed, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
-    left: left, leftOf: leftOf, rings: rings, gate: gate, gated: gated, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
+    left: left, leftOf: leftOf, rings: rings, gate: gate, gated: gated, soon: soon, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

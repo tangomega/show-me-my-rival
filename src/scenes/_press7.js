@@ -19,7 +19,7 @@
     function fall(f) {
       if (!stay) A.wide(false); if (!f || f.told) return; f.told = true; held = 0;      // the bars are back in time to show it
       if (f.n > 0) { K.hurt('r', Math.min(f.n, S.hp.r)); A.num('r', '-' + f.n, 19, f.n > 6); }
-      if (f.shed) A.num('p', 'STRAIN -' + f.shed, 28, false, 10);
+      if (f.shed) A.num('p', 'YOUR BAR -' + f.shed, 28, false, 10);
       if (f.carry) { A.word('ITS NEXT FORM STARTS ' + f.carry + ' LOWER', 21); }
       E.buzz([30, 40, 90]);
     }
@@ -100,7 +100,7 @@
       s = S.slip && S.slip.k ? 'ITS STANCE IS A LIE THIS TIME' : 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : 21); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 90, y + 4 + (p ? 1 : 0), 23, C2);
-      R.Font.draw(g, o.carry ? 'ITS NEXT FORM STARTS ' + o.carry + ' LOWER' : o.ends ? 'ALL OF IT FALLS NOW' : o.shed ? 'AND YOUR STRAIN DROPS BY ' + o.shed : 'TAKE IT, AND STAND BACK', 90, y + 13 + (p ? 1 : 0), 9, C2);
+      R.Font.draw(g, o.carry ? 'ITS NEXT FORM STARTS ' + o.carry + ' LOWER' : o.ends ? 'ALL OF IT FALLS NOW' : o.shed ? 'AND YOUR BAR DROPS BY ' + o.shed : 'TAKE IT, AND STAND BACK', 90, y + 13 + (p ? 1 : 0), 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }      // the two signs have been read: out of the picture with them
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return held; } };

@@ -55,7 +55,7 @@ for (let n = 0; n < 240; n++) {
   for (let i = 0; i < order.length; i++) {
     d = run.duel = JSON.parse(J(d)); ok(A.sane(d.altar), 'a reload is fine');
     C.beginTurn(d); const p = A.play(d), c = s[order[i]], b = c.toUpperCase(), legal = C.legal(d, 'r');
-    eq([p.i, p.of, p.n, p.met, p.back, p.grim, Object.keys(p).join()], [i, order.length, order[i] + 1, c !== b, b === 'B', five === 'S' ? i - right : 0, 'i,of,n,room,met,back,grim'], 'what it says');
+    eq([p.i, p.of, p.n, p.met, p.back, p.grim, Object.keys(p).join()], [i, order.length, order[i] + 1, c !== b, b === 'B', five === 'S' ? i - right : 0, 'i,of,n,room,met,turned,back,grim'], 'what it says');
     ok(A.wheel(d) === null && !A.known(d).n && A.habitMove(d) === null && !A.tolls(d) && A.betOn(d) === null && A.mind(d, { pred: { S: 1, G: 0, F: 0 } }) === null, 'no other rule meanwhile');
     const x = seal(d, br, rng), set = b !== 'B' && legal.indexOf(b) >= 0;
     if (set) ok(x.move === b && x.shown === (c !== b && !d.altar.places), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');

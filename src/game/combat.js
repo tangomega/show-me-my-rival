@@ -349,7 +349,7 @@
     }
     if (side === 'r' && altarOf(st.duel) && st.duel.altar.soul === 'G') { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // an old card must not kill what you spare: here it does not bleed
     if (side === 'r' && f.hp === 1 && altarOf(st.duel)) { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // the last of it is never taken by a wound: that blow is yours
-    if (side === 'p' && altarOf(st.duel) && st.duel.altar.soul === 'G' && f.hp <= 1) { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // nobody dies of an old cut right after a kept word
+    if (side === 'p' && altarOf(st.duel) && (st.duel.altar.soul === 'G' || !st.duel.altar.soul) && f.hp <= 1) { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // nobody dies of an old cut right after a kept word; and a mixed fight is decided by a button, not between two turns
     hurt(st, side, 1, 'bleed');
     st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
     if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
@@ -433,6 +433,7 @@
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
       if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel, pm);
+      if (al && !al.soul && !al.sign && !al.play && (st.pre.r.gb > 0 || st.pre.r.sealed.S > 0 || st.pre.r.sealed.G > 0 || st.pre.r.sealed.F > 0)) i += R.Altar.TUNE.SIGN_TIE;      // a move of his was shut: the answer to the other two can only win or tie
       if (al && al.sign) i += R.Altar.signTie(duel);             // a lie you knew about, and still only met
       if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {

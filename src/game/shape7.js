@@ -25,7 +25,7 @@
   function of(duel) { return (duel && duel.altar && duel.altar.shape) || null; }
   function can(duel, res) {
     var a = duel && duel.altar;
-    return !(!a || a.soul || a.act !== 3 || a.shape || a.shapes || duel.over || duel.turn < T.LATE || !res || res.stagger || res.beat !== null && res.beat !== undefined || !res.events || !res.events.some(function (e) { return e.t === 'return'; }));
+    return !(!a || a.soul || a.act !== 3 || a.shape || a.shapes || duel.over || duel.turn < T.LATE || R.Altar.soon(duel) || !res || res.stagger || res.beat !== null && res.beat !== undefined || !res.events || !res.events.some(function (e) { return e.t === 'return'; }));
   }
   function open(duel) { var a = duel.altar; a.shape = { half: 0, n: 0, gone: '', at: '', path: '' }; a.shapes = (a.shapes | 0) + 1; return a.shape; }
   function hider(k) { return k.half ? 'p' : 'r'; }

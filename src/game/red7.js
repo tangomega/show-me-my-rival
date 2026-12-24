@@ -2,7 +2,7 @@
 //
 // On the ruthless route the second hit in a row, his or yours, does not fall. It hangs in the air over the one it was meant for, and
 // everything either of you does next is added to it. It belongs to whoever hit last, and it can change hands with every exchange:
-//   you win    it grows, and it hangs over him. You get health back: here that is the only way to any;
+//   you win    it grows, by more if it hung there already (PRESS), and it hangs over him. You get health back: here that is the only way to any;
 //   he wins    it grows, and it hangs over you;
 //   a clash    it grows by a little and stays where it is.
 // While it hangs over him you may let it fall: he takes all of it. While it hangs over you, you may give way: half of it falls on you, and his row
@@ -20,15 +20,16 @@
     LINKS: 4,              // exchanges, and then it falls
     HIS: 2,                // his begins with this much more: he has done it before
     GROW: [2, 2, 3, 3],    // what a hit adds to it
+    PRESS: 4,              // a hit of yours on what already hangs over him doubles it, but adds this much at most: the reason not to let go of it at once
     TIE: 1,                // what a clash adds to it
     GIVE: 0.5,             // the share of it that falls on you when you give way
     FEED: 0,               // health for each of your hits
-    TRUE: [0.6, 0.55, 0.5, 0.45]      // how often his stance is true at each exchange, before what he knows of the player
+    TRUE: [0.6, 0.6, 0.5, 0.4]      // how often his stance is true at each exchange; the screen says the same number
   };
 
   function of(duel) { return (duel && duel.altar && duel.altar.red) || null; }
   function half(n) { return Math.ceil(n * T.GIVE); }
-  function grow(p) { return T.GROW[Math.min(p.n, T.GROW.length - 1)]; }
+  function grow(p, w) { var g = T.GROW[Math.min(p.n, T.GROW.length - 1)]; return w === 'p' && p.side === 'p' ? Math.max(g, Math.min(T.PRESS, p.pot)) : g; }
 
   function hangs5(a) { return a.part === 1 || !!a.half && a.part === 0; }
   function first(a) { return a.stage === 5 ? hangs5(a) : !!a.half && a.stage === 2; }      // after the turn of a stage a first hit hangs too: in stage 2 every one of them, elsewhere if there has been no row yet
@@ -56,8 +57,8 @@
 
   // What he seals against. Same shape as R.Combat.payoff: value to the Rival by [his move][the player's].
   function payoff(duel) {
-    var p = of(duel), g = grow(p), o = {}, i, j, r, m;
-    for (i = 0; i < 3; i++) { r = MOVES[i]; o[r] = {}; for (j = 0; j < 3; j++) { m = MOVES[j]; o[r][m] = m === r ? (p.side === 'r' ? 1 : -1) * (p.pot + T.TIE) : BEATS[m] === r ? -(p.pot + g + T.FEED) : p.pot + g; } }
+    var p = of(duel), g = grow(p, 'r'), y = grow(p, 'p'), o = {}, i, j, r, m;
+    for (i = 0; i < 3; i++) { r = MOVES[i]; o[r] = {}; for (j = 0; j < 3; j++) { m = MOVES[j]; o[r][m] = m === r ? (p.side === 'r' ? 1 : -1) * (p.pot + T.TIE) : BEATS[m] === r ? -(p.pot + y + T.FEED) : p.pot + g; } }
     return o;
   }
   // One answer. q: as for brain.commit, without payoff, legal moves and honesty.
@@ -66,6 +67,7 @@
     for (k in q) c[k] = q[k];
     c.payoff = payoff(duel); c.legalR = R.Combat.legal(duel, 'r'); c.legalP = R.Combat.legal(duel, 'p'); c.honestyBase = T.TRUE[of(duel).n];
     s = brain.commit(c); s.beat = null; s.shown = true;
+    k = c.legalR.filter(function (m) { return m !== s.move; }); s.tell = q.rng.next() < T.TRUE[of(duel).n] || !k.length ? s.move : k[q.rng.int(k.length)]; s.honest = s.tell === s.move;
     return s;
   }
   // Names this answer for everything that is counted by turns (the sign on his body).
@@ -75,9 +77,9 @@
   function odds(duel) {
     var p = of(duel), g, w;
     if (!p) return null;
-    g = grow(p); w = p.pot + g;
-    return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? take(duel, p.pot) : half(p.pot),
-      kills: take(duel, w) >= duel.r.hp, tieKills: p.side === 'p' && take(duel, p.pot + T.TIE) >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && half(p.pot) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
+    g = p.pot + grow(p, 'r'); w = p.pot + grow(p, 'p');
+    return { side: p.side, pot: p.pot, win: w, lose: g, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? take(duel, p.pot) : half(p.pot),
+      kills: take(duel, w) >= duel.r.hp, tieKills: p.side === 'p' && take(duel, p.pot + T.TIE) >= duel.r.hp, dead: g >= duel.p.hp, outDead: p.side === 'r' && half(p.pot) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
   }
 
   // It falls: n on side. The row goes on for whoever it belongs to, unless you gave way.
@@ -100,7 +102,7 @@
   // One exchange. Returns { pm, rm, winner, clash, was: who held it, side, pot, gain, heal, n: the exchange it was, done, fall: null or as out(), over }.
   function play(duel, pm, rm) {
     var p = of(duel), o = { pm: pm, rm: rm, winner: pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', clash: pm === rm, was: p.side, side: p.side, pot: p.pot, gain: 0, heal: 0, n: p.n, done: false, fall: null, over: null, turn: key(duel) };
-    o.gain = o.clash ? T.TIE : grow(p); p.pot += o.gain; o.pot = p.pot;
+    o.gain = o.clash ? T.TIE : grow(p, o.winner); p.pot += o.gain; o.pot = p.pot;
     if (o.winner) { p.side = o.side = o.winner; }
     if (o.winner === 'p' && (o.heal = Math.max(0, Math.min(T.FEED, duel.p.maxHp - duel.p.hp))) > 0) duel.p.hp += o.heal;
     p.path += o.winner || 'c'; p.n++;

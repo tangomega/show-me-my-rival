@@ -13,7 +13,7 @@
     price: 'Under each move', priceLine: 'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',
     status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'This next hit deals {n} more.'] },
     you: 'You: ', it: 'The Rival: ', lies: 'Its stance',
-    dry: 'Bleeding does nothing to it now.', ghosts: 'Strains its posture by 1 as each turn begins, {n} more.',
+    dry: 'Bleeding does nothing to it now.', ghosts: 'Fills its bar by 1 as each turn begins, {n} more.',
     sign: 'A SIGN: ', signLine: ' Some signs come with lies, some mean nothing. The ? keeps count.',
     signs: { breath: 'Its breath showed as it stood.', eye: 'An eye flashed in the mask.', drip: 'A drop fell from its face.', feather: 'A feather fell beside it.', dust: 'Its heel stirred up dust.' }
   };

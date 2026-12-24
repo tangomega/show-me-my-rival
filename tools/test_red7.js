@@ -55,7 +55,7 @@ for (const soul of ['G', 'F']) { const d = duel({ soul }); ok(!H.can(d, C.resolv
       const q = H.odds(d), c = JSON.parse(J(d)), pm = rng.chance(0.15) ? 'B' : rng.pick(M), side = H.of(d).side, hp = [d.p.hp, d.r.hp], k = H.key(d); ok(R.Altar.sane(c.altar), 'it can be saved ' + J(c.altar.red));
       if (pm === 'B') { const o = H.out(d); ok(o.n === q.out && (o.side === 'p' ? (d.over === 'r') === q.outDead : d.r.hp === hp[1] - q.out), 'out: ' + J(q)); }
       else {
-        const o = H.play(d, pm, rng.pick(M)); ok(o.pot === (o.clash ? q.tie : q.win) && o.side === (o.winner || side), 'exchange: ' + J([q, o])); if (o.winner === 'p') ok((d.over === 'p') === q.kills && o.heal === q.feed, 'KILLS IT is true ' + J(q)); if (o.clash) ok((d.over === 'p') === (q.tieKills || q.last && side === 'p' && q.tie >= q.hp), 'a clash that kills ' + J(q));
+        const o = H.play(d, pm, rng.pick(M)); ok(o.pot === (o.clash ? q.tie : o.winner === 'p' ? q.win : q.lose) && o.side === (o.winner || side), 'exchange: ' + J([q, o])); if (o.winner === 'p') ok((d.over === 'p') === q.kills && o.heal === q.feed, 'KILLS IT is true ' + J(q)); if (o.clash) ok((d.over === 'p') === (q.tieKills || q.last && side === 'p' && q.tie >= q.hp), 'a clash that kills ' + J(q));
         if (q.last) ok(o.done, 'the last one is the last'); ok(!H.of(d) || H.key(d) !== k, 'every answer has a name of its own'); ok(J(H.play(c, o.pm, o.rm)) === J(o) && J(c) === J(d), 'the same after a reload');
       }
     }

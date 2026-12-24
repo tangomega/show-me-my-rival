@@ -17,15 +17,15 @@ There is no neutral button: neutral is what mixing gives. The challenge of a roo
 | fight | piece of the seventh |
 |---|---|
 | 1 | stage 1: Strike the Six you killed, Guard the altar with a true first stance, Feint he waits in your body |
-| 2 | stage 5: Strike the Toll, Guard the Wager, Feint the Late Mirror |
+| 2 | stage 5: Strike the Toll, Guard the Wager, Feint the Late Mirror (`PLACES`) |
 | 3 | stage 4, by the same table; and what he brings |
-| 4 | stage 3, from the two places the others left; what you carry |
+| 4 | stage 3, from the four places the others left; what you carry |
 | 5 | stage 2, by the same table; and how the last stage begins (`replay`) |
 | 6 | the rule his last stage brings back |
 
-A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, then 3, then 5, and fight 4 takes one of the two that are left, so fights 2, 3 and 5 give three different fights each and one place is left out. What fight 5 chose is met first. A mixed run has six stages (`form`, 111 orders in all), a pure route five; a mixed save of five stages keeps them, with their causes (`OLD`), a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
+There are seven middle places, and a run meets four. Fight 2 chooses first, then 3, 5 and 4 (`MIDDLES`). `PLACES` lists for each character and each choice which place it calls, and what comes next when that one is taken. The lists were found by a search: the 81 ways to end fights 2 to 5 are 81 different fights. The three pure routes have their own places (`PURE`). What fight 5 chose is met first. A mixed run has six stages (`form`, 111 orders in all), a pure route five; a mixed save of five stages keeps them, with their causes (`OLD`), a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
 
-27 orders under two openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
+81 orders under three openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
 
 **The replay.** A mixed run's last stage begins with your six endings, and you answer each. Fight 5 ended with a Strike: all six in order, and every one you miss makes the next cut deeper. Guard: only the last three. Feint: all six from the last to the first. In a fight of six stages every right answer also gives you that blade (SEVENTH.md, "The last stage of a mixed fight"). What most of the six were (`trait`) is a rule of what follows.
 
@@ -71,6 +71,8 @@ No wheel, no habits, no rule of a place. Five stages each, a place and a body of
 | 5 | no stance any more | his hits deal 2 less (`SOFT`) | a sign now says a move he does not play |
 
 **Something to learn within a stage.** *Ruthless, stage 3:* all through it he copies your last move, beats it, repeats his own or beats his own (`altar.wont`, from the seed); he follows it `WONT` of the time, the screen counts how often each of the four was right and shows before each the move it means now, and never says which it is. *Ruthless, stage 5:* every `PART` turns another earlier rule is back (`altar.part`, event `part`), and after the turn the next one comes with it (`has5`): he beats your last move, every hit hangs as a row, the same habit as in stage 3 with its count, every hit deals 2 and then 3 more. A full posture bar does not end stage 5, it takes 8 (`BREAK_5`). *Deceitful, stage 2:* until the turn his stance is always your last move. *Deceitful, stage 3:* until the turn exactly one of every three stances is true (`altar.cnt`). *Deceitful, stage 5:* three signs, one for each of his moves (`liar.code`), shown `CODE` of the time; what a sign means is written down once you have seen it. After the turn a sign only comes with a move he does not play, mostly so that the answer that cannot lose only ties (`TWIN`); a tie there always costs, 1 more each in a row. Nothing heals you at the turn of a fifth stage.
+
+**The held blow is a choice.** Over him, another hit of yours doubles it, but adds 4 at most (`PRESS`), a lost one swings all of it over you. The good bot lets go at once in a quarter of the cases, after one more in half, after two more in three quarters. In stage 3 his hits are 2 lighter until it turns.
 
 **What the screen says is so.** The ruthless one's stance is true `HONEST_S` of the time whatever made him choose the blow, and the line above the fight says that number. The move he hunts is named. In the stage of one life neither side has a limit (`cap`). Falling in stage 5 while he has 6 HP or less left has a scene of its own (`close` in _karma_ways.js).
 
