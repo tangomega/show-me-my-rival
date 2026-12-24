@@ -127,7 +127,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       var ev = res.events, e, i;
       api.read();
       if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);
-      if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.n > 1 ? T.paid : T.kept, e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt('kept')); yield 0.2; }
+      if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.n > 1 ? T.paid : T.kept, e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt(e.n > 1 ? 'kept_hurt' : 'kept')); yield 0.2; }
       if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
       if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }
       if (res.caught) { word(T.caught + R.Karma.TUNE.CAUGHT, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }

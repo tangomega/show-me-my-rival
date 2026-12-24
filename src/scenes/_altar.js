@@ -48,7 +48,7 @@
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
       if (a.six) { no6 = A.six(d).no; law = d.over ? null : no6 ? ui('six_law', { move: WORD[no6] }) : ui(A.six(d).blow === 'B' ? 'six_law_B' : 'six_law_bare'); lawC = no6 ? MCOL[no6] : 9; }
-      else if (reciting) { law = 'HOW YOU ENDED IT: ' + (reciting.i + 1) + ' OF ' + reciting.of; lawC = 21; }
+      else if (reciting) { law = 'HOW YOU ENDED IT: ' + (reciting.i + 1) + ' OF ' + reciting.of + (reciting.grim ? '. ITS HITS +' + reciting.grim : ''); lawC = reciting.grim ? 19 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'NEXT: BLIND, x' + A.tuned(d, 'TOLL_X') + '. CLASH WAITS' : 'BELL IN ' + a.toll + '. A CLASH HOLDS IT'; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : 'NO BET THIS TURN'; lawC = a.bet.stake === 3 ? 19 : 22; }
@@ -88,7 +88,8 @@
         else if (bet === m) { o.tag = 'BET ' + a.bet.stake; o.col = 19; }
         else if (wheel && wheel.top === m) { o.tag = 'HALVED'; o.col = 8; o.c = 8; }
         else if (wheel && wheel.fresh.indexOf(m) >= 0) { o.tag = 'UNSEEN +' + A.TUNE.UNLEARNED; }
-        else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'ITS BEST'; o.col = 19; }
+        else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'COSTS MORE'; o.col = 19; }
+        if (a.stolen && c && !w) { o.tag = 'CLASH: FREE'; o.col = 21; }      // it cannot win, but steel on steel tears the stolen move out of his hand
         if (!o.hot && c && c.over === 'p') { o.tag = 'CLASH ENDS'; o.col = 23; o.hot = true; }
         if (c && c.dead && !o.dead) { o.tag = 'CLASH KILLS'; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (soul.kind()) soul.tag(m, o, w, l);
@@ -196,7 +197,7 @@
       yield 0.01;
     };
     function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? U.HONEST[a.stage] : a.soul === 'G' ? U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
-    function opener() { if (soul.kind()) return soul.opener(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital') : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
+    function opener() { if (soul.kind()) return soul.opener(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
 
     // ---------------------------------------------------------------- one turn
     room.turn = function* () {
@@ -267,7 +268,7 @@
       sfx('select'); E.buzz(8);
 
       // The rules, all at once. Everything after this is presentation.
-      duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = sealed.shown ? sealed.tell : null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
       var was = { stolen: a.stolen, burn: a.burn, beat: know.n ? beat : null, stake: a.bet ? a.bet.stake : 0, wheel: wheel, hpR: duel.r.hp }, res = R.Combat.resolve(duel, pm, sealed.move);
       brain.observe(ctx, sealed.shown ? sealed.tell : null, pm, sealed.move, legalP);
       R.Run.record(run, G.meta, res, sealed);
@@ -547,6 +548,7 @@
         if (soul.kind() === 'F') { yield* K.sayWait(K.taunt('end_F1'), 0.6); S.bub = null; }
         if (AU && AU.intensity) AU.intensity(0.1);
         yield 0.5;
+        if (S.duel.altar.slain) { run.broke7 = true; A.finish(S.duel, 'S'); G.save(); S.hp.r = 0; S.lag.r = 0; K.hpText(); yield* st.quick(soul.fall('G', true)); yield 0.8; G.duelOver('p'); return; }      // a word kept or broken has killed him: there is no mercy left to choose
         m = yield* choose('end', { S: true, G: true, F: true });
         m = A.finish(S.duel, m); G.save();
         if (AU && AU.resolve && !(soul.kind() === 'S' || soul.kind() === 'F')) AU.resolve();

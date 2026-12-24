@@ -47,17 +47,18 @@ let turns = 0;
 for (let n = 0; n < 240; n++) {
   const rng = R.RNG.create(900 + n), s = [0, 0, 0, 0, 0, 0].map(() => rng.pick('SGFBsgfb'.split(''))).join(''), run = at7(s, 4, n + 1), skill = n % 4, br = R.Brain.create({}); let d = run.duel;
   d.p.hp = d.p.maxHp = 60;
-  eq(RUN.cfg(run, d).cards, ['recital'], 'one card'); const hp = d.r.hp, wheel = J(d.altar.wheel), owed = d.altar.owed; let right = 0;
-  for (let i = 0; i < 6; i++) {
+  eq(RUN.cfg(run, d).cards, ['recital'], 'one card'); const hp = d.r.hp, wheel = J(d.altar.wheel), owed = d.altar.owed, five = s[4].toUpperCase(), order = five === 'G' ? [3, 4, 5] : five === 'F' ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5]; let right = 0;
+  eq(d.altar.play.grim, five === 'S', 'grim after a ruthless fifth');
+  for (let i = 0; i < order.length; i++) {
     d = run.duel = JSON.parse(J(d)); ok(A.sane(d.altar), 'a reload is fine');
-    C.beginTurn(d); const p = A.play(d), c = s[i], b = c.toUpperCase(), legal = C.legal(d, 'r');
-    eq([p.i, p.n, p.met, p.back, Object.keys(p).join()], [i, i + 1, c !== b, b === 'B', 'i,of,n,room,met,back'], 'what it says');
+    C.beginTurn(d); const p = A.play(d), c = s[order[i]], b = c.toUpperCase(), legal = C.legal(d, 'r');
+    eq([p.i, p.of, p.n, p.met, p.back, p.grim, Object.keys(p).join()], [i, order.length, order[i] + 1, c !== b, b === 'B', five === 'S' ? i - right : 0, 'i,of,n,room,met,back,grim'], 'what it says');
     ok(A.wheel(d) === null && !A.known(d).n && A.habitMove(d) === null && !A.tolls(d) && A.betOn(d) === null && A.mind(d, { pred: { S: 1, G: 0, F: 0 } }) === null, 'no other rule meanwhile');
     const x = seal(d, br, rng), set = b !== 'B' && legal.indexOf(b) >= 0;
     if (set) ok(x.move === b && x.shown === (c !== b) && x.tell === (x.shown ? b : x.tell), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');
     const lp = C.legal(d, 'p'), want = ANSWER[x.move], pm = skill && lp.indexOf(want) >= 0 ? want : rng.pick(lp), r = C.resolve(d, pm, x.move); turns++;
-    if (r.winner === 'p') { right++; eq(r.dmgR, K.TUNE.RIGHT, 'a right answer'); } eq(r.play, { n: i + 1, right: r.winner === 'p' }, 'res.play');
-    const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === 5), 'it ends after six'); if (e) eq([e.n, e.all], [right, right === 6], 'the count');
+    if (r.winner === 'p') { right++; eq(r.dmgR, K.TUNE.RIGHT, 'a right answer'); } eq(r.play, { n: order[i] + 1, right: r.winner === 'p' }, 'res.play');
+    const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === order.length - 1), 'it ends after the last'); if (e) eq([e.n, e.all], [right, right === order.length], 'the count');
     ok(!d.over, 'nobody falls to it');
   }
   ok(d.altar.play === null && A.wheel(d) && J(d.altar.wheel) === wheel && d.altar.owed === owed && d.r.hp >= hp - 6 * K.TUNE.RIGHT - 2, 'then the fight begins as it would have');
@@ -87,6 +88,7 @@ console.log('== 4. the three pure routes');
     for (let st = 1; st <= 4; st++) { const d = go('F', st).duel, b = br(); eq(d.altar.liar.all.length, T.SIGNS[st], 'signs of stage ' + st); for (let i = 0; i < 400; i++) { d.altar.liar.now = null; d.turn = 2 + i; const x = seal(d, b, rng), it = d.altar.liar.now.indexOf(d.altar.liar.it) >= 0; n++; if (!x.honest) { lies++; if (it) shown++; } else if (it) bad++; } }
     eq(bad, 0, 'the true sign never comes with a true stance'); ok(lies / n > 0.45 && lies / n < 0.68 && shown / lies > 0.7, 'he lies ' + lies + ' of ' + n + ', signed ' + shown);
     const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 60; d.r.hp = 1; let r = turn(d, 'S', 'F', true, 'F'); eq([d.over, r.feigned, d.r.hp], [null, true, T.FEIGN], 'the first death is pretended'); d.r.hp = 1; d.r.status.guardBroken = 0; r = turn(d, 'G', 'S', true, 'S'); eq(d.over, 'p', 'the second is not'); }
+  { const cost = (tell, pm, rm) => { const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 40; turn(d, pm, rm, tell === rm, tell); return 40 - d.p.hp; }, x = T.CLASH_F[1]; eq([cost('S', 'S', 'S'), cost('S', 'F', 'F'), cost('S', 'G', 'G')], [x, 0, x], 'a clash is free only when a lie was not believed'); }
   // reload anywhere
   for (const k of M) { const d = go(k, 3).duel; eq(A.sane(JSON.parse(J(d.altar))), true, 'a reload of route ' + k); }
 }

@@ -79,7 +79,7 @@
     yield function () { return S.clock >= until || S.tapped; };
   }
   function learn(h, run) {
-    var blow = (run.seg && run.seg.kill) || 'B', t = R.Text.forge.learn({ blow: blow, n: run.duelN, stage: called(run, blow), met: R.Karma.metNow(run), gift: giftOf(run, blow) }), f = R.Run.repairMeta(R.Game.meta).forge, c = called(run, blow);
+    var blow = (run.seg && run.seg.kill) || 'B', l = R.Karma.lean((run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }])), t = R.Text.forge.learn({ only: l.k ? l.n : 0, blow: blow, n: run.duelN, stage: called(run, blow), met: R.Karma.metNow(run), gift: giftOf(run, blow) }), f = R.Run.repairMeta(R.Game.meta).forge, c = called(run, blow);
     h.t = 0; h.blow = blow; h.head = t.head; h.lines = t.lines; h.blows = h.blows.concat([blow]);
     f.karma[blow] = (f.karma[blow] | 0) + 1;       // from now on the screen may use the word
     if (c) f.karma['c' + c] = 1;

@@ -25,7 +25,7 @@
     LIES: 0.22,                                    // F: how much more it lies in the next fight
     LIES7: 0.10,                                   // the same for the whole seventh fight (fight 3 ended with F)
     HOLDS: 3,                                      // G: how many of your first hits in the next fight do 1 less
-    YIELD: 2,                                      // G: Guards won in the next fight until it yields
+    YIELD: 3,                                      // G: Guards won in the next fight until it yields
     REST7: 2,                                      // health you carry into each stage of the seventh fight (fight 4 ended with G)
     // The ruthless route: every hit in a row deals 1 more. RAGE: the most it adds to his, FURY to yours, HEAT: the least, by stage. FEED: the health a hit
     // gives you back once your row has come to FEED_AT: nobody rests here, so it is the only way to any. FELL: the same for each time he falls.
@@ -39,7 +39,7 @@
     // HONEST: how often his stance is true. CLASH_F: what a clash costs you. SHOWS: how many of his lies it comes with. DECOY: the same for the other signs, which stay away from as many truths. SEEN: lies caught until he changes the sign.
     SIGNS: [0, 3, 4, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 2, 2, 2, 3], HONEST: [0, 0.5, 0.45, 0.4, 0.4], CLASH_F: [0, 1, 2, 2, 3], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.75], SEEN: 2,
     // Nobody rests: every exchange you do not win costs a breath, a win brings one back. BREATH: how many you have, by stage. GASP: the health each
-    // further one costs once they are gone. A clash costs what his row of hits is worth. FAST: from which row of his hits on he is too fast to read, by stage (0: never).
+    // further one costs once they are gone. FAST: from which row of his hits on he is too fast to read, by stage (0: never).
     BREATH: [0, 4, 4, 3, 3], GASP: 2, FAST: [0, 0, 0, 2, 2],
     AGAIN: 0.65, HONEST_S: 0.5,                    // the blow that has just hit you: how often he plays it again, and how often his stance says so
     STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
@@ -96,6 +96,10 @@
     return out;
   }
 
+  // What the last stage of a mixed run replays, by the ending of fight 5. S: all six in order, and every one you miss makes the next cut
+  // deeper. G: only the last three, it lets you off the rest. F: all six, from the last to the first. A turned back: in order.
+  function replay(scars) { var l = recital(scars), k = blow(scars, 5); return !l ? null : k === 'G' ? l.slice(3) : k === 'F' ? l.reverse() : l; }
+
   // ---------------------------------------------------------------- routes
   // The character every ending so far shares, and how many there are: { k, n }. k null: mixed, or none yet.
   function lean(scars) {
@@ -134,11 +138,11 @@
   var SPOTS = (FIGHTS + 1) * (FIGHTS + 2) / 2;
 
   // The cards (R.Text.rules) that each stage of a pure route opens with.
-  var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S3'], ['soul_S4'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G4'], ['soul_G6'], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], ['soul_F4'], [], []] };
+  var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S3', 'soul_S6'], ['soul_S4'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G4'], ['soul_G6'], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], ['soul_F4'], [], []] };
 
   R.Karma = {
     CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, TWICE: TWICE, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
-    cause: cause, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, SPOTS: SPOTS
+    cause: cause, replay: replay, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, SPOTS: SPOTS
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

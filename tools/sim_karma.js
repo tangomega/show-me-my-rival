@@ -110,7 +110,7 @@ function fight(ends, seed, skill, hp, out, trace) {
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
         pm = choose(d, tell, p, rng, 1.5); }
       if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // a slip
-      d.intel = { honest: x.honest, pred: x.pred, coin: false };
+      d.intel = { honest: x.honest, tell, pred: x.pred, coin: false };
       const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++;
       if (!flag('no-row') && ROW.can(d, r)) row(d, ROW.open(d, r), brain, cfg, rng, skill, out, trace);
       if (d.altar.soul === 'F') mem.past.push({ signs: now, honest: x.honest });
