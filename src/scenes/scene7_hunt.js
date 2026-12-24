@@ -11,6 +11,7 @@
   function create(o) {
     var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0, OWN = null, mir = false, pin = null, lost = null, gap3 = null, ownAt = 3, ownWas = 3, ownT = 1, clock = 0;
     function view() { var h = R.Altar.soul(S.duel); return h && h.hunt; }
+    function pummel(on) { if (R.Audio && R.Audio.pummel) R.Audio.pummel(on); }      // the riff stops, and his blows play it (audio/hunt_music.js). 2: and nobody else plays at all
     api.pinned = function () { return !!pin; };      // while the ground counts every tap and every key is the one press
     // Which way the strip runs: you stand on the side where you stand in the picture. Not while you both move
     function side() { mir = chase() ? V.x < P.x : V.x > P.x; }
@@ -31,13 +32,11 @@
     function frame() { k.cam.hold = (V.x + ownX(Math.max(ownAt, 1))) / 2; }      // three are in the picture on the last stretch
     function settle(gap, sec) { var e = away(), x = P.x - e * far(gap); if (Math.abs(V.x - x) > 1.5) k.go(V, x, sec, k.eIO); }
 
-    // Stage 4: no sword in his hands, and nothing but drums (scene7_hands.js). His blows are dull; what your steel meets is bone
+    // Stage 4: no sword in his hands (scene7_hands.js). His blows are dull; what your steel meets is bone
     var DULL = { cut: 'hit', cut_big: 'land', screen_cut: 'land', clash: 'land', clash_s: 'stone', clash_g: 'land', clash_f: 'stone', clang: 'land', clank: 'stone', parry: 'stone', lock: 'land' }, BONE = {}; Object.keys(DULL).forEach(function (n) { if (!/cut/.test(n)) BONE[n] = DULL[n]; });      // BONE: you win, and your cut is still a cut
     function dress(h) {
-      var on = h.stage === 4, A = R.Audio; if (R.Hands7 && !st.wild) R.Hands7.bare(st, on);
-      if (A && (on || drums)) A.music(on ? 'hunt_drums' : S.form && S.form.music || null, on ? 0.2 : 1.2); drums = on;
+      if (R.Hands7 && !st.wild) R.Hands7.bare(st, h.stage === 4);
     }
-    var drums = false;
     api.tell = function* (move) {
       var h = view(), e; dress(h);
       k.reset(); st.anchor = 0; e = away(); k.cam.zf = h.near ? 1.35 : 0; beatT = 0.5;
@@ -67,9 +66,9 @@
         if (c.by === 'own') yield* st.quick(grab());
         o.wide(true); k.cam.zf = 0; P.flip = V.x < P.x;
         q = { m: res.rm, dead: res.over === 'r', pin: c.pin || 0, hit: hurt, short: R.Beat7.seen(c.beat), say: function () { word(why, 19, true); S.rSigil = S.pSigil = 'gone'; } };
-        if (c.by === 'own') lend(true);
+        if (c.by === 'own') lend(true); pummel(true);
         if (q.dead && c.by === 'own') { q.m = 'F'; q.own = true; }      // yours is the quiet one: it has your face
-        try { if (q.dead && st.huntEnd) yield* ending(q); else yield* st.quick(st.beat(c.beat, q)); } finally { lend(false); }      // the last one is not a beating any more
+        try { if (q.dead && st.huntEnd) yield* ending(q); else yield* st.quick(st.beat(c.beat, q)); } finally { lend(false); pummel(false); }      // the last one is not a beating any more
         lost = c.by === 'own' ? 'own' : res.clash ? 'tie' : 'lost'; if (c.pin) yield* counts();
         if (S.duel.over === 'r') { if (c.pin && !q.dead && st.huntEnd) { q.dead = true; q.hit = q.say = function () {}; yield* ending(q); } o.wide(false); K.syncHp(); return; }      // counted out: then he ends it
         if (st.opts) k.halt(V); S.rSigil = S.pSigil = 'gone'; K.syncHp(); o.wide(false); k.reset(); if (res.over !== 'r') { if (P.down || P.clip === 'slam' || P.clip === 'getup7') k.play(P, 'idle', 0.1); V.hidden = P.hidden = false; }
@@ -88,7 +87,7 @@
       var h = S.duel.altar.hunt, ok = false, ev = [], r, i, n = 0; if (!R.Pin7 || !h || !h.pin) return;
       function kick() { if (ok) return true; ok = R.Hunt7.kick(S.duel); if (ok) o.save(); return ok; }
       pin = { dead: h.pin >= S.duel.p.hp }; S.tapped = false; S.input = false; E.timeScale = 1;
-      try { r = yield* R.Pin7.create(st).play({ kick: kick, asked: function () { var t = S.tapped; S.tapped = false; return t; }, dead: pin.dead }); } finally { pin = null; S.tapped = false; }
+      pummel(2); try { r = yield* R.Pin7.create(st).play({ kick: kick, asked: function () { var t = S.tapped; S.tapped = false; return t; }, dead: pin.dead }); } finally { pin = null; S.tapped = false; pummel(false); }
       if (r === true) kick(); if (ok) { word(T.kicked, 21, true); return; }
       R.Hunt7.owed(S.duel, ev); o.save(); for (i = 0; i < ev.length; i++) if (ev[i].t === 'dmg') n += ev[i].n; api.owed(n); if (S.duel.over === 'r') { S.rSigil = S.pSigil = 'gone'; yield 0.3; }
     }
@@ -211,7 +210,7 @@
     api.over = function* (win) {
       var m = 'S', L7 = st.huntLast; gap3 = null; ownAt = 3;
       if (win) {
-        o.wide(true); S.tapped = false; yield* st.quick(L7.caught());
+        if (R.Audio) R.Audio.music(null, 0.15); o.wide(true); S.tapped = false; yield* st.quick(L7.caught());
         if (o.choose) { o.wide(false); m = yield* o.choose(); o.wide(true); if (R.Hunt7.ending) R.Hunt7.ending(o.run || (R.Game && R.Game.run), m); }
         S.tapped = false; yield* st.quick(L7.last(m));
       } else yield 0.5;
@@ -224,6 +223,7 @@
     // ---------------------------------------------------------------- every frame
     api.update = function (dt) {
       var h = view(); clock += dt; ownT += dt; if (gap3 && h) gap3.t += dt; if (end) end.t += dt; if (!h) return;
+      if (R.Audio && R.Audio.prowl) R.Audio.prowl(h.chase ? Math.max(1, 4 - h.own) : [3, 2, 1, 1, 0][Math.min(h.gap, 4)]);      // how full the riff is
       st.behind = h.stage === 3 && gap3 || h.chase ? behind : null; st.front = h.stage === 4 ? front : null; if (h.chase && OWN) k.step(OWN, dt); if (!S.input) return;
       if (h.near) { if ((beatT -= dt) <= 0) { beatT = h.gap ? 1.15 : 0.8; o.sfx('hunt_heart', { rate: h.gap ? 0.5 : 1 }); k.punch(h.gap ? 0.012 : 0.03); moved ^= 1; } }
     };

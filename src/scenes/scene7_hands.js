@@ -228,7 +228,7 @@
     // far away something is very bright for a moment. The sound takes its time
     fly = 1; blink = 1; yield* U.run(0.1); blink = 0; yield* U.run(0.42);
     sfx('stone', 0.4, 0.7); sfx('thunder', 0.5, 0.7); U.quake(3); yield* U.run(0.4, function (u) { dent = u; });
-    K.play(V, 'squeeze', 0.5); if (R.Audio) R.Audio.music('hunt_drums', 0.05); for (i = 0; i < 2; i++) { yield* U.run(0.2, function (u) { z = 2.4 + i * 0.35 + 0.1 * u; }); sfx('land', 0.8 - i * 0.15, 1); sfx('stone', 1.2, 0.7); U.quake(5); }
+    K.play(V, 'squeeze', 0.5); if (R.Audio) R.Audio.music('hunt4', 0.05); for (i = 0; i < 2; i++) { yield* U.run(0.2, function (u) { z = 2.4 + i * 0.35 + 0.1 * u; }); sfx('land', 0.8 - i * 0.15, 1); sfx('stone', 1.2, 0.7); U.quake(5); }
     yield* U.run(0.3);
   }
 

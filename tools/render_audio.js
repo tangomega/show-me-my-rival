@@ -9,13 +9,14 @@
 //            quietest and loudest 2 s, share of energy in 400-4000 Hz; and their sfx (roomsfx for the sfx alone)
 //   takes    every take of every blow (audio/fight.js) at no place, then each blow at every place: level against the first take, centroid,
 //            and how unlike each other two takes are (1 - correlation of their spectra over time)
+//   hunt     the hunt's music (audio/hunt_music.js): each part at each distance, and a beating, on full speakers and on a phone
 //   compare  --src OLD: renders the seven original cues and 26 original sfx from both files with a seeded RNG, prints max sample difference
 'use strict';
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; } catch (e) { chromium = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')).chromium; }
 const { writePNG } = require('./png.js');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js'), ROOM_SRC = ['rooms.js', 'rooms2.js'].map((f) => path.join(ROOT, 'src', 'audio', f)), FIGHT = ['fight.js', 'impact.js', 'hunt.js'].map((f) => path.join(ROOT, 'src', 'audio', f));
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js'), ROOM_SRC = ['rooms.js', 'rooms2.js'].map((f) => path.join(ROOT, 'src', 'audio', f)), FIGHT = ['fight.js', 'impact.js', 'hunt.js', 'hunt_music.js'].map((f) => path.join(ROOT, 'src', 'audio', f));
 const av = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < av.length; i++) { if (av[i] === '--full') opt.full = true; else if (av[i].startsWith('--')) opt[av[i].slice(2)] = av[++i]; else pos.push(av[i]); }
 const mode = pos.shift() || 'all', only = pos, SEC = +(opt.sec || 40), XS = (opt.x || '0.2,0.6,1').split(',').map(Number), SR = 44100;
@@ -239,6 +240,23 @@ const pad = (s, n) => String(s).padEnd(n), f1 = (x) => x.toFixed(1);
       console.log(pad(name, 14) + pad((last / SR - 0.1).toFixed(2), 11) + pad(an.pk.toFixed(2), 7) + pad(f1(db(best)), 10) + pad(mids(an), 8) + pad(Math.round(e / (w || 1)), 9) + f1(r.red));
       spectro(path.join(OUT, 'sfx_' + name + '.png'), an, 256); wav(path.join(OUT, 'sfx_' + name + '.wav'), r.L, r.R);
     }
+  }
+  if (mode === 'hunt') {                                   // audio/hunt_music.js: each part at each distance, beside the altar's cues, on full speakers and on a phone (nothing under 280 Hz)
+    const all = [code].concat(ROOM_SRC, FIGHT).map((f, i) => i ? fs.readFileSync(f, 'utf8') : f).join('\n;\n'), LEN = +(opt.sec || 24);
+    const phone = (d) => { const w = 2 * Math.PI * 280 / SR, c = Math.cos(w), a = Math.sin(w) / 1.414, f = (x) => biquad(x, (1 + c) / 2 / (1 + a), -(1 + c) / (1 + a), (1 + c) / 2 / (1 + a), -2 * c / (1 + a), (1 - a) / (1 + a)); return f(f(d)); };
+    const row = async (label, sec, script, file) => {
+      const r = await render(sec, [[0, 'place', 1], [0, 'intensity', 0.6]].concat(script), all), L = r.L.slice(SR * 1.5 | 0), R = r.R.slice(SR * 1.5 | 0), an = analyse(L, R, 512); let e = 0, w = 0;
+      if (r.errs && r.errs.length) { console.log('   FAIL: ' + r.errs[0]); process.exitCode = 1; }
+      an.frames.forEach((f, i) => { let s = 0; for (const v of f) s += v; e += an.cent[i] * s; w += s; });
+      console.log(pad(label, 24) + pad(f1(lufs(L, R)), 8) + pad(f1(lufs(phone(L), phone(R))), 8) + pad(an.pk.toFixed(2), 7) + pad(f1(r.red), 9) + pad(Math.round(e / (w || 1)), 9) + an.on.toFixed(1));
+      if (an.pk >= 0.99) { console.log('   FAIL: clips'); process.exitCode = 1; }
+      if (file) { spectro(path.join(OUT, file + '.png'), an, 512); wav(path.join(OUT, file + '.wav'), r.L, r.R); }
+    };
+    console.log(pad('', 24) + pad('LUFS', 8) + pad('phone', 8) + pad('peak', 7) + pad('limiter', 9) + pad('centroid', 9) + 'onsets/s');
+    for (const n of ['altar1', 'altar2', 'altar4']) if (!only.length) await row(n, LEN, [[0, 'music', n, 0.05]]);
+    for (const p of only.length ? only : ['1', '2', '3', '4', '5']) for (const n of opt.near ? opt.near.split(',').map(Number) : [0, 1, 2, 3]) await row('hunt' + p + ' near ' + n, LEN, [[0, 'prowl', n], [0, 'music', 'hunt' + p, 0.05]], 'hunt' + p + '_' + n);
+    const up = [[2, 'pummel', true], [2, 'sfx', 'hunt_silence']]; for (let i = 0; i < 30; i++) up.push([2.6 + i * 0.12, 'sfx', 'hit', { pitch: 0.75 + i * 0.022 }]); up.push([7.4, 'sfx', 'final_blow', { pitch: 0.6, to: 'p' }], [9.5, 'pummel', false]);
+    await row('he has you', 13, [[0, 'prowl', 3], [0, 'music', 'hunt1', 0.05]].concat(up), 'hunt_pummel'); await row('  the same without music', 13, up.filter((x) => x[1] === 'sfx'));
   }
   if (mode === 'takes') {
     const all = [code].concat(ROOM_SRC, FIGHT).map((f, i) => i ? fs.readFileSync(f, 'utf8') : f).join('\n;\n') + '\n;RIVAL.Audio.force = RIVAL.Audio._fight.force;';
