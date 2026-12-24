@@ -27,7 +27,7 @@ The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire (1
 | `PHASE2_HONESTY` | 0.35 | 0.35 |
 
 - `R.Forge.HEAL` is 6: what the Guard blow adds at the fire. `R.Forge.VIGOR` is 2: the maximum HP it gives instead to a player missing `HEAL` or less, who then rests for 2 more. Keystones lie at fires 2 and 4 (`KEY_FIRES`). The Patient manner adds 0.06 to `HONESTY`.
-- Between two movements of the seventh fight only 2 health comes back by itself (`MIX_REST`); the Guard finisher heals 10, less 1 for every stage behind you and 2 for every time you rested before (`BREATH_MIX`, `breath`). Who arrives with less than 16 health starts with 16 (`REST_P`). In the seventh fight one exchange takes at most 6 from the player (`HIT_P`).
+- Between two movements of the seventh fight only 2 health comes back by itself (`MIX_REST`); the Guard finisher heals 12, less 1 for every stage behind you and 2 for every time you rested before (`BREATH_MIX`, `breath`). Who arrives with less than 16 health starts with 16 (`REST_P`). In the seventh fight one exchange takes at most 6 from the player (`HIT_P`).
 - The seventh fight's own health, exploit and honesty are in `R.Run.MOVEMENTS` (§8c). `RIVAL_HP` for duel 7 and `PHASE2_HP` are only fallbacks: every movement gives its own.
 - `src/ai/brain.js`, `R.Brain.K`: `TAU_BASE` 1.2, `TAU_SLOPE` 0.9, `H_TRUST_UP_LATE` 0.75. The `tau()` display helper in `run.js` matches.
 - A Rupture deals 1 to both, or to neither if one of them is at 1 HP; tension stays at 3 and no move is sealed. `HIT_CAP` is 8.

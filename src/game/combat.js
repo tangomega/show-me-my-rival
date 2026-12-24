@@ -435,9 +435,11 @@
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
       if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel, pm);
-      if (al && !al.soul && !al.sign && !al.play && (st.pre.r.gb > 0 || st.pre.r.sealed.S > 0 || st.pre.r.sealed.G > 0 || st.pre.r.sealed.F > 0)) i += R.Altar.TUNE.SIGN_TIE;      // a move of his was shut: the answer to the other two can only win or tie
-      if (al && al.sign) i += R.Altar.signTie(duel);             // a lie you knew about, and still only met
-      if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
+      var paid = false;                                          // where he shows that he cannot or will not play one of the three, the answer to the other two can only win or tie: that tie is paid down to the last health, else nearly dead would be the safest place to be
+      if (al && !al.soul && !al.sign && !al.play && (st.pre.r.gb > 0 || st.pre.r.sealed.S > 0 || st.pre.r.sealed.G > 0 || st.pre.r.sealed.F > 0)) { i += R.Altar.TUNE.SIGN_TIE; paid = true; }      // a move of his was shut: the answer to the other two can only win or tie
+      if (al && al.sign) { i += R.Altar.signTie(duel); paid = !al.soul; }             // a lie you knew about, and still only met
+      if (paid) i = Math.min(i, P.hp);
+      if (i > 0 && (paid || P.hp > i)) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; if (P.hp <= 0) lethal(st, 'p', pm, rm); }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
         // move sealed for both, the two moves left always contain a dominant one and the duel locks.
@@ -466,7 +468,7 @@
         if (volt > 0) { hurt(st, 'r', volt, 'bolt'); ev.push({ t: 'dmg', side: 'r', n: volt, by: 'bolt' }); }
         if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
-      if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
+      if (al && !duel.over && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
         hurt(st, 'r', R.Altar.TUNE.WRENCH_DMG, 'wrench');
         ev.push({ t: 'dmg', side: 'r', n: R.Altar.TUNE.WRENCH_DMG, by: 'wrench' });
         if (RV.hp <= 0) lethal(st, 'r', rm, pm);
