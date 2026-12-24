@@ -7,6 +7,7 @@
 //   --knot p|r  the strings of the Wager (knot7.js), opened by you or by him
 //   --echo p|r  the same second again, in the Late Mirror (echo7.js), the same
 //   --toll p|r  the house of the Toll (heave7.js): opened by whoever strikes when the bell falls; w pushes harder than he does, l less, c as hard
+//   --shape p   the shapes of the Thief (shape7.js): opened by a win while he holds a move; w he is found or you are not, l the other way, 1 2 3 the window, the door, the stairs
 //   --red p|r   the row of the ruthless route instead (red7.js), opened by you or by him, in stage --stage 3 or 4
 //   --all       only checks: every path, both ends of the roof, no error, always back at the buttons
 'use strict';
@@ -28,20 +29,20 @@ async function open(b, seed, scale, stored) {
   await p.goto('http://game.test/');
   await p.evaluate(() => {
     const R = RIVAL, A = window.__audio = []; for (const n of ['sfx', 'music', 'heartbeat', 'intensity', 'breath', 'tollCount', 'stake', 'resolve']) { const f = R.Audio[n]; if (f) R.Audio[n] = function (a, b) { A.push([window.__ts, n, a, b]); return f(a, b); }; }
-    window.__peek = () => { const k = R.Scenes.duel.peek(), r = R.Game.run, d = r && r.duel; return k && d ? { input: !!k.input, choosing: k.choosing, press: d.altar && (d.altar.press || d.altar.red && Object.assign({ held: d.altar.red.pot }, d.altar.red) || d.altar.knot && Object.assign({ held: d.altar.knot.pot }, d.altar.knot) || d.altar.echo && Object.assign({ held: d.altar.echo.val }, d.altar.echo) || d.altar.heave && Object.assign({ held: d.altar.heave.p + '-' + d.altar.heave.r }, d.altar.heave)), pressed: d.altar && d.altar.pressed, seal: r.pending && r.pending.sealed.move, hp: [d.p.hp, d.r.hp], phase: d.phase, over: d.over, legal: k.legal, tell: k.tell } : null; };
+    window.__peek = () => { const k = R.Scenes.duel.peek(), r = R.Game.run, d = r && r.duel; return k && d ? { input: !!k.input, choosing: k.choosing, press: d.altar && (d.altar.press || d.altar.red && Object.assign({ held: d.altar.red.pot }, d.altar.red) || d.altar.knot && Object.assign({ held: d.altar.knot.pot }, d.altar.knot) || d.altar.echo && Object.assign({ held: d.altar.echo.val }, d.altar.echo) || d.altar.shape && Object.assign({ held: d.altar.shape.half + d.altar.shape.path }, d.altar.shape) || d.altar.heave && Object.assign({ held: d.altar.heave.p + '-' + d.altar.heave.r }, d.altar.heave)), pressed: d.altar && d.altar.pressed, seal: r.pending && r.pending.sealed.move, hp: [d.p.hp, d.r.hp], phase: d.phase, over: d.over, legal: k.legal, tell: k.tell } : null; };
     window.__run = max => { let i = 0; for (; i < max; i++) { __one(1000 / 60); const k = __peek(); if (k && k.input) break; } return i < max; };
   });
   return p;
 }
-const HV = arg('toll', null), EC = arg('echo', HV), KN = arg('knot', EC), RED = arg('red', KN), STAGE = +arg('stage', 3);
+const SH = arg('shape', null), HV = arg('toll', SH), EC = arg('echo', HV), KN = arg('knot', EC), RED = arg('red', KN), STAGE = +arg('stage', 3);
 async function jump(p, seed) {
-  await p.evaluate(([seed, RED, STAGE, KN, EC, HV]) => {
+  await p.evaluate(([seed, RED, STAGE, KN, EC, HV, SH]) => {
     const R = RIVAL, G = R.Game; G.meta.seenTutorial = true; const run = G.run = R.Run.create(G.meta, { seed, now: 1e12 });
     for (let i = 0; i < 6; i++) { const d = R.Run.startDuel(run); d.over = 'p'; d.r.hp = 0; Object.assign(run.seg, { kill: RED ? 'S' : 'SGFSGF'[(i + seed) % 6], turns: 8 }); R.Run.endDuel(run, G.meta, 'p', null); if (run.offer.doors) R.Run.takeDoor(run, run.offer.doors[0]); R.Run.pick(run, run.offer.choices[0], G.meta); }
     run.pHp = run.pMaxHp; let d = R.Run.startDuel(run);
     if (RED) { for (let q = 2; q <= STAGE; q++) { d.over = 'p'; d.r.hp = 0; R.Run.endDuel(run, G.meta, 'p', null); R.Run.startPhase(run, q, { finish: 'S' }); d = run.duel; } G.save(); R.Engine.go('duel', null, 0); return; }
-    run.form7 = HV ? [1, 5, 7, 4] : EC ? [1, 7, 5, 4] : KN ? [1, 6, 5, 4] : [1, 2, 5, 4]; d.over = 'p'; d.r.hp = 0; R.Altar.finish(d, 'F'); R.Run.endDuel(run, G.meta, 'p', null); R.Run.startPhase(run, 2, { finish: 'F' }); G.save(); R.Engine.go('duel', null, 0);
-  }, [seed, KN ? null : RED, STAGE, KN, EC, HV]);
+    run.form7 = SH ? [1, 3, 7, 4] : HV ? [1, 5, 7, 4] : EC ? [1, 7, 5, 4] : KN ? [1, 6, 5, 4] : [1, 2, 5, 4]; d.over = 'p'; d.r.hp = 0; R.Altar.finish(d, 'F'); R.Run.endDuel(run, G.meta, 'p', null); R.Run.startPhase(run, 2, { finish: 'F' }); G.save(); R.Engine.go('duel', null, 0);
+  }, [seed, KN ? null : RED, STAGE, KN, EC, HV, SH]);
 }
 const LOSES = { S: 'G', G: 'F', F: 'S' }, BEATS = { S: 'F', G: 'S', F: 'G' }, KEY = { S: 's', G: 'g', F: 'f', B: 'b' };
 async function pick(p, m) { await p.evaluate(k => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true })); }, KEY[m]); }
@@ -53,7 +54,7 @@ async function play(b, steps, o) {
   let k = await wait(), n = 0;
   // up to the first single exchange: clash until the string is over, then win
   while (!stuck && !k.press && n++ < 30) {
-    const str = !RED && await p.evaluate(() => { const s = RIVAL.Game.run.duel.altar.str; return !!s && s.i < 2; }), row = HV ? await p.evaluate(() => RIVAL.Altar.tolls(RIVAL.Game.run.duel)) : KN ? await p.evaluate(n => RIVAL.Game.run.duel.turn >= n, EC ? 2 : 4) : RED ? await p.evaluate(q => { const a = RIVAL.Game.run.duel.altar; return (q === 'p' ? a.fury : a.rage) > RIVAL.Karma.TUNE.HEAT[a.stage]; }, RED) : !str, want = HV && !row ? [HV === 'p' ? BEATS[k.seal] : LOSES[k.seal]] : KN && !row ? [k.seal] : str ? [k.seal, LOSES[k.seal]] : [RED === 'r' ? BEATS[k.seal] : LOSES[k.seal]], m = want.concat(['S', 'G', 'F']).find(x => k.legal[x]);
+    const str = !RED && await p.evaluate(() => { const s = RIVAL.Game.run.duel.altar.str; return !!s && s.i < 2; }), row = SH ? await p.evaluate(() => !!RIVAL.Game.run.duel.altar.stolen) : HV ? await p.evaluate(() => RIVAL.Altar.tolls(RIVAL.Game.run.duel)) : KN ? await p.evaluate(n => RIVAL.Game.run.duel.turn >= n, EC ? 2 : 4) : RED ? await p.evaluate(q => { const a = RIVAL.Game.run.duel.altar; return (q === 'p' ? a.fury : a.rage) > RIVAL.Karma.TUNE.HEAT[a.stage]; }, RED) : !str, want = HV && !row ? [HV === 'p' ? BEATS[k.seal] : LOSES[k.seal]] : KN && !row ? [k.seal] : str ? [k.seal, LOSES[k.seal]] : [RED === 'r' ? BEATS[k.seal] : LOSES[k.seal]], m = want.concat(['S', 'G', 'F']).find(x => k.legal[x]);
     if (o.verbose) console.log(n, str, JSON.stringify(k));
     if (k.over || k.choosing) return { log: ['never opened'], errs: p.errs, stuck: true };
     if (row && m === want[0] && (o.strip || o.film)) { t0 = await p.evaluate(() => { window.__audio.length = 0; return __ts; }); if (o.film) ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', '60', '-i', '-', '-c:v', 'libx264rgb', '-qp', '0', '-preset', 'ultrafast', o.film + '.mkv'], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -78,7 +79,8 @@ async function play(b, steps, o) {
       if (JSON.stringify([k.press, k.seal, k.hp, k.tell]) !== was) log.push('RELOAD DIFFERS ' + was + ' / ' + JSON.stringify([k.press, k.seal, k.hp, k.tell]));
     }
     let m = s === 'o' ? 'B' : s === 'c' ? k.seal : s === 'l' ? BEATS[k.seal] : LOSES[k.seal];
-    if (HV) { const l = ['S', 'G', 'F'].filter(q => k.legal[q]), n = { S: 1, G: 2, F: 3 }; m = +s ? 'SGF'[s - 1] : l.find(q => s === 'c' ? q === k.seal : s === 'w' ? n[q] > n[k.seal] : n[q] < n[k.seal]) || (s === 'w' ? l[l.length - 1] : l[0]); }
+    if (SH) { const l = ['S', 'G', 'F'].filter(q => k.legal[q]), same = (s === 'w') === !k.press.half; m = +s ? 'SGF'[s - 1] : l.find(q => (q === k.seal) === same) || l[0]; }
+    else if (HV) { const l = ['S', 'G', 'F'].filter(q => k.legal[q]), n = { S: 1, G: 2, F: 3 }; m = +s ? 'SGF'[s - 1] : l.find(q => s === 'c' ? q === k.seal : s === 'w' ? n[q] > n[k.seal] : n[q] < n[k.seal]) || (s === 'w' ? l[l.length - 1] : l[0]); }
     if (m !== 'B' && !k.legal[m]) { log.push(s + ': ' + m + ' is broken, lets go instead'); m = 'B'; }
     if (o.film || o.strip) { await film(o.think || 0.6); await pick(p, m); await film(60, true); } else { await pick(p, m); await wait(); }
     const a = k; k = await p.evaluate(() => __peek()) || { hp: [] };
@@ -87,7 +89,7 @@ async function play(b, steps, o) {
   if (o.film) { await film(o.tail || 1.5); ff.stdin.end(); await new Promise(z => ff.on('close', z)); fs.writeFileSync(o.film + '.json', JSON.stringify({ frames: await p.evaluate(() => __fn), audio: (await p.evaluate(() => __audio)).map(a => [a[0] - t0, a[1], a[2], a[3]]) })); }
   if (o.strip) {
     const url = await p.evaluate(async shots => { const im = await Promise.all(shots.map(s => new Promise(z => { const i = new Image(); i.onload = () => z(i); i.src = s; }))), w = im[0].width, h = im[0].height, cols = Math.max(3, Math.floor(1980 / (w + 3))), c = document.createElement('canvas'); c.width = cols * (w + 3); c.height = Math.ceil(im.length / cols) * (h + 3); const g = c.getContext('2d'); im.forEach((i, k) => g.drawImage(i, k % cols * (w + 3), (k / cols | 0) * (h + 3))); return c.toDataURL('image/jpeg', 0.86); }, shots);
-    fs.mkdirSync(OUTD, { recursive: true }); const f = path.join(OUTD, (HV ? 'toll_' + HV : EC ? 'echo_' + EC : KN ? 'knot_' + KN : RED ? 'red_' + RED : 'play_') + steps.join('') + '.jpg'); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); log.push(f);
+    fs.mkdirSync(OUTD, { recursive: true }); const f = path.join(OUTD, (SH ? 'shape_' + SH : HV ? 'toll_' + HV : EC ? 'echo_' + EC : KN ? 'knot_' + KN : RED ? 'red_' + RED : 'play_') + steps.join('') + '.jpg'); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); log.push(f);
   }
   const errs = p.errs; await p.close(); return { log, errs, stuck };
 }

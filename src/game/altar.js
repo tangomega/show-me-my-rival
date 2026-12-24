@@ -363,6 +363,7 @@
     if (a.red && !(R.Red7 && R.Red7.sane(a))) return false;
     if (a.echo && !(R.Echo7 && R.Echo7.sane(a))) return false;
     if (a.heave && !(R.Heave7 && R.Heave7.sane(a))) return false;
+    if (a.shape && !(R.Shape7 && R.Shape7.sane(a))) return false;
     if (a.knot && !(R.Knot7 && R.Knot7.sane(a))) return false;
     var s = a.str, i;
     if (s === null) return true;
