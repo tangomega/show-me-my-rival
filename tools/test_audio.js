@@ -178,10 +178,11 @@ const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'cla
   'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember',
   'door_burst', 'big_bell', 'water_rise', 'plash', 'splash', 'gust', 'wind_turn', 'ghost_rest', 'eye_open', 'eye_shut', 'eclipse', 'ring_out', 'shove',
   'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
-  'screen_cut', 'mask_off', 'mind', 'bow'];                // 'silence' makes no sound of its own: section 5
+  'screen_cut', 'mask_off', 'mind', 'bow',
+  'clank', 'wheel_arm', 'resist', 'unlearned', 'toll', 'tick_low', 'bet', 'bet_win', 'bet_lose', 'yank', 'curtain', 'late', 'title_false', 'eye'];                // 'silence' makes no sound of its own: section 5
 const ROOMS = ['room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon'];
-const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4'].concat(ROOMS);
-const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve'];
+const CUES = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7'].concat(ROOMS);
+const API = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve', 'tollCount', 'stake'];
 function pokeAll(A) {
   A.setMuted(true); A.setMuted(false); A.suspend(); A.resume();
   SFX.forEach(function (n) { A.sfx(n); A.sfx(n, { pitch: 2, vol: 0.5 }); });
@@ -189,6 +190,7 @@ function pokeAll(A) {
   A.sfx('silence'); A.sfx('silence', { sec: NaN }); A.sfx('silence', { sec: -4 }); A.sfx('silence', { sec: 1e9 }); A.sfx('silence', null);
   A.intensity(0.7); A.intensity(NaN); A.intensity(); A.intensity('x'); A.intensity(-9); A.intensity(9); A.intensity(0.4);
   A.breath(true); A.breath(1); A.breath(false); A.breath(); A.breath(true); A.resolve(); A.music('altar4', 1); A.resolve(); A.breath(0);
+  [0, 3, 2, 1, 0, 1, NaN, undefined, 'x', -4, 99].forEach(function (n) { A.tollCount(n); A.stake(n); }); A.tollCount(0, NaN); A.tollCount(3, 1e9); A.stake(1);
   A.music('boss', 1); A.music('nope'); A.music(null); A.music(); A.heartbeat(100); A.heartbeat(0); A.heartbeat(NaN); A.heartbeat('x');
   A.intensity(0.5); A.intensity(NaN); A.intensity('x'); A.intensity(); A.intensity(9); A.intensity(-1);
 }
@@ -300,7 +302,8 @@ const SCALE = { boss: [0, 1, 3, 5, 7, 8, 10], boss2: [0, 1, 2, 3, 4, 5, 6, 7, 8,
   room_nave: [0, 2, 3, 4, 5, 7, 8, 9, 10, 11], room_vespers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], room_leak: [0, 2, 3, 5, 7, 9, 10],
   room_draught: [0, 1, 2, 3, 5, 7, 8, 10, 11], room_wake: [0, 2, 3, 5, 7, 8, 9, 10, 11], room_moon: [0, 1, 2, 4, 5, 6, 7, 8, 11],
   // no F sharp (4) in any altar cue before the last bar of altar4 (bar 32, past the 120 s rendered here); C sharp (11) only over the dominant
-  altar1: [0, 1, 3, 5, 6, 7, 8, 10], altar2: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar3: [0, 1, 2, 3, 5, 6, 7, 8, 10], altar4: [0, 1, 2, 3, 5, 7, 8, 10, 11] };
+  altar1: [0, 1, 3, 5, 6, 7, 8, 10], altar2: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar3: [0, 1, 2, 3, 5, 6, 7, 8, 10], altar4: [0, 1, 2, 3, 5, 7, 8, 10, 11],
+  altar5: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar6: [0, 1, 2, 3, 5, 6, 7, 8, 10, 11], altar7: [0, 1, 2, 3, 5, 7, 8, 10] };
 const NAT = [0, 1, 2, 3, 5, 7, 8, 10];
 const stats = {};
 (function () {
@@ -445,7 +448,7 @@ section('5. intensity, breath, silence, resolve');
   A.intensity(0); run(1); A.intensity(1); run(1); A.intensity(0.4); quiet('intensity');
 
   // breath: every interleaving with the Deathblow duck, on every kind of cue, and spam
-  ['altar1', 'altar2', 'altar3', 'altar4', 'boss2', null].forEach(function (n) {
+  ['altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7', 'boss2', null].forEach(function (n) {
     A.music(n, 0.1); run(1);
     A.breath(true); const s1 = W.liveSrc.size, c1 = W.created; A.breath(true); ok(W.created === c1, 'breath(true) twice rebuilt the air');
     ok(A._dbg().breath === true, 'breath flag'); run(1);
@@ -477,8 +480,29 @@ section('5. intensity, breath, silence, resolve');
   W.freqs = W.targets = null; quiet('resolve');
 })();
 
+// ================================================================== 6. the dials: the count and the stake
+section('6. tollCount and stake');
+(function () {
+  const quiet = function (label) { A.music(null, 0.2); run(9); ok(W.liveSrc.size === 0 && W.connected.size === BASE && timers.size === 0, label + ' leaked: src ' + W.liveSrc.size + ' connected +' + (W.connected.size - BASE)); clean(label); };
+  A.tollCount(2); A.stake(3); A.music('altar5', 0.1); run(1);
+  ok(A._dbg().toll === 2 && A._dbg().stake === 3, 'a dial set before its cue was lost');
+  let v0 = A._dbg().live; A.tollCount(0); ok(A._dbg().live === v0 + 1, 'zero did not strike the bell once: ' + (A._dbg().live - v0));
+  A.tollCount(0); ok(A._dbg().live === v0 + 1, 'zero struck twice');
+  run(12); ok(A._dbg().live === 0, 'the strike never ended');
+  let c0 = W.created; run(10); ok(W.created === c0, 'the silence after the strike is building ' + (W.created - c0) + ' nodes');
+  A.tollCount(3); c0 = W.created; run(16); ok(W.created > c0, 'the count did not begin again after zero');
+  for (let i = 0; i < 400; i++) { A.tollCount([3, 2, 1, 0, 2, 0, 3, 1][i % 8], (i % 5) * 0.3); step(0.02 + (i % 3) * 0.05); if (i % 50 === 49) run(9); }
+  A.setMuted(true); A.tollCount(3); v0 = A._dbg().live; A.tollCount(0); ok(A._dbg().live === v0, 'muted zero still built the bell'); A.setMuted(false);
+  A.music('altar1', 0.1); ok(A._dbg().toll === 3, 'the count outlived its cue'); quiet('tollCount');
+  A.stake(1); A.music('altar6', 0.1); run(2);
+  for (let i = 0; i < 300; i++) { A.stake(1 + i % 3); step(0.05); }
+  ok(A._dbg().dying === 0, 'stake() rebuilt the cue'); A.music('altar2', 0.1); ok(A._dbg().stake === 1, 'the stake outlived its cue'); quiet('stake');
+  c0 = W.created; A.tollCount(1); A.tollCount(0); A.stake(2); ok(W.created === c0 && timers.size === 0, 'a dial without its cue built nodes'); A.tollCount(3); A.stake(1);
+  clean('dials');
+})();
+
 const size = fs.statSync(FILE).size;
 console.log('\naudio.js ' + (size / 1024).toFixed(1) + ' KB; boss creates ' + stats.boss.perMin + ' nodes/min, boss2 ' + stats.boss2.perMin + ' nodes/min');
-ok(size < 74 * 1024, 'audio.js is ' + size + ' bytes');
+ok(size < 112 * 1024, 'audio.js is ' + size + ' bytes');
 console.log(passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

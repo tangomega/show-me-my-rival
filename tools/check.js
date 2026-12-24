@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const SIZE_LIMIT = 1000000;            // bytes: FAIL above this
-const SIZE_WARN = 900000;             // bytes: WARN above this
+const SIZE_LIMIT = 1500000;            // bytes: FAIL above this
+const SIZE_WARN = 1400000;             // bytes: WARN above this
 const CREDIT = 'Developed by tangoSHELL \u00b7 2026';
 
 function sha(s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); }

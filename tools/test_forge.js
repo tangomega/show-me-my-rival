@@ -263,10 +263,12 @@ function playOut(run, meta, seed, opts) {
       if (was.run.stake > 0) staked++;
       eq(meta.vigil, was.meta.vigil, file + ': candle progress survives');
       eq(meta.memory, was.meta.memory, file + ': the memory survives');
-      for (const k in was.meta.bosses || {}) eq(meta.bosses[k], was.meta.bosses[k], file + ': bosses.' + k + ' survives');
+      const wb = was.meta.bosses;                          // four faces once: one fight now, and what was earned stays on record
+      if (wb) eq([meta.bosses.wins, meta.bosses.max, Math.max(meta.bosses.max, meta.bosses.hi || 0)], [wb.wins, 1, Math.max(wb.max, wb.hi || 0)], file + ': wins over the old faces and the faces earned survive');
       eq(meta.forge, F.defaults(), file + ': gets an empty forge');
-      ok(!('stake' in run) && !out.redrawn && !out.restart, file + ': the stake is dropped and the run goes on');
-      eq([run.stage, run.duelN, run.phase, run.pHp, run.pending, run.duel, run.offer, run.boss], [was.run.stage, was.run.duelN, was.run.phase, was.run.pHp, was.run.pending, was.run.duel, was.run.offer, was.run.boss], file + ': resumes where it was');
+      const other = was.run.boss !== undefined && RUN.bossIndex(was.run.boss) < 0;
+      ok(!('stake' in run) && out.redrawn === other && !out.restart, file + ': the stake is dropped and the run goes on');
+      eq([run.stage, run.duelN, run.phase, run.pHp, run.pending, run.duel, run.offer, run.boss], [was.run.stage, was.run.duelN, was.run.phase, was.run.pHp, was.run.pending, was.run.duel, was.run.offer, other ? 'unmasked' : was.run.boss], file + ': resumes where it was');
       eq([run.scars, run.carry], [[], null], file + ': starts without scars');
       const S = playOut(run, meta, 77, { easy: true });
       ok(S.run.stage === 'won' || S.run.stage === 'dead', file + ': plays to its end (' + S.run.stage + ')');

@@ -11,7 +11,7 @@
 // Steps: in-sync (a fresh build of src equals index.html once line endings are normalised), check (tools/check.js
 // on that build), check-docs-names (tools/check.js --docs: the name lint over every tracked .md), the suites as
 // concurrent child processes (FLOW_* and RIVAL_* variables removed from their environment), the corrupt section
-// of test_flow in full mode at seeds 1-3, check_docs when the tree has it, the sim digest (4 cells, one per face, compared exactly
+// of test_flow in full mode at seeds 1-3, check_docs when the tree has it, the sim digest (one cell per boss, compared exactly
 // with tools/baseline.json), the seal trace (compared with baseline.json), degeneracy bounds on the digest, then
 // test_combat and test_brain one at a time (both have wall-clock assertions).
 //
@@ -41,7 +41,7 @@ const REPO = path.resolve(__dirname, '..');
 const T0 = Date.now();
 
 // ------------------------------------------------------------------ constants
-const FACES = ['unmasked', 'three_faced', 'hours', 'reflection'];
+const FACES = ['unmasked'];                            // R.Run.BOSSES: one fight, whose form is drawn from the run
 const DIGEST_ARGS = ['--json', '--seed', '1', '--seeds', '2', '--runs', '60', '--no-combos', '--unlocks', 'all'];
 function cellArgs(face) { return DIGEST_ARGS.concat(['--set', 'boss=' + face, '--jobs', '2']); }
 function cellKey(face) { return face; }
@@ -54,7 +54,7 @@ const RUN_COLS = ['runs', 'wins', 'chains', 'duels', 'turns', 'reach', 'big7', '
 const SEG_COLS = ['n', 'w', 'deaths', 'turns', 'hpIn', 'hpOut', 'tells', 'honest', 'trap', 'counter', 'mirror', 'rWin', 'pWin', 'clash', 'big7',
   'ruptDuels', 'lockDuels', 'mv.S.ex', 'mv.S.pWin', 'mv.S.rWin', 'mv.G.ex', 'mv.G.pWin', 'mv.G.rWin', 'mv.F.ex', 'mv.F.pWin', 'mv.F.rWin'];
 const BOTS_REQUIRED = ['guard', 'truster', 'mixer'];
-const DIGEST_FAIL_TEXT = 'pure-module behaviour changed: confirm intended, regenerate the baseline in this commit, run the per-face protocol';
+const DIGEST_FAIL_TEXT = 'pure-module behaviour changed: confirm intended, regenerate the baseline in this commit, rerun tools/sim_tables.js';
 
 // ------------------------------------------------------------------ arguments
 const opt = { worktree: false, keep: false, writeBaseline: false, full: false, parallel: Math.max(2, os.cpus().length - 2), only: null, onlyRaw: null };
@@ -65,7 +65,7 @@ const GROUPS = {
   'in-sync': ['in-sync'], check: ['check', 'check-docs-names'], corrupt: ['corrupt-1', 'corrupt-2', 'corrupt-3'], sealtrace: ['sealtrace'], test_brain: ['test_brain'],
   digest: CELL_STEPS.concat(['bounds']),
   bounds: CELL_STEPS.concat(['bounds']),                  // the bounds are computed from the digest cells
-  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_forge', 'test_trials', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
+  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_altar', 'test_forge', 'test_trials', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
   'test_flow-full': ['test_flow-full']                    // runs only together with --full
 };
 const STEP_NAMES = new Set();
@@ -344,6 +344,7 @@ const SUITES = [
   { step: 'playtest', script: 'tools/playtest/play.js', args: ['selftest', '--quick', '--seed', '1', '--profiles', path.join(TMP, 'playtest-profiles')], est: 20 },
   { step: 'sealtrace', script: 'tools/test_flow.js', args: ['--quick'], env: { FLOW_SECTIONS: 'sealtrace' }, est: 15, seal: true },
   { step: 'test_rules', script: 'tools/test_rules.js', args: [], est: 10 },
+  { step: 'test_altar', script: 'tools/test_altar.js', args: [], est: 25 },
   { step: 'test_forge', script: 'tools/test_forge.js', args: [], est: 3 },
   { step: 'test_trials', script: 'tools/test_trials.js', args: [], est: 6 },
   { step: 'lint_pure', script: 'tools/lint_pure.js', args: [], est: 6 },
@@ -827,7 +828,7 @@ function scanLines(step, stdout, found, malformed) {
     console.log('\n' + b.title + ':');
     for (const l of b.lines) console.log('  ' + l);
   }
-  // The last 20 lines of each failed step's log; identical failures (all 4 digest cells, say) print once.
+  // The last 20 lines of each failed step's log; identical failures (two flow steps, say) print once.
   const shownTails = new Set(), sameAs = [];
   for (const r of rows) {
     if (r.result !== 'FAIL' || !r.log) continue;

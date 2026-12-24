@@ -119,7 +119,7 @@ const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big 
   'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
 const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
 if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
-const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon']);
+const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
 const PRELUDE = inline('prelude', `
@@ -164,7 +164,7 @@ const FAKE_ART = inline('fake-art', `
 `);
 const FAKE_AUDIO = inline('audio-spy', `
 (function (R) {
-  var H = globalThis.__H, A = R.Audio, names = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat'];
+  var H = globalThis.__H, A = R.Audio, names = ['init', 'setMuted', 'suspend', 'resume', 'sfx', 'music', 'heartbeat', 'intensity', 'breath', 'resolve', 'tollCount', 'stake'].filter(function (n) { return typeof A[n] === 'function'; });
   names.forEach(function (n) { var f = A[n]; A[n] = function (a, b) { H.audio(n, a, b); return f(a, b); }; });
 })(globalThis.RIVAL);
 `);
@@ -611,7 +611,7 @@ function makeMonitor(store) {
     exp: null, runKey: undefined, turns: 0, duelN: 0, phase: 1, commit: null, inputOpen: false, pendingStr: null,
     offers: {}, behind: {}, bonfireHp: {}, after: null, phase2Hp: null, lastDuelHp: 0, sig: '', sigAt: 0, simSec: 0, runStartSec: 0,
     count: { runs: 0, deaths: 0, wins: 0, abandons: 0, turns: 0, bonfires: 0, fourCard: 0, phase2: 0, credits: 0, midTurnReloads: 0, midTurnVerified: 0,
-      betweenTurnVerified: 0, bonfireReloadVerified: 0, lethalReloads: 0, transformReloads: 0, relicRuns: 0, laterPhases: 0, faceRuns: 0, tutorialTurns: 0, calledShots: 0, activesUsed: 0, persistedEqual: 0 },
+      betweenTurnVerified: 0, bonfireReloadVerified: 0, lethalReloads: 0, transformReloads: 0, relicRuns: 0, laterPhases: 0, forms: {}, tutorialTurns: 0, calledShots: 0, activesUsed: 0, persistedEqual: 0 },
     trust: true                                                     // false while storage is failing (nothing survives a reload)
   };
   const J = JSON.stringify;
@@ -687,14 +687,14 @@ function makeMonitor(store) {
       return;
     }
     ok(run.duelN >= mon.duelN && run.duelN <= 7, () => 'duelN regressed or overflowed: ' + mon.duelN + ' -> ' + run.duelN);
-    if (run.duelN > mon.duelN) { ok(run.duelN === mon.duelN + 1, 'duelN skipped'); if (run.duelN === 7 && run.boss && run.boss !== 'unmasked') mon.count.faceRuns++; mon.duelN = run.duelN; mon.phase = 1; mon.phase2Hp = null; }
+    if (run.duelN > mon.duelN) { ok(run.duelN === mon.duelN + 1, 'duelN skipped'); if (run.duelN === 7 && run.form7) mon.count.forms[run.form7.join('')] = 1; mon.duelN = run.duelN; mon.phase = 1; mon.phase2Hp = null; }
     ok(!(run.phase < mon.phase && run.duelN === 7), () => 'phase regressed ' + mon.phase + ' -> ' + run.phase + ' @' + E.sceneName + ' (duel turn ' + (d && d.turn) + ', over ' + (d && d.over) + ', duel phase ' + (d && d.phase) + ', stats.turns ' + st.turns + ', last reload: ' + mon.lastReload + ', ' + (mon.simSec - mon.lastReloadAt).toFixed(1) + ' s ago)');
     if (run.duelN === 7 && run.phase > mon.phase) {                // a phase change just happened
       ok(run.phase === mon.phase + 1 && run.phase <= R.Run.phaseCount(run), () => 'phase jumped ' + mon.phase + ' -> ' + run.phase + ' (' + run.boss + ' has ' + R.Run.phaseCount(run) + ')');
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = row.heal !== null ? row.heal : R.Run.PHASE2_HEAL;
+        const row = R.Run.cfg(run, d), heal = R.Altar.TUNE.BREATH + ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0);
         mon.phase2Hp = d.p.hp;
         ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
@@ -974,7 +974,7 @@ function soak() {
   ok(c.bonfireReloadVerified > 0, 'no bonfire reload was verified');
   ok(c.lethalReloads > 0 && c.transformReloads > 0, 'no reload after a lethal blow / during the transformation');
   console.log('soak: ' + total.runs + ' runs (' + c.wins + ' wins, ' + c.deaths + ' deaths incl. ' + c.abandons + ' abandoned), ' + c.turns + ' turns, ' + c.bonfires + ' bonfires (' + c.fourCard +
-    ' with 4 cards), ' + c.phase2 + ' phase-2, ' + c.relicRuns + ' relic runs, ' + c.faceRuns + ' runs against a later face (' + c.laterPhases + ' third or fourth phases), ' + c.calledShots + ' called shots, ' + c.tutorialTurns + ' tutorial turns');
+    ' with 4 cards), ' + c.phase2 + ' phase-2, ' + c.relicRuns + ' relic runs, ' + Object.keys(c.forms).length + ' forms of the seventh fight (' + c.laterPhases + ' turns of third or fourth phases), ' + c.calledShots + ' called shots, ' + c.tutorialTurns + ' tutorial turns');
   console.log('      ' + total.frames + ' frames, ' + total.reloads + ' reloads: ' + Object.keys(total.kinds).sort().map(k => k + ' ' + total.kinds[k]).join(', '));
   console.log('      verified: mid-turn commit unchanged ' + c.midTurnVerified + '/' + c.midTurnReloads + ' reloads (the rest never resolved that turn before the next reload), between-turn state ' +
     c.betweenTurnVerified + ', bonfire offers ' + c.bonfireReloadVerified + ', stored==live at input ' + c.persistedEqual);
@@ -1097,7 +1097,7 @@ function corruptTests() {
     ['v', o => { delete o.v; }],
     // Every persisted field added since the first release gets a strip (each new field gets one),
     // then saves from a newer build: rules this build does not know (the run is parked and survives every save), a
-    // face it does not know (decided again), candle progress and earned faces of older builds (kept as stored), and garbage in each new field.
+    // face it does not know (the one fight there is), candle progress and earned faces of older builds (kept as stored), and garbage in each new field.
     ['meta.bosses', o => { if (o.meta) delete o.meta.bosses; }],
     ['run.boss', o => { if (o.run) delete o.run.boss; }],
     ['run.phase', o => { if (o.run) delete o.run.phase; }],
@@ -1542,13 +1542,13 @@ function veteranSave() {                                            // every unl
 // Deterministic driver: one page plays cfg.runs runs to the end. Nothing in it reads time or cosmetic output, and
 // a run's seed never depends on presentation time (the clock is pinned on the title and relic screens, Math.random
 // is the constant 0.5 outside a run), so the gameplay is a function of cfg alone.
-//   cfg = { clock0, runs, veteran?, face?, pre?:[boon ids], relic?, coin?, noise?, dt?, skips?, view?, qHash? }
-//   face / pre / relic are test-only injection through R.Run.create (the face fixed, boons granted at the start).
+//   cfg = { clock0, runs, veteran?, form?, memory7?, pre?:[boon ids], relic?, coin?, noise?, dt?, skips?, view?, qHash? }
+//   form / memory7 / pre / relic are test-only injection through R.Run.create (the seventh fight's four movements, boons granted at the start).
 // At each input window the bot plays the tutorial's only move, else the move that beats the sealed one on three
 // turns of four and the one it beats on the fourth (falling back to the first legal move); with cfg.coin it throws
 // the Coin of Fools on turn 2 when all three moves are open. hk.onInput(x) sees the window first; hk.stop() ends.
 // Returns { log, frames, page, store, ended }: log = one entry per turn
-//   { run, face, n, ph, t, tut, commit: commitOf(pending), dCommit, dSeal, dWindow, pm, coin[, qHash] }
+//   { run, n, ph, act, t, tut, commit: commitOf(pending), dCommit, dSeal, dWindow, pm, coin[, qHash] }
 // (G.rng draws: dCommit from the last resolve to the frame run.pending appears, dSeal from then until the buttons
 // light, dWindow from then until the resolve) and one per bonfire { run, draft, pick, rival }.
 function drive(cfg, hk) {
@@ -1569,11 +1569,11 @@ function drive(cfg, hk) {
         const kc = K.card;
         K.card = function (g, x, y, w, h, info) { if (info && info.id) p.cardsDrawn.push({ id: info.id, x: x | 0, y: y | 0, w, h }); return kc.apply(this, arguments); };
       }
-      if (cfg.face || cfg.pre || cfg.relic) {
+      if (cfg.form || cfg.pre || cfg.relic) {
         const create = R.Run.create;
         R.Run.create = function (meta, o) {
           const oo = Object.assign({}, o);
-          if (cfg.face) oo.boss = cfg.face;
+          if (cfg.form) { oo.anyBoss = true; oo.form = cfg.form; if (cfg.memory7) oo.memory7 = cfg.memory7; }
           if (cfg.relic) oo.relicId = cfg.relic;
           const run = create.call(this, meta, oo);
           for (const id of cfg.pre || []) if (run.pBoons.indexOf(id) < 0) run.pBoons.push(id);
@@ -1636,7 +1636,7 @@ function drive(cfg, hk) {
       const kk = runIdx + ':' + d.n + ':' + d.phase + ':' + d.turn;
       if (sealKey !== kk) {                                          // the frame the seal appeared in
         sealKey = kk;
-        sealRec = { run: runIdx, face: run.boss, n: d.n, ph: d.phase, t: d.turn, tut: d.n === 1 && !G.meta.seenTutorial && d.turn <= 3, commit: commitOf(pend), dCommit: since() };
+        sealRec = { run: runIdx, n: d.n, ph: d.phase, act: d.altar ? d.altar.act : 0, t: d.turn, tut: d.n === 1 && !G.meta.seenTutorial && d.turn <= 3, commit: commitOf(pend), dCommit: since() };
         if (cfg.qHash) sealRec.qHash = page.lastQ && page.lastQ.key === d.n + '.' + d.phase + '.' + d.turn ? page.lastQ.hash : null;
       }
     }
@@ -1767,18 +1767,18 @@ function rngSitesTests() {
 // the audio calls must hash identically when only sealed.move is swapped (honest stays false), with ?debug off
 // and on. Resume path: the stored save is swapped and booted. Live path: brain.commit is wrapped and the first
 // lying commit is swapped as it is sealed. Controls: a glimpsed move and a different tell must change the frames.
-// Samples come from deterministic runs with test-only injection (face, boons, relic) so that every stance-showing
-// phase of every face, a mimic lie, a Called Shot turn and the Ledger / Tally / Liar's Coin stamp are covered.
+// Samples come from deterministic runs with test-only injection (form, boons, relic) so that every stance-showing
+// movement of the seventh fight, a mimic lie and the Ledger / Tally / Liar's Coin stamp are covered.
 function blindTests() {
   where = 'blind';
   const t = Date.now();
-  const WANT = ['duels 1-6', 'unmasked:1', 'unmasked:2', 'three_faced:1', 'three_faced:2', 'hours:1', 'hours:2', 'hours:3', 'hours:4',
-    'reflection:1', 'reflection:2', 'reflection:3', 'mimic', 'called', 'ledger', 'tally', 'coin stamp'];
+  // (no Called Shot: no fight turns it on any more; its rules are tested in tools/test_combat.js)
+  const WANT = ['duels 1-6', 'movement:1', 'movement:2', 'movement:3', 'movement:4', 'movement:5', 'movement:6', 'movement:7', 'mimic', 'ledger', 'tally', 'coin stamp'];
   const CFGS = [
-    { name: 'unmasked + Stolen Ledger', clock0: 1.86e12, veteran: true, face: 'unmasked', pre: ['stolen_ledger'] },
-    { name: 'three_faced + Liar\'s Tally', clock0: 1.861e12, veteran: true, face: 'three_faced', pre: ['liars_tally'] },
-    { name: 'hours + Liar\'s Coin', clock0: 1.862e12, veteran: true, face: 'hours', relic: 'relic_liars_coin' },
-    { name: 'reflection', clock0: 1.863e12, veteran: true, face: 'reflection' }
+    { name: 'Storm, Thief + Stolen Ledger', clock0: 1.86e12, veteran: true, form: [1, 2, 3, 4], pre: ['stolen_ledger'] },
+    { name: 'Toll, Wager + Liar\'s Tally', clock0: 1.861e12, veteran: true, form: [1, 5, 6, 4], pre: ['liars_tally'] },
+    { name: 'Late Mirror, Storm + Liar\'s Coin', clock0: 1.862e12, veteran: true, form: [1, 7, 2, 4], relic: 'relic_liars_coin' },
+    { name: 'the swapped bodies', clock0: 1.863e12, veteran: true, form: [1, 6, 7, 4], memory7: 'F' }
   ];
   const covered = new Set(), samples = [], liveStarts = {};
   for (const c of CFGS) {
@@ -1803,7 +1803,7 @@ function blindTests() {
         const other = lies.filter(m => m !== s.move)[0];
         o.run.pending.sealed.move = other;
         cats.forEach(q => covered.add(q));
-        samples.push({ raw, raw2: JSON.stringify(o), cats, label: x.run.boss + ' duel ' + d.n + '.' + d.phase + ' turn ' + d.turn + ' tell ' + s.tell + ' sealed ' + s.move + '/' + other });
+        samples.push({ raw, raw2: JSON.stringify(o), cats, label: 'duel ' + d.n + '.' + d.phase + ' turn ' + d.turn + ' tell ' + s.tell + ' sealed ' + s.move + '/' + other });
       }
     });
   }
@@ -1834,7 +1834,7 @@ function blindTests() {
   // Live path: turn()'s commit branch (a resumed turn takes the pending branch instead). For each category below,
   // a fight in that category is resumed one turn before a lying window (else at it) and the first lying commit of
   // that category is swapped as it is sealed.
-  const LIVE_WANT = ['duels 1-6'].concat(oracle.R.Run.BOSSES.map(b => 'final:' + b.id), ['mimic', 'called']);
+  const LIVE_WANT = ['duels 1-6'].concat(['final:movement', 'mimic']);
   const liveCov = new Set(), liveLabels = [];
   for (const want of LIVE_WANT) {
     if (liveCov.has(want)) continue;
@@ -1868,7 +1868,7 @@ function blindTests() {
 }
 // Blind-test categories of a lying window or commit (the same names as WANT), and the keys the live path covers.
 function blindCats(R, run, d, called) {
-  const inf = R.Combat.info(d), cats = [d.n === 7 ? run.boss + ':' + d.phase : 'duels 1-6'];
+  const inf = R.Combat.info(d), cats = [d.n === 7 ? 'movement:' + d.altar.act : 'duels 1-6'];
   if (d.mimic) cats.push('mimic');
   if (called) cats.push('called');
   if (inf.ledger) cats.push('ledger'); else if (inf.tally) cats.push('tally');
@@ -2004,20 +2004,20 @@ function pauseTapTests() {
 // The real duel scene and tools/sim.js fight() must hand brain.commit the same input for the same history. The
 // scene's inputs are recorded (sim.commitInput on the scene's q, before the commit draws), with the run seeds,
 // clocks, relics, moves (or 'coin'), drafts and finish times; runChain replays them as a script and logs its own. No
-// reloads (boot reseeds G.rng). One page lets the fights decide the face, then one page per fixed face; each must
+// reloads (boot reseeds G.rng). One page lets the run build its own seventh fight, then one page per fixed form; each must
 // finish at least one run in the last phase. The Coin of Fools is granted and thrown on the first page.
 function parityTests() {
   where = 'parity';
   let sim = null;
   try { sim = require(path.join(__dirname, 'sim.js')); } catch (e) { fail('parity: tools/sim.js cannot be required: ' + (e && e.message)); return; }
   if (!sim || typeof sim.runChain !== 'function' || typeof sim.commitInput !== 'function') { fail('parity: tools/sim.js does not export runChain and commitInput'); return; }
-  const t = Date.now(), faces = oracle.R.Run.BOSSES.map(b => b.id), MAXR = 12, lines = [];
-  for (const face of [null].concat(faces)) {
-    const nat = face === null;
-    where = 'parity:' + (face || 'decided');
+  const t = Date.now(), FORMS = [[1, 2, 3, 4], [1, 5, 6, 4], [1, 7, 2, 4], [1, 6, 7, 4]], MAXR = 12, lines = [];
+  for (const form of [null].concat(FORMS)) {                       // null: the form the run builds for itself
+    const nat = form === null, label = nat ? 'its own form' : 'form ' + form.join('');
+    where = 'parity:' + label;
     const rec = { commits: [], runs: [], firstMeta: null, coins: 0 }, covered = {};
     let cur = null, coinNext = false;
-    const cfg = { clock0: 1.88e12 + (1 + faces.indexOf(face)) * 1e10, veteran: true, face: face || undefined, runs: MAXR, skips: true, coin: nat, pre: nat ? ['coin_of_fools'] : null };
+    const cfg = { clock0: 1.88e12 + (1 + FORMS.indexOf(form)) * 1e10, veteran: true, form: form || undefined, runs: MAXR, skips: true, coin: nat, pre: nat ? ['coin_of_fools'] : null };
     drive(cfg, {
       beforeBoot(p) {
         const R = p.R;
@@ -2031,7 +2031,7 @@ function parityTests() {
         R.Run.create = function (m, o) {
           if (rec.firstMeta === null) rec.firstMeta = JSON.stringify(m);
           const run = rc.apply(this, arguments);
-          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], drafts: [], finishNow: null, boss: run.boss, commitStart: rec.commits.length, commitEnd: -1, bell: 0, end: null };
+          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], drafts: [], finishers: [], finishNow: null, commitStart: rec.commits.length, commitEnd: -1, bell: 0, end: null };
           rec.runs.push(cur);
           return run;
         };
@@ -2050,19 +2050,22 @@ function parityTests() {
         const rf = R.Run.finish;
         R.Run.finish = function (run, m, now) {
           if (cur && cur.finishNow === null) {
-            cur.boss = run.boss; cur.finishNow = now; cur.commitEnd = rec.commits.length;
+            const f7 = run.fin7 || {};                               // how each act was ended, and the ending
+            [1, 2, 3].forEach(k => { if (f7[k]) cur.finishers.push(f7[k]); });
+            if (run.stage === 'won') cur.finishers.push(R.Altar.choose(run.duel && run.duel.altar && run.duel.altar.fin, null));
+            cur.finishNow = now; cur.commitEnd = rec.commits.length;
             cur.end = { n: run.duelN, phase: run.phase, last: R.Run.phaseCount(run), stage: run.stage };
-            if (run.duelN === 7 && run.phase === cur.end.last) covered[run.boss] = true;
+            if (run.duelN === 7 && run.phase === cur.end.last) covered.last = true;
           }
           return rf.apply(this, arguments);
         };
       },
-      stop: () => (nat ? Object.keys(covered).length > 0 : covered[face]) && rec.runs.length && rec.runs[rec.runs.length - 1].finishNow !== null
+      stop: () => covered.last && rec.runs.length && rec.runs[rec.runs.length - 1].finishNow !== null
     });
     const fin = rec.runs.filter(r => r.finishNow !== null);
     if (!ok(fin.length > 0 && rec.firstMeta, 'parity: the scene finished no run')) continue;
     fin.forEach(r => ok(r.moves.length - r.bell === r.commitEnd - r.commitStart, () => 'parity: run with seed ' + r.seed + ' resolved ' + r.moves.length + ' exchanges for ' + (r.commitEnd - r.commitStart) + ' commits'));
-    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: face || undefined, relicId: r.relicId, moves: r.moves, drafts: r.drafts })) };
+    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: form ? 'unmasked' : undefined, form: form || undefined, relicId: r.relicId, moves: r.moves, drafts: r.drafts, finishers: r.finishers })) };
     // The sim's own brain is watched too (host realm, restored right after): if the replay throws because it went
     // another way, the commits it made up to there still locate the first difference.
     const HR = globalThis.RIVAL, realCreate = HR && HR.Brain && HR.Brain.create, seen = [];
@@ -2087,9 +2090,8 @@ function parityTests() {
       }
       fail('parity: commit input ' + first + ' (duel ' + a.duel + ' phase ' + a.phase + ' turn ' + a.turn + ') differs in ' + keys.join(', '));
     } else ok(first < 0, () => 'parity: commit input ' + first + ' exists on one side only');
-    ok(nat ? Object.keys(covered).length > 0 : !!covered[face], () => 'parity coverage: ' + (face || 'a decided face') + ' never finished a run in its last phase (' + fin.length + ' runs)');
-    const fc = {}; fin.forEach(r => { fc[r.boss] = (fc[r.boss] || 0) + 1; });
-    lines.push((face || 'decided') + ': ' + fin.length + ' runs (' + faces.map(f => f + ' ' + (fc[f] || 0)).join(', ') + '), ' + (first < 0 && sc.length === sm.length ? sc.length + '/' + sm.length + ' identical' : 'MISMATCH at ' + first) +
+    ok(!!covered.last, () => 'parity coverage: ' + label + ' never finished a run in its last phase (' + fin.length + ' runs)');
+    lines.push(label + ': ' + fin.length + ' runs, ' + (first < 0 && sc.length === sm.length ? sc.length + '/' + sm.length + ' identical' : 'MISMATCH at ' + first) +
       ', ' + rec.coins + ' coin throws');
   }
   where = 'parity';
@@ -2143,9 +2145,9 @@ function sealTraceTests() {
   where = 'sealtrace';
   const t = Date.now(), O = oracle.R.Run;
   const CFGS = [{ name: 'T1 fresh', clock0: 1.8e12 }];
-  O.BOSSES.forEach((b, i) => {
-    const coin = i % 2 === 1;                                        // the coin on half of them
-    CFGS.push({ name: b.id + (coin ? ' coin' : ''), clock0: 1.81e12 + i * 2e10, veteran: true, face: b.id, pre: coin ? ['coin_of_fools'] : null, coin });
+  [[1, 2, 3, 4], [1, 5, 6, 4], [1, 7, 2, 4], [1, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them
+    const coin = i % 2 === 1;
+    CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: 1.81e12 + i * 2e10, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
   });
   const all = [];
   for (const c of CFGS) {
@@ -2160,15 +2162,14 @@ function sealTraceTests() {
       ok(x.dSeal === 0, () => 'G.rng drew ' + x.dSeal + ' time(s) between the seal and the buttons lighting (' + at + ')');
       ok(x.dWindow === (x.coin ? 1 : 0), () => 'G.rng drew ' + x.dWindow + ' time(s) in the player\'s window (' + at + (x.coin ? ', Coin of Fools' : '') + ')');
       ok(x.tut ? x.dCommit === 0 : x.dCommit >= 1, () => 'commit drew ' + x.dCommit + ' time(s) (' + at + (x.tut ? ', tutorial: forced' : '') + ')');
-      ok(!!x.qHash, () => 'no brain.commit call observed for ' + at);
+      ok(!!x.qHash || !!(JSON.parse(x.commit).sealed || {}).flurry, () => 'no brain.commit call observed for ' + at);
     }
-    const face = c.face || (turns.length ? turns[turns.length - 1].face : null), last = face ? O.BOSSES.find(q => q.id === face).phases.length : 0;
-    ok(turns.some(x => x.n === 7 && x.ph === last), () => 'seal trace ' + c.name + ' never reached the last phase (' + last + ') of ' + face);
+    const last = O.phaseCount();
+    ok(turns.some(x => x.n === 7 && x.ph === last), () => 'seal trace ' + c.name + ' never reached the last phase (' + last + ')');
     if (!c.veteran) ok(turns.filter(x => x.tut).length >= 1, 'seal trace ' + c.name + ': no forced tutorial turn');
     if (c.coin) ok(turns.some(x => x.coin), 'seal trace ' + c.name + ': the Coin of Fools was never thrown');
-    if (face === 'three_faced') ok(turns.some((x, i) => x.n === 7 && x.ph === 3 && cm[i].sealed.tell === cm[i].sealed.move && cm[i].sealed.honest), 'seal trace ' + c.name + ': no turn of the Blank (no stance)');
-    if (face === 'reflection') ok(cm.some(x => x.sealed.mode === 'mimic'), 'seal trace ' + c.name + ': no mimic commit');
-    if (face === 'unmasked') ok(cm.some(x => x.called), 'seal trace ' + c.name + ': no Called Shot');
+    if (c.form) ok(c.form.every(id => turns.some(x => x.act === id)), () => 'seal trace ' + c.name + ': a movement was not fought');
+    if (c.memory7 === 'F') ok(cm.some(x => x.sealed.mode === 'mimic'), 'seal trace ' + c.name + ': no mimic commit');
     const hist = {};
     turns.forEach(x => { const h = x.dCommit + '/' + x.dWindow; hist[h] = (hist[h] || 0) + 1; });
     const fights = new Set(turns.map(x => x.n + (x.n === 7 ? '.' + x.ph : '')));
@@ -2193,8 +2194,8 @@ function sealTraceTests() {
 // phase and turn, keep a pending commit exactly (commitOf), apply a turn start once (the oracle) and never again once
 // saved as done, then play the turn out; a bonfire reopens with the same cards, HP and brain; a save between phases
 // becomes exactly one transform. The same saves, edited, drive the P1.1 repairs: the V1 rebuild of an old-shape
-// duel-7 save, a run from newer rules (parked, then restored), a face this build does not know (decided again), a phase
-// past the face's count, a stripped run.phase, and candle progress with a stake (kept, dropped from the run); plus an empty store and memory-only storage.
+// duel-7 save, a run from newer rules (parked, then restored), a face this build does not know (the one fight there is), a phase
+// past the count, a stripped run.phase, and candle progress with a stake (kept, dropped from the run); plus an empty store and memory-only storage.
 const GEN_KEY = 'rival.save.v1.gen';
 const FIX_DIR = path.join(ROOT, 'tools', 'fixtures');
 function loadFixtures() {
@@ -2208,6 +2209,16 @@ function lostIn(a, b, at) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return at;
   for (const k of Object.keys(a)) { const d = lostIn(a[k], b[k], at + '.' + k); if (d) return d; }
   return null;
+}
+// The same for a stored meta. The four faces of older builds are one fight now: bosses.max is clamped to it and
+// bosses.last may name a face that is gone, but the number of faces earned stays on record in bosses.hi.
+function lostMeta(was, now) {
+  const a = JSON.parse(JSON.stringify(was)), b = a.bosses, nb = now && now.bosses;
+  if (b && typeof b === 'object') {
+    if (!nb || Math.max(nb.max || 0, nb.hi || 0) < Math.max(b.max || 0, b.hi || 0)) return 'meta.bosses (faces earned)';
+    delete b.max; delete b.last;
+  }
+  return lostIn(a, now, 'meta');
 }
 function bootSave(entries, opt) {
   const store = makeStore();
@@ -2252,13 +2263,13 @@ function fixtureResume(file, fx, tally) {
   const { store, page } = bootSave(fx.store);
   if (!page.alive) return;
   const G = page.G, R = page.R;
-  const lost = lostIn(snap.meta, G.meta, 'meta');
+  const lost = lostMeta(snap.meta, G.meta);
   ok(!lost, () => 'a stored meta value changed at boot: ' + lost);
   if (!ok(!!G.run && !!G.run.duel, 'the run or its duel was dropped at boot')) return;
   ok(G.run.stage === sr.stage && G.run.duelN === sr.duelN && G.run.phase === sr.phase && G.run.duel.turn === sd.turn,
     () => 'resumed at ' + [G.run.stage, G.run.duelN, G.run.phase, G.run.duel.turn] + ', the save was at ' + [sr.stage, sr.duelN, sr.phase, sd.turn]);
   if (sr.boss === undefined) ok(G.run.boss === undefined && R.Run.bossOf(G.run).id === 'unmasked', 'a run from before the faces must resume as The Unmasked');
-  else ok(G.run.boss === sr.boss, 'the face changed at boot: ' + sr.boss + ' -> ' + G.run.boss);
+  else ok(G.run.boss === 'unmasked', 'whatever face the run was to meet, it meets the one there is: ' + sr.boss + ' -> ' + G.run.boss);
   ok(!('stake' in G.run), 'the stored stake must be dropped at boot');
   if (!ok(continueToInput(page), 'no input window after CONTINUE')) return;
   const d = G.run.duel, pend = G.run.pending, sp = sr.pending;
@@ -2296,7 +2307,7 @@ function bonfireResume(file, fx, tally) {
   const { store, page } = bootSave(fx.store);
   if (!page.alive || !off) return;
   const G = page.G, R = page.R;
-  const lost = lostIn(snap.meta, G.meta, 'meta');
+  const lost = lostMeta(snap.meta, G.meta);
   ok(!lost, () => 'a stored meta value changed at boot: ' + lost);
   if (!ok(!!G.run && G.run.stage === 'bonfire' && J(G.run.offer) === J(off) && G.run.pHp === sr.pHp, 'the bonfire, its offer or the HP changed at boot')) return;
   const mind = () => J(G.brain.serialize().c);                        // a second forget would shrink these
@@ -2334,7 +2345,7 @@ function transformResume(file, fx, tally) {
   const { store, page } = bootSave(fx.store);
   if (!page.alive) return;
   const G = page.G;
-  const lost = lostIn(snap.meta, G.meta, 'meta');
+  const lost = lostMeta(snap.meta, G.meta);
   ok(!lost, () => 'a stored meta value changed at boot: ' + lost);
   if (!ok(!!G.run && !!G.run.duel && G.run.duel.over === 'p' && G.run.phase === sr.phase && G.run.duel.phase === sd.phase, 'the save between phases changed at boot')) return;
   const o = oracle.json(raw), OR = oracle.R.Run;
@@ -2433,8 +2444,8 @@ function fixtureTests() {
     }
   }
 
-  // A face this build does not know: decided again from the scars in the final duel, which restarts duel 7 at phase 1;
-  // before it the face is open again, and the duel in progress and its commit are kept.
+  // A face this build does not know becomes the one fight there is; the duel in progress and its commit are kept,
+  // in the final duel as before it.
   for (const [name, final] of [['0cba25d-d7p3-seal.json', true], ['0cba25d-d2-seal.json', false]]) {
     where = 'fixtures:unknown face ' + name;
     const o = by(name);
@@ -2442,18 +2453,17 @@ function fixtureTests() {
     o.run.boss = 'face_of_a_later_build';
     const { page } = bootSave({ [KEY]: J(o) });
     if (!page.alive) continue;
-    const G = page.G, R = page.R, run = G.run;
+    const G = page.G, run = G.run;
     if (!ok(!!run, 'an unknown face must not drop the run')) continue;
-    ok(final ? R.Run.bossIndex(run.boss) >= 0 && run.boss === R.Run.faceOf(run) : run.boss === null, () => 'the unknown face should be decided again from the scars, or be open before duel 7: ' + run.boss);
-    if (final) ok(run.phase === 1 && run.duel === null && run.pending === null, 'an unknown face in the final duel restarts duel 7 at phase 1');
-    else ok(run.duel && run.duel.turn === o.run.duel.turn && commitOf(run.pending) === commitOf(o.run.pending), 'an unknown face before duel 7 keeps the duel and its commit');
+    ok(run.boss === 'unmasked', () => 'the unknown face should be the one fight there is: ' + run.boss);
+    ok(run.phase === o.run.phase && run.duel && run.duel.turn === o.run.duel.turn && commitOf(run.pending) === commitOf(o.run.pending), 'an unknown face keeps the duel and its commit' + (final ? ' (final duel)' : ''));
     if (ok(continueToInput(page), 'no input window after the repair')) {
       const d = G.run.duel;
-      ok(final ? d.n === 7 && d.phase === 1 && d.turn === 1 : d.n === o.run.duel.n && d.turn === o.run.duel.turn, () => 'resumed at duel ' + [d.n, d.phase, d.turn]);
+      ok(d.n === o.run.duel.n && d.phase === o.run.duel.phase && d.turn === o.run.duel.turn, () => 'resumed at duel ' + [d.n, d.phase, d.turn]);
     }
   }
 
-  // A phase past the face's count restarts duel 7 at phase 1; a stripped run.phase comes back from the duel's own.
+  // A phase past the count restarts duel 7 at phase 1; a stripped run.phase comes back from the duel's own.
   {
     where = 'fixtures:phase';
     const o = by('0cba25d-d7p3-seal.json');
@@ -2479,10 +2489,10 @@ function fixtureTests() {
       o.meta.vigil.max = 9; o.meta.vigil.hi = 9; o.meta.vigil.wins = [1, 0, 0, 0, 0, 0, 0, 0, 2, 1];
       const { store, page } = bootSave({ [KEY]: J(o) });
       if (page.alive) {
-        ok(!lostIn(o.meta, page.G.meta, 'meta'), () => 'a stored meta value changed at boot: ' + lostIn(o.meta, page.G.meta, 'meta'));
+        ok(!lostMeta(o.meta, page.G.meta), () => 'a stored meta value changed at boot: ' + lostMeta(o.meta, page.G.meta));
         page.G.save();
         const mt = store.parsed().meta;
-        ok(mt.bosses.max === 2 && mt.bosses.hi === 6 && J(mt.vigil) === J(o.meta.vigil), 'the old progress must survive a save');
+        ok(mt.bosses.max === 1 && mt.bosses.hi === 6 && J(mt.vigil) === J(o.meta.vigil), 'the old progress must survive a save');
         const again = bootSave({ [KEY]: store.raw() });
         if (again.page.alive) ok(J(again.page.G.meta) === J(mt), 'the repair of an old meta must be idempotent');
       }

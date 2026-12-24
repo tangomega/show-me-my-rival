@@ -176,7 +176,7 @@ const ROOT_MD = FILES.filter(function (f) { return /\.md$/.test(f) && f.indexOf(
 const ALL_MD = FILES.filter(function (f) { return /\.md$/.test(f); }).sort();
 let R = null;
 try {
-  for (const f of ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/forge.js', 'game/run.js']) {
+  for (const f of ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js']) {
     require(path.join(ROOT, 'src', f));
   }
   R = globalThis.RIVAL;
@@ -390,12 +390,9 @@ guard('F8', function () {
   for (const k of Object.keys(want)) if (!seen[k]) bad.push(k + ' row missing from section 2');
   const s8 = /## 8c\.([\s\S]*?)\n## \d/.exec(BA);
   if (!s8) bad.push('anchor not found: "## 8c."');
-  for (const b of run.BOSSES) {
-    const hp = b.phases.map(function (p, i) { return typeof p.hp === 'number' ? p.hp : (i === 0 ? run.DUELS[7].rivalHp : run.DUELS.phase2.rivalHp); }).join(' / ');
-    if (s8 && s8[1].indexOf('| ' + b.name + ' (' + hp) < 0) bad.push(b.id + ' health ' + hp + ' not in 8c');
-  }
+  for (const m of run.MOVEMENTS) if (m && s8 && s8[1].indexOf('| ' + m.name + ' (' + m.hp + ')') < 0) bad.push('movement ' + m.act + ' "' + m.name + ' (' + m.hp + ')" not in 8c');
   if (bad.length) WARN('F8', 'BALANCE.md: ' + bad.join('; '));
-  else OK('F8', 'BALANCE.md section 2 and 8c match R.Run and R.Run.BOSSES');
+  else OK('F8', 'BALANCE.md section 2 and 8c match R.Run and R.Run.MOVEMENTS');
 });
 
 // ------------------------------------------------------------------ F9 baseline digest (warn)

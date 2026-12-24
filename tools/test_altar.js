@@ -109,17 +109,17 @@ section('2. seal(): whole, legal, lawful, and never touched again');
   LAWS.forEach(law => {
     const brain = R.Brain.create(null), pick = R.RNG.create(3);
     const n = QUICK ? 150 : 500, spot = [0, 0, 0], first = { S: 0, G: 0, F: 0 };
-    let cut = 0, done = 0, singles = 0;
+    let opened = 0, done = 0, singles = 0;
     for (let s = 0; s < n; s++) {
       const act = s % 2 ? 4 : 2, d = duelOf({ act: act, altar: { law: law }, floor: act === 4 ? 1 : 0 });
       d.altar.max = { p: 99, r: 99 }; d.altar.rest = 0;
       ok(A.stringDue(d), 'a string is due');
-      let t = sealTurn(d, brain, rng), str = rt(d.altar.str), alive = true;
+      let t = sealTurn(d, brain, rng), str = rt(d.altar.str), owed = false;
       const mv = str.beats.map(b => b.move), tl = str.beats.map((b, i) => A.SHOWN[law][i] ? b.tell : null);
       ok(LAW[law](mv, tl), law + ': the seal breaks its law: ' + mv + ' / ' + tl);
       first[mv[0]]++;
       if (law === 'one_lie' || law === 'one_truth') spot[mv.findIndex((m, i) => (m === tl[i]) === (law === 'one_truth'))]++;
-      for (let i = 0; i < 3 && alive; i++) {
+      for (let i = 0; i < 3; i++) {
         if (i) { t = sealTurn(d, brain, rng); if (!t) break; }
         ok(!A.stringDue(d), 'no second string inside one');
         eq(d.altar.str.beats, str.beats, 'the string changed after it was sealed');
@@ -127,13 +127,16 @@ section('2. seal(): whole, legal, lawful, and never touched again');
         ok(t.lr.indexOf(t.sealed.move) >= 0, 'a sealed blow is always legal for him');
         ok(Math.abs(t.sealed.pred.S + t.sealed.pred.G + t.sealed.pred.F - 1) < 1e-9 && M.every(m => t.lp.indexOf(m) >= 0 || t.sealed.pred[m] === 0), 'its prediction is over the legal moves');
         eq(A.mind(d, t.sealed), act === 4 ? t.sealed.pred : null, 'mind() is the prediction it sealed with, in act IV only');
-        const rm = t.sealed.move, res = play(d, brain, t, pick.pick(t.lp));
+        const rm = t.sealed.move, pm = pick.pick(t.lp), res = play(d, brain, t, pm);
         ok(res.rm === rm && !ev(res, 'note').length, 'the blow was replaced at resolve');
         ok(res.beat === i && res.heavy === (i === 2), 'result beat / heavy');
-        const broke = d.r.status.guardBroken > 0;
-        if (broke) { cut++; alive = false; ok(ev(res, 'string_cut').length === 1 && d.altar.str === null && d.altar.rest === T.REST[law], 'a broken guard cuts the string'); }
-        else if (i === 2) { done++; ok(ev(res, 'string_end').length === 1 && d.altar.str === null && d.altar.rest === T.REST[law], 'the string ends after three'); }
-        else ok(d.altar.str.i === i + 1, 'next blow');
+        // a guard broken inside the string never costs him a sealed blow: it opens when the string is over
+        if (i === 2 && pm === 'F' && rm === 'G') ok(ev(res, 'string_open').length === 0, 'the last blow has nothing left to hold it shut');
+        owed = owed || ev(res, 'string_open').length > 0 || (i === 2 && res.guardBreak === 'r');
+        ok(ev(res, 'string_cut').length === 0, 'nothing cuts a string');
+        if (i === 2) { done++; if (owed) opened++; ok(ev(res, 'string_end').length === 1 && d.altar.str === null && d.altar.rest === T.REST[law], 'the string ends after three'); ok(owed === (d.r.status.guardBroken > 0), 'and the guard you broke is open now, not before'); }
+        else ok(d.r.status.guardBroken === 0 && d.altar.str !== null, 'his guard holds until the string is over');
+        if (i < 2) ok(d.altar.str.i === i + 1, 'next blow');
       }
       for (let k = T.REST[law]; k > 0; k--) {                                    // the singles between strings
         ok(!A.stringDue(d), 'resting');
@@ -147,7 +150,7 @@ section('2. seal(): whole, legal, lawful, and never touched again');
       spots[law].forEach((x, i) => ok(x > 0.12 && x < 0.65, law + ': blow ' + (i + 1) + ' carries it ' + (100 * x).toFixed(0) + '% of the time (predictable)'));
     }
     M.forEach(m => ok(first[m] / n > 0.08, law + ': the first blow is almost never ' + m));
-    console.log('  ' + law + ': ' + n + ' strings, ' + done + ' full, ' + cut + ' cut, ' + singles + ' singles' + (spots[law] ? ', spot ' + spots[law].map(x => x.toFixed(2)).join(' / ') : ''));
+    console.log('  ' + law + ': ' + n + ' strings, ' + done + ' full, ' + opened + ' that opened his guard at the end, ' + singles + ' singles' + (spots[law] ? ', spot ' + spots[law].map(x => x.toFixed(2)).join(' / ') : ''));
   });
   // the same dice give the same seal, whatever the player does later: the seal is a function of the past only
   const a = duelOf({ act: 2, altar: { law: 'one_lie' } }), b = rt(a);
@@ -286,15 +289,15 @@ section('5. payoff() runs all of it on copies');
 
 // ================================================================== 6. the run
 section('6. Finishers, laws and endings');
-function meta7(o) { const m = RUN.repairMeta({}); RUN.UNLOCKS.forEach(u => { m.unlocked[u.id] = true; }); m.bosses.max = 4; Object.assign(m.altar, o); return RUN.repairMeta(m); }
-function at7(meta, o) { const run = RUN.create(meta, Object.assign({ seed: 5, now: 1 }, o)); run.duelN = 7; run.pHp = 12; RUN.startDuel(run); return run; }
+function meta7(o) { const m = RUN.repairMeta({}); RUN.UNLOCKS.forEach(u => { m.unlocked[u.id] = true; }); Object.assign(m.altar, o); return RUN.repairMeta(m); }
+function at7(meta, o) { const run = RUN.create(meta, Object.assign({ seed: 5, now: 1, anyBoss: true, wheel: 'BBBBBB'.split(''), lead: 'F' }, o)); run.duelN = 7; run.pHp = 12; RUN.startDuel(run); return run; }
 function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel, m); RUN.endDuel(run, meta, 'p', null); if (run.stage === 'duel') RUN.nextPhase(run, { finish: m }); return f; }
 {
   const plain = at7(meta7(), {});
   winAct(plain, meta7(), 'G'); const hpG = plain.duel.p.hp, full = plain.duel.r.hp;
-  ok(hpG > 12, 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
-  const s = at7(meta7(), {}); winAct(s, meta7(), 'S'); ok(s.duel.p.hp === 12 && s.duel.r.hp === full - T.CUT_HP, 'S cuts his health, and nothing heals');
-  const f = at7(meta7(), {}); winAct(f, meta7(), 'F'); ok(f.duel.p.hp === 12 && f.duel.r.hp === full && f.duel.altar.poise.r === T.CUT_POISE, 'F starts him off balance');
+  eq(hpG, Math.min(26, 12 + T.BREATH + RUN.PHASE2_HEAL), 'G heals the most'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
+  const s = at7(meta7(), {}); winAct(s, meta7(), 'S'); ok(s.duel.p.hp === 12 + T.BREATH && s.duel.r.hp === full - T.CUT_HP, 'S cuts his health; only the breath heals');
+  const f = at7(meta7(), {}); winAct(f, meta7(), 'F'); ok(f.duel.p.hp === 12 + T.BREATH && f.duel.r.hp === full && f.duel.altar.poise.r === T.CUT_POISE, 'F starts him off balance');
   const h = at7(meta7(), {}); h.duel.p.hp = h.duel.p.maxHp; winAct(h, meta7(), 'G'); ok(h.duel.p.status.fortify === T.FORTIFY, 'G at full health: fortify');
   const none = at7(meta7(), {}); none.duel.over = 'p'; RUN.endDuel(none, meta7(), 'p', null); RUN.nextPhase(none); ok(none.fin7[1] === 'G' && none.duel.p.hp === hpG, 'no choice given counts as G');
   M.forEach(m => [1, 2, 3].forEach(act => {
@@ -304,7 +307,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     const run = at7(mt, {}); for (let k = 1; k < act; k++) winAct(run, mt, m === 'S' ? 'F' : 'S');
     const hp = run.duel.p.hp; ok(run.duel.altar.shut === m, 'the act knows it'); winAct(run, mt, m);
     ok(run.fin7[act] !== m && op[run.fin7[act]], 'a closed finisher is never applied: ' + m + ' -> ' + run.fin7[act]);
-    if (m === 'G') ok(run.duel.p.hp === hp, 'a closed G heals nothing');
+    if (m === 'G') ok(run.duel.p.hp === Math.min(run.duel.p.maxHp, hp + T.BREATH), 'a closed G heals no more than the breath');
   }));
   ok(M.every(m => A.finishers(meta7({ fin: { 1: 'S', 2: 'S', 3: 'S' } }), 4)[m]), 'the ending is always a free choice');
   [null, undefined, {}, { altar: null }, { altar: { fin: 'x' } }, { altar: { fin: { 1: 'Q' } } }].forEach(x => ok(M.filter(m => A.finishers(x, 1)[m]).length >= 2, 'finishers() on ' + J(x)));
@@ -312,10 +315,10 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
   // a whole fight, remembered
   ['S', 'G', 'F'].forEach(end => {
     const mt = meta7({ law: 1 }), run = at7(mt, {}); eq(run.law, 'one_lie', 'the first law');
-    ['S', 'G', 'F'].forEach((m, i) => { eq(run.duel.altar.act, i + 1, 'act'); winAct(run, mt, m); });
+    ['S', 'G', 'F'].forEach((m, i) => { eq(run.duel.altar.act, run.form7[i], 'act'); winAct(run, mt, m); });
     eq(run.duel.altar.act, 4, 'act IV'); winAct(run, mt, end); eq(run.stage, 'won', 'won');
     const fin = RUN.finish(run, mt, 9); RUN.finish(run, mt, 9);
-    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F' }, end: end, seen: 1, hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
+    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
     const nx = at7(mt, { seed: 77 }), D = RUN.cfg(nx, nx.duel);
     eq(nx.law, 'one_truth', 'never the same law twice running'); eq(nx.memory7, end, 'the ending is remembered'); eq(D.swap, end === 'F', 'swap'); eq(D.mimic, end === 'F', 'and it plays like the player'); eq(nx.duel.mimic, end === 'F', 'duel.mimic');
     const br = R.Brain.create(null), t = sealTurn(nx.duel, br, R.RNG.create(2), { honestyBase: 0.05 });
@@ -342,15 +345,17 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     eq(RUN.repairMeta(rt(m)).altar, a, 'repair is stable'); at7(m, {});
   });
   // stored runs: garbage fields, a duel from before the acts, an altar it cannot read
-  { const mt = meta7(), run = at7(mt, {}); ['law', 'memory7', 'swap', 'shut7', 'fin7'].forEach(k => { delete run[k]; }); const o = RUN.repairRun(run, mt); ok(!o.restart && run.law === 'one_lie' && run.swap === false, 'an old run gets a law');
+  { const mt = meta7(), run = at7(mt, { form: [1, 2, 3, 4] }); ['law', 'memory7', 'swap', 'shut7', 'fin7'].forEach(k => { delete run[k]; }); const o = RUN.repairRun(run, mt); ok(!o.restart && run.law === 'one_lie' && run.swap === false, 'an old run gets a law');
     winAct(run, mt, 'S'); eq(run.duel.altar.law, 'one_lie', 'and fights it'); }
-  { const mt = meta7(), run = at7(mt, {}); delete run.duel.altar; ok(!RUN.repairRun(run, mt).restart, 'a stored duel without an altar is kept'); const br = R.Brain.create(null), t = sealTurn(run.duel, br, R.RNG.create(3)); ok(t.sealed.beat === null && t.kn.law === null && A.mind(run.duel, t.sealed) === null, 'the API answers for it'); const r = play(run.duel, br, t, 'S'); ok(r.poiseP === undefined && r.beat === undefined, 'and it plays by the old rules');
+  { const mt = meta7(), run = at7(mt, { form: [1, 2, 3, 4] }); delete run.duel.altar; ok(!RUN.repairRun(run, mt).restart, 'a stored duel without an altar is kept'); const br = R.Brain.create(null), t = sealTurn(run.duel, br, R.RNG.create(3)); ok(t.sealed.beat === null && t.kn.law === null && A.mind(run.duel, t.sealed) === null, 'the API answers for it'); const r = play(run.duel, br, t, 'S'); ok(r.poiseP === undefined && r.beat === undefined, 'and it plays by the old rules');
     run.duel.over = 'p'; eq(A.finish(run.duel, 'S'), null, 'no finisher to store'); RUN.endDuel(run, mt, 'p', null); RUN.nextPhase(run, { finish: 'S' }); eq(run.duel.altar.act, 2, 'act II is a new one'); }
   { const mt = meta7(), run = at7(mt, {}); winAct(run, mt, 'G'); run.duel.altar.str = { law: 'one_lie', beats: [1, 2], i: 0 }; ok(RUN.repairRun(run, mt).restart && run.duel === null && run.phase === 1, 'an unreadable altar restarts the fight'); }
-  { const mt = meta7(), run = at7(mt, {}); winAct(run, mt, 'F'); run.pHp = 9; const d = RUN.startPhase(run, 2, { rebuild: true }); ok(run.fin7[1] === 'F' && d.altar.act === 2, 'a rebuilt act keeps the finisher on record'); }
+  { const mt = meta7(), run = at7(mt, { form: [1, 2, 3, 4] }); winAct(run, mt, 'F'); run.pHp = 9; const d = RUN.startPhase(run, 2, { rebuild: true }); ok(run.fin7[1] === 'F' && d.altar.act === 2, 'a rebuilt act keeps the finisher on record'); }
   // tables
-  RUN.BOSSES.forEach(b => { eq(b.phases.map(p => p.act), [1, 2, 3, 4], b.id + ': four acts'); eq(b.phases.map(p => p.change || null), [null, 'fall', 'cut', 'unmask'], b.id + ' changes'); eq(b.phases.slice(1), RUN.BOSSES[0].phases.slice(1), b.id + ' shares acts II to IV');
-    const run = at7(meta7(), { boss: b.id, anyBoss: true }); eq(RUN.cfg(run, run.duel).cards[0], 'balance', 'the first card'); });
+  eq(RUN.MOVEMENTS.map(m => m && m.act), [null, 1, 2, 3, 4, 5, 6, 7], 'seven movements, by id');
+  eq(RUN.MOVEMENTS.map(m => m && (m.change || null)), [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'], 'the change on arrival');
+  eq(RUN.MOVEMENTS.map(m => m && m.who), [null, 'rival', 'rival2', 'rival2', 'mirror', 'rival2', 'rival', 'rival2'], 'who he is');
+  eq(RUN.MOVEMENTS.map(m => m && m.music), [null].concat([1, 2, 3, 4, 5, 6, 7].map(i => 'altar' + i)), 'the music');
   for (let n = 1; n <= 6; n++) { const run = RUN.create(meta7(), { seed: 3, now: 1 }); run.duelN = n; const d = RUN.startDuel(run), D = RUN.cfg(run, d); ok(!('altar' in d) && D.act === 0 && !D.swap && D.law === null, 'duel ' + n + ' knows nothing of the altar'); }
 }
 
@@ -390,6 +395,215 @@ section('7. A string is worth reading: net damage per string (an adapting Rival,
     ok(rd > un + 0.8, law + ': a reader beats a guesser clearly');
     if (best) ok(rd > bv, law + ': no fixed policy beats a reader (' + best + ' ' + bv.toFixed(2) + ' vs ' + rd.toFixed(2) + ')');
   });
+}
+
+// ================================================================== 8. the wheel
+// The rules here are written a second time, from SEVENTH.md §4 and the numbers in TUNE, on plain boonless duels.
+section('8. The wheel of six blades');
+{
+  const rng = R.RNG.create(81); let n8 = 0; const BL = ['S', 'G', 'F', 'B'];
+  for (let n = 0; n < (QUICK ? 1500 : 6000); n++) {
+    const pal = rng.pick([['S'], ['G'], ['F'], ['S', 'G'], ['S', 'F', 'B'], BL]), w = { spokes: [0, 0, 0, 0, 0, 0].map(() => rng.pick(pal)), i: rng.int(6) };
+    const bleed = rng.chance(0.3), act = rng.pick([1, 5, 7]), tens = rng.int(4);
+    const mk = x => { const d = duelOf({ act: act, altar: { wheel: x } }); d.tension = tens; d.altar.max = { p: 99, r: 99 }; d.altar.poise = { p: 10, r: 10 }; if (act === 5) d.altar.toll = rng.int(1) ? 0 : 2; if (bleed) d.r.status.bleed = 1; return d; };
+    const d = mk(w), z = mk(null), v = A.wheel(d), topB = w.spokes[w.i], cnt = w.spokes.filter(b => b === topB).length;
+    ok(v.top === topB && v.i === w.i && J(v.spokes) === J(w.spokes), 'wheel(): what is drawn is what is stored');
+    eq(v.never, M.filter(m => w.spokes.indexOf(m) < 0), 'wheel().never'); eq(v.fresh, topB === 'B' ? [] : v.never, 'wheel().fresh: nothing is new under a bleed blade');
+    eq(v.edge, topB === 'B' ? 0 : T.EDGE[cnt], 'wheel().edge');
+    M.forEach(m => eq(v.next[m], (w.i + T.TURN[m] + 6) % 6, 'wheel().next'));
+    const hp0 = d.r.hp; C.beginTurn(d); C.beginTurn(z);
+    eq(hp0 - d.r.hp, bleed && topB !== 'B' ? 1 : 0, 'a bleed blade on top: bleeding does not hurt him');
+    const pm = rng.pick(M), rm = rng.pick(M), a = C.resolve(d, pm, rm), b = C.resolve(z, pm, rm), won = LT[rm] === pm, lost = LT[pm] === rm; n8++;
+    if (won) {
+      const raw = b.dmgR + (topB !== 'B' && w.spokes.indexOf(pm) < 0 ? T.UNLEARNED : 0);
+      eq(a.dmgR, topB === pm ? Math.max(1, Math.floor(b.dmgR / 2)) : raw, 'damage of ' + pm + ' under ' + topB);
+      eq(a.poiseR, topB === pm ? 0 : Math.floor(b.poiseR * (topB === 'B' ? T.B_STRAIN : 1)), 'strain of ' + pm + ' under ' + topB);
+      eq([!!a.resisted, !!a.unlearned], [topB === pm, topB !== 'B' && w.spokes.indexOf(pm) < 0], 'the result says so');
+      eq(d.altar.wheel.i, v.next[pm], 'the wheel stops where wheel().next said'); eq(ev(a, 'turn').map(e => [e.i, e.top]), [[v.next[pm], w.spokes[v.next[pm]]]], 'turn event');
+      if (pm === 'F') eq(d.r.status.guardBroken > 0, topB !== 'F', 'a guard that knows the Feint does not break');
+    } else {
+      ok(d.altar.wheel.i === w.i && !ev(a, 'turn').length, 'only his losses turn it');
+      eq(a.dmgP, lost && topB === rm ? Math.min(8, b.dmgP + T.EDGE[cnt]) : b.dmgP, 'his own blow of that kind is sharper by wheel().edge');
+      if (!lost) eq([a.dmgP, a.dmgR, a.poiseR], [b.dmgP, b.dmgR, b.poiseR], 'a clash is a clash');
+    }
+    eq(d.altar.wheel.spokes, w.spokes, 'the blades never change');
+  }
+  BL.forEach(b => eq([4, 5, 6].map(k => A.scarOf([1, 2, 3, 4, 5, 6].map(x => x <= k ? b : b === 'S' ? 'G' : 'S'))), T.SCAR.slice(4), 'scarOf: by the most blades of one kind, ' + b)); eq(A.scarOf('SGFSGF'.split('')), 0, 'an even wheel leaves no scar');
+  eq(['SSSGFB', 'SGFSGF', 'BBBBBB', 'FFFFFF'].map(x => A.edgeMax(x.split(''))), [T.EDGE[3], T.EDGE[2], 0, T.EDGE[6]], 'edgeMax');
+  [null, [], ['S'], 'SSSSSS', ['S', 'S', 'S', 'S', 'S', 'X'], { spokes: null }].forEach(x => ok(A.wheelOf(x) === null && A.wheel(duelOf({ altar: { wheel: x } })) === null, 'no wheel from ' + J(x)));
+  ok(A.wheel(null) === null && A.tolls(null) === false && A.wheel(C.newDuel({ n: 3, p: C.newFighter(9, 9, []), r: C.newFighter(9, 9, []) })) === null, 'duels 1 to 6 have none');
+  console.log('  ' + n8 + ' exchanges against the same exchange with no wheel');
+}
+
+// ================================================================== 9. the toll
+section('9. The Toll');
+{
+  const rng = R.RNG.create(91), br = R.Brain.create(null); let bells = 0, held = 0;
+  for (let n = 0; n < (QUICK ? 60 : 200); n++) {
+    const d = duelOf({ act: 5, pMax: 900, rMax: 900 }); d.altar.max = { p: 1e9, r: 1e9 }; d.altar.poise = { p: 500, r: 500 };
+    eq(d.altar.toll, T.TOLL, 'it starts from ' + T.TOLL);
+    for (let k = 0; k < 14; k++) {
+      const c0 = d.altar.toll; C.beginTurn(d); const bell = A.tolls(d); eq(bell, c0 === 0, 'the bell falls on 0, and says so before the pick');
+      const q = { ctx: C.ctx(d), payoff: C.payoff(d), legalR: C.legal(d, 'r'), legalP: C.legal(d, 'p'), exploit: 1, honestyBase: 0.4, rng: rng };
+      const s = A.seal(d, br, q); eq(s.shown, !bell, 'no stance under the bell, a stance on every other exchange');
+      ok(q.noTell === undefined, 'seal() leaves the caller\'s query alone');
+      const pm = rng.pick(M), quiet = rt(d); quiet.altar.toll = 2;
+      const r = C.resolve(d, pm, s.move), b = C.resolve(quiet, pm, s.move), x = bell ? T.TOLL_X : 1;
+      eq(!!r.doubled, bell, 'res.doubled'); if (bell) bells++;
+      const cap = v => Math.min(v * x, 8);                                    // R.Combat's hit cap
+      if (!r.clash) { eq([r.dmgP, r.dmgR], [cap(b.dmgP), cap(b.dmgR)], 'damage'); eq([r.poiseP, r.poiseR], [b.poiseP > 0 ? b.poiseP * x : b.poiseP, b.poiseR > 0 ? b.poiseR * x : b.poiseR], 'strain'); }
+      else { eq([r.dmgP, r.dmgR], [b.dmgP, b.dmgR], 'clash damage'); eq(r.poiseR, b.poiseR * x, 'clash strain'); held++; }
+      eq(d.altar.toll, r.clash ? c0 : c0 === 0 ? T.TOLL : c0 - 1, 'the count: a clash holds it'); eq(ev(r, 'toll').map(e => [e.n, !!e.held]), [[d.altar.toll, r.clash]], 'toll event');
+    }
+  }
+  for (let act = 1; act <= 7; act++) if (act !== 5) { const d = duelOf({ act: act }); ok(d.altar.toll === null && !A.tolls(d), 'no bell in movement ' + act); }
+  console.log('  ' + bells + ' bells, ' + held + ' clashes that held the count');
+}
+
+// ================================================================== 10. the wager
+section('10. The Wager');
+{
+  const rng = R.RNG.create(101); let paid = { p: 0, r: 0 };
+  for (let n = 0; n < (QUICK ? 60 : 200); n++) {
+    const first = rng.pick([null, 'S', 'G', 'F']), d = duelOf({ act: 6, pMax: 900, rMax: 900, altar: { late: first } }); d.altar.max = { p: 1e9, r: 1e9 };
+    let on = first, stake = 1;
+    for (let k = 0; k < 14; k++) {
+      if (rng.chance(0.15)) d.p.status.guardBroken = 1;
+      C.beginTurn(d); eq([d.altar.bet.on, d.altar.bet.stake], [on, stake], 'the bet is on the last move you made');
+      const lp = C.legal(d, 'p'), live = on && lp.indexOf(on) >= 0; eq(A.betOn(d), live ? on : null, 'betOn: only on a move you can make');
+      const pm = rng.pick(lp), rm = rng.pick(C.legal(d, 'r')), z = rt(d); z.altar.bet.on = null;
+      const r = C.resolve(d, pm, rm), b = C.resolve(z, pm, rm), win = LT[rm] === pm, lose = LT[pm] === rm;
+      const toYou = live && lose && pm === on, toHim = live && win && pm !== on;
+      eq([r.dmgP - b.dmgP, r.dmgR - b.dmgR], [toYou ? Math.min(stake, 8 - b.dmgP) : 0, toHim ? Math.min(stake, 8 - b.dmgR) : 0], 'the stake, to whoever loses the bet');
+      eq(r.bet, live ? { on: on, stake: stake, won: toYou ? 'r' : toHim ? 'p' : null } : null, 'res.bet'); eq(ev(r, 'bet').map(e => [e.side, e.move, e.n]), toYou ? [['r', on, stake]] : toHim ? [['p', on, stake]] : [], 'bet event');
+      if (toYou) paid.r++; if (toHim) paid.p++;
+      stake = pm === on ? Math.min(T.BET_MAX, stake + 1) : win ? 1 : stake; on = pm;
+    }
+  }
+  console.log('  bets he won ' + paid.r + ', bets you won ' + paid.p);
+}
+
+// ================================================================== 11. the late mirror
+section('11. The Late Mirror');
+{
+  [null, 'S', 'G', 'F'].forEach(late => M.forEach(pm => M.forEach(rm => [1, 2, 3, 40].forEach(pHp => [1, 2, 40].forEach(rHp => {
+    const d = duelOf({ act: 7, pHp: pHp, rHp: rHp, altar: { late: late } }), z = rt(d); z.altar.late = null; C.beginTurn(d); C.beginTurn(z);
+    const r = C.resolve(d, pm, rm), b = C.resolve(z, pm, rm), beats = late && LT[rm] === late, loses = late && LT[late] === rm;
+    if (b.over) { eq(r.late, null, 'nobody is left to answer'); eq(r.over, b.over, 'and it changes no result'); return; }
+    eq(r.late, late ? { move: late, result: beats ? 'W' : loses ? 'L' : 'C' } : null, 'res.late');
+    eq(ev(r, 'late').length, late ? 1 : 0, 'late event');
+    eq(d.r.hp, z.r.hp - (beats ? T.LATE : 0), 'it hits him'); eq(d.p.hp, Math.max(Math.min(1, z.p.hp), z.p.hp - (loses ? T.LATE : 0)), 'it hits you');
+    ok(d.over !== 'r', 'it never kills you'); ok(d.over === (d.r.hp <= 0 ? 'p' : null), 'it can finish him');
+    if (!d.over) eq(d.altar.late, pm, 'your next reflection is this move');
+  })))));
+}
+
+// ================================================================== 12. every movement, any boons
+section('12. All seven movements: two legal moves each, pure look-ahead, public means public, saves');
+{
+  const rng = R.RNG.create(121), all = B.list.filter(b => !b.relic).map(b => b.id), N = QUICK ? 210 : 1050; let turns = 0, worst = 9; const per = {};
+  const pub = d => J([A.wheel(d), A.tolls(d), A.betOn(d), A.known(d), d.altar.toll, d.altar.bet, d.altar.late, d.altar.stolen, C.legal(d, 'p'), C.legal(d, 'r'), C.payoff(d)]);
+  // what tools/sim.js hands the planner: the table after each exchange tried on copies
+  const ahead = d => { const o = []; C.legal(d, 'r').forEach(rm => C.legal(d, 'p').forEach(pm => { const c = C.clone(d); C.resolve(c, pm, rm); if (!c.over) C.beginTurn(c); o.push(c.over ? c.over : [C.payoff(c), C.legal(c, 'r'), C.legal(c, 'p')]); })); return J(o); };
+  for (let n = 0; n < N; n++) {
+    const act = 1 + n % 7, ids = rng.shuffle(all.slice()).slice(0, rng.int(8)), br = R.Brain.create(null);
+    const d0 = duelOf({ act: act, floor: act === 4 ? 1 : 0, pMax: 60, rMax: 60, pB: ids.filter(i => B.byId[i].who !== 'rival'), rB: ids.filter(i => B.byId[i].who !== 'player'),
+      altar: { law: rng.pick(LAWS), first: rng.pick([null, 'S', 'G']), stolen: rng.pick(M), late: rng.pick([null, 'S', 'G', 'F']), wheel: [0, 0, 0, 0, 0, 0].map(() => rng.pick(['S', 'G', 'F', 'B'])) } });
+    let d = d0;
+    for (let k = 0; k < 30 && !d.over; k++) {
+      C.beginTurn(d); if (d.over) break;
+      const lp = C.legal(d, 'p'), lr = C.legal(d, 'r'); worst = Math.min(worst, lp.length, lr.length); ok(lp.length >= 2 && lr.length >= 2, 'movement ' + act + ' (' + ids + '): ' + lp + ' / ' + lr); turns++; per[act] = (per[act] || 0) + 1;
+      if (ids.indexOf('iron_oath') < 0 || true) { const b4 = J(d); C.payoff(d); ok(J(d) === b4, 'payoff() leaves the duel alone in movement ' + act); }
+      const open = pub(d), before = J(d), q = { ctx: C.ctx(d), payoff: C.payoff(d), legalR: lr, legalP: lp, exploit: 0.8, honestyBase: 0.4, rng: rng };
+      const s = A.seal(d, br, q); ok(lr.indexOf(s.move) >= 0, 'his blow is legal in movement ' + act + ' ' + J(d.altar.str) + J(d.r.status) + ids);
+      if (!JSON.parse(before).altar.str && !d.altar.str) ok(J(d) === before, 'a single exchange: sealing writes nothing');
+      if (d.altar.str) {                                                       // scramble all that is still sealed: nothing public may move
+        const e = rt(d), i = e.altar.str.i, sh = A.SHOWN[e.altar.str.law];
+        for (let x = i; x < 3; x++) { const y = e.altar.str.beats[x]; y.move = rng.pick(M); y.honest = rng.chance(0.5); y.pred = { S: 0, G: 0, F: 1 }; if (!sh[x]) y.tell = rng.pick(M); }
+        eq(pub(e), pub(d), 'public information reads the seal in movement ' + act);
+        eq(ahead(e), ahead(d), 'the look one exchange ahead reads the seal in movement ' + act);
+      } else ok(pub(d) === open, 'public information is the same before and after the seal');
+      const pm = rng.pick(lp), a = rt(d), r = C.resolve(d, pm, s.move);
+      eq([C.resolve(a, pm, s.move), a], [r, d], 'a reloaded duel resolves the same in movement ' + act);
+      ok(A.sane(rt(d.altar)), 'and can always be read back'); ok(!ev(r, 'note').length, 'no blow is replaced');
+      br.observe(q.ctx, s.shown ? s.tell : null, pm, s.move, lp);
+      if (rng.chance(0.3)) d = rt(d);
+    }
+  }
+  ok(worst === 2, 'the fewest legal moves: ' + worst);
+  const bad = (act, f) => { const d = duelOf({ act: act, altar: { wheel: 'SGFSGF'.split(''), late: 'S' } }); f(d.altar); return A.sane(d.altar); };
+  ok(!bad(5, a => { a.toll = 9; }) && !bad(5, a => { a.toll = null; }) && !bad(6, a => { a.bet = null; }) && !bad(6, a => { a.bet.stake = 0; }) && !bad(6, a => { a.bet.on = 'Q'; }) && !bad(1, a => { a.wheel.i = 6; }) && !bad(1, a => { a.wheel.spokes = [1]; }) && !bad(1, a => { a.act = 8; }) && bad(5, () => {}), 'sane() refuses what cannot be played');
+  console.log('  ' + turns + ' turns (' + Object.keys(per).map(k => k + ': ' + per[k]).join(', ') + ')');
+}
+
+// ================================================================== 13. what duels 1 to 6 build
+section('13. The forge, the form and the opening');
+{
+  const rng = R.RNG.create(131), six = (run, k) => { run.duelN = 7; run.kills = k; };
+  // the blow that ended each duel is on record, a bleed death too
+  { const mt = meta7(), run = RUN.create(mt, { seed: 9, now: 1 }), want = [];
+    for (let n = 1; n <= 6; n++) {
+      run.duelN = n; run.pHp = run.pMaxHp; const d = RUN.startDuel(run); d.trial = null; const m = M[n % 3], bleed = n === 4;
+      C.beginTurn(d); if (bleed) { RUN.record(run, mt, C.resolve(d, 'S', 'S'), null); d.r.hp = 1; d.r.status.bleed = 2; C.beginTurn(d); } else { d.r.hp = 1; d.r.status.fortify = 0; const r = C.resolve(d, m, BEATS[m]); RUN.record(run, mt, r, null); }
+      eq(d.over, 'p', 'duel ' + n + ' ends'); RUN.endDuel(run, mt, 'p', null); want.push(bleed ? 'B' : m);
+    }
+    eq(run.kills, want, 'run.kills'); eq(RUN.forgeOf(run).scars.map(s => s.blow), want, 'and the forge reads them'); run.stage = 'duel'; run.duelN = 7; RUN.startDuel(run); eq(A.wheel(run.duel).spokes, want, 'and they are the wheel'); }
+  // the stand-in: deterministic, whole, and never disturbed by a broken or partial forge
+  const keep = R.Forge; const forms = {}, seen = {}; let runs = 0;
+  for (let n = 0; n < (QUICK ? 800 : 4000); n++) {
+    const mt = meta7({ pair: rng.pick([null, [2, 3], [3, 5], [5, 6], [6, 7], [2, 7]]), seen: rng.chance(0.2) ? 0 : 3 }), run = RUN.create(mt, { seed: rng.int(1e9), now: 1 }), s = run.stats;
+    six(run, [0, 0, 0, 0, 0, 0].map(() => rng.pick(['S', 'G', 'F', 'B', null]))); s.moves = { S: rng.int(30), G: rng.int(30), F: rng.int(30) }; s.turns = s.moves.S + s.moves.G + s.moves.F; s.tells = s.turns; s.trusted = rng.int(s.turns + 1); s.reads = rng.int(8); s.duelTurns = [5, 6, 7, 5, 6, 7];
+    const before = J(run), f = RUN.forgeOf(run); ok(J(run) === before, 'forgeOf() writes nothing'); eq(RUN.forgeOf(rt(run)), f, 'forgeOf() is a function of the run');
+    ok(f.scars.length === 6 && f.scars.every((x, i) => x.n === i + 1 && (run.kills[i] ? x.blow === run.kills[i] : M.indexOf(x.blow) >= 0)) && Object.keys(f.axes).every(k => f.axes[k] >= 0 && f.axes[k] <= 1), 'six scars, axes in 0..1');
+    const twin = rt(run); RUN.build7(run); RUN.build7(twin); eq([run.form7, run.wheel7, run.lead7], [twin.form7, twin.wheel7, twin.lead7], 'the same run builds the same fight');
+    const fm = run.form7; ok(fm[0] === 1 && fm[3] === 4 && fm[1] !== fm[2] && [fm[1], fm[2]].every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
+    if (run.first7) ok(fm[2] === 3, 'the first seventh fight ever has the Thief third: ' + fm); else ok(!mt.altar.pair || fm.slice(1, 3).sort().join() !== mt.altar.pair.join(), 'never the pair of the last fight');
+    forms[fm.slice(1, 3)] = (forms[fm.slice(1, 3)] || 0) + 1; [fm[1], fm[2]].forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
+    const was = J([run.form7, run.wheel7, run.lead7]); s.moves = { S: 0, G: 0, F: 99 }; run.kills = ['F', 'F', 'F', 'F', 'F', 'F']; RUN.build7(run); RUN.startDuel(run); eq([run.form7, run.wheel7, run.lead7], JSON.parse(was), 'copied once, never recomputed');
+  }
+  eq(Object.keys(forms).length, 20, 'all twenty orders of two middle movements happen'); RUN.MIDDLE.forEach(x => ok(seen[x] / runs > 0.12, 'movement ' + x + ' is hardly ever called up: ' + seen[x] + ' of ' + runs));
+  try {
+    const mk = () => { const run = RUN.create(meta7({ seen: 2 }), { seed: 4, now: 1 }); six(run, ['S', 'S', 'S', 'G', 'F', 'B']); return run; };
+    const scars = 'GGGGFB'.split('').map((b, i) => ({ n: i + 1, blow: b }));
+    R.Forge = { __proto__: keep, of: () => ({ scars: scars, lead: 'G', second: 'F', shape: 'pure', axes: { trust: 0.9, read: 0.1, blood: 0.2, haste: 0.2 } }) };
+    let run = mk(); RUN.startDuel(run); eq([run.wheel7.join(''), run.lead7], ['GGGGFB', 'G'], 'R.Forge.of is what counts where it exists'); eq(run.form7.slice(1, 3).sort(), [2, 3], 'trusting and pure: the Storm and the Thief');
+    const plain = (() => { R.Forge = keep; const r2 = mk(); RUN.startDuel(r2); return J([r2.wheel7, r2.lead7, r2.form7]); })();
+    [() => { throw new Error('x'); }, () => null, () => ({}), () => ({ scars: 'zz', lead: 7, axes: [] }), () => ({ scars: [null, { blow: 'Q' }], shape: 'odd', axes: { trust: NaN } })].forEach((g, i) => { R.Forge = { __proto__: keep, of: g }; run = mk(); RUN.startDuel(run); eq(J([run.wheel7, run.lead7, run.form7]), plain, 'a broken forge (' + i + ') falls back'); });
+  } finally { if (keep === undefined) delete R.Forge; else R.Forge = keep; }
+  // the opening follows the lead
+  const L = lead => { const run = RUN.create(meta7(), { seed: 5, now: 1, anyBoss: true, form: [1, 5, 6, 4], wheel: 'SGFSGF'.split(''), lead: lead }); run.duelN = 7; run.pBoons = B.list.filter(b => b.who === 'both' && !b.relic && !b.active).slice(0, 2).map(b => b.id); RUN.startDuel(run); return run; };
+  { const r = { S: L('S'), G: L('G'), F: L('F'), even: L('even') }, D = k => RUN.cfg(r[k], r[k].duel);
+    ok(A.stringDue(r.S.duel) && !A.stringDue(r.G.duel) && D('S').cards.indexOf('law_' + r.S.law) >= 0, 'S: a string, at once'); ok(r.G.duel.r.status.fortify === 1 && r.G.duel.altar.max.r === T.MAX_R[1] + D('G').maxR && D('G').maxR > 0, 'G: a guard and more posture');
+    ok(D('F').honesty === 0.30 && D('F').mask === 'jester' && r.F.duel.r.boons.indexOf('painted_smile') >= 0, 'F: the jester'); ok(r.even.pBoons.every(b => r.even.duel.r.boons.indexOf(b) >= 0), 'even: your boons');
+    ['S', 'G', 'F', 'even'].forEach(k => { eq(D(k).cards.slice(0, 2), ['balance', 'wheel'], 'balance and the wheel come first'); ok(D(k).who === 'rival', 'he wears his own face'); }); }
+  // walking the form: act ids, the wheel carried, strain carried unless you catch your breath, the last move carried
+  [[1, 5, 6, 4], [1, 7, 6, 4], [1, 6, 7, 4], [1, 2, 3, 4], [1, 3, 5, 4]].forEach(fm => ['S', 'G', 'F'].forEach(fin => {
+    const mt = meta7(), run = RUN.create(mt, { seed: 5, now: 1, anyBoss: true, form: fm, wheel: 'SGFSGB'.split(''), lead: 'F' }); run.duelN = 7; run.pHp = 20; RUN.startDuel(run);
+    fm.forEach((id, i) => {
+      const d = run.duel, D = RUN.cfg(run, d); eq([d.phase, d.altar.act, D.act, D.music, D.phases], [i + 1, id, id, 'altar' + id, 4], 'position and movement'); eq(D.change || null, [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'][id], 'the change is the movement entered');
+      if (i === 3) return;
+      C.beginTurn(d); C.resolve(d, 'S', 'G'); if (d.altar.stolen !== 'S') RUN.record(run, mt, { pm: 'S', rm: 'G', winner: 'r', dmgP: 2 }, null);
+      d.altar.wheel.i = (i + 3) % 6; d.altar.poise.p = 4; const last = d.p.moves[d.p.moves.length - 1]; winAct(run, mt, fin); const a = run.duel.altar;
+      eq(a.wheel.i, (i + 3) % 6, 'the wheel keeps its place'); eq(a.poise.p, fin === 'G' ? 0 : Math.floor(4 * T.CARRY_P), 'your strain follows you, unless you catch your breath');
+      if (a.act === 6) eq(a.bet, { on: last, stake: 1 }, 'he bets at once'); if (a.act === 7) eq(a.late, last, 'the mirror already holds your last move');
+    });
+    winAct(run, mt, 'S'); RUN.finish(run, mt, 9); eq(mt.altar.pair, fm.slice(1, 3).sort(), 'the pair is remembered');
+    eq(run.finished.face, null, 'no faces are given');
+  }));
+  // a save from before the wheel
+  { const mt = meta7(), run = at7(mt, { form: [1, 2, 3, 4] }); winAct(run, mt, 'S'); ['form7', 'wheel7', 'lead7', 'kills', 'pair7', 'first7'].forEach(k => { delete run[k]; }); ['wheel', 'toll', 'bet', 'late'].forEach(k => { delete run.duel.altar[k]; }); run.boss = 'three_faced';
+    const o = RUN.repairRun(run, mt); ok(!o.restart && run.boss === 'unmasked' && run.duel.altar.act === 2, 'a stored act II goes on'); eq(run.form7, [1, 2, 3, 4], 'in the old order'); ok(A.wheel(run.duel) && A.wheel(run.duel).spokes.length === 6, 'with a wheel'); const br = R.Brain.create(null), t = sealTurn(run.duel, br, R.RNG.create(3)); play(run.duel, br, t, t.lp[0]); winAct(run, mt, 'S'); eq(run.duel.altar.act, 3, 'and on to the Thief'); }
+  // a whole seventh fight, reloaded before every exchange, is the same fight
+  for (let n = 0; n < (QUICK ? 30 : 120); n++) {
+    const go = reload => { const mt = meta7({ seen: 1 }); let run = RUN.create(mt, { seed: 100 + n, now: 1 }), log = [], br = R.Brain.create(null), dice = R.RNG.create(n), pick = R.RNG.create(n + 7); run.duelN = 7; run.kills = 'SGFSGF'.split(''); RUN.startDuel(run);
+      for (let k = 0; k < 200 && run.stage === 'duel'; k++) {
+        if (reload) { run = rt(run); RUN.repairRun(run, mt); }
+        const d = run.duel; C.beginTurn(d); if (!d.over) { const D = RUN.cfg(run, d), t = sealTurn(d, br, dice, { exploit: D.exploit, honestyBase: D.honesty, mimic: d.mimic }), pm = pick.pick(t.lp); log.push([d.altar.act, pm, t.sealed.move, play(d, br, t, pm)]); }
+        if (d.over) { if (d.over === 'p') A.finish(d, pick.pick(M)); RUN.endDuel(run, mt, d.over, null); if (d.over === 'p' && run.stage === 'duel') RUN.nextPhase(run); else break; }
+      } return J([log, run.form7, run.stage]); };
+    ok(go(false) === go(true), 'a reload changes nothing (seed ' + n + ')');
+  }
+  console.log('  ' + runs + ' runs, movements called up: ' + RUN.MIDDLE.map(x => x + ' ' + (100 * seen[x] / runs).toFixed(0) + '%').join(', '));
 }
 
 console.log('\n' + (fail ? 'test_altar: FAILED ' + fail + ' of ' + (pass + fail) : 'test_altar: ALL PASS - ' + pass + ' checks'));
