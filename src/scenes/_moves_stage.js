@@ -7,12 +7,12 @@
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   M.stage = function (C) {
-    var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, cam = st.cam, ART = (R.Art.ROOMS && R.Art.ROOMS.stage) || { LX: [36, 90, 144], LY: 30, LF: 0.5 }, last = -1, had = 0, struck = false;
+    var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, cam = st.cam, ART = (R.Art.ROOMS && R.Art.ROOMS.stage) || { LX: [46, 90, 134], LY: -103, LF: 0.12 }, had = 0, struck = false;
     function sfx(n, p, v) { C.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); }
     o.you = P; o.who = V; o.gone = {}; o.hot = { S: 0, G: 0, F: 0 }; o.held = { S: 0, G: 0, F: 0 }; o.sway = 0;
     o.fl = { on: 0, k: 0, x: 0, y: 0, cut: 0, tip: 0, d: 1, front: 0 };
     o.bags = [{ on: 0, x: 0, y: 0 }, { on: 0, x: 0, y: 0 }]; o.traps = [{ x: 0, u: 0 }, { x: 0, u: 0 }]; o.ropes = [{ x: 0, a: null }, { x: 0, a: null }];
-    o.spot = { x: 90, u: 0 }; o.sheet = o.rip = o.sheetX = o.fall = o.close = o.peek = o.ovation = o.house = o.pool = o.gaze = 0; o.gx = 1; o.gy = 41;
+    o.spot = { x: 90, u: 0 }; o.sheet = o.rip = o.sheetX = o.fall = o.close = o.peek = o.ovation = o.house = o.gaze = 0; o.mn = null; o.dusk = o.dark = o.mute = 0;
 
     // The rules light a lamp as soon as the moves are open. The picture waits for the blow.
     Object.defineProperty(o, 'wait', { get: function () { var n = C.view().lamps || []; if (C.S.input) { had = n.length; struck = false; } return !struck && n.length > had ? n[n.length - 1] : null; } });
@@ -20,9 +20,9 @@
     // Everything the stagehands left standing goes.
     function strike() { o.fl.on = 0; o.fl.tip = o.fl.cut = o.fl.front = 0; o.bags[0].on = o.bags[1].on = 0; o.ropes[0].a = o.ropes[1].a = null; o.traps[0].u = o.traps[1].u = 0; o.spot.u = 0; o.sheet = o.rip = 0; o.gaze = 0; }
     function light(x) { o.spot.x = x; o.spot.u = 1; sfx('clank', 0.7, 0.6); }
-    function drop(kind, x, t, front) {         // a painted flat comes down out of the flies
-      var f = o.fl; if (kind < 0) { kind = (last + 1 + Math.floor(rnd(0, 2))) % 3; last = kind; }
-      f.on = 1; f.k = kind; f.x = x; f.y = -150; f.cut = f.tip = 0; f.front = front ? 1 : 0; E.tween(f, 'y', 0, t, 'in'); sfx('string', 0.6, 0.6);
+    function drop(kind, x, t, front, by) {         // a painted flat comes down out of the flies
+      var f = o.fl;
+      f.on = 1; f.k = kind; f.by = by; f.of = by === V ? P : V; f.x = x; f.y = -150; f.cut = f.tip = 0; f.front = front ? 1 : 0; E.tween(f, 'y', 0, t, 'in'); sfx('string', 0.6, 0.6);
     }
     function thud(x, s) { k.shake(s); k.kick(0, s * 1.4); k.puff(x - 20, -80, true); k.puff(x + 20, 80, true); sfx('stone', 1.2, 0.7); o.sway = 0.7; E.tween(o, 'sway', 0, 0.7); }
     function bag(i, x, y1, t) { var b = o.bags[i]; b.on = 2; b.x = x; b.y = -185; E.tween(b, 'y', y1, t, 'in'); }
@@ -59,11 +59,11 @@
           k.play(A, 'air'); yield 0.05; A.trail = 0.6; k.go(A, x - d * 30, 0.2, k.eIn); k.lift(A, -9, 0.2, k.eIn); sfx('whoosh_f', 0.7); yield 0.1; k.cut(A, 'spin', 0.1); yield 0.1;
           k.arc(A, 0, 36, 1); k.blow(c, 'launch', 66, 34); k.go(A, x - d * 18, 0.16, k.eOut); k.lift(A, -38, 0.16); yield 0.14; k.play(A, 'air'); k.go(A, x - d * 26, 0.2, k.eIO); k.lift(A, -20, 0.2, k.eIn); yield 0.18; q.a = null; k.play(A, 'fall'); A.land = 'land'; k.lift(A, 0, 0.1, k.eIn); yield* k.settle(c, 0.2);
         });
-        add('S', 'scenery', 's', 'x', 'h', 0, 300, function* (c, A, L, d) {      // it hides behind a painted moon
+        add('S', 'scenery', 's', 'x', 'h', 0, 300, function* (c, A, L, d) {      // it hides behind a painted moon, and there it is, all of it, in black
           var x = k.edge(A.x + d * 74), f = o.fl;
-          k.play(L, 'dash', 0.14); k.go(L, x, 0.16, k.eIO); drop(-1, x, 0.17, 1); k.play(A, 'land', 0.14); k.go(A, x - d * 58, 0.16); yield 0.17; thud(x, 2); L.x = L.px = x; k.halt(L); k.play(L, 'guard', 0.2, 0, 1);
+          k.play(L, 'dash', 0.14); k.go(L, x, 0.16, k.eIO); drop(0, x, 0.17, 1, L); k.play(A, 'land', 0.14); k.go(A, x - d * 58, 0.16); yield 0.17; thud(x, 2); L.x = L.px = x; k.halt(L); L.hidden = true; k.play(L, 'guard', 0.2, 0, 1);
           k.play(A, 'tell_S', 0.14, 0, 3); yield 0.17; k.cut(A, 'slash2', 0.07); A.trail = 0.1; k.go(A, x - d * 38, 0.07, k.eIn); yield 0.07;
-          sfx('screen_cut'); f.cut = 0.01; E.tween(f, 'cut', 1, 0.42, 'in'); k.line(x - 44, -18, x + 44, -55, 6, 0.24); k.burst('dust', x, -36, 12, -0.4, 5, 2); E.hitStop(0.05); k.shake(2); k.play(L, 'hit', 0.2, 0, 1); yield 0.13;
+          sfx('screen_cut'); f.cut = 0.01; E.tween(f, 'cut', 1, 0.42, 'in'); k.line(x - 44, -18, x + 44, -55, 6, 0.24); k.burst('dust', x, -36, 12, -0.4, 5, 2); E.hitStop(0.05); k.shake(2); k.play(L, 'hit', 0.2, 0, 1); yield 0.13; L.hidden = false; f.front = 2;      // it is out in front of the board, and its shadow stays in the wood
           k.blow(c, 'launch', 48, 24); E.tween(f, 'y', 95, 0.4, 'in'); k.go(A, A.x + d * 8, 0.2); yield* k.settle(c, 0.4);
         });
 
@@ -83,7 +83,7 @@
         });
         add('G', 'topple', 's', 'x', '', 0, 300, function* (c, A, L, d) {        // a door where there was none. It comes off the hinges
           var x, f = o.fl;
-          k.play(A, 'land', 0.12); if (Math.abs(k.edge(A.x - d * 18) - A.x) > 10) k.go(A, A.x - d * 18, 0.12); x = A.x + d * 12; drop(2, x, 0.14, 0); f.d = d; k.play(L, 'dash'); k.go(L, x + d * 44, 0.12, k.eIn); yield 0.13; thud(x, 1.5);
+          k.play(A, 'land', 0.12); if (Math.abs(k.edge(A.x - d * 18) - A.x) > 10) k.go(A, A.x - d * 18, 0.12); x = A.x + d * 12; drop(1, x, 0.14, 0, L); f.d = d; k.play(L, 'dash'); k.go(L, x + d * 44, 0.12, k.eIn); yield 0.13; thud(x, 1.5);
           k.cut(L, 'strike', 0.08); L.trail = 0.1; k.go(L, x + d * 32, 0.08, k.eIn); yield 0.08; k.spark(x + d * 6, -28, 10, d > 0 ? 0 : PI, 2, 190, 12, 13); sfx('clash_g', 0.6); E.hitStop(0.05); k.play(L, 'lock'); k.kick(-d * 2, 0); yield 0.05;
           for (x = 0; x < 2; x++) { k.go(L, L.x + d * (x ? -3 : 3), 0.05); f.x += x ? -1 : 1; yield 0.055; }          // the blade is in the wood
           k.cut(A, 'thrust', 0.07); k.go(A, f.x - d * 16, 0.07, k.eIn); yield 0.07; sfx('clang', 0.5, 0.7); k.kick(d * 4, 0); E.tween(f, 'tip', 1, 0.17, 'in'); yield 0.08; f.front = 1; yield 0.05;
@@ -140,21 +140,37 @@
         });
       },
 
-      // The curtain is down. A face in the gap; then it opens, and the three lamps are tried.
+      // The curtain is down; a face in the gap. It opens on nothing: a black stage. The Rival rehearses. Each of its three moves
+      // lights a lamp, and only where a lamp burns there is a world: the lake is there when all three do. Then you spoil it.
       enter: function* () {
         var i;
-        o.close = 1; cam.hold = cam.foc = 92; cam.zf = 1; P.x = P.px = 54; V.x = V.px = 128; k.play(V, 'bow', 0.01, 2, 2); V.t = 9999; o.pe = 0; E.tween(o, 'peek', 1, 0.12); yield 0.28; o.pe = -2; yield 0.12; o.pe = 2; yield 0.14; E.tween(o, 'peek', 0, 0.08); yield 0.12;
-        sfx('curtain_fall'); E.tween(o, 'close', 0, 0.42, 'in'); yield 0.2;
-        for (i = 0; i < 3; i++) { o.hot[MOVES[i]] = 1; sfx('clank', 0.9 + i * 0.2, 0.7); yield 0.1; }
-        k.play(V, 'rise', 0.22); yield 0.12; hot(0); sfx('candle_out', 0.8, 0.6); yield 0.12; cam.hold = null; cam.zf = 0;
+        function lamp(n) { o.hot[MOVES[n]] = 1; sfx('clank', 0.9 + n * 0.2, 0.8); k.spark(lampX(n), ART.LY, 14, PI / 2, 2.4, 190, 23, [19, 28, 30][n]); k.shake(1.5); o.sway = 0.4; E.tween(o, 'sway', 0, 0.4); }
+        o.close = 1; o.dark = 1; o.mute = 1; cam.hold = cam.foc = 92; cam.zf = 1; P.hidden = true; P.x = P.px = -24; V.x = V.px = 30; V.flip = false; k.play(V, 'idle'); o.pe = 0;
+        E.tween(o, 'peek', 1, 0.12); yield 0.26; o.pe = -2; yield 0.1; o.pe = 2; yield 0.12; E.tween(o, 'peek', 0, 0.08); yield 0.12;
+        sfx('curtain_fall'); E.tween(o, 'close', 0, 0.36, 'in'); yield 0.42;
+        k.play(V, 'tell_S', 0.16, 0, 3); yield 0.2; k.cut(V, 'slash2', 0.08); V.trail = 0.1; k.go(V, 46, 0.08, k.eIn); yield 0.08; k.arc(V, 1, 34, 1); sfx('whoosh_s'); lamp(0); yield 0.36;
+        k.play(V, 'dash'); V.trail = 0.16; k.go(V, 88, 0.16, k.eIO); yield 0.16; k.play(V, 'guard', 0.12, 0, 1); k.puff(100, 60, true); lamp(1); yield 0.38;
+        V.hidden = true; k.play(V, 'feint', 0.3, 0, 4); sfx('whoosh_f', 1.2, 0.7); yield 0.12; V.hidden = false; V.x = V.px = 134; k.halt(V); k.cut(V, 'thrust', 0.08); yield 0.08; lamp(2); yield 0.16;
+        k.play(V, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.5;                                                                     // it bows, to the house
+        P.hidden = false; P.x = P.px = -8; k.play(P, 'dash'); k.go(P, 42, 0.16); yield 0.16; k.go(P, 90, 0.18, k.eOut); yield 0.08; V.flip = true; k.play(V, 'guard', 0.12, 0, 1); yield 0.03; k.cut(P, 'slash2', 0.07); yield 0.07;
+        k.spark(112, -30, 16, -PI / 2, 5, 220, 23, 21); sfx('clang'); k.shake(3); E.hitStop(0.06); k.play(P, 'skid'); P.skid = 0.4; k.go(P, 54, 0.34, k.eOut); k.go(V, 128, 0.3, k.eOut); E.tween(o, 'dark', 0, 0.3, 'in');
+        for (i = 2; i >= 0; i--) { o.hot[MOVES[i]] = 0; k.burst('shard', lampX(i), ART.LY, 7, PI / 2, 2.6, 1.2); sfx('candle_out', 0.8 + i * 0.1, 0.7); yield 0.12; }      // last lit, first out
+        o.dark = 0; o.mute = 0; k.play(P, 'land', 0.2); k.play(V, 'idle'); yield 0.16; cam.hold = null; cam.zf = 0;
       },
 
-      // End of act one. The floor starts to turn, and it was all painted.
+      // End of act one. Two blades meet under the moon and go on upward, through its ropes. It is a plate of wood. It lands between
+      // them, and the blow brings down the night: sky, hills, waves. Nothing. Then somebody puts the light on, and the house is full.
       turning: function* () {
-        var d = V.x < P.x ? -1 : 1, m = (P.x + V.x) / 2;
-        strike(); struck = true; hot(1); cam.zf = 1; cam.hold = m; sfx('door_burst', 0.6); sfx('stone', 0.6); both('skid'); P.skid = V.skid = 0.7; k.go(P, P.x + 16, 0.8, k.eIO); k.go(V, V.x + 16, 0.8, k.eIO); P.flip = V.flip = false; o.sway = 1; E.tween(o, 'sway', 0, 1); E.tween(o, 'turn', 1, 0.84); yield 0.22;
-        k.shake(3); sfx('clank', 0.5); yield 0.2; hot(0); k.shake(3); sfx('clank', 0.6); k.burst('dust', m, -80, 14, PI / 2, 3, 2); yield 0.24; k.shake(4); sfx('shove', 0.7); k.play(P, 'land', 0.2); k.play(V, 'idle'); k.halt(V); P.flip = d < 0; V.flip = d > 0; yield 0.18;
-        light(V.x); o.gaze = 1; yield 0.32; o.gaze = 0; o.spot.u = 0; cam.zf = 0; cam.hold = null; yield 0.08;              // it is not looking at you. It is looking at you
+        var d = V.x < P.x ? -1 : 1, m = k.edge((P.x + V.x) / 2), q = { on: 1, near: 0, x: 0, y: 0, r: 0, cut: 0 }, rx;
+        strike(); struck = true; hot(1); o.mn = q; cam.zf = 1; cam.hold = m; both('tell_S', 0.14, 0, 3); pair(m, d * 38, 0.14, k.eIO); k.face(P); k.face(V); yield 0.2;
+        k.cut(P, 'slash2', 0.08); k.cut(V, 'slash2', 0.08); pair(m, d * 21, 0.08, k.eIn); yield 0.08; k.arc(P, 1, 32, 1); k.arc(V, 1, 32, 1); k.spark(m, -36, 18, -PI / 2, 4, 230, 23, 21); sfx('clang', 0.8); E.hitStop(0.06);
+        rx = 96 + st._ex()[0] * 0.7; k.line(m - 14, -40, rx - 8, -128, 3, 0.2); k.line(m + 14, -40, rx + 9, -128, 3, 0.2); sfx('string', 0.7); q.near = 1; q.cut = 1; E.tween(q, 'r', -0.6, 0.18); E.tween(q, 'y', 7, 0.18); E.tween(q, 'x', 4, 0.18);
+        yield 0.1; both('skid'); P.skid = V.skid = 0.5; pair(m, d * 48, 0.3, k.eOut); yield 0.26; sfx('string', 0.5); q.cut = 2; E.tween(q, 'y', 49, 0.2, 'in'); E.tween(q, 'x', m - 96 - st._ex()[0] * 0.7, 0.2); yield 0.2;
+        q.r = 0; thud(m, 6); sfx('door_burst', 0.6); sfx('stone', 0.5); E.hitStop(0.08); hot(0); o.mute = 1; o.dusk = 1; both('land', 0.3); yield 0.14;
+        sfx('curtain_fall', 0.6); E.tween(o, 'turn', 1, 0.52, 'lin'); yield 0.44; k.shake(3); k.puff(m - 40, -90, true); k.puff(m + 40, 90, true); yield 0.08; o.turn = 1; o.sway = 0; both('idle'); k.halt(P); k.halt(V);
+        yield 0.55;                                                                                                             // not a sound
+        o.dusk = 0; o.mute = 0; o.stand = 1; E.tween(o, 'stand', 0, 0.5); sfx('clank', 0.5); sfx('mind', 0.6); k.shake(2); yield 0.4;
+        E.tween(q, 'x', q.x + 150, 0.6, 'in'); E.tween(q, 'r', 8, 0.6, 'in'); sfx('step', 0.4); yield 0.6; q.on = 0; cam.zf = 0; cam.hold = null;      // the moon rolls off
       },
 
       // The curtain, for good. d: the side the Rival stands on.
@@ -162,7 +178,7 @@
         var i;
         strike(); hot(1); k.go(P, V.x - d * 50, 0.2, k.eIO); k.play(V, 'stagger', 0.3, 0, 3); sfx('clank', 0.6); yield 0.24; hot(0); cam.zf = 1; cam.hold = V.x; P.hidden = true; light(V.x); k.play(V, 'idle'); yield 0.16; o.gaze = 1; yield 0.34; sfx('string', 0.5); o.gaze = 0; V.flip = !V.flip; yield 0.1;
         o.fall = 0.01; E.tween(o, 'fall', 1, 0.15, 'in'); sfx('whoosh_s', 0.5); yield 0.15; o.spot.u = 0; o.fall = 1; sfx('final_blow'); sfx('door_burst', 0.6); E.hitStop(0.24); k.shake(7); k.kick(0, 12); k.punch(0.2); yield 0.02;
-        o.pool = 0.01; E.tween(o, 'pool', 1, 0.9, 'out'); P.hidden = false; P.x = P.px = V.x - d * 46; k.halt(P); P.flip = d < 0; k.play(P, 'idle'); cam.hold = P.x + d * 14; yield 0.6; k.play(P, 'sheathe', 0.3, 0, 1); yield 0.14;
+        P.hidden = false; P.x = P.px = V.x - d * 46; k.halt(P); P.flip = d < 0; k.play(P, 'idle'); cam.hold = P.x + d * 14; yield 0.6; k.play(P, 'sheathe', 0.3, 0, 1); yield 0.14;
         o.house = 1; o.ovation = 0.01; E.tween(o, 'ovation', 1, 0.6); P.flip = !P.flip; k.play(P, 'bow', 0.5, 0, 2); for (i = 0; i < 6; i++) { sfx('tick', 0.5 + (i % 3) * 0.12, 0.7); sfx('step', 1.6 + (i % 2) * 0.3, 0.4); k.shake(0.8); yield 0.11; }
       },
 
