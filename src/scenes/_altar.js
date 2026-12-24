@@ -563,7 +563,7 @@
       if (AU && AU.tollCount && duel.altar.toll !== null) AU.tollCount(duel.altar.toll, 0);
       bars.p = duel.altar.poise.p / duel.altar.max.p; bars.r = 0; bars.fr = 0;
       cause = R.Run.cause7(run, duel.phase); reciting = null;
-      name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: soul.kind() ? null : duel.altar.trait ? R.Text.karma.mostly[duel.altar.trait] : !cause ? null : cause.twice ? R.Text.forge.twice : R.Text.forge.causeOf(cause), col: duel.altar.trait ? R.SceneForge.LIT[duel.altar.trait] : cause ? R.SceneForge.LIT[cause.blow] : 10 };
+      name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: soul.kind() ? null : duel.altar.trait ? R.Text.karma.mostly[duel.altar.trait] : !cause ? null : cause.twice ? R.Text.forge.causeOf(cause) + ', AGAIN' : R.Text.forge.causeOf(cause), col: duel.altar.trait ? R.SceneForge.LIT[duel.altar.trait] : cause ? R.SceneForge.LIT[cause.blow] : 10 };
       K.setLegal(); read();
       if (soul.kind()) { wideTo = 1; name.t = -9; yield* st.quick(R.Pure7(st, act(), old.altar.stage - 1, duel.altar.stage - 1, opts())); st.opts.k = soul.k(); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
       else {
@@ -613,7 +613,7 @@
         m = A.finish(S.duel, m); G.save();
         if (AU && AU.resolve && !(soul.kind() === 'S' || soul.kind() === 'F')) AU.resolve();
         S.hp.r = 0; S.lag.r = 0; K.hpText();
-        if (soul.kind()) { yield* st.quick(soul.end(m)); G.duelOver('p'); return; }
+        if (soul.kind()) { bare = true; yield* st.quick(soul.end(m)); G.duelOver('p'); return; }
         wideTo = 1; bare = true;
         if (st.last7) yield* st.last7(m, run.form7);      // through every place once more (last7.js)
         yield* st.quick(st.end(m));

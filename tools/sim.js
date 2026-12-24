@@ -617,7 +617,8 @@ function makeAdaptive(rng, reader, planner) {
     if (!known && stamp === null && v.charges.truth_candle > 0 && spend) stamp = v.use('truth_candle');
     if (!known && stamp === true) { for (i = 0; i < 3; i++) q[MOVES[i]] = 0; q[t] = 1; known = true; }
     else if (!known && stamp === false) q[t] = 0;
-    if (A.WATCH && !known && t && !(v.known && v.known.law)) MOVES.forEach(function (m) { const o = m === t ? v.slipOdds.truth : v.slipOdds.lie; q[m] *= v.slip === v.liar ? o : 1 - o; });
+    if (v.two && !known) MOVES.forEach(function (m) { q[m] = m === t || m === v.two ? 0.5 : 0; });
+    if (A.WATCH && !v.two && !known && t && !(v.known && v.known.law)) MOVES.forEach(function (m) { const o = m === t ? v.slipOdds.truth : v.slipOdds.lie; q[m] *= v.slip === v.liar ? o : 1 - o; });
     if (!known && v.info.ledger && v.info.ledger.dots >= 2) {
       // Stolen Ledger: it expects `top`, so it leans to the move that beats `top`
       const lean = LOSES_TO[v.info.ledger.top];
@@ -1069,6 +1070,7 @@ function runChain(job) {
       view.odds = roomOdds(view);
       view.tell = sealed.mirror ? trusted(view) : hidden ? null : sealed.tell;
       view.slip = R.Forge.slip(run, duel, duel.turn, sealed); view.liar = ADAPT.WATCH ? R.Forge.slips(run).a : null; view.slipOdds = ADAPT.WATCH ? R.Forge.slipOdds(run, duel) : null;
+      view.two = sealed.two || null;                                      // public: he stands there twice
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
       view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;

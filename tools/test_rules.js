@@ -417,7 +417,7 @@ const VIEW_MODELED = ['info.stamp', 'info.ledger', 'info.tallyH', 'tell'];
 const VIEW_PUBLIC = {
   use: 'function (id) {', ahead: 'function () {', n: 'duel.n', phase: 'duel.phase', turn: 'duel.turn', ctx: 'ctx', legalP: 'legalP', legalR: 'legalR',
   clashRun: 'clashRun', called: 'called', payoff: 'payoff', tension: 'duel.tension', mimic: '!!duel.mimic',
-  known: 'kn', mind: 'duel.altar ? ALTAR.mind(duel, sealed) : null', poise: 'duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null',
+  two: 'sealed.two || null', known: 'kn', mind: 'duel.altar ? ALTAR.mind(duel, sealed) : null', poise: 'duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null',
   pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0',
   // the rooms of duels 1 to 6: the state the strip names, and the stances shown (src/scenes/_trials.js)
   room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)',

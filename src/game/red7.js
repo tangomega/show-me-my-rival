@@ -22,7 +22,7 @@
     GROW: [2, 2, 3, 3],    // what a hit adds to it
     TIE: 1,                // what a clash adds to it
     GIVE: 0.5,             // the share of it that falls on you when you give way
-    FEED: 1,               // health for each of your hits
+    FEED: 0,               // health for each of your hits
     TRUE: [0.6, 0.55, 0.5, 0.45]      // how often his stance is true at each exchange, before what he knows of the player
   };
 

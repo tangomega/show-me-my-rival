@@ -652,7 +652,7 @@
     six_2: { name: "TWO AT ONCE", line: "Land 3 or more, or break their posture, and two go down." },
     six_3: { name: "IT CUT YOU AND LEFT", line: "The rest hit 2 harder. The next Rival: +1 health, 3 at most." },
     six_4: { name: "NOTHING THERE", line: "That blow found nothing. You gain a pip, and the next time it lands." },
-    toll: { name: "THE TOLL", line: "When the count ends, it shows no stance, and damage and strain are doubled." },
+    toll: { name: "THE TOLL", line: "When the count ends, it shows no stance, and hits and strain count x2 or x3." },
     toll_2: { name: "HOLD THE BELL", line: "A clash stops the count for a turn." },
     wager: { name: "THE WAGER", line: "It bets that you repeat your last move. Repeat it and lose: the stake is added." },
     strings: { name: "THE STRINGS", line: "Each move you play is gone. The blow hangs over whoever lost last." },
