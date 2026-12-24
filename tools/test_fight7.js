@@ -23,8 +23,8 @@ const HR = globalThis.RIVAL;
 
 const T0 = Date.now(), URL0 = 'http://game.test/', STALL_S = 45, FRAME = 1000 / 30;
 const verbose = process.argv.includes('--verbose');
-const M = [2, 3, 5, 6, 7];
-let PAIRS = [];                                                      // all ten pairs, each order used about as often
+const M = [2, 3, 5, 6, 7, 11, 12];
+let PAIRS = [];                                                      // all 21 pairs, each order used about as often
 M.forEach((a, i) => M.forEach((b, j) => { if (a < b) PAIRS.push((i + j) % 2 ? [b, a] : [a, b]); }));
 PAIRS = PAIRS.map((p, i) => i % 3 ? p.concat(M.filter(x => p.indexOf(x) < 0)[i % 3]) : p);      // two of three have five stages, as a mixed run does
 const fi = process.argv.indexOf('--forms');
@@ -38,7 +38,7 @@ const J = v => JSON.stringify(canon(v));
 // ------------------------------------------------------------------ recorder: the same code in the page and beside the sim
 function install(R, log) {
   const state = d => ({ over: d.over, hp: [d.p.hp, d.r.hp], tension: d.tension, altar: JSON.parse(JSON.stringify(d.altar)) });
-  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out, rp = R.Red7.play, ro = R.Red7.out, kp = R.Knot7.play, ko = R.Knot7.out, ep = R.Echo7.play, eo = R.Echo7.out, hp = R.Heave7.play, sp = R.Shape7.play;
+  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out, rp = R.Red7.play, ro = R.Red7.out, kp = R.Knot7.play, ko = R.Knot7.out, ep = R.Echo7.play, eo = R.Echo7.out, hp = R.Heave7.play, sp = R.Shape7.play, wp = R.Weigh7.play;
   R.Brain.create = function () {
     const b = bc.apply(this, arguments), c = b.commit;
     b.commit = function (q) {
@@ -63,8 +63,8 @@ function install(R, log) {
     log.push({ k: 'press', phase, m: m || out.pm, rm: out.rm || null, out: JSON.parse(JSON.stringify(out)), state: state(duel) });
     return out;
   };
-  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B'); R.Red7.play = pressed(rp); R.Red7.out = pressed(ro, 'B'); R.Knot7.play = pressed(kp); R.Knot7.out = pressed(ko, 'B'); R.Echo7.play = pressed(ep); R.Echo7.out = pressed(eo, 'B'); R.Heave7.play = pressed(hp); R.Shape7.play = pressed(sp);
-  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; R.Red7.play = rp; R.Red7.out = ro; R.Knot7.play = kp; R.Knot7.out = ko; R.Echo7.play = ep; R.Echo7.out = eo; R.Heave7.play = hp; R.Shape7.play = sp; };
+  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B'); R.Red7.play = pressed(rp); R.Red7.out = pressed(ro, 'B'); R.Knot7.play = pressed(kp); R.Knot7.out = pressed(ko, 'B'); R.Echo7.play = pressed(ep); R.Echo7.out = pressed(eo, 'B'); R.Heave7.play = pressed(hp); R.Shape7.play = pressed(sp); R.Weigh7.play = pressed(wp);
+  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; R.Red7.play = rp; R.Red7.out = ro; R.Knot7.play = kp; R.Knot7.out = ko; R.Echo7.play = ep; R.Echo7.out = eo; R.Heave7.play = hp; R.Shape7.play = sp; R.Weigh7.play = wp; };
 }
 
 // ------------------------------------------------------------------ in the page
@@ -94,7 +94,7 @@ function pageTools(src) {                                            // after th
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
-             known: RIVAL.Altar.known(d), press: d.altar.press || d.altar.red || d.altar.knot || d.altar.echo || d.altar.heave || d.altar.shape ? JSON.parse(JSON.stringify(d.altar.press || d.altar.red || d.altar.knot || d.altar.echo || d.altar.heave || d.altar.shape)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
+             known: RIVAL.Altar.known(d), ask: d.altar.pick ? JSON.parse(JSON.stringify(d.altar.pick)) : null, press: d.altar.press || d.altar.red || d.altar.knot || d.altar.echo || d.altar.heave || d.altar.shape ? JSON.parse(JSON.stringify(d.altar.press || d.altar.red || d.altar.knot || d.altar.echo || d.altar.heave || d.altar.shape)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   const pick = RIVAL.Scenes7.pick;                                      // which long scenes came, kept over a reload
   RIVAL.Scenes7.pick = function () { const q = pick.apply(this, arguments); if (q) sessionStorage.setItem('__scenes', (sessionStorage.getItem('__scenes') || '') + q.scene.id + ' '); return q; };
@@ -122,8 +122,8 @@ async function main() {
     const arr = sim.runChain({ bot: 'adaptive', tag: 'adaptive', seed: 7100, idx: 0, runs: 60, unlocks: 'all', arrivals: PAIRS.length + 10, noTiming: true }).arrivals.filter(a => !HR.Karma.pure(a.run.scars));      // a pure route has its own fight, never one of these forms
     ok(arr.length > 0, 'the sim never reached duel 7');
     browser = await pw.chromium.launch();
-    const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0, scenes: {} };
-    const at = process.argv.indexOf('--at'); if (at > 0) { const i = +process.argv[at + 1]; await fight(browser, html, i, arr[i % arr.length], cover); console.log((fails ? 'FAILED ' + fails : 'ALL PASS') + ' - fight ' + i + ', ' + checks + ' checks'); process.exitCode = fails ? 1 : 0; return; }      // one of the ten, by its number
+    const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0, ask: 0 }, ask: { p_yes: 0, p_no: 0, r_yes: 0, r_no: 0, page_yes: 0, page_no: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0, scenes: {} };
+    const at = process.argv.indexOf('--at'); if (at > 0) { const i = +process.argv[at + 1]; await fight(browser, html, i, arr[i % arr.length], cover); console.log((fails ? 'FAILED ' + fails : 'ALL PASS') + ' - fight ' + i + ', ' + checks + ' checks'); process.exitCode = fails ? 1 : 0; return; }      // one of them, by its number
     let next = 0;                                                    // a page for every two fights, four at the most
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
     await Promise.all(Array.from({ length: Math.min(4, Math.ceil(PAIRS.length / 2)) }, lane));
@@ -132,10 +132,11 @@ async function main() {
     if (fi < 0) {
       ok(cover.won < PAIRS.length, 'no fight was lost');
       ok(cover.won >= 5, 'only ' + cover.won + ' of ' + PAIRS.length + ' fights reached the ending');
-      Object.keys(cover.reload).forEach(k => ok(cover.reload[k] >= (k === 'press' ? 1 : 3), 'only ' + cover.reload[k] + ' reloads: ' + k));
+      ok(cover.ask.p_yes + cover.ask.p_no + cover.ask.r_yes + cover.ask.r_no > 0, 'nobody fell from the Scale'); ok(cover.ask.page_yes + cover.ask.page_no > 0, 'the Page never asked');
+      Object.keys(cover.reload).forEach(k => ok(cover.reload[k] >= (k === 'press' || k === 'ask' ? 1 : 3), 'only ' + cover.reload[k] + ' reloads: ' + k));
     }
     console.log('fight 7 in the browser: ' + PAIRS.length + ' fights (middle movements ' + PAIRS.map(p => p.join('')).join(' ') + '), ' + cover.won + ' won, ' + cover.blows + ' exchanges and ' + cover.commits +
-      ' commits equal to the sim, ' + cover.frames + ' frames; reloads at the buttons ' + cover.reload.buttons + ' (' + cover.reload.string + ' inside a string, ' + cover.reload.press + ' with a blow held), in an exchange ' + cover.reload.exchange + ', in a transition ' + cover.reload.transition + '; the held blow: ' + JSON.stringify(cover.press) + '; long scenes: ' + JSON.stringify(cover.scenes));
+      ' commits equal to the sim, ' + cover.frames + ' frames; reloads at the buttons ' + cover.reload.buttons + ' (' + cover.reload.string + ' inside a string, ' + cover.reload.press + ' with a blow held), in an exchange ' + cover.reload.exchange + ', in a transition ' + cover.reload.transition + '; the held blow: ' + JSON.stringify(cover.press) + '; the questions: ' + JSON.stringify(cover.ask) + '; long scenes: ' + JSON.stringify(cover.scenes));
   } finally {
     if (browser) await browser.close();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -212,6 +213,15 @@ async function fight(browser, html, idx, arrival, cover) {
   }
   async function turn(s) {
     const p = s.peek, tag = 'movement ' + s.act + ' turn ' + s.turn + (s.press ? ' held at pose ' + s.press.n : ''), pl = plan(s.phase), k = s.known;
+    if (s.ask) {                                                     // the Scale and the Page ask, and nothing is sealed
+      ok(!s.pending && p.tell === null && !!p.legal.B && s.saved && J(s.saved.duel.altar.pick) === J(s.ask), tag + ': a question that is not stored, or that shows a stance');
+      if (rng.next() < 0.4) {
+        await reload(); cover.reload.ask++; const b = await until();
+        if (!ok(!b.stall && !b.gone && J(b.ask) === J(s.ask) && J(b.hp) === J(s.hp) && b.turn === s.turn, tag + ': a page reloaded at the question found ' + J([b.ask, b.hp, b.turn]) + ' for ' + J([s.ask, s.hp, s.turn]))) return;
+      }
+      cover.ask[(s.ask.who || 'page') + (rng.next() < 0.5 ? (await page.evaluate(() => window.__key('b')), '_yes') : (await page.evaluate(() => window.__key('g')), '_no'))]++;
+      return;
+    }
     // Sealed, stored, and not on the screen.
     if (!ok(s.pending && s.pending.sealed && s.pending.turn === s.turn && s.pending.phase === s.phase, tag + ': the buttons lit before the Rival had sealed')) return;
     ok(s.saved && J(s.saved.pending) === J(s.pending), tag + ': the sealed move is not in the stored save');

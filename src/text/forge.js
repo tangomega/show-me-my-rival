@@ -206,6 +206,7 @@
       3: "A clash also brings your stolen move back.", 4: "The bars show what it expects of you. Do not do it.",
       5: "A clash holds the bell. The count stands still.", 6: "It bets that you repeat. Win with a new move and it pays.",
       7: "Your last move strikes again. Choose two at a time.",
+      11: "The heavier move sinks. Near the edge, play light.", 12: "Look at its strokes. Beat the move that has three.",
       8: "One blow is shut on each of them. That leaves two."
     },
     toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'

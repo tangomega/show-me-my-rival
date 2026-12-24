@@ -13,11 +13,17 @@
 
   var KINDS = ['S', 'G', 'F', 'B'], CHARS = ['S', 'G', 'F'], FIGHTS = 6;
   var STAGE = { S: 5, G: 6, F: 7, B: 2 };          // the movement of the seventh fight (R.Run.MOVEMENTS) each character calls
-  var PLACES = { S: [5, 2, 3, 6, 7], G: [6, 2, 3, 7, 5], F: [7, 3, 2, 5, 6], B: [2, 3, 5, 7, 6] };        // and the ones it calls when that one is taken already, in this order
-  // Where the Toll is taken, G has the last two the other way round: so no two characters ever call the same place at the same point.
-  function placeOf(k, used) { var l = PLACES[k]; if (k === 'G' && used.indexOf(5) >= 0) l = [6, 3, 2, 7]; return l.filter(function (x) { return used.indexOf(x) < 0; })[0]; }
-  // The fights whose endings call the stages between the first and the last, in the order in which they choose. Fight 4 has the last word, on the two
-  // places that are left: so the endings of fights 2, 3 and 5 each still make three different fights.
+  var PLACES = {
+    S: [[5, 6, 2, 7, 3, 12, 11], [6, 12, 3, 7, 2, 5, 11], [12, 3, 6, 7, 11, 5, 2], [3, 6, 7, 11, 12, 2, 5]],
+    G: [[6, 12, 2, 3, 5, 7, 11], [5, 11, 6, 7, 12, 3, 2], [2, 6, 3, 12, 5, 11, 7], [11, 7, 2, 6, 5, 12, 3]],
+    F: [[7, 6, 2, 5, 12, 11, 3], [7, 3, 6, 12, 2, 11, 5], [11, 5, 6, 3, 12, 2, 7], [12, 2, 7, 6, 5, 3, 11]],
+    B: [[2, 5, 11, 12, 7, 3, 6], [2, 3, 6, 12, 7, 5, 11], [7, 5, 6, 11, 12, 3, 2], [5, 6, 2, 7, 3, 11, 12]]
+  };        // which of the seven places each character calls, by which of MIDDLES calls (0 to 3): the first that is not taken. Found by a search: no two of
+  // ruthless, merciful and deceitful ever call the same place at the same point, so the 81 ways to end fights 2 to 5 are 81 different fights, and every place comes about as often
+  function placeOf(k, used) { return PLACES[k][used.length].filter(function (x) { return used.indexOf(x) < 0; })[0]; }
+  var PURE = { S: [1, 5, 2, 3, 4], G: [1, 6, 2, 3, 4], F: [1, 7, 3, 2, 4] };      // the places of the three pure routes
+  // The fights whose endings call the stages between the first and the last, in the order in which they choose. Fight 4 has the last word, on the four
+  // places that are left.
   var MIDDLES = [2, 3, 5, 4];
   var SIX = 8;
   // The piece of the seventh fight that the ending of fight n sets: how he opens, the fifth stage, the fourth, what you
@@ -102,10 +108,10 @@
     return id;
   }
   // What stage k (2 to 5) of a mixed run is, as far as the endings say. len: how many stages it has (6).
-  function stage(scars, k, len) { return called(scars, fightOf(k, len)); }
+  function stage(scars, k, len) { if (pure(scars) && len < 6) return PURE[pure(scars)][k - 1]; return called(scars, fightOf(k, len)); }
   // The movements of the seventh fight. A ruthless first ending opens it with the six you killed (8), any other with the altar (1). A pure route opens in its own way.
   // It has five stages, any other six: one of the five places is left out.
-  function form(scars) { var l = [5, 4, 3, 2].map(function (n) { return called(scars, n); }); return l.indexOf(null) >= 0 ? null : pure(scars) ? [1, l[3], l[2], l[0], 4] : [blow(scars, 1) === 'S' ? SIX : 1].concat(l, 4); }
+  function form(scars) { var l = [5, 4, 3, 2].map(function (n) { return called(scars, n); }); return l.indexOf(null) >= 0 ? null : pure(scars) ? PURE[pure(scars)].slice() : [blow(scars, 1) === 'S' ? SIX : 1].concat(l, 4); }
   // The rule the last stage brings back (a movement id), or null.
   function last(scars) { var c = scarOf(scars, 6); return c && isChar(c.blow) ? STAGE[c.blow] : null; }
   // The character of fight n's ending, or null.

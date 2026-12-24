@@ -1,8 +1,9 @@
-// SHOW ME MY RIVAL - the held moments of the Scale and the Page. Rules: altar.pick and R.Altar.answer(duel, yes). Movement: scene7_scale.js, scene7_page.js.
+// SHOW ME MY RIVAL - the held moments of the Scale and the Page. Rules: src/game/weigh7.js (altar.pick, R.Weigh7.odds, R.Weigh7.answer). Movement: scene7_scale.js, scene7_page.js.
 // Nothing is sealed here and nothing is hidden: two answers, and what each of them does stands on it. _altar.js calls begin() inside the exchange that made the
 // offer, and loop() when the game was closed in the middle of it.
 //   the Scale   he has caught the edge: STAND or LEAP AFTER IT. You have caught it: LET GO or DRAG IT DOWN. Asked after the exchange has been shown
-//   the Page    the move with three strokes has won: ALL OF IT or KEEP IT. Asked before the exchange is shown, for it says what the exchange is
+//   the Page    the move with three strokes has won while you are hurt, and one has landed: the other two go INTO IT or ONTO YOU. Asked before the exchange is
+//               shown, for it says what the exchange is
 (function (R) {
   'use strict';
   var C2 = { align: 'center' }, BEATS = { S: 'F', G: 'S', F: 'G' };
@@ -13,19 +14,18 @@
     var E = R.Engine, G = R.Game, S = A.S, K = A.K, L = A.L, st = A.st, on = false, ask_ = null;
     function d() { return S.duel; }
     function of() { return d().altar.pick || null; }
+    function healed(evs) { for (var i = 0, n = 0; i < evs.length; i++) if (evs[i].t === 'heal') n += evs[i].n; return n; }
     function sum(evs, side) { var i, n = 0; for (i = 0; i < evs.length; i++) if (evs[i].t === 'dmg' && evs[i].side === side) n += evs[i].n; return n; }
-    // what an answer does, played on a copy by the real rules
-    function would(yes) { var c = R.Combat.clone(d()), e = R.Altar.answer(c, yes); return { p: sum(e, 'p'), r: sum(e, 'r') }; }
     function* ask() {
-      var q = of(), y = would(true), n = would(false), yes, evs, me = q.who === 'p', i, M = ['S', 'G', 'F'];
-      ask_ = q.id === 12 ? { head: 'THREE STROKES. SPEND THEM NOW?', yes: 'ALL OF IT: -' + y.r, ys: 'YOUR ' + { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }[q.move] + ' IS RUBBED OUT TO 1', no: 'KEEP IT: -' + n.r, ns: 'IT STAYS AT 3 FOR THE NEXT TIME' } :
+      var q = of(), o = R.Weigh7.odds(d()), y = o.yes, n = o.no, yes, evs, me = q.who === 'p', i, M = ['S', 'G', 'F'];
+      ask_ = q.id === 12 ? { head: 'ONE STROKE HIT. TWO ARE LEFT', yes: 'INTO IT: IT LOSES ' + y.r + ' MORE', ys: y.r >= d().r.hp ? 'THAT ENDS IT' : 'BOTH GO THROUGH IT', no: 'ONTO YOU: YOU GET ' + n.heal + ' BACK', ns: 'THEY CLOSE A WOUND' } :
         me ? { head: 'YOU HANG BY ONE HAND', yes: 'DRAG IT DOWN: IT LOSES ' + y.r, ys: 'YOU LOSE ' + y.p, no: 'LET GO', ns: 'YOU LOSE ' + n.p } :
           { head: 'IT HANGS BY ONE HAND', yes: 'LEAP AFTER IT: IT LOSES ' + y.r, ys: 'THEN YOU HANG 2 LOW', no: 'STAND: IT LOSES ' + n.r, ns: 'THEN THE BEAM IS LEVEL' };
       A.show(null); S.tell = null; A.odds({}); for (i = 0; i < 3; i++) S.legal[M[i]] = true; S.legal.B = true; S.only = S.hint = S.infoLine = S.glow = S.press = S.choice = null; S.fourth = true; S.idleT = 0;
       S.input = true;
       yield function () { return S.choice !== null; };
       S.input = false; S.fourth = false; S.legal.B = false; yes = S.choice === 'B'; ask_ = null; A.sfx('select'); E.buzz(8);
-      evs = R.Altar.answer(d(), yes); G.run.pHp = Math.max(0, d().p.hp); if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
+      evs = R.Weigh7.play(d(), yes ? 'S' : 'G').events; G.run.pHp = Math.max(0, d().p.hp); if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
       return { yes: yes, ev: evs };
     }
     function pay(evs) { return function (w) { var i, e; for (i = 0; i < evs.length; i++) { e = evs[i]; if (e.t !== 'dmg' || e.side !== w || e.paid) continue; e.paid = true; K.hurt(w, Math.min(e.n, S.hp[w])); A.num(w, '-' + e.n, 19, true); E.buzz([40, 30, 90]); return; } }; }
@@ -37,7 +37,7 @@
     }
     // play(n): the exchange itself, with what it takes now
     function* strokes(play) {
-      var q = of(), a; open_(); yield* st.quick(R.Held12(st, q.move)); a = yield* ask(); A.wide(true); yield* st.quick(R.Done12(st, a.yes)); st.opts.ink = d().altar.ink; yield* play(a.ev, sum(a.ev, 'r'), pay(a.ev)); shut();
+      var q = of(), a; open_(); yield* st.quick(R.Held12(st, q.move)); a = yield* ask(); A.wide(true); yield* st.quick(R.Done12(st, a.yes)); st.opts.ink = d().altar.ink; yield* play(a.ev, sum(a.ev, 'r'), pay(a.ev)); if (healed(a.ev)) { A.num('p', '+' + healed(a.ev), 28, true); K.syncHp(); yield 0.3; } shut();
     }
     function* begin(play) { if (of().id === 12) yield* strokes(play); else yield* edge(); }
     function* loop() {

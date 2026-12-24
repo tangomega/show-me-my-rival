@@ -24,7 +24,7 @@ A fight is `run.form7 = [O, A, B, 4]`: an opening (the altar, 1, or the Six, 8),
 | 1 | The Altar | 11 | posture and the wheel | the opening of a first fight, then every other one | four exchanges |
 | 2 | The Storm | 14 | three blows sealed at once, under a law | you answer the stance he shows | three blows of strings |
 | 3 | The Thief | 11 | he takes the move you win with | one blow does most of the work | you tore a move back twice |
-| 4 | Show Me My Rival (the still water) | 17, 14, 15 or 16 | what he expects of you is shown; a middle rule returns | always last | the rule that returned has happened (`OWED_4`) |
+| 4 | Show Me My Rival (the still water) | 16 or less | what he expects of you is shown; a middle rule returns | always last | the rule that returned has happened (`OWED_4`) |
 | 5 | The Toll | 12 | a count 2, 1, then the bell | quick fights that cost blood | the bell has fallen |
 | 6 | The Wager | 11 | he bets that you repeat your last move | you repeat yourself, and he reads it | a bet was settled |
 | 7 | The Late Mirror | 12 | your previous move strikes too, one beat late | you win with Feint, or never settle on one blow | three late blows |

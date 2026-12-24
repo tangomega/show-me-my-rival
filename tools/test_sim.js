@@ -164,7 +164,7 @@ if (doc) {
   check(timingKeys.length === 0, '--json carries no timing or machine keys', timingKeys.slice(0, 5).join(' '));
   check(doc.format === 'rival-sim/1' && doc.args && doc.constants && doc.results && !doc.combos, 'top level: format, args, constants, results (no combos unless asked)');
   check(deepEqual(doc.args.faces, ['unmasked']) && !('stake' in doc.args) && doc.args.runs === 40 && doc.args.seeds === 2 && deepEqual(doc.args.bots, S.BOT_NAMES), 'args are normalised (faces, runs, seeds, bots)');
-  check(doc.constants.rivalHp.length === 7 && Object.keys(doc.constants.movements).join() === '1,2,3,4,5,6,7,8' && Object.keys(doc.constants.leads).length === 4 && doc.constants.altar.TOLL === 2 && !('vigil' in doc.constants), 'constants carry the duel table, the altar numbers, every movement and every opening');
+  check(doc.constants.rivalHp.length === 7 && Object.keys(doc.constants.movements).join() === '1,2,3,4,5,6,7,8,11,12' && Object.keys(doc.constants.leads).length === 4 && doc.constants.altar.TOLL === 2 && !('vigil' in doc.constants), 'constants carry the duel table, the altar numbers, every movement and every opening');
   const R = globalThis.RIVAL;
   const SEG_KEYS = ['n', 'w', 'deaths', 'turns', 'hist', 'decHist', 'le2dec', 'clash', 'rWin', 'pWin', 'big7', 'ruptDuels', 'lockDuels', 'bored', 'tells', 'honest', 'trap', 'counter', 'mirror', 'mv', 'q', 'rate', 'legalSum'];
   const BOT_KEYS = ['runs', 'wins', 'chains', 'bRuns', 'bWins', 'reach', 'deathAt', 'final', 'perChain', 'duel', 'phase', 'coerced', 'pb', 'rb', 'lifeScore', 'trust'];

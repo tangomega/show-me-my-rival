@@ -95,8 +95,8 @@
   } });
 
   // ================================================================ the held moment: your move is finished, all three strokes of it, and the pencil waits over it.
-  // Held12 ends there, and the player says what becomes of them (_pick7.js). Done12(all): all of it is used, and the three strokes go through him; or the pencil goes, and the drawing
-  // keeps them. The exchange is played after this
+  // Held12 ends there, and the player says what becomes of them (_pick7.js). Done12(all): all of it is used, and the three strokes go through him; or one goes through him, and the
+  // other two close a wound of yours. The exchange is played after this
   R.Held12 = function* (stage, pm) {
     st = stage; var k = st.kit, cam = k.cam, P = st.p, V = st.r, d = sgn(V.x - P.x), i, x; PG.clear(); k.reset(); cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(P); k.face(V);
     k.go(P, 90 - d * 24, 0.18, k.eIO); k.go(V, 90 + d * 26, 0.18, k.eIO); k.play(P, 'tell_' + pm, 0.16, 0, 3); k.play(V, 'stagger', 0.2, 0, 2); yield 0.2; x = 90 + d * 26;
@@ -105,7 +105,13 @@
   };
   R.Done12 = function* (stage, all) {
     st = stage; var k = st.kit, cam = k.cam, i; if (PG.pen) PG.pen.hover = false;
-    if (all) { for (i = 0; i < PG.lines.length; i++) { PG.lines[i].w = 4; PG.lines[i].c = RED; k.sfx('whoosh_f', 1 + i * 0.12); k.shake(2 + i); yield 0.07; } if (PG.pen) PG.pen.up = true; yield 0.08; } else { lift(); k.sfx('step', 1.2); yield 0.2; }
+    var P = st.p, V = st.r, d = sgn(V.x - P.x), u, l, q = PG.lines.map(function (o) { return o.q.slice(); });
+    if (all) { for (i = 0; i < PG.lines.length; i++) { PG.lines[i].w = 4; PG.lines[i].c = RED; k.sfx('whoosh_f', 1 + i * 0.12); k.shake(2 + i); yield 0.07; } if (PG.pen) PG.pen.up = true; yield 0.08; }
+    else {                                     // the first of them cuts. The other two come over to you, and close what is open
+      if (PG.lines[0]) { PG.lines[0].w = 4; PG.lines[0].c = RED; } k.sfx('whoosh_f', 1); lift();
+      for (u = 0; u < 1; u += 0.07) { for (i = 1; i < q.length; i++) { l = [P.x - d * 9, 30 - i * 8, P.x + d * 9, 25 - i * 8]; PG.lines[i].q = q[i].map(function (v, j) { return v + ((l[j] === undefined ? l[j - 2] : l[j]) - v) * ease(u); }); } yield 0.016; }
+      P.white = 14; k.ring(P.x, -24, 34, 1, 0.3, 28, 3); k.sfx('mind', 1.3); k.spark(P.x, -22, 8, -PI / 2, 5, 70); PG.lines.length = 1; yield 0.16;
+    }
     bye(); cam.hold = null; cam.zf = 0;
   };
 
