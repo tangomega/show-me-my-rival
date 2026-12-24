@@ -57,10 +57,11 @@
     }
     // What each button would do now if it wins and if it loses. Played on copies by the real rules, with nothing of the seal.
     function sim(m, r) {
-      var c = R.Combat.clone(S.duel), e, q = { p: 0, r: 0, over: null, poise: false }, i;
+      var c = R.Combat.clone(S.duel), e, q = { p: 0, r: 0, over: null, poise: false }, i, bled;
       c.intel = null; c.pendingEvents = [];
       e = R.Combat.resolve(c, m, r);
       for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') q[e.events[i].side] += e.events[i].n;
+      if (!c.over) { bled = c.tally.lostP; R.Combat.beginTurn(c); q.p += c.tally.lostP - bled; }     // an open wound takes its share before the next choice
       q.over = c.over; q.poise = e.finish === 'poise';
       return q;
     }
@@ -70,10 +71,11 @@
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
         o = odds[m] = { hit: null, risk: 'SAFE', dead: false, tag: null, col: 21, t: 0.25 };
+        c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
         w = legalR.indexOf(BEATS[m]) >= 0 ? sim(m, BEATS[m]) : null;
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
-        else { c = legalR.indexOf(m) >= 0 ? sim(m, m) : null; o.hit = 'NO HIT'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
+        else { o.hit = 'NO HIT'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
         if (l) { o.risk = '\u2665-' + l.p; o.dead = l.over === 'r'; }
         o.c = !w ? 9 : 21;
         if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
@@ -82,6 +84,7 @@
         else if (bet === m) { o.tag = 'BET ' + a.bet.stake; o.col = 19; }
         else if (wheel && wheel.top === m) { o.tag = 'HALVED'; o.col = 8; o.c = 8; }
         else if (wheel && wheel.fresh.indexOf(m) >= 0) { o.tag = 'UNSEEN +' + A.TUNE.UNLEARNED; }
+        if (c && c.over === 'r' && !o.dead) { o.tag = 'CLASH KILLS'; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
       }
     }
