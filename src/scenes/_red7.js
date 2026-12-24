@@ -93,9 +93,9 @@
       g.fillStyle = hex(over_ === 'r' ? 21 : 19); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27);      // on its own black: the page is white and the sun is not
       R.Font.draw(g, String(pot), x, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
     }
-    function cell(g, x, name, side, n, kills, last) {
+    function cell(g, x, name, side, n, kills) {
       R.Font.draw(g, name, x, L.bandY + 5, 9, C2);
-      R.Font.draw(g, kills ? (side === 'r' ? 'KILLS IT' : 'KILLS YOU') : last ? (side === 'r' ? 'IT TAKES ' : 'YOU TAKE ') + n : n + (side === 'r' ? ' ON IT' : ' ON YOU'), x, L.bandY + 14, side === 'r' ? 21 : 19, C2);
+      R.Font.draw(g, kills ? (side === 'r' ? 'KILLS IT' : 'KILLS YOU') : n + (side === 'r' ? ' ON IT' : ' ON YOU'), x, L.bandY + 14, side === 'r' ? 21 : 19, C2);
     }
     function over(g) {
       var o, y = L.btnY - 34, s, p, me;
@@ -103,13 +103,13 @@
       o = ask_.o; p = S.press === 'B'; me = o.side === 'p';
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       // what each end of it would do. A tie stays where it is, and the last one falls whoever it is over
-      cell(g, 30, 'WIN', 'r', o.win, o.kills, o.last); cell(g, 90, 'TIE', me ? 'r' : 'p', o.tie, me ? o.tieKills : o.last && o.tie >= o.php, o.last); cell(g, 150, 'LOSE', 'p', o.lose, o.last && o.dead, o.last);
+      cell(g, 30, 'WIN', 'r', o.win, o.kills); cell(g, 90, 'TIE', me ? 'r' : 'p', o.tie, me ? o.tieKills : o.last && o.tie >= o.php); cell(g, 150, 'LOSE', 'p', o.lose, o.last && o.dead);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 21);
       R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : me ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php, 90, L.arenaY + 3, me ? 21 : 19, C2);
       R.Font.draw(g, 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : me ? 21 : 19); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, me ? 'LET IT FALL: IT TAKES ' + o.pot : 'GIVE WAY: YOU TAKE ' + o.out, 90, y + 4 + (p ? 1 : 0), 23, C2);
-      R.Font.draw(g, me ? 'ALL OF IT, NOW' : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : 'HALF OF IT. ITS ROW ENDS', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, me ? (o.last ? 'ALL OF IT, NOW' : 'ELSE IT FALLS IN ' + o.left + ' EXCHANGES') : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : o.last ? 'HALF OF IT. ITS ROW ENDS' : 'HALF NOW, OR ALL IN ' + o.left + ' EXCHANGES', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return pot; } };
