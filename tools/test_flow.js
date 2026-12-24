@@ -1355,7 +1355,7 @@ function scriptedReloads() {
     const seen = new Set(), R = page.R, nameOf = id => ((R.Text.boon[id] || {}).name) || R.Boons.byId[id].name;
     page.keepTexts = true;
     tapXY(page, 90, page.E.safe.top + 26);
-    for (let k = 0; k < 3; k++) { run60(page, 3); for (const t of page.lastTexts) seen.add(t); tapXY(page, 90, page.E.safe.top + 120); }
+    for (let k = 0; k < 16 && (!k || R.Scenes.duel.peek().book); k++) { run60(page, 3); for (const t of page.lastTexts) seen.add(t); tapXY(page, 90, page.E.safe.top + 120); }
     page.keepTexts = false;
     const missR = page.G.run.rBoons.filter(id => !seen.has(nameOf(id))), missP = page.G.run.pBoons.filter(id => !seen.has(nameOf(id)));
     ok(missR.length === 0 && missP.length === 0, 'the boon ledger does not list ' + missR.length + ' of the Rival\'s ' + page.G.run.rBoons.length + ' boons and ' + missP.length + ' of the player\'s ' + page.G.run.pBoons.length + ' at duel 7');
@@ -1792,11 +1792,11 @@ function rngSitesTests() {
     lines.forEach((t, i) => { if (READ.test(t)) sites.push({ at: 'scenes/' + f + ':' + (i + 1), file: 'scenes/' + f, kind: COMMIT.test(t) ? 'commit' : COIN.test(t) ? 'coin' : null }); });
   }
   const list = sites.map(s => s.at + (s.kind ? ' (' + s.kind + ')' : '')).join(', ');
-  // The rooms of fights 1-6 (_trials.js) and the seventh fight (_altar.js) have their own turn, each with the same one commit
+  // The rooms of fights 1-6 (_trials.js) and the seventh fight (_altar.js, and _press7.js for a held blow) have their own turn, each with the same one commit
   // site; the coin stays in duel.js.
   const at = (file, kind) => sites.filter(s => s.file === 'scenes/' + file && s.kind === kind).length;
-  const good = sites.length === 4 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1 && at('_altar.js', 'commit') === 1;
-  ok(good, 'src/scenes reads the gameplay rng outside the four allowed sites (commit dice in each turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
+  const good = sites.length === 5 && at('_press7.js', 'commit') === 1 && at('duel.js', 'commit') === 1 && at('duel.js', 'coin') === 1 && at('_trials.js', 'commit') === 1 && at('_altar.js', 'commit') === 1;
+  ok(good, 'src/scenes reads the gameplay rng outside the five allowed sites (commit dice in each turn(), Coin of Fools pick in useActive()): ' + (list || 'none found'));
   console.log('G.rng sites in src/scenes: ' + (list || 'none'));
   // the rest of src: G.rng / Game.rng is only written, by main.js (newRun and boot)
   const others = [], walk = dir => {
@@ -2023,7 +2023,7 @@ function pauseTapTests() {
   const store = makeStore(), page = makePage(store, VIEWS[5], { randomTrap: mulberry(9001), ts: 1000 });
   if (!page.alive) { clock.ms = clockSave; return; }
   const E = page.E, G = page.G, R = page.R;
-  const free = p => p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input && !p.R.Scenes.duel.peek().only && p.G.run.pending;
+  const free = p => p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input && !p.R.Scenes.duel.peek().only && !p.R.Scenes.duel.peek().book && p.G.run.pending;
   const kinds = [
     ['pointer', 'a pointer-down', (m, b) => { page.down(b.x + 10, b.y + 10); page.frame(16.7); page.up(b.x + 10, b.y + 10); }],
     ['key', 'a key press', m => page.key(m === 'S' ? '1' : m === 'G' ? '2' : '3')]
@@ -2885,7 +2885,7 @@ function kneelTests() {
   });
   if (!ok(!!won, 'no opening movement was reached')) return;
   const o = JSON.parse(won.raw);
-  o.run.duel.r.hp = 1;
+  o.run.duel.r.hp = 1; o.run.duel.altar.owed = 0;                  // the movement has shown its rule: he may fall
   const { store, page } = bootSave({ [KEY]: J(o) });
   if (!page.alive || !ok(continueToInput(page), 'no input window before the last hit')) return;
   const b0 = findBtn(page, MOVE_LABEL[won.m]);
