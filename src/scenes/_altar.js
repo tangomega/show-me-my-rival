@@ -66,7 +66,7 @@
     // What he can still answer with, by all that the screen has said: his sign (this stance is a lie), the coin, the glass.
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
-      l = S.glass ? [S.glass] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {
@@ -285,7 +285,7 @@
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
       S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
       R.SceneForge.slipBegin(S, run);      // the sign comes with the buttons, whose numbers count it
-      reckon(shown.two ? [shown.tell, shown.two] : legalR);
+      reckon(legalR);
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
       S.input = true;

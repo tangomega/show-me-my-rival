@@ -27827,7 +27827,7 @@ if(law!==i)lawT=0.3;
 function sim(m,r){var q=A.forecast(S.duel,shown&&shown.tell,m,r);q.p+=q.bled;return q;}
 function open_(legalR){
 var t=shown&&shown.tell,lie=S.stamp===false||!soul.kind()&&!!S.slip&&S.slip.open&&!!S.slip.k,l;
-l=S.glass?[S.glass]:!t?legalR:S.stamp?[t]:lie?legalR.filter(function(m){return m!==t;}):legalR;
+l=S.glass?[S.glass]:t&&shown.two?[t,shown.two]:!t?legalR:S.stamp?[t]:lie?legalR.filter(function(m){return m!==t;}):legalR;
 return l.length?l:legalR;
 }
 function reckon(legalR){
@@ -28015,7 +28015,7 @@ if(resume&&pend.seen_honesty)S.stamp=sealed.honest;
 S.choice=null;S.coin=false;S.idleT=0;S.fast=false;E.timeScale=1;S.only=null;S.glow=null;
 S.hint=hint(duel);S.glow=a.burn&&S.legal[a.burn]?a.burn:null;
 R.SceneForge.slipBegin(S,run);
-reckon(shown.two?[shown.tell,shown.two]:legalR);
+reckon(legalR);
 hold=true;st.breathe(true);if(AU&&AU.breath)AU.breath(true);
 deal();if(card){S.infoLine=null;S.bub=null;}
 S.input=true;

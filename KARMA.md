@@ -33,13 +33,17 @@ A place is fought once: where an earlier fight has called it already, `placeOf` 
 
 **No tie ends a stage** of the seventh fight: a tie breaks nobody's posture, it stays one below the limit until somebody wins an exchange.
 
+**Fight 5 in every stage.** From the first turn at which the Rival has half its health or less, each stage of a mixed run obeys the ending of fight 5 (`altar.five`, `turnsNow`). Strike: every hit deals 2 more and a clash costs 1 (`FURY5`, `TIE5`). Guard: one won Guard ends the stage, every other hit is halved. Feint: it stands there twice and one stance is true; a clash costs 1, then 2, then 3 (`TWIN_C`). Until then no blow takes it below a third of its health (`gated`), so the rule always gets its turn.
+
+**What an ending pays.** Each of the nine rooms asks its own question and pays in its own coin (`R.Forge.PAY`: a card, health, a denied draft, a harder first hit, a wounded Rival, a softer first wound). A met challenge doubles it. The screen shows "?" until you have done that ending in that room once.
+
 ## The pure routes (six of a kind)
 
 No wheel, no habits, no rule of a place. Four stages each, a place and a body of their own (ART7.md, stages 8 to 10).
 
 - **Ruthless.** Every hit in a row deals 1 more, his and yours. Every exchange you lose costs a breath, a win gives one back, a clash neither, and without breath it costs 2 HP. The blow that has just hit you mostly comes again (`AGAIN`): answering it is the skill of the fight. In stages 1 and 2 a line says so, after that you have to remember it. In stages 3 and 4 he shows no stance after two hits in a row. There is no clock (DESIGN.md, ruling 20). **The row** (`src/game/red7.js`, at most twice in each of stages 2 to 4): the second hit in a row, yours or his, does not land. It hangs over the one it was meant for, every exchange adds to it, and a win makes it yours. After four exchanges it falls on whoever is under it; before that you can let yours fall, or give way under his and take half. State: `duel.altar.red` and `reds`; the scene is `scene7_red.js` (your move picks one of three ways through each exchange), the screen `_red7.js`.
-- **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs all trust and 2 HP, unless it spared him a hit. From stage 2 on the same word twice in a row is worth 1 less. Full trust ends the stage; the light in the sky counts all four. In stages 3 and 4 his stance is always true. He does not bleed here. Once a stage, a kept word that would kill him stops at 1 health (`altar.back`); the next one kills. Killing him ends the route (`run.broke7`) and the game skips the last choice.
-- **Deceitful.** Most of his stances are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. Three of his deaths are pretended (`FEIGNS`). The signs change after three lies caught, not after a death. A clash is free only against a lie you did not follow, and only once in a row.
+- **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs all trust and 2 HP, unless it spared him a hit. From stage 2 on the same word twice in a row is worth 1 less. Full trust ends the stage; the light in the sky counts all four. In stages 3 and 4 his stance is always true. He does not bleed here. Once a stage, a kept word that would kill him stops at 1 health (`altar.back`); the next one kills. Killing him ends the route (`run.broke7`) and the game skips the last choice. In stage 4, close to full trust, he is left with 1 health once and his next move is one your word beats (`altar.frail`): keeping it kills him, so everybody has to lie once and pays 2 trust (`SPARED`).
+- **Deceitful.** Most of his stances are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. Three of his deaths are pretended (`FEIGNS`). The signs change after three lies caught, not after a death. A clash is free only against a lie you did not follow, and only once in a row; once the sign is found every clash is. In stage 3 it is your own death that is pretended, in stage 4 the end of the run.
 
 ## What stays
 
@@ -51,9 +55,9 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 
 | route | good | without it | exchanges in a win |
 |---|---|---|---|
-| ruthless | 43% | 16% (`first`) | 30 |
-| merciful | 51% (37% without killing him) | 15% (0%) | 27 |
-| deceitful | 48% | 23% (0% `first`) | 34 |
-| mixed (eight runs) | 41 to 79%, more the more endings were merciful | 1 to 8% | 45 to 48 |
+| ruthless | 32% | not measured again | 26 |
+| merciful | 36% | not measured again | 28 |
+| deceitful | 33% | not measured again | 34 |
+| mixed (eight runs) | 32 to 57% | 0 to 16% | 45 to 48 |
 
 Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. No person has tested these numbers yet.

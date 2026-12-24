@@ -719,8 +719,8 @@ function makeMonitor(store) {
     const relic = run.pBoons.length && /^relic_/.test(run.pBoons[0]) ? 1 : 0, done = run.stage === 'bonfire' ? run.duelN : run.duelN - 1;
     if (run.stage === 'duel' || run.stage === 'bonfire') {
       ok(run.pBoons.length === relic + (run.stage === 'bonfire' ? done - 1 : done), () => 'player boons ' + run.pBoons.length + ' at duel ' + run.duelN + ' stage ' + run.stage + ' (relic ' + relic + '): a reward was duplicated or lost');
-      // Each fight ended with a Feint in a room where that pays so cost the Rival its draft (R.Forge.reward).
-      const denied = run.scars.filter(c => c.n <= done && c.blow === 'F' && (R.Forge.PAY[c.room] || R.Forge.PAY.nave).F === 'deny').length;
+      // Each ending that pays with a denied draft cost the Rival its draft (R.Forge.reward).
+      const denied = run.scars.filter(c => c.n <= done && c.blow !== 'B' && (R.Forge.PAY[c.room] || R.Forge.PAY.nave)[c.blow] === 'deny').length;
       // A save without its scars cannot say which drafts were denied: what is missing when it is loaded stays missing.
       if (mon.lost === undefined) mon.lost = mon.lenient ? Math.max(0, done - denied - run.rBoons.length) : 0;
       ok(run.rBoons.length === done - denied - mon.lost, () => 'Rival boons ' + run.rBoons.length + ' (denied ' + denied + ') after ' + done + ' finished duels (stage ' + run.stage + ')');
