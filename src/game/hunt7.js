@@ -6,7 +6,7 @@
 //   a Feint you win     loses him: he is as far away as he can be
 //   a tie               he comes on
 //   an exchange you lose, away from him: nothing touches you, but he is nearer than he was. At your back: he has you. That is the only way he ever hits you in a hunt,
-//                       and it is not a hit but a beating (R.Beat7), after which you lie as far away as he could throw you. With no step left between you a tie locks the blades; a second one in a row is lost, too
+//                       and it is not a hit but a beating (R.Beat7), after which he waits two steps from where you lie. With no step left between you a tie locks the blades; a second one in a row is lost, too
 // Far away he shows a stance, and says how often it is true. At your back there is no stance any more, but his shadow is there before him, and it never lies:
 // it shows one move that he will NOT play. So the turn in which you know most is the one in which you can lose most.
 // Stage 2: he has watched what you do when he is at your back. The screen counts it, and says what he takes from it.
