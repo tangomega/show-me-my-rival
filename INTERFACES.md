@@ -30,7 +30,7 @@ art/ui.js  art/fx.js
 audio/audio.js  audio/rooms.js  audio/rooms2.js
 text/strings.js  text/taunts.js  text/dossier.js  text/forge.js  text/trials.js
 ai/brain.js
-game/boons.js  game/combat.js  game/trials.js  game/altar.js  game/forge.js  game/run.js
+game/boons.js  game/combat.js  game/trials.js  game/altar.js  game/forge.js  game/scenes7.js  game/run.js
 core/engine.js
 scenes/*.js (alphabetical)
 main.js
