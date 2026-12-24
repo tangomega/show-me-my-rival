@@ -419,7 +419,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
-      step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
+      step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); if (st.each) st.each(dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
       for (k = 0; k < SN; k++) sl[k].t += dt;
@@ -476,7 +476,11 @@
 
     // ---------------------------------------------------------------- draw
     // a body that is drawn live: mode 0 lit, 1 solid in col, 2 cut out with a thread of col, 3 as it was last shown. false: an old body, draw it the old way
-    function hdBody(g, a, x, y, mode, col) { if (!a.def || !a.def.hd) return false; if (!a.hidden) R.Art.live7(g, a, x, y, st.clock, mode, col); return true; }
+    function hdBody(g, a, x, y, mode, col) {
+      if (!a.def || !a.def.hd) return false; if (a.hidden) return true;
+      if (a.over) { g.save(); g.translate(0, y * 2); g.scale(1, -1); }          // he stands on what is above you, with his feet up (scene7_toll.js)
+      R.Art.live7(g, a, x, y, st.clock, mode, col); if (a.over) g.restore(); return true;
+    }
     function drawActor(g, a, fy, still) {
       var op = a.opt, x = a.x - ox, y = fy + a.y, f;
       if (a.hidden) return;
@@ -723,8 +727,8 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = null;
-      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
+      LEAD = ECHO = st.each = null;
+      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;

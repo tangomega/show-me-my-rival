@@ -82,17 +82,18 @@ function pageTools(src) {                                            // after th
   window.__peek = () => (E.sceneName === 'duel' && RIVAL.Scenes.duel.peek()) || null;
   // Runs the clock until the buttons are live, the fight is over, or max seconds have passed.
   window.__until = (ms, max) => {
-    let t = 0;
+    let t = 0, used = [];
     for (;;) {
       const p = window.__peek(), s = E.sceneName;
+      if (G.run && G.run.scenes7) used = G.run.scenes7.used;             // the run is gone when the fight is over
       if (p && p.input) break;
-      if (window.__began && s !== 'duel') return { gone: s, last: G.last && { won: G.last.won, land: !!G.last.land }, t: t / 1000, log: window.__log.splice(0), run: G.run && JSON.stringify(G.run) };
+      if (window.__began && s !== 'duel') return { gone: s, last: G.last && { won: G.last.won, land: !!G.last.land }, t: t / 1000, log: window.__log.splice(0), used };
       if (t > max * 1000) return { stall: true, scene: s, phase: G.run && G.run.phase, log: window.__log.splice(0) };
       window.__one(ms); t += ms; window.__frames++;
       if (E.sceneName === 'duel') window.__began = true;
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
-    return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
+    return { t: t / 1000, used, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
              known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   window.__key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
@@ -155,7 +156,8 @@ async function fight(browser, html, idx, arrival, cover) {
   await page.addInitScript(pageInit);
   await page.route('**/*', r => r.request().url() === URL0 ? r.fulfill({ contentType: 'text/html', body: html }) : r.abort());
   const boot = async () => { await page.goto(URL0); await page.evaluate(pageTools, install.toString()); };
-  const until = async () => { const s = await page.evaluate(([ms, max]) => window.__until(ms, max), [FRAME, STALL_S]); (s.log || []).forEach(x => log.push(x)); return s; };
+  let used = [];                                                     // the long scenes this fight called
+  const until = async () => { const s = await page.evaluate(([ms, max]) => window.__until(ms, max), [FRAME, STALL_S]); (s.log || []).forEach(x => log.push(x)); if (s.used && s.used.length) used = s.used; return s; };
   const reload = async () => {                                       // the page closes as it stands
     const left = await page.evaluate(() => ({ log: window.__log.splice(0), dice: RIVAL.Game.rng.state(), frames: window.__frames }));
     left.log.forEach(x => log.push(x)); cover.frames += left.frames;
@@ -254,7 +256,7 @@ async function fight(browser, html, idx, arrival, cover) {
     let k = 0;
     while (k < Math.max(log.length, slog.length) && J(log[k]) === J(slog[k])) k++;
     ok(k === log.length && k === slog.length, 'scene and sim part at record ' + k + ' of ' + log.length + '/' + slog.length + ': scene ' + J(log[k] || null).slice(0, 420) + ' sim ' + J(slog[k] || null).slice(0, 420));
-    cover.blows += blows.length; if (end.run) (JSON.parse(end.run).scenes7 || { used: [] }).used.forEach(id => { cover.scenes[id] = (cover.scenes[id] || 0) + 1; }); cover.commits += log.filter(x => x.k === 'commit').length;
+    cover.blows += blows.length; used.forEach(id => { cover.scenes[id] = (cover.scenes[id] || 0) + 1; }); cover.commits += log.filter(x => x.k === 'commit').length;
     if (verbose) console.log(where + ': ' + (won ? 'won' : 'lost') + ' in ' + blows.length + ' exchanges, ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s');
   }
   cover.frames += await page.evaluate(() => window.__frames);
