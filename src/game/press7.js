@@ -16,7 +16,7 @@
   'use strict';
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
-    GAIN: [3, 4, 5],       // what each link adds to what is held
+    GAIN: [4, 5, 6],       // what each link adds to what is held
     HIT: [3, 4, 5],        // what the player takes when he turns that link round
     KEEP: 0.5,             // share of what was held that still falls then
     SHED: 3,               // strain the player sheds by breaking off

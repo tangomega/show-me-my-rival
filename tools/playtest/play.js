@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const F = require('../test_flow.js');
 const HERE = __dirname, FILE = path.join(HERE, 'play.js'), VIEW = F.VIEWS[5], STEP = 33.4;
-const NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, DAY = 86.4e6;
+const NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT', B: 'BREAK OFF' }, DAY = 86.4e6;
 let ROOT = process.env.RIVAL_PLAYTEST_PROFILES || path.join(HERE, 'profiles'), OUT = [], page, store, P;
 
 const say = s => OUT.push(s === undefined ? '' : String(s));
@@ -146,7 +146,7 @@ function screen() {
     if (k.tell) say('  its body shows: ' + NAME[k.tell]);
     if (k.finish || k.choosing) say('  IT IS BEATEN. Choose how the last blow falls.');
     const can = ['S', 'G', 'F'].filter(m => k.finish ? k.finish.indexOf(m) >= 0 : k.only ? m === k.only : k.legal[m]);
-    say('  you can play: ' + can.map(m => m + ' ' + NAME[m]).join(', ') + (k.order ? '. Three at once, in order: move ' + P.name + ' SGF' : ''));
+    say('  you can play: ' + can.map(m => m + ' ' + NAME[m]).join(', ') + (k.legal.B && !k.finish ? ', B BREAK OFF' : '') + (k.order ? '. Three at once, in order: move ' + P.name + ' SGF' : ''));
     actives().forEach((a, i) => say('  use ' + P.name + ' ' + (i + 1) + ': ' + a.name + ' (' + a.left + ' left)'));
   } else if (sc === 'bonfire') {
     if (button('ENTER')) say('  choose the next room: door ' + P.name + ' left | door ' + P.name + ' right');
@@ -164,7 +164,7 @@ function relics() { return page.R.Scenes.relic.peek().items.map(it => ({ x: it.x
 function offers() { const o = page.G.run.offer; return ((o && o.choices) || []).map(id => { const c = page.R.SceneKit.boonInfo(id); return c.name + (c.desc || c.text ? ': ' + (c.desc || c.text) : ''); }); }
 
 // ---------------------------------------------------------------- the commands
-const parseMoves = s => { const w = { '1': 'S', '2': 'G', '3': 'F', STRIKE: 'S', GUARD: 'G', FEINT: 'F' }, u = String(s || '').toUpperCase(), l = w[u] ? [w[u]] : u.split(''); return l.length && l.every(m => NAME[m]) ? l : no('Move is S, G or F.'); };
+const parseMoves = s => { const w = { '1': 'S', '2': 'G', '3': 'F', B: 'B', STRIKE: 'S', GUARD: 'G', FEINT: 'F' }, u = String(s || '').toUpperCase(), l = w[u] ? [w[u]] : u.split(''); return l.length && l.every(m => NAME[m]) ? l : no('Move is S, G or F.'); };
 function reader(label, times) {                                      // a page that scrolls: read it to its end
   if (!press(label)) no('That page is not open yet.');
   const lines = []; frames(60);
@@ -196,11 +196,11 @@ const CMD = {
     if (k.order && ms.length !== 3) no('The bell asks for all three moves at once, in order: move ' + P.name + ' SGF.');
     if (!k.order && ms.length !== 1) no('One move at a time.');
     for (const m of ms) {
-      if (k.finish ? k.finish.indexOf(m) < 0 : !k.legal[m]) no(NAME[m] + ' is locked this turn.');
+      if (k.finish ? k.finish.indexOf(m) < 0 : !k.legal[m]) no(m === 'B' ? 'There is no blow held now.' : NAME[m] + ' is locked this turn.');
       if (k.only && m !== k.only) no('The game asks for ' + NAME[k.only] + ' this turn.');
     }
     events = true;
-    for (const m of ms) { press(NAME[m]); frames(2); }
+    for (const m of ms) { if (m === 'B') { const e = now.filter(q => /^BREAK OFF/.test(q.t))[0]; tap(e.x + 4, e.y + 4); } else press(NAME[m]); frames(2); }
     settle(); story(); screen();
   },
   use(a) {
@@ -251,6 +251,7 @@ const HELP = `The text client of Show Me My Rival. One command, one decision.
       --form 1234            test: with --start 7, the four movements of the last fight
   show <profile>             the screen again
   move <profile> S|G|F       Strike, Guard or Feint (three letters where the bell asks for three)
+  move <profile> B           break off, when a blow is held (the storm)
   use <profile> <n>          use what you carry
   relic <profile> <n>        begin with a relic, once you own one
   draft <profile> <n>        take a card at the fire

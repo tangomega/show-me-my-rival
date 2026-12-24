@@ -8,7 +8,7 @@
 
   // A: { S, K, L, st, num, word, sfx, line, show(tell), odds(o), cfg() }
   function create(A) {
-    var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, said = false;
+    var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, told_ = 0;
     function d() { return S.duel; }
     function save() { if (!G.save() && R.Save.stale) { G.reboot(); return false; } return true; }
     function sync() { G.run.pHp = Math.max(0, d().p.hp); }
@@ -46,7 +46,7 @@
         G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, MOVES);
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
-        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; yield 0.16;
+        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
         if (o.clash) { yield* T.clash(i, m, {}); A.word('NOTHING GIVES', 9); }
         else if (o.winner === 'p') {
           yield* T.win(i, m, { hit: function () { hold(o.held); }, fall: function () { fall(o.fall); }, dead: o.over === 'p' }); if (o.fall) fall(o.fall);
@@ -102,7 +102,7 @@
         R.Font.draw(g, o.carry ? 'AND ' + o.carry + ' FROM WHAT COMES NEXT' : o.ends ? 'ALL OF IT FALLS NOW' : 'AND YOU CATCH YOUR BREATH', 90, y + 13 + (p ? 1 : 0), 9, C2);
       }
     }
-    function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; }
+    function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }      // the two signs have been read: out of the picture with them
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return held; } };
   }
   R.Press7Scene = { create: create };

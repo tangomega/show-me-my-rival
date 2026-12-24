@@ -37,7 +37,7 @@ const J = v => JSON.stringify(canon(v));
 // ------------------------------------------------------------------ recorder: the same code in the page and beside the sim
 function install(R, log) {
   const state = d => ({ over: d.over, hp: [d.p.hp, d.r.hp], tension: d.tension, altar: JSON.parse(JSON.stringify(d.altar)) });
-  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish;
+  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out;
   R.Brain.create = function () {
     const b = bc.apply(this, arguments), c = b.commit;
     b.commit = function (q) {
@@ -57,7 +57,13 @@ function install(R, log) {
     log.push({ k: 'finish', phase: duel.phase, m });
     return m;
   };
-  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; };
+  const pressed = (f, m) => function (duel) {                         // the storm's held blow
+    const phase = duel.phase, out = f.apply(this, arguments);
+    log.push({ k: 'press', phase, m: m || out.pm, rm: out.rm || null, out: JSON.parse(JSON.stringify(out)), state: state(duel) });
+    return out;
+  };
+  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B');
+  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; };
 }
 
 // ------------------------------------------------------------------ in the page
@@ -87,7 +93,7 @@ function pageTools(src) {                                            // after th
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
-             known: RIVAL.Altar.known(d), tolls: RIVAL.Altar.tolls(d), saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
+             known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   window.__key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   window.__colours = () => {
@@ -113,7 +119,7 @@ async function main() {
     const arr = sim.runChain({ bot: 'adaptive', tag: 'adaptive', seed: 7100, idx: 0, runs: 60, unlocks: 'all', arrivals: PAIRS.length, noTiming: true }).arrivals;
     ok(arr.length > 0, 'the sim never reached duel 7');
     browser = await pw.chromium.launch();
-    const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0 }, won: 0, blows: 0, commits: 0, frames: 0 };
+    const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0 };
     let next = 0;                                                    // two pages at a time
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
     await Promise.all([lane(), lane()]);
@@ -122,10 +128,10 @@ async function main() {
     if (fi < 0) {
       ok(cover.won < PAIRS.length, 'no fight was lost');
       ok(cover.won >= 5, 'only ' + cover.won + ' of ' + PAIRS.length + ' fights reached the ending');
-      Object.keys(cover.reload).forEach(k => ok(cover.reload[k] >= 3, 'only ' + cover.reload[k] + ' reloads: ' + k));
+      Object.keys(cover.reload).forEach(k => ok(cover.reload[k] >= (k === 'press' ? 1 : 3), 'only ' + cover.reload[k] + ' reloads: ' + k));
     }
     console.log('fight 7 in the browser: ' + PAIRS.length + ' fights (middle movements ' + PAIRS.map(p => p.join('')).join(' ') + '), ' + cover.won + ' won, ' + cover.blows + ' exchanges and ' + cover.commits +
-      ' commits equal to the sim, ' + cover.frames + ' frames; reloads at the buttons ' + cover.reload.buttons + ' (' + cover.reload.string + ' inside a string), in an exchange ' + cover.reload.exchange + ', in a transition ' + cover.reload.transition);
+      ' commits equal to the sim, ' + cover.frames + ' frames; reloads at the buttons ' + cover.reload.buttons + ' (' + cover.reload.string + ' inside a string, ' + cover.reload.press + ' with a blow held), in an exchange ' + cover.reload.exchange + ', in a transition ' + cover.reload.transition + '; the held blow: ' + JSON.stringify(cover.press));
   } finally {
     if (browser) await browser.close();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -142,7 +148,7 @@ async function fight(browser, html, idx, arrival, cover) {
   meta0.seenTutorial = true;
   HR.Run.UNLOCKS.forEach(u => { meta0.unlocked[u.id] = true; });
   meta0.altar.law = HR.Altar.LAWS.length; meta0.altar.seen = idx % 4;
-  const where = 'form ' + form.join(''), ok = (c, m) => okAt(where, c, m), skill = idx % 5 === 4 ? 0.2 : 0.74;     // two of ten play badly
+  const where = 'form ' + form.join(''), ok = (c, m) => okAt(where, c, m), skill = idx % 5 === 4 ? 0.08 : 0.74;     // two of ten play badly
   const ctx = await browser.newContext({ viewport: { width: 180, height: 330 }, deviceScaleFactor: 1 }), page = await ctx.newPage();
   page.on('pageerror', e => errs.push(String(e && e.stack || e).slice(0, 300)));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
@@ -201,26 +207,29 @@ async function fight(browser, html, idx, arrival, cover) {
     await turn(s);
   }
   async function turn(s) {
-    const p = s.peek, tag = 'movement ' + s.act + ' turn ' + s.turn, pl = plan(s.phase), k = s.known;
+    const p = s.peek, tag = 'movement ' + s.act + ' turn ' + s.turn + (s.press ? ' held at pose ' + s.press.n : ''), pl = plan(s.phase), k = s.known;
     // Sealed, stored, and not on the screen.
     if (!ok(s.pending && s.pending.sealed && s.pending.turn === s.turn && s.pending.phase === s.phase, tag + ': the buttons lit before the Rival had sealed')) return;
     ok(s.saved && J(s.saved.pending) === J(s.pending), tag + ': the sealed move is not in the stored save');
-    const sealed = s.pending.sealed, shown = k.n ? k.shown[k.i] : !s.tolls;
+    const sealed = s.pending.sealed, shown = s.press ? true : k.n ? k.shown[k.i] : !s.tolls;
     ok(p.tell === (shown ? sealed.tell : null), tag + ': the stance on screen is ' + p.tell + ', the rules show ' + (shown ? sealed.tell : 'none'));
-    ok(!('move' in p) && !('sealed' in p) && k.out.indexOf(sealed.move) >= 0, tag + ': what the scene tells about the seal');
+    ok(!('move' in p) && !('sealed' in p) && (s.press || k.out.indexOf(sealed.move) >= 0), tag + ': what the scene tells about the seal');
     if (!colours[s.act]) { colours[s.act] = await page.evaluate(() => window.__colours()); ok(colours[s.act] >= 8, tag + ': the canvas shows only ' + colours[s.act] + ' colours'); }
 
-    const inString = k.n > 0 && k.i > 0 && !done.s;
-    if ((kind(s.phase) === 0 && !done['b' + s.phase] && s.turn >= pl.buttons) || inString) {
+    const inString = !s.press && k.n > 0 && k.i > 0 && !done.s, held = s.press && !done.p;
+    ok(!!s.press === !!p.legal.B, tag + ': the button to break off is ' + (p.legal.B ? 'there without' : 'missing with') + ' a held blow');
+    if ((kind(s.phase) === 0 && !done['b' + s.phase] && s.turn >= pl.buttons) || inString || held) {
+      if (held) { done.p = 1; cover.reload.press++; }
       done['b' + s.phase] = 1; if (inString) { done.s = 1; cover.reload.string++; }
       await reload(); cover.reload.buttons++;
       const b = await until();
       if (!ok(!b.stall && !b.gone && b.pending, tag + ': a page reloaded at the buttons does not come back to them')) return;
-      ok(J(b.pending) === J(s.pending) && b.turn === s.turn && b.phase === s.phase && J(b.hp) === J(s.hp), tag + ': a page reloaded at the buttons found another turn or another sealed move');
+      ok(J(b.pending) === J(s.pending) && b.turn === s.turn && b.phase === s.phase && J(b.hp) === J(s.hp) && J(b.press) === J(s.press), tag + ': a page reloaded at the buttons found another turn or another sealed move');
       ok(b.peek.tell === p.tell && J(b.peek.legal) === J(p.legal), tag + ': a page reloaded at the buttons shows another stance or other buttons');
     }
     const open = ['S', 'G', 'F'].filter(m => p.legal[m]), win = { S: 'G', G: 'F', F: 'S' }[sealed.move];
-    const m = rng.next() < skill && open.indexOf(win) >= 0 ? win : open[rng.int(open.length)];
+    const m = s.press && rng.next() < 0.2 ? 'B' : rng.next() < skill && open.indexOf(win) >= 0 ? win : open[rng.int(open.length)];
+    if (s.press) cover.press[m === 'B' ? 'out' : m === win ? 'won' : m === sealed.move ? 'clash' : 'lost']++;
     await page.evaluate(x => window.__key(x), m);
     if (kind(s.phase) === 1 && !done['x' + s.phase] && s.turn >= pl.exchange) {             // the blow is resolved and saved, its picture is not finished
       done['x' + s.phase] = 1;
@@ -239,7 +248,7 @@ async function fight(browser, html, idx, arrival, cover) {
     const slog = [], undo = install(HR, slog);
     try {
       const out = sim.runChain({ bot: 'script', tag: 'fight7', seed: 0, idx: 0, runs: 1, unlocks: 'natural', meta: meta0, from: [{ run: run0, brain: arrival.brain }], noTiming: true,
-        script: { runs: [{ seed: run0.seed, now: 1.7e12, finishNow: 1.7e12 + 3e5, boss: 'unmasked', form, wheel: run0.wheel7, lead: run0.lead7, law: run0.law, relicId: run0.relicId || null, rngState: diceAt, moves: blows.map(x => x.pm), drafts: [], finishers }] } });
+        script: { runs: [{ seed: run0.seed, now: 1.7e12, finishNow: 1.7e12 + 3e5, boss: 'unmasked', form, wheel: run0.wheel7, lead: run0.lead7, law: run0.law, relicId: run0.relicId || null, rngState: diceAt, moves: blows.map(x => x.pm), presses: log.filter(x => x.k === 'press').map(x => x.m), drafts: [], finishers }] } });
       ok(out.stats.wins === (won ? 1 : 0), 'the sim ' + (out.stats.wins ? 'won' : 'lost') + ' the fight the scene ' + (won ? 'won' : 'lost'));
     } catch (e) { ok(false, 'the sim cannot replay the fight: ' + (e && e.message)); } finally { undo(); }
     let k = 0;

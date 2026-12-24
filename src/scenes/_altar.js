@@ -537,7 +537,7 @@
       var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
       if (F.on) { F.draw(g); return; }
       st.draw(g);
-      top = ended || press && press.on() ? L.arenaY : strips(g);
+      top = ended || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY : strips(g);
       if (card) top = drawCard(g, top + 3);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {

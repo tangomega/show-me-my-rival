@@ -9905,7 +9905,8 @@ lift: [0, 0, 0], gain: [1, 1, 1], sat: 1, con: 1.06,
 vig: 0.55, grain: 0.03, chroma: 0,
 dim: 0,                       // 0..1 the place steps back, the bodies stay
 flat: 0,                      // 1 = the layers as drawn (impact frames)
-drag: 0, dragX: 1, dragY: 0,  // 0..1 the place runs past along that way, the bodies stay sharp
+drag: 0, dragX: 1, dragY: 0,  // 0..1 the place runs past along that way, drawn as strokes; the bodies stay sharp
+runX: 0, runY: 0, runF: 138,             // where the layers stand in the world: strokes belong to the place, not to the screen. runF = the row of the floor
 whole: 0,                     // 1 = the whole picture, whatever the camera does (a composed drawing)
 gust: 0,                      // -1..1 flames and lit drops lean from a shock
 t: 0
@@ -9926,24 +9927,31 @@ var FS_RAY = HEAD + 'uniform sampler2D S;uniform vec2 c;uniform float len;void m
 'for(int i=0;i<24;i++){p+=d;vec4 q=texture2D(S,p);o*=1.-.16*q.a;s+=q.rgb*w*o;w*=.955;}gl_FragColor=vec4(s/9.,1.);}';
 var FS_MAIN = HEAD +
 'uniform sampler2D B,A,F,G,H,Y;uniform vec4 view;uniform vec2 size;uniform float roll,flip,t,dim,flat_,bloom,wide,chroma,sat,con,vig,grain,fog,fogV,haze,hazeY,rays;' +
-'uniform vec4 drag;uniform vec2 fogB;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
+'uniform vec4 drag;uniform vec2 fogB;uniform vec3 runP;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
 'vec2 crisp(vec2 p){vec2 x=p*2.,i=floor(x-.5)+.5,f=x-i;float k=view.z*2./size.x;f=clamp((f-.5)/max(k,.001)+.5,0.,1.);return (i+f)/vec2(360.,view2);}' +
 'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}' +
 'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}' +
+'float ed(float k){return (k+.62*(h1(vec2(k,9.))-.5))*7.5;}' +
 'void main(){vec2 u=vec2(v.x,1.-v.y);if(flip>.5)u.y=1.-u.y;u.y+=roll*(u.x-.5);vec2 p=view.xy+u*view.zw;' +
 'for(int i=0;i<' + NW + ';i++){vec4 w=wv[i];vec2 d=p-w.xy;float r=length(d)+.001,k=1.-abs(r-w.z)/w.w*1.;float g=exp(-pow((r-w.z)/w.w*2.,2.));p-=d/r*g*floor(1.+0.)*wa[i];}' +
 'if(haze>0.)p.x+=sin(p.y*.55+t*7.)*sin(p.y*.21-t*3.1)*haze*smoothstep(0.,40.,(p.y-hazeY)*sign(view.w));' +
 'vec2 c=crisp(p),q=p/vec2(180.,view2*.5);' +
 'vec4 b=texture2D(B,c),a=texture2D(A,c),f=texture2D(F,c);float run=min(1.,drag.z*1.6);vec3 b0=b.rgb;' +
-'if(drag.z>0.){float s=dot(p,drag.xy),w=dot(p,vec2(-drag.y,drag.x)),n=floor(w*2.),k=floor(w*.4+h1(vec2(floor(w*.13),3.))*3.);float l=drag.z*(5.+34.*h1(vec2(k,floor(t*12.)))+9.*h1(vec2(n,1.)))*(p.y>fogB.x?.6:1.);vec3 q=vec3(0.);float z=0.;' +
-'for(int i=0;i<8;i++){float e=(float(i)+h1(vec2(n,5.)))/8.;vec3 x=texture2D(B,crisp(p+drag.xy*l*e)).rgb;float g=(1.-e*.75)*(.18+max(x.r,max(x.g,x.b))*1.5);q+=x*g;z+=g;}b.rgb=mix(b.rgb,q/z,run);}' +
+'if(drag.z>0.){vec2 D=drag.xy,N=vec2(-D.y,D.x),g=(floor(p*2.)+.5)*.5;float s=dot(g,D)+runP.x,w=dot(g,N)+runP.y,tk=floor(t*12.),k=floor(w/7.5),e0=ed(k),e1=ed(k+1.);if(w<e0){e1=e0;k-=1.;e0=ed(k);}else if(w>e1){e0=e1;k+=1.;e1=ed(k+1.);}' +
+'float c0=(e0+e1)*.5,hw=(e1-e0)*.5,r=h1(vec2(k,tk+7.)),of=h1(vec2(k,tk))*19.,j=floor((s-of)/19.),z=0.,hi=0.,lo=9.,ln=(12.+45.*r)*min(1.,drag.z*1.2);vec3 m=vec3(0.),H=m,O=m;' +
+'for(int i=0;i<5;i++){float sj=(j+1.-float(i))*19.+of,e=s-sj,u=e/ln,q=max(0.,1.-abs(e-19.)/38.);vec3 x=texture2D(B,(D*(sj-runP.x)+N*(c0-runP.y))/vec2(180.,view2*.5)).rgb;m+=x*q;z+=q;' +
+'float l=max(x.r,max(x.g,x.b));if(u>=0.&&u<1.&&abs(w-c0)<hw*(.3+.6*r)*pow(min(1.,u*4.),.6)*pow(1.-u,.8)){if(l>hi){hi=l;H=x;}if(l<lo){lo=l;O=x;}}}' +
+'m/=max(z,.01);float lm=max(m.r,max(m.g,m.b));if(hi>lm+.09)m=mix(m,H,.82);else if(lo<lm-.06)m=mix(m,O,.8);' +
+'k=floor(w/2.6);c0=(k+.5+.5*(h1(vec2(k,tk+3.))-.5))*2.6;if(h1(vec2(k,tk+11.))>.6){of=h1(vec2(k,tk+5.))*15.;j=floor((s-of)/15.);hi=lm+.16;ln=(26.+34.*h1(vec2(k,2.)))*min(1.,drag.z*1.2);' +
+'for(int i=0;i<4;i++){float sj=(j-float(i))*15.+of,e=s-sj,u=e/ln;if(u<1.&&abs(w-c0)<.95*min(1.,.3+u*5.)*pow(1.-u,.5)){vec3 x=texture2D(B,(D*(sj-runP.x)+N*(c0-runP.y))/vec2(180.,view2*.5)).rgb;float l=max(x.r,max(x.g,x.b));if(l>hi){hi=l;m=x;}}}}' +
+'run*=1.-.85*smoothstep(-3.,0.,p.y-runP.z)*(1.-smoothstep(5.,16.,p.y-runP.z))*abs(D.x);b.rgb=mix(b.rgb,m,run);}' +
 'if(chroma>0.){vec2 o=vec2(chroma/180.,0.)*(u.x-.5)*2.;b.r=max(0.,b.r+(texture2D(B,c+o).r-b0.r)*(1.-run));b.b=max(0.,b.b+(texture2D(B,c-o).b-b0.b)*(1.-run));vec4 ar=texture2D(A,c+o),ab=texture2D(A,c-o);b.r=mix(b.r,0.,ar.a*(1.-a.a));a.r=mix(a.r,ar.r,ar.a);a.b=mix(a.b,ab.b,ab.a);}' +
 'if(abs(drag.w)>.02&&p.y<fogB.x+4.){float j=.6+.4*sin(t*31.+p.x*.9);vec3 x=texture2D(B,crisp(p-vec2(drag.w*1.7*j,-.5))).rgb,y=texture2D(B,crisp(p-vec2(drag.w*3.6*j,-1.))).rgb;float m=max(b.r,max(b.g,b.b));b.rgb*=1.-.4*abs(drag.w)*(1.-run)*smoothstep(.6,.95,m);b.rgb=max(b.rgb,max(x*smoothstep(.62,.8,max(x.r,x.b)),y*.55*smoothstep(.72,.9,max(y.r,y.b)))*min(1.,abs(drag.w)*2.)*(1.-run));}' +
 'vec3 raw=mix(mix(b.rgb,a.rgb/max(a.a,.001),a.a),f.rgb/max(f.a,.001),f.a);' +
 'vec2 e=vec2(2./180.,4./view2);float m0=texture2D(G,q).a;vec2 n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
 'vec3 lb=amb*(1.-.62*dim),la=body,lf=vec3(0.),rim=vec3(0.);vec2 pt=(floor(p*2.)+.5)*.5;' +
 'for(int i=0;i<' + NL + ';i++){vec4 s=lp[i];if(s.w<=0.)break;vec2 d=s.xy-pt;float r=length(d),k=clamp(1.-r/abs(s.z),0.,1.);k=k*k*(3.-2.*k)*s.w;vec2 z=d/(r+4.);' +
-'lb+=lc[i]*k*(1.-.4*dim);lf+=lc[i]*k;la+=lc[i]*k*(.35+.95*max(0.,dot(n,z)+.15));' +
+'lb+=lc[i]*k*(1.-.4*dim)*(1.-.7*run);lf+=lc[i]*k;la+=lc[i]*k*(.35+.95*max(0.,dot(n,z)+.15));' +
 'if(i<' + NR + ')rim+=lc[i]*k*(1.-texture2D(A,crisp(p+normalize(d+.01)*.9)).a);}' +
 'rim+=sky*(1.-texture2D(A,crisp(p+vec2(0.,-.9))).a);' +
 'vec3 cb=b.rgb*lb;' +
@@ -9951,7 +9959,7 @@ var FS_MAIN = HEAD +
 'vec3 ca=a.rgb/max(a.a,.001)*la+rim*(.35+a.rgb)*1.25;' +
 'vec3 col=mix(cb,ca,a.a);if(fog>0.)col=mix(col,fogC*(.5+lf),a.a*fg*.38);' +
 'col=mix(col,f.rgb/max(f.a,.001),f.a);' +
-'vec3 g1=texture2D(G,q).rgb,g2=texture2D(H,q).rgb;col+=g1*bloom+g2*wide;' +
+'vec3 g1=texture2D(G,q).rgb,g2=texture2D(H,q).rgb;col+=(g1*bloom+g2*wide)*(1.-.7*run*(1.-a.a));' +
 'if(rays>0.)col+=texture2D(Y,q).rgb*rayC*rays*(1.-.55*a.a);' +
 'float lum=dot(col,vec3(.3,.59,.11));col=mix(vec3(lum),col,sat);col=(col-.18)*con+.18;col=max(col,0.)*gain+lift*(1.-lum);' +
 'col=col*(1.+col*.12)/(1.+col*.28);' +
@@ -10062,7 +10070,7 @@ gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u
 gl.uniform4f(u.view, V.sx, V.sy, V.sw, V.sh); gl.uniform2f(u.size, w, h); gl.uniform1f(u.view2, Hh * D); gl.uniform1f(u.roll, (V.roll || 0) * 2 / V.sh); gl.uniform1f(u.flip, V.flip ? 1 : 0);
 gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, q.dim); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.bloom, q.bloom); gl.uniform1f(u.wide, q.wide); gl.uniform1f(u.chroma, q.chroma);
 gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.vig, q.vig); gl.uniform1f(u.grain, q.grain); gl.uniform1f(u.fog, q.fog); gl.uniform1f(u.fogV, q.fogV); gl.uniform2f(u.fogB, q.fogY, q.fogH); gl.uniform4f(u.drag, q.dragX, q.dragY, q.drag, q.gust);
-gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
+gl.uniform3f(u.runP, q.runX * q.dragX + q.runY * q.dragY, q.runY * q.dragX - q.runX * q.dragY, q.runF); gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
 gl.uniform3fv(u.amb, q.amb); gl.uniform3fv(u.body, q.body); gl.uniform3fv(u.sky, q.sky); gl.uniform3fv(u.lift, q.lift); gl.uniform3f(u.gain, q.gain[0] * x, q.gain[1] * x, q.gain[2] * x); gl.uniform3fv(u.fogC, q.fogC);
 for (k = q.n; k < NL; k++) lp[k * 4 + 3] = 0;
 for (k = waves; k < NW; k++) { wv[k * 4 + 2] = -999; wv[k * 4 + 3] = 1; wa[k] = 0; }
@@ -10624,6 +10632,8 @@ D[k] = o[0]; D[k + 1] = o[1]; D[k + 2] = o[2]; D[k + 3] = al;
 }
 g.putImageData(id, 0, 0); if (L2) { g2.putImageData(id2, 0, 0); return [cv, cv2]; } return cv;
 }
+function* bands(n, by, f) { for (var y = 0; y < n; y += by) { f(y, min(n, y + by)); yield; } }              // f(from, to): some rows at a time, with a rest after each
+function turned(q) { var c = sheet(q.cv.width, q.cv.height), g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(q.cv, 0, 0); return spr(c, 180 - q.x - q.w, q.y, q.p); }
 function spr(cv, x0, y0, p) { return { cv: cv, x: x0, y: y0, p: p, w: cv.width / 2, h: cv.height / 2 }; }
 function put(g, s, cx, fy, dx, dy) { g.drawImage(s.cv, half(s.x - cx * s.p + (dx || 0)), fy + s.y + (dy || 0), s.w, s.h); }
 var SX0 = -16, SY0 = -180, SW = 424, SH = 364, SP = 0.09, MX = 104, MY = -119, NS = 6;      // MX, MY: the moon behind the water
@@ -10636,9 +10646,9 @@ function spline(q, n) {                                 // Catmull-Rom through t
 var o = [], m = q.length / 2, i, j, k, t, a, b, c, d; for (i = 0; i < m - 1; i++) for (j = 0; j < n; j++) { t = j / n; for (k = 0; k < 2; k++) { a = q[max(0, i - 1) * 2 + k]; b = q[i * 2 + k]; c = q[(i + 1) * 2 + k]; d = q[min(m - 1, i + 2) * 2 + k]; o.push(b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))); } } o.push(q[q.length - 2], q[q.length - 1]); return o;
 }
 var GW = (SW >> 3) + 2, GH = (SH >> 3) + 3, DF = null, TF = null;
-function* field(q, n) {
+function field(q, n, r0, r1) {
 var x, y, i, j, X, Y, x0, y0, dx, dy, t, d, b, bt, c, m = q.length / 2; if (!DF) { DF = new Float32Array(GW * GH); TF = new Float32Array(GW * GH); }
-for (y = 0, j = 0; y < GH; y++) { if (y % 16 === 15) yield; for (x = 0; x < GW; x++, j++) {
+for (y = r0, j = r0 * GW; y < r1; y++) { for (x = 0; x < GW; x++, j++) {
 X = x * 4 + SX0; Y = y * 4 + SY0; b = 1e9; c = false;
 for (i = 0; i < m - 1; i++) {
 x0 = q[i * 2]; y0 = q[i * 2 + 1]; dx = q[i * 2 + 2] - x0; dy = q[i * 2 + 3] - y0; t = cl(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy)); d = X - x0 - dx * t; t = (Y - y0 - dy * t); d = d * d + t * t; if (d < b) { b = d; bt = i / n; }
@@ -10698,33 +10708,38 @@ if (M.hypot(x + r * 0.28, (y + r * 0.3) * 1.25) < r * 0.36 || M.hypot(x - r * 0.
 if (M.hypot(x + r * 0.42, y + r * 0.34) > r * 1.12) a *= 0.72; return a;
 }
 var WARP = null, LAMP = null;
-function bend() { var x, y, i; WARP = new Float32Array(SW * SH); LAMP = new Float32Array(SW * SH); for (y = 0, i = 0; y < SH; y++) for (x = 0; x < SW; x++, i++) { WARP[i] = nz((x / 2 + SX0) * 0.16, (y / 2 + SY0) * 0.16) - 0.5; LAMP[i] = lampAt(x / 2 + SX0, y / 2 + SY0, 32); } }
+function bend() { var x, y, i; NX = new Float32Array(SW); NY = new Float32Array(SH); for (x = 0; x < SW; x++) NX[x] = M.exp(-(x / 2 + SX0 - MX) * (x / 2 + SX0 - MX) / 3600); for (y = 0; y < SH; y++) NY[y] = M.exp(-(y / 2 + SY0 - MY) * (y / 2 + SY0 - MY) / 3600); WARP = new Float32Array(SW * SH); LAMP = new Float32Array(SW * SH); for (y = 0, i = 0; y < SH; y++) for (x = 0; x < SW; x++, i++) { WARP[i] = nz((x / 2 + SX0) * 0.16, (y / 2 + SY0) * 0.16) - 0.5; LAMP[i] = lampAt(x / 2 + SX0, y / 2 + SY0, 32); } }
 function* wave(n, u) {
-var q = [], i, x, y, X, Y, d, t, r, a, dx, dy, e = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, E0 = u < 0.6 ? EDGE0 : EDGE1, E1 = u < 0.6 ? EDGE1 : EDGE2, Cx = 118 + 14 * u, Cy = -78, cv = sheet(SW, SH), g = cv.getContext('2d'), id = g.createImageData(SW, SH), D = id.data, k, v, m, w, c, f, s, tr, b, wx, wy, h, fw, l, em = RGB[P7.ember[4]], go = RGB[P7.gold[4]], TC = TOWN.d, ca = cos(u * 0.34), sa = sin(u * 0.34), at = 0, side;
+var q = [], i, y, e = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, E0 = u < 0.6 ? EDGE0 : EDGE1, E1 = u < 0.6 ? EDGE1 : EDGE2, cv = sheet(SW, SH), g = cv.getContext('2d'); if (!SEA) SEA = g.createImageData(SW, SH);
 e = e * e * (3 - 2 * e); for (i = 0; i < E0.length; i++) q.push(E0[i] + (E1[i] - E0[i]) * e);
-yield* field(spline(q, 5), 5); yield;
-for (y = 0, i = 0; y < SH; y++) { if (y && y % 46 === 0) yield; Y = y / 2 + SY0; for (x = 0; x < SW; x++, i += 4) {
+q = spline(q, 5); field(q, 5, 0, GH >> 1); yield; field(q, 5, GH >> 1, GH); yield;
+for (y = 0; y < SH; y += 52) { waveRows(SEA.data, u, y, min(SH, y + 52)); yield; }
+small(SEA.data, n); g.putImageData(SEA, 0, 0); A.sea[n] = cv;
+}
+var SEA = null, NX = null, NY = null;                   // one sheet of pixels for all of them; the glow of the night around the moon, across and down
+function waveRows(D, u, ya, yb) {
+var i, x, y, X, Y, d, t, r, a, dx, dy, Cx = 118 + 14 * u, Cy = -78, k, v, m, w, c, f, s, tr, b, wx, wy, h, fw, l, em = RGB[P7.ember[4]], go = RGB[P7.gold[4]], TC = TOWN.d, ca = cos(u * 0.34), sa = sin(u * 0.34), side, s2, s3, s4, near;
+for (y = ya, i = ya * SW * 4; y < yb; y++) { Y = y / 2 + SY0; s2 = 0.075 + 0.045 * sm(0, -120, Y); s3 = 0.3 + 0.7 * sm(-26, -84, Y); s4 = 0.09 + 0.2 * sm(-110, -52, Y); near = abs(Y - MY) < 18; for (x = 0; x < SW; x++, i += 4) {
 X = x / 2 + SX0; dx = (x & 7) / 8; dy = (y & 7) / 8; k = (y >> 3) * GW + (x >> 3);
 d = (DF[k] * (1 - dx) + DF[k + 1] * dx) * (1 - dy) + (DF[k + GW] * (1 - dx) + DF[k + GW + 1] * dx) * dy; t = TF[(y + 4 >> 3) * GW + (x + 4 >> 3)];
 wx = WARP[i >> 2]; wy = WARP[(i >> 2) + 9000] || 0; d += wx * 5;
-m = LAMP[i >> 2]; D[i + 3] = 255; f = 0; fw = t < 12 ? 2.6 + 8 * M.exp(-(t - TIP) * (t - TIP) / 3.4) : 1.4;                 // foam is thick at the tip, a rope along the rest
-if (d < fw * 1.8 && d > -4) {
+m = LAMP[i >> 2]; D[i + 3] = 255; f = 0;
+if (d < 19.1 && d > -4 && (fw = t < 12 ? 2.6 + 8 * M.exp(-(t - TIP) * (t - TIP) / 3.4) : 1.4, d < fw * 1.8)) {                 // foam is thick at the tip, a rope along the rest
 if (d > 0) { l = d / fw; f = d < 1.6 ? 1 : l < 0.62 ? 0.72 : 0; if (l > 0.3 && nz(X * 0.3 + 5, Y * 0.3) < 0.3 + 0.34 * (l - 0.3)) f = 0; else if (!f && lace((X + wx * 4) * 0.17, (Y + wy * 4) * 0.17) < 0.22 * (1.8 - l) * 0.6) f = 0.5; }
 else if (t > 1 && t < 9.5 && nz(X * 0.42 + 9, Y * 0.42) > 0.66 - d * 0.06) f = 0.9; }                       // a few flecks thrown ahead of it
 if (d <= 0 && !f) {                                                                                   // the night that is left
-r = 0.09 + 0.2 * M.exp(-((X - MX) * (X - MX) + (Y - MY) * (Y - MY)) / 3600) + 0.2 * sm(-110, -52, Y); r *= 1 - 0.3 * u; put3(D, i, NIGHT, flo(r * 26 + nz(X * 0.03 + 3, Y * 0.12)) / 26); if (rnd(x >> 1, y >> 1) > 0.9965 && Y < -64) put3(D, i, NIGHT, (x ^ y) & 1 ? 0.5 : 0.9); continue; }
+r = (s4 + 0.2 * NX[x] * NY[y]) * (1 - 0.3 * u); put3(D, i, NIGHT, flo(r * 26 + nz(X * 0.03 + 3, Y * 0.12)) / 26); if (rnd(x >> 1, y >> 1) > 0.9965 && Y < -64) put3(D, i, NIGHT, (x ^ y) & 1 ? 0.5 : 0.9); continue; }
 dx = (X - Cx) / 1.28; dy = Y - Cy; r = sqrt(dx * dx + dy * dy); a = M.atan2(dy, dx);
-tr = M.exp(-max(0, d) / 20); b = nz(a * 4.2 + wx * 0.5, r * 0.13); s = sm(-24, -92, Y); side = sm(34, 58, r) * sm(112, 78, r);
-v = 0.075 + 0.045 * sm(0, -120, Y) + tr * (0.1 + 0.34 * m) + 0.12 * m ; v *= 1 - 0.5 * side; v += (flo(b * 4) - 1.5) * 0.028 * (1 + 2.4 * v);      // flat bands along the way the water climbs
+tr = d < 120 ? M.exp(-max(0, d) / 20) : 0; b = nz(a * 4.2 + wx * 0.5, r * 0.13); side = r > 34 && r < 112 ? sm(34, 58, r) * sm(112, 78, r) : 0;
+v = s2 + tr * (0.1 + 0.34 * m) + 0.12 * m ; v *= 1 - 0.5 * side; v += (flo(b * 4) - 1.5) * 0.028 * (1 + 2.4 * v);      // flat bands along the way the water climbs
 if (r < 60 && abs(2 * nz(a * 1.5 + 30 + wx * 0.4, r * 0.24 + wx) - 1) < 0.07) v += 0.05 + 0.18 * m;
 dx = X - CX; dy = Y - CY; h = CX + dx * ca + dy * sa * 1.22 + wx * 1.4; k = CY - dx * sa / 1.22 + dy * ca + wy * 1.4; k = flo((k - SY0) * 2); h = flo((h - SX0) * 2); c = k >= 0 && k < SH && h >= 0 && h < SW ? TC[k * SW + h] : 0; w = c >= 2;
-s = (0.3 + 0.7 * sm(-26, -84, Y)) * sm(2, 9, d); if (c > 0) v += ((w ? 0.5 : c * 0.95 + 0.03 + 0.1 * m) - v) * (0.45 + 0.55 * s) * sm(2, 9, d);
+if (c > 0) { l = d > 9 ? 1 : sm(2, 9, d); s = s3 * l; v += ((w ? 0.5 : c * 0.95 + 0.03 + 0.1 * m) - v) * (0.45 + 0.55 * s) * l; }
 put3(D, i, WATER, v);
 if (w && s > 0.08) { s = 0.42 + 0.58 * s; c = nz(X * 0.05, Y * 0.05) > 0.52 ? go : em; D[i] += (c[0] - D[i]) * s; D[i + 1] += (c[1] - D[i + 1]) * s; D[i + 2] += (c[2] - D[i + 2]) * s; }
-s = moonAt(X - MX, Y - MY, 11.5, 2.2); if (s && d > 2) put3(D, i, NIGHT2, s); else { s = M.hypot(X - MX, Y - MY); if (s > 15.5 && s < 16.5 && d > 4 && !(flo(a * 9) & 1)) put3(D, i, WATER, 0.62); }
+if (near && abs(X - MX) < 18) { s = moonAt(X - MX, Y - MY, 11.5, 2.2); if (s && d > 2) put3(D, i, NIGHT2, s); else { s = M.hypot(X - MX, Y - MY); if (s > 15.5 && s < 16.5 && d > 4 && !(flo(a * 9) & 1)) put3(D, i, WATER, 0.62); } }
 if (f) put3(D, i, FOAM, f * (0.5 + 0.42 * min(1, m * 1.4)));
 } }
-small(D, n); g.putImageData(id, 0, 0); A.sea[n] = cv;
 }
 var NIGHT2 = null;                                      // the moon's own ramp
 function small(D, n) {
@@ -10736,11 +10751,12 @@ for (x = -14; x <= 14; x++) for (y = 0; y < 5 - abs(x) * 0.3 + LAT[x + 60] * 2; 
 for (x = 0; x < 60; x++) for (y = -x / 9 | 0; y <= x / 9; y++) dot(X - 1.5 - x / 2, -14.5 + y / 2, P7.gold[4], 0.3 * (1 - x / 60));
 }
 var HY0 = -352, HH = 376;
-function* high() {
+var HIGH = null, HLOW = (-182 - HY0) * 2;
+function highInk() {
 var b = tbuf(SW, HH, SX0, HY0), cv = sheet(SW, HH), g = cv.getContext('2d'), id = g.createImageData(SW, HH), D = id.data, i, x, y, X, Y, lip, top, d, v, f, c, wx, n, r, LX = new Float32Array(SW), TX = new Float32Array(SW), em = RGB[P7.ember[4]], H = [2, 30, 24, 0, 34, 32, 18, 1, 66, 28, 18, 2, 98, 30, 16, 1, 130, 24, 24, 0, 160, 26, 18, 3, 190, 32, 22, 0];
-for (i = 0; i < H.length; i += 4) { house(b, H[i], -190 - 0.0032 * (H[i] - 92) * (H[i] - 92), 0, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 90, false); if (i % 12 === 8) yield; }
+HIGH = { b: b, cv: cv, g: g, id: id, H: H, rows: rows };
 for (x = 0; x < SW; x++) { X = x / 2 + SX0; LX[x] = -166 - 24 * M.pow(abs(sin((X - 6) * 0.0222)), 1.5); TX[x] = -246 - 0.0042 * (X - 92) * (X - 92) + (nz(X * 0.07, 9) - 0.5) * 12; }
-for (y = 0, i = 0; y < HH; y++) { if (y && y % 80 === 0) yield; Y = y / 2 + HY0; for (x = 0; x < SW; x++, i += 4) {
+function rows(ya, yb) { for (y = ya, i = ya * SW * 4; y < yb; y++) { Y = y / 2 + HY0; for (x = 0; x < SW; x++, i += 4) {
 X = x / 2 + SX0; wx = WARP[(y * SW + x) % (SW * SH)]; lip = LX[x] + wx * 6; top = TX[x] + wx * 6; if (Y > lip + 5) continue; if (Y < top - 16) { n = rnd(x >> 1, y >> 1); put3(D, i, NIGHT, n > 0.9945 ? (n > 0.998 ? 1 : 0.62) : flo((0.05 + 0.2 * M.exp((Y - top) / 26)) * 26 + nz(X * 0.03, Y * 0.1)) / 26); D[i + 3] = 255; continue; }
 D[i + 3] = 255; f = 0; d = lip - Y; if (d < 0) { if (nz(X * 0.42, Y * 0.42) > 0.66 - d * -0.06) f = 0.8; else { D[i + 3] = 0; continue; } } else if (d < 1.6) f = 0.9; else if (d < 5 && nz(X * 0.3, Y * 0.3) > 0.36) f = 0.6; else if (d < 12 && lace(X * 0.17, Y * 0.17) < 0.16 * (1 - d / 14)) f = 0.45;
 d = Y - top; if (d < 0 && !f) {                                                                       // the hole of night
@@ -10748,15 +10764,19 @@ r = 0.05 + 0.2 * M.exp(d / 26); put3(D, i, NIGHT, flo(r * 26 + nz(X * 0.03, Y * 
 if (d < 1.8) f = max(f, 1); else if (d < 7 && nz(X * 0.3 + 60, Y * 0.3) > 0.3 + d * 0.03) f = max(f, 0.74); else if (d < 16 && lace((X + wx * 4) * 0.15, Y * 0.17) < 0.2 * (1 - d / 18)) f = max(f, 0.5);
 v = 0.13 + 0.34 * M.exp(-d / 12) + 0.16 * sm(-186, -240, Y) + (flo(nz(X * 0.03 + wx * 0.4, Y * 0.12) * 4) - 1.5) * 0.04; c = b.d[y * SW + x]; if (c > 0) v = c >= 2 ? 0.5 : c * 0.95 + 0.03; put3(D, i, WATER, v); if (c >= 2) { D[i] = em[0]; D[i + 1] = em[1]; D[i + 2] = em[2]; }
 if (f) put3(D, i, FOAM, f * 0.82);
-} }
-g.putImageData(id, 0, 0); A.high = cv;
+} } }
+}
+function highLow() { highInk(); HIGH.rows(HLOW, HH); HIGH.g.putImageData(HIGH.id, 0, 0); A.high = HIGH.cv; }
+function* highRest() {
+var i, H = HIGH.H; for (i = 0; i < H.length; i += 4) { house(HIGH.b, H[i], -190 - 0.0032 * (H[i] - 92) * (H[i] - 92), 0, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 90, false); yield; }
+yield* bands(HLOW, 34, HIGH.rows); HIGH.g.putImageData(HIGH.id, 0, 0); HIGH = WARP = null;
 }
 var BX0 = -14, BW = 128, BH = 800;
 function* block() {
 var b = tbuf(BW, BH, BX0, 0), cv = sheet(BW, BH), g = cv.getContext('2d'), id = g.createImageData(BW, BH), D = id.data, i, x, y, X, Y, e, d, v, c, f, t, em = RGB[P7.ember[4]], go = RGB[P7.gold[4]], q, H = [16, 28, 16, 0, 46, 28, 13, 1, 75, 24, 18, 0, 103, 26, 8, 2, 133, 30, 14, 1, 163, 26, 19, 0, 190, 22, 9, 3, 218, 30, 14, 0, 249, 28, 12, 1, 279, 28, 7, 2, 310, 30, 17, 0, 341, 28, 14, 1, 371, 26, 20, 0];
 function np(a, Y, s, o) { var t = sm(340, 400, Y); return t ? nz(a, Y * s + o) * (1 - t) + nz(a, (Y - 400) * s + o) * t : nz(a, Y * s + o); }
-for (i = 0; i < H.length; i += 4) { house(b, 38, H[i], -PI / 2, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 7, false); if (i % 12 === 8) yield; } yield;
-for (y = 0, i = 0; y < BH; y++) { if (y && y % 160 === 0) yield; Y = y / 2; e = (np(1, Y, 0.05, 3) - 0.5) * 5 + (np(5, Y, 0.19, 60) - 0.5) * 2.4; for (x = 0; x < BW; x++, i += 4) {
+for (i = 0; i < H.length; i += 4) { house(b, 38, H[i], -PI / 2, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 7, false); if (i % 8 === 4) yield; }
+yield* bands(BH, 100, function (ya, yb) { for (y = ya, i = ya * BW * 4; y < yb; y++) { Y = y / 2; e = (np(1, Y, 0.05, 3) - 0.5) * 5 + (np(5, Y, 0.19, 60) - 0.5) * 2.4; for (x = 0; x < BW; x++, i += 4) {
 X = x / 2 + BX0; d = X - e; f = 0; if (d < -9) continue; q = np(X * 0.34 + 8, Y, 0.3, 0);
 if (d < -4) { if (q > 0.7 - (d + 4) * 0.05) { D[i + 3] = 255; put3(D, i, FOAM, 0.8); } continue; }              // thrown out of the face, and hanging
 D[i + 3] = 255;
@@ -10767,7 +10787,7 @@ v = 0.12 + 0.42 * M.exp(-(d - 4) / 5.5) + 0.1 * sm(40, 14, d); t = d + (np(d * 0
 c = b.d[y * BW + x]; if (c > 0) v = c >= 2 ? 0.5 : c * 0.95 + 0.05; put3(D, i, WATER, v); if (c >= 2) { c = nz(Y * 0.04, 1) > 0.5 ? go : em; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; }
 }
 if (f) put3(D, i, FOAM, f);
-} }
+} } });
 g.putImageData(id, 0, 0); A.block = cv; yield;
 A.foot = paint(168, 84, function (x, y, o) {
 var X = x / 2 - 34, Y = y / 2 - 8, s = max(0, Y) * 0.55, edge = X - s - 2, n = nz(X * 0.24, Y * 0.36), low = 9 + n * 3, v; if (edge > -3 && Y < low && Y > -3 + n * 4) { v = Y > low - 2.4 || edge < 1 ? 1 : 0; put4(o, v ? FOAM : WATER, v ? (n > 0.42 ? 0.95 : 0.6) : 0.2 + 0.2 * M.exp(-edge / 6)); o[3] = 1; return; }
@@ -10791,14 +10811,14 @@ var p, i, s, P, r, t, g; for (p = 0; p < 3; p++, yield) for (i = 0; i < CLAWS.le
 CLAWS.length = 0;
 }
 function* body(T, L, sd, hole) {
-var x, y, i, X, Y, d, l, v, h, s; for (x = 0; x < FW; x++) { if (x && x % 106 === 0) yield; X = x / 2 + SX0; l = L(X) + (nz(X * 0.1, sd) - 0.5) * 14; for (y = 0; y < FH; y++) {
+var x, y, i, X, Y, d, l, v, h, s; yield* bands(FW, 60, function (xa, xb) { for (x = xa; x < xb; x++) { X = x / 2 + SX0; l = L(X) + (nz(X * 0.1, sd) - 0.5) * 14; for (y = 0; y < FH; y++) {
 Y = y / 2 + FY0; d = l - Y; if (d < 0) break; i = y * FW + x; s = nz((X + d * 0.12) * 0.075 + sd, Y * 0.013); v = 0.16 + 0.17 * flo(s * 4.4) * 0.8 + (nz(X * 0.62, Y * 0.022 + sd) > 0.7 ? 0.2 : 0);
 if (d < 9) v = max(v, d < 3 ? 1 : 0.8); else if (d < 26 && nz(X * 0.24, Y * 0.06) > 0.44) v = max(v, 0.66);
 if (hole && d > 14) { h = nz(X * 0.05 + sd * 3, Y * 0.028 + sd) - hole; if (h < 0) { T[i] = 0; continue; } if (h < 0.05) v = h < 0.022 ? 1 : 0.78; }
 T[i] = v;
-} }
+} } });
 }
-function* bake(T, f) { yield; var cv = sheet(FW, FH), g = cv.getContext('2d'), id = g.createImageData(FW, FH), D = id.data, i, n = FW * FH; for (i = 0; i < n; i++) if (T[i] > 0) { put3(D, i * 4, FALL, T[i]); D[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); f.push(cv); yield; }
+function* bake(T, f) { yield; var cv = sheet(FW, FH), g = cv.getContext('2d'), id = g.createImageData(FW, FH), D = id.data; yield* bands(FW * FH, FW * 143, function (a, b) { for (var i = a; i < b; i++) if (T[i] > 0) { put3(D, i * 4, FALL, T[i]); D[i * 4 + 3] = 255; } }); g.putImageData(id, 0, 0); f.push(cv); yield; }
 var HITX = 96;                                          // where it strikes
 function* falling() {
 var T, x, y, i, X, Y, a, r, q, v, n, f = A.fall = [], L;
@@ -10808,28 +10828,27 @@ T = ink(); L = function (X) { return -46 - 0.0042 * (X - 88) * (X - 88); };
 for (i = 0; i < 9; i++) { X = -6 + i * 24 + rnd(i, 6) * 10; claw(X, L(X) - 14, PI / 2 + (88 - X) * 0.008, 30 + rnd(i, 2) * 34 - abs(X - 88) * 0.08, 6 + 6 * rnd(i, 2), X < 88 ? 1.7 : -1.7, i + 20); } yield* inkClaws(T); yield; yield* body(T, L, 8, 0.36); yield* bake(T, f);
 T = ink(); yield* body(T, function () { return 60; }, 12, 0);
 for (i = 0; i < 9; i++) { a = PI + 0.22 + i * 0.34; claw(HITX + cos(a) * 28, sin(a) * 28, a, 62 + rnd(i, 5) * 58, 9 + 6 * rnd(i, 5), i < 4 ? -1.2 : 1.2, i + 40); } yield* inkClaws(T);
-for (y = 0, i = 0; y < FH; y++) { if (y % 86 === 85) yield; for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y * (Y > 0 ? 3 : 1), X); r = sqrt(X * X + Y * Y * (Y > 0 ? 9 : 1)); n = nz(a * 5 + 20, 4); q = nz(a * 13 + 40, 8); v = 40 + 130 * n * n * n * 1.5 + 30 * q * q + 40 * M.pow(abs(cos(a)), 6); if (r < v) T[i] = r < v * 0.8 - 3 ? (nz(a * 24 + 9, r * 0.012) > 0.76 && r > 24 ? 0.8 : 1) : 0.8; } }
+yield* bands(FH, 62, function (ya, yb) { for (y = ya, i = ya * FW; y < yb; y++) for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y * (Y > 0 ? 3 : 1), X); r = sqrt(X * X + Y * Y * (Y > 0 ? 9 : 1)); n = nz(a * 5 + 20, 4); q = nz(a * 13 + 40, 8); v = 40 + 130 * n * n * n * 1.5 + 30 * q * q + 40 * M.pow(abs(cos(a)), 6); if (r < v) T[i] = r < v * 0.8 - 3 ? (nz(a * 24 + 9, r * 0.012) > 0.76 && r > 24 ? 0.8 : 1) : 0.8; } });
 yield* bake(T, f);
-T = ink(); for (y = 0, i = 0; y < FH; y++) { if (y % 107 === 106) yield; for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y, X); r = sqrt(X * X + Y * Y); n = nz(a * 15 + 60, r * 0.006); T[i] = r > 40 + 90 * (1 - n) && n > 0.62 ? (n > 0.76 ? 0.66 : 0.8) : 1; } } yield* inkClaws(T); yield* bake(T, f);
+T = ink(); yield* bands(FH, 86, function (ya, yb) { for (y = ya, i = ya * FW; y < yb; y++) for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y, X); r = sqrt(X * X + Y * Y); n = nz(a * 15 + 60, r * 0.006); T[i] = r > 40 + 90 * (1 - n) && n > 0.62 ? (n > 0.76 ? 0.66 : 0.8) : 1; } }); yield* inkClaws(T); yield* bake(T, f);
 T = ink(); v = [26, 84, -0.5, 58, 122, -0.26, 98, 148, 0.1, 138, 112, 0.32, 172, 80, 0.55]; for (i = 0; i < 15; i += 3) claw(v[i], 6, -PI / 2 + v[i + 2] * 0.5, v[i + 1], 13, v[i + 2] < 0 ? -1.8 : 1.8, i + 60); yield* inkClaws(T); yield;
-for (y = 0, i = 0; y < FH; y++) { if (y % 86 === 85) yield; Y = y / 2 + FY0; for (x = 0; x < FW; x++, i++) {
+yield* bands(FH, 62, function (ya, yb) { for (y = ya, i = ya * FW; y < yb; y++) { Y = y / 2 + FY0; for (x = 0; x < FW; x++, i++) {
 X = x / 2 + SX0 - HITX; a = M.atan2(min(Y - 24, -2), X * 0.8); r = sqrt(X * X + Y * Y); n = nz(a * 6 + 30, r * 0.016) * 0.62 + nz(a * 17 + 9, r * 0.05) * 0.38; q = 0.62 - 0.1 * sm(40, 90, r) + 0.12 * sm(120, 190, r);                          // rags of white, torn outwards
-if (Y > -20 + 14 * nz(X * 0.1, 6) || n > q) { v = Y > -10 ? nz(X * 0.16, Y * 0.3) > 0.62 : n < q + 0.035; T[i] = v ? 0.7 : 1; } } }
+if (Y > -20 + 14 * nz(X * 0.1, 6) || n > q) { v = Y > -10 ? nz(X * 0.16, Y * 0.3) > 0.62 : n < q + 0.035; T[i] = v ? 0.7 : 1; } } } });
 yield* bake(T, f);
 T = ink(); for (y = (0 - FY0 - 16) * 2; y < FH; y++) for (Y = y / 2 + FY0, i = y * FW, x = 0; x < FW; x++, i++) {
 X = x / 2 + SX0; a = abs(X - HITX) / 100; q = -2 - 13 * a * a - 5 * nz(X * 0.12, 3); if (Y < q) continue; r = 1 + max(0, Y) / DEPTH; n = nz((X - HITX) / r * 0.035, max(Y, -2) * 0.42 / r + 5); v = nz(X * 0.2, Y * 0.5); if (Y < q + 1.4) T[i] = 1; else if (Y < 0) T[i] = v > 0.5 ? 1 : 0.7; else if (n > 0.6) T[i] = n > 0.66 ? 1 : 0.7; else if (n > 0.34) T[i] = 0.4 + (v > 0.6 ? 0.12 : 0); }
 for (i = 0; i < 26; i++) { X = 4 + i * 7.6 + rnd(i, 1) * 6; Y = -8 - 110 * M.pow(rnd(i, 2), 1.3); v = 0.5 + 1.9 * M.pow(rnd(i, 3), 2); a = (HITX - X) * 0.004; for (n = 0; n < 1; n += 0.03) blob(T, X + a * 30 * n, Y - n * (8 + v * 16), max(0.3, v * (1 - n) * (1 - n)), n < 0.4 ? 1 : 0.72); }
 yield* bake(T, f);
 T = ink(); for (y = (0 - FY0) * 2; y < FH; y++) for (Y = y / 2 + FY0, i = y * FW, x = 0; x < FW; x++, i++) { X = x / 2 + SX0; r = 1 + Y / DEPTH; n = nz((X - HITX) / r * 0.03 + 9, Y * 0.5 / r); if (n > 0.7) T[i] = n > 0.74 ? 0.9 : 0.6; } yield* inkClaws(T); yield* bake(T, f);
-yield* bare();
 }
 function* bare() {
 var b = tbuf(SW, SH, SX0, SY0), cv = sheet(SW, SH), g = cv.getContext('2d'), id = g.createImageData(SW, SH), D = id.data, i, x, y, X, Y, c, v, n, em = RGB[P7.ember[4]], H = [-6, 26, 12, 0, 20, 30, 8, 1, 47, 22, 16, 0, 72, 26, 10, 2, 98, 30, 10, 1, 125, 22, 14, 0, 149, 22, 14, 3, 175, 30, 9, 1, 201, 24, 14, 0];
 for (i = 0; i < H.length; i += 4) { house(b, H[i], -4, 0, H[i + 1], H[i + 2], H[i + 3], 0.19, i + 33, false); if (i % 12 === 8) yield; }
-for (y = 0, i = 0; y < SH; y++) { if (y % 122 === 121) yield; Y = y / 2 + SY0; for (x = 0; x < SW; x++, i += 4) {
+yield* bands(SH, 92, function (ya, yb) { for (y = ya, i = ya * SW * 4; y < yb; y++) { Y = y / 2 + SY0; for (x = 0; x < SW; x++, i += 4) {
 X = x / 2 + SX0; D[i + 3] = 255; c = b.d[y * SW + x]; if (c > 0) { put3(D, i, NIGHT, c >= 2 ? 0.5 : c * 1.1); if (c >= 2) { D[i] += (em[0] - D[i]) * 0.8; D[i + 1] += (em[1] - D[i + 1]) * 0.8; D[i + 2] += (em[2] - D[i + 2]) * 0.7; } continue; }
 v = moonAt(X - MX, Y - MY, 11.5, 0); if (v) { put3(D, i, NIGHT2, v); continue; }
-v = 0.05 + 0.21 * sm(-130, -10, Y); n = rnd(x >> 1, y >> 1); put3(D, i, NIGHT, n > 0.9955 && Y < -46 ? (n > 0.9985 ? 1 : 0.6) : flo(v * 26 + nz(X * 0.02, Y * 0.14)) / 26); } }
+v = 0.05 + 0.21 * sm(-130, -10, Y); n = rnd(x >> 1, y >> 1); put3(D, i, NIGHT, n > 0.9955 && Y < -46 ? (n > 0.9985 ? 1 : 0.6) : flo(v * 26 + nz(X * 0.02, Y * 0.14)) / 26); } } });
 g.putImageData(id, 0, 0); A.bare = cv;
 }
 var RN = 160, CN = 128;                                 // rings and crowns, fine pixels across
@@ -10858,9 +10877,9 @@ if (i > 2 && k % 2 === 0) { x = X + cos(a + 0.12) * l * 0.62; y = Y + sin(a + 0.
 }
 return cv;
 }
-function slates(x0, x1) {
-var y1 = 34, r = rel(1, x0, x1, -1, y1), y, x, i = 0, X, Y, s, u, v, k, row, f, id, off, z, e, d, tone = new Float32Array(r.w * r.h), wet = new Float32Array(r.w * r.h), LD = 45, lead, ww, lx;
-for (y = 0; y < r.h; y++) for (x = 0; x < r.w; x++, i++) {
+function* slates(x0, x1, out) {
+var y1 = 34, r = rel(1, x0, x1, -1, y1), y, x, i, X, Y, s, u, v, k, row, f, id, off, z, e, d, tone = new Float32Array(r.w * r.h), wet = new Float32Array(r.w * r.h), LD = 45, lead, ww, lx;
+yield* bands(r.h, 24, function (ya, yb) { for (y = ya, i = ya * r.w; y < yb; y++) for (x = 0; x < r.w; x++, i++) {
 X = x / 2 + x0 + 0.25; Y = y / 2 - 1 + 0.25; s = 1 + max(0, Y) / DEPTH; u = (X - 90) / s; v = DEPTH / s; if (Y < 0) { r.H[i] = 1.5; r.m[i] = LEAD; tone[i] = 0.06; wet[i] = 0.7; continue; }
 k = (DEPTH - v) / 3.05; row = flo(k); f = k - row; ww = 7.6; off = row * 3.8 + LAT[row * 17 + 5] * 2.4; id = flo((u + off) / ww); e = (u + off) / ww - id; off = LAT[(id & 255) | (row & 255) << 8];
 lx = mod(u + 22, LD) - LD / 2; lead = abs(lx) < 1.25;
@@ -10869,8 +10888,8 @@ z = f * 1.7 * s + (off - 0.5) * 1.1 + (e - 0.5) * (LAT[(id * 3 & 255) | (row * 5
 if (off > 0.955) { r.H[i] = -1.5 + (abs(mod(u, 3) - 1.5) < 0.4 ? 1 : 0); r.m[i] = WOOD; tone[i] = -0.06; continue; }
 if (e < 0.055 / s || e > 1 - 0.03) { z -= 2; } if (off > 0.8 && f > 0.72 && e < 0.4) z -= 1.7;                                           // joints, chipped corners
 r.H[i] = z; r.m[i] = SLATE; tone[i] = (off - 0.5) * 0.17; wet[i] = 0.5 + 0.5 * off + (abs(lx) < 4 ? 0.2 : 0);
-}
-r.tone = tone; r.wet = wet; weather(r, 0.5, 0); return r;
+} });
+r.tone = tone; r.wet = wet; weather(r, 0.5, 0); out.r = r;
 }
 function floorSheet(r, cv) {
 var g = cv.getContext('2d'), id = g.getImageData(0, 0, r.w, r.h), D = id.data, x, y, i, X, Y, s, u, v, w, e, c = mixc(P7.steel[2], P7.teal[3], 0.5), c2 = mixc(P7.steel[3], P7.teal[4], 0.5), n, ex, dim, cf = sheet(r.w, r.h), gf = cf.getContext('2d'), idf = gf.createImageData(r.w, r.h), F = idf.data, cb = RGB[P7.teal[4]];
@@ -10937,18 +10956,27 @@ NIGHT = lut([P7.night[0], P7.night[1], P7.night[2], P7.night[3], mixc(P7.night[4
 NIGHT2 = lut([P7.teal[1], P7.teal[2], mixc(P7.steel[2], P7.teal[3], 0.4), P7.steel[3], P7.steel[4]], 9);
 FALL = lut([P7.night[0], P7.teal[0], P7.teal[1], P7.teal[2], mixc(P7.teal[2], P7.teal[3], 0.6), P7.teal[3], P7.patina[3], P7.steel[4], P7.steel[5]], 9);
 bend(); yield; yield* town(); yield;
-for (i = 0; i < NS; i++) { yield* wave(i, i / (NS - 1)); yield; }
-yield* high(); yield; yield* block(); yield; yield* falling(); yield; yield* touch(); yield;
+yield* wave(0, 0); yield; yield* wave(NS - 1, 1); yield;                                                // the first and the last; those between follow (see `between`)
+highLow(); yield;
 hz = mixc(P7.teal[1], P7.steel[1], 0.4); sl = lut([P7.night[0], P7.stone[0], P7.steel[0], P7.teal[0], P7.steel[1], mixc(P7.steel[1], P7.teal[1], 0.5), P7.steel[2], P7.steel[3], P7.steel[4]], 26);
 ex = [0, sl, sl, lut([P7.night[0], P7.steel[0], P7.steel[1], P7.steel[3]], 16), 0, sl, lut([P7.night[1], P7.steel[0], P7.steel[1], P7.steel[2], P7.steel[3], P7.steel[4]], 22), 0, lut([P7.wood[0], P7.wood[1], P7.wood[2]], 10)];
-r = ridge(); a.ridge = spr(shade(r, { x: 104, y: -120, key: 0.6, fill: 0.16, amb: 0.03, z: 0.04, vary: 0.1, hazeC: hz, haze: function () { return 0; }, luts: ex }), r.x0, r.y0, r.p); yield;
+r = ridge(); yield; a.ridge = spr(shade(r, { x: 104, y: -120, key: 0.6, fill: 0.16, amb: 0.03, z: 0.04, vary: 0.1, hazeC: hz, haze: function () { return 0; }, luts: ex }), r.x0, r.y0, r.p); yield;
 L = { flat: true, x: 104, y: -60, key: 0.5, fill: 0.2, amb: 0.1, z: 0.2, vary: 0.16, hazeC: hz, haze: function (X, Y) { return 0.2 * sm(9, -1, Y); }, luts: ex };
-for (i = 0; i < 3; i++) { r = slates([-224, -16, 194][i], [-12, 198, 404][i]); yield; s = shade(r, L); yield; floorSheet(r, s); yield; }
+for (i = 0; i < 2; i++) { r = {}; yield* slates([-224, -16][i], [-12, 198][i], r); r = r.r; yield; s = shade(r, L); yield; floorSheet(r, s); yield; }
+a.floor.push(turned(a.floor[0])); a.floorF.push(turned(a.floorF[0]));                                       // the right end of the roof is the left one in a mirror: the light stands in the middle
 a.net = ripples(); a.boat = boat(); a.cold = glowOf(96, RGB[P7.teal[4]], 1.7); a.warm = glowOf(48, RGB[P7.ember[3]], 1.8); yield;
 a.far = [beads(300, 3, 1.5, 0.7, 0), beads(300, 3, 1.5, 0.7, 1)]; yield; a.mid = [beads(120, 9, 4, 1.4, 0), beads(120, 9, 4, 1.4, 1)]; a.fore = beads(70, 15, 6, 1.6, 1); yield;
 for (i = 0; i < 2; i++) { r = a.sea[i * (NS - 1)].getContext('2d').getImageData(0, 0, SW, SH).data; a.drop.push(soft(drop(r, 6), 0.6)); yield; }
-WARP = LAMP = TOWN = DF = TF = null; R.Art.PLACE7[2].px = PXN;
+R.Art.PLACE7[2].px = PXN; late();
+while (LATE) { s = performance.now(); yield; if (performance.now() - s < 0.3) return; later(); }
 }
+function* between() { for (var i = 1; i < NS - 1; i++) { yield* wave(i, i / (NS - 1)); yield; } LAMP = TOWN = DF = TF = SEA = NX = NY = null; }
+var LATE = null, LGEN = null, LREST = 0, ORDER = ['waves', 'block', 'touch', 'high', 'bare', 'fall'];
+function late() { LGEN = { waves: between(), block: block(), touch: touch(), high: highRest(), bare: bare(), fall: falling() }; LATE = ORDER.slice(); }
+function need(k) { var i = LATE ? LATE.indexOf(k) : -1; if (i < 0) return; while (!LGEN[k].next().done); LATE.splice(i, 1); R.Art.PLACE7[2].px = PXN; if (!LATE.length) LATE = LGEN = null; }      // at once
+function later() { if (LATE && LGEN[LATE[0]].next().done) need(LATE[0]); }                      // one small step
+function wants(fy, F, q, tl) { if (!LATE) return; if (!A.sea[shown]) need('waves'); if (q) need('block'); if (tl) need('touch'); if (fy > 182 || F > 0) need('high'); if (F > 0) { need('fall'); need('bare'); } }
+function quietly(ok) { var t; if (!LATE || !ok) return; t = performance.now(); if (t < LREST) return; later(); LREST = performance.now(); LREST += max(30, (LREST - t) * 6); }
 var ST = null, mt = 0, rate = 0, lastT = -1, px = 0, py = 0, rx = 0, ry = 0, lcx = 0, shown = 0, seen = false, wait = 0, real = 0, bx = 46, NA = [1, 1];
 function opt(o, k) { return o[k] !== undefined ? o[k] : ST && ST.opts ? ST.opts[k] : undefined; }
 function step(k) { return min(NS - 1, flo(k * (NS - 1) + 0.3)); }
@@ -10962,7 +10990,7 @@ if (v < 0.02) v = 0; mt += v / 230; v = min(1, v / max(dt, 0.0166) / 300); rate 
 if (n !== shown) { wait += dt; if (dt > 0 && abs(cx - lcx) / dt > 150 || wait > 6 && rate > 0.4) { shown = n; wait = 0; } } else wait = 0;
 lcx = cx; p = now - real; real = now; bx += min(0.05, max(0, p)) * 2.6; if (bx > 230) bx = -60;
 }
-var DT = 0;
+var DT = 0, RAIN = 1;                                   // RAIN 0..1: after the fall it comes back within a second, a few drops first
 function calm() { try { return !!(R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.calm) || typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 function hidden(k) { shown = step(k); wait = 0; }
 function sheets(g, cv, x, y, fy, al) { var i, j; if (al <= 0.02) return; g.globalAlpha = al; x = -mod(x, 240); y = mod(y, 200) - 200 + mod(fy, 200) - 200; for (j = 0; j < 4; j++) if (y + j * 200 > -200 && y + j * 200 < fy + 40) for (i = 0; i < 2; i++) if (x + i * 240 < 180) g.drawImage(cv, half(x + i * 240), half(y + j * 200), 240, 200); g.globalAlpha = 1; }
@@ -10980,9 +11008,9 @@ var ONE = [null];
 function touches(s) { if (!s) return null; if (s.length === undefined) { ONE[0] = s; return ONE; } return s; }
 function camOf(s, cx) { var i; for (i = 0; i < 16; i += 4) if (SPX[i] === s.x && SPX[i + 1] === s.y && s.t >= SPX[i + 3] - 0.5) { SPX[i + 3] = s.t; return SPX[i + 2]; } i = SPN; SPN = (SPN + 4) % 16; SPX[i] = s.x; SPX[i + 1] = s.y; SPX[i + 2] = cx; SPX[i + 3] = s.t; return cx; }
 function onSide(s, q) { return !!q && abs(s.x - q.x) < 16; }
-function touched(g, list, q, cx, fy, when, sea, sx) {         // when 0: on the wall; 1: hanging before the side; 2: thrown from it, before the bodies
+function touched(g, list, q, cx, fy, when, sea, sx) {         // when 0: on the wall; 1: out of the side. Always behind the two of them: no drop lies on a face
 var i, j, s, x, y, t, r, w, sd, d, a = A, u, v, n = min(4, list.length), c0; for (i = 0; i < n; i++) {
-s = list[i]; if (!s || !(s.t >= 0) || s.t > 3) continue; t = s.t; sd = onSide(s, q); if (sd ? when !== (t < 0.36 ? 2 : 1) : when) continue; y = half(fy + s.y); d = sd && q.d < 0 ? -1 : 1; if (sd) x = half(q.x - cx); else { c0 = camOf(s, cx); x = half(s.x - c0 - (cx - c0) * SP); }
+s = list[i]; if (!s || !(s.t >= 0) || s.t > 3) continue; t = s.t; sd = onSide(s, q); if (sd !== !!when) continue; y = half(fy + s.y); d = sd && q.d < 0 ? -1 : 1; if (sd) x = half(q.x - cx); else { c0 = camOf(s, cx); x = half(s.x - c0 - (cx - c0) * SP); }
 if (x < -50 || x > 230 || y < -50) continue;
 w = 2.2 * M.exp(-t * 2.4) * (i < 2 ? 1 : 0); if (w > 0.25) for (j = -11; j < 11; j++) { u = half(sin(j * 1.15 + t * 34) * w * (1 - abs(j) / 13)); if (!u) continue;                          // the water shivers, and the lamps in it
 if (sd) { v = mod(BH - 16 + (s.y + j * 2) * 2, BH - 4); g.save(); g.translate(x, 0); g.scale(d, 1); g.drawImage(a.block, 36, flo(v), BW - 36, 4, 4 + u, y + j * 2, 46, 2); g.restore(); }
@@ -11015,7 +11043,7 @@ var i, u = (f - 0.44) / 0.44, a, v, x, y, s; if (u <= 0 || u >= 1) return; g.fil
 for (i = 0; i < THROWN; i++) { a = PI + 0.12 + Z.rnd(i, 1, 9) * (PI - 0.24); v = 70 + 150 * Z.rnd(i, 2, 9); x = HITX - 16 + SX0 + 16 + cos(a) * v * u * 1.25; y = 4 + sin(a) * v * u * 1.5 + 175 * u * u; s = (0.7 + 2 * Z.rnd(i, 3, 9)) * (1 - u * 0.5); if (y > 26) continue; g.fillRect(half(x), half(fy + y), half(s) || 0.5, half(s * (1 + abs(sin(a)) * (1 - u))) || 0.5); }
 }
 function back(g, t, cx, fy, o) {
-var a = A, k = o.k || 0, f = o.flash || 0, x, y, s, F = cl(opt(o, 'fall') || 0), q = opt(o, 'side'), dr = drawingAt(F), l, tl = touches(opt(o, 'splash')), wet = F > 0.6; motion(t, cx, k); s = dr >= 3 ? a.bare : a.sea[shown]; seen = true;
+var a = A, k = o.k || 0, f = o.flash || 0, x, y, s, F = cl(opt(o, 'fall') || 0), q = opt(o, 'side'), dr = drawingAt(F), l, tl = touches(opt(o, 'splash')), wet = F > 0.6; motion(t, cx, k); RAIN = F > 0 ? 0 : min(1, RAIN + DT * 1.4); wants(fy, F, q, tl); quietly(!rate && !F && !q && !tl && !(ST && ST.busy)); s = dr >= 3 ? a.bare : a.sea[shown]; seen = true;
 x = half(SX0 - cx * SP); y = fy + SY0;
 if (dr >= 3) { for (l = y - 50; l > -50; l -= 50) g.drawImage(a.high, 0, 0, SW, 100, x, l, SW / 2, 50); g.drawImage(s, x, y, SW / 2, SH / 2); }
 else {
@@ -11027,10 +11055,10 @@ if (F > 0.1) { g.globalAlpha = min(0.6, (F - 0.1) * 2.6); g.fillStyle = R.Pal.he
 if (f > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, f); g.drawImage(s, x, y, SW / 2, SH / 2); g.globalAlpha = f * 0.35; g.imageSmoothingEnabled = true; g.drawImage(a.cold, MX - cx * SP - 130, fy - 190, 260, 200); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
 if (shown > 3 && dr < 0 && F < 0.05) boatAt(g, cx, fy);
 if (tl && F < 0.05) touched(g, tl, q, cx, fy, 0, s, x);
-if (!F) rain(g, a.far, cx, 0.3, 150, fy, 0.75);
+if (!F) rain(g, a.far, cx, 0.3, 150, fy, 0.75 * RAIN);
 put(g, a.ridge, cx, fy); roof(g, t, cx, fy, k, max(f, F > 0.6 ? 0.55 : 0), F);
 if (q && dr < 1) { blockAt(g, q, cx, fy, F > 0.05 ? (F - 0.05) * 3.4 : 0); if (tl && F < 0.05) touched(g, tl, q, cx, fy, 1); }
-if (!F) rain(g, a.mid, cx, 0.8, 250, fy, 0.9);
+if (!F) rain(g, a.mid, cx, 0.8, 250, fy, 0.9 * RAIN * RAIN);
 if (dr === 0) plate(g, 0, cx, fy, (F - KEY[0]) * 150 - 8, 1); if (dr === 6) plate(g, 6, cx, fy, 0, 1);
 }
 function boatAt(g, cx, fy) {
@@ -11044,7 +11072,7 @@ g.save(); g.transform(1, 0, -cx / DEPTH, 1, cx * fy / DEPTH, 0); for (i = 0; i <
 if (shown > 2 && !F) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (shown - 2) * 0.16; x = -mod(cx + mt * 9, 240) - 8; g.drawImage(a.net, half(x), fy, 256, 36); g.drawImage(a.net, half(x + 240), fy, 256, 36); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
 g.restore();
 g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.24 + 0.12 * f; g.drawImage(a.cold, MX - cx * SP - 40, fy - 12, 80, 44); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over';
-if (F) return; n = 20; for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = Z.rnd(e, i, 3) * 184 - 2; y = Z.rnd(e, i, 4); y = 1 + y * y * 31; crown(g, x, fy + y, v, 0.7 + y / 30); }
+if (F) return; n = M.round(20 * RAIN); for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = Z.rnd(e, i, 3) * 184 - 2; y = Z.rnd(e, i, 4); y = 1 + y * y * 31; crown(g, x, fy + y, v, 0.7 + y / 30); }
 }
 function crown(g, x, y, v, s) { var c = P7.steel, d = P7.patina[3]; if (v < 0.4) { Z.dot(g, c[5], x - 1.5 * s, y - 2 * s, 0.5, s); Z.dot(g, c[5], x + 1.5 * s, y - 2.5 * s, 0.5, s); Z.dot(g, d, x, y - 1.5 * s, 0.5, s); Z.dot(g, d, x - s, y, 2 * s + 0.5, 0.5); } else if (v < 0.7) { Z.dot(g, c[5], x - 2.5 * s, y - 3 * s, 0.5, 0.5); Z.dot(g, c[5], x + 2 * s, y - 4 * s, 0.5, 0.5); Z.dot(g, c[4], x, y - 3 * s, 0.5, s); Z.dot(g, d, x - 2 * s, y, 4 * s, 0.5); } else { Z.dot(g, c[2], x - 3 * s, y, 1.5 * s, 0.5); Z.dot(g, c[2], x + 1.5 * s, y, 1.5 * s, 0.5); } }
 var HX = 24, HY = 16, AGE = new Float32Array(HX * HY), POS = [0, 0, 0, 0], HAD = 0, SPD = [0, 0]; AGE.fill(9);
@@ -11053,7 +11081,7 @@ var B = opt(o, 'bodies'), i, j, n = 0, x, y, k, s, c = 0, X, Y, l = 2 + rate * 1
 if (B) for (i = 0; i < B.length && n < 2; i++, n++) { X = B[i].x; Y = B[i].y || 0; SPD[n] = HAD ? abs(X - POS[n * 2]) + abs(Y - POS[n * 2 + 1]) : 0; POS[n * 2] = X; POS[n * 2 + 1] = Y; }
 else if (ST) for (n = 0; n < 2; n++) { p = n ? ST.r : ST.p; SPD[n] = HAD ? abs(p.x - POS[n * 2]) + abs(p.y - POS[n * 2 + 1]) : 0; POS[n * 2] = p.x; POS[n * 2 + 1] = p.y; } HAD = 1;
 for (j = 0; j < HY; j++) for (i = 0; i < HX; i++, c++) {
-AGE[c] += DT; if (LAT[c * 7 + 3] < 0.36) continue; x = -150 + (i + LAT[c * 5 + 900]) * 20; y = 24 - mod((j + LAT[c * 3 + 1700]) * 20 - mt * 250 * (0.85 + 0.3 * LAT[c + 2500]), 320);
+AGE[c] += DT; if (LAT[c * 7 + 3] < 0.36 || LAT[c + 5000] > RAIN * 1.01) continue; x = -150 + (i + LAT[c * 5 + 900]) * 20; y = 24 - mod((j + LAT[c * 3 + 1700]) * 20 - mt * 250 * (0.85 + 0.3 * LAT[c + 2500]), 320);
 for (k = 0; k < n; k++) { s = x - POS[k * 2]; u = y - POS[k * 2 + 1]; if (abs(s) < 10 && u > -52 && u < 2) { if (AGE[c] > 2.6 && SPD[k] > 0.8) AGE[c] = 0; else if (AGE[c] > 2.6 || AGE[c] > 0.22) AGE[c] = 2; } }      // burst, or simply not there while somebody stands in it
 X = x - cx; Y = fy + y; if (X < -14 || X > 194 || Y < -14 || Y > fy + 22) continue; e = AGE[c];
 if (e > 2.6) { s = LAT[c + 4000] > 0.6 ? 1 : 0.5; g.fillStyle = hx[P7.patina[3]]; g.fillRect(half(X), half(Y - l), s, l); g.fillStyle = hx[P7.steel[5]]; g.fillRect(half(X), half(Y), s, 1); }
@@ -11063,19 +11091,19 @@ else if (e < 1.9) { u = 1 - M.exp(-e * 11); g.globalAlpha = e < 1.4 ? 1 : (1.9 -
 var NEAR = [30, -150, 1, 250, -132, 0.9];
 function front(g, t, cx, fy, o) {
 var a = A, i, n, x, y, s, w, F = cl(opt(o, 'fall') || 0), dr = drawingAt(F), tl = touches(opt(o, 'splash')), q = opt(o, 'side');
-if (tl && q && F < 0.05) touched(g, tl, q, cx, fy, 2);
+wants(fy, F, q, tl);
 if (F > 0) {
 if (dr === 1) plate(g, 1, cx, fy, (F - 0.32) * 260 - 14, 1); else if (dr === 2) plate(g, 2, cx, fy, 0, 1 + (F - 0.42) * 1.6); else if (dr === 3) plate(g, 3, cx, fy, 0, 1 + (F - 0.49) * 1.2); else if (dr === 4) plate(g, 4, cx, fy, F < 0.67 ? 8 - 18 * sin((F - 0.6) / 0.07 * PI * 0.5) : -10 + 200 * M.pow((F - 0.67) / 0.08, 2), 1); else if (dr === 5) runoff(g, F, cx, fy);
 if (dr === 4 && F > 0.69) runoff(g, 0.75, cx, fy);
 thrown(g, F, cx, fy); return;
 }
 hanging(g, cx, fy, o);
-if (rate > 0.2) sheets(g, a.fore, cx * 1.2, mt * 380, fy, 0.9 * sm(0.2, 0.55, rate));
+if (rate > 0.2) sheets(g, a.fore, cx * 1.2, mt * 380, fy, 0.9 * RAIN * sm(0.2, 0.55, rate));
 g.imageSmoothingEnabled = true;
 for (i = 0, n = 0; i < NEAR.length; i += 3, n++) {
 s = a.drop[shown > 2 ? 1 : 0]; w = s.width / 2; x = mod(NEAR[i] - cx * 1.5, 440) - 60; y = fy - 190 + mod(NEAR[i + 1] + 190 + mt * 430 * NEAR[i + 2], 240);
 w = y > fy - 112 ? 0 : 1; NA[n] += (w - NA[n]) * 0.4; if (x < -20 || x > 200 || NA[n] < 0.03) continue; w = s.width / 2;
-g.globalAlpha = NA[n]; g.drawImage(s, x - w / 2, y - s.height / 4 * (1 + rate * 0.4), w, s.height / 2 * (1 + rate * 0.8));
+g.globalAlpha = NA[n] * sm(0.6, 1, RAIN); g.drawImage(s, x - w / 2, y - s.height / 4 * (1 + rate * 0.4), w, s.height / 2 * (1 + rate * 0.8));
 }
 g.globalAlpha = 1; g.imageSmoothingEnabled = false;
 }
@@ -12019,6 +12047,7 @@ var T = {
 gilt: lut([Q.night[0], mx(Q.gold[0], Q.violet[0], 0.4), Q.gold[1], Q.gold[2], Q.gold[3], Q.gold[4], Q.gold[5]]),
 plum: lut([Q.night[0], mx(Q.violet[0], Q.cloth[0], 0.4), mx(Q.violet[1], Q.cloth[1], 0.62), mx(Q.violet[2], Q.cloth[2], 0.68), mx(Q.violet[3], Q.cloth[3], 0.72), mx(Q.cloth[4], Q.gold[3], 0.45)]),
 sky: lut([Q.night[0], mx(Q.violet[0], Q.night[1], 0.3), mx(Q.violet[1], Q.night[2], 0.25), mx(Q.violet[2], Q.stone[3], 0.35), mx(Q.cloth[3], Q.stone[4], 0.6), mx(Q.cloth[4], Q.stone[5], 0.5), mx(Q.gold[4], Q.cloth[4], 0.52), mx(Q.gold[4], Q.gold[3], 0.3), Q.gold[5]], 7),
+night: lut([Q.night[0], mx(Q.violet[0], Q.night[1], 0.35), mx(Q.violet[1], Q.night[2], 0.5), mx(Q.violet[2], Q.night[3], 0.55), mx(Q.violet[3], Q.night[4], 0.55), mx(Q.violet[4], Q.night[5], 0.5)]),
 boards: lut([Q.night[0], mx(Q.wood[0], Q.violet[0], 0.5), Q.wood[1], Q.wood[2], Q.wood[3], Q.wood[4], Q.wood[5], mx(Q.bone[4], Q.gold[4], 0.4)]),
 lamp: lut([Q.night[0], Q.gold[0], mx(Q.gold[1], Q.ember[1], 0.4), mx(Q.gold[2], Q.ember[2], 0.4), mx(Q.gold[3], Q.ember[3], 0.35), Q.gold[4], Q.gold[5]]),
 wood: [lut(WOODS), lut([Q.wood[0], mx(Q.wood[1], Q.stone[2], 0.4), mx(Q.wood[2], Q.stone[3], 0.3), mx(Q.wood[4], Q.stone[4], 0.3), mx(Q.wood[5], Q.wood[4], 0.3), mx(Q.wood[5], Q.bone[4], 0.4), Q.bone[4]]), lut(wash(WOODS, HAZE2, 0.62, -4)), lut([mx(Q.stone[1], Q.steel[0], 0.4), mx(Q.stone[2], Q.steel[1], 0.4), mx(Q.stone[4], Q.steel[2], 0.35), mx(Q.bone[2], Q.steel[3], 0.3), mx(Q.bone[3], Q.steel[4], 0.4), mx(Q.bone[4], Q.steel[5], 0.4), Q.bone[5]])],
@@ -12045,10 +12074,10 @@ var pr = 0, pg = 0, pb = 0, pa = 0;                                    // a soft
 function soft(x0, y0, x1, y1, st, f) { return softly(x0, y0, x1, y1, st, f)(0); }
 function softly(x0, y0, x1, y1, st, f) {                                // st: fine pixels per painted one
 var w = M.ceil((x1 - x0) * 2 / st), h = M.ceil((y1 - y0) * 2 / st), cv = canvas(w, h), g = cv.getContext('2d'), id = g.createImageData(w, h), d = id.data;
-return function (part) {
-var x, y = part === 2 ? h >> 1 : 0, e = part === 1 ? h >> 1 : h, i = y * w * 4;
+return function (part, of) {                                            // the whole, or part 1, 2 .. of so many
+var x, y = part ? floor(h * (part - 1) / (of = of || 2)) : 0, e = part ? floor(h * part / of) : h, i = y * w * 4;
 for (; y < e; y++) for (x = 0; x < w; x++, i += 4) { pa = 0; f(x0 + (x + 0.5) * st / 2, y0 + (y + 0.5) * st / 2, x, y); if (pa > 0) { d[i] = pr; d[i + 1] = pg; d[i + 2] = pb; d[i + 3] = cl(pa) * 255; } }
-if (part !== 1) g.putImageData(id, 0, 0); return spr(cv, x0, y0, w * st / 2, h * st / 2);
+if (!part || part === of) g.putImageData(id, 0, 0); return spr(cv, x0, y0, w * st / 2, h * st / 2);
 };
 }
 function ink(m, v, x, y) { var r = m.length / 3 - 1, a = M.round(cl(v) * r + (nz(x * 3 + 40, y * 3) - 0.5) * 1.1); a = (a < 0 ? 0 : a > r ? r : a) * 3; pr = m[a]; pg = m[a + 1]; pb = m[a + 2]; }
@@ -12089,8 +12118,8 @@ B.Z[i] = z; B.X[i] = nx; B.Y[i] = ny; B.N[i] = n; B.M[i] = m; B.T[i] = t * al3; 
 }
 function along(a, b, t) { return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; }
 function buildHand(S, arm, pull, o) {
-var J = joints(pull), P2 = S * 2, w = M.ceil((1.16 + arm * 0.72) * P2), h = M.ceil((0.80 + arm * 0.24) * P2), n = w * h, i, j, F, r, wr = [0, -0.005, 0];
-B = { S: P2, w: w, h: h, x: M.round(-0.90 * P2), y: M.round(-(0.20 + arm * 0.24) * P2), Z: new Float32Array(n).fill(NO), X: new Float32Array(n), Y: new Float32Array(n), N: new Float32Array(n), T: new Float32Array(n), U: new Float32Array(n), M: new Uint8Array(n) };
+var J = joints(pull), P2 = S * 2, w = M.ceil((1.16 + arm * 0.72) * P2), h = M.ceil((0.80 + arm * 0.36) * P2), n = w * h, i, j, F, r, wr = [0, -0.005, 0];
+B = { S: P2, w: w, h: h, x: M.round(-0.90 * P2), y: M.round(-(0.20 + arm * 0.36) * P2), Z: new Float32Array(n).fill(NO), X: new Float32Array(n), Y: new Float32Array(n), N: new Float32Array(n), T: new Float32Array(n), U: new Float32Array(n), M: new Uint8Array(n) };
 for (i = 0; i < 4; i++) { F = FING[i][0]; piece([0.05, 0.0, -0.075 + i * 0.05], 0.078, [F[0] - 0.035, F[1] - 0.02, F[2] * 0.93], 0.072, o.palm, 0.14); }
 piece([0.06, -0.03, 0.07], 0.085, J.T[1], 0.06, o.palm, 0.09);
 piece([0.07, 0, 0], 0.088, [0.14, 0, 0], 0.09, o.palm, 0.09);
@@ -12104,9 +12133,9 @@ piece(along(F[j], F[j + 1], 0.13), r * (1.04 - j * 0.12), along(F[j], F[j + 1], 
 }
 }
 F = { knots: [], tips: [] };
-for (i = 0; i < 4; i++) { r = proj([J.F[i][0][0], J.F[i][0][1] + FING[i][4] * 0.9, J.F[i][0][2]], S); if (o.pin) piece([J.F[i][0][0], J.F[i][0][1] + 0.03, J.F[i][0][2]], 0.017, [J.F[i][0][0], J.F[i][0][1] + 0.05, J.F[i][0][2]], 0.012, PIN, 0); F.knots.push(r[0], r[1]); r = proj(J.F[i][3], S); F.tips.push(r[0], r[1] + 0.02 * S);
+for (i = 0; i < 4; i++) { r = proj([J.F[i][0][0], J.F[i][0][1] + FING[i][4] * 0.9, J.F[i][0][2]], P2); if (o.pin) piece([J.F[i][0][0], J.F[i][0][1] + 0.03, J.F[i][0][2]], 0.017, [J.F[i][0][0], J.F[i][0][1] + 0.05, J.F[i][0][2]], 0.012, PIN, 0); F.knots.push(r[0], r[1]); r = proj(J.F[i][3], P2); F.tips.push(r[0], r[1] + 0.02 * P2);
 piece(along(J.F[i][0], J.F[i][1], 0.755), FING[i][4] * 1.12, along(J.F[i][0], J.F[i][1], 0.845), FING[i][4] * 1.12, PIN, 0, 0, 1); }
-r = proj([0, 0.09, 0], S); F.knots.push(r[0], r[1]); r = proj(J.T[3], S); F.tips.push(r[0], r[1] + 0.02 * S);
+r = proj([0, 0.09, 0], P2); F.knots.push(r[0], r[1]); r = proj(J.T[3], P2); F.tips.push(r[0], r[1] + 0.02 * P2);
 piece(along(J.T[1], J.T[2], 0.34), 0.064, along(J.T[1], J.T[2], 0.46), 0.063, PIN, 0, 0, 1);
 if (o.pin) piece([0, 0.075, 0], 0.02, [0, 0.1, 0], 0.014, PIN, 0);
 F.b = B; return F;
@@ -12133,7 +12162,7 @@ g.putImageData(id, 0, 0); v = (F.knots[2] + F.knots[4]) / 4; t = (F.knots[3] + F
 }
 var HOR = -47;                                                            // where the cloud sea ends
 function evening() {
-return softly(-22, -162, 202, 36, 1, function (x, y, X, Y) {
+return softly(-22, -182, 202, 36, 1, function (x, y, X, Y) {
 var v, n, d, e, a, i, b;
 n = nzs(x * 0.55 + 30, y * 2.1); d = (x - 112) / 92; e = (y + 104) / 30;
 v = 0.30 + 0.40 * exp(-d * d - e * e) + 0.10 * exp(-M.pow((y + 60) / 13, 2)) * (1 - 0.4 * d * d);
@@ -12173,18 +12202,44 @@ if (a > w + 3.6 || y < -55.4) { f = T.gilt; v = 0.32 + (n - 0.5) * 0.1; } else i
 ink(f, v, X, Y); if (nz(x * 5 + 7, y * 5) > 0.83) { pr *= 0.9; pg *= 0.88; pb *= 0.9; }                                               // rubbed bare
 });
 }
-var CLW = 330, CLT = -172;
-function cloth() {
-return softly(-CLW / 2, CLT, CLW / 2, -27, 1, function (x, y, X, Y) {
-var q = x * 0.105 + 0.35 * sin(x * 0.031) + 0.10 * sin(y * 0.028 + x * 0.05), d = fold(q), h = smooth(-66, -104, y), v = 0.17 + (0.05 + 0.20 * h) * (d - 0.5) + 0.05 * h + 0.03 * (nzs(x * 1.6, y * 0.5) - 0.5); if (y > -27.4 - 0.5 * sin(x * 0.7)) return; pa = 1;
-v += 0.03 * fold(q * 3 + 0.2) * h; v *= 1 - 0.45 * smooth(-128, -165, y); if (y > -31.5) { ink(T.gilt, 0.24 + 0.1 * d - (floor(x * 2) & 1 ? 0.07 : 0), X, Y); return; } ink(T.plum, v, X, Y);
+var CLT = -182, DP = 0.12, AP = 0.30, AX0 = -62, AX1 = 242, WAVE = 26;
+function scallop(x, y, w, h, s) {                                         // a bank of painted cloud: how far inside its upper edge y is
+var i = floor(x / w), b = -1e9, k, r, u; for (k = -1; k < 2; k++) { r = w * (0.62 + 0.34 * rnd(i + k, s, 77)); u = x - (i + k + 0.5 + (rnd(i + k, s, 78) - 0.5) * 0.4) * w; if (abs(u) < r) b = max(b, sqrt(r * r - u * u) * h - r * h * 0.55 * rnd(i + k, s, 79)); } return y + b;
+}
+function night() {
+var top = [[], [], []], X, x, i; for (X = 0; X < 456; X++) for (i = 0; i < 3; i++) { x = -24 + (X + 0.5) / 2; top[i].push(scallop(x + i * 31, 96 - i * 19 - 9 * sin(x * 0.02 + i * 2), 19 - i * 2, 0.55, i)); }
+return softly(-24, CLT, 204, -27, 1, function (x, y, X, Y) {
+var n = nzs(x * 1.1 + 90, y * 1.5), v, d, i, f = T.night; pa = 1;
+v = 0.20 + 0.26 * smooth(-60, -112, y) + (n - 0.5) * 0.06 + 0.012 * sin(x * 0.4 + 2 * sin(y * 0.1));
+if (y < -72 && y > -150) { if (rnd(X, Y, 71) > 0.9972) { f = T.gilt; v = 0.34 + 0.2 * rnd(X, Y, 72); } }
+for (i = 0; i < 3; i++) { d = y + top[i][X]; if (d > 0) { f = T.night; v = 0.34 - i * 0.075 - 0.10 * smooth(0, 16, d) + (n - 0.5) * 0.05; if (d < 0.7) { v += 0.14 - i * 0.03; } } }
+if (y > -47) { f = T.night; v = 0.13 + (abs((y + 47) % 3.4) < 0.5 ? 0.03 : 0); }
+d = (x + 200) % 41; if (d < 0.5) v -= 0.05; else if (d < 1) v += 0.025; ink(f, v, X, Y);
 });
 }
-function gather() {                                                       // its open edge, pushed together: it hangs to the right of x = 0
-return soft(0, CLT, 22, -27, 1, function (x, y, X, Y) {
-var e = 0.8 + 0.6 * sin(y * 0.07) + 0.4 * sin(y * 0.19), h = smooth(-60, -104, y), v; if (x < e || y > -27.4 - 0.5 * sin(x)) return; pa = 1;
-if (x < e + 1.5) { ink(T.gilt, 0.40 - (floor(y * 1.4) & 1 ? 0.1 : 0), X, Y); return; }
-v = 0.13 + (0.12 + 0.18 * h) * fold((x - e) * 0.23 + 0.05 * sin(y * 0.05)); v = mix(v, 0.17 + 0.05 * h, smooth(12, 22, x)); v *= 1 - 0.45 * smooth(-128, -165, y); pa = 1 - smooth(16, 22, x); ink(y > -31.5 ? T.gilt : T.plum, y > -31.5 ? 0.28 : v, X, Y);
+function wave(dark) {                                                     // a length of cut-out sea, 8 waves long, to be laid end to end
+var L = WAVE * 8; return soft(0, 0, L, 26, 1, function (x, y, X, Y) {
+var a = x % WAVE, u = a / WAVE, top = 9 - 6 * M.pow(0.5 - 0.5 * cos(PI * 2 * M.pow(u, 1.35)), 1.3), e = sqrt((a - 17) * (a - 17) + (y - 7) * (y - 7)), v, d = y - top; if (d < 0) return; pa = 1;
+v = dark + 0.045 * fold(d * 0.13) - 0.10 * smooth(4, 22, y); if (d < 0.8) { ink(T.gilt, 0.10 + dark * 0.5, X, Y); return; } if (abs(d - 2.6) < 0.35) v -= 0.04; ink(T.night, v, X, Y);
+});
+}
+function sides() {
+var MID = 90, W0 = 88; return softly(AX0, CLT, AX1, -27, 1, function (x, y, X, Y) {                                       // the curtain at each side, tied at y = -66
+var a = abs(x - MID), sd = x < MID ? 0 : 7, b, v, h, t, e = y < -66 ? 9 + 27 * M.pow((-66 - y) / 70, 1.5) : 9 + 4.5 * M.pow((y + 66) / 38, 0.7); if (e > 32) e = 32 + (e - 32) * 0.4; e += 0.5 * sin(y * 0.16 + sd); b = a - (W0 - e);
+if (b < 0) { if (b > -7) { pa = 0.34 * M.round((1 + b / 7) * 4) / 4; pr = 8; pg = 4; pb = 14; } return; }                   // the shadow it throws on the painted night
+pa = 1; t = b / (e + 30); h = smooth(-70, -130, y);
+if (abs(y + 66 - b * 0.16) < 1.9) { ink(T.gilt, 0.50 - 0.16 * abs(y + 66 - b * 0.16) - (floor((x + y) * 1.2) & 1 ? 0.12 : 0), X, Y); return; }
+if (b < 1.6) { ink(T.gilt, 0.40 + 0.12 * h - (floor(y * 1.4) & 1 ? 0.12 : 0), X, Y); return; }
+v = 0.17 + 0.05 * h + (0.17 + 0.14 * h) * (fold(M.pow(t, 0.8) * 5.4 + sd + 0.04 * sin(y * 0.1)) - 0.42); if (abs(y + 66) < 9) v *= 0.62 + 0.38 * smooth(2, 9, abs(y + 66)); v *= 1 - 0.35 * smooth(-50, -28, y); if (y > -30.5) { ink(T.gilt, 0.27, X, Y); return; } ink(T.plum, v, X, Y);
+});
+}
+function pelmet() {                                                       // y 0: where two swags meet
+var w = 38; return soft(-w / 2, -48, w / 2, 20, 1, function (x, y, X, Y) {
+var h = x / w + 0.5, b = 34 * h * (1 - h), d = b - y, e = 1 - 4 * (h - 0.5) * (h - 0.5), v, t; pa = 1; t = (h > 0.5 ? 1 - h : h) * w;                       // d: how far above its lower edge
+if (t < 1.7 && y < 6.4 && y > 0) { ink(T.gilt, y < 2 ? (t < 1.2 ? 0.66 : 0.4) : y < 2.6 ? 0.2 : 0.50 - (floor(x * 2) & 1 ? 0.15 : 0), X, Y); return; }      // a tassel
+if (d < 0) { t = 0.5 * M.round((1 + d / 11) * 5) / 5; pa = max(0, t); pr = 8; pg = 4; pb = 14; return; }
+if (d < 3.4) { ink(T.gilt, (d > 2.5 ? 0.62 : 0.50 - 0.09 * (3 - d)) - (floor(x * 2) & 1 && d < 2.5 ? 0.16 : 0) - 0.05 * (1 - e), X, Y); return; }
+t = d * 0.15 / (0.34 + 0.66 * e) + 0.10 * sin(h * 7); v = 0.30 + 0.26 * (fold(t) - 0.45) + 0.07 * e; v *= 1 - 0.7 * smooth(8, 40, d); if (d < 5) v *= 0.7; if (h < 0.035 || h > 0.965) v = 0.22 * (1 - 0.7 * smooth(4, 36, d)); ink(T.plum, v, X, Y);
 });
 }
 var YOU = ['....hh......', '...hhhh.....', '..hhhkh.....', '.hhhhkh.....', '..hhhh......', '..cclcc.....', '.cccclc.....', '.ccccccl....', '.ccccccll...', '.ccccc.gs...', '.cccccc..s..', '.dccccc...s.', '.dcccccc...s', '.ddccccc....', '.ddccccc....', '..dc..cc....', '..dc..cc....', '..dd..dd....', '.bbbbbbbbb..'],
@@ -12236,11 +12291,13 @@ ink(T.plum, (0.05 + 0.12 * f) * (1 - smooth(5, 15, y) * 0.8), X, Y);
 }
 function orb(c, p) { return soft(-16, -16, 16, 16, 1, function (x, y) { var d = sqrt(x * x + y * y) / 16; if (d >= 1) return; pr = c[0]; pg = c[1]; pb = c[2]; pa = M.pow(1 - d, p); }); }
 function flame() { return soft(-4, -11, 4, 3, 0.5, function (x, y) { var t = (y + 11) / 13, w = 2.7 * M.pow(cl(t), 0.8) * sqrt(max(0, 1 - M.pow(max(0, t - 0.72) / 0.28, 2))), d = abs(x) / (w + 0.01); if (d > 1 || t < 0) return; ink(T.lamp, 1.02 - d * d * 0.3 - (1 - t) * 0.28, x, y); pa = (1 - d) * 4; }); }
-var SZ = [17, 33, 91];
+var SZ = [17, 33, 91], SG = [26, 54];                                      // the hands of k 0 are larger: they are all there is to see
 var WD = { palm: WOOD, arm: WOOD, wrist: BALL, ball: BALL, bone: WOOD, pin: 1 }, LI = { palm: LINEN, arm: LINEN, wrist: LINEN, ball: BALL, bone: WOOD, pin: 0 };
 function lit(i) {                                                         // the evening stands behind and above them; the footlights only reach the first
 return i === 0 ? { m: [T.wood[0], T.wood[0], T.pin[0]], a: 0.10, k: [-0.42, -0.74, 0.50, 0.58], f: [0.5, 0.6, 0.3, 0.14], ao: 0.30, grain: 0.22 }
 : i === 1 ? { m: [T.wood[1], T.wood[1], T.pin[1]], a: 0.17, k: [-0.38, -0.80, 0.46, 0.78], f: [0.5, 0.6, 0.3, 0.12], ao: 0.30, edge: 0.6, grain: 0.20 }
+: i === 3 ? { m: [T.wood[0], T.wood[0], T.pin[0]], a: 0.13, k: [-0.42, -0.74, 0.50, 0.66], f: [0.35, 0.8, 0.3, 0.26], ao: 0.28, grain: 0.22 }
+: i === 4 ? { m: [T.wood[1], T.wood[1], T.pin[1]], a: 0.16, k: [-0.50, -0.72, 0.42, 1.0], f: [0.3, 0.85, 0.3, 0.34], ao: 0.34, edge: 0.7, grain: 0.22 }
 : { m: [T.wood[3], T.wood[3], T.pin[3], T.linen], a: 0.16, k: [-0.34, -0.76, 0.54, 0.76], f: [-0.5, 0.7, 0.3, 0.16], ao: 0.26, edge: 0.66, grain: 0.10 };
 }
 var STEPS = [
@@ -12251,14 +12308,18 @@ function () { A.fl = boards(); A.fl(1); },
 function () { A.fl = A.fl(2); A.edge = edge(); },
 function () { A.last = buildHand(SZ[2], 1.15, 0, LI); },
 function () { A.last = [light(A.last, lit(2))]; },
-function () { A.h1 = [light(buildHand(SZ[1], 0.16, 0, WD), lit(1)), light(buildHand(SZ[1], 0.16, 1, WD), lit(1))]; A.h0 = [light(buildHand(SZ[0], 0.16, 0, WD), lit(0)), light(buildHand(SZ[0], 0.16, 1, WD), lit(0))]; A.h = [A.h0, A.h1, A.last]; },
+function () { A.h1 = [light(buildHand(SZ[1], 0.16, 0, WD), lit(1)), light(buildHand(SZ[1], 0.16, 1, WD), lit(1))]; A.h0 = [light(buildHand(SZ[0], 0.16, 0, WD), lit(0)), light(buildHand(SZ[0], 0.16, 1, WD), lit(0))]; },
 function () { A.bd = canvasArt()(0); A.wisp = wisps(); },
-function () { A.cl = cloth(); A.cl(1); },
-function () { A.cl = A.cl(2); A.gt = gather(); place(); },
+function () { A.dn = night(); A.dn(1); },
+function () { A.dn = A.dn(2); },
+function () { A.wv = [wave(0.20), wave(0.15)]; },
+function () { A.fr = sides(); A.fr(1, 4); }, function () { A.fr(2, 4); }, function () { A.fr(3, 4); }, function () { A.fr = A.fr(4, 4); A.pel = pelmet(); },
+function () { A.g1 = [light(buildHand(SG[1], 0.14, 0, WD), lit(4)), light(buildHand(SG[1], 0.14, 1, WD), lit(4))]; },
+function () { A.g0 = [light(buildHand(SG[0], 0.14, 0, WD), lit(3)), light(buildHand(SG[0], 0.14, 1, WD), lit(3))]; A.c0 = chain([A.g0, A.g1, A.last], [0, 9, 13], [0, 7.5, 8.5], -58); A.c1 = chain([A.h0, A.h1, A.last], [0, 4, 6], [0, 6, 8], -60); },
 function () {
 A.you = cutout(YOU, { h: c3(Q.wood[4]), k: c3(Q.night[0]), c: c3(Q.wood[3]), d: c3(Q.wood[2]), l: c3(Q.wood[5]), g: c3(Q.gold[2]), s: c3(Q.steel[3]), b: c3(Q.wood[1]) });
 A.him = cutout(HIM, { r: c3(Q.gold[2]), w: c3(Q.bone[3]), k: c3(Q.night[0]), l: c3(Q.bone[2]), m: c3(Q.cloth[2]), s: c3(Q.steel[3]), b: c3(Q.wood[1]) });
-A.shell = shell(); A.orb = orb([255, 176, 84], 2.1); A.pearl = orb([255, 236, 190], 3); A.flame = flame();
+A.shell = shell(); A.orb = orb([255, 176, 84], 2.1); A.pearl = orb([255, 236, 190], 3); A.flame = flame(); A.lime = orb([112, 74, 128], 1.6);
 A.shade = soft(0, 0, 0.5, 16, 1, function (x, y) { pr = 8; pg = 5; pb = 14; pa = 0.7 * M.pow(1 - y / 16, 1.5); });
 A.gloom = soft(-16, -16, 16, 16, 1, function (x, y) { var d = sqrt(x * x + y * y) / 16; if (d < 1) { pr = 12; pg = 6; pb = 20; pa = smooth(1, 0.2, d); } });
 }
@@ -12266,8 +12327,8 @@ A.gloom = soft(-16, -16, 16, 16, 1, function (x, y) { var d = sqrt(x * x + y * y
 function build() { for (var i = 0; i < STEPS.length; i++) STEPS[i](); }
 function sp(g, s, x, y, fx) { if (fx) { g.save(); g.translate(half(x), half(y)); g.scale(-1, 1); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore(); } else g.drawImage(s.cv, half(x + s.x), half(y + s.y), s.w, s.h); }
 function flick(t, s) { return 0.86 + 0.09 * sin(t * 9.1 + s) + 0.05 * sin(t * 23.7 + s * 3.1); }
-function place() {
-var i, k, s, v, w, u, m; for (i = 1; i < 3; i++) { s = A.h[i][0]; u = m = 0; v = -1e9; for (k = 0; k < 4; k++) { u += (s.tips[k * 2] / 2 + s.ax) / 4; v = max(v, s.tips[k * 2 + 1] / 2 + s.ay); } s = A.h[i - 1][0]; w = 1e9; for (k = 0; k < 4; k++) w = min(w, s.knots[k * 2 + 1] / 2 + s.ay); HX[i] = HX[i - 1] + LEAD[i] - u; HY[i] = HY[i - 1] + w - GAP[i] - v; }
+function chain(h, lead, gap, y0) {
+var i, k, s, v, w, u, c = { h: h, x: [0, 0, 0], y: [y0, 0, 0] }; for (i = 1; i < 3; i++) { s = h[i][0]; u = 0; v = -1e9; for (k = 0; k < 4; k++) { u += (s.tips[k * 2] / 2 + s.ax) / 4; v = max(v, s.tips[k * 2 + 1] / 2 + s.ay); } s = h[i - 1][0]; w = 1e9; for (k = 0; k < 4; k++) w = min(w, s.knots[k * 2 + 1] / 2 + s.ay); c.x[i] = c.x[i - 1] + lead[i] - u; c.y[i] = c.y[i - 1] + w - gap[i] - v; } return c;
 }
 var STEP = [0.14, 0.30, 0.46, 0.62, 0.78, 0.94], DUSKY = [0.50, 0.40, 0.32, 0.24, 0.16, 0.08, 0];
 function stage(t, k, dt) {
@@ -12276,15 +12337,19 @@ if (n === A.n) { A.late = 0; return; }
 A.late += dt;                                                           // it waits for a moment when nobody sees the place: a drawing over the picture (back() was not asked), a cut, another fight
 if (n < A.n || A.fresh || A.unseen || dt > 0.5 || (A.late > 2.5 && A.busy)) { A.n = n; A.late = 0; }
 }
-var LAG = [0.13, 0.06, 0.001], LEANX = [1, 0.8, 0.2], RISE = [0.92, 0.75, 0.12], LEAD = [0, 8, 19], GAP = [0, 10, 18], HX = [0, 0, 0], HY = [-60, 0, 0], AT = [0.15, 0.07, 0], DIP = [0, -2.5, -2];
+var LAG = [0.13, 0.06, 0.001], LEANX = [1, 0.8, 0.2], RISE = [0.92, 0.75, 0.12], AT = [0.15, 0.07, 0], DIP = [0, -2.5, -2];
+var UPS = [0, 0, 0];
+function pelY(fy) { return max(2, 9 + (fy - 147) * 0.25); }                                                       // the pelmet hangs from the top of the picture
 function hands(t, dt, cx, o) {
 var i, k, s, q, x = A.px - cx, y = min(0, A.py), j = A.fresh || dt > 0.5 || dt < 0, v = o.hand ? (o.tilt || 0) - 0.25 * sin(t * 1.1) : 0;
 if (abs(v) > 0.28 && abs(A.vx) <= 0.28) A.tug = 0; A.vx = v; A.tug += max(0, dt);
+if (A.c !== (A.n ? A.c1 : A.c0)) { A.c = A.n ? A.c1 : A.c0; A.h = A.c.h; j = true; }                                      // changed while nobody looked
 if (A.fresh || dt > 0.5 || dt < 0 || A.unseen || A.cross > 1.6 && A.busy) { A.D = x > 90 ? -1 : 1; A.cx0 = cx; }
 A.cross = (x > 90) === (A.D > 0) ? A.cross + max(0, dt) : 0;
 i = A.D > 0 ? 40 : 140; q = x - i;
+q = o.floorY; UPS[1] = A.n ? 0 : (147 - q) * (q > 147 ? 0.35 : 0.2); UPS[2] = A.n ? 0 : (147 - q) * (q > 147 ? 0.62 : 0.5); q = x - i;                            // a tall picture gives the strings more room
 for (j = j ? 1 : 0, k = 0; k < 3; k++) {
-s = j ? 1 : 1 - exp(-dt / LAG[k]); A.hx[k] += (i + q * LEANX[k] + A.D * HX[k] - A.hx[k]) * s; A.hy[k] += (HY[k] + y * RISE[k] - A.hy[k]) * s;
+s = j ? 1 : 1 - exp(-dt / LAG[k]); A.hx[k] += (i + q * (A.n ? LEANX[k] : 1 - 0.12 * k) + A.D * A.c.x[k] - A.hx[k]) * s; A.hy[k] += (A.c.y[k] + UPS[k] + y * (k > 1 && !A.n ? 0.62 : RISE[k]) - A.hy[k]) * s;
 A.pull[k] = A.tug > AT[k] && A.tug < AT[k] + 0.34 ? 1 : 0;
 }
 }
@@ -12296,24 +12361,30 @@ var k; g.strokeStyle = R.Pal.hex[c]; g.globalAlpha = al; g.lineWidth = w; g.begi
 for (k = 0; k < 4; k++) { if (up) g.moveTo(px(i + 1, k, 1), fy + py(i + 1, k, 1)); else g.moveTo(px(i, k, 0) + A.D * (fy + A.hy[i]) * 0.22, -4); g.lineTo(px(i, k, 0), fy + py(i, k, 0)); }
 g.stroke(); g.globalAlpha = 1;
 }
+function sheen(g, x, y, r, a) { g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.globalAlpha = a; g.drawImage(A.lime.cv, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; }
 function dusk(g, n, a, fy) { if (DUSKY[n]) { g.globalAlpha = DUSKY[n] * a; g.fillStyle = R.Pal.hex[Q.violet[0]]; g.fillRect(0, 0, 180, fy + 32); g.globalAlpha = 1; } }
+var EDGE = [Q.wood[4], Q.wood[3], Q.wood[3], Q.wood[2], Q.wood[2], Q.wood[0]];
 function back(g, t, cx, fy, o) {
 var dt = t - A.t, n, x, y, i, s, d, a, sx, sy, q;
 A.t = t; A.unseen = A.f - A.seen > 1; stage(t, cl(o.k || 0), dt); A.seen = A.f; hands(t, dt, cx, o); A.fresh = false; n = A.n;
 g.imageSmoothingEnabled = false;
-sp(g, A.sky, -cx * 0.03, fy); d = A.D;
-if (n) { dusk(g, n, 0.7, fy); sp(g, A.wisp, -cx * 0.045 + sin(t * 0.02) * 9, fy); ropes(g, 2, false, fy, Q.bone[5], 0.6, 0.5); handAt(g, 2, fy); }
-dusk(g, n, 0.30, fy);
-if (n < 3) {                                                            // the curtain: closed, drawn half aside, drawn to the edge
-s = A.cl; x = 90 - cx * 0.42; if (n) { g.save(); y = 90 + d * (n < 2 ? 40 : 66) - (cx - A.cx0) * 0.42; g.beginPath(); if (d > 0) g.rect(y + 16, 0, 400, fy); else g.rect(y - 416, 0, 400, fy); g.clip(); }
-sp(g, s, x, fy); if (n) { g.restore(); sp(g, A.gt, y, fy, d < 0); }
+sp(g, A.sky, -cx * 0.03, fy); if (fy > 182) g.drawImage(A.sky.cv, 0, 0, A.sky.cv.width, 1, half(A.sky.x - cx * 0.03), 0, A.sky.w, fy - 181.5); d = A.D;
+if (n) { dusk(g, n, 0.7, fy); sp(g, A.wisp, -cx * 0.045 + sin(t * 0.02) * 9, fy); ropes(g, 2, false, fy, Q.bone[5], 0.6, 0.5); handAt(g, 2, fy); dusk(g, n, 0.30, fy); }
+if (n < 3) {                                                            // the painted night: whole, then drawn aside
+if (!n) { g.fillStyle = R.Pal.hex[Q.violet[0]]; g.fillRect(0, fy - 31, 180, 64); }
+x = -cx * DP; if (n) { g.save(); y = 90 + d * (n < 2 ? 40 : 66) - (cx - A.cx0) * 0.42; g.beginPath(); if (d > 0) g.rect(half(y), 0, 400, fy); else g.rect(half(y) - 400, 0, 400, fy); g.clip(); }
+sp(g, A.dn, x, fy);
+if (!n) { sheen(g, A.hx[1] + d * 6, fy + A.hy[1] + 4, 92, 0.5); for (i = 0; i < 2; i++) { q = i ? 0.38 : 0.28; for (x = -((cx * q + i * 13) % 208 + 208) % 208; x < 180; x += 208) g.drawImage(A.wv[i].cv, half(x), fy - 49 + i * 7, 208, 26); } handAt(g, 2, fy); }
+sp(g, A.fr, -cx * AP, fy); if (fy > 180) { g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect(0, 0, 180, fy - 181); }
+q = pelY(fy); for (x = 90 - 19 - (cx * AP % 38 + 38) % 38 - 76; x < 199; x += 38) { sp(g, A.pel, x, q); if (q > 48) { g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect(half(x) - 19, 0, 38, q - 47.5); } }
+if (n) { g.restore(); x = half(y) - (d > 0 ? 3 : 0); for (i = 0; i < 6; i++) { g.fillStyle = R.Pal.hex[EDGE[d > 0 ? i : 5 - i]]; g.fillRect(x + i / 2, 0, 0.5, fy - 28); } g.fillStyle = R.Pal.hex[Q.wood[1]]; for (i = 18; i < fy - 30; i += 37) g.fillRect(x, i, 3, 0.5); }        // from the side it is only a board
 }
 if (n > 2 && n < 5) {
 a = n < 4 ? 0.74 : 0.46; x = 90 - A.D * 8 - (cx - A.cx0) * CAN * a; y = n < 4 ? fy - 6 : fy - 20; s = A.bd;
 g.drawImage(s.cv, half(x + s.x * a), half(y + s.y * a), s.w * a, s.h * a);
 for (i = 0; i < 2; i++) { sx = x + (((i ? A.rx : A.px) - A.cx0 - 90) * 0.26) * a; d = A.rx < A.px ? 1 : 0; s = i ? A.him : A.you; g.save(); g.translate(half(sx), half(y + (TY + 1) * a)); g.scale(d ? -a : a, a); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore(); }
 }
-if (n) ropes(g, 1, true, fy, Q.gold[5], 0.85, 0.5); else ropes(g, 1, false, fy, Q.gold[4], 0.7, 0.5); handAt(g, 1, fy);
+ropes(g, 1, true, fy, Q.gold[5], n ? 0.85 : 1, n ? 0.5 : 0.75); handAt(g, 1, fy);
 s = A.fl; y = n < 6 ? s.h : LIP6 - s.y; g.save(); g.transform(1, 0, -cx / EYE, 1, -cx, fy); g.drawImage(s.cv, 0, 0, s.cv.width, y * 2, s.x, s.y, s.w, y); g.restore();
 if (n < 3) { g.globalAlpha = 0.8; g.drawImage(A.shade.cv, 0, 0, 1, 32, 0, fy + SILL, 180, 16); g.globalAlpha = 1; }
 if (n > 2 && n < 5 && o.hand) {
@@ -12348,13 +12419,14 @@ g.globalCompositeOperation = 'lighter'; for (i = 0; i < 12; i++) { e = (i * 0.61
 g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false;
 }
 R.Art.PLACE7[6] = { build: build, steps: STEPS, back: back, front: front };
-var FOOT = [1, 0.66, 0.32], COOL = [0.62, 0.74, 1], SUN = [1, 0.76, 0.42], GAIN = [1.12, 1.09, 1.08], RAY = { x: 0, y: 0, s: 0, col: [1, 0.78, 0.5], len: 0.55 };
+var FOOT = [1, 0.66, 0.32], COOL = [0.62, 0.74, 1], SUN = [1, 0.76, 0.42], LIME = [1, 0.84, 0.58], GAIN = [1.12, 1.09, 1.08], RAY = { x: 0, y: 0, s: 0, col: [1, 0.78, 0.5], len: 0.55 };
 R.Art.LOOK7[6] = function (q, t, cx, fy, o, st) {
 var f = o.flash || 0, i, W = SHELL * LP, x, n, u;
 if (A) { A.f++; if (st) { A.px = st.p.x; A.py = st.p.y; A.rx = st.r.x; A.busy = st.busy; if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
 n = A ? A.n : 0; u = n / 6;
 q.amb = [0.86 + 0.14 * u + f * 0.4, 0.82 + 0.16 * u + f * 0.4, 0.88 + 0.12 * u + f * 0.4]; q.body = [0.5, 0.45, 0.52]; q.sky = [0.30 + 0.16 * u, 0.34 + 0.12 * u, 0.50 + 0.1 * u];
 R.Lens7.light(A ? A.px - cx - A.D * 26 : 20, fy - 58, 56, 0.55, COOL, true);
+if (A && !n) { R.Lens7.light(A.hx[1] - A.D * 22, fy + A.hy[1] - 14, 62, 0.62, LIME, true); }                                 // the second hand has a limelight of its own
 if (n < 6) { x = 90 + (0.5 * SHELL - cx) * LP; x -= M.floor(x / W) * W; for (i = 0; i < 4; i++) R.Lens7.light(x + i * W, fy + 16, 60, 0.62 * flick(t, i * 2.7), FOOT, i === 1 || i === 2); }
 else R.Lens7.light(116 - cx * 0.03, fy - 74, 100, 0.34, SUN, true); if (n > 5) R.Lens7.light(104, fy + 2, 110, 0.32, SUN);
 q.fog = 0.16; q.fogC = [0.32, 0.2, 0.26]; q.fogY = fy - 30; q.fogH = 30; q.fogV = 2; q.lift = [0.014, 0.004, 0.02]; q.sat = 1.08; q.bloom = 0.6; q.wide = 0.45; q.knee = 0.72; q.con = 1.08; q.vig = 0.36; q.gain = GAIN; q.grain = 0.016;
@@ -16573,7 +16645,7 @@ var e = add(st, k, x, y, M.cos(dir) < 0 ? -1 : 1, 1); e.n = n; e.dir = dir; e.sp
 (function (R) {
 'use strict';
 var M = Math, PI = M.PI, P = R.Pal, R7 = P.R7, BW = 360, B = null, T, X = null, E = null, st = null;
-var K = R7.cloth, G = R7.gold, O = R7.bone, S = R7.steel, N = R7.night, V = R7.violet, C = R7.ember;
+var K = R7.cloth, G = R7.gold, O = R7.bone, S = R7.steel, N = R7.night, V = R7.violet;
 function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 function eO(p) { p = 1 - cl(p); return 1 - p * p * p; }
 function now() { return R.Engine ? R.Engine.real : 0; }
@@ -16612,227 +16684,140 @@ I.ang = d > 0 ? 0 : PI;
 if (win) { steelOf(win); if (I.m === 'F' || M.abs(mvx) + M.abs(mvy) < 7) { mvx = ex - bx; mvy = ey - by; } if (mvx * d < 0) mvx = -mvx; mvx += d * 9; I.ang = M.atan2(mvy * 0.8, mvx); }
 }
 function moveOf(col) { return col === 28 || col === 27 || col === 26 ? 'G' : col === 30 || col === 29 || col === 31 ? 'F' : 'S'; }
-var PAL = { S: [N[0], O[5], K[4], K[1]], G: [N[0], S[5], N[4], N[2]], F: [V[0], O[5], V[3], V[1]], X: [G[0], G[5], G[3], G[1]], D: [N[0], S[4], R7.teal[2], R7.teal[1]] }, PK = {};
-var Q = { on: false, want: null, t0: 0, n: 0, i: -1, seed: 1, kind: ['', '', '', '', ''], pol: [0, 0, 0, 0, 0], ms: [0, 0, 0, 0, 0], tot: 0, x: 0, y: 0, d: 1, a: 0, m: 'S', win: null, lose: null, w: 1, dim: false, key: 1 };
-var SEQ = { X: ['edge', 'under', 'hilts', 'eyes', 'gap', 'strokes', 'slit', 'shadow', 'place'], H: ['ink', 'cut', 'line', 'weight', 'point', 'feet', 'brow', 'fan', 'fall', 'place2'] };
-var OLD = { close: 'under', burst: 'point', lines: 'line', pane: 'gap', blades: 'edge', hole: 'line' };      // names that phrases may still use
+var PAL = { S: [N[0], O[5], K[4], K[1]], G: [N[0], S[5], N[4], N[2]], F: [V[0], O[5], V[3], V[1]], X: [G[0], G[5], G[2], G[1]], D: [N[0], S[4], R7.teal[2], R7.teal[1]] }, PK = {};
+var Q = { on: false, want: null, t0: 0, n: 0, i: -1, seed: 1, kind: ['', '', '', '', ''], ms: [0, 0, 0, 0, 0], tot: 0, x: 0, y: 0, d: 1, a: 0, m: 'S', win: null, lose: null, w: 1, dim: false, state: -1 };
+var SEQ = { X: ['lock', 'under', 'split', 'sweep'], H: ['sweep', 'under', 'split', 'hands', 'flung'] };
+var OLD = { close: 'hands', burst: 'under', lines: 'sweep', pane: 'split', blades: 'lock', hole: 'under', ink: 'sweep', cut: 'split' };      // names that phrases may still use
 var BAG = { X: [], H: [] }, lastK = '', swaps = new Float64Array(4), swi = 0, dimAt = -9;
 function draw1(b, seed) {                  // next out of the bag; a fresh bag never opens with what closed the last
 var g = BAG[b], s = SEQ[b], k, j, t;
-if (!g.length) { for (k = 0; k < s.length; k++) g.push(s[k]); for (k = g.length - 1; k > 0; k--) { j = B.rn(k, seed) * (k + 1) | 0; t = g[k]; g[k] = g[j]; g[j] = t; } if (g[g.length - 1].slice(0, 5) === lastK.slice(0, 5)) { t = g[0]; g[0] = g[g.length - 1]; g[g.length - 1] = t; } }
+if (!g.length) { for (k = 0; k < s.length; k++) g.push(s[k]); for (k = g.length - 1; k > 0; k--) { j = B.rn(k, seed) * (k + 1) | 0; t = g[k]; g[k] = g[j]; g[j] = t; } }
+if (g.length > 1 && g[g.length - 1] === lastK) { t = g[0]; g[0] = g[g.length - 1]; g[g.length - 1] = t; }
 return (lastK = g.pop());
 }
 function swapped(t) { swaps[swi = (swi + 1) & 3] = t; }
 function mayFlash(t) { var k, n = 0; for (k = 0; k < 4; k++) if (swaps[k] > 0 && t - swaps[k] < 1.05 && t - swaps[k] > 0.05) n++; return n + 2 <= 3; }      // a drawing is two changes, in and out: never more than three in any second
 function compose() {                       // what is wanted becomes one or two drawings, on the first frame it is seen
 var o = Q.want, fresh = now() - I.t < 0.05, W1, w, k, t = 0, b;
-Q.want = null; Q.on = true; Q.t0 = now(); Q.i = -1; Q.seed = (Q.seed * 5 + 37) & 4095; Q.key = (Q.key + 8) & 0xffff;
+Q.want = null; Q.on = true; Q.t0 = now(); Q.i = -1; Q.state = -1; Q.seed = (Q.seed * 5 + 37) & 4095;
 W1 = o.win || (fresh && I.win) || (st.top === 'r' ? X.V : X.P); Q.win = W1; Q.lose = W1 === X.P ? X.V : X.P;
+if (!inkable(Q.win) && !inkable(Q.lose)) { Q.on = false; return; }
 Q.d = o.d || (fresh ? I.d : Q.lose.x < W1.x ? -1 : 1);
 if (!fresh) { steelOf(W1); I.ang = Q.d > 0 ? -0.18 : PI + 0.18; I.both = !!(ctx && ctx.clash); I.m = moveOf(X.col()); I.fatal = false; I.pw = 1.3; }
 Q.x = o.x !== undefined ? o.x : fresh ? I.x : (X.P.x + X.V.x) / 2; Q.y = o.y !== undefined ? o.y : fresh ? I.y : (X.P.y + X.V.y) / 2 - 25; Q.a = o.ang !== undefined ? o.ang : I.ang;
 Q.m = o.m || (I.both ? 'X' : I.m); w = Q.w = o.w !== undefined ? o.w : I.fatal ? 2 : I.pw >= 1.25 ? 1 : 0; b = Q.m === 'X' ? 'X' : 'H';
 Q.dim = X.calm || st.act === 4;
 if (Q.dim) { if (Q.t0 - dimAt < 1.1) { Q.on = false; return; } dimAt = Q.t0; Q.m = 'D'; } else if (w < 2 && !mayFlash(Q.t0)) { Q.on = false; return; }
-Q.n = w === 2 && !Q.dim && !o.kind ? 2 : 1; for (k = 0; k < Q.n; k++) { Q.kind[k] = o.kind ? OLD[o.kind] || o.kind : draw1(b, Q.seed + k); if (!DRAW[Q.kind[k]]) Q.kind[k] = 'ink'; Q.pol[k] = 0; Q.ms[k] = w === 2 ? 0.12 : w ? 0.115 : 0.085; t += Q.ms[k]; }
+Q.n = w === 2 && !Q.dim && !o.kind ? 2 : 1; for (k = 0; k < Q.n; k++) { Q.kind[k] = o.kind ? OLD[o.kind] || o.kind : draw1(b, Q.seed + k); if (!DRAW[Q.kind[k]]) Q.kind[k] = 'sweep'; Q.ms[k] = w === 2 ? 0.12 : w ? 0.115 : 0.085; t += Q.ms[k]; }
 Q.tot = t; X.hold(M.min(0.3, t + 0.05)); swapped(Q.t0); swapped(Q.t0 + t);
 }
-function frame(g, h, ox, fy, frozenN, mid) {
-var t, i, y;
+function frame(g, h, ox, fy, frozenN) {
+var t, i, k, y, o, x, a, c, pk;
 if (!X || !brush() || (!Q.want && !Q.on)) return false;
 if (Q.want) compose(); if (!Q.on) return false;
 t = now() - Q.t0; if (t < -0.01 || t >= Q.tot - 0.004) { Q.on = false; return false; }
-for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i;
+for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm && dear < 14 ? 1 : 0);
 if (!PK[Q.m]) PK[Q.m] = PAL[Q.m].map(function (c) { return B.pack(c); });
-GH = h; ZM = Q.win.hidden || Q.lose.hidden || M.abs(X.P.x - X.V.x) < 74 ? 2 : 1; MX = Q.win.hidden ? Q.lose.x : Q.lose.hidden ? Q.win.x : (X.P.x + X.V.x) / 2; if (!(M.abs(Q.x - MX) < 60)) Q.x = MX;
-y = M.max(Q.win.hidden ? -999 : Q.win.y, Q.lose.hidden ? -999 : Q.lose.y); if (y < -900) y = 0; TY = h - 14 - y * ZM; CX = (90 + (Q.x - MX) * ZM) * 2; CY = (TY + Q.y * ZM) * 2; if (CY < 60) CY = 60;
-B.tick(st, frozenN); B.open(h); wash(PK[Q.m][0]); DRAW[Q.kind[i]](g, PAL[Q.m], PK[Q.m], Q.a, Q.seed * 7 + i * 131, eO(t / (Q.ms[i] * 0.8))); flat = 2; return true;
+pk = PK[Q.m]; GH = h * 2; if (k !== Q.state) { if (Q.state < 0) { field(g, Q.win, FA); field(g, Q.lose, FB); } Q.state = k; setup(k & 1); DRAW[Q.kind[i]](k & 1); fit(); x = clockMs(); paint(); x = clockMs() - x; dear = dear < 0 ? x : dear + (x - dear) * 0.4; }
+B.tick(st, frozenN); B.open(h); for (y = 0, o = 0; y < GH; y++) for (x = 0; x < BW; x = a) { c = PIC[o]; a = x + 1; o++; while (a < BW && PIC[o] === c) { a++; o++; } B.hs(x, a, y, pk[c]); }
+B.flush(g); flat = 2; return true;
 }
-var FY = 0, OX = 0, GH = 0, ZM = 2, MX = 90, TY = 160, CX = 0, CY = 0, flat = 0;
-function man(g, a, x, y, dark, light, mid, thr, solid) {
-var q = R.Art.ink7, l;
-if (!a || a.hidden) return;
-if (solid) { X.body(g, a, x, y, 1, solid, solid === N[0] ? 1 : 23); return; }
-if (q) { q.dark = dark; q.light = light; q.mid = mid; q.thr = thr; l = Q.x - a.x; q.lx = M.abs(l) < 5 ? -Q.d : l > 0 ? 1 : -1; q.ly = -0.5; }
-X.body(g, a, x, y, 4, (dark + light * 131 + mid * 17171 + (thr * 50 | 0)) % 65521 + (Q.key << 16 >>> 4), dark === N[0] ? 1 : 23);
+var dear = -1; function clockMs() { return typeof performance !== 'undefined' ? performance.now() : 0; }      // what one costs, in ms: a slow phone works each of them out only once
+var FY = 0, OX = 0, GH = 0, flat = 0, PIC = new Uint8Array(BW * 480);
+var FW = 304, FH = 240, FA = blankField(), FB = blankField(), TMP = new Float32Array(FW * FH), HIS = new Int32Array(64), INL = null;
+function blankField() { return { on: false, m: new Float32Array(FW * FH), v: new Float32Array(FW * FH), w: 0, h: 0, x0: 0, y0: 0, dir: 1, t1: 1, t2: 1, a: null, x: 0, y: 0, z: 1, rot: 0, hi: 1, mid: 2, dk: 0, fray: 5, show: true, sx: 0, sy: 0, ux: 1, uy: 0, sl: 0, co: 1, si: 0 }; }
+function inkable(a) { return !!(a && !a.hidden && a.rig7 && a.rig7.ix); }
+function soft(p, w, h, n) {                // a small soft brush over a field, n times
+var x, y, o, a, b, c; while (n--) { for (y = 0; y < h; y++) { o = y * w; a = 0; b = p[o]; for (x = 0; x < w; x++, o++) { c = x < w - 1 ? p[o + 1] : 0; p[o] = (a + b + b + c) * 0.25; a = b; b = c; } } for (x = 0; x < w; x++) { o = x; a = 0; b = p[o]; for (y = 0; y < h; y++, o += w) { c = y < h - 1 ? p[o + w] : 0; p[o] = (a + b + b + c) * 0.25; a = b; b = c; } } }
 }
-function near2(g) { g.save(); g.translate(90, TY); g.scale(ZM, ZM); g.translate(-MX, 0); }                       // the world, as the drawing sees it
-function both(g, pal, c) { near2(g); if (c) { man(g, Q.lose, Q.lose.x, Q.lose.y, 0, 0, 0, 0, c); man(g, Q.win, Q.win.x, Q.win.y, 0, 0, 0, 0, c); } else { man(g, Q.lose, Q.lose.x, Q.lose.y, pal[0], pal[2], pal[3], 0.55); rimmed(g, Q.win, pal[0]); man(g, Q.win, Q.win.x, Q.win.y, pal[0], pal[1], pal[2], 0.34); } g.restore(); }
-function rimmed(g, a, c) { if (!a || a.hidden) return; man(g, a, a.x + 0.5, a.y, 0, 0, 0, 0, c); man(g, a, a.x - 0.5, a.y, 0, 0, 0, 0, c); man(g, a, a.x, a.y - 0.5, 0, 0, 0, 0, c); }
-function flecks(x, y, a, r0, r1, n, s, c) {        // what flies off the end of the brush: slivers, big ones few
-var k, t, r, l, w; for (k = 0; k < n; k++) { t = a + (B.rn(k, s) - 0.5) * 1.5 + (B.rn(k, s + 4) > 0.8 ? PI : 0); r = r0 + (r1 - r0) * B.rn(k, s + 1); w = M.pow(B.rn(k, s + 2), 3); l = 4 + 26 * w; box(x + M.cos(t) * r, y + M.sin(t) * r, x + M.cos(t) * (r + l), y + M.sin(t) * (r + l), 0.6 + 6 * w, 0, c); }
+function field(g, a, f) {
+var s, w, h, n, k, c, x, y, o, m = f.m, v = f.v, t = TMP, i, lx, q, r;
+f.on = false; f.a = a; if (!a || a.hidden) return; X.body(g, a, -999, 0, 1, N[0], 1); s = a.rig7; if (!s || !(s.x1 >= s.x0)) return;      // called once off the paper, so that it stands as it stands now
+if (!INL) { INL = new Float32Array(256); for (k = 1; k < P.rgb.length; k++) { c = P.rgb[k]; INL[k] = (M.max(c[0], c[1], c[2]) + c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 510; } }
+w = f.w = s.x1 - s.x0 + 1; h = f.h = s.y1 - s.y0 + 1; f.x0 = s.x0; f.y0 = s.y0; f.dir = s.dir; n = w * h; i = s.ix; f.on = true;
+for (k = 0; k < n; k++) { c = i[k]; m[k] = c ? 1 : 0; v[k] = t[k] = INL[c]; }
+soft(m, w, h, 1); soft(v, w, h, 1); soft(t, w, h, 5);
+lx = (Q.x - a.x) * s.dir > 0 ? 1 : -1; HIS.fill(0); q = 0;
+for (y = 0, o = 0; y < h; y++) for (x = 0; x < w; x++, o++) { if (m[o] < 0.3) { v[o] = 0; continue; } k = o + lx * 5 - w * 3; r = x + lx * 5 < 0 || x + lx * 5 >= w || k < 0 ? 1 : 1 - m[k]; v[o] = M.max(0, M.min(0.999, (t[o] * 1.1 + (v[o] - t[o]) * 1.35) / (0.35 + 0.65 * m[o]) * 0.75 + r * 0.24)); HIS[v[o] * 64 | 0]++; q++; }
+for (k = 63, n = 0; k > 0 && n + HIS[k] < q * 0.24; k--) n += HIS[k]; f.t1 = (k + 1) / 64; for (; k > 0 && n + HIS[k] < q * 0.42; k--) n += HIS[k]; f.t2 = M.min(f.t1 - 0.03, (k + 1) / 64);
+soft(m, w, h, 1); steelOf(a); f.sx = bx - a.x; f.sy = by - a.y; f.ux = ex - bx; f.uy = ey - by; f.sl = M.sqrt(f.ux * f.ux + f.uy * f.uy); if (f.sl > 0) { f.ux /= f.sl; f.uy /= f.sl; for (k = 0; k < 6; k++) { c = f.sl * (0.35 + 0.1 * k); for (n = -1; n < 2; n += 2) { x = M.round((f.sx + f.ux * c - f.uy * 3.4 * n) * 2 * f.dir + 152 - f.x0); y = M.round((f.sy + f.uy * c + f.ux * 3.4 * n) * 2 + 216 - f.y0); if (x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] > 0.5) { f.sl = 0; k = 9; break; } } } }      // a broad weapon, or one with a body behind it, stays as it was read
 }
-function pull(x, y, a, L, b, s, c, end) {  // one pull of a loaded brush: every bristle starts, dries and lifts on its own. end: how far it has come, 0..1
-var i, k, u, w, n, ca = M.cos(a), sa = M.sin(a), X1, Y1, bow;
-for (k = -b; k <= b; k += 0.75) {
-n = HN[(k * 4 + s) & 255];
-for (i = -L; i < L; i += 0.75) {
-u = (i + L) / (2 * L); if (u > end) break; if (u < 0.1 * n || u > 0.66 + 0.4 * n) continue; w = b * (0.3 + 0.7 * M.sin(PI * M.pow(u, 0.7))); if (k > w || k < -w) continue;
-if ((M.abs(k) > w * 0.6 || n > 0.7) && HN[(k * 4 + s + 57 * ((u * 13 + n * 5) | 0)) & 255] < (u - 0.25) * 0.9) continue; bow = 24 * M.sin((u - 0.5) * 2.4); X1 = x + ca * i - sa * (k + bow); Y1 = y + sa * i + ca * (k + bow); B.px(X1, Y1, c);
+var C = { cx: 180, cy: 180, wx: 0, wy: 0, z: 4, roll: 0, kx: 0, ky: 0, lx: 0, ly: 0, lr: 90, lk: 0, seed: 1 };
+var Z = { on: true, a: 0, w: 20, bow: 0, from: -400, to: 400, dry: 0.5, top: false, over: true, c: 1, twin: 0, wave: 0 };
+var J = { round: 0, wash: 90, rays: 0, rin: 60, way: 0, floor: true, ground: 0, split: 0 };                          // the ground: lines that run to the contact, or along the blow
+function setup(s) {
+var d = Q.d; C.wx = Q.x; C.wy = Q.y; C.cx = 180; C.cy = GH * 0.52; C.z = 4.4; C.roll = -0.1 * d; C.kx = 0; C.ky = 0.0012; C.lk = 0; C.lr = 90; C.lx = 180; C.ly = C.cy; C.seed = (Q.seed * 7 + Q.i * 31 + s * 57) & 255; C.z *= 1 + 0.05 * s;
+Z.on = true; Z.a = Q.a; Z.w = 17 + 5 * Q.w; Z.bow = 0; Z.from = -420; Z.to = 420; Z.dry = 0.55; Z.top = false; Z.over = true; Z.twin = 0; Z.wave = 0; Z.c = 1;
+if (Q.m === 'S') Z.bow = -d * 46; else if (Q.m === 'G') { Z.w *= 1.35; Z.to = 60; Z.dry = 0.35; } else if (Q.m === 'F') { Z.w *= 0.62; Z.wave = 26; Z.twin = 1; } else if (Q.m === 'X') { Z.twin = 2; Z.to = 34; Z.dry = 0.4; Z.w *= 1.15; }
+J.round = 0; J.wash = 125; J.rays = 0; J.rin = 90; J.way = 1; J.floor = true; J.ground = 0; J.split = 0;
+body(FA, 1, 0, 0, 1); body(FB, 1, 0, 0, 0);
 }
+function fit() {                           // whoever is in the picture stays in it
+var f, i, l, n = 0, x = 0, y = 0; for (f = FA, i = 0; i < 2; i++, f = FB) if (f.on && f.show && !f.rot) { l = M.abs(f.a.x - C.wx) + 15; if (C.z * l > 172) C.z = M.max(2.4, 172 / l); l = M.abs(f.a.y - 24 - C.wy) + 24; if (C.z * l > GH * 0.52) C.z = M.max(2.4, GH * 0.52 / l); x += f.a.x; y += f.a.y - 25; n++; }
+if (n) { C.cx = 180 - M.max(-90, M.min(90, (x / n - C.wx) * C.z * 0.8)); C.cy -= M.max(-70, M.min(70, (y / n - C.wy) * C.z * 0.6)); }      // the middle of the paper is between the two, the blow is where it is
 }
+function body(f, z, x, y, lit) { f.z = z; f.x = x; f.y = y; f.rot = 0; f.hi = lit ? 1 : 2; f.mid = lit ? 2 : 3; f.dk = 0; f.fray = lit ? 2 : 3.5; f.show = true; }
+function vn(x, y) { var i = M.floor(x), j = M.floor(y), a = x - i, b = y - j, k = (i * 37 + j * 91) & 255, l = (i * 37 + 37 + j * 91) & 255; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (HN[k] * (1 - a) + HN[l] * a) * (1 - b) + (HN[(k + 91) & 255] * (1 - a) + HN[(l + 91) & 255] * a) * b; }
+function steelAt(f, wx, wy) {
+var dx = (wx - C.wx) / f.z - f.x + C.wx - f.a.x - f.sx, dy = (wy - C.wy) / f.z - f.y + C.wy - f.a.y - f.sy, l, q, w; if (f.sl < 6) return 0; if (f.rot) { l = dx + f.sx; q = dy + f.sy + 24; dx = l * f.co - q * f.si - f.sx; dy = l * f.si + q * f.co - 24 - f.sy; }
+l = dx * f.ux + dy * f.uy; q = (dy * f.ux - dx * f.uy) * (f.ux < 0 ? -1 : 1); if (l < 3 || l > f.sl + 1) return 0; w = l / (f.sl + 1); w = 1.5 * (1 - w * 0.3) * M.min(1, (1 - w) * 7); return q > w || q < -w ? 0 : q < w * 0.25 ? 1 : 2;
 }
-function clipSide(g, a, side, slip) {      // one side of the line of the cut, in units
-var x = CX / 2, y = CY / 2, ca = M.cos(a), sa = M.sin(a), k = 400 * side;
-g.beginPath(); g.moveTo(x - ca * 400, y - sa * 400); g.lineTo(x + ca * 400, y + sa * 400); g.lineTo(x + ca * 400 - sa * k, y + sa * 400 + ca * k); g.lineTo(x - ca * 400 - sa * k, y - sa * 400 + ca * k); g.closePath(); g.clip(); g.translate(ca * slip, sa * slip);
+function look(f, wx, wy, thin) {           // the tone of a body at a point of the world, or -1
+var dx = (wx - C.wx) / f.z - f.x + C.wx - f.a.x, dy = (wy - C.wy) / f.z - f.y + C.wy - f.a.y, x, y, i, j, a, b, o, m, v, w = f.w, t;
+if (f.rot) { t = dx; dy += 24; dx = dx * f.co - dy * f.si; dy = t * f.si + dy * f.co - 24; }
+if (f.sl > 6) { a = dx - f.sx; b = dy - f.sy; x = a * f.ux + b * f.uy; y = b * f.ux - a * f.uy; if (x > 4 && y < 2.6 && y > -2.6) return x > f.sl + 4 ? -2 : -1; }
+x = dx * 2 * f.dir + 152 - f.x0 - 0.5; y = dy * 2 + 216 - f.y0 - 0.5; if (x < -1 || y < -1 || x >= w || y >= f.h) return -2;
+i = M.floor(x); j = M.floor(y); a = x - i; b = y - j; if (i < 0) { i = 0; a = 0; } if (j < 0) { j = 0; b = 0; } if (i >= w - 1) { i = w - 2; a = 1; } if (j >= f.h - 1) { j = f.h - 2; b = 1; } if (i < 0 || j < 0) return -1;
+o = j * w + i; m = (f.m[o] * (1 - a) + f.m[o + 1] * a) * (1 - b) + (f.m[o + w] * (1 - a) + f.m[o + w + 1] * a) * b; if (m < 0.2) return -1; if (m < 0.36) return 4;
+v = (f.v[o] * (1 - a) + f.v[o + 1] * a) * (1 - b) + (f.v[o + w] * (1 - a) + f.v[o + w + 1] * a) * b + thin; return v > f.t1 ? f.hi : v > f.t2 ? f.mid : f.dk;
 }
-function fig(p, x, y, a, z, f, c) { var i, ca = M.cos(a) * z, sa = M.sin(a) * z; nn = 0; for (i = 0; i < p.length; i += 2) pt(x + ca * p[i] - sa * p[i + 1] * f, y + sa * p[i] + ca * p[i + 1] * f); fill(c, 0, 0); }
-function bar(x, y, a, l0, l1, off, w0, w1, c) { var ca = M.cos(a), sa = M.sin(a); box(x + ca * l0 - sa * off, y + sa * l0 + ca * off, x + ca * l1 - sa * off, y + sa * l1 + ca * off, w0, w1, c); }
-function limbs(g, a, x, solid) {           // a body seen from the ground: wide feet, a small far head
-var i, y = TY, sx, sy;
-if (!a || a.hidden) return;
-for (i = 0; i < 9; i++) { sx = 3.1 - 0.25 * i; sy = 2.9 - 0.2 * i; g.save(); g.beginPath(); g.rect(0, y - 10 * sy, 180, 10 * sy + 0.5); g.clip(); g.translate(90 + x * sx, y + i * 10 * sy); g.scale(sx, sy); man(g, a, 0, 0, 0, 0, 0, 0, solid); g.restore(); y -= 10 * sy; }
+var TAPER = new Float32Array(130); (function () { for (var k = 0; k < 130; k++) TAPER[k] = M.pow(M.sin(PI * M.pow(M.min(1, k / 128), 0.8)), 0.8) || 0; })();
+function turn(y, x) {                      // atan2 / PI, quickly
+var a = x < 0 ? -x : x, b = y < 0 ? -y : y, q = (a < b ? a / b : b / a) || 0, v = q * (0.25 + 0.0869 * (1 - q)); if (a < b) v = 0.5 - v; if (x < 0) v = 1 - v; return y < 0 ? -v : v;
 }
-var FIST = [-26, -20, -14, -27, 20, -27, 29, -18, 30, 12, 20, 24, -16, 25, -27, 14], GUARD = [-9, -58, 0, -66, 8, -56, 6, -16, 12, 0, 6, 16, 8, 56, 0, 66, -9, 58, -7, 14, -7, -14];
-var LID = [-62, -4, -30, 9, 0, 13, 30, 9, 62, -8, 34, 18, 4, 25, -28, 20], HOOD = [-15, 0, -14, -13, -8, -24, 0, -30, 8, -24, 14, -13, 15, 0, 24, 8, 27, 40, -27, 40, -24, 8], FACE = [-7, 1, -6, -10, 0, -18, 6, -10, 7, 1, 4, 7, -4, 7];
-var HOUSE = [-44, 0, 44, 0, 44, 52, 56, 52, 0, 104, -56, 52, -44, 52], DROP = [0, -13, 4, 0, 3, 5, 0, 7, -3, 5, -4, 0], PALM = [-54, -120, 60, -120, 58, 8, 40, 30, -34, 34, -56, 10];
-function hilt(x, y, a, k, f, steel, wrap, hand, line) {      // a sword at the height of its guard, and the two hands on it
-var i, j, o; bar(x, y, a, 0, 420, 0, 24, 18, steel); bar(x, y, a, 20, 400, f * 5, 5, 3, line);
-bar(x, y, a, -4, -190, 0, 17, 15, wrap); fig(GUARD, x, y, a, 1, 1, steel);
-for (j = 0; j < 2; j++) { o = -40 - j * 58; fig(FIST, x + M.cos(a) * o, y + M.sin(a) * o, a, 1.05, f, hand); for (i = 0; i < 3; i++) bar(x, y, a, o + 14 - i * 13, o + 11 - i * 13, f * 2, 0, 0, line); for (i = 0; i < 4; i++) { bar(x, y, a, o + 20 - i * 13 + 6, o + 20 - i * 13 - 5, f * -19, 7, 7, line); if (i) bar(x, y, a, o + 27.5 - i * 13, o + 26 - i * 13, f * 1, 40, 36, k[0]); } }
+function paint() {
+var x, y, o = 0, dx, dy, u, v, w, k, cr = M.cos(C.roll), sr = M.sin(C.roll), ca = M.cos(Z.a), sa = M.sin(Z.a), s, t, c, n, e, wx, wy, f, q, r, sd = C.seed, a, b, l, br, z = 1 / C.z, side, i, n1 = 0, a1 = 0, dn = 0, da = 0, ll = C.lr * C.lr * 4, jj = 1 / (J.round * J.round || 1), wj = 1 / (J.wash * J.wash), rr = J.rin * J.rin, go = Z.on ? Z.w + M.abs(Z.wave) + 16 : 0;
+for (f = FA, i = 0; i < 2; i++, f = FB) if (f.rot) { f.co = M.cos(f.rot); f.si = M.sin(f.rot); }
+for (y = 0; y < GH; y++) for (x = 0; x < BW; x++, o++) {
+dx = x - C.cx; dy = y - C.cy; s = dx * ca + dy * sa; t = -dx * sa + dy * ca;
+if (!(x & 3)) { n = x ? n1 : vn(sd, y * 0.075) - 0.5; a = x ? a1 : vn(t * 0.13 + sd * 5, s * 0.006 + 80); n1 = vn(x * 0.075 + 0.3 + sd, y * 0.075) - 0.5; a1 = vn((t - 4 * sa) * 0.13 + sd * 5, (s + 4 * ca) * 0.006 + 80); dn = (n1 - n) / 4; da = (a1 - a) / 4; } else { n += dn; a += da; } if (!(x & 1)) e = vn(t * 0.42 + sd * 3, s * 0.018 + 40);
+side = 0; if (J.split) { side = t + n * 5 < 0 ? -1 : 1; dx += ca * J.split * side; dy += sa * J.split * side; }
+u = dx * cr + dy * sr; v = -dx * sr + dy * cr; w = 1 / (1 + C.kx * u + C.ky * v); if (!(w > 0.2)) w = 0.2; if (w > 4) w = 4;
+if (C.lk) { l = x - C.lx; q = y - C.ly; l = l * l + q * q; if (l < ll) { l = 1 - l / ll; w /= 1 + C.lk * l * l * l; } }
+wx = C.wx + (u + n * 2.6) * w * z; wy = C.wy + (v + n * 2.6) * w * z;
+c = J.ground; q = J.round ? (dx * dx + dy * dy) * jj : t * t * wj + s * s / 120000; if (q < 0.55 + 0.9 * a + 0.35 * n) c = 3; if (side) c = side < 0 ? 2 : 0;
+if (J.way) { l = t; q = s; k = M.floor(l / 9); b = HN[(k * 29 + sd) & 255]; if (b > 0.42) { r = (q + 460 * HN[(k * 53 + sd) & 255] - 230) / (90 + 260 * b); if (r > -1 && r < 1) { r = (1 - r * r) * (0.8 + 3.4 * HN[(k * 71 + sd) & 255]); l = l - (k + 0.5) * 9 + n * 1.5; if (l < r && l > -r) c = c === 3 ? 0 : 3; } } }
+if (J.rays && (q = dx * dx + dy * dy) > rr) { q = M.sqrt(q); r = turn(dy, dx) * J.rays + J.rays; k = M.floor(r); b = HN[(k * 29 + sd) & 255]; l = (q - J.rin - 150 * HN[(k * 53 + sd) & 255]) / 260; if (l > 0 && b > 0.25) { r = r - k - 0.5; if (r < 0) r = -r; if (r < (0.14 + 0.5 * b) * M.min(1, l * 1.6)) c = c === 3 ? 0 : b > 0.9 ? 2 : 3; } }
+if (J.floor && wy > 1.5 && side >= 0) { r = vn(wx * 0.07 + 9, wy * 0.6); c = wy < 3.4 + 2 * n ? 0 : r > 0.8 ? 2 : r > 0.52 ? 3 : 0; }
+br = -1;
+if (Z.on && (Z.twin === 2 || Z.bow || t < go && t > -go)) for (i = Z.twin ? 1 : 0; i >= 0; i--) {
+if (i && Z.twin === 2) { q = -dx * ca + dy * sa; l = dx * sa + dy * ca; } else { q = s; l = t; }      // steel on steel: the other comes from his side
+r = (q - Z.from) / (Z.to - Z.from); if (r <= 0 || r >= 1) continue;
+l += Z.bow * (q * q / 40000) * (i && Z.twin === 2 ? -1 : 1) + (Z.wave ? Z.wave * M.sin(q * 0.016 + i * 1.9) * q * q / (q * q + 5000) : 0) - (i && Z.twin === 1 ? 15 : 0);
+if (l > Z.w || l < -Z.w) continue; b = Z.w * (Z.to < 200 ? 0.35 + 0.65 * r : TAPER[r * 128 | 0]) * (i ? 0.6 : 1); if (l > b || l < -b) continue;
+k = M.floor(l * 0.9 + 60); u = HN[(k * 13 + sd + i * 40) & 255]; v = vn(l * 0.8 + sd, q * 0.03 + i * 9); u = u * 0.6 + v * 0.4; if (Z.to < 200 && r > 1 - 0.3 * u * u) continue;
+if (u < (r - 0.3) * 1.25 * Z.dry + (M.abs(l) / b > 0.72 ? 0.28 : 0)) continue; br = i ? 2 : M.abs(l) / b > 0.8 - 0.35 * (v - 0.4) ? 2 : Z.c;
+}
+if (br >= 0 && !Z.over) c = br;
+if (FB.on && FB.show) { l = FB.fray * M.max(0, a - 0.5) * 4 * z * w; k = look(FB, wx - ca * l, wy - sa * l, (e - 0.5) * 0.12); b = k > -2 ? steelAt(FB, wx, wy) : 0; if (b) k = b === 1 ? FB.hi : FB.mid; if (k === 4) k = c || side ? 0 : 3; if (k >= 0) c = side < 0 ? (k === 2 ? 3 : 0) : k; }
+if (br >= 0 && Z.over) c = br;
+if (FA.on && FA.show) { l = FA.fray * M.max(0, a - 0.5) * 4 * z * w; k = look(FA, wx + ca * l, wy + sa * l, (e - 0.5) * 0.1); b = k > -2 ? steelAt(FA, wx, wy) : 0; if (b) k = b === 1 ? FA.hi : FA.mid; if (k === 4) k = c || side ? 0 : 3; if (k >= 0) c = side < 0 ? (k === 1 ? 1 : k === 2 ? 3 : 0) : k; }
+if (br >= 0 && Z.top && k !== FA.hi) c = br;
+PIC[o] = c;
+}
+spatter();
+}
+function spot(x, y, r, c) { var a, b, q, n; for (b = -r - 1 | 0; b <= r + 1; b++) for (a = -r - 1 | 0; a <= r + 1; a++) { n = r * (0.75 + 0.6 * vn((x + a) * 0.35, (y + b) * 0.35)); q = a * a + b * b; if (q < n * n && x + a >= 0 && x + a < BW && y + b >= 0 && y + b < GH) PIC[(y + b | 0) * BW + (x + a | 0)] = c; } }
+function spatter() {                       // what the brush throws on, ahead of the blow: a few heavy drops, each with the tail it pulled
+var k, a, r, n, s = C.seed, l, i; if (!Z.on) return; for (k = 0; k < 9; k++) { a = Z.a + (B.rn(k, s) - 0.5) * 0.9; r = 90 + 200 * B.rn(k, s + 1); n = 1 + 4 * M.pow(B.rn(k, s + 2), 3); l = n * 9; for (i = 0; i < l; i += 0.8) spot(C.cx + M.cos(a) * (r - i) | 0, C.cy + M.sin(a) * (r - i) | 0, n * M.pow(1 - i / l, 1.3), Z.c); }
 }
 var DRAW = {
-edge: function (g, pal, k, a, s, u) {    // so near that a blade is a landscape: the point of the one bites into the edge of the other
-var f = Q.d, x = 180 - 26 * f, y = GH + 14, d = 5 * u, i;
-nn = 0; pt(180 - 260, y + 78); pt(180 + 260, y - 78); pt(180 + 260, y + 90); pt(180 - 260, y + 250); fill(k[3], 0, 0);
-nn = 0; pt(180 - 260, y + 78); pt(180 + 260, y - 78); pt(180 + 260, y - 34); pt(180 - 260, y + 128); fill(k[2], 0, 0); box(180 - 260, y + 80, 180 + 260, y - 76, 5, 5, k[1]);
-y = y - (x - 180) * 0.3; nn = 0; pt(x - 16, y - 8); pt(x + 18, y - 14); pt(x + 3, y + 22 + d); fill(k[0], 0, 0);                                         // the notch
-nn = 0; pt(x, y + 13 + d); pt(x + f * 44, -40); pt(x + f * 190, -40); fill(k[1], 0, 0); nn = 0; pt(x + f * 5, y + 2 + d); pt(x + f * 100, -40); pt(x + f * 190, -40); fill(k[2], 0, 0); nn = 0; pt(x + f * 16, y - 14 + d); pt(x + f * 140, -40); pt(x + f * 190, -40); fill(k[3], 0, 0);
-for (i = 0; i < 5; i++) { a = -PI / 2 - f * (0.35 + 0.28 * i); y = GH + 14 - (x - 180) * 0.3; d = 16 + (50 + 60 * B.rn(i, s)) * u; bar(x, y, a, d, d + 12 + 22 * B.rn(i, s + 1), 0, 2 + 5 * B.rn(i, s + 2), 0, k[1]); }
-B.flush(g);
-},
-under: function (g, pal, k, a, s, u) {   // from the floor between their feet
-var x = M.max(9, M.min(16, M.abs(X.P.x - X.V.x) / 3)), d = X.P.x < X.V.x ? 1 : -1, y = M.min(0, M.max(X.P.y, X.V.y)); TY = GH - 6; y = 0;
-nn = 0; pt(180, GH * 2 + 40); pt(-60, -10); pt(130 - 20 * u, -10); fill(k[3], 0, 0); nn = 0; pt(180, GH * 2 + 40); pt(420, -10); pt(230 + 20 * u, -10); fill(k[3], 0, 0); nn = 0; pt(180, GH * 2 + 30); pt(130 - 20 * u, -10); pt(230 + 20 * u, -10); fill(k[2], 0, 0); nn = 0; pt(180, GH * 1.6); pt(168 - 8 * u, -10); pt(192 + 8 * u, -10); fill(k[1], 0, 0);
-B.flush(g); limbs(g, X.V, d * x * 1.25, pal[0]); limbs(g, X.P, -d * x * 1.25, pal[0]);
-B.open(GH); nn = 0; pt(-10, GH * 2 - 16); pt(370, GH * 2 - 10); pt(370, GH * 2 + 4); pt(-10, GH * 2 + 4); fill(k[0], 0, 0); B.flush(g);
-},
-hilts: function (g, pal, k, a, s, u) {   // guard against guard, four hands
-var f = Q.d; hilt(176 + f * (16 - 6 * u), GH + 26, -PI / 2 + f * 0.62, k, -f, k[2], k[3], k[3], k[2]); hilt(184 - f * (16 - 6 * u), GH + 34, -PI / 2 - f * 0.62, k, f, k[1], k[2], k[2], k[1]);
-B.flush(g);
-},
-eyes: function (g, pal, k, a, s, u) {    // two brows and a blade between them. His eyes are shut, yours are not there
-var i, y = GH, x, t;
-nn = 0; pt(-10, -10); pt(370, -10); pt(370, y - 46); pt(-10, y + 14); fill(k[3], 0, 0); nn = 0; pt(46, y * 0.26); pt(150, y * 0.17); pt(330, y * 0.22); pt(318, y - 38); pt(66, y + 2); fill(k[2], 0, 0);
-fig(LID, 118, y * 0.52, -0.15, 1, 1, k[0]); fig(LID, 264, y * 0.40, -0.15, 0.94, 1, k[0]); nn = 0; pt(196, y * 0.42); pt(205, y - 40); pt(182, y - 26); fill(k[1], 0, 0);
-nn = 0; pt(-10, GH * 2 + 4); pt(-10, y + 92); pt(60, y + 58); pt(180, y + 38); pt(300, y + 34); pt(370, y + 52); pt(370, GH * 2 + 4); fill(k[3], 0, 0);                       // the brim
-nn = 0; pt(30, GH * 2 + 4); pt(44, y + 128); pt(104, y + 84); pt(190, y + 64); pt(280, y + 66); pt(334, y + 96); pt(346, GH * 2 + 4); fill(k[0], 0, 0);
-box(44, y + 130, 104, y + 85, 1, 4, k[2]); box(104, y + 85, 190, y + 65, 4, 4, k[2]); box(190, y + 65, 280, y + 67, 4, 1, k[2]);
-t = 60 * u; box(110 + t, y + 142, 250 + t, y + 120, 0, 0, k[1]); box(132 + t * 0.6, y + 146, 176 + t * 0.6, y + 139, 3, 7, k[1]); box(176 + t * 0.6, y + 139, 214 + t * 0.6, y + 133, 7, 2, k[1]);                    // what the steel throws into the dark of it
-nn = 0; pt(-10, y + 36); pt(370, y - 24); pt(370, y - 2); pt(-10, y + 62); fill(k[1], 0, 0); box(-10, y + 56, 370, y - 7, 8, 7, k[0]); box(-10, y + 58, 370, y - 5, 3, 3, k[2]); B.flush(g);
-},
-gap: function (g, pal, k, a, s, u) {     // nobody is drawn, only what is left between the two
-var l = (90 + (M.min(X.P.x, X.V.x) - MX) * ZM) * 2, r = (90 + (M.max(X.P.x, X.V.x) - MX) * ZM) * 2, f = TY * 2 + 3;
-nn = 0; pt(l - 16, f); pt(l - 26, CY + 30); pt(l - 8, CY - 60); pt(l + 10, -6); pt(r - 10, -6); pt(r + 8, CY - 60); pt(r + 26, CY + 30); pt(r + 16, f); fill(k[2], 0, 0);
-nn = 0; pt(CX - 20 - 20 * u, f); pt(CX - 8, CY); pt(CX - 14 - 22 * u, -6); pt(CX + 14 + 22 * u, -6); pt(CX + 8, CY); pt(CX + 20 + 20 * u, f); fill(k[1], 0, 0);
-B.flush(g); both(g, pal, pal[0]);
-},
-strokes: function (g, pal, k, a, s, u) { // no bodies: two blows as one hand would write them, and where they stop each other
-var i, f = Q.d, x = 180, y = GH - 6;
-pull(x + f * 84, y - 56, f > 0 ? PI - 0.58 : 0.58, 168, 30, s, k[2], 1); pull(x - f * 80, y + 58, f > 0 ? -0.62 : PI + 0.62, 160, 26, s + 9, k[1], 1);
-nn = 0; pt(x - 34, y - 46); pt(x - 8, y - 20); pt(x + 5, y - 58 - 30 * u); pt(x + 13, y - 14); pt(x + 40, y + 6); pt(x + 16, y + 18); pt(x + 28, y + 58 + 22 * u); pt(x, y + 24); pt(x - 26, y + 34); pt(x - 15, y + 4); fill(k[0], 2, s);
-for (i = 0; i < 12; i++) { a = (i & 1 ? -1 : 1) * PI / 2 + (B.rn(i, s) - 0.5) * 1.1; r = 40 + 110 * u * B.rn(i, s + 1); B.disc(x + M.cos(a) * r, y + M.sin(a) * r, 1 + 6 * M.pow(B.rn(i, s + 2), 3), 1 + 6 * M.pow(B.rn(i, s + 2), 3), k[i % 3 ? 1 : 2]); } B.flush(g); var r;
-},
-slit: function (g, pal, k, a, s, u) {    // a door ajar, lying on its side: one hand's breadth of light, and the two pass through it
-var y = M.min(CY, GH * 1.5), h = 26 + 16 * u; nn = 0; pt(-10, y - h - 8); pt(370, y - h + 6); pt(370, y + h - 4); pt(-10, y + h + 6); fill(k[2], 0, 0); nn = 0; pt(-10, y - 5); pt(CX, y - 9); pt(370, y - 4); pt(370, y + 5); pt(CX, y + 9); pt(-10, y + 6); fill(k[1], 0, 0);
-B.flush(g); both(g, pal, pal[0]);
-},
-shadow: function (g, pal, k, a, s, u) {  // only the floor, and what falls on it
-var i, h = GH * 2, y; nn = 0; pt(90, -6); pt(270, -6); pt(350, h * 0.6); pt(300, h + 6); pt(50, h + 6); pt(10, h * 0.6); fill(k[3], 0, 0); nn = 0; pt(130, -6); pt(232, -6); pt(272, h * 0.66); pt(232, h + 6); pt(124, h + 6); pt(84, h * 0.66); fill(k[2], 0, 0);
-for (i = 0; i < 6; i++) { y = 14 + i * i * 13; box(0, y, 360, y, 1 + i * 0.4, 1 + i * 0.4, k[0]); } for (i = -4; i < 5; i++) box(180 + i * 40, -4, 180 + i * 100, h + 4, 1, 3, k[0]); B.flush(g);
-g.save(); g.translate(90, 12); g.transform(ZM * 1.05, 0, Q.d * -0.22, -ZM * 1.25, 0, 0); g.translate(-MX, 0); man(g, Q.lose, Q.lose.x, M.min(0, Q.lose.y), 0, 0, 0, 0, pal[0]); man(g, Q.win, Q.win.x, M.min(0, Q.win.y), 0, 0, 0, 0, pal[0]); g.restore();
-},
-place: function (g, pal, k, a, s, u) { FACT[st.act] ? FACT[st.act](g, pal, k, s, u) : FACT[1](g, pal, k, s, u); },
-place2: function (g, pal, k, a, s, u) { FACT[st.act] ? FACT[st.act](g, pal, k, s, u) : FACT[1](g, pal, k, s, u); },
-ink: function (g, pal, k, a, s, u) {     // one stroke, two bodies made of three lights
-pull(CX - M.cos(a) * 26, CY - M.sin(a) * 26, a, 210, 17, s, k[2], 0.45 + 0.6 * u); flecks(CX, CY, a, 60, 100 + 90 * u, 7, s, k[2]); B.flush(g); both(g, pal);
-},
-cut: function (g, pal, k, a, s, u) {     // the picture itself is cut in two, slips, and is dark where it was light
-var ca = M.cos(a), sa = M.sin(a), j, x, y, slip = 2 + 7 * u, e = Q.d > 0 ? -1 : 1;
-nn = 0; pt(CX - ca * 700, CY - sa * 700); for (j = -9; j <= 9; j++) { x = j * 42; y = (B.rn(j, s) - 0.5) * 3; pt(CX + ca * x - sa * y, CY + sa * x + ca * y); } pt(CX + ca * 700, CY + sa * 700); pt(CX + ca * 700 - sa * 700 * e, CY + sa * 700 + ca * 700 * e); pt(CX - ca * 700 - sa * 700 * e, CY - sa * 700 + ca * 700 * e); fill(k[3], 0, 0); B.flush(g);
-g.save(); clipSide(g, a, e, -Q.d * slip * 0.5); both(g, pal, pal[0]); g.restore();
-g.save(); clipSide(g, a, -e, Q.d * slip * 0.5); near2(g); man(g, Q.lose, Q.lose.x, Q.lose.y, 0, 0, 0, 0, pal[2]); rimmed(g, Q.win, pal[0]); man(g, Q.win, Q.win.x, Q.win.y, 0, 0, 0, 0, pal[1]); g.restore(); g.restore();
-B.open(GH); box(CX - ca * 460, CY - sa * 460, CX + ca * 30, CY + sa * 30, 1, 6, k[1]); box(CX + ca * 30, CY + sa * 30, CX + ca * 460, CY + sa * 460, 6, 0, k[1]); B.flush(g);
-},
-line: function (g, pal, k, a, s, u) {    // one line from edge to edge. He is on it
-var ca = M.cos(a), sa = M.sin(a); wash(k[3]); B.flush(g); near2(g); man(g, Q.lose, Q.lose.x, Q.lose.y, 0, 0, 0, 0, pal[0]); g.restore();
-B.open(GH); box(CX - ca * 460, CY - sa * 460, CX + ca * 10, CY + sa * 10, 11, 5, k[1]); box(CX + ca * 10, CY + sa * 10, CX + ca * 500 * u, CY + sa * 500 * u, 5, 0, k[1]);
-box(CX + ca * 6 - sa * 12, CY + sa * 6 + ca * 12, CX + ca * (90 + 130 * u) - sa * 34, CY + sa * (90 + 130 * u) + ca * 34, 4, 0, k[2]); box(CX + ca * 6 + sa * 12, CY + sa * 6 - ca * 12, CX + ca * (60 + 120 * u) + sa * 40, CY + sa * (60 + 120 * u) - ca * 40, 4, 0, k[2]); B.flush(g);
-},
-weight: function (g, pal, k, a, s, u) {  // the blow as a mass: it hangs over what is left of the light
-var j, y = CY - 20 + 26 * u; nn = 0; pt(-10, y - 30); pt(370, y - 30); pt(370, GH * 2 + 4); pt(-10, GH * 2 + 4); fill(k[2], 0, 0); B.flush(g); both(g, pal, pal[0]);
-B.open(GH); nn = 0; pt(-10, -6); pt(370, -6); pt(370, y - 56); for (j = 11; j >= -1; j--) pt(j * 34, y - 56 + 44 * M.pow(M.max(0, 1 - M.abs(j * 34 - CX) / 230), 1.6)); pt(-10, y - 56); fill(k[0], 5, s);
-box(-10, y - 86, CX, y - 58, 1, 5, k[3]); box(CX, y - 58, 370, y - 90, 5, 1, k[3]); box(-10, y - 150, CX, y - 118, 1, 3, k[3]); box(CX, y - 118, 370, y - 156, 3, 1, k[3]); B.flush(g);
-},
-point: function (g, pal, k, a, s, u) {   // what the one who is struck sees
-var x = 180, y = GH + 4, z = 0.8 + 0.35 * u, f = Q.d;
-fig(HOOD, x + f * 60, y - 52, f * 0.08, 4.4, 1, k[3]); nn = 0; pt(x + f * 60 - 100, y - 20); pt(x + f * 60 + 100, y - 20); pt(x + f * 60 + 190, GH * 2 + 4); pt(x + f * 60 - 190, GH * 2 + 4); fill(k[3], 0, 0); fig(FACE, x + f * 60, y - 60, f * 0.08, 4.6, 1, k[0]);
-nn = 0; pt(x + f * 74, y - 6); pt(x + f * 52, y - 30); pt(x + f * 34, y - 14); pt(x + f * 50, y + 14); fill(k[2], 0, 0); bar(x + f * 34, y - 6, f > 0 ? 0.785 : 2.356, -44, 44, 0, 10, 10, k[1]);                       // the hand and the guard, far behind the point
-nn = 0; pt(x + f * 46, y - 18); pt(x + f * 34, y - 6); pt(x - f * 88 * z, y + 118 * z); pt(x - f * 150 * z, y + 172 * z); pt(x - f * 96 * z, y + 64 * z); fill(k[1], 0, 0);
-nn = 0; pt(x + f * 40, y - 12); pt(x - f * 150 * z, y + 172 * z); pt(x - f * 88 * z, y + 118 * z); pt(x + f * 34, y - 6); fill(k[2], 0, 0); B.flush(g);
-},
-feet: function (g, pal, k, a, s, u) {    // the ear on the floor
-var j, x, y, r, h = GH * 2, f = 128;
-wash(k[3]); nn = 0; pt(110 + Q.d * 90, f * 2); pt(250 + Q.d * 90, f * 2); pt(300 + Q.d * 90, -6); pt(60 + Q.d * 90, -6); fill(k[2], 0, 0); nn = 0; pt(-10, f * 2); pt(370, f * 2); pt(370, h + 4); pt(-10, h + 4); fill(k[0], 0, 0); B.flush(g);
-g.save(); g.translate(90, f + 1); g.scale(3, 3); g.translate(-(MX * 0.4 + Q.lose.x * 0.6), 0); man(g, Q.win, Q.win.x, M.min(0, Q.win.y), 0, 0, 0, 0, pal[0]); man(g, Q.lose, Q.lose.x, M.min(0, Q.lose.y) - 4 * u, 0, 0, 0, 0, pal[0]); g.restore(); B.open(GH);
-for (j = 0; j < 7; j++) { y = B.rn(j, s); x = 180 + Q.d * (-90 + 210 * B.rn(j, s + 1)) * (0.7 + u * 0.4); r = (4 + 26 * y * y) * (0.7 + 0.3 * u); y = f * 2 + 6 + 78 * y; B.disc(x, y, r, r * 0.24, k[2]); if (r > 9) B.disc(x - r * 0.2, y - r * 0.06, r * 0.5, r * 0.06, k[1]); }
-x = 180 + Q.d * 70; for (j = 0; j < 3; j++) fig(DROP, x + Q.d * (j * 44 - 20), 60 + j * 62 + 60 * u, 0, 3.2 - j * 0.6, 1, k[1]); B.flush(g);
-},
-brow: function (g, pal, k, a, s, u) {    // the face of the one it reached
-var x = 180, y = GH + 6, f = Q.d, j, px, py, q = 0.16 * f;
-if (Q.lose === X.V) {                  // porcelain, and the gold that will hold it together already running into the crack
-fig(HOOD, x, y + 60, q, 8.2, 1, k[3]); nn = 0; for (j = 0; j < 22; j++) { a = j / 22 * 2 * PI; px = M.cos(a) * 104 * (M.sin(a) > 0 ? 1 - 0.25 * M.sin(a) : 1); py = M.sin(a) * 146; pt(x + px * M.cos(q) - py * M.sin(q), y + px * M.sin(q) + py * M.cos(q)); } fill(B.pack(O[2]), 0, 0); nn = 0; pt(x + f * 40, y - 136); pt(x + f * 104, y - 40); pt(x + f * 78, y + 90); pt(x + f * 20, y + 130); pt(x + f * 52, y + 20); fill(B.pack(O[1]), 0, 0);
-fig(LID, x - 46, y - 8 - 7 * f, q, 0.62, 1, k[0]); fig(LID, x + 46, y - 8 + 7 * f, q, 0.62, 1, k[0]); nn = 0; pt(x + f * 2, y - 14); pt(x + 12 - f * 6, y + 44); pt(x - 12 - f * 6, y + 44); fill(B.pack(O[1]), 0, 0); bar(x - f * 14, y + 88, q, -24, 24, 0, 3, 3, k[0]);
-px = x + f * 30; py = y - 150; for (j = 0; j < 8 && j / 8 < u + 0.15; j++) { a = x + f * (30 - 14 * j + 26 * (B.rn(j, s) - 0.5) * 2); d = y - 150 + 34 * (j + 1); box(px, py, a, d, 9 - j, 8 - j, k[0]); box(px, py, a, d, 5 - j * 0.5, 4.5 - j * 0.5, T.N[j < 3 ? 1 : 2]); if (j % 3 === 1) box(px, py, px + f * 46 * (B.rn(j, s + 3) + 0.4), py + 22, 4, 0, T.N[2]); px = a; py = d; }
-} else {                               // a hood thrown back, and nothing in it but the shine of the blow
-q = 0.34 * f; fig(HOOD, x, y + 40, q, 8.6, 1, k[3]); fig(HOOD, x - f * 5, y + 50, q, 7.4, 1, k[2]); fig(FACE, x - f * 6, y + 20, q, 9.4, 1, k[0]); bar(x - f * 6, y - 12, q + 0.1, -34 - 20 * u, 34 + 10 * u, 0, 0, 6, k[1]);
-}
-B.flush(g); var d;
-},
-fan: function (g, pal, k, a, s, u) {     // one blow, and every moment of it
-var j, w = Q.win; B.flush(g); near2(g); man(g, Q.lose, Q.lose.x + Q.d * 5 * u, Q.lose.y, pal[0], pal[2], pal[3], 0.45);
-for (j = 3; j >= 0; j--) { if (j > 3 * u + 0.6) continue; g.save(); g.translate(w.x - Q.d * j * 15, w.y); g.rotate(-Q.d * j * 0.2); if (j) man(g, w, 0, 0, 0, 0, 0, 0, pal[j === 1 ? 2 : 3]); else { g.translate(-w.x, -w.y); rimmed(g, w, pal[0]); man(g, w, w.x, w.y, pal[0], pal[1], pal[2], 0.32); } g.restore(); } g.restore();
-},
-fall: function (g, pal, k, a, s, u) {    // everybody has gone. There is one who falls, and there is the floor
-var h = GH * 2, f = Q.d; wash(k[3]); nn = 0; pt(-10, h - 46); pt(370, h - 46); pt(370, h + 4); pt(-10, h + 4); fill(k[2], 0, 0); B.disc(180 + f * 20, h - 22, 60 + 40 * u, 5 + 4 * u, k[0]); B.flush(g);
-g.save(); g.translate(90, 62 + 16 * u); g.scale(2, 2); g.rotate(f * (1.5 + 0.25 * u)); man(g, Q.lose, 0, 26, 0, 0, 0, 0, pal[0]); g.translate(f * -0.5, -0.5); man(g, Q.lose, 0, 26, pal[0], pal[1], pal[2], 0.7); g.restore();
-}
-};
-function tiny(g, pal, y, c) { g.save(); g.translate(90 - MX, y - M.max(X.P.y, X.V.y)); if (c) { man(g, Q.lose, Q.lose.x, Q.lose.y, 0, 0, 0, 0, c); man(g, Q.win, Q.win.x, Q.win.y, 0, 0, 0, 0, c); } else { man(g, Q.lose, Q.lose.x, Q.lose.y, pal[2], pal[1], pal[2], 0.8); rimmed(g, Q.win, pal[0]); man(g, Q.win, Q.win.x, Q.win.y, pal[1], pal[1], pal[1], 0.3); } g.restore(); }
-function hand7(x, y, z, k, c, line, s) {   // a hand that hangs down out of the picture
-var i, a; fig(PALM, x, y, 0, z, 1, c); for (i = 0; i < 4; i++) { a = PI / 2 + (i - 1.5) * -0.13; bar(x + (-42 + i * 27) * z, y + (18 + (i % 3 ? 8 : 0)) * z, a, 0, 46 * z, 0, 24 * z, 21 * z, c); bar(x + (-42 + i * 27) * z, y + (18 + (i % 3 ? 8 : 0)) * z, a, 40 * z, (i === 3 ? 70 : 88) * z, 0, 21 * z, 14 * z, c); bar(x + (-42 + i * 27) * z, y + 18 * z, a, 42 * z, 43 * z, 0, 24 * z, 24 * z, line); }
-bar(x - 50 * z, y - 20 * z, 2.2, 0, 60 * z, 0, 28 * z, 16 * z, c);
-}
-var FACT = {
-1: function (g, pal, k, s, u) {          // all of them are you, and they have turned round
-var r, i, z, x, y; for (r = 0; r < 5; r++) { z = 0.62 + r * r * 0.2; y = 70 + r * r * 13 + r * 14; for (i = -7; i < 8; i++) { x = 180 + (i + (r & 1) * 0.5) * 50 * z; if (x < -90 || x > 450 || r < 4 && M.abs(x - 180) < 40 + r * 22) continue; fig(HOOD, x, y, 0, z * 0.86 + 0.02, 1, k[0]); fig(HOOD, x, y + 1.5 * z, 0, z * 0.8, 1, k[3]); fig(FACE, x, y - z, 0, z * 0.95, 1, k[0]); if (B.rn(i + 9 * r, s) < 0.35 + 0.65 * u) { bar(x, y - 8 * z, PI / 2, 0, 9 * z, 0, 3 * z, 5 * z, k[r > 2 ? 1 : 2]); } } if (r === 2) { nn = 0; pt(168, -6); pt(192, -6); pt(262, GH * 2 + 4); pt(98, GH * 2 + 4); fill(k[2], 0, 0); B.flush(g); tiny(g, pal, 126, pal[0]); B.open(GH); } } B.flush(g);
-},
-2: function (g, pal, k, s, u) {          // the sea has stopped over them
-var i, h = GH * 2, x, y; nn = 0; pt(370, h - 44); pt(300, h - 60); pt(262, h - 130); pt(250, 170); pt(206, 122); pt(140, 108); pt(84, 128 + 8 * u); pt(50, 168 + 16 * u); pt(46, 120); pt(20, 60); pt(-10, 30); pt(-10, -6); pt(370, -6); fill(k[3], 0, 0);
-nn = 0; pt(250, 170); pt(206, 122); pt(140, 108); pt(84, 128 + 8 * u); pt(50, 168 + 16 * u); pt(74, 118 + 6 * u); pt(136, 92); pt(212, 106); pt(262, 158); pt(276, h - 130); pt(262, h - 130); fill(k[1], 0, 0);
-for (i = 0; i < 16; i++) { x = 130 + (i % 8) * 30; y = 10 + (i >> 3) * 34 + 16 * B.rn(i, s); nn = 0; box(x, -6, x, y + 22, 17, 17, k[0]); bar(x, y + 8, PI / 2, 0, 6, B.rn(i, s + 1) > 0.5 ? 4 : -4, 4, 4, k[1]); if (B.rn(i, s + 2) > 0.5) bar(x, y - 6, PI / 2, 0, 6, 3, 4, 4, k[2]); }
-for (i = 0; i < 9; i++) fig(DROP, 20 + 240 * B.rn(i, s + 4), 170 + 130 * B.rn(i, s + 5), 0, 0.5 + 0.9 * B.rn(i, s + 6), 1, k[2]); B.hs(0, 360, h - 44, k[2]); B.hs(0, 360, h - 43, k[2]); B.flush(g); tiny(g, pal, GH - 22);
-},
-3: function (g, pal, k, s, u) {          // the hole that was cut for you stands as you stand
-B.hs(0, 360, GH * 2 - 20, k[3]); B.flush(g); g.save(); g.translate(90, GH - 10); g.scale(2.6, 2.6); man(g, X.P, 0, 0, 0, 0, 0, 0, pal[1]); g.restore(); tiny(g, pal, GH - 14, pal[0]); g.save(); g.translate(90 - MX, GH - 14 - M.max(X.P.y, X.V.y)); man(g, X.V, X.V.x, X.V.y, pal[2], pal[1], pal[2], 0.7); g.restore();
-},
-4: function (g, pal, k, s, u) {          // somebody very large, looking away
-B.disc(180, 130, 150, 160, k[3]); nn = 0; pt(-10, GH * 2 + 4); pt(-10, 270); pt(60, 236); pt(180, 250); pt(300, 236); pt(370, 270); pt(370, GH * 2 + 4); fill(k[3], 0, 0); box(180, -10, 196, 250, 1, 3, k[0]); box(60, 236, 180, 252, 1, 3, k[0]); box(180, 252, 300, 236, 3, 1, k[0]); B.flush(g); tiny(g, pal, GH - 16);
-},
-5: function (g, pal, k, s, u) {          // the house swings, and somebody is at home
-var a = Q.d * (0.1 + 0.16 * u), x = 180 + Q.d * 30 * u, y = -30, i, w; box(180, -40, x, y + 4, 12, 12, k[2]); fig(HOUSE, x, y, a, 2.3, 1, k[3]); nn = 0; w = 2.3; bar(x, y, a + PI / 2, 52 * w, 104 * w, 0, 112 * w, 2, k[2]);
-bar(x, y, a + PI / 2, 20 * w, 38 * w, 18 * w, 16 * w, 16 * w, k[1]); bar(x, y, a + PI / 2, 20 * w, 38 * w, 18 * w, 2, 2, k[3]); bar(x, y, a + PI / 2, 6 * w, 38 * w, -20 * w, 17 * w, 17 * w, k[0]); bar(x, y, a, 28 * w, 38 * w, 108 * w * 0.8, 24, 24, k[3]);
-for (i = 0; i < 3; i++) { y = GH * 2 - 40 + i * 12; nn = 0; pt(-10, y + 22); pt(90, y + 6); pt(180, y); pt(270, y + 6); pt(370, y + 22); pt(370, y + 27); pt(270, y + 11); pt(180, y + 5); pt(90, y + 11); pt(-10, y + 27); fill(k[i ? 3 : 2], 0, 0); } B.flush(g); tiny(g, pal, GH - 19);
-},
-6: function (g, pal, k, s, u) {          // and that hand has strings
-var i, x, y, a; hand7(226, -84, 1.5, k, k[3], k[0], s); for (i = 0; i < 4; i++) box(147 + i * 22, -6, 163 + i * 11, 96 + 8 * u, 1.4, 1.4, k[1]); bar(180, 118 + 8 * u, PI / 2, -120, -40, 0, 34, 44, k[2]); hand7(180, 118 + 8 * u, 0.5, k, k[2], k[0], s);
-for (i = 0; i < 4; i++) { a = i < 2 ? Q.win : Q.lose; x = (90 + a.x - MX) * 2 + (i & 1 ? 9 : -9); y = (GH - 22 + a.y - M.max(X.P.y, X.V.y)) * 2 - (i & 1 ? 62 : 84); box(159 + i * 13, 166 + 8 * u, x, y, 1, 1, k[1]); } B.hs(0, 360, GH * 2 - 44, k[2]); B.hs(0, 360, GH * 2 - 43, k[2]); B.flush(g); tiny(g, pal, GH - 22);
-},
-7: function (g, pal, k, s, u) {          // in one glass the two of you, in the next a chair, in the others somebody has drawn the curtain
-var i, j, x, w = 62, y0 = 40, y1 = GH * 2 - 40; for (i = -2; i < 3; i++) { x = 180 + i * 86; w = i ? 62 : 84; box(x, y0 - 6, x, y1 + 6, w + 10, w + 10, k[2]); box(x, y0, x, y1, w, w, k[i === 1 ? 1 : i ? 3 : 0]); if (i && i !== 1) for (j = -3; j < 4; j++) box(x + j * 9, y0, x + j * 9 + (B.rn(j + i * 9, s) - 0.5) * 7, y1, 1, 3, k[0]); }
-x = 266; box(x - 13, y1 - 96, x - 13, y1 - 6, 5, 5, k[0]); box(x - 13, y1 - 46, x + 14, y1 - 46, 6, 6, k[0]); box(x + 14, y1 - 46, x + 14, y1 - 6, 5, 5, k[0]); box(x - 13, y1 - 80, x - 13, y1 - 60, 5, 5, k[3]); B.hs(0, 360, y1 + 12, k[3]); B.flush(g);
-g.save(); g.beginPath(); g.rect(69, y0 / 2, 42, (y1 - y0) / 2); g.clip(); tiny(g, pal, y1 / 2 - 4); g.restore();
-}
+sweep: function (s) { C.z = 3.7 * (1 + 0.05 * s); C.ky = 0.0018; C.lk = 0.3; C.lr = 110; },
+under: function (s) { C.ky = 0.0036; C.z = 3.6 * (1 + 0.05 * s); C.cy = GH * 0.5; C.roll = 0.16 * Q.d; J.way = 0; J.rays = 44; J.round = 165; },
+split: function (s) { C.z = 3.7; J.split = 7 + 6 * s; Z.w = 4; Z.dry = 0.1; Z.wave = 0; Z.twin = 0; Z.bow = 0; Z.from = -460; Z.to = 460; Z.top = true; J.way = 0; },
+hands: function (s) { C.z = 5.8 * (1 + 0.06 * s); C.ky = 0.001; C.roll = -0.22 * Q.d; C.lk = 0.3; J.wash = 150; },
+lock: function (s) { C.z = 5.4 * (1 + 0.06 * s); C.roll = 0.14 * Q.d; body(FB, 1, 0, 0, 1); J.way = 0; J.rays = 60; J.round = 150; Z.w *= 0.6; Z.over = false; },
+flung: function (s) { FA.show = false; body(FB, 1, 0, 0, 1); FB.rot = Q.d * (1.3 + 0.12 * s); C.z = 4.4 * (1 + 0.05 * s); C.wx = Q.lose.x; C.wy = Q.lose.y - 24; C.ky = -0.002; J.floor = false; J.way = 0; J.rays = 50; J.round = 150; Z.over = false; }
 };
 var MAT = {
 1: { w: 9, z: 5, up: 8, tone: [R7.stone[4], R7.stone[3], R7.stone[1]], hot: 0 }, 2: { w: 7, z: 4, up: 10, tone: [S[3], S[2], S[0]], hot: 0 }, 3: { w: 8, z: 4, up: 12, tone: [O[3], O[1], R7.wood[0]], hot: 0 }, 4: { w: 0, z: 0, up: 0, tone: [R7.teal[3], R7.teal[2], R7.teal[0]], hot: 0 },
@@ -16957,9 +16942,9 @@ if (e.k === 'lamp') { u = e.run / (0.16 + 0.16 * e.pw); if (u < 1) L.light(e.x -
 else if (e.k === 'gash' && e.lie < 1.2 && e.act !== 4) L.light(e.x + e.d * e.n * 0.4 - ox, fy + 2, 40, 0.8 * (1 - e.lie / 1.2), LAMP.X);
 else if (e.k === 'edge' && e.run < 0.26) L.light(e.x - ox, fy + e.y, 34, 0.7 * (1 - e.run / 0.26), LAMP.X);
 }
-v = 0; if (dragT > 0) { v = 1; dragT -= frozenN ? 0 : 0.0167; } else for (k = 0; k < 2; k++) { a = k ? X.V : X.P; if (a.hidden || !(a.md > 0)) continue; b = M.abs(a.vx); if (b > 300 && a.mt < a.md && M.abs(a.mx1 - a.mx0) > 52) { u = cl((b - 260) / 420); if (u > v) { v = u; dragD = a.vx > 0 ? 0 : PI; } } else if (a.yt < a.yd && a.my0 - a.my1 < -44 && a.yt > a.yd * 0.35) { v = M.max(v, 0.7); dragD = PI / 2; } }
-if (frozenN > 1 || choosing) v = 0; drag += (v - drag) * (v > drag ? 0.7 : 0.42); if (drag < 0.04) drag = 0;
-if (drag > 0) { q.dragX = M.cos(dragD); q.dragY = M.sin(dragD); q.drag = drag; }
+v = 0; if (dragT > 0) { v = 1; dragT -= frozenN ? 0 : 0.0167; } else for (k = 0; k < 2; k++) { a = k ? X.V : X.P; if (a.hidden || !(a.md > 0)) continue; b = M.abs(a.vx); if (b > 300 && a.mt < a.md && M.abs(a.mx1 - a.mx0) > 52) { u = cl((b - 260) / 420); if (u > v) { v = u; dragD = a.vx > 0 ? 0 : PI; } } else if (a.yt < a.yd && !a.sink && a.my0 - a.my1 < -44 && a.yt > a.yd * 0.35) { v = M.max(v, 0.7); dragD = PI / 2; } }
+if (frozenN > 1 && drag === 0 || choosing) v = 0; drag = v > drag ? drag + (v - drag) * 0.7 : M.max(v, drag - 0.34); if (drag < 0.04) drag = 0;      // three frames, and the place is whole again
+if (drag > 0) { q.runX = ox % 5000; q.runY = -fy; q.runF = fy; q.dragX = M.cos(dragD); q.dragY = M.sin(dragD); q.drag = drag; }
 if (gust > 0.04) { q.gust = gust * gustD; }
 }
 var TN = 8, TRK = [track(), track()];
@@ -16990,14 +16975,20 @@ function rib(n, w, to, c) {                // between the path and a line that l
 var k, u; nn = 0; n = M.max(3, n * to | 0); for (k = 0; k < n; k++) pt((TX[k] - OX) * 2, (FY + TY2[k]) * 2); for (k = n - 1; k >= 0; k--) { u = w * M.sin(PI * M.pow(k / (n - 1), 0.62)); pt((TX[k] - UX[k] * u - OX) * 2, (FY + TY2[k] - UY[k] * u) * 2); } fill(c, 0, 0);
 }
 function owns(x) { var k, a; if (!X) return false; for (k = 0; k < 2; k++) { a = k ? X.V : X.P; if (a.rig7 && !a.hidden && M.abs(a.x - x) < 12) return true; } return false; }
-var shT = -9, sxP = 0, sxV = 0, wasOut = false;
-function out() { return X && X.P.hidden && X.V.hidden && !X.off(); }
+var shT = -9, shC = 0, sxP = 0, sxV = 0, wasOut = false;
+function away(a) { return a.hidden || a.sink && a.y > 50; }
 function lone() { return now() - shT < 0.3 && now() >= shT; }
 function shades(g, ox, fy) {
-var t, k, a, r, q = R.Art.ink7; if (!out() || !brush()) { wasOut = false; return; }
-if (wasOut && M.abs(X.P.x - sxP) > 5 && M.abs(X.V.x - sxV) > 5) { shT = now(); R.Art.fx7.clash((X.P.x + X.V.x) / 2, X.P.y * 0.7 - 24, 0.5, X.P.x < X.V.x ? 1 : -1, false, 22, st); }
-wasOut = true; sxP = X.P.x; sxV = X.V.x; t = now() - shT; if (t > 0.3 || !R.Art.live7) return;
-for (k = 0; k < 2; k++) { a = k ? X.V : X.P; if (!a.def || !a.def.hd) continue; r = k ? K : R7.wood; if (t < 0.075) { q.dark = r[k ? 1 : 2]; q.light = O[5]; q.mid = r[3]; q.thr = 0.8; q.lx = X.P.x < X.V.x === !k ? 1 : -1; q.ly = -0.5; } R.Art.live7(g, a, a.x - ox, fy + a.y, st.clock, t < 0.075 ? 4 : 1, t < 0.075 ? 70000 + (shT * 50 & 0xffff) : r[k ? 1 : 2]); }
+var t, k, a, x, u, r, q = R.Art.ink7, low, d, lit; if (!X || X.off() || choosing || !away(X.P) || !away(X.V) || !brush() || !R.Art.live7) { wasOut = false; return; }
+if (!wasOut || st.clock < shC) shC = st.clock; else if (M.abs(X.P.x - sxP) > 5 && M.abs(X.V.x - sxV) > 5) { shC = st.clock; if (X.P.hidden) { shT = now(); R.Art.fx7.clash((X.P.x + X.V.x) / 2, X.P.y * 0.7 - 24, 0.5, X.P.x < X.V.x ? 1 : -1, false, 22, st); } }
+wasOut = true; sxP = X.P.x; sxV = X.V.x; low = !X.P.hidden; lit = now() - shT < 0.075; t = cl((st.clock - shC) / (st.act === 4 ? 0.42 : low ? 0.3 : 0.26)); u = t * t * (3 - 2 * t);
+for (k = 0; k < 2; k++) {
+a = k ? X.V : X.P; if (!a.def || !a.def.hd) continue; r = k ? K : R7.wood; d = k === (sxP < sxV ? 1 : 0) ? -1 : 1; x = a.x + ((k ? sxP : sxV) - a.x) * u - ox; g.save();
+if (low || st.act === 4) { g.beginPath(); g.rect(0, 0, 180, fy + 2); g.clip(); g.translate(x, fy + (low ? 17 : 11)); } else g.translate(x, fy + M.min(0, a.y));
+g.transform(1.1, 0, -0.34 * d * M.sin(PI * t), 1, 0, 0);
+if (lit) { q.dark = r[k ? 1 : 2]; q.light = O[5]; q.mid = r[3]; q.thr = 0.8; q.lx = -d; q.ly = -0.5; }
+R.Art.live7(g, a, 0, 0, st.clock, lit ? 4 : 2, lit ? 70000 + (shT * 50 & 0xffff) : r[5]); g.restore();
+}
 }
 var F = { a: 1, b: 0, c: 0, d: 1, py: 0 };
 function form(a, s, clock) {
@@ -17062,7 +17053,7 @@ gust: function (d, pw) { if (on()) shock(lost().x, dir(d), pw || 1); }
 }
 R.Art = R.Art || {};
 R.Art.hit7 = { bind: bind, peak: peak, blow: blow, steel: steel, land: land, wind: wind, begin: begin, choose: choose, clear: clear, frame: frame, under: under, over: over, lights: lights, form: form, owns: owns, lone: lone, shades: shades,
-_q: Q, _ev: ev, _seq: SEQ, _swaps: swaps };
+_q: Q, _ev: ev, _seq: SEQ, _swaps: swaps, _c: C };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- audio/audio.js ----
@@ -25105,7 +25096,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 'use strict';
 var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
 var T = {
-GAIN: [3, 4, 5],       // what each link adds to what is held
+GAIN: [4, 5, 6],       // what each link adds to what is held
 HIT: [3, 4, 5],        // what the player takes when he turns that link round
 KEEP: 0.5,             // share of what was held that still falls then
 SHED: 3,               // strain the player sheds by breaking off
@@ -27324,7 +27315,7 @@ room.draw = function (g) {
 var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
 if (F.on) { F.draw(g); return; }
 st.draw(g);
-top = ended || press && press.on() ? L.arenaY : strips(g);
+top = ended || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY : strips(g);
 if (card) top = drawCard(g, top + 3);
 x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
 if (S.input && shown && !choosing) {
@@ -29905,7 +29896,7 @@ o.pe = 0; E.tween(o, 'peek', 1, 0.09); sfx('mind', 0.6); yield 0.24; o.pe = -2; 
 var MOVES = ['S', 'G', 'F'], MCOL = { S: 19, G: 28, F: 30 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, C2 = { align: 'center' }, CB = { align: 'center', shadow: 1, scale: 2 };
 function hex(i) { return R.Pal.hex[i]; }
 function create(A) {
-var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, said = false;
+var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, told_ = 0;
 function d() { return S.duel; }
 function save() { if (!G.save() && R.Save.stale) { G.reboot(); return false; } return true; }
 function sync() { G.run.pHp = Math.max(0, d().p.hp); }
@@ -29939,7 +29930,7 @@ o = H.play(d(), m, sealed.move);
 G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, MOVES);
 R.Forge.noteSlip(run, d(), o.turn, sealed);
 run.pending = null; sync(); if (!save()) yield function () { return false; };
-S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; yield 0.16;
+S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
 if (o.clash) { yield* T.clash(i, m, {}); A.word('NOTHING GIVES', 9); }
 else if (o.winner === 'p') {
 yield* T.win(i, m, { hit: function () { hold(o.held); }, fall: function () { fall(o.fall); }, dead: o.over === 'p' }); if (o.fall) fall(o.fall);
@@ -29991,7 +29982,7 @@ R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 9
 R.Font.draw(g, o.carry ? 'AND ' + o.carry + ' FROM WHAT COMES NEXT' : o.ends ? 'ALL OF IT FALLS NOW' : 'AND YOU CATCH YOUR BREATH', 90, y + 13 + (p ? 1 : 0), 9, C2);
 }
 }
-function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; }
+function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }      // the two signs have been read: out of the picture with them
 return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return held; } };
 }
 R.Press7Scene = { create: create };
