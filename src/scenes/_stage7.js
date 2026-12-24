@@ -28,6 +28,9 @@
   var WANT = { S: 72, G: 62, F: 84 };
 
   function hex(i) { return R.Pal.hex[i]; }
+  // In the seventh fight's own places everybody has a body of twice the density (src/art/rig7.js), as soon as it is drawn; q = the room of another duel.
+  function body(who, q, act) { return q || !R.Art.body7 || !R.Lens7 ? who : who === 'player' ? R.Art.body7('ash7', who) : /^(rival2?|mirror)$/.test(who) ? R.Art.body7('k' + act, who) : who; }
+  function ashen(a) { return a.who === 'player' || a.who === 'ash7'; }
   // One set of canvases for the page: a new fight reuses them (phones run out of canvas memory before they collect it).
   var CVS = null, MASK = ['..1111..', '.1aaaa1.', '1aaaaab1', '1a11a111', '1aaaaab1', '1aaaaab1', '1jaaajb1', '.1jjjb1.', '.1aab1..', '..111...'];
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -236,12 +239,13 @@
     function shake(m) { if (m > cam.sh) cam.sh = m; }
     function punch(z) { cam.punch = Math.max(cam.punch, z); }
     function impact(mode, bg, a, b) { sil.t = 2; sil.mode = mode; sil.bg = bg; sil.a = a; sil.b = b; }
-    function blood(x, y, n, dir) { BO.dir = dir; BO.spread = 1.3; BO.speed = 1.25; BO.colors = null; st.fx.burst('blood', x, y, n, BO); }
-    function burst(k, x, y, n, dir, spread, speed) { BO.dir = dir; BO.spread = spread; BO.speed = speed || 1; BO.colors = null; st.fx.burst(k, x, y, n, BO); }
+    function blood(x, y, n, dir) { if (hd && R.Art.fx7 && R.Art.fx7.burst('blood', x, y, n, dir, 1.3, 1.25, st)) return; BO.dir = dir; BO.spread = 1.3; BO.speed = 1.25; BO.colors = null; st.fx.burst('blood', x, y, n, BO); }
+    function burst(k, x, y, n, dir, spread, speed) { if (hd && R.Art.fx7 && R.Art.fx7.burst(k, x, y, n, dir, spread, speed || 1, st)) return; BO.dir = dir; BO.spread = spread; BO.speed = speed || 1; BO.colors = null; st.fx.burst(k, x, y, n, BO); }
     function prop(k, kind, x, y, vx, vy, va) { var q = pr[k]; q.on = true; q.gd = 0; q.move = null; q.kind = kind; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.a = 0; q.va = va; q.stuck = false; q.t = 0; return q; }
     function glide(q, x, y, t) { q.gx = q.x; q.gy = q.y; q.g1 = x; q.g2 = y; q.gt = 0; q.gd = t; }
     function clearFx(keep) {
       var k;
+      if (R.Art.fx7) R.Art.fx7.clear(keep);
       for (k = 0; k < GN; k++) gh[k].life = 0;
       for (k = 0; k < SN; k++) sl[k].t = 9;
       for (k = 0; k < LN; k++) ln[k].t = 9;
@@ -270,9 +274,9 @@
       if (q && q.o) { bounds[0] += 18; bounds[1] -= 18; }
       useBounds();
       st.act = act; st.opts = a; WET = q ? !!(a.wet || q.wet) : act === 2; QUIET = q ? !!a.quiet || !!q.o && act === 4 : act === 4;
-      P.who = a.swap ? 'rival' : (a.pwho || 'player'); P.mask = a.pmask || null;
-      V.who = a.swap ? 'player' : (a.who || OPP[act] || 'rival'); V.mask = a.mask || null;
-      P.tcol = P.who === 'player' ? 13 : 17; V.tcol = V.who === 'rival2' ? 29 : V.who === 'player' ? 13 : 17;
+      P.who = body(a.swap ? 'rival' : (a.pwho || 'player'), q, act); P.mask = a.pmask || null;
+      V.who = body(a.swap ? 'player' : (a.who || OPP[act] || 'rival'), q, act); V.mask = a.mask || null;
+      P.tcol = ashen(P) ? 13 : 17; V.tcol = V.who === 'rival2' ? 29 : ashen(V) ? 13 : 17;
       if (act === 4) { P.tcol = 2; V.tcol = 16; }
       play(P, 'idle'); play(V, 'idle');
       rim = a.rim !== undefined ? a.rim : q ? 0 : RIM[act] || 0;
@@ -382,20 +386,23 @@
     };
 
     // ---------------------------------------------------------------- draw
+    // a body that is drawn live: mode 0 lit, 1 solid in col, 2 cut out with a thread of col, 3 as it was last shown. false: an old body, draw it the old way
+    function live(g, a, x, y, mode, col) { if (!a.def || !a.def.hd) return false; if (!a.hidden) R.Art.live7(g, a, x, y, st.clock, mode, col); return true; }
     function drawActor(g, a, fy, still) {
       var op = a.opt, x = a.x - ox, y = fy + a.y, f;
       if (a.hidden) return;
       if (a.sink) { a.sink = false; g.save(); g.beginPath(); g.rect(0, 0, W, fy + 1); g.clip(); drawActor(g, a, fy, still); g.restore(); a.sink = true; return; }
       if (still && a.hurt > 0) x += (frozenN >> 1 & 1) ? 1 : -1;            // the body rattles while the world stops
+      a.calm = still && frozenN >= 2; if (live(g, a, x, y, a.tint ? 1 : 0, a.tint)) return;
       f = frameOf(a);
       if (a.tint) { drawGhost(g, a.def, a.who, a.clip, f, a.flip, a.tint, 0, x, y); return; }
       if (a === P && rim && !a.white) drawGhost(g, a.def, a.who, a.clip, f, a.flip, rim, 0, x + (V.x < P.x ? -1 : 1), y - 1);
-      op.flip = a.flip; op.mask = a.mask || undefined; op.white = a.white > 0 && (!still || frozenN < 4); op.alpha = a.alpha;
+      op.flip = a.flip; op.mask = a.mask || undefined; op.white = a.white > 0 && (!still || frozenN < (hd ? 2 : 4)); op.alpha = a.alpha;
       R.Art.fighter(g, a.who, a.clip, f, x, y, op);
     }
     function cutout(g, a, fy) {                // black, with a thread of moonlight around it
       var f, x = a.x - ox, y = fy + a.y, c = a === P ? 9 : 19;
-      if (a.hidden) return;
+      if (a.hidden || live(g, a, x, y, 2, c)) return;
       f = frameOf(a);
       drawGhost(g, a.def, a.who, a.clip, f, a.flip, c, 0, x - 1, y); drawGhost(g, a.def, a.who, a.clip, f, a.flip, c, 0, x + 1, y); drawGhost(g, a.def, a.who, a.clip, f, a.flip, c, 0, x, y - 1);
       drawGhost(g, a.def, a.who, a.clip, f, a.flip, 1, 0, x, y);
@@ -411,7 +418,8 @@
       if (a.hidden) return;
       g.save(); g.beginPath(); g.rect(0, fy + 1, W, 90); g.clip(); g.translate(0, fy + 1); g.scale(1, st.flipY ? -1 : -0.62);
       op.flip = a.flip; op.mask = a.mask || undefined; op.white = false; op.alpha = (arena && arena.glow || 0.42) * a.alpha;
-      if (a.tint) { g.globalAlpha = 0.5; drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, a.tint, 0, a.x - ox, a.y); g.globalAlpha = 1; }
+      if (!m && a.def.hd) { g.globalAlpha = op.alpha; live(g, a, a.x - ox + Math.sin(st.clock * 3) * 0.7, a.y, 3); g.globalAlpha = 1; }
+      else if (a.tint) { g.globalAlpha = 0.5; drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, a.tint, 0, a.x - ox, a.y); g.globalAlpha = 1; }
       else if (m) R.Art.fighter(g, a.who, a.mclip, mt < m.total ? R.Art.frameAt(m, mt) : m.loop ? R.Art.frameAt(m, mt % m.total) : m.n - 1, a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
       else R.Art.fighter(g, a.who, a.clip, frameOf(a), a.x - ox + Math.round(Math.sin(st.clock * 3) * 0.7), a.y, op);
       g.restore();
@@ -515,9 +523,10 @@
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
-        wg.fillStyle = hex(sil.bg); wg.fillRect(0, 0, W, h); drawWheel(wg, 0, fy, V === first ? sil.b : sil.a, 0);
-        if (!first.hidden) drawGhost(wg, first.def, first.who, first.clip, frameOf(first), first.flip, sil.b, 0, first.x - ox + (first.hurt > 0 ? (frozenN >> 1 & 1) * 2 - 1 : 0), fy + first.y);
-        if (!second.hidden) drawGhost(wg, second.def, second.who, second.clip, frameOf(second), second.flip, sil.a, 0, second.x - ox, fy + second.y);
+        wg.fillStyle = hex(sil.bg); wg.fillRect(0, 0, W, h); if (hd && R.Art.fx7) R.Art.fx7.field(wg, sil, h, ox, fy); drawWheel(wg, 0, fy, V === first ? sil.b : sil.a, 0);
+        if (!first.hidden && !live(wg, first, first.x - ox + (first.hurt > 0 ? (frozenN >> 1 & 1) * 2 - 1 : 0), fy + first.y, 1, sil.b)) drawGhost(wg, first.def, first.who, first.clip, frameOf(first), first.flip, sil.b, 0, first.x - ox + (first.hurt > 0 ? (frozenN >> 1 & 1) * 2 - 1 : 0), fy + first.y);
+        if (hd && sil.e && !second.hidden) for (k = 0; k < 4; k++) { q = second.x - ox + (k === 0) - (k === 1); u = fy + second.y + (k === 2) - (k === 3); if (!live(wg, second, q, u, 1, sil.e)) drawGhost(wg, second.def, second.who, second.clip, frameOf(second), second.flip, sil.e, 0, q, u); }      // a hairline between the two (R.Art.fx7.field)
+        if (!second.hidden && !live(wg, second, second.x - ox, fy + second.y, 1, sil.a)) drawGhost(wg, second.def, second.who, second.clip, frameOf(second), second.flip, sil.a, 0, second.x - ox, fy + second.y);
         wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
         drawFx(wg, fy);
       } else {
@@ -526,9 +535,11 @@
         else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
         if (dim > 0.1 && !hd) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
         if (dark > 0.02 && !hd) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
+        if (hd && R.Art.fx7) R.Art.fx7.floor(wg, POOL, ox, fy, st); else
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
         if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
+        if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         drawPanes(wg, fy); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
         if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
@@ -579,11 +590,13 @@
       var Q = R.Lens7, q = Q.look, k, u, s;
       q.t = st.clock; q.fogY = fy;
       if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
-      q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1) { q.flat = 1; q.grain = 0; }
+      q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
       if (sil.mode === 2) q.flat = 0.75;
+      if (R.Art.fx7) R.Art.fx7.lights(POOL, ox, fy, st, frozenN); else {
       for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }
       for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
-      q.chroma = Math.max(q.chroma, cam.sh * 0.22 + cam.punch * 1.4);
+      }
+      q.chroma = q.flat === 1 ? 0 : Math.max(q.chroma, Math.min(0.9, cam.sh * 0.22 + cam.punch * 1.4));
       VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = cam.roll + tilt; VO.flip = st.flipY; AY = ay;
       g.clearRect(0, ay, W, h); E.under = under;
     }
@@ -609,7 +622,7 @@
       halt(a); a.x = a.px = edge(x); a.y = 0; a.airborne = false; a.hidden = false; a.gAcc = 0;
     }
     function vanish(a) { if (a === V) scatter(0.03, 150); ghost(a, a.tcol, 0.3); if (QUIET) ring(a.x, 3, 22, 0.22, 0.6, 28, 2); else burst('ash', a.x, a.y - 22, 6, -PI / 2, 6, 1.2); a.hidden = true; halt(a); a.y = 0; a.airborne = false; sfx('whoosh_f', 1.2, 0.7); }
-    function bl(a) { return a.who === 'rival' || a.who === 'rival2' ? -20 : -13; }        // the height of the blade in a thrust
+    function bl(a) { return a.def && a.def.hd ? (ashen(a) || a.who === 'k4' ? -17 : -25) : a.who === 'rival' || a.who === 'rival2' ? -20 : -13; }        // the height of the blade in a thrust
     function* slowmo(s, real) { ts(s); yield real * s; ts(1); }
     function arc(a, up, r, big) {              // the crescent of a's current swing
       var d = a.flip ? -1 : 1;
@@ -619,6 +632,7 @@
     // two blades meet: at the midpoint, at sword height
     function tink(c, n, big, y) {
       var x = (P.x + V.x) / 2, yy = y === undefined ? (P.y + V.y) / 2 - 28 : y;
+      if (hd && R.Art.fx7) R.Art.fx7.clash(x, yy, big, c && c.W ? sgn(c.L.x - c.W.x) : 1, !c || !c.o || c.o.pm !== c.o.rm, curCol, st);
       if (big) { if (big >= 1) ring(x, yy, 15 + 9 * big, 1, 0.16, 22, 3); hold(0.05 + 0.03 * big); kick(0, 2 * big, rnd(-2, 2) * big); punch(0.08 * big); shake(1.5 * big); }
       else hold(0.022);
       spark(x, yy, n, -PI / 2, PI * 1.7, 230, 23, st.act === 4 ? 28 : 21);
@@ -636,6 +650,7 @@
       hold(Math.min(0.26, stop));
       kick(d * (3 + 4 * pw), how === 'slam' ? 5 : 0, d * (pw > 0.9 ? 2 + pw * 1.5 : 0)); punch(c.fatal ? 0.5 : 0.08 + 0.13 * pw); shake(pw * 1.8);
       if (pw >= 1.3 || c.fatal) impact(QUIET ? 2 : 1, 1, Wn === P ? 10 : (V.who === 'rival2' ? 31 : 19), Wn === P ? 18 : 7);
+      if (hd && R.Art.fx7) R.Art.fx7.hit(L.x, y, d, pw, c.dmg > 0, c.broke, L === V, curCol, st);
       if (c.dmg > 0) { blood(L.x, y, 5 + Math.round(pw * 6), d > 0 ? -0.35 : PI + 0.35); sfx(c.fatal ? 'final_blow' : 'hit', pw > 1.2 ? 0.75 : 1); }
       else { spark(L.x - d * 10, y - 4, 8, d > 0 ? 0 : PI, 2, 170, 9, 8); sfx('clang', 0.8, 0.8); }
       spark(L.x - d * 4, y, 6 + Math.round(pw * 6), d > 0 ? -0.2 : PI + 0.2, 1.1, 260 + pw * 60, 23, curCol);
@@ -758,6 +773,7 @@
     function drawWheel(g, refl, fy, solid, wy) {
       var k, b, q, n, x, y, big, lit, top, j = 0, jx = 0, rad, y1, hx = Math.round(wh.x - ox), hy = Math.round(fy + wh.y);
       if (!wh.on || wh.mute || V.alpha < 0.5) return;
+      if (hd && R.Art.fx7) { R.Art.fx7.wheel(g, wh, refl, ox, fy, solid, wy, frozenN, !V.hidden, topSpoke()); return; }
       if (refl) { g.save(); g.beginPath(); g.rect(0, wy + 1, W, 60); g.clip(); g.translate(0, wy + 1); g.scale(1, -0.62); g.globalAlpha = 0.34; }
       top = topSpoke();
       if (wh.fl > 0) { j = frozenN < 4 ? frozenN * wh.fl * 0.4 : wh.fl * 1.2; jx = wh.fd * j * 0.8 + ((frozenN >> 1) & 1); }      // the wheel knows it before he does
@@ -795,7 +811,7 @@
       q = q || {};
       if (!wh.on) return;
       if (q.resist) {
-        c = EDGE[KIND[wh.spokes[topSpoke()]] || 0][1]; wh.res = 0.55; sfx('clang', 0.6, 0.9); sfx('bell', 1.9, 0.35); ring(wh.x, wh.y - 20, 34, 1, 0.3, c, 3); spark(wh.x, wh.y - 26, 14, -PI / 2, 2.6, 210, 23, c); shake(1.5); yield 0.2;
+        c = EDGE[KIND[wh.spokes[topSpoke()]] || 0][1]; wh.res = 0.55; if (hd && R.Art.fx7) R.Art.fx7.resist(wh.x, wh.y, c, st); sfx('clang', 0.6, 0.9); sfx('bell', 1.9, 0.35); ring(wh.x, wh.y - 20, 34, 1, 0.3, c, 3); spark(wh.x, wh.y - 26, 14, -PI / 2, 2.6, 210, 23, c); shake(1.5); yield 0.2;
       }
       if (q.unlearned) { wh.lost = 0.42; sfx('lie', 0.7, 0.6); for (k = 0; k < 3; k++) { spark(wh.x, wh.y, 4, -PI / 2, 6, 160, 8, 7); yield 0.09; } yield 0.12; }
       if (n === undefined || n === null) return;
@@ -1597,9 +1613,10 @@
       base = st.act === 4 ? 0.8 : 1; reset(); st.busy = true; t0 = E.time; hitT = -1;
       W1 = side === 'r' ? V : P; dmg = clash ? Math.max(res.dmgP || 0, res.dmgR || 0) : (side === 'r' ? res.dmgP : res.dmgR) || 0;
       c = { W: W1, L: foe(W1), d: sgn(foe(W1).x - W1.x), dmg: dmg, o: x, done: false, slow: false, fatal: !!(x.fatal || res.over), broke: !clash && !!res.guardBreak, quick: x.next !== undefined && x.next !== null && !x.last, rup: false,
-        pow: clamp(0.35 + dmg * 0.17 + (heavy ? 0.35 : 0), 0.35, 1.7), cp: P.who === 'rival' ? 19 : 9, cr: V.who === 'rival2' ? 31 : st.act === 4 ? 28 : V.who === 'player' ? 12 : 19 };
+        pow: clamp(0.35 + dmg * 0.17 + (heavy ? 0.35 : 0), 0.35, 1.7), cp: st.opts.swap ? 19 : 9, cr: V.who === 'rival2' ? 31 : st.act === 4 ? 28 : ashen(V) ? 12 : 19 };
       if (res.events) for (k = 0; k < res.events.length; k++) if (res.events[k].t === 'rupture') c.rup = true;
       if (c.fatal) c.pow = Math.max(c.pow, 1.5);
+      if (hd && R.Art.fx7) { c.cp = R.Art.fx7.move(pm, c.cp); c.cr = R.Art.fx7.move(rm, c.cr); }
       curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r';
       if (P.y === 0) face(P); if (V.y === 0) face(V);
       v = x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
@@ -1663,6 +1680,7 @@
     st.posture = function* (side) {            // the moment the fight has been about
       var a = side === 'p' ? P : V, b = foe(a), d = sgn(a.x - b.x), k;
       reset(); st.top = side === 'p' ? 'r' : 'p'; play(a, 'stagger'); play(b, 'parry', 0.1);
+      if (hd && R.Art.fx7) R.Art.fx7.posture(a.x, -26, a === V, st);
       impact(QUIET ? 2 : 1, 1, side === 'p' ? 19 : 10, 23); a.white = 30; a.hurt = 0.3; hold(0.22); shake(4); kick(d * 8, 3, d * 5); punch(0.24); sfx('posture');
       ring(a.x, -26, 120, 1, 0.8, 23, 8); ring(a.x, 0, 90, 0.22, 0.8, side === 'p' ? 19 : 28, 5); burst('shard', a.x, -26, 22, -PI / 2, 5, 1.4); spark(a.x, -28, 20, -PI / 2, 5, 300);
       go(a, a.x + d * 24, 0.5, eOut); a.skid = 0.5; yield 0.03; cam.zf = 2; cam.fast = 12; yield* slowmo(0.16, 0.7);
@@ -1672,7 +1690,7 @@
     // ---------------------------------------------------------------- deathblows
     st.finisher = function* (move, act, final) {
       var d, k, m, big = act === 4 || final, stretch = big ? 1.35 : 1;
-      reset(); curCol = P.who === 'rival' ? 19 : 9; st.top = 'p'; d = sgn(V.x - P.x); if (!V.down) play(V, 'kneel', 0.2); face(V); face(P);
+      reset(); curCol = st.opts.swap ? 19 : 9; st.top = 'p'; d = sgn(V.x - P.x); if (!V.down) play(V, 'kneel', 0.2); face(V); face(P);
       sfx('deathblow'); cam.fast = 8;
       if (move === 'S') {                      // up, a breath at the top, and through him
         play(P, 'land', 0.14); cam.zf = 1.35; go(P, V.x - d * 78, 0.2, eIO); yield 0.24; play(P, 'leap', 0.14); puff(P.x, -d * 80, true); ring(P.x, 0, 34, 0.22, 0.4, WET || QUIET ? 28 : 11, 4); P.trail = 0.7; cam.zf = 1; go(P, V.x - d * 38, 0.34); lift(P, -76, 0.34); sfx('whoosh_f', 0.6); yield 0.24; play(P, 'air'); pose(P, 'tell_S', 3); yield 0.1;
@@ -1796,7 +1814,7 @@
         for (k = 0; k < 5; k++) { V.alpha = 1 - (k + 1) * 0.2; burst('ash', V.x, -20, 4, -PI / 2, 2); ring(V.x, 3, 22 + k * 8, 0.2, 0.7, 28, 2); yield 0.18; } V.hidden = true; cam.hold = P.x; yield 0.6;
       } else {                                 // and the mask changes hands
         go(P, V.x - d * 44, 0.6, eIO); cam.zf = 2; yield 0.7; play(P, 'kneel', 0.3); sfx('bow'); yield 0.5; m = (P.x + V.x) / 2; ring(m, 3, 26, 0.24, 0.9, 10, 2); sfx('splash', 1.2, 0.6); k = prop(0, 'mask', m, 0, 0, 0, 0); k.stuck = true; glide(k, m, -20, 0.7); yield 0.8; glide(k, P.x + d * 7, -15, 0.5); sfx('mask_off', 0.9); yield 0.5;
-        sfx('phase2', 0.7); impact(2, 1, 1, 1); sil.t = 30; ring(P.x, -28, 90, 1, 0.8, 19, 5); shake(3); pr[0].on = false; yield 0.3; P.who = 'rival'; P.mask = 'porcelain'; P.tcol = 17; play(P, 'idle'); play(V, 'death'); for (k = 0; k < 6; k++) { burst('ash', V.x, -16, 6, -PI / 2, 2.4, 1.2); yield 0.12; } yield 0.5; P.flip = !P.flip; cam.zf = 1; yield 0.7;
+        sfx('phase2', 0.7); impact(2, 1, 1, 1); sil.t = 30; ring(P.x, -28, 90, 1, 0.8, 19, 5); shake(3); pr[0].on = false; yield 0.3; P.who = body('rival', arena, 1); P.mask = 'porcelain'; P.tcol = 17; play(P, 'idle'); play(V, 'death'); for (k = 0; k < 6; k++) { burst('ash', V.x, -16, 6, -PI / 2, 2.4, 1.2); yield 0.12; } yield 0.5; P.flip = !P.flip; cam.zf = 1; yield 0.7;
       }
     };
     st.defeat = function* () {
