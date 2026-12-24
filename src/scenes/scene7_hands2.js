@@ -256,7 +256,7 @@
         if (twitch < 0.5) { g.save(); g.beginPath(); g.rect(0, 0, 70, h); g.clip(); A.man(g, P, 86, gy - 13 * z + 11 + x, z, 0, false, night ? INK : WHITE); g.restore(); }      // your hand, past his shoulder
         if (!red) A.fx(g);
       }, function (g, h) {
-        var y = gy + 38, c = night ? WHITE : INK, o = { align: 'center' }, i; if (first && T > 0.12 && !fly && !W[2][1]) { R.Font.draw(g, 'TAP ONCE, WHEN TWO STANDS', 90, y, c, o); R.Font.draw(g, 'AND BEFORE THREE', 90, y + 11, c, o); y += 24; }
+        var y = gy + 38, c = night ? WHITE : INK, o = { align: 'center' }, i; if (night && !spent && !out && !fly) { box(g, RED, 62, y - 3, 56, 13); R.Font.draw(g, 'TAP NOW', 90, y, WHITE, o); y += 24; } else if (first && T > 0.12 && !fly && !W[2][1]) { R.Font.draw(g, 'WAIT FOR TWO. THEN TAP ONCE,', 90, y, c, o); R.Font.draw(g, 'BEFORE THREE', 90, y + 11, c, o); y += 24; }      // the moment itself is said every time
         if (say) R.Font.draw(g, say, 90, y, night ? WHITE : RED, o); else if (T > 0.12 && !fly && !W[2][1]) { box(g, c, 85, y, 10, 9); box(g, night ? G1 : PAPER, 86, y + 1, 8, 7); box(g, RED, 87, y + 2, 6, 5); }      // the one you have
       });
       // the press. It is heard in every frame, and it is heard once
