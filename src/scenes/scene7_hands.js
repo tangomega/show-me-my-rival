@@ -1,6 +1,6 @@
 // SHOW ME MY RIVAL - straight hands: the hunt's fourth stage, once he has thrown his sword away (body k8b). Movement and drawing only; no dice of the game.
-//   beating 4  THROWN   over his head and across the world; he is there before you; a fist, and back through your own holes; a boot, and up; by the ankles, round and round
-//                       through the town until there is no town; the moon; and down at his feet. R.Beat7.more[4], the same contract as the others (scene7_beat.js), and
+//   beating 4  THROWN   across a country, and he is there before you; back through your own holes; past the moon; by the ankles, round and round, until the earth goes
+//                       round with it; the moon; and down at his feet. The camera goes from his fist to the whole earth. R.Beat7.more[4], the same contract as the others (scene7_beat.js), and
 //                       c.pin: true: it ends with you on your back and him over you, and nobody gets up (the pin goes on from there)
 //   R.Hands7.enter(st) the way in: the sword goes over his shoulder, over the horizon    R.Hands7.bare(st, on) his sword is gone / is back
 // To film: node tools/film_beat7.js 4 (SHORT=1, FLIP=1, VIDEO=file.mp4), node tools/film_hunt7.js enter4
@@ -12,137 +12,187 @@
 
   R.Beat7 = R.Beat7 || {}; R.Beat7.more = R.Beat7.more || {};
   R.Beat7.more[4] = function (st, U) {
-    var K = st.kit, P = st.p, V = st.r, sfx = K.sfx, box = U.box, bar = U.bar, disc = U.disc, noise = U.noise, mix = U.mix, clamp = U.clamp, HOLE = null, BIG = null;
+    var K = st.kit, P = st.p, V = st.r, sfx = K.sfx, box = U.box, bar = U.bar, disc = U.disc, noise = U.noise, mix = U.mix, clamp = U.clamp, HOLE = null, RW = 24000, LANDS = [], TOWN = [], i, j, k, a, r;
+    // the world is a ball, and he stands on top of it. One picture for every size: from his belt (z 1.7) to the whole of it (z 0.003)
+    for (j = 0; j < 8; j++) { LANDS.push([]); for (i = 0; i < 34; i++) { a = i * PI / 17; r = (j ? 2300 + noise(j * 7) * 4600 : 6300) * (0.84 + 0.13 * M.sin(a * 3 + j) + 0.16 * noise(i + j * 40)); LANDS[j].push([(j ? M.cos(j * 0.92) * (13500 + j % 3 * 3600) : 4300) + M.cos(a) * r, (j ? M.sin(j * 0.92) * (13500 + j % 3 * 3600) : 300) + M.sin(a) * r]); k = LANDS[j][i]; a = M.min(1, RW * 0.965 / M.hypot(k[0], k[1])); k[0] *= a; k[1] *= a; } }
+    var KIND = [[44, 130, 1], [60, 84, 4], [50, 118, 1], [66, 92, 0], [40, 150, 1], [44, 80, 2]];
+    for (i = 0; i < 150; i++) { r = 170 * M.exp(noise(i + 3) * 3.9); a = noise(i + 77) * 2 * PI; if (r < 1500 && M.sin(a) > -0.05) a = -a; TOWN.push([M.cos(a) * r * (a > 1.6 && a < 4.7 ? 0.35 : 1), M.sin(a) * r * 0.8 - (r < 1500 ? 30 : 0), KIND[i % 6], 0.8 + noise(i + 9) * 0.5, r / 2600]); }
+    TOWN = TOWN.filter(function (o) { return o[0] > -1300 && M.abs(o[1]) < 3600; }).sort(function (p, q) { return p[1] - q[1]; });
+
     return function* (c) {
-      var s = c.short, H = 330, gy = 200, pg = 0, z = 1.7, eye = 0, up = 0, vx = 0, vy = 0, vf = false, px = 40, py = 0, pt = 0, pf = true, town = [], lines = 0, over = 0, flash = 0, sky = 0, i, k, u0, x0, y0, th = 0, w = 0, swing = 0, disk = 0, dust = [], step = 0;
-      function X(x) { return 90 + (x - eye) * z; }
-      function Y(y) { return gy + (y + up) * z; }
-      // a house in the world: x, which one, how it ended. holes: [x, y, his or yours]; b: how long ago its top went, and which way
-      function put(x, q, k) { var o = { x: x, w: q[0], h: q[1], k: q[2], s: k || 1, holes: [], b: 0, d: 1 }; town.push(o); return o; }
+      var s = c.short, H = 330, z = 1.7, ox = 90, oy = 0.64, pit = 0.05, sn = 0, cs = 1, rot = 0, sunAt = [104, 0.36, 58, RED], vx = 0, vy = 0, vf = false, px = 40, py = 0, pt = 0, pf = true, town = [], over = 0, lines = 0, swing = 0, th = 0, v = 5, thread = null, ring = 0, arms = 0, step = 0, sky = 0, i, k, u0, x0, n;
+      // a place on the ball: x, d towards us, h above the ground. at[2]: is it on this side of it
+      function at(x, d, h) {
+        var q, e, y; if (rot) { q = x * M.cos(rot) - d * M.sin(rot); d = x * M.sin(rot) + d * M.cos(rot); x = q; }
+        e = M.sqrt(M.max(0, RW * RW - x * x - d * d)); y = oy * H + ((RW - e) * cs + d * sn - (h || 0) * cs) * z; q = d * cs + e * sn > 0; if (!q) y = oy * H + (RW * cs - M.sqrt(M.max(0, RW * RW - x * x))) * z; return [ox + x * z, y, q];
+      }
+      function poly(g, col, p) {
+        var y, i, q, w, x, a = H, b = 0; for (i = 0; i < p.length; i++) { a = M.min(a, p[i][1]); b = M.max(b, p[i][1]); }
+        for (y = M.max(0, M.floor(a)); y < M.min(H, b); y++) { x = []; for (i = 0; i < p.length; i++) { q = p[i]; w = p[(i + 1) % p.length]; if (q[1] <= y !== w[1] <= y) x.push(q[0] + (y - q[1]) / (w[1] - q[1]) * (w[0] - q[0])); } x.sort(function (a, b) { return a - b; }); for (i = 0; i + 1 < x.length; i += 2) { q = clamp(x[i], -1, 181); w = clamp(x[i + 1], -1, 181); if (w > q) box(g, col, q, y, w - q, 1); } }
+      }
+      function round(x, r, h) { for (var l = [], i = 0; i < 40; i++) l.push(at(x + M.cos(i * PI / 20) * r, M.sin(i * PI / 20) * r, h)); return l; }
+      function trace(g, col, l, w) { for (var i = 1; i < l.length; i++) if (l[i][2] && l[i - 1][2]) bar(g, col, l[i - 1][0], l[i - 1][1], l[i][0], l[i][1], w); }
+      function build() { town = TOWN.map(function (o) { return { x: o[0], d: o[1], q: o[2], s: o[3], far: o[4], b: 0 }; }); }
       function hut(g, o) {
-        var x = X(o.x), C = PAGE[pg], i, a, t = o.b, e, m = z * o.s, cutY = 46 / o.s; if (x > 260 && !t || x < -80 - o.w * m && !t) return;
-        if (!t) { g.save(); g.translate(M.round(x), Y(0)); g.scale(m, m); U.house(g, [o.w, o.h, o.k], 0, 0); g.restore(); }
-        else {
-          box(g, C[1], x, Y(0) - 26 * z, o.w * m, 26 * z); for (i = 0; i < 5; i++) box(g, C[1], x + i * o.w * m / 5, Y(0) - (26 + noise(i + o.x) * 9) * z, o.w * m / 5, 10 * z);      // what stays is as high as his belt
-          for (i = 0; i < 18; i++) { e = (4 + noise(i + o.x) * 13) * M.max(0.6, z * 0.8); a = noise(i + 9); box(g, i % 6 ? C[1] : RED, x + noise(i) * o.w * m + o.d * (120 + 420 * a) * z * t, Y(-28 - noise(i + 30) * (o.h * o.s - 28)) - 190 * a * t + 420 * t * t, e, e * (0.5 + noise(i + 5))); }
+        var p = at(o.x, o.d), m = (o.near ? z : M.min(z, 0.34)) * (o.s + (o.far || 0) * clamp(0.12 / z - 1, 0, 1)), w = o.q[0] * m, h = o.q[1] * m, i, a, e, t = o.b; if (!p[2] || p[0] < -80 - w || p[0] > 260 || p[1] < -20 || p[1] - h > H + 20) return;
+        if (!t) { if (o.near && !o.hole) { box(g, G2, p[0], p[1] - h, w, h); for (i = 0; i < 6; i++) box(g, WHITE, p[0] + w * (0.2 + 0.4 * (i & 1)), p[1] - h + 9 + (i >> 1) * 22, 5, 9); } else if (m > 0.2) { g.save(); g.translate(M.round(p[0]), M.round(p[1])); g.scale(m, m); U.house(g, o.q, 0, 0); g.restore(); } else { w = M.max(1.5, w); h = M.max(2, h * M.max(0.6, cs)); box(g, INK, p[0], p[1] - h, w, h); if (h > 5) box(g, o.q[2] === 2 ? RED : G2, p[0] + w * 0.6, p[1] - h, w * 0.4, h); } }
+        else { box(g, INK, p[0], p[1] - h * 0.14, w, h * 0.14); if (t < 0.7) for (i = 0; i < (m > 0.2 ? 14 : 4); i++) { a = noise(i + o.x); e = M.max(1, (4 + a * 14) * m); box(g, i % 5 ? INK : RED, p[0] + noise(i) * w + (a - 0.4) * 340 * M.max(z, 0.12) * t, p[1] - noise(i + 3) * h - 190 * a * t + 420 * t * t, e, e * 0.7); } }
+        if (o.hole && !t) U.fig(g, HOLE, p[0] + w / 2, p[1] - 24 * z, z * 1.2, WHITE, 0.4, true);
+      }
+      function world(g) {
+        var i, k, a, b, p, q, R0 = RW * z, far = clamp(M.log(0.05 / z) / 1.5, 0, 1), top = oy * H + (RW * cs - RW) * z;
+        box(g, WHITE, 0, 0, 180, H); if (far < 1) disc(g, sunAt[3], sunAt[0], H * sunAt[1], sunAt[2], H);
+        if (far > 0) { for (i = 0; i < 45; i++) { a = far >= 1 ? H : far * H + (noise(i + 5) - 0.5) * 50; if (a > 0) box(g, INK, i * 4, 0, 4, a); } for (i = 0; i < 60; i++) { a = noise(i + 70) * H; if (a < far * H - 30) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, a, 1, 1); } }
+        if (sky) { disc(g, PAPER, 140, H * 0.2, 25, H); for (i = 0; i < 5; i++) disc(g, G3, 128 + noise(i + 4) * 24, H * 0.2 - 14 + noise(i + 21) * 28, 2 + noise(i) * 4, H); }
+        if (R0 > 700) { for (i = 0; i < 180; i += 2) { a = (i - ox) / z; if (M.abs(a) < RW) { b = oy * H + (RW * cs - M.sqrt(RW * RW - a * a)) * z; box(g, z > 0.05 ? PAPER : G1, i, b, 2, H - b); } } } else { disc(g, WHITE, ox, oy * H + RW * cs * z, R0 + 1.5, H); disc(g, G1, ox, oy * H + RW * cs * z, R0, H); }
+        if (z < 0.05) for (i = 0; i < 26; i++) { p = at((noise(i + 5) - 0.5) * RW * 1.3, (noise(i + 15) - 0.5) * RW * 1.3); if (p[2]) box(g, G2, p[0], p[1], 5, 1); }
+        if (z < 0.12) for (i = z < 0.02 ? 7 : 0; i >= 0; i--) { p = LANDS[i].map(function (q) { return at(q[0], q[1]); }); poly(g, PAPER, p); if (z > 0.004) { p.push(p[0]); trace(g, INK, p, 1); } }
+        if (z > 0.12) for (i = 0; i < 180; i += 2) { a = (i - ox) / z; box(g, INK, i, oy * H + (RW * cs - M.sqrt(RW * RW - a * a)) * z, 2, z > 0.5 ? 2.5 : 1); }
+        for (i = 0; i < 90; i++) { a = noise(i + 40) * 2 * PI; b = 40 * M.exp(noise(i + 60) * 4.7); p = at(M.cos(a) * b + 200, M.sin(a) * b); if (p[2] && b * z > 12) box(g, i % 4 ? G3 : G2, p[0], p[1], M.max(1, b * z * 0.22), M.max(1, b * z * 0.012)); }
+        if (z < 0.6 && z > 0.005) { p = []; q = []; for (i = 0; i < 20; i++) { p.push(at(-1400 + i * 620, 160 + M.sin(i * 0.9) * 420)); q.push(at(2700 + M.sin(i * 0.8) * 700, -5200 + i * 580)); } trace(g, G2, p, M.max(1, 30 * z)); trace(g, INK, q, M.max(1.5, 110 * z)); }      // a road, a river
+        if (z < 0.3 && z > 0.006) for (i = 0; i < 9; i++) { p = at(5200 + i * 420 + noise(i) * 300, -3300 + noise(i + 6) * 1500); a = (700 + noise(i + 2) * 700) * z * 1.2; if (p[2]) for (k = 0; k < a; k++) { box(g, INK, p[0] - k * 0.8, p[1] - a + k, k * 1.6, 1); box(g, k < a * 0.35 ? WHITE : G2, p[0], p[1] - a + k, k * 0.8, 1); } }
+        if (swing && z < 0.4) poly(g, G3, round(0, swing * 0.96));      // mown
+        if (lines) for (i = 0; i < 18; i++) { a = ((noise(i) * 460 + ox * (0.8 + noise(i + 3) * 0.6)) % 460 + 460) % 460 - 140; box(g, i % 5 ? G3 : INK, a, noise(i + 50) * H * 0.62, 50 + noise(i + 8) * 90, i % 5 ? 1 : 2); }
+      }
+      function man(g, A, x, d, h, turn, flip) {
+        var p = at(x, d, h), m = M.max(z, 0.34); if (z < 0.035) { box(g, WHITE, p[0] - 5, p[1] - 9, 10, 11); box(g, A === P ? RED : INK, p[0] - 3.5, p[1] - 7.5, 7, 8); return; }
+        U.cut(g, A, p[0], p[1], m, null, WHITE, turn, flip);
+      }
+      function him(g) {
+        man(g, V, vx, 0, -vy, 0, vf); if (!arms) return;      // his two arms, on this side of the hilts
+        for (var i = 0, a, p; i < 4; i++) { a = i & 1 ? 7 : -7; p = X(vx); bar(g, i < 2 ? WHITE : INK, p + a * z, oy * H - 36 * z, p + a * 1.3 * z, oy * H + (py - 16) * z, (i < 2 ? 6.4 : 4.2) * z); }
+      }
+      function X(x) { return ox + x * z; }
+      function you(g) { man(g, P, px, 0, -py, M.round(pt / (PI / 12)) * PI / 12, pf); }
+      // round and round, by the ankles: th 0 is to the right, PI / 2 towards us. You lie flat on the air
+      function wheel(g) {
+        var c0 = M.cos(th), s0 = M.sin(th), i, j, l, n = M.floor(8 + 18 * clamp(v / 20, 0, 1)), w = [1, 0.82, 0.6], e = swing, p, q, m = M.max(z, 0.34), t = M.max(1, 0.3 / sn);
+        function trail(front) { for (j = 2; j >= 0; j--) for (i = 1; i < n; i++) { if (M.sin(th - i * 0.21) >= 0 !== front) continue; l = [at(M.cos(th - i * 0.21) * e * w[j], M.sin(th - i * 0.21) * t * e * w[j], 34), at(M.cos(th - i * 0.21 + 0.22) * e * w[j], M.sin(th - i * 0.21 + 0.22) * t * e * w[j], 34)]; trace(g, j === 1 ? INK : j ? WHITE : RED, l, M.max(1, M.round(6 * (1 - i / n)))); } }
+        function body() {
+          p = at(0, 0, 34); q = at(c0 * e * 0.8, s0 * t * e * 0.8, 34); if (z < 0.5) { bar(g, INK, p[0], p[1], q[0], q[1], 4); bar(g, WHITE, p[0], p[1], q[0], q[1], 2); }
+          if (z < 0.035) { box(g, WHITE, q[0] - 4, q[1] - 4, 8, 8); box(g, RED, q[0] - 3, q[1] - 3, 6, 6); return; }
+          g.save(); g.translate(M.round(q[0]), M.round(q[1])); g.scale(M.max(0.6, M.abs(c0)), 1 + 0.25 * s0); U.cut(g, P, 0, 24 * m, m, null, WHITE, c0 > 0 ? PI / 2 : -PI / 2, c0 < 0); g.restore();
         }
-        for (i = 0; i < o.holes.length; i++) { a = o.holes[i]; U.fig(g, a[2] ? BIG : HOLE, X(a[0]), Y(a[1]), z * (a[2] ? 1 : 1.15), C[0], a[2] ? 0 : a[3], !a[2]); if (a[4] < 0.5) for (k = 0; k < 9; k++) box(g, C[1], X(a[0]) + a[5] * (20 + 300 * noise(k + a[0])) * a[4], Y(a[1] - 20) + (noise(k + 4) - 0.6) * 130 * a[4] + 300 * a[4] * a[4], 3 + noise(k) * 8, 3 + noise(k + 6) * 7); }
+        trail(false); if (s0 < 0) body(); him(g); if (s0 >= 0) body(); trail(true);
       }
-      function land(g) {
-        var C = PAGE[pg], i, x, y = Y(0), a; box(g, C[0], 0, 0, 180, H); if (sky > 0) { for (i = 0; i < 45; i++) { x = i * 4; a = Y(-900) + (noise(i + 5) - 0.5) * 60; if (a > 0) box(g, INK, x, 0, 4, a); } }
-        if (sky > 0) for (i = 0; i < 40; i++) { a = ((noise(i + 90) * H * 1.5 + up * 0.12) % (H * 1.5)); if (a < Y(-960)) box(g, i % 5 ? G2 : WHITE, noise(i + 30) * 180, a, 1, 1 + (i % 3)); }
-        if (sky > 0) { a = H * 0.3 - (1260 - up) * 0.3; disc(g, PAPER, 146, a, 26, H); for (i = 0; i < 5; i++) disc(g, G3, 134 + noise(i + 4) * 26, a - 14 + noise(i + 21) * 28, 2 + noise(i) * 4, H); }      // you will see it again
-        if (!(sky > 0 && up > 700)) U.sun(g, 118 - eye * 0.004, H * 0.27 + up * 0.03, 44, C[1] === INK ? INK : RED);
-        for (i = 0; i < 9; i++) { x = ((i * 67 - eye * 0.22 * z) % 600 + 600) % 600 - 140; a = (20 + noise(i) * 34) * (0.6 + z * 0.3); if (y < H + a) for (k = 0; k < a; k += 2) box(g, C[2], x + k * 1.4, y - k, (a - k) * 2.8, 2); }
-        if (lines) for (i = 0; i < 22; i++) { x = ((noise(i) * 460 - eye * z * (0.8 + noise(i + 3) * 0.6)) % 460 + 460) % 460 - 140; box(g, i % 5 ? C[2] : C[1], x, noise(i + 50) * H, 50 + noise(i + 8) * 90, i % 5 ? 1 : 2); }
-        if (y < H) { box(g, C[3], 0, y, 180, H - y); box(g, C[1], 0, y, 180, 3); for (i = 0; i < 12; i++) { x = ((noise(i + 60) * 340 - eye * z * (1 + i * 0.05)) % 340 + 340) % 340 - 90; box(g, i % 3 ? C[2] : C[1], x, y + 9 + i * i * 1.1, 60, 1 + i / 4); } }
-        for (i = 0; i < town.length; i++) hut(g, town[i]);
-        for (i = 0; i < dust.length; i++) { a = dust[i]; if (a[1] < 0.5) for (k = 0; k < 6; k++) box(g, k & 1 ? C[2] : C[1], X(a[0] + (k - 2.5) * 8 * (1 + a[1] * 4)), Y(-noise(k + a[0]) * 60 * a[1]) - 2, (7 - k) * (1 - a[1]), (6 - k * 0.6) * (1 - a[1])); }
-      }
-      function him(g, q) { U.cut(g, V, X(vx), Y(vy), z, q ? INK : null, q ? INK : PAGE[pg][0] === INK ? PAPER : WHITE, 0, vf); }
-      function you(g, q) { U.cut(g, P, X(px), Y(py), z, q ? INK : null, q ? INK : PAGE[pg][0] === INK ? PAPER : WHITE, M.round(pt / (PI / 12)) * PI / 12, pf); }
-      // round and round: you, by the ankles, at the angle th: 0 to the right, PI / 2 towards us
-      function wheel(g, q) {
-        var cs = M.cos(th), sn = M.sin(th), a, r, i, n, big = 1 + 0.32 * sn, cx = X(vx) + cs * 50 * z, cy = Y(-34) + sn * 15 * z, C = PAGE[pg];
-        function body() { g.save(); g.translate(M.round(cx), M.round(cy)); if (M.abs(cs) < 0.4) { g.scale(big * 1.1, big * 0.8); } else g.scale(big * clamp(M.abs(cs) * 1.1, 0.5, 1), big); U.cut(g, P, 0, 24 * z, z, q ? INK : null, q ? INK : C[0] === INK ? PAPER : WHITE, M.abs(cs) < 0.4 ? (sn > 0 ? PI : 0) : cs > 0 ? PI / 2 : -PI / 2, cs < 0); g.restore(); }
-        function trail(front) {                 // where you have been: rings, held for a drawing each
-          n = M.floor(6 + disk * 22); for (i = 1; i < n; i++) { a = th - i * 0.21; if (M.sin(a) >= 0 !== front) continue; for (r = 0; r < 3; r++) if (r < 1 + disk * 2.4) bar(g, r === 1 ? RED : r ? C[2] : C[1], X(vx) + M.cos(a) * (74 - r * 15) * z, Y(-34) + M.sin(a) * (25 - r * 5) * z, X(vx) + M.cos(a + 0.21) * (74 - r * 15) * z, Y(-34) + M.sin(a + 0.21) * (25 - r * 5) * z, M.max(0.5, (r === 1 ? 4 : 2.4) * z * (1 - i / n))); }
-        }
-        if (z < 0.5) {                          // far away it is only weather
-          for (i = 0; i < 13; i++) { r = 9 + i * 3.4 + noise(i + M.floor(th * 1.3)) * 5; a = th * 1.7 + i; cy = Y(0) - 3 - i * 8.5; cx = X(vx) + M.sin(th * 0.5 + i * 0.5) * i * 0.8; box(g, WHITE, cx - r - 1, cy - 2, r * 2 + 2, 5); box(g, i % 3 === 1 ? RED : INK, cx - r, cy - 1, r * 2, i % 3 === 1 ? 4 : 2.5); box(g, WHITE, cx + M.cos(a) * r * 0.7 - 4, cy - 1, 8, 1.5); }
-          U.cut(g, V, X(vx), Y(0), 0.5, null, WHITE, 0, vf); g.save(); g.translate(X(vx) + cs * 40, Y(-40)); U.cut(g, P, 0, 14, 0.6, null, WHITE, cs > 0 ? PI / 2 : -PI / 2, cs < 0); g.restore(); return;
-        }
-        if (swing) trail(false); if (sn < 0) body(); him(g, q); if (sn >= 0) body(); if (swing) trail(true);
-      }
-      function shot() {
-        U.paint(function (g, h) {
-          H = h; gy = M.round(H * 0.64); g.save(); if (U.dir() < 0) { g.translate(180, 0); g.scale(-1, 1); }
-          var q = flash > 0; if (q) box(g, flash > 1 ? WHITE : RED, 0, 0, 180, H); else land(g);
-          if (swing) wheel(g, q); else { if (over) { you(g, q); him(g, q); } else { him(g, q); you(g, q); } }
-          U.fx(g); g.restore();
-        });
-      }
-      function go(sec, fn) { return U.run(sec, function (u, dt) { var i, j; for (i = 0; i < town.length; i++) { if (town[i].b) town[i].b += dt; for (j = 0; j < town[i].holes.length; j++) town[i].holes[j][4] += dt; } for (i = 0; i < dust.length; i++) dust[i][1] += dt; if (fn) fn(u, dt); }); }
-      function hits(x, y, r, n, p, col) { U.pop(X(x), Y(y), r, col || RED); U.spill(X(x), Y(y), n, pg === 2 ? WHITE : RED, vf ? PI : 0, 280, 260); U.quake(4 + r * 0.12); sfx('hit', p, 1); P.white = 0; }
-      function feet() { if (U.now() - step > 0.1) { step = U.now(); dust.push([vx - 8, 0]); if (dust.length > 12) dust.shift(); sfx('step', 0.6, 0.8); } }
-      function through(o, dir) { if (o.holes.length && !o.big && (vx - o.x - o.w / 2) * dir > 0 && dir < 0) { o.big = 1; K.pose(BIG, 'sprint', 2); o.holes.push([o.x + o.w * o.s / 2, 0, 1, 0, 0, dir]); sfx('door_burst', 0.7, 1); U.quake(6); } }
-      if (!HOLE) { HOLE = K.actor(P.who, 0, false); BIG = K.actor('k8b', 0, false); } K.pose(HOLE, 'star', 0); K.pose(BIG, 'straight', 2);
-
-      // ---- 0: his fist, on the stage as it stands. 1: over his head. He holds you there: he is choosing where to
-      bare(st, true); U.hand(true); try { yield* U.begin(c); } finally { U.hand(false); }
-      vx = 0; px = 30; py = -17; K.play(V, 'catch', 0.16, 0, 3); K.play(P, 'caught'); V.trail = P.trail = 0; shot(); sfx('clash_g', 0.4, 0.8); eye = 8; z = 1.75;
-      yield* go(s ? 0.1 : 0.22); K.play(V, 'press', 0.26, 0, 2); K.play(P, 'dangle'); sfx('whoosh_s', 0.4, 1); over = 1;
-      yield* go(s ? 0.14 : 0.24, function (u) { var e = K.eOut(u); px = mix(30, 14, e); py = mix(-17, -50, e) - 14 * M.sin(u * PI); pt = PI / 2 * e; });
-      K.play(V, 'press', 1, 2, 3); sfx('land', 0.6, 0.8); U.quake(5); if (!s) { K.play(P, 'flung', 0.6); sfx('hunt_silence', 1, 1); yield* go(0.32, function (u) { pt = PI / 2 + M.sin(u * 26) * 0.14; z = 1.75 + 0.12 * u; }); }
-      K.cut(V, 'heave', s ? 0.1 : 0.2); K.play(P, 'dangle'); yield* go(s ? 0.1 : 0.2, function (u) { px = mix(14, -16, K.eOut(u)); py = -50 + 6 * u; }); sfx('whoosh_f', 0.4, 1); sfx('dash', 0.5, 1); U.quake(9); yield* go(0.05, function (u) { px = mix(-16, 46, u); py = -46; pt = PI * 0.7; });
-
-      // ---- 2: across the world, through whatever is in the way; and then steps, from behind
-      lines = 1; K.play(P, 'star'); over = 0; x0 = 0; var L = s ? [330] : [330, 640, 930], hs = L.map(function (x, i) { return put(x, [[44, 130, 1], [66, 92, 0], [50, 118, 1]][i]); }), far = s ? 560 : 1330, n = 0;
-      K.play(V, 'sprint'); vx = -40; shot();
-      yield* go(s ? 0.34 : 1.08, function (u) {
-        px = mix(46, far - 150, u); py = -46 - 8 * M.sin(u * PI); pt = 0.7 * PI + u * (s ? 4 : 12.6); z = mix(1.75, 1.12, K.eOut(M.min(1, u * 2.4))); eye = px + 22 - 20 * u;
-        if (n < hs.length && px > hs[n].x + hs[n].w / 2) { hs[n].holes.push([hs[n].x + hs[n].w / 2, py, 0, M.round(pt / 0.26) * 0.26, 0, 1]); U.pop(X(px), Y(py - 24), 40, RED); U.quake(8); sfx(['glass_storm', 'land', 'door_burst'][n], 0.8 - n * 0.08, 1); n++; }
-        vx = u < 0.36 ? px - 200 : mix(px - 120, px + 104, clamp((u - 0.36) / 0.64, 0, 1)); if (u > 0.36) feet();
-      });
-      // he is there. He has had time to turn round
-      K.play(V, 'skid', 0.14); vf = false; x0 = vx; u0 = px; yield* go(s ? 0.08 : 0.17, function (u) { vx = mix(x0, far + 34, K.eOut(u)); px = mix(u0, far - 78, u); pt += 0.16; eye = mix(u0 + 2, far - 16, K.eOut(u)); z = 1.12; });
-      vf = true; K.play(V, 'straight', 0.12, 0, 1); lines = 0; if (!s) { sfx('hunt_silence', 1, 0.8); u0 = px; yield* go(0.34, function (u) { px = mix(u0, far - 46, u); pt = mix(pt, 14.1, 0.1); eye = mix(far - 16, far - 4, u); z = 1.12 + 0.4 * u; }); }
-      K.cut(V, 'straight', 0.05); yield* go(0.05, function (u) { px = mix(px, far - 12, u); }); pt = 0; pf = true; py = -14; px = far - 14; K.pose(P, 'gutted', 1); flash = 1; hits(far - 10, -38, 90, 22, 0.55); sfx('final_blow', 0.7, 1); sfx('land', 0.4, 1); K.hold(s ? 0.1 : 0.2); yield* go(0.06); flash = 0; K.play(P, 'gutted', 1, 1, 2);
-      yield* go(s ? 0.05 : 0.16, function (u) { px = far - 14 - 5 * u; eye = far + 2; z = 1.55 + 0.15 * u; });
-
-      // ---- 3: back, and through your own holes this time. He does not look for a hole
-      lines = 1; K.play(V, 'sprint'); vf = true; dust.length = 0; sfx('whoosh_f', 0.5, 1); var to = s ? 330 : 90, BL = s ? [] : [['knee', 0.24, 'gutted', 26, 'land'], ['axe', 0.44, 'bentback', 30, 'clank'], ['straight', 0.62, 'flung', 42, 'land'], ['uppercut', 0.79, 'launch', 26, 'glass_storm']]; n = 0; u0 = far - 19; x0 = vx; k = 0;
-      if (!s) hs.forEach(function (o) { o.holes[0][1] = -30; });
-      yield* go(s ? 0.24 : 1.36, function (u, dt) {
-        var q = BL[n], near = q ? q[1] : 9; px = mix(u0, to + 60, u); z = mix(1.7, 1.2, K.eOut(M.min(1, u * 5))); py = mix(-14, -30, M.min(1, u * 5)) - (u > 0.8 ? (u - 0.8) * 60 : 0); eye = px + 30; if (V.clip === 'sprint') feet(); hs.forEach(function (o) { through(o, -1); });
-        var want = px + (s ? 60 : 46); vx = mix(x0, want, M.min(1, u * 7)); if (q && u > near - 0.055 && k === n) { k = n + 1; K.cut(V, q[0], 0.075); }
-        if (q && u >= near) { vx = px + q[3]; K.play(P, q[2], 0.4); hits(px + 4, py - 24, 40 + n * 8, 10 + n * 3, 0.75 + n * 0.1); sfx(q[4], 0.8, 0.8); K.hold(0.055); n++; } else if (n && u < BL[n - 1][1] + 0.05) vx = px + BL[n - 1][3];
-        else if (V.clip !== 'sprint' && u < near - 0.055) K.play(V, 'sprint'); pt = P.clip === 'flung' ? 0 : -0.3 - u * 0.4;
-      });
-      // and past you again
-      K.play(V, 'sprint'); K.play(P, 'flung'); x0 = vx; u0 = px; y0 = py; pt = 0; yield* go(s ? 0.14 : 0.3, function (u) { vx = mix(x0, to - 90, K.eIn(u)); px = mix(u0, to + 14, u); py = y0; eye = mix(u0 + 30, to - 30, u); feet(); });
-      vf = false; lines = 0; K.cut(V, 'punt', 0.2); u0 = px; yield* go(0.2, function (u) { vx = mix(to - 90, to - 46, K.eOut(u)); px = mix(u0, to - 14, u); py = mix(y0, -26, u); eye = mix(to - 30, to - 40, u); z = 1.2 + 0.3 * u; });
-      flash = 2; K.pose(P, 'bentback', 2); hits(to - 14, -52, 90, 20, 0.6); sfx('land', 0.45, 1); sfx('clash_g', 0.4, 0.7); K.hold(s ? 0.08 : 0.17); yield* go(0.05); flash = 0; yield* go(0.06);
-
-      // ---- 4: up. It takes a while. He does not look
-      sky = 1; K.play(P, 'flung'); town.length = 0; dust.length = 0; pg = 3; sfx('whoosh_s', 0.7, 1); yield* go(s ? 0.2 : 0.55, function (u) { var e = K.eOut(u); py = mix(-26, -1250, e); up = M.max(0, -py - 90) * 1; z = mix(1.5, 1.05, M.min(1, u * 2)); eye = px; });
-      if (!s) { K.play(P, 'float'); sfx('hunt_silence', 1, 1); yield* go(0.3, function (u) { py = -1250 - 10 * M.sin(u * PI); pt = -0.4 - u * 1.5; }); }
-      sky = 0; up = 0; pg = 0; z = 1.15; vx = 0; px = 24; eye = 0; pt = PI; pf = true; K.play(P, 'dangle'); put(-150, [40, 110, 1]); put(120, [60, 84, 4]); py = -420; over = 0; if (!s) { K.play(V, 'fold'); yield* go(0.28); K.play(V, 'claim'); sfx('string', 0.6, 0.4); yield* go(0.14); } else K.pose(V, 'claim', 1);
-      yield* go(0.13, function (u) { py = mix(-420, -22, K.eIn(u)); }); sfx('clash_g', 0.5, 1); sfx('land', 0.7, 1); U.quake(8); U.pop(X(px), Y(-70), 34, INK); K.hold(0.08); yield* go(s ? 0.06 : 0.22, function (u) { pt = PI + M.sin(u * 16) * 0.3 * (1 - u); z = 1.15 + 0.35 * u; });
-
-      // ---- 5: round, and round, and he begins to walk
-      town.length = 0; swing = 1; pt = 0; th = 0; var v = 5, tours = 0, kinds = [[44, 130, 1], [60, 84, 4], [50, 118, 1], [66, 92, 0], [40, 150, 1], [44, 80, 2]];
-      function turn(sec, v1, walk, fn) { var v0 = v; return go(sec, function (u, dt) {
-        var i, o, a = M.floor(th / PI); v = mix(v0, v1, u); th += v * dt; K.pose(V, 'whirl', ((M.round(th / (PI / 4)) % 8) + 8) % 8); vf = false; if (M.floor(th / PI) !== a) { tours++; sfx(tours & 1 ? 'whoosh_s' : 'whoosh_f', 0.45 + v * 0.018, 0.9); dust.push([vx + (tours & 1 ? 20 : -20), 0]); if (dust.length > 10) dust.shift(); }
-        vx += walk * dt; if (fn) fn(u, dt); for (i = 0; i < town.length; i++) { o = town[i]; if (!o.b && M.abs(o.x + o.w * o.s / 2 - vx) < 76 + o.w * o.s * 0.3) { o.b = 0.01; o.d = i & 1 ? -0.5 : 1; U.quake(5 + 5 * M.min(1, z)); hits(o.x + o.w / 2, -34, 40 * M.max(0.5, z), 8, 0.6 + noise(i) * 0.5); sfx(['glass_storm', 'land', 'door_burst', 'stone'][i % 4], 0.6 + noise(i + 3) * 0.4, 0.9); if (z > 0.8) K.hold(0.03); } }
+      function shot() { U.paint(function (g, h) {
+        var i, l, q; H = h; sn = M.sin(pit); cs = M.cos(pit); g.save(); if (U.dir() < 0) { g.translate(180, 0); g.scale(-1, 1); } world(g); for (i = 0; i < town.length; i++) hut(g, town[i]);
+        if (ring) { l = round(ring[0], ring[1]); l.push(l[0]); trace(g, INK, l, 7); trace(g, WHITE, l, 5); trace(g, RED, l, 2); q = round(ring[0], ring[1] * 0.7); q.push(q[0]); trace(g, INK, q, 2); }
+        if (thread) { l = thread(); trace(g, INK, l, 4); trace(g, RED, l, 2.5); }
+        if (swing) wheel(g); else if (over) { you(g); him(g); } else { him(g); you(g); } U.fx(g); g.restore();
       }); }
-      if (!s) { z = 1.5; yield* turn(0.9, 14, 0, function (u) { eye = 0; z = 1.5 - 0.1 * u; disk = u * 0.35; }); }
-      // through the town
-      town.length = 0; pg = 2; lines = 0; vx = 0; for (i = 0; i < (s ? 5 : 12); i++) put(120 + i * 74 + noise(i) * 20, kinds[i % 6], 1 + noise(i + 7) * 0.3); if (s) v = 16; disk = 0.4; z = 1.2; eye = 0;
-      yield* turn(s ? 0.4 : 1.15, 22, s ? 760 : 700, function (u) { eye = vx + 26; disk = 0.4 + u * 0.4; });
-      // from far away: the town, and what is left of it
-      if (!s) { town.length = 0; dust.length = 0; pg = 0; z = 0.34; vx = -300; eye = 0; disk = 1; for (i = 0; i < 20; i++) put(-220 + i * 27 + noise(i + 2) * 8, kinds[(i * 5) % 6], 0.9 + noise(i + 11) * 1.1); yield* turn(1.05, 27, 520); town.forEach(function (o) { if (o.b) o.b = 9; }); }
-      // there is no town any more. He turns
-      pg = 1; z = 1.55; town.length = 0; dust.length = 0; vx = 0; eye = 0; disk = 1; yield* turn(s ? 0.16 : 0.5, 38, 0, function (u) { z = 1.55 + 0.25 * u; });
+      function card(fn) { U.wipe(); U.paint(function (g, h) { H = h; g.save(); if (U.dir() < 0) { g.translate(180, 0); g.scale(-1, 1); } fn(g); U.fx(g); g.restore(); }); }      // the shots that are nearer than a body
+      function go(sec, fn) { return U.run(sec, function (u, dt) { for (var i = 0; i < town.length; i++) if (town[i].b) town[i].b += dt; if (fn) fn(u, dt); }); }
+      function breaks(o, p) { if (o.b) return; o.b = 0.01; if (p) { U.quake(6); sfx(['glass_storm', 'land', 'door_burst', 'stone'][n++ & 3], p, 0.9); } }
+      function star(x, y, r) { U.pop(x, y, r, RED); U.spill(x, y, 14, RED, -PI / 2, 240, 260); }
+      if (!HOLE) HOLE = K.actor(P.who, 0, false); K.pose(HOLE, 'star', 0); n = 0; build();
 
-      // ---- 6: and lets go
-      swing = 0; K.pose(V, 'heave', 1); vf = false; K.play(P, 'dangle'); px = 40; py = -20; pt = PI * 0.3; flash = 2; sfx('final_blow', 0.5, 1); sfx('whoosh_f', 0.3, 1); U.quake(14); K.hold(0.1); yield* go(0.05); flash = 0; yield* go(0.12, function (u) { px = 40 + 110 * u; py = -20 - 100 * u; });
-      var t = 0, back = 0, hurt = 0, mx = 128, tilt = 0, near = 0;
-      U.wipe(); U.paint(function (g, h) {
-        var i, a, r, b, my, R0, q; H = h; b = M.round(H * 0.8); my = H * 0.24; g.save(); if (U.dir() < 0) { g.translate(180, 0); g.scale(-1, 1); } box(g, flash ? RED : INK, 0, 0, 180, H);
-        if (!flash) for (i = 0; i < 50; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, i % 11 ? 0.5 : 1, i % 11 ? 0.5 : 1);
-        if (near) { R0 = 112; disc(g, flash ? INK : PAPER, 182 + tilt * 24, H * 0.4, R0, H); if (!flash) for (i = 0; i < 9; i++) disc(g, G3, 128 + tilt * 24 + noise(i + 4) * 90, H * 0.4 - 80 + noise(i + 21) * 160, 3 + noise(i) * 9, H);
-          if (!flash) for (i = 0; i < 9; i++) { a = PI + (i - 4) * 0.42; q = 40 * tilt; bar(g, INK, 76 + tilt * 24, H * 0.4, 76 + tilt * 24 - M.cos(a) * q * (0.7 + noise(i)), H * 0.4 + M.sin(a) * q, 2); } if (tilt) for (i = 0; i < 14; i++) { a = noise(i + 3); box(g, PAPER, 72 - a * 90 * tilt, H * 0.4 + (noise(i) - 0.5) * 200 * tilt, 3 + a * 8, 3 + noise(i + 5) * 6); }
-          U.cut(g, P, 72 - back * 120, H * 0.4 + 36 + back * 120, 1.5, flash ? INK : null, flash ? INK : WHITE, back ? -back * 5 : PI / 2 - 0.2, true); g.restore(); return; }
-        disc(g, PAPER, 90, b + 420, 420, H); box(g, INK, 0, H, 180, 1); disc(g, PAPER, mx + tilt * 12, my - tilt * 5, 20, H); if (hurt) { disc(g, INK, mx + tilt * 12 - 12, my - tilt * 5 + 6, 5, H); bar(g, INK, mx + tilt * 12 - 12, my + 6 - tilt * 5, mx + tilt * 12 + 6, my - 4 - tilt * 5, 1); }
-        r = back ? 1 : t; bar(g, RED, 40, b, mix(40, mx - 18, r), mix(b, my + 8, r), 3); bar(g, WHITE, 40, b, mix(40, mx - 18, r), mix(b, my + 8, r), 1); if (back) { bar(g, RED, mx - 18, my + 8, mix(mx - 18, 40, back), mix(my + 8, b - 60 * M.sin(back * PI), back), 3); }
-        r = back || t; bar(g, WHITE, mix(back ? mx - 18 : 40, back ? 40 : mx - 18, r) - 2, mix(back ? my + 8 : b, back ? b : my + 8, r), mix(back ? mx - 18 : 40, back ? 40 : mx - 18, r) + 2, mix(back ? my + 8 : b, back ? b : my + 8, r), 4); U.fig(g, V, 40, b + 4, 0.35, INK, 0, false); g.restore();
+      // ---- BODY. His fist, on the stage as it stands; and over his head
+      bare(st, true); U.hand(true); try { yield* U.begin(c); } finally { U.hand(false); }
+      px = 30; py = -17; K.play(V, 'catch', 0.16, 0, 3); K.play(P, 'caught'); V.trail = P.trail = 0; P.white = 0; ox = 76; town = town.filter(function (o) { return o.x * o.x + o.d * o.d > 90000; }); shot(); sfx('clash_g', 0.4, 0.8);
+      yield* go(s ? 0.08 : 0.14); K.play(V, 'press', 0.26, 0, 2); K.play(P, 'dangle'); sfx('whoosh_s', 0.4, 1);
+      yield* go(s ? 0.12 : 0.2, function (u) { var e = K.eOut(u); px = mix(30, 6, e); py = mix(-17, -44, e) - 14 * M.sin(u * PI); pt = PI / 2 * e; });
+      K.play(V, 'press', 1, 2, 3); arms = 1; sfx('land', 0.6, 0.8); U.quake(5); if (!s) { K.play(P, 'flung', 0.6); yield* go(0.24, function (u) { pt = PI / 2 + M.sin(u * 26) * 0.14; px = 6 - 10 * u; z = 1.7 + 0.12 * u; }); }
+      arms = 0; K.cut(V, 'heave', 0.1); K.play(P, 'dangle'); sfx('whoosh_f', 0.4, 1); sfx('dash', 0.5, 1); U.quake(9); yield* go(0.07, function (u) { px = mix(-4, 40, u); py = -46; pt = PI * 0.7; });
+
+      // ---- BODY to COAST, in one pull. You are a red line across a country; the black dot under it is faster
+      var A = 70, end = 10400; K.play(P, 'star'); u0 = 0; x0 = 0;
+      thread = function () { for (var l = [], i = 0; i < 25; i++) l.push(at(px * i / 24, 0, 40 + A / z * M.sin(i / 24 * 2.5) * M.min(1, 0.3 / z))); return l; };
+      yield* go(s ? 0.75 : 1.75, function (u, dt) {
+        var o, i, q; z = 1.8 * M.pow(0.0118 / 1.8, K.eIO(u)); pit = mix(0.05, 0.72, clamp(u * 1.5 - 0.35, 0, 1)); ox = mix(76, 18, u); oy = mix(0.64, 0.6, u); px = (mix(150, 144, u) - ox) / z; if (u < 0.15) px = mix(40, px, u / 0.15); py = -40 - A / z * 0.6 * M.min(1, 0.3 / z); pt += dt * 16;
+        q = clamp((u - 0.18) / 0.7, 0, 1); vx = (px * q * 1.06); vf = false; if (q && V.clip !== 'sprint') K.play(V, 'sprint'); if (u - x0 > 0.08) { x0 = u; sfx('step', 0.6 + u * 0.8, 0.9 - u * 0.5); }
+        for (i = 0; i < town.length; i++) { o = town[i]; if (!o.b && M.abs(o.d) < 40 + o.x * 0.08 && o.x > 0 && o.x < px) breaks(o, u < 0.7 && !(i % 3) ? 0.7 + u * 0.3 : 0); }
       });
-      yield* U.run(s ? 0.2 : 0.42, function (u) { t = K.eOut(u); }); near = 1; K.pose(P, 'star', 0); flash = 1; U.quake(15); sfx('big_bell', 1.1, 1); sfx('land', 0.35, 1); sfx('stone', 0.5, 1); K.hold(s ? 0.1 : 0.2); yield* U.run(0.05); flash = 0; yield* U.run(s ? 0.1 : 0.34, function (u) { tilt = K.eOut(u); });
-      if (!s) { K.play(P, 'flung'); yield* U.run(0.16, function (u) { back = u; }); } near = 0; hurt = 1; back = 0.01; sfx('whoosh_s', 0.5, 1); yield* U.run(s ? 0.16 : 0.34, function (u) { back = M.max(0.01, K.eIn(u)); });
 
-      // ---- 7: a flat country, and he in the middle of it. He makes a little room
-      var fall = 0, chip = 0, hole = 0; z = 1.7; vx = 104; K.play(V, 'fold'); K.play(P, 'undone'); U.wipe();
+      // ---- HIS FIST, as large as the page
+      var fist = 0; sfx('hunt_silence', 1, 0.6); card(function (g) {
+        var m = mix(0.7, 2.2, fist), i, a, y = H * 0.5, q; box(g, RED, 0, 0, 180, H); for (i = 0; i < 26; i++) { q = i * 0.2417; bar(g, i & 1 ? INK : DARK, 90 + M.cos(q) * 260, y + M.sin(q) * 260, 90 + M.cos(q) * (150 - 30 * noise(i)), y + M.sin(q) * (150 - 30 * noise(i + 5)), 5); }
+        function b(c, x, t, w, h) { box(g, c, 90 + x * m, y + t * m, w * m, h * m); }
+        b(WHITE, -46, 20, 92, 60); b(INK, -43, 20, 86, 60); for (i = 0; i < 3; i++) b(i & 1 ? DARK : RED, -43, 56 + i * 8, 86, 7);
+        for (i = 0; i < 4; i++) { q = [6, -2, 0, 9][i]; a = -58 + i * 29; b(WHITE, a + 3, -58 + q, 24, 88); b(WHITE, a, -52 + q, 30, 78); b(INK, a + 5, -55 + q, 20, 36); b(INK, a + 3, -50 + q, 24, 31); b(G2, a + 7, -50 + q, 13, 5); b(G1, a + 3, -15 + q, 24, 38); b(INK, a + 3, 8 + q, 24, 15); }
+        bar(g, WHITE, 90 - 50 * m, y + 34 * m, 90 + 16 * m, y + 22 * m, 25 * m); bar(g, INK, 90 - 50 * m, y + 34 * m, 90 + 16 * m, y + 22 * m, 19 * m); b(G2, 4, 14, 16, 8);
+      });
+      yield* go(s ? 0.14 : 0.3, function (u) { fist = u * u; });
+
+      // ---- COAST. That is what it looks like from here
+      U.wipe(); z = 0.0118; pit = 0.72; vx = px + 500; build(); shot(); K.hold(s ? 0.08 : 0.14); star(144, H * 0.6 - 26, 46); U.quake(17); sfx('final_blow', 0.6, 1); sfx('land', 0.4, 1); sfx('thunder', 0.5, 1); ring = [px, 1]; x0 = px;
+      yield* go(s ? 0.4 : 0.85, function (u) { ring[1] = 14500 * K.eOut(u); px = x0 * (1 - 0.8 * K.eIn(u)); town.forEach(function (o) { if (M.hypot(o.x - x0, o.d) < ring[1]) breaks(o, 0); }); vx = x0 + 500 - (x0 + 500) * K.eIn(M.max(0, u * 1.3 - 0.3)); z = 0.0118 - 0.001 * u; }); ring = 0; thread = null;
+
+      if (!s) {
+        // ---- STREET. Back through your own holes. He is never in the picture until he hits you
+        town = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return { x: 1500 - i * 150, d: i % 3 === 1 ? 0 : -400, q: KIND[i % 6], s: i % 3 === 1 ? 1.15 : 1.5 + noise(i), b: 0, near: 1, hole: i % 3 === 1 }; }).sort(function (a, b) { return a.d - b.d; });
+        var BL = [[0.2, 'knee', 'gutted', 1, 0], [0.47, 'axe', 'bentback', 0.25, -1], [0.75, 'uppercut', 'launch', -1, 0]]; k = 0; z = 0.78; pit = 0.06; oy = 0.68; sunAt = [38, 0.16, 26, INK]; lines = 1; K.play(P, 'flung'); K.play(V, 'sprint'); over = 1; U.wipe(); vx = 9999; shot(); sfx('whoosh_f', 0.5, 1); var eye = 1500, qx = 0;
+        yield* go(1.45, function (u, dt) {
+          var q = BL[k], t, l; px = 1620 - 1500 * u - 60 * M.sin(u * 9); py = -26 - 34 * M.abs(M.sin(u * 7)); eye += (px - 80 - eye) * M.min(1, dt * 9); ox = 90 - eye * z; pf = true; pt = -0.2 - (k & 1) * 0.5;
+          if (q) { t = q[0] - u; if (t < 0.075) { if (qx !== k + 1) { qx = k + 1; K.cut(V, q[1], 0.1); } l = M.max(0, t) / 0.075; vx = px + (q[3] < 0 ? -1 : 1) * 20 + q[3] * 230 * l; vy = q[4] * (18 + 330 * l); vf = q[3] > 0; } if (t <= 0) { k++; K.play(P, q[2], 0.4); U.spill(X(px), oy * H - 40, 16, RED, q[4] ? PI / 2 : PI, 300, 240); U.quake(9 + k * 2); sfx('hit', 0.9 - k * 0.12, 1); sfx(['land', 'clank', 'stone'][k - 1], 0.6, 1); K.hold(0.07); } }
+          l = BL[k - 1]; if (l && u > l[0] + 0.03 && u < l[0] + 0.16) { vx -= (l[3] < 0 ? -1 : 1) * 1500 * dt; vy = M.min(0, vy + 900 * dt); }
+          town.forEach(function (o) { if (o.d === 0 && px < o.x + 30) { if (!o.b) U.spill(X(o.x), oy * H - 60, 14, INK, PI, 320, 300); breaks(o, 0.8); } });
+        });
+        lines = 0; vy = 0;
+
+        // ---- YOUR EYE, and what is in it
+        var sole = 0; card(function (g) {
+          var x, q, m = mix(0.16, 1.4, sole), y = H * 0.48; box(g, INK, 0, 0, 180, H); for (x = -84; x < 84; x += 2) { q = 1 - x * x / 7056; box(g, WHITE, 90 + x, y - 46 * M.sqrt(q), 2, 78 * q + 12 * M.sqrt(q)); box(g, G2, 90 + x, y - 58 * M.sqrt(q) - 8, 2, 4); }
+          disc(g, RED, 90, y - 6, 40, H); disc(g, INK, 90, y - 6, 32, H); function b(c, a, t, w, h) { box(g, c, 90 + a * m, y - 6 + t * m, w * m, h * m); }
+          for (x = 0; x < 12; x++) b(G2, -17 - M.sin(x / 11 * PI) * 9, -66 + x * 7, 34 + M.sin(x / 11 * PI) * 18, 7.6); b(G2, -19, 26, 38, 36); for (x = 0; x < 6; x++) b(INK, -19, -56 + x * 13, 38, 5); for (x = 0; x < 3; x++) b(INK, -14, 32 + x * 10, 28, 4);
+        });
+        sfx('hunt_silence', 1, 0.5); yield* go(0.36, function (u) { sole = u * u; });
+
+        // ---- THE CURVE OF THE EARTH. One red line goes up from it
+        U.wipe(); build(); sky = 1; z = 0.0062; pit = 0.34; ox = 52; oy = 0.74; vx = 0; px = 0; py = 0; over = 0; k = 0;
+        thread = function () { return [at(0, 0, 0), [mix(52, 104, k), mix(oy * H, -20, k), true]]; }; x0 = V; shot(); star(52, H * 0.74 - 6, 60); ring = [0, 1]; U.quake(16); sfx('land', 0.4, 1); sfx('clash_g', 0.35, 1); sfx('whoosh_s', 0.6, 1); K.hold(0.1);
+        yield* go(0.55, function (u) { k = K.eOut(u); ring[1] = 9000 * k; px = 52 * k / z; py = -(oy * H + 20) * k / z / cs; z = 0.0062 - 0.0016 * u; }); thread = null; ring = 0; sky = 0;
+
+        // ---- THE MOON goes by, and you go by the moon
+        var by = 0; K.play(P, 'float'); card(function (g) {
+          var i, x = 40 - by * 26, y = H * 0.86 + by * 40; box(g, INK, 0, 0, 180, H); for (i = 0; i < 60; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, 1, 1);
+          disc(g, WHITE, 146, H * 0.18, 12, H); disc(g, G1, 146, H * 0.18, 11, H); disc(g, PAPER, 143, H * 0.18 - 2, 5, H); disc(g, PAPER, x, y, 150, H); for (i = 0; i < 12; i++) disc(g, i % 3 ? G3 : G2, x - 90 + noise(i + 4) * 190, y - 110 + noise(i + 21) * 190, 4 + noise(i) * 15, H);
+          U.fig(g, P, 62 + by * 48 + 9, H * 0.4 - by * 34 + 74, 0.62, G3, -0.6 - by * 2, true); U.cut(g, P, 62 + by * 48, H * 0.4 - by * 34, 0.62, null, WHITE, -0.6 - by * 2, true);
+        });
+        sfx('hunt_silence', 1, 1); yield* go(0.55, function (u) { by = u; });
+      }
+
+      // ---- HIS HAND. Your ankles, out of the sky
+      var grip = 0, drop = 0; card(function (g) {
+        var i, y = H * 0.56, q, f = drop * drop, l; box(g, WHITE, 0, 0, 180, H); disc(g, RED, 84, H * 0.46, 74, H);
+        function limb(c, a, b, d, e, w) { bar(g, WHITE, a, b, d, e, w + 4); bar(g, c, a, b, d, e, w); }
+        for (i = 0; i < 2; i++) { q = -190 + f * 190; l = 80 + i * 17; if (drop) { limb(G1, l + 2, y - 230 + q, l, y - 20 + q, 15); limb(INK, l, y - 26 + q, l - 3, y + 6 + q, 16); limb(INK, l - 3, y + 6 + q, l - 15, y + 8 + q, 12); } }
+        limb(INK, 96, H + 30, 90, y + 70, 48); for (i = 0; i < 4; i++) box(g, i & 1 ? DARK : RED, 66, y + 88 + i * 9, 52, 8); limb(INK, 90, y + 66, 90, y + 38, 60);
+        for (i = 0; i < 4; i++) { q = 62 + i * 18; l = 1 - grip; limb(INK, q, y + 26, q + (i - 1.5) * 9 * l + grip * 4, y - 22 * l + 4, 14); limb(INK, q + (i - 1.5) * 9 * l + grip * 4, y - 22 * l + 4, q + (i - 1.5) * 16 * l - grip * 3, y - 58 * l + 22 * grip, 12); } limb(INK, 60, y + 50, mix(26, 58, grip), y + mix(10, 26, grip), 15); limb(INK, mix(26, 58, grip), y + mix(10, 26, grip), mix(16, 98, grip), y + mix(-16, 28, grip), 13);
+      });
+      yield* go(s ? 0.04 : 0.12); yield* go(s ? 0.08 : 0.15, function (u) { drop = u + 0.001; }); grip = 1; U.quake(12); sfx('clash_g', 0.5, 1); sfx('land', 0.7, 1); K.hold(0.06); yield* go(s ? 0.05 : 0.14);
+
+      // ---- BODY to PLANET, in one pull. Round and round; and what he mows is a garden, a town, a country
+      U.wipe(); build(); town = town.filter(function (o) { return o.x * o.x + o.d * o.d > 8100; }); K.play(P, 'dangle'); vx = vy = 0; vf = false; ox = 90; th = 2.6; v = 9; rot = 0; sunAt = [44, 0.13, 30, INK]; swing = 60; n = 0; var tours = 0; z = 1.5; pit = 0.06; oy = 0.62; shot();
+      yield* go(s ? 1.15 : 3.5, function (u, dt) {
+        var q = M.floor(th / PI), e = clamp((u - 0.12) / 0.8, 0, 1), m = 0; v = mix(9, 27, u); th += v * dt; if (dt) K.pose(V, 'whirl', ((M.round(th / (PI / 4)) % 8) + 8) % 8);
+        e = e * e * (3 - 2 * e) * 0.6 + e * 0.4; z = 1.5 * M.pow(0.0029 / 1.5, e); pit = mix(0.06, PI / 2, clamp(e * 1.25, 0, 1)); oy = mix(0.62, 0.5, e); swing = mix(58, 46, e) / z * (z > 0.8 ? mix(1.45, 1, clamp((1.5 - z) / 0.7, 0, 1)) : 1);
+        town.forEach(function (o, i) { if (!o.b && M.hypot(o.x, o.d) < swing * 0.94) { breaks(o, m++ || i % 3 ? 0 : 0.6 + noise(i) * 0.5); U.quake(4 + 5 * u); } });
+        if (M.floor(th / PI) !== q) { tours++; sfx(tours & 1 ? 'whoosh_s' : 'whoosh_f', 0.4 + u * 0.5, 0.9); if (!(tours % 4)) sfx('hit', 0.5 + u * 0.3, 0.7); }
+        if (u > 0.72) { rot += dt * 9 * M.pow((u - 0.72) / 0.28, 2); if (!x0.on && u > 0.8) { x0 = { on: 1 }; sfx('thunder', 0.4, 1); } }      // and then the earth goes with it
+      });
+      // and lets go
+      k = 0; thread = function () { return [at(0, 0), [mix(90, 200, k), mix(oy * H, -30, k), true]]; }; swing = 0; px = 0; pt = 0; U.quake(15); sfx('final_blow', 0.5, 1); sfx('whoosh_f', 0.3, 1); u0 = rot; yield* go(s ? 0.12 : 0.26, function (u, dt) { k = K.eOut(u); px = 1e5; rot = u0; });
+      thread = null; rot = 0;
+
+      // ---- THE MOON, as near as you will ever be. The one drawing of the scene
+      var flash = 1, tilt = 0, back = 0; K.pose(P, 'star', 0); card(function (g) {
+        var i, a, q, x = 186 + tilt * 20, y = H * 0.4; box(g, flash ? RED : INK, 0, 0, 180, H); if (!flash) for (i = 0; i < 50; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, 1, 1);
+        disc(g, flash ? INK : PAPER, x, y, 112, H); if (!flash) { for (i = 0; i < 9; i++) disc(g, G3, x - 58 + noise(i + 4) * 90, y - 80 + noise(i + 21) * 160, 3 + noise(i) * 9, H); disc(g, G1, x - 104, y, 22 * tilt, H); for (i = 0; i < 11; i++) { a = (i - 5) * 0.27; q = 88 * tilt; bar(g, INK, x - 108, y, x - 108 + M.cos(a) * q * (0.6 + noise(i)), y + M.sin(a) * q, 3); } for (i = 0; i < 18; i++) { a = noise(i + 3); box(g, i % 3 ? PAPER : G3, x - 114 - a * 96 * tilt, y + (noise(i) - 0.5) * 240 * tilt, 4 + a * 10, 4 + noise(i + 5) * 8); } }
+        U.cut(g, P, x - 114, y + 36, 1.6, flash ? INK : null, flash ? INK : WHITE, PI / 2 - 0.2, true);
+      });
+      U.quake(16); sfx('big_bell', 1.1, 1); sfx('land', 0.35, 1); sfx('stone', 0.5, 1); K.hold(s ? 0.1 : 0.22); yield* go(0.05); flash = 0; yield* go(s ? 0.12 : 0.34, function (u) { tilt = K.eOut(u); });
+
+      // ---- MOON AND EARTH, from behind the moon. It is a long way down
+      card(function (g) {
+        var i, x, y, q; box(g, INK, 0, 0, 180, H); for (i = 0; i < 60; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 29) * 180, noise(i + 90) * H, 1, 1); disc(g, WHITE, 60, H * 0.7, 45, H); disc(g, G1, 60, H * 0.7, 43, H); for (i = 0; i < 6; i++) disc(g, PAPER, 36 + noise(i + 2) * 48, H * 0.7 - 24 + noise(i + 8) * 48, 4 + noise(i + 5) * 9, H);
+        disc(g, PAPER, 152, H * 0.14, 34, H); disc(g, INK, 128, H * 0.14 + 16, 9, H); for (i = 0; i < 5; i++) bar(g, INK, 128, H * 0.14 + 16, 128 + 26 * M.cos(i * 0.5 - 1.4), H * 0.14 + 16 + 26 * M.sin(i * 0.5 - 1.4), 1.5); for (i = 0; i < 9; i++) box(g, PAPER, 104 + noise(i) * 24, H * 0.14 + 20 + noise(i + 3) * 40, 3, 3);
+        q = back; x = mix(124, 68, q); y = mix(H * 0.2, H * 0.6, q); bar(g, RED, 124, H * 0.2, x, y, 4); box(g, WHITE, x - 3.5, y - 3.5, 7, 7); box(g, INK, x - 2, y - 2, 4, 4); if (q >= 1) disc(g, RED, 68, H * 0.6, 8, H);
+      });
+      sfx('whoosh_s', 0.5, 1); yield* go(s ? 0.18 : 0.42, function (u) { back = K.eIn(u); }); U.quake(5); yield* go(0.05);
+
+      // ---- BODY. A flat country, and he in the middle of it. He makes a little room
+      var gy = 0, x, y, fall = 0, chip = 0, hole = 0; z = 1.7; vx = 104; K.play(V, 'fold'); K.play(P, 'undone'); U.wipe();
       U.paint(function (g, h) {
         var i, x, y; H = h; gy = M.round(H * 0.68); g.save(); if (U.dir() < 0) { g.translate(180, 0); g.scale(-1, 1); } box(g, WHITE, 0, 0, 180, H); disc(g, INK, 130, H * 0.22, 30, H); disc(g, WHITE, 116, H * 0.22 + 6, 7, H); bar(g, WHITE, 116, H * 0.22 + 6, 142, H * 0.22 - 10, 1.5); for (i = 0; i < 6; i++) box(g, INK, 104 - i * 5 - noise(i) * 5, H * 0.22 + 4 + noise(i + 3) * 18, 2 + noise(i) * 3, 2);      // it will never be round again
         box(g, INK, 0, gy, 180, 3); box(g, PAPER, 0, gy + 3, 180, H - gy); for (i = 0; i < 14; i++) box(g, i % 4 ? G3 : INK, noise(i + 60) * 200 - 20, gy + 10 + i * i * 0.6, 40, 1 + i / 6); for (i = 0; i < 9; i++) box(g, INK, i * 22 + noise(i) * 9, gy - 1 - noise(i + 4) * 3, 6 + noise(i + 5) * 8, 3);      // that was the town
