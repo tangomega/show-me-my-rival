@@ -22927,7 +22927,7 @@ function applyStatus(st, side, name, n, opts) {
 var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
 if (!(n > 0) || f.hp <= 0) return false;
 if (side === 'r' && st.duel.trial && st.duel.trial.fresh) return false;
-if (side === 'r' && altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;
+if (altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;
 if (side === 'r' && sixOf(st.duel) && sixOf(st.duel).fresh && (name === 'guardBroken' || name === 'sealed')) return false;
 if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {
 if (name === 'guardBroken' && st.strain) st.strain[side] = 1;
@@ -25757,7 +25757,7 @@ var MIDDLE = [2, 3, 5, 6, 7], OPENINGS = [1, 8], FORM = [1, 2, 3, 4];
 var RETURNS = { 2: {}, 5: { hp: 14 }, 6: { hp: 15 }, 7: { hp: 16 } };
 var WHEN = {
 open_mind: 'played', lean_S: 'played', lean_G: 'played', lean_F: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
-toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
+toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'turn_2', jester: 'turn_2', borrower: 'turn_2'
 };
 var LEADS = {
 S: { string: true },
@@ -27428,7 +27428,7 @@ bars.p = a.poise.p / a.max.p; bars.r = a.poise.r / a.max.r;
 if (AU && AU.stake && a.bet) AU.stake(a.bet.stake);
 i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
 if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
-else if (reciting) { law = reciting.grim ? 'YOU FORGOT ' + reciting.grim + '. ITS HITS +' + reciting.grim : R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
+else if (reciting) { law = R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
 else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
 else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'NEXT TURN: NO STANCE, HITS x' + A.tuned(d, 'TOLL_X') : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
 else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
@@ -34592,7 +34592,7 @@ if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
 if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. Its hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until it lands one or you clash.');
 } else if (view.lunge) {
 word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When your guard is broken, it does.');
+yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
 }
 if (id === 'leak' && !tut && Math.abs(view.meek) > 1) word(view.meek > 0 ? 'IT EXPECTS THE SAFE ANSWER' : 'IT EXPECTS YOU TO DARE', 19);
 if (id === 'wake' && view.wary && !tut) yield* once('wary', 'IT IS WARY', 'The dead talk. They know at which trust you last broke faith, and there they expect it again. Earn more, or break sooner.');

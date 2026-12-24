@@ -267,7 +267,7 @@
         if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. Its hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until it lands one or you clash.');
       } else if (view.lunge) {
         word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When your guard is broken, it does.');
+        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
       }
       if (id === 'leak' && !tut && Math.abs(view.meek) > 1) word(view.meek > 0 ? 'IT EXPECTS THE SAFE ANSWER' : 'IT EXPECTS YOU TO DARE', 19);      // what the water has learned
       if (id === 'wake' && view.wary && !tut) yield* once('wary', 'IT IS WARY', 'The dead talk. They know at which trust you last broke faith, and there they expect it again. Earn more, or break sooner.');

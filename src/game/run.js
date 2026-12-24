@@ -87,7 +87,7 @@
   // The moment of a card that waits: a `when` of R.Altar.happened.
   var WHEN = {
     open_mind: 'played', lean_S: 'played', lean_G: 'played', lean_F: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
-    toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
+    toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'turn_2', jester: 'turn_2', borrower: 'turn_2'
   };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
   var LEADS = {
