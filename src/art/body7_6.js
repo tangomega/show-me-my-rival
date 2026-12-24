@@ -82,11 +82,12 @@
   var UPW = [1, 4, 5, 6], CUT = [3, 4, 0, 1, 5, 6, 2], live = null, slackness = 0;
   function tieOf(K, j) { return j === 0 ? K.hand : j === 1 ? K.handF : j === 2 ? K.el : j === 3 ? K.elF : j === 4 ? K.sh : j === 5 ? K.shF : K.head; }
   function strings(C, K) {
-    var D = C.D, j, k, q, x, y, u, sag, X, w, n, i, st = live, a = K.r * RAD; live = null; if (st && st.bare) return; slackness = st ? st.k6[42] : 0.6;
+    var D = C.D, j, k, q, x, y, u, sag, X, w, n, i, st = live, a = K.r * RAD; live = null; if (st && st.tops) st.tops[4] = 0; if (st && (st.loose || st.bare)) return; slackness = st ? st.k6[42] : 0.6;
     for (k = 0; k < 4; k++) {
       j = UPW[k]; q = tieOf(K, j); x = q[0]; y = q[1] + 1; if (j === 6) { x -= M.sin(a) * 11; y += M.cos(a) * 11 - 1; }
       w = M.max(0, M.min(1, K.u[2] - CUT[j])); if (w >= 1) continue; sag = ((st ? st.L[2 + j] : 0) * 0.5 + K.u[3] * 5 + slackness * 2) * (j & 1 ? 1 : -1); n = C.Y0 - 3 - M.round(y * D); if (n < 2) continue;
       for (i = M.floor(w * n); i < n; i++) { u = i / n; X = x * (1 - 0.3 * u) + sag * M.sin(u * M.PI) + (w > 0 ? M.sin(u * 9 + K.t * 9) * 5 * w : 0); C.glow(M.floor(C.X0 + X * D), C.Y0 - M.round(y * D) - i, j === 5 ? P2 : P4, false); }
+      if (st) { i = st.tops || (st.tops = [0, 0, 0, 0, 0]); i[k] = M.floor(X * D) / 2; i[4] = (C.Y0 - 3) / 2; }      // where they leave his picture: the place draws them on, up out of a tall one (place7_6.js)
     }
   }
 
@@ -100,6 +101,7 @@
     var L = s.k6, dt, i, o, k, dx, free = FREE[a.clip], w, t = s.time, n, e, q, h;
     if (free === undefined) free = 0.15;
     if (!L) { L = s.k6 = new Float32Array(48); L[40] = -1; }
+    s.loose = !!a.loose;                                         // somebody else holds him (scene7_wager.js)
     dt = t - L[40]; dx = (a.x - s.px) * (a.flip ? -1 : 1); if (M.abs(dx) > 46) dx = 0;
     if (L[40] < 0 || dt > 0.4) { for (i = 0; i < 8; i++) { L[16 + i * 2] = P[LOOSE[i]]; L[17 + i * 2] = 0; } L[0] = P[2] * 0.6; L[1] = 0; dt = 0; }
     L[40] = t; e = s.rdt || dt; L[42] = s.soon > 0 || !s.alone && a.clip !== 'idle' ? 0 : M.min(1, L[42] + e * 1.6);

@@ -262,7 +262,8 @@
   var UPS = [0, 0, 0];
   function pelY(fy) { return max(2, 9 + (fy - 147) * 0.25); }                                                       // the pelmet hangs from the top of the picture
   function hands(t, dt, cx, o) {
-    var i, k, s, q, x = A.px - cx, y = min(0, A.py), j = A.fresh || dt > 0.5 || dt < 0, v = o.hand ? (o.tilt || 0) - 0.25 * sin(t * 1.1) : 0;
+    var H = A.opts && A.opts.hands, i, k, s, q, x = A.px - cx, y = min(0, A.py), j = A.fresh || dt > 0.5 || dt < 0, v = o.hand ? (o.tilt || 0) - 0.25 * sin(t * 1.1) : 0;
+    if (H) { x = H.x - cx; y = H.y; v = H.tug ? 1 : 0; H.D = A.D; H.last = A.hy[2]; H.storey = STOREY; }                          // a scene holds the hands itself (src/scenes/scene7_wager.js)
     if (abs(v) > 0.28 && abs(A.vx) <= 0.28) A.tug = 0; A.vx = v; A.tug += max(0, dt);
     if (A.c !== (A.n ? A.c1 : A.c0)) { A.c = A.n ? A.c1 : A.c0; A.h = A.c.h; j = true; }                                      // changed while nobody looked
     if (A.fresh || dt > 0.5 || dt < 0 || A.unseen || A.cross > 1.6 && A.busy) { A.D = x > 90 ? -1 : 1; A.cx0 = cx; }
@@ -281,11 +282,17 @@
     for (var k = 0; k < 4; k++) { if (up) string(g, px(i + 1, k, 1), fy + py(i + 1, k, 1), px(i, k, 0), fy + py(i, k, 0), B4); else string(g, px(i, k, 0) + A.D * (fy + A.hy[i]) * 0.22, -4, px(i, k, 0), fy + py(i, k, 0), B4); }
   }
 
+  // Whoever climbs past the last hand comes to the last hand
+  var STOREY = 210;
+  function again(g, fy) {
+    var i, k, y; if (fy - STOREY + A.hy[2] < -50) { ropes(g, 2, false, fy); return; }
+    for (i = 1; i < 9; i++) { y = fy - i * STOREY; if (y + A.hy[2] > 420) continue; for (k = 0; k < 4; k++) string(g, px(2, k, 1), y + py(2, k, 1), px(2, k, 0), y + STOREY + py(2, k, 0), B4); if (y + A.hy[2] < -50) return; handAt(g, 2, y); }
+  }
   function back(g, t, cx, fy, o) {
     var dt = t - A.t, n, x, y, i, s, d, a, q;
     A.t = t; A.unseen = A.f - A.seen > 1; stage(t, cl(o.k || 0), dt); A.seen = A.f; hands(t, dt, cx, o); A.fresh = false; n = A.n;
     g.imageSmoothingEnabled = false; d = A.D;
-    if (n) { if (fy > 184) fillc(g, V1, 0, 0, 180, fy - 184); sp(g, A.sky, -cx * 0.03, fy); ropes(g, 2, false, fy); handAt(g, 2, fy); }
+    if (n) { if (fy > 184) fillc(g, V1, 0, 0, 180, fy - 184); sp(g, A.sky, -cx * 0.03, fy); again(g, fy); handAt(g, 2, fy); }
     if (n < 3) {                                                            // the painted night: whole, then drawn aside
       x = -cx * DP; if (n) { g.save(); y = half(90 + d * (n < 2 ? 40 : 66) - (cx - A.cx0) * 0.42); g.beginPath(); if (d > 0) g.rect(y, 0, 400, fy); else g.rect(y - 400, 0, 400, fy); g.clip(); }
       if (fy > 184) fillc(g, V1, 0, 0, 180, fy - 184); sp(g, A.dn, x, fy);
@@ -318,14 +325,15 @@
     var i, j, x, y, s, n = A.n, W = GAPX * LP, e;
     g.imageSmoothingEnabled = false;
     if (n < 6) {
-      x = 108 - cx * LP; x -= M.ceil((x + W / 2) / W) * W; for (; x < 180 + W; x += W) { sp(g, A.ap, x, fy + LIP); j = M.round((x - 108 + cx * LP) / W); y = fy + LIP; s = A.fm[(floor(t * 7 + j * 1.7) % 3 + 3) % 3]; sp(g, s, x, y - 5); sp(g, A.cup, x, y); }
-    } else { s = A.edge; x = 90 - cx * L6 - END * PLANK * L6; for (i = 0; i < 4; i++, x += s.w / 2) if (x > -s.w && x < 180) { e = min(s.w / 2, 90 - cx * L6 + END * PLANK * L6 - x); if (e > 0) g.drawImage(s.cv, 0, 0, e * 2, 18, half(x), fy + LIP6, e, 9); } }
+      x = 108 - cx * LP; x -= M.ceil((x + W / 2) / W) * W; for (; x < 180 + W; x += W) { sp(g, A.ap, x, fy + LIP); if (o.bottom > fy + LIP + 16) { fillc(g, R0, half(x - W / 2), fy + LIP + 16, W + 0.5, o.bottom); for (e = 0; e < 2; e++) fillc(g, V0, half(x - W / 2 + (e + 0.72) * W / 2), fy + LIP + 16, half(W * 0.14), o.bottom); } j = M.round((x - 108 + cx * LP) / W); y = fy + LIP; s = A.fm[(floor(t * 7 + j * 1.7) % 3 + 3) % 3]; sp(g, s, x, y - 5); sp(g, A.cup, x, y); }
+    } else { if (o.bottom > fy + LIP6 + 9) fillc(g, V1, 0, fy + LIP6 + 4, 180, o.bottom); s = A.edge; x = 90 - cx * L6 - END * PLANK * L6; for (i = 0; i < 4; i++, x += s.w / 2) if (x > -s.w && x < 180) { e = min(s.w / 2, 90 - cx * L6 + END * PLANK * L6 - x); if (e > 0) g.drawImage(s.cv, 0, 0, e * 2, 18, half(x), fy + LIP6, e, 9); } }
     // the strings that hold you, and the hand that holds them
     // Three, and each is tied to something: the crown of your hood, the wrist of your sword hand, the back of your neck. When they do not hold you they hang torn from the fingers
-    if (o.strings && o.hand && knots(cx, fy)) for (j = 0; j < 3; j++) {
+    if (o.strings && o.hand && !(A.opts && A.opts.hands) && knots(cx, fy)) for (j = 0; j < 3; j++) {
       i = A.D * A.pd > 0 ? j : 2 - j; x = KN[j * 2]; y = KN[j * 2 + 1]; string(g, px(0, i, 1), fy + py(0, i, 1), x, y, B4); fillc(g, B4, half(x) - 1, half(y), 2, 2);
     } else if (!A.both) for (j = 0; j < 3; j++) { x = px(0, j, 1); y = fy + py(0, j, 1); i = TORN[j]; fillc(g, B4, x, y, 1, i); fillc(g, B4, x + A.D * M.round(sin(t * 1.7 + j)), y + i, 1, 2); }
     ropes(g, 0, true, fy); handAt(g, 0, fy);
+    s = A.r && !A.r.hidden && A.r.rig7; s = s && s.tops; if (s && s[4]) { y = fy + A.r.y - s[4]; if (y > 0) for (j = 0; j < 4; j++) if (s[j]) fillc(g, B4, half(A.r.x - cx + (A.r.flip ? -1 : 1) * s[j]), 0, 0.5, y + 1); }      // his: they go on
   }
   // The held blow (src/scenes/scene7_knot.js): this one hand has both of you. Where finger k of it is, from the left, in the picture
   function tip(k, fy) { return A && A.h ? { x: px(0, A.D > 0 ? k : 3 - k, 1), y: fy + py(0, A.D > 0 ? k : 3 - k, 1) } : null; }
@@ -335,7 +343,7 @@
   var FOOT = [1, 0.84, 0.66], SUN = [1, 0.76, 0.42];
   R.Art.LOOK7[6] = function (q, t, cx, fy, o, st) {
     var f = o.flash || 0, n, u;
-    if (A) { A.f++; if (st) { A.p = st.p; A.px = st.p.x; A.py = st.p.y; A.rx = st.r.x; A.busy = st.busy; A.both = !!(st.knot && st.knot.on()); if (A.both) { A.px = st.knot.mid(); A.py = -78; } if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
+    if (A) { A.f++; if (st) { A.p = st.p; A.px = st.p.x; A.py = st.p.y; A.r = st.r; A.rx = st.r.x; A.busy = st.busy; A.both = !!(st.knot && st.knot.on()); if (A.both) { A.px = st.knot.mid(); A.py = -78; } if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
     n = A ? A.n : 0; u = n / 6; q.pal = PAL;
     q.amb = [1.1 + f * 0.4, 1.1 + f * 0.4, 1.1 + f * 0.4]; q.body = [0.86, 0.82, 0.86]; q.sky = [0.30 + 0.16 * u, 0.34 + 0.12 * u, 0.50 + 0.1 * u];
     if (n < 6) R.Lens7.light(90, fy + 74, 118, 0.36, FOOT, true); else R.Lens7.light(104, fy + 74, 118, 0.3, SUN, true);
