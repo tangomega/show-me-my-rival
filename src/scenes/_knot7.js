@@ -99,7 +99,7 @@
     // The last string of each plays itself, and everybody can see which one that will be: so this is not a guess any more, but a table
     function ends(g, x, e) {
       var i, m, y = L.bandY + 5, t, w; if (!e) return;
-      for (i = 0; i < 3; i++) { m = MOVES[i]; if (!(m in e)) continue; t = e[m] > 0 ? 'HITS IT' : e[m] < 0 ? 'HITS YOU' : 'HITS BOTH'; w = R.Font.width(m + ' ' + t); R.Font.draw(g, m, x - (w >> 1), y, COL[m]); R.Font.draw(g, t, x - (w >> 1) + R.Font.width(m + ' '), y, col(e[m])); y += 9; }
+      for (i = 0; i < 3; i++) { m = MOVES[i]; if (!(m in e)) continue; t = e[m] > 0 ? 'WIN' : e[m] < 0 ? 'LOSE' : 'TIE'; w = R.Font.width('VS ' + m + ' ' + t); R.Font.draw(g, 'VS ' + m, x - (w >> 1), y, COL[m]); R.Font.draw(g, t, x - (w >> 1) + R.Font.width('VS ' + m + ' '), y, col(e[m])); y += 9; }
     }
     // His strings, as his buttons would be: a short end of each, in its colour, and its letter
     function strings(g, y) {
