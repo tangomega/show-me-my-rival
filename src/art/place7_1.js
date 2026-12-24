@@ -1,13 +1,14 @@
 // SHOW ME MY RIVAL - the seventh fight, place 1: THE ALTAR (ART7.md). The service is for you.
 //
-// A nave that goes back far too long, and it is full: rows of seated backs, every one of them the player's own hood, in perfect
-// order up to the foot of the rose. One aisle seat is empty, and lit. As k goes up some have turned round; in a turned hood
-// there is no face but the same nave, very small, lit, full. Nobody is ever seen turning.
+// A window without a wall stands in the middle of a congregation that has no end: rows of seated backs, every one of them
+// the player's own hood, in perfect order, and behind the window they go on, to the horizon, with their backs to it as well.
+// One aisle seat is empty, and lit. As k goes up they have turned round, those about the seat first; in a turned hood there is
+// no face but the same dark nave with its one small rose. Nobody is ever seen turning.
 //
 // All of it hangs from one vanishing point, VX, VY. A thing at distance z has the size and the parallax s = 1 / z; the floor
 // of the nave lies TALL units under the eye, so that the crowd climbs the picture like a slope. The boards under the fighters
 // keep the eye of the other places, 52 units up.
-//   far    end wall with the rose, two side walls (one picture each, stretched from the vanishing point as the camera moves)
+//   far    the haze over the last rows; the rose at the distance ROSEZ, with rows before it and rows behind it
 //   crowd  one picture a row, put together from two baked figures: the row as it is now, and the next state, made ready
 //          a little at a time while nothing happens, so that the change itself costs nothing
 //   near   backs of the row behind you: soft and dark, under the feet
@@ -16,9 +17,9 @@
   var M = Math, sin = M.sin, cos = M.cos, abs = M.abs, sqrt = M.sqrt, exp = M.exp, PI = M.PI, min = M.min, max = M.max, floor = M.floor;
   var Z = R.Art.paint7, Q = R.Pal.R7, cl = Z.cl, smooth = Z.smooth, mix = Z.mix, rnd = Z.rnd, EYE = 52, NO = -1e6;
   var A = null, NT;
-  var VX = 90, VY = -100, TALL = 141, HIGH = 44;                       // the vanishing point; the eye over the nave's floor; a seated figure
-  var Z0 = 1.61, DZ = 0.4, ROWS = 50, STEP = 34, AISLE = 16, SEATS = 14, WALL = 515, SEATROW = 0;
-  var RR = 43, RS = 1.5, RY = -111, MOONX = 5, MOONY = -9;             // the rose: drawn with radius 43, shown 1 / RS of it
+  var VX = 90, VY = -120, TALL = 173, HIGH = 44;                       // the vanishing point; the eye over the nave's floor; a seated figure
+  var Z0 = 1.61, DZ = 0.4, ROWS = 50, STEP = 34, AISLE = 16, SEATS = 66, SEATROW = 0, ROSEZ = 4.55, ROSEP = 1 / ROSEZ;
+  var RR = 43, RS = 1.5, RY = -112, MOONX = 5, MOONY = -9;             // the rose: drawn with radius 43, shown 1 / RS of it
 
   // ramps, dark to light
   var COLD = [Q.night[0], Q.night[1], Q.night[2], Q.stone[2], Q.steel[1], Q.stone[3], Q.steel[2], Q.stone[4], Q.steel[3], Q.steel[4]];
@@ -100,46 +101,31 @@
   function moonlight(x, y) { var dx = x - MOONX, dy = y - MOONY, d = sqrt(dx * dx + dy * dy); return 0.24 + 0.62 * exp(-d * d / 420) + 0.3 * exp(-d / 26) + (nz(x * 3 + 90, y * 6) - 0.5) * 0.2; }
 
   // ------------------------------------------------------------------------------------------------ the walls
-  function endWall() {                                                 // parallax 0.09: the rose, and under it nothing but light
-    var l = Z.lay(0.09, -172, -84, VX - 48, VX + 48);
+  var NIGHT = [Q.night[0], Q.night[0], Q.night[1], Q.night[2], Q.night[3], Q.night[4]];
+  function sky() {                                                     // nothing over them: no wall, no roof; at the end of the rows a pale haze, and more rows in it
+    var l = Z.lay(0.02, -230, VY + 14);
+    Z.each(l, function (X, Y) {
+      var y = Y / 2 - VY, x = abs(X / 2 - VX) / 110, v = y < 0 ? 0.05 + 0.34 * exp(y / 13) + 0.1 * exp(y / 45) : 0.42 - y * 0.012; v -= x * x * 0.1;
+      if (y >= 0) { if ((Y & 1) === 0) v -= 0.13; else if ((X & 1) === (Y >> 1 & 1)) v += 0.12; }
+      v = v * 7.2 + (y < 0 ? 0 : 0.6); return NIGHT[max(0, min(5, floor(v + 0.5 + (nz(X * 3, Y * 9) - 0.5) * 0.12)))];
+    });
+    return Z.done(l);
+  }
+  function rose() {                                                    // the window, and only the window
+    var l = Z.lay(ROSEP, RY - 35, RY + 35, VX - 35, VX + 35);
     Z.each(l, function (X, Y) {
       var ux = X / 2 - VX + 0.25, uy = Y / 2 - RY + 0.25, x = ux * RS, y = uy * RS, r = sqrt(x * x + y * y), h, v, a;
       if (r < RR) {
         h = roseAt(x, y); if (h !== NO || gc === 9) return moonlight(x, y) > 0.8 && h === NO ? Q.night[3] : Q.night[0];
         v = moonlight(x, y) + gv + (rnd(gi, gc, 3) - 0.5) * 0.2; return tn(GLASS[gc], cl(v), X, Y);
       }
-      r = r / RS - RR / RS;
-      if (r < 3.4) { a = M.atan2(uy, ux) * 26 / PI + 60; return tn(COLD, r < 1 ? 0.42 : r < 1.7 ? 0.1 : abs(a - floor(a) - 0.5) > 0.42 ? 0.14 : 0.3 - r * 0.03, X, Y); }
-      if (r < 4.4) return Q.night[1];
-      v = 0.19 + 0.2 * exp(-r / 7) + (nz(X, Y) - 0.5) * 0.03; if (abs((X / 2 - VX + 60) % 6 - 3) < 0.3) v -= 0.07;
-      return tn(COLD, v, X, Y);
-    });
-    return Z.done(l);
-  }
-  // One side wall, by the ray: the column gives the distance, the row the height. sd -1 left, 1 right. Stretched from VX.
-  function sideWall(sd) {
-    var l = Z.lay(0, -172, -60, sd < 0 ? VX - 150 : VX + 44, sd < 0 ? VX - 44 : VX + 150), B = 0.95;
-    Z.each(l, function (X, Y) {
-      var s = abs(X / 2 - VX + 0.25) / WALL, z = 1 / s, H = (VY - Y / 2) / s, b = z / B, n = floor(b), t = b - n, hz = smooth(2, 11, z), v, d, u, q;
-      // t runs away from us: 0..0.34 the pier, then the opening of the arch
-      u = (t - 0.67) / 0.33; v = 0.13 + 0.26 * hz;
-      if (t < 0.34) {
-        q = t / 0.34; v += 0.1 * (q * 3 - floor(q * 3)) - 0.06 + (q > 0.86 ? 0.13 : 0) + (q < 0.1 ? -0.08 : 0);
-        if (H > 74 && H < 86) v += 0.09;
-      } else {
-        d = H < 80 ? 1 - abs(u) : 1 - sqrt(u * u + (H - 80) * (H - 80) / 8000) * (0.86 + 0.14 * abs(u));
-        if (d > 0) { v = 0.03 + 0.15 * hz; if (abs(u - 0.1) < 0.2 && H > 10 && H < 104) v += 0.13; if (d < 0.08) v += 0.1; }
-        else if (d > -0.16) v += d > -0.08 ? 0.1 : -0.04;
-      }
-      if (H > 186) { if (H < 196) v += 0.12; else if (H < 250) { u = (t * 4) % 1; if (u > 0.2 && u < 0.8 && H > 204 && H < 240 - abs(u - 0.5) * 40) v = 0.05 + 0.1 * hz; } else if (H < 262) v += 0.1;
-        else if (H > 285) { u = abs(t - 0.67) / 0.22; if (u < 1 && H < 470 - u * 60) { q = floor(H / 22) + floor(t * 26) * 3; return (u < 0.07 || H % 22 < 1.6 / s / 12) ? Q.night[1] : tn(q % 5 === 0 ? GLASS[1] : GLASS[0], 0.3 + 0.24 * hz + (rnd(q, n, 5) - 0.5) * 0.14, X, Y); } } }
-      v = max(0.07, v * (1 - 0.35 * smooth(0.25, 0.42, s))); v += (nz(z * 150, H * 0.6) - 0.5) * 0.08;
-      return tn(COLD, v, X, Y);
+      r = r / RS - RR / RS; a = M.atan2(uy, ux); if (r > 3.6) return;
+      return tn(COLD, r > 3 ? 0.06 : r < 1 ? 0.5 - uy * 0.004 : r < 1.6 ? 0.1 : abs(a * 26 / PI + 60 - floor(a * 26 / PI + 60) - 0.5) > 0.42 ? 0.12 : 0.27 - uy * 0.005, X, Y);
     });
     return Z.done(l);
   }
   function aisle() {                                                   // the runner goes on, up the slope of the nave, to the light
-    var l = { p: 0, ox: (VX - 24) * 2, oy: (VY + 3) * 2, w: 96, h: 170, img: R.Pix.make(96, 170) };
+    var l = { p: 0, ox: (VX - 24) * 2, oy: (VY + 3) * 2, w: 96, h: 214, img: R.Pix.make(96, 214) };
     Z.each(l, function (X, Y) {
       var s = (Y / 2 - VY) / TALL, u = (X / 2 - VX + 0.25) / s, a = abs(u), z = 1 / s, v; if (a > AISLE + 3) return;
       v = 0.62 * smooth(2.2, 16, z); if (a > 12.6) return tn(COLD, 0.12 + v * 0.7 + ((z * 9) % 1 < 0.16 ? -0.06 : 0), X, Y);
@@ -155,8 +141,8 @@
   function halfw(h) { var i; if (h >= HW[0]) return 0; for (i = 2; i < HW.length; i += 2) if (h >= HW[i]) return mix(HW[i + 1], HW[i - 1], (h - HW[i]) / (HW[i - 2] - HW[i])); return 16.4; }
   // Tones by distance: warm and dark by us, then blue, then pale
   var FAR = [
-    [Q.night[0], Q.wood[0], Q.wood[1], Q.wood[2], Q.wood[2], Q.steel[2]],
-    [Q.night[0], Q.stone[0], Q.wood[1], Q.stone[2], Q.wood[2], Q.steel[2]],
+    [Q.night[0], Q.stone[0], Q.stone[1], Q.wood[1], Q.night[3], Q.night[4]],
+    [Q.night[0], Q.stone[0], Q.stone[1], Q.wood[1], Q.night[3], Q.night[4]],
     [Q.night[0], Q.stone[1], Q.night[2], Q.stone[2], Q.night[3], Q.steel[2]],
     [Q.night[1], Q.night[2], Q.night[2], Q.night[3], Q.night[4], Q.steel[3]],
     [Q.night[2], Q.night[2], Q.night[3], Q.night[3], Q.night[4], Q.steel[3]],
@@ -168,10 +154,10 @@
     if (a > w) return 0;
     up = halfw(h + px * 1.2) < a;                                        // the light stands behind them: a line of it on every upper edge
     if (up && h > 21 || px < 2 && e < px && h > 33) return r[h > 32 ? 5 : 4];
-    if (turned) {
-      x = u / 6.5; y = (h - 33.2) / 7.9; d = sqrt(x * x + y * y);
-      if (d < 1) return inside(u, h, px, d);
-      if (d < 1.2 + px * 0.05) return r[h > 31 ? 4 : 3];
+    if (turned && h > 24.6) {                                            // the opening: a hood's, pointed above, not a disc
+      y = h - 32.4; x = y > 0 ? 6.3 * sqrt(max(0, 1 - M.pow(y / 8.6, 1.7))) : 6.3 * sqrt(max(0, 1 - y * y / 46)); d = x - a;
+      if (d > 0) return inside(u, h, px, d);
+      if (d > -max(1.1, px * 0.9)) return r[h > 29 ? 5 : 4];
     }
     if (h > 26.4) {                                                      // the hood: round, darker to its sides, and the long point of it hanging down the back
       v = 3.5 - a * a * 0.03 + (h - 36) * 0.07; if (e < px * 1.1) v -= 0.8;
@@ -180,35 +166,27 @@
     } else {                                                             // the cape over the shoulders
       v = 2.7 - a * a * 0.005 - (h > 25.6 ? 1.9 : h > 24.4 && a < 7.6 ? 0.9 : 0) - (e < px ? 0.8 : 0); q = (a - 5 - (24 - h) * 0.12); if (h < 23.4 && (abs(q) < 0.6 || abs(q - 5) < 0.6)) v -= 1;
     }
-    v = M.round(v); return r[v < 0 ? 0 : v > 4 ? 4 : v];
+    v = M.round(v); a = r === FAR[0] || r === FAR[1] ? 3 : 4; return r[v < 0 ? 0 : v > a ? a : v];
   }
-  // what is in a hood: this place. A rose, the slope of the crowd, the aisle with its light
+  // what is in a hood: this place, dark, and its one small window; under it the aisle
   function inside(u, h, px, d) {
-    if (px < 0.5) return big(u, h, d);
-    var a = abs(u), y = M.round((h - 36.6) / px) * px, r = sqrt(u * u + y * y), s = 34.4 - h, n;
-    if (px > 3.4) return r < px * 0.8 ? Q.steel[4] : Q.night[0];
-    if (px > 1.5) { if (r < px * 0.8) return Q.steel[5]; if (r < px * 1.5) return Q.night[3]; return s > 0 && d < 0.85 ? a < px * 0.55 ? Q.cloth[2] : a < s * 1.3 ? Q.night[2] : Q.night[0] : Q.night[0]; }
-    if (r < 0.9) return Q.steel[5]; if (r < 1.9) return a < 0.45 || abs(y) < 0.45 ? Q.steel[2] : Q.night[4]; if (r < 2.5) return Q.night[2];
-    if (d > 0.9 || s < 0 || a > 0.8 + s * 1.5) return Q.night[0];
-    if (a < 0.7) return Q.cloth[2];
-    n = floor(s / px); return n & 1 ? Q.night[0] : floor(a / px + 0.5) & 1 ? s < 2 ? Q.steel[2] : s < 5 ? Q.night[4] : Q.night[3] : Q.night[1];
-  }
-  function big(u, h, d) {                                                // the same, close by
-    var a = abs(u), y = h - 36.4, r = sqrt(u * u + y * y), s = 34.6 - h, q = M.atan2(u, y) / PI * 4;
-    if (r < 2.7) return r < 0.6 ? Q.steel[4] : r > 2.4 ? Q.night[2] : abs(q - M.round(q)) < 0.16 || abs(r - 1.7) < 0.14 ? Q.night[1] : r < 1.6 ? Q.steel[2] : M.round(q) & 1 ? Q.night[4] : Q.cloth[2];
-    if (d > 0.92 || s < 0 || a > 0.9 + s * 1.7) return Q.night[0]; if (a < 0.2 + s * 0.1) return Q.cloth[2];
-    q = M.pow(s / 9, 0.6) * 9; return q % 1 > 0.55 && abs((a / (0.35 + s * 0.13)) % 1 - 0.5) < 0.3 ? s < 3 ? Q.steel[2] : Q.night[4] : Q.night[1];
+    var a = abs(u), y = abs(h - 33.6), r = sqrt(u * u + y * y);
+    if (px > 2.2) return r < px * 0.75 ? px > 4.4 ? Q.night[5] : px > 3.4 ? Q.steel[3] : Q.steel[5] : Q.night[0];
+    if (px > 0.9) return r < px * 0.75 ? Q.steel[5] : a + y < px * 1.4 ? Q.night[5] : Q.night[0];
+    y = M.atan2(u, h - 33.6) / PI * 4;                                   // eight panes about a ninth
+    if (r < 0.5 + px * 0.5) return Q.steel[5]; if (r > 1.9 && r < 3.3) return abs(y - M.round(y)) < 0.3 ? r < 2.9 ? Q.steel[4] : Q.night[5] : Q.night[1]; if (r < 1.9) return Q.night[2];
+    if (d < px * 1.1) return Q.night[1];
+    return Q.night[0];
   }
   var ROW = [], NOW = -1, READY = -1, AT = 0;                             // the state shown, the state made ready and how many rows of it
-  function order(i, j) { return rnd(i, j, 417); }
-  // From which step on does this one look at us? The first is alone, and far; then a handful; at 8 all of them.
-  var SHARE = [0, 0, 0.02, 0.1, 0.3, 0.48, 0.66, 0.85, 2], ONE = [6, -4];
-  function since(i, j) { var q, n; if (i === ONE[0] && j === ONE[1]) return 1; q = order(i, j); for (n = 2; n < 8; n++) if (q < SHARE[n]) return n; return 8; }
+  // From which step on does this one look at us? Those about the empty seat first, and from there it spreads; at 8 all of them.
+  var RING = [0, 2.2, 3.4, 5.2, 7.6, 11, 16, 24];
+  function since(i, j) { var a = j + 1, b = i - SEATROW, d = sqrt(a * a * 1.1 + b * b * 0.8) + (rnd(i, j, 417) - 0.5) * 0.9, n; for (n = 1; n < 8; n++) if (d < RING[n]) return n; return 8; }
   function row(i) {
     var z = Z0 + DZ * i, s = 1 / z, px = 0.5 / s, r = FAR[level(z)], sw = M.ceil(33 * s * 2) | 1, top = M.floor((VY + (TALL - HIGH - 1) * s) * 2), bot = M.ceil((VY + (TALL - 0) * s) * 2), h = bot - top, sp, k, x, y, q, c, g, half, o, n;
     sp = R.Pix.make(sw * 2, h);
     for (k = 0; k < 2; k++) for (y = 0; y < h; y++) for (x = 0; x < sw; x++) { c = figure((x - (sw >> 1)) * px, TALL - ((y + top + 0.5) / 2 - VY) / s, px, r, k); if (c) sp.d[y * sw * 2 + k * sw + x] = c; }
-    half = min(WALL - 8, (90 + 150 * s) / s + 20); q = { s: s, w: M.ceil(half * s) * 4, h: h, top: top, sw: sw, sp: R.Pix.toCanvas(sp), cv: [], g: [], at: [], n: [] };
+    half = (92 + 150 * s) / s + 20; q = { s: s, w: M.ceil(half * s) * 4, h: h, top: top, sw: sw, sp: R.Pix.toCanvas(sp), cv: [], g: [], at: [], n: [] };
     // the pew they lean on
     c = R.Pix.make(q.w, h); o = q.w >> 1;
     for (y = 0; y < h; y++) for (x = 0; x < q.w; x++) {
@@ -230,7 +208,7 @@
     for (k = 0; k < q.at.length; k++) g.drawImage(q.sp, q.n[k] <= step ? q.sw : 0, 0, q.sw, q.h, q.at[k], 0, q.sw, q.h);
     g.drawImage(q.pew, 0, 0);
   }
-  var FLIP = 0;
+  var FLIP = 0, GATE = M.ceil((ROSEZ - Z0) / DZ);
   function show(step) {                                                   // from now on it has always been so
     var i; if (READY !== step) { AT = 0; READY = step; } for (i = AT; i < ROWS; i++) seat(ROW[i], 1 - FLIP, step);
     FLIP = 1 - FLIP; NOW = step; READY = -1; AT = 0;
@@ -297,7 +275,7 @@
     });
   }
   function nearOne(turned) {                                              // the same figure, 2.2 times, out of focus
-    var s = 2.2, w = 192, h = 132, im = R.Pix.make(w, h), r = [Q.night[0], Q.night[0], Q.wood[0], Q.wood[1], Q.wood[1], Q.steel[2]], x, y, c, o, g;
+    var s = 2.2, w = 192, h = 132, im = R.Pix.make(w, h), r = [Q.night[0], Q.night[0], Q.stone[0], Q.stone[1], Q.stone[1], Q.night[4]], x, y, c, o, g;
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) { c = figure((x - 95.5) / 2 / s, HIGH + 1 - y / 2 / s, 0.45, r, turned); if (c) im.d[y * w + x] = c; }
     o = canvas(w / 2, h / 2); g = o.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(R.Pix.toCanvas(im), 0, 0, w / 2, h / 2); return o;
   }
@@ -305,7 +283,7 @@
   // ================================================================================================ build and draw
   function* build() {                                                     // yields between layers: see warm() in paint7.js
     var i; NT = noise(); A = {}; ROW = []; NOW = READY = -1; AT = FLIP = 0; yield;
-    A.end = endWall(); yield; A.left = sideWall(-1); yield; A.right = sideWall(1); yield; A.aisle = aisle(); yield;
+    A.sky = sky(); yield; A.rose = rose(); yield; A.aisle = aisle(); yield;
     A.floor = floorL(null); yield; A.floor = floorL(A.floor); yield; A.run = runner(); yield;
     // the crowd: its figures, then its first state
     for (i = 0; i < ROWS; i++) { ROW.push(row(i)); if (i < 12 || i % 6 === 0) yield; }
@@ -328,12 +306,11 @@
   function back(g, t, cx, fy, o) {
     var i, q, x, y, f, l, w, c, s;
     step(o, t, cx);
-    Z.put(g, A.end, cx, fy);
-    g.imageSmoothingEnabled = true; l = A.left; w = 106 * (WALL + cx) / WALL; f = 44 * (WALL + cx) / WALL; g.drawImage(l.cv, VX - f - w, fy + l.oy / 2, w, l.h / 2); l = A.right; w = 106 * (WALL - cx) / WALL; f = 44 * (WALL - cx) / WALL; g.drawImage(l.cv, VX + f, fy + l.oy / 2, w, l.h / 2);
-    g.globalAlpha = 0.6; g.drawImage(A.mist, 0, fy - 118, 180, 40); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+    Z.put(g, A.sky, cx, fy);
     ground(g, A.aisle, cx, fy, -VY - TALL, TALL);
     for (i = ROWS - 1; i >= 0; i--) {
       q = ROW[i]; g.drawImage(q.cv[FLIP], Z.half(VX - cx * q.s) - q.w / 4, fy + q.top / 2, q.w / 2, q.h / 2);
+      if (i === GATE) { g.globalAlpha = 0.5; g.imageSmoothingEnabled = true; g.drawImage(A.mist, 0, fy + VY - 14, 180, 44); g.imageSmoothingEnabled = false; g.globalAlpha = 1; Z.put(g, A.rose, cx, fy); }
       if (i % 3 === 2 && i < 27) for (w = -1; w < 2; w += 2) candle(g, t, VX + (w * (AISLE + 1.7) - cx) * q.s, fy + VY + (TALL - 20) * q.s, q.s, i * 2 + w);
       if (i === SEATROW + 1) light(g, t, cx, fy);
     }
@@ -341,7 +318,7 @@
     g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.34; g.drawImage(A.cold, VX - (33 + cx) * 0.66 - 17, fy - 23, 34, 17); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over';
     // dust, held up by the light
     for (i = 0; i < 40; i++) {
-      f = (i * 0.618 + t * (0.006 + (i % 5) * 0.002)) % 1; x = VX - cx * mix(0.1, 0.52, f) - 14 * f + (((i * 0.377) % 1) * 2 - 1) * mix(14, 8, f) + sin(t * 0.4 + i) * 1.5; y = fy - 104 + f * 74;
+      f = (i * 0.618 + t * (0.006 + (i % 5) * 0.002)) % 1; x = VX - cx * mix(ROSEP, 0.56, f) - 14 * f + (((i * 0.377) % 1) * 2 - 1) * mix(14, 8, f) + sin(t * 0.4 + i) * 1.5; y = fy - 98 + f * 74;
       c = sin(t * 0.6 + i * 2.4); if (c < -0.3) continue; g.fillStyle = R.Pal.hex[c > 0.9 ? Q.steel[3] : Q.night[5]]; g.fillRect(Z.half(x), Z.half(y), 0.5, 0.5);
     }
   }
@@ -352,7 +329,7 @@
     g.drawImage(A.fl, (a * 6 + b) * FW, FH, FW, FH, x - 4 * w, y - h - 12 * w + 0.5, 8 * w, 12 * w);
   }
   function light(g, t, cx, fy) {                                          // the shaft: it leaves the rose far back and lands on the empty seat, before the row it stands in
-    var q = ROW[SEATROW], x0 = VX - cx * 0.09, x1 = VX + (-(AISLE + STEP / 2) - cx) * q.s, y0 = -112, y1 = -9, f = (x1 - x0) / (y1 - y0);
+    var q = ROW[SEATROW], x0 = VX - cx * ROSEP, x1 = VX + (-(AISLE + STEP / 2) - cx) * q.s, y0 = -112, y1 = -9, f = (x1 - x0) / (y1 - y0);
     g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.95 + 0.05 * sin(t * 0.47);
     g.transform(1, 0, f, 1, x0 - f * y0, fy); g.drawImage(A.beam, -50, y0, 100, y1 - y0); g.restore();
   }
@@ -369,8 +346,8 @@
   function lamp(x, y, r, i, c, rim) { R.Lens7.light(x, y, r, i, c, rim); }
   R.Art.LOOK7[1] = function (q, t, cx, fy, o) {
     looks++;
-    var f = o.flash || 0, a = VX - cx * 0.09, s = VX - (33 + cx) * 0.62;
-    q.amb = [0.74 + f * 0.4, 0.76 + f * 0.4, 0.9 + f * 0.4]; q.body = [0.6, 0.58, 0.68]; q.sky = [0.26, 0.38, 0.55];
+    var f = o.flash || 0, a = VX - cx * ROSEP, s = VX - (33 + cx) * 0.62;
+    q.amb = [0.74 + f * 0.4, 0.76 + f * 0.4, 0.9 + f * 0.4]; q.body = [0.6, 0.58, 0.68]; q.sky = [0.42, 0.56, 0.78];
     TMP.x = a + 4; TMP.y = fy + RY - 6; TMP.s = 0.6; TMP.len = 0.7; q.ray = TMP;
     lamp(a, fy + RY, 66, 0.7, MOON, true); lamp(s, fy - 26, 30, 0.8, MOON, true);
     lamp(VX - cx * 0.45, fy - 46, 40, 0.45 * flick(t, 2), GOLD); lamp(VX - cx, fy + 12, 80, 0.4, MOON);

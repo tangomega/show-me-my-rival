@@ -40,6 +40,21 @@
   var TUNIC = [SN[0], WO[1], BO[0], SN[3], BO[1]];
   function linenCol(U, V, T, inner) { return pick(LINEN, (inner ? 1.2 : 2.6) + T * 1.4); }
 
+  // A cloak at full speed is not a line: it is a broad piece of wool with a wave running out of it. The way it streams, in degrees: along the floor, down a wall, straight up in a fall
+  var FLY = { sprint: 172, wallrun: 262, wallclash: 262, ride: 94 }, flyN = -1, flyA = 172;                 // flyN: how much of it, eased in and out by live; -1 = a still
+  function fly(K) {
+    var q = K.cloak, C_ = q.C, N = q.N, m = flyN < 0 ? FLY[K.clip] ? 1 : 0 : flyN, i, j, o, v, a, c, s, x = 0, y = 0, w, u, l, st;
+    if (flyN < 0) flyA = FLY[K.clip]; flyN = -1; if (m < 0.02) return;
+    for (j = 0; j < C_; j++) { x += q.x[C_ + j] / C_; y += q.y[C_ + j] / C_; }
+    for (i = 2; i < N; i++) {
+      v = (i - 1) / (N - 2); st = 29 / (N - 2); a = flyA + M.sin(K.t * 17 - v * 4.6) * (8 + 26 * v); c = M.cos(a * RAD); s = M.sin(a * RAD); x += c * st; y += s * st; w = 6 + 3.4 * v; w *= 0.8 + 0.3 * M.sin(K.t * 17 - v * 4.6 + 1.4); l = m * M.min(1, v * 2.2);
+      for (j = 0; j < C_; j++) {
+        o = i * C_ + j; u = 1 - j / (C_ - 1) * 2; a = u * w;
+        q.x[o] += (x - s * a - q.x[o]) * l; q.y[o] += (y + c * a - q.y[o]) * l; q.z[o] += (-u * 4 + M.cos(u * 5 + v * 3) * 2 - 4 - q.z[o]) * l;
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- the hood: a real one, a ring of cloth round the face that closes behind the skull in a point
   var HC = 17, HN = 7, HD = C.grid(HC, HN, { sub: 2, col: function (U, V, T, inner) {
     var t, w = worn(U, 23), c = M.abs(U - 0.5) * 2;                       // c: 0 along the crown, 1 at the throat
@@ -265,9 +280,9 @@
       land: [{ o: [9, 1], of: 1, r: -8 }, { o: [6, 1], of: 1, r: -14 }, { u: [1] }],
       spin: [null, null, { u: [1] }, { u: [1] }]
     },
-    live: function (P, s, a) { if (s.echo >= 0) habit(P, s.echo, 1); },
+    live: function (P, s, a) { var w = FLY[a.clip]; s.fly7 = (s.fly7 || 0) + ((w ? 1 : 0) - (s.fly7 || 0)) * 0.34; if (w) s.flyA = s.fly7 < 0.4 || !s.flyA ? w : s.flyA + C.near(s.flyA, w) * 0.3; flyN = s.fly7; flyA = s.flyA || 172; if (s.echo >= 0) habit(P, s.echo, 1); },
     draw: function (C, K) {
-      var B = this, near = K.swN && !K.sb, bk = K.u[2] > 0.5, fr = K.off || K.u[0] > 0.5; twoHands(K, B); hood(K); DOWN = K.clip === 'death' && K.U[1] < 0.45;          // dead, he is one heap of brown cloth
+      var B = this, near = K.swN && !K.sb, bk = K.u[2] > 0.5, fr = K.off || K.u[0] > 0.5; twoHands(K, B); hood(K); fly(K); DOWN = K.clip === 'death' && K.U[1] < 0.45;          // dead, he is one heap of brown cloth
       C.next(); C.sheet(K.cloak, -1); C.next(); C.sheet(K.cape, -1);
       if (!near) { limb(K, B, false, 0); sword(K, B); }
       if (!fr) limb(K, B, true, 0);

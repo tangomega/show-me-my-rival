@@ -54,9 +54,10 @@
   function bw2(v) { return v < 0.2 ? 2.4 + 3.4 * v / 0.2 : 5.8 - 1.6 * (v - 0.2); }
   // the simulated line says where a banner goes; the storm runs down it as a wave, its fold turned to and from the light.
   // K.u[1]: the lie of a feint: the banners close round him, and for a moment there is only cloth
+  var UP = 0, FALL = false;                                      // how high he is; if he is falling
   function storm(K, q, amp, ph, span, lift) {
     var N = q.N, i, v, a, b, dx, dy, l, w, x, y, z, wx, hx, th, r, s = K.u[1], y0, X = q.x, Y = q.y, Z = q.z, px0 = 0, py0 = 0, up = M.max(0.12, M.min(1, (K.neck[1] - 8) / 22));
-    amp *= up; lift *= up;
+    amp *= up; lift *= up; if (FALL) { amp *= 0.8; lift = 0; }
     for (i = 0; i < N; i++) {
       v = i / (N - 1); a = i ? i - 1 : 0; b = i < N - 1 ? i + 1 : i;
       x = (X[i * 2] + X[i * 2 + 1]) / 2; y = (Y[i * 2] + Y[i * 2 + 1]) / 2; hx = (X[i * 2 + 1] - X[i * 2]) / 2; wx = (Y[i * 2 + 1] - Y[i * 2]) / 2; l = M.sqrt(hx * hx + wx * wx) || 1;
@@ -68,7 +69,7 @@
         px0 = K.neck[0] + (K.hip[0] - K.neck[0]) * v + M.cos(th) * r; py0 = y0 + M.sin(th) * 2.2;
         x += (px0 - x) * s; y += (py0 - y) * s; z += (M.sin(th) * r - z) * s; hx *= 1 - s; wx += (l * 1.9 - wx) * s;
       }
-      if (y < 1.6) { y = 1.2 + 0.4 * M.sin(i * 2.1); wx *= 0.35; }                     // it lies on the slates, it does not go through them
+      if (y < 1.6 - UP) { y = 1.2 - UP + 0.4 * M.sin(i * 2.1); wx *= 0.35; }           // it lies on the slates, it does not go through them
       X[i * 2] = x - hx; X[i * 2 + 1] = x + hx; Y[i * 2] = y - wx; Y[i * 2 + 1] = y + wx; Z[i * 2] = z - 0.6 * hx; Z[i * 2 + 1] = z + 0.6 * hx;
     }
   }
@@ -79,6 +80,20 @@
     for (i = 2; i < q.N; i++) for (j = 0; j < C_; j++) {
       o = i * C_ + j; v = i / (q.N - 1); w = v * v; x = (q.x[o] - K.hip[0]) * s * w;
       q.x[o] += x - w * 3.4 + M.sin(K.own * 7.5 - v * 5 + j * 1.3) * w * 1.7; d = q.x[o] - K.hip[0]; if (d < -13) q.x[o] = K.hip[0] - 13 - 5 * (1 - 1 / (1 - (d + 13) * 0.1)); else if (d > 12) q.x[o] = K.hip[0] + 12 + 4 * (1 - 1 / (1 + (d - 12) * 0.1)); if (q.y[o] < 0.6) q.y[o] = 0.6 + (j % 3) * 0.4;
+    }
+  }
+
+  // The rags as a whip: he has no feet, so this is what he runs and kicks with. u: [turn over its length, -, the way it leaves the hip in degrees (-90 down, 0 ahead, 180 back), how much]
+  var LEN7 = 33;
+  function whip(K) {
+    var q = K.robe, C_ = q.C, N = q.N, m = M.min(1, K.u[3]), i, j, o, v, a, c, s, x = K.hip[0], y = K.hip[1], w, th, l, st = LEN7 / (N - 1), run = K.clip === 'sprint' || K.clip === 'wallrun' || K.clip === 'wallclash';
+    if (m < 0.02) return;
+    for (i = 1; i < N; i++) {
+      v = i / (N - 1); a = (K.u[2] + K.u[0] * v + M.sin(K.own * (run ? 15 : 3.4) - v * 4.4) * v * (run ? 24 : 9)) * RAD; c = M.cos(a); s = M.sin(a); x += c * st; y += s * st; w = 4.4 * (1 - v) + 2.2; l = m * M.min(1, v * 3);
+      for (j = 0; j < C_; j++) {
+        o = i * C_ + j; th = (4 + 352 * j / (C_ - 1)) * RAD; a = M.cos(th) * w + M.sin(j * 2.6) * v * 1.3;
+        q.x[o] += (x - s * a - q.x[o]) * l; q.y[o] += (y + c * a - q.y[o]) * l; q.z[o] += (M.sin(th) * w - q.z[o]) * l;
+      }
     }
   }
 
@@ -162,6 +177,16 @@
   }
   var NOGL = { gl: 0 }, PL = { w: [13, 22.6] };
 
+  // he swims. The hips draw a wave and the rags hand it on; the sword and the far hand lie along him. 0 over the slates, 1 up a wall, 2 the rags only
+  function swim(up) {
+    var r = [], i, p, w, q = up === 2 ? 8 : 6;
+    for (i = 0; i < q; i++) {
+      w = i * M.PI / 3; p = { h: [-1, 13 + 1.5 * M.sin(w)], n: [11, 18.4 + 1.1 * M.sin(w - 1.2)], b: 1.2 * M.sin(w + 0.5) - 0.4, f: [-12, 8], g: [-13, 10], a: [-6, 11.4 + M.sin(w - 1)], s: 184 + 4 * M.sin(w - 2), o: [-3, 15 + M.sin(w)], oe: 1, y: 16 * M.sin(w + 1), t: -16 * M.sin(w + 1), r: -14, u: [0, 0, 192 + 12 * M.sin(w - 2), 1] };
+      if (up === 1) { p = G.turned(p, 90, [1.45, 1.66], 0, 14, 5); p.u = [0, 0, 282 + 12 * M.sin(w - 2), 1]; p.w = p.a; } r.push(up === 2 ? { u: [0, 0, 276 + 10 * M.sin(w - 2), 1] } : p);
+    }
+    return r;
+  }
+  function TAIL(n, u) { var r = [], i; for (i = 0; i < n; i++) r.push({ u: [u[0] + (i % 3 - 1) * 4, u[1], u[2] + (i % 2) * 2, u[3]] }); return r; }
   G.body('k2', {
     from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.2, hipw: 2, drop: 3.2, arm: [11.2, 12], leg: [14.2, 14.2], ankle: 2, blade: 37.4, head: [8, 1.3],
     armw: [2.4, 1.6, 1.25], bladew: [3, 1.4], smearCol: [BO[5], ST[5], ST[4], ST[3]], quillon: 4.4, hub: [-1, 1],
@@ -179,17 +204,27 @@
         { h: [-0.4, 16.4], n: [0.2, 28], b: 0.4, f: [1, 0], g: [-1.6, 0], a: [11.4, 23.4], s: -66, e: -1, o: [-9.6, 21], oe: -1, fg: 1, r: -3 },
         { h: [-0.6, 16.8], n: [0.1, 28.4], b: 0.5, f: [1, 0], g: [-1.6, 0], a: [11.5, 24], s: -64, o: [-10, 21.8], fg: 1, r: -1 },
         { h: [-0.7, 17], n: [0, 28.6], b: 0.6, f: [1, 0], g: [-1.6, 0], a: [11.6, 24.2], s: -63, o: [-10.2, 22.2], fg: 1, r: 0 },
-        { h: [-0.5, 16.7], n: [0.2, 28.2], b: 0.5, f: [1, 0], g: [-1.6, 0], a: [11.5, 23.8], s: -65, o: [-9.8, 21.4], fg: 1, r: -2 }]
+        { h: [-0.5, 16.7], n: [0.2, 28.2], b: 0.5, f: [1, 0], g: [-1.6, 0], a: [11.5, 23.8], s: -65, o: [-9.8, 21.4], fg: 1, r: -2 }],
+      sprint: swim(0), wallrun: swim(1),
+      kick: [                                              // once round, and the rags come after: a whip with a man for a handle
+        { h: [-1, 14.6], n: [2, 25.6], b: -0.8, f: [4, 0], g: [-4, 0], a: [-8, 19], s: 206, o: [10, 20], of: 1, fg: 1, y: -30, r: -8, u: [-20, 0, -110, 1] },
+        { h: [0, 15], n: [3, 26], b: -1.6, f: [4, 0], g: [-4, 0], a: [7, 20], s: 160, sb: 1, o: [-9, 22], y: 150, r: -10, u: [-50, 0, -130, 1] },
+        { h: [6, 15.4], n: [-6, 20], b: 1.6, f: [18, 14], g: [14, 12], a: [-22, 15], s: 190, o: [-12, 31], oe: 1, fg: 1, y: 330, t: 20, r: 24, u: [16, 0, -10, 1] },
+        { h: [3, 15.4], n: [-3, 25.4], b: 0.4, f: [12, 12], g: [8, 8], a: [-15, 18], s: 200, o: [-9, 28], fg: 1, y: 346, t: 10, r: 10, u: [60, 0, 0, 1] },
+        { h: [0, 15.8], n: [1, 27.4], b: 0.2, f: [4, 0], g: [-4, 0], a: [-6, 19], s: 204, o: [8, 22], fg: 1, y: 360, r: 0, u: [-20, 0, -70, 1] }]
     },
     tweak: {
       tell_S: [NOGL, { gl: 0, h: [-1.6, 16.4], n: [-1, 28] }, { gl: 0, h: [-2.4, 17], n: [-4.4, 28.4], b: 1.8, a: [-9, 40], s: 170, o: [13, 32] }, { gl: 0, h: [-2.2, 17.4], n: [-3.8, 28.9], b: 1.7, a: [-8.2, 40.6], s: 163, o: [13.4, 31.4] }, { gl: 0, h: [-2.3, 17.2], n: [-4, 28.6], b: 1.8, a: [-8.4, 40.4], s: 165, o: [13.4, 31] }],
       tell_G: [NOGL, { gl: 0, h: [0, 10.6], n: [1.4, 21] }, { gl: 0, h: [-0.4, 8.8], n: [1.2, 19] }, { gl: 0, h: [-0.4, 9.2], n: [1.1, 19.6] }, { gl: 0, h: [-0.4, 9], n: [1.1, 19.3] }], tell_F: [NOGL, { gl: 0, h: [-2, 12.4], n: [-4.6, 22] }, { gl: 0, h: [-3.4, 10.2], n: [-7.6, 19], r: -9 }, { gl: 0, h: [-3, 10.6], n: [-6.8, 19.6], r: -8 }, { gl: 0, h: [-3.1, 10.4], n: [-7, 19.3], r: -8 }],
+      bentback: [{ u: [-10, 0, -80, 1] }].concat(TAIL(4, [-52, 0, -48, 1])).map(function (p, i) { if (i) { p.a = [-17 - 0.1 * i, 16]; p.w = p.a; p.s = 268 + i % 3; } return p; }), airlock: [{ u: [60, 0, 80, 1] }].concat(TAIL(4, [105, 0, 88, 1])), undone: TAIL(4, [70, 0, 8, 1]),
+      bladeat: TAIL(5, [-30, 0, -112, 1]), wallclash: swim(2),
       taunt: [PL, PL, PL, PL, PL, PL, PL, PL, PL, PL, { w: [11, 22.6] }, { w: [9, 22.6] }],
       feint: [null, { u: [0, 0.5] }, { u: [0, 1] }, { u: [0, 1] }, { u: [0, 0] }, null]
     },
+    live: function (P, s, a) { UP = M.max(0, -a.y); FALL = !!a.def.rise; },
     draw: function (C, K) {
       var B = this, far = K.cos < 0;
-      rags(K); storm(K, K.banB, 3.6, 2.4, 9, 17); storm(K, K.banA, 4.2, 0, 8, -2);
+      rags(K); whip(K); storm(K, K.banB, 3.6, 2.4, 9, 17); storm(K, K.banA, 4.2, 0, 8, -2);
       C.next(); C.sheet(K.banB, K.u[1] > 0.3 ? -1 : 0); if (!far) { C.next(); C.sheet(K.banA, K.u[1] > 0.3 ? -1 : 0); }
       C.next(); if (!far) crown(K, false);
       C.next(); C.sheet(K.mantle, -1, -4.5);

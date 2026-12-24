@@ -464,32 +464,15 @@
     s.dir = dir; s.px = a.x; s.py = a.y;
     if (dt > 0) { for (i = HN * 5 - 1; i >= 5; i--) s.hist[i] = s.hist[i - 5]; if (s.hn < HN) s.hn++; }
     s.hist[0] = K.grip[0]; s.hist[1] = K.grip[1]; s.hist[2] = K.s; s.hist[3] = K.L; s.hist[4] = a.def.contact >= 0 && !a.def.quiet && !(a.def.snap && s.fi < a.def.contact - 1) && s.bt >= s.bd * 0.5 ? 1 : 0; if (!s.hn) s.hn = 1;
-    if (dt > 0 && R.Art.hit7) R.Art.hit7.note(s, K); paint(B, K, s); keep(s); s.n++; s.mode = ''; return true;
+    paint(B, K, s); keep(s); s.n++; s.mode = ''; return true;
   }
   function paint(B, K, s) {
     var i, n; clear(); for (i = 0, n = s.cloth.length; i < n; i++) K[s.cloth[i].q.id] = s.cloth[i].g;
-    B.draw(C, K); finish(); if (B.smear !== false && s.hn > 1) smear(s, B); if (s.lim && s.hn > 3 && R.Art.hit7) R.Art.hit7.limb(s, B, glow, X0, Y0, D, near); if (B.after) B.after(C, K);
+    B.draw(C, K); finish(); if (B.after) B.after(C, K);
     if (K.gl > 0.05) glint(K);
   }
   function keep(s) { var y, x, o, k = 0, t = s.ix; s.x0 = bx0; s.y0 = by0; s.x1 = bx1; s.y1 = by1; for (y = by0; y <= by1; y++) for (x = bx0, o = y * W + x; x <= bx1; x++) t[k++] = ix[o++]; }
-  // the path the steel has just taken: one crescent, thick at the blade and gone at its tail, only on a blow and only where nothing is
-  var SMEAR = [P7.bone[5], P7.steel[5], P7.steel[4], P7.steel[3]];
-  function smear(s, B) {
-    var h = s.hist, k, i, n, u, a, da, x, y, l, o, c, r, q, w, age, col = B.smearCol || SMEAR, tip, run = 0, m = 105;
-    for (k = 0, u = 0; k < s.hn - 1; k++) {                                // how much of an arc there is: a short one is thin and tapers to nothing too, or it is not drawn
-      o = k * 5; da = M.abs(near(h[o + 2], h[o + 7])); if (da * RAD * h[o + 3] + M.abs(h[o] - h[o + 5]) + M.abs(h[o + 1] - h[o + 6]) < 4 || h[o + 4] < 1) break; u += da + 12;
-    }
-    if (u < 34) return; m = M.min(m, u);
-    for (k = 0; k < s.hn - 1; k++) {
-      o = k * 5; da = near(h[o + 2], h[o + 7]); l = h[o + 3]; tip = M.abs(da) * RAD * l + M.abs(h[o] - h[o + 5]) + M.abs(h[o + 1] - h[o + 6]); if (tip < 4 || h[o + 4] < 1) break;
-      n = M.min(420, M.ceil(tip * D * 1.3));
-      for (i = 0; i < n; i++) {
-        u = i / n; a = (h[o + 2] + da * u) * RAD; c = M.cos(a); r = M.sin(a); x = h[o] + (h[o + 5] - h[o]) * u; y = h[o + 1] + (h[o + 6] - h[o + 1]) * u; run += M.abs(da) / n + 0.3; age = run / m;
-        if (age > 1) return; w = (B.smearW || 5) * M.min(1, m / 80) * (1 - age) * (0.4 + 0.6 * M.min(1, run / 14));
-        for (q = 0; q <= w; q += 0.5) if (!s.snap || y + r * (l - q) >= 0) glow(X0 + (x + c * (l - q)) * D, Y0 - (y + r * (l - q)) * D, col[M.min(3, (q / (w + 0.5) * 3 + age * 1.6) | 0)], false);
-      }
-    }
-  }
+  // what the steel leaves in the air is drawn by hit7.js (crescent), from s.hist: the body itself stays a clean shape
   function glint(K) { var c = K.glc || P7.bone[5], n = M.round(1 + K.gl * 4), i, X = X0 + K.tip[0] * D, Y = Y0 - K.tip[1] * D; for (i = -n; i <= n; i++) { glow(X + i, Y, M.abs(i) < n * 0.5 ? P7.bone[5] : c, true); glow(X, Y + i, M.abs(i) < n * 0.5 ? P7.bone[5] : c, true); } }
 
   function canvas(s) { if (!s.cv) { s.cv = document.createElement('canvas'); s.cv.width = W; s.cv.height = H; s.g = s.cv.getContext('2d'); } if (!IMG) { IMG = s.g.createImageData(W, H); U32 = new Uint32Array(IMG.data.buffer); LUT = new Uint32Array(256); } if (!LUT[1]) for (var i = 1; i < R.Pal.rgb.length; i++) LUT[i] = (255 << 24 | R.Pal.rgb[i][2] << 16 | R.Pal.rgb[i][1] << 8 | R.Pal.rgb[i][0]) >>> 0; }

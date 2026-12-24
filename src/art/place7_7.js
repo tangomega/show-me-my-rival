@@ -4,9 +4,11 @@
 // daylight, and in the room the one with your hood, who never took up the sword. The rooms are small paintings: shapes are
 // filled into a sheet of tones (fill(): lit from one side by the way the shape itself is cut), the daylight of the room is laid
 // over all of them, and the tones become colours of the ramps at the end (bake()). A room has three pictures: the life, the one
-// who has come to the glass, and the drawn curtain. The great one ends otherwise: nobody, and a door that stands open.
+// who has come to the glass (face(): two planes and one light; he is thirty, fifty, seventy), and the drawn curtain. The great one ends otherwise: nobody, and a door that stands open.
 // o.k moves them on, one picture at a time (ORDER), and only behind a cut, never while somebody looks (turn()).
 // Between them hang two plain dark ones (DARK): there o.reflect shows the player as he was a moment ago.
+// The great one lays a table, and the table does not stop at the glass: the near end of it stands in the hall, with a plate and a
+// chair, for you (board(), outside()). When he has seen you the table is gone; at the end the chair is gone as well.
 // The daylight falls out of the glass and lies on the floor as long shapes; the floor also holds the picture upside down.
 (function (R) {
   'use strict';
@@ -101,7 +103,7 @@
   function oval(x, y, rx, ry, m, hi, lo, f) { var q = [], i; for (i = 0; i < 24; i++) q.push(x + cos(i * PI / 12) * rx, y + sin(i * PI / 12) * ry); fill(q, m, hi, lo, f); }
   function wire(p, m, v, w, o) { var q = o === 0 ? p : curve(p, true), i, n, x, y, k, X, Y; w = w || 1; for (i = 0; i + 3 < q.length; i += 2) { n = max(1, M.ceil(max(abs(q[i + 2] - q[i]), abs(q[i + 3] - q[i + 1])))); for (k = 0; k <= n; k++) { x = floor(mix(q[i], q[i + 2], k / n) - (w - 1) / 2); y = floor(mix(q[i + 1], q[i + 3], k / n) - (w - 1) / 2); for (Y = y; Y < y + w; Y++) for (X = x; X < x + w; X++) if (X >= 0 && Y >= 0 && X < B.w && Y < RH) { B.V[Y * B.w + X] = v; B.T[Y * B.w + X] = m; } } } }
   function shade(p, k, sm) { var b = B, q = sm ? curve(p) : p, T; B = { w: b.w, V: b.V, T: b.T.slice() }; T = B.T; fill(q, 0, 1, 1, function (x, y) { var i = y * b.w + x; return b.V[i] * k; }); for (var i = 0; i < T.length; i++) T[i] = b.T[i]; B = b; }      // light or shadow that falls on what is there
-  function bake(b) { var c = canvas(b.w, RH), g = c.getContext('2d'), id = g.createImageData(b.w, RH), d = id.data, i, k, l; for (i = 0; i < b.V.length; i++) { k = b.V[i]; k = (k < 0 ? 0 : k > 1 ? 255 : k * 255 | 0) * 3; l = RM[b.T[i]]; d[i * 4] = l[k]; d[i * 4 + 1] = l[k + 1]; d[i * 4 + 2] = l[k + 2]; d[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); return c; }
+  function bake(b) { var c = canvas(b.w, RH), g = c.getContext('2d'), id = g.createImageData(b.w, RH), d = id.data, i, k, l; for (i = 0; i < b.V.length; i++) { if (b.T[i] === 255) continue; k = b.V[i]; k = (k < 0 ? 0 : k > 1 ? 255 : k * 255 | 0) * 3; l = RM[b.T[i]]; d[i * 4] = l[k]; d[i * 4 + 1] = l[k + 1]; d[i * 4 + 2] = l[k + 2]; d[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); return c; }
 
   // ---- what the rooms share
   function shell(hy, vx, v, fl) {                                      // plaster, a skirting board, boards that run away from us
@@ -127,32 +129,88 @@
   }
   function hem(p, n) { return function (x, y, v) { return v + 0.055 * sin(x * n + y * 0.12) * smooth(p, p + 40, y); }; }
 
-  // the one who has come to the glass: x his middle, y the eyes; o: old, and what he still carries
-  function visitor(x, y, s, o) {
-    var i, hi = 0.58, lo = 0.1, sg = LX < 0 ? 1 : -1, H = o.old ? GR : HA, q;
-    all(function (X, Y, v) { return v * 0.8; });                       // the room steps back
-    function S(p, m, a, b, f, pw) { soft7(at(p, x, y, s, 0, sg < 0), m, a, b, f, pw); }
-    RIM = 128;
-    function W(p, m, v) { wire(at(p, x, y, s, 0, sg < 0), m, v, 1); }
-    S([-12, 25, -24, 31, -30, 42, -33, 74, -35, 125, 36, 125, 34, 74, 30, 42, 24, 31, 12, 25], CO, hi, lo, function (X, Y, v) { var u = (X - x) / s; return v + 0.05 * sin(u * 0.55 + sin(Y * 0.05)) * smooth(y + 34, y + 70, Y) - (abs(abs(u) - 20 - (Y - y) * 0.03) < 0.7 && Y > y + 50 * s ? 0.13 : 0); }, 1.15);      // cloak, and the line of the arms
-    RIM = 0; S([-6, 34, 6, 34, 8, 60, 10, 125, -10, 125, -7, 60], LI, 0.42, 0.14, function (X, Y, v) { return v + 0.03 * sin(X * 0.5 + Y * 0.06); });
-    S([-6.4, 10, 6.4, 10, 8, 30, -8, 30], SK, 0.36, 0.12);
-    S([-14, 27, -8, 19.5, 0, 22.6, 8, 19.5, 14, 27, 9, 38, 0, 40, -9, 38], SC, 0.62, 0.12, function (X, Y, v) { return v + 0.05 * sin((Y - y) * 1.1 + abs(X - x) * 0.4); });
-    RIM = 96; S([-28, 38, -27, 25, -18, 16, -12.6, 21, -8, 31, 0, 36, 8, 31, 12.6, 21, 18, 16, 27, 25, 28, 38, 15, 46, 0, 48, -15, 46], CO, hi + 0.08, lo + 0.02, function (X, Y, v) { return v + 0.045 * sin((X - x) * 0.5 + abs(Y - y) * 0.3); });
-    RIM = 0; W([-18, 16.6, -12.6, 21.6, -8, 31.6, 0, 36.4, 8, 31.6, 12.6, 21.6, 18, 16.6], CO, 0.78);
-    S([-11.4, 0, -12.6, 2.6, -11, 6.4, -9.6, 11, -5.4, 16.6, 0, 18.6, 5.4, 16.6, 9.6, 11, 11, 6.4, 12.6, 2.6, 11.4, 0, 10.4, -11, -10.4, -11], SK, 0.68, 0.28, null, 0.9);      // a face in soft shade
-    RIM = y; S([-13, 5, -13.8, -7, -9, -16.6, 0, -19.4, 9, -16.6, 13.8, -7, 13, 5, 11, 2, 10, -5, 5, -8.6, -2, -7.4, -7, -8.4, -10.4, -3, -11.2, 2], H, 0.74, 0.16, function (X, Y, v) { return v + 0.07 * sin(X * 0.8 + abs(X - x) * 0.3); });
-    RIM = 0; for (i = -1; i < 2; i += 2) { wire([x + i * 3 * s, y - 0.8 * s, x + i * 5.4 * s, y - 1.8 * s, x + i * 8 * s, y - 0.6 * s], H, 0.24, 1); q = M.round(x + i * 5.2 * s - 0.5); rect(q - 2, M.round(y + 2 * s), 5, 1, SK, 0.14); rect(q - 1, M.round(y + 2 * s) + 1, 4, 1, LI, 0.6); rect(q, M.round(y + 2 * s) + 1, 2, 2, SK, 0.04); }
-    W([1.4, 5, 2, 8, -0.6, 8.8], SK, 0.3); W([-3, 12.6, 0, 13, 3, 12.4], SK, 0.22); W([-1, 14.6, 1.4, 14.6], SK, 0.34);
-    if (o.old) { W([-6, 8, -5, 12], SK, 0.26); W([6, 8, 5, 12], SK, 0.22); W([-4, -4.6, 4, -4.6], SK, 0.34); }
-    if (o.cat) { S([-22, 60, -17, 50, -6, 48, 4, 52, 9, 62, 6, 76, -8, 82, -20, 76], CAT, 0.72, 0.24, function (X, Y, v) { return v - (sin(X * 0.9 + Y * 0.6) > 0.75 ? 0.1 : 0); }); S([-20, 46, -22, 53, -17, 58, -10, 56, -8, 49, -9, 43, -12, 46, -16, 46, -19.6, 42], CAT, 0.8, 0.34); W([-19, 51, -17, 51], CAT, 0.05); W([-13.6, 51, -11.6, 51], CAT, 0.05); W([-15.6, 53, -14.6, 53], SK, 0.3); S([-31, 58, -22, 72, -4, 74, 6, 70, 7, 78, -4, 84, -24, 84, -34, 74], CO, hi, 0.2); }
-    if (o.cup) { S([-31, 56, -27, 74, -16, 72, -12, 66, -7, 70, -14, 82, -28, 85, -35, 74], CO, hi, 0.2); q = at([-9, 66], x, y, s, 0, sg < 0); cup(q[0], q[1] + 4, 1.7); q = at([-9, 67], x, y, s, 0, sg < 0); oval(q[0], q[1] + 1, 4.4, 3, SK, 0.6, 0.3); }
-    if (o.child) { S([-30, 125, -30, 84, -24, 78, -8, 78, -3, 84, -2, 125], LE, 0.5, 0.18); S([-22.6, 62, -23.4, 68, -20, 76, -16, 78, -12, 76, -8.6, 68, -9.4, 62, -16, 56], SK, 0.7, 0.36); S([-24, 70, -25.6, 60, -20, 53, -13, 52.6, -7, 59, -8, 70, -10.4, 63, -16, 61, -21, 63.4], HA, 0.8, 0.26, function (X, Y, v) { return v + 0.07 * sin(X); }); for (i = 0; i < 2; i++) { q = at([-19.4 + i * 6.4, 68], x, y, s, 0, sg < 0); rect(M.round(q[0]) - 1, M.round(q[1]), 2, 1, SK, 0.1); } W([-17, 73.6, -15, 73.8], SK, 0.28); S([-26, 80, -22, 75.6, -16, 79, -10, 75.6, -6, 80, -8, 86, -24, 86], SC, 0.9, 0.36, function (X, Y, v) { return v + 0.1 * sin(X * 0.9 + Y); }); }
+  // the one who has come to the glass. Everything is written for a light from the left and turned over when it comes from the
+  // right; the curtain hangs on the dark side. x: his middle, y: his eyes. o: age 0 a child, 1 thirty, 2 fifty, 3 seventy; look: where the eyes go
+  function face(x, y, s, o) {
+    var fl = LX > 0, a = o.age, H = a > 2 ? GR : HA, d = o.dim || 1, e = o.look || 0;
+    function S(p, m, h, l, f, pw) { soft7(at(p, x, y, s, 0, fl), m, h * d, l * d, f, pw); }
+    function F(p, m, h, l) { fill(at(p, x, y, s, 0, fl), m, h * d, (l === undefined ? h : l) * d); }
+    function W(p, m, v, w) { wire(at(p, x, y, s, 0, fl), m, v * d, w || 1); }
+    function D(X, Y, w, h, m, v) { var q = at([X, Y], x, y, s, 0, fl); rect(M.round(q[0] - w / 2), M.round(q[1]), w, h, m, v * d); }
+    if (o.age) S([-6, 10, 7, 10, 7.6, 28, -7, 28], SK, 0.42, 0.1);
+    // two planes: the side of the day, and the other
+    if (a) S([-11, -8, -11.5, 0, -10.4, 6, -8, 12, -3.4, 17, 2, 17.4, 7, 13.4, 10, 7, 11.2, 0, 10.6, -8, 6, -15, -6, -15], SK, 0.36, 0.19); else S([-11, -8, -12, 1, -11, 7, -7, 12.6, 0, 15, 7, 12.6, 11, 7, 11.8, 1, 10.6, -8, 6, -15, -6, -15], SK, 0.3, 0.17);
+    if (a) S([-11, -9, -11.4, 0, -10.3, 6, -8, 11.6, -3.4, 16.2, 0.6, 16.6, 0.8, 13, 0.4, 9.6, 2.4, 6.6, 1.4, 2, 1.2, -3, 2, -9, 1, -14, -6, -14], SK, 0.82, 0.5, null, 0.8); else S([-11, -9, -12, 1, -10.8, 7, -7, 12, -1, 14.4, 1, 11, 1.6, 6, 1.2, -3, 2, -9, 1, -14, -6, -14], SK, 0.86, 0.56, null, 0.8);
+    F([0.6, -4, 1.4, -14, 5.4, -14, 6, -8, 4, -4.4], SK, 0.46); F([5.2, 4, 9, 3, 7.4, 8], SK, 0.46);                              // the day finds the far cheek once
+    S([-9.4, -3, -2, -3, -0.8, 0.4, -4, 2.6, -8.8, 2], SK, 0.5, 0.42); S([2.8, -3, 9.2, -3, 8.6, 1.6, 4, 2], SK, 0.25, 0.18);
+    F([1.6, 0, 4.4, 6.4, 3.4, 8, 1.4, 6.6], SK, 0.16); if (a) W([1, 1, 1.4, 3, 1.6, 5.4], SK, 0.92); F([-1.6, 7.4, 2.6, 7, 2.2, 8.6, -1, 8.8], SK, 0.22);
+    // the brows go up in the middle: they are sorry about it
+    if (a) { W([-9, -3.2, -6, -4.6, -2.4, -5.4], H, a > 2 ? 0.5 : 0.16); W([3.8, -5.4, 6.8, -4.6, 9, -3.2], H, a > 2 ? 0.34 : 0.05); }
+    D(-5.4, 0, M.round(5.6 * s), 1, SK, 0.06); D(6, 0, M.round(4.8 * s), 1, SK, 0.02); D(-5.6, 0.95, M.round(4 * s), 1, LI, 0.62); D(6, 0.95, M.round(3.4 * s), 1, LI, 0.36); D(-5.4 + e, 0.9, 2, M.round(1.9 * s) || 1, SK, 0.02); D(6 + e, 0.9, 2, M.round(1.9 * s) || 1, SK, 0.0);
+    if (a) W([-8, 3.6, -5.6, 4, -3.2, 3.2], SK, a > 1 ? 0.46 : 0.62);
+    W(a ? [-4, 11, -2.6, 11.8, 0.4, 11.9, 4, 11.5] : [-2.6, 10.4, 0.4, 10.8, 3, 10.2], SK, 0.16); if (a && a !== 2) W([-1.8, 13.4, 1, 13.6], SK, 0.7);
+    if (a > 1) { W([-2.6, 7.4, -4.8, 11.4], SK, 0.4); W([-8, -8, -4, -8.6, 0, -8], SK, 0.6); W([-11, 2, -9.4, 3], SK, 0.5); }
+    if (a > 2) { S([-9.6, 5, -7, 6.4, -5, 11, -7.4, 11.6], SK, 0.46, 0.4); W([-7.6, -10.6, -3, -11, 0.6, -10.6], SK, 0.62); W([-6, 13, -4.6, 15.4], SK, 0.44); }
+    if (a === 2) { S([-10.8, 3, -9.4, 9, -5.4, 9.6, -4, 8.8, 0, 10, 4, 8.8, 7, 9, 10.2, 3, 10.4, 9, 7, 16, 1, 20, -5, 18, -9, 13], HA, 0.62, 0.12, function (X, Y, v) { return v + 0.07 * sin(X * 1.3 + Y * 0.5); }); W([-2.4, 12, 0.4, 12.4, 3, 11.8], SK, 0.12); W([-1.4, 13.4, 1, 13.6], SK, 0.46); }
+    // hair: one mass, a few locks, the crown catches the day
+    function lock(k) { return function (X, Y, v) { return v + k * sin(X * 0.9 + abs(X - x) * 0.35 + Y * 0.3); }; }
+    if (a === 0) S([-12.6, 3, -14, -6, -10, -16, 0, -20, 10, -16, 13.6, -6, 12.4, 4, 10, -2, 7, -6.4, 1, -5, -5, -7, -9.6, -3], HA, 0.84, 0.16, lock(0.08));
+    else if (a === 1) S([-12.2, 4, -13.4, -6, -10, -16, -2, -20, 7, -18.6, 12.4, -11, 13, -2, 11.6, 5, 10.4, -2, 8.6, -8, 3, -11, -3, -9.4, -8, -10.4, -10.6, -4, -11, 2], HA, 0.8, 0.12, lock(0.08));
+    else if (a === 2) S([-12, 4, -13, -6, -10, -15, -3, -19, 6, -18, 12, -11, 12.6, -2, 11.4, 5, 10.2, -4, 7, -12, 0, -13.6, -7, -12.4, -10.4, -5, -11, 2], HA, 0.74, 0.12, lock(0.07));
+    else S([-12, 5, -14, -3, -12, -12, -5, -17.6, 5, -17, 12, -10, 13.6, -1, 12, 6, 10.4, -2, 8.4, -11, 1, -14.4, -6, -13.4, -10, -8, -10.8, 1], GR, 0.96, 0.22, lock(0.07));
+    if (a > 1) W([-12.4, 1, -12.4, -5], GR, 0.7);
+    S([-12.6, 0, -11, -1, -10.6, 4, -12, 5], SK, 0.7, 0.5);
   }
-  function hold(x, y, f) {                                             // a hand on the edge of the curtain, and the curtain; f: it hangs on the left
-    var w = B.w, i, z = f ? 14 : w - 14, d = f ? -1 : 1; function X(v) { return f ? -v : v; }
-    rect(f ? 0 : w - 17, 0, 17, RH, CU, function (a, Y) { var u = (f ? 15 - a : a - w + 16) - 3 * exp(-(Y - y) * (Y - y) / 80) - 1.2 * smooth(y, RH, Y); return u < 0 ? NaN : (u < 1.5 ? 0.62 : fold(a * 1.15, Y) * 1.35 + 0.2 * exp(-u / 3)); });
-    limb(x, y + 40, 7, z - d * 4, y + 8, 5, CO, 0.66, 0.2); soft7([z - X(6), y - 1, z, y - 5, z + X(6), y - 4, z + X(7), y + 3, z + X(3), y + 6, z - X(4), y + 7], SK, 0.72, 0.36); for (i = 0; i < 3; i++) wire([z + X(3), y - 2 + i * 2.5, z + X(7), y - 1.6 + i * 2.5], SK, 0.24, 1, 0);
+  function visitor(x, y, s, o, part) {                                 // in two steps, so that no one of them is long
+    var fl = LX > 0, hx = abs((fl ? 14 : B.w - 14) - x) / s, hy = o.hy || 40, i, q, hi = 0.62, lo = 0.08, w = B.w;
+    if (part === 1) all(function (X, Y, v) { return v * 0.62; });      // the room steps back
+    function S(p, m, a, b, f, pw) { soft7(at(p, x, y, s, 0, fl), m, a, b, f, pw); }
+    function F(p, m, a, b, f) { fill(at(p, x, y, s, 0, fl), m, a, b === undefined ? a : b, f); }
+    function W(p, m, v, n) { wire(at(p, x, y, s, 0, fl), m, v, n || 1); }
+    function pleat(X, Y, v) { var u = (X - x) / s * (fl ? -1 : 1), t = (Y - y) / s; return v + (0.05 + 0.05 * smooth(50, 110, t)) * sin(u * 0.62 + sin(u * 0.2) * 1.6 + t * 0.01) - 0.13 * smooth(3, 14, u) * (1 - smooth(16, 24, u)); }
+    if (part === 1) {
+    // the hood, let down: its open mouth stands up behind the neck
+    S([-19, 27, -17, 15, -11, 9, 0, 7, 11, 9, 17, 15, 19, 27, 0, 32], CO, 0.5, 0.06); S([-14, 26, -13, 17, -8, 12, 0, 10.6, 8, 12, 13, 17, 14, 26], CO, 0.1, 0.02); W([-17.4, 19, -15.6, 13.6, -10.6, 9], CO, 0.9);
+    // shirt, neck and the blue scarf
+    F([-9, 24, 9, 24, 10, 150, -9, 150], LI, 0.4, 0.12); face(x, y, s, o);
+    S([-9.6, 20, -5, 18.6, 1, 22.6, 7, 18.6, 10, 21, 9, 28, 2, 32, -7, 29], SC, 0.74, 0.12, function (X, Y, v) { return v + 0.08 * sin((Y - y) * 1.2 + (X - x) * 0.5); }); F([-1, 28, 4, 29, 6, 44, 0, 45], SC, 0.6, 0.16);
+    // the cloak in two halves, open in front; shoulders under it, not a bell
+    S([-8, 22, -17, 25, -25, 30, -29, 39, -31, 56, -32, 90, -36, 150, -8, 150, -7, 90, -4, 56, -5, 36], CO, hi, lo + 0.1, pleat); S([9, 22, 17, 25, 24, 30, 28, 40, 29, 60, 31, 150, 10, 150, 9, 90, 7, 54, 8, 36], CO, 0.32, lo, pleat);
+    W([-9, 23, -17, 25.6, -25, 31], CO, 0.98); W([-5, 38, -4.4, 56, -7, 92], CO, 0.74);
+    return; }
+    // what is left of the hood in front: two soft folds that meet at a pin
+    S([-17, 17, -11, 20, -8, 28, -1, 39, -3, 44, -10, 41, -18, 32, -20.6, 24], CO, 0.86, 0.3, function (X, Y, v) { return v + 0.06 * sin((X + Y * (fl ? -1 : 1)) * 0.9); }); S([17, 17, 11, 20, 8, 28, 0, 39, 2, 44, 10, 41, 18, 32, 20.6, 24], CO, 0.4, 0.1); W([-16.6, 17.4, -11, 20.4, -8, 28.4, -1.4, 39], CO, 1); q = at([-0.4, 41], x, y, s, 0, fl); oval(q[0], q[1], 1.8, 1.8, DAY, 0.7, 0.1);
+    // things not yet put down
+    if (o.cat) cat(x, y, s, S, W);
+    if (o.cup) { S([-29, 40, -31, 62, -27, 72, -17, 73, -9, 69, -9, 62, -19, 62, -22, 46], CO, 0.74, 0.16); q = at([-6, 64], x, y, s, 0, fl); cup(q[0], q[1] + 4, 1.5); q = at([-7, 66], x, y, s, 0, fl); oval(q[0], q[1], 3.8, 3, SK, 0.74, 0.3); W([-9, 64, -4, 65], SK, 0.3); W([-9, 66.6, -4, 67.4], SK, 0.3); W([-9, 61, -9.6, 70], LI, 0.7); }
+    if (o.plate) { q = at([-13, 68], x, y, s, 0, fl); oval(q[0], q[1], 13 * s, 5 * s, LI, 0.95, 0.5); oval(q[0], q[1], 8.4 * s, 3 * s, LI, 0.6, 0.8); S([-28, 40, -31, 60, -29, 71, -20, 75, -14, 74, -15, 69, -22, 64, -22, 48], CO, 0.76, 0.18); S([-17, 68.6, -11, 68, -9, 71, -12, 74, -17, 74], SK, 0.8, 0.4); }      // the second plate: it will not be needed
+    // the arm that draws the curtain: shoulder, upper arm, a wide sleeve that has slipped back, a wrist, a hand full of cloth
+    var X0 = hx, Y0 = hy; cloth7(fl, y + hy * s);
+    S([13, 28, 22, 29, 28, 36, 32, 48, 35, 60, 31, 67, 24, 64, 18, 50], CO, 0.42, 0.1); W([18, 27.4, 24, 30.6, 28.6, 37], CO, 0.66);
+    S([24, 66, 23, 58, 29, 53, X0 - 9, Y0 + 4, X0 - 6, Y0 + 9, X0 - 7, Y0 + 19, X0 - 10, Y0 + 27, 32, 70], CO, 0.52, 0.12, function (X, Y, v) { return v + 0.06 * sin(X * 0.7 + Y * 0.9); }); W([29, 53, X0 - 9, Y0 + 4], CO, 0.76); W([X0 - 7, Y0 + 7, X0 - 6.6, Y0 + 13, X0 - 8, Y0 + 20], CO, 0.8);
+    S([X0 - 12, Y0 + 6, X0 - 4, Y0 - 1.6, X0 - 0.6, Y0 + 3, X0 - 8, Y0 + 11], SK, 0.7, 0.28);
+    S([X0 - 6, Y0 + 1, X0 - 4, Y0 - 5, X0 + 1, Y0 - 7, X0 + 4, Y0 - 5, X0 + 4, Y0 + 5, X0, Y0 + 7, X0 - 4, Y0 + 5], SK, 0.84, 0.42);
+    for (i = 0; i < 4; i++) { q = at([X0 + 1, Y0 - 5 + i * 3.1, X0 + 6.6 - abs(i - 1.4) * 0.8, Y0 - 4.4 + i * 3.1], x, y, s, 0, fl); limb(q[0], q[1], 1.5, q[2], q[3], 1.2, SK, 0.86 - i * 0.05, 0.42); W([X0 + 0.6, Y0 - 3.4 + i * 3.1, X0 + 6, Y0 - 2.8 + i * 3.1], SK, 0.1); }
+    if (o.child) {                                                      // she looks straight at us; nobody has told her
+      q = at([-23, 62], x, y, s, 0, fl); S([-34, 150, -35, 96, -31, 82, -25, 78, -17, 79, -11, 84, -9, 100, -9, 150], LE, 0.95, 0.3, function (X, Y, v) { return v + 0.05 * sin(X * 0.7); }); face(q[0], q[1], s * 0.76, { age: 0, dim: 1.25 }); S([-31, 78, -28, 73, -22, 76, -16, 73, -12, 78, -14, 83, -22, 85, -30, 83], SC, 1, 0.4, function (X, Y, v) { return v + 0.1 * sin(X * 0.9 + Y); }); S([-14, 86, -10, 82, -5, 84, -6, 89, -11, 91], SK, 0.8, 0.4);
+    }
+    // the day in the room does not come down as far as this: below the chest they stand in the dark of the hall
+    all(function (X, Y, v) { return v * (1 - 0.66 * smooth(y + 44 * s, y + 88 * s, Y)); });
+  }
+  function cat(x, y, s, S, W) {
+    S([4, 70, 9, 80, 9, 92, 4, 99, 1, 97, 4, 91, 3, 82, -2, 74], CAT, 0.56, 0.2);                                  // the tail hangs out of the arm
+    S([-22, 60, -19, 51, -10, 47, 0, 48, 7, 54, 9, 64, 5, 74, -8, 78, -19, 74], CAT, 0.92, 0.2, function (X, Y, v) { var u = (X - x) / s * (LX > 0 ? -1 : 1), t = (Y - y) / s; return v - (u > -8 && t < 66 && sin(u * 1.25 - (t - 47) * 0.35) > 0.62 ? 0.2 : 0); });
+    S([-20, 52, -14, 50, -10, 56, -12, 68, -18, 70, -21, 62], LI, 0.9, 0.5);                                               // the white of its chest
+    S([-23.6, 46, -24, 36, -20, 40, -14, 40, -9.6, 36, -9, 46, -11, 52, -16.4, 55, -21.6, 52], CAT, 0.98, 0.4, function (X, Y, v) { var u = abs((X - x) / s * (LX > 0 ? -1 : 1) + 16.6), t = (Y - y) / s; return v - (t < 44 && (u < 0.7 || abs(u - 2.6) < 0.6) ? 0.24 : 0); }); W([-22.8, 38.6, -21.6, 41], SK, 0.4); W([-10.6, 38.6, -11.8, 41], SK, 0.3);
+    S([-19.6, 49.6, -16.6, 48.4, -13.6, 49.6, -14, 53, -16.6, 54.4, -19.2, 53], LI, 0.95, 0.6); var i, q; for (i = 0; i < 2; i++) { q = at([-20 + i * 6.8, 45.6], x, y, s, 0, LX > 0); rect(M.round(q[0]) - 1, M.round(q[1]), 3, 2, DAY, 0.7); rect(M.round(q[0]), M.round(q[1]), 1, 2, SK, 0); } W([-17.2, 49.4, -16, 49.4], SK, 0.2); W([-16.6, 50, -16.6, 51.6], SK, 0.3);
+    S([-29, 42, -32, 60, -30, 74, -22, 80, -6, 81, 6, 77, 8, 71, 4, 68, -8, 72, -20, 69, -23, 60], CO, 0.74, 0.16); W([-23, 62, -20, 69, -8, 72, 4, 68], CO, 0.86); S([3, 67, 9, 66, 12, 70, 9, 75, 3, 75], SK, 0.66, 0.26);
+    S([-20, 67, -16, 66, -15, 72, -18, 74, -21, 72], LI, 0.95, 0.6); S([-13, 69, -9, 68, -8, 74, -11, 76, -14, 74], LI, 0.9, 0.5);              // two paws over the sleeve
+  }
+  // the curtain in his hand: it hangs from the rail and is drawn to the grip, so that the folds run together there
+  function cloth7(f, y) {
+    var w = B.w; rect(f ? 0 : w - 24, 0, 24, RH, CU, function (a, Y) {
+      var c = f ? a : w - 1 - a, d = (Y - y) / 26, e = 13 + 7 * (1 - exp(-d * d)) - 1.4 * smooth(y, RH, Y), g, z; if (c > e) return NaN; z = c / e; g = 0.5 + 0.5 * sin(z * 15 + sin(Y * 0.03) * 0.7); return e - c < 1.4 ? 0.7 : 0.10 + 0.34 * g * g * (0.5 + 0.5 * z) + (Y < 5 ? -0.06 : 0);
+    });
   }
   function fold(x, y) { var a = x * 0.42 + sin(y * 0.021 + x * 0.07) * 0.9, v = 0.5 + 0.5 * sin(a) * (0.8 + 0.2 * sin(x * 0.13)); return 0.13 + 0.19 * v * v + (y > RH - 7 ? -0.05 : 0) + (y < 8 ? -0.07 : 0); }
   function curtain(w) {                                                // drawn: all that is left is a line of the day
@@ -199,12 +257,35 @@
       side(39, 56, 0.98, 0.32, false, false, 0.76, 0.3); cowl(32, 69, 1, 0.22, false, 0.86, 0.26);
       limb(40, 78, 6, 50, 94, 4.6, CO, 0.72, 0.3); limb(50, 94, 4.4, 58, 104, 3.4, CO, 0.74, 0.3); limb(57, 103, 2.6, 62, 107, 2, SK, 0.8, 0.45);
     }
-    if (who < 2) chair(88, 134, -1, 0.56, 0.18); else chair(92, 146, -1, 0.7, 0.2);
+    if (who < 2) return board(who); chair(92, 146, -1, 0.7, 0.2);
     // the table and its cloth
     fill([6, 108, 74, 108, 82, 118, 0, 118], LI, 0.93, 0.8); fill([0, 118, 82, 118, 80, 138, 41, 135, 0, 139], LI, 0.72, 0.42, function (x, y, v) { return v - 0.07 + 0.09 * sin(x * 0.45 + sin(y * 0.1)) - (y === 118 ? -0.2 : 0); }, 1); limb(72, 136, 2, 72, 150, 1.6, WD, 0.5, 0.2); limb(6, 138, 2, 6, 150, 1.6, WD, 0.6, 0.2);
     plate(17, 113, 1); plate(64, 112, 1); cup(29, 114, 1); cup(52, 113, 1); soft7([33, 114, 35, 108, 42, 107, 47, 111, 45, 115, 38, 116], WD, 0.9, 0.45, function (x, y, v) { return v - ((x - y * 0.4) % 4 < 1 ? 0.14 : 0); });
     if (who === 2) chair(16, 151, 1, 0.8, 0.24);
     all(function (x, y, v) { return v * (1 - 0.3 * smooth(130, 152, y) - 0.2 * smooth(30, 0, y)); });
+    return B;
+  }
+  // The table stands end-on, and it does not stop at the glass: the near end of it is out here, in the hall, laid for you.
+  function board(who) {
+    chair(72, 118, -1, 0.6, 0.2);
+    fill([41, 104, 79, 104, 95, 152, 25, 152], LI, 0.9, 0.9, function (x, y) { return 0.86 - 0.34 * smooth(106, 152, y) - (abs(x - 60 + (y - 104) * 0.02) < 0.7 ? 0.05 : 0) + 0.03 * sin(x * 0.7 + y * 0.2); }); wire([41, 104, 25, 152], LI, 0.98, 1, 0); wire([79, 104, 95, 152], LI, 0.4, 1, 0);
+    fill([79, 104, 95, 152, 100, 152, 82, 112], LI, 0.34, 0.24);
+    plate(60, 109, 0.9); cup(71, 112, 0.9); soft7([44, 128, 47, 121, 55, 119, 62, 123, 61, 128, 52, 131], WD, 0.86, 0.36, function (x, y, v) { return v - ((x - y * 0.4) % 5 < 1 ? 0.14 : 0); }); cup(73, 134, 1.3); limb(80, 128, 2.6, 80, 122, 1.8, ST, 0.7, 0.3); rect(80, 113, 1, 9, DAY, 0.95);
+    all(function (x, y, v) { return v * (1 - 0.2 * smooth(30, 0, y)); }); return B;
+  }
+  // px: 2 (u + 30), 2 (y + 51); u from the middle of the mirror
+  function outside() {
+    open(120); B.T.fill(255);
+    fill([28, 0, 97, 0, 103, 20, 22, 20], LI, 0.9, 0.9, function (x, y) { return 0.5 - 0.011 * y + 0.03 * sin(x * 0.7 + y * 0.2); }); wire([28, 0, 22, 20], LI, 0.8, 1, 0);
+    oval(64, 11, 11, 4, LI, 0.84, 0.5); oval(64, 11, 7, 2.2, LI, 0.42, 0.6); wire([47, 7, 45, 16], ST, 0.8, 1, 0); wire([80, 7, 82, 16], ST, 0.8, 1, 0); wire([84, 7, 86, 16], ST, 0.7, 1, 0); cup(91, 10, 1.7);
+  }
+  function outside2(seat) {
+    open(120); B.T.fill(255); var Y0 = seat === 1 ? 20 : 0;
+    if (!Y0) { fill([22, 20, 103, 20, 101, 52, 82, 49, 62, 53, 42, 49, 24, 52], LI, 0.42, 0.3, function (x, y, v) { return 0.29 + 0.07 * sin(x * 0.5 + sin(y * 0.09) * 1.5) - 0.005 * (y - 20) + (y < 22 ? 0.2 : 0); }); limb(28, 50, 2, 28, 74, 1.7, WD, 0.4, 0.14); limb(97, 50, 2, 97, 74, 1.7, WD, 0.3, 0.1); }
+    // your chair, a little pulled out, its back to us
+    var a = 47, b = 80; limb(a + 4, 52, 1.8, a + 4, 76, 1.6, WD, 0.3, 0.1); limb(b - 5, 52, 1.8, b - 5, 76, 1.6, WD, 0.3, 0.1);
+    fill([a, 56, b, 56, b - 3, 49, a + 3, 49], WD, 0.44, 0.44); fill([a, 56, b, 56, b, 60, a, 60], WD, 0.3, 0.24);
+    limb(a, 12, 2.1, a, 85, 2, WD, 0.44, 0.08); limb(b, 12, 2.1, b, 85, 2, WD, 0.36, 0.06); for (var i = 0; i < 3; i++) { fill([a, 15 + i * 11, 63, 13 + i * 11, b, 15 + i * 11, b, 20 + i * 11, 63, 18.4 + i * 11, a, 20 + i * 11], WD, 0.36, 0.18); wire([a + 2, 15 + i * 11, 63, 13 + i * 11, b - 2, 15 + i * 11], WD, 0.7, 1); } limb(a, 71, 1.2, b, 71, 1.2, WD, 0.36, 0.14);
     return B;
   }
   // ---- asleep, with the cat; over him the sword, for show
@@ -238,7 +319,7 @@
     var w = 88, HY = 116; LX = 0.88; LY = -0.42; open(w); shell(HY, 60, 0.7, 0.42);
     all(function (x, y, v) { return v * (0.4 + 0.68 * exp(-((x - 66) * (x - 66) / 1500 + (y - 60) * (y - 60) / 2600)) - 0.14 * smooth(36, 0, y)); }, 0, 0, w, HY);
     pane7(46, 18, 36, 62, 2, 3, function (x, y) { var h = 58 - 7 * exp(-(x - 72) * (x - 72) / 60) + 1.5 * sin(x * 0.5), h2 = 64 + (x - 46) * 0.1; return y > h2 ? 0.4 : y > h ? 0.62 : 0.97 - (y - 18) * 0.004; });
-    fill([40, 12, 52, 12, 49, 50, 45, 84, 38, 86], LI, 0.8, 0.4, function (x, y, v) { return v + 0.12 * sin(x * 1.1 + y * 0.03); }); 
+    if (who) fill([40, 12, 52, 12, 49, 50, 45, 84, 38, 86], LI, 0.8, 0.4, function (x, y, v) { return v + 0.12 * sin(x * 1.1 + y * 0.03); }); 
     rect(68, 74, 9, 9, WD, function (x) { return 0.62 + (x - 68) * 0.03; }); for (var i = 0; i < 7; i++) { var a = -2.7 + i * 0.36; wire([72, 74, 72 + cos(a) * 6, 74 + sin(a) * 9, 72 + cos(a) * 11, 74 + sin(a) * 12 + 2], LE, 0.35 + (i & 1) * 0.25, 2); }
     fill([44, 118, 84, 118, 66, 152, 10, 152], WD, 0.8, 0.8, function (x, y) { var k = B.V[y * B.w + x]; return (x + (y - 118) * 0.75 - 60) % 40 > -1 && (x + (y - 118) * 0.75 - 60) % 40 < 1.5 ? k : k * 1.5; });
     shade([6, 140, 30, 134, 50, 140, 40, 152, 2, 152], 0.55, 1);
@@ -305,27 +386,27 @@
     all(function (x, y, v) { return v * (1 - 0.3 * smooth(134, 152, y)); }); return B;
   }
   var LIFE = [empty, old, supper, asleep, scarf, washing];
-  function atGlass(i) {                                                // and then they have noticed
-    LIFE[i](0);
-    if (i === 0) { visitor(38, 47, 1, {}); hold(64, 92); }
-    else if (i === 1) { visitor(50, 50, 1, { old: 1, cup: 1 }); hold(24, 96, 1); }
-    else if (i === 2) { visitor(50, 45, 1.12, {}); hold(82, 90); }
-    else if (i === 3) { visitor(38, 47, 1, { cat: 1 }); hold(64, 92); }
-    else if (i === 4) { visitor(42, 46, 1, { child: 1 }); hold(68, 91); }
-    else { visitor(50, 47, 1, {}); hold(24, 92, 1); }
-    return B;
+  function low(b, i) { all(function (x, y, v) { return v * (1 - (i === 2 ? 0.1 : 0.5) * smooth(76, 140, y)); }); return b; }      // the dark of the hall lies on the lower half of the glass: the fight is in front of it
+  function atGlass(i, part) {                                                // and then they have noticed
+    if (!part) { LIFE[i](0); return; }
+    if (i === 0) visitor(37, 37, 0.9, { age: 2, look: 1 }, part);
+    else if (i === 1) visitor(50, 41, 0.86, { age: 3, cup: 1, look: 1, hy: 46 }, part);
+    else if (i === 2) visitor(48, 37, 1, { age: 1, plate: 1, look: 1 }, part);
+    else if (i === 3) visitor(37, 39, 0.88, { age: 2, cat: 1, look: 0.8, hy: 43 }, part);
+    else if (i === 4) visitor(42, 36, 0.86, { age: 1, child: 1, hy: 42 }, part);
+    else visitor(51, 38, 0.88, { age: 1, look: -0.8 }, part);
   }
 
   // ------------------------------------------------------------------------------------------------ the hall
-  var ROOM = [{ x: 279, w: 22, y: -110 }, { x: -11, w: 22, y: -111 }, { x: 78, w: 27, y: -115 }, { x: 141, w: 22, y: -109 }, { x: 227, w: 22, y: -112 }, { x: -64, w: 22, y: -109 }], DARK = [31, 184], DW = 11, DT = -104, DH = 128, RS = 0.62;      // y: top of the glass
+  var ROOM = [{ x: 279, w: 22, y: -120 }, { x: -11, w: 22, y: -121 }, { x: 78, w: 27, y: -126 }, { x: 141, w: 22, y: -119 }, { x: 227, w: 22, y: -122 }, { x: -64, w: 22, y: -119 }], DARK = [31, 184], DW = 11, DT = -113, DH = 128, RS = 0.62;      // y: top of the glass
   // which mirror moves on, blow by blow: first they come to the glass one after another, then the curtains, and the great one last
   var ORDER = [3, 1, 4, 0, 5, 2, 3, 1, 4, 0, 5, 2], LAST = 0.88;
   function wall(part) {                                                // smooth dark boards, a skirting, and plain frames
-    var x0 = -94, y0 = -140, w = 736, h = 236, W = A.wall || (A.wall = { x: x0, y: y0, w: w / 2, h: h / 2, cv: canvas(w, h) }), pw = w / 4;
+    var x0 = -94, y0 = -152, w = 736, h = 260, W = A.wall || (A.wall = { x: x0, y: y0, w: w / 2, h: h / 2, cv: canvas(w, h) }), pw = w / 8;
     W.cv.getContext('2d').drawImage(sheet(pw, h, function (X, Y) {
       X += part * pw; var x = X / 2 + x0 + 0.25, y = Y / 2 + y0 + 0.25, i, d = 99, sh = 99, rope = 0, T = 0, e, n = nz(X * 0.8, Y * 0.35), u; pl = C.wall;
       pv = 0.2 + (n - 0.5) * 0.07 + 0.1 * smooth(-60, -132, y) - 0.1 * smooth(-60, -26, y);
-      if (y > -26) { pv = y < -25.4 ? 0.36 : 0.09; } else if (y < -126) { pv = y > -127 ? 0.08 : y > -128 ? 0.42 : 0.2; }
+      if (y > -26) { pv = y < -25.4 ? 0.36 : 0.09; } else if (y < -146) { pv = y > -147 ? 0.08 : y > -148 ? 0.42 : 0.2; }
       function f(c, w, t, h) { var o = y - t + 16 - abs(x - c) * 14 / (w * 0.7); if (y < t - 1 && y > t - 16.5 && abs(o) < 14 / (w * 0.7) * 0.4) rope = 1; if (abs(x - c - 0.25) < 0.5 && abs(y - t + 16) < 0.5) rope = 2; var a = abs(x - c) - w, b = max(t - y, y - t - h); e = max(a, b); if (e < d) { d = e; u = x - c; T = t; } var q = max(abs(x - c - 1) - w, max(t + 3 - y, y - t - h - 5)); if (q < sh) sh = q; }
       for (i = 0; i < 6; i++) f(ROOM[i].x, ROOM[i].w, ROOM[i].y, RH / 2); for (i = 0; i < DARK.length; i++) f(DARK[i], DW, DT, DH / 2);
       if (d < 0) { pl = C.black; pv = 0; } else if (d < 2) { pl = C.edge; pv = d < 0.5 ? 0.42 : d < 1.5 ? 0.16 : 0.06; if (d >= 1.5 && (y < T - 1.4 || u < 0)) pv = 0.5; }
@@ -368,16 +449,20 @@
 
   // rooms: PIC[i][0] the life, [1] at the glass, [2] afterwards
   var PIC = [], FL = null, steps = [
-    function () { A = { n: 0, t: -9, k: 0, lk: 0, lb: 0, cx: 0, S: [0, 0, 0, 0, 0, 0] }; PIC = [[], [], [], [], [], []]; NT = noise(); ramps(); },
-    function () { wall(0); }, function () { wall(1); }, function () { wall(2); }, function () { wall(3); },
+    function () { A = { n: 0, t: -9, k: 0, lk: 0, lb: 0, cx: 0, S: [0, 0, 0, 0, 0, 0] }; PIC = [[], [], [], [], [], []]; NT = noise(); }, ramps,
+    function () { wall(0); }, function () { wall(1); }, function () { wall(2); }, function () { wall(3); }, function () { wall(4); }, function () { wall(5); }, function () { wall(6); }, function () { wall(7); },
     function () { FL = floorL(); FL(0); }, function () { FL(1); }, function () { FL(2); }
   ];
-  function add(i, j) { steps.push(function () { PIC[i][j] = bake(j ? atGlass(i) : LIFE[i](1)); B = null; }); }
+  function add(i, j) {
+    if (!j) steps.push(function () { PIC[i][0] = bake(low(LIFE[i](1), i)); B = null; });
+    else steps.push(function () { atGlass(i, 0); }, function () { atGlass(i, 1); }, function () { atGlass(i, 2); PIC[i][1] = bake(B); B = null; });
+  }
   for (var i0 = 0; i0 < 6; i0++) { add(i0, 0); add(i0, 1); }
   steps.push(
     function () { PIC[2][2] = bake(supper(2)); B = null; }, function () { var c = curtain(88), i; for (i = 0; i < 6; i++) if (i !== 2) PIC[i][2] = c; A.g0 = glassOf(88); A.g1 = glassOf(108); B = null; },
     function () { A.st = [strip(22, 0), strip(22, 1), strip(22, 2)]; }, function () { A.sg = [strip(27, 0), strip(27, 1), strip(27, 3)]; },
-    function () { dark(); near(); A.rc = canvas(180, 70); A.rg = A.rc.getContext('2d'); A.glow = blob(60, 60, C.warm, 0.9, 1.8); }
+    function () { outside(); A.t1 = bake(B); A.t2 = bake(outside2(0)); A.t3 = bake(outside2(1)); A.sh = blob(30, 6, C.black, 0, 0.8); B = null; },
+    function () { near(); }, function () { dark(); A.rc = canvas(180, 70); A.rg = A.rc.getContext('2d'); A.glow = blob(60, 60, C.warm, 0.9, 1.8); }
   );
   function build() { for (var i = 0; i < steps.length; i++) steps[i](); }
 
@@ -398,13 +483,19 @@
   }
   function back(g, t, cx, fy, o) {
     var k = cl(o.k || 0), i, x, y, q, s, w, bot = (o.bottom || fy + 44) - fy; turn(t, cx, k); g.imageSmoothingEnabled = false;
-    q = A.wall; g.drawImage(q.cv, half(q.x - cx * WP), fy + q.y, q.w, q.h); if (fy > 140) g.drawImage(q.cv, 0, 0, q.w * 2, 1, half(q.x - cx * WP), 0, q.w, fy - 140);
+    q = A.wall; g.drawImage(q.cv, half(q.x - cx * WP), fy + q.y, q.w, q.h); if (fy > 152) g.drawImage(q.cv, 0, 0, q.w * 2, 1, half(q.x - cx * WP), 0, q.w, fy - 152);
     for (i = 0; i < 6; i++) {
       w = ROOM[i].w; x = half(ROOM[i].x - cx * WP); if (x < -w || x > 180 + w) continue; s = min(2, A.S[i]);
       y = fy + ROOM[i].y; g.drawImage(PIC[i][s], x - w, y, w * 2, RH / 2); if (s === 2 && i !== 2) late(g, x, w, y, RH / 2, cx, fy, o, 0.7); g.drawImage(i === 2 ? A.g1 : A.g0, x - w, y, w * 2, RH / 2);
     }
     for (i = 0; i < DARK.length; i++) { x = half(DARK[i] - cx * WP); if (x < -DW || x > 180 + DW) continue; y = fy + DT; g.drawImage(A.dk, x - DW, y, DW * 2, DH / 2); late(g, x, DW, y, DH / 2, cx, fy, o, 0.92); g.drawImage(A.dg, x - DW, y, DW * 2, DH / 2); }
     under(g, t, cx, fy, bot);
+    if (A.S[2] < 2) {                                                  // your place: laid while he lays the table; when he has seen you only the chair is left; then not even that
+      x = half(ROOM[2].x - cx * WP); if (x > -50 && x < 230) {
+        s = (x - 90) * 0.2; g.globalAlpha = 0.7; g.drawImage(A.sh, x + 3 + s - 34, fy - 18, 68, 12); g.globalAlpha = 1;
+        if (!A.S[2]) { g.save(); g.transform(1, 0, s / 10, 1, x - 30, fy - 51); g.drawImage(A.t1, 0, 0, 120, 20, 0, 0, 60, 10); g.restore(); g.drawImage(A.t2, half(x + s - 30), fy - 51, 60, 76); } else g.drawImage(A.t3, half(x + s - 30), fy - 51, 60, 76);
+      }
+    }
   }
   function under(g, t, cx, fy, bot) {                                  // the floor: the picture above, upside down, seen through stone, and the light that lies on it
     var r = A.rg, wy = fy + WY, i, q, H = 70, n, h, s, x; r.setTransform(1, 0, 0, 1, 0, 0); r.globalAlpha = 1; r.imageSmoothingEnabled = true;

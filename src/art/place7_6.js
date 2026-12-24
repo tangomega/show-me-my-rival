@@ -1,11 +1,12 @@
 // SHOW ME MY RIVAL - the seventh fight, place 6: THE WAGER (ART7.md). The hand that holds your strings has strings.
 //
-// The fact: IT GOES ALL THE WAY UP. One wooden hand, built in space and looked at five times: each 1.65 times the last, paler and
-// further, the last as large as weather, with your linen round its arm. When the first one moves, the second has moved a moment
-// before it. Under them a small old theatre comes away in six steps, never while you look: a curtain, the other one, the wings,
-// the painted backdrop (first it hangs far off, then it is gone), the lamps. What is left is the boards, in an evening sky.
-// On the backdrop a stage is painted, and two cut-out figures stand on it where the two of you stand; their strings go down,
-// out of the picture, into your off hand.
+// The fact: IT GOES ALL THE WAY UP. One wooden hand, built in space and looked at three times: dark and small over your head;
+// twice that and paler; and one as large as weather, pale, with your linen round its arm, whose strings go up out of the picture.
+// The fingertips of each hang over the knuckles of the one below, on the side where there is room (A.D: it is turned over only
+// while nobody looks). When the first one moves, the second has moved a moment before it.
+// Under them a small old theatre comes away in six steps, never while you look: a closed curtain, drawn aside, gone; then a
+// small stage hangs far back, with two cut-out figures where the two of you stand, and their strings end in your off hand;
+// it is further off, it is gone; the lamps go. What is left is the boards, in an evening sky.
 //
 // The eye stands 52 units above the boards; a thing whose foot is on row y has the parallax 1 + y / 52.
 (function (R) {
@@ -27,15 +28,15 @@
   function wash(list, h, t, lift) { return list.map(function (c) { var a = typeof c === 'number' ? c3(c) : c, b = h; return [mix(a[0], b[0], t) + lift, mix(a[1], b[1], t) + lift, mix(a[2], b[2], t) + lift]; }); }
   var WOODS = [Q.night[0], mx(Q.wood[0], Q.violet[0], 0.5), mx(Q.wood[1], Q.gold[0], 0.3), mx(Q.wood[2], Q.gold[1], 0.3), mx(Q.wood[3], Q.gold[2], 0.35), mx(Q.wood[4], Q.gold[3], 0.4), mx(Q.wood[5], Q.gold[4], 0.4), Q.gold[5]];
   var LINENS = [mx(Q.violet[0], Q.bone[0], 0.4), mx(Q.violet[1], Q.bone[1], 0.5), mx(Q.violet[2], Q.bone[1], 0.6), mx(Q.bone[2], Q.cloth[4], 0.22), mx(Q.bone[3], Q.gold[4], 0.28), mx(Q.bone[4], Q.gold[4], 0.35), Q.gold[5]];
-  var HAZE = mx(Q.bone[2], Q.cloth[4], 0.34), HAZE2 = mx(Q.bone[3], Q.cloth[5], 0.26);
+  var HAZE = mx(Q.bone[2], Q.wood[5], 0.35), HAZE2 = mx(Q.bone[3], Q.steel[3], 0.42), HAZE3 = mx(Q.bone[4], Q.steel[5], 0.5);
   var T = {
     gilt: lut([Q.night[0], mx(Q.gold[0], Q.violet[0], 0.4), Q.gold[1], Q.gold[2], Q.gold[3], Q.gold[4], Q.gold[5]]),
     plum: lut([Q.night[0], mx(Q.violet[0], Q.cloth[0], 0.4), mx(Q.violet[1], Q.cloth[1], 0.62), mx(Q.violet[2], Q.cloth[2], 0.68), mx(Q.violet[3], Q.cloth[3], 0.72), mx(Q.cloth[4], Q.gold[3], 0.45)]),
     sky: lut([Q.night[0], mx(Q.violet[0], Q.night[1], 0.3), mx(Q.violet[1], Q.night[2], 0.25), mx(Q.violet[2], Q.stone[3], 0.35), mx(Q.cloth[3], Q.stone[4], 0.6), mx(Q.cloth[4], Q.stone[5], 0.5), mx(Q.gold[4], Q.cloth[4], 0.52), mx(Q.gold[4], Q.gold[3], 0.3), Q.gold[5]], 7),
     boards: lut([Q.night[0], mx(Q.wood[0], Q.violet[0], 0.5), Q.wood[1], Q.wood[2], Q.wood[3], Q.wood[4], Q.wood[5], mx(Q.bone[4], Q.gold[4], 0.4)]),
     lamp: lut([Q.night[0], Q.gold[0], mx(Q.gold[1], Q.ember[1], 0.4), mx(Q.gold[2], Q.ember[2], 0.4), mx(Q.gold[3], Q.ember[3], 0.35), Q.gold[4], Q.gold[5]]),
-    wood: [lut(WOODS), lut(wash(WOODS, HAZE, 0.30, 2)), lut(wash(WOODS, HAZE2, 0.52, 0)), lut(wash(WOODS, HAZE2, 0.74, 8))],
-    linen: lut(wash(LINENS, HAZE2, 0.40, 10))
+    wood: [lut(WOODS), lut([Q.wood[0], mx(Q.wood[1], Q.stone[2], 0.4), mx(Q.wood[2], Q.stone[3], 0.3), mx(Q.wood[4], Q.stone[4], 0.3), mx(Q.wood[5], Q.wood[4], 0.3), mx(Q.wood[5], Q.bone[4], 0.4), Q.bone[4]]), lut(wash(WOODS, HAZE2, 0.62, -4)), lut([mx(Q.stone[1], Q.steel[0], 0.4), mx(Q.stone[2], Q.steel[1], 0.4), mx(Q.stone[4], Q.steel[2], 0.35), mx(Q.bone[2], Q.steel[3], 0.3), mx(Q.bone[3], Q.steel[4], 0.4), mx(Q.bone[4], Q.steel[5], 0.4), Q.bone[5]])],
+    linen: lut([Q.stone[1], mx(Q.stone[2], Q.wood[2], 0.5), mx(Q.stone[5], Q.wood[4], 0.4), mx(Q.bone[3], Q.wood[5], 0.45), mx(Q.bone[4], Q.wood[5], 0.35), Q.bone[4], Q.bone[5]])
   };
   T.pin = [T.gilt, lut(wash([Q.night[0], Q.gold[0], Q.gold[1], Q.gold[2], Q.gold[3], Q.gold[4], Q.gold[5]], HAZE, 0.25, 0)), lut(wash([Q.night[0], Q.gold[0], Q.gold[1], Q.gold[2], Q.gold[3], Q.gold[4], Q.gold[5]], HAZE, 0.45, 0)), lut(wash([Q.gold[1], Q.gold[1], Q.gold[2], Q.gold[3], Q.gold[4], Q.gold[5]], HAZE2, 0.45, 0))];
 
@@ -76,7 +77,7 @@
   // whole hand from wrist to tip is 1), looked at from a little above and in front, and carved out of round pieces: every
   // fine pixel knows its depth, its normal, what it is made of and how far along the piece it lies.
   var PSI = 0.74, TIP_ = 0.30, CP = cos(PSI), SP = sin(PSI), CT = cos(TIP_), ST = sin(TIP_), DROOP = 0.02;
-  var B = null, WOOD = 0, BALL = 1, PIN = 2, LINEN = 3, SKIN = 4;
+  var B = null, WOOD = 0, BALL = 1, PIN = 2, LINEN = 3;
   // finger: knuckle [f, u, l], lengths, angles below the level, sideways lean
   var FING = [
     [[0.45, 0.005, -0.185], [0.19, 0.125, 0.105], [10, 42, 64], -0.26, 0.042],       // little
@@ -129,11 +130,11 @@
       }
     }
     // where strings are tied: along the knuckles and on the wrist; and the tip of every finger
-    F = { knots: [], tips: [], rings: [] };
+    F = { knots: [], tips: [] };
     for (i = 0; i < 4; i++) { r = proj([J.F[i][0][0], J.F[i][0][1] + FING[i][4] * 0.9, J.F[i][0][2]], S); if (o.pin) piece([J.F[i][0][0], J.F[i][0][1] + 0.03, J.F[i][0][2]], 0.017, [J.F[i][0][0], J.F[i][0][1] + 0.05, J.F[i][0][2]], 0.012, PIN, 0); F.knots.push(r[0], r[1]); r = proj(J.F[i][3], S); F.tips.push(r[0], r[1] + 0.02 * S);
-      r = proj(along(J.F[i][0], J.F[i][1], 0.80), S); F.rings.push(r[0], r[1]); piece(along(J.F[i][0], J.F[i][1], 0.755), FING[i][4] * 1.12, along(J.F[i][0], J.F[i][1], 0.845), FING[i][4] * 1.12, PIN, 0, 0, 1); }
+      piece(along(J.F[i][0], J.F[i][1], 0.755), FING[i][4] * 1.12, along(J.F[i][0], J.F[i][1], 0.845), FING[i][4] * 1.12, PIN, 0, 0, 1); }
     r = proj([0, 0.09, 0], S); F.knots.push(r[0], r[1]); r = proj(J.T[3], S); F.tips.push(r[0], r[1] + 0.02 * S);
-    r = proj(along(J.T[1], J.T[2], 0.4), S); F.rings.push(r[0], r[1]); piece(along(J.T[1], J.T[2], 0.34), 0.064, along(J.T[1], J.T[2], 0.46), 0.063, PIN, 0, 0, 1);
+    piece(along(J.T[1], J.T[2], 0.34), 0.064, along(J.T[1], J.T[2], 0.46), 0.063, PIN, 0, 0, 1);
     if (o.pin) piece([0, 0.075, 0], 0.02, [0, 0.1, 0], 0.014, PIN, 0);
     F.b = B; return F;
   }
@@ -156,7 +157,7 @@
       c = q.m[m]; r = c.length / 3 - 1; v = M.round(cl(v) * r + (nz(x * 3 + 40, y * 3) - 0.5) * 0.8); v = (v < 0 ? 0 : v > r ? r : v) * 3; r = i * 4;
       d[r] = c[v]; d[r + 1] = c[v + 1]; d[r + 2] = c[v + 2]; d[r + 3] = 255;
     }
-    g.putImageData(id, 0, 0); v = (F.knots[2] + F.knots[4]) / 4; t = (F.knots[3] + F.knots[5]) / 4; v = spr(cv, b.x / 2 - v, b.y / 2 - t, w / 2, h / 2); v.ax = v.x - b.x / 2; v.ay = v.y - b.y / 2; v.knots = F.knots; v.tips = F.tips; v.rings = F.rings; return v;
+    g.putImageData(id, 0, 0); v = (F.knots[2] + F.knots[4]) / 4; t = (F.knots[3] + F.knots[5]) / 4; v = spr(cv, b.x / 2 - v, b.y / 2 - t, w / 2, h / 2); v.ax = v.x - b.x / 2; v.ay = v.y - b.y / 2; v.knots = F.knots; v.tips = F.tips; return v;
   }
 
   // ------------------------------------------------------------------------------------------------ the evening
@@ -205,23 +206,19 @@
       ink(f, v, X, Y); if (nz(x * 5 + 7, y * 5) > 0.83) { pr *= 0.9; pg *= 0.88; pb *= 0.9; }                                               // rubbed bare
     });
   }
-  function wing() {                                                         // a flat: canvas on a frame, a column painted on it; what we see of the back is honest
-    return soft(-1, -104, 31, -27, 1, function (x, y, X, Y) {
-      var v, a = x - 15, n = nzs(x * 2 + 7, y * 0.9), d, e = 27 + 1.6 * sin(y * 0.13) + 1.2 * sin(y * 0.37 + 1), f = T.sky; if (x < 0 || x > e || y < -96) return; pa = 1;
-      v = 0.15 + (n - 0.5) * 0.06; d = abs(a - 1);
-      if (d < 8 && y > -85) { v = 0.32 - 0.012 * (a + 6) * 1.3 - (abs(M.sin(a * 1.15)) < 0.25 ? 0.05 : 0) + (n - 0.5) * 0.05; f = T.plum; } else if (d < 11 && (y > -90 && y < -85 || y > -33)) { v = 0.27 + 0.05 * sin(y * 2.2); f = T.gilt; }
-      if (x > e - 0.9) { f = T.boards; v = 0.45; }
-      ink(f, v, X, Y);
+  // One curtain, as wide as the world. Behind the two of you its folds are quiet; higher up they catch the light of the lamps.
+  var CLW = 330, CLT = -172;
+  function cloth() {
+    return softly(-CLW / 2, CLT, CLW / 2, -27, 1, function (x, y, X, Y) {
+      var q = x * 0.105 + 0.35 * sin(x * 0.031) + 0.10 * sin(y * 0.028 + x * 0.05), d = fold(q), h = smooth(-66, -104, y), v = 0.17 + (0.05 + 0.20 * h) * (d - 0.5) + 0.05 * h + 0.03 * (nzs(x * 1.6, y * 0.5) - 0.5); if (y > -27.4 - 0.5 * sin(x * 0.7)) return; pa = 1;
+      v += 0.03 * fold(q * 3 + 0.2) * h; v *= 1 - 0.45 * smooth(-128, -165, y); if (y > -31.5) { ink(T.gilt, 0.24 + 0.1 * d - (floor(x * 2) & 1 ? 0.07 : 0), X, Y); return; } ink(T.plum, v, X, Y);
     });
   }
-  function drape() {                                                        // a curtain drawn aside and tied; its open edge is on the right
-    return soft(-1, -100, 40, -26, 1, function (x, y, X, Y) {
-      var e, u, v, d, f = T.plum, q = -54; e = y < q ? 15 + 22 * M.pow(cl((q - y) / 46), 0.75) : 15 + 5 * smooth(0, 14, y - q); e += 0.4 * sin(y * 0.5); if (x < 0 || x > e || y < -98 || y > -27 - 0.6 * sin(x)) return; pa = 1;
-      u = x / e; d = fold(u * 5.5 + 0.06 * sin(u * 9 + y * 0.06)); v = 0.13 + 0.40 * d * (0.55 + 0.45 * smooth(-98, -70, y)) - 0.05 + 0.07 * (nzs(x * 2, y * 0.7) - 0.5) + 0.06 * fold(u * 16);
-      v *= 0.75 + 0.35 * u; if (e - x < 1.6) { f = T.gilt; v = 0.42 - (abs((y * 1.1) % 1) < 0.3 ? 0.14 : 0); }
-      if (abs(y - q - (x - 8) * -0.1) < 1.7) { f = T.gilt; v = 0.46 - abs(y - q - (x - 8) * -0.1) * 0.12 - (floor(x * 1.5 + y) & 1 ? 0.08 : 0); }
-      if (y > -30) { f = T.gilt; v = 0.36 - (floor(x * 2) & 1 ? 0.14 : 0); }
-      ink(f, v, X, Y);
+  function gather() {                                                       // its open edge, pushed together: it hangs to the right of x = 0
+    return soft(0, CLT, 22, -27, 1, function (x, y, X, Y) {
+      var e = 0.8 + 0.6 * sin(y * 0.07) + 0.4 * sin(y * 0.19), h = smooth(-60, -104, y), v; if (x < e || y > -27.4 - 0.5 * sin(x)) return; pa = 1;
+      if (x < e + 1.5) { ink(T.gilt, 0.40 - (floor(y * 1.4) & 1 ? 0.1 : 0), X, Y); return; }
+      v = 0.13 + (0.12 + 0.18 * h) * fold((x - e) * 0.23 + 0.05 * sin(y * 0.05)); v = mix(v, 0.17 + 0.05 * h, smooth(12, 22, x)); v *= 1 - 0.45 * smooth(-128, -165, y); pa = 1 - smooth(16, 22, x); ink(y > -31.5 ? T.gilt : T.plum, y > -31.5 ? 0.28 : v, X, Y);
     });
   }
   // two cut-outs, a stick behind each
@@ -243,10 +240,10 @@
       var s = 1 + y / EYE, u = (x - 90) / s, v = EYE / s, tu = 0.5 / s, w = 8.4, i = floor(u / w), a = u - i * w, r = rnd(i, 1, 31), c = v + r * 60, j = floor(c / 34), b = c - j * 34, q, e, n, d, t, z;
       if (i >= END || i < -END) return; if (v > 122 - 9 * rnd(i, 4, 31)) return;                                                                        // it ends, and each board ends for itself
       n = nzs(u * 6 + r * 90, v * 0.7 + j * 40); q = nzs(u * 1.2, v * 2.2 + 80);
-      t = 0.40 + (rnd(i, j, 32) - 0.5) * 0.13 + (n - 0.5) * 0.2 + (q - 0.5) * 0.12;
+      t = 0.33 + (rnd(i, j, 32) - 0.5) * 0.07 + (n - 0.5) * 0.10 + (q - 0.5) * 0.07;
       t *= 1 - 0.42 * smooth(-10, SILL, y); t -= 0.05 * smooth(90, 230, abs(u));
-      if (a < tu * 1.3) t *= 0.32; else if (a < tu * 2.8) t += 0.05; else if (a > w - tu * 1.6) t -= 0.05;
-      if (b < 0.5 / s / s * 1.6) t *= 0.4; else if (b < 2.4 && (abs(a - 1.4) < 0.3 || abs(a - w + 1.4) < 0.3) && b > 1.4) t = 0.12;
+      if (a < tu * 1.3) t *= 0.52; else if (a < tu * 2.8) t += 0.03; else if (a > w - tu * 1.6) t -= 0.05;
+      if (b < 0.5 / s / s * 1.6) t *= 0.6; else if (b < 2.4 && (abs(a - 1.4) < 0.3 || abs(a - w + 1.4) < 0.3) && b > 1.4) t = 0.12;
       q = 0;                                                             // trapdoors: seam, iron ring, hinges
       for (z = 0; z < 12; z += 4) {
         c = abs(u - TRAP[z]) - TRAP[z + 2]; if (c > 1.5) continue; d = abs(v - TRAP[z + 1]) - TRAP[z + 3]; e = max(c, d); if (e > 1.5) continue;
@@ -257,7 +254,7 @@
       // chalk: where to stand
       n = nz(u * 9, v * 9); d = 0;
       for (z = 0; z < 8; z += 2) { a = abs(u - MARK[z]); if (a > 10) continue; b = abs(v - MARK[z + 1]) * 1.4; c = sqrt(a * a + b * b); if (abs(c - 9) < 0.45 || (abs(a - b) < 0.5 && c < 3.4)) d = 1; }
-      if (d && n > 0.42) { d *= 0.42; pr = mix(pr, 190, d); pg = mix(pg, 176, d); pb = mix(pb, 168, d); }
+      if (d && n > 0.42) { d *= 0.24; pr = mix(pr, 190, d); pg = mix(pg, 176, d); pb = mix(pb, 168, d); }
     });
   }
   function edge() {                                                         // the front of the boards when nothing is built under them: sawn ends, and air
@@ -280,26 +277,25 @@
   function flame() { return soft(-4, -11, 4, 3, 0.5, function (x, y) { var t = (y + 11) / 13, w = 2.7 * M.pow(cl(t), 0.8) * sqrt(max(0, 1 - M.pow(max(0, t - 0.72) / 0.28, 2))), d = abs(x) / (w + 0.01); if (d > 1 || t < 0) return; ink(T.lamp, 1.02 - d * d * 0.3 - (1 - t) * 0.28, x, y); pa = (1 - d) * 4; }); }
 
   // ================================================================================================ build
-  var SZ = [22, 36, 59, 97];
+  var SZ = [17, 33, 91];
   var WD = { palm: WOOD, arm: WOOD, wrist: BALL, ball: BALL, bone: WOOD, pin: 1 }, LI = { palm: LINEN, arm: LINEN, wrist: LINEN, ball: BALL, bone: WOOD, pin: 0 };
   function lit(i) {                                                         // the evening stands behind and above them; the footlights only reach the first
-    return i === 0 ? { m: [T.wood[0], T.wood[0], T.pin[0]], a: 0.13, k: [-0.42, -0.74, 0.50, 0.66], f: [0.5, 0.6, 0.3, 0.14], ao: 0.30, grain: 0.22 }
-      : i === 1 ? { m: [T.wood[1], T.wood[1], T.pin[1]], a: 0.10, k: [-0.38, -0.80, 0.46, 0.56], f: [0.5, 0.6, 0.3, 0.12], ao: 0.30, grain: 0.20 }
-      : i === 2 ? { m: [T.wood[2], T.wood[2], T.pin[2]], a: 0.17, k: [-0.30, -0.78, 0.55, 0.60], f: [0.5, 0.6, 0.3, 0.12], ao: 0.24, grain: 0.14 }
-      : { m: [T.wood[3], T.wood[3], T.pin[3], T.linen], a: 0.20, k: [-0.34, -0.76, 0.54, 0.60], f: [-0.5, 0.7, 0.3, 0.16], ao: 0.16, grain: 0.10 };
+    return i === 0 ? { m: [T.wood[0], T.wood[0], T.pin[0]], a: 0.10, k: [-0.42, -0.74, 0.50, 0.58], f: [0.5, 0.6, 0.3, 0.14], ao: 0.30, grain: 0.22 }
+      : i === 1 ? { m: [T.wood[1], T.wood[1], T.pin[1]], a: 0.17, k: [-0.38, -0.80, 0.46, 0.78], f: [0.5, 0.6, 0.3, 0.12], ao: 0.30, edge: 0.6, grain: 0.20 }
+      : { m: [T.wood[3], T.wood[3], T.pin[3], T.linen], a: 0.16, k: [-0.34, -0.76, 0.54, 0.76], f: [-0.5, 0.7, 0.3, 0.16], ao: 0.26, edge: 0.66, grain: 0.10 };
   }
   var STEPS = [
-    function () { NT = noise(); A = { n: 0, t: -9, seen: 0, f: 0, hx: new Float32Array(4), hy: new Float32Array(4), pull: new Float32Array(4), tug: 9, fresh: true, vx: 0, opts: null, h: [], who: null, px: 40, rx: 140, py: 0, pf: false, rf: true, busy: false, late: 0 }; },
+    function () { NT = noise(); A = { n: 0, t: -9, seen: 0, f: 0, hx: new Float32Array(4), hy: new Float32Array(4), pull: new Float32Array(4), tug: 9, D: 1, cx0: 0, cross: 0, unseen: false, fresh: true, vx: 0, opts: null, h: [], who: null, px: 40, rx: 140, py: 0, pf: false, rf: true, busy: false, late: 0 }; },
     function () { A.sky = evening(); A.sky(1); },
     function () { A.sky = A.sky(2); },
     function () { A.fl = boards(); A.fl(1); },
     function () { A.fl = A.fl(2); A.edge = edge(); },
-    function () { A.last = buildHand(SZ[3], 1.15, 0, LI); },
-    function () { A.last = [light(A.last, lit(3))]; },
-    function () { A.h2 = [light(buildHand(SZ[2], 0.16, 0, WD), lit(2)), light(buildHand(SZ[2], 0.16, 1, WD), lit(2))]; },
-    function () { A.h1 = [light(buildHand(SZ[1], 0.16, 0, WD), lit(1)), light(buildHand(SZ[1], 0.16, 1, WD), lit(1))]; A.h0 = [light(buildHand(SZ[0], 0.16, 0, WD), lit(0)), light(buildHand(SZ[0], 0.16, 1, WD), lit(0))]; A.h = [A.h0, A.h1, A.h2, A.last]; },
+    function () { A.last = buildHand(SZ[2], 1.15, 0, LI); },
+    function () { A.last = [light(A.last, lit(2))]; },
+    function () { A.h1 = [light(buildHand(SZ[1], 0.16, 0, WD), lit(1)), light(buildHand(SZ[1], 0.16, 1, WD), lit(1))]; A.h0 = [light(buildHand(SZ[0], 0.16, 0, WD), lit(0)), light(buildHand(SZ[0], 0.16, 1, WD), lit(0))]; A.h = [A.h0, A.h1, A.last]; },
     function () { A.bd = canvasArt()(0); A.wisp = wisps(); },
-    function () { A.wing = wing(); A.drape = drape(); },
+    function () { A.cl = cloth(); A.cl(1); },
+    function () { A.cl = A.cl(2); A.gt = gather(); place(); },
     function () {
       A.you = cutout(YOU, { h: c3(Q.wood[4]), k: c3(Q.night[0]), c: c3(Q.wood[3]), d: c3(Q.wood[2]), l: c3(Q.wood[5]), g: c3(Q.gold[2]), s: c3(Q.steel[3]), b: c3(Q.wood[1]) });
       A.him = cutout(HIM, { r: c3(Q.gold[2]), w: c3(Q.bone[3]), k: c3(Q.night[0]), l: c3(Q.bone[2]), m: c3(Q.cloth[2]), s: c3(Q.steel[3]), b: c3(Q.wood[1]) });
@@ -314,65 +310,75 @@
   function sp(g, s, x, y, fx) { if (fx) { g.save(); g.translate(half(x), half(y)); g.scale(-1, 1); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore(); } else g.drawImage(s.cv, half(x + s.x), half(y + s.y), s.w, s.h); }
   function flick(t, s) { return 0.86 + 0.09 * sin(t * 9.1 + s) + 0.05 * sin(t * 23.7 + s * 3.1); }
 
-  // How far the theatre has come away: 0 whole; 1, 2 the curtains; 3 the wings; 4 the canvas hangs far off; 5 it is gone; 6 the lamps.
-  var STEP = [0.14, 0.30, 0.46, 0.62, 0.78, 0.94], DUSKY = [0.50, 0.44, 0.38, 0.28, 0.18, 0.08, 0];
+  // The chain: the fingertips of each hand hang over the knuckles of the one below, with air between them.
+  function place() {
+    var i, k, s, v, w, u, m; for (i = 1; i < 3; i++) { s = A.h[i][0]; u = m = 0; v = -1e9; for (k = 0; k < 4; k++) { u += (s.tips[k * 2] / 2 + s.ax) / 4; v = max(v, s.tips[k * 2 + 1] / 2 + s.ay); } s = A.h[i - 1][0]; w = 1e9; for (k = 0; k < 4; k++) w = min(w, s.knots[k * 2 + 1] / 2 + s.ay); HX[i] = HX[i - 1] + LEAD[i] - u; HY[i] = HY[i - 1] + w - GAP[i] - v; }
+  }
+  // How far the theatre has come away: 0 the curtain is closed; 1, 2 it is drawn aside; 3 it is gone, and a small stage hangs there; 4 far off; 5 gone; 6 the lamps.
+  var STEP = [0.14, 0.30, 0.46, 0.62, 0.78, 0.94], DUSKY = [0.50, 0.40, 0.32, 0.24, 0.16, 0.08, 0];
   function stage(t, k, dt) {
     var n = 0; while (n < 6 && k >= STEP[n]) n++;
     if (n === A.n) { A.late = 0; return; }
     A.late += dt;                                                           // it waits for a moment when nobody sees the place: a drawing over the picture (back() was not asked), a cut, another fight
-    if (n < A.n || A.fresh || A.f - A.seen > 1 || dt > 0.5 || (A.late > 2.5 && A.busy)) { A.n = n; A.late = 0; }
+    if (n < A.n || A.fresh || A.unseen || dt > 0.5 || (A.late > 2.5 && A.busy)) { A.n = n; A.late = 0; }
   }
   // where each hand is. What moves you is seen first at the top: each hand follows the same pull a little later than the one above it
-  var LAG = [0.13, 0.075, 0.03, 0.001], LEANX = [1, 0.84, 0.5, 0.16], RISE = [0.92, 0.6, 0.3, 0.1], HX = [0, 11, 27, 47], HY = [-51, -64.5, -84, -111], AT = [0.17, 0.11, 0.05, 0], DIP = [0, -2.5, -2.5, -2];
+  var LAG = [0.13, 0.06, 0.001], LEANX = [1, 0.8, 0.2], RISE = [0.92, 0.75, 0.12], LEAD = [0, 8, 19], GAP = [0, 10, 18], HX = [0, 0, 0], HY = [-60, 0, 0], AT = [0.15, 0.07, 0], DIP = [0, -2.5, -2];
   function hands(t, dt, cx, o) {
-    var i, q, x = A.px - cx, y = min(0, A.py), j = A.fresh || dt > 0.5 || dt < 0, v = o.hand ? (o.tilt || 0) - 0.25 * sin(t * 1.1) : 0;
+    var i, k, s, q, x = A.px - cx, y = min(0, A.py), j = A.fresh || dt > 0.5 || dt < 0, v = o.hand ? (o.tilt || 0) - 0.25 * sin(t * 1.1) : 0;
     if (abs(v) > 0.28 && abs(A.vx) <= 0.28) A.tug = 0; A.vx = v; A.tug += max(0, dt);
-    for (i = 0; i < 4; i++) {
-      q = j ? 1 : 1 - exp(-dt / LAG[i]); A.hx[i] += (40 + (x - 40) * LEANX[i] + HX[i] - A.hx[i]) * q; A.hy[i] += (HY[i] + y * RISE[i] - A.hy[i]) * q;
-      A.pull[i] = A.tug > AT[i] && A.tug < AT[i] + 0.34 ? 1 : 0;
+    if (A.fresh || dt > 0.5 || dt < 0 || A.unseen || A.cross > 1.6 && A.busy) { A.D = x > 90 ? -1 : 1; A.cx0 = cx; }
+    A.cross = (x > 90) === (A.D > 0) ? A.cross + max(0, dt) : 0;
+    i = A.D > 0 ? 40 : 140; q = x - i;
+    for (j = j ? 1 : 0, k = 0; k < 3; k++) {
+      s = j ? 1 : 1 - exp(-dt / LAG[k]); A.hx[k] += (i + q * LEANX[k] + A.D * HX[k] - A.hx[k]) * s; A.hy[k] += (HY[k] + y * RISE[k] - A.hy[k]) * s;
+      A.pull[k] = A.tug > AT[k] && A.tug < AT[k] + 0.34 ? 1 : 0;
     }
   }
-  function handAt(g, i, fy) { var p = A.pull[i], s = A.h[i]; s = s[min(p, s.length - 1)]; sp(g, s, A.hx[i], fy + A.hy[i] + (p ? DIP[i] : 0)); }      // it hangs by the middle of its knuckles
-  function px(i, k, w) { var p = A.pull[i], s = A.h[i]; s = s[min(p, s.length - 1)]; return half(A.hx[i] + s.x) - s.x + (w === 1 ? s.tips : w ? s.rings : s.knots)[k * 2] / 2 + s.ax; }
-  function py(i, k, w) { var p = A.pull[i], s = A.h[i]; s = s[min(p, s.length - 1)]; return half(A.hy[i] + (p ? DIP[i] : 0) + s.y) - s.y + (w === 1 ? s.tips : w ? s.rings : s.knots)[k * 2 + 1] / 2 + s.ay; }
-  function ropes(g, i, fy, c, al, w) {                                      // from the fingers of hand i + 1 down to the knuckles and the wrist of hand i
+  function handAt(g, i, fy) { var p = A.pull[i], s = A.h[i]; s = s[min(p, s.length - 1)]; sp(g, s, A.hx[i], fy + A.hy[i] + (p ? DIP[i] : 0), A.D < 0); }      // it hangs by the middle of its knuckles
+  function px(i, k, w) { var p = A.pull[i], s = A.h[i]; s = s[min(p, s.length - 1)]; return half(A.hx[i]) + A.D * ((w ? s.tips : s.knots)[k * 2] / 2 + s.ax); }
+  function py(i, k, w) { var p = A.pull[i], s = A.h[i]; s = s[min(p, s.length - 1)]; return half(A.hy[i] + (p ? DIP[i] : 0)) + (w ? s.tips : s.knots)[k * 2 + 1] / 2 + s.ay; }
+  function ropes(g, i, up, fy, c, al, w) {                                  // from the fingertips of hand i + 1 down to the knuckles of hand i, a finger for a knuckle; or up out of the picture
     var k; g.strokeStyle = R.Pal.hex[c]; g.globalAlpha = al; g.lineWidth = w; g.beginPath();
-    for (k = 0; k < 5; k++) { if (i < 3) g.moveTo(px(i + 1, k, 2), fy + py(i + 1, k, 2)); else g.moveTo(px(i, k, 0) + 6 + k * 3, -4); g.lineTo(px(i, k, 0), fy + py(i, k, 0)); }
+    for (k = 0; k < 4; k++) { if (up) g.moveTo(px(i + 1, k, 1), fy + py(i + 1, k, 1)); else g.moveTo(px(i, k, 0) + A.D * (fy + A.hy[i]) * 0.22, -4); g.lineTo(px(i, k, 0), fy + py(i, k, 0)); }
     g.stroke(); g.globalAlpha = 1;
   }
 
+  function dusk(g, n, a, fy) { if (DUSKY[n]) { g.globalAlpha = DUSKY[n] * a; g.fillStyle = R.Pal.hex[Q.violet[0]]; g.fillRect(0, 0, 180, fy + 32); g.globalAlpha = 1; } }
   function back(g, t, cx, fy, o) {
     var dt = t - A.t, n, x, y, i, s, d, a, sx, sy, q;
-    A.t = t; stage(t, cl(o.k || 0), dt); A.seen = A.f; hands(t, dt, cx, o); A.fresh = false; n = A.n;
+    A.t = t; A.unseen = A.f - A.seen > 1; stage(t, cl(o.k || 0), dt); A.seen = A.f; hands(t, dt, cx, o); A.fresh = false; n = A.n;
     g.imageSmoothingEnabled = false;
-    sp(g, A.sky, -cx * 0.03, fy);
-    ropes(g, 3, fy, Q.gold[4], 0.4, 0.5); handAt(g, 3, fy); sp(g, A.wisp, -cx * 0.045 + sin(t * 0.02) * 9, fy); ropes(g, 2, fy, Q.gold[5], 0.55, 0.5); handAt(g, 2, fy);
-    if (DUSKY[n]) { g.globalAlpha = DUSKY[n]; g.fillStyle = R.Pal.hex[Q.violet[0]]; g.fillRect(0, 0, 180, fy + 32); g.globalAlpha = 1; }
-    // the canvas and the two on it
-    if (n < 5) {
-      a = n < 4 ? 1 : 0.62; x = n < 4 ? BX - cx * CAN : 88 - cx * 0.2; y = n < 4 ? fy : fy - 24; s = A.bd;
-      g.drawImage(s.cv, half(x + s.x * a), half(y + s.y * a), s.w * a, s.h * a);
-      g.fillStyle = R.Pal.hex[Q.wood[1]]; if (n < 4) for (i = -1; i < 2; i += 2) g.fillRect(half(x + i * (BW + 1)) - 0.5, fy + BT - 4, 1.5, -BT - 24);           // two posts, by hand
-      for (i = 0; i < 2; i++) { sx = x + (((i ? A.rx : A.px) - 90) * 0.26) * a; d = A.rx < A.px ? 1 : 0; s = i ? A.him : A.you; g.save(); g.translate(half(sx), half(y + (TY + 1) * a)); g.scale(d ? -a : a, a); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore(); }
+    sp(g, A.sky, -cx * 0.03, fy); d = A.D;
+    if (n) { dusk(g, n, 0.7, fy); sp(g, A.wisp, -cx * 0.045 + sin(t * 0.02) * 9, fy); ropes(g, 2, false, fy, Q.bone[5], 0.6, 0.5); handAt(g, 2, fy); }
+    dusk(g, n, 0.30, fy);
+    if (n < 3) {                                                            // the curtain: closed, drawn half aside, drawn to the edge
+      s = A.cl; x = 90 - cx * 0.42; if (n) { g.save(); y = 90 + d * (n < 2 ? 40 : 66) - (cx - A.cx0) * 0.42; g.beginPath(); if (d > 0) g.rect(y + 16, 0, 400, fy); else g.rect(y - 416, 0, 400, fy); g.clip(); }
+      sp(g, s, x, fy); if (n) { g.restore(); sp(g, A.gt, y, fy, d < 0); }
     }
-    if (n < 3) { s = A.wing; x = 90 - cx * 0.56; sp(g, s, x - 104, fy); sp(g, s, x + 104, fy, true); }
-    ropes(g, 1, fy, Q.gold[4], 0.7, 0.5); handAt(g, 1, fy);
-    if (n < 2) { x = 90 - cx * 0.72; g.fillStyle = R.Pal.hex[Q.wood[1]]; g.fillRect(0, fy - 100, 180, 2); g.fillStyle = R.Pal.hex[Q.gold[1]]; g.fillRect(0, fy - 100, 180, 0.5); s = A.drape; sp(g, s, x - 92, fy); if (n < 1) sp(g, s, x + 92, fy, true); }
+    // the small stage and the two on it
+    if (n > 2 && n < 5) {
+      a = n < 4 ? 0.74 : 0.46; x = 90 - A.D * 8 - (cx - A.cx0) * CAN * a; y = n < 4 ? fy - 6 : fy - 20; s = A.bd;
+      g.drawImage(s.cv, half(x + s.x * a), half(y + s.y * a), s.w * a, s.h * a);
+      for (i = 0; i < 2; i++) { sx = x + (((i ? A.rx : A.px) - A.cx0 - 90) * 0.26) * a; d = A.rx < A.px ? 1 : 0; s = i ? A.him : A.you; g.save(); g.translate(half(sx), half(y + (TY + 1) * a)); g.scale(d ? -a : a, a); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore(); }
+    }
+    if (n) ropes(g, 1, true, fy, Q.gold[5], 0.85, 0.5); else ropes(g, 1, false, fy, Q.gold[4], 0.7, 0.5); handAt(g, 1, fy);
     // the boards: one slanted picture gives every row its own parallax
     s = A.fl; y = n < 6 ? s.h : LIP6 - s.y; g.save(); g.transform(1, 0, -cx / EYE, 1, -cx, fy); g.drawImage(s.cv, 0, 0, s.cv.width, y * 2, s.x, s.y, s.w, y); g.restore();
-    if (n < 4) { g.globalAlpha = 0.8; g.drawImage(A.shade.cv, 0, 0, 1, 32, 0, fy + SILL, 180, 16); g.globalAlpha = 1; }
+    if (n < 3) { g.globalAlpha = 0.8; g.drawImage(A.shade.cv, 0, 0, 1, 32, 0, fy + SILL, 180, 16); g.globalAlpha = 1; }
     // from the two on the canvas, down, out of the picture, to your off hand
-    if (n < 5 && o.hand) {
-      d = A.rx < A.px ? -1 : 1; x = n < 4 ? BX - cx * CAN : 88 - cx * 0.2; a = n < 4 ? 1 : 0.62; y = n < 4 ? fy : fy - 24; sx = A.px - cx + d * 5; sy = fy + A.py - 15; g.strokeStyle = R.Pal.hex[Q.gold[3]]; g.globalAlpha = 0.6; g.lineWidth = 0.5; g.beginPath();
-      for (i = 0; i < 4; i++) { q = x + ((i > 1 ? A.rx : A.px) - 90) * 0.26 * a + (i & 1 ? 2 : -2) * a; g.moveTo(q, y + (TY - 9) * a); g.lineTo(sx, sy); } g.stroke(); g.globalAlpha = 1;
+    if (n > 2 && n < 5 && o.hand) {
+      a = n < 4 ? 0.74 : 0.46; x = 90 - A.D * 8 - (cx - A.cx0) * CAN * a; y = n < 4 ? fy - 6 : fy - 20; d = A.rx < A.px ? -1 : 1; sx = A.px - cx + d * 5; sy = fy + A.py - 15; g.strokeStyle = R.Pal.hex[Q.gold[3]]; g.globalAlpha = 0.4; g.lineWidth = 0.5; g.beginPath();
+      for (i = 0; i < 2; i++) { g.moveTo(x + ((i ? A.rx : A.px) - A.cx0 - 90) * 0.26 * a, y + (TY - 9) * a); g.lineTo(sx, sy); } g.stroke(); g.globalAlpha = 1;
     }
     // the light of the lamps on the wood
     if (n < 6) { g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; q = SHELL * LP; x = 90 + (0.5 * SHELL - cx) * LP; x -= M.ceil((x + q / 2) / q) * q; for (i = 0; x < 180 + q; x += q, i++) { g.globalAlpha = 0.42; g.drawImage(A.orb.cv, x - 23, fy - 6, 46, 44); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false; }
   }
 
   var LIP6 = 14, L6 = 1 + LIP6 / EYE;                                         // with the lamps goes the front of the stage
-  function string(g, x0, y0, x1, y1, bow) {
-    var n; for (n = 0; n < 2; n++) { g.strokeStyle = R.Pal.hex[n ? Q.bone[4] : Q.night[0]]; g.globalAlpha = n ? 0.8 : 0.35; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x0 + (n ? 0 : 0.6), y0); g.quadraticCurveTo((x0 + x1) / 2 + bow + (n ? 0 : 0.6), (y0 + y1) / 2, x1 + (n ? 0 : 0.6), y1); g.stroke(); } g.globalAlpha = 1;
+  function string(g, x0, y0, x1, y1, top) {                                // plain above his head, a breath over his body
+    var u = y1 > y0 ? cl((top - y0) / (y1 - y0)) : 1, x = mix(x0, x1, u), y = mix(y0, y1, u); g.strokeStyle = R.Pal.hex[Q.bone[4]]; g.lineWidth = 0.5;
+    g.globalAlpha = 0.85; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.globalAlpha = 0.28; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1;
   }
   function front(g, t, cx, fy, o) {
     var i, j, x, y, a, s, n = A.n, W = SHELL * LP, f, e, q, d;
@@ -386,12 +392,11 @@
       }
     } else { s = A.edge; x = 90 - cx * L6 - END * 8.4 * L6; for (i = 0; i < 7; i++, x += s.w) if (x > -s.w && x < 180) { e = min(s.w, 90 - cx * L6 + END * 8.4 * L6 - x); if (e > 0) g.drawImage(s.cv, 0, 0, e * 2, 18, half(x), fy + LIP6, e, 9); } }
     // the strings that hold you, and the hand that holds them
-    ropes(g, 0, fy, Q.gold[5], 0.8, 0.5);
     if (o.strings && o.hand) {
-      for (j = 0, f = 0; j < 4; j++) f += (o.strings[j][0] - cx) / 4; d = A.rx < A.px ? -1 : 1;
-      for (j = 0; j < 4; j++) string(g, px(0, j, 1), fy + py(0, j, 1), f + (o.strings[j][0] - cx - f) * 0.6, fy + o.strings[j][1], A.pull[0] ? 0 : (j - 1.5) * 0.7);
-      string(g, px(0, 4, 1), fy + py(0, 4, 1), f + (d > 0 ? 8 : 6), fy + A.py - 18, 1);
+      for (j = 0, f = 0; j < 4; j++) f += (o.strings[j][0] - cx) / 4;
+      for (j = 0; j < 4; j++) string(g, px(0, j, 1), fy + py(0, j, 1), f + (o.strings[j][0] - cx - f) * 0.6, fy + o.strings[j][1], fy + A.py - 47);
     }
+    ropes(g, 0, true, fy, Q.gold[5], 0.95, 0.5);
     handAt(g, 0, fy);
     g.globalCompositeOperation = 'lighter'; for (i = 0; i < 12; i++) { e = (i * 0.618 + t * (0.012 + (i % 4) * 0.004)) % 1; x = ((i * 43.7 - cx * (0.8 + (i % 3) * 0.3) + sin(t * 0.5 + i) * 6) % 196 + 196) % 196 - 8; f = 1.2 + i % 3 * 0.7; g.globalAlpha = 0.35 * sin(e * PI); g.drawImage(A.pearl.cv, x, fy + 14 - e * 118, f, f); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false;
@@ -399,12 +404,13 @@
   R.Art.PLACE7[6] = { build: build, steps: STEPS, back: back, front: front };
 
   // ------------------------------------------------------------------------------------------------ the light
-  var FOOT = [1, 0.66, 0.32], SUN = [1, 0.76, 0.42], GAIN = [1.12, 1.09, 1.08], RAY = { x: 0, y: 0, s: 0, col: [1, 0.78, 0.5], len: 0.55 };
+  var FOOT = [1, 0.66, 0.32], COOL = [0.62, 0.74, 1], SUN = [1, 0.76, 0.42], GAIN = [1.12, 1.09, 1.08], RAY = { x: 0, y: 0, s: 0, col: [1, 0.78, 0.5], len: 0.55 };
   R.Art.LOOK7[6] = function (q, t, cx, fy, o, st) {
     var f = o.flash || 0, i, W = SHELL * LP, x, n, u;
     if (A) { A.f++; if (st) { A.px = st.p.x; A.py = st.p.y; A.rx = st.r.x; A.busy = st.busy; if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
     n = A ? A.n : 0; u = n / 6;
-    q.amb = [0.86 + 0.14 * u + f * 0.4, 0.82 + 0.16 * u + f * 0.4, 0.88 + 0.12 * u + f * 0.4]; q.body = [0.5, 0.45, 0.52]; q.sky = [0.26 + 0.3 * u, 0.17 + 0.2 * u, 0.26 + 0.1 * u];
+    q.amb = [0.86 + 0.14 * u + f * 0.4, 0.82 + 0.16 * u + f * 0.4, 0.88 + 0.12 * u + f * 0.4]; q.body = [0.5, 0.45, 0.52]; q.sky = [0.30 + 0.16 * u, 0.34 + 0.12 * u, 0.50 + 0.1 * u];
+    R.Lens7.light(A ? A.px - cx - A.D * 26 : 20, fy - 58, 56, 0.55, COOL, true);
     if (n < 6) { x = 90 + (0.5 * SHELL - cx) * LP; x -= M.floor(x / W) * W; for (i = 0; i < 4; i++) R.Lens7.light(x + i * W, fy + 16, 60, 0.62 * flick(t, i * 2.7), FOOT, i === 1 || i === 2); }
     else R.Lens7.light(116 - cx * 0.03, fy - 74, 100, 0.34, SUN, true); if (n > 5) R.Lens7.light(104, fy + 2, 110, 0.32, SUN);
     q.fog = 0.16; q.fogC = [0.32, 0.2, 0.26]; q.fogY = fy - 30; q.fogH = 30; q.fogV = 2; q.lift = [0.014, 0.004, 0.02]; q.sat = 1.08; q.bloom = 0.6; q.wide = 0.45; q.knee = 0.72; q.con = 1.08; q.vig = 0.36; q.gain = GAIN; q.grain = 0.016;
