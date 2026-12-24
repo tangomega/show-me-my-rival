@@ -348,7 +348,7 @@
       if (e.t === 'heal') { num(e.side, '+' + (e.n || 1), 28, false, 8); k.burst('heal', (e.side === 'p' ? P : V).x, -20, 6, -Math.PI / 2, 2); sfx('heal'); }
       else if (e.t === 'boon' && /^(scar|manner)_/.test(e.id)) K.lane(e.id, e.side, e.n);
       else if (e.t === 'boon' && e.id) { num(e.side, K.boonName(e.id).toUpperCase(), 21, false, 30 + (named % 4) * 10); named++; }
-      else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 16); E.flash(19, 0.15); sfx('bell', { pitch: 0.6 }); }
+      else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 28); E.flash(19, 0.15); sfx('bell', { pitch: 0.6 }); }
       else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR HOW IT STARTS' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
       else if (e.t === 'dmg' && (e.by === 'breath' || e.by === 'clash')) { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
       else if (e.t === 'dmg' && e.by === 'burn') { K.hurt(e.side, 1); num(e.side, '-1', 19); if (e.side === 'p') sfx('ember'); }
@@ -360,7 +360,7 @@
       else if (e.t === 'drink') { if (e.n) word((e.side === 'p' ? 'YOU DRINK ' : 'IT DRINKS ') + e.n, e.side === 'p' ? 19 : 21, e.n > 2); }
       else if (e.t === 'lamp') { word(e.n > 2 ? 'ALL THREE LIT' : WORD[e.move] + ' IS LIT', 21, e.n > 2); sfx('lamp_on', { pitch: [1, 1.12, 1.33][e.n - 1] || 1 }); }
       else if (e.t === 'dark') { word(e.n > 1 ? 'THE LAMPS GO OUT' : 'A LAMP GOES OUT', 19); sfx('lamp_off'); }
-      else if (e.t === 'saved') { num(e.side, 'NOT YET', 23, false, 16); E.flash(23, 0.2); sfx('bell'); }
+      else if (e.t === 'saved') { num(e.side, 'NOT YET', 23, false, 28); E.flash(23, 0.2); sfx('bell'); }
     }
 
     // ---------------------------------------------------------------- the exchange, or the flurry
@@ -410,7 +410,7 @@
         if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HOLDS ON. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
         num(ls, dmg > 0 ? '-' + dmg : '0', dmg > 0 ? 19 : 8, dmg >= 4);
         if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
-        if (r.guardBreak) num(ls, 'GUARD BROKEN', 28, false, 12);
+        if (r.guardBreak) num(ls, 'GUARD BROKEN', 28, false, 28);
         if (has(r.events, 'overkill')) word('OVERKILL', 23, true);
         if (r.paid) { word('PATTERN BROKEN +' + r.paid, 21); sfx('eye_shut'); }
         if (r.pot) word((w === 'p' ? 'YOUR WIND +' : 'ITS WIND +') + r.pot, w === 'p' ? 21 : 19, r.pot > 2);

@@ -269,7 +269,7 @@
   };
 
   R.Art.ROOMS = R.Art.ROOMS || {};
-  R.Art.ROOMS.nave = { bg: naveBg, fg: naveFg, prime: nave, pillars: PILLARS };
+  R.Art.ROOMS.nave = { bg: naveBg, fg: naveFg, prime: nave, warm: function (ms) { return R.Art.place7warm('room_nave', ms); }, pillars: PILLARS };
 
   // ================================================================================================================
   // 6. BLOOD MOON. A hill of white flowers under a sleeping face. Lamp: the moon. Dark: wine. Accent: the thin ring of fire
@@ -433,7 +433,7 @@
     if (k > 0.3) for (i = 0; i < 3; i++) { a = cl(n - i) * k; if (a > 0.05) lamp(x + EYES[i][0], y + EYES[i][1], 90, 0.8 * a, RING); }
     q.con = 1; q.pal = MPAL;
   };
-  R.Art.ROOMS.moon = { bg: moonBg, fg: moonFg, prime: moon };
+  R.Art.ROOMS.moon = { bg: moonBg, fg: moonFg, prime: moon, warm: function (ms) { return R.Art.place7warm('room_moon', ms); } };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

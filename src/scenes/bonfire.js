@@ -307,6 +307,12 @@
     K.sfx('guard_up', { pitch: 0.5 }); K.sfx('step'); E.buzz([10, 40, 20]);
     E.after(0.22, function () { K.sfx('step', { pitch: 0.85 }); });
   }
+  // The room behind each door, or the next one, is painted a little at a time while you sit here: no wait when the fight opens.
+  function idlePaint() {
+    var f = R.Art.room6idle, i; if (!f) return;
+    if (!S.doors) { f(R.Forge.roomAt(G.run, S.n + 1)); return; }
+    for (i = 0; i < 2; i++) if (!S.doors[i].ready) { S.doors[i].ready = f(S.doors[i].id); return; }
+  }
   // An 81 x 31 picture of a room, half size, baked once from its own backdrop.
   var VIEWS = {};                                    // by room id, kept for the page
   function doorView(id) { return id in VIEWS ? VIEWS[id] : (VIEWS[id] = bakeDoor(id)); }
@@ -341,7 +347,7 @@
     g.fillStyle = K.hex(1); g.fillRect(x + 1, y, d.w - 2, d.h); g.fillRect(x, y + 1, d.w, d.h - 2);
     g.fillStyle = K.hex(on ? 23 : dim ? 4 : sel ? 10 : 6); g.fillRect(x + 1, y + 1, d.w - 2, d.h - 2);
     g.fillStyle = K.hex(2); g.fillRect(x + 2, y + 2, d.w - 4, d.h - 4);
-    if (d.view === undefined) d.view = doorView(d.id);
+    if (d.view === undefined && (d.ready || d === S.push || !R.Art.room6idle)) d.view = doorView(d.id);
     if (d.view) {                                    // the room itself, seen through an arch
       if (dim) g.globalAlpha = 0.35;
       g.drawImage(d.view, x + 2, y + 2);
@@ -615,6 +621,7 @@
       var i, f;
       S.clock += dt;
       if (S.n >= 6 && !S.push && R.Art.place7idle) R.Art.place7idle(1);                   // the last fire: the altar is painted behind it
+      if (S.n < 6 && !S.push) idlePaint();
       if (S.banner < 9) S.banner += dt;
       stepNews(dt);
       if (S.duck > 0 && S.duck < 9) S.duck -= dt;
