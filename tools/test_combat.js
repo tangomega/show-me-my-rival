@@ -1055,7 +1055,7 @@ function playRun(S, seed, o) {
       if (S.run.stage === 'bonfire') {
         const of = S.run.offer;
         if (!of || of.choices.length < 3) bad('offer has fewer than 3 choices');
-        if (of.rivalPick) info.rivalPicks.push(of.rivalPick); else bad('rival did not draft');
+        if (of.rivalPick) info.rivalPicks.push(of.rivalPick); else if (of.gift !== 'deny') bad('rival did not draft');
         const all = S.run.pBoons.concat(S.run.rBoons);
         of.choices.forEach(c => { if (all.indexOf(c) >= 0) bad('offer contains an owned boon'); });
         if (of.choices.filter(c => B.byId[c].active).length > 1) bad('two actives in one offer');
@@ -1150,7 +1150,7 @@ section('4b. Run, draft, memory and unlock checks');
         tagApplicable++;
         if (of.choices.some(c => B.byId[c].tags.some(t => own[t]))) tagOk++;
       }
-      ok(B.byId[of.rivalPick].who !== 'player', 'rival drafted a legal boon');
+      ok(of.gift === 'deny' ? of.rivalPick === null : B.byId[of.rivalPick].who !== 'player', 'rival drafted a legal boon');
       ok(!(b === 6 && of.rivalPick === 'spare_mask'), 'no spare_mask at bonfire 6');
       RUN.pick(S.run, rng.pick(of.choices));
     }
@@ -1168,12 +1168,12 @@ section('4b. Run, draft, memory and unlock checks');
     for (let s = 0; s < 300; s++) {
       const m = allMeta(), run = RUN.create(m, { seed: 52000 + s, now: 1 }), rng = R.RNG.create(s + 9);
       for (let b = 1; b <= 6; b++) {
-        RUN.startDuel(run).over = 'p'; RUN.endDuel(run, m, 'p', null);
+        RUN.startDuel(run).over = 'p'; R.Forge.endWith(run, 'SGF'[rng.int(3)]); RUN.endDuel(run, m, 'p', null);
         const of = run.offer, rest = run.rBoons.filter(id => id !== of.rivalPick);
         ok(!dead(of.rivalPick, rest, b), 'the Rival drafts a dead card at fire ' + b + ': ' + of.rivalPick);
         if (of.other) ok(!dead(of.other.id, rest, b), 'a dead card behind the other door at fire ' + b + ': ' + of.other.id);
         of.choices.forEach(id => { n++; ok(!dead(id, run.pBoons, b), 'dead card offered at fire ' + b + ': ' + id); if (id === 'salt_the_wound' || id === 'carrion_comfort') bleed++; });
-        eq(of.choices.length, 3 + (of.fresh ? 1 : 0), 'a full offer at fire ' + b);
+        eq(of.choices.length, 3 + (of.gift === 'card' ? 1 : 0), 'a full offer at fire ' + b);
         RUN.pick(run, rng.pick(of.choices), m, of.doors ? rng.pick(of.doors) : undefined);
       }
     }
@@ -1237,8 +1237,9 @@ section('4b. Run, draft, memory and unlock checks');
   run = RUN.create(m, { seed: 3, now: 9e9, boss: 'unmasked' });
   for (let n = 1; n <= 7; n++) {
     d = RUN.startDuel(run);
-    eq(d.r.boons.filter(id => B.byId[id].who !== 'scar').length, n - 1, 'rival boons in duel ' + n);
+    eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, n - 1, 'rival boons in duel ' + n);
     eq(d.r.maxHp, n < 7 ? RUN.DUELS[n].rivalHp : RUN.MOVEMENTS[1].hp, 'rival HP duel ' + n);
+    d.r.boons = d.r.boons.filter(id => id !== 'no_encores');           // (the script repeats itself)
     for (let t = 0; t < 5; t++) { if (d.altar) { d.altar.poise = { p: 0, r: 0 }; d.r.hp = d.r.maxHp; } C.beginTurn(d); RUN.record(run, m, C.resolve(d, 'F', 'F'), { pred: { S: 0.3, G: 0.3, F: 0.4 }, honest: false }); }
     d.tension = 3; d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; d.r.status.sealed.F = 0; d.p.status.sealed.S = 0;
     C.beginTurn(d); const res = C.resolve(d, 'S', 'F', { unchecked: true });
@@ -1252,7 +1253,7 @@ section('4b. Run, draft, memory and unlock checks');
   d = RUN.startPhase2(run);
   ok(d.phase === 2 && d.tension === 0 && d.altar.act === run.form7[1] && d.r.hp === RUN.MOVEMENTS[run.form7[1]].hp && run.form7[2] === 3, 'phase 2 duel, and a first fight has the Thief third: ' + run.form7);
   eq(d.p.hp, Math.min(RUN.PLAYER_MAX_HP, 5 + RUN.PHASE2_HEAL + R.Altar.TUNE.BREATH), 'phase 2 heal (capped at max HP)'); ok(d.p.status.bleed === 0 && d.p.status.guardBroken === 0, 'statuses cleared');
-  eq(d.r.boons.filter(id => B.byId[id].who !== 'scar').length, 6, 'rival keeps its boons');
+  eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, 6, 'rival keeps its boons');
   d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; C.beginTurn(d);
   RUN.record(run, m, C.resolve(d, 'G', 'S'), null);
   RUN.endDuel(run, m, 'p', null);

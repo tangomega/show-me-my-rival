@@ -221,7 +221,7 @@
   function* deal(still, news, slow) {
     var o = S.offer, i, c;
     if (!still && S.rv.info && !news) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
-    if (o.fresh && !(still && !slow)) K.sfx('unlock', { pitch: 1.2 });
+    if (o.gift === 'card' && !(still && !slow)) K.sfx('unlock', { pitch: 1.2 });
     if (still) { S.rv.shown = S.rv.text = !!S.rv.info; S.rv.rise = 1; }
     for (i = 0; i < S.cards.length; i++) {
       c = S.cards[i];
@@ -262,7 +262,7 @@
   function doorInfo(id, i, o) {
     var x = R.Trials.byId[id], T = R.Text.forge, won = !!R.Run.repairMeta(G.meta).forge.ways[id + '.' + x.ways[0]], b = i ? (o.other || {}).id : o.rivalPick;
     b = b ? K.boonInfo(b, 48, 160) : null;
-    return { id: id, name: x.name.toUpperCase(), takes: b ? T.takes + b.name.toUpperCase() : '', desc: b ? K.wrap(b.desc, 160, 2) : [], won: won,
+    return { id: id, name: x.name.toUpperCase(), takes: b ? T.takes + b.name.toUpperCase() : o.gift === 'deny' ? T.takesNone : '', desc: b ? K.wrap(b.desc, 160, 2) : [], won: won,
              goal: K.wrap((won ? T.goalOld : T.goalNew) + x.goal, 160, 2), x: 0, y: 0, w: 85, h: CARD_H, oy: 0 };
   }
   // The player goes first here: where the next fight is decides what the Rival drafts.
@@ -342,24 +342,18 @@
   }
   function drawDoorDetail(g) {
     var d = S.door >= 0 ? S.doors[S.door] : null, i, y = L.detY + 5;
-    if (!d) { drawSteer(g, R.Text.forge.where, R.Text.forge.whereHint); return; }
+    if (!d) { drawHint(g, R.Text.forge.where, R.Text.forge.whereHint); return; }
     R.Font.draw(g, d.takes, 10, y, 19); y += 10;
     for (i = 0; i < d.desc.length; i++) { R.Font.draw(g, d.desc[i], 10, y, 10); y += 9; }
     y = L.detY + L.detH - 3 - d.goal.length * 9;
     for (i = 0; i < d.goal.length; i++) R.Font.draw(g, d.goal[i], 10, y + i * 9, d.won ? 7 : 21);
   }
-  // Nothing chosen yet: where each move would take the Rival from here (from the second scar on, while one more counts).
-  function drawSteer(g, head, hint) {
-    var i, up = L.detH < DET_H ? 2 : 0;
-    if (!S.steer) {
-      R.Font.draw(g, head, 90, L.detY + 14, 21, K.C);
-      if (typeof hint === 'string') R.Font.draw(g, hint, 90, L.detY + 28, 8, K.C);
-      else for (i = 0; i < hint.length; i++) R.Font.draw(g, hint[i], 90, L.detY + 28 + i * 9, 8, K.C);
-      return;
-    }
-    R.Font.draw(g, head, 90, L.detY + 6 - up, 21, K.C);
-    R.Font.draw(g, R.Text.forge.steer, 90, L.detY + 18 - up * 2, 7, K.C);
-    R.SceneForge.drawSteer(g, 22, L.detY + (up ? 24 : 31), S.steer);
+  // Nothing chosen yet.
+  function drawHint(g, head, hint) {
+    var i;
+    R.Font.draw(g, head, 90, L.detY + 14, 21, K.C);
+    if (typeof hint === 'string') R.Font.draw(g, hint, 90, L.detY + 28, 8, K.C);
+    else for (i = 0; i < hint.length; i++) R.Font.draw(g, hint[i], 90, L.detY + 28 + i * 9, 8, K.C);
   }
 
   function confirm() {
@@ -545,7 +539,7 @@
     if (S.doors) { if (S.doors[0].shown && !S.push) drawDoorDetail(g); return; }
     if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol, L.detH - 7); return; }
     if (S.step < 1) return;
-    drawSteer(g, S.pickOne, S.hint);
+    drawHint(g, S.pickOne, S.hint);
   }
 
   var scene = {
@@ -568,12 +562,12 @@
         pStrip: [], rStrip: [],
         hp: run.pHp, hpMax: Math.max(1, run.pMaxHp), hpShown: skip ? run.pHp : Math.max(0, run.pHp - (o.healed || 0)), hpN: -1, hpStr: '',
         barOpts: { ticks: Math.max(1, run.pMaxHp) },
-        nextA: '', nextB: '', steer: n >= 2 && n < 6 ? R.SceneForge.steer(run) : null,
+        nextA: '', nextB: '', 
         doors: doors, door: -1, scars: R.SceneForge.blowsOf(run),
         become: become, news: newsOf(run.scars || []), big: { scale: 2, shadow: 1 }, lastW: 94,
         standOpts: { flip: true, mask: R.Save.data && R.Save.data.settings ? R.Save.data.settings.mask : null },
         banner: skip ? 9 : 0, restText: K.ui('rest', 'REST'),
-        pickHead: K.ui('itChoosesFirst', 'IT CHOOSES FIRST'), pickOne: o.fresh ? R.Text.forge.oneMore : K.ui('pickOne', 'PICK ONE'),
+        pickHead: K.ui('itChoosesFirst', 'IT CHOOSES FIRST'), pickOne: o.gift === 'card' ? R.Text.forge.oneMore : K.ui('pickOne', 'PICK ONE'),
         hint: K.wrap('Tap a card to read it. Its pick is above.', 160, 2),
         typer: K.typer(now === 6 ? 86 : 164, 3), fx: R.FX.create(160), floats: [], redOpts: { colors: HOT, speed: 1.6 },
         emberArea: { x: 80, y: 0, w: 20, h: 26 }, bgOpts: { floorY: 0 }, dosArgs: { from: 'bonfire' },

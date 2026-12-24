@@ -113,8 +113,15 @@
       yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' + TR.byId[id].goal : ''), seen > 2 ? 1.6 : 6);      // read once, then only a reminder. A tap goes on
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
-      // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
+      // How it has decided to fight you: said whenever that changes.
+      var mn = R.Forge.manner(run);
+      if (mn && mn !== run.mannerWas) {
+        sfx('mind', { pitch: 0.7 }); k.shake(2);
+        yield* showCard(R.Text.forge.mannerHead(mn), R.Text.forge.manner(mn, R.Forge.habitOf(run)), 7);
+        run.mannerWas = mn;
+      }
       if (gh) return;                          // its name was enough
+      // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
       if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
@@ -203,7 +210,7 @@
       sfx('select'); E.buzz(8);
 
       // The rules, all at once. Everything after this is presentation.
-      duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
       TR.open(duel, sealed);
       var was = view, rs = flur ? TR.flurry(duel, order, sealed) : [R.Combat.resolve(duel, pm, sealed.move)];
       if (!tut || tut.observe) brain.observe(ctx, sealed.tell, pm, sealed.move);
@@ -344,6 +351,9 @@
       card = null;
       if (R.Audio) R.Audio.heartbeat(0);
       if (winner === 'p') {
+        k.reset(); if (!V.hidden) k.play(V, 'kneel', 0.3);
+        d = yield* R.SceneForge.finisher(S);          // the player ends it, with the blow it will learn
+        if (d && d !== 'B') m = d;
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
         if (gh) yield* gh.fall(d); else if (sig) yield* M.sig(d); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
         E.timeScale = 1; k.reset(); if (gh) sig = false; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');

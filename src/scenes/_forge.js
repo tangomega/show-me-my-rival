@@ -73,7 +73,7 @@
   }
   // The fight is won: show what the blow taught it. S: the duel scene's state (S.forge = hud(run)).
   function* learned(S) {
-    var E = R.Engine, until = S.clock + 2.3;
+    var E = R.Engine, until = S.clock + 1.9;
     learn(S.forge, R.Game.run);
     R.Audio.sfx('final_blow', { pitch: 0.7 }); E.shake(2, 0.2); E.buzz([15, 30, 40]);
     yield 0.5;
@@ -81,10 +81,45 @@
     yield function () { return S.clock >= until || S.tapped; };
   }
   function learn(h, run) {
-    var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), was = R.Forge.stale(run), t = R.Text.forge.learn(blow, c[blow] + 1, (run.scars || []).length >= 5);
-    h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line]; if (was) h.lines.push(blow === was ? R.Text.forge.staleLine : R.Text.forge.freshLine);
-    h.fresh = !!was && blow !== was; h.blows = h.blows.concat([blow]);
+    var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), gift = giftOf(run, blow), t = R.Text.forge.learn(blow, c[blow] + 1, (run.scars || []).length >= 5);
+    h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || 'none'].line];
+    h.fresh = !!gift; h.blows = h.blows.concat([blow]);
   }
+  function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
+
+  // ---------------------------------------------------------------- the finishing blow
+  // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
+  // S.finish = { cols: [{ m, gift, lines, noun, n }], bleed, sel, t }
+  function* finisher(S) {
+    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], a = R.Forge.ahead(run), c = R.Forge.counts(run), F, i, g;
+    if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
+    F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, t: 0 };
+    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(a[M[i]]).body].noun.toUpperCase(), n: c[M[i]] + 1 }); }
+    S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
+    R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
+    yield function () { return F.sel !== null; };
+    S.finish = null; S.press = null;
+    R.Forge.endWith(run, F.sel);
+    R.Game.save();
+    R.Audio.sfx('seal'); R.Engine.buzz([10, 30, 30]);
+    return F.sel;
+  }
+  // Its words stand right above the three move buttons. xs: their x, w: their width, y: where the band of buttons begins.
+  function drawFinisher(g, F, xs, w, y) {
+    var T = R.Text.forge, i, k, c, x, h = F.bleed ? 87 : 66, y0 = y - h;
+    px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
+    R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS);
+    for (i = 0; i < 3; i++) {
+      c = F.cols[i]; x = xs[c.m] + (w >> 1);
+      for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.gift ? 23 : 7, CS);
+      for (k = 0; k < c.n && k < 7; k++) mark(g, x - (Math.min(7, c.n) * 6 >> 1) + k * 6, y0 + 38, c.m, k < c.n - 1);
+      R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
+      if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
+    }
+    if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
+    return y0;
+  }
+
   // The cut across the arena, and the words on it.
   function drawLearn(g, h, top, height) {
     var t = h.t, y = top + Math.round(height * 0.34), i, w;
@@ -109,19 +144,9 @@
     return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
   }
 
-  // Where one more fight with each move would take it: three rows under a heading, w px wide.
-  function steer(run) {
-    var a = R.Forge.ahead(run), M = ['S', 'G', 'F'], out = [], i;
-    for (i = 0; i < 3; i++) out.push({ blow: M[i], name: R.Text.forge.name(a[M[i]]) });
-    return out;
-  }
-  function drawSteer(g, x, y, rows) {
-    for (var i = 0; i < rows.length; i++) { mark(g, x, y + i * 10, rows[i].blow); R.Font.draw(g, rows[i].name, x + 10, y + i * 10, LIT[rows[i].blow]); }
-  }
-
   R.SceneForge = {
     DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
     mark: mark, row: row, blowsOf: blowsOf, mask: mask,
-    hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine, steer: steer, drawSteer: drawSteer
+    hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine, finisher: finisher, drawFinisher: drawFinisher
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

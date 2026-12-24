@@ -707,7 +707,9 @@ function makeMonitor(store) {
     const relic = run.pBoons.length && /^relic_/.test(run.pBoons[0]) ? 1 : 0, done = run.stage === 'bonfire' ? run.duelN : run.duelN - 1;
     if (run.stage === 'duel' || run.stage === 'bonfire') {
       ok(run.pBoons.length === relic + (run.stage === 'bonfire' ? done - 1 : done), () => 'player boons ' + run.pBoons.length + ' at duel ' + run.duelN + ' stage ' + run.stage + ' (relic ' + relic + '): a reward was duplicated or lost');
-      ok(run.rBoons.length === done, () => 'Rival boons ' + run.rBoons.length + ' after ' + done + ' finished duels (stage ' + run.stage + ')');
+      // Each fight ended with a Feint that was not the blow before it cost the Rival its draft (R.Forge.reward).
+      const denied = run.scars.filter((c, i) => c.n <= done && c.blow === 'F' && (i ? run.scars[i - 1].blow : run.carry) !== 'F').length;
+      ok(run.rBoons.length === done - denied, () => 'Rival boons ' + run.rBoons.length + ' (denied ' + denied + ') after ' + done + ' finished duels (stage ' + run.stage + ')');
       ok(new Set(run.pBoons.concat(run.rBoons)).size === run.pBoons.length + run.rBoons.length, 'a boon is owned twice');
     }
     // ---- turn accounting

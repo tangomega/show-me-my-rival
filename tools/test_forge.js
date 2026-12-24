@@ -337,8 +337,11 @@ console.log('== 7. a new blow, a door, the last Rival');
       const d = R.Run.startDuel(run), kill = 'SGF'[(seed * n) % 3];
       if (F.ghostOf(run)) { met++; ok(n === F.GHOST && ['S', 'G', 'F'].every(m => d.r.counters['scar_' + m] === 2), 'fight 4 is fought with its six wounds: ' + JSON.stringify(d.r.counters)); }
       d.over = 'p'; run.seg.kill = kill; R.Run.endDuel(run, meta, 'p', null);
-      const o = run.offer, want = last !== null && kill !== last; last = kill;
-      ok(!!o.fresh === want, 'offer.fresh follows the blow'); if (want) { extra++; ok(o.choices.length === 4, 'one card more: ' + o.choices.length); }
+      const o = run.offer, want = kill === last ? null : { S: 'card', G: 'heal', F: 'deny' }[kill]; last = kill;
+      ok(o.gift === want, 'the gift follows the blow: ' + o.gift + ' / ' + want); if (want) extra++;
+      ok(o.choices.length === (want === 'card' ? 4 : 3), 'one card more: ' + o.choices.length);
+      ok((o.rivalPick === null) === (want === 'deny') && !(want === 'deny' && o.other), 'it takes nothing after a Feint');
+      if (o.doors && want === 'deny') { const k = seed & 1, room = o.doors[k]; ok(R.Run.takeDoor(run, room) && run.rooms[n] === room && run.offer.rivalPick === null && run.rBoons.length < n, 'a door without a boon'); }
       if (o.doors) {
         const other = o.other.id, first = o.rivalPick, saved = JSON.parse(JSON.stringify(run)), k = seed & 1, room = o.doors[k];
         ok(other !== first && o.choices.indexOf(other) < 0 && run.rBoons.indexOf(other) < 0, 'two different boons, neither on a card');
@@ -352,6 +355,40 @@ console.log('== 7. a new blow, a door, the last Rival');
     }
   }
   ok(swapped > 20 && extra > 40 && met === 40, 'covered: ' + [swapped, extra, met]);
+}
+
+console.log('== 8. how it fights, and how a fight ends');
+{
+  const F = R.Forge, C = R.Combat;
+  const run = R.Run.create(R.Run.repairMeta({}), { seed: 4, now: 1e12 }), meta = R.Run.repairMeta({});
+  const seen = {};
+  for (let n = 1; n <= 6; n++) {
+    const d = R.Run.startDuel(run), t = F.manner(run), mine = d.r.boons.filter(b => /^manner_/.test(b));
+    ok(n < 3 ? t === null && !mine.length : mine.length === 1 && mine[0] === 'manner_' + t, 'one manner from fight 3 on: ' + n + ' ' + mine);
+    seen[t] = 1;
+    ok(!F.endWith(run, 'S'), 'no finishing blow while the fight goes on');
+    d.over = 'p'; run.seg.turns = 5; run.seg.kill = n === 2 ? null : 'S';
+    ok(F.endWith(run, 'B') === (n === 2), 'letting it bleed is a choice only when it bled out');
+    ok(F.endWith(run, 'F') && F.endWith(run, 'G') && run.seg.kill === 'G' && !F.endWith(run, 'X'), 'the last choice counts');
+    R.Run.endDuel(run, meta, 'p', null);
+    ok(run.scars[n - 1].blow === 'G' && !F.endWith(run, 'S'), 'the scar is the chosen blow, for good');
+    R.Run.pick(run, run.offer.choices[0], meta);
+  }
+  R.Run.startDuel(run); ok(F.manner(run) === null && !run.duel.r.boons.some(b => /^manner_/.test(b)), 'none in the seventh');
+  // what each manner does to one exchange
+  const hit = (id, pm, rm, set) => {
+    const d = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 26, []), r: C.newFighter(20, 20, ['manner_' + id]) });
+    C.beginTurn(d); if (set) set(d); const r = C.resolve(d, pm, rm); return [r.dmgR, r.dmgP, d.tension];
+  };
+  const tell = (t, honest) => d => { d.intel.tell = t; d.intel.honest = honest; };
+  eq([hit('trust', 'G', 'S', tell('S', true)), hit('trust', 'S', 'F', tell('S', false)), hit('trust', 'G', 'F', tell('S', false)), hit('trust', 'S', 'F')], [[1, 0, 0], [4, 0, 0], [0, 3, 0], [3, 0, 0]], 'smiling');
+  const after = l => d => { d.r.counters.manner_read = 2; d.p.moves.push(l); d.r.moves.push('S'); d.p.results.push('L'); d.r.results.push('W'); };       // knows: S, then G
+  eq([hit('read', 'G', 'F', after('S')), hit('read', 'S', 'F', after('S')), hit('read', 'S', 'F', after('F')), hit('read', 'G', 'S', after('S'))], [[0, 3, 0], [4, 0, 0], [3, 0, 0], [2, 0, 0]], 'knowing');
+  eq([hit('blood', 'S', 'F'), hit('blood', 'F', 'S')], [[4, 0, 0], [0, 4, 0]], 'hungry');
+  const last = x => d => { d.p.results.push(x); d.r.results.push(x === 'W' ? 'L' : 'C'); };
+  eq([hit('haste', 'S', 'F', last('W')), hit('haste', 'S', 'F', last('C')), hit('haste', 'S', 'F')], [[1, 0, 0], [4, 0, 0], [3, 0, 0]], 'restless');
+  eq([hit('clean', 'S', 'S'), hit('clean', 'S', 'S', d => { d.p.hp = 1; })], [[0, 1, 2], [0, 0, 2]], 'immaculate');
+  eq([hit('cold', 'F', 'S', tell('S', true)), hit('cold', 'F', 'S', tell('G', false))], [[0, 4, 0], [0, 3, 0]], 'patient');
 }
 
 console.log('test_forge: ' + (fails ? 'FAILED ' + fails + ' of ' + checks : 'ALL PASS - ' + checks) + ' checks');

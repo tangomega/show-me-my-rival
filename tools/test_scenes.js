@@ -221,7 +221,8 @@ function feed(brain, turns, seed) {                                  // a biased
 }
 function unlockAll() { for (const u of R.Run.UNLOCKS) G.meta.unlocked[u.id] = true; }
 // A real run advanced to the bonfire after duel `n` (R.Run does the healing, the Rival's draft and the offer).
-function runAtBonfire(n, seed, relicId) {
+// blow: the finishing blow of the last of them (the others alternate Guard and Strike, so the Rival always drafts).
+function runAtBonfire(n, seed, relicId, blow) {
   const run = R.Run.create(G.meta, { seed, relicId: relicId || null, now: 1.7e12 });
   G.brain.beginRun({ days: 0 });
   for (let d = 1; d <= n; d++) {
@@ -238,6 +239,7 @@ function runAtBonfire(n, seed, relicId) {
       R.Run.record(run, G.meta, res, { move: rm, tell: rm, honest: true, pred: { S: 1 / 3, G: 1 / 3, F: 1 / 3 }, top: 'S', confidence: 0, mode: 'mix' });
     }
     ok(duel.over === 'p', 'test run: duel ' + d + ' not won (' + duel.over + ')');
+    ok(R.Forge.endWith(run, blow && d === n ? blow : d & 1 ? 'G' : 'S'), 'test run: no finishing blow');
     R.Run.endDuel(run, G.meta, 'p', G.brain.dossier());
     ok(run.stage === 'bonfire' && run.offer, 'test run: no offer after duel ' + d);
     if (d < n) R.Run.pick(run, run.offer.choices[0], G.meta);
@@ -463,6 +465,16 @@ function sBonfire() {
     const c0 = cur.peek().cards[0]; tap(c0.x + 20, c0.y + 10); frames(2); tapBtn('CONFIRM');
     ok(G.exit === 'draft' && G.calls[G.calls.length - 1][1] === choices[0], 'the card is stored in the moment of CONFIRM: ' + JSON.stringify(G.calls));
     frames(600); ok(E.gone === 'duel', 'and the scene goes to the duel');
+  }
+
+  // ended with a Feint: it takes nothing, with doors and without
+  for (const n of [2, 6]) {
+    mkGame(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; run = runAtBonfire(n, 5200 + E.H + n, null, 'F');
+    ok(run.offer.gift === 'deny' && run.offer.rivalPick === null && !run.offer.other, 'a Feint denies its draft'); choices = run.offer.choices.slice();
+    enter('bonfire'); frames(500);
+    if (n === 2) { tap(40, cur.peek().doors[0].y + 20); frames(20); tapBtn('ENTER'); frames(900); }
+    const c0 = cur.peek().cards[0]; tap(c0.x + 20, c0.y + 10); frames(2); tapBtn('CONFIRM'); frames(600);
+    ok(G.exit === 'draft' && G.calls[G.calls.length - 1][1] === choices[0] && E.gone === 'duel', 'the fire works without its draft');
   }
 
   // pace: from the second run on every fire can be answered within 1.5 s, untouched; news plays over a screen that works
