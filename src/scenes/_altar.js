@@ -57,12 +57,13 @@
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
       else if (R.Rule7 && (e = R.Rule7.law(a, d))) { law = e.text; lawC = e.c; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'BELL NEXT, UNLESS YOU TIE' : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
-      else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
+      else if (a.bet) { law = bet ? WORD[bet] + (' AGAIN: ' + ((e = A.left(d, 12)) && e.mine === bet ? '' : 'WIN +' + a.bet.stake * 2 + ', ') + 'LOSE -' + a.bet.stake) : null; lawC = a.bet.stake === 3 ? 19 : 22; }
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
       else if (a.stolen) { law = 'YOU: NO ' + WORD[a.stolen] + '. IT: NO ' + WORD[BEATS_BY[a.stolen]]; lawC = 19; }
       else if (t === 3 && a.last) { law = a.grab > 1 ? 'STEALS YOUR LAST WIN IN ' + a.grab + ' TURNS' : 'IT STEALS YOUR ' + WORD[a.last] + ' NEXT'; lawC = 19; }
       else if (A.bolts(d)) { law = 'TIE AGAIN: LIGHTNING, BOTH LOSE ' + A.TUNE.BOLT; lawC = 23; }
       else if (a.law && a.rest > 0 && a.rest < 9 && !d.p.status.guardBroken && !d.r.status.guardBroken) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }      // a broken guard puts it off, and then nothing is promised
+      else if (wheel && wheel.rear) { law = 'LAST BLADE: ' + WORD[wheel.rear] + ' HITS +' + R.Karma.TUNE.REAR; lawC = MCOL[wheel.rear]; }
       if (d.over && !a.six) law = null;          // he is beaten: nothing of what the place does comes any more
       if (law !== i) lawT = 0.3;
     }
@@ -527,7 +528,7 @@
         if (res.known) { word(ui('lesson_hit'), 23, true); sfx('mind', { pitch: 0.5 }); E.buzz([20, 60, 20]); }
         else if (res.doubled) word(ui('double'), 22, true);
         else if (res.burned) word('IT BURNS +' + A.TUNE.BURN, 22, true);
-        else if (res.bet && res.bet.won) word((res.bet.won === 'p' ? 'YOU TAKE THE STAKE +' : 'IT TAKES THE STAKE +') + res.bet.stake, res.bet.won === 'p' ? 21 : 19);
+        else if (res.bet && res.bet.won) word((res.bet.won === 'p' ? 'YOU TAKE THE STAKE +' : 'IT TAKES THE STAKE +') + res.bet.stake * (res.bet.won === 'p' && res.pm === res.bet.on ? 2 : 1), res.bet.won === 'p' ? 21 : 19);
         else if ((e = has(ev, 'edge'))) word('ITS BEST BLOW +' + e.n, 19);
         else if ((e = has(ev, 'cuts_along'))) word('THE ' + WORD[e.move] + (e.side === 'p' ? ' YOU TOOK: +' : ' IT KEPT: +') + e.n, e.side === 'p' ? 21 : 19);
         else if (res.unlearned) word('NEVER LEARNED +' + A.TUNE.UNLEARNED, 21);
@@ -798,6 +799,7 @@
         }
         g.restore();
         g.fillStyle = hex(roll ? 23 : 21); g.fillRect(3, y, 12, 1); g.fillRect(3, y + 11, 12, 1); g.fillRect(3, y, 1, 12); g.fillRect(14, y, 1, 12);
+        if (wheel.rear && !roll) { g.fillStyle = hex(MCOL[wheel.rear]); g.fillRect(58, y, 12, 1); g.fillRect(58, y, 1, 12); g.fillRect(69, y, 1, 12); }
         for (n in wheel.next) { j = (wheel.next[n] - wheel.i + 6) % 6; g.fillStyle = hex(MCOL[n]); g.fillRect(6 + j * 11, y + 12, 6, 1); }
         if (A.trait(a) && !soul.kind()) soul.lean(g, y);
         if (things) things.hud(g, y);

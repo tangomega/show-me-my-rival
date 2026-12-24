@@ -441,7 +441,13 @@
     if (!w) return null;
     var never = MOVES.filter(function (m) { return w.spokes.indexOf(m) < 0; });
     return { spokes: w.spokes.slice(), i: w.i, top: w.spokes[w.i], edge: edgeOf(w), next: { S: turned(w, 'S'), G: turned(w, 'G'), F: turned(w, 'F') },
-             never: never, fresh: w.spokes[w.i] === 'B' ? [] : never.slice() };
+             never: never, fresh: w.spokes[w.i] === 'B' ? [] : never.slice(), rear: rear(duel) };
+  }
+  // The Altar of a mixed run: the kind of the last blade of the row (the one before the top one) hits REAR harder, for you alone. So one move is halved and one is worth
+  // the risk, both of you know it, and the blow you win with says which it will be next. null: he learned that one as well, or it is the bleeding.
+  function rear(duel) {
+    var a = duel.altar, w = a.wheel, m; if (a.act !== 1 || !(a.stage > 0) || a.play || !w) return null;
+    m = w.spokes[(w.i + 5) % 6]; return isMove(m) && m !== w.spokes[w.i] ? m : null;
   }
   function top(duel) { var w = duel.altar && !duel.altar.play && duel.altar.wheel; return w ? w.spokes[w.i] : null; }
   // PUBLIC. The toll: this exchange is the one the bell falls on (no stance, damage and strain doubled).
@@ -844,6 +850,7 @@
       res.unlearned = true;
       res.events.push({ t: 'unlearned', move: pm });
     }
+    if (w === 'p' && wh && wh.rear === pm) { n += R.Karma.TUNE.REAR; res.events.push({ t: 'rear', move: pm, n: R.Karma.TUNE.REAR }); }
     if (w && (on = left(duel, 11)) && on.n && on.side !== w) { n += TUNE.LEFT.SLIDE; res.slid = on.side; res.events.push({ t: 'slid', who: on.side, n: TUNE.LEFT.SLIDE }); }
     if (w && a.blades && !a.play && a.blades[w][w === 'p' ? pm : res.rm] > 0) {
       a.blades[w][w === 'p' ? pm : res.rm]--; n += TUNE.BLADE; res.blade = w; res.events.push({ t: 'cuts_along', side: w, move: w === 'p' ? pm : res.rm, n: TUNE.BLADE });
@@ -869,8 +876,8 @@
       if (w === 'p') { n += res.caught = R.Karma.TUNE.CAUGHT + stakes(a); } else if (pm === LOSES_TO[duel.intel.tell]) { n += res.fooled = R.Karma.TUNE.SPITE + stakes(a); }
     }
     if (a.bet && (on = betOn(duel))) {
-      res.bet = { on: on, stake: a.bet.stake, won: w === 'r' && pm === on ? 'r' : w === 'p' && pm !== on ? 'p' : null };
-      if (res.bet.won) { n += a.bet.stake; res.events.push({ t: 'bet', side: res.bet.won, move: on, n: a.bet.stake }); }
+      res.bet = { on: on, stake: a.bet.stake, won: w === 'r' && pm === on ? 'r' : w === 'p' ? 'p' : null };
+      if (res.bet.won) { on = a.bet.stake * (w === 'p' && pm === on ? 2 : 1); n += on; res.events.push({ t: 'bet', side: res.bet.won, move: res.bet.on, n: on }); }      // the same move once more, and it wins: he pays twice
     }
     return n;
   }
@@ -1129,8 +1136,8 @@
       ev.push({ t: 'toll', n: a.toll, held: x });
     }
     if (a.bet && !a.play) {
-      if (res.pm === a.bet.on) a.bet.stake = Math.min(T.BET_MAX, a.bet.stake + 1);
-      else if (w === 'p') a.bet.stake = tuned(duel, 'STAKE');
+      if (w === 'p') a.bet.stake = tuned(duel, 'STAKE');
+      else if (res.pm === a.bet.on) a.bet.stake = Math.min(T.BET_MAX, a.bet.stake + 1);
       a.bet.on = res.pm;
     }
     if (holds(a, 7)) a.late = res.pm;

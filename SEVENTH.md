@@ -146,8 +146,11 @@ On entry he takes your favourite move and holds it. You cannot play it, and he c
 ### The Toll
 The count (2, 1) falls by one at each decided exchange; a clash holds it. At 0 the bell falls: he shows no stance, and damage and strain are doubled for both. Then it starts again from 2.
 
+### The Altar in a mixed fight
+The blade in the gold frame hits for half, as always. The last one in the row hits 2 harder for you (`REAR`, `wheel().rear`), unless it is the same kind. Both of you know it, and the blow you win with turns the wheel and so chooses the next pair: a won Guard brings that very blade to the front.
+
 ### The Wager
-He openly bets that you will repeat your last move. The stake starts at 1 and grows by 1 (at most 3) each time you do repeat. Lose with that move and you take the stake on top; win with another and he does, and the stake returns to 1. No bet stands on a move you cannot make.
+He openly bets that you will repeat your last move. The stake starts at 1 and grows by 1 (at most 3) each time you repeat and do not win. Lose with that move and you take the stake on top; win with another and he does; win with the same move and he takes it twice. Either way the stake returns to 1 (2 when the challenge of that fight was met). No bet stands on a move you cannot make.
 
 ### The Late Mirror
 After each exchange your previous move also meets his blow. If it beats it he takes 1; if it loses to it you take 1 (never lethal to you). One clue stands under the picture: IT LEANS TO GUARD, the move his own best mix favours on this board (`R.Altar.lean`). He plays it 4 to 5 times in 10; when his stance says the same, 6 in 10.

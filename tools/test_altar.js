@@ -413,13 +413,14 @@ section('8. The wheel of six blades');
     ok(v.top === topB && v.i === w.i && J(v.spokes) === J(w.spokes), 'wheel(): what is drawn is what is stored');
     eq(v.never, M.filter(m => w.spokes.indexOf(m) < 0), 'wheel().never'); eq(v.fresh, topB === 'B' ? [] : v.never, 'wheel().fresh: nothing is new under a bleed blade');
     eq(v.edge, topB === 'B' ? 0 : T.EDGE[cnt], 'wheel().edge');
+    { const l = w.spokes[(w.i + 5) % 6]; eq(v.rear, act === 1 && l !== 'B' && l !== topB ? l : null, 'wheel().rear: the last blade, on the Altar only'); }
     M.forEach(m => eq(v.next[m], (w.i + T.TURN[m] + 6) % 6, 'wheel().next'));
     const hp0 = d.r.hp; C.beginTurn(d); C.beginTurn(z);
     eq(hp0 - d.r.hp, bleed && topB !== 'B' ? 1 : 0, 'a bleed blade on top: bleeding does not hurt him');
     const pm = rng.pick(M), rm = rng.pick(M), a = C.resolve(d, pm, rm), b = C.resolve(z, pm, rm), won = LT[rm] === pm, lost = LT[pm] === rm; n8++;
     if (won) {
-      const hone = pm === 'S' && w.spokes.filter(b => b === 'S').length >= 3 ? T.HAND_S : 0, base = b.dmgR + hone * (act === 5 && b.doubled ? T.TOLL_X : 1), raw = base + (topB !== 'B' && w.spokes.indexOf(pm) < 0 ? T.UNLEARNED : 0);
-      eq(a.dmgR, topB === pm ? Math.max(1, Math.floor(base / 2)) : raw, 'damage of ' + pm + ' under ' + topB);
+      const hone = pm === 'S' && w.spokes.filter(b => b === 'S').length >= 3 ? T.HAND_S : 0, base = b.dmgR + hone * (act === 5 && b.doubled ? T.TOLL_X : 1), raw = base + (topB !== 'B' && w.spokes.indexOf(pm) < 0 ? T.UNLEARNED : 0) + (v.rear === pm ? R.Karma.TUNE.REAR : 0);
+      eq(a.dmgR, topB === pm ? Math.max(1, Math.floor(base / 2)) : Math.min(8, raw), 'damage of ' + pm + ' under ' + topB);
       eq(a.poiseR, Math.floor(((topB === pm ? 0 : b.poiseR) + (pm === 'F' && w.spokes.filter(b => b === 'F').length >= 3 ? T.HAND_F : 0)) * (topB === 'B' ? T.B_STRAIN : 1)), 'strain of ' + pm + ' under ' + topB);
       eq([!!a.resisted, !!a.unlearned], [topB === pm, topB !== 'B' && w.spokes.indexOf(pm) < 0], 'the result says so');
       eq(d.altar.wheel.i, v.next[pm], 'the wheel stops where wheel().next said'); eq(ev(a, 'turn').map(e => [e.i, e.top]), [[v.next[pm], w.spokes[v.next[pm]]]], 'turn event');
@@ -479,11 +480,11 @@ section('10. The Wager');
       const lp = C.legal(d, 'p'), live = on && lp.indexOf(on) >= 0; eq(A.betOn(d), live ? on : null, 'betOn: only on a move you can make');
       const pm = rng.pick(lp), rm = rng.pick(C.legal(d, 'r')), z = rt(d); z.altar.bet.on = null;
       const r = C.resolve(d, pm, rm), b = C.resolve(z, pm, rm), win = LT[rm] === pm, lose = LT[pm] === rm;
-      const toYou = live && lose && pm === on, toHim = live && win && pm !== on;
-      eq([r.dmgP - b.dmgP, r.dmgR - b.dmgR], [toYou ? Math.min(stake, T.HIT_P - b.dmgP) : 0, toHim ? Math.min(stake, 8 - b.dmgR) : 0], 'the stake, to whoever loses the bet');
-      eq(r.bet, live ? { on: on, stake: stake, won: toYou ? 'r' : toHim ? 'p' : null } : null, 'res.bet'); eq(ev(r, 'bet').map(e => [e.side, e.move, e.n]), toYou ? [['r', on, stake]] : toHim ? [['p', on, stake]] : [], 'bet event');
+      const toYou = live && lose && pm === on, toHim = live && win, pays = stake * (pm === on ? 2 : 1);
+      eq([r.dmgP - b.dmgP, r.dmgR - b.dmgR], [toYou ? Math.min(stake, T.HIT_P - b.dmgP) : 0, toHim ? Math.min(pays, 8 - b.dmgR) : 0], 'the stake, to whoever loses the bet');
+      eq(r.bet, live ? { on: on, stake: stake, won: toYou ? 'r' : toHim ? 'p' : null } : null, 'res.bet'); eq(ev(r, 'bet').map(e => [e.side, e.move, e.n]), toYou ? [['r', on, stake]] : toHim ? [['p', on, pays]] : [], 'bet event');
       if (toYou) paid.r++; if (toHim) paid.p++;
-      stake = pm === on ? Math.min(T.BET_MAX, stake + 1) : win ? 1 : stake; on = pm;
+      stake = win ? 1 : pm === on ? Math.min(T.BET_MAX, stake + 1) : stake; on = pm;
     }
   }
   console.log('  bets he won ' + paid.r + ', bets you won ' + paid.p);
