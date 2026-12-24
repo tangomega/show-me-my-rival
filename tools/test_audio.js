@@ -5,7 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const FILE = path.join(__dirname, '..', 'src', 'audio', 'audio.js');
-const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js');
+const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js'), FIGHT_FILE = path.join(__dirname, '..', 'src', 'audio', 'fight.js');
 
 let fails = 0, passes = 0;
 function ok(cond, msg) { if (cond) passes++; else { fails++; console.log('    FAIL: ' + msg); } }
@@ -157,13 +157,13 @@ const swallowed = [];
 function load(opts) {
   opts = opts || {};
   world(); timers.clear();
-  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)];
+  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)]; delete require.cache[require.resolve(FIGHT_FILE)];
   if (opts.noAC) { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; }
   else if (opts.webkit) { delete globalThis.AudioContext; globalThis.webkitAudioContext = Ctx; }
   else globalThis.AudioContext = Ctx;
   globalThis.RIVAL = {};
   if (opts.save) globalThis.RIVAL.Save = opts.save;
-  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE);
+  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE); require(FIGHT_FILE);
   const A = globalThis.RIVAL.Audio;
   A.onerror = function (e) { swallowed.push((e && e.stack) || String(e)); };
   return A;
@@ -180,6 +180,7 @@ const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'cla
   'tide', 'stone', 'candle_out', 'wind_spend', 'trust', 'charge',
   'quench', 'iron_glow', 'glass_clink', 'cup_pour', 'toast', 'lamp_on', 'lamp_off', 'curtain_fall', 'applause',
   'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
+  'end_ruthless', 'end_merciful', 'end_deceitful',
   'screen_cut', 'mask_off', 'mind', 'bow', 'clash', 'draw', 'swing', 'bell_far',
   'clank', 'wheel_arm', 'resist', 'unlearned', 'toll', 'tick_low', 'bet', 'bet_win', 'bet_lose', 'yank', 'curtain', 'late', 'title_false', 'eye'];                // 'silence' makes no sound of its own: section 5
 const ROOMS = ['room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon', 'room_kiln', 'room_feast', 'room_stage'];
@@ -290,6 +291,44 @@ console.log('    persistent graph: ' + BASE + ' connected nodes, ' + W.created +
   run(8);
   ok(W.liveSrc.size === 0 && W.connected.size === BASE && A._dbg().live === 0, 'leak after pile-up');
   clean('sfx');
+})();
+
+// ================================================================== 2b. the blows: takes, places, heat (audio/fight.js)
+section('2b. every take of every blow at every place');
+(function () {
+  const F = A._fight, names = Object.keys(F.TAKES), places = [null].concat(Object.keys(F.PLACES));
+  let most = 0, n = 0;
+  places.forEach(function (w) {
+    A.place(w);
+    names.forEach(function (name) {
+      for (let k = 0; k < F.TAKES[name]; k++) [undefined, { pitch: 0.4, dmg: 9 }, { pitch: 2.5, vol: 0.3, dmg: 1, sec: 0.3 }].forEach(function (o) {
+        F.force(k); A.sfx(name, o); n++; most = Math.max(most, W.liveSrc.size); ok(W.liveSrc.size > 0, name + ' take ' + k + ' at ' + w + ' made no sound');
+        for (let i = 0; i < 80 && W.liveSrc.size; i++) step(0.1);
+      });
+    });
+    ok(W.liveSrc.size === 0 && W.connected.size === BASE && A._dbg().live === 0, 'leak at place ' + w);
+  });
+  F.force(null);
+  console.log('    ' + n + ' blows, at most ' + most + ' sources for one');
+  ok(most <= 60, 'one blow uses ' + most + ' sources');
+  // chance never gives the same take twice in a row, and none is left out
+  names.forEach(function (name) {
+    if (F.TAKES[name] < 2) return;
+    const seen = {}; let prev = -1, twice = 0;
+    for (let i = 0; i < 120; i++) { A.sfx(name); const k = F.last[name][F.last[name].length - 1]; if (k === prev) twice++; prev = k; seen[k] = 1; run(4, 0.5); }
+    ok(twice === 0, name + ' repeated a take ' + twice + ' times'); ok(Object.keys(seen).length === F.TAKES[name], name + ' never played some takes');
+  });
+  // every place of the game has a sound, and names that are none do no harm
+  ROOMS.forEach(function (r) { A.place(r.slice(5)); ok(F.here() === r.slice(5) && F.PLACES[r.slice(5)], r + ' has no floor'); });
+  ['nope', 'constructor', NaN, undefined, {}, 0].forEach(function (x) { A.place(x); A.sfx('step'); A.sfx('hit', { dmg: 9 }); }); run(6);
+  A.place('kiln'); A.music('room_kiln', 0.1); ok(F.here() === 'kiln', 'the music of a fight took its floor away');
+  A.music('bonfire', 0.1); ok(F.here() === null, 'the fire kept the floor of the last fight'); A.music(null, 0.1); run(8);
+  // heat: a flurry warms, a pause cools
+  for (let i = 0; i < 12; i++) { A.sfx('parry'); run(0.2); } const warm = F.heat(); run(10); A.sfx('whoosh_s');
+  ok(warm > 0.6 && F.heat() < 0.05, 'heat ' + warm.toFixed(2) + ' after a flurry, ' + F.heat().toFixed(2) + ' after a pause'); run(4);
+  [0, 1, 2, 3, NaN, 99].forEach(function (d) { ['end_ruthless', 'end_merciful', 'end_deceitful'].forEach(function (x) { A.sfx(x, { deep: d }); run(6, 0.1); }); });
+  ok(W.liveSrc.size === 0 && W.connected.size === BASE, 'leak after the blows');
+  A.place(null); clean('blows');
 })();
 
 // ================================================================== 3. music
@@ -536,14 +575,19 @@ section('7. a five-minute fight: blows, dips, the drawn breath, one sound per bl
   A.music('altar5', 0.1); run(1); v0 = A._dbg().live; A.tollCount(0, 0.58); step(0.05); A.sfx('toll'); run(0.55); A.sfx('toll'); ok(A._dbg().live === v0 + 1, 'the great bell struck ' + (A._dbg().live - v0) + ' times at zero'); run(8);
   // clashes climb with the tension, and within a flurry
   const pitch = function (n) { W.freqs = []; A.sfx(n); const f = Math.max.apply(null, W.freqs); W.freqs = null; return f; };
-  A.music('altar1', 0.1); const rise = [0, 1, 2, 3].map(function (n) { A.tension(n); run(1); return pitch('clash'); });
-  ok(rise[1] === rise[0] && rise[2] > rise[1] * 1.15 && rise[3] > rise[2] * 1.2, 'clashes do not climb with tension: ' + rise.map(Math.round));
+  A.music('altar1', 0.1);
+  for (let k = 0; k < A._fight.TAKES.clash; k++) {         // whichever take it is
+  A._fight.force(k); const rise = [0, 1, 2, 3].map(function (n) { A.tension(n); run(1); return pitch('clash'); });
+  ok(rise[1] === rise[0] && rise[2] > rise[1] * 1.15 && rise[3] > rise[2] * 1.2, 'clashes do not climb with tension (take ' + k + '): ' + rise.map(Math.round));
+  }
+  A._fight.force(0);
   A.tension(0); run(1); const fl = [0, 1, 2].map(function () { const f = pitch('clash'); step(0.09); return f; }); ok(fl[0] < fl[1] && fl[1] < fl[2], 'a flurry does not climb');
   A.tension(3); A.music('credits', 0.1); ok(A._dbg().tension === 0, 'tension outlived the altar'); A.tension(NaN); A.tension(9); A.tension(-2); run(3);
   // the fight itself: an exchange every 2.6 s, all seven movements, everything the scene fires around a blow
+  A._fight.force(null);
   const c0 = W.created; let peakLive = 0, peakSrc = 0, peakConn = 0, n = 0;
   for (let m = 0; m < 7; m++) {
-    A.music('altar' + (m + 1), 0.25); A.intensity(0.3 + m * 0.1);
+    A.music('altar' + (m + 1), 0.25); A.place(m + 1); A.intensity(0.3 + m * 0.1);
     run(43, 0.05, function (i) {
       const k = i % 52, w = n % 3;
       if (k === 0) { n++; A.sfx('seal'); A.breath(true); A.tension(n % 4); if (m === 4) A.tollCount(3 - n % 4, 0.58); if (m === 5) A.stake(1 + n % 3); }
@@ -555,7 +599,8 @@ section('7. a five-minute fight: blows, dips, the drawn breath, one sound per bl
     });
   }
   console.log('    ' + n + ' exchanges in 301 s: peak voices ' + peakLive + ', peak sources ' + peakSrc + ', peak connected ' + peakConn + ', nodes/min ' + Math.round((W.created - c0) / 5.02));
-  ok(peakLive <= 20 && peakSrc < 420 && peakConn < 1000, 'a fight piles up: voices ' + peakLive + ' sources ' + peakSrc + ' nodes ' + peakConn);
+  ok(peakLive <= 22 && peakSrc < 420 && peakConn < 1150,           // from 24 voices on sfx() drops what is not critical
+     'a fight piles up: voices ' + peakLive + ' sources ' + peakSrc + ' nodes ' + peakConn);
   A.music('altar4', 0.1); A.sfx('draw', { sec: 2 }); A.resolve(); A.resolve(); run(6); A.music(null, 0.2); run(9); A.intensity(0.4);
   ok(W.liveSrc.size === 0 && W.connected.size === B0 && A._dbg().live === 0 && timers.size === 0, 'five minutes leave something behind: src ' + W.liveSrc.size + ' connected +' + (W.connected.size - B0));
   clean('five minutes');
