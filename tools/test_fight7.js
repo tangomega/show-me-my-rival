@@ -86,7 +86,7 @@ function pageTools(src) {                                            // after th
     for (;;) {
       const p = window.__peek(), s = E.sceneName;
       if (p && p.input) break;
-      if (window.__began && s !== 'duel') return { gone: s, t: t / 1000, log: window.__log.splice(0), run: G.run && JSON.stringify(G.run) };
+      if (window.__began && s !== 'duel') return { gone: s === 'where' ? (G.last.land.won ? 'victory' : 'death') : s, t: t / 1000, log: window.__log.splice(0), run: G.run && JSON.stringify(G.run) };
       if (t > max * 1000) return { stall: true, scene: s, phase: G.run && G.run.phase, log: window.__log.splice(0) };
       window.__one(ms); t += ms; window.__frames++;
       if (E.sceneName === 'duel') window.__began = true;
@@ -211,7 +211,7 @@ async function fight(browser, html, idx, arrival, cover) {
     // Sealed, stored, and not on the screen.
     if (!ok(s.pending && s.pending.sealed && s.pending.turn === s.turn && s.pending.phase === s.phase, tag + ': the buttons lit before the Rival had sealed')) return;
     ok(s.saved && J(s.saved.pending) === J(s.pending), tag + ': the sealed move is not in the stored save');
-    const sealed = s.pending.sealed, shown = s.press ? true : k.n ? k.shown[k.i] : !s.tolls;
+    const sealed = s.pending.sealed, shown = s.press ? true : k.n ? k.shown[k.i] : !s.tolls && sealed.shown !== false;      // an ending he plays back comes without a stance unless its challenge was met
     ok(p.tell === (shown ? sealed.tell : null), tag + ': the stance on screen is ' + p.tell + ', the rules show ' + (shown ? sealed.tell : 'none'));
     ok(!('move' in p) && !('sealed' in p) && (s.press || k.out.indexOf(sealed.move) >= 0), tag + ': what the scene tells about the seal');
     if (!colours[s.act]) { colours[s.act] = await page.evaluate(() => window.__colours()); ok(colours[s.act] >= 8, tag + ': the canvas shows only ' + colours[s.act] + ' colours'); }
