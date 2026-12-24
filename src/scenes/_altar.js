@@ -954,7 +954,7 @@
     };
     // Foot of a button: what it hits for if it wins, what you lose if it does not. Over its top edge: why that is unusual.
     function readout(g, x, y, o, burn, press) {
-      var h = L.btnH, i, k, w, f = Math.floor(S.clock * 12), pop = o.t > 0, by = y + h - 12;
+      var h = L.btnH, i, k, w, f = Math.floor(S.clock * 12), pop = o.t > 0, by = y + h - 12, tag = o.tag || (burn ? 'FIRE +' + R.Altar.TUNE.BURN : null), col = o.tag ? o.col : 22;
       if (burn) {                              // it is on fire
         for (i = 0; i < 14; i++) { k = 3 + ((i * 7 + f) % 6); g.fillStyle = hex(20); g.fillRect(x + i * 4, y - k, 3, k); g.fillStyle = hex(22); g.fillRect(x + i * 4 + 1, y - (k >> 1), 1, k >> 1); }
         g.fillStyle = hex(f & 2 ? 22 : 20); g.fillRect(x, y, 56, 2); g.fillRect(x, y + h - 2, 56, 2); g.fillRect(x, y, 2, h); g.fillRect(x + 54, y, 2, h);
@@ -962,10 +962,10 @@
       g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
       R.Font.draw(g, o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
       if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : 19, RT);
-      if (o.tag) {                             // in the last stage just under the eye
-        w = (R.Font.width(o.tag) >> 1) + (o.skull ? 8 : 3); k = y - (mind ? 3 : 5) - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
-        g.fillStyle = hex(i ? 19 : o.col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);
-        R.Font.draw(g, o.tag, x + (o.skull ? 23 : 28), k + 1, i ? 19 : o.col, C2); if (o.skull) skull(g, x + 41, k + 1, 19);
+      if (tag) {                             // in the last stage just under the eye
+        w = (R.Font.width(tag) >> 1) + (o.skull ? 8 : 3); k = y - (mind ? 3 : 5) - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
+        g.fillStyle = hex(i ? 19 : col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);
+        R.Font.draw(g, tag, x + (o.skull ? 23 : 28), k + 1, i ? 19 : col, C2); if (o.skull) skull(g, x + 41, k + 1, 19);
       }
     }
     // The six blades of the last stage: on the button whose hit yours will strike along with, and on the one that his would beat.
