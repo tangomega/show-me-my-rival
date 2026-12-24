@@ -50,7 +50,7 @@
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
       if (a.six) { no6 = A.six(d).no; law = d.over ? null : no6 ? ui('six_law', { move: WORD[no6] }) : ui(A.six(d).blow === 'B' ? 'six_law_B' : 'six_law_bare'); lawC = no6 ? MCOL[no6] : 9; }
-      else if (reciting) { law = 'HOW YOU ENDED IT: ' + (reciting.i + 1) + ' OF ' + reciting.of + (reciting.grim ? '. ITS HITS +' + reciting.grim : ''); lawC = reciting.grim ? 19 : 21; }
+      else if (reciting) { law = (reciting.grim ? 'YOU FORGOT ' + reciting.grim + '. ITS HITS +' + reciting.grim : 'HOW YOU ENDED IT: ' + (reciting.i + 1) + ' OF ' + reciting.of); lawC = reciting.grim ? 19 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'NEXT: BLIND, x' + A.tuned(d, 'TOLL_X') + '. CLASH WAITS' : 'BELL IN ' + a.toll + '. A CLASH HOLDS IT'; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : 'NO BET THIS TURN'; lawC = a.bet.stake === 3 ? 19 : 22; }
