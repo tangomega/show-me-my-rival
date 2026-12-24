@@ -27,13 +27,13 @@
     function falls(f) { return { fall: function () { fall(f); }, hurt: function () {}, mark: function (n) { pop = 0.12; A.num(f.side, String(n), 23, n > 2, 10 + n * 4); }, dead: !!f.over, kneel: d().phase >= 4 }; }
 
     function* begin() {
-      var p = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; A.rest(); world(p.side, 0); A.word(p.side === 'p' ? 'YOUR ROW' : 'ITS ROW', p.side === 'p' ? 21 : 19, true);
+      var p = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; world(p.side, 0); A.word(p.side === 'p' ? 'YOUR ROW' : 'ITS ROW', p.side === 'p' ? 21 : 19, true);
       yield* T.open(p.side, p.from, { hit: function () { hang(p.pot, p.side); }, fall: function () {}, hurt: function () {} });
       yield* loop();
     }
     function* loop() {
       var p, i, m, o, was, sealed, run = G.run;
-      on = true; S.noSkip = true; A.rest();
+      on = true; S.noSkip = true;
       while ((p = H.of(d()))) {
         i = p.n; was = p.side; pot = p.pot; over_ = was === 'p' ? 'r' : 'p'; world(was, i); T.freeze(i, was, p.from, p.path);
         sealed = yield* ask();

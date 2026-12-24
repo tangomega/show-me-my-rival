@@ -11,12 +11,12 @@
   var PLACE = { S: 8, G: 9, F: 10 }, C = { align: 'center', shadow: 1 }, C2 = { align: 'center' }, CB = { align: 'center', shadow: 1, scale: 2 };
 
   function hex(i) { return R.Pal.hex[i]; }
-  function has(evs, t) { for (var i = 0; evs && i < evs.length; i++) if (evs[i].t === t) return evs[i]; return null; }
+  function has(evs, t, by) { for (var i = 0; evs && i < evs.length; i++) if (evs[i].t === t && (!by || evs[i].by === by)) return evs[i]; return null; }
 
   // o: { S, K, L, st, run, num, word, sfx } as _altar.js has them.
   function create(o) {
     var E = R.Engine, A = R.Altar, T = R.Text.karma, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, run = o.run, sfx = o.sfx, word = o.word, num = o.num;
-    var api = {}, view = null, left = 0, full = 0, glance = 0, beat = 0, asking = false, trustT = 0, found = null, foundT = 0, slow = false;
+    var api = {}, view = null, asking = false, trustT = 0, found = null, foundT = 0;
 
     function kind() { var a = S.duel.altar; return a ? a.soul : null; }
     api.kind = kind;
@@ -50,19 +50,7 @@
       yield 0.3;
     };
 
-    // ---------------------------------------------------------------- the clock
-    // still: a card is up or the book is open, and time waits.
-    api.begin = function () { slow = false; full = left = kind() === 'S' ? R.Karma.TUNE.CLOCK[S.duel.altar.stage] : 0; glance = kind() === 'S' ? R.Karma.TUNE.GLANCE[S.duel.altar.stage] : 0; beat = Math.ceil(left); };
-    api.update = function (dt, still) {
-      var m, l;
-      paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt;
-      if (!full || !S.input || S.overlay || still || S.choice !== null) return;
-      left -= dt; if (glance > 0) { glance -= dt; if (glance <= 0) { glance = -1; sfx('tick_low'); } }
-      if (Math.ceil(left) < beat && left > 0) { beat = Math.ceil(left); sfx('tick', { pitch: beat <= 2 ? 1.3 : 0.8, vol: beat <= 2 ? 1 : 0.5 }); if (beat <= 2) E.buzz(8); }
-      if (left > 0) return;
-      l = R.Combat.legal(S.duel, 'p'); m = S.duel.p.moves[S.duel.p.moves.length - 1];
-      S.press = null; slow = true; S.choice = l.indexOf(m) >= 0 ? m : l[0]; sfx('bell', { pitch: 0.5 });
-    };
+    api.update = function (dt) { paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt; };
     // What the place shows of the rule (ART7.md): the heat and the time, the trust, the reflection.
     var KA = { heat: 0, time: 1, trust: 0, step: 0, broken: null, found: false, lying: false, sign: null, signs: [] };
     function paint(dt) {
@@ -71,13 +59,10 @@
       if (st.red && st.red.show) { st.opts.karma = KA; KA.step = a.stage - 1; KA.heat = st.red.show.heat; KA.time = st.red.show.time; return; }      // red7: the row says what the place shows
       st.opts.karma = KA; KA.step = a.stage - 1;
       if (KA.broken !== null) KA.broken += dt;
-      if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = full && S.input ? Math.max(0, left / full) : 1; }
+      if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = view.breath / view.breaths; }
       else if (a.soul === 'G') KA.trust = view.trust / view.need;
       else { KA.found = !!found; KA.sign = found; KA.signs = S.input && view.signs || []; KA.lying = !!found && KA.signs.indexOf(found) >= 0; }
     }
-    api.blind = function () { return glance < 0; };                                          // his stance is gone again
-    api.rest = function () { full = left = glance = 0; };                                   // red7: nothing of the turn before goes on
-    api.slow = function () { return slow; };
 
     // ---------------------------------------------------------------- what the buttons say
     api.tag = function (m, q, w, l) {
@@ -105,9 +90,11 @@
       g.fillStyle = hex(1);
       if (view.k === 'S') {
         g.fillRect(0, y, 180, 20);
-        if (S.input && full) { w = Math.round(180 * Math.max(0, left) / full); c = left < 2 ? (Math.floor(S.clock * 8) & 1 ? 23 : 19) : 10; g.fillStyle = hex(4); g.fillRect(0, y + 1, 180, 6); g.fillStyle = hex(c); g.fillRect(90 - (w >> 1), y + 1, w, 6); }
+for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 10 : view.breath ? 4 : Math.floor(S.clock * 4) & 1 ? 19 : 4); w = Math.floor(108 / view.breaths); g.fillRect(68 + i * w, y + 2, w - 3, 5); }
+        R.Font.draw(g, view.breath ? T.breath : T.gasp + R.Karma.TUNE.GASP, 4, y + 1, view.breath ? 10 : 19);
         R.Font.draw(g, T.yours + view.fury, 4, y + 10, view.fury ? 21 : 7); R.Font.draw(g, T.its + view.rage, 176, y + 10, view.rage ? 19 : 7, { align: 'right' });
-        return y + 20;
+        y += 20; if (S.input && view.again) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.again(WORD[view.again]), 90, y + 1, 22, C2); y += 11; }
+        return y;
       }
       if (view.k === 'G') {
         n = view.need; w = Math.floor(138 / n); g.fillRect(0, y, 180, 12); R.Font.draw(g, T.trust, 4, y + 2, trustT > 0 ? 23 : 28);
@@ -131,7 +118,7 @@
     api.after = function* (res) {
       var ev = res.events, e, i;
       api.read();
-      if (slow) { slow = false; }
+      if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);
       if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.n > 1 ? T.paid : T.kept, e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt('kept')); yield 0.2; }
       if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
       if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }

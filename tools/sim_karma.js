@@ -104,12 +104,12 @@ function fight(ends, seed, skill, hp, out, trace) {
       if (d.altar.soul === 'G') { w = word(d, rng, first); A.give(d, w); }
       const x = A.seal(d, brain, { ctx, payoff: C.payoff(d), legalR: C.legal(d, 'r'), legalP: lp, exploit: cfg.exploit, honestyBase: cfg.honesty, rng }), tell = x.shown ? x.tell : null;
       let pm;
-      const kn = A.known(d); mem.h = honest / seen;
+      const kn = A.known(d), s7 = A.soul(d); mem.h = honest / seen;
       if (w) pm = keep(d, tell, w, rng, first);
-      else { const p = odds(d, tell, x.shown, mem, first); if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
+      else { const p = odds(d, tell, x.shown, mem, first); if (s7 && s7.again && !first) { let n = 0; M.forEach(m => { p[m] *= m === s7.again ? K.TUNE.AGAIN + 0.12 : (1 - K.TUNE.AGAIN) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
         pm = choose(d, tell, p, rng, 1.5); }
-      if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // the clock ran out, or a slip
+      if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // a slip
       d.intel = { honest: x.honest, pred: x.pred, coin: false };
       const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++;
       if (!flag('no-row') && ROW.can(d, r)) row(d, ROW.open(d, r), brain, cfg, rng, skill, out, trace);

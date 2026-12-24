@@ -371,7 +371,7 @@ function makePage(store, view, opt) {
     documentElement: { clientWidth: view.vw, clientHeight: view.vh },
     body: { appendChild() {} },
     getElementById(id) { return id === 'game' ? game : id === 'safe' ? probe : null; },
-    createElement() { page.c.createElement++; if (opt.whoDraws) { const who = new Error().stack; if (/bladeImg|breakScreen/.test(who)) page.c.blades++; else if (/ghostCv/.test(who)) page.c.ghosts++; } return mkCanvas(); },
+    createElement() { page.c.createElement++; if (opt.whoDraws) { const who = new Error().stack; if (/bladeImg|breakScreen/.test(who)) page.c.blades++; else if (/ghostCv|_six7\.js/.test(who)) page.c.ghosts++; } return mkCanvas(); },
     addEventListener: listen(page.ld)
   };
   const sb = {
@@ -1030,7 +1030,7 @@ function longSession() {
   ok(page === page0, 'the long session must stay on one page');
   ok(page.c.listeners === listeners0, 'event listeners grew during the session: ' + listeners0 + ' -> ' + page.c.listeners);
   ok(page.maxDbg.c <= 4 && page.maxDbg.t <= 16 && page.maxDbg.w <= 24, 'engine timers/coroutines/tweens pile up: ' + JSON.stringify(page.maxDbg));
-  // Two caches of _stage7.js are counted apart. After-images: one canvas per pose, side and colour, once per page, so they
+  // Two caches of _stage7.js are counted apart. After-images: one canvas per pose, side and colour, once per page, so they So do the dressed bodies of the Six (_six7.js).
   // climb while new poses are still being met and have a ceiling. Blades of the wheel: baked at up to 64 angles, and again
   // for every fight 7 (bladeCv is kept per stage, and the old ones go with it); the 35 shards of the broken screen
   // (movement 7) are counted with them.
