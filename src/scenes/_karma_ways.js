@@ -20,6 +20,17 @@
     }
     function* wall(x, sec) { k.go(L, x, sec, k.eIn); yield sec; k.shake(5); k.kick(d * 8, 3, d * 4); k.puff(L.x, -d * 70, true); k.puff(L.x, d * 30, true); sfx('clank', 0.5); }
 
+    // Fight 7, the last ruthless stage, lost with next to nothing between you (_altar.js): one stroke each, through one another. Then nobody falls, for a while.
+    W.close = function* () {
+      var x0 = A.x, x1 = L.x, m = (x0 + x1) / 2, i;
+      cam.fast = 3; k.dark(0.7); k.go(A, m - d * 52, 0.7, k.eIO); k.go(L, m + d * 52, 0.7, k.eIO); k.play(A, 'idle'); k.play(L, 'idle'); cam.hold = m; cam.zf = 1.1; yield 0.8; k.face(A); k.face(L); k.play(A, 'tell_S', 0.8, 0, 3); k.play(L, 'tell_S', 0.8, 0, 3);
+      for (i = 0; i < 3; i++) { sfx('tick', 0.5 + i * 0.1, 0.8); yield 0.42; } k.dark(1); yield 0.35;
+      k.cut(A, 'iai', 0.02); k.cut(L, 'iai', 0.02); k.dashTo(A, m + d * 46, 0.07, k.eLin); k.dashTo(L, m - d * 46, 0.07, k.eLin); yield 0.04; k.silhouette(30); k.line(m - d * 80, -30, m + d * 80, -24, 5, 0.6, 19, 23); k.line(m + d * 80, -34, m - d * 80, -20, 5, 0.6, 23, 19); k.hold(0.34); sfx('final_blow', 1.1); k.shake(6); k.punch(0.5); yield 0.1;
+      A.flip = d < 0; L.flip = d > 0; k.pose(A, 'iai', 2); k.pose(L, 'iai', 2); k.dark(0.6); yield 1.3;                              // back to back
+      k.play(A, 'stagger', 0.5, 0, 4); k.blood(A.x, -24, 8, -PI / 2); sfx('hit', 0.6, 0.6); yield 0.5; k.play(A, 'kneel', 0.4); sfx('step', 0.6); k.puff(A.x, 0, false); cam.hold = A.x; cam.zf = 1.5; yield 1.2;      // it falls first
+      cam.hold = L.x; k.play(L, 'sheathe', 0.7); yield 0.9; L.white = 16; k.blood(L.x, -24, 12, -PI / 2); sfx('final_blow', 0.6, 0.8); voice('end_ruthless'); k.play(L, 'kneel', 0.5); yield 0.7; k.play(L, 'death', 1, 1); k.dark(0.85); yield 1;
+      cam.hold = m; cam.zf = 1; k.play(A, 'rise', 1.2); yield 1.3; k.face(A, L.x); k.play(A, 'bow', 0.7, 0, 2); sfx('bow', 0.6); yield 1; k.dark(0.4);
+    };
     // ------------------------------------------------------------ the kill
     // Nobody has done this before. The sword goes up, shakes, comes down again. Then it is done, and you step back from it.
     W.first = function* () {
