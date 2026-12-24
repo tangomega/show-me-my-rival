@@ -27,17 +27,17 @@
     }
 
     function* begin() {
-      on = true; S.noSkip = true; S.rSigil = S.pSigil = 'gone'; S.infoLine = S.stamp = S.glass = S.tell = null; val = 0; A.wide(true); T.vary = (G.run.seed >>> 0) % 3;
+      on = true; S.noSkip = true; S.rSigil = S.pSigil = 'gone'; S.infoLine = S.stamp = S.glass = S.tell = null; val = 0; A.wide(true); T.vary = ((G.run.seed >>> 0) + d().turn) % 3;
       yield* T.open(H.of(d()).by); A.word('SOMEBODY LIVES IN IT', 23);
       yield* loop();
     }
     function* loop() {
       var k, i, m, o, sealed, run = G.run;
-      on = true; S.noSkip = true; T.vary = (G.run.seed >>> 0) % 3;
+      on = true; S.noSkip = true; T.vary = ((G.run.seed >>> 0) + d().turn) % 3;
       while ((k = H.of(d()))) {
         i = k.n; val = H.odds(d()).hit; T.freeze(k); A.wide(false);
         sealed = yield* ask();
-        m = S.choice; if (!sealed) return;
+        m = S.choice; val = 0; if (!sealed) return;
         o = H.play(d(), m, sealed.move);
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
@@ -86,7 +86,7 @@
       if (!ask_ || !S.input) return;
       o = ask_.o; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
       n = S.press && AMT[S.press] && o.can.indexOf(S.press) >= 0 ? AMT[S.press] : 0;
-      breath(g, L.bandY + 5, 'YOUR BREATH', o.p, H.TUNE.FULL, 28, n); breath(g, L.bandY + 16, 'ITS BREATH', o.r, H.TUNE.FULL, 19, 0);
+      breath(g, L.bandY + 5, 'YOU HAVE', o.p, H.TUNE.FULL, 28, n); breath(g, L.bandY + 16, 'IT HAS', o.r, H.TUNE.FULL, 19, 0);
       y = L.btnY - 31; R.Font.draw(g, 'PUSH HARDER: IT TAKES ' + o.hit, 90, y, 21, C2); R.Font.draw(g, 'LESS: YOU TAKE ' + o.hit + (o.hit >= o.php ? ' AND DIE' : ''), 90, y + 9, 19, C2); R.Font.draw(g, 'THE SAME: ' + (o.next > o.hit ? 'NEXT PASS IS ' + o.next : 'IT STAYS'), 90, y + 18, 9, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; c = can ? 21 : 5;
@@ -95,10 +95,11 @@
         w = AMT[m] * 9 - 2; for (j = 0; j < AMT[m]; j++) { g.fillStyle = hex(can ? 28 : 4); g.fillRect(x + 28 - (w >> 1) + j * 9, y + 30, 7, 5); }
         R.Font.draw(g, can ? NAME[m] : 'TOO MUCH', x + 28, y + L.btnH - 12, can ? 23 : 5, C2);
       }
-      g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
-      R.Font.draw(g, (o.can.length > 1 ? 'HOW HARD DO YOU PUSH? PASS ' : 'ONE BREATH IS ALL YOU CAN GIVE. PASS ') + (o.n + 1) + ' OF ' + o.of, 90, L.arenaY + 3, 23, C2);
+      g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, o.n ? 31 : 41);
+      if (!o.n) R.Font.draw(g, o.by === 'p' ? 'THE BELL HIT IT: ONE BREATH LESS' : 'THE BELL HIT YOU: ONE BREATH LESS', 90, L.arenaY + 33, o.by === 'p' ? 28 : 19, C2);
+      R.Font.draw(g, (o.can.length > 1 ? 'HOW HARD DO YOU PUSH? PASS ' : 'YOU HAVE ONE TO GIVE. PASS ') + (o.n + 1) + ' OF ' + o.of, 90, L.arenaY + 3, 23, C2);
       R.Font.draw(g, o.left > 2 ? 'PASS ' + o.of + ' TAKES ALL YOU HAVE LEFT' : 'MORE LEFT AFTER IT WINS PASS ' + o.of, 90, L.arenaY + 13, 9, C2);
-      p = AMT[S.tell]; R.Font.draw(g, 'SHOWS ' + p + '. TRUE ' + ask_.n + ' TIMES IN 10', 90, L.arenaY + 23, 9, C2);
+      p = AMT[S.tell]; R.Font.draw(g, 'IT SHOWS A PUSH OF ' + p + '. TRUE ' + ask_.n + ' IN 10', 90, L.arenaY + 23, 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (said && (said.t -= dt) <= 0) said = null; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return val; } };

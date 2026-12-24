@@ -108,6 +108,7 @@
       }
       if (rec && rec.done) text = TF.lost7[last.act] ? TF.settleIn + TF.lost7[last.act] : TF.settle;
       if (pure) text = pure.tip;
+      if (last.fell && TF.fellTip[last.fell]) text = TF.fellTip[last.fell];
       block(TF.tryThis, text || TF.noScar, 22);
       layout();
       S.fx.ambient('ash', 2);
