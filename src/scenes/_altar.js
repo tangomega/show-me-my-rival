@@ -89,7 +89,8 @@
         else if (w && w.held) { if (!reciting && S.duel.r.hp - w.r === 1) { o.tag = 'LEAVES 1'; o.col = 9; } }
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }      // the foot says CLASH
-        if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
+        if (c && c.dead && !o.dead && mind) o.dead = true;
+        else if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (soul.kind()) soul.tag(m, o, w, l);
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
       }
@@ -100,13 +101,12 @@
     }
     function at(a) { return st.screenX(a); }
     function num(side, text, col, big, up, stay) { var a = side === 'p' ? P : V, f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = stay ? null : a; }
-    var cardB = 0;                      // where the open rule card ends: no word starts above it
     var torn = S.duel.altar.stolen;     // torn: the button that is out of the panel right now
     // A word over the fight. It rises 15 px in its life: it starts low enough never to reach the strips or the name of the
     // place, and under whatever else is in the air.
     function word(text, col, big) {
       if (wideTo && !big) return;             // nothing is written over the big blows
-      var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17, card ? cardB + 17 : 0), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
+      var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
       for (i = 0; i < S.floats.length; i++) {
         o = S.floats[i]; h = o.big && o.text.length < 4 ? 18 : 10;
         if (o.life > 0 && Math.abs(o.x - 90) < o.hw + w && o.y < y + 10 && y < o.y + h) { y = o.y + h; i = -1; }
@@ -304,7 +304,6 @@
     };
     function hint(d) {
       if (d.p.status.guardBroken > 0) return 'GUARD BROKEN';
-      if (know.n && know.i === 2) return ui('heavy');
       return d.tension >= 3 ? 'NEXT HIT +3' : null;
     }
 
@@ -395,7 +394,7 @@
         var ev = res.events, w = res.winner, ls = w === 'p' ? 'r' : 'p', n, e;
         if (has(ev, 'string_end') && !res.over) sfx('string', { pitch: 1.2, vol: 0.6 });
         if (!w) {
-          if (has(ev, 'rupture')) { n = sumBy(ev, 'p', ['rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19); n = sumBy(ev, 'r', ['rupture']); K.hurt('r', n); if (n) num('r', '-' + n, 19); word('BOTH TAKE IT', 23, true); E.buzz([20, 40, 20]); }
+          if (has(ev, 'rupture')) { e = n = sumBy(ev, 'p', ['rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19); n = sumBy(ev, 'r', ['rupture']); K.hurt('r', n); if (n) num('r', '-' + n, 19); if (e && n) word('BOTH ARE HURT', 23, true); E.buzz([20, 40, 20]); }
           else if (res.tensionAfter > res.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch: [1, 1.1225, 1.4983, 1.7818][res.tensionAfter] || 1.7818, vol: 0.5 }); if (res.tensionAfter >= 3 && res.tensionBefore < 3) word('NEXT HIT +3', 21, true); }
           if ((n = sumBy(ev, 'p', ['clash']))) { K.hurt('p', n); num('p', '-' + n, 19); }
           if ((n = sumBy(ev, 'r', ['wrench']))) { K.hurt('r', n); num('r', '-' + n, 19); }
@@ -592,7 +591,7 @@
 
     // ---------------------------------------------------------------- input
     room.pick = function () { return false; };
-    room.skips = function (x, y, k) { if (!F.on) return false; F.tap(x, y, k); return true; };          // his screens: any tap or key moves them on
+    room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (!F.on) return false; F.tap(x, y, k); return true; };          // his screens: any tap or key moves them on
     room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || (kind === 'honesty' && !S.tell); };
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
     room.place = function () { return 0; };
@@ -649,7 +648,7 @@
         g.fillStyle = hex(roll ? 23 : 21); g.fillRect(3, y, 12, 1); g.fillRect(3, y + 11, 12, 1); g.fillRect(3, y, 1, 12); g.fillRect(14, y, 1, 12);
         for (n in wheel.next) { j = (wheel.next[n] - wheel.i + 6) % 6; g.fillStyle = hex(MCOL[n]); g.fillRect(6 + j * 11, y + 12, 6, 1); }
         if (A.trait(a) && !soul.kind()) soul.lean(g, y);
-        else if (wheel.top === 'B') R.Font.draw(g, 'POSTURE HOLDS', 176, y + 3, 9, RT);       // a move it halves says so on its button
+        else if (wheel.top === 'B') R.Font.draw(g, 'ITS POSTURE IS SAFE', 176, y + 3, 9, RT);       // a move it halves says so on its button
         y += 14;
       }
       if (soul.kind()) y = soul.strip(g, y);
@@ -688,7 +687,6 @@
       if (F.on) { F.draw(g); return; }
       st.draw(g);
       top = ended || wide > 0 || red && red.on() || knot && knot.on() || echo && echo.on() || heave && heave.on() || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY + (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() ? 32 : red && red.asking() ? 22 : 0) : strips(g);
-      if (card) top = cardB = drawCard(g, top + 3);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {
         if (knot && knot.asking() || echo && echo.asking() || heave && heave.asking()) {}                             // it says so itself (_knot7.js)
@@ -717,12 +715,13 @@
         R.Font.draw(g, name.b, 90, L.arenaY + (name.a ? 54 : 40), name.a ? 21 : 10, R.Font.width(name.b, 2) < 172 && !name.a ? CB : C);
       }
     };
-    function drawCard(g, y) {                  // a new rule: under the strip it is about, never on it
-      var i, h = card.lines.length * 9 + 21;
-      y += Math.max(0, 9 - Math.floor(card.t * 60));
-      R.UI.panel(g, 12, y, 156, h, 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
+    // A new rule stands between the picture and the buttons, where nobody is. It covers the items: a tap on it, or a move, takes it away
+    function cardH() { return card.lines.length * 9 + 19; }
+    function drawCard(g) {
+      var i, y = L.bandY + 3 + Math.max(0, 9 - Math.floor(card.t * 60));
+      g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 11);
+      R.UI.panel(g, 12, y, 156, cardH(), 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
       for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
-      return y + h - 2;
     }
     // Posture: from the middle outwards, under each health bar (duel.js calls this inside its HUD).
     room.hud = function (g, y) {
@@ -757,6 +756,7 @@
         g.save(); g.translate(Math.round(x + 28), Math.round(h + 20)); g.scale(1 - t * 0.6, 1 - t * 0.6); g.rotate(t * 0.9);
         g.fillStyle = hex(1); g.fillRect(-29, -21, 58, 42); g.fillStyle = hex(MCOL[fly.m]); g.fillRect(-28, -20, 56, 40); g.fillStyle = hex(3); g.fillRect(-26, -18, 52, 36); R.Font.draw(g, WORD[fly.m], 0, -3, 10, C2); g.restore();
       }
+      if (card && S.input) drawCard(g);
     };
     // Foot of a button: what it hits for if it wins, what you lose if it does not. Over its top edge: why that is unusual.
     function readout(g, x, y, o, burn, press) {
@@ -765,10 +765,11 @@
         for (i = 0; i < 14; i++) { k = 3 + ((i * 7 + f) % 6); g.fillStyle = hex(20); g.fillRect(x + i * 4, y - k, 3, k); g.fillStyle = hex(22); g.fillRect(x + i * 4 + 1, y - (k >> 1), 1, k >> 1); }
         g.fillStyle = hex(f & 2 ? 22 : 20); g.fillRect(x, y, 56, 2); g.fillRect(x, y + h - 2, 56, 2); g.fillRect(x, y, 2, h); g.fillRect(x + 54, y, 2, h);
       }
+      var low = mind && o.tag && !o.skull;      // what he expects stands over the buttons in the last stage: the word goes to the foot, for the number
       g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
-      R.Font.draw(g, o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
+      R.Font.draw(g, low ? o.tag.replace(/ IT$/, '') : o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
       if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : o.big && f & 4 ? 23 : 19, RT);
-      if (o.tag) {
+      if (o.tag && !mind) {
         w = (R.Font.width(o.tag) >> 1) + (o.skull ? 8 : 3); k = y - 5 - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
         g.fillStyle = hex(i ? 19 : o.col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);
         R.Font.draw(g, o.tag, x + (o.skull ? 23 : 28), k + 1, i ? 19 : o.col, C2); if (o.skull) skull(g, x + 41, k + 1, 19);

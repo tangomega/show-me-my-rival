@@ -19199,7 +19199,7 @@ rival_low_hp: [
 "A scratch. The mask is fine. That's what matters.",
 "Enjoy this. I've watched you waste better leads.",
 "{rivalHp} health. More than I need, if you stay yourself.",
-"You're winning. Don't let it go to your hands.",
+"You cut well. Don't let it go to your hands.",
 "Blood on the cloak. It's dark in here. Nobody will know.",
 "Close. This is where you get clever. And die.",
 "Cornered? I was born in one.",
@@ -20843,7 +20843,7 @@ bell_3: { name: "LAUDS", line: "Every exchange is a Deathblow." },
 borrower: { name: "THE BORROWER", line: "It holds a copy of your boons." },
 likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
 reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
-balance: { name: "POSTURE", line: "The bars under your health. Fill its bar and you win this stage. Fill yours: 2 damage." },
+balance: { name: "POSTURE", line: "The bars under your health. Fill its bar and you win this stage. Fill yours: 2 more damage." },
 stagger: { name: "YOUR POSTURE", line: "Your own bar. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
 law_one_lie: { name: "ONE LIE", line: "It seals three blows at once. Exactly one stance is false." },
 law_one_truth: { name: "ONE TRUTH", line: "It seals three blows at once. Exactly one stance is true." },
@@ -20856,7 +20856,7 @@ wheel_2: { name: "THE WHEEL TURNS", line: "Each win of yours turns it. The colou
 wheel_3: { name: "THE DARK BLADE", line: "While it is in the gold frame, your wins strain nothing and bleeding does no harm." },
 learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
 edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
-habit: { name: "A HABIT", line: "The gold line says what it does now, always. Beat it that way twice, and it stops." },
+habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way twice, and it stops." },
 hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
 hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
 hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint strains it by 2 more." },
@@ -20966,7 +20966,7 @@ seventh_habit_c: "AFTER A CLASH: IT {move}",
 seventh_habit_r: "AFTER ITS HIT: IT {move}",
 seventh_habit_p: "AFTER YOUR HIT: IT {move}",
 seventh_habit: "A HABIT",
-seventh_habit_drop: "IT ADAPTS",
+seventh_habit_drop: "IT DROPS THAT HABIT",
 seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
 seventh_toll: "TOLL {n}",
 seventh_toll_0: "NO STANCE",
@@ -20980,7 +20980,6 @@ seventh_law_one_lie: "THREE STANCES. ONE IS A LIE.",
 seventh_law_one_truth: "THREE STANCES. ONE IS TRUE.",
 seventh_law_no_repeat: "THREE BLOWS. NO TWO ALIKE.",
 seventh_law_echo: "THE THIRD REPEATS ONE BEFORE IT.",
-seventh_heavy: "LAST BLOW: +1",
 seventh_choose: "CHOOSE THE BLOW",
 seventh_fin_S: "CUT DEEP",
 seventh_fin_S_line: "It starts 3 HP down",
@@ -21144,7 +21143,7 @@ slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'No
 endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
 omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
 waitsHere: 'Behind both, an old face waits.',
-causeOf: function (c) { return 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
 recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'HOW DID YOU END ' + (t ? t.name.toUpperCase() : 'FIGHT ' + p.n) + '? ' + (p.i + 1) + '/' + p.of; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
 ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
 tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
@@ -26003,7 +26002,7 @@ out.push(id);
 }
 return out;
 }
-var COUNTED = { scars: 1, hand_S: 1, hand_B: 1, learn: 1, edge: 1, burn: 1, six_3: 1 };
+var COUNTED = { scars: 1, hand_S: 1, hand_G: 1, hand_F: 1, hand_B: 1, learn: 1, edge: 1, burn: 1, six_3: 1, six_4: 1, wheel_2: 1, wheel_3: 1, bulwark: 1, borrower: 1, jester: 1 };
 var LOCAL = { six_3: 1, six_4: 1, bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
 function tell(run, duel, res) {
 var out = [], l = duel && duel.altar ? cfg(run, duel).later : null, i;
@@ -27411,7 +27410,8 @@ else if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : end; o.col = 23;
 else if (w && w.held) { if (!reciting && S.duel.r.hp - w.r === 1) { o.tag = 'LEAVES 1'; o.col = 9; } }
 else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;
 if (!w && c && c.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
-if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }
+if (c && c.dead && !o.dead && mind) o.dead = true;
+else if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }
 if (soul.kind()) soul.tag(m, o, w, l);
 if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
 }
@@ -27422,11 +27422,10 @@ if (AU && AU.intensity) AU.intensity(Math.min(1, x));
 }
 function at(a) { return st.screenX(a); }
 function num(side, text, col, big, up, stay) { var a = side === 'p' ? P : V, f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = stay ? null : a; }
-var cardB = 0;
 var torn = S.duel.altar.stolen;
 function word(text, col, big) {
 if (wideTo && !big) return;
-var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17, card ? cardB + 17 : 0), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
+var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
 for (i = 0; i < S.floats.length; i++) {
 o = S.floats[i]; h = o.big && o.text.length < 4 ? 18 : 10;
 if (o.life > 0 && Math.abs(o.x - 90) < o.hw + w && o.y < y + 10 && y < o.y + h) { y = o.y + h; i = -1; }
@@ -27594,7 +27593,6 @@ K.mood();
 };
 function hint(d) {
 if (d.p.status.guardBroken > 0) return 'GUARD BROKEN';
-if (know.n && know.i === 2) return ui('heavy');
 return d.tension >= 3 ? 'NEXT HIT +3' : null;
 }
 function* opening(evs) {
@@ -27678,7 +27676,7 @@ return function () {
 var ev = res.events, w = res.winner, ls = w === 'p' ? 'r' : 'p', n, e;
 if (has(ev, 'string_end') && !res.over) sfx('string', { pitch: 1.2, vol: 0.6 });
 if (!w) {
-if (has(ev, 'rupture')) { n = sumBy(ev, 'p', ['rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19); n = sumBy(ev, 'r', ['rupture']); K.hurt('r', n); if (n) num('r', '-' + n, 19); word('BOTH TAKE IT', 23, true); E.buzz([20, 40, 20]); }
+if (has(ev, 'rupture')) { e = n = sumBy(ev, 'p', ['rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19); n = sumBy(ev, 'r', ['rupture']); K.hurt('r', n); if (n) num('r', '-' + n, 19); if (e && n) word('BOTH ARE HURT', 23, true); E.buzz([20, 40, 20]); }
 else if (res.tensionAfter > res.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch: [1, 1.1225, 1.4983, 1.7818][res.tensionAfter] || 1.7818, vol: 0.5 }); if (res.tensionAfter >= 3 && res.tensionBefore < 3) word('NEXT HIT +3', 21, true); }
 if ((n = sumBy(ev, 'p', ['clash']))) { K.hurt('p', n); num('p', '-' + n, 19); }
 if ((n = sumBy(ev, 'r', ['wrench']))) { K.hurt('r', n); num('r', '-' + n, 19); }
@@ -27863,7 +27861,7 @@ G.duelOver('r');
 }
 };
 room.pick = function () { return false; };
-room.skips = function (x, y, k) { if (!F.on) return false; F.tap(x, y, k); return true; };
+room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (!F.on) return false; F.tap(x, y, k); return true; };
 room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || (kind === 'honesty' && !S.tell); };
 room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
 room.place = function () { return 0; };
@@ -27916,7 +27914,7 @@ g.restore();
 g.fillStyle = hex(roll ? 23 : 21); g.fillRect(3, y, 12, 1); g.fillRect(3, y + 11, 12, 1); g.fillRect(3, y, 1, 12); g.fillRect(14, y, 1, 12);
 for (n in wheel.next) { j = (wheel.next[n] - wheel.i + 6) % 6; g.fillStyle = hex(MCOL[n]); g.fillRect(6 + j * 11, y + 12, 6, 1); }
 if (A.trait(a) && !soul.kind()) soul.lean(g, y);
-else if (wheel.top === 'B') R.Font.draw(g, 'POSTURE HOLDS', 176, y + 3, 9, RT);
+else if (wheel.top === 'B') R.Font.draw(g, 'ITS POSTURE IS SAFE', 176, y + 3, 9, RT);
 y += 14;
 }
 if (soul.kind()) y = soul.strip(g, y);
@@ -27954,7 +27952,6 @@ var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
 if (F.on) { F.draw(g); return; }
 st.draw(g);
 top = ended || wide > 0 || red && red.on() || knot && knot.on() || echo && echo.on() || heave && heave.on() || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY + (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() ? 32 : red && red.asking() ? 22 : 0) : strips(g);
-if (card) top = cardB = drawCard(g, top + 3);
 x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
 if (S.input && shown && !choosing) {
 if (knot && knot.asking() || echo && echo.asking() || heave && heave.asking()) {}
@@ -27983,12 +27980,12 @@ if (name.c) R.Font.draw(g, name.c, 90, L.arenaY + 62, name.col, C);
 R.Font.draw(g, name.b, 90, L.arenaY + (name.a ? 54 : 40), name.a ? 21 : 10, R.Font.width(name.b, 2) < 172 && !name.a ? CB : C);
 }
 };
-function drawCard(g, y) {
-var i, h = card.lines.length * 9 + 21;
-y += Math.max(0, 9 - Math.floor(card.t * 60));
-R.UI.panel(g, 12, y, 156, h, 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
+function cardH() { return card.lines.length * 9 + 19; }
+function drawCard(g) {
+var i, y = L.bandY + 3 + Math.max(0, 9 - Math.floor(card.t * 60));
+g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 11);
+R.UI.panel(g, 12, y, 156, cardH(), 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
 for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
-return y + h - 2;
 }
 room.hud = function (g, y) {
 var i, w, c, x, v, n; if (press) press.hud(g, y); if (red) red.hud(g); if (knot) knot.hud(g); if (echo) echo.hud(g); if (heave) heave.hud(g);
@@ -28021,6 +28018,7 @@ t = Math.min(1, fly.t / fly.dur); if (fly.back) t = 1 - t; t = t * t; x = BX[fly
 g.save(); g.translate(Math.round(x + 28), Math.round(h + 20)); g.scale(1 - t * 0.6, 1 - t * 0.6); g.rotate(t * 0.9);
 g.fillStyle = hex(1); g.fillRect(-29, -21, 58, 42); g.fillStyle = hex(MCOL[fly.m]); g.fillRect(-28, -20, 56, 40); g.fillStyle = hex(3); g.fillRect(-26, -18, 52, 36); R.Font.draw(g, WORD[fly.m], 0, -3, 10, C2); g.restore();
 }
+if (card && S.input) drawCard(g);
 };
 function readout(g, x, y, o, burn, press) {
 var h = L.btnH, i, k, w, f = Math.floor(S.clock * 12), pop = o.t > 0, by = y + h - 12;
@@ -28028,10 +28026,11 @@ if (burn) {
 for (i = 0; i < 14; i++) { k = 3 + ((i * 7 + f) % 6); g.fillStyle = hex(20); g.fillRect(x + i * 4, y - k, 3, k); g.fillStyle = hex(22); g.fillRect(x + i * 4 + 1, y - (k >> 1), 1, k >> 1); }
 g.fillStyle = hex(f & 2 ? 22 : 20); g.fillRect(x, y, 56, 2); g.fillRect(x, y + h - 2, 56, 2); g.fillRect(x, y, 2, h); g.fillRect(x + 54, y, 2, h);
 }
+var low = mind && o.tag && !o.skull;
 g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
-R.Font.draw(g, o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
+R.Font.draw(g, low ? o.tag.replace(/ IT$/, '') : o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
 if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : o.big && f & 4 ? 23 : 19, RT);
-if (o.tag) {
+if (o.tag && !mind) {
 w = (R.Font.width(o.tag) >> 1) + (o.skull ? 8 : 3); k = y - 5 - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
 g.fillStyle = hex(i ? 19 : o.col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);
 R.Font.draw(g, o.tag, x + (o.skull ? 23 : 28), k + 1, i ? 19 : o.col, C2); if (o.skull) skull(g, x + 41, k + 1, 19);
@@ -29687,11 +29686,20 @@ out.push(entry(x.name, x.line));
 if (t.turned) out.push(entry(T.turned, x.turn));
 out.push(entry(T.goal, x.goal));
 } else if (duel.altar) {
-for (k = duel.phase; k >= 1; k--) (R.Run.cfg(run, { n: 7, phase: k }).cards || []).forEach(function (id) { if (k === duel.phase || !R.Run.LOCAL[id]) add(id); });
-Object.keys(told).reverse().forEach(function (id) { if (!R.Run.LOCAL[id] || R.Run.laterOf(run, duel.phase).indexOf(id) >= 0) add(id); });
-ids.forEach(function (id) { c = all[id]; if (c && id !== 'returns') out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
+x = R.Altar; k = duel.altar; c = R.Run.cfg(run, { n: 7, phase: duel.phase }).cards || [];
+if (k.knot) add('strings');
+if (x.play(duel)) add('recital');
+else {
+if (k.rule && !k.soul) add(k.rule === 2 ? 'law_' + run.law : k.rule === 5 ? 'toll' : k.rule === 6 ? 'wager' : 'late');
+c.forEach(function (id) { if (id !== 'recital' && id !== 'wheel' && id !== 'balance') add(id); });
+if ((x.habit(duel) || {}).move) add('habit');
+Object.keys(told).forEach(function (id) { if (R.Run.LOCAL[id] && R.Run.laterOf(run, duel.phase).indexOf(id) >= 0 || id.indexOf('lean_') === 0) add(id); });
+if (x.wheel(duel)) add('wheel');
+add(k.soul ? 'stagger' : 'balance');
 }
-function add(id) { if (ids.indexOf(id) < 0 && !R.Run.COUNTED[id] && !(id === 'stagger' && !(duel.altar || {}).soul)) ids.push(id); }
+ids.slice(0, 3).forEach(function (id) { c = all[id]; if (c) out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
+}
+function add(id) { if (ids.indexOf(id) < 0 && id !== 'returns' && !R.Run.COUNTED[id]) ids.push(id); }
 return out;
 }
 function marks(duel) {

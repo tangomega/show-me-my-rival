@@ -236,7 +236,7 @@ const Font = globalThis.RIVAL.Font;
   for (const k of ['S', 'G', 'F', 'B', 'even']) ok(!!T.bosses['lastFire_' + k] && Font.width(T.bosses['lastFire_' + k]) <= 166, 'bosses.lastFire_' + k);
   for (const k of ['unmasked', 'three_faced', 'hours', 'reflection']) ok(T.bosses[k] && T.bosses[k].name && T.bosses[k].icon && !/^It opens/.test(T.bosses[k].line), 'bosses.' + k);
   // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
-  const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo heavy choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
+  const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
     'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
     'act_5 act_6 act_7 act_8 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise toll toll_0 toll_held double bet stake bet_line late habit habit_c habit_r habit_p habit_drop ' +
     'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
