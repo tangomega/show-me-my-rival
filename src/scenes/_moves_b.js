@@ -22,18 +22,30 @@
     function under(z) { cam.hold = B; cam.zf = z || 1; cam.fast = 9; }
     function up(a, x, y, t) { play(a, 'leap', t * 0.7); a.trail = t + 0.1; puff(a.x, 0, true); go(a, x, t); lift(a, y, t); }
     return {
-      enter: function* () {                   // it was up there the whole time. It comes down the rope
-        var x = B + ROPE; cam.hold = B; cam.zf = 1;
-        V.x = V.px = x; V.y = -150; V.flip = true; play(V, 'air'); V.trail = 1; lift(V, -64, 0.36, k.eIn); yield 0.12; play(P, 'tell_G', 0.2, 0, 2); yield 0.24;
-        toll(1, 1, -1); play(V, 'leap', 0.12); yield 0.1; hop(V, 126, 16, 0.26); play(V, 'fall'); V.land = 'land'; yield 0.14; play(P, 'skid'); go(P, 46, 0.3); P.skid = 0.3; yield 0.13;
-        ring(V.x, 0, 70, 0.22, 0.4, 23, 4); shake(3); kick(0, 5); yield 0.26; cut(V, 'slash2', 0.08); yield 0.08; arc(V, 1, 28, 1); yield 0.2;
+      enter: function* () {                   // the rule before a word of it: one lamp, two lamps, the bell, and three blows out of it
+        var i, X = [B - 32, B - 40, B - 50], C3 = [19, 28, 30], cl = ['strike', 'slash2', 'thrust'];
+        under(1); V.x = V.px = B; V.y = -18; V.hidden = true; V.flip = true; o.count = 0; o.hush = true; P.x = P.px = B - 32; yield 0.45;
+        o.count = 1; snd('tick_low', 0.8); k.puff(P.x, 0, false); yield 0.55;
+        o.count = 2; snd('tick_low', 1); play(P, 'tell_G', 0.24, 0, 2); yield 0.55;
+        o.count = 0; snd('tick_low', 0.5); yield 0.22;                    // both go out. It has been inside it the whole time
+        o.hush = false; toll(NOTE[0], 1, -1); V.hidden = false; play(V, 'fall'); V.trail = 0.3; lift(V, 0, 0.14, k.eIn); V.land = 'land'; yield 0.15;
+        ring(B, 0, 70, 0.22, 0.4, 23, 4); shake(3); kick(0, 5); play(P, 'guard', 0.08, 0, 1); yield 0.12;
+        for (i = 0; i < 3; i++) {
+          cut(V, cl[i], 0.12); go(V, X[i] + 33, 0.12); yield 0.12;
+          play(P, 'parry', 0.1); go(P, i < 2 ? X[i + 1] : B - 54, 0.16); if (i) toll(NOTE[i], 0.8, i & 1 ? 1 : -1); spark(P.x + 12, -30, 10, -PI / 2, 2.4, 220, C3[i], 23); snd('clash_s', 1 + i * 0.12);
+          if (i === 0) line(V.x - 4, -62, P.x + 6, -8, 5, 0.2, C3[i]); else if (i === 1) line(V.x + 4, -10, P.x + 4, -48, 5, 0.2, C3[i]); else line(V.x + 8, -30, P.x - 6, -30, 5, 0.22, C3[i]);
+          E.hitStop(0.05); yield 0.2;
+        }
+        P.skid = 0.2; play(V, 'leap', 0.12); hop(V, 124, 12, 0.26); V.land = 'land'; yield 0.36;
       },
-      turning: function* () {                 // three tolls: the first throws them apart, the second lifts them, the third brings the louvres down
-        var d = V.x < P.x ? -1 : 1; under(1);
-        toll(NOTE[0], 0.7, d); k.skidBack(P, -d, 26, 0.3); k.skidBack(V, d, 26, 0.3); yield 0.3;
-        E.tween(o, 'turn', 1, 0.75); toll(NOTE[1], 0.9, -d); up(V, B + d * 22, -58, 0.22); play(P, 'guard', 0.12, 0, 1); k.burst('shard', B, -120, 14, PI / 2, 2.6, 1.3); yield 0.2;
-        cut(V, 'strike', 0.12); P.flip = d < 0; play(P, 'parry', 0.1); spark(P.x + d * 10, -34, 8, -PI / 2, 2, 210); go(P, P.x - d * 6, 0.1); snd('clash_s', 1.3); yield 0.12;
-        toll(NOTE[2], 1, d); line(B - 60, RIM + 2, B + 60, RIM + 2, 4, 0.25, 21); play(V, 'fall'); lift(V, 0, 0.2, k.eIn); V.land = 'land'; hop(P, P.x - d * 10, 10, 0.24); yield 0.24; ring(V.x, 0, 60, 0.22, 0.4, 23, 4); shake(4); yield 0.34;
+      turning: function* () {                 // struck from both sides at once it cannot swing. It cracks; nothing, for a breath; then the wall goes, and the moon has the room
+        var d = V.x < P.x ? -1 : 1, a = B - d * 38, b = B + d * 38; under(1);
+        go(P, a, 0.16); go(V, b, 0.16); play(P, 'land', 0.1); play(V, 'land', 0.1); face(P, B); face(V, B); yield 0.16;
+        up(P, a + d * 4, -44, 0.2); up(V, b - d * 4, -44, 0.2); yield 0.13; cut(P, 'strike', 0.09); cut(V, 'strike', 0.09); yield 0.09;
+        o.hush = true; E.tween(o, 'turn', 0.12, 0.08); toll(NOTE[0] / 2, 1, d, -76); snd('clang', 0.6); spark(B - d * 26, -76, 14, d > 0 ? PI : 0, 1.6, 260); spark(B + d * 26, -76, 14, d > 0 ? 0 : PI, 1.6, 260); E.hitStop(0.12); yield 0.04;
+        play(P, 'launch', 0.24); play(V, 'launch', 0.24); hop(P, B - d * 46, 6, 0.26); hop(V, B + d * 46, 6, 0.26); yield 0.27; play(P, 'kneel', 0.16); play(V, 'kneel', 0.16); puff(P.x, 0, true); puff(V.x, 0, true); yield 0.72;
+        snd('tick_low', 0.6); E.tween(o, 'turn', 1, 0.95, 'lin'); yield 0.26;
+        o.hush = false; toll(NOTE[2] / 2, 1, d); snd('door_burst', 0.8); shake(5); k.burst('shard', B, -100, 12, PI / 2, 2.6, 1.3); yield 0.3; play(P, 'rise', 0.4); play(V, 'rise', 0.4); yield 0.55;
       },
       sig: function* (d) {                    // driven under it, and up into it
         var s = V.x < B ? 1 : -1;
@@ -128,7 +140,7 @@
       arc = k.arc, face = k.face, puff = k.puff, shake = k.shake, line = k.line, fire = k.fire, apart = k.apart, tink = k.tink, kick = k.kick, cam = st.cam;
     function snd(n, p, v) { sfx(n, { pitch: p, vol: v === undefined ? 1 : v }); }
     var WV = [0, 1].map(function () { return { at: -9, x: 0, d: 1, n: 1 }; }), LONE = { who: '', mask: null, clip: 'idle', x: 0, flip: false, at: 0, a: 0.8 };
-    st.anchor = 90; o.who = [P, V]; o.sunk = [null, null]; o.lone = null; o.waves = WV; o.hand = 0; o.handX = 0;
+    st.anchor = 90; o.who = [P, V]; o.seen = C.view; o.hush = 0; o.sunk = [null, null]; o.lone = null; o.waves = WV; o.hand = 0; o.handX = 0;
     function sy() { return 2 - Math.round(art.level(o.water)); }                       // the height of the surface
     function wave(i, x, d, n) { var w = WV[i]; w.at = st.clock; w.x = x; w.d = d; w.n = Math.max(1, Math.min(3, Math.round(n))); }
     function splash(x, n, pow, dir) { spark(x, sy() - 1, n, dir === undefined ? -PI / 2 : dir, 1.1, pow || 200, 28, 10); }
@@ -138,7 +150,7 @@
       o.sunk[slot] = a; LONE.who = a.who; LONE.mask = a.mask; LONE.clip = clip; LONE.x = a.x; LONE.flip = a.flip; LONE.at = st.clock; LONE.a = 0.85; o.lone = LONE;
     }
     function mimic(clip) { LONE.clip = clip; LONE.at = st.clock; }
-    function whole() { o.sunk[0] = o.sunk[1] = null; o.lone = null; P.mclip = V.mclip = null; o.hand = 0; }
+    function whole() { o.hush = 0; o.sunk[0] = o.sunk[1] = null; o.lone = null; P.mclip = V.mclip = null; o.hand = 0; }
     function sink(a, slot, y, t) { k.halt(a); o.sunk[slot] = a; play(a, 'kneel', 0.1); lift(a, y, t, k.eIn); a.airborne = false; splash(a.x, 12, 190); ripple(a.x, 44); snd('plash', 0.7); }
     function rise(a, t) { lift(a, 0, t); a.airborne = false; splash(a.x, 22, 270); ripple(a.x, 60, 10); snd('plash', 1.2); }
     // A blow takes the tide with it: the whole level leaves as one wave.
@@ -158,17 +170,21 @@
       yield* ex(res, x); whole();
     };
     return {
-      enter: function* () {                   // only the water sees it come
-        V.x = V.px = 124; V.hidden = true; V.flip = true; cam.hold = 90; cam.zf = 1; loose(V, 'idle', 1); LONE.x = 176;
-        for (var i = 0; i < 3; i++) { E.tween(LONE, 'x', 160 - i * 18, 0.2, 'io'); ripple(LONE.x - 14, 26); snd('plash', 1 - i * 0.12, 0.6); if (i === 1) play(P, 'tell_G', 0.2, 0, 2); yield 0.23; }
-        o.lone = null; V.hidden = false; V.y = 48; play(V, 'rise', 0.44); ripple(V.x, 60, 10); lift(V, 0, 0.4, k.eIO); V.airborne = false; splash(V.x, 14, 180); snd('water_rise', 1.5); yield 0.2; splash(V.x, 10, 120); go(P, 52, 0.3); yield 0.24; whole(); yield 0.1;
+      enter: function* () {                   // only the water sees it come, and only the water strikes. Then the body stands up, and shows something else
+        var i; V.x = V.px = 94; V.hidden = true; V.flip = true; cam.hold = 90; cam.zf = 1; loose(V, 'idle', 1); LONE.a = 1; LONE.x = 190; yield 0.35;
+        for (i = 0; i < 4; i++) { E.tween(LONE, 'x', 166 - i * 24, 0.2, 'io'); ripple(LONE.x - 14, 26); snd('plash', 1 - i * 0.12, 0.6); if (i === 2) play(P, 'tell_G', 0.2, 0, 2); yield 0.24; }
+        mimic('tell_S'); yield 0.4; mimic('strike'); yield 0.12;
+        line(LONE.x - 4, 34, P.x, 3, 5, 0.22, 19); splash(P.x + 4, 16, 260); ripple(P.x, 50, 10); snd('clash_s', 0.6); snd('plash', 0.8); play(P, 'stagger', 0.3, 0, 2); go(P, 42, 0.3); P.skid = 0.3; shake(2); E.hitStop(0.07); yield 0.4;
+        mimic('tell_S'); V.hidden = false; V.y = 56; play(V, 'tell_G', 0.4, 0, 2); ripple(V.x, 60, 10); lift(V, 0, 0.45, k.eIO); V.airborne = false; splash(V.x, 14, 180); snd('water_rise', 1.5); yield 0.45; play(P, 'land', 0.2); yield 0.75;      // guard above, strike below: one of them is true
+        play(V, 'leap', 0.1); E.tween(LONE, 'x', 124, 0.26, 'io'); hop(V, 124, 8, 0.26); V.land = 'land'; go(P, 52, 0.26); yield 0.28; whole(); splash(V.x, 8, 150); yield 0.15;
       },
-      turning: function* () {                 // the water lets go of them, the picture turns, and they come down on what was the ceiling
-        snd('water_rise', 1); cam.hold = 90; cam.zf = 1; splash(P.x, 14, 230); splash(V.x, 14, 230); ripple(P.x, 60); ripple(V.x, 60);
-        play(P, 'launch', 0.4); play(V, 'launch', 0.4); P.trail = V.trail = 0.5; lift(P, -40, 0.34); lift(V, -52, 0.34); yield 0.32;
-        k.black(1); yield 0.07; st.flipY = true; o.turn = 0.02; E.tween(o, 'turn', 1, 0.3, 'out'); k.black(0); kick(0, 12); shake(4); E.flash(28, 0.12); snd('plash', 0.5);
+      turning: function* () {                 // both blades go into the light under the water. Every drop stops where it is. Then the picture turns, and they come down on what was the ceiling
+        var d = V.x < P.x ? -1 : 1; cam.hold = 90; cam.zf = 1; go(P, 90 - d * 26, 0.18); go(V, 90 + d * 26, 0.18); face(P, 90); face(V, 90); play(P, 'dash'); play(V, 'dash'); yield 0.1; cut(P, 'strike', 0.1); cut(V, 'strike', 0.1); yield 0.1;
+        line(90, -34, 90, 46, 5, 0.24, 28); splash(90, 24, 320); snd('plash', 0.5); snd('clang', 0.6); shake(3); E.hitStop(0.12); yield 0.22;
+        o.hush = st.clock; play(P, 'launch', 0.7); play(V, 'launch', 0.7); lift(P, -40, 0.7, k.eIO); lift(V, -50, 0.7, k.eIO); yield 1.05;      // no sound, nothing moves but the two of them
+        k.black(1); yield 0.07; o.hush = 0; st.flipY = true; o.turn = 1; k.black(0); snd('water_rise', 1); kick(0, 12); shake(4); E.flash(28, 0.12); snd('plash', 0.5);
         play(P, 'fall'); play(V, 'fall'); yield 0.08; lift(P, 0, 0.24, k.eIn); lift(V, 0, 0.28, k.eIn); P.land = V.land = 'land'; yield 0.29;
-        splash(P.x, 14, 210); splash(V.x, 14, 210); ring(90, 2, 120, 0.2, 1, 31, 3); yield 0.3;
+        splash(P.x, 14, 210); splash(V.x, 14, 210); ring(90, 2, 120, 0.2, 1, 31, 3); yield 0.35;
       },
       sig: function* (d) {                    // he cuts the water. The reflection falls first. Then the rest of it understands
         whole(); cam.hold = 90; cam.zf = 1.1; cam.fast = 8; want.water = 0; play(P, 'dash'); face(P, 90 - d * 24); P.trail = 0.2; go(P, 90 - d * 24, 0.2); play(V, 'rise', 0.24); go(V, 90 + d * 24, 0.24, k.eIO); yield 0.24;
@@ -203,12 +219,13 @@
           play(A, 'dash'); A.trail = 0.2; go(A, L.mx1 - d * 29, 0.12, k.eIn); yield 0.05; cut(A, 'slash2', 0.07); yield 0.07;
           line(A.x - d * 40, sy(), L.x + d * 8, -44, 5, 0.16, 28); arc(A, 1, 38, 1); splash(L.x - d * 8, 26, 330); blow(c, 'launch', 50, 28); if (o.water < 0.6) wave(0, L.x - d * 10, d, 1); yield* settle(c, 0.36);
         });
-        add('G', 'hand', 'l', 'x', 'h', 0, 300, function* (c, A, L, d) {          // something down there has been waiting to help
-          yield* k.rush(c, A, L, d, 0.18); play(A, 'parry', 0.12); tink(c, 10, 0.9); play(L, 'stagger', 0.2, 0, 1); go(L, L.x + d * 12, 0.12); yield 0.1;
-          o.handX = L.mx1 + d * 3; E.tween(o, 'hand', 1, 0.1, 'out'); splash(o.handX, 14, 220); ripple(o.handX, 34, 10); snd('plash', 0.5); yield 0.1; play(L, 'kneel', 0.1); go(L, L.x - d * 4, 0.08); E.hitStop(0.04); play(A, 'tell_S', 0.16, 0, 3); go(A, L.x - d * 32, 0.2, k.eIO); yield 0.17;
-          cut(A, 'strike', 0.07); yield 0.07; E.tween(o, 'hand', 0, 0.14, 'in'); arc(A, 0, 36, 1); blow(c, 'launch', 48, 16); yield* settle(c, 0.34);
+        add('G', 'hand', 'l', 'x', 'h', 0, 300, function* (c, A, L, d) {          // the water under it stops. Its reflection stays, so it cannot go
+          yield* k.rush(c, A, L, d, 0.18); play(A, 'parry', 0.12); tink(c, 10, 0.9); play(L, 'stagger', 0.2, 0, 1); go(L, L.x + d * 10, 0.1); yield 0.09;
+          var x = o.handX = L.mx1; o.hand = 0.4; loose(L, 'guard', 1); LONE.x = x; LONE.a = 1; E.tween(o, 'hand', 1, 0.08, 'out'); snd('tick_low', 0.5); play(A, 'tell_S', 0.2, 0, 3); go(A, x - d * 34, 0.22, k.eIO); go(L, x + d * 13, 0.1); yield 0.1;
+          line(L.x, -1, x, 8, 2, 0.14, 28); play(L, 'kneel', 0.1); go(L, x - d * 2, 0.07, k.eIn); snd('stone', 1.3, 0.6); E.hitStop(0.04); yield 0.1;
+          cut(A, 'strike', 0.07); yield 0.07; o.hand = 0; o.lone = null; o.sunk[1] = null; splash(x, 14, 220); arc(A, 0, 36, 1); blow(c, 'launch', 48, 16); yield* settle(c, 0.34);
         });
-        add('F', 'pulled', 'l', 'x', 'h', 0, 300, function* (c, A, L, d) {        // he goes under. Something closes on its legs. He comes up behind it
+        add('F', 'pulled', 'l', 'x', 'h', 0, 300, function* (c, A, L, d) {        // he goes under, and takes the floor from under it. He comes up behind it
           var m = (A.x + L.x) / 2; cam.hold = L.x + d * 8; cam.fast = 9; k.brace(L, 0.2); play(A, 'land', 0.06); yield 0.05; sink(A, 0, 50, 0.13); yield 0.1; ripple(m, 30); yield 0.07; A.hidden = true; ripple(L.x - d * 10, 36, 10); yield 0.07;
           sink(L, 1, 20, 0.13); play(L, 'stagger', 0.2, 0, 1); shake(2); yield 0.12; A.x = A.px = k.edge(L.x + d * 33); A.y = 46; A.hidden = false; A.flip = d > 0; play(A, 'air'); rise(A, 0.1); yield 0.08;
           cut(A, 'slash2', 0.08); yield 0.08; A.y = 0; o.sunk[0] = null; arc(A, 1, 36, 1); L.y = 0; splash(L.x, 18, 260); blow(c, 'launch', 42, 26, -d); o.sunk[1] = null; yield* settle(c, 0.34);
