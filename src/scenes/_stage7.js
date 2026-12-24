@@ -767,7 +767,7 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = st.behind = null; if (st.opts) { st.opts.hands = st.opts.nostair = st.opts.whole = st.opts.tipx = null; st.opts.over11 = false; } if (R.Art.page12) R.Art.page12.clear();
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) { st.opts.hands = st.opts.nostair = st.opts.whole = st.opts.tipx = null; st.opts.over11 = false; st.opts.hang = 0; } if (R.Art.page12) R.Art.page12.clear();
       if (st.lent) { a = st.lent; st.lent = null; a(); }      // a scene that lent them other bodies, and broke
       for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
@@ -1082,7 +1082,7 @@
     var tipV = 0, TIP = 8;
     st.tip = 0; st.tipBy = function (v) { tipV += v; };
     function sway(dt) {
-      if (st.act !== 11 || arena) return; var o = st.opts, to = typeof o.tipx === 'number' ? o.tipx : clamp(o.tilt || 0, -3, 3) * TIP * clamp((V.x - P.x) / 24, -1, 1) + (st.busy ? 0 : Math.sin(st.clock * 1.3) * 0.7);
+      if (st.act !== 11 || arena) return; var o = st.opts, to = typeof o.tipx === 'number' ? o.tipx + (o.hang ? Math.sin(st.clock * 2) * 1.6 : 0) : clamp(o.tilt || 0, -3, 3) * TIP * clamp((V.x - P.x) / 24, -1, 1) + (st.busy ? 0 : Math.sin(st.clock * 1.3) * 0.7);
       tipV += ((to - st.tip) * 46 - tipV * 7.5) * dt; st.tip = clamp(st.tip + tipV * dt, -36, 36);
     }
     function bellX() { return ox + 90 - ox * 0.5; }
@@ -2018,7 +2018,7 @@
       if (!c.done) { c.done = true; if (x.hit) x.hit(); } weigh(c); st.opts.tipx = null;
       while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
       k = Math.max(0.62 - (E.time - t0), 0.3 - (E.time - hitT)); if (k > 0) yield k;       // time to have seen it
-      if (c.fell && !c.fatal && R.Fell11 && st.act === 11) { k = false; yield* st.safe('fell', R.Fell11(st, c.fell.who, function () { if (!k && x.fell) x.fell(c.fell); k = true; }, x.edge || null)); if (!k && x.fell) x.fell(c.fell); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down
+      if (c.fell && !c.fatal && !x.hang && R.Fell11 && st.act === 11) { k = 0; yield* st.safe('fell', R.Fell11(st, c.fell.who, function (w) { k++; if (x.fell) x.fell(w); })); if (!k && x.fell) x.fell(c.fell.who); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down. x.hang: he has caught the edge, and _pick7.js goes on
       base = 1; ts(1); cam.hold = null; cam.zf = 0; darkT = 0; P.free = V.free = false; st.busy = false;
       if (!c.fatal) { if (!c.broke || c.L !== P) { if (P.t > 90 && !c.quick) play(P, 'idle'); face(P); } if (!c.broke || c.L !== V) face(V); }
     };

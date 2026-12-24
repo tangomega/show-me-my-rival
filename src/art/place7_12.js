@@ -105,7 +105,7 @@
     if (PG.slit) { q = PG.slit; box(g, N[0], q.x - cx - q.w / 2, 0, q.w, h); for (i = 0; i < h; i += 7) { box(g, PAPER, q.x - cx - q.w / 2 - 1 + (i * 5 % 3), i, 2, 4); box(g, B[3], q.x - cx + q.w / 2 - (i * 3 % 3), i, 1, 7); } }
     if (!A.rubber) A.rubber = rubber();
     if (PG.pen && PG.pen.off) { if (PG.pen.off === true) PG.pen.off = t; i = t - PG.pen.off; j = i * i * 1500; if (j > 300 || i < 0) PG.pen = null; else PG.pen.away = j; }
-    if (PG.pen) g.drawImage(PG.pen.up ? A.rubber : A.pencil, round(PG.pen.x - cx) - 6, round(fy - PG.pen.y - (PG.pen.away || 0)) - 259);
+    if (PG.pen) g.drawImage(PG.pen.up ? A.rubber : A.pencil, round(PG.pen.x - cx) - 6, round(fy - PG.pen.y - (PG.pen.away || 0) - (PG.pen.hover ? M.sin(t * 3) * 5 : 0)) - 259);
   }
   var PAL = [PAPER, B[4], B[3], FAINT, S[3], S[2], S[1], N[0], N[1], N[2], LINE, G[3], G[4], P[1], P[2], P[3], T[2], T[3], T[4], W[0], W[1], W[2], W[3], W[4], W[5], E[3], C[1], C[2], C[3], C[4], S[5]];
   R.Art.PLACE7[12] = { pals: [PAL], build: build, back: back, front: front };

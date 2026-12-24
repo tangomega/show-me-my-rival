@@ -95,15 +95,18 @@
   } });
 
   // ================================================================ the held moment: your move is finished, all three strokes of it, and the pencil waits over it.
-  // gate() -> true: all of it is used, and the three strokes go through him; false: the pencil goes, and the drawing keeps them. The exchange is played after this
-  R.Held12 = function* (stage, pm, gate) {
-    st = stage; var k = st.kit, cam = k.cam, P = st.p, V = st.r, d = sgn(V.x - P.x), i, all, L, x, live = true; PG.clear(); k.reset(); cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(P); k.face(V);
-    k.go(P, 90 - d * 24, 0.18, k.eIO); k.go(V, 90 + d * 26, 0.18, k.eIO); k.play(P, 'tell_' + pm, 0.16, 0, 3); k.play(V, 'stagger', 0.2, 0, 2); yield 0.2; x = 90 + d * 26; L = [];
-    for (i = 0; i < 3; i++) { L.push(yield* draw([x - d * 30, 66 - i * 18, x + d * 26, 46 - i * 18], 0.1, 2, INK)); k.sfx('tick', 1 + i * 0.15); }
-    PG.pen = { x: x + d * 30, y: 40, up: false }; R.Engine.co(function* () { var t = 0; while (live && t < 600) { yield 0.05; t += 0.05; if (PG.pen && live) PG.pen.y = 40 + Math.round(Math.sin(t * 3) * 5); } });
-    all = yield* gate(); live = false;
-    if (all) { for (i = 0; i < 3; i++) { L[i].w = 4; L[i].c = RED; k.sfx('whoosh_f', 1 + i * 0.12); k.shake(2 + i); yield 0.07; } PG.pen.up = true; yield 0.08; } else { lift(); k.sfx('step', 1.2); yield 0.2; }
-    bye(); cam.hold = null; cam.zf = 0; return all;
+  // Held12 ends there, and the player says what becomes of them (_pick7.js). Done12(all): all of it is used, and the three strokes go through him; or the pencil goes, and the drawing
+  // keeps them. The exchange is played after this
+  R.Held12 = function* (stage, pm) {
+    st = stage; var k = st.kit, cam = k.cam, P = st.p, V = st.r, d = sgn(V.x - P.x), i, x; PG.clear(); k.reset(); cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(P); k.face(V);
+    k.go(P, 90 - d * 24, 0.18, k.eIO); k.go(V, 90 + d * 26, 0.18, k.eIO); k.play(P, 'tell_' + pm, 0.16, 0, 3); k.play(V, 'stagger', 0.2, 0, 2); yield 0.2; x = 90 + d * 26;
+    for (i = 0; i < 3; i++) { yield* draw([x - d * 30, 66 - i * 18, x + d * 26, 46 - i * 18], 0.1, 2, INK); k.sfx('tick', 1 + i * 0.15); }
+    PG.pen = { x: x + d * 30, y: 40, up: false, hover: true };
+  };
+  R.Done12 = function* (stage, all) {
+    st = stage; var k = st.kit, cam = k.cam, i; if (PG.pen) PG.pen.hover = false;
+    if (all) { for (i = 0; i < PG.lines.length; i++) { PG.lines[i].w = 4; PG.lines[i].c = RED; k.sfx('whoosh_f', 1 + i * 0.12); k.shake(2 + i); yield 0.07; } if (PG.pen) PG.pen.up = true; yield 0.08; } else { lift(); k.sfx('step', 1.2); yield 0.2; }
+    bye(); cam.hold = null; cam.zf = 0;
   };
 
   // ================================================================ the killing blow: the pencil is turned round. The smile goes last
