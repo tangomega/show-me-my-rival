@@ -131,7 +131,7 @@ section('0. Boon table sanity');
   console.log('  44 boons (14C/14U/16R, 21 both / 6 rival / 17 player, 28 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,7,7,7,7,8', 'duel HP table');
-  eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '6,8,8,13,6,7,9', 'every movement gives its own HP');
+  eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '6,8,8,13,6,7,9,6', 'every movement gives its own HP');
   eq(RUN.HEAL, 3, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
   eq(RUN.PHASE2_HEAL, 9, 'PHASE2_HEAL (the finisher G)');
 })();
@@ -1270,7 +1270,7 @@ section('4b. Run, draft, memory and unlock checks');
   for (let n = 1; n <= 7; n++) {
     d = RUN.startDuel(run);
     eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, n - 1, 'rival boons in duel ' + n);
-    eq(d.r.maxHp, n < 7 ? RUN.DUELS[n].rivalHp : RUN.MOVEMENTS[1].hp, 'rival HP duel ' + n);
+    eq(d.r.maxHp, n < 7 ? RUN.DUELS[n].rivalHp : RUN.MOVEMENTS[run.form7[0]].hp, 'rival HP duel ' + n);
     d.r.boons = d.r.boons.filter(id => id !== 'no_encores');           // (the script repeats itself)
     for (let t = 0; t < 5; t++) { if (d.altar) { d.altar.poise = { p: 0, r: 0 }; d.r.hp = d.r.maxHp; } C.beginTurn(d); RUN.record(run, m, C.resolve(d, 'F', 'F'), { pred: { S: 0.3, G: 0.3, F: 0.4 }, honest: false }); }
     d.tension = 3; d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; d.r.status.sealed.F = 0; d.p.status.sealed.S = 0;
@@ -1325,7 +1325,7 @@ section('4d. The seventh fight: every form walks its movements with the rules th
   eq(RUN.bossOf({}).id, 'unmasked', 'a run saved before the faces existed'); eq(RUN.bossOf({ boss: 'hours' }).id, 'unmasked', 'a run that was to meet another face');
   eq(RUN.phaseCount({ boss: 'hours' }), 4, 'four movements');
   RUN.MOVEMENTS.slice(1).forEach((ph, i) => {
-    eq(ph.act, i + 1, 'movement id'); eq(ph.change || null, [null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'][i], ph.name + ': how it arrives'); eq(ph.music, 'altar' + (i + 1), 'music');
+    eq(ph.act, i + 1, 'movement id'); eq(ph.change || null, [null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror', null][i], ph.name + ': how it arrives'); eq(ph.music, 'altar' + (i === 7 ? 1 : i + 1), 'music');
     ok(ph.floor === undefined || (ph.floor >= 0 && ph.floor <= 3), ph.name + ' floor in range');
   });
   Object.keys(RUN.LEADS).forEach(l => (RUN.LEADS[l].innate || []).forEach(id => ok(B.byId[id] && B.byId[id].who !== 'player' && !B.byId[id].relic, l + ' lends a boon the Rival can hold: ' + id)));

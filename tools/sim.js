@@ -74,7 +74,7 @@ const PHASE_FIELDS = {
   heal: { t: 'int', min: 0, later: true }, floor: { t: 'int', min: 0, max: 3 }, fortify: { t: 'int', min: 0 },
   calls: { t: 'bool' }, mimic: { t: 'bool' }, copyBoons: { t: 'bool' }, witch: { t: 'bool' },
   stance: { t: 'enum', of: ['none'] }, change: { t: 'enum', of: ['fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'], later: true },
-  act: { t: 'int', min: 1, max: 7 }, maxR: { t: 'int', min: 0 },
+  act: { t: 'int', min: 1, max: 8 }, maxR: { t: 'int', min: 0 },
   who: { t: 'enum', of: ['rival', 'rival2', 'mirror'] },
   mask: { t: 'id' }, arena: { t: 'id' }, music: { t: 'id' },
   innate: { t: 'boons' }, cards: { t: 'ids' }
@@ -149,9 +149,9 @@ function parseSet(list) {
       return { kv: kv, key: k, kind: 'law', target: 'law', value: v };
     }
     if (k === 'form') {
-      const f = v.split(',').map(Number);
+      const f = v.split(',').map(Number), op = f.length === 3 && RUN.OPENINGS.indexOf(f[0]) >= 0 ? f.shift() : 1;       // form=3,6 or, with the opening named, form=8,3,6
       if (f.length !== 2 || f[0] === f[1] || f.some(function (x) { return RUN.MIDDLE.indexOf(x) < 0; })) throw usageError('--set ' + kv + ': form takes two different movements of ' + RUN.MIDDLE.join(', '));
-      return { kv: kv, key: k, kind: 'form', target: 'form', value: [1, f[0], f[1], 4] };
+      return { kv: kv, key: k, kind: 'form', target: 'form', value: [op, f[0], f[1], 4] };
     }
     if (k === 'wheel') {
       if (!/^[SGFB]{6}$/.test(v)) throw usageError('--set ' + kv + ': wheel takes six letters of S G F B');

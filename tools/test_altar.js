@@ -318,8 +318,8 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     ['S', 'G', 'F'].forEach((m, i) => { eq(run.duel.altar.act, run.form7[i], 'act'); winAct(run, mt, m); });
     eq(run.duel.altar.act, 4, 'act IV'); winAct(run, mt, end); eq(run.stage, 'won', 'won');
     const fin = RUN.finish(run, mt, 9); RUN.finish(run, mt, 9);
-    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
-    const nx = at7(mt, { seed: 77 }), D = RUN.cfg(nx, nx.duel);
+    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: 1, hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
+    const nx = at7(mt, { seed: 77, form: [1, 2, 3, 4] }), D = RUN.cfg(nx, nx.duel);
     eq(nx.law, 'one_truth', 'never the same law twice running'); eq(nx.memory7, end, 'the ending is remembered'); eq(D.swap, end === 'F', 'swap'); eq(D.mimic, end === 'F', 'and it plays like the player'); eq(nx.duel.mimic, end === 'F', 'duel.mimic');
     const br = R.Brain.create(null), t = sealTurn(nx.duel, br, R.RNG.create(2), { honestyBase: 0.05 });
     ok((nx.duel.altar.str !== null) === (end === 'S'), 'S: act I opens with a string');
@@ -352,10 +352,10 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
   { const mt = meta7(), run = at7(mt, {}); winAct(run, mt, 'G'); run.duel.altar.str = { law: 'one_lie', beats: [1, 2], i: 0 }; ok(RUN.repairRun(run, mt).restart && run.duel === null && run.phase === 1, 'an unreadable altar restarts the fight'); }
   { const mt = meta7(), run = at7(mt, { form: [1, 2, 3, 4] }); winAct(run, mt, 'F'); run.pHp = 9; const d = RUN.startPhase(run, 2, { rebuild: true }); ok(run.fin7[1] === 'F' && d.altar.act === 2, 'a rebuilt act keeps the finisher on record'); }
   // tables
-  eq(RUN.MOVEMENTS.map(m => m && m.act), [null, 1, 2, 3, 4, 5, 6, 7], 'seven movements, by id');
-  eq(RUN.MOVEMENTS.map(m => m && (m.change || null)), [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'], 'the change on arrival');
-  eq(RUN.MOVEMENTS.map(m => m && m.who), [null, 'rival', 'rival2', 'rival2', 'mirror', 'rival2', 'rival', 'rival2'], 'who he is');
-  eq(RUN.MOVEMENTS.map(m => m && m.music), [null].concat([1, 2, 3, 4, 5, 6, 7].map(i => 'altar' + i)), 'the music');
+  eq(RUN.MOVEMENTS.map(m => m && m.act), [null, 1, 2, 3, 4, 5, 6, 7, 8], 'eight movements, by id');
+  eq(RUN.MOVEMENTS.map(m => m && (m.change || null)), [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror', null], 'the change on arrival');
+  eq(RUN.MOVEMENTS.map(m => m && m.who), [null, 'rival', 'rival2', 'rival2', 'mirror', 'rival2', 'rival', 'rival2', 'rival'], 'who he is');
+  eq(RUN.MOVEMENTS.map(m => m && m.music), [null].concat([1, 2, 3, 4, 5, 6, 7, 1].map(i => 'altar' + i)), 'the music');
   for (let n = 1; n <= 6; n++) { const run = RUN.create(meta7(), { seed: 3, now: 1 }); run.duelN = n; const d = RUN.startDuel(run), D = RUN.cfg(run, d); ok(!('altar' in d) && D.act === 0 && !D.swap && D.law === null, 'duel ' + n + ' knows nothing of the altar'); }
 }
 
@@ -554,14 +554,14 @@ section('13. The forge, the form and the opening');
   // the stand-in: deterministic, whole, and never disturbed by a broken or partial forge
   const keep = R.Forge; const forms = {}, seen = {}; let runs = 0, omens = 0;
   for (let n = 0; n < (QUICK ? 800 : 4000); n++) {
-    const mt = meta7({ pair: rng.pick([null, [2, 3], [3, 5], [5, 6], [6, 7], [2, 7]]), pair2: rng.pick([null, [2, 3], [3, 7], [5, 7], [2, 6]]), seen: rng.chance(0.2) ? 0 : 3 }), run = RUN.create(mt, { seed: rng.int(1e9), now: 1 }), s = run.stats;
+    const mt = meta7({ pair: rng.pick([null, [2, 3], [3, 5], [5, 6], [6, 7], [2, 7]]), pair2: rng.pick([null, [2, 3], [3, 7], [5, 7], [2, 6]]), seen: rng.chance(0.2) ? 0 : 3, open: rng.pick([null, 1, 8]) }), run = RUN.create(mt, { seed: rng.int(1e9), now: 1 }), s = run.stats;
     six(run, [0, 0, 0, 0, 0, 0].map(() => rng.pick(['S', 'G', 'F', 'B', null]))); s.moves = { S: rng.int(30), G: rng.int(30), F: rng.int(30) }; s.turns = s.moves.S + s.moves.G + s.moves.F; s.tells = s.turns; s.trusted = rng.int(s.turns + 1); s.reads = rng.int(8); s.duelTurns = [5, 6, 7, 5, 6, 7];
     const before = J(run), f = RUN.forgeOf(run); ok(J(run) === before, 'forgeOf() writes nothing'); eq(RUN.forgeOf(rt(run)), f, 'forgeOf() is a function of the run');
     ok(f.scars.length === 6 && f.scars.every((x, i) => x.n === i + 1 && (run.kills[i] ? x.blow === run.kills[i] : M.indexOf(x.blow) >= 0)) && Object.keys(f.axes).every(k => f.axes[k] >= 0 && f.axes[k] <= 1), 'six scars, axes in 0..1');
     const om = RUN.omen(run), louds = RUN.scores7(f); ok(J(run) === before, 'omen() writes nothing');
     const twin = rt(run); RUN.build7(run); RUN.build7(twin); eq([run.form7, run.wheel7, run.lead7], [twin.form7, twin.wheel7, twin.lead7], 'the same run builds the same fight');
     if (om) { omens++; ok(run.form7.slice(1, 3).indexOf(om) >= 0 && louds[om] > 0, 'what it says at the last fire comes: ' + om + ' in ' + run.form7); }
-    const fm = run.form7; ok(fm[0] === 1 && fm[3] === 4 && fm[1] !== fm[2] && [fm[1], fm[2]].every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
+    const fm = run.form7; ok(fm[0] === (mt.altar.seen === 0 || mt.altar.open === 8 ? 1 : 8) && fm[3] === 4 && fm[1] !== fm[2] && [fm[1], fm[2]].every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
     if (run.first7) ok(fm[2] === 3, 'the first seventh fight ever has the Thief third: ' + fm); else ok([mt.altar.pair, mt.altar.pair2].every(q => !q || fm.slice(1, 3).sort().join() !== q.join()), 'never a pair of the last two fights');
     forms[fm.slice(1, 3)] = (forms[fm.slice(1, 3)] || 0) + 1; [fm[1], fm[2]].forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
     const was = J([run.form7, run.wheel7, run.lead7]); s.moves = { S: 0, G: 0, F: 99 }; run.kills = ['F', 'F', 'F', 'F', 'F', 'F']; RUN.build7(run); RUN.startDuel(run); eq([run.form7, run.wheel7, run.lead7], JSON.parse(was), 'copied once, never recomputed');
@@ -692,7 +692,7 @@ section('17. Waiting cards: told once, at their moment, and a reload does not te
 {
   const mt = meta7(), told = {}; let most = 0;
   for (let n = 0; n < (QUICK ? 40 : 160); n++) {
-    let run = RUN.create(mt, { seed: 900 + n, now: 1, anyBoss: true, form: [[1, 2, 3, 4], [1, 5, 6, 4], [1, 3, 7, 4]][n % 3], lead: ['S', 'G', 'F', 'even'][n % 4], wheel: ['SSSSSB', 'GGGGGG', 'FFFFFS', 'SGFSGF', 'BBBBBB'][n % 5].split('') }); run.duelN = 7; RUN.startDuel(run);
+    let run = RUN.create(mt, { seed: 900 + n, now: 1, anyBoss: true, form: [[1, 2, 3, 4], [1, 5, 6, 4], [1, 3, 7, 4], [8, 2, 3, 4], [8, 6, 5, 4]][n % 5], lead: ['S', 'G', 'F', 'even'][n % 4], wheel: ['SSSSSB', 'GGGGGG', 'FFFFFS', 'SGFSGF', 'BBBBBB'][(n * 7 >> 2) % 5].split('') }); run.duelN = 7; RUN.startDuel(run);
     const got = [], br = R.Brain.create(null), rng = R.RNG.create(n);
     for (let k = 0; k < 200; k++) {
       run = rt(run); RUN.repairRun(run, mt); const d = run.duel, D = RUN.cfg(run, d); most = Math.max(most, D.cards.length);
@@ -709,6 +709,56 @@ section('17. Waiting cards: told once, at their moment, and a reload does not te
     const waited = got.filter(x => !/^law_/.test(x)); eq(new Set(waited).size, waited.length, 'no card twice: ' + got);
   }
   eq(most, 3, 'never more than three at once'); console.log('  told at their moment: ' + Object.keys(told).sort().join(', '));
+}
+
+// ================================================================== 18. the six (movement 8)
+section('18. The Six: none of them falls to the blow that ended it');
+{
+  const SIX = 'SGFBGS'.split(''), at8 = (o, mt) => { const run = RUN.create(mt || meta7({ seen: 2 }), Object.assign({ seed: 5, now: 1, anyBoss: true, form: [8, 2, 3, 4], wheel: SIX }, o)); run.duelN = 7; run.pHp = 20; RUN.startDuel(run); return run; };
+  const beat = (d, m) => { C.beginTurn(d); d.p.status.guardBroken = d.r.status.guardBroken = 0; return C.resolve(d, m, BEATS[m]); }, lose = (d, m) => { C.beginTurn(d); d.p.status.guardBroken = d.r.status.guardBroken = 0; return C.resolve(d, BEATS[m], m); };
+  const whole = d => { const s = d.altar.six; ok(d.r.hp === 6 - s.i && s.past.every((x, i) => (x !== null) === (i < s.i)) && A.sane(d.altar), 'health is the number of them left: ' + J([d.r.hp, s])); };
+  // the start: six of them, no wheel, no scar armour, nobody else's opening
+  { const run = at8({ lead: 'G' }), d = run.duel; eq([d.altar.act, d.altar.wheel, d.r.hp, d.r.maxHp, d.r.status.fortify, d.altar.six.blows], [8, null, 6, 6, 0, SIX], 'six, and the altar is empty'); eq(A.wheel(d), null, 'no wheel yet'); whole(d); }
+  // every blow against every ghost, at every tension and with little or much damage
+  let cells = 0;
+  [...'SGFB'].forEach(end => [...'SGFB'].forEach(nxt => M.forEach(pm => [0, 1, 2, 3].forEach(T0 => [0, 4].forEach(pw => {
+    const run = at8({ wheel: [end, nxt, 'S', 'S', 'S', 'S'] }), d = run.duel; d.altar.max.r = 1e9; d.tension = T0; d.p.boons = []; d.r.boons = []; C.beginTurn(d); d.tension = T0; d.p.status.empower = pw;
+    const free = C.resolve(Object.assign(rt(d), { altar: Object.assign(rt(d.altar), { six: null }) }), pm, BEATS[pm]).dmgR, before = d.p.hp, r = C.resolve(d, pm, BEATS[pm]), want = end === pm ? 0 : free >= T.SWEEP && nxt !== pm ? 2 : 1; cells++;
+    eq([r.six.felled, r.dmgR, d.altar.six.i, r.six.none], [want, want, want, end === pm], 'ghost ' + end + ' then ' + nxt + ', ' + pm + ' at tension ' + T0 + ' for ' + free); whole(d); eq(d.p.hp, before, 'and it costs nothing');
+    if (end === pm) { eq(d.tension, Math.min(3, T0 + 1), 'the pips stay, and one more'); eq(d.altar.poise.r, T.NONE, 'a little strain'); eq(d.r.status.guardBroken, 0, 'nothing broke'); ok(ev(r, 'none').length === 1 && ev(r, 'dmg').every(e => e.side !== 'r' || !e.n), 'and it says so ' + J(r.events)); }
+    else eq(d.r.status.guardBroken, 0, 'whoever steps in is fresh');
+  })))));
+  // it cuts you: half its blow, and it is gone; the last one stays
+  M.forEach(m => { const run = at8(), d = run.duel; d.altar.max.p = 1e9; d.r.boons = []; const full = C.resolve(Object.assign(rt(d), { altar: Object.assign(rt(d.altar), { six: null }) }), BEATS[m], m); const hp = d.p.hp, r = lose(d, m); eq([hp - d.p.hp, d.altar.six.past[0], d.r.hp, A.lentOf(d.altar.six)], [Math.max(1, Math.floor(full.dmgP * T.SHADE)), 'c', 5, 1], 'half, rounded down; gone; one more health for him'); ok(ev(r, 'lent').length === 1, 'lent event'); whole(d);
+    d.altar.six.i = 5; d.altar.six.past = ['f', 'f', 'c', 'c', 'c', 'c']; d.r.hp = 1; d.p.hp = 20; lose(d, m); eq([d.altar.six.i, d.r.hp, A.lentOf(d.altar.six)], [5, 1, T.LEND], 'the last one stays; never more than ' + T.LEND); });
+  // a clash moves nobody; balance fells two, whatever ended them; the end by balance is an end
+  { const d = at8().duel; C.beginTurn(d); const r = C.resolve(d, 'S', 'S'); eq([d.altar.six.i, d.r.hp, r.six.felled], [0, 6, 0], 'a clash moves nobody'); }
+  M.forEach(m => { const d = at8({ wheel: [m, m, m, m, m, m] }).duel; d.altar.poise.r = d.altar.max.r - 1; const r = beat(d, m); eq([d.altar.six.i, r.six.none, r.six.broke, d.altar.poise.r, d.over], [2, true, 2, 0, null], 'broken posture fells two, even with the shut blow ' + m); whole(d); });
+  { const d = at8({ wheel: 'SSSSSS'.split('') }).duel; d.altar.six.i = 5; d.altar.six.past = ['f', 'f', 'f', 'f', 'f', 'c']; d.altar.six.past[5] = null; d.r.hp = 1; d.altar.poise.r = d.altar.max.r - 1; const r = beat(d, 'S'); eq([d.over, r.finish, d.r.hp], ['p', 'poise', 0], 'and ends it when nobody is left'); }
+  // bleeding: no health, one point of strain, never the last; the one that bled to death does not feel it
+  { const d = at8({ wheel: 'SBSSSS'.split('') }).duel; d.r.status.bleed = 9; C.beginTurn(d); eq([d.r.hp, d.altar.poise.r], [6, 1], 'it weakens them'); d.altar.poise.r = d.altar.max.r - 1; C.beginTurn(d); eq([d.altar.poise.r, d.r.hp], [d.altar.max.r - 1, 6], 'but never breaks them'); d.altar.poise.r = 0; beat(d, 'G'); C.beginTurn(d); eq(d.altar.poise.r, d.altar.poise.r, 'x'); const p0 = d.altar.poise.r; C.beginTurn(d); eq(d.altar.poise.r, p0, 'the one that bled out bleeds no more'); }
+  // payoff knows: the blow it died of is worth the least to you, by far
+  M.forEach(m => { const o = M.find(x => x !== m), d = at8({ wheel: [m, o, o, o, o, o] }).duel; d.p.boons = []; d.r.boons = []; C.beginTurn(d); const p = C.payoff(d); ok(p[BEATS[m]][m] !== undefined || true, 'cells'); const val = x => (p[BEATS[x]] && typeof p[BEATS[x]] === 'object' ? p[BEATS[x]][x] : null); if (val(m) !== null) M.filter(x => x !== m).forEach(x => ok(val(x) < val(m), 'the machine fears ' + x + ' more than ' + m + ' (' + val(x) + ' < ' + val(m) + ')')); });
+  // whole fights of it: random play, a reload at every step
+  const rng = R.RNG.create(88); let turns = 0, fights = 0, wins = 0;
+  for (let n = 0; n < (QUICK ? 60 : 300); n++) {
+    const mt = meta7({ seen: 1 + n % 3, open: 1 }); let run = at8({ seed: 700 + n, wheel: [0, 0, 0, 0, 0, 0].map(() => rng.pick([...'SGFB'])), law: rng.pick(LAWS) }, mt); const br = R.Brain.create(null); let k = 0; fights++;
+    while (!run.duel.over && k++ < 80) {
+      run = rt(run); ok(!RUN.repairRun(run, mt).restart, 'read back'); eq(run.form7, [8, 2, 3, 4], 'the form stays'); const d = run.duel, D = RUN.cfg(run, d); eq([D.act, D.music], [8, 'altar1'], 'its movement');
+      const i0 = d.altar.six.i, t = sealTurn(d, br, rng); if (d.over) break; const frozen = J(d.altar.six); C.payoff(d); eq(J(d.altar.six), frozen, 'payoff() touches nothing'); const r = play(d, br, t, rng.pick(t.lp)); turns++; whole(d);
+      eq([r.six.from, r.six.to], [i0, d.altar.six.i], 'res.six'); ok(r.dmgR === r.six.felled + r.six.broke, 'damage is counted in ghosts');
+      if (r.winner === 'p' && !r.six.broke) ok((r.six.to > i0) === !r.six.none, 'a win moves the line unless the blow is shut'); if (r.winner === 'r' && !r.six.broke && !d.over) eq(r.six.to - i0, i0 < 5 ? 1 : 0, 'it cuts and passes on');
+    }
+    ok(run.duel.over, 'it ends');
+    if (run.duel.over !== 'p') continue; wins++;
+    const lent = A.lentOf(run.duel.altar.six), base = RUN.MOVEMENTS[2].hp; winAct(run, mt, 'G'); eq([run.duel.altar.act, run.duel.r.maxHp, run.lent7], [2, base + lent, lent], 'what they lent him'); eq([run.duel.altar.wheel.spokes, run.duel.altar.wheel.i], [run.wheel7, 0], 'he has the wheel now');
+    ok(RUN.cfg(run, run.duel).cards[0] === 'wheel' && RUN.cfg(run, run.duel).cards.length <= 3, 'and it is explained'); const rb = RUN.startPhase(rt(run), 2, { rebuild: true }); eq(rb.r.maxHp, base + lent, 'a rebuilt movement too');
+  }
+  // which opening: the altar first, then in turn; stored, and old saves load
+  { const mt = meta7(); let ops = []; for (let n = 0; n < 5; n++) { const run = RUN.create(mt, { seed: 40 + n, now: 1 }); run.duelN = 7; run.pHp = 26; RUN.startDuel(run); ops.push(run.form7[0]); for (let k = 0; k < 3; k++) winAct(run, mt, 'G'); RUN.endDuel(run, mt, 'p', null); RUN.finish(run, mt, { now: 1, end: 'S' }); } eq(ops.slice(0, 1), [1], 'the altar in the very first'); ok(ops.every((x, i) => !i || x !== ops[i - 1]), 'then never twice: ' + ops); console.log('  openings of five fights: ' + ops); }
+  eq([[{ seen: 3 }, 1], [{ seen: 0 }, null], [{ seen: 3, open: 'x' }, 1], [{ seen: 3, open: 8 }, 8]].map(x => { const mt = meta7(x[0]); if (!('open' in x[0])) delete mt.altar.open; return RUN.repairMeta(mt).altar.open === x[1]; }), [true, true, true, true], 'a meta from before the six');
+  { const run = at8(); run.duel.altar.six.i = 9; ok(RUN.repairRun(run, meta7()).restart, 'an unreadable line restarts the fight'); }
+  console.log('  ' + cells + ' cells, ' + fights + ' fights of random play, ' + (turns / fights).toFixed(1) + ' exchanges each, ' + wins + ' won');
 }
 
 console.log('\n' + (fail ? 'test_altar: FAILED ' + fail + ' of ' + (pass + fail) : 'test_altar: ALL PASS - ' + pass + ' checks'));

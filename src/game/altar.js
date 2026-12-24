@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL — the seventh fight's rules (R.Altar): the wheel, balance, strings under a law, the thief, the
 // toll, the wager, the late mirror, the open mind, the finishers. Pure (no DOM, no Date, no Math.random). Design and
 // contract: SEVENTH.md §1-2, §4. altar.act is the movement id: 1 altar, 2 storm, 3 thief, 4 still water, 5 toll,
-// 6 wager, 7 late mirror. Which four a fight has is R.Run's (run.form7). The still water also examines one rule of the
+// 6 wager, 7 late mirror, 8 the six (an opening, in the place of the altar). Which four a fight has is R.Run's (run.form7). The still water also examines one rule of the
 // middle movements: altar.rule is its id (2, 5, 6 or 7). What is live is read from the fields: law, toll, bet, late.
 //
 // All state is duel.altar (plain JSON). A duel without it is untouched by everything here.
@@ -20,9 +20,9 @@
     CLASH: 1,                         // strain on both from a clash
     PRESS: 2,                         // strain on the player from a clash inside a string (none on him: he keeps coming)
     RECOVER: 1,                       // strain the winner sheds
-    //      -  1  2  3  4  5  6  7       by movement id
-    MAX_P: [0, 8, 8, 8, 8, 8, 8, 8],  // the player's posture
-    MAX_R: [0, 6, 7, 7, 9, 7, 7, 7],  // the Rival's posture
+    //      -  1  2  3  4  5  6  7  8    by movement id
+    MAX_P: [0, 8, 8, 8, 8, 8, 8, 8, 8],  // the player's posture
+    MAX_R: [0, 6, 7, 7, 9, 7, 7, 7, 5],  // the Rival's posture
     STAGGER: 3,                       // damage when the player's posture breaks (never lethal)
     CARRY_P: 1,                       // share of the player's strain that follows them into the next movement (finisher G sheds it)
     TURN: { S: 1, G: -1, F: 2 },      // blades the wheel turns when he loses to this blow
@@ -30,7 +30,7 @@
     SCAR: [0, 0, 0, 0, 0, 1, 3],      // fortify he starts every movement with, by the most blades of one kind (bleeding too)
     B_STRAIN: 0,                      // share of strain that lands while a bleed blade is on top (he has learned to keep his feet)
     UNLEARNED: 1,                     // extra damage of a blow that is nowhere on the wheel (not while a bleed blade is on top)
-    OWED: [0, 3, 1, 3, 0, 1, 1, 2],   // times a movement's rule must happen before his posture can break (1 and 3: exchanges)
+    OWED: [0, 3, 1, 3, 0, 1, 1, 2, 0],   // times a movement's rule must happen before his posture can break (1 and 3: exchanges)
     BURN: 2,                          // movement 3: extra damage of the next win with a move torn back from him
     TOLL: 3,                          // movement 5: the count, and what it starts from
     TOLL_X: 2,                        // damage and strain of the exchange the bell falls on
@@ -38,9 +38,15 @@
     LATE: 1,                          // movement 7: damage of the late reflection's blow
     WRENCH: true,                     // movement 3: a clash tears the stolen move back too, not only a win
     WRENCH_DMG: 2,                    // movement 3: what a clash costs him while his hand is full
+    SWEEP: 4,                         // movement 8: a hit of this much goes through into the next ghost as well
+    SHADE: 0.5,                       // movement 8: the share of its damage a ghost deals, rounded down, at least 1
+    NONE: 1,                          // movement 8: what the blow that once ended it does instead: this much strain, and this many pips
+    LEND: 3,                          // movement 8: the most health the ghosts that cut you lend to what follows
+    V_FELL: 2,                        // payoff value of a ghost
+    V_NONE: 0.7,                      // payoff value of a blow that finds nothing to cut (it lit a pip)
     HEAVY: 1,                         // extra damage on the third blow of a string
     REST: { one_lie: 3, one_truth: 3, no_repeat: 3, echo: 3 },   // single exchanges after each string
-    REST_IN: [0, 0, 0, 0, 2, 0, 0, 0],   // single exchanges before a movement's first string
+    REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0],   // single exchanges before a movement's first string
     GRAB: 3,                          // the thief takes again at the start of the third turn after a return (two free turns)
     BREATH: 7,                        // what the player heals between movements whatever the finisher (G heals more)
     CUT_HP: 2,                        // finisher S: health its next act starts without
@@ -59,7 +65,7 @@
   // Order = the order they are earned in.
   var LAWS = [{ id: 'one_lie' }, { id: 'one_truth' }, { id: 'no_repeat' }, { id: 'echo' }];
   var SHOWN = { one_lie: [true, true, true], one_truth: [true, true, true], no_repeat: [false, false, false], echo: [true, true, false] };
-  var ACTS = 7;
+  var ACTS = 8, SIX = 8;
   var HOLD = 99;                      // rest after the one string an act without a law may open with
 
   // Is the rule of movement `id` live here: in that movement, or in the finale that brings it back? A finale stored by a
@@ -79,15 +85,15 @@
   function make(o) {
     o = o || {};
     var act = Math.max(1, Math.min(ACTS, int(o.act, 1)));
-    var first = act === 1 && (o.first === 'S' || o.first === 'G') ? o.first : null;     // the altar is where he remembers
+    var first = act === 1 && (o.first === 'S' || o.first === 'G') || act === SIX && o.first === 'G' ? o.first : null;     // the opening is where he remembers
     var rule = act === 4 ? (o.rule === 5 || o.rule === 6 || o.rule === 7 ? o.rule : 2) : null, is = { act: act, rule: rule };
     var law = lawIndex(o.law) >= 0 && (holds(is, 2) || first === 'S') ? o.law : null;
-    var mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
-    return {
+    var w = wheelOf(o.wheel), mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
+    var a = {
       act: act, rule: rule,
       owed: TUNE.OWED[rule || act],                             // his posture holds until this is 0
       poise: { p: Math.max(0, Math.min(mp - 1, int(o.pP, 0))), r: Math.max(0, Math.min(mr - 1, int(o.rP, 0))) }, max: { p: mp, r: mr },
-      wheel: wheelOf(o.wheel),
+      wheel: act === SIX ? null : w,                            // the six bring it: he puts it on when the last of them is down
       toll: holds(is, 5) ? TUNE.TOLL : null, bet: holds(is, 6) ? { on: isMove(o.late) ? o.late : null, stake: 1 } : null,
       late: holds(is, 7) && isMove(o.late) ? o.late : null,
       law: law, str: null, rest: TUNE.REST_IN[act],
@@ -97,7 +103,62 @@
       open: o.open !== undefined ? !!o.open : act === 4,
       first: first, shut: isMove(o.shut) ? o.shut : null, fin: null
     };
+    // blows: what ended each of fights 1 to 6, in that order. i: who stands before you (6: nobody is left). past: how each one
+    // went: 'f' felled, 'c' it cut you and was gone.
+    if (act === SIX) a.six = { blows: w ? w.spokes : ['S', 'G', 'F', 'S', 'G', 'F'], i: 0, past: [null, null, null, null, null, null] };
+    return a;
   }
+
+  // ---------------------------------------------------------------- the six (movement 8)
+  // The Rival's health is the number of them left: hp === 6 - i. None of them falls to the blow that ended it (none under 'B':
+  // that one cannot bleed). Every decided exchange but one with that blow moves the line on: you fell the one before you, or it
+  // cuts you and is gone. The last one stays until it falls, and it falls alone: neither a sweep nor a break takes it with another.
+
+  // PUBLIC. { blows, past, i, left, blow, no (the move that cannot hurt it, or null), last, lent }
+  function six(duel) {
+    var a = duel && duel.altar, s = a && a.six, b;
+    if (!s) return null;
+    b = s.blows[s.i] || null;
+    return { blows: s.blows.slice(), past: s.past.slice(), i: s.i, left: 6 - s.i, blow: b, no: isMove(b) ? b : null, last: s.i === 5, lent: lentOf(s) };
+  }
+  function lentOf(s) { return s ? Math.min(TUNE.LEND, s.past.filter(function (x) { return x === 'c'; }).length) : 0; }
+  // A landed hit of n in this movement, called by R.Combat before it is taken: what the loser loses.
+  function sixHit(duel, res, w, pm, n) {
+    var s = duel.altar.six, k = 0;
+    res.six = { from: s.i, to: s.i, hit: n, felled: 0, broke: 0, none: false, cut: false };
+    if (w === 'r') return n > 0 ? Math.max(1, Math.floor(n * TUNE.SHADE)) : 0;
+    if (s.blows[s.i] === pm) { res.six.none = true; res.events.push({ t: 'none', move: pm }); return 0; }
+    if (n > 0) k = n >= TUNE.SWEEP && s.i < 4 && s.blows[s.i + 1] !== pm ? 2 : 1;
+    s.fresh = k > 0;                                            // another one stands there now: no broken guard, no seal
+    return (res.six.felled = k);
+  }
+  // The end of an exchange with them: who fell, who is gone, who comes.
+  function sixAfter(duel, res) {
+    var s = duel.altar.six, r = duel.r, q = res.six, k, st = r.status;
+    if (!q) q = res.six = { from: s.i, to: s.i, hit: 0, felled: 0, broke: 0, none: false, cut: false };
+    for (k = q.felled + q.broke; k > 0 && s.i < 6; k--) s.past[s.i++] = 'f';
+    if (res.winner === 'r' && !duel.over && s.i < 5) {
+      q.cut = true; s.past[s.i++] = 'c'; r.hp--;
+      res.events.push({ t: 'lent', n: lentOf(s) });
+    }
+    q.to = s.i; delete s.fresh; delete s.chip;
+    if (q.to === q.from) return;
+    res.events.push({ t: 'six', from: q.from, to: q.to, cut: q.cut });
+    st.guardBroken = 0; st.sealed = { S: 0, G: 0, F: 0 }; st.fortify = 0; st.focus = 0; res.brokenR = 0;
+  }
+  function sixBreak(duel, res) {                                // their balance is one: when it breaks, at least two go down
+    var a = duel.altar, q = res.six || (res.six = { from: a.six.i, to: a.six.i, hit: 0, felled: 0, broke: 0, none: false, cut: false });
+    if (duel.r.hp === 1 && q.felled) { a.poise.r = a.max.r - 1; return; }      // the last one has only just stepped in
+    q.broke = duel.r.hp === 1 ? 1 : Math.min(duel.r.hp - 1, Math.max(1, 2 - q.felled));
+    a.poise.r = 0;
+    duel.r.hp -= q.broke; duel.tally.lostR += q.broke; res.dmgR += q.broke;
+    res.events.push({ t: 'poise_break', side: 'r' }, { t: 'dmg', side: 'r', n: q.broke, by: 'posture' });
+    if (duel.r.hp <= 0) { duel.over = 'p'; res.finish = 'poise'; }
+  }
+  function saneSix(s) {
+    return isObj(s) && Array.isArray(s.blows) && s.blows.length === 6 && s.blows.every(isBlade) && Array.isArray(s.past) && s.past.length === 6 && s.i >= 0 && s.i <= 6 && s.i === Math.floor(s.i);
+  }
+  function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
 
   // Six blades from { spokes, i } or an array. null when there is nothing to build one from: a fight without a wheel.
   function isBlade(b) { return b === 'B' || isMove(b); }
@@ -136,6 +197,7 @@
   function sane(a) {
     if (!a || typeof a !== 'object' || !a.poise || !a.max) return false;
     if (!(a.act >= 1 && a.act <= ACTS && a.act === Math.floor(a.act)) || !(a.max.p > 0) || !(a.max.r > 0) || !(a.poise.p >= 0) || !(a.poise.r >= 0)) return false;
+    if (a.act === SIX && !saneSix(a.six)) return false;
     if (a.law !== null && lawIndex(a.law) < 0) return false;
     if (a.stolen !== null && !isMove(a.stolen)) return false;
     if (a.wheel && !(wheelOf(a.wheel) && a.wheel.i >= 0 && a.wheel.i < 6 && a.wheel.i === Math.floor(a.wheel.i))) return false;
@@ -364,6 +426,7 @@
       dp = w === 'r' ? x * T.STRAIN[res.rm] : w === 'p' ? -T.RECOVER : x * T.CLASH;
       dr = w === 'p' ? (res.resisted ? 0 : Math.floor(x * T.STRAIN[res.pm] * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : x * T.CLASH;   // a full hand: he cannot recover
       if (s && !w) { dp = T.PRESS; dr = 0; }
+      if (a.six) dr = w === 'r' ? 0 : res.six && res.six.none ? T.NONE : dr + (a.six.chip || 0);
       if (extra) { dp += extra.p; dr += extra.r; }
       dp = Math.max(-a.poise.p, dp);
       dr = Math.max(-a.poise.r, dr);
@@ -378,6 +441,7 @@
       res.poiseR = dr;
       if (dp) ev.push({ t: 'poise', side: 'p', n: dp });
       if (dr) ev.push({ t: 'poise', side: 'r', n: dr });
+      if (a.six && !duel.over && a.poise.r >= a.max.r) sixBreak(duel, res);
       if (!duel.over && a.poise.r >= a.max.r) {                   // his breaks first: ties favour the player
         a.poise.r = a.max.r;
         duel.over = 'p';
@@ -387,6 +451,7 @@
       if (!duel.over && a.poise.p >= a.max.p) stagger(duel, res);
     }
 
+    if (a.six) sixAfter(duel, res);
     if (w === 'p' && a.wheel && res.unlearned) {                  // a new blow works once: it is engraved over the top blade
       a.wheel.spokes[a.wheel.i] = res.pm;
       ev.push({ t: 'learn', i: a.wheel.i, move: res.pm });
@@ -500,7 +565,7 @@
   }
 
   R.Altar = {
-    LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, holds: holds, happened: happened,
+    LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish
   };

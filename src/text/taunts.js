@@ -638,7 +638,32 @@
       "I've asked it not to blink.",
       "It's very polite. It waits for you to finish."
     ],
-    // The wheel rises (movement 1). _S/_G/_F: most blades are that blow. _even: no blow has most of them.
+    // Movement 8, the Six (an opening): the altar is empty, and the six come back. They speak as one, a little ahead of itself.
+    seventh_m8: [
+      "Nobody here. Then all of us at once.",
+      "You killed me six times. We compared notes.",
+      "We drew lots for who goes first.",
+      "Form an orderly line. No? Good.",
+      "I brought everyone you've met.",
+      "One at a time, we agreed. We lied."
+    ],
+    // One of them comes in. Heard over the last one falling, so very short.
+    seventh_six_in: [
+      "My turn.",
+      "Behind you.",
+      "Over here.",
+      "Remember me?",
+      "Next.",
+      "Up here."
+    ],
+    // The blow that killed it goes through it.
+    seventh_six_none: [
+      "Not that. I've had that one.",
+      "I died of it once already.",
+      "That one is used up.",
+      "That door is shut."
+    ],
+    // The wheel rises (movement 1, or what follows the six). _S/_G/_F: most blades are that blow. _even: no blow has most of them.
     seventh_arm: [
       "Six ways you killed me. I brought them.",
       "Look up. That's your handwriting.",
@@ -1094,6 +1119,12 @@
       "It fell a moment after you did.",
       "The other one is still standing.",
       "I'll see it out. You may stay."
+    ],
+    seventh_death_8: [
+      "Which of us was that? Raise a hand.",
+      "It took several of us. Be proud.",
+      "Back in line, everyone.",
+      "We'll each say we did it."
     ],
     // The false ending. _1: the line he "dies" on, the first time ever; it must not wink.
     seventh_false_1: [
