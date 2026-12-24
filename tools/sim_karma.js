@@ -65,7 +65,7 @@ function word(d, rng, first) {
   for (const m of l) { const b = s.belief[m], f = A.forecast(d, null, m, LOSES[m]), g = A.forecast(d, null, m, m), v = b * (value(d, f) + 4) + (1 - b) * (value(d, g) + 2) + rng.next() * 0.5; if (v > top) { top = v; best = m; } }
   return best;
 }
-function keep(d, tell, w, rng, first) {
+function keep(d, tell, w, rng, first) { if (d.altar.frail === 1) return C.legal(d, 'p').filter(m => m !== w)[0] || w; 
   const T = K.TUNE, l = C.legal(d, 'p'), f = {}, st = d.altar.stage; let r = tell;
   l.forEach(m => { f[m] = A.forecast(d, null, m, r); });
   const danger = m => f[m].dead || (f[m].over === 'p' && !(d.altar.trust + 2 >= d.altar.need) && f[m].r >= d.r.hp);

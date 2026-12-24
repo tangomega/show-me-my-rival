@@ -83,6 +83,7 @@
     h.t = 0; h.blow = blow; h.head = t.head; h.lines = t.lines; h.blows = h.blows.concat([blow]);
     f.karma[blow] = (f.karma[blow] | 0) + 1;       // from now on the screen may use the word
     if (c) f.karma['c' + c] = 1;
+    f.karma[(R.Forge.roomAt(run, run.duelN) || '') + '.' + blow] = 1;      // and what this ending pays, in this room
   }
   function isMove(m) { return m === 'S' || m === 'G' || m === 'F'; }
   function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
@@ -150,9 +151,11 @@
     if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
     var Q = K.rooms[R.Forge.roomAt(run, run.duelN)] || null, x2 = R.Karma.metNow(run) ? 2 : 1;
     F = { cols: [], ask: Q ? Q.ask : R.Text.forge.endIt, met: R.Karma.metNow(run), yielded: !!run.duel && !!run.duel.trial && run.duel.trial.way === 'yield', last: run.duelN === R.Forge.FIGHTS, sel: null, from: S.clock + 0.45 };
+    // The first time in a room you choose by what you do, not by a list: what an ending pays and costs is written down once you have done it.
+    var room = R.Forge.roomAt(run, run.duelN) || '', seen = R.Run.repairMeta(R.Game.meta).forge.karma;
     for (i = 0; i < 3; i++) {
       m = R.Karma.CHARS[i]; g = giftOf(run, m);
-      F.cols.push({ m: m, act: Q ? Q[m] : K[m].act, name: R.Text.move(m).toUpperCase(), gain: g ? '+ ' + R.Text.forge.GIFT[g].short(x2) : '', price: run.duelN === R.Forge.FIGHTS ? '' : '- ' + K[m].price });
+      F.cols.push({ m: m, act: Q ? Q[m] : K[m].act, name: R.Text.move(m).toUpperCase(), known: !!seen[room + '.' + m], gain: !seen[room + '.' + m] ? '+ ?' : g ? '+ ' + R.Text.forge.GIFT[g].short(x2) : '', price: run.duelN === R.Forge.FIGHTS ? '' : seen[m] ? '- ' + K[m].price : '- ?' });
     }
     S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
     R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
@@ -168,15 +171,16 @@
   // early: a tap would not count yet, so the buttons are still dark.
   function drawFinisher(g, F, xs, w, y, early, top) {
     var T = R.Text.forge, i, k, c, x, step = F.last ? 14 : 25, yy = top + 4, H = 16 + step * 3 + (F.met ? 11 : 0);
+    var list = F.cols.some(function (q) { return q.known; }); if (!list) H = 12 + (F.met ? 11 : 0);      // nothing known here yet: no table at all
     g.globalAlpha = 0.88; px(g, 1, 0, top, 180, H); g.globalAlpha = 1; px(g, 21, 0, top + H, 180, 1);
     if (F.met) { px(g, 21, 0, yy - 3, 180, 10); R.Font.draw(g, F.yielded ? R.Text.karma.spared : T.endMet, 90, yy - 2, 1, { align: 'center' }); yy += 11; }
-    for (i = 0; i < 3; i++) {
+    for (i = 0; list && i < 3; i++) {
       c = F.cols[i]; k = yy + i * step;
       if (i) px(g, 4, 4, k - 3, 172, 1);
       px(g, LIT[c.m], 0, k - 1, 2, step - 5); R.Font.draw(g, c.name, 6, k, LIT[c.m], { shadow: 1 });
       R.Font.draw(g, c.gain, 42, k, 28, { shadow: 1 }); if (c.price) R.Font.draw(g, c.price, 42, k + 10, 20, { shadow: 1 });
     }
-    R.Font.draw(g, R.Text.karma.remembers, 90, yy + step * 3 - 1, 9, CS);
+    R.Font.draw(g, R.Text.karma.remembers, 90, list ? yy + step * 3 - 1 : yy - 1, 9, CS);
     px(g, 1, 0, y - 24, 180, 27);
     for (i = 0; i < 3; i++) {
       c = F.cols[i]; x = xs[c.m] + (w >> 1); if (i) px(g, 5, xs[c.m] - 2, y - 22, 1, 17);
