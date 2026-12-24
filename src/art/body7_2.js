@@ -1,21 +1,20 @@
 // SHOW ME MY RIVAL - THE DROWNED (k2), the Rival of the second movement: a swordsman who has been under water for a long time, and still is.
-// He hangs over the slates, toes down. One great torn cloth goes out from his shoulders, his hair goes with it, and both are carried by a current that nobody else feels.
+// He hangs over the slates, toes down. The shroud he was wound in has come loose:
+// it leaves him at the hip and at one arm and stands up behind him in the water, his hair goes with it, and all of it is carried by a current that nobody else feels.
 // What is wrong with him: it is his time and not the weather's. A gust sends the cloth the other way, and when nobody moves it stops in the middle of a wave.
-// Drawn on the grid that is shown (px): one big shape of red, one small shape of white, limbs in two tones. See ART7.md, "Bodies".
+// Drawn on the grid that is shown (px): one long pale ribbon, one small white face, limbs in bandages. See ART7.md, "Bodies".
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel;
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel;
 
-  // Thirteen colours and no more: night 0, 2; cloth 1, 2, 3; bone 3, 4; steel 1, 2, 3, 5; gold 3; wood 1 at the grip.
-  // ---------------------------------------------------------------- the cloth: narrow at the shoulder, then as broad as a sail. Long folds that run out along it, three big rags at the end, three bites below
+  // Ten colours and no more: night 0, 2; bone 3, 4; steel 1, 2, 3, 5; gold 3; wood 1 at the grip. No red: this is linen, and it is no cape.
+  // ---------------------------------------------------------------- the shroud: narrow where it leaves the hip, then a broad ribbon that turns over once. Three long folds, two rags at the end
   function cut(p) { var t = new Float32Array(129), i, k = 0, u; for (i = 0; i < 129; i++) { u = i / 128; while (k + 4 < p.length && p[k + 2] < u) k += 2; t[i] = p[k + 1] + (p[k + 3] - p[k + 1]) * (u - p[k]) / (p[k + 2] - p[k]); } return t; }
-  var END = cut([0, 0.04, 0.14, 0, 0.36, 0.24, 0.44, 0.08, 0.62, 0.10, 0.74, 0.28, 0.80, 0.12, 1, 0.16]), LOW = cut([0, 0, 0.30, 0, 0.46, 0.40, 0.48, 0.02, 0.58, 0.06, 0.68, 0.34, 0.70, 0.02, 1, 0.04]);
-  var FOLD = C.folds([0, 1, 0.20, 0, 0.42, -1, 0.56, 0, 0.80, -1]);
-  function sailCol(U, V) {
-    if (V > 1 - END[U * 128 & 127] || U > 1 - LOW[V * 128 & 127]) return 0;
-    return CL[2 + FOLD(U)];
-  }
-  function sailW(v) { return v < 0.45 ? 5 + 16 * M.sin(v / 0.45 * M.PI / 2) : 21 - 5 * (v - 0.45); }
+  var END = cut([0, 0.02, 0.2, 0, 0.42, 0.22, 0.5, 0.05, 0.7, 0.07, 0.86, 0.26, 1, 0.2]), LOW = cut([0, 0, 0.50, 0, 0.62, 0.34, 0.64, 0.02, 1, 0.04]);
+  var LINEN = [ST[1], ST[2], ST[3], BO[3], BO[4]], FOLD = C.folds([0, 3, 0.30, 2, 0.46, 3, 0.74, 1]);
+  function sailCol(U, V) { return V > 1 - END[U * 128 & 127] || U > 1 - LOW[V * 128 & 127] ? 0 : LINEN[FOLD(U)]; }
+  function sailW(v) { return v < 0.5 ? 4 + 9 * M.sin(v / 0.5 * M.PI / 2) : 13 - 7 * (v - 0.5); }
+  function bandCol(U, V) { return V > 0.88 && U > 0.5 ? 0 : U < 0.5 ? BO[3] : ST[3]; }
   var SC = 5, SN_ = 15, SAIL = C.grid(SC, SN_, { sub: 2, col: sailCol }), MX = new Float32Array(SN_), MY = new Float32Array(SN_);
   // The simulated line (K.cur) says where the cloth is carried; a slow wave runs down it. K.u[1]: the lie of a feint: it closes in front of him, and for a moment there is only cloth
   function sail(K) {
@@ -24,6 +23,9 @@
       v = i / (N - 1); a = i ? i - 1 : 0; b = i < N - 1 ? i + 1 : i; dx = q.x[b * 2] + q.x[b * 2 + 1] - q.x[a * 2] - q.x[a * 2 + 1]; dy = q.y[b * 2] + q.y[b * 2 + 1] - q.y[a * 2] - q.y[a * 2 + 1]; l = M.sqrt(dx * dx + dy * dy) || 1;
       w = M.sin(v * 6.4 - K.own * 2.6 + 0.2) * 8 * M.min(1, v * 1.3) * (1.2 - 0.5 * v) * low; MX[i] = (q.x[i * 2] + q.x[i * 2 + 1]) / 2 - dy / l * w; MY[i] = (q.y[i * 2] + q.y[i * 2 + 1]) / 2 + dx / l * w;
     }
+    // what is wound off him rises: the line is turned upwards about the hip, less the faster he goes, and not at all where it has blown round to his front
+    x = MX[N - 1] - MX[0]; a = (x > 0 ? 0 : M.min(1, -x / 24)) * 58 * RAD * M.max(0, 1 - M.abs(K.vx) / 220) * low; b = M.sin(a); a = M.cos(a);
+    for (i = 1; i < N; i++) { x = MX[i] - MX[0]; y = MY[i] - MY[0]; MX[i] = MX[0] + x * a + y * b; MY[i] = MY[0] - x * b + y * a; }
     for (i = 0; i < N; i++) {
       v = i / (N - 1); a = i > 1 ? i - 2 : 0; b = i < N - 2 ? i + 2 : N - 1; dx = MX[b] - MX[a]; dy = MY[b] - MY[a]; l = M.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; w = sailW(v); th = dx > 0 ? -1 : 1;
       for (j = 0; j < SC; j++) {
@@ -75,20 +77,20 @@
     }
     KN[0] = M.round((h[0] + M.cos(a * RAD) * LT) * D) / D; KN[1] = M.max(2 + low, M.round((h[1] + M.sin(a * RAD) * LT) * D) / D);
     FT[0] = M.round((KN[0] + M.cos(b * RAD) * LS) * D) / D; FT[1] = M.max(2 + low, M.round((KN[1] + M.sin(b * RAD) * LS) * D) / D); b += 8;
-    C.next(); C.cap(h[0], h[1], 2.6, KN[0], KN[1], 1.8, far ? sleeveF : sleeve); C.next(); C.cap(KN[0], KN[1], 1.8, FT[0], FT[1], 1.1, far ? wrapF : wrap);
+    C.next(); C.cap(h[0], h[1], 2.6, KN[0], KN[1], 1.8, far ? wrapF : wrap); C.next(); C.cap(KN[0], KN[1], 1.8, FT[0], FT[1], 1.1, far ? wrapF : wrap);
     C.cap(FT[0], FT[1], 1.3, FT[0] + M.cos(b * RAD) * 4, M.max(1 + low, FT[1] + M.sin(b * RAD) * 4), 1, far ? wrapF : wrap);
   }
 
-  // ---------------------------------------------------------------- the body: dark, and the same red cloth wound across it
-  var trunk = mat([NI[0], ST[1], ST[2]], 0, 3), REDS = mat([CL[1], CL[2], CL[3]], 0, 3);
+  // ---------------------------------------------------------------- the body: dark, and the same linen wound across it
+  var trunk = mat([NI[0], ST[1], ST[2]], 0, 3), LIN = mat([ST[2], BO[3], BO[3]], 0, 3);
   function torso(K) {
-    var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.82 + 0.18 * M.abs(K.cos), k = K.cos < 0 ? -1 : 1;
+    var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.82 + 0.18 * M.abs(K.cos), k = K.cos < 0 ? -1 : 1, i, a, b;
     C.next(); C.cap(n[0] - U[0] * 5, n[1] - U[1] * 5, 4.8 * w, m[0], m[1], 3.4 * w, trunk); C.cap(m[0], m[1], 3.4 * w, h[0], h[1], 3.4 * w, trunk);
-    C.next(); C.cap(n[0] - U[0] * 2.4 - F[0] * 4 * k, n[1] - U[1] * 2.4 - F[1] * 4 * k, 2, h[0] + F[0] * 2.4 * k + U[0] * 3, h[1] + F[1] * 2.4 * k + U[1] * 3, 1.6, REDS);
+for (i = 0; i < 3; i++) { a = 3.4 + i * 4.6; b = 3.9 - i * 0.4; C.next(); C.cap(n[0] - U[0] * a - F[0] * b * k, n[1] - U[1] * a - F[1] * b * k, 1, n[0] - U[0] * (a + 3) + F[0] * b * k, n[1] - U[1] * (a + 3) + F[1] * b * k, 1, LIN); }      // three turns of it are still on him
     C.next(); C.cap(n[0] - U[0], n[1] - U[1], 2, n[0] + U[0] * 3, n[1] + U[1] * 3, 1.7, wrapF);
   }
   var SKF = C.folds([0, 0, 0.12, 1, 0.24, 0, 0.36, -1, 0.5, 0, 0.62, -1, 0.74, 1, 0.86, 0]), SKE = cut([0, 0.1, 0.08, 0, 0.2, 0.42, 0.28, 0.05, 0.42, 0.5, 0.5, 0, 0.62, 0.36, 0.72, 0.06, 0.88, 0.46, 1, 0.1]);
-  function skirtCol(U, V, T, inner) { return V > 1 - SKE[U * 128 & 127] ? 0 : inner ? CL[1] : CL[2 + SKF(U)]; }
+  function skirtCol(U, V, T, inner) { return V > 1 - SKE[U * 128 & 127] ? 0 : inner ? ST[1] : LINEN[2 + SKF(U)]; }
   function guard(C, K) { var c = M.cos(K.s * RAD) , s = M.sin(K.s * RAD), x = K.grip[0] + c * 1.6, y = K.grip[1] + s * 1.6; C.line(x + s * 3, y - c * 3, x - s * 3, y + c * 3, ST[2], 2); }
   var NOGL = { gl: 0 }, PL = { w: [13, 22.6] };
 
@@ -109,7 +111,8 @@
     solid: [4.9, 4.2, 2.4],
     cloth: [
       { id: 'skirt', C: 13, N: 5, th: [4, 356], pin: 'hip', top: [3.6, 4], drop: -1.4, hem: [6.4, 7.6], len: 13, mem: 0.02, air: 2.6, weight: 120, flutter: 1.6, still: true, col: skirtCol, sub: 2 },
-      { id: 'cur', chain: true, N: SN_, len: 56, w: 4, ph: 0, air: 3, mem: 0.016, weight: 10, dir: [-4], stops: true, against: true, at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 3.4 - K.U[0] * 2; o[1] = K.neck[1] - K.F[1] * 3.4 - K.U[1] * 2; o[2] = 0; }, col: sailCol, solid: false },
+      { id: 'cur', chain: true, N: SN_, len: 58, w: 4, ph: 0, air: 3, mem: 0.012, weight: -520, dir: [-3], stops: true, against: true, at: function (K, o) { o[0] = K.hip[0] - K.F[0] * 3 + K.U[0] * 2; o[1] = K.hip[1] - K.F[1] * 3 + K.U[1] * 2; o[2] = 0; }, col: sailCol, solid: false },
+      { id: 'loose', chain: true, N: 9, len: 26, w: 3, ph: 2, air: 3, mem: 0.01, weight: -520, dir: [-3], stops: true, against: true, at: function (K, o) { o[0] = K.elF[0]; o[1] = K.elF[1]; o[2] = -1; }, col: bandCol, solid: false },
       { id: 'hair', chain: true, N: 7, len: 17, w: 7, wid: hairW, ph: 1, air: 3, mem: 0.03, weight: 6, dir: [-2.4], stops: true, against: true, at: function (K, o) { o[0] = K.head[0] - K.F[0] * 2; o[1] = K.head[1] + 1.6; o[2] = -1; }, col: hairCol, solid: false }
     ],
     over: {
@@ -135,7 +138,7 @@
     live: function (P, s, a) { UP = M.max(0, -a.y); FALL = !!a.def.rise; },
     draw: function (C, K) {
       var near = K.swN && !K.sb, hide = K.u[1] > 0.5, back = K.cos < 0;
-      sail(K); if (!hide && !back) C.sheet(SAIL, 0);
+      sail(K); if (!hide && !back) C.sheet(SAIL, 0); C.next(); C.sheet(K.loose, 0);
       C.next(); if (!back) C.sheet(K.hair, 0);
       if (!near) { limb(K, false, 0); C.blade(K, this); }
       if (!K.off) limb(K, true, 0);

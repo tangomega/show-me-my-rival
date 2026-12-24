@@ -109,6 +109,7 @@
 
   function back(g, t, cx, fy, o) {
     var k = cl(o.k || 0), n = state(k), now = real(t), hz = fy + HZ, bot = o.bottom || fy + 44, up, down, x, i, s, st = A.st;
+    if (R.Art.signs10) R.Art.signs10(o.karma && o.karma.signs || null, o.karma && o.karma.sign || null, now);      // the small things about him: body7_10.js draws them, on him
     if (st && st.act === 10) { A.p = st.p; A.r = st.r; }                       // the two as they are now, not as they were a frame ago
     A.still = t === A.t ? A.still + 1 : 0; A.t = t;
     if (A.looks - A.seen > 1 || A.still > 2 || now - A.at > 0.3 || now < A.at || n < A.n) { A.n = n; A.wrong = (o.blows || 0) % 3; }      // the picture was away, or the whole world stood still in a heavy blow
