@@ -103,6 +103,7 @@
   // Its line over its pick. From the fourth fire on: what your fighting is making of the last fight, and why. Else a habit of yours if it has one, darker near the end. Two lines where three do not fit.
   function omenLine() {
     var id = S.n >= 4 && !S.firstEver ? R.Run.omen(G.run) : null;
+    S.omen = id ? K.ui('seventh_act_' + id, null) : null;
     return id ? K.taunt((S.n === 6 ? 'omen_last_' : 'omen_') + id, {}) : null;
   }
   // With a pick to speak over. Where it took none (its power was denied), it has only the omen to tell.
@@ -549,11 +550,16 @@
   }
 
   function drawDetail(g) {
+    var i;
     R.UI.panel(g, 4, L.detY, 172, L.detH, 'dark');
     if (S.doors) { if (S.doors[0].shown && !S.push) drawDoorDetail(g); return; }
     if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol, L.detH - 7); return; }
     if (S.step < 1) return;
-    drawHint(g, S.pickOne, S.hint);
+    i = S.omen && !S.doors && L.detH >= 62;
+    drawHint(g, S.pickOne, i ? S.hint.slice(0, 1).map(function (l) { return l.split('.')[0] + '.'; }) : S.hint);
+    if (i) {         // what its words mean, for who does not trust a riddle
+      R.Font.draw(g, R.Text.forge.omenHead(S.n === 6), 90, L.detY + L.detH - 21, 8, K.CS); R.Font.draw(g, S.omen, 90, L.detY + L.detH - 11, 19, K.CS);
+    }
   }
 
   var scene = {
