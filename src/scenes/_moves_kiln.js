@@ -158,23 +158,7 @@
         k.play(P, 'kneel', 0.1); hiss(V.x - 14, -8, 6); E.tween(o, 'hotR', 0, 0.2); yield 0.14; k.play(P, 'rise', 0.2); yield 0.2; o.hotR = -1; st.cam.zf = 0;
       },
 
-      // Killed with a white-hot move. It goes to glass, it stops, it is a thing on a shelf; and it was made badly.
-      sig: function* (d) {
-        var i;
-        o.hotP = 3; k.play(P, 'dash'); k.go(P, V.x - d * 54, 0.14, k.eOut); k.play(V, 'stagger', 0.3, 0, 3); st.cam.hold = V.x - d * 14; st.cam.zf = 1.5; yield 0.14; k.play(P, 'tell_S', 0.2, 0, 3); k.spark(P.x, -46, 8, -PI / 2, 3, 90, 23, 21); sfx('deathblow'); yield 0.24;
-        k.cut(P, 'strike', 0.07); P.trail = 0.2; k.go(P, V.x - d * 34, 0.07, k.eIn); yield 0.07; k.pose(V, 'hit', 1); k.halt(V); V.flip = d > 0; k.slash(P.x + d * 4, -26, 42, d > 0 ? 0 : PI, d, 13, 1, 1); k.impact(1, 1, 23, 21); E.hitStop(0.2); sfx('final_blow'); k.shake(4); k.punch(0.3); flare(2, 1); rattle(1.4); up(V.x, -20, 20, 280);
-        yield 0.02; o.clay = { a: V, k: 0, cr: 0, br: 0, d: d }; V.hidden = true; k.pose(V, 'hit', 1); k.burst('ember', V.x, -22, 18, -PI / 2, 3, 1.4); yield 0.2;
-        E.tween(o.clay, 'k', 3.2, 0.62); E.tween(o, 'hotP', 0, 0.5); hiss(V.x, -24, 14); k.play(P, 'land', 0.2); k.go(P, P.x - d * 10, 0.3); yield 0.34; P.flip = d > 0; k.play(P, 'sheathe', 0.36); k.go(P, P.x - d * 12, 0.4, k.eIO); yield 0.34;
-        E.tween(o.clay, 'cr', 1, 0.5); for (i = 0; i < 4; i++) { sfx('tick', { pitch: 0.7 + i * 0.16 }); if (i === 2) sfx('crack'); yield 0.12; }
-        sfx('glass_storm', { vol: 0.9 }); E.tween(o.clay, 'br', 1, 0.8, 'lin'); k.burst('shard', V.x, -24, 16, d > 0 ? -0.6 : PI + 0.6, 3, 1.2); k.ring(V.x, 0, 40, 0.22, 0.3, 11, 4); k.shake(2.5); gone = true; o.hotP = -1; yield 0.75;
-        Object.defineProperty(V, 'hidden', { get: function () { return gone; }, set: function () {} });      // there is nothing left to lie down
-      },
 
-      // Killed with anything less: the fire loses interest.
-      plain: function* () {
-        st.cam.hold = (AX + V.x) / 2; st.cam.zf = 1.1;
-        E.tween(o, 'low', 0.62, 0.5); rattle(1); sfx('ember', { pitch: 0.5 }); k.burst('ash', AX, -24, 16, -PI / 2, 2, 2.4); yield 0.3; k.burst('ash', AX, -40, 8, -PI / 2, 2, 1.6); hiss(AX, -20, 4); yield 0.3;
-      },
 
       // Lost: in you go. You come out very well.
       defeat: function* () {
