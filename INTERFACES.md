@@ -289,6 +289,7 @@ R.Forge.of(run, meta?) -> record                      // { scars, carry, counts,
                                                       //   key, pairs, done, seed, past }
 R.Forge.defaults() ; repair(meta) -> meta.forge ; finish(run, meta, won) -> { key, first, rec }|null
 R.Forge.road(rng, first, seen) -> [roomId x9]         // seen: meta.rooms. Rooms never seen are spread to the front
+R.Forge.slips(run) -> { a, b, n } ; slip(run, duel, turn, sealed) -> sign|null (public, no dice) ; noteSlip(run, duel, turn, sealed) -> { sign, lie, lies, n }|null ; fakes(duel) -> bool
 R.Forge.saneRoad(rooms) -> bool ; roomAt(run, n) -> roomId|null
 R.Forge.doors(run, n) -> [roomId, roomId]|null ; takeDoor(run, n, roomId) -> bool     // the road only (the other room goes to its end); scenes use R.Game.door
 ```

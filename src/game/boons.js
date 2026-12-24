@@ -370,9 +370,9 @@
       }
     });
   }
-  oath('S', 'Oath of Steel', ['EXE'], 'Your Strike deals +1 for each fight you ended with a Strike');
-  oath('G', 'Oath of Stone', ['RIP'], 'Your Guard deals +1 for each fight you ended with a Guard');
-  oath('F', 'Oath of Smoke', ['TRK'], 'Your Feint deals +1 for each fight you ended with a Feint');
+  oath('S', 'Oath of Steel', ['EXE'], 'Strike: +1 per fight you end with one. No scar can cut it');
+  oath('G', 'Oath of Stone', ['RIP'], 'Guard: +1 per fight you end with one. No scar can cut it');
+  oath('F', 'Oath of Smoke', ['TRK'], 'Feint: +1 per fight you end with one. No scar can cut it');
 
   keystone('open_vein', 'Open Vein', ['BLD'], 'Your first hit each duel makes it bleed, and it never stops', {
     afterExchange: function (x) {
@@ -400,10 +400,8 @@
     }
   });
 
-  function eyes(x) { return !!x.duel.trial && x.duel.trial.id === 'moon'; }          // that room lives on repeats
-  keystone('restless_hands', 'Restless Hands', ['CHA'], 'Your hits deal +2, but you cannot play a move twice in a row', {
-    outDamage: function (x) { if (eyes(x)) return x.dmg; fire(x, 'restless_hands', { n: 2 }); return x.dmg + 2; },
-    afterExchange: function (x) { if (!eyes(x)) x.status('self', 'sealed', 1, { move: x.my }); }
+  keystone('restless_hands', 'Restless Hands', ['CHA'], 'A move you did not play last turn hits for +2', {
+    outDamage: function (x) { if (prev(x.self, 1) === x.my) return x.dmg; fire(x, 'restless_hands', { n: 2 }); return x.dmg + 2; }
   });
 
   // ---------------------------------------------------------------- relics (6)
@@ -512,12 +510,13 @@
     var id = 'scar_' + move;
     byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
   }
+  // An oath's own move goes through every scar.
   function canCut(x) { return x.dmg > 1 && x.dmg >= x.raw && x.tension < 3; }             // raw: the hit before anything took from it
   function harden(move) {
     var id = 'scar_' + move;
     return {
       inDamage: function (x) {
-        if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x)) return x.dmg;
+        if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x) || x.foe.boons.indexOf('oath_' + move) >= 0) return x.dmg;
         x.self.counters[id]--;
         fire(x, id, { n: -1 });
         return x.dmg - 1;

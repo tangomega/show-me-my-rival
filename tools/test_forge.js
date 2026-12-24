@@ -440,5 +440,25 @@ section('9. the finishing blow keeps its word');
   eq([leak(null, false, false), leak('b', false, false), leak('m', false, false), leak('b', true, false), leak('b', false, true)], [null, 'S', 'G', 'G', null], 'the leak');
 }
 
+// ---------------------------------------------------------------- 10
+console.log('== 10. the slip: a sign that comes only with a lie');
+{
+  const run = R.Run.create(R.Run.repairMeta({ memory: { runs: 5 }, seenTutorial: true }), { seed: 11, now: 1 });
+  const s = F.slips(run), d = { n: 3, phase: 1 }, seal = (h, o) => Object.assign({ tell: 'S', move: h ? 'S' : 'G', honest: h }, o);
+  const count = (h, o, duel) => { const c = {}; for (let t = 1; t <= 4000; t++) { const k = F.slip(run, duel || d, t, seal(h, o)); c[k] = (c[k] || 0) + 1; } return c; };
+  const lie = count(false), truth = count(true);
+  ok(s.a !== s.b && F.SIGNS.indexOf(s.a) >= 0 && F.SIGNS.indexOf(s.b) >= 0, 'two different signs');
+  ok(!truth[s.a] && Math.abs(lie[s.a] / 4000 - F.SLIP.LIE) < 0.04, 'the first comes only with a lie, about as often as SLIP.LIE: ' + lie[s.a]);
+  ok(Math.abs(truth[s.b] / 4000 - F.SLIP.IDLE) < 0.04 && lie[s.b] > 300, 'the second comes with anything');
+  eq([{ mirror: 'F' }, { flurry: ['S'] }, { shown: false }, { beat: 1 }, { tell: null }].map(o => Object.keys(count(false, o)).join()), ['null', 'null', 'null', 'null', 'null'], 'no sign where there is no single plain claim');
+  eq(F.slip(run, d, 5, seal(false)), F.slip(run, d, 5, seal(false, { move: 'F' })), 'it never tells which move the lie hides');
+  ok(count(true, {}, { n: 7, phase: 4, altar: { act: 4 } })[s.a] > 1200, 'in the last act it slips on purpose');
+  eq(F.slip(Object.assign({}, run, { freeRoad: false }), { n: 1, phase: 1 }, 1, seal(false)), null, 'none during the first lesson');
+  let t = 1; while (F.slip(run, d, t, seal(false)) !== s.a) t++;
+  eq(F.noteSlip(run, d, t, seal(false)), { sign: s.a, lie: true, lies: 1, n: 1 }, 'a sign is counted');
+  run.slip = { a: 'eye', b: 'eye', n: 5 }; const f = F.slips(run); ok(f.a !== f.b && f.n[f.a][1] === 0, 'a broken record is made again');
+  const next = R.Run.create(R.Run.repairMeta({ memory: { runs: 6 }, seenTutorial: true }), { seed: 11, now: 1 }); ok(F.slips(next).a !== s.a, 'the next run gives itself away differently');
+}
+
 console.log('test_forge: ' + (fails ? 'FAILED ' + fails + ' of ' + checks : 'ALL PASS - ' + checks) + ' checks');
 process.exitCode = fails ? 1 : 0;

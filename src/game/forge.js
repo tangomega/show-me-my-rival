@@ -340,7 +340,42 @@
     return true;
   }
 
+  // ---------------------------------------------------------------- the slip: what its body gives away
+  // Every run's Rival has two small signs. One (a) slips out only with a lie, though not with every lie; the other (b)
+  // comes and goes and means nothing. Which is which has to be learned, and holds for the whole run. In the last act of
+  // the seventh fight it knows that it is watched, and slips on purpose too.
+  // Public information, read off the seal and the run: no dice, so a reload shows the same sign again.
+  var SIGNS = ['breath', 'eye', 'drip', 'glint', 'dust'];
+  var SLIP = { LIE: 0.5, IDLE: 0.3, FAKE: 0.4 };   // a with a lie; b with anything; a with a truth, once it fakes
+  function slips(run) {
+    var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
+    if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
+      a = n * 2 % 5; b = (a + 1 + R.RNG.hash('slip' + run.seed) % 4) % 5;                  // never the sign of the run before
+      s = run.slip = { a: SIGNS[a], b: SIGNS[b], n: {} };
+    }
+    [s.a, s.b].forEach(function (k) { var c = s.n[k]; if (!Array.isArray(c) || c.length !== 2 || !(c[0] >= 0) || !(c[1] >= c[0])) s.n[k] = [0, 0]; });     // [lies, times seen]
+    return s;
+  }
+  function fakes(duel) { return !!duel.altar && duel.altar.act === 4; }
+  // The sign that goes with this seal, or null. Nothing where the stance is not one plain claim: hidden, doubled by the
+  // water, one of a string or of the bell's three, or while the first fight is still a lesson.
+  function slip(run, duel, turn, sealed) {
+    if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed.mirror || sealed.flurry || (sealed.beat !== null && sealed.beat !== undefined)) return null;
+    if (duel.n === 1 && !run.freeRoad) return null;
+    var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
+    if (sealed.honest === false ? x < SLIP.LIE : fakes(duel) && x < SLIP.FAKE) return s.a;
+    return y < SLIP.IDLE ? s.b : null;
+  }
+  // The exchange is over and the stance has shown what it was: count it. Returns { sign, lie, lies, n } or null.
+  function noteSlip(run, duel, turn, sealed) {
+    var k = slip(run, duel, turn, sealed), c, lie;
+    if (!k) return null;
+    c = run.slip.n[k]; lie = sealed.honest === false; c[1]++; if (lie) c[0]++;
+    return { sign: k, lie: lie, lies: c[0], n: c[1] };
+  }
+
   R.Forge = {
+    SIGNS: SIGNS, SLIP: SLIP, slips: slips, slip: slip, noteSlip: noteSlip, fakes: fakes,
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
     begin: begin, note: note, scar: scar, counts: counts, arm: arm, armPlayer: armPlayer, of: of,
     defaults: defaults, repair: repair, finish: finish,

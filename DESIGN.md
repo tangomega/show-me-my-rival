@@ -304,14 +304,14 @@ Archetype tags: **RIP** Riposte/Guard · **TEN** Tension/Clash · **BLD** Bleed 
 
 | id | Name | Hook(s) | Exact effect | Tags |
 |---|---|---|---|---|
-| `oath_S` | Oath of Steel | outDamage | Strike wins deal +1 for each fight of this run ended with a Strike (max +4) | EXE |
+| `oath_S` | Oath of Steel | outDamage | Strike wins deal +1 for each fight of this run ended with a Strike (max +4); no scar cuts a Strike | EXE |
 | `oath_G` | Oath of Stone | outDamage | The same for Guard | RIP |
 | `oath_F` | Oath of Smoke | outDamage | The same for Feint | TRK |
 | `open_vein` | Open Vein | afterExchange, turnStart | Your first win each duel against a foe that is not bleeding applies bleed 2, renewed each turn | BLD |
 | `glass_heart` | Glass Heart | outDamage, inDamage | Your hits deal +2; hits on you deal +1 | GMB, EXE |
 | `held_breath` | Held Breath | onClash | Below 3 pips a clash adds 3 pips and costs you 1 HP (never the last) | TEN |
 | `long_fall` | The Long Fall | outDamage | +1 for each win in a row just before this one (max +3) | CHA, EXE |
-| `restless_hands` | Restless Hands | outDamage, afterExchange | Your hits deal +2; the move you played is sealed for your next turn. Off in the Blood Moon | CHA |
+| `restless_hands` | Restless Hands | outDamage | A move you did not play last turn deals +2 | CHA |
 
 Counts, keystones included: 14 common / 14 uncommon / 16 rare; 21 both / 6 rival-only / 17 player-only; 28 open from run 1, 16 locked; 3 actives (`keyhole`, `truth_candle`, `coin_of_fools`). Boons that reward breaking habits: `three_faces`, `coin_of_fools`, `broken_pattern`, `ash_of_forgetting`, `stolen_ledger`; boons that punish having them: `no_encores`, `hungry_mask`, `sealing_wax`.
 

@@ -684,8 +684,7 @@ T('long_fall', () => {
 });
 T('restless_hands', () => {
   const d = mk(['restless_hands'], [], { rHp: 60, rMax: 60 });
-  eq(turn(d, 'S', 'F').dmgR, 5, '+2'); C.beginTurn(d); ok(C.legal(d, 'p').indexOf('S') < 0, 'not the same move again');
-  turn(d, 'G', 'S'); C.beginTurn(d); ok(C.legal(d, 'p').indexOf('S') >= 0, 'free again a turn later');
+  eq(turn(d, 'S', 'F').dmgR, 5, 'the first move is a new one: +2'); eq(turn(d, 'S', 'F').dmgR, 3, 'not the same move again'); eq(turn(d, 'G', 'S').dmgR, 4, 'another move: +2');
 });
 T('stolen_ledger', () => {
   let d = mk(['stolen_ledger']);

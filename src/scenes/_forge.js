@@ -83,10 +83,46 @@
   }
   function learn(h, run) {
     var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), gift = giftOf(run, blow), t = R.Text.forge.learn(blow, c[blow] + 1, (run.scars || []).length >= 5);
-    h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || 'none'].line];
+    h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || (sworn(run, blow) ? 'oath' : 'none')].line];
     h.fresh = !!gift; h.blows = h.blows.concat([blow]);
   }
   function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
+
+  // ---------------------------------------------------------------- the slip
+  // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
+  function slipBegin(S, run) {
+    var p = run.pending, k = p && R.Forge.slip(run, S.duel, S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
+    q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
+    if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
+    else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
+    else q.life = Math.min(q.life, 0.6);
+    q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
+  }
+  // The stance has shown what it was: the count goes up on screen, once.
+  function slipEnd(S, run) {
+    var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
+    q.open = false;
+    if (!c || !q.n || c[1] === q.n[1]) return;
+    q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
+  }
+  // x, y: the middle of its head on screen. d: the way it faces. foot: the floor. One second out of two.
+  // The head hangs low in a Feint, and the blade is elsewhere in each stance.
+  var BLADE = { S: [-10, -25], G: [7, 18], F: [-28, 35] };
+  function slipSign(g, k, t, x, y, d, foot, tell) {
+    var u = (t - 0.2) % 2, i, a, b = BLADE[tell] || BLADE.G;
+    if (tell === 'F') y += 33;
+    if (t < 0.2 || u > 1) return;
+    if (k === 'breath') for (i = 0; i < 3; i++) { a = u - i * 0.16; if (a > 0 && a < 0.7) { px(g, a < 0.45 ? 11 : 9, Math.round(x + d * (8 + a * 20)) - 2, Math.round(y + 5 - a * 8 - i), a < 0.2 ? 3 : 5, a < 0.2 ? 2 : 3); } }
+    if (k === 'eye') { a = u < 0.12 || u > 0.8 ? 1 : u < 0.24 || u > 0.66 ? 3 : 4; px(g, 19, x + d * 3 - a, y - 1, a * 2 + 1, 1); px(g, 19, x + d * 3, y - 1 - (a >> 1), 1, (a >> 1) * 2 + 1); px(g, 23, x + d * 3 - 1, y - 1, 3, 1); }
+    if (k === 'drip') { a = Math.min(1, u / 0.7); i = Math.round(y + 7 + (foot - y - 8) * a * a); px(g, 19, x + d * 4, i, 2, a < 1 ? 4 : 1); if (a >= 1) { px(g, 19, x + d * 4 - 3, foot - 1, 2, 1); px(g, 19, x + d * 4 + 4, foot - 1, 2, 1); } }
+    if (k === 'glint' && u < 0.75) { a = u < 0.15 || u > 0.55 ? 2 : 4; x += d * b[0]; y += b[1]; px(g, 29, x - a, y, a * 2 + 1, 1); px(g, 29, x, y - a, 1, a * 2 + 1); px(g, 11, x - 1, y, 3, 1); px(g, 11, x, y - 1, 1, 3); }
+    if (k === 'dust') for (i = 0; i < 4; i++) { a = u - i * 0.07; if (a > 0 && a < 0.7) px(g, a < 0.45 ? 10 : 8, Math.round(x - d * (6 + a * (16 + i * 6))), Math.round(foot - 3 - a * (5 + i * 5)), 4, 3); }
+  }
+  function drawSlip(g, S, L) {
+    var q = S.slip, st = S.room && S.room.st, V = st && st.r;
+    if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) slipSign(g, q.k, q.t, st.screenX(V), st.headY(V) + 24, V.x < st.p.x ? 1 : -1, L.floorY, S.tell);
+    if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
+  }
 
   // ---------------------------------------------------------------- the finishing blow
   // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
@@ -147,7 +183,7 @@
     return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
   }
 
-  R.SceneForge = {
+  R.SceneForge = { slipBegin: slipBegin, slipEnd: slipEnd, drawSlip: drawSlip,
     DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
     mark: mark, row: row, blowsOf: blowsOf, mask: mask,
     hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine, finisher: finisher, drawFinisher: drawFinisher

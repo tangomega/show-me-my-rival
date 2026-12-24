@@ -379,6 +379,7 @@ const ADAPT = {
   AHEAD: 1.0,          // planner: weight of the next exchange's value
   SURE: 1,             // adaptive: acts on a blow the law has made certain (never on odds, or on the mind)
   MIND: 1,             // reader: uses the open mind of the still water (0: plays it blind)
+  WATCH: 0,            // 1: it has learned which of the two signs slips out with a lie (R.Forge.slip)
   LAW: 1,              // reader: uses the law of a string (0: plays it blind)
   STAKES: 5,           // |payoff| that makes an info active worth spending
   FINISH: 0,           // duel 7 finishers: 0 = by its health, 1 / 2 / 3 = always S / G / F when open
@@ -591,6 +592,7 @@ function makeAdaptive(rng, reader, planner) {
     if (!known && stamp === null && v.charges.truth_candle > 0 && spend) stamp = v.use('truth_candle');
     if (!known && stamp === true) { for (i = 0; i < 3; i++) q[MOVES[i]] = 0; q[t] = 1; known = true; }
     else if (!known && stamp === false) q[t] = 0;
+    if (A.WATCH && !known && t && !v.fakes && !(v.known && v.known.law)) { if (v.slip === v.liar) q[t] = 0; else MOVES.forEach(function (m) { if (m !== t) q[m] *= 1 - R.Forge.SLIP.LIE; }); }
     if (!known && v.info.ledger && v.info.ledger.dots >= 2) {
       // Stolen Ledger: it expects `top`, so it leans to the move that beats `top`
       const lean = LOSES_TO[v.info.ledger.top];
@@ -890,6 +892,7 @@ function runChain(job) {
       view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
       view.odds = roomOdds(view);
       view.tell = sealed.mirror ? trusted(view) : hidden ? null : sealed.tell;
+      view.slip = R.Forge.slip(run, duel, duel.turn, sealed); view.liar = R.Forge.slips(run).a; view.fakes = R.Forge.fakes(duel);
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
       view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;

@@ -14037,6 +14037,7 @@ haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You
 clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
 cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
 };
+var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', glint: 'Its blade', dust: 'Its heel' };
 var WAYS = {
 nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
 vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
@@ -14117,6 +14118,10 @@ carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
 gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
 goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
+slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
+slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
+slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
+slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
 endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
 waitsHere: 'Behind both, an old face waits.', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
 cost: function (n) { return n > 1 ? 'FIRST ' + n + ': -1' : 'FIRST: -1'; },      // what the scar takes off that blow in every fight from now on
@@ -14178,6 +14183,8 @@ return q.k > 1 ? 'If the last ' + q.k + ' had been all ' + m + '.' : q.whole ? '
 function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 function tip(stat) {
 var v = T.tauntVars(stat), m = { Strike: 'S', Guard: 'G', Feint: 'F' }[v.move];
+if (m === 'S' && stat.id === 'vs_broken') return 'When my guard is broken you always Strike. I know. Play Guard now and then.';
+if (m === 'F' && stat.id === 'broken_panic') return 'With your guard broken, I wait for your Feint. Play Strike.';
 if (m) return (v.ctxPhrase === 'in general' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
 return { Trust: "You answer the stance I show. Once, do not.", Doubt: "You never believe my stances. Some of them are true.",
 Repeat: "You play a move twice. I count on it. Switch.", Switch: "You never play a move twice in a row. Do it once.",
@@ -15472,9 +15479,9 @@ return x.dmg + n;
 }
 });
 }
-oath('S', 'Oath of Steel', ['EXE'], 'Your Strike deals +1 for each fight you ended with a Strike');
-oath('G', 'Oath of Stone', ['RIP'], 'Your Guard deals +1 for each fight you ended with a Guard');
-oath('F', 'Oath of Smoke', ['TRK'], 'Your Feint deals +1 for each fight you ended with a Feint');
+oath('S', 'Oath of Steel', ['EXE'], 'Strike: +1 per fight you end with one. No scar can cut it');
+oath('G', 'Oath of Stone', ['RIP'], 'Guard: +1 per fight you end with one. No scar can cut it');
+oath('F', 'Oath of Smoke', ['TRK'], 'Feint: +1 per fight you end with one. No scar can cut it');
 keystone('open_vein', 'Open Vein', ['BLD'], 'Your first hit each duel makes it bleed, and it never stops', {
 afterExchange: function (x) {
 if (x.won && !(x.foe.status.bleed > 0) && !x.self.counters.open_vein) { x.self.counters.open_vein = 1; fire(x, 'open_vein'); x.status('foe', 'bleed', 2); }
@@ -15497,10 +15504,8 @@ fire(x, 'long_fall', { n: n });
 return x.dmg + n;
 }
 });
-function eyes(x) { return !!x.duel.trial && x.duel.trial.id === 'moon'; }          // that room lives on repeats
-keystone('restless_hands', 'Restless Hands', ['CHA'], 'Your hits deal +2, but you cannot play a move twice in a row', {
-outDamage: function (x) { if (eyes(x)) return x.dmg; fire(x, 'restless_hands', { n: 2 }); return x.dmg + 2; },
-afterExchange: function (x) { if (!eyes(x)) x.status('self', 'sealed', 1, { move: x.my }); }
+keystone('restless_hands', 'Restless Hands', ['CHA'], 'A move you did not play last turn hits for +2', {
+outDamage: function (x) { if (prev(x.self, 1) === x.my) return x.dmg; fire(x, 'restless_hands', { n: 2 }); return x.dmg + 2; }
 });
 def('relic_ashen_flask', 'Ashen Flask', RA, 'player', [], 'first_death',
 'Fires heal +2', null, {
@@ -15597,7 +15602,7 @@ function harden(move) {
 var id = 'scar_' + move;
 return {
 inDamage: function (x) {
-if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x)) return x.dmg;
+if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x) || x.foe.boons.indexOf('oath_' + move) >= 0) return x.dmg;
 x.self.counters[id]--;
 fire(x, id, { n: -1 });
 return x.dmg - 1;
@@ -17370,7 +17375,33 @@ l.splice(i, 1); l.splice(n, 0, id);
 if (o !== undefined) { l.splice(l.indexOf(o), 1); l.push(o); }
 return true;
 }
+var SIGNS = ['breath', 'eye', 'drip', 'glint', 'dust'];
+var SLIP = { LIE: 0.5, IDLE: 0.3, FAKE: 0.4 };   // a with a lie; b with anything; a with a truth, once it fakes
+function slips(run) {
+var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
+if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
+a = n * 2 % 5; b = (a + 1 + R.RNG.hash('slip' + run.seed) % 4) % 5;                  // never the sign of the run before
+s = run.slip = { a: SIGNS[a], b: SIGNS[b], n: {} };
+}
+[s.a, s.b].forEach(function (k) { var c = s.n[k]; if (!Array.isArray(c) || c.length !== 2 || !(c[0] >= 0) || !(c[1] >= c[0])) s.n[k] = [0, 0]; });     // [lies, times seen]
+return s;
+}
+function fakes(duel) { return !!duel.altar && duel.altar.act === 4; }
+function slip(run, duel, turn, sealed) {
+if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed.mirror || sealed.flurry || (sealed.beat !== null && sealed.beat !== undefined)) return null;
+if (duel.n === 1 && !run.freeRoad) return null;
+var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
+if (sealed.honest === false ? x < SLIP.LIE : fakes(duel) && x < SLIP.FAKE) return s.a;
+return y < SLIP.IDLE ? s.b : null;
+}
+function noteSlip(run, duel, turn, sealed) {
+var k = slip(run, duel, turn, sealed), c, lie;
+if (!k) return null;
+c = run.slip.n[k]; lie = sealed.honest === false; c[1]++; if (lie) c[0]++;
+return { sign: k, lie: lie, lies: c[0], n: c[1] };
+}
 R.Forge = {
+SIGNS: SIGNS, SLIP: SLIP, slips: slips, slip: slip, noteSlip: noteSlip, fakes: fakes,
 FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
 begin: begin, note: note, scar: scar, counts: counts, arm: arm, armPlayer: armPlayer, of: of,
 defaults: defaults, repair: repair, finish: finish,
@@ -17484,6 +17515,7 @@ if (!Array.isArray(run.scars)) run.scars = [];
 run.scars = run.scars.filter(function (c) { return isObj(c) && c.n >= 1 && c.n <= 6 && R.Forge.BLOWS.indexOf(c.blow) >= 0; });
 run.scars = run.scars.filter(function (c, i, l) { return c.n === Math.floor(c.n) && !l.some(function (e, j) { return j < i && e.n === c.n; }); });
 if (R.Forge.BLOWS.indexOf(run.carry) < 0) run.carry = null;
+R.Forge.slips(run);
 if (run.ghost && !(isObj(run.ghost) && typeof run.ghost.key === 'string' && Array.isArray(run.ghost.scars) && run.ghost.scars.length > 0 && run.ghost.scars.length <= R.Forge.FIGHTS &&
 run.ghost.scars.every(function (b) { return R.Forge.BLOWS.indexOf(b) >= 0; }))) run.ghost = null;
 if (R.Trials && run.rooms !== undefined && !R.Forge.saneRoad(run.rooms)) { run.rooms = R.Trials.IDS.slice(); if (isObj(run.offer)) run.offer.doors = null; }
@@ -17623,6 +17655,7 @@ ghost: firstRun ? null : R.Forge.ghostFrom(meta),               // the Rival of 
 freeRoad: !firstRun,                     // doors are offered at the fires
 req: R.Run.RULES                         // the rules it is made under: a build below them parks it
 };
+R.Forge.slips(run);                      // what gives it away in this run
 meta.bosses.last = run.boss;
 var al = meta.altar, laws = [], li;
 for (li = 0; li < al.law; li++) if (al.law === 1 || R.Altar.LAWS[li].id !== al.last) laws.push(R.Altar.LAWS[li].id);
@@ -17951,6 +17984,7 @@ meta.memory.totalTurns++;
 var prev = result.prev !== undefined ? result.prev : d && d.p.moves.length >= 2 ? d.p.moves[d.p.moves.length - 2] : null;   // a flurry is recorded blow by blow
 if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
 R.Forge.note(run, result, sealed);
+if (sealed && d) sig.slip = R.Forge.noteSlip(run, d, result.turn, sealed);
 if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 if (result.clash) s.clashes++;
 else if (result.winner === 'p') {
@@ -18338,6 +18372,7 @@ al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
 if (al.law < R.Altar.LAWS.length) { al.law++; law = R.Altar.LAWS[al.law - 1].id; al.hi = Math.max(hiOf(al.hi), al.law); }
 }
 }
+if (won && isObj(run.seg) && run.duel && run.duel.altar && moveOr(run.duel.altar.fin)) run.seg.kill = run.duel.altar.fin;      // it remembers the ending you chose, not the hit before it
 var made = R.Forge.finish(run, meta, won);   // { key, first, rec } when the run reached the altar
 if (made) made = { key: made.key, first: made.first };
 var firstWin = won && m.wins === 1;
@@ -20020,10 +20055,40 @@ yield function () { return S.clock >= until || S.tapped; };
 }
 function learn(h, run) {
 var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), gift = giftOf(run, blow), t = R.Text.forge.learn(blow, c[blow] + 1, (run.scars || []).length >= 5);
-h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || 'none'].line];
+h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || (sworn(run, blow) ? 'oath' : 'none')].line];
 h.fresh = !!gift; h.blows = h.blows.concat([blow]);
 }
 function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
+function slipBegin(S, run) {
+var p = run.pending, k = p && R.Forge.slip(run, S.duel, S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
+q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
+if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
+else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
+else q.life = Math.min(q.life, 0.6);
+q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
+}
+function slipEnd(S, run) {
+var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
+q.open = false;
+if (!c || !q.n || c[1] === q.n[1]) return;
+q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
+}
+var BLADE = { S: [-10, -25], G: [7, 18], F: [-28, 35] };
+function slipSign(g, k, t, x, y, d, foot, tell) {
+var u = (t - 0.2) % 2, i, a, b = BLADE[tell] || BLADE.G;
+if (tell === 'F') y += 33;
+if (t < 0.2 || u > 1) return;
+if (k === 'breath') for (i = 0; i < 3; i++) { a = u - i * 0.16; if (a > 0 && a < 0.7) { px(g, a < 0.45 ? 11 : 9, Math.round(x + d * (8 + a * 20)) - 2, Math.round(y + 5 - a * 8 - i), a < 0.2 ? 3 : 5, a < 0.2 ? 2 : 3); } }
+if (k === 'eye') { a = u < 0.12 || u > 0.8 ? 1 : u < 0.24 || u > 0.66 ? 3 : 4; px(g, 19, x + d * 3 - a, y - 1, a * 2 + 1, 1); px(g, 19, x + d * 3, y - 1 - (a >> 1), 1, (a >> 1) * 2 + 1); px(g, 23, x + d * 3 - 1, y - 1, 3, 1); }
+if (k === 'drip') { a = Math.min(1, u / 0.7); i = Math.round(y + 7 + (foot - y - 8) * a * a); px(g, 19, x + d * 4, i, 2, a < 1 ? 4 : 1); if (a >= 1) { px(g, 19, x + d * 4 - 3, foot - 1, 2, 1); px(g, 19, x + d * 4 + 4, foot - 1, 2, 1); } }
+if (k === 'glint' && u < 0.75) { a = u < 0.15 || u > 0.55 ? 2 : 4; x += d * b[0]; y += b[1]; px(g, 29, x - a, y, a * 2 + 1, 1); px(g, 29, x, y - a, 1, a * 2 + 1); px(g, 11, x - 1, y, 3, 1); px(g, 11, x, y - 1, 1, 3); }
+if (k === 'dust') for (i = 0; i < 4; i++) { a = u - i * 0.07; if (a > 0 && a < 0.7) px(g, a < 0.45 ? 10 : 8, Math.round(x - d * (6 + a * (16 + i * 6))), Math.round(foot - 3 - a * (5 + i * 5)), 4, 3); }
+}
+function drawSlip(g, S, L) {
+var q = S.slip, st = S.room && S.room.st, V = st && st.r;
+if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) slipSign(g, q.k, q.t, st.screenX(V), st.headY(V) + 24, V.x < st.p.x ? 1 : -1, L.floorY, S.tell);
+if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
+}
 function sworn(run, m) { return run.pBoons.indexOf('oath_' + m) >= 0; }
 function* finisher(S) {
 var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), made = R.Run.repairMeta(R.Game.meta).forge.made, F, i, g;
@@ -20075,7 +20140,7 @@ if (!last || run.duelN > 6 || !rng.chance(run.duelN === 2 ? 1 : 0.55)) return nu
 if (last === 'B') return taunt('forge_scar_B');
 return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
 }
-R.SceneForge = {
+R.SceneForge = { slipBegin: slipBegin, slipEnd: slipEnd, drawSlip: drawSlip,
 DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
 mark: mark, row: row, blowsOf: blowsOf, mask: mask,
 hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine, finisher: finisher, drawFinisher: drawFinisher
@@ -25430,7 +25495,12 @@ out.push({ name: boonName(ids[i]), lines: R.Font.wrap(!b ? '' : ids[i] === 'mann
 }
 return out;
 }
-function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons, true), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
+function signPage() {
+var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
+[s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
+return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
+}
+function openLedger() { S.ledger = [[signPage()].concat(ledgerPage(S.duel.r.boons, true)), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
 function drawOverlay(g) {
 var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
 R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
@@ -25463,7 +25533,7 @@ duel: duel, duelN: run.duelN, clock: 0, phase2: false, form: null, noStance: fal
 pl: mkActor('player', PX, false), rv: mkActor('rival', RX, true),
 plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
 rvOpts: [{ flip: true, white: false, mask: st.mask }, { flip: true, white: true, mask: st.mask }],
-fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, bub: null,
+fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, slip: { k: null, t: 0, n: null, open: false, text: '', life: 0, hw: 0, col: 10 }, bub: null,
 hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
 legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
 only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
@@ -25510,6 +25580,10 @@ S.fx.update(dt);
 tickBubble(dt);
 for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (S.input) f.life = 0; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
 if (S.lane.life > 0) S.lane.life -= dt;
+if (S.slip.life > 0) S.slip.life -= dt;
+if (S.input && !S.slip.open && !S.finish && G.run.pending) R.SceneForge.slipBegin(S, G.run);
+else if (S.slip.open && !G.run.pending) R.SceneForge.slipEnd(S, G.run);
+if (S.slip.open) S.slip.t += dt;
 var sides = 'pr';
 for (i = 0; i < 2; i++) {
 var s = sides[i];
@@ -25563,6 +25637,7 @@ R.Font.draw(g, f.text, Math.max(f.hw, Math.min(180 - f.hw, Math.round(f.x))), Ma
 }
 }
 drawLane(g);
+R.SceneForge.drawSlip(g, S, L);
 if (S.bars >= 1) {
 var k = Math.floor(S.bars);
 g.fillStyle = hex(1); g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k); g.fillRect(0, L.bandY - k, 180, k);

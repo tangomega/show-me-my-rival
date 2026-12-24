@@ -113,6 +113,7 @@ The first rule that fits decides:
 |---|---|---|
 | run | `scars`, `carry` | the scars so far, the blow it was reborn from |
 | run | `seg`, `pairs` | notes on the fight in progress (the chosen blow too), counts of two-move habits |
+| run | `slip` | its two signs and their counts: `{ a, b, n: { sign: [lies, times seen] } }` (§11) |
 | run | `rooms`, `freeRoad` | all nine rooms in order, whether doors are offered |
 | run | `ghost` | `null` or `{ key, scars, won }`, fixed when the run starts |
 | run | `passed`, `mannerWas` | per card left lying, the fire it lay at; the manner last announced |
@@ -135,11 +136,19 @@ Eight rare cards only you can hold (`key: true` in `R.Boons.list`). They never t
 
 | Card | What it does |
 |---|---|
-| Oath of Steel, Stone, Smoke (`oath_S`, `oath_G`, `oath_F`) | your Strike, Guard or Feint deals 1 more for each fight of this run you ended with it, at most 4 |
+| Oath of Steel, Stone, Smoke (`oath_S`, `oath_G`, `oath_F`) | your Strike, Guard or Feint deals 1 more for each fight of this run you ended with it, at most 4. No scar cuts that move |
 | Open Vein (`open_vein`) | your first hit each duel makes it bleed, and it never stops |
 | Glass Heart (`glass_heart`) | your hits deal 2 more, hits on you 1 more |
 | Held Breath (`held_breath`) | a clash lights all three pips at once and costs you 1 HP (never the last one). At three pips it does nothing |
 | The Long Fall (`long_fall`) | each win in a row deals 1 more than the last, up to 3 more |
-| Restless Hands (`restless_hands`) | your hits deal 2 more, but you cannot play a move twice in a row. In the Blood Moon, which lives on repeats, it does nothing |
+| Restless Hands (`restless_hands`) | a move you did not play last turn hits for 2 more |
 
 An oath grows with every such ending, also when the same blow as last time gives nothing else. The carried scar does not count for it.
+
+## 11. The slip: a lie you can learn to spot
+
+Every run's Rival has two small signs on its body while it stands: a puff of breath, a red eye, a drop, a glint on the blade or dust at its heel. One of them (`run.slip.a`) comes only with a false stance, with half of them (`SLIP.LIE`). The other (`run.slip.b`) comes with any stance (`SLIP.IDLE`) and means nothing. The game never says which is which. After the exchange it only counts: "ITS BREATH: 2 LIES OF 3", also on the Rival's page of the boon ledger. The next run always has another telling sign.
+
+A sign says that the stance is false, never which of the other two moves is coming, and no sign is no proof of truth. There is none where the stance is not one plain claim: two stances in the water, the bell's three, a string, an unshown stance, and the first fight ever. In the last act of the seventh fight the Rival knows that you watch and slips on purpose too (`SLIP.FAKE`); it says so once if you have caught it at least twice.
+
+`R.Forge.slip(run, duel, turn, sealed)` is read off the seal and the run without any dice, so a reload shows the same sign. `src/scenes/_forge.js` draws it (`slipSign`). In the sim `--set A.WATCH=1` gives the adaptive bots a player who has learned the sign.

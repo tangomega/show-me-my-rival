@@ -785,7 +785,13 @@
     }
     return out;
   }
-  function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons, true), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
+  // The Rival's page begins with its signs, as counted so far.
+  function signPage() {
+    var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
+    [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
+    return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
+  }
+  function openLedger() { S.ledger = [[signPage()].concat(ledgerPage(S.duel.r.boons, true)), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
   function drawOverlay(g) {
     var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
     R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
@@ -822,7 +828,7 @@
         pl: mkActor('player', PX, false), rv: mkActor('rival', RX, true),
         plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
         rvOpts: [{ flip: true, white: false, mask: st.mask }, { flip: true, white: true, mask: st.mask }],
-        fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, bub: null,
+        fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, slip: { k: null, t: 0, n: null, open: false, text: '', life: 0, hw: 0, col: 10 }, bub: null,
         hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
         legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
@@ -869,6 +875,10 @@
       tickBubble(dt);
       for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (S.input) f.life = 0; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
       if (S.lane.life > 0) S.lane.life -= dt;
+      if (S.slip.life > 0) S.slip.life -= dt;
+      if (S.input && !S.slip.open && !S.finish && G.run.pending) R.SceneForge.slipBegin(S, G.run);
+      else if (S.slip.open && !G.run.pending) R.SceneForge.slipEnd(S, G.run);
+      if (S.slip.open) S.slip.t += dt;
       // lag bars
       var sides = 'pr';
       for (i = 0; i < 2; i++) {
@@ -928,6 +938,7 @@
         }
       }
       drawLane(g);
+      R.SceneForge.drawSlip(g, S, L);
       // deathblow letterbox
       if (S.bars >= 1) {
         var k = Math.floor(S.bars);

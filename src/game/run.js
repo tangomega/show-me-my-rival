@@ -157,6 +157,7 @@
     run.scars = run.scars.filter(function (c) { return isObj(c) && c.n >= 1 && c.n <= 6 && R.Forge.BLOWS.indexOf(c.blow) >= 0; });
     run.scars = run.scars.filter(function (c, i, l) { return c.n === Math.floor(c.n) && !l.some(function (e, j) { return j < i && e.n === c.n; }); });
     if (R.Forge.BLOWS.indexOf(run.carry) < 0) run.carry = null;
+    R.Forge.slips(run);
     if (run.ghost && !(isObj(run.ghost) && typeof run.ghost.key === 'string' && Array.isArray(run.ghost.scars) && run.ghost.scars.length > 0 && run.ghost.scars.length <= R.Forge.FIGHTS &&
                        run.ghost.scars.every(function (b) { return R.Forge.BLOWS.indexOf(b) >= 0; }))) run.ghost = null;
     if (R.Trials && run.rooms !== undefined && !R.Forge.saneRoad(run.rooms)) { run.rooms = R.Trials.IDS.slice(); if (isObj(run.offer)) run.offer.doors = null; }
@@ -312,6 +313,7 @@
       freeRoad: !firstRun,                     // doors are offered at the fires
       req: R.Run.RULES                         // the rules it is made under: a build below them parks it
     };
+    R.Forge.slips(run);                      // what gives it away in this run
     meta.bosses.last = run.boss;
     // The seventh fight: a law from those earned (not the one fought last), what is remembered of the last ending, and
     // which finishers are closed. Its own stream too; o.law / o.memory7 with anyBoss are for the sim and tests.
@@ -689,6 +691,7 @@
     var prev = result.prev !== undefined ? result.prev : d && d.p.moves.length >= 2 ? d.p.moves[d.p.moves.length - 2] : null;   // a flurry is recorded blow by blow
     if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
     R.Forge.note(run, result, sealed);
+    if (sealed && d) sig.slip = R.Forge.noteSlip(run, d, result.turn, sealed);
     if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 
     if (result.clash) s.clashes++;
@@ -1136,6 +1139,7 @@
       }
     }
 
+    if (won && isObj(run.seg) && run.duel && run.duel.altar && moveOr(run.duel.altar.fin)) run.seg.kill = run.duel.altar.fin;      // it remembers the ending you chose, not the hit before it
     var made = R.Forge.finish(run, meta, won);   // { key, first, rec } when the run reached the altar
     if (made) made = { key: made.key, first: made.first };
     var firstWin = won && m.wins === 1;
