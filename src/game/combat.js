@@ -309,6 +309,7 @@
     if (out.length < 2) {                      // cannot happen through the rules; repair bad saves
       out = s.guardBroken > 0 ? ['S', 'F'] : ['S', 'G', 'F'];
     }
+    if (side === 'p' && altarOf(duel) && duel.altar.hunt && R.Hunt7.forced(duel)) return ['S'];      // his sash pulls your hand (hunt7.js); never when a card has shut the Strike
     return out;
   }
 

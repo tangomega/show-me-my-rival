@@ -1,11 +1,11 @@
-// Dev-only: films the hunter's finishing blow (src/scenes/scene7_fall.js) as contact sheets, from the real stage.
+// Dev-only: films the hunter's finishing blow (src/scenes/scene7_fall.js, scene7_fall2.js) as contact sheets, from the real stage.
 //   node tools/film_fall7.js 0 [every] [scale] [from] [to]     M=S|G|F the move he wins with   DEAD=1   FLIP=1 he stands on the other side   OUT=<folder>
 'use strict';
 const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
 const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
 const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
-const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/scene7_storm.js', 'scenes/scene7_storm_b.js', 'scenes/scene7_red.js', 'scenes/scene7_beat.js', 'scenes/scene7_fall.js', 'scenes/_stage7.js']);
+const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/scene7_storm.js', 'scenes/scene7_storm_b.js', 'scenes/scene7_red.js', 'scenes/scene7_beat.js', 'scenes/scene7_fall.js', 'scenes/scene7_fall2.js', 'scenes/_stage7.js']);
 (async () => {
   const a = process.argv.slice(2), S = +a[2] || 1; fs.mkdirSync(out, { recursive: true });
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -27,6 +27,6 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/sce
     fr.forEach(([q, l], i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(q, x, y); g.fillStyle = '#000'; g.fillRect(x, y, w, 14); g.fillStyle = '#fd8'; g.fillText(l.slice(0, w / 6.7 | 0), x + 2, y + 11); });
     return [o.toDataURL('image/jpeg', 0.85), (done ? '' : 'NEVER ENDED ') + (k / 60).toFixed(1) + 's', o.width + 'x' + o.height];
   }, [+a[0] || 0, +a[1] || 12, S, +a[3] || 0, +a[4] || 1e9, process.env.M || 'S', !!process.env.DEAD, !!process.env.FLIP]);
-  const f = path.join(out, 'fall_' + (+a[0] || 0) + '_' + (+a[3] || 0) + '.jpg'); fs.writeFileSync(f, Buffer.from(url[0].split(',')[1], 'base64')); console.log(f, url[2], url[1]);
+  const f = path.join(out, 'fall_' + (process.env.M || 'S') + '_' + (+a[0] || 0) + '_' + (+a[3] || 0) + '.jpg'); fs.writeFileSync(f, Buffer.from(url[0].split(',')[1], 'base64')); console.log(f, url[2], url[1]);
   await b.close();
 })();

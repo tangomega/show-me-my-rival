@@ -9,38 +9,54 @@
 
   // o: { S, K, L, st, sfx, num, word, wide(on) } as _altar.js has them.
   function create(o) {
-    var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0;
+    var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0, OWN = null, gap3 = null, ownAt = 3, ownWas = 3, ownT = 1, clock = 0;
     function view() { var h = R.Altar.soul(S.duel); return h && h.hunt; }
     api.on = function () { return !!S.duel.altar.hunt; };
     function away() { return P.x >= V.x ? 1 : -1; }      // the way out
     function back(e) { P.flip = e < 0; }                 // you look where you run
 
+    // On the last stretch he is the one who runs, and you are behind him
+    function chase() { var h = view(); return !!(h && h.chase); }
     // The road goes on for ever, the painted world does not: when it ends, the light goes out for a moment, and they are at its beginning again
     function* room(e, need) {
       var x = P.x + e * need, m = e > 0 ? -210 : 210; if (x < 262 && x > -82) return;
-      k.black(1); yield 0.1; P.x = P.px = P.x + m; V.x = V.px = V.x + m; k.cam.foc = k.cam.foc + m; k.halt(P); k.halt(V); yield 0.05; k.black(0);
+      k.black(1); yield 0.1; P.x = P.px = P.x + m; V.x = V.px = V.x + m; gap3 = null; k.cam.foc = k.cam.foc + m; k.halt(P); k.halt(V); yield 0.05; k.black(0);
     }
     // What stands on the screen is what the rules say, whatever scene was there before
-    function settle(gap, sec) { var e = away(), x = P.x - e * FAR[gap]; if (Math.abs(V.x - x) > 1.5) k.go(V, x, sec, k.eIO); }
+    function far(n) { return chase() ? 24 + n * 12 : FAR[n]; }
+    function ownX(n) { return P.x + away() * (18 + 15 * n); }
+    function frame() { k.cam.hold = (V.x + ownX(Math.max(ownAt, 1))) / 2; }      // three are in the picture on the last stretch
+    function settle(gap, sec) { var e = away(), x = P.x - e * far(gap); if (Math.abs(V.x - x) > 1.5) k.go(V, x, sec, k.eIO); }
 
     api.tell = function* (move) {
       var h = view(), e;
       k.reset(); st.anchor = 0; e = away(); k.cam.zf = h.near ? 1.35 : 0; beatT = 0.5;
+      if (h.chase) { yield* ahead(h, move); return; }
       if (P.down || P.clip === 'slam') { k.play(P, 'rise'); yield 0.45; }
       if (P.clip !== 'idle') k.play(P, 'idle', 0.12); k.face(V); settle(h.gap, 0.16);
       if (h.near) {                            // no stance: he is behind you, and you see what falls over you
         back(e); k.play(V, h.gap ? 'stalk' : 'stand', 0.1); V.stance = null; k.dark(0); o.sfx('hunt_breath', { left: h.gap ? 0.35 : 0 }); yield 0.3; if (h.gap) k.play(V, 'stand', 0.1);
       } else { k.face(P); k.play(V, move ? 'tell_' + move : 'stand', 0.1); V.stance = move; o.sfx(move === 'S' ? 'whoosh_s' : move === 'G' ? 'guard_up' : 'whoosh_f', { pitch: 0.9, vol: 0.35 }); yield 0.2; }
+      if (h.forced) { back(-e); k.play(P, 'tell_S', 0.08, 0, 3); o.sfx('string', { pitch: 0.45 }); k.shake(2); E.buzz(30); }      // your arm is up already, and nobody has asked you
     };
+    // The last stretch: his back, before you. He looks round, and that is his stance
+    function* ahead(h, move) {
+      var e = away();
+      if (P.down || P.clip === 'slam') { k.play(P, 'rise'); yield 0.45; }
+      k.play(P, h.near ? 'stalk' : 'idle', 0.12); k.face(P); settle(h.gap, 0.16); V.stance = move || null; if (typeof h.own === 'number') { ownAt = ownWas = h.own; ownT = 1; } k.cam.hold = (P.x - e * far(h.gap) + ownX(Math.max(ownAt, 1))) / 2; k.cam.zf = 0;
+      if (move) { k.face(V); k.play(V, 'tell_' + move, 0.1); o.sfx('whoosh_f', { pitch: 0.9, vol: 0.35 }); } else { V.flip = e > 0; k.play(V, 'sprint', 0.1); } yield 0.24;
+    }
 
     // ---------------------------------------------------------------- the exchange
     // was: whether he was at your back
     api.exchange = function* (res, ex, hurt) {
       var ev = res.events, c = has(ev, 'caught'), q, why = res.clash ? T.tied : WORD[res.rm] + ' BEATS ' + WORD[res.pm];
       if (c) {
+        if (c.by === 'own') yield* st.quick(grab());
         o.wide(true); k.cam.zf = 0; P.flip = V.x < P.x;
         q = { m: res.rm, dead: res.over === 'r', hit: hurt, short: R.Beat7.seen(c.beat), say: function () { word(why, 19, true); S.rSigil = S.pSigil = 'gone'; } };
-        yield* st.quick(q.dead && st.huntEnd ? st.huntEnd.fall(q) : st.beat(c.beat, q));      // the last one is not a beating any more
+        if (c.by === 'own') lend(true);
+        try { yield* st.quick(q.dead && st.huntEnd && c.by !== 'own' ? st.huntEnd.fall(q) : st.beat(c.beat, q)); } finally { lend(false); }      // the last one is not a beating any more
         if (!q.dead && res.pm === 'S') word(T.kept, 19);
         if (st.opts) k.halt(V); S.rSigil = S.pSigil = 'gone'; K.syncHp(); o.wide(false); k.reset(); if (res.over !== 'r') { if (P.down || P.clip === 'slam' || P.clip === 'getup7') k.play(P, 'idle', 0.1); V.hidden = P.hidden = false; }
         // a tap has cut it short: where it would have ended
@@ -50,6 +66,19 @@
       yield* st.quick(st.exchange(res, ex));
       if (res.clash) word(T.tieFar, 9);
     };
+    // Your own figure has you: a second in which you see whose hand it is. Then it is in his place for the length of the beating: your body, black, with red steel
+    var mine = null, was = null;
+    function* grab() {
+      var e = away(), x; yield* room(e, 150); k.reset(); own(); ownAt = -1; k.play(V, 'sprint'); V.flip = e > 0; k.go(V, P.x - e * 190, 0.7, k.eIn); k.cam.hold = P.x; k.cam.zf = 1.7; o.sfx('hunt_silence', {}); k.play(P, 'stand', 0.1);
+      OWN.x = P.x + e * 58; k.play(OWN, 'stalk', 0.05); for (x = 0; x < 2; x++) { k.go(OWN, OWN.x - e * 14, 0.22, k.eIO); yield 0.24; o.sfx('hunt_step', { near: 3 }); k.shake(2); }
+      k.play(OWN, 'catch', 0.2); k.go(OWN, P.x + e * 17, 0.07, k.eIn); yield 0.09; k.play(P, 'caught', 0.2); o.sfx('clash_g', { pitch: 0.5 }); k.shake(7); k.hold(0.16); E.buzz([40, 30, 120]); yield 0.4;
+      V.x = V.px = P.x + e * 30; ownAt = -2;
+    }
+    function lend(on) {
+      var i, n = R.Pal.hex.length, q, a = V.clip;
+      if (on) { if (!mine) { mine = new Uint8Array(256); for (i = 0; i < n; i++) { q = R.Pal.rgb[i] || [0, 0, 0]; mine[i] = q[0] + q[1] + q[2] > 420 ? R.Pal.R7.cloth[4] : q[0] + q[1] + q[2] > 230 ? R.Pal.R7.cloth[1] : R.Pal.R7.night[0]; } } if (!was) was = { who: V.who, mask: V.mask, map: V.map7 }; V.who = P.who; V.mask = null; V.map7 = mine; k.play(V, 'stand'); }
+      else if (was) { V.who = was.who; V.mask = was.mask; V.map7 = was.map; was = null; k.play(V, a === 'stalk' ? a : 'stand'); if (ownAt < 0) { ownAt = ownWas = (view() || {}).own || 0; ownT = 1; } }
+    }
     // He reaches the place where you were. A hand's breadth
     var CUT = { S: 'strike', G: 'pommel', F: 'slash2' };
     function* slip(res) {
@@ -67,6 +96,7 @@
       var ev = res.events, s = has(ev, 'steps'), caught = has(ev, 'caught'), e = away(), g, d, i, x;
       if (!s) return;
       k.reset(); st.anchor = 0; k.cam.fast = 6;
+      if (has(ev, 'road')) yield* breaks(); if (chase()) { if (!caught) yield* after(res, s, has(ev, 'own')); return; }
       if (!caught && s.away > s.from) {
         d = FAR[s.away]; x = V.x + e * d; yield* room(e, Math.max(0, (x - P.x) * e)); x = V.x + e * d;
         if (res.pm === 'F' && res.winner === 'p') { k.play(V, 'turnaway', 0.12); word(T.lost, 30); } else word(T.gained, res.pm === 'G' ? 28 : 21);
@@ -80,14 +110,66 @@
       if (s.to <= R.Hunt7.TUNE.NEAR && s.from > R.Hunt7.TUNE.NEAR) { word(T.near, 19, true); k.cam.zf = 1.35; E.buzz([20, 60, 20]); yield 0.35; }
     };
 
+    // The last stretch: you both run, and the ground between you is what he has won or lost. Then the steps behind you
+    function* after(res, s, w) {
+      var d = -away(), i, n;
+      yield* room(d, far(s.to) + 44); k.face(P); V.flip = d < 0; k.play(P, 'sprint', 0.08); k.play(V, 'sprint', 0.08); P.trail = V.trail = 0.25; n = P.x + d * 40; k.go(P, n, 0.62, k.eIO); k.go(V, n + d * far(s.to), 0.62, s.to < s.from ? k.eOut : k.eIO); o.sfx('dash', { pitch: 0.9, vol: 0.7 });
+      for (i = 0; i < 4; i++) { frame(); yield 0.16; o.sfx('step', { pitch: 1 + (i & 1) * 0.15, vol: 0.6 }); k.puff(P.x, -d * 20); } k.halt(P); k.halt(V); k.play(P, 'idle', 0.12); k.play(V, 'stand', 0.1);
+      if (!w || w.from === w.to) return; ownWas = ownAt = w.from;
+      if (w.to < w.from) for (i = w.from - 1; i >= w.to; i--) { ownWas = ownAt; ownAt = i; ownT = 0; k.play(own(), 'stalk', 0.05); yield 0.3; o.sfx('hunt_step', { near: Math.max(1, 3 - i), pan: -d * 0.8 }); k.shake(i < 2 ? 3 : 1); yield 0.14; }
+      else { ownWas = w.from; ownAt = w.to; ownT = 0; yield 0.4; } k.play(own(), ownAt < 2 ? 'tell_S' : 'stand', 0.2, 0, 3);
+    }
+    function own() { if (!OWN) { OWN = k.actor(P.who, 0, false); k.play(OWN, 'stand'); } return OWN; }
+
+    // ---------------------------------------------------------------- the road, the sash, and who walks behind you
+    // A step of the road is gone: it goes down behind you, slowly at first
+    function* breaks() {
+      var e = away(); gap3 = { x: P.x + e * 24, e: e, t: 0 }; k.cam.hold = P.x + e * 26; k.shake(5); o.sfx('glass_storm', { pitch: 0.55 }); yield 0.16; o.sfx('land', { pitch: 0.35 }); o.sfx('door_burst', { pitch: 0.5, vol: 0.7 }); k.kick(0, 8, 0); k.shake(8); k.hold(0.06); E.buzz([30, 30, 80]); k.puff(gap3.x, -e * 40, true); yield 0.44; k.cam.hold = null;
+    }
+    function px(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h); }
+    function rough(i) { var x = Math.sin(i * 91.7) * 4375.5; return x - Math.floor(x); }
+    function behind(g, ox, fy, h) {
+      var N = R.Pal.R7, INK = N.night[0], i, x, y, t, q, a, e = away(), u, z;
+      if (gap3 && (P.x + gap3.e * 24 - gap3.x) * gap3.e > 0) gap3.x = P.x + gap3.e * 24;      // wherever you stand, it has just broken off behind you
+      if (gap3) for (i = 0; i < 48; i++) {      // columns of two: the edge, and the piece that goes
+        q = gap3; x = q.x - ox + q.e * i * 2; if (x < -4 || x > 184) continue; t = Math.max(0, q.t - 0.14 - (i >> 4) * 0.12); y = fy + 1 + t * 10 + 330 * t * t + (i % 16 - 8) * t * (i & 16 ? -3 : 4);
+        px(g, N.cloth[4], x, fy - 1, 2.5, 46 + rough(i >> 2) * 8); if (y < h) { u = 16 + rough(i >> 2) * 15; px(g, INK, x, y, 2.5, u); px(g, N.bone[5], x, y, 2.5, 1); } if (!i) for (a = 0; a < 6; a++) px(g, INK, x - q.e * rough(a) * 5, fy + a * 6, 5, 6);
+      }
+      if (!chase() || !st.huntLast || ownAt === -2 || P.hidden) return;
+      a = own(); if (ownAt >= 0) { u = Math.min(1, ownT / 0.36); u = u * u * (3 - 2 * u); a.x = ownX(ownWas + (ownAt - ownWas) * u); } a.flip = e > 0; x = a.x - ox; z = 1; if (x > 176 || x < 4) { x = x < 90 ? 7 : 173; } st.huntLast.own(g, a, x, fy, z, N.bone[4], 6);
+    }
+    // The sash: from his belt to your hand
+    function front(g, ox, fy) {
+      var h = view(), N = R.Pal.R7, up = P.clip === 'tell_S' || P.clip === 'strike', d = P.flip ? -1 : 1, x0, y0, x1, y1, n, i, u, y, s, th; if (!h || h.stage !== 4 || !S.input && st.wild || P.hidden || V.hidden) return;
+      x0 = V.x - ox; y0 = fy + V.y - 20; x1 = P.x - ox + (up ? -2 : 7) * d; y1 = fy + P.y - (up ? 38 : 13); n = Math.ceil(Math.abs(x1 - x0)); s = [17, 7, 0][Math.min(2, h.idle | 0)]; th = h.idle >= 2 ? 1.5 : 2.5;
+      function line(u) { return Math.min(fy - 3, y0 + (y1 - y0) * u + 4 * s * u * (1 - u) + (s ? Math.sin(u * 8 - clock * 4) * s * 0.12 * Math.sin(u * 3.14) : Math.sin(clock * 60 + u * 20) * 0.6)); }
+      for (i = 0; i <= n; i++) { u = i / Math.max(1, n); y = line(u); px(g, N.bone[5], x0 + (x1 - x0) * u, y - 1, 1.5, th + 2.5); }
+      for (i = 0; i <= n; i++) { u = i / Math.max(1, n); y = line(u); px(g, N.cloth[4], x0 + (x1 - x0) * u, y, 1.5, th); }
+      for (i = 0; i < 3; i++) px(g, N.cloth[i & 1 ? 2 : 4], x1 - 2.5, y1 - 2 + i * 2, 5, 2);
+    }
+
     // ---------------------------------------------------------------- the turn of a stage
-    // 1: his steps stop. He stands there, and does nothing at all; and then he takes two at a time.  2: the road is broken off in front of you
+    // A new stretch begins, with a picture of its own (scene7_huntend.js)
+    api.enter = function* (stage) { gap3 = null; if (!st.huntLast) return; o.wide(true); yield* st.quick(st.huntLast.enter(stage)); o.wide(false); };
+    // 1: his steps stop. He stands there, and does nothing at all; and then he takes two at a time.  2: the road is broken off in front of you.  3: he stamps, and what is left of it goes down like a bridge; it stays up, barely
+    // 4: he winds the sash round his fist, and you are nearer than you were.  5: he stops, and so does everybody
     api.turn = function* (stage) {
       var h = view(), e = away(), i;
       k.reset(); st.anchor = 0; k.face(V); k.halt(P); k.halt(V);
       if (stage === 1) {
         back(e); k.play(P, 'walk', 0.1); k.play(V, 'stalk', 0.1); k.go(P, P.x + e * 12, 0.5, k.eLin); yield 0.5; k.play(P, 'idle', 0.2); k.play(V, 'stand', 0.05); o.sfx('hunt_silence', {}); k.cam.fast = 2; k.cam.zf = 1; yield 1.5;
         k.play(V, 'sprint'); for (i = 0; i < 4; i++) { o.sfx('hunt_step', { near: 1 + i * 0.6, pan: -e * 0.5 }); k.go(V, P.x - e * (FAR[5] - i * 24), 0.13); k.shake(1 + i); yield 0.14; } k.play(V, 'skid'); k.hold(0.06); yield 0.3; k.play(V, 'stand', 0.1);
+      } else if (stage === 3) {
+        k.play(V, 'tell_G', 0.2, 0, 3); o.sfx('guard_up', { pitch: 0.5 }); yield 0.5;
+        for (i = 0; i < 3; i++) { k.play(V, 'land', 0.25); k.shake(4 + i * 3); k.kick(0, 5 + i * 3, 0); o.sfx('hunt_step', { near: 3 }); o.sfx('land', { pitch: 0.6 - i * 0.1 }); k.hold(0.05); k.hop(P, P.x, 5 + i * 5, 0.2); k.scar(V.x + e * (20 + i * 30), 40, e); yield 0.36 - i * 0.06; }
+        yield* breaks(); back(e); yield 0.5; k.face(P); k.play(V, 'stand', 0.1); yield 0.4;
+      } else if (stage === 4) {
+        k.play(P, 'guard', 0.1, 0, 1); k.play(V, 'catch', 0.3); o.sfx('string', { pitch: 0.4 }); yield 0.5;
+        for (i = 0; i < 3; i++) { k.play(V, 'hurl', 0.2); k.go(P, P.x - e * 15, 0.12, k.eIn); k.play(P, 'skid', 0.2); P.flip = e > 0; P.skid = 0.2; o.sfx('string', { pitch: 0.5 + i * 0.12 }); o.sfx('clank', { pitch: 0.7 }); k.shake(3 + i); k.hold(0.04); yield 0.34; } k.play(P, 'tell_S', 0.1, 0, 3); yield 0.6; k.play(V, 'stand', 0.1);
+      } else if (stage === 5) {
+        k.play(V, 'sprint'); k.play(P, 'sprint'); k.face(P); V.flip = e > 0; frame(); for (i = 0; i < 5; i++) { o.sfx('step', { pitch: 1 + (i & 1) * 0.2 }); yield 0.14; }
+        k.play(V, 'skid', 0.2); k.play(P, 'skid', 0.2); o.sfx('hunt_silence', {}); yield 0.4; k.play(V, 'turnaway', 0.2, 0, 1); k.face(V); k.play(P, 'turnaway', 0.3, 0, 1); yield 0.5; k.play(own(), 'stalk', 0.05);
+        for (i = 0; i < 3; i++) { ownWas = ownAt; ownAt = Math.max(1, ownAt - 0.7); ownT = 0; frame(); yield 0.3; o.sfx('hunt_step', { near: 1 + i }); k.shake(2 + i); yield 0.12; } k.face(P); k.play(P, 'guard', 0.1, 0, 1); k.play(V, 'stand', 0.1); yield 0.3;      // the steps you have run from are behind you, and he hears them, too
       } else {
         yield* room(e, 40); k.play(V, 'leap', 0.1); k.lift(V, -90, 0.3, k.eOut); k.go(V, P.x + e * 70, 0.44, k.eIO); o.sfx('whoosh_f', { pitch: 0.6 }); yield 0.3; k.lift(V, 0, 0.12, k.eIn); yield 0.13; V.y = 0; k.play(V, 'land', 0.3);
         k.shake(9); k.kick(0, 10, 0); k.hold(0.14); o.sfx('land', { pitch: 0.35 }); o.sfx('glass_storm', { pitch: 0.5 }); if (k.hit.slabs) { k.hit.slabs(V.x, 1, 1.8); k.hit.slabs(V.x, -1, 1.8); } k.scar(V.x - 30, 80, e); k.puff(V.x, 50, true); k.puff(V.x, -50, true); yield 0.7;      // from now on the way out is the way you came
@@ -96,52 +178,69 @@
       k.cam.fast = 6; settle(h.gap, 0.4); yield 0.42;
     };
 
-    // ---------------------------------------------------------------- here it ends, for now
-    // win: the first two stages are done. A tap begins it again, where somebody has said how (tools/preview.js); else the run goes its way
+    // ---------------------------------------------------------------- here it ends
+    // win: you have him, and the three buttons ask once more; the picture of the answer stays under the last words. Somebody who has said how (tools/preview.js) begins it again; else the run goes its way
     api.over = function* (win) {
-      var e = away(), i;
+      var m = 'S', L7 = st.huntLast; gap3 = null; ownAt = 3;
       if (win) {
-        k.reset(); st.anchor = 0; k.play(P, 'idle', 0.1); k.face(P); k.face(V); k.play(V, 'kneel', 0.3); o.sfx('final_blow', { pitch: 0.7 }); k.shake(4); yield 1.1; k.play(V, 'rise', 0.7); yield 0.9; k.play(V, 'stand', 0.1); o.sfx('hunt_silence', {}); yield 1.1;
-        for (i = 0; i < 3; i++) { k.play(V, 'stalk', 0.1); k.go(V, V.x - e * 16, 0.5, k.eIO); yield 0.42; o.sfx('hunt_step', { near: 2 - i, pan: 0 }); yield 0.2; } k.play(V, 'stand', 0.1); yield 0.6;      // it is he who steps back
+        o.wide(true); S.tapped = false; yield* st.quick(L7.caught());
+        if (o.choose) { o.wide(false); m = yield* o.choose(); o.wide(true); if (R.Hunt7.ending) R.Hunt7.ending(o.run || (R.Game && R.Game.run), m); }
+        S.tapped = false; yield* st.quick(L7.last(m));
       } else yield 0.5;
-      if (!R.Hunt7.again) return;
-      end = { t: 0, l: win ? T.endWon : [T.endLost[0], T.endLost[1][S.duel.p.moves[S.duel.p.moves.length - 1]] || T.endLost[1].S] }; yield 0.8; S.tapped = false; yield function () { return S.tapped; };
+      if (!win && !R.Hunt7.again) return;
+      end = { t: 0, win: win, l: win ? T.ends[m] || T.ends.S : view() && view().chase ? T.endOwn : [T.endLost[0], T.endLost[1][S.duel.p.moves[S.duel.p.moves.length - 1]] || T.endLost[1].S] }; yield 0.8; S.tapped = false; yield function () { return S.tapped; };
+      if (!R.Hunt7.again) { end = null; return; }
       R.Hunt7.again(); yield function () { return false; };
     };
 
     // ---------------------------------------------------------------- every frame
     api.update = function (dt) {
-      var h; if (end) end.t += dt; if (!S.input || !(h = view())) return;
+      var h = view(); clock += dt; ownT += dt; if (gap3 && h) gap3.t += dt; if (end) end.t += dt; if (!h) return;
+      st.behind = h.stage === 3 && gap3 || h.chase ? behind : null; st.front = h.stage === 4 ? front : null; if (h.chase && OWN) k.step(OWN, dt); if (!S.input) return;
       if (h.near) { if ((beatT -= dt) <= 0) { beatT = h.gap ? 1.15 : 0.8; o.sfx('hunt_heart', { rate: h.gap ? 0.5 : 1 }); k.punch(h.gap ? 0.012 : 0.03); moved ^= 1; } }
     };
-    api.heat = function () { var h = view(); return [3, 2, 1, 1, 0, 0][h.gap]; };
+    api.heat = function () { var h = view(); return h.chase ? [3, 3, 2, 1, 0][h.own] : [3, 2, 1, 1, 0, 0][h.gap]; };
     // The road between you, and one line about what can be known this turn
     api.strip = function (g, y) {
       var h = view(), hex = R.Pal.hex, i, x, w = 24, X = function (n) { return 148 - n * w; }, t, c;
       function f(col, x, y, w, h) { g.fillStyle = hex[col]; g.fillRect(x, y, w, h); }
       f(1, 0, y, 180, 34);
+      if (h.chase) {                             // you in the middle, he in front of you, yourself behind you
+        w = 18; for (i = -h.ownMax; i <= h.max; i++) f(i > 0 && i <= R.Hunt7.TUNE.NEAR ? 21 : i < 0 && -i <= h.step ? 19 : 5, 90 + i * w - 7, y + 13, 14, 2);
+        f(28, 88, y + 5, 5, 8); f(10, 89, y + 2, 3, 3); c = Math.floor(S.clock * 4) & 1;
+        if (S.input) for (i = 1; i <= h.step && h.own - i >= 0; i++) { x = 90 - (h.own - i) * w; f(8, x - 1, y + 7, 3, 3); }      // where its next steps go
+        x = 90 + h.gap * w + (h.gap ? 0 : 8); f(1, x - 4, y, 9, 13); f(19, x - 3, y + 6, 7, 7); f(10, x - 2, y + 1, 5, 5);
+        x = 90 - h.own * w; f(1, x - 4, y, 9, 13); f(h.tie && c ? 23 : 28, x - 2, y + 5, 5, 8); f(10, x - 1, y + 2, 3, 3); f(23, x - 4, y + 3, 1, 6); f(23, x + 4, y + 3, 1, 6);      // the blades on its back
+        R.Font.draw(g, T.behind(h.own), 34, y + 16, h.tie ? 19 : 9, C2); R.Font.draw(g, T.ahead(h.gap), 146, y + 16, h.near ? 21 : 9, C2); y += 25;
+        if (S.input) R.Font.draw(g, h.open ? T.open : h.near ? h.no ? T.shadow(WORD[h.no]) : T.blind : S.tell ? T.truth(Math.round(h.truth * 10)) : '', 90, y, h.near || h.open ? 23 : 9, C2);
+        y += 9; if (h.near || h.open) { f(1, 0, y, 180, 10); if (S.input && h.likely) R.Font.draw(g, T.likely(WORD[h.likely], Math.round(h.often * 10)), 90, y, 21, C2); y += 10; }
+        if (h.tie) { f(1, 0, y, 180, 10); R.Font.draw(g, T.last, 90, y, 19, C2); y += 10; }
+        return y;
+      }
       for (i = 0; i <= h.max; i++) f(i <= R.Hunt7.TUNE.NEAR ? 19 : 5, X(i) - 10, y + 13, 20, 2);
       if (h.max < R.Hunt7.TUNE.MAX) { f(23, X(h.max) - 14, y + 2, 2, 14); }
       f(28, 163, y + 5, 5, 8); f(10, 164, y + 2, 3, 3); if (!h.near) R.Font.draw(g, 'YOU', 165, y + 16, 28, C2);
       if (S.input && h.gap - h.step >= 0) for (i = 1; i <= h.step; i++) { x = X(h.gap - i); f(8, x - 1, y + 7, 3, 3); }      // where his next steps go
       x = X(h.gap); c = Math.floor(S.clock * 4) & 1; f(1, x - 5, y, 11, 13); f(h.near && c ? 23 : 19, x - 3, y + 6, 7, 7); f(10, x - 2, y + 1, 5, 5); f(1, x - 1, y + 3, 1, 1); f(1, x + 1, y + 3, 1, 1);
       R.Font.draw(g, h.tie ? T.noRoom : h.near ? T.atBack : T.steps(h.gap), h.tie ? 90 : h.near ? 140 : x, y + 16, h.near ? 19 : 9, C2); y += 25;
-      if (S.input) { t = h.near ? h.no ? T.shadow(WORD[h.no]) : T.blind : S.tell ? T.truth(Math.round(h.truth * 10)) : ''; R.Font.draw(g, t, 90, y, h.near ? 23 : 9, C2); }
+      if (S.input) { t = h.forced ? T.hand(0) : h.near ? h.no ? T.shadow(WORD[h.no]) : T.blind : S.tell ? T.truth(Math.round(h.truth * 10)) : ''; R.Font.draw(g, t, 90, y, h.near || h.forced ? 23 : 9, C2); }
       y += 9;
-      if (h.near) { f(1, 0, y, 180, 10); if (S.input && h.likely) R.Font.draw(g, T.likely(WORD[h.likely], Math.round(h.often * 10)), 90, y, 21, C2); y += 10; }
-      if (h.stage === 2 && h.struck > 0) { f(1, 0, y, 180, 10); R.Font.draw(g, T.struck(h.struck), 90, y, MCOL.S, C2); y += 10; }      // what he remembers of you: until you get away
+      if (h.near || h.forced) { f(1, 0, y, 180, 10); if (S.input && h.likely) R.Font.draw(g, T.likely(WORD[h.likely], Math.round(h.often * 10)), 90, y, 21, C2); y += 10; }
+      if (h.left !== null && !h.forced) { f(1, 0, y, 180, 10); R.Font.draw(g, T.hand(h.left), 90, y, h.left > 1 ? 9 : 23, C2); y += 10; }      // stage 4: the turns your hand still gives you
+      if ((h.stage === 2 || h.stage === 3) && h.struck > 0) { f(1, 0, y, 180, 10); R.Font.draw(g, T.struck(h.struck), 90, y, MCOL.S, C2); y += 10; }      // what he remembers of you: until you get away
       return y;
     };
-    api.plate = function () { var h = view(); return h.near && h.no ? T.not + WORD[h.no] : null; };
+    api.plate = function () { var h = view(); return h.forced ? T.waits : h.no ? T.not + WORD[h.no] : null; };
     // What each button does: a Strike hurts, a Guard and a Feint get you away; and how many steps are between you after it
     api.tag = function (m, q, w, l) {
-      var h = view(); if (h.near && !w) { if (q.hit === 'CLASH') q.hit = 'TIE'; q.tag = T.cannot; q.col = 9; q.hot = q.skull = false; return; } if (w && w.over === 'p') return;
-      if (!w) return; if (m !== 'S') { q.hit = T.away; q.c = MCOL[m]; } q.tag = T.to + h.to[m] + (m === 'S' && !h.near && l && h.to.S ? ' OR 0' : ''); q.col = MCOL[m]; q.hot = false;
+      var h = view(); if ((h.near || h.open) && !w) { if (q.hit === 'CLASH') q.hit = 'TIE'; q.tag = T.cannot; q.col = 9; q.hot = q.skull = false; return; } if (w && w.over === 'p') return;
+      if (!w) return; if (h.chase) { if (m !== 'S') { q.hit = T.self + h.ownTo[m]; q.c = MCOL[m]; } else if (!h.near) { q.hit = T.closer; q.c = MCOL.S; } q.tag = T.to + h.to[m]; q.col = MCOL[m]; q.hot = false; return; }
+      if (m !== 'S') { q.hit = T.away; q.c = MCOL[m]; } q.tag = T.to + h.to[m] + (m === 'S' && !h.near && l && h.to.S ? ' OR 0' : ''); q.col = MCOL[m]; q.hot = false;
     };
     api.drawEnd = function (g) {
-      if (!end) return; var y = 172, top = y, i, l, hex = R.Pal.hex, j; g.fillStyle = hex[1]; g.fillRect(0, y - 11, 180, 80); g.fillStyle = hex[19]; g.fillRect(0, y - 11, 180, 1);
+      if (!end) return; var y = end.win ? Math.min(290, E.H - 72) : 172, top = y, i, l, hex = R.Pal.hex, j; g.fillStyle = hex[1]; g.fillRect(0, y - 11, 180, 80); g.fillStyle = hex[19]; g.fillRect(0, y - 11, 180, 1);
       R.Font.draw(g, end.l[0], 90, y, 23, { align: 'center', scale: 2 }); y += 24; l = R.Font.wrap(end.l[1], 160); for (j = 0; j < l.length; j++) R.Font.draw(g, l[j], 90, y + j * 10, 10, C2);
-      if (Math.floor(end.t * 2) & 1) R.Font.draw(g, T.again, 90, top + 52, 21, C2);
+      if (Math.floor(end.t * 2) & 1) R.Font.draw(g, R.Hunt7.again ? T.again : 'TAP', 90, top + 52, 21, C2);
     };
     return api;
   }

@@ -171,7 +171,7 @@
       run.pHp = Math.max(0, S.duel.p.hp); if (all) { st.setWheel(S.duel.altar.wheel); S.bub = null; S.tell = null; shown = null; mind = null; S.lag.p = S.duel.p.hp; S.lag.r = S.duel.r.hp; }
       read(); K.syncHp(); K.setLegal(); heat(); if (S.input) reckon(R.Combat.legal(S.duel, 'r'));
     } }) : null;
-    var hunt7 = R.Hunt7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, wide: function (on) { wideTo = on ? 1 : 0; } });
+    var hunt7 = R.Hunt7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, wide: function (on) { wideTo = on ? 1 : 0; }, run: run, choose: function* () { var m; bare = false; m = yield* choose('end', { S: true, G: true, F: true }); bare = true; if (ended) { m = A.finish(S.duel, m); G.save(); } return m; } });
     soul = R.Soul7Scene.create({ hunt: hunt7, S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx });      // the three pure routes (_soul7.js)
     var pres = R.Present7.create({ S: S, L: L, st: st, sfx: sfx, wide: function () { return wide; }, floor: ground });      // how a stage opens, turns and ends (_present7.js)
     // A fight that opens in the middle: everything where it stands.
@@ -606,7 +606,6 @@
     }
 
     room.next = function* () {
-      if (S.duel.altar.hunt && S.duel.altar.stage === 2) { S.input = false; S.rSigil = S.pSigil = 'gone'; shown = null; yield* hunt7.over(true); }      // the first stretch: two stages
       var old = S.duel, nextD, m, duel, i, base, D, hpWas = old.p.hp, sting, trick, so = soul.kind(), slain = !!old.altar.slain, seen = false;
       if (so) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; i = 'way' + so + soul.steps(old.altar.stage); seen = !!G.meta.told[i]; G.meta.told[i] = 1; }      // a way that has been seen once goes by quicker
       E.timeScale = 1; S.noSkip = true; S.resolving = false; S.rSigil = 'gone'; S.pSigil = 'gone'; S.tell = null; shown = null; mind = null; ended = true;
@@ -642,7 +641,7 @@
       cause = R.Run.cause7(run, duel.phase); reciting = null;
       name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: soul.kind() ? null : duel.altar.trait ? R.Text.karma.mostly[duel.altar.trait] : !cause ? null : cause.twice ? R.Text.forge.causeOf(cause) + ', AGAIN' : R.Text.forge.causeOf(cause), col: duel.altar.trait ? R.SceneForge.LIT[duel.altar.trait] : cause ? R.SceneForge.LIT[cause.blow] : 10 };
       K.setLegal(); read();
-      if (soul.kind()) { wideTo = 1; name.t = -9; st.pace = seen ? 1.7 : 1; yield* st.quick(R.Pure7(st, act(), soul.steps(old.altar.stage), soul.steps(duel.altar.stage), opts())); st.pace = E.timeScale = 1; st.opts.k = soul.k(); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
+      if (soul.kind()) { wideTo = 1; name.t = -9; st.pace = seen ? 1.7 : 1; yield* st.quick(R.Pure7(st, act(), soul.steps(old.altar.stage), soul.steps(duel.altar.stage), opts())); st.pace = E.timeScale = 1; st.opts.k = soul.k(); if (duel.altar.hunt) yield* hunt7.enter(duel.altar.stage); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
       else {
         if (old.altar.six && !sting) six.end();
         var why = name; name = null;            // the stage writes its own name (_present7.js)
@@ -692,6 +691,7 @@
         if (AU && AU.intensity) AU.intensity(0.1);
         yield 0.5;
         if (S.duel.altar.slain) { run.broke7 = true; A.finish(S.duel, 'S'); G.save(); S.hp.r = 0; S.lag.r = 0; K.hpText(); yield* st.quick(soul.fall('G', true)); yield 0.8; G.duelOver('p'); return; }      // a word kept or broken has killed him: there is no mercy left to choose
+        if (S.duel.altar.hunt) { bare = true; yield* hunt7.over(true); S.hp.r = S.lag.r = 0; G.duelOver('p'); return; }      // you have him: his six blades, and three ways to leave (scene7_huntend.js)
         if (S.duel.altar.places && !soul.kind() && (m = (run.scars || []).map(function (c) { return c.blow; })).length === 6) { wideTo = 1; bare = true; st.left = null; st.kit.reset(); yield* st.quick(R.Sixfold7(st, m)); wideTo = 0; bare = false; yield 0.3; }
         m = yield* choose('end', { S: true, G: true, F: true });
         m = A.finish(S.duel, m); G.save();

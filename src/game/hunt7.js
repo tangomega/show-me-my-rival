@@ -12,62 +12,106 @@
 // never lies: it shows one move that he will NOT play, and the screen says how often he plays the likelier one of the other two. So two of your buttons can win there, always:
 // one that cannot lose, but mostly ties, and one that mostly wins, but can cost you a beating. A move that a card of his has shut for you is never one of those two:
 // it is the shadow that gives way.
-// The turn of stage 1: he takes two steps. Stage 2: he expects your Strike. Each one you land makes him Guard more often at your back; get away, and he has forgotten it. Its turn: no more road.
+// FIVE STAGES, one more thing in each, and one change in each when he is down to 6 tenths of his health (turn):
+//   1 it is behind you      all of the above. Its turn: he takes two steps.
+//   2 it expects a Strike   each one you land makes him Guard more often at your back; get away, and he has forgotten two. Its turn: no more road than three steps.
+//   3 you break the road    he still remembers, and each Strike you land breaks a step of the road for good, down to two. Its turn: one that he Guards breaks a step, too.
+//   4 your hand wants it    after two turns without a Strike the next can only be a Strike (forced), and he knows it, too: he Guards the more often the longer you wait, and
+//                           most of all then, by a number on the screen. A forced turn far away is no beating yet. Its turn: one turn without a Strike is enough.
+//   5 you are the hunter    he runs. gap is now the way to him, own the way from your own figure to you. A won Strike brings you closer, and hurts from close by; then he tears
+//                           loose. A won Guard or Feint lets him get ahead, but pushes your own figure back, and a won Feint opens his Guard for a turn. Win nothing, and your
+//                           own figure comes nearer: when it reaches you, that is the beating, and how the exchange itself went does not matter. Its turn: it takes two steps.
 //
-// State: duel.altar.hunt = { gap, max, step: how many he takes, no: the move the shadow rules out, struck: the Strikes he remembers, caught: beatings so far, order: which
-// beating comes when (mixed by the caller's dice at the first seal; none comes again before all have been) }. Plain data, saved with the duel. Only a run with run.hunt7 has it.
+// State: duel.altar.hunt = { stage, gap, max, step: how many he (stage 5: your own figure) takes, no: the move the shadow rules out, struck: the Strikes he remembers, caught:
+// beatings so far, order: which beating comes when (mixed by the caller's dice at the first seal; none comes again before all have been), turned: 0 | 1, idle: turns since your last
+// Strike (0 to 2), grip: 1 on a sealed turn on which he waits for your forced Strike, own: stage 5, else null, open: 1 when he cannot Guard this turn }. Plain data, saved with the
+// duel. Only a run with run.hunt7 has it. Events of after(): caught { n, beat, by: 'own' in stage 5 }, steps { from, away, to }, road { max }, own { from, to }.
 (function (R) {
   'use strict';
   var MOVES = ['S', 'G', 'F'], LOSES_TO = { S: 'G', G: 'F', F: 'S' };
   var T = {
-    MAX: 4, START: 3, NEAR: 1,            // steps, always as they are when you choose. NEAR: from here on he is at your back
+    START: [0, 3, 3, 3, 3, 3], NEAR: 1,   // steps, always as they are when you choose. NEAR: from here on he is at your back (stage 5: in your reach)
+    MAX: 4,                               // how long the road is, when nothing has broken it
+    BODY: [0, 14, 14, 18, 14, 14],        // his health, by stage
     HIT: [4, 6], MOST: [7, 8],            // what a won Strike gains, and never more than this, whatever cards you carry: [away from him, at your back]
     TRUE: [0, 0, 0.4, 0.5, 0.7],          // how often his stance is true, by the steps between you; the screen says the same number
     AWAY: 2,                              // the steps that a won Guard gets you away
-    BEATING: [0, 10, 12],                 // what it costs to be caught, by stage
+    BEATING: [0, 6, 6, 6, 6, 6],          // what it costs to be caught, by stage
     BEATS: 4,                             // how many beatings there are (scene7_beat.js)
     KNOWS: 0.6,                           // how often he plays the likelier one at your back
-    WARY: [0.4, 0.5, 0.6, 0.7, 0.8],      // stage 2: how often it is a Guard, by the Strikes you have landed since you last got away
-    BORN: 6,                              // stage 2 begins with the six Strikes that ended the six before him
+    WARY: [0.4, 0.5, 0.6, 0.7, 0.8],      // stages 2 and 3: how often it is a Guard, by the Strikes you have landed since you last got away
+    BORN: 6,                              // stage 2 begins with the six Strikes that ended the six before him; stage 3 with what he still remembers then
     FADE: 2,                              // and each time you get away he forgets so many
     SURE: 2,                              // and from so many on his shadow never rules the Guard out
     AFTER: 2,                             // where he stands when you get up from a beating: it is no way out
-    RUN: 2, WALL: 3                       // after the turn: of stage 1 he takes two steps, of stage 2 you can never be more than three away
+    RUN: 2, WALL: 3,                      // after the turn: of stage 1 he takes two steps, of stage 2 you can never be more than three away
+    LEAST: 2,                             // stage 3: so much road always remains
+    PULLS: [2, 1], GRIP: 0.8,             // stage 4: after so many turns without a Strike (before its turn, after it) the next one can only be a Strike, and how often he Guards on it
+    COUNTS: [0.6, 0.7],                   // stage 4: he counts with you: how often it is a Guard at your back, by the turns since your last Strike
+    // stage 5. CLOSE: the steps a won Strike brings you nearer; LOOSE: where he is after one that has hurt him; FLEES: the steps a won Guard and a won Feint cost you.
+    // OWN: how far your own figure can fall behind, BEHIND: where it begins, LATER: where it waits after a beating, BACK: the steps a won Guard and a won Feint push it back. OPEN: how often he Strikes when he cannot Guard
+    CLOSE: 2, LOOSE: 2, FLEES: { G: 1, F: 1 }, OWN: 4, BEHIND: 3, LATER: 3, BACK: { G: 3, F: 2 }, OPEN: 0.5
   };
 
   function of(duel) { return (duel && duel.altar && duel.altar.hunt) || null; }
-  function start(stage, caught, order) { return { stage: stage, gap: T.START, max: T.MAX, step: 1, no: null, struck: stage === 2 ? T.BORN : 0, caught: caught || 0, order: order ? order.slice() : null }; }      // caught, order: over the whole fight, so that no beating comes twice
+  // caught, order: over the whole fight, so that no beating comes twice. struck: what he remembers from the stage before
+  function start(stage, caught, order, struck) {
+    return { stage: stage, gap: T.START[stage], max: T.MAX, step: 1, no: null, struck: stage === 2 ? T.BORN : stage === 3 ? struck | 0 : 0, caught: caught || 0, order: order ? order.slice() : null, turned: 0, idle: 0, grip: 0, own: stage === 5 ? T.BEHIND : null, open: 0 };
+  }
+  function chase(h) { return h.stage === 5; }
   function near(h) { return h.gap <= T.NEAR; }
-  function hit(h, m) { return m === 'S' || !m ? T.HIT[near(h) ? 1 : 0] : 0; }
-  function most(h, m) { return m === 'S' || !m ? T.MOST[near(h) ? 1 : 0] : 0; }      // a Guard and a Feint do nothing to him
+  // Stage 4: is a Strike the only thing your hand will do? (R.Combat.legal; where a card has shut the Strike, it cannot, and the other two are open)
+  function due(h) { return h.stage === 4 && h.idle >= T.PULLS[h.turned ? 1 : 0]; }
+  function forced(duel) { var h = of(duel); return !!h && due(h) && !(duel.p.status.sealed.S > 0); }
+  function reaches(h) { return !chase(h) || near(h); }      // stage 5: only from close by does a Strike hurt him
+  function hit(h, m) { return (m === 'S' || !m) && reaches(h) ? T.HIT[near(h) ? 1 : 0] : 0; }
+  function most(h, m) { return (m === 'S' || !m) && reaches(h) ? T.MOST[near(h) ? 1 : 0] : 0; }      // a Guard and a Feint do nothing to him
   // What a hit of his takes in the exchange itself: nothing. Either you are out of his reach, or he has you, and then it is a beating (after)
   function touch() { return 0; }
-  function wary(h) { return h.stage === 2 && h.no !== 'G' ? T.WARY[Math.min(h.struck | 0, T.WARY.length - 1)] : 0; }
-  // At your back, once the shadow is there: { move, p }, the one he plays more often than the other, and how often. In stage 1 it is the one that meets the only button of yours
-  // that cannot lose, so the safe one mostly ties; in stage 2 the count of your Strikes says how often he Guards. Even: his Guard is named
+  function knows(h) { return h.stage === 2 || h.stage === 3; }
+  function guards(h) { return knows(h) ? T.WARY[Math.min(h.struck | 0, T.WARY.length - 1)] : h.stage === 4 ? T.COUNTS[Math.min(h.idle, T.COUNTS.length - 1)] : 0; }
+  function wary(h) { return h.no !== 'G' ? guards(h) : 0; }
+  // Once the shadow is there: { move, p }, the one he plays more often than the other, and how often. In stages 1, 4 and 5 it is the one that meets the only button of yours
+  // that cannot lose, so the safe one mostly ties; in stages 2 and 3 the count of your Strikes says how often he Guards. Even: his Guard is named. grip: your hand has to Strike
   function likely(h) {
-    var p, x, i; if (!h.no) return null;
+    var p, x, i; if (h.grip) return { move: 'G', p: T.GRIP }; if (!h.no) return null; if (h.open) return { move: 'S', p: T.OPEN };
     if ((p = wary(h))) { if (p >= 0.5) return { move: 'G', p: p }; for (i = 0; i < 3; i++) if (MOVES[i] !== 'G' && MOVES[i] !== h.no) return { move: MOVES[i], p: 1 - p }; }
     for (i = 0; i < 3; i++) if (LOSES_TO[MOVES[i]] === h.no) x = MOVES[i];
     return { move: x, p: T.KNOWS };
   }
   // How far away he stands after this turn, if you win it with m; without m: if you do not
-  function lands(h, m) { return m === 'F' ? h.max : m === 'G' ? Math.min(h.max, h.gap + T.AWAY) : Math.max(0, h.gap - h.step); }
-  // PUBLIC. What the screen may show. to: where he stands if you win with S, G, F, or do not win (N). tie: a tie is a beating, too. guards: stage 2, how often he Guards at your back by now
+  function lands(h, m) {
+    if (chase(h)) return m === 'S' ? near(h) ? T.LOOSE : Math.max(0, h.gap - T.CLOSE) : m ? Math.min(h.max, h.gap + T.FLEES[m]) : h.gap;
+    return m === 'F' ? h.max : m === 'G' ? Math.min(h.max, h.gap + T.AWAY) : Math.max(0, h.gap - h.step);
+  }
+  // Stage 5: the same for your own figure. 0: it has you
+  function follows(h, m) { return m === 'S' ? h.own : m ? Math.min(T.OWN, h.own + T.BACK[m]) : Math.max(0, h.own - h.step); }
+  function each(f) { return { S: f('S'), G: f('G'), F: f('F'), N: f() }; }
+  // PUBLIC. What the screen may show. to: where he stands if you win with S, G, F, or do not win (N). tie: a tie is a beating, too. beating: what a turn that you do not win can cost now.
+  // guards: stages 2 and 3, how often he Guards at your back by now. idle: turns since your last Strike, left: how many more your hand gives you (stage 4), forced: only a Strike is open.
+  // chase: stage 5, own of ownMax: the steps of your own figure, ownTo: as to; open: he cannot Guard this turn
   function view(duel) {
-    var h = of(duel), n, l; if (!h) return null; n = near(h); l = n ? likely(h) : null;
-    return { gap: h.gap, max: h.max, step: h.step, near: n, no: n ? h.no : null, truth: n ? 0 : T.TRUE[h.gap], stage: h.stage, likely: l ? l.move : null, often: l ? l.p : 0, struck: h.struck | 0, guards: h.stage === 2 ? T.WARY[Math.min(h.struck | 0, T.WARY.length - 1)] : 0, to: { S: lands(h, 'S'), G: lands(h, 'G'), F: lands(h, 'F'), N: lands(h) }, tie: h.gap === 0, beating: n ? T.BEATING[h.stage] : 0 };
+    var h = of(duel), n, l, f, c; if (!h) return null; n = near(h); c = chase(h); f = forced(duel); l = f ? h.grip ? likely(h) : null : n || h.open ? likely(h) : null;
+    return { gap: h.gap, max: h.max, step: h.step, near: n, no: (n || h.open) && !f ? h.no : null, truth: n || f || h.open ? 0 : T.TRUE[h.gap], stage: h.stage, likely: l ? l.move : null, often: l ? l.p : 0, struck: h.struck | 0, guards: guards(h),
+      to: each(function (m) { return lands(h, m); }), tie: c ? h.own <= h.step : h.gap === 0, beating: (c ? h.own <= h.step : n) ? T.BEATING[h.stage] : 0,
+      idle: h.idle, left: h.stage === 4 ? Math.max(0, T.PULLS[h.turned ? 1 : 0] - h.idle) : null, forced: f, chase: c, own: c ? h.own : null, ownMax: c ? T.OWN : null, ownTo: c ? each(function (m) { return follows(h, m); }) : null, open: !!h.open };
   }
   function shuffled(rng) { var a = [], b = [], i; for (i = 0; i < T.BEATS; i++) a.push(i); while (a.length) b.push(a.splice(rng.int(a.length), 1)[0]); return b; }
   // His answer for this turn. q as for brain.commit.
   function seal(duel, brain, q) {
-    var h = of(duel), c = {}, k, s, x, l;
+    var h = of(duel), c = {}, k, s, x, l, f = forced(duel);
     for (k in q) c[k] = q[k];
     if (!h.order || h.order.length !== T.BEATS) h.order = shuffled(c.rng);
-    if (near(h)) {
-      c.noTell = true; h.no = null; l = q.legalP || R.Combat.legal(duel, 'p');
+    h.no = null; h.grip = 0;
+    if (f) {                                                     // nothing to read, for there is nothing to choose: one number
+      c.noTell = true; s = c.legalR[c.rng.int(c.legalR.length)];
+      if (c.legalR.length > 2) { h.grip = 1; s = c.rng.next() < T.GRIP ? 'G' : c.rng.next() < 0.5 ? 'S' : 'F'; }
+      c.force = { move: s, tell: s };
+    } else if (h.open) { c.noTell = true; h.no = 'G'; s = c.rng.next() < T.OPEN ? 'S' : 'F'; if (c.legalR.indexOf(s) < 0) s = s === 'S' ? 'F' : 'S'; c.force = { move: s, tell: s }; }
+    else if (near(h)) {
+      c.noTell = true; l = q.legalP || R.Combat.legal(duel, 'p');
       if (c.legalR.length > 2) {
-        k = l.length > 2 ? h.stage === 2 && h.struck >= T.SURE ? ['S', 'F'] : MOVES : MOVES.filter(function (m) { return l.indexOf(LOSES_TO[m]) < 0; });      // a shut move of yours: he does not play what only it would beat
+        k = l.length > 2 ? knows(h) && h.struck >= T.SURE ? ['S', 'F'] : MOVES : MOVES.filter(function (m) { return l.indexOf(LOSES_TO[m]) < 0; });      // a shut move of yours: he does not play what only it would beat
         h.no = k[c.rng.int(k.length)]; c.legalR = c.legalR.filter(function (y) { return y !== h.no; });
         x = likely(h); s = c.rng.next() < x.p ? x.move : c.legalR[c.legalR[0] === x.move ? 1 : 0]; c.force = { move: s, tell: s };      // exactly as often as the screen says
       }
@@ -89,29 +133,46 @@
   }
   // Called at the end of R.Combat's resolve (R.Altar.after), before anything else of the route is counted.
   function after(duel, res) {
-    var h = of(duel), w = res.winner, ev = res.events, from = h.gap, m = w === 'p' ? res.pm : null, away = m === 'G' || m === 'F', to, n;
+    var h = of(duel), w = res.winner, ev = res.events, from = h.gap, m = w === 'p' ? res.pm : null, away = m === 'G' || m === 'F', to, was = h.own, cut = m === 'S' && reaches(h);
     duel.tension = res.tensionAfter = 0; duel.r.status.guardBroken = duel.p.status.guardBroken = 0;
     if (w !== 'p') clean(duel, res, 'p');                        // away from him nothing touches you, and a beating has its price
-    if (m !== 'S') clean(duel, res, 'r');                        // only a Strike hurts him
-    duel.p.status.bleed = duel.r.status.bleed = 0; h.no = null;
+    if (!cut) clean(duel, res, 'r');                             // only a Strike hurts him
+    duel.p.status.bleed = duel.r.status.bleed = 0; h.no = null; h.grip = 0; h.idle = res.pm === 'S' ? 0 : Math.min(T.PULLS[0], h.idle + 1);
     if (duel.over) return;
+    if (chase(h)) {
+      to = lands(h, m); h.own = follows(h, m); h.open = m === 'F' ? 1 : 0;
+      if (!h.own) { if (beaten(duel, res, 'own')) return; to = Math.max(to, T.LOOSE); h.own = T.LATER; }
+      h.gap = to; ev.push({ t: 'steps', from: from, away: to, to: to }); if (h.own !== was) ev.push({ t: 'own', from: was, to: h.own });
+      return;
+    }
     if (m === 'S') h.struck++; else if (away) h.struck = Math.max(0, h.struck - T.FADE);
     if (w === 'r' ? from <= T.NEAR : !w && from === 0) {
-      n = Math.min(T.BEATING[h.stage], duel.p.hp); duel.p.hp -= n; duel.tally.lostP += n; res.dmgP += n; ev.push({ t: 'dmg', side: 'p', n: n, by: 'caught' }); ev.push({ t: 'caught', n: n, beat: h.order ? h.order[h.caught % h.order.length] : h.caught % T.BEATS }); h.caught++;
-      if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); return; }
-      h.gap = T.AFTER; ev.push({ t: 'steps', from: from, away: h.gap, to: h.gap }); return;
+      if (beaten(duel, res)) return;
+      h.gap = Math.min(T.AFTER, h.max); ev.push({ t: 'steps', from: from, away: h.gap, to: h.gap });
+    } else {
+      to = w === 'r' && res.pm === 'S' ? 0 : lands(h, m); h.gap = to;      // he has caught your Strike on his blade: he is on you
+      ev.push({ t: 'steps', from: from, away: away ? to + 1 : from, to: to });      // away: where he stands before he takes his step
     }
-    to = w === 'r' && res.pm === 'S' ? 0 : lands(h, m); h.gap = to;      // he has caught your Strike on his blade: he is on you
-    ev.push({ t: 'steps', from: from, away: away ? to + 1 : from, to: to });      // away: where he stands before he takes his step
+    if (h.stage === 3 && h.max > T.LEAST && (m === 'S' || h.turned && w === 'r' && res.pm === 'S')) { h.max--; h.gap = Math.min(h.gap, h.max); ev.push({ t: 'road', max: h.max }); }
   }
-  function turn(duel) { var h = of(duel); if (h.stage === 1) h.step = T.RUN; else { h.max = T.WALL; h.gap = Math.min(h.gap, h.max); } }
+  // He has you, or your own figure has. True if that was the death
+  function beaten(duel, res, by) {
+    var h = of(duel), n = Math.min(T.BEATING[h.stage], duel.p.hp), e = { t: 'caught', n: n, beat: h.order ? h.order[h.caught % h.order.length] : h.caught % T.BEATS };
+    if (by) e.by = by; duel.p.hp -= n; duel.tally.lostP += n; res.dmgP += n; res.events.push({ t: 'dmg', side: 'p', n: n, by: 'caught' }); res.events.push(e); h.caught++;
+    if (duel.p.hp > 0) return false;
+    duel.over = 'r'; res.events.push({ t: 'ko', side: 'p' }); return true;
+  }
+  // The turn at half his health: 1 and 5 he, or your own figure, takes two steps; 2 the road ends; 3 a Strike that he Guards breaks a step, too; 4 one turn without a Strike is enough
+  function turn(duel) { var h = of(duel); h.turned = 1; if (h.stage === 1 || h.stage === 5) h.step = T.RUN; else if (h.stage === 2) { h.max = T.WALL; h.gap = Math.min(h.gap, h.max); } }
+  // The last blow, when the fight is won: it chooses one of three endings. Kept in the run, saved with it. m: 'S' | 'G' | 'F'; without it: what was chosen, or null
+  function ending(run, m) { if (!run || !run.hunt7) return null; if (MOVES.indexOf(m) >= 0) run.end7h = m; return MOVES.indexOf(run.end7h) >= 0 ? run.end7h : null; }
   function whole(n, a, b) { return n >= a && n <= b && n === Math.floor(n); }
   function sane(h) {
     if (h === undefined || h === null) return true;
-    return !!(typeof h === 'object' && whole(h.gap, 0, T.MAX) && whole(h.max, T.WALL, T.MAX) && (h.step === 1 || h.step === T.RUN) && whole(h.struck, 0, 999) && whole(h.caught, 0, 999) && (h.no === null || MOVES.indexOf(h.no) >= 0) &&
+    return !!(typeof h === 'object' && whole(h.stage, 1, 5) && whole(h.gap, 0, h.max) && whole(h.max, T.LEAST, T.MAX) && (h.step === 1 || h.step === T.RUN) && whole(h.struck, 0, 999) && whole(h.caught, 0, 999) && whole(h.turned, 0, 1) && whole(h.idle, 0, T.PULLS[0]) && whole(h.grip, 0, 1) && whole(h.open, 0, 1) && (h.stage === 5 ? whole(h.own, 1, T.OWN) : h.own === null) && (h.no === null || MOVES.indexOf(h.no) >= 0) &&
       (h.order === null || Array.isArray(h.order) && h.order.length > 0 && h.order.every(function (x, i) { return whole(x, 0, h.order.length - 1) && h.order.indexOf(x) === i; })));
   }
 
-  R.Hunt7 = { TUNE: T, of: of, start: start, near: near, hit: hit, touch: touch, most: most, view: view, seal: seal, after: after, turn: turn, sane: sane };
+  R.Hunt7 = { TUNE: T, of: of, start: start, near: near, hit: hit, touch: touch, most: most, view: view, seal: seal, after: after, turn: turn, forced: forced, ending: ending, sane: sane };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

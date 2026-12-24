@@ -137,7 +137,7 @@
       // The pure routes (R.Karma.pure). stage: 1 to 4. rage, fury: hits he and you have landed in a row. word: the move you
       // promised this turn, trust of need, bel: how sure he is of each of your words. liar: { all, it, now, out }, the signs. feign: deaths he can still pretend;
       // risen: his next turn has a new sign; true1: the first stance of this movement is true.
-      hunt: so === 'S' && o.hunt ? R.Hunt7.start(sn, int(o.caught, 0), o.order) : null, soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? feigns(o.seed, sn) : 0, fake: so === 'F' ? fakeOf(o.seed, sn) : null, risen: false, slain: false, true1: !!o.true1,
+      hunt: so === 'S' && o.hunt ? R.Hunt7.start(sn, int(o.caught, 0), o.order, int(o.struck, 0)) : null, soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? feigns(o.seed, sn) : 0, fake: so === 'F' ? fakeOf(o.seed, sn) : null, risen: false, slain: false, true1: !!o.true1,
       part: 0, wont: so === 'S' ? (dice(o.seed) >> 9) & 3 : 0, wt: null, cnt: null,      // part: which rule the last ruthless stage has now; wont: his habit there and in stage 3, wt: what each of WONTS would play; cnt: the three stances that are counted
       guess: so === 'F' && sn === R.Karma.TUNE.BLUFF ? copy(R.Karma.TUNE.GUESS) : null,       // what he expects of the stance you show
       half: 0, tempt: 0, true9: so === 'G' && o.true9 !== false, deeds: so && isObj(o.deeds) ? copy(o.deeds) : {},      // half: has this stage turned; true9: no word was ever broken; deeds: what he has seen you do, for his lines
@@ -160,15 +160,16 @@
   function bare(a) { return !!a && !!a.soul; }
   // He has hit you so often in a row that nobody could read him.
   function row(a) { return a.soul === 'S' && !a.hunt; }      // what hits in a row, breath and ties do; not in the hunt (hunt7.js)
-  function fast(a) { if (a.hunt) return R.Hunt7.near(a.hunt); var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; if (a.soul === 'S' && a.half && (a.stage === 5 || a.stage === 3)) return true; return n > 0 && a.rage >= n; }
+  function fast(a) { if (a.hunt) return R.Hunt7.near(a.hunt) || !!a.hunt.grip || !!a.hunt.open; var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; if (a.soul === 'S' && a.half && (a.stage === 5 || a.stage === 3)) return true; return n > 0 && a.rage >= n; }
   // The ruthless one does not stop: the blow that has just hit you comes again (R.Karma.TUNE.AGAIN: how often). That move, or null.
   // Does the last ruthless stage have this rule now? From its turn on it has two at a time, the next one with the one before.
-  function has5(a, i) { return a.soul === 'S' && a.stage === 5 && (a.part === i || !!a.half && (a.part + 1) % 4 === i); }
+  function has5(a, i) { return row(a) && a.stage === 5 && (a.part === i || !!a.half && (a.part + 1) % 4 === i); }
+  function shared(a) { return row(a) && a.stage === R.Karma.TUNE.SHARED; }      // one life for two
   function hunts(a) { return row(a) && (a.stage === 1 && !!a.half || has5(a, 0)); }
   // All through stage 3 (from its turn on without a stance: then the habit is all there is to go by), and for a while in stage 5, he follows one habit: he copies you, beats what you played last, repeats himself, or
   // beats his own last move. Which one is drawn from the seed and never said; the screen counts how often each of the four was right (deeds.w0 to w3).
   var WONTS = 4;
-  function wonts(a) { return a.soul === 'S' && (a.stage === 3 || has5(a, 2)); }
+  function wonts(a) { return row(a) && (a.stage === 3 || has5(a, 2)); }
   function wontsNow(duel) {
     var p = duel.p.moves[duel.p.moves.length - 1], r = duel.r.moves[duel.r.moves.length - 1];
     return p && r && !(duel.r.status.guardBroken > 0) ? [p, LOSES_TO[p], r, LOSES_TO[r]] : null;
@@ -194,7 +195,7 @@
     var a = duel.altar, p = duel.p.hp, r = duel.r.hp;
     if (!a || !a.soul || a.half || duel.over || a.red) return false;
     if (a.soul === 'G') return a.trust * 2 >= a.need;
-    return a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? Math.min(p, r) * 3 <= p + r : r <= duel.r.maxHp * R.Karma.TUNE[a.soul === 'S' && a.stage === 3 ? 'TURN_3' : 'TURN'];
+    return shared(a) ? Math.min(p, r) * 3 <= p + r : r <= duel.r.maxHp * R.Karma.TUNE[row(a) && a.stage === 3 ? 'TURN_3' : 'TURN'];
   }
   // The rule of the stage changes (R.Karma.TUNE.HUNT and after).
   function halve(duel) {
@@ -213,7 +214,7 @@
   }
   function breaths(a) { return R.Karma.TUNE.BREATH[a.stage]; }
   // Until he has turned no blow takes more than two thirds of his health, so that fight 5 shows in every stage.
-  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || row(a) && a.stage === 2 && !a.reds) && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED); return !!a && !a.six && !a.brink && (a.places ? !a.all : a.least > TUNE.LAST || !!a.five && !a.turned && !a.play); }
+  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || row(a) && a.stage === 2 && !a.reds) && !(shared(a)); return !!a && !a.six && !a.brink && (a.places ? !a.all : a.least > TUNE.LAST || !!a.five && !a.turned && !a.play); }
   // Too early in a middle stage for its held blow, which can end it: it lasts LEAST exchanges, and the held blow is for the last of them.
   function soon(duel) { var a = duel.altar; return !!a && !a.soul && !a.places && !a.brink && a.least > TUNE.LAST; }
   function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
@@ -236,7 +237,7 @@
   function soul(duel) {
     var a = duel && duel.altar;
     if (!a || !a.soul) return null;
-    if (a.soul === 'S') return { k: 'S', hunt: R.Hunt7 ? R.Hunt7.view(duel) : null, rage: a.rage, fury: a.fury, breath: a.breath, breaths: breaths(a), half: a.half, hunts: hunts(a), shared: a.stage === R.Karma.TUNE.SHARED, fast: fast(a), pull: pull(a, duel), parts: ['hunt', 'row', 'wont', 'pull'].filter(function (x, i) { return has5(a, i); }), wont: wonts(a) ? { n: a.deeds.wn | 0, hit: [0, 1, 2, 3].map(function (i) { return a.deeds['w' + i] | 0; }), now: a.wt } : null, again: a.stage === 1 && !a.half ? again(duel) : null };
+    if (a.soul === 'S') return { k: 'S', hunt: R.Hunt7 ? R.Hunt7.view(duel) : null, rage: a.rage, fury: a.fury, breath: a.breath, breaths: breaths(a), half: a.half, hunts: hunts(a), shared: shared(a), fast: fast(a), pull: pull(a, duel), parts: ['hunt', 'row', 'wont', 'pull'].filter(function (x, i) { return has5(a, i); }), wont: wonts(a) ? { n: a.deeds.wn | 0, hit: [0, 1, 2, 3].map(function (i) { return a.deeds['w' + i] | 0; }), now: a.wt } : null, again: a.stage === 1 && !a.half ? again(duel) : null };
     if (a.soul === 'G') return { k: 'G', word: a.word, trust: a.trust, need: a.need, belief: copy(a.bel), said: a.stage > 1 && a.said || null, half: a.half, tempt: a.tempt, bleeds: a.stage === R.Karma.TUNE.BLEEDS };
     if (a.guess) return { k: 'B', half: a.half, word: a.word, guess: copy(a.guess) };
     if (counts(a)) return { k: 'F', half: 0, odds: honest(a), all: [], signs: null, out: [], count: a.cnt ? a.cnt.seen.slice() : [] };
@@ -619,15 +620,15 @@
   // Called by R.Combat.beginTurn once per turn. He takes the move the player last won with.
   function onTurn(duel) {
     var a = duel.altar, ev = [], ps, rs, i;
-    if (a && a.half && a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED) a.half++;
+    if (a && a.half && shared(a)) a.half++;
     if (a && a.held && !duel.over) {                          // what bleeds out of one of you runs into the other
       ['p', 'r'].forEach(function (y) { var o = y === 'p' ? 'r' : 'p', n = Math.min(a.held[y] - duel[y].hp, duel[o].maxHp - duel[o].hp); if (n > 0) { duel[o].hp += n; ev.push({ t: 'heal', side: o, n: n, by: 'life' }); } });
       a.held = null;
     }
-    if (halfNow(duel)) { halve(duel); ev.push({ t: 'half', k: a.soul, stage: a.stage }); i = Math.min(a.stage === 5 ? 0 : R.Karma.TUNE.WIND[a.soul], duel.p.maxHp - duel.p.hp); if (i > 0 && !a.hunt && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED)) { duel.p.hp += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'wind' }); } }
+    if (halfNow(duel)) { halve(duel); ev.push({ t: 'half', k: a.soul, stage: a.stage }); i = Math.min(a.stage === 5 ? 0 : R.Karma.TUNE.WIND[a.soul], duel.p.maxHp - duel.p.hp); if (i > 0 && !a.hunt && !(shared(a))) { duel.p.hp += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'wind' }); } }
     if (a && !duel.over && tempts(duel)) ev.push({ t: 'tempts' });
     if (gathers(duel)) ev.push({ t: 'all', id: gather(duel) });
-    if (a && a.soul === 'S' && a.stage === 5 && !duel.over && ((i = partOf(duel)) !== a.part || opens(duel))) { a.part = i; if (has5(a, 1)) a.reds = 0; ev.push({ t: 'part', n: i }); }
+    if (a && row(a) && a.stage === 5 && !duel.over && ((i = partOf(duel)) !== a.part || opens(duel))) { a.part = i; if (has5(a, 1)) a.reds = 0; ev.push({ t: 'part', n: i }); }
     if (a && a.soul === 'S') a.wt = wonts(a) && !duel.over ? wontsNow(duel) : null;
     if (turnsNow(duel)) { a.turned = true; ev.push({ t: 'five', k: a.five }); }
     if (!a || a.act !== 3 || bare(a) || a.stolen || duel.over) return ev;
@@ -865,7 +866,7 @@
   }
   // What every hit gains now, his and yours.
   // The most one hit can take: 8, but nothing holds back what grows in the stage of one life.
-  function cap(a, n) { return a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED && a.half ? 99 : n; }
+  function cap(a, n) { return shared(a) && a.half ? 99 : n; }
   function pull(a, duel) {
     if (a.stage === 5) return has5(a, 3) ? R.Karma.TUNE.PULL_5 + Math.max(0, duel.turn - 2 - (a.since | 0)) % R.Karma.TUNE.PART : 0;
     return a.half && a.stage === R.Karma.TUNE.SHARED ? Math.min(R.Karma.TUNE.PULL, a.half | 0) : 0;
@@ -1013,7 +1014,7 @@
       if (extra) { dp += extra.p; dr += extra.r; }
       dp = Math.max(-a.poise.p, dp);
       if (a.hunt) dp = 0;                                                    // nobody's balance is counted in a hunt
-      dr = a.hunt || a.soul === 'G' || a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? 0 : Math.max(-a.poise.r, dr);       // a merciful run brings nobody to his knees, and one life for two ends when one of you has all of it
+      dr = a.hunt || a.soul === 'G' || shared(a) ? 0 : Math.max(-a.poise.r, dr);       // a merciful run brings nobody to his knees, and one life for two ends when one of you has all of it
       if ((!a.places && !a.brink && (a.owed > 0 || gate(duel)) || !w && !a.six) && !duel.over && a.poise.r + dr >= a.max.r) {   // not yet: one below the limit. A clash never ends a stage
         dr = a.max.r - 1 - a.poise.r;
         if (!res.held) ev.push({ t: 'hold_poise', side: 'r', clash: !w && !(a.owed > 0) });
@@ -1039,10 +1040,10 @@
       if (!duel.over && a.poise.p >= a.max.p) stagger(duel, res);
     }
 
-    if (a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED && !duel.over) {          // one life for two: whatever this turn took from one goes to the other
+    if (shared(a) && !duel.over) {          // one life for two: whatever this turn took from one goes to the other
       ['p', 'r'].forEach(function (y) { var n = Math.min(y === 'p' ? res.dmgR : res.dmgP, duel[y].maxHp - duel[y].hp); if (n > 0) { duel[y].hp += n; if (y === 'p') res.healP += n; else res.healR += n; ev.push({ t: 'heal', side: y, n: n, by: 'life' }); } });
     }
-    if (a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED) a.held = { p: duel.p.hp, r: duel.r.hp };
+    if (shared(a)) a.held = { p: duel.p.hp, r: duel.r.hp };
     if (a.six) sixAfter(duel, res);
     if (res.habit) {                                              // the habit showed; after HABIT defeats through it he drops it
       if (!a.habit.seen) { a.habit.seen = 1; ev.push({ t: 'habit', id: res.habit }); }

@@ -2,7 +2,7 @@
 // You run, up a long road, past the six you killed; none of them lifts a hand, as none of them did then. He does not run. He draws the six blades one after
 // another, and each cut goes through the picture itself: what is below it falls out of the world, and behind the world there is nothing. He leaves every blade
 // standing where it cut. The sixth takes the sun. Then the six lie down and are one line.
-//   R.HuntEnd7.create(st) -> { fall(c), clear(), on() }      c: { m, hit(), say() }, as for a beating (scene7_beat.js). Movement only; no dice of the game.
+//   R.HuntEnd7.create(st) -> { fall(c), clear(), on() }      c: { m, hit(), say() }, as for a beating (scene7_beat.js); for m 'G' and 'F' see scene7_fall2.js. Movement only; no dice of the game.
 // The last picture stays on the stage until clear(), or until the stage is given another act: the death screen lies over it.
 (function (R) {
   'use strict';
@@ -31,7 +31,7 @@
   }
 
   function create(st) {
-    var K = st.kit, P = st.p, V = st.r, cam = K.cam, sfx = K.sfx, H = 330, clock = 0, sh = 0, on = false, api = {}, S = null, setAct = st.setAct;
+    var K = st.kit, P = st.p, V = st.r, cam = K.cam, sfx = K.sfx, H = 330, clock = 0, sh = 0, on = false, api = {}, S = null, other = null, setAct = st.setAct;
 
     function* run(sec, fn) { var t = 0; while (t < sec) { if (fn) fn(t / sec, 1 / 60); clock += 1 / 60; sh *= 0.88; if (sh < 0.4) sh = 0; yield 1 / 60; t += 1 / 60; } if (fn) fn(1, 0); }
     function fig(g, a, x, y, z, col, turn, flip) {
@@ -114,12 +114,18 @@
       yield* run(after, function (u, dt) { age(dt); runs(dt, 0.035); });
     }
 
-    function* play(c) {
-      var i, u0, w = 0, x, x1, d = V.x < P.x ? 1 : -1, part = 0, turn = 0, far = 0;
-      // the blow you lost to, on the stage as it stands
+    // the move you lost to, on the stage as it stands
+    function* caught(c, clip, D, hurt) {
+      var x, d = V.x < P.x ? 1 : -1;
       K.reset(); st.wild = function (g, h) { H = h; return false; }; st.top = 'r'; K.col(19); K.face(P); K.face(V); cam.fast = 9; x = clamp(P.x, 40, 140);
-      K.play(P, 'guard', 0.12, 0, 1); K.play(V, 'dash', 0.1); K.go(P, x, 0.12, K.eIO); K.go(V, x - d * 40, 0.15, K.eIn); V.trail = 0.2; sfx('dash', 0.8, 1); yield 0.15;
-      cam.hold = x - d * 16; cam.zf = 1.5; K.cut(V, 'strike', 0.08); yield 0.08; c.hit(); K.play(P, 'hit', 0.3, 0, 1); P.white = 30; K.blood(P.x, -26, 14, d > 0 ? -0.4 : PI + 0.4); K.spark(P.x, -26, 10, d > 0 ? 0 : PI, 1.6, 220, 23, 19); K.shake(6); K.hold(0.24); yield 0.24; if (c.say) c.say(); yield 0.4;
+      K.play(P, 'guard', 0.12, 0, 1); K.play(V, 'dash', 0.1); K.go(P, x, 0.12, K.eIO); K.go(V, x - d * D, 0.15, K.eIn); V.trail = 0.2; sfx('dash', 0.8, 1); yield 0.15;
+      cam.hold = x - d * 16; cam.zf = 1.5; K.cut(V, clip, 0.08); yield 0.08; c.hit(); K.play(P, hurt, 0.3, 0, 1); P.white = 30; K.blood(P.x, -26, 14, d > 0 ? -0.4 : PI + 0.4); K.spark(P.x, -26, 10, d > 0 ? 0 : PI, 1.6, 220, 23, 19); K.shake(6); K.hold(0.24); yield 0.24; if (c.say) c.say(); yield 0.4;
+      V.trail = P.trail = 0; P.white = 0; K.halt(P); K.halt(V); P.y = V.y = 0;
+    }
+
+    function* play(c) {
+      var i, u0, w = 0, x, x1, part = 0, turn = 0, far = 0;
+      yield* caught(c, 'strike', 40, 'hit');
 
       // 1. You run. It is quiet, and he lets you
       n = 0; ux = 0; falls = []; blades = []; line = null; red = lift = look = flash = 0; gone = foot = 0; clock = 0; R.Art.shed8 = 0; V.trail = P.trail = 0; P.white = 0; K.halt(P); K.halt(V); P.y = V.y = 0;
@@ -171,12 +177,13 @@
     api.fall = function* (c) { if (!S) { S = K.actor(R.Art.body7('r1', 'rival'), 0, true); S.hidden = false; }      // the six dead share one body
                       // broken off, the picture is given back; played out, the last one stays
       var ok = false; on = true;
-      try { yield* play(c); ok = true; } finally {
+      if (!other && R.HuntEnd7.more) other = R.HuntEnd7.more(st, { run: run, fig: fig, cut: cut, paint: paint, caught: caught, quake: function (n) { sh = n; } }); R.Art.shed8 = sh = clock = 0;
+      try { yield* (other && other[c.m] || play)(c); ok = true; } finally {
         if (!ok) api.clear(); sh = 0; him = you = line = null; K.ts(1); K.halt(P); K.halt(V); P.hidden = V.hidden = false; P.y = V.y = 0; P.white = 0; K.pose(P, 'slam', 4); cam.hold = null; cam.zf = 0; cam.fast = 6;
       }
     };
     st.setAct = function () { api.clear(); return setAct.apply(st, arguments); };
     return api;
   }
-  R.HuntEnd7 = { create: create };
+  R.HuntEnd7 = { create: create, pen: { clamp: clamp, mix: mix, half: half, noise: noise, box: box, disc: disc, bar: bar } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -277,7 +277,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
 
     // ---------------------------------------------------------------- the ends
     var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LOWER', 'SWORD'], F: ['FAKE', 'MERCY'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
-    api.labels = function () { return LABEL[kind()] || null; };
+    api.labels = function () { if (S.duel.altar.hunt) return T.hunt.choice; return LABEL[kind()] || null; };
     api.end = function* (m) {
       var soul = kind();
       if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V, false, R.Karma.mood(run.scars)); yield* tell('slain', 1.2); return; }

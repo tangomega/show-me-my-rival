@@ -699,7 +699,7 @@
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
         } else { drawTwin(wg, fy); drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
-        if (st.leaves) st.leaves.over(wg, ox, fy);
+        if (st.leaves) st.leaves.over(wg, ox, fy); if (st.front) st.front(wg, ox, fy);
         wg = F; if (st.aux) st.aux.draw(wg, 2, fy, ox, still, sil.mode); drawFx(wg, fy);
         wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
         if (arena) { if (arena.front) arena.front(wg, st.clock, acam, roomOpts(h, fy)); }
@@ -2263,6 +2263,7 @@
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
     if (R.Beat7) st.beat = R.Beat7.create(st);
     if (R.HuntEnd7) st.huntEnd = R.HuntEnd7.create(st);
+    if (R.HuntLast7) st.huntLast = R.HuntLast7.create(st);
     if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
     if (R.Echo7Moves) st.echo = R.Echo7Moves.create(st);
     if (R.Heave7Moves) st.heave = R.Heave7Moves.create(st);

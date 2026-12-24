@@ -40,11 +40,15 @@
     lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
     // the hunt (scene7_hunt.js)
     hunt: {
-      names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT EXPECTS A STRIKE'],
+      names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT EXPECTS A STRIKE', 'YOU BREAK THE ROAD', 'YOUR HAND WANTS IT', 'YOU ARE THE HUNTER'],
       near: 'IT IS AT YOUR BACK', atBack: 'AT YOUR BACK', steps: function (n) { return n + ' STEPS'; }, lost: 'IT HAS LOST YOU', gained: 'YOU GET AWAY', bled: 'IT BLED. IT IS STILL HERE', kept: 'YOUR STRIKE KEPT YOU HERE', tied: 'A TIE, AND NO ROOM LEFT', noRoom: 'NO ROOM: TIE = BEATING', cannot: "CAN'T WIN", tieFar: 'A TIE. IT KEEPS COMING',
       shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', struck: function (n) { return 'STRIKES IT REMEMBERS: ' + n; }, likely: function (m, n) { return n + ' TIMES IN 10 IT WILL ' + m; },
       to: 'TO ', away: 'AWAY',
-      again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', { S: 'Your Strike kept you there. Only a Guard or a Feint gets you away.', G: 'It read you at your back. Far away a lost Guard costs only a step.', F: 'It read you at your back. Far away a lost Feint costs only a step.' }], onYou: 'IT CAUGHT YOUR BLADE'
+      choice: { S: ['TAKE ITS', 'BLADES'], G: ['LOWER', 'SWORD'], F: ['WALK', 'AWAY'] },
+      ends: { S: ['YOUR TURN', 'You have its blades now. Somebody small is running from you.'], G: ['NOBODY THERE', 'What was behind you is a shadow. The hunt is over.'], F: ['ONE TOO MANY', 'You let it live and walked away. Something still walks with you.'] },
+      hand: function (n) { return n ? n + (n > 1 ? ' FREE TURNS' : ' FREE TURN') + ', THEN A STRIKE' : 'YOUR HAND CAN ONLY STRIKE'; }, waits: 'IT WAITS',      // stage 4
+      ahead: function (n) { return 'IT: ' + n; }, behind: function (n) { return 'SELF: ' + n; }, open: 'ITS GUARD IS OPEN', last: 'NO WIN NOW = BEATING', closer: 'NEAR', self: 'SELF ',      // stage 5: him in front of you, yourself behind you
+      again: 'TAP TO RUN AGAIN', endOwn: ['CAUGHT', 'It was yourself. A won Guard or Feint pushes it back, a Strike does not.'], endLost: ['CAUGHT', { S: 'Your Strike kept you there. Only a Guard or a Feint gets you away.', G: 'It read you at your back. Far away a lost Guard costs only a step.', F: 'It read you at your back. Far away a lost Feint costs only a step.' }], onYou: 'IT CAUGHT YOUR BLADE'
     },
     // the pure routes: the plate of each stage
     names: {
@@ -80,8 +84,14 @@
   Object.assign(T.rules, {
     hunt_1: { name: 'FIGHT OR FLIGHT', line: 'Only a Strike hurts it. If it Guards one, it is on you. Guard or Feint gets you away.' },
     hunt_2: { name: 'IT EXPECTS A STRIKE', line: 'It remembers the 6 Strikes you killed with, so it Guards. Get away: it forgets 2.' },
-    half_H1: { name: 'NOW IT RUNS', line: 'It takes two steps on every turn that does not get you away.' },
+    half_H1: { name: 'IT WALKS FASTER', line: 'It takes two steps on every turn that does not get you away.' },
     half_H2: { name: 'NOWHERE TO GO', line: 'The road is broken. You can never be more than 3 steps away.' },
+    hunt_3: { name: 'YOU BREAK THE ROAD', line: 'Every Strike you land also breaks a step of road for good. Two always remain.' },
+    hunt_4: { name: 'YOUR HAND WANTS IT', line: 'After two turns without a Strike, the next can only be a Strike. It counts with you.' },
+    hunt_5: { name: 'YOU ARE THE HUNTER', line: 'It runs. Strikes bring you to it and hurt up close. Win nothing: you yourself close in.' },
+    half_H3: { name: 'THE ROAD GIVES WAY', line: 'A Strike of yours that it Guards breaks a step of road, too.' },
+    half_H4: { name: 'THE KNOT TIGHTENS', line: 'Now one turn without a Strike is enough: the next can only be a Strike.' },
+    half_H5: { name: 'YOU RUN, TOO', line: 'The one behind you takes two steps on every turn that wins you nothing.' },
     soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
     soul_S2: { name: 'NOBODY RESTS', line: 'A lost turn costs a breath, a won one gives it back. Two ties in a row: both lose 2.' },
     soul_S6: { name: 'THE ROW', line: 'A second hit in a row may hang in the air and grow. Then it falls on whoever is under it.' },
