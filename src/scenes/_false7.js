@@ -65,6 +65,7 @@
       }
     }
     inside(function () { sc.enter(args || null); });
+    var high = E.H;
     return {
       update: function (dt) {
         if (open) inside(function () {
@@ -76,6 +77,7 @@
         var was = {}, k;
         function swap(k) { var o = R[AT[k][0]], f = AT[k][1], orig = was[k] = o[f]; o[f] = function () { return hooks[k](orig, arguments); }; }
         if (!open) return;
+        if (E.H !== high) { high = E.H; if (sc.resize) inside(function () { sc.resize(); }); }      // the phone was turned meanwhile
         for (k in hooks || {}) swap(k);
         try { inside(function () { sc.draw(g); }); } finally { for (k in was) R[AT[k][0]][AT[k][1]] = was[k]; }
       },
