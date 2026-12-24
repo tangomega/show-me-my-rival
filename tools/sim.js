@@ -1289,7 +1289,7 @@ function runChain(job) {
         if (!has(run.pBoons, fr) && !has(run.rBoons, fr)) { run.rBoons[run.rBoons.length - 1] = fr; off.rivalPick = fr; off.choices = off.choices.filter(function (c) { return c !== fr; }); }
       }
       if (off.rivalPick) rpicks.push([bf, off.rivalPick]);
-      if (off.pages) { st.pages.fires++; PG.burn(run, meta, leastOf(off.pages)); }
+      if (off.pages) { st.pages.fires++; PG.burn(run, meta, script ? 0 : leastOf(off.pages)); }
       let id;
       if (job.force && job.force[bf - 1] && !has(run.rBoons, job.force[bf - 1]) && !has(run.pBoons, job.force[bf - 1])) {
         id = job.force[bf - 1];

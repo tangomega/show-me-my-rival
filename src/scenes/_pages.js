@@ -80,9 +80,9 @@
       if (!p || (!o.how && !S.input && !S.resolving)) return;
       k = o.how === null ? Math.max(0, 1 - o.t / 0.15) : 0; y += Math.round(k * 10);
       if ((o.how === 'lie' || o.how === 'wrong') && o.t > 0.35) {              // torn in two, and falling
-        half = Math.round((o.t - 0.35) * 26); if (o.t > 1.2) return;
-        g.save(); g.beginPath(); g.rect(0, y, 88 - half, 40); g.clip(); body(g, 4 - half, y + half); g.restore();
-        g.save(); g.beginPath(); g.rect(92 + half, y, 90, 40); g.clip(); body(g, 4 + half, y + (half >> 1)); g.restore();
+        half = Math.min(9, Math.round((o.t - 0.35) * 30)); i = Math.round((o.t - 0.35) * (o.t - 0.35) * 30); if (o.t > 1.2) return;
+        g.save(); g.beginPath(); g.rect(0, y, 88 - half, 40); g.clip(); body(g, 4 - half, y + i); g.restore();
+        g.save(); g.beginPath(); g.rect(92 + half, y, 90, 40); g.clip(); body(g, 4 + half, y + (i >> 1)); g.restore();
         R.Font.draw(g, o.out, 90, y - 8, o.how === 'lie' ? 21 : 10, { align: 'center', shadow: 1 });
         return;
       }

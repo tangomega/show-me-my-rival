@@ -134,8 +134,10 @@
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
       // pair: its two middle movements (ids, ascending). pair2: those of the one before.
       altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null, 4: null, 5: null }, end: null, seen: 0, pair: null, pair2: null, open: null, lesson: null },
-      forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
+      forge: R.Forge.defaults(),               // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
+      // Its pages (R.Pages): the one it takes into the next run, lies it believed, pages burnt, your moves in all runs.
+      book: { carry: null, lies: 0, burnt: 0, all: { S: 0, G: 0, F: 0 } }
     };
   }
   function bossIndex(id) { for (var i = 0; i < BOSSES.length; i++) if (BOSSES[i].id === id) return i; return -1; }
