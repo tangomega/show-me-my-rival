@@ -717,6 +717,15 @@
       "Six duels and you never mentioned it.",
       "Nobody told me about that one."
     ],
+    // ...and then it is on the wheel: that blow never surprises him again.
+    seventh_learn: [
+      "That was the last free one.",
+      "I'm engraving it while you gloat.",
+      "Once is a surprise. I collect those.",
+      "It goes on the wheel with the rest.",
+      "There. It has a blade of its own now.",
+      "I have room for one more. Go on."
+    ],
     // The Toll. _3/_2/_1: the count. _hit: the player loses the exchange on 0. _miss: the player wins it.
     // hold: a clash, so the count does not move.
     seventh_toll_3: [
@@ -918,6 +927,40 @@
       "You could have asked.",
       "I was going to give it back. Eventually.",
       "Fine. I was holding it wrong anyway."
+    ],
+    // The move torn back from him burns (burn), and its next win goes through everything he learned (burned).
+    seventh_burn: [
+      "Careful. It's hot from my hand.",
+      "It's angry. I held it too tightly.",
+      "You there, with the thumb. Mind the heat.",
+      "I left a fire in it. Clumsy of me."
+    ],
+    seventh_burned: [
+      "That one ignored everything I know.",
+      "I only borrowed it. It took that badly.",
+      "I should have let go sooner.",
+      "We were not close."
+    ],
+    // Movement 4: one rule of the middle movements comes back (altar.rule).
+    seventh_returns_2: [
+      "Three more. For the rain.",
+      "I saved you three blows.",
+      "Three at once. Like on the roof."
+    ],
+    seventh_returns_5: [
+      "Listen. It hasn't stopped ringing.",
+      "I brought the bell. I can't say why.",
+      "Three. Two. You know the rest."
+    ],
+    seventh_returns_6: [
+      "One last bet. I've nothing left to lose.",
+      "The same bet. Quieter.",
+      "I'd put everything on you."
+    ],
+    seventh_returns_7: [
+      "You're a beat late. Me too.",
+      "The water has your last blow.",
+      "There are two of you. I'm glad of both."
     ],
     // Act IV: his read of the player is on the screen.
     seventh_mind: [

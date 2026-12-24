@@ -65,22 +65,31 @@
   //   who, mask, arena, witch, music   how it looks and sounds (scene)
   //   change      how the movement before it ends: 'fall' | 'cut' | 'unmask' | 'toll' | 'wager' | 'mirror'
   //   cards       [R.Text.rules ids] shown first; 'law' stands for the card of this run's law (cfg() resolves it)
+  //   later       [R.Text.rules ids] shown the first time their moment comes (WHEN), in this movement or a later one
   var MOVEMENTS = [null,
-    { act: 1, name: 'The Altar', hp: 6, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'] },
-    { act: 2, name: 'The Storm', hp: 9, exploit: 0.80, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
-    { act: 3, name: 'The Thief', hp: 8, exploit: 0.80, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'] },
-    { act: 4, name: 'Show Me My Rival', hp: 12, exploit: 0.50, honesty: 0.38, floor: 1, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'embers'] },
-    { act: 5, name: 'The Toll', hp: 7, exploit: 0.80, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'] },
-    { act: 6, name: 'The Wager', hp: 8, exploit: 0.80, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager'] },
-    { act: 7, name: 'The Late Mirror', hp: 8, exploit: 0.80, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'] }
+    { act: 1, name: 'The Altar', hp: 5, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['stagger', 'edge', 'learn', 'wheel_3', 'scars'] },
+    { act: 2, name: 'The Storm', hp: 8, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
+    { act: 3, name: 'The Thief', hp: 8, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
+    { act: 4, name: 'Show Me My Rival', hp: 13, exploit: 0.75, honesty: 0.38, floor: 1, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'embers', 'returns'] },
+    { act: 5, name: 'The Toll', hp: 6, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'], later: ['toll_2'] },
+    { act: 6, name: 'The Wager', hp: 7, exploit: 0.90, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager', 'wager_2'] },
+    { act: 7, name: 'The Late Mirror', hp: 9, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] }
   ];
   var MIDDLE = [2, 3, 5, 6, 7], FORM = [1, 2, 3, 4];
+  // What the finale changes by the rule it brings back (altar.rule): strings pay a player who reasons, the others do not
+  // pay as well, so he brings less to them.
+  var RETURNS = { 2: {}, 5: { hp: 10 }, 6: { hp: 11 }, 7: { hp: 12 } };
+  // The moment of a card that waits: a `when` of R.Altar.happened.
+  var WHEN = {
+    wheel_2: 'turn', wheel_3: 'bleed_blade', edge: 'edge', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn',
+    toll_2: 'held', late_2: 'late', bulwark: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
+  };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
   var LEADS = {
     S: { string: true },                                        // a string, at once
-    G: { fortify: 1, maxR: 2, cards: ['bulwark'] },
-    F: { honesty: 0.30, mask: 'jester', innate: ['painted_smile'], cards: ['jester'] },
-    even: { copyBoons: true, cards: ['borrower'] }
+    G: { fortify: 1, maxR: 2, later: ['bulwark'] },
+    F: { honesty: 0.30, mask: 'jester', innate: ['painted_smile'], later: ['jester'] },
+    even: { copyBoons: true, later: ['borrower'] }
   };
   // Choosing the middle movements (scores7): [usual value, usual spread] of each measure, and the seeded jitter. Measured
   // with tools/sim.js on the records R.Forge.of makes, over the runs that reach duel 7. rush: (blood + haste) / 2. again: how
@@ -170,6 +179,7 @@
     run.swap = run.memory7 === 'F';
     run.shut7 = finsOf(run.shut7);
     run.fin7 = finsOf(run.fin7);
+    if (run.told7 !== undefined && !isObj(run.told7)) run.told7 = {};
     if (run.pair7 === undefined) { run.pair7 = meta.altar.pair; run.first7 = meta.altar.seen === 0; }
     if (out.restart) { run.phase = 1; run.duel = null; run.pending = null; }
     else if (atAltar && d) {
@@ -328,6 +338,7 @@
     k = Math.max(1, Math.min(FORM.length, Math.floor(num(k, 1))));
     id = (formOr(run.form7) || FORM)[k - 1];
     var def = MOVEMENTS[id], base = k === 1 ? D[7] : D.phase2;
+    if (id === 4) def = merged(def, RETURNS[ruleFor(run)]);
     if (k === 1 && LEADS[run.lead7]) {           // act I is coloured by how the player got here
       def = merged(def, LEADS[run.lead7]);
       if (run.swap) { def.mask = null; def.string = false; }
@@ -337,7 +348,7 @@
   function merged(a, b) {
     var c = {}, k;
     for (k in a) c[k] = a[k];
-    for (k in b) c[k] = k === 'cards' ? a.cards.concat(b.cards) : b[k];
+    for (k in b) c[k] = k === 'later' ? (a.later || []).concat(b.later) : b[k];
     return c;
   }
   // Everything a fight needs to know about itself: the numbers and, in duel 7, the phase's rules and look.
@@ -350,12 +361,15 @@
     var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
     if (!fin) ho = Math.min(0.95, ho + R.Forge.mannerHonesty(run));
     var swap = fin && k === 1 && !!run.swap, law = lawOr(run.law, R.Altar.LAWS[0].id), cards = (def && def.cards) || null;
+    var later = null;
     if (cards) {
       cards = cards.map(function (id) { return id === 'law' ? 'law_' + law : id; });
-      if (k === 1 && R.Altar.edgeMax(run.wheel7) > 0) cards.push('edge');       // what a one-sided wheel adds
-      if (k === 1 && R.Altar.scarOf(run.wheel7) > 0) cards.push('scars');
-      if (k === 1 && opensWithString(run)) cards.push('law_' + law);            // act I opens with a string
-      if (swap) cards.push('likeness');
+      if (fin) {
+        var third = thirdOf(run, law);
+        if (k === 1) cards.push(third);
+        later = laterOf(run, k).filter(function (id) { return id !== third; });
+        later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
+      }
     }
     return {
       n: base.n, room: room, name: (def && def.name) || (room && R.Trials.byId[room].name) || base.name, rivalHp: room ? R.Trials.hpOf(room, hp) : hp, exploit: ex, honesty: ho, tau: tau(ex),
@@ -366,8 +380,45 @@
       heal: def && typeof def.heal === 'number' ? def.heal : null,
       act: fin ? num(def.act, k) : 0, swap: swap, law: fin ? law : null,
       who: (def && def.who) || 'rival', mask: (!swap && def && def.mask) || null, arena: (def && def.arena) || null, witch: !!(def && def.witch),
-      music: (def && def.music) || (fin ? 'boss' : 'drone'), change: (def && def.change) || null, cards: cards
+      music: (def && def.music) || (fin ? 'boss' : 'drone'), change: (def && def.change) || null, cards: cards, later: later
     };
+  }
+  // A fight opens with three cards at most: balance, the wheel, and the one the very first pick needs most.
+  function thirdOf(run, law) {
+    var w = R.Altar.wheelOf(run.wheel7);
+    return opensWithString(run) ? 'law_' + law : run.swap ? 'likeness' : run.lead7 === 'F' ? 'jester' : w && w.spokes[0] === 'B' ? 'wheel_3' : 'wheel_2';
+  }
+  // The cards that wait, up to position k: this movement's and any left from the ones before it, those that can happen.
+  function laterOf(run, k) {
+    var out = ['wheel_2'], i, row, w = R.Altar.wheelOf(run.wheel7), ids;
+    for (i = 1; i <= k; i++) {
+      row = finalRow(run, i);
+      ids = row.def.later || [];
+      ids.forEach(function (id) {
+        if (out.indexOf(id) >= 0 || (i < k && LOCAL[id] && !(k === 4 && ruleFor(run) === row.def.act))) return;
+        if (id === 'edge' && !R.Altar.edgeMax(w) || id === 'scars' && !R.Altar.scarOf(w) || id === 'wheel_3' && !(w && w.spokes.indexOf('B') >= 0)) return;
+        if (id === 'learn' && !(w && MOVES3.some(function (m) { return w.spokes.indexOf(m) < 0; }))) return;
+        out.push(id);
+      });
+    }
+    return out;
+  }
+  // Cards that only mean something while their movement (or its rule, in the finale) is on.
+  var LOCAL = { bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
+  // The waiting cards whose moment is now, each of them once per fight: [R.Text.rules ids]. res: the result just resolved, or
+  // null at the start of a turn (after R.Combat.beginTurn). What was told is kept on the run (run.told7), so a reload does
+  // not tell it twice.
+  function tell(run, duel, res) {
+    var out = [], l = duel && duel.altar ? cfg(run, duel).later : null, i;
+    if (!isObj(run.told7)) run.told7 = {};
+    for (i = 0; l && i < l.length; i++) if (R.Altar.happened(l[i].when, duel, res || null)) { out.push(l[i].card); run.told7[l[i].card] = 1; }
+    return out;
+  }
+  // The middle movement whose rule the finale examines: the Storm if the fight had it, else the last one that is not the
+  // Thief (his rule needs his hand).
+  function ruleFor(run) {
+    var f = formOr(run.form7) || FORM;
+    return f.indexOf(2) >= 0 ? 2 : f[2] !== 3 ? f[2] : f[1];
   }
   function opensWithString(run) { return !run.swap && (run.memory7 === 'S' || run.lead7 === 'S'); }
 
@@ -528,6 +579,7 @@
     var altar = null;
     if (run.duelN === 7) {
       run.fin7 = finsOf(null);
+      run.told7 = {};                            // the waiting cards already shown in this fight
       altar = R.Altar.make({ act: 1, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR });
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
@@ -606,7 +658,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7,
+      act: D.act, law: D.law, rule: ruleFor(run), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7,
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
@@ -1096,6 +1148,10 @@
     bossIndex: bossIndex,
     bossOf: bossOf,
     phaseCount: phaseCount,
+    tell: tell,
+    ruleFor: ruleFor,
+    WHEN: WHEN,
+    RETURNS: RETURNS,
     reqOf: reqOf,
     repairRun: repairRun,
     startPhase: startPhase,
