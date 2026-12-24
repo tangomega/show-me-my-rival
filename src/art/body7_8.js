@@ -19,8 +19,8 @@
     for (i = 0; i < 6; i++) { w = 15 - i * 1.5; VEL[i] += ((to - LAG[i]) * w * w - VEL[i] * 2 * 0.3 * w) * dt; LAG[i] = M.max(-22, M.min(22, LAG[i] + VEL[i] * dt)); }
   }
   function even(a) { var q = M.floor(a / 90), r = a - q * 90, i, b = 0; for (i = 1; i < 7; i++) if (M.abs(EVEN[i] - r) < M.abs(EVEN[b] - r)) b = i; return q * 90 + EVEN[b]; }
-  var HIM = { x: 0, y: 0, d: 1 };
-  function onSun(X, Y) { var q = R.Art.sun8, x, y; if (!q) return false; x = HIM.x + HIM.d * (X + 0.5 - C.X0) / C.D - q.x; y = HIM.y + (Y + 0.5 - C.Y0) / C.D - q.y; return x * x + y * y < q.r * q.r; }
+  var HIM = { x: 0, y: 0, d: 1 }, SPAN = [0, 0];
+  function onSun(X, Y) { var q = R.Art.sun8, x, y; if (!q) return false; x = HIM.x + HIM.d * (X + 0.5 - C.X0) / C.D - q.x; y = HIM.y + (Y + 0.5 - C.Y0) / C.D - q.y; if (q.span) { q.span(y + q.y, SPAN); return (x + q.x >= SPAN[0] && x + q.x < SPAN[1]) !== !!q.inv; } return x * x + y * y < q.r * q.r; }
   // a straight bar, t pixels thick, in even steps: one pixel along its longer way at a time
   function bar(x0, y0, x1, y1, t, c) {
     var D = C.D, a = C.X0 + x0 * D, b = C.Y0 - y0 * D, dx = (x1 - x0) * D, dy = -(y1 - y0) * D, st = M.abs(dy) > M.abs(dx), n = M.max(1, M.round(st ? M.abs(dy) : M.abs(dx))), i, k, X, Y, o, d, e; dx /= n; dy /= n; o = (t - 1) / 2;
