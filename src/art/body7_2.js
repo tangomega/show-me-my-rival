@@ -16,7 +16,7 @@
   function sailW(v) { return v < 0.5 ? 4 + 9 * M.sin(v / 0.5 * M.PI / 2) : 13 - 7 * (v - 0.5); }
   function bandCol(U, V) { return V > 0.88 && U > 0.5 ? 0 : U < 0.5 ? BO[3] : ST[3]; }
   var SC = 5, SN_ = 15, SAIL = C.grid(SC, SN_, { sub: 2, col: sailCol }), MX = new Float32Array(SN_), MY = new Float32Array(SN_);
-  // The simulated line (K.cur) says where the cloth is carried; a slow wave runs down it. K.u[1]: the lie of a feint: it closes in front of him, and for a moment there is only cloth
+  // The simulated line (K.cur) says where the cloth is carried; a slow wave runs down it. K.u[1]: the lie of a feint: it closes in front of him, and for a moment there is only cloth; -1: it hangs ahead of him
   function sail(K) {
     var q = K.cur, N = SN_, i, j, o, v, a, b, dx, dy, l, w, th, u, D = C.D, s = K.u[1], x, y, low = FALL ? 0.5 : 1;
     for (i = 0; i < N; i++) {
@@ -26,6 +26,7 @@
     // what is wound off him rises: the line is turned upwards about the hip, less the faster he goes, and not at all where it has blown round to his front
     x = MX[N - 1] - MX[0]; a = (x > 0 ? 0 : M.min(1, -x / 24)) * 58 * RAD * M.max(0, 1 - M.abs(K.vx) / 220) * low; b = M.sin(a); a = M.cos(a);
     for (i = 1; i < N; i++) { x = MX[i] - MX[0]; y = MY[i] - MY[0]; MX[i] = MX[0] + x * a + y * b; MY[i] = MY[0] - x * b + y * a; }
+    if (s < -0.01) for (i = 1; i < N; i++) { v = i / (N - 1); x = MX[i] - MX[0]; MX[i] = MX[0] + x - s * (M.abs(x) * 0.5 + 7 * M.sin(v * 2.4) + 5 * v - x); }      // locked in the air you are behind him: there it falls the other way, clear of your arms
     for (i = 0; i < N; i++) {
       v = i / (N - 1); a = i > 1 ? i - 2 : 0; b = i < N - 2 ? i + 2 : N - 1; dx = MX[b] - MX[a]; dy = MY[b] - MY[a]; l = M.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; w = sailW(v); th = dx > 0 ? -1 : 1;
       for (j = 0; j < SC; j++) {
@@ -130,7 +131,7 @@ for (i = 0; i < 3; i++) { a = 3.4 + i * 4.6; b = 3.9 - i * 0.4; C.next(); C.cap(
     tweak: {
       tell_S: [NOGL, { gl: 0, h: [-1.6, 16.4], n: [-1, 28] }, { gl: 0, h: [-2.4, 17], n: [-4.4, 28.4], b: 1.8, a: [-9, 40], s: 170, o: [13, 32] }, { gl: 0, h: [-2.2, 17.4], n: [-3.8, 28.9], b: 1.7, a: [-8.2, 40.6], s: 163, o: [13.4, 31.4] }, { gl: 0, h: [-2.3, 17.2], n: [-4, 28.6], b: 1.8, a: [-8.4, 40.4], s: 165, o: [13.4, 31] }],
       tell_G: [NOGL, { gl: 0, h: [0, 10.6], n: [1.4, 21] }, { gl: 0, h: [-0.4, 8.8], n: [1.2, 19] }, { gl: 0, h: [-0.4, 9.2], n: [1.1, 19.6] }, { gl: 0, h: [-0.4, 9], n: [1.1, 19.3] }], tell_F: [NOGL, { gl: 0, h: [-2, 12.4], n: [-4.6, 22] }, { gl: 0, h: [-3.4, 10.2], n: [-7.6, 19], r: -9 }, { gl: 0, h: [-3, 10.6], n: [-6.8, 19.6], r: -8 }, { gl: 0, h: [-3.1, 10.4], n: [-7, 19.3], r: -8 }],
-      bentback: [{ u: [-10, 0, -80, 1] }].concat(TAIL(4, [-52, 0, -48, 1])).map(function (p, i) { if (i) { p.a = [-17 - 0.1 * i, 16]; p.w = p.a; p.s = 268 + i % 3; } return p; }), airlock: [{ u: [60, 0, 80, 1] }].concat(TAIL(4, [105, 0, 88, 1])), undone: TAIL(4, [70, 0, 8, 1]),
+      bentback: [{ u: [-10, 0, -80, 1] }].concat(TAIL(4, [-52, 0, -48, 1])).map(function (p, i) { if (i) { p.a = [-17 - 0.1 * i, 16]; p.w = p.a; p.s = 268 + i % 3; } return p; }), airlock: [{ u: [60, -1, 80, 1] }].concat(TAIL(4, [105, -1, 88, 1])), undone: TAIL(4, [70, 0, 8, 1]),
       bladeat: TAIL(5, [-30, 0, -112, 1]), wallclash: swim(2),
       taunt: [PL, PL, PL, PL, PL, PL, PL, PL, PL, PL, { w: [11, 22.6] }, { w: [9, 22.6] }],
       feint: [null, { u: [0, 0.5] }, { u: [0, 1] }, { u: [0, 1] }, { u: [0, 0] }, null]
