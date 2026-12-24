@@ -97,7 +97,8 @@
       if (run.stage === 'bonfire' && run.offer) { E.go('bonfire', null, 0.4); return; }
       if (run.stage === 'duel') {
         var d = run.duel;
-        if (d && d.over && !R.Forge.waits(run)) {                       // the page closed between the last blow and the next screen
+        var kneels = !!d && !!d.altar && d.over === 'p' && !d.closed;    // a movement won, its last blow not chosen yet: the scene asks for it
+        if (d && d.over && !kneels && !R.Forge.waits(run)) {            // the page closed between the last blow and the next screen
           if (d.over === 'p' && run.duelN === 7 && d.phase < R.Run.phaseCount(run)) {
             R.Run.endDuel(run, G.meta, 'p', null);
             R.Run.nextPhase(run);
