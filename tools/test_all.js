@@ -65,7 +65,7 @@ const GROUPS = {
   'in-sync': ['in-sync'], check: ['check', 'check-docs-names'], corrupt: ['corrupt-1', 'corrupt-2', 'corrupt-3'], sealtrace: ['sealtrace'], test_brain: ['test_brain'],
   digest: CELL_STEPS.concat(['bounds']),
   bounds: CELL_STEPS.concat(['bounds']),                  // the bounds are computed from the digest cells
-  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_altar', 'test_forge', 'test_trials', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
+  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_altar', 'test_fight7', 'test_forge', 'test_trials', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
   'test_flow-full': ['test_flow-full']                    // runs only together with --full
 };
 const STEP_NAMES = new Set();
@@ -345,6 +345,7 @@ const SUITES = [
   { step: 'sealtrace', script: 'tools/test_flow.js', args: ['--quick'], env: { FLOW_SECTIONS: 'sealtrace' }, est: 15, seal: true },
   { step: 'test_rules', script: 'tools/test_rules.js', args: [], est: 10 },
   { step: 'test_altar', script: 'tools/test_altar.js', args: [], est: 25 },
+  { step: 'test_fight7', script: 'tools/test_fight7.js', args: [], est: 60 },                // a real browser: playwright with Chromium
   { step: 'test_forge', script: 'tools/test_forge.js', args: [], est: 3 },
   { step: 'test_trials', script: 'tools/test_trials.js', args: [], est: 6 },
   { step: 'lint_pure', script: 'tools/lint_pure.js', args: [], est: 6 },

@@ -386,7 +386,7 @@
     phase(a, d); poseAt(a.who, a.clip, PH.i, PH.j, PH.u, s.P); s.fi = PH.i;
     if (s.bt < s.bd) { wt = smooth(s.bt / s.bd); t = s.P[23]; cut_ = near(s.Q[23], t); s.Q[23] = t - cut_; blend(s.P, s.Q, s.P, wt); }
     if (B.live) B.live(s.P, s, a);
-    solve(s.P, B); K.t = s.time; K.mask = a.mask || ''; K.clip = a.clip; K.vx = s.vx = dt > 0 ? s.vx * 0.6 + 0.4 * dir * (a.x - s.px) / dt : s.vx;
+    solve(s.P, B); a.eyeX = K.head[0] + 4; a.eyeY = K.head[1] + 1; K.t = s.time; K.mask = a.mask || ''; K.clip = a.clip; K.vx = s.vx = dt > 0 ? s.vx * 0.6 + 0.4 * dir * (a.x - s.px) / dt : s.vx;
     if (s.dir !== dir) s.hn = 0;
     if (a.hurt > 0 && !(s.hurt > 0)) kickCloth(s, (a.flip ? 1 : -1) * 260, 120); s.hurt = a.hurt;
     simulate(s, B, K, a.x, ay, dir, dt, R.Art.wind7 || 0);

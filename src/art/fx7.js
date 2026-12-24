@@ -573,7 +573,7 @@
     open(g.canvas.height / 2);
     if (wh.fl > 0) { j = frozenN < 4 ? frozenN * wh.fl * 0.4 : wh.fl * 1.2; jx = wh.fd * j * 0.8 + ((frozenN >> 1) & 1); }
     hx = (wh.x - ox + jx) * 2; hy = (off + wh.y) * 2;
-    if (!solid && vis && wh.bl[0].home > 0.6 && wh.bl[3].home > 0.6 && !wh.bl[5].m) {
+    if (!solid && vis && wh.bl[0].home > 0.6 && wh.bl[3].home > 0.6 && !wh.bl[0].m && !wh.bl[2].m && !wh.bl[5].m && !wh.host) {
       a = -PI / 2 - wh.rot * PI / 3 + wh.tilt;                                             // the hoop: a nimbus of beaten gold
       for (k = 0; k < 36; k++) { if (k % 6 === 0) continue; r = k % 6 === 3 ? 8 : k & 1 ? 4 : 6; spike(hx, hy, a + k * PI / 18, 27, 28 + r * (res ? 1.5 : 1), 1.2, lost ? pack(Q[2]) : res ? c[1] : c[k % 6 === 3 ? 4 : 5]); }
       loop(hx, hy, 28, 1, 3, lost ? pack(Q[2]) : c[res ? 1 : 5], lost ? pack(Q[3]) : c[res ? 0 : 4], 0, 0); loop(hx, hy, 28, 1, 1, lost ? pack(Q[3]) : c[res ? 0 : 4], lost ? pack(Q[4]) : c[res ? 0 : 2], 0, 0); loop(hx, hy, 22.5, 1, 1, lost ? pack(Q[2]) : c[res ? 1 : 5], lost ? pack(Q[2]) : c[res ? 1 : 4], 0, 0);

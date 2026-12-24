@@ -47,7 +47,8 @@
     else { arenaH = Math.max(118, arenaH + ex); }
     L.top = top; L.hudY = top; L.arenaY = top + 34; L.arenaH = arenaH;
     L.floorY = L.arenaY + arenaH - 32;
-    L.bandY = L.arenaY + arenaH; L.rowY = L.bandY + 34; L.btnY = L.rowY + 24; L.btnH = btnH;
+    L.bandY = L.arenaY + arenaH; L.btnY = L.bandY + 58; L.btnH = btnH;
+    L.rowY = L.bandY + (S && S.room && S.room.id === 'altar' ? 25 : 34);       // the seventh fight writes over its buttons
   }
 
   // ------------------------------------------------------------------ actors
@@ -245,9 +246,8 @@
   }
 
   // ------------------------------------------------------------------ main flow
-  // resumed: a stored duel goes on (no intro). rebuilt: a later phase of the final duel was rebuilt from a stored run
-  // whose duel had an older shape; it plays as resumed, with that phase's rule cards shown again.
-  function* flow(resumed, rebuilt) {
+  // resumed: a stored duel goes on (no intro), also a later movement of the last one that had to be rebuilt.
+  function* flow(resumed) {
     var run = G.run;
     if (!resumed) yield* intro();
     else if (S.room && !S.duel.over) yield* S.room.manner();        // closed before it had said how it fights
@@ -266,7 +266,6 @@
   function introLine(noScar) {
     var m = G.meta.memory, run = G.run, n = run.duelN, t = null;
     if (S.tutorial) return (R.Text.tutorial && R.Text.tutorial.intro) || null;
-    if (n === 7) return taunt('final_duel_intro');
     if (!noScar) t = R.SceneForge.introLine(run, taunt, G.crng);       // the blow it learned last, or carried in
     if (t) return t;
     if (n === 1) {
@@ -295,10 +294,8 @@
 
   function* intro() {
     if (S.room) { yield* S.room.intro(); return; }
-    var n = S.duelN, faces = R.Run.repairMeta(G.meta).bosses.max > 1, boss = R.Run.bossOf(G.run);
-    var bname = ((R.Text.bosses || {})[boss.id] || {}).name || boss.name;
-    // once more than one face has been earned, duel 7 is announced by the face that waits there
-    S.banner = { t: 0, a: 'DUEL ' + n, b: String(n === 7 && faces ? bname : (n < 7 && S.form.name) || (R.Text.duelNames && R.Text.duelNames[n - 1]) || '').toUpperCase() };
+    var n = S.duelN;
+    S.banner = { t: 0, a: 'DUEL ' + n, b: String(S.form.name || (R.Text.duelNames && R.Text.duelNames[n - 1]) || '').toUpperCase() };
     S.rv.ox = 50; play(S.rv, 'idle', 'loop');
     slide(S.rv, 0, 0.5);
     sfx('step');
@@ -306,19 +303,11 @@
     yield 0.45;
     var line = introLine();
     if (line) {
-      play(S.rv, n === 7 ? 'taunt2' : 'taunt', 'once');
+      play(S.rv, 'taunt', 'once');
       yield* sayWait(line, 1.0);
     } else {
       yield 0.4;
     }
-    if (n === 1 && faces) {                      // which face waits at the altar: said up front, so you can draft for it
-      S.card = { name: bname.toUpperCase(), line: ((R.Text.bosses || {}).omen) || 'waits at the altar tonight.' };
-      sfx('bell', { pitch: 0.8 }); S.tapped = false;
-      var until2 = S.clock + 2.6;
-      yield function () { return S.clock >= until2 || S.tapped; };
-      S.card = null; S.tapped = false;
-    }
-    if (n === 7) yield* showCards(S.form.cards);  // the first phase's rule, if this face has one
   }
 
   function* turn() {
@@ -620,19 +609,18 @@
 
   function* outro(winner) {
     if (S.room) { yield* S.room.outro(winner); return; }
-    var duel = S.duel, run = G.run, fin2 = run.duelN === 7 && duel.phase >= R.Run.phaseCount(run);
+    var duel = S.duel, run = G.run;
     E.timeScale = 1; S.resolving = false; S.input = false;
     if (R.Audio) R.Audio.heartbeat(0);
     if (winner === 'p') {
       S.rSigil = 'gone'; S.pSigil = 'gone';
       slide(S.rv, 0, 0.3);
       play(S.rv, 'death', 'stay');
-      if (fin2) { if (R.Audio) R.Audio.music(null, 1.5); S.fx.burst('ash', RX, L.floorY - 20, 24); }
       yield 0.5;
       play(S.pl, 'victory', 'stay');
-      if (run.duelN < 7) yield* R.SceneForge.learned(S);
-      var line = taunt(fin2 ? 'rival_defeated_final' : 'rival_defeated', { hp: duel.p.hp });
-      yield* sayWait(line, fin2 ? 2.2 : 1.1);
+      yield* R.SceneForge.learned(S);
+      var line = taunt('rival_defeated', { hp: duel.p.hp });
+      yield* sayWait(line, 1.1);
       G.duelOver('p');
     } else {
       if (R.Audio) R.Audio.music(null, 1.2);
@@ -812,7 +800,9 @@
       E = R.Engine; G = R.Game;
       var run = G.run, meta = G.meta;
       layout();
-      var resumed = !!(run.duel && !run.duel.over) || R.Forge.waits(run);
+      if (run.duelN === 7 && run.duel && !run.duel.altar) run.duel = null;      // from before the seventh fight had its own scene
+      // a movement won whose last blow is not chosen yet waits for that choice
+      var resumed = !!(run.duel && (!run.duel.over || (run.duel.altar && run.duel.over === 'p' && !run.duel.closed))) || R.Forge.waits(run);
       // a stored final duel past phase 1 whose duel was dropped at boot (an older shape): rebuild that phase, not phase 1
       var rebuilt = !resumed && run.duelN === 7 && (run.phase | 0) > 1 && !run.duel;
       var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run, G.brain);
@@ -830,7 +820,7 @@
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
         forge: R.SceneForge.hud(run), finish: null,
         resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
-        deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
+        deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, dying: 0,
         cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,
         idleT: 0, idleSaid: false,
         actives: [], bst: { pressed: false, disabled: false, icon: 'S', glow: false, accent: 0, broken: false },
@@ -849,7 +839,7 @@
       S.fx.ambient('ash', 5);
       if (R.Audio) R.Audio.music(S.room && !S.room.music ? 'room_' + S.room.id : S.form.music, 1);
       G.save();
-      E.co(function* () { yield* flow(resumed, rebuilt); });
+      E.co(function* () { yield* flow(resumed || rebuilt); });
     },
     exit: function () {
       E.timeScale = 1;
@@ -931,7 +921,8 @@
       // deathblow letterbox
       if (S.bars >= 1) {
         var k = Math.floor(S.bars);
-        g.fillStyle = hex(1); g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k); g.fillRect(0, L.bandY - k, 180, k);
+        g.fillStyle = hex(1); g.fillRect(0, L.bandY - k, 180, k);
+        if (!S.room || S.room.id !== 'altar') g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k);      // the seventh fight's rules stand there
       }
       if (S.banner && !S.input) {
         var bt = S.banner.t;
@@ -952,12 +943,6 @@
       if (S.room && S.room.over) S.room.over(g);
       if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3);
       if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
-      if (S.card) {
-        R.UI.panel(g, 14, L.arenaY + 40, 152, 44, 'card');
-        R.Font.draw(g, S.card.name, 90, L.arenaY + 47, 31, OPT_C);
-        var cl = S.card.lines || (S.card.lines = R.Font.wrap(S.card.line, 140));   // wrapped once per card
-        for (i = 0; i < cl.length && i < 2; i++) R.Font.draw(g, cl[i], 90, L.arenaY + 60 + i * 9, 10, OPT_C);
-      }
       if (S.overlay) drawOverlay(g);
     },
     down: function (x, y) {
@@ -974,6 +959,7 @@
         S.overlay = S.overlay === 1 ? 2 : 0; sfx(S.overlay ? 'tick' : 'back'); return;
       }
       S.tapped = true;
+      if (S.room && S.room.skips && S.room.skips()) return;
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
       var a = activeAt(x, y), m = btnAt(x, y);
       if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
@@ -989,13 +975,14 @@
     key: function (k) {
       if (!S) return;
       k = String(k).toLowerCase();
+      if (S.room && S.room.skips && S.room.skips()) { S.tapped = true; return; }
       var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.finish ? 'B' : null;
       if (m) pick(m); else S.tapped = true;
     },
     // Test hook: public information only (what a player can see on screen).
     peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, order: S.order ? S.order.slice() : null, choosing: S.room && S.room.choosing ? S.room.choosing() : null, finish: S.finish ? (S.finish.bleed ? 'SGFB' : 'SGF') : null } : null; },
     pause: function () { if (S && G) G.save(); },
-    back: function () { if (!S) return; if (S.overlay) S.overlay = 0; else openLedger(); },
+    back: function () { if (!S) return; if (S.room && S.room.skips && S.room.skips()) S.tapped = true; else if (S.overlay) S.overlay = 0; else openLedger(); },
     resize: function () { if (S) layout(); }       // update() does not run while paused / in hit-stop: keep the layout current
   };
 
