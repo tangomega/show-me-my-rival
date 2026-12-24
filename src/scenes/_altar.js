@@ -718,7 +718,7 @@
     function cardH() { return card.lines.length * 9 + 19; }
     function drawCard(g) {
       var i, y = L.bandY + 3 + Math.max(0, 9 - Math.floor(card.t * 60));
-      g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 13);
+      g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 11);
       R.UI.panel(g, 12, y, 156, cardH(), 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
       for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
     }
