@@ -51,28 +51,23 @@
     feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
     stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
   };
-  // n: how many scars of this blow it holds now. six: this was the last one it takes.
-  function learn(blow, n, six) {
-    var m = blow === 'B' ? '' : T.move(blow);
-    return {
-      head: blow === 'B' ? 'IT LEARNS TO CLOT' : 'IT LEARNS ' + m.toUpperCase(),
-      line: six ? 'Six scars. It is finished.'
-        : n === 3 ? { S: 'In fight 7 your Strike deals 1 more.', G: 'In fight 7 a won Guard heals you 1.', F: 'In fight 7 a won Feint strains 2 more.', B: 'In fight 7 it starts each part 1 HP down.' }[blow]
-        : blow === 'B' ? (n > 1 ? 'It now skips ' + n + ' turns of bleeding.' : 'It now skips 1 turn of bleeding.')
-        : n > 1 ? 'Your first ' + n + ' ' + m + 's now deal 1 less.' : 'Your first ' + m + ' now deals 1 less.'
-    };
+  // What the last blow has settled, in the Rival's own ledger. o: { blow, n: the fight, met, gift: a key of GIFT }. Words: R.Text.karma.
+  function learn(o) {
+    var K = T.karma, l = [{ text: K.done[o.n], hot: true }];
+    if (o.n < 6) l.push({ text: K[o.blow].back });
+    if (GIFT[o.gift] && GIFT[o.gift].line) l.push({ text: GIFT[o.gift].line });
+    if (o.met) l.push({ text: 'Challenge met: 2 max HP more.', hot: true });
+    return { head: K[o.blow].name, lines: l };
   }
 
   // What a finishing blow gives. short: over its button; line: once it is done.
   var GIFT = {
     card: { short: ['A WIDER', 'CHOICE'], line: 'The fire will offer a wider choice.' },
-    heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
+    heal: { short: ['REST FOR', '3 HP MORE'], line: 'You will rest for 3 HP more.' },
     rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
     vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
-    oath: { short: ['YOUR OATH', 'GROWS'], line: 'Your oath grows by 1.' },
     deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
-    same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
-    none: { short: ['', ''], line: 'It gives you nothing for that.' }
+    none: { short: ['', ''], line: '' }
   };
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
   var MANNER = {
@@ -117,7 +112,7 @@
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
     carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
     gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
-    goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
+    goalNew: 'Challenge: ', goalOld: 'Challenge: ', challenge: 'CHALLENGE', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
     GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     signName: function (k) { return SLIPS[k].toUpperCase(); },
@@ -126,32 +121,19 @@
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
     slipSly: function (k) { return 'IT MAY FAKE ' + SLIPS[k].toUpperCase() + ' NOW'; },
     slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
-    endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
+    endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
-    omenHead: function (sure) { return sure ? 'THE LAST FIGHT HOLDS' : 'THE LAST FIGHT, IF YOU GO ON'; },
-    waitsHere: 'Behind both, an old face waits.', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
-    cost: function (n) { return n > 1 ? 'FIRST ' + n + ': -1' : 'FIRST: -1'; },      // what the scar takes off that blow in every fight from now on
+    omenHead: function () { return 'YOU HAVE PUT INTO THE LAST FIGHT'; },
+    waitsHere: 'Behind both, an old face waits.',
+    // the seventh fight: which ending made this stage
+    causeOf: function (c) { return 'FIGHT ' + c.n + '. YOU WERE ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+    recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'ENDING ' + p.n + (t ? ': ' + t.name.toUpperCase() : ''); }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.
   Object.assign(T.taunts, {
-    forge_scar: [
-      "You ended me with {move}. I kept it.",
-      "I still feel that {move}. It is mine now.",
-      "{move}, last time. Try to surprise me.",
-      "I practised your {move} on the way here."
-    ],
-    forge_scar_same: [
-      "{move} again. Do go on. I am taking notes.",
-      "Another {move}. You are making this easy for me.",
-      "{move}, and {move}, and {move}. I am nearly made of it."
-    ],
-    forge_scar_B: [
-      "I bled out. Slowly. I had time to think.",
-      "You let me drip to death. I have learned to clot."
-    ],
     forge_ghost_won: [
       "I outlived you. I came to do it again.",
       "You left in a hurry last time. We were not done.",
@@ -165,9 +147,6 @@
     forge_carry: [
       "You ended the last one of me with {move}. I start there.",
       "That {move} was a fine ending. It makes a better beginning."
-    ],
-    forge_carry_B: [
-      "The last one of me bled out. This one was born bandaged."
     ]
   });
 
@@ -239,17 +218,6 @@
       "Give me {rivalBoon}. Few things are missing now."
     ],
     // the last fire: it stands. At most two lines of 86 px.
-    // The movement of the seventh fight that your fighting calls (R.Run.omen): at the fires after fights 4 and 5, then at the last.
-    omen_2: ["You answer every stance I show. Go on, and we end in a storm.", "Still trusting what I show you? The storm is nearly here."],
-    omen_3: ["One blow does your work. Go on, and I will steal it.", "That one blow again. I will need it more than you."],
-    omen_5: ["You cut, and you cut fast. Go on, and a bell will count for us.", "Always in a hurry. The bell will be, too."],
-    omen_6: ["You have habits. Go on, and I will bet on them.", "I know what you do next. I will put money on it."],
-    omen_7: ["You are hard to pin down. Go on, and only a mirror will do.", "You never settle. Your reflection will be late, but it will come."],
-    omen_last_2: ["You trusted my stances. Trust the storm."],
-    omen_last_3: ["One blow did your work. I want it."],
-    omen_last_5: ["You were quick. The bell is quicker."],
-    omen_last_6: ["You have habits. I will bet on them."],
-    omen_last_7: ["You never settled. The mirror will."],
     fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

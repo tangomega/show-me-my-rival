@@ -7,7 +7,7 @@
   var MINI = { S: 'mini_S', G: 'mini_G', F: 'mini_F' }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   var T = {
     fight: 'THIS FIGHT', its: 'ITS BOONS', yours: 'YOUR BOONS', next: 'TAP: NEXT', close: 'TAP: CLOSE', none: '(none yet)',
-    turned: 'Now', goal: 'A better end',
+    turned: 'Now', goal: 'Challenge',
     moves: 'The moves', movesLine: 'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
     clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
     price: 'Under each move', priceLine: 'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',

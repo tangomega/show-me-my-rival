@@ -244,6 +244,7 @@
       return true;
     }
     if (side === 'r' && trialOf(d) && R.Trials.rise(d, st.ev)) return true;       // the next ghost
+    if (side === 'r' && altarOf(d) && R.Altar.feign(d, st.ev)) return true;       // he only pretended (the deceitful route)
     f.hp = 0;
     d.over = other(side);
     st.ev.push({ t: 'ko', side: side });
@@ -419,7 +420,7 @@
       runHooks('onClash', P, xp);
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
-      if (al && R.Altar.covers(duel, pm)) i += R.Altar.TUNE.COVER;
+      if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel);
       if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
@@ -490,7 +491,7 @@
         W.status.focus = 0;
       }
 
-      if (res.doubled) dmg *= R.Altar.TUNE.TOLL_X;            // the bell
+      if (res.doubled) dmg *= R.Altar.tuned(duel, 'TOLL_X');            // the bell
 
       // In the rooms a payoff is never taken from the player: nothing lessens a hit with three pips, or one that the room pays 2 for
       // or more. And a won exchange always cuts.
@@ -514,6 +515,8 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
+      if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
+      if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;
         ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });
@@ -552,7 +555,7 @@
     }
 
     if (al && !duel.over) {                                   // the late mirror
-      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.TUNE.LATE;
+      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.tuned(duel, 'LATE');
       if (lb) {
         res.late = lb;
         ev.push({ t: 'late', move: lb.move, result: lb.result });
