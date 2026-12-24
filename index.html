@@ -31131,22 +31131,33 @@ k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.5; stand(); music(0); yield* pro
 }
 };
 var TURN = {
-1: function* () { k.face(V); V.flip = !V.flip; k.cam.hold = V.x; k.cam.zf = 1; k.cam.fast = 2; yield 0.7; jump(1); sfx('bell_far'); yield 1.1; k.face(V); k.play(V, 'bow', 0.5, 0, 1); sfx('bow'); k.dark(0.4); yield 0.7; k.dark(0); k.ring(V.x, 0, 90, 0.22, 0.7, 11, 5); k.shake(2); },
-2: function* () { k.ts(0.2); sfx('thunder'); k.pose(P, 'guard', 1); yield 0.16; k.ts(1); jump(0.75, STEEL); k.shake(5); k.cam.zf = 0.9; k.cam.hold = 90; k.burst('shard', 90, -110, 16, Math.PI / 2, 5, 1); yield 1.2; },
+1: function* () {
+var d = side(); k.face(P); k.cam.hold = (P.x + V.x) / 2; k.cam.zf = 1.1; k.cam.fast = 3; V.flip = !V.flip; yield 0.16; k.walk(V, V.x + d * 22); yield 0.42;
+k.play(P, 'dash', 0.16); P.trail = 0.2; k.go(P, V.x - d * 8, 0.2, k.eIn); sfx('whoosh_s'); yield 0.14; k.cut(P, 'strike', 0.08); k.play(V, 'parry', 0.12); yield 0.06; V.flip = d > 0; k.spark((P.x + V.x) / 2, -30, 14, d > 0 ? Math.PI : 0, 1.4, 240); sfx('clash_s', { pitch: 0.7 }); jump(1); k.shake(4); yield 0.12;
+k.play(P, 'launch', 0.3); k.go(P, P.x - d * 44, 0.36, k.eOut); k.lift(P, -20, 0.16); yield 0.18; k.lift(P, 0, 0.16, k.eIn); yield 0.16; k.play(P, 'land', 0.2); P.skid = 0.2; k.puff(P.x, 0, true); sfx('bell_far'); yield 0.3;
+k.face(V); k.play(V, 'bow', 0.4, 0, 1); sfx('bow'); k.dark(0.4); yield 0.45; k.dark(0); k.ring(V.x, 0, 90, 0.22, 0.7, 11, 5); k.shake(2);
+},
+2: function* () { k.ts(0.2); sfx('thunder'); k.pose(P, 'guard', 1); yield 0.16; k.ts(1); jump(0.75, STEEL); k.shake(5); k.cam.zf = 0.9; k.cam.hold = 90; k.burst('shard', 90, -110, 16, Math.PI / 2, 5, 1); k.lift(P, -34, 0.24); k.lift(V, -34, 0.24); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); yield 0.26; k.cut(V, 'spin', 0.1); k.cut(P, 'spin', 0.1); yield 0.08; k.arc(V, 0, 28, 0); k.arc(P, 1, 26, 0); sfx('clash_s', { pitch: 1.2 }); k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.18; k.play(P, 'land', 0.2); k.play(V, 'land', 0.2); k.puff(P.x, 0, true); k.puff(V.x, 0, true); k.shake(3); yield 0.3; },
 3: function* () {
 var i, C = ['tell_S', 'tell_G', 'tell_F'];
 k.cam.hold = (P.x + V.x) / 2; k.cam.zf = 1.2; P.white = 1500; sfx('mind', { pitch: 0.4 }); k.shake(2); yield 0.4;
 for (i = 0; i < 3; i++) { k.play(V, C[i], 0.18); st.opts.last = 'SGF'.charAt(i); sfx('whoosh_f', { pitch: 1.4 - i * 0.2, vol: 0.5 }); yield 0.34; }
 jump(0.7, VIOLET); P.white = 0; yield 0.4;
 },
-4: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; stand(); k.dark(0.3); sfx('tick', { pitch: 0.4 }); yield 1; jump(0.8, STEEL); k.silhouette(40); sfx('bell_far'); yield 1.1; k.dark(0); k.ring(90, 3, 130, 0.2, 1.4, BONE, 3); },
-5: function* () { music(0); stand(); k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; yield 1.2; jump(0.75, 22); sfx('toll'); k.shake(6); k.kick(0, 8); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); k.lift(P, -30, 0.2); k.lift(V, -30, 0.2); yield 0.4; k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.2; k.play(P, 'land', 0.3); k.play(V, 'land', 0.3); k.shake(2); yield 0.4; },
+4: function* () {
+var a = P.x, b = V.x, d = side(), t; k.cam.hold = 90; k.cam.zf = 0.95; k.cam.fast = 2; k.face(P); k.face(V); k.dark(0.3); sfx('tick', { pitch: 0.4 });
+k.play(P, 'walk'); k.play(V, 'walk'); t = Math.max(0.7, Math.min(1.8, Math.abs(b - a) / 46)); k.go(P, b, t, k.eLin); k.go(V, a, t, k.eLin); k.ring(a, 3, 34, 0.2, 1, BONE, 2); k.ring(b, 3, 34, 0.2, 1, BONE, 2); yield t / 2; jump(0.8, STEEL); k.silhouette(40); sfx('bell_far'); yield t / 2;
+k.play(P, 'idle', 0.1); k.play(V, 'idle', 0.1); yield 0.3; k.cut(P, 'spin', 0.1); k.cut(V, 'spin', 0.1); P.flip = d > 0; V.flip = d < 0; yield 0.1; k.dark(0); k.ring(90, 3, 130, 0.2, 1.4, BONE, 3); yield 0.2;
+},
+5: function* () { music(0); stand(); k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; yield 0.5; jump(0.75, 22); sfx('toll'); k.shake(6); k.kick(0, 8); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); k.lift(P, -30, 0.2); k.lift(V, -30, 0.2); yield 0.4; k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.2; k.play(P, 'land', 0.3); k.play(V, 'land', 0.3); k.shake(2); yield 0.4; },
 6: function* () {
 var i, C = ['tell_S', 'tell_G', 'tell_F'];
 k.cam.hold = 90; k.cam.zf = 1; stand(); P.str = 1.6; for (i = 0; i < 3; i++) { sfx('yank', { pitch: 0.9 + i * 0.15 }); k.play(V, C[i], 0.16); k.play(P, C[i], 0.16); yield 0.42; } jump(0.72); P.str = 0; k.play(P, 'land', 0.2); k.shake(3); yield 0.5;
 },
 7: function* () {
-k.cam.hold = 90; k.cam.zf = 1; stand(); k.play(P, 'bow', 0.4, 0, 2); yield 0.5; k.play(V, 'bow', 0.4, 0, 2); sfx('bow'); yield 0.6; k.play(P, 'idle'); k.play(V, 'idle'); jump(0.7); sfx('crack'); yield 0.7;
+var C = ['strike', 'parry', 'spin'], W = [0.3, 0.12, -0.2], i, a, b; k.cam.hold = 90; k.cam.zf = 1; stand();
+for (i = 0; i < 3; i++) { a = W[i] < 0 ? V : P; b = a === P ? V : P; k.cut(a, C[i], 0.14); sfx('whoosh_f', { pitch: 1.1 - i * 0.1, vol: 0.5 }); yield Math.abs(W[i]); k.cut(b, C[i], 0.14); sfx('whoosh_f', { pitch: 0.8 - i * 0.1, vol: 0.4 }); if (i === 2) { jump(0.7); sfx('crack'); } yield 0.36; }
+k.play(P, 'land', 0.2); yield 0.12;
 }
 };
 var CLOSE = {
@@ -36060,7 +36071,7 @@ S.txtR = Math.max(0, Math.round(S.hp.r)) + '/' + d.r.maxHp;
 }
 function hurt(side, n) {
 if (n <= 0) return;
-S.hp[side] = Math.max(0, S.hp[side] - n);
+S.hp[side] = Math.max(side === 'p' && S.duel && !S.duel.over && S.duel.p.hp > 0 ? 1 : 0, S.hp[side] - n);
 S.lagWait[side] = 0.3;
 hpText();
 }
@@ -37606,9 +37617,11 @@ add({ id: 'altar_wait', cell: 'GG', acts: '1', who: 'x', len: 7.2, tags: [], fn:
 var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, k0 = st.opts.k || 0, i, x, n = c.brief ? 1 : 3;
 function both(n_, a, b, e) { k.play(P, n_, a, b, e); k.play(V, n_, a, b, e); }
 function gap(g, t) { k.go(P, 90 - d * g, t, k.eIO); k.go(V, 90 + d * g, t, k.eIO); }
-cam.fast = 1.6; cam.zf = 0.95; cam.hold = 90; both('guard', 0.2, 0, 1); gap(40, 0.6); yield 0.9;
-for (i = 0; i < n; i++) { gap(40 - (i + 1) * 8, 0.3); k.sfx('step', 0.9 - i * 0.12, 0.7); k.puff(P.x, 0); k.puff(V.x, 0); yield 0.36; jump(Math.min(1, k0 + (i + 1) / 3)); k.sfx('tick', 0.7 - i * 0.1); cam.zf = 1.05 + i * 0.25; yield 0.06; dim(); yield 0.66; }
-k.dark(0.5); yield 0.8; k.dark(0); both('guard', 0.05, 1, 1);
+cam.fast = 2; cam.zf = 0.95; cam.hold = 90; both('guard', 0.2, 0, 1); gap(40, 0.4); yield 0.5;
+for (i = 0; i < n; i++) {
+x = i & 1 ? V : P; gap(38 - (i + 1) * 5, 0.2); k.sfx('step', 0.9 - i * 0.12, 0.7); k.puff(P.x, 0); k.puff(V.x, 0); yield 0.22; k.cut(x, i & 1 ? 'slash2' : 'thrust', 0.1); k.play(x === P ? V : P, 'parry', 0.12); yield 0.1; k.tink(c, 5 + i * 3, 0.4 + i * 0.2, -30 - i * 4); jump(Math.min(1, k0 + (i + 1) / 3)); cam.zf = 1.05 + i * 0.2; yield 0.06; dim(); both('guard', 0.12, 0, 1); yield 0.42 - i * 0.12;
+}
+gap(40, 0.24); both('tell_S', 0.24, 0, 3); k.dark(0.5); yield 0.6; k.dark(0); both('guard', 0.05, 1, 1);
 gap(9, 0.09); yield 0.09; k.tink(c, 22, 1.8); k.shake(4); k.fire(c); jump(1); yield 0.07; dim(); st.opts.k = k0; both('stagger', 0.3); k.apart(c, 34, 0.4); cam.hold = null; cam.zf = 0.95; yield 0.7; both('guard', 0.2, 0, 1); yield 0.3;
 } });
 add({ trick: 'dark', id: 'thief_three', cell: 'S', acts: '3', who: 'x', len: 7.6, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
