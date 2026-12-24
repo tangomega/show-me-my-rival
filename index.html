@@ -33259,7 +33259,7 @@ A.show(null);S.tell=null;A.odds({});for(i=0;i< 3;i++)S.legal[M[i]]=true;S.legal.
 S.input=true;
 yield function(){return S.choice!==null;};
 S.input=false;S.fourth=false;S.legal.B=false;yes=S.choice==='B';ask_=null;A.sfx('select');E.buzz(8);
-evs=R.Weigh7.answer(d(),yes);G.run.pHp=Math.max(0,d().p.hp);if(!G.save()&&R.Save.stale){G.reboot();yield function(){return false;};}
+evs=R.Weigh7.play(d(),yes?'S':'G').events;G.run.pHp=Math.max(0,d().p.hp);if(!G.save()&&R.Save.stale){G.reboot();yield function(){return false;};}
 return{yes:yes,ev:evs};
 }
 function pay(evs){return function(w){var i,e;for(i=0;i< evs.length;i++){e=evs[i];if(e.t!=='dmg'||e.side!==w||e.paid)continue;e.paid=true;K.hurt(w,Math.min(e.n,S.hp[w]));A.num(w,'-'+e.n,19,true);E.buzz([40,30,90]);return;}};}
