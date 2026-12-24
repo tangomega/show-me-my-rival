@@ -569,6 +569,7 @@
         }
       }
 
+      if (al && al.now && !al.soul) dmg = Math.max(dmg, L.hp);      // one more blow: this is it, and it is this blow that does it
       hurt(st, l, dmg, 'exchange');
       xw.dealt = xl.taken = dmg;
       xw.dmg = xl.dmg = dmg;

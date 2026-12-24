@@ -317,7 +317,7 @@
       S.infoLine = mind ? 'IT EXPECTS YOUR ' + WORD[top3(mind)] : null;      // the eye over the button, in words
       if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
-        if (info.ledger && !a.hunt) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : sealed.confidence > 0.33 ? 'IT EXPECTS YOUR ' : 'IT GUESSES YOUR ') + WORD[sealed.top];
+        if (info.ledger && !a.hunt) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : 'IT EXPECTS YOUR ') + WORD[sealed.top]; if (info.ledger && !a.hunt && !(sealed.confidence > 0.33)) S.infoLine = null;      // a guess is right less than half the time: no line for it
         else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k) && soul.kind() !== 'F' && !a.hunt) S.infoLine = 'LIES ' + unsigned(1 - honesty(cfg.honesty)) + ' TIMES IN 10';
       }
 

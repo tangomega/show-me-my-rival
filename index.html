@@ -22490,7 +22490,7 @@ G:{name:'MERCIFUL',act:['LET IT','LIVE'],price:'Your next 3 hits: 1 less',back:'
 F:{name:'DECEITFUL',act:['FAKE','MERCY'],price:'Next fight: more lies',back:'Next fight: it lies more often.'},
 B:{name:'NEUTRAL',act:['',''],price:'',back:'Next fight: it comes back unchanged.'},
 five:{
-S:{strip:'FROM FIGHT 5: HITS +2, CLASH -1'},G:{strip:'WON GUARD ENDS IT, LOST ONE: -3',done:'IT LETS YOU PASS'},F:{strip:'FROM FIGHT 5: ONE OF TWO IS TRUE',blind:'FROM FIGHT 5: TIES HURT MORE'}
+S:{strip:'FROM FIGHT 5: HITS +2, CLASHES +1'},G:{strip:'WON GUARD ENDS IT, LOST ONE: -3',done:'IT LETS YOU PASS'},F:{strip:'FROM FIGHT 5: ONE OF TWO IS TRUE',blind:'FROM FIGHT 5: TIES HURT MORE'}
 },
 done:[null,{S:'Fight 7 begins with the six you killed.',G:'In fight 7 its first stance is true.',F:'In fight 7 it waits in your body.'},'Stage 5 of fight 7: {stage}.','Stage 4 of fight 7: {stage}.',{S:'In fight 7 your Strikes deal 1 more.',G:'In fight 7 every stage heals you 2 HP.',F:'In fight 7 stages begin with the truth.'},{S:'In fight 7 it will not stop, either.',G:'In fight 7 it will offer you mercy.',F:'In fight 7 it will have two faces.'},'The last stage adds {stage}.'],
 only:function(n,k){return n>=6?'Six of six. Fight 7 is another fight now.':{S:'Nothing but cruelty so far. It notices.',G:'Nothing but mercy so far. It notices.',F:'Nothing but lies so far. It notices.'}[k];},
@@ -22571,7 +22571,7 @@ half_F2:{name:'IT PLAYS WITH YOU',line:'No signs now. After a turn you win it li
 half_F3:{name:'THE OTHER WAY ROUND',line:'Signs again. One of them only comes with the truth. This first stance is true.'},
 half_F4:{name:'IT WATCHES CLOSELY',line:'What you did last, TRUE, A LIE or TWO LIES, is what it now expects again.'},
 half_F5:{name:'THE SIGNS LIE, TOO',line:'Now a sign only comes with a blow it does not play. And every tie in a row costs more.'},
-five_S:{name:'YOU DID NOT STOP',line:'Not in fight 5. So at half health: all hits 2 more, and a clash costs you 1.'},
+five_S:{name:'YOU DID NOT STOP',line:'Not in fight 5. So at half health: all hits 2 more, and a clash costs you 1 more.'},
 five_G:{name:'YOU LET IT LIVE',line:'In fight 5. So at half health a won Guard ends the stage. A lost one costs 3 more.'},
 five_F:{name:'YOU FAKED MERCY',line:'In fight 5. So at half health it stands there twice. One is true. A clash costs 1, 2, then 3.'},
 lean_S:{name:'MOSTLY RUTHLESS',line:'So is this last stage. Every hit in a row deals 1 more, yours and its.'},
@@ -24629,6 +24629,7 @@ duel.tension=Math.min(TENSION_MAX,Math.max(T,duel.tension)+R.Altar.TUNE.NONE);
 if(duel.tension>T)ev.push({t:'tension',n:duel.tension,from:T});
 }
 }
+if(al&&al.now&&!al.soul)dmg=Math.max(dmg,L.hp);
 hurt(st,l,dmg,'exchange');
 xw.dealt=xl.taken=dmg;
 xw.dmg=xl.dmg=dmg;
@@ -26508,8 +26509,8 @@ SOUL_HP:{S:15,G:0,F:14},HP_5:{S:30,G:0,F:0},
 REST_P:24,
 EXPLOIT:{S:0.75,G:1,F:0.6},
 ROW:2,LAY:3,LIES_T:0.12,BELIEVED:1,SEEN_T:1,
-MIX_HP:[0,1.1,1.15,1.2,1.2,1.25,1.3],MIX_R:[0,0,1,1,2,2,3],MIX_HIT:[0,0,0,0,0,1,0],MIX_REST:[0,0,2,2,2,2,2],MIX_AT:{7:0.85,11:1.3,12:1.4},SOUL_R:{S:0,G:0,F:6},
-FORGOT:2,FORGOT_T:5,
+MIX_HP:[0,1.1,1.2,1.1,1.2,1.25,1.3],MIX_R:[0,0,1,1,2,2,3],MIX_HIT:[0,0,1,0,0,1,0],MIX_REST:[0,0,2,2,2,2,2],MIX_AT:{7:0.85,11:1.3,12:1.4},SOUL_R:{S:0,G:0,F:6},
+FORGOT:4,FORGOT_T:6,
 RIGHT:1,HP:4,PERFECT:2,
 REAR:2,
 TOLL_X:3,STAKE:2,LATE:2,HEAVY:2,GRAB:1
@@ -29772,7 +29773,7 @@ var info=R.Combat.info(duel);
 S.infoLine=mind?'IT EXPECTS YOUR '+WORD[top3(mind)]:null;
 if(info&&!mind&&!reciting){
 if(info.coinTurn1&&duel.turn===1&&shown.tell)S.stamp=sealed.honest;
-if(info.ledger&&!a.hunt)S.infoLine=(sealed.confidence>0.66?'IT IS SURE OF YOUR ':sealed.confidence>0.33?'IT EXPECTS YOUR ':'IT GUESSES YOUR ')+WORD[sealed.top];
+if(info.ledger&&!a.hunt)S.infoLine=(sealed.confidence>0.66?'IT IS SURE OF YOUR ':'IT EXPECTS YOUR ')+WORD[sealed.top];if(info.ledger&&!a.hunt&&!(sealed.confidence>0.33))S.infoLine=null;
 else if(info.tally&&!know.n&&shown.tell&&!shown.two&&!(S.slip&&S.slip.k)&&soul.kind()!=='F'&&!a.hunt)S.infoLine='LIES '+unsigned(1-honesty(cfg.honesty))+' TIMES IN 10';
 }
 S.reveal=function(kind){
