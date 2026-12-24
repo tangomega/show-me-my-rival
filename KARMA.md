@@ -45,7 +45,19 @@ No wheel, no habits, no rule of a place. Five stages each, a place and a body of
 - **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs half the trust and 2 HP, unless it spared him a hit; the first time in a stage that this would kill you, it leaves 1 HP. Your guard cannot break here, so every move stays open. From stage 2 on the same word twice in a row is worth 1 less. Full trust ends the stage; the light in the sky counts all five. In stages 3 and 4 his stance is always true. He does not bleed here. Once a stage, a kept word that would kill him stops at 1 health (`altar.back`); the next one kills. Killing him ends the route (`run.broke7`) and the game skips the last choice; nothing heals you on the way to what comes next, and that has 8 health more (`BETRAYED`). On the map the mark slides out of the corner. In stage 5, close to full trust, he is left with 1 health once and his next move is one your word beats (`altar.frail`): keeping it kills him, so everybody has to lie once and pays 2 trust (`SPARED`).
 - **Deceitful.** Most of his stances are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. Three of his deaths are pretended (`FEIGNS`). The signs change after three lies caught, not after a death. A clash is free only against a lie you did not follow, and only once in a row; once every sign that is not crossed out is lit, he is proven to lie (`proved`) and every clash is. The first stance of a stage crosses out at most one sign. In stage 3 it is your own death that is pretended, in stage 5 the end of the run.
 
-**Stage 4 of each has a rule of its own.** Ruthless (`SHARED`): one life for two, what one loses the other gets at the end of the turn, broken posture included, until one has all of it. Merciful (`BLEEDS`, `BIND`): the Rival loses 1 health a turn, a kept Guard gives it 3, and full trust has to come before it bleeds to death. Deceitful (`BLUFF`): you show the stance (`altar.word`) and he guesses the truth, the lie or the lie behind the lie; `altar.guess` is what he expects, it is on the screen, and he learns from what you did (`LEARN`).
+**Stage 4 of each has a rule of its own.** Ruthless (`SHARED`): one life for two (25 health, 15 of it yours), what one loses the other gets at the end of the turn, never by posture, until one has all of it. Merciful (`BLEEDS`, `BIND`): the Rival loses 1 health a turn, a kept Guard gives it 3, and full trust has to come before it bleeds to death. Deceitful (`BLUFF`): you show the stance (`altar.word`) and he guesses the truth, the lie or the lie behind the lie; `altar.guess` is what he expects, it is on the screen, and he learns from what you did (`LEARN`).
+
+**Every stage turns once** (`halfNow`, `halve` in altar.js; event `half`, `altar.half`, `karma.half`): at 60% of his health (`TURN`), in the merciful fight at half of the trust, in the stage of one life when either has a third of it. Until then nothing ends a stage of S and F (`gate`). The turn gives you some health (`WIND`), and one line says what is new (`half_*` in text/karma.js):
+
+| stage | ruthless | merciful | deceitful |
+|---|---|---|---|
+| 1 | he plays what beats your last move (`HUNT`), not the blow that hit you | his stance is always true | lies caught or believed hit 1 harder (`STAKES`) |
+| 2 | every hit hangs as a row, twice | one lie heals you 8 (`TEMPT`) | his stance is always your last move |
+| 3 | one breath (`AIR`) | he expects every word more (`FAITH`) | new signs, and one of them only comes with the truth (`liar.flip`) |
+| 4 | every hit deals 1 more each turn, up to 5 (`PULL`) | he bleeds 2 a turn (`WOUND`) | he learns at once (`LEARN2`) |
+| 5 | no stance any more | his hits deal 2 less (`SOFT`) | half of his stances are true (`HONEST2`) |
+
+On the deceitful route the first hit in a stage that would kill you leaves 1 health and crosses out a false sign (`toy`). `altar.true9` holds while no word was broken; dying with it has an ending of its own (`soul.kept`). `altar.deeds` counts what he has seen you do, and his first line of a stage answers it.
 
 ## What stays
 
@@ -57,9 +69,9 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 
 | route | good | without it | exchanges in a win |
 |---|---|---|---|
-| ruthless | 31% | 9% | 33 |
-| merciful | 36% | 1% | 34 |
-| deceitful | 27% | 1% | 36 |
+| ruthless | 28% | 9% | 45 and about 5 rows |
+| merciful | 43% | 0% | 43 |
+| deceitful | 44% | 0% | 55 |
 | mixed (eight runs) | 32 to 57% | 0 to 16% | 45 to 48 |
 
-Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; the numbers above are from after the fixes that followed. No person has tested them yet.
+Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
