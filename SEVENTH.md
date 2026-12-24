@@ -75,7 +75,7 @@ He openly bets that you will repeat your last move. The stake starts at 1 and gr
 After each exchange your previous move also meets his blow. If it beats it he takes 1; if it loses to it you take 1 (never lethal to you).
 
 ### The open mind (the still water)
-His actual prediction for the current blow is shown as three bars: `R.Altar.mind`, the very numbers his seal was made with. He plays against it with probability `exploit` (0.75 here), otherwise near equilibrium.
+His actual prediction for the current blow is shown as three bars: `R.Altar.mind`, the very numbers his seal was drawn from. He plays against it with probability `exploit` (0.75 here), otherwise near equilibrium.
 
 ### How he opens (`run.lead7`)
 By the blow that did most of the work in fights 1 to 6: **Strike**, the altar opens with a string; **Guard**, he has 1 fortify and 2 more posture; **Feint**, honesty 0.30 and the Painted Smile; **even**, he holds a copy of your boons.

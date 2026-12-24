@@ -20,7 +20,7 @@
       "id": "manner-resume-unsaved",
       "push": "2.0",
       "suite": "tools/test_flow.js",
-      "step": "test_flow",
+      "step": "corrupt-1",
       "description": "src/scenes/_trials.js room.manner(): run.mannerWas is set after a reload and not saved; fixed by a G.save() after it"
     },
     {
