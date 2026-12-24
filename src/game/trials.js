@@ -20,6 +20,10 @@
   // blades clash its hit deals `hit` more and yours `take` more: whoever wins the next one wins a lot.
   // LUNGE: with its guard broken a side has nothing to lose: Strike against its Strike costs the other this much, but never its last health.
   var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 2;
+  // ART: the heavy blow it gathers, in every room (ROOMS.md §1b). first, rest: exchanges before the first one and between two. wind: how many exchanges
+  // it takes, before and after the room turned. locks: how many moves of yours it asks for. hit: what it deals, by fight; turned: more after the turn.
+  // soft: where it hits less, for that room costs you enough already. stagger: what breaking it adds to your next hit. fear: how much a blow one exchange further away is worth to it.
+  var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 4, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
   var TUNE = {
     // drive: paces won by the first, second and third Strike in a row. cut: damage by the winning move. pillars: how many stand along
     // the way; each one passed adds 1 to every hit of yours. hurt: the most a lost row adds (1 for each Strike in it). back: paces lost with a loss.
@@ -37,7 +41,7 @@
     // beats whoever breaks faith). wary: how much more it doubts you, instead of lying, at the trust at which you last broke faith. tired: for each time after the first in a row
     // that you kept faith, how much more it lies instead of doubting you. trust: what each level adds to
     // your hit when you break faith, and betrayed: to its own. hurt: what each hit of its deals more. gentle: how much less a copy deals when it wins, so it cuts for 1. most: the deepest trust. need: ghosts killed while they trusted you.
-    wake: { hp: 0.5, ghosts: 3, word: [[0.36, 0.34, 0.3], [0.38, 0.38, 0.24], [0.32, 0.42, 0.26]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, hurt: 1, gentle: 8, most: 2, need: 2 },
+    wake: { hp: 0.42, ghosts: 3, word: [[0.36, 0.34, 0.3], [0.38, 0.38, 0.24], [0.32, 0.42, 0.26]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, hurt: 0, gentle: 8, most: 2, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
     moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
@@ -52,15 +56,15 @@
 
   // line: the rule. goal: what the room's own way of winning asks for. turn: what changes at the turning point.
   var LIST = [
-    { id: 'nave', name: 'The Nave', line: 'Win with Strike to push it toward the doors, further each time in a row. Each pillar you pass adds 1 to all your hits. Lose and you slip back.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win drives it one pace more, and a Strike that kills throws it out.', ways: ['doors', 'blood'] },
-    { id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings. Then you and it each put all three moves in order. Win the turns before it to hear part of its order.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
-    { id: 'leak', name: 'The Leak', line: 'Its body shows one move, its reflection another. One is always true. A clash costs you 2, then 3, then 4, but the next hit deals 2 more.', goal: 'Clash twice in a row, then kill it with the next hit.', turn: 'The world turns over. Now the truth likes to change sides.', ways: ['drowned', 'shallow'] },
-    { id: 'draught', name: 'Draught', line: 'Win and the wind is yours. It grows every turn, until a winning Strike spends it all as damage. Lose a turn and it is the Rival\'s.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
-    { id: 'wake', name: 'The Wake', line: 'Your dead say their next move. Copy it to earn trust. Betray it for 3 more damage per trust. But they may lie to beat your copy, or expect the betrayal.', goal: 'Kill two of the three by betraying them while they trust you.', turn: 'The last one says the move you just made, if it can.', ways: ['habit', 'force'] },
-    { id: 'moon', name: 'Blood Moon', line: 'Play the same move twice and an eye opens: it hides its stance and bets you repeat again. Win with another move to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
-    { id: 'kiln', name: 'The Kiln', line: 'A move you do not use heats up and hits harder. Use it and it goes cold and hits weaker. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
-    { id: 'feast', name: 'The Feast', line: 'Every win fills the loser\'s cup. A clash swaps the cups. At 5 in all comes a toast: whoever loses it drinks their cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
-    { id: 'stage', name: 'The Stage', line: 'Win with a move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three lamps again in the second act. The curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
+    { id: 'nave', name: 'The Nave', art: 'The Procession', fall: 'It drives you back 3 paces.', line: 'Win with Strike to push it toward the doors, further each time in a row. Each pillar you pass adds 1 to all your hits. Lose and you slip back.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win drives it one pace more, and a Strike that kills throws it out.', ways: ['doors', 'blood'] },
+    { id: 'vespers', name: 'Vespers', art: 'The Hour', fall: 'The bell rings at once.', line: 'Every third turn the bell rings. Then you and it each put all three moves in order. Win the turns before it to hear part of its order.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
+    { id: 'leak', name: 'The Leak', art: 'The Undertow', fall: 'The tide comes in: the next hit deals 4 more.', line: 'Its body shows one move, its reflection another. One is always true. A clash costs you 2, then 3, then 4, but the next hit deals 2 more.', goal: 'Clash twice in a row, then kill it with the next hit.', turn: 'The world turns over. Now the truth likes to change sides.', ways: ['drowned', 'shallow'] },
+    { id: 'draught', name: 'Draught', art: 'The Long Breath', fall: 'The wind is its, and 3 stronger.', line: 'Win and the wind is yours. It grows every turn, until a winning Strike spends it all as damage. Lose a turn and it is the Rival\'s.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
+    { id: 'wake', name: 'The Wake', art: 'The Last Rites', fall: 'Nobody trusts you any more. Keep faith and it waits. A betrayed trust breaks it, with any move.', line: 'Your dead say their next move. Copy it to earn trust. Betray it for 3 more damage per trust. But they may lie to beat your copy, or expect the betrayal.', goal: 'Kill two of the three by betraying them while they trust you.', turn: 'The last one says the move you just made, if it can.', ways: ['habit', 'force'] },
+    { id: 'moon', name: 'Blood Moon', art: 'The Third Lid', fall: 'Two eyes open on your last move.', line: 'Play the same move twice and an eye opens: it hides its stance and bets you repeat again. Win with another move to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
+    { id: 'kiln', name: 'The Kiln', art: 'The Pour', fall: 'All its moves are white hot.', line: 'A move you do not use heats up and hits harder. Use it and it goes cold and hits weaker. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
+    { id: 'feast', name: 'The Feast', art: 'The Last Serving', fall: 'It pours 3 into your cup.', line: 'Every win fills the loser\'s cup. A clash swaps the cups. At 5 in all comes a toast: whoever loses it drinks their cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
+    { id: 'stage', name: 'The Stage', art: 'The Blackout', fall: 'Every lamp goes out.', line: 'Win with a move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three lamps again in the second act. The curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
   ];
   var byId = {}, IDS = [];
   LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -80,6 +84,7 @@
   function make(id, hp, brain, seed) {
     if (!byId[id]) return null;
     var t = { id: id, turned: false, way: null, hp: hp, full: hp }, ask, last;
+    t.rest = ART.first; t.pick = Math.abs(Math.floor(seed || 0)) % 3;               // rest: exchanges until it gathers. pick: which move it asks for when you used them all alike
     if (id === 'nave') { t.d = t.d0 = Math.max(4, Math.round(hp * TUNE.nave.paces)); t.max = t.d0 + TUNE.nave.behind; t.run = 0; }        // run: Strikes won in a row
     if (id === 'vespers') { t.count = 0; t.beat = -1; t.ear = 0; }        // ear: quiet turns won since the last bell
     if (id === 'leak') { t.last = null; t.stirred = false; t.meek = t.row = 0; }
@@ -117,6 +122,56 @@
   function hot(h) { return !!h && MOVES.every(function (m) { return h[m] >= 0 && h[m] <= TUNE.kiln.top; }); }
   // The cups are full enough: whoever loses this exchange drinks theirs (public).
   function toastDue(duel) { var t = duel.trial; return !!t && t.id === 'feast' && t.cup.p + t.cup.r >= TUNE.feast.brim; }
+
+  // -- the heavy blow. t.art = { locks: moves you have to win with, open: those you have, left: exchanges until it falls }. All of it is public.
+  // It asks for the moves you use least in this fight, so a habit is what makes it hard.
+  function gather(duel, ev) {
+    var t = duel.trial, a = t.turned ? 1 : 0, n = { S: 0, G: 0, F: 0 }, o;
+    if (t.art || t.rest === undefined || t.rest > 0 || t.lesson || duel.over || flurryDue(duel) || hides(duel)) return;
+    duel.p.moves.forEach(function (m) { n[m]++; });
+    o = [0, 1, 2].map(function (i) { return MOVES[(i + t.pick) % 3]; }).sort(function (x, y) { return n[x] - n[y]; });
+    t.art = { locks: o.slice(0, ART.locks[a]), open: [], left: ART.wind[a], hit: Math.max(2, ART.hit[clamp(duel.n, 1, 6) - 1] + (a ? ART.turned : 0) - (ART.soft[t.id] || 0)) };
+    t.pick = (t.pick + 1) % 3;
+    ev.push({ t: 'gather', side: 'r', n: t.art.left });
+  }
+  // What it would deal now: each lock you broke takes an equal share of it away.
+  function weight(art) { return Math.ceil(art.hit * (art.locks.length - art.open.length) / art.locks.length); }
+  function worth(t) { return (t.art ? (weight(t.art) + 1) * Math.pow(ART.fear, t.art.left - 1) : 0) - ART.value * (t.owed || 0); }
+  // Inside an exchange, after its blows: does it break, does it fall? hurt(n) takes health from the player and says whether that killed.
+  function strike(duel, res, hurt) {
+    var t = duel.trial, a = t.art, ev = res.events, n;
+    if (!a || duel.over) return;
+    var key = res.winner !== 'p' ? null : t.id === 'wake' && t.hit
+      ? a.locks.filter(function (m) { return !has(a.open, m); })[0] : res.pm;                // a broken trust fits any lock
+    if (key && has(a.locks, key) && !has(a.open, key)) {
+      a.open.push(key); res.lock = a.locks.length - a.open.length;
+      if (!res.lock) { t.art = null; t.rest = ART.rest; t.stag = true; res.broken = true; ev.push({ t: 'artbreak', side: 'r', n: ART.stagger }); return; }
+      ev.push({ t: 'lock', side: 'r', move: key, n: res.lock });
+    }
+    if (t.beat >= 0 && t.beat < 2) return;                                    // the bell counts as one exchange
+    if (t.id === 'wake' && res.clash && t.live === res.pm && !res.lock) { res.held = true; return; }                  // your dead wait while you keep faith
+    a.left--;
+    if (a.left > 0) return;
+    if (t.fresh || (!t.turned && t.id !== 'wake' && duel.r.hp * 2 <= duel.r.maxHp)) { a.left = 1; return; }       // the room turns first, and that ends it
+    n = weight(a); t.art = null; t.rest = ART.rest;
+    if (res.winner === 'p' || duel.n < 2) n = Math.min(n, duel.p.hp - 1);           // it never kills you in an exchange you won, nor in the first fight
+    res.fell = n; t.fell = true;
+    ev.push({ t: 'artfall', side: 'p', n: n });
+    if (n > 0) hurt(n);
+  }
+  // What it leaves behind in the room.
+  function fell(duel, res) {
+    var t = duel.trial;
+    if (t.id === 'nave') { t.d = Math.min(t.max, t.d + 3); t.run = 0; }
+    if (t.id === 'vespers') { t.count = every(t) - 1; t.ear = 0; }
+    if (t.id === 'leak') duel.tension = Math.max(duel.tension, 2);
+    if (t.id === 'draught') { t.pot = Math.min(TUNE.draught.cap, (t.wind === 'r' ? t.pot : 0) + 3); t.wind = 'r'; }
+    if (t.id === 'wake') t.trust = t.kept = 0;
+    if (t.id === 'moon') { t.eyes = Math.max(t.eyes, 2); t.bet = res.pm; t.seen = true; t.off = !has(R.Combat.legal(duel, 'p'), t.bet); }
+    if (t.id === 'kiln') t.r = { S: TUNE.kiln.top, G: TUNE.kiln.top, F: TUNE.kiln.top };
+    if (t.id === 'feast') t.cup.p = Math.min(TUNE.feast.cap, t.cup.p + 3);
+    if (t.id === 'stage') t.lamps = [];
+  }
 
   function every(t) { var T = TUNE[t.id]; return t.turned ? T.turned : T.every; }
   function flurryDue(duel) { var t = duel.trial; return !!t && t.id === 'vespers' && t.count >= every(t) - 1; }
@@ -484,6 +539,10 @@
         }
       } else if (w === 'r' && t.lamps.length) { res.dark = 1; t.lamps = t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
     }
+    if (t.fell && !duel.over) fell(duel, res);
+    delete t.fell;
+    if (t.stag) { t.owed = Math.min(OWED, (t.owed || 0) + ART.stagger); delete t.stag; }
+    if (!(t.beat >= 0 && t.beat < 2) && !t.art && t.rest > 0) t.rest--;
     n = t.beat >= 0;                                                // the bell: no corner, and it mends guards
     if (res.clash && res.pm === 'S' && !n && t.raw && !duel.over) ['p', 'r'].forEach(function (x) {
       var o = x === 'p' ? 'r' : 'p', c = Math.min(LUNGE, duel[o].hp - 1);
@@ -516,12 +575,13 @@
     if (duel.r.hp * 2 <= duel.r.maxHp || (t.id === 'nave' && t.d * 2 <= t.d0) || t.cue) {
       if (t.id === 'moon' && !t.seen && t.wait++ < TUNE.moon.stall) return;       // it stands and waits to be looked at
       t.turned = true;
+      if (t.rest !== undefined) { t.art = null; t.rest = 1; }              // what it was gathering is gone: the next one is heavier
       delete t.cue;
       if (t.id === 'moon' && t.eyes < 1) t.eyes = 1;
       if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
       ev.push({ t: 'turned', id: t.id });
       var up = Math.ceil((Math.ceil(duel.r.maxHp * RALLY) - duel.r.hp) / 2);
-      if (up > 0) { t.owed = Math.min(OWED, up + (t.spare || 0)); delete t.spare; duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
+      if (up > 0) { t.owed = Math.min(OWED, (t.owed || 0) + up + (t.spare || 0)); delete t.spare; duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
     }
   }
   // Start of a turn (after bleed): a bleed can turn the room or end it.
@@ -531,14 +591,18 @@
     t.raw = { p: duel.p.status.guardBroken > 0, r: duel.r.status.guardBroken > 0 };
     if (t.id === 'moon' && t.bet) t.off = !has(R.Combat.legal(duel, 'p'), t.bet);
     if (duel.over || !t.wait) settle(duel, ev, !!t.sig);
+    gather(duel, ev);
   }
   // The scripted first fight: the room does not turn while the lesson lasts.
-  function lesson(duel, on) { if (duel.trial) { if (on) duel.trial.lesson = duel.trial.calm = true; else delete duel.trial.lesson; } }
+  function lesson(duel, on) { if (duel.trial) { if (on) { duel.trial.lesson = duel.trial.calm = true; duel.trial.rest = 1; } else delete duel.trial.lesson; } }
 
   // What the board after an exchange is worth to the Rival beyond health (for the payoff). a: the trial before it.
   function value(a, duel) {
     var t = duel.trial;
-    if (duel.over) return 0;
+    return duel.over ? 0 : ground(a, duel) + (t.turned === a.turned ? worth(t) - worth(a) : 0);
+  }
+  function ground(a, duel) {
+    var t = duel.trial;
     if (t.id === 'nave') return TUNE.nave.value * (t.d - a.d);
     if (t.id === 'draught') return windWorth(t) - windWorth(a);
     if (t.id === 'moon') return TUNE.moon.value * (a.eyes - t.eyes);
@@ -575,6 +639,7 @@
     if (t.id === 'kiln') { v.mine = { S: t.p.S, G: t.p.G, F: t.p.F }; v.its = { S: t.r.S, G: t.r.G, F: t.r.F }; v.top = TUNE.kiln.top; }
     if (t.id === 'feast') { v.cup = { p: t.cup.p, r: t.cup.r }; v.toast = toastDue(duel); v.brim = TUNE.feast.brim; }
     if (t.id === 'stage') v.lamps = t.lamps.slice();
+    if (t.art) v.art = { locks: t.art.locks.slice(), open: t.art.open.slice(), left: t.art.left, hit: weight(t.art) };
     v.used = !!t.used; v.cornered = cornered(duel); v.hides = hides(duel);
     v.lunge = R.Combat.legal(duel, 'r').length < 3 && duel.r.status.guardBroken > 0 && !v.flurry;
     return v;
@@ -595,7 +660,7 @@
   R.Trials = {
     IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
     hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, oath: oath, keepOf: keepOf,
-    flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+    flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, ART: ART, strike: strike, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
     bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
   };
 

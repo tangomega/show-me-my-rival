@@ -24486,6 +24486,11 @@ if(side==='r'&&RV.hp<=0)lethal(st,'r',rm,pm);
 }
 }
 }
+if(trialOf(duel))R.Trials.strike(duel,res,function(n){
+hurt(st,'p',n,'art');
+ev.push({t:'dmg',side:'p',n:n,by:'art'});
+if(P.hp<=0)lethal(st,'p',pm,rm);
+});
 P.moves.push(pm);
 RV.moves.push(rm);
 for(i=0;i< 2;i++){
@@ -24610,27 +24615,28 @@ var MOVES = R.MOVES || ['S', 'G', 'F'];
 var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' };
 var LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
 var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 2;
+var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 4, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
 var TUNE = {
 nave: { hp: 2, paces: 0.42, bluff: 0.14, behind: 1, drive: [2, 3, 4], cut: { S: -1, G: 0, F: 0 }, pillars: 3, hurt: 2, turned: 1, back: 1, value: 0.6 },
 vespers: { hp: 1.55, every: 3, turned: 2, quick: 1, sweep: 2, sure: 0.75 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
 leak: { hp: 1.5, keep: [0.58, 0.66], breath: 2, dearer: 1, twice: 1, tide: 1, deep: 2, strong: 0.56, meek: 0.1, most: 3, deepens: 0.12 },
 draught: { hp: 1.5, slack: 0.06, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
-wake: { hp: 0.5, ghosts: 3, word: [[0.36, 0.34, 0.3], [0.38, 0.38, 0.24], [0.32, 0.42, 0.26]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, hurt: 1, gentle: 8, most: 2, need: 2 },
+wake: { hp: 0.42, ghosts: 3, word: [[0.36, 0.34, 0.3], [0.38, 0.38, 0.24], [0.32, 0.42, 0.26]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, hurt: 0, gentle: 8, most: 2, need: 2 },
 moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
 kiln: { hp: 1.75, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
 feast: { hp: 1.8, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
 stage: { hp: 1.7, value: 0.8, heat: 2, nerve: 0.55 }
 };
 var LIST = [
-{ id: 'nave', name: 'The Nave', line: 'Win with Strike to push it toward the doors, further each time in a row. Each pillar you pass adds 1 to all your hits. Lose and you slip back.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win drives it one pace more, and a Strike that kills throws it out.', ways: ['doors', 'blood'] },
-{ id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings. Then you and it each put all three moves in order. Win the turns before it to hear part of its order.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
-{ id: 'leak', name: 'The Leak', line: 'Its body shows one move, its reflection another. One is always true. A clash costs you 2, then 3, then 4, but the next hit deals 2 more.', goal: 'Clash twice in a row, then kill it with the next hit.', turn: 'The world turns over. Now the truth likes to change sides.', ways: ['drowned', 'shallow'] },
-{ id: 'draught', name: 'Draught', line: 'Win and the wind is yours. It grows every turn, until a winning Strike spends it all as damage. Lose a turn and it is the Rival\'s.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
-{ id: 'wake', name: 'The Wake', line: 'Your dead say their next move. Copy it to earn trust. Betray it for 3 more damage per trust. But they may lie to beat your copy, or expect the betrayal.', goal: 'Kill two of the three by betraying them while they trust you.', turn: 'The last one says the move you just made, if it can.', ways: ['habit', 'force'] },
-{ id: 'moon', name: 'Blood Moon', line: 'Play the same move twice and an eye opens: it hides its stance and bets you repeat again. Win with another move to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
-{ id: 'kiln', name: 'The Kiln', line: 'A move you do not use heats up and hits harder. Use it and it goes cold and hits weaker. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
-{ id: 'feast', name: 'The Feast', line: 'Every win fills the loser\'s cup. A clash swaps the cups. At 5 in all comes a toast: whoever loses it drinks their cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
-{ id: 'stage', name: 'The Stage', line: 'Win with a move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three lamps again in the second act. The curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
+{ id: 'nave', name: 'The Nave', art: 'The Procession', fall: 'It drives you back 3 paces.', line: 'Win with Strike to push it toward the doors, further each time in a row. Each pillar you pass adds 1 to all your hits. Lose and you slip back.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win drives it one pace more, and a Strike that kills throws it out.', ways: ['doors', 'blood'] },
+{ id: 'vespers', name: 'Vespers', art: 'The Hour', fall: 'The bell rings at once.', line: 'Every third turn the bell rings. Then you and it each put all three moves in order. Win the turns before it to hear part of its order.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
+{ id: 'leak', name: 'The Leak', art: 'The Undertow', fall: 'The tide comes in: the next hit deals 4 more.', line: 'Its body shows one move, its reflection another. One is always true. A clash costs you 2, then 3, then 4, but the next hit deals 2 more.', goal: 'Clash twice in a row, then kill it with the next hit.', turn: 'The world turns over. Now the truth likes to change sides.', ways: ['drowned', 'shallow'] },
+{ id: 'draught', name: 'Draught', art: 'The Long Breath', fall: 'The wind is its, and 3 stronger.', line: 'Win and the wind is yours. It grows every turn, until a winning Strike spends it all as damage. Lose a turn and it is the Rival\'s.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
+{ id: 'wake', name: 'The Wake', art: 'The Last Rites', fall: 'Nobody trusts you any more. Keep faith and it waits. A betrayed trust breaks it, with any move.', line: 'Your dead say their next move. Copy it to earn trust. Betray it for 3 more damage per trust. But they may lie to beat your copy, or expect the betrayal.', goal: 'Kill two of the three by betraying them while they trust you.', turn: 'The last one says the move you just made, if it can.', ways: ['habit', 'force'] },
+{ id: 'moon', name: 'Blood Moon', art: 'The Third Lid', fall: 'Two eyes open on your last move.', line: 'Play the same move twice and an eye opens: it hides its stance and bets you repeat again. Win with another move to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
+{ id: 'kiln', name: 'The Kiln', art: 'The Pour', fall: 'All its moves are white hot.', line: 'A move you do not use heats up and hits harder. Use it and it goes cold and hits weaker. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
+{ id: 'feast', name: 'The Feast', art: 'The Last Serving', fall: 'It pours 3 into your cup.', line: 'Every win fills the loser\'s cup. A clash swaps the cups. At 5 in all comes a toast: whoever loses it drinks their cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
+{ id: 'stage', name: 'The Stage', art: 'The Blackout', fall: 'Every lamp goes out.', line: 'Win with a move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three lamps again in the second act. The curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
 ];
 var byId = {}, IDS = [];
 LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -24643,6 +24649,7 @@ function hpOf(id, slotHp) { return Math.max(2, Math.round(slotHp * (TUNE[id] ? T
 function make(id, hp, brain, seed) {
 if (!byId[id]) return null;
 var t = { id: id, turned: false, way: null, hp: hp, full: hp }, ask, last;
+t.rest = ART.first; t.pick = Math.abs(Math.floor(seed || 0)) % 3;
 if (id === 'nave') { t.d = t.d0 = Math.max(4, Math.round(hp * TUNE.nave.paces)); t.max = t.d0 + TUNE.nave.behind; t.run = 0; }
 if (id === 'vespers') { t.count = 0; t.beat = -1; t.ear = 0; }
 if (id === 'leak') { t.last = null; t.stirred = false; t.meek = t.row = 0; }
@@ -24675,6 +24682,50 @@ return true;
 }
 function hot(h) { return !!h && MOVES.every(function (m) { return h[m] >= 0 && h[m] <= TUNE.kiln.top; }); }
 function toastDue(duel) { var t = duel.trial; return !!t && t.id === 'feast' && t.cup.p + t.cup.r >= TUNE.feast.brim; }
+function gather(duel, ev) {
+var t = duel.trial, a = t.turned ? 1 : 0, n = { S: 0, G: 0, F: 0 }, o;
+if (t.art || t.rest === undefined || t.rest > 0 || t.lesson || duel.over || flurryDue(duel) || hides(duel)) return;
+duel.p.moves.forEach(function (m) { n[m]++; });
+o = [0, 1, 2].map(function (i) { return MOVES[(i + t.pick) % 3]; }).sort(function (x, y) { return n[x] - n[y]; });
+t.art = { locks: o.slice(0, ART.locks[a]), open: [], left: ART.wind[a], hit: Math.max(2, ART.hit[clamp(duel.n, 1, 6) - 1] + (a ? ART.turned : 0) - (ART.soft[t.id] || 0)) };
+t.pick = (t.pick + 1) % 3;
+ev.push({ t: 'gather', side: 'r', n: t.art.left });
+}
+function weight(art) { return Math.ceil(art.hit * (art.locks.length - art.open.length) / art.locks.length); }
+function worth(t) { return (t.art ? (weight(t.art) + 1) * Math.pow(ART.fear, t.art.left - 1) : 0) - ART.value * (t.owed || 0); }
+function strike(duel, res, hurt) {
+var t = duel.trial, a = t.art, ev = res.events, n;
+if (!a || duel.over) return;
+var key = res.winner !== 'p' ? null : t.id === 'wake' && t.hit
+? a.locks.filter(function (m) { return !has(a.open, m); })[0] : res.pm;
+if (key && has(a.locks, key) && !has(a.open, key)) {
+a.open.push(key); res.lock = a.locks.length - a.open.length;
+if (!res.lock) { t.art = null; t.rest = ART.rest; t.stag = true; res.broken = true; ev.push({ t: 'artbreak', side: 'r', n: ART.stagger }); return; }
+ev.push({ t: 'lock', side: 'r', move: key, n: res.lock });
+}
+if (t.beat >= 0 && t.beat < 2) return;
+if (t.id === 'wake' && res.clash && t.live === res.pm && !res.lock) { res.held = true; return; }
+a.left--;
+if (a.left > 0) return;
+if (t.fresh || (!t.turned && t.id !== 'wake' && duel.r.hp * 2 <= duel.r.maxHp)) { a.left = 1; return; }
+n = weight(a); t.art = null; t.rest = ART.rest;
+if (res.winner === 'p' || duel.n < 2) n = Math.min(n, duel.p.hp - 1);
+res.fell = n; t.fell = true;
+ev.push({ t: 'artfall', side: 'p', n: n });
+if (n > 0) hurt(n);
+}
+function fell(duel, res) {
+var t = duel.trial;
+if (t.id === 'nave') { t.d = Math.min(t.max, t.d + 3); t.run = 0; }
+if (t.id === 'vespers') { t.count = every(t) - 1; t.ear = 0; }
+if (t.id === 'leak') duel.tension = Math.max(duel.tension, 2);
+if (t.id === 'draught') { t.pot = Math.min(TUNE.draught.cap, (t.wind === 'r' ? t.pot : 0) + 3); t.wind = 'r'; }
+if (t.id === 'wake') t.trust = t.kept = 0;
+if (t.id === 'moon') { t.eyes = Math.max(t.eyes, 2); t.bet = res.pm; t.seen = true; t.off = !has(R.Combat.legal(duel, 'p'), t.bet); }
+if (t.id === 'kiln') t.r = { S: TUNE.kiln.top, G: TUNE.kiln.top, F: TUNE.kiln.top };
+if (t.id === 'feast') t.cup.p = Math.min(TUNE.feast.cap, t.cup.p + 3);
+if (t.id === 'stage') t.lamps = [];
+}
 function every(t) { var T = TUNE[t.id]; return t.turned ? T.turned : T.every; }
 function flurryDue(duel) { var t = duel.trial; return !!t && t.id === 'vespers' && t.count >= every(t) - 1; }
 function bigWind(duel) { var t = duel.trial; return !!t && t.id === 'draught' && !!t.wind && t.pot >= TUNE.draught.big; }
@@ -25000,6 +25051,10 @@ else if (!t.lesson) t.cue = true;
 }
 } else if (w === 'r' && t.lamps.length) { res.dark = 1; t.lamps = t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
 }
+if (t.fell && !duel.over) fell(duel, res);
+delete t.fell;
+if (t.stag) { t.owed = Math.min(OWED, (t.owed || 0) + ART.stagger); delete t.stag; }
+if (!(t.beat >= 0 && t.beat < 2) && !t.art && t.rest > 0) t.rest--;
 n = t.beat >= 0;
 if (res.clash && res.pm === 'S' && !n && t.raw && !duel.over) ['p', 'r'].forEach(function (x) {
 var o = x === 'p' ? 'r' : 'p', c = Math.min(LUNGE, duel[o].hp - 1);
@@ -25030,12 +25085,13 @@ if (duel.over || t.turned || t.id === 'wake' || t.lesson) return;
 if (duel.r.hp * 2 <= duel.r.maxHp || (t.id === 'nave' && t.d * 2 <= t.d0) || t.cue) {
 if (t.id === 'moon' && !t.seen && t.wait++ < TUNE.moon.stall) return;
 t.turned = true;
+if (t.rest !== undefined) { t.art = null; t.rest = 1; }
 delete t.cue;
 if (t.id === 'moon' && t.eyes < 1) t.eyes = 1;
 if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
 ev.push({ t: 'turned', id: t.id });
 var up = Math.ceil((Math.ceil(duel.r.maxHp * RALLY) - duel.r.hp) / 2);
-if (up > 0) { t.owed = Math.min(OWED, up + (t.spare || 0)); delete t.spare; duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
+if (up > 0) { t.owed = Math.min(OWED, (t.owed || 0) + up + (t.spare || 0)); delete t.spare; duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
 }
 }
 function onTurn(duel, ev) {
@@ -25044,11 +25100,15 @@ t.fresh = false;
 t.raw = { p: duel.p.status.guardBroken > 0, r: duel.r.status.guardBroken > 0 };
 if (t.id === 'moon' && t.bet) t.off = !has(R.Combat.legal(duel, 'p'), t.bet);
 if (duel.over || !t.wait) settle(duel, ev, !!t.sig);
+gather(duel, ev);
 }
-function lesson(duel, on) { if (duel.trial) { if (on) duel.trial.lesson = duel.trial.calm = true; else delete duel.trial.lesson; } }
+function lesson(duel, on) { if (duel.trial) { if (on) { duel.trial.lesson = duel.trial.calm = true; duel.trial.rest = 1; } else delete duel.trial.lesson; } }
 function value(a, duel) {
 var t = duel.trial;
-if (duel.over) return 0;
+return duel.over ? 0 : ground(a, duel) + (t.turned === a.turned ? worth(t) - worth(a) : 0);
+}
+function ground(a, duel) {
+var t = duel.trial;
 if (t.id === 'nave') return TUNE.nave.value * (t.d - a.d);
 if (t.id === 'draught') return windWorth(t) - windWorth(a);
 if (t.id === 'moon') return TUNE.moon.value * (a.eyes - t.eyes);
@@ -25080,6 +25140,7 @@ if (t.id === 'moon') { v.eyes = t.eyes; v.bet = betOf(t); v.last = t.bet; v.wary
 if (t.id === 'kiln') { v.mine = { S: t.p.S, G: t.p.G, F: t.p.F }; v.its = { S: t.r.S, G: t.r.G, F: t.r.F }; v.top = TUNE.kiln.top; }
 if (t.id === 'feast') { v.cup = { p: t.cup.p, r: t.cup.r }; v.toast = toastDue(duel); v.brim = TUNE.feast.brim; }
 if (t.id === 'stage') v.lamps = t.lamps.slice();
+if (t.art) v.art = { locks: t.art.locks.slice(), open: t.art.open.slice(), left: t.art.left, hit: weight(t.art) };
 v.used = !!t.used; v.cornered = cornered(duel); v.hides = hides(duel);
 v.lunge = R.Combat.legal(duel, 'r').length < 3 && duel.r.status.guardBroken > 0 && !v.flurry;
 return v;
@@ -25096,7 +25157,7 @@ return o;
 R.Trials = {
 IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
 hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, oath: oath, keepOf: keepOf,
-flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, ART: ART, strike: strike, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
 bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
@@ -27464,7 +27525,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 var PLAYER_MAX_HP=26;
 var HEAL=5;
 var PHASE2_HEAL=11;
-var RIVAL_HP=[6,8,9,10,11,11,8];
+var RIVAL_HP=[9,10,11,12,13,14,8];
 var PHASE2_HP=8;
 var EXPLOIT=[0.30,0.45,0.55,0.62,0.68,0.72,1.00];
 var PHASE2_EXPLOIT=1.00;
@@ -30631,6 +30692,106 @@ function update(dt){if(pop>0)pop-=dt;if(ask_)ask_.t+=dt;if(told_>0&&(told_-=dt)<
 return{begin:begin,loop:loop,hud:hud,over:over,update:update,on:function(){return on;},asking:function(){return!!ask_;},held:function(){return val;}};
 }
 R.Echo7Scene={create:create};
+})(globalThis.RIVAL=globalThis.RIVAL||{});
+;
+// ---- scenes/_falls.js ----
+(function(R){
+'use strict';
+var PI=Math.PI;
+R.RoomFalls=function(id,C){
+var st=C.st,k=C.k,cam=st.cam,P=C.P,V=C.V,o=C.o,want=C.want,E=C.E;
+function sfx(n,p,v){C.sfx(n,{pitch:p||1,vol:v===undefined?1:v});}
+function dir(){return V.x>P.x?-1:1;}
+function draw(n,col){for(var i=0;i< n;i++){var a=-PI*(0.1+0.8*Math.random()),r=34+40*Math.random();k.line(V.x+Math.cos(a)*r,-24+Math.sin(a)*r,V.x+Math.cos(a)*r*0.4,-24+Math.sin(a)*r*0.4,2,0.2,col,23);}}
+function wound(hit,d,how){
+P.hurt=0.14;P.white=60;hit();k.impact(1,1,10,19);E.hitStop(0.16);k.shake(6);k.kick(d*9,3,d*2);k.blood(P.x,-24,16,d>0?-0.4:PI+0.4);sfx('hit',0.6);sfx('shove',0.6);
+if(how==='down'){k.play(P,'kneel',0.16);k.puff(P.x-8,-60,true);k.puff(P.x+8,60,true);}
+else{k.play(P,'launch',0.3);k.hop(P,k.edge(P.x+d*34),18,0.32);P.land='tumble';}
+}
+function*rest(){yield 0.34;k.dark(0);cam.hold=null;cam.zf=0;k.halt(P);P.y=0;P.airborne=false;V.hidden=false;V.tint=0;k.face(P);k.face(V);k.play(P,'rise',0.24);k.play(V,'land',0.2);var gap=Math.abs(V.x-P.x),s=-dir();if(gap< 66){V.skid=0.2;k.go(V,k.edge(P.x+s*70),0.2,k.eOut);}yield 0.22;if(Math.abs(V.x-P.x)< 60)k.go(P,k.edge(V.x-s*66),0.16,k.eOut);k.play(P,'idle');k.play(V,'idle');}
+function*close(){cam.hold=(P.x+V.x)/2;k.face(P);k.face(V);k.dark(0.6);k.play(V,'tell_S',0.16,0,3);sfx('deathblow',0.8,0.8);draw(9,19);yield 0.26;}
+var FALL={
+nave:function*(hit){
+var d=dir(),x=P.x,i,q;
+for(i=0;i< 3;i++){q=V.x;V.x=q-d*17*(i+1);k.hole(V,[18,17,16][i],0.75-i*0.19);V.x=q;k.go(V,V.x+d*5,0.1);sfx('step',0.45);sfx('big_bell',0.6+i*0.1,0.35);k.shake(2+i);yield 0.19;}
+k.dashTo(V,x-d*26,0.14,k.eIn);V.trail=0.5;yield 0.13;k.cut(V,'thrust',0.05);yield 0.05;P.hurt=0.14;hit();k.impact(1,1,10,19);E.hitStop(0.16);sfx('shove',0.5);sfx('hit',0.6);k.ring(P.x,-22,44,1,0.3,23,4);
+cam.hold=null;cam.fast=13;k.play(P,'skid');P.skid=0.5;k.go(P,k.edge(x+d*96),0.42,k.eLin);k.play(V,'dash');k.go(V,k.edge(x+d*62),0.42,k.eLin);
+for(i=0;i< 8;i++){k.spark(P.x,-1,5,d>0?PI+0.5:-0.5,0.7,250,22,20);if(i%3===0)sfx('step',0.6);yield 0.052;}
+cam.fast=6;k.play(P,'tumble',0.3);k.shake(4);
+},
+vespers:function*(hit){
+var d=dir(),i;
+k.play(V,'leap',0.1);V.trail=0.4;k.lift(V,-78,0.2);sfx('leap',0.8);yield 0.2;k.cut(V,'strike',0.06);yield 0.06;sfx('big_bell',0.5);sfx('clang',0.5);o.ring=1;o.flash=1;k.shake(4);E.hitStop(0.1);
+for(i=0;i< 3;i++){k.ring((P.x+V.x)/2,-92+i*30,40+i*34,0.3,0.3,i?13:23,4);yield 0.09;}
+wound(hit,d,'down');k.ring(P.x,0,80,0.22,0.4,23,5);k.lift(V,0,0.16,k.eIn);yield 0.14;o.flash=0;E.tween(o,'ring',0,1.2);sfx('big_bell',0.4,0.5);
+},
+leak:function*(hit){
+var d=dir(),x=P.x,i;
+k.vanish(V);sfx('plash',0.6);k.ring(V.x,2,26,0.22,0.5,28,3);k.play(P,'feint',0.4,0,3);yield 0.2;
+for(i=3;i--;){k.ring(x,2,12+i*14,0.22,0.24,28,3);sfx('drip',0.6+i*0.2);yield 0.12;}
+V.x=V.px=x-d*16;V.hidden=false;V.y=24;k.cut(V,'slash2',0.05);k.lift(V,-46,0.16);V.trail=0.3;want.water=Math.max(want.water,2);sfx('splash',0.5);sfx('water_rise');k.spark(x,0,26,-PI/2,0.9,330,28,26);k.line(x,6,x,-120,7,0.2,28);yield 0.05;
+wound(hit,d);k.hop(P,k.edge(x+d*30),46,0.4);P.land='tumble';yield 0.14;k.hop(V,k.edge(x-d*40),6,0.24);V.land='land';yield 0.24;k.burst('ash',P.x,-4,10,-PI/2,2.4,1.6);
+},
+draught:function*(hit){
+var d=dir(),i;
+o.still=0;want.wind=d>0?-1:1;want.gust=1;sfx('gust',0.5);k.play(P,'skid');P.flip=d< 0;P.skid=0.5;k.go(P,V.x+d*34,0.46,k.eIn);
+for(i=0;i< 6;i++){k.line(P.x+d*60,-10-i*11,V.x,-26,1,0.16,12,23);k.puff(P.x+d*8,-d*90,true);yield 0.075;}
+k.pose(V,'tell_S',3);want.gust=0;o.gust=0;yield 0.16;want.wind=-1;want.gust=1;o.gust=1;sfx('gust',1.3);sfx('door_burst',0.8);k.cut(V,'slash2',0.05);yield 0.05;k.arc(V,0,36,1);
+wound(hit,d);for(i=0;i< 6;i++)k.line(V.x,-8-i*12,V.x+d*150,-14-i*12,2,0.24,12,23);k.go(P,k.edge(P.x+d*78),0.34,k.eOut);yield 0.3;want.gust=0;
+},
+wake:function*(hit){
+var d=dir(),x=P.x,i,AT=[-46,46,-30];
+k.play(P,'guard',0.12,0,2);k.vanish(V);yield 0.14;
+for(i=0;i< 3;i++){
+V.x=V.px=x+AT[i];V.hidden=false;k.face(V,x);k.pose(V,'tell_S',3);sfx('mind',0.7+i*0.12);yield 0.1;
+k.cut(V,i&1?'slash2':'strike',0.04);k.ghost(V,13,0.34);V.x=V.px=x-AT[i];k.line(x+AT[i]*1.6,-14-i*12,x-AT[i]*1.6,-36+i*9,3,0.24,16,23);sfx('screen_cut',0.9+i*0.15,0.7);P.white=30;k.shake(2);if(i< 2){k.play(P,'hit',0.12,0,1);yield 0.07;k.vanish(V);yield 0.07;}
+}
+V.flip=!V.flip;k.play(V,'sheathe',0.12,2,3);yield 0.2;d=V.x>x?-1:1;wound(hit,d,'down');
+},
+moon:function*(hit){
+var d=dir(),x=P.x,was=want.eyes;
+o.eyes=want.eyes=3;sfx('eye_open',0.6);k.shake(3);yield 0.3;k.black(1);o.eyes=0;sfx('eye_shut',0.7);yield 0.3;
+k.halt(V);V.x=V.px=k.edge(x+d*54);V.flip=d< 0;k.pose(V,'slash2',3);k.pose(P,'feint',3);k.black(0);o.eyes=3;k.line(x-d*140,-46,x+d*140,-12,7,0.4,19);sfx('screen_cut',0.7);k.silhouette(16);yield 0.34;
+k.play(V,'sheathe',0.14,2,3);sfx('guard_up',1.4,0.5);yield 0.1;wound(hit,-d,'down');want.eyes=Math.max(2,was);yield 0.2;
+},
+kiln:function*(hit){
+var d=dir(),i,x;
+for(i=0;i< 2;i++){k.play(V,'tell_S',0.1,1,3);yield 0.12;k.cut(V,'strike',0.05);yield 0.06;sfx('clang',0.6+i*0.25);o.anv=1;k.spark(V.x+d*20,-12,14+i*10,-PI/2,2.2,260,22,20);k.shake(2+i*2);o.flare=0.8+i*0.5;o.jolt=1;E.hitStop(0.05);}
+C.heat();V.tint=1;V.tcol=20;yield 0.12;x=P.x;k.play(V,'leap',0.08);V.trail=0.5;k.hop(V,x-d*28,52,0.3);sfx('whoosh_f',0.5);yield 0.2;k.cut(V,'strike',0.08);yield 0.09;V.tint=0;
+k.arc(V,0,38,1);k.spark(x,-4,34,-PI/2,2.6,330,23,20);k.ring(x,0,84,0.22,0.4,21,5);k.burst('ember',x,-10,24,-PI/2,2.8,2);E.tween(o,'flare',0,0.9);E.tween(o,'jolt',0,0.8);wound(hit,d);yield 0.1;V.tcol=17;sfx('splash',1.7,0.4);
+},
+feast:function*(hit){
+var d=dir(),i;
+k.play(V,'bow',0.4);sfx('glass_clink',0.8);yield 0.36;
+for(i=0;i< 3;i++){
+k.dashTo(V,P.x+(i&1?d:-d)*28,0.09,k.eIn);yield 0.08;k.cut(V,i===1?'slash2':'thrust',0.05);yield 0.05;k.arc(V,i&1,26+i*4,i===2);o.jolt=1;E.tween(o,'jolt',0,0.4);sfx('glass_clink',1+i*0.25);
+if(i< 2){P.white=40;k.play(P,'hit',0.14,0,1);sfx('hit',1.2,0.6);k.shake(2);yield 0.09;k.face(P);}
+}
+wound(hit,V.x>P.x?-1:1,'down');sfx('cup_pour',0.8);yield 0.1;k.play(V,'bow',0.4);
+},
+stage:function*(hit){
+var d=dir(),i;
+for(i=0;i< 3;i++){o.lamp[['S','G','F'][i]]=0;sfx('lamp_off',1-i*0.15);yield 0.1;}
+k.black(1);yield 0.24;
+for(i=0;i< 3;i++){sfx(i< 2?'step':'screen_cut',0.8+i*0.2);if(i===2){k.black(0);k.halt(V);V.x=V.px=P.x-d*24;k.pose(V,'strike',3);k.silhouette(12);yield 0.1;k.black(1);}yield 0.15;}
+k.halt(V);V.x=V.px=k.edge(P.x+d*60);k.black(0);V.flip=d< 0;k.play(V,'bow',0.5);sfx('lamp_on',0.7);wound(hit,d,'down');yield 0.36;
+}
+};
+return{
+gather:function*(again){
+k.face(V);k.play(V,'tell_S',0.2,0,3);sfx('mind',0.5);sfx('deathblow',0.6,0.6);k.dark(0.5);draw(7,19);yield 0.16;draw(7,21);k.ring(V.x,-24,40,1,0.3,19,4);k.shake(2);yield again?0.14:0.26;k.ring(V.x,0,46,0.22,0.34,19,4);k.dark(0);k.play(V,'idle');yield 0.08;
+},
+near:function(){draw(5,19);k.ring(V.x,-24,26,1,0.24,19,3);sfx('tick',0.6);},
+lock:function(){k.ring(V.x,-24,34,1,0.26,21,4);k.spark(V.x,-26,10,-PI/2,3,200,23,21);sfx('guard_break',1.3,0.7);},
+broken:function*(){
+var d=dir();
+V.white=80;k.play(V,'stagger',0.44);k.go(V,k.edge(V.x-d*14),0.24,k.eOut);V.skid=0.24;sfx('guard_break',0.7);sfx('bell',0.7);k.shake(4);E.hitStop(0.1);
+k.spark(V.x,-28,24,-PI/2,5,300,23,21);k.ring(V.x,-24,62,1,0.34,21,5);k.burst('shard',V.x,-28,14,-PI/2,4,1.6);yield 0.36;
+},
+fall:function*(hit){yield*close();yield*FALL[id](hit);yield*rest();},
+rooms:FALL
+};
+};
 })(globalThis.RIVAL=globalThis.RIVAL||{});
 ;
 // ---- scenes/_false7.js ----
@@ -36834,6 +36995,7 @@ var seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
 st.setArena({ id: id, back: art.bg, front: art.fg, o: o, style: look.style, tag: look.tag, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet, light: R.Lens7 && R.Art.LIGHT6 && R.Art.LIGHT6[id] || null });
 var M = R.RoomMoves[id]({ st: st, k: k, P: P, V: V, o: o, want: want, S: S, L: L, E: E, K: K, sfx: sfx, DOOR: DOOR, view: function () { return view; } });
 if (M.phrases) M.phrases(st.add);
+var blow = R.RoomFalls(id, { st: st, k: k, P: P, V: V, o: o, want: want, E: E, sfx: sfx, heat: function () { for (var i = 0; i < 3; i++) o.heatR[MOVES[i]] = 3; } });
 P.x = P.px = 58; V.x = V.px = 128;
 dress();
 var gh = R.Forge.ghostOf(run) ? R.SceneGhost.create({ S: S, L: L, st: st, run: run, id: id, sfx: sfx }) : null;
@@ -36950,7 +37112,7 @@ met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign; G.save();
 var price = {};
 function sim(m, r) {
 var c = R.Combat.clone(S.duel), e, q = { p: 0, r: 0, over: null }, i, bled;
-c.intel = { called: null, honest: null, tell: shown.tell || null, pred: null, coin: false }; c.pendingEvents = [];
+c.intel = { called: null, honest: shown.tell ? r === shown.tell : null, tell: shown.tell || null, pred: null, coin: false }; c.pendingEvents = [];
 TR.open(c, { habit: shown.habit });
 e = R.Combat.resolve(c, m, r);
 for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') q[e.events[i].side] += e.events[i].n;
@@ -36981,12 +37143,26 @@ return null;
 }
 room.foot = function (g, x, y, m) {
 var o = price[m], by = y + L.btnH - 12;
-if (o && o.note) plate(g, o.note[0], x + 28, y - 9, o.note[1]);
+if (o && o.note) plate(g, o.note[0], x + 28, y - (breaks(m) ? 19 : 9), o.note[1]);
+if (o && breaks(m)) plate(g, 'BREAKS IT', x + 28, y - 9, Math.floor(S.clock * 2) & 1 ? 22 : 21);
 if (!o) { if (S.tutorial && !S.order) R.Learn.beats(g, x, y, L.btnH, m); return; }
 g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
 R.Font.draw(g, o.hit, x + 6, by + 1, o.col);
 if (o.dead) R.UI.skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : 19, RT);
 };
+function* gathers() {
+var x = TR.byId[id], T = TR.ART, told = G.meta.told || {}, n;
+look2(); n = view.art.locks.length; hush();
+yield* blow.gather(!!told.art);
+if (!told.art) yield* once('art', 'IT GATHERS', 'A heavy blow is coming. Win with the marked move before the count ends and it breaks: your next hit deals ' + T.stagger + ' more.');
+else if (n > 1 && !told.art2) yield* once('art2', 'TWO LOCKS', 'Now two moves are marked. Win with both and it breaks. Win with one and it hits half as hard.');
+else yield* once('art_' + id, x.art.toUpperCase(), 'If it falls: ' + x.fall);
+}
+function* falls(r) {
+hush(); S.rSigil = 'gone'; S.pSigil = 'gone'; word(TR.byId[id].art.toUpperCase(), 19, true);
+yield* blow.fall(function () { K.hurt('p', r.fell); num('p', '-' + r.fell, 19, true); E.buzz([30, 40, 60]); });
+hush();
+}
 room.turn = function* () {
 var duel = S.duel, brain = G.brain, pend = run.pending;
 var resume = !!(pend && pend.turn === duel.turn && pend.n === duel.n && pend.phase === duel.phase), evs, i;
@@ -36997,6 +37173,7 @@ if (evs && evs.length) yield* wounds(evs);
 K.syncHp();
 if (has(evs || [], 'turned')) yield* turning(has(evs, 'rally'));
 if (duel.over) { ended = true; return; }
+if (has(evs || [], 'gather')) yield* gathers();
 }
 look2(); K.mood(); heat();
 if (!duel.intel) duel.intel = {};
@@ -37129,6 +37306,8 @@ else if (e.t === 'held') { word('CORNERED: +' + TR.CORNER.take, 21, true); sfx('
 else if (e.t === 'trust') { num('r', e.n > 1 ? 'FULL TRUST' : 'IT TRUSTS YOU', 21, e.n > 1, 14); sfx('bell', { pitch: 1.2 + e.n * 0.2, vol: 0.5 }); }
 else if (e.t === 'pillar') { word(e.n > e.from ? 'A PILLAR PASSED: HITS +' + e.n : 'A PILLAR LOST: HITS +' + e.n, e.n > e.from ? 21 : 19, e.n > e.from); sfx(e.n > e.from ? 'lamp_on' : 'lamp_off', { pitch: 1 + e.n * 0.12 }); if (e.n > e.from) E.flash(21, 0.08); }
 else if (e.t === 'yield') { if (e.n) num('r', R.Text.karma.yieldIn(e.n), 28, false, 14); sfx('bell', { pitch: 1.5, vol: 0.4 }); }
+else if (e.t === 'artbreak') word('BROKEN. YOUR NEXT HIT +' + e.n, 21, true);
+else if (e.t === 'lock') word('ONE BROKEN. ' + e.n + ' TO GO', 21);
 else if (e.t === 'pour') sfx('cup_pour');
 else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); sfx('glass_clink'); }
 else if (e.t === 'drink') { if (e.n) word((e.side === 'p' ? 'YOU DRINK ' : 'IT DRINKS ') + e.n, e.side === 'p' ? 19 : 21, e.n > 2); }
@@ -37145,8 +37324,8 @@ if (id === 'leak') { if (sealed.truth !== 'm') V.mclip = null; }
 shown = null; want.habit = 0; named = 0; hush();
 for (i = 0; i < n; i++) {
 r = rs[i]; S.rSigil = 'open'; S.pSigil = 'open'; S.shownP = r.pm; S.shownR = r.rm; S.beat = n > 1 || r.beat !== undefined ? i : -1;
-var rose = has(r.events, 'rise'), last = i === n - 1;
-yield* st.exchange(out && last ? noEnd(r) : r, {
+var rose = has(r.events, 'rise'), last = i === n - 1, late = !!has(r.events, 'artfall'), crushed = late && r.over === 'r';
+yield* st.exchange((out && last) || crushed ? noEnd(r) : r, {
 pm: r.pm, rm: r.rm, beat: r.beat !== undefined ? i : null, last: last, next: last ? null : rs[i + 1].pm,
 heavy: r.tensionBefore >= 2 || (r.beat === 2) || r.pot > 1 || r.paid > 1 || r.push > 2 || r.undone > 1 || !!r.trusted || r.heat > 2 || r.drank > 1 || r.lamp > 2, fatal: !!rose,
 push: r.push || 0, charge: r.winner === 'p' && r.pm === 'S' ? r.charge || 0 : 0, undone: r.undone || 0, tide: id === 'leak' ? r.tensionBefore : 0, pot: r.pot || 0, trusted: !!r.trusted, broke: !!r.broke,
@@ -37156,7 +37335,9 @@ hit: hitter(r, was)
 if (id === 'leak') V.mclip = null;
 if (r.broke) num('r', 'IT LIED', 19, false, 24); else if (r.doubted) num('r', r.winner === 'p' ? 'IT EXPECTED BETRAYAL' : 'IT SAW IT COMING', r.winner === 'p' ? 28 : 30, false, 24);
 for (var j = 0; j < r.events.length; j++) side(r.events[j], j);
+if (r.broken) yield* blow.broken(); else if (r.lock) blow.lock();
 if (rose) yield* nextGhost(rose.n);
+if (late) yield* falls(r); else if (last && view.art && !r.broken && S.duel.trial.art && !S.duel.over) blow.near();
 }
 S.beat = -1; want.gust = 0; if (o.ring) E.tween(o, 'ring', 0, 1.4);
 var e = null, up = null;
@@ -37169,15 +37350,15 @@ yield S.duel.over ? 0.05 : 0.1;
 function noEnd(r) { var c = {}, q; for (q in r) c[q] = r[q]; c.over = null; return c; }
 function hitter(r, was) {
 return function () {
-var w = r.winner, ls = w === 'p' ? 'r' : 'p', dmg = ls === 'p' ? r.dmgP : r.dmgR;
+var w = r.winner, ls = w === 'p' ? 'r' : 'p', own = r.dmgP - (r.fell || 0), dmg = ls === 'p' ? own : r.dmgR;
 if (!w) {
-if (has(r.events, 'rupture')) { K.hurt('p', r.dmgP); K.hurt('r', r.dmgR); if (r.dmgP) num('p', '-' + r.dmgP, 19); if (r.dmgR) num('r', '-' + r.dmgR, 19); word('RUPTURE', 23, true); E.buzz([20, 40, 20]); }
+if (has(r.events, 'rupture')) { K.hurt('p', own); K.hurt('r', r.dmgR); if (own) num('p', '-' + own, 19); if (r.dmgR) num('r', '-' + r.dmgR, 19); word('RUPTURE', 23, true); E.buzz([20, 40, 20]); }
 else if (r.tensionAfter > r.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch: 1 + 0.18 * r.tensionAfter }); if (id !== 'leak' && r.tensionAfter < 3) word('NEXT HIT +' + r.tensionAfter, 10); if (r.tensionAfter >= 3 && r.tensionBefore < 3) word(id === 'leak' ? 'HIGH TIDE' : 'DEATHBLOW', 21, true); if (id === 'leak') { want.water = r.tensionAfter; sfx('water_rise'); } }
 return;
 }
 K.hurt(ls, dmg);
 if (r.beat === undefined && (dmg = R.Learn.why(run, r))) word(dmg, w === 'p' ? 21 : 19);
-dmg = ls === 'p' ? r.dmgP : r.dmgR;
+dmg = ls === 'p' ? own : r.dmgR;
 if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HOLDS ON. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
 num(ls, dmg > 0 ? '-' + dmg : '0', dmg > 0 ? 19 : 8, dmg >= 4);
 if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
@@ -37329,12 +37510,23 @@ if (id === 'leak') for (i = 0; i < 3; i++) pip(g, 5 + i * 7, y + 4, i < view.tid
 if (id === 'draught') for (i = 0; i < TR.TUNE.draught.cap; i++) { g.fillStyle = hex(i < view.pot ? (view.wind === 'r' ? 19 : 21) : 5); g.fillRect(5 + i * 4, y + 8 - i, 3, 1 + i); }
 R.Font.draw(g, strip, id === 'moon' ? 90 : 101, y + 2, stripCol === 21 && on ? 22 : stripCol, C2);
 }
+function drawArt(g) {
+var a = view.art, y = L.arenaY + 13, i, w, x, t, hot;
+if (!a || ended || S.beat >= 0) return;
+hot = a.left === 1 && Math.floor(S.clock * 4) & 1; t = '\u2665-' + a.hit + (a.left === 1 ? ' NOW' : ' IN ' + a.left);
+w = R.Font.width(t) + 8 + a.locks.length * 11; x = S.order || (shown && shown.tells) ? 4 : 90 - (w >> 1);
+g.fillStyle = hex(hot ? 18 : 1); g.fillRect(x, y, w, 12); g.fillStyle = hex(19); g.fillRect(x, y + 11, Math.round(w * a.left / Math.max(a.left, a.of || TR.ART.wind[view.turned ? 1 : 0])), 1);
+R.Font.draw(g, t, x + 4, y + 2, hot ? 23 : 19);
+x += R.Font.width(t) + 7;
+for (i = 0; i < a.locks.length; i++) { t = a.open.indexOf(a.locks[i]) >= 0; g.fillStyle = hex(t ? 5 : MCOL[a.locks[i]]); g.fillRect(x + i * 11, y + 1, 9, 9); R.Font.draw(g, a.locks[i], x + i * 11 + 5, y + 2, t ? 8 : 1, C2); }
+}
+function breaks(m) { var a = view.art; return !!a && a.locks.indexOf(m) >= 0 && a.open.indexOf(m) < 0; }
 var BLOW = ['FIRST BLOW', 'SECOND BLOW', 'THIRD BLOW'];
 room.draw = function (g) {
 var i, x, y, bob = Math.floor(S.clock * 1.7) & 1, q, w, drop;
 st.draw(g);
 if (gh) gh.draw(g);
-drawStrip(g);
+drawStrip(g); drawArt(g);
 x = at(V); y = Math.max(L.arenaY + 20, st.headY(V) - 14);
 if (S.input && shown) {
 if (shown.tells) {
