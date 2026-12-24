@@ -8,7 +8,7 @@
 
   // the places in order, as they were fought. Never the water: that is where it goes.
   function places(form) {
-    var seen = (form || []).filter(function (a) { return a >= 1 && a <= 7 && a !== 4; }), i, rest = [];
+    var seen = (form || []).filter(function (a) { return a >= 1 && a <= 7 && a !== 4 || a === 11 || a === 12; }), i, rest = [];
     if (!seen.length) for (i = 1; i <= 7; i++) if (i !== 4) rest.push(i);      // an old save that does not know them
     return { seen: seen, rest: rest };
   }

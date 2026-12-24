@@ -73,8 +73,8 @@
     tip(0); k.play(P, 'thrust', 0.1); k.play(V, 'thrust', 0.1); k.go(P, 90 - d * 22, 0.12, k.eIn); k.go(V, 90 + d * 22, 0.12, k.eIn); yield 0.12; k.tink(c, 16, 1.2); k.fire(c); k.play(P, 'guard', 0.1, 0, 1); k.play(V, 'guard', 0.1, 0, 1); k.skidBack(P, -d, 30, 0.34); k.skidBack(V, d, 30, 0.34); yield 0.36; tip(null); yield 0.3;
   } });
   add({ id: 'scale_nobody', cell: 'FF', acts: 'b', who: 'x', len: 3, tags: [], fn: function* (c) {      // nobody is on it, and still it tips, and tips back, as if somebody ran
-    var k = on(), cam = k.cam, P = st.p, V = st.r, d = sgn(V.x - P.x), i, x, n = c.brief ? 2 : 4; cam.zf = 1; cam.hold = 90; k.play(P, 'tell_F', 0.14, 0, 3); k.play(V, 'tell_F', 0.14, 0, 3); yield 0.2; k.vanish(P); k.vanish(V); k.sfx('whoosh_f', 0.9); yield 0.1; st.empty = true;
-    for (i = 0; i < n; i++) { x = 90 + (i & 1 ? 1 : -1) * (30 + i * 12); tip((i & 1 ? 1 : -1) * (12 + i * 5)); k.puff(x, 0, true); k.puff(180 - x, 0); k.spark(x, -30, 8, -PI / 2, 5, 200); k.sfx('clash_f', 1 + i * 0.1, 0.6); k.shake(1 + i); yield 0.3; }
+    var k = on(), cam = k.cam, P = st.p, V = st.r, d = sgn(V.x - P.x), i, x, n = c.brief ? 1 : 2; cam.zf = 1; cam.hold = 90; k.play(P, 'tell_F', 0.14, 0, 3); k.play(V, 'tell_F', 0.14, 0, 3); yield 0.2; k.vanish(P); k.vanish(V); k.sfx('whoosh_f', 0.9); yield 0.1; st.empty = true;
+    for (i = 0; i < n; i++) { x = 90 + (i & 1 ? 1 : -1) * (34 + i * 16); tip((i & 1 ? 1 : -1) * (14 + i * 9)); k.puff(x, 0, true); k.puff(180 - x, 0); k.spark(x, -30, 8, -PI / 2, 5, 200); k.sfx('clash_f', 1 + i * 0.1, 0.6); k.shake(1 + i); yield 0.3; }
     st.empty = false; tip(0); k.blink(P, 90 + d * 13); k.blink(V, 90 - d * 13); P.flip = d < 0; V.flip = d > 0; k.play(P, 'land', 0.2); k.play(V, 'land', 0.2); k.fire(c); k.sfx('clank', 0.8); yield 0.4;      // back to back, over the needle
     k.play(P, 'leap', 0.08); k.play(V, 'leap', 0.08); k.hop(P, 90 + d * 52, 22, 0.28); k.hop(V, 90 - d * 52, 22, 0.28); yield 0.3; k.face(P); k.face(V); tip(null); yield 0.2;
   } });
@@ -86,9 +86,9 @@
   R.Fell11 = function* (stage, who, hurt) { yield* R.Slide11(stage, who, false); yield* R.Drop11(stage, who, hurt, false); };
   R.Slide11 = function* (stage, who, hang) {
     st = stage; var k = st.kit, cam = k.cam, A = who === 'p' ? st.p : st.r, B = A === st.p ? st.r : st.p, e = A.x < B.x ? -1 : 1, end = e < 0 ? L0 : R0;
-    k.reset(); cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(A); k.face(B); k.play(A, 'stagger', 0.3); k.play(B, 'idle'); st.opts.over11 = true; tip(e * 34); st.tipBy(e * 40); k.sfx('clank', 0.35); k.shake(3); yield 0.24;
+    k.reset(); cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(A); k.face(B); k.play(A, 'stagger', 0.3); k.play(B, 'idle'); st.opts.over11 = true; tip(e * (hang ? 22 : 34)); st.tipBy(e * 40); k.sfx('clank', 0.35); k.shake(3); yield 0.24;
     k.play(A, 'tumble', 0.4); A.skid = 0.6; k.go(A, hang ? 90 + e * 72 : end, 0.42, k.eIn); k.play(B, 'land', 0.2); k.go(B, 90 - e * 34, 0.3, k.eIO); k.sfx('whoosh_f', 0.5); yield 0.42;
-    if (!hang) return; A.free = A.sink = true; k.play(A, 'fall'); k.lift(A, 30, 0.14); k.sfx('step', 0.6); k.puff(A.x, 0, true); yield 0.16; cam.zf = 1.2; k.play(B, 'idle'); st.opts.hang = e;
+    if (!hang) return; A.skid = 0; A.free = true; A.flip = e < 0 ? false : true; k.play(A, 'fall'); k.lift(A, 58, 0.16, k.eIn); yield 0.16; k.pose(A, 'climb', 1); k.lift(A, 52, 0.1); k.sfx('clank', 1.2, 0.5); k.shake(3); k.puff(A.x, 14, true); yield 0.14; k.play(B, 'idle'); st.opts.hang = e;      // under the wood, by one hand
   };
   R.Drop11 = function* (stage, who, hurt, both) {
     st = stage; var k = st.kit, cam = k.cam, A = who === 'p' ? st.p : st.r, B = A === st.p ? st.r : st.p, e = A.x < B.x ? -1 : 1, end = e < 0 ? L0 : R0, i;
@@ -105,6 +105,14 @@
       yield 0.36; k.play(B, who === 'r' ? 'idle' : 'rise', 0.24);
     }
     st.empty = false; if (both && who === 'r') { B.trail = 0.3; k.hop(B, 90 - e * 30, 18, 0.26); } k.play(A, 'rise', 0.24); tip(null); yield 0.26; k.face(A); k.face(B); k.play(A, 'idle'); k.play(B, 'idle'); cam.hold = null; cam.zf = 0;
+  };
+  // your death there. You are the heavier for the last time, and this time nobody falls out of the sky. The beam finds its level, with one on it
+  R.Dies7 = R.Dies7 || {};
+  R.Dies7[11] = function* (stage) {
+    st = stage; var k = st.kit, cam = k.cam, P = st.p, V = st.r, e = P.x < V.x ? -1 : 1, i; k.reset(); st.top = 'r'; cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(P); k.face(V); k.play(P, 'stagger'); k.go(P, 90 + e * 40, 0.3, k.eOut); k.go(V, 90 - e * 30, 0.3, k.eIO); yield 0.4; k.play(P, 'kneel', 0.3); k.sfx('step', 0.5); k.puff(P.x, 0, true); yield 0.5;
+    tip(e * 14); k.sfx('clank', 0.35); yield 0.4; yield* R.Slide11(st, 'p', true); cam.zf = 1.15; k.play(V, 'idle'); yield 0.7;
+    cam.zf = 1; P.sink = true; k.play(P, 'fall'); P.trail = 0.4; k.sfx('whoosh_f', 0.5); k.lift(P, 130, 0.46, k.eIn); yield 0.42; P.hidden = true; k.sfx('splash', 0.7); for (i = 0; i < 3; i++) k.ring(P.x, 70, 26 + i * 18, 0.2, 0.6 + i * 0.3, 28, 3 - i); k.shake(3); st.opts.hang = 0; st.opts.over11 = false; tip(-e * 12); yield 0.4;
+    k.go(V, 90, 0.8, k.eIO); k.play(V, 'walk'); V.flip = e < 0; tip(0); yield 0.8; k.play(V, 'idle'); yield 0.7;
   };
   function down(A, x, dt) { var k = st.kit; A.hidden = A.free = A.sink = false; A.x = A.px = x; A.y = -210; k.play(A, 'fall'); A.trail = 0.6; k.lift(A, 0, dt, k.eIn); k.sfx('whoosh_f', 0.8); }
   function thud(A, e) { var k = st.kit; k.play(A, 'tumble', 0.3); A.white = 30; A.hurt = 0.2; k.hold(0.14); k.sfx('hit', 0.6); k.shake(5); k.kick(0, 8, 0); k.puff(A.x - 10, -90, true); k.puff(A.x + 10, 90, true); k.scar(A.x - 14, 28, e); st.tipBy(e * 200); }

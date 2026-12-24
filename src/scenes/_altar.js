@@ -54,7 +54,7 @@
       if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
       else if (reciting) { law = R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
-      else if (R.Rule7 && R.Rule7.law(a)) { law = R.Rule7.law(a).text; lawC = R.Rule7.law(a).c; }
+      else if (R.Rule7 && (e = R.Rule7.law(a, d))) { law = e.text; lawC = e.c; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'BELL NEXT, UNLESS YOU TIE' : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
@@ -626,7 +626,7 @@
       else if (so) yield* soul.fall(so, slain, seen); else yield* st.quick(st.finisher(m, soul.place(old), sting));
       if (!so && !trick && !lies && !old.altar.six) { bare = true; yield* st.quick(pres.close(soul.place(old))); bare = false; }
       if (trick || so || old.altar.six) { wideTo = 0; if (trick) wide = 0; }      // else the whole way over, until the next stage has said its name
-      if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); }
+      if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); if (old.altar.act === 12) yield 0.45; }      // the Page is rubbed out next, and this number is no part of it
       if (trick) yield* F.play(trick.id, { to: duel.altar.act, act: old.altar.act, duel: duel, hp: duel.p.hp, again: trick.again, line: falseLine });
       else if (!so) { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
@@ -707,7 +707,7 @@
         if (so && !S.duel.altar.gave) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; m = 'die' + so + (soul.truthful() ? 'kept' : ''); died = G.meta.told[m] | 0; G.meta.told[m] = died + 1; }      // the long death is for the first time; after that it goes by quicker
         if (died && so === 'G') st.pace = 1.7;
         if (S.duel.altar.gave) yield* soul.gave(); else if (soul.truthful()) yield* soul.kept(); else if (so === 'S' && S.duel.altar.stage === 5 && S.duel.r.hp <= 6) yield* st.quick(R.KarmaScene.finish(st, 'S', V, P, false, { id: 'close', n: 1 }));      // it was that close
-        else if (died && so !== 'G' && S.duel.fell !== 'house' && S.duel.fell !== 'shape') yield* st.quick(R.Fall7(st, so, soul.steps(S.duel.altar.stage), died)); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P, false, R.Karma.mood(run.scars))); else yield* st.quick(st.defeat());      // the last thing you did to him
+        else if (died && so !== 'G' && S.duel.fell !== 'house' && S.duel.fell !== 'shape') yield* st.quick(R.Fall7(st, so, soul.steps(S.duel.altar.stage), died)); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (R.Dies7 && R.Dies7[act()]) yield* st.quick(R.Dies7[act()](st)); else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P, false, R.Karma.mood(run.scars))); else yield* st.quick(st.defeat());      // the last thing you did to him
         t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : soul.truthful() ? K.taunt('kept_end') : line('death_' + S.duel.altar.act); S.dying = 0.001;
         st.pace = 1; yield* last(t, died ? 0.6 : 1.2);
         G.duelOver('r');
@@ -826,7 +826,7 @@
         if (a.toll !== null && !reciting) for (i = 0; i < A.TUNE.TOLL; i++) { g.fillStyle = hex(i < A.TUNE.TOLL - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
         y += 10;
       }
-      if (R.Rule7 && !(card && card.id.indexOf('law_') === 0)) y = R.Rule7.row(g, y, a, MINI);
+      if (R.Rule7 && !(card && card.id.indexOf('law_') === 0)) y = R.Rule7.row(g, y, a.ink && st.opts.ink, MINI);
       if (m) {                                 // white: the one thing it kept of you. The dots: how often it has to be beaten another way
         g.fillStyle = hex(10); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, ui('lesson_waits', { move: WORD[m] }), 84, y + 1, 1, C2);

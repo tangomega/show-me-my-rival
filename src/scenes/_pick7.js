@@ -18,7 +18,7 @@
     function sum(evs, side) { var i, n = 0; for (i = 0; i < evs.length; i++) if (evs[i].t === 'dmg' && evs[i].side === side) n += evs[i].n; return n; }
     function* ask() {
       var q = of(), o = R.Weigh7.odds(d()), y = o.yes, n = o.no, yes, evs, me = q.who === 'p', i, M = ['S', 'G', 'F'];
-      ask_ = q.id === 12 ? { head: 'ONE STROKE HIT. TWO ARE LEFT', yes: 'INTO IT: IT LOSES ' + y.r + ' MORE', ys: y.r >= d().r.hp ? 'THAT ENDS IT' : 'BOTH GO THROUGH IT', no: 'ONTO YOU: YOU GET ' + n.heal + ' BACK', ns: 'THEY CLOSE YOUR LAST WOUND' } :
+      ask_ = q.id === 12 ? { head: 'ONE STROKE HIT. TWO ARE LEFT', yes: 'INTO IT: IT LOSES ' + y.r + ' MORE', ys: y.r >= d().r.hp ? 'THAT ENDS IT' : 'THE PENCIL CUTS ON', no: 'ONTO YOU: YOU GET ' + n.heal + ' BACK', ns: 'THEY CLOSE YOUR LAST WOUND' } :
         me ? { head: 'YOU HANG BY ONE HAND', yes: 'DRAG IT DOWN: IT LOSES ' + y.r, ys: 'YOU LOSE ' + y.p, no: 'LET GO', ns: 'YOU LOSE ' + n.p + ', IT HANGS 1 LOW' } :
           { head: 'IT HANGS BY ONE HAND', yes: 'LEAP AFTER IT: IT LOSES ' + y.r, ys: 'THEN YOU HANG 2 LOW', no: 'STAND: IT LOSES ' + n.r, ns: 'THEN THE BEAM IS LEVEL' };
       A.show(null); S.tell = null; A.odds({}); for (i = 0; i < 3; i++) S.legal[M[i]] = true; S.legal.B = true; S.only = S.hint = S.infoLine = S.glow = S.press = S.choice = null; S.fourth = true; S.idleT = 0;
@@ -32,8 +32,8 @@
     function open_() { on = true; S.noSkip = true; S.rSigil = S.pSigil = 'gone'; }
     function shut() { on = false; S.noSkip = false; A.wide(false); K.syncHp(); K.setLegal(); }
     function* edge() {
-      var q = of(), a, hurt; open_(); A.wide(true); yield* st.quick(R.Slide11(st, q.who, true)); A.wide(false); a = yield* ask(); hurt = pay(a.ev); A.wide(true); yield* st.quick(R.Drop11(st, q.who, hurt, a.yes)); hurt('p'); hurt('p'); hurt('r'); hurt('r');
-      st.opts.tilt = d().altar.tilt || 0; st.opts.tipx = null; shut();
+      var q = of(), a, hurt; open_(); A.wide(true); yield* st.quick(R.Slide11(st, q.who, true)); A.wide(false); a = yield* ask(); hurt = pay(a.ev); A.wide(true); st.opts.tilt = d().altar.tilt || 0; yield* st.quick(R.Drop11(st, q.who, hurt, a.yes)); hurt('p'); hurt('p'); hurt('r'); hurt('r');
+      st.opts.tipx = null; shut();
     }
     // play(n): the exchange itself, with what it takes now
     function* strokes(play) {

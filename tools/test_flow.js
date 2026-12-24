@@ -672,7 +672,8 @@ function makeMonitor(store) {
     if (mon.runKey === undefined) mon.sync(page);
     if (key !== mon.runKey) {
       if (mon.runKey !== null) {                                   // the previous run is over
-        if (G.last && G.last.won && key === null) { mon.exp.wins++; mon.count.wins++; }
+        // walked away from at the title after the last blow had fallen: that run was won (main.js, abandon)
+        if ((G.last ? G.last.won : mon.sealed) && key === null) { mon.exp.wins++; mon.count.wins++; }
         else { mon.exp.deaths++; mon.count.deaths++; if (!G.last) mon.count.abandons++; }
       }
       if (key !== null) {
@@ -688,6 +689,7 @@ function makeMonitor(store) {
     if (!m) { fail('R.Game.meta has no .memory (a stored meta of an older shape was not repaired at boot)'); mon.progress(page, 'nomem|' + E.sceneName + '|' + page.buttons.length); return; }
     ok(m.runs === mon.exp.runs && m.wins === mon.exp.wins && m.deaths === mon.exp.deaths,
       () => 'meta.memory runs/wins/deaths ' + [m.runs, m.wins, m.deaths] + ' != what happened ' + [mon.exp.runs, mon.exp.wins, mon.exp.deaths] + ' @' + E.sceneName);
+    mon.sealed = !!run && !!run.duel && run.duel.over === 'p' && run.duelN === 7 && run.phase >= R.Run.phaseCount(run);
     if (!run) { mon.progress(page, 'norun|' + E.sceneName + '|' + page.buttons.length); return; }
 
     // ---- structure
