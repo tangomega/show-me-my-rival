@@ -9820,6 +9820,351 @@ return fx;
 R.FX = { create: create, KINDS: KINDS };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- art/pal7.js ----
+(function (R) {
+'use strict';
+var RAMPS = {
+cloth: '1a070c 3b0d14 67131c 97202a c8352f ec6446',// 32..37
+gold: '2a170b 5c3513 9a6320 d39a35 f7cf6a fff2c0', // 38..43
+bone: '2b2733 5a5363 8f8791 c2b8b4 e9e0d2 fffaf0', // 44..49
+steel: '141a26 2c3a4e 51667c 8499ab bccbd6 f2f8fb',// 50..55
+night: '070912 10162a 1c2745 2f4068 4c6493 7c97c0',// 56..61
+teal: '071a1f 0f343c 1d5c63 3b9296 82d2c9',        // 62..66
+violet: '150b22 2e1747 522873 8747a8 c98be0',      // 67..71
+ember: '2a0b08 6a1a0c b83a12 f37a24 ffc765',       // 72..76
+bronze: '1a130c 3d2a18 6b4a26 a07a3e d8b36a',      // 77..81
+patina: '12302c 2a5c52 519483 93cdb4',             // 82..85
+wood: '140e0c 2a1e19 493429 6f523d 9b7a5a c7a985', // 86..91
+stone: '0d0c12 1c1a24 302d3b 4b4757 6f6a7a 9d98a3',// 92..97
+witch: '14240a 3c6a14 86c62c e2ff8a'               // 98..101
+};
+var P = R.Pal, k, i, a, n;
+P.R7 = {};
+for (k in RAMPS) {
+a = RAMPS[k].split(' '); P.R7[k] = [];
+for (i = 0; i < a.length; i++) { n = parseInt(a[i], 16); P.R7[k].push(P.hex.length); P.hex.push('#' + a[i]); P.rgb.push([(n >> 16) & 255, (n >> 8) & 255, n & 255]); }
+}
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- gfx/lens7.js ----
+(function (R) {
+'use strict';
+var W = 180, D = 2, NL = 10, NR = 3, NW = 3;
+var L = null, gl = null, gcv = null, dead = false, P = {}, T = {}, quad = null, texH = 0, outW = 0, outH = 0;
+var lp = new Float32Array(NL * 4), lc = new Float32Array(NL * 3), wv = new Float32Array(NW * 4), waves = 0;
+var slow = 0, cap = 4, last = 0, calm = 0;
+function blank() {
+return {
+n: 0,
+amb: [0.62, 0.64, 0.74],      // light on the place where no lamp reaches
+body: [0.72, 0.72, 0.8],      // the same, on the bodies
+sky: [0, 0, 0],               // rim from above, on the bodies
+bloom: 0.9, wide: 0.6, knee: 0.62,
+ray: null,                    // { x, y, s (strength), col, len 0..1 }: beams from a bright place, cut by the bodies
+fog: 0, fogY: 138, fogH: 40, fogC: [0.3, 0.34, 0.45], fogV: 6,
+haze: 0, hazeY: 0,            // hot air: px of wobble, below / above that row
+lift: [0, 0, 0], gain: [1, 1, 1], sat: 1, con: 1.06,
+vig: 0.55, grain: 0.03, chroma: 0,
+dim: 0,                       // 0..1 the place steps back, the bodies stay
+flat: 0,                      // 1 = the layers as drawn (impact frames)
+t: 0
+};
+}
+var look = blank();
+var VS = 'attribute vec2 q;varying vec2 v;void main(){v=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
+var HEAD = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
+var FS_BRIGHT = HEAD + 'uniform sampler2D B,A,F;uniform float knee,dim;uniform vec2 px;' +
+'vec3 e(vec3 c){float m=max(c.r,max(c.g,c.b));return c*smoothstep(knee,1.,m)*(.6+.8*(m-min(c.r,min(c.g,c.b))));}' +
+'void main(){vec4 s=vec4(0.);for(int i=0;i<4;i++){vec2 o=v+px*vec2(i==1||i==3?.5:-.5,i>1?.5:-.5);' +
+'vec4 b=texture2D(B,o),a=texture2D(A,o),f=texture2D(F,o);' +
+'s+=vec4(e(b.rgb)*(1.-a.a)*(1.-f.a)*(1.-.5*dim)+e(a.rgb)*.8*(1.-f.a)+e(f.rgb)*1.15,a.a);}gl_FragColor=s*.25;}';
+var FS_BLUR = HEAD + 'uniform sampler2D S;uniform vec2 d;void main(){' +
+'gl_FragColor=texture2D(S,v)*.227+(texture2D(S,v+d*1.385)+texture2D(S,v-d*1.385))*.316+(texture2D(S,v+d*3.23)+texture2D(S,v-d*3.23))*.0703;}';
+var FS_RAY = HEAD + 'uniform sampler2D S;uniform vec2 c;uniform float len;void main(){vec2 d=(c-v)*len/24.,p=v;vec3 s=vec3(0.);float w=1.,o=1.;' +
+'p+=d*fract(sin(dot(v,vec2(12.99,78.23)))*43758.5);' +
+'for(int i=0;i<24;i++){p+=d;vec4 q=texture2D(S,p);o*=1.-.16*q.a;s+=q.rgb*w*o;w*=.955;}gl_FragColor=vec4(s/9.,1.);}';
+var FS_MAIN = HEAD +
+'uniform sampler2D B,A,F,G,H,Y;uniform vec4 view;uniform vec2 size;uniform float roll,flip,t,dim,flat_,bloom,wide,chroma,sat,con,vig,grain,fog,fogV,haze,hazeY,rays;' +
+'uniform vec2 fogB;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
+'vec2 crisp(vec2 p){vec2 x=p*2.,i=floor(x-.5)+.5,f=x-i;float k=view.z*2./size.x;f=clamp((f-.5)/max(k,.001)+.5,0.,1.);return (i+f)/vec2(360.,view2);}' +
+'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}' +
+'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}' +
+'void main(){vec2 u=vec2(v.x,1.-v.y);if(flip>.5)u.y=1.-u.y;u.y+=roll*(u.x-.5);vec2 p=view.xy+u*view.zw;' +
+'for(int i=0;i<' + NW + ';i++){vec4 w=wv[i];vec2 d=p-w.xy;float r=length(d)+.001,k=1.-abs(r-w.z)/w.w*1.;float g=exp(-pow((r-w.z)/w.w*2.,2.));p-=d/r*g*floor(1.+0.)*wa[i];}' +
+'if(haze>0.)p.x+=sin(p.y*.55+t*7.)*sin(p.y*.21-t*3.1)*haze*smoothstep(0.,40.,(p.y-hazeY)*sign(view.w));' +
+'vec2 c=crisp(p),q=p/vec2(180.,view2*.5);' +
+'vec4 b=texture2D(B,c),a=texture2D(A,c),f=texture2D(F,c);' +
+'if(chroma>0.){vec2 o=vec2(chroma/180.,0.)*(u.x-.5)*2.;b.r=texture2D(B,c+o).r;b.b=texture2D(B,c-o).b;vec4 ar=texture2D(A,c+o),ab=texture2D(A,c-o);b.r=mix(b.r,0.,ar.a*(1.-a.a));a.r=mix(a.r,ar.r,ar.a);a.b=mix(a.b,ab.b,ab.a);}' +
+'vec3 raw=mix(mix(b.rgb,a.rgb/max(a.a,.001),a.a),f.rgb/max(f.a,.001),f.a);' +
+'vec2 e=vec2(2./180.,4./view2);float m0=texture2D(G,q).a;vec2 n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
+'vec3 lb=amb*(1.-.62*dim),la=body,lf=vec3(0.),rim=vec3(0.);vec2 pt=(floor(p*2.)+.5)*.5;' +
+'for(int i=0;i<' + NL + ';i++){vec4 s=lp[i];if(s.w<=0.)break;vec2 d=s.xy-pt;float r=length(d),k=clamp(1.-r/abs(s.z),0.,1.);k=k*k*(3.-2.*k)*s.w;vec2 z=d/(r+4.);' +
+'lb+=lc[i]*k*(1.-.4*dim);lf+=lc[i]*k;la+=lc[i]*k*(.35+.95*max(0.,dot(n,z)+.15));' +
+'if(i<' + NR + ')rim+=lc[i]*k*(1.-texture2D(A,crisp(p+normalize(d+.01)*.9)).a);}' +
+'rim+=sky*(1.-texture2D(A,crisp(p+vec2(0.,-.9))).a);' +
+'vec3 cb=b.rgb*lb;' +
+'float fg=0.;if(fog>0.){float hh=clamp(1.-abs(p.y-fogB.x)/fogB.y,0.,1.);float z=vn(vec2((p.x+t*fogV)*.028,p.y*.07-t*.05))*.6+vn(vec2((p.x-t*fogV*1.7)*.06,p.y*.13))*.4;fg=fog*hh*smoothstep(.28,.85,z);cb=mix(cb,fogC*(.5+lf),fg);}' +
+'vec3 ca=a.rgb/max(a.a,.001)*la+rim*(.35+a.rgb)*1.25;' +
+'vec3 col=mix(cb,ca,a.a);if(fog>0.)col=mix(col,fogC*(.5+lf),a.a*fg*.38);' +
+'col=mix(col,f.rgb/max(f.a,.001),f.a);' +
+'vec3 g1=texture2D(G,q).rgb,g2=texture2D(H,q).rgb;col+=g1*bloom+g2*wide;' +
+'if(rays>0.)col+=texture2D(Y,q).rgb*rayC*rays*(1.-.55*a.a);' +
+'float lum=dot(col,vec3(.3,.59,.11));col=mix(vec3(lum),col,sat);col=(col-.18)*con+.18;col=max(col,0.)*gain+lift*(1.-lum);' +
+'col=col*(1.+col*.12)/(1.+col*.28);' +
+'vec2 w=u-.5;col*=1.-vig*smoothstep(.18,.62,dot(w,w)*1.35);' +
+'col+=(h1(floor(u*size*.5)+fract(t)*61.)-.5)*grain;' +
+'gl_FragColor=vec4(mix(col,raw,flat_),1.);}';
+FS_MAIN = FS_MAIN.replace('uniform vec4 wv[' + NW + '];', 'uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '],view2;')
+.replace('k=1.-abs(r-w.z)/w.w*1.;float g', 'g').replace('floor(1.+0.)*', '');
+function prog(fs) {
+function sh(k, s) { var o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('lens7: ' + gl.getShaderInfoLog(o)); return o; }
+var p = gl.createProgram(), n, i, a, u = {};
+gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'q'); gl.linkProgram(p);
+if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lens7: ' + gl.getProgramInfoLog(p));
+n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+for (i = 0; i < n; i++) { a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); }
+return { p: p, u: u };
+}
+function tex() {
+var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+return t;
+}
+function target(w, h) {
+var t = tex(), f = gl.createFramebuffer();
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+return { t: t, f: f, w: w, h: h };
+}
+function boot() {
+if (gcv) return;
+gcv = document.createElement('canvas');
+if (R.Lens7.plain) { dead = true; return; }
+var o = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
+try {
+gl = gcv.getContext('webgl', o) || gcv.getContext('experimental-webgl', o);
+if (!gl) { dead = true; return; }
+gcv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); dead = true; });
+gcv.addEventListener('webglcontextrestored', function () { try { setup(); dead = false; } catch (e) { dead = true; } });
+setup();
+} catch (e) { dead = true; if (typeof console !== 'undefined') console.warn(String(e && e.message || e)); }
+}
+function setup() {
+quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+P.bright = prog(FS_BRIGHT); P.blur = prog(FS_BLUR); P.ray = prog(FS_RAY); P.main = prog(FS_MAIN);
+T = { B: tex(), A: tex(), F: tex() }; texH = 0;
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+}
+function targets(h) {
+var k, a = Math.round(h * 0.75), b = Math.round(h * 0.25);
+if (texH === h) return;
+for (k in T) if (T[k] && T[k].f) { gl.deleteFramebuffer(T[k].f); gl.deleteTexture(T[k].t); }
+T.g0 = target(135, a); T.g1 = target(135, a); T.h0 = target(45, b); T.h1 = target(45, b); T.y = target(90, h >> 1); texH = h;
+}
+function layer() { var c = document.createElement('canvas'); c.width = W * D; c.height = 2; return c; }
+function layers(h) {
+var k, c, g;
+boot();
+if (!L) L = { cv: [layer(), layer(), layer()], b: null, a: null, f: null, h: 0 };
+for (k = 0; k < 3; k++) {
+c = L.cv[k];
+if (c.height !== h * D) c.height = h * D;
+g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+g.clearRect(0, 0, W * D, h * D); g.setTransform(D, 0, 0, D, 0, 0); g.imageSmoothingEnabled = false;
+L['baf'[k]] = g;
+}
+L.h = h; look = R.Lens7.look = blank(); waves = 0;
+return L;
+}
+function rgb(c) { return typeof c === 'number' ? [R.Pal.rgb[c][0] / 255, R.Pal.rgb[c][1] / 255, R.Pal.rgb[c][2] / 255] : c; }
+function light(x, y, r, i, col, rim) {
+var n = look.n, k, c = rgb(col), j;
+if (!(i > 0.01) || !(r > 1)) return;
+if (n >= NL) n = NL - 1; else look.n = n + 1;
+if (rim) { for (k = Math.min(n, look.rims || 0), j = 0; j < 4; j++) lp[n * 4 + j] = lp[k * 4 + j]; for (j = 0; j < 3; j++) lc[n * 3 + j] = lc[k * 3 + j]; look.rims = Math.min(NR - 1, (look.rims || 0) + 1); n = k; }
+lp[n * 4] = x; lp[n * 4 + 1] = y; lp[n * 4 + 2] = r; lp[n * 4 + 3] = i; lc[n * 3] = c[0]; lc[n * 3 + 1] = c[1]; lc[n * 3 + 2] = c[2];
+}
+var wa = new Float32Array(NW);
+function wave(x, y, r, w, amp) { if (waves >= NW || !(amp > 0.05)) return; wv[waves * 4] = x; wv[waves * 4 + 1] = y; wv[waves * 4 + 2] = r; wv[waves * 4 + 3] = w; wa[waves++] = amp; }
+function bind(unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); }
+function pass(p, to, w, h) { gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : w, to ? to.h : h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+function blur(a, b, n) {
+gl.useProgram(P.blur.p); gl.uniform1i(P.blur.u.S, 0);
+while (n--) { bind(0, a.t); gl.uniform2f(P.blur.u.d, 1 / a.w, 0); pass(P.blur, b); bind(0, b.t); gl.uniform2f(P.blur.u.d, 0, 1 / a.h); pass(P.blur, a); }
+}
+function render(w, h, V) {
+var u, k, q = look, up = [T.B, T.A, T.F], Hh = L.h, ry = q.ray;
+if (gcv.width !== w) gcv.width = w; if (gcv.height !== h) gcv.height = h;
+targets(Hh);
+for (k = 0; k < 3; k++) { bind(k, up[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.cv[k]); }
+gl.useProgram(P.bright.p); u = P.bright.u; gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1f(u.knee, q.knee); gl.uniform1f(u.dim, q.dim); gl.uniform2f(u.px, 1 / 135, 1 / T.g0.h); pass(P.bright, T.g0);
+blur(T.g0, T.g1, 1);
+gl.useProgram(P.blur.p); bind(0, T.g0.t); gl.uniform2f(P.blur.u.d, 1 / 90, 0); pass(P.blur, T.h0); blur(T.h0, T.h1, 2);
+if (ry && ry.s > 0) { gl.useProgram(P.ray.p); bind(0, T.g0.t); gl.uniform1i(P.ray.u.S, 0); gl.uniform2f(P.ray.u.c, ry.x / W, ry.y / Hh); gl.uniform1f(P.ray.u.len, ry.len || 0.8); pass(P.ray, T.y); }
+gl.useProgram(P.main.p); u = P.main.u;
+bind(0, T.B); bind(1, T.A); bind(2, T.F); bind(3, T.g0.t); bind(4, T.h0.t); bind(5, T.y.t);
+gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u.G, 3); gl.uniform1i(u.H, 4); gl.uniform1i(u.Y, 5);
+gl.uniform4f(u.view, V.sx, V.sy, V.sw, V.sh); gl.uniform2f(u.size, w, h); gl.uniform1f(u.view2, Hh * D); gl.uniform1f(u.roll, (V.roll || 0) * 2 / V.sh); gl.uniform1f(u.flip, V.flip ? 1 : 0);
+gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, q.dim); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.bloom, q.bloom); gl.uniform1f(u.wide, q.wide); gl.uniform1f(u.chroma, q.chroma);
+gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.vig, q.vig); gl.uniform1f(u.grain, q.grain); gl.uniform1f(u.fog, q.fog); gl.uniform1f(u.fogV, q.fogV); gl.uniform2f(u.fogB, q.fogY, q.fogH);
+gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
+gl.uniform3fv(u.amb, q.amb); gl.uniform3fv(u.body, q.body); gl.uniform3fv(u.sky, q.sky); gl.uniform3fv(u.lift, q.lift); gl.uniform3fv(u.gain, q.gain); gl.uniform3fv(u.fogC, q.fogC);
+for (k = q.n; k < NL; k++) lp[k * 4 + 3] = 0;
+for (k = waves; k < NW; k++) { wv[k * 4 + 2] = -999; wv[k * 4 + 3] = 1; wa[k] = 0; }
+gl.uniform4fv(u.lp, lp); gl.uniform3fv(u.lc, lc); gl.uniform4fv(u.wv, wv); gl.uniform1fv(u.wa, wa);
+pass(P.main, null, w, h);
+}
+function pace() {
+var n = typeof performance !== 'undefined' ? performance.now() : 0, d = n - last; last = n;
+if (d > 4 && d < 200) { slow += (d - slow) * 0.04; if (++calm > 150 && slow > 24 && cap > 2) { cap--; calm = 0; slow = 16; } }
+}
+function show(ctx, x, y, s, V) {
+var w = Math.round(W * s), h = Math.round(V.h * s), k, q;
+if (!L) return;
+if (!dead && gl) {
+pace(); k = Math.min(s, cap); q = Math.round(W * k);
+try {
+render(q, Math.round(V.h * k), V);
+ctx.imageSmoothingEnabled = k !== s; ctx.drawImage(gcv, 0, 0, gcv.width, gcv.height, x, y, w, h); ctx.imageSmoothingEnabled = false; return;
+} catch (e) { dead = true; }
+}
+ctx.imageSmoothingEnabled = false;
+if (V.flip) { ctx.save(); ctx.translate(0, y * 2 + h); ctx.scale(1, -1); }
+for (k = 0; k < 3; k++) {
+if (k === 1 && look.dim > 0.05 && !look.flat) { ctx.globalAlpha = look.dim * 0.6; ctx.fillStyle = R.Pal.hex[1]; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; }
+ctx.drawImage(L.cv[k], V.sx * D, V.sy * D, V.sw * D, V.sh * D, x, y, w, h);
+}
+if (V.flip) ctx.restore();
+}
+R.Lens7 = { D: D, plain: false, layers: layers, light: light, wave: wave, show: show, look: look, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, cap: cap, ms: slow }; } };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/look7.js ----
+(function (R) {
+'use strict';
+var LOOK = {}, sin = Math.sin;
+function lamp(x, y, r, i, c, rim) { R.Lens7.light(x, y, r, i, c, rim); }
+function flick(t, s) { return 0.86 + 0.09 * sin(t * 9.1 + s) + 0.05 * sin(t * 23.7 + s * 3.1); }
+LOOK[1] = function (q, t, cx, fy) {          // moonlight through the rose, candles underneath
+var a = 90 - cx * 0.35, c = 90 - cx * 0.6;
+q.amb = [0.42, 0.44, 0.6]; q.body = [0.5, 0.5, 0.64]; q.sky = [0.12, 0.2, 0.3];
+q.ray = { x: a, y: fy - 122, s: 1.1, col: [0.55, 0.8, 1], len: 0.85 };
+lamp(c - 26, fy - 34, 78, 1.0 * flick(t, 1), [1, 0.62, 0.26], true); lamp(c + 28, fy - 34, 78, 1.0 * flick(t, 4), [1, 0.62, 0.26], true);
+lamp(a, fy - 110, 120, 0.8, [0.45, 0.7, 1]);
+q.fog = 0.5; q.fogC = [0.24, 0.27, 0.4]; q.fogH = 34; q.lift = [0.012, 0.008, 0.03]; q.sat = 1.12; q.bloom = 1;
+};
+LOOK[2] = function (q, t, cx, fy, o) {       // storm: a cold sky, a burning hole in the roof, the bolt
+var f = o.flash || 0;
+q.amb = [0.5 + f, 0.55 + f, 0.74 + f * 1.1]; q.body = [0.5, 0.55, 0.72]; q.sky = [0.35 + f, 0.45 + f, 0.7 + f];
+lamp(90 - cx, fy + 14, 90, 0.9 * flick(t, 2), [1, 0.5, 0.18], true);
+if (f > 0.05) lamp(70, fy - 150, 260, 1.6 * f, [0.7, 0.8, 1], true);
+q.fog = 0.75; q.fogC = [0.3, 0.36, 0.5]; q.fogV = 26; q.fogH = 60; q.lift = [0.004, 0.012, 0.034]; q.con = 1.12;
+};
+LOOK[3] = function (q, t, cx, fy) {
+q.amb = [0.72, 0.68, 0.66]; q.body = [0.6, 0.56, 0.56]; q.sky = [0.5, 0.42, 0.3]; lamp(90 - cx * 0.6, fy - 60, 130, 0.6, [1, 0.75, 0.4], true); q.sat = 0.86; q.fog = 0.4; q.fogC = [0.2, 0.17, 0.16];
+};
+LOOK[4] = function (q, t, cx, fy) {          // one moon, behind everything
+var x = 90 - cx * 0.1;
+q.amb = [0.8, 0.86, 1]; q.body = [0.3, 0.34, 0.46]; q.sky = [0.3, 0.42, 0.55]; lamp(x, fy - 48, 120, 1.15, [0.75, 0.9, 1], true);
+q.ray = { x: x, y: fy - 48, s: 0.8, col: [0.7, 0.85, 1], len: 0.6 }; q.fog = 0.7; q.fogC = [0.32, 0.42, 0.52]; q.fogH = 26; q.lift = [0.0, 0.012, 0.024]; q.knee = 0.7;
+};
+LOOK[5] = function (q, t, cx, fy, o) {
+q.amb = [0.52, 0.48, 0.52]; q.body = [0.5, 0.46, 0.52]; q.sky = [0.1, 0.14, 0.2]; lamp(90, fy + 26, 130, 1.25 * flick(t, 3), [1, 0.36, 0.14], true); lamp(90, fy - 70, 90, 0.5 + (o.flash || 0), [1, 0.7, 0.35], true);
+q.haze = 0.5; q.hazeY = fy - 30; q.fog = 0.45; q.fogC = [0.34, 0.16, 0.12]; q.lift = [0.02, 0.004, 0.012];
+};
+LOOK[6] = function (q, t, cx, fy) {
+var k; q.amb = [0.6, 0.56, 0.6]; q.body = [0.52, 0.48, 0.55]; for (k = 0; k < 3; k++) lamp(30 + k * 60, fy + 12, 74, 0.8 * flick(t, k * 2), [1, 0.72, 0.36], k !== 1);
+q.ray = { x: 90, y: fy - 150, s: 0.5, col: [1, 0.85, 0.6], len: 0.8 }; q.sat = 1.15; q.vig = 0.75;
+};
+LOOK[7] = function (q, t, cx, fy) {
+q.amb = [0.62, 0.72, 0.8]; q.body = [0.5, 0.58, 0.66]; q.sky = [0.2, 0.4, 0.45]; lamp(90 - cx * 0.2, fy - 50, 110, 0.9, [0.55, 0.95, 1], true); lamp(20, fy - 60, 60, 0.6 * flick(t, 1), [0.6, 1, 0.35], true); q.fog = 0.5; q.fogC = [0.16, 0.3, 0.34]; q.chroma = 0.5;
+};
+R.Art = R.Art || {};
+R.Art.LOOK7 = LOOK;
+R.Art.look7 = function (act, q, t, cx, fy, o, st) { (LOOK[act] || LOOK[1])(q, t, cx, fy, o, st); };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/paint7.js ----
+(function (R) {
+'use strict';
+var M = Math, Pix = R.Pix, D = 2, W = 180, PLACE = {}, BUILT = {};
+function h32(x, y, s) { var n = (M.imul(x | 0, 374761393) + M.imul(y | 0, 668265263) + M.imul(s | 0, 1442695041)) | 0; n = M.imul(n ^ (n >>> 13), 1274126177); return (n ^ (n >>> 16)) >>> 0; }
+function rnd(x, y, s) { return h32(x, y, s) / 4294967296; }
+function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function smooth(a, b, v) { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }
+function mix(a, b, t) { return a + (b - a) * t; }
+function vn(x, y, s) { var i = M.floor(x), j = M.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return mix(mix(rnd(i, j, s), rnd(i + 1, j, s), u), mix(rnd(i, j + 1, s), rnd(i + 1, j + 1, s), u), v); }
+function fbm(x, y, s, n) { var v = 0, a = 0.5, t = 0, k; for (k = 0; k < (n || 4); k++) { v += a * vn(x, y, s + k); t += a; a *= 0.5; x = x * 2 + 17.3; y = y * 2 + 9.1; } return v / t; }
+function tone(r, v, x, y, rough) { var f = cl(v) * r.length - 0.5 + (rnd(x, y, 7) - 0.5) * (rough === undefined ? 0.35 : rough), i = M.round(f); return r[i < 0 ? 0 : i >= r.length ? r.length - 1 : i]; }
+function lay(p, y0, y1, x0, x1) {            // x0..x1 in world units; by default all a camera at -150..150 can see
+var m = 14 + M.ceil(152 * M.abs(p)), a = x0 === undefined ? -m : x0, b = x1 === undefined ? W + m : x1;
+return { p: p, ox: a * D, oy: y0 * D, w: (b - a) * D, h: (y1 - y0) * D, img: Pix.make((b - a) * D, (y1 - y0) * D), cv: null };
+}
+function set(l, X, Y, c) { X = M.round(X) - l.ox; Y = M.round(Y) - l.oy; if (X >= 0 && Y >= 0 && X < l.w && Y < l.h) l.img.d[Y * l.w + X] = c; }
+function get(l, X, Y) { X = M.round(X) - l.ox; Y = M.round(Y) - l.oy; return X >= 0 && Y >= 0 && X < l.w && Y < l.h ? l.img.d[Y * l.w + X] : 0; }
+function box(l, X, Y, w, h, c) { Pix.fill(l.img, M.round(X) - l.ox, M.round(Y) - l.oy, w, h, c); }
+function each(l, f, X0, Y0, X1, Y1) {
+var x, y, r, a = X0 === undefined ? 0 : M.max(0, M.floor(X0) - l.ox), b = X1 === undefined ? l.w : M.min(l.w, M.ceil(X1) - l.ox), c = Y0 === undefined ? 0 : M.max(0, M.floor(Y0) - l.oy), d = Y1 === undefined ? l.h : M.min(l.h, M.ceil(Y1) - l.oy);
+for (y = c; y < d; y++) for (x = a; x < b; x++) { r = f(x + l.ox, y + l.oy, l.img.d[y * l.w + x]); if (r !== undefined) l.img.d[y * l.w + x] = r; }
+}
+function poly(l, q, c) {
+var n = q.length, y, i, j, a = 1e9, b = -1e9, xs, x, r;
+for (i = 1; i < n; i += 2) { a = M.min(a, q[i]); b = M.max(b, q[i]); }
+for (y = M.floor(a); y <= b; y++) {
+xs = []; for (i = 0, j = n - 2; i < n; j = i, i += 2) if ((q[i + 1] > y) !== (q[j + 1] > y)) xs.push(q[i] + (y - q[i + 1]) / (q[j + 1] - q[i + 1]) * (q[j] - q[i]));
+xs.sort(function (u, v) { return u - v; });
+for (i = 0; i + 1 < xs.length; i += 2) for (x = M.round(xs[i]); x <= M.round(xs[i + 1]); x++) { r = typeof c === 'function' ? c(x, y) : c; if (r) set(l, x, y, r); }
+}
+}
+function disc(l, X, Y, r, c, ry) { var x, y, q, e = ry || r; for (y = M.floor(-e); y <= e; y++) for (x = M.floor(-r); x <= r; x++) if (x * x / (r * r) + y * y / (e * e) <= 1) { q = typeof c === 'function' ? c(X + x, Y + y, x / r, y / e) : c; if (q) set(l, X + x, Y + y, q); } }
+function line(l, x0, y0, x1, y1, w0, w1, c) {
+var dx = x1 - x0, dy = y1 - y0, q = dx * dx + dy * dy || 1, m = M.max(w0, w1) / 2 + 1, X, Y, t, r, d, k, L = M.sqrt(q);
+for (Y = M.floor(M.min(y0, y1) - m); Y <= M.max(y0, y1) + m; Y++) for (X = M.floor(M.min(x0, x1) - m); X <= M.max(x0, x1) + m; X++) {
+t = cl(((X - x0) * dx + (Y - y0) * dy) / q); r = mix(w0, w1, t) / 2; d = M.hypot(X - x0 - dx * t, Y - y0 - dy * t); if (d > M.max(r, 0.5)) continue;
+k = typeof c === 'function' ? c(t, ((X - x0) * dy - (Y - y0) * dx) / L / M.max(r, 0.5), X, Y) : c; if (k) set(l, X, Y, k);
+}
+}
+function rim(l, dx, dy, c, X0, Y0, X1, Y1) { var s = l.img.d.slice(), w = l.w, h = l.h; each(l, function (X, Y, v) { var x = X - l.ox + dx, y = Y - l.oy + dy; if (v && (x < 0 || y < 0 || x >= w || y >= h || !s[y * w + x])) return typeof c === 'function' ? c(v, X, Y) : c; }, X0, Y0, X1, Y1); }
+function done(l, blur) {
+var cv = Pix.toCanvas(l.img), g, id, d, n, pass, k, r = blur | 0, a, b, w = l.w, h = l.h, x, y, c, s, i, j, A;
+if (r > 0) {
+g = cv.getContext('2d'); id = g.getImageData(0, 0, w, h); n = w * h; a = new Float32Array(n * 4);
+for (k = 0; k < n; k++) { A = id.data[k * 4 + 3] / 255; a[k * 4] = id.data[k * 4] * A; a[k * 4 + 1] = id.data[k * 4 + 1] * A; a[k * 4 + 2] = id.data[k * 4 + 2] * A; a[k * 4 + 3] = A; }
+for (pass = 0; pass < 4; pass++) {
+b = new Float32Array(n * 4);
+for (i = 0; i < (pass & 1 ? w : h); i++) for (c = 0; c < 4; c++) {
+s = 0; x = pass & 1 ? w : 1; y = pass & 1 ? i : i * w; d = pass & 1 ? h : w;
+for (j = -r; j <= r; j++) s += a[(y + x * M.min(d - 1, M.max(0, j))) * 4 + c];
+for (j = 0; j < d; j++) { b[(y + x * j) * 4 + c] = s / (2 * r + 1); s += a[(y + x * M.min(d - 1, j + r + 1)) * 4 + c] - a[(y + x * M.max(0, j - r)) * 4 + c]; }
+}
+a = b;
+}
+for (k = 0; k < n; k++) { A = a[k * 4 + 3]; if (A > 0.003) { id.data[k * 4] = a[k * 4] / A; id.data[k * 4 + 1] = a[k * 4 + 1] / A; id.data[k * 4 + 2] = a[k * 4 + 2] / A; } id.data[k * 4 + 3] = A * 255; }
+g.putImageData(id, 0, 0);
+}
+l.cv = cv; l.img = null; return l;
+}
+function half(v) { return M.round(v * 2) / 2; }
+function put(g, l, cx, fy, dx, dy) { g.drawImage(l.cv, half(l.ox / D - cx * l.p + (dx || 0)), half(fy + l.oy / D + (dy || 0)), l.w / D, l.h / D); }
+function floorLay(depth, y0, y1) { var l = lay(1 + y1 / depth, y0, y1); l.depth = depth; return l; }
+function shear(g, l, cx, fy) { for (var i = 0; i < l.h; i++) g.drawImage(l.cv, 0, i, l.w, 1, half(l.ox / D - cx * (1 + (i + l.oy) / D / l.depth)), fy + (i + l.oy) / D, l.w / D, 0.5); }
+function plane(l, X, Y) { var s = 1 + Y / D / l.depth; PT.u = (X / D - 90) / s + 90; PT.v = l.depth / s; return PT; }
+var PT = { u: 0, v: 0 };
+function dot(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(half(x), half(y), w || 0.5, h || 0.5); }
+var Z = { D: D, h32: h32, rnd: rnd, cl: cl, smooth: smooth, mix: mix, vn: vn, fbm: fbm, tone: tone, lay: lay, set: set, get: get, box: box, each: each, poly: poly, disc: disc, line: line, rim: rim, done: done, half: half, put: put, floorLay: floorLay, shear: shear, plane: plane, dot: dot, R: R.Pal.R7 };
+R.Art.PLACE7 = PLACE; R.Art.paint7 = Z;
+function prep(id) { var q = PLACE[id]; if (q && !BUILT[id] && typeof document !== 'undefined') { BUILT[id] = true; q.build(Z); } return q; }
+R.Art.place7prep = prep;
+R.Art.place7 = function (g, id, t, cx, fy, o, front) {
+var q = prep(id); if (!q) return false;
+g.save(); g.beginPath(); g.rect(0, 0, W, o.bottom || fy + 44); g.clip();
+if (front) { if (q.front) q.front(g, t, cx, fy, o); } else { g.fillStyle = R.Pal.hex[1]; g.fillRect(0, 0, W, o.bottom || fy + 44); q.back(g, t, cx, fy, o); }
+g.restore(); return true;
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- audio/audio.js ----
 (function (R) {
 'use strict';
@@ -14070,7 +14415,7 @@ line: six ? 'Six scars. It is finished.'
 };
 }
 var GIFT = {
-card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
+card: { short: ['A WIDER', 'CHOICE'], line: 'The fire will offer a wider choice.' },
 heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
 rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
 vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
@@ -14120,7 +14465,6 @@ goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-slipTip: function (k, lies, n) { return lies === n ? SLIPS[k] + ' came ' + n + ' times, each time with a lie. My next sign is another.' : SLIPS[k] + ' came with a lie ' + lies + ' times in ' + n + '. My next sign is another.'; },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
 slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
 endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
@@ -14201,6 +14545,13 @@ wearMask: 'A new face for you: SETTINGS.', wearArena: 'A new place to fight: SET
 unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
 lastMade: 'YOUR LAST ONE',
 settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
+settleIn: 'Settle it in fight 4 next time. ',
+lost7: {
+1: "The top blade halves its own blow. Win with another.", 2: "The law makes the third blow the surest. Wait for it.",
+3: "A clash also brings your stolen move back.", 4: "The bars show what it expects of you. Do not do it.",
+5: "A clash holds the bell. The count stands still.", 6: "It bets that you repeat. Win with a new move and it pays.",
+7: "Your last move strikes again. Choose two at a time."
+},
 toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
 });
 T.forge.fireKept = 'IT KEPT YOUR'; T.forge.fireOpen = ['YOU LEFT IT', 'OPEN'];
@@ -17504,7 +17855,7 @@ F: { honesty: 0.30, mask: 'jester', innate: ['painted_smile'], later: ['jester']
 even: { copyBoons: true, later: ['borrower'] }
 };
 var AXIS = { trust: [0.47, 0.13], rush: [0.51, 0.08], read: [0.03, 0.07], again: [0.26, 0.075], top: [0.39, 0.04], gap: [0.11, 0.065], feint: [0.34, 0.055] };
-var FORM_JITTER = 1, FORM_AGAIN = 1.5;           // FORM_AGAIN: how much quieter a movement of the last seventh fight is
+var FORM_JITTER = 1, FORM_AGAIN = 1.5, FORM_PRIOR = 0.75;     // how much quieter a movement of the last seventh fight is, and one of the fight before that
 var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
 function byId(id) { return R.Boons.byId[id]; }
 function isLow(hp, maxHp) { return hp <= Math.ceil(maxHp / 3); }
@@ -17524,7 +17875,7 @@ closestLoss: null, fastestDeath: null, lastWin: null,
 lastPlayed: 0, firstPlayed: 0, lastFavorite: null, favorites: [], totalTurns: 0
 },
 bosses: { max: 1, wins: {}, last: null },
-altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null },
+altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null },
 forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
 };
 }
@@ -17571,6 +17922,7 @@ run.shut7 = finsOf(run.shut7);
 run.fin7 = finsOf(run.fin7);
 if (run.told7 !== undefined && !isObj(run.told7)) run.told7 = {};
 if (run.pair7 === undefined) { run.pair7 = meta.altar.pair; run.first7 = meta.altar.seen === 0; }
+if (run.prior7 === undefined) run.prior7 = meta.altar.pair2;
 if (out.restart) { run.phase = 1; run.duel = null; run.pending = null; }
 else if (atAltar && d) {
 if (!formOr(run.form7)) {                              // stored by a build with a fixed order of acts
@@ -17614,7 +17966,7 @@ al.last = lawOr(al.last, null);
 al.fin = finsOf(al.fin);
 al.end = moveOr(al.end);
 al.seen = Math.max(0, Math.floor(num(al.seen, 0)));
-al.pair = pairOr(al.pair);
+al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
 R.Forge.repair(meta);
 return meta;
 }
@@ -17695,7 +18047,7 @@ run.swap = run.memory7 === 'F';            // he waits in your body: act I has y
 run.shut7 = finsOf(al.fin);
 run.fin7 = finsOf(null);                   // the finishers of this run, by position (1..3)
 run.kills = [];                            // the blow that ended each duel: 'S' | 'G' | 'F' | 'B' (it bled out)
-run.pair7 = al.pair;
+run.pair7 = al.pair; run.prior7 = al.pair2;
 run.first7 = al.seen === 0;
 run.form7 = o.anyBoss ? formOr(o.form) : null;
 run.wheel7 = o.anyBoss && R.Altar.wheelOf(o.wheel) ? R.Altar.wheelOf(o.wheel).spokes : null;
@@ -17834,13 +18186,14 @@ return {
 7: 0.7 * (loud(w.F, 'feint') - loud(gap, 'gap'))                  // you deceive, or never settle on one blow
 };
 }
+function same2(a, b) { return !!a && a[0] === b[0] && a[1] === b[1]; }
 function form7Of(run, f) {
-var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), i, j, v, best = -1e9, form = null, p;
-for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0);
+var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), pp = pairOr(run.prior7), i, j, v, best = -1e9, form = null, p;
+for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0) - (pp && pp.indexOf(MIDDLE[i]) >= 0 ? FORM_PRIOR : 0);
 var flip = rng.next() < 0.5;
 for (i = 0; i < MIDDLE.length; i++) for (j = i + 1; j < MIDDLE.length; j++) {
 p = [MIDDLE[i], MIDDLE[j]];
-if (run.first7 ? p.indexOf(3) < 0 : pr && pr[0] === p[0] && pr[1] === p[1]) continue;
+if (run.first7 ? p.indexOf(3) < 0 : same2(pr, p) || same2(pp, p)) continue;
 v = sc[p[0]] + sc[p[1]];
 if (v > best) { best = v; form = p; }
 }
@@ -18400,7 +18753,7 @@ var al = meta.altar, law = null, fk, f7 = finsOf(run.fin7);
 if (run.duelN >= 7 && run.duel) {
 al.seen++;
 al.last = lawOr(run.law, al.last);
-if (formOr(run.form7)) al.pair = pairOr(run.form7.slice(1, 3));
+if (formOr(run.form7)) { al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
 for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
 if (won) {
 al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
@@ -18700,6 +19053,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
   E.hitStop = function (sec) { if (sec > hs) hs = sec; };
   E.shake = function (px, sec) { shMag = px > 0 ? px : 0; shDur = shT = sec > 0 ? sec : 0; };
   E.flash = function (palIndex, sec) { flCol = palIndex; flDur = flT = sec > 0 ? sec : 0; };
+  // A scene may leave part of the buffer clear and set E.under(ctx, x, y, scale) while it draws: the engine calls it under
+  // the buffer, at the size of the screen. E.snapshot() is the whole picture as last drawn, 180 wide, for whoever wants to copy it.
+  E.under = null;
+  E.snapshot = function (k) {
+    var c = document.createElement('canvas'), q; k = k || 1; c.width = W * k; c.height = E.H * k; q = c.getContext('2d'); q.imageSmoothingEnabled = false;
+    q.fillStyle = hex(1); q.fillRect(0, 0, c.width, c.height);
+    if (E.under) E.under(q, 0, 0, k);
+    q.imageSmoothingEnabled = false; q.drawImage(buf, 0, 0, W, E.H, 0, 0, c.width, c.height);
+    return c;
+  };
   E.buzz = function (pattern) {
     try {
       if (R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.haptics === false) return false;
@@ -18799,6 +19162,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
     // draw
     g.globalAlpha = 1;
     g.fillStyle = hex(1); g.fillRect(0, 0, W, E.H);
+    E.under = null;
     if (cur && cur.draw) cur.draw(g);
     g.globalAlpha = 1;
     if (flT > 0) {                                               // flash: 4 discrete alpha steps
@@ -18826,6 +19190,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
     } else { shX = 0; shY = 0; }
     if (shX || shY || wasShaking) { vctx.fillStyle = hex(1); vctx.fillRect(0, 0, cw, ch); }
     wasShaking = !!(shX || shY);
+    if (E.under) E.under(vctx, shX * E.scale, shY * E.scale, E.scale);
     vctx.drawImage(buf, 0, 0, W, E.H, shX * E.scale, shY * E.scale, cw, ch);
   }
 
@@ -18945,7 +19310,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
     canvas = cv || document.getElementById('game');
     vctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     buf = document.createElement('canvas'); buf.width = W; buf.height = MIN_H;
-    g = buf.getContext('2d', { alpha: false }) || buf.getContext('2d');
+    g = buf.getContext('2d');                                    // see-through where a scene asks for a picture under it (E.under)
     E.canvas = canvas; E.buffer = buf; E.g = g;
     probe = document.getElementById('safe');
     if (!probe) {                                                // shell without a probe: make one
@@ -20141,7 +20506,7 @@ R.Game.save();
 R.Audio.sfx('seal'); R.Engine.buzz([10, 30, 30]);
 return F.sel;
 }
-function drawFinisher(g, F, xs, w, y) {
+function drawFinisher(g, F, xs, w, y, early) {
 var T = R.Text.forge, i, k, c, x, h = F.bleed ? 97 : 76, y0 = y - h;
 px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
 R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS); R.Font.draw(g, T.endCost, 90, y0 + 14, 8, CS); y0 += 10;
@@ -20153,6 +20518,7 @@ R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
 if (c.fresh) R.Font.draw(g, T.isNewName, x, y0 + 58, 21, CS);
 if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
 }
+if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 60); g.globalAlpha = 1; }
 if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
 return y0 - 10;
 }
@@ -21620,6 +21986,7 @@ function halt(a) { a.md = 0; a.yd = 0; }
 function ghostCv(def, who, clip, f, flip, col, dith) {
 var row = def.gc || (def.gc = []), k = ((f * 2 + (flip ? 1 : 0)) * 32 + col) * 3 + dith, cv = row[k], img, x, y;
 if (cv) return cv;
+if (def.hd) return (row[k] = R.Art.ghost7(who, clip, f, flip, col, dith));
 img = R.Pix.solid(R.Art.frameImg(who, clip, f), col);
 if (dith) for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) if (dith === 1 ? ((x + y) & 1) : ((x & 1) || ((y + (x >> 1)) & 1))) img.d[y * img.w + x] = 0;
 if (flip) img = R.Pix.flipX(img);
@@ -21627,6 +21994,7 @@ return (row[k] = R.Pix.toCanvas(img));
 }
 function drawGhost(g, def, who, clip, f, flip, col, dith, x, y) {
 var cv = ghostCv(def, who, clip, f, flip, col, dith);
+if (cv.hd) { R.Art.put7(g, cv, x, y); return; }        // a body of twice the density (src/art/rival7.js) places itself
 g.drawImage(cv, Math.round(x) - (cv.width >> 1), Math.round(y) - cv.height);
 }
 function lune(g, cx, cy, r, ax, ay, th, sy, n1x, n1y, n2x, n2y) {
@@ -21899,7 +22267,9 @@ hand.x += (P.x - 4 - hand.x) * 0.12; hand.y += ((P.str > 0 ? -104 : -92) + Math.
 strs[0][0] = P.x + d * q.x - 8; strs[1][0] = P.x + d * q.x - 2; strs[2][0] = P.x + d * q.x + 3; strs[3][0] = P.x + d * q.x + 9; strs[0][1] = strs[3][1] = P.y + q.y; strs[1][1] = P.y + q.y - 8; strs[2][1] = P.y + q.y - 12;
 if (!P.hidden && !P.sink) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
 }
+var POOL = { ghosts: gh, slashes: sl, lines: ln, rings: rg, scars: cr, props: pr, sparks: { n: KN, x: kx, y: ky, vx: kvx, vy: kvy, life: kl, col: kc }, dust: { n: DN, x: dx_, y: dy_, t: dt_, big: ds } };
 function drawFx(g, fy) {
+if (hd && R.Art.fx7) { R.Art.fx7.front(g, POOL, ox, fy, st, frozenN); return; }
 var k, q, u, p, c, s, fr, tl, th, lc = -1, r, y, j, s0, s1, H;
 for (k = 0; k < DN; k++) if (dt_[k] < 0.36) {                          // dust: three steps of a dissolving puff
 u = dt_[k] / 0.36; r = (ds[k] ? 4 : 3) + Math.round(u * 3); j = Math.round(dx_[k] - ox); y = Math.round(fy + dy_[k] - r - u * 4);
@@ -21957,15 +22327,16 @@ else { g.fillStyle = hex(c); for (k = 0; k < 9; k++) { x = k * 44 - 88 - Math.ro
 g.fillStyle = hex(act === 4 ? 26 : 3); g.fillRect(0, fy, W, h - fy); g.fillStyle = hex(act === 4 ? 27 : 5); g.fillRect(0, fy, W, 1);
 for (k = 0; k < 14; k++) { x = k * 34 - 140 - Math.round(ox); if (x > -20 && x < W) g.fillRect(x, fy + 8 + (k % 3) * 6, 14, 1); }
 }
+var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
 function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27;
+var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27;
 if (Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
 if (!P.free && !V.free && !P.hidden && !V.hidden) {
-sw = Math.max(sw, Math.min(W, Math.ceil((Math.abs(P.x - V.x) + 54) / 2) * 2));      // never crop a fighter while the zoom catches up
+sw = Math.max(sw, Math.min(W, hd ? Math.abs(P.x - V.x) + 54 : Math.ceil((Math.abs(P.x - V.x) + 54) / 2) * 2));      // never crop a fighter while the zoom catches up
 lo = Math.max(P.x, V.x) + m - sw / 2; hi = Math.min(P.x, V.x) - m + sw / 2;
 if (lo > hi) x = (lo + hi) / 2; else x = clamp(x, lo, hi);
 }
-VW.sw = sw; VW.x = Math.round(clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2);
+VW.sw = sw; VW.x = clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
 }
 var VW = { sw: W, x: 0 };
 st.draw = function (g) {
@@ -21974,8 +22345,10 @@ var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, top, n, first, second;
 if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
 moved = false;
 if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
-view(); sw = VW.sw; sh = Math.min(h, Math.round(h * sw / W));
-sx = Math.round((W - sw) / 2); ox = VW.x - sx;                          // the world is drawn 180 wide around the view
+hd = !arena && R.Lens7 ? R.Lens7.layers(h) : null;
+var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = B;
+view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
+sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
 if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
 acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
 first = st.top === 'r' ? P : V; second = first === P ? V : P;
@@ -21987,34 +22360,40 @@ wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
 drawFx(wg, fy);
 } else {
 if (arena) { wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); if (arena.back) arena.back(wg, st.clock, acam, roomOpts(h, fy)); }
+else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, false)) { /* drawn */ }
 else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
-if (dim > 0.1) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
-if (dark > 0.02) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
+if (dim > 0.1 && !hd) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
+if (dark > 0.02 && !hd) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
 for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
 if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
 else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
 for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
-drawPanes(wg, fy); drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
+drawPanes(wg, fy); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
 if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
 if (sil.mode === 2) {                                                   // black cut-outs over the real sky
 cutout(wg, first, fy); cutout(wg, second, fy);
 } else { drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
-drawFx(wg, fy);
+wg = F; drawFx(wg, fy);
 wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
 if (arena) { if (arena.front) arena.front(wg, st.clock, acam, roomOpts(h, fy)); }
+else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, true)) { /* drawn */ }
 else if (R.Art.arena7fg) R.Art.arena7fg(wg, st.act, st.clock, acam, aopt);
 }
+wg = B;
 if (fold > 0) {                          // the boards swing up on their front edge, and they were painted on
-n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
+n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); if (hd) wg.drawImage(wg.canvas, 0, (fy + 1) * 2, W * 2, (h - fy - 1) * 2, 0, 0, W, n); else wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
 }
+wg = F;
 if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
 top = Math.min(P.hidden ? 0 : P.y, V.hidden ? 0 : V.y);
-sy = Math.round(fy - fy * sh / h); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
-sy = clamp(sy + Math.round(cam.ky), 0, h - sh);
+wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
+sy = clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
 if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
 sx = clamp(sx, 0, W - sw);
 g.imageSmoothingEnabled = false;
 n = Math.round(cam.roll + tilt);
+if (hd) present(g, A.y, h, fy, sx, sy, sw, sh);
+else {
 if (st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
 if (!n) g.drawImage(cv, sx, sy, sw, sh, 0, A.y, W, h);
 else {                                                                    // a dutch tilt in whole-pixel steps: no rotated pixels
@@ -22023,11 +22402,27 @@ u = Math.round(n * (k - 5.5) / 5.5);
 g.drawImage(cv, sx + sw * k / 12, clamp(sy + u, 0, h - sh), sw / 12, sh, k * 15, A.y, 15, h);
 }
 }
+}
+if (hd && st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
 if (cur > 0) drawCurtain(g, A.y, h);
 if (!st.over) drawShards(g);
 if (st.flipY) g.restore();
-VW.sx = VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
+VW.sx = hd ? sx : VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
 };
+var VO = { sx: 0, sy: 0, sw: 0, sh: 0, h: 0, roll: 0, flip: false }, AY = 0;
+function under(ctx, x, y, s) { R.Lens7.show(ctx, x, y + AY * s, s, VO); }
+function present(g, ay, h, fy, sx, sy, sw, sh) {
+var Q = R.Lens7, q = Q.look, k, u, s;
+q.t = st.clock; q.fogY = fy;
+if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
+q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1) { q.flat = 1; q.grain = 0; }
+if (sil.mode === 2) q.flat = 0.75;
+for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }
+for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
+q.chroma = Math.max(q.chroma, cam.sh * 0.22 + cam.punch * 1.4);
+VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = cam.roll + tilt; VO.flip = st.flipY; AY = ay;
+g.clearRect(0, ay, W, h); E.under = under;
+}
 st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
 st.headY = function (a) { if (st.flipY && VW.h) return clamp(Math.round(VW.ay + VW.h - (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh) - 14, VW.ay + 18, VW.ay + VW.h - 40); return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
 function foe(a) { return a === P ? V : P; }
@@ -22129,6 +22524,7 @@ return (bladeCv[key] = { cv: R.Pix.toCanvas(o2), x: x0 - 31, y: y0 - 31 });
 }
 function shoulders(a) {
 var d = a.def, f = frameOf(a), row = d.sh || (d.sh = []), img, x, y, c, sx = 0, sy = 0, n = 0, q = row[f];
+if (d.hd) return R.Art.shoulder7(a.who, a.clip, f);
 if (!q) {
 img = R.Art.frameImg(a.who, a.clip, f);
 for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) { c = img.d[y * img.w + x]; if (c === 17 || c === 18 || c === 16 || c === 13 || c === 14) { sx += x; sy += y; n++; } }
@@ -22322,6 +22718,7 @@ var PALE = { 13: 9, 14: 28, 15: 27, 12: 10, 11: 10, 18: 9, 17: 28, 16: 27, 10: 1
 function drawPale(g, a, fy) {
 var f, d = a.def, row, k, img, cv2, x = a.x - ox, y = fy + a.y;
 if (a.hidden) return;
+if (d.hd) { R.Art.pale7(g, a.who, a.clip, frameOf(a), a.flip, x, y, a.white > 0); return; }
 f = frameOf(a); k = f * 2 + (a.flip ? 1 : 0); row = d.pale || (d.pale = []);
 if (!row[k]) { img = R.Pix.remapped(R.Art.frameImg(a.who, a.clip, f), PALE); if (a.flip) img = R.Pix.flipX(img); row[k] = R.Pix.toCanvas(img); }
 cv2 = row[k];
@@ -22348,7 +22745,7 @@ RO.mask = undefined; if (q && Math.abs(q.x - p.wx) < 60) { RO.flip = q.flip; R.A
 var RO = { flip: false, mask: undefined };
 var shards = { on: false, t: 0, list: [] };
 function breakScreen() {
-var src = E.buffer, w = W, h = E.H, sx = [], sy = [], n = 34, k, x, y, b, bd, dd, id, img, own, q, cg, cc, i2, cx, cy2;
+var src = E.snapshot ? E.snapshot() : E.buffer, w = W, h = E.H, sx = [], sy = [], n = 34, k, x, y, b, bd, dd, id, img, own, q, cg, cc, i2, cx, cy2;
 shards.list.length = 0; if (!src) return;
 cc = document.createElement('canvas'); cc.width = w; cc.height = h; cg = cc.getContext('2d', { willReadFrequently: true }); cg.drawImage(src, 0, 0, w, h, 0, 0, w, h); img = cg.getImageData(0, 0, w, h);
 cx = 90; cy2 = h * 0.42; for (k = 0; k < n; k++) { b = k * 2.4 + rnd(-0.2, 0.2); bd = 10 + Math.pow(k / n, 0.8) * 165; sx.push(cx + Math.cos(b) * bd * 0.75); sy.push(cy2 + Math.sin(b) * bd); }
@@ -24600,7 +24997,7 @@ a = R.Forge.ahead({ scars: rec.scars, carry: rec.carry });
 for (i = 2; i >= 0; i--) if (!m || !made[a[R.Forge.BLOWS[i]]]) m = R.Forge.BLOWS[i];
 text = K.fill(TF.steerOn, { move: T.move(m), name: TF.name(a[m]) });
 }
-if (rec && rec.done) text = TF.settle;
+if (rec && rec.done) text = TF.lost7[last.act] ? TF.settleIn + TF.lost7[last.act] : TF.settle;
 block(TF.tryThis, text || TF.noScar, 22);
 layout();
 S.fx.ambient('ash', 2);
@@ -25724,7 +26121,7 @@ if (S.room && S.room.takes && S.room.takes()) { if (S.bub) R.UI.bubble(g, 4, L.b
 drawHud(g);
 drawButtons(g);
 if (S.room && S.room.over) S.room.over(g);
-if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3);
+if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from);
 if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
 if (S.card) {
 R.UI.panel(g, 14, L.arenaY + 40, 152, 44, 'card');
@@ -26737,7 +27134,7 @@ var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
 unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
 }
 G.last = {
-won: won, duel: run.duelN, phase: run.phase, rivalHp: d ? Math.max(0, d.r.hp) : 0,
+won: won, duel: run.duelN, phase: run.phase, act: d && d.altar ? d.altar.act : 0, rivalHp: d ? Math.max(0, d.r.hp) : 0,
 turns: run.stats.turns || 0, score: run.stats.score || 0,
 finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
 unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,

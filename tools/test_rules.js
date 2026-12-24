@@ -408,7 +408,10 @@ const VIEW_PUBLIC = {
   known: 'kn', mind: 'duel.altar ? ALTAR.mind(duel, sealed) : null', poise: 'duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null',
   pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0',
   // the rooms of duels 1 to 6: the state the strip names, and the stances shown (src/scenes/_trials.js)
-  room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)'
+  room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)',
+  // the sign on its body (R.Forge.slip) is drawn while the player chooses. Which sign goes with a lie, and how often, is
+  // never told: only a bot set to have learned it (A.WATCH) is handed that, and never whether this stance is one.
+  slip: 'R.Forge.slip(run, duel, duel.turn, sealed)', liar: 'ADAPT.WATCH ? R.Forge.slips(run).a : null', slipOdds: 'ADAPT.WATCH ? R.Forge.slipOdds(duel) : null'
 };
 // view.ahead (the planner's look one exchange ahead) is public because of what it is made of: the exchange tried on copies
 // of the duel, then the payoff table of the turn after it. Neither depends on what is still sealed (tools/test_altar.js

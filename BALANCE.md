@@ -244,4 +244,4 @@ By position, adaptive bot (turns = p10 / p50 / p90; truth = honest share of show
 
 ## Which movements the seventh fight has
 
-`R.Run.AXIS` compares a run with a usual one, so it goes stale when fights 1 to 6 change. It had: the Late Mirror came in 65 to 85% of seventh fights and the Thief in 2 to 20%, by bot. Measured again on 24 December (`--quick`, seven bots; the "form" line of the sim), every movement now comes in 16 to 58%. `FORM_AGAIN` makes the two movements of the last seventh fight quieter in the next.
+`R.Run.AXIS` compares a run with a usual one, so it goes stale when fights 1 to 6 change. It had: the Late Mirror came in 65 to 85% of seventh fights and the Thief in 2 to 20%, by bot. Measured again on 24 December (`--quick`, seven bots; the "form" line of the sim), every movement now comes in 16 to 58%. `FORM_AGAIN` makes the two movements of the last seventh fight quieter in the next, `FORM_PRIOR` those of the fight before it, and neither pair can come back at once.

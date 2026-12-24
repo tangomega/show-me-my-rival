@@ -1,0 +1,40 @@
+// Dev-only: films the seventh fight as a phone shows it, light and all, by stepping the real engine and stage in a browser.
+//   node tools/film7.js stills [acts]              one 720 px wide still of each movement -> tools/out/film7/still_<act>.png
+//   node tools/film7.js strip <act> <cells> [every] [scale]   frames of real exchanges as a contact sheet; cells like SF,SS,GS (player, Rival), tells included
+//   node tools/film7.js bench <act>                milliseconds per frame on this machine (no graphics chip here: only compare runs)
+//   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.
+'use strict';
+const fs = require('fs'), path = require('path');
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
+const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
+const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
+const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js']);
+(async () => {
+  const [cmd, ...a] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+  const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), S = cmd === 'strip' ? (+a[3] || 2) : 4;
+  const p = await b.newPage({ viewport: { width: 180 * S, height: 330 * S } });
+  p.on('pageerror', e => console.log('PAGE', e.stack || e.message)); p.on('console', m => { if (/error|warn/.test(m.type())) console.log(m.type(), m.text()); });
+  await p.setContent('<style>body{margin:0;overflow:hidden;background:#000}canvas{position:absolute}</style><canvas id="game"></canvas>');
+  for (const f of FILES) if (fs.existsSync(path.join(root, 'src', f))) await p.addScriptTag({ path: path.join(root, 'src', f) });
+  await p.evaluate(([plain, who, spokes]) => {
+    const R = RIVAL, E = R.Engine; R.Lens7.plain = plain; let raf = null, now = 1000; window.requestAnimationFrame = f => { raf = f; return 1; };
+    E.scene('demo', { enter() { window.st = R.Stage.create({ sfx() {}, getFloorY: () => E.lay.floorY, getArena: () => ({ y: E.lay.arenaY, h: E.lay.arenaH }) }); }, update(dt) { st.update(dt); }, draw(g) { st.draw(g); } });
+    E.init(document.getElementById('game')); Object.defineProperty(document, 'visibilityState', { get: () => 'visible' }); E.start(); E.go('demo', null, 0);
+    window.tick = ms => { now += ms; const f = raf; raf = null; E.paused = false; f(now); }; for (let i = 0; i < 4; i++) tick(16);
+    window.act = n => { st.setAct(n, { souls: 40, who: who || undefined }); st.setWheel({ spokes: spokes.split(''), i: 0 }); for (let i = 0; i < 90; i++) tick(16); };
+    const BEATS = { S: 'F', G: 'S', F: 'G' };
+    window.mk = (pm, rm) => { const w = pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', d = { S: 3, G: 2, F: 2 }[w === 'p' ? pm : rm]; return { pm, rm, clash: !w, winner: w, dmgP: w === 'r' ? d : 0, dmgR: w === 'p' ? d : 0, guardBreak: w && (w === 'p' ? pm : rm) === 'F' ? (w === 'p' ? 'r' : 'p') : null, over: null, events: [] }; };
+    window.pic = (k, f) => { const c = document.getElementById('game'), L = E.lay, s = c.width / 180, o = document.createElement('canvas'); o.width = 180 * k; o.height = L.arenaH * k; o.getContext('2d').drawImage(c, 0, L.arenaY * s, c.width, L.arenaH * s, 0, 0, o.width, o.height); return f ? o.toDataURL('image/jpeg', 0.92) : o; };
+  }, [!!process.env.PLAIN, process.env.WHO || '', process.env.SPOKES || 'SGSFBG']);
+  const save = (n, d) => { const f = path.join(out, n + (/^data:image\/png/.test(d) ? '.png' : '.jpg')); fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f); };
+  if (cmd === 'stills') for (const n of (a[0] || '1234567')) save('still_' + n, await p.evaluate(n => { act(+n); return pic(4, 1); }, n));
+  else if (cmd === 'strip') save('strip_' + a[0], await p.evaluate(([n, cells, every, S]) => {
+    act(+n); const E = RIVAL.Engine, fr = []; let k = 0, lab = '', done = false;
+    E.co(function* () { for (const c of cells.split(',')) { lab = c + ' tell'; yield* st.tell(c[1], {}); yield 0.25; lab = c; yield* st.exchange(mk(c[0], c[1]), { pm: c[0], rm: c[1], act: +n, hit() { lab = c + ' HIT'; } }); yield 0.1; } done = true; });
+    while (!done && k < 1500) { tick(1000 / 60); if (k++ % every === 0) fr.push([pic(S), lab]); }
+    const cols = Math.max(2, Math.floor(1500 / (180 * S))), w = fr[0][0].width, h = fr[0][0].height, o = document.createElement('canvas'); o.width = cols * (w + 3); o.height = Math.ceil(fr.length / cols) * (h + 3); const g = o.getContext('2d'); g.fillStyle = '#f0f'; g.fillRect(0, 0, o.width, o.height); g.font = '12px monospace';
+    fr.forEach(([c, l], i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(c, x, y); g.fillStyle = '#fd8'; g.fillText(i * every + ' ' + l, x + 4, y + 13); }); return o.toDataURL('image/jpeg', 0.9);
+  }, [a[0], a[1] || 'SF,SS,GS', +a[2] || 4, S]));
+  else if (cmd === 'bench') console.log(await p.evaluate(n => { act(+n); const t = performance.now(); for (let i = 0; i < 60; i++) tick(16); return { ms: (performance.now() - t) / 60, lens: RIVAL.Lens7.state() }; }, a[0] || 1));
+  await b.close();
+})();
