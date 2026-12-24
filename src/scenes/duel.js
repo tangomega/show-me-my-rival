@@ -131,8 +131,8 @@
     return Object.prototype.hasOwnProperty.call(BOON_ID, text) ? BOON_ID[text] : null;
   }
   function laneName(id, side, by) {
-    var m = id.slice(5), name = boonName(id).toUpperCase();
-    if (id.indexOf('scar_') === 0) return m === 'B' ? 'ITS SCAR STOPS THE BLOOD' : 'ITS SCAR: YOUR ' + mname(m).toUpperCase() + ' -1';
+    var name = boonName(id).toUpperCase();
+    if (id.indexOf('grudge_') === 0) return name + (by ? ': HIT ' + (by > 0 ? '+' : '') + by : '');
     if (id.indexOf('manner_') === 0) return name + (by ? ': HIT ' + (by > 0 ? '+' : '') + by : id === 'manner_clean' ? ': -1 HP' : '');
     return (side === 'r' ? 'ITS ' : '') + name;
   }
@@ -141,7 +141,7 @@
     var n = S.lane, name = laneName(id, side, by);
     if (n.life > 0 && n.name === name) return;
     if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
-    else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 ? 10 : side === 'r' ? 19 : 21; }
+    else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 || id.indexOf('grudge_') === 0 ? 10 : side === 'r' ? 19 : 21; }
     n.life = LANE_T;
     n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
     n.hw = (R.Font.width(n.text) >> 1) + 3;
@@ -663,7 +663,7 @@
     G.save();
   }
   function pick(m) {
-    if (S.finish) { if (S.clock < S.finish.from) return; if (m !== 'B' || S.finish.bleed) S.finish.sel = m; return; }
+    if (S.finish) { if (S.clock < S.finish.from) return; if (m !== 'B') S.finish.sel = m; return; }
     if (S.room && S.room.pick(m)) return;
     if (!S.input || S.choice !== null) return;
     if (!canPick(m)) { sfx('back'); return; }
@@ -959,7 +959,7 @@
       drawHud(g);
       drawButtons(g);
       if (S.room && S.room.over) S.room.over(g);
-      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from);
+      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY);
       if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },
@@ -981,7 +981,7 @@
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
       if (S.input && S.room && y >= L.arenaY - 1 && y < L.arenaY + 12) { openLedger(); return; }      // the strip: the rule it is about
       var a = activeAt(x, y), m = btnAt(x, y);
-      if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
+      if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } return; }
       if (S.fourth && S.input && y >= L.btnY - 36 && y < L.btnY - 10) { S.press = 'B'; sfx('tick'); return; }      // press7: break off
       if (a >= 0) { S.pressA = a; return; }
       if (m && S.input) { S.press = m; if (canPick(m)) sfx('tick'); return; }
@@ -997,7 +997,7 @@
       if (S.overlay) { scene.back(); return; }
       k = String(k).toLowerCase();
       if (S.room && S.room.skips && S.room.skips(-1, -1, k)) { S.tapped = true; return; }
-      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && (S.finish || S.fourth) ? 'B' : null;
+      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.fourth ? 'B' : null;
       if (m) pick(m); else S.tapped = true;
     },
     // Test hook: public information only (what a player can see on screen).

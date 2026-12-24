@@ -1,0 +1,127 @@
+// SHOW ME MY RIVAL — karma (R.Karma): what the endings of fights 1 to 6 say about the player, and what each of them
+// makes of the Rival. Design: KARMA.md. Every ending has a character: a Strike is ruthless (S), a Guard merciful (G), a
+// Feint deceitful (F). Older saves also hold B: it bled out, or you turned your back. What comes of it:
+//   the next fight    it comes back changed by the last ending (R.Forge.arm, R.Boons.byId.grudge_*). One you spared can yield.
+//   the fire          the cards are of that character (TAGS)
+//   the seventh fight each of the six sets a piece of its own (PIECE), so another choice in any one of them is another fight
+//   the pure routes   six of a kind: a rule for the whole seventh fight that exists nowhere else (R.Altar, altar.soul)
+//   the recital       without a pure route its last stage begins with all six endings, played back in order
+// An ending is met when the fight was won by its room's own way, or when it yielded.
+// Pure: plain JSON in, plain JSON out, no dice, no DOM, no Date.
+(function (R) {
+  'use strict';
+
+  var KINDS = ['S', 'G', 'F', 'B'], CHARS = ['S', 'G', 'F'], FIGHTS = 6;
+  var STAGE = { S: 5, G: 6, F: 7, B: 2 };          // the movement of the seventh fight (R.Run.MOVEMENTS) each character calls
+  var TWICE = { S: 2, G: 2, F: 3, B: 3 };          // the one that comes third when both endings were the same
+  var SIX = 8;
+  // The piece of the seventh fight that the ending of fight n sets: how he opens, the second stage, what he brings, what you
+  // carry, the third stage, the rule his last stage brings back.
+  var PIECE = [null, 'open', 'stage2', 'brings', 'carry', 'stage3', 'last'];
+  var OF = { 1: 1, 2: 2, 3: 5, 4: 6 };             // which fight is behind stage k
+  var TAGS = { S: ['EXE', 'BLD'], G: ['RIP', 'TEN'], F: ['TRK', 'CHA', 'INF'] };    // the cards of a character (R.Boons tags)
+  var TUNE = {
+    GIFT: 2,                                       // max HP for a challenge met
+    LIES: 0.22,                                    // F: how much more it lies in the next fight
+    LIES7: 0.10,                                   // the same for the whole seventh fight (fight 3 ended with F)
+    HOLDS: 3,                                      // G: how many of your first hits in the next fight do 1 less
+    YIELD: 3,                                      // G: Guards won in the next fight until it yields
+    REST7: 2,                                      // health you carry into each stage of the seventh fight (fight 4 ended with G)
+    // The ruthless route: every hit in a row deals 1 more. RAGE: the most it adds to his, FURY to yours, HEAT: the least, by stage. FEED: the health a hit
+    // gives you back once your row has come to FEED_AT: nobody rests here, so it is the only way to any. FELL: the same for each time he falls.
+    RAGE: 2, FURY: 3, HEAT: [0, 0, 0, 0, 1], FEED: 2, FEED_AT: 1, FELL: 6,
+    // The merciful route: you give your word before he moves. TRUST: what it takes in stage 1 to 4 until he puts the sword down.
+    // KEPT, PAID: what a kept word is worth, and one that cost you health. BELIEF: how sure he is of a word at first, what keeping it
+    // adds for that move, the most, and what each stage adds to the first; FADE: what the other two lose. OFFER: how often he lets a
+    // blow come that he does not counter. HARD: what his hits gain. BROKEN: the health a broken word costs. PROMISED: the most a blow you gave your word on takes from him. TRUE: how often the stance he then shows is true.
+    TRUST: [0, 8, 9, 10, 12], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.08], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5], HARD: [0, 0, 1, 1, 2], BROKEN: 2, PROMISED: 2, TRUE: [0, 0.5, 0.6, 0.7, 0.8], HP_G: [0, 7, 7, 7, 7],
+    // The deceitful route: SIGNS he shows in stage 1 to 4, one of which never comes with the truth; CAUGHT: what a win over a lie gains, SPITE his over a believed one, HARD_F what every hit of his gains.
+    // HONEST: how often his stance is true. CLASH_F: what a clash costs you. SHOWS: how many of his lies it comes with. DECOY: the same for the other signs, which stay away from as many truths. SEEN: lies caught until he changes the sign.
+    SIGNS: [0, 3, 4, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 1, 1, 2, 2], HONEST: [0, 0.5, 0.45, 0.4, 0.4], CLASH_F: [0, 1, 1, 2, 2], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.75], SEEN: 2,
+    CLOCK: [0, 7, 6, 5, 4], GLANCE: [0, 0, 0, 1.6, 1.6],    // the ruthless route: seconds to choose in; after how many his stance is gone again (0: it stays)
+    STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
+    FEIGN: 5,                                      // the deceitful route: the health he gets up with after his first death in a stage
+    SOUL_HP: { S: -2, G: 0, F: 2 },                // what a route adds to his health in every stage
+    EXPLOIT: { S: 0.6, G: 1, F: 0.6 },             // how much of his reading of you is left on a pure route: the route is his weapon, not your habits
+    RIGHT: 2, HP: 4, PERFECT: 4,                   // the recital: damage of a right answer, health it adds, strain when all are right
+    TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces
+  };
+
+  function isKind(k) { return KINDS.indexOf(k) >= 0; }
+  function isChar(k) { return CHARS.indexOf(k) >= 0; }
+
+  // The challenge of a room is its own way of being won (R.Trials.byId[id].ways[0]). One that yielded is worth as much.
+  function met(room, way) { var t = R.Trials && R.Trials.byId[room]; return way === 'yield' || !!t && !!way && t.ways[0] === way; }
+  function metNow(run) { var t = run && run.duel && run.duel.trial; return !!t && met(t.id, t.way); }
+
+  function scarOf(scars, n) { for (var i = 0; Array.isArray(scars) && i < scars.length; i++) if (scars[i] && scars[i].n === n && isKind(scars[i].blow)) return scars[i]; return null; }
+  function entry(c) { return { n: c.n, blow: c.blow, room: c.room || null, met: met(c.room, c.way), betrayed: c.way === 'yield' && c.blow !== 'G' }; }
+
+  var SIGNKINDS = ['breath', 'eye', 'drip', 'feather', 'dust'];       // R.SceneForge draws them; in fights 1 to 6 one of them is his (R.Forge.slip)
+
+  // What stage k (2 or 3) is, as far as the endings say: the movement id, or null while its fight has not been won.
+  function stage(scars, k) {
+    var a = scarOf(scars, 2), b = scarOf(scars, 5);
+    if (k === 2) return a ? STAGE[a.blow] : null;
+    return !b ? null : a && a.blow === b.blow ? TWICE[b.blow] : STAGE[b.blow];
+  }
+  // The movements of the seventh fight. A ruthless first ending opens it with the six you killed (8), any other with the altar (1). A pure route opens in its own way.
+  function form(scars) { var a = stage(scars, 2), b = stage(scars, 3); return a && b ? [blow(scars, 1) === 'S' && !pure(scars) ? SIX : 1, a, b, 4] : null; }
+  // The rule the last stage brings back (a movement id), or null.
+  function last(scars) { var c = scarOf(scars, 6); return c && isChar(c.blow) ? STAGE[c.blow] : null; }
+  // The character of fight n's ending, or null.
+  function blow(scars, n) { var c = scarOf(scars, n); return c && isChar(c.blow) ? c.blow : null; }
+  // The ending behind stage k: { n, blow, room, met, betrayed, twice }, or null.
+  function cause(scars, k) {
+    var c = scarOf(scars, OF[k]), a = scarOf(scars, 2), o;
+    if (!c) return null;
+    o = entry(c); o.twice = k === 3 && !!a && a.blow === c.blow;
+    return o;
+  }
+  // The six endings in order, or null for a run that does not have them all.
+  function recital(scars) {
+    var out = [], n, c;
+    for (n = 1; n <= FIGHTS; n++) { c = scarOf(scars, n); if (!c) return null; out.push(entry(c)); }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- routes
+  // The character every ending so far shares, and how many there are: { k, n }. k null: mixed, or none yet.
+  function lean(scars) {
+    var k = null, n = 0, i, b;
+    for (i = 0; Array.isArray(scars) && i < scars.length; i++) {
+      b = scars[i] && scars[i].blow;
+      if (!isChar(b) || k && b !== k) return { k: null, n: scars.length };
+      k = b; n++;
+    }
+    return { k: k, n: n };
+  }
+  // The pure route of a run with six endings: 'S' | 'G' | 'F' | null.
+  function pure(scars) { var l = lean(scars); return recital(scars) && l.n === FIGHTS ? l.k : null; }
+  // Five of a kind: the one ending that broke the route, { n, blow, of }, or null.
+  function odd(scars) {
+    var l = recital(scars), i, c = {}, k;
+    if (!l) return null;
+    for (i = 0; i < l.length; i++) (c[l[i].blow] = c[l[i].blow] || []).push(l[i]);
+    for (k in c) if (c[k].length === FIGHTS - 1) for (i = 0; i < l.length; i++) if (l[i].blow !== k) return { n: l[i].n, blow: l[i].blow, of: k };
+    return null;
+  }
+  // How far the world has gone along with a route, 0 to 3: from the third ending of a kind on (what the fires and he show of it).
+  function depth(scars) { var l = lean(scars); return l.k && l.n >= 3 ? Math.min(3, l.n - 2) : 0; }
+
+  // Where a run with six endings lies between the three routes: { S, G, F }, six in all, or null. Its key in meta.forge.map.
+  function spot(scars) { var l = recital(scars), o = { S: 0, G: 0, F: 0 }, i; for (i = 0; l && i < l.length; i++) { if (!isChar(l[i].blow)) return null; o[l[i].blow]++; } return l ? o : null; }
+  function spotKey(o) { return 'S' + o.S + 'G' + o.G + 'F' + o.F; }
+  function spotOf(key) { var m = /^S([0-6])G([0-6])F([0-6])$/.exec(key), o = m ? { S: +m[1], G: +m[2], F: +m[3] } : null; return o && o.S + o.G + o.F === FIGHTS ? o : null; }
+  var SPOTS = (FIGHTS + 1) * (FIGHTS + 2) / 2;
+
+  // The cards (R.Text.rules) that each stage of a pure route opens with.
+  var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S3'], ['soul_S4'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G4'], [], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], ['soul_F4'], [], []] };
+
+  R.Karma = {
+    CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, TWICE: TWICE, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
+    cause: cause, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, SPOTS: SPOTS
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -1,0 +1,222 @@
+// SHOW ME MY RIVAL - the seventh fight of a run with six endings of one kind (R.Soul7Scene, KARMA.md). Not a scene: _altar.js
+// asks it wherever such a fight is another one. The rules are R.Altar's (soul), the places are stages 8, 9 and 10, the words R.Text.karma's.
+//   S  the clock: a few seconds for every move, no words, no rest
+//   G  the word: which move, before he moves; then keep it or not. Trust instead of his posture
+//   F  the signs: which of them never comes with the truth. And he does not stay down
+// Fairness: it reads R.Altar.soul(duel) and results that are already resolved, never the seal.
+(function (R) {
+  'use strict';
+
+  var MOVES = ['S', 'G', 'F'], BX = { S: 4, G: 62, F: 120 }, MCOL = { S: 19, G: 28, F: 30 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+  var PLACE = { S: 8, G: 9, F: 10 }, C = { align: 'center', shadow: 1 }, C2 = { align: 'center' }, CB = { align: 'center', shadow: 1, scale: 2 };
+
+  function hex(i) { return R.Pal.hex[i]; }
+  function has(evs, t) { for (var i = 0; evs && i < evs.length; i++) if (evs[i].t === t) return evs[i]; return null; }
+
+  // o: { S, K, L, st, run, num, word, sfx } as _altar.js has them.
+  function create(o) {
+    var E = R.Engine, A = R.Altar, T = R.Text.karma, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, run = o.run, sfx = o.sfx, word = o.word, num = o.num;
+    var api = {}, view = null, left = 0, full = 0, glance = 0, beat = 0, asking = false, trustT = 0, found = null, foundT = 0, slow = false;
+
+    function kind() { var a = S.duel.altar; return a ? a.soul : null; }
+    api.kind = kind;
+    api.place = function (duel) { var a = (duel || S.duel).altar; return a.soul ? PLACE[a.soul] : a.act === 8 ? 1 : a.act; };      // the six are fought in the altar's place
+    // How far the place has come, 0 to 1 over all four stages: with the trust, or with what he has lost.
+    api.k = function () {
+      var a = S.duel.altar, x = a.soul === 'G' ? a.trust / a.need : 1 - Math.max(0, S.duel.r.hp) / S.duel.r.maxHp;
+      return Math.min(1, (a.stage - 1 + Math.min(1, x)) / 4);
+    };
+    api.read = function () {
+      view = A.soul(S.duel);
+      if (view && view.k === 'F') { var l = view.all.filter(function (x) { return view.out.indexOf(x) < 0; }), f = l.length === 1 ? l[0] : null; if (f && f !== found) { foundT = 0.6; sfx('mind'); } found = f; }
+    };
+    api.plate = function (duel) { var a = duel.altar; return T.names[a.soul][a.stage]; };
+    api.opener = function () { var a = S.duel.altar; return a.soul === 'S' ? null : K.taunt('soul_' + a.soul + '_' + a.stage + (a.soul === 'G' && a.stage === 4 && run.stain7 ? 's' : '')); };
+    // The ruthless run is a silent one.
+    api.silent = function () { return kind() === 'S'; };
+
+    // ---------------------------------------------------------------- the word
+    api.asking = function () { return asking; };
+    api.ask = function* () {
+      var a = S.duel.altar;
+      if (a.soul !== 'G' || a.word) return;
+      asking = true; S.choice = null; S.idleT = 0; S.hint = null; st.breathe(true);
+      S.input = true;
+      yield function () { return S.choice !== null; };
+      S.input = false; asking = false;
+      A.give(S.duel, S.choice); S.choice = null; api.read();
+      sfx('seal', { pitch: 1.3 }); E.buzz(12); word(T.heard(WORD[a.word]), MCOL[a.word]);
+      if (!R.Game.save() && R.Save.stale) { R.Game.reboot(); yield function () { return false; }; }
+      yield 0.3;
+    };
+
+    // ---------------------------------------------------------------- the clock
+    // still: a card is up or the book is open, and time waits.
+    api.begin = function () { slow = false; full = left = kind() === 'S' ? R.Karma.TUNE.CLOCK[S.duel.altar.stage] : 0; glance = kind() === 'S' ? R.Karma.TUNE.GLANCE[S.duel.altar.stage] : 0; beat = Math.ceil(left); };
+    api.update = function (dt, still) {
+      var m, l;
+      paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt;
+      if (!full || !S.input || S.overlay || still || S.choice !== null) return;
+      left -= dt; if (glance > 0) { glance -= dt; if (glance <= 0) { glance = -1; sfx('tick_low'); } }
+      if (Math.ceil(left) < beat && left > 0) { beat = Math.ceil(left); sfx('tick', { pitch: beat <= 2 ? 1.3 : 0.8, vol: beat <= 2 ? 1 : 0.5 }); if (beat <= 2) E.buzz(8); }
+      if (left > 0) return;
+      l = R.Combat.legal(S.duel, 'p'); m = S.duel.p.moves[S.duel.p.moves.length - 1];
+      S.press = null; slow = true; S.choice = l.indexOf(m) >= 0 ? m : l[0]; sfx('bell', { pitch: 0.5 });
+    };
+    // What the place shows of the rule (ART7.md): the heat and the time, the trust, the reflection.
+    var KA = { heat: 0, time: 1, trust: 0, step: 0, broken: null, found: false, lying: false, sign: null, signs: [] };
+    function paint(dt) {
+      var a = S.duel.altar;
+      if (!a.soul || !view) return;
+      st.opts.karma = KA; KA.step = a.stage - 1;
+      if (KA.broken !== null) KA.broken += dt;
+      if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = full && S.input ? Math.max(0, left / full) : 1; }
+      else if (a.soul === 'G') KA.trust = view.trust / view.need;
+      else { KA.found = !!found; KA.sign = found; KA.signs = S.input && view.signs || []; KA.lying = !!found && KA.signs.indexOf(found) >= 0; }
+    }
+    api.blind = function () { return glance < 0; };                                          // his stance is gone again
+    api.slow = function () { return slow; };
+
+    // ---------------------------------------------------------------- what the buttons say
+    api.tag = function (m, q, w, l) {
+      var a = S.duel.altar;
+      if (a.soul === 'G' && !asking && a.word) {
+        if (w && w.over === 'p' && w.finish !== 'trust') { q.tag = 'KILLS IT'; q.col = 19; q.hot = true; }
+        else { q.tag = m === a.word ? T.keep : T.lie; q.col = m === a.word ? 21 : 9; q.hot = false; }
+      } else if (a.soul === 'G') q.tag = null;
+      else if (a.soul === 'F' && w && w.over === 'p') { q.tag = 'ENDS IT?'; q.col = 30; q.hot = false; }
+    };
+    api.over = function (g) {                  // while he waits for your word: how sure he is of each
+      var i, m, x, w;
+      if (!asking || !view) return;
+      for (i = 0; i < 3; i++) {
+        m = MOVES[i]; if (!S.legal[m]) continue; x = BX[m]; w = Math.round(54 * view.belief[m]);
+        g.fillStyle = hex(1); g.fillRect(x, L.btnY - 8, 56, 6); g.fillStyle = hex(4); g.fillRect(x + 1, L.btnY - 7, 54, 4); g.fillStyle = hex(28); g.fillRect(x + 1, L.btnY - 7, w, 4);
+      }
+      g.fillStyle = hex(1); g.fillRect(0, L.btnY - 19, 180, 11); R.Font.draw(g, T.believes, 90, L.btnY - 17, 9, C2);
+    };
+
+    // ---------------------------------------------------------------- under the health bars
+    api.strip = function (g, y) {
+      var a = S.duel.altar, i, n, w, x, c;
+      if (!view) return y;
+      g.fillStyle = hex(1);
+      if (view.k === 'S') {
+        g.fillRect(0, y, 180, 20);
+        if (S.input && full) { w = Math.round(180 * Math.max(0, left) / full); c = left < 2 ? (Math.floor(S.clock * 8) & 1 ? 23 : 19) : 10; g.fillStyle = hex(4); g.fillRect(0, y + 1, 180, 6); g.fillStyle = hex(c); g.fillRect(90 - (w >> 1), y + 1, w, 6); }
+        R.Font.draw(g, T.yours + view.fury, 4, y + 10, view.fury ? 21 : 7); R.Font.draw(g, T.its + view.rage, 176, y + 10, view.rage ? 19 : 7, { align: 'right' });
+        return y + 20;
+      }
+      if (view.k === 'G') {
+        n = view.need; w = Math.floor(138 / n); g.fillRect(0, y, 180, 12); R.Font.draw(g, T.trust, 4, y + 2, trustT > 0 ? 23 : 28);
+        for (i = 0; i < n; i++) { x = 36 + i * w; g.fillStyle = hex(i < view.trust ? (trustT > 0 && i >= view.trust - 2 ? 23 : 21) : 4); g.fillRect(x, y + 3, w - 2, 6); }
+        y += 12;
+        if (S.input) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, asking ? T.wordLine : T.heard(WORD[a.word]) + '. KEEP IT?', 90, y + 1, asking ? 21 : 10, C2); y += 11; }
+        return y;
+      }
+      n = view.all.length; w = Math.floor(180 / n); g.fillRect(0, y, 180, 22);
+      R.Font.draw(g, found ? T.found(T.signs[found]) : T.which, 90, y + 2, found ? (foundT > 0 ? 23 : 21) : 9, C2);
+      for (i = 0; i < n; i++) {
+        x = Math.round(180 * (i + 0.5) / n); c = view.out.indexOf(view.all[i]) >= 0; a = S.input && view.signs && view.signs.indexOf(view.all[i]) >= 0;
+        if (a && !c) { g.fillStyle = hex(29); g.fillRect(x - (w >> 1) + 1, y + 11, w - 2, 10); }
+        R.Font.draw(g, T.signs[view.all[i]], x, y + 12, c ? 5 : a ? 23 : 8, C2);
+        if (c) { g.fillStyle = hex(a ? 8 : 5); g.fillRect(x - (R.Font.width(T.signs[view.all[i]]) >> 1) - 1, y + 15, R.Font.width(T.signs[view.all[i]]) + 2, 1); }
+      }
+      return y + 22;
+    };
+
+    // ---------------------------------------------------------------- what an exchange has done
+    api.after = function* (res) {
+      var ev = res.events, e, i;
+      api.read();
+      if (slow) { slow = false; }
+      if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.n > 1 ? T.paid : T.kept, e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt('kept')); yield 0.2; }
+      if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
+      if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }
+      if (res.caught) { word(T.caught + R.Karma.TUNE.CAUGHT, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
+      if (res.fooled) { word(T.fooled + R.Karma.TUNE.SPITE, 30); if (!res.over && R.Game.crng.chance(0.5)) K.say(K.taunt('fooled')); }
+      if ((e = has(ev, 'feign'))) yield* feigned(e.n);
+      else if (has(ev, 'resign') && !res.over) { word(T.resign, 30); K.say(K.taunt('resign')); sfx('eye_shut'); yield 0.3; }
+      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].by === 'fury') word(T.fed, 28);
+    };
+    // The same between two exchanges: he has bled to death, or not.
+    api.opening = function* (evs) { var e = has(evs, 'feign'); if (e) { api.read(); yield* feigned(e.n); } };
+    // He dies very well. The screen believes him, too.
+    function* feigned(n) {
+      var i, AU = R.Audio;
+      S.hp.r = S.lag.r = 0; K.hpText(); S.bub = null;
+      k.reset(); k.play(V, 'death', 0.7, 2); sfx('final_blow'); k.shake(4); if (AU) AU.music(null, 0.6); api.lie = 0.01;
+      yield 2.2;
+      api.lie = 0; sfx('mind', { pitch: 0.4 }); k.play(V, 'risen10', 1.1); yield 1.2; k.play(V, 'host10', 0.6); sfx('bow');
+      if (AU) AU.music(S.form.music, 0.6);
+      word(T.feign, 30, true); K.say(K.taunt('feign'), true);
+      for (i = 1; i <= n; i++) { S.hp.r = S.lag.r = i; K.hpText(); sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.05; }
+      yield 0.5; k.play(V, 'idle');
+    }
+    api.lie = 0;
+    api.drawLie = function (g) {               // the plate of a victory that is none
+      if (!api.lie) return;
+      var y = L.arenaY + 40; g.fillStyle = hex(1); g.fillRect(0, y, 180, 34); g.fillStyle = hex(21); g.fillRect(0, y, 180, 1); g.fillRect(0, y + 33, 180, 1);
+      R.Font.draw(g, 'IT IS OVER', 90, y + 6, 23, CB); R.Font.draw(g, 'YOU WON', 90, y + 23, 21, C2);
+    };
+
+    // ---------------------------------------------------------------- from one stage to the next: nobody chooses anything here
+    api.fall = function* (soul, slain) {
+      if (soul === 'S') { yield* st.quick(st.finisher('S', S.duel.altar.act, false)); return; }
+      if (soul === 'F') { yield* st.quick(st.finisher('F', S.duel.altar.act, false)); return; }
+      if (slain) { k.play(V, 'death', 0.9, 2); sfx('final_blow', { pitch: 0.6 }); word(T.slain, 19, true); K.say(K.taunt('slain'), true); if (R.Audio) R.Audio.music(null, 0.4); yield 1.8; return; }
+      k.reset(); k.face(P); k.face(V); k.cam.fast = 3; k.cam.zf = 1.4; k.play(P, 'bow', 0.5, 0, 1); k.play(V, 'bow', 0.8, 0, 1); sfx('clank', { pitch: 0.8, vol: 0.5 });
+      word(T.down, 28); K.say(K.taunt('down'), true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield 1.5; S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
+    };
+
+    // ---------------------------------------------------------------- the ends
+    var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LET IT', 'LIVE'], F: ['SAY IT', 'IS OVER'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
+    api.ending = null;                         // which of the ends this is, for the choice (LABEL)
+    api.labels = function () { return LABEL[kind()] || null; };
+    api.end = function* (m) {
+      var soul = kind();
+      if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V); yield* tell('slain', 1.2); return; }
+      if (soul === 'S') yield* thanks(); else if (soul === 'F') yield* swap(); else yield* dawn();
+    };
+    // A line of his that is waited for. In seconds, because st.quick only knows those.
+    function* tell(id, hold) { var t = K.taunt(id); if (!t) return; K.say(t, true); yield 0.4 + t.length * 0.034 + hold; S.bub = null; }
+    function* out(a, to) { var x = a.x, i, n = 10; k.face(a, to); k.play(a, 'idle'); for (i = 1; i <= n; i++) { k.go(a, x + (to - x) * i / n, 0.3, k.eIO); sfx('step', { pitch: i % 2 ? 0.8 : 0.72, vol: 0.6 }); yield 0.3; } }
+    // RUTHLESS: you do not stop. Then he gets up, thanks you, and shows you what he has learned: your six endings, in your order.
+    function* thanks() {
+      var l = run.scars || [], i, d;
+      yield* R.KarmaScene.finish(st, 'S', P, V);
+      if (R.Audio) R.Audio.music(null, 0.5);
+      yield 1.6;                               // nothing. For longer than is comfortable
+      k.play(V, 'rise', 1.4); yield 1.5; k.play(V, 'idle'); k.face(V); d = V.x < P.x ? 1 : -1; k.cam.fast = 2; k.cam.zf = 1.4; k.cam.hold = (P.x + V.x) / 2; yield 0.7;
+      yield* tell('end_S1', 0.9);
+      for (i = 0; i < l.length; i++) {
+        k.dashTo(V, P.x - d * 30, 0.08, k.eIO); yield 0.1; k.cut(V, i % 2 ? 'slash2' : 'strike', 0.06); yield 0.06;
+        k.impact(1, 1, 10, 19); k.line(P.x - d * 60, -46 + i * 6, P.x + d * 50, -10 - (i % 3) * 8, 3, 0.4, 23, 19); sfx('hit', { pitch: 0.9 - i * 0.07 }); k.shake(2 + i * 0.5); P.white = 24; E.buzz(20); word(String(i + 1), 19, true);
+        k.play(P, i < 5 ? 'stagger' : 'kneel', 0.2); yield i < 5 ? 0.3 : 0.6;
+      }
+      k.play(V, 'idle'); yield* tell('end_S2', 1);
+      k.cam.zf = 1.2; k.cam.hold = P.x; yield* out(V, P.x + d * 130); V.hidden = true;           // past you, and on, the way you came
+      K.say(K.taunt('end_S3'), true); yield 2.4; S.bub = null; yield 0.4;
+    }
+    // DECEITFUL: you take his hand. It is the last thing you do as yourself.
+    function* swap() {
+      var d = V.x < P.x ? 1 : -1, w, m;
+      k.reset(); if (R.Audio) R.Audio.music(null, 1.2); k.play(V, 'rise', 0.8); yield 0.8; k.play(V, 'idle'); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.5; k.cam.hold = (P.x + V.x) / 2;
+      k.dashTo(P, V.x + d * 30, 0.7, k.eIO); yield 0.8; k.play(P, 'bow', 0.5, 0, 2); k.play(V, 'bow', 0.5, 0, 2); sfx('bow'); yield 1;
+      k.dark(0.8); sfx('mind', { pitch: 0.4 }); yield 0.7; k.impact(2, 1, 1, 1);
+      w = P.who; P.who = V.who; V.who = w; m = P.mask; P.mask = V.mask; V.mask = m; k.play(P, 'idle'); k.play(V, 'idle'); k.dark(0); E.flash(23, 0.1); yield 1.1;      // the same two, the wrong way round
+      yield* tell('end_F2', 0.8); k.cam.hold = P.x; k.cam.zf = 1.2; yield* out(V, P.x + d * 130); V.hidden = true;
+      K.say(K.taunt('end_F3'), true); yield 2.6; S.bub = null; yield 0.4;
+    }
+    // MERCIFUL: he puts it down.
+    function* dawn() {
+      k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 0.76;
+      k.play(P, 'offer', 0.8); yield 0.9; k.play(V, 'laydown', 2.4); sfx('step', { pitch: 0.6 }); yield 2.2; sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 }); yield 1.4;      // it lies in the grass, and it is day (place7_9.js jumps to it)
+      yield* tell('end_G1', 1.1); yield 0.3; yield* tell('end_G2', 1.2);
+    }
+    api.read();
+    return api;
+  }
+
+  R.Soul7Scene = { create: create, PLACE: PLACE };
+})(globalThis.RIVAL = globalThis.RIVAL || {});

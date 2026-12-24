@@ -6,6 +6,7 @@ require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 require(path.join(src, 'ai', 'brain.js'));            // only section 5b seals with the real brain
@@ -1269,23 +1270,23 @@ section('4b. Run, draft, memory and unlock checks');
   run = RUN.create(m, { seed: 3, now: 9e9, boss: 'unmasked' });
   for (let n = 1; n <= 7; n++) {
     d = RUN.startDuel(run);
-    eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, n - 1, 'rival boons in duel ' + n);
+    eq(d.r.boons.filter(id => !/^(grudge|manner)$/.test(B.byId[id].who)).length, n - 1, 'rival boons in duel ' + n);
     eq(d.r.maxHp, n < 7 ? RUN.DUELS[n].rivalHp : RUN.MOVEMENTS[run.form7[0]].hp, 'rival HP duel ' + n);
     d.r.boons = d.r.boons.filter(id => id !== 'no_encores');           // (the script repeats itself)
     for (let t = 0; t < 5; t++) { if (d.altar) { d.altar.poise = { p: 0, r: 0 }; d.r.hp = d.r.maxHp; } C.beginTurn(d); RUN.record(run, m, C.resolve(d, 'F', 'F'), { pred: { S: 0.3, G: 0.3, F: 0.4 }, honest: false }); }
     d.tension = 3; d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; d.r.status.sealed.F = 0; d.p.status.sealed.S = 0;
     C.beginTurn(d); const res = C.resolve(d, 'S', 'F', { unchecked: true });
     RUN.record(run, m, res, { pred: { S: 0.1, G: 0.5, F: 0.4 }, honest: false });
-    eq(d.over, 'p', 'scripted duel ' + n + ' won');
+    eq(d.over, 'p', 'scripted duel ' + n + ' won'); if (n <= 2) R.Forge.endWith(run, 'G');       // (six of a kind would be a pure route: test_karma.js)
     RUN.endDuel(run, m, 'p', null);
     if (n < 7) { eq(run.stage, 'bonfire', 'bonfire after duel ' + n); RUN.pick(run, run.offer.choices[0], m); }
   }
   eq(run.stage, 'duel', 'duel 7 phase 1 won: waiting for startPhase2');
   run.duel.p.hp = 5; run.duel.p.status.bleed = 2; run.duel.p.status.guardBroken = 1;
   d = RUN.startPhase2(run);
-  ok(d.phase === 2 && d.tension === 0 && d.altar.act === run.form7[1] && d.r.hp === RUN.MOVEMENTS[run.form7[1]].hp && run.form7[2] === 3, 'phase 2 duel, and a first fight has the Thief third: ' + run.form7);
+  ok(d.phase === 2 && d.tension === 0 && d.altar.act === run.form7[1] && d.r.hp === RUN.MOVEMENTS[run.form7[1]].hp && run.form7.join() === '1,6,5,4', 'phase 2 duel, by the endings of fights 2 and 5: ' + run.form7);
   eq(d.p.hp, 5 + RUN.PHASE2_HEAL, 'a stale save with no finisher chosen catches its breath'); ok(d.p.status.bleed === 0 && d.p.status.guardBroken === 0, 'statuses cleared');
-  eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, 6, 'rival keeps its boons');
+  eq(d.r.boons.filter(id => !/^(grudge|manner)$/.test(B.byId[id].who)).length, 6, 'rival keeps its boons');
   d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; C.beginTurn(d);
   RUN.record(run, m, C.resolve(d, 'G', 'S'), null);
   RUN.endDuel(run, m, 'p', null);

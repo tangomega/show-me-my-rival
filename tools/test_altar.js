@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, A = R.Altar, C = R.Combat, RUN = R.Run, B = R.Boons, M = R.MOVES, LT = R.LOSES_TO, BEATS = R.BEATS, T = A.TUNE;
 const QUICK = process.argv.indexOf('--quick') >= 0;
 const LAWS = A.LAWS.map(l => l.id), J = JSON.stringify;
@@ -316,7 +316,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     ['S', 'G', 'F'].forEach((m, i) => { eq(run.duel.altar.act, run.form7[i], 'act'); winAct(run, mt, m); });
     eq(run.duel.altar.act, 4, 'act IV'); winAct(run, mt, end); eq(run.stage, 'won', 'won');
     const fin = RUN.finish(run, mt, 9); RUN.finish(run, mt, 9);
-    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: 1, hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
+    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: run.form7[0], hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
     const nx = at7(mt, { seed: 77, form: [1, 2, 3, 4] }), D = RUN.cfg(nx, nx.duel);
     eq(nx.law, 'one_truth', 'never the same law twice running'); eq(nx.memory7, end, 'the ending is remembered'); eq(D.swap, end === 'F', 'swap'); eq(D.mimic, end === 'F', 'and it plays like the player'); eq(nx.duel.mimic, end === 'F', 'duel.mimic');
     const br = R.Brain.create(null), t = sealTurn(nx.duel, br, R.RNG.create(2), { honestyBase: 0.05 });
@@ -550,27 +550,26 @@ section('13. The forge, the form and the opening');
     }
     eq(run.kills, want, 'run.kills'); eq(RUN.forgeOf(run).scars.map(s => s.blow), want, 'and the forge reads them'); run.stage = 'duel'; run.duelN = 7; RUN.startDuel(run); eq(A.wheel(run.duel).spokes, want, 'and they are the wheel'); }
   // the stand-in: deterministic, whole, and never disturbed by a broken or partial forge
-  const keep = R.Forge; const forms = {}, seen = {}; let runs = 0, omens = 0;
+  const keep = R.Forge; const forms = {}, seen = {}; let runs = 0;
   for (let n = 0; n < (QUICK ? 800 : 4000); n++) {
     const mt = meta7({ pair: rng.pick([null, [2, 3], [3, 5], [5, 6], [6, 7], [2, 7]]), pair2: rng.pick([null, [2, 3], [3, 7], [5, 7], [2, 6]]), seen: rng.chance(0.2) ? 0 : 3, open: rng.pick([null, 1, 8]) }), run = RUN.create(mt, { seed: rng.int(1e9), now: 1 }), s = run.stats;
     six(run, [0, 0, 0, 0, 0, 0].map(() => rng.pick(['S', 'G', 'F', 'B', null]))); s.moves = { S: rng.int(30), G: rng.int(30), F: rng.int(30) }; s.turns = s.moves.S + s.moves.G + s.moves.F; s.tells = s.turns; s.trusted = rng.int(s.turns + 1); s.reads = rng.int(8); s.duelTurns = [5, 6, 7, 5, 6, 7];
     const before = J(run), f = RUN.forgeOf(run); ok(J(run) === before, 'forgeOf() writes nothing'); eq(RUN.forgeOf(rt(run)), f, 'forgeOf() is a function of the run');
     ok(f.scars.length === 6 && f.scars.every((x, i) => x.n === i + 1 && (run.kills[i] ? x.blow === run.kills[i] : M.indexOf(x.blow) >= 0)) && Object.keys(f.axes).every(k => f.axes[k] >= 0 && f.axes[k] <= 1), 'six scars, axes in 0..1');
-    const om = RUN.omen(run), louds = RUN.scores7(f); ok(J(run) === before, 'omen() writes nothing');
+    const om = RUN.omen(run), k7 = R.Karma.form(f.scars); ok(J(run) === before, 'omen() writes nothing');
     const twin = rt(run); RUN.build7(run); RUN.build7(twin); eq([run.form7, run.wheel7, run.lead7], [twin.form7, twin.wheel7, twin.lead7], 'the same run builds the same fight');
-    if (om) { omens++; ok(run.form7.slice(1, 3).indexOf(om) >= 0 && louds[om] > 0, 'what it says at the last fire comes: ' + om + ' in ' + run.form7); }
-    const fm = run.form7; ok(fm[0] === (mt.altar.seen === 0 || mt.altar.open === 8 ? 1 : 8) && fm[3] === 4 && fm[1] !== fm[2] && [fm[1], fm[2]].every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
-    if (run.first7) ok(fm[2] === 3, 'the first seventh fight ever has the Thief third: ' + fm); else ok([mt.altar.pair, mt.altar.pair2].every(q => !q || fm.slice(1, 3).sort().join() !== q.join()), 'never a pair of the last two fights');
+    if (om) { ok(run.form7[2] === om, 'what it says at the last fire comes: ' + om + ' in ' + run.form7); }
+    const fm = run.form7; ok(fm[0] === (R.Karma.blow(f.scars, 1) === 'S' && !R.Karma.pure(f.scars) ? 8 : 1) && fm[3] === 4 && fm[1] !== fm[2] && [fm[1], fm[2]].every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
+    eq(fm, k7, 'the endings of fights 2 and 5 are its middle');
     forms[fm.slice(1, 3)] = (forms[fm.slice(1, 3)] || 0) + 1; [fm[1], fm[2]].forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
     const was = J([run.form7, run.wheel7, run.lead7]); s.moves = { S: 0, G: 0, F: 99 }; run.kills = ['F', 'F', 'F', 'F', 'F', 'F']; RUN.build7(run); RUN.startDuel(run); eq([run.form7, run.wheel7, run.lead7], JSON.parse(was), 'copied once, never recomputed');
   }
-  ok(omens > runs / 2, 'it says so in most runs: ' + omens + ' of ' + runs);
-  eq(Object.keys(forms).length, 20, 'all twenty orders of two middle movements happen'); RUN.MIDDLE.forEach(x => ok(seen[x] / runs > 0.03, 'movement ' + x + ' never comes for these lopsided players (tools/test_sim.js checks real runs): ' + seen[x] + ' of ' + runs));
+  eq(Object.keys(forms).length, 15, 'all fifteen middles happen'); RUN.MIDDLE.forEach(x => ok(seen[x] / runs > 0.03, 'movement ' + x + ' never comes for these lopsided players (tools/test_sim.js checks real runs): ' + seen[x] + ' of ' + runs));
   try {
     const mk = () => { const run = RUN.create(meta7({ seen: 2 }), { seed: 4, now: 1 }); six(run, ['S', 'S', 'S', 'G', 'F', 'B']); return run; };
     const scars = 'GGGGFB'.split('').map((b, i) => ({ n: i + 1, blow: b }));
     R.Forge = { __proto__: keep, of: () => ({ scars: scars, lead: 'G', second: 'F', shape: 'pure', axes: { trust: 0.9, read: 0.1, blood: 0.2, haste: 0.2 } }) };
-    let run = mk(); RUN.startDuel(run); eq([run.wheel7.join(''), run.lead7], ['GGGGFB', 'G'], 'R.Forge.of is what counts where it exists'); eq(run.form7.slice(1, 3).sort(), [2, 3], 'trusting and pure: the Storm and the Thief');
+    let run = mk(); RUN.startDuel(run); eq([run.wheel7.join(''), run.lead7], ['GGGGFB', 'G'], 'R.Forge.of is what counts where it exists'); eq(run.form7, [1, 6, 7, 4], 'fight 2 honorable, fight 5 disturbing: the Wager, then the Mirror');
     const plain = (() => { R.Forge = keep; const r2 = mk(); RUN.startDuel(r2); return J([r2.wheel7, r2.lead7, r2.form7]); })();
     [() => { throw new Error('x'); }, () => null, () => ({}), () => ({ scars: 'zz', lead: 7, axes: [] }), () => ({ scars: [null, { blow: 'Q' }], shape: 'odd', axes: { trust: NaN } })].forEach((g, i) => { R.Forge = { __proto__: keep, of: g }; run = mk(); RUN.startDuel(run); eq(J([run.wheel7, run.lead7, run.form7]), plain, 'a broken forge (' + i + ') falls back'); });
   } finally { if (keep === undefined) delete R.Forge; else R.Forge = keep; }
