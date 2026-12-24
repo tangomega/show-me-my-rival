@@ -509,6 +509,8 @@
       if (T > 0) ev.push({ t: 'tension', n: duel.tension, from: T, spent: T });
       var room = trialOf(duel) ? R.Trials.bonus(duel, w, wm, xl.my, T) : 0;
       if (room) { dmg += room; ev.push({ t: 'room', side: w, n: room }); }
+      var ink = duel.page && R.Pages ? R.Pages.bonus(duel, w, pm, rm) : 0;       // what it wrote about you, or your lie
+      if (ink) { dmg += ink; ev.push({ t: 'ink', side: w, n: ink }); }
       if (T >= TENSION_MAX) { res.deathblow = true; ev.push({ t: 'deathblow', side: w }); }
 
       if (W.status.focus > 0) {                               // winner's focus
@@ -521,7 +523,7 @@
 
       // In the rooms a payoff is never taken from the player: nothing lessens a hit with three pips, or one that the room pays 2 for
       // or more. And a won exchange always cuts.
-      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2);
+      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2 || ink > 0);
       xl.raw = dmg;
       if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
 

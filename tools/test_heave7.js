@@ -2,7 +2,7 @@
 //   node tools/test_heave7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/knot7', 'game/echo7', 'game/heave7'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/knot7', 'game/echo7', 'game/heave7'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Heave7, T = H.TUNE, M = ['S', 'G', 'F'], AMT = { S: 1, G: 2, F: 3 };
 let n = 0, bad = 0; function ok(v, m) { n++; if (!v && bad++ < 20) console.log('FAIL', m); }
 const copy = o => JSON.parse(JSON.stringify(o));
