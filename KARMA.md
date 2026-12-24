@@ -10,7 +10,7 @@ How fights 1 to 6 are ended decides the seventh. Code: `src/game/karma.js` (pure
 | Guard | merciful: let it live | your first 3 hits -1, but 3 won Guards make it yield | RIP, TEN |
 | Feint | deceitful: say it is over | it lies more | TRK, CHA, INF |
 
-There is no neutral button: neutral is what mixing gives. The challenge of a room is its own way of being won (`ways[0]`); a Rival that yielded counts too. Met: +2 max HP, and the stage that ending calls is fiercer.
+There is no neutral button: neutral is what mixing gives. The challenge of a room is its own way of being won (`ways[0]`); a Rival that yielded counts too. Met: +2 max HP, and the stage that ending calls is fiercer. After the blow one short beat (`src/scenes/_things.js`) shows who takes the thing of the room into the seventh fight: you when it was won by `ways[0]`, else the Rival (`src/game/things7.js`).
 
 ## What each ending sets (`PIECE`)
 
