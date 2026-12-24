@@ -292,9 +292,9 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
 {
   const plain = at7(meta7(), {});
   winAct(plain, meta7(), 'G'); const hpG = plain.duel.p.hp, full = plain.duel.r.hp;
-  eq(hpG, T.REST_P + RUN.PHASE2_HEAL, 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
-  const s = at7(meta7(), {}); winAct(s, meta7(), 'S'); ok(s.duel.p.hp === T.REST_P && s.duel.r.hp === full - T.CUT_HP, 'S cuts his health; nothing heals');
-  const f = at7(meta7(), {}); winAct(f, meta7(), 'F'); ok(f.duel.p.hp === T.REST_P && f.duel.r.hp === full && f.duel.altar.poise.r === T.CUT_POISE, 'F starts him off balance');
+  const REST = R.Karma.TUNE.MIX_REST[2]; eq(hpG, T.REST_P + RUN.PHASE2_HEAL + REST, 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
+  const s = at7(meta7(), {}); winAct(s, meta7(), 'S'); ok(s.duel.p.hp === T.REST_P + REST && s.duel.r.hp === full - T.CUT_HP, 'S cuts his health; no more rest than any other');
+  const f = at7(meta7(), {}); winAct(f, meta7(), 'F'); ok(f.duel.p.hp === T.REST_P + REST && f.duel.r.hp === full && f.duel.altar.poise.r === T.CUT_POISE, 'F starts him off balance');
   const h = at7(meta7(), {}); h.duel.p.hp = h.duel.p.maxHp; winAct(h, meta7(), 'G'); ok(h.duel.p.status.fortify === RUN.PHASE2_HEAL / T.BLOCK, 'G at full health blocks');
   [0, 1, 2, 3, 4, 5].forEach(miss => { const b = A.breathe({ hp: 26 - miss, maxHp: 26 }, 4); eq(b, { heal: Math.min(4, miss), block: [2, 2, 1, 1, 0, 0][miss] }, 'the breath, ' + miss + ' missing'); });
   const none = at7(meta7(), {}); none.duel.over = 'p'; RUN.endDuel(none, meta7(), 'p', null); RUN.nextPhase(none); ok(none.fin7[1] === 'G' && none.duel.p.hp === hpG, 'no choice given counts as G');
@@ -305,7 +305,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     const run = at7(mt, {}); for (let k = 1; k < act; k++) winAct(run, mt, m === 'S' ? 'F' : 'S');
     const hp = run.duel.p.hp; ok(run.duel.altar.shut === m, 'the act knows it'); winAct(run, mt, m);
     ok(run.fin7[act] !== m && op[run.fin7[act]], 'a closed finisher is never applied: ' + m + ' -> ' + run.fin7[act]);
-    if (m === 'G') ok(run.duel.p.hp === hp, 'a closed G heals nothing');
+    if (m === 'G') ok(run.duel.p.hp === hp + R.Karma.TUNE.MIX_REST[act + 1], 'a closed G heals nothing');
   }));
   ok(M.every(m => A.finishers(meta7({ fin: { 1: 'S', 2: 'S', 3: 'S' } }), 4)[m]), 'the ending is always a free choice');
   [null, undefined, {}, { altar: null }, { altar: { fin: 'x' } }, { altar: { fin: { 1: 'Q' } } }].forEach(x => ok(M.filter(m => A.finishers(x, 1)[m]).length >= 2, 'finishers() on ' + J(x)));
@@ -313,7 +313,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
   // a whole fight, remembered
   ['S', 'G', 'F'].forEach(end => {
     const mt = meta7({ law: 1 }), run = at7(mt, {}); eq(run.law, 'one_lie', 'the first law');
-    ['S', 'G', 'F'].forEach((m, i) => { eq(run.duel.altar.act, run.form7[i], 'act'); winAct(run, mt, m); });
+    run.form7.slice(0, -1).forEach((id, i) => { eq(run.duel.altar.act, id, 'act'); winAct(run, mt, M[i % 3]); });
     eq(run.duel.altar.act, 4, 'act IV'); winAct(run, mt, end); eq(run.stage, 'won', 'won');
     const fin = RUN.finish(run, mt, 9); RUN.finish(run, mt, 9);
     eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: run.form7[0], hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
@@ -558,10 +558,10 @@ section('13. The forge, the form and the opening');
     ok(f.scars.length === 6 && f.scars.every((x, i) => x.n === i + 1 && (run.kills[i] ? x.blow === run.kills[i] : M.indexOf(x.blow) >= 0)) && Object.keys(f.axes).every(k => f.axes[k] >= 0 && f.axes[k] <= 1), 'six scars, axes in 0..1');
     const om = RUN.omen(run), k7 = R.Karma.form(f.scars); ok(J(run) === before, 'omen() writes nothing');
     const twin = rt(run); RUN.build7(run); RUN.build7(twin); eq([run.form7, run.wheel7, run.lead7], [twin.form7, twin.wheel7, twin.lead7], 'the same run builds the same fight');
-    if (om) { ok(run.form7[2] === om, 'what it says at the last fire comes: ' + om + ' in ' + run.form7); }
-    const fm = run.form7; ok(fm[0] === (R.Karma.blow(f.scars, 1) === 'S' && !R.Karma.pure(f.scars) ? 8 : 1) && fm[3] === 4 && fm[1] !== fm[2] && [fm[1], fm[2]].every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
-    eq(fm, k7, 'the endings of fights 2 and 5 are its middle');
-    forms[fm.slice(1, 3)] = (forms[fm.slice(1, 3)] || 0) + 1; [fm[1], fm[2]].forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
+    if (om) { ok(run.form7[run.form7.length - 2] === om, 'what it says at the last fire comes: ' + om + ' in ' + run.form7); }
+    const fm = run.form7; ok(fm[0] === (R.Karma.blow(f.scars, 1) === 'S' && !R.Karma.pure(f.scars) ? 8 : 1) && fm[fm.length - 1] === 4 && fm.length === (R.Karma.pure(f.scars) ? 4 : 5) && fm.slice(1, -1).every((x, i, l) => l.indexOf(x) === i) && fm.slice(1, -1).every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
+    eq(fm, k7, 'the endings of fights 2, 3 and 5 are its middle');
+    forms[fm.slice(1, 3)] = (forms[fm.slice(1, 3)] || 0) + 1; fm.slice(1, -1).forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
     const was = J([run.form7, run.wheel7, run.lead7]); s.moves = { S: 0, G: 0, F: 99 }; run.kills = ['F', 'F', 'F', 'F', 'F', 'F']; RUN.build7(run); RUN.startDuel(run); eq([run.form7, run.wheel7, run.lead7], JSON.parse(was), 'copied once, never recomputed');
   }
   eq(Object.keys(forms).length, 14, 'all fourteen middles happen (5,2 and 6,2 also stand for an old save that bled out)'); RUN.MIDDLE.forEach(x => ok(seen[x] / runs > 0.03, 'movement ' + x + ' never comes for these lopsided players (tools/test_sim.js checks real runs): ' + seen[x] + ' of ' + runs));
@@ -569,7 +569,7 @@ section('13. The forge, the form and the opening');
     const mk = () => { const run = RUN.create(meta7({ seen: 2 }), { seed: 4, now: 1 }); six(run, ['S', 'S', 'S', 'G', 'F', 'B']); return run; };
     const scars = 'GGGGFB'.split('').map((b, i) => ({ n: i + 1, blow: b }));
     R.Forge = { __proto__: keep, of: () => ({ scars: scars, lead: 'G', second: 'F', shape: 'pure', axes: { trust: 0.9, read: 0.1, blood: 0.2, haste: 0.2 } }) };
-    let run = mk(); RUN.startDuel(run); eq([run.wheel7.join(''), run.lead7], ['GGGGFB', 'G'], 'R.Forge.of is what counts where it exists'); eq(run.form7, [1, 6, 7, 4], 'fight 2 honorable, fight 5 disturbing: the Wager, then the Mirror');
+    let run = mk(); RUN.startDuel(run); eq([run.wheel7.join(''), run.lead7], ['GGGGFB', 'G'], 'R.Forge.of is what counts where it exists'); eq(run.form7, [1, 6, 2, 7, 4], 'two mercies and a lie: the Wager, the Storm, the Mirror');
     const plain = (() => { R.Forge = keep; const r2 = mk(); RUN.startDuel(r2); return J([r2.wheel7, r2.lead7, r2.form7]); })();
     [() => { throw new Error('x'); }, () => null, () => ({}), () => ({ scars: 'zz', lead: 7, axes: [] }), () => ({ scars: [null, { blow: 'Q' }], shape: 'odd', axes: { trust: NaN } })].forEach((g, i) => { R.Forge = { __proto__: keep, of: g }; run = mk(); RUN.startDuel(run); eq(J([run.wheel7, run.lead7, run.form7]), plain, 'a broken forge (' + i + ') falls back'); });
   } finally { if (keep === undefined) delete R.Forge; else R.Forge = keep; }

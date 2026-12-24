@@ -14,6 +14,8 @@
   var KINDS = ['S', 'G', 'F', 'B'], CHARS = ['S', 'G', 'F'], FIGHTS = 6;
   var STAGE = { S: 5, G: 6, F: 7, B: 2 };          // the movement of the seventh fight (R.Run.MOVEMENTS) each character calls
   var PLACES = { S: [5, 2, 3], G: [6, 2, 3], F: [7, 3, 2], B: [2, 3, 5] };        // and the ones it calls when that one is taken already, in this order
+  // Where the Toll is taken, G has the last two the other way round: so no two characters ever call the same place at the same point.
+  function placeOf(k, used) { var l = PLACES[k]; if (k === 'G' && used.indexOf(5) >= 0) l = [6, 3, 2]; return l.filter(function (x) { return used.indexOf(x) < 0; })[0]; }
   var MIDDLES = [2, 3, 5];                         // the fights whose endings call the stages between the first and the last
   var SIX = 8;
   // The piece of the seventh fight that the ending of fight n sets: how he opens, the second stage, what he brings, what you
@@ -53,7 +55,7 @@
     // that make him put the sword down. LIES_T: how much more he lies; BELIEVED: what his hit gains when you believed it, SEEN_T yours when you did not.
     ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
     // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 5.
-    MIX_HP: [0, 1.2, 1.2, 1.3, 1.3, 1.4], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 1, 1], MIX_REST: [0, 0, 2, 2, 3, 3],
+    MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 1, 1, 1], MIX_REST: [0, 0, 2, 2, 2, 2],
     FORGOT: 1,                                     // the recital: what his hit gains on a wrong answer
     RIGHT: 2, HP: 4, PERFECT: 4,                   // the recital: damage of a right answer, health it adds, strain when all are right
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces
@@ -73,15 +75,15 @@
 
   // What stage k (2, 3 or 4) is, as far as the endings say: the movement id, or null while its fight has not been won.
   function stage(scars, k) {
-    var used = [], i, c, l, id = null;
+    var used = [], i, c, id = null;
     for (i = 0; i <= k - 2 && i < MIDDLES.length; i++) {
       c = scarOf(scars, MIDDLES[i]); id = null;
-      if (c) { l = PLACES[c.blow].filter(function (x) { return used.indexOf(x) < 0; }); id = l[0]; used.push(id); }
+      if (c) { id = placeOf(c.blow, used); used.push(id); }
     }
     return id;
   }
   // The movements of the seventh fight. A ruthless first ending opens it with the six you killed (8), any other with the altar (1). A pure route opens in its own way.
-  It has four stages, any other five.
+  // It has four stages, any other five.
   function form(scars) { var a = stage(scars, 2), b = stage(scars, 3), c = stage(scars, 4); return !a || !b || !c ? null : pure(scars) ? [1, a, b, 4] : [blow(scars, 1) === 'S' ? SIX : 1, a, b, c, 4]; }
   // The rule the last stage brings back (a movement id), or null.
   function last(scars) { var c = scarOf(scars, 6); return c && isChar(c.blow) ? STAGE[c.blow] : null; }
@@ -146,7 +148,7 @@
   var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S3', 'soul_S6'], ['soul_S4'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G4'], ['soul_G6'], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], ['soul_F4'], [], []] };
 
   R.Karma = {
-    CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, PLACES: PLACES, MIDDLES: MIDDLES, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
+    CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, PLACES: PLACES, placeOf: placeOf, MIDDLES: MIDDLES, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
     cause: cause, replay: replay, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, SPOTS: SPOTS
   };
 

@@ -105,6 +105,7 @@ function fight(ends, seed, skill, hp, out, trace) {
       const x = A.seal(d, brain, { ctx, payoff: C.payoff(d), legalR: C.legal(d, 'r'), legalP: lp, exploit: cfg.exploit, honestyBase: cfg.honesty, rng }), tell = x.shown ? x.tell : null;
       let pm;
       const kn = A.known(d), s7 = A.soul(d); mem.h = honest / seen;
+      if (skill === 'good' && !s7 && x.shown) { const o = R.Forge.slipOdds(run, d), on = R.Forge.slip(run, d, d.turn, x) === R.Forge.slips(run).a, a = mem.h * (on ? o.truth : 1 - o.truth), b = (1 - mem.h) * (on ? o.lie : 1 - o.lie); mem.h = a / (a + b); }      // it has learned what the sign means here
       if (w) pm = keep(d, tell, w, rng, first);
       else { const p = odds(d, tell, x.shown, mem, first); if (s7 && s7.again && !first) { let n = 0; M.forEach(m => { p[m] *= m === s7.again ? K.TUNE.AGAIN + 0.12 : (1 - K.TUNE.AGAIN) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
@@ -127,16 +128,16 @@ function fight(ends, seed, skill, hp, out, trace) {
   }
 }
 function table(ends, skill, runs, hp) {
-  const out = { won: 0, pure: 0, left: 0, slain: 0, died: [0, 0, 0, 0, 0], st: [0, 1, 2, 3, 4].map(() => ({ n: 0, t: 0, hp: 0, fin: {}, hist: [] })) };
+  const out = { won: 0, pure: 0, left: 0, slain: 0, died: [0, 0, 0, 0, 0, 0], st: [0, 1, 2, 3, 4, 5].map(() => ({ n: 0, t: 0, hp: 0, fin: {}, hist: [] })) };
   for (let i = 0; i < runs; i++) fight(ends, i + 1, skill, hp, out, false);
   const f = x => x.toFixed(1);
-  console.log((ends + ' ' + skill).padEnd(14) + 'wins ' + String(Math.round(100 * out.won / runs)).padStart(3) + '%  hp left ' + f(out.left / Math.max(1, out.won)) + '  turns by stage ' + [1, 2, 3, 4].map(k => f(out.st[k].t / Math.max(1, out.st[k].n))).join(' ') + '  hp on entry ' + [1, 2, 3, 4].map(k => f(out.st[k].hp / Math.max(1, out.st[k].n))).join(' ') + '  died in ' + out.died.slice(1).join(' ') + (out.slain ? '  killed him ' + out.slain + ', won without ' + Math.round(100 * out.pure / runs) + '%' : ''));
+  console.log((ends + ' ' + skill).padEnd(14) + 'wins ' + String(Math.round(100 * out.won / runs)).padStart(3) + '%  hp left ' + f(out.left / Math.max(1, out.won)) + '  turns by stage ' + [1, 2, 3, 4, 5].filter(k => out.st[k].n).map(k => f(out.st[k].t / Math.max(1, out.st[k].n))).join(' ') + '  hp on entry ' + [1, 2, 3, 4, 5].filter(k => out.st[k].n).map(k => f(out.st[k].hp / Math.max(1, out.st[k].n))).join(' ') + '  died in ' + out.died.slice(1).join(' ') + (out.slain ? '  killed him ' + out.slain + ', won without ' + Math.round(100 * out.pure / runs) + '%' : ''));
   if (out.row) console.log('   row', JSON.stringify(Object.assign({}, out.row, { asked: Object.assign({}, out.row.asked), out: Object.assign({}, out.row.out) })));
   return out;
 }
 if (require.main === module) {
   const ends = arg('ends', 'SSSSSS,GGGGGG,FFFFFF,SGFSGF').split(','), skills = arg('skill', 'good,plain,first').split(','), runs = +arg('runs', 600), hp = +arg('hp', 24);
-  if (flag('trace')) fight(ends[0], +arg('seed', 1), skills[0], hp, { won: 0, left: 0, slain: 0, died: [0, 0, 0, 0, 0], st: [0, 1, 2, 3, 4].map(() => ({ n: 0, t: 0, hp: 0, fin: {}, hist: [] })) }, true);
+  if (flag('trace')) fight(ends[0], +arg('seed', 1), skills[0], hp, { won: 0, left: 0, slain: 0, died: [0, 0, 0, 0, 0, 0], st: [0, 1, 2, 3, 4, 5].map(() => ({ n: 0, t: 0, hp: 0, fin: {}, hist: [] })) }, true);
   else for (const e of ends) for (const s of skills) table(e, s, runs, hp);
 }
 module.exports = { arrive, fight, table };
