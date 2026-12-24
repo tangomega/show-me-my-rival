@@ -200,6 +200,7 @@
       floatText(K.fill(K.ui('healed', '+{n}'), { n: o.healed }), PX, L.floorY - 34, 22);
       E.tween(S, 'hpShown', S.hp, 0.6);
     }
+    if (o.wrote > 0 && S.seat !== 'gone') { floatText(R.Text.pages.writes, 118, L.floorY - 46, 11); K.sfx('tick', { pitch: 0.5 }); }
     for (i = 0; o.events && i < o.events.length; i++) {
       e = o.events[i];
       if (e && e.t === 'boon' && e.id && n < 3) { floatText(K.boonInfo(e.id, 48).name.toUpperCase(), 62, L.floorY - 24 + n * 9, 21); n++; }

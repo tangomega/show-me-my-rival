@@ -67,14 +67,14 @@
   // The label at the foot of the arena: the habit with its ink, and what follows from it. Settled, it shows what became of it.
   function label(S, L) {
     var o = { p: null, t: 0, how: null, ink: 0, a: '', b: '', out: '' };
-    o.open = function (p) { var T = R.Text.pages; o.p = p; o.t = 0; o.how = null; o.ink = p.ink; o.a = T.when[p.t] + ', YOU ' + up(p.m); o.b = T.so(up(p.a), p.ink); };
-    o.shut = function () { if (!o.how) o.p = null; };
+    o.open = function (p) { var T = R.Text.pages; S.foot = true; o.p = p; o.t = 0; o.how = null; o.ink = p.ink; o.a = T.when[p.t] + ', YOU ' + up(p.m); o.b = T.so(up(p.a), p.ink); };
+    o.shut = function () { if (!o.how) { o.p = null; S.foot = false; } };
     o.close = function (r) {                       // r: R.Pages.note
       if (!o.p) return;
       o.how = r.how; o.t = 0; o.out = R.Text.pages.out[r.how === 'fed' && r.ink >= R.Pages.TUNE.INK ? 'full' : r.how]; o.ink = r.how === 'wrong' ? 0 : r.page.ink;
       if (R.Audio) R.Audio.sfx(r.how === 'fed' ? 'tick' : r.how === 'doubt' ? 'back' : 'seal', { pitch: r.how === 'fed' ? 0.5 : 0.8 });
     };
-    o.update = function (dt) { o.t += dt; if (o.how && o.t > 1.5) { o.p = null; o.how = null; } };
+    o.update = function (dt) { o.t += dt; if (o.how && o.t > 1.5) { o.p = null; o.how = null; S.foot = false; } };
     o.draw = function (g) {
       var p = o.p, y = L.bandY - 24, k, half, i;
       if (!p || (!o.how && !S.input && !S.resolving)) return;

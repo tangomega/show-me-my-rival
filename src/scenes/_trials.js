@@ -200,7 +200,6 @@
     function note(m, up) {
       if (up && id !== 'wake') return ['LEAVES 1', 19];
       if (S.duel.page && m === S.duel.page.b) return [R.Text.pages.lie(S.duel.page.ink), 21];
-      if (S.duel.page && m === S.duel.page.m) return [R.Text.pages.asWritten, 12];
       if (id === 'nave' && m === 'S') return [PUSH[view.next], 21];
       if (id === 'wake' && shown.habit) {
         if (m === R.LOSES_TO[shown.habit] && view.trust) return ['BETRAY +' + view.trust * TR.TUNE.wake.trust, 21];

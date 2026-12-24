@@ -52,11 +52,12 @@
     when: { open: 'FIRST TURN', hurt: 'WHEN HURT', hit: 'AFTER YOUR HIT', tie: 'AFTER A CLASH', S: 'AFTER STRIKE', G: 'AFTER GUARD', F: 'AFTER FEINT' },
     odds: ['', '1 TIME IN 3', '1 TIME IN 2', 'EVERY TIME'],
     ask: 'BURN ONE PAGE', hint: ['It keeps the others and plays', 'against them in the next fights.'], burn: 'BURN IT',
+    writes: 'IT WRITES SOMETHING DOWN',
     seen: function (p) { return p.from ? 'SEEN ' + p.seen + ' OF ' + p.of + (p.of === 1 ? ' TIME' : ' TIMES') : 'KEPT FROM YOUR LAST RUN'; },
     kept: function (a, ink) { return 'IF KEPT, IT ' + a + 'S ' + T.pages.odds[ink]; },
     // in the fight
     so: function (a, ink) { return ink > 2 ? 'SO IT WILL ' + a + '. EVERY TIME' : 'SO IT MAY ' + a + ': ' + T.pages.odds[ink]; },
-    lie: function (n) { return 'A LIE +' + n; }, asWritten: 'AS WRITTEN',
+    lie: function (n) { return 'A LIE +' + n; },
     believed: 'IT BELIEVED THAT +', knew: 'IT WAS WRITTEN +',
     out: { fed: 'IT WRITES MORE', full: 'IT IS SURE OF THIS', doubt: 'IT DOUBTS THIS', wrong: 'CROSSED OUT', lie: 'YOU LIED TO IT' },
     first: ['A PAGE IS OPEN', function (when, m, a, b, n) { return 'It wrote: ' + when.toLowerCase() + ', you ' + m + '. So it may ' + a + '. Beat that with ' + b + ' and you hit for ' + n + ' more. Each time you do as written, the ink grows.'; }],

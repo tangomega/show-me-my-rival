@@ -134,8 +134,21 @@
   // ---------------------------------------------------------------- the fire
   // The pages on the table after fight n: those it still keeps and what is new, up to three. Null when there is nothing to choose from.
   function table(run, n, rng) {
-    var b = of(run), l = [], out = b.live.slice(0, TUNE.KEEP);
+    var b = of(run), l, out = b.live.slice(0, TUNE.KEEP);
     if (n > 5) return null;
+    l = fresh(b, n, rng, out, Math.min(TUNE.FRESH, TUNE.TABLE - out.length));
+    if (!l.length || out.length + l.length < 2) { b.live = out.concat(l); return null; }      // nothing to weigh: what there is, it keeps
+    return out.concat(l);
+  }
+  // A fire where nothing burns: it fills what is missing by itself. How many it wrote.
+  function write(run, n, rng) {
+    var b = of(run), l = n > 5 ? [] : fresh(b, n, rng, b.live, TUNE.KEEP - b.live.length);
+    b.live = b.live.concat(l);
+    return l.length;
+  }
+  // Up to `room` new pages about what is not in `out` yet, the clearest habits first.
+  function fresh(b, n, rng, out, room) {
+    var l = [];
     IDS.forEach(function (t) {
       if (out.some(function (p) { return p.t === t; })) return;
       var c = b.n[t], all = c.S + c.G + c.F, m = MOVES.slice().sort(function (x, y) { return c[y] - c[x] || MOVES.indexOf(x) - MOVES.indexOf(y); })[0];
@@ -143,9 +156,7 @@
       l.push({ p: { t: t, m: m, ink: c[m] / all >= TUNE.SURE && all >= TUNE.SURE_N ? 2 : 1, from: n, seen: c[m], of: all, end: null, at: 0 }, w: c[m] / all * Math.min(1, (all + 1) / 5) + rng.next() * 0.25 });
     });
     l.sort(function (x, y) { return y.w - x.w; });
-    l = l.slice(0, Math.min(TUNE.FRESH, TUNE.TABLE - out.length)).map(function (x) { return x.p; });
-    if (!l.length || out.length + l.length < 2) { b.live = out.concat(l); return null; }      // nothing to weigh: what there is, it keeps
-    return out.concat(l);
+    return l.slice(0, Math.max(0, room)).map(function (x) { return x.p; });
   }
   // Page i of the table goes into the fire, the others stay in the book.
   function burn(run, meta, i) {
@@ -160,6 +171,6 @@
   }
   function saneTable(l) { return Array.isArray(l) && l.length >= 2 && l.length <= TUNE.TABLE && l.every(function (p) { return !!sane(p); }) ? l.map(sane) : null; }
 
-  R.Pages = { IDS: IDS, TUNE: TUNE, of: of, memo: memo, begin: begin, finish: finish, now: now, asleep: asleep, turn: turn, seal: seal, bonus: bonus, odds: odds, note: note, table: table, burn: burn, saneTable: saneTable };
+  R.Pages = { IDS: IDS, TUNE: TUNE, of: of, memo: memo, begin: begin, finish: finish, now: now, asleep: asleep, turn: turn, seal: seal, bonus: bonus, odds: odds, note: note, table: table, write: write, burn: burn, saneTable: saneTable };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
