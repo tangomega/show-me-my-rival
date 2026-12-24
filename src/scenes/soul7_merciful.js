@@ -15,11 +15,24 @@
     function* caught(A, L) {
       cam.zf = 1.9; k.pair(A, L, 'hold', 'held7', 21); k.sfx('step', 0.6); yield 0.6; leaf(L.x); yield 1.1; yield* handup(A, L);
     }
-    function* handup(A, L) {
+    // How the other gets up again. Four ways in turn, so that no two in a row are alike
+    var turn = 0;
+    function* handup(A, L) { yield* UP[turn++ % 4](A, L); cam.zf = 1.4; calm(A); calm(L); yield 0.25; }
+    var UP = [
+    function* (A, L) {                                                         // a hand
       var du = R.Game && R.Game.run && R.Game.run.duel;
       if (du && du.altar && du.altar.slain && du.over && L === st.r) { k.play(L, 'kneel', 0.3, 0, 1); yield 0.6; return; }      // it is dead: there is nobody to help up
-      cam.zf = 1.7; k.play(L, 'kneel', 0.2, 0, 1); k.go(A, L.x - (L.x < A.x ? -1 : 1) * 37, 0.3, k.eIO); yield 0.3; k.pair(A, L, 'offhand', 'takehand', A === st.p ? 38 : 36); yield 0.9; k.sfx('clash_s', 0.5, 0.25); yield 0.9; cam.zf = 1.4; calm(A); calm(L); yield 0.25;
-    }
+      cam.zf = 1.7; k.play(L, 'kneel', 0.2, 0, 1); k.go(A, L.x - (L.x < A.x ? -1 : 1) * 37, 0.3, k.eIO); yield 0.3; k.pair(A, L, 'offhand', 'takehand', A === st.p ? 38 : 36); yield 0.9; k.sfx('clash_s', 0.5, 0.25); yield 0.9;
+    },
+    function* (A, L) {                                                         // no hand: a step back, the sword down, and all the time it takes
+      var d = L.x < A.x ? -1 : 1; cam.zf = 1.3; k.play(L, 'kneel', 0.2, 0, 1); k.go(A, L.x - d * 50, 0.44, k.eIO); k.play(A, 'low', 0.4); k.sfx('step', 0.6); yield 0.6; k.play(L, 'rise', 0.7); k.sfx('step', 0.8, 0.5); yield 0.72; k.face(L); k.play(L, 'bow', 0.3, 0, 1); yield 0.34;
+    },
+    function* (A, L) {                                                         // he turns his back to the one on the ground, and is not afraid
+      var d = L.x < A.x ? -1 : 1; cam.zf = 1.4; k.play(L, 'kneel', 0.2, 0, 1); k.go(A, L.x - d * 40, 0.3, k.eIO); yield 0.3; A.flip = d > 0; k.play(A, 'stand'); k.sfx('step', 0.7); yield 0.55; k.play(L, 'rise', 0.5); yield 0.6; k.play(L, 'low', 0.2); yield 0.2; k.face(A); k.sfx('step', 0.6); yield 0.2;
+    },
+    function* (A, L) {                                                         // down on one knee too, eye to eye; and up together
+      var d = L.x < A.x ? -1 : 1; cam.zf = 1.8; k.play(L, 'kneel', 0.2, 0, 1); k.go(A, L.x - d * 40, 0.34, k.eIO); yield 0.34; k.play(A, 'kneel', 0.3, 0, 1); leaf((A.x + L.x) / 2); k.sfx('step', 0.6); yield 0.8; k.play(A, 'rise', 0.5); k.play(L, 'rise', 0.5); k.sfx('bell', 1.2, 0.25); yield 0.52;
+    }];
     function leaf(x) { k.ring(x, 3, 34, 0.2, 0.9, STEEL, 2); }
 
     // -- your Strike, his Feint: he had already begun to step back, and stands still instead
@@ -61,6 +74,21 @@
       near(1.4); yield* k.rush(c, A, L, d, 0.24); k.tink(c, 6, 0.5); k.go(A, L.x + d * 6, 0.24, k.eIO); yield 0.2; k.blow(c, 'skid', 12, 0, -d); k.go(A, A.x + d * 26, 0.5, k.eIO); yield 0.5; calm(A); yield* k.settle(c, 0.1);
     });
 
+    st.add('G', 'crossguard', 'M', 'p', '', 0, 200, function* (c, A, L, d) {   // his blade slides down yours to the hilt, and there you are, face to face
+      near(1.8); yield* k.rush(c, A, L, d, 0.26); k.tink(c, 5, 0.4); k.play(A, 'lock', 0.1); k.play(L, 'lock', 0.1); k.go(A, A.x + d * 5, 0.5, k.eIO); k.sfx('clash_s', 0.4, 0.5); yield 0.62;
+      k.go(A, A.x + d * 12, 0.44, k.eIO); k.go(L, L.x + d * 12, 0.44, k.eIO); k.sfx('step', 0.6); yield 0.42; k.cut(A, 'parry', 0.1); yield 0.1; k.blow(c, 'skid', 20); leaf(L.x); yield* k.settle(c, 0.4);
+    });
+    st.add('G', 'takeswrist', 'M', 'p', 'q', 0, 200, function* (c, A, L, d) {  // you do not meet the sword at all, but the hand that holds it
+      near(1.7); k.play(L, 'dash'); k.go(L, A.x + d * 34, 0.26, k.eIn); yield 0.24; k.pair(A, L, 'graspwrist', 'wristheld', 32); k.sfx('step', 0.8); k.hold(0.05); yield 0.7; k.cut(A, 'parry', 0.1); yield 0.1; k.blow(c, 'skid', 18); calm(A); yield* k.settle(c, 0.36);
+    });
+    st.add('G', 'knocks', 'M', 'r', '', 0, 200, function* (c, A, L, d) {       // twice with the hilt against your sword, as on a door; the third time it opens
+      var i; near(1.5); yield* k.rush(c, A, L, d, 0.24); for (i = 0; i < 2; i++) { k.cut(A, 'parry', 0.1); k.tink(c, 4, 0.35 + i * 0.1); k.go(L, L.x + d * 4, 0.14, k.eOut); yield 0.3; k.play(A, 'guard', 0.12, 0, 1); yield 0.14; }
+      k.cut(A, 'slash2', 0.12); yield 0.12; k.blow(c, 'skid', 24); leaf(L.x); yield 0.2; calm(A); yield* k.settle(c, 0.3);
+    });
+    st.add('G', 'turnsaway', 'M', 'r', 'q', 0, 200, function* (c, A, L, d) {   // he turns with your cut, once round, and you run past him into the grass
+      near(1.4); yield* k.rush(c, A, L, d, 0.22); k.tink(c, 4, 0.4); k.play(A, 'spin', 0.3); k.go(L, A.x - d * 26, 0.3, k.eIO); k.go(A, A.x + d * 6, 0.3, k.eIO); yield 0.3; A.flip = d > 0; k.cut(A, 'parry', 0.12); yield 0.12; k.blow(c, 'skid', 12, 0, -d); leaf(L.x); yield* k.settle(c, 0.4);
+    });
+
     // -- a Feint against a Guard
     st.add('F', 'walkpast', 'M', 'p', '', 0, 200, function* (c, A, L, d) {     // no trick at all: you walk past his sword, and he watches you do it
       var i; near(1.4); k.brace(L, 0.3); i = k.walk(A, L.x + d * 26); yield i * 0.5; L.flip = !L.flip; k.play(L, 'stand'); yield i * 0.5;
@@ -86,6 +114,12 @@
     });
     st.add('GG', 'nod', 'M', 'x', '', 0, 220, function* (c) {               // both wait for the other. A breath; and both nod
       near(1.3); k.brace(st.p, 0.3); k.brace(st.r, 0.3); yield 0.9; k.fire(c); k.play(st.p, 'bow', 0.5, 0, 1); k.play(st.r, 'bow', 0.5, 0, 1); leaf(st.p.x); leaf(st.r.x); yield 0.7; part(c, 8, 0.3); yield 0.3;
+    });
+    st.add('GG', 'points', 'M', 'x', '', 0, 220, function* (c) {               // the points of the two swords find each other, twice, very lightly
+      var P = st.p, V = st.r, i; near(1.5); yield* k.meet(c, 0.4); for (i = 0; i < 2; i++) { k.play(P, 'guard', 0.14, 0, 1); k.play(V, 'guard', 0.14, 0, 1); k.tink(c, 3, 0.25); k.sfx('tick', 1.1 - i * 0.2, 0.5); yield 0.42; } k.fire(c); k.play(P, 'low', 0.3); k.play(V, 'low', 0.3); yield 0.4; part(c, 16, 0.4); yield 0.4;
+    });
+    st.add('GG', 'kneeling', 'M', 'x', 'q', 0, 220, function* (c) {            // both go down on a knee, to rest; and see that the other does too
+      near(1.4); k.play(st.p, 'kneel', 0.4, 0, 1); yield 0.24; k.play(st.r, 'kneel', 0.4, 0, 1); k.sfx('step', 0.6); yield 0.8; k.fire(c); k.play(st.p, 'rise', 0.5); k.play(st.r, 'rise', 0.5); leaf(st.p.x); leaf(st.r.x); yield 0.5; part(c, 10, 0.3); yield 0.3;
     });
     st.add('GG', 'circleslow', 'M', 'x', '', 0, 220, function* (c) {           // once round each other, at a walk
       var P = st.p, V = st.r, a = P.x, b = V.x; near(1.2); calm(P); calm(V); yield 0.4; a = k.walk(V, a); b = k.walk(P, b); yield Math.max(a, b) * 0.5; k.fire(c); yield Math.max(a, b) * 0.5; calm(P); calm(V); yield 0.4; part(c, 6, 0.2); yield 0.2;

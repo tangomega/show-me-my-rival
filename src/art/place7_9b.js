@@ -70,7 +70,7 @@
   }
   var LOBE = [34, 46, 52, 56, 58, 58, 55, 50, 40, 26];
   function fog(g, h, A, cx, fy, bot, now) {
-    var i, q, hz = fy + HZ, st = A.st, d = st && st.p.x > st.r.x ? -1 : 1, n = A.lv > 9 ? 3 : A.wound > 0.66 ? 2 : A.wound > 0.33 ? 1 : 0, l, x = round(90 - d * 34 - cx * 0.3), rise = round((1 - WAY.u) * 170), y;
+    var i, q, hz = fy + HZ, st = A.st, d = st && st.p.x > st.r.x ? -1 : 1, n = A.lv > 8 ? 3 : A.wound > 0.66 ? 2 : A.wound > 0.33 ? 1 : 0, l, x = round(90 - d * 34 - cx * 0.3), rise = round((1 - WAY.u) * 170), y;
     if (!DARKER.length) for (i = 0; i < 4; i++) DARKER[i] = giant(i, h.man); l = DARKER[n];
     box(g, h.sky[0][0], 0, 0, 180, hz); for (i = 1; i < h.sky.length; i++) { q = hz - h.sky[i][1]; box(g, h.sky[i][0], 0, q, 180, hz - q); edged(g, h.sky[i][0], q, i + 2, true); }
     g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.translate(x, hz + rise); g.scale(d, 1); g.drawImage(l.cv, l.ox / 2, l.oy / 2, l.w / 2, l.h / 2); g.restore();

@@ -205,7 +205,7 @@ if (w) {                                         // an arm, two pixels wide, fro
   var AY = 0;
   function back(g, t, cx, fy, o) {
     AY = R.Art.step7(o); A.wound = o.karma && o.karma.wound || 0; var dt = t - A.t, kr = o.karma || null, k = Z.cl(kr && kr.trust !== undefined ? kr.trust : o.k || 0), want = level(k), hz = fy + HZ, bot = (o.bottom || fy + 44) - fy, now = R.Engine && R.Engine.real !== undefined ? R.Engine.real : t, h, q, i, y, w, to, L, r = A.st && A.st.r, rdt = now - A.r0;
-    if (R.Art.karma9) R.Art.karma9(kr && kr.step !== undefined ? kr.step : min(3, floor(k * 4)));
+    if (R.Art.karma9) R.Art.karma9(kr && kr.step !== undefined ? kr.step > 2 ? kr.step - 1 : kr.step : min(3, floor(k * 4)));
     if (dt === 0) { if (++A.held > 2) A.cut = true; } else A.held = 0;
     if (dt < 0 || dt > 0.5 || rdt > 0.5 || rdt < 0) A.cut = true;
     if (A.s < 0 || kr && kr.snap || !kr && abs(k - A.k) > 0.2) { A.lv = want; A.y = goal(); A.u = want / PEAK; A.v = 0; A.cut = true; A.s = -1; }
