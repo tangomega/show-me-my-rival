@@ -16,20 +16,23 @@ No timers (ruling 20 stands: the owner decided no fight depends on a clock). The
 
 All of it lives on `duel.altar` (plain JSON). A duel without `duel.altar` behaves exactly as before. Every number of the rules is in `R.Altar.TUNE`; health, exploit and honesty are in `R.Run.MOVEMENTS`. Every rule sits inside the resolve, so the payoff matrix and the AI price it.
 
-### Four of seven movements
-A fight is `run.form7 = [1, A, B, 4]`: the altar, two middle movements, and the still water. `altar.act` is the movement id; `duel.phase` is the position 1..4.
+### Four of eight movements
+A fight is `run.form7 = [O, A, B, 4]`: an opening (the altar, 1, or the Six, 8), two middle movements, and the still water. `altar.act` is the movement id; `duel.phase` is the position 1..4.
 
 | id | Movement | Health | Rule | Called up by | His posture holds until |
 |---|---|---|---|---|---|
-| 1 | The Altar | 6 | posture and the wheel | always first | his third turn |
+| 1 | The Altar | 6 | posture and the wheel | the opening of a first fight, then every other one | his third turn |
 | 2 | The Storm | 8 | three blows sealed at once, under a law | you answer the stance he shows | one string has ended |
 | 3 | The Thief | 8 | he takes the move you win with | one blow does most of the work | you tore the move back, or his third turn |
 | 4 | Show Me My Rival (the still water) | 13, 10, 11 or 12 | what he expects of you is shown; tension never falls below 1; a middle rule returns | always last | the rule that returned has happened |
 | 5 | The Toll | 6 | a count 3, 2, 1, then the bell | quick fights that cost blood | the bell has fallen |
 | 6 | The Wager | 7 | he bets that you repeat your last move | you repeat yourself, and he reads it | a bet was settled |
 | 7 | The Late Mirror | 9 | your previous move strikes too, one beat late | you win with Feint, or never settle on one blow | two late blows |
+| 8 | The Six | 6 (one per ghost) | the six Rivals of this run come back; none falls to the blow that ended it | opens every other fight, never the first | it does not hold: a break fells two |
 
 **The choice** (`R.Run.build7`, once, when duel 7 starts; never recomputed). `scores7` measures each middle movement against the usual value and spread of its axis (`AXIS` in `src/game/run.js`), adds a small seeded jitter, and takes the two loudest. Never the pair of the last fight (`meta.altar.pair`). The order is seeded. The very first seventh fight always has the Thief third.
+
+**The opening** (`OPENINGS` in `src/game/run.js`). `meta.altar.open` stores the last one, written when duel 7 starts, beside `pair`. The first fight opens at the altar; after that the opening is always the other one. A save without the field counts as the altar.
 
 **The returning rule.** The still water examines one middle rule again (`altar.rule`): the Storm's strings if the fight had them, else the rule of the last middle movement that is not the Thief (his rule needs his hand). Strings pay a player who reasons, so with them he has 13 health; with the toll 10, with the wager 11, with the late mirror 12 (`R.Run.RETURNS`).
 
@@ -49,6 +52,18 @@ Six blades in the order he died, coloured by the blow that ended each of fights 
 - **A bleed blade on top:** bleeding does not hurt him that turn, blows are not halved and strain him not at all, and nothing counts as unlearned.
 
 Six kills by one blow build a rival that blow cannot beat: harder for everyone, hopeless for nobody (`BALANCE.md` §8c).
+
+### The Six
+The altar stands empty. The six Rivals of this run come back in the order of the fights, one at a time, each in the coat, mask and manner of the room it died in (`run.scars`). **None of them falls to the blow that ended it.** His health is the number still standing.
+- **A win fells one,** whatever the damage. With the blow it died of: `NO HIT`. Nothing falls, he takes 1 strain and you keep the pip. The button says so before you press it.
+- **A ghost that bled out** falls to any blow, but cannot bleed.
+- **Four damage or more** (`SWEEP`: tension, boons) carries into the next one and fells it too, unless the next died of that same blow.
+- **Breaking the posture** they share (8) fells two, and the second may be one your blow cannot hurt.
+- **The last falls alone.** No sweep or break takes it along with another.
+- **A ghost that cuts you leaves.** It deals half damage (rounded down, at least 1), its place in the strip shows a cut, and it lends 1 health, 3 at most, to the next movement. The last one stays until it falls.
+- He knows which blow is useless: the payoff matrix prices it. The ghosts get harder one by one (`ramp`).
+- Tension carries from ghost to ghost. There is no wheel yet, so no scars and no opening string: after an ending with Strike you start with 1 tension instead.
+- When the last is down the Rival walks in and the six blades they left go to his back. This is where the wheel is armed. If the Thief is next, he cuts the false ending first and then gathers them.
 
 ### The Storm: strings
 He seals three blows at once. You answer one at a time and see each result before the next. The law of the run (`run.law`) says what may be deduced:
@@ -93,19 +108,20 @@ The last choice is the ending, and the next seventh fight remembers it (`meta.al
 Three cards at most open the fight: `balance`, `wheel`, and the one the first pick needs most. The others wait for their moment (`R.Run.tell`, `R.Altar.happened`), are shown while the player already holds the turn, one a turn, never as a wait, and once per fight (`run.told7`, so a reload does not repeat them).
 
 ### Fairness
-Every blow is sealed before the first button lights, never changed, and saved with the run in `run.pending`; a reload plays the same blow. A string is sealed and saved whole. The scene draws from the public readers only (`wheel`, `known`, `mind`, `betOn`, `tolls`). The tests that hold this: `tools/test_flow.js` (sections `blind`, `sealtrace`, `parity`) for all seven movements, `tools/test_rules.js` (what the scenes read and write around the seal), and `tools/test_fight7.js` (whole fights in a real browser, reloaded and replayed by the sim).
+Every blow is sealed before the first button lights, never changed, and saved with the run in `run.pending`; a reload plays the same blow. A string is sealed and saved whole. The scene draws from the public readers only (`wheel`, `known`, `mind`, `betOn`, `tolls`). The tests that hold this: `tools/test_flow.js` (sections `blind`, `sealtrace`, `parity`) for every movement, `tools/test_rules.js` (what the scenes read and write around the seal), and `tools/test_fight7.js` (whole fights in a real browser, reloaded and replayed by the sim).
 
 ## 2. Module API
 
 ```
 duel.altar = {
-  act: 1..7, rule: null|2|5|6|7,                  // movement id; the rule movement 4 brings back
+  act: 1..8, rule: null|2|5|6|7,                  // movement id; the rule movement 4 brings back
   owed: int,                                      // times the rule must still happen before his posture can break
   poise: { p, r }, max: { p, r },                 // strain, and where posture breaks
   wheel: null | { spokes: ['S'|'G'|'F'|'B' x6], i },
   toll: null|0..3, bet: null|{ on: move|null, stake: 1..3 }, late: move|null,
   law: id|null, str: null | { beats: [{ move, tell, honest, pred, top, confidence, mode } x3], i: 0..2, law }, rest: int,
   stolen: move|null, grab: int, last: move|null, burn: move|null,   // the thief
+  six: null | { blows: [x6], i: 0..5, past: [null|'f'|'c' x6] },   // the Six: 'f' felled, 'c' cut you and left
   open: bool, first: 'S'|'G'|null, shut: move|null, fin: move|null
 }
 ```
@@ -130,12 +146,13 @@ R.Altar.wheel(duel) -> { spokes, i, top, edge, next: { S, G, F }, never: [move],
 R.Altar.known(duel) -> { law, i, n, tells: [move|null x3], shown: [bool x3], past: [{ move, honest }], sure: move|null, out: [move], bow }
                                                // out: the blows still possible now, from the law, the stances and the blows already played
 R.Altar.mind(duel, sealed) -> { S, G, F } | null
+R.Altar.six(duel) -> { blows, past, i, left, blow, no: move|null, last, lent } | null      // no: the blow that cannot fell this one
 R.Altar.tolls(duel) -> bool                    R.Altar.betOn(duel) -> move|null
 ```
 
-Result additions: `finish`, `stagger`, `held`, `poiseP`, `poiseR`, `beat` (0..2 or null), `heavy`, `resisted`, `unlearned`, `burned`, `edge`, `bet { on, stake, won }`, `doubled`, `late { move, result }`. Events: `poise`, `poise_break`, `hold_poise`, `heavy`, `edge`, `unlearned`, `learn`, `turn`, `burned`, `burn`, `steal`, `return`, `bet`, `toll`, `late`, `string_end`.
+Result additions: `finish`, `stagger`, `held`, `poiseP`, `poiseR`, `beat` (0..2 or null), `heavy`, `resisted`, `unlearned`, `burned`, `edge`, `bet { on, stake, won }`, `doubled`, `late { move, result }`. Events: `poise`, `poise_break`, `hold_poise`, `heavy`, `edge`, `unlearned`, `learn`, `turn`, `burned`, `burn`, `steal`, `return`, `bet`, `toll`, `late`, `string_end`, `none`, `six`, `lent`. `res.six = { from, to, hit, felled, broke, none, cut }`.
 
-`brain.commit(q)` accepts `q.honest` (true/false) to fix the honesty of one blow. `brain.observe(ctx, tell, pm, rm, legalP?)`. On the run: `form7`, `wheel7`, `lead7`, `pair7`, `first7`, `law`, `memory7`, `swap`, `shut7`, `fin7`, `told7`. In the meta: `meta.altar = { law, last, fin: { 1, 2, 3 }, end, seen, pair }`.
+`brain.commit(q)` accepts `q.honest` (true/false) to fix the honesty of one blow. `brain.observe(ctx, tell, pm, rm, legalP?)`. On the run: `form7`, `wheel7`, `lead7`, `pair7`, `first7`, `law`, `memory7`, `swap`, `shut7`, `fin7`, `told7`, `open7`, `lent7`. In the meta: `meta.altar = { law, last, fin: { 1, 2, 3 }, end, seen, pair, pair2, open }`.
 
 ## 3. Presentation API
 
@@ -147,3 +164,5 @@ R.Stage.create(o) -> st              // o: { S, L, play, fx, sfx, floatText }  s
 World space: x grows right, the floor is y = floorY, the arena's centre is x = 90 at cam.x = 0. Worlds are about 480 px wide (x from -150 to 330).
 
 `R.Art.arena7(g, id, ...)` and `R.Stage` take ids 1..7. `R.Stage` also serves duels 1 to 6 of the other build: `st.setArena({ back(g,t,cam,o), front(g,t,cam,o), style: 1..7, bounds:[x0,x1] })`.
+
+The Six use the altar's arena (style 1) and live in `src/scenes/_six7.js`: `R.Six7.create({ S, st, run })` gives the ghosts' looks (`LOOK`) and entrances per room, the ring of those who wait, the blades in the floor and `gather`, where he takes them. It draws through two hooks of the stage: `st.aux = { step(dt, rdt), draw(g, layer, ...) }` (layer 0 behind the bodies, 1 the second body, 2 in front, 3 the impact frames) and `actor.paint`. The displayed count (`sixv` in `_altar.js`) changes only when the blow lands, so nothing tells the result early.

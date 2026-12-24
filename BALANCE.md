@@ -184,7 +184,7 @@ Who gets made, share of the runs that reached the altar:
 
 ## 8c. The seventh fight's movements
 
-There is one seventh fight, made of four movements out of seven: The Altar, two of the five in the middle, Show Me My Rival. `node tools/sim.js --unlocks all --set form=2,5` fixes the middle pair, `wheel=SSGGFF` the blades, `lead=S` the opening, `law=<id>` the law; `--set M.<id>.<field>=n` overrides one number.
+There is one seventh fight, made of four movements out of eight: an opening (The Altar or The Six), two of the five in the middle, Show Me My Rival. `node tools/sim.js --unlocks all --set form=2,5` fixes the middle pair, `wheel=SSGGFF` the blades, `lead=S` the opening, `law=<id>` the law; `--set M.<id>.<field>=n` overrides one number.
 
 Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d):
 
@@ -197,7 +197,9 @@ Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d):
 | The Toll (6) | 0.90 | 0.42 | 94 | 93 | 89 | 84 | insufficient sample |
 | The Wager (7) | 0.90 | 0.42 | 91 | 89 | 89 | 85 | 61 |
 | The Late Mirror (9) | 0.90 | 0.42 | 92 | 90 | 89 | 89 | 63 |
+| The Six (6) | 0.70-1.00 | 0.74-0.36 | 94 | not run | 93 | 88 | 85 |
 
+- The Six was measured apart (4 bots, `--set form=8,2,3`, 120 runs a chain); the Altar in the same setting (`form=1,2,3`): planner 90, adaptive 86, mixer 72, habit 61. So the Six is won more often, most of all by weak bots, and takes 9 to 10 exchanges, 4 to 5 more than the Altar. About 56% of its wins come by posture. Whole fights won: 72, 58, 39, 12% (Altar: 70, 56, 28, 14%).
 - Cells with fewer than 100 arrivals are left out. A Feint-led opening lowers the Altar's honesty to 0.30. Show Me My Rival has 13 health when the Storm was one of the middle movements; otherwise 10, 11 or 12 when it brings back the Toll, the Wager or the Late Mirror (`RETURNS`).
 - **The middle movements are not called equally often.** The adaptive bot meets the Late Mirror 1,014 times, the Storm 798, the Wager 523, the Toll 203 and the Thief 171.
 - His posture breaks, instead of his health running out, in 2 to 11% of the adaptive bot's movements, least in the last.

@@ -117,7 +117,7 @@ async function main() {
     let next = 0;                                                    // two pages at a time
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
     await Promise.all([lane(), lane()]);
-    const need = [...new Set([1, 4].concat(...PAIRS))];
+    const need = [...new Set([1, 8, 4].concat(...PAIRS))];
     need.forEach(id => ok(cover.acts[id] > 0, 'movement ' + id + ' was never played'));
     if (fi < 0) {
       ok(cover.won < PAIRS.length, 'no fight was lost');
@@ -135,7 +135,7 @@ async function main() {
 }
 
 async function fight(browser, html, idx, arrival, cover) {
-  const form = [1].concat(PAIRS[idx], 4), rng = HR.RNG.create(90001 + idx), log = [], errs = [];
+  const form = [idx % 2 ? 8 : 1].concat(PAIRS[idx], 4), rng = HR.RNG.create(90001 + idx), log = [], errs = [];
   const run0 = JSON.parse(JSON.stringify(arrival.run)), diceAt = 0x1234567 + idx * 7919;
   run0.form7 = form; run0.pending = null; run0.duel = null; run0.phase = 1;
   const meta0 = HR.Run.defaultMeta();
