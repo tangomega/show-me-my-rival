@@ -9,7 +9,7 @@ When you win one of fights 1 to 6 the Rival goes down on its knees and waits. Yo
 | Blow | What you get at the next fire |
 |---|---|
 | Strike | one card more (four instead of three). If four are already on the table (Dealer's Thumb): one of them is a keystone (§10) |
-| Guard | 6 HP on top of the ordinary 4. If you are missing 4 HP or less: +2 maximum HP, and 2 HP on top of the 4 |
+| Guard | 6 HP on top of the ordinary 3. If you are missing 3 HP or less: +2 maximum HP, and 2 HP on top of the 3 |
 | Feint | the Rival takes no boon at this fire |
 | The same blow as last time | nothing |
 | Let it bleed (only if it bled to death) | nothing, but it learns no move either |
@@ -147,8 +147,19 @@ An oath grows with every such ending, also when the same blow as last time gives
 
 ## 11. The slip: a lie you can learn to spot
 
-Every run's Rival has two small signs on its body while it stands: a puff of breath, a red eye, a drop, a glint on the blade or dust at its heel. One of them (`run.slip.a`) comes only with a false stance, with half of them (`SLIP.LIE`). The other (`run.slip.b`) comes with any stance (`SLIP.IDLE`) and means nothing. The game never says which is which. After the exchange it only counts: "ITS BREATH: 2 LIES OF 3", also on the Rival's page of the boon ledger. The next run always has another telling sign.
+Every run's Rival has two small signs on its body while it stands: a puff of breath, a flare of the eye, a drop, a falling feather or dust at its heel. One of them (`run.slip.a`) gives away a false stance. The other (`run.slip.b`) comes with any stance (`SLIP.IDLE`) and means nothing. The game never says which is which. After the exchange it only counts: "ITS BREATH: 2 LIES OF 3", also on the Rival's page of the boon ledger. The next run always has another telling sign.
 
-A sign says that the stance is false, never which of the other two moves is coming, and no sign is no proof of truth. There is none where the stance is not one plain claim: two stances in the water, the bell's three, a string, an unshown stance, and the first fight ever. In the last act of the seventh fight the Rival knows that you watch and slips on purpose too (`SLIP.FAKE`); it says so once if you have caught it at least twice.
+How often the telling sign comes (`R.Forge.slipOdds(duel)`):
 
-`R.Forge.slip(run, duel, turn, sealed)` is read off the seal and the run without any dice, so a reload shows the same sign. `src/scenes/_forge.js` draws it (`slipSign`). In the sim `--set A.WATCH=1` gives the adaptive bots a player who has learned the sign.
+| Fight | with a lie | with a truth |
+|---|---|---|
+| 2 and 3 | 0.5 (`LIE`) | 0 |
+| 4 to 6 | 0.5 (`LIE`) | 0.1 (`BLUFF`) |
+| 7 | 0.75 (`LIE7`) | 0.35 (`BLUFF7`) |
+| 7, last act | 0.95 (`LAST`) | 0.6 (`FAKE`) |
+
+In fight 7 most lies carry the sign, because testers found an unsigned lie there unfair; the bluffs keep the sign from deciding the fight. In the last act the sign itself is worth little, and a still body can nearly always be believed. The Rival says once that it knows you watch, if you have caught it at least twice.
+
+A sign never says which of the other two moves is coming. There is none where the stance is not one plain claim: two stances in the water, the bell's three, a string, an unshown stance, and the first fight ever.
+
+`R.Forge.slip(run, duel, turn, sealed)` is read off the seal and the run without any dice, so a reload shows the same sign. `src/scenes/_forge.js` draws it (`slipSign`). It stays until the player chooses, in pale colours edged in black, at the eyes the stage reports (`st.face(actor)`, optional) or at a fixed offset per stance. In the sim `--set A.WATCH=1` gives the adaptive bots a player who knows the sign and its odds from the first turn, so it is an upper bound: `--quick`, two chains of 400 runs, adaptive 54% and reader 56% of runs, 75% and 80% of arrivals at fight 7, against 22% and 32% of runs without it.

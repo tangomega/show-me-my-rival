@@ -17,7 +17,7 @@ The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire (1
 | Constant | Before 2.0 | Final |
 |---|---|---|
 | `PLAYER_MAX_HP` | 26 | 26 |
-| `HEAL` | 6 | 4 |
+| `HEAL` | 6 | 3 |
 | `PHASE2_HEAL` | 4 | 9 |
 | `RIVAL_HP` (duels 1..7) | 6,7,8,8,9,10,9 | 6,7,7,7,7,7,8 |
 | `PHASE2_HP` | 7 | 8 |

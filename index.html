@@ -14037,7 +14037,7 @@ haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You
 clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
 cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
 };
-var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', glint: 'Its blade', dust: 'Its heel' };
+var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
 var WAYS = {
 nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
 vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
@@ -14120,6 +14120,7 @@ goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
+slipTip: function (k, lies, n) { return lies === n ? SLIPS[k] + ' came ' + n + ' times, each time with a lie. My next sign is another.' : SLIPS[k] + ' came with a lie ' + lies + ' times in ' + n + '. My next sign is another.'; },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
 slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
 endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
@@ -17375,8 +17376,8 @@ l.splice(i, 1); l.splice(n, 0, id);
 if (o !== undefined) { l.splice(l.indexOf(o), 1); l.push(o); }
 return true;
 }
-var SIGNS = ['breath', 'eye', 'drip', 'glint', 'dust'];
-var SLIP = { LIE: 0.5, IDLE: 0.3, FAKE: 0.4 };   // a with a lie; b with anything; a with a truth, once it fakes
+var SIGNS = ['breath', 'eye', 'drip', 'feather', 'dust'];
+var SLIP = { LIE: 0.5, LIE7: 0.75, LAST: 0.95, IDLE: 0.3, BLUFF: 0.1, BLUFF7: 0.35, FAKE: 0.6 };
 function slips(run) {
 var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
 if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
@@ -17387,11 +17388,13 @@ s = run.slip = { a: SIGNS[a], b: SIGNS[b], n: {} };
 return s;
 }
 function fakes(duel) { return !!duel.altar && duel.altar.act === 4; }
+function slipOdds(duel) { return fakes(duel) ? { lie: SLIP.LAST, truth: SLIP.FAKE } : { lie: duel.n === 7 ? SLIP.LIE7 : SLIP.LIE, truth: duel.n === 7 ? SLIP.BLUFF7 : duel.n >= 4 ? SLIP.BLUFF : 0 }; }
 function slip(run, duel, turn, sealed) {
 if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed.mirror || sealed.flurry || (sealed.beat !== null && sealed.beat !== undefined)) return null;
 if (duel.n === 1 && !run.freeRoad) return null;
 var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
-if (sealed.honest === false ? x < SLIP.LIE : fakes(duel) && x < SLIP.FAKE) return s.a;
+var o = slipOdds(duel);
+if (x < (sealed.honest === false ? o.lie : o.truth)) return s.a;
 return y < SLIP.IDLE ? s.b : null;
 }
 function noteSlip(run, duel, turn, sealed) {
@@ -17401,7 +17404,7 @@ c = run.slip.n[k]; lie = sealed.honest === false; c[1]++; if (lie) c[0]++;
 return { sign: k, lie: lie, lies: c[0], n: c[1] };
 }
 R.Forge = {
-SIGNS: SIGNS, SLIP: SLIP, slips: slips, slip: slip, noteSlip: noteSlip, fakes: fakes,
+SIGNS: SIGNS, SLIP: SLIP, slips: slips, slip: slip, slipOdds: slipOdds, noteSlip: noteSlip, fakes: fakes,
 FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
 begin: begin, note: note, scar: scar, counts: counts, arm: arm, armPlayer: armPlayer, of: of,
 defaults: defaults, repair: repair, finish: finish,
@@ -17416,7 +17419,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 (function (R) {
 'use strict';
 var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
-var HEAL = 4;                                   // bonfire heal
+var HEAL = 3;                                   // bonfire heal
 var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
 var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
 var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
@@ -20073,20 +20076,22 @@ q.open = false;
 if (!c || !q.n || c[1] === q.n[1]) return;
 q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
 }
-var BLADE = { S: [-10, -25], G: [7, 18], F: [-28, 35] };
-function slipSign(g, k, t, x, y, d, foot, tell) {
-var u = (t - 0.2) % 2, i, a, b = BLADE[tell] || BLADE.G;
-if (tell === 'F') y += 33;
-if (t < 0.2 || u > 1) return;
-if (k === 'breath') for (i = 0; i < 3; i++) { a = u - i * 0.16; if (a > 0 && a < 0.7) { px(g, a < 0.45 ? 11 : 9, Math.round(x + d * (8 + a * 20)) - 2, Math.round(y + 5 - a * 8 - i), a < 0.2 ? 3 : 5, a < 0.2 ? 2 : 3); } }
-if (k === 'eye') { a = u < 0.12 || u > 0.8 ? 1 : u < 0.24 || u > 0.66 ? 3 : 4; px(g, 19, x + d * 3 - a, y - 1, a * 2 + 1, 1); px(g, 19, x + d * 3, y - 1 - (a >> 1), 1, (a >> 1) * 2 + 1); px(g, 23, x + d * 3 - 1, y - 1, 3, 1); }
-if (k === 'drip') { a = Math.min(1, u / 0.7); i = Math.round(y + 7 + (foot - y - 8) * a * a); px(g, 19, x + d * 4, i, 2, a < 1 ? 4 : 1); if (a >= 1) { px(g, 19, x + d * 4 - 3, foot - 1, 2, 1); px(g, 19, x + d * 4 + 4, foot - 1, 2, 1); } }
-if (k === 'glint' && u < 0.75) { a = u < 0.15 || u > 0.55 ? 2 : 4; x += d * b[0]; y += b[1]; px(g, 29, x - a, y, a * 2 + 1, 1); px(g, 29, x, y - a, 1, a * 2 + 1); px(g, 11, x - 1, y, 3, 1); px(g, 11, x, y - 1, 1, 3); }
-if (k === 'dust') for (i = 0; i < 4; i++) { a = u - i * 0.07; if (a > 0 && a < 0.7) px(g, a < 0.45 ? 10 : 8, Math.round(x - d * (6 + a * (16 + i * 6))), Math.round(foot - 3 - a * (5 + i * 5)), 4, 3); }
+function edged(g, c, x, y, w, h) { x = Math.round(x); y = Math.round(y); px(g, 1, x - 1, y - 1, w + 2, h + 2); px(g, c, x, y, w, h); }
+function slipSign(g, k, t, x, y, d, foot) {
+var u, i, a, n;
+if ((t -= 0.15) < 0) return;
+if (k === 'breath') for (i = 0; i < 3; i++) { a = (t * 0.9 + i / 3) % 1; if (t * 0.9 < 1 - i / 3 && i) continue; n = a < 0.3 ? 3 : a < 0.7 ? 5 : 4; edged(g, a < 0.7 ? 11 : 9, x + d * (9 + a * 18) - (n >> 1), y + 4 - a * 9, n, n - 1); }
+if (k === 'eye') {                         // a flare across the mask, and out again
+u = t % 1.1; a = u < 0.08 ? 3 : u < 0.6 ? 8 : u < 0.75 ? 4 : 1; x += d * 3; y -= 1;
+px(g, 1, x - a - 1, y - 1, a * 2 + 3, 3); px(g, 1, x - 1, y - (a >> 1) - 1, 3, (a >> 1) * 2 + 3); px(g, 23, x - a, y, a * 2 + 1, 1); px(g, 23, x, y - (a >> 1), 1, (a >> 1) * 2 + 1); if (a > 2) px(g, 11, x - 1, y - 1, 3, 3);
+}
+if (k === 'drip') { u = t % 1.1; a = Math.min(1, u / 0.7); x += d * 4; if (a < 1) edged(g, 11, x - 1, y + 7 + (foot - y - 12) * a * a, 3, 5); else { edged(g, 11, x - 5, foot - 1, 11, 1); px(g, 11, x - 4, foot - 5, 2, 2); px(g, 11, x + 3, foot - 6, 2, 2); } }
+if (k === 'feather') { u = t % 2; a = Math.sin(u * 5); x += -d * 9 + a * 6; y += 4 + (foot - y - 6) * u / 2; edged(g, 11, x - 5, y, 10, 3); px(g, 11, Math.round(x) + (a > 0 ? 4 : -6), Math.round(y) - 1, 2, 1); px(g, 9, Math.round(x) - 4, Math.round(y) + 1, 8, 1); }
+if (k === 'dust') for (i = 0; i < 4; i++) { a = (t * 1.1 + i / 4) % 1; n = a < 0.5 ? 4 : 3; edged(g, a < 0.6 ? 10 : 8, x - d * (7 + a * (14 + i * 4)), foot - 3 - a * (6 + i * 4), n, n - 1); }
 }
 function drawSlip(g, S, L) {
-var q = S.slip, st = S.room && S.room.st, V = st && st.r;
-if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) slipSign(g, q.k, q.t, st.screenX(V), st.headY(V) + 24, V.x < st.p.x ? 1 : -1, L.floorY, S.tell);
+var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
+if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
 if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
 }
 function sworn(run, m) { return run.pBoons.indexOf('oath_' + m) >= 0; }
@@ -25208,7 +25213,7 @@ S.forceLine = true;
 if (pm === called && res.winner === 'r') return taunt('called_shot_right', v);
 if (pm !== called) return taunt('called_shot_wrong', v);
 }
-if (hasEv(res.events, 'rupture')) { S.forceLine = true; return taunt('clash_rupture', v); }
+if (hasEv(res.events, 'rupture') && res.dmgP + res.dmgR > 0) { S.forceLine = true; return taunt('clash_rupture', v); }
 if (!S.lowSaid.p && low(duel.p)) { S.lowSaid.p = true; S.forceLine = true; return taunt('player_low_hp', v); }
 if (!S.lowSaid.r && low(duel.r)) { S.lowSaid.r = true; S.forceLine = true; return taunt('rival_low_hp', v); }
 if (res.clash && res.tensionAfter >= 3 && res.tensionBefore < 3) return taunt('clash_deathblow', v);

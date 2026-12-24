@@ -9,7 +9,7 @@
   // every function reads them from R.Run at call time).
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
-  var HEAL = 4;                                   // bonfire heal
+  var HEAL = 3;                                   // bonfire heal
   var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
   var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)

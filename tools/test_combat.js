@@ -132,7 +132,7 @@ section('0. Boon table sanity');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,7,7,7,7,8', 'duel HP table');
   eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '5,8,8,13,6,7,9', 'every movement gives its own HP');
-  eq(RUN.HEAL, 4, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
+  eq(RUN.HEAL, 3, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
   eq(RUN.PHASE2_HEAL, 9, 'PHASE2_HEAL (the finisher G)');
 })();
 

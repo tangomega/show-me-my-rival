@@ -466,7 +466,7 @@
       if (pm === called && res.winner === 'r') return taunt('called_shot_right', v);
       if (pm !== called) return taunt('called_shot_wrong', v);
     }
-    if (hasEv(res.events, 'rupture')) { S.forceLine = true; return taunt('clash_rupture', v); }
+    if (hasEv(res.events, 'rupture') && res.dmgP + res.dmgR > 0) { S.forceLine = true; return taunt('clash_rupture', v); }
     if (!S.lowSaid.p && low(duel.p)) { S.lowSaid.p = true; S.forceLine = true; return taunt('player_low_hp', v); }
     if (!S.lowSaid.r && low(duel.r)) { S.lowSaid.r = true; S.forceLine = true; return taunt('rival_low_hp', v); }
     if (res.clash && res.tensionAfter >= 3 && res.tensionBefore < 3) return taunt('clash_deathblow', v);

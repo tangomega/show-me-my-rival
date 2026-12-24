@@ -27,7 +27,7 @@
     clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
     cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
-  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', glint: 'Its blade', dust: 'Its heel' };
+  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
     vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
@@ -121,6 +121,7 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
+    slipTip: function (k, lies, n) { return lies === n ? SLIPS[k] + ' came ' + n + ' times, each time with a lie. My next sign is another.' : SLIPS[k] + ' came with a lie ' + lies + ' times in ' + n + '. My next sign is another.'; },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
     slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
     endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',

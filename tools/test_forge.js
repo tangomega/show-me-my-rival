@@ -441,7 +441,7 @@ section('9. the finishing blow keeps its word');
 }
 
 // ---------------------------------------------------------------- 10
-console.log('== 10. the slip: a sign that comes only with a lie');
+console.log('== 10. the slip: a sign that comes with a lie');
 {
   const run = R.Run.create(R.Run.repairMeta({ memory: { runs: 5 }, seenTutorial: true }), { seed: 11, now: 1 });
   const s = F.slips(run), d = { n: 3, phase: 1 }, seal = (h, o) => Object.assign({ tell: 'S', move: h ? 'S' : 'G', honest: h }, o);
@@ -452,7 +452,10 @@ console.log('== 10. the slip: a sign that comes only with a lie');
   ok(Math.abs(truth[s.b] / 4000 - F.SLIP.IDLE) < 0.04 && lie[s.b] > 300, 'the second comes with anything');
   eq([{ mirror: 'F' }, { flurry: ['S'] }, { shown: false }, { beat: 1 }, { tell: null }].map(o => Object.keys(count(false, o)).join()), ['null', 'null', 'null', 'null', 'null'], 'no sign where there is no single plain claim');
   eq(F.slip(run, d, 5, seal(false)), F.slip(run, d, 5, seal(false, { move: 'F' })), 'it never tells which move the lie hides');
-  ok(count(true, {}, { n: 7, phase: 4, altar: { act: 4 } })[s.a] > 1200, 'in the last act it slips on purpose');
+  [[{ n: 3, phase: 1 }, F.SLIP.LIE, 0], [{ n: 5, phase: 1 }, F.SLIP.LIE, F.SLIP.BLUFF], [{ n: 7, phase: 1, altar: { act: 1 } }, F.SLIP.LIE7, F.SLIP.BLUFF7], [{ n: 7, phase: 4, altar: { act: 4 } }, F.SLIP.LAST, F.SLIP.FAKE]].forEach(function (c) {
+    const o = F.slipOdds(c[0]), l = (count(false, {}, c[0])[s.a] || 0) / 4000, h = (count(true, {}, c[0])[s.a] || 0) / 4000;
+    ok(o.lie === c[1] && o.truth === c[2] && Math.abs(l - c[1]) < 0.04 && Math.abs(h - c[2]) < 0.04, 'fight ' + c[0].n + ', phase ' + c[0].phase + ': with a lie ' + l + ', with a truth ' + h);
+  });
   eq(F.slip(Object.assign({}, run, { freeRoad: false }), { n: 1, phase: 1 }, 1, seal(false)), null, 'none during the first lesson');
   let t = 1; while (F.slip(run, d, t, seal(false)) !== s.a) t++;
   eq(F.noteSlip(run, d, t, seal(false)), { sign: s.a, lie: true, lies: 1, n: 1 }, 'a sign is counted');

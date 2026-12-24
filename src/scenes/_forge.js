@@ -105,22 +105,24 @@
     if (!c || !q.n || c[1] === q.n[1]) return;
     q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
   }
-  // x, y: the middle of its head on screen. d: the way it faces. foot: the floor. One second out of two.
-  // The head hangs low in a Feint, and the blade is elsewhere in each stance.
-  var BLADE = { S: [-10, -25], G: [7, 18], F: [-28, 35] };
-  function slipSign(g, k, t, x, y, d, foot, tell) {
-    var u = (t - 0.2) % 2, i, a, b = BLADE[tell] || BLADE.G;
-    if (tell === 'F') y += 33;
-    if (t < 0.2 || u > 1) return;
-    if (k === 'breath') for (i = 0; i < 3; i++) { a = u - i * 0.16; if (a > 0 && a < 0.7) { px(g, a < 0.45 ? 11 : 9, Math.round(x + d * (8 + a * 20)) - 2, Math.round(y + 5 - a * 8 - i), a < 0.2 ? 3 : 5, a < 0.2 ? 2 : 3); } }
-    if (k === 'eye') { a = u < 0.12 || u > 0.8 ? 1 : u < 0.24 || u > 0.66 ? 3 : 4; px(g, 19, x + d * 3 - a, y - 1, a * 2 + 1, 1); px(g, 19, x + d * 3, y - 1 - (a >> 1), 1, (a >> 1) * 2 + 1); px(g, 23, x + d * 3 - 1, y - 1, 3, 1); }
-    if (k === 'drip') { a = Math.min(1, u / 0.7); i = Math.round(y + 7 + (foot - y - 8) * a * a); px(g, 19, x + d * 4, i, 2, a < 1 ? 4 : 1); if (a >= 1) { px(g, 19, x + d * 4 - 3, foot - 1, 2, 1); px(g, 19, x + d * 4 + 4, foot - 1, 2, 1); } }
-    if (k === 'glint' && u < 0.75) { a = u < 0.15 || u > 0.55 ? 2 : 4; x += d * b[0]; y += b[1]; px(g, 29, x - a, y, a * 2 + 1, 1); px(g, 29, x, y - a, 1, a * 2 + 1); px(g, 11, x - 1, y, 3, 1); px(g, 11, x, y - 1, 1, 3); }
-    if (k === 'dust') for (i = 0; i < 4; i++) { a = u - i * 0.07; if (a > 0 && a < 0.7) px(g, a < 0.45 ? 10 : 8, Math.round(x - d * (6 + a * (16 + i * 6))), Math.round(foot - 3 - a * (5 + i * 5)), 4, 3); }
+  // x, y: its eyes on screen. d: the way it faces. foot: the floor. It goes on until you choose, each shape
+  // edged in black, so that no fire, eye or blade of the place is taken for it.
+  function edged(g, c, x, y, w, h) { x = Math.round(x); y = Math.round(y); px(g, 1, x - 1, y - 1, w + 2, h + 2); px(g, c, x, y, w, h); }
+  function slipSign(g, k, t, x, y, d, foot) {
+    var u, i, a, n;
+    if ((t -= 0.15) < 0) return;
+    if (k === 'breath') for (i = 0; i < 3; i++) { a = (t * 0.9 + i / 3) % 1; if (t * 0.9 < 1 - i / 3 && i) continue; n = a < 0.3 ? 3 : a < 0.7 ? 5 : 4; edged(g, a < 0.7 ? 11 : 9, x + d * (9 + a * 18) - (n >> 1), y + 4 - a * 9, n, n - 1); }
+    if (k === 'eye') {                         // a flare across the mask, and out again
+      u = t % 1.1; a = u < 0.08 ? 3 : u < 0.6 ? 8 : u < 0.75 ? 4 : 1; x += d * 3; y -= 1;
+      px(g, 1, x - a - 1, y - 1, a * 2 + 3, 3); px(g, 1, x - 1, y - (a >> 1) - 1, 3, (a >> 1) * 2 + 3); px(g, 23, x - a, y, a * 2 + 1, 1); px(g, 23, x, y - (a >> 1), 1, (a >> 1) * 2 + 1); if (a > 2) px(g, 11, x - 1, y - 1, 3, 3);
+    }
+    if (k === 'drip') { u = t % 1.1; a = Math.min(1, u / 0.7); x += d * 4; if (a < 1) edged(g, 11, x - 1, y + 7 + (foot - y - 12) * a * a, 3, 5); else { edged(g, 11, x - 5, foot - 1, 11, 1); px(g, 11, x - 4, foot - 5, 2, 2); px(g, 11, x + 3, foot - 6, 2, 2); } }
+    if (k === 'feather') { u = t % 2; a = Math.sin(u * 5); x += -d * 9 + a * 6; y += 4 + (foot - y - 6) * u / 2; edged(g, 11, x - 5, y, 10, 3); px(g, 11, Math.round(x) + (a > 0 ? 4 : -6), Math.round(y) - 1, 2, 1); px(g, 9, Math.round(x) - 4, Math.round(y) + 1, 8, 1); }
+    if (k === 'dust') for (i = 0; i < 4; i++) { a = (t * 1.1 + i / 4) % 1; n = a < 0.5 ? 4 : 3; edged(g, a < 0.6 ? 10 : 8, x - d * (7 + a * (14 + i * 4)), foot - 3 - a * (6 + i * 4), n, n - 1); }
   }
   function drawSlip(g, S, L) {
-    var q = S.slip, st = S.room && S.room.st, V = st && st.r;
-    if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) slipSign(g, q.k, q.t, st.screenX(V), st.headY(V) + 24, V.x < st.p.x ? 1 : -1, L.floorY, S.tell);
+    var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
+    if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
     if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
   }
 
