@@ -891,7 +891,7 @@ function runChain(job) {
     const lies = lr.filter(function (r) { return r !== tell; }).length;
     lp.forEach(function (m) {
       let v = 0;
-      lr.forEach(function (r) { const p = lies === lr.length ? 1 / lies : r === tell ? (lies ? h : 1) : (1 - h) / lies; if (BEATS[m] === r) v += p * o.gain; else if (m !== r) v -= p * (o.hit + o.held - o.keep + (o.dead ? 50 : 0)); });
+      lr.forEach(function (r) { const p = lies === lr.length ? 1 / lies : r === tell ? (lies ? h : 1) : (1 - h) / lies; if (BEATS[m] === r) v += p * (o.ends ? o.carryWin - o.carry : o.gain); else if (m === r) v -= p * (o.held - o.tie); else v -= p * (o.hit + o.held - o.keep + (o.dead ? 50 : 0)); });
       if (v > top) { top = v; best = m; }
     });
     return best;

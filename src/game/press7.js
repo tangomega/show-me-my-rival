@@ -5,7 +5,7 @@
 //   break off   everything held falls now, and the player's own posture is shed;
 //   S, G or F   the blow goes on from the very pose it stopped in, against the answer he has already sealed:
 //     win       more is held (GAIN), and the fight climbs to its next pose. The last one lets it all fall by itself;
-//     clash     nothing changes, he seals another answer;
+//     clash     the grip slips (SLIP off what is held) and he seals another answer; when nothing is left he is free, and nobody is hit;
 //     loss      he turns it round: half of what was held falls, and the player takes HIT.
 // What falls on a Rival with too little health left to take it falls on his next movement instead (CARRY), so daring is
 // never wasted.
@@ -22,9 +22,11 @@
     LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
     SCENES: 2,             // in one movement; a scene that reached the last link is the only one
     KEEP: 0.5,             // share of what was held that still falls then
+    SLIP: 1,               // what a clash costs of what is held, or two who copy each other would hang there for ever
     SHED: 3,               // strain the player sheds by breaking off
     CARRY: 0.5,            // share of what his health could not hold that his next movement starts without
-    CARRY_MAX: 8
+    CARRY_TOP: 1,          // the same after the last link has landed: all of it. This is what the last dare is for
+    CARRY_MAX: 5           // never more than half of the shortest movement (11), so the button keeps its word
   };
 
   function of(duel) { return (duel && duel.altar && duel.altar.press) || null; }
@@ -48,7 +50,7 @@
   // What he seals against. Same shape as R.Combat.payoff: value to the Rival by [his move][the player's].
   function payoff(duel) {
     var p = of(duel), g = T.GAIN[p.n], l = T.HIT[p.n] + p.held * (1 - T.KEEP), o = {}, i, j, r, m;
-    for (i = 0; i < 3; i++) { r = MOVES[i]; o[r] = {}; for (j = 0; j < 3; j++) { m = MOVES[j]; o[r][m] = m === r ? 0 : BEATS[m] === r ? -g : l; } }
+    for (i = 0; i < 3; i++) { r = MOVES[i]; o[r] = {}; for (j = 0; j < 3; j++) { m = MOVES[j]; o[r][m] = m === r ? T.SLIP : BEATS[m] === r ? -g : l; } }
     return o;
   }
   // One answer. q: as for brain.commit, without payoff, legal moves and honesty. A broken guard stays broken here, on both sides.
@@ -66,16 +68,16 @@
   function odds(duel) {
     var p = of(duel), hp = duel.r.hp;
     if (!p || last(p)) return null;
-    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), held: p.held, ends: p.held >= hp, wins: p.held + T.GAIN[p.n] >= hp, shed: Math.min(T.SHED, duel.altar.poise.p), truth: T.TRUE[p.n], carry: carryOf(p.held - hp), dead: T.HIT[p.n] >= duel.p.hp };
+    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), tie: Math.max(0, p.held - T.SLIP), held: p.held, ends: p.held >= hp, wins: p.held + T.GAIN[p.n] >= hp, shed: Math.min(T.SHED, duel.altar.poise.p), truth: T.TRUE[p.n], carry: carryOf(p.held - hp), carryWin: p.n === T.GAIN.length - 1 ? carryOf(p.held + T.GAIN[p.n] - hp, true) : 0, dead: T.HIT[p.n] >= duel.p.hp };
   }
-  function carryOf(over) { return over > 0 ? Math.min(T.CARRY_MAX, Math.floor(over * T.CARRY)) : 0; }
+  function carryOf(over, top) { return over > 0 ? Math.min(T.CARRY_MAX, Math.floor(over * (top ? T.CARRY_TOP : T.CARRY))) : 0; }
 
   // Everything held falls. out = { n, events, over, carry }
   function fall(duel, n) {
-    var a = duel.altar, over = n - duel.r.hp, r;
-    a.pressed = last(a.press) || a.press.n === T.GAIN.length - 1 ? T.SCENES : (a.pressed | 0) + 1; a.pressAt = duel.turn; a.press = null;
+    var a = duel.altar, over = n - duel.r.hp, top = last(a.press), r;
+    a.pressed = top || a.press.n === T.GAIN.length - 1 ? T.SCENES : (a.pressed | 0) + 1; a.pressAt = duel.turn; a.press = null;
     r = R.Combat.strike(duel, 'r', n, 'press');
-    r.n = n; r.carry = duel.over === 'p' ? carryOf(over) : 0;
+    r.n = n; r.carry = duel.over === 'p' ? carryOf(over, top) : 0;
     if (r.carry) a.carry = r.carry;
     return r;
   }
@@ -90,7 +92,7 @@
   // One link. Returns { pm, rm, winner, clash, held, gain, n: the link it was played from, done, fall: null or as out(), hit, events, over }.
   function play(duel, pm, rm) {
     var p = of(duel), n = p.n, o = { pm: pm, rm: rm, winner: pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', clash: pm === rm, held: p.held, gain: 0, n: n, done: false, fall: null, hit: 0, events: [], over: null, turn: key(duel) };
-    if (o.clash) p.tries++;
+    if (o.clash) { p.tries++; p.held = Math.max(0, p.held - T.SLIP); o.held = p.held; if (!p.held) { o.done = true; o.fall = fall(duel, 0); } }
     else if (o.winner === 'p') {
       o.gain = T.GAIN[n]; p.held += o.gain; p.n++; p.tries++; p.path += pm; o.held = p.held;
       if (last(p)) { o.done = true; o.fall = fall(duel, p.held); }

@@ -19,7 +19,7 @@
       if (!f || f.told) return; f.told = true; held = 0;
       if (f.n > 0) { K.hurt('r', Math.min(f.n, S.hp.r)); A.num('r', '-' + f.n, 19, f.n > 6); }
       if (f.shed) A.num('p', 'STRAIN -' + f.shed, 28, false, 10);
-      if (f.carry) { A.word('IT CARRIES ' + f.carry + ' OF THAT WITH IT', 21); }
+      if (f.carry) { A.word('ITS NEXT FORM STARTS ' + f.carry + ' LOWER', 21); }
       E.buzz([30, 40, 90]);
     }
     function hurt(o) { if (o.told) return; o.told = true; if (o.hit) { K.hurt('p', o.hit); A.num('p', '-' + o.hit, 19, true); E.buzz([40, 30, 80]); } for (var i = 0; i < o.events.length; i++) if (o.events[i].t === 'saved') A.num('p', 'NOT YET', 23, false, 16); }
@@ -47,7 +47,7 @@
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
         S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
-        if (o.clash) { yield* T.clash(i, m, {}); A.word('NOTHING GIVES. AGAIN', 9); }
+        if (o.clash) { yield* T.clash(i, m, {}); hold(o.held); A.word('YOUR GRIP SLIPS', 9); if (o.done) yield* T.lose(i, sealed.move, { fall: function () {}, hurt: function () {}, hit: function () {} }); }
         else if (o.winner === 'p') {
           yield* T.win(i, m, { hit: function () { hold(o.held); }, fall: function () { fall(o.fall); }, dead: o.over === 'p' }); if (o.fall) fall(o.fall);
         } else {
@@ -68,7 +68,7 @@
         if (!save()) { yield function () { return false; }; return null; }
       }
       o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.gain, c: 21, risk: '\u2665-' + o.hit, dead: o.dead, tag: o.wins ? 'ENDS IT' : null, col: 21, t: 0.25 }; }
+      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.gain, c: 21, risk: '\u2665-' + o.hit, dead: o.dead, tag: o.ends && o.carryWin ? 'NEXT -' + o.carryWin : o.wins ? 'ENDS IT' : null, col: 21, t: 0.25 }; }
       A.odds(q);
       m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD()) AUD().breath && AUD().breath(true);
@@ -95,7 +95,7 @@
       o = ask_.o; p = S.press === 'B';
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       R.Font.draw(g, 'YOU HOLD ' + o.held + '. PRESS ON?', 90, L.bandY + 6, 21, C2);
-      R.Font.draw(g, (o.wins ? 'WIN: IT ENDS' : 'WIN: HOLD ' + o.total) + '    LOSE: KEEP ' + o.keep, 90, L.bandY + 15, 9, C2);
+      R.Font.draw(g, (o.ends && o.carryWin ? 'WIN: NEXT FORM -' + o.carryWin : o.wins ? 'WIN: IT ENDS' : 'WIN: HOLD ' + o.total) + '  TIE: ' + o.tie + '  LOSE: ' + o.keep, 90, L.bandY + 15, 9, C2);
       s = 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : 21); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 90, y + 4 + (p ? 1 : 0), 23, C2);
