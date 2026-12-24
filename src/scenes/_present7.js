@@ -17,6 +17,15 @@
 
     function side() { return V.x < P.x ? -1 : 1; }            // where he stands, seen from you
     function stand() { k.face(P); k.face(V); k.play(P, 'idle'); k.play(V, 'idle'); }
+    // They do not wait: a step, the other's step, the blades up, and never out of each other's eyes.
+    function* prowl(sec) {
+      var d = side(), i = 0, t = 0, a, b;
+      while (t < sec - 0.05) {
+        a = i & 1 ? V : P; b = a === P ? -d : d; k.play(a, i % 4 < 2 ? 'guard' : 'idle', 0.3, 0, i % 4 < 2 ? 1 : undefined); k.go(a, a.x + b * (i % 4 < 2 ? 6 : -6), 0.34, k.eIO); sfx('step', { pitch: 0.7 + (i & 1) * 0.12, vol: 0.4 }); k.puff(a.x, 0, false);
+        i++; t += 0.42; yield 0.42;
+      }
+      stand();
+    }
     // The place takes a step, and the drawing of a blow is in front of it: nobody sees it move.
     function jump(x, col) { st.opts.k = x; st.opts.flash = 1; flashT = 0.05; k.impact(2, 1, 1, col || 1); }
     function show(act, text, why, col) { title = { act: act, text: text, why: why, col: col, t: 0, out: 0 }; }
@@ -27,37 +36,37 @@
     // ---------------------------------------------------------------- how it opens
     var OPEN = {
       1: function* () {                        // you have come late: they all look round, once. Then they never did
-        k.cam.fast = 2; k.cam.zf = 1; k.cam.hold = 90; yield 0.5; sfx('step', { pitch: 0.7 }); yield 0.7;
-        jump(1); music(0); yield 1.5;
-        jump(0); sfx('tick', { pitch: 0.5 }); yield 0.9;
+        k.cam.fast = 2; k.cam.zf = 1; k.cam.hold = 90; yield* prowl(1.2);
+        jump(1); music(0); k.pose(P, 'guard', 1); k.cam.zf = 1.3; yield 0.9;
+        jump(0); sfx('tick', { pitch: 0.5 }); k.cam.zf = 1; yield* prowl(0.8);
       },
       2: function* () {                        // the end comes first, and then it all goes back to where it starts
         var d = side(), a = P.x, b = V.x, m = (a + b) / 2;
-        jump(1, STEEL); P.x = P.px = m - d * 14; V.x = V.px = m + d * 14; k.pose(P, 'thrust', 1); k.pose(V, 'hit', 1); k.cam.hold = m; k.cam.zf = 1.3; k.cam.fast = 3; sfx('thunder'); yield 1.7;
+        jump(1, STEEL); P.x = P.px = m - d * 14; V.x = V.px = m + d * 14; k.pose(P, 'thrust', 1); k.pose(V, 'hit', 1); k.cam.hold = m; k.cam.zf = 1.3; k.cam.fast = 3; sfx('thunder'); k.go(P, P.x + d * 4, 1, k.eOut); k.go(V, V.x + d * 6, 1, k.eOut); yield 1;
         var L3 = [['strike', 'stagger', 26, 0.66], ['tell_S', 'guard', 44, 0.4], ['dash', 'dash', 58, 0.15]], i;
         for (i = 0; i < 3; i++) { jump(L3[i][3], STEEL); sfx('whoosh_f', { pitch: 1.5 - i * 0.3 }); k.pose(P, L3[i][0], 1); k.pose(V, L3[i][1], 1); P.x = P.px = m - d * L3[i][2] / 2; V.x = V.px = m + d * L3[i][2] / 2; yield 0.34 - i * 0.06; }
         jump(0, STEEL); P.x = P.px = a; V.x = V.px = b; stand(); k.cam.zf = 0.9; yield 0.8;
       },
       3: function* () {                        // three stances, alone in the dark; the hole is always one behind, and nearer
         var M = ['S', 'G', 'F'], i;
-        V.hidden = true; k.cam.hold = P.x + side() * 20; k.cam.zf = 1; k.cam.fast = 2; k.play(P, 'idle'); yield 0.7;
-        for (i = 0; i < 3; i++) { k.play(P, 'tell_' + M[i], 0.24); sfx('step', { pitch: 1.1 - i * 0.12 }); yield 0.62; jump([0.18, 0.36, 0.52][i], VIOLET); st.opts.last = M[i]; sfx('mind', { pitch: 0.9 - i * 0.12, vol: 0.5 }); yield 0.5; }
-        k.play(P, 'idle'); yield 0.4; jump(0, VIOLET); st.opts.last = null; V.hidden = false; k.play(V, 'idle'); yield 0.5;
+        V.hidden = true; k.cam.hold = P.x + side() * 20; k.cam.zf = 1; k.cam.fast = 2; k.play(P, 'idle'); yield 0.45;
+        for (i = 0; i < 3; i++) { k.play(P, 'tell_' + M[i], 0.24); sfx('step', { pitch: 1.1 - i * 0.12 }); k.go(P, P.x - side() * 5, 0.3, k.eIO); yield 0.46; jump([0.18, 0.36, 0.52][i], VIOLET); st.opts.last = M[i]; sfx('mind', { pitch: 0.9 - i * 0.12, vol: 0.5 }); yield 0.32; }
+        k.play(P, 'idle'); yield 0.2; jump(0, VIOLET); st.opts.last = null; V.hidden = false; k.play(V, 'idle'); yield 0.5;
       },
       4: function* () {                        // nobody moves; both draw, and it is one movement
-        k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; stand(); yield 1.8;
-        k.play(P, 'bow', 1); k.play(V, 'bow', 1); k.ring(P.x, 3, 40, 0.2, 1.2, STEEL, 2); k.ring(V.x, 3, 40, 0.2, 1.2, STEEL, 2); sfx('bow'); yield 1.5; stand(); yield 0.5;
+        k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; stand(); yield* prowl(1.3);
+        k.play(P, 'bow', 1); k.play(V, 'bow', 1); k.ring(P.x, 3, 40, 0.2, 1.2, STEEL, 2); k.ring(V.x, 3, 40, 0.2, 1.2, STEEL, 2); sfx('bow'); yield 1.1; k.play(P, 'tell_S', 0.3, 0, 3); k.play(V, 'tell_S', 0.3, 0, 3); k.cam.zf = 1.25; yield 0.45; stand(); yield 0.2;
       },
       5: function* () {                        // the first swing makes no sound; the second presses both of you down
-        k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; stand(); music(0); yield 1.3;
-        jump(0.2); sfx('toll'); k.shake(4); k.pose(P, 'kneel', 1); k.pose(V, 'kneel', 1); k.puff(P.x, 0, true); k.puff(V.x, 0, true); yield 1; k.play(P, 'rise', 0.5); k.play(V, 'rise', 0.5); yield 0.6; jump(0); stand(); yield 0.4;
+        k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; stand(); music(0); yield* prowl(1.2);
+        jump(0.2); sfx('toll'); k.shake(4); k.pose(P, 'kneel', 1); k.pose(V, 'kneel', 1); k.puff(P.x, 0, true); k.puff(V.x, 0, true); yield 0.6; k.play(P, 'rise', 0.4); k.play(V, 'rise', 0.4); yield 0.45; jump(0); yield* prowl(0.8);
       },
       6: function* () {                        // he bows, and something has you bow as well
         k.cam.hold = 90; k.cam.zf = 1; k.cam.fast = 2; stand(); yield 0.7; k.play(V, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7;
         P.str = 1.5; sfx('yank'); k.play(P, 'launch', 0.3, 0, 0); k.lift(P, -7, 0.12); yield 0.4; k.lift(P, 0, 0.2); k.play(P, 'bow', 0.5, 0, 2); yield 0.9; sfx('yank', { pitch: 1.3 }); P.str = 0; k.play(P, 'land', 0.2); k.play(V, 'idle'); yield 0.6;
       },
       7: function* () {                        // everything in the hall is calm but the two of you
-        k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.5; stand(); music(0); yield 1.4; k.face(P); P.flip = !P.flip; sfx('step', { vol: 0.5 }); yield 0.6; jump(0.6); sfx('tick', { pitch: 0.6 }); yield 1.1; k.face(P); jump(0); yield 0.5;
+        k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.5; stand(); music(0); yield* prowl(1.2); k.face(P); P.flip = !P.flip; sfx('step', { vol: 0.5 }); yield 0.6; jump(0.6); sfx('tick', { pitch: 0.6 }); yield 0.7; k.face(P); jump(0); yield 0.4;
       }
     };
 
@@ -84,17 +93,23 @@
 
     // ---------------------------------------------------------------- how it ends, after the finishing blow
     var CLOSE = {
-      1: function* () { k.cam.hold = V.x; k.cam.zf = 1; k.cam.fast = 1.6; k.play(V, 'kneel', 0.5); yield 0.6; jump(1); sfx('bell_far'); yield 1.2; k.play(P, 'bow', 0.6, 0, 2); yield 0.9; },
+      1: function* () {                        // he gets up for one more blow, and it goes past you. They all look
+        var d = side(); k.cam.hold = (P.x + V.x) / 2; k.cam.zf = 1.2; k.cam.fast = 3; k.face(P); k.face(V); k.play(V, 'rise', 0.4); yield 0.42; k.play(V, 'strike', 0.34); k.go(V, P.x + d * 26, 0.3, k.eIn); yield 0.24;
+        k.play(P, 'dash', 0.14); k.go(P, V.x + d * 22, 0.18, k.eIO); sfx('whoosh_s'); yield 0.2; k.face(P); k.play(V, 'stagger', 0.4); k.go(V, V.x - d * 10, 0.4, k.eOut); yield 0.36;
+        jump(1); sfx('bell_far'); k.play(V, 'death', 0.8); k.cam.zf = 1; yield 0.7; k.puff(V.x, 0, true); k.play(P, 'bow', 0.5, 0, 2); yield 0.7;
+      },
       2: function* () {                        // the picture it opened with
         var d = side(), m = (P.x + V.x) / 2;
-        jump(1, STEEL); P.x = P.px = m - d * 14; V.x = V.px = m + d * 14; k.face(P); k.face(V); k.pose(P, 'thrust', 1); k.pose(V, 'hit', 1); k.cam.hold = m; k.cam.zf = 1.3; k.cam.fast = 3; sfx('thunder'); yield 1.8;
+        jump(1, STEEL); P.x = P.px = m - d * 14; V.x = V.px = m + d * 14; k.face(P); k.face(V); k.pose(P, 'thrust', 1); k.pose(V, 'hit', 1); k.cam.hold = m; k.cam.zf = 1.3; k.cam.fast = 3; sfx('thunder'); k.go(P, P.x + d * 5, 0.6, k.eOut); k.go(V, V.x + d * 8, 0.6, k.eOut); yield 0.6;
+        k.cut(P, 'slash2', 0.09); k.go(P, P.x - d * 16, 0.2, k.eOut); yield 0.09; k.arc(P, 1, 30, 1); k.spark(V.x, -26, 12, d > 0 ? 0 : Math.PI, 1.4, 240); sfx('hit', { pitch: 0.7 }); k.play(V, 'stagger', 0.4); k.go(V, V.x + d * 12, 0.36, k.eOut); yield 0.3;
+        jump(0.6, STEEL); sfx('whoosh_f', { pitch: 0.5 }); k.shake(4); k.cam.zf = 1; k.play(V, 'launch', 0.4); V.trail = 0.4; k.go(V, V.x + d * 26, 0.4, k.eOut); k.lift(V, -58, 0.22); yield 0.24; k.lift(V, 0, 0.2, k.eIn); yield 0.2; k.play(V, 'tumble', 0.3); k.ring(V.x, 0, 80, 0.22, 0.5, 28, 5); k.puff(V.x, 0, true); k.shake(3); yield 0.3;      // the wave takes him along
       },
-      3: function* () { k.cam.hold = V.x; k.cam.zf = 1.2; k.cam.fast = 2; V.white = 1600; sfx('mind', { pitch: 0.5 }); yield 1.1; jump(1, VIOLET); V.hidden = true; sfx('tick', { pitch: 0.5 }); yield 0.9; },
-      5: function* () { var i; k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; for (i = 0; i < 3; i++) { if (i < 2) sfx('toll', { pitch: 1 - i * 0.2, vol: 1 - i * 0.4 }); jump(1, 22); k.shake(4 - i * 2); k.play(V, i < 2 ? 'kneel' : 'death', 0.6); yield 0.8; } },
+      3: function* () { k.cam.hold = V.x; k.cam.zf = 1.2; k.cam.fast = 2; V.white = 1600; sfx('mind', { pitch: 0.5 }); k.play(V, 'stagger', 0.8); k.go(V, V.x + side() * 16, 0.7, k.eIO); yield 0.7; jump(1, VIOLET); V.hidden = true; sfx('tick', { pitch: 0.5 }); k.cut(P, 'slash2', 0.12); k.go(P, P.x + side() * 14, 0.24, k.eOut); yield 0.12; k.arc(P, 1, 28, 0); yield 0.2; P.flip = !P.flip; k.play(P, 'guard', 0.2); yield 0.4; },
+      5: function* () { var i; k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; for (i = 0; i < 3; i++) { if (i < 2) sfx('toll', { pitch: 1 - i * 0.2, vol: 1 - i * 0.4 }); jump(1, 22); k.shake(4 - i * 2); if (i < 2) { k.play(V, 'stagger', 0.5); k.go(V, V.x + side() * 9, 0.4, k.eOut); k.play(P, 'guard', 0.4); } else k.play(V, 'death', 0.6); yield 0.62; } },
       6: function* () {                        // his strings are cut. So are yours; and yet you get up
-        k.cam.hold = 90; k.cam.zf = 1; k.cam.fast = 2; V.str = 0.8; sfx('yank'); yield 0.5; V.str = 0; k.play(V, 'death', 0.5); sfx('clank', { pitch: 0.7 }); yield 0.7; jump(1); k.pose(P, 'kneel', 1); k.puff(P.x, 0, true); sfx('step', { pitch: 0.5 }); yield 1.1; k.play(P, 'rise', 0.9); yield 1;
+        k.cam.hold = 90; k.cam.zf = 1; k.cam.fast = 2; V.str = 0.8; sfx('yank'); yield 0.3; V.str = 0; k.play(V, 'death', 0.5); sfx('clank', { pitch: 0.7 }); yield 0.42; jump(1); k.pose(P, 'kneel', 1); k.puff(P.x, 0, true); sfx('step', { pitch: 0.5 }); yield 0.45; P.str = 1.2; sfx('yank', { pitch: 1.3 }); k.play(P, 'launch', 0.3); k.lift(P, -16, 0.16); yield 0.26; P.str = 0; k.lift(P, 0, 0.14, k.eIn); yield 0.14; k.play(P, 'land', 0.24); k.shake(2); k.go(P, V.x - side() * 34, 0.5, k.eIO); yield 0.45;
       },
-      7: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; V.white = 60; k.burst('shard', V.x, -26, 26, -Math.PI / 2, 4, 1.4); sfx('glass_storm'); V.hidden = true; yield 0.9; jump(1); yield 0.8; k.play(P, 'idle'); P.flip = !P.flip; yield 0.7; }
+      7: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; V.white = 60; k.burst('shard', V.x, -26, 26, -Math.PI / 2, 4, 1.4); sfx('glass_storm'); V.hidden = true; yield 0.45; jump(1); k.play(P, 'guard', 0.2); yield 0.4; for (var i = 0; i < 3; i++) { P.flip = !P.flip; k.go(P, P.x + (P.flip ? -8 : 8), 0.24, k.eIO); sfx('step', { pitch: 0.8 + i * 0.1, vol: 0.5 }); yield 0.3; } k.play(P, 'idle'); }
     };
 
     function* run(f) { S.bub = null; k.reset(); st.busy = true; yield* f(); st.busy = false; settle(); }

@@ -108,6 +108,7 @@
     // A word over the fight. It rises 15 px in its life: it starts low enough never to reach the strips or the name of the
     // place, and under whatever else is in the air.
     function word(text, col, big) {
+      if (wideTo && !big) return;             // nothing is written over the big blows
       var y = L.arenaY + Math.max(name ? 84 : 0, stripB + 17, card ? cardB + 17 : 0), w = (R.Font.width(text) >> 1) + 2, i, o, h, f;
       for (i = 0; i < S.floats.length; i++) {
         o = S.floats[i]; h = o.big && o.text.length < 4 ? 18 : 10;
@@ -592,6 +593,8 @@
     room.update = function (dt) {
       var i, d = S.duel, k;
       if (wide !== wideTo) wide = wideTo > wide ? Math.min(1, wide + dt * 4) : S.input ? 0 : Math.max(0, wide - dt * 4);
+      st.wide = wide > 0 || wideTo > 0;       // (_forge.js: the count of its lies waits off the picture)
+      st.near = act() === 4 ? 1 + 0.35 * wide : 1;      // the last place is nearly empty: the eye comes closer to the two of you
       lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
       if (press) press.update(dt); if (red) red.update(dt); if (knot) knot.update(dt);
