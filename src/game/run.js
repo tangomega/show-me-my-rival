@@ -425,7 +425,7 @@
       heal: def && typeof def.heal === 'number' ? def.heal : null,
       act: fin ? num(def.act, k) : 0, swap: swap, law: fin ? law : null,
       who: (def && def.who) || 'rival', mask: (!swap && def && def.mask) || null, arena: (def && def.arena) || null, witch: !!(def && def.witch),
-      music: (def && def.music) || (fin ? 'boss' : 'drone'), change: (def && def.change) || null, cards: cards, later: later
+      music: fin && run.hunt7 && soul7(run) === 'S' ? 'hunt' + k : (def && def.music) || (fin ? 'boss' : 'drone'), change: (def && def.change) || null, cards: cards, later: later
     };
   }
   // A fight opens with three cards at most: balance, the wheel, and the one the very first pick needs most.

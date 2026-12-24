@@ -11,6 +11,7 @@
   function create(o) {
     var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0, OWN = null, gap3 = null, ownAt = 3, ownWas = 3, ownT = 1, clock = 0;
     function view() { var h = R.Altar.soul(S.duel); return h && h.hunt; }
+    function pummel(on) { if (R.Audio && R.Audio.pummel) R.Audio.pummel(on); }      // the riff stops, and his blows play it (audio/hunt_music.js)
     api.on = function () { return !!S.duel.altar.hunt; };
     function away() { return P.x >= V.x ? 1 : -1; }      // the way out
     function back(e) { P.flip = e < 0; }                 // you look where you run
@@ -55,8 +56,8 @@
         if (c.by === 'own') yield* st.quick(grab());
         o.wide(true); k.cam.zf = 0; P.flip = V.x < P.x;
         q = { m: res.rm, dead: res.over === 'r', hit: hurt, short: R.Beat7.seen(c.beat), say: function () { word(why, 19, true); S.rSigil = S.pSigil = 'gone'; } };
-        if (c.by === 'own') lend(true);
-        try { yield* st.quick(q.dead && st.huntEnd && c.by !== 'own' ? st.huntEnd.fall(q) : st.beat(c.beat, q)); } finally { lend(false); }      // the last one is not a beating any more
+        if (c.by === 'own') lend(true); pummel(true);
+        try { yield* st.quick(q.dead && st.huntEnd && c.by !== 'own' ? st.huntEnd.fall(q) : st.beat(c.beat, q)); } finally { lend(false); pummel(false); }      // the last one is not a beating any more
         if (!q.dead && res.pm === 'S') word(T.kept, 19);
         if (st.opts) k.halt(V); S.rSigil = S.pSigil = 'gone'; K.syncHp(); o.wide(false); k.reset(); if (res.over !== 'r') { if (P.down || P.clip === 'slam' || P.clip === 'getup7') k.play(P, 'idle', 0.1); V.hidden = P.hidden = false; }
         // a tap has cut it short: where it would have ended
@@ -183,7 +184,7 @@
     api.over = function* (win) {
       var m = 'S', L7 = st.huntLast; gap3 = null; ownAt = 3;
       if (win) {
-        o.wide(true); S.tapped = false; yield* st.quick(L7.caught());
+        if (R.Audio) R.Audio.music(null, 0.15); o.wide(true); S.tapped = false; yield* st.quick(L7.caught());
         if (o.choose) { o.wide(false); m = yield* o.choose(); o.wide(true); if (R.Hunt7.ending) R.Hunt7.ending(o.run || (R.Game && R.Game.run), m); }
         S.tapped = false; yield* st.quick(L7.last(m));
       } else yield 0.5;
@@ -196,6 +197,7 @@
     // ---------------------------------------------------------------- every frame
     api.update = function (dt) {
       var h = view(); clock += dt; ownT += dt; if (gap3 && h) gap3.t += dt; if (end) end.t += dt; if (!h) return;
+      if (R.Audio && R.Audio.prowl) R.Audio.prowl(h.chase ? Math.max(1, 4 - h.own) : [3, 2, 1, 1, 0][Math.min(h.gap, 4)]);      // how full the riff is
       st.behind = h.stage === 3 && gap3 || h.chase ? behind : null; st.front = h.stage === 4 ? front : null; if (h.chase && OWN) k.step(OWN, dt); if (!S.input) return;
       if (h.near) { if ((beatT -= dt) <= 0) { beatT = h.gap ? 1.15 : 0.8; o.sfx('hunt_heart', { rate: h.gap ? 0.5 : 1 }); k.punch(h.gap ? 0.012 : 0.03); moved ^= 1; } }
     };

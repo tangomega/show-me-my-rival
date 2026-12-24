@@ -5,7 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const FILE = path.join(__dirname, '..', 'src', 'audio', 'audio.js');
-const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js'), FIGHT_FILE = path.join(__dirname, '..', 'src', 'audio', 'fight.js'), IMPACT_FILE = path.join(__dirname, '..', 'src', 'audio', 'impact.js'), HUNT_FILE = path.join(__dirname, '..', 'src', 'audio', 'hunt.js');
+const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js'), FIGHT_FILE = path.join(__dirname, '..', 'src', 'audio', 'fight.js'), IMPACT_FILE = path.join(__dirname, '..', 'src', 'audio', 'impact.js'), HUNT_FILE = path.join(__dirname, '..', 'src', 'audio', 'hunt.js'), HUNTM_FILE = path.join(__dirname, '..', 'src', 'audio', 'hunt_music.js');
 
 let fails = 0, passes = 0;
 function ok(cond, msg) { if (cond) passes++; else { fails++; console.log('    FAIL: ' + msg); } }
@@ -157,13 +157,13 @@ const swallowed = [];
 function load(opts) {
   opts = opts || {};
   world(); timers.clear();
-  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)]; delete require.cache[require.resolve(FIGHT_FILE)]; delete require.cache[require.resolve(IMPACT_FILE)]; delete require.cache[require.resolve(HUNT_FILE)];
+  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)]; delete require.cache[require.resolve(FIGHT_FILE)]; delete require.cache[require.resolve(IMPACT_FILE)]; delete require.cache[require.resolve(HUNT_FILE)]; delete require.cache[require.resolve(HUNTM_FILE)];
   if (opts.noAC) { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; }
   else if (opts.webkit) { delete globalThis.AudioContext; globalThis.webkitAudioContext = Ctx; }
   else globalThis.AudioContext = Ctx;
   globalThis.RIVAL = {};
   if (opts.save) globalThis.RIVAL.Save = opts.save;
-  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE); require(FIGHT_FILE); require(IMPACT_FILE); require(HUNT_FILE);
+  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE); require(FIGHT_FILE); require(IMPACT_FILE); require(HUNT_FILE); require(HUNTM_FILE);
   const A = globalThis.RIVAL.Audio;
   A.onerror = function (e) { swallowed.push((e && e.stack) || String(e)); };
   return A;
@@ -352,6 +352,19 @@ section('2c. the punch: only in the seventh fight, by weight, one a frame, and e
   [undefined, { near: 0, left: 0, rate: 0, pan: -1 }, { near: 3, left: 1, rate: 1, pan: 1 }, { near: NaN, left: 'x', rate: -4, pan: 9 }].forEach(function (o) {
     ['hunt_step', 'hunt_breath', 'hunt_heart', 'hunt_silence'].forEach(function (n) { A.sfx(n, o); ok(W.liveSrc.size > 0, n + ' made no sound'); run(3, 0.1); ok(W.liveSrc.size === 0, n + ' does not end'); });
   });
+  // the hunt's music (audio/hunt_music.js): every part at every distance; his blows play the guitars; nothing of it is left behind
+  A.breath(false);
+  ['hunt1', 'hunt2', 'hunt3', 'hunt4', 'hunt5'].forEach(function (n) {
+    A.music(n, 0.1); ok(A._dbg().cue === n, n + ' did not start'); ok(A._impact.on(), n + ' took the punch away');
+    [0, 1, 2, 3, NaN, 9, undefined].forEach(function (d) { A.prowl(d); let most = 0; run(40, 0.05, function () { most = Math.max(most, W.liveSrc.size); }); ok(most > 0, n + ' is silent at ' + d); });
+    A.breath(true); ok(!A._dbg().breath, 'the held breath puts out ' + n); A.breath(false);
+  });
+  ok(A._hunt.kit() !== null, 'the sounds of the hunt are never ready');
+  A.sfx('hit', { dmg: 4, to: 'p' }); const plain = cost('hit', { dmg: 4, to: 'p' }); rest(0.7, 'a hit over the riff');
+  A.pummel(true); run(3, 0.05); const struck = cost('hit', { dmg: 4, to: 'p' }); ok(struck > plain, 'a blow of a beating does not strike the guitars: ' + struck + ' to ' + plain);
+  ['final_blow', 'land', 'door_burst'].forEach(function (n) { A.sfx(n, { pitch: 0.4 }); run(1, 0.05); }); A.pummel(false); run(3, 0.05); ok(!A._hunt.beaten(), 'still beaten');
+  A.pummel(true); A.music(null, 0.1); ok(!A._hunt.beaten(), 'the beating outlives its music'); run(8, 0.1); ok(W.liveSrc.size === 0, 'the hunt leaves ' + W.liveSrc.size + ' sources behind');
+  A._hunt.PART[5].form.forEach(function (f) { ok(f[0].length > 4 && f[0][0], 'a riff that begins with nothing'); });
   // the blows go around the limiter, so mute has to hold them too
   A.setMuted(true); ok(last.get(g.loud.gain)[0] === 0, 'muted, and the blows still sound'); A.setMuted(false); ok(last.get(g.loud.gain)[0] > 0, 'the blows stay mute'); run(1);
   // a light blow does not end the hole of the last one
