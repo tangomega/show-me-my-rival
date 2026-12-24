@@ -12,6 +12,7 @@
   'use strict';
   var M = Math, PI = M.PI, P = R.Pal, R7 = P.R7, W = 180, B = null, T, X = null, E = null, st = null;
   var K = R7.cloth, G = R7.gold, O = R7.bone, S = R7.steel, N = R7.night, V = R7.violet;
+  var NONE = {};
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function eO(p) { p = 1 - cl(p); return 1 - p * p * p; }
   function now() { return R.Engine ? R.Engine.real : 0; }
@@ -46,38 +47,50 @@
   // the last three have their own paper: ink on bone and one red | grey dusk | plaster, violet and steel. T: he strikes
   var OWN = { 8: { U: [R7.stone[3], O[4], N[0], O[5], K[4]], T: [K[4], O[4], N[0], O[5], K[4]] }, 9: { U: [R7.wood[3], S[2], N[0], O[4], R7.wood[4]] }, 10: { U: [V[2], S[3], N[0], O[5], G[3]], F: [V[1], V[3], N[0], O[5], G[3]] } };
   var CLOTH = { 1: [K[2], N[3], O[4], G[3]], 2: [S[2], R7.teal[2], O[4], G[3]], 3: [K[2], R7.wood[3], O[5], G[3]], 4: [N[2], R7.teal[1], S[4], G[4]], 5: [R7.patina[1], K[1], O[5], G[3]], 6: [V[2], K[2], O[5], G[3]], 7: [S[2], R7.patina[0], S[5], G[3]], 8: [K[4], R7.stone[4], O[5], K[4]], 9: [R7.wood[3], S[2], O[4], R7.wood[4]], 10: [V[2], S[3], O[5], G[3]] };      // his cloth, the page, light, gold
-  var Q = { on: false, want: null, t0: 0, n: 0, i: -1, seed: 1, kind: ['', '', '', '', ''], ms: [0, 0, 0, 0, 0], tot: 0, x: 0, y: 0, d: 1, a: 0, m: 'S', win: null, lose: null, w: 1, dim: false, state: -1 };
-  // Two bags of compositions, one for steel on steel and one for a blow that lands. A bag is emptied before anything in it comes back.
-  var SEQ = { X: ['close', 'eyes', 'low'], H: ['cut', 'thrust', 'flung'] };
-  var OLD = { close: 'cut', hands: 'cut', under: 'flung', burst: 'flung', lines: 'thrust', pane: 'thrust', hole: 'flung', ink: 'cut', sweep: 'cut', split: 'thrust' }, FOR = { S: 'cut', G: 'flung', F: 'thrust' };      // names that phrases may still use; the drawing that belongs to a move
-  var BAG = { X: [], H: [] }, lastK = '', showN = '', lastT = -9, swaps = new Float64Array(4), swi = 0, dimAt = -9;
-  function draw1(b, seed) {                  // next out of the bag; a fresh bag never opens with what closed the last
-    var g = BAG[b], s = SEQ[b], k, j, t;
-    if (!g.length) { for (k = 0; k < s.length; k++) g.push(s[k]); for (k = g.length - 1; k > 0; k--) { j = B.rn(k, seed) * (k + 1) | 0; t = g[k]; g[k] = g[j]; g[j] = t; } }
-    if (g.length > 1 && g[g.length - 1] === lastK) { t = g[0]; g[0] = g[g.length - 1]; g[g.length - 1] = t; }
-    return (lastK = g.pop());
+  var Q = { on: false, want: null, t0: 0, n: 0, i: -1, kind: ['', '', '', '', ''], ms: [0, 0, 0, 0, 0], tot: 0, x: 0, y: 0, d: 1, a: 0, m: 'S', win: null, lose: null, w: 1, dim: false, state: -1 };
+  // A drawing is worth something only while it is rare. What there is: steel on steel | any blow that lands | the kinds of one move only | the instant after a kill; and st1 .. st10, one for each place (hit7b.js).
+  // At least FAR0 exchanges lie between two drawings, unless it is a kill; none comes back before AGAIN others were shown or the place has changed; the place's own comes once a visit.
+  // What was seen is remembered as long as the page is open: no save, no rule, and none of the game's own chance (Math.random, as before).
+  var SEQ = { X: ['close', 'eyes', 'low'], H: ['cut', 'thrust', 'flung'], S: ['sa', 'sb'], G: ['ga', 'gb'], F: ['fa', 'fb'], END: ['enda', 'endb', 'endc'] }, FAR0 = 4, AGAIN = 8;
+  var MEM = { n: 0, exch: 0, last: -99, visit: 0, seen: {}, at: {}, own: -1 }, kill = null, actWas = -1, lastT = -9, swaps = new Float64Array(4), swi = 0, dimAt = -9;
+  function visit() { if (st.act !== actWas) { actWas = st.act; MEM.visit++; } }
+  function pick(list, hard) {                    // the one that was seen longest ago; those never seen in any order. '': none may be shown again yet
+    var k, a, q, best = '', bv = 1e9; for (k = 0; k < list.length; k++) { q = list[k]; a = MEM.seen[q]; if (a !== undefined && MEM.n - a <= AGAIN && (hard || MEM.at[q] === MEM.visit)) continue; a = a === undefined ? -(TIE[q] || (TIE[q] = Math.random())) : a + 1; if (a < bv) { bv = a; best = q; } } return best;
+  }
+  function saw(k) { MEM.seen[k] = MEM.n++; MEM.at[k] = MEM.visit; }
+  function choice(m, w, mine1) {             // which drawing this blow gets, or ''. mine1: the player struck it
+    var p = 'st' + st.act, quiet = st.act === 9 || st.act === 4; visit();
+    if (w < 2 && MEM.exch - MEM.last <= FAR0) return '';
+    if (st.act === 9 && !(w === 2 && mine1)) return '';      // the quiet one keeps its picture: a drawing only if you kill him
+    if (m !== 'X' && MORE[p] && MEM.own !== MEM.visit) { MEM.own = MEM.visit; return p; }
+    return quiet && w < 2 ? '' : pick(m === 'X' ? SEQ.X : (SEQ[m] || NOTHING).concat(SEQ.H));
+  }
+  var NOTHING = [], TIE = {};
+  function ahead() {                         // whatever choice() could answer next: that is all prime() has to cut
+    var l = MORE['st' + st.act] && MEM.own !== MEM.visit ? ['st' + st.act] : [], k, q, i; if (st.act === 9) return l; for (i = 0; i < 5; i++) { k = 'SGFXE'.charAt(i); q = i === 4 ? pick(SEQ.END, true) : i === 3 ? pick(SEQ.X) : pick(SEQ[k].concat(SEQ.H)); if (q && l.indexOf(q) < 0) l.push(q); } return l;
   }
   function swapped(t) { swaps[swi = (swi + 1) & 3] = t; }
-  function mayFlash(t) { var k, n = 0; for (k = 0; k < 4; k++) if (swaps[k] > 0 && t - swaps[k] < 1.05 && t - swaps[k] > 0.05) n++; return n + 2 <= 3; }      // a drawing is two changes, in and out: never more than three in any second
+  function mayFlash(t, more) { var k, n = 0; for (k = 0; k < 4; k++) if (swaps[k] > 0 && M.abs(t - swaps[k]) < 1.05) n++; return n + more <= 3; }      // a drawing is two changes, in and out, two on end are three: never more than three in any second
 
-  function compose(h) {                      // what is wanted becomes one or two drawings, on the first frame it is seen
-    var o = Q.want, fresh = now() - I.t < 0.05, W1, w, k, t = 0, b;
-    Q.want = null; Q.on = true; Q.t0 = now(); Q.i = -1; Q.state = -1; Q.seed = (Q.seed * 5 + 37) & 4095;
-    W1 = o.win || (fresh && I.win) || (st.top === 'r' ? X.V : X.P); Q.win = W1; Q.lose = W1 === X.P ? X.V : X.P;
-    if (!there(Q.win) && !there(Q.lose)) { Q.on = false; return; }
+  function compose(h) {                      // what is wanted becomes one drawing (two after a kill), on the first frame it is seen
+    var o = Q.want, fresh = now() - I.t < 0.05, W1, w, k, t, m, one, two = '';
+    Q.want = null; Q.on = false; Q.t0 = now(); Q.i = -1; Q.state = -1;
+    W1 = o.win || (kill && X.P) || (fresh && I.win) || (st.top === 'r' ? X.V : X.P); Q.win = W1; Q.lose = W1 === X.P ? X.V : X.P;
+    if (!there(Q.win) && !there(Q.lose)) return;
     Q.d = o.d || (fresh ? I.d : Q.lose.x < W1.x ? -1 : 1);
     if (!fresh) { steelOf(W1); I.ang = Q.d > 0 ? -0.18 : PI + 0.18; I.both = !!(ctx && ctx.clash); I.m = moveOf(X.col()); I.fatal = false; I.pw = 1.3; }
-    Q.x = o.x !== undefined ? o.x : fresh ? I.x : (X.P.x + X.V.x) / 2; Q.y = o.y !== undefined ? o.y : fresh ? I.y : (X.P.y + X.V.y) / 2 - 25; 
-    Q.m = o.m || (I.both ? 'X' : I.m); w = Q.w = o.w !== undefined ? o.w : I.fatal ? 2 : I.pw >= 1.25 ? 1 : 0; b = Q.m === 'X' ? 'X' : 'H';
+    Q.x = o.x !== undefined ? o.x : fresh ? I.x : (X.P.x + X.V.x) / 2; Q.y = o.y !== undefined ? o.y : fresh ? I.y : (X.P.y + X.V.y) / 2 - 25;
+    m = o.m || (kill ? kill : o.kind === 'lock' || SEQ.X.indexOf(o.kind) >= 0 && I.both || I.both ? 'X' : I.m); w = Q.w = kill ? 2 : o.w !== undefined ? o.w : I.fatal ? 2 : I.pw >= 1.25 ? 1 : 0;
     Q.dim = X.calm || st.act === 4;
-    if (Q.dim) { if (Q.t0 - dimAt < 1.1) { Q.on = false; return; } dimAt = Q.t0; Q.m = 'D'; } else if (w < 2 && !mayFlash(Q.t0)) { Q.on = false; return; }
-    if (st.act === 9 && w < 2) { Q.on = false; return; }      // the quiet one keeps its picture: a drawing only for the last blow
-    if (h > 260) { if (Q.t0 - lastT < (w === 2 ? 0.3 : 0.6) && Q.t0 > lastT) { Q.on = false; return; } }      // the whole screen: one drawing for one moment, and never the same twice
-    Q.n = w === 2 && !Q.dim && !o.kind && h <= 260 ? 2 : 1; for (k = 0; k < Q.n; k++) { Q.kind[k] = o.kind && o.kind !== 'lock' ? OLD[o.kind] || o.kind : !k && FOR[Q.m] && FOR[Q.m] !== lastK ? (lastK = FOR[Q.m]) : draw1(b, Q.seed + k); if (!PLATE[Q.kind[k]]) Q.kind[k] = 'cut'; if (h > 260) { lastT = Q.t0; for (var j = 0; j < 2 && Q.kind[k] === showN; j++) Q.kind[k] = draw1(b, Q.seed + 7 + j); showN = lastK = Q.kind[k]; } Q.ms[k] = w === 2 ? h > 260 ? 0.19 : 0.12 : w ? 0.115 : 0.085; t += Q.ms[k]; }
-    Q.tot = t; X.hold(M.min(0.3, t + 0.05)); swapped(Q.t0); swapped(Q.t0 + t);
+    if (Q.t0 >= dimAt && Q.t0 - dimAt < 1.1 && Q.dim || !mayFlash(Q.t0, 2)) return;
+    if (h > 260 && Q.t0 > lastT && Q.t0 - lastT < (w === 2 ? 0.3 : 0.6)) return;      // the whole screen: one drawing for one moment
+    one = choice(m, w, W1 === X.P); if (!one) return; if (MORE[one] || w === 2) kill = null; if (w === 2 && st.act !== 9 && !X.calm && mayFlash(Q.t0, 3)) two = pick(SEQ.END, true);
+    Q.on = true; if (Q.dim) dimAt = Q.t0; lastT = Q.t0; MEM.last = MEM.exch; saw(one); if (two) saw(two); Q.m = Q.dim || /^st/.test(one) ? 'X' : m;
+    Q.n = two ? 2 : 1; Q.kind[0] = one; Q.kind[1] = two; Q.ms[0] = two ? 0.13 : st.act === 9 ? 0.26 : w === 2 ? 0.19 : w ? 0.125 : 0.1; Q.ms[1] = two ? 0.2 : 0; t = Q.ms[0] + Q.ms[1];
+    Q.tot = t; X.hold(M.min(0.3, t + 0.05)); for (k = 0; k < Q.n; k++) swapped(Q.t0 + (k ? Q.ms[0] : 0)); swapped(Q.t0 + t);
   }
-  function inks(act, m, w) {               // his cloth, the page, ink, light, gold. The clash has the colours of the place, a blow that lands has those of its move
-    var c = CLOTH[act] || CLOTH[1], o = OWN[act], p = PAL[m]; if (m === 'X' || m === 'D') return [c[0], c[1], N[0], c[2], c[3]];
+  function inks(act, m, w, kind) {             // his cloth, the page, ink, light, gold. The clash has the colours of the place, a blow that lands has those of its move
+    var c = CLOTH[act] || CLOTH[1], o = OWN[act], p = PAL[m]; if (act === 8 && kind === 'st8') return [K[4], K[4], N[0], O[5], K[4]]; if (m === 'X' || m === 'D') return [c[0], c[1], N[0], c[2], c[3]];
     if (o) o = o[m] || (w !== 'you' && o.T) || o.U; return o || [p[0], p[1], p[2], p[3], c[3]];
   }
   function there(a) { return !!(a && !a.hidden && a.rig7 && a.rig7.ix); }
@@ -87,17 +100,18 @@
     if (!X || !brush() || (!Q.want && !Q.on)) return false;
     if (Q.want) compose(h); if (!Q.on) return false;
     t = now() - Q.t0; if (t < -0.01 || t >= Q.tot - 0.004) { Q.on = false; return false; }
-    for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm ? 1 : 0);
-    w = face(Q.win); x = st.act + Q.m + w; if (!PK[x]) PK[x] = inks(st.act, Q.m, w).map(function (c) { return B.pack(c); });
-    PH = M.min(420, h | 0); if (k !== Q.state) { Q.state = k; plate(Q.kind[i], w, face(Q.lose), Q.d < 0 ? -1 : 1, k & 1); }
+    for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm && !still(Q.kind[i]) ? 1 : 0);
+    w = face(Q.win); i = Q.kind[Q.i]; x = /^end/.test(i) ? 'X' : Q.m; t = x; x = st.act + x + w + (/^st/.test(i) ? 's' : ''); if (!PK[x]) PK[x] = inks(st.act, t, w, i).map(function (c) { return B.pack(c); });
+    PH = M.min(420, h | 0); if (k !== Q.state) { Q.state = k; plate(i, w, face(Q.lose), Q.d < 0 ? -1 : 1, k & 1); }
     B.tick(st, frozenN); LUT = PK[x]; R.Lens7.over.cover = true; R.Lens7.over.paint = plateOut; flat = 2; return true;
   }
   // A drawing is cut once and kept: it depends on nothing but who strikes whom, which way, and the height of the page. prime() cuts them beforehand, while somebody
   // thinks, one after the other in steps far below a frame (page, shape of light, one body, the other, crumbs by the strip), on a table of its own. -> true: nothing left to cut
-  var DONE = {}, part = -1, nth = 0, JOB = { l: null, act: 0, h: 0, i: 0, p: 0, d: null };
+  var DONE = {}, part = -1, nth = 0, JOB = { l: null, act: 0, h: 0, i: 0, p: 0, c: 0, d: null };      // p: the part, c: the strip
   function nameOf(kind, w, l, d, s) { return kind + w + l + d + s + PH; }
+  function still(kind) { return /^end|^st9/.test(kind); }
   function tall() { return PH > 260; }
-  function comp(kind) { return tall() ? HIGH[kind] : PLATE[kind]; }
+  function comp(kind) { return MORE[kind] || (tall() ? HIGH[kind] : PLATE[kind]); }
   function plate(kind, w, l, d, s) {
     var n = nameOf(kind, w, l, d, s), q = DONE[n]; if (q) { PIC.set(q); return; }
     part = -1; comp(kind)(w, l, d, s); crumbs(PH, 0, PH); DONE[n] = PIC.slice(0, W * PH);
@@ -105,16 +119,17 @@
   function mine() { return nth++, part < 0 || nth - 1 === part; }
   function prime(act, h, ms) { var end = performance.now() + ms; while (!cutNext(act, h)) if (performance.now() >= end) return false; return true; }
   function cutNext(act, h) {
-    var j = JOB, q, main = PIC, ph = PH, k, i, d, n, STRIP = 24; h = M.min(420, h | 0); if (act === 9) return true;
-    if (!j.l || j.act !== act || j.h !== h) { if (j.act !== act) DONE = {};
+    var j = JOB, q, main = PIC, ph = PH, k, i, d, n, L, STRIP = 24; h = M.min(420, h | 0);
+    visit(); if (!j.l || j.act !== act || j.h !== h || j.n !== MEM.n || j.v !== MEM.visit) { d = j.act === act && j.h === h ? DONE : {}; DONE = {}; j.n = MEM.n; j.v = MEM.visit; PH = h;
       j.act = act; j.h = h; j.i = j.p = 0; j.l = []; if (!j.d) j.d = new Uint8Array(W * 420);
-      q = BODY['k' + act] ? 'k' + act : 'k1'; for (k = 0; k < 6; k++) for (i = 0; i < 2; i++) for (d = 1; d > -2; d -= 2) for (n = 0; n < 2; n++) j.l.push([['close', 'cut', 'low', 'flung', 'eyes', 'thrust'][k], i ? q : 'you', i ? 'you' : q, d, n]);
-    }
+      q = BODY['k' + act] ? 'k' + act : 'k1'; L = ahead(); for (k in d) for (i = 0; i < L.length; i++) if (k.indexOf(L[i] + 'k') === 0 || k.indexOf(L[i] + 'you') === 0) DONE[k] = d[k];
+      for (k = 0; k < L.length; k++) for (i = 0; i < 2; i++) for (d = 1; d > -2; d -= 2) for (n = 0; n < (still(L[k]) ? 1 : 2); n++) if (act !== 9 || !i) j.l.push([L[k], i ? q : 'you', i ? 'you' : q, d, n]);
+      PH = ph; }
     PH = h; while (j.i < j.l.length && !j.p && (q = j.l[j.i], DONE[nameOf(q[0], q[1], q[2], q[3], q[4])])) j.i++;
     if (j.i >= j.l.length) { PH = ph; return true; }
     q = j.l[j.i]; PIC = j.d;
-    if (j.p < 8) { part = j.p; nth = 0; comp(q[0])(q[1], q[2], q[3], q[4]); part = -1; } else crumbs(PH, (j.p - 8) * STRIP, (j.p - 7) * STRIP);
-    if (j.p++ >= 8 && (j.p - 8) * STRIP >= PH) { DONE[nameOf(q[0], q[1], q[2], q[3], q[4])] = PIC.slice(0, W * PH); j.p = 0; j.i++; }
+    if (j.p >= 0) { part = j.p; nth = 0; comp(q[0])(q[1], q[2], q[3], q[4]); part = -1; if (++j.p >= nth) { j.p = -1; j.c = 0; } }
+    else { crumbs(PH, j.c * STRIP, (j.c + 1) * STRIP); if (++j.c * STRIP >= PH) { DONE[nameOf(q[0], q[1], q[2], q[3], q[4])] = PIC.slice(0, W * PH); j.p = 0; j.i++; } }
     PIC = main; PH = ph; return false;
   }
   var LUT = null; function plateOut(V, o) { var k, n = W * M.min(PH, o.h); for (k = 0; k < n; k++) o.px[k] = LUT[PIC[k]]; }
@@ -219,9 +234,9 @@
   var YOU = 0;
   function free(o, v) { return SHT[o] === 9 || SHT[o] === v; }
   function grow(v, n) { var x, y, o, k, q; for (y = M.max(2, SY0 - 4); y < M.min(PH - 2, SY1 + 5); y++) for (x = 2, o = y * W + 2; x < W - 2; x++, o++) if (SHT[o] !== 9 && SHT[o] < v && (free(o + 1, v) || free(o - 1, v) || free(o + W, v) || free(o - W, v))) for (k = 0; k < n; k++) { q = o + RIM[k] + RIM[k + 12] * W; if (SHT[q] === 9) SHT[q] = v; } }
-  function laid(rim, inside) {
-    var o, n = W * M.min(PH, SY1 + 6), c; grow(10, 4); if (rim) grow(11, 12);
-    for (o = W * M.max(0, SY0 - 5); o < n; o++) if ((c = SHT[o]) !== 9 && (!inside || inside(o % W, o / W | 0))) PIC[o] = c === 11 ? 1 : c === 10 ? 2 : c;
+  function laid(rim, inside, map) {          // map: other colours for the five
+    var o, n = W * M.min(PH, SY1 + 6), c, i; grow(10, 4); if (rim) grow(11, 12);
+    for (o = W * M.max(0, SY0 - 5); o < n; o++) if ((c = SHT[o]) !== 9 && (!inside || inside(o % W, o / W | 0))) { i = c === 11 ? 1 : c === 10 ? 2 : c; PIC[o] = map ? map[i] : i; }
   }
   function shape(col, p, flip, mx, my) { PEN.d = PIC; PEN.f = flip; PEN.x = mx; PEN.y = my; at0(0, 0, 0); snip(col, p, 0); }
   // and no crumbs: a patch of fewer than five pixels takes the colour it lies on
@@ -239,12 +254,12 @@
   // The compositions. w, l: who strikes and who is struck; d: which way the blow goes; s: 0 the instant, 1 a breath later. The first three are steel on steel, the others a blow that lands
   function big(m) { return M.min(m, M.max(0.92, PH / 180)); }
   function head(who) { parts(HEAD[who][0]); parts(HEAD[who][2]); parts(HEAD[who][1]); }
-  function bust(who, f, x, y, z, deg, rim) { if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); at0(0, 0, deg); head(who); laid(rim); }
+  function bust(who, f, x, y, z, deg, rim, o) { if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); at0(0, 0, deg); head(who); o = o || NONE; laid(rim, o.on, o.map); }
   function iron(w, l) { snip(2, [2, -7 * w, l - 16, -7 * w, l + 2, 0, l - 10, 7 * w, 2, 7 * w], 0); snip(3, [4, -5 * w, l - 16, -5 * w, l - 2, 0, l - 14, 1, 4, 1], 0); snip(1, [4, 2, l - 16, 2, l - 11, 4.6 * w, 4, 4.6 * w], 0); }
-  function sword(x0, y0, x1, y1, f, z, zb, who, rim) {      // the blade from the fists to its point; the fists and the arm are cut larger than the steel (z, zb)
+  function sword(x0, y0, x1, y1, f, z, zb, who, rim, o) {      // the blade from the fists to its point; the fists and the arm are cut larger than the steel (z, zb)
     var a = M.atan2(y1 - y0, (x1 - x0) * f) * 180 / PI, l = M.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) / zb, w = who === 'k5' ? 1.7 : who === 'k10' ? 0.7 : 1; if (!mine()) return; YOU = who === 'you' ? 1 : 0;
     blank(f, x0, y0, zb); at0(0, 0, a); iron(w, l);
-    PEN.z = PEN.w = z; at0(PEN.c * -26 - PEN.s * 14, PEN.s * -26 + PEN.c * 14, 24); parts(ARM[who]); at0(0, 0, a); parts(FISTS); laid(rim);
+    PEN.z = PEN.w = z; at0(PEN.c * -26 - PEN.s * 14, PEN.s * -26 + PEN.c * 14, 24); parts(ARM[who]); at0(0, 0, a); parts(FISTS); o = o || NONE; laid(rim, o.on, o.map);
   }
   function wedge(who, f, x, y, z, c, k, up) {      // a face as far as two blades let us see it; up: above (-1) or below (1) their cross
     if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); snip(2, [-90, -90, 90, -90, 90, 90, -90, 90], 0); head(who); laid(0, up ? function (X, Y) { return (Y - c) * up > M.abs(X - 90) * k; } : function (X, Y) { return (90 - X) * f > M.abs(Y - c) * k; });
@@ -336,14 +351,18 @@
     }
   };
 
-  function tower(who, f, x, y, z, rim, r) {
-    var b = BODY[who], h = who === 'you' || who === 'k4' ? 1 : 0, k, n; if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); PEN.r = r || 0; at0(0, 0, 0); parts(b[0]);
+  function tower(who, f, x, y, z, rim, r, o) {
+    var b = BODY[who], h = who === 'you' || who === 'k4' ? 1 : 0, k, n; if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); o = o || NONE; if (o.v) PEN.w = -z; PEN.r = r || 0; at0(0, 0, 0); parts(b[0]);
     for (k = 0; k < 2; k++) { at0(54, h ? 42 : 36, h ? -4 : -10); PEN.c *= 0.46; PEN.s *= 0.46; if (k) parts(HEAD[who][1]); else if (!h) parts(HEAD[who][0]); at0(0, 0, 0); if (h && k) parts(b[2]); if (!k) { parts(b[1]); if (!h) parts(b[2]); } }
-    at0(84, 70, -58); PEN.c *= 0.55; PEN.s *= 0.55; n = who === 'k5' ? 1.7 : who === 'k10' ? 0.7 : 1; iron(n, 136); parts(FISTS); PEN.r = 0; laid(rim);
+    at0(84, 70, o.a === undefined ? -58 : o.a); PEN.c *= 0.55; PEN.s *= 0.55; n = who === 'k5' ? 1.7 : who === 'k10' ? 0.7 : 1; if (!o.bare) { iron(n, 136); parts(FISTS); } PEN.r = 0; laid(rim, o.on, o.map);
   }
   function page(d, a, b) { if (!mine()) return; PIC.fill(1); if (a) lay(0, a, d); if (b) lay(0, b, d); }
   function put(c, p, d) { if (mine()) lay(c, p, d); }
   function lay(c, p, d) { PEN.z = 1; PEN.w = PH / (tall() ? 390 : 180); shape(c, p, d, d > 0 ? 0 : W, 0); }      // corners and light reach from edge to edge at any height of the page
+
+  // More drawings, in a file of their own (hit7b.js): one function for both formats, made with these tools
+  var MORE = {}, KIT = { page: page, put: put, bust: bust, sword: sword, tower: tower, laid: laid, blank: blank, parts: parts, snip: snip, at: at0, iron: iron, mine: mine, big: big, tall: tall, pen: PEN, HEAD: HEAD, ARM: ARM, FISTS: FISTS,
+    high: function () { return PH; }, you: function (w) { YOU = w === 'you' ? 1 : 0; }, more: MORE };
 
   // ================================================================ what is thrown, broken and pushed
   // stone, slate, page, water, plank, plank, glass: half width and depth of a plate, how high it jumps, what lies under it
@@ -549,25 +568,28 @@
     lamp(L.x - d * 6, y, pw, m); if (how === 'slam') { doSlabs(L.x - d * 4, d, pw); doWall(L.x + 6, 1, pw * 0.9); doWall(L.x - 6, -1, pw * 0.6); doChips(L.x, -3, d, pw, 5 + pw * 7 | 0); shock(L.x, d, 0.5 + pw * 0.4); }
     else if (pw >= 1.05) { if (m === 'S') doGash(L.x - d * 20, d, 44 + 26 * pw | 0); else if (m === 'G') doSlabs(L.x + d * 4, d, pw * 0.75); else doWall(L.x + d * 4, d, pw); doChips(L.x, m === 'F' ? y : -3, d, pw, 4 + pw * 4 | 0); shock(L.x, d, pw * 0.75); } else if (pw > 0.6) doChips(L.x - d * 3, -4, d, pw * 0.8, 3);
     if (pw >= 1.05) doAfter(L.x, y, d, pw);
-    if (pw >= 1.15 && !Q.want && !c.nopeak && st.act !== 4) Q.want = NONE;
+    if ((pw >= 1.2 || c.fatal) && !Q.want && !c.nopeak) Q.want = NONE;
   }
   function steel(x, y, big, d, parry) {      // fx7.clash
-    if (!X || !brush()) return; if (big >= 0.5) { tell(x, y, d, big, 'G', st.top === 'r' ? X.V : X.P, false, !parry); } if (big >= 0.5) lamp(x, y, big * 0.8, 'X', big >= 1.15); if (big >= 1) { shock(x, d, big * 0.5); if (big >= 1.15 && !Q.want && st.act !== 4) Q.want = NONE; }
+    if (!X || !brush()) return; if (big >= 0.5) { tell(x, y, d, big, 'G', st.top === 'r' ? X.V : X.P, false, !parry); } if (big >= 0.5) lamp(x, y, big * 0.8, 'X', big >= 1.15); if (big >= 1) { shock(x, d, big * 0.5); if (big >= 1.4 && !Q.want && st.act !== 4) Q.want = NONE; }
   }
   function land(a) { var h; if (!X || !brush()) return; h = (a.mh || 0) + M.max(0, -(a.my0 || 0)); if (h < 34) return; h = M.min(1.2, h / 62); doWall(a.x + 5, 1, h); doWall(a.x - 5, -1, h * 0.75); if (h > 0.8) doChips(a.x, -2, a.vx < 0 ? -1 : 1, 0.6, 4); }
   var dimL = -9;
   function wind(a, lead) { if (!X || !ctx || ctx.done || a !== ctx.W || ctx.clash || ctx.pow < 1.05 || !(lead > 0.055) || M.abs(R.Engine.real - dimL) < 1.4) return; dimL = R.Engine.real; dimW = (ctx.fatal ? 0.62 : 0.42) * (st.act === 4 || X.calm ? 0.4 : 1); dimT = lead + 0.05; }
-  function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; R.Art.ink7.still = st && st.act === 9 && !c.fatal; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
+  // the stage does not say so when a stroke is the last one: its two endings are listened to
+  function hear(o, n, f) { var g = o && o[n]; if (!g || g.heard) return; o[n] = function () { f(arguments); return g.apply(o, arguments); }; o[n].heard = true; }
+  function killing(m) { kill = m === 'G' || m === 'F' ? m : 'S'; }
+  function ears() { hear(st, 'finisher', function (a) { killing(a[0]); }); hear(R.KarmaScene, 'finish', function (a) { killing(a[1]); }); }
+  function begin(c) { var k; ctx = c; kill = null; if (c) { MEM.exch++; ears(); visit(); } R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; R.Art.ink7.still = st && st.act === 9 && !c.fatal; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
   function choose(on) { var k; if (!on && choosing) for (k = 0; k < EN; k++) if (ev[k].on && !lying(ev[k])) ev[k].on = false;      // what the pause swept away does not come back
-    choosing = on; if (on) { gust = 0; dimT = dimK = dragT = 0; Q.on = false; Q.want = null; } }
+    choosing = on; if (on) { kill = null; gust = 0; dimT = dimK = dragT = 0; Q.on = false; Q.want = null; } }
   function peak(mode, bg) {
-    if (!X || !brush()) return false; if (mode !== 1) return false; if (bg !== 1) { swapped(now()); swapped(now() + 0.05); return false; }
+    if (!X || !brush()) return false; if (mode === 2 && kill && st.act === 4 && /^(strike|parry|thrust|slash)/.test(X.P.clip)) mode = 1; if (mode !== 1) return false; if (bg !== 1) { swapped(now()); swapped(now() + 0.05); return false; }
     if (!Q.want) Q.want = NONE; return true;
   }
-  var NONE = {};
   function room(s, n) { var f = s[n]; if (f) s[n] = function (q) { s.room7 = n === 'setArena' && !!q; return f.apply(s, arguments); }; }      // fx7.js, floor: whether this is a place of the seventh fight
   function bind(api) {
-    var o = api; X = o; st = o.st; clear(); Q.seed = Math.random() * 4096 | 0; BAG.X.length = BAG.H.length = 0; TRK[0].n = TRK[1].n = 0;
+    var o = api; X = o; st = o.st; clear(); actWas = -1; kill = null; TRK[0].n = TRK[1].n = 0;
     if (st.room7 === undefined) { st.room7 = false; room(st, 'setArena'); room(st, 'setAct'); }
     try { o.calm = !!(R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.calm) || !!(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { o.calm = false; }
     function dir(d) { return d || (o.V.x < o.P.x ? -1 : 1) * (st.top === 'r' ? -1 : 1); }
@@ -588,6 +610,6 @@
     };
   }
   R.Art = R.Art || {};
-  R.Art.hit7 = { bind: bind, peak: peak, blow: blow, steel: steel, land: land, wind: wind, begin: begin, choose: choose, clear: clear, frame: frame, prime: prime, under: under, over: over, lights: lights, form: form, owns: owns, drew: drew, way: function () { return I.ang; }, lone: lone, shades: shades,
-    _q: Q, _ev: ev, _seq: SEQ, _swaps: swaps, _plates: PLATE };
+  R.Art.hit7 = { kit: KIT, bind: bind, peak: peak, blow: blow, steel: steel, land: land, wind: wind, begin: begin, choose: choose, clear: clear, frame: frame, prime: prime, under: under, over: over, lights: lights, form: form, owns: owns, drew: drew, way: function () { return I.ang; }, lone: lone, shades: shades,
+    _q: Q, _ev: ev, _mem: MEM, _seq: SEQ, _swaps: swaps, _plates: PLATE };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
