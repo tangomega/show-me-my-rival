@@ -286,6 +286,7 @@
       play(P, 'idle'); play(V, 'idle');
       rim = a.rim !== undefined ? a.rim : q ? 0 : RIM[act] || 0;
       dark = darkT = 0; cam.zf = 0; cam.hold = null; wh.host = null;
+      st.rise = act === 10 && !q ? -34 : 0;                 // the ballroom needs floor enough for a whole reflection
       clearFx(); warmUp(); wheelHome();
     }
     var DIMB = { 3: 0.75, 5: 0.5, 6: 0.5, 7: 0.12 }, DIMI = { 3: 0.25, 5: 0.25, 6: 0.25 };      // how far the room steps back while blades move, and before
@@ -592,7 +593,7 @@
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
+      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
@@ -1820,15 +1821,16 @@
     // ---------------------------------------------------------------- the choice of a phrase
     // Fits the act, the side, the distance and the weight of the beat, and prefers what has not been seen lately.
     var recent = '';
+    function akey(act) { return act === 8 ? '2' : act === 9 ? '1' : act === 10 ? '3' : '' + act; }                    // the three pure karma stages borrow phrases until they have their own
     function own(v) { return !!arena && !!arena.tag && v.acts.indexOf(arena.tag) >= 0; }          // a phrase written for this room alone
-    function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((L[k].acts.indexOf('' + act) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
+    function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
     var CT = { S: 0, G: 0, F: 0, SS: 0, GG: 0, FF: 0 }, bladesAt = -9;
     function choose(cell, side, dist, o2) {
       var h = heat(), L = REP[cell], k, v, w, best = null, bw = -1, lastB = o2.beat === 2 || o2.last || o2.heavy || o2.fatal;
       for (k = 0; k < L.length; k++) {
         v = L[k];
         if ((v.last || v.blades) && (arena || v.blades && !wh.on)) continue;
-        if ((v.acts.indexOf('' + st.act) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(st.act) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
+        if ((v.acts.indexOf(akey(st.act)) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(akey(st.act)) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
         if (v.wall && !nearWall(side === 'r' ? V : P)) continue;
         w = Math.random() + Math.min(2, (tick - v.used) * 0.16);
         if (v.id === recent || tick - v.used < 1) w -= 9;

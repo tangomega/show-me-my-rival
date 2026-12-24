@@ -11861,6 +11861,256 @@ q.ray = null; q.fog = 0; q.con = 1; q.sat = 1;
 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- art/place7_8.js ----
+(function (R) {
+'use strict';
+var M = Math, round = M.round, max = M.max, Z = R.Art.paint7, Q = R.Pal.R7, hex = R.Pal.hex, A = null;
+var INK = Q.night[0], G1 = Q.stone[1], G2 = Q.stone[3], G3 = Q.stone[5], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4];
+var HZ = 12, SR = 60, SX = 90, SY = -68, SP = 0.06;                         // the horizon over the floor line; the sun: radius, middle, parallax
+function form(g, q, x, y) { var i; g.beginPath(); g.moveTo(x + q[0], y + q[1]); for (i = 2; i < q.length; i += 2) g.lineTo(x + q[i], y + q[i + 1]); g.closePath(); g.fill(); }
+function bake(w, h, x0, y0, col, list) {
+var cv = document.createElement('canvas'), g, d, i, c = R.Pal.rgb[col], im; cv.width = w * 2; cv.height = h * 2; g = cv.getContext('2d', { willReadFrequently: true }); g.scale(2, 2); for (i = 0; i < list.length; i++) form(g, list[i], -x0, -y0);
+im = g.getImageData(0, 0, w * 2, h * 2); d = im.data; for (i = 0; i < d.length; i += 4) { d[i + 3] = d[i + 3] > 120 ? 255 : 0; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; } g.putImageData(im, 0, 0); return cv;
+}
+var MAN = [[-6, 1, -1, 1, -1, 12, 2, 12, 2, 1, 7, 1, 7, 12, 9, 12, 9, 22, -8, 22, -8, 12, -6, 12], [-3, 22, 4, 22, 4, 29, -3, 29]];      // every edge runs with it or across it: a stencil and not a stain
+function lean(d) { return MAN.map(function (q) { return q.map(function (v, i) { return i & 1 ? v : (v * (1 + q[i + 1] / 40) - q[i + 1]) * d; }); }); }
+function disc(r, c, dx, dy, c2) {                                            // a disc of whole pixels, and a crescent of c2 that it leaves uncovered
+var cv = document.createElement('canvas'), g, y, w; cv.width = cv.height = r * 2 + 8; g = cv.getContext('2d'); function one(X, Y, col) { g.fillStyle = hex[col]; for (y = -r; y < r; y++) { w = round(M.sqrt(r * r - (y + 0.5) * (y + 0.5))); g.fillRect(r + 4 + X - w, r + 4 + Y + y, w * 2, 1); } }
+one(dx, dy, c2); one(0, 0, c); return cv;
+}
+var CITY = [
+[1, 0.16, -34, [0, 0, 0, -30, 6, -30, 6, -24, 10, -24, 10, -34, 15, -34, 15, 0]],
+[2, 0.16, -8, [0, 0, 0, -16, 9, -16, 9, -21, 16, -14, 16, 0]],
+[3, 0.16, 14, [0, 0, 0, -44, 3, -44, 3, -50, 6, -50, 6, -40, 11, -34, 11, 0]],
+[1, 0.16, 34, [0, 0, 0, -12, 14, -12, 14, -18, 20, -18, 20, 0]],
+[2, 0.16, 122, [0, 0, 0, -20, 5, -26, 12, -26, 12, -12, 20, -12, 20, 0]],
+[1, 0.16, 146, [0, 0, 0, -38, 4, -38, 4, -32, 8, -32, 8, -42, 13, -46, 13, 0]],
+[3, 0.16, 166, [0, 0, 0, -22, 10, -17, 22, -17, 22, 0]],
+[1, 0.16, 194, [0, 0, 0, -30, 8, -30, 8, -20, 14, -20, 14, 0]]
+];
+var FLAG = [[2, 0.4, 8, 62], [1, 0.4, 168, 70], [3, 0.4, 186, 50]];
+var CLOTH = [[1, 0, 1, 26, 7, 21, 12, 27, 12, 1], [1, 0, 1, 24, 6, 29, 14, 22, 14, 3]];
+var CROW = [[0, -3, 7, 0, 14, -3, 7, 3], [0, 0, 6, 1, 14, -5, 8, 4]], FLOCK = [[1, 22, -118, 0], [2, 42, -128, 1], [1, 12, -98, 1], [3, 158, -112, 0], [2, 150, -96, 1]];
+function* build() { A = { st: null, sun: disc(SR * 2, INK, 4, -4, RED), hush: false, sh: [bake(96, 34, -80, 0, RED, lean(1)), bake(96, 34, -16, 0, RED, lean(-1))] }; yield;
+CITY.forEach(function (q) { q.cv = bake(24, 52, 0, -52, G3, [q[3]]); }); CLOTH = CLOTH.map(function (q) { return bake(16, 30, 0, 0, INK, [q]); }); CROW = CROW.map(function (q) { return bake(16, 12, 0, -6, INK, [q]); }); yield; }
+function steps(k) { return k >= 0.99 ? 5 : k >= 0.5 ? 4 : k >= 0.34 ? 3 : k >= 0.2 ? 2 : k >= 0.08 ? 1 : 0; }      // 4 the horizon alone, 5 nothing
+function cutOut(g, a, cx, fy) {                                              // the white line round a body
+var k, x = a.x - cx, y = fy + a.y; if (a.hidden || !a.def || !a.def.hd) return;
+for (k = 0; k < 8; k++) R.Art.live7(g, a, x + [1, -1, 0, 0, 1, -1, 1, -1][k], y + [0, 0, 1, -1, 1, 1, -1, -1][k], A.st.clock, k ? 3 : 1, PAPER);
+}
+function shadow(g, a, cx, fy) {                                              // it does not do what he does. It lies there with its six swords, and goes where he goes
+var d = A.st.p.x < a.x ? 0 : 1; if (!a.hidden) g.drawImage(A.sh[d], Z.half(a.x - cx) - (d ? 16 : 80), fy + 1 + round(max(0, -a.y) * 0.2), 96, 34);
+}
+function noWheel() {                                                         // fx7 draws the ring for every act; here its place is taken
+var f = R.Art.fx7, w; if (!f || f.no8) return; w = f.wheel; f.no8 = true; f.wheel = function () { if (A && A.hush) { A.hush = false; return; } return w.apply(this, arguments); };
+}
+function back(g, t, cx, fy, o) {
+var n = steps(o.k || 0), hz = fy - HZ, bot = (o.bottom || 170) - fy, i, q, x; noWheel(); A.hush = true; g.imageSmoothingEnabled = false;
+g.fillStyle = hex[PAPER]; g.fillRect(0, 0, 180, fy + bot);
+g.drawImage(A.sun, round(SX - cx * SP) - SR - 2, fy + SY - SR - 2, SR * 2 + 4, SR * 2 + 4);
+g.fillStyle = hex[INK];
+for (i = 0; i < FLOCK.length; i++) { q = FLOCK[i]; if (n < q[0]) g.drawImage(CROW[q[3]], round(q[1] - cx * 0.1), fy + q[2] - 6, 16, 12); }
+for (i = 0; i < CITY.length; i++) { q = CITY[i]; if (n < q[0]) g.drawImage(q.cv, round(q[2] - cx * q[1]), hz - 52, 24, 52); }
+if (n < 5) { g.fillStyle = hex[PAPER]; g.fillRect(0, hz, 180, HZ + bot); g.fillStyle = hex[INK]; g.fillRect(0, hz, 180, 1); }
+for (i = 0; i < FLAG.length; i++) { q = FLAG[i]; if (n < q[0]) { x = round(q[2] - cx * q[1]); g.fillStyle = hex[INK]; g.fillRect(x, fy - 6 - q[3], 1, q[3]); g.drawImage(CLOTH[i & 1], x, fy - 6 - q[3], 16, 30); } }
+if (A.st) { cutOut(g, A.st.r, cx, fy); cutOut(g, A.st.p, cx, fy); shadow(g, A.st.r, cx, fy); }
+}
+R.Art.PLACE7[8] = { build: build, back: back, front: function () {} };
+var PAL = [INK, G1, G2, G3, PAPER, WHITE, RED, Q.night[4], Q.violet[3]];     // the last two only ever appear in a blow: they are the moves
+var MAP = new Uint8Array(256); (function () { var i, w = [INK, INK, G1, G2, G2, G3], s = [INK, INK, INK, G3, G3, WHITE]; for (i = 0; i < 256; i++) MAP[i] = i; for (i = 0; i < 6; i++) { MAP[Q.wood[i]] = w[i]; MAP[Q.steel[i]] = s[i]; } MAP[Q.stone[2]] = INK; MAP[Q.stone[3]] = G1; MAP[Q.bone[3]] = WHITE; })();
+function dye(st) { var a = st.p, own = a.map7 || null, d; if (a.dyed8) return; a.dyed8 = true; Object.defineProperty(a, 'map7', { configurable: true, get: function () { return st.act === 8 ? MAP : own; }, set: function (v) { own = v; } }); d = st.fx.draw; st.fx.draw = function () { if (st.act !== 8) d.apply(st.fx, arguments); }; }
+R.Art.LOOK7[8] = function (q, t, cx, fy, o, st) {
+if (A && st) { A.st = st; dye(st); }
+q.pal = PAL; q.amb = [1.1, 1.1, 1.1]; q.body = [1, 1, 1]; q.sky = [0, 0, 0]; q.con = 1; q.flat = 0.85;
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/place7_9.js ----
+(function (R) {
+'use strict';
+var M = Math, abs = M.abs, max = M.max, min = M.min, round = M.round, floor = M.floor, sqrt = M.sqrt;
+var Z = R.Art.paint7, Q = R.Pal.R7, N = Q.night, S = Q.steel, G = Q.gold, T = Q.teal, W = Q.wood, B = Q.bone, O = Q.stone, C = R.Pal.C, hex = R.Pal.hex;
+var HZ = -17, SR = 42, SY = -36, FAR = 0.06;         // the horizon; the sun: its radius, and where its middle stands at the last (the height of a head that is bowed, on its knees)
+var HOUR = [
+{ sky: [N[0], N[1], T[0], T[1], C.deepTeal], edge: T[3], sun: 0, y: 80, field: T[0], lit: 0, dark: N[0], man: N[0], lamp: G[4], near: N[0], reach: -99 },
+{ sky: [N[1], N[2], C.deepTeal, C.coldTeal], edge: C.moonBlue, sun: B[3], y: 48, field: T[1], lit: C.coldTeal, dark: T[0], man: N[0], lamp: G[4], near: N[0], reach: -11 },
+{ sky: [O[2], O[3], B[1], B[2], B[3]], edge: B[4], sun: B[4], y: 34, field: T[1], lit: B[2], dark: T[0], man: T[0], lamp: G[4], near: N[0], reach: -6 },
+{ sky: [B[1], B[2], B[3], W[5]], edge: C.flameCore, sun: C.flameCore, y: 17, field: T[1], lit: W[5], dark: T[0], man: T[0], lamp: G[5], near: N[0], reach: 0 },
+{ sky: [C.moonBlue, B[3], C.ember, C.candleAmber], edge: G[5], sun: C.flameCore, y: 0, field: T[2], lit: G[3], dark: T[1], man: T[1], lamp: B[5], near: T[0], reach: 22 }
+];
+var BAND = [999, 104, 71, 41, 17];                    // where a band of five begins, in units over the horizon
+var BODY = [N[0], B[1], B[2], B[3], B[4], B[5], W[0], W[1], W[2], W[3], W[4], W[5], O[2], O[3], S[1], S[3], S[5], Q.cloth[3], Q.violet[3]];      // the two of them, and the colour of a blow
+HOUR.forEach(function (h) { var p = BODY.slice(); h.sky.concat([h.edge, h.sun, h.field, h.lit, h.dark, h.man, h.lamp, h.near]).forEach(function (c) { if (c && p.indexOf(c) < 0) p.push(c); }); h.pal = p; });
+var A = null, seen = -9;
+var SIX = [
+{ x: 7, a: ['.###.', '.###.', '.###.', '#####', '#####', '#####', '#####', '#####', '#####', '#####'], l: [5, 5] },
+{ x: 18, a: ['.###...', '.###...', '#####..', '#######', '#####.#', '.###...', '##.##..', '##.##..', '##.##..'], l: [-2, 4] },
+{ x: 74, a: ['.###..', '.###..', '#####.', '#####.', '###.##', '###.##', '##.###', '##.##.', '##.##.'], l: [-2, 5] },
+{ x: 97, a: ['..###..', '..###..', '#######', '#######', '#######', '.#####.', '.##.##.', '.##.##.', '.##.##.'], l: [7, 4] },
+{ x: 162, a: ['..###', '..###', '#####', '#####', '##.##', '.####', '.##.#', '.##.#', '.##.#'], l: [5, 4] },
+{ x: 173, a: ['###', '###', '###', '###', '###', '###', '#.#', '#.#', '#.#', '#.#'], l: [-2, 5] }];
+var TUFT = [[[0, 5, 2], [3, 9, 4], [7, 6, 3]], [[0, 8, 3], [4, 5, 2]], [[0, 5, 2], [3, 11, 5], [7, 8, 3], [11, 4, 2]], [[0, 7, 3], [4, 10, 5], [9, 5, 2]], [[0, 6, 3], [4, 4, 2]]];
+var TALL = [6, 9, 14, 8, 5, 11, 16, 12, 7, 4, 3, 5, 9, 7, 4, 10, 13, 18, 11, 6, 8, 5, 3, 4, 7, 12, 8, 15, 10, 5];      // a meadow's edge, blade by blade
+function blade(l, x, y, h, lean, w, c) {             // two or three straight pieces, each thinner and further over
+var a = round(h * 0.45), b = round(h * 0.8), u = round(lean * 0.25), v = round(lean * 0.6); lean = round(lean); h = round(h);
+Z.poly(l, [x * 2, y * 2 + 1, (x + u) * 2, (y - a) * 2, (x + v) * 2, (y - b) * 2, (x + lean) * 2, (y - h) * 2, (x + lean) * 2 + 1, (y - h) * 2, (x + v + max(1, w - 1)) * 2 - 1, (y - b) * 2, (x + u + w) * 2 - 1, (y - a) * 2, (x + w) * 2 - 1, y * 2 + 1], c);
+}
+function meadow(p, y, z, w, step, c, to, low) {
+var l = Z.lay(p, y - 48, to), x = l.ox / 2, i = 0, h, g; Z.box(l, l.ox, (y + 3) * 2, l.w, (to - y - 3) * 2, c);
+for (; x < (l.ox + l.w) / 2; x += step, i++) { h = TALL[(i + floor(i / 30) * 13) % 30] * z * (low ? low(x) : 1); g = round(TALL[(i / 3 + 9 | 0) % 30] * 0.35 * z); Z.box(l, x * 2, (y - g) * 2, step * 2, (g + 4) * 2, c); if (h > g + 2) blade(l, x, y - g, h, h * 0.42, w, c); }
+return Z.done(snapped(l));
+}
+function snapped(l) {                                // one pixel is one unit: every square of two by two gets one colour
+var d = l.img.d, x, y, i, c; for (y = 0; y + 1 < l.h; y += 2) for (x = 0; x + 1 < l.w; x += 2) { i = y * l.w + x; c = d[i + l.w + 1] || 0; d[i] = d[i + 1] = d[i + l.w] = d[i + l.w + 1] = c; } return l;
+}
+function row(p, y, step, z, w, seed, c, solid, gap) {
+var l = Z.lay(p, y - 34, (solid || y) + 2), x = l.ox / 2, i = 0, q, k; if (solid) Z.box(l, l.ox, y * 2, l.w, (solid - y + 2) * 2, c);
+for (; x < (l.ox + l.w) / 2; i++) { q = TUFT[Z.h32(i, 3, seed) % 5]; if (!gap || !gap(x)) for (k = 0; k < q.length; k++) blade(l, round(x + q[k][0] * z * 0.9), y + 1, q[k][1] * z, q[k][2] * z, w, c); x += step * (0.55 + Z.rnd(i, 5, seed)); }
+return Z.done(snapped(l));
+}
+function mite(q, c, l) { var im = R.Pix.make(24, 20); q.a.forEach(function (s, y) { for (var x = 0; x < s.length; x++) if (s[x] === '#') R.Pix.fill(im, x * 2 + 6, (y + 10 - q.a.length) * 2, 2, 2, c); }); if (l) R.Pix.fill(im, q.l[0] * 2 + 6, (q.l[1] + 10 - q.a.length) * 2, 4, 4, l); return R.Pix.toCanvas(im); }
+function hollow(x) { x = ((x - 100) % 190 + 285) % 190 - 95; return x > -46 && x < 46 ? 0.4 : 1; }      // the near grass opens in the middle
+function* build() {
+var n, h; A = { s: -1, t: -9, k: 0, seen: 0, held: 0, cut: true, sx: 0, px: 40, rx: 130, h: [] }; yield;
+for (n = 0; n < 5; n++) {
+h = HOUR[n]; A.h[n] = { six: SIX.map(function (q) { return mite(q, h.man, h.lamp); }) }; yield;
+A.h[n].feet = row(1, 5, 31, 0.75, 1, 31, h.dark); yield;
+A.h[n].low = meadow(1.16, 22, 0.8, 2, 3, h.dark, 80); yield;
+A.h[n].near = meadow(1.5, 40, 1.6, 3, 5, h.near, 80, hollow); yield;
+}
+}
+var CUT = [0, 0, 3, 3, 1, 1, 1, 5, 5, 2, 2, 6, 6, 6, 3, 3, 0, 0, 4, 4];
+var TOOTH = [9, 1, 5, 2, 14, 1, 6, 3, 11, 2, 7, 1];
+function light(g, h, sx, fy) {
+var y, w, u, a, b; if (!h.lit) return; g.fillStyle = hex[h.lit];
+for (y = HZ + 1; y <= h.reach; y++) { u = y - HZ; w = 30 + u * 2.7; a = round(sx - w * 1.12 + CUT[(u + 7) % 20]); b = round(sx + w * 0.8 - CUT[u % 20]); g.fillRect(max(0, a), fy + y, min(180, b) - max(0, a), 1); }
+if (h.reach < 9) for (a += 6, u = 0; a < b - 8; a += TOOTH[u] + 3, u = (u + 2) % 12) { w = TOOTH[u]; if (a > 0 && a + w < 180) { g.fillRect(a, fy + y, w, TOOTH[u + 1]); g.fillRect(a + 2, fy + y + TOOTH[u + 1], w - 3, 1); } }      // where it ends, it ends in the grass
+}
+function shade(g, h, x, sx, fy, w0, w1, bot) {
+var y, d = (x - sx) / (-HZ + 26), w; if (!h.lit || h.reach < 0) return; g.fillStyle = hex[h.dark];
+for (y = 1; y < bot; y++) { w = w0 + (w1 - w0) * y / 30; g.fillRect(round(x + d * y * 1.5 - w / 2), fy + y, round(w), 1); }
+}
+function back(g, t, cx, fy, o) {
+var dt = t - A.t, k = Z.cl(o.k || 0), n = min(4, floor(k * 4 + 0.01)), hz = fy + HZ, bot = (o.bottom || fy + 44) - fy, h, q, i, y, y1, w, to, L;
+if (dt === 0) { if (++A.held > 2) A.cut = true; } else A.held = 0;
+if (dt < 0 || dt > 0.5) A.cut = true;
+to = A.rx - cx + (A.rx < A.px ? 11 : -11);
+if (A.s < 0 || A.cut || n < A.s || k - A.k > 0.2) { A.s = n; A.sx = to + cx * FAR; } else { w = to + cx * FAR - A.sx; A.sx += max(-1, min(1, w)) * min(abs(w), max(0, dt) * (A.busy ? 90 : 14)); }      // it is behind him. When he has gone elsewhere it is there, later
+A.k = k; A.cut = false; A.seen = 1; A.t = t; h = HOUR[A.s]; L = A.h[A.s]; hush(); if (A.st && !A.busy) A.st.fx.clear();                // no sparks from him while it is quiet
+for (i = 0, y1 = -999, q = h.sky.length; i < q; i++) { y = i ? hz - BAND[i + 5 - q] : 0; y1 = i < q - 1 ? hz - BAND[i + 6 - q] : hz; g.fillStyle = hex[h.sky[i]]; if (y1 > 0) g.fillRect(0, max(0, y), 180, y1 - max(0, y)); }
+q = round(A.sx - cx * FAR);
+if (h.sun) { g.fillStyle = hex[h.sun]; for (i = -SR; i <= SR; i++) { y = SY + h.y + i; if (y >= HZ) break; w = round(sqrt((SR + 0.3) * (SR + 0.3) - i * i)); g.fillRect(q - w, fy + y, w * 2, 1); } }
+g.fillStyle = hex[h.edge]; g.fillRect(0, hz - 1, 180, 1);
+g.fillStyle = hex[h.field]; g.fillRect(0, hz, 180, bot - HZ);
+for (i = 0; i < 6; i++) g.drawImage(L.six[i], round(SIX[i].x - cx * FAR) - 3, hz - 9, 12, 10);
+light(g, h, q, fy);
+shade(g, h, A.px - cx, q, fy, 13, 34, bot); shade(g, h, A.rx - cx, q, fy, 22, 62, bot);
+Z.put(g, L.low, cx, fy);
+}
+function front(g, t, cx, fy) { var L = A.h[A.s < 0 ? 0 : A.s]; Z.put(g, L.feet, cx, fy); Z.put(g, L.near, cx, fy); }
+function hush() {
+var F = R.Art.fx7, f; if (!F || F.sun9) return; f = F.wheel; F.sun9 = true;
+F.wheel = function () { if (R.Engine && abs(R.Engine.real - seen) < 0.2) return; return f.apply(this, arguments); };
+}
+R.Art.PLACE7[9] = { build: build, back: back, front: front };
+var LIGHT = [[0.62, 0.7, 0.86], [0.74, 0.8, 0.92], [0.94, 0.93, 0.97], [1.06, 1.05, 1.05], [1.12, 1.11, 1.12]], RIM = [[0.14, 0.3, 0.34], [0.2, 0.3, 0.34], [0.24, 0.24, 0.24], [0.3, 0.28, 0.24], [0.3, 0.28, 0.24]];
+R.Art.LOOK7[9] = function (q, t, cx, fy, o, st) {
+var s = 0; if (A) { if (!A.seen) A.cut = true; A.seen = 0; if (st) { A.px = st.p.x; A.rx = st.r.x; A.busy = st.busy; A.st = st; } s = max(0, A.s); }
+seen = R.Engine ? R.Engine.real : 0; q.amb = [1.16, 1.16, 1.16]; q.body = LIGHT[s]; q.sky = RIM[s]; q.con = 1; q.pal = HOUR[s].pal;
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/place7_10.js ----
+(function (R) {
+'use strict';
+var M = Math, Z = R.Art.paint7, Q = R.Pal.R7, cl = Z.cl, half = Z.half, hex = R.Pal.hex;
+var N = Q.night, S = Q.steel, B = Q.bone, G = Q.gold, V = Q.violet, W = Q.wood;
+var HZ = -10, TOP = -132, PX = 0.5, A = null;                              // HZ: where the wall meets the floor
+var PAL = N.slice(0, 4).concat(W, [Q.stone[2], Q.stone[3]], S.slice(1), B.slice(1), V.slice(1, 4), [G[3], G[4], Q.cloth[3]]);
+var DAY = { wall: B[4], hi: B[5], lo: B[3], frame: B[5], edge: B[3], glass: S[4], sky: S[5], pane: S[4], gold: G[3], shine: G[4], wax: B[5], fire: G[4], door: B[5], doorLo: B[3], face: B[5], hand: N[0], line: B[2] };
+var NIGHT = { wall: N[1], hi: N[2], lo: N[0], frame: S[1], edge: N[0], glass: N[0], sky: N[0], pane: N[1], gold: S[2], shine: S[2], wax: S[2], fire: 0, door: N[2], doorLo: N[1], face: S[2], hand: N[0], line: N[1] };
+function box(l, x, y, w, h, c) { Z.box(l, (x + 90) * 2, y * 2, w * 2, h * 2, c); }           // x from the middle axis, y from the foot of the wall
+function two(l, x, y, w, h, c) { box(l, x, y, w, h, c); box(l, -x - w, y, w, h, c); }
+function arch(l, x, w, y0, y1, c) { var r = w / 2, j, k; for (j = 0; j < y1 - y0; j++) { k = j < r ? M.round(r - M.sqrt(r * r - (r - j - 0.5) * (r - j - 0.5))) : 0; box(l, x + k, y0 + j, w - 2 * k, 1, c); } }
+function room(q, clock, open, many) {
+var l = Z.lay(PX, TOP, 0), i, j, x, w; Z.box(l, l.ox, l.oy, l.w, l.h, q.wall);
+Z.box(l, l.ox, TOP * 2, l.w, 32 * 2, q.hi); Z.box(l, l.ox, -100 * 2, l.w, 4, q.lo); Z.box(l, l.ox, -98 * 2, l.w, 2, q.gold); Z.box(l, l.ox, -97 * 2, l.w, 6, q.hi); Z.box(l, l.ox, -94 * 2, l.w, 2, q.lo);      // ceiling and cornice
+for (i = 0; i < 3; i++) {
+x = 64 + i * 64;
+two(l, x - 19, -93, 5, 93, q.hi); two(l, x + 14, -93, 5, 93, q.hi); two(l, x - 14, -93, 1, 93, q.lo); two(l, x + 19, -93, 1, 93, q.lo);                      // flat pillars
+win(l, x, 26, -86, q); win(l, -x, 26, -86, q);
+x -= 32; if (many) { win(l, x, 20, -80, q); win(l, -x, 20, -80, q); } else for (j = -1; j < 2; j += 2) panel(l, j * x, q);
+}
+Z.box(l, l.ox, -6, l.w, 6, q.lo); Z.box(l, l.ox, -8, l.w, 2, q.hi);
+door(l, q, open); dial(l, q, clock);
+for (i = -1; i < 2; i += 2) sconce(l, i * 47.5, q);
+return Z.done(l, 0);
+}
+function panel(l, x, q) { box(l, x - 10, -80, 20, 68, q.pane); box(l, x - 10, -80, 20, 1, q.lo); box(l, x - 10, -80, 1, 68, q.lo); box(l, x + 9, -80, 1, 68, q.lo); box(l, x - 10, -13, 20, 1, q.lo); }
+function win(l, x, w, y, q) {
+arch(l, x - w / 2 - 1, w + 2, y - 1, -8, q.edge); arch(l, x - w / 2, w, y, -9, q.frame); arch(l, x - w / 2 + 2, w - 4, y + 2, -11, q.glass);
+if (q.sky !== q.glass) Z.poly(l, [x - w / 2 + 2, -11, x - w / 2 + 2, -34, x + w / 2 - 3, -58, x + w / 2 - 3, -28, x + 2, -11].map(function (v, i) { return i & 1 ? v * 2 : (v + 90) * 2; }), q.sky);      // the day, in one slant
+box(l, x - 1, y + 2, 2, -13 - y, q.frame); for (var i = 0; i < 3; i++) box(l, x - w / 2 + 2, -62 + i * 17, w - 4, 1, q.frame); box(l, x - w / 2 - 2, -9, w + 4, 2, q.frame); box(l, x - w / 2 - 2, -7, w + 4, 1, q.edge);
+}
+function door(l, q, open) {
+box(l, -17, -54, 34, 54, q.edge); box(l, -16, -53, 32, 53, q.frame); box(l, -14, -51, 28, 51, q.gold); box(l, -13, -50, 26, 50, open ? N[0] : q.door);
+if (!open) { box(l, -0.5, -50, 1, 50, q.doorLo); two(l, 2, -46, 9, 18, q.doorLo); two(l, 3, -45, 7, 16, q.door); two(l, 2, -22, 9, 17, q.doorLo); two(l, 3, -21, 7, 15, q.door); }
+else { two(l, 13, -50, 3, 50, q.door); two(l, 10, -47, 3, 47, q.shine); }
+box(l, -19, -56, 38, 2, q.frame); box(l, -19, -54, 38, 1, q.edge);
+}
+var DISC = [3, 5, 6, 6, 7, 7, 7, 7, 7, 7, 6, 6, 5, 3];
+function dial(l, q, late) {                                                 // ten past ten, like every clock in a shop window; or five to twelve
+var j, r, y = -71; for (j = 0; j < 14; j++) { r = DISC[j]; box(l, -r, y + j, r * 2, 1, q.gold); if (j > 0 && j < 13) box(l, -r + 1, y + j, r * 2 - 2, 1, q.face); }
+if (late) { box(l, -0.5, y + 3, 1, 5, q.hand); box(l, -1.5, y + 2, 1, 3, q.hand); } else { box(l, -0.5, y + 7, 1, 1, q.hand); for (j = 1; j < 5; j++) { box(l, j - 0.5, y + 7 - M.ceil(j * 0.6), 1, 1, q.hand); if (j < 4) box(l, -j - 0.5, y + 7 - M.ceil(j * 0.6), 1, 1, q.hand); } }
+}
+function flame(l, x, y, q) { box(l, x - 1, y, 2, 5, q.wax); if (q.fire) { box(l, x - 1, y - 4, 2, 3, q.fire); box(l, x - 0.5, y - 5, 1, 1, q.fire); } else box(l, x - 0.5, y - 1, 1, 1, N[0]); }
+function sconce(l, x, q) { box(l, x - 1, -44, 2, 10, q.gold); box(l, x - 5, -40, 10, 1, q.gold); box(l, x - 6, -42, 3, 2, q.gold); box(l, x + 3, -42, 3, 2, q.gold); flame(l, x - 4.5, -47, q); flame(l, x + 4.5, -47, q); }
+function lustre(q) {                                                        // the chandelier: a stem, two bowls, six arms, drops
+var l = Z.lay(0, -40, 32, 40, 140), i, j; box(l, -0.5, -40, 1, 34, q.gold); box(l, -2, -6, 4, 3, q.gold); box(l, -1.5, -3, 3, 8, q.shine); box(l, -4, 4, 8, 3, q.gold); box(l, -2, 7, 4, 2, q.gold); box(l, -0.5, 9, 1, 3, q.shine);
+for (i = 0; i < 3; i++) { j = [9, 17, 25][i]; two(l, 2, 5, j - 3, 1, q.gold); two(l, j - 2, 4, 2, 1, q.gold); two(l, j - 0.5, 1, 1, 3, q.gold); two(l, j - 2, 0, 4, 1, q.shine); flame(l, j, -5, q); flame(l, -j, -5, q); if (i) two(l, j - 8.5, 6, 1, 3, S[4]); }
+return Z.done(l, 0);
+}
+function cold(you) {
+var m = new Uint8Array(256), i; for (i = 0; i < 256; i++) m[i] = i;
+if (you) [B[1], B[2], B[3], S[3], S[4], S[5]].forEach(function (c) { m[c] = S[2]; });
+(you ? [[W[0], N[0]], [W[1], N[2]], [W[2], N[3]], [W[3], S[2]], [W[4], S[3]], [W[5], S[3]], [Q.stone[2], N[2]], [Q.stone[3], N[3]]] : [[B[0], N[1]], [G[0], N[0]], [G[1], S[1]], [G[2], S[2]], [G[5], S[4]], [N[0], N[0]], [N[1], N[0]], [B[1], S[1]], [B[2], S[2]], [B[3], S[3]], [B[4], S[4]], [B[5], S[5]], [V[1], N[0]], [V[2], S[1]], [V[3], N[3]], [G[3], S[3]], [G[4], S[3]], [S[1], N[0]], [S[3], S[4]], [S[5], S[5]],
+[W[0], N[0]], [W[1], N[0]], [W[2], N[1]], [W[3], S[1]], [W[4], S[2]], [W[5], S[3]], [Q.stone[2], N[1]], [Q.stone[3], S[1]]]).forEach(function (p) { m[p[0]] = p[1]; }); return m;
+}
+function ghost(who, x, flip) { return { who: who, clip: '', def: null, x: x, y: 0, flip: flip, t: 0, f0: 0, f1: 0, seg: 0, rate: 1, pre: 0, white: 0, hurt: 0, alpha: 1, vx: 0, mask: null, map7: null }; }
+function show(g, a, src, clip, t, cx, y, map) {
+if (!R.Art.live7 || src.hidden) return; var d = R.Art.anim(a.who, clip); if (!d) return;
+if (a.clip !== clip) { a.clip = clip; a.def = d; a.t = 0; } a.t = clip === 'host10' ? d.total - 10 : 0; a.x = src.x; a.flip = src.flip; a.map7 = map; R.Art.live7(g, a, a.x - cx, y, t, 0);
+}
+var steps = [
+function () { A = { n: 0, t: -9, k: 0, held: 0, p: { x: 58, flip: false, hidden: false }, r: { x: 122, flip: true, hidden: false }, room: [], P: ghost('ash7', 58, false), V: ghost('k10', 122, true), map: cold(0), me: cold(1) }; A.day = room(DAY, 0, 0, 0); },
+function () { A.room[0] = room(NIGHT, 0, 0, 0); }, function () { A.room[1] = room(NIGHT, 1, 0, 0); }, function () { A.room[2] = room(NIGHT, 1, 1, 0); }, function () { A.room[3] = room(NIGHT, 1, 1, 1); },
+function () { A.lamp = [lustre(DAY), lustre(NIGHT)]; }
+];
+function build() { for (var i = 0; i < steps.length; i++) steps[i](); }
+function state(k) { return k >= 0.95 ? 4 : k >= 0.65 ? 3 : k >= 0.4 ? 2 : k >= 0.15 ? 1 : 0; }
+function back(g, t, cx, fy, o) {
+var k = cl(o.k || 0), n = state(k), dt = t - A.t, hz = fy + HZ, bot = o.bottom || fy + 44, up, down, x, i, s;
+if (dt === 0) A.held++; else A.held = 0;
+if (dt < 0 || dt > 0.3 || A.held > 2 || n < A.n || k - A.k > 0.2) A.n = n; A.k = k; A.t = t; n = A.n;
+up = n === 4 ? A.room[3] : A.day; down = n === 4 ? A.day : A.room[n]; g.imageSmoothingEnabled = false;
+x = half(up.ox / 2 - cx * PX); g.fillStyle = hex[n === 4 ? NIGHT.hi : DAY.hi]; g.fillRect(0, 0, 180, hz); g.drawImage(up.cv, x, hz + TOP, up.w / 2, up.h / 2);
+i = A.lamp[n === 4 ? 1 : 0]; g.drawImage(i.cv, half(i.ox / 2 - cx * 0.6), half(hz - 80 - 12) + i.oy / 2, i.w / 2, i.h / 2);
+g.save(); g.beginPath(); g.rect(0, hz, 180, bot - hz); g.clip(); g.translate(0, hz); g.scale(1, -1); g.drawImage(down.cv, x, TOP, down.w / 2, down.h / 2); g.restore();
+g.fillStyle = hex[n === 4 ? B[2] : N[0]]; g.fillRect(0, hz, 180, 1);
+for (i = 0; i < LINE.length; i++) { s = LINE[i]; x = half(90 + (s[0] - cx) * (1 + s[1] / 60)); g.fillStyle = hex[n === 4 ? B[5] : S[1]]; g.fillRect(x, fy + s[1], s[2], 1); }
+s = bot - fy < 56 ? 0.5 : 1; g.save(); g.beginPath(); g.rect(0, fy + 1, 180, bot); g.clip(); g.translate(0, fy + 1); g.scale(1, -s);
+if (n === 4) { show(g, A.V, A.r, 'host10', t, cx, 0, null); show(g, A.P, A.p, 'idle', t, cx, 0, null); } else { show(g, A.P, A.p, 'away10', t, cx, 0, A.me); show(g, A.V, A.r, 'truth10', t, cx, 0, A.map); }
+g.restore();
+}
+var LINE = [[-76, 5, 30], [160, 5, 34], [168, 21, 22]];         // the polish: a few long lights that lie on it
+function front() {}
+R.Art.PLACE7[10] = { build: build, back: back, front: front, steps: steps };
+R.Art.LOOK7[10] = function (q, t, cx, fy, o, st) {
+if (A && st && st.p) { A.p.x = st.p.x; A.p.flip = st.p.flip; A.p.hidden = st.p.hidden; A.r.x = st.r.x; A.r.flip = st.r.flip; A.r.hidden = st.r.hidden; }
+q.pal = PAL; q.amb = [1.18, 1.18, 1.18]; q.body = [1.12, 1.12, 1.12]; q.sky = [0.1, 0.1, 0.1]; q.ray = null; q.fog = 0; q.con = 1; q.sat = 1;
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- art/rig7.js ----
 (function (R) {
 'use strict';
@@ -15581,6 +15831,290 @@ if (K.swN && !K.sb) arm(K, false, 1);
 pauldron(K, back); collar(K, true); if (!back) head(K);
 if (K.off) arm(K, true, 2);
 if (K.swN && !K.sb) { blade(K); arm(K, false, 2); }
+}
+});
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/body7_8.js ----
+(function (R) {
+'use strict';
+var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180;
+var INK = P7.night[0], G1 = P7.stone[1], G2 = P7.stone[3], G3 = P7.stone[5], BONE = P7.bone[4], WHITE = P7.bone[5], RED = P7.cloth[4];
+var SIX = [[10, 23, 3], [32, 20, 3], [54, 24, 3], [76, 20, 3], [98, 23, 3], [120, 19, 3]];
+var INKS = mat([INK, INK, INK], 0, 3);
+function six(K) {
+var i, q, a, dx, dy, U = K.U, F = K.F, m = M.max(-1, M.min(1, K.cos * 1.7)), x, y, bx, by, g, r;
+C.next(); C.cap(K.neck[0] - U[0] * 8 - F[0] * 4 * m, K.neck[1] - U[1] * 8 - F[1] * 4 * m, 9, K.neck[0] - U[0] * 9 - F[0] * 4 * m, K.neck[1] - U[1] * 9 - F[1] * 4 * m, 9, INKS);      // the dark they stand in
+for (i = 0; i < 6; i++) {
+q = SIX[i]; a = q[0] * RAD; r = q[1]; bx = -M.sin(a) * m; by = M.cos(a); dx = U[0] * by + F[0] * bx; dy = U[1] * by + F[1] * bx; g = M.sqrt(dx * dx + dy * dy) || 1; dx /= g; dy /= g;
+x = K.neck[0] - U[0] * (4 + i * 1.3) - F[0] * 2 * m; y = K.neck[1] - U[1] * (4 + i * 1.3) - F[1] * 2 * m;      // where it went in: down the spine, one under the other
+C.next(); g = 1 / C.D; C.line(x + dx * 6 - dy * g, y + dy * 6 + dx * g, x + dx * r - dy * g, y + dy * r + dx * g, INK, 1); C.line(x + dx * 6 + dy * g, y + dy * 6 - dx * g, x + dx * r + dy * g, y + dy * r - dx * g, INK, 1); C.line(x + dx * 8, y + dy * 8, x + dx * r, y + dy * r, WHITE, 1);                              // a hand's breadth of steel
+C.line(x + dx * r, y + dy * r, x + dx * (r + 9), y + dy * (r + 9), INK, 2);          // the grip
+g = q[2]; C.line(x + dx * r - dy * g, y + dy * r + dx * g, x + dx * r + dy * g, y + dy * r - dx * g, INK, 2);      // the guard
+}
+}
+var FW = 24, FH = 30, FB = new Uint8Array(FW * FH), fw = 0, fh = 0, HALF = [2, 3, 4, 4, 4, 4, 4, 3, 3, 2, 1];
+function dot(x, y, c) { if (x >= 0 && y >= 0 && x < fw && y < fh && FB[y * fw + x]) FB[y * fw + x] = c; }
+function row(x, y, n, c, t) { var i, j; for (j = 0; j < t; j++) for (i = 0; i < n; i++) dot(x + i, y + j, c); }
+function mask(D, yaw, bare) {
+var x, y, l, r, m = yaw < 0 ? -1 : 1, a = M.abs(yaw), t = M.max(1, M.round(0.62 * D)), side = a > 58, c, e, n; fw = M.round((side ? 6 : 8) * D); fh = M.round(11 * D); FB.fill(0);
+c = side ? fw - t : M.round(fw * (0.5 + 0.24 * M.sin(a * RAD)));
+for (y = 0; y < fh; y++) { l = M.round((4 - HALF[M.min(10, y / D | 0)]) * D); r = fw - (side ? M.round(l * 0.5) : l); for (x = l; x < r; x++) FB[y * fw + x] = x < l + t && y > fh * 0.3 ? G3 : WHITE; }
+e = M.round(fh * 0.45); n = M.round(2.4 * D); row(c - t - n, e, n, INK, t); if (!side) row(c + t, e, M.min(n, M.max(2, fw - c - 2 * t)), INK, t);
+if (!bare) { row(c - M.round(1.4 * D), M.round(fh * 0.77), side ? M.round(1.6 * D) : M.round(2.6 * D), INK, t); }
+x = c + (side ? -2 * t : M.round(1.2 * D)); for (y = 0; y < e - t; y++) { if (y === M.round(1.4 * D) || y === M.round(3 * D)) x += side ? -t : t; row(x, y, t, INK, 1); }      // from the crown to the lid, one line
+if (m < 0) for (y = 0; y < fh; y++) for (x = 0; x < fw >> 1; x++) { c = FB[y * fw + x]; FB[y * fw + x] = FB[y * fw + fw - 1 - x]; FB[y * fw + fw - 1 - x] = c; }
+}
+var SKULL = [-4.2, -3.8, -5.2, -0.6, -5, 2.8, -3, 5.6, 0, 6.6, 2.8, 5.8, 4.2, 3, 4.2, -2, 2, -5.4, -2, -5.6];
+function face(K) {
+var yaw = C.near(0, 27 + K.look), a = C.step(K.r, 12), D = C.D, s = M.sin(yaw * RAD), r = a * RAD, ox;
+C.next(); C.poly(SKULL, INK, K.head[0] - 0.8 * s, K.head[1], a); if (M.abs(yaw) > 104) return;
+mask(D, yaw, M.abs(a) > 20 && D < 1.4); ox = M.abs(yaw) > 58 ? 1.4 * (s < 0 ? -1 : 1) : 0.7 * s; C.next(); C.stamp(FB, fw, fh, K.head[0] + ox * M.cos(r), K.head[1] - 0.4 + ox * M.sin(r), a);
+}
+var skin = mat([INK, G1, G2], 0, 3), skinF = mat([INK, INK, G1], 0, 3), wrap = mat([INK, G1, G3], 0, 3), wrapF = mat([INK, INK, G2], 0, 3), HOSE = mat([INK, INK, G1], 0, 3), BOOT = mat([INK, G1, G2], 0, 3), REDS = mat([RED, RED, RED], 0, 3);
+var CHEST = [-8, -1, -7, 2.4, -2.4, 4.4, 2.4, 4.4, 6.6, 2, 7, -1.6, 5, -7, 3, -14, -3, -14, -5.6, -7];
+function torso(K) {
+var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, a = M.atan2(U[1], U[0]) / RAD - 90, w = 0.8 + 0.2 * M.abs(K.sin), k = K.cos < 0 ? -1 : 1, x = n[0] - U[0] * 4.4, y = n[1] - U[1] * 4.4;
+C.next(); C.cap(m[0], m[1], 3.3, h[0], h[1], 3.2, skin); C.poly(CHEST, INK, x, y, a, w * k, 1);
+if (K.sin > 0) {                                                                     // two planes of light: the breast, and three ribs under it
+C.poly([-4.6, 1.4, -1, 2.6, -0.6, -2.6, -4.8, -2.4], G2, x, y, a, w * k, 1); C.poly([0.8, 2.6, 5.4, 1.2, 5, -2, 0.8, -2.6], G2, x, y, a, w * k, 1); C.poly([-3.4, -4.4, 3.2, -4.4, 3.2, -5.4, -3.4, -5.4], G1, x, y, a, w * k, 1); C.poly([-2.6, -7, 2.8, -7, 2.8, -8, -2.6, -8], G1, x, y, a, w * k, 1);
+}
+C.next(); C.cap(n[0] - U[0] * 2, n[1] - U[1] * 2, 2, n[0] + U[0] * 3, n[1] + U[1] * 3, 1.8, skinF);
+}
+function waist(K) { var h = K.hip, U = K.U, F = K.F; C.next(); C.poly([-4, -1.6, 4, -1.6, 3.6, 3, -3.6, 3], RED, h[0], h[1], M.atan2(U[1], U[0]) / RAD - 90); C.cap(h[0] - F[0] * 3.4, h[1] - F[1] * 3.4 + 0.6, 1.7, h[0] - F[0] * 3.8, h[1] - F[1] * 3.8 + 0.6, 1.7, REDS); }
+function limb(K, B, far, what) {
+var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.9, e[0], e[1], 1.7, far ? skinF : skin); } if (what === 1) return;
+C.next(); C.cap(e[0], e[1], 2.0, h[0] - dx * 2, h[1] - dy * 2, 1.5, far ? wrapF : wrap);
+if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, skinF, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? skinF : skin);
+}
+function wrapCol(U, V, T, inner) { return V > 1 - TEETH[U * 12 | 0] ? 0 : inner ? INK : T > 0.35 ? G1 : INK; }
+var TEETH = [0, 0.2, 0.36, 0.1, 0, 0.24, 0.4, 0.12, 0, 0.3, 0.16, 0, 0];
+function sashCol() { return RED; }
+function stream(K) {
+var q = K.sash, N = q.N, i, v, a, w, m = -1, x = K.hip[0] - 3.4, y = K.hip[1] + 1.4, st = 64 / (N - 1), rise = K.vx > 60 ? 0 : 6;
+for (i = 0; i < N; i++) {
+v = i / (N - 1); a = (rise + M.sin(K.t * 3.4 - v * 5.6) * (12 + 30 * v)) * RAD; if (i) { x += m * M.cos(a) * st; y += M.sin(a) * st; } w = (1.6 + 2.6 * M.min(1, v * 1.6)) * (v > 0.86 ? 1 - (v - 0.86) * 5 : 1); if (y < 2) y = 2;
+q.x[i * 2] = x; q.x[i * 2 + 1] = x; q.y[i * 2] = y + w; q.y[i * 2 + 1] = y - w; q.z[i * 2] = q.z[i * 2 + 1] = -1;
+}
+}
+function hilt(C, K) { var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1]; C.next(); C.line(x - c * 6, y - s * 6, x + c * 1.4, y + s * 1.4, INK, 2); C.line(x + c * 1.8 + s * 2.4, y + s * 1.8 - c * 2.4, x + c * 1.8 - s * 2.4, y + s * 1.8 + c * 2.4, INK, 2); }
+function steel(C, K) {
+var D = C.D, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, n = M.round(K.L * D * M.max(M.abs(c), M.abs(s))), bx = M.floor(C.X0 + K.grip[0] * D), by = M.floor(C.Y0 - K.grip[1] * D), w = M.round((b * 2.1 > a ? 2.4 : 1.9) * D), t = M.max(1, M.round(D)), over = !!(K.swN && !K.sb), i, j, k, q;
+for (i = M.round(3 * D); i <= n; i++) {
+k = M.floor(i * b / a + 0.5); q = i > n - 3 * D ? M.max(1, M.round(w * (n - i) / (3 * D))) : w;
+for (j = 0; j < q + t; j++) C.glow(st ? bx + sx * (k - j) : bx + sx * i, st ? by + sy * i : by + sy * k + j, j < q ? WHITE : INK, over);
+}
+}
+G.body('k8', {
+px: true, from: 'rival', poses: 'rival', scale: [1.45, 1.66], face: 36, shoulder: 8.2, hipw: 2.6, drop: 3.4, arm: [11.4, 11.6], leg: [14.2, 14.2], ankle: 2, blade: 40, head: [8.4, 1.4],
+armw: [2.9, 1.8, 1.5], legw: [3.1, 2.1, 1.6],  cuff: false, smearCol: [WHITE, WHITE, INK, INK],
+guard: hilt, after: steel,
+mat: { arm: skin, armF: skinF, glove: wrap, gloveF: wrapF, leg: HOSE, legF: HOSE, boot: BOOT, bootF: HOSE },
+solid: [5, 4, 3.4],
+over: { idle: [
+{ h: [0, 16.2], n: [0.2, 28], b: 0.2, f: [3.8, 0], g: [-3.4, 0], a: [7, 14.6], e: -1, s: -28, o: [-3.4, 13], oe: -1, r: 0 },
+{ h: [0, 16.2], n: [0.2, 28], b: 0.2, f: [3.8, 0], g: [-3.4, 0], a: [7, 14.6], e: -1, s: -28, o: [-3.4, 13], oe: -1, r: 0 }],
+air: [                                                                             // both hands on it, straight up, and the legs left behind
+{ h: [-4, 19.6], n: [2.6, 29.6], b: 2.2, f: [6.6, 9], g: [-19, 8.6], a: [3, 42.6], s: 100, o: [2.6, 40], r: -3 },
+{ h: [-4, 20.4], n: [2.8, 30.4], b: 2.4, f: [6, 10], g: [-20, 10], a: [2.4, 43], s: 108, o: [2.4, 40.4], r: -4 }] },
+tweak: { tell_S: [null, { o: [4, 34], fg: 0 }, { o: [-3.4, 37], fg: 0 }, { o: [-2, 37.2], fg: 0 }, { o: [-2.4, 37], fg: 0 }], strike: [{ o: [-3.6, 36.6], fg: 0 }, { o: [-3.6, 37.4] }, { o: [4, 34.6] }, null, null] },
+cloth: [
+{ id: 'wrap', C: 13, N: 5, th: [4, 356], pin: 'hip', top: [3.6, 4.3], drop: 1, hem: [5.6, 6.4], len: 12, mem: 0.05, air: 2, still: true, col: wrapCol, sub: 2 },
+{ id: 'sash', chain: true, N: 14, len: 46, w: 3.6, ph: 0, air: 4.4, weight: 90, mem: 0.004, at: function (K, o) { o[0] = K.hip[0] - K.F[0] * 4; o[1] = K.hip[1] + 1; o[2] = -1; }, col: sashCol, solid: false }
+],
+draw: function (C, K) {
+var B = this, near = K.swN && !K.sb, up;
+if (K.sin >= 0) six(K);
+stream(K); C.next(); C.sheet(K.sash, 0);
+if (!near) { limb(K, B, false, 0); hilt(C, K); }
+if (!K.off) limb(K, B, true, 0);
+C.next(); C.sheet(K.wrap, -1); C.leg(K, B, true); C.leg(K, B, false);
+torso(K); C.next(); C.sheet(K.wrap, 1); waist(K);
+if (K.sin < 0) six(K);
+if (near) limb(K, B, false, 1); if (K.off) limb(K, B, true, 1);
+up = K.hand[1] > K.head[1] + 4; if (!up) face(K);
+if (near) hilt(C, K); if (K.off) limb(K, B, true, 2); if (near) limb(K, B, false, 2); if (up) face(K);                  // both hands over his head: no arm across the face
+}
+});
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/body7_9.js ----
+(function (R) {
+'use strict';
+var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone;
+var CO = [SN[2], BO[1], BO[2], BO[3], BO[4]];
+function pick(t) { return CO[t < 0 ? 0 : t > 4 ? 4 : t]; }
+var OVER = false, RAG = new Float32Array(129); (function () { var p = [0, 0.02, 0.09, 0.10, 0.13, 0, 0.27, 0.08, 0.31, 0, 0.44, 0.13, 0.49, 0.01, 0.63, 0.09, 0.68, 0, 0.82, 0.12, 0.87, 0, 1, 0.05], i, k = 0, u; for (i = 0; i < 129; i++) { u = i / 128; while (k + 4 < p.length && p[k + 2] < u) k += 2; RAG[i] = p[k + 1] + (p[k + 3] - p[k + 1]) * (u - p[k]) / (p[k + 2] - p[k]); } })();
+function rag(U) { return RAG[U * 128 & 127]; }
+var CLOAKF = C.folds([0, -1, 0.06, 0, 0.16, -1, 0.23, 0, 0.36, -1, 0.43, 0, 0.56, -1, 0.64, 0, 0.78, -1, 0.86, 0]), SKIRTF = C.folds([0, 0, 0.12, -1, 0.2, 0, 0.34, -1, 0.42, 0, 0.58, -1, 0.66, 0, 0.8, -1, 0.88, 0]);
+function cloakCol(U, V, T, inner) { if (V > 1 - rag(U) || inner && OVER) return 0; if (inner) return SN[2]; return pick(3 + (V > 0.14 ? CLOAKF(U) : 0) - (T < 0.02 ? 1 : 0)); }
+function capeCol(U, V, T, inner) { if (V > 1 - rag(U) || inner && OVER) return 0; if (inner) return SN[2]; return pick(V > 0.76 ? 2 : T > 0.3 ? 4 : 3); }
+function skirtCol(U, V, T, inner) { if (V > 1 - rag(U) * 0.8) return 0; if (inner) return SN[2]; return pick(2 + SKIRTF(U) + (T > 0.5 ? 1 : 0)); }
+function linenCol(U, V) { return V > 0.8 ? BO[3] : BO[5]; }
+var HOOD = [-4.4, -5.8, -5.8, -2.2, -6.6, 1.2, -6.8, 4.4, -4.4, 6.8, -1.2, 7.6, 1.6, 6.8, 3.6, 5.0, 3.0, 2.0, 2.0, -2.4, 1.6, -6.0], HL = [-5.0, 4.6, -3.6, 6.2, -1.0, 7.0, 1.6, 6.2, 3.2, 4.6, 1.2, 4.8, -1.6, 5.2], HS = [-6.6, 2.4, -4.6, 1.8, -3.2, -1.4, -2.6, -4.4, 1.4, -5.0, 1.4, -6.6, -5.0, -6.6];
+var BACK = [-5.2, -5.6, -5.8, -0.6, -4.8, 3.6, -2.2, 6.6, 1.0, 7.2, 3.4, 5.8, 5.0, 2.6, 5.2, -1.6, 4.4, -5.6], BS = [-5.8, 0, -3.6, -0.6, -2.4, -3.8, 0.6, -5.0, 0.6, -6.4, -6, -6.4];
+var FACE = ['.mmmkh..', 'mmmmkhs.', 'mmmmkss.', 'mkkmksss', 'mmmmkses', 'mmmkksts', 'nmmmksss', 'nmmkttt.', '.nmkss..', '..nkt...'], FC = { m: BO[5], n: BO[2], k: NI[0], s: WO[5], t: WO[4], e: NI[0], h: WO[1] };
+var FB = new Uint8Array(24 * 30), fw = 0, fh = 0;
+function face(D, shut, far) {
+var x, y, c; fw = M.min(24, M.round(8 * D)); fh = M.min(30, M.round(10 * D));
+for (y = 0; y < fh; y++) for (x = 0; x < fw; x++) { c = FACE[(y + 0.5) / fh * 10 | 0].charAt((x + 0.5) / fw * 8 | 0); if (c === 'e' && shut) c = 't'; FB[y * fw + (far ? fw - 1 - x : x)] = c === '.' ? 0 : FC[c]; }
+}
+function flat(p, c, K, m) { C.poly(p, c, K.head[0], K.head[1], m < 0 ? -K.hr : K.hr, m); }
+function head(K) {
+var w = C.near(0, 34 + K.look), m = 1, a, c, s, x = 1.7, y = -0.9; K.hr = C.step(K.r, 10); C.next();
+if (w > 118 && w < 200) m = -1; else if (w < -40 || w >= 200) { m = w > -90 && w < 0 ? 1 : -1; flat(BACK, BO[3], K, m); flat(BS, BO[2], K, m); return; }
+if (m < 0) { a = K.hr; K.hr = a; } flat(HOOD, BO[3], K, m); flat(HS, BO[2], K, m); flat(HL, BO[4], K, m);
+face(C.D, K.shut, m < 0); a = K.hr * RAD; c = M.cos(a); s = M.sin(a); x *= m; C.next(); C.stamp(FB, fw, fh, K.head[0] + x * c - y * s, K.head[1] + x * s + y * c, K.hr);
+}
+var sleeve = mat([BO[1], BO[2], BO[3]], 0, 3), sleeveF = mat([SN[2], BO[1], BO[1]], 0, 3), linen = mat([BO[3], BO[5], BO[5]], 0, 3), linenF = mat([BO[2], BO[3], BO[4]], 0, 3), palm = mat([WO[4], WO[5], WO[5]], 0, 3), palmF = mat([WO[4], WO[4], WO[5]], 0, 3);
+var hose = mat([SN[2], SN[3], SN[3]], 0, 3), hoseF = mat([SN[2], SN[2], SN[3]], 0, 3), shirt = mat([SN[2], SN[3], SN[3]], 0, 3), foot = mat([WO[1], WO[1], WO[4]], 0, 3);
+function limb(K, B, far, what) {
+var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, w = B.armw, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+if (what !== 2) { C.next(); C.cap(s[0], s[1], w[0], e[0], e[1], w[1], far ? sleeveF : sleeve); }
+if (what === 1) return;
+C.next(); C.cap(e[0], e[1], w[1], h[0] - dx * 1.8, h[1] - dy * 1.8, w[2], far ? linenF : linen);
+if (K.fg > 0.5 && (far || K.planted)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, far ? palmF : palm, true, 0); return; }
+C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? palmF : palm);
+}
+function torso(K) {
+var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.84 + 0.16 * M.abs(K.cos);
+C.next(); C.cap(m[0], m[1], 3.5 * w, h[0], h[1] + 0.4, 3.6 * w, shirt); C.cap(n[0] - U[0] * 4.4, n[1] - U[1] * 4.4, 4.2 * w, m[0], m[1], 3.5 * w, shirt);
+if (K.cos > -0.2) { C.line(m[0] - F[0] * 3.4 + U[0] * 2.4, m[1] - F[1] * 3.4 + U[1] * 2.4, m[0] + F[0] * 3.4 + U[0] * 3.6, m[1] + F[1] * 3.4 + U[1] * 3.6, BO[4], 2); C.line(m[0] - F[0] * 3.4 - U[0] * 0.8, m[1] - F[1] * 3.4 - U[1] * 0.8, m[0] + F[0] * 3.4 + U[0] * 0.4, m[1] + F[1] * 3.4 + U[1] * 0.4, BO[3], 2); }
+C.line(h[0] - F[0] * 3.6, h[1] + 2.4 - F[1] * 3.6, h[0] + F[0] * 3.6, h[1] + 2.4 + F[1] * 3.6, WO[1], 2);
+}
+var LAP = [-4.4, 1.6, 2.6, 2.6, 9.4, -5.6, 11.0, -8.6, 10.4, -11.6, -9.6, -11.6, -10.4, -8.4, -6.4, -3.4], LAPL = [1.4, 2.4, 2.8, 2.6, 9.6, -5.6, 10.8, -8.4, 8.0, -7.2, 3.4, -2.2], LAPD = [-5.0, -3.0, -1.4, -5.6, 5.6, -9.8, 8.8, -11.6, -9.4, -11.6, -9.6, -8.4], LAPF = [-1.6, -7.4, 1.4, -8.8, 0.6, -11.6, -2.6, -11.6];
+function lap(K) { var x = K.hip[0], y = 11.9; C.next(); C.poly([-14.6, -11.6, -14, -8.8, -11, -8.6, -8, -9, -8, -11.6], WO[4], x, y, 0); C.next(); C.poly(LAP, BO[2], x, y, 0); C.poly(LAPD, BO[1], x, y, 0); C.poly(LAPF, SN[2], x, y, 0); C.poly(LAPL, BO[3], x, y, 0); }
+function under(K, far) { var h = far ? K.handF : K.hand, c = far ? WO[4] : WO[5]; C.next(); C.poly([-2, 0.4, -2, -1.6, 2.2, -1.6, 2.2, 0.4], c, h[0], h[1], 0); }
+G.clip('laydown', [420, 520, 620, 900, 2200, 700, 1200], { fast: 0.16, quiet: true });      // stands, one knee, both; the sword lies on his two hands; down (4, held, trembling); it is in the grass; he looks up
+G.POSE.rival.laydown = [
+{ h: [0, 15.6], n: [1.2, 26.4], b: -0.4, f: [4, 0], g: [-3, 0], a: [8, 14], s: -60, o: [6, 13], of: 1, r: -14 },
+{ h: [-1.4, 10.6], n: [1.8, 21.4], b: -0.6, f: [7, 0], g: [-9, 0], a: [9, 13.4], s: -48, o: [7, 12], of: 1, r: -18 },
+{ h: [-3, 8], n: [3, 18.8], b: 0.4, f: [-8, 0], g: [-9.6, 0], a: [8.4, 9.4], s: -15, o: [14.6, 7], of: 1, r: -22 },
+{ h: [-3, 7.8], n: [4.6, 18], b: 0.6, f: [-8, 0], g: [-9.6, 0], a: [8.8, 7.6], s: -13, o: [15, 5.4], of: 1, r: -28 },
+{ h: [-3, 7.6], n: [5.4, 17.4], b: 0.8, f: [-8, 0], g: [-9.6, 0], a: [9.4, 6], s: -12, o: [15.2, 3.8], of: 1, r: -34 },
+{ h: [-3, 7.4], n: [6, 16.8], b: 1, f: [-8, 0], g: [-9.6, 0], a: [8, 4.4], s: 0, w: [10, 0.9], o: [14, 4], of: 1, fg: 1, r: -34 },
+{ h: [-3, 7.8], n: [-0.6, 19.2], b: -0.2, f: [-8, 0], g: [-9.6, 0], a: [4, 7.6], s: 0, w: [10, 0.9], o: [5, 7.4], of: 1, r: 2 }];
+G.clip('flinch', [60, 160, 260, 320], { fast: 0.03, quiet: true });                          // he saw it, and let it come
+G.POSE.rival.flinch = [
+{ h: [0.6, 15.2], n: [-2.6, 26], b: 1.6, f: [5, 0], g: [-4, 0], a: [5, 13], s: -74, o: [3, 17], of: 1, r: 14, u: [0, 0, 0, 1] },
+{ h: [-0.6, 14], n: [-1.6, 24.4], b: 0.2, f: [5, 0], g: [-6, 0], a: [5, 12], s: -76, o: [2.4, 18], of: 1, r: -16, u: [0, 0, 0, 1] },
+{ h: [-0.6, 14.2], n: [0.8, 24.6], b: -0.8, f: [5, 0], g: [-6, 0], a: [6, 12.4], s: -72, o: [2.4, 17.4], of: 1, r: -22, u: [0, 0, 0, 1] },
+{ h: [0, 15.4], n: [0.8, 26.2], b: -0.5, f: [4, 0], g: [-3.4, 0], a: [7, 13.6], s: -62, o: [3, 15], of: 1, r: -10 }];
+G.clip('offer', [260, 360, 1200], { fast: 0.16, quiet: true }); G.POSE.rival.offer = G.POSE.rival.idle;
+G.POSE.player.offer = [
+{ h: [-0.2, 10.4], n: [1.2, 18.9], b: -0.4, f: [4.6, 0], g: [-4.4, 0], a: [2, 9.6], s: -60, o: [6, 11], of: 1, r: -4 },
+{ h: [0, 10.5], n: [1, 19.2], b: -0.2, f: [4.4, 0], g: [-4, 0], a: [-3.6, 9.4], s: 216, o: [9, 13], of: 1, r: -4 },
+{ h: [0.2, 10.5], n: [1.4, 19.1], b: -0.3, f: [4.4, 0], g: [-4, 0], a: [-4, 9.4], s: 214, o: [11.6, 13.4], of: 1, r: -6 }];
+G.body('k9', {
+px: true, from: 'rival', poses: 'rival', scale: [1.42, 1.6], face: 40, shoulder: 5.8, hipw: 2.2, drop: 3.4, arm: [10.6, 10.8], leg: [13.6, 13.6], ankle: 2, blade: 33, head: [7.4, 1.3], armw: [2, 1.6, 1.5], legw: [2.4, 1.7, 1.5], bladeu: 1.7, quillon: 3, cuff: false,
+mat: { arm: sleeve, armF: sleeveF, glove: linen, gloveF: linenF, leg: hose, legF: hoseF, boot: linen, bootF: foot }, solid: [4.6, 4.2, 3.2],
+cloth: [
+{ id: 'cloak', C: 15, N: 9, th: [52, 308], pin: 'neck', top: [2.4, 3.2], drop: 1.2, yoke: [4.4, 7.2, 3, 0.8], hem: [8, 9.4], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 30 + 9 * b; }, mem: 0.05, air: 2.8, weight: 200, damp: 2, follow: 0.35, col: cloakCol, sub: 2 },
+{ id: 'cape', C: 15, N: 4, th: [10, 350], pin: 'neck', top: [2.6, 3.4], drop: 0.2, yoke: [4.7, 7.6, 2.4, 0.9], hem: [6.2, 9], len: 7.6, mem: 0.08, air: 2, follow: 0.45, col: capeCol, sub: 2, solid: false },
+{ id: 'skirt', C: 13, N: 6, th: [2, 358], pin: 'hip', top: [3.2, 3.8], drop: -1.2, hem: [5.6, 6.6], len: 17, mem: 0.05, air: 2, col: skirtCol, sub: 2 },
+{ id: 'strip', chain: true, N: 8, len: 13, w: 1.8, ph: 1, air: 3.2, damp: 4, mem: 0.004, at: function (K, o) { o[0] = K.hand[0] * 0.6 + K.el[0] * 0.4; o[1] = K.hand[1] * 0.6 + K.el[1] * 0.4; o[2] = 6; }, col: linenCol, solid: false }],
+over: { idle: [                                              // he stands as one stands at the end of a long day; the sword is only heavy
+{ h: [0, 15.6], n: [1.4, 26.2], b: -0.6, f: [3.8, 0], g: [-3.2, 0], a: [7.6, 13.8], s: -56, o: [2.4, 14], r: -12 },
+{ h: [0, 15.5], n: [1.5, 25.9], b: -0.7, f: [3.8, 0], g: [-3.2, 0], a: [7.6, 13.5], s: -56, o: [2.4, 13.7], r: -14 }] },
+live: function (P, s, a) { var q; if (a.clip === 'laydown' && a.t > 1500 && a.t < 4600) { q = [0, 0.7, 0, -0.7, 0, 0.7][M.floor(s.time * 9) % 6]; P[12] += q; P[26] += q; P[17] += q * 0.6; } },      // his hands shake
+draw: function (C, K) {
+var B = this, near = K.swN && !K.sb, lay = K.clip === 'laydown', low = lay && K.hip[1] < 14.6; K.shut = K.u[3] > 0.5; if (K.shut === undefined) K.shut = false;
+C.next(); C.sheet(K.cloak, -1); C.next(); C.sheet(K.cape, -1);
+if (!near) { limb(K, B, false, 0); C.blade(K, B); }
+if (!K.off) limb(K, B, true, 0);
+if (low) { torso(K); lap(K); } else { C.next(); C.sheet(K.skirt, -1); C.leg(K, B, true); C.leg(K, B, false); torso(K); C.next(); C.sheet(K.skirt, 1); }
+if (near) limb(K, B, false, 1); if (K.off) limb(K, B, true, 1);
+C.next(); OVER = true; C.sheet(K.cloak, 2, -12); OVER = false; C.next(); C.sheet(K.cloak, 1);
+C.next(); OVER = true; C.sheet(K.cape, 2, -12); OVER = false; C.next(); C.sheet(K.cape, 1);
+head(K);
+if (K.off && !lay) limb(K, B, true, 2);
+if (near) { if (lay) limb(K, B, true, 2); C.blade(K, B); if (low && !K.planted) under(K, true); if (!low) { C.next(); C.sheet(K.strip, 0); } limb(K, B, false, 2); }
+}
+});
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/body7_10.js ----
+(function (R) {
+'use strict';
+var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, BO = P7.bone, VI = P7.violet, NI = P7.night, ST = P7.steel, AU = P7.gold, WO = P7.wood;
+var COATF = C.folds([0, 0, 0.09, 1, 0.16, 0, 0.27, 2, 0.32, 0, 0.42, 1, 0.48, 0, 0.56, 2, 0.61, 0, 0.72, 1, 0.80, 0, 0.90, 1]);
+function coatCol(U, V, T, inner) {
+if (inner) return V > 0.93 ? VI[1] : VI[2];
+if (U < 0.035 || U > 0.965) return VI[3];                                              // the lining turned over at the front edge
+var t = COATF(U); return V > 0.12 && t ? t > 1 ? BO[2] : BO[3] : T < -0.2 ? BO[3] : BO[5];
+}
+function tailCol(U, V, T, inner) { return V < 0.3 ? VI[3] : WO[2]; }
+function tailW(v) { return v < 0.3 ? 1.6 : 1.5 - 0.5 * v; }
+var KEY = { w: BO[5], l: BO[4], s: BO[3], k: NI[0], m: BO[1], n: BO[2] };
+var FRONT = ['..wwww..', '.wwwwww.', 'lwwwwwww', 'lwwwwwww', 'lwwwwwww', 'lkkkwkkk', 'lwwwnwww', 'lwwwnwww', 'lwmwwwm.', '.wwmmmw.', '..llll..'];
+var SIDE = ['..wwww.', '.wwwwww', 'lwwwwww', 'lwwwwww', 'lwwwwww', 'lwwkkkw', 'lwwwwww', 'lwwwwwn', 'lwwmww.', '.lwwmm.', '..lsss.'];
+var BENT = ['..wwww..', '.wwwwww.', 'lwwwwwww', 'lwwwwwww', 'lwwwwwww', 'lkkkwkkk', 'lwwwwwww', 'lwwwwwww', 'lwmwwwm.', '.wwmmmw.', '..llll..'];
+var TRUE_ = ['..wwww..', '.wwwwww.', 'lwwwwwww', 'lwwwwwww', 'lnnwwnnw', 'lkkwwkkw', 'lwwwwwww', 'lwwwnwww', 'lwwwwww.', '.lwnnnw.', '..lsss..'];
+var FB = new Uint8Array(24 * 30);
+function face(K) {
+var yaw = C.near(0, 29 + K.look), a = C.step(K.r, 12), D = C.D, s = M.sin(yaw * RAD), x = K.head[0], y = K.head[1], side = M.abs(yaw) > 58, L, w, h, i, j, n, c, o, tr = K.clip === 'truth10';
+C.next(); C.poly(HAIR, hairSh, x - 1.1 * s, y, a);
+if (M.abs(yaw) > 104) return;
+L = tr ? TRUE_ : side ? SIDE : M.abs(a) > 20 ? BENT : FRONT; n = L[0].length; w = M.round(n * D); h = M.round(11 * D);
+for (j = 0; j < h; j++) for (i = 0; i < w; i++) { c = L[M.min(10, M.floor(j / D))][M.min(n - 1, M.floor((yaw < 0 ? w - 1 - i : i) / D))]; FB[j * w + i] = c === '.' ? 0 : KEY[c]; }
+o = side ? 1.4 * (s < 0 ? -1 : 1) : 0.9 * s; C.next(); C.stamp(FB, w, h, x + o * M.cos(a * RAD), y - 0.6 + o * M.sin(a * RAD), a);
+C.next(); C.poly(LOCK, WO[3], x - 0.6 * s, y, a);                                       // the hair is combed back from the brow
+}
+var HAIR = [-4.4, -4.2, -5.6, -1, -5.4, 3, -3.4, 6, 0, 7, 3.2, 6, 4.8, 3.4, 4.4, 0.6, 2, -2, -1, -4.8], LOCK = [-4.8, 1.2, -4.8, 3.4, -3, 6, 0, 7, 3.2, 6, 4.8, 3.8, 3, 4.6, 0, 4.6, -2.6, 3.4, -3.4, 1.2];
+function hairSh(x, y) { return y < 0 || x < -4 ? WO[2] : WO[3]; }
+var ivory = mat([BO[3], BO[5], BO[5]], 0, 3), ivoryF = mat([BO[2], BO[4], BO[4]], 0, 3), glove = mat([BO[4], BO[5], BO[5]], 0, 3), gloveF = mat([BO[3], BO[5], BO[5]], 0, 3);
+var hose = mat([BO[2], BO[3], BO[4]], 0, 3), hoseF = mat([BO[1], BO[2], BO[2]], 0, 3);
+var CUFF = [-6, -2.3, -2.4, -2.5, -2.4, 2.5, -6, 2.3];
+function cuffSh(x) { return x > -3.5 ? AU[3] : VI[2]; }
+function forearm(K, far) {
+var h = far ? K.handF : K.hand, e = far ? K.elF : K.el, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1, an; dx /= L; dy /= L; an = M.atan2(dy, dx) / RAD;
+C.next(); C.cap(e[0], e[1], 1.9, h[0] - dx * 3, h[1] - dy * 3, 1.6, far ? ivoryF : ivory); C.next(); C.poly(CUFF, cuffSh, h[0], h[1], an);
+C.next(); if (far && K.fg > 0.5) { C.cap(h[0] - dx, h[1] - dy, 1.6, h[0] + dx, h[1] + dy, 1.3, gloveF); C.line(h[0] + dx, h[1] + dy, h[0] + dx * 4.4, h[1] + dy * 4.4 + 0.3, BO[5], 2); C.line(h[0], h[1] + 1, h[0] + dx * 0.8, h[1] + 3, BO[5]); return; }      // palm up, a thumb: after you
+C.cap(h[0] - dx * 0.6, h[1] - dy * 0.6, 1.5, h[0] + dx * 0.6, h[1] + dy * 0.6, 1.5, far ? gloveF : glove);
+}
+function torso(K) {
+var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.84 + 0.16 * M.abs(K.cos), c = K.cos > -0.2;
+C.next(); C.cap(n[0] - U[0] * 4.6, n[1] - U[1] * 4.6, 4.7 * w, m[0], m[1], 3.5 * w, ivory); C.cap(m[0], m[1], 3.5 * w, h[0], h[1] + 0.4, 3.8 * w, ivory);
+if (c && K.U[1] > 0.93) { C.line(n[0] + F[0] * 1.8 - U[0] * 4, n[1] + F[1] * 1.8 - U[1] * 4, h[0] + F[0] * 1.8 + U[0], h[1] + F[1] * 1.8 + U[1], AU[3]); }
+C.next(); C.line(h[0] - F[0] * 3.8, h[1] + 1 - F[1] * 3.8, h[0] + F[0] * 3.8, h[1] + 1 + F[1] * 3.8, VI[2], 2);
+C.next(); C.cap(n[0] - U[0] * 1.6, n[1] - U[1] * 1.6, 2.5, n[0] + U[0] * 1.8, n[1] + U[1] * 1.8, 2.1, scarf);
+}
+var scarf = mat([BO[2], BO[4], BO[5]], 0, 3);
+var LOW = { h: [-4.4, 15.2], n: [6.8, 21.6], b: 0.9, f: [5.4, 0], g: [-7.4, 0], a: [5.6, 16.4], e: -1, s: 206, w: [-5, 16.4], sb: 1, o: [20.4, 18], oe: -1, of: 1, fg: 1, r: -5, y: -14, t: -12 };
+function low(o) { var r = {}, k; for (k in LOW) r[k] = LOW[k]; for (k in o) r[k] = o[k]; return r; }
+var BOW = [low({ h: [0, 16], n: [1, 27.4], b: 0, f: [4, 0], g: [-4, 0], a: [6, 21], o: [9, 21], r: 0, w: [-3, 16.4] }), low({ h: [-2, 15.4], n: [4, 25], b: -0.3, g: [-6, 0], a: [6, 19.4], o: [16, 24], r: -10, w: [-4, 16] }), LOW, LOW];
+G.clip('truth10', [1000], { loop: true }); G.clip('away10', [1000], { loop: true }); G.clip('host10', [160, 180, 220, 1000], { loopFrom: 3 });
+G.POSE.rival.host10 = BOW; G.POSE.player.host10 = [{ h: [0, 10.4], n: [1, 19], f: [4, 0], g: [-4, 0], a: [7, 10], s: -60 }];
+G.POSE.rival.truth10 = [{ h: [0, 16.2], n: [0, 28.2], b: 0.3, f: [3.4, 0], g: [-3.4, 0], a: [15.4, 21.8], e: -1, s: 0, o: [-5.4, 16], oe: 1, r: 0, y: -14, t: -14 }];
+G.POSE.player.truth10 = G.POSE.player.away10 = [{ h: [0, 11], n: [0, 20.4], b: 0.2, f: [3.4, 0], g: [-3.4, 0], a: [3, 9.4], s: -90, l: 9, sb: 1, r: 0, y: 196, t: 0 }];
+G.POSE.rival.away10 = G.POSE.rival.truth10;
+G.body('k10', {
+px: true, from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 6.2, hipw: 2.2, drop: 3, arm: [11, 11.2], leg: [14.2, 14.2], ankle: 2, blade: 35.4, head: [7.8, 1.2],
+armw: [2.4, 1.9, 1.5], legw: [2.7, 2, 1.5], bladeu: 1, quillon: 3,
+mat: { arm: ivory, armF: ivoryF, glove: glove, gloveF: gloveF, leg: hose, legF: hoseF, boot: hose, bootF: hoseF },
+solid: [4.8, 4.6, 3.4],
+over: { bow: BOW,
+idle: [{ h: [0, 16.2], n: [0, 28], b: 0.2, f: [3.4, 0], g: [-3, 0], a: [7.6, 21], e: -1, s: -90, o: [8.6, 22.4], oe: -1, of: 1, y: -9 }, { h: [0, 16.2], n: [0, 28], b: 0.2, f: [3.4, 0], g: [-3, 0], a: [7.6, 21], e: -1, s: -90, o: [8.6, 22.4], oe: -1, of: 1, y: -9 }] },
+cloth: [
+{ id: 'coat', C: 15, N: 7, th: [26, 334], pin: 'hip', top: [3.5, 4.2], drop: -1.4, hem: [7.4, 9.6], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 18 + 6 * b; }, mem: 0.045, air: 2.2, still: true, col: coatCol, sub: 2 },
+{ id: 'queue', chain: true, N: 5, len: 9, w: 1.6, wid: tailW, ph: 1, air: 2.6, mem: 0.01, at: function (K, o) { o[0] = K.head[0] - K.F[0] * 4.8 - K.U[0] * 2.4; o[1] = K.head[1] - K.F[1] * 4.8 - K.U[1] * 2.4; o[2] = -1; }, still: true, col: tailCol, solid: false }
+],
+draw: function (C, K) {
+var B = this, near = K.swN && !K.sb, own = K.planted && K.sb;                             // own: the sword hangs at his hip, both hands are free
+if (own) C.blade(K, B);
+C.next(); C.sheet(K.queue, 0); C.next(); C.sheet(K.coat, -1);
+if (!near && !own) { C.arm(K, B, false, 1); forearm(K, false); C.blade(K, B); }
+if (!K.off) { C.arm(K, B, true, 1); forearm(K, true); }
+C.leg(K, B, true); C.leg(K, B, false);
+if (K.off) C.arm(K, B, true, 1);
+torso(K); C.next(); C.sheet(K.coat, 1);
+if (K.off && own) forearm(K, true);
+if (near || own) C.arm(K, B, false, 1);
+face(K);
+if (near) C.blade(K, B);
+if (K.off && !own) forearm(K, true);
+if (near || own) forearm(K, false);
 }
 });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -29590,6 +30124,7 @@ if (act === 4) { P.tcol = 2; V.tcol = 16; }
 play(P, 'idle'); play(V, 'idle');
 rim = a.rim !== undefined ? a.rim : q ? 0 : RIM[act] || 0;
 dark = darkT = 0; cam.zf = 0; cam.hold = null; wh.host = null;
+st.rise = act === 10 && !q ? -34 : 0;                 // the ballroom needs floor enough for a whole reflection
 clearFx(); warmUp(); wheelHome();
 }
 var DIMB = { 3: 0.75, 5: 0.5, 6: 0.5, 7: 0.12 }, DIMI = { 3: 0.25, 5: 0.25, 6: 0.25 };      // how far the room steps back while blades move, and before
@@ -29879,7 +30414,7 @@ var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = 
 view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
 sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
 if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
+acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
 first = st.top === 'r' ? P : V; second = first === P ? V : P;
 if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
 if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
@@ -31038,15 +31573,16 @@ spark((P.x + V.x) / 2, -46, 10, -PI / 2, 5, 210); sfx('clash_s', 1.1 + k * 0.2);
 c.d = sgn(V.x - P.x); if (c.rup) apart(c, 20, 0.3); else { skidBack(P, -c.d, 14, 0.26); skidBack(V, c.d, 14, 0.26); } yield 0.24;
 });
 var recent = '';
+function akey(act) { return act === 8 ? '2' : act === 9 ? '1' : act === 10 ? '3' : '' + act; }                    // the three pure karma stages borrow phrases until they have their own
 function own(v) { return !!arena && !!arena.tag && v.acts.indexOf(arena.tag) >= 0; }          // a phrase written for this room alone
-function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((L[k].acts.indexOf('' + act) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
+function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
 var CT = { S: 0, G: 0, F: 0, SS: 0, GG: 0, FF: 0 }, bladesAt = -9;
 function choose(cell, side, dist, o2) {
 var h = heat(), L = REP[cell], k, v, w, best = null, bw = -1, lastB = o2.beat === 2 || o2.last || o2.heavy || o2.fatal;
 for (k = 0; k < L.length; k++) {
 v = L[k];
 if ((v.last || v.blades) && (arena || v.blades && !wh.on)) continue;
-if ((v.acts.indexOf('' + st.act) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(st.act) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
+if ((v.acts.indexOf(akey(st.act)) < 0 && !own(v) && (arena || (MORE[v.id] || '').indexOf(akey(st.act)) < 0)) || (v.who !== 'x' && v.who !== side)) continue;
 if (v.wall && !nearWall(side === 'r' ? V : P)) continue;
 w = Math.random() + Math.min(2, (tick - v.used) * 0.16);
 if (v.id === recent || tick - v.used < 1) w -= 9;
