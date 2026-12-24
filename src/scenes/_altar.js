@@ -247,7 +247,7 @@
     function* theft(m) {
       st.kit.reset(); st.kit.dark(0.5); st.kit.play(V, 'tell_F', 0.16); sfx('steal'); E.buzz([20, 30, 80]);
       fly = { m: m, t: 0, dur: 0.42, back: false }; torn = m; st.kit.shake(3); K.setLegal();
-      yield 0.42; fly = null; read(); st.kit.dark(0); sfx('lock'); st.kit.ring(V.x, -30, 46, 1, 0.3, MCOL[m], 4); E.flash(MCOL[m], 0.08);
+      yield 0.42; fly = null; read(); st.kit.dark(0); sfx('wheel_arm'); st.kit.ring(V.x, -30, 46, 1, 0.3, MCOL[m], 4); E.flash(MCOL[m], 0.08);
       K.say(line('steal_' + m)); yield 0.34;
     }
     function* giveBack(m, burn) {
@@ -261,7 +261,8 @@
       var ev = res.events, i, e, lateKill = res.late && res.over === 'p' && was.hpR - sumBy(ev, 'r', null, ['late', 'wrench']) > 0, r = res, fin = !!res.over && !lateKill && res.finish !== 'poise', fast = was.beat !== null && !res.over;
       S.rSigil = 'crack'; S.pSigil = 'crack'; S.rSigilT = 0; S.pSigilT = 0; row = 0; sfx('crack');
       mind = null;
-      if (res.tensionBefore >= 3 || fin || res.doubled) { sfx('deathblow'); E.buzz(12); yield 0.2; } else yield fast ? 0.05 : 0.09;
+      if (AU && AU.tension) AU.tension(res.tensionAfter);
+      if (res.tensionBefore >= 3 || fin || res.doubled) { sfx('draw'); E.buzz(12); yield 0.2; } else yield fast ? 0.05 : 0.09;
       shown = null; S.rSigil = 'open'; S.pSigil = 'open'; S.shownR = res.rm; S.shownP = res.pm;
       if (was.burn === res.pm) { st.kit.burst('ember', P.x, -24, 12, -Math.PI / 2, 3, 1.6); P.trail = 0.5; }
       if (res.over && !fin) { r = {}; for (e in res) r[e] = res[e]; r.over = null; }
@@ -292,7 +293,7 @@
         if (has(ev, 'string_end') && !res.over) sfx('string', { pitch: 1.2, vol: 0.6 });
         if (!w) {
           if (has(ev, 'rupture')) { n = sumBy(ev, 'p', ['rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19); n = sumBy(ev, 'r', ['rupture']); K.hurt('r', n); if (n) num('r', '-' + n, 19); word('RUPTURE', 23, true); E.buzz([20, 40, 20]); }
-          else if (res.tensionAfter > res.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch: 1 + 0.18 * res.tensionAfter }); if (res.tensionAfter >= 3 && res.tensionBefore < 3) word('DEATHBLOW', 21, true); }
+          else if (res.tensionAfter > res.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch: [1, 1.1225, 1.4983, 1.7818][res.tensionAfter] || 1.7818, vol: 0.5 }); if (res.tensionAfter >= 3 && res.tensionBefore < 3) word('DEATHBLOW', 21, true); }
           if ((n = sumBy(ev, 'p', ['clash']))) { K.hurt('p', n); num('p', '-' + n, 19); }
           if ((n = sumBy(ev, 'r', ['wrench']))) { K.hurt('r', n); num('r', '-' + n, 19); }
           strain(res); return;
@@ -321,7 +322,7 @@
     function strain(res) {                     // the bars move on the blow, not after it
       var a = S.duel.altar;
       bars.r = res.finish === 'poise' ? 1 : a.poise.r / a.max.r; bars.p = res.stagger ? 1 : a.poise.p / a.max.p;
-      if (res.poiseR >= 3 || res.finish === 'poise') sfx('parry', { vol: 0.8 });
+      if (res.poiseR >= 3 || res.finish === 'poise') sfx('clank', { pitch: 1.5, vol: 0.5 });
     }
     function* reflection(res) {
       var won = res.late.result === 'W', lost = res.late.result === 'L', n = sumBy(res.events, won ? 'r' : 'p', ['late']);
@@ -339,7 +340,7 @@
     function* betting(was) {
       var b = S.duel.altar.bet;
       if (!b.on || b.stake <= was.stake) { if (b.stake < was.stake) sfx('tick_low'); return; }
-      sfx('bet'); if (S.cool <= 0) { K.say(line('bet_up') || line('bet_' + b.on)); S.cool = 1; }
+      if (S.cool <= 0) { K.say(line('bet_up') || line('bet_' + b.on)); S.cool = 1; }
       yield* st.bet(b.on, b.stake);
     }
     function comment(res, sealed, pm, was) {
@@ -375,7 +376,7 @@
       S.input = true;
       yield function () { return S.choice !== null; };
       S.input = false; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
-      m = S.choice; choosing = null; sfx('deathblow'); E.buzz(30);
+      m = S.choice; choosing = null; sfx('draw', { sec: 1.6 }); E.buzz(30);
       return m;
     }
     function healed() { var d = S.duel, T = A.TUNE; return Math.min(d.p.maxHp - d.p.hp, T.BREATH + (R.Run.PHASE2_HEAL || 0)); }
