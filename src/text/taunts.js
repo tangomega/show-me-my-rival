@@ -584,6 +584,23 @@
       "Mind the top step. Everyone trips on it.",
       "You look well. I'll see to that."
     ],
+    // Its first words when it has kept something of your last seventh fight (R.Lesson7). It says exactly what it waits for.
+    seventh_lesson_SS: ["I kept one thing of yours. After my Strike, you Strike.", "I remember one thing. After my Strike, you Strike."],
+    seventh_lesson_SG: ["I kept one thing of yours. After my Strike, you Guard.", "I remember one thing. After my Strike, you Guard."],
+    seventh_lesson_SF: ["I kept one thing of yours. After my Strike, you Feint.", "I remember one thing. After my Strike, you Feint."],
+    seventh_lesson_GS: ["I kept one thing of yours. After my Guard, you Strike.", "I remember one thing. After my Guard, you Strike."],
+    seventh_lesson_GG: ["I kept one thing of yours. After my Guard, you Guard.", "I remember one thing. After my Guard, you Guard."],
+    seventh_lesson_GF: ["I kept one thing of yours. After my Guard, you Feint.", "I remember one thing. After my Guard, you Feint."],
+    seventh_lesson_FS: ["I kept one thing of yours. After my Feint, you Strike.", "I remember one thing. After my Feint, you Strike."],
+    seventh_lesson_FG: ["I kept one thing of yours. After my Feint, you Guard.", "I remember one thing. After my Feint, you Guard."],
+    seventh_lesson_FF: ["I kept one thing of yours. After my Feint, you Feint.", "I remember one thing. After my Feint, you Feint."],
+    seventh_lesson_tb: ["I kept one thing of yours. You beat the stance you see.", "I remember one thing. You beat the stance you see."],
+    seventh_lesson_tc: ["I kept one thing of yours. You copy the stance you see.", "I remember one thing. You copy the stance you see."],
+    seventh_lesson_tl: ["I kept one thing of yours. You play what my stance beats.", "I remember one thing. You play what my stance beats."],
+    seventh_lesson_none: ["I looked for a habit of yours to keep. There was none.", "Last time I kept nothing. You left nothing."],
+    // It was there before you; it has given up on it.
+    seventh_lesson_hit: ["There it is.", "I was already standing there.", "I have waited a whole run for that.", "Word for word."],
+    seventh_lesson_drop: ["So you do something else now. Noted.", "That page is no use any more.", "I practised for somebody else."],
     // Movement 2, the Storm: he goes through the back wall, onto the roof.
     seventh_m2: [
       "That wall took a century. Worth it!",

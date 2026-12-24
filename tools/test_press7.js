@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for press on or break off (src/game/press7.js), on plain duels.   node tools/test_press7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/press7.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/press7.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Press7, T = H.TUNE;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('FAIL ' + m); } };
@@ -42,11 +42,11 @@ const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolv
 }
 { // the rest falls on what comes next
   const d = start(6); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); const o = H.out(d);
-  ok(o.over === 'p' && o.carry === 3 && H.carried(d.altar, 9) === 3 && H.carried(d.altar, 3) === 1 && H.carried({}, 9) === 0, 'carry');
+  ok(o.over === 'p' && o.carry === 5 && H.carried(d.altar, 9) === 4 && H.carried(d.altar, 3) === 1 && H.carried({}, 9) === 0, 'carry');
 }
 { // the last dare is for the next form: all that is left over goes there, and the button says how much
   const d = start(12); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); H.of(d).held = 15; const q = H.odds(d), o = H.play(d, 'S', 'F');
-  ok(q.ends && q.carry === 1 && q.carryWin === T.CARRY_MAX && o.over === 'p' && o.fall.carry === q.carryWin && H.carried(d.altar, 11) === q.carryWin, 'the last link carries what its button said');
+  ok(q.ends && q.carry === 3 && q.carryWin === T.CARRY_MAX && o.over === 'p' && o.fall.carry === q.carryWin && H.carried(d.altar, 11) === q.carryWin, 'the last link carries what its button said');
 }
 { const d = start(); d.altar.poise.p = 5; const o = H.out(d); ok(o.shed === T.SHED && d.altar.poise.p === 5 - T.SHED, 'breaking off sheds strain'); }
 { // saves

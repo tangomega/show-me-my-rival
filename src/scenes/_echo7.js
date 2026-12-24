@@ -67,7 +67,7 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, lean: R.Altar.lean(H.payoff(duel), MOVES, MOVES), n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
       for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.win, c: 21, risk: '-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
       A.odds(q); S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD() && AUD().breath) AUD().breath(true);
@@ -97,7 +97,7 @@
       o = ask_.o; c = col(o.val);
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       // Which of them would hit and which would break is on their own heads (scene7_echo.js), for the move he shows
-      R.Font.draw(g, o.val ? 'A TIE MAKES IT ' + (o.out + R.Echo7.TUNE.TIE) : 'A TIE CHANGES NOTHING', 90, L.bandY + 4, 9, C2);
+      R.Font.draw(g, 'IT LEANS TO ' + WORD[ask_.lean], 90, L.bandY + 4, COL[ask_.lean], C2);
       R.Font.draw(g, !o.list ? 'NOBODY STANDS WITH YOU' : o.list.length === 1 ? 'YOUR LAST ' + WORD[o.list] + ' FIGHTS WITH YOU' : o.by[S.tell].hits || o.by[S.tell].broke ? 'GREEN HELPS YOU. RED IS LOST' : 'YOUR LAST MOVES FIGHT WITH YOU', 90, L.bandY + 14, 9, C2);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
       R.Font.draw(g, 'PRESS ON, OR LET IT COME?', 90, L.arenaY + 3, 23, C2);

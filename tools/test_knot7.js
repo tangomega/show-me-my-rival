@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for the strings of the Wager (src/game/knot7.js), on plain duels.   node tools/test_knot7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/knot7.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/knot7.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Knot7, T = H.TUNE, J = JSON.stringify, M = ['S', 'G', 'F'];
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('FAIL ' + m); } };

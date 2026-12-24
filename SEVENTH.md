@@ -62,6 +62,15 @@ The one signal that never lies. He has six reflexes, in an order drawn per run (
 - It rests inside strings, and when the move is not open to him. Then nothing is lit.
 - Clashing or trading into it on purpose is a real plan, and it is spent by being used, so no rule of thumb solves the fight.
 
+### What it kept (`R.Lesson7`, `src/game/lesson7.js`)
+Over a whole seventh fight it is counted what the player leans on: twelve patterns, nine of "after its Guard you Strike" (`GS`), and `tb`, `tc`, `tl`: you beat, copy or play below the stance it shows. When the fight is over, won or lost, the strongest one (at least 5 times, in half of its chances) goes to `meta.altar.lesson`; `'-'` means it looked and found none.
+
+- **The next run's Rival has exactly one counter.** It names it in its first sentence. While the situation holds (its last move, or the stance on the screen), a white line says WIN WITHOUT YOUR STRIKE and that button says IT KNOWS.
+- **That move wins nothing then**, and a win with it costs 2 health (never the last of it). Every other move is worth what it always was, and its own table knows all this.
+- **The first time it happens** a wall of 24 panes fills up over the fight, you in every one of them doing that move, and breaks when it hits you (`src/scenes/scene7_lesson.js`).
+- **Win twice another way in that situation and it forgets**, for the rest of the run.
+- Not on the pure routes, inside a string, among the six or in the recital.
+
 ### The wheel of six blades
 Six blades in the order he died, coloured by the blow that ended each of fights 1 to 6 (`R.Forge` scars; red Strike, blue Guard, violet Feint, dark Bleed). It is carried from movement to movement. **The top blade is the blow he is adapted to right now.**
 - **He resists it:** winning with the top blow does half damage (rounded down, at least 1) and no strain.
@@ -99,7 +108,7 @@ He seals three blows at once. You answer one at a time and see each result befor
 | `no_repeat` | no two blows alike | none |
 | `echo` | the third repeats one of the first two, which differ | the first two, at normal honesty |
 
-The third blow deals +1 to whoever loses it. One single exchange (three in the finale) separates strings. A guard broken inside a string opens when the string ends; nothing changes a sealed blow. A certain last blow is a designed opening, the reward for surviving the first two; it is this fight's answer to ruling 14. The first law is `one_lie`, each win earns the next in table order, and the same law is never drawn twice running when there is another.
+The third blow deals +1 to whoever loses it. One single exchange (three in the finale) separates strings. A guard broken inside a string opens when the string ends; nothing changes a sealed blow. A certain last blow is a designed opening, the reward for surviving the first two; it is this fight's answer to ruling 14. **A second tie in a row** (outside a string) brings lightning: both lose `BOLT` 2, you never your last, and he can fall by it. The first law is `one_lie`, each win earns the next in table order, and the same law is never drawn twice running when there is another.
 
 ### The Thief
 On entry he takes your favourite move and holds it. You cannot play it, and he cannot play its answer, so both choose between two. Win any exchange, or clash (that wrenches it loose and costs him 2), and it comes back **burning**: the next win with that move deals +2 and ignores the top blade. After two free turns he takes the move you last won with, and a flame still on that move goes out. While his hand is full he sheds no strain, no guard can be broken, and boon seals are cleared, so there are always two legal moves each.
@@ -111,7 +120,7 @@ The count (2, 1) falls by one at each decided exchange; a clash holds it. At 0 t
 He openly bets that you will repeat your last move. The stake starts at 1 and grows by 1 (at most 3) each time you do repeat. Lose with that move and you take the stake on top; win with another and he does, and the stake returns to 1. No bet stands on a move you cannot make.
 
 ### The Late Mirror
-After each exchange your previous move also meets his blow. If it beats it he takes 1; if it loses to it you take 1 (never lethal to you).
+After each exchange your previous move also meets his blow. If it beats it he takes 1; if it loses to it you take 1 (never lethal to you). One clue stands under the picture: IT LEANS TO GUARD, the move his own best mix favours on this board (`R.Altar.lean`). He plays it 4 to 5 times in 10; when his stance says the same, 6 in 10.
 
 ### The open mind (the still water)
 His actual prediction for the current blow is shown as three bars: `R.Altar.mind`, the very numbers his seal was drawn from. He plays against it with probability `exploit` (0.75 here), otherwise near equilibrium.

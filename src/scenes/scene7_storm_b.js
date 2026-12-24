@@ -101,7 +101,7 @@
     function clash(i) { return function* () { d = B.d(); yield* CLASH[i][turn[i]++ & 1](); }; }
 
     // ================================================================ let go: what was held falls
-    function* rest(c, t) { if (c.dead) { K.play(V, 'kneel', 0.3); yield t + 0.1; } else { yield t; K.play(V, 'rise', 0.3); yield 0.22; } }
+    function* rest(c, t) { if (c.dead) { K.play(V, 'kneel', 0.3); yield 0.1; } else { yield t; K.play(V, 'rise', 0.3); yield 0.22; } }
     var OUT = [
       function* (c) {                          // through him, to the very face of the sea. The hilt clicks. Then he knows
         K.play(P, 'iaidraw', 0.26, 0, 1); run(P, X(80), 0.26); K.play(V, 'stagger', 0.26, 0, 1); run(V, X(46), 0.26); K.hit.hush(0.5, 0.7); yield 0.34;

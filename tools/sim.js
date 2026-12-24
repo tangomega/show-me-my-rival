@@ -35,6 +35,7 @@ require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'trials.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'lesson7.js'));
 require(path.join(src, 'game', 'press7.js'));
 require(path.join(src, 'game', 'red7.js'));
 require(path.join(src, 'game', 'knot7.js'));
@@ -1045,7 +1046,7 @@ function runChain(job) {
       let called = null;
       if (C.callsOf(duel) && duel.turn % 3 === 2) called = argmaxMove(brain.predict(ctx, legalP), legalP);
       duel.intel.called = called;
-      const payoff = C.payoff(duel);
+      let payoff = C.payoff(duel);
       const noStance = duel.stance === 'none';
       const cq = { ctx: ctx, payoff: payoff, legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng };
       if (noStance) cq.noTell = true;                                   // as scenes/duel.js turn()
@@ -1064,6 +1065,7 @@ function runChain(job) {
       if (duel.trial) Object.assign(inf, TR.info(duel, inf));
       view.n = duel.n; view.phase = duel.phase; view.turn = duel.turn; view.ctx = ctx; view.legalP = legalP; view.legalR = legalR;
       view.clashRun = clashRun; if (duel.tension >= 3 && clashRun >= BORED_AFTER) locked = true;
+      if (duel.altar && duel.altar.lesson && sealed.shown && !sealed.two && sealed.tell) { duel.intel.tell = sealed.tell; if (R.Lesson7.waits(duel)) payoff = C.payoff(duel); duel.intel.tell = null; }      // the button of the move it waits for says so
       view.called = called; view.payoff = payoff; view.tension = duel.tension;
       const flur = !!sealed.flurry;
       view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
@@ -1093,7 +1095,7 @@ function runChain(job) {
       if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);
 
-      duel.intel.honest = sealed.honest; duel.intel.tell = duel.trial ? TR.believed(duel, sealed) : sealed.two ? null : sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = duel.trial ? TR.believed(duel, sealed) : sealed.two || duel.altar && !sealed.shown ? null : sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
       TR.open(duel, sealed);
       const rs = flur ? TR.flurry(duel, order, sealed) : [C.resolve(duel, pm, sealed.move)];
       const res = rs[0];
@@ -1184,6 +1186,7 @@ function runChain(job) {
       co.boss = runFace; co.anyBoss = true;
       const fm = sr ? sr.form : job.form || FORM, wh = sr ? sr.wheel : job.wheel || WHEEL, ld = sr ? sr.lead : job.lead || LEAD;
       if (fm) co.form = fm; if (wh) co.wheel = wh; if (ld) co.lead = ld;
+      if (job.lesson) co.lesson = job.lesson;
       if (sr ? sr.law : LAW) co.law = sr ? sr.law : LAW;
     }
     const run = RUN.create(meta, co);
