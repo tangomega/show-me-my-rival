@@ -274,7 +274,7 @@
     });
 
   def('spare_mask', 'Spare Mask', RA, 'rival', ['GMB'], 'first_win',
-    'Once per run it survives a killing blow. Not in duel 7', null, {
+    'Once per run it survives a killing blow, but not in fight 7', null, {
       onLethal: function (x) {
         var c = x.self.counters;
         if (x.self.hp > 0 || c.spent_spare_mask || x.duel.n >= 7) return;

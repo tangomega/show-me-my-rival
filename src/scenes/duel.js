@@ -771,6 +771,7 @@
   function ledgerPage(ids, its) {
     var out = [], i, b;
     for (i = 0; i < ids.length; i++) {
+      if (S.duel.altar && ids[i] === 'spare_mask') continue;      // it does nothing here
       b = R.Boons.byId[ids[i]];
       out.push({ name: boonName(ids[i]), lines: R.Font.wrap(!b ? '' : ids[i] === 'manner_read' ? R.Text.forge.manner('read', R.Forge.habitOf(G.run)) : its ? b.its : b.desc, 158) });
     }
