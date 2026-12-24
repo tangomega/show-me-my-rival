@@ -39955,7 +39955,7 @@ h=f.opts===OPT_CS2?17:9;
 for(i=0;i< S.floats.length;i++){
 o=S.floats[i];
 if(o===f||o.life<=0||Math.abs(o.x-f.x)>=o.hw+f.hw)continue;
-if(f.y< o.y+(o.opts===OPT_CS2?17:9)&&o.y< f.y+h){f.y=o.y-h;i=-1;}
+if(f.y< o.y+(o.opts===OPT_CS2?17:9)&&o.y< f.y+h){f.y=Math.floor(o.y-h);i=-1;}
 }
 return f;
 }
