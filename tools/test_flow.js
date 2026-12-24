@@ -2050,7 +2050,7 @@ function parityTests() {
         const cr = R.Combat.resolve;                                 // fight 7: a string is sealed whole; a death leaves some of it unthrown
         R.Combat.resolve = function (duel) {
           const str = duel.altar && duel.altar.str, i = str ? str.i : 0, r = cr.apply(this, arguments);
-          if (str && duel.over && cur) cur.unspent += 2 - i;
+          if (str && duel.over && cur && R.Game.run && duel === R.Game.run.duel) cur.unspent += 2 - i;     // not the copies the buttons try their damage on
           return r;
         };
         const ua = R.Combat.useActive;

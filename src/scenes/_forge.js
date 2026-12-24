@@ -121,7 +121,7 @@
   }
   function drawSlip(g, S, L) {
     var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
-    if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
+    if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x - (V.x < st.p.x ? 3 : -3) : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y + 1 : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
     if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
   }
 
