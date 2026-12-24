@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
+  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -478,7 +478,7 @@ const SCREENS = [
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
       'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
-    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 1 },      // whole: stored, and R.Altar.mind (what he expects, in the finale: the bars over the buttons); top: by the Ledger
+    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 3, tell: 2, top: 1 },      // whole: stored, and R.Altar.mind (what he expects, in the finale: the bars over the buttons); top: by the Ledger; shown, the third: put out by his eye or his glass (R.Things7), before it is saved
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', '.tell(sealed.shown', 'S.input = true;'] }
 ];
 

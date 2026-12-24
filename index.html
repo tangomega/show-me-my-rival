@@ -21344,6 +21344,29 @@ end_G1: ["It is down. Look. It is down."], end_G2: ["You go first. I will bring 
 });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- text/things7.js ----
+(function (R) {
+'use strict';
+var T = R.Text = R.Text || {};
+var NAME = { door: 'THE DOOR', bell: 'THE BELL', reflection: 'THE GLASS', wind: 'THE WIND', ghost: 'THE GHOST', eye: 'THE EYE', coal: 'THE COAL', cup: 'THE CUP', curtain: 'THE CURTAIN' };
+T.things7 = {
+name: NAME,
+line: {
+door: 'YOU STAND FIRM AGAIN', bell: 'NEXT HIT +4 FOR EITHER', reflection: 'SHOWS ITS REAL MOVE', wind: 'STRAINS ITS POSTURE BY 4', ghost: 'TAKES THE NEXT HIT',
+eye: 'IS THE STANCE A LIE?', coal: 'YOUR NEXT HIT +3', cup: 'HEALS THE LAST HIT, UP TO 5', curtain: 'UNDOES THE LAST TURN'
+},
+has: 'IT HAS ', theirs: { door: 'IT CAN STAND FIRM AGAIN', bell: 'NEXT HIT +4 FOR EITHER', reflection: 'IT CAN HIDE ITS STANCE', wind: 'STRAINS YOUR POSTURE BY 4', ghost: 'TAKES YOUR NEXT HIT', eye: 'IT CAN HIDE ITS STANCE', coal: 'ITS NEXT HIT +3', cup: 'HEALS THE LAST HIT, UP TO 5', curtain: 'IT CAN UNDO A HIT OF 5 OR MORE' },
+tap: 'TAP AGAIN TO USE IT ONCE', not: 'NOT NOW',
+used: function (o) {
+return { door: 'YOU STAND FIRM', bell: 'NEXT HIT +4', reflection: 'ITS REAL MOVE', wind: 'ITS POSTURE STRAINS', ghost: 'IT STANDS BEFORE YOU', eye: 'IT CANNOT HIDE', coal: 'YOUR NEXT HIT +3', cup: '+' + o.n, curtain: 'IT NEVER HAPPENED' }[o.id];
+},
+its: function (o) {
+return { door: 'THE DOOR: IT STANDS FIRM', bell: 'ITS BELL: NEXT HIT +4', reflection: 'ITS GLASS: NO STANCE', wind: 'ITS WIND STRAINS YOU', ghost: 'ITS GHOST TAKES A HIT', eye: 'ITS EYE SHUTS: NO STANCE', coal: 'ITS COAL: ITS HIT +3', cup: 'ITS CUP: HEALS ' + o.n, curtain: 'IT NEVER HAPPENED' }[o.id];
+}
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- text/trials.js ----
 (function (R) {
 'use strict';
@@ -25123,58 +25146,66 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 (function (R) {
 'use strict';
 var LIST = [
-{ room: 'nave', id: 'door', use: 'skip', when: 'open' },
+{ room: 'nave', id: 'door', use: 'stand', when: 'open' },
 { room: 'vespers', id: 'bell', use: 'both', n: 4, when: 'open' },
-{ room: 'leak', id: 'reflection', use: 'twice', when: 'open' },
-{ room: 'draught', id: 'wind', use: 'pips', n: 3, when: 'open' },
+{ room: 'leak', id: 'reflection', use: 'show', when: 'open' },
+{ room: 'draught', id: 'wind', use: 'push', n: 4, when: 'open' },
 { room: 'wake', id: 'ghost', use: 'shield', when: 'open' },
 { room: 'moon', id: 'eye', use: 'true', when: 'open' },
 { room: 'kiln', id: 'coal', use: 'focus', n: 3, when: 'open' },
-{ room: 'feast', id: 'cup', use: 'drink', when: 'open' },
+{ room: 'feast', id: 'cup', use: 'drink', n: 5, when: 'open' },
 { room: 'stage', id: 'curtain', use: 'again', when: 'hurt' }
 ];
-var TUNE = { HURT: 5, PACE: 4, FIRST: 2, CUP: 5, SHIELD: 20 };
-var byRoom = {}, byId = {}, BEATS = { S: 'F', G: 'S', F: 'G' };
+var TUNE = { HURT: 5, PACE: 4, FIRST: 2, SHIELD: 20 };
+var byRoom = {}, byId = {};
 LIST.forEach(function (t) { byRoom[t.room] = t; byId[t.id] = t; });
 function other(s) { return s === 'p' ? 'r' : 'p'; }
 function deal(run) {
 var out = { p: [], r: [] };
 (run.scars || []).forEach(function (s) {
 var t = byRoom[s.room], room = R.Trials && R.Trials.byId[s.room];
-if (t) out[room && s.way === room.ways[0] ? 'p' : 'r'].push(t.id);
+if (t) out[room && (s.way === room.ways[0] || s.way === 'yield') ? 'p' : 'r'].push(t.id);
 });
 return out;
 }
-function begin(duel, held) {
-duel.things = { p: held.p.slice(), r: held.r.slice(), since: 99, hurt: { p: 0, r: 0 }, bell: false, twice: null, clear: null, past: null };
-return duel.things;
+function make(held) { return { p: held.p.slice(), r: held.r.slice(), since: 99, hurt: { p: 0, r: 0 }, bell: 0, hide: false, past: null }; }
+function begin(run, duel, old) {
+if (!R.Things7.ON || !duel.altar || duel.altar.soul) return null;
+var t = duel.things = old && old.things ? R.Combat.clone(old.things) : make(deal(run));
+t.past = null; t.bell = 0; t.hide = false; t.hurt = { p: 0, r: 0 };
+return t;
 }
-function able(duel, side, id) {
-var t = duel.things, d = byId[id];
-if (!t || !d || duel.over && d.use !== 'again' || t[side].indexOf(id) < 0) return false;
+function sane(t) {
+return !!t && Array.isArray(t.p) && Array.isArray(t.r) && t.p.concat(t.r).every(function (id) { return !!byId[id]; }) && !!t.hurt && t.since >= 0;
+}
+function busy(duel) { var a = duel.altar || {}; return !!(duel.over || a.press || a.red || a.knot || a.echo || a.heave || a.six || a.play); }
+function able(duel, side, id, sealed) {
+var t = duel.things, d = byId[id], f = duel[side], a = duel.altar || {}, o = other(side);
+if (!t || !d || busy(duel) || t[side].indexOf(id) < 0) return false;
 if (d.use === 'again') return !!t.past;
-if (d.use === 'pips') return duel.tension < d.n;
-if (d.use === 'drink') return t.hurt[side] > 0;
-if (d.use === 'twice' || d.use === 'true') return !t.twice && !t.clear;
+if (d.use === 'stand') return !!(f.status.guardBroken || a.poise && a.poise[side] > 0);
+if (d.use === 'push') return !!(a.poise && a.poise[o] < a.max[o] - 1);
+if (d.use === 'drink') return t.hurt[side] > 0 && f.hp < f.maxHp;
+if (d.use === 'show' || d.use === 'true') return side === 'r' ? !a.str && a.toll !== 0 && !t.hide : !!sealed && (d.use === 'show' || !!sealed.shown && !!sealed.tell);
 if (d.use === 'both') return !t.bell;
+if (d.use === 'shield') return !f.status.fortify;
 return true;
 }
-function spend(duel, side, id) {
-var t, d, out, f, past;
-if (!able(duel, side, id)) return null;
+function spend(duel, side, id, sealed) {
+var t, d, out, f, past, a = duel.altar || {}, o = other(side);
+if (!able(duel, side, id, sealed)) return null;
 t = duel.things; d = byId[id]; f = duel[side]; out = { id: id, side: side, use: d.use, n: d.n || 0 };
 t[side].splice(t[side].indexOf(id), 1);
 if (side === 'r') t.since = 0;
 if (d.use === 'focus') f.status.focus += d.n;
 else if (d.use === 'both') { duel.p.status.focus += d.n; duel.r.status.focus += d.n; t.bell = d.n; }
-else if (d.use === 'pips') duel.tension = d.n;
-else if (d.use === 'shield') f.status.fortify += TUNE.SHIELD;
-else if (d.use === 'drink') { out.n = Math.min(TUNE.CUP, t.hurt[side]); f.status.focus += out.n; }
-else if (d.use === 'twice') t.twice = side;
-else if (d.use === 'true') t.clear = side;
-else if (d.use === 'skip') { duel.turn++; duel.begun = duel.turn; }
+else if (d.use === 'stand') { f.status.guardBroken = 0; if (a.poise) a.poise[side] = 0; }
+else if (d.use === 'push') { out.n = Math.min(d.n, a.max[o] - 1 - a.poise[o]); a.poise[o] += out.n; }
+else if (d.use === 'shield') f.status.fortify = TUNE.SHIELD;
+else if (d.use === 'drink') { out.n = Math.min(d.n, t.hurt[side], f.maxHp - f.hp); f.hp += out.n; t.hurt[side] = 0; }
+else if (side === 'r' && (d.use === 'show' || d.use === 'true')) t.hide = true;
 else if (d.use === 'again') {
-past = t.past; t.past = null;
+past = t.past; t.past = null; t.hurt = { p: 0, r: 0 }; t.bell = past.bell; past = past.duel;
 Object.keys(duel).forEach(function (k) { if (k !== 'things') delete duel[k]; });
 Object.assign(duel, past);
 }
@@ -25187,26 +25218,25 @@ if (when === 'open' && (t.since < TUNE.PACE || duel.turn < TUNE.FIRST)) return n
 if (when === 'hurt' && t.hurt.r < TUNE.HURT) return null;
 for (i = 0; i < t.r.length; i++) {
 d = byId[t.r[i]];
-if (d.when !== when || !able(duel, 'r', d.id)) continue;
-return d.id;
+if (d.when === when && able(duel, 'r', d.id, null)) return d.id;
 }
 return null;
 }
-function resolve(duel, pm, rm, pm2, rm2) {
-var t = duel.things, past, res, a, i, l;
-if (!t) return R.Combat.resolve(duel, pm, rm);
-delete duel.things; past = R.Combat.clone(duel); duel.things = t;
-if (t.twice === 'p' && pm2 && rank(pm2, rm) > rank(pm, rm)) pm = pm2;
-if (t.twice === 'r' && rm2 && rank(rm2, pm) > rank(rm, pm)) rm = rm2;
-t.twice = t.clear = null;
-res = R.Combat.resolve(duel, pm, rm);
-t.past = past; t.since++;
-for (i = 0; i < 2; i++) { a = i ? 'p' : 'r'; l = a === 'p' ? res.dmgP : res.dmgR; if (l > 0) t.hurt[a] = l; else if (res.winner === a) t.hurt[a] = 0; }
-if (t.bell && res.winner) { a = duel[other(res.winner)].status; a.focus = Math.max(0, a.focus - t.bell); t.bell = false; }
-return res;
+function before(duel) {
+var t = duel.things;
+if (!t) return;
+delete duel.things; t.past = { duel: R.Combat.clone(duel), bell: t.bell }; duel.things = t;
+t.hide = false;
 }
-function rank(m, foe) { return BEATS[m] === foe ? 2 : m === foe ? 1 : 0; }
-R.Things7 = { LIST: LIST, TUNE: TUNE, byId: byId, byRoom: byRoom, deal: deal, begin: begin, able: able, spend: spend, his: his, resolve: resolve };
+function after(duel, res) {
+var t = duel.things, i, a, l;
+if (!t) return;
+t.since++;
+for (i = 0; i < 2; i++) { a = i ? 'p' : 'r'; l = a === 'p' ? res.dmgP : res.dmgR; if (l > 0) t.hurt[a] = l; }
+if (t.bell && res.winner) { a = duel[other(res.winner)].status; a.focus = Math.max(0, a.focus - t.bell); t.bell = 0; }
+if (busy(duel)) t.past = null;
+}
+R.Things7 = { ON: false, LIST: LIST, TUNE: TUNE, byId: byId, byRoom: byRoom, deal: deal, make: make, begin: begin, sane: sane, busy: busy, able: able, spend: spend, his: his, before: before, after: after };
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
@@ -25772,6 +25802,7 @@ if (typeof ph !== 'number' || !isFinite(ph)) ph = d && typeof d.phase === 'numbe
 run.phase = Math.max(1, Math.floor(ph));
 if (run.boss !== undefined && run.boss !== null && bossIndex(run.boss) < 0) { run.boss = BOSSES[0].id; out.redrawn = true; }
 if (run.phase > phaseCount(run)) { run.phase = 1; if (atAltar) out.restart = true; }
+if (d && d.things && !(R.Things7 && R.Things7.sane(d.things))) delete d.things;
 if (d && d.altar && !R.Altar.sane(d.altar) && atAltar) out.restart = true;
 if (d && d.trial && !R.Trials.sane(d.trial) && run.duelN <= 6 && isObj(d.r)) {
 d.trial = R.Trials.make(roomOf(run, run.duelN), num(d.r.maxHp, 6), null, num(run.seed, 0) + run.duelN);
@@ -26156,6 +26187,7 @@ vowed(p, run);
 }
 run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
 if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
+if (run.duelN === 7 && R.Things7) R.Things7.begin(run, run.duel, null);
 if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;
 return run.duel;
 }
@@ -26233,6 +26265,7 @@ run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
 act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
 pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
 })));
+if (R.Things7) R.Things7.begin(run, run.duel, old);
 if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
 if (healed > 0) run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: healed });
 return run.duel;
@@ -27445,6 +27478,10 @@ var echo = R.Echo7Scene && st.echo ? R.Echo7Scene.create({ S: S, K: K, L: L, st:
 show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (o) { odds = o; }, wide: big, floor: ground }) : null;
 var heave = R.Heave7Scene && st.heave ? R.Heave7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, line: line, cfg: function () { return K.cfgOf(S.duel); },
 show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (o) { odds = o; }, wide: big, floor: ground }) : null;
+var things = R.Things7Scene ? R.Things7Scene.create({ S: S, L: L, st: st, word: word, sfx: sfx, hold: function () { return !!choosing || room.deny(null); }, sync: function (all) {
+run.pHp = Math.max(0, S.duel.p.hp); if (all) { st.setWheel(S.duel.altar.wheel); S.bub = null; S.tell = null; shown = null; mind = null; S.lag.p = S.duel.p.hp; S.lag.r = S.duel.r.hp; }
+read(); K.syncHp(); K.setLegal(); heat(); if (S.input) reckon(R.Combat.legal(S.duel, 'r'));
+} }) : null;
 soul = R.Soul7Scene.create({ S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx });
 var pres = R.Present7.create({ S: S, L: L, st: st, sfx: sfx, wide: function () { return wide; }, floor: ground });
 st.setAct(act(), opts());
@@ -27525,6 +27562,7 @@ K.syncHp();
 if (duel.over) { ended = true; return; }
 cards(R.Run.tell(run, duel, null));
 }
+if (!resume && things) yield* things.his('open');
 read(); K.mood(); heat();
 if (!duel.intel) duel.intel = {};
 var ctx = R.Combat.ctx(duel), legalP = K.setLegal(), legalR = R.Combat.legal(duel, 'r'), cfg = K.cfgOf(duel), sealed;
@@ -27533,6 +27571,7 @@ if (resume) sealed = pend.sealed;
 else {
 if (R.Save.stale || R.Save.check()) { G.reboot(); yield function () { return false; }; }
 sealed = A.seal(duel, brain, { ctx: ctx, payoff: R.Combat.payoff(duel), legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: G.rng });
+if (duel.things && duel.things.hide && !a.str) sealed.shown = false;
 run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null };
 if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
 }
@@ -27568,10 +27607,11 @@ yield function () { return S.choice !== null; };
 S.input = false; fold(); S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
 if (S.bub && !S.bub.sticky) S.bub = null;
 var pm = S.choice;
+if (pm === 'again') { S.infoLine = null; S.stamp = null; S.glass = null; S.rSigil = S.pSigil = 'gone'; yield* things.back('p'); return; }
 S.pSigil = 'sealed'; S.pSigilT = 0; S.shownP = pm; S.shownR = sealed.move;
 sfx('select'); E.buzz(8);
 duel.intel.honest = sealed.honest; duel.intel.tell = sealed.shown ? sealed.tell : null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
-var was = { stolen: a.stolen, burn: a.burn, beat: know.n ? beat : null, stake: a.bet ? a.bet.stake : 0, wheel: wheel, hpR: duel.r.hp }, res = R.Combat.resolve(duel, pm, sealed.move);
+var was = { stolen: a.stolen, burn: a.burn, beat: know.n ? beat : null, stake: a.bet ? a.bet.stake : 0, wheel: wheel, hpR: duel.r.hp }, res; if (things) R.Things7.before(duel); res = R.Combat.resolve(duel, pm, sealed.move); if (things) R.Things7.after(duel, res);
 brain.observe(ctx, sealed.shown ? sealed.tell : null, pm, sealed.move, legalP);
 R.Run.record(run, G.meta, res, sealed);
 var told = R.Run.tell(run, duel, res);
@@ -27580,6 +27620,7 @@ if (red && R.Red7.can(duel, res)) R.Red7.open(duel, res);
 if (knot && R.Knot7.can(duel, res)) R.Knot7.open(duel, res);
 if (echo && R.Echo7.can(duel, res)) R.Echo7.open(duel, res);
 if (heave && R.Heave7.can(duel, res)) R.Heave7.open(duel, res);
+if (things && R.Things7.busy(duel)) duel.things.past = null;
 if (a.knot) { cards(['strings']); told7().strings = told7().strings || 1; }
 run.pending = null;
 if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
@@ -27593,6 +27634,7 @@ e = duel.over ? null : comment(res, sealed, pm, was);
 if (e) K.say(e); else S.silent++;
 if (!duel.over) cards(told);
 K.mood();
+if (things && !duel.over && (yield* things.his('hurt'))) yield* things.back('r');
 };
 function hint(d) {
 if (d.p.status.guardBroken > 0) return 'GUARD BROKEN';
@@ -27864,8 +27906,8 @@ G.duelOver('r');
 }
 };
 room.pick = function () { return false; };
-room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (!F.on) return false; F.tap(x, y, k); return true; };
-room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || (kind === 'honesty' && !S.tell); };
+room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (F.on) { F.tap(x, y, k); return true; } return !!things && !k && things.tap(x, y); };
+room.deny = function (id) { var kind = id ? (R.Boons.byId[id].active || {}).kind : null; return !!choosing || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || (kind === 'honesty' && !S.tell); };
 room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
 room.place = function () { return 0; };
 room.bare = function () { return bare; };
@@ -27878,7 +27920,7 @@ st.near = act() === 4 ? 1 + 0.35 * wide : 1;
 lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
 stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
 if (press) press.update(dt); if (red) red.update(dt); if (knot) knot.update(dt); if (echo) echo.update(dt); if (heave) heave.update(dt);
-soul.update(dt); pres.update(dt);
+soul.update(dt); pres.update(dt); if (things) things.update(dt);
 if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
 if (F.on) F.update(dt);
 if (st.long && S.tapped) { S.tapped = false; st.skip = true; }
@@ -27917,7 +27959,7 @@ g.restore();
 g.fillStyle = hex(roll ? 23 : 21); g.fillRect(3, y, 12, 1); g.fillRect(3, y + 11, 12, 1); g.fillRect(3, y, 1, 12); g.fillRect(14, y, 1, 12);
 for (n in wheel.next) { j = (wheel.next[n] - wheel.i + 6) % 6; g.fillStyle = hex(MCOL[n]); g.fillRect(6 + j * 11, y + 12, 6, 1); }
 if (A.trait(a) && !soul.kind()) soul.lean(g, y);
-else if (wheel.top === 'B') R.Font.draw(g, 'ITS POSTURE IS SAFE', 176, y + 3, 9, RT);
+if (things) things.hud(g, y);
 y += 14;
 }
 if (soul.kind()) y = soul.strip(g, y);
@@ -28025,6 +28067,7 @@ t = Math.min(1, fly.t / fly.dur); if (fly.back) t = 1 - t; t = t * t; x = BX[fly
 g.save(); g.translate(Math.round(x + 28), Math.round(h + 20)); g.scale(1 - t * 0.6, 1 - t * 0.6); g.rotate(t * 0.9);
 g.fillStyle = hex(1); g.fillRect(-29, -21, 58, 42); g.fillStyle = hex(MCOL[fly.m]); g.fillRect(-28, -20, 56, 40); g.fillStyle = hex(3); g.fillRect(-26, -18, 52, 36); R.Font.draw(g, WORD[fly.m], 0, -3, 10, C2); g.restore();
 }
+if (things && !choosing) things.draw(g);
 if (card && S.input) drawCard(g);
 };
 function readout(g, x, y, o, burn, press) {
@@ -34128,6 +34171,91 @@ st.setAct(1, {});
 return st;
 }
 R.Stage = { create: create, BREATH: BREATH };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/_things7.js ----
+(function (R) {
+'use strict';
+var C2 = { align: 'center' }, W = 18, PITCH = 20;
+function hex(i) { return R.Pal.hex[i]; }
+function create(A) {
+var S = A.S, L = A.L, st = A.st, H = R.Things7, T = R.Text.things7, G = R.Game, sel = null, his_ = null, row = -99, t = 0, gone = [];
+function all() { return S.duel && S.duel.things || null; }
+function sealed() { return G.run.pending ? G.run.pending.sealed : null; }
+function can(id) { return S.input && S.choice === null && !A.hold() && H.able(S.duel, 'p', id, sealed()); }
+function x0() { return 4 + S.actives.length * 26; }
+function at(x, y) {
+var a = all(), i;
+if (!a || y < L.rowY + 1 || y >= L.rowY + 23) return null;
+i = Math.floor((x - x0()) / PITCH);
+return x >= x0() && i >= 0 && i < a.p.length ? a.p[i] : null;
+}
+function icon(g, id, x, y) { if (R.Art.spriteImg && R.Art.spriteImg('thing_' + id)) R.Art.sprite(g, 'thing_' + id, x, y); else R.Font.draw(g, T.name[id].slice(4, 6), x + 6, y + 2, 23, C2); }
+function tap(x, y) {
+var id, i;
+if (!all() || !S.input || S.choice !== null || A.hold()) { sel = null; return false; }
+i = Math.floor((177 - x) / 15); his_ = y >= row && y < row + 14 && i >= 0 && i < all().r.length && all().r[i] !== his_ ? all().r[i] : null; if (his_) { sel = null; A.sfx('tick'); return true; }
+id = at(x, y);
+if (id && id === sel && can(id)) { sel = null; use(id); return true; }
+if (id) { sel = id; t = 0; A.sfx('tick'); return true; }
+if (sel) { sel = null; return y < L.btnY; }
+return false;
+}
+function use(id) {
+if (R.Save.stale || R.Save.check()) { G.reboot(); return; }
+var o = H.spend(S.duel, 'p', id, sealed());
+if (!o) { A.sfx('back'); return; }
+A.sfx('boon'); R.Engine.buzz(16); gone.push({ id: id, t: 0, x: x0() + S.duel.things.p.length * PITCH });
+if (o.use === 'again') { G.run.pending = null; G.save(); S.choice = 'again'; return; }
+if (o.use === 'show' && S.reveal) S.reveal('glimpse'); else if (o.use === 'true' && S.reveal) S.reveal('honesty');
+G.save(); A.sync(); A.word(T.used(o), 21); act(o);
+}
+function act(o) { var f = R.ThingArt && R.ThingArt[o.id], a = o.side === 'p' ? st.p : st.r; if (!f) st.kit.ring(a.x, -26, 46, 1, 0.4, 21, 4); return f ? f(st, a, a === st.p ? st.r : st.p) : null; }
+function* his(when) {
+var id = H.his(S.duel, when), o, g;
+if (!id) return false;
+o = H.spend(S.duel, 'r', id, null); if (!o) return false;
+if (o.use === 'again') { G.run.pending = null; G.save(); }
+A.sfx('mind', { pitch: 0.7 }); R.Engine.buzz(24); A.word(T.its(o), 19, true); g = act(o);
+if (g) yield* st.quick(g); else yield 0.7;
+A.sync();
+return o.use === 'again';
+}
+function* back(side) {
+var o = { id: 'curtain', side: side, use: 'again' }, g;
+if (side === 'p') { A.word(T.used(o), 21, true); g = act(o); if (g) yield* st.quick(g); }
+if (!g) { st.kit.black(1); A.sfx('silence'); yield 0.3; st.kit.black(0); }
+A.sync(true); A.sfx('crack'); yield 0.25;
+}
+function plate(g, l, y, c) {
+var w = Math.max(R.Font.width(l[0]), R.Font.width(l[1])) + 8, x = Math.min(90, 179 - (w >> 1));
+g.fillStyle = hex(c); g.fillRect(x - (w >> 1) - 1, y, w + 2, 24); g.fillStyle = hex(1); g.fillRect(x - (w >> 1), y + 1, w, 22);
+R.Font.draw(g, l[0], x, y + 4, 23, C2); R.Font.draw(g, l[1], x, y + 14, c, C2);
+}
+function update(dt) { t += dt; for (var i = gone.length - 1; i >= 0; i--) if ((gone[i].t += dt) > 0.5) gone.splice(i, 1); if (!S.input) sel = his_ = null; }
+function draw(g) {
+var a = all(), i, id, x, y = L.rowY + 1, on;
+if (!a) return;
+for (i = 0; i < a.p.length; i++) {
+id = a.p[i]; x = x0() + i * PITCH; on = can(id);
+g.fillStyle = hex(id === sel ? 23 : on ? 21 : 5); g.fillRect(x, y + 1, W, W); g.fillStyle = hex(id === sel ? 4 : 2); g.fillRect(x + 1, y + 2, W - 2, W - 2);
+if (!on) g.globalAlpha = 0.45; icon(g, id, x + 3, y + 4); g.globalAlpha = 1;
+}
+for (i = 0; i < gone.length; i++) if (Math.floor(gone[i].t * 16) & 1) icon(g, gone[i].id, gone[i].x + 3, y + 4 - Math.round(gone[i].t * 30));
+if (sel && a.p.indexOf(sel) >= 0) {
+plate(g, [T.name[sel] + ': ' + T.line[sel], can(sel) ? T.tap : T.not], L.rowY - 24, 21);
+}
+}
+function hud(g, y) {
+var a = all(), i;
+if (!a) return;
+row = y;
+for (i = 0; i < a.r.length; i++) { g.fillStyle = hex(19); g.fillRect(163 - i * 15, y, 14, 14); g.fillStyle = hex(2); g.fillRect(164 - i * 15, y + 1, 12, 12); icon(g, a.r[i], 164 - i * 15, y + 1); }
+if (his_ && a.r.indexOf(his_) >= 0) plate(g, [T.has + T.name[his_], T.theirs[his_]], y + 16, 19);
+}
+return { tap: tap, his: his, back: back, update: update, draw: draw, hud: hud, open: function () { return sel; } };
+}
+R.Things7Scene = { create: create };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- scenes/_trials.js ----
