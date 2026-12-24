@@ -20425,7 +20425,7 @@ done: [null, 'So fight 7 will begin.', 'That is stage 2 of fight 7.', 'It brings
 yields: 'IT YIELDS', yieldIn: function (n) { return 'GUARD IT ' + n + ' MORE: IT YIELDS'; }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
 lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
 names: {
-S: ['NO MERCY', 'IT DOES NOT WAIT', 'NOBODY RESTS', 'LOOK FASTER', 'ONLY STEEL'],
+S: ['NO MERCY', 'DO NOT STOP', 'IT FEEDS YOU', 'TOO FAST', 'ONLY STEEL'],
 G: ['MERCY', 'GIVE YOUR WORD', 'IT IS LISTENING', 'IT WANTS TO BELIEVE', 'THE LAST NIGHT'],
 F: ['DECEIT', 'A WARM WELCOME', 'SUCH MANNERS', 'NOT A WORD OF IT', 'NOBODY IS LYING']
 },
@@ -24341,7 +24341,7 @@ function of(duel) { return (duel && duel.altar && duel.altar.press) || null; }
 function last(p) { return p.n >= T.GAIN.length; }
 function can(duel, res) {
 var a = duel && duel.altar;
-return !!(a && a.act === 2 && !a.press && (a.pressed | 0) < T.SCENES && !(duel.turn - a.pressAt < 3) && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR >= T.LEAST && !res.stagger &&
+return !!(a && a.act === 2 && (!a.soul || a.soul === 'S') && !a.press && (a.pressed | 0) < T.SCENES && !(duel.turn - a.pressAt < 3) && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR >= T.LEAST && !res.stagger &&
 (res.beat === null || res.beat === undefined || res.beat === 2));
 }
 function open(duel, res) {
@@ -24489,7 +24489,7 @@ closestLoss: null, fastestDeath: null, lastWin: null,
 lastPlayed: 0, firstPlayed: 0, lastFavorite: null, favorites: [], totalTurns: 0
 },
 bosses: { max: 1, wins: {}, last: null },
-altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null },
+altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null, open: null },
 forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
 };
 }
