@@ -45,15 +45,16 @@
       var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act(), e, no6;
       soul.read(); e = habit && habit.id; wheel = A.wheel(d); if (!a.six) sixv = null; know = A.known(d); habit = know.habit; if (habit && habit.id !== e) habitT = 0.6; bet = a.bet ? A.betOn(d) : null;
       if (wheel && i >= 0 && i !== wheel.i) { i = (wheel.i - i + 6) % 6; roll = (i > 3 ? i - 6 : i) * 11; }
-      st.opts.held = a.stolen; sixv = A.six(d);
+      if (!st.busy) { st.opts.tilt = a.tilt || 0; st.opts.ink = a.ink || null; } st.opts.held = a.stolen; sixv = A.six(d);
       bars.p = a.poise.p / a.max.p; bars.r = a.poise.r / a.max.r;
       if (AU && AU.stake && a.bet) AU.stake(a.bet.stake);
-      i = A.left(d); st.left = A.lefts(d).map(function (i) { return { id: i.id, n: i.n, side: i.side, row: i.row, move: i.id === 7 ? d.p.moves[d.p.moves.length - 2] || null : null }; }); if (a.all) i = A.rings(d) && A.left(d, 5) || (e = A.left(d, 6)) && e.row > 0 && e || A.left(d, 5) || i; leftSay(d, i); all = A.all(d);
+      i = A.left(d); st.left = A.lefts(d).map(function (i) { return { id: i.id, n: i.n, side: i.side, row: i.row, move: i.id === 7 ? d.p.moves[d.p.moves.length - 2] || null : i.move || null, mine: i.mine || null }; }); if (a.all) i = A.rings(d) && A.left(d, 5) || (e = A.left(d, 6)) && e.row > 0 && e || A.left(d, 5) || i; leftSay(d, i); all = A.all(d);
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
       if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
       else if (reciting) { law = R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
+      else if (R.Rule7 && R.Rule7.law(a)) { law = R.Rule7.law(a).text; lawC = R.Rule7.law(a).c; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'BELL NEXT, UNLESS YOU TIE' : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
@@ -72,6 +73,8 @@
       if (l && l.id === 5) { now = !l.n; t = now ? 'THE OLD BELL FALLS: ALL HITS x' + A.tuned(d, 'TOLL_X') : 'OLD BELL: ALL HITS x' + A.tuned(d, 'TOLL_X') + ' IN ' + l.n; c = now ? 22 : 25; }
       if (l && l.id === 6) { now = l.row > 0; t = !now ? 'WIN TWICE RUNNING: +' + T.POT + ' HEALTH' : l.side === 'p' ? 'WIN AGAIN: +' + T.POT + ' HEALTH' : 'IT WINS AGAIN: IT GETS +' + T.POT; c = now && l.side === 'r' ? 19 : 21; }
       if (l && l.id === 7 && m) { t = 'GLASS: YOUR ' + WORD[m] + ' COMES AGAIN'; c = 28; }
+      if (l && l.id === 11) { now = !!l.n; t = now ? (l.side === 'p' ? 'YOU SLIDE: NEXT HIT ON YOU +' : 'IT SLIDES: YOUR NEXT HIT +') + T.SLIDE : l.row ? (l.side === 'p' ? 'LOSE AGAIN: YOU SLIDE' : 'WIN AGAIN: IT SLIDES') : 'LOSE TWICE RUNNING: YOU SLIDE'; c = l.side === 'p' && (now || l.row) ? 19 : now ? 21 : 10; }
+      if (l && l.id === 12) { t = 'MAX ' + T.RUBBED + ': ITS ' + WORD[l.move] + ', YOUR ' + WORD[l.mine]; c = 10; }
       rest_ = t ? { text: t, now: now, c: c } : null;
     }
     // What each button would do now if it wins and if it loses: played on copies by the real rules, with nothing of the seal.
@@ -142,6 +145,7 @@
     }
 
     // press7: a blow held in the air (_press7.js)
+    var pick = R.Pick7Scene ? R.Pick7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, show: function (t) { shown = t; }, odds: function (o) { odds = o; }, wide: big }) : null;      // _pick7.js
     var press = R.Press7Scene && st.storm ? R.Press7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, line: line, cfg: function () { return K.cfgOf(S.duel); },
       show: function (t) { shown = t ? { tell: t } : null; read(); }, odds: function (o) { odds = o; }, wide: big, floor: ground }) : null;
     // red7: the row of the ruthless (_red7.js), asked in the same places
@@ -249,6 +253,7 @@
       var duel = S.duel, brain = G.brain, a = duel.altar, pend = run.pending, evs, e, i;
       var resume = !!(pend && pend.turn === duel.turn && pend.n === duel.n && pend.phase === duel.phase), beat = a.str ? a.str.i : 0;
       S.resolving = false; S.noSkip = true;
+      if (a.pick && pick) { yield* pick.loop(); S.beat = -1; read(); heat(); ended = !!duel.over; return; }      // pick7: closed before he had answered
       if (a.press && press) { yield* press.loop(); S.beat = -1; read(); heat(); ended = !!duel.over; return; }      // press7: closed with the blow still in the air
 
       if (a.red && red) { yield* red.loop(); S.beat = -1; read(); heat(); ended = !!duel.over; return; }      // red7: the same
@@ -348,7 +353,7 @@
 
       S.resolving = true;
       yield* present(res, was, sealed);
-      if (!soul.kind() && !a.six && !a.press && !a.knot && !a.echo && !a.heave && !a.shape && pres.due(duel, know.n > 0)) yield* st.quick(pres.turn(act()));
+      if (!soul.kind() && !a.six && !a.press && !a.knot && !a.echo && !a.heave && !a.shape && !a.pick && pres.due(duel, know.n > 0)) yield* st.quick(pres.turn(act()));
       if (a.heave && heave) { yield* heave.begin(); read(); heat(); ended = !!duel.over; }
       if (a.shape && shape) { yield* shape.begin(); read(); heat(); ended = !!duel.over; }
       S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.rSigil = 'gone'; S.pSigil = 'gone';
@@ -393,7 +398,7 @@
       cards(['five_' + k]); read();
     }
     // Half his health is gone in the last stage: the first of the places is there again, and the others will follow.
-    var PLACE = { 2: 'THE STORM', 3: 'THE THIEF', 5: 'THE TOLL', 6: 'THE WAGER', 7: 'THE LATE MIRROR' };
+    var PLACE = { 2: 'THE STORM', 3: 'THE THIEF', 5: 'THE TOLL', 6: 'THE WAGER', 7: 'THE LATE MIRROR', 11: 'THE SCALE', 12: 'THE PAGE' };
     function* together(id) {
       S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.7); sfx('phase2', { pitch: 0.7 }); E.buzz([30, 40, 30, 40, 120]); st.kit.play(V, 'rise', 0.4); st.kit.lift(V, -26, 0.7); yield 0.5;
       for (var i = 0; i < 3; i++) { st.kit.ring(V.x, -46, 150 - i * 34, 0.2, 0.42, i & 1 ? 21 : 23, 4); sfx('bell', { pitch: 0.6 + i * 0.2 }); st.kit.shake(2 + i * 2); yield 0.22; }
@@ -428,7 +433,7 @@
       mem = R.Scenes7.stateOf(run); earned = !!(res.burned || res.unlearned || res.doubled || res.heavy || res.habit || fin);
       if (!earned && mem.since < 3) { mem.since++; return null; }
       cell = res.clash ? res.pm + res.pm : res.winner === 'p' ? res.pm : res.rm; side = res.clash ? 'x' : res.winner;
-      if (!R.Scenes7.all().some(function (q) { return q.cell === cell && q.acts.indexOf('' + a.act) >= 0 && (q.who === 'x' || q.who === side) && mem.used.indexOf(q.id) < 0; })) { mem.since++; return null; }      // each comes once a fight
+      if (!R.Scenes7.all().some(function (q) { return q.cell === cell && q.acts.indexOf(R.Scenes7.actKey(a.act)) >= 0 && (q.who === 'x' || q.who === side) && mem.used.indexOf(q.id) < 0; })) { mem.since++; return null; }      // each comes once a fight
       return R.Scenes7.pick(run, G.meta, { act: a.act, cell: cell, side: side, pose: 'open', earned: earned, end: !!fin, rng: G.crng });
     }
     function* present(res, was, sealed) {
@@ -443,12 +448,16 @@
       var own = res.six ? six.options(res) : {};
       var sc = scene(res, was, fin), ex = {      // press7
         pm: res.pm, rm: res.rm, beat: was.beat, last: !own.next && (was.beat === null || was.beat === 2), next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : own.next || null, force: own.force,
-        heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && act() === 4 || res.over === 'r', hit: hitter(res, was)
+        heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && act() === 4 || res.over === 'r', hit: hitter(res, was),
+        fell: function (w) { var n = sumBy(ev, w, ['fell']) || (has(ev, 'fell') || {}).dmg || 0; if (n) num(w, '-' + n, 23, true); word(w === 'p' ? 'YOU FALL' : 'IT FALLS', w === 'p' ? 19 : 21, true); E.buzz([40, 30, 90]); K.syncHp(); }
       };
       if (sc) { S.bub = null; ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }      // the long way is for what you win, or share
       if (sc && !ex.brief || ex.fatal && !S.duel.altar.press && !S.duel.altar.knot && !S.duel.altar.echo) wideTo = 1;
       var held = !!S.duel.altar.echo;
-      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief && !res.known && !res.bolt) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
+      if (S.duel.altar.pick && pick) {           // pick7: he hangs by one hand, or three strokes wait
+        strain(res); e = S.duel.altar.pick.id; ex.hang = e === 11; if (e === 11) yield* st.quick(st.exchange(r, ex));
+        yield* pick.begin(function* (pev, n, hurt) { var q = {}, k, h = ex.hit; for (k in r) q[k] = r[k]; q.dmgR = (r.dmgR || 0) + n; q.events = ev.concat(pev); ex.hit = function () { h(); hurt('r'); hurt('r'); }; yield* st.quick(st.exchange(q, ex)); });
+      } else if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief && !res.known && !res.bolt) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
       wideTo = 0;
       if (was.beat !== null && was.beat < 2) S.rSigil = S.pSigil = 'gone';
       for (i = 0; i < ev.length; i++) side(ev[i]);
@@ -707,7 +716,7 @@
     // ---------------------------------------------------------------- input
     room.pick = function () { return false; };
     room.skips = function (x, y, k) { if (card && S.input && y >= L.bandY && y < L.bandY + 3 + cardH()) { fold(); sfx('tick'); return true; } if (F.on) { F.tap(x, y, k); return true; } return !!things && !k && things.tap(x, y); };          // his screens: any tap or key moves them on
-    room.deny = function (id) { var kind = id ? (R.Boons.byId[id].active || {}).kind : null; return !!choosing || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || !!(shape && shape.on()) || (kind === 'honesty' && !S.tell); };
+    room.deny = function (id) { var kind = id ? (R.Boons.byId[id].active || {}).kind : null; return !!choosing || !!(pick && pick.on()) || !!(press && press.on()) || !!(red && red.on()) || !!(knot && knot.on()) || !!(echo && echo.on()) || !!(heave && heave.on()) || !!(shape && shape.on()) || (kind === 'honesty' && !S.tell); };
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
     room.place = function () { return 0; };
     room.bare = function () { return bare; };      // the six are down and nobody stands there yet: he has no health to show
@@ -816,6 +825,7 @@
         if (a.toll !== null && !reciting) for (i = 0; i < A.TUNE.TOLL; i++) { g.fillStyle = hex(i < A.TUNE.TOLL - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
         y += 10;
       }
+      if (R.Rule7 && !(card && card.id.indexOf('law_') === 0)) y = R.Rule7.row(g, y, a, MINI);
       if (m) {                                 // white: the one thing it kept of you. The dots: how often it has to be beaten another way
         g.fillStyle = hex(10); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, ui('lesson_waits', { move: WORD[m] }), 84, y + 1, 1, C2);
@@ -844,7 +854,7 @@
       var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
       if (F.on) { F.draw(g); return; }
       st.draw(g);
-      top = ended || wide > 0 || red && red.on() || knot && knot.on() || echo && echo.on() || heave && heave.on() || shape && shape.on() || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY + (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() || shape && shape.asking() ? 32 : red && red.asking() ? 22 : 0) : strips(g);
+      top = ended || wide > 0 || pick && pick.on() || red && red.on() || knot && knot.on() || echo && echo.on() || heave && heave.on() || shape && shape.on() || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY + (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() || shape && shape.asking() ? 32 : red && red.asking() ? 22 : 0) : strips(g);
       if (arriving) arrivals(g);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {
@@ -911,7 +921,7 @@
     }
     room.over = function (g) {
       var i, m, x, a = S.duel.altar, t, w, h, y = L.btnY, o;
-      pres.over(g); if (choosing) { drawChoice(g); return; }
+      pres.over(g); if (choosing) { drawChoice(g); return; } if (pick && pick.asking()) { pick.over(g); return; }
       if (reciting && !wideTo) endings(g); if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
       if (shape && shape.on()) { shape.over(g); return; }                        // nor here: they say where
       if (heave && heave.on()) { heave.over(g); return; }                        // its three buttons say how much, and nothing else
@@ -923,7 +933,7 @@
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m];
         if (torn === m) hole(g, x, y, m);
-        else if (S.input && S.legal[m] && !soul.asking() && (o = odds[m])) { readout(g, x, y, o, a.burn === m, S.press === m); blades(g, x, y + (S.press === m ? 1 : 0), m); }
+        else if (S.input && S.legal[m] && !soul.asking() && (o = odds[m])) { readout(g, x, y, o, a.burn === m, S.press === m); blades(g, x, y + (S.press === m ? 1 : 0), m); if (R.Rule7) R.Rule7.button(g, x, y + (S.press === m ? 1 : 0), m, a); }
       }
       if (fly) {
         t = Math.min(1, fly.t / fly.dur); if (fly.back) t = 1 - t; t = t * t; x = BX[fly.m] + (at(V) - 28 - BX[fly.m]) * t; h = y + (st.headY(V) - 10 - y) * t - Math.sin(t * Math.PI) * 26;

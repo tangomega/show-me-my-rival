@@ -284,13 +284,14 @@
       arena = q || null;
       if (q) { q.o = q.o || null; applyAct(q.style || 1, q.opts, q); }
     };
-    st.setAct = function (act, a) { arena = null; applyAct(act, a, null); };
+    st.setAct = function (act, a) { arena = null; if (R.Art.page12) R.Art.page12.under.length = 0; applyAct(act, a, null); };
     function applyAct(act, a, q) {
       a = a || {};
       bounds[0] = q && q.bounds ? q.bounds[0] : -132; bounds[1] = q && q.bounds ? q.bounds[1] : 312;
       walls[0] = q && q.walls ? q.walls[0] : null; walls[1] = q && q.walls ? q.walls[1] : null;
       if (q && q.o) { bounds[0] += 18; bounds[1] -= 18; }
       if (act === 9 && !q && R.Art.step7 && R.Art.step7(a) === 3) { bounds[0] = 16; bounds[1] = 164; }      // a little island: nobody fights on the water (place7_9b.js)
+      if (act === 11 && !q) { bounds[0] = -18; bounds[1] = 198; }                    // the beam has two ends (place7_11.js)
       useBounds();
       if (R.Audio && R.Audio.place) R.Audio.place(q ? q.id || null : act);      // what the floor, the steel and the air of this place sound like (audio/fight.js)
       st.act = act; st.opts = a; WET = q ? !!(a.wet || q.wet) : act === 2; QUIET = q ? !!a.quiet || !!q.o && act === 4 : act === 4;
@@ -301,7 +302,8 @@
       play(P, 'idle'); play(V, 'idle');
       rim = a.rim !== undefined ? a.rim : q ? 0 : RIM[act] || 0;
       dark = darkT = 0; cam.zf = 0; cam.hold = null; wh.host = null;
-      st.rise = act === 10 && !q ? -34 : 0;                 // the ballroom needs floor enough for a whole reflection
+      st.tip = tipV = 0; st.opts.over11 = false;
+      st.rise = act === 10 && !q ? -34 : act === 11 && !q ? -30 : 0;                 // the ballroom needs floor enough for a whole reflection
       clearFx(); warmUp(); wheelHome();
     }
     var DIMB = { 3: 0.75, 5: 0.5, 6: 0.5, 7: 0.12 }, DIMI = { 3: 0.25, 5: 0.25, 6: 0.25 };      // how far the room steps back while blades move, and before
@@ -647,6 +649,7 @@
       if (framed()) { u = fy - cam.up; sy = Math.min(sy, u); sy = Math.max(sy, Math.min(u, fy + cam.low - sh)); }
       return clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
     }
+    function ASKEW(l) { return l.id === 11; }
     st.draw = function (g) {
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, n, first, second, near;
@@ -658,7 +661,7 @@
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.drop = st.act === 5 ? bell.drop : 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
+      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show aopt.over11 = !!st.opts.over11; aopt.ink = st.opts.ink || null; aopt.drop = st.act === 5 ? bell.drop : 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       near = false;
       if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
@@ -744,18 +747,19 @@
       for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
       }
       q.chroma = q.flat === 1 ? 0 : Math.max(q.chroma, Math.min(0.9, cam.sh * 0.22 + cam.punch * 1.4));
-      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : 0; VO.flip = st.flipY; AY = ay;
+      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : st.act === 11 ? -Math.round(st.tip) : st.left && st.left.some && st.left.some(ASKEW) ? -Math.round(5 + Math.sin(st.clock * 0.7) * 2) : 0; VO.flip = st.flipY; AY = ay;
       g.clearRect(0, ay, W, h); E.under = under;
     }
     st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
     // where a body's eyes are on the screen, in the buffer's own pixels: its clip, frame, leap and the camera all counted. null for the old sprites.
     var FACE = { x: 0, y: 0 };
+    function lean(x) { return st.act === 11 && !arena ? Math.round(st.tip * 2 * (x / W - 0.5)) : 0; }      // on the Scale a thing at the right edge of the picture stands lower, or higher
     st.face = function (a) {
       if (a.hidden || !VW.h || !a.def || !a.def.hd || a.eyeY === undefined) return null;
-      FACE.x = Math.round((a.x + (a.flip ? -a.eyeX : a.eyeX) - (VW.ex || 0)) * W / VW.sw); FACE.y = Math.round(VW.ay + (VW.fy + a.y - a.eyeY - VW.sy) * VW.h / VW.sh);
+      FACE.x = Math.round((a.x + (a.flip ? -a.eyeX : a.eyeX) - (VW.ex || 0)) * W / VW.sw); FACE.y = Math.round(VW.ay + (VW.fy + a.y - a.eyeY - VW.sy) * VW.h / VW.sh) + lean(FACE.x);
       if (st.flipY) FACE.y = VW.ay * 2 + VW.h - FACE.y; return FACE;
     };
-    st.headY = function (a) { if (st.flipY && VW.h) return clamp(Math.round(VW.ay + VW.h - (VW.fy + a.y - (a === V && wh.on && !arena ? 60 : 52) - VW.sy) * VW.h / VW.sh) - 14, VW.ay + 18, VW.ay + VW.h - 40); return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - (a === V && wh.on && !arena ? 60 : 52) - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
+    st.headY = function (a) { if (st.flipY && VW.h) return clamp(Math.round(VW.ay + VW.h - (VW.fy + a.y - (a === V && wh.on && !arena ? 60 : 52) - VW.sy) * VW.h / VW.sh) - 14, VW.ay + 18, VW.ay + VW.h - 40); return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - (a === V && wh.on && !arena ? 60 : 52) - VW.sy) * VW.h / VW.sh) + lean(st.screenX(a)), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
 
     // ---------------------------------------------------------------- shared phrases
     function foe(a) { return a === P ? V : P; }
@@ -763,7 +767,7 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = st.opts.nostair = st.opts.whole = null;
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) { st.opts.hands = st.opts.nostair = st.opts.whole = st.opts.tipx = null; st.opts.over11 = false; st.opts.hang = 0; } if (R.Art.page12) R.Art.page12.clear();
       if (st.lent) { a = st.lent; st.lent = null; a(); }      // a scene that lent them other bodies, and broke
       for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
@@ -802,7 +806,7 @@
       LEAD = ECHO = null; c.done = true; c.d = d;
       if (L === V) flinch(d, pw);
       L.white = 30; L.hurt = 0.09; st.top = Wn === P ? 'p' : 'r'; L.flip = d > 0;
-      hitT = E.time; if (c.o.hit) c.o.hit();
+      hitT = E.time; if (c.o.hit) c.o.hit(); weigh(c);
       hold(Math.min(0.26, stop));
       kick(d * (3 + 4 * pw), how === 'slam' ? 5 : 0, d * (pw > 0.9 ? 2 + pw * 1.5 : 0)); punch(c.fatal ? 0.5 : 0.08 + 0.13 * pw); shake(pw * 1.8);
       if (pw >= 1.3 || c.fatal) impact(QUIET ? 2 : 1, 1, Wn === P ? 10 : (V.who === 'rival2' ? 31 : 19), Wn === P ? 18 : 7);
@@ -1072,6 +1076,15 @@
     var bell = { a: 0, v: 0, f: 0, g: 0, t: 0, T: 0, fl: 0, loud: 1, drop: 0 }, tilt = 0, tiltT = 0, lv = 0;
     function bellTo(d, t) { bell.f = bell.a; bell.g = d; bell.t = 0; bell.T = Math.max(0.01, t); }
     function tiltTo(n) { tiltT = n; }
+    // The beam of the Scale (place 11). st.opts.tilt (-3..3): as altar.tilt, by how many steps the Rival is the heavier; that end hangs lower by that, on whichever side the Rival stands. st.tip is how far
+    // the right end of the picture lies below its middle, in units; it swings, and st.tipBy knocks it. st.opts.tipx: a scene holds it there. The lens slips the picture's columns
+    // by it (VO.roll), so the two stand on the slope and nothing is turned.
+    var tipV = 0, TIP = 8;
+    st.tip = 0; st.tipBy = function (v) { tipV += v; };
+    function sway(dt) {
+      if (st.act !== 11 || arena) return; var o = st.opts, to = typeof o.tipx === 'number' ? o.tipx + (o.hang ? Math.sin(st.clock * 2) * 1.6 : 0) : clamp(o.tilt || 0, -3, 3) * TIP * clamp((V.x - P.x) / 24, -1, 1) + (st.busy ? 0 : Math.sin(st.clock * 1.3) * 0.7);
+      tipV += ((to - st.tip) * 46 - tipV * 7.5) * dt; st.tip = clamp(st.tip + tipV * dt, -36, 36);
+    }
     function bellX() { return ox + 90 - ox * 0.5; }
     function toneRing(p) { ring(bellX(), -52, 170 * p, 0.42, 0.55, 22, 4); ring(bellX(), -52, 110 * p, 0.42, 0.45, 20, 2); }
     function toll1(p) { bell.fl = Math.max(bell.fl, 0.35 + 0.65 * p); sfx('bell_far', 1, 0.5 + 0.5 * p); if (p > 0.4) burst('dust', bellX() + rnd(-60, 60), -2, 4, -PI / 2, 2, 1.2); }
@@ -1081,7 +1094,7 @@
         if (bell.T > 0) { bell.t += dt; u = Math.min(1, bell.t / bell.T); bell.a = bell.f + (bell.g - bell.f) * eIO(u); if (u === 1) { bell.T = 0; bell.v = 0; if (bell.loud) toll1(st.busy ? 0.45 : 0.3); } }
         else { bell.v += (-bell.a * 7.5 - bell.v * 0.55 + Math.sin(st.clock * 2.7) * 1.1) * dt; bell.a = clamp(bell.a + bell.v * dt, -0.95, 0.95); if (!st.busy) tiltT = bell.a * 2.2; }
       } else tiltT = 0;
-      lv += ((tiltT - tilt) * 130 - lv * 13) * dt; tilt += lv * dt; if (bell.fl > 0) bell.fl = Math.max(0, bell.fl - dt * 1.7);
+      sway(dt); lv += ((tiltT - tilt) * 130 - lv * 13) * dt; tilt += lv * dt; if (bell.fl > 0) bell.fl = Math.max(0, bell.fl - dt * 1.7);
       for (k = 0; k < PN; k++) if (pn[k].t < pn[k].life) pn[k].t += dt;
       if (P.str > 0) P.str -= dt; if (V.str > 0) V.str -= dt;
       hi = (hi + 1) % HN; q = hist[hi]; q.def = P.def; q.who = P.who; q.clip = P.clip; q.f = frameOf(P); q.flip = P.flip; q.x = P.x; q.y = P.y; q.on = !P.hidden && !P.white; q.at = st.clock;
@@ -1446,7 +1459,8 @@
     function* meet(c, t, name) {
       var m = (P.x + V.x) / 2, d = c.d; cut(P, name || 'strike', t); cut(V, name || 'strike', t); P.trail = V.trail = t + 0.03; go(P, m - d * CLD / 2, t, eIn); go(V, m + d * CLD / 2, t, eIn); yield t;
     }
-    function fire(c) { if (!c.done) { c.done = true; hitT = E.time; if (c.o.hit) c.o.hit(); } }
+    function fire(c) { if (!c.done) { c.done = true; hitT = E.time; if (c.o.hit) c.o.hit(); weigh(c); } }
+    function weigh(c) { if (typeof c.tilt === 'number') { st.opts.tilt = c.tilt; if (st.opts.tipx === null || st.opts.tipx === undefined) st.tipBy(sgn(c.tilt * (V.x - P.x)) * 30); c.tilt = null; } if (c.ink) { st.opts.ink = c.ink; if (R.Art.page12) R.Art.page12.work(); c.ink = null; } }      // the places of the new two change with the blow, not after it
     function apart(c, dist, t) {
       face(P); face(V); if (c.rup) { play(P, 'hit', 0.3, 1, 2); play(V, 'hit', 0.3, 1, 2); P.white = V.white = 30; P.hurt = V.hurt = 0.1; impact(QUIET ? 2 : 1, 1, 23, 23); hold(0.13); shake(4); blood(P.x, -22, 7, c.d > 0 ? PI : 0); blood(V.x, -22, 7, c.d > 0 ? 0 : PI); sfx('guard_break'); }
       skidBack(P, -c.d, dist, t); skidBack(V, c.d, dist, t);
@@ -1935,11 +1949,11 @@
     var recent = '';
     // The last stage in the colour of what most of a run's endings were (R.Karma.trait): the place keeps its light and shade, whole tones only.
     function grade(g, h, k) { g.save(); g.globalCompositeOperation = 'color'; g.fillStyle = hex(GRADE[k]); g.fillRect(0, 0, W, h); g.restore(); }
-    function akey(act) { return act === 8 ? '2' : act === 9 ? '1' : act === 10 ? '3' : '' + act; }                    // the three pure karma stages borrow phrases until they have their own
+    function akey(act) { return act === 8 ? '2' : act === 9 || act > 10 ? '1' : act === 10 ? '3' : '' + act; }                    // the three pure karma stages borrow phrases until they have their own
     function pure(v) { return st.act === 9 ? v.acts === 'M' : st.act === 10 && v.acts === 'D'; }      // soul7_merciful.js, soul7_deceitful.js
-    function barred(v) { return st.act > 8 && !pure(v); }                   // those two fights say nothing that another stage has said
+    function barred(v) { return (st.act === 9 || st.act === 10) && !pure(v); }                   // those two fights say nothing that another stage has said
     function own(v) { return !!arena && !!arena.tag && v.acts.indexOf(arena.tag) >= 0; }          // a phrase written for this room alone
-    function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((act > 8 ? L[k].acts === (act === 9 ? 'M' : 'D') : L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
+    function candidates(cell, side, act) { var L = REP[cell], n = [], k; for (k = 0; k < L.length; k++) if ((act === 9 || act === 10 ? L[k].acts === (act === 9 ? 'M' : 'D') : L[k].acts.indexOf(akey(act)) >= 0 || own(L[k])) && (L[k].who === 'x' || L[k].who === side) && !L[k].wall && !(arena && (L[k].last || L[k].blades)) && !(L[k].blades && !wh.on)) n.push(L[k]); return n; }
     var CT = { S: 0, G: 0, F: 0, SS: 0, GG: 0, FF: 0 }, bladesAt = -9;
     function choose(cell, side, dist, o2) {
       var h = heat(), L = REP[cell], k, v, w, best = null, bw = -1, lastB = o2.beat === 2 || o2.last || o2.heavy || o2.fatal;
@@ -1981,13 +1995,16 @@
       W1 = side === 'r' ? V : P; dmg = clash ? Math.max(res.dmgP || 0, res.dmgR || 0) : (side === 'r' ? res.dmgP : res.dmgR) || 0;
       c = { clash: clash, W: W1, L: foe(W1), d: sgn(foe(W1).x - W1.x), dmg: dmg, o: x, done: false, slow: false, fatal: !!(x.fatal || res.over), broke: !clash && !!res.guardBreak, quick: x.next !== undefined && x.next !== null && !x.last, rup: false,
         pow: clamp(0.35 + dmg * 0.17 + (heavy ? 0.35 : 0), 0.35, 1.7), cp: st.opts.swap ? 19 : 9, cr: V.who === 'rival2' ? 31 : st.act === 4 ? 28 : ashen(V) ? 12 : 19 };
-      if (res.events) for (k = 0; k < res.events.length; k++) if (res.events[k].t === 'rupture') c.rup = true;
+      if (res.events) for (k = 0; k < res.events.length; k++) {
+        if (res.events[k].t === 'rupture') c.rup = true;
+        if (res.events[k].t === 'tilt') c.tilt = res.events[k].to; if (res.events[k].t === 'ink') c.ink = res.events[k]; if (res.events[k].t === 'fell') c.fell = res.events[k];
+      }
       if (c.fatal) c.pow = Math.max(c.pow, 1.5);
       if (hd && R.Art.fx7) { c.cp = R.Art.fx7.move(pm, c.cp); c.cr = R.Art.fx7.move(rm, c.cr); }
       curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (arena) c.nopeak = true; if (R.Art.hit7) R.Art.hit7.begin(c);
       if (P.y === 0) face(P); if (V.y === 0) face(V);
       v = x.scene ? { id: x.scene.id, key: clash ? pm + pm : side === 'p' ? pm : rm, fn: x.scene.fn } : x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
-      if (!x.scene && !c.quick && st.act !== 4 && st.act < 8 && P.y === 0 && V.y === 0 && !P.hidden && !V.hidden) yield* st.safe('phrase', phrase(c));
+      if (!x.scene && !c.quick && st.act !== 4 && (st.act < 8 || st.act > 10) && P.y === 0 && V.y === 0 && !P.hidden && !V.hidden) yield* st.safe('phrase', phrase(c));
       if (st.act === 6 && (!arena || st.opts.strings) && !P.hidden && P.y === 0 && v.id !== 'cutstrings') {       // something moves you before you do
         tug(P, 6); hand.y -= 3; yield 0.075; P.str = 0.16; lift(P, 0, 0.05, eIn); yield 0.035;
       }
@@ -1998,9 +2015,10 @@
       c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
       if (!(yield* st.safe(v.id, v.fn(c, c.W, c.L, c.d)))) { k = c.done; reset(); halt(P); halt(V); lift(P, 0, 0.1, eIn); lift(V, 0, 0.1, eIn); st.flipY = false; st.rise = 0; c.done = k; }
       LEAD = ECHO = null;
-      if (!c.done) { c.done = true; if (x.hit) x.hit(); }
+      if (!c.done) { c.done = true; if (x.hit) x.hit(); } weigh(c); st.opts.tipx = null;
       while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
       k = Math.max(0.62 - (E.time - t0), 0.3 - (E.time - hitT)); if (k > 0) yield k;       // time to have seen it
+      if (c.fell && !c.fatal && !x.hang && R.Fell11 && st.act === 11) { k = 0; yield* st.safe('fell', R.Fell11(st, c.fell.who, function (w) { k++; if (x.fell) x.fell(w); })); if (!k && x.fell) x.fell(c.fell.who); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down. x.hang: he has caught the edge, and _pick7.js goes on
       base = 1; ts(1); cam.hold = null; cam.zf = 0; darkT = 0; P.free = V.free = false; st.busy = false;
       if (!c.fatal) { if (!c.broke || c.L !== P) { if (P.t > 90 && !c.quick) play(P, 'idle'); face(P); } if (!c.broke || c.L !== V) face(V); }
     };
@@ -2075,6 +2093,7 @@
 
     // ---------------------------------------------------------------- deathblows
     st.finisher = function* (move, act, final) {
+      if ((st.act === 11 || st.act === 12) && !arena) { yield* R['Kill' + st.act](st, move, final); return; }      // scene7_scale.js, scene7_page.js: the place does it
       var d, k, m, big = act === 4 || final, stretch = big ? 1.35 : 1;
       reset(); curCol = st.opts.swap ? 19 : 9; st.top = 'p'; d = sgn(V.x - P.x); if (!V.down) play(V, 'kneel', 0.2); face(V); face(P);
       cam.fast = 8;
@@ -2114,6 +2133,7 @@
       else if (act === 5) yield* arriveToll();
       else if (act === 6) yield* arriveWager();
       else if (act === 7) yield* arriveMirror();
+      else if (act === 11) yield* R.Way11.into(st); else if (act === 12) yield* R.Way12.into(st);
       else {                                   // across the water, the same step at the same time
         P.x = P.px = 6; V.x = V.px = 174; P.y = V.y = 0; P.flip = false; V.flip = true; cam.hold = 90; cam.zf = 1; play(P, 'idle'); play(V, 'idle'); yield 0.4;
         for (k = 0; k < 3; k++) { play(P, 'dash', 0.12, 0, 1); play(V, 'dash', 0.12, 0, 1); go(P, P.x + 14, 0.3, eIO); go(V, V.x - 14, 0.3, eIO); yield 0.26; ring(P.x, 3, 26, 0.2, 0.7, 28, 2); ring(V.x, 3, 26, 0.2, 0.7, 28, 2); sfx('step', 1.3, 0.6); play(P, 'idle'); play(V, 'idle'); yield 0.14; }
@@ -2179,7 +2199,9 @@
     }
     st.transition = function* (from, to, a) {
       reset(); st.busy = true; a = a || {}; to = to || from + 1;
-      if (to === 2) yield* goGlass(from, to, a);
+      if (from === 11) yield* R.Way11.out(st); else if (from === 12) yield* R.Way12.out(st);
+      if (to === 11 || to === 12) { st.setAct(to, a); yield* R['Way' + to].into(st); }
+      else if (to === 2) yield* goGlass(from, to, a);
       else if (to === 4) yield* goLast(from, to, a);
       else if (to === 5) yield* goToll(from, to, a);
       else if (to === 6) yield* goWager(from, to, a);
@@ -2241,6 +2263,7 @@
     if (R.Heave7Moves) st.heave = R.Heave7Moves.create(st);
     if (R.Shape7Moves) st.shape = R.Shape7Moves.create(st);
     if (R.Lesson7Moves) st.lesson = R.Lesson7Moves.create(st);
+    R.Scale7 = R.Page7 = st;      // the scenes of the two new places take the stage that is playing (as R.Places7)
     if (R.Left7) st.leaves = R.Left7.create(st);
     st.setAct(1, {});
     return st;

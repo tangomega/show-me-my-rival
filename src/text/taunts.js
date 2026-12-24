@@ -655,6 +655,24 @@
       "I've asked it not to blink.",
       "It's very polite. It waits for you to finish."
     ],
+    // Movement 11, the Scale: a beam on a needle.
+    seventh_m11: [
+      "Come in. Not all at once.",
+      "We have been the same weight for years.",
+      "One of us has been eating better.",
+      "Please don't look at the needle. It's shy.",
+      "I weighed your six fights. Go on. Ask.",
+      "It is level until somebody means it."
+    ],
+    // Movement 12, the Page: a drawing that is not finished.
+    seventh_m12: [
+      "Mind the edges. They haven't been drawn yet.",
+      "Somebody started on you and went to lunch.",
+      "I asked for better hands. We'll see.",
+      "You look well. It's mostly shading.",
+      "Hold the pose. No? Nothing on paper does.",
+      "There's a rubber somewhere. Don't look for it."
+    ],
     // Movement 8, the Six (an opening): the altar is empty, and the six come back. They speak as one, a little ahead of itself.
     seventh_m8: [
       "Nobody here. Then all of us at once.",

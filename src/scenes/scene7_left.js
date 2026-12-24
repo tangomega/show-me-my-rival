@@ -1,6 +1,6 @@
 // SHOW ME MY RIVAL - what the place before left behind (R.Left7, SEVENTH.md "What a place leaves behind"). Rules: R.Altar.left. Not a scene: _stage7.js asks it to draw.
 // One thing out of the last place that has come along into this one, and stands or hangs there as long as its rule holds.
-//   2 a piece of the storm, under the roof     3 one of paper, before him     5 the bell     6 health on threads     7 a pane, and you in it
+//   2 a piece of the storm, under the roof     3 one of paper, before him     5 the bell     6 health on threads     7 a pane, and you in it     11 the beam: all of it askew     12 a drawing of the move that has one stroke
 // st.left: a list of { id, n, side, row, move } as R.Altar.lefts has them: one at most, but in the last part of the last stage all that there were. Everything here is whole pixels.
 (function (R) {
   'use strict';
@@ -38,7 +38,20 @@
         me.who = P.who; if (me.clip !== CLIP[l.move] || me.was !== l.move) { K.pose(me, CLIP[l.move], 0); me.was = l.move; } n = me.def && me.def.contact > 0 ? me.def.contact : 1; K.pose(me, CLIP[l.move], Math.floor(t * 7) % (n + 5) > n ? n : Math.floor(t * 7) % (n + 5));
         me.flip = P.flip; me.x = ox + x; me.y = 0; g.save(); g.beginPath(); g.rect(x - 14, y + 1, 28, 61); g.clip(); K.pale(g, me, fy); g.restore();
       }
+      if (l.id === 12 && l.move) drawing(g, 24, fy - 104 + Math.round(Math.sin(t * 1.1) * 1.5), l.move);
+      if (l.id === 11) chair(g, ox, fy);
     }
+    // a corner of the Page, on a pin: he drew himself in a hurry there, with the one blow that has a single stroke left. The stroke has the colour of the move
+    var MAN = { S: [8, 17, 3, 9, 3, 9, 12, 3], G: [8, 17, 13, 15, 13, 21, 13, 7], F: [8, 17, 15, 18, 15, 18, 25, 18] }, HUE = { S: 19, G: 27, F: 30 };
+    function pen(g, c, x0, y0, x1, y1) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), i; for (i = 0; i <= n; i++) box(g, c, x0 + (x1 - x0) * i / (n || 1), y0 + (y1 - y0) * i / (n || 1), 1, 1); }
+    function drawing(g, x, y, m) {
+      var q = MAN[m], i; x = Math.round(x) - 15; box(g, 1, x - 1, y - 1, 32, 42); box(g, 23, x, y, 30, 40); for (i = 6; i < 40; i += 8) box(g, 10, x, y + i, 30, 1); for (i = 6; i < 30; i += 8) box(g, 10, x + i, y, 1, 40); box(g, 19, x + 14, y + 1, 2, 2);
+      box(g, 1, x + 5, y + 6, 5, 1); box(g, 1, x + 5, y + 11, 5, 1); box(g, 1, x + 4, y + 7, 1, 4); box(g, 1, x + 10, y + 7, 1, 4); box(g, 1, x + 6, y + 8, 1, 1); box(g, 1, x + 8, y + 8, 1, 1);
+      pen(g, 1, x + 7, y + 12, x + 7, y + 23); pen(g, 1, x + 7, y + 23, x + 3, y + 32); pen(g, 1, x + 7, y + 23, x + 12, y + 32); pen(g, 1, x + q[0], y + q[1] - 2, x + q[2], y + q[3]); for (i = 0; i < 3; i++) pen(g, HUE[m], x + q[4] + (m === 'F' ? 0 : i), y + q[5] + (m === 'F' ? i : 0), x + q[6] + (m === 'F' ? 0 : i), y + q[7] + (m === 'F' ? i : 0));
+      for (i = 0; i < 3; i++) if (i) box(g, 6, x + 20 + i * 3, y + 35, 1, 1); else pen(g, HUE[m], x + 20, y + 35, x + 21, y + 29);
+    }
+    // the beam of the Scale: the whole picture hangs askew (_stage7.js, VO.roll), and a chair that came along slides about on it
+    function chair(g, ox, fy) { var x = 90 + Math.sin(st.clock * 0.7) * 64; x = Math.round(x); box(g, 1, x - 1, fy - 15, 4, 15); box(g, 1, x, fy - 9, 10, 4); box(g, 1, x + 6, fy - 9, 4, 9); box(g, 22, x, fy - 14, 2, 14); box(g, 22, x, fy - 8, 9, 2); box(g, 22, x + 7, fy - 8, 2, 8); }
     function paper(g, a, x, y) {
       var i, c = [[-1, 0], [1, 0], [0, -1], [0, 1]]; for (i = 0; i < 4; i++) K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 1, 0, x + c[i][0], y + c[i][1]);
       K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 23, 0, x, y);

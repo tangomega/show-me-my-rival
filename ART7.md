@@ -62,6 +62,12 @@ Reserved colours: red `S`, steel blue `G`, violet `F` mean the three moves. Larg
 | 7 | The Late Mirror: an endless hall of mirrors | cold light from the end of the hall; dark = bottle green; accent = white edge | **The Glazier.** Cut from panes of glass, light passes through, facets flash as he turns, a crack of gold through the middle | sharp facets, a kite |
 | 4 | The Still Water: black water, a moon that fills the sky, everyone who died here standing in it | the moon, behind everything; dark = deep teal; accent = gold | **You.** Your own hood and cloak, life-size, black, the whole body veined with burning gold; the halo behind him | your silhouette, crowned |
 
+### Two more middle places (ids 11 and 12)
+Rules: `altar.tilt`, `altar.ink` (SEVENTH.md). In `scenes7.js` their letters are `b` and `c`, because `acts` is one letter a place. Scenes, ways in and out and kills: `scene7_scale.js`, `scene7_page.js`. What the screen says of them: `scene7_rule.js`.
+
+- **11, the Scale** (`place7_11.js`, body `k11`, the Weigher). The impossible fact: the world lies on a needle, and your weight tips it. The picture is painted level and the lens slips its columns (`VO.roll = -st.tip`); the place undoes the same slip for sky, stone and sea, so only the beam and who stands on it lean. `st.opts.tilt` is the rule's tilt, `st.opts.tipx` a scene's own, `st.tipBy(v)` a knock. Whoever falls into the water falls out of the sky (`R.Fell11`). The kill is one step back.
+- **12, the Page** (`place7_12.js`, body `k12`, the Figure). The impossible fact: you are a drawing, and earlier tries at you lie rubbed out under this one. `R.Art.page12` is the pencil over the bodies: `lines`, `fill`, `blank` (rubbed patches), `under` (rubbed behind the bodies), `slit`, `pen` (`up`: turned to its rubber end; `off`: it leaves by itself). `clear()` after every scene. The kill rubs him out from the feet, the smile last.
+
 ## How it is built
 Picture: `src/gfx/lens7.js` joins three layers (back, bodies, front) on the graphics chip at 180 pixels wide, one pixel to a game unit, and gives every pixel the nearest colour of the place's own list (`q.pal`). No glow, mist or blur.
 Colours: `src/art/pal7.js` (`R.Pal.R7`). Do not type other colours.

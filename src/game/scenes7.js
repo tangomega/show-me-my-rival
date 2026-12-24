@@ -5,7 +5,7 @@
 //
 // A scene: { id, cell, acts, who, len, cut, from, to, tags, fn }
 //   cell   'S' 'G' 'F' (the winning move) | 'SS' 'GG' 'FF' (a clash)
-//   acts   movement ids, as a string: '1', '25'
+//   acts   movement ids, as a string: '1', '25'; 'b' and 'c' are the Scale (11) and the Page (12)
 //   who    'p' | 'r' | 'x': who must have won; 'x' = either
 //   len    seconds of the whole scene
 //   cut    second at which a scene the player already knows starts (its last 4 to 6 s). Default: len - 5, never below 0
@@ -24,6 +24,8 @@
   var TUNE = { SHORT: 7, MID: 14, DROUGHT: 5, CALL: 3, FRESH: 2.5, ECHO: 3, WHOLE: 1, CUT: 5, RESET: 0.4 };
   var list = [], byId = {};
 
+  // one letter an act: the Scale (11) and the Page (12) are 'b' and 'c'
+  function actKey(a) { return a === 11 ? 'b' : a === 12 ? 'c' : '' + a; }
   function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   function size(s) { return s.len <= TUNE.SHORT ? 'short' : s.len <= TUNE.MID ? 'mid' : 'long'; }
 
@@ -31,7 +33,7 @@
   function wrong(s) {
     if (!isObj(s) || typeof s.id !== 'string' || !s.id) return 'no id';
     if (CELLS.indexOf(s.cell) < 0) return s.id + ': cell ' + s.cell;
-    if (typeof s.acts !== 'string' || !s.acts || s.acts.split('').some(function (a) { return ACTS.indexOf(a) < 0; })) return s.id + ': acts ' + s.acts;
+    if (typeof s.acts !== 'string' || !s.acts || s.acts.split('').some(function (a) { return (ACTS + 'bc').indexOf(a) < 0; })) return s.id + ': acts ' + s.acts;
     if (['p', 'r', 'x'].indexOf(s.who) < 0 || s.cell.length === 2 && s.who !== 'x') return s.id + ': who ' + s.who;
     if (!(s.len > 0 && s.len <= 24)) return s.id + ': len ' + s.len;
     if (!(s.cut >= 0 && s.cut < s.len)) return s.id + ': cut ' + s.cut;
@@ -106,7 +108,7 @@
     var st = stateOf(run), c = calls(run), pose = ctx.pose || 'open', last = byId[st.used[st.used.length - 1]], w, L, best, i, total = 0, r, k, reset;
     if (st.act !== ctx.act) { st.act = ctx.act; st.n = 0; st.echo = false; }
     L = list.filter(function (s) {
-      return s.cell === ctx.cell && s.acts.indexOf('' + ctx.act) >= 0 && (s.who === 'x' || s.who === ctx.side) && (s.end === undefined || s.end === !!ctx.end) &&
+      return s.cell === ctx.cell && s.acts.indexOf(actKey(ctx.act)) >= 0 && (s.who === 'x' || s.who === ctx.side) && (s.end === undefined || s.end === !!ctx.end) &&
              (s.from === pose || s.from === 'open');
     });
     if (!L.length) return null;
@@ -137,7 +139,7 @@
   // It ran to its end, or a tap cut it short: either way the player knows it now.
   function done(meta, id) { if (byId[id]) countsOf(meta)[id] = Math.min(99, seen(meta, id) + 1); }
 
-  R.Scenes7 = {
+  R.Scenes7 = { actKey: actKey,
     TUNE: TUNE, CELLS: CELLS, POSES: POSES,
     add: add, wrong: wrong, all: function () { return list.slice(); }, get: function (id) { return byId[id] || null; }, size: size,
     calls: calls, called: called, pick: pick, whole: whole, seen: seen, done: done, stateOf: stateOf
