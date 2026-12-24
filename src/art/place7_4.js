@@ -118,6 +118,8 @@
   // ---- the water ---------------------------------------------------------------------------------
   // slices of the reflection: [first row under the horizon, rows, how far it has slipped]; between them the water is black
   var SLICE = [[0, 6, 0], [6, 4, 1], [11, 4, -1], [16, 3, 1], [20, 3, -2], [25, 3, 2], [30, 2, -1], [34, 3, 3], [40, 2, -3], [44, 2, 1], [49, 2, 4], [54, 2, -3], [60, 2, 2], [66, 1, -4], [71, 1, 2], [77, 1, 0]];
+  // the pale water behind him: [first row over the floor, rows, half its width, how far aside]
+  var PALE = [[-37, 3, 19, 3], [-34, 5, 27, 0], [-29, 9, 31, -2], [-20, 12, 34, 1], [-8, 9, 38, -1], [1, 4, 30, 2], [5, 2, 20, -3]];
   // the threads of light: [world x, row, length, tone]. Few, long and straight
   var LINE = [[8, -34, 26, 0], [190, -31, 34, 0], [-60, -27, 40, 0], [128, -22, 18, 1], [44, -14, 22, 0], [236, -12, 44, 0], [-20, -6, 30, 0], [150, 5, 30, 1], [12, 10, 40, 1], [260, 14, 36, 0], [-90, 17, 50, 0], [86, 22, 34, 1], [196, 26, 48, 1], [-10, 31, 44, 1], [120, 40, 52, 1], [20, 52, 60, 1]];
   // footfalls: this file keeps its own pool; the old arena still gets every call
@@ -150,6 +152,9 @@
     g.fillStyle = hex[N[0]]; g.fillRect(0, 0, 180, hz + bot); g.fillStyle = hex[T[0]]; g.fillRect(0, hz - 64, 180, 64);
        g.drawImage(A.f[A.s], x0, hz - UH, UW, UH);
     if (e) { d = round(max(e.r - 5, min(e.r - 3, abs(A.rx - A.px) * 0.12))); s = A.rx < A.px ? -1 : 1; x = x0 + UW / 2 + e.x; y = hz - HZ + e.y + floor(e.r * 0.7) + 2; if (A.s > 4) { g.drawImage(A.m[0], x - s * d - 4, y - 10, 9, 10); g.drawImage(A.m[1], x + s * d - 5, y - 12, 11, 12); } }
+    // Where he stands the water is one tone lighter: a black figure needs something behind it. Whole bars with hard ends, and it goes with him in steps of two
+    x = round((A.rx - cx) / 2) * 2; g.fillStyle = hex[T[1]];
+    for (i = 0; i < PALE.length; i++) { q = PALE[i]; g.fillRect(x - q[2] + q[3], fy + q[0], q[2] * 2, q[1]); }
     for (i = 0; i < SLICE.length; i++) {              // the mirror: still, until somebody steps on it
       q = SLICE[i]; if (q[0] > bot) break; d = q[2] + round(sin(t * 0.7 + i * 2.1) * (0.55 + stir * (1 + q[0] * 0.06)));
       g.drawImage(A.r[A.s], 0, q[0] * 2, FW, q[1] * 2, x0 + d, hz + q[0], UW, q[1]);

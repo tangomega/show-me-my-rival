@@ -4,44 +4,43 @@
 // his hand); and for the player: offer (the sword lowered, one hand half out).
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone;
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, OAT = R.Pal.C.bone, HUSK = R.Pal.C.parchment, BRAN = R.Pal.C.dustBrown;
 
-  // Fourteen colours: night 0; stone 2, 3; bone 1 .. 5; wood 1, 4, 5 (skin, a belt); steel 1, 3, 5.
-  var CO = [SN[2], BO[1], BO[2], BO[3], BO[4]];
+  // Fifteen colours: night 0; stone 2, 3; linen that was never dyed in three tones and its shade (OAT, HUSK, BRAN, bone 4); bone 3, 5 (bandages, the mask); wood 1, 2, 4, 5 (hair, skin, a belt); steel 1, 3, 5.
+  var CO = [SN[2], BRAN, HUSK, OAT, BO[4]];
   function pick(t) { return CO[t < 0 ? 0 : t > 4 ? 4 : t]; }
 
   // ---------------------------------------------------------------- cloth: your cloak, your cape, your skirt, longer, and washed too often
   var OVER = false, RAG = new Float32Array(129); (function () { var p = [0, 0.02, 0.09, 0.10, 0.13, 0, 0.27, 0.08, 0.31, 0, 0.44, 0.13, 0.49, 0.01, 0.63, 0.09, 0.68, 0, 0.82, 0.12, 0.87, 0, 1, 0.05], i, k = 0, u; for (i = 0; i < 129; i++) { u = i / 128; while (k + 4 < p.length && p[k + 2] < u) k += 2; RAG[i] = p[k + 1] + (p[k + 3] - p[k + 1]) * (u - p[k]) / (p[k + 2] - p[k]); } })();
   function rag(U) { return RAG[U * 128 & 127]; }
   var CLOAKF = C.folds([0, -1, 0.06, 0, 0.16, -1, 0.23, 0, 0.36, -1, 0.43, 0, 0.56, -1, 0.64, 0, 0.78, -1, 0.86, 0]), SKIRTF = C.folds([0, 0, 0.12, -1, 0.2, 0, 0.34, -1, 0.42, 0, 0.58, -1, 0.66, 0, 0.8, -1, 0.88, 0]);
-  function cloakCol(U, V, T, inner) { if (V > 1 - rag(U) || inner && OVER) return 0; if (inner) return SN[2]; return pick(3 + (V > 0.14 ? CLOAKF(U) : 0) - (T < 0.02 ? 1 : 0)); }
+  function cloakCol(U, V, T, inner) { if (V > 1 - rag(U) || inner && OVER) return 0; if (inner) return SN[2];      // two patches of another cloth
+    if (U > 0.13 && U < 0.23 && V > 0.4 && V < 0.56 || U > 0.27 && U < 0.37 && V > 0.68 && V < 0.84) return BRAN; return pick(3 + (V > 0.14 ? CLOAKF(U) : 0) - (T < 0.02 ? 1 : 0)); }
   function capeCol(U, V, T, inner) { if (V > 1 - rag(U) || inner && OVER) return 0; if (inner) return SN[2]; return pick(V > 0.76 ? 2 : T > 0.3 ? 4 : 3); }
   function skirtCol(U, V, T, inner) { if (V > 1 - rag(U) * 0.8) return 0; if (inner) return SN[2]; return pick(2 + SKIRTF(U) + (T > 0.5 ? 1 : 0)); }
   function linenCol(U, V) { return V > 0.8 ? BO[3] : BO[5]; }
 
-  // ---------------------------------------------------------------- the head. A hood that has slipped back, and what is under it, for one who looks to the right:
-  // m the mask, n its shade, k the break, s t a face, e an eye, h hair
-  var HOOD = [-4.4, -5.8, -5.8, -2.2, -6.6, 1.2, -6.8, 4.4, -4.4, 6.8, -1.2, 7.6, 1.6, 6.8, 3.6, 5.0, 3.0, 2.0, 2.0, -2.4, 1.6, -6.0], HL = [-5.0, 4.6, -3.6, 6.2, -1.0, 7.0, 1.6, 6.2, 3.2, 4.6, 1.2, 4.8, -1.6, 5.2], HS = [-6.6, 2.4, -4.6, 1.8, -3.2, -1.4, -2.6, -4.4, 1.4, -5.0, 1.4, -6.6, -5.0, -6.6];
-  var BACK = [-5.2, -5.6, -5.8, -0.6, -4.8, 3.6, -2.2, 6.6, 1.0, 7.2, 3.4, 5.8, 5.0, 2.6, 5.2, -1.6, 4.4, -5.6], BS = [-5.8, 0, -3.6, -0.6, -2.4, -3.8, 0.6, -5.0, 0.6, -6.4, -6, -6.4];
-  var FACE = ['.mmmkh..', 'mmmmkhs.', 'mmmmkss.', 'mkkmksss', 'mmmmkses', 'mmmkksts', 'nmmmksss', 'nmmkttt.', '.nmkss..', '..nkt...'], FC = { m: BO[5], n: BO[2], k: NI[0], s: WO[5], t: WO[4], e: NI[0], h: WO[1] };
-  // without the mask: hair that was cut with a knife, two eyes that have not slept, a mouth that has nothing ready
-  var BARE = ['.hhhhh..', 'hhhhhhh.', 'hhhhsshh', 'hhssssss', 'hssbbsbb', 'hssessse', 'hsssdssd', '.sssstts', '..ssssss', '..ssddd.', '...sss..'];
-  FC.b = WO[2]; FC.d = WO[4];
+  // ---------------------------------------------------------------- the head, for one who looks to the right. The hood is torn and has slid down to his shoulders: hair cut with a knife, an ear, half a mask.
+  // h hair, i a lock of it; s t skin and its shade; e an eye, b a brow, d the mouth; m n the mask and its shade, k the slit and the break
+  var HOOD = [-4.6, 0.6, -5.8, -0.6, -6.4, 1.2, -7.6, -1.6, -7.8, -5.2, -5.4, -8.4, 1.0, -9.6, 3.8, -9.2, 1.6, -7.8, -1.6, -6.6, -3.4, -3.0], THROAT = [-2.6, -4.6, 2.4, -4.6, 2.0, -8.6, -2.4, -8.6], HL = [-7.6, -1.6, -6.4, 1.2, -5.8, -0.6, -5.8, -4.0, -7.6, -4.2], HS = [-5.4, -8.4, 1.0, -9.6, 3.8, -9.2, 1.6, -8.4, -3.2, -7.6, -6.6, -6.4], HT = [-7.4, -4.6, -9.4, -7.2, -8.0, -7.4, -8.4, -9.6, -5.6, -8.2];
+  var FACE = ['...hhhhhh...', '..hhhiihhhh.', '.hhhiihhhhh.', '.hhhhmmmkhh.', 'hhhhmmmmkhsh', 'hhhhmmmmksss', 'hhssmkkmkbbs', 'hhtsmmmmkses', '.hstmmmkksss', '..ttnmmksstt', '...tnmmkddd.', '....nmksss..', '.....nktt...'], FC = { m: BO[5], n: BO[3], k: NI[0], s: WO[5], t: WO[4], e: NI[0], h: WO[1], i: WO[2], b: WO[2], d: WO[4] };
+  var BARE = ['...hhhhhh...', '..hhhiihhhh.', '.hhhiihhhhh.', '.hhhhhhhhhh.', 'hhhhhsshhhsh', 'hhhhssssshss', 'hhsssbbssbbs', 'hhtssessses.', '.hstsssssts.', '..ttssssstt.', '...tssddds..', '....sssss...', '.....ttt....'];
+  var AWAY = ['...hhhhhh...', '..hhhhhhhh..', '.hhhhiihhhh.', '.hhhiihhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'thhhhhhhhhht', '.hhhhhhhhhh.', '.hhhhhhhhhh.', '..hhthhthh..', '...tttttt...', '....tttt....'];
   var FB = new Uint8Array(24 * 30), fw = 0, fh = 0;
-  function face(D, shut, far, bare) {
-    var x, y, c, Q = bare ? BARE : FACE, n = Q.length; fw = M.min(24, M.round(8 * D)); fh = M.min(30, M.round(n * D));
-    for (y = 0; y < fh; y++) for (x = 0; x < fw; x++) { c = Q[(y + 0.5) / fh * n | 0].charAt((x + 0.5) / fw * 8 | 0); if (c === 'e' && shut) c = bare ? 'd' : 't'; FB[y * fw + (far ? fw - 1 - x : x)] = c === '.' ? 0 : FC[c]; }
+  function face(D, shut, far, Q) {
+    var x, y, c, n = Q.length; fw = M.min(24, M.round(12 * D)); fh = M.min(30, M.round(n * D));
+    for (y = 0; y < fh; y++) for (x = 0; x < fw; x++) { c = Q[M.min(n - 1, (y + 0.5) / fh * n | 0)].charAt((x + 0.5) / fw * 12 | 0); if (c === 'e' && shut) c = 't'; FB[y * fw + (far ? fw - 1 - x : x)] = c === '.' ? 0 : FC[c]; }
   }
-  function flat(p, c, K, m) { C.poly(p, c, K.head[0], K.head[1], m < 0 ? -K.hr : K.hr, m); }
+  function flat(p, c, K, m) { C.poly(p, c, K.head[0], K.head[1], m < 0 ? -K.nr : K.nr, m); }
   function head(K) {
-    var w = C.near(0, 34 + K.look), m = 1, a, c, s, x = 1.7, y = -0.9; K.hr = C.step(K.r, 10); C.next();
-    if (w > 118 && w < 200) m = -1; else if (w < -40 || w >= 200) { m = w > -90 && w < 0 ? 1 : -1; flat(BACK, BO[3], K, m); flat(BS, BO[2], K, m); return; }
-    if (m < 0) { a = K.hr; K.hr = a; } flat(HOOD, BO[3], K, m); flat(HS, BO[2], K, m); flat(HL, BO[4], K, m);
-    if (FALL >= 0) { x = 1.3; y = -0.4; } x *= 1; face(C.D, K.shut, m < 0, FALL >= 0); a = K.hr * RAD; c = M.cos(a); s = M.sin(a); x *= m; C.next(); C.stamp(FB, fw, fh, K.head[0] + x * c - y * s, K.head[1] + x * s + y * c, K.hr);
+    var w = C.near(0, 34 + K.look), m = 1, a, c, s, x = 0.4, y = 0.3, Q = FALL >= 0 ? BARE : FACE; K.hr = C.step(K.r, 10); K.nr = C.step(K.r * 0.4, 10);
+    if (w > 118 && w < 200) m = -1; else if (w < -40 || w >= 200) { m = w > -90 && w < 0 ? 1 : -1; Q = AWAY; }
+    a = K.hr * RAD; c = M.cos(a); s = M.sin(a); x *= m; C.next(); flat(HT, HUSK, K, m); flat(THROAT, WO[4], K, m); C.next(); face(C.D, K.shut, m < 0, Q); C.stamp(FB, fw, fh, K.head[0] + x * c - y * s, K.head[1] + x * s + y * c, K.hr);
+    C.next(); flat(HOOD, OAT, K, m); flat(HS, HUSK, K, m); flat(HL, BO[4], K, m);
   }
 
   // ---------------------------------------------------------------- the body: thin, a dark shirt, linen where he was hurt
-  var sleeve = mat([BO[1], BO[2], BO[3]], 0, 3), sleeveF = mat([SN[2], BO[1], BO[1]], 0, 3), linen = mat([BO[3], BO[5], BO[5]], 0, 3), linenF = mat([BO[2], BO[3], BO[4]], 0, 3), palm = mat([WO[4], WO[5], WO[5]], 0, 3), palmF = mat([WO[4], WO[4], WO[5]], 0, 3);
+  var sleeve = mat([BRAN, HUSK, OAT], 0, 3), sleeveF = mat([SN[2], BRAN, BRAN], 0, 3), linen = mat([BO[3], BO[5], BO[5]], 0, 3), linenF = mat([HUSK, BO[3], BO[3]], 0, 3), palm = mat([WO[4], WO[5], WO[5]], 0, 3), palmF = mat([WO[4], WO[4], WO[5]], 0, 3);
   var hose = mat([SN[2], SN[3], SN[3]], 0, 3), hoseF = mat([SN[2], SN[2], SN[3]], 0, 3), shirt = mat([SN[2], SN[3], SN[3]], 0, 3), foot = mat([WO[1], WO[1], WO[4]], 0, 3);
   function limb(K, B, far, what) {
     var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, w = B.armw, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
@@ -60,13 +59,15 @@
 
   // on both knees: the skirt is one folded shape on the ground, and two feet look out behind
   var LAP = [-4.4, 1.6, 2.6, 2.6, 9.4, -5.6, 11.0, -8.6, 10.4, -11.6, -9.6, -11.6, -10.4, -8.4, -6.4, -3.4], LAPL = [1.4, 2.4, 2.8, 2.6, 9.6, -5.6, 10.8, -8.4, 8.0, -7.2, 3.4, -2.2], LAPD = [-5.0, -3.0, -1.4, -5.6, 5.6, -9.8, 8.8, -11.6, -9.4, -11.6, -9.6, -8.4], LAPF = [-1.6, -7.4, 1.4, -8.8, 0.6, -11.6, -2.6, -11.6];
-  function lap(K) { var x = K.hip[0], y = 11.9; C.next(); C.poly([-14.6, -11.6, -14, -8.8, -11, -8.6, -8, -9, -8, -11.6], WO[4], x, y, 0); C.next(); C.poly(LAP, BO[2], x, y, 0); C.poly(LAPD, BO[1], x, y, 0); C.poly(LAPF, SN[2], x, y, 0); C.poly(LAPL, BO[3], x, y, 0); }
+  function lap(K) { var x = K.hip[0], y = 11.9; C.next(); C.poly([-14.6, -11.6, -14, -8.8, -11, -8.6, -8, -9, -8, -11.6], WO[4], x, y, 0); C.next(); C.poly(LAP, HUSK, x, y, 0); C.poly(LAPD, BRAN, x, y, 0); C.poly(LAPF, SN[2], x, y, 0); C.poly(LAPL, OAT, x, y, 0); }
   // a hand under the steel, not around it: the palm, and the thumb over the edge
   function under(K, far) { var h = far ? K.handF : K.hand, c = far ? WO[4] : WO[5]; C.next(); C.poly([-2, 0.4, -2, -1.6, 2.2, -1.6, 2.2, 0.4], c, h[0], h[1], 0); }
 
   // the mask, off: five drawings, turning over once, and then it lies by the hilt and looks up
   var HALF = [-2.6, 4, 1.4, 4, 2.2, 1.6, 0.8, 0.4, 1.6, -1.6, 0, -4.4, -2, -3], DROP = [[8, 41, 0], [10, 36, 30], [12, 27, 80], [14, 15, 130], [17, 2, 190], [19, -4, 160]];
-  function mask(C, K) { var q; if (FALL < 0) return; q = FALL > 700 ? null : DROP[M.min(5, FALL / 75 | 0)]; C.next(); if (q && q !== DROP[5]) C.poly(HALF, BO[5], q[0], q[1], q[2]); else { C.poly([-3.4, 0, -3, 2, -1, 3.2, 2, 3, 4, 1.4, 3.4, 0], BO[5], 19, -4.4, 0); C.line(17.4, -2.6, 18.8, -2.6, NI[0], 1); } }
+  function mask(C, K) { var q; if (FALL < 0) return; q = FALL > 700 ? null : DROP[M.min(5, FALL / 75 | 0)]; C.next(); if (q && q !== DROP[5]) C.poly(HALF, BO[5], q[0], q[1], q[2]); else C.stamp(LYING(C.D), M.round(7 * C.D), M.round(4 * C.D), 19, -2.4, 0); }
+  var LB = new Uint8Array(200), LQ = ['..mmm..', '.mmmmmm', 'mmmmmmn', '.mmmnn.'];
+  function LYING(D) { var w = M.round(7 * D), h = M.round(4 * D), x, y, c; for (y = 0; y < h; y++) for (x = 0; x < w; x++) { c = LQ[M.min(3, y / D | 0)].charAt(M.min(6, x / D | 0)); LB[y * w + x] = c === '.' ? 0 : FC[c]; } return LB; }
 
   // ---------------------------------------------------------------- what he does when nobody asks him to fight
   // stands, one knee, both; the sword lies on his two hands (trembling); he turns it, so that the hilt is yours; down; it is in the grass and his hands are open; he sits back
@@ -107,11 +108,17 @@
     { h: [-0.6, 14], n: [-1.6, 24.4], b: 0.2, f: [5, 0], g: [-6, 0], a: [5, 12], s: -76, o: [2.4, 18], of: 1, r: -16, u: [0, 0, 0, 1] },
     { h: [-0.6, 14.2], n: [0.8, 24.6], b: -0.8, f: [5, 0], g: [-6, 0], a: [6, 12.4], s: -72, o: [2.4, 17.4], of: 1, r: -22, u: [0, 0, 0, 1] },
     { h: [0, 15.4], n: [0.8, 26.2], b: -0.5, f: [4, 0], g: [-3.4, 0], a: [7, 13.6], s: -62, o: [3, 15], of: 1, r: -10 }];
-  G.clip('offer', [260, 360, 1200], { fast: 0.16, quiet: true }); G.POSE.rival.offer = G.POSE.rival.idle;
+  // The player answers. First the own sword: upright before you, then its point goes into the grass and it sinks, and you let go of it. Only then the hand
+  G.clip('offer', [300, 220, 340, 300, 420, 1400], { fast: 0.16, quiet: true }); G.POSE.rival.offer = G.POSE.rival.idle;
+  var LEFT = { h: [0, 10.4], n: [1, 19], b: -0.3, f: [4.4, 0], g: [-4.2, 0], s: -90, w: [-13, 9.6], l: 9 };
   G.POSE.player.offer = [
-    { h: [-0.2, 10.4], n: [1.2, 18.9], b: -0.4, f: [4.6, 0], g: [-4.4, 0], a: [2, 9.6], s: -60, o: [6, 11], of: 1, r: -4 },
-    { h: [0, 10.5], n: [1, 19.2], b: -0.2, f: [4.4, 0], g: [-4, 0], a: [-3.6, 9.4], s: 216, o: [10, 14], of: 1, r: -2 },
-    { h: [0.2, 10.5], n: [1.4, 19.1], b: -0.3, f: [4.4, 0], g: [-4, 0], a: [-4, 9.4], s: 214, o: [13, 14.6], of: 1, r: 0 }];
+    { h: [-0.2, 10.4], n: [0, 19], b: -0.2, f: [4.6, 0], g: [-4.4, 0], a: [-8.6, 13], s: -90, w: [-11.6, 14.6], l: 12, o: [3, 9], of: 1, r: -4 },
+    on(LEFT, { h: [-0.6, 9.8], n: [-0.6, 18.2], a: [-10.6, 11], w: [-13, 11.6], l: 11, o: [3, 9], of: 1, r: -10 }),
+    on(LEFT, { h: [-0.8, 9.4], n: [-0.8, 17.8], a: [-10.8, 9.8], o: [3, 8.6], of: 1, r: -12 }),
+    on(LEFT, { a: [-5, 8], o: [3.6, 8.4], of: 1, r: -8 }),
+    on(LEFT, { a: [-2.4, 8], o: [10, 13.4], of: 1, r: -2 }),
+    on(LEFT, { h: [0.4, 10.4], n: [1.8, 18.9], a: [-2.4, 8], o: [13, 14.6], of: 1, r: 0 })];
+  R.Art.sunk9 = function (a) { return a.clip === 'offer' && a.t > 400 ? -13 * 1.32 : 0; };      // where it stands in the grass, behind you
 
   // ---------------------------------------------------------------- his guard, step by step
   var STAND = [
@@ -119,17 +126,29 @@
     { h: [0, 15.2], n: [1.2, 25.4], b: -0.8, f: [4.6, 0], g: [-4.2, 0], a: [8.8, 15], s: -8, o: [7.2, 13.8], of: 1, r: -10 },              // 1 lower, and the shoulders have come down with it
     { h: [0, 15.6], n: [1.4, 26.2], b: -0.6, f: [3.8, 0], g: [-3.2, 0], a: [7.6, 13.8], s: -56, o: [2.4, 14], r: -12 },                    // 2 the point is in the grass
     { h: [0, 16], n: [0.2, 26.8], b: 0, f: [2.8, 0], g: [-2.4, 0], a: [-2.4, 12.6], s: 222, o: [3.4, 11.8], r: 0 }];                      // 3 one hand, by his side, and he looks at you
-  var EASE = [0, 0.16, 0.32, 0.46], SETS = [], AT = -1, CLIPS = ['idle', 'tell_S', 'tell_G', 'tell_F'];
-  function toward(p, q, w, step) {                    // a tell, on its way to how he stands. The angle of the steel and the turn of the body are the sign: they stay
-    var r = {}, k; for (k in p) r[k] = p[k];
-    'hnafg'.split('').forEach(function (c) { var u = c === 'a' ? w * 0.6 : w; if (p[c] && q[c]) r[c] = [p[c][0] + (q[c][0] - p[c][0]) * (c === 'a' ? 0 : u), p[c][1] + (q[c][1] - p[c][1]) * u]; });
-    if (step > 1 && p.y === undefined) { r.o = step > 2 ? [3.6, 11.8] : [p.o[0] * 0.8, p.o[1] - 7]; delete r.of; delete r.fg; }      // the other hand no longer measures you
-    r.r = (p.r || 0) * (1 - w) - 8 * w; return r;
+  // The three threats, for each step: the way of the steel is the sign and stays (S up and back over him, G upright before him, F straight out behind him); everything round it lets go
+  var TELL = [{                                                                           // 0 as the book has it: wide, low, the other hand measures you
+    S: { h: [-2.2, 14.6], n: [-3, 26.2], b: 1.2, f: [8.6, 0], g: [-7.6, 0], a: [-4.6, 38.8], s: 160, o: [12.6, 30], fg: 1, r: 4 },
+    G: { h: [0, 10.4], n: [1.4, 20.6], b: -0.6, f: [10.6, 0], g: [-10.6, 0], a: [10, 13.6], s: 90, o: [10.4, 22], of: 1, r: -7 },
+    F: { h: [-1, 12.4], n: [0, 23.8], b: 0.5, f: [10, 0], g: [-11, 0], a: [-13, 20.6], s: 180, o: [8, 25], r: 0 } }, {      // 1 both hands on it, the knees nearly straight, the chin down
+    S: { h: [-0.6, 14.8], n: [-0.4, 25.4], b: -0.2, f: [5.4, 0], g: [-4.8, 0], a: [-1, 36.4], s: 146, o: [0.8, 35], r: -10 },
+    G: { h: [0, 13.4], n: [1.6, 23.6], b: -0.8, f: [5.6, 0], g: [-5.4, 0], a: [9.4, 15], s: 90, o: [9.8, 17], of: 1, r: -14 },
+    F: { h: [-0.4, 14.4], n: [1, 25], b: -0.6, f: [5.6, 0], g: [-5.6, 0], a: [-11.6, 16.6], s: 180, o: [2.6, 15], of: 1, r: -14 } }, {      // 2 it lies on his shoulder, or he holds it as one holds something for somebody; the other hand is open
+    S: { h: [0, 15.6], n: [0.8, 26.4], b: -0.4, f: [3.8, 0], g: [-3.2, 0], a: [3.4, 27.4], s: 135, o: [7, 13.6], of: 1, fg: 1, r: -8 },
+    G: { h: [0, 15.6], n: [1, 26.4], b: -0.4, f: [3.8, 0], g: [-3.2, 0], a: [9.6, 16.6], s: 90, o: [6.6, 12.4], of: 1, fg: 1, r: -10 },
+    F: { h: [0, 15.6], n: [1, 26.4], b: -0.4, f: [3.8, 0], g: [-3.2, 0], a: [-9.4, 14.6], s: 180, o: [8.6, 15.4], of: 1, fg: 1, r: -8 } }, {      // 3 only the hand moves. He stands as he stood, and looks at you
+    S: { h: [0, 16], n: [0.2, 26.8], b: 0, f: [2.8, 0], g: [-2.4, 0], a: [-7.4, 20], s: 117, o: [3.4, 11.8], r: 0 },
+    G: { h: [0, 16], n: [0.2, 26.8], b: 0, f: [2.8, 0], g: [-2.4, 0], a: [7.4, 12.4], s: 90, o: [3.4, 11.8], r: 0 },
+    F: { h: [0, 16], n: [0.2, 26.8], b: 0, f: [2.8, 0], g: [-2.4, 0], a: [-6.4, 12], s: 180, o: [3.4, 11.8], r: 0 } }];
+  var SETS = [], AT = -1, CLIPS = ['idle', 'tell_S', 'tell_G', 'tell_F'];
+  function toward(p, q, u) {                          // u of the way from how he stands to the threat
+    var o = {}, k, d; for (k in q) o[k] = q[k]; for (k in q) if (p[k] !== undefined) { if (q[k].length) o[k] = [p[k][0] + (q[k][0] - p[k][0]) * u, p[k][1] + (q[k][1] - p[k][1]) * u]; else if (k === 's') { d = ((q.s - p.s) % 360 + 540) % 360 - 180; o.s = p.s + d * u; } else if (k !== 'of') o[k] = p[k] + (q[k] - p[k]) * u; }
+    return o;
   }
-  function guards() {
-    var d, i, c, B = G.BODY.k9, src = G.POSE.rival;
+  function guards() {                                 // (no list of anybody else's may come between: poses7.js keeps one for each body)
+    var d, i, B = G.BODY.k9, own = G.OWN && G.OWN.k9, kept = {}; if (own) CLIPS.forEach(function (n) { kept[n] = own[n]; delete own[n]; });
     for (i = 0; i < 4; i++) {
-      B.over = { idle: [STAND[i], STAND[i]] }; CLIPS.slice(1).forEach(function (n) { B.over[n] = src[n].map(function (p) { return toward(p, STAND[i], EASE[i], i); }); });
+      B.over = { idle: [STAND[i], STAND[i]] }; ['S', 'G', 'F'].forEach(function (c) { var q = TELL[i][c]; B.over['tell_' + c] = [toward(STAND[i], q, 0.3), toward(STAND[i], q, 0.8), q, q, q]; });
       SETS[i] = CLIPS.map(function (n) { d = R.Art.anim('k9', n); d.pose = null; return G.posesOf('k9', n); });
     }
   }

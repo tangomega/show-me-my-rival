@@ -1,12 +1,13 @@
 // SHOW ME MY RIVAL - THE GLAZIER (k7), the Rival in the hall of mirrors: the same saint, cut from panes. A kite: four large flat facets that meet
 // in one point behind him, limbs that are splinters, a face bent along one line into two planes. Nothing on him folds: every piece is flat and swings whole.
+// The kite stands open only while he waits. For a tell or a blow the panes fold in behind him, dark and narrow, so that arms, legs and head are read first.
 // When he moves the panes come loose from each other; when he stops they click shut, a beat after him. K.u[0] = loose, from the pose, on top of that.
 // Drawn on the grid that is shown (px). See ART7.md, "Bodies".
 (function (R) {
   'use strict';
   var G = R.Rig7, C = G.C, P7 = C.P7, M = Math, RAD = M.PI / 180, ST = P7.steel;
   // Nine colours and no more: the kite in three dark tones, the body in three light ones, white where it was ground, a green edge, one gold, one black
-  var INK = P7.night[0], T1 = ST[1], T2 = ST[2], T3 = ST[3], T4 = ST[4], WHITE = ST[5], T0 = P7.patina[0], GREEN = P7.patina[2], GOLD = P7.gold[3], OPEN = 0;
+  var INK = P7.night[0], T1 = ST[1], T2 = ST[2], T3 = ST[3], T4 = ST[4], WHITE = ST[5], T0 = P7.patina[0], GREEN = P7.patina[2], GOLD = P7.gold[3], OPEN = 0, FOLD = 0;
 
   // ---------------------------------------------------------------- the kite
   var N = [0, 0], A = [0, 0], B_ = [0, 0], T = [0, 0], O = [0, 0], TRI = [0, 0, 0, 0, 0, 0];
@@ -16,17 +17,19 @@
     if (edge) C.line(TRI[0], TRI[1], TRI[2], TRI[3], edge);
   }
   function setKite(K) {
-    var s = K.sin < 0 ? M.min(-0.6, K.sin) : M.max(0.6, K.sin), w = 25 * s, q = K.tail, n = q.N * 2 - 2, U = K.U, F = K.F, up = M.max(-1, M.min(3, (K.hand[1] - K.sh[1]) * 0.12));
-    N[0] = K.neck[0] + U[0] * 23 - F[0] * 1; N[1] = K.neck[1] + U[1] * 23 - F[1] * 1;                 // it stands above his head
+    var s = K.sin < 0 ? M.min(-0.6, K.sin) : M.max(0.6, K.sin), f = FOLD, w = (25 - 13 * f) * s, h = 23 - 7 * f, q = K.tail, n = q.N * 2 - 2, U = K.U, F = K.F, up = M.max(-1, M.min(3, (K.hand[1] - K.sh[1]) * 0.12));
+    N[0] = K.neck[0] + U[0] * h - F[0] * 1; N[1] = K.neck[1] + U[1] * h - F[1] * 1;                 // it stands above his head
     A[0] = K.neck[0] - F[0] * w - U[0] * (3 - up); A[1] = K.neck[1] - F[1] * w - U[1] * (3 - up); B_[0] = K.neck[0] + F[0] * w - U[0] * 3; B_[1] = K.neck[1] + F[1] * w - U[1] * 3;
     O[0] = K.neck[0] - F[0] * 1.5 - U[0] * 5; O[1] = K.neck[1] - F[1] * 1.5 - U[1] * 5; T[0] = (q.x[n] + q.x[n + 1]) / 2; T[1] = M.max(0.5, (q.y[n] + q.y[n + 1]) / 2);
+    if (f) { T[0] += (K.hip[0] - U[0] * 4 - T[0]) * f * 0.8; T[1] += (K.hip[1] - U[1] * 4 - T[1]) * f * 0.8; }
   }
   // glass is said with one slanted light across a pane, and nothing else
   function shineUp(x, y) { var d = (x - O[0]) * 0.8 + (y - O[1]) * 0.6; return d > 1 && d < 4.5 ? T2 : T1; }
   function shineLow(x, y) { var d = (x - O[0]) * 0.8 + (y - O[1]) * 0.6; return d > -9 && d < -6 ? T2 : T1; }
   function kite() {
     var a = A[0] < B_[0] ? A : B_, b = a === A ? B_ : A;                                       // the light comes from ahead: the pane in front is the bright one
-facet(a, T, T0, GREEN); facet(b, T, shineLow, GREEN); facet(a, N, shineUp, T4); facet(b, N, T2, WHITE);
+    if (FOLD > 0.6) { facet(a, T, INK, T1); facet(b, T, T0, T1); facet(a, N, T1, T2); facet(b, N, T1, T2); return; }      // folded: a dark narrow leaf behind his back
+    facet(a, T, T0, GREEN); facet(b, T, shineLow, GREEN); facet(a, N, shineUp, T4); facet(b, N, T2, WHITE);
   }
   // the crack, and what it was mended with. From behind it runs the whole height of him
   function backCrack() {
@@ -83,10 +86,10 @@ facet(a, T, T0, GREEN); facet(b, T, shineLow, GREEN); facet(a, N, shineUp, T4); 
   function guard(C, K) { var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1]; C.next(); C.line(x - c * 6, y - s * 6, x + c, y + s, T2, 2); C.line(x + c * 1.6 + s * 3, y + s * 1.6 - c * 3, x + c * 1.6 - s * 3, y + s * 1.6 + c * 3, T3, 2); }
 
   // ================================================================ loose and shut
-  var loose = 0;
+  var loose = 0, folded = 0, WIDE = { idle: 1, taunt: 1, taunt2: 1, victory: 1, bow: 1, unmask: 1, sheathe: 1, kneel: 1, rise: 1 };
   function live(P, s, a) {
-    var q = s.glass, i, v = 0, d; if (!q) q = s.glass = { o: new Float32Array(36), l: 0, t: 0, c: 0 }; 
-    d = s.time - q.t; q.t = s.time; if (!(d > 0.001)) { loose = q.l; return; }
+    var q = s.glass, i, v = 0, d; if (!q) q = s.glass = { o: new Float32Array(36), l: 0, t: 0, c: 0, f: 0 };
+    d = s.time - q.t; if (d > 0) { v = d * (WIDE[a.clip] ? -4 : 9); q.f = d > 0.5 ? WIDE[a.clip] ? 0 : 1 : M.max(0, M.min(1, q.f + v)); v = 0; } folded = C.step(q.f, 0.25); q.t = s.time; if (!(d > 0.001)) { loose = q.l; return; }
     for (i = 0; i < 24; i++) if (i < 9 || i > 10 && i < 13 || i > 15 && i < 18 || i === 23) v += M.abs(P[i] - q.o[i]) * (i === 23 ? 0.2 : 1); for (i = 0; i < 36; i++) q.o[i] = P[i];
     v = v / d; if (v > 90) { q.c = 0.09; q.l += (M.min(1, v / 420) - q.l) * M.min(1, d * 30); } else if (q.c > 0) q.c -= d; else q.l = q.l > 0.12 ? q.l * 0.35 : 0;       // a beat, and then all of them at once
     loose = q.l;
@@ -120,7 +123,7 @@ facet(a, T, T0, GREEN); facet(b, T, shineLow, GREEN); facet(a, N, shineUp, T4); 
     },
     live: live,
     draw: function (C, K) {
-      var B = this, back = K.sin < 0, near = K.swN && !K.sb; OPEN = M.min(1.4, loose + K.u[0]); loose = 0; setKite(K);
+      var B = this, back = K.sin < 0, near = K.swN && !K.sb; OPEN = M.min(1.4, loose + K.u[0]) * (1 - 0.7 * folded); loose = 0; FOLD = K.clip in WIDE && folded < 0.3 ? 0 : folded; folded = WIDE[K.clip] ? 0 : 1; setKite(K);
       if (!back) { C.next(); kite(); }
       if (!near) { arm(K, false, 0); C.blade(K, B); }
       if (!K.off) arm(K, true, 0); else arm(K, true, 1);

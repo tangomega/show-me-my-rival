@@ -68,20 +68,22 @@
 
   // a limb: two round ends and what is between them, lit as a solid. m: material
   function cap(ax, ay, ra, bx, by, rb, m) {
-    var x0, y0, x1, y1, X, Y, dx, dy, q, t, r, nx, ny, d, l, v, r0 = m.r, n = r0.length - 1, i, o, L;
+    var x0, y0, x1, y1, X, Y, dx, dy, q, t, r, nx, ny, d, l, v, r0 = m.r, n = r0.length - 1, i, o, L, e, k;
     ax = X0 + ax * D; ay = Y0 - ay * D; bx = X0 + bx * D; by = Y0 - by * D; ra *= D; rb *= D;
     if (NAT) {                                                   // whole pixels wide, and its middle on a pixel or between two, as its width wants
       n = M.max(2, M.round(ra * 2)); ra = n / 2; if (n & 1) { ax = M.floor(ax) + 0.5; ay = M.floor(ay) + 0.5; } else { ax = M.round(ax); ay = M.round(ay); }
       n = M.max(2, M.round(rb * 2)); rb = n / 2; if (n & 1) { bx = M.floor(bx) + 0.5; by = M.floor(by) + 0.5; } else { bx = M.round(bx); by = M.round(by); } n = r0.length - 1;
     }
     dx = bx - ax; dy = by - ay; q = dx * dx + dy * dy || 1; L = M.sqrt(q);
-    r = M.max(ra, rb);
+    r = M.max(ra, rb); var lk = NAT && L > r * 2 && !m.f0;              // a limb of some length is cut, not turned: square at its ends, fuller below the first joint, its light a wedge that runs out
     x0 = M.max(1, M.floor(M.min(ax - ra, bx - rb))); x1 = M.min(W - 2, M.ceil(M.max(ax + ra, bx + rb))); y0 = M.max(1, M.floor(M.min(ay - ra, by - rb))); y1 = M.min(H - 2, M.ceil(M.max(ay + ra, by + rb)));
     if (x1 < x0 || y1 < y0) return; grow(x0, y0, x1, y1);
     for (Y = y0; Y <= y1; Y++) for (X = x0, o = Y * W + x0; X <= x1; X++, o++) {
-      nx = X + 0.5 - ax; ny = Y + 0.5 - ay; t = (nx * dx + ny * dy) / q; t = t < 0 ? 0 : t > 1 ? 1 : t; r = ra + (rb - ra) * t; nx -= dx * t; ny -= dy * t; d = nx * nx + ny * ny;
-      if (d > r * r) continue;
-      nx /= r; ny /= r; v = m.a + m.b * plane(nx * 0.437 - ny * 0.9);
+      nx = X + 0.5 - ax; ny = Y + 0.5 - ay; t = (nx * dx + ny * dy) / q; e = t < 0 ? -t * L : t > 1 ? (t - 1) * L : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; r = ra + (rb - ra) * t; nx -= dx * t; ny -= dy * t; d = nx * nx + ny * ny;
+      if (lk) {
+        if (e > 0) { if (e > r * 0.72) continue; d -= e * e; if (d > (r - e * 0.5) * (r - e * 0.5)) continue; } else if (d > r * r) continue;
+        nx /= r; ny /= r; k = nx * 0.437 - ny * 0.9 + 0.34 - t * 0.68; v = m.a + m.b * (k > 0.42 ? 0.9 : k < -0.42 ? 0.02 : 0.5);
+      } else { if (d > r * r) continue; nx /= r; ny /= r; v = m.a + m.b * plane(nx * 0.437 - ny * 0.9); }
       if (m.f) { v = m.f(v, t * L, (nx * dy - ny * dx) / L, X, Y); if (v < -50) continue; }
       i = v < 0 ? 0 : v > n ? n : v | 0; ix[o] = r0[i]; pid[o] = part;
     }
@@ -257,13 +259,13 @@
   }
   // the poses of a clip, stretched to its number of frames if the list is shorter or longer
   function posesOf(who, clip) {
-    var B = BODY[who], d = DEF[who][clip], row = d.pose, L, O, i, j, u, n, a, m;
+    var B = BODY[who], d = DEF[who][clip], row = d.pose, L, O, Q, i, j, u, n, a, m;
     if (row) return row;
-    L = (B.over && B.over[clip]) || (POSE[B.poses] && POSE[B.poses][clip]) || POSE.rival[clip] || POSE.rival.idle; O = B.tweak && B.tweak[clip] || TWEAK[who] && TWEAK[who][clip];
+    L = (B.over && B.over[clip]) || (POSE[B.poses] && POSE[B.poses][clip]) || POSE.rival[clip] || POSE.rival.idle; O = B.tweak && B.tweak[clip] || TWEAK[who] && TWEAK[who][clip]; Q = OWN[who] && OWN[who][clip]; if (Q && Q[0].h) { L = Q; O = null; Q = null; }      // OWN: how each of them falls, and the sign of F
     n = d.n; row = [];
     for (i = 0; i < n; i++) {
       u = L.length === n || L.length < 2 ? i : d.loop && !d.loopFrom ? i * L.length / n : i * (L.length - 1) / (n - 1); j = u | 0; u -= j; if (j >= L.length) { j = L.length - 1; u = 0; }
-      a = flat(mix2(L[j], O && O[j]), B); if (u > 0.01) { m = flat(L[(j + 1) % L.length], B); blend(a, a, m, u); } row.push(a);
+      a = flat(mix2(mix2(L[j], O && O[j]), Q && Q[j]), B); if (u > 0.01) { m = flat(L[(j + 1) % L.length], B); blend(a, a, m, u); } row.push(a);
     }
     return (d.pose = row);
   }
@@ -586,9 +588,10 @@
   // mode 4: the body as ink (hit7.js). What is broadly light in it becomes one shape of light, what is not is black; q = R.Art.ink7: dark, light, mid (palette),
   // thr, and lx, ly, the side the light comes from. A running sum, one row at a time, top to bottom
   var INK = { dark: 1, light: 23, mid: 19, thr: 0.5, lx: 1, ly: -0.5 }, SUM = new Float32Array(W), INL = null;
+  function lums() { var k, c; if (INL) return; INL = new Float32Array(256); for (k = 1; k < R.Pal.rgb.length; k++) { c = R.Pal.rgb[k]; INL[k] = (M.max(c[0], c[1], c[2]) + c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 510; } }
   function inkRow(i, w, h, y, p, dx, r) {
     var x, o, c, q = INK, l = q.lx * dx, a = LUT[q.dark], b = LUT[q.light], m = LUT[q.mid], add = y + r, cut = y - r - 1, s = 0, n = 2 * r + 1, t = q.thr * n * n * 0.62, k, v;
-    if (!INL) { INL = new Float32Array(256); for (k = 1; k < R.Pal.rgb.length; k++) { c = R.Pal.rgb[k]; INL[k] = (M.max(c[0], c[1], c[2]) + c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 510; } }
+    lums();
     if (y === 0) { SUM.fill(0); for (k = 0; k < r && k < h; k++) for (x = 0, o = k * w; x < w; x++, o++) SUM[x] += i[o] ? INL[i[o]] : 0; }
     if (add < h) for (x = 0, o = add * w; x < w; x++, o++) SUM[x] += i[o] ? INL[i[o]] : 0; if (cut >= 0) for (x = 0, o = cut * w; x < w; x++, o++) SUM[x] -= i[o] ? INL[i[o]] : 0;
     for (x = 0; x < r && x < w; x++) s += SUM[x];
@@ -598,19 +601,29 @@
       U32[p] = INL[c] < 0.13 ? a : INL[c] > 0.86 || v && s > t * 0.35 || s > t * 1.25 && INL[c] > 0.3 ? b : s > t * 0.95 ? m : a;      // the darkest lines of the drawing stay: eyes, folds, the edge of a hood
     }
   }
+  // The moment of a blow: for two pictures at most, however long the world stands still, the body is the same drawing in two tones, its own dark lines and one light
+  function struck(s, a) {
+    var f = R.Engine && R.Engine.frame !== undefined ? R.Engine.frame : s.n; if (!(a.white > 0)) { s.wf = -1; return false; }
+    if (!(s.wf >= 0)) s.wf = f; return f - s.wf < 2;
+  }
+  var HIST = new Float32Array(33), TWO = new Uint8Array(256);
+  function twoTone(s) {                                         // the darker half of its colours is ink, the lighter half is bone: measured on this very picture, so a red body and a black one both keep their folds
+    var i, k, n = 0, t = 0, d = s.raw, N = (s.rx1 - s.rx0 + 1) * (s.ry1 - s.ry0 + 1); lums(); HIST.fill(0); for (i = 0; i < N; i++) if (d[i] && INL[d[i]] > 0.12) { HIST[INL[d[i]] * 32 | 0]++; n++; }
+    for (k = 32; k > 5 && t < n * 0.42; k--) t += HIST[k]; for (i = 1; i < 256; i++) TWO[i] = i < R.Pal.rgb.length && INL[i] * 32 >= k + 1 ? P7.bone[4] : P7.night[0]; return TWO;
+  }
   // mode 0 lit, 1 solid in colour col, 2 cut out of the light: black with a thread of col, 3 whatever was shown last. a.hold7: he stays in the pose he was last painted in (body7_r1g.js)
   function live7(g, a, x, y, clock, mode, col) {
     var s, m, o, u, c;                                          // on the slow clock he steps with his drawings, he does not glide under them
     if (typeof document === 'undefined') return;
-    if (mode !== 3 && !a.hold7) advance(a, clock); s = stateOf(a); u = world ? M.round((a.x - x) * 2) / 2 : 0; if (s.slow && M.abs(s.px - a.x) < 5) x += s.px - a.x; canvas(s); if (a.white > 0 && mode === 0 && !a.calm) { mode = 4; col = 0xfff000; INK.dark = P7.steel[2]; INK.light = INK.mid = P7.bone[5]; INK.thr = 0.12; INK.lx = 1; }      // white, but still a drawing: its darkest lines stay
-    if (mode !== 3 || !s.mode) { if (mode === 3) mode = 0; m = mode * 256 + (col || 0) + 1; if (s.mode !== m) { lay(s, mode, col || 0, a.map7 || null); s.mode = m; } }
-    if (s.w < 1) return; if (a.alpha < 1 && mode === 0) g.globalAlpha *= M.max(0, a.alpha);
-    var F = mode === 0 && R.Art.hit7 ? R.Art.hit7.form(a, s, clock) : null;      // stretched along its way, squashed where it lands
+    if (mode !== 3 && !a.hold7) advance(a, clock); s = stateOf(a); u = world ? M.round((a.x - x) * 2) / 2 : 0; if (s.slow && M.abs(s.px - a.x) < 5) x += s.px - a.x; canvas(s); if (mode === 0 && !a.calm && struck(s, a)) { mode = 5; col = 0; }
+    if (mode !== 3 || !s.mode) { if (mode === 3) mode = 0; m = mode * 256 + (col || 0) + 1; if (s.mode !== m) { lay(s, mode === 5 ? 0 : mode, col || 0, mode === 5 ? twoTone(s) : a.map7 || null); s.mode = m; } }
+    if (s.w < 1) return; if (a.alpha < 1 && (mode === 0 || mode === 5)) g.globalAlpha *= M.max(0, a.alpha);
+    var F = (mode === 0 || mode === 5) && R.Art.hit7 ? R.Art.hit7.form(a, s, clock) : null;      // stretched along its way, squashed where it lands
     if (F) { g.save(); g.transform(F.a, F.b, F.c, F.d, half(x), half(y) + F.py); x = 0; y = -F.py; }
     o = s.d; c = s.dir < 0 ? X0 + (W - 2 * X0) : X0;
     if (o === 2 || F) { x = half(x); y = half(y); } else { x = M.round((x + u) * o) / o - u; u = y - a.y; y = u + M.round(a.y * o) / o; }      // the lens keeps its pixels a whole number from the world's corner and the floor: he stands on the same grid, so every pixel of him is one pixel
     g.drawImage(s.cv, s.left, s.ry0, s.w, s.h, x + (s.left - c) / o, y + (s.ry0 - Y0) / o, s.w / o, s.h / o); if (F) g.restore();
-    if (a.alpha < 1 && mode === 0) g.globalAlpha = 1;
+    if (a.alpha < 1 && (mode === 0 || mode === 5)) g.globalAlpha = 1;
   }
 
   // ---------------------------------------------------------------- stills: one frame with the cloth as it would hang in it
@@ -717,10 +730,13 @@
   Object.defineProperty(C, 'D', { get: function () { return D; } });       // pixels a unit, now
   var anim0, img0, fighter0;
   function table(from) { var t = {}, k, d, q, S = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash', 'death', 'taunt', 'taunt2', 'victory', 'dash', 'leap', 'air', 'fall', 'land', 'spin', 'slash2', 'thrust', 'parry', 'lock', 'launch', 'tumble', 'skid', 'kneel', 'rise', 'bow', 'sheathe', 'iai', 'unmask'], i;
-    for (i = 0; i < S.length; i++) { d = anim0(from, S[i]); if (!d) continue; q = { hd: true, im: {}, w: d.w || 0, h: d.h || 0 }; for (k in { n: 1, dur: 1, loop: 1, total: 1, loopFrom: 1, tail: 1, contact: 1 }) q[k] = d[k]; t[S[i]] = q; } for (i in EXTRA) t[i] = extra(EXTRA[i]); return t; }
+    for (i = 0; i < S.length; i++) { d = anim0(from, S[i]); if (!d) continue; q = { hd: true, im: {}, w: d.w || 0, h: d.h || 0 }; for (k in { n: 1, dur: 1, loop: 1, total: 1, loopFrom: 1, tail: 1, contact: 1 }) q[k] = d[k]; t[S[i]] = q; } for (i in KEYS) if (t[i]) for (k in KEYS[i]) t[i][k] = KEYS[i][k]; for (i in EXTRA) t[i] = extra(EXTRA[i]); return t; }
   // more clips for every body (poses7.js): clip(name, [ms, ...], { loop, loopFrom, contact, snap: 0..1 or one for each frame, quiet: no smear, fast: seconds to blend in, go: [x, y] speed that hangs the cloth of a still, wind: units a second along his front, blown into his cloth while it plays }).
   // Its poses go into R.Rig7.POSE.rival / .player under the same name, one for each frame; a body's own over / tweak hold for them too
-  var EXTRA = {}, TWEAK = {};                                   // TWEAK[id][clip]: a tweak for one body kept outside its own file
+  var EXTRA = {}, TWEAK = {}, OWN = {}, KEYS = {};                                   // TWEAK[id][clip]: a tweak for one body kept outside its own file
+  // A fall is ten drawings and not two: launch = hit, flight, flight, turn, reaching for the floor; tumble = the first thing to touch it, over, slide, a knee, a breath. Each is held for half of its time.
+  // The time of the whole is what it always was, and so is what frame 0 means
+  KEYS.launch = { n: 5, dur: [36, 40, 42, 42, 40], total: 200, snap: [0.6, 0.45, 0.45, 0.45, 0.5] }; KEYS.tumble = { n: 5, dur: [50, 55, 65, 70, 100], total: 340, snap: [0.55, 0.4, 0.45, 0.5, 0] };
   function extra(e) { var q = { hd: true, im: {}, w: 112, h: 72 }, k; for (k in e) q[k] = e[k]; return q; }
   function clip(name, dur, o) {
     var i, q = { n: dur.length, dur: dur, total: 0, loop: false, loopFrom: 0, tail: 0, contact: -1 }; for (i in o) q[i] = o[i];
@@ -749,7 +765,7 @@
   install();
   R.Art.snap7 = snap7; R.Art.put7 = put7; R.Art.ghost7 = ghost7; R.Art.pale7 = pale7; R.Art.shoulder7 = shoulder7; R.Art.live7 = live7; R.Art.ink7 = INK; R.Art.free7 = free7;
   R.Art.body7 = function () { for (var i = 0; i < arguments.length; i++) if (BODY[arguments[i]] || anim0(arguments[i], 'idle')) return arguments[i]; return 'rival'; };
-  R.Rig7 = { body: body, clip: clip, EXTRA: EXTRA, TWEAK: TWEAK, solve: solve, posesOf: posesOf, BODY: BODY, POSE: POSE, C: C, K: K, still: still, grain: function (d) { DS = d || 1; }, advance: advance, stateOf: stateOf, W: W, H: H, X0: X0, Y0: Y0 };
+  R.Rig7 = { body: body, clip: clip, EXTRA: EXTRA, TWEAK: TWEAK, OWN: OWN, solve: solve, posesOf: posesOf, BODY: BODY, POSE: POSE, C: C, K: K, still: still, grain: function (d) { DS = d || 1; }, advance: advance, stateOf: stateOf, W: W, H: H, X0: X0, Y0: Y0 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 
 // =====================================================================================================

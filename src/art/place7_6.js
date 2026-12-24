@@ -232,7 +232,7 @@
   // ================================================================================================ build
   var LI = { palm: PALM, arm: LINEN, wrist: LINEN, fat: 1.08 }, TON = [[W5, W4, W3, W2], [B4, W5, W4, W2], [B4, B3, B1, V1, B4, B3, B1]], KEY = [-0.40, -0.80, 0.45, 0.60, 0.08];
   var tmp = null, STEPS = [
-    function () { A = { n: 0, t: -9, seen: 0, f: 0, hx: new Float32Array(4), hy: new Float32Array(4), pull: new Float32Array(4), tug: 9, D: 1, cx0: 0, cross: 0, unseen: false, fresh: true, vx: 0, opts: null, h: [], px: 40, rx: 140, py: 0, busy: false, late: 0 }; },
+    function () { A = { p: null, pd: 1, n: 0, t: -9, seen: 0, f: 0, hx: new Float32Array(4), hy: new Float32Array(4), pull: new Float32Array(4), tug: 9, D: 1, cx0: 0, cross: 0, unseen: false, fresh: true, vx: 0, opts: null, h: [], px: 40, rx: 140, py: 0, busy: false, late: 0 }; },
     function () { tmp = evening(); }, function () { A.sky = sea(tmp); tmp = null; },
     function () { A.fl = [boards(1)]; }, function () { A.fl.push(boards(0)); }, function () { A.edge = edge(); A.ap = apron(); A.cup = cup(); A.fm = FL.map(flame); },
     function () { tmp = buildHand(84, 1.6, 0, LI); }, function () { A.h2 = [cut(tmp, TON[2], KEY)]; tmp = null; },
@@ -309,17 +309,22 @@
   function DX(q, x, a) { return half(x + ((q ? A.rx : A.px) - A.cx0 - 90) * 0.30 * a); }
   function disc_(g, c, x, y) { var l = A.lime || (A.lime = Z.done((function () { var l = sheet(-47, -47, 47, 47); disc(l, 0, 0, 46, c); return l; })(), 0)); sp(g, l, x, y); }
 
+  var KN = [0, 0, 0, 0, 0, 0], TORN = [3, 5, 2];
+  function knots(cx, fy) {                                                   // where they are tied, as the body stands in this very drawing (rig7): behind, on top, ahead
+    var a = A.p, s = a && a.rig7, d, x, y; if (!s || !s.hist || a.eyeX === undefined) return false; d = a.flip ? -1 : 1; A.pd = d; x = (s.slow && abs(s.px - a.x) < 5 ? s.px : a.x) - cx; y = fy + a.y;
+    KN[0] = x + d * (s.P[2] - 4); KN[1] = y - s.P[3] + 3; KN[2] = x + d * (a.eyeX - 4); KN[3] = y - a.eyeY - 5; KN[4] = x + d * s.hist[0]; KN[5] = y - s.hist[1] - 1; return true;
+  }
   function front(g, t, cx, fy, o) {
-    var i, j, x, y, s, n = A.n, W = GAPX * LP, f, e;
+    var i, j, x, y, s, n = A.n, W = GAPX * LP, e;
     g.imageSmoothingEnabled = false;
     if (n < 6) {
       x = 108 - cx * LP; x -= M.ceil((x + W / 2) / W) * W; for (; x < 180 + W; x += W) { sp(g, A.ap, x, fy + LIP); j = M.round((x - 108 + cx * LP) / W); y = fy + LIP; s = A.fm[(floor(t * 7 + j * 1.7) % 3 + 3) % 3]; sp(g, s, x, y - 5); sp(g, A.cup, x, y); }
     } else { s = A.edge; x = 90 - cx * L6 - END * PLANK * L6; for (i = 0; i < 4; i++, x += s.w / 2) if (x > -s.w && x < 180) { e = min(s.w / 2, 90 - cx * L6 + END * PLANK * L6 - x); if (e > 0) g.drawImage(s.cv, 0, 0, e * 2, 18, half(x), fy + LIP6, e, 9); } }
     // the strings that hold you, and the hand that holds them
-    if (o.strings && o.hand) {
-      for (j = 0, f = 0; j < 4; j++) f += (o.strings[j][0] - cx) / 4;
-      for (j = 0; j < 4; j++) if (j !== 1) string(g, px(0, i = A.D < 0 ? 3 - j : j, 1), fy + py(0, i, 1), f + (o.strings[j][0] - cx - f) * 0.7, fy + o.strings[j][1] - 6, B4);
-    }
+    // Three, and each is tied to something: the crown of your hood, the wrist of your sword hand, the back of your neck. When they do not hold you they hang torn from the fingers
+    if (o.strings && o.hand && knots(cx, fy)) for (j = 0; j < 3; j++) {
+      i = A.D * A.pd > 0 ? j : 2 - j; x = KN[j * 2]; y = KN[j * 2 + 1]; string(g, px(0, i, 1), fy + py(0, i, 1), x, y, B4); fillc(g, B4, half(x) - 1, half(y), 2, 2);
+    } else for (j = 0; j < 3; j++) { x = px(0, j, 1); y = fy + py(0, j, 1); i = TORN[j]; fillc(g, B4, x, y, 1, i); fillc(g, B4, x + A.D * M.round(sin(t * 1.7 + j)), y + i, 1, 2); }
     ropes(g, 0, true, fy); handAt(g, 0, fy);
   }
   R.Art.PLACE7[6] = { build: build, steps: STEPS, back: back, front: front };
@@ -328,7 +333,7 @@
   var FOOT = [1, 0.84, 0.66], SUN = [1, 0.76, 0.42];
   R.Art.LOOK7[6] = function (q, t, cx, fy, o, st) {
     var f = o.flash || 0, n, u;
-    if (A) { A.f++; if (st) { A.px = st.p.x; A.py = st.p.y; A.rx = st.r.x; A.busy = st.busy; if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
+    if (A) { A.f++; if (st) { A.p = st.p; A.px = st.p.x; A.py = st.p.y; A.rx = st.r.x; A.busy = st.busy; if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
     n = A ? A.n : 0; u = n / 6; q.pal = PAL;
     q.amb = [1.1 + f * 0.4, 1.1 + f * 0.4, 1.1 + f * 0.4]; q.body = [0.86, 0.82, 0.86]; q.sky = [0.30 + 0.16 * u, 0.34 + 0.12 * u, 0.50 + 0.1 * u];
     if (n < 6) R.Lens7.light(90, fy + 74, 118, 0.36, FOOT, true); else R.Lens7.light(104, fy + 74, 118, 0.3, SUN, true);
