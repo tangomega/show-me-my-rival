@@ -21140,7 +21140,7 @@ signName: function (k) { return SLIPS[k].toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
 slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS IS A LIE'; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-slipIn7: function (k) { return SLIPS[k] + ' always means a lie. No sign proves nothing.'; },
+slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
 endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
 omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
@@ -34534,7 +34534,7 @@ E.timeScale = 1; k.reset(); if (gh) sig = false; else if (blow && !sig) V.hidden
 if (id === 'nave' && sig) V.hidden = true;
 if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
 yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
-hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', sig ? 21 : 9, false);
+hush(); word(blow === 'G' && t.way !== 'yield' ? 'IT LIVES' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', sig ? 21 : 9, false);
 yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
 yield* R.SceneForge.learned(S);
 G.duelOver('p');
@@ -36558,7 +36558,7 @@ return out;
 }
 function signPage() {
 var s = R.Forge.slips(G.run), T = R.Text.forge, l = [], a = S.duel.altar;
-if (a) return { name: T.slipHead, lines: [a.soul ? T.slipPure[a.soul] : T.slipIn7(s.a)] };
+if (a) return { name: T.slipHead, lines: a.soul ? [T.slipPure[a.soul]] : T.slipIn7(s.a) };
 [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
 return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
 }
