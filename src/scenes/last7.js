@@ -45,7 +45,7 @@
           k.go(P, 90 - s * 34, 0.2, k.eOut); k.go(V, 90 + s * 34, 0.2, k.eOut); k.play(P, 'guard', 0.1, 0, 1); k.play(V, 'guard', 0.1, 0, 1); cam.zf = 1.05; yield 0.3;
         } else { k.go(P, 90 + s * 34, 0.14, k.eOut); k.go(V, 90 - s * 34, 0.14, k.eOut); s = -s; yield 0.3; k.face(P); k.face(V); }      // one this run never came to
       }
-      k.black(1); k.sfx('tick', 0.5); yield 0.4; there(4, home); put(P, 90 - d * 60); put(V, 90 + d * 60); k.face(P); k.face(V); k.play(P, 'idle'); k.play(V, 'idle'); cam.zf = 1; k.black(0); yield 0.7;                // and not a sound
+      k.black(1); k.sfx('tick', 0.5); yield 0.4; there(4, home); put(P, 90 - d * 60); put(V, 90 + d * 60); k.face(P); k.face(V); k.play(P, 'idle'); k.play(V, 'idle'); cam.zf = 1; k.black(0); yield 0.3;                // and not a sound
     }
 
     // Nobody is hit. They fight all the way through it, and every blow stops, or is let go of; and each place leaves them nearer to each other.

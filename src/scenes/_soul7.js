@@ -49,8 +49,7 @@
     api.turn = function* (e) {
       var c = MCOL[e.k];
       if (hunt7.on()) { S.bub = null; api.read(); turnOf = R.Text.rules['half_H' + e.stage]; E.flash(19, 0.12); turning = false; yield* st.quick(hunt7.turn(e.stage)); turnOf = null; return; }
-      if (o.heard) yield* o.heard(true);
-      turning = true; S.bub = null; k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
+      turning = true; if (!(S.bub && (!S.bub.done || S.bub.hold > 1))) S.bub = null;      // what he was saying is not cut off k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
       api.read(); turning = false; E.flash(c, 0.16); k.shake(e.k === 'S' ? 5 : 2); k.dark(0); k.ring(V.x, -28, 90, 1, 0.5, c, 5);
       turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;      // three to four seconds, another in every place; a tap ends it (scene7_turns.js)
       if (e.k !== 'G' && e.stage < 5 && !(e.k === 'S' && e.stage === R.Karma.TUNE.SHARED)) word(T.wind, 28);

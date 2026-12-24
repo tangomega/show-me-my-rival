@@ -33,7 +33,7 @@
   // to: the movement it leads into; pos: its place in the fight (2..4). Returns { id, again } or null, and remembers it.
   function choose(meta, to, pos, form, rng) {
     var al = meta.altar, m = memory(al), at = al.seen, id = null, again, l;
-    if (to === 3 || to === 7) id = at ? oldest(BIG, m, rng) : to === 3 ? 'over' : 'title';
+    if (to === 3 || to === 7) id = at ? oldest(pos > 2 ? BIG : BIG.filter(function (k) { return k !== 'roll'; }), m, rng) : to === 3 ? 'over' : 'title';      // the credits never straight after the first stage: nobody believes them that early
     else if (at && to !== 4 && form.indexOf(3) < 0 && form.indexOf(7) < 0 && m.hud !== at && m.pause !== at && (pos > 2 || rng.chance(0.5))) {
       l = SMALL.filter(function (k) { return m[k] === undefined || at - m[k] >= GAP; });
       id = oldest(l, m, rng);
@@ -353,7 +353,7 @@
       for (n = 0; n < 400 && !(pos[W1] < H * 0.7); n++) { B.update(0.1); B.draw(scratch, hooks); }      // it has been rolling for a while
       F.full = true;
       view = function (g) {
-        st.draw(g); g.globalAlpha = 0.5 * veil; px(g, 1, 0, 0, W, H); g.globalAlpha = 1;
+        st.draw(g); g.globalAlpha = 0.9 * veil; px(g, 1, 0, 0, W, H); g.globalAlpha = 1;      // the hall goes nearly out behind the names: they are read on black, not on the pews
         px(g, 1, 0, 0, W, L.arenaY); px(g, 1, 0, L.bandY, W, H - L.bandY);
         g.globalAlpha = veil; B.draw(g, hooks);
         px(g, 1, 0, my, W, 27); px(g, 24, 0, my, W, 1); px(g, 24, 0, my + 26, W, 1); R.Font.draw(g, credit, 90, my + 10, 10, CC); g.globalAlpha = 1;

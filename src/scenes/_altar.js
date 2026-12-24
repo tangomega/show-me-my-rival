@@ -194,6 +194,7 @@
     // ---------------------------------------------------------------- cards
     // One card for each stage: its own rule, on its first turn, before that rule can cost anything (main). Whatever else happens for the
     // first time only lights the ? button (R.Learn), and what a button's numbers already count (R.Run.COUNTED) is not told at all.
+    var mem = 0, memTo = 0;      // one of your six endings is coming back: the eye goes right up to it
     var fiveT = 0, fiveAt = 0, due = null, quiet = [], cause = null, reciting = null;
     function told7() { return run.told7 || (run.told7 = {}); }
     function cards(ids) {
@@ -405,20 +406,19 @@
     // Half his health is gone, and the ending of fight 5 comes out of him: the same in every stage, so that it is the whole fight that it has changed.
     function* turning(k) {
       var c = R.SceneForge.LIT[k], T = R.Text.karma.five[k], id = 'five_' + k + S.duel.phase, again;
-      yield* heard(true); again = told(id);
-      S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.6); sfx(k === 'S' ? 'phase2' : k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]);
+      var busy = live(); again = told(id);
+      if (!busy) S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.6); sfx(k === 'S' ? 'phase2' : k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]);
       st.kit.play(V, k === 'S' ? 'rise' : k === 'G' ? 'kneel' : 'tell_F', 0.3); fiveT = again ? 1.4 : 2.2; yield again ? 0.2 : 0.35;
       st.opts.lean = k; E.flash(c, 0.16); st.kit.shake(k === 'S' ? 5 : 2); st.kit.dark(0); st.kit.ring(V.x, -28, 90, 1, 0.5, c, 5); st.kit.ring(V.x, -28, 50, 0.4, 0.4, 23, 3); st.kit.burst('ember', V.x, -24, 16, -Math.PI / 2, 3, 1.8);
-      K.say(K.taunt(again ? 'five_' + k + 's' : id) || T.line, true); yield again ? 0.4 : 0.9; st.kit.play(V, 'idle');
+      if (!busy) K.say(K.taunt(again ? 'five_' + k + 's' : id) || T.line, true); yield again ? 0.4 : 0.9;      // what he was saying is not cut off, and nobody stands and waits for it st.kit.play(V, 'idle');
       cards(['five_' + k]); read();
     }
     // Half his health is gone in the last stage: the first of the places is there again, and the others will follow.
     var PLACE = { 2: 'THE STORM IS', 3: 'THE PAPER ONE IS', 5: 'THE BELL IS', 6: 'THE HEARTS ARE', 7: 'THE GLASS IS', 11: 'THE SCALE IS', 12: 'THE PAGE IS' };
     function* together(id) {
-      yield* heard(true);
-      S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.7); sfx('phase2', { pitch: 0.7 }); E.buzz([30, 40, 30, 40, 120]); st.kit.play(V, 'rise', 0.4); st.kit.lift(V, -26, 0.7); yield 0.5;
-      for (var i = 0; i < 3; i++) { st.kit.ring(V.x, -46, 150 - i * 34, 0.2, 0.42, i & 1 ? 21 : 23, 4); sfx('bell', { pitch: 0.6 + i * 0.2 }); st.kit.shake(2 + i * 2); yield 0.22; }
-      read(); yield* arrives(id); K.say(K.taunt('all_back')); st.kit.lift(V, 0, 0.16); yield 0.16; st.kit.shake(6); st.kit.puff(V.x, 0, true); sfx('step', { pitch: 0.4 }); st.kit.dark(0); yield 0.5; st.kit.play(V, 'idle', 0.2);
+      var busy = live(); if (!busy) S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.7); sfx('phase2', { pitch: 0.7 }); E.buzz([30, 40, 30, 40, 120]); st.kit.play(V, 'rise', 0.3); st.kit.lift(V, -26, 0.5); yield 0.3;
+      for (var i = 0; i < 3; i++) { st.kit.ring(V.x, -46, 150 - i * 34, 0.2, 0.42, i & 1 ? 21 : 23, 4); sfx('bell', { pitch: 0.6 + i * 0.2 }); st.kit.shake(2 + i * 2); yield 0.14; }
+      read(); yield* arrives(id); if (!busy) K.say(K.taunt('all_back')); st.kit.lift(V, 0, 0.16); yield 0.16; st.kit.shake(6); st.kit.puff(V.x, 0, true); sfx('step', { pitch: 0.4 }); st.kit.dark(0); yield 0.3; st.kit.play(V, 'idle', 0.2);
       cards(['all_back']);
     }
     function* arrives(id) {
@@ -474,7 +474,11 @@
       else if (S.duel.altar.pick && pick) {           // pick7: he hangs by one hand, or three strokes wait
         strain(res); e = S.duel.altar.pick.id; ex.hang = e === 11; if (e !== 12) yield* st.quick(st.exchange(r, ex));
         yield* pick.begin(function* (pev, n, hurt) { var q = {}, k, h = ex.hit; for (k in r) q[k] = r[k]; q.dmgR = (r.dmgR || 0) + n; q.events = ev.concat(pev); ex.hit = function () { h(); hurt('r'); hurt('r'); }; yield* st.quick(st.exchange(q, ex)); });
-      } else if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief && !res.known && !res.bolt) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
+      } else if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief && !res.known && !res.bolt) R.Scenes7.done(G.meta, sc.scene.id); }
+      else if (res.play) {                       // one of the six: the largest picture of the fight
+        e = R.SceneForge.LIT[R.Karma.blow(run.scars, res.play.n)] || 23; wideTo = 1; memTo = 1; ex.heavy = true; st.kit.dark(0.55); st.kit.face(P); st.kit.face(V); st.kit.play(V, 'iai', 0.3, 0, 1); st.kit.ring(V.x, -28, 80, 1, 0.5, e, 4); st.kit.ring(V.x, -28, 46, 0.4, 0.4, 23, 2); sfx('draw', { pitch: 0.7 }); sfx('mind', { pitch: 0.5, vol: 0.5 }); E.buzz([20, 30, 20]); yield 0.42; st.kit.dark(0);
+        yield* st.exchange(r, ex); st.kit.ring((P.x + V.x) / 2, -28, 110, 0.3, 0.6, e, 3); yield 0.24; memTo = 0;
+      } else yield* st.exchange(r, ex);
       wideTo = 0;
       if (was.beat !== null && was.beat < 2) S.rSigil = S.pSigil = 'gone';
       for (i = 0; i < ev.length; i++) side(ev[i]);
@@ -554,7 +558,7 @@
     }
     function* reflection(res) {
       var won = res.late.result === 'W', lost = res.late.result === 'L', n = sumBy(res.events, won ? 'r' : 'p', ['late']);
-      lates++; E.timeScale = lates > 2 && !res.over ? 1.7 : 1.15;
+      lates++; E.timeScale = (lates > 2 || !won && !lost) && !res.over ? 1.8 : 1.4;      // a late blow that decides nothing goes by quickly
       yield* st.late(res.late.move, won ? 'win' : lost ? 'lose' : 'x', function () { sfx('late'); if (won || lost) { K.hurt(won ? 'r' : 'p', n); num(won ? 'r' : 'p', n ? '-' + n : '0', won ? 28 : 19); } });
       E.timeScale = 1;
     }
@@ -684,6 +688,7 @@
       yield* st.quick(six.gather(duel.altar.wheel.spokes, st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask, last)); S.bub = null;
     }
     function falseLine(id, again) { return line('false_' + (id !== 'over' ? id : again ? 'again' : 'cut')); }      // his first words when it breaks
+    function live() { return !!S.bub && (!S.bub.done || S.bub.hold > 1); }      // he is in the middle of a sentence
     function* heard(soon) {                        // what he is saying is heard to its end before a rule or a question takes its place
       if (!S.bub || S.bub.done && S.bub.hold < 1) return;
       var from = S.clock; S.tapped = false;
@@ -749,7 +754,8 @@
       if (soul.wide) wideTo = 1;              // the last picture of the deceitful fight takes the whole screen
       if (wide !== wideTo) wide = wideTo > wide ? Math.min(1, wide + dt * 4) : S.input ? 0 : Math.max(0, wide - dt * 4);
       st.wide = wide > 0 || wideTo > 0;       // (_forge.js: the count of its lies waits off the picture)
-      st.near = act() === 4 ? 1 + 0.35 * wide : 1;      // the last place is nearly empty: the eye comes closer to the two of you
+      mem += Math.max(-dt * 4, Math.min(dt * 5, memTo - mem));
+      st.near = (act() === 4 ? 1 + 0.35 * wide : 1) * (1 + 0.3 * mem);      // the last place is nearly empty: the eye comes closer to the two of you
       lit += dt; if (fiveT > 0) fiveT -= dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
       if (press) press.update(dt); if (red) red.update(dt); if (knot) knot.update(dt); if (echo) echo.update(dt); if (heave) heave.update(dt); if (shape) shape.update(dt);
