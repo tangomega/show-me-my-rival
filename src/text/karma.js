@@ -36,7 +36,7 @@
     // on the screen of a pure route
     word: 'GIVE YOUR WORD', wordLine: 'WHICH MOVE WILL YOU MAKE?', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', believes: 'IT BELIEVES',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
-    yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' JUST HIT YOU. MOSTLY, IT COMES AGAIN'; }, fed: 'IT FEEDS YOU',
+    yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'IT FEEDS YOU',
     signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE OF THEM ALWAYS MEANS A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
     feign: 'IT ONLY PRETENDED', resign: 'IT FELT YOU LOOK', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
     hand: ['TAKE', 'ITS HAND'],

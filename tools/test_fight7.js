@@ -212,7 +212,7 @@ async function fight(browser, html, idx, arrival, cover) {
     if (!ok(s.pending && s.pending.sealed && s.pending.turn === s.turn && s.pending.phase === s.phase, tag + ': the buttons lit before the Rival had sealed')) return;
     ok(s.saved && J(s.saved.pending) === J(s.pending), tag + ': the sealed move is not in the stored save');
     const sealed = s.pending.sealed, y = s.play;                      // the recital: a blow of yours comes without its stance, unless its challenge was met
-    const shown = s.press ? true : y ? !(['S', 'G', 'F'].indexOf(y.blow) >= 0 && y.blow === sealed.move) || !!y.met : k.n ? k.shown[k.i] : !s.tolls;
+    const shown = s.press ? true : y ? !(['S', 'G', 'F'].indexOf(y.blow) >= 0 && y.blow === sealed.move) || !!y.met : k.n ? k.shown[k.i] : !s.tolls && sealed.shown !== false;
     ok(p.tell === (shown ? sealed.tell : null), tag + ': the stance on screen is ' + p.tell + ', the rules show ' + (shown ? sealed.tell : 'none'));
     ok(!('move' in p) && !('sealed' in p) && (s.press || k.out.indexOf(sealed.move) >= 0), tag + ': what the scene tells about the seal');
     if (!colours[s.act]) { colours[s.act] = await page.evaluate(() => window.__colours()); ok(colours[s.act] >= 8, tag + ': the canvas shows only ' + colours[s.act] + ' colours'); }
