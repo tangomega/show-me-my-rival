@@ -715,7 +715,7 @@ function sUnlocks() {
 
 // ---------------------------------------------------------------------------------------------- run
 const SCEN = [['title', sTitle], ['relic', sRelic], ['bonfire', sBonfire], ['dossier', sDossier], ['death', sDeath], ['victory', sVictory], ['credits', sCredits], ['settings', sSettings], ['unlocks', sUnlocks]];
-const files = ['_after.js', '_common.js', '_forge.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
+const files = ['_after.js', '_common.js', '_company.js', '_forge.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'where.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
 E = R.Engine = mkEngine(320, 0, 0);
 for (const f of files) require(p.join(src, 'scenes', f));
 {                                                                  // cards are panels too, for the text-fits check

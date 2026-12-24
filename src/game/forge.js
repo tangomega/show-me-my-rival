@@ -268,7 +268,7 @@
   // ways: { 'room.way': times a fight was won that way }.
   // karma: { blow: times done }, and { 'c' + movement: 1 } once an ending has called it: what the finishing screen may name.
   // carry: the blow that ended the last seventh fight you won; the next run's Rival starts with that scar. A loss clears it.
-  function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {}, map: {} }; }
+  function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {}, karma: {}, map: {} }; }
   function repair(meta) {
     var f = meta.forge, k, e;
     if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
@@ -278,8 +278,8 @@
     if (!isObj(f.wait) || typeof f.wait.key !== 'string' || !Array.isArray(f.wait.scars)) f.wait = null;
     if (!isObj(f.made)) f.made = {};
     if (!isObj(f.ways)) f.ways = {};
+    if (!isObj(f.karma)) f.karma = {};
     if (!isObj(f.map)) f.map = {};
-    delete f.karma;
     for (k in f.map) {
       e = f.map[k];
       if (!isObj(e) || !R.Karma.spotOf(k)) { delete f.map[k]; continue; }

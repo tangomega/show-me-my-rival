@@ -140,6 +140,8 @@
       else if (has(ev, 'resign') && !res.over) { word(T.resign, 30); K.say(K.taunt('resign')); sfx('eye_shut'); yield 0.3; }
       for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].by === 'fury') word(T.fed, 28);
     };
+    // The same between two exchanges: he has bled to death, or not.
+    api.opening = function* (evs) { var e = has(evs, 'feign'); if (e) { api.read(); yield* feigned(e.n); } };
     // He dies very well. The screen believes him, too.
     function* feigned(n) {
       var i, AU = R.Audio;

@@ -21160,9 +21160,9 @@ soul_G2: { name: 'TRUST', line: 'A word you keep earns 1 trust, and 2 if it cost
 soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
 soul_G4: { name: 'IT BELIEVES YOU', line: 'The bar over a move shows how sure it is of that word. The surer, the better it answers it.' },
 soul_G5: { name: 'DO NOT KILL IT', line: 'If it dies, mercy ends with it.' },
-soul_F: { name: 'NOT A WORD IS TRUE', line: 'Its stance is a lie at least half of the time. Its body gives small signs. Find the one that never comes with the truth.' },
+soul_F: { name: 'NOT A WORD IS TRUE', line: 'Half of its stances or more are lies. Watch its body: one of the signs only comes with a lie.' },
 soul_F2: { name: 'SUCH A SHAME', line: 'A sign that came with a true stance is crossed out. Catch two lies and it picks new signs.' },
-soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash costs you health here. A lie you see through hits it harder; one you believe hits you harder.' },
+soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash costs health. See through a lie: you hit harder. Believe one: it does.' },
 soul_F4: { name: 'IT DIES WELL', line: 'The first time it dies in every stage, it does not.' }
 });
 Object.assign(T.taunts, {
@@ -24163,6 +24163,7 @@ if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
 }
 }
 if (a.soul === 'G') { a.word = null; if (duel.r.hp <= 0) a.slain = true; }           // killed: the wrong end of a merciful run
+if (a.soul === 'F' && ev.some(function (e) { return e.t === 'feign'; })) res.feigned = true;
 if (a.soul === 'F' && a.liar.now && duel.intel && typeof duel.intel.honest === 'boolean') {        // what this turn has proved: a sign that came with the truth is none
 if (res.caught && ++a.liar.seen >= R.Karma.TUNE.SEEN) { a.risen = true; ev.push({ t: 'resign' }); }            // he has felt you look: another sign from now on
 a.liar.all.forEach(function (k) { if (duel.intel.honest && a.liar.out.indexOf(k) < 0 && a.liar.now.indexOf(k) >= 0) a.liar.out.push(k); });
@@ -24615,7 +24616,7 @@ for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { n = num(p[MOVES[i] + MOVES[j]]
 out.sort(function (x, y) { return y.n - x.n; });
 return out.slice(0, 3);
 }
-function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {}, map: {} }; }
+function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {}, karma: {}, map: {} }; }
 function repair(meta) {
 var f = meta.forge, k, e;
 if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
@@ -24625,8 +24626,8 @@ else if (!Array.isArray(f.last.scars)) f.last.scars = [];
 if (!isObj(f.wait) || typeof f.wait.key !== 'string' || !Array.isArray(f.wait.scars)) f.wait = null;
 if (!isObj(f.made)) f.made = {};
 if (!isObj(f.ways)) f.ways = {};
+if (!isObj(f.karma)) f.karma = {};
 if (!isObj(f.map)) f.map = {};
-delete f.karma;
 for (k in f.map) {
 e = f.map[k];
 if (!isObj(e) || !R.Karma.spotOf(k)) { delete f.map[k]; continue; }
@@ -26882,6 +26883,7 @@ if (e.t === 'bleed') { K.hurt(e.side, e.n || 1); num(e.side, '-' + (e.n || 1), 1
 else if (e.t === 'steal') yield* theft(e.move);
 else side(e);
 }
+yield* soul.opening(evs);
 }
 function side(e) {
 if (e.t === 'heal') { num(e.side, '+' + (e.n || 1), 28, false, 8); st.kit.burst('heal', (e.side === 'p' ? P : V).x, -20, 6, -Math.PI / 2, 2); sfx('heal'); }
@@ -30072,6 +30074,7 @@ if ((e = has(ev, 'feign'))) yield* feigned(e.n);
 else if (has(ev, 'resign') && !res.over) { word(T.resign, 30); K.say(K.taunt('resign')); sfx('eye_shut'); yield 0.3; }
 for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].by === 'fury') word(T.fed, 28);
 };
+api.opening = function* (evs) { var e = has(evs, 'feign'); if (e) { api.read(); yield* feigned(e.n); } };
 function* feigned(n) {
 var i, AU = R.Audio;
 S.hp.r = S.lag.r = 0; K.hpText(); S.bub = null;

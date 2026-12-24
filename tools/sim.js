@@ -354,9 +354,12 @@ function preferRelic(prefs, rng, explore) {
 let ENDS = null;
 function chooseBlow(run) {
   if (ENDS) return ENDS[(run.duelN - 1) % ENDS.length];
-  const fav = R.RNG.hash('fav' + run.seed) % 7, h = R.RNG.hash('end' + run.seed + '.' + run.duelN) % 14;
-  return h < 7 ? 'SSGGFFB'[fav] : 'SSGGFFB'[h - 7];
+  const fav = R.RNG.hash('fav' + run.seed) % 3, h = R.RNG.hash('end' + run.seed + '.' + run.duelN) % 6;
+  return h < 3 ? 'SGF'[fav] : 'SGF'[h - 3];
 }
+// The merciful route (R.Altar, soul G): the word a bot gives, the one he believes least, and how often it then keeps it.
+const KEEPS = 0.85;
+function wordOf(duel) { const s = ALTAR.soul(duel), l = C.legal(duel, 'p'); return l.reduce(function (a, b) { return s.belief[b] < s.belief[a] ? b : a; }); }
 // The recital: how often a bot remembers what it did (nothing tells it). --set recall=0.7
 let RECALL = 0.7;
 function randomRelic(rng) { return function (owned) { return owned.length ? rng.pick(owned) : null; }; }
@@ -929,6 +932,7 @@ function runChain(job) {
       const cq = { ctx: ctx, payoff: payoff, legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng };
       if (noStance) cq.noTell = true;                                   // as scenes/duel.js turn()
       if (duel.mimic) cq.mimic = C.ctx(duel, 'r');
+      if (duel.altar && duel.altar.soul === 'G' && !duel.altar.word) ALTAR.give(duel, wordOf(duel));
       const sealed = duel.altar ? ALTAR.seal(duel, brain, cq) : TR.seal(duel, brain, cq);
       const kn = duel.altar ? ALTAR.known(duel) : null;
       const hidden = noStance || sealed.tell === null || (!!duel.altar && !sealed.shown);       // a string may hide a stance
@@ -965,6 +969,7 @@ function runChain(job) {
       let pm = bot.pick(view), order = null;
       if (flur) { order = script ? bot.order(pm) : orderFor(job.bot, view, duel, pm, botRng); pm = order[0]; cur.forced = null; cur.coin = false; }
       if (duel.altar && duel.altar.play && !script && botRng.chance(RECALL)) { const y = duel.altar.play.seq[duel.altar.play.i].blow; if (y !== 'B' && has(legalP, LOSES_TO[y])) pm = LOSES_TO[y]; }      // its own memory of the run, not the seal
+      if (duel.altar && duel.altar.word && !script && has(legalP, duel.altar.word) && botRng.chance(KEEPS)) pm = duel.altar.word;
       if (cur.forced) pm = cur.forced;
       if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);

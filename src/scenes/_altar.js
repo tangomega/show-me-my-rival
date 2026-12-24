@@ -251,6 +251,7 @@
         else if (e.t === 'steal') yield* theft(e.move);
         else side(e);
       }
+      yield* soul.opening(evs);
     }
     function side(e) {
       if (e.t === 'heal') { num(e.side, '+' + (e.n || 1), 28, false, 8); st.kit.burst('heal', (e.side === 'p' ? P : V).x, -20, 6, -Math.PI / 2, 2); sfx('heal'); }

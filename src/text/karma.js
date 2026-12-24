@@ -60,9 +60,9 @@
     soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
     soul_G4: { name: 'IT BELIEVES YOU', line: 'The bar over a move shows how sure it is of that word. The surer, the better it answers it.' },
     soul_G5: { name: 'DO NOT KILL IT', line: 'If it dies, mercy ends with it.' },
-    soul_F: { name: 'NOT A WORD IS TRUE', line: 'Its stance is a lie at least half of the time. Its body gives small signs. Find the one that never comes with the truth.' },
+    soul_F: { name: 'NOT A WORD IS TRUE', line: 'Half of its stances or more are lies. Watch its body: one of the signs only comes with a lie.' },
     soul_F2: { name: 'SUCH A SHAME', line: 'A sign that came with a true stance is crossed out. Catch two lies and it picks new signs.' },
-    soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash costs you health here. A lie you see through hits it harder; one you believe hits you harder.' },
+    soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash costs health. See through a lie: you hit harder. Believe one: it does.' },
     soul_F4: { name: 'IT DIES WELL', line: 'The first time it dies in every stage, it does not.' }
   });
 

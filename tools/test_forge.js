@@ -111,14 +111,14 @@ section('2. how it comes back from the last ending: one fight, one change');
     const mine = hit(null, 'p', m, 1)[0], its = hit(null, 'r', m, 1)[0];
     eq(hit('S', 'r', m, 2), m === 'S' ? [its + 1, its + 1] : [its, its], 'vicious: only its Strike, every time (' + m + ')');
     eq(hit('S', 'p', m, 1), [mine], 'vicious: your hits are untouched');
-    eq(hit('G', 'p', m, 4), [Math.max(1, mine - 1), Math.max(1, mine - 1), mine, mine], 'steadfast: 1 off your first two hits (' + m + ')');
+    eq(hit('G', 'p', m, 4), [Math.max(1, mine - 1), Math.max(1, mine - 1), Math.max(1, mine - 1), mine], 'steadfast: 1 off your first three hits (' + m + ')');
     eq(hit('F', 'p', m, 1).concat(hit('F', 'r', m, 1)), [mine, its], 'unsettled: no hit changes');
   }
   eq(hit('G', 'p', 'S', 1, 3), hit(null, 'p', 'S', 1, 3), 'a hit with three pips is never cut');
   const honest = b => { const run = newRun({}); run.scars = [scarOf(1, b)]; run.duelN = 2; return RUN.cfg(run, { n: 2, phase: 1 }).honesty; };
   ok(Math.abs(honest('S') - honest('F') - R.Karma.TUNE.LIES) < 1e-9 && honest('S') === honest('B') && honest('G') === honest('B'), 'unsettled: it lies more');
   const meta = RUN.defaultMeta(), run = newRun({}, meta); run.scars = 'SSSGGF'.split('').map((b, i) => scarOf(i + 1, b)); run.duelN = 7;
-  ok(!RUN.startDuel(run).r.boons.some(id => /^grudge_/.test(id)), 'the seventh fight has none');
+  eq(RUN.startDuel(run).r.boons.filter(id => /^grudge_/.test(id)), ['grudge_S'], 'the seventh fight has that of fight 3');
 }
 
 // ------------------------------------------------------------------ 3. what it becomes
@@ -173,7 +173,7 @@ section('4. finish(): made, first, the carried scar');
     return { run: run, carried: carried, fin: RUN.finish(run, meta, 2000) };
   };
   const a = end('SSSSSS', 'F'), key = F.of(a.run).key;
-  eq([a.carried, a.fin.made, a.fin.firstWin], [null, { key: key, first: true }, true], 'the first Rival made');
+  eq([a.carried, a.fin.made && a.fin.made.key, a.fin.made && a.fin.made.first, a.fin.made.land.key, a.fin.firstWin], [null, key, true, 'S6G0F0', true], 'the first Rival made');
   ok(!('light' in a.fin), 'finish() earns no light');
   eq([meta.forge.carry, meta.forge.made[key].n, meta.forge.made[key].won], ['F', 1, 1], 'a won run carries its last blow and is counted');
   eq(RUN.finish(a.run, meta, 3000).made, a.fin.made, 'finish() twice gives the same');
@@ -189,7 +189,7 @@ section('4. finish(): made, first, the carried scar');
   RUN.startDuel(early).over = 'r'; RUN.endDuel(early, meta, 'r', null);
   eq([RUN.finish(early, meta, 4000).made, meta.forge.carry], [null, null], 'a run that dies early makes no Rival and clears the scar');
   eq(newRun({ carry: 'G' }, meta).carry, 'G', 'create() takes a carry');
-  eq(F.repair({ forge: { last: 7, carry: 'x', made: { a: 7, b: { n: 'x' } } } }), { last: null, carry: null, made: { b: { n: 1, won: 0, run: 0 } }, wait: null, ways: {}, karma: {} }, 'repair() of a garbage forge');
+  eq(F.repair({ forge: { last: 7, carry: 'x', made: { a: 7, b: { n: 'x' } } } }), { last: null, carry: null, made: { b: { n: 1, won: 0, run: 0 } }, wait: null, ways: {}, karma: {}, map: {} }, 'repair() of a garbage forge');
   eq(J(F.repair({ forge: rt(meta.forge) })), J(meta.forge), 'repair() leaves a good one alone');
 }
 
