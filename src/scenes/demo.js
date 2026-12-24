@@ -5,7 +5,7 @@
 (function (R) {
   'use strict';
   var E, G, K, S = null, done = {}, at = 0, C2 = { align: 'center' }, RT = { align: 'right' };
-  var KIND = { built: ['BUILT', 28], first: ['FIRST VERSION', 21], idea: ['ONLY AN IDEA', 30] };
+  var KIND = { built: ['BUILT', 28], first: ['FIRST VERSION', 21], try: ['AN IDEA YOU CAN TRY', 30], idea: ['ONLY AN IDEA', 30] };
   var D = R.Demo = { on: null, now: null, stops: [], done: done };
 
   // ---------------------------------------------------------------- jumps into the real game
@@ -79,7 +79,7 @@
         R.Font.draw(g, o.name, 29, y + 5, i === at ? 23 : 10); R.Font.draw(g, k[0], 29, y + 16, k[1]);
       }
       g.fillStyle = hex(1); g.fillRect(0, 0, 180, S.y0 - 2); g.fillRect(0, S.y1, 180, E.H - S.y1);
-      R.Font.draw(g, 'SHOW ME MY RIVAL', 90, S.top + 6, 21, C2); R.Font.draw(g, 'the grand demo', 90, S.top + 18, 9, C2);
+      R.Font.draw(g, 'SHOW ME MY RIVAL', 90, S.top + 6, 21, C2); R.Font.draw(g, 'the grand demo. Some scenes flash.', 90, S.top + 18, 9, C2);
       g.fillStyle = hex(5); g.fillRect(0, S.y0 - 3, 180, 1); g.fillRect(0, S.y1, 180, 1);
       if (S.max > S.scroll + 2) R.Font.draw(g, 'v', 170, S.y1 - 10, Math.floor(S.clock * 2) & 1 ? 21 : 7, C2);
       R.UI.button(g, 10, S.bottom - 38, 160, 32, Object.keys(done).length ? 'NEXT: ' + D.stops[at].name : 'BEGIN', { glow: true, accent: 21, pressed: S.press === 'next' });
