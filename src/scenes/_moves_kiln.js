@@ -76,7 +76,7 @@
           var x, i;
           yield* k.rush(c, A, L, d, 0.16); k.play(A, 'parry', 0.1); k.tink(c, 10, 0.9); st.cam.hold = AX; st.cam.zf = 1.2; yield 0.05;
           x = mouthX(); k.play(L, 'launch', 0.22); L.trail = 0.3; k.hop(L, x, 22, 0.2, -16); k.play(A, 'spin', 0.2); k.go(A, AX - d * 44, 0.22, k.eIO); yield 0.15; L.tint = 1; yield 0.05;
-          k.halt(L); L.tint = 0; L.hidden = true; k.play(L, 'stagger', 0.16); o.within = { a: L }; flare(1.4, 0.7); rattle(1); sfx('ember', { pitch: 0.6 }); k.burst('ember', x, -30, 14, -PI / 2, 3, 2.4); k.shake(2); k.face(A, AX); k.play(A, 'tell_S', 0.14, 0, 3); yield 0.2;
+          k.halt(L); L.tint = 0; L.hidden = true; k.play(L, 'stagger', 0.2, 0, 1); o.within = { a: L }; flare(1.4, 0.7); rattle(1); sfx('ember', { pitch: 0.6 }); k.burst('ember', x, -30, 14, -PI / 2, 3, 2.4); k.shake(2); k.face(A, AX); k.play(A, 'tell_S', 0.14, 0, 3); yield 0.2;
           reveal(L); L.x = L.px = AX; L.y = -14; L.tint = 20; L.airborne = true; k.play(L, 'launch', 0.2); sfx('door_burst', { pitch: 1.2, vol: 0.6 }); for (i = 0; i < 5; i++) k.line(x + rnd(-14, 14), -20 - i * 9, x - d * rnd(20, 50), -4 - i * 13, 3, 0.16, 20, 22);
           k.go(L, AX - d * 4, 0.1, k.eIn); k.lift(L, -8, 0.1); k.cut(A, 'strike', 0.09); yield 0.06; L.tint = 0; k.go(A, L.x - d * (k.HIT + 2), 0.04); yield 0.04; k.arc(A, 0, 36, 1); k.blow(c, 'launch', 58, 24, d); k.burst('ember', L.x, -20, 14, -PI / 2, 3, 1.6); yield* k.settle(c, 0.36);
         });
@@ -150,7 +150,7 @@
       sig: function* (d) {
         var i;
         o.hotP = 3; k.play(P, 'dash'); k.go(P, V.x - d * 54, 0.14, k.eOut); k.play(V, 'stagger', 0.3, 0, 3); st.cam.hold = V.x - d * 14; st.cam.zf = 1.5; yield 0.14; k.play(P, 'tell_S', 0.2, 0, 3); k.spark(P.x, -46, 8, -PI / 2, 3, 90, 23, 21); sfx('deathblow'); yield 0.24;
-        k.cut(P, 'strike', 0.07); P.trail = 0.2; k.go(P, V.x - d * 28, 0.07, k.eIn); yield 0.07; k.pose(V, 'hit', 1); k.halt(V); V.flip = d > 0; k.slash(P.x + d * 4, -26, 42, d > 0 ? 0 : PI, d, 13, 1, 1); k.impact(1, 1, 23, 21); E.hitStop(0.2); sfx('final_blow'); k.shake(4); k.punch(0.3); flare(2, 1); rattle(1.4); up(V.x, -20, 20, 280);
+        k.cut(P, 'strike', 0.07); P.trail = 0.2; k.go(P, V.x - d * 34, 0.07, k.eIn); yield 0.07; k.pose(V, 'hit', 1); k.halt(V); V.flip = d > 0; k.slash(P.x + d * 4, -26, 42, d > 0 ? 0 : PI, d, 13, 1, 1); k.impact(1, 1, 23, 21); E.hitStop(0.2); sfx('final_blow'); k.shake(4); k.punch(0.3); flare(2, 1); rattle(1.4); up(V.x, -20, 20, 280);
         yield 0.02; o.clay = { a: V, k: 0, cr: 0, br: 0, d: d }; V.hidden = true; k.pose(V, 'hit', 1); k.burst('ember', V.x, -22, 18, -PI / 2, 3, 1.4); yield 0.2;
         E.tween(o.clay, 'k', 3.2, 0.62); E.tween(o, 'hotP', 0, 0.5); hiss(V.x, -24, 14); k.play(P, 'land', 0.2); k.go(P, P.x - d * 10, 0.3); yield 0.34; P.flip = d > 0; k.play(P, 'sheathe', 0.36); k.go(P, P.x - d * 12, 0.4, k.eIO); yield 0.34;
         E.tween(o.clay, 'cr', 1, 0.5); for (i = 0; i < 4; i++) { sfx('tick', { pitch: 0.7 + i * 0.16 }); if (i === 2) sfx('crack'); yield 0.12; }
@@ -168,7 +168,7 @@
       defeat: function* () {
         var d = P.x < V.x ? -1 : 1, x;
         k.reset(); st.top = 'r'; st.cam.fast = 7; st.cam.hold = AX; st.cam.zf = 1.25; k.play(P, 'stagger'); yield* k.slowmo(0.4, 0.4); x = mouthX(); k.go(V, P.x - d * 32, 0.14, k.eIn); k.play(V, 'dash'); yield 0.14; k.cut(V, 'slash2', 0.07); yield 0.07; k.arc(V, 1, 30, 1); sfx('hit', { pitch: 0.7 });
-        P.free = true; P.white = 40; k.play(P, 'launch', 0.3); P.trail = 0.3; k.hop(P, x, 30, 0.3, -14); k.shake(3); yield 0.22; P.tint = 1; yield 0.08; k.halt(P); P.hidden = true; k.play(P, 'kneel', 0.4); o.within = { a: P }; flare(2, 0.8); k.burst('ember', x, -30, 16, -PI / 2, 3, 2.4); yield 0.24;
+        P.free = true; P.white = 40; k.play(P, 'launch', 0.3); P.trail = 0.3; k.hop(P, x, 30, 0.3, -14); k.shake(3); yield 0.22; P.tint = 1; yield 0.08; k.halt(P); P.hidden = true; k.play(P, 'stagger', 0.4, 0, 1); o.within = { a: P }; flare(2, 0.8); k.burst('ember', x, -30, 16, -PI / 2, 3, 2.4); yield 0.24;
         o.door = 0.01; E.tween(o, 'door', 1, 0.14, 'in'); sfx('lock', { pitch: 0.5 }); yield 0.15; k.shake(4); k.kick(0, 5); sfx('door_burst', { pitch: 0.7, vol: 0.8 }); k.puff(x - 18, -60, true); k.puff(x + 18, 60, true); k.face(V, AX); k.play(V, 'idle'); yield 0.26;
         k.black(1); sfx('bell', { pitch: 0.5 }); yield 0.14; o.within = null; o.mine = 0; k.black(0); k.dark(0); st.cam.zf = 1.12; E.tween(o, 'mine', 3.1, 0.95, 'lin'); k.go(V, AX + (V.x < AX ? -30 : 30), 0.4, k.eIO); k.burst('ember', x, -108, 8, -PI / 2, 2, 1); yield 0.5; k.face(V, AX); k.play(V, 'bow', 0.4); yield 0.45;
       }

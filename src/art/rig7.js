@@ -611,11 +611,11 @@
     var i, k, n = 0, t = 0, d = s.raw, N = (s.rx1 - s.rx0 + 1) * (s.ry1 - s.ry0 + 1); lums(); HIST.fill(0); for (i = 0; i < N; i++) if (d[i] && INL[d[i]] > 0.12) { HIST[INL[d[i]] * 32 | 0]++; n++; }
     for (k = 32; k > 5 && t < n * 0.42; k--) t += HIST[k]; for (i = 1; i < 256; i++) TWO[i] = i < R.Pal.rgb.length && INL[i] * 32 >= k + 1 ? P7.bone[4] : P7.night[0]; return TWO;
   }
-  // mode 0 lit, 1 solid in colour col, 2 cut out of the light: black with a thread of col, 3 whatever was shown last
+  // mode 0 lit, 1 solid in colour col, 2 cut out of the light: black with a thread of col, 3 whatever was shown last. a.hold7: he stays in the pose he was last painted in (body7_r1g.js)
   function live7(g, a, x, y, clock, mode, col) {
     var s, m, o, u, c;                                          // on the slow clock he steps with his drawings, he does not glide under them
     if (typeof document === 'undefined') return;
-    if (mode !== 3) advance(a, clock); s = stateOf(a); u = world ? M.round((a.x - x) * 2) / 2 : 0; if (s.slow && M.abs(s.px - a.x) < 5) x += s.px - a.x; canvas(s); if (mode === 0 && !a.calm && struck(s, a)) { mode = 5; col = 0; }
+    if (mode !== 3 && !a.hold7) advance(a, clock); s = stateOf(a); u = world ? M.round((a.x - x) * 2) / 2 : 0; if (s.slow && M.abs(s.px - a.x) < 5) x += s.px - a.x; canvas(s); if (mode === 0 && !a.calm && struck(s, a)) { mode = 5; col = 0; }
     if (mode !== 3 || !s.mode) { if (mode === 3) mode = 0; m = mode * 256 + (col || 0) + 1; if (s.mode !== m) { lay(s, mode === 5 ? 0 : mode, col || 0, mode === 5 ? twoTone(s) : a.map7 || null); s.mode = m; } }
     if (s.w < 1) return; if (a.alpha < 1 && (mode === 0 || mode === 5)) g.globalAlpha *= M.max(0, a.alpha);
     var F = (mode === 0 || mode === 5) && R.Art.hit7 ? R.Art.hit7.form(a, s, clock) : null;      // stretched along its way, squashed where it lands

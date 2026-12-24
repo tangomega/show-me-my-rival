@@ -75,15 +75,18 @@
     { act: 4, name: 'Show Me My Rival', hp: 17, exploit: 0.75, honesty: 0.38, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'returns'] },
     { act: 5, name: 'The Toll', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'], later: ['toll_2'] },
     { act: 6, name: 'The Wager', hp: 11, exploit: 0.90, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager', 'wager_2'] },
-    { act: 7, name: 'The Late Mirror', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] }
+    { act: 7, name: 'The Late Mirror', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] },
+    // ramp: how true their stances are and how hard they read you, one by one. The first was honest; the last knew you.
+    { act: 8, name: 'The Six', hp: 6, exploit: 0.80, honesty: 0.55, who: 'rival', music: 'altar1', cards: ['six', 'six_2'], later: ['stagger', 'six_3', 'six_4'],
+      ramp: { honesty: [0.74, 0.64, 0.55, 0.48, 0.42, 0.36], exploit: [0.70, 0.78, 0.84, 0.90, 0.95, 1] } }
   ];
-  var MIDDLE = [2, 3, 5, 6, 7], FORM = [1, 2, 3, 4];
+  var MIDDLE = [2, 3, 5, 6, 7], OPENINGS = [1, 8], FORM = [1, 2, 3, 4];
   // What the finale changes by the rule it brings back (altar.rule): strings pay a player who reasons, the others do not
   // pay as well, so he brings less to them.
   var RETURNS = { 2: {}, 5: { hp: 14 }, 6: { hp: 15 }, 7: { hp: 16 } };
   // The moment of a card that waits: a `when` of R.Altar.happened.
   var WHEN = {
-    wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn',
+    wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
     toll_2: 'held', late_2: 'late', bulwark: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
   };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
@@ -128,8 +131,9 @@
       bosses: { max: 1, wins: {}, last: null },
       // The seventh fight. law: how many laws are earned (R.Altar.LAWS, in order). last: the law of the last one fought.
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
+      // open: the movement it opened with (1 the altar, 8 the six); the next one opens with the other.
       // pair: its two middle movements (ids, ascending). pair2: those of the one before. Neither pair comes in the next.
-      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null },
+      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null, open: null },
       forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
     };
@@ -185,6 +189,7 @@
     if (run.told7 !== undefined && !isObj(run.told7)) run.told7 = {};
     if (run.pair7 === undefined) { run.pair7 = meta.altar.pair; run.first7 = meta.altar.seen === 0; }
     if (run.prior7 === undefined) run.prior7 = meta.altar.pair2;
+    if (run.open7 === undefined) run.open7 = meta.altar.open;
     if (out.restart) { run.phase = 1; run.duel = null; run.pending = null; }
     else if (atAltar && d) {
       if (!formOr(run.form7)) {                              // stored by a build with a fixed order of acts
@@ -192,8 +197,8 @@
         run.wheel7 = run.lead7 = null;
       }
       build7(run);
-      if (d.altar && run.phase !== 1 && d.altar.act !== run.form7[run.phase - 1]) run.form7[run.phase - 1] = d.altar.act;
-      if (d.altar && !d.altar.wheel) d.altar.wheel = R.Altar.wheelOf(run.wheel7);
+      if (d.altar && (run.phase !== 1 || OPENINGS.indexOf(d.altar.act) >= 0) && d.altar.act !== run.form7[run.phase - 1]) run.form7[run.phase - 1] = d.altar.act;
+      if (d.altar && !d.altar.wheel && !d.altar.six) d.altar.wheel = R.Altar.wheelOf(run.wheel7);
     }
     return out;
   }
@@ -235,6 +240,7 @@
     al.end = moveOr(al.end);
     al.seen = Math.max(0, Math.floor(num(al.seen, 0)));
     al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
+    al.open = OPENINGS.indexOf(al.open) >= 0 ? al.open : al.seen > 0 ? 1 : null;      // before the six there was only the altar
     R.Forge.repair(meta);
     return meta;
   }
@@ -327,7 +333,7 @@
     run.fin7 = finsOf(null);                   // the finishers of this run, by position (1..3)
     // Its form, wheel and opening are read off duels 1 to 6 when duel 7 starts (build7). o.form / o.wheel / o.lead: sim and tests.
     run.kills = [];                            // the blow that ended each duel: 'S' | 'G' | 'F' | 'B' (it bled out)
-    run.pair7 = al.pair; run.prior7 = al.pair2;
+    run.pair7 = al.pair; run.prior7 = al.pair2; run.open7 = al.open;
     run.first7 = al.seen === 0;
     run.form7 = o.anyBoss ? formOr(o.form) : null;
     run.wheel7 = o.anyBoss && R.Altar.wheelOf(o.wheel) ? R.Altar.wheelOf(o.wheel).spokes : null;
@@ -344,7 +350,8 @@
     id = (formOr(run.form7) || FORM)[k - 1];
     var def = MOVEMENTS[id], base = k === 1 ? D[7] : D.phase2;
     if (id === 4) def = merged(def, RETURNS[ruleFor(run)]);
-    if (k === 1 && LEADS[run.lead7]) {           // act I is coloured by how the player got here
+    if (k === 2 && run.form7 && run.form7[0] === 8) def = merged(def, { hp: num(def.hp, base.rivalHp) + Math.max(0, num(run.lent7, 0)) });      // what the ghosts that cut you lent him
+    if (id === 1 && LEADS[run.lead7]) {           // act I is coloured by how the player got here
       def = merged(def, LEADS[run.lead7]);
       if (run.swap) { def.mask = null; def.string = false; }
     }
@@ -365,6 +372,7 @@
     var room = fin ? null : roomOf(run, n);
     var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
     if (!fin && run.freeRoad) { ho -= AGAIN.honesty[n - 1]; hp += AGAIN.hp[n - 1]; }
+    if (fin && def.ramp && duel && duel.altar && duel.altar.six) { ho = def.ramp.honesty[Math.min(5, duel.altar.six.i)]; ex = def.ramp.exploit[Math.min(5, duel.altar.six.i)]; }
     if (!fin) ho = Math.min(0.95, ho + R.Forge.mannerHonesty(run));
     var swap = fin && k === 1 && !!run.swap, law = lawOr(run.law, R.Altar.LAWS[0].id), cards = (def && def.cards) || null;
     var later = null;
@@ -372,7 +380,10 @@
       cards = cards.map(function (id) { return id === 'law' ? 'law_' + law : id; });
       if (fin) {
         var third = thirdOf(run, law);
-        if (k === 1) cards.push(third);
+        if (k === 1 && def.act === 1) cards.push(third);
+        if (opened(run) === 8) third = null;
+        if (def.act === 8 && swap) cards.push('likeness');
+        if (k === 2 && opened(run) === 8) cards = ['wheel'].concat(cards);       // the wheel comes with him, after them
         later = laterOf(run, k).filter(function (id) { return id !== third; });
         later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
       }
@@ -396,10 +407,10 @@
   }
   // The cards that wait, up to position k: this movement's and any left from the ones before it, those that can happen.
   function laterOf(run, k) {
-    var out = ['wheel_2'], i, row, w = R.Altar.wheelOf(run.wheel7), ids;
+    var no = opened(run) === 8, out = no && k === 1 ? [] : ['wheel_2'], i, row, w = R.Altar.wheelOf(run.wheel7), ids;
     for (i = 1; i <= k; i++) {
       row = finalRow(run, i);
-      ids = row.def.later || [];
+      ids = (row.def.later || []).concat(no && i === 2 ? ['balance'].concat(MOVEMENTS[1].later) : []);
       ids.forEach(function (id) {
         if (out.indexOf(id) >= 0 || (i < k && LOCAL[id] && !(k === 4 && ruleFor(run) === row.def.act))) return;
         if (id.indexOf('hand_') === 0 && R.Altar.handOf(w).indexOf(id.slice(5)) < 0) return;
@@ -411,7 +422,7 @@
     return out;
   }
   // Cards that only mean something while their movement (or its rule, in the finale) is on.
-  var LOCAL = { bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
+  var LOCAL = { six_3: 1, six_4: 1, bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
   // The waiting cards whose moment is now, each of them once per fight: [R.Text.rules ids]. res: the result just resolved, or
   // null at the start of a turn (after R.Combat.beginTurn). What was told is kept on the run (run.told7), so a reload does
   // not tell it twice.
@@ -427,12 +438,13 @@
     var f = formOr(run.form7) || FORM;
     return f.indexOf(2) >= 0 ? 2 : f[2] !== 3 ? f[2] : f[1];
   }
+  function opened(run) { return (formOr(run.form7) || FORM)[0]; }
   function opensWithString(run) { return !run.swap && (run.memory7 === 'S' || run.lead7 === 'S'); }
 
   // ---------------------------------------------------------------- what duels 1 to 6 make of it (SEVENTH.md §4)
 
   function formOr(f) {
-    if (!Array.isArray(f) || f.length !== 4 || f[0] !== 1 || f[3] !== 4) return null;
+    if (!Array.isArray(f) || f.length !== 4 || OPENINGS.indexOf(f[0]) < 0 || f[3] !== 4) return null;
     return MIDDLE.indexOf(f[1]) >= 0 && MIDDLE.indexOf(f[2]) >= 0 && f[1] !== f[2] ? f.slice() : null;
   }
   function pairOr(p) {
@@ -491,7 +503,7 @@
       7: 0.7 * (loud(w.F, 'feint') - loud(gap, 'gap'))                  // you deceive, or never settle on one blow
     };
   }
-  // [1, A, B, 4]: the two loudest, where a movement of the last fight is quieter, and never a pair of the last two fights; the very first fight has the Thief third.
+  // [O, A, B, 4]. O: the altar in the very first fight, then the six and the altar in turn. A, B: the two loudest, where a movement of the last fight is quieter, and never a pair of the last two fights; the very first fight has the Thief third.
   function same2(a, b) { return !!a && a[0] === b[0] && a[1] === b[1]; }
   function form7Of(run, f) {
     var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), pp = pairOr(run.prior7), i, j, v, best = -1e9, form = null, p;
@@ -504,7 +516,7 @@
       if (v > best) { best = v; form = p; }
     }
     if (run.first7 ? form[0] === 3 : flip) form.reverse();
-    return [1, form[0], form[1], 4];
+    return [run.first7 || run.open7 === 8 ? 1 : 8, form[0], form[1], 4];
   }
   // What the seventh fight is shaping up to be if you go on like this; after fight 6, what it will be. The id of the middle
   // movement your fighting calls loudest, or null when the two that would come owe little to how you fought: the Rival
@@ -535,9 +547,9 @@
       }
     }
     if (D.room === 'moon') ids = ids.filter(function (id) { return id !== 'no_encores'; });     // the eyes live on repeats: it must not forbid them
-    var hp = D.rivalHp - (run.duelN === 7 && R.Altar.handOf(run.wheel7).indexOf('B') >= 0 ? R.Altar.TUNE.HAND_B : 0);
+    var hp = D.rivalHp - (run.duelN === 7 && D.act !== 8 && R.Altar.handOf(run.wheel7).indexOf('B') >= 0 ? R.Altar.TUNE.HAND_B : 0);
     var r = R.Combat.newFighter(hp, hp, ids);
-    var fort = D.fortify + (run.duelN === 7 ? R.Altar.scarOf(run.wheel7) : 0);
+    var fort = D.fortify + (run.duelN === 7 && D.act !== 8 ? R.Altar.scarOf(run.wheel7) : 0);
     if (fort > 0) r.status.fortify = Math.min(3, fort);
     if (D.n < 7) R.Forge.armManner(r, run);
     if (D.n < 7) R.Forge.arm(r, run);            // in the seventh the scars are the wheel (SEVENTH.md)
@@ -599,10 +611,12 @@
     if (run.duelN === 7) {
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
-      altar = R.Altar.make({ act: 1, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, habit: R.Altar.habits(run.seed) });
+      run.lent7 = 0;
+      altar = R.Altar.make({ act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, habit: R.Altar.habits(run.seed) });
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
+    if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;       // he comes back furious: the air is already tight
     return run.duel;
   }
 
@@ -641,6 +655,7 @@
     var old = run.duel;
     run.duelN = 7;
     build7(run);
+    if (old && old.altar && old.altar.six) run.lent7 = R.Altar.lentOf(old.altar.six);
     k = Math.max(2, Math.min(phaseCount(run), Math.floor(num(k, 2))));
     var D = cfg(run, { n: 7, phase: k });
     var p, r;
@@ -1144,7 +1159,7 @@
     if (run.duelN >= 7 && run.duel) {
       al.seen++;
       al.last = lawOr(run.law, al.last);
-      if (formOr(run.form7)) { al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
+      if (formOr(run.form7)) { al.open = run.form7[0]; al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
       for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
       if (won) {
         al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
@@ -1168,7 +1183,7 @@
     UNLOCKS: UNLOCKS,
     BOSSES: BOSSES,
     MOVEMENTS: MOVEMENTS,
-    MIDDLE: MIDDLE,
+    MIDDLE: MIDDLE, OPENINGS: OPENINGS,
     LEADS: LEADS,
     forgeOf: forgeOf,
     scores7: scores7,

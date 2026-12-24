@@ -57,7 +57,7 @@
     return {
       head: blow === 'B' ? 'IT LEARNS TO CLOT' : 'IT LEARNS ' + m.toUpperCase(),
       line: six ? 'Six scars. It is finished.'
-        : n === 3 ? 'Three of a kind. In fight 7 ' + { S: 'your Strike deals 1 more.', G: 'a won Guard heals you 1.', F: 'a won Feint strains it by 2 more.', B: 'it starts each movement 1 HP down.' }[blow]
+        : n === 3 ? { S: 'In fight 7 your Strike deals 1 more.', G: 'In fight 7 a won Guard heals you 1.', F: 'In fight 7 a won Feint strains 2 more.', B: 'In fight 7 it starts each part 1 HP down.' }[blow]
         : blow === 'B' ? (n > 1 ? 'It now skips ' + n + ' turns of bleeding.' : 'It now skips 1 turn of bleeding.')
         : n > 1 ? 'Your first ' + n + ' ' + m + 's now deal 1 less.' : 'Your first ' + m + ' now deals 1 less.'
     };
@@ -120,6 +120,7 @@
     goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
     GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
+    signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
@@ -219,7 +220,8 @@
       1: "The top blade halves its own blow. Win with another.", 2: "The law makes the third blow the surest. Wait for it.",
       3: "A clash also brings your stolen move back.", 4: "The bars show what it expects of you. Do not do it.",
       5: "A clash holds the bell. The count stands still.", 6: "It bets that you repeat. Win with a new move and it pays.",
-      7: "Your last move strikes again. Choose two at a time."
+      7: "Your last move strikes again. Choose two at a time.",
+      8: "One blow is shut on each of them. That leaves two."
     },
     toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
   });

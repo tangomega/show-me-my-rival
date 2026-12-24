@@ -6,7 +6,8 @@ const R = globalThis.RIVAL, C = R.Combat, H = R.Press7, T = H.TUNE;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('FAIL ' + m); } };
 const LOSES = { S: 'G', G: 'F', F: 'S' }, BEATS = { S: 'F', G: 'S', F: 'G' };
-const duel = (hp, php, boons) => { const a = R.Altar.make({ act: 2, law: 'one_lie' }); a.rest = 3; a.owed = 0; return C.newDuel({ n: 7, phase: 2, p: C.newFighter(28, php || 28, boons || []), r: C.newFighter(hp || 14, hp || 14, []), altar: a }); };
+// owed: what the rule of the place still asks before he can fall (R.Altar.owes); by default nothing.
+const duel = (hp, php, boons, owed) => { const a = R.Altar.make({ act: 2, law: 'one_lie' }); a.rest = 3; a.owed = owed || 0; return C.newDuel({ n: 7, phase: 2, p: C.newFighter(28, php || 28, boons || []), r: C.newFighter(hp || 14, hp || 14, []), altar: a }); };
 const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolve(d, 'S', 'F'); if (!H.can(d, r)) throw new Error('no press'); H.open(d, r); return d; };
 
 { // when
@@ -24,8 +25,10 @@ const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolv
   ok(won.join() === '8,13,19' && d.over === 'p' && !H.of(d), 'three links end a whole Storm (' + won + ')');
 }
 { // clash
-  const d = start(), k = H.key(d), b = JSON.stringify([d.p.hp, d.r.hp, H.of(d).held]), o = H.play(d, 'F', 'F');
-  ok(o.clash && !o.done && JSON.stringify([d.p.hp, d.r.hp, H.of(d).held]) === b && H.key(d) !== k, 'a clash changes nothing but the answer');
+  const d = start(), k = H.key(d), b = JSON.stringify([d.p.hp, d.r.hp, H.of(d).held - T.SLIP]), o = H.play(d, 'F', 'F');
+  ok(o.clash && !o.done && JSON.stringify([d.p.hp, d.r.hp, H.of(d).held]) === b && H.key(d) !== k, 'a clash costs a little of the hold, and he answers again');
+  let n = 0; while (H.of(d) && n++ < 50) H.play(d, 'S', 'S');
+  ok(n < 10 && !H.of(d) && d.r.hp === 14 && d.p.hp === 28 && !d.over, 'two who only copy each other let go in the end');
 }
 { // turned round
   const d = start(); H.play(d, 'S', 'F'); const o = H.play(d, 'S', 'G');
@@ -33,9 +36,17 @@ const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolv
 }
 { const d = start(14, 3), o = H.odds(d); ok(o.dead, 'the button knows it could kill'); H.play(d, 'S', 'G'); ok(d.over === 'r' && d.p.hp === 0, 'and it does'); }
 { const d = start(5, 3); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); H.play(d, 'S', 'G'); ok(d.over === 'p' && d.p.hp === 3, 'the half that falls ends him before he can answer'); }
+{ // before the rule of the place has happened nothing ends him, and the button must not say it does
+  const d = duel(5, 28, [], 3), r = C.resolve(d, 'S', 'F'); H.open(d, r); H.play(d, 'S', 'F'); const o = H.odds(d);
+  ok(!o.ends && o.carry === 0, 'held back: the button promises no end'); const x = H.out(d); ok(!d.over && !x.over && x.carry === 0 && d.r.hp === 1, 'and he stands with 1');
+}
 { // the rest falls on what comes next
   const d = start(6); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); const o = H.out(d);
   ok(o.over === 'p' && o.carry === 3 && H.carried(d.altar, 9) === 3 && H.carried(d.altar, 3) === 1 && H.carried({}, 9) === 0, 'carry');
+}
+{ // the last dare is for the next form: all that is left over goes there, and the button says how much
+  const d = start(12); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); H.of(d).held = 15; const q = H.odds(d), o = H.play(d, 'S', 'F');
+  ok(q.ends && q.carry === 1 && q.carryWin === T.CARRY_MAX && o.over === 'p' && o.fall.carry === q.carryWin && H.carried(d.altar, 11) === q.carryWin, 'the last link carries what its button said');
 }
 { const d = start(); d.altar.poise.p = 5; const o = H.out(d); ok(o.shed === T.SHED && d.altar.poise.p === 5 - T.SHED, 'breaking off sheds strain'); }
 { // saves
