@@ -19,7 +19,7 @@ function duelIn(id, hp, set) {
 function q(d, rng, o) { return Object.assign({ ctx: C.ctx(d), payoff: C.payoff(d), legalR: C.legal(d, 'r'), legalP: C.legal(d, 'p'), exploit: 0.7, honestyBase: 0.7, rng }, o); }
 
 console.log('--- the table');
-ok(T.IDS.length === 6 && T.IDS.every(id => T.byId[id].name && T.byId[id].line && T.byId[id].turn && T.byId[id].ways.length === 2), 'six rooms with a name, a line, a turn and two ways');
+ok(T.IDS.length === 9 && T.IDS.every(id => T.byId[id].name && T.byId[id].line && T.byId[id].turn && T.byId[id].ways.length === 2), 'nine rooms with a name, a line, a turn and two ways');
 {
   const meta = R.Run.defaultMeta(), run = R.Run.create(meta, { seed: 4, now: 1 });
   for (let n = 1; n <= 6; n++) { run.duelN = n; const d = R.Run.startDuel(run); ok(d.trial.id === T.IDS[n - 1], 'duel ' + n + ' is the ' + T.IDS[n - 1]); }
@@ -58,8 +58,7 @@ console.log('--- the rules, one by one');
   { const e = duelIn('vespers', 20), rg = R.RNG.create(3); C.resolve(e.d, 'S', 'F'); ok(e.d.trial.ear === 1 && T.view(e.d).ear === 1, 'vespers: a quiet win'); C.resolve(e.d, 'S', 'G');
     let s = T.seal(e.d, e.brain, q(e.d, rg)); ok(s.flurry && s.tells[1] === s.flurry[1] && s.tells[0] && s.tells[2] === null, 'vespers: you hear its second blow and lose the third'); T.flurry(e.d, ['S', 'G', 'F'], s); ok(!e.d.trial.ear, 'vespers: once');
     let lies = 0; for (let i = 0; i < 40; i++) { const f = duelIn('vespers', 20, { count: 2, ear: 2 }); s = T.seal(f.d, f.brain, q(f.d, rg, { honestyBase: 0.35 })); if (s.tells[0] !== s.flurry[0] || s.tells[1] !== s.flurry[1]) lies++; } ok(!lies, 'vespers: two quiet wins and the first is true as well');
-    const h = duelIn('vespers', 9, { count: 2 }).d; h.r.hp = 6; T.flurry(h, ['S', 'G', 'F'], { flurry: ['F', 'S', 'G'] }); ok(!h.over && h.trial.turned && h.trial.held, 'vespers: turned under the bell, it outlives that bell');
-    h.r.hp = 1; h.tension = 0; C.resolve(h, 'S', 'F'); ok(!h.over && h.r.hp === 1, 'vespers: and the quiet after it'); T.flurry(h, ['S', 'G', 'F'], { flurry: ['F', 'S', 'G'] }); ok(h.over === 'p' && h.trial.way === 'bell', 'vespers: until the next bell'); }
+    const h = duelIn('vespers', 9, { count: 2 }).d; h.r.hp = 2; T.flurry(h, ['S', 'G', 'F'], { flurry: ['F', 'S', 'G'] }); ok(h.over === 'p' && h.trial.way === 'bell', 'vespers: killed on the bell before the turn, it stays dead'); }
   ({ d } = duelIn('vespers', 3)); C.resolve(d, 'S', 'F'); d.r.hp = Math.min(d.r.hp, 1); C.resolve(d, 'S', 'F'); ok(!d.over || d.trial.turned, 'no room ends before it has turned');
   ok(T.validOrder(['F', 'S', 'G']) && !T.validOrder(['F', 'F', 'G']) && !T.validOrder(null), 'vespers: an order uses each move once');
 }
@@ -100,6 +99,26 @@ console.log('--- the rules, one by one');
   const { d } = duelIn('leak', 30); T.open(d, { truth: 'm' }); C.resolve(d, 'S', 'F'); ok(d.trial.last === 'm' && !d.trial.stirred && !('now' in d.trial), 'leak: who told the truth is remembered');
   T.open(d, { truth: 'b' }); C.resolve(d, 'S', 'S'); ok(d.trial.stirred && T.keepOf(d.trial, 0.9) === 0.5, 'leak: a clash stirs the water'); C.resolve(d, 'G', 'G');
   const r = C.resolve(d, 'S', 'F'); ok(r.dmgR === 3 + 4 && T.view(d).tide === 0, 'leak: the next hit deals two more for each level of the tide, and the water drops');
+}
+
+{
+  let { d } = duelIn('kiln', 60); ok(T.view(d).mine.S === 1, 'kiln: every move starts warm');
+  C.resolve(d, 'S', 'S'); C.resolve(d, 'S', 'S'); ok(T.view(d).mine.S === 0 && T.view(d).mine.G === 3 && T.view(d).its.F === 3, 'kiln: used it goes cold, left alone it heats up, on both sides');
+  d.tension = 0; let r = C.resolve(d, 'G', 'S'); ok(r.dmgR === 2 + 3 && r.heat === 3 && T.view(d).mine.G === 0, 'kiln: a white-hot move deals three more, once');
+  ({ d } = duelIn('kiln', 9)); d.r.hp = 2; d.trial.p.G = 3; C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'white', 'kiln: a white-hot kill needs no turn');
+  ({ d } = duelIn('kiln', 9)); d.r.hp = 2; C.resolve(d, 'G', 'S'); ok(!d.over && d.trial.turned, 'kiln: a plain one does');
+}
+{
+  let { d } = duelIn('feast', 60); C.resolve(d, 'G', 'S'); ok(d.trial.cup.r === 2, 'feast: a win fills the loser\'s cup'); C.resolve(d, 'S', 'S'); ok(d.trial.cup.p === 2 && d.trial.cup.r === 0, 'feast: a clash swaps the cups');
+  C.resolve(d, 'G', 'S'); C.resolve(d, 'G', 'S'); ok(T.toastDue(d) && T.view(d).toast, 'feast: five between them call a toast'); d.tension = 0;
+  const r = C.resolve(d, 'G', 'S'); ok(r.toast && r.drank === 4 && r.dmgR === 2 + 4 && d.trial.cup.r === 0 && d.trial.cup.p === 2, 'feast: the loser of a toast drinks its own cup');
+  ({ d } = duelIn('feast', 9, { cup: { p: 1, r: 5 } })); d.r.hp = 3; C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'toast', 'feast: killed by its own cup');
+}
+{
+  let { d } = duelIn('stage', 60); C.resolve(d, 'S', 'F'); C.resolve(d, 'S', 'F'); ok(d.trial.lamps.join('') === 'S', 'stage: a repeat lights nothing'); C.resolve(d, 'G', 'S'); C.resolve(d, 'S', 'G'); ok(d.trial.lamps.join('') === 'S', 'stage: a loss puts out the last lamp');
+  C.resolve(d, 'G', 'S'); const r = C.resolve(d, 'F', 'G'); ok(r.act === 1 && d.trial.turned && !d.over && !d.trial.lamps.length, 'stage: three lamps end the first act');
+  C.resolve(d, 'S', 'F'); C.resolve(d, 'G', 'S'); d.tension = 0; const l = C.resolve(d, 'F', 'S'); ok(l.dmgP === 3 + 2, 'stage: under two lamps every hit is heavier'); C.resolve(d, 'G', 'S'); C.resolve(d, 'F', 'G');
+  ok(d.over === 'p' && d.trial.way === 'curtain' && d.r.hp > 0, 'stage: three more bring the curtain down');
 }
 
 console.log('--- the seal: legal, fair, saved, and never a move that cannot lose');

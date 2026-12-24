@@ -476,7 +476,7 @@ section('1c. The scripted first duel (force) never meets a hidden stance (noTell
     for (let n = 2; n <= 6; n++) if (RUN.cfg(run, { n: n, phase: 1 }).stance === 'none') hidden.push('duel ' + n + ' after ' + room);
   });
   console.log('  ' + cells + ' rooms;  duels 2-6 that hide the stance: ' + (hidden.length ? hidden.join(', ') : 'none'));
-  check('duel 1 shows a stance in every room (R.Run.cfg and startDuel)', bad.length === 0 && cells === 6, bad.join(', '));
+  check('duel 1 shows a stance in every room (R.Run.cfg and startDuel)', bad.length === 0 && cells === R.Trials.IDS.length, bad.join(', '));
   // the scene side of the premise: q.force comes only from the tutorial, and the tutorial runs only in duel 1
   const scene = fs.readFileSync(path.join(SRC, 'scenes', 'duel.js'), 'utf8');
   const tutGate = /tutorial:\s*run\.duelN === 1 && !meta\.seenTutorial/.test(scene);

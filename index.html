@@ -16130,7 +16130,7 @@ wake: { hp: 0.86, ghosts: 3, obey: [0.46, 0.62], trap: [0.55, 0.72], sly: [0.8, 
 moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
 kiln: { hp: 1.45, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
 feast: { hp: 1.5, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
-stage: { hp: 1.4, value: 0.8, solo: 1, nerve: 0.55 }
+stage: { hp: 1.7, value: 0.8, heat: 2, nerve: 0.55 }
 };
 var LIST = [
 { id: 'nave', name: 'The Nave', line: 'Win Strikes in a row to drive it back 2, 3, then 4 paces. Lose and it takes that ground back, unless you first win with Guard or Feint.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win now drives it one pace more.', ways: ['doors', 'blood'] },
@@ -16141,7 +16141,7 @@ var LIST = [
 { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] },
 { id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
 { id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
-{ id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. Now a loss puts out every lamp.', ways: ['curtain', 'walkout'] }
+{ id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
 ];
 var byId = {}, IDS = [];
 LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -16329,7 +16329,7 @@ var t = duel.trial, n = 0, pm = w === 'p' ? wm : lm, bet, M, won;
 t.sig = false; t.own = false;                  // own: this very blow is the room's own way to kill, so nothing keeps it standing
 if (t.id === 'kiln') { n = TUNE.kiln.pay[w][t[w][wm]]; t.own = w === 'p' && t.p[wm] >= TUNE.kiln.top; }
 if (t.id === 'feast') { n = toastDue(duel) ? t.cup[w === 'p' ? 'r' : 'p'] : -TUNE.feast.quick; t.own = w === 'p' && toastDue(duel) && t.cup.r >= TUNE.feast.deep; }
-if (t.id === 'stage' && w === 'r') n = t.lamps.length > 1 ? TUNE.stage.solo : 0;
+if (t.id === 'stage' && t.turned && t.lamps.length > 1) n = TUNE.stage.heat;
 if (t.id === 'leak') t.own = w === 'p' && T >= TUNE.leak.deep;
 if (t.id === 'vespers') t.own = w === 'p' && t.beat >= 0;
 if (t.id === 'draught') t.own = w === 'p' && t.wind === 'p' && wm === 'S' && t.pot >= TUNE.draught.big;
@@ -16457,7 +16457,7 @@ t.lamps = []; res.act = t.turned ? 2 : 1; t.used = true;
 if (t.turned) { sig = true; if (!duel.over) { duel.over = 'p'; ev.push({ t: 'ringout' }); } }
 else if (!t.lesson) t.cue = true;                                       // the act is over: the room turns
 }
-} else if (w === 'r' && t.lamps.length) { res.dark = t.turned ? t.lamps.length : 1; t.lamps = t.turned ? [] : t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
+} else if (w === 'r' && t.lamps.length) { res.dark = 1; t.lamps = t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
 }
 t.fresh = false; t.own = false;
 t.sig = sig;                                                   // a wound this blow left behind ends it the same way
@@ -19746,7 +19746,7 @@ c.d = -d; play(P, 'fall'); play(V, 'fall'); lift(P, 0, 0.15, k.eIn); lift(V, 0, 
 };
 };
 M.leak = function (C) {
-var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, want = C.want, E = C.E, sfx = C.sfx, art = R.Art.ROOMS.leak, ex = st.exchange;
+var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, want = C.want, E = C.E, sfx = C.sfx, art = (R.Art.ROOMS || {}).leak, ex = st.exchange;
 var play = k.play, cut = k.cut, go = k.go, lift = k.lift, hop = k.hop, ring = k.ring, spark = k.spark, blow = k.blow, settle = k.settle,
 arc = k.arc, face = k.face, puff = k.puff, shake = k.shake, line = k.line, fire = k.fire, apart = k.apart, tink = k.tink, kick = k.kick, cam = st.cam;
 function snd(n, p, v) { sfx(n, { pitch: p, vol: v === undefined ? 1 : v }); }
@@ -20211,7 +20211,7 @@ A.airborne = false; A.y = 0; E.tween(s, 'a', -4, 0.05); k.puff(A.x, -d * 70, tru
 k.cut(A, 'slash2', 0.08); yield 0.08; k.slash(A.x + d * 6, -32, 36, d > 0 ? -0.6 : PI + 0.6, -d, 10, 1, 1); k.blow(c, 'launch', 66, 18); yield* k.settle(c, 0.36);
 });
 add('SS', 'cups', 'f', 'x', 'h', 0, 300, function* (c, A, L, d) {        // they take the cups' word for it: each rides his own across
-var cup = R.Art.ROOMS.feast.cup, a = d > 0 ? 'p' : 'r', b = d > 0 ? 'r' : 'p', q, u, t0, n = 0, T = 0.54;
+var cup = ((R.Art.ROOMS || {}).feast || {}).cup, a = d > 0 ? 'p' : 'r', b = d > 0 ? 'r' : 'p', q, u, t0, n = 0, T = 0.54;
 st.cam.hold = 90; st.cam.zf = 1.18; st.cam.fast = 12; q = cup(a, st.clock, 0, o); k.play(P, 'leap', 0.12); k.play(V, 'leap', 0.12); P.trail = V.trail = 0.9; k.puff(P.x, 0, true); k.puff(V.x, 0, true); k.go(P, 90 - d * 20, 0.24); k.go(V, 90 + d * 20, 0.24); k.lift(P, q.y, 0.24); k.lift(V, q.y, 0.24); sfx('leap'); yield 0.24;
 k.halt(P); k.halt(V); sfx('bell', { pitch: 1.4, vol: 0.4 }); swap(true, T); c.swept = true; t0 = st.clock; k.play(P, 'tell_S', 0.14, 1, 3); k.play(V, 'tell_S', 0.14, 1, 3);
 while ((u = (st.clock - t0) / T) < 0.98) {                              // whoever stands on the left cup goes over to the right
@@ -20436,7 +20436,7 @@ k.black(1); sfx('bell', { pitch: 0.5 }); yield 0.14; o.within = null; o.mine = 0
 var M = R.RoomMoves = R.RoomMoves || {}, PI = Math.PI, MOVES = ['S', 'G', 'F'];
 function rnd(a, b) { return a + Math.random() * (b - a); }
 M.stage = function (C) {
-var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, cam = st.cam, ART = R.Art.ROOMS.stage, last = -1, had = 0, struck = false;
+var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, cam = st.cam, ART = (R.Art.ROOMS || {}).stage || {}, last = -1, had = 0, struck = false;
 function sfx(n, p, v) { C.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); }
 o.you = P; o.who = V; o.gone = {}; o.hot = { S: 0, G: 0, F: 0 }; o.held = { S: 0, G: 0, F: 0 }; o.sway = 0;
 o.fl = { on: 0, k: 0, x: 0, y: 0, cut: 0, tip: 0, d: 1, front: 0 };
@@ -22334,7 +22334,7 @@ strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + W
 if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
 }
 if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
-if (id === 'stage') strip = w.lamps.length === 2 ? (w.turned ? 'ONE MORE KILLS IT' : 'ONE MORE ENDS THE ACT') : (w.turned ? 'ACT TWO' : 'ACT ONE') + '. LIGHT ALL THREE';
+if (id === 'stage') strip = w.lamps.length === 2 ? (w.turned ? 'LAST LAMP KILLS. HITS +2' : 'ONE MORE ENDS THE ACT') : (w.turned ? 'ACT TWO' : 'ACT ONE') + '. LIGHT ALL THREE';
 if (id === 'stage' && w.lamps.length === 2) stripCol = 21;
 }
 function heat() {

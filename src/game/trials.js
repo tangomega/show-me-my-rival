@@ -37,7 +37,7 @@
     // pour: what a win adds to the loser's cup. quick: how much less it deals at once. brim: both cups together, from which a toast is called.
     feast: { hp: 1.5, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
     // act: health its first act leaves it at most, as a share. value: what one lamp is worth to it.
-    stage: { hp: 1.4, value: 0.8, solo: 1, nerve: 0.55 }
+    stage: { hp: 1.7, value: 0.8, heat: 2, nerve: 0.55 }
   };
   // =====================================================================================
 
@@ -51,7 +51,7 @@
     { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] },
     { id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
     { id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
-    { id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. Now a loss puts out every lamp.', ways: ['curtain', 'walkout'] }
+    { id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
   ];
   var byId = {}, IDS = [];
   LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -279,7 +279,7 @@
     t.sig = false; t.own = false;                  // own: this very blow is the room's own way to kill, so nothing keeps it standing
     if (t.id === 'kiln') { n = TUNE.kiln.pay[w][t[w][wm]]; t.own = w === 'p' && t.p[wm] >= TUNE.kiln.top; }
     if (t.id === 'feast') { n = toastDue(duel) ? t.cup[w === 'p' ? 'r' : 'p'] : -TUNE.feast.quick; t.own = w === 'p' && toastDue(duel) && t.cup.r >= TUNE.feast.deep; }
-    if (t.id === 'stage' && w === 'r') n = t.lamps.length > 1 ? TUNE.stage.solo : 0;
+    if (t.id === 'stage' && t.turned && t.lamps.length > 1) n = TUNE.stage.heat;
     if (t.id === 'leak') t.own = w === 'p' && T >= TUNE.leak.deep;
     if (t.id === 'vespers') t.own = w === 'p' && t.beat >= 0;
     if (t.id === 'draught') t.own = w === 'p' && t.wind === 'p' && wm === 'S' && t.pot >= TUNE.draught.big;
@@ -414,7 +414,7 @@
           if (t.turned) { sig = true; if (!duel.over) { duel.over = 'p'; ev.push({ t: 'ringout' }); } }
           else if (!t.lesson) t.cue = true;                                       // the act is over: the room turns
         }
-      } else if (w === 'r' && t.lamps.length) { res.dark = t.turned ? t.lamps.length : 1; t.lamps = t.turned ? [] : t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
+      } else if (w === 'r' && t.lamps.length) { res.dark = 1; t.lamps = t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
     }
     t.fresh = false; t.own = false;
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way

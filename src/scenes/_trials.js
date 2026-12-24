@@ -106,7 +106,7 @@
         if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
       }
       if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
-      if (id === 'stage') strip = w.lamps.length === 2 ? (w.turned ? 'ONE MORE KILLS IT' : 'ONE MORE ENDS THE ACT') : (w.turned ? 'ACT TWO' : 'ACT ONE') + '. LIGHT ALL THREE';
+      if (id === 'stage') strip = w.lamps.length === 2 ? (w.turned ? 'LAST LAMP KILLS. HITS +2' : 'ONE MORE ENDS THE ACT') : (w.turned ? 'ACT TWO' : 'ACT ONE') + '. LIGHT ALL THREE';
       if (id === 'stage' && w.lamps.length === 2) stripCol = 21;
     }
     function heat() {

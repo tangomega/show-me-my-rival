@@ -284,7 +284,7 @@ function playOut(run, meta, seed, opts) {
 section('6. the road and its doors');
 {
   const had = Object.prototype.hasOwnProperty.call(R, 'Trials'), real = R.Trials;
-  const ORDER = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
+  const ORDER = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'], ALL = real.IDS;
   try {
     delete R.Trials;
     const vet = () => { const m = RUN.defaultMeta(); m.seenTutorial = true; m.memory.runs = 5; return m; };
@@ -292,30 +292,30 @@ section('6. the road and its doors');
     eq([r0.rooms, winFight(r0, m0, 'S').doors], [F.ROAD, null], 'without R.Trials every run walks the same road and has no doors');
     R.Trials = real;
     const m1 = RUN.defaultMeta(), r1 = newRun(null, m1);
-    eq([r1.rooms, r1.freeRoad], [ORDER, false], 'the first run walks the fixed order');
+    eq([r1.rooms, r1.freeRoad], [ALL, false], 'the first run walks the fixed order');
     let firstDoors = 0; for (let n = 1; n <= 6; n++) { const off = winFight(r1, m1, 'S'); if (off.doors !== null) firstDoors++; RUN.pick(r1, off.choices[0], m1); }
     eq([firstDoors, r1.scars.map(s => s.room)], [0, ORDER], 'and has no doors');
     const orders = {}, starts = {}; let badRoad = 0, badDoors = 0, badVisit = 0, refused = 0, unstable = 0;
     for (let i = 0; i < 300; i++) {
       const m = vet(), run = newRun({ seed: i * 7919 + 1 }, m), rng = R.RNG.create(i + 1);
-      if (run.rooms.slice().sort().join() !== ORDER.slice().sort().join()) badRoad++;
+      if (run.rooms.slice().sort().join() !== ALL.slice().sort().join()) badRoad++;
       if (J(newRun({ seed: i * 7919 + 1 }, vet()).rooms) !== J(run.rooms)) unstable++;
       orders[run.rooms.join()] = 1; starts[run.rooms[0]] = 1;
       const visited = [];
       for (let n = 1; n <= 6; n++) {
         const off = winFight(run, m, 'S'), here = F.roomAt(run, n);
         visited.push(here);
-        const left = ORDER.filter(x => visited.indexOf(x) < 0), doors = off.doors;
-        if (n <= 4 ? !(doors && doors.length === 2 && doors[0] !== doors[1] && doors.every(x => left.indexOf(x) >= 0)) : doors !== null) { badDoors++; RUN.pick(run, off.choices[0], m); continue; }
+        const left = ALL.filter(x => visited.indexOf(x) < 0), doors = off.doors;
+        if (n <= 5 ? !(doors && doors.length === 2 && doors[0] !== doors[1] && doors.every(x => left.indexOf(x) >= 0)) : doors !== null) { badDoors++; RUN.pick(run, off.choices[0], m); continue; }
         if (doors && RUN.pick(run, off.choices[0], m, here) !== false) refused++;        // a room already visited is no door
         const take = doors ? rng.pick([doors[0], doors[1], null]) : null;
         if (!RUN.pick(run, off.choices[0], m, take || undefined)) badDoors++;
         if (n < 6 && doors && F.roomAt(run, n + 1) !== (take || doors[0])) badDoors++;
       }
-      if (visited.slice().sort().join() !== ORDER.slice().sort().join() || J(run.scars.map(s => s.room)) !== J(visited)) badVisit++;
+      if (visited.some((x, i) => ALL.indexOf(x) < 0 || visited.indexOf(x) !== i) || visited.length !== 6 || J(run.scars.map(s => s.room)) !== J(visited)) badVisit++;
     }
-    eq([badRoad, unstable, badDoors, refused, badVisit], [0, 0, 0, 0, 0], '300 later runs: road not a permutation, not from the seed, bad doors, a visited room taken, a room missed or visited twice');
-    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === 6, 'the roads differ (' + Object.keys(orders).length + ' orders)');
+    eq([badRoad, unstable, badDoors, refused, badVisit], [0, 0, 0, 0, 0], '300 later runs: road not a permutation, not from the seed, bad doors, a visited room taken, a room visited twice');
+    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === ALL.length, 'the roads differ (' + Object.keys(orders).length + ' orders)');
   } finally { if (had) R.Trials = real; else delete R.Trials; }
 }
 
