@@ -122,7 +122,7 @@
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
     // the seventh fight: it means one thing
-    slipIs: function (k, n) { return SLIPS[k].toUpperCase() + ': A LIE. A TIE COSTS ' + n; },
+    slipIs: function (k, n) { return SLIPS[k].toUpperCase() + ': A LIE' + (n ? '. A TIE COSTS ' + n : ''); },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None here. Its stance can lie.', G: 'None here. Its stance can lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
@@ -183,7 +183,7 @@
     // a broken guard takes one answer away
     if (m === 'S' && stat.id === 'vs_broken') return 'When my guard is broken you always Strike. I know. Play Guard now and then.';
     if (m === 'F' && stat.id === 'broken_panic') return 'With your guard broken, I wait for your Feint. Play Strike.';
-    if (m) return (v.ctxPhrase === 'in general' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
+    if (m) return (v.ctxPhrase === 'as a rule' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
     return { Trust: "You answer the stance I show. Once, do not.", Doubt: "You never believe my stances. Some of them are true.",
       Repeat: "You play a move twice. I count on it. Switch.", Switch: "You never play a move twice in a row. Do it once.",
       Copy: "You copy my last move. I am already past it.", Counter: "You answer my last move. Answer my next one." }[v.move] || null;

@@ -538,7 +538,7 @@ const FRESH_OK = [
   "seventh_six_in: Remember me?",
   "seventh_six_none: Not that. I've had that one.",
   "player_death: Was that the plan? It looked like the plan. It always does.",
-  "player_death_final: All that way, to die on the last step. Walk it again.",
+  "player_death_final: All that way, to lie down here. Walk it again.",
   "player_low_hp: {hp} health left. I'd say 'careful', but you never are.",
   "player_low_hp: Careful. This floor remembers everyone who fell on it.",
   "phase2: Embers, now. The tension never leaves. NEITHER DO I.",

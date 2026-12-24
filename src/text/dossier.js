@@ -67,7 +67,7 @@
   // "{ctxPhrase}, you {moveLower} {pct}% of the time." Lower case, at most 28 characters.
   function ctxOf(id, o) {
     switch (id) {
-      case 'fav_move': return 'in general';
+      case 'fav_move': return 'as a rule';
       case 'opening': return 'on the first turn';
       case 'after_loss': return 'after you take a hit';
       case 'after_win': return 'after you land a hit';
@@ -82,7 +82,7 @@
       case 'deathblow_nerves': return 'at three pips';
       case 'broken_panic': return 'with your guard broken';
       case 'vs_broken': return 'when my guard is broken';
-      case 'predictability': return 'in general';
+      case 'predictability': return 'as a rule';
       case 'broken_habit':
         if (o.ctx) return o.ctx;
         if (o.habit && o.habit !== 'broken_habit') return ctxOf(o.habit, o);
@@ -779,7 +779,7 @@
     seventh_lesson_less: "ONCE MORE, AND IT FORGETS",
     seventh_lesson_drop: "IT FORGETS IT",
     seventh_hold_clash: "WIN A TURN TO FILL ITS BAR",
-    seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
+    seventh_hold_poise: "IT STANDS. NOT YET",
     // the toll: the count, the exchange on 0, a clash that holds it
     seventh_toll: "TOLL {n}",
     seventh_toll_0: "NO STANCE",
