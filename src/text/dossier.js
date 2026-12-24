@@ -759,7 +759,7 @@
     seventh_habit_p: "AFTER YOUR HIT: IT {move}",
     seventh_habit_drop: "IT DROPS THAT HABIT",
     // what it kept of the last seventh fight: it waits for a move this very turn, that move was played, it has given up on it
-    seventh_lesson_waits: "IT WAITS FOR YOUR {move}",
+    seventh_lesson_waits: "WIN WITHOUT YOUR {move}",
     seventh_lesson_hit: "IT KEPT THIS ONE",
     seventh_lesson_less: "IT IS LESS SURE",
     seventh_lesson_drop: "IT FORGETS IT",

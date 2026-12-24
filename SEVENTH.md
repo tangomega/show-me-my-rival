@@ -65,8 +65,9 @@ The one signal that never lies. He has six reflexes, in an order drawn per run (
 ### What it kept (`R.Lesson7`, `src/game/lesson7.js`)
 Over a whole seventh fight it is counted what the player leans on: twelve patterns, nine of "after its Guard you Strike" (`GS`), and `tb`, `tc`, `tl`: you beat, copy or play below the stance it shows. When the fight is over, won or lost, the strongest one (at least 5 times, in half of its chances) goes to `meta.altar.lesson`; `'-'` means it looked and found none.
 
-- **The next run's Rival has exactly one counter.** It names it in its first sentence. While the situation holds (its last move, or the stance on the screen), a white line says IT WAITS FOR YOUR STRIKE and that button says IT KNOWS.
+- **The next run's Rival has exactly one counter.** It names it in its first sentence. While the situation holds (its last move, or the stance on the screen), a white line says WIN WITHOUT YOUR STRIKE and that button says IT KNOWS.
 - **That move wins nothing then**, and a win with it costs 2 health (never the last of it). Every other move is worth what it always was, and its own table knows all this.
+- **The first time it happens** a wall of 24 panes fills up over the fight, you in every one of them doing that move, and breaks when it hits you (`src/scenes/scene7_lesson.js`).
 - **Win twice another way in that situation and it forgets**, for the rest of the run.
 - Not on the pure routes, inside a string, among the six or in the recital.
 
