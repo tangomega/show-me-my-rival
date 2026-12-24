@@ -40,11 +40,11 @@
     lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
     // the hunt (scene7_hunt.js)
     hunt: {
-      names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT KNOWS YOUR WAYS'],
-      near: 'IT IS AT YOUR BACK', atBack: 'AT YOUR BACK', steps: function (n) { return n + ' STEPS'; }, lost: 'IT HAS LOST YOU', gained: function (n) { return n + (n === 1 ? ' STEP' : ' STEPS') + ' AWAY FROM IT'; }, tied: 'A TIE WITH NO ROOM LEFT', tieFar: 'A TIE. IT KEEPS COMING',
-      shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', counted: 'AT YOUR BACK YOU', expects: function (m) { return 'IT ANSWERS YOUR ' + m + ' 6 TIMES IN 10'; }, unsure: 'IT HAS NOT MADE UP ITS MIND',
-      wins: { S: '+1 STEP', G: '+2 \u2665+2', F: 'LOSES IT' },
-      again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', 'Far away a lost turn only brings it nearer. At your back it is a beating.']
+      names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT EXPECTS A STRIKE'],
+      near: 'IT IS AT YOUR BACK', atBack: 'AT YOUR BACK', steps: function (n) { return n + ' STEPS'; }, lost: 'IT HAS LOST YOU', gained: 'YOU GET AWAY', bled: 'IT BLED. IT IS STILL HERE', kept: 'YOUR STRIKE KEPT YOU HERE', tied: 'A TIE, AND NO ROOM LEFT', noRoom: 'NO ROOM: TIE = BEATING', cannot: "CAN'T WIN", tieFar: 'A TIE. IT KEEPS COMING',
+      shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', struck: function (n) { return 'STRIKES IT REMEMBERS: ' + n; }, likely: function (m, n) { return n + ' TIMES IN 10 IT WILL ' + m; },
+      to: 'TO ', away: 'AWAY',
+      again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', { S: 'Your Strike kept you there. Only a Guard or a Feint gets you away.', G: 'It read you at your back. Far away a lost Guard costs only a step.', F: 'It read you at your back. Far away a lost Feint costs only a step.' }], onYou: 'IT CAUGHT YOUR BLADE'
     },
     // the pure routes: the plate of each stage
     names: {
@@ -60,7 +60,7 @@
     word: 'GIVE YOUR WORD', honest: function (n) { return n < 5 ? 'ITS STANCE IS A LIE ' + (10 - n) + ' TIMES IN 10' : 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, tip3F: 'Of every three stances one is true. After two lies comes the truth.', tip4: { S: 'Every hit counts twice here: it takes and it gives. Break its row first.', G: 'Keep a Guard whenever it has 3 or less. The other words earn the trust.', F: 'Look at the bars. Play what beats its answer to the longest one.' }, wordLine: 'LONG BAR: IT EXPECTS THAT WORD', bleedLine: function (n) { return 'IT DIES IN ' + n + '. KEEP A GUARD: +2'; }, showLine: 'SHOW IT A STANCE. ANY STANCE', shows: function (w) { return 'YOU SHOW ' + w + '. AND THEN?'; }, bluff: { T: 'TRUE', L: 'A LIE', D: 'TWO LIES' }, bought: 'IT BELIEVED YOU +', bind: 'THE WOUND HOLDS', share: 'YOU', shareIts: 'IT', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK: IT KEEPS 1 HP', staggered: 'YOU LOSE YOUR FOOTING -', believes: 'IT EXPECTS',
     bled: 'YOU ARE BLEEDING', leaves: 'LEAVES 1', lieHeals: 'A LIE: +', fakeWin: [['IT IS OVER', 'YOU WON'], ['IT IS DEAD', 'WELL FOUGHT'], ['STAGE CLEARED', 'IT WILL NOT GET UP']], fakeEnd: [['SEVEN OF SEVEN', 'TAP TO GO ON'], ['THE END', 'THANK YOU FOR PLAYING'], ['RUN COMPLETE', 'TAP TO GO ON']], itHeals: 'THAT HIT HEALS IT: +', tie2: 'SECOND TIE: BOTH -', crack: 'ITS BAR IS FULL: -', cracks: 'BAR FULL: 8 MORE, NOT THE END', wonLost: ['YOU WON: ITS NEXT STANCE LIES', 'YOU LOST: ITS NEXT STANCE IS TRUE'], tempts: 'A LIE NOW WOULD HEAL YOU ', tempted: 'IT HEALS YOU TO LIE', pull: 'EVERY HIT NOW DEALS +', hunts: 'IT OFTEN BEATS YOUR LAST MOVE', huntsNow: function (w) { return 'OFTEN BEATS YOUR ' + w + ' WITH'; }, feintHeals: 'ITS FEINT HEALS IT: +', atMost: ', 8 AT MOST', bleedFast: function (n) { return n + ' LEFT, -2 A TURN. GUARD: +2'; },
     wonts: ['COPIES YOU', 'BEATS YOU', 'REPEATS', 'BEATS SELF'], parts: { hunt: 'IT OFTEN BEATS YOUR LAST MOVE', row: 'HITS HANG UNLESS ITS BAR FILLS', wont: 'ITS HABIT', pull: 'HITS DEAL +' }, oneOf: 'ONE OF EVERY THREE IS TRUE', counted: { T: 'TRUE', L: 'LIE', N: '?' }, countLie: 'THE TRUE ONE IS GONE: A LIE', countTrue: 'TWO LIES ARE OUT: THIS IS TRUE', codeIs: 'EACH SIGN COMES WITH ONE BLOW', codeNot: 'A SIGN SAYS WHAT IT DOES NOT DO', not: 'NOT ',
-    poise: 'ITS BAR IS FULL: STAGE ENDS',
+    poise: 'FILL ITS BAR TO WIN THE STAGE',
     toyed: 'IT LETS YOU LIVE. ONCE', whichTrue: 'ONE SIGN ONLY COMES WITH TRUTH', allTrue: 'ALL THAT ARE LEFT ARE LIT: TRUE', foundTrue: function (w) { return w + ' MEANS IT IS TRUE'; }, unlit: function (w, n) { return 'NO ' + w + ': A LIE ' + (n < 1 ? 'RARELY' : n === 1 ? 'ONCE IN 10' : n + ' TIMES IN 10'); }, wordKills: 'YOUR WORD MAY KILL IT NOW', keptKills: 'KEPT: KILLS', wind: 'SECOND WIND', holds: 'NOT BEFORE ITS RULE TURNS', yourLast: 'ITS STANCE IS YOUR LAST MOVE',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', frail: 'ITS STRENGTH IS GONE: 1 HP', frailLine: function (w) { return 'YOUR ' + w + ' WOULD KILL IT'; }, same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
     yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. OFTEN COMES AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
@@ -78,9 +78,9 @@
   };
 
   Object.assign(T.rules, {
-    hunt_1: { name: 'IT IS BEHIND YOU', line: 'It takes a step every turn. Lose far off: it is nearer. Lose at your back: a beating.' },
-    hunt_2: { name: 'IT KNOWS YOUR WAYS', line: 'It counts what you do when it is at your back, and answers what you do most.' },
-    half_H1: { name: 'TWO STEPS AT A TIME', line: 'From now on it takes two steps after each turn.' },
+    hunt_1: { name: 'FIGHT OR FLIGHT', line: 'Only a Strike hurts it. If it Guards one, it is on you. Guard or Feint gets you away.' },
+    hunt_2: { name: 'IT EXPECTS A STRIKE', line: 'It remembers the 6 Strikes you killed with, so it Guards. Get away: it forgets 2.' },
+    half_H1: { name: 'NOW IT RUNS', line: 'It takes two steps on every turn that does not get you away.' },
     half_H2: { name: 'NOWHERE TO GO', line: 'The road is broken. You can never be more than 3 steps away.' },
     soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
     soul_S2: { name: 'NOBODY RESTS', line: 'A lost turn costs a breath, a won one gives it back. Two ties in a row: both lose 2.' },
