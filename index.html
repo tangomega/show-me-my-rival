@@ -24701,7 +24701,7 @@ function trait(a){return a&&a.trait&&!a.play&&!a.soul?a.trait:null;}
 function soul(duel){
 var a=duel&&duel.altar;
 if(!a||!a.soul)return null;
-if(a.soul==='S')return{k:'S',rage:a.rage,fury:a.fury,breath:a.breath,breaths:breaths(a),half:a.half,hunts:hunts(a),shared:a.stage===R.Karma.TUNE.SHARED,fast:fast(a),rules:['hunt','row','wont','pull'].filter(function(x,i){return has5(a,i);}),wont:wonts(a)?{n:a.deeds.wn|0,hit:[0,1,2,3].map(function(i){return a.deeds['w'+i]|0;}),now:a.wt}:null,again:a.stage===1&&!a.half?again(duel):null};
+if(a.soul==='S')return{k:'S',rage:a.rage,fury:a.fury,breath:a.breath,breaths:breaths(a),half:a.half,hunts:hunts(a),shared:a.stage===R.Karma.TUNE.SHARED,fast:fast(a),parts:['hunt','row','wont','pull'].filter(function(x,i){return has5(a,i);}),wont:wonts(a)?{n:a.deeds.wn|0,hit:[0,1,2,3].map(function(i){return a.deeds['w'+i]|0;}),now:a.wt}:null,again:a.stage===1&&!a.half?again(duel):null};
 if(a.soul==='G')return{k:'G',word:a.word,trust:a.trust,need:a.need,belief:copy(a.bel),said:a.stage>1&&a.said||null,half:a.half,tempt:a.tempt,bleeds:a.stage===R.Karma.TUNE.BLEEDS};
 if(a.guess)return{k:'B',half:a.half,word:a.word,guess:copy(a.guess)};
 if(counts(a))return{k:'F',half:0,odds:honest(a),all:[],signs:null,out:[],count:a.cnt?a.cnt.seen.slice():[]};
@@ -33317,7 +33317,7 @@ if(view.wont){
 g.fillStyle=hex(1);g.fillRect(0,y,180,21);for(i=0;i< 4;i++){x=i&1?92:4;n=view.wont.hit[i];c=S.input&&view.wont.now?MCOL[view.wont.now[i]]:8;R.Font.draw(g,T.wonts[i],x,y+1+(i>>1)*10,c);R.Font.draw(g,n+'/'+view.wont.n,x+80,y+1+(i>>1)*10,n===Math.max.apply(null,view.wont.hit)&&n?21:7,{align:'right'});}
 y+=21;
 }
-if(a.stage===5){for(i=0;i< view.rules.length;i++)if(view.rules[i]!=='wont'){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.parts[view.rules[i]]+(view.rules[i]==='pull'?A.pull(a,S.duel):''),90,y+1,22,C2);y+=11;}return y;}
+if(a.stage===5){for(i=0;i< view.parts.length;i++)if(view.parts[i]!=='wont'){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.parts[view.parts[i]]+(view.parts[i]==='pull'?A.pull(a,S.duel):''),90,y+1,22,C2);y+=11;}return y;}
 if(view.wont)return y;
 if(view.hunts){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.hunts,90,y+1,22,C2);return y+11;}
 if(S.input&&view.shared&&view.half){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.pull+A.pull(a,S.duel),90,y+1,22,C2);y+=11;}
