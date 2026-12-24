@@ -18,7 +18,7 @@ The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire (1
 |---|---|---|
 | `PLAYER_MAX_HP` | 26 | 26 |
 | `HEAL` | 6 | 3 |
-| `PHASE2_HEAL` | 4 | 4 |
+| `PHASE2_HEAL` | 11 | 11 |
 | `RIVAL_HP` (duels 1..7) | 6,7,8,8,9,10,9 | 6,7,7,7,7,7,8 |
 | `PHASE2_HP` | 7 | 8 |
 | `EXPLOIT` | .30,.50,.65,.75,.85,.95,1.00 | .30,.45,.55,.62,.68,.72,1.00 |
@@ -27,7 +27,7 @@ The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire (1
 | `PHASE2_HONESTY` | 0.35 | 0.35 |
 
 - `R.Forge.HEAL` is 6: what the Guard blow adds at the fire. `R.Forge.VIGOR` is 2: the maximum HP it gives instead to a player missing `HEAL` or less, who then rests for 2 more. Keystones lie at fires 2 and 4 (`KEY_FIRES`). The Patient manner adds 0.06 to `HONESTY`.
-- Between two movements of the seventh fight only the Guard finisher heals (`PHASE2_HEAL`), at most three times: 12 in all, for a player who takes nothing else. Who arrives with less than 16 health starts with 16 (`REST_P`). In the seventh fight one exchange takes at most 6 from the player (`HIT_P`).
+- Between two movements of the seventh fight only 3 health comes back by itself (`MIX_REST`); the Guard finisher heals 11, 8, 5, then 2 (`PHASE2_HEAL`, `breath`). Who arrives with less than 16 health starts with 16 (`REST_P`). In the seventh fight one exchange takes at most 6 from the player (`HIT_P`).
 - The seventh fight's own health, exploit and honesty are in `R.Run.MOVEMENTS` (§8c). `RIVAL_HP` for duel 7 and `PHASE2_HP` are only fallbacks: every movement gives its own.
 - `src/ai/brain.js`, `R.Brain.K`: `TAU_BASE` 1.2, `TAU_SLOPE` 0.9, `H_TRUST_UP_LATE` 0.75. The `tau()` display helper in `run.js` matches.
 - A Rupture deals 1 to both, or to neither if one of them is at 1 HP; tension stays at 3 and no move is sealed. `HIT_CAP` is 8.
@@ -195,7 +195,7 @@ Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d; "fe
 | The Altar (11) | 0.90 | 0.40 | 96 | 95 | 94 | 77 | 59 |
 | The Storm (14) | 0.90 | 0.45 | 84 | 85 | 73 | few | 42 |
 | The Thief (11) | 0.90 | 0.40 | 83 | 81 | 80 | 64 | 30 |
-| Show Me My Rival (16) | 0.75 | 0.38 | 75 | 74 | 63 | 40 | 28 |
+| Show Me My Rival (18) | 0.75 | 0.38 | 75 | 74 | 63 | 40 | 28 |
 | The Toll (12) | 0.90 | 0.42 | 89 | 80 | 84 | 56 | 40 |
 | The Wager (11) | 0.90 | 0.42 | 87 | 84 | 85 | 59 | 46 |
 | The Late Mirror (12) | 0.90 | 0.42 | 84 | 83 | 80 | 65 | 41 |
@@ -218,7 +218,7 @@ Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d; "fe
 - **The same second again, in the Late Mirror** (`src/game/echo7.js`): once in that movement a clean hit does not arrive. The second it was struck in comes again up to three times, and every move you made in it is made again beside you: one that beats his adds 2 to what is on its way, one he beats is broken for good. Your new move is worth 2, 2, 3 if it wins and costs 4, 5, 6 if it loses; unless it lost, it stands there too from then on. Then it arrives, on him or on you; or you let it come before that. Going on and letting it come are worth about the same to two who play it perfectly (tools/test_echo7.js). The same bot wins that movement 84% of the time with it and 87% without it, in 7.7 turns either way (about 350 stages each).
 - **The house, in the Toll** (`src/game/heave7.js`): the first time the bell falls on one of the two, its clapper comes down between them and goes by four times. Each time both push, with one, two or three of the breath they have (9 for whoever struck when the bell fell, 8 for the other; one must be left for every pass still to come), and see what the other has left. Whoever pushed harder sends the house into the other for 3; as hard as each other and the next pass is worth 3 more. The last pass takes all that is left, so whoever saved more has it. A pass that can kill is worth 8 more to him, so he pushes hard when one of you is low. Nobody can break it off. He plays the numbers there and learns nothing from it, because how much breath somebody takes says nothing about how he strikes. The breath more is worth about 3 health to two who play it perfectly, and no push is always right. The same bot wins that movement 88% of the time with it and 91% without it, in 5.5 turns instead of 7.0 (about 330 stages each; it opened in 65% of them).
 - **The shapes, in the Thief** (`src/game/shape7.js`): once in the movement, when the stolen move is torn back, the light goes out and three paper shapes stand in the window, the door and on the stairs. First it hides in one of them and you have two cuts; then you hide and it has them. Every place has a number, 2 the window, 3 the door, 5 the stairs. The right shape cut: its number to whoever hid. Paper cut: that place is gone, and whoever hides may step over into the other one that is left; if it does, you hear a step. Not found after two cuts, whoever hid comes out and does the number of the place to the other one. What it shows (where it will hide, where it will cut) is true five times in ten at the first cut and seven at the second. It plays the numbers and learns nothing from it. It cannot come before the third turn. The adaptive bot wins the Thief 76.5% with the shapes and 75.9% without, in 6.0 turns instead of 7.0.
-- A Feint-led opening lowers the Altar's honesty to 0.30. Show Me My Rival has 16 health when it brings back the Storm, 14, 15 or 16 with the Toll, the Wager or the Late Mirror (`RETURNS`).
+- A Feint-led opening lowers the Altar's honesty to 0.30. Show Me My Rival has 18 health when it brings back the Storm, 14, 15 or 16 with the Toll, the Wager or the Late Mirror (`RETURNS`).
 - `tools/balance7.js` plays only the seventh fight, from arrivals it caches (240 a bot; 900 fights a bot are played from them): `--cache <file>`, `--only own,form,wheel,lead`, `--bots`, `--set`. The tables below are its own. `cover` is a bot that only plays moves that cannot lose; it is there to see that this does not pay.
 
 Exchanges of the movements won, p10 / p50 / p90 (`balance7 --only own --n 400`), and how often the bell of the Toll fell:
@@ -320,3 +320,13 @@ Whole seventh fights of real runs (3 chains x 320 runs a bot, all unlocks, one s
 With the new last stage and at least 5 exchanges a place (500 runs a chain): adaptive 27%, reader 29%, 48 exchanges in a won fight, 10 to 23 of them in the last stage; about half of those who reach it win it. That took `MIX_REST` 9, 9, 9, 8, 8 and `MIX_HP` 1.15 to 1.35.
 
 Before that `MIX_REST` was 4, then 5 health before each stage, and his hits gain 1 only from stage 4 on. With the old rest of 1 and 2 the longer fight fell to 7% and 18%. The mixer wins none in either.
+
+## Seven middle places, and danger between the stages (24 December, evening)
+
+Players came out of every stage nearly whole: 9 health came back by itself before each, and BREATHE gave 4 more. Now 3 come back (`MIX_REST`), BREATHE gives 11, then 8, 5, 2 (`R.Run.breath`), CUT DEEP takes 5 and SHAKE IT 4. The adaptive bot spends 45 to 55% of its turns in stages 2 to 6 under half its health (28 to 38% before). To pay for it his hits gain 1 only in stage 5 (`MIX_HIT`). A tie costs 2 also where one of his moves is shut, because the answer to the other two can only win or tie.
+
+| 3 chains x 900 runs, one standard error 2 points | adaptive | reader | exchanges in a won fight |
+|---|---:|---:|---:|
+| five middle places | 26% | 30% | 47 |
+| seven, before this change | 24% | 30% | 51 |
+| now | 23% | 30% | 48 |

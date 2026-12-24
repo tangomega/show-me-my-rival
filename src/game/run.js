@@ -10,7 +10,7 @@
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
   var HEAL = 5;                                   // bonfire heal
-  var PHASE2_HEAL = 9;                        // duel 7: what the finisher G (catch your breath) heals between acts
+  var PHASE2_HEAL = 11;                       // duel 7: what the finisher G (catch your breath) heals between acts, the first time (breath)
   var RIVAL_HP = [6, 8, 9, 10, 11, 11, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
@@ -575,7 +575,14 @@
     return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain, num(run.seed, 0) + n) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls,
               stance: D.stance, mimic: D.mimic };
   }
-  function phaseHealOf(D) { return D && D.heal !== null && D.heal !== undefined ? D.heal : R.Run.PHASE2_HEAL; }
+  // PUBLIC. What the finisher G heals at the end of stage k (the one being ended): each time you have rested in this fight it is BREATH_LESS less, never under BREATH_MIN.
+  function breath(run, k) {
+    var f = run.fin7, n = 0, i;
+    if (!mixed7(run)) return R.Run.PHASE2_HEAL;
+    for (i = 1; i < k; i++) if (f && f[i] === 'G') n++;
+    return Math.max(R.Run.BREATH_MIN, R.Run.PHASE2_HEAL - n * R.Run.BREATH_LESS);
+  }
+  function phaseHealOf(D, run, k) { return D && D.heal !== null && D.heal !== undefined ? D.heal : breath(run, k); }
 
   function applySpent(fighter, spent) {
     for (var k in spent) if (spent[k]) fighter.counters[k] = 1;
@@ -698,7 +705,7 @@
       run.fin7[k - 1] = fin;
     }
     var cold = !!(oa && oa.slain) && !rebuild;      // the Rival that trusted you is dead: nothing heals you, and what comes for you is whole
-    if (fin === 'G' && !cold) { var gift = R.Altar.breathe(p, oa && oa.soul === 'G' ? R.Karma.TUNE.HEAL_G : phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
+    if (fin === 'G' && !cold) { var gift = R.Altar.breathe(p, oa && oa.soul === 'G' ? R.Karma.TUNE.HEAL_G : phaseHealOf(D, run, k - 1)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
     if (!rebuild && !cold && p.boons.indexOf('vow_G') >= 0 && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
     if (!rebuild && !cold && mixed7(run)) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
     if (!rebuild && !cold && !soul7(run) && p.hp < Math.min(T.LOW, p.maxHp)) { healed += Math.min(T.LOW, p.maxHp) - p.hp; p.hp = Math.min(T.LOW, p.maxHp); }
@@ -1223,6 +1230,8 @@
     PLAYER_MAX_HP: PLAYER_MAX_HP,
     HEAL: HEAL,
     PHASE2_HEAL: PHASE2_HEAL,
+    BREATH_LESS: 3, BREATH_MIN: 2,
+    breath: breath,
     DUELS: DUELS,
     UNLOCKS: UNLOCKS,
     BOSSES: BOSSES,

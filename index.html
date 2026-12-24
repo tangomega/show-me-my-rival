@@ -26274,7 +26274,7 @@ SOUL_HP:{S:15,G:0,F:14},HP_5:{S:30,G:0,F:0},
 REST_P:24,
 EXPLOIT:{S:0.75,G:1,F:0.6},
 ROW:2,LAY:3,LIES_T:0.12,BELIEVED:1,SEEN_T:1,
-MIX_HP:[0,1.15,1.2,1.2,1.2,1.3,1.35],MIX_R:[0,0,1,1,2,2,3],MIX_HIT:[0,0,0,0,0,1,0],MIX_REST:[0,0,3,3,3,2,2],MIX_7:0.85,SOUL_R:{S:0,G:0,F:6},
+MIX_HP:[0,1.15,1.2,1.2,1.2,1.3,1.35],MIX_R:[0,0,1,1,2,2,3],MIX_HIT:[0,0,0,0,0,1,0],MIX_REST:[0,0,3,3,3,3,3],MIX_7:0.85,SOUL_R:{S:0,G:0,F:6},
 FORGOT:2,
 RIGHT:1,HP:4,PERFECT:2,
 TOLL_X:3,STAKE:2,LATE:2,HEAVY:2,GRAB:1
@@ -27447,7 +27447,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 'use strict';
 var PLAYER_MAX_HP=26;
 var HEAL=5;
-var PHASE2_HEAL=9;
+var PHASE2_HEAL=11;
 var RIVAL_HP=[6,8,9,10,11,11,8];
 var PHASE2_HP=8;
 var EXPLOIT=[0.30,0.45,0.55,0.62,0.68,0.72,1.00];
@@ -27911,7 +27911,13 @@ function duelOpts(run,D,n,k,p,r,altar,brain){
 return{altar:altar||null,trial:D.room?R.Trials.make(D.room,D.rivalHp,brain,num(run.seed,0)+n):null,n:n,phase:k,p:p,r:r,floor:D.floor,calls:D.calls,
 stance:D.stance,mimic:D.mimic};
 }
-function phaseHealOf(D){return D&&D.heal!==null&&D.heal!==undefined?D.heal:R.Run.PHASE2_HEAL;}
+function breath(run,k){
+var f=run.fin7,n=0,i;
+if(!mixed7(run))return R.Run.PHASE2_HEAL;
+for(i=1;i< k;i++)if(f&&f[i]==='G')n++;
+return Math.max(R.Run.BREATH_MIN,R.Run.PHASE2_HEAL-n*R.Run.BREATH_LESS);
+}
+function phaseHealOf(D,run,k){return D&&D.heal!==null&&D.heal!==undefined?D.heal:breath(run,k);}
 function applySpent(fighter,spent){
 for(var k in spent)if(spent[k])fighter.counters[k]=1;
 }
@@ -28019,7 +28025,7 @@ run.fin7=finsOf(run.fin7);
 run.fin7[k-1]=fin;
 }
 var cold=!!(oa&&oa.slain)&&!rebuild;
-if(fin==='G'&&!cold){var gift=R.Altar.breathe(p,oa&&oa.soul==='G'?R.Karma.TUNE.HEAL_G:phaseHealOf(D));healed=gift.heal;p.hp+=healed;p.status.fortify=gift.block;}
+if(fin==='G'&&!cold){var gift=R.Altar.breathe(p,oa&&oa.soul==='G'?R.Karma.TUNE.HEAL_G:phaseHealOf(D,run,k-1));healed=gift.heal;p.hp+=healed;p.status.fortify=gift.block;}
 if(!rebuild&&!cold&&p.boons.indexOf('vow_G')>=0&&p.hp< p.maxHp){healed+=Math.min(R.Karma.TUNE.REST7,p.maxHp-p.hp);p.hp=Math.min(p.maxHp,p.hp+R.Karma.TUNE.REST7);}
 if(!rebuild&&!cold&&mixed7(run)){var rest=Math.min(R.Karma.TUNE.MIX_REST[k],p.maxHp-p.hp);healed+=rest;p.hp+=rest;}
 if(!rebuild&&!cold&&!soul7(run)&&p.hp< Math.min(T.LOW,p.maxHp)){healed+=Math.min(T.LOW,p.maxHp)-p.hp;p.hp=Math.min(T.LOW,p.maxHp);}
@@ -28478,6 +28484,8 @@ R.Run={
 PLAYER_MAX_HP:PLAYER_MAX_HP,
 HEAL:HEAL,
 PHASE2_HEAL:PHASE2_HEAL,
+BREATH_LESS:3,BREATH_MIN:2,
+breath:breath,
 DUELS:DUELS,
 UNLOCKS:UNLOCKS,
 BOSSES:BOSSES,
@@ -29694,7 +29702,7 @@ m=S.choice;choosing=null;sfx('draw',{sec:1.6});E.buzz(30);
 return m;
 }
 function healed(){
-var o=A.breathe(S.duel.p,R.Run.PHASE2_HEAL||0),K=R.Karma.TUNE,more=(S.duel.p.boons.indexOf('vow_G')>=0?K.REST7:0)+(R.Run.mixed7(run)?K.MIX_REST[S.duel.phase+1]||0:0);
+var o=A.breathe(S.duel.p,R.Run.breath(run,S.duel.phase)),K=R.Karma.TUNE,more=(S.duel.p.boons.indexOf('vow_G')>=0?K.REST7:0)+(R.Run.mixed7(run)?K.MIX_REST[S.duel.phase+1]||0:0);
 o.heal=Math.min(S.duel.p.maxHp-S.duel.p.hp,o.heal+more);
 return o;
 }

@@ -597,7 +597,7 @@
     }
     // What GUARD gives you here, with what every new stage gives you anyway (R.Run's nextPhase).
     function healed() {
-      var o = A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (R.Run.mixed7(run) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
+      var o = A.breathe(S.duel.p, R.Run.breath(run, S.duel.phase)), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (R.Run.mixed7(run) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
       o.heal = Math.min(S.duel.p.maxHp - S.duel.p.hp, o.heal + more);
       return o;
     }

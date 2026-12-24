@@ -17,15 +17,15 @@ There is no neutral button: neutral is what mixing gives. The challenge of a roo
 | fight | piece of the seventh |
 |---|---|
 | 1 | stage 1: Strike the Six you killed, Guard the altar with a true first stance, Feint he waits in your body |
-| 2 | stage 5: Strike the Toll, Guard the Wager, Feint the Late Mirror |
+| 2 | stage 5: Strike the Toll, Guard the Wager, Feint the Late Mirror (`PLACES`) |
 | 3 | stage 4, by the same table; and what he brings |
-| 4 | stage 3, from the two places the others left; what you carry |
+| 4 | stage 3, from the four places the others left; what you carry |
 | 5 | stage 2, by the same table; and how the last stage begins (`replay`) |
 | 6 | the rule his last stage brings back |
 
-A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, then 3, then 5, and fight 4 takes one of the two that are left, so fights 2, 3 and 5 give three different fights each and one place is left out. What fight 5 chose is met first. A mixed run has six stages (`form`, 111 orders in all), a pure route five; a mixed save of five stages keeps them, with their causes (`OLD`), a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
+There are seven middle places, and a run meets four. Fight 2 chooses first, then 3, 5 and 4 (`MIDDLES`). `PLACES` lists for each character and each choice which place it calls, and what comes next when that one is taken. The lists were found by a search: the 81 ways to end fights 2 to 5 are 81 different fights. The three pure routes have their own places (`PURE`). What fight 5 chose is met first. A mixed run has six stages (`form`, 111 orders in all), a pure route five; a mixed save of five stages keeps them, with their causes (`OLD`), a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
 
-27 orders under two openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
+81 orders under three openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
 
 **The replay.** A mixed run's last stage begins with your six endings, and you answer each. Fight 5 ended with a Strike: all six in order, and every one you miss makes the next cut deeper. Guard: only the last three. Feint: all six from the last to the first. In a fight of six stages every right answer also gives you that blade (SEVENTH.md, "The last stage of a mixed fight"). What most of the six were (`trait`) is a rule of what follows.
 
