@@ -305,7 +305,7 @@
     if (!at) return null;
     key = R.Karma.spotKey(at); e = f.map[key]; broke = at.G === FIGHTS && (!!run.broke7 || won && kill !== 'G');
     if (!e) f.map[key] = { n: 1, won: won && !broke ? 1 : 0 }; else { e.n++; if (won && !broke) e.won++; }
-    return { at: at, key: key, first: !e, won: !!won, broke: broke, gave: !!(run.duel && run.duel.altar && run.duel.altar.gave), path: R.Karma.recital(run.scars).map(function (c) { return c.blow; }), odd: R.Karma.odd(run.scars) };
+    return { at: at, key: key, first: !e, won: !!won, broke: broke, late: broke && !!won && kill === 'G', gave: !!(run.duel && run.duel.altar && run.duel.altar.gave), path: R.Karma.recital(run.scars).map(function (c) { return c.blow; }), odd: R.Karma.odd(run.scars) };
   }
   // Hands that have finished the ruthless route and not yet the merciful one: the last night of mercy asks for more (R.Altar, stain).
   function stained(meta) { var m = repair(meta).map; return !!(m.S6G0F0 && m.S6G0F0.won) && !(m.S0G6F0 && m.S0G6F0.won); }
@@ -374,7 +374,7 @@
   // Public information, read off the seal and the run: no dice, so a reload shows the same sign again.
   var SIGNS = ['breath', 'eye', 'drip', 'feather', 'dust'];
   // LIE: a with a lie, in fights 1 to 6. LIE7: the same in the seventh. a never comes with a truth. IDLE: b with anything.
-  var SLIP = { LIE: 0.5, LIE7: 0.65, WAKE: 0.3, IDLE: 0.3 };      // WAKE: there the screen names the sign while you choose, so it is rarer
+  var SLIP = { LIE: 0.5, LIE7: 0.6, WAKE: 0.3, IDLE: 0.3 };      // WAKE: there the screen names the sign while you choose, so it is rarer
   function slips(run) {
     var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
     if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
@@ -396,6 +396,7 @@
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
     var o = slipOdds(run, duel);
     if (sealed.habit && sealed.honest === false && !lied(sealed)) return null;
+    if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;                                   // never two lies in a row without it
     if (x < (lied(sealed) ? o.lie : o.truth)) return s.a;
     return duel.n !== 7 && y < SLIP.IDLE ? s.b : null;       // in the seventh fight it has one sign, and that one counts
   }

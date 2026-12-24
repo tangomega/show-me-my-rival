@@ -195,10 +195,10 @@ section('3. Balance');
     ok(C.legal(d, 'p').length === 3 && r.brokenP === 0, 'and nothing else: the guard stays');
   }
   for (let hp = 1; hp <= 5; hp++) {                                               // it cannot kill
-    const d = duelOf({ pHp: hp }); d.altar.poise.p = d.altar.max.p - 1; C.beginTurn(d); const r = C.resolve(d, 'F', 'F');
+    const d = duelOf({ pHp: hp + 2 - T.SOFT }); d.altar.poise.p = d.altar.max.p - 1; C.beginTurn(d); const r = C.resolve(d, 'S', 'G');
     ok(r.stagger && d.p.hp === Math.max(1, hp - T.STAGGER) && !d.over, 'stagger from ' + hp + ' hp leaves ' + d.p.hp);
   }
-  { const d = duelOf({}); d.altar.owed = 0; d.altar.poise = { p: d.altar.max.p - 1, r: d.altar.max.r - 1 }; C.beginTurn(d); const r = C.resolve(d, 'G', 'G'); ok(d.over === null && r.held && r.stagger && d.altar.poise.r === d.altar.max.r - 1, 'a clash never ends a stage: his stays one below the limit, yours breaks'); }
+  { const d = duelOf({}); d.altar.owed = 0; d.altar.poise = { p: d.altar.max.p - 1, r: d.altar.max.r - 1 }; C.beginTurn(d); const r = C.resolve(d, 'G', 'G'); ok(d.over === null && r.held && !r.stagger && d.altar.poise.r === d.altar.max.r - 1 && d.altar.poise.p === d.altar.max.p - 1, 'a clash breaks nobody: both stay one below the limit'); }
   { const d = duelOf({ pHp: 1 }); d.altar.poise.r = d.altar.max.r - 1; C.beginTurn(d); const r = C.resolve(d, 'F', 'S'); ok(d.over === 'r' && !r.finish, 'a dead player wins nothing'); }
   { const d = duelOf({ rHp: 1 }); d.altar.owed = 0; d.altar.poise.r = d.altar.max.r - 1; C.beginTurn(d); const r = C.resolve(d, 'S', 'F'); ok(d.over === 'p' && !r.finish, 'blood first: a killing blow is not a poise finish'); }
   // the third blow
@@ -443,7 +443,7 @@ section('9. The Toll');
     const d = duelOf({ act: 5, pMax: 900, rMax: 900 }); d.altar.max = { p: 1e9, r: 1e9 }; d.altar.poise = { p: 500, r: 500 };
     eq(d.altar.toll, T.TOLL, 'it starts from ' + T.TOLL);
     for (let k = 0; k < 14; k++) {
-      const c0 = d.altar.toll; C.beginTurn(d); const bell = A.tolls(d); eq(bell, c0 === 0, 'the bell falls on 0, and says so before the pick');
+      const c0 = d.altar.toll, once = !!d.altar.rang; C.beginTurn(d); const bell = A.tolls(d); eq(bell, c0 === 0, 'the bell falls on 0, and says so before the pick');
       const q = { ctx: C.ctx(d), payoff: C.payoff(d), legalR: C.legal(d, 'r'), legalP: C.legal(d, 'p'), exploit: 1, honestyBase: 0.4, rng: rng };
       const s = A.seal(d, br, q); eq(s.shown, !bell, 'no stance under the bell, a stance on every other exchange');
       ok(q.noTell === undefined, 'seal() leaves the caller\'s query alone');
@@ -453,7 +453,7 @@ section('9. The Toll');
       const cap = (v, most) => Math.min(v * x, most);                                   // R.Combat's hit cap
       if (!r.clash) { eq([r.dmgP, r.dmgR], [cap(b.dmgP, T.HIT_P), cap(b.dmgR, 8)], 'damage'); eq([r.poiseP, r.poiseR], [b.poiseP > 0 ? b.poiseP * x : b.poiseP, b.poiseR > 0 ? b.poiseR * x : b.poiseR], 'strain'); }
       else { eq([r.dmgP, r.dmgR], [b.dmgP, b.dmgR], 'clash damage'); eq(r.poiseR, b.poiseR * x, 'clash strain'); held++; }
-      eq(d.altar.toll, r.clash ? c0 : c0 === 0 ? T.TOLL : c0 - 1, 'the count: a clash holds it'); eq(ev(r, 'toll').map(e => [e.n, !!e.held]), [[d.altar.toll, r.clash]], 'toll event');
+      const holds = r.clash && !(c0 === 0 && once); eq(d.altar.toll, holds ? c0 : c0 === 0 ? T.TOLL : c0 - 1, 'the count: a clash holds it, under the bell only once'); eq(ev(r, 'toll').map(e => [e.n, !!e.held]), [[d.altar.toll, holds]], 'toll event');
     }
   }
   { const d = duelOf({ act: 4, altar: { rule: 5 } }); eq(d.altar.toll, T.TOLL, 'the bell in the finale'); d.altar.toll = 0; ok(A.tolls(d), 'and it falls there'); }
