@@ -17,6 +17,7 @@
   var PI = Math.PI;
   function create(st) {
     var K = st.kit, P = st.p, V = st.r, cam = K.cam, d = 1, wx = 300, sea = 0, seaT = 0, seaV = 6, drops = [];
+    if (!K.hit) { K = Object.create(K); K.hit = {}; ['dust', 'gash', 'hot', 'hush', 'peak', 'slabs', 'speed'].forEach(function (n) { K.hit[n] = function () {}; }); }      // no drawn hits (a page without them): the scene plays all the same
     function X(n) { return wx - d * n; }
     function put(a, x, y) { K.halt(a); a.x = a.px = x; a.y = y || 0; a.airborne = false; a.land = ''; }
     function look(a, s) { a.flip = s < 0; }
@@ -99,7 +100,7 @@
     function* passing(a, b, k, y) { look(V, -d); K.cut(V, a, 0.07); K.cut(P, b, 0.07); yield 0.07; meet(k, y); yield 0.05; K.play(P, 'sprint'); K.play(V, 'sprint'); look(V, d); }
     // the end of it, however it began: his back over the edge, your blade where his breath is
     function* neck() {
-      K.go(V, X(14), 0.14); K.play(V, 'bentback', 0.16, 0, 1); K.go(P, X(39), 0.14, K.eIn); K.play(P, 'bladeat', 0.16, 0, 1); cam.zf = 1.6; cam.hold = X(34); yield 0.14; touch(-16, 20); K.sfx('blade_ready', 1); K.kick(d * 3, 0); yield 0.05;
+      K.go(V, X(14), 0.14); K.play(V, 'bentback', 0.16, 0, 1); K.go(P, X(39), 0.14, K.eIn); K.play(P, 'bladeat', 0.16, 0, 1); cam.zf = 1.6; cam.hold = X(34); yield 0.14; touch(-16, 20); K.sfx('guard_up', 1.3, 0.7); K.kick(d * 3, 0); yield 0.05;
     }
     var OPEN = {
       S: function* (c) {                       // he comes in low; the cut is already on its way up
