@@ -39,11 +39,12 @@ require(path.join(src, 'game', 'press7.js'));
 require(path.join(src, 'game', 'red7.js'));
 require(path.join(src, 'game', 'knot7.js'));
 require(path.join(src, 'game', 'echo7.js'));
+require(path.join(src, 'game', 'heave7.js'));
 require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
-const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, PRESS = R.Press7, ROW = R.Red7, KNOT = R.Knot7, ECHO = R.Echo7, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
+const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, PRESS = R.Press7, ROW = R.Red7, KNOT = R.Knot7, ECHO = R.Echo7, HEAVE = R.Heave7, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
 
 const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive', 'reader', 'planner'];
 const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
@@ -736,7 +737,7 @@ function newStats() {
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
     coerced: 0, bell: 0, ph: [], ways: {},
-    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4, 5].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }, row: { n: 0, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, knot: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, echo: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }   // the seventh fight as a whole
+    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4, 5].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }, row: { n: 0, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, knot: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, echo: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, heave: { n: 0, links: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
   for (let k = 0; k <= MAX_PHASES; k++) s.ph.push(newSeg());
@@ -906,6 +907,30 @@ function runChain(job) {
     return best;
   }
 
+  // The house of the Toll (heave7.js): as src/scenes/_heave7.js. What each has left is on the screen, and there is no way out of it. The brain is not told:
+  // how much breath somebody takes says nothing about how he strikes.
+  function heaveOn(run, duel, rng) {
+    while (HEAVE.of(duel)) {
+      const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = HEAVE.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = HEAVE.odds(duel), ends = HEAVE.payoff(duel);
+      const m = bot.press ? bot.press() : heavePick(sealed.tell, brain.honesty(o.truth), o, ends);
+      if (!has(o.his, sealed.move)) throw new Error('the Rival sealed more breath than it has ' + sealed.move + ' in turn ' + duel.turn);
+      if (recRun) (recRun.presses = recRun.presses || []).push(m);
+      st.heave.links++;
+      const r = HEAVE.play(duel, m, sealed.move); R.Forge.noteSlip(run, duel, r.turn, sealed);
+      [r.one, r.last].forEach(function (q) { if (!q) return; const side = q.winner === 'p' ? 'r' : q.winner === 'r' ? 'p' : 'x'; st.heave.fell[side]++; if (q.n) st.heave.sum[side] += q.n; });
+      if (duel.over) st.heave.ended[duel.over]++;
+    }
+  }
+  function heavePick(tell, h, o, ends) {
+    if (job.bot === 'uniform') return o.can[botRng.int(o.can.length)];
+    const lies = o.his.filter(function (r) { return r !== tell; }).length; let best = o.can[0], top = -Infinity;
+    o.can.forEach(function (m) {
+      let v = 0; o.his.forEach(function (r) { v -= (!lies ? 1 : lies === o.his.length ? 1 / lies : r === tell ? h : (1 - h) / lies) * ends[r][m]; });
+      if (v > top + 1e-9) { top = v; best = m; }
+    });
+    return best;
+  }
+
   // The same second again (echo7.js): as src/scenes/_echo7.js. Who stands there and what is on its way is on the screen; the bot weighs it as it does the strings.
   function echoOn(run, duel, rng) {
     while (ECHO.of(duel)) {
@@ -1059,6 +1084,7 @@ function runChain(job) {
       if (duel.altar && ROW.can(duel, res)) { ROW.open(duel, res); st.row.n++; rowOn(run, duel, rng); }
       if (duel.altar && KNOT.can(duel, res)) { KNOT.open(duel, res); st.knot.n++; knotOn(run, duel, rng); }
       if (duel.altar && ECHO.can(duel, res)) { ECHO.open(duel, res); st.echo.n++; echoOn(run, duel, rng); }
+      if (duel.altar && HEAVE.can(duel, res)) { HEAVE.open(duel, res); st.heave.n++; heaveOn(run, duel, rng); }
       for (let fi = 1; fi < rs.length; fi++) {
         const fr = rs[fi]; RUN.record(run, meta, fr, null); turns++; if (!fr.clash) dec++;
         countTurn(seg, false, sealed, order[fi], fr, 3);
