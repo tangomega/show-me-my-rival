@@ -21,8 +21,8 @@
     function top(a) { st.top = a === V ? 'r' : 'p'; K.col(a === V ? 19 : 9); }
     function reset() { st.still = false; cam.zf = 0; cam.hold = null; cam.fast = 8; K.ts(1); P.free = V.free = false; P.hidden = V.hidden = false; }
     function begin() { if (!on) k0 = st.opts.k || 0; st.scene = true; st.busy = true; reset(); on = true; bell.loud = 0; cam.hold = M; P.free = V.free = true; if (K.wheel) K.wheel.mute = true; }
-    function* end() {
-      on = false; bell.loud = 1; bell.v = 0; st.opts.k = k0; K.tiltTo(0); if (K.wheel) K.wheel.mute = false; reset(); K.reset(); yield 0.1; st.busy = false; st.scene = false;
+    function* end(gone) {                                   // gone: you, and you do not get up
+      on = false; bell.loud = 1; bell.v = 0; st.opts.k = k0; K.tiltTo(0); if (K.wheel) K.wheel.mute = false; reset(); K.reset(); if (gone) { K.pose(gone, 'slam', 4); gone.down = true; } yield 0.1; st.busy = false; st.scene = false;
       [P, V].forEach(function (a) { if (a.down) return; K.face(a); if (a.clip !== 'idle') K.play(a, 'idle'); });
     }
 
@@ -63,7 +63,7 @@
       else if (n === 2) { K.play(a, 'dash', 0.2); K.hop(a, M + s * (REST + 27), 9, 0.24); yield 0.24; a.flip = s > 0; K.play(a, 'tell_G', 0.3, 0, 3); K.puff(a.x, -s * 40, true); }
       else { a.flip = s < 0; K.play(a, 'sprint'); K.go(a, M + s * 112, 0.42, K.eIn); K.sfx('step', 0.8); for (i = 0; i < 3; i++) { K.puff(a.x, -s * 50, false); yield 0.13; } K.play(a, 'leap', 0.1); K.lift(a, -44, 0.16, K.eOut); K.go(a, M + s * 74, 0.16); yield 0.16; a.flip = s > 0; K.halt(a); a.airborne = true; K.play(a, 'crouchland', 0.1, 0, 1); K.puff(a.x + s * 6, -s * 60, true); K.sfx('step', 1.2, 1); bell.fl = Math.max(bell.fl, 0.5); K.shake(1); }      // up the bronze, and there he is
       yield 0.16;
-      for (i = 0; i < Math.min(n, 4); i++) { K.burst('ash', Math.max(8, Math.min(172, a.x)) - s * 8, a.y - 34, 3, PI / 2 + s * 1.2, 0.5, 0.8); K.sfx('step', 1.5 - i * 0.2, 0.35); yield 0.1; }      // so many breaths
+      for (i = 0; i < Math.min(n, 4); i++) { K.burst('ash', Math.max(8, Math.min(172, a.x)) - s * 8, a.y - 34, 3, PI / 2 + s * 1.2, 0.5, 0.8); K.sfx('step', 1.5 - i * 0.2, 0.35); yield 0.07; }      // so many breaths
     }
     // and in, against the wall. Whoever has further to come is there later, and harder
     function* into(a, n, j) {
@@ -188,27 +188,32 @@
 
     // ================================================================ and the end of it
     function* rise() {
-      var j; top(P); K.tiltTo(0); [P, V].forEach(function (a) { a.y = 0; a.hidden = false; if (a.clip === 'slam') K.play(a, 'getup7', 0.6, 1, 6); }); swing(0, 0.7); yield 0.4; lamp(1); K.sfx('draw', 0.4, 0.8); drop(0, 1.1); cam.fast = 2; cam.zf = 1; for (j = 0; j < 5; j++) { K.burst('dust', M + (j - 2) * 12, -84 + h.d, 3, PI / 2, 1, 1.4); yield 0.22; }
+      var j; top(P); K.tiltTo(0); [P, V].forEach(function (a) { a.y = 0; a.hidden = false; if (a.clip === 'slam') K.play(a, 'getup7', 0.6, 1, 6); }); swing(0, 0.5); yield 0.4; lamp(1); drop(22, 0.7, K.eIO); K.sfx('draw', 0.6, 0.8); yield 0.3;
+      // the moment there is room under it, they are both there
+      K.play(P, 'dash'); K.play(V, 'dash'); P.trail = V.trail = 0.2; K.go(P, M - 21, 0.16, K.eIn); K.go(V, M + 21, 0.16, K.eIn); P.flip = false; V.flip = true; yield 0.09; K.cut(P, 'strike', 0.07); K.cut(V, 'slash2', 0.07); yield 0.07; K.tink({ clash: true, W: P, L: V, o: {} }, 14, 1.2, -30); yield 0.1;
+      K.go(P, M + 30, 0.14); K.go(V, M - 30, 0.14); K.cut(P, 'spin', 0.08); K.cut(V, 'thrust', 0.08); yield 0.08; K.tink({ clash: true, W: P, L: V, o: {} }, 10, 0.9, -16); yield 0.08; P.flip = true; V.flip = false; K.play(P, 'crouchland', 0.2, 1, 3); K.play(V, 'crouchland', 0.2, 1, 3); P.skid = V.skid = 0.2; K.go(P, M + 48, 0.24, K.eOut); K.go(V, M - 48, 0.24, K.eOut); yield 0.3;
+      K.hop(P, M - 42, 34, 0.34); K.play(P, 'flip', 0.3); K.play(V, 'slide', 0.3); K.go(V, M + 42, 0.32, K.eOut); yield 0.35; P.y = V.y = 0; P.flip = false; V.flip = true; K.play(P, 'land', 0.2); K.play(V, 'land', 0.2);
+      K.sfx('draw', 0.4, 0.8); drop(0, 1.1); cam.fast = 2; cam.zf = 1; for (j = 0; j < 5; j++) { K.burst('dust', M + (j - 2) * 12, -84 + h.d, 3, PI / 2, 1, 1.4); yield 0.22; }
       K.sfx('bell_far', 1.4, 0.8); bell.fl = 0.6; K.play(P, 'idle'); K.play(V, 'idle'); yield 0.5; yield* end();      // the door has been opened. Nobody comes out
     }
     function* crush(L, A, c) {
-      var s = side(A), j; top(A); K.halt(L); L.hidden = false; L.y = 0; L.airborne = false; K.go(L, M, 0.1); K.play(L, 'kneel', 0.3); look(L, A.x); swing(0, 0.4); drop(18, 0.5, K.eOut); K.play(A, 'dash'); K.go(A, M + s * 50, 0.3); yield 0.34; look(A, M); K.hit.hush(1, 0.9); K.dark(0.35); cam.fast = 2;
+      var s = side(A), j; top(A); K.halt(L); L.hidden = false; L.y = 0; L.airborne = false; K.go(L, M, 0.1); K.play(L, 'kneel', 0.3); look(L, A.x); swing(0, 0.4); drop(18, 0.5, K.eOut); K.play(A, 'dash'); K.go(A, M + s * 50, 0.3); yield 0.34; look(A, M); K.hit.hush(0.7, 0.6); K.dark(0.2); cam.fast = 2;
       K.play(A, 'leap', 0.16); A.trail = 0.5; K.go(A, M, 0.4, K.eOut); K.lift(A, -120, 0.4, K.eOut); K.sfx('whoosh_f', 0.6, 1); yield 0.4; K.halt(A); A.airborne = false; K.play(A, 'crouchland', 0.2, 1, 2); st.each = function () { A.x = A.px = M; A.y = Math.max(-116, -176 + 56 + h.d - 4); }; eaves(4); K.sfx('step', 0.6, 1); yield 0.3;
       // the shadow of it over him. He looks up. The lights are on
       K.play(L, 'bentback', 0.3, 0, 2); lamp(1); K.sfx('tick', 0.6, 1); yield 0.44; K.sfx('tick', 0.5, 1); yield 0.34; K.dark(0); K.sfx('silence', 1); yield 0.1; drop(DOWN + 30, 0.13, K.eIn); yield 0.12;
       c.fall(); K.play(L, 'slam', 0.6, 1, 4); L.white = 40; ring(0, 1.6); K.hold(0.2); K.shake(10); K.kick(0, 16); K.punch(0.3); K.hit.peak('burst'); K.hit.slabs(M, 1, 2); K.hit.slabs(M, -1, 2); K.sfx('final_blow'); K.sfx('land', 0.3, 1); K.sfx('glass_storm', 0.6, 1); for (j = -3; j < 4; j++) K.burst('dust', M + j * 14, -2, 8, -PI / 2, 1.6, 3); K.blood(M, -6, 16, -PI / 2); L.hidden = true; yield 0.3;
       cam.zf = 0; K.play(A, 'rise', 0.5); yield 0.75; K.sfx('step', 0.9, 0.5); yield 0.3;                // it stands on the floor, the wrong way up. Inside, somebody pulls a chair back
-      L.hidden = false; K.play(L, 'slam', 0.1, 4, 4); drop(0, 1, K.eIO); yield 0.2; st.each = null; K.play(A, 'flip', 0.3); K.go(A, M + s * 52, 0.4); K.lift(A, 0, 0.4, K.eIn); yield 0.4; A.y = 0; K.halt(A); K.play(A, 'crouchland', 0.3, 1, 3); yield 0.4; look(A, M); K.play(A, 'idle'); if (c.kneel && L === V) K.play(V, 'kneel', 0.4); yield 0.4; yield* end();
+      L.hidden = false; K.play(L, 'slam', 0.1, 4, 4); drop(0, 1, K.eIO); yield 0.2; st.each = null; K.play(A, 'flip', 0.3); K.go(A, M + s * 52, 0.4); K.lift(A, 0, 0.4, K.eIn); yield 0.4; A.y = 0; K.halt(A); K.play(A, 'crouchland', 0.3, 1, 3); yield 0.4; look(A, M); K.play(A, 'idle'); if (c.kneel && L === V) K.play(V, 'kneel', 0.4); yield 0.4; yield* end(L === P ? P : null);
     }
 
     // or it takes him in, and goes up with him, and the light goes out
     function* taken(L, A, c) {
       var s = side(A), j; top(A); K.halt(L); L.hidden = false; L.y = 0; L.airborne = false; K.go(A, M + s * 62, 0.4); K.play(A, 'idle'); K.play(L, 'kneel', 0.3); K.go(L, M, 0.2); swing(0, 0.4); drop(26, 0.4, K.eOut); lamp(1); yield 0.42; look(A, M); K.halt(A); cam.fast = 2;
-      K.hit.hush(1.4, 0.9); K.sfx('tick', 0.5, 1); yield 0.3; K.play(L, 'bentback', 0.3, 0, 2); drop(DOWN, 0.5, K.eIO); yield 0.44; L.hidden = true; crockery(1); K.shake(1.5); K.sfx('step', 0.5, 1); yield 0.24;      // the door was open
-      drop(-14, 0.7, K.eIO); K.play(A, 'bentback', 0.5, 0, 1); yield 0.3; for (j = 0; j < 4; j++) { K.sfx('step', 0.9 - j * 0.12, 0.7); h.shake = 0.01 * j; yield 0.12; } h.shake = 0; K.sfx('silence', 1); K.dark(0.7); lamp(0); st.opts.k = 0; yield 0.42;
-      K.dark(0); K.play(A, 'dash', 0.1); K.go(A, M + s * 84, 0.16, K.eOut); A.flip = s > 0; drop(DOWN + 34, 0.12, K.eIn); yield 0.11;
+      K.hit.hush(0.9, 0.6); K.sfx('tick', 0.5, 1); yield 0.3; K.play(L, 'bentback', 0.3, 0, 2); drop(DOWN, 0.5, K.eIO); yield 0.44; L.hidden = true; crockery(1); K.shake(1.5); K.sfx('step', 0.5, 1); yield 0.24;      // the door was open
+      drop(-14, 0.7, K.eIO); K.play(A, 'bentback', 0.5, 0, 1); yield 0.3; for (j = 0; j < 4; j++) { K.sfx('step', 0.9 - j * 0.12, 0.7); h.shake = 0.01 * j; yield 0.12; } h.shake = 0; K.sfx('silence', 1); K.dark(0.45); lamp(0); st.opts.k = 0; yield 0.42;
+      K.dark(0); K.play(A, 'dash', 0.1); K.go(A, M + s * 66, 0.16, K.eOut); A.flip = s > 0; drop(DOWN + 34, 0.12, K.eIn); yield 0.11;
       c.fall(); L.x = L.px = M; ring(0, 1.6); K.hold(0.2); K.shake(10); K.kick(0, 16); K.punch(0.3); K.hit.peak('burst'); K.hit.slabs(M, 1, 2); K.hit.slabs(M, -1, 2); K.sfx('final_blow'); K.sfx('land', 0.3, 1); crockery(4); for (j = -3; j < 4; j++) K.burst('shard', M + j * 12, -10, 5, -PI / 2, 1.8, 3); K.blood(M, -6, 16, -PI / 2); yield 0.34;
-      cam.zf = 0; K.play(A, 'land', 0.4); yield 0.7; K.sfx('step', 0.8, 0.6); L.hidden = false; K.play(L, 'slam', 0.1, 4, 4); L.x = L.px = M; K.go(L, M - s * 16, 0.5, K.eOut); drop(0, 1.1, K.eIO); lamp(1); yield 0.6; K.play(A, 'idle'); look(A, M); if (c.kneel && L === V) K.play(V, 'kneel', 0.4); yield 0.5; yield* end();
+      cam.zf = 0; K.play(A, 'land', 0.4); yield 0.7; K.sfx('step', 0.8, 0.6); L.hidden = false; K.play(L, 'slam', 0.1, 4, 4); L.x = L.px = M; K.go(L, M - s * 16, 0.5, K.eOut); drop(0, 1.1, K.eIO); lamp(1); yield 0.6; K.play(A, 'idle'); look(A, M); if (c.kneel && L === V) K.play(V, 'kneel', 0.4); yield 0.5; yield* end(L === P ? P : null);
     }
 
     var api = { open: open, freeze: freeze, show: show, pass: pass, again: again, rise: rise, update: update, on: function () { return on; }, vary: 0 };
