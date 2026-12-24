@@ -23,7 +23,7 @@
     api.place = function (duel) { var a = (duel || S.duel).altar; return a.soul ? PLACE[a.soul] : a.act === 8 ? 1 : a.act; };      // the six are fought in the altar's place
     // How far the place has come, 0 to 1 over all four stages: with the trust, or with what he has lost.
     api.lies = function () { var a = S.duel.altar; return !!a && a.soul === 'F' && !a.guess && S.duel.intel !== null && A.proved(a); };      // what the signs on the screen prove
-    api.steps = function (stage) { return [0, 0, 1, 2, 2, 3][stage] || 0; };      // which of the drawn places a stage is fought in
+    api.steps = function (stage) { return [0, 0, 1, 2, 3, 4][stage] || 0; };      // which of the drawn places a stage is fought in
     api.asks = function () { var a = S.duel.altar; return !!a && (a.soul === 'G' || !!a.guess); };
     api.k = function () {
       var a = S.duel.altar, x = a.soul === 'G' ? a.trust / a.need : 1 - Math.max(0, S.duel.r.hp) / S.duel.r.maxHp;

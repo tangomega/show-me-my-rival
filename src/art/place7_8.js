@@ -11,7 +11,7 @@
   'use strict';
   // Which of its four places a pure fight stands in, 0 to 3: the stage, unless a passage says otherwise (scene7_pure.js). u: how far that passage is, 0 to 1
   var WAY = R.Art.way7 = { step: null, u: 1 };
-  R.Art.step7 = function (o) { var q = o.karma; return WAY.step !== null ? WAY.step : q && q.step !== undefined ? q.step : Math.max(0, Math.min(3, Math.floor((o.k || 0) * 4 + 0.001))); };
+  R.Art.step7 = function (o) { var q = o.karma; return WAY.step !== null ? WAY.step : q && q.step !== undefined ? q.step : Math.max(0, Math.min(4, Math.floor((o.k || 0) * 5 + 0.001))); };
   var M = Math, round = M.round, max = M.max, Z = R.Art.paint7, Q = R.Pal.R7, hex = R.Pal.hex, A = null;
   var INK = Q.night[0], G1 = Q.stone[1], G2 = Q.stone[3], G3 = Q.stone[5], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var HZ = 12, SR = 60, SX = 90, SY = -68, SP = 0.06;                         // the horizon over the floor line; the sun: radius, middle, parallax
@@ -133,8 +133,8 @@
     R.Art.last8 = late; A.fresh = A.at < 0 && now - A.t > 0.7; A.t = now;
     if (A.st) { i = M.min(4, M.floor((o.k || 0) * 4 + 0.001)); if (A.st.r.clip === 'death' && !A.fresh) { shed(max(i, R.Art.gone8), now); } else { R.Art.gone8 = 0; if (i > A.out || A.fresh || o.k < 0.25 || i < A.base) shed(i, now); } A.base = i; R.Art.shed8 = A.st.r.clip === 'death' ? R.Art.shed8 : M.max(i, A.out); if (R.Art.live7 && !A.st.r.hidden && A.st.r.def && A.st.r.def.hd) R.Art.live7(g, A.st.r, -200, 0, A.st.clock, 1, PAPER); if (late) ROWS.n = 0; else fan(A.st.r, cx, fy); }
     i = R.Art.step7(o); if (i && R.Art.more8) {
-      ROWS.n = 0; R.Art.more8(g, i, { cx: cx, fy: fy, bot: bot, t: t, now: now, heat: heat, time: time, k: o.k || 0 });
-      if (A.st) { if (i === 3) planted(g, cx, fy, now, -999); cutOut(g, A.st.r, cx, fy, false, false); cutOut(g, A.st.p, cx, fy, false); if (i !== 2) shadow(g, A.st.r, cx, fy, i === 1 ? 0 : heat, i === 1 ? 32 : bot); }
+      ROWS.n = 0; R.Art.more8(g, i, { cx: cx, fy: fy, bot: bot, t: t, now: now, heat: heat, time: time, k: o.k || 0, tilt: kr && kr.share !== undefined && A.st ? (A.st.p.x < A.st.r.x ? 1 : -1) * (kr.share - 0.5) : 0 });
+      if (A.st) { if (i === 4) planted(g, cx, fy, now, -999); cutOut(g, A.st.r, cx, fy, false, false); cutOut(g, A.st.p, cx, fy, false); if (i !== 2 && i !== 3) shadow(g, A.st.r, cx, fy, i === 1 ? 0 : heat, i === 1 ? 32 : bot); }
       return;
     }
     if (R.Art.sun8) R.Art.sun8.span = null;

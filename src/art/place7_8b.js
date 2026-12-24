@@ -1,8 +1,10 @@
-// SHOW ME MY RIVAL - RUTHLESS, its second, third and fourth place (place7_8.js has the first, and the state of all four). Every one is faster and barer
+// SHOW ME MY RIVAL - RUTHLESS, its second to fifth place (place7_8.js has the first, and the state of all five). Every one is faster and barer
 // than the one before, in the same ink, paper and red, and in every one the red clock runs:
 //   1 THE BLADE   the sword that hung over the sun lies across the sky, and the two stand on it. The page is black now and the sun white.
 //   2 THE FALL    everything is red, and falls. The city goes past them, upwards. The sun is small, far above, where they came from.
-//   3 THE PAGE    nothing is left but the clock itself: the ink goes round behind the two of them, and when the page is black, the breath is spent.
+//   3 THE SHEARS two blades as high as the sky, and red between them. They close as the breath runs out: what is left of it is as wide as the gap.
+//                 There is one life for the two of you, and the red is that life: it stands on the side of whoever has more of it (share).
+//   4 THE PAGE    nothing is left but the clock itself: the ink goes round behind the two of them, and when the page is black, the breath is spent.
 // heat 0..3: the edge of the blade, then its face, turns red | more and longer lines | the hand grows, then all that is spent is red.
 (function (R) {
   'use strict';
@@ -50,7 +52,23 @@
   // the ground they still have: three pieces of the page, torn off below
   var SHEET = [[-160, [0, 0, 136, 4, 2, 131, 9, 20, 96, 14, 34, 60]], [-14, [0, 0, 206, 3, 4, 203, 7, 10, 170, 12, 34, 162, 16, 52, 120, 22, 70, 96]], [204, [0, 0, 150, 5, 6, 150, 10, 40, 120, 18, 60, 90]]];
 
-  // ---------------------------------------------------------------- 3 the page is the clock. The hand turns about a point between the two of them
+  // ---------------------------------------------------------------- 3 the shears. One blade, painted once for each side; only the gap between them changes
+  var UP = 260, DOWN = 180, LEAN = 0.16, WIDE = 200, PAIR = [];
+  function half(d, hot) {                                                       // its edge crosses the ground at the middle of the picture, d: which way its back is
+    var cv = document.createElement('canvas'), g, y, e; cv.width = WIDE * 2; cv.height = UP + DOWN; g = cv.getContext('2d');
+    function run(c, a, b, y) { g.fillStyle = hex[c]; g.fillRect(WIDE + (d < 0 ? e - b : -e + a), y, b - a, 1); }
+    for (y = 0; y < UP + DOWN; y++) { e = -round((UP - y) * LEAN); run(G1, 0, WIDE, y); run(G2, 0, 34, y); run(G3, 0, 12, y); run(hot > 1 ? RED : WHITE, 0, hot ? 3 : 2, y); run(INK, 34, 36, y); if (hot > 2) run(DARK, 3, 12, y); }
+    return cv;
+  }
+  function shears(g, v) {
+    var h = v.heat, u = WAY.u, w = 10 + M.ceil(v.time * 24 - 0.001) * 2.6, x; dark(all, false); w = u < 1 ? w + (1 - u) * 45 : w * (2 - u) - (u - 1) * 6;
+    if (!PAIR[h]) PAIR[h] = [half(-1, h), half(1, h)]; x = 90 - v.cx * 0.5 + v.tilt * 70 * (u > 1 ? 2 - u : u);
+    box(g, RED, 0, 0, 180, v.fy + v.bot); if (h > 1) box(g, DARK, 0, v.fy, 180, v.bot);
+    g.drawImage(PAIR[h][0], round(x - w) - WIDE, v.fy - UP); g.drawImage(PAIR[h][1], round(x + w) - WIDE, v.fy - UP);
+    box(g, INK, 0, v.fy, 180, 9); box(g, PAPER, 0, v.fy - 1, 180, 2); box(g, G1, 0, v.fy + 8, 180, 1);
+  }
+
+  // ---------------------------------------------------------------- 4 the page is the clock. The hand turns about a point between the two of them
   var CY = -34, HAND = { x: 90, a: 0 };
   // the spent part of one row, from .. to; a: how far round, 0 to 1 from the top
   function spent(y, s) {
@@ -69,5 +87,5 @@
     if (a < 1) { a *= 2 * M.PI; w = h ? 3 : 2; g.fillStyle = hex[h > 2 ? INK : RED]; for (y = -6; y < 260; y++) g.fillRect(round(90 - v.cx + M.sin(a) * y - w / 2), round(v.fy + CY - M.cos(a) * y - w / 2), w, w); }
     if (v.time <= 0.2 && v.time > 0 && v.now * 2 % 1 < 0.3) disc(g, RED, 90 - v.cx, v.fy + CY, 7);
   }
-  R.Art.more8 = function (g, i, v) { (i === 1 ? blade : i === 2 ? fall : page)(g, v); };
+  R.Art.more8 = function (g, i, v) { (i === 1 ? blade : i === 2 ? fall : i === 3 ? shears : page)(g, v); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

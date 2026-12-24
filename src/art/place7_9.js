@@ -204,8 +204,8 @@ if (w) {                                         // an arm, two pixels wide, fro
 
   var AY = 0;
   function back(g, t, cx, fy, o) {
-    AY = R.Art.step7(o); var dt = t - A.t, kr = o.karma || null, k = Z.cl(kr && kr.trust !== undefined ? kr.trust : o.k || 0), want = level(k), hz = fy + HZ, bot = (o.bottom || fy + 44) - fy, now = R.Engine && R.Engine.real !== undefined ? R.Engine.real : t, h, q, i, y, w, to, L, r = A.st && A.st.r, rdt = now - A.r0;
-    if (R.Art.karma9) R.Art.karma9(kr && kr.step !== undefined ? kr.step : min(3, floor(k * 4)));
+    AY = R.Art.step7(o); A.wound = o.karma && o.karma.wound || 0; var dt = t - A.t, kr = o.karma || null, k = Z.cl(kr && kr.trust !== undefined ? kr.trust : o.k || 0), want = level(k), hz = fy + HZ, bot = (o.bottom || fy + 44) - fy, now = R.Engine && R.Engine.real !== undefined ? R.Engine.real : t, h, q, i, y, w, to, L, r = A.st && A.st.r, rdt = now - A.r0;
+    if (R.Art.karma9) R.Art.karma9(kr && kr.step !== undefined ? kr.step > 2 ? kr.step - 1 : kr.step : min(3, floor(k * 4)));
     if (dt === 0) { if (++A.held > 2) A.cut = true; } else A.held = 0;
     if (dt < 0 || dt > 0.5 || rdt > 0.5 || rdt < 0) A.cut = true;
     if (A.s < 0 || kr && kr.snap || !kr && abs(k - A.k) > 0.2) { A.lv = want; A.y = goal(); A.u = want / PEAK; A.v = 0; A.cut = true; A.s = -1; }
@@ -213,7 +213,7 @@ if (w) {                                         // an arm, two pixels wide, fro
     // it is behind him. When he has gone elsewhere it is there, later; at the last it is there at once
     to = A.rx - cx + cx * FAR + (A.lv === PEAK && r && r.eyeX !== undefined ? (r.flip ? -1 : 1) * (r.eyeX - 4) : 0); q = r ? joined(r) : -1; if (q >= 0 && A.lv === PEAK) to += ((A.st.p.x + (A.st.p.flip ? -1 : 1) * (A.st.p.eyeX - 4)) - (r.x + (r.flip ? -1 : 1) * (r.eyeX - 4))) / 2; if (rdt < 0 || rdt > 0.1) rdt = 0.1;
     if (A.s < 0) { A.sx = to; A.pxs = A.px - cx; } else { w = to - A.sx; A.sx += max(-1, min(1, w)) * min(abs(w), rdt * (q >= 0 ? 24 : A.lv === PEAK || A.busy ? 90 : 14)); w = A.px - cx - A.pxs; A.pxs += max(-1, min(1, w)) * min(abs(w), rdt * 160); }
-    A.s = OF[A.lv]; A.seen = 1; A.t = t; q = A.lv === PEAK ? 0 : AY; if (q && q < 3 && R.Art.more9) { hush(); if (A.st && !A.busy) A.st.fx.clear(); A.cut = false; R.Art.more9(g, q, cx, fy, bot, now); return; }      // when the day is there it is there, wherever they stand
+    A.s = OF[A.lv]; A.seen = 1; A.t = t; q = A.lv === PEAK ? 0 : AY; if (q && q < 4 && R.Art.more9) { hush(); if (A.st && !A.busy) A.st.fx.clear(); A.cut = false; R.Art.more9(g, q, cx, fy, bot, now); return; }      // when the day is there it is there, wherever they stand
     if (q) { R.Art.night9(g, cx, fy, bot); g.save(); R.Art.ring9(g, cx, fy); }
     paint(g, cx, fy, bot, now, kr); if (q) { g.restore(); R.Art.round9(g, cx, fy, now); }
   }
@@ -233,7 +233,7 @@ if (w) {                                         // an arm, two pixels wide, fro
   var OVER = [[-1, 4], [1, 7], [3, 3], [9, 5], [11, 8], [13, 4], [24, 6], [30, 5], [32, 3]];      // what grows in front of a sword that lies in it: [from his feet towards you, height]
   function front(g, t, cx, fy, o) {
     var h = HOUR[max(0, A.s)], bot = (o.bottom || fy + 44) - fy, r = A.st && A.st.r, d, i, x, n, q = A.lv === PEAK ? 0 : AY;
-    if (q && q < 3) { R.Art.over9(g, q, cx, fy); return; } if (q) { g.save(); R.Art.ring9(g, cx, fy); }
+    if (q && q < 4) { R.Art.over9(g, q, cx, fy); return; } if (q) { g.save(); R.Art.ring9(g, cx, fy); }
     grass(g, h, 0, h.dark, cx, fy, bot);
     if (r && r.who === 'k9' && R.Art.laid9 && R.Art.laid9(r)) { g.fillStyle = hex[h.dark]; d = r.flip ? -1 : 1; for (i = 0; i < OVER.length; i++) { x = round((r.lie9 === undefined ? r.x : r.lie9) - cx + d * OVER[i][0]); n = OVER[i][1]; g.fillRect(x, fy + 3 - n, 1, n); g.fillRect(x + 1, fy + 1 - n, 1, 3); } }
     r = A.st && A.st.p; if (r && R.Art.sunk9 && R.Art.sunk9(r)) { g.fillStyle = hex[h.dark]; x = round(r.x - cx + (r.flip ? -1 : 1) * R.Art.sunk9(r)); g.fillRect(x - 4, fy + 1, 9, 3); g.fillRect(x - 4, fy - 3, 1, 4); g.fillRect(x - 2, fy - 5, 1, 6); g.fillRect(x + 2, fy - 4, 1, 5); g.fillRect(x + 4, fy - 2, 1, 3); }
