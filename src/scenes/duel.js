@@ -91,8 +91,9 @@
     if (!b) return;
     if (!b.done) {
       b.acc += dt;
-      while (b.acc >= 0.028 && b.n < b.total) {
-        b.acc -= 0.028; b.n++;
+      var pace = G.run && G.run.duelN === 7 ? 0.016 : 0.028;      // the last fight does not wait for a slow talker
+      while (b.acc >= pace && b.n < b.total) {
+        b.acc -= pace; b.n++;
         if ((b.n & 1) === 0) sfx('type');
       }
       if (S.input && G.run && G.run.duelN === 7) b.n = b.total;      // the turn is yours: nothing still types
