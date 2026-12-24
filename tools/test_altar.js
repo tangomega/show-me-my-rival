@@ -768,5 +768,32 @@ section('20. Health is carried: nobody starts below ' + T.REST_P + ', and dark b
   const f = { hp: 25, maxHp: 30 }; eq([A.breathe(f, 4), A.breathe({ hp: 28, maxHp: 30 }, 4), A.breathe({ hp: 30, maxHp: 30 }, 4)], [{ heal: 4, block: 0 }, { heal: 2, block: 1 }, { heal: 0, block: 2 }], 'breathe(), also above 26');
 }
 
+section('the false moments: which one, and how long before it comes back');
+{
+  require(path.join(src, 'scenes/_false7.js'));
+  const F7 = R.False7, mid = [2, 3, 5, 6, 7], pairs = []; mid.forEach((a, i) => mid.slice(i + 1).forEach(b => pairs.push([a, b])));
+  let near = 99, light = 99, small = 0, fights = 0;
+  for (let s = 0; s < (QUICK ? 40 : 200); s++) {
+    const rng = R.RNG.create(7000 + s), meta = { altar: { seen: 0 } }, last = {}; let old = [];
+    if (s % 4 === 1) { meta.altar.seen = 3; last.over = last.title = 2; }                             // a save from before there was a memory
+    if (s % 4 === 2) meta.altar.tricks = [1, 2]; if (s % 4 === 3) meta.altar.tricks = { over: 'x', nope: 4, title: -1, roll: 99 };
+    for (let n = 0; n < 60; n++) {
+      const pr = s & 8 && n % 3 === 0 ? [3, 7] : rng.pick(pairs.filter(p => old.indexOf(J(p)) < 0 && !(s & 8 && J(p) === '[3,7]'))), form = [1].concat(rng.chance(0.5) ? pr : pr.slice().reverse(), 4), at = meta.altar.seen;
+      let here = 0; old = [J(pr)].concat(old).slice(0, 2); fights++;
+      form.slice(1).forEach((to, i) => {
+        const c = F7.choose(meta, to, i + 2, form, rng), big = to === 3 || to === 7;
+        ok(!big || c && c.big, 'the Thief and the Late Mirror always have one'); if (!c) return;
+        ok(c.big === big && (big ? F7.BIG : F7.SMALL).indexOf(c.id) >= 0, 'the right kind: ' + c.id + ' into ' + to); ok(to !== 4, 'none before the Still Water');
+        if (at === 0) eq(c.id, to === 3 ? 'over' : 'title', 'the first fight'); if (s % 4 === 0) eq(c.again, last[c.id] !== undefined, 'again');
+        if (last[c.id] !== undefined) { if (s % 4 && n < 8) { } else if (big) near = Math.min(near, at - last[c.id]); else light = Math.min(light, at - last[c.id]); }
+        last[c.id] = at; if (!big) { small++; here++; }
+      });
+      ok(here < 2, 'one light one a fight'); meta.altar.seen++; eq(rt(meta), meta, 'plain data');
+    }
+  }
+  ok(near >= 5, 'a big one comes back after five fights or more (got ' + near + ')'); ok(light >= F7.GAP && small > 0, 'a light one too (got ' + light + ')');
+  console.log('  shortest return: ' + near + ' fights, light ones ' + light + '; a light one in ' + (100 * small / fights).toFixed(0) + '% of fights');
+}
+
 console.log('\n' + (fail ? 'test_altar: FAILED ' + fail + ' of ' + (pass + fail) : 'test_altar: ALL PASS - ' + pass + ' checks'));
 process.exit(fail ? 1 : 0);
