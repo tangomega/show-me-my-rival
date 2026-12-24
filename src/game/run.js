@@ -607,7 +607,6 @@
       vowed(p, run);
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
-    if (run.slip) R.Forge.stageSlips(run, run.duel);
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
     if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;       // he comes back furious: the air is already tight
     return run.duel;
@@ -697,7 +696,6 @@
       act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
-    R.Forge.stageSlips(run, run.duel);           // its signs are counted anew in every stage
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
     if (healed > 0) run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: healed });
     return run.duel;

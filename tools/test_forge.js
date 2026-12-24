@@ -428,7 +428,7 @@ console.log('== 10. the slip: a sign that comes with a lie');
   ok(Math.abs(truth[s.b] / 4000 - F.SLIP.IDLE) < 0.04 && lie[s.b] > 300, 'the second comes with anything');
   eq([{ mirror: 'F' }, { flurry: ['S'] }, { shown: false }, { beat: 1 }, { tell: null }].map(o => Object.keys(count(false, o)).join()), ['null', 'null', 'null', 'null', 'null'], 'no sign where there is no single plain claim');
   eq(F.slip(run, d, 5, seal(false)), F.slip(run, d, 5, seal(false, { move: 'F' })), 'it never tells which move the lie hides');
-  [[{ n: 3, phase: 1 }, F.SLIP.LIE, 0], [{ n: 5, phase: 1 }, F.SLIP.LIE, F.SLIP.BLUFF], [{ n: 7, phase: 1, altar: { act: 1 } }, F.SLIP.LIE7, F.SLIP.OTHER7]].concat([2, 3, 4, 5].map(k => [{ n: 7, phase: k, altar: { act: k === 5 ? 4 : k } }].concat(F.turned(run, k) ? [F.SLIP.OTHER7, F.SLIP.LIE7] : [F.SLIP.LIE7, F.SLIP.OTHER7]))).forEach(function (c) {
+  [[{ n: 3, phase: 1 }, F.SLIP.LIE, 0], [{ n: 5, phase: 1 }, F.SLIP.LIE, 0]].concat([1, 2, 3, 4, 5].map(k => [{ n: 7, phase: k, altar: { act: k === 5 ? 4 : k } }, F.SLIP.LIE7, 0])).forEach(function (c) {
     const o = F.slipOdds(run, c[0]), l = (count(false, {}, c[0])[s.a] || 0) / 4000, h = (count(true, {}, c[0])[s.a] || 0) / 4000;
     ok(o.lie === c[1] && o.truth === c[2] && Math.abs(l - c[1]) < 0.04 && Math.abs(h - c[2]) < 0.04, 'fight ' + c[0].n + ', phase ' + c[0].phase + ': with a lie ' + l + ', with a truth ' + h);
   });

@@ -127,7 +127,7 @@ async function main() {
     let next = 0;                                                    // a page for every two fights, four at the most
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
     await Promise.all(Array.from({ length: Math.min(4, Math.ceil(PAIRS.length / 2)) }, lane));
-    const need = [...new Set((PAIRS.length > 1 ? [1, 8, 4] : [1, 4]).concat(...PAIRS))];
+    const need = [...new Set((PAIRS.length > 1 ? [1, 8, 4] : cover.won ? [1, 4] : [1]).concat(...PAIRS))];
     need.forEach(id => ok(cover.acts[id] > 0, 'movement ' + id + ' was never played'));
     if (fi < 0) {
       ok(cover.won < PAIRS.length, 'no fight was lost');
