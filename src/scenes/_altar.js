@@ -58,7 +58,7 @@
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
       else if (a.stolen) { law = 'YOU: NO ' + WORD[a.stolen] + '. IT: NO ' + WORD[BEATS_BY[a.stolen]]; lawC = 19; }
-      else if (t === 3 && a.last) { law = a.grab > 1 ? 'IT STEALS YOUR LAST WIN IN ' + a.grab + ' TURNS' : 'STEALS YOUR LAST WIN NEXT: ' + WORD[a.last]; lawC = 19; }
+      else if (t === 3 && a.last) { law = a.grab > 1 ? 'STEALS YOUR LAST WIN IN ' + a.grab + ' TURNS' : 'STEALS YOUR LAST WIN NEXT: ' + WORD[a.last]; lawC = 19; }
       else if (A.bolts(d)) { law = 'TIE AGAIN: LIGHTNING, BOTH LOSE ' + A.TUNE.BOLT; lawC = 23; }
       else if (a.law && a.rest > 0 && a.rest < 9 && !d.p.status.guardBroken && !d.r.status.guardBroken) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }      // a broken guard puts it off, and then nothing is promised
       if (law !== i) lawT = 0.3;
@@ -176,7 +176,7 @@
     // ---------------------------------------------------------------- cards
     // One card for each stage: its own rule, on its first turn, before that rule can cost anything (main). Whatever else happens for the
     // first time only lights the ? button (R.Learn), and what a button's numbers already count (R.Run.COUNTED) is not told at all.
-    var fiveT = 0, due = null, quiet = [], cause = null, reciting = null;
+    var fiveT = 0, fiveAt = 0, due = null, quiet = [], cause = null, reciting = null;
     function told7() { return run.told7 || (run.told7 = {}); }
     function cards(ids) {
       for (var i = 0, id, m = main(); ids && i < ids.length; i++) {
@@ -794,7 +794,10 @@
         y += 14;
       }
       var top_ = y;
-      if ((n = A.five(a))) {                    // what fight 5 has made of him, for the rest of this stage
+      m = S.duel.phase * 100 + S.duel.turn; if (!A.five(a)) fiveAt = 0; else if (!fiveAt) fiveAt = m;
+      n = habitNow() && S.input; i = !n && waitsNow();      // while you choose there is one line of rule, two at most: what counts this very turn goes first
+      j = (n || i || rest_ && rest_.now || law) && m - fiveAt > 1;
+      if ((n = A.five(a)) && !(j && n !== 'F')) {                    // what fight 5 has made of him, for the rest of this stage
         g.fillStyle = hex(fiveT > 0 && Math.floor(S.clock * 8) & 1 ? 23 : R.SceneForge.LIT[n]); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, n === 'F' && S.input && S.noStance ? R.Text.karma.five.F.blind : R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
       }
@@ -815,7 +818,7 @@
         for (i = 0; i < R.Lesson7.TUNE.LEFT; i++) { g.fillStyle = hex(i < a.lesson.left ? 1 : 8); g.fillRect(168 + i * 6, y + 3, 4, 4); }
         y += 10;
       }
-      if (rest_ && !reciting && (rest_.now ? y < top_ + 25 : y < top_ + 15) && !card) {      // what came along out of the last place
+      if (rest_ && !reciting && y < top_ + (rest_.now ? 15 : 5) && !card) {      // what came along out of the last place
         g.fillStyle = hex(2); g.fillRect(0, y, 180, 10); R.Font.draw(g, rest_.text, 90, y + 1, rest_.c, C2); y += 10;
       }
       if (n) {                                 // gold
@@ -872,7 +875,7 @@
     // A new rule stands between the picture and the buttons, where nobody is. It covers the items: a tap on it, or a move, takes it away
     function cardH() { return card.lines.length * 9 + 19; }
     function drawCard(g) {
-      var i, y = (soul.kind() === 'G' ? Math.min(L.bandY + 3, L.btnY - 16 - cardH()) : L.bandY + 3) + Math.max(0, 9 - Math.floor(card.t * 60));
+      var i, y = Math.min(L.bandY + 3, L.btnY - (soul.kind() === 'G' ? 16 : 11) - cardH()) + Math.max(0, 9 - Math.floor(card.t * 60));
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - (soul.kind() === 'G' ? 17 : 11));      // the bars of what it expects stay in sight
       R.UI.panel(g, 12, y, 156, cardH(), 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
       for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
@@ -975,7 +978,7 @@
         if (!open) { R.Font.draw(g, 'YOU TOOK IT', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
         R.Font.draw(g, CHOICE[m], c, y + 17 + j, MCOL[m], C2);
         l = m === 'S' ? ['IT STARTS', 'AT \u2665-' + T.CUT_HP] : m === 'F' ? ['ITS BAR', 'IS AT ' + T.CUT_POISE] : [];
-        if (m === 'G') { if (choosing.gift.heal) l.push('YOU \u2665+' + choosing.gift.heal); if (choosing.gift.block) l.push('ITS HIT -' + choosing.gift.block); if (d.altar.poise.p) l.push('BAR EMPTY'); }
+        if (m === 'G') { if (choosing.gift.heal) l.push('YOU \u2665+' + choosing.gift.heal); if (choosing.gift.block) l.push('ITS HIT -' + choosing.gift.block); if (d.altar.poise.p) l.push('BAR 0'); }
         for (k = 0; k < l.length; k++) R.Font.draw(g, l[k], c, y + 28 + k * 9 + j, m === 'G' ? 28 : 21, C2);
       }
     }
