@@ -65,7 +65,7 @@ const GROUPS = {
   'in-sync': ['in-sync'], check: ['check', 'check-docs-names'], corrupt: ['corrupt-1', 'corrupt-2', 'corrupt-3'], sealtrace: ['sealtrace'], test_brain: ['test_brain'],
   digest: CELL_STEPS.concat(['bounds']),
   bounds: CELL_STEPS.concat(['bounds']),                  // the bounds are computed from the digest cells
-  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_karma', 'test_altar', 'test_scenes7', 'test_things7', 'test_press7', 'test_weigh7', 'test_red7', 'test_hunt7', 'test_knot7', 'test_echo7', 'test_heave7', 'test_shape7', 'test_lesson7', 'test_taps', 'test_fight7', 'test_forge', 'test_trials', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
+  suites: ['test_combat', 'test_flow', 'test_audio', 'test_scenes', 'check_text', 'test_rules', 'test_karma', 'test_altar', 'test_scenes7', 'test_things7', 'test_press7', 'test_weigh7', 'test_red7', 'test_hunt7', 'test_duel7', 'test_knot7', 'test_echo7', 'test_heave7', 'test_shape7', 'test_lesson7', 'test_taps', 'test_fight7', 'test_forge', 'test_trials', 'test_sim', 'playtest', 'lint_pure', 'check_docs', 'check-docs-names'],
   'test_flow-full': ['test_flow-full']                    // runs only together with --full
 };
 const STEP_NAMES = new Set();
@@ -352,6 +352,7 @@ const SUITES = [
   { step: 'test_karma', script: 'tools/test_karma.js', args: [], est: 3 },
   { step: 'test_red7', script: 'tools/test_red7.js', args: [], est: 1 },
   { step: 'test_hunt7', script: 'tools/test_hunt7.js', args: [], est: 2 },
+  { step: 'test_duel7', script: 'tools/test_duel7.js', args: [], est: 3 },
   { step: 'test_knot7', script: 'tools/test_knot7.js', args: [], est: 1 },
   { step: 'test_echo7', script: 'tools/test_echo7.js', args: [], est: 1 },
   { step: 'test_heave7', script: 'tools/test_heave7.js', args: [], est: 1 },
