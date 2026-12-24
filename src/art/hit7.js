@@ -545,6 +545,7 @@
   function doAfter(x, y, d, pw) { if (B.act(st.act).clean) return; var e = add('rags', x, y, d, pw); e.act = st.act; e.n = 2 + pw * 2 | 0; if (st.act > 7) return; e = add('fall', x, 0, d, pw); e.act = st.act; e.n = 3 + pw * 3 | 0; }
   function blow(c, how, d, pw, y, col) {
     var m, L = c.L, k, q; if (!X || !brush()) return; m = moveOf(col); tell(L.x - d * 4, y, d, pw, m, c.W, c.fatal, false); for (k = 0; k < 2; k++) { q = TRK[k]; if ((k ? X.V : X.P) === c.W && m !== 'F' && q.n > 1) { q.fast = now(); q.at = -1; q.hit = true; } else { q.fast = -9; q.n = 0; } } dimW = 0; dimT = 0;
+    if (st.act === 9 && c.broke && !c.fatal) { shock(L.x, d, 1.7); return; }      // the quiet field: no stone breaks, both cloaks feel it (the grass: fx7.js, ripple)
     lamp(L.x - d * 6, y, pw, m); if (how === 'slam') { doSlabs(L.x - d * 4, d, pw); doWall(L.x + 6, 1, pw * 0.9); doWall(L.x - 6, -1, pw * 0.6); doChips(L.x, -3, d, pw, 5 + pw * 7 | 0); shock(L.x, d, 0.5 + pw * 0.4); }
     else if (pw >= 1.05) { if (m === 'S') doGash(L.x - d * 20, d, 44 + 26 * pw | 0); else if (m === 'G') doSlabs(L.x + d * 4, d, pw * 0.75); else doWall(L.x + d * 4, d, pw); doChips(L.x, m === 'F' ? y : -3, d, pw, 4 + pw * 4 | 0); shock(L.x, d, pw * 0.75); } else if (pw > 0.6) doChips(L.x - d * 3, -4, d, pw * 0.8, 3);
     if (pw >= 1.05) doAfter(L.x, y, d, pw);
@@ -556,7 +557,7 @@
   function land(a) { var h; if (!X || !brush()) return; h = (a.mh || 0) + M.max(0, -(a.my0 || 0)); if (h < 34) return; h = M.min(1.2, h / 62); doWall(a.x + 5, 1, h); doWall(a.x - 5, -1, h * 0.75); if (h > 0.8) doChips(a.x, -2, a.vx < 0 ? -1 : 1, 0.6, 4); }
   var dimL = -9;
   function wind(a, lead) { if (!X || !ctx || ctx.done || a !== ctx.W || ctx.clash || ctx.pow < 1.05 || !(lead > 0.055) || M.abs(R.Engine.real - dimL) < 1.4) return; dimL = R.Engine.real; dimW = (ctx.fatal ? 0.62 : 0.42) * (st.act === 4 || X.calm ? 0.4 : 1); dimT = lead + 0.05; }
-  function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
+  function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; R.Art.ink7.still = st && st.act === 9 && !c.fatal; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
   function choose(on) { var k; if (!on && choosing) for (k = 0; k < EN; k++) if (ev[k].on && !lying(ev[k])) ev[k].on = false;      // what the pause swept away does not come back
     choosing = on; if (on) { gust = 0; dimT = dimK = dragT = 0; Q.on = false; Q.want = null; } }
   function peak(mode, bg) {

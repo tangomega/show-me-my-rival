@@ -74,7 +74,7 @@
   var SKIN = mat([BO[2], BO[4], BO[4]], 0, 3), SKINF = mat([BO[1], BO[3], BO[3]], 0, 3);
   function hold(K, far) {                                    // laid over the hilt, not gripping it
     var h = far ? K.handF : K.hand, e = far ? K.elF : K.el, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1, m = far ? SKINF : SKIN, i; dx /= L; dy /= L; C.next();
-    if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) * 180 / M.PI, m, true, 0); return; }
+    if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) * 180 / M.PI, m, true, 0); return; }
     if (!K.w) { C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, m); return; }
     C.cap(h[0] - dx, h[1] - dy, 1.5, h[0] + dx * 0.6, h[1] + dy * 0.6, 1.5, m);                 // two long fingers hang down over the other side
     for (i = 0; i < 2; i++) C.line(h[0] + 1.6, h[1] + 0.6 - i * 1.7, h[0] + 3.2 - i * 0.8, h[1] - 0.8 - i * 1.7, far ? BO[3] : i ? BO[2] : BO[4]);

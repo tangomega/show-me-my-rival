@@ -64,7 +64,7 @@
     var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
     if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.4, e[0], e[1], 1.6, far ? sleeveF : sleeve); } if (what === 1) return;
     C.next(); C.cap(e[0], e[1], 1.9, h[0] - dx * 1.6, h[1] - dy * 1.6, 1.4, far ? wrapF : wrap);
-    if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, wrapF, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? wrapF : hand);
+    if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, wrapF, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? wrapF : hand);
   }
   // The legs do not stand: they hang from the hips as the water leaves them, one knee a little drawn up, toes down, and where he comes low they trail behind him.
   // Where the pose says so they are a tail. K.u: [how far they bend over their length, -, the way they leave the hip in degrees (-90 down, 0 ahead, 180 back), how much of it]

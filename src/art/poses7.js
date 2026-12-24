@@ -40,6 +40,23 @@
 //  sink        7  1  falling, FLOOR, deepest, down 0.9 s, stir, hold 5 6   a.y must be 0 at frame 1. The head comes up from 1.2 to 1.85 s; stop it before that with play(a, 'sink', sec, 0, 3)
 //  getup7      7  -  kneeling, lean, half up, back down, up, draw, idle    2.7 s, from sink. Its last frame is idle
 //  swept 2, twisted 3, sway 4, low 2, sinking 3      a guard cut from in front, from behind; two misses (0 1 and 2 3); a lock that goes down. See their comments
+//
+// Between the blows (nobody fights in these). in: 2 in a pose = the sword is in its scabbard. Calm clips are drawn upright: use them instead of idle, bow and kneel whenever he only stands, listens or walks.
+//  stand       4  -  upright, sword low, the weight on one leg (loop)
+//  walk        6  -  heel, over it, push; the other leg (loop, 0.7 s)      go AT EXACTLY 40 units/s (you, k4), 50 (he): k.play(a, 'walk'); k.go(a, x, Math.abs(x - a.x) / 40), no easing, or the feet slide.
+//                                                                          Slower or faster: a.rate and the speed by the same factor. End with 'stand'. A step is 14 / 17.5 units
+//  stalk       6  -  the same, knees bent, blade ready (loop, 1.0 s)       22 units/s (you), 28 (he)
+//  turnaway    5  -  turns on the spot, stands with his back to us, hold 3 4
+//  lookhands7  5  -  empty hands come up, hold 2 3 4: one hand, then the other ('lookhands' is the ninth body's own). The sword is in the scabbard: sheathe7 before it
+//  sheathe7    5  -  blade up, laid to the mouth, in, home, hand away 1.5 s. draw7: the other way, 1.2 s, ends in stand. Between them only clips with in: 2 (lookhands7, backwall)
+//  backwall    7  -  towards us, back and palms flat on a wall behind him, one look aside in 5 s, hold 2..6. The house must be behind him in the picture, not beside him
+//  Pairs, face to face, started on the same tick, feet still. The one who does it is drawn on top (st.top).      you > he      he > you      you > k4      k4 > you
+//  pushaside / pushed         5  1  a hand under the sword arm and up (you), on it and down (he)                    D 42          D 40          D 34          D 36
+//  graspwrist / wristheld     5  1  the blow stopped at the wrist, hold 2 3 4; he lifts you on to your toes         D 32          D 32          D 28          D 26
+//  offhand / takehand         6  2  he sits, sees a hand (1: hold it as long as you like), HANDS, up 0.7 s, stand   D 38          D 36          D 33          D 33
+//  hold / held7               7  1  under his back, 0.5 s of his weight, down 1.2 s, hold 5 6                       D 21          D 21          D 18          D 18
+//  float       4  -  no weight: limbs drift apart, the cloth opens (loop)  move him slowly, with lift(); turn the picture or st.flipY as you like
+//  onstring    4  -  hand and foot on a rope 6 units before him (loop)     lift() up 16 units/s, no x: hand and foot stay on the rope, the foot and then the hand takes a new hold
 //  k2 has his own sprint, wallrun and kick: he swims, and the rags are the whip. kick: once round himself, tip of the rags at 41,22 on frame 2, D 43
 //
 // Stage stand-ins for a sprite body: see ALT in _stage7.js. R.Rig7.clip (rig7.js) makes a clip; the k3 / k5 lines at the end fit two odd bodies to these poses.
@@ -479,22 +496,135 @@
     { h: [-0.6, 14.6], n: [3, 25.4], b: -1.2, f: [7, 0], g: [-7, 0], a: [12, 20], s: -70, o: [10, 22], of: 1, r: -16 },
     { h: [-0.4, 16], n: [0.6, 27.6], b: 0.2, f: [6, 0], g: [-6, 0], a: [11, 18], s: -52, o: [-6, 17], r: -2 }];
 
+  // ================================================================ between the blows: two people, and not two fighters
+  // seq: poses as one line of text, a blank between two: 'h1,2n3,4r5' is { h: [1, 2], n: [3, 4], r: 5 }, '=' the base T as it is; without a sign it differs from the base, with + from the pose before it
+  function seq(s, T) { var o; return s.split(' ').map(function (q) { o = mix(q[0] === '+' ? o : T, {}); q.replace(/([a-z]+)([-.\d,]+)/g, function (_, k, v) { o[k] = v.indexOf(',') < 0 ? +v : v.split(',').filter(String).map(Number); }); return o; }); }
+  // tall: a pose of yours worn by one who is half again as high. meet: the point of B's skeleton that lies on point p of A's, the two D apart and face to face (up, out: moved on by so many units)
+  function tall(p, o) {
+    var r = mix(p, {}), k, q = 'hnaowfg', x; for (k = 0; k < 7; k++) if ((x = p[q[k]])) r[q[k]] = k > 4 ? [x[0] * 1.5, x[1] * 1.6] : [x[0] * 1.3, x[1] < 11.5 ? x[1] * 1.5 : 17.25 + (x[1] - 11.5) * 1.22];
+    return o ? mix(r, o) : r;
+  }
+  function talls(L, o) { return L.map(function (p, i) { return tall(p, o && o[i]); }); }
+  function meet(D, sa, p, sb, out, up) { return [(D - p[0] * sa[0] + (out || 0)) / sb[0], (p[1] * sa[1] + (up || 0)) / sb[1]]; }
+  // the hands of L go where the others' are: wherever a pose has none of its own
+  function join(L, to, D, sa, Q, from, sb, out, up) { return L.map(function (p, i) { var o = {}; if (!p[to]) o[to] = meet(D, sa, Q[i][from], sb, out, up); return mix(p, o); }); }
+  // the sword v units out of the scabbard, the hand on it (the line of the scabbard: see scabbard in rig7.js)
+  function drawn(p, v, sk, whole) { return mix(p, { a: [p.h[0] + (4.4 + v * 0.906) / sk[0], p.h[1] + (2 + v * 0.423) / sk[1]], s: 205, l: v * whole, in: 1 }); }
+  function duo(a, b, durs, o, fast) { o.quiet = true; o.fast = fast; clip(a, durs, o); clip(b, durs, o); }
+  var T;
+
+  clip('stand', [900, 800, 900, 800], { loop: true, quiet: true, fast: 0.16 });
+  T = seq('h-.9,11.4n-.7,20.6b.5f-.8,0g3.8,0k1,1a-3.6,9.4s212o3,9.8r0')[0];
+  P.stand = seq('= n-.6,20.3o3,9.6r-2 n-.6,20.1a-3.6,9.2o3,9.4r-3 n-.6,20.3r-1', T);
+  V.stand = talls(P.stand);
+
+  // six drawings: heel, over it, push; the same on the other leg. The foot on the floor goes back at one speed (even), and that is the speed he walks at
+  clip('walk', [117, 116, 117, 117, 116, 117], { loop: true, even: 1, feet: 1, quiet: true, fast: 0.14, go: [40, 0] });
+  function steps(w, m) {                                   // w: half a step; m(k, s): the body in drawing k of 3; s: how far the arms go against the legs
+    var L = [], i, k, a, b, q; for (i = 0; i < 6; i++) { k = i % 3; a = [w - k * w * 2 / 3, [0.5, 0, 0.6][k]]; b = [[-w, -w * 0.3, w * 0.62][k], [1.7, 2.6, 2][k]]; q = m(k, [1, 0.35, -0.6][k] * (i < 3 ? 1 : -1)); q.f = i < 3 ? a : b; q.g = i < 3 ? b : a; L.push(q); } return L;
+  }
+  function short(L) { L.forEach(function (p) { p.f[0] *= 0.76; p.g[0] *= 0.76; }); return L; }
+  P.walk = steps(5.3, function (k, s) { return { h: [0.2, [10.5, 11.3, 11.1][k]], n: [1.6, [19.4, 20.3, 20.1][k]], b: -0.2, a: [-3.4 - s * 2.6, 9.8 + M.abs(s) * 0.5], s: 208 - s * 5, o: [2.4 + s * 5.4, 10.4 + M.abs(s)], y: -7 * s, t: 6 * s, r: -2 }; });
+  V.walk = short(talls(P.walk));
+
+  clip('stalk', [167, 166, 167, 167, 166, 167], { loop: true, even: 1, feet: 1, quiet: true, fast: 0.14, go: [22, 0] });
+  P.stalk = steps(4.2, function (k, s) { return { h: [-0.4, [8.7, 9.3, 9.1][k]], n: [2.4, [16.6, 17.3, 17.1][k]], b: -0.8, a: [9.4, 13 + k * 0.4], s: 24, u: [1], y: -4 * s, t: 4 * s, r: -10 }; });
+  V.stalk = short(talls(P.stalk, [0, 1, 2, 0, 1, 2].map(function (i) { return { u: [0], a: [12.6, 19.4 + i * 0.4], s: 14, o: [-7, 21], oe: 1, fg: 1, r: -4 }; })));
+
+  clip('turnaway', [170, 160, 200, 1500, 1500], { loop: true, loopFrom: 3, feet: 2, quiet: true, fast: 0.1 });
+  T = seq('h.6,11.3n.2,20.4b-.2f-2.2,0g2,0k-1,-1a-3.6,9.4s214sb1o3.6,9.6y176t0r4')[0];
+  P.turnaway = seq('y16t30', P.stand[0]).concat(seq('h0,10.8n0,19.6f3,0g-2,1.4k1,1y74t-34sb0r-4 y140t-10n.2,20r0 = n.3,20.1r7', T));
+  V.turnaway = talls(P.turnaway);
+
+  clip('lookhands7', [240, 320, 1200, 460, 1500], { loop: true, loopFrom: 2, quiet: true, fast: 0.16 });
+  T = seq('h-.6,11.2n.8,19.8b-.9f2.6,0g-2.6,0a7,13.2s0l0in2o10.4,14.8of1fg2y14t4r-28q.6,-.8')[0];
+  P.lookhands7 = seq('a2,9o5,9.6n0,20.6b0r-6q0,0 a6.4,11.4o9.6,12.6r-16 = a7.6,14.2o9.6,13.8r-30 n.8,19.6', T);
+  V.lookhands7 = talls(P.lookhands7).map(function (p) { p.r *= 0.7; return p; });
+
+  clip('sheathe7', [260, 260, 200, 520, 260], { quiet: true, fast: 0.16 }); clip('draw7', [200, 260, 90, 260, 420], { quiet: true, fast: 0.1, snap: [0, 0.3, 0.2, 0, 0] });
+  function belt(sk, f, B, off) {                                // up before him, laid to the mouth, in, home, the hand away
+    var h = f(seq('h-.4,11.2n.4,20.2b-.4f3,0g-2.8,0a0,0o4.4,11.4of1y-30t24r-16')[0]);
+    return [f(seq('h-.5,11.2n0,20.4f3,0g-2.8,0a8,16s84o2.6,11in1r-2')[0]), drawn(h, 10.6 * B, sk, off), drawn(h, 5.4 * B, sk, off), drawn(mix(h, { r: -10 }), 1, sk, 0), mix(h, f(seq('a-3,9.4l0s205in2o3,9.8of0y0t0b.2r0')[0]))];
+  }
+  function same(p) { return p; }
+  P.sheathe7 = belt(PS, same, 1, 0.68); V.sheathe7 = belt(VS, tall, 1.5, 0.56);
+  P.draw7 = P.sheathe7.slice().reverse(); V.draw7 = V.sheathe7.slice().reverse(); P.draw7[4] = P.stand[0]; V.draw7[4] = V.stand[0];
+
+  clip('backwall', [120, 160, 1700, 260, 900, 240, 1500], { loop: true, loopFrom: 2, feet: 3, quiet: true, fast: 0.07 });
+  T = seq('h0,11.4n0,20.4b0f-1.9,0g1.9,0k-1,1a-6.6,7.9e1s270l0in2o6.6,7.9oe-1of1fg2y50t8r0')[0];
+  P.backwall = seq('h0,10n.6,18.4y20a-5,12o8,12 n0,20.8 = t-44r-3 t-44r-3 = n0,20.2r3', T);
+  V.backwall = talls(P.backwall);
+
+  // ---------------------------------------------------------------- hand on arm. The one's hand is where the other's wrist is: meet
+  duo('pushaside', 'pushed', [90, 80, 150, 420, 260], { contact: 1, snap: [0.3, 0, 0, 0, 0] }, 0.05);
+  T = seq('a-5,9.4s200of1fg1')[0];
+  P.pushaside = seq('h-1,10.6n.8,19.4b-.2f5,0g-5,0o6,16r-4 h2.6,10n5.6,18.6f8,0g-7,.5o18,20.6r-2 h3.6,10.6n7,19.4f8.6,0g-6.6,.8o19,23r6 +h4,10.8n7.4,19.8g-6,.8o19.2,23.8r10 h2,10.8n3,19.8f5.6,0g-4,0o8.4,15r0', T);
+  V.pushaside = seq('h-1,14.6n1,25.6f7,0g-8,0a-8,16s208o8,23of1fg1r-4 +h3,12.6n7.4,22.6b-.4f13,0g-11,.6a-7,15s204o15.2,13r-14 +h4,11n9.4,20b-1a-8,16s200o15,9.4r-24 +h4,10.6n9.6,19.4b-1.2a-8.4,16.4s198o14.8,8.6r-26 h2,13.6n4.6,24f9,0g-8,0a-7,15s206o11,20of1r-6');
+  V.pushed = join(seq('h0,14.6n2,25.4f8,0g-8,0a13,20s14o-6,21fg1r-4 h-.6,14.4n0,25.2b.6f8,0g-8,0s40o-7,22fg1r4 +h-3,14.6n-3.6,25b1.4f8,.8g-10,0e1s84o-12,22oe1r12y-24t14 +h-4,14n-5.4,24b1.6f7,1g-12,0s112o-15,20r16y-34t22 h-3,13n-1.6,23.4b-.6f7,0g-11,0a5,24s96o-6,16fg1r-4'), 'a', 42, PS, P.pushaside, 'o', VS, -1, 2.3);
+  P.pushed = join(seq('h-.6,10.2n1.4,18.8b-.2f5.6,0g-5.6,0a11.6,16s14o-3,12r-4 h-.4,9.8n2,18b-.4f6,0g-6,0s-8o-4,14fg1r-8 +h-.4,8.8n4,15.8b-1.4f7,0g-8.6,.8s-24o-6,18oe1r-18 +h-.2,8.4n4.8,14.8b-1.8g-9,1.2s-18o-7,18r-24 h-1.6,9.4n.4,17.8b-.6f6,0g-8,0a6,10s-30u1,r-8'), 'a', 40, VS, V.pushaside, 'o', PS, -2.3, -1.4);
+
+  duo('graspwrist', 'wristheld', [80, 90, 700, 800, 700], { contact: 1, loop: true, loopFrom: 2, snap: [0.4, 0, 0, 0, 0] }, 0.05);
+  T = seq('h.6,10n3,18.8b.4f6,0g-7,0a-7,10s206of1o12.6,23r14')[0];
+  P.graspwrist = seq('o4,15h-1,10.6n0,19.4fg1r4 = h.4,9.5n2.6,18o12.4,22.2 h.6,9.8n2.8,18.5o12.6,22.8r16 h.4,9.6n2.6,18.1o12.4,22.4', T);
+  V.wristheld = join(seq('h-2,14.6n-1,25b1f8,0g-10,0a-3,35e1s150o9,26of0fg1r0 h-1.6,14.6n.6,25b-.8f8,0g-10,0e1s105o7,18of0fg1r-16 +h-2,14.6s100 +h-1.6,14.6s105 +h-2,14.6s100'), 'a', 32, PS, P.graspwrist, 'o', VS, -2, 2.4);
+  T = seq('h0,16.4n1,27.6b.2f6,0g-6,0a-8,17s212of1o14.2,21.4r-12')[0];
+  V.graspwrist = seq('o8,20fg1 = o14,21.8n.6,27.8 o14,22.1n.5,28r-8 o14,21.9n.6,27.8', T);
+  P.wristheld = join(seq('h0,9.6n1,17.6b0f7,0g-7,0a-4,24e1s140o6,20of0fg1r0 h0,9.6n3,17.6b.8f7,0g-7,0e1s118o8,13of0fg1r14 +h1.6,11.4n3,20f3.4,1.1g-4,1.1s112 +s118 +s112'), 'a', 32, VS, V.graspwrist, 'o', PS, -1.4, 1.6);
+
+  // ---------------------------------------------------------------- a hand held out, and one that takes it
+  duo('offhand', 'takehand', [260, 420, 160, 300, 380, 900], { contact: 2 }, 0.14);
+  T = seq('a-5,9s206of1')[0];
+  P.offhand = seq('h-.6,11n1,19.8f4,0g-4,0o4,12r-10 h-1.4,9.4n4.4,16.8b-1f6,0g-6,0o13.4,13.4fg1r-20 h-1.4,9n4.8,16.2b-1f6,0g-6,0o14,12.6r-22 +h-4.4,8n-2,16.6b1g-7,0o9.6,15r-4 h-1,10.8n-.4,19.8b.4f4.6,0g-4.6,0o10.6,16.6r6 h-.6,11.2n.4,20.2f4,0g-4,0o12.4,16.4r8', T);
+  V.takehand = join(seq('h-3,3.8n-7,14.4b-1.4f10,0g5,0k1,1a-14,1.4s180o2,7of1r-26 h-3,3.8n-6.4,14.8b-1f10,0g5,0a-14,1.4s180o4,9of1fg1r14 h-2.6,4n-3.6,14.8b-1.6f9,0g2,0a-13,1.6s180of1r10 +h-.6,8.6n5,17.4b-1.8f6,0g-5,0a-9,9s194r-4 +h0,15n3,25.4b-.6f5,0g-6,0a-7,16s208r-14 h0,16.8n2.4,27.4f4,0g-4,0a-5.6,17s212of1r-14'), 'o', 38, PS, P.offhand, 'o', VS, 0.6);
+  T = seq('a-7,16s212of1')[0];
+  V.offhand = seq('h-.4,16.8n1,27.8f5,0g-5,0o5,19r-14 h-2.4,14n6.4,22.8b-1.4f8,0g-8,0o14.4,11fg1r-26 h-2.4,13.4n7.2,21.8b-1.4f8,0g-8,0o15,9.8r-28 +h-4,13.6n-.4,24b.6g-9,0o11.6,13.4r-14 h-1,16.4n.4,27.4f6,0g-6,0o12,16.4r-14 +h-.4,17n.6,28f5,0g-5,0o12.2,16.2', T);
+  P.takehand = join(seq('h-3,2.8n-5,10.8b-1.4f6.6,0g3,0a-10,1.4s180o1,6of1r-34 +n-4.6,11.4b-1o4,8fg1r22 h-2.4,3n-1.8,11.4b-1f6.4,0g1.6,0a-9,1.6s180of1r18 +h0,6.6n4,13.8b-1.2f4.6,0g-4,0a-7,6s192r8 +h.4,10.4n2.4,19b-.2f3.6,0a-5,9s206r12 h-.4,11.3n.4,20.4f3.2,0g-3,0a-4,9.4s210of1r12'), 'o', 36, VS, V.offhand, 'o', PS, 0.6);
+
+  // ---------------------------------------------------------------- caught, and let down: his arm is under your back all the way
+  duo('hold', 'held7', [90, 120, 500, 600, 600, 1300, 1300], { contact: 1, loop: true, loopFrom: 5, snap: [0.3, 0, 0, 0, 0, 0, 0] }, 0.05);
+  T = seq('a-8,7s190of1')[0];
+  P.hold = seq('h0,9.8n4,18f9,0g-7,0o14,18fg1r-4 h3.4,9n8,17.4f10,0g-8,0o21,20.6r-6 +h1.4,7.8n7.4,15.2b-.4g-8.4,0o21,17r-12 +h1,6n7.2,13b-.8a-8,5s184o20.6,12.4r-20 h.4,4.8n7.2,11.4b-1f9.6,0g-8.6,0a-8,2.4s181o20.2,7r-28 +n7.4,11.1r-31 +n7.2,11.5r-29', T);
+
+  V.held7 = seq('h0,14n-2,25b1f8,0g-2,0a2,28s60o6,26fg1r14 +h2,14n-5.6,23.6b2g3,0a-4,14s200o-10,14oe1r34 +h2.4,11.6n-6.6,19.4b1.4f9,0g4,0a-10,9s192o-13,8r46 +h2.6,7.4n-7,15b.8f10,0g5,0a-10,5s184o-15,4r54 +h2.6,3.8n-7.4,11b1g5.6,0a-10,1.6s180o-17,1r60 +n-7.4,10.8r62 +n-7.4,11.1r58');
+  T = seq('a-11,13s200of1')[0];
+  V.hold = seq('h-1,14.4n4,24.6f10,0g-9,0o15,20fg1r-8 h0,12.6n6.8,21.8b-.6f11,0g-11,0o18,11.6r-18 +h-.6,11n7,19.4b-1g-12,0o18,9.4r-24 +h-1,9n7.4,16.6b-1.4g-13,0a-11,9s192o18,6r-32 +h-1.4,7.4n8,14b-1.8g-14,0a-11,6s187o17.4,4.4r-42 +n8.2,13.6r-46 +n8,14.2r-43', T);
+
+  P.held7 = seq('h0,9.6n-1.6,18b.8f6,0g-2,0a2,21s60o5,19fg1r14 +h1.6,9.4n-4,16.8b1.6f6.4,0g2,0a-4,10s200o-7,10oe1r30 +h2,7.6n-5,13.6b1f7.4,0g3,0a-8,6s190o-10,6r42 +h2,5n-5.4,11b.6f8,0g4,0a-8,2.4s182o-11,2.4r52 +h2,2.8n-5.6,8.8b.8f7,0a-7,1.4s180o-12.6,1r60 +n-5.6,8.6r62 +n-5.6,8.9r57');
+
+  // ---------------------------------------------------------------- no weight, and all of it on one hand
+  clip('float', [900, 1000, 900, 1000], { loop: true, quiet: true, fast: 0.4, drift: 0.55, rise: 1 });
+  T = seq('n.6,20.8f5,3g-5,4a-9,15.6s196o11,18r14 n.4,21f6.6,4.4g-6.4,5a-10,18s184o11.6,20.6r20 n.4,21f7.4,6g-7.6,6a-10,21s172o11,23.6r26 n.4,21f6,4.6g-6.6,4.6a-10,18.4s186o12,21r18');
+  function adrift(sk, f) { return T.map(function (p, i) { return turned(f(mix(p, { h: [0, 12], b: 1.6, k: [1, -1], e: 1, oe: 1, fg: 1, y: -8 * (i % 3) })), [16, 21, 26, 21][i], sk, 0, 12 * sk[1] / 1.42); }); }
+  P.float = adrift(PS, same); V.float = adrift(VS, tall);
+  // the rope: 6 units before him. Hand and foot go down it together with the whole of him going up; first the foot takes a new hold, then the hand
+  clip('onstring', [250, 250, 250, 250], { loop: true, even: 1, quiet: true, fast: 0.12, go: [0, 40] });
+  function climb(sk, top, foot, p) { return [0, 1, 2, 3].map(function (i) { var u = i / 3, s = 4; return mix(p(u, i), { o: [7.4 / sk[0], (top - i * s) / sk[1]], of: 1, g: [4 / sk[0], (foot - (i + 2) % 4 * s) / sk[1]] }); }); }
+  P.onstring = climb(PS, 37, 13.6, function (u, i) { return { h: [-3.4, 11 - [0, -0.6, 0.6, 0.6][i]], n: [-6 + u * 1.4, 18.4 + u], b: 1 - u, f: [-6 + u * 3, 3 + u * 3], k: [1, 1], a: [-11, 14 - u], e: 1, s: 214 + u * 8, r: 16 - u * 8 }; });
+  V.onstring = climb(VS, 61, 21, function (u, i) { return { h: [-3.8, 16.4], n: [-6 + u * 1.6, 26.4 + u], b: 1 - u, f: [-9 + u * 4, 4 + u * 4], k: [1, 1], a: [-17, 20 - u], e: 1, s: 214 + u * 8, r: 12 - u * 6 }; });
+
   // ---------------------------------------------------------------- the third body's great arm (its u: wrist x, wrist y, angle, curl) goes where the off hand of these poses goes
   (function () {
-    var T = G.TWEAK.k3 = {}, HOLD = { catch: [0.5, 0.1, 0.6, 0.72, 0.68], hurl: [0.6, 0.6, 0.6, 0.05, 0.3] }, k;
+    var T = G.TWEAK.k3 = {}, HOLD = { catch: [0.5, 0.1, 0.6, 0.72, 0.68], hurl: [0.6, 0.6, 0.6, 0.05, 0.3] }, TOUCH = { pushaside: 0.2, graspwrist: 0.6, offhand: 0.35, takehand: 0.4, hold: 0.2, onstring: 0.7 }, k;      // TOUCH: his palm is where the others have their hand, nine units before his wrist
     function great(name) {
       return V[name].map(function (p, i) {
         var o = p.o || [p.h[0] + 6, p.h[1] + 4], sx = p.n[0] * VS[0] + 4, sy = p.n[1] * VS[1] - 3, dx = o[0] * VS[0] - sx, dy = o[1] * VS[1] - sy, d = M.sqrt(dx * dx + dy * dy) || 1, y, floor;
-        if (d > 14) { d = M.min(32, d * 1.2) / d; dx *= d; dy *= d; } y = sy + dy; floor = y < 7;
-        return { u: [sx + dx, floor ? 6.3 : y, floor ? -12 : M.atan2(dy, dx) / RAD, HOLD[name] ? HOLD[name][i] : floor ? 0.25 : 0.12], fg: floor ? 1 : 0.4 };
+        if (TOUCH[name]) { d = M.max(9, d - 8) / d; dx *= d; dy *= d; } else if (d > 14) { d = M.min(32, d * 1.2) / d; dx *= d; dy *= d; } y = sy + dy; floor = y < 7;
+        return { u: [sx + dx, floor ? 6.3 : y, floor ? -12 : M.atan2(dy, dx) / RAD, TOUCH[name] ? i || name === 'onstring' ? TOUCH[name] : 0.1 : HOLD[name] ? HOLD[name][i] : floor ? 0.25 : 0.12], fg: floor ? 1 : 0.4 };
       });
     }
     for (k in G.EXTRA) T[k] = great(k);
     G.TWEAK.k5 = { catch: [null, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.3 }], hurl: [{ oe: -0.3 }, null, null, { oe: -0.3 }, null] };      // his arms are long: keep the holding one straight
   })();
 
-  // the fourth body has your bones and his part: upside down in the airlock, above you on the wall
+  // the fourth body has your bones and his part: upside down in the airlock, above you on the wall; hand on arm he plays the other's pose, cut down to his size
+  function small(p, o) {
+    var r = mix(p, {}), k, q = 'hnaofg', x; for (k = 0; k < 6; k++) if ((x = p[q[k]])) r[q[k]] = k > 3 ? [x[0] / 1.5, x[1] / 1.6] : [x[0] / 1.3, x[1] < 17.25 ? x[1] / 1.5 : 11.5 + (x[1] - 17.25) / 1.22]; return mix(r, o);
+  }
+  function hand4(L, D, M_, from, to, out, up, cut) { return L.map(function (p, i) { var q = M_[i][from], o = {}; if (q && i) o[to] = meet(D, PS, q, PS, out, up); return cut ? small(p, o) : o; }); }
   G.TWEAK.k4 = {
+    pushed: hand4(V.pushed, 34, P.pushaside, 'o', 'a', -1, 2, 1).map(function (p, i) { return i < 4 ? p : mix(p, { a: [4, 17] }); }), wristheld: hand4(V.wristheld, 28, P.graspwrist, 'o', 'a', -2, 2, 1), takehand: hand4(P.takehand, 33, P.offhand, 'o', 'o', 0.6, 0),
+    pushaside: hand4(V.pushaside, 36, P.pushed, 'a', 'o', 2, 1, 1), graspwrist: hand4(V.graspwrist, 26, P.wristheld, 'a', 'o', 1.4, -1.6, 1), offhand: hand4(P.offhand, 33, P.takehand, 'o', 'o', 0.6, 0),
+    hold: V.hold.map(function (p) { return { o: [18, p.o[1] * 1.17] }; }),
     airlock: P.airlock.map(function (p, i) { return turned(mix(p, { a: [i ? 11.4 : -7, i ? 15.6 : 25], e: i ? -1 : 1, s: i ? -32 - i % 2 : 140, u: [0, 0, i ? 0 : 1], o: [-9, 20], oe: 1, fg: 1 }), 180, PS, 0, 15); }),
     wallclash: P.sprint.slice(2, 3).concat(P.sprint.slice(0, 1), P.sprint).map(function (p) { var k = turned(mix(p, { n: [p.h[0] + 6.4, p.h[1] + 5.8], b: 0.4, a: [p.h[0] - 8, p.h[1] + 3], e: 1, s: 154, o: [p.h[0] + 13, p.h[1] + 9], of: 1, fg: 1, r: 6, y: -20, t: -30 }), 90, PS, 0, 9, 4); k.w = k.a; return k; })
   };

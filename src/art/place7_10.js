@@ -118,10 +118,10 @@
     if (!R.Art.live7 || !a.def || a.hidden) return; if (a.map7 !== map) { a.map7 = map; if (a.rig7) a.rig7.mode = ''; } a.x = src.x + (a.near || 0); R.Art.live7(g, a, a.x - cx, 0, now, 0);
   }
   function host(g, now, cx, o, map) {
-    var a = A.V, r = A.r, w = knows(o), q; note(r, now); if (r.who && r.who !== 'k10' && r.who !== a.who) return;
+    var a = A.V, r = A.r, w = knows(o), q, clap; note(r, now); if (r.who && r.who !== 'k10' && r.who !== a.who) return;
     if (w === 2) { lie(a, 'truth10'); a.flip = r.flip; a.hidden = false; a.wrong = 0; }
     else if (a.clip === 'truth10' || a.clip === 'back10' && now >= A.since && now - A.since < 0.14) { if (a.clip === 'truth10') A.since = now; lie(a, 'back10'); a.flip = r.flip; }      // he closes his eyes and lowers it before he goes on
-    else { q = w || A.wrong ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w) a.t += LATE * 1000 * (r.rate || 0); }      // found: the floor is ahead of him by as much as it was behind
+    else { q = w || A.wrong || (clap = r.clip === 'clap10') ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w) a.t += LATE * 1000 * (r.rate || 0); else if (clap) a.t = M.max(0, a.t - 120); }      // found: the floor is ahead of him by as much as it was behind. Unfound it applauds with him, a beat off, and never with the sword of half a second ago in its hand: that is so whether he lies or not
     if (r.clip !== 'host10') A.bows = now; a.near = now - A.bows > NEAR && !r.hidden ? A.p.x < r.x ? -13 : 13 : 0;      // one step, all at once
     if (w === 1) map = null;                                                  // and he has his own colours down there, he alone: it is told at a glance
     if (R.Art.anim(a.who, a.clip)) show(g, a, r, w === 2 || a.clip === 'back10' ? M.floor(now * 15) / 15 : now, cx, map);
