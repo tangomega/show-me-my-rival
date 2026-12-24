@@ -27,7 +27,7 @@
     clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
     cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
-  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
+  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'The dust' };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
     vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
@@ -117,6 +117,9 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
+    // the seventh fight: while you choose, and after it. One count, and what this one was
+    slipSeen: function (k, lies, n) { return SLIPS[k].toUpperCase() + (n ? ': LIED ' + lies + ' OF ' + n + (n === 1 ? ' TIME' : ' TIMES') : ': FIRST TIME SEEN'); },
+    slipWas: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' LIED' : ' TOLD THE TRUTH'); },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
     slipSly: function (k) { return 'IT MAY FAKE ' + SLIPS[k].toUpperCase() + ' NOW'; },
@@ -126,8 +129,8 @@
     omenHead: function () { return 'YOU HAVE PUT INTO THE LAST FIGHT'; },
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
-    causeOf: function (c) { return 'FIGHT ' + c.n + '. YOU WERE ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
-    recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'ENDING ' + p.n + (t ? ': ' + t.name.toUpperCase() : ''); }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
+    causeOf: function (c) { return 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+    recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'HOW DID YOU END ' + (t ? t.name.toUpperCase() : 'FIGHT ' + p.n) + '? ' + (p.i + 1) + '/' + p.of; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
