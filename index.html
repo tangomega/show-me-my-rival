@@ -29626,11 +29626,11 @@ if((n=sumBy(ev,'r',['wrench']))){K.hurt('r',n);num('r','-'+n,19);}
 if(res.bolt){n=sumBy(ev,'p',['bolt','rupture']);K.hurt('p',n);if(n)num('p','-'+n,19,true,8);n=sumBy(ev,'r',['bolt','rupture']);K.hurt('r',n);num('r','-'+n,19,true,8);E.buzz([20,30,90]);}
 strain(res);return;
 }
-n=sumBy(ev,ls,null,['late','stagger','posture','crack']);K.hurt(ls,n);
+n=sumBy(ev,ls,null,['fell','late','stagger','posture','crack']);K.hurt(ls,n);
 if(res.six){if(res.six.to>res.six.from||res.over)law=' ';six.hit(res);if(sixv)for(e=0;e< res.six.felled;e++)sixv.past[sixv.i++]='f';}
 if(res.six&&ls==='r'){if(res.six.none){num('r',ui('six_none'),8,true,0,true);sfx('resist');}else if(n)num('r',n>1?ui('six_two'):ui('six_one'),n>1?23:21,n>1,0,true);else num('r','0',8);}
 else num(ls,n>0?'-'+n:'0',n>0?19:8,n>=4||res.doubled);
-n=sumBy(ev,w,null,['late','stagger']);if(n){K.hurt(w,n);num(w,'-'+n,19);}
+n=sumBy(ev,w,null,['fell','late','stagger']);if(n){K.hurt(w,n);num(w,'-'+n,19);}
 if(ls==='p')E.buzz(res.guardBreak?[20,40,20]:30);
 if(res.guardBreak&&!res.stagger&&!res.over){if(soul.kind())word('GUARD BROKEN',28);else num(ls,'GUARD BROKEN',28,false,12);}
 if(res.resisted){sfx('resist');st.kit.ring(V.x,-30,40,1,0.24,9,5);}
@@ -36391,7 +36391,7 @@ var heavy = !!(x.heavy || res.heavy || x.beat === 2);
 tense = Math.max(res.tensionBefore || 0, res.tensionAfter || 0); hot = arena ? 0 : heat();
 base = (st.act === 4 ? 0.8 : 1) * (1 + 0.16 * hot); reset(); ts(1); st.busy = true; t0 = E.time; hitT = -1;
 W1 = side === 'r' ? V : P; dmg = clash ? Math.max(res.dmgP || 0, res.dmgR || 0) : (side === 'r' ? res.dmgP : res.dmgR) || 0;
-c = { clash: clash, W: W1, L: foe(W1), d: sgn(foe(W1).x - W1.x), dmg: dmg, o: x, done: false, slow: false, fatal: !!(x.fatal || res.over), broke: !clash && !!res.guardBreak, quick: x.next !== undefined && x.next !== null && !x.last, rup: false,
+c = { clash: clash, W: W1, L: foe(W1), d: sgn(foe(W1).x - W1.x), dmg: dmg, o: x, done: false, slow: false, fatal: !!(x.fatal || res.over) && !(res.over === 'p' && res.events.some(function (e) { return e.t === 'fell'; })), broke: !clash && !!res.guardBreak, quick: x.next !== undefined && x.next !== null && !x.last, rup: false,
 pow: clamp(0.35 + dmg * 0.17 + (heavy ? 0.35 : 0), 0.35, 1.7), cp: st.opts.swap ? 19 : 9, cr: V.who === 'rival2' ? 31 : st.act === 4 ? 28 : ashen(V) ? 12 : 19 };
 if (res.events) for (k = 0; k < res.events.length; k++) {
 if (res.events[k].t === 'rupture') c.rup = true;

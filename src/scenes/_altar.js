@@ -501,11 +501,11 @@
           if (res.bolt) { n = sumBy(ev, 'p', ['bolt', 'rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19, true, 8); n = sumBy(ev, 'r', ['bolt', 'rupture']); K.hurt('r', n); num('r', '-' + n, 19, true, 8); E.buzz([20, 30, 90]); }
           strain(res); return;
         }
-        n = sumBy(ev, ls, null, ['late', 'stagger', 'posture', 'crack']); K.hurt(ls, n);
+        n = sumBy(ev, ls, null, ['fell', 'late', 'stagger', 'posture', 'crack']); K.hurt(ls, n);
         if (res.six) { if (res.six.to > res.six.from || res.over) law = ' '; six.hit(res); if (sixv) for (e = 0; e < res.six.felled; e++) sixv.past[sixv.i++] = 'f'; }
         if (res.six && ls === 'r') { if (res.six.none) { num('r', ui('six_none'), 8, true, 0, true); sfx('resist'); } else if (n) num('r', n > 1 ? ui('six_two') : ui('six_one'), n > 1 ? 23 : 21, n > 1, 0, true); else num('r', '0', 8); }
         else num(ls, n > 0 ? '-' + n : '0', n > 0 ? 19 : 8, n >= 4 || res.doubled);
-        n = sumBy(ev, w, null, ['late', 'stagger']); if (n) { K.hurt(w, n); num(w, '-' + n, 19); }
+        n = sumBy(ev, w, null, ['fell', 'late', 'stagger']); if (n) { K.hurt(w, n); num(w, '-' + n, 19); }
         if (ls === 'p') E.buzz(res.guardBreak ? [20, 40, 20] : 30);
         if (res.guardBreak && !res.stagger && !res.over) { if (soul.kind()) word('GUARD BROKEN', 28); else num(ls, 'GUARD BROKEN', 28, false, 12); }      // (the names of the signs are up there)
         // why it hurt that much: one reason, the biggest
