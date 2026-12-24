@@ -512,4 +512,9 @@
     osc(v, 'triangle', 210 * p, t, 0.08, 0.35, { f1: 110 * p });
     noise(v, t + 0.04, 0.26, 0.9, { ft: 'bandpass', f: 900 * p, f1: 350 * p, q: 1.2, a: 0.04 });   // boots dragged over stone
   });
+
+  // for audio/rooms2.js
+  var OUT = { begin: begin, open: open, layer: layer, crest: crest, hot: hot, pan: pan, pad: pad, chord: chord, breathe: breathe, held: held,
+    sing: sing, vibrato: vibrato, drum: drum, thump: thump, hiss: hiss, sweep: sweep };
+  for (var ok in OUT) K[ok] = OUT[ok];
 })(globalThis.RIVAL = globalThis.RIVAL || {});

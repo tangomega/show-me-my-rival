@@ -118,8 +118,8 @@ const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big 
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
   'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
 const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
-if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
-const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon']);
+if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js', 'rooms2.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
+const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon', 'room_kiln', 'room_feast', 'room_stage']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
 const PRELUDE = inline('prelude', `
