@@ -3,6 +3,7 @@
   'use strict';
   var D = R.Demo, SEVEN = ['where'];
   function seven(id, ends, flags, before) { return function () { D.run(ends, flags, 7, { before: before }); D.play(id, SEVEN); }; }
+  function hunt(hp, gap) { return function () { R.Hunt7.again = hunt(hp, gap); D.run('SSSSSS', { hunt7: true }, 7, { before: function (r) { if (hp) r.duel.p.hp = hp; if (gap) r.duel.altar.hunt.gap = gap; } }); D.play('hunt', SEVEN); }; }
   function champion(at) { return function () { R.Duel7Scene.done = function () { R.Engine.go('demo', { done: 'duel' }, 0.5); }; R.Duel7Scene.go(at); }; }
   function part(id, p) { return function () { R.Engine.go('tale_' + id, { back: 'demo', part: p }, 0.4); }; }
   function tale(id) { return function () { R.Engine.go('tale_' + id, { back: 'demo' }, 0.4); }; }
@@ -23,9 +24,9 @@
       text: 'Six endings decide who waits for you in fight 7.',
       harsh: 'Seven bosses were opened today and not one is finished. A name on a table is not a boss.',
       verdict: 'Four full fights first. The rest can wait.' },
-    { id: 'hunt', name: 'THE RUTHLESS: THE HUNT', kind: 'first', by: 'Yours. The steps are Claude\'s.', need: function () { return R.Hunt7; }, go: seven('hunt', 'SSSSSS', { hunt7: true }),
+    { id: 'hunt', name: 'THE RUTHLESS: THE HUNT', kind: 'first', by: 'Yours. The steps are Claude\'s.', need: function () { return R.Hunt7; }, go: hunt(), more: [['AT YOUR BACK', hunt(0, 1)], ['ONE LIFE LEFT', hunt(1, 1)]],
       text: 'He is behind you and he walks. Let him reach you and he beats you across the earth.',
-      harsh: 'The first beating is thrilling. The fifth is waiting. Some turns still left testers no way out.',
+      harsh: 'The first beating is thrilling. The third is waiting, even cut short.',
       verdict: 'The best fight we have. Finish it first.' },
     { id: 'duel', name: 'THE MERCIFUL: THE CHAMPION', kind: 'first', by: 'Yours. The raised order is Claude\'s.', need: function () { return R.Duel7Scene; }, go: champion('enter'), more: [['HE FALLS', champion('fall_r')], ['HE WINS', champion('kill_S')], ['YOU WIN', champion('last')]],
       text: 'A fair duel. Both hide the order of three moves. One of them hits far harder.',
@@ -43,10 +44,10 @@
       text: 'Ruthless and merciful together. He gives you exactly what you gave.',
       harsh: 'Close to the Champion. If he only feels strict, nobody will know why he is his own boss.',
       verdict: 'The next fight to build, not now.' },
-    { id: 'savior', name: 'THE SAVIOR', kind: 'try', by: 'The gap in the table is yours, the Savior Claude\'s.', need: 'tale_savior', go: tale('savior'),
-      text: 'Merciful and deceitful together. Kindness you cannot trust.',
-      harsh: 'Easily a softer copy of the Cruel.',
-      verdict: 'Only a face and an ending for now.' },
+    { id: 'savior', name: 'THE OPEN HAND', kind: 'try', by: 'The gap in the table is yours, the rest Claude\'s.', need: 'tale_savior', go: tale('savior'), more: [['HE WINS', part('savior', 'kill_G')], ['YOU WIN', part('savior', 'end_G')]],
+      text: 'Merciful and deceitful together. Who wins holds the other over the ice: cut, or spare?',
+      harsh: 'The clearest rule of all the new fights. But is it a boss, or one very good scene?',
+      verdict: 'Test it longer before you build it.' },
     { id: 'hollow', name: 'THE HOLLOW', kind: 'try', by: 'Claude\'s.', need: 'tale_hollow', go: tale('hollow'),
       text: 'You were a little of everything. So is he.',
       harsh: 'The finished mixed fight already does this job.',
