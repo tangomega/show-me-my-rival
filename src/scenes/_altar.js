@@ -588,7 +588,7 @@
       } else {
         if (AU) AU.music(null, 1.2);
         E.buzz(200); if (S.duel.altar.six) six.close();
-        if (S.duel.altar.gave) yield* soul.gave(); else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
+        if (S.duel.altar.gave) yield* soul.gave(); else if (S.duel.fell === 'house') yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
         t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : line('death_' + S.duel.altar.act); S.dying = 0.001;
         yield* last(t, 1.2);
         G.duelOver('r');

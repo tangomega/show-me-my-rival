@@ -119,7 +119,7 @@ async function main() {
   try {
     cp.execFileSync(process.execPath, [path.join(__dirname, 'build.js'), '--out', file], { stdio: 'ignore' });
     const html = fs.readFileSync(file, 'utf8');
-    const arr = sim.runChain({ bot: 'adaptive', tag: 'adaptive', seed: 7100, idx: 0, runs: 60, unlocks: 'all', arrivals: PAIRS.length, noTiming: true }).arrivals;
+    const arr = sim.runChain({ bot: 'adaptive', tag: 'adaptive', seed: 7100, idx: 0, runs: 60, unlocks: 'all', arrivals: PAIRS.length + 10, noTiming: true }).arrivals.filter(a => !HR.Karma.pure(a.run.scars));      // a pure route has its own fight, never one of these forms
     ok(arr.length > 0, 'the sim never reached duel 7');
     browser = await pw.chromium.launch();
     const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0, scenes: {} };

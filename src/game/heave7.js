@@ -5,7 +5,7 @@
 //   Each of you has so much breath, and it has to last: whoever struck when the bell fell has FULL, the other one less.
 //   A push takes one breath, two or three of them. One must be left for every pass still to come.
 //   Whoever pushed harder sends the house into the other: HIT. As hard as each other: it stays, and the next pass is worth as much more.
-//   Into the last pass goes everything that is left (three at most), so nobody chooses there.
+//   Into the last pass goes everything that is left, so nobody chooses there: whoever has saved more has it.
 // Both see at any time what the other has left. The three buttons say how much: S one, G two, F three. He learns nothing from it about how you fight.
 //
 // State: duel.altar.heave = { p, r: breath left, n: passes so far, carry: what the ties have left on it, by: who struck when the bell fell, path } while it is open;
@@ -18,6 +18,7 @@
     FULL: 9, LESS: 8,      // breath
     HIT: 3,                // what the house does to the one it is sent into
     MOST: 9,               // and it never does more than that, however long it has hung there
+    END: 8,                // what it is worth to him to end it here, over the health: he plays harder for a pass that can kill
     TRUE: [0.6, 0.5, 0.45] // how often what he shows is true at each pass, before what he knows of the player
   };
 
@@ -33,24 +34,31 @@
   }
   function kinds(left, n) { return MOVES.filter(function (m) { return left - AMT[m] >= T.PASSES - 1 - n; }); }
   function hit(carry) { return Math.min(T.MOST, T.HIT + carry); }
-  function rest(left) { return Math.min(3, left); }
   function next(carry, a, b) { return a === b ? hit(carry) : 0; }
 
   // What a position is worth to the Rival, in health, when both spend their breath as well as it can be spent
-  function worth(p, r, n, carry, memo) {
-    var k, a, b;
-    if (n === T.PASSES - 1) { a = rest(p); b = rest(r); return a > b ? -hit(carry) : a < b ? hit(carry) : 0; }
-    k = p + '/' + r + '/' + n + '/' + carry; if (k in memo) return memo[k];
-    return (memo[k] = R.Brain.equilibrium(table(p, r, n, carry, memo), kinds(r, n), kinds(p, n)).value);
+  function worth(p, r, n, carry, hp, php, memo) {
+    var k;
+    if (n === T.PASSES - 1) return goes(p, r, n, carry, hp, php, null);
+    k = [p, r, n, carry, hp, php].join('/'); if (k in memo) return memo[k];
+    return (memo[k] = R.Brain.equilibrium(table(p, r, n, carry, hp, php, memo), kinds(r, n), kinds(p, n)).value);
   }
-  function table(p, r, n, carry, memo) {
+  // a and b into pass n, and what comes after it. hp: his health, php: yours
+  function goes(a, b, n, carry, hp, php, on) {
+    var h = hit(carry);
+    if (a > b) return h >= hp ? -hp - T.END : -h + (on ? on(0, hp - h, php) : 0);
+    if (a < b) return h >= php ? php + T.END : h + (on ? on(0, hp, php - h) : 0);
+    return on ? on(h, hp, php) : 0;
+  }
+  function table(p, r, n, carry, hp, php, memo) {
     var o = {}, lp = kinds(p, n), lr = kinds(r, n);
     MOVES.forEach(function (x) { o[x] = {}; MOVES.forEach(function (y) {
-      var a = AMT[y], b = AMT[x]; o[x][y] = lr.indexOf(x) >= 0 && lp.indexOf(y) >= 0 ? (a > b ? -hit(carry) : a < b ? hit(carry) : 0) + worth(p - a, r - b, n + 1, next(carry, a, b), memo) : 0;
+      var a = AMT[y], b = AMT[x];
+      o[x][y] = lr.indexOf(x) >= 0 && lp.indexOf(y) >= 0 ? goes(a, b, n, carry, hp, php, function (c, h, q) { return worth(p - a, r - b, n + 1, c, h, q, memo); }) : 0;
     }); });
     return o;
   }
-  function payoff(duel) { var k = of(duel); return table(k.p, k.r, k.n, k.carry, {}); }
+  function payoff(duel) { var k = of(duel); return table(k.p, k.r, k.n, k.carry, duel.r.hp, duel.p.hp, {}); }
   function legal(duel, side) { var k = of(duel); return kinds(k[side], k.n); }
   // One answer. What the player likes to strike with says nothing about his breath, so he plays the numbers, not the player
   function seal(duel, brain, q) {
@@ -82,7 +90,7 @@
   function play(duel, pm, rm) {
     var k = of(duel), o = { pm: pm, rm: rm, i: k.n, turn: key(duel), one: null, last: null, done: false, over: null };
     o.one = pass(duel, k, AMT[pm], AMT[rm]); k.n++;
-    if (!duel.over && k.n === T.PASSES - 1) { o.last = pass(duel, k, rest(k.p), rest(k.r)); k.n++; }
+    if (!duel.over && k.n === T.PASSES - 1) { o.last = pass(duel, k, k.p, k.r); k.n++; }
     o.over = duel.over; o.done = !!duel.over || k.n >= T.PASSES;
     if (o.done) duel.altar.heave = null;
     return o;

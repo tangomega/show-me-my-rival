@@ -1284,7 +1284,7 @@ section('4b. Run, draft, memory and unlock checks');
   eq(run.stage, 'duel', 'duel 7 phase 1 won: waiting for startPhase2');
   run.duel.p.hp = 5; run.duel.p.status.bleed = 2; run.duel.p.status.guardBroken = 1;
   d = RUN.startPhase2(run);
-  ok(d.phase === 2 && d.tension === 0 && d.altar.act === run.form7[1] && d.r.hp === Math.round(RUN.MOVEMENTS[run.form7[1]].hp * R.Karma.TUNE.MIX_HP[2]) && run.form7.join() === '1,6,5,2,4', 'phase 2 duel, by the endings of fights 2, 3 and 5: ' + run.form7);
+  ok(d.phase === 2 && d.tension === 0 && d.altar.act === run.form7[1] && d.r.hp === Math.round(RUN.MOVEMENTS[run.form7[1]].hp * R.Karma.TUNE.MIX_HP[2]) && run.form7.join() === '1,2,5,6,4', 'phase 2 duel, by the endings of fights 5, 3 and 2: ' + run.form7);
   eq(d.p.hp, 5 + RUN.PHASE2_HEAL + R.Karma.TUNE.MIX_REST[2], 'a stale save with no finisher chosen catches its breath'); ok(d.p.status.bleed === 0 && d.p.status.guardBroken === 0, 'statuses cleared');
   eq(d.r.boons.filter(id => !/^(grudge|manner)$/.test(B.byId[id].who)).length, 6, 'rival keeps its boons');
   d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; C.beginTurn(d);

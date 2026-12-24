@@ -282,7 +282,7 @@
     player_death_final: [
       "You could see the end. It could see you.",
       "You came all this way to show me that.",
-      "You nearly had me. 'Nearly' is my favorite word of yours.",
+      "You came so far. 'So far' is my favorite thing about you.",
       "All that way, to die on the last step. Walk it again."
     ],
     // Died with the Rival almost dead. {rivalHp} = what it had left.
