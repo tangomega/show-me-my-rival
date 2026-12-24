@@ -187,7 +187,7 @@
     e = yield* fight(D); D.hp = null; if (e !== 'win') clear();
     if (e === 'win') yield* last(D); else if (e === 'both') yield* D.end('BOTH FALL', 'NOTHING IS OWED ANY MORE.', 10); else if (J.lose[e]) yield* J.lose[e](D);
   }
-  R.Tale.add('just', { act: 1, name: 'THE JUST', what: 'IDEA', music: null, opts: {}, parts: T, script: function* (D) { reset(D); yield* J.enter(D); yield* play(D); } });
+  R.Tale.add('just', { act: 1, name: 'THE RIVAL', what: 'IDEA', music: null, opts: {}, parts: T, script: function* (D) { reset(D); yield* J.enter(D); yield* play(D); } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 
 // SHOW ME MY RIVAL - tale: THE JUST, his finishing blow on you, by the move that felled you (J.lose.S, .G, .F; the rules and the plain are in tale_just.js).
