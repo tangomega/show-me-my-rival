@@ -80,7 +80,7 @@
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
       if (know.n) legalR = legalR.filter(function (m) { return know.out.indexOf(m) >= 0; });      // three blows at once: what the law leaves
-      l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && soul.lies() ? legalR.filter(function (m) { return m !== t; }) : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {
@@ -105,13 +105,14 @@
           if (w.r > 1) { o.tag = w.poise ? 'BREAKS ' + w.r : 'TAKES TWO'; o.col = 23; o.hot = true; }
           if (!o.tag && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
         }
-        else if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : end; o.col = 23; o.hot = true; }
+        else if (w && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; o.full = !!w.poise; }
         else if (w && w.held && !soul.kind()) { if (!reciting && (S.duel.altar.all || S.duel.r.hp - w.r === 1)) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'BAR HOLDS'; o.col = 9; } }      // it keeps its feet: said before, not after
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }      // the foot says CLASH
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (l && l.dead && c && !c.dead && !o.tag && !soul.kind()) { o.tag = c.p ? 'TIE: \u2665-' + c.p : 'TIE: SAFE'; o.col = 10; }      // the skull is for losing with it
         if (soul.kind()) soul.tag(m, o, w, l);
+        if (soul.kind() === 'F' && x >= S.duel.p.hp) o.dead = true;      // it may let you live, once. Nobody has told you
         if (R.Lesson7.waits(S.duel, shown && !shown.two && shown.tell || null) === m && w) { o.tag = 'COUNTERED'; o.col = 9; o.skull = o.hot = false; o.c = 8; }
         if (reciting && w && S.duel.altar.places && !reciting.back) { x = BEATS[m]; if (x !== 'S') { o.tag = x === 'G' ? 'HEAL ' + A.TUNE.BACK_G : 'SHAKES ' + A.TUNE.BACK_F; o.col = x === 'G' ? 28 : 21; } }      // what beating that ending gives you, and so nothing about which it is
         if (!reciting && w && !o.tag && w.shaken !== undefined) { o.tag = 'BREAKS IT'; o.col = 23; }
@@ -295,7 +296,7 @@
       else if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
         if (info.ledger) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : sealed.confidence > 0.33 ? 'IT EXPECTS YOUR ' : 'IT GUESSES YOUR ') + WORD[sealed.top];
-        else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k)) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
+        else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k) && soul.kind() !== 'F') S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
       }
 
       // The player's window: time all but stops, and waits.
@@ -313,6 +314,7 @@
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
+      else if (MOVES.some(function (m) { return odds[m] && odds[m].full; })) S.infoLine = R.Text.karma.poise;      // why it falls with that much health left
       S.input = true;
       yield function () { return S.choice !== null; };
       S.input = false; st.twin(null); fold(); S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
@@ -366,6 +368,7 @@
         else if (e.t === 'five') yield* turning(e.k);
         else if (e.t === 'all') yield* together(e.id);
         else if (e.t === 'tempts') { word(R.Text.karma.tempts + S.duel.altar.tempt, 30, true); K.say(K.taunt('tempts'), true); read(); yield 0.6; }
+        else if (e.t === 'part') { read(); sfx('mind', { pitch: 0.7 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); yield 0.2; }
         else if (e.t === 'half') { yield* soul.turn(e); cards(['half_' + e.k + e.stage]); read(); }
         else side(e);
       }
@@ -489,7 +492,7 @@
         else num(ls, n > 0 ? '-' + n : '0', n > 0 ? 19 : 8, n >= 4 || res.doubled);
         n = sumBy(ev, w, null, ['late', 'stagger']); if (n) { K.hurt(w, n); num(w, '-' + n, 19); }
         if (ls === 'p') E.buzz(res.guardBreak ? [20, 40, 20] : 30);
-        if (res.guardBreak && !res.stagger) { if (soul.kind()) word('GUARD BROKEN', 28); else num(ls, 'GUARD BROKEN', 28, false, 12); }      // (the names of the signs are up there)
+        if (res.guardBreak && !res.stagger && !res.over) { if (soul.kind()) word('GUARD BROKEN', 28); else num(ls, 'GUARD BROKEN', 28, false, 12); }      // (the names of the signs are up there)
         // why it hurt that much: one reason, the biggest
         if (res.resisted) { sfx('resist'); st.kit.ring(V.x, -30, 40, 1, 0.24, 9, 5); }
         if (res.unlearned) sfx('unlearned');

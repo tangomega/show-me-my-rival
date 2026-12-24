@@ -371,7 +371,7 @@
       def = merged(def, { hard: MT.MIX_HIT[sk] });
     }
     if (so && R.Karma.TUNE.SOUL_R[so]) def = merged(def, { maxR: num(def.maxR, 0) + R.Karma.TUNE.SOUL_R[so] });
-    return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] : 0), exploit: num(def.exploit, base.exploit) * (so ? R.Karma.TUNE.EXPLOIT[so] : 1), honesty: num(def.honesty, base.honesty) };
+    return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] + (k === 5 ? R.Karma.TUNE.HP_5[so] : 0) : 0), exploit: num(def.exploit, base.exploit) * (so ? R.Karma.TUNE.EXPLOIT[so] : 1), honesty: num(def.honesty, base.honesty) };
   }
   // What the place before leaves behind in stage k: the id of that movement, or null. Only between two middle stages of a fight of six.
   // How many exchanges each place of a fight of six stages lasts at least.

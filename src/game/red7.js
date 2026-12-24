@@ -15,7 +15,7 @@
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
     STAGES: [2, 3, 5],     // of the route
-    MANY: 2,               // how often it hangs in each
+    MANY: 2,               // how often it hangs in each; from the turn of stage 2 on every hit does, and in stage 5 only while the row is its rule (altar.part)
     LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
     LINKS: 4,              // exchanges, and then it falls
     HIS: 2,                // his begins with this much more: he has done it before
@@ -30,22 +30,26 @@
   function half(n) { return Math.ceil(n * T.GIVE); }
   function grow(p) { return T.GROW[Math.min(p.n, T.GROW.length - 1)]; }
 
-  function first(a) { return !!a.half && (a.stage === 2 || !a.reds); }      // after the turn of a stage a first hit hangs too: in stage 2 every one of them, elsewhere if there has been no row yet
+  function hangs5(a) { return a.part === 1 || !!a.half && a.part === 0; }
+  function first(a) { return a.stage === 5 ? hangs5(a) : !!a.half && a.stage === 2; }      // after the turn of a stage a first hit hangs too: in stage 2 every one of them, elsewhere if there has been no row yet
   // Before the turn of a stage nothing that falls on him ends it (R.Altar.gated).
   function take(duel, n) { return R.Altar.gate(duel) ? R.Altar.gated(duel, n) : n; }
   // May this exchange stay in the air? By the size of the row it was hit with: R.Altar has put it into the events.
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner, i, e, row = 0;
-    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
+    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY && !(a.stage === 2 && a.half) || a.stage === 5 && !hangs5(a) || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
     for (i = 0; i < res.events.length; i++) { e = res.events[i]; if (e.t === (w === 'p' ? 'fury' : 'rage')) row = e.n; }
     return (first(a) || row > R.Karma.TUNE.HEAT[a.stage]) && (w === 'p' ? res.dmgR : res.dmgP) >= (first(a) ? 1 : T.LEAST);
   }
   // Takes the blow back out of the health of the one it hit, and holds it over him.
   function open(duel, res) {
     var a = duel.altar, w = res.winner, n = w === 'p' ? res.dmgR : res.dmgP;
-    if (w === 'r') res.events.forEach(function (e) { if (e.t === 'dmg' && e.side === 'p' && e.by === 'breath') n -= e.n; });      // what his row took, not what your breath did
+    if (w === 'r') {                                                // no breath is lost before it has fallen (fall)
+      var gasp = 0; res.events = res.events.filter(function (e) { if (e.t !== 'dmg' || e.side !== 'p' || e.by !== 'breath') return true; gasp += e.n; return false; });
+      if (gasp) { n -= gasp; res.dmgP -= gasp; duel.p.hp += gasp; duel.tally.lostP -= gasp; } else a.breath = Math.min(R.Altar.breaths(a), a.breath + 1);
+    }
     if (w === 'p') { duel.r.hp += n; duel.tally.lostR -= n; } else { duel.p.hp += n; duel.tally.lostP -= n; }
-    duel.p.status.guardBroken = duel.r.status.guardBroken = 0;      // both hands are on it: no move is free against it
+    duel.p.status.guardBroken = duel.r.status.guardBroken = 0; MOVES.forEach(function (m) { duel.p.status.sealed[m] = duel.r.status.sealed[m] = 0; });      // both hands are on it: no move is free against it
     a.red = { side: w, pot: n + (w === 'r' ? T.HIS : 0), n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = (a.reds | 0) + 1;
     return a.red;
   }
@@ -81,6 +85,7 @@
     var a = duel.altar, H = R.Karma.TUNE.HEAT[a.stage], r;
     a.red = null; a.rowed = duel.p.results.length;      // what hit before the row says nothing about what comes after it (R.Altar.again)
     a.fury = side === 'r' ? Math.max(a.fury, Math.min(R.Karma.TUNE.FURY, 2)) : H; a.rage = side === 'p' && !gave ? R.Karma.TUNE.RAGE : H;
+    if (side === 'p' && a.breath > 0) a.breath--;
     if (side === 'r') n = take(duel, n);
     r = R.Combat.strike(duel, side, n, 'row'); r.side = side; r.n = n; r.gave = !!gave;
     return r;

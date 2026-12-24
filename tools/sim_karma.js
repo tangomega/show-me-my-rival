@@ -31,7 +31,11 @@ function arrive(ends, seed, hp) {
 function odds(d, tell, shown, mem, first) {
   const legal = C.legal(d, 'r'), p = { S: 0, G: 0, F: 0 }, s = A.soul(d);
   let h = !shown ? null : mem.h;
-  if (s && s.k === 'F' && !first) {
+  if (s && s.count && !first) h = s.count.length > 2 || !s.count.length ? 1 / 3 : s.count.indexOf(true) >= 0 ? 0 : s.count.length === 2 ? 1 : 0.5;
+  else if (s && s.code && !first) {                                                       // a sign for each blow, and after the turn for one he does not play
+    h = 0.33; const c = s.signs[0] && s.code[s.signs[0]];
+    if (c) { legal.forEach(m => { p[m] = s.half ? (m === c ? 0 : m === tell ? 0.4 : 0.6) : m === c ? 1 : 0; }); const n = p.S + p.G + p.F; if (n) { M.forEach(m => { p[m] /= n; }); return p; } }
+  } else if (s && s.k === 'F' && !first) {
     const T = K.TUNE, sh = T.SHOWS[d.altar.stage], dc = T.DECOY, on = k => s.signs.indexOf(k) >= 0;
     if (mem.set !== s.all.join()) { mem.set = s.all.join(); mem.past = []; }
     if (s.flip) {                                                                      // the other way round: a sign that is left means the truth
@@ -118,7 +122,8 @@ function fight(ends, seed, skill, hp, out, trace) {
         const g = d.altar.guess, p = { S: 0, G: 0, F: 0 }, lr = C.legal(d, 'r'); M.forEach(m => { const c = LOSES[m]; if (lr.indexOf(c) >= 0) p[c] += g[A.bluff(w, m)]; else lr.forEach(q => { p[q] += g[A.bluff(w, m)] / lr.length; }); });
         pm = first ? rng.pick(lp) : choose(d, null, p, rng, 1.5);
       } else if (w) pm = keep(d, tell, w, rng, first);
-      else { const p = odds(d, tell, x.shown, mem, first); if (x.two) { const hi = LOSES[tell] === x.two ? x.two : tell, h = skill === 'good' ? mem.two || 0.6 : 0.5; mem.two = (mem.two || 0.6) * 0.7 + (x.move === hi ? 0.3 : 0); M.forEach(m => { p[m] = m === hi ? h : m === tell || m === x.two ? 1 - h : 0; }); } const ag = s7 && s7.hunts ? s7.again : s7 && s7.k === 'S' && d.p.results.length && d.p.results[d.p.results.length - 1] === 'L' ? d.r.moves[d.r.moves.length - 1] : null; if (ag && !first) { let n = 0; const G7 = s7.hunts ? K.TUNE.HUNT : K.TUNE.AGAIN[d.altar.stage]; M.forEach(m => { p[m] *= m === ag ? G7 + 0.12 : (1 - G7) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
+      else { const p = odds(d, tell, x.shown, mem, first); if (x.two) { const hi = LOSES[tell] === x.two ? x.two : tell, h = skill === 'good' ? mem.two || 0.6 : 0.5; mem.two = (mem.two || 0.6) * 0.7 + (x.move === hi ? 0.3 : 0); M.forEach(m => { p[m] = m === hi ? h : m === tell || m === x.two ? 1 - h : 0; }); } if (s7 && s7.wont && s7.wont.now && !first) { const T = K.TUNE, w = s7.wont.hit.map(n => Math.pow(T.WONT + (1 - T.WONT) / 3, n) * Math.pow((1 - T.WONT) * 2 / 3, s7.wont.n - n)), all = w.reduce((v, x) => v + x, 0), q = { S: 0, G: 0, F: 0 }; w.forEach((x, i) => { q[s7.wont.now[i]] += x / all; }); let n = 0; M.forEach(m => { p[m] *= q[m] * 0.83 + (1 - q[m]) * 0.08; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (s7 && s7.k === 'S' && d.r.status.guardBroken > 0) { p.G = 0; p.S = 0.55; p.F = 0.45; }
+        const ag = s7 && (s7.wont || d.r.status.guardBroken > 0) ? null : s7 && s7.hunts ? R.LOSES_TO[d.p.moves[d.p.moves.length - 1]] || null : s7 && s7.k === 'S' && d.p.results.length && d.p.results[d.p.results.length - 1] === 'L' ? d.r.moves[d.r.moves.length - 1] : null; if (ag && !first) { let n = 0; const G7 = s7.hunts ? K.TUNE.HUNT : K.TUNE.AGAIN[d.altar.stage]; M.forEach(m => { p[m] *= m === ag ? G7 + 0.12 : (1 - G7) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
         pm = choose(d, tell, p, rng, 1.5); }
       if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // a slip
