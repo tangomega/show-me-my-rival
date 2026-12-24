@@ -5,7 +5,7 @@
 (function (R) {
   'use strict';
 
-  var MOVES = ['S', 'G', 'F'], MCOL = { S: 19, G: 28, F: 30, B: 16 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT', B: 'BLEEDING' };
+  var MOVES = ['S', 'G', 'F'], MCOL = { S: 19, G: 28, F: 30, B: 16 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT', B: 'BLEEDING' }, DOES = { S: 'STRIKES', G: 'GUARDS', F: 'FEINTS' };
   var BEATS = { S: 'F', F: 'G', G: 'S' }, BEATS_BY = { S: 'G', G: 'F', F: 'S' };
   var BX = { S: 4, G: 62, F: 120 };
   var C = { align: 'center', shadow: 1 }, C2 = { align: 'center' }, CB = { align: 'center', shadow: 1, scale: 2 }, RT = { align: 'right' };
@@ -50,13 +50,13 @@
       if (AU && AU.stake && a.bet) AU.stake(a.bet.stake);
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
-      if (a.six) { no6 = A.six(d).no; law = d.over ? null : no6 ? ui('six_law', { move: WORD[no6] }) : ui(A.six(d).blow === 'B' ? 'six_law_B' : 'six_law_bare'); lawC = no6 ? MCOL[no6] : 9; }
+      if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
       else if (reciting) { law = reciting.grim ? 'YOU FORGOT ' + reciting.grim + '. ITS HITS +' + reciting.grim : R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'NEXT TURN: NO STANCE, HITS x' + A.tuned(d, 'TOLL_X') : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
-      else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : 'NO BET THIS TURN'; lawC = a.bet.stake === 3 ? 19 : 22; }
+      else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
       else if (t === 7 || a.rule === 7) { law = a.late ? 'YOUR LAST ' + WORD[a.late] + ' HITS TOO' : null; lawC = 28; }
-      else if (a.stolen) { law = 'IT HOLDS ' + WORD[a.stolen] + ': IT CANNOT ' + WORD[BEATS_BY[a.stolen]]; lawC = 19; }
+      else if (a.stolen) { law = 'YOU: NO ' + WORD[a.stolen] + '. IT: NO ' + WORD[BEATS_BY[a.stolen]]; lawC = 19; }
       else if (t === 3 && a.last) { law = 'IT TAKES ' + WORD[a.last] + (a.grab > 1 ? ' IN ' + a.grab + ' TURNS' : ' NEXT TURN'); lawC = 19; }
       else if (a.law && a.rest < 9) { law = a.rest > 1 ? 'THREE BLOWS AT ONCE IN ' + a.rest + ' TURNS' : 'NEXT TURN: THREE BLOWS AT ONCE'; lawC = 21; }
       if (law !== i) lawT = 0.3;
@@ -73,7 +73,7 @@
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
         c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
-        if (!w) { o.hit = c ? 'CLASH' : 'HIT 0'; if (c && c.r) { o.tag = 'HIT ' + c.r; o.col = 9; } }
+        if (!w) o.hit = c ? 'CLASH' : 'HIT 0';
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
         o.dead = !!l && l.dead || !!c && c.dead && !!soul.kind();
@@ -81,17 +81,13 @@
         end = S.form.last ? 'ENDS IT' : 'IT FALLS';      // a stage he loses is not the end of him
         if (a.six && w) {
           o.c = w.r ? 21 : 8;
-          if (A.six(S.duel).no === m) { if (w.r) law = ui('six_law_bare'); }
+          if (A.six(S.duel).no === m) { if (w.r) law = null; }
           if (w.r > 1) { o.tag = w.poise ? 'BREAKS ' + w.r : 'TAKES TWO'; o.col = 23; o.hot = true; }
           if (!o.tag && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
         }
         else if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : end; o.col = 23; o.hot = true; }
         else if (w && w.held) { if (!reciting && S.duel.r.hp - w.r === 1) { o.tag = 'LEAVES 1'; o.col = 9; } }
-        else if (w && !w.r) { o.tag = 'BLOCKED'; o.col = o.c = 8; }
-        else if (a.burn === m) { o.tag = 'BURNS +' + A.TUNE.BURN; o.col = 22; }
-        else if (bet === m) { o.tag = 'BET ' + a.bet.stake; o.col = 19; }
-        else if (wheel && wheel.top === m) { o.tag = 'HALVED'; o.col = 8; o.c = 8; }
-        else if (wheel && wheel.fresh.indexOf(m) >= 0) { o.tag = 'UNSEEN +' + A.TUNE.UNLEARNED; }
+        else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }      // the foot says CLASH
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (soul.kind()) soul.tag(m, o, w, l);
@@ -144,33 +140,30 @@
     if (AU && AU.tollCount && S.duel.altar.toll !== null) AU.tollCount(S.duel.altar.toll, 0);
 
     // ---------------------------------------------------------------- cards
-    // A new rule is told while the player already holds the turn, never a wait: one card every second turn at most, each
-    // while what it talks about is on the screen. A rule that changes no choice (R.Run.QUIET) only lights the ? button.
-    var due = [], quiet = [], turnNo = 0, dealtAt = -2, cause = null, reciting = null;
+    // One card for each stage: its own rule, on its first turn, before that rule can cost anything (main). Whatever else happens for the
+    // first time only lights the ? button (R.Learn), and what a button's numbers already count (R.Run.COUNTED) is not told at all.
+    var due = null, quiet = [], cause = null, reciting = null;
     function told7() { return run.told7 || (run.told7 = {}); }
     function cards(ids) {
-      for (var i = 0, id; ids && i < ids.length; i++) {
-        id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;
-        if (R.Run.QUIET[id]) { S.ledgerNew = true; quiet.push(id); } else due.push(id);
+      for (var i = 0, id, m = main(); ids && i < ids.length; i++) {
+        id = ids[i]; if (!(R.Text.rules || {})[id] || R.Run.COUNTED[id] || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;
+        if (id === m) due = id; else { S.ledgerNew = true; quiet.push(id); told7()[id] = told7()[id] || 1; }
       }
     }
-    function timely(id) {
-      var d = S.duel, a = d.altar;
-      return id === 'habit' ? habitNow() : id === 'burn' ? !!a.burn : id === 'edge' || id === 'wheel_3' ? R.Altar.happened(R.Run.WHEN[id], d, null) :
-        id === 'wheel' || id === 'wheel_2' ? !!wheel : id === 'toll_2' ? a.toll > 0 : id === 'open_mind' ? !!mind : true;
+    // The rule of the place he just entered. The wheel can come along with it, after the Six: that one waits on the ? page.
+    function main() {
+      var c = S.form.cards || [];
+      return c.filter(function (id) { return id.indexOf('law_') === 0; })[0] || c.filter(function (id) { return id !== 'wheel'; })[0] || c[0] || null;
     }
-    // The turn cannot be played well without it: the rule of the place he just entered, and the move that burns.
-    function isLaw(id) { return id.indexOf('law_') === 0 && (S.form.cards || []).indexOf(id) >= 0; }
+    function timely(id) { return id === 'wager' ? !!bet : id === 'open_mind' ? !!mind : true; }
     function habitNow() { return !!(habit && habit.move) && !reciting; }        // his habit holds this very turn
-    function urgent(id) { return id === 'burn' || S.duel.phase > 1 && (S.form.cards || []).indexOf(id) >= 0; }
-    // Of the cards not dealt yet, those that still mean something in this movement: not the rule of a place he has left.
+    // Of the rules of the places before this one, those that still mean something here.
     function lasting(id) { return id === 'balance' || id === 'wheel' || !R.Run.LOCAL[id] && R.Run.laterOf(run, S.duel.phase).indexOf(id) >= 0; }
     function fold() { if (card) told7()[card.id] = 2; while (quiet.length) told7()[quiet.pop()] = 2; card = null; }      // read: the turn was played with it open. A page closed before that shows it again
     function deal() {
-      if (turnNo - dealtAt < 2) return;
-      var now = due.filter(timely), id = now.filter(isLaw)[0] || now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;
-      if (!id) return;
-      due.splice(due.indexOf(id), 1); dealtAt = turnNo;
+      var id = due, c = R.Text.rules[id], a = S.duel.altar;
+      if (!id || !timely(id)) return;
+      due = null;
       if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };
       card = { id: id, name: c.name, lines: R.Font.wrap(c.line, 144), t: 0 }; S.banner = null; sfx('boon', { vol: 0.5 });
     }
@@ -216,7 +209,7 @@
     room.turn = function* () {
       var duel = S.duel, brain = G.brain, a = duel.altar, pend = run.pending, evs, e, i;
       var resume = !!(pend && pend.turn === duel.turn && pend.n === duel.n && pend.phase === duel.phase), beat = a.str ? a.str.i : 0;
-      S.resolving = false; S.noSkip = true; turnNo++;
+      S.resolving = false; S.noSkip = true;
       if (a.press && press) { yield* press.loop(); S.beat = -1; read(); heat(); ended = !!duel.over; return; }      // press7: closed with the blow still in the air
 
       if (a.red && red) { yield* red.loop(); S.beat = -1; read(); heat(); ended = !!duel.over; return; }      // red7: the same
@@ -260,7 +253,7 @@
       if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
         if (info.ledger) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
-        else if (info.tally && !know.n) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
+        else if (info.tally && !know.n && shown.tell && !(S.slip && S.slip.k)) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
       }
 
       // The player's window: time all but stops, and waits.
@@ -387,10 +380,10 @@
         if (!res.over) yield* st.turnWheel(e.i, {}); else st.setWheel(S.duel.altar.wheel);
       }
       if (has(ev, 'hold_poise')) word(ui('hold_poise'), 9);
-      if (has(ev, 'habit') && !res.over) { word(ui('habit'), 21); sfx('mind'); }
-      if (has(ev, 'habit_drop') && !res.over) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
-      if (res.stagger && !res.over) { word(ui('posture_p'), 19); if (res.clash) word(ui('clash_p'), 9); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
-      if (res.finish === 'poise') { word(ui('posture_r'), 23); E.buzz([40, 40, 120]); yield* st.quick(st.posture('r')); }
+      if (has(ev, 'habit') && !res.over && !res.stagger) { word(ui('habit'), 21); sfx('mind'); }
+      if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
+      if (res.stagger && !res.over) { word(ui('posture_p'), 19); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
+      if (res.finish === 'poise') { if (!res.six) word(ui('posture_r'), 23); E.buzz([40, 40, 120]); yield* st.quick(st.posture('r')); }
       S.beat = -1; if (soul.kind()) yield* soul.after(res); read(); K.syncHp(); K.setLegal(); heat();
       if (!res.over && !S.duel.altar.heave && (e = has(ev, 'toll'))) yield* tolling(e);      // heave7: the house itself comes down instead of the count
       if (!res.over && S.duel.altar.bet) yield* betting(was);
@@ -445,6 +438,7 @@
       E.timeScale = 1;
     }
     function* tolling(e) {
+      S.bub = null;
       if (e.held) { word(ui('toll_held'), 25); if (S.cool <= 0 && G.crng.chance(0.5)) { K.say(line('hold')); S.cool = 1; } return; }
       if (AU && AU.tollCount) AU.tollCount(e.n, e.n === 0 ? 0.58 : 0);
       if (e.n > 0) sfx('tick_low');
@@ -548,7 +542,7 @@
       read(); ended = false; stripT = 0;
       D = duel.altar.stolen ? null : opener();
       if (D) K.say(D, true);
-      i = due.filter(lasting); due = []; cards(S.form.cards); cards(i);       // what is new here comes before what is still untold
+      due = null; cards(S.form.cards);
       S.noSkip = false;
     };
 
@@ -680,7 +674,7 @@
       }
       if (n) {                                 // gold. The dots: how often it can still be used
         g.fillStyle = hex(21); g.fillRect(0, y, 180, 10);
-        R.Font.draw(g, ui('habit_' + habit.id), 86, y + 1, 1, C2);
+        R.Font.draw(g, ui('habit_' + habit.id.charAt(0), { move: DOES[habit.move] }), 86, y + 1, 1, C2);
         for (i = 0; i < A.TUNE.HABIT; i++) { g.fillStyle = hex(i < habit.left ? 1 : 9); g.fillRect(168 + i * 6, y + 3, 4, 4); }
         y += 10;
       }
@@ -728,7 +722,7 @@
       y += Math.max(0, 9 - Math.floor(card.t * 60));
       R.UI.panel(g, 12, y, 156, h, 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
       for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
-      return y + h - 6;
+      return y + h - 2;
     }
     // Posture: from the middle outwards, under each health bar (duel.js calls this inside its HUD).
     room.hud = function (g, y) {

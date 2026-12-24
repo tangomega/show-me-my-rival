@@ -316,7 +316,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     run.form7.slice(0, -1).forEach((id, i) => { eq(run.duel.altar.act, id, 'act'); winAct(run, mt, M[i % 3]); });
     eq(run.duel.altar.act, 4, 'act IV'); winAct(run, mt, end); eq(run.stage, 'won', 'won');
     const fin = RUN.finish(run, mt, 9); RUN.finish(run, mt, 9);
-    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F', 4: null }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: run.form7[0], hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
+    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F', 4: 'S' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: run.form7[0], hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
     const nx = at7(mt, { seed: 77, form: [1, 2, 3, 4] }), D = RUN.cfg(nx, nx.duel);
     eq(nx.law, 'one_truth', 'never the same law twice running'); eq(nx.memory7, end, 'the ending is remembered'); eq(D.swap, end === 'F', 'swap'); eq(D.mimic, end === 'F', 'and it plays like the player'); eq(nx.duel.mimic, end === 'F', 'duel.mimic');
     const br = R.Brain.create(null), t = sealTurn(nx.duel, br, R.RNG.create(2), { honestyBase: 0.05 });

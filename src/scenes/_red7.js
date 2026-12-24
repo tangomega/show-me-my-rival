@@ -95,7 +95,7 @@
     }
     function cell(g, x, name, side, n, kills) {
       R.Font.draw(g, name, x, L.bandY + 5, 9, C2);
-      R.Font.draw(g, kills ? (side === 'r' ? 'KILLS IT' : 'KILLS YOU') : n + (side === 'r' ? ' ON IT' : ' ON YOU'), x, L.bandY + 14, side === 'r' ? 21 : 19, C2);
+      R.Font.draw(g, kills ? (side === 'r' ? 'KILLS IT' : 'KILLS YOU') : (side === 'r' ? 'IT' : 'YOU') + ' \u2665-' + n, x, L.bandY + 14, side === 'r' ? 21 : 19, C2);
     }
     function over(g) {
       var o, y = L.btnY - 34, s, p, me;
@@ -105,7 +105,7 @@
       // what each end of it would do. A tie stays where it is, and the last one falls whoever it is over
       cell(g, 30, 'WIN', 'r', o.win, o.kills); cell(g, 90, 'TIE', me ? 'r' : 'p', o.tie, me ? o.tieKills : o.last && o.tie >= o.php); cell(g, 150, 'LOSE', 'p', o.lose, o.last && o.dead);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 21);
-      R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : me ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php, 90, L.arenaY + 3, me ? 21 : 19, C2);
+      R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : o.pot + ' DAMAGE HANGS OVER ' + (me ? 'IT' : 'YOU'), 90, L.arenaY + 3, me ? 21 : 19, C2);
       R.Font.draw(g, 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : me ? 21 : 19); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, me ? 'LET IT FALL: IT TAKES ' + o.pot : 'GIVE WAY: YOU TAKE ' + o.out, 90, y + 4 + (p ? 1 : 0), 23, C2);
