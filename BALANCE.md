@@ -157,7 +157,7 @@ The first, second and last rows were measured with the hit cap at 6 and before t
 ## 8. Follow-ups outside this pass
 
 - Decide the targets of §4: ruling 1 still states them.
-- Balance changes are checked against the exact sim digest in `tools/baseline.json`: `node tools/test_all.js` replays a short sim cell (2 chains × 60 runs, all unlocks, no combos) and compares it byte for byte, so any change in pure-module behaviour fails the gate unless the same commit re-records the baseline. **The stored baseline is older than 2.0:** it was recorded at src digest `49e893c2b342` with four faces and other arguments, and has to be re-recorded (`node tools/test_all.js --write-baseline`) before the gate can compare again.
+- Balance changes are checked against the exact sim digest in `tools/baseline.json`: `node tools/test_all.js` replays a short sim cell (2 chains × 60 runs, all unlocks, no combos) and compares it byte for byte, so any change in pure-module behaviour fails the gate unless the same commit re-records the baseline. **The stored baseline is older than 2.0:** it was recorded at src digest `49e893c2b342` with four faces and other arguments, and has to be re-recorded (`node tools/test_all.js --write-baseline`) before the gate can compare again. It was last recorded over src `dd3cb89ce1dd` (its `srcSha256`).
 
 ## 8b. The Forge
 
