@@ -151,7 +151,7 @@
   // Is the foot of the arena taken while you choose? (the water's stance, the card over the three blows)
   function laneTaken() { return S.input && (!!S.order || !!S.room && S.room.id === 'leak'); }
   function drawLane(g) {
-    var n = S.lane, y = L.bandY - 17;
+    var n = S.lane, y = L.bandY - (S.foot ? 46 : 17);      // foot: a page lies there (_pages.js)
     if (n.life <= 0 || laneTaken() || (n.life < 0.2 && (Math.floor(n.life * 30) & 1))) return;
     g.fillStyle = hex(1); g.fillRect(90 - n.hw, y - 2, n.hw * 2, 11);
     R.Font.draw(g, n.text, 90, y, n.col, OPT_C);
@@ -815,6 +815,7 @@
       E = R.Engine; G = R.Game;
       var run = G.run, meta = G.meta;
       layout();
+      if (run.duel7 && run.duelN === 7 && R.Duel7Scene) { S = null; E.co(function* () { yield 0; R.Duel7Scene.go('enter'); }); return; }      // the champion's duel is a scene of its own (scene7_duel.js)
       if (run.duelN === 7 && run.duel && !run.duel.altar) run.duel = null;      // from before the seventh fight had its own scene
       // a movement won whose last blow is not chosen yet waits for that choice
       var resumed = !!(run.duel && (!run.duel.over || (run.duel.altar && run.duel.over === 'p' && !run.duel.closed))) || R.Forge.waits(run);

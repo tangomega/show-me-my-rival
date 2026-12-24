@@ -68,6 +68,7 @@
     }
     S.bDos.set(4, L.btnY, 56, 38);
     S.bOk.set(64, L.btnY, 112, 38);
+    if (S.pages) R.ScenePages.lay(S.pages.list, L.cardsY + (n > 3 ? 4 : 0));
     dy = n > 3 ? 4 : 0;
     for (i = 0; S.doors && i < 2; i++) { S.doors[i].x = 4 + i * 87; S.doors[i].y = L.cardsY + dy; }
     S.emberArea.x = 80; S.emberArea.y = L.floorY - 36; S.emberArea.w = 20; S.emberArea.h = 26;
@@ -191,12 +192,15 @@
   // ------------------------------------------------------------------ the sequence
   function rest() {
     var o = S.offer, i, e, n = 0;
+    if (S.rested) return;
+    S.rested = true;
     if (o.healed > 0) {
       K.sfx('heal'); E.buzz(10);
       S.fx.burst('heal', PX, L.floorY - 14, 12);
       floatText(K.fill(K.ui('healed', '+{n}'), { n: o.healed }), PX, L.floorY - 34, 22);
       E.tween(S, 'hpShown', S.hp, 0.6);
     }
+    if (o.wrote > 0 && S.seat !== 'gone') { floatText(R.Text.pages.writes, 110, L.floorY - 46, 11); K.sfx('tick', { pitch: 0.5 }); }
     for (i = 0; o.events && i < o.events.length; i++) {
       e = o.events[i];
       if (e && e.t === 'boon' && e.id && n < 3) { floatText(K.boonInfo(e.id, 48).name.toUpperCase(), 62, L.floorY - 24 + n * 9, 21); n++; }
@@ -204,6 +208,7 @@
     }
   }
   function* flow(skip) {
+    if (S.pages) { S.banner = 9; if (skip) { S.hpShown = S.hp; S.rested = true; } yield* burnPage(); if (!S) return; }
     if (skip) { S.hpShown = S.hp; S.banner = 9; if (!S.doors) { endNews(); yield* deal(true); return; } }
     if (S.firstEver) { yield* firstFire(); return; }
     S.banner = 9;
@@ -275,6 +280,34 @@
       else yield 0.1;
     }
     E.go('duel', null, 0.6);
+  }
+
+  // ------------------------------------------------------------------ the pages
+  // What it wrote about you lies open before anything else: one goes into the fire, and it keeps the others (R.Pages).
+  function* burnPage() {
+    var P = S.pages, i;
+    if (!S.rested) { yield 0.2; rest(); }
+    S.bOk.label = R.Text.pages.burn; K.sfx('seal', { pitch: 1.3 });
+    S.step = 6; S.tapped = false;
+    for (i = 0; i < P.list.length; i++) { P.list[i].shown = true; P.list[i].oy = 12; E.tween(P.list[i], 'oy', 0, 0.18 + i * 0.07, 'out'); }
+    yield function () { return !S || S.step !== 6; };
+    if (!S) return;
+    K.sfx('whoosh_s'); E.tween(P, 'fly', 1, 0.38, 'in'); yield 0.38;
+    if (!S) return;
+    P.gone = true; K.sfx('ember', { pitch: 0.6 }); E.buzz([10, 30, 20]); E.shake(1, 0.12);
+    S.fx.burst('ember', 90, L.floorY - 16, 22); S.fx.burst('ash', 90, L.floorY - 22, 10);
+    if (S.seat !== 'gone' && G.crng.chance(0.4)) S.typer.set(G.crng.pick(R.Text.pages.said.burnt), 1.6, false);
+    yield 0.35;
+    if (!S) return;
+    S.pages = null; S.step = 0; S.tapped = false; S.bOk.label = K.ui('confirm', 'CONFIRM');
+  }
+  function pageAt(x, y) {
+    for (var i = 0; S.pages && i < S.pages.list.length; i++) { var c = S.pages.list[i]; if (x >= c.x && x < c.x + c.w && y >= c.y - 3 && y < c.y + c.h) return i; }
+    return -1;
+  }
+  function burnIt() {
+    if (S.step !== 6 || S.pages.sel < 0 || !G.burn(S.pages.sel)) return;
+    S.step = 2; K.sfx('select');
   }
 
   // ------------------------------------------------------------------ the doors
@@ -553,6 +586,7 @@
 
   function drawCards(g) {
     var i, c, st = S.cst;
+    if (S.pages) { R.ScenePages.table(g, S.pages, S.clock, 90, L.floorY - 16); return; }
     if (S.doors) {
       for (i = 0; i < 2; i++) if (S.doors[i].shown) drawDoor(g, S.doors[i], i === S.door, S.step === 2 && i !== S.door);
       return;
@@ -568,6 +602,11 @@
 
   function drawDetail(g) {
     var i;
+    if (S.pages) {
+      if (S.pages.sel >= 0) R.ScenePages.detail(g, S.pages.list[S.pages.sel], L.detY, L.detH);
+      else { R.UI.panel(g, 4, L.detY, 172, L.detH, 'dark'); if (S.step === 6) { drawHint(g, R.Text.pages.ask, R.Text.pages.hint); } }
+      return;
+    }
     R.UI.panel(g, 4, L.detY, 172, L.detH, 'dark');
     if (S.doors) { if (S.doors[0].shown && !S.push) drawDoorDetail(g); return; }
     if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol, L.detH - 7); return; }
@@ -601,7 +640,7 @@
         hp: run.pHp, hpMax: Math.max(1, run.pMaxHp), hpShown: skip ? run.pHp : Math.max(0, run.pHp - (o.healed || 0)), hpN: -1, hpStr: '',
         barOpts: { ticks: Math.max(1, run.pMaxHp) },
         nextA: '', nextB: '', 
-        doors: doors, door: -1, scars: R.SceneForge.blowsOf(run),
+        doors: doors, door: -1, rested: false, pages: o.pages ? { list: R.ScenePages.tiles(o.pages, R.Karma.mood(run.scars).lean), sel: -1, fly: 0, gone: false } : null, pressPage: -1, scars: R.SceneForge.blowsOf(run),
         become: become, news: newsOf(run.scars || []), big: { scale: 2, shadow: 1 }, lastW: 94,
         standOpts: { flip: true, mask: R.Save.data && R.Save.data.settings ? R.Save.data.settings.mask : null },
         banner: skip ? 9 : 0, restText: K.ui('rest', 'REST'),
@@ -644,7 +683,7 @@
       S.fx.update(dt);
       hpText();
       for (i = 0; i < S.floats.length; i++) { f = S.floats[i]; if (f.life > 0) { f.life -= dt; f.y -= 12 * dt; } }
-      S.bOk.st.disabled = S.step === 5 ? S.door < 0 : !(S.step === 1 && S.sel >= 0 && S.view === S.cards[S.sel].info);
+      S.bOk.st.disabled = S.step === 6 ? S.pages.sel < 0 : S.step === 5 ? S.door < 0 : !(S.step === 1 && S.sel >= 0 && S.view === S.cards[S.sel].info);
       S.bOk.st.glow = !S.bOk.st.disabled;
       S.bDos.st.disabled = S.step !== 1;
     },
@@ -676,6 +715,11 @@
     },
     down: function (x, y) {
       if (!S) return false;
+      if (S.step === 6) {
+        if (K.press(S.btns, x, y)) return true;
+        S.pressPage = pageAt(x, y); if (S.pressPage >= 0) K.sfx('tick');
+        return S.pressPage >= 0;
+      }
       if (S.step === 5) {
         if (K.press(S.btns, x, y)) return true;
         S.pressDoor = doorAt(x, y);
@@ -693,7 +737,11 @@
     up: function (x, y) {
       if (!S) return;
       var b = K.release(S.btns, x, y), c, s;
-      if (S.step === 5) {
+      if (S.step === 6) {
+        if (b === S.bOk) burnIt();
+        else if (S.pressPage >= 0 && pageAt(x, y) === S.pressPage) { S.pages.sel = S.pressPage; E.buzz(6); }
+        S.pressPage = -1;
+      } else if (S.step === 5) {
         if (b === S.bOk) enterDoor();
         else if (S.pressDoor >= 0 && doorAt(x, y) === S.pressDoor) { S.door = S.pressDoor; E.buzz(6); }
         S.pressDoor = -1;
@@ -718,6 +766,11 @@
     },
     key: function (k) {
       if (!S) return;
+      if (S.step === 6) {
+        var at = { S: 0, G: 1, F: 2 }[k];
+        if (k === 'OK') burnIt(); else if (at < S.pages.list.length) { S.pages.sel = at; K.sfx('tick'); }
+        return;
+      }
       if (S.step === 5) {
         if (k === 'S' || k === 'G') { S.door = k === 'S' ? 0 : 1; K.sfx('tick'); }
         else if (k === 'OK') enterDoor();
@@ -731,7 +784,7 @@
     pause: function () { if (S && G) G.save(); },
     back: function () { if (S) S.tapped = true; },
     // Test hook: the doors on screen.
-    peek: function () { return S ? { step: S.step, doors: S.doors, door: S.door, cards: S.cards, pickY: L.panelY, strip: { y: L.stripY, h: STRIP_H, pitch: L.pitch, own: S.pStrip.length, its: S.rStrip.length }, view: S.view, news: S.news, talking: S.typer.active } : null; }
+    peek: function () { return S ? { step: S.step, pages: S.pages, doors: S.doors, door: S.door, cards: S.cards, pickY: L.panelY, strip: { y: L.stripY, h: STRIP_H, pitch: L.pitch, own: S.pStrip.length, its: S.rStrip.length }, view: S.view, news: S.news, talking: S.typer.active } : null; }
   };
 
   R.Scenes = R.Scenes || {};

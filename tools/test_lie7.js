@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for the one lie (src/game/lie7.js): every answer to every stance, both deaths, saving, and that no other fight has it.   node tools/test_lie7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng', 'core/save', 'text/strings', 'text/taunts', 'text/dossier', 'text/forge', 'text/karma', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/lie7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/things7', 'game/run']) require(path.join(src, f + '.js'));
+for (const f of ['core/rng', 'core/save', 'text/strings', 'text/taunts', 'text/dossier', 'text/forge', 'text/karma', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/lie7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/things7', 'game/run']) require(path.join(src, f + '.js'));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, H = R.Lie7, RUN = R.Run, M = ['S', 'G', 'F'];
 const B = { S: 'G', G: 'F', F: 'S' }, LIE = { S: 'F', G: 'S', F: 'G' };      // written down here again: what beats a stance, and what it plays when that stance is the lie
 let checks = 0, fails = 0; const seen = {};
