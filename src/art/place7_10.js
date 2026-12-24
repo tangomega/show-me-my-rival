@@ -152,8 +152,8 @@
     A.seen = A.looks; A.at = now; n = A.n;
     i = R.Art.step7(o); if (i && R.Art.more10) {
       s = R.Lens7 && R.Lens7.state && R.Lens7.state().sw || 180; s = (bot - fy) * M.min(1, s / 180); s = s >= 54 ? 1 : s >= 41 ? 0.75 : 0.5;
-      R.Art.more10(g, i, { A: A, cx: cx, fy: fy, hz: hz, bot: bot, now: now, n: (o.blows || 0) % 5, k: k, sway: sway(now) }); A.first = i === 2;
-      g.save(); g.beginPath(); g.rect(0, fy + 1, 180, bot); g.clip(); g.translate(0, fy + 1); g.scale(1, -s); you(g, now, cx, o, i === 2 ? A.me : null); host(g, now, cx, o, i === 2 ? A.map : null); g.restore(); return;
+      R.Art.more10(g, i, { A: A, cx: cx, fy: fy, hz: hz, bot: bot, now: now, n: (o.blows || 0) % 5, k: k, shown: o.karma && o.karma.shown, sway: sway(now) }); A.first = i === 2 || i === 3;
+      g.save(); g.beginPath(); g.rect(0, fy + 1, 180, bot); g.clip(); g.translate(0, fy + 1); g.scale(1, -s); you(g, now, cx, o, i === 2 || i === 3 ? A.me : null); host(g, now, cx, o, i === 2 || i === 3 ? A.map : null); g.restore(); return;
     }
     A.first = false; if (o.karma) n = M.min(n, 1);
     up = n === 5 ? A.room[4] : A.day; down = n === 5 ? A.day : A.room[n]; g.imageSmoothingEnabled = false;

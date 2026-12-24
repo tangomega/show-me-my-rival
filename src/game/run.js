@@ -707,6 +707,7 @@
       for (key in old.r.charges) r.charges[key] = old.r.charges[key];
     }
     applySpent(r, s.spent.r);
+    if (soul7(run) === 'S' && k === R.Karma.TUNE.SHARED) r.maxHp = r.hp + p.hp;      // one life for two: this is all of it
     run.phase = k;
     run.stage = 'duel';
     run.pending = null;

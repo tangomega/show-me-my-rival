@@ -2,7 +2,9 @@
 //   1 THE UNDERSIDE  the field was a strip, no thicker than a man is tall. The six stand on the other side of it with their feet to yours, and the
 //                    sun that is to rise hangs under them.
 //   2 THE MEADOW     it hangs overhead now, with the six on it and one flower growing down to you. You stand on a white plain where nothing grows.
-//   3 THE RING       night, and in it one round piece of the morning. It is as large as he believes you; the six stand outside and look in.
+//   3 THE SHADOW     a little grass on still water, and fog. Your shadow stands on the fog, as high as a tower, and does not do what you do: it has the
+//                    sword over him. The nearer he is to his end (wound), the nearer it comes; when he believes you it lets it hang.
+//   4 THE RING       night, and in it one round piece of the morning. It is as large as he believes you; the six stand outside and look in.
 // The sun is one ring, not a disc, until the day: every promise that is kept lets it rise a step here too (A.lv, 0 to 12, and A.y).
 (function (R) {
   'use strict';
@@ -11,7 +13,8 @@
   // the two cold hours: what K.dye and the figures are painted with
   var COLD = [
     { sky: [[N[1], 999], [N[2], 120], [S[1], 74], [S[2], 40]], low: [[S[2], 0], [S[1], 46], [N[2], 84]], cloud: S[1], sun: B[5], field: T[1], blade: T[2], soil: W[1], deep: W[0], dark: T[0], near: T[0], reed: T[0], edgy: T[1], man: N[0], lamp: G[5] },
-    { sky: [[S[3], 999], [S[4], 96], [S[5], 50]], low: [], cloud: S[5], sun: G[3], field: T[1], blade: T[2], soil: S[4], deep: S[3], dark: T[0], near: N[1], reed: T[0], edgy: T[2], man: N[1], lamp: G[4] }];
+    { sky: [[S[3], 999], [S[4], 96], [S[5], 50]], low: [], cloud: S[5], sun: G[3], field: T[1], blade: T[2], soil: S[4], deep: S[3], dark: T[0], near: N[1], reed: T[0], edgy: T[2], man: N[1], lamp: G[4] },
+    { sky: [[S[4], 999], [S[5], 150], [B[4], 58]], low: [], cloud: B[4], sun: B[5], field: T[1], blade: T[2], soil: S[3], deep: S[2], dark: T[0], near: T[0], reed: T[0], edgy: T[2], man: S[2], lamp: G[4] }];
   COLD.forEach(function (h) { var p = K.BODY.slice(); function add(c) { if (c && p.indexOf(c) < 0) p.push(c); } h.sky.concat(h.low).forEach(function (b) { add(b[0]); }); [h.cloud, h.sun, h.field, h.blade, h.soil, h.deep, h.dark, h.near, h.reed, h.edgy, h.man, h.lamp, G[4], T[3]].forEach(add); h.pal = p; });
   R.Art.PLACE7[9].pals = R.Art.PLACE7[9].pals.concat(COLD.map(function (h) { return h.pal; }));
   function box(g, c, x, y, w, h) { g.fillStyle = hex[c]; g.fillRect(round(x), round(y), round(w), round(h)); }
@@ -51,24 +54,48 @@
   function plain(g, h, A, cx, fy, bot, now) {
     var i, q, hz = fy + HZ, top = fy - 104 - round((1 - WAY.u) * 60), st = A.st, x;
     box(g, h.sky[0][0], 0, 0, 180, hz); for (i = 1; i < h.sky.length; i++) { q = hz - h.sky[i][1]; box(g, h.sky[i][0], 0, q, 180, hz - q); edged(g, h.sky[i][0], q, i + 1, true); }
-    if (WAY.step !== 3) ring(g, h.sun, 90 - cx * 0.06, hz + 26 - (A.lv - 6) * 9, 38, 3, 0, hz);
+    ring(g, h.sun, 90 - cx * 0.06, hz + 26 - (A.lv - 6) * 9, 38, 3, 0, hz);
     box(g, S[3], 0, hz - 1, 180, 1); box(g, B[5], 0, hz, 180, bot - HZ); for (i = 0; i < 7; i++) { q = [3, 7, 12, 19, 27, 38, 52][i]; box(g, h.soil, ((i * 67 - cx * (0.4 + i * 0.12)) % 260 + 260) % 260 - 60, hz + q, 30 + i * 9, i > 3 ? 2 : 1); }      // white ground, a few flat lines in it
-    if (WAY.step === 3) top = fy - 104; upside(g, top); box(g, h.field, 0, 0, 180, top); box(g, h.blade, 0, 0, 180, 1); for (i = 0; i < 6; i++) g.drawImage(OUT[0][i], round(K.SIX[i].x - cx * 0.1) - 3, -16, 16, 17); row(g, A, 0, cx, 22); row(g, A, 1, cx, 20); g.restore(); box(g, h.dark, 0, 0, 180, top - 43);
+    upside(g, top); box(g, h.field, 0, 0, 180, top); box(g, h.blade, 0, 0, 180, 1); for (i = 0; i < 6; i++) g.drawImage(OUT[0][i], round(K.SIX[i].x - cx * 0.1) - 3, -16, 16, 17); row(g, A, 0, cx, 22); row(g, A, 1, cx, 20); g.restore(); box(g, h.dark, 0, 0, 180, top - 43);
     x = round(90 - cx * 0.5); q = top + 26; box(g, h.edgy, x, 0, 1, q - 4); box(g, h.edgy, x - 3, q - 16, 3, 1); box(g, h.edgy, x - 4, q - 15, 2, 3); g.save(); g.translate(x, q); g.scale(1, -1); g.drawImage(OUT.flower, -(OUT.flower.width >> 1), 0); g.restore();
     if (st) { shade(g, h.soil, st.p, cx, fy); shade(g, h.soil, st.r, cx, fy); }
   }
-  R.Art.more9 = function (g, i, cx, fy, bot, now) { tint(i - 1); (i === 1 ? strip : plain)(g, COLD[i - 1], K.A(), cx, fy, bot, now); };
+  // ---------------------------------------------------------------- 3 your shadow on the fog. Rows from the hood down, it looks to the right
+  var CLOAK = [0,-128, 10,-124, 15,-114, 13,-104, 20,-98, 24,-84, 20,-60, 25,-34, 30,-1, 14,-1, 8,-30, 2,-32, -8,-1, -26,-1, -22,-30, -34,-14, -44,-20, -34,-52, -26,-84, -18,-100, -14,-116, -8,-126];
+  var HOLD = [[22, -122, 92, -158], [32, -106, 122, -112], [32, -84, 116, -42], [22, -62, 44, -6]], DARKER = [];      // the hand, the point of the sword: raised, less, level, low
+  function giant(n, c) {
+    var P = R.Art.paint7, l = P.lay(0, -190, 0, -60, 130), q = HOLD[n], a, b, w; function p(v) { P.poly(l, v.map(function (z) { return z * 1.66; }), c); }
+    function limb(x0, y0, x1, y1, t, e) { a = x1 - x0; b = y1 - y0; w = M.sqrt(a * a + b * b); a /= w; b /= w; p([x0 - b * t, y0 + a * t, x0 + b * t, y0 - a * t, x1 + b * e, y1 - a * e, x1 - b * e, y1 + a * e]); }
+    p(CLOAK); limb(4, -92, q[0], q[1], 7, 5); limb(q[0], q[1], q[2], q[3], 2.5, 1); a = (q[2] - q[0]) / 12; b = (q[3] - q[1]) / 12; limb(q[0] + a - b, q[1] + b + a, q[0] + a + b, q[1] + b - a, 1.5, 1.5); return P.done(l, 0);
+  }
+  var LOBE = [34, 46, 52, 56, 58, 58, 55, 50, 40, 26];
+  function fog(g, h, A, cx, fy, bot, now) {
+    var i, q, hz = fy + HZ, st = A.st, d = st && st.p.x > st.r.x ? -1 : 1, n = A.lv > 8 ? 3 : A.wound > 0.66 ? 2 : A.wound > 0.33 ? 1 : 0, l, x = round(90 - d * 34 - cx * 0.3), rise = round((1 - WAY.u) * 170), y;
+    if (!DARKER.length) for (i = 0; i < 4; i++) DARKER[i] = giant(i, h.man); l = DARKER[n];
+    box(g, h.sky[0][0], 0, 0, 180, hz); for (i = 1; i < h.sky.length; i++) { q = hz - h.sky[i][1]; box(g, h.sky[i][0], 0, q, 180, hz - q); edged(g, h.sky[i][0], q, i + 2, true); }
+    g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.translate(x, hz + rise); g.scale(d, 1); g.drawImage(l.cv, l.ox / 2, l.oy / 2, l.w / 2, l.h / 2); g.restore();
+    box(g, h.soil, 0, hz, 180, bot - HZ); box(g, B[5], 0, hz, 180, 1);
+    // the water has it too, in strips
+    g.save(); g.beginPath(); for (i = 0; hz + 6 + i * 5 < fy + bot; i++) g.rect(0, hz + 3 + i * 5, 180, i < 6 ? 4 : 3); g.clip(); g.translate(x, hz - rise * 0.6); g.scale(d, -0.6); g.drawImage(l.cv, l.ox / 2, l.oy / 2, l.w / 2, l.h / 2); g.restore();
+    for (i = 0; i < 5; i++) { q = [6, 26, 34, 47, 60][i]; box(g, h.sky[0][0], ((i * 71 - cx * (0.5 + i * 0.12)) % 240 + 240) % 240 - 50, hz + q + 8, 24 + i * 9, 1); }
+    // the grass that is left
+    for (i = 0; i < LOBE.length; i++) { q = LOBE[i] * 1.5; y = fy - 5 + i * 2; box(g, i > 7 ? h.dark : h.field, 90 - cx - q, y, q * 2, 2); } box(g, h.blade, 90 - cx - 48, fy - 5, 96, 1);
+    for (i = 0; i < 22; i++) { q = -76 + i * 7 + STEP[i] * 2; y = fy - 5 + M.abs(i - 11) * 0.5; box(g, i % 3 ? h.edgy : h.dark, 90 - cx + q, y - 3 - STEP[(i * 3) % 30], 1, 4 + STEP[(i * 3) % 30]); }
+    q = OUT.flower; g.drawImage(q, round(90 - cx) - (q.width >> 1), fy - 4 - q.height);
+    if (st) { shade(g, h.dark, st.p, cx, fy); shade(g, h.dark, st.r, cx, fy); }
+  }
+  R.Art.more9 = function (g, i, cx, fy, bot, now) { tint(i - 1); (i === 1 ? strip : i === 2 ? plain : fog)(g, COLD[i - 1], K.A(), cx, fy, bot, now); };
   R.Art.over9 = function (g, i, cx, fy) { if (i !== 1) return; g.save(); g.beginPath(); g.rect(0, 0, 180, fy + 4); g.clip(); row(g, K.A(), 0, cx, fy); g.restore(); };
-  R.Art.light9 = function (q, i) { if (i > 2) return; q.pal = COLD[i - 1].pal; q.body = i === 1 ? [0.96, 0.96, 1] : [1, 1, 1]; q.sky = i === 1 ? [0.16, 0.22, 0.28] : [0.1, 0.12, 0.14]; };
+  R.Art.light9 = function (q, i) { if (i > 3) return; q.pal = COLD[i - 1].pal; q.body = i === 1 ? [0.96, 0.96, 1] : [1, 1, 1]; q.sky = i === 1 ? [0.16, 0.22, 0.28] : [0.1, 0.12, 0.14]; };
 
-  // ---------------------------------------------------------------- 3 a round piece of morning
+  // ---------------------------------------------------------------- 4 a round piece of morning
   var CY = -38;
   // it goes with the two of them, but slowly, and only when they have left the middle of it
   var MID = { x: 90, on: false };
   function middle(cx) { var A = K.A(), to = A.st ? (A.st.p.x + A.st.r.x) / 2 : 90, d = to - MID.x; if (M.abs(d) > 150) MID.x = to; else if (M.abs(d) > 16) MID.on = true; if (M.abs(d) < 2) MID.on = false; if (MID.on) MID.x += d < 0 ? -1 : 1; return MID.x - cx; }
   function wide() { var A = K.A(); return round((64 + (A.lv - 8) * 9) * M.min(1, WAY.u * 1.6)); }      // it opens like an eye
   R.Art.night9 = function (g, cx, fy, bot) {
-    var i, r = wide(), x, m = middle(cx); if (WAY.u < 0.7) { plain(g, COLD[1], K.A(), cx, fy, bot, 0); return; } box(g, N[0], 0, 0, 180, fy + bot);
+    var i, r = wide(), x, m = middle(cx); if (WAY.u < 0.7) { fog(g, COLD[2], K.A(), cx, fy, bot, 0); return; } box(g, N[0], 0, 0, 180, fy + bot);
     for (i = 0; i < 6; i++) { x = i < 3 ? m - r - 4 - i * 9 : m + r - 10 + (i - 3) * 9; g.drawImage(OUT[2][i], round(x), fy - 14 + (i % 3) * 3, 16, 17); }
   };
   R.Art.ring9 = function (g, cx, fy) { var r = wide(), j, a, x = round(MID.x - cx), y = fy + CY; g.beginPath(); for (j = -r; j < r; j++) { a = round(M.sqrt(r * r - (j + 0.5) * (j + 0.5))); g.rect(x - a, y + j, a * 2, 1); } g.clip(); };

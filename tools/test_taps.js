@@ -68,7 +68,7 @@ function play(o) {
 
 (async () => {
   const html = fs.readFileSync(FILE, 'utf8');
-  const go = async o => {
+  const go = async (o, more = 3) => {             // a fight that is over before any long scene came shows nothing: another one is played, three times at most
     const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 360, height: 660 } });
     page.on('pageerror', e => ok(false, 'page error: ' + e.message));
     await page.addInitScript(setup, o.seed);
@@ -76,6 +76,7 @@ function play(o) {
     await page.goto(URL0);
     const r = await page.evaluate(play, o); await browser.close();
     console.log(JSON.stringify(o) + ': ' + r.turn + ' turns, scenes ' + r.scenes.map(x => x.s.toFixed(1) + ' s' + (x.cut ? ' (cut)' : '')).join(', '));
+    if (!r.scenes.length && more) return go(Object.assign({}, o, { seed: o.seed + 10 }), more - 1);
     ok(r.scenes.length > 0, 'a long scene is seen');
     return r.scenes;
   };
