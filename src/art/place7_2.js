@@ -91,6 +91,8 @@
     }
     g.putImageData(id, 0, 0); if (L2) { g2.putImageData(id2, 0, 0); return [cv, cv2]; } return cv;
   }
+  function* bands(n, by, f) { for (var y = 0; y < n; y += by) { f(y, min(n, y + by)); yield; } }              // f(from, to): some rows at a time, with a rest after each
+  function turned(q) { var c = sheet(q.cv.width, q.cv.height), g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(q.cv, 0, 0); return spr(c, 180 - q.x - q.w, q.y, q.p); }
   function spr(cv, x0, y0, p) { return { cv: cv, x: x0, y: y0, p: p, w: cv.width / 2, h: cv.height / 2 }; }
   function put(g, s, cx, fy, dx, dy) { g.drawImage(s.cv, half(s.x - cx * s.p + (dx || 0)), fy + s.y + (dy || 0), s.w, s.h); }
 
@@ -110,9 +112,9 @@
   }
   // how far every eighth pixel lies from the edge (water > 0), and where along it
   var GW = (SW >> 3) + 2, GH = (SH >> 3) + 3, DF = null, TF = null;
-  function* field(q, n) {
+  function field(q, n, r0, r1) {
     var x, y, i, j, X, Y, x0, y0, dx, dy, t, d, b, bt, c, m = q.length / 2; if (!DF) { DF = new Float32Array(GW * GH); TF = new Float32Array(GW * GH); }
-    for (y = 0, j = 0; y < GH; y++) { if (y % 16 === 15) yield; for (x = 0; x < GW; x++, j++) {
+    for (y = r0, j = r0 * GW; y < r1; y++) { for (x = 0; x < GW; x++, j++) {
       X = x * 4 + SX0; Y = y * 4 + SY0; b = 1e9; c = false;
       for (i = 0; i < m - 1; i++) {
         x0 = q[i * 2]; y0 = q[i * 2 + 1]; dx = q[i * 2 + 2] - x0; dy = q[i * 2 + 3] - y0; t = cl(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy)); d = X - x0 - dx * t; t = (Y - y0 - dy * t); d = d * d + t * t; if (d < b) { b = d; bt = i / n; }
@@ -179,35 +181,41 @@
   }
   // what is the same in all six: how the water bends things, and the light of the moon in it
   var WARP = null, LAMP = null;
-  function bend() { var x, y, i; WARP = new Float32Array(SW * SH); LAMP = new Float32Array(SW * SH); for (y = 0, i = 0; y < SH; y++) for (x = 0; x < SW; x++, i++) { WARP[i] = nz((x / 2 + SX0) * 0.16, (y / 2 + SY0) * 0.16) - 0.5; LAMP[i] = lampAt(x / 2 + SX0, y / 2 + SY0, 32); } }
+  function bend() { var x, y, i; NX = new Float32Array(SW); NY = new Float32Array(SH); for (x = 0; x < SW; x++) NX[x] = M.exp(-(x / 2 + SX0 - MX) * (x / 2 + SX0 - MX) / 3600); for (y = 0; y < SH; y++) NY[y] = M.exp(-(y / 2 + SY0 - MY) * (y / 2 + SY0 - MY) / 3600); WARP = new Float32Array(SW * SH); LAMP = new Float32Array(SW * SH); for (y = 0, i = 0; y < SH; y++) for (x = 0; x < SW; x++, i++) { WARP[i] = nz((x / 2 + SX0) * 0.16, (y / 2 + SY0) * 0.16) - 0.5; LAMP[i] = lampAt(x / 2 + SX0, y / 2 + SY0, 32); } }
   // a wave with sky left in it. u 0..1: how far it has come over
+  // (The loops over pixels are plain functions, a band of rows at a time: a generator that stops in the middle of a loop runs slowly.)
   function* wave(n, u) {
-    var q = [], i, x, y, X, Y, d, t, r, a, dx, dy, e = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, E0 = u < 0.6 ? EDGE0 : EDGE1, E1 = u < 0.6 ? EDGE1 : EDGE2, Cx = 118 + 14 * u, Cy = -78, cv = sheet(SW, SH), g = cv.getContext('2d'), id = g.createImageData(SW, SH), D = id.data, k, v, m, w, c, f, s, tr, b, wx, wy, h, fw, l, em = RGB[P7.ember[4]], go = RGB[P7.gold[4]], TC = TOWN.d, ca = cos(u * 0.34), sa = sin(u * 0.34), at = 0, side;
+    var q = [], i, y, e = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, E0 = u < 0.6 ? EDGE0 : EDGE1, E1 = u < 0.6 ? EDGE1 : EDGE2, cv = sheet(SW, SH), g = cv.getContext('2d'); if (!SEA) SEA = g.createImageData(SW, SH);
     e = e * e * (3 - 2 * e); for (i = 0; i < E0.length; i++) q.push(E0[i] + (E1[i] - E0[i]) * e);
-    yield* field(spline(q, 5), 5); yield;
-    for (y = 0, i = 0; y < SH; y++) { if (y && y % 46 === 0) yield; Y = y / 2 + SY0; for (x = 0; x < SW; x++, i += 4) {
+    q = spline(q, 5); field(q, 5, 0, GH >> 1); yield; field(q, 5, GH >> 1, GH); yield;
+    for (y = 0; y < SH; y += 52) { waveRows(SEA.data, u, y, min(SH, y + 52)); yield; }
+    small(SEA.data, n); g.putImageData(SEA, 0, 0); A.sea[n] = cv;
+  }
+  var SEA = null, NX = null, NY = null;                   // one sheet of pixels for all of them; the glow of the night around the moon, across and down
+  function waveRows(D, u, ya, yb) {
+    var i, x, y, X, Y, d, t, r, a, dx, dy, Cx = 118 + 14 * u, Cy = -78, k, v, m, w, c, f, s, tr, b, wx, wy, h, fw, l, em = RGB[P7.ember[4]], go = RGB[P7.gold[4]], TC = TOWN.d, ca = cos(u * 0.34), sa = sin(u * 0.34), side, s2, s3, s4, near;
+    for (y = ya, i = ya * SW * 4; y < yb; y++) { Y = y / 2 + SY0; s2 = 0.075 + 0.045 * sm(0, -120, Y); s3 = 0.3 + 0.7 * sm(-26, -84, Y); s4 = 0.09 + 0.2 * sm(-110, -52, Y); near = abs(Y - MY) < 18; for (x = 0; x < SW; x++, i += 4) {
       X = x / 2 + SX0; dx = (x & 7) / 8; dy = (y & 7) / 8; k = (y >> 3) * GW + (x >> 3);
       d = (DF[k] * (1 - dx) + DF[k + 1] * dx) * (1 - dy) + (DF[k + GW] * (1 - dx) + DF[k + GW + 1] * dx) * dy; t = TF[(y + 4 >> 3) * GW + (x + 4 >> 3)];
       wx = WARP[i >> 2]; wy = WARP[(i >> 2) + 9000] || 0; d += wx * 5;
-      m = LAMP[i >> 2]; D[i + 3] = 255; f = 0; fw = t < 12 ? 2.6 + 8 * M.exp(-(t - TIP) * (t - TIP) / 3.4) : 1.4;                 // foam is thick at the tip, a rope along the rest
-      if (d < fw * 1.8 && d > -4) {
+      m = LAMP[i >> 2]; D[i + 3] = 255; f = 0; 
+      if (d < 19.1 && d > -4 && (fw = t < 12 ? 2.6 + 8 * M.exp(-(t - TIP) * (t - TIP) / 3.4) : 1.4, d < fw * 1.8)) {                 // foam is thick at the tip, a rope along the rest
         if (d > 0) { l = d / fw; f = d < 1.6 ? 1 : l < 0.62 ? 0.72 : 0; if (l > 0.3 && nz(X * 0.3 + 5, Y * 0.3) < 0.3 + 0.34 * (l - 0.3)) f = 0; else if (!f && lace((X + wx * 4) * 0.17, (Y + wy * 4) * 0.17) < 0.22 * (1.8 - l) * 0.6) f = 0.5; }
         else if (t > 1 && t < 9.5 && nz(X * 0.42 + 9, Y * 0.42) > 0.66 - d * 0.06) f = 0.9; }                       // a few flecks thrown ahead of it
       if (d <= 0 && !f) {                                                                                   // the night that is left
-        r = 0.09 + 0.2 * M.exp(-((X - MX) * (X - MX) + (Y - MY) * (Y - MY)) / 3600) + 0.2 * sm(-110, -52, Y); r *= 1 - 0.3 * u; put3(D, i, NIGHT, flo(r * 26 + nz(X * 0.03 + 3, Y * 0.12)) / 26); if (rnd(x >> 1, y >> 1) > 0.9965 && Y < -64) put3(D, i, NIGHT, (x ^ y) & 1 ? 0.5 : 0.9); continue; }
+        r = (s4 + 0.2 * NX[x] * NY[y]) * (1 - 0.3 * u); put3(D, i, NIGHT, flo(r * 26 + nz(X * 0.03 + 3, Y * 0.12)) / 26); if (rnd(x >> 1, y >> 1) > 0.9965 && Y < -64) put3(D, i, NIGHT, (x ^ y) & 1 ? 0.5 : 0.9); continue; }
       dx = (X - Cx) / 1.28; dy = Y - Cy; r = sqrt(dx * dx + dy * dy); a = M.atan2(dy, dx);
       // light that comes through: the thinner the water the more; behind the town it is a pale street of light, so that the roofs stand before it
-      tr = M.exp(-max(0, d) / 20); b = nz(a * 4.2 + wx * 0.5, r * 0.13); s = sm(-24, -92, Y); side = sm(34, 58, r) * sm(112, 78, r);
-      v = 0.075 + 0.045 * sm(0, -120, Y) + tr * (0.1 + 0.34 * m) + 0.12 * m ; v *= 1 - 0.5 * side; v += (flo(b * 4) - 1.5) * 0.028 * (1 + 2.4 * v);      // flat bands along the way the water climbs
+      tr = d < 120 ? M.exp(-max(0, d) / 20) : 0; b = nz(a * 4.2 + wx * 0.5, r * 0.13); side = r > 34 && r < 112 ? sm(34, 58, r) * sm(112, 78, r) : 0;
+      v = s2 + tr * (0.1 + 0.34 * m) + 0.12 * m ; v *= 1 - 0.5 * side; v += (flo(b * 4) - 1.5) * 0.028 * (1 + 2.4 * v);      // flat bands along the way the water climbs
       if (r < 60 && abs(2 * nz(a * 1.5 + 30 + wx * 0.4, r * 0.24 + wx) - 1) < 0.07) v += 0.05 + 0.18 * m;
       dx = X - CX; dy = Y - CY; h = CX + dx * ca + dy * sa * 1.22 + wx * 1.4; k = CY - dx * sa / 1.22 + dy * ca + wy * 1.4; k = flo((k - SY0) * 2); h = flo((h - SX0) * 2); c = k >= 0 && k < SH && h >= 0 && h < SW ? TC[k * SW + h] : 0; w = c >= 2;
-      s = (0.3 + 0.7 * sm(-26, -84, Y)) * sm(2, 9, d); if (c > 0) v += ((w ? 0.5 : c * 0.95 + 0.03 + 0.1 * m) - v) * (0.45 + 0.55 * s) * sm(2, 9, d);
+      if (c > 0) { l = d > 9 ? 1 : sm(2, 9, d); s = s3 * l; v += ((w ? 0.5 : c * 0.95 + 0.03 + 0.1 * m) - v) * (0.45 + 0.55 * s) * l; }
       put3(D, i, WATER, v);
       if (w && s > 0.08) { s = 0.42 + 0.58 * s; c = nz(X * 0.05, Y * 0.05) > 0.52 ? go : em; D[i] += (c[0] - D[i]) * s; D[i + 1] += (c[1] - D[i + 1]) * s; D[i + 2] += (c[2] - D[i + 2]) * s; }
-      s = moonAt(X - MX, Y - MY, 11.5, 2.2); if (s && d > 2) put3(D, i, NIGHT2, s); else { s = M.hypot(X - MX, Y - MY); if (s > 15.5 && s < 16.5 && d > 4 && !(flo(a * 9) & 1)) put3(D, i, WATER, 0.62); }
+      if (near && abs(X - MX) < 18) { s = moonAt(X - MX, Y - MY, 11.5, 2.2); if (s && d > 2) put3(D, i, NIGHT2, s); else { s = M.hypot(X - MX, Y - MY); if (s > 15.5 && s < 16.5 && d > 4 && !(flo(a * 9) & 1)) put3(D, i, WATER, 0.62); } }
       if (f) put3(D, i, FOAM, f * (0.5 + 0.42 * min(1, m * 1.4)));
     } }
-    small(D, n); g.putImageData(id, 0, 0); A.sea[n] = cv;
   }
   var NIGHT2 = null;                                      // the moon's own ramp
   // things that give the size: a lighthouse at the foot of the wall, birds that hang in the air
@@ -221,11 +229,13 @@
   }
   // Over the wall: a second lip of sea, a last street of the town the right way up in it, the crest, and night. Rows HY0 .. -164.
   var HY0 = -352, HH = 376;
-  function* high() {
+  // Its lowest rows belong to the place itself (a tall telephone sees them all the time), the rest is painted later.
+  var HIGH = null, HLOW = (-182 - HY0) * 2;
+  function highInk() {
     var b = tbuf(SW, HH, SX0, HY0), cv = sheet(SW, HH), g = cv.getContext('2d'), id = g.createImageData(SW, HH), D = id.data, i, x, y, X, Y, lip, top, d, v, f, c, wx, n, r, LX = new Float32Array(SW), TX = new Float32Array(SW), em = RGB[P7.ember[4]], H = [2, 30, 24, 0, 34, 32, 18, 1, 66, 28, 18, 2, 98, 30, 16, 1, 130, 24, 24, 0, 160, 26, 18, 3, 190, 32, 22, 0];
-    for (i = 0; i < H.length; i += 4) { house(b, H[i], -190 - 0.0032 * (H[i] - 92) * (H[i] - 92), 0, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 90, false); if (i % 12 === 8) yield; }
+    HIGH = { b: b, cv: cv, g: g, id: id, H: H, rows: rows };
     for (x = 0; x < SW; x++) { X = x / 2 + SX0; LX[x] = -166 - 24 * M.pow(abs(sin((X - 6) * 0.0222)), 1.5); TX[x] = -246 - 0.0042 * (X - 92) * (X - 92) + (nz(X * 0.07, 9) - 0.5) * 12; }
-    for (y = 0, i = 0; y < HH; y++) { if (y && y % 80 === 0) yield; Y = y / 2 + HY0; for (x = 0; x < SW; x++, i += 4) {
+    function rows(ya, yb) { for (y = ya, i = ya * SW * 4; y < yb; y++) { Y = y / 2 + HY0; for (x = 0; x < SW; x++, i += 4) {
       X = x / 2 + SX0; wx = WARP[(y * SW + x) % (SW * SH)]; lip = LX[x] + wx * 6; top = TX[x] + wx * 6; if (Y > lip + 5) continue; if (Y < top - 16) { n = rnd(x >> 1, y >> 1); put3(D, i, NIGHT, n > 0.9945 ? (n > 0.998 ? 1 : 0.62) : flo((0.05 + 0.2 * M.exp((Y - top) / 26)) * 26 + nz(X * 0.03, Y * 0.1)) / 26); D[i + 3] = 255; continue; }
       D[i + 3] = 255; f = 0; d = lip - Y; if (d < 0) { if (nz(X * 0.42, Y * 0.42) > 0.66 - d * -0.06) f = 0.8; else { D[i + 3] = 0; continue; } } else if (d < 1.6) f = 0.9; else if (d < 5 && nz(X * 0.3, Y * 0.3) > 0.36) f = 0.6; else if (d < 12 && lace(X * 0.17, Y * 0.17) < 0.16 * (1 - d / 14)) f = 0.45;
       d = Y - top; if (d < 0 && !f) {                                                                       // the hole of night
@@ -233,8 +243,12 @@
       if (d < 1.8) f = max(f, 1); else if (d < 7 && nz(X * 0.3 + 60, Y * 0.3) > 0.3 + d * 0.03) f = max(f, 0.74); else if (d < 16 && lace((X + wx * 4) * 0.15, Y * 0.17) < 0.2 * (1 - d / 18)) f = max(f, 0.5);
       v = 0.13 + 0.34 * M.exp(-d / 12) + 0.16 * sm(-186, -240, Y) + (flo(nz(X * 0.03 + wx * 0.4, Y * 0.12) * 4) - 1.5) * 0.04; c = b.d[y * SW + x]; if (c > 0) v = c >= 2 ? 0.5 : c * 0.95 + 0.03; put3(D, i, WATER, v); if (c >= 2) { D[i] = em[0]; D[i + 1] = em[1]; D[i + 2] = em[2]; }
       if (f) put3(D, i, FOAM, f * 0.82);
-    } }
-    g.putImageData(id, 0, 0); A.high = cv;
+    } } }
+  }
+  function highLow() { highInk(); HIGH.rows(HLOW, HH); HIGH.g.putImageData(HIGH.id, 0, 0); A.high = HIGH.cv; }
+  function* highRest() {
+    var i, H = HIGH.H; for (i = 0; i < H.length; i += 4) { house(HIGH.b, H[i], -190 - 0.0032 * (H[i] - 92) * (H[i] - 92), 0, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 90, false); yield; }
+    yield* bands(HLOW, 34, HIGH.rows); HIGH.g.putImageData(HIGH.id, 0, 0); HIGH = WARP = null;
   }
   // ---------------------------------------------------------------- the end of the roof: the sea as a block of glass
   // x 0 = the face they are slammed into. From -14 (foam that stands out) to 50, 400 units high, so that no climb sees a house twice.
@@ -242,8 +256,8 @@
   function* block() {
     var b = tbuf(BW, BH, BX0, 0), cv = sheet(BW, BH), g = cv.getContext('2d'), id = g.createImageData(BW, BH), D = id.data, i, x, y, X, Y, e, d, v, c, f, t, em = RGB[P7.ember[4]], go = RGB[P7.gold[4]], q, H = [16, 28, 16, 0, 46, 28, 13, 1, 75, 24, 18, 0, 103, 26, 8, 2, 133, 30, 14, 1, 163, 26, 19, 0, 190, 22, 9, 3, 218, 30, 14, 0, 249, 28, 12, 1, 279, 28, 7, 2, 310, 30, 17, 0, 341, 28, 14, 1, 371, 26, 20, 0];
     function np(a, Y, s, o) { var t = sm(340, 400, Y); return t ? nz(a, Y * s + o) * (1 - t) + nz(a, (Y - 400) * s + o) * t : nz(a, Y * s + o); }
-    for (i = 0; i < H.length; i += 4) { house(b, 38, H[i], -PI / 2, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 7, false); if (i % 12 === 8) yield; } yield;
-    for (y = 0, i = 0; y < BH; y++) { if (y && y % 160 === 0) yield; Y = y / 2; e = (np(1, Y, 0.05, 3) - 0.5) * 5 + (np(5, Y, 0.19, 60) - 0.5) * 2.4; for (x = 0; x < BW; x++, i += 4) {
+    for (i = 0; i < H.length; i += 4) { house(b, 38, H[i], -PI / 2, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 7, false); if (i % 8 === 4) yield; }
+    yield* bands(BH, 100, function (ya, yb) { for (y = ya, i = ya * BW * 4; y < yb; y++) { Y = y / 2; e = (np(1, Y, 0.05, 3) - 0.5) * 5 + (np(5, Y, 0.19, 60) - 0.5) * 2.4; for (x = 0; x < BW; x++, i += 4) {
       X = x / 2 + BX0; d = X - e; f = 0; if (d < -9) continue; q = np(X * 0.34 + 8, Y, 0.3, 0);
       if (d < -4) { if (q > 0.7 - (d + 4) * 0.05) { D[i + 3] = 255; put3(D, i, FOAM, 0.8); } continue; }              // thrown out of the face, and hanging
       D[i + 3] = 255;
@@ -254,7 +268,7 @@
         c = b.d[y * BW + x]; if (c > 0) v = c >= 2 ? 0.5 : c * 0.95 + 0.05; put3(D, i, WATER, v); if (c >= 2) { c = nz(Y * 0.04, 1) > 0.5 ? go : em; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; }
       }
       if (f) put3(D, i, FOAM, f);
-    } }
+    } } });
     g.putImageData(id, 0, 0); A.block = cv; yield;
     // where it stands on the slates: the cut goes on to the front, foam at its foot, its light on the wet roof. Rows -8 .. 34
     A.foot = paint(168, 84, function (x, y, o) {
@@ -284,14 +298,14 @@
   }
   // Falling water down to the line L(x): broad sheets, threads in them, holes that the light comes through.
   function* body(T, L, sd, hole) {
-    var x, y, i, X, Y, d, l, v, h, s; for (x = 0; x < FW; x++) { if (x && x % 106 === 0) yield; X = x / 2 + SX0; l = L(X) + (nz(X * 0.1, sd) - 0.5) * 14; for (y = 0; y < FH; y++) {
+    var x, y, i, X, Y, d, l, v, h, s; yield* bands(FW, 60, function (xa, xb) { for (x = xa; x < xb; x++) { X = x / 2 + SX0; l = L(X) + (nz(X * 0.1, sd) - 0.5) * 14; for (y = 0; y < FH; y++) {
       Y = y / 2 + FY0; d = l - Y; if (d < 0) break; i = y * FW + x; s = nz((X + d * 0.12) * 0.075 + sd, Y * 0.013); v = 0.16 + 0.17 * flo(s * 4.4) * 0.8 + (nz(X * 0.62, Y * 0.022 + sd) > 0.7 ? 0.2 : 0);
       if (d < 9) v = max(v, d < 3 ? 1 : 0.8); else if (d < 26 && nz(X * 0.24, Y * 0.06) > 0.44) v = max(v, 0.66);
       if (hole && d > 14) { h = nz(X * 0.05 + sd * 3, Y * 0.028 + sd) - hole; if (h < 0) { T[i] = 0; continue; } if (h < 0.05) v = h < 0.022 ? 1 : 0.78; }
       T[i] = v;
-    } }
+    } } });
   }
-  function* bake(T, f) { yield; var cv = sheet(FW, FH), g = cv.getContext('2d'), id = g.createImageData(FW, FH), D = id.data, i, n = FW * FH; for (i = 0; i < n; i++) if (T[i] > 0) { put3(D, i * 4, FALL, T[i]); D[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); f.push(cv); yield; }
+  function* bake(T, f) { yield; var cv = sheet(FW, FH), g = cv.getContext('2d'), id = g.createImageData(FW, FH), D = id.data; yield* bands(FW * FH, FW * 143, function (a, b) { for (var i = a; i < b; i++) if (T[i] > 0) { put3(D, i * 4, FALL, T[i]); D[i * 4 + 3] = 255; } }); g.putImageData(id, 0, 0); f.push(cv); yield; }
   var HITX = 96;                                          // where it strikes
   function* falling() {
     var T, x, y, i, X, Y, a, r, q, v, n, f = A.fall = [], L;
@@ -304,15 +318,15 @@
     // 2: it strikes
     T = ink(); yield* body(T, function () { return 60; }, 12, 0);
     for (i = 0; i < 9; i++) { a = PI + 0.22 + i * 0.34; claw(HITX + cos(a) * 28, sin(a) * 28, a, 62 + rnd(i, 5) * 58, 9 + 6 * rnd(i, 5), i < 4 ? -1.2 : 1.2, i + 40); } yield* inkClaws(T);
-    for (y = 0, i = 0; y < FH; y++) { if (y % 86 === 85) yield; for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y * (Y > 0 ? 3 : 1), X); r = sqrt(X * X + Y * Y * (Y > 0 ? 9 : 1)); n = nz(a * 5 + 20, 4); q = nz(a * 13 + 40, 8); v = 40 + 130 * n * n * n * 1.5 + 30 * q * q + 40 * M.pow(abs(cos(a)), 6); if (r < v) T[i] = r < v * 0.8 - 3 ? (nz(a * 24 + 9, r * 0.012) > 0.76 && r > 24 ? 0.8 : 1) : 0.8; } }
+    yield* bands(FH, 62, function (ya, yb) { for (y = ya, i = ya * FW; y < yb; y++) for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y * (Y > 0 ? 3 : 1), X); r = sqrt(X * X + Y * Y * (Y > 0 ? 9 : 1)); n = nz(a * 5 + 20, 4); q = nz(a * 13 + 40, 8); v = 40 + 130 * n * n * n * 1.5 + 30 * q * q + 40 * M.pow(abs(cos(a)), 6); if (r < v) T[i] = r < v * 0.8 - 3 ? (nz(a * 24 + 9, r * 0.012) > 0.76 && r > 24 ? 0.8 : 1) : 0.8; } });
     yield* bake(T, f);
     // 3: white
-    T = ink(); for (y = 0, i = 0; y < FH; y++) { if (y % 107 === 106) yield; for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y, X); r = sqrt(X * X + Y * Y); n = nz(a * 15 + 60, r * 0.006); T[i] = r > 40 + 90 * (1 - n) && n > 0.62 ? (n > 0.76 ? 0.66 : 0.8) : 1; } } yield* inkClaws(T); yield* bake(T, f);
+    T = ink(); yield* bands(FH, 86, function (ya, yb) { for (y = ya, i = ya * FW; y < yb; y++) for (x = 0; x < FW; x++, i++) { X = x / 2 + SX0 - HITX; Y = y / 2 + FY0 - 2; a = M.atan2(Y, X); r = sqrt(X * X + Y * Y); n = nz(a * 15 + 60, r * 0.006); T[i] = r > 40 + 90 * (1 - n) && n > 0.62 ? (n > 0.76 ? 0.66 : 0.8) : 1; } }); yield* inkClaws(T); yield* bake(T, f);
     // 4: the white tears open; what went down comes up again
     T = ink(); v = [26, 84, -0.5, 58, 122, -0.26, 98, 148, 0.1, 138, 112, 0.32, 172, 80, 0.55]; for (i = 0; i < 15; i += 3) claw(v[i], 6, -PI / 2 + v[i + 2] * 0.5, v[i + 1], 13, v[i + 2] < 0 ? -1.8 : 1.8, i + 60); yield* inkClaws(T); yield;
-    for (y = 0, i = 0; y < FH; y++) { if (y % 86 === 85) yield; Y = y / 2 + FY0; for (x = 0; x < FW; x++, i++) {
+    yield* bands(FH, 62, function (ya, yb) { for (y = ya, i = ya * FW; y < yb; y++) { Y = y / 2 + FY0; for (x = 0; x < FW; x++, i++) {
       X = x / 2 + SX0 - HITX; a = M.atan2(min(Y - 24, -2), X * 0.8); r = sqrt(X * X + Y * Y); n = nz(a * 6 + 30, r * 0.016) * 0.62 + nz(a * 17 + 9, r * 0.05) * 0.38; q = 0.62 - 0.1 * sm(40, 90, r) + 0.12 * sm(120, 190, r);                          // rags of white, torn outwards
-      if (Y > -20 + 14 * nz(X * 0.1, 6) || n > q) { v = Y > -10 ? nz(X * 0.16, Y * 0.3) > 0.62 : n < q + 0.035; T[i] = v ? 0.7 : 1; } } }
+      if (Y > -20 + 14 * nz(X * 0.1, 6) || n > q) { v = Y > -10 ? nz(X * 0.16, Y * 0.3) > 0.62 : n < q + 0.035; T[i] = v ? 0.7 : 1; } } } });
     yield* bake(T, f);
     // 5: it runs off the roof; the last of it is still in the air
     T = ink(); for (y = (0 - FY0 - 16) * 2; y < FH; y++) for (Y = y / 2 + FY0, i = y * FW, x = 0; x < FW; x++, i++) {
@@ -321,16 +335,15 @@
     yield* bake(T, f);
     // 6: thin water on an empty roof
     T = ink(); for (y = (0 - FY0) * 2; y < FH; y++) for (Y = y / 2 + FY0, i = y * FW, x = 0; x < FW; x++, i++) { X = x / 2 + SX0; r = 1 + Y / DEPTH; n = nz((X - HITX) / r * 0.03 + 9, Y * 0.5 / r); if (n > 0.7) T[i] = n > 0.74 ? 0.9 : 0.6; } yield* inkClaws(T); yield* bake(T, f);
-    yield* bare();
   }
   // What the sea was standing in front of. Nothing: a night, a moon with no water before it, and the town, dry, far below, all lamps lit.
   function* bare() {
     var b = tbuf(SW, SH, SX0, SY0), cv = sheet(SW, SH), g = cv.getContext('2d'), id = g.createImageData(SW, SH), D = id.data, i, x, y, X, Y, c, v, n, em = RGB[P7.ember[4]], H = [-6, 26, 12, 0, 20, 30, 8, 1, 47, 22, 16, 0, 72, 26, 10, 2, 98, 30, 10, 1, 125, 22, 14, 0, 149, 22, 14, 3, 175, 30, 9, 1, 201, 24, 14, 0];
     for (i = 0; i < H.length; i += 4) { house(b, H[i], -4, 0, H[i + 1], H[i + 2], H[i + 3], 0.19, i + 33, false); if (i % 12 === 8) yield; }
-    for (y = 0, i = 0; y < SH; y++) { if (y % 122 === 121) yield; Y = y / 2 + SY0; for (x = 0; x < SW; x++, i += 4) {
+    yield* bands(SH, 92, function (ya, yb) { for (y = ya, i = ya * SW * 4; y < yb; y++) { Y = y / 2 + SY0; for (x = 0; x < SW; x++, i += 4) {
       X = x / 2 + SX0; D[i + 3] = 255; c = b.d[y * SW + x]; if (c > 0) { put3(D, i, NIGHT, c >= 2 ? 0.5 : c * 1.1); if (c >= 2) { D[i] += (em[0] - D[i]) * 0.8; D[i + 1] += (em[1] - D[i + 1]) * 0.8; D[i + 2] += (em[2] - D[i + 2]) * 0.7; } continue; }
       v = moonAt(X - MX, Y - MY, 11.5, 0); if (v) { put3(D, i, NIGHT2, v); continue; }
-      v = 0.05 + 0.21 * sm(-130, -10, Y); n = rnd(x >> 1, y >> 1); put3(D, i, NIGHT, n > 0.9955 && Y < -46 ? (n > 0.9985 ? 1 : 0.6) : flo(v * 26 + nz(X * 0.02, Y * 0.14)) / 26); } }
+      v = 0.05 + 0.21 * sm(-130, -10, Y); n = rnd(x >> 1, y >> 1); put3(D, i, NIGHT, n > 0.9955 && Y < -46 ? (n > 0.9985 ? 1 : 0.6) : flo(v * 26 + nz(X * 0.02, Y * 0.14)) / 26); } } });
     g.putImageData(id, 0, 0); A.bare = cv;
   }
 
@@ -364,9 +377,9 @@
   }
 
   // ================================================================ the roof underfoot
-  function slates(x0, x1) {
-    var y1 = 34, r = rel(1, x0, x1, -1, y1), y, x, i = 0, X, Y, s, u, v, k, row, f, id, off, z, e, d, tone = new Float32Array(r.w * r.h), wet = new Float32Array(r.w * r.h), LD = 45, lead, ww, lx;
-    for (y = 0; y < r.h; y++) for (x = 0; x < r.w; x++, i++) {
+  function* slates(x0, x1, out) {
+    var y1 = 34, r = rel(1, x0, x1, -1, y1), y, x, i, X, Y, s, u, v, k, row, f, id, off, z, e, d, tone = new Float32Array(r.w * r.h), wet = new Float32Array(r.w * r.h), LD = 45, lead, ww, lx;
+    yield* bands(r.h, 24, function (ya, yb) { for (y = ya, i = ya * r.w; y < yb; y++) for (x = 0; x < r.w; x++, i++) {
       X = x / 2 + x0 + 0.25; Y = y / 2 - 1 + 0.25; s = 1 + max(0, Y) / DEPTH; u = (X - 90) / s; v = DEPTH / s; if (Y < 0) { r.H[i] = 1.5; r.m[i] = LEAD; tone[i] = 0.06; wet[i] = 0.7; continue; }
       
       k = (DEPTH - v) / 3.05; row = flo(k); f = k - row; ww = 7.6; off = row * 3.8 + LAT[row * 17 + 5] * 2.4; id = flo((u + off) / ww); e = (u + off) / ww - id; off = LAT[(id & 255) | (row & 255) << 8];
@@ -376,8 +389,8 @@
       if (off > 0.955) { r.H[i] = -1.5 + (abs(mod(u, 3) - 1.5) < 0.4 ? 1 : 0); r.m[i] = WOOD; tone[i] = -0.06; continue; }
       if (e < 0.055 / s || e > 1 - 0.03) { z -= 2; } if (off > 0.8 && f > 0.72 && e < 0.4) z -= 1.7;                                           // joints, chipped corners
       r.H[i] = z; r.m[i] = SLATE; tone[i] = (off - 0.5) * 0.17; wet[i] = 0.5 + 0.5 * off + (abs(lx) < 4 ? 0.2 : 0);
-    }
-    r.tone = tone; r.wet = wet; weather(r, 0.5, 0); return r;
+    } });
+    r.tone = tone; r.wet = wet; weather(r, 0.5, 0); out.r = r;
   }
   function floorSheet(r, cv) {
     // the relief gives the slates their edges, the sky lies on them as long soft streaks
@@ -453,18 +466,30 @@
     NIGHT2 = lut([P7.teal[1], P7.teal[2], mixc(P7.steel[2], P7.teal[3], 0.4), P7.steel[3], P7.steel[4]], 9);
     FALL = lut([P7.night[0], P7.teal[0], P7.teal[1], P7.teal[2], mixc(P7.teal[2], P7.teal[3], 0.6), P7.teal[3], P7.patina[3], P7.steel[4], P7.steel[5]], 9);
     bend(); yield; yield* town(); yield;
-    for (i = 0; i < NS; i++) { yield* wave(i, i / (NS - 1)); yield; }
-    yield* high(); yield; yield* block(); yield; yield* falling(); yield; yield* touch(); yield;
+    yield* wave(0, 0); yield; yield* wave(NS - 1, 1); yield;                                                // the first and the last; those between follow (see `between`)
+    highLow(); yield;
     hz = mixc(P7.teal[1], P7.steel[1], 0.4); sl = lut([P7.night[0], P7.stone[0], P7.steel[0], P7.teal[0], P7.steel[1], mixc(P7.steel[1], P7.teal[1], 0.5), P7.steel[2], P7.steel[3], P7.steel[4]], 26);
     ex = [0, sl, sl, lut([P7.night[0], P7.steel[0], P7.steel[1], P7.steel[3]], 16), 0, sl, lut([P7.night[1], P7.steel[0], P7.steel[1], P7.steel[2], P7.steel[3], P7.steel[4]], 22), 0, lut([P7.wood[0], P7.wood[1], P7.wood[2]], 10)];
-    r = ridge(); a.ridge = spr(shade(r, { x: 104, y: -120, key: 0.6, fill: 0.16, amb: 0.03, z: 0.04, vary: 0.1, hazeC: hz, haze: function () { return 0; }, luts: ex }), r.x0, r.y0, r.p); yield;
+    r = ridge(); yield; a.ridge = spr(shade(r, { x: 104, y: -120, key: 0.6, fill: 0.16, amb: 0.03, z: 0.04, vary: 0.1, hazeC: hz, haze: function () { return 0; }, luts: ex }), r.x0, r.y0, r.p); yield;
     L = { flat: true, x: 104, y: -60, key: 0.5, fill: 0.2, amb: 0.1, z: 0.2, vary: 0.16, hazeC: hz, haze: function (X, Y) { return 0.2 * sm(9, -1, Y); }, luts: ex };
-    for (i = 0; i < 3; i++) { r = slates([-224, -16, 194][i], [-12, 198, 404][i]); yield; s = shade(r, L); yield; floorSheet(r, s); yield; }
+    for (i = 0; i < 2; i++) { r = {}; yield* slates([-224, -16][i], [-12, 198][i], r); r = r.r; yield; s = shade(r, L); yield; floorSheet(r, s); yield; }
+    a.floor.push(turned(a.floor[0])); a.floorF.push(turned(a.floorF[0]));                                       // the right end of the roof is the left one in a mirror: the light stands in the middle
     a.net = ripples(); a.boat = boat(); a.cold = glowOf(96, RGB[P7.teal[4]], 1.7); a.warm = glowOf(48, RGB[P7.ember[3]], 1.8); yield;
     a.far = [beads(300, 3, 1.5, 0.7, 0), beads(300, 3, 1.5, 0.7, 1)]; yield; a.mid = [beads(120, 9, 4, 1.4, 0), beads(120, 9, 4, 1.4, 1)]; a.fore = beads(70, 15, 6, 1.6, 1); yield;
     for (i = 0; i < 2; i++) { r = a.sea[i * (NS - 1)].getContext('2d').getImageData(0, 0, SW, SH).data; a.drop.push(soft(drop(r, 6), 0.6)); yield; }
-    WARP = LAMP = TOWN = DF = TF = null; R.Art.PLACE7[2].px = PXN;
+    R.Art.PLACE7[2].px = PXN; late();
+    // The place is ready. What only the showpiece, a climb or a touch can ask for follows, while there is time. Somebody who
+    // comes back at once is waiting for the picture (prep): then it is over here, and back() goes on with it in quiet moments.
+    while (LATE) { s = performance.now(); yield; if (performance.now() - s < 0.3) return; later(); }
   }
+  function* between() { for (var i = 1; i < NS - 1; i++) { yield* wave(i, i / (NS - 1)); yield; } LAMP = TOWN = DF = TF = SEA = NX = NY = null; }
+  var LATE = null, LGEN = null, LREST = 0, ORDER = ['waves', 'block', 'touch', 'high', 'bare', 'fall'];
+  function late() { LGEN = { waves: between(), block: block(), touch: touch(), high: highRest(), bare: bare(), fall: falling() }; LATE = ORDER.slice(); }
+  function need(k) { var i = LATE ? LATE.indexOf(k) : -1; if (i < 0) return; while (!LGEN[k].next().done); LATE.splice(i, 1); R.Art.PLACE7[2].px = PXN; if (!LATE.length) LATE = LGEN = null; }      // at once
+  function later() { if (LATE && LGEN[LATE[0]].next().done) need(LATE[0]); }                      // one small step
+  function wants(fy, F, q, tl) { if (!LATE) return; if (!A.sea[shown]) need('waves'); if (q) need('block'); if (tl) need('touch'); if (fy > 182 || F > 0) need('high'); if (F > 0) { need('fall'); need('bare'); } }
+  // On a slow machine a step is felt, so: only when nothing moves, and six times as long a rest after it.
+  function quietly(ok) { var t; if (!LATE || !ok) return; t = performance.now(); if (t < LREST) return; later(); LREST = performance.now(); LREST += max(30, (LREST - t) * 6); }
 
   // ================================================================ every frame
   // mt: a clock that runs only while the two of them move. rate: 0 still .. 1 a dash.
@@ -487,7 +512,7 @@
     if (n !== shown) { wait += dt; if (dt > 0 && abs(cx - lcx) / dt > 150 || wait > 6 && rate > 0.4) { shown = n; wait = 0; } } else wait = 0;
     lcx = cx; p = now - real; real = now; bx += min(0.05, max(0, p)) * 2.6; if (bx > 230) bx = -60;
   }
-  var DT = 0;
+  var DT = 0, RAIN = 1;                                   // RAIN 0..1: after the fall it comes back within a second, a few drops first
   // people who asked for less motion get the fall without its glare
   function calm() { try { return !!(R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.calm) || typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
   function hidden(k) { shown = step(k); wait = 0; }
@@ -509,9 +534,9 @@
   function touches(s) { if (!s) return null; if (s.length === undefined) { ONE[0] = s; return ONE; } return s; }
   function camOf(s, cx) { var i; for (i = 0; i < 16; i += 4) if (SPX[i] === s.x && SPX[i + 1] === s.y && s.t >= SPX[i + 3] - 0.5) { SPX[i + 3] = s.t; return SPX[i + 2]; } i = SPN; SPN = (SPN + 4) % 16; SPX[i] = s.x; SPX[i + 1] = s.y; SPX[i + 2] = cx; SPX[i + 3] = s.t; return cx; }
   function onSide(s, q) { return !!q && abs(s.x - q.x) < 16; }
-  function touched(g, list, q, cx, fy, when, sea, sx) {         // when 0: on the wall; 1: hanging before the side; 2: thrown from it, before the bodies
+  function touched(g, list, q, cx, fy, when, sea, sx) {         // when 0: on the wall; 1: out of the side. Always behind the two of them: no drop lies on a face
     var i, j, s, x, y, t, r, w, sd, d, a = A, u, v, n = min(4, list.length), c0; for (i = 0; i < n; i++) {
-      s = list[i]; if (!s || !(s.t >= 0) || s.t > 3) continue; t = s.t; sd = onSide(s, q); if (sd ? when !== (t < 0.36 ? 2 : 1) : when) continue; y = half(fy + s.y); d = sd && q.d < 0 ? -1 : 1; if (sd) x = half(q.x - cx); else { c0 = camOf(s, cx); x = half(s.x - c0 - (cx - c0) * SP); }
+      s = list[i]; if (!s || !(s.t >= 0) || s.t > 3) continue; t = s.t; sd = onSide(s, q); if (sd !== !!when) continue; y = half(fy + s.y); d = sd && q.d < 0 ? -1 : 1; if (sd) x = half(q.x - cx); else { c0 = camOf(s, cx); x = half(s.x - c0 - (cx - c0) * SP); }
       if (x < -50 || x > 230 || y < -50) continue;
       w = 2.2 * M.exp(-t * 2.4) * (i < 2 ? 1 : 0); if (w > 0.25) for (j = -11; j < 11; j++) { u = half(sin(j * 1.15 + t * 34) * w * (1 - abs(j) / 13)); if (!u) continue;                          // the water shivers, and the lamps in it
         if (sd) { v = mod(BH - 16 + (s.y + j * 2) * 2, BH - 4); g.save(); g.translate(x, 0); g.scale(d, 1); g.drawImage(a.block, 36, flo(v), BW - 36, 4, 4 + u, y + j * 2, 46, 2); g.restore(); }
@@ -547,7 +572,7 @@
   }
 
   function back(g, t, cx, fy, o) {
-    var a = A, k = o.k || 0, f = o.flash || 0, x, y, s, F = cl(opt(o, 'fall') || 0), q = opt(o, 'side'), dr = drawingAt(F), l, tl = touches(opt(o, 'splash')), wet = F > 0.6; motion(t, cx, k); s = dr >= 3 ? a.bare : a.sea[shown]; seen = true;
+    var a = A, k = o.k || 0, f = o.flash || 0, x, y, s, F = cl(opt(o, 'fall') || 0), q = opt(o, 'side'), dr = drawingAt(F), l, tl = touches(opt(o, 'splash')), wet = F > 0.6; motion(t, cx, k); RAIN = F > 0 ? 0 : min(1, RAIN + DT * 1.4); wants(fy, F, q, tl); quietly(!rate && !F && !q && !tl && !(ST && ST.busy)); s = dr >= 3 ? a.bare : a.sea[shown]; seen = true;
     x = half(SX0 - cx * SP); y = fy + SY0;
     if (dr >= 3) { for (l = y - 50; l > -50; l -= 50) g.drawImage(a.high, 0, 0, SW, 100, x, l, SW / 2, 50); g.drawImage(s, x, y, SW / 2, SH / 2); }
     else {
@@ -559,10 +584,10 @@
     if (f > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, f); g.drawImage(s, x, y, SW / 2, SH / 2); g.globalAlpha = f * 0.35; g.imageSmoothingEnabled = true; g.drawImage(a.cold, MX - cx * SP - 130, fy - 190, 260, 200); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     if (shown > 3 && dr < 0 && F < 0.05) boatAt(g, cx, fy);
     if (tl && F < 0.05) touched(g, tl, q, cx, fy, 0, s, x);
-    if (!F) rain(g, a.far, cx, 0.3, 150, fy, 0.75);
+    if (!F) rain(g, a.far, cx, 0.3, 150, fy, 0.75 * RAIN);
     put(g, a.ridge, cx, fy); roof(g, t, cx, fy, k, max(f, F > 0.6 ? 0.55 : 0), F);
     if (q && dr < 1) { blockAt(g, q, cx, fy, F > 0.05 ? (F - 0.05) * 3.4 : 0); if (tl && F < 0.05) touched(g, tl, q, cx, fy, 1); }
-    if (!F) rain(g, a.mid, cx, 0.8, 250, fy, 0.9);
+    if (!F) rain(g, a.mid, cx, 0.8, 250, fy, 0.9 * RAIN * RAIN);
     if (dr === 0) plate(g, 0, cx, fy, (F - KEY[0]) * 150 - 8, 1); if (dr === 6) plate(g, 6, cx, fy, 0, 1);
   }
   function boatAt(g, cx, fy) {
@@ -577,7 +602,7 @@
     g.restore();
     g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.24 + 0.12 * f; g.drawImage(a.cold, MX - cx * SP - 40, fy - 12, 80, 44); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over';
     // drops that had just struck when it stopped: small crowns of water
-    if (F) return; n = 20; for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = Z.rnd(e, i, 3) * 184 - 2; y = Z.rnd(e, i, 4); y = 1 + y * y * 31; crown(g, x, fy + y, v, 0.7 + y / 30); }
+    if (F) return; n = M.round(20 * RAIN); for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = Z.rnd(e, i, 3) * 184 - 2; y = Z.rnd(e, i, 4); y = 1 + y * y * 31; crown(g, x, fy + y, v, 0.7 + y / 30); }
   }
   function crown(g, x, y, v, s) { var c = P7.steel, d = P7.patina[3]; if (v < 0.4) { Z.dot(g, c[5], x - 1.5 * s, y - 2 * s, 0.5, s); Z.dot(g, c[5], x + 1.5 * s, y - 2.5 * s, 0.5, s); Z.dot(g, d, x, y - 1.5 * s, 0.5, s); Z.dot(g, d, x - s, y, 2 * s + 0.5, 0.5); } else if (v < 0.7) { Z.dot(g, c[5], x - 2.5 * s, y - 3 * s, 0.5, 0.5); Z.dot(g, c[5], x + 2 * s, y - 4 * s, 0.5, 0.5); Z.dot(g, c[4], x, y - 3 * s, 0.5, s); Z.dot(g, d, x - 2 * s, y, 4 * s, 0.5); } else { Z.dot(g, c[2], x - 3 * s, y, 1.5 * s, 0.5); Z.dot(g, c[2], x + 1.5 * s, y, 1.5 * s, 0.5); } }
 
@@ -589,7 +614,7 @@
     if (B) for (i = 0; i < B.length && n < 2; i++, n++) { X = B[i].x; Y = B[i].y || 0; SPD[n] = HAD ? abs(X - POS[n * 2]) + abs(Y - POS[n * 2 + 1]) : 0; POS[n * 2] = X; POS[n * 2 + 1] = Y; }
     else if (ST) for (n = 0; n < 2; n++) { p = n ? ST.r : ST.p; SPD[n] = HAD ? abs(p.x - POS[n * 2]) + abs(p.y - POS[n * 2 + 1]) : 0; POS[n * 2] = p.x; POS[n * 2 + 1] = p.y; } HAD = 1;
     for (j = 0; j < HY; j++) for (i = 0; i < HX; i++, c++) {
-      AGE[c] += DT; if (LAT[c * 7 + 3] < 0.36) continue; x = -150 + (i + LAT[c * 5 + 900]) * 20; y = 24 - mod((j + LAT[c * 3 + 1700]) * 20 - mt * 250 * (0.85 + 0.3 * LAT[c + 2500]), 320);
+      AGE[c] += DT; if (LAT[c * 7 + 3] < 0.36 || LAT[c + 5000] > RAIN * 1.01) continue; x = -150 + (i + LAT[c * 5 + 900]) * 20; y = 24 - mod((j + LAT[c * 3 + 1700]) * 20 - mt * 250 * (0.85 + 0.3 * LAT[c + 2500]), 320);
       for (k = 0; k < n; k++) { s = x - POS[k * 2]; u = y - POS[k * 2 + 1]; if (abs(s) < 10 && u > -52 && u < 2) { if (AGE[c] > 2.6 && SPD[k] > 0.8) AGE[c] = 0; else if (AGE[c] > 2.6 || AGE[c] > 0.22) AGE[c] = 2; } }      // burst, or simply not there while somebody stands in it
       X = x - cx; Y = fy + y; if (X < -14 || X > 194 || Y < -14 || Y > fy + 22) continue; e = AGE[c];
       if (e > 2.6) { s = LAT[c + 4000] > 0.6 ? 1 : 0.5; g.fillStyle = hx[P7.patina[3]]; g.fillRect(half(X), half(Y - l), s, l); g.fillStyle = hx[P7.steel[5]]; g.fillRect(half(X), half(Y), s, 1); }
@@ -600,19 +625,19 @@
   var NEAR = [30, -150, 1, 250, -132, 0.9];
   function front(g, t, cx, fy, o) {
     var a = A, i, n, x, y, s, w, F = cl(opt(o, 'fall') || 0), dr = drawingAt(F), tl = touches(opt(o, 'splash')), q = opt(o, 'side');
-    if (tl && q && F < 0.05) touched(g, tl, q, cx, fy, 2);
+    wants(fy, F, q, tl);
     if (F > 0) {
       if (dr === 1) plate(g, 1, cx, fy, (F - 0.32) * 260 - 14, 1); else if (dr === 2) plate(g, 2, cx, fy, 0, 1 + (F - 0.42) * 1.6); else if (dr === 3) plate(g, 3, cx, fy, 0, 1 + (F - 0.49) * 1.2); else if (dr === 4) plate(g, 4, cx, fy, F < 0.67 ? 8 - 18 * sin((F - 0.6) / 0.07 * PI * 0.5) : -10 + 200 * M.pow((F - 0.67) / 0.08, 2), 1); else if (dr === 5) runoff(g, F, cx, fy);
       if (dr === 4 && F > 0.69) runoff(g, 0.75, cx, fy);
       thrown(g, F, cx, fy); return;
     }
     hanging(g, cx, fy, o);
-    if (rate > 0.2) sheets(g, a.fore, cx * 1.2, mt * 380, fy, 0.9 * sm(0.2, 0.55, rate));
+    if (rate > 0.2) sheets(g, a.fore, cx * 1.2, mt * 380, fy, 0.9 * RAIN * sm(0.2, 0.55, rate));
     g.imageSmoothingEnabled = true;
     for (i = 0, n = 0; i < NEAR.length; i += 3, n++) {
       s = a.drop[shown > 2 ? 1 : 0]; w = s.width / 2; x = mod(NEAR[i] - cx * 1.5, 440) - 60; y = fy - 190 + mod(NEAR[i + 1] + 190 + mt * 430 * NEAR[i + 2], 240);
       w = y > fy - 112 ? 0 : 1; NA[n] += (w - NA[n]) * 0.4; if (x < -20 || x > 200 || NA[n] < 0.03) continue; w = s.width / 2;
-      g.globalAlpha = NA[n]; g.drawImage(s, x - w / 2, y - s.height / 4 * (1 + rate * 0.4), w, s.height / 2 * (1 + rate * 0.8));
+      g.globalAlpha = NA[n] * sm(0.6, 1, RAIN); g.drawImage(s, x - w / 2, y - s.height / 4 * (1 + rate * 0.4), w, s.height / 2 * (1 + rate * 0.8));
     }
     g.globalAlpha = 1; g.imageSmoothingEnabled = false;
   }

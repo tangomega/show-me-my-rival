@@ -31,7 +31,8 @@
       vig: 0.55, grain: 0.03, chroma: 0,
       dim: 0,                       // 0..1 the place steps back, the bodies stay
       flat: 0,                      // 1 = the layers as drawn (impact frames)
-      drag: 0, dragX: 1, dragY: 0,  // 0..1 the place runs past along that way, the bodies stay sharp
+      drag: 0, dragX: 1, dragY: 0,  // 0..1 the place runs past along that way, drawn as strokes; the bodies stay sharp
+      runX: 0, runY: 0, runF: 138,             // where the layers stand in the world: strokes belong to the place, not to the screen. runF = the row of the floor
       whole: 0,                     // 1 = the whole picture, whatever the camera does (a composed drawing)
       gust: 0,                      // -1..1 flames and lit drops lean from a shock
       t: 0
@@ -54,19 +55,28 @@
     'for(int i=0;i<24;i++){p+=d;vec4 q=texture2D(S,p);o*=1.-.16*q.a;s+=q.rgb*w*o;w*=.955;}gl_FragColor=vec4(s/9.,1.);}';
   var FS_MAIN = HEAD +
     'uniform sampler2D B,A,F,G,H,Y;uniform vec4 view;uniform vec2 size;uniform float roll,flip,t,dim,flat_,bloom,wide,chroma,sat,con,vig,grain,fog,fogV,haze,hazeY,rays;' +
-    'uniform vec4 drag;uniform vec2 fogB;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
+    'uniform vec4 drag;uniform vec2 fogB;uniform vec3 runP;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
     // crisp texels at any zoom: one screen pixel of blend between neighbours
     'vec2 crisp(vec2 p){vec2 x=p*2.,i=floor(x-.5)+.5,f=x-i;float k=view.z*2./size.x;f=clamp((f-.5)/max(k,.001)+.5,0.,1.);return (i+f)/vec2(360.,view2);}' +
     'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}' +
     'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}' +
+    'float ed(float k){return (k+.62*(h1(vec2(k,9.))-.5))*7.5;}' +
     'void main(){vec2 u=vec2(v.x,1.-v.y);if(flip>.5)u.y=1.-u.y;u.y+=roll*(u.x-.5);vec2 p=view.xy+u*view.zw;' +
     'for(int i=0;i<' + NW + ';i++){vec4 w=wv[i];vec2 d=p-w.xy;float r=length(d)+.001,k=1.-abs(r-w.z)/w.w*1.;float g=exp(-pow((r-w.z)/w.w*2.,2.));p-=d/r*g*floor(1.+0.)*wa[i];}' +
     'if(haze>0.)p.x+=sin(p.y*.55+t*7.)*sin(p.y*.21-t*3.1)*haze*smoothstep(0.,40.,(p.y-hazeY)*sign(view.w));' +
     'vec2 c=crisp(p),q=p/vec2(180.,view2*.5);' +
     'vec4 b=texture2D(B,c),a=texture2D(A,c),f=texture2D(F,c);float run=min(1.,drag.z*1.6);vec3 b0=b.rgb;' +
-    // drawn streaks: every row runs out behind the bodies for a length of its own, and what is bright runs furthest
-    'if(drag.z>0.){float s=dot(p,drag.xy),w=dot(p,vec2(-drag.y,drag.x)),n=floor(w*2.),k=floor(w*.4+h1(vec2(floor(w*.13),3.))*3.);float l=drag.z*(5.+34.*h1(vec2(k,floor(t*12.)))+9.*h1(vec2(n,1.)))*(p.y>fogB.x?.6:1.);vec3 q=vec3(0.);float z=0.;' +
-    'for(int i=0;i<8;i++){float e=(float(i)+h1(vec2(n,5.)))/8.;vec3 x=texture2D(B,crisp(p+drag.xy*l*e)).rgb;float g=(1.-e*.75)*(.18+max(x.r,max(x.g,x.b))*1.5);q+=x*g;z+=g;}b.rgb=mix(b.rgb,q/z,run);}' +
+    // speed, drawn: the place is cut into bands along the way it runs. A band is one colour across and a slow change along; out of it come tapered strokes, a broad and a thin kind,
+    // each pulled out of one spot that is much lighter or darker than its band. Spots stand on a grid that belongs to the world (runP), so a stroke is whole from head to tail: nine reads, no noise
+    'if(drag.z>0.){vec2 D=drag.xy,N=vec2(-D.y,D.x),g=(floor(p*2.)+.5)*.5;float s=dot(g,D)+runP.x,w=dot(g,N)+runP.y,tk=floor(t*12.),k=floor(w/7.5),e0=ed(k),e1=ed(k+1.);if(w<e0){e1=e0;k-=1.;e0=ed(k);}else if(w>e1){e0=e1;k+=1.;e1=ed(k+1.);}' +
+    'float c0=(e0+e1)*.5,hw=(e1-e0)*.5,r=h1(vec2(k,tk+7.)),of=h1(vec2(k,tk))*19.,j=floor((s-of)/19.),z=0.,hi=0.,lo=9.,ln=(12.+45.*r)*min(1.,drag.z*1.2);vec3 m=vec3(0.),H=m,O=m;' +
+    'for(int i=0;i<5;i++){float sj=(j+1.-float(i))*19.+of,e=s-sj,u=e/ln,q=max(0.,1.-abs(e-19.)/38.);vec3 x=texture2D(B,(D*(sj-runP.x)+N*(c0-runP.y))/vec2(180.,view2*.5)).rgb;m+=x*q;z+=q;' +
+    'float l=max(x.r,max(x.g,x.b));if(u>=0.&&u<1.&&abs(w-c0)<hw*(.3+.6*r)*pow(min(1.,u*4.),.6)*pow(1.-u,.8)){if(l>hi){hi=l;H=x;}if(l<lo){lo=l;O=x;}}}' +
+    'm/=max(z,.01);float lm=max(m.r,max(m.g,m.b));if(hi>lm+.09)m=mix(m,H,.82);else if(lo<lm-.06)m=mix(m,O,.8);' +
+    'k=floor(w/2.6);c0=(k+.5+.5*(h1(vec2(k,tk+3.))-.5))*2.6;if(h1(vec2(k,tk+11.))>.6){of=h1(vec2(k,tk+5.))*15.;j=floor((s-of)/15.);hi=lm+.16;ln=(26.+34.*h1(vec2(k,2.)))*min(1.,drag.z*1.2);' +
+    'for(int i=0;i<4;i++){float sj=(j-float(i))*15.+of,e=s-sj,u=e/ln;if(u<1.&&abs(w-c0)<.95*min(1.,.3+u*5.)*pow(1.-u,.5)){vec3 x=texture2D(B,(D*(sj-runP.x)+N*(c0-runP.y))/vec2(180.,view2*.5)).rgb;float l=max(x.r,max(x.g,x.b));if(l>hi){hi=l;m=x;}}}}' +
+    // where they stand the floor holds still
+    'run*=1.-.85*smoothstep(-3.,0.,p.y-runP.z)*(1.-smoothstep(5.,16.,p.y-runP.z))*abs(D.x);b.rgb=mix(b.rgb,m,run);}' +
     // red and blue are read from the place as it stands: where it runs, all three colours must come from the same streak, or it falls apart into green and magenta
     'if(chroma>0.){vec2 o=vec2(chroma/180.,0.)*(u.x-.5)*2.;b.r=max(0.,b.r+(texture2D(B,c+o).r-b0.r)*(1.-run));b.b=max(0.,b.b+(texture2D(B,c-o).b-b0.b)*(1.-run));vec4 ar=texture2D(A,c+o),ab=texture2D(A,c-o);b.r=mix(b.r,0.,ar.a*(1.-a.a));a.r=mix(a.r,ar.r,ar.a);a.b=mix(a.b,ab.b,ab.a);}' +
     'if(abs(drag.w)>.02&&p.y<fogB.x+4.){float j=.6+.4*sin(t*31.+p.x*.9);vec3 x=texture2D(B,crisp(p-vec2(drag.w*1.7*j,-.5))).rgb,y=texture2D(B,crisp(p-vec2(drag.w*3.6*j,-1.))).rgb;float m=max(b.r,max(b.g,b.b));b.rgb*=1.-.4*abs(drag.w)*(1.-run)*smoothstep(.6,.95,m);b.rgb=max(b.rgb,max(x*smoothstep(.62,.8,max(x.r,x.b)),y*.55*smoothstep(.72,.9,max(y.r,y.b)))*min(1.,abs(drag.w)*2.)*(1.-run));}' +
@@ -75,7 +85,7 @@
     'vec2 e=vec2(2./180.,4./view2);float m0=texture2D(G,q).a;vec2 n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
     'vec3 lb=amb*(1.-.62*dim),la=body,lf=vec3(0.),rim=vec3(0.);vec2 pt=(floor(p*2.)+.5)*.5;' +
     'for(int i=0;i<' + NL + ';i++){vec4 s=lp[i];if(s.w<=0.)break;vec2 d=s.xy-pt;float r=length(d),k=clamp(1.-r/abs(s.z),0.,1.);k=k*k*(3.-2.*k)*s.w;vec2 z=d/(r+4.);' +
-    'lb+=lc[i]*k*(1.-.4*dim);lf+=lc[i]*k;la+=lc[i]*k*(.35+.95*max(0.,dot(n,z)+.15));' +
+    'lb+=lc[i]*k*(1.-.4*dim)*(1.-.7*run);lf+=lc[i]*k;la+=lc[i]*k*(.35+.95*max(0.,dot(n,z)+.15));' +
     'if(i<' + NR + ')rim+=lc[i]*k*(1.-texture2D(A,crisp(p+normalize(d+.01)*.9)).a);}' +
     'rim+=sky*(1.-texture2D(A,crisp(p+vec2(0.,-.9))).a);' +
     'vec3 cb=b.rgb*lb;' +
@@ -83,7 +93,7 @@
     'vec3 ca=a.rgb/max(a.a,.001)*la+rim*(.35+a.rgb)*1.25;' +
     'vec3 col=mix(cb,ca,a.a);if(fog>0.)col=mix(col,fogC*(.5+lf),a.a*fg*.38);' +
     'col=mix(col,f.rgb/max(f.a,.001),f.a);' +
-    'vec3 g1=texture2D(G,q).rgb,g2=texture2D(H,q).rgb;col+=g1*bloom+g2*wide;' +
+    'vec3 g1=texture2D(G,q).rgb,g2=texture2D(H,q).rgb;col+=(g1*bloom+g2*wide)*(1.-.7*run*(1.-a.a));' +
     'if(rays>0.)col+=texture2D(Y,q).rgb*rayC*rays*(1.-.55*a.a);' +
     'float lum=dot(col,vec3(.3,.59,.11));col=mix(vec3(lum),col,sat);col=(col-.18)*con+.18;col=max(col,0.)*gain+lift*(1.-lum);' +
     'col=col*(1.+col*.12)/(1.+col*.28);' +
@@ -201,7 +211,7 @@
     gl.uniform4f(u.view, V.sx, V.sy, V.sw, V.sh); gl.uniform2f(u.size, w, h); gl.uniform1f(u.view2, Hh * D); gl.uniform1f(u.roll, (V.roll || 0) * 2 / V.sh); gl.uniform1f(u.flip, V.flip ? 1 : 0);
     gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, q.dim); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.bloom, q.bloom); gl.uniform1f(u.wide, q.wide); gl.uniform1f(u.chroma, q.chroma);
     gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.vig, q.vig); gl.uniform1f(u.grain, q.grain); gl.uniform1f(u.fog, q.fog); gl.uniform1f(u.fogV, q.fogV); gl.uniform2f(u.fogB, q.fogY, q.fogH); gl.uniform4f(u.drag, q.dragX, q.dragY, q.drag, q.gust);
-    gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
+    gl.uniform3f(u.runP, q.runX * q.dragX + q.runY * q.dragY, q.runY * q.dragX - q.runX * q.dragY, q.runF); gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
     gl.uniform3fv(u.amb, q.amb); gl.uniform3fv(u.body, q.body); gl.uniform3fv(u.sky, q.sky); gl.uniform3fv(u.lift, q.lift); gl.uniform3f(u.gain, q.gain[0] * x, q.gain[1] * x, q.gain[2] * x); gl.uniform3fv(u.fogC, q.fogC);
     for (k = q.n; k < NL; k++) lp[k * 4 + 3] = 0;
     for (k = waves; k < NW; k++) { wv[k * 4 + 2] = -999; wv[k * 4 + 3] = 1; wa[k] = 0; }
