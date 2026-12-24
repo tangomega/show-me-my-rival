@@ -770,7 +770,7 @@
     seventh_lesson_less: "ONCE MORE, AND IT FORGETS",
     seventh_lesson_drop: "IT FORGETS IT",
     seventh_hold_clash: "WIN A TURN TO BREAK ITS BAR",
-    seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
+    seventh_hold_poise: "IT STANDS. NOT YET",
     // the toll: the count, the exchange on 0, a clash that holds it
     seventh_toll: "TOLL {n}",
     seventh_toll_0: "NO STANCE",

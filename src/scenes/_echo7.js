@@ -100,13 +100,13 @@
       R.Font.draw(g, 'IT LEANS TO ' + WORD[ask_.lean], 90, L.bandY + 4, COL[ask_.lean], C2);
       if (!o.list || o.list.length === 1) R.Font.draw(g, !o.list ? 'NOBODY STANDS WITH YOU' : 'YOUR LAST ' + WORD[o.list] + ' FIGHTS WITH YOU', 90, L.bandY + 14, 9, C2);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
-      R.Font.draw(g, 'PRESS ON, OR LET IT COME?', 90, L.arenaY + 3, 23, C2);
+      R.Font.draw(g, o.val < 0 ? 'ADD A MOVE, OR TAKE IT NOW?' : 'ADD A MOVE, OR SEND IT NOW?', 90, L.arenaY + 3, 23, C2);
       R.Font.draw(g, o.val > 0 ? o.out + ' DAMAGE ON ITS WAY TO IT' : o.val < 0 ? o.out + ' DAMAGE ON ITS WAY TO YOU' : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 13, c, C2);
       p = ['SHOWS', WORD[S.tell], S.slip && S.slip.k ? 'A LIE' : 'TRUE ' + ask_.n + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
       for (i = 0; i < 3; i++) { R.Font.draw(g, p[i], w, L.arenaY + 23, i === 1 ? COL[S.tell] : 9); w += R.Font.width(p[i]) + 6; }
       p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
-      R.Font.draw(g, 'LET IT COME', 90, y + 4 + p, 23, C2);
-      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR TAP A MOVE TO ADD IT' : 'OR TAP ONE LAST MOVE TO ADD IT', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, o.val < 0 ? 'TAKE ' + o.out + ' NOW' : o.val > 0 ? 'HIT IT FOR ' + o.out + ' NOW' : 'STOP HERE', 90, y + 4 + p, 23, C2);
+      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR ADD ONE OF THE MOVES' : 'OR ADD ONE LAST MOVE', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return val; } };
