@@ -84,7 +84,7 @@
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
       if (know.n) legalR = legalR.filter(function (m) { return know.out.indexOf(m) >= 0; });      // three blows at once: what the law leaves
-      l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp || know.bow ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       if (S.duel.altar.hunt && S.duel.altar.hunt.no && l.length > 1) l = l.filter(function (m) { return m !== S.duel.altar.hunt.no; });      // his shadow has ruled one out, and it does not lie
       return l.length ? l : legalR;
     }
@@ -116,7 +116,7 @@
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = S.form.last ? 'TIE ENDS IT' : 'TIE WINS'; o.col = 23; o.hot = true; }      // the foot says CLASH
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
-        if (l && l.dead && c && !c.dead && !o.tag && !soul.kind()) { o.tag = c.p ? 'TIE: \u2665-' + c.p : 'TIE: SAFE'; o.col = 10; }      // the skull is for losing with it
+        if (l && l.dead && c && !c.dead && !o.tag && !soul.kind()) { o.tag = c.p ? 'TIE \u2665-' + c.p : 'TIE: SAFE'; o.col = c.p ? 19 : 28; }      // the skull is for losing with it
         if (soul.kind()) soul.tag(m, o, w, l);
         if (w && w.crack) o.crack = true;
         if (soul.kind() === 'F' && x >= S.duel.p.hp) o.dead = true;
@@ -305,9 +305,7 @@
       S.tell = shown.tell; S.noStance = !shown.tell;
       var info = R.Combat.info(duel);
       S.infoLine = mind ? 'IT EXPECTS YOUR ' + WORD[top3(mind)] : null;      // the eye over the button, in words
-      var leans = !mind && !reciting && !know.n && !a.soul && !shown.two && (act() === 7 || a.rule === 7) && a.late;
-      if (leans) S.infoLine = 'IT LEANS TO ' + WORD[A.lean(R.Combat.payoff(duel), legalR, legalP)];      // the one clue of the late mirror
-      else if (info && !mind && !reciting) {
+      if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
         if (info.ledger) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : sealed.confidence > 0.33 ? 'IT EXPECTS YOUR ' : 'IT GUESSES YOUR ') + WORD[sealed.top];
         else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k) && soul.kind() !== 'F' && !a.hunt) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
@@ -323,7 +321,7 @@
       if (resume && pend.seen_honesty) S.stamp = sealed.honest;
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
       S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
-      R.SceneForge.slipBegin(S, run); if (leans && S.slip && S.slip.k) S.infoLine = null;      // the sign comes with the buttons, whose numbers count it
+      R.SceneForge.slipBegin(S, run);
       if (mind && open_(legalR).indexOf(BEATS_BY[top3(mind)]) < 0) { mind = null; S.infoLine = null; }      // the screen has already ruled out what it would play against that
       reckon(shown.two ? [shown.tell, shown.two] : know.n ? legalR.filter(function (m) { return know.out.indexOf(m) >= 0; }) : legalR);      // a string: only what its rule still allows
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
@@ -372,7 +370,7 @@
     };
     function hint(d) {
       if (d.p.status.guardBroken > 0) return 'GUARD BROKEN';
-      return d.tension >= 3 ? 'NEXT HIT +3' : null;
+      return d.tension >= 3 ? 'NEXT HIT +3 FOR BOTH' : null;
     }
 
     // Bleed, heals and the thief's hand at the start of a turn.
@@ -858,7 +856,7 @@
     // What its stance is worth, said on the stance: it may lie, it does lie, or it cannot
     function stance() {
       var w = WORD[shown.tell];
-      return soul.kind() ? 'STANCE: ' + w : S.slip.k ? 'NOT ' + w : know.bow ? w + '!' : w + '?';
+      return soul.kind() ? 'STANCE: ' + w : S.slip.k ? 'NOT ' + w : know.bow || S.stamp ? w + '!' : w + '?';
     }
     room.wide = function () { return wide; };
     room.draw = function (g) {
@@ -1002,7 +1000,7 @@
         if (end) { l = (soul.labels() || CHOICE.end)[m]; R.Font.draw(g, l[0], c, y + 22 + j, MCOL[m], C2); R.Font.draw(g, l[1], c, y + 32 + j, MCOL[m], C2); continue; }
         if (!open) { R.Font.draw(g, 'YOU TOOK IT', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
         R.Font.draw(g, CHOICE[m], c, y + 14 + j, MCOL[m], C2);
-        l = m === 'S' ? ['NEXT FORM', '\u2665-' + T.CUT_HP] : m === 'F' ? ['ITS BAR', T.CUT_POISE + ' FILLED'] : [];
+        l = m === 'S' ? ['NEXT FORM', '\u2665-' + T.CUT_HP] : m === 'F' ? ['ITS BAR ' + T.CUT_POISE] : [];
         if (m === 'G') { l.push('YOU \u2665' + choosing.gift.to); if (choosing.gift.block) l.push('ITS HIT -' + choosing.gift.block); if (d.altar.poise.p) l.push('BAR 0'); }
         if (m !== 'G') l.push('YOU \u2665' + choosing.gift.stay);
         for (k = 0; k < l.length; k++) R.Font.draw(g, l[k], c, y + 24 + k * 9 + j, m === 'G' ? 28 : 21, C2);
