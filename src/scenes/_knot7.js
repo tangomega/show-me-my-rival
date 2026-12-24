@@ -9,6 +9,7 @@
   // A: as for R.Press7Scene, and wide(on): the whole screen for what happens between two choices; floor(): where the boards are then
   function create(A) {
     var E = R.Engine, G = R.Game, H = R.Knot7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.knot, on = false, pot = 0, lead = 0, pop = 0, ask_ = null, told_ = 0;
+    T.told = function () { A.word('IT IS STRUNG AGAIN', 19); };
     function d() { return S.duel; }
     function save() { if (!G.save() && R.Save.stale) { G.reboot(); return false; } return true; }
     function sync() { G.run.pHp = Math.max(0, d().p.hp); }
@@ -31,7 +32,7 @@
       yield* loop();
     }
     function* loop() {
-      var k, i, m, o, sealed, run = G.run, side;
+      var k, i, m, o, sealed, run = G.run, side, lp;
       on = true; S.noSkip = true; T.vary = (G.run.seed >>> 0) % 2;
       while ((k = H.of(d()))) {
         i = k.n; pot = k.pot; lead = k.lead; T.freeze(k, ahead(k)); A.wide(false);
@@ -43,8 +44,8 @@
           if (side > 0) yield* T.cutloose(falls(o)); else if (side < 0) yield* T.fall('p', falls(o), true); else yield* T.down(falls(o));
           fall(o); break;
         }
-        o = H.play(d(), m, sealed.move);
-        G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, MOVES);
+        lp = H.legal(d(), 'p'); o = H.play(d(), m, sealed.move);
+        G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, lp);
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
         S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; A.wide(true); yield 0.16;
@@ -95,10 +96,15 @@
       R.Font.draw(g, String(pot), x, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : col(lead), BIG);
     }
     function cell(g, x, name, l, n) { R.Font.draw(g, name, x, L.bandY + 5, 9, C2); R.Font.draw(g, l > 0 ? n + ' ON IT' : l < 0 ? n + ' ON YOU' : Math.ceil(n / 2) + ' EACH', x, L.bandY + 14, col(l), C2); }
+    // The last string of each plays itself, and everybody can see which one that will be: so this is not a guess any more, but a table
+    function ends(g, x, e) {
+      var i, m, y = L.bandY + 5, t, w; if (!e) return;
+      for (i = 0; i < 3; i++) { m = MOVES[i]; if (!(m in e)) continue; t = e[m] > 0 ? 'IT FALLS' : e[m] < 0 ? 'YOU FALL' : 'BOTH FALL'; w = R.Font.width(m + ' ' + t); R.Font.draw(g, m, x - (w >> 1), y, COL[m]); R.Font.draw(g, t, x - (w >> 1) + R.Font.width(m + ' '), y, col(e[m])); y += 9; }
+    }
     // His strings, as his buttons would be: a short end of each, in its colour, and its letter
     function strings(g, y) {
-      var o = ask_.o, i, m, x, s = WORD, w = R.Font.width('IT HAS'), n; for (i = 0; i < 3; i++) if ((n = o.r.split(MOVES[i]).length - 1)) w += 6 + R.Font.width(s[MOVES[i]] + (n > 1 ? ' x2' : ''));
-      x = 90 - (w >> 1); R.Font.draw(g, 'IT HAS', x, y, 9); x += R.Font.width('IT HAS') + 6;
+      var o = ask_.o, i, m, x, s = WORD, h = o.end ? 'IF IT PLAYS' : 'IT HAS', w = R.Font.width(h), n; for (i = 0; i < 3; i++) if ((n = o.r.split(MOVES[i]).length - 1)) w += 6 + R.Font.width(s[MOVES[i]] + (n > 1 ? ' x2' : ''));
+      x = 90 - (w >> 1); R.Font.draw(g, h, x, y, 9); x += R.Font.width(h) + 6;
       for (i = 0; i < 3; i++) { m = MOVES[i]; n = o.r.split(m).length - 1; if (!n) continue; m = s[m] + (n > 1 ? ' x2' : ''); R.Font.draw(g, m, x, y, COL[MOVES[i]]); x += R.Font.width(m) + 6; }
     }
     // What it shows, in the colour of the move, and how often that is true. Three pieces, so that none is written over another
@@ -111,13 +117,14 @@
       if (!ask_ || !S.input) return;
       o = ask_.o; p = S.press === 'B'; c = col(o.lead);
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
-      cell(g, 31, 'WIN', o.lead + 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', o.lead - 1, o.next);
+      if (o.end) for (s = 0; s < 3; s++) ends(g, 31 + s * 59, o.end[MOVES[s]]);                    // the last choice: how it ends, over each of your moves
+      else { cell(g, 31, 'WIN', o.lead + 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', o.lead - 1, o.next); }
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
       R.Font.draw(g, o.lead > 0 ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.lead < 0 ? o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php : o.pot + ' HANG OVER BOTH OF YOU', 90, L.arenaY + 3, c, C2);
       strings(g, L.arenaY + 13); said(g, L.arenaY + 23); p = S.press === 'B';
       s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, o.lead > 0 ? 'CUT IT DOWN: IT TAKES ' + o.out : o.lead < 0 ? 'LET GO: YOU TAKE ' + o.out : 'LET GO NOW: NOBODY IS HURT', 90, y + 4 + (p ? 1 : 0), 23, C2);
-      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : 'OR ' + o.left + ' MORE. THE LAST PLAYS ITSELF', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.end ? 'OR CHOOSE: THIS IS THE LAST' : 'OR ' + o.left + ' MORE. THE LAST PLAYS ITSELF', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return pot; } };

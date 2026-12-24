@@ -43,10 +43,10 @@
     5: { dust: six(E[4], Z[4], Z[3], Z[2], Z[1], Z[0]), fire: 1, chip: [Z[4], Z[1]], thread: [Z[3], Z[1]] },
     6: { dust: six(D[5], D[5], D[4], D[3], D[2], D[1]), gilt: 1, chip: [K[4], K[1]], thread: [G[4], G[2]] },
     7: { dust: six(S[5], T[4], S[4], S[3], T[2], T[1]), glass: 1, chip: [S[3], T[2]], thread: [T[4], T[2]] },
-    // the three pure stages. bare: no lamps, no gold, no rings, no afterimages, no smeared place; leaf: what the ground gives off instead of dust (LEAF); few: how many at a time
+    // the three pure stages. clean: nothing small lies about or hangs in the air; bare: no lamps, no gold, no rings, no afterimages, no smeared place; leaf: what the ground gives off instead of dust (LEAF); few: how many at a time
     8: { dust: six(N[0], N[0], N[0], N[0], N[0], N[0]), bare: 1, leaf: 0, few: 2, chip: [E[4], E[4]], thread: [E[4], E[4]] },
     9: { dust: six(S[3], S[3], S[3], S[3], S[1], S[1]), bare: 1, leaf: 1, few: 2, still: 1, chip: [S[3], S[1]], thread: [B[3], B[2]] },
-    10: { dust: six(B[5], B[5], B[5], B[4], S[4], S[3]), bare: 1, leaf: 2, few: 3, chip: [B[3], V[2]], thread: [B[5], V[2]] }
+    10: { dust: six(B[5], B[5], B[5], B[4], S[4], S[3]), bare: 1, clean: 1, chip: [B[3], V[2]], thread: [B[5], V[2]] }
   };
   // Their colours. Every stroke of the pen goes through a table there: what the older acts call ember or gold has another name in these.
   // INV is no colour: it is ink on the paper and white on the black sun, pixel by pixel, as a woodcut has it (place7_8.js says where the sun is: R.Art.sun8)
@@ -196,8 +196,8 @@
     [1, -2.4, 8, -7.4, 17, -11, 27, -11.8, 33, -9.4, 25, -8.4, 18, -5.6, 14, -2, 12, 1.4, 8, 3.4, 3, 3, 99, 21, -2.6, 26, -4, 29, -1.6, 24, -0.4, 99, 17, 1.4, 21, 1.8, 20, 4, 17, 3.6],
     [13, -8, 21, -13, 30, -13.4, 37, -9.8, 28, -9, 21, -5.6, 15, -5, 99, 24, -2.6, 30, -3.4, 33, 0, 28, 2, 24, 0.6],
     [21, -13.4, 25, -14.6, 24, -11.4, 99, 31, -6.6, 36, -6.6, 34, -3.8, 99, 27, 6, 31, 7.4, 28, 9]];
-  // round heads of dust: x, y, r. The shade first, then the light on top of all of them, one flat shape
-  var PUFF = [[-3, -1, 1.8, 1, -2, 2.6, 4.6, -0.8, 1.6], [-7, -1.4, 2.2, -2.4, -3, 3.2, 3, -2.2, 2.8, 7.4, -0.8, 1.6], [-9, -2, 2.4, -3, -4.4, 3.8, 3.6, -3, 3, 9, -1.2, 2], [-10, -3.6, 1.9, -2, -6.4, 2.8, 5.6, -4, 2], [-11, -5, 1.2, -1, -8.4, 1.6]];
+  // a cloud of dust in three drawings: it swells, it is large (round heads: x, y, r; the shade, then the light on its upper left), it is torn (outlines)
+  var PUFF = [[-5, -2.4, 3.4, 1, -4, 5, 7, -1.8, 2.8], [-10, -2.8, 4, -3, -6.4, 6, 5, -4.4, 5, 12, -2, 3]], TORN = [-17, -4, -16, -8, -12, -11, -8, -9, -11, -7, -13, -3, 99, -2, -14, 3, -18, 9, -15, 9, -11, 6, -13, 2, -12, 99, 11, -3, 16, -6, 19, -2, 15, 0], TURN = [0, 1, 1, 2, 2];
   var CROWN = [                              // water, thrown up
     [-4, 0, -5.5, -5, -2.4, -2.4, 0, -9, 2, -2.6, 5, -6, 4, 0],
     [-7, 0, -10.5, -9, -5, -4, -3, -14, 0, -5, 4, -17, 4.5, -5, 10, -10, 7, 0],
@@ -254,24 +254,24 @@
     r = q.r * (0.34 + 0.22 * d) * C.sc; c = (q.col === 11 || q.col === 28) && !A.water ? A.dust : OF[q.col] || TONE.M;
     arcs(X(q.x), Y(q.y), r, r * 0.24, d < 1 && q.r > 40 && !A.water ? 2 * C.sc : C.sc, c[d < 2 ? 2 : 3], OPEN[d]);
   }
-  // what flies up from the ground of the last three: ink off a stroke | cut grass | white petals of plaster. Three to five drawings, the biggest first
+  // what flies up from the ground of the last three: ink off a stroke | cut grass; from polished parquet nothing. Three to five drawings, the biggest first
   var LEAF = [
     [[-12, 0, -3, -3, 3, -7, 1.6, -2, 7, 0, 99, 8, 0, 14, -3, 12, 0], [-15, 0, -7, -2, -2, -3, -4, 0, 99, 3, -5, 7, -8, 6, -4, 99, 10, 0, 19, -3, 16, 0], [-17, 0, -10, -2, -8, 0, 99, 13, -1, 21, -3, 18, 0], [-18, 0, -13, -1.2, -11, 0]],
-    [[-5, 0, -7, -6, -4, -1, 99, -1, 0, 0, -8, 1.4, 0, 99, 4, 0, 8, -6, 6, 0], [-8, -5, -11, -10, -7, -7, 99, 0, -9, 1, -15, 2, -9, 99, 7, -5, 13, -9, 9, -4], [-13, -8, -9, -9, -9, -8, 99, 1, -13, 5, -15, 4, -12, 99, 12, -7, 17, -7, 14, -5], [-14, -3, -10, -4, -11, -2, 99, 5, -7, 9, -6, 6, -5], [6, -1, 10, -2, 9, 0]],
-    [[-5, -2, -3, -5, -1, -3, -3, -1, 99, 1, -4, 4, -7, 5, -4, 3, -2, 99, 6, -1, 8, -3, 10, -1, 8, 0], [-9, -6, -6, -8, -5, -6, -7, -4, 99, 1, -11, 3, -13, 5, -11, 3, -9, 99, 9, -5, 12, -6, 12, -4, 10, -3], [-11, -5, -9, -6, -7, -5, -9, -4, 99, 3, -12, 5, -12, 5, -9, 3, -9, 99, 12, -4, 14, -5, 14, -3], [-12, -1, -9, -2, -8, 0, 99, 5, -6, 8, -6, 7, -4], [6, -1, 9, -2, 9, 0]]];
+    [[-5, 0, -7, -6, -4, -1, 99, -1, 0, 0, -8, 1.4, 0, 99, 4, 0, 8, -6, 6, 0], [-8, -5, -11, -10, -7, -7, 99, 0, -9, 1, -15, 2, -9, 99, 7, -5, 13, -9, 9, -4], [-13, -8, -9, -9, -9, -8, 99, 1, -13, 5, -15, 4, -12, 99, 12, -7, 17, -7, 14, -5], [-14, -3, -10, -4, -11, -2, 99, 5, -7, 9, -6, 6, -5], [6, -1, 10, -2, 9, 0]]];
   function leaf(q, x, y, d, s, flip) {
-    var l = LEAF[q.leaf], z = s * 0.95; if (d >= l.length) return; if (q.leaf === 2) key(l[d], x, y + C.sc, flip, 0, z, z * flip, q.dust[4]);
+    var l = LEAF[q.leaf], z = s * 0.95; if (d >= l.length) return;
     key(l[d], x, y, flip, 0, z, z * flip, q.dust[d > (q.leaf === 1 ? 0 : 2) ? 4 : 2]);
   }
   function puff(x, y, d, s, flip, c) {       // one cloud at its d-th drawing
-    var p = PUFF[d], k, r; k = act(st0 ? st0.act : 1); if (k.bare) { leaf(k, x, y, d, s, flip); return; }
-    for (k = 0; k < p.length; k += 3) { r = p[k + 2] * s * C.sc; disc(x + p[k] * flip * s * C.sc, y + p[k + 1] * s * C.sc, r, r * 0.85, c[4]); }
-    if (d < 4) for (k = 0; k < p.length; k += 3) { r = p[k + 2] * s * C.sc; if (r < 1.5) continue; disc(x + p[k] * flip * s * C.sc, y + p[k + 1] * s * C.sc - M.max(1, r * 0.3), r - 0.6, r * 0.6, c[3]); }
+    var p, r, k = act(st0 ? st0.act : 1); if (k.clean) return; if (k.bare) { leaf(k, x, y, d, s, flip); return; }
+    if (d > 4) return; k = TURN[d]; if (k > 1) { key(TORN, x, y, flip, 0, s * 0.9, s * flip * 0.9, c[4]); return; } p = PUFF[k];
+    for (k = 0; k < p.length; k += 3) { r = p[k + 2] * s * C.sc; disc(x + p[k] * flip * s * C.sc, y + p[k + 1] * s * C.sc, r, r * 0.9, c[4]); }
+    for (k = 0; k < p.length - 3; k += 3) { r = p[k + 2] * s * C.sc; disc(x + p[k] * flip * s * C.sc - r * 0.2, y + p[k + 1] * s * C.sc - r * 0.35, r * 0.72, r * 0.5, c[3]); }
   }
   function crown(x, y, d, s, flip, c) { if (d > 3) return; key(CROWN[d], x, y, flip, 0, s, flip * s, c[3]); if (d < 2) key(CROWN[d], x - C.sc, y, flip, 0, s * 0.5, flip * s * 0.66, c[1]); }
   function dust(p, st) {
-    var A = act(st.act), k, d, x, n = 0;
-    for (k = 0; k < p.n && n < (A.few || 5); k++) if (p.t[k] < 0.36) { x = X(p.x[k]); if (x < -20 || x > W + 20) continue; n++; d = p.t[k] / 0.072 | 0; if (d > 4) continue; if (A.water || A.wet) crown(x, Y(p.y[k] + 1), d, p.big[k] ? 1 : 0.6, k & 1 ? 1 : -1, A.dust); else puff(x, Y(p.y[k] - (A.up ? d * 4 : 0)), d, p.big[k] ? 1.3 : 0.85, k & 1 ? 1 : -1, A.dust); }
+    var A = act(st.act), k, d, x, n = 0, a = -999, b = a;
+    for (k = 0; k < p.n && n < (A.few || 3); k++) if (p.t[k] < 0.36) { x = X(p.x[k]); if (x < -20 || x > W + 20 || !A.bare && (M.abs(x - a) < 24 * C.sc || M.abs(x - b) < 24 * C.sc)) continue; n++; b = a; a = x; d = p.t[k] / 0.072 | 0; if (d > 4) continue; if (A.water || A.wet) crown(x, Y(p.y[k] + 1), d, p.big[k] ? 1 : 0.6, k & 1 ? 1 : -1, A.dust); else puff(x, Y(p.y[k] - (A.up ? d * 4 : 0)), d, p.big[k] ? 1.3 : 0.85, k & 1 ? 1 : -1, A.dust); }
   }
 
   // ------------------------------------------------------------------ the shapes of a moment
@@ -310,7 +310,7 @@
     if (t > (A.water ? 1.6 : 9)) { e.on = false; return; }
     if (e.run < e.wait) return;
     if (!ground) { d = M.floor((e.run - e.wait) * 24 + 0.2); if (d < 4) { v = 0.5 + M.min(0.55, e.n * 0.035); a = M.cos(e.dir) < 0 ? -1 : 1; x = X(e.x); y = Y(e.y); key(SPLASH[d], x, y + z, M.cos(e.dir), M.sin(e.dir), v, v * a, BL[2]); key(SPLASH[d], x, y, M.cos(e.dir), M.sin(e.dir), v, v * a * 0.8, BL[d < 2 ? 0 : 1]); } }
-    for (k = 0; k < n; k++) {
+    if (!A.clean) for (k = 0; k < n; k++) {
       w = rn(k, s + 24); a = e.dir + (rn(k, s + 20) - 0.5) * e.spread; v = sp * (50 + 100 * rn(k, s + 21)); h = 1 + rn(k, s + 22) * 12; ball(e.x, e.y + (rn(k, s + 23) - 0.5) * 8, M.cos(a) * v, M.sin(a) * v, 560, t, h, 0);
       x = X(ax_); y = Y(ay_); if (x < -9 || x > W + 9) continue;
       if (!down) { if (!ground && t > 0.05) { a = 0.018; seg(x - avx * a * z, y - avy * a * z, x, y, z, (w > 0.5 ? 3 : 2) * z, BL[1]); } }
@@ -322,7 +322,7 @@
   }
   function chip(x, y, k, s, c1, c2) { var d = CHIP[k & 3]; if (s * C.sc < 0.9) s = 0.9 / C.sc; key(d, x, y, 1, 0, s, s, c2); key(d, x - 0.4 * s * C.sc, y - 0.6 * s * C.sc, 1, 0, s * 0.7, s * 0.6, c1); }      // a splinter: its lit face on its dark one
   function chips(e, n, c1, c2, sp, up, spread, life0) {
-    var k, s = e.seed + 90, t = on2(e.lie), a, v, u; if (act(e.act).bare) n = M.min(n, 3);
+    var k, s = e.seed + 90, t = on2(e.lie), a, v, u; if (act(e.act).clean) return; if (act(e.act).bare) n = M.min(n, 3);
     for (k = 0; k < n; k++) {
       u = life0 * (0.7 + 0.6 * rn(k, s + 6)); if (t > u) continue; a = up + (rn(k, s) - 0.5) * spread; v = sp * (0.5 + 0.8 * rn(k, s + 1)); ball(e.x, e.y + (rn(k, s + 8) - 0.5) * 12, M.cos(a) * v, M.sin(a) * v - 25, 400, t, 1 + 9 * rn(k, s + 2), 0.34);
       if (down && act(e.act).bare) continue; chip(X(ax_), Y(ay_), down ? 3 : k + (t * 15 | 0), (0.8 + 0.8 * rn(k, s + 3)) * (t > u - 0.1 ? 0.6 : 1), c1, c2);
@@ -340,8 +340,8 @@
     }
   }
   function cloud(e) {                        // burst('dust')
-    var c = act(e.act), d = e.lie / 0.1 | 0, k, n = e.n > 8 ? 3 : e.n > 4 ? 2 : 1, x, y; if (d > 4) return; if (c.bare) n = M.min(n, 2);
-    for (k = 0; k < n; k++) { x = X(e.x + M.cos(e.dir) * d * 4 + (k - (n - 1) / 2) * 11); y = Y(e.y + M.sin(e.dir) * d * 1.5 * (k & 1 ? 1.6 : 1)); if (c.water || c.wet) crown(x, y, d, 0.7, k & 1 ? 1 : -1, c.dust); else puff(x, y, d, 0.8 + 0.3 * (k & 1), k & 1 ? 1 : -1, c.dust); }
+    var c = act(e.act), d = e.lie / 0.1 | 0, k, n = e.n > 4 ? 2 : 1, x, y; if (d > 4) return; if (c.bare) n = M.min(n, 2);
+    for (k = 0; k < n; k++) { x = X(e.x + M.cos(e.dir) * d * 4 + (k - (n - 1) / 2) * 22); y = Y(e.y + M.sin(e.dir) * d * 1.5 * (k & 1 ? 1.6 : 1)); if (c.water || c.wet) crown(x, y, d, 0.7, k & 1 ? 1 : -1, c.dust); else puff(x, y, d, 0.8 + 0.3 * (k & 1), k & 1 ? 1 : -1, c.dust); }
   }
 
   // ------------------------------------------------------------------ things that lie about
@@ -549,20 +549,20 @@
     p = M.round(wh.rot); out = away(wh, t);
     for (n = 0; n < 6; n++) {                                      // from the far ones to the first
       k = ((p + ORD[n]) % 6 + 6) % 6; b = wh.bl[k]; if (b.m === 1) continue;
-      ki = KI[wh.spokes[k]] || 0; s = ORD[n] ? 1 : 0; if (out && !b.m && (s || !flash)) { if (out > 1) continue; s = 2; } HX = PLACE[k * 2]; HY = PLACE[k * 2 + 1] + (s ? s > 1 ? -4 : 0 : 3); a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
+      ki = KI[wh.spokes[k]] || 0; s = ORD[n] ? 1 : 0; if (out && !b.m && !flash) { if (out > 1) continue; s = 2; } HX = PLACE[k * 2]; HY = PLACE[k * 2 + 1] + (s ? s > 1 ? -4 : 0 : 3); a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
       dx = wh.x + HX * way - wh.x - M.cos(a) * 11; dy = HY - M.sin(a) * 11;      // the stage thinks of a wheel of eleven units: this is what lies between its place and ours
       w = b.m === 0 ? 1 : b.m === 2 || b.m === 6 ? 0 : b.m === 5 ? 1 - cl(b.t * 5) : (u = cl(b.t / (b.T || 1)), b.m === 3 ? u : 1 - u);
       x = M.round(X(b.x + dx * w)); y = M.round(Y(b.y + dy * w));
       if (!b.m && b.home > 0.9 && !wh.spin) { x = M.round(X(wh.x)) + M.round(HX * way); y = M.round(Y(wh.y)) + M.round(HY) + (!s && M.sin(clk * 1.6) > 0.3 ? 1 : 0); }
       if (!b.m) { x += jx + (HX * way < 0 ? -j : j); if (lost) x += k & 1 ? 1 : -1; }
-      lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s && !b.m ? FAR : LUT[KINDS[ki]][!s && !hush ? flash ? 2 : 1 : 0];
+      lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s && !b.m ? st0 && st0.act < 8 ? FAR : FARP : LUT[KINDS[ki]][!s && !hush ? flash ? 2 : 1 : 0];
       if (b.m === 0 || b.m === 3 && u > 0.7) hang(HANG[KINDS[ki]][s], lut, x, y, off + 1);
       else setBlade(blade(ki, 0, dirOf(b.a)), lut, x, y, off + 1);
       if (s === 0 && !refl) { NOW.x = x + C.x; NOW.y = y + 12 + C.y; }
     }
     WY = wy; flush(g, refl ? toWater : null);
   }
-  var ORD = [3, 2, 4, 5, 1, 0], FAR = six2([N[0], D[1], Z[1], N[1], N[2], N[3]], quiet);
+  var ORD = [3, 2, 4, 5, 1, 0], FAR = six2([N[0], D[2], Z[2], N[2], N[4], S[4]], quiet), FARP = six2([N[0], D[1], Z[1], N[1], N[2], N[3]], quiet);      // the others: steel before a dark place, dark before a pale one
   function toWater(g, x, y, w, h) { h = M.min(h, WY - y); if (h <= 0) return; g.save(); g.beginPath(); g.rect(0, WY + 1, W, 60); g.clip(); g.translate(0, WY + 1); g.scale(1, -0.62); g.globalAlpha = 0.34; g.drawImage(cv, x, y, w, h, x, y - WY, w, h); g.restore(); }
 
   // ------------------------------------------------------------------ what the stage tells us

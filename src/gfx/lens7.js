@@ -46,31 +46,31 @@
   // where the bodies are, softened: the shape that the light on them is reckoned from
   var FS_MASK = HEAD + 'uniform sampler2D A;uniform vec2 d;void main(){float s=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)s+=texture2D(A,v+d*(vec2(float(i),float(j))-1.5)).a;gl_FragColor=vec4(s/16.);}';
   // the four tones a place is running past in, for each third of its height: the colours that are really there and lie nearest to its darks, its middle, half-way to its lights and a little short of them:
-  // never white and never the yellow of a lamp, which would be as bright as a sword
+  // (as bright as those, and in the colour of the whole: a rare red or gold is no tone of it; where all is one flat colour, a step down and up from it) never white and never the yellow of a lamp, which would be as bright as a sword
   var FS_TONE = HEAD + 'uniform sampler2D B;uniform float fy;float l(vec3 c){return dot(c,vec3(.35,.5,.15));}vec3 at(int i,int j,float z){return texture2D(B,vec2((float(i)+.5+.3*float(j))/6.2,(z+(float(j)+.5)/4.)/3.*fy)).rgb;}' +
-    'void main(){float z=floor(v.y*3.),k=floor(v.x*4.),n=0.,b=0.;vec3 m=vec3(0.),lo=m,hi=m,c,o=m;for(int j=0;j<4;j++)for(int i=0;i<6;i++)m+=at(i,j,z);m/=24.;' +
-    'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:mix(m,hi,k<3.?.5:.8);n=9.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=distance(c,m)+3.*max(0.,l(c)-l(m)-.04);if(b<n){n=b;o=c;}}gl_FragColor=vec4(o,1.);}';
+    'void main(){float z=floor(v.y*3.),k=floor(v.x*4.),n=0.,b=0.;vec3 m=vec3(0.),lo=m,hi=m,c,o=m;for(int j=0;j<4;j++)for(int i=0;i<6;i++)m+=at(i,j,z);m/=24.;float e=l(m),d;vec3 w=m-e;' +
+    'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:mix(m,hi,k<3.?.5:.8);m*=min(1.,(e+.16)/max(l(m),.001));n=99.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=2.*abs(l(c)-l(m))+3.*max(0.,l(c)-l(m)-.04)+2.2*distance(c-l(c),w);if(b<n){n=b;o=c;}}d=l(o)-e;if(k<1.&&d>-.03)o*=.6;if(k>1.&&(d<.03||d>.3))o*=(e+.05*k)/max(l(o),.001);gl_FragColor=vec4(o,1.);}';
   var FS_MAIN = HEAD +
     'uniform sampler2D B,A,F,G,O,C,Y,Q;uniform vec4 view;uniform vec3 size,fix;uniform float roll,flip,t,dim,flat_,sat,con,haze,hazeY,otop,view2,floor_;' +
     'uniform vec3 drag,amb,body,sky,lift,gain;uniform float pop;uniform vec4 popP;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform float lq[' + NL + '];uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '];' +
     'vec2 tx(vec2 p){return (floor(p*2.+.001)+.5)/vec2(360.,view2);}' +       // one texel, whole: nothing is blended
     'float h1(float a,float b){return fract(sin(a*12.71+b*31.17)*4375.85);}' +
     'vec3 tone(float k,float z){return texture2D(Y,vec2((k+.5)*.25,(z+.5)/3.)).rgb;}' +
-    'float ed(float k,float l){return floor((k+.7*(h1(k,l)-.5))*13.);}' +
-    // speed, drawn: flat bars on whole pixels, three drawings in turn. A band has one tone; in it lies one long bar of another, blunt in front, its tail drawn in by steps; here and there a thin light one
-    'vec3 bars(vec2 i,vec3 b){float ax=step(.5,abs(drag.x)),s=mix(i.y,i.x,ax)*(drag.x+drag.y),w=mix(i.x,i.y,ax),tk=floor(t*13.),l=mod(tk,3.),n=size.x/180.;s=floor(s/n);w=floor(w/n);' +
-    'float k=floor(w/13.);if(w<ed(k,l))k-=1.;else if(w>=ed(k+1.,l))k+=1.;float e0=ed(k,l),e1=ed(k+1.,l),z=ax>.5?clamp(floor((e0+e1)*.5/(floor_)*3.),0.,2.):1.,r=h1(k,l+3.);' +
+    'float ed(float k,float l,float g){return floor((k+.7*(h1(k,l)-.5))*g);}' +
+    // speed, drawn: flat bars on whole pixels, three drawings in turn. A band has one tone; in it lies one long bar of another, blunt in front, its tail drawn in by steps; here and there a thin light one. A tall picture has half as many, more than twice as long
+    'vec3 bars(vec2 i,vec3 b){float ax=step(.5,abs(drag.x)),s=mix(i.y,i.x,ax)*(drag.x+drag.y),w=mix(i.x,i.y,ax),tk=floor(t*13.),l=mod(tk,3.),n=size.x/180.,g=size.y>size.x*1.45?28.:13.,P=g*17.+79.,m=g/13.;s=floor(s/n);w=floor(w/n);' +
+    'float k=floor(w/g);if(w<ed(k,l,g))k-=1.;else if(w>=ed(k+1.,l,g))k+=1.;float e0=ed(k,l,g),e1=ed(k+1.,l,g),r=h1(k,l+3.),z=ax>.5?clamp(floor((e0+e1)*.5/floor_*3.+(g>13.?h1(k,l+15.)*1.6-.8:0.)),0.,2.):1.;' +
     'if(h1(k,l+5.)>drag.z*1.4)return b;float q=r<.55?0.:1.;vec3 c=tone(q,z);' +
-    'float len=60.+110.*h1(k,l+7.),x=mod(s+h1(k,l+9.)*300.+tk*71.,300.),hb=1.+floor(h1(k,l+11.)*4.),y=abs(w-floor((e0+e1)*.5));' +
+    'float len=(60.+110.*h1(k,l+7.))*m,x=mod(s+h1(k,l+9.)*P+tk*71.*m,P),hb=floor((1.+h1(k,l+11.)*4.)*m),y=abs(w-floor((e0+e1)*.5));' +
     'if(x<len&&y<=min(hb,floor(x/9.))&&y+(len-x<2.?1.:0.)<=hb)c=tone(q<.5?(r<.3?1.:2.):r<.8?0.:2.,z);' +
-    'if(h1(k,l+13.)>.78){x=mod(x+130.,300.);if(x<30.+50.*r&&w>=e0+2.&&w<e0+(x>12.?4.:3.))c=tone(3.,z);}return c;}' +
+    'if(h1(k,l+13.)>.78){x=mod(x+130.,P);if(x<(30.+50.*r)*m&&w>=e0+2.&&w<e0+(x>12.?4.:3.))c=tone(3.,z);}return c;}' +
     'void main(){vec2 i=floor(vec2(v.x,1.-v.y)*size.xy);if(flip>.5)i.y=size.y-1.-i.y;i.y+=floor(roll*(v.x-.5)+.5);' +
     'vec4 o=texture2D(O,(i+.5)/size.xy);if(size.z>.5&&o.a>.5&&otop>.5){gl_FragColor=vec4(o.rgb,1.);return;}' +
     'float st=view.z;vec2 p=view.xy+(i+.5)*st;' +
     'for(int j=0;j<' + NW + ';j++){vec4 w=wv[j];if(w.z<0.)break;vec2 d=p-w.xy;float r=length(d)+.001,g=exp(-pow((r-w.z)/w.w*2.,2.));p-=floor(d/r*g*wa[j]/st+.5)*st;}' +
     'if(haze>0.)p.x+=floor(sin(floor(p.y*.5)*1.1+t*7.)*sin(floor(p.y*.5)*.42-t*3.1)*haze/st+.5)*st*step(0.,(p.y-hazeY)*view.w);' +
-    'vec2 c=tx(p);vec4 f=texture2D(F,c);if(size.z>.5&&o.a>.5&&f.a<.5){gl_FragColor=vec4(o.rgb,1.);return;}' +
-    'vec4 b=texture2D(B,c),a=texture2D(A,c);if(fix.z>.5&&distance(b.rgb,texture2D(Q,c).rgb)<.004)b=texture2D(Q,tx((p-view.xy)/st+fix.xy));if(drag.z>0.&&(abs(drag.x)<.5||p.y<popP.w-1.))b.rgb=bars(i,b.rgb);' +
+    'vec2 c=tx(p);bool tall=size.y>size.x*1.45,run=drag.z>0.&&(tall||abs(drag.x)<.5||p.y<popP.w-1.);vec4 f=run&&tall?vec4(0.):texture2D(F,c);if(size.z>.5&&o.a>.5&&f.a<.5){gl_FragColor=vec4(o.rgb,1.);return;}' +
+    'vec4 b=texture2D(B,c),a=texture2D(A,c);if(fix.z>.5&&distance(b.rgb,texture2D(Q,c).rgb)<.004)b=texture2D(Q,tx((p-view.xy)/st+fix.xy));if(run)b.rgb=bars(i,b.rgb);' +
     'vec3 raw=mix(mix(b.rgb,a.rgb/max(a.a,.001),a.a),f.rgb/max(f.a,.001),f.a),col=raw;' +
     'if(flat_<1.){bool still=a.a>.9&&a.a<.985,on=a.a>.02&&!still;' +       // still: the blades behind him (fx7.js, wheel). They take no light of their own
     'vec2 q=p/vec2(180.,view2*.5),e=vec2(2./180.,4./view2),n=vec2(0.);if(on)n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
@@ -81,7 +81,7 @@
     'if(j<' + NR + ')rim+=lc[j]*k*(1.-texture2D(A,tx(p+floor(d/(r+.01)+.5)*st)).a);}}' +
     'if(on)rim+=sky*(1.-texture2D(A,tx(p-vec2(0.,st))).a);' +
     'if(pop>0.){vec2 d=p-popP.xy;if(popP.z<0.)d.y*=3.2;if(length(d)<abs(popP.z)&&(popP.z>0.||p.y>popP.w))lb*=1.+pop;}' +
-    'vec3 ca=a.rgb/max(a.a,.001);ca=still?ca*(1.-.3*dim):ca*la+rim*(.35+ca)*1.25;' +
+    'if(run)lb=amb*1.2;vec3 ca=a.rgb/max(a.a,.001);ca=still?ca*(1.-.3*dim):ca*la+rim*(.35+ca)*1.25;' +
     'col=mix(mix(b.rgb*lb,ca,still?1.:a.a),f.rgb/max(f.a,.001),f.a);' +
     'float lum=dot(col,vec3(.3,.59,.11));col=mix(vec3(lum),col,sat);col=(col-.18)*con+.18;col=max(col,0.)*gain+lift*(1.-lum);col=col*(1.+col*.12)/(1.+col*.28);col=mix(col,raw,flat_);}' +
     // the last word: every pixel takes the nearest colour of the palette, looked up in a cube of 32 x 32 x 32

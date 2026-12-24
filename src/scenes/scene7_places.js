@@ -57,10 +57,20 @@
   add({ id: 'mirror_seven', cell: 'G', acts: '7', who: 'x', len: 7, tags: ['blow:G'], end: false, fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, i, t, k0 = st.opts.k || 0, s = d, H = [-30, -18, -40, -22, -34, -14];
     cam.fast = 6; cam.zf = 1.4; k.play(A, 'guard', 0.2, 0, 1); k.play(L, 'tell_S', 0.3, 0, 3); yield 0.4;
-    for (i = c.brief ? 4 : 0; i < 6; i++) {
+    for (i = c.brief ? 3 : 0; i < 3; i++) {
       t = 0.24 - i * 0.025; k.cut(L, ['strike', 'slash2', 'spin'][i % 3], t); L.trail = t; k.go(L, A.x + s * 32, t, k.eIn); yield t;
       A.flip = s < 0; k.play(A, i & 1 ? 'parry' : 'guard', 0.12, 0, 1); k.tink(c, 9 + i * 2, 0.7 + i * 0.12, H[i]); k.lune(L, i & 1, 26, 0); k.go(A, A.x - s * (4 + i), 0.1, k.eOut); if (i === 2 || i === 4) { jump(Math.min(1, k0 + 0.18 * i)); } yield 0.07; dim();
       if (i & 1) { k.ghost(L, 28, 0.24); s = -s; k.hop(L, A.x + s * 40, 34, 0.2); yield 0.2; k.face(L); } else { k.go(L, A.x + s * 44, 0.1); yield 0.1; }
+    }
+    k.go(L, A.x + s * 58, 0.2, k.eOut); k.face(L); A.flip = s < 0; k.play(A, 'guard', 0.2, 0, 1); k.play(L, 'idle'); k.dark(0.3); cam.zf = 1.2; yield 0.34;
+    if (st.echo) {
+      var T = st.echo, a = T.cast(A.who, A.x, A.flip), b = T.cast(L.who, L.x, L.flip), H2 = [-34, -18, -26], u;
+      k.pane(A.x, 0.7); k.pane(L.x, 0.7); k.play(a, 'guard', 0.1, 0, 1);
+      for (i = 0; i < 3; i++) {
+        u = i & 1 ? -s : s; k.cut(b, ['slash2', 'strike', 'spin'][i], 0.12); b.trail = 0.16; k.go(b, a.x + u * 30, 0.14, k.eIn); yield 0.14; a.flip = u < 0; b.flip = u > 0; k.play(a, i & 1 ? 'parry' : 'guard', 0.12, 0, 1); k.ring((a.x + b.x) / 2, H2[i], 24, 1, 0.2, 28, 3); k.go(a, a.x - u * 4, 0.1, k.eOut); yield 0.2;
+        k.tink(c, 10 + i * 4, 0.7 + i * 0.2, H2[i]); k.play(A, 'guard', 0.12, 0, 1); k.go(A, A.x - s * 6, 0.12, k.eOut); A.skid = 0.12; k.shake(1 + i); jump(Math.min(1, k0 + 0.2 * (i + 2))); yield 0.06; dim(); k.hop(b, a.x - u * 40, 24, 0.18); yield 0.2;      // nobody touched him, and there it is
+      }
+      T.dismiss(); k.play(A, 'land', 0.24);
     }
     k.go(L, A.x + s * 70, 0.3, k.eOut); k.face(L); L.skid = 0.2; yield 0.3; k.play(L, 'tell_S', 0.8, 0, 3); k.dark(0.4); cam.zf = 1.7; cam.fast = 2; yield 0.95;      // both know how this one comes
     k.cut(L, 'strike', 0.34); k.go(L, A.x + s * 30, 0.34, k.eIn); yield 0.34; k.dark(0); A.flip = s < 0; k.play(A, 'parry', 0.16); k.tink(c, 22, 1.8); k.hold(0.14); yield 0.12; k.play(L, 'stagger', 0.3, 0, 2); yield 0.2;
@@ -74,10 +84,10 @@
     function both(n, a, b, e) { k.play(P, n, a, b, e); k.play(V, n, a, b, e); }
     function out(x, t) { k.go(P, m - d * x, t, k.eIO); k.go(V, m + d * x, t, k.eIO); }
     cam.fast = 1.6; cam.zf = 1; cam.hold = m; both('idle'); out(52, 0.6); yield 0.7;
-    if (!c.brief) for (i = 0; i < 3; i++) { both(C[i], 0.4, 0, 3); out(46 - i * 6, 0.5); k.ring(P.x, 3, 30, 0.2, 0.9, 28, 2); k.ring(V.x, 3, 30, 0.2, 0.9, 28, 2); k.sfx('step', 1.2 - i * 0.1, 0.5); yield 0.72; }
-    both('tell_S', 0.3, 1, 3); yield 0.4;
+    if (!c.brief) for (i = 0; i < 3; i++) { if (i < 2) both(C[i], 0.4, 0, 3); else { k.play(P, C[i], 0.4, 0, 3); k.sfx('tick', 0.6); yield 0.12; k.play(V, C[i], 0.26, 0, 3); } out(46 - i * 6, 0.5); k.ring(P.x, 3, 30, 0.2, 0.9, 28, 2); k.ring(V.x, 3, 30, 0.2, 0.9, 28, 2); k.sfx('step', 1.2 - i * 0.1, 0.5); yield [0.62, 0.42, 0.55][i]; }
+    both('tell_S', 0.3, 1, 3); yield 0.34;
     k.cut(P, 'strike', 0.14); k.cut(V, 'strike', 0.14); out(-44, 0.24); yield 0.14; k.tink(c, 20, 1.4); k.silhouette(46); k.fire(c); yield 0.12;      // through each other
-    jump(Math.min(1, k0 + 0.4)); yield 0.05; dim(); both('kneel', 0.3); yield 1.1; k.ring(m, 3, 150, 0.2, 1.6, 10, 3); k.sfx('bell_far', 1, 0.6); both('rise', 0.5); yield 0.6; k.face(P); k.face(V); k.apart(c, 4, 0.1); cam.zf = 0; cam.hold = null; yield 0.3;
+    jump(Math.min(1, k0 + 0.4)); yield 0.05; dim(); both('kneel', 0.3); yield 0.7; k.ring(m, 3, 150, 0.2, 1.6, 10, 3); k.sfx('bell_far', 1, 0.6); both('rise', 0.5); yield 0.6; k.face(P); k.face(V); k.apart(c, 4, 0.1); cam.zf = 0; cam.hold = null; yield 0.3;
     st.opts.k = k0;
   } });
 
@@ -101,14 +111,14 @@
   // ---------------------------------------------------------------- the Altar, Feint over Guard: one of them kneels, and the whole hall looks at the other one
   add({ id: 'altar_kneel', cell: 'F', acts: '1', who: 'x', len: 7.8, tags: ['blow:F'], end: false, fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i;
-    cam.fast = 2; cam.zf = 1; cam.hold = 90; k.play(L, 'guard', 0.2, 0, 1); k.apart(c, 18, 0.4); yield 0.5; k.play(L, 'guard', 0.1, 0, 1);
+    cam.fast = 2; cam.zf = 1; cam.hold = 90; k.play(A, 'land', 0.3); k.play(L, 'guard', 0.2, 0, 1); k.go(A, 90 - d * 34, 0.4, k.eIO); k.go(L, 90 + d * 34, 0.4, k.eIO); yield 0.45; k.face(A); k.face(L);
     if (!c.brief) {
       k.play(A, 'idle'); k.sfx('step', 0.8); yield 0.5; k.play(A, 'kneel', 0.7); k.sfx('sheathe', 0.8, 0.6); k.ring(A.x, 2, 30, 0.2, 0.8, 11, 2); yield 1.2;
       for (i = 0; i < 3; i++) { jump(Math.min(1, k0 + 0.34 * (i + 1))); k.sfx('tick', 0.8 - i * 0.14); yield 0.06; dim(); k.go(L, L.x + d * 3, 0.2); yield 0.46 - i * 0.08; }      // row by row they turn round
     } else { k.play(A, 'kneel', 0.2); jump(1); yield 0.3; dim(); }
-    cam.hold = L.x; cam.zf = 1.7; cam.fast = 2.4; yield 0.7; L.flip = !L.flip; k.play(L, 'guard', 0.3, 0, 1); k.sfx('step', 1.1, 0.5); yield 0.75;      // who is behind him?
+    A.free = true; cam.hold = L.x - d * 8; cam.zf = 1.6; cam.fast = 2.4; yield 0.7; L.flip = !L.flip; k.play(L, 'guard', 0.3, 0, 1); k.sfx('step', 1.1, 0.5); yield 0.75;      // who is behind him?
     A.hidden = true; k.go(A, L.x - d * 26, 0.01); yield 0.02; k.halt(A); A.x = A.px = L.x - d * 26; k.face(L); cam.zf = 1.4; yield 0.32;      // nobody kneels there now
-    A.hidden = false; A.y = -58; A.flip = d < 0; k.pose(A, 'aerial', 2); k.go(A, L.x - d * 15, 0.15); k.lift(A, 0, 0.15, k.eIn); k.cut(A, 'aerial', 0.15); A.trail = 0.2; yield 0.15; k.lune(A, 0, 40, 1); c.pow = Math.max(c.pow, 1.1); k.blow(c, 'slam', 40, 0, d); A.y = 0; k.play(A, 'crouchland', 0.2); cam.zf = 0.95; yield* k.settle(c, 0.7);
+    A.hidden = false; A.free = false; A.y = -58; A.flip = d < 0; k.pose(A, 'aerial', 2); k.go(A, L.x - d * 15, 0.15); k.lift(A, 0, 0.15, k.eIn); k.cut(A, 'aerial', 0.15); A.trail = 0.2; yield 0.15; k.lune(A, 0, 40, 1); c.pow = Math.max(c.pow, 1.1); k.blow(c, 'slam', 40, 0, d); A.y = 0; k.play(A, 'crouchland', 0.2); cam.zf = 0.95; yield* k.settle(c, 0.7);
     st.opts.k = k0;
   } });
 
