@@ -10,8 +10,8 @@ const start = (side, o = {}) => { const d = duel(Object.assign(side === 'p' ? { 
 const WIN = ['S', 'F'], LOSE = ['F', 'S'], TIE = ['G', 'G'];
 
 for (const stage of [1, 2, 3, 4, 5]) for (const w of ['p', 'r']) for (const n of [0, 1, 2]) {      // when
-  const d = duel({ stage, half: 0, [w === 'p' ? 'fury' : 'rage']: n }), r = w === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S');
-  ok(H.can(d, r) === (stage > 1 && stage !== K.SHARED && n > K.HEAT[stage]), 'stage ' + stage + ', ' + w + ' hits with a row of ' + n);
+  const d = Object.assign(duel({ stage, half: 0, [w === 'p' ? 'fury' : 'rage']: n })), part = d.altar.part = stage === 5 ? 1 : 0, r = w === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S');
+  ok(H.can(d, r) === (stage > 1 && stage !== K.SHARED && (n > K.HEAT[stage] || part === 1)), 'stage ' + stage + ', ' + w + ' hits with a row of ' + n);
 }
 for (const n of [0, 1]) { const d = duel({ stage: 2, half: n, fury: 0 }), r = C.resolve(d, 'S', 'F'); r.dmgR = Math.max(r.dmgR, H.TUNE.LEAST); ok(H.can(d, r) === !!n, 'from the turn of stage 2 on every hit may hang: ' + n); }
 { const d = duel({ half: 0, fury: 1 }), r = C.resolve(d, 'S', 'F'); d.r.maxHp = 60; H.open(d, r); H.of(d).pot = 70; H.out(d); ok(!d.over && d.r.hp >= 20, 'nothing that falls on him ends a stage before its turn'); }

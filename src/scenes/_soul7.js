@@ -23,7 +23,6 @@
     api.kind = kind;
     api.place = function (duel) { var a = (duel || S.duel).altar; return a.soul ? PLACE[a.soul] : a.act === 8 ? 1 : a.act; };      // the six are fought in the altar's place
     // How far the place has come, 0 to 1 over all four stages: with the trust, or with what he has lost.
-    api.lies = function () { var a = S.duel.altar; return !!a && a.soul === 'F' && !a.guess && !a.liar.flip && S.duel.intel !== null && A.proved(a); };      // what the signs on the screen prove
     api.steps = function (stage) { return [0, 0, 1, 2, 3, 4][stage] || 0; };      // which of the drawn places a stage is fought in
     api.asks = function () { var a = S.duel.altar; return !!a && (a.soul === 'G' || !!a.guess); };
     api.k = function () {
@@ -32,7 +31,7 @@
     };
     api.read = function () {
       view = A.soul(S.duel);
-      if (view && view.k === 'F') { var l = view.all.filter(function (x) { return view.out.indexOf(x) < 0; }), f = l.length === 1 ? l[0] : null; if (f && f !== found) { foundT = 0.6; sfx('mind'); } found = f; }
+      if (view && view.k === 'F' && !view.code) { var l = view.all.filter(function (x) { return view.out.indexOf(x) < 0; }), f = l.length === 1 ? l[0] : null; if (f && f !== found) { foundT = 0.6; sfx('mind'); } found = f; }
     };
     api.plate = function (duel) { var a = duel.altar; return T.names[a.soul][a.stage]; };
     api.opener = function () { var a = S.duel.altar; return a.soul === 'S' ? null : remembered(a) || K.taunt('soul_' + a.soul + '_' + a.stage + (a.soul === 'G' && a.stage === R.Karma.TUNE.LAST_G && run.stain7 ? 's' : '')); };
@@ -99,7 +98,7 @@
         else { q.tag = m === a.word ? T.keep : a.tempt ? T.lieHeals + a.tempt : T.lie; q.col = m === a.word ? 21 : 9; q.hot = false; }
       } else if (a.soul === 'G' && asking && (a.back && w && w.over === 'p' || view.bleeds && m !== 'G' && (S.duel.r.hp <= 1 || a.back && S.duel.r.hp <= R.Karma.TUNE.PROMISED + 1))) { q.tag = T.mayKill; q.col = 19; q.hot = true; }
       else if (a.soul === 'G') { q.tag = asking && view && view.said === m ? T.sameTag : null; q.col = 22; q.hot = false; }
-      else if (a.soul === 'F' && w && (w.over === 'p' || w.feign)) { q.tag = w.poise && !w.feign ? 'BREAKS IT' : 'ENDS IT?'; q.col = 30; q.hot = false; }
+      else if (a.soul === 'F' && w && (w.over === 'p' || w.feign)) { q.tag = 'ENDS IT?'; q.col = 30; q.hot = false; }
     };
     api.over = function (g) {                  // while he waits for your word: how sure he is of each
       var i, m, x, w;
@@ -132,7 +131,13 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
         R.Font.draw(g, view.breath ? T.breath : T.gasp + R.Karma.TUNE.GASP, 4, y + 1, view.breath ? 10 : 19);
         R.Font.draw(g, T.yours + view.fury, 4, y + 10, view.fury ? 21 : 7); R.Font.draw(g, T.its + view.rage, 176, y + 10, view.rage ? 19 : 7, { align: 'right' });
         y += 20; if (view.shared) { w = Math.round(176 * Math.max(0, S.hp.p) / Math.max(1, S.hp.p + S.hp.r)); g.fillStyle = hex(1); g.fillRect(0, y, 180, 12); g.fillStyle = hex(28); g.fillRect(2, y + 1, w, 9); g.fillStyle = hex(19); g.fillRect(2 + w, y + 1, 176 - w, 9); g.fillStyle = hex(23); g.fillRect(1 + w, y, 2, 11); R.Font.draw(g, T.share, 5, y + 2, 1); R.Font.draw(g, T.shareIts, 175, y + 2, 1, { align: 'right' }); y += 12; }
-        if (S.input && view.shared && view.half) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.pull + A.pull(a), 90, y + 1, 22, C2); y += 11; }
+        if (view.wont) {                          // the four habits: how often each was right. Its colour is the move it would play now
+          g.fillStyle = hex(1); g.fillRect(0, y, 180, 21); for (i = 0; i < 4; i++) { x = i & 1 ? 92 : 4; n = view.wont.hit[i]; c = S.input && view.wont.now ? MCOL[view.wont.now[i]] : 8; R.Font.draw(g, T.wonts[i], x, y + 1 + (i >> 1) * 10, c); R.Font.draw(g, n + '/' + view.wont.n, x + 80, y + 1 + (i >> 1) * 10, n === Math.max.apply(null, view.wont.hit) && n ? 21 : 7, { align: 'right' }); }
+          y += 21;
+        }
+        if (view.rule && view.rule !== 'wont') { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.parts[view.rule] + (view.rule === 'pull' ? A.pull(a, S.duel) : ''), 90, y + 1, 22, C2); return y + 11; }
+        if (view.wont) return y;
+        if (S.input && view.shared && view.half) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.pull + A.pull(a, S.duel), 90, y + 1, 22, C2); y += 11; }
         else if (S.input && !view.again && !view.fast) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.honest(Math.round(R.Game.brain.honesty(K.cfgOf(S.duel).honesty) * 10)), 90, y + 1, 8, C2); y += 11; }
         if (S.input && view.again) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, (view.hunts ? T.hunts : T.again)(WORD[view.again]), 90, y + 1, 22, C2); y += 11; }
         return y;
@@ -145,6 +150,17 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
         return y;
       }
       if (view.k === 'B') { g.fillRect(0, y, 180, 12); if (S.input) R.Font.draw(g, asking || !view.word ? T.showLine : T.shows(WORD[view.word]), 90, y + 2, asking ? 9 : MCOL[view.word], C2); return y + 12; }
+      if (view.count) {                          // one of every three stances is true: the ones that are out
+        n = view.count.filter(function (q) { return q; }).length; x = view.count.length > 2 ? [] : view.count; g.fillRect(0, y, 180, 22);
+        R.Font.draw(g, S.input && x.length && n ? T.countLie : S.input && x.length === 2 ? T.countTrue : T.oneOf, 90, y + 2, S.input && x.length && (n || x.length === 2) ? 21 : 9, C2);
+        for (i = 0; i < 3; i++) R.Font.draw(g, T.counted[i < x.length ? x[i] ? 'T' : 'L' : 'N'], 30 + i * 60, y + 12, i < x.length ? x[i] ? 21 : 30 : S.input && i === x.length ? 23 : 5, C2);
+        return y + 22;
+      }
+      if (view.code) {                           // whose sign is whose, as far as you have seen it
+        g.fillRect(0, y, 180, 32); R.Font.draw(g, view.half ? T.codeNot : T.codeIs, 90, y + 2, view.half ? 22 : 9, C2);
+        for (i = 0; i < 3; i++) { x = 30 + i * 60; c = view.code[view.all[i]]; a = S.input && view.signs && view.signs.indexOf(view.all[i]) >= 0; if (a) { g.fillStyle = hex(29); g.fillRect(x - 28, y + 11, 56, 20); } R.Font.draw(g, T.signs[view.all[i]], x, y + 12, a ? 23 : 8, C2); R.Font.draw(g, c ? (view.half ? T.not : '') + WORD[c] : '?', x, y + 22, c ? MCOL[c] : 5, C2); }
+        return y + 32;
+      }
       n = view.all.length; w = Math.floor(180 / n); g.fillRect(0, y, 180, 22);
       c = view.all.filter(function (q) { return view.out.indexOf(q) < 0; }); a = S.input && view.signs && !found ? c.filter(function (q) { return view.signs.indexOf(q) >= 0; }).length : -1;
       R.Font.draw(g, found ? foundLine() : a === c.length ? (view.flip ? T.allTrue : T.allLit) : a === 0 && !view.flip && !(S.duel.altar.true1 && A.opens(S.duel)) ? T.noneLit : view.flip ? T.whichTrue : S.duel.altar.stage === 2 && view.half ? T.yourLast : T.which, 90, y + 2, found ? (foundT > 0 ? 23 : 21) : a === c.length ? 21 : 9, C2);
