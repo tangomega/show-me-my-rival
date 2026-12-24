@@ -565,7 +565,7 @@
       cause = R.Run.cause7(run, duel.phase); reciting = null;
       name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: soul.kind() ? null : duel.altar.trait ? R.Text.karma.mostly[duel.altar.trait] : !cause ? null : cause.twice ? R.Text.forge.twice : R.Text.forge.causeOf(cause), col: duel.altar.trait ? R.SceneForge.LIT[duel.altar.trait] : cause ? R.SceneForge.LIT[cause.blow] : 10 };
       K.setLegal(); read();
-      if (soul.kind()) { E.flash(so === 'S' ? 1 : 23, 0.12); st.setAct(act(), opts()); st.opts.k = soul.k(); P.x = P.px = 50; V.x = V.px = 130; yield so === 'S' ? 0.25 : 0.6; }
+      if (soul.kind()) { wideTo = 1; name.t = -9; yield* st.quick(R.Pure7(st, act(), old.altar.stage - 1, duel.altar.stage - 1, opts())); st.opts.k = soul.k(); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
       else {
         if (old.altar.six && !sting) six.end();
         var why = name; name = null;            // the stage writes its own name (_present7.js)
@@ -577,7 +577,7 @@
       st.setWheel(duel.altar.play ? null : duel.altar.wheel);
       if (duel.altar.stolen) yield* theft(duel.altar.stolen);
       bare = false; base = duel.r.hp; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; S.lowSaid.r = false;
-      for (i = 1; i <= base; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); if (i & 1) sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.03; }
+      for (i = 1; i <= base; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); if (i & 1) sfx('tick', { pitch: 0.8 + i * 0.05 }); yield so ? 0.012 : 0.03; }
       K.syncHp(); read(); heat();
       read(); ended = false; stripT = 0;
       D = duel.altar.stolen ? null : opener();

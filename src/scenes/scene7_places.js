@@ -79,15 +79,15 @@
   } });
 
   // ---------------------------------------------------------------- the Still Water, Strike against Strike: one movement, two bodies
-  add({ id: 'water_one', cell: 'SS', acts: '4', who: 'x', len: 7.4, tags: [], fn: function* (c) {
+  add({ id: 'water_one', cell: 'SS', acts: '4', who: 'x', len: 3.8, tags: [], fn: function* (c) {
     var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, k0 = st.opts.k || 0, C = ['tell_G', 'tell_F', 'tell_S'];
     function both(n, a, b, e) { k.play(P, n, a, b, e); k.play(V, n, a, b, e); }
     function out(x, t) { k.go(P, m - d * x, t, k.eIO); k.go(V, m + d * x, t, k.eIO); }
-    cam.fast = 1.6; cam.zf = 1; cam.hold = m; both('idle'); out(52, 0.6); yield 0.7;
-    if (!c.brief) for (i = 0; i < 3; i++) { if (i < 2) both(C[i], 0.4, 0, 3); else { k.play(P, C[i], 0.4, 0, 3); k.sfx('tick', 0.6); yield 0.12; k.play(V, C[i], 0.26, 0, 3); } out(46 - i * 6, 0.5); k.ring(P.x, 3, 30, 0.2, 0.9, 28, 2); k.ring(V.x, 3, 30, 0.2, 0.9, 28, 2); k.sfx('step', 1.2 - i * 0.1, 0.5); yield [0.62, 0.42, 0.55][i]; }
-    both('tell_S', 0.3, 1, 3); yield 0.34;
+    cam.fast = 1.6; cam.zf = 1; cam.hold = m; both('idle'); out(52, 0.4); yield 0.42;
+    if (!c.brief) for (i = 1; i < 3; i++) { if (i < 2) both(C[i], 0.4, 0, 3); else { k.play(P, C[i], 0.4, 0, 3); k.sfx('tick', 0.6); yield 0.12; k.play(V, C[i], 0.26, 0, 3); } out(46 - i * 6, 0.5); k.ring(P.x, 3, 30, 0.2, 0.9, 28, 2); k.ring(V.x, 3, 30, 0.2, 0.9, 28, 2); k.sfx('step', 1.2 - i * 0.1, 0.5); yield i < 2 ? 0.36 : 0.45; }
+    both('tell_S', 0.24, 1, 3); yield 0.26;
     k.cut(P, 'strike', 0.14); k.cut(V, 'strike', 0.14); out(-44, 0.24); yield 0.14; k.tink(c, 20, 1.4); k.silhouette(46); k.fire(c); yield 0.12;      // through each other
-    jump(Math.min(1, k0 + 0.4)); yield 0.05; dim(); both('kneel', 0.3); yield 0.7; k.ring(m, 3, 150, 0.2, 1.6, 10, 3); k.sfx('bell_far', 1, 0.6); both('rise', 0.5); yield 0.6; k.face(P); k.face(V); k.apart(c, 4, 0.1); cam.zf = 0; cam.hold = null; yield 0.3;
+    jump(Math.min(1, k0 + 0.4)); yield 0.05; dim(); both('kneel', 0.2); yield 0.45; k.ring(m, 3, 150, 0.2, 1.6, 10, 3); k.sfx('bell_far', 1, 0.6); both('rise', 0.36); yield 0.4; k.face(P); k.face(V); k.apart(c, 4, 0.1); cam.zf = 0; cam.hold = null; yield 0.3;
     st.opts.k = k0;
   } });
 
