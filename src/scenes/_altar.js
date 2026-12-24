@@ -649,9 +649,12 @@
         if (AU) AU.music(null, 1.2);
         E.buzz(200); if (S.duel.altar.six) six.close();
         wideTo = 1; bare = true;                          // the numbers have nothing more to say
-        if (S.duel.altar.gave) yield* soul.gave(); else if (soul.truthful()) yield* soul.kept(); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
+        var so = soul.kind(), died = 0;
+        if (so && !S.duel.altar.gave) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; m = 'die' + so + (soul.truthful() ? 'kept' : ''); died = G.meta.told[m] | 0; G.meta.told[m] = died + 1; }      // the long death is for the first time; after that it goes by quicker
+        if (died && so === 'G') st.pace = 1.7;
+        if (S.duel.altar.gave) yield* soul.gave(); else if (soul.truthful()) yield* soul.kept(); else if (died && so !== 'G' && S.duel.fell !== 'house' && S.duel.fell !== 'shape') yield* st.quick(R.Fall7(st, so, soul.steps(S.duel.altar.stage), died)); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
         t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : soul.truthful() ? K.taunt('kept_end') : line('death_' + S.duel.altar.act); S.dying = 0.001;
-        yield* last(t, 1.2);
+        st.pace = 1; yield* last(t, died ? 0.6 : 1.2);
         G.duelOver('r');
       }
     };
@@ -668,6 +671,7 @@
     // ---------------------------------------------------------------- frame
     room.update = function (dt) {
       var i, d = S.duel, k;
+      if (soul.wide) wideTo = 1;              // the last picture of the deceitful fight takes the whole screen
       if (wide !== wideTo) wide = wideTo > wide ? Math.min(1, wide + dt * 4) : S.input ? 0 : Math.max(0, wide - dt * 4);
       st.wide = wide > 0 || wideTo > 0;       // (_forge.js: the count of its lies waits off the picture)
       st.near = act() === 4 ? 1 + 0.35 * wide : 1;      // the last place is nearly empty: the eye comes closer to the two of you

@@ -65,7 +65,7 @@
     var l = Z.lay(K.PX, K.TOP - 60, 0), i; box(l, -140, K.TOP - 60, 280, 192, K.DAY.wall); for (i = -1; i < 2; i++) { K.arch(l, i * 64 - 15, 30, -56, -9, B[3]); K.arch(l, i * 64 - 13, 26, -54, -11, S[4]); box(l, i * 64 - 1, -54, 2, 43, B[5]); } yield; box(l, -140, -7, 280, 7, B[3]); box(l, -140, -8, 280, 1, G[3]); return Z.done(l, 0);
   }
   function house(g, v) {
-    var hz = v.hz, l = TALL[v.shown ? 3 + 'SGF'.indexOf(v.shown) : v.n % 3], x = half(l.ox / 2 - v.cx * K.PX), y = hz + l.oy / 2, up = M.round(WAY.u * 200), d = v.A.day;
+    var hz = v.hz, l = TALL[WAY.shown > 0 ? WAY.shown : v.shown || WAY.shown ? 3 + 'SGF'.indexOf(v.shown || WAY.shown) : v.n % 3], x = half(l.ox / 2 - v.cx * K.PX), y = hz + l.oy / 2, up = M.round(WAY.u * 200), d = v.A.day;
     fill(g, N[0], 0, 0, 180, hz); g.drawImage(l.cv, x, y, l.w / 2, l.h / 2); g.drawImage(HOUSE[0].cv, half(HOUSE[0].ox / 2 - v.cx * 0.7), y, l.w / 2, l.h / 2);
     if (up < 200) { g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.drawImage(HOUSE[1].cv, half(HOUSE[1].ox / 2 - v.cx * 0.7), y - up, l.w / 2, l.h / 2); g.restore(); }
     if (v.turn) R.Art.motes7(g, B[5], 60, v.cx, 0, hz, v.now, 11, v.turn);      // the turn: somebody has shaken it, and it snows in the toy
@@ -94,7 +94,8 @@
     fill(g, N[0], 0, 0, 180, hz);
     if (sink < 130 && sink) { g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.drawImage(l.cv, x, hz + K.TOP + 130 - sink, l.w / 2, l.h / 2); g.restore(); }
     // a door, and light in it. Behind it is what is round it
-    fill(g, G[1], m - 19, hz - 58, 38, 58); fill(g, G[3], m - 18, hz - 57, 36, 57); fill(g, N[0], m - 15, hz - 54, 30, 54); fill(g, v.turn > 0.2 ? B[5] : V[1], m - 13, hz - 52, 26, 52); if (v.turn) { g.fillStyle = hex[S[1]]; for (i = 0; i < 52; i++) g.fillRect(0, hz - 1 - i, M.max(0, M.round((m - 19) * v.turn - i * 1.2)), 1); i = A.lamp[3]; }      // the turn: there is light in it fill(g, B[4], m + 9, hz - 52, 4, 52); fill(g, B[3], m + 13, hz - 54, 6, 54); fill(g, G[3], m + 14, hz - 28, 2, 3);
+    fill(g, G[1], m - 19, hz - 58, 38, 58); fill(g, G[3], m - 18, hz - 57, 36, 57); fill(g, N[0], m - 15, hz - 54, 30, 54); fill(g, v.turn > 0.2 ? B[5] : V[1], m - 13, hz - 52, 26, 52); if (v.turn) { g.fillStyle = hex[S[1]]; for (i = 0; i < 52; i++) g.fillRect(0, hz - 1 - i, M.max(0, M.round((m - 19) * v.turn - i * 1.2)), 1); i = A.lamp[3]; }      // the turn: there is light in it
+    fill(g, B[4], m + 9, hz - 52, 4, 52); fill(g, B[3], m + 13, hz - 54, 6, 54); fill(g, G[3], m + 14, hz - 28, 2, 3);
     g.save(); g.beginPath(); g.rect(0, hz, 180, v.bot - hz); g.clip(); g.translate(0, hz); g.scale(1, -1); g.drawImage(l.cv, x, K.TOP, l.w / 2, l.h / 2); g.drawImage(i.cv, half(i.ox / 2 - v.cx * 0.6) + v.sway, -92 + i.oy / 2, i.w / 2, i.h / 2); g.restore();
     if (v.bot - hz > 104) K.audience(g, 5, v.cx, hz + 116);
     fill(g, B[5], 0, hz, 180, 1);

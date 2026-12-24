@@ -51,21 +51,9 @@
       var c = MCOL[e.k];
       turning = true; S.bub = null; k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
       api.read(); turning = false; E.flash(c, 0.16); k.shake(e.k === 'S' ? 5 : 2); k.dark(0); k.ring(V.x, -28, 90, 1, 0.5, c, 5);
-      turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(gesture(e.k)); turnOf = null; k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V);
+      turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;      // three to four seconds, another in every place; a tap ends it (scene7_turns.js)
       if (e.k !== 'G' && !(e.k === 'S' && e.stage === R.Karma.TUNE.SHARED)) word(T.wind, 28);
     };
-    // What the two do while the place changes round them and the new rule is read: three seconds
-    function* gesture(q) {
-      var d = V.x < P.x ? -1 : 1, x = V.x;
-      if (q === 'S') {                         // he cuts the air twice, and you give ground
-        k.play(P, 'guard', 0.14, 0, 1); k.skidBack(P, -d, 16, 0.4); yield 0.4; k.play(V, 'tell_S', 0.3, 0, 3); yield 0.45; k.cut(V, 'slash2', 0.09); yield 0.09; k.arc(V, 1, 32, 1); sfx('whoosh_s', { pitch: 0.7 }); k.shake(2); yield 0.4;
-        k.play(V, 'spin', 0.3); sfx('whoosh_f', { pitch: 0.7 }); yield 0.3; k.cut(V, 'strike', 0.09); yield 0.09; k.arc(V, 0, 34, 1); k.spark(V.x - d * 22, 0, 10, -Math.PI / 2, 3, 200); sfx('clank', { pitch: 0.6 }); k.shake(3); yield 0.6; k.play(V, 'rise', 0.3); yield 0.67;
-      } else if (q === 'G') {                  // he looks round at what has changed; so do you
-        yield 0.5; k.play(V, 'rise', 0.5); yield 0.6; V.flip = !V.flip; k.play(V, 'stand'); sfx('step', { pitch: 0.7 }); yield 0.5; P.flip = !P.flip; k.play(P, 'stand'); yield 0.6; k.face(V); yield 0.35; k.face(P); sfx('step', { pitch: 0.8 }); yield 0.45;
-      } else {                                 // he is behind you, bows, and is back before you have turned round
-        yield 0.35; k.vanish(V); yield 0.4; k.blink(V, P.x - d * 40); k.face(V); k.play(V, 'bow', 0.4, 0, 2); sfx('bow'); yield 0.7; P.flip = !P.flip; k.play(P, 'guard', 0.12, 0, 1); yield 0.15; k.vanish(V); yield 0.5; k.blink(V, x); k.face(V); k.play(V, 'idle'); sfx('mind', { pitch: 0.6 }); yield 0.4; k.face(P); yield 0.5;
-      }
-    }
     api.truthful = function () { var a = S.duel.altar; return a.soul === 'G' && a.true9 && !a.gave; };
     // The ruthless run is a silent one.
     api.silent = function () { return kind() === 'S'; };
@@ -115,6 +103,10 @@
     };
     api.over = function (g) {                  // while he waits for your word: how sure he is of each
       var i, m, x, w;
+      if (turnOf) {                            // how the rule has changed: under the picture, where the buttons wait and nothing else is said
+        var ls = R.Font.wrap(turnOf.line, 168), h = 18 + ls.length * 10, ty = L.bandY + 4, j; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 2); g.fillStyle = hex(MCOL[kind()]); g.fillRect(0, ty, 180, 1); g.fillRect(0, ty + h - 1, 180, 1);
+        R.Font.draw(g, turnOf.name, 90, ty + 4, 21, C2); for (j = 0; j < ls.length; j++) R.Font.draw(g, ls[j], 90, ty + 15 + j * 10, 23, C2); return;
+      }
       if (!view || !S.input) return;
       if (view.k === 'B') {                    // what he expects behind the stance you show
         if (asking || !view.word) return;
@@ -222,8 +214,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       yield 0.5; k.play(V, 'idle');
     }
     api.lie = 0;
-    api.drawLie = function (g) {               // the plate of a victory that is none, and the one that says how the rule has changed
-      if (turnOf) { var ls = R.Font.wrap(turnOf.line, 168), h = 18 + ls.length * 10, ty = L.arenaY + 6, j; g.fillStyle = hex(1); g.fillRect(0, ty, 180, h); g.fillStyle = hex(MCOL[kind()]); g.fillRect(0, ty, 180, 1); g.fillRect(0, ty + h - 1, 180, 1); R.Font.draw(g, turnOf.name, 90, ty + 4, 21, C2); for (j = 0; j < ls.length; j++) R.Font.draw(g, ls[j], 90, ty + 15 + j * 10, 23, C2); }
+    api.drawLie = function (g) {               // the plate of a victory that is none
       if (!api.lie) return;
       var y = L.arenaY + 40, i; g.fillStyle = hex(1); g.fillRect(0, y, 180, 34); g.fillStyle = hex(21); g.fillRect(0, y, 180, 1); g.fillRect(0, y + 33, 180, 1);
       i = api.lieAs || ['IT IS OVER', 'YOU WON']; R.Font.draw(g, i[0], 90, y + 6, 23, CB); R.Font.draw(g, i[1], 90, y + 23, 21, C2);
@@ -232,10 +223,10 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     // ---------------------------------------------------------------- from one stage to the next: nobody chooses anything here
     api.fall = function* (soul, slain, seen) {
       if (soul === 'S') { yield* st.quick(R.Kill8(st, api.steps(S.duel.altar.stage))); return; }      // every place kills in its own way (scene7_kills.js)
-      if (soul === 'F') { yield* st.quick(st.finisher('F', S.duel.altar.act, false)); return; }
+      if (soul === 'F') { yield* st.quick(R.Kill10(st, api.steps(S.duel.altar.stage))); return; }
       if (slain) { k.play(V, 'death', 0.9, 2); sfx('final_blow', { pitch: 0.6 }); word(T.slain, 19, true); K.say(K.taunt('slain'), true); if (R.Audio) R.Audio.music(null, 0.4); yield 1.8; return; }
       k.reset(); k.face(P); k.face(V); k.cam.fast = 3; k.cam.zf = 1.4; k.play(P, 'bow', 0.5, 0, 1); k.play(V, 'bow', 0.8, 0, 1); sfx('clank', { pitch: 0.8, vol: 0.5 });
-      word(T.down, 28); K.say(K.taunt('down'), true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield seen ? 0.7 : 1.2; S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
+      var t = seen ? '' : K.taunt('down') || ''; word(T.down, 28); if (t) K.say(t, true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield seen ? 0.7 : Math.max(1.2, 0.3 + t.length * 0.045); S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
     };
 
     // ---------------------------------------------------------------- the ends
@@ -274,7 +265,8 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       k.dark(0.8); sfx('mind', { pitch: 0.4 }); yield 0.7; k.impact(2, 1, 1, 1);
       w = P.who; P.who = V.who; V.who = w; m = P.mask; P.mask = V.mask; V.mask = m; k.play(P, 'idle'); k.play(V, 'idle'); k.dark(0); E.flash(23, 0.1); yield 1.1;      // the same two, the wrong way round
       yield* tell('end_F2', 0.8); k.cam.hold = P.x; k.cam.zf = 1.2; yield* out(V, P.x + d * 130); V.hidden = true;
-      K.say(K.taunt('end_F3'), true); yield 2.6; S.bub = null; yield 0.4;
+      k.reset(); V.hidden = true; V.x = V.px = P.x; api.wide = true; sfx('mind', { pitch: 0.4 }); k.cam.fast = 3; k.cam.hold = P.x; k.cam.zf = 1.7; yield 0.9; k.impact(2, 1, 1, 1); st.flipY = true; E.flash(23, 0.08); sfx('final_blow', { pitch: 0.4, vol: 0.5 }); yield 0.9;      // the picture turns over: down here is where you are now, and it is all there is
+      K.say(K.taunt('end_F3'), true); yield 3; S.bub = null; yield 0.6;
     }
     // MERCIFUL, and it cost you your life: he catches you, and then he puts it down after all.
     api.gave = function* () {
