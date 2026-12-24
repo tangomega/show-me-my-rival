@@ -26,7 +26,7 @@
       if (l.id === 5) {
         n = st.act === 2 ? 34 : 90; a = l.n === 0 ? Math.sin(t * 9) * 9 : Math.sin(t * 2.2) * (5 - l.n); x = n + a; y = fy - 118;
         for (i = 0; i < 8; i++) box(g, i & 1 ? 8 : 22, n - 1 + a * i / 8, y - 40 + i * 5, 2, 4);
-        art(g, BELL, x - 18, y, 3); if (l.n > 0) { box(g, 1, x - 5, y + 9, 11, 13); R.Font.draw(g, String(l.n), x + 1, y + 12, 23, { align: 'center' }); } if (l.n === 0 && Math.floor(t * 8) & 1) { for (i = 0; i < 3; i++) { box(g, 19, x - 30 - i * 7, y + 12 - i * 3, 2, 14 + i * 6); box(g, 19, x + 28 + i * 7, y + 12 - i * 3, 2, 14 + i * 6); } }
+        art(g, BELL, x - 18, y, 3); if (l.n > 0) { box(g, 1, x - 10, y + 9, 22, 13); R.Font.draw(g, 'IN ' + l.n, x + 1, y + 12, 23, { align: 'center' }); } if (l.n === 0 && Math.floor(t * 8) & 1) { for (i = 0; i < 3; i++) { box(g, 19, x - 30 - i * 7, y + 12 - i * 3, 2, 14 + i * 6); box(g, 19, x + 28 + i * 7, y + 12 - i * 3, 2, 14 + i * 6); } }
       }
       if (l.id === 6) for (i = 0; i < R.Altar.TUNE.LEFT.POT; i++) {
         d = l.side && l.row ? (l.side === 'p' ? P : V).x - ox : 90; n = !!find(5); x = 90 + (i - 1) * (n ? 40 : 22) + (d - 90) * 0.35 + Math.sin(t * 1.3 + i * 2) * 2; y = fy - 92 - (i & 1) * (n ? -34 : 9) + (l.row ? 10 : 0);
