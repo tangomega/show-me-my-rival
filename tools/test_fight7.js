@@ -119,7 +119,7 @@ async function main() {
     const arr = sim.runChain({ bot: 'adaptive', tag: 'adaptive', seed: 7100, idx: 0, runs: 60, unlocks: 'all', arrivals: PAIRS.length, noTiming: true }).arrivals;
     ok(arr.length > 0, 'the sim never reached duel 7');
     browser = await pw.chromium.launch();
-    const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0 };
+    const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0, scenes: {} };
     let next = 0;                                                    // a page for every two fights, four at the most
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
     await Promise.all(Array.from({ length: Math.min(4, Math.ceil(PAIRS.length / 2)) }, lane));
@@ -131,7 +131,7 @@ async function main() {
       Object.keys(cover.reload).forEach(k => ok(cover.reload[k] >= (k === 'press' ? 1 : 3), 'only ' + cover.reload[k] + ' reloads: ' + k));
     }
     console.log('fight 7 in the browser: ' + PAIRS.length + ' fights (middle movements ' + PAIRS.map(p => p.join('')).join(' ') + '), ' + cover.won + ' won, ' + cover.blows + ' exchanges and ' + cover.commits +
-      ' commits equal to the sim, ' + cover.frames + ' frames; reloads at the buttons ' + cover.reload.buttons + ' (' + cover.reload.string + ' inside a string, ' + cover.reload.press + ' with a blow held), in an exchange ' + cover.reload.exchange + ', in a transition ' + cover.reload.transition + '; the held blow: ' + JSON.stringify(cover.press));
+      ' commits equal to the sim, ' + cover.frames + ' frames; reloads at the buttons ' + cover.reload.buttons + ' (' + cover.reload.string + ' inside a string, ' + cover.reload.press + ' with a blow held), in an exchange ' + cover.reload.exchange + ', in a transition ' + cover.reload.transition + '; the held blow: ' + JSON.stringify(cover.press) + '; long scenes: ' + JSON.stringify(cover.scenes));
   } finally {
     if (browser) await browser.close();
     fs.rmSync(dir, { recursive: true, force: true });
