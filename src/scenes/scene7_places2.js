@@ -27,10 +27,10 @@
     k.play(A, 'idle'); k.face(A); yield 0.4;
     for (i = 0; i < n; i++) {                  // a step; a blade past his cheek, his ear, his knee; a step
       k.go(A, L.x - d * (74 - (i + 4 - n) * 13), 0.42, k.eIO); k.sfx('step', 0.8 - i * 0.05, 0.9); k.puff(A.x, 0); yield 0.44;
-      k.cut(L, C[i], 0.09); k.go(L, L.x - d * 5, 0.09); yield 0.09; k.lift(A, i === 2 ? -9 : 0, 0.08); k.line(L.x - d * 12, Y[i], A.x - d * 24, Y[i] - 2, 2, 0.2); k.lune(L, i & 1, 30, 0); k.sfx('whoosh_s', 1.3 - i * 0.1); jump(k0 + 0.2 * (i + 1)); yield 0.06; dim(); k.lift(A, 0, 0.1); yield 0.16;
+      k.cut(L, C[i], 0.09); k.go(L, L.x - d * 5, 0.09); if (i < 3) k.play(A, i === 1 ? 'dash' : 'sway', 0.22, 0, i === 1 ? 1 : undefined); yield 0.09; k.line(L.x - d * 12, Y[i], A.x - d * 24, Y[i] - 2, 2, 0.2); k.lune(L, i & 1, 30, 0); k.sfx('whoosh_s', 1.3 - i * 0.1); jump(k0 + 0.2 * (i + 1)); yield 0.06; dim(); yield 0.2; k.play(A, 'idle');
       k.play(L, 'guard', 0.14, 0, 1); k.go(L, L.x + d * (7 + i * 3), 0.26, k.eOut); L.skid = 0.2; cam.zf = 0.95 + i * 0.16; yield 0.36 + i * 0.06;
     }
-    cam.zf = 1.8; k.play(L, 'tell_F', 0.3, 0, 3); k.go(A, L.x - d * 24, 0.5, k.eIO); k.sfx('step', 0.5); k.dark(0.45); yield 1.15;      // as near as one can be. He looks up
+    cam.zf = 1.8; k.play(L, 'tell_F', 0.3, 0, 3); k.go(A, L.x - d * 24, 0.5, k.eIO); k.sfx('step', 0.5); k.dark(0.45); yield 0.55; k.play(L, 'hit', 0.3, 0, 1); k.go(L, L.x + d * 5, 0.3, k.eOut); k.go(A, A.x + d * 5, 0.3, k.eOut); k.sfx('step', 0.4); yield 0.5;      // as near as one can be, and nearer: he pushes the sword aside with his chest
     k.dark(0); k.cut(A, 'strike', 0.08); yield 0.08; k.lune(A, 0, 42, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'launch', 90, 26, d); cam.zf = 0.9; cam.hold = null; yield* k.settle(c, 0.8);
     st.opts.k = k0;
   } });
@@ -99,13 +99,20 @@
 
   // ---------------------------------------------------------------- the Late Mirror, Guard against Guard: they have both put the sword down. The fight goes on without them
   add({ id: 'mirror_without', cell: 'GG', acts: '7', who: 'x', len: 8.8, tags: [], fn: function* (c) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 3 : 9, C = ['strike', 'guard', 'slash2', 'thrust', 'parry', 'aerial', 'strike', 'spin', 'lock'], x;
-    cam.fast = 1.8; cam.zf = 0.92; cam.hold = 90; k.go(P, 90 - d * 50, 0.6, k.eIO); k.go(V, 90 + d * 50, 0.6, k.eIO); both('guard', 0.2, 0, 1); yield 0.8; both('low', 0.4); k.sfx('step', 0.6); yield 0.9;
-    for (i = 9 - n; i < 9; i++) {              // between them, two shapes; each blow of theirs is one that was struck here before
-      x = 90 + Math.sin(i * 1.7) * 18; s = i % 3 === 2 ? -s : s; shade(P, C[i], 2, x - s * 13, s < 0, 0.34, 10); shade(V, C[(i + 4) % 9], 2, x + s * 13, s > 0, 0.34, 28);
-      k.line(x - 9, -28 - (i % 3) * 7, x + 9, -28 - (i % 3) * 7, 2, 0.1); k.sfx('clash_s', 0.8 + (i % 3) * 0.1, 0.5); yield [0.42, 0.34, 0.24, 0.4, 0.2, 0.2, 0.2, 0.16, 0.5][i];
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 3 : 9;
+    cam.fast = 1.8; cam.zf = 0.92; cam.hold = 90; k.go(P, 90 - d * 56, 0.6, k.eIO); k.go(V, 90 + d * 56, 0.6, k.eIO); both('guard', 0.2, 0, 1); yield 0.5; both('low', 0.3); k.sfx('step', 0.6); yield 0.3;
+    // they stand there. And the fight goes on without them: out of each of them steps the one who would have
+    var T = st.echo, a = T.cast(P.who, P.x, P.flip), b = T.cast(V.who, V.x, V.flip), m = 90, t, u, w, z;
+    function near(q, o, clip, sec) { k.cut(q, clip, sec); k.go(q, o.x - (o.x < q.x ? -1 : 1) * (q === a ? 32 : 43), sec, k.eIn); }
+    function touch(p) { a.flip = b.x < a.x; b.flip = a.x < b.x; k.tink({ clash: p > 1, W: P, L: V, o: {} }, 6 + p * 5, p, (a.y + b.y) / 2 - 27); k.ring((a.x + b.x) / 2, (a.y + b.y) / 2 - 27, 10 + 9 * p, 1, 0.16, 28, 3); }
+    k.pane(P.x, 0.5); k.pane(V.x, 0.5); k.play(a, 'sprint'); k.play(b, 'dash'); k.go(a, m - d * 24, 0.26, k.eLin); k.go(b, m + d * 24, 0.26, k.eLin); a.trail = b.trail = 0.3; yield 0.18; k.cut(a, 'slash2', 0.06); k.cut(b, 'strike', 0.06); yield 0.06; touch(0.8); yield 0.12;
+    for (i = 9 - n; i < 9; i++) {              // high and low, over and under, all the way across the room and back, between two people who do not move
+      u = i & 1 ? b : a; w = u === a ? b : a; z = w.x < u.x ? -1 : 1; t = 0.3 - i * 0.012;
+      if (i % 3 === 0) { k.play(u, 'leap', 0.1); u.trail = 0.3; k.hop(u, Math.max(40, Math.min(140, w.x + z * 34)), 58, t, 0); k.play(w, 'slide', 0.18); k.go(w, w.x - z * 12, 0.18, k.eLin); yield t * 0.45; k.cut(u, 'aerial', 0.05); k.cut(w, u === a ? 'strike' : 'spincut', 0.05); yield 0.05; touch(0.7); yield Math.max(0.02, t * 0.55 - 0.03); }
+      else if (i % 3 === 1) { near(u, w, 'thrust', 0.08); yield 0.08; k.play(w, 'deflect', 0.12); touch(0.5); yield 0.09; near(w, u, 'kick', 0.07); yield 0.07; k.play(u, 'guard', 0.1, 0, 1); touch(0.6); k.go(u, Math.max(40, Math.min(140, u.x - z * 26)), 0.14); yield 0.12; }
+      else { k.play(u, 'spin', 0.14); u.trail = 0.2; k.go(u, Math.max(40, Math.min(140, w.x + z * 36)), 0.14, k.eLin); yield 0.1; near(u, w, 'spincut', 0.06); k.cut(w, 'slash2', 0.06); yield 0.07; touch(0.9); yield 0.1; }
     }
-    jump(1); k.sfx('tick', 0.5); yield 0.07; dim(); yield 0.9;                                                      // the shapes have stopped. They are looking this way
+    k.play(a, 'lock', 0.08); k.play(b, 'lock', 0.08); k.go(a, m - d * 21, 0.1); k.go(b, m + d * 21, 0.1); yield 0.1; touch(1.4); jump(1); k.sfx('tick', 0.5); yield 0.07; dim(); yield 0.45; a.flip = !a.flip; b.flip = !b.flip; k.pose(a, 'strike', 2); k.pose(b, 'strike', 2); k.sfx('tick', 0.4); yield 0.75; k.play(P, 'idle'); k.play(V, 'idle'); k.go(P, a.x, 0.4, k.eIO); k.go(V, b.x, 0.4, k.eIO); k.sfx('step', 0.6); yield 0.42; T.dismiss(); k.pose(P, 'strike', 2); k.pose(V, 'strike', 2); k.face(P); k.face(V); k.ring(90, -27, 40, 1, 0.3, 28, 3); yield 0.22;      // they have stopped. They are looking this way
     both('guard', 0.12, 0, 1); k.go(P, 90 - d * 11, 0.14, k.eIn); k.go(V, 90 + d * 11, 0.14, k.eIn); yield 0.14; k.tink(c, 20, 1.6); k.fire(c); k.apart(c, 36, 0.4); cam.zf = 0.95; cam.hold = null; yield 0.7; st.opts.k = k0;
   } });
 
@@ -140,14 +147,41 @@
 
   // ---------------------------------------------------------------- the Thief, Strike over Feint: up the light, and down along it
   add({ id: 'thief_stairs', cell: 'S', acts: '3', who: 'x', len: 7.2, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
-    var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, s = d, n = c.brief ? 1 : 4, Y = [-24, -46, -66, -84];
-    cam.fast = 4; cam.zf = 1; cam.hold = 90; k.play(A, 'tell_S', 0.3, 0, 3); k.play(L, 'tell_F', 0.3, 0, 3); yield 0.5; k.puff(A.x, 0, true); k.puff(L.x, 0, true);
-    for (i = 4 - n; i < 4; i++) {              // a step at a time, where there are no steps; one flees upwards, one follows
-      k.play(L, i & 1 ? 'leap' : 'flip', 0.24); L.trail = 0.2; k.hop(L, 90 + s * 32, 14, 0.24, Y[i]); k.sfx('step', 1 + i * 0.12); yield 0.14; k.play(A, 'leap', 0.2); A.trail = 0.2; k.hop(A, 90 - s * 4, 12, 0.24, Y[i] + 8); yield 0.2;
-      k.face(A); k.cut(A, i & 1 ? 'slash2' : 'aerial', 0.08); yield 0.08; k.lune(A, i & 1, 30, 0); if (i < 3) { k.tink(c, 9 + i * 3, 0.6 + i * 0.2, Y[i] - 24); jump(k0 + 0.2 * (i + 1)); yield 0.05; dim(); yield 0.1; } else yield 0.1; s = -s;
+    var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 7 : 0, C = ['slash2', 'strike', 'thrust'], H = 150;
+    function step(i) { return { x: 118 + (H - 90) / 2 + i * 11 + 5, y: -36 - i * 11 }; }      // the painted stair, where this camera sees it
+    function to(a, i, sec) { var q = step(i); k.play(a, 'dash', sec); k.hop(a, q.x, 5, sec, q.y); }
+    cam.fast = 3; cam.zf = 1; cam.hold = H; k.play(L, 'dash', 0.5); k.go(L, step(0).x - 14, 0.5, k.eIO); k.play(A, 'dash', 0.5); k.go(A, step(0).x - 62, 0.5, k.eIO); L.flip = A.flip = false; L.trail = A.trail = 0.3; yield 0.5;
+    if (n) { put(L, step(n).x, step(n).y); put(A, step(n - 3).x, step(n - 3).y); k.face(A); k.face(L); }
+    for (i = n; i < 10; i++) {                 // up the stairs of the house, three steps apart, and past where they end
+      to(L, i, 0.15); L.flip = false; if (i > 2) to(A, i - 3, 0.15); else k.go(A, step(0).x - 48 + i * 14, 0.15, k.eLin); A.flip = false; k.sfx('step', 0.9 + i * 0.05, 0.8); yield 0.16;
+      if (i % 3 === 2 && i < 9) {              // he turns on the step above, and it rings
+        k.face(L); k.cut(L, C[(i / 3) | 0], 0.07); k.cut(A, 'slash2', 0.07); k.hop(A, step(i - 2).x + 3, 4, 0.07, step(i - 2).y); yield 0.07; k.tink(c, 9 + i, 0.6 + i * 0.1, step(i).y - 20); jump(k0 + 0.1 * i); yield 0.06; dim(); k.play(L, 'guard', 0.1, 0, 1); yield 0.16;
+      }
     }
-    cam.zf = 1.5; k.pose(L, 'fall', 0); k.lift(L, -92, 0.3); k.pose(A, 'aerial', 1); k.go(A, L.x, 0.3); k.lift(A, -104, 0.3); yield 0.62;      // there is no higher step. They hang there
-    d = way() * (A === st.p ? 1 : -1); k.cut(A, 'aerial', 0.1); k.go(A, L.x - d * 8, 0.24, k.eIn); k.lift(A, 0, 0.26, k.eIn); k.lift(L, 0, 0.24, k.eIn); A.trail = L.trail = 0.3; cam.zf = 1; cam.fast = 8; yield 0.24; L.y = 0; A.y = 0; A.airborne = false; k.lune(A, 0, 44, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'slam', 44, 0, d); k.play(A, 'crouchland', 0.24); cam.hold = null; yield* k.settle(c, 0.7);
+    k.play(L, 'idle'); k.play(A, 'idle'); k.face(A); L.flip = false; cam.zf = 1.2; yield 0.35; k.black(1); k.sfx('tick', 0.5); st.opts.nostair = 1; yield 0.16; k.black(0); yield 0.06;      // the light goes out. The stairs with it
+    cam.hold = (A.x + L.x) / 2; k.face(L); yield 0.34; k.play(L, 'bow', 0.3, 0, 1); yield 0.42;                                       // he looks down, which is a mistake
+    d = 1; k.cut(A, 'aerial', 0.1); k.go(A, L.x - 10, 0.12, k.eIn); k.lift(A, L.y - 6, 0.12, k.eOut); yield 0.12; k.lune(A, 0, 34, 1); k.pose(L, 'fall', 0); k.sfx('whoosh_f', 0.7); cam.hold = null; cam.fast = 9; k.lift(A, 0, 0.3, k.eIn); k.lift(L, 0, 0.28, k.eIn); k.go(A, L.x - 14, 0.28); A.trail = L.trail = 0.3; yield 0.28;
+    put(L, L.x); put(A, L.x - 14); k.lune(A, 0, 44, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'slam', 34, 0, d); k.play(A, 'crouchland', 0.24); yield* k.settle(c, 0.7);
+    st.opts.k = k0;
+  } });
+
+  // ---------------------------------------------------------------- the Thief, Feint against Feint: the light goes out, and somebody has mistaken the two of them
+  add({ trick: 'dark', id: 'thief_hands', cell: 'FF', acts: '3', who: 'x', len: 8.2, tags: [], fn: function* (c) {
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, n = c.brief ? 1 : 3, C = ['strike', 'slash2', 'thrust'], a = [P.who, P.mask], b = [V.who, V.mask];
+    function be(q, w) { q.who = w[0]; q.mask = w[1]; k.play(q, 'idle'); }
+    function off(sec) { k.black(1); k.sfx('tick', 0.5); return sec; }
+    cam.fast = 6; cam.zf = 1.2; cam.hold = 90; yield* k.meet({ d: d }, 0.2, 'feint'); k.tink(c, 10, 1); k.apart(c, 20, 0.2); yield 0.26;
+    for (i = 3 - n; i < 2; i++) {              // dark, a sound, light: they stand somewhere else, and the blow is over
+      yield off(0.1); d = -d; put(P, 90 - d * (18 + i * 10)); put(V, 90 + d * (18 + i * 10)); face(); k.pose(P, C[i], 2); k.pose(V, C[i + 1], 2); k.sfx('clash_s', 0.8 + i * 0.2); yield 0.16; k.black(0); k.tink(c, 14, 1 + i * 0.2); jump(k0 + 0.25 * (i + 1)); yield 0.06; dim(); k.go(P, P.x - d * 12, 0.2, k.eOut); k.go(V, V.x + d * 12, 0.2, k.eOut); yield 0.36;
+    }
+    st.lent = function () { be(P, a); be(V, b); };
+    yield off(0.12); put(P, 90 - d * 34); put(V, 90 + d * 34); face(); be(V, a); yield 0.3; k.black(0); jump(0.75); yield 0.06; dim();
+    cam.zf = 1.5; cam.fast = 2; k.sfx('mind', 0.6, 0.5); k.play(P, 'tell_S', 0.24, 0, 2); yield 0.14; k.play(V, 'tell_S', 0.24, 0, 2); yield 0.5;      // the light is on again, and there are two of you
+    k.play(P, 'bow', 0.6, 0, 1); yield 0.16; k.play(V, 'bow', 0.6, 0, 1); k.sfx('tick', 0.4); yield 0.7;                                               // both look down at their hands
+    yield off(0.1); be(P, b); be(V, b); k.play(P, 'bow', 0.1, 0, 1); k.play(V, 'bow', 0.1, 0, 1); yield 0.24; k.black(0); jump(1); yield 0.06; dim(); k.sfx('mind', 0.45, 0.6); yield 0.5;      // and two of him
+    k.play(P, 'idle', 0.4); yield 0.1; k.play(V, 'idle', 0.4); yield 0.6;
+    yield off(0.1); be(P, a); st.lent = null; k.play(P, 'tell_F', 0.1, 0, 3); k.play(V, 'tell_S', 0.1, 0, 3); yield 0.24; k.black(0); k.sfx('mind', 1.2, 0.4); yield 0.4;      // it is put right. One hopes
+    cam.zf = 1; cam.fast = 8; k.cut(P, 'strike', 0.12); k.cut(V, 'feint', 0.12); k.go(P, 90 - d * 20, 0.12, k.eIn); k.go(V, 90 + d * 20, 0.12, k.eIn); yield 0.12; k.tink(c, 20, 1.6); k.fire(c); k.apart(c, 34, 0.4); cam.hold = null; yield 0.6;
     st.opts.k = k0;
   } });
 

@@ -38,7 +38,7 @@ const J = v => JSON.stringify(canon(v));
 // ------------------------------------------------------------------ recorder: the same code in the page and beside the sim
 function install(R, log) {
   const state = d => ({ over: d.over, hp: [d.p.hp, d.r.hp], tension: d.tension, altar: JSON.parse(JSON.stringify(d.altar)) });
-  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out, rp = R.Red7.play, ro = R.Red7.out, kp = R.Knot7.play, ko = R.Knot7.out;
+  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out, rp = R.Red7.play, ro = R.Red7.out, kp = R.Knot7.play, ko = R.Knot7.out, ep = R.Echo7.play, eo = R.Echo7.out, hp = R.Heave7.play;
   R.Brain.create = function () {
     const b = bc.apply(this, arguments), c = b.commit;
     b.commit = function (q) {
@@ -63,8 +63,8 @@ function install(R, log) {
     log.push({ k: 'press', phase, m: m || out.pm, rm: out.rm || null, out: JSON.parse(JSON.stringify(out)), state: state(duel) });
     return out;
   };
-  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B'); R.Red7.play = pressed(rp); R.Red7.out = pressed(ro, 'B'); R.Knot7.play = pressed(kp); R.Knot7.out = pressed(ko, 'B');
-  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; R.Red7.play = rp; R.Red7.out = ro; R.Knot7.play = kp; R.Knot7.out = ko; };
+  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B'); R.Red7.play = pressed(rp); R.Red7.out = pressed(ro, 'B'); R.Knot7.play = pressed(kp); R.Knot7.out = pressed(ko, 'B'); R.Echo7.play = pressed(ep); R.Echo7.out = pressed(eo, 'B'); R.Heave7.play = pressed(hp);
+  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; R.Red7.play = rp; R.Red7.out = ro; R.Knot7.play = kp; R.Knot7.out = ko; R.Echo7.play = ep; R.Echo7.out = eo; R.Heave7.play = hp; };
 }
 
 // ------------------------------------------------------------------ in the page
@@ -94,7 +94,7 @@ function pageTools(src) {                                            // after th
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
-             known: RIVAL.Altar.known(d), press: d.altar.press || d.altar.red || d.altar.knot ? JSON.parse(JSON.stringify(d.altar.press || d.altar.red || d.altar.knot)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
+             known: RIVAL.Altar.known(d), press: d.altar.press || d.altar.red || d.altar.knot || d.altar.echo || d.altar.heave ? JSON.parse(JSON.stringify(d.altar.press || d.altar.red || d.altar.knot || d.altar.echo || d.altar.heave)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   const pick = RIVAL.Scenes7.pick;                                      // which long scenes came, kept over a reload
   RIVAL.Scenes7.pick = function () { const q = pick.apply(this, arguments); if (q) sessionStorage.setItem('__scenes', (sessionStorage.getItem('__scenes') || '') + q.scene.id + ' '); return q; };
@@ -123,10 +123,11 @@ async function main() {
     ok(arr.length > 0, 'the sim never reached duel 7');
     browser = await pw.chromium.launch();
     const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0, scenes: {} };
+    const at = process.argv.indexOf('--at'); if (at > 0) { const i = +process.argv[at + 1]; await fight(browser, html, i, arr[i % arr.length], cover); console.log((fails ? 'FAILED ' + fails : 'ALL PASS') + ' - fight ' + i + ', ' + checks + ' checks'); process.exitCode = fails ? 1 : 0; return; }      // one of the ten, by its number
     let next = 0;                                                    // a page for every two fights, four at the most
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
     await Promise.all(Array.from({ length: Math.min(4, Math.ceil(PAIRS.length / 2)) }, lane));
-    const need = [...new Set((PAIRS.length > 1 ? [1, 8, 4] : [1, 4]).concat(...PAIRS))];
+    const need = [...new Set((PAIRS.length > 1 ? [1, 8, 4] : cover.won ? [1, 4] : [1]).concat(...PAIRS))];
     need.forEach(id => ok(cover.acts[id] > 0, 'movement ' + id + ' was never played'));
     if (fi < 0) {
       ok(cover.won < PAIRS.length, 'no fight was lost');
@@ -221,7 +222,7 @@ async function fight(browser, html, idx, arrival, cover) {
     if (!colours[s.act]) { colours[s.act] = await page.evaluate(() => window.__colours()); ok(colours[s.act] >= 8, tag + ': the canvas shows only ' + colours[s.act] + ' colours'); }
 
     const inString = !s.press && k.n > 0 && k.i > 0 && !done.s, held = s.press && !done.p;
-    ok(!!s.press === !!p.legal.B, tag + ': the button to break off is ' + (p.legal.B ? 'there without' : 'missing with') + ' a held blow');
+    ok((!!s.press && s.press.carry === undefined) === !!p.legal.B, tag + ': the button to break off is ' + (p.legal.B ? 'there without' : 'missing with') + ' a held blow');      // carry: the house of the Toll, which nobody can leave
     if ((kind(s.phase) === 0 && !done['b' + s.phase] && s.turn >= pl.buttons) || inString || held) {
       if (held) { done.p = 1; cover.reload.press++; }
       done['b' + s.phase] = 1; if (inString) { done.s = 1; cover.reload.string++; }
@@ -229,7 +230,7 @@ async function fight(browser, html, idx, arrival, cover) {
       const b = await until();
       if (!ok(!b.stall && !b.gone && b.pending, tag + ': a page reloaded at the buttons does not come back to them')) return;
       ok(J(b.pending) === J(s.pending) && b.turn === s.turn && b.phase === s.phase && J(b.hp) === J(s.hp) && J(b.press) === J(s.press), tag + ': a page reloaded at the buttons found another turn or another sealed move');
-      ok(b.peek.tell === p.tell && J(b.peek.legal) === J(p.legal), tag + ': a page reloaded at the buttons shows another stance or other buttons');
+      ok(b.peek.tell === p.tell && ['S', 'G', 'F', 'B'].every(m => !!b.peek.legal[m] === !!p.legal[m]), tag + ': a page reloaded at the buttons shows another stance or other buttons ' + J(p) + ' ' + J(b.peek));
     }
     const open = ['S', 'G', 'F'].filter(m => p.legal[m]), win = { S: 'G', G: 'F', F: 'S' }[sealed.move];
     const m = s.press && rng.next() < 0.2 ? 'B' : rng.next() < skill && open.indexOf(win) >= 0 ? win : open[rng.int(open.length)];

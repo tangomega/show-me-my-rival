@@ -27,7 +27,7 @@
     clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Six nights, and hardly a scratch on you. Tonight had to be different.", "You came here clean. I could not look at anything else."], how: "Win without a scratch." },
     cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
-  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
+  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'The dust' };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
     vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
@@ -67,7 +67,7 @@
     heal: { short: 'Rest for 3 HP more', line: 'You will rest for 3 HP more.' },
     rare: { short: 'One card will be rare', line: 'One of the cards at the fire will be rare.' },
     vigor: { short: '2 max HP more', line: 'You will carry 2 HP more from now on.' },
-    deny: { short: 'It takes no power', line: 'It will take no power at this fire.' },
+    deny: { short: 'It gains no power', line: 'It will gain no power at this fire.' },
     none: { short: '', line: '' }
   };
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
@@ -118,18 +118,21 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
+    // the seventh fight: while you choose, and after it. One count, and what this one was
+    slipSeen: function (k, lies, n) { return SLIPS[k].toUpperCase() + (n ? ': LIED ' + lies + ' OF ' + n + (n === 1 ? ' TIME' : ' TIMES') : ': FIRST TIME SEEN'); },
+    slipWas: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' LIED' : ' TOLD THE TRUTH'); },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
-    slipTurn: function (k) { return SLIPS[k].toUpperCase() + ' MEANS THE OPPOSITE NOW'; },
+    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
+    slipTurn: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ': MOSTLY LIES NOW' : ': MOSTLY TRUE NOW'); },
     endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
-    causeOf: function (c) { return 'FIGHT ' + c.n + '. YOU WERE ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
-    recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'ENDING ' + p.n + (t ? ': ' + t.name.toUpperCase() : ''); }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
+    causeOf: function (c) { return 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+    recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'HOW DID YOU END ' + (t ? t.name.toUpperCase() : 'FIGHT ' + p.n) + '? ' + (p.i + 1) + '/' + p.of; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
-    tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
+    tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.
@@ -169,7 +172,7 @@
   // near = { key, n: the fight, k: how many fights, move, whole } from R.SceneAfter.near.
   function nearLine(q) {
     var m = T.move(q.move);
-    return q.k > 1 ? 'If the last ' + q.k + ' had been all ' + m + '.' : q.whole ? 'If fight ' + q.n + ' had been all ' + m + '.' : 'One more ' + m + ' to end fight ' + q.n + '.';
+    return q.k > 1 ? 'Play only ' + m + ' in the last ' + q.k + ' fights.' : q.whole ? 'Play only ' + m + ' in fight ' + q.n + '.' : 'End fight ' + q.n + ' with a ' + m + '.';
   }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   // One thing to do about a habit (a stat of R.Brain.runInsights), in the Rival's words.

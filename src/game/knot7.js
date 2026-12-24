@@ -91,6 +91,9 @@
     o = { p: k.p, r: k.r, lead: k.lead, pot: k.pot, next: k.pot + T.GROW[k.n], left: T.LINKS - k.n, out: k.lead > 0 ? k.pot : k.lead < 0 ? half(k.pot) : 0, truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, n: {} };
     o.kills = k.lead > 0 && k.pot >= duel.r.hp; o.outDead = k.lead < 0 && o.out >= duel.p.hp;
     for (i = 0; i < 3; i++) { m = MOVES[i]; o.n[m] = count(k.p, m); }
+    if (o.left === 1) {                          // the last choice: what is left after it plays itself, so its end is known. end[yours][his]: > 0 he falls, < 0 you, 0 both
+      o.end = {}; kinds(k.p).forEach(function (a) { o.end[a] = {}; kinds(k.r).forEach(function (b) { o.end[a][b] = k.lead + won(a, b) + won(k.p.replace(a, ''), k.r.replace(b, '')); }); });
+    }
     return o;
   }
 
