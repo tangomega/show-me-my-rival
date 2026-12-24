@@ -122,7 +122,7 @@
       // The pure routes (R.Karma.pure). stage: 1 to 4. rage, fury: hits he and you have landed in a row. word: the move you
       // promised this turn, trust of need, bel: how sure he is of each of your words. liar: { all, it, now, out }, the signs. feign: deaths he can still pretend;
       // risen: his next turn has a new sign; true1: the first stance of this movement is true.
-      soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? R.Karma.TUNE.FEIGNS[sn] : 0, risen: false, slain: false, true1: !!o.true1 && !(so === 'F' && sn > 1),      // a liar bows once
+      soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? R.Karma.TUNE.FEIGNS[sn] : 0, risen: false, slain: false, true1: !!o.true1,
       word: null, trust: 0, bel: so === 'G' ? belief(o.bel, sn) : null, need: so === 'G' ? R.Karma.TUNE.TRUST[sn] + int(o.stain, 0) : 0,
       liar: so === 'F' ? liar(R.Karma.TUNE.SIGNS[sn], R.RNG.create(((int(o.seed, 1) ^ 0x51ab3c7d) + sn * 7919) >>> 0)) : null
     };
@@ -149,8 +149,8 @@
   function soul(duel) {
     var a = duel && duel.altar;
     if (!a || !a.soul) return null;
-    if (a.soul === 'S') return { k: 'S', rage: a.rage, fury: a.fury, breath: a.breath, breaths: R.Karma.TUNE.BREATH[a.stage], fast: fast(a), again: again(duel) };
-    if (a.soul === 'G') return { k: 'G', word: a.word, trust: a.trust, need: a.need, belief: copy(a.bel) };
+    if (a.soul === 'S') return { k: 'S', rage: a.rage, fury: a.fury, breath: a.breath, breaths: R.Karma.TUNE.BREATH[a.stage], fast: fast(a), again: a.stage < 3 ? again(duel) : null };
+    if (a.soul === 'G') return { k: 'G', word: a.word, trust: a.trust, need: a.need, belief: copy(a.bel), said: a.stage > 1 && a.said || null };
     return { k: 'F', all: a.liar.all.slice(), signs: a.liar.now ? a.liar.now.slice() : null, out: a.liar.out.slice() };
   }
   // How sure he is of each of your words as a stage begins: half of what the last stage taught him, and never under the first doubt.
@@ -302,7 +302,7 @@
   // What a clash with move m costs the player in itself. On the deceitful route no answer is a safe one, except to a lie that was not believed.
   function clashes(duel, m) {
     var a = duel.altar, q = duel.intel;
-    return !a || a.soul !== 'F' || q && q.honest === false && q.tell && m !== LOSES_TO[q.tell] ? 0 : R.Karma.TUNE.CLASH_F[a.stage];
+    return !a || a.soul !== 'F' || q && q.honest === false && q.tell && m !== LOSES_TO[q.tell] && duel.p.results[duel.p.results.length - 1] !== 'C' ? 0 : R.Karma.TUNE.CLASH_F[a.stage];
   }
 
   // ---------------------------------------------------------------- his habit
@@ -469,7 +469,7 @@
     if (a && a.soul === 'S') {
       q = copy(q); if (fast(a)) q.noTell = true;
       m = again(duel);
-      if (m && q.rng.next() < R.Karma.TUNE.AGAIN) {
+      if (m && q.rng.next() < R.Karma.TUNE.AGAIN[a.stage]) {
         x = q.legalR.filter(function (y) { return y !== m; });
         q.force = { move: m, tell: q.rng.next() < R.Karma.TUNE.HONEST_S || !x.length ? m : x[q.rng.int(x.length)] };
       }
@@ -639,10 +639,10 @@
     if (a.soul === 'G' && !duel.over && a.word) {
       x = R.Karma.TUNE;
       if (res.pm === a.word) {
-        dp = res.dmgP > 0 ? x.PAID : x.KEPT;
+        dp = (res.dmgP > 0 ? x.PAID : x.KEPT) - (a.stage > 1 && a.said === a.word ? 1 : 0);      // from stage 2 on the same word twice in a row is worth 1 less
         a.trust = Math.min(a.need, a.trust + dp);
         MOVES.forEach(function (m) { a.bel[m] = m === res.pm ? Math.min(x.BELIEF[2], a.bel[m] + x.BELIEF[1]) : Math.max(x.BELIEF[0], a.bel[m] - x.FADE); });
-        ev.push({ t: 'kept', n: dp, trust: a.trust });
+        ev.push({ t: 'kept', n: dp, trust: a.trust, same: a.stage > 1 && a.said === a.word });
         if (a.trust >= a.need) { duel.over = 'p'; res.finish = 'trust'; }
       } else if (LOSES_TO[res.rm] === a.word && !(res.dmgR > 0)) ev.push({ t: 'spared' });          // a lie that only kept him from being hurt
       else {                                                                      // a broken word costs health, and the last of it too
@@ -653,7 +653,7 @@
         }
       }
     }
-    if (a.soul === 'G') { a.word = null; if (duel.r.hp <= 0) a.slain = true; }           // killed: the wrong end of a merciful run
+    if (a.soul === 'G') { if (a.word) a.said = a.word; a.word = null; if (duel.r.hp <= 0) a.slain = true; }           // killed: the wrong end of a merciful run
     if (a.soul === 'F' && ev.some(function (e) { return e.t === 'feign'; })) res.feigned = true;
     if (a.soul === 'F' && a.liar.now && duel.intel && typeof duel.intel.honest === 'boolean') {        // what this turn has proved: a sign that came with the truth is none
       if (res.caught && ++a.liar.seen >= R.Karma.TUNE.SEEN) { a.risen = true; ev.push({ t: 'resign' }); }            // he has felt you look: another sign from now on
@@ -665,6 +665,7 @@
       dp = w === 'r' ? x * T.STRAIN[res.rm] : w === 'p' ? -T.RECOVER : x * T.CLASH_P;
       dr = w === 'p' ? (Math.floor(x * ((res.resisted ? 0 : T.STRAIN[res.pm]) + (res.pm === 'F' && hand(duel, 'F') ? T.HAND_F : 0)) * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : covers(duel, res.pm) ? 0 : x * T.CLASH;   // a full hand: he cannot recover
       if (s && !w) { dp = T.PRESS; dr = 0; }
+      if (a.play && w === 'p') dr = 0;                          // the recital: he has died of these already
       if (a.six) dr = w === 'r' ? 0 : res.six && res.six.none ? T.NONE : dr + (a.six.chip || 0);
       if (extra) { dp += extra.p; dr += extra.r; }
       dp = Math.max(-a.poise.p, dp);
