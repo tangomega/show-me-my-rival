@@ -127,7 +127,8 @@
       S.pressCard = -1;
     },
     key: function (k) { if (S && k === 'OK') confirm(); },
-    back: function () { if (S) goBack(); }
+    back: function () { if (S) goBack(); },
+    peek: function () { return S ? { items: S.items } : null; }
   };
 
   R.Scenes = R.Scenes || {};
