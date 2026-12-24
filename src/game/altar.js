@@ -43,6 +43,7 @@
     BURN: 2,                          // movement 3: extra damage of the next win with a move torn back from him
     TOLL: 2,                          // movement 5: the count, and what it starts from
     TOLL_X: 2,                        // damage and strain of the exchange the bell falls on
+    WARY: 0.4,                        // share of the lies that are bent to the move that ties with the safe answer
     BET_MAX: 3,                       // movement 6: the highest stake
     LATE: 1,                          // movement 7: damage of the late reflection's blow
     WRENCH: true,                     // movement 3: a clash tears the stolen move back too, not only a win
@@ -481,6 +482,10 @@
     m = habitMove(duel);
     if (m) q = byHabit(brain, q, m);
     s = brain.commit(q);
+    if (!m && a && !a.soul && !q.noTell && !duel.mimic && !s.honest && q.rng.next() < TUNE.WARY) {      // it lies as one who knows you: the answer that cannot lose to it mostly only ties
+      x = MOVES.filter(function (y) { return LOSES_TO[y] === s.tell; })[0];
+      if (q.legalR.indexOf(x) >= 0) s.move = x;
+    }
     s.beat = null;
     s.shown = !q.noTell;
     return s;
@@ -670,6 +675,7 @@
       dp = w === 'r' ? x * T.STRAIN[res.rm] : w === 'p' ? -T.RECOVER : x * T.CLASH_P;
       dr = w === 'p' ? (Math.floor(x * ((res.resisted ? 0 : T.STRAIN[res.pm]) + (res.pm === 'F' && hand(duel, 'F') ? T.HAND_F : 0)) * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : covers(duel, res.pm) ? 0 : x * T.CLASH;   // a full hand: he cannot recover
       if (s && !w) { dp = T.PRESS; dr = 0; }
+      if (!w && !a.six && !a.soul && a.poise.p < a.max.p) dp = Math.min(dp, a.max.p - 1 - a.poise.p);      // a clash breaks neither of you
       if (a.play && w === 'p') dr = 0;                          // the recital: he has died of these already
       if (a.six) dr = w === 'r' ? 0 : res.six && res.six.none ? T.NONE : dr + (a.six.chip || 0);
       if (extra) { dp += extra.p; dr += extra.r; }
@@ -677,7 +683,7 @@
       dr = a.soul === 'G' ? 0 : Math.max(-a.poise.r, dr);       // a merciful run brings nobody to his knees
       if ((a.owed > 0 || !w && !a.six) && !duel.over && a.poise.r + dr >= a.max.r) {   // not yet: one below the limit. A clash never ends a stage
         dr = a.max.r - 1 - a.poise.r;
-        if (!res.held) ev.push({ t: 'hold_poise', side: 'r' });
+        if (!res.held) ev.push({ t: 'hold_poise', side: 'r', clash: !w && !(a.owed > 0) });
         res.held = true;
       }
       a.poise.p += dp;
@@ -756,8 +762,9 @@
       }
     }
     if (holds(a, 5) && !duel.over) {                              // a clash holds the bell
-      if (w) a.toll = a.toll > 0 ? a.toll - 1 : T.TOLL;
-      ev.push({ t: 'toll', n: a.toll, held: !w });
+      a.rang = w || a.toll ? 0 : (a.rang | 0) + 1; x = !w && a.rang < 2;
+      if (!x) { a.toll = a.toll > 0 ? a.toll - 1 : T.TOLL; a.rang = 0; }      // but not a second time under it
+      ev.push({ t: 'toll', n: a.toll, held: x });
     }
     if (a.bet && !a.play) {
       if (res.pm === a.bet.on) a.bet.stake = Math.min(T.BET_MAX, a.bet.stake + 1);

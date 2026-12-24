@@ -140,7 +140,16 @@
   // The fourth beat of the scripted first fight: the room's own lesson (duel.js).
   var LESSON = { t4_tell: 'Go on, Strike. Strikes in a row drive me to those doors.', t4_result: 'Further each time. Guard or Feint keeps the ground. Losing does not.' };
 
+  // The nine things of the rooms (R.Things7): what you or the Rival has in hand in the seventh fight.
+  var THINGS = { door: 'door', bell: 'bell', reflection: 'reflection', wind: 'wind', ghost: 'ghost', eye: 'eye', coal: 'coal', cup: 'cup', curtain: 'curtain' };
+
   var T = R.Text = R.Text || {}, id, k;
+  T.things = {
+    names: THINGS,
+    stake: function (id) { return THINGS[id] ? 'Do it for 2 max HP and the ' + THINGS[id] + '.' : 'Do it for 2 max HP.'; },
+    takes: function (mine, id) { return (mine ? 'YOU TAKE THE ' : 'IT TAKES THE ') + THINGS[id].toUpperCase(); },
+    first: function (mine) { return mine ? 'You will need it in the last fight.' : 'It will use it in the last fight.'; }
+  };
   T.tutorial = T.tutorial || {};
   for (k in LESSON) T.tutorial[k] = LESSON[k];
   T.taunts = T.taunts || {};

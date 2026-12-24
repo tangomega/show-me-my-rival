@@ -55,7 +55,7 @@
     // that make him put the sword down. LIES_T: how much more he lies; BELIEVED: what his hit gains when you believed it, SEEN_T yours when you did not.
     ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
     // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 5. MIX_7: the same for the Late Mirror, which is slow. SOUL_R: what a route adds to his posture.
-    MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 1, 1, 1, 2], MIX_REST: [0, 0, 2, 2, 2, 2], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 3 },
+    MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 1, 1, 1, 2], MIX_REST: [0, 0, 1, 1, 1, 1], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 3 },
     FORGOT: 1,                                     // the recital: what his hit gains on a wrong answer
     RIGHT: 1, HP: 4, PERFECT: 2,                   // the recital: damage of a right answer, health it adds, strain when all are right
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces
