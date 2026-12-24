@@ -34,7 +34,7 @@
   function fightOf(k, len) { return k === len ? 6 : (len < 6 ? OLD : OF)[k]; }
   var TAGS = { S: ['EXE', 'BLD'], G: ['RIP', 'TEN'], F: ['TRK', 'CHA', 'INF'] };    // the cards of a character (R.Boons tags)
   var TUNE = {
-    FURY5: 2, TIE5: 1, TWIN: 0.6, TWIN_C: 1, TWIN_X: 0.3,               // the ending of fight 5, in every stage of a mixed seventh fight from half his health on: S, what every hit gains and what a clash costs; F, how often the safe answer only ties, what a clash costs (1 more each time in a row, up to 2), how much of his reading of you is left
+    OPEN5: 3, FURY5: 2, TIE5: 1, TWIN: 0.6, TWIN_C: 1, TWIN_X: 0.3,               // the ending of fight 5, in every stage of a mixed seventh fight from half his health on: G, what a Guard costs more that loses; S, what every hit gains and what a clash costs; F, how often the safe answer only ties, what a clash costs (1 more each time in a row, up to 2), how much of his reading of you is left
     GIFT: 2,                                       // max HP for a challenge met
     LIES: 0.22,                                    // F: how much more it lies in the next fight
     LIES7: 0.10,                                   // the same for the whole seventh fight (fight 3 ended with F)
@@ -80,7 +80,7 @@
     // that make him put the sword down. LIES_T: how much more he lies; BELIEVED: what his hit gains when you believed it, SEEN_T yours when you did not.
     ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
     // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 6. MIX_AT: the same for single places: the Late Mirror is slow, on the Page every hit is a deep one. SOUL_R: what a route adds to his posture.
-    MIX_HP: [0, 1.1, 1.15, 1.2, 1.2, 1.25, 1.3], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 0, 1, 0], MIX_REST: [0, 0, 2, 2, 2, 2, 2], MIX_AT: { 7: 0.85, 11: 1.3, 12: 1.4 }, SOUL_R: { S: 0, G: 0, F: 6 },
+    MIX_HP: [0, 1.1, 1.15, 1.2, 1.2, 1.25, 1.35], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 0, 1, 0], MIX_REST: [0, 0, 2, 2, 2, 2, 2], MIX_AT: { 7: 0.85, 11: 1.3, 12: 1.4 }, SOUL_R: { S: 0, G: 0, F: 6 },
     FORGOT: 2,                                     // the recital: what his hit gains on a wrong answer
     RIGHT: 1, HP: 4, PERFECT: 2,                   // the recital: damage of a right answer, health it adds, strain when all are right
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces

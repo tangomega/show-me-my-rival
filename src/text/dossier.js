@@ -776,12 +776,12 @@
     seventh_habit_wary: "MAYBE IT {move}. IT SAW YOU LOOK",
     seventh_habit_drop: "IT WILL NOT DO THAT AGAIN",
     // what it kept of the last seventh fight: it waits for a move this very turn, that move was played, it has given up on it
-    seventh_lesson_waits: "IT COUNTERS YOUR {move} NOW",
+    seventh_lesson_waits: "A WON {move} COSTS YOU 2 NOW",
     seventh_lesson_hit: "IT KEPT THIS ONE",
     seventh_lesson_less: "ONCE MORE, AND IT FORGETS",
     seventh_lesson_drop: "IT FORGETS IT",
     seventh_hold_clash: "WIN A TURN TO FILL ITS BAR",
-    seventh_brink: "NEXT TIME NOTHING CATCHES IT",
+    seventh_brink: "IT CAN BE KILLED NOW",
     // the toll: the count, the exchange on 0, a clash that holds it
     seventh_toll: "TOLL {n}",
     seventh_toll_0: "NO STANCE",

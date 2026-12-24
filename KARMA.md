@@ -33,7 +33,7 @@ There are seven middle places, and a run meets four. Fight 2 chooses first, then
 
 **No tie ends a stage** of the seventh fight: a tie breaks nobody's posture, it stays one below the limit until somebody wins an exchange.
 
-**Fight 5 in every stage.** From the first turn at which the Rival has half its health or less, each stage of a mixed run obeys the ending of fight 5 (`altar.five`, `turnsNow`). Strike: every hit deals 2 more and a clash costs 1 (`FURY5`, `TIE5`). Guard: one won Guard ends the stage, every other hit is halved. Feint: it stands there twice and one stance is true; a clash costs 1, then 2, then 3 (`TWIN_C`). The first blow that would take it below a third of its health before that stops there (`gated`, once in a stage: SEVENTH.md, the brink), so the rule always gets its turn.
+**Fight 5 in every stage.** From the first turn at which the Rival has half its health or less, each stage of a mixed run obeys the ending of fight 5 (`altar.five`, `turnsNow`). Strike: every hit deals 2 more and a clash costs 1 (`FURY5`, `TIE5`). Guard: a won Guard ends the stage, whatever health he has left, and a lost one costs 3 more (`OPEN5`). Feint: it stands there twice and one stance is true; a clash costs 1, then 2, then 3 (`TWIN_C`). The first blow that would take it below a third of its health before that stops there (`gated`, once in a stage: SEVENTH.md, the brink), so the rule always gets its turn.
 
 **What an ending pays.** Each of the nine rooms asks its own question and pays in its own coin (`R.Forge.PAY`: a card, health, a denied draft, a harder first hit, a wounded Rival, a softer first wound). A met challenge doubles it. Nothing on the screen says so before you choose: it is told at the fire.
 

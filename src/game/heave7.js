@@ -4,7 +4,7 @@
 // and every time both of you put a shoulder to it. It is not a question of what beats what, and nobody can break it off. The question is how much.
 //   Each of you has so much breath, and it has to last: whoever struck when the bell fell has FULL, the other one less.
 //   A push takes one breath, two or three of them. One must be left for every pass still to come.
-//   One of the pushes counts double, and both know which one (big).
+//   Every pass comes down harder than the one before it (HITS): whoever always pushes with all he can is out of breath when it counts.
 //   Whoever pushed harder sends the house into the other: HIT. As hard as each other: it stays, and the next pass is worth as much more.
 //   Into the last pass goes everything that is left, so nobody chooses there: whoever has saved more has it.
 // Both see at any time what the other has left. The three buttons say how much: S one, G two, F three. He learns nothing from it about how you fight.
@@ -16,9 +16,9 @@
   var MOVES = ['S', 'G', 'F'], AMT = { S: 1, G: 2, F: 3 };
   var T = {
     PASSES: 4,
-    FULL: 9, LESS: 8,      // breath
-    HIT: 3,                // what the house does to the one it is sent into
-    BIG: 0,                // the push that counts double: the first. As the second, or without one, whoever has the breath more can push so that he cannot lose
+    FULL: 10, LESS: 9,     // breath
+    HITS: [3, 3, 4, 5],    // what each pass does to the one it is sent into. Were they all alike, or the first the hardest, pushing with all you can would be as good as any plan
+    HIT: 3,                // the pictures show one blow for each so much of it
     FORCED: 6,             // what a pass does at the most where you have only one push left to choose. Not the last one, into which everything goes
     MOST: 9,               // and it never does more than that, however long it has hung there
     END: 8,                // what it is worth to him to end it here, over the health: he plays harder for a pass that can kill
@@ -32,11 +32,11 @@
   }
   function open(duel, res) {
     var a = duel.altar, w = res.winner;
-    a.heave = { p: w === 'p' ? T.FULL : T.LESS, r: w === 'r' ? T.FULL : T.LESS, n: 0, carry: 0, by: w, path: '', big: T.BIG }; a.heaves = (a.heaves | 0) + 1;
+    a.heave = { p: w === 'p' ? T.FULL : T.LESS, r: w === 'r' ? T.FULL : T.LESS, n: 0, carry: 0, by: w, path: '' }; a.heaves = (a.heaves | 0) + 1;
     return a.heave;
   }
   function kinds(left, n) { return MOVES.filter(function (m) { return left - AMT[m] >= T.PASSES - 1 - n; }); }
-  function hit(k, n, carry) { return Math.min(T.MOST, T.HIT * (n === k.big ? 2 : 1) + carry); }
+  function hit(k, n, carry) { return Math.min(T.MOST, T.HITS[n] + carry); }
   function comes(k) { var h = hit(k, k.n, k.carry); return kinds(k.p, k.n).length < 2 ? Math.min(h, T.FORCED) : h; }      // this pass, as it is shown and as it lands
   function next(k, n, carry, a, b) { return a === b ? hit(k, n, carry) : 0; }
 
@@ -79,7 +79,7 @@
   function odds(duel) {
     var k = of(duel);
     if (!k) return null;
-    return { by: k.by, p: k.p, r: k.r, n: k.n, of: T.PASSES, left: T.PASSES - k.n, hit: comes(k), next: hit(k, k.n + 1, hit(k, k.n, k.carry)), big: k.big, truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, can: kinds(k.p, k.n), his: kinds(k.r, k.n) };
+    return { by: k.by, p: k.p, r: k.r, n: k.n, of: T.PASSES, left: T.PASSES - k.n, hit: comes(k), next: hit(k, k.n + 1, hit(k, k.n, k.carry)), truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, can: kinds(k.p, k.n), his: kinds(k.r, k.n) };
   }
 
   // The house goes by once. forced: you had nothing to choose here, and then it does not kill you. Returns { a, b: how hard each pushed, winner, n: what it did, carry, events }
@@ -104,7 +104,7 @@
 
   function sane(a) {
     var k = a.heave;
-    return k === undefined || k === null || !!(typeof k === 'object' && a.act === 5 && k.n >= 0 && k.n < T.PASSES - 1 && k.n === Math.floor(k.n) && (k.by === 'p' || k.by === 'r') && k.carry >= 0 && k.carry <= T.MOST && k.carry % T.HIT === 0 && (k.big === undefined || k.big >= 0 && k.big < T.PASSES && k.big === Math.floor(k.big)) &&
+    return k === undefined || k === null || !!(typeof k === 'object' && a.act === 5 && k.n >= 0 && k.n < T.PASSES - 1 && k.n === Math.floor(k.n) && (k.by === 'p' || k.by === 'r') && k.carry >= 0 && k.carry <= T.MOST && k.carry === Math.floor(k.carry) && (k.big === undefined || k.big >= 0 && k.big < T.PASSES && k.big === Math.floor(k.big)) &&
       ['p', 'r'].every(function (s) { return k[s] === Math.floor(k[s]) && k[s] >= T.PASSES - k.n && k[s] <= (k.by === s ? T.FULL : T.LESS) - k.n; }) && typeof k.path === 'string' && k.path.length === k.n && /^[prc]*$/.test(k.path));
   }
 
