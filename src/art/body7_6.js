@@ -1,182 +1,92 @@
 // SHOW ME MY RIVAL - THE MARIONETTE (k6), the Rival of the Wager: a puppet of himself, hung in the puppet theatre.
-// He does not stand. The strings hold his shoulders, his elbows, his wrists and his head; everything below that lags behind,
-// toes brushing the boards. A pull is sudden, the loose limbs follow, then he hangs dead still. See ART7.md, "Bodies".
+// He does not stand. The strings hold his shoulders, his free hand and his head; everything below that lags behind, toes brushing the boards.
+// A pull is sudden, the loose limbs follow, then he hangs dead still. Drawn on the grid that is shown (px): pale limbs and plum limbs in turn,
+// round joints, a plain ruff, a large face in two halves that do not quite meet. See ART7.md, "Bodies".
 // K.u = [near foot, far foot: degrees away from tiptoe (- hangs, + flat or kicked up), strings cut 0..7, slack 0..1]
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180;
-  var CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, WO = P7.wood, ST = P7.steel, VI = P7.violet;
-  function hash(n) { n = M.imul(n + 11, 374761393); n = M.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) % 1000 / 1000; }
-  var HT = new Float32Array(1024), hi; for (hi = 0; hi < 1024; hi++) HT[hi] = hash(hi);
-  function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, VI = P7.violet, BO = P7.bone;
+  // Thirteen colours and no more
+  var INK = P7.night[0], V0 = VI[0], V1 = VI[1], V2 = VI[2], V3 = VI[3], P1 = BO[1], P2 = BO[2], P3 = BO[3], P4 = BO[4], P5 = BO[5], GOLD = P7.gold[3], S2 = P7.steel[2], S4 = P7.steel[4];
 
-  // ---------------------------------------------------------------- lacquer: turned wood, red and black, worn to the grain where it rubs
-  var RED = [NI[0], CL[0], CL[1], CL[2], CL[3], CL[4]], REDF = [NI[0], CL[0], CL[1], CL[1], CL[2]], SN = P7.stone, BLK = [NI[0], SN[0], SN[1], SN[3], SN[4], SN[5]], BLKF = [NI[0], SN[0], SN[1], SN[2], SN[3], SN[4]];
-  // one long reflection down the lit side is what makes it lacquer and not cloth
-  function gloss(t, along, side) { return side > 0.12 && side < 0.42 && along > 2 && along < 19 ? t + 1.3 : t > 3.9 ? 3.9 : t; }
-  function wornEnd(t) { return t; }
-  var red = mat(RED, 0.7, 4.2, gloss), redF = mat(REDF, 0.3, 4.4, wornEnd), blk = mat(BLK, 0, 4.2, gloss), blkF = mat(BLKF, 0.2, 4.4, gloss), ball = mat([AU[0], AU[1], AU[2], AU[3], AU[4]], 0.3, 4.2), ballF = mat([AU[0], AU[0], AU[1], AU[2], AU[3]], 0, 4), pale = mat([BO[0], BO[1], BO[2], BO[3], BO[4]], 0.6, 4), paleF = mat([BO[0], BO[0], BO[1], BO[2], BO[3]], 0.4, 3.6);
-  // one bone: slim at its ends, full in the middle, a ring of the other lacquer near each joint
-  function bone(ax, ay, bx, by, r0, rm, r1, m, ring) {
-    var dx = bx - ax, dy = by - ay, mx = ax + dx * 0.42, my = ay + dy * 0.42;
-    C.next(); C.cap(mx, my, rm, bx, by, r1, m); C.cap(ax, ay, r0, mx, my, rm, m);
-    C.cap(ax + dx * 0.80, ay + dy * 0.80, r1 + 0.35, ax + dx * 0.84, ay + dy * 0.84, r1 + 0.35, ring);
-  }
+  // ---------------------------------------------------------------- lacquer: flat, and one long light on top of every limb
+  var pale = mat([P2, P4, P5], 0, 3), paleF = mat([P1, P2, P3], 0, 3), plum = mat([V0, V1, V3], 0, 3), plumF = mat([INK, V0, V1], 0, 3), ball = mat([P1, P3, P4], 0, 3), ballF = mat([P1, P1, P2], 0, 3);
+  // one bone: turned on a lathe, slim at its ends and full in the middle
+  function bone(ax, ay, bx, by, r0, rm, r1, m) { var mx = ax + (bx - ax) * 0.45, my = ay + (by - ay) * 0.45; C.next(); C.cap(ax, ay, r0, mx, my, rm, m); C.cap(mx, my, rm, bx, by, r1, m); }
   function joint(x, y, r, m) { C.next(); C.cap(x, y, r, x, y, r, m); }
 
-  // ---------------------------------------------------------------- the harlequin coat
-  var TURN = 0, COAT = [VI[0], VI[0], VI[1], VI[2], AU[1], AU[1], AU[2], AU[3]];
-  function loz(p, q) { return (M.floor(p + q) + M.floor(p - q)) & 1; }
-  var bodice = mat(COAT, 0.8, 3.7, function (t, along, side) {
-    var lon = M.asin(M.max(-1, M.min(1, side))) / RAD - TURN; if (t < 0) t = 0; if (t > 3) t = 3;
-    if (M.abs(lon) < 7) return along % 5 < 2 ? 7.5 : 0;                                    // the front edge, and its buttons
-    return loz(lon / 44 + 40, along / 8 + 0.25) ? t + 4 : t;
-  });
-  var PUFF = [VI[0], VI[0], VI[1], VI[2], AU[0], AU[1], AU[2], AU[3]];
-  function puffSh(k) { return mat(PUFF, 0, 4.2 - k * 0.8, function (t, along, side) { if (t < 0) t = 0; if (t > 3) t = 3; var s = M.asin(M.max(-1, M.min(1, side))) * 1.5 + 20.1; return s - (s | 0) < 0.36 ? t + 4 : t; }); }
-  var puff = puffSh(0), puffF = puffSh(1);
-  function tailLen(th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 9 + 27 * b * b; }
-  function tailsCol(U, V, T, inner) {
-    var k = M.min(3, U * 4 | 0), f = U * 4 - k, a = HT[k + 9], t, w; if (V > 0.80 + 0.2 * a) return 0;
-    if (V > 0.30) { w = (V - 0.30) * (0.45 + 0.4 * HT[k + 31]) + (V > 0.66 && HT[(V * 30 | 0) + k * 50] < 0.3 ? 0.1 : 0); if (M.abs(f - 0.5) * 2 > 1 - w) return 0; }
-    if (inner) return pick(LINING, V > 0.77 + 0.2 * a ? 3.4 : 1.5 + T * 1.6 + M.sin(U * 44 + V * 2) * 1.3);
-    t = 1.9 + T * 1.9 + M.sin(U * 38) * (0.2 + V * 0.5); t = t < 0 ? 0 : t > 3 ? 3 : t;
-    if (V > 0.75 + 0.2 * a) return AU[t < 1.4 ? 1 : 2];
-    return COAT[(loz(U * 4 + 20.5, V * 3.4) ? t + 4 : t) | 0];
-  }
-  var LINING = [NI[0], CL[0], CL[0], CL[1], CL[2]];
-  function bowCol(U, V, T, inner) { return V > 0.9 && U > 0.5 ? 0 : pick(RED, (inner ? 1 : 2.2) + T * 1.6); }
-  function bowW(v) { return 1.3 + 0.9 * M.sin(v * 4) + v * 0.5; }
+  // ---------------------------------------------------------------- the coat: a block of plum, and two tails cut to a point
+  function tailLen(th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 10 + 22 * b * b; }
+  function tailsCol(U, V, T, inner) { var f = U * 2; f -= f | 0; if (V > 0.35 && M.abs(f - 0.5) * 2 > 1 - (V - 0.35) * 1.5) return 0; return inner ? V0 : f < 0.4 ? V2 : V1; }
 
-  // coins sewn to the torn ends: [column, row]. They swing with the cloth; their light never changes
-  var COINS = [1, 5, 3, 6, 5, 6, 7, 6, 9, 6, 11, 5];
-  function coins(q, near) {
-    var i, o, x, y;
-    for (i = 0; i < COINS.length; i += 2) {
-      o = COINS[i + 1] * q.C + COINS[i]; if (q.z[o] >= 0 !== near) continue; x = q.x[o]; y = q.y[o] - 1.6; if (y < 1.2) y = 1.2;
-      C.next(); C.cap(x, y, 1.25, x, y, 1.25, near ? COIN : COINF); C.px(x - 0.2, y - 0.1, AU[1]);
-    }
-  }
-  var COIN = mat([AU[1], AU[2], AU[3]], 1.2, 1.6), COINF = mat([AU[0], AU[1], AU[2]], 1, 1.4);
+  // ---------------------------------------------------------------- the ruff: a plate of starched linen. Six pleats and no more
+  var RUFF = [-9.4, 0.4, -8, 2, -4, 3, 0, 3.4, 4, 3, 8, 2, 9.4, 0.4, 8.6, -1.6, 6.4, -1.4, 5.4, -3, 3, -2.4, 1.6, -3.8, -0.8, -2.8, -2.6, -3.6, -4.6, -2.2, -6.6, -2.6, -7.4, -1];
+  function ruffSh(x, y) { var k = x * 0.31 + 3.5, f = k - (k | 0); return y < -0.6 && f < 0.32 ? P2 : y > 2 ? P3 : P5; }
+  function ruff(K) { var a = C.step(M.atan2(K.U[1], K.U[0]) / RAD - 90, 10); C.next(); C.poly(RUFF, ruffSh, K.neck[0] + K.U[0] * 1.4, K.neck[1] + K.U[1] * 1.4, a); }
 
-  // ---------------------------------------------------------------- the ruff: a wheel of starched pleats
-  var RUFF = C.grid(25, 3, { sub: 1, col: function (U, V, T, inner) {
-    var a = U * 24, k = a | 0, f = a - k, t = k & 1 ? 4.6 - f * 0.9 : 1.5 + f * 1.3; if (V > 0.88) return BO[k & 1 ? 4 : 3]; if (V < 0.34) t -= 1.6; if (U > 0.5) t -= 0.7; return pick(BO, t);
-  } }), PT = [0, 0, 0], NECK = { pin: 'neck' };
-  function ruff(K) {
-    var i, j, r, o;
-    for (j = 0; j < 25; j++) for (i = 0; i < 3; i++) {
-      r = 2.4 + 3.1 * i; o = i * 25 + j; C.ringPt(NECK, K, j * 15 * RAD, r, r * 1.05, -1.2 + (j & 1 ? 0.9 : -0.9) * i * 0.6 - (i === 1 ? 0.4 : 0), PT);
-      RUFF.x[o] = PT[0]; RUFF.y[o] = M.max(0.3, PT[1] - PT[2] * 0.36); RUFF.z[o] = PT[2];
-    }
-  }
-
-  // ---------------------------------------------------------------- the face: one half laughs, the other weeps, and they do not quite meet
-  function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.24 : 1); }
-  var RX = 4.7, RY = 6.6, HAIR = [NI[0], SN[0], SN[1], SN[2], SN[3]];
-  function hairSh(lon, v, l) { return pick(HAIR, 0.4 + l * 2.8 + M.sin(v * 11 + M.abs(lon) * 0.05) * 0.8); }
-  // both are asleep. One is pleased, one is not
-  function laugh(lon, v, l) {
-    var t; if (lon >= 0) return 0; if (lon < -78) return hairSh(lon, v, l); if (lon > -4) return AU[l > 0.45 ? 4 : 3];
-    t = C.calm(lon - 1, v * RY * 2 - 0.6, l, 3.4, -0.5); return BO[t];
-  }
-  function weep(lon, v, l) {
-    var t, y = v * RY * 2; if (lon < 0) return 0; if (lon > 78) return hairSh(lon, v, l); if (lon < 3) return AU[2];
-    if (lon > 21 && lon < 28 && y > -4.4 && y < -1.2) return AU[4];                                                                                             // one drop, gilded: it was painted on
-    t = C.calm(lon, y + 0.4, l, -3.4, 1.6); return WAN[t];
-  }
-  var WAN = [BO[0], BO[1], BO[1], BO[2], BO[3], BO[4]];
-  // a wig carved out of one block and lacquered
-  var WIG = [4.0, 4.6, 3.2, 6.8, 0.6, 8.2, -3.2, 8.6, -6.2, 6.2, -7.2, 2, -6.6, -2.6, -4.4, -4.6, -2, 0], ROLL = mat(HAIR, 0.4, 4);
-  function wigSh(x, y) { return pick(HAIR, 1.3 + y * 0.17 + M.sin(x * 1.25 - y * 1.25 + 0.6) * 1.1); }
+  // ---------------------------------------------------------------- the face. Both halves are asleep. One is pleased, one is not. What holds them together is gold
+  var KEY = { w: P5, s: P3, g: P2, d: P1, k: INK, a: GOLD };
+  var FRONT = ['..www......', '.wwwwa.....', 'wwwwwagggg.', 'wwwwwaggggg', 'wwwwwaggggg', 'wkkkwaggggg', 'wwwwwagkkkg', 'wwwwwaggggd', 'wwwwwaggggd', 'wkwwwaggggd', '.wkkkkkkgd.', '.wwwwaggkd.', '..wwwagdd..', '.....add...'];
+  var NEARW = ['..wwww..', '.wwwwwww', 'wwwwwwww', 'wwwwwwww', 'wwwwwwww', 'wwwwkkkw', 'wwwwwwww', 'wwwwwwww', 'wwwwwwww', 'wwwkwwww', '.wwwkkkk', '.wwwwwww', '..wwwww.', '...sss..'];
+  var NEARG = ['..gggg..', '.ggggggg', 'gggggggg', 'gggggggg', 'gggggggg', 'gggggggg', 'ggggkkkg', 'gggggggg', 'gggggggg', 'gggggggg', '.ggggkkk', '.gggkggg', '..ggggg.', '...ddd..'];
+  var FB = new Uint8Array(24 * 32), CAPP = [-6, -3, -6.8, 0.6, -6.4, 4.4, -4, 7.6, 0, 8.8, 4, 7.8, 6.2, 4.8, 5.4, 1, 3, -4, -3, -5], EYELET = [-1.6, 8, -1.6, 11, 1.6, 11, 1.6, 8];
+  function capSh(x, y) { return y > 5.4 && x > -3 ? V3 : x < -4.6 ? V0 : V1; }
   function face(K) {
-    var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * RAD, yaw = C.near(0, 12 + K.look), c = M.cos(a), s = M.sin(a), f = M.abs(yaw) > 90 ? -1 : 1;
-    C.next(); C.poly(WIG, wigSh, x, y, K.r, f, 1); C.egg(x - 0.7 * c * f, y + 0.4, K.r, yaw, RX + 0.6, RY + 0.6, skull, hairSh);
-    C.next(); C.egg(x + s * 0.35, y - c * 0.35, K.r, yaw, RX, RY, skull, weep); C.egg(x - s * 0.35, y + c * 0.35, K.r, yaw, RX, RY, skull, laugh);
-    if (f > 0) { C.next(); C.cap(x - c * 4.6 + s * 1.2, y - s * 4.6 - c * 1.2, 1.5, x - c * 5.4 + s * 1.2, y - s * 5.4 - c * 1.2, 1.5, ROLL); C.next(); C.cap(x - c * 4.2 + s * 4, y - s * 4.2 - c * 4, 1.3, x - c * 5 + s * 4, y - s * 5 - c * 4, 1.3, ROLL); }
+    var yaw = C.near(0, 14 + K.look), a = C.step(K.r, 12), D = C.D, s = M.sin(yaw * RAD), r = a * RAD, x = K.head[0], y = K.head[1], side = M.abs(yaw) > 58, L, w, h, i, j, n, c, o;
+    C.next(); C.poly(EYELET, P3, x, y, a); C.next(); C.poly(CAPP, capSh, x - 0.8 * s, y, a, s < 0 ? -1 : 1); if (M.abs(yaw) > 104) return;
+    L = !side ? FRONT : yaw < 0 ? NEARG : NEARW; n = L[0].length; w = M.round(n * D); h = M.round(14 * D);
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) { c = L[M.min(13, M.floor(j / D))][M.min(n - 1, M.floor((side && yaw < 0 ? w - 1 - i : i) / D))]; FB[j * w + i] = c === '.' ? 0 : KEY[c]; }
+    o = side ? 1.4 * (s < 0 ? -1 : 1) : 1.2 * s; C.next(); C.stamp(FB, w, h, x + o * M.cos(r) + 0.8 * M.sin(r), y + o * M.sin(r) - 0.8 * M.cos(r), a);
   }
 
   // ---------------------------------------------------------------- the block of the body: a chest, a ball, a pelvis. You can see between them
+  var CHEST = [-5.6, 0, -4.4, 2.4, 4.4, 2.4, 5.6, 0, 4.6, -6, 2.4, -11, -2.4, -11, -4.6, -6];
+  function chestSh(x, y) { return M.abs(x - 1.6) < 1 && (y < -1.6 && y > -3.6 || y < -5.6 && y > -7.6) ? P4 : x < -2.6 ? V0 : x > 3.4 ? V3 : V1; }
+  function chestBack(x) { return x < -2.6 ? V0 : x > 3.4 ? V3 : V1; }
   function torso(K) {
-    var h = K.hip, m = K.mid, n = K.neck, U = K.U, w = 0.84 + 0.16 * M.abs(K.cos), dx, dy, L;
-    TURN = 52 - K.yaw; TURN = C.near(0, TURN);
-    dx = m[0] - h[0]; dy = m[1] - h[1]; L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
-    C.next(); C.cap(h[0] + dx * 1.6, h[1] + dy * 1.6, 2.7 * w, h[0] - dx * 0.4, h[1] - dy * 0.4, 3.1 * w, blk);
-    C.next(); C.cap(h[0] + dx * 4, h[1] + dy * 4, 1.2, m[0], m[1], 1.2, blk);
-    C.next(); C.cap(n[0] - U[0] * 5, n[1] - U[1] * 5, 4.7 * w, m[0] + dx * 1.2, m[1] + dy * 1.2, 2.2 * w, bodice); joint(m[0] - dx * 1.9, m[1] - dy * 1.9, 1.6, ball);
-    C.next(); C.cap(n[0] - U[0] * 1.5, n[1] - U[1] * 1.5, 1.7, n[0] + (K.head[0] - n[0]) * 0.5, n[1] + (K.head[1] - n[1]) * 0.5, 1.5, blk);
+    var h = K.hip, m = K.mid, n = K.neck, U = K.U, w = 0.84 + 0.16 * M.abs(K.cos), dx = m[0] - h[0], dy = m[1] - h[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+    C.next(); C.cap(h[0] + dx * 1.6, h[1] + dy * 1.6, 2.8 * w, h[0] - dx * 0.4, h[1] - dy * 0.4, 3.4 * w, plum); joint(h[0] + dx * 5.4, h[1] + dy * 5.4, 2, ball);
+    C.next(); C.poly(CHEST, K.sin > 0 ? chestSh : chestBack, n[0] - U[0] * 3.4, n[1] - U[1] * 3.4, M.atan2(U[1], U[0]) / RAD - 90, w, 1);
+    C.next(); C.cap(n[0] - U[0], n[1] - U[1], 1.6, n[0] + (K.head[0] - n[0]) * 0.5, n[1] + (K.head[1] - n[1]) * 0.5, 1.5, ballF);
   }
 
   // ---------------------------------------------------------------- limbs
-  
-  function fl(y) { return y < 0.4 ? 0.4 : y; }
-  function hand(x, y, a, m, spread) {                        // carved fingers. They hang from the wrist unless something spreads them
-    var k, b, c, s, x1, y1, down = C.near(a, -90), col = m.r[3], col2 = m.r[4];
-    a += down * 0.55 * (1 - spread); c = M.cos(a * RAD); s = M.sin(a * RAD); C.next(); C.cap(x, y, 1.15, x + c * 1.7, M.max(1.5, y + s * 1.7), 1.45, m);
-    for (k = -1; k < 3; k++) {
-      b = a + (k - 0.5) * (9 + 14 * spread) + (k < 0 ? -26 : 0); x1 = x + c * 1.8 - s * (k - 0.5) * 0.75; y1 = y + s * 1.8 + c * (k - 0.5) * 0.75; c = M.cos(b * RAD); s = M.sin(b * RAD);
-      C.line(x1, fl(y1), x1 + c * 2.1, fl(y1 + s * 2.1), k === 2 ? col2 : col); x1 += c * 2.1; y1 += s * 2.1; b += C.near(b, -90) * 0.4 * (1 - spread) - 10 * spread; if (k >= 0) C.line(x1, fl(y1), x1 + M.cos(b * RAD) * 1.9, fl(y1 + M.sin(b * RAD) * 1.9), k === 2 ? col : m.r[2]);
-      c = M.cos(a * RAD); s = M.sin(a * RAD);
-    }
+  function hand(x, y, a, m, spread) {                        // a mitten that hangs from the wrist unless something spreads it
+    var down = C.near(a, -90), c, s; a += down * 0.55 * (1 - spread); c = M.cos(a * RAD); s = M.sin(a * RAD); C.next(); C.cap(x, y, 1.5, x + c * 3, M.max(1.2, y + s * 3), 1.1, m);
+    if (spread > 0.3) C.line(x + c, y + s, x + c * 1.4 - s * 3, y + s * 1.4 + c * 3, m.r[1]);
   }
-  function arm(K, far, what) {                               // 1 the upper arm and its sleeve, 2 the forearm and hand, 0 both
+  function arm(K, far, what) {                               // 1 the upper arm, 2 the forearm and hand, 0 both
     var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, dx, dy, L, b = far ? ballF : ball;
-    if (what !== 2) {
-      bone(s[0], s[1], e[0], e[1], 1.5, 1.9, 1.2, far ? blkF : red, far ? redF : blk);
-      dx = e[0] - s[0]; dy = e[1] - s[1]; L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
-      C.next(); C.cap(s[0], s[1], 2.7, s[0] + dx * 3, s[1] + dy * 3, 3.3, far ? puffF : puff); C.cap(s[0] + dx * 6, s[1] + dy * 6, 2.0, s[0] + dx * 6.1, s[1] + dy * 6.1, 2.0, b);
-    }
-    if (what === 1) { joint(e[0], e[1], 1.45, b); return; }
+    if (what !== 2) { bone(s[0], s[1], e[0], e[1], 2.6, 2.4, 1.5, far ? plumF : plum); joint(s[0], s[1], 2.4, b); }
+    if (what === 1) { joint(e[0], e[1], 1.9, b); return; }
     dx = h[0] - e[0]; dy = h[1] - e[1]; L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
-    bone(e[0], e[1], h[0] - dx * 1.4, h[1] - dy * 1.4, 1.2, 1.85, 1.0, far ? blkF : red, far ? redF : blk); joint(e[0], e[1], 1.45, b); joint(h[0] - dx * 1.2, h[1] - dy * 1.2, 1.15, b);
-    if (far) hand(h[0], h[1], M.atan2(dy, dx) / RAD, paleF, K.fg); else { C.next(); C.cap(h[0] - dx * 0.2, h[1] - dy * 0.2, 1.4, h[0] + dx * 0.8, h[1] + dy * 0.8, 1.35, pale); C.px(h[0] + 0.4, h[1] - 0.6, BO[1]); }
+    bone(e[0], e[1], h[0] - dx * 2, h[1] - dy * 2, 1.4, 2.1, 1.2, far ? paleF : pale); joint(e[0], e[1], 1.9, b);
+    if (far) hand(h[0], h[1], M.atan2(dy, dx) / RAD, paleF, K.fg); else { C.next(); C.cap(h[0], h[1], 1.6, h[0], h[1], 1.6, pale); }
   }
-  var SHOE = [-1.2, 1.3, 0.2, 1.7, 2.6, 1.5, 5.6, 0.5, 6.3, -0.2, 5.4, -0.7, 2.4, -0.9, -0.4, -1.4, -1.5, -0.4];
-  function shoeN(x, y) { return x > 0.7 && x < 1.5 ? AU[2] : x > 5.3 ? AU[3] : pick(BLK, y > 0.7 ? 4 : y > -0.1 ? 3 : 2); }
-  function shoeF(x, y) { return x > 0.7 && x < 1.5 ? AU[1] : x > 5.3 ? AU[2] : pick(BLKF, y > 0.7 ? 3 : 2); }
+  var SHOE = [-1.6, 1.6, 0.4, 2, 3, 1.6, 6.4, 0.2, 6.4, -0.8, 2.4, -1.2, -0.4, -1.6, -1.6, -0.6];
+  function shoeN(x, y) { return y > 0.6 ? V3 : V1; }
   function leg(K, far) {
     var h = far ? K.hipF : K.hipN, k = far ? K.knF : K.kn, f = far ? K.ftF : K.ft, b = far ? ballF : ball, y = f[1] + BODY.ankle, g = -52 + (far ? K.u[1] : K.u[0]), q;
     q = y + M.sin(g * RAD) * 5.8; if (q < 0.4 && y < 6) g = -M.asin(M.min(1, M.max(0, (y - 0.4) / 5.8))) / RAD;                  // toes do not go through the boards
-    bone(h[0], h[1], k[0], k[1], 1.7, 2.3, 1.3, far ? blkF : red, far ? redF : blk); joint(h[0], h[1], 1.5, b);
-    bone(k[0], k[1], f[0], y, 1.3, 2.05, 1.0, far ? blkF : red, far ? redF : blk); joint(k[0], k[1], 1.65, b);
-    C.next(); C.poly(SHOE, far ? shoeF : shoeN, f[0], y, g); joint(f[0], y, 1.0, b);
+    bone(h[0], h[1], k[0], k[1], 2.2, 2.8, 1.6, far ? plumF : plum); bone(k[0], k[1], f[0], y, 1.5, 2.3, 1.2, far ? paleF : pale); joint(k[0], k[1], 2, b);
+    C.next(); C.poly(SHOE, far ? V0 : shoeN, f[0], y, C.step(g, 10));
   }
-  // the hilt of a baton: a pear of black lacquer with a gold collar
-  function guard(C, K) {
-    var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1];
-    C.next(); C.cap(x - c * 1, y - s * 1, 0.8, x - c * 3.6, y - s * 3.6, 1.35, blk); C.cap(x - c * 4.6, y - s * 4.6, 0.8, x - c * 4.7, y - s * 4.7, 0.8, ball); C.next(); C.cap(x + c * 1.9 - s * 0.9, y + s * 1.9 + c * 0.9, 0.9, x + c * 1.9 + s * 0.9, y + s * 1.9 - c * 0.9, 0.9, ball);
+  function guard(C, K) {                                     // a baton: a short bar of plum, a ball at the end
+    var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1]; C.line(x + c * 1.6 + s * 2.6, y + s * 1.6 - c * 2.6, x + c * 1.6 - s * 2.6, y + s * 1.6 + c * 2.6, V3, 2); C.next(); C.cap(x - c * 5, y - s * 5, 1.3, x - c * 5, y - s * 5, 1.3, ball);
   }
 
   // ================================================================ the strings
-  // order: near wrist, far wrist, near elbow, far elbow, near shoulder, far shoulder, head. Where they are tied above, out of the picture
-  // The sword arm and the knees are not on them. Those threads go to his own free hand: he does it himself. (What is wrong with him: they are slack while he
-  // hangs there, all of them, and they go tight a moment before a limb moves: rig7, manner.wait.)
-  var TIE = [-13, 15, -20, 22, -6, 7, 1], CUT = [3, 4, 0, 1, 5, 6, 2], TOP = 104, live = null, TH = [BO[2], BO[2], BO[2], BO[1], BO[1], BO[0]];
+  // order: near wrist, far wrist, near elbow, far elbow, near shoulder, far shoulder, head. Only the far wrist, the shoulders and the head go up, out of the picture.
+  // The sword arm is on none: that he does himself. (What is wrong with him: they are slack while he hangs there, and they go tight a moment
+  // before a limb moves: rig7, manner.wait.)
+  var UPW = [1, 4, 5, 6], CUT = [3, 4, 0, 1, 5, 6, 2], live = null, slackness = 0;
   function tieOf(K, j) { return j === 0 ? K.hand : j === 1 ? K.handF : j === 2 ? K.el : j === 3 ? K.elF : j === 4 ? K.sh : j === 5 ? K.shF : K.head; }
-  var slackness = 0;
-  function thread(C, x0, y0, x1, y1, sag, c, hx, hy) {         // from a finger of his own to a limb of his own
-    var dx = x1 - x0, dy = y1 - y0, n = M.max(2, M.max(M.abs(dx), M.abs(dy)) * 2 + sag * 3 | 0), i, u, X, Y;
-    for (i = 0; i <= n; i++) { u = i / n; X = x0 + dx * u; Y = y0 + dy * u - sag * 4 * u * (1 - u); if ((X - hx) * (X - hx) + (Y - hy) * (Y - hy) < 62) continue; C.glow(C.X0 + X * 2, C.Y0 - M.max(0.5, Y) * 2, c, true); }
-  }
-  function own(C, K) {
-    var a = M.atan2(K.handF[1] - K.elF[1], K.handF[0] - K.elF[0]), x = K.handF[0] + M.cos(a) * 1.6, y = K.handF[1] + M.sin(a) * 1.6 - 1.2, g = slackness * 7 + K.u[3] * 5, c = slackness < 0.3 ? BO[4] : BO[3], w = K.u[2];
-    if (w < 3.6) thread(C, x - 1, y, K.hand[0], K.hand[1] + 1.4, g, c, K.head[0], K.head[1]);
-    if (w < 5.4) { thread(C, x + 0.2, y, K.kn[0] + 0.5, K.kn[1] + 1.6, g * 0.5, c, K.head[0], K.head[1]); thread(C, x + 1.2, y, K.knF[0] + 0.5, K.knF[1] + 1.6, g * 0.4, BO[2], K.head[0], K.head[1]); }
-  }
   function strings(C, K) {
-    var j, q, x, y, ax, i, n, u, sag, X, Y, cx, w, end, over, hx = K.head[0], hy = K.head[1], z, st = live; live = null;
-    cx = st ? st.L[0] : K.neck[0] * 0.6;
-    slackness = st ? st.k6[42] : 0.6; own(C, K);
-    for (j = 1; j < 7; j++) {
-      if (j === 2) continue; q = tieOf(K, j); x = q[0]; y = q[1] + (j === 6 ? 7.4 : j > 1 ? 1.4 : 0.8); if (j === 6) { x -= M.sin(K.r * RAD) * 7; y += M.cos(K.r * RAD) * 7 - 7; }
-      ax = cx + TIE[j] * 0.45 + (x - cx) * 0.6; sag = (st ? st.L[2 + j] : 0) + K.u[3] * (4 + j) + slackness * (4.5 - (j & 3) * 0.7); w = M.max(0, M.min(1, K.u[2] - CUT[j])); end = w * 0.8; n = (TOP - y) * 2 | 0; if (n < 2) continue; over = !(j & 1) && j < 4;
-      for (i = 0; i < n; i++) {
-        u = i / n; if (u < end) continue;
-        X = x + (ax - x) * u + sag * M.sin(u * M.PI) * (j & 1 ? 1 : -1) + sag * 0.5 * M.sin(u * 6.28 + 1.7 + j) + (w > 0 ? w * 7 * M.sin((u - end) * 16 + K.t * 9 + j) * (1 - u) : 0); Y = y + i * 0.5;
-        if (over) { z = (X - hx) * (X - hx) + (Y - hy) * (Y - hy); if (z < 66) continue; }
-        if (u > 0.72 && (i % 7) > 7 - (u - 0.72) * 20) continue;                                      // it goes into the dark up there
-        C.glow(C.X0 + X * 2, C.Y0 - Y * 2, TH[M.min(5, u * 5.4 | 0)], over);
-      }
+    var D = C.D, j, k, q, x, y, u, sag, X, w, n, i, st = live, a = K.r * RAD; live = null; slackness = st ? st.k6[42] : 0.6;
+    for (k = 0; k < 4; k++) {
+      j = UPW[k]; q = tieOf(K, j); x = q[0]; y = q[1] + 1; if (j === 6) { x -= M.sin(a) * 11; y += M.cos(a) * 11 - 1; }
+      w = M.max(0, M.min(1, K.u[2] - CUT[j])); if (w >= 1) continue; sag = ((st ? st.L[2 + j] : 0) * 0.5 + K.u[3] * 5 + slackness * 2) * (j & 1 ? 1 : -1); n = C.Y0 - 3 - M.round(y * D); if (n < 2) continue;
+      for (i = M.floor(w * n); i < n; i++) { u = i / n; X = x * (1 - 0.3 * u) + sag * M.sin(u * M.PI) + (w > 0 ? M.sin(u * 9 + K.t * 9) * 5 * w : 0); C.glow(M.floor(C.X0 + X * D), C.Y0 - M.round(y * D) - i, j === 5 ? P2 : P4, false); }
     }
   }
 
@@ -274,26 +184,24 @@
   clip('iai', [{ o: [-10, 22], oe: 1, u: FL }, { o: [-10, 20], oe: 1, u: FL }, { o: [-7, 19], oe: 1, k: [1, -1], u: FL }]);
 
   var BODY = {
-    from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.2, hipw: 2.6, drop: 3.4, arm: [11.8, 12], leg: [13.2, 13.8], ankle: 4.8, blade: 35.4, head: [8.4, 1.4],
-    bladew: [2, 1], guard: guard, over: over, solid: [4.2, 3, 2.4],
-    mat: { arm: red, armF: redF, glove: blk, gloveF: blkF, leg: red, legF: redF, boot: blk, bootF: blkF },
+    px: true, from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 8.4, hipw: 2.8, drop: 3.4, arm: [11.8, 12], leg: [13.2, 13.8], ankle: 4.8, blade: 35.4, head: [10.4, 1.4],
+    bladeu: 1.2, steel: [INK, INK, S2, S4, S4, P5], guard: guard, over: over, solid: [4.2, 3, 2.4], smearCol: [P5, P4, V3, V1],
     cloth: [
-      { id: 'tails', C: 13, N: 8, th: [48, 312], pin: 'hip', top: [2.9, 3.5], drop: -2.6, hem: [7.4, 7.4], len: tailLen, mem: 0.014, air: 2.9, col: tailsCol, sub: 2 },
-      { id: 'bow', chain: true, N: 7, len: 13, w: 2, wid: bowW, ph: 1, air: 3, mem: 0.01, at: function (K, o) { var a = K.r * RAD; o[0] = K.head[0] - M.cos(a) * 6.8 + M.sin(a) * 1; o[1] = K.head[1] - M.sin(a) * 6.8 - M.cos(a) * 1; o[2] = 0; }, col: bowCol, solid: false, sub: 1 }
+      { id: 'tails', C: 13, N: 7, th: [60, 300], pin: 'hip', top: [2.9, 3.6], drop: -2.6, hem: [7.4, 7.8], len: tailLen, mem: 0.02, air: 2.6, still: true, col: tailsCol, sub: 2 }
     ],
     manner: { wait: 0.1, breath: 0.6 },
     live: loosen,
     draw: function (C, K) {
-      var B = this; if (live) slacken(K, live.L); ruff(K);
-      C.sheet(K.bow, 0); C.next(); C.sheet(K.tails, -1); coins(K.tails, false);
-      if (!K.swN || K.sb) { arm(K, false, 0); C.blade(K, B); }
+      var B = this, near = K.swN && !K.sb; if (live) slacken(K, live.L);
+      C.next(); C.sheet(K.tails, -1);
+      if (!near) { arm(K, false, 0); C.blade(K, B); }
       arm(K, true, K.off ? 1 : 0);
       leg(K, true); leg(K, false); torso(K);
-      C.next(); C.sheet(K.tails, 1); coins(K.tails, true);
+      C.next(); C.sheet(K.tails, 1);
       if (K.off) arm(K, true, 2);
-      if (K.swN && !K.sb) arm(K, false, 1);
-      C.next(); C.sheet(RUFF, -1); face(K); C.next(); C.sheet(RUFF, 1);
-      if (K.swN && !K.sb) { C.blade(K, B); arm(K, false, 2); }
+      if (near) arm(K, false, 1);
+      ruff(K); face(K);
+      if (near) { C.blade(K, B); arm(K, false, 2); }
     },
     after: strings
   };
