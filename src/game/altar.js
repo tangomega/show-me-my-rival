@@ -128,6 +128,7 @@
       // risen: his next turn has a new sign; true1: the first stance of this movement is true.
       soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? R.Karma.TUNE.FEIGNS[sn] : 0, risen: false, slain: false, true1: !!o.true1,
       guess: so === 'F' && sn === R.Karma.TUNE.BLUFF ? copy(R.Karma.TUNE.GUESS) : null,       // what he expects of the stance you show
+      half: 0, tempt: 0, true9: so === 'G' && o.true9 !== false, deeds: so && isObj(o.deeds) ? copy(o.deeds) : {},      // half: has this stage turned; true9: no word was ever broken; deeds: what he has seen you do, for his lines
       word: null, trust: 0, bel: so === 'G' ? belief(o.bel, sn) : null, need: so === 'G' ? R.Karma.TUNE.TRUST[sn] + int(o.stain, 0) : 0,
       liar: so === 'F' ? liar(R.Karma.TUNE.SIGNS[sn], R.RNG.create(((int(o.seed, 1) ^ 0x51ab3c7d) + sn * 7919) >>> 0)) : null
     };
@@ -141,9 +142,11 @@
   // The pure routes are fights of their own: no rule of a place, no wheel, no habit.
   function bare(a) { return !!a && !!a.soul; }
   // He has hit you so often in a row that nobody could read him.
-  function fast(a) { var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; return n > 0 && a.rage >= n; }
+  function fast(a) { var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; if (a.soul === 'S' && a.stage === 5 && a.half) return true; return n > 0 && a.rage >= n; }
   // The ruthless one does not stop: the blow that has just hit you comes again (R.Karma.TUNE.AGAIN: how often). That move, or null.
+  function hunts(a) { return a.soul === 'S' && a.stage === 1 && !!a.half; }
   function again(duel) {
+    if (hunts(duel.altar)) { var c = LOSES_TO[duel.p.moves[duel.p.moves.length - 1]]; return c && R.Combat.legal(duel, 'r').indexOf(c) >= 0 ? c : null; }      // from the turn of stage 1 on: what beats your last move
     var a = duel.altar, l = duel.p.results, m = duel.r.moves[duel.r.moves.length - 1];
     return a.soul === 'S' && l.length && a.rowed !== l.length && l[l.length - 1] === 'L' && R.Combat.legal(duel, 'r').indexOf(m) >= 0 ? m : null;
   }
@@ -154,8 +157,24 @@
   // you win ends the stage. F: he shows two stances, and one is true; a clash costs you health. The six you killed only know the first.
   function five(a) { return a && a.five && a.turned && !a.play ? a.five : null; }
   function turnsNow(duel) { var a = duel.altar; return !!a && !!a.five && !a.turned && !a.play && !duel.over && !(a.six && a.five !== 'S') && !a.str && duel.r.hp * 2 <= duel.r.maxHp; }
+  function halfNow(duel) {
+    var a = duel.altar, p = duel.p.hp, r = duel.r.hp;
+    if (!a || !a.soul || a.half || duel.over || a.red) return false;
+    if (a.soul === 'G') return a.trust * 2 >= a.need;
+    return a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? Math.min(p, r) * 3 <= p + r : r * 2 <= duel.r.maxHp;
+  }
+  // The rule of the stage changes (R.Karma.TUNE.HUNT and after).
+  function halve(duel) {
+    var a = duel.altar, T = R.Karma.TUNE;
+    a.half = 1;
+    if (a.soul === 'S' && a.stage === 3) a.breath = Math.min(a.breath, T.AIR);
+    if (a.soul === 'G' && a.stage === 2) a.tempt = T.TEMPT;
+    if (a.soul === 'G' && a.stage === 3) MOVES.forEach(function (m) { a.bel[m] = Math.max(a.bel[m], T.FAITH); });
+    if (a.soul === 'F' && a.stage === 3) { a.risen = true; }
+  }
+  function breaths(a) { return a.half && a.stage === 3 ? R.Karma.TUNE.AIR : R.Karma.TUNE.BREATH[a.stage]; }
   // Until he has turned no blow takes more than two thirds of his health, so that fight 5 shows in every stage.
-  function gate(duel) { var a = duel.altar; return !!a && !!a.five && !a.turned && !a.play && !a.six; }
+  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && !a.half && a.stage !== R.Karma.TUNE.SHARED; return !!a && !!a.five && !a.turned && !a.play && !a.six; }
   function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
   // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
   function twin(duel, q, s) {
@@ -171,10 +190,10 @@
   function soul(duel) {
     var a = duel && duel.altar;
     if (!a || !a.soul) return null;
-    if (a.soul === 'S') return { k: 'S', rage: a.rage, fury: a.fury, breath: a.breath, breaths: R.Karma.TUNE.BREATH[a.stage], shared: a.stage === R.Karma.TUNE.SHARED, fast: fast(a), again: a.stage < 3 || a.stage === R.Karma.TUNE.SHARED ? again(duel) : null };
-    if (a.soul === 'G') return { k: 'G', word: a.word, trust: a.trust, need: a.need, belief: copy(a.bel), said: a.stage > 1 && a.said || null, bleeds: a.stage === R.Karma.TUNE.BLEEDS };
-    if (a.guess) return { k: 'B', word: a.word, guess: copy(a.guess) };
-    return { k: 'F', all: a.liar.all.slice(), signs: a.liar.now ? a.liar.now.slice() : null, out: a.liar.out.slice() };
+    if (a.soul === 'S') return { k: 'S', rage: a.rage, fury: a.fury, breath: a.breath, breaths: breaths(a), half: a.half, hunts: hunts(a), shared: a.stage === R.Karma.TUNE.SHARED, fast: fast(a), again: a.stage < 3 || a.stage === R.Karma.TUNE.SHARED ? again(duel) : null };
+    if (a.soul === 'G') return { k: 'G', word: a.word, trust: a.trust, need: a.need, belief: copy(a.bel), said: a.stage > 1 && a.said || null, half: a.half, tempt: a.tempt, bleeds: a.stage === R.Karma.TUNE.BLEEDS };
+    if (a.guess) return { k: 'B', half: a.half, word: a.word, guess: copy(a.guess) };
+    return { k: 'F', half: a.half, flip: !!a.liar.flip, odds: honest(a), all: a.liar.all.slice(), signs: a.liar.now ? a.liar.now.slice() : null, out: a.liar.out.slice() };
   }
   // How sure he is of each of your words as a stage begins: half of what the last stage taught him, and never under the first doubt.
   function belief(old, sn) {
@@ -184,6 +203,7 @@
   }
   // The player's word for this turn. Once given it stands.
   function give(duel, m) { var a = duel.altar; if (!a || !(a.soul === 'G' || a.guess) || a.word || R.Combat.legal(duel, 'p').indexOf(m) < 0) return false; a.word = m; return true; }
+  function deed(a, id) { a.deeds[id] = (a.deeds[id] | 0) + 1; }
   // He has heard your word. As sure as he is of it, he counters it. If he doubts it he expects the lie that would beat that counter,
   // and meets it, which is the very move you gave your word on. And sometimes he lets it come (OFFER): then keeping your word hurts him.
   function answer(duel, brain, q) {
@@ -192,7 +212,7 @@
     if (q.legalR.indexOf(m) < 0) { x = q.legalR.filter(function (y) { return y !== c; }); m = x[q.rng.int(x.length)]; }
     MOVES.forEach(function (y) { pred[y] = y === w ? b : (1 - b) / 2; });
     x = q.legalR.filter(function (y) { return y !== m; });
-    t = a.frail === 1 || q.rng.next() < T.TRUE[a.stage] || !x.length ? m : x[q.rng.int(x.length)];
+    t = a.frail === 1 || q.rng.next() < (a.half ? 1 : T.TRUE[a.stage]) || !x.length ? m : x[q.rng.int(x.length)];
     return { move: m, tell: t, honest: t === m, pred: pred, top: w, confidence: b, mode: 'word', beat: null, shown: true };
   }
   // The stance is yours. What move m would be: T the truth, L the lie that beats what believes you, D the one that beats who sees that coming.
@@ -211,17 +231,34 @@
     while (all.length < n) all.push(k.splice(rng.int(k.length), 1)[0]);
     return { all: all, it: all[rng.int(all.length)], now: null, out: [], seen: 0 };
   }
+  // How often his stance is true on the deceitful route.
+  function honest(a) { return a.stage === 5 && a.half ? R.Karma.TUNE.HONEST2 : R.Karma.TUNE.HONEST[a.stage]; }
   function pretend(duel, brain, q) {
-    var a = duel.altar, l = a.liar, s;
-    if (a.risen) l = a.liar = liar(l.all.length, q.rng);                    // he got up from a death: another sign gives him away now
+    var a = duel.altar, l = a.liar, s, x, flip = a.stage === 3 && !!a.half;
+    if (a.risen) l = a.liar = liar(l.all.length, q.rng);      // he got up from a death: another sign gives him away now
+    l.flip = flip;
     q = copy(q);
-    if (a.true1 && opens(duel)) q.honest = true; else q.honest = q.rng.next() < R.Karma.TUNE.HONEST[a.stage];
+    if (a.true1 && opens(duel)) q.honest = true; else q.honest = q.rng.next() < honest(a);
+    x = a.stage === 2 && a.half ? duel.p.moves[duel.p.moves.length - 1] : null;
     s = brain.commit(q); s.beat = null; s.shown = true;
-    if (s.tell !== s.move && duel.r.status.guardBroken > 0) s.tell = 'G';      // he pretends to have the guard you broke: that leaves two moves open, not one
-    l.now = l.all.filter(function (x) { return x === l.it ? s.tell !== s.move && q.rng.next() < R.Karma.TUNE.SHOWS[a.stage] : q.rng.next() < (s.tell !== s.move ? R.Karma.TUNE.DECOY : 1 - R.Karma.TUNE.DECOY); });
-    if (s.honest && opens(duel)) l.now = l.now.slice(0, 1);                 // the first stance of a stage never crosses out more than one
+    if (x) {                                                                // he stands as you moved last, whatever he does
+      if (q.honest && q.legalR.indexOf(x) >= 0) s.move = x; else if (s.move === x) s.move = q.legalR.filter(function (y) { return y !== x; })[0] || x;
+      s.tell = x; s.honest = s.move === x;
+    }
+    else if (s.tell !== s.move && duel.r.status.guardBroken > 0) s.tell = 'G';      // he pretends to have the guard you broke: that leaves two moves open, not one
+    l.now = l.all.filter(function (x) { return x === l.it ? (s.tell !== s.move) !== flip && q.rng.next() < R.Karma.TUNE.SHOWS[a.stage] : q.rng.next() < ((s.tell !== s.move) !== flip ? R.Karma.TUNE.DECOY : 1 - R.Karma.TUNE.DECOY); });
+    if (s.honest && !flip && opens(duel)) l.now = l.now.slice(0, 1);                 // the first stance of a stage never crosses out more than one
     a.risen = false;
     return s;
+  }
+  // The deceitful one does not end it with a lie you could not see through, once a stage: you keep 1 health, and one false sign is crossed out.
+  function toy(duel, res) {
+    var a = duel.altar, k;
+    if (!a || a.soul !== 'F' || a.toyed || !res || res.winner !== 'r') return false;
+    a.toyed = true; k = a.guess ? null : a.liar.all.filter(function (x) { return x !== a.liar.it && a.liar.out.indexOf(x) < 0; })[0];
+    if (k) a.liar.out.push(k);
+    a.deeds.toyed = 1;
+    return true;
   }
   // Do the signs on him now prove that he lies? Every one that is not crossed out is lit.
   function proved(a) { var l = a && a.liar, o = l && l.now ? l.all.filter(function (k) { return l.out.indexOf(k) < 0; }) : []; return o.length > 0 && o.every(function (k) { return l.now.indexOf(k) >= 0; }); }
@@ -342,8 +379,8 @@
   // What a clash with move m costs the player in itself. On the deceitful route no answer is a safe one, except to a lie that was not believed.
   function clashes(duel, m) {
     var a = duel.altar, q = duel.intel;
-    if (a && a.soul === 'F' && q && q.honest === false && proved(a)) return 0;      // the signs prove it: a lie you know about never costs you
-    return !a || a.soul !== 'F' || q && q.honest === false && q.tell && m !== LOSES_TO[q.tell] && duel.p.results[duel.p.results.length - 1] !== 'C' ? 0 : R.Karma.TUNE.CLASH_F[a.stage];
+    if (a && a.soul === 'F' && q && (q.honest === false) !== !!a.liar.flip && proved(a)) return 0;      // the signs prove it: a lie you know about never costs you
+    return !a || a.soul !== 'F' || q && q.honest === false && q.tell && m !== LOSES_TO[q.tell] && duel.p.results[duel.p.results.length - 1] !== 'C' ? 0 : Math.min(R.Karma.TUNE.CLASH_F[a.stage], a.toyed ? 99 : duel.p.hp - 1);
   }
 
   // ---------------------------------------------------------------- his habit
@@ -418,7 +455,8 @@
 
   // Called by R.Combat.beginTurn once per turn. He takes the move the player last won with.
   function onTurn(duel) {
-    var a = duel.altar, ev = [], ps, rs;
+    var a = duel.altar, ev = [], ps, rs, i;
+    if (halfNow(duel)) { halve(duel); ev.push({ t: 'half', k: a.soul, stage: a.stage }); i = Math.min(R.Karma.TUNE.WIND[a.soul], duel.p.maxHp - duel.p.hp); if (i > 0 && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED)) { duel.p.hp += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'wind' }); } }
     if (turnsNow(duel)) { a.turned = true; ev.push({ t: 'five', k: a.five }); }
     if (!a || a.act !== 3 || bare(a) || a.stolen || duel.over) return ev;
     if (a.grab > 0) a.grab--;
@@ -630,10 +668,12 @@
     if (w === 'r' && a.hard > 0) n += a.hard;
     if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT + (a.play.grim ? a.play.i - a.play.right : 0);      // grim: every one you missed is in it
     if (a.soul === 'S' && w === 'r') n += R.Karma.TUNE.HARD_S[a.stage];
+    if (w && a.soul === 'S' && a.half && a.stage === R.Karma.TUNE.SHARED && duel[w].hp < duel[w === 'p' ? 'r' : 'p'].hp) n += R.Karma.TUNE.PULL;
+    if (w === 'r' && a.soul === 'G' && a.half && a.stage === 5) n -= R.Karma.TUNE.SOFT;
     if (a.soul !== 'S' && bare(a) && w === 'r') n += R.Karma.TUNE[a.soul === 'G' ? 'HARD' : 'HARD_F'][a.stage];
     if (a.guess && a.word && w === 'p' && bluff(a.word, pm) === 'L') { n += R.Karma.TUNE.BOUGHT; res.bought = true; }
     if (a.soul === 'F' && duel.intel && duel.intel.honest === false) {       // a lie seen through, a lie believed
-      if (w === 'p') { n += R.Karma.TUNE.CAUGHT; res.caught = true; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.SPITE; res.fooled = true; }
+      if (w === 'p') { n += res.caught = R.Karma.TUNE.CAUGHT + stakes(a); } else if (pm === LOSES_TO[duel.intel.tell]) { n += res.fooled = R.Karma.TUNE.SPITE + stakes(a); }
     }
     if (a.bet && (on = betOn(duel))) {
       res.bet = { on: on, stake: a.bet.stake, won: w === 'r' && pm === on ? 'r' : w === 'p' && pm !== on ? 'p' : null };
@@ -641,6 +681,7 @@
     }
     return n;
   }
+  function stakes(a) { return a.half && a.stage === 1 ? R.Karma.TUNE.STAKES : 0; }
   // He has already died of this blow once: half damage, no strain. A burning move ignores it.
   function resists(duel, w, pm, res) { return w === 'p' && top(duel) === pm && !(res && res.burned); }
 
@@ -668,7 +709,7 @@
   // Called at the end of R.Combat's resolve, after the timers have ticked. Deterministic, and touches only its own duel:
   // payoff() runs it on clones. extra = { p, r }: strain from guard breaks the theft turned aside.
   function after(duel, res, extra) {
-    var a = duel.altar, ev = res.events, T = TUNE, w = res.winner, dp, dr, s, st, x;
+    var a = duel.altar, ev = res.events, T = TUNE, w = res.winner, dp, dr, s, st, x, i;
     if (!a) return;
     s = a.str;
     res.beat = s ? s.i : null;
@@ -694,7 +735,7 @@
       if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
     }
     if (a.soul === 'S' && !duel.over) {
-      if (w === 'p') a.breath = Math.min(R.Karma.TUNE.BREATH[a.stage], a.breath + 1);
+      if (w === 'p') a.breath = Math.min(breaths(a), a.breath + 1);
       else if (!w) x = 0;                                      // a clash costs no breath
       else if (a.breath > 0) a.breath--;
       else {
@@ -707,42 +748,46 @@
       x = R.Karma.TUNE;
       if (res.pm === a.word) {
         dp = (res.dmgP > 0 ? x.PAID : x.KEPT) - (a.stage > 1 && a.said === a.word ? 1 : 0);      // from stage 2 on the same word twice in a row is worth 1 less
-        a.trust = Math.min(a.need, a.trust + dp);
-        MOVES.forEach(function (m) { a.bel[m] = m === res.pm ? Math.min(x.BELIEF[2], a.bel[m] + x.BELIEF[1]) : Math.max(x.BELIEF[0], a.bel[m] - x.FADE); });
+        a.trust = Math.min(a.need, a.trust + dp); if (res.dmgP > 0) deed(a, 'paid');
+        MOVES.forEach(function (m) { a.bel[m] = m === res.pm ? Math.min(x.BELIEF[2], a.bel[m] + x.BELIEF[1]) : Math.max(a.half && a.stage === 3 ? x.FAITH : x.BELIEF[0], a.bel[m] - x.FADE); });
         ev.push({ t: 'kept', n: dp, trust: a.trust, same: a.stage > 1 && a.said === a.word });
         if (a.stage === R.Karma.TUNE.LAST_G && !a.frail && a.trust >= a.need - 2) {          // the one turn on which keeping it would kill him
           a.frail = 1; a.back = true; a.trust = Math.min(a.trust, a.need - 1); duel.r.hp = 1; ev.push({ t: 'frail' });
         }
         if (a.trust >= a.need) { duel.over = 'p'; res.finish = 'trust'; }
       } else if (LOSES_TO[res.rm] === a.word && !(res.dmgR > 0)) {          // a lie that only kept him from being hurt
-        ev.push({ t: 'spared' });
+        ev.push({ t: 'spared' }); a.true9 = false; deed(a, 'spared');
         if (a.frail === 1) {                                                      // it has a price all the same: here nobody can pass without one
           a.frail = 2; duel.r.hp = Math.min(duel.r.maxHp, 4); dp = Math.min(x.SPARED, duel.p.hp - 1);
           if (dp > 0) { duel.p.hp -= dp; duel.tally.lostP += dp; res.dmgP += dp; ev.push({ t: 'dmg', side: 'p', n: dp, by: 'word' }); }
         }
       } else {                                                                      // a broken word costs health; the last of it only the second time in a stage
-        a.trust = Math.floor(a.trust / 2); a.bel = belief(null, 1); ev.push({ t: 'broken_word' });
-        if (x.BROKEN >= duel.p.hp && !a.mercy) { a.mercy = true; x = duel.p.hp - 1; } else x = Math.min(x.BROKEN, duel.p.hp);
+        a.trust = Math.floor(a.trust / 2); a.bel = belief(null, 1); a.true9 = false; deed(a, 'lied'); ev.push({ t: 'broken_word' });
+        if (a.tempt > 0) {                                                          // the one lie of this stage that does you good
+          i = Math.min(a.tempt, duel.p.maxHp - duel.p.hp); a.tempt = 0; x = 0;
+          if (i > 0) { duel.p.hp += i; res.healP += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'tempt' }); }
+        } else if (x.BROKEN >= duel.p.hp && !a.mercy) { a.mercy = true; x = duel.p.hp - 1; } else x = Math.min(x.BROKEN, duel.p.hp);
         if (x > 0) {
           duel.p.hp -= x; duel.tally.lostP += x; res.dmgP += x; ev.push({ t: 'dmg', side: 'p', n: x, by: 'word' });
           if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
         }
       }
     }
-    if (a.soul === 'G' && a.stage === R.Karma.TUNE.BLEEDS && !duel.over) {          // it is bleeding: a Guard you promised and kept binds the wound
+    if (a.soul === 'G' && a.stage === R.Karma.TUNE.BLEEDS && !duel.over && !ev.some(function (e) { return e.t === 'held_back'; })) {          // it is bleeding: a Guard you promised and kept binds the wound
       if (a.word === 'G' && res.pm === 'G') { x = Math.min(R.Karma.TUNE.BIND, duel.r.maxHp - duel.r.hp); if (x > 0) { duel.r.hp += x; ev.push({ t: 'heal', side: 'r', n: x, by: 'bind' }); } }
-      else { duel.r.hp--; ev.push({ t: 'dmg', side: 'r', n: 1, by: 'wound' }); if (duel.r.hp <= 0) { duel.over = 'p'; ev.push({ t: 'ko', side: 'r' }); } }
+      else { x = a.half ? Math.min(R.Karma.TUNE.WOUND, Math.max(1, duel.r.hp - 1)) : 1; duel.r.hp -= x; ev.push({ t: 'dmg', side: 'r', n: x, by: 'wound' }); if (duel.r.hp <= 0) { duel.over = 'p'; ev.push({ t: 'ko', side: 'r' }); } }
     }
     if (a.soul === 'G' && a.stage === R.Karma.TUNE.BLEEDS) duel.p.status.guardBroken = 0;      // the hand that holds the wound is not broken
     if (a.guess && a.word) {                                                        // he learns what your stances are worth
-      x = bluff(a.word, res.pm); ['T', 'L', 'D'].forEach(function (m) { a.guess[m] = (a.guess[m] + (m === x ? R.Karma.TUNE.LEARN : 0)) / (1 + R.Karma.TUNE.LEARN); });
+      i = a.half ? R.Karma.TUNE.LEARN2 : R.Karma.TUNE.LEARN; x = bluff(a.word, res.pm); ['T', 'L', 'D'].forEach(function (m) { a.guess[m] = (a.guess[m] + (m === x ? i : 0)) / (1 + i); });
       ev.push({ t: 'shown', k: x, won: w === 'p' }); a.word = null;
     }
     if (a.soul === 'G') { if (a.word) a.said = a.word; a.word = null; if (duel.r.hp <= 0) a.slain = true; }           // killed: the wrong end of a merciful run
     if (a.soul === 'F' && ev.some(function (e) { return e.t === 'feign'; })) res.feigned = true;
     if (a.soul === 'F' && a.liar.now && duel.intel && typeof duel.intel.honest === 'boolean') {        // what this turn has proved: a sign that came with the truth is none
+      if (res.caught) deed(a, 'caught'); if (res.fooled) deed(a, 'fooled');
       if (res.caught && ++a.liar.seen >= R.Karma.TUNE.SEEN) { a.risen = true; ev.push({ t: 'resign' }); }            // he has felt you look: another sign from now on
-      a.liar.all.forEach(function (k) { if (duel.intel.honest && a.liar.out.indexOf(k) < 0 && a.liar.now.indexOf(k) >= 0) a.liar.out.push(k); });
+      a.liar.all.forEach(function (k) { if (duel.intel.honest !== !!a.liar.flip && a.liar.out.indexOf(k) < 0 && a.liar.now.indexOf(k) >= 0) a.liar.out.push(k); });
     }
 
     if (duel.over !== 'r') {                                      // a dead player has no posture to speak of
@@ -930,7 +975,7 @@
 
   R.Altar = {
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, forecast: forecast,
-    play: play, opens: opens, trait: trait, five: five, soul: soul, bluff: bluff, proved: proved, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
+    play: play, opens: opens, trait: trait, five: five, soul: soul, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     gate: gate, gated: gated, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };

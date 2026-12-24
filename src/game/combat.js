@@ -242,6 +242,7 @@
       f.hp = 1; d.altar.back = true; st.ev.push({ t: 'held_back', side: side });
       return true;
     }
+    if (side === 'p' && altarOf(d) && R.Altar.toy(d, st.res)) { f.hp = 1; st.ev.push({ t: 'toyed', side: side }); return true; }
     var x = new X(st, side, my, their);
     x.lost = true;
     runHooks('onLethal', f, x);

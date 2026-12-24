@@ -130,4 +130,21 @@ console.log('== 5. the map of where a run landed');
   r = run('GGGGGG', true, 'G', true).r.land; eq([r.broke, meta.forge.map.S0G6F0], [true, { n: 1, won: 0 }], 'a mercy that killed is seen, not won'); r = run('GGGGGG', true, 'F').r.land; eq(r.broke, true, 'nor one that ends with a lie'); r = run('GGGGGG', true, 'G').r.land; eq([r.first, meta.forge.map.S0G6F0, R.Forge.stained(meta)], [false, { n: 3, won: 1 }, false], 'a real one washes them');
   r = run('GGGGFG', false, null).r.land; eq([r.odd.n, r.odd.of, r.won], [5, 'G', false], 'one fight off the edge'); eq(run('SGFSGB', false, null).r.land, null, 'an old run with a fight that bled out has no place'); meta.forge.map.junk = 1; R.Forge.repair(meta); eq(Object.keys(meta.forge.map).sort(), ['S0G5F1', 'S0G6F0', 'S6G0F0'], 'repaired');
 }
+// Every stage of a pure route turns once, and only once: at half of his health, of the trust, or when one of you has a third of the shared life.
+{
+  const T = K.TUNE, A = R.Altar, go = (k, st) => { const run = at7(k.repeat(6), 1); for (let q = 2; q <= st; q++) { run.duel.over = 'p'; RUN.startPhase(run, q, { finish: k }); } return run; };
+  const at = (soul, k, f) => { const d = go(soul, k).duel; C.beginTurn(d); d.p.hp = 20; f(d); d.p.moves = ['S']; d.p.results = ['W']; d.turn++; const e = C.beginTurn(d).filter(x => x.t === 'half'); return [d, e.length]; };
+  for (const soul of ['S', 'F', 'G']) for (const k of [1, 2, 3, 4, 5]) {
+    const low = d => { if (soul === 'G') d.altar.trust = Math.ceil(d.altar.need / 2); else d.r.hp = d.altar.stage === T.SHARED ? 3 : Math.floor(d.r.maxHp / 3) - 1; }, [d, n] = at(soul, k, low);
+    eq([n, d.altar.half, (d.turn++, C.beginTurn(d)).filter(x => x.t === 'half').length], [1, 1, 0], soul + k + ' turns once');
+    ok(R.Altar.sane(JSON.parse(JSON.stringify(d.altar))), soul + k + ' is sane after its turn');
+    eq(at(soul, k, () => 0)[1], 0, soul + k + ' does not turn at once');
+  }
+  const half = (soul, k) => at(soul, k, d => { if (soul === 'G') d.altar.trust = Math.ceil(d.altar.need / 2); else d.r.hp = d.altar.stage === T.SHARED ? 3 : Math.floor(d.r.maxHp / 3) - 1; })[0];
+  eq(A.soul(half('S', 1)).again, 'G', 'S1: it plays what beats your Strike'); eq(A.soul(half('S', 3)).breaths, T.AIR, 'S3: one breath'); eq(A.soul(half('S', 5)).fast, true, 'S5: no stance');
+  { const d = half('G', 2); d.p.hp = 10; d.altar.word = 'S'; const hp = d.p.hp, r = C.resolve(d, 'G', 'G'); eq([d.p.hp - hp, d.altar.tempt, d.altar.true9, r.healP], [T.TEMPT, 0, false, T.TEMPT], 'G2: one lie heals'); }
+  { const d = go('G', 1).duel; eq(d.altar.true9, true, 'nothing broken yet'); d.altar.word = 'S'; C.resolve(d, 'S', 'S'); eq(d.altar.true9, true, 'a kept word'); d.altar.word = 'S'; C.resolve(d, 'G', 'G'); eq(d.altar.true9, false, 'a broken one'); }
+  { const d = go('F', 1).duel; d.p.hp = 1; d.intel = { honest: false, tell: 'S', pred: null, coin: false }; let r = C.resolve(d, 'S', 'G'); eq([d.over, d.p.hp, r.events.some(e => e.t === 'toyed')], [null, 1, true], 'F: the first lie that would kill does not'); d.intel = { honest: false, tell: 'S', pred: null, coin: false }; C.resolve(d, 'S', 'G'); eq(d.over, 'r', 'the second does'); }
+  { const d = go('F', 1).duel; C.strike(d, 'r', 1, 'x'); d.r.hp = d.r.maxHp; d.altar.fin = null; for (let i = 0; i < 40 && !d.altar.half && !d.over; i++) { d.p.hp = 30; d.intel = { honest: true, tell: 'F', pred: null, coin: false }; C.beginTurn(d); C.resolve(d, 'S', 'F'); } eq([d.over, d.altar.half], [null, 1], 'no hit and no posture ends a stage before its turn'); }
+}
 console.log('test_karma: ' + (fails ? 'FAILED ' + fails + ' of ' : 'ALL PASS - ') + checks + ' checks'); process.exitCode = fails ? 1 : 0;

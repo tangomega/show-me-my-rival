@@ -50,6 +50,8 @@
     fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
     word: 'GIVE YOUR WORD', honest: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, tip4: { S: 'Every hit counts twice here: it takes and it gives. Break its row first.', G: 'Keep a Guard whenever it has 3 or less. The other words earn the trust.', F: 'Look at the bars. Play what beats its answer to the longest one.' }, wordLine: 'THE LONGER THE BAR, THE WORSE', bleedLine: function (n) { return 'IT DIES IN ' + n + '. KEEP A GUARD: +3'; }, showLine: 'SHOW IT A STANCE. ANY STANCE', shows: function (w) { return 'YOU SHOW ' + w + '. AND THEN?'; }, bluff: { T: 'TRUE', L: 'A LIE', D: 'LIE x2' }, bought: 'IT BELIEVED YOU +', bind: 'THE WOUND HOLDS', share: 'YOU', shareIts: 'IT', hurtLine: 'IF IT HURTS YOU: TRUST x2', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
+    bled: 'YOU ARE BLEEDING', leaves: 'LEAVES 1', lieHeals: 'A LIE: +', tempts: 'A LIE NOW WOULD HEAL YOU ', tempted: 'IT HEALS YOU TO LIE', pull: 'WHOEVER HAS LESS HITS +', hunts: function (m) { return 'LIKELY ANSWERS YOU: ' + m; }, bleedFast: function (n) { return n + ' LEFT, -2 A TURN. GUARD: +3'; },
+    toyed: 'IT LETS YOU LIVE. ONCE', whichTrue: 'ONE SIGN ONLY COMES WITH TRUTH', allTrue: 'ALL THAT ARE LEFT ARE LIT: TRUE', foundTrue: function (w) { return w + ' MEANS IT IS TRUE'; }, unlit: function (w, n) { return 'NO ' + w + ': A LIE ' + n + ' TIMES IN 10'; }, yourLast: 'ITS STANCE IS YOUR LAST MOVE',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', frail: 'IT CANNOT TAKE ONE MORE BLOW', frailLine: function (w) { return 'YOUR ' + w + ' WOULD KILL IT. LIE'; }, same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
     yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
     signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE SIGN ONLY COMES WITH LIES', allLit: 'ALL THAT ARE LEFT ARE LIT: A LIE', noneLit: 'NONE IS LIT. IT MAY STILL LIE', found: function (w) { return w + ' MEANS IT LIES'; },
@@ -61,7 +63,7 @@
       S6: ['No mercy at all.', 'There is nothing past this edge.'], G6: ['Mercy, six times.', 'There is nothing past this edge.'], F6: ['Six lies, all believed.', 'There is nothing past this edge.'],
       edge: 'You are on the edge between two of them.', middle: 'The very middle. All of them, evenly.', near: { S: 'Nearly without mercy.', G: 'Nearly without blood.', F: 'Nearly without truth.' }, inside: 'Somewhere in between. All three edges are still far.'
     },
-    one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', gave: ['You lied once, so that it would live.', 'It carried you to the lantern.'],
+    one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', keptAll: ['You died of it, and never lied.', 'It will remember who you were.'], gave: ['You lied once, so that it would live.', 'It carried you to the lantern.'],
     door: function (n, blow, stage) { return 'Your ' + blow + ' in fight ' + n + ' opened ' + stage + '. Another ending opens another stage.'; }, ruled: function (k) { return 'Most of it was ' + k + ', and so was the last stage.'; }, broke: ['Six times you let it live.', 'In the last fight you killed it.'], late: ['You killed it in the last fight.', 'It came back, and you let it live.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
   };
 
@@ -71,7 +73,7 @@
     soul_S6: { name: 'THE ROW', line: 'A second hit in a row may hang in the air and grow. Then it falls on whoever is under it.' },
     soul_S4: { name: 'TOO FAST TO READ', line: 'After two hits in a row it shows no stance. But the blow that hit you mostly comes again.' },
     soul_S5: { name: 'ONLY STEEL', line: 'Every hit deals 1 more from the start, its and yours.' },
-    soul_S7: { name: 'ONE LIFE FOR TWO', line: 'What one of you loses, the other gets. It ends when one of you has all of it.' },
+    soul_S7: { name: 'ONE LIFE FOR TWO', line: 'The health left is cut in two. What one loses, the other gets, until one has all of it.' },
     soul_G8: { name: 'IT IS BLEEDING', line: 'It loses 1 HP every turn. A Guard you promised and kept gives it 3. Earn its trust in time.' },
     soul_F5: { name: 'NOW YOU LIE', line: 'You show a stance. It guesses if that is the truth, a lie, or a lie behind the lie.' },
     soul_F6: { name: 'IT LEARNS', line: 'The bars show what it expects: most of all what you did last. A lie it believes hits 2 harder.' },
@@ -86,6 +88,21 @@
     soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash hurts. But when every sign that is left is lit, it lies, and then a clash is free.' },
     soul_F4: { name: 'IT DIES WELL', line: 'It knows how to die. You will not know which time it means it.' },
     soul_G6: { name: 'IT GIVES ITS WORD', line: 'Here its stance is always true. It has decided to trust you first.' },
+    half_S1: { name: 'NOW IT ANSWERS YOU', line: 'It no longer repeats itself. It mostly plays what beats your last move.' },
+    half_S2: { name: 'EVERY HIT MAY HANG', line: 'Now even the first hit can hang in the air as THE ROW, yours and its.' },
+    half_S3: { name: 'ONE BREATH LEFT', line: 'You have only one breath from here on. Without it, a lost turn costs 2 HP.' },
+    half_S4: { name: 'IT PULLS', line: 'From now on whoever has less health hits 2 harder.' },
+    half_S5: { name: 'NO STANCE ANY MORE', line: 'It shows nothing now. But the blow that hit you still mostly comes again.' },
+    half_G1: { name: 'IT TRUSTS YOU FIRST', line: 'From now on the stance it shows you is always true.' },
+    half_G2: { name: 'ONE LIE WOULD HELP', line: 'The next lie here heals you 6. It still costs half the trust. And it will know.' },
+    half_G3: { name: 'IT HANGS ON YOUR WORDS', line: 'It expects every word of yours more now. They will hurt, and count double.' },
+    half_G4: { name: 'THE WOUND OPENS', line: 'It loses 2 HP a turn now. A Guard you promised and kept still gives it 3.' },
+    half_G5: { name: 'ITS ARM GROWS TIRED', line: 'It wants to stop. Its hits deal 2 less now.' },
+    half_F1: { name: 'THE LIES GROW', line: 'A lie you catch hits 1 harder now. So does a lie you believe.' },
+    half_F2: { name: 'IT STANDS LIKE YOU', line: 'Its stance is always your last move now. Mostly it does something else.' },
+    half_F3: { name: 'THE OTHER WAY ROUND', line: 'New signs. One of them only comes with the truth. Seen with a lie, a sign is crossed out.' },
+    half_F4: { name: 'IT WATCHES CLOSELY', line: 'It learns much faster now. What you did last is what it expects.' },
+    half_F5: { name: 'HALF OF IT IS TRUE', line: 'It lies only every second time now. That does not make it easier.' },
     five_S: { name: 'YOU DID NOT STOP', line: 'Not in fight 5. So at half health: all hits 2 more, and a clash costs you 1.' },
     five_G: { name: 'YOU LET IT LIVE', line: 'In fight 5. So at half health one won Guard ends the stage. Your other hits are halved.' },
     five_F: { name: 'YOU FAKED MERCY', line: 'In fight 5. So at half health it stands there twice. One is true. A clash costs 1, 2, then 3.' },
@@ -141,7 +158,7 @@
     omen_last_6: ["You let me live. Put something on it."],
     omen_last_7: ["You go first. The mirror comes after."],
     // the merciful route
-    soul_G_1: ["You never finished it. Not once. Show me that it was not luck."], soul_G_2: ["Say it again. I want to hear you mean it."], soul_G_3: ["I keep waiting for the lie. It is tiring."], soul_G_4: ["It is only a cut. Keep talking to me."], soul_G_5: ["Everyone I ever trusted was holding a sword. So are you."],
+    soul_G_1: ["You never finished it. Not once. Show me that it was not luck."], soul_G_2: ["You kept them all so far. Say something else. I am listening."], soul_G_lied: ["You lied to me once. I am still standing here. I do not know why.", "There was one lie. I keep hearing it."], soul_G_spared: ["You lied so that it would miss me. I have thought about that."], soul_G_paid: ["You let me hit you, so that it would be true. How often will you do that?"], soul_G_won: ["You were here before. I put it down for you. I would like to do that again."], soul_G_lost: ["You fell here, the last time. I did not want that."], kept_end: ["All of it was true. Every word."], soul_G_3: ["I keep waiting for the lie. It is tiring."], soul_G_4: ["It is only a cut. Keep talking to me."], soul_G_5: ["Everyone I ever trusted was holding a sword. So are you."],
     soul_G_5s: ["I know your hands. You were here before, and they were red. Prove it to me twice."],
     kept: ["You said so. And you did.", "You could have lied there.", "That is what you told me. That is what it was."], kept_hurt: ["I hit you, and you still did it.", "That must have hurt.", "You knew it would hurt. You said it anyway."],
     broken: ["There it is.", "I knew it. I hoped not, but I knew.", "You gave me your word."],
@@ -153,6 +170,8 @@
     mostly_S: ["You were kind once or twice. I remember the other times."], mostly_G: ["You hurt me less than you could have. I counted that, too."], mostly_F: ["I still do not know which of your bows was real."],
     // the deceitful route
     soul_F_1: ["Welcome. I have told you nothing but the truth. Shall we?"], soul_F_2: ["You look well. You always look well."], soul_F_3: ["I would never hurt you. Look at my hands."], soul_F_4: ["I am so tired of doing all the lying. You try."], soul_F_5: ["One of us two is lying. I have forgotten which."],
+    soul_F_fooled: ["You believe me so easily. I had almost stopped trying."], soul_F_caught: ["You have caught me so often. It is nearly like being known."], soul_F_toyed: ["I could have ended it back there. I wanted to see your face."], soul_F_won: ["You wore me out of here, the last time. How did I fit?"], soul_F_lost: ["Back so soon? You believed me, the last time. Do it again."],
+    toyed: ["Not yet. I am not done with you.", "No. That would be too easy."],
     feign: ["Forgive me. It seemed to make you so happy.", "Was it convincing? Be honest.", "I learned that from you. The kneeling most of all.", "You smiled. Just for a moment.", "Did you want me to stay down?", "You have seen this before. You still looked.", "I practised that one in the mirror."],
     feign_you: ["No. Not you. I only wanted to see how you would look."],
     resign: ["You were staring. That is not polite.", "Ah. I will stop doing that."],

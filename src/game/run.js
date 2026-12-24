@@ -691,6 +691,8 @@
     if (!rebuild && !cold && !R.Karma.pure(run.scars) && phaseCount(run) === 5) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
     if (!rebuild && !cold && !soul7(run) && p.hp < Math.min(T.LOW, p.maxHp)) { healed += Math.min(T.LOW, p.maxHp) - p.hp; p.hp = Math.min(T.LOW, p.maxHp); }
     if (!rebuild && oa && oa.soul === 'S') { healed = Math.min(R.Karma.TUNE.FELL, p.maxHp - p.hp); p.hp += healed; }
+    var low7 = oa && oa.soul && !cold ? Math.min(R.Karma.TUNE.LOW7[oa.soul], p.maxHp) : 0;
+    if (!rebuild && p.hp < low7) { healed += low7 - p.hp; p.hp = low7; }
     r = rivalFighter(run, D);
     if (fin === 'S' && !cold) r.hp = Math.max(1, r.hp - T.CUT_HP);
     if (run.broke7) r.hp = r.maxHp = r.maxHp + R.Karma.TUNE.BETRAYED;
@@ -701,13 +703,16 @@
       for (key in old.r.charges) r.charges[key] = old.r.charges[key];
     }
     applySpent(r, s.spent.r);
-    if (soul7(run) === 'S' && k === R.Karma.TUNE.SHARED) r.maxHp = r.hp + p.hp;      // one life for two: this is all of it
+    if (soul7(run) === 'S' && k === R.Karma.TUNE.SHARED && !rebuild) {      // one life for two: all that is left, cut down the middle
+      var life = Math.max(R.Karma.TUNE.LIFE, r.hp + p.hp);
+      p.hp = Math.min(p.maxHp, Math.ceil(life / 2)); r.maxHp = life; r.hp = life - p.hp;
+    }
     run.phase = k;
     run.stage = 'duel';
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
