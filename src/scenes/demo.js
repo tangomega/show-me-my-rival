@@ -54,7 +54,7 @@
   R.Scenes = R.Scenes || {};
   R.Scenes.demo = {
     enter: function (args) {
-      E = R.Engine; G = R.Game; K = R.SceneKit; hook(); G.run = null; D.away = false; D.now = null; if (D.resolve) R.Combat.resolve = D.resolve;
+      E = R.Engine; G = R.Game; K = R.SceneKit; hook(); G.run = null; D.away = false; D.now = null; D.on = null; if (D.resolve) R.Combat.resolve = D.resolve;
       D.stops = D.all.filter(ready); if (args && args.done) done[args.done] = 1;
       S = { clock: 0, scroll: 0, max: 0, open: -1, openT: 0, drag: null, leaving: false, y0: 0, y1: 0 };
       layout(); while (args && args.done && at < D.stops.length - 1 && done[D.stops[at].id]) at++;
