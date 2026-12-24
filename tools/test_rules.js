@@ -109,7 +109,7 @@ const RULE_CARDS = {
 // anchor below fails if the scene's card call sites change.
 // On a card, or (R.Run.QUIET) on the ? page only.
 function shownAt(row, D) {
-  return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card)).filter(id => own(R.Text.rules, id)) : [];
+  return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card), D.act === 6 ? ['strings'] : []).filter(id => own(R.Text.rules, id)) : [];
 }
 // Every line in src/ (outside src/text) that shows or reads rule cards, comments stripped. Matched by text.
 const CARD_SITES = [
@@ -117,9 +117,10 @@ const CARD_SITES = [
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: read(); stripT = 0; cards(S.form.cards); return;',
-  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || told7()[id] === 2) continue;',
+  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
+  "scenes/_altar.js: if (a.knot) { cards(['strings']); told7().strings = told7().strings || 1; }",
   'scenes/_altar.js: for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(lasting));',
   'scenes/_altar.js: cards(R.Run.laterOf(run, S.duel.phase).filter(function (id) { return told7()[id] === 1; }));',
   'scenes/_altar.js: i = due.filter(lasting); due = []; cards(S.form.cards); cards(i);',
@@ -437,6 +438,10 @@ const HELD_ARGS = 'function pressPick(tell, h, o, lp, lr) {';
 const ROW_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = ROW.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = ROW.odds(duel);';
 const ROW_PICK = "const m = bot.press ? bot.press() : rowPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));";
 const ROW_ARGS = 'function rowPick(tell, h, o, lp, lr) {';
+// The fourth: the strings of the Wager (R.Knot7, src/scenes/_knot7.js). Each side's strings are on the screen, so what the ends are worth can be worked out from them.
+const KNOT_SEAL = "const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = KNOT.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = KNOT.odds(duel), ends = KNOT.payoff(duel), lp = KNOT.legal(duel, 'p');";
+const KNOT_PICK = "const m = bot.press ? bot.press() : knotPick(sealed.tell, brain.honesty(o.truth), o, lp, KNOT.legal(duel, 'r'), ends);";
+const KNOT_ARGS = 'function knotPick(tell, h, o, lp, lr, ends) {';
 const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)', 'bot.after(v, m, sealed.move, r)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
 // two the scene's S.reveal shows).
@@ -549,8 +554,10 @@ function checkSimView(simText, fails) {
   const heldPart = norm1(kept).split('function pressOn(').slice(1).join('').split('function fight(')[0];
   const picks = heldPart.split(HELD_ARGS);
   if (picks.length !== 2 || picks[0].split(HELD_SEAL + ' ' + HELD_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|PRESS)\b/.test(picks[1])) bad('what a bot sees of a held blow changed (pinned: HELD_SEAL, HELD_PICK, HELD_ARGS)');
-  const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function pressOn(')[0].split(ROW_ARGS);
+  const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function knotOn(')[0].split('function pressOn(')[0].split(ROW_ARGS);
   if (rows.length !== 2 || rows[0].split(ROW_SEAL + ' ' + ROW_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|ROW)\b/.test(rows[1])) bad('what a bot sees of a row changed (pinned: ROW_SEAL, ROW_PICK, ROW_ARGS)');
+  const ties = norm1(kept).split('function knotOn(').slice(1).join('').split('function pressOn(')[0].split(KNOT_ARGS);
+  if (ties.length !== 2 || ties[0].split(KNOT_SEAL + ' ' + KNOT_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|KNOT)\b/.test(ties[1])) bad('what a bot sees of the strings changed (pinned: KNOT_SEAL, KNOT_PICK, KNOT_ARGS)');
     if ((rows.join('').match(/sealed\.move/g) || []).length !== 4) bad('the seal of a row is read somewhere else');
   if ((heldPart.match(/sealed\.move/g) || []).length !== 4) bad('the seal of a held blow is read somewhere else (is it legal, the message if not, the play, what he learns from it)');
   if (norm1(kept).indexOf(VIEW_AHEAD) < 0) bad('the body of view.ahead changed (pinned: VIEW_AHEAD)');

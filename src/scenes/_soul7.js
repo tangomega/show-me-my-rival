@@ -132,7 +132,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       if (res.fooled) { word(T.fooled + R.Karma.TUNE.SPITE, 30); if (!res.over && R.Game.crng.chance(0.5)) K.say(K.taunt('fooled')); }
       if ((e = has(ev, 'feign'))) yield* feigned(e.n);
       else if (has(ev, 'resign') && !res.over) { word(T.resign, 30); K.say(K.taunt('resign')); sfx('eye_shut'); yield 0.3; }
-      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].by === 'fury') word(T.fed, 28);
+      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].by === 'fury') word(T.fed, 19);
     };
     // The same between two exchanges: he has bled to death, or not.
     api.opening = function* (evs) { var e = has(evs, 'feign'); if (e) { api.read(); yield* feigned(e.n); } };

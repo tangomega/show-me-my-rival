@@ -95,6 +95,7 @@
         b.acc -= 0.028; b.n++;
         if ((b.n & 1) === 0) sfx('type');
       }
+      if (S.input && G.run && G.run.duelN === 7) b.n = b.total;      // the turn is yours: nothing still types
       if (b.n >= b.total) b.done = true;
     } else {
       b.hold -= dt;
@@ -937,7 +938,7 @@
       if (!(S.room && S.room.wide && S.room.wide() > 0)) drawLane(g);
       R.SceneForge.drawSlip(g, S, L);
       // deathblow letterbox
-      if (S.bars >= 1) {
+      if (S.bars >= 1 && !(S.room && S.room.wide && S.room.wide() > 0)) {
         var k = Math.floor(S.bars);
         g.fillStyle = hex(1); g.fillRect(0, L.bandY - k, 180, k);
         if (!S.room || S.room.id !== 'altar') g.fillRect(0, L.arenaY + (S.room ? 12 : 0), 180, k);      // the seventh fight's rules stand there

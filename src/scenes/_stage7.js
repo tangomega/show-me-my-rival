@@ -426,6 +426,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
+      if (st.knot) st.knot.update(dt);
       step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); if (st.each) st.each(dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
@@ -535,7 +536,7 @@
       if (st.act !== 6) return;
       hand.x += (P.x - 4 - hand.x) * 0.12; hand.y += ((P.str > 0 ? -104 : -92) + Math.sin(st.clock * 1.4) * 2 - hand.y) * 0.25; q = shoulders(P); d = P.flip ? -1 : 1;
       strs[0][0] = P.x + d * q.x - 8; strs[1][0] = P.x + d * q.x - 2; strs[2][0] = P.x + d * q.x + 3; strs[3][0] = P.x + d * q.x + 9; strs[0][1] = strs[3][1] = P.y + q.y; strs[1][1] = P.y + q.y - 8; strs[2][1] = P.y + q.y - 12;
-      if (!P.hidden && !P.sink) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
+      if (!P.hidden && !P.sink && !(st.knot && st.knot.on())) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
     }
 
     // what is in the air, handed to R.Art.fx7 (src/art/fx7.js) in the seventh fight's own places
@@ -664,7 +665,7 @@
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         for (k = 0; k < holes.length; k++) { q = holes[k]; if (q.life > 0.12 || Math.floor(q.life * 40) & 1) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
         drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
-        if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
+        if (st.knot && st.knot.on()) st.knot.draw(wg, ox, fy); else { if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy); }      // knot7
         if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
@@ -740,8 +741,8 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = null;
-      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = null;
+      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;
@@ -1013,7 +1014,13 @@
     // Runs a long sequence. As soon as st.skip is true (set by the caller, usually on a tap while st.long) the rest of
     // it is played out within one frame, unheard and unseen, under a blink of black: what it leaves is what it always leaves.
     st.skip = false; st.long = false;
-    st.quick = function* (gen) {
+    st.quick = function* (gen) {               // one that breaks ends there: the picture is cleared and the fight goes on
+      try { yield* quick(gen); } catch (e) {
+        broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0;
+      }
+    };
+    function broken(id, e) { if (typeof console !== 'undefined') console.error('fight 7, ' + id + ': ' + (e && e.stack || e)); }
+    function* quick(gen) {
       var r, w = 0, t0, n = 0;
       if (!gen) { st.skip = true; while (st.long && n++ < 60) yield 0; st.skip = false; return; }
       if (st.long) { yield* gen; return; }
@@ -1035,7 +1042,7 @@
         black = 1; yield 0.05; black = 0.5; yield 0.05; black = 0;
       }
       E.timeScale = 1; st.long = false; st.skip = false;
-    };
+    }
 
     // ---------------------------------------------------------------- the rooms' own machines
     // 5: the bell. swing -1..1 is handed to the arena; at the ends of a swing it sounds.
@@ -1908,6 +1915,10 @@
     }
     st.add = add; st.variants = REP; st.candidates = candidates;
 
+    // A scene that breaks ends there and is written down: the blow still lands and the fight goes on.
+    st.safe = function* (id, g) {
+      try { yield* g; return true; } catch (e) { broken(id, e); return false; }
+    };
     st.exchange = function* (res, x) {
       if (res && res.pm) { st.opts.last = res.pm; st.opts.blows = (st.opts.blows || 0) + 1; }      // the places of the seventh fight remember (ART7.md, the wrongness)
       x = x || {};
@@ -1933,7 +1944,7 @@
       }
       c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
       if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
-      yield* v.fn(c, c.W, c.L, c.d);
+      if (!(yield* st.safe(v.id, v.fn(c, c.W, c.L, c.d)))) { k = c.done; reset(); halt(P); halt(V); lift(P, 0, 0.1, eIn); lift(V, 0, 0.1, eIn); st.flipY = false; st.rise = 0; c.done = k; }
       LEAD = ECHO = null;
       if (!c.done) { c.done = true; if (x.hit) x.hit(); }
       while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
@@ -2169,6 +2180,7 @@
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
+    if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
     st.setAct(1, {});
     return st;
   }
