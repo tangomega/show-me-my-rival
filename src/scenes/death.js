@@ -98,7 +98,7 @@
       text = null;
       if (st) { try { text = T.taunt('learned_lines', T.tauntVars(st), G.crng); } catch (e) { text = null; } }
       if (!text && turns) text = K.fill(reads > 1 ? TF.readYou : reads ? TF.readOnce : TF.notRead, ex);
-      block(TF.killed, (last.blow ? K.fill(TF.theBlow, { its: T.move(last.blow.its), yours: T.move(last.blow.yours) }) + ' ' : '') + (text || ''), 19);
+      block(TF.killed, (last.fell && TF.fell[last.fell] ? TF.fell[last.fell] + ' ' : last.blow ? K.fill(TF.theBlow, { its: T.move(last.blow.its), yours: T.move(last.blow.yours) }) + ' ' : '') + (text || ''), 19);
       // one thing to try: break that habit; without one, where it was going
       text = st ? TF.tip(st) : null;
       if (!text && rec && n && n < R.Forge.FIGHTS) {
@@ -108,6 +108,7 @@
       }
       if (rec && rec.done) text = TF.lost7[last.act] ? TF.settleIn + TF.lost7[last.act] : TF.settle;
       if (pure) text = pure.tip;
+      if (last.fell && TF.fellTip[last.fell]) text = TF.fellTip[last.fell];
       block(TF.tryThis, text || TF.noScar, 22);
       layout();
       S.fx.ambient('ash', 2);

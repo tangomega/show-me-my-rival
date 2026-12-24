@@ -118,18 +118,16 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
-    // the seventh fight: while you choose, and after it. One count, and what this one was
-    slipSeen: function (k, lies, n) { return SLIPS[k].toUpperCase() + (n ? ': LIED ' + lies + ' OF ' + n + (n === 1 ? ' TIME' : ' TIMES') : ': FIRST TIME SEEN'); },
-    slipWas: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' LIED' : ' TOLD THE TRUTH'); },
+    // the seventh fight: it means one thing
+    slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS STANCE IS A LIE'; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
-    slipTurn: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ': MOSTLY LIES NOW' : ': MOSTLY TRUE NOW'); },
     endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
-    causeOf: function (c) { return 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+    causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
     recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'HOW DID YOU END ' + (t ? t.name.toUpperCase() : 'FIGHT ' + p.n) + '? ' + (p.i + 1) + '/' + p.of; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
@@ -191,6 +189,8 @@
     nearLine: nearLine, nearHead: function (k) { return k > 1 ? k + ' FIGHTS AWAY' : 'ONE FIGHT AWAY'; }, tip: tip,
     never: 'NEVER MET', isNew: 'NEW', metCount: ' MET',
     waits: 'In fight 4 it comes back, scarred.', waitsName: '{name} is in fight 4.', nextCarry: 'The next one already knows {move}.', nextCarryB: 'The next one is born bandaged.',
+    fell: { house: 'It pushed harder, and the house came down on you.', press: 'The blow you held on to came back.', row: 'Its row of blows went on too long.', knot: 'You were on the wrong end of the strings.', echo: 'The same second killed you.' },
+    fellTip: { house: 'Count what it has left. Whoever saved more breath has the last pass.', press: 'Let go of it sooner. Half a blow is a blow.', row: 'Give way before the fourth. Half of it hurts less than all.', knot: 'Cut the strings while they are few.', echo: 'It has seen that second. Play what it has not.' },
     killed: 'WHAT KILLED YOU', tryThis: 'TRY THIS', diedAt: 'FIGHT {duel} OF 7 · IT HAD {hp} HP LEFT', readYou: 'I read you {reads} times in {turns} turns.', readOnce: 'I read you once in {turns} turns.', notRead: 'I never even read you. You just lost the exchanges.',
     wearMask: 'A new face for you: SETTINGS.', wearArena: 'A new place to fight: SETTINGS.',
     unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',

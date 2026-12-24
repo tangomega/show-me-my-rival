@@ -20,7 +20,7 @@
   function wrap(t) { return R.Font.wrap(t, 158); }
   function entry(name, text) { return { name: name, lines: wrap(text) }; }
 
-  // Every rule in force now, the newest place first. Fight 7: the cards of this movement, then those told before it.
+  // Every rule in force now. Fight 7: three at most, and only what holds this very turn: the place, his habit, the wheel, the postures.
   function rules(run, duel) {
     var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};
     if (t) {
@@ -29,11 +29,20 @@
       if (t.turned) out.push(entry(T.turned, x.turn));
       out.push(entry(T.goal, x.goal));
     } else if (duel.altar) {
-      for (k = duel.phase; k >= 1; k--) (R.Run.cfg(run, { n: 7, phase: k }).cards || []).forEach(function (id) { if (k === duel.phase || !R.Run.LOCAL[id]) add(id); });
-      Object.keys(told).reverse().forEach(function (id) { if (!R.Run.LOCAL[id] || R.Run.laterOf(run, duel.phase).indexOf(id) >= 0) add(id); });
-      ids.forEach(function (id) { c = all[id]; if (c && id !== 'returns') out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
+      x = R.Altar; k = duel.altar; c = R.Run.cfg(run, { n: 7, phase: duel.phase }).cards || [];
+      if (k.knot) add('strings');
+      if (x.play(duel)) add('recital');
+      else {
+        if (k.rule && !k.soul) add(k.rule === 2 ? 'law_' + run.law : k.rule === 5 ? 'toll' : k.rule === 6 ? 'wager' : 'late');
+        c.forEach(function (id) { if (id !== 'recital' && id !== 'wheel' && id !== 'balance') add(id); });
+        if ((x.habit(duel) || {}).move) add('habit');
+        Object.keys(told).forEach(function (id) { if (R.Run.LOCAL[id] && R.Run.laterOf(run, duel.phase).indexOf(id) >= 0 || id.indexOf('lean_') === 0) add(id); });
+        if (x.wheel(duel)) add('wheel');
+        add(k.soul ? 'stagger' : 'balance');
+      }
+      ids.slice(0, 3).forEach(function (id) { c = all[id]; if (c) out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
     }
-    function add(id) { if (ids.indexOf(id) < 0) ids.push(id); }
+    function add(id) { if (ids.indexOf(id) < 0 && id !== 'returns' && !R.Run.COUNTED[id]) ids.push(id); }
     return out;
   }
   function marks(duel) {

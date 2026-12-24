@@ -1678,7 +1678,7 @@ function drive(cfg, hk) {
         const lp = R.Combat.legal(d, 'p'), rm = pend.sealed.move, w = presses % 4 === 0 && !d.altar.knot && !d.altar.heave ? null : presses % 5 === 0 ? R.BEATS[rm] : R.LOSES_TO[rm];
         const b = findBtn(page, MOVE_LABEL[w]);
         if (w && (d.altar.knot || d.altar.heave) && !(b && !b.disabled)) { const o = page.buttons.filter(q => /STRIKE|GUARD|FEINT/.test(q.label) && !q.disabled)[0]; if (o) tapB(o); }
-        else if (w && lp.indexOf(w) >= 0 && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
+        else if (w && (lp.indexOf(w) >= 0 || d.altar.knot || d.altar.heave) && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
       }
       since(); continue;                                             // its draws belong to no turn
     }
@@ -2131,7 +2131,7 @@ function parityTests() {
         R.Run.finish = function (run, m, now) {
           if (cur && cur.finishNow === null) {
             const f7 = run.fin7 || {};                               // how each act was ended, and the ending
-            [1, 2, 3].forEach(k => { if (f7[k]) cur.finishers.push(f7[k]); });
+            [1, 2, 3, 4].forEach(k => { if (f7[k]) cur.finishers.push(f7[k]); });
             if (run.stage === 'won') cur.finishers.push(R.Altar.choose(run.duel && run.duel.altar && run.duel.altar.fin, null));
             cur.finishNow = now; cur.commitEnd = rec.commits.length;
             cur.end = { n: run.duelN, phase: run.phase, last: R.Run.phaseCount(run), stage: run.stage };
@@ -2227,7 +2227,7 @@ function sealTraceTests() {
   const CFGS = [{ name: 'T1 fresh', clock0: 1.804e12 }];
   [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them
     const coin = i % 2 === 1;
-    CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: 1.81e12 + i * 2e10, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
+    CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: i ? 1.81e12 + i * 2e10 : 2.28e12, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
   });
   const all = [];
   for (const c of CFGS) {

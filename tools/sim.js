@@ -1555,7 +1555,7 @@ function comboReport(by) {
 
 // ------------------------------------------------------------------ final duel by phase, raw W/A, --json
 function faceDef(face) { return RUN.BOSSES[FACE_IDS.indexOf(face)]; }
-function facePhases() { return RUN.phaseCount(); }
+function facePhases(face) { return MAX_PHASES; }
 // The resolved numbers of one final-duel phase (no run needed: cfg reads only phase).
 function phaseCfg(face, k) { return RUN.cfg({ boss: face, duelN: 7, phase: k }, { n: 7, phase: k }); }
 // Per-chain rates in percent over chains with at least `min` trials: { sd: sample SD or null, m: chains counted }.
@@ -1614,7 +1614,7 @@ function phaseTable(byBot, bots, face, chainsBy) {
     L.push('  ' + pad('phase', 20) + lpad('arrive', 7) + lpad('win%', 7) + lpad('+-SE', 7) + lpad('turns', 20) + lpad('<=2dec', 8) + lpad('<=2t', 7) +
            lpad('clash%', 8) + lpad('7+%', 7) + lpad('rupt%', 7) + lpad('lock%', 7) + lpad('bored', 8) + '   truth% (shown)');
     for (let k = 1; k <= n; k++) {
-      const g = s.ph[k], label = ['', '1 altar', '2 middle A', '3 middle B', '4 still water'][k];
+      const g = s.ph[k], label = ['', '1 opening', '2 middle A', '3 middle B', '4 middle C', '5 still water'][k];
       if (!g.n) { L.push('  ' + pad(label, 20) + lpad(0, 7) + lpad('-', 7)); continue; }
       const sp = chainSpread((chainsBy[b] || []).map(function (c) { return [c.phase[String(k)].w, c.phase[String(k)].n]; }), SAMPLE.chainArrivals);
       const turns = quantile(g.hist, 0.1) + '/' + quantile(g.hist, 0.5) + '/' + quantile(g.hist, 0.9) + ' (' + (g.turns / g.n).toFixed(2) + ')';

@@ -72,22 +72,33 @@
 
     // ---------------------------------------------------------------- how it turns, at half of his health
     var TURN = {
-      1: function* () { k.face(V); V.flip = !V.flip; k.cam.hold = V.x; k.cam.zf = 1; k.cam.fast = 2; yield 0.7; jump(1); sfx('bell_far'); yield 1.1; k.face(V); k.play(V, 'bow', 0.5, 0, 1); sfx('bow'); k.dark(0.4); yield 0.7; k.dark(0); k.ring(V.x, 0, 90, 0.22, 0.7, 11, 5); k.shake(2); },
-      2: function* () { k.ts(0.2); sfx('thunder'); k.pose(P, 'guard', 1); yield 0.16; k.ts(1); jump(0.75, STEEL); k.shake(5); k.cam.zf = 0.9; k.cam.hold = 90; k.burst('shard', 90, -110, 16, Math.PI / 2, 5, 1); yield 1.2; },
+      1: function* () {                        // he turns his back on you and walks off. You run at it. He does not even look
+        var d = side(); k.face(P); k.cam.hold = (P.x + V.x) / 2; k.cam.zf = 1.1; k.cam.fast = 3; V.flip = !V.flip; yield 0.16; k.walk(V, V.x + d * 22); yield 0.42;
+        k.play(P, 'dash', 0.16); P.trail = 0.2; k.go(P, V.x - d * 8, 0.2, k.eIn); sfx('whoosh_s'); yield 0.14; k.cut(P, 'strike', 0.08); k.play(V, 'parry', 0.12); yield 0.06; V.flip = d > 0; k.spark((P.x + V.x) / 2, -30, 14, d > 0 ? Math.PI : 0, 1.4, 240); sfx('clash_s', { pitch: 0.7 }); jump(1); k.shake(4); yield 0.12;
+        k.play(P, 'launch', 0.3); k.go(P, P.x - d * 44, 0.36, k.eOut); k.lift(P, -20, 0.16); yield 0.18; k.lift(P, 0, 0.16, k.eIn); yield 0.16; k.play(P, 'land', 0.2); P.skid = 0.2; k.puff(P.x, 0, true); sfx('bell_far'); yield 0.3;
+        k.face(V); k.play(V, 'bow', 0.4, 0, 1); sfx('bow'); k.dark(0.4); yield 0.45; k.dark(0); k.ring(V.x, 0, 90, 0.22, 0.7, 11, 5); k.shake(2);
+      },
+      2: function* () { k.ts(0.2); sfx('thunder'); k.pose(P, 'guard', 1); yield 0.16; k.ts(1); jump(0.75, STEEL); k.shake(5); k.cam.zf = 0.9; k.cam.hold = 90; k.burst('shard', 90, -110, 16, Math.PI / 2, 5, 1); k.lift(P, -34, 0.24); k.lift(V, -34, 0.24); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); yield 0.26; k.cut(V, 'spin', 0.1); k.cut(P, 'spin', 0.1); yield 0.08; k.arc(V, 0, 28, 0); k.arc(P, 1, 26, 0); sfx('clash_s', { pitch: 1.2 }); k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.18; k.play(P, 'land', 0.2); k.play(V, 'land', 0.2); k.puff(P.x, 0, true); k.puff(V.x, 0, true); k.shake(3); yield 0.3; },
       3: function* () {                        // for a moment it is you who has been cut out
         var i, C = ['tell_S', 'tell_G', 'tell_F'];
         k.cam.hold = (P.x + V.x) / 2; k.cam.zf = 1.2; P.white = 1500; sfx('mind', { pitch: 0.4 }); k.shake(2); yield 0.4;
         for (i = 0; i < 3; i++) { k.play(V, C[i], 0.18); st.opts.last = 'SGF'.charAt(i); sfx('whoosh_f', { pitch: 1.4 - i * 0.2, vol: 0.5 }); yield 0.34; }
         jump(0.7, VIOLET); P.white = 0; yield 0.4;
       },
-      4: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; stand(); k.dark(0.3); sfx('tick', { pitch: 0.4 }); yield 1; jump(0.8, STEEL); k.silhouette(40); sfx('bell_far'); yield 1.1; k.dark(0); k.ring(90, 3, 130, 0.2, 1.4, BONE, 3); },
-      5: function* () { music(0); stand(); k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; yield 1.2; jump(0.75, 22); sfx('toll'); k.shake(6); k.kick(0, 8); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); k.lift(P, -30, 0.2); k.lift(V, -30, 0.2); yield 0.4; k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.2; k.play(P, 'land', 0.3); k.play(V, 'land', 0.3); k.shake(2); yield 0.4; },
+      4: function* () {                        // they walk past each other, as people do who have nothing left to settle, and stop
+        var a = P.x, b = V.x, d = side(), t; k.cam.hold = 90; k.cam.zf = 0.95; k.cam.fast = 2; k.face(P); k.face(V); k.dark(0.3); sfx('tick', { pitch: 0.4 });
+        k.play(P, 'walk'); k.play(V, 'walk'); t = Math.max(0.7, Math.min(1.8, Math.abs(b - a) / 46)); k.go(P, b, t, k.eLin); k.go(V, a, t, k.eLin); k.ring(a, 3, 34, 0.2, 1, BONE, 2); k.ring(b, 3, 34, 0.2, 1, BONE, 2); yield t / 2; jump(0.8, STEEL); k.silhouette(40); sfx('bell_far'); yield t / 2;
+        k.play(P, 'idle', 0.1); k.play(V, 'idle', 0.1); yield 0.3; k.cut(P, 'spin', 0.1); k.cut(V, 'spin', 0.1); P.flip = d > 0; V.flip = d < 0; yield 0.1; k.dark(0); k.ring(90, 3, 130, 0.2, 1.4, BONE, 3); yield 0.2;
+      },
+      5: function* () { music(0); stand(); k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; yield 0.5; jump(0.75, 22); sfx('toll'); k.shake(6); k.kick(0, 8); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); k.lift(P, -30, 0.2); k.lift(V, -30, 0.2); yield 0.4; k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.2; k.play(P, 'land', 0.3); k.play(V, 'land', 0.3); k.shake(2); yield 0.4; },
       6: function* () {                        // his hand goes up, and yours does
         var i, C = ['tell_S', 'tell_G', 'tell_F'];
         k.cam.hold = 90; k.cam.zf = 1; stand(); P.str = 1.6; for (i = 0; i < 3; i++) { sfx('yank', { pitch: 0.9 + i * 0.15 }); k.play(V, C[i], 0.16); k.play(P, C[i], 0.16); yield 0.42; } jump(0.72); P.str = 0; k.play(P, 'land', 0.2); k.shake(3); yield 0.5;
       },
-      7: function* () {                        // he is late by one breath, and then he is not
-        k.cam.hold = 90; k.cam.zf = 1; stand(); k.play(P, 'bow', 0.4, 0, 2); yield 0.5; k.play(V, 'bow', 0.4, 0, 2); sfx('bow'); yield 0.6; k.play(P, 'idle'); k.play(V, 'idle'); jump(0.7); sfx('crack'); yield 0.7;
+      7: function* () {                        // he does as you do, late; then with you; then before you
+        var C = ['strike', 'parry', 'spin'], W = [0.3, 0.12, -0.2], i, a, b; k.cam.hold = 90; k.cam.zf = 1; stand();
+        for (i = 0; i < 3; i++) { a = W[i] < 0 ? V : P; b = a === P ? V : P; k.cut(a, C[i], 0.14); sfx('whoosh_f', { pitch: 1.1 - i * 0.1, vol: 0.5 }); yield Math.abs(W[i]); k.cut(b, C[i], 0.14); sfx('whoosh_f', { pitch: 0.8 - i * 0.1, vol: 0.4 }); if (i === 2) { jump(0.7); sfx('crack'); } yield 0.36; }
+        k.play(P, 'land', 0.2); yield 0.12;
       }
     };
 
@@ -160,7 +171,7 @@
       if (title && title.act !== 4 && o.wide && o.wide() && !(title.out > 0.2)) {      // the picture stops for a name: a band of nothing across it
         h = Math.round(Math.min(1, title.t * 5) * (title.why && title.t > 0.8 ? 30 : 17) * (title.out ? 1 - title.out * 5 : 1)); g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 74 - 17, 180, 17 + h); g.fillStyle = hex(3); g.fillRect(0, L.arenaY + 74 + h, 180, 1);
       }
-      if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26 + Math.round(40 * (o.wide ? o.wide() : 0)), title.t); if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, o.wide && o.wide() ? L.arenaY + 92 : L.bandY + 12, title.col, C1); }
+      if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26 + Math.round(40 * (o.wide ? o.wide() : 0)), title.t); if (title.act === 4 && title.why && title.t > 0.8 && veil > 0.9 && o.wide && o.wide()) { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 87, 180, 15); } if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, o.wide && o.wide() ? L.arenaY + 92 : L.bandY + 12, title.col, C1); }
     };
     return api;
   }

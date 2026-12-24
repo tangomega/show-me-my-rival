@@ -153,7 +153,8 @@
         finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
         unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
         boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
-        blow: d && !won && d.p.results[d.p.results.length - 1] === 'L' ? { its: d.r.moves[d.r.moves.length - 1], yours: d.p.moves[d.p.moves.length - 1] } : null,      // the exchange that killed you
+        fell: d && !won && d.fell || null,         // or the held blow that did (R.Combat.strike)
+        blow: d && !won && !d.fell && d.p.results[d.p.results.length - 1] === 'L' ? { its: d.r.moves[d.r.moves.length - 1], yours: d.p.moves[d.p.moves.length - 1] } : null,      // the exchange that killed you
         reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
         // the Rival this run made (or was making): its record, whether it was new, the scar it began with
         short: run.duel && run.duel.altar && run.duel.altar.soul === 'G' ? Math.max(1, run.duel.altar.need - run.duel.altar.trust) : 0,

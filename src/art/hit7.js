@@ -23,10 +23,10 @@
   // ================================================================ where the steel is: fills bx by (grip) ex ey (point), world units
   var bx = 0, by = 0, ex = 0, ey = 0, mvx = 0, mvy = 0;
   function steelOf(a) {
-    var s = a.rig7, h, d = a.flip ? -1 : 1, r, x, y;
+    var s = a.rig7, h, d = a.flip ? -1 : 1, v, r, x, y;
     if (s && s.hn > 0 && a.def && a.def.hd) {
-      h = s.hist; r = h[2] * PI / 180; bx = a.x + d * h[0]; by = a.y - h[1]; ex = bx + d * M.cos(r) * h[3]; ey = by - M.sin(r) * h[3];
-      if (s.hn > 2) { r = h[12] * PI / 180; x = a.x + d * (h[10] + M.cos(r) * h[13]); y = a.y - h[11] - M.sin(r) * h[13]; mvx = ex - x; mvy = ey - y; } else mvx = mvy = 0;
+      h = s.hist; v = a.over ? -1 : 1; r = h[2] * PI / 180; bx = a.x + d * h[0]; by = a.y - v * h[1]; ex = bx + d * M.cos(r) * h[3]; ey = by - v * M.sin(r) * h[3];      // over: he hangs with his feet up (_stage7.js, hdBody)
+      if (s.hn > 2) { r = h[12] * PI / 180; x = a.x + d * (h[10] + M.cos(r) * h[13]); y = a.y - v * (h[11] + M.sin(r) * h[13]); mvx = ex - x; mvy = ey - y; } else mvx = mvy = 0;
     } else { bx = a.x + d * 9; by = a.y - 24; ex = bx + d * 26; ey = by - 6; mvx = d * 9; mvy = 2; }
   }
 
@@ -469,10 +469,10 @@
   var TN = 8, TRK = [track(), track()];
   function track() { return { hit: false, s: new Float32Array(44), p: new Float32Array(TN * 5), n: 0, clk: -1, fast: -9, who: null, fl: false, at: -1, m: 0, w: 0, col: null, x: new Float32Array(44), y: new Float32Array(44), u: new Float32Array(44), v: new Float32Array(44) }; }
   function follow(a, q) {
-    var s = a.rig7, h, p = q.p, i, d = a.flip ? -1 : 1, r, dx, dy;
+    var s = a.rig7, h, p = q.p, i, d = a.flip ? -1 : 1, v = a.over ? -1 : 1, r, dx, dy;
     if (!s || a.hidden || !(s.hn > 0) || !a.def || !a.def.hd) { q.n = 0; return; } if (st.clock === q.clk) return; if (st.clock < q.clk || q.who !== a.who || q.fl !== a.flip) q.n = 0;
     q.clk = st.clock; q.who = a.who; q.fl = a.flip; h = s.hist; for (i = TN * 5 - 1; i > 4; i--) p[i] = p[i - 5]; r = h[2] * PI / 180;
-    p[0] = a.x + d * h[0]; p[1] = a.y - h[1]; p[2] = M.atan2(-M.sin(r), d * M.cos(r)); p[3] = h[3]; p[4] = h[4] === 1 && s.fi >= a.def.contact - 1 ? 1 : 0; if (q.n < TN) q.n++;
+    p[0] = a.x + d * h[0]; p[1] = a.y - v * h[1]; p[2] = M.atan2(-v * M.sin(r), d * M.cos(r)); p[3] = h[3]; p[4] = h[4] === 1 && s.fi >= a.def.contact - 1 ? 1 : 0; if (q.n < TN) q.n++;
     if (q.n > 1 && M.abs(p[0] - p[5]) + M.abs(p[1] - p[6]) > 40) q.n = 1;
     if (q.n > 1 && p[4]) { dx = p[0] + M.cos(p[2]) * p[3] - p[5] - M.cos(p[7]) * p[8]; dy = p[1] + M.sin(p[2]) * p[3] - p[6] - M.sin(p[7]) * p[8]; if (dx * dx + dy * dy > 60) { q.fast = now(); q.at = -1; q.hit = false; } }
   }
