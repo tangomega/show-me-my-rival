@@ -12,8 +12,10 @@
     function box(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(Math.round(x), Math.round(y), w, h); }
     function art(g, l, x, y, k) { var i, j, c; for (i = 0; i < l.length; i++) for (j = 0; j < l[i].length; j++) if ((c = l[i].charAt(j)) !== '.') box(g, INK[c], x + j * k, y + i * k, k, k); }
     function hides() { return st.scene || st.busy && st.long; }
-    function here() { return st.left || []; }
-    function draw(g, ox, fy) { if (!hides()) here().forEach(function (l) { one(g, ox, fy, l); }); }                   // behind the two of them
+    var NONE = [];
+    function here() { return st.left || NONE; }
+    function find(id) { var a = here(), i; for (i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }      // every frame: no new lists
+    function draw(g, ox, fy) { var a = here(), j; if (!hides()) for (j = 0; j < a.length; j++) one(g, ox, fy, a[j]); }                   // behind the two of them
     function one(g, ox, fy, l) {
       var t = st.clock, i, x, y, a, d, n;
       if (l.id === 2) {
@@ -27,7 +29,7 @@
         art(g, BELL, x - 18, y, 3); if (l.n > 0) { box(g, 1, x - 5, y + 9, 11, 13); R.Font.draw(g, String(l.n), x + 1, y + 12, 23, { align: 'center' }); } if (l.n === 0 && Math.floor(t * 8) & 1) { for (i = 0; i < 3; i++) { box(g, 19, x - 30 - i * 7, y + 12 - i * 3, 2, 14 + i * 6); box(g, 19, x + 28 + i * 7, y + 12 - i * 3, 2, 14 + i * 6); } }
       }
       if (l.id === 6) for (i = 0; i < R.Altar.TUNE.LEFT.POT; i++) {
-        d = l.side && l.row ? (l.side === 'p' ? P : V).x - ox : 90; n = here().some(function (q) { return q.id === 5; }); x = 90 + (i - 1) * (n ? 40 : 22) + (d - 90) * 0.35 + Math.sin(t * 1.3 + i * 2) * 2; y = fy - 92 - (i & 1) * (n ? -34 : 9) + (l.row ? 10 : 0);
+        d = l.side && l.row ? (l.side === 'p' ? P : V).x - ox : 90; n = !!find(5); x = 90 + (i - 1) * (n ? 40 : 22) + (d - 90) * 0.35 + Math.sin(t * 1.3 + i * 2) * 2; y = fy - 92 - (i & 1) * (n ? -34 : 9) + (l.row ? 10 : 0);
         box(g, 9, x, y - 60, 1, 60); art(g, HEART, x - 7, y, 2);
       }
       if (l.id === 7 && l.move) {
@@ -43,7 +45,7 @@
       for (i = 1; i < 4; i++) { g.save(); g.beginPath(); g.rect(x - 60, y - i * 19 - (i & 1), 120, 1); g.clip(); K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 28, 0, x, y); g.restore(); }      // folded three times
     }
     function over(g, ox, fy) {                   // before him: the one of paper, whole or in two. It takes his stance, and keeps it while he moves
-      var l = here().filter(function (q) { return q.id === 3; })[0], d = P.x < V.x ? -1 : 1, x, y, t, i, s;
+      var l = find(3), d = P.x < V.x ? -1 : 1, x, y, t, i, s;
       if (l && l.id === 3 && !V.hidden && !hides()) { if (!had || !st.busy) had = { def: V.def, who: V.who, clip: V.clip, f: K.frameOf(V), flip: V.flip, x: V.x + d * 13, y: V.y }; paper(g, had, had.x - ox, fy + had.y); return; }
       if (!torn) return;
       t = st.clock - torn.t0; if (t > 0.9) { torn = null; return; }
