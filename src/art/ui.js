@@ -204,7 +204,7 @@
     if (cv) g.drawImage(cv, x, y);
 
     if (isMove && h >= 36 && A) {
-      cy = y + ((h - 34) >> 1) + off;                       // 20 icon + 4 gap + 7 text, sitting above the stripe
+      cy = y + (st.foot ? 4 : (h - 34) >> 1) + off;         // 20 icon + 4 gap + 7 text, sitting above the stripe (foot: above a line of numbers)
       cx = x + ((w - 20) >> 1);
       A.sprite(g, state >= 3 ? ICON2_OFF[icon] : ICON2[icon], cx, cy);
       if (label) R.Font.draw(g, label, x + (w >> 1), cy + 24, text, CENTER);

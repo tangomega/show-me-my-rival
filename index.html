@@ -9648,7 +9648,7 @@ var key = keyOf(0, w, h, accent, state), cv = cache.get(key), cy, cx, tw, lx, A 
 if (!cv) cv = put(key, buttonImg(w, h, state, accent));
 if (cv) g.drawImage(cv, x, y);
 if (isMove && h >= 36 && A) {
-cy = y + ((h - 34) >> 1) + off;                       // 20 icon + 4 gap + 7 text, sitting above the stripe
+cy = y + (st.foot ? 4 : (h - 34) >> 1) + off;         // 20 icon + 4 gap + 7 text, sitting above the stripe (foot: above a line of numbers)
 cx = x + ((w - 20) >> 1);
 A.sprite(g, state >= 3 ? ICON2_OFF[icon] : ICON2[icon], cx, cy);
 if (label) R.Font.draw(g, label, x + (w >> 1), cy + 24, text, CENTER);
@@ -21210,7 +21210,7 @@ var DUEL_NAMES = ["The Nave", "Vespers", "The Leak", "Draught", "The Wake", "Blo
 var RULES = {
 embers: { name: "EMBERS", line: "Tension never falls below one pip." },
 called_shot: { name: "CALLED SHOT", line: "Obey, lose: +2. Defy, win: its guard breaks." },
-jester: { name: "THE JESTER", line: "It lies often. A lying stance: winner deals +1." },
+jester: { name: "THE JESTER", line: "It lies often. When its stance was a lie, the winner deals 1 more." },
 mourner: { name: "THE MOURNER", line: "Its ripostes deal +1. Its first wound is dulled." },
 blank: { name: "THE BLANK", line: "It shows no stance. Read it anyway." },
 hours: { name: "THE HOURS", line: "The bell has rung. Tension never falls below one pip." },
@@ -21220,34 +21220,34 @@ bell_3: { name: "LAUDS", line: "Every exchange is a Deathblow." },
 borrower: { name: "THE BORROWER", line: "It holds a copy of your boons." },
 likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
 reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
-balance: { name: "BALANCE", line: "A won Guard strains its posture most. Break it, win the act." },
-stagger: { name: "YOUR POSTURE", line: "A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
+balance: { name: "ITS POSTURE", line: "The bar under its health. Fill it and you win this act. A won Guard strains it most." },
+stagger: { name: "YOUR POSTURE", line: "Your own bar. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
 law_one_lie: { name: "ONE LIE", line: "It seals three blows at once. Exactly one stance is false." },
 law_one_truth: { name: "ONE TRUTH", line: "It seals three blows at once. Exactly one stance is true." },
 law_no_repeat: { name: "NO TWO ALIKE", line: "No stances. One Strike, one Guard, one Feint, in any order." },
 law_echo: { name: "THE ECHO", line: "Blows one and two differ. The third repeats one of them." },
 thief: { name: "THE THIEF", line: "It holds one of your moves. Win or clash to take it back." },
 open_mind: { name: "THE OPEN MIND", line: "The eye sits over the move it expects. It often counters that." },
-wheel: { name: "THE WHEEL", line: "In the gold frame: halved, no strain, and a clash costs you 1." },
-wheel_2: { name: "THE WHEEL TURNS", line: "Each win turns it. A coloured mark: where that move takes it." },
-wheel_3: { name: "THE DARK BLADE", line: "On top, nothing strains it and bleeding does no harm." },
+wheel: { name: "THE WHEEL", line: "The move in the gold frame hits for half and strains nothing. Clash with it: it costs you 1." },
+wheel_2: { name: "THE WHEEL TURNS", line: "Each win of yours turns it. The coloured lines show where each move would take it." },
+wheel_3: { name: "THE DARK BLADE", line: "While it is in the gold frame, your wins strain nothing and bleeding does no harm." },
 learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
-edge: { name: "ITS BEST BLOW", line: "A blow on 3+ blades: when on top, its own hits harder." },
-habit: { name: "A HABIT", line: "This never fails. Beat it that way twice, and it drops it." },
+edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
+habit: { name: "A HABIT", line: "The line above says what it always does. Beat it that way twice, and it stops." },
 hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
 hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
 hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint strains it by 2 more." },
 hand_B: { name: "DARK HAND", line: "Three dark blades: it starts each movement 1 HP down." },
-scars: { name: "SCARS", line: "Five blades alike: each movement starts it with fortify 1. Six: 2." },
-bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it starts with fortify 1." },
+scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act begins. Six: 2." },
+bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it blocks 1 of your first hit." },
 burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
 returns: { name: "ONCE MORE", line: "One rule of tonight comes back." },
-toll: { name: "THE TOLL", line: "After 2, 1: no stance shown, damage and strain doubled." },
+toll: { name: "THE TOLL", line: "When the count ends, it shows no stance, and damage and strain are doubled." },
 toll_2: { name: "HOLD THE BELL", line: "A clash holds the count where it is." },
-wager: { name: "THE WAGER", line: "It bets you repeat your last move. Do it and lose: +stake." },
-wager_2: { name: "THE STAKE", line: "Win with another: +stake to it. Repeats raise it, up to 3." },
-late: { name: "THE LATE MIRROR", line: "Your previous move meets its blow too, one beat late." },
-late_2: { name: "ONE BEAT LATE", line: "It wins: the Rival takes 1. It loses: you do, never fatally." }
+wager: { name: "THE WAGER", line: "It bets that you repeat your last move. Repeat it and lose: the stake is added." },
+wager_2: { name: "THE STAKE", line: "Win with another move and the stake is yours to deal. Each repeat raises it, up to 3." },
+late: { name: "THE LATE MIRROR", line: "The move you played last turn strikes again, against this turn's blow." },
+late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }
 };
 var BOSSES = {
 omenName: "THE SEVENTH DUEL",
@@ -23683,15 +23683,15 @@ feast: { hp: 1.8, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, dee
 stage: { hp: 1.7, value: 0.8, heat: 2, nerve: 0.55 }
 };
 var LIST = [
-{ id: 'nave', name: 'The Nave', line: 'Win Strikes in a row to drive it back 2, 3, then 4 paces. Lose and it takes that ground back, unless you first win with Guard or Feint.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win, also with Guard or Feint, drives it one pace more.', ways: ['doors', 'blood'] },
-{ id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings and you both order all three moves. Win a quiet turn to hear its second blow.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
-{ id: 'leak', name: 'The Leak', line: 'Body or water: one is true. A clash costs you 1, raises the tide, and both may lie next. The next hit deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
-{ id: 'draught', name: 'Draught', line: 'Win to take the wind. It grows each turn. A Strike spends all of it as damage. Guard and Feint hold it. Lose, and it is theirs.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
-{ id: 'wake', name: 'The Wake', line: 'Three of your dead, each with a habit. Copy the habit and the ghost trusts you. Betray it next turn and it takes 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
-{ id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
-{ id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
-{ id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
-{ id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
+{ id: 'nave', name: 'The Nave', line: 'Win with Strike to push it toward the doors, further each time in a row. Lose and you slip back. A Guard or Feint win keeps the ground.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win, also with Guard or Feint, drives it one pace more.', ways: ['doors', 'blood'] },
+{ id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings. Then you and it each put all three moves in order. Win the turns before it to hear part of its order.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
+{ id: 'leak', name: 'The Leak', line: 'Its body shows one move, its reflection another. One is true. A clash costs you 1, then both may lie, but the next hit deals 2 more.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
+{ id: 'draught', name: 'Draught', line: 'Win and the wind is yours. It grows every turn, until a winning Strike spends it all as damage. Lose a turn and it is the Rival\'s.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
+{ id: 'wake', name: 'The Wake', line: 'Three of your dead, each with a habit. Play that same move to earn its trust. Then beat the habit, and it takes 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
+{ id: 'moon', name: 'Blood Moon', line: 'Play the same move twice and an eye opens: it hides its stance and bets you repeat again. Win with another move to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
+{ id: 'kiln', name: 'The Kiln', line: 'A move you do not use heats up and hits harder. Use it and it goes cold and hits weaker. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
+{ id: 'feast', name: 'The Feast', line: 'Every win fills the loser\'s cup. A clash swaps the cups. At 5 in all comes a toast: whoever loses it drinks their cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
+{ id: 'stage', name: 'The Stage', line: 'Win with a move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
 ];
 var byId = {}, IDS = [];
 LIST.forEach(function (x) { byId[x.id] = x; IDS.push(x.id); });
@@ -26845,6 +26845,7 @@ var MOVES = ['S', 'G', 'F'], MCOL = { S: 19, G: 28, F: 30, B: 16 }, WORD = { S: 
 var BEATS = { S: 'F', F: 'G', G: 'S' }, BEATS_BY = { S: 'G', G: 'F', F: 'S' };
 var BX = { S: 4, G: 62, F: 120 };
 var C = { align: 'center', shadow: 1 }, C2 = { align: 'center' }, CB = { align: 'center', shadow: 1, scale: 2 }, RT = { align: 'right' };
+var SAFE = '\u2665-0';
 var MINI = { S: 'mini_S', G: 'mini_G', F: 'mini_F', B: 'st_bleed' };
 var CHOICE = { S: 'CUT DEEP', G: 'BREATHE', F: 'UNBALANCE', end: { S: ['END', 'IT'], G: ['LOWER', 'THE BLADE'], F: ['TAKE', 'THE MASK'] } };
 function hex(i) { return R.Pal.hex[i]; }
@@ -26890,24 +26891,24 @@ var a = S.duel.altar, i, m, o, w, l, was = odds, c, x;
 odds = {};
 for (i = 0; i < 3; i++) {
 m = MOVES[i]; if (!S.legal[m]) continue;
-o = odds[m] = { hit: null, risk: 'SAFE', dead: false, tag: null, col: 21, t: 0.25 };
+o = odds[m] = { hit: null, risk: SAFE, dead: false, tag: null, col: 21, t: 0.25 };
 w = legalR.indexOf(BEATS[m]) >= 0 ? sim(m, BEATS[m]) : null;
 l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
 if (w) o.hit = 'HIT ' + w.r;
 c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
-if (!w) { o.hit = 'NO HIT'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
+if (!w) { o.hit = 'HIT 0'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
 x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
 if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
 o.dead = !!l && l.dead;
 o.c = !w ? 9 : 21;
 if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
-else if (w && w.held) { o.tag = 'IT HOLDS ON'; o.col = 9; }
+else if (w && w.held) { o.tag = 'HOLDS ON'; o.col = 9; }
 else if (w && !w.r) { o.tag = 'BLOCKED'; o.col = o.c = 8; }
 else if (a.burn === m) { o.tag = 'BURNS +' + A.TUNE.BURN; o.col = 22; }
 else if (bet === m) { o.tag = 'BET ' + a.bet.stake; o.col = 19; }
 else if (wheel && wheel.top === m) { o.tag = 'HALVED'; o.col = 8; o.c = 8; }
 else if (wheel && wheel.fresh.indexOf(m) >= 0) { o.tag = 'UNSEEN +' + A.TUNE.UNLEARNED; }
-else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'ITS BEST +' + wheel.edge; o.col = 19; }
+else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'ITS BEST'; o.col = 19; }
 if (!o.hot && c && c.over === 'p') { o.tag = 'CLASH ENDS'; o.col = 23; o.hot = true; }
 if (c && c.dead && !o.dead) { o.tag = 'CLASH KILLS'; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
 if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
@@ -27393,7 +27394,7 @@ g.fillStyle = hex(f & 2 ? 22 : 20); g.fillRect(x, y, 56, 2); g.fillRect(x, y + h
 }
 g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
 R.Font.draw(g, o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
-if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === 'SAFE' ? 28 : o.big && f & 4 ? 23 : 19, RT);
+if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : o.big && f & 4 ? 23 : 19, RT);
 if (o.tag) {
 w = (R.Font.width(o.tag) >> 1) + 3; k = y - 5 - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
 g.fillStyle = hex(i ? 19 : o.col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);
@@ -28589,6 +28590,91 @@ R.Font.draw(g, text, 90, L.arenaY + 38, textT > 8.9 || (textT < 1.5 && textT > 1
 return { enter: enter, fall: fall, update: update, draw: draw, look: look };
 }
 R.SceneGhost = { create: create };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/_learn.js ----
+(function (R) {
+'use strict';
+var MINI = { S: 'mini_S', G: 'mini_G', F: 'mini_F' }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+var T = {
+fight: 'THIS FIGHT', its: 'ITS BOONS', yours: 'YOUR BOONS', next: 'TAP: NEXT', close: 'TAP: CLOSE', none: '(none yet)',
+turned: 'Now', goal: 'A better end',
+moves: 'The moves', movesLine: 'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
+clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
+price: 'Under each move', priceLine: 'Gold: what you deal if it wins. Red: what you lose if it is beaten.',
+status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'Its next hit deals {n} more.'] },
+you: 'You: ', it: 'The Rival: ',
+sign: ['A SIGN', 'Something small, while it stood there. Some signs come with lies, some mean nothing. Keep count: the book does too.']
+};
+function wrap(t) { return R.Font.wrap(t, 158); }
+function entry(name, text) { return { name: name, lines: wrap(text) }; }
+function rules(run, duel) {
+var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};
+if (t) {
+x = R.Trials.byId[t.id];
+out.push(entry(x.name, x.line));
+if (t.turned) out.push(entry(T.turned, x.turn));
+out.push(entry(T.goal, x.goal));
+} else if (duel.altar) {
+for (k = duel.phase; k >= 1; k--) (R.Run.cfg(run, { n: 7, phase: k }).cards || []).forEach(function (id) { if (k === duel.phase || !R.Run.LOCAL[id]) add(id); });
+Object.keys(told).reverse().forEach(function (id) { if (!R.Run.LOCAL[id] || (R.Run.cfg(run, duel).later || []).some(function (l) { return l.card === id; })) add(id); });
+ids.forEach(function (id) { c = all[id]; if (c && id !== 'returns') out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
+}
+function add(id) { if (ids.indexOf(id) < 0) ids.push(id); }
+return out;
+}
+function marks(duel) {
+var out = [];
+['p', 'r'].forEach(function (s) {
+Object.keys(T.status).forEach(function (k) {
+var n = duel[s].status[k];
+if (n > 0) out.push(entry((s === 'p' ? T.you : T.it) + T.status[k][0].toLowerCase(), T.status[k][1].replace('{n}', n)));
+});
+});
+return out;
+}
+function book(run, duel, room, boons) {
+var out = [];
+cut(T.fight, 23, marks(duel).concat(rules(run, duel), [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
+cut(T.its, 19, boons('r')); cut(T.yours, 21, boons('p'));
+function cut(title, col, list) {
+var page = { title: title, col: col, list: [] }, h = 0, i, n;
+out.push(page);
+for (i = 0; i < list.length; i++) {
+n = 11 + list[i].lines.length * 8;
+if (h + n > room && page.list.length) { page = { title: title, col: col, list: [] }; out.push(page); h = 0; }
+page.list.push(list[i]); h += n;
+}
+}
+return out;
+}
+function first(key) {
+var m = R.Game.meta;
+if (!m.told || typeof m.told !== 'object') m.told = {};
+if (m.told[key]) return false;
+m.told[key] = 1; R.Game.save();
+return true;
+}
+function after(run, res, slip) {
+var L = R.Text.tutorial || {};
+if (!res || res.over || res.beat !== undefined) return null;
+if (res.clash && res.tensionAfter > res.tensionBefore) {
+if (first('clash')) return { say: L.first_clash };
+if (first('pips')) return { say: L.first_tension };
+}
+if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && first('sign')) return { card: T.sign };
+return null;
+}
+function why(run, res) {
+if (run.runNo > 1 || run.duelN > 2 || !res.winner) return null;
+return res.winner === 'p' ? WORD[res.pm] + ' BEATS ' + WORD[res.rm] : WORD[res.rm] + ' BEATS ' + WORD[res.pm];
+}
+function beats(g, x, y, h, m) {
+var by = y + h - 12;
+g.fillStyle = R.Pal.hex[1]; g.fillRect(x + 4, by, 48, 9);
+R.Font.draw(g, 'BEATS', x + 8, by + 1, 10); R.Art.sprite(g, MINI[R.BEATS[m]], x + 40, by + 2);
+}
+R.Learn = { T: T, book: book, rules: rules, after: after, why: why, beats: beats };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- scenes/_moves_a.js ----
@@ -31879,7 +31965,8 @@ kiln: { style: 1, tag: 'k', bounds: [-60, 240] },
 feast: { style: 1, tag: 'f', bounds: [-60, 240] },
 stage: { style: 2, tag: 's', bounds: [-60, 240] }
 };
-var STRIKES = [0, 1, 2, 3, 4, 5].map(function (n) { return 'STRIKE: ' + n; }), PACES = ['', '1 PACE'];
+var PUSH = [0, 1, 2, 3, 4, 5].map(function (n) { return 'PUSH: ' + n; }), PACES = ['', '1 PACE'];
+var SAFE = '\u2665-0';                       // a move that costs nothing if it is beaten
 var DOOR = 360, NAVE0 = 78, NAVE1 = 306;     // the doors; where the pair stands at the first pace and at the last
 var C = { align: 'center', shadow: 1 }, RT = { align: 'right' }, C2 = { align: 'center' };
 function hex(i) { return R.Pal.hex[i]; }
@@ -31936,7 +32023,7 @@ if (id === 'stage') o.lamp[m] = toward(o.lamp[m], view.lamps.indexOf(m) >= 0 ? 1
 function label() {
 var n, w = view;
 stripCol = 10;
-if (id === 'nave') { strip = STRIKES[w.next]; if (w.run) stripCol = 21; }
+if (id === 'nave') { strip = PUSH[w.next]; if (w.run) stripCol = 21; }
 if (id === 'vespers') {
 n = w.every - 1 - w.count;
 if (w.flurry) { strip = 'THE BELL! ORDER ALL THREE'; stripCol = 21; }
@@ -32026,15 +32113,15 @@ price = {};
 for (i = 0; i < 3; i++) {
 m = MOVES[i]; if (!S.legal[m]) continue;
 w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null;
-price[m] = { hit: !w ? 'NO HIT' : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: l ? '\u2665-' + l.p : 'SAFE', dead: !!l && l.over === 'r' };
+price[m] = { hit: !w ? 'HIT 0' : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: l ? '\u2665-' + l.p : SAFE, dead: !!l && l.over === 'r' };
 }
 }
 room.foot = function (g, x, y, m) {
 var o = price[m], by = y + L.btnH - 12;
-if (!o) return;
+if (!o) { if (S.tutorial && !S.order) R.Learn.beats(g, x, y, L.btnH, m); return; }
 g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
 R.Font.draw(g, o.hit, x + 6, by + 1, o.col);
-if (o.dead) R.UI.skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === 'SAFE' ? 28 : 19, RT);
+if (o.dead) R.UI.skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : 19, RT);
 };
 room.turn = function* () {
 var duel = S.duel, brain = G.brain, pend = run.pending;
@@ -32079,13 +32166,14 @@ if (sealed.mirror) V.mclip = 'tell_' + sealed.mirror;
 if (id === 'wake') want.habit = 1;
 shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit || null, tells: sealed.tells || null };
 plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : view.want ? 'IT ' + MAY[view.urge] + WORD[view.want] : '';
-if (view.cornered) {
+if (tut) { /* one lesson at a time: these rules cannot come into play while the first fight is scripted */ }
+else if (view.cornered) {
 if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); k.play(V, 'stagger', 0.2); k.burst('ember', V.x, -18, 10, -Math.PI / 2, 2.4);       // bent, bleeding, and about to try anything
 if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
-if (view.hides) yield* once('corner', 'CORNERED', 'Beat me twice running and I hide my stance for a turn. My hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until I land one or we clash.');
+if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. Its hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until it lands one or you clash.');
 } else if (view.lunge) {
 word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-yield* once('lunge', 'NOTHING TO LOSE', 'A broken guard makes a wild blade. If you both Strike while mine is broken, you lose ' + TR.LUNGE + '. While yours is broken, I do.');
+yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When your guard is broken, it does.');
 }
 plates.b = shown.mirror ? 'WATER: ' + WORD[shown.mirror] : '';
 S.tell = sealed.tell; S.noStance = !sealed.tell;
@@ -32131,7 +32219,10 @@ yield* present(rs, was, sealed);
 S.called = null; S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.order = null;
 if (S.cool > 0) S.cool--;
 var res = rs[rs.length - 1], line = tut ? K.tutorialResult(res.turn, pm) : null;
-if (!line && !tut && !res.over && !turnedNow) line = comment(rs, was) || K.reaction(res, sealed, pm, called);
+var now = !line && !tut && !turnedNow ? R.Learn.after(run, res, S.slip) : null;         // a rule of the whole game, the first time it happens
+if (now && now.say) yield* K.sayWait(now.say, 1.2);
+else if (now) yield* showCard(now.card[0], now.card[1], 7);
+if (!line && !now && !tut && !res.over && !turnedNow) line = comment(rs, was) || K.reaction(res, sealed, pm, called);
 if (line) {
 if (tut || S.forceLine) { S.forceLine = false; if (tut && !res.over) yield* K.sayWait(line, 1.2); else K.say(line, true); }
 else K.say(line);
@@ -32218,6 +32309,8 @@ else if (r.tensionAfter > r.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch
 return;
 }
 K.hurt(ls, dmg);
+if (r.beat === undefined && (dmg = R.Learn.why(run, r))) word(dmg, w === 'p' ? 21 : 19);
+dmg = ls === 'p' ? r.dmgP : r.dmgR;
 if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HOLDS ON. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
 num(ls, dmg > 0 ? '-' + dmg : '0', dmg > 0 ? 19 : 8, dmg >= 4);
 if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
@@ -34212,9 +34305,9 @@ for (i = 0; i < 3; i++) {
 var on = i < lit;
 diamond(g, 76 + i * 10, y + 14 - (on && pop ? 1 : 0), on ? ((Math.floor(S.clock * 8 + i) & 1) ? 22 : 21) : 4);
 }
-g.fillStyle = hex(S.ledgerHot ? 25 : 24); g.fillRect(83, y + 23, 14, 9);
-g.fillStyle = hex(3); g.fillRect(84, y + 24, 12, 7);
-g.fillStyle = hex(12); g.fillRect(86, y + 26, 8, 1); g.fillRect(86, y + 28, 8, 1);
+g.fillStyle = hex(S.ledgerHot ? 25 : 24); g.fillRect(83, y + 22, 14, 11);
+g.fillStyle = hex(3); g.fillRect(84, y + 23, 12, 9);
+R.Font.draw(g, '?', 90, y + 24, 12, OPT_C);
 if (S.room && S.room.hud) S.room.hud(g, y + 11);      // duel 7: posture, and the movements fought so far
 if (n < 7) R.SceneForge.drawHud(g, S.forge, d, 101, y + 24);
 var px = 4, rx = 168, s;
@@ -34252,7 +34345,7 @@ m = MOVES[i];
 var dis = !S.finish && (!S.input || !canPick(m));
 S.bst.pressed = S.press === m && !dis;
 S.bst.disabled = dis;
-S.bst.icon = m;
+S.bst.icon = m; S.bst.foot = !!S.room;
 S.bst.glow = S.input && S.glow === m;
 S.bst.accent = MCOL[m];
 S.bst.broken = S.input && !S.legal[m] && !S.finish;
@@ -34274,18 +34367,21 @@ var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
 [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
 return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
 }
-function openLedger() { S.ledger = [[signPage()].concat(ledgerPage(S.duel.r.boons, true)), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
+function openLedger() {
+S.ledger = R.Learn.book(G.run, S.duel, L.btnY + L.btnH - 30 - L.arenaY - 18, function (side) { return side === 'r' ? [signPage()].concat(ledgerPage(S.duel.r.boons, true)) : ledgerPage(S.duel.p.boons); });
+S.overlay = 1; sfx('tick');
+}
 function drawOverlay(g) {
-var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
+var T = R.Learn.T, page = S.ledger[S.overlay - 1], list = page.list, y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
 R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
-R.Font.draw(g, its ? 'ITS BOONS' : 'YOUR BOONS', 10, y, its ? 19 : 21);
-R.Font.draw(g, its ? 'TAP: YOURS' : 'TAP: CLOSE', 170, y, 7, OPT_R);
+R.Font.draw(g, page.title, 10, y, page.col);
+R.Font.draw(g, S.overlay < S.ledger.length ? T.next : T.close, 170, y, 7, OPT_R);
 y += 12;
-if (!list.length) R.Font.draw(g, '(none yet)', 10, y, 7);
+if (!list.length) R.Font.draw(g, T.none, 10, y, 7);
 R.UI.button(g, 10, bot - 26, 160, 22, S.muteText, MUTE_ST);
-for (i = 0; i < list.length && y + 9 + list[i].lines.length * 8 <= bot - 30; i++) {
-R.Font.draw(g, list[i].name, 10, y, 10); y += 9;
-for (k = 0; k < list[i].lines.length; k++) { R.Font.draw(g, list[i].lines[k], 14, y, 8); y += 8; }
+for (i = 0; i < list.length; i++) {
+R.Font.draw(g, list[i].name, 10, y, page.col === 23 ? 21 : 10); y += 9;
+for (k = 0; k < list[i].lines.length; k++) { R.Font.draw(g, list[i].lines[k], 14, y, page.col === 23 ? 10 : 8); y += 8; }
 y += 2;
 }
 }
@@ -34450,11 +34546,12 @@ S.muteText = st.muted ? 'SOUND: OFF' : 'SOUND: ON';
 R.Save.commit(); sfx('tick');
 return;
 }
-S.overlay = S.overlay === 1 ? 2 : 0; sfx(S.overlay ? 'tick' : 'back'); return;
+S.overlay = S.overlay < S.ledger.length ? S.overlay + 1 : 0; sfx(S.overlay ? 'tick' : 'back'); return;
 }
 S.tapped = true;
 if (S.room && S.room.skips && S.room.skips(x, y)) return;
 if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
+if (S.input && S.room && y >= L.arenaY - 1 && y < L.arenaY + 12) { openLedger(); return; }      // the strip: the rule it is about
 var a = activeAt(x, y), m = btnAt(x, y);
 if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
 if (S.fourth && S.input && y >= L.btnY - 36 && y < L.btnY - 10) { S.press = 'B'; sfx('tick'); return; }      // press7: break off

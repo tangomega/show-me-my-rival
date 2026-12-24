@@ -1,0 +1,97 @@
+// SHOW ME MY RIVAL - what a new player can look up, and what is said the first time it happens. Not a scene.
+// Two promises: a rule that was on a card can always be read again (the book, behind the ? and the strip under the health
+// bars), and a rule of the whole game is told in the turn it first matters, once. Nothing here reads the seal.
+(function (R) {
+  'use strict';
+
+  var MINI = { S: 'mini_S', G: 'mini_G', F: 'mini_F' }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+  var T = {
+    fight: 'THIS FIGHT', its: 'ITS BOONS', yours: 'YOUR BOONS', next: 'TAP: NEXT', close: 'TAP: CLOSE', none: '(none yet)',
+    turned: 'Now', goal: 'A better end',
+    moves: 'The moves', movesLine: 'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
+    clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
+    price: 'Under each move', priceLine: 'Gold: what you deal if it wins. Red: what you lose if it is beaten.',
+    status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'Its next hit deals {n} more.'] },
+    you: 'You: ', it: 'The Rival: ',
+    sign: ['A SIGN', 'Something small, while it stood there. Some signs come with lies, some mean nothing. Keep count: the book does too.']
+  };
+
+  function wrap(t) { return R.Font.wrap(t, 158); }
+  function entry(name, text) { return { name: name, lines: wrap(text) }; }
+
+  // Every rule in force now, the newest place first. Fight 7: the cards of this movement, then those told before it.
+  function rules(run, duel) {
+    var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};
+    if (t) {
+      x = R.Trials.byId[t.id];
+      out.push(entry(x.name, x.line));
+      if (t.turned) out.push(entry(T.turned, x.turn));
+      out.push(entry(T.goal, x.goal));
+    } else if (duel.altar) {
+      for (k = duel.phase; k >= 1; k--) (R.Run.cfg(run, { n: 7, phase: k }).cards || []).forEach(function (id) { if (k === duel.phase || !R.Run.LOCAL[id]) add(id); });
+      Object.keys(told).reverse().forEach(function (id) { if (!R.Run.LOCAL[id] || (R.Run.cfg(run, duel).later || []).some(function (l) { return l.card === id; })) add(id); });
+      ids.forEach(function (id) { c = all[id]; if (c && id !== 'returns') out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
+    }
+    function add(id) { if (ids.indexOf(id) < 0) ids.push(id); }
+    return out;
+  }
+  function marks(duel) {
+    var out = [];
+    ['p', 'r'].forEach(function (s) {
+      Object.keys(T.status).forEach(function (k) {
+        var n = duel[s].status[k];
+        if (n > 0) out.push(entry((s === 'p' ? T.you : T.it) + T.status[k][0].toLowerCase(), T.status[k][1].replace('{n}', n)));
+      });
+    });
+    return out;
+  }
+  // room: the pixels a page has. boons(side): the entries duel.js makes of a fighter's boons. A page that is full goes on on the next.
+  function book(run, duel, room, boons) {
+    var out = [];
+    cut(T.fight, 23, marks(duel).concat(rules(run, duel), [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
+    cut(T.its, 19, boons('r')); cut(T.yours, 21, boons('p'));
+    function cut(title, col, list) {
+      var page = { title: title, col: col, list: [] }, h = 0, i, n;
+      out.push(page);
+      for (i = 0; i < list.length; i++) {
+        n = 11 + list[i].lines.length * 8;
+        if (h + n > room && page.list.length) { page = { title: title, col: col, list: [] }; out.push(page); h = 0; }
+        page.list.push(list[i]); h += n;
+      }
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- said once, when it first happens
+  function first(key) {
+    var m = R.Game.meta;
+    if (!m.told || typeof m.told !== 'object') m.told = {};
+    if (m.told[key]) return false;
+    m.told[key] = 1; R.Game.save();
+    return true;
+  }
+  // After an exchange in fights 1 to 6: { say } (the Rival tells you), { card: [name, text] }, or null.
+  function after(run, res, slip) {
+    var L = R.Text.tutorial || {};
+    if (!res || res.over || res.beat !== undefined) return null;
+    if (res.clash && res.tensionAfter > res.tensionBefore) {
+      if (first('clash')) return { say: L.first_clash };
+      if (first('pips')) return { say: L.first_tension };
+    }
+    if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && first('sign')) return { card: T.sign };
+    return null;
+  }
+  // A player's first two fights: the reason for every hit, in three words.
+  function why(run, res) {
+    if (run.runNo > 1 || run.duelN > 2 || !res.winner) return null;
+    return res.winner === 'p' ? WORD[res.pm] + ' BEATS ' + WORD[res.rm] : WORD[res.rm] + ' BEATS ' + WORD[res.pm];
+  }
+  // The foot of a button while the first lesson runs: what this move beats.
+  function beats(g, x, y, h, m) {
+    var by = y + h - 12;
+    g.fillStyle = R.Pal.hex[1]; g.fillRect(x + 4, by, 48, 9);
+    R.Font.draw(g, 'BEATS', x + 8, by + 1, 10); R.Art.sprite(g, MINI[R.BEATS[m]], x + 40, by + 2);
+  }
+
+  R.Learn = { T: T, book: book, rules: rules, after: after, why: why, beats: beats };
+})(globalThis.RIVAL = globalThis.RIVAL || {});

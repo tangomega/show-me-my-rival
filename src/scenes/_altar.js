@@ -9,6 +9,7 @@
   var BEATS = { S: 'F', F: 'G', G: 'S' }, BEATS_BY = { S: 'G', G: 'F', F: 'S' };
   var BX = { S: 4, G: 62, F: 120 };
   var C = { align: 'center', shadow: 1 }, C2 = { align: 'center' }, CB = { align: 'center', shadow: 1, scale: 2 }, RT = { align: 'right' };
+  var SAFE = '\u2665-0';
   var MINI = { S: 'mini_S', G: 'mini_G', F: 'mini_F', B: 'st_bleed' };
 
   // The finishers and the endings, as they stand over the buttons.
@@ -61,24 +62,24 @@
       odds = {};
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
-        o = odds[m] = { hit: null, risk: 'SAFE', dead: false, tag: null, col: 21, t: 0.25 };
+        o = odds[m] = { hit: null, risk: SAFE, dead: false, tag: null, col: 21, t: 0.25 };
         w = legalR.indexOf(BEATS[m]) >= 0 ? sim(m, BEATS[m]) : null;
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
         c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
-        if (!w) { o.hit = 'NO HIT'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
+        if (!w) { o.hit = 'HIT 0'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
         o.dead = !!l && l.dead;
         o.c = !w ? 9 : 21;
         if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
-        else if (w && w.held) { o.tag = 'IT HOLDS ON'; o.col = 9; }
+        else if (w && w.held) { o.tag = 'HOLDS ON'; o.col = 9; }
         else if (w && !w.r) { o.tag = 'BLOCKED'; o.col = o.c = 8; }
         else if (a.burn === m) { o.tag = 'BURNS +' + A.TUNE.BURN; o.col = 22; }
         else if (bet === m) { o.tag = 'BET ' + a.bet.stake; o.col = 19; }
         else if (wheel && wheel.top === m) { o.tag = 'HALVED'; o.col = 8; o.c = 8; }
         else if (wheel && wheel.fresh.indexOf(m) >= 0) { o.tag = 'UNSEEN +' + A.TUNE.UNLEARNED; }
-        else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'ITS BEST +' + wheel.edge; o.col = 19; }
+        else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'ITS BEST'; o.col = 19; }
         if (!o.hot && c && c.over === 'p') { o.tag = 'CLASH ENDS'; o.col = 23; o.hot = true; }
         if (c && c.dead && !o.dead) { o.tag = 'CLASH KILLS'; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
@@ -610,7 +611,7 @@
       }
       g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
       R.Font.draw(g, o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
-      if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === 'SAFE' ? 28 : o.big && f & 4 ? 23 : 19, RT);
+      if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : o.big && f & 4 ? 23 : 19, RT);
       if (o.tag) {
         w = (R.Font.width(o.tag) >> 1) + 3; k = y - 5 - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
         g.fillStyle = hex(i ? 19 : o.col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);
