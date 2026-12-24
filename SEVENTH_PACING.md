@@ -63,3 +63,30 @@ About 105 choices in twenty minutes; 75 to 80 of them are exchanges, the rest pr
 The fight as it is today (f49218b, four fights): 13 to 22 choices, one about every 4 s, 1 to 1.4 minutes of picture and 2 to 3 minutes in all; the false ending and the Thief's theft are one wait of 23 s. The choices must stay as close together while the fight grows tenfold.
 
 Testers play each prototype and the present fight, in a different order each. They note, at the moment it happens: *I was watching*, *I wanted to skip*, *I forgot I was playing rock, paper, scissors*. A prototype wins when it has the fewest of the first two and the scene its testers retell afterwards. Claude testers judge choices, clarity and pictures; only a person at a screen can judge the wait.
+
+## Proposed: what you took
+
+Every room of fights 1 to 6 holds one thing. Win the room its own way (`R.Trials` `ways[0]`) and you carry it off; win by force and he has it. Nothing explains this. In the seventh fight a fourth slot opens beside the three moves, and each thing works once, for whoever has it. The first run is a surprise; in the second the player looks at every room differently. No unlocks: it starts from nothing in every run.
+
+| Room | Thing | What it does, once |
+|---|---|---|
+| Nave | the door | this exchange does not happen |
+| Vespers | the bell | the next hit to land, whoever's, deals 4 more |
+| Leak | the reflection | its owner plays two moves, the better one counts |
+| Draught | the wind | all three pips light at once |
+| Wake | the ghost | takes the next blow whole |
+| Moon | the eye | yours: his next stance is no lie. His: it is hidden |
+| Kiln | the coal | the owner's next hit deals 3 more |
+| Feast | the cup | the next hit gives back the last one taken, at most 5 |
+| Stage | the curtain | the last exchange never happened, not even a death |
+
+Rules: `src/game/things7.js` (not in the build), checked by `tools/test_things7.js`. In a copy of the sim (400 runs, 2 seeds; the winner of the seventh fight, for a stance reader who knows the sign / the adaptive bot / the habit bot):
+
+| | reader | adaptive | habit |
+|---|---|---|---|
+| no things | 75% | 69% | 11% |
+| all six yours | 88% | 82% | 18% |
+| all six his | 60% | 57% | 8% |
+| as the bots won the rooms | 77% | 67% | 7% |
+
+So it matters and decides nothing alone. The rooms are not ready for it: bots win the Wake its own way nine times in ten and Vespers three in four, but the Nave, the Leak, the Stage and the Moon one time in five or fewer. Those have to move towards one in two.
