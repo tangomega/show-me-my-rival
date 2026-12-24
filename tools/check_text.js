@@ -56,7 +56,8 @@ const SEVENTH = {
   arm: 6, arm_S: 4, arm_G: 4, arm_F: 4, arm_even: 4, turn: 8, resist: 8, resist_S: 3, resist_G: 3, resist_F: 3, unlearned: 6, learn: 6, burn: 4, burned: 4, returns_2: 3, returns_5: 3, returns_6: 3, returns_7: 3,
   toll_3: 3, toll_2: 3, toll_1: 3, toll_hit: 5, toll_miss: 5, hold: 4,
   bet_S: 4, bet_G: 4, bet_F: 4, bet_up: 5, bet_won: 6, bet_lost: 6,
-  late_win: 6, late_lose: 6, false_title: 4, death_5: 4, death_6: 4, death_7: 4
+  late_win: 6, late_lose: 6, false_title: 4, death_5: 4, death_6: 4, death_7: 4,
+  m8: 6, six_in: 6, six_none: 4, death_8: 4
 };
 // Old names of the same arrays: checked for identity here, then skipped (their lines are not duplicates).
 const ALIAS = { seventh_p2: 'seventh_m2', seventh_p3: 'seventh_m3', seventh_p4: 'seventh_m4' };
@@ -227,6 +228,7 @@ const Font = globalThis.RIVAL.Font;
   ok(TU.HAND === 3 && TU.HABIT === 2, 'rule cards hand_*, habit: three blades, two wins');
   says('wheel', new RegExp('costs you ' + TU.COVER + '\\.'), 'TUNE.COVER');
   ok(new RegExp('by ' + TU.CLASH_P + ',').test(T.rules.stagger.line), 'rule card stagger: TUNE.CLASH_P');
+  says('six_2', new RegExp('Land ' + TU.SWEEP + ' '), 'TUNE.SWEEP'); says('six_3', new RegExp(TU.LEND + ' at most'), 'TUNE.LEND');
   says('stagger', new RegExp(': ' + TU.STAGGER + ' damage'), 'TUNE.STAGGER');
   ok(new RegExp('by ' + TU.CUT_POISE + '$').test(T.ui.seventh_fin_F_line) && new RegExp(' ' + TU.CUT_HP + ' ').test(T.ui.seventh_fin_S_line), 'the finishers say what they do');
   // the duel 1 card and the last bonfire say what the wheel will be; no text may promise one of the retired faces
@@ -236,7 +238,7 @@ const Font = globalThis.RIVAL.Font;
   // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
   const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo heavy choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
     'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
-    'act_5 act_6 act_7 wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise toll toll_0 toll_held double bet stake bet_line late habit habit_cs habit_cc habit_rs habit_rf habit_pg habit_pc habit_drop clash_p ' +
+    'act_5 act_6 act_7 act_8 six_law six_law_B six_tag six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise toll toll_0 toll_held double bet stake bet_line late habit habit_cs habit_cc habit_rs habit_rf habit_pg habit_pc habit_drop clash_p ' +
     'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
   for (const k of UI7) {
     const v = T.ui['seventh_' + k];
@@ -449,7 +451,7 @@ const FRESH_POOLS = [
   ['final duel (later faces)', bossCats, ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
   ['the seventh fight', Object.keys(SEVENTH).filter(k => !/^(mem_|closed_|false_again|law_|death_)/.test(k)).map(k => 'seventh_' + k), ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
   ['the seventh fight, laws after a win', ['seventh_law_one_truth', 'seventh_law_no_repeat', 'seventh_law_echo'], ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
-  ['the seventh fight, death', ['seventh_death_1', 'seventh_death_2', 'seventh_death_3', 'seventh_death_4', 'seventh_death_5', 'seventh_death_6', 'seventh_death_7'], ['death1'], { duel: 7, turns: 80, score: 70, hp: 0, rivalHp: 3 }],
+  ['the seventh fight, death', ['seventh_death_1', 'seventh_death_2', 'seventh_death_3', 'seventh_death_4', 'seventh_death_5', 'seventh_death_6', 'seventh_death_7', 'seventh_death_8'], ['death1'], { duel: 7, turns: 80, score: 70, hp: 0, rivalHp: 3 }],
   ['final blow', ['rival_defeated_final'], ['run1', 'run2'], { duel: 7, turns: 90, score: 70, hp: 5, rivalHp: 0 }],
   ['victory screen', ['victory_summary'], ['win1', 'win2'], { duel: 7, turns: 120, score: 70, hp: 5 }],
   ['credits', ['credits_footnotes'], ['win1', 'win2'], { duel: 7, turns: 120, score: 70, hp: 5, rivalHp: 0 }]
@@ -530,6 +532,8 @@ const FRESH_KNOWN = [
 // Lines a new player can meet that use a history marker but claim nothing the profile lacks (reviewed at P1.0): they
 // speak of this run, this fight, a rule, or invite a return.
 const FRESH_OK = [
+  "seventh_six_in: Remember me?",
+  "seventh_six_none: Not that. I've had that one.",
   "player_death: Was that the plan? It looked like the plan. It always does.",
   "player_death_final: All that way, to die on the last step. Walk it again.",
   "player_low_hp: {hp} health left. I'd say 'careful', but you never are.",

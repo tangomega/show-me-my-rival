@@ -1817,11 +1817,11 @@ function blindTests() {
   where = 'blind';
   const t = Date.now();
   // (no Called Shot: no fight turns it on any more; its rules are tested in tools/test_combat.js)
-  const WANT = ['duels 1-6', 'movement:1', 'movement:2', 'movement:3', 'movement:4', 'movement:5', 'movement:6', 'movement:7', 'mimic', 'ledger', 'tally', 'coin stamp'];
+  const WANT = ['duels 1-6', 'movement:1', 'movement:2', 'movement:3', 'movement:4', 'movement:5', 'movement:6', 'movement:7', 'movement:8', 'mimic', 'ledger', 'tally', 'coin stamp'];
   const CFGS = [
     { name: 'Storm, Thief + Stolen Ledger', need: ['duels 1-6', 'movement:1', 'movement:2', 'movement:3', 'movement:4', 'ledger'], clock0: 1.86e12, veteran: true, form: [1, 2, 3, 4], pre: ['stolen_ledger'] },
     { name: 'Toll, Wager + Liar\'s Tally', need: ['movement:5', 'movement:6', 'tally'], clock0: 1.861e12, veteran: true, form: [1, 5, 6, 4], pre: ['liars_tally'] },
-    { name: 'Late Mirror, Storm + Liar\'s Coin', need: ['movement:7', 'coin stamp'], clock0: 1.862e12, veteran: true, form: [1, 7, 2, 4], relic: 'relic_liars_coin' },
+    { name: 'Late Mirror, Storm + Liar\'s Coin', need: ['movement:7', 'movement:8', 'coin stamp'], clock0: 1.862e12, veteran: true, form: [8, 7, 2, 4], relic: 'relic_liars_coin' },
     { name: 'the swapped bodies', need: ['mimic'], clock0: 1.863e12, veteran: true, form: [1, 6, 7, 4], memory7: 'F' }
   ];
   const covered = new Set(), samples = [], liveStarts = {};
@@ -2069,7 +2069,7 @@ function parityTests() {
   let sim = null;
   try { sim = require(path.join(__dirname, 'sim.js')); } catch (e) { fail('parity: tools/sim.js cannot be required: ' + (e && e.message)); return; }
   if (!sim || typeof sim.runChain !== 'function' || typeof sim.commitInput !== 'function') { fail('parity: tools/sim.js does not export runChain and commitInput'); return; }
-  const t = Date.now(), FORMS = [[1, 2, 3, 4], [1, 5, 6, 4], [1, 7, 2, 4], [1, 6, 7, 4], [1, 3, 5, 4]], MAXR = 12, lines = [];
+  const t = Date.now(), FORMS = [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4], [1, 3, 5, 4]], MAXR = 12, lines = [];
   for (const form of [null].concat(FORMS)) {                       // null: the form the run builds for itself
     const nat = form === null, label = nat ? 'its own form' : 'form ' + form.join('');
     where = 'parity:' + label;
@@ -2206,7 +2206,7 @@ function sealTraceTests() {
   where = 'sealtrace';
   const t = Date.now(), O = oracle.R.Run;
   const CFGS = [{ name: 'T1 fresh', clock0: 1.8e12 }];
-  [[1, 2, 3, 4], [1, 5, 6, 4], [1, 7, 2, 4], [1, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them
+  [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them
     const coin = i % 2 === 1;
     CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: 1.81e12 + i * 2e10, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
   });

@@ -1,6 +1,6 @@
 // Resolved-config rule lint (tools only: it changes nothing under src/).
 //
-// Walks four seventh fights (FIGHTS: every opening and every movement between them), plus duels 1-6, through the real R.Run.create / startDuel / startPhase.
+// Walks five seventh fights (FIGHTS: every opening and every movement between them), plus duels 1-6, through the real R.Run.create / startDuel / startPhase.
 // The rules of each fight are read off the duel those functions build (R.Combat.callsOf, mimic, stance, floor),
 // never rebuilt from the table; the look and the rule cards come from R.Run.cfg(run, duel). Checks:
 //   (a) every live rule's card is shown at or before the first fight where the rule goes live
@@ -83,16 +83,17 @@ function msDiff(got, want) {
 // without a bleed blade. checkFights() fails when R.Run has a lead or a movement that none of them holds.
 const FIGHTS = [
   { id: 'S', lead: 'S', form: [1, 2, 3, 4], wheel: 'SSSSGF' }, { id: 'G', lead: 'G', form: [1, 5, 6, 4], wheel: 'GGGSFB' },
-  { id: 'F', lead: 'F', form: [1, 7, 2, 4], wheel: 'FFFFFF' }, { id: 'even', lead: 'even', form: [1, 6, 7, 4], wheel: 'SGFSGF' }
+  { id: 'F', lead: 'F', form: [1, 7, 2, 4], wheel: 'FFFFFF' }, { id: 'even', lead: 'even', form: [1, 6, 7, 4], wheel: 'SGFSGF' },
+  { id: 'six', lead: 'G', form: [8, 5, 2, 4], wheel: 'SGFBSG' }      // the second opening
 ];
-// Rows expected from the walk: 4 fights x (6 duels + 4 acts).
-const ROWS_EXPECTED = 40;
+// Rows expected from the walk: 5 fights x (6 duels + 4 acts).
+const ROWS_EXPECTED = 50;
 
 // Which rule cards (R.Text.rules ids) explain each live rule. A live rule needs one of them shown first.
 const RULE_CARDS = {
   calls: ['called_shot'],
   'floor=1': ['embers', 'bell_1', 'reflection', 'hours'],
-  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'], learn: ['learn'], burn: ['burn'], returns: ['returns'],
+  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'], act8: ['six'], learn: ['learn'], burn: ['burn'], returns: ['returns'],
   'floor=2': ['bell_2'],
   'floor=3': ['bell_3'],
   'stance=none': ['blank'],
@@ -113,6 +114,8 @@ function shownAt(row, D) {
 const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: read(); stripT = 0; cards(S.form.cards); return;',
   'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
@@ -126,11 +129,11 @@ const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
 const CHANGE_KNOWN = [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'];        // by the movement entered (cfg.act)
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
-  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'room'];
+  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'room', 'ramp'];      // ramp: the Six get harder one by one
 const LEAD_KEYS = ['string', 'maxR'];                    // what an opening may add besides (string: the law card says it)
 const FACE_KEYS = ['id', 'name', 'phases'];
 const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls', 'stance', 'mimic', 'innate', 'fortify', 'copyBoons',
-  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act'];
+  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'ramp'];
 // The faces whose intro / phase-2 line may come from the classic categories (scenes/duel.js bossTaunt fallback).
 const TAUNT_FALLBACK = { unmasked: { intro: 'final_duel_intro', p2: 'phase2' } };
 
@@ -154,7 +157,7 @@ function rowOf(face, run, d) {
     calls: R.Combat.callsOf(d), mimic: !!d.mimic, stance: d.stance === undefined ? null : d.stance, floor: R.Combat.floorOf(d),
     wheel: !!R.Altar.wheel(d),
     learn: R.Altar.wheel(d) !== null && R.Altar.wheel(d).never.length > 0 && R.Altar.wheel(d).spokes.some(b => b !== 'B'),
-    edge: edgeEver(d), scar: d.n === 7 && R.Altar.scarOf(run.wheel7) > 0,
+    edge: edgeEver(d), scar: d.n === 7 && !R.Altar.six(d) && R.Altar.scarOf(run.wheel7) > 0,
     duel: { floor: d.floor, stance: d.stance === undefined ? null : d.stance, mimic: !!d.mimic, n: d.n, phase: d.phase },
     D
   };
@@ -452,7 +455,7 @@ const SCREENS = [
       'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'infoLine <- sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
     reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 2 },      // whole: stored, and R.Altar.mind; top: what he expects, in the finale and by the Ledger
-    order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.shown', 'S.input = true;'] }
+    order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', '.tell(sealed.shown', 'S.input = true;'] }
 ];
 
 // The argument list of every call in code (strings blanked), at its own depth only: [{ callee, args, at }].

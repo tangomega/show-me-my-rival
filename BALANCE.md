@@ -186,7 +186,7 @@ Who gets made, share of the runs that reached the altar:
 
 ## 8c. The seventh fight's movements
 
-There is one seventh fight, made of four movements out of seven: The Altar, two of the five in the middle, Show Me My Rival. `node tools/sim.js --unlocks all --set form=2,5` fixes the middle pair, `wheel=SSGGFF` the blades, `lead=S` the opening, `law=<id>` the law; `--set M.<id>.<field>=n` overrides one number.
+There is one seventh fight, made of four movements out of eight: an opening (The Altar or The Six), two of the five in the middle, Show Me My Rival. `node tools/sim.js --unlocks all --set form=2,5` fixes the middle pair, `wheel=SSGGFF` the blades, `lead=S` the opening, `law=<id>` the law; `--set M.<id>.<field>=n` overrides one number.
 
 Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d; "few": under 100 arrivals):
 
