@@ -8,7 +8,7 @@ How fights 1 to 6 are ended decides the seventh. Code: `src/game/karma.js` (pure
 |---|---|---|---|
 | Strike | ruthless: don't stop | its Strikes +1 | EXE, BLD |
 | Guard | merciful: let it live | your first 3 hits -1, but 3 won Guards make it yield | RIP, TEN |
-| Feint | deceitful: say it is over | it lies more | TRK, CHA, INF |
+| Feint | deceitful: fake mercy | it lies more | TRK, CHA, INF |
 
 There is no neutral button: neutral is what mixing gives. The challenge of a room is its own way of being won (`ways[0]`); a Rival that yielded counts too. Met: +2 max HP, and the stage that ending calls is fiercer.
 

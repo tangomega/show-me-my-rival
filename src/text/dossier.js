@@ -790,8 +790,8 @@
     seventh_end_F: "TAKE THE MASK",
     // posture, theft, the open mind
     seventh_posture: "POSTURE",
-    seventh_posture_r: "ITS POSTURE BREAKS",
-    seventh_posture_p: "YOUR POSTURE BREAKS",
+    seventh_posture_r: "ITS BAR IS FULL",
+    seventh_posture_p: "YOUR BAR IS FULL: -2",
     seventh_holds: "IT HOLDS YOUR {move}",
     seventh_cannot: "SO IT CANNOT {move}",
     seventh_returned: "YOURS AGAIN",

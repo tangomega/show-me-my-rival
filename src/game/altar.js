@@ -761,9 +761,9 @@
       }
     }
     if (holds(a, 5) && !duel.over) {                              // a clash holds the bell
-      a.rang = w || a.toll ? 0 : (a.rang | 0) + 1;
-      if (w || a.rang > 1) { a.toll = a.toll > 0 ? a.toll - 1 : T.TOLL; a.rang = 0; }      // but not a second time under it
-      ev.push({ t: 'toll', n: a.toll, held: !w && a.rang < 2 && !(a.toll === T.TOLL) });
+      a.rang = w || a.toll ? 0 : (a.rang | 0) + 1; x = !w && a.rang < 2;
+      if (!x) { a.toll = a.toll > 0 ? a.toll - 1 : T.TOLL; a.rang = 0; }      // but not a second time under it
+      ev.push({ t: 'toll', n: a.toll, held: x });
     }
     if (a.bet && !a.play) {
       if (res.pm === a.bet.on) a.bet.stake = Math.min(T.BET_MAX, a.bet.stake + 1);
