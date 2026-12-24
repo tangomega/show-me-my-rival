@@ -21025,7 +21025,7 @@ hand_B: { name: "DARK HAND", line: "Three dark blades: it starts each movement 1
 scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act begins. Six: 2." },
 bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it blocks 1 of your first hit." },
 burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
-recital: { name: "SIX ENDINGS", line: "It repeats your six finishing blows, in order. Beat each one." },
+recital: { name: "SIX ENDINGS", line: "It uses the blows you ended the six fights with. Beat each one." },
 fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
 fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
 fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },
@@ -21305,7 +21305,7 @@ endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEX
 omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
 waitsHere: 'Behind both, an old face waits.',
 causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
-recital: function (p) { return 'HOW DID YOU END FIGHT ' + p.n + '?'; }, recitalAt: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return (t ? t.name.toUpperCase() + '. ' : '') + 'ITS BLOW COMES BACK'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
+recital: function (p) { return p.back ? 'FIGHT ' + p.n + ': YOU TURNED YOUR BACK' : 'YOUR LAST BLOW OF FIGHT ' + p.n; }, recitalAt: function (p) { return p.grim ? 'COMES BACK. BEAT IT. ITS HITS +' + p.grim : p.back ? 'SO IT DOES AS IT LIKES' : 'COMES BACK AT YOU. BEAT IT'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
 ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
 tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
 };
@@ -24694,8 +24694,9 @@ endString(a);
 else s.i++;
 } else if (a.rest > 0) a.rest--;
 if (a.play) {
-res.play = { n: a.play.seq[a.play.i].n, right: w === 'p' };
-if (w === 'p') a.play.right++;
+x = a.play.seq[a.play.i];
+res.play = { n: x.n, right: w !== 'r' || x.blow === 'B' };
+if (res.play.right) a.play.right++;
 if (++a.play.i >= a.play.seq.length) {
 ev.push({ t: 'played', n: a.play.right, all: a.play.right === a.play.seq.length });
 if (!duel.over && a.play.right === a.play.seq.length) {
@@ -27674,7 +27675,7 @@ bars.p = a.poise.p / a.max.p; bars.r = a.poise.r / a.max.r;
 if (AU && AU.stake && a.bet) AU.stake(a.bet.stake);
 i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
 if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
-else if (reciting) { law = reciting.grim ? 'YOU FORGOT ' + reciting.grim + '. ITS HITS +' + reciting.grim : R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
+else if (reciting) { law = R.Text.forge.recital(reciting); lawC = reciting.back ? 10 : 21; }
 else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
 else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'NEXT TURN: NO STANCE, HITS x' + A.tuned(d, 'TOLL_X') : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
 else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
@@ -28328,10 +28329,21 @@ g.fillStyle = hex(c); g.fillRect(x + 36 - w, y + 1, w * 2, 2); g.fillStyle = hex
 }
 for (n = S.duel.phase, i = 0; i < n; i++) { g.fillStyle = hex(i < n - 1 ? 18 : 23); g.fillRect(106 + i * 6, y + 6, 4, 4); }
 };
+function endings(g) {
+var q = S.duel.altar.play, i, n, x, top = L.arenaY + stripB - 24, y = top + 13, c, t;
+if (!q) return;
+n = q.seq.length;
+R.Font.draw(g, R.Text.forge.recitalAt(reciting), 90, top + 3, reciting.grim ? 19 : 9, C2);
+for (i = 0; i < n; i++) {
+t = i === q.i; x = 90 - n * 9 + i * 18 + 1; c = t ? 21 : 5;
+g.fillStyle = hex(c); g.fillRect(x, y, 16, 14); g.fillStyle = hex(1); g.fillRect(x + 1, y + 1, 14, 12);
+if (i < q.i) R.Art.sprite(g, MINI[q.seq[i].blow], x + 4, y + 3); else R.Font.draw(g, t ? '?' : String(q.seq[i].n), x + 8, y + 3, t ? (Math.floor(S.clock * 3) & 1 ? 23 : 21) : 6, C2);
+}
+}
 room.over = function (g) {
 var i, m, x, a = S.duel.altar, t, w, h, y = L.btnY, o;
 pres.over(g); if (choosing) { drawChoice(g); return; }
-if (S.input && reciting && !reciting.grim) { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, R.Text.forge.recitalAt(reciting), 90, L.arenaY + 3, 9, C2); } if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
+if (reciting && !wideTo) endings(g); if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
 if (shape && shape.on()) { shape.over(g); return; }
 if (heave && heave.on()) { heave.over(g); return; }
 if (soul.asking()) soul.over(g);
