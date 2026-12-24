@@ -30842,7 +30842,13 @@ jump(0.6, STEEL); sfx('whoosh_f', { pitch: 0.5 }); k.shake(4); k.cam.zf = 1; k.p
 6: function* () {
 k.cam.hold = 90; k.cam.zf = 1; k.cam.fast = 2; V.str = 0.8; sfx('yank'); yield 0.3; V.str = 0; k.play(V, 'death', 0.5); sfx('clank', { pitch: 0.7 }); yield 0.42; jump(1); k.pose(P, 'kneel', 1); k.puff(P.x, 0, true); sfx('step', { pitch: 0.5 }); yield 0.45; P.str = 1.2; sfx('yank', { pitch: 1.3 }); k.play(P, 'launch', 0.3); k.lift(P, -16, 0.16); yield 0.26; P.str = 0; k.lift(P, 0, 0.14, k.eIn); yield 0.14; k.play(P, 'land', 0.24); k.shake(2); k.go(P, V.x - side() * 34, 0.5, k.eIO); yield 0.45;
 },
-7: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; V.white = 60; k.burst('shard', V.x, -26, 26, -Math.PI / 2, 4, 1.4); sfx('glass_storm'); V.hidden = true; yield 0.45; jump(1); k.play(P, 'guard', 0.2); yield 0.4; for (var i = 0; i < 3; i++) { P.flip = !P.flip; k.go(P, P.x + (P.flip ? -8 : 8), 0.24, k.eIO); sfx('step', { pitch: 0.8 + i * 0.1, vol: 0.5 }); yield 0.3; } k.play(P, 'idle'); }
+7: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; V.white = 60; k.burst('shard', V.x, -26, 26, -Math.PI / 2, 4, 1.4); sfx('glass_storm'); V.hidden = true; yield 0.3; jump(1);
+for (var i = 0, d = side(); i < 4; i++) {
+d = -d; k.pane(P.x + d * 44, 0.4); k.halt(V); V.x = V.px = P.x + d * 44; V.y = 0; V.hidden = false; V.white = 40; k.face(V); k.cut(V, i & 1 ? 'slash2' : 'strike', 0.12); k.go(V, P.x + d * 30, 0.12, k.eIn); yield 0.08; k.face(P); k.cut(P, i & 1 ? 'strike' : 'slash2', 0.08); k.go(P, P.x + d * 5, 0.1); yield 0.07; k.arc(P, i & 1, 28, i === 3); sfx('glass_storm', { pitch: 1 + i * 0.12, vol: 0.6 }); k.shake(2 + i);
+if (i < 3) { k.burst('shard', V.x, -26, 14, d > 0 ? 0 : Math.PI, 2, 1.2); V.hidden = true; yield 0.17 - i * 0.03; }
+}
+k.play(V, 'stagger', 0.4); k.go(V, V.x + d * 16, 0.4, k.eOut); yield 0.42; k.play(V, 'kneel', 0.3); k.play(P, 'land', 0.2); yield 0.4;
+}
 };
 function* run(f) { S.bub = null; k.reset(); st.busy = true; yield* f(); st.busy = false; settle(); }
 api.open = function* (act, text, why, col) {
@@ -33732,7 +33738,7 @@ st.end = function* (kind) {
 var d, k, m;
 reset(); d = sgn(V.x - P.x); face(P); face(V); st.top = 'p'; cam.fast = 3; curCol = 9; play(V, 'kneel', 0.2);
 if (kind === 'S') {
-go(P, V.x - d * 60, 0.4, eIO); cam.zf = 1; yield 0.5; play(P, 'tell_S', 0.5, 0, 3); yield 0.9; impact(2, 1, 1, 1); sil.t = 34; cut(P, 'slash2', 0.05); P.trail = 0.2; go(P, V.x + d * 52, 0.14, eOut); yield 0.05; line(V.x - d * 240, -24, V.x + d * 240, -24, 6, 0.8, 28); sfx('whoosh_s', 0.6); hold(0.2); yield 0.8;
+go(P, V.x - d * 60, 0.3, eIO); cam.zf = 1; yield 0.3; play(P, 'tell_S', 0.4, 0, 3); yield 0.65; impact(2, 1, 1, 1); sil.t = 34; cut(P, 'slash2', 0.05); P.trail = 0.2; go(P, V.x + d * 52, 0.14, eOut); yield 0.05; line(V.x - d * 240, -24, V.x + d * 240, -24, 6, 0.8, 28); sfx('whoosh_s', 0.6); hold(0.2); yield 0.8;
 sfx('final_blow'); V.white = 30; shake(3); play(V, 'death'); ring(V.x, 3, 160, 0.2, 1.6, 10, 3); for (k = 0; k < 8; k++) { burst('ember', V.x + rnd(-9, 9), -rnd(4, 30), 5, -PI / 2, 1.4, 1.2); burst('ash', V.x + rnd(-9, 9), -rnd(4, 30), 3, -PI / 2, 2, 1.2); yield 0.12; } play(P, 'rise', 0.3); yield 0.45; P.flip = !P.flip; go(P, P.x - d * 6, 0.5, eIO); ring(P.x, 3, 22, 0.2, 0.7, 28, 2); yield 0.5;
 } else if (kind === 'G') {
 go(P, V.x - d * 48, 0.4, eIO); cam.zf = 1.3; yield 0.5; play(P, 'tell_S', 0.4, 0, 3); yield 0.9; play(P, 'bow', 0.7); sfx('guard_up', 0.6); yield 0.8; k = prop(0, 'sword', P.x + d * 12, -20, d * 4, 0, 2 * d); yield 0.5; play(V, 'rise', 0.4); yield 0.3; if (wh.on) { wh.fell = 2; dropAll(); } yield 0.4; play(V, 'bow', 0.6); yield 0.7; ring(V.x, 3, 60, 0.2, 1, 28, 2);
@@ -33763,7 +33769,7 @@ actor: actor, step: step, pane: pane, pale: function (g, a, fy) { drawPale(g, a,
 settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD, bell: bell, bellTo: bellTo, tiltTo: tiltTo, toneRing: toneRing, toll: toll1, saw: saw };
 st._ex = function () { return [VW.ex || 0, VW.sw]; };
 st.hit = H; st.kit.hit = H || QUIET_HIT;
-st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;
+st.kit.cam = cam; st.kit.beat = BEAT; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;
 if (R.Places7) R.Places7(st);
 if (R.Last7) R.Last7(st);
 if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
@@ -36460,7 +36466,7 @@ P.x = P.px = p[2]; P.y = p[3]; P.flip = p[4]; V.x = V.px = p[5]; V.y = p[6]; V.f
 function* blows(L, home) {
 var d = V.x < P.x ? -1 : 1, i, s = d, a, n = L.length, C = ['strike', 'slash2', 'spin', 'thrust', 'aerial', 'slash2'], y, t;
 cam.fast = 3; cam.hold = 90; cam.zf = 1.1; k.go(P, 90 - d * 56, 0.5, k.eIO); k.go(V, 90 + d * 56, 0.5, k.eIO); yield 0.6;
-k.play(P, 'tell_S', 0.5, 0, 3); k.play(V, 'tell_S', 0.5, 0, 3); k.dark(0.5); yield 1.1; k.dark(0); cam.fast = 5;
+k.play(P, 'tell_S', 0.5, 0, 3); k.play(V, 'tell_S', 0.5, 0, 3); k.dark(0.5); yield 0.7; k.dark(0); cam.fast = 5;
 for (i = 0; i < n; i++) {
 a = L[i]; t = a.long ? 0.17 : 0.1; y = i % 3 === 1 ? -46 : i % 3 === 2 && a.long ? -20 : 0;
 k.play(P, y ? 'leap' : 'dash', 0.1); k.play(V, y ? 'leap' : 'dash', 0.1); P.trail = V.trail = 0.3; k.go(P, 90 - s * 13, t, k.eIn); k.go(V, 90 + s * 13, t, k.eIn); if (y || P.y) { k.lift(P, y, t); k.lift(V, y, t); }
@@ -36469,12 +36475,16 @@ k.tink({ clash: true, W: P, L: V, o: {} }, 14, 1 + i * 0.12, y - 28); k.lune(P, 
 there(a.act); k.sfx('whoosh_f', 0.8 + i * 0.08);
 if (a.long) {
 yield 0.16; k.go(P, 90 + s * 40, 0.24, k.eOut); k.go(V, 90 - s * 40, 0.24, k.eOut); s = -s; k.lift(P, 0, 0.24, k.eIn); k.lift(V, 0, 0.24, k.eIn); yield 0.26; k.face(P); k.face(V); P.skid = V.skid = 0.2; k.puff(P.x, 0, true); k.puff(V.x, 0, true); cam.zf = 1.25;
+if (i % 3) {
+t = i % 3 === 1 ? [3, 0] : [1, 4]; for (y = 0; y < 2; y++) { var A = y ? V : P, Q = y ? P : V; yield* k.beat[t[y]](A, Q, Q.x < A.x ? -1 : 1); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; k.face(P); k.face(V); k.tink({ clash: true, W: P, L: V, o: {} }, 10, 0.8 + y * 0.3); yield 0.06; }
+s = V.x < P.x ? -1 : 1; k.go(P, 90 - s * 34, 0.2, k.eOut); k.go(V, 90 + s * 34, 0.2, k.eOut); k.play(P, 'guard', 0.1, 0, 1); k.play(V, 'guard', 0.1, 0, 1); cam.zf = 1.05; yield 0.24; continue;
+}
 k.cut(P, C[(i + 1) % 6], 0.11); k.cut(V, C[(i + 4) % 6], 0.11); k.go(P, 90 - s * 12, 0.11, k.eIn); k.go(V, 90 + s * 12, 0.11, k.eIn); yield 0.11; k.tink({ clash: true, W: P, L: V, o: {} }, 10, 0.8); yield 0.1;
 k.play(P, 'lock'); k.play(V, 'lock'); k.go(P, P.x + s * 16, 0.34, k.eIO); k.go(V, V.x + s * 16, 0.34, k.eIO); k.shake(1.5); yield 0.42; k.tink({ clash: true, W: P, L: V, o: {} }, 12, 1);
 k.go(P, 90 - s * 34, 0.2, k.eOut); k.go(V, 90 + s * 34, 0.2, k.eOut); k.play(P, 'guard', 0.1, 0, 1); k.play(V, 'guard', 0.1, 0, 1); cam.zf = 1.05; yield 0.3;
 } else { k.go(P, 90 + s * 34, 0.14, k.eOut); k.go(V, 90 - s * 34, 0.14, k.eOut); s = -s; yield 0.3; k.face(P); k.face(V); }
 }
-k.black(1); k.sfx('tick', 0.5); yield 0.5; there(4, home); put(P, 90 - d * 60); put(V, 90 + d * 60); k.face(P); k.face(V); k.play(P, 'idle'); k.play(V, 'idle'); cam.zf = 1; k.black(0); yield 1.2;
+k.black(1); k.sfx('tick', 0.5); yield 0.4; there(4, home); put(P, 90 - d * 60); put(V, 90 + d * 60); k.face(P); k.face(V); k.play(P, 'idle'); k.play(V, 'idle'); cam.zf = 1; k.black(0); yield 0.7;
 }
 function* steps(L, home) {
 var d = V.x < P.x ? -1 : 1, i, n = L.length, g;
