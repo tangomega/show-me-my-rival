@@ -16,8 +16,8 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
   p.on('pageerror', e => console.log('PAGE', e.stack || e.message)); p.on('console', m => { if (/error|warn/.test(m.type())) console.log(m.type(), m.text()); });
   await p.setContent('<style>body{margin:0;overflow:hidden;background:#000}canvas{position:absolute}</style><canvas id="game"></canvas>');
   for (const f of FILES) if (fs.existsSync(path.join(root, 'src', f))) await p.addScriptTag({ path: path.join(root, 'src', f) });
-  await p.evaluate(([plain, who, spokes]) => {
-    const R = RIVAL, E = R.Engine; R.Lens7.plain = plain; let raf = null, now = 1000; window.requestAnimationFrame = f => { raf = f; return 1; };
+  await p.evaluate(([plain, who, spokes, GRID]) => {
+    const R = RIVAL, E = R.Engine; R.Lens7.plain = plain; if (R.Lens7.grid && GRID) R.Lens7.grid(GRID); let raf = null, now = 1000; window.requestAnimationFrame = f => { raf = f; return 1; };
     E.scene('demo', { enter() { window.st = R.Stage.create({ sfx() {}, getFloorY: () => E.lay.floorY, getArena: () => ({ y: E.lay.arenaY, h: E.lay.arenaH }) }); }, update(dt) { st.update(dt); }, draw(g) { st.draw(g); } });
     E.init(document.getElementById('game')); Object.defineProperty(document, 'visibilityState', { get: () => 'visible' }); E.start(); E.go('demo', null, 0);
     window.tick = ms => { now += ms; const f = raf; raf = null; E.paused = false; f(now); }; for (let i = 0; i < 4; i++) tick(16);
@@ -25,7 +25,7 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
     const BEATS = { S: 'F', G: 'S', F: 'G' };
     window.mk = (pm, rm) => { const w = pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', d = { S: 3, G: 2, F: 2 }[w === 'p' ? pm : rm]; return { pm, rm, clash: !w, winner: w, dmgP: w === 'r' ? d : 0, dmgR: w === 'p' ? d : 0, guardBreak: w && (w === 'p' ? pm : rm) === 'F' ? (w === 'p' ? 'r' : 'p') : null, over: null, events: [] }; };
     window.pic = (k, f) => { const c = document.getElementById('game'), L = E.lay, s = c.width / 180, o = document.createElement('canvas'); o.width = 180 * k; o.height = L.arenaH * k; o.getContext('2d').drawImage(c, 0, L.arenaY * s, c.width, L.arenaH * s, 0, 0, o.width, o.height); return f ? o.toDataURL('image/jpeg', 0.92) : o; };
-  }, [!!process.env.PLAIN, process.env.WHO || '', process.env.SPOKES || 'SGSFBG']);
+  }, [!!process.env.PLAIN, process.env.WHO || '', process.env.SPOKES || 'SGSFBG', +process.env.GRID || 0]);
   const save = (n, d) => { const f = path.join(out, n + (/^data:image\/png/.test(d) ? '.png' : '.jpg')); fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f); };
   if (cmd === 'stills') for (const n of (a[0] || '1234567')) save('still_' + n, await p.evaluate(n => { act(+n); return pic(4, 1); }, n));
   else if (cmd === 'strip') save('strip_' + a[0], await p.evaluate(([n, cells, every, S]) => {

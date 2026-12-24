@@ -8,6 +8,17 @@ The owner: "absolutely pristine", "visual design as if it came from a AAA studio
 ## The idea: he is mended with what you did to him
 He is a saint of your own making. Six ways you killed him stand behind him as a halo of blades. **Every break is filled with gold.** Each movement breaks him further and mends him brighter: a hairline of gold in a porcelain mask at the altar, and at the still water a figure that is mostly gold seams, with you underneath. Gold is the only thing that runs through all seven movements. It is never decoration: gold on him marks where he was broken.
 
+## The classic pixel (from the owner on 24 December; it outranks every older line in this file)
+The owner on the lit, finer picture: "It looks a tad ai generated", and: "I do want it to keep that pixel look, not necessarily modern". What gave it away: two pixel sizes in one picture, soft glow and gradients, texture everywhere, a hundred tiny details of the same importance. So fight 7 is drawn the way a small team drew by hand for an old machine, and it is brave with big plain shapes.
+
+1. **One pixel.** The finished picture is 180 pixels wide, the same pixels as the letters and the buttons. `lens7.js` samples the layers onto that grid at any zoom. The layers keep two fine pixels to a unit so that a zoomed picture stays sharp, but **nothing may be thinner than one unit** (2 fine pixels), and no detail may need a finer look. Lines, outlines, gold seams, strings, blade edges: one whole unit, or two.
+2. **Few colours.** The last pass gives every pixel the nearest colour of the palette. A place names its own in `LOOK7` with `q.pal = PAL` (a constant list of 20 to 28 indices out of `R.Pal` and `R.Pal.R7`, the bodies' colours included). A form has three tones, at most four: light, middle, dark, and one accent of light. Tones meet at a hard edge.
+3. **Shapes, not texture.** Pixels stand in clusters: no single stray pixel, no speckle, no noise, no wood grain or cloth weave by formula, no rows of ever smaller things. Say brick with five bricks, not with five hundred. Large areas are one flat colour. Dither only as a deliberate pattern on one or two large surfaces of a place (a sky, water), never on bodies.
+4. **Light is drawn.** Light and shadow are flat shapes with a hard edge, chosen by hand: a beam is a pale slanted shape, a lamp's reach is a ring or a patch of the next tone. No bloom, no haze, no vignette, no grain, no blur: `lens7.js` no longer has them. Near things are plain dark shapes, not blurred ones.
+5. **Edges are drawn too.** Curves without jagged doubles, a dark outline where a body needs it, a broken one where light falls. Diagonals in even steps (1:1, 2:1, 3:1).
+6. **One thing to look at.** Every picture has one focus and large quiet areas around it. If something can go, it goes.
+7. **Animation stays rich.** Everything saved on surface goes into poses, timing, smears of one or two flat colours, cloth.
+
 ## The wrongness (the mood, from the owner on 24 December; it outranks "handsome")
 The owner: "go deep into the idea of surrealism", "existential dread", "the most surreal, most abstract, most interesting, compelling, yet alien, whatever the opposite of benevolent is", "unique throughout", and "I don't want you to go a horror route, because that would be cringe". It stays in this pixel style.
 
