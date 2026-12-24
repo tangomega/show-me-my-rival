@@ -30879,6 +30879,9 @@ var NAME = {
 api.over = function (g) {
 var h;
 if (veil > 0.01 && !(o.wide && o.wide())) { g.fillStyle = hex(1); h = Math.ceil(L.arenaY * veil); g.fillRect(0, 0, 180, h); h = Math.ceil((E.H - L.bandY) * veil); g.fillRect(0, E.H - h, 180, h); }
+if (title && title.act !== 4 && o.wide && o.wide() && !(title.out > 0.2)) {
+h = Math.round(Math.min(1, title.t * 5) * (title.why && title.t > 0.8 ? 30 : 17) * (title.out ? 1 - title.out * 5 : 1)); g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 74 - 17, 180, 17 + h); g.fillStyle = hex(3); g.fillRect(0, L.arenaY + 74 + h, 180, 1);
+}
 if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26 + Math.round(40 * (o.wide ? o.wide() : 0)), title.t); if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, o.wide && o.wide() ? L.arenaY + 92 : L.bandY + 12, title.col, C1); }
 };
 return api;
@@ -33381,21 +33384,32 @@ if (k === 2) break; play(P, 'dash'); play(V, 'dash'); go(P, m + s * 30, 0.09, eO
 }
 c.d = s; yield 0.03; if (c.rup) apart(c, 28, 0.32); else { play(P, 'leap', 0.1); play(V, 'leap', 0.1); P.trail = V.trail = 0.2; hop(P, P.x - s * 30, 14, 0.24); hop(V, V.x + s * 30, 14, 0.24); P.land = V.land = 'land'; } yield 0.34;
 });
-var sparN = 0;
-function* spar(c) {
-var w = c.W, n = sparN++ % 3, A = n === 1 ? w : c.L, L = foe(A);
-if (n) {
-var q = (P.x + V.x) / 2, g = sgn(L.x - A.x);
-if (n === 1) {
-cut(A, 'thrust', 0.09); A.trail = 0.14; play(L, 'guard', 0.08, 0, 1); go(A, L.x - g * CLD, 0.1, eIn); yield 0.1; line(A.x, bl(A), L.x, bl(A), 2, 0.1); play(L, 'parry', 0.1); tink(c, 8, 0.6, bl(A) - 6);
-go(L, L.x + g * 13, 0.12); L.skid = 0.14; play(A, 'skid'); go(A, A.x - g * 13, 0.12); yield 0.1;
-} else {
-play(P, 'leap', 0.05, 1, 2); play(V, 'leap', 0.05, 1, 2); P.trail = V.trail = 0.16; hop(P, q - sgn(V.x - P.x) * 38, 24, 0.24); hop(V, q + sgn(V.x - P.x) * 38, 24, 0.24); yield 0.07; cut(P, 'strike', 0.05); cut(V, 'slash2', 0.05); yield 0.05; curCol = c.cp; arc(P, 0, 23, 0); tink(c, 10, 0.7, -52); yield 0.125; P.y = V.y = 0; P.airborne = V.airborne = false; play(P, 'land', 0.06); play(V, 'land', 0.06); P.skid = V.skid = 0.12; yield 0.02;
+var BEAT = [
+function* (A, L, g) {
+cut(A, 'spin', 0.13); A.trail = 0.16; go(A, L.x - g * 30, 0.13, eIn); yield 0.07; play(L, 'slide', 0.16); go(L, A.mx1 - g * 26, 0.18, eLin); yield 0.13; A.flip = g > 0; L.flip = g < 0; cut(L, 'slash2', 0.07); yield 0.06; play(A, 'parry', 0.1); arc(L, 1, 24, 0);
+},
+function* (A, L, g) {
+cut(A, 'thrust', 0.1); go(A, L.x - g * CLD, 0.1, eIn); play(L, 'sway', 0.14); yield 0.12; cut(L, 'kick', 0.08); yield 0.07; play(A, 'tumble', 0.26); hop(A, A.x - g * 30, 16, 0.26); puff(A.x, -g * 60, true); sfx('parry', 0.6); yield 0.24; play(A, 'land', 0.1); go(L, L.x - g * 14, 0.12, eIn); cut(L, 'strike', 0.1); yield 0.1; play(A, 'guard', 0.08, 0, 1);
+},
+function* (A, L, g) {
+for (var k = 0; k < 3; k++) { cut(A, ['slash2', 'strike', 'spincut'][k], 0.085); go(A, L.x - g * (CLD - k * 2), 0.085, eIn); play(L, k & 1 ? 'parry' : 'guard', 0.08, 0, 1); yield 0.085; arc(A, k & 1, 22 + k * 3, 0); if (k < 2) tink(null, 6 + k * 2, 0.4 + k * 0.1, -20 - k * 9); go(L, L.x + g * 9, 0.08); L.skid = 0.08; yield 0.045; }
+},
+function* (A, L, g) {
+play(A, 'leap', 0.08); A.trail = 0.3; hop(A, L.x + g * 34, 50, 0.32); puff(A.x, -g * 50, true); yield 0.15; cut(A, 'aerial', 0.08); yield 0.05; play(L, 'deflect', 0.12); tink(null, 7, 0.5, -46); yield 0.13; A.y = 0; A.airborne = false; play(A, 'land', 0.08); face(A); face(L); cut(L, 'slash2', 0.07); go(L, A.x - g * CLD, 0.08, eIn); yield 0.08; play(A, 'guard', 0.06, 0, 1);
+},
+function* (A, L, g) {
+cut(A, 'strike', 0.09); cut(L, 'strike', 0.09); go(A, L.x - g * CLD, 0.09, eIn); yield 0.09; tink(null, 8, 0.6, -28); play(A, 'lock', 0.1); play(L, 'lock', 0.1); yield 0.1; var a = A.x, b = L.x; go(A, b, 0.2, eIO); go(L, a, 0.2, eIO); yield 0.1; A.flip = !A.flip; L.flip = !L.flip; yield 0.1; cut(A, 'spincut', 0.07); cut(L, 'slash2', 0.07); yield 0.06;
 }
-curCol = w === P ? c.cp : c.cr; face(P); face(V); c.d = sgn(c.L.x - c.W.x); return;
+], beatLast = -1;
+function* phrase(c) {
+var n = clamp(Math.round(2 + (st.opts.k || 0) * 1.4 + Math.random() * 0.8), 2, 4), k, i, A = Math.random() < 0.5 ? P : V, L, g;
+for (k = 0; k < n; k++) {
+do i = Math.floor(Math.random() * BEAT.length); while (i === beatLast); beatLast = i; L = foe(A); face(P); face(V); g = sgn(L.x - A.x); if (Math.abs(L.x - A.x) > 84) { play(A, 'dash', 0.1); A.trail = 0.12; go(A, L.x - g * 58, 0.12, eIn); yield 0.11; }
+yield* BEAT[i](A, L, g);
+P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; if (Math.abs(P.x - V.x) < 26) go(L, L.x + sgn(L.x - A.x || 1) * 24, 0.05); curCol = A === P ? c.cp : c.cr;
+tink(c, 9 + k * 2, 0.6 + k * 0.12, -22 - k * 6); g = sgn(L.x - A.x); go(A, A.x - g * 10, 0.11); go(L, L.x + g * 12, 0.11); A.skid = L.skid = 0.12; yield 0.13; if (Math.random() < 0.7) A = L;
 }
-cut(P, 'slash2', 0.09); cut(V, 'slash2', 0.09); P.trail = V.trail = 0.12; var m = (P.x + V.x) / 2, e = sgn(V.x - P.x); go(P, m - e * CLD / 2, 0.09, eIn); go(V, m + e * CLD / 2, 0.09, eIn); yield 0.09;
-curCol = c.cp; arc(P, 1, 24, 0); curCol = c.cr; arc(V, 1, 24, 0); tink(c, 9, 0.7, -24 - Math.random() * 14); curCol = w === P ? c.cp : c.cr; yield 0.02; play(P, 'skid'); play(V, 'skid'); go(P, P.x - e * 15, 0.11); go(V, V.x + e * 15, 0.11); P.skid = V.skid = 0.14; yield 0.09; c.d = sgn(c.L.x - c.W.x);
+face(P); face(V); curCol = c.W === P ? c.cp : c.cr; c.d = sgn(c.L.x - c.W.x); play(P, 'idle', 0.1); play(V, 'idle', 0.1); yield 0.1;
 }
 function space(d) { return d > 0 ? WR - 40 - Math.max(P.x, V.x) : Math.min(P.x, V.x) - WL - 40; }
 add('S', 'rain', '1234567', 'r', 'hb', 0, 300, function* (c, A, L, d) {
@@ -33527,6 +33541,7 @@ if (hd && R.Art.fx7) { c.cp = R.Art.fx7.move(pm, c.cp); c.cr = R.Art.fx7.move(rm
 curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (arena) c.nopeak = true; if (R.Art.hit7) R.Art.hit7.begin(c);
 if (P.y === 0) face(P); if (V.y === 0) face(V);
 v = x.scene ? { id: x.scene.id, key: clash ? pm + pm : side === 'p' ? pm : rm, fn: x.scene.fn } : x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
+if (!x.scene && !c.quick && st.act !== 4 && st.act < 8 && P.y === 0 && V.y === 0 && !P.hidden && !V.hidden) yield* st.safe('phrase', phrase(c));
 if (st.act === 6 && (!arena || st.opts.strings) && !P.hidden && P.y === 0 && v.id !== 'cutstrings') {
 tug(P, 6); hand.y -= 3; yield 0.075; P.str = 0.16; lift(P, 0, 0.05, eIn); yield 0.035;
 }
@@ -33535,7 +33550,6 @@ n = Math.abs(P.x - V.x); k = clamp((58 - n) / 2, -9, 9) || -4; if (P.y === 0 && 
 if (!x.scene && (v.key === 'S' || v.key === 'F')) { LEAD = c.W; ECHO = c.L; }
 }
 c.brief = !!x.brief;
-if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);
 if (!(yield* st.safe(v.id, v.fn(c, c.W, c.L, c.d)))) { k = c.done; reset(); halt(P); halt(V); lift(P, 0, 0.1, eIn); lift(V, 0, 0.1, eIn); st.flipY = false; st.rise = 0; c.done = k; }
 LEAD = ECHO = null;
 if (!c.done) { c.done = true; if (x.hit) x.hit(); }
