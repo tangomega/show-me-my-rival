@@ -48,7 +48,7 @@ lies.forEach(function (x) {
 // the table and the fire
 { const f = fight('nave', []), b = P.of(f.run); b.n.hurt = { S: 0, G: 5, F: 0 }; b.n.S = { S: 0, G: 1, F: 3 }; b.live = [page('open', 'S', 2)];
   const l = P.table(f.run, 2, R.RNG.create(1)); ok(l.length === 3 && l[0].t === 'open', 'kept pages first'); ok(l.some(p => p.t === 'hurt' && p.m === 'G' && p.ink === 2), 'a sure habit has two drops');
-  ok(P.table(f.run, 6, R.RNG.create(1)) === null, 'nothing before the seventh'); ok(P.table(f.run, 1, R.RNG.create(1), true) === null, 'nothing at the very first fire');
+  ok(P.table(f.run, 6, R.RNG.create(1)) === null, 'nothing before the seventh');
   f.run.stage = 'bonfire'; f.run.offer = { pages: l }; f.run = JSON.parse(JSON.stringify(f.run));
   const p = P.burn(f.run, f.meta, 1); ok(p && p.end === 'burnt' && P.of(f.run).live.length === 2 && f.run.offer.pages === null, 'one burns, two stay, also after a reload'); ok(P.burn(f.run, f.meta, 0) === null, 'only one'); ok(f.meta.book.burnt === 1, 'counted');
   P.finish(f.run, f.meta); ok(f.meta.book.carry && f.meta.book.carry.ink === 2, 'the best page goes into the next run');

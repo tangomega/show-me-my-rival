@@ -5,7 +5,7 @@ The Rival keeps a book about you. It is a screen to read, and it is part of ever
 ## 1. The loop
 
 1. **You fight.** It counts what you do on the first turn, after you are hurt, after a hit of yours, after a clash, and after each of your own moves.
-2. **At the fire** (after fights 1 to 5, before the doors and the card) it lays out two or three pages. A page is one habit: a moment, a move, and 1 to 3 drops of ink. You burn one. It keeps the others, two at most.
+2. **At the fire** (after fights 1, 3 and 5; in the first run, which has no doors, after 2 to 5) it lays out two or three pages. A page is one habit: a moment, a move, and 1 to 3 drops of ink. You burn one. It keeps the others, two at most. The pages take the place of the doors at that fire, so there are never more than two choices between fights: pages and a card, or doors and a card.
 3. **In fights 2 to 6** a page opens on every turn it is about. A label under the fighters shows the habit, the ink, and what the Rival may do about it.
 4. **You choose.** With m the move that is written, a the move that beats it, and b the move that beats a:
 

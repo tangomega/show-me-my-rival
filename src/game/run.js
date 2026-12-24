@@ -1033,9 +1033,13 @@
     // behind the second door it takes something else (takeDoor)
     var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();
+    // Two choices at a fire, never three: a card, and before it either its pages (after fights 1, 3 and 5) or the doors (2 and 4).
+    // Without doors, in the first run, the pages come from the second fire on. Their own dice: the drafts stay as they were.
+    var pages = (run.freeRoad ? run.duelN % 2 === 0 : run.duelN === 1) ? null : R.Pages.table(run, run.duelN, R.RNG.create((num(run.seed, 1) ^ (run.duelN * 0x9e3779b1)) >>> 0));
+    if (pages) doors = other = null;
 
     run.offer = {
-      pages: R.Pages.table(run, run.duelN, R.RNG.create((num(run.seed, 1) ^ (run.duelN * 0x9e3779b1)) >>> 0), run.duelN === 1 && num(run.runNo, 1) <= 1),      // what it wrote about you: one of them burns (R.Pages.burn), or null
+      pages: pages,                               // what it wrote about you: one of them burns (R.Pages.burn), or null
       rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
       gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
       doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)

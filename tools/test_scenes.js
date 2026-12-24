@@ -451,10 +451,10 @@ function sBonfire() {
   tap(4 + 87 + 40, cy4 + 24 + 11); frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[3], 'draft(choice 3) from the grid: ' + JSON.stringify(G.calls));
 
-  // the pages: before the doors and the cards, one of two or three goes into the fire (tools/test_pages.js has the rules)
-  for (const n of [1, 2, 4]) for (const reload of [false, true]) {
+  // the pages: before the cards and in place of the doors, one of two or three goes into the fire (tools/test_pages.js has the rules)
+  for (const n of [1, 3, 5]) for (const reload of [false, true]) {
     mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.seenTutorial = true;
-    run = runAtBonfire(n, 7000 + E.H + n, null, null, true); const l = run.offer.pages, doors = !!run.offer.doors;
+    run = runAtBonfire(n, 7000 + E.H + n, null, null, true); const l = run.offer.pages;
     if (!ok(l && l.length >= 2, 'fire ' + n + ' lays out pages')) continue;
     enter('bonfire'); frames(200);
     ok(cur.peek().step === 6 && btn('BURN IT').disabled && !btn('ENTER') && !btn('CONFIRM'), 'the pages come first, and nothing burns unasked');
@@ -463,12 +463,12 @@ function sBonfire() {
     const c = cur.peek().pages.list[1]; tap(c.x + 20, c.y + 20); frames(3); ok(!btn('BURN IT').disabled, 'a page can be burnt once chosen');
     tapBtn('BURN IT'); ok(run.offer.pages === null && run.book.live.length === l.length - 1 && run.book.live.every(p => p.t !== l[1].t), 'stored in the moment of BURN IT');
     if (reload) enter('bonfire');
-    frames(900); ok(doors ? btn('ENTER') : btn('CONFIRM'), 'then ' + (doors ? 'the doors' : 'the cards'));
+    frames(900); ok(btn('CONFIRM') && !run.offer.doors, 'then the cards: no doors at a fire with pages');
   }
   for (let s = 0; s < 3; s++) { mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.seenTutorial = true; run = runAtBonfire(3, 7100 + s, null, null, true); enter('bonfire'); fuzz(1500, 60 + s); frames(300); }
 
   // the doors: from the second run on, before the Rival drafts
-  for (const n of [1, 3, 4]) for (const which of [0, 1]) {
+  for (const n of [2, 4]) for (const which of [0, 1]) {
     mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; G.meta.forge.ways = { 'nave.doors': 1, 'leak.drowned': 2, 'leak.shallow': 1, 'moon.blind': 1 };
     run = runAtBonfire(n, 5000 + E.H + n); choices = run.offer.choices.slice(); const doors = run.offer.doors, takes = [run.offer.rivalPick, run.offer.other && run.offer.other.id];
     ok(doors && doors.length === 2 && takes[1] && takes[0] !== takes[1] && choices.indexOf(takes[1]) < 0, 'bonfire ' + n + ' offers two doors with a boon behind each: ' + JSON.stringify([doors, takes]));

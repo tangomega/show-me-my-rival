@@ -133,10 +133,9 @@
 
   // ---------------------------------------------------------------- the fire
   // The pages on the table after fight n: those it still keeps and what is new, up to three. Null when there is nothing to choose from.
-  // first: the first fire there ever was. It has enough to say there, so it writes nothing down yet.
-  function table(run, n, rng, first) {
+  function table(run, n, rng) {
     var b = of(run), l = [], out = b.live.slice(0, TUNE.KEEP);
-    if (n > 5 || first) return null;
+    if (n > 5) return null;
     IDS.forEach(function (t) {
       if (out.some(function (p) { return p.t === t; })) return;
       var c = b.n[t], all = c.S + c.G + c.F, m = MOVES.slice().sort(function (x, y) { return c[y] - c[x] || MOVES.indexOf(x) - MOVES.indexOf(y); })[0];

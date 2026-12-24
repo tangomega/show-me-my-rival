@@ -60,7 +60,7 @@ Win one of the first six fights and the Rival kneels. You choose the blow that e
 - **The last blow pays.** Strike: the fire offers a card more. Guard: you heal 6 more, or gain 2 maximum HP if you are nearly unhurt. Feint: the Rival takes no boon. The same blow as last time gives nothing.
 - **Scars.** A Strike, Guard or Feint scar takes 1 off that move, once per scar in each later fight, but in the first six fights never off a hit with three pips or a big bonus from the room. If it bled to death you may leave it at that: no gain, but a Blood scar that only closes one turn of bleeding.
 - **Manners.** From the third fight to the sixth it answers how you have fought: believe its stances and it punishes trust, rush and your second win in a row counts for less. A card tells you when this changes.
-- **Nine rooms, two doors.** A run holds six rooms, each with its own rule. From your second run on, the fires after fights 1 to 5 offer two for the next fight, new ones first, and show what the Rival drafts behind each.
+- **Nine rooms, two doors.** A run holds six rooms, each with its own rule. From your second run on, the fires after fights 2 and 4 offer two for the next fight, new ones first, and show what the Rival drafts behind each.
 - **66 Rivals.** What you played and what you ended fights with give it a body, how you fought gives it a temper, and the sixth blow counts double: The Smiling Butcher, The Patient Thief. The unlocks screen keeps the ones you made.
 - **It comes back.** Win the seventh fight, and the next Rival begins with the scar of your last blow. Win or lose, the Rival of your last run returns once in the fourth fight, with the scars you gave it. If you never get that far, it waits.
 
@@ -68,7 +68,7 @@ All the rules, with numbers, are in [FORGE.md](FORGE.md); the rooms are in [ROOM
 
 ## The dossier (what it wrote about you)
 
-From the second fire on the Rival lays out what it has noticed: two or three pages, each one real habit of yours, such as "when hurt: Guard". You burn one. It keeps the others and plays against them in fights 2 to 6. Do as a page says and it grows surer of it; do the one thing that beats its answer and your hit deals up to 3 more and the page is torn up. So you can teach it a lie, and cash it later. The dossier itself is a book of five leaves: you, your habits, the Rival, the map of endings, and the record. Rules and numbers: [DOSSIER.md](DOSSIER.md).
+At the fires after fights 1, 3 and 5 (in your first run from the second on) the Rival lays out what it has noticed: two or three pages, each one real habit of yours, such as "when hurt: Guard". You burn one. It keeps the others and plays against them in fights 2 to 6. Do as a page says and it grows surer of it; do the one thing that beats its answer and your hit deals up to 3 more and the page is torn up. So you can teach it a lie, and cash it later. The dossier itself is a book of five leaves: you, your habits, the Rival, the map of endings, and the record. Rules and numbers: [DOSSIER.md](DOSSIER.md).
 
 ## The seventh fight
 
