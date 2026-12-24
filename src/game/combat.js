@@ -609,6 +609,12 @@
       }
     }
 
+    if (trialOf(duel)) R.Trials.strike(duel, res, function (n) {          // the heavy blow it has been gathering
+      hurt(st, 'p', n, 'art');
+      ev.push({ t: 'dmg', side: 'p', n: n, by: 'art' });
+      if (P.hp <= 0) lethal(st, 'p', pm, rm);
+    });
+
     P.moves.push(pm);
     RV.moves.push(rm);
 
