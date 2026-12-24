@@ -56,7 +56,7 @@ async function play(b, steps, o) {
     if (o.verbose) console.log(n, str, JSON.stringify(k));
     if (k.over || k.choosing) return { log: ['never opened'], errs: p.errs, stuck: true };
     if (row && m === want[0] && (o.strip || o.film)) { t0 = await p.evaluate(() => { window.__audio.length = 0; return __ts; }); if (o.film) ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', '60', '-i', '-', '-c:v', 'libx264rgb', '-qp', '0', '-preset', 'ultrafast', o.film + '.mkv'], { stdio: ['pipe', 'inherit', 'inherit'] });
-      await film(o.lead || 0.5); await pick(p, m); await film(60, true); } else { await pick(p, m); await wait(); }
+      await film(o.lead || 0.5); await pick(p, m); await film(60, true); if (!(await p.evaluate(() => __peek()) || {}).press) { shots.length = 0; if (ff) { ff.stdin.end(); await new Promise(z => ff.on('close', z)); ff = null; await p.evaluate(() => { window.__fn = 0; }); } } } else { await pick(p, m); await wait(); }
     k = await p.evaluate(() => __peek());
   }
   log.push('held ' + (k.press && k.press.held));
