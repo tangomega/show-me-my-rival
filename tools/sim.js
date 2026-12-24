@@ -36,6 +36,7 @@ require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'trials.js'));
 require(path.join(src, 'game', 'altar.js'));
 require(path.join(src, 'game', 'press7.js'));
+require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
@@ -75,7 +76,7 @@ const PHASE_FIELDS = {
   heal: { t: 'int', min: 0, later: true }, floor: { t: 'int', min: 0, max: 3 }, fortify: { t: 'int', min: 0 },
   calls: { t: 'bool' }, mimic: { t: 'bool' }, copyBoons: { t: 'bool' }, witch: { t: 'bool' },
   stance: { t: 'enum', of: ['none'] }, change: { t: 'enum', of: ['fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'], later: true },
-  act: { t: 'int', min: 1, max: 7 }, maxR: { t: 'int', min: 0 },
+  act: { t: 'int', min: 1, max: 8 }, maxR: { t: 'int', min: 0 },
   who: { t: 'enum', of: ['rival', 'rival2', 'mirror'] },
   mask: { t: 'id' }, arena: { t: 'id' }, music: { t: 'id' },
   innate: { t: 'boons' }, cards: { t: 'ids' }
@@ -150,14 +151,19 @@ function parseSet(list) {
       return { kv: kv, key: k, kind: 'law', target: 'law', value: v };
     }
     if (k === 'form') {
-      const f = v.split(',').map(Number);
+      const f = v.split(',').map(Number), op = f.length === 3 && RUN.OPENINGS.indexOf(f[0]) >= 0 ? f.shift() : 1;       // form=3,6 or, with the opening named, form=8,3,6
       if (f.length !== 2 || f[0] === f[1] || f.some(function (x) { return RUN.MIDDLE.indexOf(x) < 0; })) throw usageError('--set ' + kv + ': form takes two different movements of ' + RUN.MIDDLE.join(', '));
-      return { kv: kv, key: k, kind: 'form', target: 'form', value: [1, f[0], f[1], 4] };
+      return { kv: kv, key: k, kind: 'form', target: 'form', value: [op, f[0], f[1], 4] };
     }
     if (k === 'wheel') {
       if (!/^[SGFB]{6}$/.test(v)) throw usageError('--set ' + kv + ': wheel takes six letters of S G F B');
       return { kv: kv, key: k, kind: 'wheel', target: 'wheel', value: v.split('') };
     }
+    if (k === 'ends') {
+      if (!/^[SGFB]{1,6}$/.test(v)) throw usageError('--set ' + kv + ': ends takes one to six letters of S G F B');
+      return { kv: kv, key: k, kind: 'ends', target: 'ends', value: v.split('') };
+    }
+    if (k === 'recall') return { kv: kv, key: k, kind: 'recall', target: 'recall', value: +v };
     if (k === 'lead') {
       if (!own(RUN.LEADS, v)) throw usageError('--set ' + kv + ': lead takes one of ' + Object.keys(RUN.LEADS).join(', '));
       return { kv: kv, key: k, kind: 'lead', target: 'lead', value: v };
@@ -214,6 +220,8 @@ function applySet(list) {
     else if (it.kind === 'form') FORM = x;
     else if (it.kind === 'wheel') WHEEL = x;
     else if (it.kind === 'lead') LEAD = x;
+    else if (it.kind === 'ends') ENDS = x;
+    else if (it.kind === 'recall') RECALL = x;
     else if (it.kind === 'M') {
       const ph = RUN.MOVEMENTS[k.id];
       if (it.del) delete ph[k.field]; else ph[k.field] = Array.isArray(x) ? x.slice() : x;
@@ -341,12 +349,19 @@ function preferRelic(prefs, rng, explore) {
     return owned.length ? rng.pick(owned) : null;
   };
 }
-// The finishing blow of fights 1 to 6: never the one that gives nothing, else the least scarred; a tie goes to one card more,
-// or to rest when it is hurt.
+// How fights 1 to 6 are ended. Every run has a character of its own (seeded): a favourite it goes for half of the time, else any of
+// the four, turning its back the least. --set ends=SGFSGB fixes all six, one letter for all.
+let ENDS = null;
 function chooseBlow(run) {
-  const c = R.Forge.counts(run), was = R.Forge.stale(run), hurt = run.duel.p.hp * 2 <= run.duel.p.maxHp;
-  return (hurt ? ['G', 'S', 'F'] : ['S', 'G', 'F']).filter(function (m) { return m !== was; }).sort(function (a, b) { return c[a] - c[b]; })[0];
+  if (ENDS) return ENDS[(run.duelN - 1) % ENDS.length];
+  const fav = R.RNG.hash('fav' + run.seed) % 3, h = R.RNG.hash('end' + run.seed + '.' + run.duelN) % 6;
+  return h < 3 ? 'SGF'[fav] : 'SGF'[h - 3];
 }
+// The merciful route (R.Altar, soul G): the word a bot gives, the one he believes least, and how often it then keeps it.
+const KEEPS = 0.85;
+function wordOf(duel) { const s = ALTAR.soul(duel), l = C.legal(duel, 'p'); return l.reduce(function (a, b) { return s.belief[b] < s.belief[a] ? b : a; }); }
+// The recital: how often a bot remembers what it did (nothing tells it). --set recall=0.7
+let RECALL = 0.7;
 function randomRelic(rng) { return function (owned) { return owned.length ? rng.pick(owned) : null; }; }
 function sharesOf(o) {
   const m = o.moves, n = m.S + m.G + m.F;
@@ -874,7 +889,7 @@ function runChain(job) {
       const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);
       const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));
       if (!has(C.legal(duel, 'r'), sealed.move)) throw new Error('the Rival sealed an illegal move ' + sealed.move + ' under a held blow in turn ' + duel.turn);
-      if (recRun) recRun.presses.push(m);
+      if (recRun) (recRun.presses = recRun.presses || []).push(m);
       st.press.asked[PRESS.of(duel).n]++;
       if (m === 'B') { const x = PRESS.out(duel); st.press.out++; st.press.fell += x.n; if (duel.over) st.press.ended++; break; }
       const r = PRESS.play(duel, m, sealed.move);
@@ -920,6 +935,7 @@ function runChain(job) {
       const cq = { ctx: ctx, payoff: payoff, legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng };
       if (noStance) cq.noTell = true;                                   // as scenes/duel.js turn()
       if (duel.mimic) cq.mimic = C.ctx(duel, 'r');
+      if (duel.altar && duel.altar.soul === 'G' && !duel.altar.word) ALTAR.give(duel, wordOf(duel));
       const sealed = duel.altar ? ALTAR.seal(duel, brain, cq) : TR.seal(duel, brain, cq);
       const kn = duel.altar ? ALTAR.known(duel) : null;
       const hidden = noStance || sealed.tell === null || (!!duel.altar && !sealed.shown);       // a string may hide a stance
@@ -955,6 +971,8 @@ function runChain(job) {
       view.boredHit = 0;
       let pm = bot.pick(view), order = null;
       if (flur) { order = script ? bot.order(pm) : orderFor(job.bot, view, duel, pm, botRng); pm = order[0]; cur.forced = null; cur.coin = false; }
+      if (duel.altar && duel.altar.play && !script && botRng.chance(RECALL)) { const y = duel.altar.play.seq[duel.altar.play.i].blow; if (y !== 'B' && has(legalP, LOSES_TO[y])) pm = LOSES_TO[y]; }      // its own memory of the run, not the seal
+      if (duel.altar && duel.altar.word && !script && has(legalP, duel.altar.word) && botRng.chance(KEEPS)) pm = duel.altar.word;
       if (cur.forced) pm = cur.forced;
       if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);

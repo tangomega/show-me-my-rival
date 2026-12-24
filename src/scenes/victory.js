@@ -130,15 +130,17 @@
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit; A = R.SceneAfter;
       var last = G.last || {}, T = R.Text || {}, TF = T.forge, f = R.Run.repairMeta(G.meta).forge, rec = last.rec && last.rec.done ? last.rec : null;
-      var score = Math.max(0, Math.min(100, Math.round(last.score || 0))), name, i, near = rec ? A.near(rec, G.meta) : null, text;
+      var score = Math.max(0, Math.min(100, Math.round(last.score || 0))), name, i, near = rec ? A.near(rec, G.meta) : null, text, pure;
       name = rec ? TF.name(rec.key).toUpperCase() : 'THE MASK FALLS';
       i = name.lastIndexOf(' ');
+      pure = last.land && !last.land.broke && Math.max(last.land.at.S, last.land.at.G, last.land.at.F) === 6 ? T.karma.made[last.land.path[0]] : null;
       text = rec ? TF.made(rec.key) + ' ' + TF.why(rec.key, G.meta.memory.runs) : K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '';
+      if (pure) text = pure.why;
       S = {
         clock: 0, skip: false, landed: false, done: false, leaving: false, doneAt: 0, firstWin: !!last.firstWin, repeat: !last.firstWin && (!!last.again || (G.meta.memory.wins | 0) > 1),
         top: 0, bottom: 320, floorY: 100, cy: 90, scale: 2, nameY: 0, nameH: 49, restY: 0, whyY: 0, whyH: 0, hookY: 0, hookH: 0, unlY: 0, compact: false,
         dropT: -1, landT: -1, woundT: -1, nameT: -1, restT: -1, whyT: -1, hookT: -1,
-        adj: name.slice(0, i), noun: name.slice(i + 1), wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [],
+        adj: pure ? pure.adj : name.slice(0, i), noun: pure ? pure.noun : name.slice(i + 1), wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [],
         head: rec ? TF.became + (last.made && last.made.first ? ' · ' + TF.isNew : '') : K.ui('victory', 'VICTORY').slice(0, 20),
         count: Object.keys(f.made).length + ' / ' + R.Forge.BODIES.length * R.Forge.TEMPERS.length, headAll: '',
         why: K.wrap(text, 160, 3),

@@ -34,7 +34,7 @@
     var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0,
       heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0 };
     var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0, pot: 0, trust: 0, cupP: 0, cupR: 0, toast: 0 };
-    var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY; } });
+    var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY - (id === 'leak' ? 22 : 0); } });
     var AR = { y: 0, h: 0 }, k = st.kit, P = st.p, V = st.r;
     var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, told = null, strip = '', stripCol = 10, t0 = 0, ended = false, turnedNow = false, row = 0, neither = false, open = 0;
     var seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
@@ -147,7 +147,8 @@
       if (id === 'nave') { st.cam.foc = 60; }
       if (gh) yield* gh.enter(); else yield* M.enter();
       k.play(P, 'idle'); if (V.clip !== 'idle') k.play(V, 'idle'); k.face(P); k.face(V);
-      if (!S.tutorial) yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' + TR.byId[id].goal : ''), seen > 1 ? 1.2 : seen ? 2.4 : 5.5);      // read once, then only a reminder. A tap goes on
+      if (!S.tutorial) yield* showCard(name, TR.byId[id].line, seen > 1 ? 1.2 : seen ? 2.4 : 5.5);
+      if (!S.tutorial) yield* showCard(R.Text.forge.challenge, TR.byId[id].goal + ' ' + CHALLENGE, seen > 1 ? 1.2 : 3);      // read once, then only a reminder. A tap goes on
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
       yield* room.manner();
@@ -246,7 +247,7 @@
       o.flash = 0;
       if (id === 'wake' && !sealed.habit) strip = 'IT CANNOT. IT IS GUESSING';
       if (sealed.mirror) V.mclip = 'tell_' + sealed.mirror;
-      if (id === 'wake') want.habit = 1;
+      if (id === 'wake') { want.habit = 1; o.shown = sealed.habit || ''; }      // the habit that is announced: its shadow shows it
       shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit || null, tells: sealed.tells || null };
       plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : view.want ? 'IT ' + MAY[view.urge] + WORD[view.want] : '';
       if (tut) { /* one lesson at a time: these rules cannot come into play while the first fight is scripted */ }
@@ -348,19 +349,20 @@
       if (e.t === 'heal') { num(e.side, '+' + (e.n || 1), 28, false, 8); k.burst('heal', (e.side === 'p' ? P : V).x, -20, 6, -Math.PI / 2, 2); sfx('heal'); }
       else if (e.t === 'boon' && /^(scar|manner)_/.test(e.id)) K.lane(e.id, e.side, e.n);
       else if (e.t === 'boon' && e.id) { num(e.side, K.boonName(e.id).toUpperCase(), 21, false, 30 + (named % 4) * 10); named++; }
-      else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 16); E.flash(19, 0.15); sfx('bell', { pitch: 0.6 }); }
+      else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 28); E.flash(19, 0.15); sfx('bell', { pitch: 0.6 }); }
       else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR HOW IT STARTS' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
       else if (e.t === 'dmg' && (e.by === 'breath' || e.by === 'clash')) { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
       else if (e.t === 'dmg' && e.by === 'burn') { K.hurt(e.side, 1); num(e.side, '-1', 19); if (e.side === 'p') sfx('ember'); }
       else if (e.t === 'dmg' && e.by === 'lunge') { K.hurt(e.side, e.n); num(e.side, '-' + e.n, 19); k.shake(2); sfx('hit', { pitch: 0.8 }); }
       else if (e.t === 'held') { word('CORNERED: +' + TR.CORNER.take, 21, true); sfx('bell', { pitch: 1.2 }); }
       else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
+      else if (e.t === 'yield') { if (e.n) num('r', R.Text.karma.yieldIn(e.n), 28, false, 14); sfx('bell', { pitch: 1.5, vol: 0.4 }); }
       else if (e.t === 'pour') sfx('cup_pour');
       else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); sfx('glass_clink'); }
       else if (e.t === 'drink') { if (e.n) word((e.side === 'p' ? 'YOU DRINK ' : 'IT DRINKS ') + e.n, e.side === 'p' ? 19 : 21, e.n > 2); }
       else if (e.t === 'lamp') { word(e.n > 2 ? 'ALL THREE LIT' : WORD[e.move] + ' IS LIT', 21, e.n > 2); sfx('lamp_on', { pitch: [1, 1.12, 1.33][e.n - 1] || 1 }); }
       else if (e.t === 'dark') { word(e.n > 1 ? 'THE LAMPS GO OUT' : 'A LAMP GOES OUT', 19); sfx('lamp_off'); }
-      else if (e.t === 'saved') { num(e.side, 'NOT YET', 23, false, 16); E.flash(23, 0.2); sfx('bell'); }
+      else if (e.t === 'saved') { num(e.side, 'NOT YET', 23, false, 28); E.flash(23, 0.2); sfx('bell'); }
     }
 
     // ---------------------------------------------------------------- the exchange, or the flurry
@@ -410,7 +412,7 @@
         if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HOLDS ON. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
         num(ls, dmg > 0 ? '-' + dmg : '0', dmg > 0 ? 19 : 8, dmg >= 4);
         if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
-        if (r.guardBreak) num(ls, 'GUARD BROKEN', 28, false, 12);
+        if (r.guardBreak) num(ls, 'GUARD BROKEN', 28, false, 28);
         if (has(r.events, 'overkill')) word('OVERKILL', 23, true);
         if (r.paid) { word('PATTERN BROKEN +' + r.paid, 21); sfx('eye_shut'); }
         if (r.pot) word((w === 'p' ? 'YOUR WIND +' : 'ITS WIND +') + r.pot, w === 'p' ? 21 : 19, r.pot > 2);
@@ -451,23 +453,23 @@
 
     // ---------------------------------------------------------------- the ends
     room.outro = function* (winner) {
-      var duel = S.duel, t = duel.trial, sig = t.way === R.Trials.byId[id].ways[0], m = duel.p.moves[duel.p.moves.length - 1] || 'S', d;
+      var duel = S.duel, t = duel.trial, sig = t.way === R.Trials.byId[id].ways[0], m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null;
       S.resolving = false; S.input = false; S.rSigil = 'gone'; S.pSigil = 'gone'; shown = null; ended = true; E.timeScale = 1;
       card = null;
       if (R.Audio) R.Audio.heartbeat(0);
       if (winner === 'p') {
         k.reset(); if (!V.hidden) k.play(V, 'kneel', 0.3);
-        d = yield* R.SceneForge.finisher(S);          // the player ends it, with the blow it will learn
-        if (d && d !== 'B') m = d;
+        blow = yield* R.SceneForge.finisher(S);       // the player ends it: how, is who they are
+        k.face(P); k.face(V);
         S.hp.r = S.lag.r = 0; K.hpText();                     // thrown out or under the curtain, it is over: no health left to show
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
-        if (gh) yield* gh.fall(d); else if (sig) yield* M.sig(d); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
-        E.timeScale = 1; k.reset(); if (gh) sig = false; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
+        if (gh) yield* gh.fall(d); else if (blow === 'G' && !V.hidden) { sig = false; yield* R.KarmaScene.finish(st, blow, P, V); } else if (sig) { if (blow && !V.hidden) { yield* R.KarmaScene.finish(st, blow, P, V, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* R.KarmaScene.finish(st, blow, P, V); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
+        E.timeScale = 1; k.reset(); if (gh) sig = false; else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
-        yield 0.2; k.play(P, 'victory');
+        yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
         hush(); word(t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', sig ? 21 : 9, false);
-        yield* K.sayWait(say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+        yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
         yield* R.SceneForge.learned(S);          // the blow that ended it is the blow it learns
         G.duelOver('p');
       } else {
@@ -478,7 +480,8 @@
         G.duelOver('r');
       }
     };
-    var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'KNOWN BY HEART', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN', white: 'WHITE HOT', ash: 'GONE COLD', toast: 'TO YOUR HEALTH', hunger: 'STILL HUNGRY', curtain: 'CURTAIN', walkout: 'WALKED OUT' };
+    var CHALLENGE = 'Do it for 2 max HP.';
+    var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'KNOWN BY HEART', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN', white: 'WHITE HOT', ash: 'GONE COLD', toast: 'TO YOUR HEALTH', hunger: 'STILL HUNGRY', curtain: 'CURTAIN', walkout: 'WALKED OUT', 'yield': 'IT YIELDS' };
 
     // ---------------------------------------------------------------- input
     // The bell: two taps place the first two, the third is what is left. Tapping a placed move takes it back.

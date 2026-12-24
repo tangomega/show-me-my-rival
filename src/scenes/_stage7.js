@@ -16,6 +16,8 @@
   'use strict';
 
   var bladeCv = {};                          // the wheel's blades, baked once for every fight of the session
+  function none() {}
+  var QUIET_HIT = { peak: none, slabs: none, chips: none, dust: none, gash: none, after: none, lamp: none, hush: none, hot: none, speed: none, gust: none };
   var E = null, W = 180, BREATH = 0.12, WL = -132, WR = 312, VL = -150, VR = 330, PI = Math.PI;
   var CLD = 42, HIT = 30;                      // feet distance at which blades cross / at which a cut lands
   var OPP = { 1: 'rival', 2: 'rival2', 3: 'rival2', 4: 'mirror', 5: 'rival2', 6: 'rival2', 7: 'rival2' };
@@ -170,7 +172,7 @@
   function create(o) {
     o = o || {};
     E = R.Engine; VL = -150; VR = 330; WL = -132; WR = 312;
-    var st = { p: actor('player', 40, false), r: actor('rival', 130, true), act: 1, opts: {}, BREATH: BREATH, fx: R.FX.create(220), clock: 0, busy: false, last: '' };
+    var st = { p: actor('player', 40, false), r: actor('rival', 130, true), act: 1, opts: {}, BREATH: BREATH, fx: R.FX.create(220), clock: 0, busy: false, last: '', aux: null };     // aux: { step(dt, rdt), draw(g, layer, fy, ox, still, mode) }: bodies of a movement's own (_six7.js). off: a body the camera does not follow yet
     var P = st.p, V = st.r;
     if (!CVS) CVS = { cv: document.createElement('canvas'), warm: document.createElement('canvas'), mask: R.Pix.toCanvas(R.Pix.parse(MASK)) };
     var cv = CVS.cv, wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
@@ -281,7 +283,7 @@
       st.act = act; st.opts = a; WET = q ? !!(a.wet || q.wet) : act === 2; QUIET = q ? !!a.quiet || !!q.o && act === 4 : act === 4;
       P.who = body(a.swap ? 'rival' : (a.pwho || 'player'), q, act); P.mask = a.pmask || null;
       V.who = body(a.swap ? 'player' : (a.who || OPP[act] || 'rival'), q, act); V.mask = a.mask || null;
-      P.tcol = ashen(P) ? 13 : 17; V.tcol = V.who === 'rival2' ? 29 : ashen(V) ? 13 : 17;
+      P.tcol = ashen(P) ? 13 : 17; V.tcol = V.who === 'rival2' ? 29 : ashen(V) ? 13 : act === 2 ? 9 : 17;
       if (act === 4) { P.tcol = 2; V.tcol = 16; }
       play(P, 'idle'); play(V, 'idle');
       rim = a.rim !== undefined ? a.rim : q ? 0 : RIM[act] || 0;
@@ -387,7 +389,7 @@
     var baked = {}, lastBake = 0;
     function bakeNext() {
       var r = R.Game && R.Game.run, f = r && r.duelN === 7 && r.form7, k, now = performance.now(), slow = now - lastBake > 21;
-      lastBake = now; if (!f || !R.Art.arena7warm || (k = f.indexOf(st.act)) < 0) return;
+      lastBake = now; if (!f || !R.Art.arena7warm || (k = f.indexOf(st.act === 1 ? f[0] : st.act)) < 0) return;
       if (hd && R.Art.PLACE7) {                                     // the painted places: in whole steps, and only while you think
         if (breathing) for (k++; k < f.length; k++) if (!baked[f[k]] && R.Art.PLACE7[f[k]]) { if (R.Art.place7idle(f[k])) baked[f[k]] = true; return; }
         return;
@@ -411,7 +413,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
-      step(P, dt); step(V, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt);
+      step(P, dt); step(V, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
       for (k = 0; k < SN; k++) sl[k].t += dt;
@@ -437,7 +439,7 @@
       if (cam.hold === null) for (k = 0; k < 2; k++) { q = k ? Y : X; if (q.hidden) continue; z = Math.min(m - sep / 2, q.x); f = Math.max(m + sep / 2, q.x); m = (z + f) / 2; sep = f - z; }      // the pale ones are in the picture too
       f = Math.min(1, rdt * 5); cam.look += (clamp((P.vx + V.vx) * 0.045, -26, 26) - cam.look) * f;
       cam.foc += (m + cam.look - cam.foc) * Math.min(1, rdt * cam.fast);
-      k = Math.min(P.y, V.y);
+      k = V.off ? P.y : Math.min(P.y, V.y);
       z = cam.zf || clamp(188 / (sep + (arena || !wh.on ? 64 : 74)), 1, 1.62);
       z = Math.max(1, Math.min(z, 170 / (72 - k)));                             // a leap needs the sky
       if (arena) z += cam.creep * (0.1 + 0.02 * Math.sin(st.clock * 4));
@@ -463,6 +465,7 @@
       if (a === P && rim && !a.white) drawGhost(g, a.def, a.who, a.clip, f, a.flip, rim, 0, x + (V.x < P.x ? -1 : 1), y - 1);
       if (a === V && rim && !hd && !arena && !a.white && a.alpha === 1 && (st.act === 5 || st.act === 6)) drawGhost(g, a.def, a.who, a.clip, f, a.flip, 19, 0, x + (V.x < P.x ? -1 : 1), y - 1);
       op.flip = a.flip; op.mask = a.mask || undefined; op.white = a.white > 0 && (!still || frozenN < (hd ? 2 : 4)); op.alpha = a.alpha;
+      if (a.paint && !op.white && a.paint(g, a, f, x, y)) return;
       if (a === P && !hd && !arena && LIT[st.act] && a.who === 'player' && !op.white && a.alpha === 1) { drawLit(g, a, f, x, y); return; }
       R.Art.fighter(g, a.who, a.clip, f, x, y, op);
     }
@@ -568,7 +571,7 @@
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
       var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b;
       if (Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
-      if (!P.free && !V.free && !P.hidden && !V.hidden) {
+      if (!P.free && !V.free && !V.off && !P.hidden && !V.hidden) {
         k = arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
         a = Math.min(P.x - m, V.x - m - (V.flip ? k * 0.4 : k)); b = Math.max(P.x + m, V.x + m + (V.flip ? k : k * 0.4));
         sw = Math.max(sw, Math.min(W, hd ? b - a : Math.ceil((b - a) / 2) * 2));                // never crop a fighter while the zoom catches up
@@ -601,6 +604,7 @@
         if (!first.hidden && !hdBody(wg, first, first.x - ox + (first.hurt > 0 ? (frozenN >> 1 & 1) * 2 - 1 : 0), fy + first.y, 1, sil.b)) drawGhost(wg, first.def, first.who, first.clip, frameOf(first), first.flip, sil.b, 0, first.x - ox + (first.hurt > 0 ? (frozenN >> 1 & 1) * 2 - 1 : 0), fy + first.y);
         if (hd && sil.e && !second.hidden) for (k = 0; k < 4; k++) { q = second.x - ox + (k === 0) - (k === 1); u = fy + second.y + (k === 2) - (k === 3); if (!hdBody(wg, second, q, u, 1, sil.e)) drawGhost(wg, second.def, second.who, second.clip, frameOf(second), second.flip, sil.e, 0, q, u); }      // a hairline between the two (R.Art.fx7.field)
         if (!second.hidden && !hdBody(wg, second, second.x - ox, fy + second.y, 1, sil.a)) drawGhost(wg, second.def, second.who, second.clip, frameOf(second), second.flip, sil.a, 0, second.x - ox, fy + second.y);
+        if (st.aux) st.aux.draw(wg, 3, fy, ox, still, sil.a);
         wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
         drawFx(wg, fy);
       } else {
@@ -612,16 +616,18 @@
         if (dark > 0.02 && !hd) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
         if (hd && R.Art.fx7) R.Art.fx7.floor(wg, POOL, ox, fy, st); else
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
+        if (st.aux) st.aux.draw(wg, 0, fy, ox, still, sil.mode);
         if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); if (!hd || first !== P) mirrorOf(wg, first, fy); if (!hd || second !== P) mirrorOf(wg, second, fy); }
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
         if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
+        if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
         } else { drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
-        wg = F; drawFx(wg, fy);
+        wg = F; if (st.aux) st.aux.draw(wg, 2, fy, ox, still, sil.mode); drawFx(wg, fy);
         wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
         if (arena) { if (arena.front) arena.front(wg, st.clock, acam, roomOpts(h, fy)); }
         else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, true)) { /* drawn */ }
@@ -634,7 +640,7 @@
       wg = F;
       if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
-      top = Math.min(P.hidden ? 0 : P.y, V.hidden ? 0 : V.y);
+      top = Math.min(P.hidden ? 0 : P.y, V.hidden || V.off ? 0 : V.y);
       wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
       sy = clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
       if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
@@ -2092,9 +2098,10 @@
     st.kit = { play: play, pose: pose, cut: cut, go: go, hop: hop, lift: lift, halt: halt, line: line, ring: ring, spark: spark, slash: slash, arc: arc, puff: puff, scar: scar, burst: burst,
       blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
       tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin, eDash: eDash,
+      actor: actor, step: step, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
       settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
-    st.hit = st.kit.hit = H;
+    st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
     st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
     if (R.Storm7) st.storm = R.Storm7.create(st);
     st.setAct(1, {});

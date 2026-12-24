@@ -1,12 +1,13 @@
 // SHOW ME MY RIVAL - checks for press on or break off (src/game/press7.js), on plain duels.   node tools/test_press7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/press7.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/press7.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Press7, T = H.TUNE;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('FAIL ' + m); } };
 const LOSES = { S: 'G', G: 'F', F: 'S' }, BEATS = { S: 'F', G: 'S', F: 'G' };
-const duel = (hp, php, boons) => { const a = R.Altar.make({ act: 2, law: 'one_lie' }); a.rest = 3; a.owed = 0; return C.newDuel({ n: 7, phase: 2, p: C.newFighter(28, php || 28, boons || []), r: C.newFighter(hp || 14, hp || 14, []), altar: a }); };
+// owed: what the rule of the place still asks before he can fall (R.Altar.owes); by default nothing.
+const duel = (hp, php, boons, owed) => { const a = R.Altar.make({ act: 2, law: 'one_lie' }); a.rest = 3; a.owed = owed || 0; return C.newDuel({ n: 7, phase: 2, p: C.newFighter(28, php || 28, boons || []), r: C.newFighter(hp || 14, hp || 14, []), altar: a }); };
 const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolve(d, 'S', 'F'); if (!H.can(d, r)) throw new Error('no press'); H.open(d, r); return d; };
 
 { // when
@@ -35,6 +36,10 @@ const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolv
 }
 { const d = start(14, 3), o = H.odds(d); ok(o.dead, 'the button knows it could kill'); H.play(d, 'S', 'G'); ok(d.over === 'r' && d.p.hp === 0, 'and it does'); }
 { const d = start(5, 3); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); H.play(d, 'S', 'G'); ok(d.over === 'p' && d.p.hp === 3, 'the half that falls ends him before he can answer'); }
+{ // before the rule of the place has happened nothing ends him, and the button must not say it does
+  const d = duel(5, 28, [], 3), r = C.resolve(d, 'S', 'F'); H.open(d, r); H.play(d, 'S', 'F'); const o = H.odds(d);
+  ok(!o.ends && o.carry === 0, 'held back: the button promises no end'); const x = H.out(d); ok(!d.over && !x.over && x.carry === 0 && d.r.hp === 1, 'and he stands with 1');
+}
 { // the rest falls on what comes next
   const d = start(6); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); const o = H.out(d);
   ok(o.over === 'p' && o.carry === 3 && H.carried(d.altar, 9) === 3 && H.carried(d.altar, 3) === 1 && H.carried({}, 9) === 0, 'carry');

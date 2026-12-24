@@ -23,6 +23,7 @@
     function sideOf(a) { return a === P ? 'p' : 'r'; }
     function cupOf(a) { return a === P ? 'cupP' : 'cupR'; }
 
+    function jolt() { o.jolt = 1; E.tween(o, 'jolt', 0, 0.45); }          // everything on the table jumps
     // The rule, seen: his blood goes into his cup.
     function pour(L) {
       var q = cupOf(L), n = Math.min(7, Math.round(want[q]) + 2);
@@ -57,10 +58,20 @@
 
     st.anchor = 90;                            // your cup is on the left: you always come back to it
     return {
-      // Dinner is served.
+      // Dinner is served, and the rule with it: a cup is filled, the cups change places, and what is in it goes over the one it stands before.
       enter: function* () {
-        st.cam.zf = 1.06; st.cam.hold = 96; o.low = 1; o.domeOn = true; o.domeX = V.x; o.dome = 1; o.domeUp = 1; k.play(V, 'bow', 0.01, 1, 1); V.t = 0; V.hidden = true; k.play(P, 'dash'); k.go(P, P.x + 8, 0.4, k.eOut); E.tween(o, 'domeUp', 0, 0.3, 'out'); yield 0.34; sfx('clang', { pitch: 1.5, vol: 0.5 }); k.play(P, 'idle'); yield 0.12;
-        V.hidden = false; E.tween(o, 'dome', 0, 0.5, 'in'); sfx('bell', { pitch: 0.6 }); k.burst('ash', V.x, -6, 16, -PI / 2, 2.4, 1.6); k.puff(V.x - 18, -70, true); k.puff(V.x + 18, 70, true); yield 0.16; E.tween(o, 'low', 0, 0.4); k.burst('ash', V.x, -30, 10, -PI / 2, 3, 1.4); k.play(V, 'bow', 0.6, 1, 3); sfx('bow'); yield 0.62; o.domeOn = false; st.cam.zf = 0; st.cam.hold = null;
+        function w(sec) { var t = st.clock + sec; return function () { return S.tapped || st.clock >= t; }; }                       // a tap: to the end of it
+        S.tapped = false; st.cam.zf = 1; st.cam.hold = 90; o.pair = null; o.stare = 2; o.domeOn = true; o.domeX = V.x; o.dome = 1; o.domeUp = 1; V.hidden = true; P.hidden = true; k.play(P, 'idle'); sfx('big_bell', { pitch: 0.5, vol: 0.6 }); yield w(0.5);       // two lit glasses in the dark
+        o.stare = 0; P.hidden = false;
+        if (!S.tapped) { k.play(P, 'leap', 0.1); k.hop(P, P.x, 26, 0.3); P.land = 'land'; sfx('clang', { pitch: 1.5, vol: 0.4 }); yield w(0.36); }
+        if (!S.tapped) { o.jug = 1; o.reach = 0.01; E.tween(o, 'reach', 1, 0.3, 'out'); yield w(0.3); }
+        if (!S.tapped) { want.cupP = 5; sfx('cup_pour'); o.jet2 = 1; yield w(0.55); o.jet2 = 0; E.tween(o, 'reach', 0, 0.24, 'in'); yield w(0.1); }
+        if (!S.tapped) { swap(false, 0.55); k.play(P, 'guard', 0.2, 0, 1); yield w(0.62); }
+        if (!S.tapped) { want.toast = 1; sfx('toast'); yield w(0.45); }                                                              // the guests rise to it
+        if (!S.tapped) { drink(V, 5, 0.95); yield w(0.36); k.shake(3); yield w(0.5); }                                               // and it is drunk
+        want.cupP = want.cupR = want.toast = 0; o.jet2 = 0;
+        E.tween(o, 'domeUp', 0, 0.2, 'out'); yield w(0.24); sfx('clang', { pitch: 1.3, vol: 0.5 }); k.play(V, 'bow', 0.01, 1, 1); V.hidden = false; E.tween(o, 'dome', 0, 0.4, 'in'); sfx('bell', { pitch: 0.6 }); k.puff(V.x - 18, -70, true); k.puff(V.x + 18, 70, true); yield w(0.34);
+        k.play(V, 'bow', 0.6, 1, 3); sfx('bow'); E.tween(o, 'spill', 0, 0.4); yield w(0.5); o.pair = [P, V]; o.domeOn = false; o.jug = 0; st.cam.zf = 0; st.cam.hold = null;
       },
 
       phrases: function (add) {
@@ -154,7 +165,7 @@
             v.fn = function* (c, A, L, d) {
               var hit = c.o.hit, full = c.o.toast && c.o.drank > 0 && S.duel.over !== 'p';
               if (o.spill > 0) E.tween(o, 'spill', 0, 0.3);
-              c.o.hit = function () { if (hit) hit(); if (full) E.after(0.05, function () { drink(L, c.o.drank, 0.85); }); else if (!c.o.toast) pour(L); else if (S.duel.over !== 'p') want.toast = 0; };
+              c.o.hit = function () { if (hit) hit(); jolt(); if (full) E.after(0.05, function () { drink(L, c.o.drank, 0.85); }); else if (!c.o.toast) pour(L); else if (S.duel.over !== 'p') want.toast = 0; };
               yield* fn(c, A, L, d);
               if (full && o.tip < 0.74) { k.play(L, 'kneel', 0.16); k.halt(L); k.go(A, A.x - d * 4, 0.3); yield function () { return !(o.tip > 0 && o.tip < 0.74); }; k.face(L); k.play(L, 'rise', 0.2); yield 0.12; }
             };
@@ -172,12 +183,16 @@
         });
       },
 
-      // The turning point: the host has taken an interest. Two hands come down out of the dark, and do not stop pouring.
+      // The turning point: the Rival falls into the china. One plate goes on ringing. Then nothing is left but two lit glasses,
+      // and when there is a room again he is leaning over it, the candles are out, and he does not stop pouring.
       turning: function* () {
-        var d = V.x < P.x ? -1 : 1;
-        o.stare = 1; k.dark(0.5); st.cam.zf = 1; st.cam.hold = 90; sfx('big_bell', { pitch: 0.5, vol: 0.8 }); k.play(V, 'kneel', 0.2); k.play(P, 'guard', 0.2, 0, 1); yield 0.3; k.dark(0); E.tween(o, 'turn', 1, 0.42, 'back'); sfx('whoosh_f', { pitch: 0.4 }); yield 0.3;
-        k.shake(5); k.kick(0, 9); sfx('door_burst', { pitch: 0.6 }); k.ring(90, 0, 110, 0.2, 0.5, 18, 5); wine(70, -60, 14, -PI / 2, 200); wine(110, -60, 14, -PI / 2, 200); k.skidBack(P, -d, 12, 0.3); k.play(V, 'launch', 0.2); k.hop(V, V.x + d * 10, 16, 0.3); V.land = 'land'; toss('apple', 60, -6, 24, 0, 40, 0.6, 1); toss('plate', 124, -4, 160, 0, 48, 0.62, 2); toss('cup1', 96, -6, 104, 0, 60, 0.64, 1); yield 0.36;
-        sfx('water_rise'); k.face(V); k.play(V, 'bow', 0.3, 0, 1); yield 0.26; o.stare = 0; st.cam.zf = 0; st.cam.hold = null;
+        var d = V.x < P.x ? -1 : 1, q;
+        st.cam.zf = 1; st.cam.hold = 90; k.play(V, 'launch', 0.2); k.hop(V, V.x + d * 14, 18, 0.26); yield 0.26; k.play(V, 'kneel', 0.1); k.play(P, 'guard', 0.2, 0, 1); k.shake(3); jolt(); smash(V.x + d * 6, -6, d); sfx('guard_break', { pitch: 1.2 });
+        q = toss('plate', V.x - d * 6, -4, 90, -2, 30, 0.42, 2); yield 0.4; q.on = false; carry('plate', { x: 90, y: 0 }, 0, -2, 0); sfx('bell', { pitch: 1.9, vol: 0.5 }); yield 0.14;
+        o.stare = 2; sfx('big_bell', { pitch: 0.5, vol: 0.5 }); yield 0.75;
+        th.forEach(function (x) { x.on = false; }); o.stare = 1; E.tween(o, 'turn', 1, 0.3, 'out'); sfx('whoosh_f', { pitch: 0.4 }); sfx('door_burst', { pitch: 0.6 }); k.shake(5); k.kick(0, 9); jolt(); wine(70, -60, 14, -PI / 2, 200); wine(110, -60, 14, -PI / 2, 200);
+        k.skidBack(P, -d, 10, 0.3); toss('apple', 60, -6, 24, 0, 40, 0.6, 1); toss('plate', 90, -4, 160, 0, 48, 0.62, 2); toss('cup1', 96, -6, 104, 0, 60, 0.64, 1); yield 0.4;
+        sfx('water_rise'); k.face(V); k.play(V, 'rise', 0.2); yield 0.24; k.play(V, 'bow', 0.3, 0, 1); yield 0.26; o.stare = 0; st.cam.zf = 0; st.cam.hold = null;
       },
 
       // Killed the room's own way: it drinks what is its. It thanks the table, and leaves it.

@@ -29,7 +29,7 @@ const SRC = path.join(root, 'src');
 const SIM = path.join(root, 'tools', 'sim.js');
 
 // The pure files in build order (tools/build.js ORDER). A new file in a pure folder must be added here.
-const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/run.js'];
+const ORDER = ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/trials.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/run.js'];
 const PURE_DIRS = ['ai', 'game', 'text'];
 
 let fails = 0;
@@ -287,7 +287,7 @@ console.log('lint_pure: static pass: ' + hits + ' hit(s)');
 // Seventh fights that between them hold every movement and every opening (R.Run.MOVEMENTS, LEADS).
 const FACES = {
   S: { form: [1, 2, 3, 4], lead: 'S' }, G: { form: [1, 5, 6, 4], lead: 'G' },
-  F: { form: [1, 7, 2, 4], lead: 'F' }, even: { form: [1, 6, 7, 4], lead: 'even' }
+  F: { form: [1, 7, 2, 4], lead: 'F' }, even: { form: [1, 6, 7, 4], lead: 'even' }, six: { form: [8, 3, 6, 4], lead: 'even' }
 };
 const PLAN = [{ bot: 'mixer' }, { bot: 'adaptive' }, { bot: 'uniform' }];
 let chains = 0, traps = 0;

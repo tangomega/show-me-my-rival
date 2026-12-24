@@ -16,10 +16,27 @@ Gold in the breaks, the wheel, the seven places and their impossible facts (ART7
 ## How a room is painted
 1. **One lamp, one dark that is a colour, one accent.** The lamp must be a thing you can see, and the light in LIGHT6 sits exactly on it (mind parallax: a thing at world x with parallax p stands at x - cx * p).
 2. **The bodies win.** Behind them (from the floor to 80 units above it) the picture stays in its lower half of values with soft contrast. Squint: two silhouettes, the lamp, the room's rule, in that order.
-3. **Fine pixels.** The layer has two pixels to a game unit: bake at double size and draw with `g.drawImage(cv, x, y, w / 2, h / 2)`. No checkerboard dither: use the ramps of `R.Pal.R7` with clean steps, as the places do (`R.Art.paint7`, brushes explained in `src/art/paint7.js`). Paint unlit but shaped; what should glow stands in the top one or two tones of its ramp, everything else stays below.
+3. **Classic pixels** (ART7.md, "The classic pixel"). The picture that is shown is 180 pixels wide. Nothing thinner than one unit, three flat tones a form, big plain shapes, hard edges, no texture by formula, no speckle. Every room gives `q.pal` in its LIGHT6: 20 to 32 palette indices, the bodies' colours included, or the lens swaps them.
 4. **Three depths** (soft and pale, sharp, near and dark) and **something always alive** that answers the fight.
 5. **The rule is the biggest thing in the room.** Whatever shows the state (paces, the bell, the tide, wind, trust, eyes, heat, cups, lamps) must be read in half a second and must not change its meaning, position on screen or timing.
 6. The mood is strange and quiet, not gore: no skulls, no blood on walls.
 
 ## Limits
-Pictures are built in the game's idle time: a build is made of steps of 8 ms or less where it can be (generators), nothing is allocated in a frame, at most about 3 MB of canvas a room, and what a turning point needs is baked by `prime` before it is needed. Without WebGL the layers are only stacked: the room must still read.
+A room is painted by a generator in short steps. `ROOMS[id].warm(ms)` does a few, `prime()` the rest. `R.Art.room6idle(id)` (light6.js) is called every frame by the title, the relic and the fire, for the next room or for both rooms behind the doors; the picture on a door appears once its room is painted. Nothing is allocated in a frame, about 5 MB of canvas a room at most, and what a turning point needs is painted before it is needed. Without WebGL the layers are only stacked: the room must still read.
+
+`node tools/perf6.js speed` times every room on a slowed-down processor, `node tools/perf6.js flash` counts light/dark swaps in a second (no more than three pairs).
+
+## How each fight opens and turns
+| Room | Opening | Turning point |
+|---|---|---|
+| Nave | He shuts the great doors and runs the whole church, the candles dying behind him; his first blow drives you back | A clash blows out the candles, silence, the doors burst open and daylight comes down the aisle |
+| Vespers | One lamp, two lamps, the bell: he drops out of its mouth and lands three blows, one per move | Struck from both sides the bell cracks, the slat wall falls, the moon fills the room |
+| Leak | Only the reflection walks in, and it strikes you; then the body rises in another stance | Both blades enter the water, every drop stops, the world flips |
+| Draught | He crouches in the window, six candles die, one Strike spends them | You throw the wind at the arch, the wall falls, the sun is enormous |
+| Wake | Tapers light, a shadow rises on the wall, you copy it | The second ghost cuts the light; darkness, moonlight, everyone stands |
+| Blood Moon | You repeat one cut and an eye opens; the third time he is there with your blade in his hand | A cut in mid-air crosses the face, the eyes shut, the eclipse, one burning eye |
+| Kiln | The iron door and his sword heat together through the four heats; he cuts the door in half from inside | He strikes the anvil, the fire goes out, the wall splits up to the vault |
+| Feast | The host fills your cup, the cups swap, the wine is poured over a covered dish: under it is the Rival | He crashes into the china; black, only lenses and cups; the host leans in, candles out, cloth red |
+| Stage | The curtain opens on black; he rehearses the three moves and each lights its lamp | Both blades cut the moon's ropes, the night falls down, the house lights go up |
+
+A tap skips an opening. The finishing blows belong to `room.outro` in `_trials.js`.

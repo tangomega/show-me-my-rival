@@ -86,14 +86,14 @@ function pageTools(src) {                                            // after th
     for (;;) {
       const p = window.__peek(), s = E.sceneName;
       if (p && p.input) break;
-      if (window.__began && s !== 'duel') return { gone: s, t: t / 1000, log: window.__log.splice(0), run: G.run && JSON.stringify(G.run) };
+      if (window.__began && s !== 'duel') return { gone: s, last: G.last && { won: G.last.won, land: !!G.last.land }, t: t / 1000, log: window.__log.splice(0), run: G.run && JSON.stringify(G.run) };
       if (t > max * 1000) return { stall: true, scene: s, phase: G.run && G.run.phase, log: window.__log.splice(0) };
       window.__one(ms); t += ms; window.__frames++;
       if (E.sceneName === 'duel') window.__began = true;
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
-             known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
+             known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   window.__key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   window.__colours = () => {
@@ -120,10 +120,10 @@ async function main() {
     ok(arr.length > 0, 'the sim never reached duel 7');
     browser = await pw.chromium.launch();
     const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0 };
-    let next = 0;                                                    // two pages at a time
+    let next = 0;                                                    // a page for every two fights, four at the most
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
-    await Promise.all([lane(), lane()]);
-    const need = [...new Set([1, 4].concat(...PAIRS))];
+    await Promise.all(Array.from({ length: Math.min(4, Math.ceil(PAIRS.length / 2)) }, lane));
+    const need = [...new Set((PAIRS.length > 1 ? [1, 8, 4] : [1, 4]).concat(...PAIRS))];
     need.forEach(id => ok(cover.acts[id] > 0, 'movement ' + id + ' was never played'));
     if (fi < 0) {
       ok(cover.won < PAIRS.length, 'no fight was lost');
@@ -141,7 +141,7 @@ async function main() {
 }
 
 async function fight(browser, html, idx, arrival, cover) {
-  const form = [1].concat(PAIRS[idx], 4), rng = HR.RNG.create(90001 + idx), log = [], errs = [];
+  const form = [idx % 2 ? 8 : 1].concat(PAIRS[idx], 4), rng = HR.RNG.create(90001 + idx), log = [], errs = [];
   const run0 = JSON.parse(JSON.stringify(arrival.run)), diceAt = 0x1234567 + idx * 7919;
   run0.form7 = form; run0.pending = null; run0.duel = null; run0.phase = 1;
   const meta0 = HR.Run.defaultMeta();
@@ -211,7 +211,8 @@ async function fight(browser, html, idx, arrival, cover) {
     // Sealed, stored, and not on the screen.
     if (!ok(s.pending && s.pending.sealed && s.pending.turn === s.turn && s.pending.phase === s.phase, tag + ': the buttons lit before the Rival had sealed')) return;
     ok(s.saved && J(s.saved.pending) === J(s.pending), tag + ': the sealed move is not in the stored save');
-    const sealed = s.pending.sealed, shown = s.press ? true : k.n ? k.shown[k.i] : !s.tolls;
+    const sealed = s.pending.sealed, y = s.play;                      // the recital: a blow of yours comes without its stance, unless its challenge was met
+    const shown = s.press ? true : y ? !(['S', 'G', 'F'].indexOf(y.blow) >= 0 && y.blow === sealed.move) || !!y.met : k.n ? k.shown[k.i] : !s.tolls;
     ok(p.tell === (shown ? sealed.tell : null), tag + ': the stance on screen is ' + p.tell + ', the rules show ' + (shown ? sealed.tell : 'none'));
     ok(!('move' in p) && !('sealed' in p) && (s.press || k.out.indexOf(sealed.move) >= 0), tag + ': what the scene tells about the seal');
     if (!colours[s.act]) { colours[s.act] = await page.evaluate(() => window.__colours()); ok(colours[s.act] >= 8, tag + ': the canvas shows only ' + colours[s.act] + ' colours'); }
@@ -242,8 +243,8 @@ async function fight(browser, html, idx, arrival, cover) {
   // ---- the end, and the same fight in the simulator
   ok(errs.length === 0, 'page errors: ' + errs.slice(0, 3).join(' | '));
   if (end) {
-    const blows = log.filter(x => x.k === 'blow'), finishers = log.filter(x => x.k === 'finish').map(x => x.m), won = end.gone === 'victory';
-    ok(won || end.gone === 'death', 'the screen after the fight is ' + end.gone);
+    const blows = log.filter(x => x.k === 'blow'), finishers = log.filter(x => x.k === 'finish').map(x => x.m), won = !!(end.last && end.last.won);
+    ok(end.last && end.gone === (end.last.land ? 'where' : won ? 'victory' : 'death'), 'the screen after the fight is ' + end.gone + ' after ' + J(end.last));
     if (won) cover.won++;
     const slog = [], undo = install(HR, slog);
     try {

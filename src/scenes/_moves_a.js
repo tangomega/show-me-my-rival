@@ -114,7 +114,7 @@
           var i = pier(L.x + d * 26), x, h = -58;
           if (o.broken[i] > 1) h = -40; x = px(i); brace(L, 0.2); if (d * (x - L.x) < 20 || d * (x - L.x) > 46) { x = L.x + d * 40; if (Math.abs(x - px(pier(x))) < 40) { x = px(pier(x)); go(L, x - d * 34, 0.2, eOut); L.skid = 0.2; } }
           play(A, 'leap', 0.1); A.trail = 0.7; puff(A.x, -d * 60, true); sfx('leap'); go(A, x - d * 8, 0.24, eLin); lift(A, h, 0.24); yield 0.24;
-          play(A, 'land', 0.1); A.flip = d > 0; stone(x, h, 7, -d); sfx('step', 0.6); kick(d * 3, 0); E.hitStop(0.05); yield 0.05;
+          play(A, 'land', 0.1); A.flip = d > 0; stone(x, h, 7, -d); if (Math.abs(x - px(pier(x))) < 2 && !o.broken[pier(x)]) smash(pier(x), 1, d); sfx('step', 0.6); kick(d * 3, 0); E.hitStop(0.05); yield 0.05;
           cut(A, 'strike', 0.1); go(A, L.mx1 && L.mt < L.md ? L.mx1 + d * 6 : L.x + d * 26, 0.1, eIn); lift(A, 0, 0.1, eIn); yield 0.1; A.airborne = false; A.y = 0;
           slash(A.x - d * 6, -28, 32, d > 0 ? PI - 0.5 : 0.5, -d, 8, 1, 1); blow(c, 'slam', 44, 0, -d); yield* settle(c, 0.34);
         });
@@ -136,22 +136,32 @@
           both('land', 0.12); go(P, P.x + d * 10, 0.2); go(V, V.x - d * 10, 0.2); yield 0.14;
         });
       },
-      // The entrance: about a second.
-      enter: function* () {                     // it is standing down the aisle with its back to you
-        P.x = P.px = 8; V.x = V.px = 118; V.flip = false; go(P, 42, 0.8, eIO); play(P, 'dash', 0.2, 0, 1);
-        for (var i = 0; i < 3; i++) { yield 0.22; sfx('step', 0.9 + i * 0.06); }
-        play(P, 'idle'); yield 0.1; V.flip = true; play(V, 'bow', 0.4); yield 0.4;
+      // The entrance: he shuts the doors, and comes down the whole length of the church. Every crown of candles he passes goes
+      // out: that is the ground between you and the way out. Then the first blow, and it costs you a stretch of floor.
+      enter: function* () {
+        var had = o.passed, x, n, q = 0;
+        P.free = V.free = true; P.x = P.px = 80; V.x = V.px = C.DOOR - 4; V.flip = false; play(P, 'idle'); play(V, 'idle'); o.passed = 4; o.doors = 1; cam.zf = 1; cam.zt = 1; cam.hold = cam.foc = C.DOOR - 22; yield 0.5;
+        E.tween(o, 'doors', 0, 0.4, 'in'); sfx('door_burst', 0.6); yield 0.4; shake(6); sfx('shove', 0.5); sfx('big_bell', 0.6); for (n = 0; n < 4; n++) puff(C.DOOR - 24 + n * 16, -30, true); yield 0.24;
+        V.flip = true; yield 0.3; play(V, 'tell_S', 0.16, 1, 3); yield 0.2;
+        cam.fast = 12; dashTo(V, 134, 1.15, eIn); V.trail = 1.1;
+        while (V.x > 142) { x = V.x; n = Math.max(0, Math.min(4, Math.ceil((x - 100) / 72))); if (n < o.passed) { o.passed = n; sfx('gust', 1.3, 0.6); } if (++q % 6 === 0) sfx('step', 0.8 + q * 0.006); cam.hold = Math.max(90, x - 34); yield 0.02; }
+        o.passed = had; brace(P, 0.1); P.flip = false; cut(V, 'strike', 0.08); go(V, 80 + HIT, 0.08, eLin); yield 0.08; cam.hold = null; cam.zf = 0; cam.fast = 8;
+        arc(V, 0, 32, 1); spark(100, -24, 18, -PI / 2, 1.6, 260); ring(98, -22, 46, 1, 0.26, 23, 4); sfx('clang', 0.8); sfx('guard_break', 0.6); shake(6); kick(-8, 0, -3); E.hitStop(0.12); play(P, 'lock'); play(V, 'lock'); yield 0.03;
+        go(P, 42, 0.42, eOut); go(V, 42 + CLD, 0.42, eOut); P.skid = V.skid = 0.42; for (n = 0; n < 6; n++) { spark(P.x - 7, -1, 5, -PI / 2 - 0.6, 0.7, 220, 22, 20); yield 0.06; } rip(80, 42);
+        play(P, 'land', 0.24); hop(V, 114, 12, 0.26); V.land = 'land'; yield 0.4; P.free = V.free = false; play(V, 'bow', 0.4); yield 0.4;
       },
-      // The turning point: the room itself changes.
+      // The turning point. They meet with everything they have: it blows out every candle in the church. Nothing. Then the
+      // doors, which had only been waiting for a push, and the day comes down the nave as far as the two of them.
       turning: function* () {
-        // the picture leaves them and runs to the doors, in time to see them go
-        P.free = V.free = true; P.flip = false; V.flip = false; both('land', 0.2); cam.hold = C.DOOR - 34; cam.zf = 1; cam.fast = 15; yield 0.26;
-        sfx('door_burst'); shake(7); kick(-10, 0, 3); E.flash(23, 0.1); stone(C.DOOR - 26, -60, 16, -1); stone(C.DOOR + 26, -40, 16, -1); ring(C.DOOR, -40, 130, 1, 0.6, 23, 6); E.tween(o, 'turn', 1, 0.4, 'out'); E.tween(o, 'doors', 1, 0.4, 'out'); yield 0.44;
+        var d = V.x < P.x ? -1 : 1, m = (P.x + V.x) / 2, i;
+        facing(); both('tell_S', 0.14, 1, 3); pair(m, d * 46, 0.16, eIO); yield 0.2; cut(P, 'strike', 0.08); cut(V, 'strike', 0.08); P.trail = V.trail = 0.1; pair(m, d * 21, 0.08, eIn); yield 0.08;
+        both('lock'); ring(m, -24, 150, 1, 0.5, 23, 6); ring(m, 0, 130, 0.22, 0.5, 11, 5); spark(m, -26, 22, -PI / 2, 6, 300); sfx('clang', 0.6); sfx('shove', 0.6); shake(6); o.snuffed = true; E.hitStop(0.12); yield 0.1; dark(0.6); yield 0.5;       // and it is quiet
+        P.free = V.free = true; cam.hold = C.DOOR - 34; cam.zf = 1; cam.fast = 16; E.tween(o, 'doors', 0.14, 0.2); sfx('step', 0.5); yield 0.42;
+        dark(0); sfx('door_burst'); shake(7); kick(-10, 0, 3); E.flash(23, 0.1); stone(C.DOOR - 26, -60, 16, -1); stone(C.DOOR + 26, -40, 16, -1); ring(C.DOOR, -40, 130, 1, 0.6, 23, 6); E.tween(o, 'turn', 1, 0.6, 'io'); E.tween(o, 'doors', 1, 0.3, 'out'); yield 0.34;
         if (V.x < P.x && P.x < C.DOOR - 150) { var x = P.x; halt(P); halt(V); P.x = P.px = V.x; V.x = V.px = x; }                // nobody was looking: the light must find it between you and the doors
-        // and the day comes down the aisle and hits them both
-        cam.hold = (P.x + V.x) / 2; cam.fast = 13; both('skid'); yield 0.12; sfx('gust'); P.free = V.free = false; cam.hold = null; skidBack(P, -1, 22, 0.34); V.flip = false; go(V, V.x - 12, 0.34);
-        for (var i = 0; i < 6; i++) { line(P.x - 60, -10 - i * 11, P.x + 130, -8 - i * 11, 1, 0.16, 21, 22); yield 0.035; }
-        play(V, 'rise', 0.16); V.flip = true; play(P, 'rise', 0.16); yield 0.18; cam.fast = 6; cam.zf = 0;
+        P.flip = false; V.flip = false; cam.hold = (P.x + V.x) / 2; cam.fast = 15; both('skid'); yield 0.2; sfx('gust'); P.free = V.free = false; cam.hold = null; skidBack(P, -1, 22, 0.34); V.flip = false; go(V, V.x - 12, 0.34);
+        for (i = 0; i < 5; i++) { line(P.x - 60, -12 - i * 13, P.x + 130, -12 - i * 13, 2, 0.16, 21, 22); yield 0.04; }
+        o.snuffed = false; play(V, 'rise', 0.16); V.flip = true; play(P, 'rise', 0.16); yield 0.2; cam.fast = 6; cam.zf = 0;
       },
       // Killed the room's own way. d: the side the Rival stands on.
       sig: function* (d) {                    // thrown out through the doors
@@ -220,7 +230,7 @@
         add('G', 'onehand', 'm', 'x', '', 0, 300, function* (c, A, L, d) {
           play(A, 'idle'); play(L, 'tell_S', 0.12, 1, 3); yield 0.12; cut(L, 'strike', 0.08); L.trail = 0.1; go(L, A.x + d * 43, 0.08, eIn); yield 0.08;
           play(A, 'parry', 0.2, 0, 1); spark((A.x + L.x) / 2, -30, 5, -PI / 2, 2, 130); sfx('bell', 1.7, 0.6); silhouette(17); wide(1); look(L.x); E.hitStop(0.06); play(L, 'lock'); go(L, L.x - d * 3, 0.26, eLin); go(A, A.x - d * 2, 0.26, eLin); yield 0.27;
-          cut(A, 'slash2', 0.03); yield 0.03; A.trail = 0.05; line(L.x - d * 56, -8, L.x + d * 46, -46, 5, 0.22); blow(c, 'launch', 48, 20); go(A, A.x + d * 10, 0.12); calm(); yield* settle(c, 0.34);
+          cut(A, 'slash2', 0.03); yield 0.03; A.trail = 0.05; o.cutD = -d; o.cut = 0.7; E.tween(o, 'cut', 0, 0.7); line(L.x - d * 56, -8, L.x + d * 46, -46, 5, 0.22); blow(c, 'launch', 48, 20); go(A, A.x + d * 10, 0.12); calm(); yield* settle(c, 0.34);
         });
         // Every time the moon blinks he is nearer.
         add('F', 'nearer', 'm', 'x', '', 0, 300, function* (c, A, L, d) {
@@ -253,7 +263,7 @@
           var m = (P.x + V.x) / 2;
           cam.hold = m; cam.zf = 1; both('land', 0.1); yield 0.09; both('leap', 0.14); P.trail = V.trail = 0.5; puff(P.x, 0, true); puff(V.x, 0, true); pair(m, d * 20, 0.24); lift(P, -74, 0.24); lift(V, -74, 0.24); look(m); wide(2); yield 0.14; cut(P, 'strike', 0.1); cut(V, 'strike', 0.1); yield 0.1;
           silhouette(18); tink(c, 18, 1.3); fire(c); o.cutD = d; o.cut = 1; E.tween(o, 'cut', 0, 1.5); o.eyes = 0; calm(); sfx('eye_shut', 0.6); E.timeScale = 0.4; yield 0.07; E.timeScale = 1;
-          both('launch', 0.24); pair(m, d * 56, 0.26, eOut); lift(P, 0, 0.26, eIn); lift(V, 0, 0.26, eIn); P.land = V.land = 'land'; yield 0.28; shake(2); if (c.rup) apart(c, 10, 0.2); else { P.skid = V.skid = 0.2; go(P, P.x - d * 8, 0.2); go(V, V.x + d * 8, 0.2); } yield 0.18;
+          both('launch', 0.24); pair(m, d * 56, 0.26, eOut); lift(P, -40, 0.13, eLin); lift(V, -40, 0.13, eLin); yield 0.13; lift(P, 0, 0.13, eIn); lift(V, 0, 0.13, eIn); P.land = V.land = 'land'; yield 0.15; shake(2); if (c.rup) apart(c, 10, 0.2); else { P.skid = V.skid = 0.2; go(P, P.x - d * 8, 0.2); go(V, V.x + d * 8, 0.2); } yield 0.18;
         });
         // It blinks, and there is always something it did not see.
         add('GG', 'unseen', 'm', 'x', '', 0, 300, function* (c, A, L, d) {
@@ -269,18 +279,28 @@
           calm(); c.d = s; if (c.rup) apart(c, 14, 0.24); yield 0.1;
         });
       },
-      // The entrance: about a second.
-      enter: function* () {                     // against the moon, and down
-        V.x = V.px = 150; V.y = -86; play(P, 'idle'); play(V, 'air'); want.eyes = 3; silhouette(36); sfx('eye_open'); yield 0.34; sfx('eye_open', 0.9); yield 0.2;
-        V.trail = 0.4; go(V, 126, 0.24, eLin); lift(V, 0, 0.24, eIn); V.land = 'land'; yield 0.26; ring(V.x, 0, 70, 0.22, 0.4, 19, 4); shake(3); yield 0.2; want.eyes = C.view().eyes; sfx('eye_shut');
+      // The entrance: you, alone, and the cut you always begin with. Twice, and an eye opens. The third time, the blade is caught
+      // by someone who was not there: it knew. What you repeat is seen, and what is seen is waited for.
+      enter: function* () {
+        var i, was = C.view().eyes;
+        P.x = P.px = 62; V.x = V.px = 126; V.hidden = true; P.flip = false; play(P, 'idle'); o.eyes = want.eyes = 0; look(P.x); cam.zf = 1; yield 0.5;
+        for (i = 0; i < 2; i++) {
+          play(P, 'tell_S', 0.18, 0, 3); yield 0.26; cut(P, 'strike', 0.08); yield 0.08; arc(P, 0, 34, 1); sfx('whoosh_s', 0.8); puff(P.x + 24, 40, true); if (i) { wide(1); sfx('eye_open'); look(P.x); } yield i ? 0.5 : 0.34;
+        }
+        play(P, 'tell_S', 0.18, 0, 3); yield 0.28; shut(1); yield 0.12;
+        V.hidden = false; V.x = V.px = P.x + CLD + 2; V.y = 0; V.flip = true; pose(V, 'parry', 1); pose(P, 'lock', 0); o.eyes = want.eyes = 3; black(0); look(V.x); silhouette(46); sfx('eye_open', 0.7); sfx('bell', 0.7); sfx('clang', 1.3); spark(P.x + 20, -28, 14, -PI / 2, 5, 230); E.hitStop(0.1); shake(3); yield 0.62;
+        play(V, 'thrust', 0.1); ring(P.x + 18, -22, 40, 1, 0.24, 23, 4); sfx('shove'); go(P, 54, 0.3, eOut); play(P, 'skid'); P.skid = 0.3; hop(V, 126, 22, 0.34); V.land = 'land'; yield 0.38; want.eyes = was; sfx('eye_shut'); play(P, 'idle'); cam.zf = 0; yield 0.3;
       },
-      // The turning point: the room itself changes.
+      // The turning point. Both of them go up in front of it, and the cut that was meant for the other goes across its face.
+      // It shuts its eyes. Then the shadow comes, and the one that opens again is not the same eye.
       turning: function* () {
-        var d = V.x < P.x ? -1 : 1, i;
-        sfx('eclipse'); silhouette(66); E.tween(o, 'turn', 1, 0.8); want.eyes = Math.max(1, C.view().eyes); cam.zf = 1; cam.hold = (P.x + V.x) / 2;
-        ring(cam.hold, 0, 130, 0.22, 0.6, 19, 5); both('launch', 0.2); P.flip = d < 0; V.flip = d > 0; hop(P, P.x - d * 26, 16, 0.26); hop(V, V.x + d * 14, 16, 0.26); P.land = 'tumble'; V.land = 'kneel'; yield 0.3;
-        P.skid = V.skid = 0.3; go(P, P.x - d * 10, 0.3); go(V, V.x + d * 6, 0.3); yield 0.12; play(V, 'rise', 0.34); V.flip = d < 0; yield 0.16; wide(2); sfx('eye_open', 0.7); play(P, 'rise', 0.3);
-        lift(V, -9, 0.3); for (i = 0; i < 4; i++) { burst('ash', V.x, -4, 3, -PI / 2, 1.4, 2); yield 0.07; } V.flip = d > 0; lift(V, 0, 0.12, eIn); yield 0.14; cam.hold = null; cam.zf = 0;
+        var d = V.x < P.x ? -1 : 1, m = 90, i;
+        facing(); both('land', 0.12); cam.zf = 1; cam.hold = m; yield 0.12; both('leap', 0.14); P.trail = V.trail = 0.5; puff(P.x, 0, true); puff(V.x, 0, true); pair(m, d * 21, 0.24); lift(P, -70, 0.24); lift(V, -70, 0.24); look(m); wide(2); yield 0.15; cut(P, 'strike', 0.1); cut(V, 'strike', 0.1); yield 0.1;
+        silhouette(40); o.cutD = d; o.cut = 1; sfx('clang', 0.7); sfx('screen_cut', 0.6); spark(m, -94, 24, -PI / 2, 6, 300); ring(m, -92, 70, 1, 0.3, 23, 5); shake(6); E.hitStop(0.14); yield 0.04;
+        both('launch', 0.3); pair(m, d * 50, 0.46, eOut); lift(P, -36, 0.24, eLin); lift(V, -36, 0.24, eLin); P.trail = V.trail = 0; o.eyes = want.eyes = 0; sfx('eye_shut', 0.5); E.tween(o, 'cut', 0.3, 0.7); yield 0.24; lift(P, 0, 0.18, eIn); lift(V, 0, 0.18, eIn); P.land = V.land = 'kneel'; yield 0.24;      // in two halves: a fall in one piece would hide the wound behind speed bars
+         dark(0.6); yield 0.5;                  // it has closed its eyes, and it is quiet
+        dark(0); sfx('eclipse'); E.tween(o, 'cut', 0, 0.5); E.tween(o, 'turn', 1, 0.9); yield 0.8; shake(4); ring(m, 0, 130, 0.22, 0.6, 19, 5); for (i = 0; i < 4; i++) burst('ember', m + (i - 1.5) * 36, -4, 4, -PI / 2, 1.4, 2);
+        want.eyes = Math.max(1, C.view().eyes); wide(1); look(P.x); sfx('eye_open', 0.7); yield 0.24; play(V, 'rise', 0.3); play(P, 'rise', 0.3); facing(); yield 0.34; cam.hold = null; cam.zf = 0;
       },
       // Killed the room's own way. d: the side the Rival stands on.
       sig: function* (d) {                    // one cut, through it and through what is watching

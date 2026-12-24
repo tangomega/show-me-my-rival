@@ -1,5 +1,5 @@
 // SHOW ME MY RIVAL - THE HOST (k10), the Rival of the deceitful: he learnt it from you, and he is better at it.
-// Tall and slim, an ivory coat with a violet lining, white gloves, smooth chestnut hair tied at the nape, a porcelain face that smiles.
+// Tall and slim, an ivory coat with a violet lining, white gloves, and the head of a doll: porcelain all round, the hair painted on, a small closed smile.
 // Everything about him is polite. What is wrong with him is only ever seen in the floor (place7_10.js): there he wears the clip truth10,
 // upright, the thin sword level at your neck, the same face with its eyes open and nothing in it.
 // Drawn on the grid that is shown (px). See ART7.md, "Bodies".
@@ -15,28 +15,28 @@
     if (U < 0.035 || U > 0.965) return VI[3];                                              // the lining turned over at the front edge
     var t = COATF(U); return V > 0.12 && t ? t > 1 ? BO[2] : BO[3] : T < -0.2 ? BO[3] : BO[5];
   }
-  function tailCol(U, V, T, inner) { return V < 0.3 ? VI[3] : WO[2]; }
+  function tailCol(U, V, T, inner) { return V < 0.3 ? VI[3] : VI[2]; }
   function tailW(v) { return v < 0.3 ? 1.6 : 1.5 - 0.5 * v; }
 
-  // ---------------------------------------------------------------- the face, eight by eleven: two lids that are smiling, a mouth that is smiling
-  var KEY = { w: BO[5], l: BO[4], s: BO[3], k: NI[0], m: BO[1], n: BO[2] };
-  // two bent lids, and the corners of the mouth one pixel up: it has to be read as a smile from across the room
-  var FRONT = ['..wwww..', '.wwwwww.', 'lwwwwwww', 'lwwwwwww', 'lwkkwkkw', 'lkwwwwwk', 'lwwwnwww', 'lwkwwwkw', 'lwwkkkw.', '.wwwwww.', '..llll..'];
-  var SIDE = ['..wwww.', '.wwwwww', 'lwwwwww', 'lwwwwww', 'lwwwwkw', 'lwwwkwk', 'lwwwwwn', 'lwwkwww', '.lwwkkw', '.lwwww.', '..lsss.'];
-  var BENT = ['..wwww..', '.wwwwww.', 'lwwwwwww', 'lwwwwwww', 'lwkkwkkw', 'lkwwwwwk', 'lwwwwwww', 'lwkwwwkw', 'lwwkkkw.', '.wwwwww.', '..llll..'];
-  var TRUE_ = ['..wwww..', '.wwwwww.', 'lwwwwwww', 'lwwwwwww', 'lnnwwnnw', 'lkkwwkkw', 'lwwwwwww', 'lwwwnwww', 'lwwwwww.', '.lwnnnw.', '..lsss..'];
+  // ---------------------------------------------------------------- the head, ten by thirteen: a doll's. All of it is glazed; h the hair, one smooth painted shape with a clean parting, g the
+  // light on the glaze; two lids that are gently bent; a mouth that is small, narrow and closed (m). TRUE_: the eyes are open and the smile is off. AWAY: from behind
+  var KEY = { w: BO[5], l: BO[4], s: BO[3], k: NI[0], m: BO[1], n: BO[2], h: WO[1], g: WO[3] };
+  var FRONT = ['...hhhhh..', '..hhhhhhh.', '.hhgghwhhh', '.hgghwwwhh', 'hhhhwwwwwh', 'hhhwwwwwwh', 'hhwkkwkkww', 'hlkwwwwwkw', '.lwwwwwwww', '.lwmwwmwww', '..lwmmwww.', '..slwwwww.', '...ssll...'];
+  var SIDE = ['...hhhhh..', '..hhhhhhh.', '.hhgghhhww', '.hgghhhwww', 'hhhhhhwwww', 'hhhhhwwwww', 'hhhhwwkkww', 'hhhlwkwwkw', '.hhlwwwwwl', '..llwwmwwm', '..sllwwmm.', '...slwwww.', '....ssll..'];
+  var TRUE_ = ['...hhhhh..', '..hhhhhhh.', '.hhgghwhhh', '.hgghwwwhh', 'hhhhwwwwwh', 'hhhwwwwwwh', 'hhkkwwkkww', 'hlkkwwkkww', '.lwwwwwwww', '.lwwwwwwww', '..lwnnnww.', '..slwwwww.', '...ssll...'];
+  var AWAY = ['...hhhhh..', '..hhhhhhh.', '.hhgghhhhh', '.hgghhhhhh', 'hhhhhhhhhh', 'hhhhhhhhhh', 'hhhhhhhhhh', 'hhhhhhhhhh', 'lhhhhhhhhl', '.hhhhhhhh.', '..lhhhhl..', '..sllllls.', '...ssss...'];
   var FB = new Uint8Array(24 * 30);
   function face(K) {
-    var yaw = C.near(0, 29 + K.look), a = C.step(K.r, 12), D = C.D, s = M.sin(yaw * RAD), x = K.head[0], y = K.head[1], side = M.abs(yaw) > 58, L, w, h, i, j, n, c, o, tr = K.clip === 'truth10' || K.u[3] > 0.5;
-    C.next(); C.poly(HAIR, hairSh, x - 1.1 * s, y, a);
-    if (M.abs(yaw) > 104) return;
-    L = tr ? TRUE_ : side ? SIDE : M.abs(a) > 20 ? BENT : FRONT; n = L[0].length; w = M.round(n * D); h = M.round(11 * D);
-    for (j = 0; j < h; j++) for (i = 0; i < w; i++) { c = L[M.min(10, M.floor(j / D))][M.min(n - 1, M.floor((yaw < 0 ? w - 1 - i : i) / D))]; FB[j * w + i] = c === '.' ? 0 : KEY[c]; }
-    o = side ? 1.4 * (s < 0 ? -1 : 1) : 0.9 * s; C.next(); C.stamp(FB, w, h, x + o * M.cos(a * RAD), y - 0.6 + o * M.sin(a * RAD), a);
-    C.next(); C.poly(LOCK, WO[3], x - 0.6 * s, y, a);                                       // the hair is combed back from the brow
+    var yaw = C.near(0, 29 + K.look), a = C.step(K.r, 12), D = C.D, s = M.sin(yaw * RAD), x = K.head[0], y = K.head[1], side = M.abs(yaw) > 58, L, w, h, i, j, c, o, tr = K.clip === 'truth10' || K.u[3] > 0.5;
+    L = M.abs(yaw) > 104 ? AWAY : tr ? TRUE_ : side ? SIDE : FRONT; w = M.min(24, M.round(10 * D)); h = M.min(30, M.round(13 * D));
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) { c = L[M.min(12, M.floor(j / D))][M.min(9, M.floor((yaw < 0 ? w - 1 - i : i) / D))]; FB[j * w + i] = c === '.' ? 0 : KEY[c]; }
+    o = L === AWAY ? 0 : 0.4 * s; C.next(); C.stamp(FB, w, h, x + o * M.cos(a * RAD), y + 0.2 + o * M.sin(a * RAD), a);
   }
-  var HAIR = [-4.4, -4.2, -5.6, -1, -5.4, 3, -3.4, 6, 0, 7, 3.2, 6, 4.8, 3.4, 4.4, 0.6, 2, -2, -1, -4.8], LOCK = [-4.8, 1.2, -4.8, 3.4, -3, 6, 0, 7, 3.2, 6, 4.8, 3.8, 3, 4.6, 0, 4.6, -2.6, 3.4, -3.4, 1.2];
-  function hairSh(x, y) { return y < 0 || x < -4 ? WO[2] : WO[3]; }
+  // one of the two smiling lids is up: a black eye with one white point, that goes from the room to you
+  function wide(K) {                                                                       // last of all: his sleeve crosses the mask when he lifts the sword
+    var x = K.head[0], y = K.head[1], yaw = C.near(0, 29 + K.look), t = age() % 2.2, L = t > 1.95 ? LID : t % 1.1 < 0.55 ? OPEN : OPEN2, m = yaw < 0 ? -1 : 1; mark(L, x + (m > 0 ? -0.4 : -3), y + 2, 'eye');
+  }
+  var OPEN = ['kkk', 'kkw', 'kkk'], OPEN2 = ['kkk', 'wkk', 'kkk'], LID = ['www', 'kkk', 'www'];
 
   // ---------------------------------------------------------------- sleeves, a violet cuff with a gold edge, a white glove
   var ivory = mat([BO[3], BO[5], BO[5]], 0, 3), ivoryF = mat([BO[2], BO[4], BO[4]], 0, 3), glove = mat([BO[4], BO[5], BO[5]], 0, 3), gloveF = mat([BO[3], BO[5], BO[5]], 0, 3);
@@ -91,7 +91,7 @@
   G.POSE.player.truth10 = G.POSE.player.away10 = [{ h: [0, 11], n: [0, 20.4], b: 0.2, f: [3.4, 0], g: [-3.4, 0], a: [3, 9.4], s: -90, l: 9, sb: 1, r: 0, y: 196, t: 0 }];
   G.POSE.rival.away10 = G.POSE.rival.truth10;
 
-  // ---------------------------------------------------------------- what he does by himself, and what is wrong with the one in the floor (a.wrong: 1 the other hand, 2 he looks at you)
+  // ---------------------------------------------------------------- what he does by himself, and what is wrong with the one in the floor (a.wrong: 1 the other hand, 2 he looks at you, 3 you have found him out and he means it)
   // The changes are taken back once the body is solved (undo, from draw), or the next blend would start from them and add them again
   var KEEP = new Float32Array(36), HELD = null, HURT = { hit: 1, launch: 1, tumble: 1, stagger: 1, slam: 1, slamwall: 1, skid: 1 };
   function hold(P) { for (var i = 0; i < 36; i++) KEEP[i] = P[i]; HELD = P; }
@@ -105,8 +105,49 @@
       else { q = (q + 3.4) % 6.2; if (q < 0.42) P[20] = q < 0.1 || q > 0.32 ? -7 : -13; }          // a small nod, now and then
     } else s.since = -1;
     if (a.wrong === 1) { for (i = 0; i < 3; i++) { c = P[11 + i]; P[11 + i] = P[16 + i]; P[16 + i] = c; } } else if (a.wrong === 2) { P[35] = 1; P[24] = -P[23] - 29; if (P[20] < 0) P[20] = 0; }
+    else if (a.wrong === 3 && (a.clip === 'idle' || a.clip.slice(0, 5) === 'tell_')) { q = now % 2.2; P[35] = 1; P[24] = -P[23] - 29; P[20] = q < 0.16 || q > 0.5 && q < 0.66 ? -16 : 0; P[16] = P[2] + 7; P[17] = P[3] - 6.6; P[18] = -1; P[19] = 1; P[29] = 0; }      // he means it: a hand on the heart, open eyes, two nods, to you
+    SIGN.on = a.wrong === undefined && SIGN.key > 0 && M.abs(now - SIGN.at) < 0.3 && (a.clip === 'idle' || a.clip.slice(0, 5) === 'tell_');      // a.wrong: the one in the floor, who has none
   }
   var CLAPS = CLAP.map(function (p) { return [p.a[0] * 1.45, p.a[1] * 1.66, p.o[0] * 1.45, p.o[1] * 1.66]; });
+
+  // ---------------------------------------------------------------- the five signs (o.karma.signs): small things about him that he cannot help. While he stands and while he threatens, never in a blow, and the same whether he lies
+  // or not. Every sign is a few drawings by hand, eight a second or slower, on real time; the first drawing comes at once. The one you have found (o.karma.sign) has a rim of gold where the others have a dark one.
+  var SIGN = { list: null, found: null, at: -9, from: -9, key: '', on: false }, SK = { w: BO[5], l: BO[4], g: ST[3], s: BO[3], k: NI[0], b: ST[4], d: ST[2] };
+  R.Art.signs10 = function (list, found, now) {                                            // the place says each frame which of them show
+    var i, k = 0; if (list) for (i = 0; i < list.length; i++) k += BIT[list[i]] || 0; if (k !== SIGN.key) { SIGN.key = k; SIGN.from = now; } SIGN.list = list; SIGN.found = found; SIGN.at = now;
+  };
+  var BIT = { breath: 1, eye: 2, drip: 4, feather: 8, dust: 16 };
+  function shows(id) { return SIGN.on && (SIGN.key & BIT[id]) > 0; }
+  function age() { return M.max(0, SIGN.at - SIGN.from); }
+  // rows of letters with a rim one pixel wide round them, the upper left corner at x, y (units, y up)
+  function mark(L, x, y, id) {
+    var D = C.D, h = L.length, w = L[0].length, a = M.round(C.X0 + x * D), b = M.round(C.Y0 - y * D), n = M.round((w + 2) * D), m = M.round((h + 2) * D), i, j, u, v, c, rim = SIGN.found === id ? AU[3] : id === 'eye' ? 0 : id === 'drip' ? y > 12 ? 0 : ST[4] : ST[1], ring = L[0].length > 3 && id === 'drip', gold = SIGN.found === id; if (ring) rim = 0;
+    for (j = 0; j < m; j++) { v = M.floor(j / D) - 1; for (i = 0; i < n; i++) { u = M.floor(i / D) - 1; c = cell(L, u, v, w, h); if (c) C.glow(a + i, b + j, gold && ring ? AU[3] : gold && c === 'g' ? ST[1] : SK[c], true); else if (rim && (cell(L, u - 1, v, w, h) || cell(L, u + 1, v, w, h) || cell(L, u, v - 1, w, h) || cell(L, u, v + 1, w, h))) C.glow(a + i, b + j, rim, true); } }
+  }
+  function cell(L, u, v, w, h) { if (u < 0 || v < 0 || u >= w || v >= h) return ''; var c = L[v].charAt(u); return c === '.' ? '' : c; }
+  var PUFF = [['ww', 'ww'], ['.www', 'wwww', 'wwwl'], ['..www.', '.wwwww', 'wwwwwl', '.wwll.'], ['..ww..', 'wwwww.', '.wwwll', '..wl..'], ['....w.', '.ww...', '.wl.w.']];
+  var DROP = [['kk'], ['kk', 'kk', 'kk'], ['.k.', '.k.', 'kkk', 'kkk']], RING = [['bbbb'], ['.bbbb.', 'b....b', '.bbbb.'], ['..bbbbbb..', 'b........b', '..bbbbbb..']];
+  var PLUME = [['.www......', 'wwwwww....', '..wgggww..', '....wwwgg.', '.........g'], ['.wwwwww...', 'wwgggggggg', '..www.w...'], ['......www.', '....wwwwww', '..wwgggw..', '.ggwww....', 'g.........'], ['...wwwwww.', 'ggggggggww', '...w.www..']];
+  var HEAP = [['..ww..', 'wwwwss'], ['...ww...', '.wwwwws.', 'wwwwwsss'], ['....ww....', '...wwww...', '.wwwwwwss.', 'wwwwwwssss']];
+  function signs(K) {
+    var t = age(), q, i, h = K.handF, x, y;
+    if (shows('eye')) wide(K);
+    if (shows('breath')) { q = t % 1.2; i = q < 0.1 ? 0 : q < 0.24 ? 1 : q < 0.5 ? 2 : q < 0.72 ? 3 : q < 0.88 ? 4 : -1; if (i >= 0) mark(PUFF[i], K.head[0] + 4.4 + q * 9, K.head[1] - 0.6 + q * 5, 'breath'); }
+    if (shows('drip')) {
+      q = t % 1.3; x = h[0] - 1; y = h[1] - 2;
+      if (q < 0.36) mark(DROP[q < 0.12 ? 0 : q < 0.24 ? 1 : 2], x - 1, y, 'drip'); else { q -= 0.36; i = y - 150 * q * q; if (i > 3) mark(DROP[2], x - 1, i, 'drip'); else { q -= M.sqrt(M.max(0, y - 3) / 150); i = q < 0.08 ? 0 : q < 0.2 ? 1 : 2; if (q < 0.42) mark(RING[i], x - [2, 3, 5][i], 1, 'drip'); } }
+    }
+    if (shows('feather')) { q = t % 2.4; i = M.floor(q / 0.3) % 4; mark(PLUME[i], K.neck[0] - 27 + [0, 3, 5, 2][i], K.neck[1] + 12 - M.floor(q / 0.15) * 2.4, 'feather'); }
+    if (shows('dust')) { i = K.clip === 'idle'; x = K.neck[0] + (i ? -12 : K.clip === 'tell_G' ? -17 : 12); y = K.sh[1] - (K.clip === 'tell_G' ? 10 : 3); for (i = 0; i < 4; i++) { q = (t * 1.6 + i * 0.25) % 1; mark(ONE, x + (i & 1), y - M.round(q * (y - 3)), 'dust'); } i = t < 0.6 ? 0 : t < 1.4 ? 1 : 2; mark(HEAP[i], x - 2 - i, 2 + i, 'dust'); }
+  }
+  var ONE = ['ww', 'ws'];
+
+  // his thin sword has to be seen before windows that are as pale as it is: ink on both sides of it, and at the point
+  function sword(K, B) {
+    var D = C.D, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, n = M.round(K.L * D * M.max(M.abs(c), M.abs(s))) + 1, q = M.max(2, M.round((b * 2.1 > a ? 1.25 : 1) * D)), bx = M.floor(C.X0 + K.grip[0] * D), by = M.floor(C.Y0 - K.grip[1] * D), t = M.max(1, M.round(D * 0.8)), i, j, k; C.next();
+    if (K.L > 4) for (i = 2; i <= n; i++) { k = M.floor(i * b / a + 0.5); for (j = -t; j < q + t; j++) C.set(st ? bx + sx * k - sx * j : bx + sx * i, st ? by + sy * i : by + sy * k + j, NI[0]); }
+    C.blade(K, B); if (K.L > 4) for (i = 4; i < n - 1; i++) { k = M.floor(i * b / a + 0.5); for (j = 0; j < q; j++) C.set(st ? bx + sx * k - sx * j : bx + sx * i, st ? by + sy * i : by + sy * k + j, j * 2 < q ? BO[5] : ST[4]); }
+  }
 
   function sheath(K) {
     var D = C.D, n = M.round(25 * D), i, x, y, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), hx = K.hip[0] - K.F[0] * 3, hy = K.hip[1] - K.F[1] * 3 + 0.6; for (i = 0; i < n; i++) { x = M.round(C.X0 + hx * D + c * i); y = M.round(C.Y0 - hy * D - s * i); if (y < C.Y0) C.glow(x, y, i > n - 1 - 3 * D ? AU[3] : VI[2]); if (D > 1.5 && y + 1 < C.Y0) C.glow(x, y + 1, i > n - 1 - 3 * D ? AU[3] : VI[2]); }
@@ -120,7 +161,7 @@
     over: { bow: BOW, idle: [rest({}), rest({})], death: FALL,
       rise: [{ h: [-3, 9], n: [4, 18], b: -1, f: [7, 0], g: [-9, 0], a: [12, 18], s: -90, l: 0.9 * 17, r: -15 }, { h: [-1, 13], n: [2, 24], f: [6, 0], g: [-6, 0], a: [10, 20], s: -60, r: -6 }, rest({ h: [-0.6, 15.4], n: [0, 27] }), rest({})] },
     tweak: {                                                                                // a fencing master shows you a guard: the other hand behind the back, nothing hurried, nothing hidden
-      tell_S: [{ o: [-5, 18], oe: 1, of: 0 }, { a: [-1, 33], s: 92, o: [-6, 18], oe: 1 }, { n: [-2.4, 27], h: [-1.6, 14.8], b: 0.8, a: [-9.6, 31.4], s: 135, r: 0, o: [-6.4, 17], oe: 1, fg: 0 }, { n: [-1.8, 27.4], h: [-1.4, 15.2], b: 0.7, a: [-8.8, 31.8], s: 127, r: 0, o: [-6, 17.4], oe: 1, fg: 0 }, { n: [-2, 27.2], h: [-1.5, 15], b: 0.7, a: [-9, 31.6], s: 127, r: 0, o: [-6.2, 17.2], oe: 1, fg: 0 }],
+      tell_S: [{ o: [-5, 18], oe: 1, of: 0 }, { a: [-1, 36], s: 92, o: [-6, 18], oe: 1 }, { n: [-1.4, 27.4], h: [-1.2, 15.2], b: 0.6, a: [-10, 35.6], e: 1, s: 166, r: 0, o: [-6.4, 17], oe: 1, fg: 0, gl: 0 }, { n: [-0.8, 27.8], h: [-1, 15.6], b: 0.5, a: [-9.2, 36.2], e: 1, s: 166, r: 0, o: [-6, 17.4], oe: 1, fg: 0, gl: 0 }, { n: [-1, 27.6], h: [-1.1, 15.4], b: 0.5, a: [-9.4, 36], e: 1, s: 166, r: 0, o: [-6.2, 17.2], oe: 1, fg: 0, gl: 0 }],
       tell_G: [{ o: [-5, 18], oe: 1, of: 0 }, { o: [-6, 15], oe: 1, of: 0, r: 0 }, { h: [0, 11.6], n: [1, 23], o: [-6, 14], oe: 1, of: 0, r: 0, a: [10, 15] }, { h: [0, 12], n: [0.8, 23.4], o: [-6, 14.4], oe: 1, of: 0, r: 0, a: [10, 15.4] }, { h: [0, 11.8], n: [0.9, 23.2], o: [-6, 14.2], oe: 1, of: 0, r: 0, a: [10, 15.2] }]
     },
     live: live,
@@ -129,11 +170,11 @@
       { id: 'queue', chain: true, N: 5, len: 9, w: 1.6, wid: tailW, ph: 1, air: 2.6, mem: 0.01, at: function (K, o) { o[0] = K.head[0] - K.F[0] * 4.8 - K.U[0] * 2.4; o[1] = K.head[1] - K.F[1] * 4.8 - K.U[1] * 2.4; o[2] = -1; }, still: true, col: tailCol, solid: false }
     ],
     // the sword at his hip: a thin dark sheath, one pixel, only where nothing is
-    after: function (C, K) { if (K.planted && K.sb) sheath(K); },
+    after: function (C, K) { if (K.planted && K.sb) sheath(K); if (SIGN.on) signs(K); SIGN.on = false; },
     draw: function (C, K) {
       undo(); var B = this, near = K.swN && !K.sb, own = K.planted && K.sb;                             // own: the sword hangs at his hip, both hands are free
       C.next(); C.sheet(K.queue, 0); C.next(); C.sheet(K.coat, -1);
-      if (!near && !own) { C.arm(K, B, false, 1); forearm(K, false); C.blade(K, B); }
+      if (!near && !own) { C.arm(K, B, false, 1); forearm(K, false); sword(K, B); }
       if (!K.off) { C.arm(K, B, true, 1); forearm(K, true); }
       C.leg(K, B, true); C.leg(K, B, false);
       if (K.off) C.arm(K, B, true, 1);
@@ -141,7 +182,7 @@
       if (K.off && own) forearm(K, true);
       if (near || own) C.arm(K, B, false, 1);
       face(K);
-      if (near) C.blade(K, B);
+      if (near) sword(K, B);
       if (K.off && !own) forearm(K, true);
       if (near || own) forearm(K, false);
     }

@@ -1,6 +1,6 @@
 // Resolved-config rule lint (tools only: it changes nothing under src/).
 //
-// Walks four seventh fights (FIGHTS: every opening and every movement between them), plus duels 1-6, through the real R.Run.create / startDuel / startPhase.
+// Walks five seventh fights (FIGHTS: every opening and every movement between them), plus duels 1-6, through the real R.Run.create / startDuel / startPhase.
 // The rules of each fight are read off the duel those functions build (R.Combat.callsOf, mimic, stance, floor),
 // never rebuilt from the table; the look and the rule cards come from R.Run.cfg(run, duel). Checks:
 //   (a) every live rule's card is shown at or before the first fight where the rule goes live
@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'text/forge.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
+  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -83,16 +83,17 @@ function msDiff(got, want) {
 // without a bleed blade. checkFights() fails when R.Run has a lead or a movement that none of them holds.
 const FIGHTS = [
   { id: 'S', lead: 'S', form: [1, 2, 3, 4], wheel: 'SSSSGF' }, { id: 'G', lead: 'G', form: [1, 5, 6, 4], wheel: 'GGGSFB' },
-  { id: 'F', lead: 'F', form: [1, 7, 2, 4], wheel: 'FFFFFF' }, { id: 'even', lead: 'even', form: [1, 6, 7, 4], wheel: 'SGFSGF' }
+  { id: 'F', lead: 'F', form: [1, 7, 2, 4], wheel: 'FFFFFF' }, { id: 'even', lead: 'even', form: [1, 6, 7, 4], wheel: 'SGFSGF' },
+  { id: 'six', lead: 'G', form: [8, 5, 2, 4], wheel: 'SGFBSG' }      // the second opening
 ];
-// Rows expected from the walk: 4 fights x (6 duels + 4 acts).
-const ROWS_EXPECTED = 40;
+// Rows expected from the walk: 5 fights x (6 duels + 4 acts).
+const ROWS_EXPECTED = 50;
 
 // Which rule cards (R.Text.rules ids) explain each live rule. A live rule needs one of them shown first.
 const RULE_CARDS = {
   calls: ['called_shot'],
   'floor=1': ['embers', 'bell_1', 'reflection', 'hours'],
-  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'], learn: ['learn'], burn: ['burn'], returns: ['returns'],
+  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'], act8: ['six'], learn: ['learn'], burn: ['burn'], returns: ['returns'],
   'floor=2': ['bell_2'],
   'floor=3': ['bell_3'],
   'stance=none': ['blank'],
@@ -115,14 +116,15 @@ const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: read(); stripT = 0; cards(S.form.cards); return;',
   'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || told7()[id] === 2) continue;',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
-  'scenes/_altar.js: for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(function (id) { return !R.Run.LOCAL[id]; }));',
+  'scenes/_altar.js: for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(lasting));',
   'scenes/_altar.js: cards(R.Run.laterOf(run, S.duel.phase).filter(function (id) { return told7()[id] === 1; }));',
-  'scenes/_altar.js: i = due.filter(function (id) { return !R.Run.LOCAL[id]; }); due = []; cards(S.form.cards); cards(i);',
+  'scenes/_altar.js: i = due.filter(lasting); due = []; cards(S.form.cards); cards(i);',
   "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
-  'scenes/_altar.js: var now = due.filter(timely), id = now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;',
+  'scenes/_altar.js: var now = due.filter(timely), id = now.filter(isLaw)[0] || now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;',
   'scenes/_learn.js: var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};'
 ];
 
@@ -130,11 +132,11 @@ const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
 const CHANGE_KNOWN = [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'];        // by the movement entered (cfg.act)
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
-  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'room'];
+  'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'room', 'ramp'];      // ramp: the Six get harder one by one
 const LEAD_KEYS = ['string', 'maxR'];                    // what an opening may add besides (string: the law card says it)
 const FACE_KEYS = ['id', 'name', 'phases'];
 const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls', 'stance', 'mimic', 'innate', 'fortify', 'copyBoons',
-  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act'];
+  'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'ramp'];
 // The faces whose intro / phase-2 line may come from the classic categories (scenes/duel.js bossTaunt fallback).
 const TAUNT_FALLBACK = { unmasked: { intro: 'final_duel_intro', p2: 'phase2' } };
 
@@ -158,7 +160,7 @@ function rowOf(face, run, d) {
     calls: R.Combat.callsOf(d), mimic: !!d.mimic, stance: d.stance === undefined ? null : d.stance, floor: R.Combat.floorOf(d),
     wheel: !!R.Altar.wheel(d),
     learn: R.Altar.wheel(d) !== null && R.Altar.wheel(d).never.length > 0 && R.Altar.wheel(d).spokes.some(b => b !== 'B'),
-    edge: edgeEver(d), scar: d.n === 7 && R.Altar.scarOf(run.wheel7) > 0,
+    edge: edgeEver(d), scar: d.n === 7 && !R.Altar.six(d) && R.Altar.scarOf(run.wheel7) > 0,
     duel: { floor: d.floor, stance: d.stance === undefined ? null : d.stance, mimic: !!d.mimic, n: d.n, phase: d.phase },
     D
   };
@@ -426,7 +428,12 @@ const VIEW_PUBLIC = {
 const VIEW_AHEAD = "view.ahead = function () { const out = {}, lp = view.legalP, lr = view.legalR; MOVES.forEach(function (rm) { out[rm] = { S: 0, G: 0, F: 0 }; if (!has(lr, rm)) return; lp.forEach(function (pm) { const c = C.clone(cur.duel); C.resolve(c, pm, rm); if (!c.over) C.beginTurn(c); if (c.over) return; out[rm][pm] = R.Brain.equilibrium(C.payoff(c), C.legal(c, 'r'), C.legal(c, 'p')).value; }); }); return out; };";
 const VIEW_WINDOW = ['const inf = C.info(duel);', 'bot.pick('];                  // the player's window in fight()
 const VIEW_CALLS = ['bot.pick', 'bot.after', 'JSON.stringify', 'roomOdds', 'trusted', 'orderFor'];                  // the only calls handed view or view.info
-const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)'];                 // bot calls that read the seal (after the resolve)
+// The second window: the blow held in the air (R.Press7, src/scenes/_press7.js asks). A bot is not handed the view then, but exactly these
+// public inputs: the stance on his body, his honesty as shown, the odds on the card and both sides' legal moves. Never the sealed move.
+const HELD_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);';
+const HELD_PICK = "const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));";
+const HELD_ARGS = 'function pressPick(tell, h, o, lp, lr) {';
+const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)', 'bot.after(v, m, sealed.move, r)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
 // two the scene's S.reveal shows).
 const SIM_REVEALS = ["if (r.kind === 'glimpse') return cur.sealed.move;", "if (r.kind === 'honesty') return cur.sealed.honest;",
@@ -450,13 +457,13 @@ const SCREENS = [
   { file: 'src/scenes/_trials.js', key: 'trials', window: ['sealed = TR.seal(duel, brain, q);', 'S.input = true;'], writes: [
       'called <- other', 'calledText <- other', 'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other',
       'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'noStance <- sealed.tell', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- sealed.tell'],
-    reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 2, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
+    reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 3, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
     order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
       'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'infoLine <- sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
     reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 2 },      // whole: stored, and R.Altar.mind; top: what he expects, in the finale and by the Ledger
-    order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.shown', 'S.input = true;'] }
+    order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', '.tell(sealed.shown', 'S.input = true;'] }
 ];
 
 // The argument list of every call in code (strings blanked), at its own depth only: [{ callee, args, at }].
@@ -513,7 +520,7 @@ function checkSimView(simText, fails) {
   for (const c of callsIn(code)) {
     const hasView = /(?<![.\w$])view(?![\w$])/.test(c.args);
     if (hasView && !VIEW_CALLS.includes(c.callee)) bad('view handed to ' + c.callee + '(' + c.full + ')');
-    if (c.callee === 'bot.pick' && c.full !== 'view') bad('bot.pick(' + c.full + ') (pinned: bot.pick(view))');
+    if (c.callee === 'bot.pick' && c.full !== 'view' && c.full !== 'v') bad('bot.pick(' + c.full + ') (pinned: bot.pick(view))');
     if (/^bot\.[\w$]+$/.test(c.callee) && /(?<![.\w$])(sealed|cur)(?![\w$])/.test(c.full) && !SIM_BOT_SEAL.includes(c.callee + '(' + c.full + ')')) bad('a bot call reads the seal: ' + c.callee + '(' + c.full + ')');
   }
   // the field set: modeled or public, nothing else
@@ -535,6 +542,9 @@ function checkSimView(simText, fails) {
     const why = guarded(code, a, ws[0].at);
     if (why) bad('view.' + p + ' is written ' + why + ' (a modeled write must be an unconditional statement)');
   }
+  const heldPart = norm1(kept).split('function pressOn(').slice(1).join('').split('function fight(')[0];
+  const picks = heldPart.split(HELD_ARGS);
+  if (picks.length !== 2 || picks[0].split(HELD_SEAL + ' ' + HELD_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|PRESS)\b/.test(picks[1])) bad('what a bot sees of a held blow changed (pinned: HELD_SEAL, HELD_PICK, HELD_ARGS)');
   if (norm1(kept).indexOf(VIEW_AHEAD) < 0) bad('the body of view.ahead changed (pinned: VIEW_AHEAD)');
   // the reveals
   const rev = kept.split('\n').map(l => l.trim()).filter(l => /(?<![.\w$])cur\s*(\.\s*sealed\b|\[)/.test(l)).sort();
@@ -866,6 +876,9 @@ function selfTests(src, base, parityOk) {
       mutate('a modeled view write inside a block', 'sim', /\bview\.info\.stamp = [^;\n]+;/, s => 'if (called) {\n        ' + s + '\n      }', VIEWG);
       mutate('a write through an alias of view.info', 'sim', TALLY, s => s + '\n      const zzv = view.info; zzv.stamp = sealed.honest;', VIEWG);
       mutate('bot.pick handed the seal', 'sim', /\bbot\.pick\(view\)/, 'bot.pick(view, sealed)', VIEWG);
+      mutate('the held blow shows its seal', 'sim', /pressPick\(sealed\.tell, /, 'pressPick(sealed.move, ', VIEWG);
+      mutate('the stance of a held blow changed before the pick', 'sim', /const m = bot\.press /, 'sealed.tell = sealed.move; const m = bot.press ', VIEWG);
+      mutate('the held pick reaches past its inputs', 'sim', /let best = 'B', top = 0;/, s => s + ' if (cur) tell = cur.sealed.move;', VIEWG);
       mutate('view handed to a helper', 'sim', TALLY, s => s + '\n      zzLeak(view, sealed);', VIEWG);
       const pub = Object.keys(VIEW_PUBLIC).find(k => k !== 'use' && k !== 'ahead');
       mutate('a public view field read from the seal', 'sim', new RegExp('\\bview\\.' + pub + ' = [^;\n]+;'), 'view.' + pub + ' = sealed.move;', VIEWG);
