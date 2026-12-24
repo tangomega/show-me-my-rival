@@ -637,7 +637,7 @@
     if (K.gl > 0.05) glint(K);
   }
   function keep(s) {
-    var y, x, o, k = 0, t = s.raw; s.d = D; s.rx0 = bx0; s.ry0 = by0; s.rx1 = bx1; s.ry1 = by1; s.x0 = bx0; s.y0 = by0; s.x1 = bx1; s.y1 = by1;
+    var y, x, o, k = 0, t = s.raw; s.d = D; s.fx = X0 + K.head[0] * D - bx0; s.fy7 = Y0 - K.head[1] * D - by0; s.rx0 = bx0; s.ry0 = by0; s.rx1 = bx1; s.ry1 = by1; s.x0 = bx0; s.y0 = by0; s.x1 = bx1; s.y1 = by1;
     if (D !== 2 && bx1 >= bx0) { s.x0 = M.max(0, lo2(bx0, X0, D)); s.y0 = M.max(0, lo2(by0, Y0, D)); s.x1 = M.min(W - 1, hi2(bx1, X0, D)); s.y1 = M.min(H - 1, hi2(by1, Y0, D)); }
     for (y = by0; y <= by1; y++) for (x = bx0, o = y * W + x; x <= bx1; x++) t[k++] = ix[o++];
   }
@@ -646,8 +646,8 @@
 
   function canvas(s) { if (!s.cv && !s.g) { s.cv = document.createElement('canvas'); s.cv.width = W; s.cv.height = H; s.g = s.cv.getContext('2d'); } if (!IMG) { IMG = s.g.createImageData(W, H); U32 = new Uint32Array(IMG.data.buffer); LUT = new Uint32Array(256); } if (!LUT[1]) for (var i = 1; i < R.Pal.rgb.length; i++) LUT[i] = (255 << 24 | R.Pal.rgb[i][2] << 16 | R.Pal.rgb[i][1] << 8 | R.Pal.rgb[i][0]) >>> 0; }
   // the indexed picture -> the state's own canvas, in one of its modes
-  function lay(s, mode, col, map) {
-    var w = s.rx1 - s.rx0 + 1, h = s.ry1 - s.ry0 + 1, x, y, o, p, i = s.raw, c, fl = s.dir < 0, a = LUT[col], b = LUT[1], dx = fl ? -1 : 1, dst0 = fl ? W - 1 - s.rx0 : s.rx0;
+  function lay(s, mode, col, map, raw) {
+    var w = s.rx1 - s.rx0 + 1, h = s.ry1 - s.ry0 + 1, x, y, o, p, i = raw || s.raw, c, fl = s.dir < 0, a = LUT[col], b = LUT[1], dx = fl ? -1 : 1, dst0 = fl ? W - 1 - s.rx0 : s.rx0;
     s.w = w; s.h = h; s.left = fl ? W - 1 - s.rx1 : s.rx0; if (w < 1) return;
     for (y = 0, o = 0; y < h; y++) {
       p = (s.ry0 + y) * W + dst0;
@@ -684,10 +684,26 @@
     var f = R.Engine && R.Engine.frame !== undefined ? R.Engine.frame : s.n; if (!(a.white > 0)) { s.wf = -1; return false; }
     if (!(s.wf >= 0)) s.wf = f; return f - s.wf < 2;
   }
-  var HIST = new Float32Array(33), TWO = new Uint8Array(256);
-  function twoTone(s) {                                         // the darker half of its colours is ink, the lighter half is bone: measured on this very picture, so a red body and a black one both keep their folds
-    var i, k, n = 0, t = 0, d = s.raw, N = (s.rx1 - s.rx0 + 1) * (s.ry1 - s.ry0 + 1); lums(); HIST.fill(0); for (i = 0; i < N; i++) if (d[i] && INL[d[i]] > 0.12) { HIST[INL[d[i]] * 32 | 0]++; n++; }
-    for (k = 32; k > 5 && t < n * 0.42; k--) t += HIST[k]; for (i = 1; i < 256; i++) TWO[i] = i < R.Pal.rgb.length && INL[i] * 32 >= k + 1 ? P7.bone[4] : P7.night[0]; return TWO;
+  // It is drawn clean, as a cut-out would be: one dark shape, the face whole in it, the steel, and of all that is light on him at most three pieces, the largest, rounded off and never at the edge
+  var HIST = new Float32Array(33), TWO = null, SEEN = null, PILE = null, BIG = new Int32Array(6);
+  function twoTone(s) {
+    var w = s.rx1 - s.rx0 + 1, h = s.ry1 - s.ry0 + 1, N = w * h, d = s.raw, z = s.d, i, k, n = 0, t = 0, x, y, o, q, a, b, c, l, m, r = s.hist, ink = INK.flash || P7.night[0], lit = P7.bone[4], hx = s.fx, hy = s.fy7;
+    lums(); if (!TWO) { TWO = new Uint8Array(W * H); SEEN = new Uint8Array(W * H); PILE = new Int32Array(W * H); } HIST.fill(0); BIG.fill(0);
+    for (i = 0; i < N; i++) if (d[i] && INL[d[i]] > 0.12) { HIST[INL[d[i]] * 32 | 0]++; n++; } for (k = 32; k > 5 && t < n * 0.46; k--) t += HIST[k]; t = (k + 1) / 32;
+    for (i = 0; i < N; i++) { TWO[i] = d[i] ? ink : 0; SEEN[i] = 0; }
+    for (y = 2; y < h - 2; y++) for (x = 2, o = y * w + 2; x < w - 2; x++, o++) {      // light is where most of what lies round it is light
+      if (!d[o] || !d[o - 2] || !d[o + 2] || !d[o - 2 * w] || !d[o + 2 * w]) continue; a = (x - hx) / (8 * z); b = (y - hy) / (9.5 * z); if (a * a + b * b < 1) continue;
+      for (n = 0, k = -2; k < 3; k++) for (q = o + k * w - 2, l = 0; l < 5; l++, q++) if (d[q] && INL[d[q]] >= t) n++; if (n > 13) SEEN[o] = 1;
+    }
+    for (i = 0; i < N; i++) if (SEEN[i] === 1) {                                    // its pieces, each with its first pixel; the three largest stay
+      PILE[0] = i; SEEN[i] = 2; m = 1; for (k = 0; k < m; k++) for (o = PILE[k], l = 0; l < 4; l++) { q = l === 0 ? o - 1 : l === 1 ? o + 1 : l === 2 ? o - w : o + w; if (SEEN[q] === 1) { SEEN[q] = 2; PILE[m++] = q; } }
+      if (m < 16 * z * z) continue; k = BIG[0] <= BIG[2] && BIG[0] <= BIG[4] ? 0 : BIG[2] <= BIG[4] ? 2 : 4; if (m > BIG[k]) { BIG[k] = m; BIG[k + 1] = i; }
+    }
+    for (c = 0; c < 6; c += 2) if (BIG[c]) { PILE[0] = BIG[c + 1]; SEEN[PILE[0]] = 3; TWO[PILE[0]] = lit; m = 1; for (k = 0; k < m; k++) for (o = PILE[k], l = 0; l < 4; l++) { q = l === 0 ? o - 1 : l === 1 ? o + 1 : l === 2 ? o - w : o + w; if (SEEN[q] === 2) { SEEN[q] = 3; TWO[q] = lit; PILE[m++] = q; } } }
+    for (y = M.max(1, M.ceil(hy - 9 * z)), n = M.min(h - 2, hy + 9 * z); y <= n; y++) for (x = M.max(1, M.ceil(hx - 7 * z)), o = y * w + x; x <= hx + 7 * z && x < w - 1; x++, o++) if (d[o] && INL[d[o]] > 0.6 && ((INL[d[o - 1]] > 0.6) + (INL[d[o + 1]] > 0.6) + (INL[d[o - w]] > 0.6) + (INL[d[o + w]] > 0.6) > 1)) TWO[o] = lit;
+    a = X0 + r[0] * z - s.rx0; b = Y0 - r[1] * z - s.ry0; c = M.cos(r[2] * RAD); l = -M.sin(r[2] * RAD);
+    for (k = 2 * z; k < r[3] * z; k += 0.5) for (n = -2; n < 3; n++) { x = M.round(a + c * k - l * n * 0.7); y = M.round(b + l * k + c * n * 0.7); if (x >= 0 && y >= 0 && x < w && y < h && INL[d[o = y * w + x]] > 0.5) TWO[o] = lit; }
+    return TWO;
   }
   // Two canvases, one for the lit picture and one for shapes of a single colour: a body that is shown both ways in one frame is not laid down twice. m0, m1: what lies on this one, on the other
   function other(s) { var c = s.cv, g = s.g, m = s.m0, p = s.map; s.flat = !s.flat; s.cv = s.cv2; s.g = s.g2; s.m0 = s.m1; s.map = s.map2; s.cv2 = c; s.g2 = g; s.m1 = m; s.map2 = p; canvas(s); }
@@ -696,7 +712,7 @@
     var s, m, o, u, c;                                          // on the slow clock he steps with his drawings, he does not glide under them
     if (typeof document === 'undefined') return;
     if (mode !== 3 && !a.hold7) advance(a, clock); s = stateOf(a); u = world ? M.round((a.x - x) * 2) / 2 : 0; if (s.slow && M.abs(s.px - a.x) < 5) x += s.px - a.x; canvas(s); if (mode === 0 && !a.calm && struck(s, a)) { mode = 5; col = 0; }
-    if (mode !== 3 || !s.mode) { if (mode === 3) mode = 0; m = mode * 256 + (col || 0) + 1; if (!s.mode) s.m0 = s.m1 = 0; if (s.flat !== (mode === 1 || mode === 2)) other(s); c = mode === 0 ? a.map7 || null : null; if (s.m0 !== m || s.map !== c) { s.m0 = m; s.map = c; lay(s, mode === 5 ? 0 : mode, col || 0, mode === 5 ? twoTone(s) : a.map7 || null); } s.mode = m; }
+    if (mode !== 3 || !s.mode) { if (mode === 3) mode = 0; m = mode * 256 + (col || 0) + 1; if (!s.mode) s.m0 = s.m1 = 0; if (s.flat !== (mode === 1 || mode === 2)) other(s); c = mode === 0 ? a.map7 || null : null; if (s.m0 !== m || s.map !== c) { s.m0 = m; s.map = c; lay(s, mode === 5 ? 0 : mode, col || 0, mode === 5 ? null : a.map7 || null, mode === 5 ? twoTone(s) : null); } s.mode = m; }
     if (s.w < 1) return; if (a.alpha < 1 && (mode === 0 || mode === 5)) g.globalAlpha *= M.max(0, a.alpha);
     var F = (mode === 0 || mode === 5) && R.Art.hit7 ? R.Art.hit7.form(a, s, clock) : null;      // stretched along its way, squashed where it lands
     if (F) { g.save(); g.transform(F.a, F.b, F.c, F.d, half(x), half(y) + F.py); x = 0; y = -F.py; }

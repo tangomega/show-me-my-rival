@@ -284,6 +284,12 @@
       }
     }
   }
+  // Under the last slates: the gutter, the drop, and very far down the street, dry, at night. In its one patch of light stands the boat, on its keel; until it is wanted above.
+  function depth() {
+    var p = pic(-70,56,320,52), i, H = [-52,34,9,1,-18,22,13,0,18,30,8,1,146,24,14,0,182,34,8,1,216,22,12,0]; box(p,-70,56,320,52, N[0]); box(p,-70,56,320,1, S[3]); box(p,-70,57,320,2, S[1]);
+    for (i = 0; i < H.length; i += 4) house(p, H[i], 88, 0, H[i + 1], H[i + 2], H[i + 3], NIGHTLY, i + 60, 1); box(p, -70, 88, 320, 20, N[1]); box(p, -70, 88, 320, 1, N[2]);
+    disc(p, 84, 97, 34, N[3], 6); disc(p, 84, 97, 24, S[2], 4); box(p, 112, 70, 1, 27, S[1]); box(p, 107, 70, 6, 1, S[1]); box(p, 106, 71, 3, 3, G[4]); box(p, 105, 74, 5, 1, S[1]); return p;
+  }
   // the ridge behind the fight: a row of round tiles, and a chimney far out on either side
   function ridge() {
     var p = pic(-150, -40, 484, 42), x, i; for (x = -150; x < 334; x += 12) { box(p, x, -2, 11, 3, S[1]); box(p, x + 1, -3, 9, 1, S[2]); box(p, x + 11, -2, 1, 3, N[0]); box(p, x, 0, 12, 2, N[0]); }
@@ -316,7 +322,7 @@
     FARLY = { w: T[2], s: T[1], r: T[2], q: T[1], e: T[3], l: G[2], n: T[0] }; LIT = { w: T[2], s: T[1], r: T[3], q: T[2], e: T[4], l: G[4], n: T[0] }; DIM = { w: T[1], s: T[0], r: T[1], q: T[0], e: T[2], l: G[2], n: T[0] }; NIGHTLY = { w: N[1], s: N[1], r: N[1], q: N[1], e: N[1], l: G[4], n: N[2] };
     yield* wave(0, 0); yield; yield* wave(NS - 1, 1); yield;                                                // the first and the last; those between follow (see `between`)
     yield* high(); yield;
-    a.ridge = spr(ridge(), 1); a.glade = spr(glade(), SP); yield;
+    a.ridge = spr(ridge(), 1); a.depth = spr(depth(), 0.4); a.glade = spr(glade(), SP); yield;
     p = pic(0, 0, 26, 13); letters(p, 0, 0, BOAT, { y: G[3], L: G[4], m: W[3], w: W[4], d: W[2], k: N[0] }, true); a.boat = bake(p);
     a.far = [beads(16, 3, 3, T[2], T[3]), beads(16, 3, 16, T[2], T[3])]; a.mid = [beads(9, 41, 4, T[3], S[5]), beads(9, 41, 22, T[3], S[4])]; a.fore = beads(5, 77, 34, S[3], S[5]); yield;
     R.Art.PLACE7[2].px = PXN; late();
@@ -438,6 +444,7 @@
   }
   function roof(g, cx, fy, lit, F) {
     var i, n, u, v, e, x, y; slates(g, cx, fy, lit);
+    if (fy + 56 < g.canvas.height) { put(g, A.depth, cx, rnd(fy)); if (shown < 4) { g.save(); g.translate(half(71 - cx * 0.4), rnd(fy) + 98); g.scale(1, -1); g.drawImage(A.boat, 0, 0); g.restore(); } }
     g.drawImage(A.glade.cv, half(MX - cx * SP - 20), fy, 40, 40);
     // drops that had just struck when it stopped: small crowns of water
     if (F) return; n = rnd(6 * RAIN); for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = rnd(Z.rnd(e, i, 3) * 184 - 2); y = Z.rnd(e, i, 4); y = rnd(fy + 3 + y * y * 28); crown(g, x, y, v); }

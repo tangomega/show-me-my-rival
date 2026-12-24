@@ -47,10 +47,15 @@ function sceneFiles() {
 
 // Whole-line comments and indentation stay in src/ and out of the page. A line is only touched outside template
 // literals and block comments; the sources use neither for code, and a file that does is inlined unchanged.
+// A remark behind code goes too, if three spaces stand before it and every quote before it is closed.
+function tail(l) {
+  const m = /^(.*?[;,{}()\]\w'"])[ \t]{3,}\/\/ .*$/.exec(l); if (!m) return l;
+  const n = q => (m[1].replace(/\\./g, '').split(q).length - 1) % 2; return n("'") || n('"') ? l : m[1];
+}
 function slim(code) {
   const bare = code.replace(/^[ \t]*\/\/.*$/gm, '').replace(/\/\/[^\n]*`[^\n]*$/gm, '');
   if (bare.indexOf('`') >= 0 || /\\\n/.test(code)) return code;
-  return code.split('\n').map(l => l.replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).join('\n');
+  return code.split('\n').map(l => tail(l).replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).join('\n');
 }
 
 const files = ORDER.concat(sceneFiles(), ['main.js']);

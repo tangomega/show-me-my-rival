@@ -8,6 +8,9 @@
 // Between them hang two plain dark ones (DARK): there o.reflect shows the player as he was a moment ago.
 // The great one lays a table, and the table does not stop at the glass: the near end of it stands in the hall, with a plate and a
 // chair, for you (outside()). When he has seen you the table is gone; at the end the chair is gone as well.
+// There is no ceiling: over the six hang more of them, row over row, each farther off (UP); from the top a row at a time is curtained.
+// One frame up there is golden and has nothing in it (OWN). At the end it has: this hall, and the two of you.
+// The floor is polished: under the slabs the rooms hang upside down in it (DEEP).
 // The daylight falls out of the glass and lies on the floor as slanted shapes; the light of a window lies in it.
 //
 // How it is drawn: flat shapes with hard edges, colours of PAL only, nothing thinner than a unit. Heads are set pixel by pixel.
@@ -32,8 +35,9 @@
   function done(l) { return Z.done(l, 0); }
   // While blades move the day in the rooms goes down two tones, one after the other: every picture that is lit exists three times
   var DOWN = new Uint8Array(256); (function () { var i, q = [G5, Z4, Z4, Z3, Z3, Z2, Z2, W2, B4, B3, B3, W4, W5, W4, W4, W3, W3, W2, W2, W1, G3, Z3, P3, P2, P2, P1, P1, P0]; for (i = 0; i < 256; i++) DOWN[i] = i; for (i = 0; i < q.length; i += 2) DOWN[q[i]] = q[i + 1]; })();
-  function* lit(l) {
-    var o = [], i, k, d = l.img.d, m; for (k = 0; k < 3; k++) { m = { p: l.p, ox: l.ox, oy: l.oy, w: l.w, h: l.h, img: R.Pix.make(l.w, l.h), cv: null }; m.img.d.set(d); o.push(done(m)); yield; for (i = 0; i < d.length; i++) d[i] = DOWN[d[i]]; } return o;
+  var DEEP = new Uint8Array(256); [[G5, Z3], [Z4, W2], [Z3, W1], [Z2, W1], [W1, INK], [W2, W1], [W3, W1], [W4, W1], [W5, Z2], [B4, Z2], [B3, W2], [G3, Z2], [P2, P0], [P1, T0]].forEach(function (p) { DEEP[p[0]] = p[1]; });
+  function* lit(l, floor) {
+    var o = [], i, k, d = l.img.d, m; if (floor) { m = R.Pix.make(l.w, l.h); for (i = 0; i < d.length; i++) m.d[i] = DEEP[d[i]]; o[3] = done({ p: l.p, ox: l.ox, oy: l.oy, w: l.w, h: l.h, img: m, cv: null }); yield; } for (k = 0; k < 3; k++) { m = { p: l.p, ox: l.ox, oy: l.oy, w: l.w, h: l.h, img: R.Pix.make(l.w, l.h), cv: null }; m.img.d.set(d); o[k] = done(m); yield; for (i = 0; i < d.length; i++) d[i] = DOWN[d[i]]; } return o;
   }
   // pixels set by hand, one letter each
   var COL = { h: W3, m: W2, d: W2, t: W2, s: W5, k: W4, e: W1, q: W4, w: B4, v: B3, g: P2, n: P1, c: G3, o: Z3 };
@@ -47,12 +51,13 @@
   function arm(t, q, w, c) { var i; for (i = 0; i + 3 < q.length; i += 2) Z.line(t, q[i] * 2, q[i + 1] * 2 + 2, q[i + 2] * 2, q[i + 3] * 2 + 2, w * 2 + 1, w * 2 + 1, function (u, v, X, Y) { return Z.get(t, X, Y) ? W2 : 0; }); for (i = 0; i + 3 < q.length; i += 2) rod(t, q[i], q[i + 1], q[i + 2], q[i + 3], w, c); oval(t, q[i], q[i + 1], 1.6, 1.6, W5); }
 
   // ------------------------------------------------------------------------------------------------ people
-  var SIDE = ['...hhhh...', '..hhhhhhm.', '.hhhhmmmmm', '.hhhmttttm', 'hhhmttssst', 'hhhmssssss', 'hhmmsesses', 'dhmmssssss', 'dhhmmsqqs.', '.ddhmsss..', '..dddmm...'];
-  var OLD = SIDE.slice(0, 7).concat(['dhmmswwwww', 'dhhmwwwww.', '.ddhwwww..', '..dddww...']);
-  var NAP = SIDE.slice(0, 6).concat(['hhmmsddsdd', 'dhmmssssss', 'dhhmmssss.', '.ddhmsss..', '..dddmm...']);
-  var KID = ['..tttt..', '.tttttt.', 'tttttttt', 'sssttttt', 'sessettt', 'ssssstt.', '.sqsst..', '..sss...'];
-  var FRONT = ['....hhhhhh....', '..hhhhhhhhhm..', '.hhhhhmmmhhhm.', '.hhhmttttmmhd.', 'hhhmttttttmmhd', 'hhmttssssttmhd', 'hhmssssssskmhd', 'hhmssessekkmhd', 'hhmssessekkmhd', 'dhmsssssskkmhd', 'dhmmssqqskkmhd', '.dhhmssskkmhd.', '..dhhmmmmmdd..', '....dddddd....'];
-  var BEARD = FRONT.slice(0, 9).concat(['dhmsswwwwkkmhd', 'dhmwwwqqwwvmhd', '.dhwwwwwwvmhd.', '..dhwwwwvvdd..', '....dwwvdd....']);
+  function rows(s) { return s.split('/'); }
+  var SIDE = rows('...hhhh.../..hhhhhhm./.hhhhmmmmm/.hhhmttttm/hhhmttssst/hhhmssssss/hhmmsesses/dhmmssssss/dhhmmsqqs./.ddhmsss../..dddmm...');
+  var OLD = SIDE.slice(0, 7).concat(rows('dhmmswwwww/dhhmwwwww./.ddhwwww../..dddww...'));
+  var NAP = SIDE.slice(0, 6).concat(rows('hhmmsddsdd/dhmmssssss/dhhmmssss./.ddhmsss../..dddmm...'));
+  var KID = rows('..tttt../.tttttt./tttttttt/sssttttt/sessettt/ssssstt./.sqsst../..sss...');
+  var FRONT = rows('....hhhhhh..../..hhhhhhhhhm../.hhhhhmmmhhhm./.hhhmttttmmhd./hhhmttttttmmhd/hhmttssssttmhd/hhmssssssskmhd/hhmssessekkmhd/hhmssessekkmhd/dhmsssssskkmhd/dhmmssqqskkmhd/.dhhmssskkmhd./..dhhmmmmmdd../....dddddd....');
+  var BEARD = FRONT.slice(0, 9).concat(rows('dhmsswwwwkkmhd/dhmwwwqqwwvmhd/.dhwwwwwwvmhd./..dhwwwwvvdd../....dwwvdd....'));
   function flip(L) { return L.map(function (s) { return s.split('').reverse().join(''); }); }
   // his coat: straight from the shoulder to the hem, lit on the left
   function coat(t, x, y, h, w) {
@@ -75,7 +80,7 @@
   function cup(l, x, y) { box(l, x, y - 3, 3, 3, B4); box(l, x + 2, y - 3, 1, 3, B3); }
   function plate(l, x, y) { oval(l, x, y, 4, 1.5, B4); box(l, x - 3, y + 1, 6, 1, B3); }
   function can(l, x, y) { box(l, x, y, 6, 5, P2); box(l, x + 4, y, 2, 5, P1); rod(l, x + 6, y + 3, x + 9.5, y, 1, P2); rod(l, x + 1, y - 2, x + 5, y - 2, 1, P1); }
-var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece', '.cccccccccccvc', 'occccccccccccc', 'oocccccccoooo.', '.oooooooooo...'];
+var CAT = rows('.........c...c/.........cc.cc/..cccccc.ccccc/.ccccccccceece/.cccccccccccvc/occccccccccccc/oocccccccoooo./.oooooooooo...');
   function cat(l, x, y) { dots(l, CAT, x - 7, y - 4); }
 
   // 0: a chair by the window, and nobody in it; a coat over its back
@@ -138,11 +143,11 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
     function () { var n = visit(1, 20, BEARD, 28); hands(n, 20, 62, function (t) { can(t, 17, 58); }); return n; },
     function () { var n = visit(2, 27, FRONT, 26); hands(n, 27, 60, function (t) { oval(t, 27, 59, 6.5, 2.2, B4); box(t, 23, 60.5, 8, 1, B3); }); return n; },
     function () { var n = visit(3, 22, FRONT, 28); hands(n, 22, 62, function (t) { cat(t, 21, 60); }); return n; },
-    function () { var n = visit(4, 18, FRONT, 26); into(n, function (t) { P(t, [31, 58, 40, 58, 43, 76, 28, 76], P1); P(t, [31, 58, 34, 58, 32, 76, 28, 76], P2); dots(t, ['...tttt...', '..tttttt..', '.tttttttt.', '.ttttttttt', '.tssssssst', '.ssessess.', '.ssessess.', '.ssssssss.', '..ssqqss..', '...ssss...'], 30, 46); box(t, 31, 56, 9, 2.5, B4); box(t, 33, 58, 2, 8, B4); }); return n; },
+    function () { var n = visit(4, 18, FRONT, 26); into(n, function (t) { P(t, [31, 58, 40, 58, 43, 76, 28, 76], P1); P(t, [31, 58, 34, 58, 32, 76, 28, 76], P2); dots(t, rows('...tttt.../..tttttt../.tttttttt./.ttttttttt/.tssssssst/.ssessess./.ssessess./.ssssssss./..ssqqss../...ssss...'), 30, 46); box(t, 31, 56, 9, 2.5, B4); box(t, 33, 58, 2, 8, B4); }); return n; },
     function () { var n = visit(5, 24, FRONT, 27); hands(n, 24, 61, function (t) { P(t, [17, 58, 31, 58, 32, 70, 16, 70], B4); P(t, [27, 58, 31, 58, 32, 70, 28, 70], B3); }); return n; }];
   function* curtain() {                                                     // drawn, with the day in the slit where the halves meet
     var l = sheet(0, 0, 44, RH), i; box(l, 0, 0, 44, RH, W2); for (i = 0; i < 6; i++) { box(l, [1, 8, 15, 24, 31, 38][i], 4, 2, RH, Z2); box(l, [5, 12, 19, 28, 35, 42][i], 4, 2, RH, W1); }
-    box(l, 21.5, 4, 1, RH, G5); box(l, 0, 0, 44, 3, W3); box(l, 0, 3, 44, 1, W1); return yield* lit(l);
+    box(l, 21.5, 4, 1, RH, G5); box(l, 0, 0, 44, 3, W3); box(l, 0, 3, 44, 1, W1); return yield* lit(l, 1);
   }
   var LIFE = [empty, old, function () { return supper(0); }, asleep, scarf, washing];
   // what lies on the glass: two strokes in a corner
@@ -153,7 +158,7 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
   // which mirror moves on, blow by blow: first they come to the glass one after another, then the curtains, and the great one last
   var ORDER = [3, 1, 4, 0, 5, 2, 3, 1, 4, 0, 5, 2], LAST = 0.88;
   function* wall() {                                                        // flat, with a dark foot; plain frames: one light line and one dark
-    var l = sheet(-94, -200, 306, WY), i; box(l, -94, -200, 400, 178, P0); box(l, -94, -200, 400, 7, T0); box(l, -94, -36, 400, 14, T0); box(l, -94, -37, 400, 1, P1);
+    var l = sheet(-94, -144, 306, WY), i; box(l, -94, -144, 400, 122, P0); box(l, -94, -36, 400, 14, T0); box(l, -94, -37, 400, 1, P1);
     function frame(x, y, w, h) { box(l, x - w + 1, y + 2, w * 2 + 4, h + 3, T0); box(l, x - w - 2, y - 2, w * 2 + 4, h + 4, INK); box(l, x - w - 1, y - 1, w * 2 + 2, h + 2, P3); box(l, x + w, y, 1, h + 1, P1); box(l, x - w, y + h, w * 2 + 1, 1, P1); box(l, x - w, y, w * 2, h, T0); }
     yield; for (i = 0; i < 6; i++) frame(ROOM[i].x, ROOM[i].y, ROOM[i].w, RH); yield; for (i = 0; i < 2; i++) frame(DARK[i], DT, DW, DH); return done(l);
   }
@@ -176,7 +181,7 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
       return c;
     }); return yield* lit(l);
   }
-  function near() { var l = sheet(0, -230, 30, 46); box(l, 0, -230, 27, 276, INK); box(l, 25, -230, 1, 276, P1); return done(l); }      // the edge of a mirror that is close to us
+  function near() { var l = sheet(0, -310, 30, 110); box(l, 0, -310, 27, 420, INK); box(l, 25, -310, 1, 420, P1); return done(l); }      // the edge of a mirror that is close to us
   // your place: the near end of the table with a plate on it, and a chair
   function* outside(all_) {
     var l = sheet(-32, -52, 32, 0);
@@ -188,15 +193,52 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
     return yield* lit(l);
   }
 
+  // ------------------------------------------------------------------------------------------------ no ceiling
+  // [y of the foot, width, height, from one to the next, how far it follows the eye, wall, frame]
+  var UP = [[-150,28,42,41,0.45, P0, P3],[-205,18,27,27,0.35, P0, P2],[-243,11,17,18,0.27, T0, P1],[-269,7,10,12,0.2, T0, P1],[-285,4,5,9,0.15, INK, T0]], OWN = 90;
+  var ONE = rows('..hhhh../.hhhddd./.hhdsss./.hhdsse./..hdss../.khhhd../kkhhhdd./kkhhhdds/kkhhhdds/kkhhhdd./kkhhhdd./kkhhhdd./kkhhhddd/kkhhhddd/.ee..ee.'), SIT = ONE.slice(0, 10).concat(rows('kkhhhhhh/kkhhhhhh/.....hh./.....hh./.....eee')), BACK = rows('..hhhh../.hhhhhd./.hhhhhd./.hhhhhd./..hhhd../.khhhhd./kkhhhhdd/kkhhhhdd/kkhhhhdd/kkhhhhdd/kkhhhhdd/kkhhhhdd/.ee..ee.'), BOY = rows('.tt./tttt/tsss/.ss./gggn/gggn/.g.n'), FEW = rows('.hhh./hhdss/hhdss/khhd./khhdd/khhdd/khhdd/khhdd/.e.e.');
+  // what one does there. The floor of the room at 42; 28 wide
+  var DOES = [
+    [SIT,5,23, 14,30,11,1,W2, 22,31,1,8,W2, 13,28,4,2,B4, 20,23,5,4,G5, 22,27,1,3,G3],                 // reads
+    [ONE,5,23, flip(ONE),14,23, 11,30,6,2,W5],                                                          // dances
+    [ONE,6,23, BOY,14,14, 12,21,3,9,W4],                                                                // lifts a child
+    [3,29,2,10,W2, 23,32,2,7,W2, 5,32,18,4,B4, 5,35,18,2,B3, ['.hhh.', 'hhsss', 'hhsss'],6,29],         // sleeps
+    [ONE,4,23, 15,21,9,10,W2, 16,22,7,8,B4, 17,26,5,3,P2, 15,31,1,7,W2, 23,31,1,7,W2, 11,28,5,1,W2],    // paints
+    [BACK,5,25, BACK,14,25],                                                                            // looks out with somebody
+    [SIT,3,23, 12,30,13,1,W2, 23,31,1,8,W2, 14,26,9,4,B4, 14,28,9,1,B3, 16,23,1,3,G5, 20,23,1,3,G5]];   // another year
+  function doing(t, q) { for (var i = 0; i < q.length;) if (q[i].length) { dots(t, q[i], q[i + 1], q[i + 2]); i += 3; } else { box(t, q[i], q[i + 1], q[i + 2], q[i + 3], q[i + 4]); i += 5; } }
+  function* storey(n, shut) {
+    var u = UP[n], w = u[1], h = u[2], m = 8 + M.ceil(125 * u[4]), l = sheet(-m, n > 3 ? -312 : UP[n + 1][0] + (n ? 5 : 6), 180 + m, u[0] + (n ? 5 : 6)), x, y = u[0] - h, i = 0, t; box(l, -m, l.oy / 2, 180 + 2 * m, l.h / 2, u[5]); if (n < 4) { box(l, -m, l.oy / 2, 180 + 2 * m, 2, T0); box(l, -m, l.oy / 2 + 2, 180 + 2 * m, 1, P1); }
+    for (x = OWN - M.floor((OWN + m) / u[3]) * u[3] + (n & 1 ? u[3] / 2 | 0 : 0); x < 180 + m; x += u[3], i++) {
+      if (!n && x === OWN) continue; if (n < 4) box(l, x - w / 2 + 1, y + 1, w + 2, h + 2, n > 2 ? INK : T0); if (n < 4) box(l, x - w / 2 - 1, y - 1, w + 2, h + 2, u[6]); t = sheet(0, 0, w, h);
+      if (shut) { box(t, 0, 0, w, h, W2); for (var c = 1; c < w; c += 4) box(t, c, 0, 2, h, W1); if (n < 3) box(t, w / 2 | 0, 1, 1, h, Z3); }
+      else {
+        box(t, 0, 0, w, h, Z4); if (n < 4) box(t, 0, M.round(h * 0.8), w, h, W3); if (n < 3) P(t, [w * 0.7, 0, w, 0, w, h * 0.8 - 1, w * 0.9, h * 0.8 - 1], Z3);
+        if (!n) { box(t, 7, 3, 12, 15, W3); box(t, 8, 4, 10, 13, G5); box(t, 13, 4, 1, 13, W3); box(t, 8, 9, 10, 1, W3); } else box(t, M.round(w * (i % 3 ? 0.15 : 0.5)), M.round(h * 0.15), M.ceil(w * 0.34), M.round(h * 0.38), G5);
+        if (!n) doing(t, DOES[(i * 3 + 1) % 7]); else if (n < 2 && i % 4 === 2) { box(t, 3, 21, 1, 5, W2); box(t, 3, 15, 1, 7, W2); box(t, 3, 21, 5, 1, W2); box(t, 7, 21, 1, 5, W2); } else if (n < 3) dots(t, n > 1 ? rows('.hh./hhss/khh./khhd/khhd/khhd') : i % 2 ? FEW : flip(FEW), M.round(w * (i % 3 ? 0.5 : 0.12)), M.round(h * 0.9) - (n > 1 ? 6 : 9)); if (n === 1 && i % 4 === 1) dots(t, FEW, 2, 15);
+      }
+      for (var Y = 0; Y < t.h; Y++) for (var X = 0; X < t.w; X++) Z.set(l, (x - (w / 2 | 0)) * 2 + X, y * 2 + Y, t.img.d[Y * t.w + X]); yield;
+    }
+    return yield* lit(l);
+  }
+  // the golden one: a nail and the dark. At the end the hall as it is, seen from there
+  function own(full) {
+    var l = sheet(-20,-204,20,-144); box(l,-17,-200,36,53, T0); box(l,-18,-201,36,52, W2); box(l,-18,-201,35,51, G3); box(l,-16,-199,32,48, W2); box(l,-15,-198,30,46, full ? P0 : INK); box(l,-1,-204,2,3, G3);
+    if (!full) { P(l, [15, -194, 15, -186, -15, -156, -15, -164], T0); return done(l); }
+    box(l,-15,-168,30,16, T0); box(l,-13,-193,7,19, P2); box(l,-4,-194,9,20, G5); box(l,7,-193,7,19, P2); box(l,-12,-192,5,17, W1); box(l,8,-192,5,17, W1); P(l,[-4,-168,5,-168,9,-153,-7,-153], Z4);
+    into(l, function (t) { dots(t, FEW,-11,-166); box(t,-6,-161,6,1, B4); }); box(l,5,-170,5,12, Q.steel[3]); box(l,5,-170,2,12, Q.steel[5]); box(l,6,-173,3,4, Q.steel[4]); box(l,5,-158,2,2, Q.steel[2]); box(l,8,-158,2,2, Q.steel[2]); box(l,1,-164,5,1, Q.steel[5]);
+    return done(l);
+  }
+
   var PIC = [], steps = [
     function* () { A = { busy: false, calm: 0, dn: 0, dt: -9, t0: 0, n: 0, t: -9, k: 0, lk: 0, lb: 0, cx: 0, S: [0, 0, 0, 0, 0, 0] }; PIC = [[], [], [], [], [], []]; A.wall = yield* wall(); },
     function* () { A.fl = (yield* floorL()); }
   ];
-  function add(i) { steps.push(function* () { var l = LIFE[i](); yield; PIC[i][0] = yield* lit(l); }, function* () { var l = VISIT[i](); yield; PIC[i][1] = yield* lit(l); }); }
+  function add(i) { steps.push(function* () { var l = LIFE[i](); yield; PIC[i][0] = yield* lit(l, 1); }, function* () { var l = VISIT[i](); yield; PIC[i][1] = yield* lit(l, 1); }); }
   for (var i0 = 0; i0 < 6; i0++) add(i0);
   steps.push(
-    function* () { var c = yield* curtain(), i; for (i = 0; i < 6; i++) PIC[i][2] = i === 2 ? yield* lit(supper(2)) : c; A.g0 = yield* glint(44); A.g1 = yield* glint(54); A.dk = dark(); A.edge = near(); },
-    function* () { A.st = [(yield* strip(22, 0)), (yield* strip(22, 1)), (yield* strip(22, 2))]; }, function* () { A.sg = [(yield* strip(27, 0)), (yield* strip(27, 1)), (yield* strip(27, 3))]; }, function* () { A.t1 = yield* outside(1); A.t3 = yield* outside(0); }
+    function* () { var c = yield* curtain(), i; for (i = 0; i < 6; i++) PIC[i][2] = i === 2 ? yield* lit(supper(2), 1) : c; A.g0 = yield* glint(44); A.g1 = yield* glint(54); A.dk = dark(); A.edge = near(); },
+    function* () { A.st = [(yield* strip(22, 0)), (yield* strip(22, 1)), (yield* strip(22, 2))]; }, function* () { A.sg = [(yield* strip(27, 0)), (yield* strip(27, 1)), (yield* strip(27, 3))]; }, function* () { A.own = [own(0), own(1)]; A.up = []; for (var i = 0; i < 5; i++) { A.up[i] = [yield* storey(i, 0)]; A.up[i][1] = yield* storey(i, 1); } }, function* () { A.t1 = yield* outside(1); A.t3 = yield* outside(0); }
   );
   function build() { Z.all(steps); }
 
@@ -224,7 +266,8 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
   }
   function back(g, t, cx, fy, o) {
     var k = cl(o.k || 0), i, x, y, s, w; turn(t, cx, k); dusk(t); g.imageSmoothingEnabled = false;
-    if (fy > 200) { g.fillStyle = hex[T0]; g.fillRect(0, 0, 180, fy - 200); } sp(g, A.wall, -cx * WP, fy);
+    if (fy > 312) { g.fillStyle = hex[INK]; g.fillRect(0, 0, 180, fy - 312); } for (i = 4; i >= 0; i--) if (fy + UP[i][0] > -6) sp(g, A.up[i][A.n > 11 - i * 2 ? 1 : 0][A.dn], -cx * UP[i][4], fy);
+    if (fy > 144) sp(g, A.own[A.n > 11 ? 1 : 0], half(OWN - cx * UP[0][4]), fy); sp(g, A.wall, -cx * WP, fy);
     for (i = 0; i < 6; i++) {
       w = ROOM[i].w; x = half(ROOM[i].x - cx * WP); if (x < -w || x > 180 + w) continue; s = min(2, A.S[i]);
       y = fy + ROOM[i].y; sp(g, PIC[i][s][A.dn], x - w, y); if (s === 2 && i !== 2) late(g, x, w, y, RH, cx, fy, o, 0.7, t); if (!A.dn) sp(g, (i === 2 ? A.g1 : A.g0)[0], x - w, y);
@@ -234,7 +277,11 @@ var CAT = ['.........c...c', '.........cc.cc', '..cccccc.ccccc', '.ccccccccceece
     if (A.S[2] < 2) { x = half(ROOM[2].x - cx * WP); if (x > -50 && x < 230) sp(g, (A.S[2] ? A.t3 : A.t1)[A.dn], x, fy); }      // when he has seen you only the chair is left; then not even that
   }
   function under(g, t, cx, fy) {                                           // the floor, and the day that lies on it in one slanted shape for each glass
-    var i, q = A.fl, n, h, s, x; g.save(); g.transform(1, 0, -cx / EYE, 1, 0, 0); n = -cx * (1 - fy / EYE); g.drawImage(q.cv, q.ox / 2 + n, fy + q.oy / 2, q.w / 2, q.h / 2); g.restore();
+    var i, q = A.fl, n, h, s, x, y, w; g.save(); g.transform(1, 0, -cx / EYE, 1, 0, 0); n = -cx * (1 - fy / EYE); g.drawImage(q.cv, q.ox / 2 + n, fy + q.oy / 2, q.w / 2, q.h / 2); g.restore();
+    // in the polish the rooms hang on, upside down
+    if (g.canvas.height > fy + 26) for (g.fillStyle = hex[P0], i = 0; i < 6; i++) {
+      w = ROOM[i].w; x = half(ROOM[i].x - cx * WP); if (x < -w || x > 180 + w) continue; y = 2 * WY - ROOM[i].y; q = PIC[i][min(2, A.S[i])][3]; g.fillRect(x - w - 1, fy + 24, w * 2 + 2, y - 23); g.save(); g.translate(x - w, fy + y); g.scale(1, -1); g.drawImage(q.cv, 0, 0, w * 4, (y - 24) * 2, 0, 0, w * 2, y - 24); g.restore();
+    }
     for (i = 0; i < 6; i++) {
       x = ROOM[i].x - cx * WP; if (x < -60 || x > 240) continue; s = min(2, A.S[i]); q = (i === 2 ? A.sg : A.st)[s][A.dn]; h = (x - 90) / WP / EYE;
       g.save(); g.transform(1, 0, h, 1, half(90 + (x - 90) / WP) - h * fy, 0); g.drawImage(q.cv, q.ox / 2, fy + WY, q.w / 2, LH); g.restore();

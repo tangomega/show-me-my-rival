@@ -51,7 +51,7 @@
     'void main(){float z=floor(v.y*3.),k=floor(v.x*4.),n=0.,b=0.;vec3 m=vec3(0.),lo=m,hi=m,c,o=m;for(int j=0;j<4;j++)for(int i=0;i<6;i++)m+=at(i,j,z);m/=24.;' +
     'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:mix(m,hi,k<3.?.5:.8);n=9.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=distance(c,m)+3.*max(0.,l(c)-l(m)-.04);if(b<n){n=b;o=c;}}gl_FragColor=vec4(o,1.);}';
   var FS_MAIN = HEAD +
-    'uniform sampler2D B,A,F,G,O,C,Y;uniform vec4 view;uniform vec3 size;uniform float roll,flip,t,dim,flat_,sat,con,haze,hazeY,otop,view2,floor_;' +
+    'uniform sampler2D B,A,F,G,O,C,Y,Q;uniform vec4 view;uniform vec3 size,fix;uniform float roll,flip,t,dim,flat_,sat,con,haze,hazeY,otop,view2,floor_;' +
     'uniform vec3 drag,amb,body,sky,lift,gain;uniform float pop;uniform vec4 popP;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform float lq[' + NL + '];uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '];' +
     'vec2 tx(vec2 p){return (floor(p*2.+.001)+.5)/vec2(360.,view2);}' +       // one texel, whole: nothing is blended
     'float h1(float a,float b){return fract(sin(a*12.71+b*31.17)*4375.85);}' +
@@ -70,7 +70,7 @@
     'for(int j=0;j<' + NW + ';j++){vec4 w=wv[j];if(w.z<0.)break;vec2 d=p-w.xy;float r=length(d)+.001,g=exp(-pow((r-w.z)/w.w*2.,2.));p-=floor(d/r*g*wa[j]/st+.5)*st;}' +
     'if(haze>0.)p.x+=floor(sin(floor(p.y*.5)*1.1+t*7.)*sin(floor(p.y*.5)*.42-t*3.1)*haze/st+.5)*st*step(0.,(p.y-hazeY)*view.w);' +
     'vec2 c=tx(p);vec4 f=texture2D(F,c);if(size.z>.5&&o.a>.5&&f.a<.5){gl_FragColor=vec4(o.rgb,1.);return;}' +
-    'vec4 b=texture2D(B,c),a=texture2D(A,c);if(drag.z>0.&&(abs(drag.x)<.5||p.y<popP.w-1.))b.rgb=bars(i,b.rgb);' +
+    'vec4 b=texture2D(B,c),a=texture2D(A,c);if(fix.z>.5&&distance(b.rgb,texture2D(Q,c).rgb)<.004)b=texture2D(Q,tx((p-view.xy)/st+fix.xy));if(drag.z>0.&&(abs(drag.x)<.5||p.y<popP.w-1.))b.rgb=bars(i,b.rgb);' +
     'vec3 raw=mix(mix(b.rgb,a.rgb/max(a.a,.001),a.a),f.rgb/max(f.a,.001),f.a),col=raw;' +
     'if(flat_<1.){bool still=a.a>.9&&a.a<.985,on=a.a>.02&&!still;' +       // still: the blades behind him (fx7.js, wheel). They take no light of their own
     'vec2 q=p/vec2(180.,view2*.5),e=vec2(2./180.,4./view2),n=vec2(0.);if(on)n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
@@ -125,7 +125,7 @@
     quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     P.mask = prog(FS_MASK); P.tone = prog(FS_TONE); P.main = prog(FS_MAIN); cubes = {};
-    T = { B: tex(true), A: tex(), F: tex(true), O: tex(true), G: null, Y: target(4, 3, true) }; texH = 0;
+    T = { B: tex(true), Q: tex(true), A: tex(), F: tex(true), O: tex(true), G: null, Y: target(4, 3, true) }; texH = 0;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
   }
   function targets(h) {
@@ -180,7 +180,7 @@
       L['baf'[k]] = g;
     }
     if (over.h !== h) { over.h = h; over.px = new Uint32Array(W * h); over.bytes = new Uint8Array(over.px.buffer); }
-    over.on = over.cover = over.top = false; over.paint = null;
+    over.on = over.cover = over.top = false; over.paint = null; held = 0;
     L.h = h; look = R.Lens7.look = blank(); waves = 0;
     return L;
   }
@@ -217,15 +217,24 @@
     if (EYE.up && !EYE.full) k = Math.max(0.5, EYE.base * 1.1 / e); EYE.base += (e - EYE.base) * Math.min(1, d * (EYE.up ? 0.7 : 3)); EYE.k = k < EYE.k ? k : Math.min(k, EYE.k + d * 2); return EYE.k;
   }
   // ------------------------------------------------------------------ the camera, on the grid
+  // A place that is drawn at one and a third is chewed: some of its pixels are two wide and some one. So the place stays as it was painted, one of its pixels for one of the picture, while the eye goes in; only the bodies,
+  // which are drawn anew for every size, come nearer, with what lies under them. The stage paints the place, says place(true), and paints on: what has changed since then belongs to the bodies.
+  // At twice the size the place comes along, whole again. place(false): a place with the bodies' own shadows in it goes in steps of a half
+  var held = 0, FX = [0, 0, 0], HALF = [180, 120, 90], NEAR = [180, 156, 135, 120, 108, 90], now = W;
+  function place(own) { held = own ? 1 : 2; if (own && gl && !dead && lv) { bind(0, T.Q); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.cv[0]); held = 3; } }
   var LADDER = [180, 168, 156, 144, 132, 120, 110, 100, 90, 82], lv = 0, S = { sx: 0, sy: 0, sw: W, sh: 0, h: 0, roll: 0, flip: false };
   function snap(V) {
-    var h = V.h, fy = look.fogY, st, f, x, y;
+    var h = V.h, fy = look.fogY, st, f, x, y, l, m, k; FX[2] = 0;
     S.h = h; S.roll = Math.round(V.roll || 0); S.flip = V.flip;
     if (look.whole) { S.sx = S.sy = 0; S.sw = W; S.sh = h; S.roll = 0; return S; }
-    while (lv > 0 && V.sw > LADDER[lv] + 0.6) lv--; while (lv < LADDER.length - 1 && V.sw < LADDER[lv + 1] - 1) lv++;      // a step only when it is due: an eye that hovers does not flutter
-    S.sw = LADDER[lv]; S.sh = h * S.sw / W; st = S.sw / W;
+    l = held === 2 ? HALF : held && gl && !dead ? NEAR : LADDER; k = held === 2 ? 6 : 0; if (lv > l.length - 1) lv = l.length - 1;
+    while (lv > 0 && V.sw > l[lv] + 0.6 + k) lv--; while (lv < l.length - 1 && V.sw < l[lv + 1] - 1 + k) lv++;      // a step only when it is due: an eye that hovers does not flutter
+    m = lv; if (held && held !== 2 && gl && !dead && l[m] > 90) while (m && fy * (1 - l[m] / W) > V.sy + 4) m--;      // the eye goes up with a leap: there is no place above the place, so it draws back instead
+    k = held === 3 && now > 90 && now < W ? 1 : 0; S.sw = now; now = l[m];      // the step that is due is told to the bodies first (state), and taken with the next picture: so they are drawn for the size they are shown at
+    S.sh = h * S.sw / W; st = S.sw / W;
     x = V.sx + (V.sw - S.sw) / 2; x = x < 0 ? 0 : x > W - S.sw ? W - S.sw : x; S.sx = Math.round((x + look.camX) / st) * st - look.camX;
-    f = (fy - V.sy) / V.sh; y = fy - f * S.sh; y = y < 0 ? 0 : y > h - S.sh ? h - S.sh : y; S.sy = fy - Math.round((fy - y) / st) * st;
+    f = (fy - V.sy) / V.sh; y = fy - f * S.sh; if (k) { f = V.sy - fy * (1 - V.sw / W); y = fy * (1 - S.sw / W) + (f < -4 ? 0 : f > 12 ? 12 : f); } y = y < 0 ? 0 : y > h - S.sh ? h - S.sh : y; S.sy = fy - Math.round((fy - y) / st) * st;
+    if (k) { x = Math.round((S.sx + S.sw / 2 - W / 2) / st); FX[0] = Math.round(look.camX) - look.camX + (Math.abs(x) < 4 ? x : 0); FX[1] = fy - Math.round((fy - S.sy) / st); FX[2] = 1; }
     return S;
   }
   function paintOver(V) {
@@ -242,9 +251,9 @@
       if (q.flat < 1) { gl.useProgram(P.mask.p); gl.uniform1i(P.mask.u.A, 1); gl.uniform2f(P.mask.u.d, 1.5 / W, 1.5 / Hh); pass(T.G); }
       if (q.drag > 0 && toneAt !== (k = Math.floor(q.t * 13))) { toneAt = k; gl.useProgram(P.tone.p); gl.uniform1i(P.tone.u.B, 0); gl.uniform1f(P.tone.u.fy, q.fogY / Hh); pass(T.Y); }
     }
-    k = cube(q.pal); bind(4, T.O); if (over.on) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, Hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, over.bytes);
+    k = cube(q.pal); bind(7, T.Q); bind(4, T.O); if (over.on) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, Hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, over.bytes);
     bind(3, T.G.t); bind(5, k); bind(6, T.Y.t); gl.useProgram(P.main.p); u = P.main.u;
-    gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u.G, 3); gl.uniform1i(u.O, 4); gl.uniform1i(u.C, 5); gl.uniform1i(u.Y, 6);
+    gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u.G, 3); gl.uniform1i(u.O, 4); gl.uniform1i(u.C, 5); gl.uniform1i(u.Y, 6); gl.uniform1i(u.Q, 7); gl.uniform3f(u.fix, FX[0], FX[1], FX[2]);
     gl.uniform4f(u.view, V.sx, V.sy, V.sw / w, q.haze < 0 ? -1 : 1); gl.uniform3f(u.size, w, h, over.on ? 1 : 0); gl.uniform1f(u.view2, Hh * D); gl.uniform1f(u.roll, V.roll * 2 * GRID); gl.uniform1f(u.flip, V.flip ? 1 : 0); gl.uniform1f(u.otop, over.top || over.cover ? 1 : 0);
     gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, Math.round(q.dim * 3) / 3); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.haze, Math.abs(q.haze)); gl.uniform1f(u.hazeY, q.hazeY);
     gl.uniform3f(u.drag, q.dragX, q.dragY, q.drag); gl.uniform1f(u.floor_, (q.fogY - V.sy) * W / V.sw); gl.uniform1f(u.pop, q.pop * x); gl.uniform4f(u.popP, q.popX, q.popY, q.popF ? -q.popR : q.popR, q.fogY);
@@ -286,5 +295,5 @@
     if (v.flip) ctx.restore();
   }
 
-  R.Lens7 = { D: D, grid: function (n) { GRID = n; }, plain: false, layers: layers, near: near, wide: wide, prime: prime, light: light, hush: hush, wave: wave, show: show, look: look, over: over, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, ms: slow, sw: S.sw, sx: S.sx, sy: S.sy, sh: S.sh, roll: S.roll }; } };
+  R.Lens7 = { place: place, D: D, grid: function (n) { GRID = n; }, plain: false, layers: layers, near: near, wide: wide, prime: prime, light: light, hush: hush, wave: wave, show: show, look: look, over: over, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, ms: slow, sw: now, sx: S.sx, sy: S.sy, sh: S.sh, roll: S.roll }; } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
