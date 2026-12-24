@@ -1710,7 +1710,8 @@ function drive(cfg, hk) {
     }
     const pk = sc === 'duel' ? R.Scenes.duel.peek() : null;
     if (pk && (pk.finish || (pk.input && pk.choosing))) {              // how he is ended: the open blows in turn, so all of them are used
-      const can = pk.finish ? ['S', 'G', 'F'] : ['S', 'G', 'F'].filter(m => pk.legal[m]), q = key + ':' + d.n + '.' + d.phase;
+      const can = pk.finish ? cfg.memory7 && d.n === 1 ? [cfg.memory7] : ['S', 'G', 'F'] : ['S', 'G', 'F'].filter(m => pk.legal[m]),    // the first ending decides how the seventh fight begins
+        q = key + ':' + d.n + '.' + d.phase;
       if (q !== lastEnd) { lastEnd = q; ends++; }
       const b = findBtn(page, MOVE_LABEL[can[ends % can.length]]);
       if (b && !b.disabled && frames % 5 === 0) tapB(b);
