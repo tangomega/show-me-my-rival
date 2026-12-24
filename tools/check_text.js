@@ -692,7 +692,7 @@ console.log(CATS.map(k => k + ' ' + counts[k]).join(' | '));
     for (const m of ['S', 'G', 'F']) ok(q && q[m].length === 2 && q[m].every(l => l.length <= 11), 'the act ' + id + ' ' + m);
   }
   for (const k of Object.keys(G)) if (G[k].short) for (const x of [1, 2]) ok(G[k].short(x).length <= 26 && G[k].line(x).length <= 42, 'gift ' + k);
-  for (const m of ['S', 'G', 'F']) ok(K[m].price.length <= 26 && K.five[m].strip.length <= 36 && [1, 2, 3, 4, 5].every(n => T.taunts['five_' + m + n]) && T.taunts['five_end_' + m], 'fight 5 in fight 7 ' + m);
+  for (const m of ['S', 'G', 'F']) ok(K[m].price.length <= 26 && K.five[m].strip.length <= 36 && [1, 2, 3, 4, 5].every(n => T.taunts['five_' + m + n] && T.rules['half_' + m + n]) && T.taunts['five_end_' + m], 'fight 5 in fight 7 ' + m);
 }
 console.log('TOTAL taunt lines (excl. tutorial + headers):', total, '| incl.:', totalAll, '| longest dossier line:', maxD);
 if (warn.length) console.log('WARN:\n  ' + warn.join('\n  '));

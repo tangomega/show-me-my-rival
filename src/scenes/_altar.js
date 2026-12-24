@@ -221,7 +221,7 @@
       if (!n) K.say(opener());
       yield 0.01;
     };
-    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? U.HONEST[a.stage] : a.soul === 'G' ? U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
+    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'G' ? a.half ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
     function keptLine() { return !soul.kind() && run.lesson7 ? line('lesson_' + (run.lesson7 === '-' ? 'none' : run.lesson7)) : null; }      // what it kept of your last seventh fight, said once
     function opener() { if (soul.kind()) return soul.opener(); if (S.duel.phase === 1 && run.lesson7) return keptLine(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
 
@@ -345,9 +345,10 @@
     function* opening(evs) {
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i], a = e.side === 'p' ? P : V;
-        if (e.t === 'bleed') { K.hurt(e.side, e.n || 1); num(e.side, '-' + (e.n || 1), 19); a.white = 40; st.kit.blood(a.x, -24, 5, -Math.PI / 2); sfx('hit', { pitch: 0.6 }); yield 0.16; }
+        if (e.t === 'bleed') { K.hurt(e.side, e.n || 1); num(e.side, '-' + (e.n || 1), 19); if (e.side === 'p' && soul.kind()) word(R.Text.karma.bled, 19); a.white = 40; st.kit.blood(a.x, -24, 5, -Math.PI / 2); sfx('hit', { pitch: 0.6 }); yield 0.16; }
         else if (e.t === 'steal') yield* theft(e.move);
         else if (e.t === 'five') yield* turning(e.k);
+        else if (e.t === 'half') { yield* soul.turn(e); cards(['half_' + e.k + e.stage]); read(); }
         else side(e);
       }
       yield* soul.opening(evs);
@@ -647,8 +648,8 @@
         if (AU) AU.music(null, 1.2);
         E.buzz(200); if (S.duel.altar.six) six.close();
         wideTo = 1; bare = true;                          // the numbers have nothing more to say
-        if (S.duel.altar.gave) yield* soul.gave(); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
-        t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : line('death_' + S.duel.altar.act); S.dying = 0.001;
+        if (S.duel.altar.gave) yield* soul.gave(); else if (soul.truthful()) yield* soul.kept(); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
+        t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : soul.truthful() ? K.taunt('kept_end') : line('death_' + S.duel.altar.act); S.dying = 0.001;
         yield* last(t, 1.2);
         G.duelOver('r');
       }

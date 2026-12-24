@@ -39,12 +39,12 @@
     // KEPT, PAID: what a kept word is worth, and one that cost you health. BELIEF: how sure he is of a word at first, what keeping it
     // adds for that move, the most, and what each stage adds to the first; FADE: what the other two lose. OFFER: how often he lets a
     // blow come that he does not counter. HARD: what his hits gain. BROKEN: the health a broken word costs. SPARED: what the one lie costs that saves him in the last stage (altar.frail). BETRAYED: the health that every stage after its death has more. PROMISED: the most a blow you gave your word on takes from him. TRUE: how often the stance he then shows is true.
-    TRUST: [0, 7, 8, 9, 8, 11], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.05], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5, 0.5], HARD: [0, 1, 1, 1, 1, 2], BROKEN: 2, SPARED: 2, BETRAYED: 8, PROMISED: 2, TRUE: [0, 0.5, 0.6, 1, 1, 1], HP_G: [0, 7, 7, 7, 7, 4],
+    TRUST: [0, 10, 12, 12, 10, 10], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.05], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5, 0.5], HARD: [0, 1, 1, 1, 1, 2], BROKEN: 2, SPARED: 2, BETRAYED: 8, PROMISED: 2, TRUE: [0, 0.5, 0.6, 1, 1, 1], HP_G: [0, 9, 9, 9, 9, 6],
     // BLEEDS: the stage in which it is bleeding to death, one health a turn. BIND: what a kept Guard gives back. LAST_G: the stage in which one kept word would kill it.
     BLEEDS: 4, BIND: 3, LAST_G: 5,
     // The deceitful route: SIGNS he shows in stage 1 to 4, one of which never comes with the truth; CAUGHT: what a win over a lie gains, SPITE his over a believed one, HARD_F what every hit of his gains.
     // HONEST: how often his stance is true. CLASH_F: what a clash costs you. SHOWS: how many of his lies it comes with. DECOY: the same for the other signs, which stay away from as many truths. SEEN: lies caught until he changes the sign.
-    SIGNS: [0, 3, 4, 5, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 2, 2, 1, 1, 2], HONEST: [0, 0.4, 0.35, 0.3, 0.3, 0.3], CLASH_F: [0, 1, 2, 2, 1, 2], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.8, 0.75], SEEN: 3,
+    SIGNS: [0, 3, 4, 5, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 2, 2, 1, 1, 2], HONEST: [0, 0.4, 0.35, 0.3, 0.3, 0.3], CLASH_F: [0, 2, 2, 2, 2, 2], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.8, 0.75], SEEN: 3,
     // BLUFF: the stage in which you show the stance and he has to guess: GUESS, what he expects at first (the truth, the lie, the lie behind the lie), LEARN: how much more he expects what you have just done.
     // BOUGHT: what your hit gains when he fell for it.
     BLUFF: 4, GUESS: { T: 0.5, L: 0.3, D: 0.2 }, LEARN: 0.35, BOUGHT: 2,
@@ -52,17 +52,24 @@
     // further one costs once they are gone. FAST: from which row of his hits on he is too fast to read, by stage (0: never).
     BREATH: [0, 3, 3, 2, 2, 2], GASP: 2, FAST: [0, 0, 0, 2, 0, 2],
     AGAIN: [0, 0.65, 0.65, 0.6, 0.55, 0.55], HONEST_S: 0.5, OPEN_S: 0.5,                    // the blow that has just hit you: how often he plays it again, and how often his stance says so
+    // Every stage of a pure route turns once, at half of his health (S, F) or of the trust (G); in the stage of one life when either has a third of it.
+    // S: 1 HUNT, how often he then plays what beats your last move; 2 every hit may hang (red7); 3 AIR, the breaths that are left; 4 PULL, what the hits of whoever has less gain; 5 he shows no stance any more.
+    // G: 1 his stance is always true; 2 TEMPT, the health one lie gives you; 3 FAITH, how sure he is of any word at least; 4 WOUND, what the bleeding takes; 5 SOFT, what his hits lose.
+    // F: 1 STAKES, what a lie caught or believed gains; 2 his stance is your last move; 3 the sign that stays only comes with the truth; 4 LEARN2 for LEARN; 5 HONEST2.
+    HUNT: 0.55, AIR: 1, PULL: 2, TEMPT: 6, FAITH: 0.45, WOUND: 2, SOFT: 2, STAKES: 1, LEARN2: 1, HONEST2: 0.5,
+    WIND: { S: 6, G: 3, F: 3 },                    // the health the turn of a stage gives you
+    LOW7: { S: 0, G: 10, F: 10 }, LIFE: 24,           // the least health a stage of a route begins with, and the least there is to share in the stage of one life
     STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
     FEIGNS: [0, 0, 1, 1, 0, 1],                        // how many deaths he pretends, by stage: nobody can count on it
     FEIGN: 6,                                      // the deceitful route: the health he gets up with after his first death in a stage
-    SOUL_HP: { S: 4, G: 0, F: 3 },                // what a route adds to his health in every stage
+    SOUL_HP: { S: 15, G: 0, F: 14 },                // what a route adds to his health in every stage
     REST_P: 24,                                    // who arrives at a pure route with less health than this starts it with that
     EXPLOIT: { S: 0.75, G: 1, F: 0.6 },             // how much of his reading of you is left on a pure route: the route is his weapon, not your habits
     // What most of the six were (trait) is in the last stage of a mixed run, instead of the open mind. ROW: the most a row of hits adds. LAY: the Guards
     // that make him put the sword down. LIES_T: how much more he lies; BELIEVED: what his hit gains when you believed it, SEEN_T yours when you did not.
     ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
     // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 5. MIX_7: the same for the Late Mirror, which is slow. SOUL_R: what a route adds to his posture.
-    MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 1, 1, 1], MIX_REST: [0, 0, 1, 1, 1, 1], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 3 },
+    MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 1, 1, 1], MIX_REST: [0, 0, 1, 1, 1, 1], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 6 },
     FORGOT: 1,                                     // the recital: what his hit gains on a wrong answer
     RIGHT: 1, HP: 4, PERFECT: 2,                   // the recital: damage of a right answer, health it adds, strain when all are right
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces

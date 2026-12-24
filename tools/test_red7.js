@@ -5,14 +5,16 @@ for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js'
 const R = globalThis.RIVAL, C = R.Combat, H = R.Red7, T = H.TUNE, K = R.Karma.TUNE;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('FAIL ' + m); } }, J = JSON.stringify;
-const duel = (o = {}) => { const a = R.Altar.make({ act: o.act || 2, soul: o.soul || 'S', stage: o.stage || 3, seed: 5 }); if (o.fury !== undefined) a.fury = o.fury; if (o.rage !== undefined) a.rage = o.rage; return C.newDuel({ n: 7, phase: o.stage || 3, p: C.newFighter(28, 24, []), r: C.newFighter(60, 60, []), altar: a }); };
+const duel = (o = {}) => { const a = R.Altar.make({ act: o.act || 2, soul: o.soul || 'S', stage: o.stage || 3, seed: 5 }); a.half = o.half === undefined ? 1 : o.half; if (o.fury !== undefined) a.fury = o.fury; if (o.rage !== undefined) a.rage = o.rage; return C.newDuel({ n: 7, phase: o.stage || 3, p: C.newFighter(28, 24, []), r: C.newFighter(60, 60, []), altar: a }); };
 const start = (side, o = {}) => { const d = duel(Object.assign(side === 'p' ? { fury: 1 } : { rage: 1 }, o)), r = side === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S'); if (!H.can(d, r)) throw new Error('no row: ' + J(r.events)); H.open(d, r); d.p.hp = o.php || 24; d.r.hp = o.hp || 16; return d; };
 const WIN = ['S', 'F'], LOSE = ['F', 'S'], TIE = ['G', 'G'];
 
 for (const stage of [1, 2, 3, 4, 5]) for (const w of ['p', 'r']) for (const n of [0, 1, 2]) {      // when
-  const d = duel({ stage, [w === 'p' ? 'fury' : 'rage']: n }), r = w === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S');
+  const d = duel({ stage, half: 0, [w === 'p' ? 'fury' : 'rage']: n }), r = w === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S');
   ok(H.can(d, r) === (stage > 1 && stage !== K.SHARED && n > K.HEAT[stage]), 'stage ' + stage + ', ' + w + ' hits with a row of ' + n);
 }
+for (const n of [0, 1]) { const d = duel({ stage: 2, half: n, fury: 0 }), r = C.resolve(d, 'S', 'F'); r.dmgR = Math.max(r.dmgR, H.TUNE.LEAST); ok(H.can(d, r) === !!n, 'from the turn of stage 2 on every hit may hang: ' + n); }
+{ const d = duel({ half: 0, fury: 1 }), r = C.resolve(d, 'S', 'F'); d.r.maxHp = 60; H.open(d, r); H.of(d).pot = 70; H.out(d); ok(!d.over && d.r.hp >= 20, 'nothing that falls on him ends a stage before its turn'); }
 for (const soul of ['G', 'F']) { const d = duel({ soul }); ok(!H.can(d, C.resolve(d, 'S', 'F')), 'only on the ruthless route'); }
 { const d = duel({ fury: 2 }); ok(!H.can(d, C.resolve(d, 'G', 'G')), 'not after a clash'); }
 { const d = duel({ fury: 2 }); d.r.hp = 3; const r = C.resolve(d, 'S', 'F'); ok(d.over === 'p' && !H.can(d, r), 'never on a hit that ends him'); }

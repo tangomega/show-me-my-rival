@@ -31,6 +31,7 @@
   function words(e) {
     var T = R.Text.karma, L = T.land, o = e.at, top = Math.max(o.S, o.G, o.F), k = MOVES.filter(function (m) { return o[m] === top; })[0], zero = MOVES.filter(function (m) { return !o[m]; }), t;
     if (e.gave) return T.gave;
+    if (e.kept) return T.keptAll;
     if (e.broke) return e.late ? T.late : T.broke;
     if (top === 6) t = L[k + 6];
     else if (top === 5) return [L.near[k], T.one(e.odd.n)].concat(doorOf(e));
@@ -82,7 +83,7 @@
       S = { clock: 0, skip: false, done: false, doneAt: 0, leaving: false, land: e, map: map, n: 0, from: 0, stepT: 9, landT: -1, textT: -1, top: 0, bottom: 320, titleY: 0, y0: 0, textY: 0, lines: [], pts: [], fx: R.FX.create(60),
         count: T.count(seen.length, R.Karma.SPOTS) };
       l = words(e); for (i = 0; i < l.length; i++) S.lines = S.lines.concat(K.wrap(l[i], 168, 3));
-      if (!last.won && !e.broke && !e.gave) S.lines.push(T.lost);
+      if (!last.won && !e.broke && !e.gave && !e.kept) S.lines.push(T.lost);
       for (i = 0; i < seen.length; i++) S.pts.push({ o: R.Karma.spotOf(seen[i]), e: map[seen[i]], now: seen[i] === e.key });
       layout(); S.fx.ambient('ash', 2); K.music(null, 1.5);
       E.co(function* () { yield* flow(); });

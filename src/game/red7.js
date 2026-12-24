@@ -30,12 +30,15 @@
   function half(n) { return Math.ceil(n * T.GIVE); }
   function grow(p) { return T.GROW[Math.min(p.n, T.GROW.length - 1)]; }
 
+  function first(a) { return !!a.half && a.stage === 2; }      // from the turn of stage 2 on every hit may hang, not only the second in a row
+  // Before the turn of a stage nothing that falls on him ends it (R.Altar.gated).
+  function take(duel, n) { return R.Altar.gate(duel) ? R.Altar.gated(duel, n) : n; }
   // May this exchange stay in the air? By the size of the row it was hit with: R.Altar has put it into the events.
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner, i, e, row = 0;
-    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
+    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY + (first(a) ? 1 : 0) || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
     for (i = 0; i < res.events.length; i++) { e = res.events[i]; if (e.t === (w === 'p' ? 'fury' : 'rage')) row = e.n; }
-    return row > R.Karma.TUNE.HEAT[a.stage] && (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST;
+    return (first(a) || row > R.Karma.TUNE.HEAT[a.stage]) && (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST;
   }
   // Takes the blow back out of the health of the one it hit, and holds it over him.
   function open(duel, res) {
@@ -69,8 +72,8 @@
     var p = of(duel), g, w;
     if (!p) return null;
     g = grow(p); w = p.pot + g;
-    return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? p.pot : half(p.pot),
-      kills: w >= duel.r.hp, tieKills: p.side === 'p' && p.pot + T.TIE >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && half(p.pot) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
+    return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? take(duel, p.pot) : half(p.pot),
+      kills: take(duel, w) >= duel.r.hp, tieKills: p.side === 'p' && take(duel, p.pot + T.TIE) >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && half(p.pot) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
   }
 
   // It falls: n on side. The row goes on for whoever it belongs to, unless you gave way.
@@ -78,6 +81,7 @@
     var a = duel.altar, H = R.Karma.TUNE.HEAT[a.stage], r;
     a.red = null; a.rowed = duel.p.results.length;      // what hit before the row says nothing about what comes after it (R.Altar.again)
     a.fury = side === 'r' ? Math.max(a.fury, Math.min(R.Karma.TUNE.FURY, 2)) : H; a.rage = side === 'p' && !gave ? R.Karma.TUNE.RAGE : H;
+    if (side === 'r') n = take(duel, n);
     r = R.Combat.strike(duel, side, n, 'row'); r.side = side; r.n = n; r.gave = !!gave;
     return r;
   }
