@@ -724,15 +724,15 @@
     seventh_act_6: "THE WAGER",
     seventh_act_7: "THE LATE MIRROR",
     seventh_act_8: "THE SIX",
-    // THE SIX: under a button, what the blow does to the ghost that stands there; over the bars, what ended it
-    seventh_six_S: "DIED BY STRIKE",
-    seventh_six_G: "DIED BY GUARD",
-    seventh_six_F: "DIED BY FEINT",
-    seventh_six_B: "BLED OUT",
-    seventh_six_any: "ANY BLOW FELLS IT",
+    // THE SIX: the line under the six (what cannot fell the one that stands there), the tag on that button, what a blow did
+    seventh_six_law: "NO {move} CAN FELL THIS ONE",
+    seventh_six_law_B: "IT BLED OUT. ANY BLOW FELLS IT",
+    seventh_six_tag: "DIED OF IT",
     seventh_six_none: "NO HIT",
-    seventh_six_fells: "FELLS {n}",
-    seventh_six_last: "THE LAST ONE",
+    seventh_six_one: "FELLED",
+    seventh_six_two: "TWO FALL",
+    seventh_six_break: "THEIR POSTURE BREAKS",
+    seventh_six_gone: "IT CUTS, AND IS GONE",
     // the wheel: what the top blade resists, the blade after it, a blow that is nowhere on it
     seventh_wheel_S: "RESISTS STRIKE",
     seventh_wheel_G: "RESISTS GUARD",
