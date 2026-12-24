@@ -166,10 +166,10 @@
   // ==============================================================================================
   M.wake = function (C) {
     var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, want = C.want, S = C.S, E = C.E, sfx = C.sfx;
-    var WHO = ['ash', 'drowned', 'mirror'], COL = [6, 27, 16];
+    var WHO = R.Rig7 && R.Rig7.BODY.w_ash ? ['w_ash', 'w_drowned', 'w_mirror'] : ['ash', 'drowned', 'mirror'], COL = [6, 27, 16];
     o.you = P; o.who = V;
 
-    function dress(n) { V.who = WHO[n] || 'mirror'; V.tcol = COL[n] || 16; V.mask = null; V.alpha = 1; k.play(V, 'idle'); }
+    function dress(n) { if (n === undefined) n = C.view().ghost || 0; V.who = WHO[n] || WHO[2]; V.tcol = COL[n] || 16; V.mask = null; V.alpha = 1; k.play(V, 'idle'); }
     function drip(x, big) { k.ring(x, 1, big ? 40 : 20, 0.2, 0.5, 28, 2); k.spark(x, -2, big ? 14 : 5, -PI / 2, 1.6, big ? 210 : 120, 28, 27); }
     function mourner(x, f, n) { o.mx = x; o.mf = f; o.mk = n; }
     function snuff(on) { o.snuff = on ? 1 : 0; k.dark(on ? 0.75 : 0); }
@@ -203,7 +203,7 @@
       phrases: function (add) {
         // -- Strike
         add('S', 'bearers', 'w', 'x', 'h', 0, 300, function* (c, A, L, d) {      // two of the dead take its arms. There is no hurry
-          k.play(L, 'feint', 0.2, 0, 3); k.go(L, A.x + d * 56, 0.2, k.eIO); yield 0.14; o.hw = L.who === 'ash' || A.who === 'ash' ? 'drowned' : 'ash'; o.hx = k.edge(A.x + d * 56); o.hold = 0.01; E.tween(o, 'hold', 1, 0.16, 'out'); sfx('ghost_rest', { pitch: 1.3 }); k.play(A, 'tell_S', 0.34, 0, 3); k.go(A, o.hx - d * 38, 0.3, k.eIO); yield 0.16;
+          k.play(L, 'feint', 0.2, 0, 3); k.go(L, A.x + d * 56, 0.2, k.eIO); yield 0.14; o.hw = L.who === WHO[0] || A.who === WHO[0] ? WHO[1] : WHO[0]; o.hx = k.edge(A.x + d * 56); o.hold = 0.01; E.tween(o, 'hold', 1, 0.16, 'out'); sfx('ghost_rest', { pitch: 1.3 }); k.play(A, 'tell_S', 0.34, 0, 3); k.go(A, o.hx - d * 38, 0.3, k.eIO); yield 0.16;
           L.x = L.px = o.hx; k.halt(L); k.play(L, 'kneel', 0.2); k.puff(L.x, 0, true); st.cam.zf = 1.36; k.dark(0.25); yield 0.3;
           k.cut(A, 'strike', 0.16); k.go(A, o.hx - d * k.HIT, 0.16, k.eIn); yield 0.16; k.dark(0); st.cam.zf = 0; k.slash(A.x + d * 5, -26, 38, d > 0 ? 0.2 : PI - 0.2, d, 10, 1, 1); E.tween(o, 'hold', 0, 0.14); k.blow(c, 'skid', 40); yield* k.settle(c, 0.34);
         });
@@ -228,7 +228,7 @@
 
         // -- Feint
         add('F', 'mourner', 'w', 'x', '', 0, 300, function* (c, A, L, d) {       // one of the mourners stands up. It is not a mourner
-          var x = behind(k, L, d, 38);
+          var x = behind(k, L, d, 47);
           k.brace(L); k.play(A, 'tell_F', 0.1, 1, 3); mourner(x, -d, 1); k.burst('ash', x, -10, 4, -PI / 2, 2); yield 0.1; k.vanish(A); yield 0.1; mourner(x, -d, 4); yield 0.1;
           mourner(x, -d, 2); sfx('step', { pitch: 0.8 }); yield 0.07; o.mk = 3; yield 0.08; o.mk = 0; A.hidden = false; A.x = A.px = x; A.flip = d > 0; k.burst('ash', x, -26, 10, -PI / 2, 4, 1.4); k.cut(A, 'thrust', 0.07); k.go(A, L.x + d * 26, 0.07); yield 0.07;
           k.line(A.x, k.bl(A), L.x - d * 30, k.bl(A) - 1, 3, 0.14); k.blow(c, 'skid', 50, 0, -d); yield* k.settle(c, 0.34);
@@ -260,8 +260,8 @@
             var fn = v.fn;
             v.fn = function* (c, A, L, d) {
               var hit = c.o.hit;
-              if (V.who === 'ash') k.burst('ash', V.x, -24, 7, -PI / 2, 3, 0.8); else if (V.who === 'drowned') drip(V.x, false); else if (A === V) V.trail = 0.9;
-              c.o.hit = function () { if (hit) hit(); if (V.who === 'drowned') drip(L.x, true); else if (V.who === 'ash') k.burst('ash', V.x, -24, 14, (L === V ? c.d : -c.d) > 0 ? 0 : PI, 1.6, 1.6); };
+              if (V.who === WHO[0]) k.burst('ash', V.x, -24, 7, -PI / 2, 3, 0.8); else if (V.who === WHO[1]) drip(V.x, false); else if (A === V) V.trail = 0.9;
+              c.o.hit = function () { if (hit) hit(); if (V.who === WHO[1]) drip(L.x, true); else if (V.who === WHO[0]) k.burst('ash', V.x, -24, 14, (L === V ? c.d : -c.d) > 0 ? 0 : PI, 1.6, 1.6); };
               yield* fn(c, A, L, d);
               o.mk = 0; o.hold = 0;
             };
