@@ -79,7 +79,7 @@
     }
     function breath(g, y, name, n, full, c, take) {
       var i, x = 78; R.Font.draw(g, name, x - 5, y, 9, CR);
-      for (i = 0; i < H.TUNE.FULL; i++) { if (i >= full) break; g.fillStyle = hex(i < n ? i >= n - take ? 23 : c : 4); g.fillRect(x + i * 11, y, 8, 7); if (i >= n) { g.fillStyle = hex(1); g.fillRect(x + i * 11 + 1, y + 1, 6, 5); } }
+      for (i = 0; i < H.TUNE.FULL; i++) { if (i >= full) break; g.fillStyle = hex(i < n ? i >= n - take ? 23 : c : 4); g.fillRect(x + i * 10, y, 8, 7); if (i >= n) { g.fillStyle = hex(1); g.fillRect(x + i * 10 + 1, y + 1, 6, 5); } }
     }
     function over(g) {
       var o, i, j, m, x, y, w, n, dn, can, c, p;

@@ -83,12 +83,17 @@
     function sim(m, r) { var q = A.forecast(S.duel, shown && shown.tell, m, r); q.p += q.bled; return q; }
     // What he can still answer with, by all that the screen has said: his sign (this stance is a lie), the coin, the glass.
     function open_(legalR) {
-      var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
+      var t = shown && shown.tell, h = fixed(), lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
       if (know.n) legalR = legalR.filter(function (m) { return know.out.indexOf(m) >= 0; });      // three blows at once: what the law leaves
-      l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp || know.bow ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : h && !know.n ? [h] : t && A.sure(S.duel.altar) ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp || know.bow ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       if (S.duel.altar.hunt && S.duel.altar.hunt.no && l.length > 1) l = l.filter(function (m) { return m !== S.duel.altar.hunt.no; });      // his shadow has ruled one out, and it does not lie
       return l.length ? l : legalR;
     }
+    // How often a stance lies when no sign has come with it: the lies that the sign gives away are not among them.
+    function unsigned(l) { var s = duel7() ? R.Forge.slipOdds(run, S.duel).lie : 0; return Math.round(l * (1 - s) / (1 - l * s) * 10); }
+    function duel7() { return S.duel.n === 7 && !S.duel.altar.soul; }
+    // His habit when it is certain: it fixes his move, whatever he shows. null while he only may do it.
+    function fixed() { return habitNow() && !habit.wary ? habit.move : null; }
     function top3(o) { return MOVES.reduce(function (a, b) { return o[b] > o[a] ? b : a; }); }
     function reckon(legalR) {
       var a = S.duel.altar, i, m, o, w, l, was = odds, c, x, end;
@@ -309,7 +314,7 @@
       if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
         if (info.ledger && !a.hunt) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : sealed.confidence > 0.33 ? 'IT EXPECTS YOUR ' : 'IT GUESSES YOUR ') + WORD[sealed.top];
-        else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k) && soul.kind() !== 'F' && !a.hunt) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
+        else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k) && soul.kind() !== 'F' && !a.hunt) S.infoLine = 'LIES ' + unsigned(1 - honesty(cfg.honesty)) + ' TIMES IN 10';
       }
 
       // The player's window: time all but stops, and waits.
@@ -321,10 +326,11 @@
       if (resume && pend.seen_glimpse) S.glass = sealed.move;
       if (resume && pend.seen_honesty) S.stamp = sealed.honest;
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
-      S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
+      S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
       R.SceneForge.slipBegin(S, run);
       if (mind && open_(legalR).indexOf(BEATS_BY[top3(mind)]) < 0) { mind = null; S.infoLine = null; }      // the screen has already ruled out what it would play against that
       reckon(shown.two ? [shown.tell, shown.two] : know.n ? legalR.filter(function (m) { return know.out.indexOf(m) >= 0; }) : legalR);      // a string: only what its rule still allows
+      S.hint = hint(duel);
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
@@ -371,7 +377,7 @@
     };
     function hint(d) {
       if (d.p.status.guardBroken > 0) return 'GUARD BROKEN';
-      return d.tension >= 3 ? 'NEXT HIT +3 FOR BOTH' : null;
+      return d.tension >= 3 && !MOVES.some(function (m) { return odds[m] && odds[m].gated; }) ? 'NEXT HIT +3 FOR BOTH' : null;
     }
 
     // Bleed, heals and the thief's hand at the start of a turn.
@@ -820,7 +826,7 @@
       m = S.duel.phase * 100 + S.duel.turn; if (!A.five(a)) fiveAt = 0; else if (!fiveAt) fiveAt = m;
       n = habitNow() && S.input; i = !n && waitsNow();      // while you choose there is one line of rule, two at most: what counts this very turn goes first
       j = (n || i || rest_ && rest_.now || law) && m - fiveAt > 1;
-      if ((n = A.five(a)) && !(j && n !== 'F')) {                    // what fight 5 has made of him, for the rest of this stage
+      if ((n = A.five(a)) && !(j && n !== 'F') && !(n === 'G' && S.input && !S.legal.G)) {                    // what fight 5 has made of him, for the rest of this stage
         g.fillStyle = hex(fiveT > 0 && Math.floor(S.clock * 8) & 1 ? 23 : R.SceneForge.LIT[n]); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, n === 'F' && S.input && S.noStance ? R.Text.karma.five.F.blind : R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
       }
@@ -856,8 +862,8 @@
 
     // What its stance is worth, said on the stance: it may lie, it does lie, or it cannot
     function stance() {
-      var w = WORD[shown.tell];
-      return soul.kind() ? 'STANCE: ' + w : S.slip.k ? 'NOT ' + w : know.bow || S.stamp ? w + '!' : w + '?';
+      var w = WORD[shown.tell], h = fixed();
+      return soul.kind() ? 'STANCE: ' + w : S.slip.k || h && h !== shown.tell ? 'NOT ' + w : know.bow || S.stamp || h ? w + '!' : w + '?';
     }
     room.wide = function () { return wide; };
     room.draw = function (g) {
@@ -996,7 +1002,7 @@
       g.fillStyle = hex(1); g.fillRect(0, y + 1, 180, L.btnY - y - 1);
       R.Font.draw(g, end ? 'HOW DOES IT END?' : ui('choose'), 90, y + 3, Math.floor(S.clock * 2) & 1 ? 23 : 21, C);
       for (i = 0; i < 3; i++) {
-        m = MOVES[i]; open = choosing.open[m]; c = BX[m] + 28; j = -Math.max(0, 4 - Math.floor(choosing.t * 30) + i); if (choosing.t > 0.6) j = 0;
+        m = MOVES[i]; open = choosing.open[m]; c = BX[m] + 28; j = 0; if (choosing.t < i * 0.08) continue;
         if (i) { g.fillStyle = hex(5); g.fillRect(BX[m] - 2, y + 17, 1, 36); }
         if (end) { l = (soul.labels() || CHOICE.end)[m]; R.Font.draw(g, l[0], c, y + 22 + j, MCOL[m], C2); R.Font.draw(g, l[1], c, y + 32 + j, MCOL[m], C2); continue; }
         if (!open) { R.Font.draw(g, 'YOU TOOK IT', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
