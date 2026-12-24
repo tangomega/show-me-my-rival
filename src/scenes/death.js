@@ -107,7 +107,7 @@
         text = K.fill(TF.steerOn, { move: T.move(m), name: TF.name(a[m]) });
       }
       if (rec && rec.done) text = TF.lost7[last.act] || TF.settle;
-      if (pure) text = pure.tip;
+      if (pure) text = last.stage7 === 4 && T.karma.tip4[last.land.path[0]] || pure.tip;
       if (last.fell && TF.fellTip[last.fell]) text = TF.fellTip[last.fell];
       block(TF.tryThis, text || TF.noScar, 22);
       layout();

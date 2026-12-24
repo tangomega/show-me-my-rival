@@ -67,7 +67,7 @@
     // What he can still answer with, by all that the screen has said: his sign (this stance is a lie), the coin, the glass.
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
-      l = S.glass ? [S.glass] : t && soul.kind() === 'G' && R.Karma.TUNE.TRUE[S.duel.altar.stage] === 1 ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && soul.kind() === 'G' && R.Karma.TUNE.TRUE[S.duel.altar.stage] === 1 ? [t] : t && soul.lies() ? legalR.filter(function (m) { return m !== t; }) : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {
@@ -83,7 +83,7 @@
         if (!w) o.hit = c ? 'CLASH' : 'HIT 0';
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
-        o.dead = !!l && l.dead || !!c && c.dead && !!soul.kind();
+        o.dead = !!w && w.dead && !!soul.kind() || !!l && l.dead || !!c && c.dead && !!soul.kind();
         o.c = !w ? 9 : 21;
         end = S.form.last ? 'ENDS IT' : 'IT FALLS';      // a stage he loses is not the end of him
         if (a.six && w) {
