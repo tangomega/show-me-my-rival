@@ -794,7 +794,7 @@ function makeMonitor(store) {
               mon.commit.reloaded = true;
             } else {
               const o = oracle.json(J(a.run.duel));
-              oracle.R.Combat.beginTurn(o);
+              if (!(o.altar && o.altar.press)) oracle.R.Combat.beginTurn(o);      // a blow still held: the turn has not begun
               ok(coreOf(d) === coreOf(o), () => 'reload between turns: turn start applied wrongly (expected ' + coreOf(o) + ' got ' + coreOf(d) + ')');
               mon.count.betweenTurnVerified++;
             }
@@ -828,7 +828,7 @@ function makeMonitor(store) {
       }
     } else if (d && d.turn === 1 && !d.over && d.phase === 1 && run.duelN > 1 && !d.p.moves.length) {
       const prev = mon.bonfireHp[key + ':' + (run.duelN - 1)];
-      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === prev, () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
+      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === (run.duelN === 7 ? Math.max(prev, Math.min(d.p.maxHp, R.Altar.TUNE.REST_P)) : prev), () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
     }
     mon.progress(page, E.sceneName + '|' + run.duelN + '|' + run.phase + '|' + run.stage + '|' + st.turns + '|' + (d ? d.turn + (d.over || '') : '') + '|' + (pend ? 1 : 0) + '|' + (pk && pk.input ? 1 : 0) + '|' + page.buttons.map(b => (b.disabled ? '-' : '+')).join(''));
   };
@@ -1632,7 +1632,7 @@ function drive(cfg, hk) {
   const out = { log: [], frames: 0, page, store, ended: 0 };
   if (!page.alive) { clock.ms = saveMs; return out; }
   const G = page.G, R = page.R, E = page.E, log = out.log;
-  let rngObj = null, s0 = 0, runIdx = 0, lastKey = null, lastTurns = -1, open = null, sealKey = null, sealRec = null, k = 0, frames = 0, inBonfire = false;
+  let rngObj = null, s0 = 0, runIdx = 0, lastKey = null, lastTurns = -1, open = null, sealKey = null, sealRec = null, k = 0, frames = 0, inBonfire = false, pressKey = null, presses = 0;
   let draftWant = null, bonfireFrames = 0, ends = 0, lastEnd = '';
   const since = () => { if (!rngObj) return 0; const s1 = rngObj.state(), n = Math.imul((s1 - s0) >>> 0, RNG_INV) >>> 0; s0 = s1; return n; };
   const tap = (x, y) => { page.down(x, y); page.up(x, y); };
@@ -1666,6 +1666,16 @@ function drive(cfg, hk) {
       log.push({ run: runIdx, draft: run.duelN - 1, pick: run.pBoons[run.pBoons.length - 1], rival: run.rBoons[run.rBoons.length - 1] });
     }
     const sealed = !!(pend && d && pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase);
+    if (sc === 'duel' && d && d.altar && d.altar.press) {            // a blow held in the storm: win, win, win; every fourth one lets go, every fifth loses
+      const pk7 = R.Scenes.duel.peek();
+      if (sealed && pend.key && pk7 && pk7.input && pressKey !== runIdx + ':' + pend.key + ':' + d.altar.press.tries) {
+        pressKey = runIdx + ':' + pend.key + ':' + d.altar.press.tries; presses++;
+        const lp = R.Combat.legal(d, 'p'), rm = pend.sealed.move, w = presses % 4 === 0 ? null : presses % 5 === 0 ? R.BEATS[rm] : R.LOSES_TO[rm];
+        const b = findBtn(page, MOVE_LABEL[w]);
+        if (w && lp.indexOf(w) >= 0 && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
+      }
+      since(); continue;                                             // its draws belong to no turn
+    }
     if (sealed && !open) {
       const kk = runIdx + ':' + d.n + ':' + d.phase + ':' + d.turn;
       if (sealKey !== kk) {                                          // the frame the seal appeared in
@@ -2089,7 +2099,7 @@ function parityTests() {
         R.Run.create = function (m, o) {
           if (rec.firstMeta === null) rec.firstMeta = JSON.stringify(m);
           const run = rc.apply(this, arguments);
-          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], drafts: [], blows: [], finishers: [], finishNow: null, commitStart: rec.commits.length, commitEnd: -1, asked: 0, end: null };
+          cur = { seed: o.seed, now: o.now, relicId: o.relicId || null, moves: [], presses: [], drafts: [], blows: [], finishers: [], finishNow: null, commitStart: rec.commits.length, commitEnd: -1, asked: 0, end: null };
           rec.runs.push(cur);
           return run;
         };
@@ -2104,6 +2114,8 @@ function parityTests() {
           coinNext = false;
           return rr.apply(this, arguments);
         };
+        // A blow held in the storm: every answer is asked of the brain, also the one that is let go under.
+        ['play', 'out'].forEach(k => { const f = R.Press7[k]; R.Press7[k] = function (duel, pm) { if (cur) { cur.asked++; cur.presses.push(k === 'out' ? 'B' : pm); } return f.apply(this, arguments); }; });
         const ew = R.Forge.endWith;
         R.Forge.endWith = function (run, blow) { const r = ew.apply(this, arguments); if (r && cur) cur.blows.push(blow); return r; };
         const rp = R.Run.pick;
@@ -2126,7 +2138,7 @@ function parityTests() {
     const fin = rec.runs.filter(r => r.finishNow !== null);
     if (!ok(fin.length > 0 && rec.firstMeta, 'parity: the scene finished no run')) continue;
     fin.forEach(r => ok(r.asked === r.commitEnd - r.commitStart, () => 'parity: run with seed ' + r.seed + ' resolved exchanges that ask for ' + r.asked + ' commits, and made ' + (r.commitEnd - r.commitStart)));
-    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: form ? 'unmasked' : undefined, form: form || undefined, relicId: r.relicId, moves: r.moves, drafts: r.drafts, blows: r.blows, finishers: r.finishers })) };
+    const script = { runs: fin.map(r => ({ seed: r.seed, now: r.now, finishNow: r.finishNow, boss: form ? 'unmasked' : undefined, form: form || undefined, relicId: r.relicId, moves: r.moves, presses: r.presses, drafts: r.drafts, blows: r.blows, finishers: r.finishers })) };
     // The sim's own brain is watched too (host realm, restored right after): if the replay throws because it went
     // another way, the commits it made up to there still locate the first difference.
     const HR = globalThis.RIVAL, realCreate = HR && HR.Brain && HR.Brain.create, seen = [];

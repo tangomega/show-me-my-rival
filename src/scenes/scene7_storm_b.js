@@ -33,7 +33,7 @@
     // into the sea and out of it: in there a body is only its shape
     function under(a, col) { if (col && !a.tint) a.tc0 = a.tcol; a.tint = col; a.tcol = col || a.tc0 || a.tcol; a.trail = 0; if (a === V) W.mute = !!col; }
     function halo() { var k, b, a; W.x = V.x; W.y = V.y - 31; W.vx = W.vy = 0; for (k = 0; k < 6; k++) { b = W.bl[k]; a = -PI / 2 + (k - W.rot) * PI / 3; if (b.m) continue; b.x = W.x + Math.cos(a) * 11; b.y = W.y + Math.sin(a) * 11; b.a = a; b.vx = b.vy = 0; b.home = 1; } }      // it is where he is, at once
-    function* getUp(t) { yield t; look(P, (V.x - P.x) >= 0 ? 1 : -1); K.play(P, 'rise', 0.36); yield 0.34; }
+    function* getUp(t) { yield t * 0.4; look(P, (V.x - P.x) >= 0 ? 1 : -1); K.play(P, 'rise', 0.3); yield 0.26; }
     // he hits the floor on his back: the one big thing, or what is left of it
     function floor(pw, s) { K.halt(P); P.airborne = false; P.y = 0; K.play(P, 'slam', 0.62, 1, 4); K.hit.dust(P.x, undefined, pw); K.shake(2 + 2 * pw); K.sfx('land', 0.7, 1); if (pw >= 1) { K.hit.slabs(P.x, -1, pw); K.hit.slabs(P.x, 1, pw); K.ring(P.x, 0, 50 + 30 * pw, 0.24, 0.5, 28, 5); } else K.puff(P.x, s * 70, true); }
     function* thrown(x, h, t) { K.play(P, 'flung'); P.trail = t; K.hop(P, x, h, t); P.mx1 = x; yield t; floor(0.8, P.x > V.x ? 1 : -1); K.go(P, P.x + (P.x > V.x ? 9 : -9), 0.3); P.skid = 0.3; }
@@ -101,32 +101,32 @@
     function clash(i) { return function* () { d = B.d(); yield* CLASH[i][turn[i]++ & 1](); }; }
 
     // ================================================================ let go: what was held falls
-    function* rest(c, t) { if (c.dead) { K.play(V, 'kneel', 0.3); yield t + 0.2; } else { yield t; K.play(V, 'rise', 0.4); yield 0.35; } }
+    function* rest(c, t) { if (c.dead) { K.play(V, 'kneel', 0.3); yield t + 0.1; } else { yield t; K.play(V, 'rise', 0.3); yield 0.22; } }
     var OUT = [
       function* (c) {                          // through him, to the very face of the sea. The hilt clicks. Then he knows
         K.play(P, 'iaidraw', 0.26, 0, 1); run(P, X(80), 0.26); K.play(V, 'stagger', 0.26, 0, 1); run(V, X(46), 0.26); K.hit.hush(0.5, 0.7); yield 0.34;
-        K.cut(P, 'iaidraw', 0.05); P.trail = 0.3; run(P, X(20), 0.09, K.eLin); yield 0.05; c.fall(); K.line(X(110), -25, X(4), -29, 4, 0.3); K.sfx('cut_big', 1.1, 0.8); K.hold(0.05); yield 0.05; touch(-28, 26); yield 0.42;
-        K.play(P, 'sheathe', 0.4); yield 0.34; K.sfx('tick', 0.8, 1); K.spark(P.x - d * 6, -16, 3, PI / 2, 1, 60, 23, 22); yield 0.1;
-        land(V, 0.9, 'ink'); K.slash(V.x, -28, 30, d > 0 ? PI : 0, -d, 6, 0.5, 1); K.play(V, 'kneel', 0.26); K.go(V, V.x - d * 7, 0.3); touch(-28, 70); yield 0.3; K.puff(V.x, -d * 40, true);
-        yield* rest(c, 0.55); look(P, -d);
+        K.cut(P, 'iaidraw', 0.05); P.trail = 0.3; run(P, X(20), 0.09, K.eLin); yield 0.05; c.fall(); K.line(X(110), -25, X(4), -29, 4, 0.3); K.sfx('cut_big', 1.1, 0.8); K.hold(0.05); yield 0.05; touch(-28, 26); yield 0.3;
+        K.play(P, 'sheathe', 0.3); yield 0.26; K.sfx('tick', 0.8, 1); K.spark(P.x - d * 6, -16, 3, PI / 2, 1, 60, 23, 22); yield 0.1;
+        land(V, 1.5, 'cut'); K.hold(0.1); K.hit.gash(V.x, -d, 70); K.hit.slabs(V.x, -d, 1); K.slash(V.x, -28, 30, d > 0 ? PI : 0, -d, 6, 0.5, 1); K.play(V, 'kneel', 0.26); K.go(V, V.x - d * 7, 0.3); touch(-28, 70); yield 0.3; K.puff(V.x, -d * 40, true);
+        yield* rest(c, 0.2); look(P, -d);
       },
       function* (c) {                          // it is the sea you cut. It lets go of him
         var k, y;
         cam.hold = X(60); K.play(P, 'aerial', 0.24, 1, 2); K.lift(P, P.y - 10, 0.24); K.hit.hush(0.4, 0.5); yield 0.28;
-        K.cut(P, 'aerial', 0.05); run(P, X(44), 0.05); yield 0.05; c.fall(); land(V, 0.9, 'cut'); K.pose(V, 'slamwall', 1); K.line(X(3), -112, X(3), -6, 5, 0.4); K.lift(P, 0, 0.3, K.eIn); P.land = 'crouchland'; P.trail = 0.3; y = P.y;
+        K.cut(P, 'aerial', 0.05); run(P, X(44), 0.05); yield 0.05; c.fall(); land(V, 1.5, 'cut'); K.hold(0.1); K.pose(V, 'slamwall', 1); K.line(X(3), -112, X(3), -6, 5, 0.4); K.lift(P, 0, 0.3, K.eIn); P.land = 'crouchland'; P.trail = 0.3; y = P.y;
         for (k = 0; k < 5; k++) { touch(-70 + k * 16, 26 + k * 6); K.spark(X(4), -70 + k * 16, 5, side(PI / 2), 0.8, 190, 28, 9); yield 0.055; }
         // you are down, and your back is to him. He hangs there one breath longer
         yield 0.05; K.play(P, 'flip', 0.36); P.trail = 0.3; K.hop(P, X(104), 16, 0.36); P.land = 'land'; yield 0.2; K.play(V, 'slamwall', 0.42, 2, 4); K.lift(V, 0, 0.3, K.eIn); run(V, X(34), 0.32); yield 0.3; K.hit.dust(V.x, -d, 0.9); K.shake(2.5); K.kick(0, 4); touch(-6, 60); K.sfx('splash', 0.7, 0.9); K.play(V, 'kneel', 0.24); yield 0.2;
-        yield* rest(c, 0.6); cam.hold = null;
+        yield* rest(c, 0.2); cam.hold = null;
       },
       function* (c) {                          // one turn of the wrist, the picture comes right, and all of it comes down round you. You are standing
         var k, x = X(84), a;
-        K.hit.hush(0.3, 0.6); yield 0.16; K.cut(P, 'spincut', 0.07); yield 0.07; K.arc(P, 0, 34, 1); c.fall(); land(V, 1, 'pane'); K.play(V, 'flung'); K.go(P, X(116), 0.6); K.go(V, X(62), 0.6);
+        K.hit.hush(0.3, 0.6); yield 0.16; K.cut(P, 'spincut', 0.07); yield 0.07; K.arc(P, 0, 34, 1); c.fall(); land(V, 1.5, 'pane'); K.play(V, 'flung'); K.go(P, X(116), 0.6); K.go(V, X(62), 0.6);
         st.flipY = false; K.lift(P, at(-86), 0.1); K.lift(V, at(-72), 0.1); yield 0.08; rise(70); cam.hold = x; K.play(P, 'aerial', 0.4, 0, 2); P.trail = V.trail = 0.6;
         for (k = 0; k < 6; k++) loosen(k, d * [-60, 70, -20, 110, 10, 40][k], -90 - k * 22, (k & 1 ? 1 : -1) * 8);
         for (k = 0; k < 14; k++) { rise(70 * (1 - Math.pow((k + 1) / 14, 2))); yield 0.016; } st.rise = 0;
-        K.lift(V, 0, 0.15, K.eIn); K.lift(P, 0, 0.22, K.eIn); P.land = 'crouchland'; yield 0.15; K.halt(V); V.airborne = false; V.y = 0; K.play(V, 'slam', 0.7, 1, 4); K.hit.dust(V.x, undefined, 1.2); K.hit.slabs(V.x, d, 1); K.ring(V.x, 0, 70, 0.24, 0.5, 28, 5); K.shake(4); K.kick(0, 6); K.sfx('splash', 0.5, 1); yield 0.5;
-        look(P, -d); K.play(P, 'rise', 0.4); yield 0.35; cam.hold = null; yield* rest(c, 0.3); recall(0.3, 0.04);
+        K.lift(V, 0, 0.15, K.eIn); K.lift(P, 0, 0.22, K.eIn); P.land = 'crouchland'; yield 0.15; K.halt(V); V.airborne = false; V.y = 0; K.play(V, 'slam', 0.7, 1, 4); K.hit.dust(V.x, undefined, 1.2); K.hit.slabs(V.x, d, 1); K.ring(V.x, 0, 70, 0.24, 0.5, 28, 5); K.shake(4); K.kick(0, 6); K.sfx('splash', 0.5, 1); yield 0.3;
+        look(P, -d); K.play(P, 'rise', 0.3); yield 0.25; cam.hold = null; yield* rest(c, 0.1); recall(0.3, 0.04);
       }
     ];
 

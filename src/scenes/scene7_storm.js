@@ -47,9 +47,9 @@
     }
     function reset() { st.still = false; cam.zf = 0; cam.hold = null; cam.fast = 8; K.ts(1); P.free = V.free = false; P.hidden = V.hidden = false; }
     function begin() { st.scene = true; st.busy = true; K.wheel.mute = true; reset(); }
-    function* end() {                          // back to a fight on a roof
+    function* end(open_) {                          // back to a fight on a roof
       var m;
-      st.flipY = false; tide(0); st.opts.fall = 0; st.rise = 0; K.wheel.mute = false; reset(); K.reset();
+      st.flipY = false; tide(0); if (!open_) st.opts.fall = 0; st.rise = 0; K.wheel.mute = false; reset(); K.reset();
       m = d > 0 ? Math.min(P.x, V.x) : Math.max(P.x, V.x);
       yield 0.12; st.busy = false; st.scene = false; if (!V.down) K.face(V); if (!P.down) K.face(P); if (P.clip !== 'idle' && !P.down) K.play(P, 'idle');
     }
@@ -58,13 +58,17 @@
     // the world stops in a pose: its first frames are over, what is left of it breathes
     function held(a, clip) { K.play(a, clip); a.t = 0.3 * 1000; }
     var FREEZE = [
-      function () { put(P, X(39)); put(V, X(14)); look(P, d); look(V, -d); held(P, 'bladeat'); held(V, 'bentback'); top(P); cam.zf = 1.6; cam.hold = X(34); },
+      // three first poses, by the blow that began it: the blade laid on his throat, your hand on it, or him on his knees under it
+      function (m) {
+        put(P, X(m === 'G' ? 41 : m === 'F' ? 54 : 39)); put(V, X(14)); look(P, d); look(V, -d); top(P); cam.zf = 1.6; cam.hold = X(34);
+        if (m === 'G') { held(P, 'catch'); held(V, 'caught'); } else if (m === 'F') { K.pose(P, 'strike', 2); K.pose(V, 'stagger', 4); } else { held(P, 'bladeat'); held(V, 'bentback'); }
+      },
       function () { put(V, X(14), -12); put(P, X(50), -18); look(P, d); look(V, -d); K.pose(V, 'slamwall', 1); K.pose(P, 'aerial', 2); cam.zf = 1.35; cam.hold = X(42); },
       function () { st.rise = 34; put(P, X(88), at(-52)); put(V, X(38), at(-57)); look(P, d); look(V, d); held(P, 'airlock'); held(V, 'airlock'); cam.zf = 1.5; cam.hold = X(66); st.flipY = true; }
     ];
-    function freeze(i) { begin(); side(); FREEZE[i](); st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true); }
+    function freeze(i, m) { begin(); side(); if (m) first = m; FREEZE[i](first); st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true); }
     function thaw() { st.still = false; if (R.Art.hit7) R.Art.hit7.choose(false); cam.hold = null; }
-    var sided = false;
+    var sided = false, first = 'S';
     function side() { if (!sided) d = (P.x + V.x) / 2 < 90 ? 1 : -1; wx = d > 0 ? 300 : -120; sea = seaT = 0; st.opts.side = { x: wx, d: d }; sided = true; }
 
     // ================================================================ open: to the edge
@@ -93,14 +97,16 @@
       K.ts(1); meet(1.1, (P.y + V.y) / 2 - 22); K.ts(0.22); yield 0.05; K.ts(1); cam.zf = 0; K.play(P, 'fall'); K.play(V, 'fall'); while (P.y < 0 || V.y < 0) yield 0.016;
       // the end of the roof
       K.halt(P); K.halt(V); K.play(V, 'land', 0.12); K.play(P, 'land', 0.12); V.skid = P.skid = 0.4; K.go(V, X(40), 0.16); K.go(P, X(84), 0.16); look(V, -d); K.puff(V.x, d * 60, true); K.shake(1.5); yield 0.18;
-      yield* OPEN[m](c); yield* neck(); FREEZE[0]();
+      yield* OPEN[m](c); first = m; yield* neck(m); FREEZE[0](m);
     }
     function run2(t) { K.play(P, 'sprint'); look(P, d); P.trail = t; K.go(P, P.x + d * 150 * t, t, K.eLin); K.play(V, 'sprint'); V.t = 80; look(V, d); V.trail = t; K.go(V, P.x + d * 48 + d * 150 * t, t, K.eLin); }
     // one exchange at a run: he looks back over his blade, you answer, and neither foot stops
     function* passing(a, b, k, y) { look(V, -d); K.cut(V, a, 0.07); K.cut(P, b, 0.07); yield 0.07; meet(k, y); yield 0.05; K.play(P, 'sprint'); K.play(V, 'sprint'); look(V, d); }
     // the end of it, however it began: his back over the edge, your blade where his breath is
-    function* neck() {
-      K.go(V, X(14), 0.14); K.play(V, 'bentback', 0.16, 0, 1); K.go(P, X(39), 0.14, K.eIn); K.play(P, 'bladeat', 0.16, 0, 1); cam.zf = 1.6; cam.hold = X(34); yield 0.14; touch(-16, 20); K.sfx('guard_up', 1.3, 0.7); K.kick(d * 3, 0); yield 0.05;
+    function* neck(m) {
+      K.go(V, X(14), 0.14); K.go(P, X(m === 'G' ? 41 : m === 'F' ? 54 : 39), 0.14, K.eIn);
+      if (m === 'G') { K.cut(P, 'catch', 0.1); K.play(V, 'caught', 0.16, 0, 2); } else if (m === 'F') { K.play(P, 'strike', 0.16, 0, 2); K.play(V, 'stagger', 0.16, 0, 4); } else { K.play(V, 'bentback', 0.16, 0, 1); K.play(P, 'bladeat', 0.16, 0, 1); }
+      cam.zf = 1.6; cam.hold = X(34); yield 0.14; touch(-16, 20); K.sfx('guard_up', 1.3, 0.7); K.kick(d * 3, 0); yield 0.05;
     }
     var OPEN = {
       S: function* (c) {                       // he comes in low; the cut is already on its way up
@@ -214,9 +220,9 @@
       c.hit(1.7); c.fall(); land(V, 1.7, 'burst', -8); K.hold(0.24); K.hit.slabs(V.x, d, 1.6); K.hit.slabs(V.x, -d, 1.4); K.hit.gash(V.x, d, 80); K.shake(6); K.kick(0, 9, d * 4); yield 0.06;
       // and then the sea
       K.play(P, 'sink', 0.5, 0, 3); K.hop(P, x - d * 42, 22, 0.26); for (k = 0; k < 22; k++) { st.opts.fall = 0.3 + 0.7 * (k + 1) / 22; K.shake(2.5); if (k === 8) K.sfx('splash', 0.4, 1); yield 0.018; }
-      cam.zf = 1.2; yield 1.3;
-      // nothing. Then you stand up, and so does the sea
-      K.play(P, 'getup7', 1.1); if (c.dead) K.play(V, 'kneel', 0.6); yield 0.4; if (!c.dead) K.play(V, 'getup7', 1);
+      cam.zf = 1.2; yield 0.95;
+      // nothing. Then you stand up, and so does the sea. If he is beaten it does not: the storm is over, and the night stays
+      K.play(P, 'getup7', 1.1); if (c.dead) { K.play(V, 'kneel', 0.6); yield 0.7; return; } yield 0.2; K.play(V, 'getup7', 0.9);
       K.sfx('whoosh_f', 0.3); for (k = 0; k < 30; k++) { st.opts.fall = 1 - (k + 1) / 30; yield 0.016; } yield 0.4;
     }
     var L2 = {
@@ -225,9 +231,9 @@
       F: function* (c) { yield* wheelround(); K.play(V, 'guard', 0.1, 0, 1); K.vanish(P); yield 0.2; look(V, d); yield 0.12; P.hidden = false; put(P, V.x - d * 34, at(-54)); look(P, d); K.cut(P, 'kick', 0.07); yield 0.07; land(V, 0.9, 'lines'); yield 0.08; yield* down(c); }
     };
     var WIN = [L0, L1, L2];
-    function* win(i, m, c) { thaw(); cp(); top(P); yield* WIN[i][m](c); if (i < 2) FREEZE[i + 1](); else yield* end(); }
+    function* win(i, m, c) { thaw(); cp(); top(P); yield* WIN[i][m](c); if (i < 2) FREEZE[i + 1](); else yield* end(c.dead); }
 
-    function* clash(i) { thaw(); yield* side2.clash[i](); K.wheel.mute = true; FREEZE[i](); }
+    function* clash(i) { thaw(); yield* side2.clash[i](); K.wheel.mute = true; FREEZE[i](first); }
 
     function* out(i, c) { thaw(); cp(); yield* side2.out[i](c); yield* end(); }
 

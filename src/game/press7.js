@@ -11,13 +11,16 @@
 // never wasted.
 //
 // State: duel.altar.press = { n: links won so far, tries: answers sealed so far, held, path: the moves that landed } while it is open;
-// duel.altar.pressed = true once this movement has had its scene. Plain data, saved with the duel.
+// duel.altar.pressed: how many scenes this movement has had, pressAt: the turn of the last one. Plain data, saved with the duel.
 (function (R) {
   'use strict';
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
     GAIN: [4, 5, 6],       // what each link adds to what is held
     HIT: [3, 4, 5],        // what the player takes when he turns that link round
+    TRUE: [0.65, 0.55, 0.45],   // how often his stance is true at each link, before what he knows of the player: the higher, the more he lies
+    LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
+    SCENES: 2,             // in one movement; a scene that reached the last link is the only one
     KEEP: 0.5,             // share of what was held that still falls then
     SHED: 3,               // strain the player sheds by breaking off
     CARRY: 0.5,            // share of what his health could not hold that his next movement starts without
@@ -27,11 +30,11 @@
   function of(duel) { return (duel && duel.altar && duel.altar.press) || null; }
   function last(p) { return p.n >= T.GAIN.length; }
 
-  // May this exchange stop in the air? One scene in a movement, and only once the rule of the place has happened (a.owed): it is the
+  // May this exchange stop in the air? Two scenes in a movement at the most, and only once the rule of the place has happened (a.owed): it is the
   // peak of the storm, not its start. Never inside a string (its last blow may), never on a blow that ends him.
   function can(duel, res) {
     var a = duel && duel.altar;
-    return !!(a && a.act === 2 && !a.press && !a.pressed && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR > 0 && !res.stagger &&
+    return !!(a && a.act === 2 && !a.press && (a.pressed | 0) < T.SCENES && !(duel.turn - a.pressAt < 3) && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR >= T.LEAST && !res.stagger &&
               (res.beat === null || res.beat === undefined || res.beat === 2));
   }
   // Takes the blow back out of his health and holds it.
@@ -48,11 +51,11 @@
     for (i = 0; i < 3; i++) { r = MOVES[i]; o[r] = {}; for (j = 0; j < 3; j++) { m = MOVES[j]; o[r][m] = m === r ? 0 : BEATS[m] === r ? -g : l; } }
     return o;
   }
-  // One answer. q: as for brain.commit, without payoff and legal moves (both sides are free: nobody has a hand to spare for rules).
+  // One answer. q: as for brain.commit, without payoff, legal moves and honesty. A broken guard stays broken here, on both sides.
   function seal(duel, brain, q) {
     var c = {}, k, s;
     for (k in q) c[k] = q[k];
-    c.payoff = payoff(duel); c.legalR = MOVES.slice(); c.legalP = MOVES.slice();
+    c.payoff = payoff(duel); c.legalR = R.Combat.legal(duel, 'r'); c.legalP = R.Combat.legal(duel, 'p'); c.honestyBase = T.TRUE[of(duel).n];
     s = brain.commit(c); s.beat = null; s.shown = true;
     return s;
   }
@@ -63,14 +66,14 @@
   function odds(duel) {
     var p = of(duel), hp = duel.r.hp;
     if (!p || last(p)) return null;
-    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), held: p.held, ends: p.held >= hp, carry: carryOf(p.held - hp), dead: T.HIT[p.n] >= duel.p.hp };
+    return { gain: T.GAIN[p.n], total: p.held + T.GAIN[p.n], hit: T.HIT[p.n], keep: Math.floor(p.held * T.KEEP), held: p.held, ends: p.held >= hp, wins: p.held + T.GAIN[p.n] >= hp, shed: Math.min(T.SHED, duel.altar.poise.p), truth: T.TRUE[p.n], carry: carryOf(p.held - hp), dead: T.HIT[p.n] >= duel.p.hp };
   }
   function carryOf(over) { return over > 0 ? Math.min(T.CARRY_MAX, Math.floor(over * T.CARRY)) : 0; }
 
   // Everything held falls. out = { n, events, over, carry }
   function fall(duel, n) {
     var a = duel.altar, over = n - duel.r.hp, r;
-    a.press = null; a.pressed = true;
+    a.pressed = last(a.press) || a.press.n === T.GAIN.length - 1 ? T.SCENES : (a.pressed | 0) + 1; a.pressAt = duel.turn; a.press = null;
     r = R.Combat.strike(duel, 'r', n, 'press');
     r.n = n; r.carry = duel.over === 'p' ? carryOf(over) : 0;
     if (r.carry) a.carry = r.carry;
