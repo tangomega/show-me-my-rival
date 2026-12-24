@@ -79,7 +79,7 @@
     yield function () { return S.clock >= until || S.tapped; };
   }
   function learn(h, run) {
-    var blow = (run.seg && run.seg.kill) || 'B', t = R.Text.forge.learn({ blow: blow, n: run.duelN, stage: called(run, blow), met: R.Karma.metNow(run), gift: giftOf(run, blow) }), f = R.Run.repairMeta(R.Game.meta).forge, c = called(run, blow);
+    var blow = (run.seg && run.seg.kill) || 'B', l = R.Karma.lean((run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }])), t = R.Text.forge.learn({ only: l.k ? l.n : 0, blow: blow, n: run.duelN, stage: called(run, blow), met: R.Karma.metNow(run), gift: giftOf(run, blow) }), f = R.Run.repairMeta(R.Game.meta).forge, c = called(run, blow);
     h.t = 0; h.blow = blow; h.head = t.head; h.lines = t.lines; h.blows = h.blows.concat([blow]);
     f.karma[blow] = (f.karma[blow] | 0) + 1;       // from now on the screen may use the word
     if (c) f.karma['c' + c] = 1;
@@ -89,17 +89,20 @@
   // The stage of the seventh fight that this ending would call, or null when this fight calls none (R.Karma.PIECE).
   function called(run, blow) {
     var p = R.Karma.PIECE[run.duelN], l = (run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }]);
-    return p === 'stage2' ? R.Karma.stage(l, 2) : p === 'stage3' ? R.Karma.stage(l, 3) : p === 'last' ? R.Karma.last(l) : null;
+    return p === 'stage2' ? R.Karma.stage(l, 2) : p === 'stage3' ? R.Karma.stage(l, 3) : p === 'stage4' ? R.Karma.stage(l, 4) : p === 'last' ? R.Karma.last(l) : null;
   }
 
   // ---------------------------------------------------------------- the slip
   // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
   function slipBegin(S, run) {
     var p = run.pending, k = p && R.Forge.slip(run, S.duel, p.key || S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
+    var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul), was = mixed && S.duel.phase > 1 && R.Altar.opens(S.duel);
+    R.Forge.stageSlips(run, S.duel);
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
-    if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
-    else if (S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul) && S.duel.phase === 1 && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipSly(s.a); q.life = 4; q.col = 19; }
+    if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }      // the six endings: no stance, so no sign to weigh
+    if (was && R.Forge.turned(run, S.duel.phase) !== R.Forge.turned(run, S.duel.phase - 1)) { q.text = T.slipTurn(s.a, !R.Forge.turned(run, S.duel.phase)); q.life = 5; q.col = 21; }       // it means the other thing from here on
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
+    else if (k && S.duel.n === 7) { q.text = T.slipSeen(k, q.n[0], q.n[1]); q.life = 1e6; q.col = 10; }      // named while you choose
     else q.life = Math.min(q.life, 0.6);
     q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
   }
@@ -107,8 +110,9 @@
   function slipEnd(S, run) {
     var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
     q.open = false;
+    if (S.duel.n === 7) q.life = Math.min(q.life, 0.6);
     if (!c || !q.n || c[1] === q.n[1]) return;
-    q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
+    q.text = S.duel.n === 7 ? R.Text.forge.slipWas(q.k, c[0] > q.n[0]) : R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
   }
   // x, y: its eyes on screen. d: the way it faces. foot: the floor. It goes on until you choose, each shape
   // edged in black, so that no fire, eye or blade of the place is taken for it.

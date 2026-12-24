@@ -186,14 +186,14 @@
     if (t < ST.t || t - ST.t > 0.7 || abs(k - ST.k) > 0.3 || n < ST.n) { ST.n = n; ST.w = 0; } else if (n > ST.n) { ST.w += t - ST.t; if (f > 0.3 || ST.w > 9) { ST.n++; ST.w = 0; } }
     ST.t = t; ST.k = k; return ST.n;
   }
-  var AT = { x: 0, y: 0 };
-  function at(hx, py, a, x, y) { AT.x = hx + x * cos(a) - (GND + y) * sin(a); AT.y = py + x * sin(a) + (GND + y) * cos(a); return AT; }      // a point of the house, on the screen
+  var AT = { x: 0, y: 0 }, LEN = GND;                     // LEN: how far below the pivot its garden is. In the held moment of this place it comes down (o.drop)
+  function at(hx, py, a, x, y) { AT.x = hx + x * cos(a) - (LEN + y) * sin(a); AT.y = py + x * sin(a) + (LEN + y) * cos(a); return AT; }      // a point of the house, on the screen
   // the end of the ridge that leads, when it swings that way (d: -1 to the right, 1 to the left), as it is at the end of the swing
   function strike(d, hx, py) { return at(hx, py, d * SWING, d > 0 ? -22 : 22, 36); }
   function angle(t, o) { return -(o.swing === null || o.swing === undefined ? sin(t * 1.05) * 0.62 : o.swing) * SWING; }
   function back(g, t, cx, fy, o) {
     var k = o.k || 0, f = o.flash || 0, a = angle(t, o), s = state(t, k, f), l = A.wall, r, i, x, y, e, q, n, hx = 90 - cx * PH, py = fy + PIV + s;         // and each time it hangs a little lower
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = false; LEN = GND + (o.drop || 0);
     // the wall; when it is struck its rings shiver, whole pixels at a time
     if (fy > 170) put(g, A.sky[s < 2 ? 0 : s < 5 ? 1 : 2], 90 - cx * 0.16, fy + HOLE);
     x = Z.half(l.ox - cx * PW); if (f > 0.06) for (i = 0; i < 43; i++) g.drawImage(l.cv, 0, i * 7, l.w, 7, x + M.round(sin(i * 2.1 + t * 70) * f * f * 2), fy + l.oy + i * 7, l.w, 7); else g.drawImage(l.cv, x, fy + l.oy, l.w, l.h);

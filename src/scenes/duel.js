@@ -48,7 +48,7 @@
     L.top = top; L.hudY = top; L.arenaY = top + 34; L.arenaH = arenaH;
     L.floorY = L.arenaY + arenaH - 32;
     L.bandY = L.arenaY + arenaH; L.btnY = L.bandY + 58; L.btnH = btnH;
-    L.rowY = L.bandY + (S && S.room && S.room.id === 'altar' ? 25 : 34);       // the seventh fight writes over its buttons
+    L.rowY = L.bandY + (S && S.room ? 25 : 34);       // these write over the buttons
   }
 
   // ------------------------------------------------------------------ actors
@@ -95,6 +95,7 @@
         b.acc -= 0.028; b.n++;
         if ((b.n & 1) === 0) sfx('type');
       }
+      if (S.input && G.run && G.run.duelN === 7) b.n = b.total;      // the turn is yours: nothing still types
       if (b.n >= b.total) b.done = true;
     } else {
       b.hold -= dt;
@@ -779,7 +780,7 @@
   function signPage() {
     var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
     [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
-    return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
+    return { name: T.slipHead, lines: l.length ? l : [S.duel.altar && S.duel.altar.soul ? T.slipPure[S.duel.altar.soul] : T.slipNone] };
   }
   function openLedger() {
     S.ledger = R.Learn.book(G.run, S.duel, L.btnY + L.btnH - 30 - L.arenaY - 18, function (side) { return side === 'r' ? [signPage()].concat(ledgerPage(S.duel.r.boons, true)) : ledgerPage(S.duel.p.boons); });
@@ -963,7 +964,7 @@
       } else { drawHud(g); drawButtons(g); }
       if (S.room && S.room.over) S.room.over(g);
       if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY);
-      if (S.bub) R.UI.bubble(g, 4, L.bandY + 2 + Math.round(wide * Math.max(0, E.H - 50 - L.bandY)), 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
+      if (S.bub && !S.fourth && !(S.room && S.room.choosing && S.room.choosing())) R.UI.bubble(g, 4, L.bandY + 2 + Math.round(wide * Math.max(0, E.H - 50 - L.bandY)), 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },
     down: function (x, y) {

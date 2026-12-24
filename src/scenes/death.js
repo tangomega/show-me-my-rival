@@ -74,7 +74,7 @@
       var last = G.last || {}, T = R.Text || {}, TF = T.forge, i, st = last.insights && last.insights[0], text, chars = [], widths = [], total = 0, ex, cat, name, pure, a, m, made = R.Run.repairMeta(G.meta).forge.made;
       var duel = last.duel | 0 || 1, score = Math.max(0, Math.min(100, Math.round(last.score || 0))), rec = last.rec || null, n = rec ? rec.scars.length : 0, reads = last.reads | 0, turns = last.turns | 0;
       ex = { duel: duel, rivalHp: last.rivalHp | 0, turns: turns, score: score, hp: 0, reads: reads };
-      cat = duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
+      cat = last.short ? 'short_G' : duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
       text = K.ui('youDied', 'YOU DIED');
       for (i = 0; i < text.length; i++) { chars.push(text.charAt(i)); widths.push(R.Font.width(text.charAt(i), 3)); total += widths[i]; }
       name = n ? TF.name(rec.key).toUpperCase() : TF.nobody;
@@ -84,7 +84,7 @@
         clock: 0, skip: false, done: false, leaving: false, firstText: -1, doneAt: 0,
         top: 0, bottom: 320, diedY: 0, subY: 0, partY: 0, partN: 0, maskY: 0, unlY: 0,
         died: 0, chars: chars, widths: widths, wSum: total,
-        subLine: K.fill(TF.diedAt, { duel: duel, hp: Math.max(1, last.rivalHp | 0) }),
+        subLine: last.short ? T.karma.short(last.short) : K.fill(TF.diedAt, { duel: duel, hp: Math.max(1, last.rivalHp | 0) }),
         part: K.wrap(K.taunt(cat, ex) || K.taunt('player_death', ex) || '...', 164, 2),
         // what it had become so far: its scars and its name
         wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [], bornT: -1,

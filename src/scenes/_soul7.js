@@ -60,7 +60,7 @@
       st.opts.karma = KA; KA.step = a.stage - 1;
       if (KA.broken !== null) KA.broken += dt;
       if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = view.breath / view.breaths; }
-      else if (a.soul === 'G') KA.trust = view.trust / view.need;
+      else if (a.soul === 'G') KA.trust = (a.stage - 1 + view.trust / view.need) / 4;      // one sunrise over all four nights
       else { KA.found = !!found; KA.sign = found; KA.signs = S.input && view.signs || []; KA.lying = !!found && KA.signs.indexOf(found) >= 0; }
     }
 
@@ -70,7 +70,7 @@
       if (a.soul === 'G' && !asking && a.word) {
         if (w && w.over === 'p' && w.finish !== 'trust') { q.tag = m === a.word ? T.wordKills : T.lieKills; q.col = 19; q.hot = true; }
         else { q.tag = m === a.word ? T.keep : T.lie; q.col = m === a.word ? 21 : 9; q.hot = false; }
-      } else if (a.soul === 'G') q.tag = null;
+      } else if (a.soul === 'G') { q.tag = asking && view && view.said === m ? T.sameTag : null; q.col = 22; q.hot = false; }
       else if (a.soul === 'F' && w && w.over === 'p') { q.tag = 'ENDS IT?'; q.col = 30; q.hot = false; }
     };
     api.over = function (g) {                  // while he waits for your word: how sure he is of each
@@ -114,12 +114,10 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       return y + 22;
     };
 
-    // The last stage of a mixed run: what most of its endings were, in one line.
+    // The last stage of a mixed run: what most of its endings were. Beside the wheel, so it takes no line of its own.
     api.lean = function (g, y) {
-      var a = S.duel.altar, k = A.trait(a); g.fillStyle = hex(1); g.fillRect(0, y, 180, 11);
-      if (k === 'S') { R.Font.draw(g, T.yours + a.fury, 4, y + 1, a.fury ? 21 : 7); R.Font.draw(g, T.its + a.rage, 176, y + 1, a.rage ? 19 : 7, { align: 'right' }); }
-      else R.Font.draw(g, k === 'G' ? T.yieldIn(a.guards) : T.pays, 90, y + 1, MCOL[k], C2);
-      return y + 11;
+      var a = S.duel.altar, k = A.trait(a), t = k === 'S' ? (a.fury ? T.yours + a.fury : a.rage ? T.its + a.rage : '') : k === 'G' ? T.yieldIn(a.guards) : '';
+      if (t) R.Font.draw(g, t, 176, y + 3, k === 'S' ? (a.fury ? 21 : 19) : MCOL[k], { align: 'right' });
     };
 
     // ---------------------------------------------------------------- what an exchange has done
@@ -127,14 +125,14 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       var ev = res.events, e, i;
       api.read();
       if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);
-      if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.n > 1 ? T.paid : T.kept, e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt('kept')); yield 0.2; }
+      if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.same ? T.same : e.n > 1 ? T.paid : T.kept, e.same ? 22 : e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt(e.n > 1 ? 'kept_hurt' : 'kept')); yield 0.2; }
       if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
       if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }
       if (res.caught) { word(T.caught + R.Karma.TUNE.CAUGHT, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
       if (res.fooled) { word(T.fooled + R.Karma.TUNE.SPITE, 30); if (!res.over && R.Game.crng.chance(0.5)) K.say(K.taunt('fooled')); }
       if ((e = has(ev, 'feign'))) yield* feigned(e.n);
       else if (has(ev, 'resign') && !res.over) { word(T.resign, 30); K.say(K.taunt('resign')); sfx('eye_shut'); yield 0.3; }
-      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].by === 'fury') word(T.fed, 28);
+      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].by === 'fury') word(T.fed, 19);
     };
     // The same between two exchanges: he has bled to death, or not.
     api.opening = function* (evs) { var e = has(evs, 'feign'); if (e) { api.read(); yield* feigned(e.n); } };

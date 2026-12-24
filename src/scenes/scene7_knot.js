@@ -25,8 +25,13 @@
     function near(a, b, clip, t) { K.go(a, b.x - sg(a, b) * D[clip][g(a, 0, 1)], t, K.eIn); K.lift(a, b.y, t, K.eIn); }
     function reset() { st.still = false; cam.zf = 0; cam.hold = null; cam.fast = 8; K.ts(1); P.free = V.free = false; P.hidden = V.hidden = false; P.sink = V.sink = false; }
     function begin() { st.scene = true; st.busy = true; reset(); on = true; V.bare = true; if (K.wheel) K.wheel.mute = true; X = Math.max(20, Math.min(160, (P.x + V.x) / 2)); }
-    function* end() {
-      on = false; V.bare = false; ropes.p = []; ropes.r = []; if (K.wheel) K.wheel.mute = false; reset(); K.reset(); yield 0.1; st.busy = false; st.scene = false;
+    // It is not left without them: they come down for him again, one by one, and he is stood up by them
+    function* mend() {
+      var i, l = 'SGFS'; V.free = false; ropes = { p: [], r: [] }; for (i = 0; i < 4; i++) { ropes.r.push({ m: l.charAt(i), k: i - 1.5 }); tight = 0.35; K.sfx('string', 0.7 + i * 0.12, 0.8); yield 0.075; }
+      tight = 0.8; K.play(V, 'caught', 0.2, 1, 2); K.lift(V, -14, 0.09); K.sfx('yank', 0.8, 1); K.shake(2); if (api.told) api.told(); yield 0.2; K.lift(V, 0, 0.12, K.eIn); yield 0.13; K.play(V, 'idle');
+    }
+    function* end(dead) {
+      if (!dead) yield* mend(); on = false; V.bare = false; ropes.p = []; ropes.r = []; if (K.wheel) K.wheel.mute = false; reset(); K.reset(); yield 0.1; st.busy = false; st.scene = false;
       if (!V.down) { K.face(V); if (V.clip !== 'idle') K.play(V, 'idle'); } if (!P.down) { K.face(P); if (P.clip !== 'idle') K.play(P, 'idle'); }
     }
     function meet(k, y, x) { K.tink({ clash: k > 1, W: P, L: V, o: {} }, 5 + k * 5, k, y); if (x !== undefined) K.ring(x, y, 14 + 8 * k, 1, 0.18, 22, 3); }
@@ -191,7 +196,7 @@
       L.sink = false; put(L, x, 0); K.play(L, 'slam', 0.6, 1, 4); L.trail = 0; c.fall(); land(A, L, 1.6, 'burst', -4); K.hold(0.2); K.hit.slabs(x, 1, 1.8); K.hit.slabs(x, -1, 1.8); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); yield 0.3;
       // the other one is put down, quite gently
       s = x > 90 ? 1 : -1; K.play(A, 'fall'); K.go(A, x - s * 66, 0.5, K.eIO); K.lift(A, 0, 0.5, K.eIO); yield 0.5; ropes = { p: [], r: [] }; K.play(A, 'land', 0.24); yield 0.24; L.free = false;
-      if (c.dead) { if (L === V && c.kneel) K.play(L, 'kneel', 0.4); yield 0.4; yield* end(); return; }
+      if (c.dead) { if (L === V && c.kneel) K.play(L, 'kneel', 0.4); yield 0.4; yield* end(true); return; }
       L.flip = A.x < L.x; K.play(L, 'getup7', 0.6, 1, 6); yield 0.45; yield* end();
     }
     // Even. The hand has no use for either of them: down they go, both, and they go on with it all the way
@@ -205,7 +210,7 @@
       }
       // he is on the ground first. It does not help you
       put(V, V.x, 0); K.play(V, 'slam', 0.6, 1, 4); put(P, P.x, 0); K.play(P, 'slam', 0.6, 1, 4); P.trail = V.trail = 0; c.fall(); land(P, V, 1.6, 'burst', -4); P.white = c.dead === 'p' ? 0 : 30; K.hold(0.2); K.hit.slabs(X, 1, 2); K.hit.slabs(X, -1, 2); K.shake(9); K.kick(0, 13); K.sfx('land', 0.4, 1); K.go(P, X - s * 38, 0.3); K.go(V, X + s * 38, 0.3); yield 0.7; ropes = { p: [], r: [] };
-      if (c.dead === 'r') { yield 0.4; yield* end(); return; } K.play(P, 'getup7', 0.6, 1, 6); if (c.dead === 'p') { yield 0.3; K.play(V, 'kneel', 0.4); yield 0.4; } else { yield 0.2; K.play(V, 'getup7', 0.5, 1, 6); yield 0.5; } P.free = V.free = false; yield* end();
+      if (c.dead === 'r') { yield 0.4; yield* end(true); return; } K.play(P, 'getup7', 0.6, 1, 6); if (c.dead === 'p') { yield 0.3; K.play(V, 'kneel', 0.4); yield 0.4; } else { yield 0.2; K.play(V, 'getup7', 0.5, 1, 6); yield 0.5; } P.free = V.free = false; yield* end(!!c.dead);
     }
     // Let go of while it is even:  the hand opens, and there they stand
     function* down(c) {

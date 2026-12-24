@@ -24,16 +24,16 @@
     read: { adj: "Knowing", why: ["You told me what you would do. I wrote it all down.", "You have a rhythm. I can hum it.", "I knew your next move before you liked it."], how: "Be easy to read." },
     blood: { adj: "Hungry", why: ["You paid for every fight in blood. I got used to the taste.", "You bleed so freely. I built myself around it.", "Every win cost you. I kept the change."], how: "Win, but bleed for it." },
     haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You never let me finish a thought. I stopped having them.", "Quick work, all of it. I learned to be quicker."], how: "Finish fights fast." },
-    clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Six nights, and I hardly scratched you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
+    clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Six nights, and hardly a scratch on you. Tonight had to be different.", "You came here clean. I could not look at anything else."], how: "Win without a scratch." },
     cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
-  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
+  var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'The dust' };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
     vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
     leak: { drowned: "Drowned at high water", shallow: "Cut down in the shallows" },
     draught: { gust: "Killed on the gust", calm: "Killed in the calm" },
-    wake: { habit: "Caught in its own habit", force: "Beaten by force" },
+    wake: { habit: "Killed while it trusted you", force: "Beaten without its trust" },
     moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" },
     kiln: { white: "Killed white-hot", ash: "Killed before it glowed" },
     feast: { toast: "Killed by its own cup", hunger: "Killed at the table" },
@@ -45,15 +45,16 @@
     vespers: { bell: "I have never died on the bell. It would be fitting.", silence: "I have never died between the bells." },
     leak: { drowned: "You have never held me under in the Leak.", shallow: "I have never died in shallow water. Embarrassing." },
     draught: { gust: "I have never died on the gust. Nobody waits for it.", calm: "I have never died in still air." },
-    wake: { habit: "My ghosts have habits. You have never used one to finish.", force: "You have never just hit the ghosts until they stopped." },
+    wake: { habit: "My ghosts can learn to trust you. You have never used that to finish.", force: "You have never just hit the ghosts until they stopped." },
     moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." },
     kiln: { white: "You have never waited for white in the Kiln.", ash: "I have never died cold in the Kiln." },
     feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
     stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
   };
   // What the last blow has settled, in the Rival's own ledger. o: { blow, n: the fight, stage: the movement of the seventh it called, met, gift: a key of GIFT }. Words: R.Text.karma.
+  // only: how many endings of one kind there are, this one included, and none of another. Such a run leads to a fight of its own: it has none of the others' stages.
   function learn(o) {
-    var K = T.karma, d = K.done[o.n], l = [{ text: typeof d === 'string' ? d.replace('{stage}', K.place[o.stage] || 'its favourite') : d[o.blow] || '', hot: true }];
+    var K = T.karma, d = K.done[o.n], l = [{ text: o.only >= 2 ? K.only(o.only, o.blow) : typeof d === 'string' ? d.replace('{stage}', K.place[o.stage] || 'its favourite') : d[o.blow] || '', hot: true }];
     if (o.n < 6) l.push({ text: K[o.blow].back });
     if (GIFT[o.gift] && GIFT[o.gift].line) l.push({ text: GIFT[o.gift].line });
     if (o.met) l.push({ text: 'Challenge met: 2 max HP more.', hot: true });
@@ -66,7 +67,7 @@
     heal: { short: 'Rest for 3 HP more', line: 'You will rest for 3 HP more.' },
     rare: { short: 'One card will be rare', line: 'One of the cards at the fire will be rare.' },
     vigor: { short: '2 max HP more', line: 'You will carry 2 HP more from now on.' },
-    deny: { short: 'It takes no power', line: 'It will take no power at this fire.' },
+    deny: { short: 'It gains no power', line: 'It will gain no power at this fire.' },
     none: { short: '', line: '' }
   };
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
@@ -117,19 +118,21 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
+    // the seventh fight: while you choose, and after it. One count, and what this one was
+    slipSeen: function (k, lies, n) { return SLIPS[k].toUpperCase() + (n ? ': LIED ' + lies + ' OF ' + n + (n === 1 ? ' TIME' : ' TIMES') : ': FIRST TIME SEEN'); },
+    slipWas: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' LIED' : ' TOLD THE TRUTH'); },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
-    slipSly: function (k) { return 'IT MAY FAKE ' + SLIPS[k].toUpperCase() + ' NOW'; },
-    slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
+    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
+    slipTurn: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ': MOSTLY LIES NOW' : ': MOSTLY TRUE NOW'); },
     endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
-    omenHead: function () { return 'YOU HAVE PUT INTO THE LAST FIGHT'; },
+    omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
-    causeOf: function (c) { return 'FIGHT ' + c.n + '. YOU WERE ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
-    recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'ENDING ' + p.n + (t ? ': ' + t.name.toUpperCase() : ''); }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
+    causeOf: function (c) { return 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+    recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'HOW DID YOU END ' + (t ? t.name.toUpperCase() : 'FIGHT ' + p.n) + '? ' + (p.i + 1) + '/' + p.of; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
-    tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
+    tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.
@@ -169,7 +172,7 @@
   // near = { key, n: the fight, k: how many fights, move, whole } from R.SceneAfter.near.
   function nearLine(q) {
     var m = T.move(q.move);
-    return q.k > 1 ? 'If the last ' + q.k + ' had been all ' + m + '.' : q.whole ? 'If fight ' + q.n + ' had been all ' + m + '.' : 'One more ' + m + ' to end fight ' + q.n + '.';
+    return q.k > 1 ? 'Play only ' + m + ' in the last ' + q.k + ' fights.' : q.whole ? 'Play only ' + m + ' in fight ' + q.n + '.' : 'End fight ' + q.n + ' with a ' + m + '.';
   }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   // One thing to do about a habit (a stat of R.Brain.runInsights), in the Rival's words.
