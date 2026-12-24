@@ -37,7 +37,7 @@
     }
     // play(n): the exchange itself, with what it takes now
     function* strokes(play) {
-      var q = of(), a; open_(); yield* st.quick(R.Held12(st, q.move)); a = yield* ask(); A.wide(true); yield* st.quick(R.Done12(st, a.yes)); st.opts.ink = d().altar.ink; yield* play(a.ev, sum(a.ev, 'r'), pay(a.ev)); if (healed(a.ev)) { A.num('p', '+' + healed(a.ev), 28, true); K.syncHp(); yield 0.3; } shut();
+      var q = of(), a; open_(); A.wide(false); yield* st.quick(R.Held12(st, q.move)); a = yield* ask(); A.wide(true); yield* st.quick(R.Done12(st, a.yes)); st.opts.ink = d().altar.ink; yield* play(a.ev, sum(a.ev, 'r'), pay(a.ev)); if (healed(a.ev)) { A.num('p', '+' + healed(a.ev), 28, true); K.syncHp(); yield 0.3; } shut();
     }
     function* begin(play) { if (of().id === 12) yield* strokes(play); else yield* edge(); }
     function* loop() {

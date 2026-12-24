@@ -79,11 +79,11 @@
       q = THINGS[i]; c = A.things[night ? 1 : 0][i]; d = t - A.at[i]; x = q.x; y = 0; if (i < n) { if (d > 0.75) continue; to = tip < 0 ? -1 : 1; x += to * (20 + d * 200); if ((x - MIDX) * to > 120) y = ((x - MIDX) * to - 120) * 1.6; }
       g.drawImage(c, round(x - cx) - (c.width >> 1), fy - c.height + round(y));
     }
-    x = END[0] - cx; q = END[1] - END[0]; box(g, night ? S[2] : W[1], x, fy, q, THICK); box(g, night ? S[4] : Y[3], x, fy, q, 1); box(g, night ? S[1] : W[0], x, fy + THICK - 3, q, 3);
-    for (i = END[0] + 9; i < END[1]; i += 18) { d = M.abs(i - MIDX) < 3; box(g, night ? S[0] : W[0], i - cx, fy + 1, 1, d ? 5 : (i - END[0]) % 54 === 9 ? 4 : 2); }      // its marks, as on a ruler
+    x = END[0] - cx; q = END[1] - END[0]; box(g, night ? S[0] : W[1], x, fy, q, THICK); box(g, night ? S[4] : Y[3], x, fy, q, 1); box(g, night ? N[0] : W[0], x, fy + THICK - 3, q, 3);      // dark at night too: the colour of fight 5 may lie over all of it, and then only light and shade tell it from the land
+    for (i = END[0] + 9; i < END[1]; i += 18) { d = M.abs(i - MIDX) < 3; box(g, night ? S[2] : W[0], i - cx, fy + 1, 1, d ? 5 : (i - END[0]) % 54 === 9 ? 4 : 2); }      // its marks, as on a ruler
     box(g, G[3], MIDX - cx - 2, fy + THICK - 3, 4, 3); box(g, G[4], MIDX - cx - 1, fy + THICK - 3, 2, 1);
     for (i = 0; i < 2; i++) { x = END[i] - cx + (i ? -4 : 0); box(g, night ? S[3] : W[2], x, fy - 3, 4, THICK + 5); }
-    if (A.st) [A.st.p, A.st.r].forEach(function (a) { if (a.hidden || a.y < -34) return; d = a.y < -8 ? 7 : 11; box(g, night ? S[0] : W[0], a.x - cx - d, fy + 1, d * 2, 2); });
+    if (A.st) [A.st.p, A.st.r].forEach(function (a) { if (a.hidden || a.y < -34) return; d = a.y < -8 ? 7 : 11; box(g, night ? N[0] : W[0], a.x - cx - d, fy + 1, d * 2, 2); });
   }
   R.Art.PLACE7[11] = { pals: [], build: build, back: back, front: function () {} };
   var PAL = [Y[4], Y[3], G[2], G[3], G[4], B[5], B[4], B[3], B[2], N[0], N[1], N[2], S[0], S[1], S[2], S[3], S[4], S[5], W[0], W[1], W[2], W[3], W[4], W[5], O[1], Q.cloth[2], Q.cloth[3], Q.violet[3], T[0], T[1], T[2], T[3], B[1]];
