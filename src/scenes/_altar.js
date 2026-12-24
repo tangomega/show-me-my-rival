@@ -249,7 +249,7 @@
       if (resume && pend.seen_honesty) S.stamp = sealed.honest;
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
       S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
-      reckon(legalR); soul.begin();
+      reckon(legalR);
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       deal();
       S.input = true;
@@ -271,7 +271,6 @@
       if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
 
       S.resolving = true;
-      if (soul.slow()) word(R.Text.karma.clock, 19);
       yield* present(res, was, sealed);
       if (!soul.kind() && !a.six && !a.press && pres.due(duel, know.n > 0)) yield* st.quick(pres.turn(act()));
       S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.rSigil = 'gone'; S.pSigil = 'gone';
@@ -315,6 +314,15 @@
     }
 
     // ---------------------------------------------------------------- the exchange
+    // A long scene in place of a phrase (R.Scenes7): only for an exchange that stands alone, when something was earned by it or
+    // when there has been none for a while. Everything it needs to know is already resolved.
+    function scene(res, was, fin) {
+      var a = S.duel.altar, mem, earned;
+      if (soul.kind() || a.six || a.press || res.six || res.play || res.rupture || was.beat !== null || res.over === 'r' || S.duel.over && S.duel.phase === 4) return null;
+      mem = R.Scenes7.stateOf(run); earned = !!(res.burned || res.unlearned || res.doubled || res.heavy || res.habit || fin);
+      if (!earned && mem.since < 3) { mem.since++; return null; }
+      return R.Scenes7.pick(run, G.meta, { act: a.act, cell: res.clash ? res.pm + res.pm : res.winner === 'p' ? res.pm : res.rm, side: res.clash ? 'x' : res.winner, pose: 'open', earned: earned, end: !!fin, rng: G.crng });
+    }
     function* present(res, was, sealed) {
       var ev = res.events, i, e, lateKill = res.late && res.over === 'p' && was.hpR - sumBy(ev, 'r', null, ['late', 'wrench']) > 0, r = res, fin = !!res.over && !lateKill && res.finish !== 'poise', fast = was.beat !== null && !res.over;
       S.rSigil = 'crack'; S.pSigil = 'crack'; S.rSigilT = 0; S.pSigilT = 0; sfx('crack');
@@ -325,10 +333,12 @@
       if (was.burn === res.pm) { st.kit.burst('ember', P.x, -24, 12, -Math.PI / 2, 3, 1.6); P.trail = 0.5; }
       if (res.over && !fin) { r = {}; for (e in res) r[e] = res[e]; r.over = null; }
       var own = res.six ? six.options(res) : {};
-      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else yield* st.exchange(r, {      // press7
+      var sc = scene(res, was, fin), ex = {      // press7
         pm: res.pm, rm: res.rm, beat: was.beat, last: !own.next && (was.beat === null || was.beat === 2), next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : own.next || null, force: own.force,
         heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && S.duel.phase === 4 || res.over === 'r', hit: hitter(res, was)
-      });
+      };
+      if (sc) { ex.scene = sc.scene; ex.brief = !sc.whole; }
+      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
       if (was.beat !== null && was.beat < 2) S.rSigil = S.pSigil = 'gone';
       for (i = 0; i < ev.length; i++) side(ev[i]);
       if (res.six) { if (!res.over) S.rSigil = S.pSigil = 'gone'; if (res.six.broke) word(ui('six_break'), 23, true); if (res.six.cut) word(ui('six_gone'), 19); yield* six.after(res); }
@@ -557,7 +567,7 @@
       lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
       if (press) press.update(dt);
-      soul.update(dt, !!card); pres.update(dt);
+      soul.update(dt); pres.update(dt);
       if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
       if (F.on) F.update(dt);
       if (st.long && S.tapped) { S.tapped = false; st.skip = true; }
@@ -646,7 +656,7 @@
             if (i < know.i && know.past[i].honest !== null) mark(g, q + i * 20 + 3, y + 13, know.past[i].honest);
           }
           plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : shown.tell ? MCOL[shown.tell] : 8);
-        } else if (!soul.blind()) plate(g, shown.tell ? 'STANCE: ' + WORD[shown.tell] : 'NO STANCE', x, y, shown.tell ? MCOL[shown.tell] : 19);
+        } else plate(g, shown.tell ? 'STANCE: ' + WORD[shown.tell] : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, shown.tell ? MCOL[shown.tell] : 19);
         if (reciting) plate(g, R.Text.forge.recital(reciting), 90, top + 4, reciting.back ? 10 : 21);
         if (know.bow) plate(g, 'IT BOWS. THIS ONE IS TRUE', 90, top + (reciting ? 16 : 4), 28);
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 34, 'open', S.glass, 'r');

@@ -564,7 +564,7 @@ section('13. The forge, the form and the opening');
     forms[fm.slice(1, 3)] = (forms[fm.slice(1, 3)] || 0) + 1; [fm[1], fm[2]].forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
     const was = J([run.form7, run.wheel7, run.lead7]); s.moves = { S: 0, G: 0, F: 99 }; run.kills = ['F', 'F', 'F', 'F', 'F', 'F']; RUN.build7(run); RUN.startDuel(run); eq([run.form7, run.wheel7, run.lead7], JSON.parse(was), 'copied once, never recomputed');
   }
-  eq(Object.keys(forms).length, 15, 'all fifteen middles happen'); RUN.MIDDLE.forEach(x => ok(seen[x] / runs > 0.03, 'movement ' + x + ' never comes for these lopsided players (tools/test_sim.js checks real runs): ' + seen[x] + ' of ' + runs));
+  eq(Object.keys(forms).length, 14, 'all fourteen middles happen (5,2 and 6,2 also stand for an old save that bled out)'); RUN.MIDDLE.forEach(x => ok(seen[x] / runs > 0.03, 'movement ' + x + ' never comes for these lopsided players (tools/test_sim.js checks real runs): ' + seen[x] + ' of ' + runs));
   try {
     const mk = () => { const run = RUN.create(meta7({ seen: 2 }), { seed: 4, now: 1 }); six(run, ['S', 'S', 'S', 'G', 'F', 'B']); return run; };
     const scars = 'GGGGFB'.split('').map((b, i) => ({ n: i + 1, blow: b }));

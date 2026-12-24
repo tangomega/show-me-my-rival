@@ -495,20 +495,21 @@
   var solidL = new Uint32Array(7), KI = { S: 0, G: 1, F: 2, B: 3 }, WY = 0;
   var HANG = {
     S: [['...22..', '...22..', '...22..', '.33333.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '.45556.', '.45556.', '.45556.', '.4556..', '45556..', '45556..', '4556...', '4556...', '456....', '46.....'],
-      ['..22..', '..22..', '.3333.', '..456.', '..456.', '..456.', '..456.', '..456.', '.4556.', '.4556.', '.456..', '4556..', '456...', '456...', '46....'],
+      ['..22..', '..22..', '333333', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '.456..', '.456..', '.456..', '.456..', '456...', '456...', '46....', '4.....'],
       ['..2..', '..2..', '.333.', '..55.', '..55.', '..55.', '.555.', '.55..', '555..', '55...']],
     G: [['...22...', '...22...', '...22...', '33333333', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.45556..', '.4556...', '.456....', '.46.....'],
-      ['..22..', '..22..', '333333', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.456..', '.46...'],
+      ['..22..', '..22..', '333333', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.456..', '.46...'],
       ['..2..', '..2..', '33333', '.555.', '.555.', '.555.', '.555.', '.555.', '.55..', '.5...']],
     F: [['...22...', '...22...', '...22...', '.33333..', '..4556..', '..4556..', '..45556.', '...45556', '...45556', '..45556.', '.45556..', '45556...', '45556...', '.45556..', '..45556.', '...45556', '...45556', '..45556.', '..4556..', '..456...', '..46....', '..4.....'],
-      ['..22..', '..22..', '.3333.', '.456..', '.4556.', '..4556', '..4556', '.4556.', '4556..', '4556..', '.4556.', '..4556', '..456.', '..46..'],
+      ['..22..', '..22..', '333333', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.456..', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.46...', '.4....'],
       ['..2..', '..2..', '.333.', '.55..', '..55.', '...55', '..55.', '.55..', '..55.', '..5..']],
     B: [['...22...', '...22...', '...22...', '..33333.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...45556', '....4556', '....4556', '6...4556', '66..4556', '56.45556', '4555556.', '.455556.', '..4444..'],
-      ['...22..', '...22..', '..3333.', '...456.', '...456.', '...456.', '...456.', '...4556', '....456', '6...456', '56.4556', '.45556.', '..444..'],
+      ['...22..', '...22..', '.333333', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '4..456.', '45.456.', '455556.', '.4556..'],
       ['...2.', '...2.', '..333', '...55', '...55', '...55', '5..55', '55.55', '.555.']]
   };
-  // where the six places are, from the middle of his shoulders: x towards you, y down, which size
-  var PLACE = [27, -8, 0, -22, -8, 1, -34, -14, 1, -19, -21, 2, -1, -24, 2, 16, -21, 2];
+  // where the six places are, from the middle of his shoulders: x towards you, y down, which size. The five that wait hang on the back of one flat oval, twelve units apart, all of one size;
+  // the one that counts hangs where the oval comes round to the front, close at his shoulder. What has struck goes by behind him to the far end of the row.
+  var PLACE = [22, -8, 0, 11, -21, 1, -1, -24, 1, -13, -24, 1, -25, -21, 1, -37, -14, 1];
   function hang(q, lut, x, y, lim) {
     var j, i, r, l = q[0].length, c, n = q.length, a, b; x = M.round(x) - (l >> 1); y = M.round(y);
     for (j = -1; j <= n; j++) for (i = -1; i <= l; i++) {
@@ -524,7 +525,7 @@
   }
   function wheel(g, wh, refl, ox, fy, solid, wy, frozenN, vis, top) {
     if (R.Engine && R.Art.fx7.bare === R.Engine.frame) return;      // the place has said, this very frame, that there is none (place7_8.js)
-    var k, n, p, b, a, j = 0, jx = 0, s, u, w, dx, dy, lut, ki, off = refl ? wy : fy, x, y, side, flash = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 15 | 0) & 1), lost = wh.lost > 0, hush = !(wh.res > 0) && (!vis || since < 0.2 && beatW >= 0.6), t = R.Engine ? R.Engine.real : 0;      // while a blow is a shape not even the first sword is lit
+    var k, n, p, b, a, far, j = 0, jx = 0, s, u, w, dx, dy, lut, ki, off = refl ? wy : fy, x, y, side, flash = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 15 | 0) & 1), lost = wh.lost > 0, hush = !(wh.res > 0) && (!vis || since < 0.2 && beatW >= 0.6), t = R.Engine ? R.Engine.real : 0;      // while a blow is a shape not even the first sword is lit
     open(g.canvas.height / 2, ox, off);
     if (st0) { side = wh.host ? st0.r.x - st0.p.x : st0.p.x - st0.r.x; if (M.abs(side) > 6) { side = side < 0 ? -1 : 1; if (t - wayT > 1) way = side; else if (t - wayT > 0.05) { way = side > way ? M.min(1, way + 0.4) : M.max(-1, way - 0.4); wayT = t; } if (t - wayT > 1) wayT = t; } }
     if (wh.fl > 0) { j = M.round(frozenN < 4 ? frozenN * wh.fl * 0.4 : wh.fl * 1.2); jx = M.round(wh.fd * j * 0.8); }
@@ -532,20 +533,20 @@
     p = M.round((wh.rot - wh.sa * 3 / PI) * 5) / 5;                // a fifth of the way at a time
     for (n = 0; n < 6; n++) {                                      // from the far ones to the first
       k = ((M.round(p) + ORD[n]) % 6 + 6) % 6; b = wh.bl[k]; if (b.m === 1) continue;
-      ki = KI[wh.spokes[k]] || 0; s = placeOf(k - p); a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
+      ki = KI[wh.spokes[k]] || 0; s = placeOf(k - p); u = k - p; far = u - M.floor(u / 6) * 6 > 1.5; a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
       dx = wh.x + HX * way - wh.x - M.cos(a) * 11; dy = HY - M.sin(a) * 11;      // the stage thinks of a wheel of eleven units: this is what lies between its place and ours
       w = b.m === 0 ? 1 : b.m === 2 || b.m === 6 ? 0 : b.m === 5 ? 1 - cl(b.t * 5) : (u = cl(b.t / (b.T || 1)), b.m === 3 ? u : 1 - u);
       x = M.round(X(b.x + dx * w)); y = M.round(Y(b.y + dy * w));
       if (!b.m && b.home > 0.9 && !wh.spin) { x = M.round(X(wh.x)) + M.round(HX * way); y = M.round(Y(wh.y)) + M.round(HY) + (s < 2 && M.sin(clk * 1.6 + k * 1.9) > 0.3 ? 1 : 0); }
       if (!b.m) { x += jx + (HX * way < 0 ? -j : j); if (lost) x += k & 1 ? 1 : -1; }
-      lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s === 2 ? FAR : LUT[KINDS[ki]][s === 0 && !hush ? flash ? 2 : 1 : 0];
+      lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s === 1 && far ? FAR : LUT[KINDS[ki]][s === 0 && !hush ? flash ? 2 : 1 : 0];
       if (b.m === 0 || b.m === 3 && u > 0.7) hang(HANG[KINDS[ki]][s], lut, x, y, off + 1);
       else setBlade(blade(ki, 0, dirOf(b.a)), lut === FAR ? LUT[KINDS[ki]][0] : lut, x, y, off + 1);
       if (s === 0 && !refl) { NOW.x = x + C.x; NOW.y = y + 12 + C.y; }
     }
     WY = wy; flush(g, refl ? toWater : null);
   }
-  var ORD = [4, 3, 5, 2, 1, 0], FAR = six2([N[0], N[1], D[2], N[2], N[2], N[2]], quiet);
+  var ORD = [3, 2, 4, 5, 1, 0], FAR = six2([N[0], D[1], Z[2], N[2], N[3], N[4]], quiet);
   function toWater(g, x, y, w, h) { h = M.min(h, WY - y); if (h <= 0) return; g.save(); g.beginPath(); g.rect(0, WY + 1, W, 60); g.clip(); g.translate(0, WY + 1); g.scale(1, -0.62); g.globalAlpha = 0.34; g.drawImage(cv, x, y, w, h, x, y - WY, w, h); g.restore(); }
 
   // ------------------------------------------------------------------ what the stage tells us

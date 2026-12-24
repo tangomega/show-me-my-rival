@@ -118,7 +118,7 @@
     tweak: {
       tell_S: [NOGL, { gl: 0, a: [-1, 38], s: 128 }, SS, SS, SS], tell_G: [NOGL, NOGL, GG, GG, GG], tell_F: [NOGL, NOGL, FF, FF, FF],
       strike: [{ a: [-9.8, 37.8], s: 180, q: [1.4, -0.2], o: [13, 27] }, { a: [-8, 38.6], s: 190 }], thrust: [{ y: -34, t: 34 }], parry: [{ y: -40, t: 40 }, { y: -20, t: 20 }],
-      hit: [{ u: [0.7] }, { u: [0.45] }], stagger: [{ u: [0.9] }, { u: [0.8] }, { u: [0.4] }, { u: [0.3] }, { u: [0.3] }, { u: [0.3] }, { u: [0.3] }], launch: [{ u: [0.8] }, { u: [1] }], tumble: [{ u: [0.8] }, { u: [0.7] }, { u: [0.7] }, { u: [0.2] }],
+      hit: [{ u: [0.7] }, { u: [0.45] }], stagger: [{ u: [0.9] }, { u: [0.8] }, { u: [0.4] }, { u: [0.3] }, { u: [0.3] }, { u: [0.3] }, { u: [0.3] }],
       death: [{ u: [0.8] }, { u: [0.7] }, { u: [0.6] }, { u: [0.7] }, { u: [0.9] }, { u: [1.1] }, { u: [1.4] }]
     },
     live: live,
@@ -135,4 +135,19 @@
       if (near) { C.blade(K, B); arm(K, false, 2); }
     }
   });
+  // a pane that is dropped comes down on one edge. It does not break: it skates on it, leaning, and stops leaning. Then it is turned about that edge, once, and stands. He is flat glass, so halfway there is almost nothing of him to see
+  function pane(x, deg, turn, m) { var c = M.cos(deg * RAD), s = M.sin(deg * RAD), p = { h: [x - s * 25 / 1.45, (2 + c * 25) / 1.66], n: [x - s * 44 / 1.45, (2 + c * 44) / 1.66], b: 0, f: [x + 1, 0], g: [x - 1, 0.6], r: deg * 0.9, gl: 0, y: turn, t: 0 }, k; for (k in m) p[k] = m[k]; return p; }
+  var LEAN = { a: [-6, 14], s: 0, o: [-24, 1], fg: 1, u: [0.1] };
+  G.fall('k7', {
+    launch: [
+      { h: [-3, 16.4], n: [-7.1, 27.3], b: 0, f: [3.3, 2.1], g: [0.7, 2.1], a: [8, 24], s: -4, o: [8, 28], of: 1, fg: 1, r: 0, u: [0.8] },
+      { h: [-3, 19], n: [-7.4, 29.6], b: 0, f: [6, 5], g: [4, 4], a: [7, 26], s: 4, o: [4, 33], oe: 1, fg: 1, r: 16, y: 20, u: [1] },
+      { h: [-3, 19.6], n: [-9.6, 29], b: 0, f: [8, 7.6], g: [6, 6], a: [3, 26], s: 10, o: [-4, 35], oe: 1, fg: 1, r: 30, y: 50, t: -30, u: [1] },
+      { h: [-3, 17.6], n: [-10.6, 26.4], b: 0, f: [8, 5], g: [7, 4], a: [1, 23], s: 6, o: [-12, 32], oe: 1, fg: 1, r: 40, y: 66, t: -50, u: [0.9] },
+      { h: [-4, 13], n: [-13, 21.4], b: 0, f: [7, 1.4], g: [6, 1], a: [-2, 18], s: 2, o: [-20, 22], fg: 1, r: 48, y: 70, t: -60, u: [0.8] }],
+    tumble: [pane(10, 56, 70, { t: -60, a: [0, 15], s: 0, o: [-17, 14], fg: 1, u: [1] }), pane(13, 72, 76, { t: -66, a: [0, 10], s: 0, o: [-18, 1], fg: 1, u: [0.9] }), pane(11, 64, 70, { t: -60, a: [0, 13], s: 2, o: [-18, 1], fg: 1, u: [0.6] }), pane(10, 68, 72, mixin(LEAN, { t: -62, a: [-1, 11], o: [-18, 1], u: [0.3] })), pane(10, 67, 72, mixin(LEAN, { t: -62, a: [-1, 11.4], o: [-18, 1] }))],
+    rise: [pane(10, 67, 72, mixin(LEAN, { t: -62, a: [-1, 11.4], o: [-18, 1] })), pane(8, 50, 150, { a: [-3, 16], s: -20, o: [-9, 13], t: 0, u: [0] }), pane(4.6, 26, 226, { a: [4, 22], s: -56, o: [-9, 18], t: 0, u: [0] }), pane(1.6, 7, 300, { a: [9, 24], s: -80, o: [-8, 18], t: 0, u: [0] }),
+      { h: [-0.6, 16.4], n: [-0.8, 28.2], b: 0.3, f: [-2.6, 0], g: [2.6, 0], a: [11.6, 24.6], s: -90, e: -1, o: [-5.6, 17], oe: -1, r: 3, y: 360, gl: 0 }]
+  }, { tumble: [50, 70, 90, 70, 60], rise: [100, 110, 100, 100, 130] }, { tumble: [0.4, 0.3, 0.2, 0.3, 0], rise: [0.6, 0.35, 0.35, 0.35, 0] });
+  function mixin(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
