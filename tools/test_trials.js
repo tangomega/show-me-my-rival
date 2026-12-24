@@ -35,7 +35,7 @@ console.log('--- the rules, one by one');
   let { d } = duelIn('nave', 30, { d: 30, d0: 30, max: 31, bank: 30 });
   const s1 = C.resolve(d, 'S', 'F'), s2 = C.resolve(d, 'S', 'F'), s3 = C.resolve(d, 'S', 'F'), s4 = C.resolve(d, 'S', 'F');
   ok([s1, s2, s3, s4].map(r => r.push).join() === '2,3,4,4' && s1.dmgR === 1 && s3.charge === 3, 'nave: Strikes in a row drive it two, three, four paces, and cut less');
-  const g1 = C.resolve(d, 'F', 'G'); ok(g1.dmgR === 4 && g1.push === 0 && d.trial.run === 0 && d.trial.bank === d.trial.d, 'nave: a Feint cuts deeper out of a charge, ends it and banks the ground');
+  const g1 = C.resolve(d, 'F', 'G'); ok(g1.dmgR === 4 + T.CORNER.take && g1.push === 0 && d.trial.run === 0 && d.trial.bank === d.trial.d, 'nave: a Feint cuts deeper out of a charge, ends it and banks the ground');
   const bank = d.trial.d; C.resolve(d, 'S', 'F'); C.resolve(d, 'S', 'S'); ok(d.trial.run === 1, 'nave: a clash keeps the charge'); C.resolve(d, 'S', 'F');
   const t = d.tension, l1 = C.resolve(d, 'S', 'G'); ok(l1.dmgP === 2 + t + 2 && d.trial.d === bank && d.trial.run === 0 && l1.push < 0, 'nave: a loss inside a charge undoes it, and hurts 1 more for each Strike in it');
   C.resolve(d, 'S', 'G'); ok(d.trial.d === bank + 1, 'nave: a loss without a charge costs one pace');
@@ -67,7 +67,7 @@ console.log('--- the rules, one by one');
   C.resolve(d, 'G', 'S'); ok(d.trial.wind === 'p' && d.trial.pot === 1, 'draught: the winner takes the wind, and it grows'); C.resolve(d, 'S', 'S'); C.resolve(d, 'G', 'S'); ok(d.trial.pot === 3 && T.bigWind(d), 'draught: a clash and a Guard hold it');
   ok(T.urge(d) === 'G' && T.view(d).want === 'G', 'draught: facing a strong wind it wants to Guard');
   let r = C.resolve(d, 'F', 'G'); ok(d.trial.pot === 4 && T.urge(d) === 'F', 'draught: broken once, it wants to Feint');
-  r = C.resolve(d, 'S', 'F'); ok(r.dmgR === 3 + 4 && r.pot === 4 && d.trial.pot === 0 && d.trial.wind === 'p', 'draught: a Strike spends all of it');
+  r = C.resolve(d, 'S', 'F'); ok(r.dmgR === 8 && r.events.some(e => e.t === 'overkill') && r.pot === 4 && d.trial.pot === 0 && d.trial.wind === 'p', 'draught: a Strike spends all of it');
   ({ d } = duelIn('draught', 30, { wind: 'p', pot: 5 })); r = C.resolve(d, 'S', 'G'); ok(r.dmgP === 2 && d.trial.wind === 'r' && d.trial.pot === 6 && T.urge(d) === 'S', 'draught: a loss hands it over whole'); r = C.resolve(d, 'F', 'S'); ok(r.dmgP === 8 && r.pot === 6, 'draught: and it can be spent on you');
   const e = duelIn('draught', 9, { wind: 'p', pot: 3, turned: true }).d; e.r.hp = 5; C.resolve(e, 'S', 'F'); ok(e.over === 'p' && e.trial.way === 'gust', 'draught: killed by a Strike that spent three');
   const u = new Set(); for (let i = 0; i < 9; i++) u.add(T.make('draught', 9, null, i).urge); ok(u.size === 3, 'draught: how greedy it is differs from fight to fight');
@@ -113,7 +113,7 @@ console.log('--- the rules, one by one');
 {
   let { d } = duelIn('feast', 60); C.resolve(d, 'G', 'S'); ok(d.trial.cup.r === 2, 'feast: a win fills the loser\'s cup'); C.resolve(d, 'S', 'S'); ok(d.trial.cup.p === 2 && d.trial.cup.r === 0, 'feast: a clash swaps the cups');
   C.resolve(d, 'G', 'S'); C.resolve(d, 'G', 'S'); ok(T.toastDue(d) && T.view(d).toast, 'feast: five between them call a toast'); d.tension = 0;
-  const r = C.resolve(d, 'G', 'S'); ok(r.toast && r.drank === 4 && r.dmgR === 2 + 4 && d.trial.cup.r === 0 && d.trial.cup.p === 2, 'feast: the loser of a toast drinks its own cup');
+  const r = C.resolve(d, 'G', 'S'); ok(r.toast && r.drank === 4 && r.dmgR === 2 + 4 + T.CORNER.take && d.trial.cup.r === 0 && d.trial.cup.p === 2, 'feast: the loser of a toast drinks its own cup');
   ({ d } = duelIn('feast', 9, { cup: { p: 1, r: 5 } })); d.r.hp = 3; C.resolve(d, 'G', 'S'); ok(!d.over && d.trial.turned && d.trial.owed > 0, 'feast: the first act is never skipped, and the rest of the blow is owed'); d.trial.cup.r = 5; d.r.hp = 3; C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'toast', 'feast: killed by its own cup');
 }
 {
@@ -127,7 +127,7 @@ console.log('--- the rules, one by one');
   let { d, brain } = duelIn('feast', 60); const rg = R.RNG.create(11), seal = () => T.seal(d, brain, q(d, rg));
   C.resolve(d, 'G', 'S'); ok(!T.view(d).cornered && seal().tell, 'cornered: not after one win'); C.resolve(d, 'G', 'S');
   ok(T.view(d).hides && seal().tell === null, 'cornered: after two it hides its stance'); d.tension = 0; const h = C.resolve(d, 'G', 'S');
-  ok(d.tension === 1 && h.events.some(e => e.t === 'held'), 'cornered: win the hidden turn and a pip stays'); ok(T.view(d).cornered && !T.view(d).hides && seal().tell, 'cornered: then it stands again, still cornered');
+  ok(h.dmgR >= 2 + T.CORNER.take - 1 && h.events.some(e => e.t === 'held'), 'cornered: beat it now and it costs it more: ' + h.dmgR); ok(T.view(d).cornered && !T.view(d).hides && seal().tell, 'cornered: then it stands again, still cornered');
   d.tension = 0; d.trial.cup = { p: 0, r: 0 }; const l = C.resolve(d, 'G', 'F'); ok(l.dmgP === 3 - 1 + T.CORNER.hit || l.dmgP === 2 - 1 + T.CORNER.hit, 'cornered: its hit is heavier'); ok(!T.view(d).cornered, 'cornered: and that ends it');
   C.resolve(d, 'G', 'S'); C.resolve(d, 'G', 'S'); C.resolve(d, 'G', 'G'); ok(!T.view(d).cornered, 'cornered: a clash ends it too');
   const c = duelIn('nave', 30).d; T.lesson(c, true); C.resolve(c, 'S', 'F'); T.lesson(c, false); C.resolve(c, 'S', 'F'); C.resolve(c, 'S', 'F'); ok(!T.view(c).cornered, 'cornered: never in the fight that teaches');

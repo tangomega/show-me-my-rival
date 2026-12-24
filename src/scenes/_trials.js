@@ -100,7 +100,7 @@
         if (w.sore) stripCol = 19; else if (w.trust) stripCol = 21;
       }
       if (id === 'moon') {
-        strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'IT CANNOT DIE YET. REPEAT ' + WORD[w.bet] : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
+        strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'OPEN AN EYE FIRST: REPEAT ' + WORD[w.bet] : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
           : 'MAY BET ' + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '? BREAK +' : '. BREAK +') + w.pay + (w.curse ? '. REPEAT -' + w.curse : '');
         if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
       }
@@ -166,6 +166,37 @@
       met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign; G.save();
     };
 
+    // ---------------------------------------------------------------- what each button would do now
+    // The whole price, everything counted: what a move deals if it wins and what it costs if it loses. Played on copies by the
+    // real rules, from what is on the screen: nothing of the seal goes in.
+    var price = {};
+    function sim(m, r) {
+      var c = R.Combat.clone(S.duel), e, q = { p: 0, r: 0, over: null }, i, bled;
+      c.intel = null; c.pendingEvents = [];
+      TR.open(c, { habit: shown.habit });
+      e = R.Combat.resolve(c, m, r);
+      for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') q[e.events[i].side] += e.events[i].n;
+      if (!c.over) { bled = c.tally.lostP; R.Combat.beginTurn(c); q.p += c.tally.lostP - bled; }      // an open wound takes its share before the next choice
+      q.over = c.over;
+      return q;
+    }
+    function reckon(legalR) {
+      var i, m, w, l;
+      price = {};
+      for (i = 0; i < 3; i++) {
+        m = MOVES[i]; if (!S.legal[m]) continue;
+        w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null;
+        price[m] = { hit: !w ? 'NO HIT' : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: l ? '\u2665-' + l.p : 'SAFE', dead: !!l && l.over === 'r' };
+      }
+    }
+    room.foot = function (g, x, y, m) {
+      var o = price[m], by = y + L.btnH - 12;
+      if (!o) return;
+      g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
+      R.Font.draw(g, o.hit, x + 6, by + 1, o.col);
+      if (o.dead) R.UI.skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === 'SAFE' ? 28 : 19, RT);
+    };
+
     // ---------------------------------------------------------------- one turn
     room.turn = function* () {
       var duel = S.duel, brain = G.brain, pend = run.pending;
@@ -216,8 +247,9 @@
       shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit || null, tells: sealed.tells || null };
       plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : view.want ? 'IT ' + MAY[view.urge] + WORD[view.want] : '';
       if (view.cornered) {
-        if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
-        yield* once('corner', 'CORNERED', 'Beat me twice running and I hide my stance for a turn. My hit deals ' + TR.CORNER.hit + ' more until I land one or we clash.');
+        if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); k.play(V, 'stagger', 0.2); k.burst('ember', V.x, -18, 10, -Math.PI / 2, 2.4);       // bent, bleeding, and about to try anything
+          if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
+        if (view.hides) yield* once('corner', 'CORNERED', 'Beat me twice running and I hide my stance for a turn. My hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until I land one or we clash.');
       } else if (view.lunge) {
         word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
         yield* once('lunge', 'NOTHING TO LOSE', 'A broken guard makes a wild blade. If you both Strike while mine is broken, you lose ' + TR.LUNGE + '. While yours is broken, I do.');
@@ -246,6 +278,7 @@
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1;
       S.order = flur ? [] : null;
       S.hint = flur ? 'PICK FIRST' : K.hintFor(duel);
+      if (flur || tut) price = {}; else reckon(legalR);
       hold = true; st.breathe(true);
       S.input = true;
       yield function () { return S.choice !== null || (S.order && S.order.length === 3); };
@@ -313,7 +346,7 @@
       else if (e.t === 'dmg' && (e.by === 'breath' || e.by === 'clash')) { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
       else if (e.t === 'dmg' && e.by === 'burn') { K.hurt(e.side, 1); num(e.side, '-1', 19); if (e.side === 'p') sfx('ember'); }
       else if (e.t === 'dmg' && e.by === 'lunge') { K.hurt(e.side, e.n); num(e.side, '-' + e.n, 19); k.shake(2); sfx('hit', { pitch: 0.8 }); }
-      else if (e.t === 'held') { word('YOU HELD. NEXT HIT +1', 21); sfx('bell', { pitch: 1.2 }); }
+      else if (e.t === 'held') { word('CORNERED: +' + TR.CORNER.take, 21, true); sfx('bell', { pitch: 1.2 }); }
       else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
       else if (e.t === 'pour') sfx('cup_pour');
       else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); sfx('glass_clink'); }
@@ -539,7 +572,7 @@
           plate(g, plates.a, x, st.flipY ? (card ? L.bandY - card.lines.length * 9 - 40 : Math.min(L.bandY - 12, y + 18)) : y - 4, MCOL[shown.tell]);
           plate(g, plates.b, x, st.flipY ? L.arenaY + 22 : L.bandY - 12, MCOL[shown.mirror]);
         } else if (plates.a) plate(g, plates.a, x, y - 6, view.sore ? 19 : view.cornered && !shown.tell && !shown.habit ? 19 : MCOL[shown.habit || shown.tell || view.want]);
-        if (view.cornered && !shown.tells) plate(g, 'ITS HIT +' + TR.CORNER.hit, x, st.flipY ? y - 4 : y - (S.stamp !== null ? 30 : 18), 19);
+        if (view.cornered && !shown.tells) plate(g, 'ITS HIT +' + TR.CORNER.hit + '  YOURS +' + TR.CORNER.take, x, st.flipY ? y - 4 : y - (S.stamp !== null ? 30 : 18), 19);
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 6, 'open', S.glass, 'r');
         if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y - 18, S.stamp ? 28 : 19);
         if (S.called) plate(g, S.calledText, at(P), st.headY(P) - 18, 31);

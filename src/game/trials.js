@@ -16,10 +16,10 @@
   // fight has a second half. COOL: how much less honest its stances are from then on.
   // OWED: the most that comes back in the player's next hit of what the turn stopped or gave back. BAIT: after two true stances in a row,
   // how much less likely each further one is to be true.
-  // CORNER: win `at` exchanges in a row and it is cornered: it hides its stance for one turn, and its hit deals `hit` more until
-  // it lands one or the blades clash. Win the hidden turn too and a pip stays with you.
+  // CORNER: win `at` exchanges in a row and it is cornered: it hides its stance for one turn, and until it lands one or the
+  // blades clash its hit deals `hit` more and yours `take` more: whoever wins the next one wins a lot.
   // LUNGE: with its guard broken a side has nothing to lose: Strike against its Strike costs the other this much, but never its last health.
-  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3 }, LUNGE = 2;
+  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 2;
   var TUNE = {
     // drive: paces won by the first, second and third Strike of a charge. cut: damage by the winning move. cash: a Guard or Feint
     // that ends a charge cuts this much deeper. hurt: the most a loss inside a charge adds (1 for each Strike in it).
@@ -33,7 +33,7 @@
     draught: { hp: 1.5, slack: 0.06, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
     // obey: how often a ghost keeps its habit. trap: how often one that lies waits for you to punish it, by ghost (sly).
     // trust: added to the read of a habit you have matched. doubt: how much less a ghost that trusts you keeps it.
-    wake: { hp: 0.86, ghosts: 3, obey: [0.42, 0.56], trap: [0.55, 0.72], sly: [0.6, 0.6, 0.3], stubborn: 0.62, bonus: 1, trust: 2, faith: 0.6, cold: 0.4, need: 2 },
+    wake: { hp: 0.72, ghosts: 3, obey: [0.42, 0.56], trap: [0.55, 0.72], sly: [0.6, 0.6, 0.3], stubborn: 0.62, bonus: 1, trust: 2, faith: 0.6, cold: 0.4, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
     moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
@@ -334,7 +334,7 @@
       if (w === 'r' && pm === bet) n = M.curse[t.eyes];
     }
     if (owed) t.owed = 0;
-    if (t.beat === undefined || t.beat < 0) if (w === 'r' && cornered(duel)) n += CORNER.hit;
+    if (t.beat === undefined || t.beat < 0) if (cornered(duel)) n += w === 'r' ? CORNER.hit : CORNER.take;
     return n + owed;
   }
 
@@ -469,7 +469,7 @@
     });
     res.cornered = !n && cornered(duel);
     t.wins = n || w !== 'p' || t.fresh ? 0 : (t.wins || 0) + 1;
-    if (res.cornered && w === 'p' && !duel.over && t.wins === CORNER.at + 1) { duel.tension = Math.max(1, duel.tension); ev.push({ t: 'held' }); }
+    if (res.cornered && w === 'p') ev.push({ t: 'held' });
     t.raw = null;
     t.fresh = false; t.own = false;
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way
