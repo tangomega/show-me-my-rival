@@ -1,0 +1,105 @@
+// SHOW ME MY RIVAL - the row: what the ruthless are made of (KARMA.md, SEVENTH_PACING.md). Pure rules: no screen, no clock, no dice but the caller's.
+//
+// On the ruthless route the second hit in a row, his or yours, does not fall. It hangs in the air over the one it was meant for, and
+// everything either of you does next is added to it. It belongs to whoever hit last, and it can change hands with every exchange:
+//   you win    it grows, and it hangs over him. You get health back: here that is the only way to any;
+//   he wins    it grows, and it hangs over you;
+//   a clash    it grows by a little and stays where it is.
+// While it hangs over him you may let it fall: he takes all of it. While it hangs over you, you may give way: half of it falls on you, and his row
+// is broken. He never lets go. After the last exchange (LINKS) it falls by itself, all of it, on whoever is under it. When it is more than he has left it falls at once.
+//
+// State: duel.altar.red = { side: who holds it, pot, n: exchanges so far, path: who took each of them ('p', 'r', 'c'), from: the move it began with } while it is open;
+// duel.altar.reds: how many this stage has had. Plain data, saved with the duel.
+(function (R) {
+  'use strict';
+  var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
+  var T = {
+    STAGES: [3, 4],        // of the route: once in each
+    LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
+    LINKS: 4,              // exchanges, and then it falls
+    GROW: [2, 2, 3, 3],    // what a hit adds to it
+    TIE: 1,                // what a clash adds to it
+    GIVE: 0.5,             // the share of it that falls on you when you give way
+    FEED: 2,               // health for each of your hits
+    TRUE: [0.6, 0.55, 0.5, 0.45]      // how often his stance is true at each exchange, before what he knows of the player
+  };
+
+  function of(duel) { return (duel && duel.altar && duel.altar.red) || null; }
+  function grow(p) { return T.GROW[Math.min(p.n, T.GROW.length - 1)]; }
+
+  // May this exchange stay in the air? By the size of the row it was hit with: R.Altar has put it into the events.
+  function can(duel, res) {
+    var a = duel && duel.altar, w = res && res.winner, i, e, row = 0;
+    if (!a || a.soul !== 'S' || a.red || a.reds || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
+    for (i = 0; i < res.events.length; i++) { e = res.events[i]; if (e.t === (w === 'p' ? 'fury' : 'rage')) row = e.n; }
+    return row > R.Karma.TUNE.HEAT[a.stage] && (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST;
+  }
+  // Takes the blow back out of the health of the one it hit, and holds it over him.
+  function open(duel, res) {
+    var a = duel.altar, w = res.winner, n = w === 'p' ? res.dmgR : res.dmgP;
+    if (w === 'p') { duel.r.hp += n; duel.tally.lostR -= n; } else { duel.p.hp += n; duel.tally.lostP -= n; }
+    a.red = { side: w, pot: n, n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = 1;
+    return a.red;
+  }
+
+  // What he seals against. Same shape as R.Combat.payoff: value to the Rival by [his move][the player's].
+  function payoff(duel) {
+    var p = of(duel), g = grow(p), o = {}, i, j, r, m;
+    for (i = 0; i < 3; i++) { r = MOVES[i]; o[r] = {}; for (j = 0; j < 3; j++) { m = MOVES[j]; o[r][m] = m === r ? (p.side === 'r' ? 1 : -1) * (p.pot + T.TIE) : BEATS[m] === r ? -(p.pot + g + T.FEED) : p.pot + g; } }
+    return o;
+  }
+  // One answer. q: as for brain.commit, without payoff, legal moves and honesty.
+  function seal(duel, brain, q) {
+    var c = {}, k, s;
+    for (k in q) c[k] = q[k];
+    c.payoff = payoff(duel); c.legalR = R.Combat.legal(duel, 'r'); c.legalP = R.Combat.legal(duel, 'p'); c.honestyBase = T.TRUE[of(duel).n];
+    s = brain.commit(c); s.beat = null; s.shown = true;
+    return s;
+  }
+  // Names this answer for everything that is counted by turns (the sign on his body).
+  function key(duel) { return duel.turn + 'r' + of(duel).n; }
+
+  // What each choice would do, for the buttons.
+  function odds(duel) {
+    var p = of(duel), g, w;
+    if (!p) return null;
+    g = grow(p); w = p.pot + g;
+    return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? p.pot : Math.floor(p.pot * T.GIVE),
+      kills: w >= duel.r.hp, tieKills: p.side === 'p' && p.pot + T.TIE >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && Math.floor(p.pot * T.GIVE) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
+  }
+
+  // It falls: n on side. The row goes on for whoever it belongs to, unless you gave way.
+  function fall(duel, side, n, gave) {
+    var a = duel.altar, H = R.Karma.TUNE.HEAT[a.stage], r;
+    a.red = null;
+    a.fury = side === 'r' ? Math.max(a.fury, Math.min(R.Karma.TUNE.FURY, 2)) : H; a.rage = side === 'p' && !gave ? R.Karma.TUNE.RAGE : H;
+    r = R.Combat.strike(duel, side, n, 'row'); r.side = side; r.n = n; r.gave = !!gave;
+    return r;
+  }
+  // The player lets go of it, or gives way under it.
+  function out(duel) {
+    var p = of(duel);
+    if (!p) return null;
+    return p.side === 'p' ? fall(duel, 'r', p.pot) : fall(duel, 'p', Math.floor(p.pot * T.GIVE), true);
+  }
+
+  // One exchange. Returns { pm, rm, winner, clash, was: who held it, side, pot, gain, heal, n: the exchange it was, done, fall: null or as out(), over }.
+  function play(duel, pm, rm) {
+    var p = of(duel), o = { pm: pm, rm: rm, winner: pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', clash: pm === rm, was: p.side, side: p.side, pot: p.pot, gain: 0, heal: 0, n: p.n, done: false, fall: null, over: null, turn: key(duel) };
+    o.gain = o.clash ? T.TIE : grow(p); p.pot += o.gain; o.pot = p.pot;
+    if (o.winner) { p.side = o.side = o.winner; }
+    if (o.winner === 'p' && (o.heal = Math.max(0, Math.min(T.FEED, duel.p.maxHp - duel.p.hp))) > 0) duel.p.hp += o.heal;
+    p.path += o.winner || 'c'; p.n++;
+    if (p.n >= T.LINKS || p.side === 'p' && p.pot >= duel.r.hp) { o.done = true; o.fall = fall(duel, p.side === 'p' ? 'r' : 'p', p.pot); }
+    o.over = duel.over;
+    return o;
+  }
+
+  function sane(a) {
+    var p = a.red;
+    return p === undefined || p === null || !!(typeof p === 'object' && a.soul === 'S' && (p.side === 'p' || p.side === 'r') && p.n >= 0 && p.n < T.LINKS && p.n === Math.floor(p.n) && p.pot > 0 && p.pot === Math.floor(p.pot) && MOVES.indexOf(p.from) >= 0 && typeof p.path === 'string' && p.path.length === p.n && /^[prc]*$/.test(p.path));
+  }
+
+  R.Red7 = { TUNE: T, of: of, can: can, open: open, seal: seal, key: key, odds: odds, payoff: payoff, out: out, play: play, sane: sane };
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -68,6 +68,7 @@
     function paint(dt) {
       var a = S.duel.altar;
       if (!a.soul || !view) return;
+      if (st.red && st.red.show) { st.opts.karma = KA; KA.step = a.stage - 1; KA.heat = st.red.show.heat; KA.time = st.red.show.time; return; }      // red7: the row says what the place shows
       st.opts.karma = KA; KA.step = a.stage - 1;
       if (KA.broken !== null) KA.broken += dt;
       if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = full && S.input ? Math.max(0, left / full) : 1; }
@@ -75,6 +76,7 @@
       else { KA.found = !!found; KA.sign = found; KA.signs = S.input && view.signs || []; KA.lying = !!found && KA.signs.indexOf(found) >= 0; }
     }
     api.blind = function () { return glance < 0; };                                          // his stance is gone again
+    api.rest = function () { full = left = glance = 0; };                                   // red7: nothing of the turn before goes on
     api.slow = function () { return slow; };
 
     // ---------------------------------------------------------------- what the buttons say
