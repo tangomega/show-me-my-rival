@@ -467,9 +467,9 @@ function sBonfire() {
     frames(600); ok(E.gone === 'duel', 'and the scene goes to the duel');
   }
 
-  // ended with a Feint: it takes nothing, with doors and without
+  // ended with a Feint in a room that pays with it (R.Forge.PAY): it takes nothing, with doors and without
   for (const n of [2, 6]) {
-    mkGame(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; run = runAtBonfire(n, 5200 + E.H + n, null, 'F');
+    mkGame(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; { let sd = 5200 + E.H + n; do run = runAtBonfire(n, sd++, null, 'F'); while (run.offer.gift !== 'deny' && sd < 5400 + E.H + n); }
     ok(run.offer.gift === 'deny' && run.offer.rivalPick === null && !run.offer.other, 'a Feint denies its draft'); choices = run.offer.choices.slice();
     enter('bonfire'); frames(500);
     if (n === 2) { tap(40, cur.peek().doors[0].y + 20); frames(20); tapBtn('ENTER'); frames(900); }

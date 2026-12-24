@@ -56,4 +56,4 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 | deceitful | 48% | 23% (0% `first`) | 34 |
 | mixed (eight runs) | 41 to 79%, more the more endings were merciful | 1 to 8% | 45 to 48 |
 
-Twenty-seven Claude players in six rounds (24 December): fight 7 scored 7 to 8 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7. No person has tested these numbers yet.
+Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. No person has tested these numbers yet.

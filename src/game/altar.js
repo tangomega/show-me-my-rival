@@ -117,6 +117,7 @@
       stolen: act === 3 && !plain && isMove(o.stolen) ? o.stolen : null, grab: act === 3 ? (fierce ? R.Karma.TUNE.GRAB : TUNE.GRAB) : 0, fierce: fierce, play: play, hard: plain ? 0 : Math.max(0, int(o.hard, 0)),
       burn: null,                                               // the move that burns
       last: act === 3 && !plain && isMove(o.stolen) ? o.stolen : null,
+      five: !plain && SOULS[o.five] ? o.five : null, turned: false,      // the ending of fight 5: how he turns at half health, in every stage of a mixed run (turnsNow)
       open: plain || SOULS[o.trait] ? false : o.open !== undefined ? !!o.open : act === 4,
       first: first, shut: isMove(o.shut) ? o.shut : null, fin: null,
       trait: act === 4 && !plain && SOULS[o.trait] ? o.trait : null, guards: R.Karma.TUNE.LAY,      // what most of the six endings were (R.Karma.trait), live once the recital is over
@@ -146,6 +147,18 @@
   // PUBLIC. Is this the first turn of the stage that he fights himself (after the recital, where there is one)?
   function opens(duel) { var a = duel && duel.altar; return !!a && !a.play && duel.turn === 1 + (a.since | 0); }
   // PUBLIC. What most of the six endings were, while it is a rule of this fight (the last stage of a mixed run): 'S' | 'G' | 'F' | null.
+  // The ending of fight 5 turns every stage of a mixed run at half his health (KARMA.md). S: every hit deals more, his and yours. G: a Guard
+  // you win ends the stage. F: he shows two stances, and one is true; a clash costs you health. The six you killed only know the first.
+  function five(a) { return a && a.five && a.turned && !a.play ? a.five : null; }
+  function turnsNow(duel) { var a = duel.altar; return !!a && !!a.five && !a.turned && !a.play && !duel.over && !(a.six && a.five !== 'S') && !a.str && duel.r.hp * 2 <= duel.r.maxHp; }
+  // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
+  function twin(duel, q, s) {
+    var low = q.legalR.filter(function (m) { return LOSES_TO[m] === s.move; })[0], high = q.legalR.filter(function (m) { return m === LOSES_TO[s.move]; })[0], x;
+    if (!low && !high) return;
+    x = !high || low && q.rng.next() < R.Karma.TUNE.TWIN ? low : high;
+    if (q.rng.next() < 0.5) { s.tell = s.move; s.two = x; } else { s.tell = x; s.two = s.move; }
+    s.honest = s.tell === s.move;
+  }
   function trait(a) { return a && a.trait && !a.play && !a.soul ? a.trait : null; }
   // PUBLIC. The rule of a pure route: { k, rage, fury | word, trust, need, belief (of each move) | signs, out }, or null. What he pretends is
   // never told, and neither is which sign it is.
@@ -380,6 +393,7 @@
   // Called by R.Combat.beginTurn once per turn. He takes the move the player last won with.
   function onTurn(duel) {
     var a = duel.altar, ev = [], ps, rs;
+    if (turnsNow(duel)) { a.turned = true; ev.push({ t: 'five', k: a.five }); }
     if (!a || a.act !== 3 || bare(a) || a.stolen || duel.over) return ev;
     if (a.grab > 0) a.grab--;
     if (a.grab > 0 || !a.last) return ev;
@@ -404,7 +418,7 @@
   function whole(f) { var s = f.status; return !(s.guardBroken > 0 || s.sealed.S > 0 || s.sealed.G > 0 || s.sealed.F > 0); }
   function stringDue(duel) {
     var a = duel.altar;
-    return !!(a && !duel.over && a.law && !a.str && !a.play && !(a.rest > 0) && whole(duel.r) && !(duel.p.status.guardBroken > 0));
+    return !!(a && !duel.over && five(a) !== 'F' && a.law && !a.str && !a.play && !(a.rest > 0) && whole(duel.r) && !(duel.p.status.guardBroken > 0));
   }
 
   // Which blow carries the lie / the truth. Equilibrium weights, tilted by the trust estimate: a player who answers
@@ -479,6 +493,7 @@
         q.force = { move: m, tell: q.rng.next() < R.Karma.TUNE.HONEST_S || !x.length ? m : x[q.rng.int(x.length)] };
       }
     }
+    if (five(a) === 'F') { q = copy(q); q.exploit *= R.Karma.TUNE.TWIN_X; }      // the second face is his weapon, not your habits
     m = habitMove(duel);
     if (m) q = byHabit(brain, q, m);
     s = brain.commit(q);
@@ -488,6 +503,7 @@
     }
     s.beat = null;
     s.shown = !q.noTell;
+    if (five(a) === 'F' && s.shown && !duel.mimic) twin(duel, q, s);
     return s;
   }
 
@@ -583,6 +599,7 @@
     if (trait(a) === 'F' && duel.intel && duel.intel.honest === false) {
       if (w === 'p') { n += R.Karma.TUNE.SEEN_T; res.caught = R.Karma.TUNE.SEEN_T; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.BELIEVED; res.fooled = R.Karma.TUNE.BELIEVED; }
     }
+    if (w && five(a) === 'S' && (w === 'r' || !a.six)) { n += R.Karma.TUNE.FURY5; res.events.push({ t: 'five', n: R.Karma.TUNE.FURY5 }); }
     if (w === 'r' && a.hard > 0) n += a.hard;
     if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT + (a.play.grim ? a.play.i - a.play.right : 0);      // grim: every one you missed is in it
     if (a.soul !== 'S' && bare(a) && w === 'r') n += R.Karma.TUNE[a.soul === 'G' ? 'HARD' : 'HARD_F'][a.stage];
@@ -635,6 +652,11 @@
     if (trait(a) === 'G' && w === 'p' && res.pm === 'G' && !duel.over) {
       a.guards--; ev.push({ t: 'laid', n: a.guards });
       if (a.guards <= 0) { duel.over = 'p'; res.finish = 'trust'; }
+    }
+    if (five(a) === 'G' && w === 'p' && res.pm === 'G' && !duel.over) { duel.over = 'p'; res.finish = 'trust'; ev.push({ t: 'offer' }); }
+    if (five(a) === 'F' && !w && !duel.over && !duel.mimic && !s && (x = Math.min(R.Karma.TUNE.TWIN_C, duel.p.hp)) > 0) {
+      duel.p.hp -= x; duel.tally.lostP += x; res.dmgP += x; ev.push({ t: 'dmg', side: 'p', n: x, by: 'clash' });
+      if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
     }
     if (a.soul === 'S' && !duel.over) {
       if (w === 'p') a.breath = Math.min(R.Karma.TUNE.BREATH[a.stage], a.breath + 1);
@@ -735,8 +757,9 @@
     } else if (a.rest > 0) a.rest--;
 
     if (a.play) {                                                 // the next of the six; after the last one the fight begins
-      res.play = { n: a.play.seq[a.play.i].n, right: w === 'p' };
-      if (w === 'p') a.play.right++;
+      x = a.play.seq[a.play.i];                                   // only a cut is a wrong answer; where you turned your back there was nothing to remember
+      res.play = { n: x.n, right: w !== 'r' || x.blow === 'B' };
+      if (res.play.right) a.play.right++;
       if (++a.play.i >= a.play.seq.length) {
         ev.push({ t: 'played', n: a.play.right, all: a.play.right === a.play.seq.length });
         if (!duel.over && a.play.right === a.play.seq.length) {
@@ -850,7 +873,7 @@
 
   R.Altar = {
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, forecast: forecast,
-    play: play, opens: opens, trait: trait, soul: soul, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
+    play: play, opens: opens, trait: trait, five: five, soul: soul, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };

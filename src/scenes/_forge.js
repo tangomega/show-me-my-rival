@@ -148,10 +148,11 @@
   function* finisher(S) {
     var run = R.Game.run, K = R.Text.karma, F, i, m, g;
     if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
-    F = { cols: [], met: R.Karma.metNow(run), yielded: !!run.duel && !!run.duel.trial && run.duel.trial.way === 'yield', last: run.duelN === R.Forge.FIGHTS, sel: null, from: S.clock + 0.45 };
+    var Q = K.rooms[R.Forge.roomAt(run, run.duelN)] || null, x2 = R.Karma.metNow(run) ? 2 : 1;
+    F = { cols: [], ask: Q ? Q.ask : R.Text.forge.endIt, met: R.Karma.metNow(run), yielded: !!run.duel && !!run.duel.trial && run.duel.trial.way === 'yield', last: run.duelN === R.Forge.FIGHTS, sel: null, from: S.clock + 0.45 };
     for (i = 0; i < 3; i++) {
       m = R.Karma.CHARS[i]; g = giftOf(run, m);
-      F.cols.push({ m: m, act: K[m].act, name: R.Text.move(m).toUpperCase(), gain: '+ ' + R.Text.forge.GIFT[g || 'none'].short, price: run.duelN === R.Forge.FIGHTS ? '' : '- ' + K[m].price });
+      F.cols.push({ m: m, act: Q ? Q[m] : K[m].act, name: R.Text.move(m).toUpperCase(), gain: g ? '+ ' + R.Text.forge.GIFT[g].short(x2) : '', price: run.duelN === R.Forge.FIGHTS ? '' : '- ' + K[m].price });
     }
     S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
     R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
@@ -181,7 +182,7 @@
       c = F.cols[i]; x = xs[c.m] + (w >> 1); if (i) px(g, 5, xs[c.m] - 2, y - 22, 1, 17);
       for (k = 0; k < 2; k++) R.Font.draw(g, c.act[k], x, y - 22 + k * 9, LIT[c.m], CS);
     }
-    R.Font.draw(g, T.endIt, 90, y - 35, 21, CS);
+    R.Font.draw(g, F.ask, 90, y - 35, 21, CS);
     if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 60); g.globalAlpha = 1; }
   }
 
