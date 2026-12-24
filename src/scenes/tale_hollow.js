@@ -1,6 +1,6 @@
 // SHOW ME MY RIVAL - tale: THE HOLLOW, an idea for the seventh fight of a run that used all three endings evenly (R.Tale, _tale.js).
 // One rule, for both: a blow you throw is gone until all of yours are thrown. The last one left hits hardest.
-// He is a coat with nobody in it. What he still has stands inside, in the colour of its button; the last one left grows until it fills the coat.
+// He is a tower clock without a face. What he still has stands behind its door, in the colour of its button; what he has thrown stays outside, grey. The last one left comes down, as tall as the tower.
 // Two chapters: LAST adds 4 to the last blow; then only the last blow cuts at all. The end is the same rule: you give two blows away.
 //   parts: intro, final, end_S, end_G, end_F, kill_S, kill_G, kill_F
 (function (R) {
@@ -29,33 +29,37 @@
     F: [[-0.3, 0, -0.2, -0.56, 0.06, -0.62, 0.22, 0], [-0.26, -0.55, -0.3, -0.74, -0.18, -0.84, -0.05, -0.77, -0.04, -0.56], [0.0, -0.52, 0.28, -0.38, 0.25, -0.3, -0.02, -0.4], [0.22, -0.4, 0.68, -0.08, 0.64, -0.02, 0.2, -0.32]]
   };
   function one(g, m, x, y, h, c, d) { var q = MAN[m], i; for (i = 0; i < q.length; i++) poly(g, c === undefined ? col(m) : c, x, y, h, q[i], d); }
-  // the coat. s = its height, open 0..1, men = 'SGF' what stands in it, grow 0..1 = the last one fills it, d = -1: they look right
-  var HEM = [0.42, 0, 0.3, 0.025, 0.2, -0.005, 0.08, 0.02, -0.06, 0, -0.2, 0.025, -0.3, 0, -0.42, 0.02];
-  function coat(g, x, y, s, open, men, grow, t, many, d) {
-    var w = 0.05 + 0.25 * open, i, k, b = Math.sin(t * 1.3) * 0.008, n = men ? men.length : 0, h, sw = Math.sin(t * 0.9) * 0.012, T = [-0.3, -0.8 - b, -0.2, -0.9 - b, -0.19, -1.06 - b, 0.19, -1.06 - b, 0.2, -0.9 - b, 0.3, -0.8 - b], j;
-    function in_(c, q, o) { var r = [], m; for (m = 0; m < q.length; m += 2) r.push(q[m] + (o ? (q[m] < 0 ? -o : o) : 0), q[m + 1] - (o || 0)); poly(g, c, x, y, s, r); }
-    for (j = 0; j < 2; j++) for (i = -1; i < 2; i += 2) {                                                                                 // two sleeves, and no hand in either
-      k = i * sw; poly(g, j ? (i < 0 ? 5 : 2) : 1, x, y, s, j ? [i * 0.24, -0.83 - b, i * 0.33, -0.79 - b, i * 0.55 + k, -0.33, i * 0.42 + k, -0.29] : [i * 0.22, -0.85 - b, i * 0.34, -0.81 - b, i * 0.572 + k, -0.325, i * 0.41 + k, -0.27]);
-      if (j) poly(g, 1, x, y, s, [i * 0.53 + k, -0.345, i * 0.545 + k, -0.33, i * 0.425 + k, -0.295, i * 0.43 + k, -0.32]);
-    }
-    in_(1, HEM.concat(T), 0.014); in_(5, HEM.concat(T)); poly(g, 2, x, y, s, [0.42, 0, 0.3, 0.025, 0.2, 0, 0.16, -0.7, 0.12, -1.06 - b, 0.19, -1.06 - b, 0.2, -0.9 - b, 0.3, -0.8 - b]);
-    for (i = 0; i < 2; i++) poly(g, 2, x, y, s, [-0.36 + i * 0.07, 0, -0.345 + i * 0.07, 0, -0.27 + i * 0.03, -0.55, -0.275 + i * 0.03, -0.55]);
-    poly(g, 1, x, y, s, [-w - 0.03 * open, 0, -w, -0.5, -0.12, -0.86 - b, -0.13, -1.03 - b, 0.13, -1.03 - b, 0.12, -0.86 - b, w, -0.5, w + 0.03 * open, 0]);          // and inside there is nothing
-    for (i = -1; i < 2; i += 2) poly(g, i < 0 ? 8 : 6, x, y, s, [i * 0.13, -1.04 - b, i * 0.2, -0.9 - b, i * (w + 0.06), -0.56, i * (w + 0.005), -0.5, i * 0.125, -0.86 - b]);          // the lapels
-    if (many) { for (i = 0; i < many.length; i++) { k = many.length > 1 ? i / (many.length - 1) - 0.5 : 0; one(g, many[i], x + k * s * 0.42 * open, y - s * (i % 2 ? 0.14 : 0.03), s * 0.24); } return; }
-    for (i = 0; i < n; i++) { k = n === 1 ? 0 : n === 2 ? (i - 0.5) * 1.1 : i - 1; h = n === 1 ? mix(0.3, 0.68, grow) : 0.3; one(g, men[i], x + k * s * 0.155, y - s * (n === 3 && i === 1 ? 0.55 : n === 1 ? 0.3 - 0.27 * grow : 0.3) + (n === 1 ? Math.sin(t * 3) * 0.6 : 0), s * h, undefined, d); }
+  // the clock. s = its size, feet at (x, y), open 0..1 = its door, men = 'SGF' what he still has, grow 0..1 = the last one comes down, d = -1: they look right.
+  // many = six on the ledge instead, dead = it has stopped, hit 0..1 = a stroke of the bell
+  var LEDGE = 0.42;
+  function clock(g, x, y, s, open, men, grow, t, many, d, dead, hit) {
+    var i, k, a, n = men ? men.length : 0, w = 0.27 * open, sw = dead ? 0 : Math.sin(t * 2.6) * 0.075, out = !many && n && n < 3 ? less(less(ALL, men[0]), men[1] || '') : '', R0 = 0.135 * s, cy = y - s * 0.97, cx = x, yy;
+    poly(g, 1, x, y, s, [-0.37, 0.012, -0.345, -1.11, -0.41, -1.11, 0, -1.37, 0.41, -1.11, 0.345, -1.11, 0.37, 0.012]);
+    poly(g, 5, x, y, s, [-0.355, 0, -0.33, -1.1, 0.33, -1.1, 0.355, 0]); poly(g, 2, x, y, s, [0.2, 0, 0.19, -1.1, 0.33, -1.1, 0.355, 0]); poly(g, 8, x, y, s, [-0.355, 0, -0.33, -1.1, -0.295, -1.1, -0.315, 0]);
+    poly(g, 6, x, y, s, [-0.38, -1.12, 0, -1.35, 0, -1.12]); poly(g, 2, x, y, s, [0, -1.35, 0.38, -1.12, 0, -1.12]);
+    for (yy = -Math.ceil(R0); yy <= R0; yy++) { a = Math.sqrt(Math.max(0, R0 * R0 - yy * yy)); box(g, hit > 0.4 ? 23 : 8, cx - a, cy + yy, a * 2, 1); k = R0 * 0.66; if (Math.abs(yy) < k) { a = Math.sqrt(k * k - yy * yy); box(g, 1, cx - a, cy + yy, a * 2, 1); } }                     // where a face should be there is a hole
+    for (i = 0; i < 12; i++) box(g, 1, cx + Math.sin(i * Math.PI / 6) * R0 * 0.83 - 0.5, cy - Math.cos(i * Math.PI / 6) * R0 * 0.83 - 0.5, 1, 1);
+    poly(g, 1, x, y, s, [-0.085, -0.02, -0.085, -0.36, 0.085, -0.36, 0.085, -0.02]); poly(g, 8, x, y, s, [-0.008, -0.36, 0.008, -0.36, sw + 0.008, -0.13, sw - 0.008, -0.13]); poly(g, dead ? 6 : 9, x, y, s, [sw - 0.035, -0.12, sw, -0.155, sw + 0.035, -0.12, sw, -0.075]);
+    poly(g, 1, x, y, s, [-0.28, -LEDGE, -0.28, -0.8, 0.28, -0.8, 0.28, -LEDGE]);
+    for (i = -1; i < 2; i += 2) if (w < 0.268) poly(g, i < 0 ? 6 : 5, x, y, s, [i * w, -LEDGE, i * w, -0.79, i * 0.275, -0.79, i * 0.275, -LEDGE]);
+    if (open < 0.05) poly(g, 1, x, y, s, [-0.004, -LEDGE, -0.004, -0.79, 0.004, -0.79, 0.004, -LEDGE]);
+    poly(g, 1, x, y, s, [-0.53, -LEDGE + 0.035, -0.53, -LEDGE - 0.008, 0.53, -LEDGE - 0.008, 0.53, -LEDGE + 0.035]); poly(g, 8, x, y, s, [-0.52, -LEDGE + 0.012, -0.52, -LEDGE, 0.52, -LEDGE, 0.52, -LEDGE + 0.012]);
+    if (many) { for (i = 0; i < many.length; i++) { k = many.length > 1 ? i / (many.length - 1) - 0.5 : 0; one(g, many[i], x + k * s * 0.9, y - s * LEDGE, s * 0.24, dead ? 7 : undefined, d); } return; }
+    for (i = 0; i < out.length; i++) one(g, out[i], x + (i ? 1 : -1) * s * 0.43, y - s * LEDGE, s * 0.25, 7, i ? 1 : -1);
+    if (w < 0.1) return;
+    for (i = 0; i < n; i++) { k = n === 1 ? 0 : n === 2 ? (i - 0.5) * 1.2 : i - 1; one(g, men[i], x + k * s * 0.18, y - s * LEDGE * (n === 1 ? 1 - grow : 1), s * (n === 1 ? mix(0.27, 0.74, grow) : 0.27), undefined, d); }
   }
   function ground(g, H, y, sun) { box(g, 9, 0, 0, 180, H); box(g, 10, 0, y, 180, H - y); box(g, 8, 0, y, 180, 1); for (var i = 0; i < 16; i++) box(g, 9, (i * 67) % 190 - 10, y + 6 + (i * i * 5) % Math.max(20, H - y), 12 + (i * 7) % 26, 1); if (sun) box(g, 8, 0, y - 3, 180, 1); }
   function you(g, x, y, clip, f, t, d) { var a = R.Art.anim('ash7', clip); if (!a) return; FO.flip = d === -1; R.Art.fighter(g, 'ash7', clip, f !== undefined && f !== null ? Math.min(f, a.n - 1) : R.Art.frameAt(a, a.total ? (t * 1000) % a.total : 0), Math.round(x), Math.round(y), FO); }
 
-  // ---------------------------------------------------------------- the place: a bare plain, and the coat behind whoever comes out of it
+  // ---------------------------------------------------------------- the place: a bare plain, and the clock behind whoever comes out of it
   // It keeps its place in the picture, whatever the camera does: what he has left must always be seen. Stand in front of it, and it goes to your other side.
   function plain(D) {
     return function (g, t, cam, o) {
       var M = D.mem, f = o.floorY, g1 = M.at ? sm(D.clock, M.at, M.at + 0.7) : 0, st = D.st, px = D.P.x, a = st.screenX({ x: px }), z = 1, x, s, y = f - 8, to, i, lo = px - 30, dt = Math.min(0.1, Math.max(0, t - (M.t0 || t))), b;
       M.t0 = t; b = st.screenX({ x: lo }); if (b <= 9) { lo = px + 30; b = st.screenX({ x: lo }); } if (Math.abs(b - a) > 8) z = Math.max(0.9, Math.min(1.9, (b - a) / (lo - px)));
       if (D.V.hidden) M.side = a > 100 ? -1 : a < 80 ? 1 : M.side || 1; to = 90 + 32 * (M.side || 1); M.sx = M.sx === undefined ? to : M.sx + Math.max(-150 * dt, Math.min(150 * dt, to - M.sx));
-      x = px + (M.sx - a) / z - (cam.x || 0); s = (118 + 14 * (M.near || 0)) / z; ground(g, f + 200, f - 26); poly(g, 8, x, y, s, [-0.42, 0, 0.42, 0, 1.4, 0.22, 0.5, 0.22]); coat(g, x, y, s, M.open === undefined ? 1 : M.open, M.his, g1, t, null, M.side || 1);
+      x = px + (M.sx - a) / z - (cam.x || 0); s = (108 + 12 * (M.near || 0)) / z; ground(g, f + 200, f - 26); i = 0.75 + 1.4 * (M.near || 0); poly(g, 8, x, y, s, [-0.36, 0, 0.36, 0, 0.3 + i, 0.16 + i * 0.08, i - 0.35, 0.16 + i * 0.08]); /* its shadow is the hour: short at first, long at the end */ clock(g, x, y, s, M.open === undefined ? 1 : M.open, M.his, g1, t, null, M.side || 1);
     };
   }
   function set(D) { var M = D.mem; D.st.setArena({ style: 1, o: {}, bounds: [-20, 200], opts: { pwho: 'ash7', who: 'k9', souls: 20, k: 0 }, back: plain(D) }); D.st.setWheel(null); M.mine = M.his = ALL; M.at = 0; M.sets = 0; M.near = 0; D.V.hidden = true; }
@@ -80,61 +84,59 @@
   // Strike, 23 s: they come out one after another, in the order you met them, and each does to you what you did to him
   function killS(g, H, t) {
     var y = Math.round(H * 0.62), i, u, m, x, left = SIX.slice(Math.min(6, Math.floor(t / 3.1) + 1)), hits = 0; ground(g, H, y - 26); for (i = 0; i < 6; i++) if (t > i * 3.1 + 1.9 && SIX[i] !== 'G') hits++;
-    poly(g, 8, 136, y - 8, 128, [-0.45, 0, 0.45, 0, 1.4, 0.2, 0.4, 0.2]); coat(g, 136, y - 8, 128, t > 19 ? mix(1, 0.2, sm(t, 19, 21)) : 1, '', 0, t, left || null);
+    poly(g, 8, 122, y - 8, 112, [-0.36, 0, 0.36, 0, 1.4, 0.2, 0.6, 0.2]); clock(g, 122, y - 8, 112, t > 19 ? 1 - sm(t, 19, 20.6) : 1, '', 0, t, left || null, 1, false, t < 18.6 ? 1 - (t % 3.1) * 2 : 0);
     if (hits > 3) you(g, 52, y + 6, 'tumble', 2, t); else if (hits > 1) you(g, 52, y + 6, 'low', 1, t); else you(g, 52, y + 6, 'idle', null, t);
     i = Math.floor(t / 3.1); u = t / 3.1 - i; m = SIX[i]; if (!m) return; x = u < 0.42 ? mix(126, 80, sm(u, 0, 0.4)) : m === 'S' ? (u < 0.6 ? mix(80, 26, sm(u, 0.56, 0.6)) : mix(26, -40, sm(u, 0.66, 1))) : m === 'G' ? mix(80, -40, sm(u, 0.62, 1)) : u < 0.7 ? 76 : mix(76, -40, sm(u, 0.74, 1));
     one(g, m === 'G' && u > 0.5 ? 'F' : m, x, y + 8 + (m === 'G' ? 5 : 0), 47, col(m)); if (m === 'S' && u > 0.56 && u < 0.62 || m === 'F' && u > 0.6 && u < 0.66) { box(g, 23, 0, y - 24, 180, 3); box(g, col(m), 0, y - 21, 180, 1); }
   }
-  // Guard, 22 s: nobody hits you. There is room for one more
+  // Guard, 22 s: nobody hits you. There is room for one more: it lifts you to its door, shuts it, and at the next hour seven come out
   function killG(g, H, t) {
-    var y = Math.round(H * 0.62), go = sm(t, 2.4, 6.4), out = sm(t, 10, 20), s = mix(mix(128, 150, go), 40, out), x = mix(mix(138, 62, go), 112, out), fy = mix(y + mix(-8, 8, go), y - 22, out), op = t < 6.6 ? 1 : t < 7.6 ? 1 - sm(t, 6.6, 7.4) : t < 14 ? 0 : sm(t, 14, 16);
-    ground(g, H, y - 26); poly(g, 8, x, fy, s, [-0.45, 0, 0.45, 0, 1.4, 0.2, 0.4, 0.2]); if (t > 7) fy -= Math.abs(Math.sin(t * 3.2)) * 2 * (t < 20 ? 1 : 0);
-    coat(g, x, fy, s, op, '', 0, t); if (t < 7.6) you(g, 58, y + 6, 'low', 1, t); if (t < 7.6 && t > 6.6) { g.save(); g.beginPath(); g.rect(0, 0, Math.max(0, x - 30 * op), H); g.rect(x + 30 * op, 0, 180, H); g.clip(); coat(g, x, fy, s, op, '', 0, t); g.restore(); }
-    if (t >= 14) { coat(g, x, fy, s, op, '', 0, t); for (var i = 0; i < 7; i++) box(g, i === 3 ? 23 : col(SIX[i > 3 ? i - 1 : i]), x - 10 * op + i * 3 * op + 0.5, fy - 9 - (i % 2) * 5 - (i === 3 ? 4 : 0), 2, i === 3 ? 9 : 7); }
+    var y = Math.round(H * 0.62), go = sm(t, 1.6, 4), up = sm(t, 4.4, 7.4), out = sm(t, 10, 14), s = mix(mix(112, 150, go), 104, out), x = mix(122, 90, go), fy = mix(y - 8, y + 2, go), op = t < 8 ? 1 : t < 16 ? 1 - sm(t, 8, 9.4) : sm(t, 16, 17), px = mix(52, x, up), py = mix(y + 6, fy - s * LEDGE, up), i, u;
+    ground(g, H, y - 26); poly(g, 8, x, fy, s, [-0.36, 0, 0.36, 0, 1.4, 0.2, 0.6, 0.2]); clock(g, x, fy, s, op, '', 0, t, null, 1, false, t > 15.4 ? 1 - (t - 15.4) % 0.8 * 1.6 : 0);
+    if (t < 9.4) { g.save(); if (t > 8) { g.beginPath(); g.rect(x - 0.27 * s * op, 0, 0.54 * s * op, H); g.clip(); } if (up > 0 && up < 1) box(g, 1, px - 13, py, 26, 3); you(g, px, py, 'low', 1, t); g.restore(); }
+    if (t > 16) for (i = 0; i < 7; i++) { u = sm(t, 16.4 + i * 0.35, 17.2 + i * 0.35); if (u > 0) one(g, i === 6 ? 'G' : SIX[i], x + mix(0, i === 6 ? 0 : (i < 3 ? i - 3 : i - 2) * 0.155, u) * s, fy - s * LEDGE, s * 0.25, i === 6 ? 23 : 7); }
   }
-  // Feint, 26 s: he helps you up, and into the coat. Then your three blows walk out of you, and it turns out who was wearing it
+  // Feint, 26 s: it strikes six and falls silent. You turn away. Then it strikes seven
   function killF(g, H, t) {
-    var y = Math.round(H * 0.62), on = sm(t, 1.6, 5.4), w = sm(t, 7, 21), fall = sm(t, 21.6, 23.2), x = mix(mix(136, 50, on), 116, w), s = mix(128, 58, on), step = t > 7 && t < 21 ? Math.abs(Math.sin(t * 3.4)) * 2 : 0, i, m, u, T0 = [9.5, 13, 16.5], q;
-    ground(g, H, y - 26); if (t < 5.4) you(g, 50, y + 6, t < 3 ? 'low' : 'idle', t < 3 ? 1 : null, t);
-    for (i = 0; i < 3; i++) { u = t - T0[i]; if (u < 0) continue; m = 'SGF'[i]; q = mix(50, 116, sm(T0[i], 7, 21)); if (m === 'S') one(g, m, q + u * 26, y + 6, 44, col(m), -1); else if (m === 'G') one(g, m, q, y + 6 - Math.min(10, u * 6), Math.max(30, 44 - u * 4), col(m)); else one(g, m, q - u * 24, y + 8, 44, col(m)); }
-    if (fall < 1) { poly(g, 8, x, y + 6, s, [-0.45, 0, 0.45, 0, 1.2, 0.16, 0.4, 0.16]); g.save(); g.translate(0, 0); g.beginPath(); g.rect(0, 0, 180, y + 8); g.clip(); coat(g, x, y + 7 - step + fall * s * 0.86, s, t < 5.4 ? 1 : 0.25 + fall * 0.5, '', 0, t); g.restore(); if (t >= 5.4 && t < 9.5 + 7) box(g, 10, x - 3, y + 7 - step - s * 0.9 + fall * 50, 5, 3); }
-    if (fall > 0.6) { poly(g, 5, 116, y + 8, 40, [-0.62, 0, -0.4, -0.14, -0.1, -0.2, 0.2, -0.13, 0.6, 0]); poly(g, 2, 116, y + 8, 40, [0, 0, 0.1, -0.12, 0.3, -0.11, 0.6, 0]); }
+    var y = Math.round(H * 0.62), n = Math.min(6, Math.floor((t - 0.4) / 1.2) + 1), hit = t < 7.6 ? 1 - ((t - 0.4) % 1.2) * 1.6 : 0, far = sm(t, 11, 19.6), s = mix(112, 46, far), x = mix(122, 146, far), fy = mix(y - 8, y - 21, far), px = mix(52, 74, far), b = t > 21 ? sm(t, 21, 21.25) : 0, end = sm(t, 23, 24.2);
+    ground(g, H, y - 26); poly(g, 8, x, fy, s, [-0.36, 0, 0.36, 0, 1.4, 0.2, 0.6, 0.2]); clock(g, x, fy, s, t < 9.4 ? 1 : 1 - sm(t, 9.4, 10.6), '', 0, t, t < 9.4 && n > 0 ? SIX.slice(0, n) : null, 1, false, t > 21 && t < 21.7 ? 1 : hit);
+    if (t < 21.35) { if (b) poly(g, 5, px, y + 8, 100, [0.9 - b * 0.6, -0.02, 0.9, -0.12, -0.9, 0.14, -0.9, 0.05]); you(g, px, y + 6, t < 9 ? 'low' : t < 11 || t > 19.6 ? 'idle' : 'walk', t < 9 ? 0 : null, t, t < 10.2 ? 1 : -1); } else you(g, px - sm(t, 21.35, 21.9) * 26, y + 6, 'tumble', 2, t, -1);
+    if (t > 21) one(g, 'F', px + mix(70, 34, b) + end * 90, y + 10, 104); if (t > 21.25 && t < 21.45) { box(g, 23, 0, y - 26, 180, 4); box(g, col('F'), 0, y - 22, 180, 2); }
   }
   var KILL = {
     S: function* (D) { yield* watch(D, killS, 23, [[0.2, 'gust'], [1.8, 'cut_big'], [4.9, 'step'], [8.2, 'cut_big'], [11.2, 'step'], [14.2, 'cut_big'], [17.4, 'final_blow'], [18.4, 'silence'], [20.8, 'bell_far']]); yield* D.end('EACH IN HIS TURN', 'They did to you what you did to them. Two of them did nothing.', 19); },
-    G: function* (D) { yield* watch(D, killG, 21.5, [[0.2, 'silence'], [2.6, 'step'], [4, 'step'], [5.4, 'step'], [7, 'land'], [10.4, 'step'], [12, 'step'], [13.6, 'step'], [15.2, 'step'], [16.8, 'step'], [18.4, 'bell_far']]); yield* D.end('ROOM FOR ONE MORE', 'Nobody hit you. Now there are seven in it.', 28); },
-    F: function* (D) { yield* watch(D, killF, 25.5, [[0.2, 'silence'], [2, 'step'], [5.2, 'land'], [7.4, 'step'], [9.5, 'whoosh_s'], [13, 'whoosh_g'], [16.5, 'whoosh_f'], [19, 'step'], [21.6, 'gust'], [23, 'bell_far']]); yield* D.end('NOBODY WAS IN IT', 'He only helped you into the coat.', 30); }
+    G: function* (D) { yield* watch(D, killG, 21.5, [[0.2, 'silence'], [2.2, 'step'], [4.4, 'gust'], [7.4, 'step'], [9.2, 'land'], [15.4, 'bell_far'], [16.2, 'bell_far'], [17, 'bell_far'], [17.8, 'bell_far'], [18.6, 'bell_far'], [19.4, 'bell_far'], [20.2, 'bell_far']]); yield* D.end('ROOM FOR ONE MORE', 'Nobody hit you. Now seven come out on the hour.', 28); },
+    F: function* (D) { yield* watch(D, killF, 25.5, [[0.4, 'bell_far'], [1.6, 'bell_far'], [2.8, 'bell_far'], [4, 'bell_far'], [5.2, 'bell_far'], [6.4, 'bell_far'], [8.6, 'silence'], [10.4, 'land'], [11.4, 'step'], [12.6, 'step'], [13.8, 'step'], [15, 'step'], [16.2, 'step'], [17.4, 'step'], [18.6, 'step'], [21, 'bell_far'], [21.3, 'final_blow'], [23, 'silence']]); yield* D.end('THE SEVENTH STROKE', 'It had struck six. You had turned away.', 30); }
   };
 
   // ---------------------------------------------------------------- your ending: you give two blows away, and the third is who you are
-  function endS(g, H, t) {      // one cut through the coat
-    var y = Math.round(H * 0.62), d = sm(t, 1.5, 4.2) * 70, i; ground(g, H, y - 26);
-    if (t < 1.2) { coat(g, 122, y - 8, 128, 1, ALL, 0, t); you(g, 52, y + 6, 'low', 0, t); } else {
-      for (i = 0; i < 2; i++) { g.save(); g.beginPath(); if (i) { g.moveTo(0, y - 100); g.lineTo(180, y - 30); g.lineTo(180, H); g.lineTo(0, H); } else { g.translate(-d * 0.5, d); g.moveTo(0, y - 100); g.lineTo(180, y - 30); g.lineTo(180, -200); g.lineTo(0, -200); } g.clip(); if (i || d < 69) coat(g, 122, y - 8 + (i ? d * 1.4 : 0), 128, 1, t < 2.4 ? ALL : '', 0, 0); g.restore(); }
-      box(g, 10, 0, y + 2, 180, H); you(g, 52, y + 6, 'idle', null, t); if (t < 1.5) for (i = 0; i < 180; i++) box(g, 23, i, y - 101 + i * 0.39, 1, 4);
-    }
+  function endS(g, H, t) {      // you cut the weights, and it stops for good
+    var y = Math.round(H * 0.62), f = t < 1.3 ? 0 : Math.min(1, (t - 1.3) * 2.2), i, wy; ground(g, H, y - 26); poly(g, 8, 122, y - 8, 112, [-0.36, 0, 0.36, 0, 1.4, 0.2, 0.6, 0.2]); clock(g, 122, y - 8, 112, 1, '', 0, t, SIX, 1, t > 1.3);
+    for (i = 0; i < 2; i++) { wy = mix(y - 34 - i * 6, y + 6, f * f); if (!f) box(g, 1, 84 + i * 76, y - 54, 1, wy - y + 54); else box(g, 1, 84 + i * 76, y - 54, 1, 8); box(g, 1, 80 + i * 76, wy, 9, 14); box(g, 16, 81 + i * 76, wy + 1, 7, 12); }
+    you(g, 52, y + 6, t < 1.5 ? 'low' : 'idle', t < 1.5 ? 0 : null, t); if (t > 1.2 && t < 1.5) for (i = 0; i < 180; i++) box(g, 23, i, y - 62 + i * 0.14, 1, 4);
   }
-  function endG(g, H, t) {      // you hold it open; whom you spared goes home
-    var y = Math.round(H * 0.62), i, u; ground(g, H, y - 26, true); coat(g, 122, y - 8, 128, 1, '', 0, t, t < 2 ? SIX : t < 6 ? 'SFGSF' : 'SFSF'); for (i = 0; i < 2; i++) { u = t - 2 - i * 4; if (u > 0) one(g, 'G', 118 - u * 17, y + 10 + (i ? 3 : 0), 46, 28); } you(g, 58, y + 26, 'idle', null, t);
+  function endG(g, H, t) {      // you hold the door; whom you spared goes home
+    var y = Math.round(H * 0.62), i, u; ground(g, H, y - 26, true); clock(g, 122, y - 8, 112, 1, '', 0, t, t < 2 ? SIX : t < 6 ? 'SFGSF' : 'SFSF', 1, t > 6); for (i = 0; i < 2; i++) { u = t - 2 - i * 4; if (u > 0) one(g, 'G', 118 - u * 17, y + 10 + (i ? 3 : 0), 46, 28); } you(g, 58, y + 26, 'idle', null, t);
   }
-  function endF(g, H, t) {      // you step inside
-    var y = Math.round(H * 0.62), i = sm(t, 0.6, 3.4), shut = 1 - sm(t, 4, 5.2), s = mix(128, 60, sm(t, 6, 9)), x = mix(122, 70, sm(t, 6, 9)), o = sm(t, 9.6, 12); ground(g, H, y - 26); coat(g, x, y - 8 + sm(t, 6, 9) * 14, s, shut, '', 0, t); if (t < 5) { g.save(); if (shut < 1) { g.beginPath(); g.rect(x - 34 * shut, 0, 68 * shut, H); g.clip(); } you(g, mix(52, 122, i), y + mix(6, -10, i), t < 3.4 ? 'walk' : 'idle', null, t); g.restore(); }
-    if (o > 0) you(g, 200 - o * 62, y + 6, t < 12 ? 'walk' : 'idle', null, t, -1);
+  function endF(g, H, t) {      // you turn it back: they go in again, last one first, and you walk backwards out of it. Then it is the first evening again
+    var y = Math.round(H * 0.62), n = 6 - Math.max(0, Math.min(6, Math.floor((t - 1.2) / 0.8))), far = sm(t, 6, 9.4), s = mix(112, 20, far), o = sm(t, 10.4, 12.6);
+    ground(g, H, y - 26, t > 10); if (t < 10) { clock(g, mix(122, 150, far), mix(y - 8, y - 24, far), s, t < 6 ? 1 : 0, '', 0, -t * 3, n && t < 6 ? SIX.slice(0, n) : null, 1, false, t > 1.2 && t < 6 ? 1 - ((t - 1.2) % 0.8) * 2 : 0); you(g, 52 - sm(t, 4, 9.4) * 90, y + 6, t < 4 ? 'idle' : 'walk', null, t < 4 ? t : 40 - t); }
+    if (o > 0) { one(g, 'S', 128, y + 8, 46); you(g, -20 + o * 72, y + 6, t < 12.6 ? 'walk' : 'idle', null, t); }
   }
   var END = {
-    S: function* (D) { yield* watch(D, endS, 7.5, [[1.2, 'final_blow'], [2, 'silence'], [4, 'land'], [6, 'bell_far']]); yield* D.end('ONLY THE BLADE WAS LEFT', 'You kept the one that needs nobody.', 19); },
+    S: function* (D) { yield* watch(D, endS, 7.5, [[1.2, 'final_blow'], [1.75, 'land'], [2.2, 'silence']]); yield* D.end('ONLY THE BLADE WAS LEFT', 'You cut the weights. It will never be later than this.', 19); },
     G: function* (D) { yield* watch(D, endG, 12, [[0.2, 'silence'], [2, 'step'], [3.4, 'step'], [6, 'step'], [7.4, 'step'], [10, 'bell_far']]); yield* D.end('TWO WALK HOME', 'The ones you spared. The others have nowhere to go.', 28); },
-    F: function* (D) { yield* watch(D, endF, 14, [[0.8, 'step'], [2.2, 'step'], [4.4, 'land'], [6.4, 'step'], [8, 'step'], [10, 'step'], [11.4, 'step'], [12.6, 'bell_far']]); yield* D.end('SOMEBODY MUST WEAR IT', 'In your next run the first Rival meets a coat.', 30); }
+    F: function* (D) { yield* watch(D, endF, 14.5, [[1.2, 'bell_far'], [2, 'bell_far'], [2.8, 'bell_far'], [3.6, 'bell_far'], [4.4, 'bell_far'], [5.2, 'bell_far'], [6.2, 'land'], [9.4, 'silence'], [10.8, 'step'], [11.6, 'step'], [12.4, 'step']]); yield* D.end('IT WAS STILL EARLY', 'You turned it back. In your next run the first Rival has already met you.', 30); }
   };
   function* last(D) {
-    var a, b, left; D.V.hidden = true; D.mem.his = ALL; D.mem.at = 0; D.mem.near = 1; D.line(null); D.sfx('silence'); yield 0.8; yield* D.say('THE COAT IS OPEN. IT ASKS WHICH OF THEM WAS YOU.', 10, 3.2);
+    var a, b, left; D.V.hidden = true; D.mem.his = ALL; D.mem.at = 0; D.mem.near = 1; D.line(null); D.sfx('silence'); yield 0.8; yield* D.say('THE CLOCK HAS STOPPED. IT ASKS WHICH OF THEM WAS YOU.', 10, 3.2);
     a = yield* D.ask({ line: 'GIVE ONE BLOW AWAY. FOR GOOD.', col: 23 }); left = less(ALL, a); D.sfx('snuff'); D.mem.his = left; yield 0.5; b = yield* D.ask({ line: 'AND ANOTHER.', col: 23, only: left }); left = less(left, b); D.mem.his = left; D.mem.at = D.clock; D.sfx('snuff');
     yield* D.say('THEN THIS IS WHAT IS LEFT OF YOU: ' + R.Tale.WORD[left] + '.', col(left), 2.6); yield* END[left](D);
   }
 
   // ---------------------------------------------------------------- the fight
   function* intro(D) {
-    set(D); D.mem.his = ''; D.mem.open = 0; D.line(null); yield 0.6; yield* D.say('SIX MEN CAN\'T AGREE WHO BEAT THEM.', 10, 2.8); D.sfx('gust'); for (var i = 1; i <= 12; i++) { D.mem.open = i / 12; yield 0.04; } D.mem.his = 'S'; D.sfx('cut_big'); yield 0.5; D.mem.his = 'SG'; D.sfx('parry'); yield 0.5; D.mem.his = ALL; D.sfx('whoosh_f'); yield 0.5;
+    set(D); D.mem.his = ''; D.mem.open = 0; D.line(null); yield 0.6; yield* D.say('SIX PEOPLE CAN\'T AGREE WHO BEAT THEM.', 10, 2.8); D.sfx('gust'); for (var i = 1; i <= 12; i++) { D.mem.open = i / 12; yield 0.04; } D.mem.his = 'S'; D.sfx('cut_big'); yield 0.5; D.mem.his = 'SG'; D.sfx('parry'); yield 0.5; D.mem.his = ALL; D.sfx('whoosh_f'); yield 0.5;
     yield* D.say('ONE WAS KILLED, ONE WAS SPARED, ONE WAS LIED TO. ALL OF THEM ARE IN THERE.', 10, 3.8);
   }
   function* fight(D) {
@@ -142,9 +144,9 @@
     function* fightOn() {
       for (;;) {
         lastOne = M.mine.length === 1; r = his(D);
-        if (lastOne) { M.at = D.clock; D.sfx('hunt_heart'); D.line(M.fin ? 'ONE LEFT EACH.' : 'ONE LEFT EACH. IT HITS FOR ' + LAST + ' MORE.', 23); yield 1.3; m = M.mine; }
+        if (lastOne) { M.at = D.clock; D.sfx('hunt_heart'); D.line(M.fin ? 'ONE LEFT EACH.' : 'ONE LEFT EACH. IT STRIKES THE HOUR, FOR ' + LAST + ' MORE.', 23); yield 1.3; m = M.mine; }
         else {
-          line = n === 0 ? 'A BLOW YOU THROW IS GONE UNTIL ALL THREE ARE.' : n === 1 ? 'HIS TOO. LOOK WHAT HE HAS LEFT.' : M.mine.length === 3 ? (M.fin ? 'NOW ONLY THE LAST ONE CUTS.' : 'ALL THREE ARE BACK, YOURS AND HIS.') : 'WHICH ONE WILL YOU BE LEFT WITH?';
+          line = n === 0 ? 'A BLOW YOU THROW IS GONE UNTIL ALL THREE ARE.' : n === 1 ? 'HIS TOO. LOOK WHO IS STILL INSIDE.' : M.mine.length === 3 ? (M.fin ? 'NOW ONLY THE LAST ONE CUTS.' : 'ALL THREE ARE BACK, YOURS AND HIS.') : 'WHICH ONE WILL YOU BE LEFT WITH?';
           m = yield* D.ask({ line: line, col: n < 2 ? 23 : 10, only: M.mine, near: M.fin });
         }
         D.line(null); n++; w = m === r ? null : R.Tale.BEATS[m] === r ? 'p' : 'r'; q = w === 'p' ? BASE[m] : w === 'r' ? BASE[r] : 0; if (q && lastOne) q += LAST; if (M.fin) q = q && lastOne ? 20 : 0; if (D.hp.p <= 3 && !lastOne && w === 'r') q = Math.min(q, D.hp.p - 1);
@@ -153,7 +155,7 @@
         D.V.hidden = true; if (D.hp.p <= 0) { yield 0.5; yield* KILL[r](D); return; } if (D.hp.r <= 0) { yield 0.5; yield* last(D); return; }
         if (!M.mine) {
           M.mine = M.his = ALL; D.sfx('gust'); yield 0.35;
-          if (!M.fin && (D.hp.r <= CLOSE || D.hp.p <= CLOSE || ++M.sets >= 3)) { M.fin = true; for (p = 1; p <= 10; p++) { M.near = p / 10; yield 0.05; } D.sfx('bell_far'); yield* D.say('THE COAT COMES CLOSER. FROM NOW ON ONLY THE LAST BLOW CUTS. ONE CUT IS ENOUGH.', 19, 4.4); }
+          if (!M.fin && (D.hp.r <= CLOSE || D.hp.p <= CLOSE || ++M.sets >= 3)) { M.fin = true; for (p = 1; p <= 10; p++) { M.near = p / 10; yield 0.05; } D.sfx('bell_far'); yield* D.say('THE CLOCK COMES CLOSER. FROM NOW ON ONLY THE LAST BLOW CUTS. ONE CUT IS ENOUGH.', 19, 4.4); }
         }
       }
     }
