@@ -55,6 +55,7 @@
       }
     }
 
+    st.anchor = 90;                            // your cup is on the left: you always come back to it
     return {
       // Dinner is served.
       enter: function* () {

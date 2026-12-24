@@ -57,7 +57,7 @@ console.log('--- the rules, one by one');
   ok(d.over === 'p' && d.trial.way === 'bell' && k.length < 3 && d.p.moves.length === k.length, 'vespers: a flurry stops on the kill, and the last entry is the kill');
   { const e = duelIn('vespers', 20), rg = R.RNG.create(3); C.resolve(e.d, 'S', 'F'); ok(e.d.trial.ear === 1 && T.view(e.d).ear === 1, 'vespers: a quiet win'); C.resolve(e.d, 'S', 'G');
     let s = T.seal(e.d, e.brain, q(e.d, rg)); ok(s.flurry && s.tells[1] === s.flurry[1] && s.tells[0] && s.tells[2] === null, 'vespers: you hear its second blow and lose the third'); T.flurry(e.d, ['S', 'G', 'F'], s); ok(!e.d.trial.ear, 'vespers: once');
-    let lies = 0; for (let i = 0; i < 40; i++) { const f = duelIn('vespers', 20, { count: 2, ear: 2 }); s = T.seal(f.d, f.brain, q(f.d, rg, { honestyBase: 0.35 })); if (s.tells[0] !== s.flurry[0] || s.tells[1] !== s.flurry[1]) lies++; } ok(!lies, 'vespers: two quiet wins and the first is true as well');
+    let lies = 0; for (let i = 0; i < 40; i++) { const f = duelIn('vespers', 20, { count: 2, ear: 2 }); s = T.seal(f.d, f.brain, q(f.d, rg, { honestyBase: 0.35 })); if (s.tells[1] !== s.flurry[1]) lies += 100; if (s.tells[0] !== s.flurry[0]) lies++; } ok(lies > 0 && lies < 22, 'vespers: two quiet wins and the first is likely, never certain');
     const h = duelIn('vespers', 9, { count: 2 }).d; h.r.hp = 2; T.flurry(h, ['S', 'G', 'F'], { flurry: ['F', 'S', 'G'] }); ok(h.over === 'p' && h.trial.way === 'bell', 'vespers: killed on the bell before the turn, it stays dead'); }
   ({ d } = duelIn('vespers', 3)); C.resolve(d, 'S', 'F'); d.r.hp = Math.min(d.r.hp, 1); C.resolve(d, 'S', 'F'); ok(!d.over || d.trial.turned, 'no room ends before it has turned');
   ok(T.validOrder(['F', 'S', 'G']) && !T.validOrder(['F', 'F', 'G']) && !T.validOrder(null), 'vespers: an order uses each move once');
@@ -91,7 +91,7 @@ console.log('--- the rules, one by one');
   d.tension = 0; const r = C.resolve(d, 'F', 'G'); ok(d.trial.wary === 1, 'moon: once betrayed at two eyes it expects the break');
   ok(r.dmgR === 2 + T.TUNE.moon.pay[2] && d.trial.eyes <= 1, 'moon: a broken pattern hits harder and shuts the eyes');
   ({ d } = duelIn('moon', 60, { eyes: 2, bet: 'G', seen: true })); C.resolve(d, 'S', 'F'); d.trial.eyes = 2; d.trial.bet = 'G'; d.p.status.guardBroken = 1; d.begun = 0; C.beginTurn(d);
-  ok(T.view(d).bet === null && T.view(d).pay === 0, 'moon: no bet on a move you cannot make'); C.resolve(d, 'S', 'F'); ok(d.trial.eyes === 2 && T.view(d).bet === 'G', 'moon: it waits, and bets again once you can');
+  ok(T.view(d).bet === null && T.view(d).pay === 0, 'moon: no bet on a move you cannot make'); C.resolve(d, 'S', 'F'); ok(d.trial.eyes === 2 && T.view(d).bet === 'S', 'moon: it waits, and bets on that move next');
   ({ d } = duelIn('moon', 9)); d.r.hp = 3; C.resolve(d, 'S', 'F'); ok(!d.trial.turned && d.r.hp === 1 && T.view(d).waits, 'moon: it stands until an eye has opened'); C.resolve(d, 'S', 'F'); ok(d.trial.turned && d.trial.eyes === 1, 'moon: then the sky turns');
   ({ d } = duelIn('moon', 9)); d.r.hp = 3; C.resolve(d, 'S', 'F'); C.resolve(d, 'G', 'S'); C.resolve(d, 'F', 'G'); ok(d.trial.turned, 'moon: it does not wait for ever');
 }
@@ -112,7 +112,7 @@ console.log('--- the rules, one by one');
   let { d } = duelIn('feast', 60); C.resolve(d, 'G', 'S'); ok(d.trial.cup.r === 2, 'feast: a win fills the loser\'s cup'); C.resolve(d, 'S', 'S'); ok(d.trial.cup.p === 2 && d.trial.cup.r === 0, 'feast: a clash swaps the cups');
   C.resolve(d, 'G', 'S'); C.resolve(d, 'G', 'S'); ok(T.toastDue(d) && T.view(d).toast, 'feast: five between them call a toast'); d.tension = 0;
   const r = C.resolve(d, 'G', 'S'); ok(r.toast && r.drank === 4 && r.dmgR === 2 + 4 && d.trial.cup.r === 0 && d.trial.cup.p === 2, 'feast: the loser of a toast drinks its own cup');
-  ({ d } = duelIn('feast', 9, { cup: { p: 1, r: 5 } })); d.r.hp = 3; C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'toast', 'feast: killed by its own cup');
+  ({ d } = duelIn('feast', 9, { cup: { p: 1, r: 5 } })); d.r.hp = 3; C.resolve(d, 'G', 'S'); ok(!d.over && d.trial.turned && d.trial.owed > 0, 'feast: the first act is never skipped, and the rest of the blow is owed'); d.trial.cup.r = 5; d.r.hp = 3; C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'toast', 'feast: killed by its own cup');
 }
 {
   let { d } = duelIn('stage', 60); C.resolve(d, 'S', 'F'); C.resolve(d, 'S', 'F'); ok(d.trial.lamps.join('') === 'S', 'stage: a repeat lights nothing'); C.resolve(d, 'G', 'S'); C.resolve(d, 'S', 'G'); ok(d.trial.lamps.join('') === 'S', 'stage: a loss puts out the last lamp');

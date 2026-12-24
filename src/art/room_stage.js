@@ -102,7 +102,7 @@
     ['.1111111.', '111111111', '1..111..1', '1...1...1', '11.111.11', '111111111', '.11...11.', '..11111..', '...111...']];
   function lampImg(i, lit) {
     var im = image(29, 27, function (x, y) {
-      var X = x - 14, Y = y - 16, r = Math.sqrt(X * X + Y * Y), H = HUE[i];
+      var X = x - 14, Y = y - 16, r = Math.sqrt(X * X + Y * Y), H = lit ? HUE[i] : [1, 4, 5, 6];
       if (y < 5) return Math.abs(X) < 1 ? 6 : 0;
       if (Math.abs(X) > 10 && Math.abs(X) < 13 && y > 5 && y < 18) return X < 0 ? 6 : 4;             // the yoke
       if (y === 5 && Math.abs(X) < 13) return 6;
@@ -110,7 +110,7 @@
       if (r < 10) return r > 9 ? 1 : lit ? (Y > 2 ? 21 : 25) : X + Y < -5 ? 7 : Y > 4 ? 4 : 5;
       return 0;
     }), k, j;
-    for (k = 0; k < 9; k++) for (j = 0; j < 9; j++) if (GLYPH[i][k][j] === '1') Pix.set(im, 10 + j, 12 + k, lit ? 1 : HUE[i][3]);
+    for (k = 0; k < 9; k++) for (j = 0; j < 9; j++) if (GLYPH[i][k][j] === '1') Pix.set(im, 10 + j, 12 + k, lit ? 1 : 8);
     return bake(im);
   }
   function beamImg(i) {                                        // the cone, and the pool it makes on the boards
