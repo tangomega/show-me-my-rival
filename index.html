@@ -24625,7 +24625,7 @@ run.wheel7 = run.lead7 = null;
 }
 build7(run);
 if (d.altar && (run.phase !== 1 || OPENINGS.indexOf(d.altar.act) >= 0) && d.altar.act !== run.form7[run.phase - 1]) run.form7[run.phase - 1] = d.altar.act;
-if (d.altar && !d.altar.wheel && !d.altar.six) d.altar.wheel = R.Altar.wheelOf(run.wheel7);
+if (d.altar && !d.altar.wheel && !d.altar.six && !d.altar.soul) d.altar.wheel = R.Altar.wheelOf(run.wheel7);
 }
 return out;
 }
