@@ -66,15 +66,15 @@
     },
     wake: {
       intro: [
-        'We are gathered for someone who always did the same thing.',
+        'We are gathered for someone who always kept their word.',
         'Three of you came this far. I kept what they did with their hands.',
         'Do not wake them roughly. You were not a morning person either.',
-        'Each of them had one habit. It was enough.',
+        'Each of them trusted somebody once. It was enough.',
         'Sit where you like. That row is yours.'
       ],
-      turn: ['This one died most recently. You may remember it.', 'The last one is very fresh. It is still doing what you do.', 'It is not copying you. It is remembering you.'],
-      beat: ['It broke its habit for you. What an honour.', 'You were sure of it. So was it, once.', 'They can surprise you. You could, too, before.', 'It told you what it would do. It did not promise.'],
-      sig: ['There. You know that one by heart.', 'You saw it coming. They never did.', 'Rest now. You always did that. Rest.'],
+      turn: ['This one died most recently. You may remember it.', 'The last one is very fresh. It is still doing what you do.', 'It gives your word back to you. See how you like it.'],
+      beat: ['You were sure of it. So was it, once.', 'It learned that from you. All of them did.', 'A word is only a word. You taught it that.', 'You wanted to be the first to lie. So did it.'],
+      sig: ['It believed you. To the very end it believed you.', 'You saw it coming. It never did.', 'They will not tell anyone else. There is nobody left to tell.'],
       plain: ['You knew one of them. The others will remember that.', 'It wanted to be known. Only that.', 'Blow the candles out. There is a row still empty.'],
       pure: ['You could have listened to them. You just hit them.', 'Three of you, and you recognised none.']
     },

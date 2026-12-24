@@ -48,7 +48,7 @@
     L.top = top; L.hudY = top; L.arenaY = top + 34; L.arenaH = arenaH;
     L.floorY = L.arenaY + arenaH - 32;
     L.bandY = L.arenaY + arenaH; L.btnY = L.bandY + 58; L.btnH = btnH;
-    L.rowY = L.bandY + (S && S.room && S.room.id === 'altar' ? 25 : 34);       // the seventh fight writes over its buttons
+    L.rowY = L.bandY + (S && S.room ? 25 : 34);       // these write over the buttons
   }
 
   // ------------------------------------------------------------------ actors
