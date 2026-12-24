@@ -17,14 +17,14 @@ for (const soul of ['G', 'F']) { const d = duel({ soul }); ok(!H.can(d, C.resolv
 { const d = duel({ fury: 2 }); ok(!H.can(d, C.resolve(d, 'G', 'G')), 'not after a clash'); }
 { const d = duel({ fury: 2 }); d.r.hp = 3; const r = C.resolve(d, 'S', 'F'); ok(d.over === 'p' && !H.can(d, r), 'never on a hit that ends him'); }
 { // what hit you before a row says nothing about what comes after it
-  const d = duel({ rage: 1 }); d.r.moves.push('F'); const r = C.resolve(d, 'F', 'S'); d.p.results.push('L'); d.r.moves.push('S');
+  const d = duel({ stage: 2, rage: 1 }); d.r.moves.push('F'); const r = C.resolve(d, 'F', 'S'); d.p.results.push('L'); d.r.moves.push('S');
   ok(R.Altar.soul(d).again === 'S', 'the blow that hit you may come again'); H.open(d, r); H.out(d); ok(R.Altar.soul(d).again === null, 'not after a row'); d.p.results.push('L'); ok(R.Altar.soul(d).again === 'S', 'and again after the next one');
 }
 { // opened by you
   const d = duel({ fury: 1 }), r = C.resolve(d, 'S', 'F'), n = r.dmgR, hp = d.p.hp; H.open(d, r); const p = H.of(d);
   ok(d.r.hp === 60 && d.tally.lostR === 0 && p.pot === n && p.side === 'p' && p.from === 'S', 'the hit hangs over him and has not fallen');
   const o = H.out(d); ok(o.side === 'r' && o.n === n && d.r.hp === 60 - n && d.tally.lostR === n && d.p.hp === hp && !H.of(d) && !o.gave, 'let it fall: he takes all of it');
-  ok(d.altar.fury >= 2, 'and your row goes on'); d.altar.fury = 2; ok(!H.can(d, C.resolve(d, 'S', 'F')), 'once in a stage');
+  ok(d.altar.fury >= 2, 'and your row goes on'); d.altar.fury = 2; ok(H.can(d, C.resolve(d, 'S', 'F')), 'it may hang a second time'); d.altar.reds = H.TUNE.MANY; ok(!H.can(d, C.resolve(d, 'S', 'F')), 'twice in a stage at the most');
 }
 { // opened by him
   const d = duel({ rage: 1 }), r = C.resolve(d, 'F', 'S'), n = r.dmgP; H.open(d, r); const p = H.of(d);

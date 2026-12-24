@@ -96,11 +96,11 @@
   // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
   function slipBegin(S, run) {
     var p = run.pending, k = p && R.Forge.slip(run, S.duel, p.key || S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
-    var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul), was = mixed && S.duel.phase > 1 && S.duel.turn === 1 && s.at === S.duel.phase - 1 && s.n[s.a][1] > 0;
+    var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul), was = mixed && S.duel.phase > 1 && S.duel.turn === 1;
     R.Forge.stageSlips(run, S.duel);
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
     if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }      // the six endings: no stance, so no sign to weigh
-    if (was && R.Forge.turned(run, S.duel.phase) !== R.Forge.turned(run, S.duel.phase - 1)) { q.text = T.slipTurn(s.a); q.life = 5; q.col = 21; }       // it means the other thing from here on
+    if (was && R.Forge.turned(run, S.duel.phase) !== R.Forge.turned(run, S.duel.phase - 1)) { q.text = T.slipTurn(s.a, !R.Forge.turned(run, S.duel.phase)); q.life = 5; q.col = 21; }       // it means the other thing from here on
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
     else if (k && S.duel.n === 7) { q.text = T.slipSeen(k, q.n[0], q.n[1]); q.life = 1e6; q.col = 10; }      // named while you choose
     else q.life = Math.min(q.life, 0.6);

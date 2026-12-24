@@ -156,6 +156,7 @@
         blow: d && !won && d.p.results[d.p.results.length - 1] === 'L' ? { its: d.r.moves[d.r.moves.length - 1], yours: d.p.moves[d.p.moves.length - 1] } : null,      // the exchange that killed you
         reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
         // the Rival this run made (or was making): its record, whether it was new, the scar it began with
+        short: run.duel && run.duel.altar && run.duel.altar.soul === 'G' ? Math.max(1, run.duel.altar.need - run.duel.altar.trust) : 0,
         rec: rec, made: fin.made || null, land: (fin.made && fin.made.land) || null, nudge: R.Text.forge ? R.Text.forge.nudge(rec, meta) : '', boss: R.Run.bossOf(run).id
       };
       G.run = null;

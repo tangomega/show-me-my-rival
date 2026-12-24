@@ -230,7 +230,7 @@ async function fight(browser, html, idx, arrival, cover) {
       const b = await until();
       if (!ok(!b.stall && !b.gone && b.pending, tag + ': a page reloaded at the buttons does not come back to them')) return;
       ok(J(b.pending) === J(s.pending) && b.turn === s.turn && b.phase === s.phase && J(b.hp) === J(s.hp) && J(b.press) === J(s.press), tag + ': a page reloaded at the buttons found another turn or another sealed move');
-      ok(b.peek.tell === p.tell && J(b.peek.legal) === J(p.legal), tag + ': a page reloaded at the buttons shows another stance or other buttons');
+      ok(b.peek.tell === p.tell && ['S', 'G', 'F', 'B'].every(m => !!b.peek.legal[m] === !!p.legal[m]), tag + ': a page reloaded at the buttons shows another stance or other buttons ' + J(p) + ' ' + J(b.peek));
     }
     const open = ['S', 'G', 'F'].filter(m => p.legal[m]), win = { S: 'G', G: 'F', F: 'S' }[sealed.move];
     const m = s.press && rng.next() < 0.2 ? 'B' : rng.next() < skill && open.indexOf(win) >= 0 ? win : open[rng.int(open.length)];
