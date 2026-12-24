@@ -15,8 +15,8 @@ The goal: about twenty minutes, scenes of up to twenty seconds, and at no point 
 The recommended answer to "watching". It stands on the three moves and adds one question.
 
 - You win an exchange. The blow is not struck home yet: the picture stops in the middle of it, and its damage is **held**, shown in gold on the Rival's bar.
-- **Break off:** the held damage lands, and you shed posture. The scene ends there: 4 to 6 s.
-- **Press on:** choose Strike, Guard or Feint again, from that pose. Win: more is held (+5, then +7, then +10), and the scene climbs to its next, wilder part. Clash: nothing changes, you are asked again. Lose: half of what was held lands, he turns it round, and you take the blow.
+- **Break off:** the held damage lands, and you shed posture. The scene ends there, about 2.5 s later.
+- **Press on:** choose Strike, Guard or Feint again, from that pose. Win: more is held (+4, then +5, then +6), and the scene climbs to its next, wilder part. Clash: nothing changes, you are asked again. Lose: half of what was held lands, he turns it round, and you take the blow.
 - The fourth link is the peak of the scene: one of the big finishes, 6 to 8 s, whole.
 - It works the other way too. When he wins, he may press. You choose from the ground, from the wall, from the air.
 

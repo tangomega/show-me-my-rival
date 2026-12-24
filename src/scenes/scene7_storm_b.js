@@ -27,10 +27,9 @@
     function loosen(k, vx, vy, sp, wait) { var b = W.bl[k]; if (!W.on) return; b.vx = vx; b.vy = vy; b.sp = sp; b.t = -(wait || 0); b.m = 5; }
     function recall(T, gap) { var k, b; for (k = 0; k < 6; k++) { b = W.bl[k]; if (b.m > 3) { b.x0 = b.x; b.y0 = b.y; b.a0 = b.a; b.t = 0; b.T = T + k * (gap || 0); b.m = 3; } } }
     function rise(to) { var n = to - (st.rise || 0), k, b; raise(to); for (k = 0; k < 6; k++) { b = W.bl[k]; b.y -= n; b.y0 -= n; b.y1 -= n; } W.y -= n; }
-    // the sea comes in over the roof by n units, and goes out again. ebb() when it is back where it belongs
-    var sea = 0, seaT = 0, seaV = 6, seaAt = 0, own = null;
-    function tide(n, v) { seaT = n; seaV = v || 6; if (own) return; own = st.behind; sea = 0; seaAt = st.clock; st.behind = function (g, ox, fy, h) { sea += (seaT - sea) * Math.min(1, Math.max(0, st.clock - seaAt) * seaV); seaAt = st.clock; if (sea > 6) own(g, ox + d * (sea - 76), fy, h); own(g, ox + d * sea, fy, h); }; }
-    function ebb() { if (own) { st.behind = own; own = null; } sea = seaT = 0; }
+    // the sea comes in over the roof by n units, and goes out again
+    var tide = B.tide;
+    function ebb() { tide(0); }
     // into the sea and out of it: in there a body is only its shape
     function under(a, col) { if (col && !a.tint) a.tc0 = a.tcol; a.tint = col; a.tcol = col || a.tc0 || a.tcol; a.trail = 0; if (a === V) W.mute = !!col; }
     function halo() { var k, b, a; W.x = V.x; W.y = V.y - 31; W.vx = W.vy = 0; for (k = 0; k < 6; k++) { b = W.bl[k]; a = -PI / 2 + (k - W.rot) * PI / 3; if (b.m) continue; b.x = W.x + Math.cos(a) * 11; b.y = W.y + Math.sin(a) * 11; b.a = a; b.vx = b.vy = 0; b.home = 1; } }      // it is where he is, at once
@@ -180,12 +179,12 @@
           var k;
           K.play(V, 'catch', 0.1, 0, 0); K.cut(P, 'aerial', 0.11); run(P, X(50), 0.11, K.eIn); yield 0.03; K.cut(V, 'catch', 0.08); yield 0.08; meet(0.9, -64); K.play(P, 'caught'); K.sfx('clash_g', 0.6); K.hold(0.07); run(P, X(42), 0.16); K.lift(P, V.y - 15, 0.16); cam.hold = X(40); cam.zf = 1.25; yield 0.3;
           tide(92, 7); K.sfx('whoosh_f', 0.4); cam.zf = 1.25; cam.hold = X(62); run(V, X(28), 0.3, K.eIO); run(P, X(54), 0.3, K.eIO); touch(-70, 60);      // the sea comes and gets them both
-          for (k = 0; k < 40 && sea < 66; k++) { if (sea > 22 && !V.tint) { under(V, 1); K.sfx('splash', 0.5, 1); K.shake(3); K.kick(-d * 6, 0, -d * 3); } yield 0.016; if (k % 5 === 0) K.spark(X(sea), -20 - (k * 13) % 80, 6, side(PI / 2), 1.4, 200, 28, 9); }
+          for (k = 0; k < 40 && B.sea() < 66; k++) { if (B.sea() > 22 && !V.tint) { under(V, 1); K.sfx('splash', 0.5, 1); K.shake(3); K.kick(-d * 6, 0, -d * 3); } yield 0.016; if (k % 5 === 0) K.spark(X(B.sea()), -20 - (k * 13) % 80, 6, side(PI / 2), 1.4, 200, 28, 9); }
           under(P, 2); K.sfx('splash', 0.7, 0.8); touch(-40, 50); K.play(P, 'flung'); P.airborne = V.airborne = true; K.sfx('whoosh_f', 0.35, 0.6);
           for (k = 0; k < 4; k++) { K.play(V, k & 1 ? 'spin' : 'flip', 0.15); look(V, k & 1 ? -d : d); run(P, X([36, 64, 34, 58][k]), 0.15, K.eIO); run(V, X([62, 32, 60, 26][k]), 0.15, K.eIO); K.lift(P, [-52, -26, -34, -12][k], 0.15, K.eIO); K.lift(V, [-34, -42, -16, 0][k], 0.15, K.eIO); yield 0.075; K.spark((P.x + V.x) / 2, P.y - 20, 6, -PI / 2, 2, 90, 28, 23); K.ring((P.x + V.x) / 2, P.y - 18, 18 + k * 5, 1, 0.3, 28, 2); yield 0.075; }      // two shapes in there, turning, going down
           look(V, -d); K.cut(V, 'hurl', 0.12); cam.zf = 1; cam.hold = X(98); yield 0.12; put(P, X(92), -10); under(P, 0); look(P, d); c.hurt(); land(P, 1.4, 'burst'); K.hit.dust(X(88), -d, 1.6); K.sfx('splash', 0.45, 1); K.shake(5); K.line(X(84), -20, X(160), -16, 5, 0.2, 28); for (k = 0; k < 5; k++) K.spark(X(88), -6 - k * 12, 9, side(PI / 2 - 0.2 * k), 0.8, 280, 28, 23);
           V.mx1 = V.x; K.play(P, 'flung'); P.trail = 0.4; K.hop(P, X(152), 18, 0.36); K.play(V, 'land', 0.3); yield 0.2; tide(0, 5); yield 0.16; floor(0.8, -d); K.go(P, P.x - d * 9, 0.3); P.skid = 0.3;
-          for (k = 0; k < 40 && sea > 22; k++) yield 0.016; under(V, 0); K.sfx('splash', 1.2, 0.6); K.hit.dust(X(26), -d, 0.6); cam.hold = null; yield 0.3; run(V, X(44), 0.4, K.eIO); K.play(V, 'rise', 0.4); yield* getUp(0.24); ebb();      // it goes out, and he is standing where it was
+          for (k = 0; k < 40 && B.sea() > 22; k++) yield 0.016; under(V, 0); K.sfx('splash', 1.2, 0.6); K.hit.dust(X(26), -d, 0.6); cam.hold = null; yield 0.3; run(V, X(44), 0.4, K.eIO); K.play(V, 'rise', 0.4); yield* getUp(0.24); ebb();      // it goes out, and he is standing where it was
         },
         F: function* (c) {                     // there is no floor up here, so he brings his own
           var k, x = P.x, S = [[34, -34], [-28, -70], [30, -78], [-30, -36], [2, -86]], T = [0.1, 0.085, 0.075, 0.07, 0.12], sd = [1, -1, 1, -1, 1];
@@ -229,7 +228,7 @@
         }
       }
     ];
-    function sided(f) { return function* (c, rm) { d = B.d(); own = null; sea = seaT = 0; yield* f(c, rm); }; }
+    function sided(f) { return function* (c, rm) { d = B.d(); yield* f(c, rm); }; }
     OUT = OUT.map(sided); LOSE.forEach(function (l) { for (var k in l) l[k] = sided(l[k]); });
     return { clash: [clash(0), clash(1), clash(2)], out: OUT, lose: LOSE };
   };

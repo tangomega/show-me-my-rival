@@ -63,7 +63,7 @@ Reserved colours: red `S`, steel blue `G`, violet `F` mean the three moves. Larg
 | 4 | The Still Water: black water, a moon that fills the sky, everyone who died here standing in it | the moon, behind everything; dark = deep teal; accent = gold | **You.** Your own hood and cloak, life-size, black, the whole body veined with burning gold; the halo behind him | your silhouette, crowned |
 
 ## How it is built
-Picture: `src/gfx/lens7.js` lights three layers (back, bodies, front) on the graphics chip: lamps, rim light, glow, beams cut by the bodies, mist, bent air, grading. The layers are 360 pixels wide, two to a game unit. Code draws in game units; the finer pixel is 0.5.
+Picture: `src/gfx/lens7.js` joins three layers (back, bodies, front) on the graphics chip at 180 pixels wide, one pixel to a game unit, and gives every pixel the nearest colour of the place's own list (`q.pal`). No glow, mist or blur.
 Colours: `src/art/pal7.js` (`R.Pal.R7`). Do not type other colours.
 Places: `src/art/paint7.js` explains `R.Art.PLACE7[id]` and the brushes; one file each, `src/art/place7_<id>.js`. Light: `R.Art.LOOK7[id]`, defined at the end of the same file (it replaces the first draft in `look7.js`).
 Paint things **unlit but shaped**: local colour with soft form shadow. The lens adds the lamps. What should glow is painted in the top one or two tones of its ramp; what must not glow stays below that.

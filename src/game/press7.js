@@ -1,6 +1,6 @@
 // SHOW ME MY RIVAL - press on, or break off (SEVENTH_PACING.md). Pure rules: no screen, no clock, no dice but the caller's.
 //
-// In the seventh fight's Storm the player's first clean win stops the world with the blade still in the blow. What it did is
+// In the seventh fight's Storm the player's first clean win after a string has been fought to its end stops the world with the blade still in the blow. What it did is
 // HELD: it hangs over the Rival's health and has not fallen yet. Then the player chooses, as long as they like:
 //   break off   everything held falls now, and the player's own posture is shed;
 //   S, G or F   the blow goes on from the very pose it stopped in, against the answer he has already sealed:
@@ -16,7 +16,7 @@
   'use strict';
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
-    GAIN: [3, 4, 5],       // what each link adds to what is held
+    GAIN: [4, 5, 6],       // what each link adds to what is held
     HIT: [3, 4, 5],        // what the player takes when he turns that link round
     KEEP: 0.5,             // share of what was held that still falls then
     SHED: 3,               // strain the player sheds by breaking off
@@ -27,10 +27,11 @@
   function of(duel) { return (duel && duel.altar && duel.altar.press) || null; }
   function last(p) { return p.n >= T.GAIN.length; }
 
-  // May this exchange stop in the air? One scene in a movement; never inside a string (its last blow may), never on a blow that ends him.
+  // May this exchange stop in the air? One scene in a movement, and only once the rule of the place has happened (a.owed): it is the
+  // peak of the storm, not its start. Never inside a string (its last blow may), never on a blow that ends him.
   function can(duel, res) {
     var a = duel && duel.altar;
-    return !!(a && a.act === 2 && !a.press && !a.pressed && !duel.over && res && res.winner === 'p' && res.dmgR > 0 && !res.stagger &&
+    return !!(a && a.act === 2 && !a.press && !a.pressed && !R.Altar.owes(duel, null) && !duel.over && res && res.winner === 'p' && res.dmgR > 0 && !res.stagger &&
               (res.beat === null || res.beat === undefined || res.beat === 2));
   }
   // Takes the blow back out of his health and holds it.

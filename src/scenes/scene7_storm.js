@@ -16,7 +16,7 @@
   'use strict';
   var PI = Math.PI;
   function create(st) {
-    var K = st.kit, P = st.p, V = st.r, cam = K.cam, d = 1, wx = 300, wall = 0, wallT = 0, water = [], w = 0;
+    var K = st.kit, P = st.p, V = st.r, cam = K.cam, d = 1, wx = 300, sea = 0, seaT = 0, seaV = 6, drops = [];
     function X(n) { return wx - d * n; }
     function put(a, x, y) { K.halt(a); a.x = a.px = x; a.y = y || 0; a.airborne = false; a.land = ''; }
     function look(a, s) { a.flip = s < 0; }
@@ -28,21 +28,9 @@
     function cr() { K.col(31); }
 
     // ---------------------------------------------------------------- the sea at the end of the roof, seen edge-on
-    function touch(y, r) { var q = water[w = (w + 1) % 6] = { y: y, t: 0, r: r || 30 }; K.spark(X(2), y, 10, d > 0 ? PI : 0, 1.6, 190, 28, 9); K.ring(X(1), y, q.r * 0.9, 1.5, 0.4, 28, 3); st.opts.splash = { x: X(0), y: y, t: 0 }; }
-    function behind(g, ox, fy, h) {
-      var a, b, x, y, i, q, k, u, t = st.clock, C = R.Pal.hex;
-      if (R.Art.PLACE7 && R.Art.PLACE7[2] && R.Art.PLACE7[2].side || wall <= 0) return;
-      x = wx - ox; if (x < -60 || x > 240) return;
-      for (y = 0; y < h; y += 2) {
-        u = y - fy; if (u > 0) break; k = Math.sin(u * 0.045 + t * 0.4) * 3 + Math.sin(u * 0.13) * 1.6;
-        for (i = 0; i < 6; i++) if (water[i]) { q = water[i]; a = Math.abs(u - q.y) - q.t * 90; if (Math.abs(a) < 9) k += (9 - Math.abs(a)) * 0.5 * Math.max(0, 1 - q.t * 1.3); }
-        a = Math.round(x + d * (60 * (1 - wall)) - d * k);
-        g.fillStyle = C[27]; if (d > 0) g.fillRect(a, y, 90, 2); else g.fillRect(a - 90, y, 90, 2);
-        g.fillStyle = C[28]; b = 2 + ((y * 7 + 0) % 11 > 7 ? 5 : 0); g.fillRect(d > 0 ? a : a - b, y, b, 2);
-        g.fillStyle = C[23]; if ((y + Math.floor4000) % 6 < 3) g.fillRect(a - 1, y, 2, 2);
-      }
-    }
-    function tick(dt) { var i; for (i = 0; i < 6; i++) if (water[i]) water[i].t += dt; if (st.opts.splash) st.opts.splash.t += dt; wall += (wallT - wall) * Math.min(1, dt * 9); }
+    function touch(y, r) { K.spark(X(2), y, 8, d > 0 ? PI : 0, 1.6, 190, 28, 9); drops.unshift({ x: X(sea), y: y, t: 0 }); drops.length = Math.min(drops.length, 4); st.opts.splash = drops; }
+    function tide(n, v) { seaT = n; seaV = v || 6; }                  // the sea comes in over the roof by n units (0: home)
+    function tick(dt) { var i; for (i = 0; i < drops.length; i++) drops[i].t += dt; sea += (seaT - sea) * Math.min(1, dt * seaV); if (Math.abs(sea - seaT) < 0.2) sea = seaT; if (st.opts.side) st.opts.side.x = X(sea); }
 
     // ---------------------------------------------------------------- small things said often
     function meet(k, y, x) { K.tink({ clash: k > 1, W: P, L: V, o: {} }, 6 + k * 5, k, y); if (x !== undefined) K.ring(x, y, 14 + 8 * k, 1, 0.18, 22, 3); K.hit.hot((P.x + V.x) / 2, y === undefined ? (P.y + V.y) / 2 - 28 : y, 0.6 + k * 0.4); }
@@ -57,24 +45,26 @@
       K.sfx(pw > 1.2 ? 'final_blow' : 'hit', 1, 1);
     }
     function reset() { st.still = false; cam.zf = 0; cam.hold = null; cam.fast = 8; K.ts(1); P.free = V.free = false; P.hidden = V.hidden = false; }
-    function begin() { st.scene = true; st.busy = true; st.behind = behind; reset(); }
+    function begin() { st.scene = true; st.busy = true; K.wheel.mute = true; reset(); }
     function* end() {                          // back to a fight on a roof
       var m;
-      st.flipY = false; wallT = 0; st.opts.fall = 0; st.rise = 0; reset(); K.reset();
+      st.flipY = false; tide(0); st.opts.fall = 0; st.rise = 0; K.wheel.mute = false; reset(); K.reset();
       m = d > 0 ? Math.min(P.x, V.x) : Math.max(P.x, V.x);
       yield 0.12; st.busy = false; st.scene = false; if (!V.down) K.face(V); if (!P.down) K.face(P); if (P.clip !== 'idle' && !P.down) K.play(P, 'idle');
     }
 
     // ================================================================ the poses the world stops in
+    // the world stops in a pose: its first frames are over, what is left of it breathes
+    function held(a, clip) { K.play(a, clip); a.t = 0.3 * 1000; }
     var FREEZE = [
-      function () { put(P, X(66)); put(V, X(34)); look(P, d); look(V, -d); K.pose(P, 'strike', 3); K.pose(V, R.Art.anim(V.who, 'bentback') ? 'bentback' : 'stagger', 1); cam.zf = 1.5; cam.hold = X(52); wall = wallT = 1; },
-      function () { put(V, X(14), -44); put(P, X(52), -50); look(P, d); look(V, -d); K.pose(V, 'slamwall', 1); K.pose(P, 'aerial', 2); cam.zf = 1.25; cam.hold = X(46); wall = wallT = 1; },
-      function () { st.rise = 34; put(P, X(104), at(-92)); put(V, X(66), at(-70)); look(P, d); look(V, -d); K.pose(P, 'spincut', 2); K.pose(V, 'flung', 2); cam.zf = 1.25; cam.hold = X(84); st.flipY = true; wall = wallT = 1; }
+      function () { put(P, X(39)); put(V, X(14)); look(P, d); look(V, -d); held(P, 'bladeat'); held(V, 'bentback'); top(P); cam.zf = 1.6; cam.hold = X(34); },
+      function () { put(V, X(14), -12); put(P, X(50), -18); look(P, d); look(V, -d); K.pose(V, 'slamwall', 1); K.pose(P, 'aerial', 2); cam.zf = 1.35; cam.hold = X(42); },
+      function () { st.rise = 34; put(P, X(88), at(-52)); put(V, X(38), at(-57)); look(P, d); look(V, d); held(P, 'airlock'); held(V, 'airlock'); cam.zf = 1.5; cam.hold = X(66); st.flipY = true; }
     ];
     function freeze(i) { begin(); side(); FREEZE[i](); st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true); }
     function thaw() { st.still = false; if (R.Art.hit7) R.Art.hit7.choose(false); cam.hold = null; }
     var sided = false;
-    function side() { if (!sided) d = (P.x + V.x) / 2 < 90 ? 1 : -1; wx = d > 0 ? 300 : -120; st.opts.side = { x: wx, d: d }; sided = true; }
+    function side() { if (!sided) d = (P.x + V.x) / 2 < 90 ? 1 : -1; wx = d > 0 ? 300 : -120; sea = seaT = 0; st.opts.side = { x: wx, d: d }; sided = true; }
 
     // ================================================================ open: to the edge
     // The far side of the roof is always the way to go: if he stands on the other side, he comes over your head first.
@@ -84,112 +74,165 @@
       if ((V.x - P.x) * d < 0) {
         K.play(V, 'leap', 0.08); V.trail = 0.3; K.hop(V, P.x + d * 52, 50, 0.3); K.sfx('whoosh_f', 0.8); K.play(P, 'land', 0.12); yield 0.14; K.play(V, 'spin', 0.14); yield 0.08; look(P, d); look(V, -d); yield 0.1;
       }
-      // he turns and runs. So do you
-      s = Math.abs(X(60) - P.x); t = Math.max(0.9, s / 190);
-      K.play(V, 'flip', 0.34); K.hop(V, V.x + d * 40, 20, 0.32); V.trail = 0.4; yield 0.16;
-      wallT = 1; K.play(P, 'sprint'); look(P, d); P.trail = 2; K.go(P, X(76), t, K.eLin); K.hit.speed(t, d); K.sfx('dash', 1, 0.8); cam.fast = 9; yield 0.18;
-      K.play(V, 'sprint'); look(V, d); V.trail = 2; K.go(V, X(44), t - 0.34, K.eLin); s = t - 0.5;
-      // blades cross on the run: high, low, high
-      for (k = 0; k < 3; k++) {
-        yield Math.max(0.04, s / 3 - 0.1); look(V, -d); K.play(V, k === 1 ? 'slash2' : 'strike', 0.16, 2, 4); K.play(P, k === 1 ? 'strike' : 'slash2', 0.16, 2, 4); yield 0.05;
-        meet(k === 2 ? 0.8 : 0.2, -34 + k * 9); yield 0.05; K.play(P, 'sprint'); K.play(V, 'sprint'); look(V, d);
-      }
-      K.halt(P); K.halt(V); V.skid = P.skid = 0.4; K.go(V, X(40), 0.14); K.go(P, X(84), 0.12); look(V, -d); K.puff(V.x, d * 60, true); K.shake(1.5);
-      yield* OPEN[m](c); FREEZE[0](); cam.zf = 1.5;
+      // he turns and runs, and you are after him before he has landed
+      K.play(V, 'flip', 0.34); K.hop(V, V.x + d * 44, 22, 0.32); V.trail = 0.4; K.play(P, 'tell_F', 0.14, 0, 2); yield 0.14;
+      x = Math.abs(X(60) - P.x); s = x / 2.5; cam.fast = 9;                                // units a second: the roof is used up exactly
+      run2(1.2); K.puff(P.x, -d * 80, true); K.sfx('dash', 1, 0.9); K.hit.speed(1, d); yield 0.2;
+      // two quick ones, high and low, without losing a step
+      yield* passing('strike', 'slash2', 0.25, -38, s); yield 0.1; yield* passing('slash2', 'strike', 0.35, -20, s); yield 0.14;
+      // he goes over you, you go under him, and now he is the one who runs behind
+      K.play(V, 'spincut', 0.34); V.trail = 0.5; K.hop(V, V.x - d * 26, 44, 0.36); K.play(P, 'slide'); P.trail = 0.4; K.go(P, P.x + d * 92, 0.36, K.eLin); K.hit.dust(P.x, d, 0.7); K.sfx('whoosh_f', 1.1); yield 0.17;
+      K.spark((P.x + V.x) / 2, -26, 8, d > 0 ? PI : 0, 1, 220); K.sfx('clash_s', 1.3); yield 0.17;
+      look(P, -d); look(V, d); K.cut(V, 'thrust', 0.1); K.go(V, P.x - d * 40, 0.1, K.eIn); K.play(P, 'guard', 0.1, 0, 1); yield 0.1; meet(0.7, -28); P.skid = 0.4; K.go(P, P.x + d * 26, 0.2); yield 0.12;
+      // round each other on one foot, and he has the lead again
+      K.play(V, 'spin', 0.2); K.play(P, 'spin', 0.2); V.trail = P.trail = 0.3; x = P.x; K.go(P, V.x + d * 14, 0.2, K.eIO); K.go(V, x + d * 34, 0.2, K.eIO); st.top = 'r'; yield 0.1; meet(0.3, -34); yield 0.1;
+      // both leave the ground. For a moment nothing in the world is in a hurry
+      look(P, d); look(V, -d); x = Math.max(60, Math.abs(X(44) - V.x)); K.play(P, 'leap', 0.1); K.play(V, 'leap', 0.1); K.puff(P.x, -d * 80, true); K.puff(V.x, -d * 60, true); P.trail = V.trail = 0.7;
+      K.hop(V, V.x + d * x * 0.72, 46, 0.5); K.hop(P, V.x + d * x * 0.72 - d * 46, 50, 0.5); K.sfx('whoosh_f', 0.6); yield 0.14; cam.zf = 1.5; K.cut(V, 'spincut', 0.09); K.cut(P, 'spincut', 0.09); K.ts(0.45); yield 0.09;
+      K.ts(1); meet(1.1, (P.y + V.y) / 2 - 22); K.ts(0.22); yield 0.05; K.ts(1); cam.zf = 0; K.play(P, 'fall'); K.play(V, 'fall'); while (P.y < 0 || V.y < 0) yield 0.016;
+      // the end of the roof
+      K.halt(P); K.halt(V); K.play(V, 'land', 0.12); K.play(P, 'land', 0.12); V.skid = P.skid = 0.4; K.go(V, X(40), 0.16); K.go(P, X(84), 0.16); look(V, -d); K.puff(V.x, d * 60, true); K.shake(1.5); yield 0.18;
+      yield* OPEN[m](c); yield* neck(); FREEZE[0]();
+    }
+    function run2(t) { K.play(P, 'sprint'); look(P, d); P.trail = t; K.go(P, P.x + d * 150 * t, t, K.eLin); K.play(V, 'sprint'); V.t = 80; look(V, d); V.trail = t; K.go(V, P.x + d * 48 + d * 150 * t, t, K.eLin); }
+    // one exchange at a run: he looks back over his blade, you answer, and neither foot stops
+    function* passing(a, b, k, y) { look(V, -d); K.cut(V, a, 0.07); K.cut(P, b, 0.07); yield 0.07; meet(k, y); yield 0.05; K.play(P, 'sprint'); K.play(V, 'sprint'); look(V, d); }
+    // the end of it, however it began: his back over the edge, your blade where his breath is
+    function* neck() {
+      K.go(V, X(14), 0.14); K.play(V, 'bentback', 0.16, 0, 1); K.go(P, X(39), 0.14, K.eIn); K.play(P, 'bladeat', 0.16, 0, 1); cam.zf = 1.6; cam.hold = X(34); yield 0.14; touch(-16, 20); K.sfx('blade_ready', 1); K.kick(d * 3, 0); yield 0.05;
     }
     var OPEN = {
       S: function* (c) {                       // he comes in low; the cut is already on its way up
         K.play(V, 'feint', 0.18, 0, 4); K.go(V, X(50), 0.14, K.eIn); K.play(P, 'tell_S', 0.1, 1, 3); yield 0.1; K.hit.hush(0.14, 0.5); K.cut(P, 'iaidraw', 0.1); yield 0.08; K.go(P, X(78), 0.04); yield 0.03;
-        K.arc(P, 1, 34, 1); c.hit(1.1); land(V, 1.1, 'cut'); K.play(V, 'hit', 0.1, 1, 2); K.go(V, X(34), 0.16); yield 0.18; K.play(V, 'stagger', 0.12, 0, 1); K.play(P, 'dash', 0.08); K.go(P, X(66), 0.09, K.eIn); yield 0.07;
+        K.arc(P, 1, 34, 1); c.hit(1.1); land(V, 1.1, 'cut'); K.play(V, 'hit', 0.1, 1, 2); K.go(V, X(34), 0.16); yield 0.18; K.play(V, 'stagger', 0.12, 0, 1); 
       },
       G: function* (c) {                       // his cut slides down your blade, and the hilt comes after it
         K.cut(V, 'strike', 0.12); K.go(V, X(56), 0.12, K.eIn); yield 0.12; K.play(P, 'deflect'); meet(1, -36); K.go(P, X(94), 0.2); K.spark(P.x - d * 15, -1, 10, -PI / 2, 1.4, 160, 23, 28); yield 0.16;
-        K.cut(P, 'pommel', 0.09); K.go(P, V.x - d * 36, 0.09, K.eIn); yield 0.09; c.hit(1); land(V, 1, 'burst'); K.play(V, 'hit', 0.1, 1, 2); K.go(V, X(34), 0.16); yield 0.18; K.play(V, 'stagger', 0.12, 0, 1); K.play(P, 'strike', 0.08, 1, 3); K.go(P, X(66), 0.09); yield 0.07;
+        K.cut(P, 'pommel', 0.09); K.go(P, V.x - d * 36, 0.09, K.eIn); yield 0.09; c.hit(1); land(V, 1, 'burst'); K.play(V, 'hit', 0.1, 1, 2); K.go(V, X(34), 0.16); yield 0.18; K.play(V, 'stagger', 0.12, 0, 1);
       },
       F: function* (c) {                       // under his guard, round, and up behind the blade
         K.play(V, 'guard', 0.1, 0, 1); K.play(P, 'slide'); yield 0.05; K.go(P, X(16), 0.2, K.eLin); K.hit.dust(P.x, -d, 0.8); K.sfx('whoosh_f', 1.2); yield 0.2; look(P, -d); touch(-6, 20); K.cut(P, 'kick', 0.1); yield 0.06; look(V, d); yield 0.04;
-        c.hit(1); land(V, 1, 'lines'); K.play(V, 'hit', 0.1, 1, 2); K.go(V, X(60), 0.14); yield 0.12; K.play(P, 'flip', 0.24); P.trail = 0.3; K.hop(P, X(70), 40, 0.24); K.go(V, X(34), 0.24); yield 0.12; look(P, d); look(V, -d); K.play(V, 'stagger', 0.14, 0, 1); yield 0.12; K.puff(P.x, -d * 40, true);
+        c.hit(1); land(V, 1, 'lines'); K.play(V, 'hit', 0.1, 1, 2); K.go(V, X(60), 0.14); yield 0.12; K.play(P, 'flip', 0.24); P.trail = 0.3; K.hop(P, X(72), 40, 0.24); K.go(V, X(34), 0.24); yield 0.12; look(P, d); look(V, -d); K.play(V, 'stagger', 0.14, 0, 1); yield 0.12; K.puff(P.x, -d * 40, true);
       }
     };
 
     // ================================================================ link 0: into the sea
+    // hand to hand first: he knocks the point aside, and for a second there is no room for a sword
+    function* hands() {
+      K.cut(V, 'kick', 0.1); yield 0.1; meet(0.5, -20); K.play(P, 'guard', 0.1, 0, 1); K.go(P, X(78), 0.12); P.skid = 0.2; K.go(V, X(32), 0.12); yield 0.12;      // off the edge again
+      K.cut(V, 'slash2', 0.08); yield 0.08; meet(0.4, -34); K.play(P, 'parry', 0.1); K.go(P, X(62), 0.08); yield 0.07;
+      K.cut(P, 'pommel', 0.08); K.go(P, V.x - d * 34, 0.08); yield 0.08; V.white = 20; V.hurt = 0.06; K.spark(V.x - d * 6, -28, 6, d > 0 ? 0 : PI, 1.4, 200); K.sfx('hit', 1.3, 0.5); K.hold(0.03); K.play(V, 'hit', 0.1, 1, 2); K.go(V, V.x + d * 6, 0.08); yield 0.1;
+      K.cut(V, 'spin', 0.1); yield 0.05; K.play(P, 'crouchland', 0.12, 1, 2); yield 0.05; K.line(V.x - d * 60, -34, V.x + d * 6, -36, 3, 0.12); K.sfx('whoosh_s', 0.9); yield 0.08;       // over your head
+      K.cut(P, 'slash2', 0.07); yield 0.07; K.play(V, 'guard', 0.08, 0, 1); meet(0.7, -22); touch(-22, 20); yield 0.09;
+    }
     function* thrown() {                       // he flies, the sea takes him, and you are already after him
-      K.play(V, 'flung'); V.trail = 0.4; K.hop(V, X(14), 14, 0.2, -44); K.sfx('whoosh_f', 0.7); yield 0.19;
-      K.play(V, 'slamwall'); V.airborne = false; touch(-60, 54); touch(-30, 40); K.shake(4); K.kick(d * 7, 0, d * 3); K.sfx('splash', 0.6, 1); K.hold(0.09); K.hit.dust(X(8), -d, 1.3); yield 0.06;
-      K.pose(V, 'slamwall', 1); K.play(P, 'sprint'); P.trail = 0.5; K.go(P, X(76), 0.16, K.eIn); yield 0.14; K.play(P, 'leap', 0.1); K.puff(P.x, -d * 70, true); K.go(P, X(52), 0.22); K.lift(P, -50, 0.22); yield 0.12; K.play(P, 'aerial', 0.14, 0, 2); yield 0.12;
+      K.play(V, 'flung'); V.trail = 0.4; K.hop(V, X(14), 10, 0.22, -14); K.sfx('whoosh_f', 0.7); yield 0.21;
+      K.play(V, 'slamwall'); V.airborne = false; touch(-50, 58); touch(-20, 44); K.shake(4); K.kick(d * 7, 0, d * 3); K.sfx('splash', 0.6, 1); K.hold(0.11); K.hit.dust(X(8), -d, 1.3); yield 0.05;
+      K.ts(0.35); K.pose(V, 'slamwall', 1); yield 0.09; K.ts(1);
+      K.lift(V, -12, 0.7, K.eIO); K.play(P, 'sprint'); P.trail = 0.6; K.go(P, X(92), 0.26, K.eIn); K.sfx('dash', 1, 0.8); yield 0.26; look(P, d);
+      // he throws a cut from the wall; you go over it
+      K.cut(V, 'slash2', 0.1); K.play(P, 'leap', 0.08); K.puff(P.x, -d * 70, true); K.go(P, X(60), 0.22); K.lift(P, -52, 0.2); yield 0.1; K.line(X(20), -26, X(96), -8, 4, 0.16, 31); K.sfx('whoosh_s', 0.8); yield 0.08; K.play(P, 'aerial', 0.2, 0, 2); K.play(V, 'slamwall', 0.1, 1, 1); K.go(P, X(52), 0.18); K.lift(P, -20, 0.18, K.eIO); yield 0.18;
     }
     var L0 = {
       S: function* (c) {
-        K.play(V, 'feint', 0.1, 1, 3); K.go(V, X(28), 0.12); K.play(P, 'dash', 0.08); yield 0.1; K.cut(P, 'kick', 0.1); K.go(P, X(62), 0.1); yield 0.1; c.hit(1.1); land(V, 1.2, 'burst'); yield* thrown();
+        yield* hands(); K.play(V, 'feint', 0.12, 1, 3); K.go(V, X(26), 0.12); K.play(P, 'kick', 0.14, 0, 1); K.go(P, X(68), 0.12); yield 0.16; K.hit.hush(0.1, 0.4); K.cut(P, 'kick', 0.09); K.go(P, V.x - d * 34, 0.09, K.eIn); yield 0.09; c.hit(1.1); land(V, 1.2, 'burst'); yield* thrown();
       },
       G: function* (c) {
-        K.cut(V, 'strike', 0.12); K.go(V, X(42), 0.1); K.play(P, 'guard', 0.1, 0, 1); yield 0.12; K.play(P, 'deflect'); meet(1.1, -34); yield 0.12; K.play(V, 'stagger', 0.1, 0, 1); K.cut(P, 'catch', 0.09); K.go(P, V.x - d * 30, 0.08); yield 0.09;
-        K.play(V, 'caught'); K.sfx('clash_g', 0.7); K.hold(0.06); yield 0.18; look(P, -d); K.cut(P, 'hurl', 0.16); yield 0.08; look(P, d); yield 0.08; c.hit(1.1); land(V, 1.1, 'lines'); yield* thrown();
+        yield* hands(); K.cut(V, 'strike', 0.14); K.go(V, X(44), 0.12); yield 0.14; K.play(P, 'deflect'); meet(1.1, -34); K.go(P, P.x - d * 14, 0.14); yield 0.16; K.play(V, 'stagger', 0.1, 0, 1); K.cut(P, 'catch', 0.09); K.go(P, V.x - d * 30, 0.08); yield 0.09;
+        K.play(V, 'caught'); K.sfx('clash_g', 0.7); K.hold(0.06); yield 0.24; look(P, -d); K.cut(P, 'hurl', 0.18); yield 0.09; look(P, d); yield 0.09; c.hit(1.1); land(V, 1.1, 'lines'); yield* thrown();
       },
       F: function* (c) {
-        K.play(V, 'guard', 0.1, 0, 1); K.play(P, 'leap', 0.07); P.trail = 0.3; K.hop(P, X(12), 40, 0.2, -30); yield 0.18; look(P, -d); touch(-34, 26); K.play(P, 'kickoff', 0.12, 0, 2); yield 0.12; look(P, -d); K.play(P, 'spincut', 0.14); K.go(P, X(74), 0.2, K.eLin); K.lift(P, 0, 0.22, K.eIn); yield 0.07;
-        c.hit(1.1); K.slash(V.x, -30, 34, d > 0 ? PI : 0, -d, 8, 1, 1); land(V, 1.1, 'cut'); yield 0.1; look(P, d); yield* thrown();
+        yield* hands(); K.play(V, 'guard', 0.1, 0, 1); K.play(P, 'leap', 0.07); P.trail = 0.3; K.hop(P, X(14), 40, 0.22, -30); yield 0.2; look(P, -d); touch(-34, 30); K.play(P, 'kickoff', 0.16, 0, 2); yield 0.16; K.play(P, 'spincut', 0.14); K.go(P, X(80), 0.2, K.eLin); K.lift(P, 0, 0.22, K.eIn); K.sfx('whoosh_f', 0.9); touch(-30, 40); yield 0.09;
+        c.hit(1.1); K.slash(V.x, -30, 34, d > 0 ? PI : 0, -d, 8, 1, 1); land(V, 1.1, 'cut'); yield 0.13; look(P, d); K.play(P, 'land', 0.1); K.play(V, 'stagger', 0.1, 0, 1); yield 0.1; K.cut(P, 'kick', 0.08); K.go(P, V.x - d * 34, 0.08); yield 0.08; land(V, 0.8); yield* thrown();
       }
     };
 
     // ================================================================ link 1: up the sea
+    // They climb: it is the roof that sinks, slowly, and the face of the water that rushes by.
+    function* climb(s, v) { for (var t = 0; t < s; t += 0.0166) { raise(Math.min(140, (st.rise || 0) + v * 0.48)); if (st.opts.side) st.opts.side.y = (st.opts.side.y || 0) + v * 1.6; yield 0.016; } }
     function* up() {
-      var k, t = 0, lead = V;
-      K.play(V, 'wallrun'); look(V, d); K.halt(V); K.go(V, X(20), 0.1); K.lift(V, -96, 0.34); V.trail = 2; touch(-44, 26);
-      K.play(P, 'leap', 0.08); K.go(P, X(10), 0.12); yield 0.1; touch(P.y, 24); K.play(P, 'wallrun'); look(P, d); P.trail = 2; K.lift(P, -44, 0.2); cam.zf = 1; cam.hold = X(60); K.sfx('dash', 1.1, 0.9);
-      for (k = 0; k < 3; k++) {                // they climb: it is the roof that sinks
-        for (t = 0; t < 0.26; t += 0.016) { raise(Math.min(150, (st.rise || 0) + 3.4)); yield 0.016; }
-        lead = k & 1 ? P : V; K.lift(V, at(k & 1 ? -52 : -96), 0.14, K.eIO); K.lift(P, at(k & 1 ? -96 : -50), 0.14, K.eIO); K.cut(lead, 'slash2', 0.06); for (t = 0; t < 0.06; t += 0.016) { raise(Math.min(150, st.rise + 3)); yield 0.016; }
-        meet(0.3 + k * 0.3, at(-88), X(18)); touch(at(-80), 22); K.play(V, 'wallrun'); K.play(P, 'wallrun');
-      }
+      K.play(V, 'wallrun'); look(V, d); K.halt(V); K.go(V, X(17), 0.1); K.lift(V, -66, 0.3); V.trail = 3; touch(-34, 26);
+      K.play(P, 'leap', 0.08); K.go(P, X(10), 0.12); yield 0.1; touch(P.y - 10, 30); K.play(P, 'wallrun'); look(P, d); P.trail = 3; K.lift(P, -12, 0.2); cam.zf = 1.15; cam.hold = X(56); K.sfx('dash', 1.1, 0.9); K.hit.speed(0.8, d, true);
+      yield* climb(0.24, 3.4);
+      // he cuts down between his own feet; you take it, and neither of you stops running
+      yield* lock7(0.34, 0.5); yield* climb(0.12, 3); yield* rung(V, 'strike', -14, -66, 0.5); yield* climb(0.14, 3);
+      // off the wall, over him, and on it again above
+      K.play(P, 'kickoff', 0.08, 2, 3); touch(at(-30), 30); K.go(P, X(58), 0.16); K.lift(P, at(-64), 0.16); K.sfx('whoosh_f', 1); yield* climb(0.13, 2.4); K.cut(P, 'spincut', 0.07); yield* climb(0.07, 2.4); K.cut(V, 'spincut', 0.02); meet(0.8, at(-66), X(34)); K.go(P, X(10), 0.15); K.lift(P, at(-88), 0.15); K.lift(V, at(-18), 0.2); yield* climb(0.14, 2.4);
+      touch(at(-90), 30); K.play(P, 'wallrun'); K.play(V, 'wallrun'); yield* climb(0.18, 3);
+      // now it is he who has to look up. Three, faster and faster
+      yield* rung(P, 'slash2', -88, -18, 0.4); yield* climb(0.07, 3); yield* rung(P, 'strike', -84, -20, 0.5); yield* climb(0.04, 3); yield* rung(P, 'slash2', -80, -22, 0.9); yield* climb(0.1, 3);
     }
-    function* over() {                         // off the top, and the picture goes with you
-      var k; K.sfx('whoosh_f', 0.5); cam.hold = X(84);
-      K.play(P, 'spin', 0.3); K.play(V, 'flung'); K.go(P, X(104), 0.34); K.go(V, X(66), 0.34); K.lift(P, at(-112), 0.2); K.lift(V, at(-96), 0.2);
-      for (k = 0; k < 9; k++) { raise(Math.max(34, st.rise - 13)); K.kick(0, 0, d * 2.4); yield 0.016; }
-      K.hit.peak('pane'); st.flipY = true; K.sfx('bell', 0.5, 0.7); K.hold(0.05); raise(34); K.lift(P, at(-92), 0.2); K.lift(V, at(-70), 0.2); yield 0.1; K.play(P, 'spincut', 0.14, 0, 2); yield 0.12;
+    function* lock7(s, k) { K.play(P, 'wallclash'); K.play(V, 'wallclash'); K.go(P, X(10), 0.06); K.go(V, X(16), 0.06); K.lift(P, at(-14), 0.06); K.lift(V, at(-63), 0.06); yield 0.06; meet(k, at(-38), X(16)); K.ts(0.5); yield* climb(s, 3); K.ts(1); K.play(P, 'wallrun'); K.play(V, 'wallrun'); }
+    function* rung(a, clip, py, vy, k) {      // one crossing on the wall. a: who cuts. py, vy: where in the picture they stand
+      K.lift(P, at(py), 0.07, K.eIO); K.lift(V, at(vy), 0.07, K.eIO); K.cut(a, clip, 0.06); K.play(a === P ? V : P, 'guard', 0.06, 0, 1); yield 0.065; meet(k, at((py + vy) / 2 - 10), X(18)); touch(at((py + vy) / 2 - 10), 20 + k * 14); yield 0.04; K.play(P, 'wallrun'); K.play(V, 'wallrun');
+    }
+    // Off the top of the sea. There is no sound up here, and it lasts too long. Then the picture goes with you.
+    function* over() {
+      var k; cam.hold = X(66); cam.zf = 1.3; K.sfx('whoosh_f', 0.5);
+      K.play(P, 'spin', 0.5); K.play(V, 'flung'); K.go(P, X(88), 0.44); K.go(V, X(38), 0.44); K.lift(P, at(-66), 0.3); K.lift(V, at(-52), 0.3); P.trail = V.trail = 0.3; yield 0.16;
+      K.ts(0.3); K.hit.hush(0.5, 0.6); for (k = 0; k < 6; k++) { K.kick(0, 0, d * 1.2); yield 0.022; } K.ts(1);
+      for (k = 0; k < 10; k++) { raise(st.rise + (34 - st.rise) * 0.34); K.kick(0, 0, d * 2.4); yield 0.016; }
+      K.hit.peak('pane'); st.flipY = true; if (st.opts.side) st.opts.side.y = 0; K.sfx('bell', 0.5, 0.7); K.hold(0.06); raise(34); look(P, d); look(V, d); K.play(P, 'airlock', 0.22, 0, 1); K.play(V, 'airlock', 0.22, 0, 1); K.lift(P, at(-52), 0.2, K.eIO); K.lift(V, at(-57), 0.2, K.eIO); cam.zf = 1.5; yield 0.2; meet(0.9, at(-72)); yield 0.05;
     }
     var L1 = {
       S: function* (c) {
         K.play(V, 'feint', 0.1, 0, 2); yield 0.06; K.cut(P, 'aerial', 0.06); K.go(P, X(40), 0.06); yield 0.06; K.arc(P, 0, 34, 1); touch(-52, 46); meet(0.6, -56); yield 0.06; yield* up();
-        K.cut(P, 'aerial', 0.1); K.go(P, X(36), 0.1); look(P, d); yield 0.1; c.hit(1.2); K.arc(P, 0, 38, 1); land(V, 1.2, 'cut'); yield* over();
+        K.go(P, X(44), 0.14); K.play(P, 'aerial', 0.14, 0, 2); K.lift(P, at(-76), 0.14); yield 0.16; K.hit.hush(0.1, 0.5); K.cut(P, 'aerial', 0.08); K.go(P, V.x - d * 26, 0.08); K.lift(P, V.y - 14, 0.08); look(P, d); yield 0.08; c.hit(1.2); K.arc(P, 0, 38, 1); land(V, 1.2, 'cut'); yield* over();
       },
       G: function* (c) {
         K.cut(V, 'thrust', 0.1); yield 0.1; K.play(P, 'parry', 0.12); meet(1, -58); K.go(P, X(60), 0.1); yield 0.1; yield* up();
-        K.lift(V, at(-112), 0.1); K.cut(V, 'strike', 0.12); yield 0.12; K.play(P, 'guard', 0.1, 0, 1); meet(1.3, at(-92)); yield 0.1; K.cut(P, 'hurl', 0.12); K.play(V, 'caught', 0.1); yield 0.12; c.hit(1.2); land(V, 1.2, 'burst'); yield* over();
+        K.play(V, 'kickoff', 0.1, 1, 3); K.go(V, X(60), 0.14); K.lift(V, at(-84), 0.14); look(V, d); K.lift(P, at(-46), 0.14); yield 0.12; K.cut(V, 'strike', 0.12); K.go(V, X(48), 0.12, K.eIn); K.lift(V, at(-60), 0.12, K.eIn); look(P, -d); yield 0.12; K.play(P, 'deflect'); meet(1.3, at(-70)); touch(at(-60), 50); yield 0.12; K.cut(P, 'catch', 0.08); yield 0.08; K.play(V, 'caught', 0.1); yield 0.1; K.cut(P, 'hurl', 0.14); yield 0.14; look(P, d); look(V, -d); c.hit(1.2); land(V, 1.2, 'burst'); yield* over();
       },
       F: function* (c) {
         K.play(V, 'guard', 0.1, 0, 1); K.cut(P, 'kick', 0.09); K.go(P, X(48), 0.09); yield 0.09; meet(0.7, -50); touch(-50, 40); yield 0.05; yield* up();
-        K.vanish(P); touch(at(-60), 50); yield 0.2; P.hidden = false; put(P, X(30), at(-120)); look(P, d); K.cut(P, 'spincut', 0.08); touch(at(-110), 40); yield 0.08; c.hit(1.2); land(V, 1.2, 'lines'); yield* over();
+        K.vanish(P); touch(at(-50), 50); K.play(V, 'guard', 0.1, 0, 1); yield 0.12; look(V, -d); yield 0.14; P.hidden = false; put(P, X(8), at(-80)); look(P, -d); touch(at(-80), 50); K.cut(P, 'spincut', 0.08); K.go(P, X(40), 0.16); look(V, d); yield 0.08; c.hit(1.2); land(V, 1.2, 'lines'); yield* over();
       }
     };
 
     // ================================================================ link 2: down
+    // round each other in the air, the wrong way up
+    function* wheelround() {
+      var k; P.trail = V.trail = 0.7;
+      for (k = 0; k < 3; k++) { K.cut(k & 1 ? V : P, 'spincut', 0.08); K.cut(k & 1 ? P : V, k === 2 ? 'aerial' : 'slash2', 0.08); K.go(P, X(k & 1 ? 84 : 54), 0.12, K.eIO); K.go(V, X(k & 1 ? 52 : 86), 0.12, K.eIO); K.lift(P, at(-54 - k * 4), 0.12); K.lift(V, at(-48 + k * 3), 0.12); yield 0.08; meet(0.3 + k * 0.2, (P.y + V.y) / 2 - 24); yield 0.05; look(P, k & 1 ? d : -d); look(V, k & 1 ? -d : d); }
+      look(P, d); look(V, -d); K.go(P, X(92), 0.12); K.go(V, X(52), 0.12); yield 0.1;
+    }
     function* down(c) {
-      var k, x = X(110);
-      cam.hold = x; K.play(P, 'aerial', 0.2, 1, 2); K.play(V, 'flung'); K.go(P, x - d * 6, 0.16); K.go(V, x + d * 4, 0.16); K.lift(P, at(-112), 0.14); K.lift(V, at(-92), 0.14); st.opts.fall = 0.01; yield 0.12;
-      K.hit.peak('pane'); st.flipY = false; K.sfx('thunder', 0.7, 1); raise(130); yield 0.02; K.hit.speed(0.5, d, true); K.hit.hush(0.5, 0.5); P.trail = V.trail = 1; K.sfx('whoosh_f', 0.4);
-      for (k = 0; k < 24; k++) { raise(Math.max(0, 130 * (1 - Math.pow((k + 1) / 24, 2)))); st.opts.fall = k / 24; K.shake(0.6 + k * 0.05);  yield 0.016; }
-      K.lift(V, 0, 0.13, K.eIn); K.lift(P, -18, 0.13, K.eIn); yield 0.13; st.rise = 0; put(V, x + d * 4, 0); put(P, x - d * 6, -14); K.play(V, 'slam'); K.pose(P, 'aerial', 3); c.hit(1.7); c.fall(); land(V, 1.7, 'burst', -8); K.hold(0.2);
-      K.hit.slabs(V.x, d, 1.6); K.hit.slabs(V.x, -d, 1.4); K.hit.gash(V.x, d, 80); K.ring(V.x, 0, 110, 0.24, 0.7, 28, 7); K.shake(6); K.kick(0, 9, d * 4); st.opts.fall = 1; yield 0.05;
-      st.opts.flash = 1; K.hit.dust(x, 1, 1.6); K.hit.dust(x, -1, 1.6); K.sfx('splash', 0.4, 1); K.play(P, 'crouchland', 0.3); K.lift(P, 0, 0.08, K.eIn); K.go(P, x - d * 34, 0.4); yield* K.slowmo(0.25, 0.7);
-      wallT = 0; yield 0.8; K.play(P, 'rise', 0.3); K.play(V, 'rise', 0.4); yield 0.35;
+      var k, x = X(112), n = 36;
+      cam.hold = x; cam.zf = 1.3; K.play(P, 'aerial', 0.2, 1, 2); look(P, d); look(V, -d); K.play(V, 'undone'); K.go(P, x - d * 8, 0.16); K.go(V, x + d * 4, 0.16); K.lift(P, at(-84), 0.14); K.lift(V, at(-60), 0.14); yield 0.16;
+      // the moment before weight comes back
+      K.ts(0.25); K.hit.hush(0.4, 0.7); yield 0.07; K.ts(1);
+      K.hit.peak('pane'); st.flipY = false; K.sfx('thunder', 0.7, 1); raise(140); K.lift(P, at(-84), 0.1); K.lift(V, at(-46), 0.1); yield 0.03; K.hit.speed(0.7, d, true); K.hit.hush(0.6, 0.4); P.trail = V.trail = 1; K.sfx('whoosh_f', 0.4);
+      for (k = 0; k < n; k++) {                // the roof comes up, and the sea after you
+        raise(Math.max(0, 140 * (1 - Math.pow((k + 1) / n, 1.7)))); st.opts.fall = 0.3 * k / n; K.shake(0.5 + k * 0.04);
+        if (k === 5) K.cut(V, 'strike', 0.06); if (k === 9) { K.play(P, 'parry', 0.1); meet(0.7, at(-74)); }
+        if (k === 13) K.cut(P, 'kick', 0.05); if (k === 16) { V.white = 20; K.hold(0.03); K.sfx('hit', 1.1, 0.7); K.spark(V.x, at(-60), 8, PI / 2, 1.6, 260); K.play(V, 'undone'); }
+        if (k === 20) { K.play(P, 'ride'); K.go(P, x, 0.08); K.lift(V, at(-34), 0.1); K.lift(P, at(-74), 0.1); }
+        yield 0.016;
+      }
+      K.lift(V, 0, 0.12, K.eIn); K.lift(P, -30, 0.12, K.eIn); yield 0.12; st.rise = 0; put(V, x + d * 4, 0); put(P, x - d * 2, -16); K.play(V, 'slam', 0.5, 1, 4);
+      c.hit(1.7); c.fall(); land(V, 1.7, 'burst', -8); K.hold(0.24); K.hit.slabs(V.x, d, 1.6); K.hit.slabs(V.x, -d, 1.4); K.hit.gash(V.x, d, 80); K.shake(6); K.kick(0, 9, d * 4); yield 0.06;
+      // and then the sea
+      K.play(P, 'sink', 0.5, 0, 3); K.hop(P, x - d * 42, 22, 0.26); for (k = 0; k < 22; k++) { st.opts.fall = 0.3 + 0.7 * (k + 1) / 22; K.shake(2.5); if (k === 8) K.sfx('splash', 0.4, 1); yield 0.018; }
+      cam.zf = 1.2; yield 1.3;
+      // nothing. Then you stand up, and so does the sea
+      K.play(P, 'getup7', 1.1); if (c.dead) K.play(V, 'kneel', 0.6); yield 0.4; if (!c.dead) K.play(V, 'getup7', 1);
+      K.sfx('whoosh_f', 0.3); for (k = 0; k < 30; k++) { st.opts.fall = 1 - (k + 1) / 30; yield 0.016; } yield 0.4;
     }
     var L2 = {
-      S: function* (c) { K.play(V, 'feint', 0.1, 0, 2); yield 0.05; K.cut(P, 'spincut', 0.07); K.go(P, X(94), 0.07); yield 0.07; K.arc(P, 0, 36, 1); meet(1, P.y - 20); yield* down(c); },
-      G: function* (c) { K.cut(V, 'spincut', 0.1); yield 0.1; K.play(P, 'parry', 0.1); meet(1.3, P.y - 14); K.hold(0.05); yield 0.1; K.cut(P, 'catch', 0.08); yield 0.08; yield* down(c); },
-      F: function* (c) { K.play(V, 'guard', 0.1, 0, 1); K.vanish(P); yield 0.14; P.hidden = false; put(P, X(40), at(-86)); look(P, -d); K.cut(P, 'kick', 0.07); yield 0.07; meet(0.8, P.y - 10); look(P, d); yield* down(c); }
+      S: function* (c) { yield* wheelround(); K.play(V, 'feint', 0.1, 0, 2); yield 0.06; K.cut(P, 'spincut', 0.08); K.go(P, V.x - d * 28, 0.08); yield 0.08; K.arc(P, 0, 36, 1); land(V, 0.9, 'cut'); yield 0.08; yield* down(c); },
+      G: function* (c) { yield* wheelround(); K.cut(V, 'spincut', 0.12); K.go(V, X(74), 0.12); yield 0.12; K.play(P, 'parry', 0.1); meet(1.3, P.y - 14); K.hold(0.06); yield 0.12; K.cut(P, 'catch', 0.08); K.go(P, V.x - d * 28, 0.08); yield 0.08; K.play(V, 'caught', 0.1); K.sfx('clash_g', 0.7); yield 0.16; yield* down(c); },
+      F: function* (c) { yield* wheelround(); K.play(V, 'guard', 0.1, 0, 1); K.vanish(P); yield 0.2; look(V, d); yield 0.12; P.hidden = false; put(P, V.x - d * 34, at(-54)); look(P, d); K.cut(P, 'kick', 0.07); yield 0.07; land(V, 0.9, 'lines'); yield 0.08; yield* down(c); }
     };
     var WIN = [L0, L1, L2];
     function* win(i, m, c) { thaw(); cp(); top(P); yield* WIN[i][m](c); if (i < 2) FREEZE[i + 1](); else yield* end(); }
 
-    function* clash(i) { thaw(); yield* side2.clash[i](); FREEZE[i](); }
+    function* clash(i) { thaw(); yield* side2.clash[i](); K.wheel.mute = true; FREEZE[i](); }
 
     function* out(i, c) { thaw(); cp(); yield* side2.out[i](c); yield* end(); }
 
-    function* lose(i, rm, c) { thaw(); cr(); c.fall(); top(V); yield* side2.lose[i][rm](c, rm); yield* end(); }
+    function* lose(i, rm, c) { thaw(); cr(); c.fall(); top(V); K.wheel.mute = false; yield* side2.lose[i][rm](c, rm); yield* end(); }
 
-    var side2 = R.Storm7b({ st: st, K: K, P: P, V: V, cam: cam, X: X, put: put, look: look, raise: raise, at: at, top: top, cp: cp, cr: cr, touch: touch, meet: meet, land: land, d: function () { return d; } });
+    var side2 = R.Storm7b({ st: st, K: K, P: P, V: V, cam: cam, X: X, put: put, look: look, raise: raise, at: at, top: top, cp: cp, cr: cr, touch: touch, meet: meet, land: land, tide: tide, sea: function () { return sea; }, d: function () { return d; } });
     st.tick = tick;
     return { open: open, freeze: freeze, win: win, clash: clash, out: out, lose: lose, side: function (q) { if (q) { d = q; sided = true; } return d; } };
   }
