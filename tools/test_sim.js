@@ -214,7 +214,7 @@ if (doc) {
   // checks that the field is there and is 0. The controls in section 5 prove each detection path really throws.
   check(coerced === 0, 'every face x bot reports coerced: 0 (the field is present; a coercion throws instead, see the section 5 controls)', coerced + ' bots without coerced: 0');
   // the seventh fight's make-up travels with every job
-  const one = sim(['--json', '--seed', '1', '--seeds', '2', '--runs', '40', '--no-combos', '--unlocks', 'all', '--bot', 'mixer', '--set', 'form=5,6', '--set', 'wheel=GGGGGG', '--jobs', '2']);
+  const one = sim(['--json', '--seed', '1', '--seeds', '2', '--runs', '150', '--no-combos', '--unlocks', 'all', '--bot', 'mixer', '--set', 'form=5,6', '--set', 'wheel=GGGGGG', '--jobs', '2']);
   let oneDoc = null;
   try { oneDoc = JSON.parse(one.out); } catch (e) { /* reported below */ }
   const m1 = oneDoc && oneDoc.results.unmasked.mixer, m0 = doc.results.unmasked.mixer;

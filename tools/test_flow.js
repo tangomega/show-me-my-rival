@@ -1870,7 +1870,7 @@ function blindTests() {
         const wk = x.run.seed + ':' + x.run.runNo + ':' + d.n + ':' + d.phase, here = x.page.store.raw();
         const prev = lastWin && lastWin.key === wk && lastWin.turn === d.turn - 1 ? lastWin.raw : null;   // this fight's previous window
         lastWin = { key: wk, turn: d.turn, raw: here };
-        if (x.pk.only || d.stance === 'none' || s.honest !== false || x.pend.seen_glimpse) return;
+        if (x.pk.only || d.stance === 'none' || s.honest !== false || s.two || x.pend.seen_glimpse) return;
         const lies = R.MOVES.filter(m => m !== s.tell), lr = R.Combat.legal(d, 'r');
         if (!lies.every(m => lr.indexOf(m) >= 0)) return;
         const cats = blindCats(R, x.run, d, x.pend.called);
@@ -1998,7 +1998,8 @@ function blindLive(raw, swap, debug, want) {
     if (!out.target && !q.force && !q.noTell && s.honest === false) {
       const lies = ['S', 'G', 'F'].filter(m => m !== s.tell);
       const d = G.run.duel, cats = blindCats(page.R, G.run, d, d.intel && d.intel.called);
-      if (lies.every(m => q.legalR.indexOf(m) >= 0) && (!want || want(cats))) {
+      const twins = d.altar && page.R.Altar.five(d.altar) === 'F';     // two stances, one of them the move: there another move has to look different
+      if (!twins && lies.every(m => q.legalR.indexOf(m) >= 0) && (!want || want(cats))) {
         out.target = { n: d.n, phase: d.phase, turn: d.turn, tell: s.tell, move: s.move, cats };
         rec.on = true;
         if (swap) { out.swapped = true; return Object.assign({}, s, { move: lies.filter(m => m !== s.move)[0] }); }

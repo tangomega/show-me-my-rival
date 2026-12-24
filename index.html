@@ -20327,7 +20327,7 @@ player_death_duel1:[
 "The first duel. You died in the doorway.",
 "Duel one. I had barely started lying.",
 "That was the easy one. I was being gentle.",
-"You fell in the Nave. Most at least reach the pews."
+"The first room. Most at least get to see the second."
 ],
 player_death_final:[
 "You could see the end. It could see you.",
@@ -26733,10 +26733,11 @@ var ids=roadIds(),fresh,rest,out=[],i,s=isObj(seen)?seen:{};
 if(first||!R.Trials)return ids;
 ids=rng.shuffle(ids);
 fresh=ids.filter(function(r){return!(s[r]>0);});rest=ids.filter(function(r){return s[r]>0;});
-if(!fresh.length||!rest.length)return ids;
+if(!fresh.length||!rest.length)return late(ids);
 for(i=0;i< ids.length;i++)out.push((i%2===0||!rest.length)&&fresh.length?fresh.shift():rest.shift()||fresh.shift());
-return out;
+return late(out);
 }
+function late(l){if(l[0]==='wake'){l[0]=l[1];l[1]='wake';}return l;}
 function sane(rooms){
 var ids=roadIds();
 return Array.isArray(rooms)&&rooms.length>=FIGHTS&&rooms.every(function(r,i){return ids.indexOf(r)>=0&&rooms.indexOf(r)===i;});
@@ -38934,7 +38935,7 @@ h=f.opts===OPT_CS2?17:9;
 for(i=0;i< S.floats.length;i++){
 o=S.floats[i];
 if(o===f||o.life<=0||Math.abs(o.x-f.x)>=o.hw+f.hw)continue;
-if(f.y< o.y+(o.opts===OPT_CS2?17:9)&&o.y< f.y+h){f.y=o.y-h;i=-1;}
+if(f.y< o.y+(o.opts===OPT_CS2?17:9)&&o.y< f.y+h){f.y=Math.floor(o.y-h);i=-1;}
 }
 return f;
 }

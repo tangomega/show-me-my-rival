@@ -370,10 +370,12 @@
     if (first || !R.Trials) return ids;
     ids = rng.shuffle(ids);
     fresh = ids.filter(function (r) { return !(s[r] > 0); }); rest = ids.filter(function (r) { return s[r] > 0; });
-    if (!fresh.length || !rest.length) return ids;
+    if (!fresh.length || !rest.length) return late(ids);
     for (i = 0; i < ids.length; i++) out.push((i % 2 === 0 || !rest.length) && fresh.length ? fresh.shift() : rest.shift() || fresh.shift());
-    return out;
+    return late(out);
   }
+  // The wake never opens a run: three ghosts and a word to weigh each turn are too slow a start.
+  function late(l) { if (l[0] === 'wake') { l[0] = l[1]; l[1] = 'wake'; } return l; }
   // The two rooms offered after fight n: null when the road is fixed or only one room is left.
   function sane(rooms) {                           // six or more different rooms that this build knows
     var ids = roadIds();
