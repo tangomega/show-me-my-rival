@@ -70,7 +70,8 @@
       if (a.soul === 'G' && !asking && a.word) {
         if (w && w.over === 'p' && w.finish !== 'trust') { q.tag = T.kills; q.col = 19; q.hot = true; }
         else { q.tag = m === a.word ? T.keep : T.lie; q.col = m === a.word ? 21 : 9; q.hot = false; }
-      } else if (a.soul === 'G') { q.tag = asking && view && view.said === m ? T.sameTag : null; q.col = 22; q.hot = false; }
+      } else if (a.soul === 'G' && asking && a.back && w && w.over === 'p') { q.tag = T.mayKill; q.col = 19; q.hot = true; }
+      else if (a.soul === 'G') { q.tag = asking && view && view.said === m ? T.sameTag : null; q.col = 22; q.hot = false; }
       else if (a.soul === 'F' && w && w.over === 'p') { q.tag = 'ENDS IT?'; q.col = 30; q.hot = false; }
     };
     api.over = function (g) {                  // while he waits for your word: how sure he is of each
@@ -126,6 +127,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       api.read();
       if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);
       if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.same ? T.same : e.n > 1 ? T.paid : T.kept, e.same ? 22 : e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt(e.n > 1 ? 'kept_hurt' : 'kept')); yield 0.2; }
+      if (has(ev, 'held_back')) { word(T.heldBack, 21, true); yield 0.5; }
       if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
       if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }
       if (res.caught) { word(T.caught + R.Karma.TUNE.CAUGHT, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
@@ -165,7 +167,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     };
 
     // ---------------------------------------------------------------- the ends
-    var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LET IT', 'LIVE'], F: ['SAY IT', 'IS OVER'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
+    var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LET IT', 'LIVE'], F: ['FAKE', 'MERCY'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
     api.labels = function () { return LABEL[kind()] || null; };
     api.end = function* (m) {
       var soul = kind();

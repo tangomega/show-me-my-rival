@@ -1,32 +1,36 @@
-// SHOW ME MY RIVAL - what you took (R.Things7). Pure. A proposal for the seventh fight: nothing in the game calls it yet.
+// SHOW ME MY RIVAL - what you took (R.Things7). Pure. Seventh fight, unless it is a pure route.
 //
 // Each room of fights 1 to 6 holds one thing. Win the room its own way (R.Trials ways[0]) and it is yours; win by force
-// and he has it. The rooms never say so. In the seventh fight every thing works once, for whoever has it.
+// and he has it. In the seventh fight every thing works once, for whoever has it, before the moves are chosen.
 //
-//   use      what holding it does when its owner spends it, before the moves are chosen
-//            focus: the owner's next hit deals that much more; both: so does the other's, and the first to land takes it;
-//            pips: that much tension at once; shield: takes the next hit whole; twice: plays two moves, the better one counts;
-//            skip: this exchange does not happen; again: the last exchange never happened; true: his next stance is no lie
-//            (in his hands: it is hidden)
-//   when     when he spends it: 'open' at the start of a turn, 'hurt' as an answer to a hit of HURT or more
+//   use   stand  the owner's posture and guard are whole again
+//         both   the next hit deals n more, whoever lands it
+//         show   you see his real move; in his hands: he shows no stance this turn
+//         push   the other's posture is strained by n, never broken by it
+//         shield takes the next hit whole
+//         true   you learn whether his stance is true; in his hands: no stance this turn
+//         focus  the owner's next hit deals n more
+//         drink  heals what the last hit took, n at most
+//         again  the last exchange never happened
+//   when  when he spends it: 'open' at the start of a turn, 'hurt' as an answer to a hit of HURT or more
 (function (R) {
   'use strict';
 
   var LIST = [
-    { room: 'nave', id: 'door', use: 'skip', when: 'open' },
+    { room: 'nave', id: 'door', use: 'stand', when: 'open' },
     { room: 'vespers', id: 'bell', use: 'both', n: 4, when: 'open' },
-    { room: 'leak', id: 'reflection', use: 'twice', when: 'open' },
-    { room: 'draught', id: 'wind', use: 'pips', n: 3, when: 'open' },
+    { room: 'leak', id: 'reflection', use: 'show', when: 'open' },
+    { room: 'draught', id: 'wind', use: 'push', n: 4, when: 'open' },
     { room: 'wake', id: 'ghost', use: 'shield', when: 'open' },
     { room: 'moon', id: 'eye', use: 'true', when: 'open' },
     { room: 'kiln', id: 'coal', use: 'focus', n: 3, when: 'open' },
-    { room: 'feast', id: 'cup', use: 'drink', when: 'open' },
+    { room: 'feast', id: 'cup', use: 'drink', n: 5, when: 'open' },
     { room: 'stage', id: 'curtain', use: 'again', when: 'hurt' }
   ];
   // HURT: the hit that makes him pull the curtain. PACE: exchanges between two things of his. FIRST: his first comes no
-  // earlier than this turn of a movement. CUP: the most the cup gives back. SHIELD: more than any hit.
-  var TUNE = { HURT: 5, PACE: 4, FIRST: 2, CUP: 5, SHIELD: 20 };
-  var byRoom = {}, byId = {}, BEATS = { S: 'F', G: 'S', F: 'G' };
+  // earlier than this turn of a stage. SHIELD: more than any hit.
+  var TUNE = { HURT: 5, PACE: 4, FIRST: 2, SHIELD: 20 };
+  var byRoom = {}, byId = {};
   LIST.forEach(function (t) { byRoom[t.room] = t; byId[t.id] = t; });
   function other(s) { return s === 'p' ? 'r' : 'p'; }
 
@@ -35,44 +39,54 @@
     var out = { p: [], r: [] };
     (run.scars || []).forEach(function (s) {
       var t = byRoom[s.room], room = R.Trials && R.Trials.byId[s.room];
-      if (t) out[room && s.way === room.ways[0] ? 'p' : 'r'].push(t.id);
+      if (t) out[room && (s.way === room.ways[0] || s.way === 'yield') ? 'p' : 'r'].push(t.id);
     });
     return out;
   }
-  // On the duel, plain JSON: { p, r: what is left; since: exchanges since his last; hurt: { p, r } the last hit each took;
-  // bell: it hangs over the next hit; twice, clear: who plays two moves, whose stance is laid open; past: the duel before the last exchange }
-  function begin(duel, held) {
-    duel.things = { p: held.p.slice(), r: held.r.slice(), since: 99, hurt: { p: 0, r: 0 }, bell: false, twice: null, clear: null, past: null };
-    return duel.things;
+  // On the duel, plain JSON: { p, r: what is left; since: exchanges since his last; hurt: { p, r } what the last hit took from each;
+  // bell: it hangs over the next hit; hide: he shows no stance this turn; past: the duel before the last exchange }
+  function make(held) { return { p: held.p.slice(), r: held.r.slice(), since: 99, hurt: { p: 0, r: 0 }, bell: 0, hide: false, past: null }; }
+  // The stage begins. What is left goes on from the stage before; what has happened there cannot be taken back here.
+  function begin(run, duel, old) {
+    if (!R.Things7.ON || !duel.altar || duel.altar.soul) return null;
+    var t = duel.things = old && old.things ? R.Combat.clone(old.things) : make(deal(run));
+    t.past = null; t.bell = 0; t.hide = false; t.hurt = { p: 0, r: 0 };
+    return t;
   }
-  function able(duel, side, id) {
-    var t = duel.things, d = byId[id];
-    if (!t || !d || duel.over && d.use !== 'again' || t[side].indexOf(id) < 0) return false;
+  function sane(t) {
+    return !!t && Array.isArray(t.p) && Array.isArray(t.r) && t.p.concat(t.r).every(function (id) { return !!byId[id]; }) && !!t.hurt && t.since >= 0;
+  }
+  // A held blow, the six and the three endings have their own rules: nothing works there.
+  function busy(duel) { var a = duel.altar || {}; return !!(duel.over || a.press || a.red || a.knot || a.echo || a.heave || a.six || a.play); }
+  // sealed: his committed move, or null before he has chosen (that is when he spends his).
+  function able(duel, side, id, sealed) {
+    var t = duel.things, d = byId[id], f = duel[side], a = duel.altar || {}, o = other(side);
+    if (!t || !d || busy(duel) || t[side].indexOf(id) < 0) return false;
     if (d.use === 'again') return !!t.past;
-    if (d.use === 'pips') return duel.tension < d.n;
-    if (d.use === 'drink') return t.hurt[side] > 0;
-    if (d.use === 'twice' || d.use === 'true') return !t.twice && !t.clear;
+    if (d.use === 'stand') return !!(f.status.guardBroken || a.poise && a.poise[side] > 0);
+    if (d.use === 'push') return !!(a.poise && a.poise[o] < a.max[o] - 1);
+    if (d.use === 'drink') return t.hurt[side] > 0 && f.hp < f.maxHp;
+    if (d.use === 'show' || d.use === 'true') return side === 'r' ? !a.str && a.toll !== 0 && !t.hide : !!sealed && (d.use === 'show' || !!sealed.shown && !!sealed.tell);
     if (d.use === 'both') return !t.bell;
+    if (d.use === 'shield') return !f.status.fortify;
     return true;
   }
-  // Spends it. Returns null when it cannot be spent, else { id, side, use, n } for the picture. After 'again' and 'skip' the
-  // seal is void: he chooses anew.
-  function spend(duel, side, id) {
-    var t, d, out, f, past;
-    if (!able(duel, side, id)) return null;
+  // Spends it. null when it cannot be spent, else { id, side, use, n } for the picture. After 'again' his seal is void: both choose anew.
+  function spend(duel, side, id, sealed) {
+    var t, d, out, f, past, a = duel.altar || {}, o = other(side);
+    if (!able(duel, side, id, sealed)) return null;
     t = duel.things; d = byId[id]; f = duel[side]; out = { id: id, side: side, use: d.use, n: d.n || 0 };
     t[side].splice(t[side].indexOf(id), 1);
     if (side === 'r') t.since = 0;
     if (d.use === 'focus') f.status.focus += d.n;
     else if (d.use === 'both') { duel.p.status.focus += d.n; duel.r.status.focus += d.n; t.bell = d.n; }
-    else if (d.use === 'pips') duel.tension = d.n;
-    else if (d.use === 'shield') f.status.fortify += TUNE.SHIELD;
-    else if (d.use === 'drink') { out.n = Math.min(TUNE.CUP, t.hurt[side]); f.status.focus += out.n; }
-    else if (d.use === 'twice') t.twice = side;
-    else if (d.use === 'true') t.clear = side;
-    else if (d.use === 'skip') { duel.turn++; duel.begun = duel.turn; }
+    else if (d.use === 'stand') { f.status.guardBroken = 0; if (a.poise) a.poise[side] = 0; }
+    else if (d.use === 'push') { out.n = Math.min(d.n, a.max[o] - 1 - a.poise[o]); a.poise[o] += out.n; }
+    else if (d.use === 'shield') f.status.fortify = TUNE.SHIELD;
+    else if (d.use === 'drink') { out.n = Math.min(d.n, t.hurt[side], f.maxHp - f.hp); f.hp += out.n; t.hurt[side] = 0; }
+    else if (side === 'r' && (d.use === 'show' || d.use === 'true')) t.hide = true;
     else if (d.use === 'again') {
-      past = t.past; t.past = null;
+      past = t.past; t.past = null; t.hurt = { p: 0, r: 0 }; t.bell = past.bell; past = past.duel;
       Object.keys(duel).forEach(function (k) { if (k !== 'things') delete duel[k]; });
       Object.assign(duel, past);
     }
@@ -86,28 +100,28 @@
     if (when === 'hurt' && t.hurt.r < TUNE.HURT) return null;
     for (i = 0; i < t.r.length; i++) {
       d = byId[t.r[i]];
-      if (d.when !== when || !able(duel, 'r', d.id)) continue;
-      return d.id;
+      if (d.when === when && able(duel, 'r', d.id, null)) return d.id;
     }
     return null;
   }
 
-  // The exchange with everything that lies on it. pm2, rm2: the second move of whoever plays two. Returns what R.Combat does.
-  function resolve(duel, pm, rm, pm2, rm2) {
-    var t = duel.things, past, res, a, i, l;
-    if (!t) return R.Combat.resolve(duel, pm, rm);
-    delete duel.things; past = R.Combat.clone(duel); duel.things = t;
-    if (t.twice === 'p' && pm2 && rank(pm2, rm) > rank(pm, rm)) pm = pm2;
-    if (t.twice === 'r' && rm2 && rank(rm2, pm) > rank(rm, pm)) rm = rm2;
-    t.twice = t.clear = null;
-    res = R.Combat.resolve(duel, pm, rm);
-    t.past = past; t.since++;
-    for (i = 0; i < 2; i++) { a = i ? 'p' : 'r'; l = a === 'p' ? res.dmgP : res.dmgR; if (l > 0) t.hurt[a] = l; else if (res.winner === a) t.hurt[a] = 0; }
-    if (t.bell && res.winner) { a = duel[other(res.winner)].status; a.focus = Math.max(0, a.focus - t.bell); t.bell = false; }     // it has rung
-    return res;
+  // Around an exchange: before() just before R.Combat.resolve, after() right behind it.
+  function before(duel) {
+    var t = duel.things;
+    if (!t) return;
+    delete duel.things; t.past = { duel: R.Combat.clone(duel), bell: t.bell }; duel.things = t;
+    t.hide = false;
   }
-  function rank(m, foe) { return BEATS[m] === foe ? 2 : m === foe ? 1 : 0; }
+  function after(duel, res) {
+    var t = duel.things, i, a, l;
+    if (!t) return;
+    t.since++;
+    for (i = 0; i < 2; i++) { a = i ? 'p' : 'r'; l = a === 'p' ? res.dmgP : res.dmgR; if (l > 0) t.hurt[a] = l; }
+    if (t.bell && res.winner) { a = duel[other(res.winner)].status; a.focus = Math.max(0, a.focus - t.bell); t.bell = 0; }     // it has rung
+    if (busy(duel)) t.past = null;             // a blow is still in the air: there is no way back
+  }
 
-  R.Things7 = { LIST: LIST, TUNE: TUNE, byId: byId, byRoom: byRoom, deal: deal, begin: begin, able: able, spend: spend, his: his, resolve: resolve };
+  // ON: held back until the fight's own rules are clear to new players. Off, a fight begins without any, and nothing else changes.
+  R.Things7 = { ON: false, LIST: LIST, TUNE: TUNE, byId: byId, byRoom: byRoom, deal: deal, make: make, begin: begin, sane: sane, busy: busy, able: able, spend: spend, his: his, before: before, after: after };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -236,6 +236,10 @@
       if (st.res) st.res.held = true;
       return true;
     }
+    if (side === 'r' && altarOf(d) && d.altar.soul === 'G' && !d.altar.back && d.altar.word && st.res && st.res.pm === d.altar.word) {      // your word stops short of its life, once a night
+      f.hp = 1; d.altar.back = true; st.ev.push({ t: 'held_back', side: side });
+      return true;
+    }
     var x = new X(st, side, my, their);
     x.lost = true;
     runHooks('onLethal', f, x);
@@ -340,7 +344,7 @@
       if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
       return;
     }
-    if (side === 'r' && f.hp <= 1 && altarOf(st.duel) && st.duel.altar.soul === 'G') return;      // it must not bleed to death while you spare it
+    if (side === 'r' && altarOf(st.duel) && st.duel.altar.soul === 'G') { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // an old card must not kill what you spare: here it does not bleed
     hurt(st, side, 1, 'bleed');
     st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
     if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
