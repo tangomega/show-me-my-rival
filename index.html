@@ -20644,7 +20644,7 @@ S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +
 G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 2 Guards and it yields.' },
 F: { name: 'DECEITFUL', act: ['SAY IT', 'IS OVER'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
 B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
-done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 it stands firm at first.', F: 'In fight 7 it lies from the first turn.' }, 'Stage 2 of fight 7: {stage}.', { S: 'In fight 7 its Strikes deal 1 more.', G: 'In fight 7 your first hits deal 1 less.', F: 'In fight 7 it lies more often.' }, { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 the first stance is true.' }, 'Stage 3 of fight 7: {stage}.', 'The last stage brings back {stage}.'],
+done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 it stands firm at first.', F: 'In fight 7 it lies from the first turn.' }, 'Stage 2 of fight 7: {stage}.', { S: 'In fight 7 its Strikes deal 1 more.', G: 'In fight 7 your first hits deal 1 less.', F: 'In fight 7 it lies more often.' }, { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 the first stance is true.' }, 'Stage 3 of fight 7: {stage}.', 'The last stage adds {stage}.'],
 place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
 remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'GUARD IT ' + n + ' MORE: IT YIELDS'; }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
 mostly: { S: 'YOU WERE MOSTLY RUTHLESS', G: 'YOU WERE MOSTLY MERCIFUL', F: 'YOU WERE MOSTLY DECEITFUL' }, pays: 'SEEN THROUGH +1. BELIEVED +1', laid: function (n) { return n ? n + ' MORE' : 'IT YIELDS'; },
@@ -26538,12 +26538,12 @@ P.x = P.px = 58; V.x = V.px = 122; st.setWheel(S.duel.altar.wheel); if (S.duel.a
 read(); bars.fp = bars.p; bars.fr = bars.r;
 room.music = S.form.music;
 if (AU && AU.tollCount && S.duel.altar.toll !== null) AU.tollCount(S.duel.altar.toll, 0);
-var due = [], turnNo = 0, dealtAt = -2, cause = null, reciting = null;
+var due = [], quiet = [], turnNo = 0, dealtAt = -2, cause = null, reciting = null;
 function told7() { return run.told7 || (run.told7 = {}); }
 function cards(ids) {
 for (var i = 0, id; ids && i < ids.length; i++) {
-id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || told7()[id] === 2) continue;
-if (R.Run.QUIET[id]) { S.ledgerNew = true; told7()[id] = 2; } else due.push(id);
+id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;
+if (R.Run.QUIET[id]) { S.ledgerNew = true; quiet.push(id); } else due.push(id);
 }
 }
 function timely(id) {
@@ -26554,7 +26554,7 @@ id === 'wheel' || id === 'wheel_2' ? !!wheel : id === 'toll_2' ? a.toll > 0 : tr
 function isLaw(id) { return id.indexOf('law_') === 0 && (S.form.cards || []).indexOf(id) >= 0; }
 function urgent(id) { return id === 'burn' || S.duel.phase > 1 && (S.form.cards || []).indexOf(id) >= 0; }
 function lasting(id) { return id === 'balance' || id === 'wheel' || !R.Run.LOCAL[id] && R.Run.laterOf(run, S.duel.phase).indexOf(id) >= 0; }
-function fold() { if (card) told7()[card.id] = 2; card = null; }      // read: the turn was played with it open. A page closed before that shows it again
+function fold() { if (card) told7()[card.id] = 2; while (quiet.length) told7()[quiet.pop()] = 2; card = null; }      // read: the turn was played with it open. A page closed before that shows it again
 function deal() {
 if (turnNo - dealtAt < 2) return;
 var now = due.filter(timely), id = now.filter(isLaw)[0] || now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;

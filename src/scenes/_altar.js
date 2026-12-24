@@ -135,12 +135,12 @@
     // ---------------------------------------------------------------- cards
     // A new rule is told while the player already holds the turn, never a wait: one card every second turn at most, each
     // while what it talks about is on the screen. A rule that changes no choice (R.Run.QUIET) only lights the ? button.
-    var due = [], turnNo = 0, dealtAt = -2, cause = null, reciting = null;
+    var due = [], quiet = [], turnNo = 0, dealtAt = -2, cause = null, reciting = null;
     function told7() { return run.told7 || (run.told7 = {}); }
     function cards(ids) {
       for (var i = 0, id; ids && i < ids.length; i++) {
-        id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || told7()[id] === 2) continue;
-        if (R.Run.QUIET[id]) { S.ledgerNew = true; told7()[id] = 2; } else due.push(id);
+        id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;
+        if (R.Run.QUIET[id]) { S.ledgerNew = true; quiet.push(id); } else due.push(id);
       }
     }
     function timely(id) {
@@ -153,7 +153,7 @@
     function urgent(id) { return id === 'burn' || S.duel.phase > 1 && (S.form.cards || []).indexOf(id) >= 0; }
     // Of the cards not dealt yet, those that still mean something in this movement: not the rule of a place he has left.
     function lasting(id) { return id === 'balance' || id === 'wheel' || !R.Run.LOCAL[id] && R.Run.laterOf(run, S.duel.phase).indexOf(id) >= 0; }
-    function fold() { if (card) told7()[card.id] = 2; card = null; }      // read: the turn was played with it open. A page closed before that shows it again
+    function fold() { if (card) told7()[card.id] = 2; while (quiet.length) told7()[quiet.pop()] = 2; card = null; }      // read: the turn was played with it open. A page closed before that shows it again
     function deal() {
       if (turnNo - dealtAt < 2) return;
       var now = due.filter(timely), id = now.filter(isLaw)[0] || now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;

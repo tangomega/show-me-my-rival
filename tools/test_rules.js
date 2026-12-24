@@ -117,7 +117,7 @@ const CARD_SITES = [
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: read(); stripT = 0; cards(S.form.cards); return;',
-  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || told7()[id] === 2) continue;',
+  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
   'scenes/_altar.js: for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(lasting));',
