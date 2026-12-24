@@ -165,7 +165,7 @@ section('4. finish(): made, first, the carried scar');
     if (last) {
       while (run.phase < RUN.phaseCount(run)) { run.duel.over = 'p'; RUN.endDuel(run, meta, 'p', null); RUN.nextPhase(run); }
       const e = run.duel; e.altar.owed = 0; e.p.boons = []; e.r.boons = []; C.beginTurn(e);
-      if (last === 'B') { e.r.hp = 9; RUN.record(run, meta, C.resolve(e, 'S', 'S'), null); e.r.hp = 1; e.r.status.bleed = 1; C.beginTurn(e); }
+      if (last === 'B') { e.r.hp = 9; RUN.record(run, meta, C.resolve(e, 'S', 'S'), null); e.r.hp = 1; e.r.status.bleed = 1; C.beginTurn(e); ok(!e.over && e.r.hp === 1, 'its last health is never taken by a wound'); e.over = 'p'; }      // as a save of an older build has it
       else { e.r.hp = 1; RUN.record(run, meta, C.resolve(e, last, BEATS[last]), null); }
       if (e.over !== 'p') throw new Error('seventh fight not won');
       RUN.endDuel(run, meta, 'p', null);
@@ -183,7 +183,7 @@ section('4. finish(): made, first, the carried scar');
   eq(b.fin.firstWin, false, 'a loss is no first win');
   eq([meta.forge.carry, meta.forge.last.won, meta.forge.last.scars.join('')], [null, false, 'SSSSSS'], 'a loss clears the carried scar and is the last Rival');
   const c = end('SSSSSS', 'B');
-  eq([c.carried, meta.forge.carry, c.fin.made.first], [null, 'B', false], 'it bled out in the seventh: a blood scar is carried; the same Rival is not first again');
+  eq([c.carried, meta.forge.carry, c.fin.made.first], [null, 'B', false], 'it had bled out in the seventh (a save of an older build): a blood scar is carried; the same Rival is not first again');
   eq([meta.forge.made[key].n, meta.forge.made[key].won], [F.of(b.run).key === key ? 3 : 2, 2], 'met and beaten counts');
   const early = newRun(null, meta); eq(early.carry, 'B', 'carried into the next run');
   RUN.startDuel(early).over = 'r'; RUN.endDuel(early, meta, 'r', null);

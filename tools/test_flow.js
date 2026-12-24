@@ -706,9 +706,9 @@ function makeMonitor(store) {
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0) + (d.p.boons.indexOf('vow_G') >= 0 ? R.Karma.TUNE.REST7 : 0) + (d.altar.soul === 'S' ? R.Karma.TUNE.FELL : 0) + (R.Run.phaseCount(run) === 5 ? R.Karma.TUNE.MIX_REST[run.phase] : 0);
+        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0) + (d.p.boons.indexOf('vow_G') >= 0 ? R.Karma.TUNE.REST7 : 0) + (d.altar.soul === 'S' ? R.Karma.TUNE.FELL : 0) + (R.Run.mixed7(run) ? R.Karma.TUNE.MIX_REST[run.phase] : 0);
         mon.phase2Hp = d.p.hp;
-        ok(d.p.hp === Math.min(d.p.maxHp, Math.max(d.altar.soul ? 0 : R.Altar.TUNE.LOW, Math.max(1, mon.lastDuelHp) + heal)), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ' of ' + (run.form7 || []).join('') + ', expected +' + heal + ', ended ' + JSON.stringify(run.fin7) + ', vow ' + R.Forge.vow(run) + ', boons ' + d.p.boons.join(' ') + ')');
+        ok(run.broke7 ? d.p.hp >= Math.max(1, mon.lastDuelHp) : d.p.hp === Math.min(d.p.maxHp, Math.max(d.altar.soul ? 0 : R.Altar.TUNE.LOW, Math.max(1, mon.lastDuelHp) + heal)), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ' of ' + (run.form7 || []).join('') + ', expected +' + heal + ', ended ' + JSON.stringify(run.fin7) + ', vow ' + R.Forge.vow(run) + ', boons ' + d.p.boons.join(' ') + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
       }
     }
@@ -764,7 +764,7 @@ function makeMonitor(store) {
     }
     const pk = E.sceneName === 'duel' ? R.Scenes.duel.peek() : null;
     if (pk && pk.input && pk.choosing === 'word') {                 // the merciful route: your word comes before his move
-      ok(!!d && d.altar && d.altar.soul === 'G' && !d.altar.word && !pend, 'a word is asked for at the wrong moment'); mon.inputOpen = false;
+      ok(!!d && d.altar && (d.altar.soul === 'G' || d.altar.guess) && !d.altar.word && !pend, 'a word is asked for at the wrong moment'); mon.inputOpen = false;
     } else if (pk && pk.input && pk.choosing) {                     // the finisher or the ending: he is beaten, nothing is sealed
       ok(!!d && d.n === 7 && d.over === 'p' && !pend, 'a finisher is offered while the fight goes on');
       ok((pk.choosing === 'end') === (d.phase === R.Run.phaseCount(run)), () => 'the wrong choice is offered after movement ' + d.phase + ': ' + pk.choosing);

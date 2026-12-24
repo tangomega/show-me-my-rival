@@ -80,7 +80,7 @@
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
       if (know.n) legalR = legalR.filter(function (m) { return know.out.indexOf(m) >= 0; });      // three blows at once: what the law leaves
-      l = S.glass ? [S.glass] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && soul.kind() === 'G' && R.Karma.TUNE.TRUE[S.duel.altar.stage] === 1 ? [t] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {
@@ -262,13 +262,14 @@
       if (!duel.intel) duel.intel = {};
       var ctx = R.Combat.ctx(duel), legalP = K.setLegal(), legalR = R.Combat.legal(duel, 'r'), cfg = K.cfgOf(duel), sealed;
 
-      if (!resume && soul.kind() === 'G') { yield* heard(); reckon(legalR); hold = true; deal(); yield* soul.ask(); hold = false; fold(); legalR = R.Combat.legal(duel, 'r'); }      // your word comes first
+      if (!resume && soul.asks()) { yield* heard(); reckon(legalR); hold = true; deal(); yield* soul.ask(); hold = false; fold(); legalR = R.Combat.legal(duel, 'r'); }      // your word comes first
       // The Rival commits. Nothing below this line can change it.
       if (resume) sealed = pend.sealed;
       else {
         if (R.Save.stale || R.Save.check()) { G.reboot(); yield function () { return false; }; }
         sealed = A.seal(duel, brain, { ctx: ctx, payoff: R.Combat.payoff(duel), legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: G.rng });
         if (duel.things && duel.things.hide && !a.str) sealed.shown = false;
+        a.sign = !a.play && !!R.Forge.slip(run, duel, duel.turn, sealed);      // the sign that this stance is a lie: a tie costs more. Stored with what he has set
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null };
         if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
       }
@@ -305,7 +306,6 @@
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
       S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
       R.SceneForge.slipBegin(S, run); if (leans && S.slip && S.slip.k) S.infoLine = null;      // the sign comes with the buttons, whose numbers count it
-      a.sign = !!(S.slip && S.slip.open && S.slip.k) && !soul.kind();
       reckon(shown.two ? [shown.tell, shown.two] : legalR);
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
@@ -597,7 +597,7 @@
       cause = R.Run.cause7(run, duel.phase); reciting = null;
       name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: soul.kind() ? null : duel.altar.trait ? R.Text.karma.mostly[duel.altar.trait] : !cause ? null : cause.twice ? R.Text.forge.causeOf(cause) + ', AGAIN' : R.Text.forge.causeOf(cause), col: duel.altar.trait ? R.SceneForge.LIT[duel.altar.trait] : cause ? R.SceneForge.LIT[cause.blow] : 10 };
       K.setLegal(); read();
-      if (soul.kind()) { wideTo = 1; name.t = -9; yield* st.quick(R.Pure7(st, act(), old.altar.stage - 1, duel.altar.stage - 1, opts())); st.opts.k = soul.k(); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
+      if (soul.kind()) { wideTo = 1; name.t = -9; yield* st.quick(R.Pure7(st, act(), soul.steps(old.altar.stage), soul.steps(duel.altar.stage), opts())); st.opts.k = soul.k(); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
       else {
         if (old.altar.six && !sting) six.end();
         var why = name; name = null;            // the stage writes its own name (_present7.js)
@@ -746,7 +746,7 @@
       }
       if ((n = A.five(a))) {                    // what fight 5 has made of him, for the rest of this stage
         g.fillStyle = hex(fiveT > 0 && Math.floor(S.clock * 8) & 1 ? 23 : R.SceneForge.LIT[n]); g.fillRect(0, y, 180, 10);
-        R.Font.draw(g, R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
+        R.Font.draw(g, n === 'F' && S.input && S.noStance ? R.Text.karma.five.F.blind : R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
       }
       n = habitNow() && S.input;               // one line of rule: his habit while it holds this very turn, else the rule of the place
       m = n ? null : waitsNow();
@@ -797,7 +797,7 @@
             if (i < know.i && know.past[i].honest !== null) mark(g, q + i * 20 + 3, y + 13, know.past[i].honest);
           }
           plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? stance() : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : S.slip.k ? 19 : shown.tell ? MCOL[shown.tell] : 8);
-        } else if (shown.tell || !reciting) plate(g, shown.tell ? stance() : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
+        } else if (shown.tell || !reciting && !S.duel.altar.guess) plate(g, shown.tell ? stance() : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
         if (know.bow && shown.tell) plate(g, 'IT BOWS. THIS ONE IS TRUE', 90, top + 4, 28);
         if (st.opts.swap && S.duel.turn === 1 && !P.hidden) plate(g, 'YOU', at(P), Math.max(top + 14, st.headY(P) - 14), 28);      // you wear its red now
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 34, 'open', S.glass, 'r');
@@ -854,7 +854,7 @@
       if (reciting && !wideTo) endings(g); if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
       if (shape && shape.on()) { shape.over(g); return; }                        // nor here: they say where
       if (heave && heave.on()) { heave.over(g); return; }                        // its three buttons say how much, and nothing else
-      if (soul.asking()) soul.over(g);
+      if (soul.kind()) soul.over(g);
       if (S.input && mind) for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
         if (mind[m] >= mind.S && mind[m] >= mind.G && mind[m] >= mind.F) eye(g, BX[m] + 24, y - 13);
