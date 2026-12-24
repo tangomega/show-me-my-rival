@@ -180,7 +180,7 @@
   // ================================================================ on the stage of the seventh fight
   function create(K, st, room) {
     var E = R.Engine, G = R.Game, S = K.S, L = K.L, SK = R.SceneKit, AU = R.Audio, k = st.kit, P = st.p, V = st.r;
-    var F = { on: false, full: false, frozen: false }, view = null, tick = null, B = null, fx = null, crew = [], dark = 0, quick = false, guard = 0, tap = null, t = 0;
+    var F = { on: false, full: false, frozen: false }, view = null, tick = null, B = null, fx = null, crew = [], dark = 0, quick = false, guard = 0, tap = null, undo = null, t = 0;
 
     function sfx(n, q) { if (AU) AU.sfx(n, q); }
     function hush(sec) { if (AU) AU.music(null, sec === undefined ? 0.03 : sec); }
@@ -216,7 +216,8 @@
     // o: { to, hp, duel, act, again, line(pool) }
     F.play = function* (id, o) {
       F.on = true; F.full = false; t = 0; F.dark = 0; quick = false; crew = []; fx = R.FX.create(260); view = function (g) { st.draw(g); };
-      yield* ACTS[id](o);
+      try { yield* ACTS[id](o); } catch (e) { if (typeof console !== 'undefined') console.error(e); }      // a broken joke must not stop the fight
+      if (undo) undo(); undo = null;
       if (o.to === 3 && F.full) F.dark = 1;
       if (B) B.close(); B = null; view = tick = null; crew = []; fx = null; F.on = F.full = F.frozen = false; V.hidden = P.hidden = false; S.tapped = false;
       K.say(o.line(id, o.again), true);
@@ -314,7 +315,7 @@
         }
         return S.clock >= until;
       };
-      breaks(); if (AU) AU.heartbeat(0); if (pick < 0) pick = 0;
+      breaks(); B.update = function () { }; if (AU) AU.heartbeat(0); if (pick < 0) pick = 0;
       eye = 1; veil = 0.25; sfx('eye'); E.buzz(15); yield* beat(0.22);
       seat = false; A.x = A.x0; A.y = fy; act(A, 'rise', 0.2); sfx('draw'); yield* beat(0.22);
       act(A, 'slash2', 0.16, 1, 3); E.tween(A, 'x', 104, 0.12, 'out'); yield* beat(0.05);
@@ -341,7 +342,7 @@
       hooks = { bg: function () { }, text: function (orig, a) {
         if (pos[a[1]] === undefined) rows.push(a[1]);
         pos[a[1]] = a[3]; if (a[1] === W1 && word || drop >= 0 && a[0] !== scratch && a[3] > H) return 0;
-        if (drop >= 0) a = [a[0], a[1], a[2] + (rows.indexOf(a[1]) % 3 - 1) * drop * 40, a[3] + drop * drop * (500 + rows.indexOf(a[1]) * 90), a[4], a[5]];
+        if (drop >= 0) a = [a[0], a[1], a[2], a[3] + drop * drop * (500 + rows.indexOf(a[1]) * 90), a[4], a[5]];
         return orig.apply(R.Font, a);
       } };
       function stand(b, a) { b.clip = a.clip; b.fr = held(a); b.x = st.screenX(a); b.y = L.floorY + a.y; b.flip = a.flip; b.mask = a.who === V.who ? mask() : null; return b; }
@@ -379,10 +380,10 @@
 
     // ---------------------------------------------------------------- you died; and then what is left of you stands up
     ACTS.dead = function* (o) {
-      var H = E.H, run = G.run, rec = R.Forge.of(run), s = run.stats, Q = SK.layout(), A = cast('player', 90, Q.bottom - 37, 2, false), m = null, worn = false, jit = 0, halves = null, gap = 0, sl = 0, page;
+      var H = E.H, run = G.run, rec = R.Forge.of(run), s = run.stats, Q = SK.layout(), A = cast('player', 90, Q.bottom - 37, 2, false), m = null, worn = false, jit = 0, halves = null, gap = 0, sl = 0, page, last;
       k.play(V, 'rise', 0.12); yield* wait(0.14); k.cut(V, 'strike', 0.1); k.play(P, 'guard', 0.1, 0, 0); yield* wait(0.1);
       E.flash(19, 0.12); E.hitStop(0.08); E.shake(4, 0.2); sfx('deathblow'); sfx('hit'); k.play(P, 'death'); k.blood(P.x, -24, 16, -Math.PI / 2); hush(0.5); E.buzz(120); yield* wait(0.5); yield* cut(0.3); away();
-      F.full = true; act(A, 'death', 0.001, 7, 7);
+      F.full = true; last = R.Art.anim('player', 'death').n - 1; act(A, 'death', 0.001, last, last);
       B = box('death', null, run, { won: false, duel: 7, act: o.act, rivalHp: o.duel.r.hp, turns: s.turns || 0, score: G.brain.runScore() || 0, hp: 0, unlocks: [], insights: G.brain.runInsights() || [], rec: rec, made: null, blow: null, reads: s.reads || 0 });
       view = function (g) {
         if (halves) { px(g, 1, 0, 0, W, H); g.drawImage(halves[0], -Math.round(gap), 0); g.drawImage(halves[1], Math.round(gap), 0); }
@@ -395,7 +396,7 @@
         if (sl > 0) streak(g, 90, H + 4, 90, H + 4 - (H + 8) * Math.min(1, sl), 6, 23);
       };
       yield* rise(0.05); yield* wait(2.6);
-      breaks(); B.update = function () { }; sfx('seal', { pitch: 0.5 }); E.buzz(15); act(A, 'death', 0.42, 7, 0); fx.burst('ash', 90, A.y - 8, 24); yield* beat(0.44);
+      breaks(); B.update = function () { }; sfx('seal', { pitch: 0.5 }); E.buzz(15); act(A, 'death', 0.42, last, 0); fx.burst('ash', 90, A.y - 8, 24); yield* beat(0.44);
       act(A, 'idle'); jit = 1; yield* beat(0.08);
       worn = true; if (!m) m = { x: 36, y: 100, z: 1, blows: [] }; sfx('mask_off'); E.tween(m, 'x', A.x + 3, 0.18, 'in'); E.tween(m, 'y', A.y - 72, 0.18, 'in'); E.tween(m, 'z', 0.34, 0.18, 'in'); yield* beat(0.18);
       m.z = 0; A.who = 'rival'; A.flip = true; act(A, 'tell_S', 0.12, 0, 3); A.white = 0.05; sfx('phase2'); E.shake(3, 0.2); E.flash(18, 0.1); fx.burst('shard', A.x, A.y - 72, 14); fx.burst('blood', A.x, A.y - 60, 14); yield* beat(0.2);
@@ -408,9 +409,9 @@
 
     // ---------------------------------------------------------------- the next run begins, in front of a painted cathedral
     ACTS.next = function* (o) {
-      var id = R.Forge.ROAD ? R.Forge.ROAD[0] : 'nave', art = R.Art.ROOMS[id], h = L.arenaH, cv = document.createElement('canvas'), cg, A = cast('rival', 128, L.floorY, 1, true), Y = cast('player', 58, L.floorY, 1, false), fall = 0, down = false, m = null, keep = { id: room.id, hud: room.hud, over: room.over, d: S.duel, n: S.duelN }, i,
+      var id = R.Forge.ROAD ? R.Forge.ROAD[0] : 'nave', art = R.Art.ROOMS && R.Art.ROOMS[id] || { bg: function () { } }, h = L.arenaH, cv = document.createElement('canvas'), cg, A = cast('rival', 128, L.floorY, 1, true), Y = cast('player', 58, L.floorY, 1, false), fall = 0, down = false, m = null, keep = { id: room.id, hud: room.hud, over: room.over, d: S.duel, n: S.duelN }, i,
         opt = { x: 0, y: 0, z: 1 }, ro = { floorY: 0, top: 0, bottom: 0, turn: 0, flash: 0, end: 0, doors: 0, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0 }, back = function () { room.id = keep.id; room.hud = keep.hud; room.over = keep.over; S.duelN = keep.n; };
-      cv.width = W; cv.height = h; cg = cv.getContext('2d');
+      undo = back; cv.width = W; cv.height = h; cg = cv.getContext('2d');
       yield* falls(0.55); yield* cut(0.3); away();
       S.duel = o.duel; S.hp.r = S.lag.r = o.duel.r.hp; S.hp.p = S.lag.p = o.duel.p.hp; K.hpText(); S.duelN = 1; room.id = id; room.hud = room.over = null; S.phase2 = false;
       if (AU) AU.music('room_' + id, 0.6);

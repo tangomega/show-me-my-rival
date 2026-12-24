@@ -135,7 +135,7 @@ R.Altar.tolls(duel) -> bool                    R.Altar.betOn(duel) -> move|null
 
 Result additions: `finish`, `stagger`, `held`, `poiseP`, `poiseR`, `beat` (0..2 or null), `heavy`, `resisted`, `unlearned`, `burned`, `edge`, `bet { on, stake, won }`, `doubled`, `late { move, result }`. Events: `poise`, `poise_break`, `hold_poise`, `heavy`, `edge`, `unlearned`, `learn`, `turn`, `burned`, `burn`, `steal`, `return`, `bet`, `toll`, `late`, `string_end`.
 
-`brain.commit(q)` accepts `q.honest` (true/false) to fix the honesty of one blow. `brain.observe(ctx, tell, pm, rm, legalP?)`. On the run: `form7`, `wheel7`, `lead7`, `pair7`, `first7`, `law`, `memory7`, `swap`, `shut7`, `fin7`, `told7`. In the meta: `meta.altar = { law, last, fin: { 1, 2, 3 }, end, seen, pair }`.
+`brain.commit(q)` accepts `q.honest` (true/false) to fix the honesty of one blow. `brain.observe(ctx, tell, pm, rm, legalP?)`. On the run: `form7`, `wheel7`, `lead7`, `pair7`, `first7`, `law`, `memory7`, `swap`, `shut7`, `fin7`, `told7`. In the meta: `meta.altar = { law, last, fin: { 1, 2, 3 }, end, seen, pair, tricks }` (`tricks`: which false moments were shown and in which seventh fight; `src/scenes/_false7.js`).
 
 ## 3. Presentation API
 
