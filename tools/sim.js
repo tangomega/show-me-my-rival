@@ -486,14 +486,10 @@ function roomOdds(v) {
   if (!r) return null;
   if (r.id === 'leak') {
     const k = r.stirred || !r.last ? 0.5 : (r.turned ? 0.4 : 0.6), b = r.last === 'm' ? 1 - k : k;
-    const dl = r.stirred ? TR.TUNE.leak.both : 0;
-    for (const m of MOVES) o[m] = dl;
-    o[v.body] = b * (1 - dl); o[v.mirror] = (1 - b) * (1 - dl);
+    o[v.body] = b; o[v.mirror] = 1 - b;
     return o;
   }
-  if (v.habit && r.sore && r.ghost === 2) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.33 : 0; return o; }
-  if (v.habit && r.sore && r.ghost === 0) { const tr = LOSES_TO[LOSES_TO[v.habit]]; for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.23 : 0; if (o[tr]) o[tr] = 0.54; return o; }
-  if (v.habit) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.17 : 0; o[v.habit] = 0.66; return o; }
+  if (v.habit) { const a = TR.oath(r), l = LOSES_TO[v.habit], d = LOSES_TO[l]; o[v.habit] = a.keep; o[has(v.legalR, l) ? l : v.habit] += a.lie; o[has(v.legalR, d) ? d : v.habit] += a.doubt; return o; }
   if (r.want) {                                      // a strong wind: no stance, but the strip says what it wants
     const eq = R.Brain.equilibrium(v.payoff, v.legalR, v.legalP), u = has(v.legalR, r.want) ? TR.TUNE.draught.urge[r.urge] : 0;
     for (const m of v.legalR) o[m] = (1 - u) * eq.r[m];
@@ -510,11 +506,11 @@ function roomOdds(v) {
   }
   return null;
 }
-// What a move is worth in the wake beyond the board: the read of a habit, more when it trusts you, and the trust itself.
+// What a move is worth in the wake beyond the board: the trust it cashes, or the trust it earns.
 function habitWorth(v, m, p) {
   if (!v.habit || !v.room) return 0;
   const W = TR.TUNE.wake;
-  return m === LOSES_TO[v.habit] ? p * (W.bonus + (v.room.trust ? W.trust : 0)) : m === v.habit && !v.room.trust ? p * W.trust * 0.5 : 0;
+  return m === LOSES_TO[v.habit] ? p * W.trust * v.room.trust : m === v.habit && !v.room.trust ? p * W.trust * 0.5 : 0;
 }
 // The stance a player leans on in the leak: the one that told the truth last time (turned: the other one).
 function trusted(v) {

@@ -32,17 +32,18 @@ ok(T.IDS.length === 9 && T.IDS.every(id => T.byId[id].name && T.byId[id].line &&
 
 console.log('--- the rules, one by one');
 {
-  let { d } = duelIn('nave', 30, { d: 30, d0: 30, max: 31, bank: 30 });
+  let { d } = duelIn('nave', 30, { d: 30, d0: 30, max: 31 });
   const s1 = C.resolve(d, 'S', 'F'), s2 = C.resolve(d, 'S', 'F'), s3 = C.resolve(d, 'S', 'F'), s4 = C.resolve(d, 'S', 'F');
-  ok([s1, s2, s3, s4].map(r => r.push).join() === '2,3,4,4' && s1.dmgR === 1 && s3.charge === 3, 'nave: Strikes in a row drive it two, three, four paces, and cut less');
-  const g1 = C.resolve(d, 'F', 'G'); ok(g1.dmgR === 4 + T.CORNER.take && g1.push === 0 && d.trial.run === 0 && d.trial.bank === d.trial.d, 'nave: a Feint cuts deeper out of a charge, ends it and banks the ground');
-  const bank = d.trial.d; C.resolve(d, 'S', 'F'); C.resolve(d, 'S', 'S'); ok(d.trial.run === 1, 'nave: a clash keeps the charge'); C.resolve(d, 'S', 'F');
-  const t = d.tension, l1 = C.resolve(d, 'S', 'G'); ok(l1.dmgP === 2 + t + 2 && d.trial.d === bank && d.trial.run === 0 && l1.push < 0, 'nave: a loss inside a charge undoes it, and hurts 1 more for each Strike in it');
-  C.resolve(d, 'S', 'G'); ok(d.trial.d === bank + 1, 'nave: a loss without a charge costs one pace');
-  ({ d } = duelIn('nave', 30, { d: 4, d0: 20, max: 21, bank: 4, turned: true })); C.resolve(d, 'G', 'S'); ok(d.trial.d === 3, 'nave: with the doors open every win drives it');
-  ({ d } = duelIn('nave', 30, { d: 2, d0: 20, max: 20, bank: 2, turned: true })); C.resolve(d, 'S', 'F');
+  ok([s1, s2, s3, s4].map(r => r.push).join() === '2,3,4,4' && s1.dmgR === 2 && s3.charge === 3, 'nave: Strikes in a row drive it two, three, four paces');
+  ok(T.view(d).pillars === 1 && s3.events.some(e => e.t === 'pillar' && e.n === 1), 'nave: the first of three pillars is passed a quarter of the way');
+  const g1 = C.resolve(d, 'F', 'G'); ok(g1.dmgR === 2 + 1 + T.CORNER.take && g1.push === 0 && d.trial.run === 0, 'nave: a passed pillar adds 1 to every hit, and a Feint ends the row');
+  const at = d.trial.d; C.resolve(d, 'S', 'F'); C.resolve(d, 'S', 'S'); ok(d.trial.run === 1, 'nave: a clash keeps the row'); C.resolve(d, 'S', 'F');
+  const t = d.tension, l1 = C.resolve(d, 'S', 'G'); ok(l1.dmgP === 2 + t + 2 && d.trial.d === at - 6 + 1 && d.trial.run === 0 && l1.push === -1, 'nave: a loss slips one pace back, and hurts 1 more for each Strike in the row');
+  ({ d } = duelIn('nave', 30, { d: 4, d0: 20, max: 21, turned: true })); C.resolve(d, 'G', 'S'); ok(d.trial.d === 3, 'nave: with the doors open every win drives it');
+  ({ d } = duelIn('nave', 30, { d: 2, d0: 20, max: 20, turned: true })); C.resolve(d, 'S', 'F');
   ok(d.over === 'p' && d.r.hp > 0 && d.trial.way === 'doors' && d.p.moves[d.p.moves.length - 1] === 'S', 'nave: out through the doors with health left, credited to the last move');
-  ({ d } = duelIn('nave', 30, { d: 3, d0: 4, max: 5, bank: 3, run: 2 })); C.resolve(d, 'S', 'F'); ok(!d.over && d.trial.d === 1 && d.trial.turned, 'nave: the doors are shut until the room has turned');
+  ({ d } = duelIn('nave', 30, { d: 3, d0: 4, max: 5, run: 2 })); C.resolve(d, 'S', 'F'); ok(!d.over && d.trial.d === 1 && d.trial.turned, 'nave: the doors are shut until the room has turned');
+  ({ d } = duelIn('nave', 30, { d: 12, d0: 20, max: 21, turned: true })); d.r.hp = 1; C.resolve(d, 'S', 'F'); ok(!d.over && d.r.hp === 1 && d.trial.d < 12, 'nave: once the doors are open a Strike throws it and does not kill'); C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'blood', 'nave: a Guard does');
   ({ d } = duelIn('nave', 9)); T.lesson(d, true); d.r.hp = 3; C.resolve(d, 'S', 'F'); ok(!d.trial.turned, 'nave: no turning during the lesson'); T.lesson(d, false); C.resolve(d, 'S', 'F'); ok(d.trial.turned, 'nave: and right after it');
 }
 {
@@ -78,10 +79,12 @@ console.log('--- the rules, one by one');
   for (let i = 0; i < 3; i++) { ok(!d.over && d.trial.ghost === i, 'wake: ghost ' + (i + 1)); d.r.hp = 1; C.resolve(d, 'S', 'F'); }
   ok(d.over === 'p' && d.r.counters === same && d.r.counters.scar_S === 1, 'wake: three ghosts, one set of counters');
   const b = duelIn('wake', 9).d; b.r.hp = 1; b.r.status.bleed = 2; b.begun = 0; C.beginTurn(b); ok(!b.over && b.trial.ghost === 1 && b.r.status.bleed === 0, 'wake: a bleed lays a ghost to rest and the next one rises whole');
-  const c = duelIn('wake', 20).d; T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 1, 'wake: match its habit and it trusts you');
-  T.open(c, { habit: 'S' }); const ct = c.tension, r1 = C.resolve(c, 'G', 'S'); ok(r1.dmgR === 2 + ct + 3 && c.trial.trust === 0 && r1.trusted, 'wake: the read of a ghost that trusts you deals 3 more, once');
-  T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); T.open(c, { habit: 'S' }); const r2 = C.resolve(c, 'G', 'F'); ok(c.trial.trust === 0 && r2.broke, 'wake: a lost exchange costs its trust');
-  c.p.status.guardBroken = 0; c.p.status.sealed.S = 2; c.p.moves.push('S'); c.trial.ghost = 2; ok(T.habit(c, null) === null, 'wake: no habit you could not match');
+  const c = duelIn('wake', 20).d; T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 1, 'wake: keep faith and it trusts you');
+  T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 2, 'wake: and more each time');
+  T.open(c, { habit: 'S' }); const ct = c.tension, r1 = C.resolve(c, 'G', 'S'); ok(r1.dmgR === Math.min(C.HIT_CAP || 8, 2 + ct + 6) && c.trial.trust === 0 && r1.trusted === 2 && c.trial.told === 2, 'wake: breaking faith deals 3 more for each trust, and it is remembered');
+  T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); T.open(c, { habit: 'S' }); const cu = c.tension, r2 = C.resolve(c, 'S', 'G'); ok(c.trial.trust === 0 && r2.broke && r2.dmgP === 2 + cu + 2, 'wake: it can break faith too, for 2 more, and that costs one trust'); c.p.status.guardBroken = 0;
+  T.open(c, { habit: 'S' }); ok(C.resolve(c, 'G', 'F').doubted && T.oath({ trust: 1, told: 1 }).doubt > T.oath({ trust: 1, told: 2 }).doubt, 'wake: it doubts you, most of all where you broke faith before');
+  c.p.status.guardBroken = 0; c.p.status.sealed.S = 2; c.p.moves.push('S'); c.trial.ghost = 2; ok(T.habit(c, null) === 'G', 'wake: it only gives a word that you can keep and break');
 }
 {
   let { d } = duelIn('moon', 60);
@@ -100,6 +103,7 @@ console.log('--- the rules, one by one');
 {
   const { d } = duelIn('leak', 30); T.open(d, { truth: 'm' }); C.resolve(d, 'S', 'F'); ok(d.trial.last === 'm' && !d.trial.stirred && !('now' in d.trial), 'leak: who told the truth is remembered');
   T.open(d, { truth: 'b' }); C.resolve(d, 'S', 'S'); ok(d.trial.stirred && T.keepOf(d.trial, 0.9) === 0.5, 'leak: a clash stirs the water'); C.resolve(d, 'G', 'G');
+  T.open(d, { truth: 'b', tell: 'S', mirror: 'G' }); C.resolve(d, 'F', 'S'); ok(d.trial.meek === -1, 'leak: it notices who dares'); d.tension = 2;
   const r = C.resolve(d, 'S', 'F'); ok(r.dmgR === 3 + 4 && T.view(d).tide === 0, 'leak: the next hit deals two more for each level of the tide, and the water drops');
 }
 
@@ -151,7 +155,7 @@ for (const id of T.IDS) {
       const s2 = copy(s), d2 = copy(d);
       if (!s.flurry && Q.legalR.indexOf(s.move) < 0) seen.bad++;
       if (s.flurry && !T.validOrder(s.flurry)) seen.bad++;
-      const v = T.view(d), key0 = v.turned + (s.mirror ? 'same' + (v.last === 'b') + v.stirred : '') + (v.eyes !== undefined ? 'e' + v.eyes : '') + (v.gust ? 'g' + v.want + v.wind : '') + (v.sore ? 's' : '') + (Q.legalR.length < 3 ? 'x' : '') + (Q.legalP.length < 3 ? 'y' : '');
+      const v = T.view(d), key0 = v.turned + (s.mirror ? 'same' + (v.last === 'b') + v.stirred : '') + (v.eyes !== undefined ? 'e' + v.eyes : '') + (v.gust ? 'g' + v.want + v.wind : '') + (v.trust ? 't' + v.trust : '') + (Q.legalR.length < 3 ? 'x' : '') + (Q.legalP.length < 3 ? 'y' : '');
       T.open(d, s); T.open(d2, s2);
       if (s.flurry) {
         const o = rng.pick(T.ORDERS).split(''), a = T.flurry(d, o, s), b = T.flurry(d2, o, s2);
@@ -177,7 +181,6 @@ for (const id of T.IDS) {
 }
 { // What the killing blow leaves behind does not follow to the next ghost.
   const { d } = duelIn('wake', 9); d.r.hp = 1; C.resolve(d, 'F', 'G'); ok(d.trial.ghost === 1 && d.r.status.guardBroken === 0, 'wake: a broken guard dies with its ghost');
-  T.open(d, { habit: 'S' }); C.resolve(d, 'G', 'S'); ok(d.trial.sore === 1 || d.trial.ghost > 1, 'wake: a punished ghost flinches');
 }
 { // One fixed rule must not solve a room (12 health, no boons).
   const L = R.LOSES_TO, SLOT = { leak: [7, 0.55, 0.82], wake: [7, 0.74, 0.65], moon: [7, 0.79, 0.55] };
@@ -186,15 +189,15 @@ for (const id of T.IDS) {
       while (!d.over && k++ < 60) { C.beginTurn(d); if (d.over) break; const lp = C.legal(d, 'p'), Q = q(d, rng, { exploit: ex, honestyBase: ho }), s = T.seal(d, brain, Q); let m = f(s, T.view(d)); if (lp.indexOf(m) < 0) m = rng.pick(lp); T.open(d, s); C.resolve(d, m, s.move); brain.observe(Q.ctx, s.tell, m, s.move); }
       if (d.over === 'p') w++; } return w / N; };
   const E = { nave: [6, 0.3, 0.95], vespers: [7, 0.45, 0.9], draught: [7, 0.62, 0.76] }; Object.assign(SLOT, E);
-  const any = s => L[s.tell] || 'S', set = {
+  const any = s => L[s.tell] || 'S', up = s => L[s.tell] === s.mirror ? s.mirror : s.tell, set = {
     nave: { 'always charge': (s, v) => v.run ? 'S' : any(s), 'charge once, bank': (s, v) => v.run ? 'G' : any(s), 'only Strike': () => 'S' },
-    leak: { 'the move that cannot lose': s => L[s.tell] === s.mirror ? s.mirror : L[s.mirror] === s.tell ? s.tell : 'S', 'who was true': (s, v) => v.stirred || !v.last ? L[s.tell] : (v.last === 'b') !== v.turned ? L[s.tell] : L[s.mirror], 'tide first': (s, v) => v.tide < 2 ? s.tell : L[s.tell] },
+    leak: { 'the move that cannot lose': up, 'the one that can': s => L[up(s)], 'who was true': (s, v) => v.stirred || !v.last ? L[s.tell] : (v.last === 'b') !== v.turned ? L[s.tell] : L[s.mirror], 'clash, then dare': (s, v) => v.tide ? L[up(s)] : up(s) },
     draught: { 'beat what it wants': (s, v) => v.want ? L[v.want] : any(s), 'spend at once': (s, v) => v.wind === 'p' ? 'S' : any(s), 'spend at three': (s, v) => v.wind === 'p' && v.pot >= 3 ? 'S' : any(s), 'never spend': (s, v) => v.gust && v.wind === 'p' ? 'F' : any(s) },
-    wake: { label: s => s.habit ? L[s.habit] : 'S', 'mind the flinch': (s, v) => !s.habit ? 'S' : v.sore && v.ghost === 0 ? s.habit : L[s.habit], 'match, then beat': (s, v) => !s.habit ? 'S' : !v.trust && !v.sore ? s.habit : L[s.habit], 'only match': s => s.habit || 'S' },
+    wake: { 'always break': s => s.habit ? L[s.habit] : 'S', 'keep once, break': (s, v) => !s.habit ? 'S' : v.trust ? L[s.habit] : s.habit, 'keep twice, break': (s, v) => !s.habit ? 'S' : v.trust > 1 ? L[s.habit] : s.habit, 'only keep': s => s.habit || 'S', 'keep while wary': (s, v) => !s.habit ? 'S' : v.wary ? s.habit : L[s.habit] },
     moon: { 'three eyes, then break': (s, v) => v.eyes >= 3 ? L[L[v.bet]] : v.bet || 'S', 'two eyes, then break': (s, v) => v.eyes >= 2 ? L[L[v.bet]] : v.bet || 'S', 'three eyes, expect it': (s, v) => v.eyes >= 3 ? (v.wary ? L[v.bet] : L[L[v.bet]]) : v.bet || 'S' }
   }, got = {};
   for (const id in set) { let line = []; for (const n in set[id]) { const w = got[n] = rate(id, set[id][n]); line.push(n + ' ' + (100 * w).toFixed(0) + '%'); ok(w < (id === 'nave' ? 0.85 : 0.8), id + ': a fixed rule wins too much: ' + n + ' ' + w); } console.log('  ' + id + ': ' + line.join(', ')); }
-  ok(got['match, then beat'] > got.label + 0.04 && got['mind the flinch'] > got.label, 'wake: using its trust or its flinch beats reading the label');
+  ok(got['keep once, break'] > got['always break'] + 0.1 && got['keep while wary'] > got['keep once, break'], 'wake: trust beats force, and minding what they told each other beats a recipe');
 }
 {
   const { d } = duelIn('leak', 9, {}), b = JSON.stringify(d); C.payoff(d); ok(JSON.stringify(d) === b, 'payoff leaves the room alone');

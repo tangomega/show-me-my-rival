@@ -535,7 +535,7 @@
         if (b && !b.relic && b.who === 'both' && !b.active && ids.indexOf(b.id) < 0) ids.push(b.id);
       }
     }
-    if (D.room === 'moon') ids = ids.filter(function (id) { return id !== 'no_encores'; });     // the eyes live on repeats: it must not forbid them
+    if (/^(moon|nave|wake)$/.test(D.room)) ids = ids.filter(function (id) { return id !== 'no_encores'; });     // these rooms live on repeats: it must not forbid them
     var hp = D.rivalHp - (run.duelN === 7 && D.act !== 8 && R.Altar.handOf(run.wheel7).indexOf('B') >= 0 ? R.Altar.TUNE.HAND_B : 0);
     var r = R.Combat.newFighter(hp, hp, ids);
     var fort = D.fortify + (run.duelN === 7 && D.act !== 8 ? R.Altar.scarOf(run.wheel7) : 0);
