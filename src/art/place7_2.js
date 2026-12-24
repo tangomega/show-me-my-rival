@@ -248,7 +248,7 @@
   function highLow() { highInk(); HIGH.rows(HLOW, HH); HIGH.g.putImageData(HIGH.id, 0, 0); A.high = HIGH.cv; }
   function* highRest() {
     var i, H = HIGH.H; for (i = 0; i < H.length; i += 4) { house(HIGH.b, H[i], -190 - 0.0032 * (H[i] - 92) * (H[i] - 92), 0, H[i + 1], H[i + 2], H[i + 3], 0.3, i + 90, false); yield; }
-    yield* bands(HLOW, 34, HIGH.rows); HIGH.g.putImageData(HIGH.id, 0, 0); HIGH = WARP = null;
+    yield* bands(HLOW, 34, HIGH.rows); HIGH.g.putImageData(HIGH.id, 0, 0); HIGH = null;
   }
   // ---------------------------------------------------------------- the end of the roof: the sea as a block of glass
   // x 0 = the face they are slammed into. From -14 (foam that stands out) to 50, 400 units high, so that no climb sees a house twice.
@@ -485,7 +485,8 @@
   function* between() { for (var i = 1; i < NS - 1; i++) { yield* wave(i, i / (NS - 1)); yield; } LAMP = TOWN = DF = TF = SEA = NX = NY = null; }
   var LATE = null, LGEN = null, LREST = 0, ORDER = ['waves', 'block', 'touch', 'high', 'bare', 'fall'];
   function late() { LGEN = { waves: between(), block: block(), touch: touch(), high: highRest(), bare: bare(), fall: falling() }; LATE = ORDER.slice(); }
-  function need(k) { var i = LATE ? LATE.indexOf(k) : -1; if (i < 0) return; while (!LGEN[k].next().done); LATE.splice(i, 1); R.Art.PLACE7[2].px = PXN; if (!LATE.length) LATE = LGEN = null; }      // at once
+  // Any of these may be wanted before the others, so what they share (WARP) is let go only with the last.
+  function need(k) { var i = LATE ? LATE.indexOf(k) : -1; if (i < 0) return; while (!LGEN[k].next().done); LATE.splice(i, 1); R.Art.PLACE7[2].px = PXN; if (!LATE.length) LATE = LGEN = WARP = null; }      // at once
   function later() { if (LATE && LGEN[LATE[0]].next().done) need(LATE[0]); }                      // one small step
   function wants(fy, F, q, tl) { if (!LATE) return; if (!A.sea[shown]) need('waves'); if (q) need('block'); if (tl) need('touch'); if (fy > 182 || F > 0) need('high'); if (F > 0) { need('fall'); need('bare'); } }
   // On a slow machine a step is felt, so: only when nothing moves, and six times as long a rest after it.
