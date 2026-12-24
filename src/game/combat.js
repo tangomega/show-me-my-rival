@@ -131,7 +131,7 @@
     var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
     if (!(n > 0) || f.hp <= 0) return false;
     if (side === 'r' && st.duel.trial && st.duel.trial.fresh) return false;     // another ghost stands there now
-    if (side === 'r' && altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;      // it plays your endings back: nothing takes the next one from it
+    if (altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;      // it plays your endings back: nothing takes the next one from it, or the answer from you
     if (side === 'r' && sixOf(st.duel) && sixOf(st.duel).fresh && (name === 'guardBroken' || name === 'sealed')) return false;
     // While the Rival holds a stolen move each side already has only two: no seal lands, and a broken guard strains instead.
     if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {
@@ -532,6 +532,7 @@
       }
       if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
+      if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
       if (dmg > HIT_CAP) {                                    // hit cap
@@ -540,6 +541,7 @@
         dmg = HIT_CAP;
       }
 
+      if (al && l === 'r') dmg = R.Altar.gated(duel, dmg);
       if (sixOf(duel)) {
         dmg = R.Altar.sixHit(duel, res, w, pm, dmg);
         if (res.six.none) {                                    // nothing was there to cut: the pips stay lit, and one more

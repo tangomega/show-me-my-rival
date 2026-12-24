@@ -109,10 +109,11 @@ const RULE_CARDS = {
 // and after the resolve). Those in R.Run.COUNTED go nowhere: the buttons' numbers say them. The anchor below fails if the
 // scene's card call sites change.
 function shownAt(row, D) {
-  return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card), D.act === 6 ? ['strings'] : [], D.act === 1 || D.act === 8 ? ['lesson'] : []).filter(id => own(R.Text.rules, id)) : [];
+  return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card), D.act === 6 ? ['strings'] : [], D.fives ? ['five_S', 'five_G', 'five_F'] : [], D.act === 1 || D.act === 8 ? ['lesson'] : []).filter(id => own(R.Text.rules, id)) : [];
 }
 // Every line in src/ (outside src/text) that shows or reads rule cards, comments stripped. Matched by text.
 const CARD_SITES = [
+  "scenes/_altar.js: cards(['five_' + k]); read();",
   "scenes/_altar.js: if (run.lesson7 && kept && run.lesson7 !== '-') cards(['lesson']);",
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
@@ -394,10 +395,11 @@ const ROW_CLOCKS = [0, 1.5];
 const MV = m => R.Text.move(m);
 const UI = (k, d) => (R.Text.ui && R.Text.ui[k]) || d;
 function dots(c) { return c > 0.66 ? 3 : c > 0.33 ? 2 : 1; }
+const EXPECTS = [null, 'IT GUESSES YOUR ', 'IT EXPECTS YOUR ', 'IT IS SURE OF YOUR '];
 function pctOf(st) { return Math.round(st.h * 10) * 10; }
 const SPEC = {
   hint: st => st.called ? 'IT CALLS: ' + MV(st.called).toUpperCase() : st.gb > 0 ? UI('guardBroken', 'GUARD BROKEN') : st.tension >= 3 ? UI('deathblow', 'DEATHBLOW') : null,
-  infoLine: st => st.ledger ? 'IT EXPECTS ' + MV(st.top).toUpperCase() + ' ' + '!'.repeat(dots(st.conf)) : st.tally ? 'HONESTY ~' + pctOf(st) + '%' : null,
+  infoLine: st => st.ledger ? EXPECTS[dots(st.conf)] + MV(st.top).toUpperCase() : st.tally ? 'HONESTY ~' + pctOf(st) + '%' : null,
   screen: st => ({ rows: [SPEC.hint(st) || SPEC.infoLine(st), SPEC.infoLine(st) || SPEC.hint(st)], stamp: st.coin && st.turn === 1 && !st.noStance ? st.honest : null, tell: st.noStance ? null : st.tell }),
   bot: st => ({
     stamp: st.coin && st.turn === 1 && !st.noStance ? st.honest : null,
@@ -406,7 +408,7 @@ const SPEC = {
     tell: st.noStance ? null : st.tell
   })
 };
-function botRow(b) { return b.ledger ? 'IT EXPECTS ' + MV(b.ledger.top).toUpperCase() + ' ' + '!'.repeat(b.ledger.dots) : b.tallyH !== null && b.tallyH !== undefined ? 'HONESTY ~' + b.tallyH + '%' : null; }
+function botRow(b) { return b.ledger ? EXPECTS[b.ledger.dots] + MV(b.ledger.top).toUpperCase() : b.tallyH !== null && b.tallyH !== undefined ? 'HONESTY ~' + b.tallyH + '%' : null; }
 
 // The sim's view, pinned whole (tools/sim.js). The modeled fields are evaluated against SPEC; every other field the
 // sim writes is public and pinned with its exact right-hand side (whitespace collapsed). A new field, a changed public
@@ -416,7 +418,7 @@ const VIEW_MODELED = ['info.stamp', 'info.ledger', 'info.tallyH', 'tell'];
 const VIEW_PUBLIC = {
   use: 'function (id) {', ahead: 'function () {', n: 'duel.n', phase: 'duel.phase', turn: 'duel.turn', ctx: 'ctx', legalP: 'legalP', legalR: 'legalR',
   clashRun: 'clashRun', called: 'called', payoff: 'payoff', tension: 'duel.tension', mimic: '!!duel.mimic',
-  known: 'kn', mind: 'duel.altar ? ALTAR.mind(duel, sealed) : null', poise: 'duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null',
+  two: 'sealed.two || null', known: 'kn', mind: 'duel.altar ? ALTAR.mind(duel, sealed) : null', poise: 'duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null',
   pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0',
   // the rooms of duels 1 to 6: the state the strip names, and the stances shown (src/scenes/_trials.js)
   room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)',
@@ -483,7 +485,7 @@ const SCREENS = [
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
       'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
-    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 3, tell: 2, top: 1 },      // whole: stored, and R.Altar.mind (what he expects, in the finale: the bars over the buttons); top: by the Ledger; shown, the third: put out by his eye or his glass (R.Things7), before it is saved
+    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 4, tell: 2, top: 1, two: 1 },      // whole: stored, and R.Altar.mind (what he expects, in the finale: the bars over the buttons); top: by the Ledger; shown, the third: put out by his eye or his glass (R.Things7), before it is saved
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', '.tell(sealed.shown', 'S.input = true;'] }
 ];
 

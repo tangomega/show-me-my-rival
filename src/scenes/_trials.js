@@ -271,7 +271,7 @@
         if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. Its hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until it lands one or you clash.');
       } else if (view.lunge) {
         word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When your guard is broken, it does.');
+        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
       }
       if (id === 'leak' && !tut && Math.abs(view.meek) > 1) word(view.meek > 0 ? 'IT EXPECTS THE SAFE ANSWER' : 'IT EXPECTS YOU TO DARE', 19);      // what the water has learned
       if (id === 'wake' && view.wary && !tut) yield* once('wary', 'IT MAY EXPECT IT', 'The dead talk. You betrayed one at this much trust, so this one is likely to expect it, and less likely to lie. Copying beats that.');
@@ -282,7 +282,7 @@
       S.infoLine = null;
       if (info) {
         if (info.coinTurn1 && duel.turn === 1 && sealed.tell) S.stamp = sealed.honest;
-        if (info.ledger) S.infoLine = 'IT EXPECTS ' + WORD[sealed.top] + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
+        if (info.ledger) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : sealed.confidence > 0.33 ? 'IT EXPECTS YOUR ' : 'IT GUESSES YOUR ') + WORD[sealed.top];
         else if (info.tally) S.infoLine = 'HONESTY ~' + (Math.round(brain.honesty(cfg.honesty) * 10) * 10) + '%';
       }
       if (tut && tut.line) yield* K.sayWait(tut.line, 0);       // said in full before the button lights

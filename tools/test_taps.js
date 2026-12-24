@@ -67,21 +67,22 @@ function play(o) {
 }
 
 (async () => {
-  const html = fs.readFileSync(FILE, 'utf8'), browser = await chromium.launch();
+  const html = fs.readFileSync(FILE, 'utf8');
   const go = async o => {
-    const page = await browser.newPage({ viewport: { width: 360, height: 660 } });
+    const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 360, height: 660 } });
     page.on('pageerror', e => ok(false, 'page error: ' + e.message));
     await page.addInitScript(setup, o.seed);
     await page.route('**/*', r => r.request().url() === URL0 ? r.fulfill({ contentType: 'text/html', body: html }) : r.abort());
     await page.goto(URL0);
-    const r = await page.evaluate(play, o); await page.close();
+    const r = await page.evaluate(play, o); await browser.close();
     console.log(JSON.stringify(o) + ': ' + r.turn + ' turns, scenes ' + r.scenes.map(x => x.s.toFixed(1) + ' s' + (x.cut ? ' (cut)' : '')).join(', '));
     ok(r.scenes.length > 0, 'a long scene is seen');
     return r.scenes;
   };
-  for (const seed of [4, 7]) for (const help of [false, true]) ok((await go({ seed, help })).every(x => !x.cut), 'the tap that chooses a move cuts no scene (seed ' + seed + (help ? ', after the help page)' : ')'));
-  ok((await go({ seed: 4, hurry: true })).some(x => x.cut), 'a tap while a scene plays goes past it');
-  await browser.close();
+  const jobs = [];                               // each in a browser of its own, three at a time
+  for (const seed of [4, 7]) for (const help of [false, true]) jobs.push(async () => ok((await go({ seed, help })).every(x => !x.cut), 'the tap that chooses a move cuts no scene (seed ' + seed + (help ? ', after the help page)' : ')')));
+  jobs.push(async () => ok((await go({ seed: 4, hurry: true })).some(x => x.cut), 'a tap while a scene plays goes past it'));
+  await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await jobs.shift()(); }));
   console.log('test_taps: ' + (fails ? 'FAILED ' + fails : 'ALL PASS') + ' - ' + checks + ' checks');
   process.exit(fails ? 1 : 0);
 })();

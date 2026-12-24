@@ -30,7 +30,7 @@ const ORDER = [
   'art/pal7.js', 'gfx/lens7.js', 'art/look7.js', 'art/light6.js', 'art/paint7.js',
   // the nine rooms of fights 1 to 6 (LOOK6.md): after paint7's brushes and light6's default light
   'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/room6_draught.js', 'art/room6_wake.js', 'art/room_kiln.js', 'art/room6_feast.js', 'art/room_feast.js', 'art/room6_stage.js', 'art/room_stage.js',
-  'art/place7_1.js', 'art/place7_2.js', 'art/place7_3.js', 'art/place7_4.js', 'art/place7_5.js', 'art/place7_6.js', 'art/place7_7.js', 'art/place7_8.js', 'art/place7_9.js', 'art/place7_10.js',
+  'art/place7_1.js', 'art/place7_2.js', 'art/place7_3.js', 'art/place7_4.js', 'art/place7_5.js', 'art/place7_6.js', 'art/place7_7.js', 'art/place7_8.js', 'art/place7_8b.js', 'art/place7_9.js', 'art/place7_9b.js', 'art/place7_10.js', 'art/place7_10b.js',
   'art/rig7.js', 'art/poses7.js', 'art/body7_ash.js', 'art/body7_wake.js', 'art/body7_1.js', 'art/body7_r1.js', 'art/body7_r1g.js', 'art/body7_2.js', 'art/body7_3.js', 'art/body7_4.js', 'art/body7_5.js', 'art/body7_6.js', 'art/body7_7.js', 'art/body7_8.js', 'art/body7_9.js', 'art/body7_10.js', 'art/fx7.js', 'art/hit7.js', 'art/hit7b.js',
   'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js',
@@ -52,10 +52,31 @@ function tail(l) {
   const m = /^(.*?[;,{}()\]\w'"])[ \t]{3,}\/\/ .*$/.exec(l); if (!m) return l;
   const n = q => (m[1].replace(/\\./g, '').split(q).length - 1) % 2; return n("'") || n('"') ? l : m[1];
 }
+// Spaces beside a sign mean nothing outside a string: they stay in src/ too. A line that may hold a regular expression, or a
+// string that is not closed on it, is left as it is; so is every space between two words, between + + and - -, and
+// behind a <, where a name could be taken for a tag.
+function tight(l) {
+  let out = '', q = '', i, c, a, b;
+  for (i = 0; i < l.length; i++) {
+    c = l[i];
+    if (q) { out += c; if (c === '\\') out += l[++i] || ''; else if (c === q) q = ''; continue; }
+    if (c === "'" || c === '"') { q = c; out += c; continue; }
+    if (c === '/' && (l[i + 1] === '/' || l[i + 1] === '*' || /(^|[^\w$)\].\s])\s*$|\b(return|typeof|case|in|of)\s*$/.test(out))) return l;
+    if (c === ' ' || c === '\t') {
+      while (l[i + 1] === ' ' || l[i + 1] === '\t') i++;
+      a = out[out.length - 1] || ''; b = l[i + 1] || '';
+      if (/[\w$]/.test(a) && /[\w$]/.test(b) || a === b && /[-+]/.test(a) || /[\d]/.test(a) && b === '.' || a === '<') out += ' ';
+      continue;
+    }
+    out += c;
+  }
+  return q ? l : out;
+}
 function slim(code) {
   const bare = code.replace(/^[ \t]*\/\/.*$/gm, '').replace(/\/\/[^\n]*`[^\n]*$/gm, '');
   if (bare.indexOf('`') >= 0 || /\\\n/.test(code)) return code;
-  return code.split('\n').map(l => tail(l).replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).join('\n');
+  const block = /\/\*/.test(code.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""'));      // a comment over several lines: its lines look like code
+  return code.split('\n').map(l => tail(l).replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).map(block ? l => l : tight).join('\n');
 }
 
 const files = ORDER.concat(sceneFiles(), ['main.js']);

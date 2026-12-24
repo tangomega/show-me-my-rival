@@ -34,8 +34,27 @@
     function settle() { k.reset(); V.hidden = P.hidden = false; P.str = V.str = 0; k.black(0); k.dark(0); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; stand(); }
 
     // ---------------------------------------------------------------- how it opens
+    // Where the first ending was a lie it is in your body from the first stage on, and you are in its. They come in as themselves,
+    // it takes your looks, and for a moment there are two of you. Then you are left with its own.
+    // wear(false) before they enter, wear(true, one) for one of them, wear(true) for both, whatever happened in between.
+    var LOOK = ['who', 'mask', 'tcol'], worn = null;
+    function dress(q, l) { for (var i = 0; i < 3; i++) q[LOOK[i]] = l[i]; k.play(q, 'idle'); }
+    function look(q) { return LOOK.map(function (n) { return q[n]; }); }
+    api.wear = function (on, one) {
+      if (!on) { if (!worn) { worn = { p: look(P), r: look(V) }; dress(P, worn.r); dress(V, worn.p); } return; }
+      if (!worn) return;
+      if (one !== P) dress(V, worn.r); if (one !== V) dress(P, worn.p); if (one !== V) worn = null;
+    };
+    function* skins() {
+      k.cam.fast = 3; k.cam.zf = 1.3; stand(); k.cam.hold = V.x; yield 0.7;
+      k.play(V, 'bow', 0.6, 0, 2); sfx('bow'); yield 0.55; jump(1, BONE); sfx('mind', { pitch: 0.6 }); api.wear(true, V); V.white = 200; k.shake(2); yield 0.4; jump(0);      // it bows in red, and gets up as you
+      k.cam.zf = 1; k.cam.hold = (P.x + V.x) / 2; k.play(P, 'guard', 0.3); k.play(V, 'guard', 0.3); yield 1;                    // two of you
+      k.cam.zf = 1.3; k.cam.hold = P.x; yield 0.45; jump(1, BONE); sfx('bell_far'); api.wear(true, P); P.white = 200; k.pose(P, 'kneel', 1); k.shake(3); yield 0.5; jump(0); k.play(P, 'rise', 0.4); yield 0.7;      // and you are what is left
+      k.cam.zf = 1; k.cam.hold = 90; stand(); yield 0.3;
+    }
     var OPEN = {
       1: function* () {                        // you have come late: they all look round, once. Then they never did
+        if (worn) { yield* skins(); return; }
         k.cam.fast = 2; k.cam.zf = 1; k.cam.hold = 90; yield* prowl(1.2);
         jump(1); music(0); k.pose(P, 'guard', 1); k.cam.zf = 1.3; yield 0.9;
         jump(0); sfx('tick', { pitch: 0.5 }); k.cam.zf = 1; yield* prowl(0.8);

@@ -65,7 +65,7 @@ function word(d, rng, first) {
   for (const m of l) { const b = s.belief[m], f = A.forecast(d, null, m, LOSES[m]), g = A.forecast(d, null, m, m), v = b * (value(d, f) + 4) + (1 - b) * (value(d, g) + 2) + rng.next() * 0.5; if (v > top) { top = v; best = m; } }
   return best;
 }
-function keep(d, tell, w, rng, first) {
+function keep(d, tell, w, rng, first) { if (d.altar.frail === 1) return C.legal(d, 'p').filter(m => m !== w)[0] || w; 
   const T = K.TUNE, l = C.legal(d, 'p'), f = {}, st = d.altar.stage; let r = tell;
   l.forEach(m => { f[m] = A.forecast(d, null, m, r); });
   const danger = m => f[m].dead || (f[m].over === 'p' && !(d.altar.trust + 2 >= d.altar.need) && f[m].r >= d.r.hp);
@@ -107,15 +107,15 @@ function fight(ends, seed, skill, hp, out, trace) {
       const kn = A.known(d), s7 = A.soul(d); mem.h = honest / seen;
       if (skill === 'good' && !s7 && x.shown) { const o = R.Forge.slipOdds(run, d), on = R.Forge.slip(run, d, d.turn, x) === R.Forge.slips(run).a, a = mem.h * (on ? o.truth : 1 - o.truth), b = (1 - mem.h) * (on ? o.lie : 1 - o.lie); mem.h = a / (a + b); }      // it has learned what the sign means here
       if (w) pm = keep(d, tell, w, rng, first);
-      else { const p = odds(d, tell, x.shown, mem, first); const ag = s7 && s7.k === 'S' && d.p.results.length && d.p.results[d.p.results.length - 1] === 'L' ? d.r.moves[d.r.moves.length - 1] : null; if (ag && !first) { let n = 0; const G7 = K.TUNE.AGAIN[d.altar.stage]; M.forEach(m => { p[m] *= m === ag ? G7 + 0.12 : (1 - G7) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
+      else { const p = odds(d, tell, x.shown, mem, first); if (x.two) { const hi = LOSES[tell] === x.two ? x.two : tell, h = skill === 'good' ? mem.two || 0.6 : 0.5; mem.two = (mem.two || 0.6) * 0.7 + (x.move === hi ? 0.3 : 0); M.forEach(m => { p[m] = m === hi ? h : m === tell || m === x.two ? 1 - h : 0; }); } const ag = s7 && s7.k === 'S' && d.p.results.length && d.p.results[d.p.results.length - 1] === 'L' ? d.r.moves[d.r.moves.length - 1] : null; if (ag && !first) { let n = 0; const G7 = K.TUNE.AGAIN[d.altar.stage]; M.forEach(m => { p[m] *= m === ag ? G7 + 0.12 : (1 - G7) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
         pm = choose(d, tell, p, rng, 1.5); }
       if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // a slip
-      d.intel = { honest: x.honest, tell, pred: x.pred, coin: false };
-      const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++;
+      d.intel = { honest: x.honest, tell: x.two ? null : tell, pred: x.pred, coin: false };
+      const now = d.altar.liar && d.altar.liar.now; const r = C.resolve(d, pm, x.move); brain.observe(ctx, x.two ? null : tell, pm, x.move, lp); RUN.record(run, meta, r, x); last = pm; t++;
       if (!flag('no-row') && ROW.can(d, r)) row(d, ROW.open(d, r), brain, cfg, rng, skill, out, trace);
       if (d.altar.soul === 'F') mem.past.push({ signs: now, honest: x.honest });
-      if (x.shown) { honest = honest * 0.9 + (x.honest ? 1 : 0); seen = seen * 0.9 + 1; }
+      if (x.shown && !x.two) { honest = honest * 0.9 + (x.honest ? 1 : 0); seen = seen * 0.9 + 1; }
       if (r.finish) st.fin[r.finish] = (st.fin[r.finish] || 0) + 1;
       if (trace) console.log(run.phase, 't' + t, w ? 'word ' + w : '', 'tell', tell, 'he', x.move, 'you', pm, (r.winner || 'clash'), '-' + r.dmgP, '-' + r.dmgR, 'hp', d.p.hp, d.r.hp, 'poise', d.altar.poise.p, d.altar.poise.r, 'T' + d.tension, JSON.stringify(A.soul(d)), r.finish || '');
     }

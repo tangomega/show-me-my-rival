@@ -80,7 +80,7 @@ console.log('== 4. the three pure routes');
   // ruthless: his row and yours
   { const d = go('S', 1).duel; d.p.hp = d.p.maxHp = d.r.hp = d.r.maxHp = 60; turn(d, 'S', 'G'); turn(d, 'S', 'G'); eq([d.altar.rage, d.altar.fury], [2, 0], 'his row grows'); d.p.hp = 40; turn(d, 'G', 'S'); eq([d.altar.rage, d.altar.fury, d.p.hp], [0, 1, 40], 'one hit of yours ends it'); d.p.status.guardBroken = 0; turn(d, 'G', 'S'); eq(d.p.hp, 40 + T.FEED, 'the second in a row feeds you'); }
   // merciful: words
-  { const d = go('G', 1).duel, w = (m, pm, rm) => { d.p.hp = d.p.maxHp = 60; d.r.hp = d.r.maxHp = 30; d.p.status.guardBroken = d.r.status.guardBroken = 0; d.p.status.sealed = { S: 0, G: 0, F: 0 }; C.beginTurn(d); ok(A.give(d, m) && !A.give(d, 'S'), 'a word is given once'); return C.resolve(d, pm, rm, { unchecked: true }); };
+  { const d = go('G', 1).duel, w = (m, pm, rm) => { d.p.status.fortify = 0; d.p.hp = d.p.maxHp = 60; d.r.hp = d.r.maxHp = 30; d.p.status.guardBroken = d.r.status.guardBroken = 0; d.p.status.sealed = { S: 0, G: 0, F: 0 }; C.beginTurn(d); ok(A.give(d, m) && !A.give(d, 'S'), 'a word is given once'); return C.resolve(d, pm, rm, { unchecked: true }); };
     let r = w('S', 'S', 'G'); eq(d.altar.trust, T.PAID, 'a word kept at a cost'); r = w('G', 'G', 'S'); eq(d.altar.trust, T.PAID + T.KEPT, 'a word kept'); ok(r.dmgR <= T.PROMISED, 'a promised blow is a light one'); eq(d.altar.word, null, 'the next turn asks again');
     r = w('S', 'F', 'S'); eq(d.altar.trust, 0, 'a broken word'); ok(r.events.some(e => e.t === 'broken_word') && d.p.hp <= 60 - T.BROKEN, 'costs health'); d.altar.trust = 3; r = w('F', 'G', 'G'); eq([d.altar.trust, r.events.some(e => e.t === 'spared')], [3, true], 'a lie that spares him is forgiven');
     d.altar.trust = d.altar.need - 1; r = w('G', 'G', 'G'); eq([d.over, r.finish, d.altar.slain], ['p', 'trust', false], 'full trust ends the stage'); }
@@ -93,6 +93,25 @@ console.log('== 4. the three pure routes');
   { const cost = (tell, pm, rm) => { const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 40; turn(d, pm, rm, tell === rm, tell); return 40 - d.p.hp; }, x = T.CLASH_F[1]; eq([cost('S', 'S', 'S'), cost('S', 'F', 'F'), cost('S', 'G', 'G')], [x, 0, x], 'a clash is free only when a lie was not believed'); }
   // reload anywhere
   for (const k of M) { const d = go(k, 3).duel; eq(A.sane(JSON.parse(J(d.altar))), true, 'a reload of route ' + k); }
+}
+console.log('== 4b. fight 5 in every stage of fight 7, and what each room pays');
+{
+  const T = K.TUNE, set = (e, st) => { const run = at7(e, 1); for (let q = 2; q <= st; q++) { run.duel.over = 'p'; RUN.startPhase(run, q, { finish: 'S' }); } const d = run.duel; d.p.hp = d.p.maxHp = 60; d.r.hp = d.r.maxHp = 40; d.altar.owed = 0; d.altar.play = null; d.p.status.fortify = 0; d.p.counters.keep_edge = 0; return { run, d }; };
+  for (const k of M) for (let st = 1; st <= 5; st++) {
+    const e = 'GSF' + 'S' + k + 'G', { run, d } = set(e, st); eq([d.altar.five, d.altar.turned, A.five(d.altar)], [k, false, null], 'stage ' + st + ' waits with ' + k);
+    ok(!C.beginTurn(d).some(x => x.t === 'five'), 'not before half health'); C.resolve(d, 'S', 'S', { unchecked: true }); d.r.hp = 20; d.altar.str = null; d.over = null;
+    ok(C.beginTurn(d).some(x => x.t === 'five' && x.k === k) && A.five(d.altar) === k, 'it turns at half health: ' + k + st); eq(A.sane(JSON.parse(J(d.altar))), true, 'and survives a reload');
+    if (k === 'G') { const c = C.clone(d); const r = C.resolve(c, 'G', 'S', { unchecked: true }); eq([c.over, r.finish], ['p', 'trust'], 'a won Guard ends stage ' + st); const c2 = C.clone(d); C.resolve(c2, 'F', 'G', { unchecked: true }); eq(c2.over, null, 'another win does not'); }
+    if (k === 'S') { const hit = t => { const c = C.clone(d); c.altar.turned = t; return C.resolve(c, 'F', 'S', { unchecked: true }).dmgP; }; eq(hit(true) - hit(false), T.FURY5, 'every hit of his is deeper'); }
+    if (k === 'F') { let n = 0, two = 0, bad = 0; const cfg = RUN.cfg(run, d), br = R.Brain.create({}); br.beginRun({ days: 0 });
+      for (let q = 1; q <= 60; q++) { const c = C.clone(d), x = A.seal(c, br, { ctx: C.ctx(c), payoff: C.payoff(c), legalR: C.legal(c, 'r'), legalP: C.legal(c, 'p'), exploit: cfg.exploit, honestyBase: cfg.honesty, rng: R.RNG.create(q) }); if (!x.shown) continue; n++; if (x.two) { two++; if (x.two === x.tell || (x.move !== x.two && x.move !== x.tell) || x.honest !== (x.move === x.tell)) bad++; } }
+      eq([two, bad], [n, 0], 'two stances, exactly one true, stage ' + st); }
+  }
+  ok(M.every(k => A.five(at7(k.repeat(6), 1).duel.altar) === null && at7(k.repeat(6), 1).duel.altar.five === null), 'a pure route has its own rules only');
+  const F = R.Forge, KIN = ['card', 'heal', 'deny', 'edge', 'weak', 'block'];
+  for (const id of R.Trials.IDS) { ok(F.PAY[id] && M.every(m => KIN.includes(F.PAY[id][m])) && new Set(M.map(m => F.PAY[id][m])).size === 3, id + ' pays in three coins'); }
+  for (const way of [0, 1]) for (const id of R.Trials.IDS) for (const m of M) { const run = RUN.create(RUN.defaultMeta(), { seed: 5, now: 1 }); run.scars = [{ n: 1, room: id, blow: m, way: R.Trials.byId[id].ways[way] }]; run.duelN = 2; const d = RUN.startDuel(run), k = F.PAY[id][m], x = way ? 1 : 2, base = RUN.cfg(run, { n: 2, phase: 1 }).rivalHp;
+    eq([d.r.maxHp - d.r.hp, d.p.status.fortify, d.p.counters.keep_edge | 0], [k === 'weak' ? F.WEAK * x : k === 'deny' && x === 2 ? F.WEAK : 0, k === 'block' ? F.BLOCK * x : 0, k === 'edge' ? F.EDGE * x : 0], id + ' ' + m + ' in the next fight'); }
 }
 console.log('== 5. the map of where a run landed');
 {

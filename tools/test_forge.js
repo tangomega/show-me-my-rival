@@ -313,10 +313,10 @@ console.log('== 7. a new blow, a door, the last Rival');
       const d = R.Run.startDuel(run), kill = 'SGF'[(seed * n) % 3];
       if (F.ghostOf(run)) { met++; ok(n === F.GHOST && d.r.boons.indexOf('grudge_F') >= 0 && F.grudge(run) === 'F', 'in fight 4 it comes back from its own last ending'); }
       d.over = 'p'; run.seg.kill = kill; R.Run.endDuel(run, meta, 'p', null);
-      const o = run.offer, want = { S: 'card', G: d.p.hp + R.Run.HEAL >= d.p.maxHp ? 'vigor' : 'heal', F: 'deny' }[kill];
+      const o = run.offer, base = F.PAY[run.scars[n - 1].room][kill], want = base === 'heal' && d.p.hp + R.Run.HEAL >= d.p.maxHp ? 'vigor' : base;
       ok(o.gift === want, 'the gift follows the blow: ' + o.gift + ' / ' + want); if (want) extra++;
       ok(o.choices.length === (want === 'card' ? 4 : 3), 'one card more: ' + o.choices.length);
-      ok((o.rivalPick === null) === (want === 'deny') && !(want === 'deny' && o.other), 'it takes nothing after a Feint');
+      ok((o.rivalPick === null) === (want === 'deny') && !(want === 'deny' && o.other), 'it takes nothing where the ending says so');
       if (o.doors && want === 'deny') { const k = seed & 1, room = o.doors[k]; ok(R.Run.takeDoor(run, room) && run.rooms[n] === room && run.offer.rivalPick === null && run.rBoons.length < n, 'a door without a boon'); }
       if (o.doors) {
         const other = o.other.id, first = o.rivalPick, saved = JSON.parse(JSON.stringify(run)), k = seed & 1, room = o.doors[k];

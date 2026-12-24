@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL - more impact drawings of the seventh fight (ART7.md, "Blows"), cut with the tools of hit7.js: one for each of the ten places,
+// SHOW ME MY RIVAL - more impact drawings of the seventh fight (ART7.md, "Blows"), cut with the tools of hit7.js: one for each of the ten places but the ninth,
 // two more for each move, three for the instant after a kill. One function serves the square page and the tall one. w strikes, l is struck, the blow goes d; s: 0 the instant, 1 a breath later.
 // Names: st1 .. st10 the places | sa sb strike, ga gb guard, fa fb feint | enda endb endc after a kill. In both formats y runs 0 .. 180 or 0 .. 390.
 (function (R) {
@@ -84,11 +84,6 @@
     for (k = 0; k < 6; k++) if (k !== 1) cut(d, x, y, z * (t ? 1.3 : 1.25), a[k], HILT, 0);
     man(l, -d, x + d * (t ? 4 : 2), t ? 330 : 160, z * 1.1, 0, 24, { bare: 1, map: BENT });
     sword(90 - d * ((t ? 48 : 46) - q), t ? 96 : 36, x, y, d, t ? 1.7 : 1.1, t ? 1.5 : 0.9, w, 1, { map: BENT });
-  };
-  N.st9 = function (w, l, d) {               // nobody strikes back. No light, no star
-    var t = T(); page(d, t ? [0, 390, 0, 300, 180, 300, 180, 390] : [0, 180, 0, 150, 180, 150, 180, 180], null);
-    bust(l, -d, 90 + d * (t ? 38 : 50), t ? 122 : 62, t ? 1.3 : 0.9, -8, 0); sword(90 - d * (t ? 150 : 130), t ? 226 : 110, 90 + d * (t ? 34 : 36), t ? 210 : 104, d, 1, t ? 1.1 : 0.85, w, 1);
-    hand(l, d, 90 - d * (t ? 26 : 22), t ? 262 : 116, t ? 1.25 : 0.84, d * 0 - 62, 1);
   };
   N.st10 = function (w, l, d, s) {           // above he is struck, and smiles. Below it is the other way round
     var t = T(), q = s * 3, u = t ? [0, 0, 180, 0, 180, 164, 0, 226] : [0, 0, 180, 0, 180, 76, 0, 104], v = t ? [0, 226, 180, 164, 180, 390, 0, 390] : [0, 104, 180, 76, 180, 180, 0, 180], a = { on: pane(u, d) }, b = { on: pane(v, d), map: TURN }, z = t ? 1.35 : 0.84;

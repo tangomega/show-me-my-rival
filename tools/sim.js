@@ -618,7 +618,8 @@ function makeAdaptive(rng, reader, planner) {
     if (!known && stamp === null && v.charges.truth_candle > 0 && spend) stamp = v.use('truth_candle');
     if (!known && stamp === true) { for (i = 0; i < 3; i++) q[MOVES[i]] = 0; q[t] = 1; known = true; }
     else if (!known && stamp === false) q[t] = 0;
-    if (A.WATCH && !known && t && !(v.known && v.known.law)) MOVES.forEach(function (m) { const o = m === t ? v.slipOdds.truth : v.slipOdds.lie; q[m] *= v.slip === v.liar ? o : 1 - o; });
+    if (v.two && !known) MOVES.forEach(function (m) { q[m] = m === t || m === v.two ? 0.5 : 0; });
+    if (A.WATCH && !v.two && !known && t && !(v.known && v.known.law)) MOVES.forEach(function (m) { const o = m === t ? v.slipOdds.truth : v.slipOdds.lie; q[m] *= v.slip === v.liar ? o : 1 - o; });
     if (!known && v.info.ledger && v.info.ledger.dots >= 2) {
       // Stolen Ledger: it expects `top`, so it leans to the move that beats `top`
       const lean = LOSES_TO[v.info.ledger.top];
@@ -1064,13 +1065,14 @@ function runChain(job) {
       if (duel.trial) Object.assign(inf, TR.info(duel, inf));
       view.n = duel.n; view.phase = duel.phase; view.turn = duel.turn; view.ctx = ctx; view.legalP = legalP; view.legalR = legalR;
       view.clashRun = clashRun; if (duel.tension >= 3 && clashRun >= BORED_AFTER) locked = true;
-      if (duel.altar && duel.altar.lesson && sealed.shown && sealed.tell) { duel.intel.tell = sealed.tell; if (R.Lesson7.waits(duel)) payoff = C.payoff(duel); duel.intel.tell = null; }      // the button of the move it waits for says so
+      if (duel.altar && duel.altar.lesson && sealed.shown && !sealed.two && sealed.tell) { duel.intel.tell = sealed.tell; if (R.Lesson7.waits(duel)) payoff = C.payoff(duel); duel.intel.tell = null; }      // the button of the move it waits for says so
       view.called = called; view.payoff = payoff; view.tension = duel.tension;
       const flur = !!sealed.flurry;
       view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
       view.odds = roomOdds(view);
       view.tell = sealed.mirror ? trusted(view) : hidden ? null : sealed.tell;
       view.slip = R.Forge.slip(run, duel, duel.turn, sealed); view.liar = ADAPT.WATCH ? R.Forge.slips(run).a : null; view.slipOdds = ADAPT.WATCH ? R.Forge.slipOdds(run, duel) : null;
+      view.two = sealed.two || null;                                      // public: he stands there twice
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
       view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;
@@ -1093,7 +1095,7 @@ function runChain(job) {
       if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);
 
-      duel.intel.honest = sealed.honest; duel.intel.tell = duel.trial ? TR.believed(duel, sealed) : duel.altar && !sealed.shown ? null : sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = duel.trial ? TR.believed(duel, sealed) : sealed.two || duel.altar && !sealed.shown ? null : sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
       TR.open(duel, sealed);
       const rs = flur ? TR.flurry(duel, order, sealed) : [C.resolve(duel, pm, sealed.move)];
       const res = rs[0];
@@ -1105,7 +1107,7 @@ function runChain(job) {
         st.coerced++;
         throw new Error('the Rival sealed move ' + (flur ? sealed.flurry[bad] : sealed.move) + ' was replaced at resolve by ' + rs[bad].rm + ' in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + res.turn);
       }
-      if (duel.altar) brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move, legalP);
+      if (duel.altar) brain.observe(ctx, hidden || sealed.two ? null : sealed.tell, pm, sealed.move, legalP);
       else brain.observe(ctx, hidden || sealed.habit || sealed.mirror ? null : sealed.tell, pm, sealed.move);                    // as scenes/_trials.js
       RUN.record(run, meta, res, sealed);
       bot.after(view, pm, sealed.move, res);

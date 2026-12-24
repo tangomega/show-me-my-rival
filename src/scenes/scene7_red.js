@@ -56,6 +56,11 @@
       function (A, L) { var s = sg(A, L), x = sunX(); put(A, x - s * g(A, 13, 15), -44); put(L, x + s * g(A, 13, 15), A === V ? -61 : -44); held(A, 'catch'); held(L, 'caught'); cam.zf = 1.5; cam.hold = x; },      // held out by the throat, in front of the sun
       function (A, L) { var s = sg(A, L), x = (A.x + L.x) / 2; put(A, x - s * 36); put(L, x + s * 36); K.pose(A, 'thrust', 2); K.pose(L, 'slash2', 1); cam.zf = 1.5; cam.hold = x; }      // face to face, and both of them stopped halfway
     ];
+    // the first stop has three: under the blade or by the coat (POSE), off the ground on the end of a kick, or on his knees with the other one already past him
+    var FIRST = [
+      function (A, L) { var s = sg(A, L), x = (A.x + L.x) / 2; put(A, x - s * 17); put(L, x + s * 19, -36); K.pose(A, 'kick', 2); held(L, 'undone'); cam.zf = 1.45; cam.hold = x; },
+      function (A, L) { var s = sg(A, L), x = (A.x + L.x) / 2; put(A, x - s * 24); put(L, x + s * 24); K.pose(A, 'spincut', 3); K.pose(L, 'crouchland', 3); cam.zf = 1.5; cam.hold = x; }
+    ];
     var POSE = [
       function (A, L) {
         var s = sg(A, L), x = (A.x + L.x) / 2, w = began === 'G' ? g(A, 27, 30) : began === 'F' ? g(A, 40, 48) : g(A, 25, 41);
@@ -69,7 +74,7 @@
     ];
     // the middle of the sun, in the world: it is painted far away and hardly moves with the eye
     function sunX() { var q = R.Art.sun8, x = q && st.act === 8 ? q.x : 90; return Math.max(-60, Math.min(240, x)); }
-    function pose(i, A, L) { (look[i] ? ALSO : POSE)[i](A, L); A.flip = L.x < A.x; L.flip = A.x < L.x; if (i === 3 && !look[3]) A.flip = L.flip = !(L.x < A.x); }
+    function pose(i, A, L) { (!look[i] ? POSE[i] : i ? ALSO[i] : FIRST[look[0] - 1])(A, L); A.flip = L.x < A.x; L.flip = A.x < L.x; if (i === 3 && !look[3]) A.flip = L.flip = !(L.x < A.x); }
     function freeze(i, side, m, path) {
       var A = side === 'p' ? P : V, L = A === P ? V : P, k; begin(); if (m) began = m; if (path !== undefined && !row.length) for (k = 0; k <= path.length; k++) row.push([-30 - k * 7, k]);
       pose(i, A, L); top(A); st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true);
@@ -80,7 +85,10 @@
     function* open(side, m, c) {
       var A = side === 'p' ? P : V, L = A === P ? V : P, s; row = []; look = [0, 0, 0, 0]; began = m; begin(); face2(A, L); top(A); s = sg(A, L);
       yield* BEFORE[opens++ % 3](A, L, s); face2(A, L); s = sg(A, L);
-      yield* OPEN[m](A, L, c, s); row.push([-34, 0]); K.hit.hush(0.2, 0.4); yield 0.03;
+      yield* OPEN[m](A, L, c, s); look[0] = opens % 3;
+      if (look[0] === 1) { K.cut(A, 'kick', 0.07); L.y = 0; near(A, L, 'kick', 0.07); yield 0.07; nick(A, L, -20); K.play(L, 'undone'); K.lift(L, -36, 0.12); K.go(L, L.x + s * 8, 0.12); yield 0.1; }
+      else if (look[0] === 2) { L.y = 0; K.play(A, 'slide'); K.go(A, L.x + sg(A, L) * 46, 0.16, K.eLin); K.sfx('whoosh_f', 1.3); yield 0.15; face2(A, L); K.cut(A, 'spincut', 0.08); K.play(L, 'crouchland', 0.1, 1, 3); yield 0.07; nick(A, L, -16); yield 0.03; }
+      row.push([-34, 0]); K.hit.hush(0.2, 0.4); yield 0.03;
     }
     // the one before it, once more: too fast, and from too near
     var opens = 0, BEFORE = [

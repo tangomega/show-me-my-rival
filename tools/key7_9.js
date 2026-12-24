@@ -24,3 +24,19 @@ else if (opt === 'broken') { [0, 0.2, 0.5, 0.8].forEach(function (k) { set(k, 0)
 else if (opt === 'climb') { set(0, 0); run(700, function (j) { KR.trust = Math.min(1, Math.floor(j / 100) / 6); KR.step = Math.min(3, Math.floor(KR.trust * 4)); if (j % 25 === 0) shoot(KR.trust.toFixed(2)); }); sheet(7); }
 else if (opt === 'guards') { for (i = 0; i < 4; i++) { set([0.05, 0.35, 0.6, 0.9][i], i); shoot('step ' + i); ['tell_S', 'tell_G', 'tell_F'].forEach(function (c) { pose(st.r, c); run(70); shoot(i + ' ' + c); }); } sheet(4, 0.3); }
 else if (opt === 'hands') { set(0.6, 2, 60, 110); pose(st.r, 'strike'); run(30, function (j) { if (j % 6 === 0) shoot('strike ' + j); }); pose(st.r, 'idle'); run(110, function (j) { if (j % 10 === 0) shoot('idle ' + j); }); sheet(4, 0.3); }
+// 'meet' he takes your hand and pulls you up, 'meetyou' the other way round: the whole of it, every 4th frame (meet8: every 8th), and what a ruler says: do hands meet, do feet slide.
+// 'flip' in the name: he stands on the left. 'far': 140 apart. 'slow': as a slow machine draws it. 'poster' 'posteryou' the held end alone
+else if (/^meet|^poster/.test(opt)) {
+  var you = /you/.test(opt), every = +opt.replace(/\D/g, '') || 4, done = false, n = 0, D0 = {}, far = 0, slide = 0, sword = [], was = {}, late = 0; if (/flip/.test(opt)) set(1, 3, 130, 40); else set(1, 3, /far/.test(opt) ? 20 : 44, /far/.test(opt) ? 160 : 132);
+  ['ash7', 'k9'].forEach(function (id) { var B = R.Rig7.BODY[id], d = B.draw; B.draw = function (C, K) { d.call(B, C, K); D0[id] = { h: K.handF.slice(), f: [K.ft.slice(), K.ftF.slice()], g: K.grip.slice(), k: [K.hipN, K.hipF].map(function (h, i) { var f = i ? K.ftF : K.ft; return Math.hypot(h[0] - f[0], h[1] - f[1] - 2) - B.leg[0] - B.leg[1]; }) }; }; });
+  st.kit.cam.zf = st.kit.cam.zt = 1.25; st.kit.cam.hold = 88; if (you) { pose(st.p, 'stand'); pose(st.r, 'laydown', 5600); } else { pose(st.p, 'offer', 3000); pose(st.r, 'bare'); } if (/flip/.test(opt)) { st.r.flip = false; st.p.flip = true; } run(30, function () { if (you) st.r.t = 5600; });
+  R.Engine.co(function* () { yield 0.1; yield* R.Meet9(st.kit, st, you ? 'you' : 'he'); done = true; });
+  var log = []; while (!done || late++ < (every > 0 && /^poster/.test(opt) ? 90 : 40)) {
+    if (/^meet/.test(opt) && n % every === 0) shoot(n + ' ' + st.r.clip + ' ' + Math.round(st.r.t)); if (/slow/.test(opt)) R.Engine.thrift = 3; tick(16.7); n++;
+    var q = [st.p, st.r].map(function (a) { var o = D0[a.who], e = a.flip ? -1 : 1, x = Math.round(a.rig7.px * R.Rig7.C.D) / R.Rig7.C.D; return { h: [x + e * o.h[0], o.h[1]], f: o.f.map(function (f) { return [x + e * f[0], f[1]]; }), g: x + e * o.g[0], k: o.k }; });
+    if ((you ? st.r.clip === 'raised9' && st.r.t > 985 : st.r.clip === 'given9' && st.r.t > 205)) { var dd = Math.hypot(q[0].h[0] - q[1].h[0], q[0].h[1] - q[1].h[1]); if (dd > far) { far = dd; log[0] = 'hands ' + dd.toFixed(2) + ' at ' + Math.round(st.r.t); } }
+    q.forEach(function (z, i) { z.f.forEach(function (f, j) { var w = was[i + '' + j]; if (w && f[1] < 0.05 && w[1] < 0.05) { w = Math.abs(f[0] - w[0]); if (w > slide) { slide = w; log[1] = 'foot ' + i + j + ' slides ' + w.toFixed(2) + ' in ' + [st.p, st.r][i].clip + ' ' + Math.round([st.p, st.r][i].t); } } was[i + '' + j] = f; if (z.k[j] > 0.6 && !(log[2] && z.k[j] < log[2].v)) { log[2] = { v: z.k[j], toString: function () { return 'leg ' + i + j + ' too long ' + this.v.toFixed(1) + ' in ' + this.c; }, c: [st.p, st.r][i].clip + ' ' + Math.round([st.p, st.r][i].t) }; } }); });
+    if (q[1].g < 1e4) { sword[0] = Math.min(sword[0] === undefined ? 1e9 : sword[0], q[1].g); sword[1] = Math.max(sword[1] === undefined ? -1e9 : sword[1], q[1].g); }
+  }
+  console.warn('MEET ' + n + ' frames; ' + log.map(String).join('; ') + '; his sword ' + sword.map(function (v) { return v.toFixed(2); }).join(' .. ')); if (/^meet/.test(opt)) sheet(window.TALL ? 10 : 7, window.TALL ? 0.42 : 0.1);
+}

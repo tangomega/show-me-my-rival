@@ -690,7 +690,7 @@
         if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
-        } else { drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
+        } else { drawTwin(wg, fy); drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
         wg = F; if (st.aux) st.aux.draw(wg, 2, fy, ox, still, sil.mode); drawFx(wg, fy);
         wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
         if (arena) { if (arena.front) arena.front(wg, st.clock, acam, roomOpts(h, fy)); }
@@ -1036,7 +1036,7 @@
     st.skip = false; st.long = false;
     st.quick = function* (gen) {               // one that breaks ends there: the picture is cleared and the fight goes on
       try { yield* quick(gen); } catch (e) {
-        broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0;
+        broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0; if (R.Art.way7) R.Art.way7.step = null;
       }
     };
     function broken(id, e) { if (typeof console !== 'undefined') console.error('fight 7, ' + id + ': ' + (e && e.stack || e)); }
@@ -1121,6 +1121,22 @@
     }
     // a body made of what light is left in glass: every colour gone pale, and nothing where the face should be
     var PALE = { 13: 9, 14: 28, 15: 27, 12: 10, 11: 10, 18: 9, 17: 28, 16: 27, 10: 1, 9: 23, 8: 10, 7: 9, 19: 9, 29: 27, 30: 28 };
+    // The second stance of a deceitful fight 5 (R.Altar.five): he stands there twice, as solid as himself, until you have chosen. m: the move, or null.
+    var TWO = null, twoT = 0;
+    st.twin = function (m) {
+      if (!m) { if (TWO && !TWO.hidden) { TWO.hidden = true; ring(TWO.x, -26, 30, 1, 0.2, 30, 3); } return; }
+      if (!TWO) TWO = actor(V.who, V.x, V.flip);
+      if (TWO.who !== V.who) TWO = actor(V.who, V.x, V.flip);
+      twoT = st.clock; TWO.mask = V.mask; TWO.hidden = false; TWO.y = 0; TWO.flip = V.flip; TWO.x = V.x; play(TWO, 'tell_' + m); sfx('whoosh_f', 0.7, 0.4);
+    };
+    st.twinX = function () { return TWO && !TWO.hidden ? st.screenX(TWO) : null; };
+    function drawTwin(g, fy) {
+      var d, x;
+      if (!TWO || TWO.hidden || V.hidden) return;
+      d = sgn(V.x - P.x); x = V.x + d * 40 > WR - 14 ? P.x - d * 44 : V.x + d * 40;
+      TWO.x += (x - TWO.x) * Math.min(1, (st.clock - twoT) * 4 + 0.15); TWO.flip = TWO.x > P.x === V.x > P.x ? V.flip : !V.flip; TWO.t = V.t;
+      drawShadow(g, TWO, fy); drawActor(g, TWO, fy, false);
+    }
     function drawPale(g, a, fy) {
       var f, d = a.def, row, k, img, cv2, x = a.x - ox, y = fy + a.y;
       if (a.hidden) return;
@@ -2211,6 +2227,7 @@
     st.kit.walk = function (a, x) { var t = Math.abs(x - a.x) / (a === P ? 40 : 50); play(a, 'walk'); a.flip = x < a.x; go(a, x, t, eLin); return t; };      // real steps, at the speed they were drawn for (poses7.js)
     st.kit.pair = function (A, L, one, two, at, sec) { var g = sgn(L.x - A.x); halt(A); halt(L); A.flip = g < 0; L.flip = g > 0; A.y = L.y = 0; go(A, L.x - g * at, 0.12, eIO); play(A, one, sec); play(L, two, sec); st.top = A === P ? 'p' : 'r'; };      // two who touch
     st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+    if (R.Art.way7) { R.Art.way7.step = null; R.Art.way7.u = 1; }      // a passage that was left halfway (scene7_pure.js)
     if (R.Places7) R.Places7(st);
     if (R.Last7) R.Last7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
