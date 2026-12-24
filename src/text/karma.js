@@ -23,7 +23,7 @@
     rooms: ROOMS,
     // act: what you do, over the button. name: what it says about you, once you have done it. next: how it comes back.
     S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +1', back: 'Next fight: its Strikes deal 1 more.' },
-    G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 3 Guards and it yields.' },
+    G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 3 Guards. After the turn, it yields.' },
     F: { name: 'DECEITFUL', act: ['FAKE', 'MERCY'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
     B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
     // once it is done: what that makes of the seventh fight. Fights 5, 4, 3 and 2 set stages 2 to 5, fight 6 the last

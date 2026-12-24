@@ -22328,7 +22328,7 @@ stage:{ask:'THE CROWD WANTS AN ENDING',S:['GIVE THEM','A DEATH'],G:['DROP THE','
 T.karma={
 rooms:ROOMS,
 S:{name:'RUTHLESS',act:["DON'T",'STOP'],price:'Next fight: its Strikes +1',back:'Next fight: its Strikes deal 1 more.'},
-G:{name:'MERCIFUL',act:['LET IT','LIVE'],price:'Your next 3 hits: 1 less',back:'Next: win 3 Guards and it yields.'},
+G:{name:'MERCIFUL',act:['LET IT','LIVE'],price:'Your next 3 hits: 1 less',back:'Next: win 3 Guards. After the turn, it yields.'},
 F:{name:'DECEITFUL',act:['FAKE','MERCY'],price:'Next fight: more lies',back:'Next fight: it lies more often.'},
 B:{name:'NEUTRAL',act:['',''],price:'',back:'Next fight: it comes back unchanged.'},
 five:{
@@ -24614,7 +24614,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 var MOVES = R.MOVES || ['S', 'G', 'F'];
 var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' };
 var LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
-var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
+var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, REVENGE = 0.35, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
 var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 3, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
 var TUNE = {
 nave: { hp: 2, paces: 0.42, bluff: 0.14, behind: 1, drive: [2, 3, 4], cut: { S: -1, G: 0, F: 0 }, pillars: 3, hurt: 2, turned: 1, back: 1, value: 0.6 },
@@ -24764,7 +24764,12 @@ if (q.legalR.length === 2 && s.move === 'S' && has(q.legalR, 'F') && q.rng.next(
 return s;
 }
 function stand(brain, q, duel) {
-if (hides(duel)) { q = blind(brain, q); q.tell = null; return q; }
+if (hides(duel)) {
+var r = blind(brain, q), m = LOSES_TO[duel.p.moves[duel.p.moves.length - 1]];
+if (q.rng.next() < REVENGE && has(q.legalR, m)) r.move = m;
+r.tell = null;
+return r;
+}
 if (q.legalR.length !== 2) return brain.commit(q);
 var s = blind(brain, q);
 s.honest = q.rng.next() < brain.honesty(q.honestyBase);
@@ -25070,8 +25075,8 @@ t.fresh = false; t.own = false;
 t.sig = sig;
 n = duel.r.counters;
 if (w === 'p' && res.pm === 'G' && n.yield > 0 && duel.over !== 'r') {
-n.yield--;
-ev.push({ t: 'yield', n: n.yield });
+if (n.yield > 1 || t.turned) n.yield--;
+ev.push({ t: 'yield', n: n.yield, early: !t.turned && n.yield === 1 });
 if (!n.yield) { res.yielded = true; if (!duel.over) duel.over = 'p'; }
 }
 settle(duel, ev, sig);
@@ -26747,7 +26752,7 @@ if(o!==undefined){l.splice(l.indexOf(o),1);l.push(o);}
 return true;
 }
 var SIGNS=['breath','eye','drip','feather','dust'];
-var SLIP={LIE:0.5,LIE7:0.6,WAKE:0.3,IDLE:0.3};
+var SLIP={LIE:0.5,TRUE:0.07,LIE7:0.6,WAKE:0.3,IDLE:0.3};
 function slips(run){
 var s=run.slip,n=Math.max(0,num(run.runNo,0)|0),a,b;
 if(!isObj(s)||SIGNS.indexOf(s.a)< 0||SIGNS.indexOf(s.b)< 0||s.a===s.b||!isObj(s.n)){
@@ -26757,7 +26762,7 @@ s=run.slip={a:SIGNS[a],b:SIGNS[b],n:{}};
 [s.a,s.b].forEach(function(k){var c=s.n[k];if(!Array.isArray(c)||c.length!==2||!(c[0]>=0)||!(c[1]>=c[0]))s.n[k]=[0,0];});
 return s;
 }
-function slipOdds(run,duel){return{lie:duel.n===7?SLIP.LIE7:duel.trial&&duel.trial.id==='wake'?SLIP.WAKE:SLIP.LIE,truth:0};}
+function slipOdds(run,duel){return{lie:duel.n===7?SLIP.LIE7:duel.trial&&duel.trial.id==='wake'?SLIP.WAKE:SLIP.LIE,truth:duel.n===7?0:SLIP.TRUE};}
 function lied(sealed){return sealed.honest===false&&(!sealed.habit||sealed.move===R.LOSES_TO[sealed.habit]);}
 function slip(run,duel,turn,sealed){
 if(!run||!duel||!sealed||!sealed.tell||sealed.shown===false||sealed.mirror||sealed.flurry||(sealed.beat!==null&&sealed.beat!==undefined))return null;
@@ -37119,7 +37124,8 @@ TR.open(c, { habit: shown.habit });
 e = R.Combat.resolve(c, m, r);
 for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') q[e.events[i].side] += e.events[i].n;
 if (!c.over) { bled = c.tally.lostP; R.Combat.beginTurn(c); q.p += c.tally.lostP - bled; }
-q.over = c.over; q.up = !c.over && !!(has(e.events, 'hold') || has(e.events, 'saved'));
+q.saved = c.r.hp === S.duel.r.hp;
+q.yielded = !!e.yielded; q.over = c.over; q.up = !c.over && !!(has(e.events, 'hold') || has(e.events, 'saved'));
 return q;
 }
 function reckon(legalR) {
@@ -37130,7 +37136,7 @@ for (i = 0; i < 3; i++) {
 m = MOVES[i]; if (!S.legal[m]) continue;
 w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null; c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
 x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);
-price[m] = { hit: !w ? (c ? 'CLASH' : 'HIT 0') : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: x ? '\u2665-' + x : SAFE, note: note(m, w && w.up), dead: !!l && l.over === 'r' || !!c && c.over === 'r' };
+price[m] = { hit: !w ? (c ? 'CLASH' : 'HIT 0') : w.yielded ? 'IT YIELDS' : w.over === 'p' ? 'KILLS' : 'HIT ' + (id === 'wake' && m === shown.habit && w.saved ? 0 : w.r), col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: x ? '\u2665-' + x : SAFE, note: note(m, w && w.up), dead: !!l && l.over === 'r' || !!c && c.over === 'r' };
 }
 }
 function note(m, up) {
@@ -37212,11 +37218,11 @@ plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? 'IT SAYS '
 if (tut) { /* one lesson at a time: these rules cannot come into play while the first fight is scripted */ }
 else if (view.cornered) {
 if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); k.play(V, 'stagger', 0.2); k.burst('ember', V.x, -18, 10, -Math.PI / 2, 2.4);
-if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
-if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. Its hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until it lands one or you clash.');
+if (!plates.a) plates.a = 'IT OFTEN BEATS YOUR ' + WORD[duel.p.moves[duel.p.moves.length - 1]]; word('CORNERED: NO STANCE', 19); }
+if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. It often plays what beats your last move. Until it lands a hit or you clash: its hit +' + TR.CORNER.hit + ', yours +' + TR.CORNER.take + '.');
 } else if (view.lunge) {
 word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
+yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken: it mostly Strikes, and at times it Feints. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
 }
 if (id === 'leak' && !tut && Math.abs(view.meek) > 1) word(view.meek > 0 ? 'IT EXPECTS THE SAFE ANSWER' : 'IT EXPECTS YOU TO DARE', 19);
 if (id === 'wake' && view.wary && !tut) yield* once('wary', 'IT MAY EXPECT IT', 'The dead talk. You betrayed one at this much trust, so this one is likely to expect it, and less likely to lie. Copying beats that.');
@@ -37307,7 +37313,7 @@ else if (e.t === 'dmg' && e.by === 'lunge') { K.hurt(e.side, e.n); num(e.side, '
 else if (e.t === 'held') { word('CORNERED: +' + TR.CORNER.take, 21, true); sfx('bell', { pitch: 1.2 }); }
 else if (e.t === 'trust') { num('r', e.n > 1 ? 'FULL TRUST' : 'IT TRUSTS YOU', 21, e.n > 1, 14); sfx('bell', { pitch: 1.2 + e.n * 0.2, vol: 0.5 }); }
 else if (e.t === 'pillar') { word(e.n > e.from ? 'A PILLAR PASSED: HITS +' + e.n : 'A PILLAR LOST: HITS +' + e.n, e.n > e.from ? 21 : 19, e.n > e.from); sfx(e.n > e.from ? 'lamp_on' : 'lamp_off', { pitch: 1 + e.n * 0.12 }); if (e.n > e.from) E.flash(21, 0.08); }
-else if (e.t === 'yield') { if (e.n) num('r', R.Text.karma.yieldIn(e.n), 28, false, 14); sfx('bell', { pitch: 1.5, vol: 0.4 }); }
+else if (e.t === 'yield') { if (e.n) { num('r', R.Text.karma.yieldIn(e.n), 28, false, 14); if (e.early) word('NOT BEFORE THE ROOM TURNS', 28); } sfx('bell', { pitch: 1.5, vol: 0.4 }); }
 else if (e.t === 'artbreak') word('BROKEN. YOUR NEXT HIT +' + e.n, 21, true);
 else if (e.t === 'lock') word('ONE BROKEN. ' + e.n + ' TO GO', 21);
 else if (e.t === 'pour') sfx('cup_pour');
