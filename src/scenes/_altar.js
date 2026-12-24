@@ -670,6 +670,7 @@
         if (AU && AU.intensity) AU.intensity(0.1);
         yield 0.5;
         if (S.duel.altar.slain) { run.broke7 = true; A.finish(S.duel, 'S'); G.save(); S.hp.r = 0; S.lag.r = 0; K.hpText(); yield* st.quick(soul.fall('G', true)); yield 0.8; G.duelOver('p'); return; }      // a word kept or broken has killed him: there is no mercy left to choose
+        if (S.duel.altar.places && !soul.kind() && (m = (run.scars || []).map(function (c) { return c.blow; })).length === 6) { wideTo = 1; bare = true; st.left = null; st.kit.reset(); yield* st.quick(R.Sixfold7(st, m)); wideTo = 0; bare = false; yield 0.3; }
         m = yield* choose('end', { S: true, G: true, F: true });
         m = A.finish(S.duel, m); G.save();
         if (AU && AU.resolve && !(soul.kind() === 'S' || soul.kind() === 'F')) AU.resolve();
@@ -938,8 +939,9 @@
     // The six blades of the last stage: on the button whose hit yours will strike along with, and on the one that his would beat.
     function blades(g, x, y, m) {
       var b = A.blades(S.duel), i, n; if (!b) return;
-      for (i = 0, n = b.p[m]; i < n; i++) blade(g, x + 4 + i * 5, y + 4, 21);
-      for (i = 0, n = b.r[BEATS_BY[m]]; i < n; i++) blade(g, x + 49 - i * 5, y + 4, 19);
+      if ((n = b.p[m])) { blade(g, x + 4, y + 4, 21); if (n > 1) tally(x + 9, n, 21); }
+      if ((n = b.r[BEATS_BY[m]])) { blade(g, x + 49, y + 15, 19); if (n > 1) tally(x + 43, n, 19); }
+      function tally(x, n, c) { i = y + (c === 21 ? 6 : 18); g.fillStyle = hex(1); g.fillRect(x - 1, i - 1, 7, 9); R.Font.draw(g, String(n), x, i, c); }
     }
     function blade(g, x, y, c) { g.fillStyle = hex(1); g.fillRect(x - 1, y - 1, 5, 14); g.fillStyle = hex(23); g.fillRect(x + 1, y, 1, 8); g.fillStyle = hex(c); g.fillRect(x, y + 8, 3, 1); g.fillRect(x + 1, y + 9, 1, 3); }
     function skull(g, x, y, c) {

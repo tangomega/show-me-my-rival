@@ -548,7 +548,10 @@
         dmg = HIT_CAP;
       }
 
-      if (al && l === 'r' && !res.paper) dmg = R.Altar.gated(duel, dmg);
+      if (al && l === 'r' && !res.paper) {
+        i = dmg; dmg = R.Altar.gated(duel, dmg);
+        if (dmg < i && res.blade === 'p') { al.blades.p[pm]++; res.blade = null; for (i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'cuts_along') ev.splice(i, 1); }      // it would have cut nothing: you keep it
+      }
       if (sixOf(duel)) {
         dmg = R.Altar.sixHit(duel, res, w, pm, dmg);
         if (res.six.none) {                                    // nothing was there to cut: the pips stay lit, and one more
