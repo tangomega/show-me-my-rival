@@ -220,6 +220,73 @@
     { h: [2, 12.6], n: [8, 24], f: [13, 2], g: [-14, 4], a: [-13, 17], s: 194, o: [27, 27], of: 1, y: -10, r: -4 },
     { h: [4, 11], n: [12, 21], b: 0.8, f: [14, 0], g: [-12, 3], a: [-13, 14], s: 194, o: [24, 16], of: 1, y: -34, r: -10 }];
 
+  // ---------------------------------------------------------------- the suplex, the elbow and the pin (scene7_hands2.js). V: he does it, P: it is done to you
+  // w2_hold   3  arms round your waist, sunk, straight up. You stand before him, your back to him: D 17.   w2_held: you in it, legs going (loop)
+  // w2_bridge 4  up, over, BRIDGE, hold. His feet stay; you are carried by the scene.   w2_spike 2: you, head first in the floor (turn the picture by half a circle)
+  // w2_open   3  arms out to catch, looking up, hold.   w2_perch 2: arms straight out, on a point (loop).   w2_elbow 4: thrown up, cocked, falling, IN
+  // w2_pin    4  dropping, ACROSS, his weight, less of it (loop from 2). Flips opposite, V.x = P.x - 2.   w2_pinned 4 / w2_hand 3: under it; a hand comes up, and drops
+  // w2_kick   4  you: gathered, OUT (hips and both feet), over, on one knee
+  clip('w2_hold', [90, 260, 500], { contact: 0, fast: 0.05, quiet: true });
+  V.w2_hold = [
+    { h: [-3, 13], n: [4, 22], b: -1.4, f: [6, 0], g: [-9, 0], a: [11.6, 14.6], o: [12.4, 14], of: 1, r: -14 },
+    { h: [-5, 10], n: [2, 20.6], b: -1, f: [5, 0], g: [-10, 0], a: [11, 14], o: [12, 13.4], of: 1, r: -6 },
+    { h: [-1, 16], n: [-1, 27], b: 2.4, f: [5, 0], g: [-6, 0], a: [10.6, 20.6], o: [11.4, 20], of: 1, r: 0 }];
+  clip('w2_held', [110, 110, 110, 110], { loop: true, quiet: true, fast: 0.05 });
+  P.w2_held = [
+    { h: [0, 10], n: [2, 18.6], b: -1.6, f: [9, 4], g: [-4, 0], a: [7, 8], s: -50, o: [3, 9], of: 1, r: -14 },
+    { h: [0, 10], n: [-1, 19], b: 1, f: [4, 1], g: [6, 6], a: [9, 12], s: -30, o: [5, 9], of: 1, r: 16 },
+    { h: [0, 10], n: [1, 18.8], b: -1, f: [-5, 2], g: [8, 5], a: [6, 7], s: -60, o: [3, 9], of: 1, r: -8 },
+    { h: [0, 10], n: [-2, 19], b: 1.4, f: [8, 7], g: [-2, 1], a: [10, 14], s: -20, o: [4, 9], of: 1, r: 20 }];
+  clip('w2_bridge', [90, 70, 120, 400], { contact: 2, snap: [0, 0.2, 0, 0], quiet: true, fast: 0.03 });
+  V.w2_bridge = [
+    { h: [1, 16.4], n: [-4, 26.6], b: 3, f: [6, 0], g: [-4, 0], a: [2, 34], o: [3, 33], of: 1, r: 14 },
+    { h: [3, 16], n: [-9, 21.4], b: 5, f: [7, 0], g: [-1, 0], a: [-15, 30], o: [-14, 29], of: 1, r: 40 },
+    { h: [3, 14.6], n: [-9, 9.4], b: 5.6, f: [8, 0], g: [1, 1], a: [-21, 9], e: 1, o: [-20, 8], oe: 1, of: 1, r: 74 },
+    { h: [3, 15.4], n: [-9, 9.4], b: 6, f: [8, 0], g: [1, 0], a: [-21, 8], e: 1, o: [-20, 7], oe: 1, of: 1, r: 74 }];
+  clip('w2_spike', [120, 300], { quiet: true, fast: 0.03 });
+  P.w2_spike = [
+    { h: [0, 10], n: [1, 18], b: -2.4, f: [9, 5], g: [6, 1], a: [11, 13], s: 40, o: [10, 17], fg: 1, r: -34 },
+    { h: [0, 9], n: [2, 16], b: -3, f: [10, 8], g: [-6, 1], a: [12, 20], s: 90, o: [-9, 18], fg: 1, r: -44 }];
+  clip('w2_open', [120, 300, 900], { contact: 1, quiet: true, fast: 0.08 });
+  V.w2_open = [
+    { h: [0, 16], n: [0, 27.4], f: [5, 0], g: [-5, 0], a: [8, 20], o: [-7, 20], fg: 1, r: 14 },
+    { h: [0, 16], n: [-0.6, 27.6], b: 1, f: [6, 0], g: [-6, 0], a: [13.4, 34], o: [-13, 34], of: 1, fg: 1, r: 34, y: 50 },
+    { h: [0, 15.8], n: [-0.6, 27.4], b: 1, f: [6, 0], g: [-6, 0], a: [13.8, 33.4], o: [-13.4, 33.4], of: 1, fg: 1, r: 34, y: 50 }];
+  clip('w2_perch', [600, 600], { loop: true, quiet: true, fast: 0.12 });
+  V.w2_perch = [
+    { h: [0, 16.6], n: [0, 28.4], b: 0.4, f: [1.4, 0], g: [-1.4, 0], a: [16, 27.4], o: [-16, 27.4], of: 1, fg: 1, r: 4, y: 62 },
+    { h: [0, 16.6], n: [0, 28.6], b: 0.5, f: [1.4, 0], g: [-1.4, 0], a: [16, 28], o: [-16, 28], of: 1, fg: 1, r: 4, y: 62 }];
+  clip('w2_elbow', [160, 300, 200, 400], { contact: 3, quiet: true, fast: 0.05 });
+  V.w2_elbow = [
+    { h: [0, 18], n: [2, 29.6], b: 1.4, f: [5, 8], g: [-6, 3], a: [9, 41], o: [-9, 38], fg: 1, r: 14 },
+    { h: [-3, 19], n: [5, 27], b: -0.6, f: [4, 12], g: [-15, 13], a: [3, 33], e: 1, o: [-7, 36], r: -14 },
+    { h: [-7, 19], n: [5, 25], b: -1.4, f: [-15, 25], g: [-22, 14], a: [8, 33], e: 1, o: [6, 33], oe: 1, of: 1, y: -30, r: -10 },
+    { h: [-8, 8], n: [4, 9], b: -1, f: [-15, 0], g: [-20, 9], a: [6, 14.6], e: 1, o: [-3, 3], r: -34 }];
+  clip('w2_pin', [70, 120, 420, 420], { contact: 1, loop: true, loopFrom: 2, quiet: true, fast: 0.03 });
+  V.w2_pin = [
+    { h: [-7, 15], n: [4, 17], b: 1, f: [-15, 5], g: [-19, 10], a: [14, 12], o: [11, 18], of: 1, fg: 1, r: -6 },
+    { h: [-8, 5.4], n: [3, 7.6], b: -1.4, f: [-20, 0], g: [-16, 2], a: [13.6, 2.4], o: [9, 1.6], of: 1, r: -4 },
+    { h: [-8, 6.6], n: [3, 7.8], b: -0.6, f: [-21, 0], g: [-15, 0], a: [13.6, 2.4], o: [9, 1.6], of: 1, r: 8 },
+    { h: [-8, 6], n: [3, 7.4], b: -1, f: [-21, 0], g: [-15, 0], a: [13.6, 2.2], o: [9, 1.4], of: 1, r: 4 }];
+  clip('w2_pinned', [240, 240, 240, 240], { loop: true, quiet: true, fast: 0.05 });
+  P.w2_pinned = [
+    { h: [2, 2.8], n: [-6, 2.2], f: [12, 0], g: [7, 0], k: [1, 1], a: [-16, 1.4], s: 178, o: [-1, 1.4], oe: 1, fg: 1, r: 80 },
+    { h: [2, 3.4], n: [-6, 2.2], b: 0.6, f: [10, 0], g: [6, 0], k: [1, 1], a: [-15.4, 1.6], s: 178, o: [-1, 1.4], oe: 1, r: 74 },
+    { h: [2, 2.8], n: [-6, 2.2], f: [12, 1], g: [7, 0], k: [1, 1], a: [-16, 1.4], s: 178, o: [-1, 1.4], oe: 1, fg: 1, r: 84 },
+    { h: [2, 3.2], n: [-6, 2.4], b: 0.4, f: [11, 0], g: [8, 2], k: [1, 1], a: [-15.4, 1.4], s: 178, o: [-1, 1.4], oe: 1, r: 76 }];
+  clip('w2_hand', [90, 140, 240], { contact: 1, quiet: true, fast: 0.03 });
+  P.w2_hand = [
+    { h: [2, 2.8], n: [-6, 2.4], f: [12, 0], g: [7, 0], k: [1, 1], a: [-15, 9], s: 120, o: [-1, 1.4], oe: 1, fg: 1, r: 70 },
+    { h: [2, 3.4], n: [-6, 2.6], b: 0.6, f: [11, 0], g: [7, 2], k: [1, 1], a: [-11, 15], s: 96, o: [-1, 1.4], oe: 1, fg: 1, r: 62 },
+    { h: [2, 2.8], n: [-6, 2.2], f: [12, 0], g: [7, 0], k: [1, 1], a: [-16, 1.4], s: 178, o: [-1, 1.4], oe: 1, fg: 1, r: 86 }];
+  clip('w2_kick', [60, 160, 200, 300], { contact: 1, snap: [0, 0.4, 0, 0], quiet: true, fast: 0.03 });
+  P.w2_kick = [
+    { h: [2, 3], n: [-6, 3], b: -2, f: [3, 8], g: [1, 6], a: [-12, 6], s: 150, o: [-2, 7], oe: 1, fg: 1, r: 40 },
+    { h: [1, 11], n: [-6, 4], b: 3, f: [10, 25], g: [5, 22], a: [-14, 1.4], s: 178, o: [2, 17], oe: 1, fg: 1, r: 60 },
+    { h: [0, 9], n: [4, 15], b: -1.6, f: [9, 6], g: [-3, 2], a: [-6, 12], s: 210, o: [11, 9], fg: 1, r: 0 },
+    { h: [-1, 6], n: [3, 14.4], b: -1, f: [7, 0], g: [-8, 0], a: [-6, 8], s: 200, o: [9, 1], fg: 1, r: 14 }];
+
+  ['held', 'spike', 'pinned', 'hand', 'kick'].forEach(function (n) { V['w2_' + n] = P['w2_' + n]; }); ['hold', 'bridge', 'open', 'perch', 'elbow', 'pin'].forEach(function (n) { P['w2_' + n] = V['w2_' + n]; });      // nobody plays the other's, but every table is whole
   // ---------------------------------------------------------------- kick: the hip turned over, everything behind the heel
   clip('kick', [70, 80, 110, 100, 120], { contact: 2, snap: [0, 0.4, 0.6, 0, 0], fast: 0.05, quiet: true, go: [50, 0] });
   P.kick = [
@@ -847,6 +914,99 @@
   // for the three endings, who have no fall of their own: the one with the six stands almost upright even now
   V.hit = OWN.k1.hit; V.launch = OWN.k1.launch; V.tumble = OWN.k1.tumble; P.hit = OWN.ash7.hit; P.launch = OWN.ash7.launch; P.tumble = OWN.ash7.tumble;
   OWN.k8 = { tell_F: sign({ y: 0, t: 0, fg: 0 }, [{ h: [0, 15.4], n: [0.4, 27] }, { h: [-0.6, 13.6], n: [0, 24.8], b: 0.4, o: [6, 24], a: [-10, 17] }, { h: [-1, 12.6], n: [0, 24], b: 0.5, r: 0, f: [10, 0], g: [-11, 0], a: [-13, 21], s: 180, o: [7, 24] }, { h: [-1, 13], n: [0, 24.6], b: 0.5, r: 0, f: [10, 0], g: [-11, 0], a: [-13, 21.6], s: 180, o: [7, 25] }, { h: [-1, 12.8], n: [0, 24.3], b: 0.5, r: 0, f: [10, 0], g: [-11, 0], a: [-13, 21.4], s: 180, o: [7, 24.6] }]) };
+
+
+  // ---------------------------------------------------------------- bare hands (the hunt, stage 4: scene7_hands.js). He throws, he hits and he lifts; it is hard work, and he does it well.
+  //  straight   4  c 2   a fist, from the hip: at 40,40 (D 46)          bigboot  4  c 2   the sole of a foot as high as your head: 32,46 (D 42)
+  //  punt       4  c 2   a kick straight up: the foot at 20,60          knee     3  c 1   a knee in the belly (D 26)         axe  4  c 2   both fists, from above (D 34)
+  //  press      4  -     over his head on two hands, hold 2 3            heave    4  c 1   and away with it                     whirl  8  -  round himself, both hands out before him: frame i looks i * 45 degrees round
+  //  claim      2  -     one hand up, and it is open                     fold     2  -     arms folded: he waits                crack  6  -  the neck: one side, the other side       squeeze 4 - a fist, and the other one
+  //  gutted     3  -     bent round a fist (you)                         star     2  -     all limbs out (you)                  dangle 2  -  held by the ankles; the rest goes where it likes (you)
+  clip('straight', [70, 110, 100, 140], { contact: 2, snap: [0, 0.6, 0.6, 0], fast: 0.03, quiet: true });
+  V.straight = [
+    { h: [-2, 13], n: [-3, 24], f: [7, 0], g: [-9, 0], a: [-8, 21], o: [11, 24], of: 1, y: 16, t: -10 },
+    { h: [-4.4, 11.4], n: [-6, 21.6], b: 1, f: [9, 1.4], g: [-12, 0], a: [-17, 24], e: 1, o: [12, 25], of: 1, fg: 1, y: 34, t: -26 },
+    { h: [6, 11], n: [13, 20.6], f: [15, 0], g: [-15, 0.8], a: [31, 24], o: [-6, 15], y: -44, t: 32, r: -6 },
+    { h: [5.4, 11], n: [12, 20.4], f: [15, 0], g: [-14, 0.6], a: [28, 21], o: [-6, 15], y: -40, t: 30, r: -8 }];
+  clip('bigboot', [70, 100, 130, 130], { contact: 2, snap: [0, 0.5, 0.6, 0], fast: 0.03, quiet: true });
+  V.bigboot = [
+    { h: [-1, 13], n: [2, 24], f: [5, 0], g: [-8, 0], a: [-6, 17], o: [10, 22], of: 1 },
+    { h: [0, 15], n: [-3, 25.6], b: -1.4, f: [9, 17], g: [-1, 0], a: [-13, 20], o: [9, 26], of: 1, fg: 1, r: -4 },
+    { h: [5, 16], n: [-7, 22], b: 0.6, f: [22, 27], g: [0, 0], a: [-22, 17], o: [-16, 30], oe: 1, fg: 1, y: -20, t: 14, r: 18 },
+    { h: [4, 15.6], n: [-6, 22.4], b: 0.4, f: [20, 23], g: [0, 0], a: [-20, 16], o: [-13, 29], oe: 1, fg: 1, y: -20, t: 14, r: 14 }];
+  clip('punt', [80, 90, 120, 220], { contact: 2, snap: [0, 0.6, 0.5, 0], fast: 0.03, quiet: true });
+  V.punt = [
+    { h: [-2, 12], n: [4, 21.6], f: [-13, 3], g: [5, 0], a: [12, 20], o: [-11, 20], fg: 1, r: -10 },
+    { h: [-1, 11.6], n: [3, 21.6], f: [-16, 9], g: [4, 0], a: [15, 21], o: [-14, 20], fg: 1, r: -14 },
+    { h: [3, 16.6], n: [-7, 24], b: 1, f: [15, 34], g: [0, 0], a: [-18, 17], o: [-13, 33], oe: 1, fg: 1, r: 26 },
+    { h: [2, 17], n: [-6, 26], b: 1.4, f: [10, 37], g: [0, 0], a: [-17, 19], o: [-12, 34], oe: 1, fg: 1, r: 32 }];
+  clip('knee', [80, 110, 130], { contact: 1, snap: [0.5, 0.6, 0], fast: 0.03, quiet: true });
+  V.knee = [
+    { h: [-2, 12], n: [3, 22], f: [-10, 1], g: [4, 0], a: [16, 25], o: [16, 27], of: 1, r: -8 },
+    { h: [5, 15], n: [0, 25.6], b: 1.4, f: [5, 8], g: [-4, 0], k: [1, 1], a: [13, 17], o: [13, 19], of: 1, r: 2 },
+    { h: [3, 14.6], n: [1, 25.4], b: 0.6, f: [8, 3], g: [-4, 0], a: [11, 18], o: [11, 20], of: 1, r: 0 }];
+  clip('axe', [80, 110, 100, 200], { contact: 2, snap: [0, 0.6, 0.5, 0], fast: 0.03, quiet: true });
+  V.axe = [
+    { h: [-1, 14], n: [1, 25], f: [8, 0], g: [-9, 0], a: [8, 34], o: [8, 35], of: 1, r: 6 },
+    { h: [-3, 16], n: [-5, 27.6], b: 3, f: [9, 0], g: [-11, 0], a: [-10, 38], o: [-9, 39], r: 12 },
+    { h: [4, 9], n: [12, 17], b: -2, f: [13, 0], g: [-13, 0], a: [21, 6], o: [21, 8], of: 1, r: -20 },
+    { h: [4, 8.4], n: [12, 16], b: -2.2, f: [13, 0], g: [-13, 0], a: [18, 3], o: [18, 5], of: 1, r: -14 }];
+  clip('press', [110, 130, 500, 500], { loop: true, loopFrom: 2, snap: [0.3, 0.4, 0, 0], fast: 0.05, quiet: true });
+  V.press = [
+    { h: [-1, 8], n: [6, 17], b: -1, f: [9, 0], g: [-9, 0], a: [17, 10], o: [15, 12], of: 1, r: -8 },
+    { h: [0, 12], n: [1, 23], b: 0.6, f: [9, 0], g: [-9, 0], a: [9, 31], e: 1, o: [-6, 32], oe: 1, r: 4 },
+    { h: [0, 15], n: [0, 27], b: 0.6, f: [8, 0], g: [-8, 0], a: [15, 41], o: [7, 42], of: 1, r: 12 },
+    { h: [0, 15.2], n: [0, 27.3], b: 0.6, f: [8, 0], g: [-8, 0], a: [15, 41.4], o: [7, 42.4], of: 1, r: 11 }];
+  clip('heave', [170, 90, 130, 240], { contact: 1, snap: [0.6, 0.3, 0, 0], fast: 0.04, quiet: true });
+  V.heave = [
+    { h: [-3, 13], n: [-8, 24], b: 3.4, f: [9, 0], g: [-10, 0], a: [-14, 36], o: [-17, 34], r: 16 },
+    { h: [4, 13], n: [9, 23.6], f: [15, 0], g: [-11, 0], a: [22, 34], o: [20, 36], of: 1, fg: 2, r: -4 },
+    { h: [5, 11], n: [13, 20], b: -1.4, f: [15, 0], g: [-13, 1], a: [27, 17], o: [25, 19], of: 1, fg: 2, r: -10 },
+    { h: [3, 12.6], n: [8, 23], b: -0.6, f: [14, 0], g: [-11, 0], a: [16, 14], o: [14, 16], of: 1, r: -4 }];
+  clip('whirl', [40, 40, 40, 40, 40, 40, 40, 40], { loop: true, fast: 0.02, quiet: true });
+  V.whirl = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { var c = M.cos(i * 45 * RAD), s = M.sin(i * 45 * RAD); return { h: [-3 * c, 11.4], n: [-8 * c, 22], b: 0.4 * c, f: [8 * c + 3 * s, 0], g: [-6 * c - 4 * s, i & 1 ? 1.4 : 0], a: [16 * c + 2 * s, 21], o: [16 * c - 2 * s, 21.4], of: s >= 0 ? 1 : 0, sb: s < 0 ? 1 : 0, y: i * 45, r: 4 * c }; });
+  clip('claim', [180, 600], { loop: true, loopFrom: 1, fast: 0.08, quiet: true });
+  V.claim = [{ h: [0, 16], n: [0, 27.8], f: [5, 0], g: [-4.4, 0], a: [12, 31], o: [-4, 13] }, { h: [0, 16.2], n: [0, 28], f: [5, 0], g: [-4.4, 0], a: [11, 42], fg: 2, o: [-4, 13] }];
+  clip('fold', [160, 900], { loop: true, loopFrom: 1, fast: 0.08, quiet: true });
+  V.fold = [{ h: [0, 16], n: [0, 27.8], f: [5, 0], g: [-4.4, 0], a: [9, 18], o: [8, 20], of: 1 }, { h: [0, 16.2], n: [0, 28], f: [5, 0], g: [-4.4, 0], a: [2, 22], o: [9, 21], of: 1 }];
+  clip('crack', [240, 90, 420, 100, 420, 240], { snap: [0, 0, 0.6, 0, 0.6, 0], fast: 0.08, quiet: true });
+  V.crack = [
+    { h: [0, 16.2], n: [0, 28], f: [6, 0], g: [-5, 0], a: [6, 14], o: [-4, 13], r: 0 },
+    { h: [0, 16], n: [0.4, 27.8], f: [6, 0], g: [-5, 0], a: [6, 14], o: [-4, 13], r: -34, q: [1.4, -1] },
+    { h: [0, 16], n: [0.4, 27.8], f: [6, 0], g: [-5, 0], a: [6, 14], o: [-4, 13], r: -36, q: [1.6, -1.2] },
+    { h: [0, 16], n: [-0.6, 27.8], f: [6, 0], g: [-5, 0], a: [6, 14], o: [-4, 13], r: 36, q: [-1.6, -0.6] },
+    { h: [0, 16], n: [-0.6, 27.8], f: [6, 0], g: [-5, 0], a: [6, 14], o: [-4, 13], r: 38, q: [-1.8, -0.8] },
+    { h: [0, 16.2], n: [0, 28], f: [6, 0], g: [-5, 0], a: [6, 14], o: [-4, 13], r: 0 }];
+  clip('squeeze', [200, 260, 260, 900], { loop: true, loopFrom: 3, snap: [0, 0.6, 0.6, 0], fast: 0.08, quiet: true });
+  V.squeeze = [
+    { h: [0, 15.6], n: [1, 26.8], f: [7, 0], g: [-7, 0], a: [12, 22], fg: 2, o: [14, 24], of: 1 },
+    { h: [0, 15], n: [1.4, 26], f: [8, 0], g: [-8, 0], a: [10, 23], o: [13, 24], of: 1, r: -6 },
+    { h: [0, 14.4], n: [2, 25.2], f: [9, 0], g: [-9, 0], a: [9, 27], e: 1, o: [15, 26], of: 1, r: -8 },
+    { h: [0, 13.6], n: [2, 24.4], f: [10, 0], g: [-10, 0], a: [8, 25], e: 1, o: [16, 26], of: 1, r: -6 }];
+  // and how he comes to it: regard: he looks at his sword, upright before his face. overback 3 c 1: over the shoulder, and he does not look where to
+  clip('regard', [240, 900, 900], { loop: true, loopFrom: 1, fast: 0.2, quiet: true });
+  V.regard = [{ h: [0, 16.2], n: [0, 28], f: [6, 0], g: [-5, 0], a: [14, 17], s: 40, o: [-4, 13] }, { h: [0, 16.2], n: [0, 28], f: [6, 0], g: [-5, 0], a: [15, 25], s: 92, o: [-4, 13], r: 3 }, { h: [0, 16.1], n: [0, 27.9], f: [6, 0], g: [-5, 0], a: [15, 24.8], s: 89, o: [-4, 13], r: -5 }];
+  clip('overback', [170, 90, 500], { contact: 1, snap: [0.6, 0, 0], fast: 0.05, quiet: true });
+  V.overback = [{ h: [0, 15.6], n: [1, 27], f: [6, 0], g: [-5, 0], a: [18, 16], s: 60, o: [-4, 13] }, { h: [0, 16.2], n: [0, 28], f: [6, 0], g: [-5, 0], a: [2, 39], e: 1, s: 140, fg: 2, o: [-4, 13] }, { h: [0, 16.2], n: [0, 28], f: [6, 0], g: [-5, 0], a: [-3, 38], e: 1, s: 160, fg: 2, o: [-4, 13] }];
+  clip('gutted', [70, 120, 200], { snap: [0.4, 0, 0], fast: 0.02, quiet: true });
+  P.gutted = [
+    { h: [-5, 12.6], n: [2, 18], b: -2.4, f: [6, 6], g: [3, 3], a: [11, 16], s: -30, o: [12, 19], fg: 1, r: -34 },
+    { h: [-7, 13.6], n: [2, 16.6], b: -3.4, f: [10, 10], g: [8, 6], a: [13, 12], s: -16, o: [14, 15], fg: 1, r: -40 },
+    { h: [-6.6, 13.6], n: [2, 17], b: -3, f: [10, 11], g: [7, 7], a: [13, 13], s: -14, o: [13, 17], fg: 1, r: -30 }];
+  clip('star', [120, 120], { loop: true, fast: 0.05, quiet: true });
+  P.star = [{ h: [0, 12], n: [0, 20.6], b: 1, f: [8.6, 3], g: [-8.6, 3], a: [12, 26], s: 54, e: 1, o: [-11, 27], oe: 1, fg: 1, r: 12 }, { h: [0, 12], n: [0, 20.6], b: 0.4, f: [9.4, 5], g: [-7.6, 2], a: [13, 23], s: 40, e: 1, o: [-12, 24], oe: 1, fg: 1, r: 4 }];
+  clip('dangle', [140, 140], { loop: true, fast: 0.05, quiet: true, rise: 1 });
+  P.dangle = [{ h: [0.4, 11], n: [0, 20.4], b: 0.4, f: [1, 0], g: [-1, 0], a: [-4, 32], s: 100, e: 1, o: [4, 31], oe: 1, fg: 1, r: 10 }, { h: [-0.4, 11], n: [0.4, 20.4], b: -0.4, f: [1, 0], g: [-1, 0], a: [-2, 32], s: 84, e: 1, o: [5, 30], oe: 1, fg: 1, r: -4 }];
+  // k8b: the same man, and his hands are empty. Every blow of the sword is a blow of the hand, in the same time, so whatever scene he is in, he can go on with it
+  (function () {
+    var a = V.straight, u = V.uppercut, b = V.bigboot, x = V.axe, k = V.knee, block = { h: [-1, 13], n: [1, 24], b: -0.4, f: [8, 0], g: [-10, 0], a: [10, 27], e: -1, o: [13, 30], of: 1, r: -6 }, q = OWN.k8b = {}, n;
+    q.strike = [a[0], a[1], mix(a[1], { h: [0, 11.4], n: [2, 21.6], y: 0, t: 0, a: [6, 24] }), a[2], a[3]]; q.slash2 = [u[0], u[1], u[2], u[3], V.squeeze[3]]; q.thrust = [a[1], a[2], a[3], a[0]]; q.pommel = [a[0], x[1], x[2], x[3]];
+    q.feint = [a[0], u[0], u[0], u[1], b[2], b[3]]; q.spincut = [a[0], V.whirl[4], b[1], b[2], b[3]]; q.aerial = [x[0], x[1], x[1], x[2], x[3]]; q.iaidraw = [a[0], a[1], k[0], a[2], a[3]]; q.lock = [mix(block, { h: [1, 12], n: [6, 22], a: [16, 24], o: [16, 27] }), mix(block, { h: [1.6, 12], n: [7, 21.8], a: [17, 24], o: [17, 27] })];
+    q.guard = [block, mix(block, { h: [-2, 12.4], n: [-1, 23.4] }), block, block]; q.parry = [mix(block, { n: [-1, 24], a: [9, 31] }), block, block]; q.clash = [a[2], a[3], block, V.squeeze[3]]; q.deflect = [block, mix(block, { h: [-5, 11], n: [-3, 22] }), mix(block, { h: [-6, 10], n: [-4, 21] }), block, block]; q.spin = [V.whirl[2], V.whirl[4], a[2], a[3]];
+    q.flurry = [a[2], u[2], a[1], x[2], k[1], a[1], u[2], a[2]]; q.tell_S = [0, 1, 2, 3, 4].map(function (i) { return { h: [-2, 13.4], n: [-3, 25], b: 1, f: [8, 0], g: [-8, 0], a: [i ? 5 - (i & 1) : -6, i ? 41 : 30], e: 1, o: [15, 24], of: 1, fg: 1, y: 14, t: -10, r: 4 }; });
+    q.tell_G = [0, 1, 2, 3, 4].map(function (i) { return { h: [0, 13], n: [1, 24], f: [9, 0], g: [-9, 0], a: [8, i ? 28 : 22], o: [12, (i ? 31 : 24) + (i & 1) * 0.4], of: 1, r: -8 }; }); q.tell_F = [0, 1, 2, 3, 4].map(function (i) { return { h: [-1, 11], n: [3, 21], b: -0.6, f: [11, 0], g: [-10, 0], a: [15, i ? 14 : 18], fg: 2, o: [17, (i ? 21 : 18) + (i & 1) * 0.5], of: 1, r: -6 }; });
+    for (n in OWN.k8) if (!q[n]) q[n] = OWN.k8[n];
+  })();
 
   // ---------------------------------------------------------------- cloth in a stop of the world, and in a fall. For every body, from the clip:
   // deep: n   from frame n on the clocks of cloth and storm run at a seventh and nothing has weight: it hangs in the air as if under water, turning

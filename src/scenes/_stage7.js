@@ -204,7 +204,7 @@
     for (i = 0; i < DN; i++) dt_[i] = 9;
 
     // to: whom a blow hits ('p' the player). A move that does not say so has just turned that body white
-    function sfx(n, p, v, x, to) { if (ff) return; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.near = SO.left = SO.rate = undefined; if (x && typeof x === 'object') { SO.near = x.near; SO.left = x.left; SO.rate = x.rate; x = undefined; } SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
+    function sfx(n, p, v, x, to) { if (ff) return; if (st.dull) n = st.dull[n] || n; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.near = SO.left = SO.rate = undefined; if (x && typeof x === 'object') { SO.near = x.near; SO.left = x.left; SO.rate = x.rate; x = undefined; } SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
     var SO = { pitch: 1, vol: 1 }, ff = false;
     SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
     function hold(s) { if (ff) return; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it

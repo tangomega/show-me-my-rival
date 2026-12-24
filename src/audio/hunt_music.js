@@ -4,7 +4,7 @@
 // while cymbal and snare stay in four: the figure starts somewhere else in every bar, and both meet again after eight.
 //   R.Audio.music('hunt1'..'hunt5')   one part for each stage of the hunt (game/hunt7.js)
 //   R.Audio.prowl(n)                  0 far .. 3 at your back. The same riff all the time, but muffled and thin when he is far, and with every gap filled when he is near
-//   R.Audio.pummel(on)                he has you: the riff stops, and from then on each of his blows strikes the guitars itself, as high as the blow is pitched
+//   R.Audio.pummel(on)                he has you: the riff stops, and from then on each of his blows strikes the guitars itself, as high as the blow is pitched. 2: not even a bass under it
 //
 // Nothing is a recording. The guitars are plucked strings (Karplus-Strong), played twice, left and right, through an amplifier and a cabinet worked out here;
 // that is done once, in slices between two ticks, when the first part is asked for. Until then the music waits.
@@ -13,7 +13,7 @@
   var A = R.Audio, K = A && A._kit;
   if (!K || !K.graph || !A._impact) return;
   var M = Math, PI = M.PI, clamp = K.clamp, st = K.st, LOW = 36.708;      // the lowest string: D, as everything in this game
-  var KIT = null, work = null, near = 1, beaten = false, cur = null, pits = null, pitT = -9, SLICE = 9;
+  var KIT = null, work = null, near = 1, beaten = false, still = false, cur = null, pits = null, pitT = -9, SLICE = 9;
 
   // ------------------------------------------------------------------ the sounds, made of numbers
   var seed = 1;
@@ -164,7 +164,7 @@
     function drum(n, t, v, r) { hit(KIT[n][0], t, v, dr, r); }
     K.cseq(c, e, t + 0.05, function (i, tt) {
       var F, u, s, bar, d, m, k, last; if (!make()) return; if (at < 0) all.gain.setTargetAtTime(part === '5' ? 1.05 : 1.35, tt, 0.01); veil(tt);
-      if (beaten) { if (at !== -2) { choke(tt); at = -2; } line = 0; pos = 0; if (i % 16 === 0) hit(KIT.bl[0], tt, 0.4, low, 1, e * 15); return; }      // his blows play now (strike)
+      if (beaten) { if (at !== -2) { choke(tt); at = -2; } line = 0; pos = 0; if (!still && i % 16 === 0) hit(KIT.bl[0], tt, 0.4, low, 1, e * 15); return; }      // his blows play now (strike)
       at = i; F = P.form[line]; s = pos & 15; bar = pos >> 4; last = bar === F[1] - 1; d = F[3]; m = F[0][pos % F[0].length];
       if (last && s >= 12 && d !== 3) { choke(tt); m = null; drum(near && s < 15 ? 'tom' : 'snare', tt, 0.8, st(4 - (s - 12) * 3)); drum('kick', tt, 0.7); }      // round the drums, into the next line
       if (m && (m.k !== 'o' || near > 1)) {
@@ -199,9 +199,9 @@
     n = st(clamp(M.round(12 * M.log(p) / M.LN2), big ? 0 : -3, 12)); pits.held = [hit(KIT.open[0], t, 0.9, pits[1], n, big ? 1.8 : 0.34, big ? 0.8 : 0), hit(KIT.open[1], t, 0.9, pits[2], n, big ? 1.8 : 0.34, big ? 0.8 : 0)];
     hit(KIT.chug[0], t, 0.8, pits[1], n); hit(KIT.chug[1], t, 0.8, pits[2], n); if (big) hit(KIT.crash[0], t, 0.5, pits[0]);
   }
-  ['hit', 'final_blow', 'land', 'door_burst'].forEach(function (name) {
+  ['hit', 'final_blow', 'land', 'door_burst', 'stone', 'screen_cut'].forEach(function (name) {
     var own = K.S[name]; if (!own) return;
-    K.S[name] = function (v, t, p, o) { own(v, t, p, o); if (beaten && cur) strike(t, name === 'land' ? 1 : p, name === 'final_blow'); };
+    K.S[name] = function (v, t, p, o) { own(v, t, p, o); if (beaten && cur) strike(t, name === 'hit' || name === 'final_blow' ? p : 1, name === 'final_blow'); };
   });
 
   var music = A.music;
@@ -213,6 +213,6 @@
   var breath = A.breath;
   A.breath = function (on) { if (!on || !cur) breath(on); };
   A.prowl = function (n) { near = clamp(M.round(+n || 0), 0, 3); };
-  A.pummel = function (on) { beaten = !!on; };
+  A.pummel = function (on) { beaten = !!on; still = on === 2; };
   A._hunt = { PART: PART, kit: function () { return work ? null : KIT; }, near: function () { return near; }, beaten: function () { return beaten; }, make: MAKE };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

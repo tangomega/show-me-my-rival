@@ -9,9 +9,12 @@
 
   // o: { S, K, L, st, sfx, num, word, wide(on) } as _altar.js has them.
   function create(o) {
-    var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0, OWN = null, gap3 = null, ownAt = 3, ownWas = 3, ownT = 1, clock = 0;
+    var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0, OWN = null, mir = false, pin = null, lost = null, gap3 = null, ownAt = 3, ownWas = 3, ownT = 1, clock = 0;
     function view() { var h = R.Altar.soul(S.duel); return h && h.hunt; }
-    function pummel(on) { if (R.Audio && R.Audio.pummel) R.Audio.pummel(on); }      // the riff stops, and his blows play it (audio/hunt_music.js)
+    function pummel(on) { if (R.Audio && R.Audio.pummel) R.Audio.pummel(on); }      // the riff stops, and his blows play it (audio/hunt_music.js). 2: and nobody else plays at all
+    api.pinned = function () { return !!pin; };      // while the ground counts every tap and every key is the one press
+    // Which way the strip runs: you stand on the side where you stand in the picture. Not while you both move
+    function side() { mir = chase() ? V.x < P.x : V.x > P.x; }
     api.on = function () { return !!S.duel.altar.hunt; };
     function away() { return P.x >= V.x ? 1 : -1; }      // the way out
     function back(e) { P.flip = e < 0; }                 // you look where you run
@@ -29,8 +32,13 @@
     function frame() { k.cam.hold = (V.x + ownX(Math.max(ownAt, 1))) / 2; }      // three are in the picture on the last stretch
     function settle(gap, sec) { var e = away(), x = P.x - e * far(gap); if (Math.abs(V.x - x) > 1.5) k.go(V, x, sec, k.eIO); }
 
+    // Stage 4: no sword in his hands (scene7_hands.js). His blows are dull; what your steel meets is bone
+    var DULL = { cut: 'hit', cut_big: 'land', screen_cut: 'land', clash: 'land', clash_s: 'stone', clash_g: 'land', clash_f: 'stone', clang: 'land', clank: 'stone', parry: 'stone', lock: 'land' }, BONE = {}; Object.keys(DULL).forEach(function (n) { if (!/cut/.test(n)) BONE[n] = DULL[n]; });      // BONE: you win, and your cut is still a cut
+    function dress(h) {
+      if (R.Hands7 && !st.wild) R.Hands7.bare(st, h.stage === 4);
+    }
     api.tell = function* (move) {
-      var h = view(), e;
+      var h = view(), e; dress(h);
       k.reset(); st.anchor = 0; e = away(); k.cam.zf = h.near ? 1.35 : 0; beatT = 0.5;
       if (h.chase) { yield* ahead(h, move); return; }
       if (P.down || P.clip === 'slam') { k.play(P, 'rise'); yield 0.45; }
@@ -39,13 +47,15 @@
         back(e); k.play(V, h.gap ? 'stalk' : 'stand', 0.1); V.stance = null; k.dark(0); o.sfx('hunt_breath', { left: h.gap ? 0.35 : 0 }); yield 0.3; if (h.gap) k.play(V, 'stand', 0.1);
       } else { k.face(P); k.play(V, move ? 'tell_' + move : 'stand', 0.1); V.stance = move; o.sfx(move === 'S' ? 'whoosh_s' : move === 'G' ? 'guard_up' : 'whoosh_f', { pitch: 0.9, vol: 0.35 }); yield 0.2; }
       if (h.forced) { back(-e); k.play(P, 'tell_S', 0.08, 0, 3); o.sfx('string', { pitch: 0.45 }); k.shake(2); E.buzz(30); }      // your arm is up already, and nobody has asked you
+      side();
     };
     // The last stretch: his back, before you. He looks round, and that is his stance
+    api.hud = function (g, y) { if (o.bare && o.bare()) return; R.Font.draw(g, T.you, 9 + R.Font.width(S.txtP), y + 5, 28); R.Font.draw(g, T.it, 171 - R.Font.width(S.txtR), y + 5, 19, { align: 'right' }); };      // whose number is whose
     function* ahead(h, move) {
       var e = away();
       if (P.down || P.clip === 'slam') { k.play(P, 'rise'); yield 0.45; }
       k.play(P, h.near ? 'stalk' : 'idle', 0.12); k.face(P); settle(h.gap, 0.16); V.stance = move || null; if (typeof h.own === 'number') { ownAt = ownWas = h.own; ownT = 1; } k.cam.hold = (P.x - e * far(h.gap) + ownX(Math.max(ownAt, 1))) / 2; k.cam.zf = 0;
-      if (move) { k.face(V); k.play(V, 'tell_' + move, 0.1); o.sfx('whoosh_f', { pitch: 0.9, vol: 0.35 }); } else { V.flip = e > 0; k.play(V, 'sprint', 0.1); } yield 0.24;
+      if (move) { k.face(V); k.play(V, 'tell_' + move, 0.1); o.sfx('whoosh_f', { pitch: 0.9, vol: 0.35 }); } else { V.flip = e > 0; k.play(V, 'sprint', 0.1); } side(); yield 0.24;
     }
 
     // ---------------------------------------------------------------- the exchange
@@ -55,18 +65,34 @@
       if (c) {
         if (c.by === 'own') yield* st.quick(grab());
         o.wide(true); k.cam.zf = 0; P.flip = V.x < P.x;
-        q = { m: res.rm, dead: res.over === 'r', hit: hurt, short: R.Beat7.seen(c.beat), say: function () { word(why, 19, true); S.rSigil = S.pSigil = 'gone'; } };
+        q = { m: res.rm, dead: res.over === 'r', pin: c.pin || 0, hit: hurt, short: R.Beat7.seen(c.beat), say: function () { word(why, 19, true); S.rSigil = S.pSigil = 'gone'; } };
         if (c.by === 'own') lend(true); pummel(true);
-        try { yield* st.quick(q.dead && st.huntEnd && c.by !== 'own' ? st.huntEnd.fall(q) : st.beat(c.beat, q)); } finally { lend(false); pummel(false); }      // the last one is not a beating any more
-        if (!q.dead && res.pm === 'S') word(T.kept, 19);
+        if (q.dead && c.by === 'own') { q.m = 'F'; q.own = true; }      // yours is the quiet one: it has your face
+        try { if (q.dead && st.huntEnd) yield* ending(q); else yield* st.quick(st.beat(c.beat, q)); } finally { lend(false); pummel(false); }      // the last one is not a beating any more
+        lost = c.by === 'own' ? 'own' : res.clash ? 'tie' : 'lost'; if (c.pin) yield* counts();
+        if (S.duel.over === 'r') { if (c.pin && !q.dead && st.huntEnd) { q.dead = true; q.hit = q.say = function () {}; yield* ending(q); } o.wide(false); K.syncHp(); return; }      // counted out: then he ends it
         if (st.opts) k.halt(V); S.rSigil = S.pSigil = 'gone'; K.syncHp(); o.wide(false); k.reset(); if (res.over !== 'r') { if (P.down || P.clip === 'slam' || P.clip === 'getup7') k.play(P, 'idle', 0.1); V.hidden = P.hidden = false; }
         // a tap has cut it short: where it would have ended
         if (Math.abs(P.x - V.x) < 60) { P.x = P.px = 146; V.x = V.px = 34; k.face(P); k.face(V); } return;
       }
       if (res.winner === 'r') { word(res.pm === 'S' ? T.onYou : why, 19); yield* st.quick(slip(res)); return; }
-      yield* st.quick(st.exchange(res, ex));
+      if (V.who === 'k8b') st.dull = res.winner === 'p' ? BONE : DULL; try { yield* st.quick(st.exchange(res, ex)); } finally { st.dull = null; }
       if (res.clash) word(T.tieFar, 9);
     };
+    // how he ends it. That of a Strike is made of the six in his back: he has one of them in his hand, also when he has thrown his own away
+    function* ending(q) { if (q.m === 'S' && R.Hands7) R.Hands7.bare(st, false); yield* st.quick(st.huntEnd.fall(q)); }
+    // Stage 4: the ground counts, and one press in time is enough. Whoever draws it (R.Pin7, scene7_hands2.js) gets { kick(), asked(), dead }: asked() is true once after every press of the
+    // player, kick() is to be called when one of them was in time (or the scene returns true); dead: three is the end. The rest is kept before the picture goes on; a page closed before that has not kicked out
+    function* counts() {
+      var h = S.duel.altar.hunt, ok = false, ev = [], r, i, n = 0; if (!R.Pin7 || !h || !h.pin) return;
+      function kick() { if (ok) return true; ok = R.Hunt7.kick(S.duel); if (ok) o.save(); return ok; }
+      pin = { dead: h.pin >= S.duel.p.hp }; S.tapped = false; S.input = false; E.timeScale = 1;
+      pummel(2); try { r = yield* R.Pin7.create(st).play({ kick: kick, asked: function () { var t = S.tapped; S.tapped = false; return t; }, dead: pin.dead }); } finally { pin = null; S.tapped = false; pummel(false); }
+      if (r === true) kick(); if (ok) { word(T.kicked, 21, true); return; }
+      R.Hunt7.owed(S.duel, ev); o.save(); for (i = 0; i < ev.length; i++) if (ev[i].t === 'dmg') n += ev[i].n; api.owed(n); if (S.duel.over === 'r') { S.rSigil = S.pSigil = 'gone'; yield 0.3; }
+    }
+    // What the ground has taken: at three, or as the next turn begins, when the page was closed in between or nobody has drawn the count
+    api.owed = function (n) { lost = 'pin'; K.hurt('p', n); num('p', '-' + n, 19, true); word(T.pinned, 19, true); E.buzz([60, 40, 120]); };
     // Your own figure has you: a second in which you see whose hand it is. Then it is in his place for the length of the beating: your body, black, with red steel
     var mine = null, was = null;
     function* grab() {
@@ -81,13 +107,13 @@
       else if (was) { V.who = was.who; V.mask = was.mask; V.map7 = was.map; was = null; k.play(V, a === 'stalk' ? a : 'stand'); if (ownAt < 0) { ownAt = ownWas = (view() || {}).own || 0; ownT = 1; } }
     }
     // He reaches the place where you were. A hand's breadth
-    var CUT = { S: 'strike', G: 'pommel', F: 'slash2' };
+    var CUT = { S: 'strike', G: 'pommel', F: 'slash2' }, FIST = { S: 'straight', G: 'bigboot', F: 'axe' };
     function* slip(res) {
-      var e = away(), x;
+      var e = away(), x, b = V.who === 'k8b';
       yield* room(e, 60); k.reset(); st.top = 'r'; k.col(19); k.face(P); k.face(V); k.cam.fast = 8; x = P.x; k.play(P, 'guard', 0.1, 0, 1); k.cam.hold = x; k.cam.zf = 1.4;
       k.play(V, 'sprint'); k.go(V, x - e * 44, 0.2, k.eIn); V.trail = 0.3; o.sfx('dash', { pitch: 0.7 }); yield 0.17;
-      k.cut(V, CUT[res.rm], 0.08); yield 0.04; k.play(P, 'leap', 0.06); P.land = 'land'; k.hop(P, x + e * 40, 12, 0.24); P.trail = 0.2; yield 0.05;
-      k.line(x - e * 26, -48, x + e * 22, -8, 5, 0.3, 23, 19); k.line(x - e * 90, -2, x + e * 14, -2, 3, 0.5, 19); if (k.hit.gash) k.hit.gash(x, e, 40); k.shake(4); k.kick(e * 6, 2, 0); k.hold(0.1); o.sfx('land', { pitch: 0.6 }); E.buzz(24); k.puff(x, e * 60, true);
+      k.cut(V, (b ? FIST : CUT)[res.rm], 0.08); yield 0.04; k.play(P, 'leap', 0.06); P.land = 'land'; k.hop(P, x + e * 40, 12, 0.24); P.trail = 0.2; yield 0.05;
+      if (b) { k.ring(x + e * 6, -30, 30, 1, 0.2, 23, 4); o.sfx('stone', { pitch: 0.8 }); if (k.hit.dust) k.hit.dust(x, 0, 1.2); } else k.line(x - e * 26, -48, x + e * 22, -8, 5, 0.3, 23, 19); k.line(x - e * 90, -2, x + e * 14, -2, 3, 0.5, 19); if (k.hit.gash) k.hit.gash(x, e, 40); k.shake(4); k.kick(e * 6, 2, 0); k.hold(0.1); o.sfx('land', { pitch: 0.6 }); E.buzz(24); k.puff(x, e * 60, true);
       yield 0.26; k.cam.hold = null; k.cam.zf = 0; k.play(P, 'skid'); P.flip = V.x < P.x; k.go(P, P.x + e * 12, 0.3, k.eOut); P.skid = 0.3; yield 0.3; k.play(P, 'idle', 0.12); k.play(V, 'stand', 0.1); yield 0.1;
     }
 
@@ -95,7 +121,7 @@
     // First the ground you have won, then his steps: one after the other, and each is heard
     api.steps = function* (res) {
       var ev = res.events, s = has(ev, 'steps'), caught = has(ev, 'caught'), e = away(), g, d, i, x;
-      if (!s) return;
+      if (!s || S.duel.over === 'r') return;
       k.reset(); st.anchor = 0; k.cam.fast = 6;
       if (has(ev, 'road')) yield* breaks(); if (chase()) { if (!caught) yield* after(res, s, has(ev, 'own')); return; }
       if (!caught && s.away > s.from) {
@@ -151,7 +177,7 @@
 
     // ---------------------------------------------------------------- the turn of a stage
     // A new stretch begins, with a picture of its own (scene7_huntend.js)
-    api.enter = function* (stage) { gap3 = null; if (!st.huntLast) return; o.wide(true); yield* st.quick(st.huntLast.enter(stage)); o.wide(false); };
+    api.enter = function* (stage) { gap3 = null; if (!st.huntLast) return; o.wide(true); if (stage !== 4) dress(view()); yield* st.quick(st.huntLast.enter(stage)); o.wide(false); dress(view()); };
     // 1: his steps stop. He stands there, and does nothing at all; and then he takes two at a time.  2: the road is broken off in front of you.  3: he stamps, and what is left of it goes down like a bridge; it stays up, barely
     // 4: he winds the sash round his fist, and you are nearer than you were.  5: he stops, and so does everybody
     api.turn = function* (stage) {
@@ -189,7 +215,7 @@
         S.tapped = false; yield* st.quick(L7.last(m));
       } else yield 0.5;
       if (!win && !R.Hunt7.again) return;
-      end = { t: 0, win: win, l: win ? T.ends[m] || T.ends.S : view() && view().chase ? T.endOwn : [T.endLost[0], T.endLost[1][S.duel.p.moves[S.duel.p.moves.length - 1]] || T.endLost[1].S] }; yield 0.8; S.tapped = false; yield function () { return S.tapped; };
+      end = { t: 0, win: win, l: win ? T.ends[m] || T.ends.S : lost === 'own' || !lost && chase() ? T.endOwn : lost === 'pin' ? T.endPin : [T.endLost[0], T.endLost[1][lost] || T.endLost[1].lost] }; yield 0.8; S.tapped = false; yield function () { return S.tapped; };
       if (!R.Hunt7.again) { end = null; return; }
       R.Hunt7.again(); yield function () { return false; };
     };
@@ -205,28 +231,31 @@
     // The road between you, and one line about what can be known this turn
     api.strip = function (g, y) {
       var h = view(), hex = R.Pal.hex, i, x, w = 24, X = function (n) { return 148 - n * w; }, t, c;
-      function f(col, x, y, w, h) { g.fillStyle = hex[col]; g.fillRect(x, y, w, h); }
+      if (S.input) side();
+      function f(col, x, y, w, h) { g.fillStyle = hex[col]; g.fillRect(mir ? 180 - x - w : x, y, w, h); }
+      function at(x) { return mir ? 180 - x : x; }
       f(1, 0, y, 180, 34);
       if (h.chase) {                             // you in the middle, he in front of you, yourself behind you
-        w = 18; for (i = -h.ownMax; i <= h.max; i++) f(i > 0 && i <= R.Hunt7.TUNE.NEAR ? 21 : i < 0 && -i <= h.step ? 19 : 5, 90 + i * w - 7, y + 13, 14, 2);
+        w = 18; for (i = -h.ownMax; i <= h.max; i++) f(i > 0 && i <= R.Hunt7.TUNE.NEAR ? 21 : i < 0 && -i <= 1 ? 19 : 5, 90 + i * w - 7, y + 13, 14, 2);
         f(28, 88, y + 5, 5, 8); f(10, 89, y + 2, 3, 3); c = Math.floor(S.clock * 4) & 1;
         if (S.input) for (i = 1; i <= h.step && h.own - i >= 0; i++) { x = 90 - (h.own - i) * w; f(8, x - 1, y + 7, 3, 3); }      // where its next steps go
         x = 90 + h.gap * w + (h.gap ? 0 : 8); f(1, x - 4, y, 9, 13); f(19, x - 3, y + 6, 7, 7); f(10, x - 2, y + 1, 5, 5);
-        x = 90 - h.own * w; f(1, x - 4, y, 9, 13); f(h.tie && c ? 23 : 28, x - 2, y + 5, 5, 8); f(10, x - 1, y + 2, 3, 3); f(23, x - 4, y + 3, 1, 6); f(23, x + 4, y + 3, 1, 6);      // the blades on its back
-        R.Font.draw(g, T.behind(h.own), 34, y + 16, h.tie ? 19 : 9, C2); R.Font.draw(g, T.ahead(h.gap), 146, y + 16, h.near ? 21 : 9, C2); y += 25;
-        if (S.input) R.Font.draw(g, h.open ? T.open : h.near ? h.no ? T.shadow(WORD[h.no]) : T.blind : S.tell ? T.truth(Math.round(h.truth * 10)) : '', 90, y, h.near || h.open ? 23 : 9, C2);
-        y += 9; if (h.near || h.open) { f(1, 0, y, 180, 10); if (S.input && h.likely) R.Font.draw(g, T.likely(WORD[h.likely], Math.round(h.often * 10)), 90, y, 21, C2); y += 10; }
-        if (h.tie) { f(1, 0, y, 180, 10); R.Font.draw(g, T.last, 90, y, 19, C2); y += 10; }
+        x = 90 - h.own * w; f(1, x - 4, y, 9, 13); f(h.beating && c ? 23 : 28, x - 2, y + 5, 5, 8); f(10, x - 1, y + 2, 3, 3); f(23, x - 4, y + 3, 1, 6); f(23, x + 4, y + 3, 1, 6);      // the blades on its back
+        R.Font.draw(g, T.behind(h.own), at(34), y + 16, h.beating ? 19 : 9, C2); R.Font.draw(g, T.ahead(h.gap), at(146), y + 16, h.near ? 21 : 9, C2); y += 25; t = h.beating && (h.near || h.open);      // three lines at the most: the plate over its head says what it will not do
+        if (!t && S.input) R.Font.draw(g, h.open ? T.open : h.near ? h.no ? T.shadow(WORD[h.no]) : T.blind : S.tell ? T.truth(Math.round(h.truth * 10)) : '', 90, y, h.near || h.open ? 23 : 9, C2);
+        y += t ? 0 : 9; if (h.near || h.open) { f(1, 0, y, 180, 10); if (S.input && h.likely) R.Font.draw(g, T.likely(WORD[h.likely], Math.round(h.often * 10)), 90, y, 21, C2); y += 10; }
+        if (h.beating) { f(1, 0, y, 180, 10); R.Font.draw(g, h.tie ? T.lastTie : T.last, 90, y, 19, C2); y += 10; }
         return y;
       }
       for (i = 0; i <= h.max; i++) f(i <= R.Hunt7.TUNE.NEAR ? 19 : 5, X(i) - 10, y + 13, 20, 2);
       if (h.max < R.Hunt7.TUNE.MAX) { f(23, X(h.max) - 14, y + 2, 2, 14); }
-      f(28, 163, y + 5, 5, 8); f(10, 164, y + 2, 3, 3); if (!h.near) R.Font.draw(g, 'YOU', 165, y + 16, 28, C2);
-      if (S.input && h.gap - h.step >= 0) for (i = 1; i <= h.step; i++) { x = X(h.gap - i); f(8, x - 1, y + 7, 3, 3); }      // where his next steps go
+      f(28, 163, y + 5, 5, 8); f(10, 164, y + 2, 3, 3); if (!h.near) R.Font.draw(g, T.you, at(165), y + 16, 28, C2);
+      if (S.input) for (i = 1; i <= h.step && h.gap - i >= 0; i++) { x = X(h.gap - i); f(8, x - 1, y + 7, 3, 3); }      // where his next steps go
       x = X(h.gap); c = Math.floor(S.clock * 4) & 1; f(1, x - 5, y, 11, 13); f(h.near && c ? 23 : 19, x - 3, y + 6, 7, 7); f(10, x - 2, y + 1, 5, 5); f(1, x - 1, y + 3, 1, 1); f(1, x + 1, y + 3, 1, 1);
-      R.Font.draw(g, h.tie ? T.noRoom : h.near ? T.atBack : T.steps(h.gap), h.tie ? 90 : h.near ? 140 : x, y + 16, h.near ? 19 : 9, C2); y += 25;
-      if (S.input) { t = h.forced ? T.hand(0) : h.near ? h.no ? T.shadow(WORD[h.no]) : T.blind : S.tell ? T.truth(Math.round(h.truth * 10)) : ''; R.Font.draw(g, t, 90, y, h.near || h.forced ? 23 : 9, C2); }
-      y += 9;
+      R.Font.draw(g, h.tie ? T.noRoom : h.near ? T.oneStep : T.steps(h.gap), h.near ? 90 : at(x), y + 16, h.near ? 19 : 9, C2); y += 25;
+      c = h.near && !h.forced && (h.left !== null || (h.stage === 2 || h.stage === 3) && h.struck > 0);      // the same here
+      if (S.input && !c) { t = h.forced ? T.hand(0) : h.near ? h.no ? T.shadow(WORD[h.no]) : T.blind : S.tell ? T.truth(Math.round(h.truth * 10)) : ''; R.Font.draw(g, t, 90, y, h.near || h.forced ? 23 : 9, C2); }
+      y += c ? 0 : 9;
       if (h.near || h.forced) { f(1, 0, y, 180, 10); if (S.input && h.likely) R.Font.draw(g, T.likely(WORD[h.likely], Math.round(h.often * 10)), 90, y, 21, C2); y += 10; }
       if (h.left !== null && !h.forced) { f(1, 0, y, 180, 10); R.Font.draw(g, T.hand(h.left), 90, y, h.left > 1 ? 9 : 23, C2); y += 10; }      // stage 4: the turns your hand still gives you
       if ((h.stage === 2 || h.stage === 3) && h.struck > 0) { f(1, 0, y, 180, 10); R.Font.draw(g, T.struck(h.struck), 90, y, MCOL.S, C2); y += 10; }      // what he remembers of you: until you get away
@@ -236,11 +265,11 @@
     // What each button does: a Strike hurts, a Guard and a Feint get you away; and how many steps are between you after it
     api.tag = function (m, q, w, l) {
       var h = view(); if ((h.near || h.open) && !w) { if (q.hit === 'CLASH') q.hit = 'TIE'; q.tag = T.cannot; q.col = 9; q.hot = q.skull = false; return; } if (w && w.over === 'p') return;
-      if (!w) return; if (h.chase) { if (m !== 'S') { q.hit = T.self + h.ownTo[m]; q.c = MCOL[m]; } else if (!h.near) { q.hit = T.closer; q.c = MCOL.S; } q.tag = T.to + h.to[m]; q.col = MCOL[m]; q.hot = false; return; }
-      if (m !== 'S') { q.hit = T.away; q.c = MCOL[m]; } q.tag = T.to + h.to[m] + (m === 'S' && !h.near && l && h.to.S ? ' OR 0' : ''); q.col = MCOL[m]; q.hot = false;
+      if (!w) return; if (h.chase) { if (m !== 'S') { q.hit = T.push(h.ownTo[m] - h.own); q.c = MCOL[m]; } else if (!h.near) { q.hit = T.closer; q.c = MCOL.S; } q.tag = m === 'S' ? T.ahead(h.to[m]) : T.behind(h.ownTo[m]); q.col = MCOL[m]; q.hot = false; return; }
+      if (m !== 'S') { q.hit = T.away; q.c = MCOL[m]; } q.tag = T.steps(h.to[m]); q.col = MCOL[m]; q.hot = false;
     };
     api.drawEnd = function (g) {
-      if (!end) return; var y = end.win ? Math.min(290, E.H - 72) : 172, top = y, i, l, hex = R.Pal.hex, j; g.fillStyle = hex[1]; g.fillRect(0, y - 11, 180, 80); g.fillStyle = hex[19]; g.fillRect(0, y - 11, 180, 1);
+      if (!end) return; var y = end.win ? Math.min(290, E.H - 72) : Math.min(172, L.bandY - 66), top = y, i, l, hex = R.Pal.hex, j; g.fillStyle = hex[1]; g.fillRect(0, y - 11, 180, 80); g.fillStyle = hex[19]; g.fillRect(0, y - 11, 180, 1);
       R.Font.draw(g, end.l[0], 90, y, 23, { align: 'center', scale: 2 }); y += 24; l = R.Font.wrap(end.l[1], 160); for (j = 0; j < l.length; j++) R.Font.draw(g, l[j], 90, y + j * 10, 10, C2);
       if (Math.floor(end.t * 2) & 1) R.Font.draw(g, R.Hunt7.again ? T.again : 'TAP', 90, top + 52, 21, C2);
     };
