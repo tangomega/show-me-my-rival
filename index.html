@@ -31894,7 +31894,7 @@ function drawSlip(g,S,L){
 var q=S.slip,st=S.room&&S.room.st,V=st&&st.r,m;
 if(q.open&&q.k&&S.input&&V&&!V.hidden&&(!st.flipY||st.scene)){m=st.face?st.face(V):null;slipSign(g,q.k,q.t,m?m.x-(V.x< st.p.x?3:-3):st.screenX(V)+(S.tell==='F'?(V.x< st.p.x?6:-6):0),m?m.y+1:st.headY(V)+(S.tell==='F'?45:22),V.x< st.p.x?1:-1,L.floorY);}
 var al=S.duel&&S.duel.altar,held=!!al&&!!(al.press||al.knot||al.heave||al.echo||al.shape||al.red);
-if(q.life>0&&q.text&&!held&&!S.finish&&!(st&&(st.scene||st.wide)&&!S.input)&&!(S.input&&S.order)){m=L.bandY-(S.duel.n===7?16:30);px(g,1,90-q.hw,m,q.hw*2,11);R.Font.draw(g,q.text,90,m+2,q.col,CS);}
+if(q.life>0&&q.text&&!held&&!S.finish&&!(st&&(st.scene||st.wide)&&!S.input)&&!(S.input&&S.order)){m=L.bandY-(S.duel.n===7?16:S.foot?S.lane.life>0?60:46:30);px(g,1,90-q.hw,m,q.hw*2,11);R.Font.draw(g,q.text,90,m+2,q.col,CS);}
 }
 function signs(g,S,L,list,t){
 var st=S.room.st,V=st.r,m=st.face?st.face(V):null,d=V.x< st.p.x?1:-1,i;
@@ -39623,7 +39623,7 @@ n.hw=(R.Font.width(n.text)>>1)+3;
 }
 function laneTaken(){return S.input&&(!!S.order||!!S.room&&S.room.id==='leak');}
 function drawLane(g){
-var n=S.lane,y=L.bandY-(S.foot?40:17);
+var n=S.lane,y=L.bandY-(S.foot?46:17);
 if(n.life<=0||laneTaken()||(n.life< 0.2&&(Math.floor(n.life*30)&1)))return;
 g.fillStyle=hex(1);g.fillRect(90-n.hw,y-2,n.hw*2,11);
 R.Font.draw(g,n.text,90,y,n.col,OPT_C);
