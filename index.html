@@ -12481,6 +12481,22 @@ for (i = 0; i < 256; i++) { DK[i] = i; OUT[i] = P7.night[0]; }
 for (k in P7) { r = P7[k]; for (i = 0; i < r.length; i++) { DK[r[i]] = r[i ? i - 1 : 0]; OUT[r[i]] = r === P7.cloth ? P7.cloth[0] : P7.night[0]; } }
 })();
 function mat(ramp, a, b, f) { return { r: typeof ramp === 'string' ? P7[ramp] : ramp, a: a, b: b, f: f || null }; }
+var WV = new Float32Array(2048); (function () { for (var i = 0; i < 2048; i++) WV[i] = M.sin(i * M.PI / 1024); })();
+function wave(a) { return WV[a * 325.949 + 8192 & 2047]; }
+function calm(lon, y, l, m, lids) {
+var a = lon < 0 ? -lon : lon, u, e, t;
+if (a > 7 && a < 46 && y > -3.4 && y < 6.4) {
+u = (a - 26.5) / 17; e = y + 0.9 + u * (lids === undefined ? 0.5 : lids) - u * u * 1.5;         // the lashes hang like a thread between two nails: that is what makes it a lid and not a hole
+if (u > -1.1 && u < 1.12) {
+if (e > -0.65 && e <= 0.6) return 0; if (e > 0.6 && e <= 3.0 - u * u * 1.5) return l > 0.1 ? 4 : 3; if (e > 3.0 - u * u * 1.5 && e <= 4.0 - u * u * 1.5) return 2; if (e <= -0.65 && e > -1.7) return 3;
+}
+}
+if (y > -4.4 && y < 4.6) { if (lon >= -2 && lon < 6) return 5; if (lon < -2 && lon > -11 && y < 3) return 3; }
+if (y > -5.5 && y <= -4.4 && lon < 6 && lon > -11) return 2;
+u = a / 21; e = y + 7.5 - (m || 0) * u * u; if (u < 1) { if (e > -0.55 && e <= 0.55) return u > 0.72 ? 2 : 0; if (e <= -0.55 && e > -2 && u < 0.6) return 4; if (e <= -2 && e > -3 && u < 0.6) return 2; }
+t = 2.6 + l * 2.5; if (a > 60) t -= 1.1; if (y < -9.4) t -= 0.8;
+return t < 1 ? 1 : t > 4 ? 4 : t | 0;
+}
 function clear() {
 var y;
 if (bx1 >= bx0) for (y = by0; y <= by1; y++) { ix.fill(0, y * W + bx0, y * W + bx1 + 1); pid.fill(0, y * W + bx0, y * W + bx1 + 1); }
@@ -12711,11 +12727,14 @@ d = M.sqrt(d) || 0.01; d = (r - d) / d; px_ += dx * d; py += dy * d; pz += dz * 
 }
 if (hit) { s.x[o] = ax + dir * px_; s.y[o] = py + ay; s.z[o] = pz; }
 }
-function simulate(st, B, K, ax, ay, dir, dt, wx) {
-var n, s, q, i, j, k, o, C, N, p, steps, h, vx, vy, vz, w, it, dx, dy, dz, d, l, jump = M.abs(ax - st.ax) + M.abs(ay - st.ay) > 46, mem, t = st.time, fl, a0, a1;
+function simulate(st, B, K, ax, ay, dir, dt0, wx) {
+var dt = dt0, wq, hush, tq, n, s, q, i, j, k, o, C, N, p, steps, h, vx, vy, vz, w, it, dx, dy, dz, d, l, jump = M.abs(ax - st.ax) + M.abs(ay - st.ay) > 46, mem, t = st.time, fl, a0, a1;
 solids(B, K);
 for (n = 0; n < st.cloth.length; n++) {
-s = st.cloth[n]; q = s.q; C = s.C; N = s.N; s.ax = (q.pin === 'hip' ? K.hip[0] : K.neck[0]) - K.U[0] * ((q.yoke ? q.yoke[2] : q.drop || 0)); s.ay = (q.pin === 'hip' ? K.hip[1] : K.neck[1]) - K.U[1] * ((q.yoke ? q.yoke[2] : q.drop || 0));
+s = st.cloth[n]; q = s.q; C = s.C; N = s.N; dt = dt0; wq = q.against ? -wx : wx; hush = 1; tq = t;
+if (q.stops && st.shut) dt = 0;      // it stops when time stops, in the middle of a fold
+if (q.still && st.alone) { hush = 0; wq = 0; }
+s.ax = (q.pin === 'hip' ? K.hip[0] : K.neck[0]) - K.U[0] * ((q.yoke ? q.yoke[2] : q.drop || 0)); s.ay = (q.pin === 'hip' ? K.hip[1] : K.neck[1]) - K.U[1] * ((q.yoke ? q.yoke[2] : q.drop || 0));
 if (s.first) { shape(s, B, B.stand); if (!q.chain) { s.ax = (q.pin === 'hip' ? B.stand.hip[0] : B.stand.neck[0]); s.ay = (q.pin === 'hip' ? B.stand.hip[1] : B.stand.neck[1]) - (q.yoke ? q.yoke[2] : q.drop || 0); shape(s, B, B.stand); rests(s); }
 s.ax = (q.pin === 'hip' ? K.hip[0] : K.neck[0]) - K.U[0] * ((q.yoke ? q.yoke[2] : q.drop || 0)); s.ay = (q.pin === 'hip' ? K.hip[1] : K.neck[1]) - K.U[1] * ((q.yoke ? q.yoke[2] : q.drop || 0)); }
 shape(s, B, K); p = s.pins * C;
@@ -12727,8 +12746,8 @@ for (k = 1; k <= steps; k++) {
 for (o = 0; o < p; o++) { w = 1 / (steps - k + 1); s.ox[o] = s.x[o]; s.oy[o] = s.y[o]; s.oz[o] = s.z[o]; s.x[o] += (ax + dir * s.rx[o] - s.x[o]) * w; s.y[o] += (ay + s.ry[o] - s.y[o]) * w; s.z[o] += (s.rz[o] - s.z[o]) * w; }
 for (o = p; o < C * N; o++) {
 i = (o / C) | 0; w = i / (N - 1); vx = (s.x[o] - s.ox[o]) / s.h; vy = (s.y[o] - s.oy[o]) / s.h; vz = (s.z[o] - s.oz[o]) / s.h; if (!(s.h > 0)) vx = vy = vz = 0;
-fl = M.sin(t * 2.1 + s.x[o] * 0.06 + o * 0.35) * 14 + M.sin(t * 5.3 - s.y[o] * 0.11) * 7;
-l = d * h; if (l > 0.5) l = 0.5; vx += (wx + fl * w * (q.flutter === undefined ? 1 : q.flutter) - vx) * l; vy -= vy * l * 0.8; vz += (fl * 0.4 * w - vz) * l; vy -= (q.weight || 260) * h;
+fl = (wave(M.max(-20, tq * 2.1 + s.x[o] * 0.06 + o * 0.35)) * 14 + wave(M.max(-20, tq * 5.3 - s.y[o] * 0.11)) * 7) * hush;
+l = d * h; if (l > 0.5) l = 0.5; vx += (wq + fl * w * (q.flutter === undefined ? 1 : q.flutter) - vx) * l; vy -= vy * l * 0.8; vz += (fl * 0.4 * w - vz) * l; vy -= (q.weight || 260) * h;
 if (q.damp && !jump) { l = M.min(0.5, q.damp * h); vx += ((ax - st.ax) / dt - vx) * l; vy += ((ay - st.ay) / dt - vy) * l; }      // damp: how soon it stops swinging about its wearer (default never)
 s.ox[o] = s.x[o]; s.oy[o] = s.y[o]; s.oz[o] = s.z[o]; s.x[o] += vx * h; s.y[o] += vy * h; s.z[o] += vz * h;
 if (mem > 0) { l = mem * (1.4 - 0.7 * w); s.x[o] += (ax + dir * s.rx[o] - s.x[o]) * l; s.y[o] += (ay + s.ry[o] - s.y[o]) * l; s.z[o] += (s.rz[o] - s.z[o]) * l * 1.5; }
@@ -12777,15 +12796,42 @@ return slow ? smooth(u) : u * 0.35 + smooth(u) * 0.65;
 function snapTo(u, k) { return u < k ? 0.05 * M.sin(u / k * M.PI / 2) : 0.05 + 0.95 * M.pow((u - k) / (1 - k), 1.6); }
 function poseAt(who, clip, i, j, u, o) { var L = posesOf(who, clip), d = DEF[who][clip]; return blend(o, L[i], L[j], i === j ? 0 : d.snap ? snapTo(u, d.snap.length ? d.snap[i] : d.snap) : warp(u, i, j, d.contact, d.dur[i] > 200)); }
 var FAST = { hit: 0.03, launch: 0.03, stagger: 0.03, tumble: 0.04, parry: 0, iai: 0, clash: 0.03, lock: 0.05, strike: 0.06, slash2: 0.05, thrust: 0.05, dash: 0.05, leap: 0.05 };
+var YOU = { at: -9, it: 0, x: 0, y: 0 }, MANNER = { level: 1, breath: 1, wait: 0, echo: 0 }, NOTHING = { level: 0, breath: 0, wait: 0, echo: 0 };
+var SOLO = { idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 2, taunt2: 2, victory: 2, bow: 2, sheathe: 2 };      // 1 the head is hung too
+function mannerOf(B) { var m = B.manner, k; if (B.mann) return B.mann; if (m === false || m === undefined && B.from === 'player') return (B.mann = NOTHING); B.mann = {}; for (k in MANNER) B.mann[k] = m && m[k] !== undefined ? m[k] : MANNER[k]; return B.mann; }
+function held(a, d) { return a.clip === 'idle' || SOLO[a.clip] === 1 && a.t >= d.total - d.tail && !(a.seg > 0); }
+function even(u) { return u < 0.4 ? 0 : (u - 0.4) / 0.6; }
+function manner(s, a, B, W7, dir, ay, dt, still_) {
+var e = R.Engine, now = e && e.real !== undefined ? e.real : s.clock, rdt = now - s.rt, tx, ty, ex, ey, go, N = s.N, i, b, on; if (!(rdt > 0)) rdt = 0; if (rdt > 0.05) rdt = 0.05; s.rt = now; s.rdt = rdt;
+go = M.abs(a.x - s.px) + M.abs(a.y - s.py) > 0.03;
+if (B.poses === 'player' && a.who === 'ash7') { if (go || !SOLO[a.clip]) YOU.at = now; YOU.it = a.clip === 'idle' ? s.it : YOU.it; }
+s.it = a.clip === 'idle' ? s.it + rdt : 0; if (go || !still_) s.moved = now;
+s.alone = still_ && W7 !== NOTHING; b = now - YOU.at; b = b >= 0 && b < 0.1; if (s.moved > now) s.moved = -9; s.shut = s.alone && !b && s.hs !== 2 && now - s.moved > 0.26; if (!s.shut) s.own += s.alone ? M.max(dt, rdt) : dt;
+if (s.soon > 0) s.soon -= rdt; if (a.soon > 0) s.soon = M.max(s.soon, a.soon);
+if (b && s.quiet > 0.25 && s.br > 1.7) s.br = 0; s.quiet = b ? 0 : s.quiet + rdt; s.br += rdt;
+on = W7.level && SOLO[a.clip] === 1 && s.dir === dir && !(a.hurt > 0) && a.y > -8 && M.abs(a.x - s.px) < 12;
+tx = a.x + dir * K.head[0]; ty = ay + K.head[1];
+a.lag = 0; if (!on) { s.hs = 0; return; }
+if (!s.hs) { if (s.bt < s.bd && a.clip === 'idle') return; s.hs = 1; s.hx = tx; s.hy = ty; s.hw = 0; s.tx = tx; s.ty = ty; }
+s.hw = M.abs(tx - s.tx) + M.abs(ty - s.ty) > 0.06 ? 0 : s.hw + rdt; s.tx = tx; s.ty = ty; ex = s.hx - tx; ey = s.hy - ty;
+if (s.hs === 1 && M.abs(ex) + M.abs(ey) > 0.3 && (s.hw > (a.clip === 'idle' ? 0.17 : 0.07) || M.abs(ex) > 15 || ey > 9 || ey < -6)) { s.hs = 2; s.hc = 0; s.ex = ex; s.ey = ey; }
+if (s.hs === 2) { s.hc += rdt / 0.06; if (s.hc >= 1) { s.hc = 1; s.hs = 1; } ex = s.ex * (1 - s.hc); ey = s.ey * (1 - s.hc); s.hx = tx + ex; s.hy = ty + ey; }
+a.lag = ex; ex *= dir; b = s.br < 1.1 ? W7.breath * (s.br < 0.3 ? s.br / 0.3 : s.br < 0.5 ? 1 : (1.1 - s.br) / 0.6) : 0;
+if (M.abs(ex) + M.abs(ey) + b < 0.02) return;
+for (i = 0; i < NC; i++) N[i] = s.P[i]; N[0] += ex * 0.12; N[2] += ex * 0.8; N[11] += ex * 0.95; N[25] += ex * 0.95; N[16] += ex * 0.95; if (B.greatArm) N[32] += ex * 0.95;      // his hands and what they hold stay where they are too: only the legs have gone
+N[3] += ey * 0.8 + b * 1.5; N[1] += b * 0.5; N[4] += b * 0.7; N[12] += b * (N[27] > 0.5 ? 0.2 : 0.9); N[17] += b * 1.1;
+solve(N, B); K.head[0] = (s.hx - a.x) * dir; K.head[1] = s.hy - ay;
+}
 var IMG = null, U32 = null, LUT = null, HN = 7;
 var ids = 0;
 function makeState(who) {
-return { id: ids++, who: who, cloth: cloths(BODY[who]), P: new Float32Array(NC), Q: new Float32Array(NC), clip: '', bt: 9, bd: 0.1, clock: -1, time: 0, ax: 0, ay: 0, dir: 1, at: 0, seg: 0, f0: 0, stamp: '', key: -1, n: 0,
-ix: new Uint8Array(W * H), x0: 0, y0: 0, x1: -1, y1: -1, cv: null, g: null, hist: new Float32Array(HN * 5), hn: 0, hurt: 0, hidden: false, mode: '', px: 0, py: 0, vx: 0 };
+return { id: ids++, who: who, cloth: cloths(BODY[who]), P: new Float32Array(NC), Q: new Float32Array(NC), clip: '', bt: 9, bd: 0.1, clock: -1, time: 0, lead: 0, echo: -1, ax: 0, ay: 0, dir: 1, at: 0, seg: 0, f0: 0, stamp: '', key: -1, n: 0,
+ix: new Uint8Array(W * H), x0: 0, y0: 0, x1: -1, y1: -1, cv: null, g: null, hist: new Float32Array(HN * 5), hn: 0, hurt: 0, hidden: false, mode: '', px: 0, py: 0, vx: 0,
+N: new Float32Array(NC), rt: 0, rdt: 0, it: 0, moved: -9, alone: false, shut: false, own: 0, soon: 0, quiet: 0, br: 9, hs: 0, hx: 0, hy: 0, hw: 0, hc: 0, tx: 0, ty: 0, ex: 0, ey: 0 };
 }
 function stateOf(a) { if (!a.rig7 || a.rig7.who !== a.who) { a.rig7 = makeState(a.who); } return a.rig7; }
 function advance(a, clock) {                                  // true if there is something new to draw
-var s = stateOf(a), B = BODY[a.who], d = a.def, dt, wt, t, cut_, dir = a.flip ? -1 : 1, ay = -a.y, i, fresh, back;
+var s = stateOf(a), B = BODY[a.who], d = a.def, dt, wt, t, cut_, dir = a.flip ? -1 : 1, ay = -a.y, i, fresh, back, W7 = mannerOf(B), still_;
 dt = s.clock < 0 ? 0 : clock - s.clock; if (dt < 0) dt = 0; fresh = s.clock < 0 || dt > 0.5;
 if (R.Engine && R.Engine.thrift && !fresh && (R.Engine.thrift > 2 ? dt < 0.045 && (R.Engine.frame + s.id) % 3 : dt < 0.025 && (R.Engine.frame + s.id & 1)) && s.clip === a.clip && s.f0 === a.f0 && s.seg === a.seg && s.dir === dir && s.mask === (a.mask || '') && a.t >= s.at && !(a.hurt > 0) && (R.Engine.thrift > 1 || d.loop)) {
 phase(a, d); if (PH.i === s.fi) return false; }               // on a slow machine: every other frame, one body at a time, never a new key pose
@@ -12793,18 +12839,21 @@ if (dt === 0 && !fresh && s.clip === a.clip && s.at === a.t && s.f0 === a.f0 && 
 if (dt > 0.05) dt = 0.05; s.clock = clock; s.time += dt; if (s.time > 1e4) s.time = 0;
 if (s.clip !== a.clip || s.f0 !== a.f0 || s.seg !== a.seg || a.t < s.at) {       // another movement: carry the body over from where it is, but never past the moment of a blow
 phase(a, d); back = s.clip === a.clip && d.loop && a.seg === 0; wt = FAST[a.clip]; if (wt === undefined) wt = 0.11; if (!back) {
+i = W7.wait && SOLO[a.clip] && SOLO[s.clip] && a.clip !== 'idle' ? W7.wait : 0; if (W7.wait && s.clip !== a.clip) s.soon = i || 0.12; s.lead = i; if (W7.level && a.clip === 'idle') wt = 0.09;
 if (a.pre > 0 && a.t < a.pre) { t = (a.pre - a.t) / a.rate / 1000; if (wt > t * 0.6) wt = t * 0.6; } else if (d.contact >= 0 && PH.i === d.contact && !(a.seg > 0)) wt = 0;
 for (i = 0; i < NC; i++) s.Q[i] = s.P[i]; s.Q[23] = s.Q[23] % 360; if (s.dir !== dir) { s.hn = 0; }
-s.bt = fresh ? 9 : 0; s.bd = wt; }
+s.bt = fresh ? 9 : 0; s.bd = wt + s.lead; }
 }
 s.clip = a.clip; s.snap = !!d.snap; s.at = a.t; s.f0 = a.f0; s.seg = a.seg; s.mask = a.mask || ''; s.bt += dt;
-phase(a, d); poseAt(a.who, a.clip, PH.i, PH.j, PH.u, s.P); s.fi = PH.i;
-if (s.bt < s.bd) { wt = smooth(s.bt / s.bd); t = s.P[23]; cut_ = near(s.Q[23], t); s.Q[23] = t - cut_; blend(s.P, s.Q, s.P, wt); }
-if (B.live) B.live(s.P, s, a);
-solve(s.P, B); a.eyeX = K.head[0] + 4; a.eyeY = K.head[1] + 1; K.t = s.time; K.mask = a.mask || ''; K.clip = a.clip; K.vx = s.vx = dt > 0 ? s.vx * 0.6 + 0.4 * dir * (a.x - s.px) / dt : s.vx;
+phase(a, d); s.fi = PH.i; still_ = held(a, d); if (W7 !== NOTHING || a.clip === 'idle') { if (still_) { PH.i = PH.j = a.clip === 'idle' ? 0 : d.loopFrom; PH.u = 0; } }
+if (W7 !== NOTHING && SOLO[a.clip] === 2 && PH.i !== PH.j) blend(s.P, posesOf(a.who, a.clip)[PH.i], posesOf(a.who, a.clip)[PH.j], even(PH.u)); else poseAt(a.who, a.clip, PH.i, PH.j, PH.u, s.P);
+if (W7 !== NOTHING) { if (still_) s.P[30] = 0; if (W7.level && SOLO[a.clip] === 1 && M.abs(s.P[20]) < 20) s.P[20] = 0; }
+if (s.bt < s.bd) { wt = s.bt < s.lead ? 0 : (s.bt - s.lead) / (s.bd - s.lead); if (!(W7.level && a.clip === 'idle')) wt = smooth(wt); t = s.P[23]; cut_ = near(s.Q[23], t); s.Q[23] = t - cut_; blend(s.P, s.Q, s.P, wt); }
+s.echo = W7.echo && still_ ? YOU.it + W7.echo : a.clip === 'idle' ? s.it : -1; if (B.live) B.live(s.P, s, a);
+solve(s.P, B); manner(s, a, B, W7, dir, ay, dt, still_); K.own = s.own; a.eyeX = K.head[0] + 4; a.eyeY = K.head[1] + 1; K.t = s.time; K.mask = a.mask || ''; K.clip = a.clip; K.vx = s.vx = dt > 0 ? s.vx * 0.6 + 0.4 * dir * (a.x - s.px) / dt : s.vx;
 if (s.dir !== dir) s.hn = 0;
 if (a.hurt > 0 && !(s.hurt > 0)) kickCloth(s, (a.flip ? 1 : -1) * 260, 120); s.hurt = a.hurt;
-simulate(s, B, K, a.x, ay, dir, dt, (R.Art.wind7 || 0) + dir * (d.wind || 0));
+simulate(s, B, K, a.x, ay, dir, still_ ? M.max(dt, s.rdt) : dt, (R.Art.wind7 || 0) + dir * (d.wind || 0));
 s.dir = dir; s.px = a.x; s.py = a.y;
 if (dt > 0) { for (i = HN * 5 - 1; i >= 5; i--) s.hist[i] = s.hist[i - 5]; if (s.hn < HN) s.hn++; }
 s.hist[0] = K.grip[0]; s.hist[1] = K.grip[1]; s.hist[2] = K.s; s.hist[3] = K.L; s.hist[4] = a.def.contact >= 0 && !a.def.quiet && !(a.def.snap && s.fi < a.def.contact - 1) && s.bt >= s.bd * 0.5 ? 1 : 0; if (!s.hn) s.hn = 1;
@@ -12878,7 +12927,7 @@ function still(who, clip, f, mask) {                          // -> { ix, w, h, 
 var B = BODY[who], d = DEF[who][clip] || DEF[who].idle, row = d.im[mask || ''] || (d.im[mask || ''] = []), s, k, v, w, o, y, n = 24; if (!DEF[who][clip]) clip = 'idle';
 f = f < 0 ? 0 : f >= d.n ? d.n - 1 : f | 0; if (row[f]) return row[f];
 s = ST[who] || (ST[who] = makeState(who)); for (k = 0; k < s.cloth.length; k++) s.cloth[k].first = true;
-poseAt(who, clip, f, f, 0, s.P); solve(s.P, B); K.t = f * 0.7; K.mask = mask || ''; K.clip = clip; v = GOING[clip]; K.vx = v ? v[0] : 0; s.time = f * 0.7; s.ax = 0; s.ay = 0; s.hn = 0;
+poseAt(who, clip, f, f, 0, s.P); solve(s.P, B); K.t = f * 0.7; K.own = K.t; K.mask = mask || ''; K.clip = clip; v = GOING[clip]; K.vx = v ? v[0] : 0; s.time = f * 0.7; s.ax = 0; s.ay = 0; s.hn = 0;
 if (v) for (k = -n; k <= 0; k++) { s.time += 0.0166; simulate(s, B, K, v[0] * k * 0.0166, v[1] * k * 0.0166, 1, 0.0166, 0); } else for (k = 0; k < 22; k++) { s.time += 0.03; simulate(s, B, K, 0, 0, 1, 0.03, 0); }
 paint(B, K, s); w = bx1 - bx0 + 1; o = new Uint8Array(w * (by1 - by0 + 1)); for (y = by0; y <= by1; y++) o.set(ix.subarray(y * W + bx0, y * W + bx0 + w), (y - by0) * w);
 return (row[f] = { d: o, w: w, h: by1 - by0 + 1, ox: bx0 - X0, oy: by0 - Y0 });
@@ -12950,7 +12999,7 @@ q = B.quillon || 3.6; line(x + c * 1.9 + s * q, y + s * 1.9 - c * q, x + c * 1.9
 cap(x - c * 5.2, y - s * 5.2, 1.1, x - c * 5.2, y - s * 5.2, 1.1, POM);
 }
 var POM = mat('gold', 1.4, 2.6);
-var C = { W: W, H: H, X0: X0, Y0: Y0, D: D, P7: P7, mat: mat, next: next, set: set, px: px, cap: cap, poly: poly, line: line, egg: egg, sheet: sheet, grid: grid, glow: glow, arm: arm, leg: leg, hand: hand, blade: blade, ringPt: ringPt, near: near, DK: DK, at: function (X, Y) { return ix[(Y | 0) * W + (X | 0)]; } };
+var C = { W: W, H: H, X0: X0, Y0: Y0, D: D, P7: P7, mat: mat, next: next, set: set, px: px, cap: cap, poly: poly, line: line, egg: egg, sheet: sheet, grid: grid, glow: glow, arm: arm, leg: leg, hand: hand, blade: blade, ringPt: ringPt, near: near, wave: wave, calm: calm, DK: DK, at: function (X, Y) { return ix[(Y | 0) * W + (X | 0)]; } };
 var anim0, img0, fighter0;
 function table(from) { var t = {}, k, d, q, S = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash', 'death', 'taunt', 'taunt2', 'victory', 'dash', 'leap', 'air', 'fall', 'land', 'spin', 'slash2', 'thrust', 'parry', 'lock', 'launch', 'tumble', 'skid', 'kneel', 'rise', 'bow', 'sheathe', 'iai', 'unmask'], i;
 for (i = 0; i < S.length; i++) { d = anim0(from, S[i]); if (!d) continue; q = { hd: true, im: {}, w: d.w || 0, h: d.h || 0 }; for (k in { n: 1, dur: 1, loop: 1, total: 1, loopFrom: 1, tail: 1, contact: 1 }) q[k] = d[k]; t[S[i]] = q; } for (i in EXTRA) t[i] = extra(EXTRA[i]); return t; }
@@ -13592,17 +13641,19 @@ G.TWEAK.k5 = { catch: [null, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.
 // ---- art/body7_ash.js ----
 (function (R) {
 'use strict';
-var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, BZ = P7.bronze;
+var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, BZ = P7.bronze;
 var DOWN = false, OVER = false;                                                        // the second pass of a cloth: only what faces you, laid over the body
-function worn(U, n) { var k = M.imul((U * n | 0) + 11, 374761393); return ((k ^ (k >>> 13)) >>> 0) % 100; }
-function tear(U) { return 0.045 * M.sin(U * 23 + 1) + 0.05 * M.sin(U * 41) + 0.0011 * worn(U, 34); }      // how much of the hem is gone, 0..0.2
+var WN = new Uint8Array(128), TR = new Float32Array(1024);
+(function () { var i, k; for (i = 0; i < 128; i++) { k = M.imul(i + 11, 374761393); WN[i] = ((k ^ (k >>> 13)) >>> 0) % 100; } for (i = 0; i < 1024; i++) { k = i / 512; TR[i] = 0.045 * M.sin(k * 23 + 1) + 0.05 * M.sin(k * 41) + 0.0011 * WN[k * 34 & 127]; } })();
+function worn(U, n) { return WN[U * n & 127]; }
+function tear(U) { return TR[U * 512 & 1023]; }      // how much of the hem is gone, 0..0.2
 var CLOAK = [WO[0], WO[1], WO[2], WO[3], WO[4]], LINE = [NI[0], WO[0], WO[0], WO[1], WO[2]], HOOD = [WO[0], WO[1], WO[2], WO[3], WO[4], WO[5]];
 function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
 function cloakCol(U, V, T, inner) {
 var e = 0.93 - tear(U), p, t;
 if (V > e || inner && OVER) return 0;
 if (inner) return pick(LINE, 0.9 + T * 1.8 + V * 0.6);
-p = M.sin(U * 38 + M.sin(V * 3 + U * 7) * 0.8); t = 2.05 + T * 2.1 + p * (0.25 + V * 0.75) - V * 0.55;
+p = sin(U * 38 + sin(V * 3 + U * 7) * 0.8); t = 2.05 + T * 2.1 + p * (0.25 + V * 0.75) - V * 0.55;
 if (V > e - 0.035) return WO[0];
 if (U < 0.02 || U > 0.98) return pick(CLOAK, t - 1);
 if (U > 0.2 && U < 0.31 && V > 0.52 && V < 0.68) { if (U < 0.215 || U > 0.297 || V < 0.535 || V > 0.665) return WO[1]; return pick(PATCH, t); }     // a patch, sewn on in a hurry
@@ -13613,14 +13664,14 @@ function capeCol(U, V, T, inner) {
 var e = 0.95 - tear(U + 0.3) * 1.5, t;
 if (V > e || inner && OVER) return 0;
 if (inner) return pick(LINE, 0.8 + T * 1.8);
-t = 2.3 + T * 2.2 + M.sin(U * 34 + 2) * V * 0.7;
+t = 2.3 + T * 2.2 + sin(U * 34 + 2) * V * 0.7;
 return V > e - 0.09 ? WO[1] : pick(CLOAK, t);
 }
 function skirtCol(U, V, T, inner) {
 var e = 0.95 - tear(U + 0.6) * 1.2;
 if (V > e) return 0; if (inner) return WO[0];
 if (V > e - 0.08) return BZ[0];
-return pick(DOWN ? CLOAK : TUNIC, 1.6 + T * 2.0 + M.sin(U * 44) * (0.3 + V * 0.6));
+return pick(DOWN ? CLOAK : TUNIC, 1.6 + T * 2.0 + sin(U * 44) * (0.3 + V * 0.6));
 }
 var TUNIC = [SN[0], WO[1], BO[0], SN[3], BO[1]];
 function linenCol(U, V, T, inner) { return pick(LINEN, (inner ? 1.2 : 2.6) + T * 1.4); }
@@ -13631,7 +13682,7 @@ if (inner) return V < 0.07 ? WO[1] : NI[0];
 if (V < 0.085) return pick(HOOD, 2.5 + T * 2.4);                       // the rolled hem
 if (V < 0.12) return pick(HOOD, 0.3 + T * 1.3);
 if (V > 0.3 && V < 0.94 && c < 0.045) return pick(HOOD, 0.6 + T * 1.6);  // a seam over the crown
-t = 1.5 + T * 2.75 + M.sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
+t = 1.5 + T * 2.75 + sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
 return pick(HOOD, t > 4.7 ? 4.7 : t);
 } });
 var HOODR = [[3.9, 0.0, 4.6, 3.3, 0.2], [2.5, 0.3, 5.2, 4.2, 0.8], [0.2, 0.6, 5.7, 4.7, 1.8], [-2.4, 0.9, 5.2, 4.4, 3.0], [-4.9, 1.5, 3.6, 3.2, 3.6], [-7.2, 1.9, 1.7, 1.6, 2.0], [-9.4, 0.7, 0.4, 0.4, 0.2]];
@@ -13720,13 +13771,19 @@ if (w < 0.02) return; x = K.handF[0] + (K.grip[0] - c * 3.7 - K.handF[0]) * w; y
 dx = x - ax; dy = y - ay; d = M.sqrt(dx * dx + dy * dy) || 0.01; if (d > L1 + L2) { p = L1; h = 0; } else { p = (d * d + L1 * L1 - L2 * L2) / (2 * d); h = M.sqrt(M.max(0, L1 * L1 - p * p)); }
 K.handF[0] = x; K.handF[1] = y; sd = K.u[1] ? 1 : -1; K.elF[0] = ax + dx / d * p - sd * dy / d * h; K.elF[1] = ay + dy / d * p + sd * dx / d * h;
 }
+function habit(P, t, w) {
+var b = 0.5 - 0.5 * M.cos(t * 1.9), g = (t + 3.4) % 5.2, d, u; P[3] -= b * 0.9 * w; P[1] -= b * 0.35 * w; P[4] -= b * 0.25 * w; P[12] -= b * 0.8 * w; P[20] -= b * 3 * w;
+if (g > 1.5) return; d = M.sin(M.min(1, g / 0.5) * M.PI / 2); u = g > 0.75 ? 1 - (g - 0.75) / 0.75 : 1; u = d * u * u * (3 - 2 * u) * w;          // the weight goes to the back foot, the point comes up, the eyes go down to the hands
+P[0] -= 1.8 * u; P[2] -= 2.6 * u; P[3] -= 1.0 * u; P[11] -= 0.8 * u; P[12] += 1.6 * u; P[14] += 24 * u; P[20] -= 13 * u;
+}
+G.habit = habit;
 G.body('ash7', {
 from: 'player', poses: 'player', scale: [1.32, 1.42], face: 42, shoulder: 5.6, hipw: 2.3, drop: 3.3, arm: [8, 7.8], leg: [7.3, 7.4], ankle: 2, blade: 25, head: [5.6, 1.5],
 armw: [2.1, 2.0, 1.5], legw: [3.1, 2.3, 1.8], cuff: false,
 mat: { arm: sleeve, armF: sleeveF, glove: linen, gloveF: linenF, leg: hose, legF: hoseF, boot: shin, bootF: shinF },
 solid: [4.8, 4.6, 3.3],
 cloth: [
-{ id: 'cloak', C: 15, N: 9, th: [58, 302], pin: 'neck', top: [2.6, 3.4], drop: 1.4, yoke: [4.6, 7.0, 3.0, 0.8], hem: [9, 10], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 17 + 6 * b; }, mem: 0.007, air: 5, weight: 330, damp: 5, follow: 0.35, col: cloakCol, sub: 2 },
+{ id: 'cloak', C: 15, N: 9, th: [58, 302], pin: 'neck', top: [2.6, 3.4], drop: 1.4, yoke: [4.6, 7.0, 3.0, 0.8], hem: [9, 10], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 17 + 6 * b; }, mem: 0.07, lean: 1.1, air: 3, weight: 160, damp: 3, follow: 0.35, col: cloakCol, sub: 2 },
 { id: 'cape', C: 15, N: 4, th: [10, 350], pin: 'neck', top: [2.8, 3.6], drop: 0.2, yoke: [4.9, 7.4, 2.4, 0.9], hem: [6.4, 9.0], len: 5.4, mem: 0.08, air: 2, follow: 0.45, col: capeCol, sub: 2, solid: false },
 { id: 'skirt', C: 13, N: 4, th: [2, 358], pin: 'hip', top: [3.5, 4.2], drop: -1.2, hem: [5.4, 6.2], len: 7.4, mem: 0.06, air: 2, col: skirtCol, sub: 2 },
 { id: 'strip', chain: true, N: 7, len: 9, w: 0.8, ph: 1, air: 3.2, damp: 4, mem: 0.004, at: function (K, o) { o[0] = K.hand[0] * 0.7 + K.el[0] * 0.3; o[1] = K.hand[1] * 0.7 + K.el[1] * 0.3; o[2] = 6; }, col: linenCol, solid: false }
@@ -13830,6 +13887,7 @@ tell_F: [{ o: [7, 12] }, { y: 20, t: -12, a: [-7, 9.6] }, { y: 30, t: -20, a: [-
 land: [{ o: [9, 1], of: 1, r: -8 }, { o: [6, 1], of: 1, r: -14 }, { u: [1] }],
 spin: [null, null, { u: [1] }, { u: [1] }]
 },
+live: function (P, s, a) { if (s.echo >= 0) habit(P, s.echo, 1); },
 draw: function (C, K) {
 var B = this, near = K.swN && !K.sb, bk = K.u[2] > 0.5, fr = K.off || K.u[0] > 0.5; twoHands(K, B); hood(K); DOWN = K.clip === 'death' && K.U[1] < 0.45;          // dead, he is one heap of brown cloth
 C.next(); C.sheet(K.cloak, -1); C.next(); C.sheet(K.cape, -1);
@@ -13856,15 +13914,16 @@ if (near) { C.next(); C.sheet(K.strip, 0); limb(K, B, false, 2); }
 // ---- art/body7_1.js ----
 (function (R) {
 'use strict';
-var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel, VI = P7.violet;
-function worn(U, n) { var k = M.imul((U * n | 0) + 7, 374761393); return ((k ^ (k >>> 13)) >>> 0) % 100; }
+var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel, VI = P7.violet;
+var WN = new Uint8Array(128); (function () { for (var i = 0, k; i < 128; i++) { k = M.imul(i + 7, 374761393); WN[i] = ((k ^ (k >>> 13)) >>> 0) % 100; } })();
+function worn(U, n) { return WN[U * n & 127]; }
 var LINE = [NI[0], CL[0], CL[0], CL[1], CL[1]];
 function lining(V, T) { var t = 1.4 + T * 1.6 + V * 0.9; return LINE[t < 0 ? 0 : t > 4 ? 4 : t | 0]; }
 function red(t) { return CL[t < 0 ? 0 : t > 4 ? 4 : t | 0]; }
 function mantleCol(U, V, T, inner) {
 var p, t;
 if (inner) return V > 0.965 ? AU[1] : lining(V, T);
-p = M.sin(U * 50 + M.sin(V * 4 + U * 9) * 0.7); t = 1.15 + T * 2.3 + p * (0.35 + V * 0.8) - V * 0.3;
+p = sin(U * 50 + sin(V * 4 + U * 9) * 0.7); t = 1.15 + T * 2.3 + p * (0.35 + V * 0.8) - V * 0.3;
 if (V > 0.972) return worn(U, 70) < 22 ? CL[1] : AU[t < 1.6 ? 1 : 2];
 if (V > 0.95) return CL[0];
 if (V > 0.912 && V < 0.924) return worn(U, 90) < 38 ? red(t) : AU[1];
@@ -13874,14 +13933,14 @@ return red(t);
 function capeCol(U, V, T, inner) {
 var p, t;
 if (inner) return lining(V, T);
-p = M.sin(U * 44 + 1); t = 1.5 + T * 2.3 + p * V * 0.6;
+p = sin(U * 44 + 1); t = 1.5 + T * 2.3 + p * V * 0.6;
 if (V > 0.95) return CL[0];
 if (V > 0.88 && V < 0.93) return worn(U, 60) < 18 ? CL[1] : AU[t < 2.2 ? 1 : 2];
 if (U < 0.02 || U > 0.98) return CL[0];
 return red(t);
 }
 function robeCol(U, V, T, inner) {
-var p = M.sin(U * 60), t = 1.0 + T * 1.7 + p * (0.3 + V * 0.5);
+var p = sin(U * 60), t = 1.0 + T * 1.7 + p * (0.3 + V * 0.5);
 if (inner) return NI[0];
 if (V > 0.96) return CL[1];
 return ROBE[t < 0 ? 0 : t > 3 ? 3 : t | 0];
@@ -13893,7 +13952,7 @@ var COL = C.grid(13, 4, { sub: 2, col: function (U, V, T, inner) {       // V 0 
 var t;
 if (V < 0.07) return inner ? CL[2] : AU[T > 0.5 ? 2 : 1];
 if (inner) { t = 0.8 + T * 1.6 + (1 - V) * 1.2; return LINE[t < 0 ? 0 : t > 4 ? 4 : t | 0]; }
-t = 1.6 + T * 2.2 + M.sin(U * 40) * 0.25; return CL[t < 0 ? 0 : t > 4 ? 4 : t | 0];
+t = 1.6 + T * 2.2 + sin(U * 40) * 0.25; return CL[t < 0 ? 0 : t > 4 ? 4 : t | 0];
 } }), PT = [0, 0, 0], NECK = { pin: 'neck' };
 function collar(K) {
 var i, j, th, v, b, r, hgt, o, w;
@@ -13908,16 +13967,8 @@ function cowlSh(lon, v, l) { var t = 0.6 + l * 2; return COWL[t < 0 ? 0 : t > 4 
 var COWL = [NI[0], NI[0], NI[0], CL[0], CL[0]];
 var RY = 5.7, RX = 4.15;
 function maskSh(lon, v, l, X, Y, s) {
-var a = M.abs(lon), y = v * RY * 2, t, e, o;                        // y in fine pixels from the middle of the face
-if (a > 76) return a > 84 ? cowlSh(lon, v, l) : NI[0];
-e = 0.9 - (a - 22) * 0.045;
-if (a > 9 && a < 42) { o = y - e; if (o > -0.6 && o <= 0.7) return NI[0]; if (o > 0.7 && o <= 1.9) return BO[1]; if (o > 1.9 && o <= 3.1) return a > 32 ? BO[3] : BO[2]; if (o <= -0.6 && o > -1.7) return BO[3]; }
-if (y > -4.2 && y < 4) { if (lon < -2 && lon > -11) return y < 2 ? BO[3] : BO[4]; if (lon >= -2 && lon < 7) return BO[5]; }
-if (y > -5.2 && y <= -4.2 && lon < 3 && lon > -10) return BO[2];
-if (a < 19 && y > -8.1 && y <= -7.1) return a > 13 ? BO[2] : BO[0];
-if (a > 34 && a < 60 && y < -1 && y > -7) { t = 1.9 + l * 2.6; return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0]; }
-t = 2.5 + l * 2.6; if (a > 60) t -= 1.1; if (v < -0.82) t -= 1;
-return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0];
+if (lon > 76 || lon < -76) return lon > 84 || lon < -84 ? cowlSh(lon, v, l) : NI[0];
+return BO[C.calm(lon, v * RY * 2, l, 0, 0.7)];
 }
 var CRACK = [6, 0.98, -9, 0.74, -7, 0.60, -30, 0.40, -47, 0.16, -45, -0.12, -55, -0.5];
 function seam(K, p, x, y) {
@@ -13933,6 +13984,22 @@ var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * M.
 K.fy = yaw; C.next(); C.egg(x - 0.6 * M.cos(a), y + 0.2, K.r, yaw, RX + 0.5, RY + 0.5, skull, cowlSh);
 C.egg(x, y, K.r, yaw, RX, RY, skull, maskSh); seam(K, CRACK, x, y);
 }
+var SKIN = mat('bone', 1.5, 3.4), SKINF = mat('bone', 0.9, 3);
+function hold(K, far) {                                    // four long fingers laid over the hilt, none of them gripping it
+var h = far ? K.handF : K.hand, e = far ? K.elF : K.el, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1, m = far ? SKINF : SKIN, i, a, c, s, x, y; dx /= L; dy /= L;
+C.next(); C.cap(h[0] - dx * 2, h[1] - dy * 2, 1.05, h[0] - dx * 0.4, h[1] - dy * 0.4, 1.35, m);
+if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) * 180 / M.PI, m, true, 0); return; }
+C.cap(h[0] - dx * 0.4, h[1] - dy * 0.4, 1.45, h[0] + dx * 0.9, h[1] + dy * 0.9, 1.3, m); a = K.s * M.PI / 180; c = M.cos(a); s = M.sin(a);
+if (!K.w) { for (i = -1; i < 2; i++) C.px(h[0] + dx * 1.2 + c * i, h[1] + dy * 1.2 + s * i, BO[2]); return; }
+for (i = 0; i < 4; i++) { x = h[0] + dx * (0.7 + i * 0.1); y = h[1] + dy * 0.8 + 0.9 - i * 0.62; C.line(x, y, x + 1.7, y - 0.35, i & 1 ? BO[3] : BO[5]); C.line(x + 1.7, y - 0.35, x + 2.5 - i * 0.15, y - 1.2, i & 1 ? BO[2] : BO[4]); }
+}
+function forearm(K, far) {
+var h = far ? K.handF : K.hand, e = far ? K.elF : K.el, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+C.next(); C.cap(e[0], e[1], 2, h[0] - dx * 2.6, h[1] - dy * 2.6, 1.5, far ? plateF : plate); C.next(); C.poly(CUFFP, cuffSh, h[0], h[1], M.atan2(dy, dx) * 180 / M.PI);
+hold(K, far);
+}
+var CUFFP = [-8.4, -2.1, -2.6, -2.7, -2.2, -1.6, -2.2, 1.6, -2.6, 2.7, -8.4, 2.1];
+function cuffSh(x, y) { return x > -3.3 ? AU[y > 0.6 ? 3 : 2] : x > -3.8 ? CL[0] : CL[y > 0.9 ? 2 : y > -0.9 ? 1 : 0]; }
 var MAIL = function (t, along, side, X, Y) { return (Y & 1) === 0 && (X + (Y & 2)) % 4 === 0 ? t + 0.9 : t; };
 var mail = mat([NI[0], NI[1], NI[2], ST[1], ST[2]], 0.2, 2.9, MAIL), mailF = mat([NI[0], NI[1], NI[1], NI[2]], 0, 2.4), plate = mat([NI[0], ST[0], ST[1], ST[1], ST[2], ST[4]], -0.1, 4.9), plateF = mat([NI[0], ST[0], ST[1], ST[2]], 0, 3);
 var TAB = [-1.3, 0, 1.9, 0, 2.2, -19, -1.0, -18];
@@ -13952,19 +14019,22 @@ from: 'rival', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.4, hip
 armw: [2.6, 1.9, 1.45], legw: [3, 2.1, 1.6], bladew: [2.6, 1.2], quillon: 4,
 mat: { arm: mail, armF: mailF, glove: plate, gloveF: plateF, leg: mail, legF: mailF, boot: plate, bootF: plateF },
 solid: [5.2, 5, 3.9],
+over: { idle: [                                            // face, hands, sword: turned a little to whoever is painting him
+{ h: [0, 16.2], n: [0, 28], b: 0.2, f: [3, 0], g: [-2.6, 0], a: [6.4, 21.4], e: -1, s: -90, o: [7.2, 22.7], oe: -1, of: 1, y: -9, t: 0 },
+{ h: [0, 16.2], n: [0, 28], b: 0.2, f: [3, 0], g: [-2.6, 0], a: [6.4, 21.4], e: -1, s: -90, o: [7.2, 22.7], oe: -1, of: 1, y: -9, t: 0 }] },
 cloth: [
-{ id: 'robe', C: 11, N: 6, th: [4, 356], pin: 'hip', top: [3.6, 4.3], drop: -1, hem: [7, 8.8], len: 24.5, mem: 0.05, air: 2, col: robeCol, sub: 2 },
-{ id: 'mantle', C: 15, N: 9, th: [14, 346], pin: 'neck', top: [2.4, 3.4], drop: 1, yoke: [4.8, 9.4, 2.6, 0.8], hem: [11, 14.5], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * M.PI / 180); return 42 + 7 * b * b; }, mem: 0.03, air: 2.2, follow: 0.4, col: mantleCol, sub: 2 },
-{ id: 'cape', C: 15, N: 5, th: [24, 336], pin: 'neck', top: [2.6, 3.7], drop: 0.6, yoke: [5.4, 10.2, 2.2, 0.8], hem: [8, 12.4], len: 14, mem: 0.06, air: 2, follow: 0.45, col: capeCol, sub: 2, solid: false },
-{ id: 'tailA', chain: true, N: 10, len: 34, w: 2.6, wid: tailW, ph: 0, air: 3.4, mem: 0.004, at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 4 * K.sin / 0.62 - K.U[0] * 4; o[1] = K.neck[1] - K.F[1] * 4 - K.U[1] * 4; o[2] = -1; }, col: tailCol, solid: false },
-{ id: 'tailB', chain: true, N: 9, len: 28, w: 2.3, wid: tailW, ph: 2, air: 3.9, mem: 0.004, at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 3 * K.sin / 0.62 - K.U[0] * 3; o[1] = K.neck[1] - K.F[1] * 3 - K.U[1] * 3; o[2] = 2; }, col: tailCol, solid: false }
+{ id: 'robe', C: 11, N: 6, th: [4, 356], pin: 'hip', top: [3.6, 4.3], drop: -1, hem: [7, 8.8], len: 24.5, mem: 0.05, air: 2, still: true, col: robeCol, sub: 2 },
+{ id: 'mantle', C: 15, N: 9, th: [14, 346], pin: 'neck', top: [2.4, 3.4], drop: 1, yoke: [4.8, 9.4, 2.6, 0.8], hem: [11, 14.5], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * M.PI / 180); return 42 + 7 * b * b; }, mem: 0.03, air: 2.2, follow: 0.4, still: true, col: mantleCol, sub: 2 },
+{ id: 'cape', C: 15, N: 5, th: [24, 336], pin: 'neck', top: [2.6, 3.7], drop: 0.6, yoke: [5.4, 10.2, 2.2, 0.8], hem: [8, 12.4], len: 14, mem: 0.06, air: 2, follow: 0.45, still: true, col: capeCol, sub: 2, solid: false },
+{ id: 'tailA', chain: true, N: 10, len: 34, w: 2.6, wid: tailW, ph: 0, air: 3.4, mem: 0.004, at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 4 * K.sin / 0.62 - K.U[0] * 4; o[1] = K.neck[1] - K.F[1] * 4 - K.U[1] * 4; o[2] = -1; }, still: true, col: tailCol, solid: false },
+{ id: 'tailB', chain: true, N: 9, len: 28, w: 2.3, wid: tailW, ph: 2, air: 3.9, mem: 0.004, at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 3 * K.sin / 0.62 - K.U[0] * 3; o[1] = K.neck[1] - K.F[1] * 3 - K.U[1] * 3; o[2] = 2; }, still: true, col: tailCol, solid: false }
 ],
 draw: function (C, K) {
 var B = this;
 collar(K); C.sheet(K.tailA, 0); C.next(); C.sheet(K.tailB, 0);
 C.next(); C.sheet(K.mantle, -1, -4.5); C.next(); C.sheet(K.cape, -1, -4.5);
-if (!K.swN || K.sb) { C.arm(K, B, false, 0); C.blade(K, B); }
-if (!K.off) C.arm(K, B, true, 0);
+if (!K.swN || K.sb) { C.arm(K, B, false, 1); forearm(K, false); C.blade(K, B); }
+if (!K.off) { C.arm(K, B, true, 1); forearm(K, true); }
 C.next(); C.sheet(K.robe, -1);
 C.leg(K, B, true); C.leg(K, B, false);
 torso(K);
@@ -13975,8 +14045,8 @@ C.next(); C.sheet(K.mantle, 2, -4.5); C.next(); C.sheet(K.cape, 2, -4.5); C.next
 C.next(); C.sheet(K.mantle, 1); C.next(); C.sheet(K.cape, 1);
 face(K);
 C.next(); C.sheet(COL, 1);
-if (K.off) C.arm(K, B, true, 2);
-if (K.swN && !K.sb) { C.blade(K, B); C.arm(K, B, false, 2); }
+K.w = K.clip === 'idle';
+if (K.swN && !K.sb) { C.blade(K, B); if (!K.w) { if (K.off) forearm(K, true); forearm(K, false); } else { forearm(K, false); if (K.off) forearm(K, true); } } else if (K.off) forearm(K, true);
 }
 });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -13984,12 +14054,17 @@ if (K.swN && !K.sb) { C.blade(K, B); C.arm(K, B, false, 2); }
 // ---- art/body7_2.js ----
 (function (R) {
 'use strict';
-var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180;
-var CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel, WI = P7.witch, TE = P7.teal;
+var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, RAD = M.PI / 180;
+var CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel, TE = P7.teal;
 function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
 function worn(n) { var k = M.imul((n | 0) + 7, 374761393); k = M.imul(k ^ (k >>> 13), 1274126177); return ((k ^ (k >>> 16)) >>> 0) % 100; }
 var RED = [NI[0], CL[0], CL[1], CL[2], CL[3]], ROBE = [NI[0], CL[0], CL[1], CL[1], CL[2]], DEEP = [NI[0], NI[0], CL[0], CL[1], CL[2]], INN = [CL[0], CL[0], CL[0], CL[1], CL[1]];
+var FG = {};
 function fang(x, n, deep, seed) {
+var t = FG[seed], i; if (!t) { t = FG[seed] = new Float32Array(513); for (i = 0; i < 513; i++) t[i] = fang0(i / 512, n, deep, seed); }
+return t[x * 512 & 511];
+}
+function fang0(x, n, deep, seed) {
 var a = x * n, i = M.floor(a), f = a - i, k = worn(i + seed), m = 0.3 + 0.4 * worn(i * 3 + seed + 11) / 100, u = f < m ? f / m : (1 - f) / (1 - m);
 u = 1 - deep * (1 - u) - deep * 0.6 * (k / 100); return u > 0.93 ? 0.93 : u;                // the last threads are too thin to be more than noise
 }
@@ -13997,7 +14072,7 @@ function mantleCol(U, V, T, inner) {
 var t, p, e = fang(U, 6, 0.3, 3);
 if (V > e) return 0;
 if (inner) return pick(INN, 1.2 + T * 1.8 + V * 0.8);
-p = M.sin(U * 40 + M.sin(V * 5 + U * 7) * 0.8); t = 1.75 + T * 2.5 + p * (0.25 + V * 0.8);
+p = sin(U * 40 + sin(V * 5 + U * 7) * 0.8); t = 1.75 + T * 2.5 + p * (0.25 + V * 0.8);
 if (V > e - 0.05) return CL[t > 2 ? 1 : 0];
 if (V > 0.05 && V < 0.11) return worn((U * 34 | 0) + 5) < 30 ? CL[1] : AU[t > 2.4 ? 2 : 1];
 if (p > 0.93 && T > 0.62 && V > 0.2) return BO[1];
@@ -14007,7 +14082,7 @@ function robeCol(U, V, T, inner) {
 var t, p, e = fang(U, 8, 0.38, 21);
 if (V > e) return 0;
 if (inner) return pick(INN, 0.6 + T * 1.5);
-p = M.sin(U * 50 + V * 2.2); t = 1.5 + T * 2.2 + p * (0.35 + V * 0.6) - V * 0.4;
+p = sin(U * 50 + V * 2.2); t = 1.5 + T * 2.2 + p * (0.35 + V * 0.6) - V * 0.4;
 if (p > 0.95 && T > 0.7 && V < 0.8) return BO[1];
 return pick(ROBE, t + 0.4 - (V > e - 0.12 ? 0.9 : 0));
 }
@@ -14030,7 +14105,7 @@ amp *= up; lift *= up;
 for (i = 0; i < N; i++) {
 v = i / (N - 1); a = i ? i - 1 : 0; b = i < N - 1 ? i + 1 : i;
 x = (X[i * 2] + X[i * 2 + 1]) / 2; y = (Y[i * 2] + Y[i * 2 + 1]) / 2; hx = (X[i * 2 + 1] - X[i * 2]) / 2; wx = (Y[i * 2 + 1] - Y[i * 2]) / 2; l = M.sqrt(hx * hx + wx * wx) || 1;
-dx = hx / l; dy = wx / l; th = v * span - K.t * 9.5 + ph;
+dx = hx / l; dy = wx / l; th = v * span - K.own * 9.5 + ph;
 w = amp * M.min(1, v * 1.8) * (0.55 + 0.45 * v); a = M.sin(th) * w + M.sin(th * 0.43 + 1.7) * w * 0.5;
 x += dx * a; y += dy * a + lift * v; z = Z[i * 2] * 0.3 + M.cos(th) * w * 1.7;
 if (s > 0.01) {                                             // round and round him, from the crown to the rags
@@ -14046,7 +14121,7 @@ function rags(K) {
 var q = K.robe, C_ = q.C, i, j, o, v, w, s = M.max(0, 25 - K.hip[1]) * 0.09, x, d;
 for (i = 2; i < q.N; i++) for (j = 0; j < C_; j++) {
 o = i * C_ + j; v = i / (q.N - 1); w = v * v; x = (q.x[o] - K.hip[0]) * s * w;
-q.x[o] += x - w * 3.4 + M.sin(K.t * 7.5 - v * 5 + j * 1.3) * w * 1.7; d = q.x[o] - K.hip[0]; if (d < -13) q.x[o] = K.hip[0] - 13 - 5 * (1 - 1 / (1 - (d + 13) * 0.1)); else if (d > 12) q.x[o] = K.hip[0] + 12 + 4 * (1 - 1 / (1 + (d - 12) * 0.1)); if (q.y[o] < 0.6) q.y[o] = 0.6 + (j % 3) * 0.4;
+q.x[o] += x - w * 3.4 + M.sin(K.own * 7.5 - v * 5 + j * 1.3) * w * 1.7; d = q.x[o] - K.hip[0]; if (d < -13) q.x[o] = K.hip[0] - 13 - 5 * (1 - 1 / (1 - (d + 13) * 0.1)); else if (d > 12) q.x[o] = K.hip[0] + 12 + 4 * (1 - 1 / (1 + (d - 12) * 0.1)); if (q.y[o] < 0.6) q.y[o] = 0.6 + (j % 3) * 0.4;
 }
 }
 var SP = [112, 10, 6, 0.6, 156, 21, 11, -0.6, 184, 18, 10, 0.5, 206, 24, 10, -0.5, 228, 20, 9, 0.5, 250, 22.5, 10, -0.5, 274, 14, 8, 0.6, 302, 8, 4, -0.5], NS = SP.length / 4;
@@ -14079,29 +14154,16 @@ var RY = 5.9, RX = 4.3;
 function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.20 : 1); }
 var EDGE = [-1, -100, -0.66, -96, -0.52, -62, -0.40, -50, -0.24, -17, -0.02, -12, 0.12, -4, 0.34, -10, 0.46, -20, 0.60, -38, 0.76, -44, 1, -70];
 function edge(v) { var i; for (i = 2; i < EDGE.length - 2; i += 2) if (v < EDGE[i]) break; return EDGE[i - 1] + (EDGE[i + 1] - EDGE[i - 1]) * (v - EDGE[i - 2]) / (EDGE[i] - EDGE[i - 2]); }
-var LIT = [WI[0], WI[2], WI[3]], OUT_ = [NI[0], WI[0], WI[1]], eye_ = LIT;                  // it goes out only once
+var WET = [NI[1], ST[1], ST[1], ST[2], ST[3], ST[3]];
 function maskSh(lon, v, l) {
-var a = M.abs(lon), y = v * RY * 2, t, e, d = lon - edge(v);
-if (lon > 84 || lon < -96) return NI[0];
-if (d < 0) {                                                    // the hollow, and the eye in it: it does not blink
-e = lon + 24; t = y - 1.4;
-if (M.abs(e) < 9 && t > -1.1 && t <= 1.1) return eye_[2];
-if (M.abs(e) < 17 && t > -2.1 && t <= 2.1) return eye_[1];
-if (M.abs(e) < 26 && t > -3.1 && t <= 3.1) return eye_[0];
-return NI[0];
-}
-if (d < 9 && v < 0.96) return d < 5 ? AU[4] : AU[2];
-e = 0.9 - (a - 22) * 0.045;
-if (lon > 9 && a < 44) { t = y - e; if (t > -0.6 && t <= 0.9) return NI[0]; if (t > 0.9 && t <= 2) return BO[1]; if (t <= -0.6 && t > -1.7) return BO[3]; }
-if (y > -4.2 && y < 4 && lon >= -4 && lon < 7) return BO[5];
-if (y > -5.2 && y <= -4.2 && a < 8) return BO[2];
-if (a < 19 && y > -8.1 && y <= -7.1) return a > 13 ? BO[2] : BO[0];
-t = 2.3 + l * 2.6; if (a > 60) t -= 1.2; if (v < -0.82) t -= 1;
-return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0];
+var d = lon - edge(v), t; if (lon > 84 || lon < -96) return NI[0];
+if (d >= 0 && d < 9 && v < 0.96) return d < 5 ? AU[4] : AU[2];
+if (lon > 78 || lon < -78) return NI[0];
+t = C.calm(lon, v * RY * 2, l, 0, 0.7); return d < 0 ? d > -7 && t > 0 ? ST[1] : WET[t] : BO[t];
 }
 function hoodSh() { return NI[0]; }
 function face(K) {
-var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * RAD, yaw = C.near(0, 16 + K.look); eye_ = K.clip === 'death' && K.head[1] < 17 ? OUT_ : LIT;
+var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * RAD, yaw = C.near(0, 16 + K.look);
 C.next(); C.egg(x - 0.6 * M.cos(a), y + 0.2, K.r, yaw, RX + 0.4, RY + 0.4, skull, hoodSh); C.egg(x, y, K.r, yaw, RX, RY, skull, maskSh);
 }
 var MAIL = function (t, along, side, X, Y) { return (Y & 1) === 0 && (X + (Y & 2)) % 4 === 0 ? t + 0.8 : t; };
@@ -14125,20 +14187,20 @@ var GRD = [0, -4.6, 1.4, -4.2, 0.6, -2, 0.7, 2.2, -0.6, 4.6, -1.6, 4.4, -0.6, 2,
 function guard(C, K) { C.poly(GRD, ST[2], K.grip[0] + M.cos(K.s * RAD) * 1.9, K.grip[1] + M.sin(K.s * RAD) * 1.9, K.s); }
 function drip(C, K) {
 var q = K.robe, o, i, u, x, y;
-for (i = 0; i < 4; i++) { u = K.t * 1.3 + i * 0.37; u -= M.floor(u); if (u > 0.8) continue; o = (q.N - 3) * q.C + 2 + i * 2; x = q.x[o]; y = q.y[o] - 2 - 26 * u * u; if (y < 0.5) continue; x = G.X0 + x * 2; y = G.Y0 - y * 2; C.glow(x, y, ST[3], false); if (u > 0.3) C.glow(x, y - 1, ST[2], false); }
+for (i = 0; i < 4; i++) { u = K.own * 1.3 + i * 0.37; u -= M.floor(u); if (u > 0.8) continue; o = (q.N - 3) * q.C + 2 + i * 2; x = q.x[o]; y = q.y[o] - 2 - 26 * u * u; if (y < 0.5) continue; x = G.X0 + x * 2; y = G.Y0 - y * 2; C.glow(x, y, ST[3], false); if (u > 0.3) C.glow(x, y - 1, ST[2], false); }
 }
 var NOGL = { gl: 0 }, PL = { w: [13, 22.6] };
 G.body('k2', {
 from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.2, hipw: 2, drop: 3.2, arm: [11.2, 12], leg: [14.2, 14.2], ankle: 2, blade: 37.4, head: [8, 1.3],
-armw: [2.4, 1.6, 1.25], bladew: [3, 1.4], smearCol: [BO[5], WI[3], ST[4], ST[3]], quillon: 4.4, hub: [-1, 1],
-steel: [NI[0], ST[1], ST[1], ST[3], WI[2], WI[3]], guard: guard,
+armw: [2.4, 1.6, 1.25], bladew: [3, 1.4], smearCol: [BO[5], ST[5], ST[4], ST[3]], quillon: 4.4, hub: [-1, 1],
+steel: [NI[0], ST[1], ST[1], ST[3], ST[4], ST[5]], guard: guard,
 mat: { arm: mail, armF: mailF, glove: plate, gloveF: plateF },
 solid: [4.9, 4.2, 1.4],
 cloth: [
-{ id: 'robe', C: 15, N: 9, th: [4, 356], pin: 'hip', top: [3.6, 4], drop: -2, hem: [7, 8.6], len: function (th) { return 26 + 2.4 * M.sin(th * 0.09); }, mem: 0.018, air: 2.6, flutter: 2.2, col: robeCol, sub: 2 },
+{ id: 'robe', C: 15, N: 9, th: [4, 356], pin: 'hip', top: [3.6, 4], drop: -2, hem: [7, 8.6], len: function (th) { return 26 + 2.4 * M.sin(th * 0.09); }, mem: 0.018, air: 2.6, flutter: 2.2, still: true, col: robeCol, sub: 2 },
 { id: 'mantle', C: 15, N: 7, th: [56, 322], pin: 'neck', top: [2.4, 3.4], drop: 1, yoke: [4.9, 9.2, 2.4, 0.8], hem: [8, 12], len: function (th) { return 17 + 8 * M.pow(0.5 - 0.5 * M.cos(th * RAD), 2); }, mem: 0.03, air: 2.6, flutter: 2, follow: 0.45, col: mantleCol, sub: 2 },
-{ id: 'banA', chain: true, N: 15, len: 60, w: 7, wid: bw, ph: 0, air: 3, mem: 0.014, weight: 80, dir: [-3.4], at: function (K, o) { o[0] = K.sh[0] - K.F[0] * 1.5; o[1] = K.sh[1] + 1.5; o[2] = 2; }, col: banner(3, 40), solid: false },
-{ id: 'banB', chain: true, N: 15, len: 52, w: 6, wid: bw2, ph: 2, air: 3.4, mem: 0.014, weight: -130, dir: [-5], at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 2; o[1] = K.neck[1] - 1; o[2] = -3; }, col: banner(2, 71), solid: false }
+{ id: 'banA', chain: true, N: 15, len: 60, w: 7, wid: bw, ph: 0, air: 3, mem: 0.014, weight: 80, dir: [-3.4], stops: true, against: true, at: function (K, o) { o[0] = K.sh[0] - K.F[0] * 1.5; o[1] = K.sh[1] + 1.5; o[2] = 2; }, col: banner(3, 40), solid: false },
+{ id: 'banB', chain: true, N: 15, len: 52, w: 6, wid: bw2, ph: 2, air: 3.4, mem: 0.014, weight: -130, dir: [-5], stops: true, against: true, at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 2; o[1] = K.neck[1] - 1; o[2] = -3; }, col: banner(2, 71), solid: false }
 ],
 over: {
 idle: [                                              // hung by the neck from the storm, arms out, the point of the sword asking the slates a question
@@ -14152,9 +14214,6 @@ tell_S: [NOGL, { gl: 0, h: [-1.6, 16.4], n: [-1, 28] }, { gl: 0, h: [-2.4, 17], 
 tell_G: [NOGL, { gl: 0, h: [0, 10.6], n: [1.4, 21] }, { gl: 0, h: [-0.4, 8.8], n: [1.2, 19] }, { gl: 0, h: [-0.4, 9.2], n: [1.1, 19.6] }, { gl: 0, h: [-0.4, 9], n: [1.1, 19.3] }], tell_F: [NOGL, { gl: 0, h: [-2, 12.4], n: [-4.6, 22] }, { gl: 0, h: [-3.4, 10.2], n: [-7.6, 19], r: -9 }, { gl: 0, h: [-3, 10.6], n: [-6.8, 19.6], r: -8 }, { gl: 0, h: [-3.1, 10.4], n: [-7, 19.3], r: -8 }],
 taunt: [PL, PL, PL, PL, PL, PL, PL, PL, PL, PL, { w: [11, 22.6] }, { w: [9, 22.6] }],
 feint: [null, { u: [0, 0.5] }, { u: [0, 1] }, { u: [0, 1] }, { u: [0, 0] }, null]
-},
-live: function (P, s, a) {                              // he never quite hangs still
-var b; if (a.clip !== 'idle' && a.clip !== 'tell_S') return; b = M.sin(s.time * 1.9) * 0.7; P[1] += b; P[3] += b; P[12] += b; P[17] += b * 1.2;
 },
 draw: function (C, K) {
 var B = this, far = K.cos < 0;
@@ -14209,15 +14268,15 @@ var q = torn(U, V, 7, 0.30, 5), k = U * 7 | 0, t; if (q > 1) return 0;
 t = 1.4 + T * 2.1 + wave(U * 44 + wave(V * 5) * 0.8) * (0.3 + V * 0.4);
 if (inner) return pick(INN, t);
 if (q) t -= 1;
-return k === 1 || k === 4 ? pick(RED, t - V * 0.5) : pick(LIN, t + 1.0 - V * V * 1.8);
+return k === 1 || k === 4 ? pick(RED, t - V * 0.5) : pick(LIN, t + 0.1 - V * V * 1.4);
 }
 function shawlCol(U, V, T, inner) {
 var q = torn(U, V, 8, 0.45, 21), t; if (q > 1) return 0;
 if (inner) return pick(INN, 1 + T * 2);
-t = 2.6 + T * 2.4 + wave(U * 44) * (0.2 + V * 0.6) - V * 0.4; if (q) t -= 1;
+t = 1.9 + T * 2.2 + wave(U * 44) * (0.2 + V * 0.6) - V * 0.4; if (q) t -= 1;
 return pick(LIN, t);
 }
-var SK = [LIN, RED, LIN, RED, ASHY, RED];
+var SK = [RED, ASHY, RED, RED, ASHY, RED];
 function skirtCol(U, V, T, inner) {
 var q = torn(U, V, 6, 0.12, 62), k = M.min(5, U * 6 | 0), t; if (q > 1) return 0;
 t = 2.1 + T * 2.3 + wave(U * 38 + V * 3) * 0.7 - V * V * 1.5; if (inner) return pick(INN, t - 0.6); if (q) t -= 0.9;
@@ -14228,22 +14287,15 @@ function redStrip(U, V, T, inner) { var t = 2 + T * 1.8; return V > 0.92 && U < 
 function stripW(v) { return 1.7 + 0.7 * M.sin(v * 5) - v * 0.5; }
 function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.20 : 1); }
 var RX = 4.5, RY = 6.1, COWL = [WO[0], CL[0], CL[0], CL[1], CL[2]];
-function gone(lon, v) { return lon > -30 && v < -0.42 - (12 - M.min(lon, 40)) * 0.012; }                    // no jaw: the outline itself is bitten off
-function cowlSh(lon, v, l) { return M.abs(lon) < 74 ? gone(lon, v) ? 0 : NI[0] : pick(COWL, 1.2 + l * 2.7); }
-function brk(a) { return a < -58 ? -4 : a < -40 ? -8.2 : a < -28 ? -6.4 : a < -15 ? -3 + (a + 15) * 0.22 : a < 3 ? -4.6 : a < 18 ? -2.6 : a < 34 ? -0.6 : a < 50 ? 1.2 : 2.6; }
+function cutAt(lon, y) { return lon * 0.105 + y * 0.30 - 3.3; }                                                        // above 0: gone
+function cowlSh(lon, v, l) { return lon > -74 && lon < 74 ? NI[0] : pick(COWL, 1.2 + l * 2.7); }
 function maskSh(lon, v, l) {
-var a = M.abs(lon), y = v * RY * 2, b = brk(lon), t, o;
-if (a > 80) return cowlSh(lon, v, l);
-if (y < b) return gone(lon, v) ? 0 : NI[0];
-if (y < b + 1.1) return AU[l > 0.5 ? 4 : 3];
-if (a > 9 && a < 46) {                                               // the eyes: open holes now, and nobody behind them
-o = y - 1.7 + (a - 22) * 0.05; t = 1.9 - M.abs(a - 26) * 0.05; if (o > -t - 0.4 && o < t) return NI[0]; if (o >= t && o < t + 1.3) return BO[2];
+var y = v * RY * 2, d = cutAt(lon, y);
+if (lon > 80 || lon < -80) return cowlSh(lon, v, l);
+if (d > 0) return d < 0.42 ? AU[4] : NI[0];
+return BO[C.calm(lon, y, l, 0, 0.5)];
 }
-if (y > -4 && y < 5) { if (lon < -2 && lon > -11) return BO[3]; if (lon >= -2 && lon < 7) return BO[5]; }
-t = 2.7 + l * 2.5; if (a > 62) t -= 1.1;
-return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0];
-}
-var CRACK = [4, 0.97, -10, 0.74, -5, 0.58, -30, 0.40], CRACK2 = [36, 0.40, 26, 0.62, 40, 0.78];
+var CRACK = [-22, 0.97, -30, 0.74, -24, 0.58, -44, 0.42];
 function seam(K, p, x, y) {
 var i, a = K.r * RAD, X, Y, Z, qx, qy, qz, c = M.cos(a), s = M.sin(a), w;
 for (i = 0; i < p.length; i += 2) {
@@ -14265,29 +14317,19 @@ function face(K) {
 var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * RAD, yaw = C.near(0, 29 + K.look);
 K.fy = yaw; C.next(); C.poly(PEAK, peakSh, x, y, K.r, M.abs(yaw) > 90 ? -1 : 1, 1);
 C.next(); C.egg(x - 0.5 * M.cos(a), y + 0.2, K.r, yaw, RX + 0.6, RY + 0.6, skull, cowlSh);
-C.egg(x, y, K.r, yaw, RX, RY, skull, maskSh); seam(K, CRACK, x, y); seam(K, CRACK2, x, y);
+C.egg(x, y, K.r, yaw, RX, RY, skull, maskSh); seam(K, CRACK, x, y);
 }
-var PT = [0, 0, 0], NECK = { pin: 'neck' }, HOLE = [-5.4, 0, -4.4, 4.6, 3.6, 4.4, 6.4, 1, 7, -4, 5.4, -9, 2, -12.5, -2.6, -11.6, -5, -6];
-var RIBS = [[1.6, 5.4, 5.6, 26], [5.0, 6.6, 6.8, 40], [8.4, 6.8, 7.0, 14], [11.8, 5.6, 5.9, 54]];      // down, front, side, where it is broken off (degrees)
-function rib(K, q, side) {                                              // side 1: the near half of the cage, -1: the far half, seen through the hole
-var i, k, th, px, py, pz, n = 12, on;
-for (k = -1; k < 2; k += 2) for (i = 0; i <= n; i++) {
-th = (180 + (q[3] - 180) * i / n) * RAD; C.ringPt(NECK, K, th * k, q[1] * (M.cos(th) < 0 ? 0.6 : 1), q[2] * (M.cos(th) < 0 ? 0.88 : 1), q[0] + 0.4 + 2.0 * M.cos(th) + 1.8 * M.sin(i / n * M.PI), PT); on = PT[2] >= 0.2 ? 1 : -1;
-if (i && on === side) {
-if (side < 0) C.line(px, py, PT[0], PT[1], AU[i > 9 ? 2 : 1]);
-else { C.line(px, py - 0.5, PT[0], PT[1] - 0.5, i > n - 2 ? AU[2] : AU[1]); C.line(px, py, PT[0], PT[1], pz > 2 ? AU[3] : AU[2]); C.line(px, py + 0.5, PT[0], PT[1] + 0.5, pz > 3.4 ? AU[4] : pz > 1.6 ? AU[3] : AU[2]); }
-}
-px = PT[0]; py = PT[1]; pz = PT[2];
-}
-}
-var SPINE = mat([WO[0], BO[0], BO[1], BO[2], BO[3]], 0.2, 3.6), HIP = mat([AU[0], AU[1], AU[2], AU[3]], 0.2, 3), rag = mat([WO[0], BO[0], BO[1], BO[2], BO[3], BO[4]], 0.6, 4.9, function (t, along) { return along % 5 < 1 ? t - 1.6 : t; }), ragF = mat([WO[0], BO[0], BO[1], BO[2], BO[3]], 0.5, 4.2, function (t, along) { return along % 5 < 1 ? t - 1.4 : t; });
+var PT = [0, 0, 0], NECK = { pin: 'neck' };
+var CUT = [-5.0, 6.3, -2.6, 8.7, 0, 9.4, 2.4, 8.4, 3.3, 6.2, 2.7, 4.0, 1.3, 3.0, 2.8, 1.9, 3.1, -0.8, 2.7, -4.6, 3.3, -8.6, 1.0, -8.6, 0.5, -5.2, -0.8, -5.2, -1.2, -8.6, -3.5, -8.6, -2.9, -5.0, -4.6, -4.6, -3.7, 0, -2.8, 2.2, -1.4, 3.0, -2.4, 4.8], SWD = [2.6, 1.0, 3.3, 0.6, 8.2, -5.6, 7.4, -5.6, 2.4, -0.4];
+var LINING = mat([WO[0], CL[0], CL[0], CL[1], CL[1], CL[2]], 0.2, 4.2, function (t, along, side) { return t + wave(side * 9 + 20) * 0.55; }), HIP = mat([AU[0], AU[1], AU[2], AU[3]], 0.2, 3), rag = mat([WO[0], BO[0], BO[1], BO[2], BO[3], BO[4]], 0.6, 4.9, function (t, along) { return along % 5 < 1 ? t - 1.6 : t; }), ragF = mat([WO[0], BO[0], BO[1], BO[2], BO[3]], 0.5, 4.2, function (t, along) { return along % 5 < 1 ? t - 1.4 : t; });
 function torso(K) {
-var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, i, u, x, y, ang = M.atan2(U[1], U[0]) / RAD - 90, w = 0.8 + 0.2 * M.abs(K.cos);
-C.next(); C.poly(HOLE, NI[0], n[0] - U[0] * 6.5, n[1] - U[1] * 6.5, ang, w, 1);
-for (i = 0; i < 4; i++) rib(K, RIBS[i], -1);
-C.next(); for (i = 0; i < 9; i++) { u = i / 9; x = h[0] + (m[0] - h[0]) * M.min(1, u * 2) + (n[0] - m[0]) * M.max(0, u * 2 - 1); y = h[1] + (m[1] - h[1]) * M.min(1, u * 2) + (n[1] - m[1]) * M.max(0, u * 2 - 1); x -= F[0] * 2.2 * K.cos; y -= F[1] * 2.2 * K.cos; C.cap(x - 0.6, y, 1.35, x + 0.6, y, 1.35, SPINE); C.line(x - 1.3, y - 1.4, x + 1.3, y - 1.4, NI[0]); }
-C.next(); for (i = 0; i < 4; i++) rib(K, RIBS[i], 1);
-C.next(); C.cap(h[0] - 2.6 * w, h[1] + 0.8, 2.4, h[0] + 2.8 * w, h[1] + 0.2, 2.2, HIP); C.line(h[0] - 4, h[1] - 0.6, h[0] + 4.2, h[1] - 1.2, AU[0]);
+var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.86 + 0.14 * M.abs(K.cos);
+C.next(); C.cap(m[0], m[1], 5.6 * w, h[0], h[1] - 1, 5.0 * w, LINING); C.cap(n[0] - U[0] * 5.4, n[1] - U[1] * 5.4, 6.2 * w, m[0], m[1], 5.6 * w, LINING);
+C.next(); C.cap(h[0] - 3.4 * w, h[1] - 0.6, 1.2, h[0] + 3.6 * w, h[1] - 1.2, 1.1, HIP);
+}
+function cutout(K) {
+var h = K.hip, n = K.neck, dx = n[0] - h[0], dy = n[1] - h[1], ang = M.atan2(dy, dx) / RAD - 90, L = M.sqrt(dx * dx + dy * dy), f = K.sin < 0 ? -1 : 1, z = 0.66 + 0.34 * M.abs(K.sin), s = M.min(1, L / 17) * 0.94, x = h[0] + dx * 0.33 + K.F[0] * 1.2 * f, y = h[1] + dy * 0.33 + K.F[1] * 1.2 * f;
+C.next(); C.poly(CUT, NI[0], x - 0.5, y + 0.5, ang, z * f, s); C.poly(CUT, NI[0], x + 0.5, y - 0.5, ang, z * f, s); C.poly(CUT, BO[5], x, y, ang, z * f, s); C.poly(SWD, BO[5], x, y, ang, z * f, s);
 }
 var B1 = 17, B2 = 16, EL = [0, 0], WR = [0, 0], HELD = '', heldIn = '', EMB = { S: [CL[3], CL[4], CL[5]], G: [ST[2], ST[3], ST[4]], F: [VI[2], VI[3], VI[4]] };
 var gild = mat([AU[0], AU[1], AU[2], AU[3], AU[3], AU[4]], 0.3, 5), dull = mat([AU[0], AU[0], AU[1], AU[2], AU[3]], 0, 4.4), knuck = mat([NI[0], AU[0], AU[1], AU[1]], 0, 3);
@@ -14396,13 +14438,11 @@ G.body('k3', {
 from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.6, hipw: 2.5, drop: 3.2, arm: [11, 11.4], leg: [14.2, 14.2], ankle: 2, blade: 35.4, head: [7.6, 2],
 armw: [1.8, 1.4, 1.1], legw: [2.1, 1.6, 1.3], bladew: [2.6, 1.2], quillon: 3.6, cuff: false,
 mat: { arm: rag, armF: ragF, glove: rag, gloveF: ragF, leg: greave, legF: greaveF, boot: shin, bootF: shinF },
-solid: [4.4, 3.4, 3.2], over: over,
+greatArm: true, solid: [5, 4.4, 3.2], over: over,
 cloth: [
 { id: 'skirt', C: 13, N: 6, th: [10, 350], pin: 'hip', top: [3.4, 4], drop: 0, hem: [6.4, 8.4], len: 23, mem: 0.03, air: 2.6, col: skirtCol, sub: 2 },
-{ id: 'mantle', C: 13, N: 8, th: [70, 316], pin: 'neck', top: [2.4, 3.4], drop: 1, yoke: [4.6, 9, 2.4, 0.6], hem: [9, 12.5], len: 41, mem: 0.02, air: 2.8, follow: 0.3, col: mantleCol, sub: 2 },
-{ id: 'shawl', C: 13, N: 5, th: [62, 330], pin: 'neck', top: [2.7, 3.8], drop: 0.4, yoke: [5.2, 9.8, 2, 0.6], hem: [7, 11.4], len: 12, mem: 0.05, air: 2.4, follow: 0.4, col: shawlCol, sub: 2, solid: false },
-{ id: 'ragA', chain: true, N: 7, len: 15, w: 2, wid: stripW, ph: 0, air: 2.8, mem: 0.01, at: function (K, o) { C.ringPt(NECK, K, 0.2, 5, 5.6, 14.5, o); }, col: stripCol, solid: false, sub: 1 },
-{ id: 'ragB', chain: true, N: 7, len: 12, w: 2, wid: stripW, ph: 2, air: 3, mem: 0.01, at: function (K, o) { C.ringPt(NECK, K, 1.3, 5, 5.6, 14, o); }, col: redStrip, solid: false, sub: 1 },
+{ id: 'mantle', C: 13, N: 8, th: [82, 306], pin: 'neck', top: [2.4, 3.4], drop: 1, yoke: [4.6, 9, 2.4, 0.6], hem: [9, 12.5], len: 41, mem: 0.02, air: 2.8, follow: 0.3, col: mantleCol, sub: 2 },
+{ id: 'shawl', C: 13, N: 5, th: [74, 316], pin: 'neck', top: [2.7, 3.8], drop: 0.4, yoke: [5.2, 9.8, 2, 0.6], hem: [7, 11.4], len: 12, mem: 0.05, air: 2.4, follow: 0.4, col: shawlCol, sub: 2, solid: false },
 { id: 'slvA', chain: true, N: 7, len: 14, w: 2, wid: stripW, ph: 1, air: 2.8, mem: 0.008, at: function (K, o) { solveArm(K); o[0] = EL[0]; o[1] = EL[1]; o[2] = 0; }, col: stripCol, solid: false, sub: 1 },
 { id: 'slvB', chain: true, N: 8, len: 19, w: 2, wid: stripW, ph: 3, air: 3.2, mem: 0.008, at: function (K, o) { o[0] = (EL[0] + K.shF[0]) / 2; o[1] = (EL[1] + K.shF[1]) / 2; o[2] = 0; }, col: redStrip, solid: false, sub: 1 }
 ],
@@ -14415,10 +14455,9 @@ C.next(); C.sheet(K.slvB, 0); greatArm(K, 1); if (!K.off) { C.next(); C.sheet(K.
 C.next(); C.sheet(K.skirt, -1);
 C.leg(K, B, true); C.leg(K, B, false);
 torso(K);
-C.next(); C.sheet(K.ragA, 0); C.next(); C.sheet(K.ragB, 0);
 C.next(); C.sheet(K.skirt, 1);
-if (K.swN && !K.sb) C.arm(K, B, false, 1);
 C.next(); C.sheet(K.mantle, 2, -3); C.next(); C.sheet(K.mantle, 1); C.next(); C.sheet(K.shawl, 2, -3); C.next(); C.sheet(K.shawl, 1);
+cutout(K); if (K.swN && !K.sb) C.arm(K, B, false, 1);
 nape(K); face(K);
 if (K.off) { C.next(); C.sheet(K.slvA, 0); greatArm(K, 2); }
 if (K.swN && !K.sb) { C.blade(K, B); C.arm(K, B, false, 2); }
@@ -14430,7 +14469,7 @@ after: flakes
 // ---- art/body7_4.js ----
 (function (R) {
 'use strict';
-var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, TE = P7.teal, ST = P7.steel, AU = P7.gold, EM = P7.ember;
+var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, RAD = M.PI / 180, NI = P7.night, TE = P7.teal, ST = P7.steel, AU = P7.gold, EM = P7.ember;
 var TIME = 0, GONE = 0, OVER = false;                                      // set at the start of draw: seconds, and how much of him has run back into the water
 var NZ = new Uint8Array(4096);
 (function () {
@@ -14475,14 +14514,15 @@ var THIGHG = bake(40, 20, 10, 5, [[0.3, 0.22, 0.16, 0.2, 0.32, 0.46, 0.46, 0.34,
 function vein1(q, a, side) { var x = a * q.w / 20 | 0, y = (side * 2 + 2.5) * q.h / 5 | 0; return a < 0.3 || y < 0 || x >= q.w || y >= q.h ? 0 : q.d[y * q.w + x]; }
 function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
 var INK = [NI[0], NI[0], TE[0], NI[1], ST[1]], HOODI = [NI[0], NI[0], TE[0], NI[1], NI[1], ST[1]], UNDER = [NI[0], TE[0], NI[1], NI[2], ST[1]];
-function tear(U) { return 0.045 * M.sin(U * 23 + 1) + 0.05 * M.sin(U * 41); }              // the Ashen's torn hem, without the loose threads
+var TR = new Float32Array(1024); (function () { for (var i = 0; i < 1024; i++) TR[i] = 0.045 * M.sin(i / 512 * 23 + 1) + 0.05 * M.sin(i / 512 * 41); })();
+function tear(U) { return TR[U * 512 & 1023]; }              // the Ashen's torn hem, without the loose threads
 function runs(U, V, from) { var k = (V - from) / (1 - from); return k > 0 && cloud(U * 1.5, V * 0.55 + TIME * 0.045) < k * k * 0.62 || GONE > 0 && cloud(U * 1.7 + 0.3, V * 0.8) < GONE * (0.55 + V * 0.75); }
 function cloakCol(U, V, T, inner) {
 var g, t;
 if (inner && OVER || V > 0.965 - tear(U) || runs(U, V, 0.62)) return 0;
 if (inner) return T > 0.45 ? NI[1] : NI[0];
 g = V < 0.88 ? vein(CLOAKG, U, V) : 0; if (g) return warm(g);
-g = M.sin(U * 38 + M.sin(V * 3 + U * 7) * 0.8); t = 1.35 + T * 2.2 + g * (0.3 + V * 0.85);
+g = sin(U * 38 + sin(V * 3 + U * 7) * 0.8); t = 1.35 + T * 2.2 + g * (0.3 + V * 0.85);
 if (g > 0.8 && T > 0.12 && V > 0.12 && V < 0.8) return g > 0.88 + 0.22 * M.abs(V - 0.42) && T > 0.3 ? ST[2] : NI[2];                              // wet: a thin light along the crest of a fold
 return pick(INK, t);
 }
@@ -14491,13 +14531,13 @@ var g;
 if (inner && OVER || V > 0.97 - tear(U + 0.3) * 1.3 || GONE > 0 && runs(U, V, 0.9)) return 0;
 if (inner) return NI[0];
 g = vein(CAPEG, U, V); if (g) return molten(g);
-if (T > 0.62 && V > 0.1 && M.sin(U * 34 + 2) > 0.5) return T > 0.78 ? ST[2] : NI[2]; return pick(INK, 1.5 + T * 2.6 + M.sin(U * 34 + 2) * V * 0.8);
+if (T > 0.62 && V > 0.1 && (g = sin(U * 34 + 2)) > 0.5) return T > 0.78 ? ST[2] : NI[2]; return pick(INK, 1.5 + T * 2.6 + sin(U * 34 + 2) * V * 0.8);
 }
 function skirtCol(U, V, T, inner) {
 var g;
 if (V > 0.97 - tear(U + 0.6) * 1.2 || GONE > 0 && runs(U, V, 0.9)) return 0; if (inner) return NI[0];
 g = vein(SKIRTG, U, V); if (g) return cooled(g);
-return pick(UNDER, 1.1 + T * 2.2 + M.sin(U * 44) * (0.3 + V * 0.6));
+return pick(UNDER, 1.1 + T * 2.2 + sin(U * 44) * (0.3 + V * 0.6));
 }
 function stripCol(U, V, T, inner) { return V > 0.9 ? AU[2] : inner ? NI[1] : T > 0.2 ? ST[1] : NI[2]; }
 function trailCol(U, V, T) { return GONE > 0.8 || V > 0.7 && cloud(U * 0.3 + 0.1, V * 0.9 - TIME * 0.12) < V - 0.55 ? 0 : T > 0.55 ? NI[1] : NI[0]; }
@@ -14509,7 +14549,7 @@ if (inner) return NI[0];
 g = vein(HOODG, U, V); if (g && V > 0.05) return cooled(g);
 if (V < 0.085) return T > 0.1 ? ST[2] : T > -0.3 ? ST[1] : NI[2];
 if (V < 0.12) return NI[0];
-t = 1.2 + T * 3.1 + M.sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
+t = 1.2 + T * 3.1 + sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
 return pick(HOODI, t);
 } });
 var HOODR = [[3.9, 0.0, 4.6, 3.3, 0.2], [2.5, 0.3, 5.2, 4.2, 0.8], [0.2, 0.6, 5.7, 4.7, 1.8], [-2.4, 0.9, 5.2, 4.4, 3.0], [-4.9, 1.5, 3.6, 3.2, 3.6], [-7.2, 1.9, 1.7, 1.6, 2.0], [-9.4, 0.7, 0.4, 0.4, 0.2]];
@@ -14701,9 +14741,11 @@ d.from = 'player'; d.poses = 'player'; d.over = {};
 for (k in A.over) d.over[k] = A.over[k]; for (k in OWN) d.over[k] = OWN[k];
 d.mat = { arm: sleeve, armF: sleeveF, glove: linen, gloveF: linenF, leg: hose, legF: hoseF, boot: shin, bootF: shinF };
 d.smearCol = [AU[5], AU[4], AU[3], AU[2]];
-d.cloth = A.cloth.map(function (q) { var o = {}, n; for (n in q) o[n] = q[n]; if (cols[q.id]) o.col = cols[q.id]; if (q.id === 'cloak') { o.mem = 0.028; o.air = 3; o.weight = 300; } return o; });
+d.cloth = A.cloth.map(function (q) { var o = {}, n; for (n in q) o[n] = q[n]; if (cols[q.id]) o.col = cols[q.id]; return o; });
 d.cloth.push(trail('trailA', 0, 3, 8, -1, 16), trail('trailB', 2.1, 2.6, 10, 2, 13));
-d.draw = draw; d.after = after; G.body('k4', d);
+d.draw = draw; d.after = after;
+d.manner = { level: 0, breath: 0, echo: 0.34 };
+d.live = function (P, s, a) { var b = P[14]; if (s.echo < 0) return; G.habit(P, s.echo, a.clip === 'idle' ? 1 : 0.6); if (a.clip !== 'idle') P[14] = b; }; G.body('k4', d);
 }
 var body0;
 if (G.BODY.ash7) make(G.BODY.ash7);
@@ -14803,6 +14845,11 @@ if (y < -5.5) return u > 0.6 ? AU[3] : u < -0.6 ? AU[2] : AU[4];
 if (y < -4.4 && y > -4.9) return AU[1];
 return AU[u > 0.72 ? 1 : u > 0.25 ? 2 : u > -0.35 ? 3 : u > -0.7 ? 4 : 2];
 }
+function toll(P, s) {
+var b = s.k5 || (s.k5 = { a: 0, v: 0, on: false }), t = M.min(0.05, s.rdt || 0), n;
+if (s.soon > 0 && !b.on) { b.v = b.v < 0 ? -900 : 900; b.on = true; } else if (!(s.soon > 0)) b.on = false;
+for (n = 0; n < 2; n++) { b.v += (-b.a * 170 - b.v * 2.6) * t / 2; b.a += b.v * t / 2; } if (b.a > 46) b.a = 46; else if (b.a < -46) b.a = -46; if (M.abs(b.a) < 0.6 && M.abs(b.v) < 8) b.a = b.v = 0; P[33] += b.a;
+}
 function heart(K) {
 var q = K.bell, n = q.N * 2 - 2, x = (q.x[0] + q.x[1]) / 2, y = (q.y[0] + q.y[1]) / 2, a = M.atan2((q.y[n] + q.y[n + 1]) / 2 - y, (q.x[n] + q.x[n + 1]) / 2 - x) / RAD + 90;
 a = C.near(0, a) + K.u[1]; a = a > 48 ? 48 : a < -48 ? -48 : a;
@@ -14880,21 +14927,12 @@ C.next(); C.poly(GRD, grdSh, x, y, a); C.next(); C.cap(x - c * 9.2, y - s * 9.2,
 function skull(v) { return M.sqrt(M.max(0, 1 - v * v * (v < 0 ? 0.80 : 1))) * (v < 0 ? 1 - v * 0.04 : 1); }
 var RX = 4.7, RY = 5.8, HELM = [BZ[0], BZ[0], BZ[1], BZ[2], BZ[3], BZ[4]];
 function cowlSh(lon, v, l) { return pick(HELM, 1 + l * 3.2); }
-function brk(a) { return a < -56 ? 0 : a < -36 ? -3.4 : a < -22 ? -5.6 : a < -9 ? -4 : a < 6 ? -6.4 : a < 22 ? -4.4 : a < 40 ? -3 : -0.6; }
+function brk(a) { return a < -62 ? -9.6 : a < 2 ? -10.4 : a < 16 ? -10.4 + (a - 2) * 0.33 : a < 34 ? -5.8 + (a - 16) * 0.12 : -3.6 + (a - 34) * 0.2; }
+var CAST = [BZ[0], BZ[1], BZ[1], BZ[2], BZ[3], BZ[4]];
 function maskSh(lon, v, l) {
-var a = M.abs(lon), y = v * RY * 2, b = brk(lon), t, o;
-if (a > 78) return cowlSh(lon, v, l);
-if (y < b) {                                                         // the bevor: a plough of bronze with slots to breathe through
-if (y > b - 1.2) return BZ[0];
-if (a < 3) return BZ[4]; if (y < -6.6 && y > -10 && (M.abs(a - 14) < 3 || M.abs(a - 29) < 3.4)) return NI[0];
-t = 1.5 + l * 3 - (lon > 3 ? 0.9 : 0); if (y < -10.4) return BZ[t > 2 ? 3 : 1]; return pick(BZ, t);
-}
-if (y < b + 1.15) return AU[4];
-o = y - 0.9 - (a - 22) * 0.075;                                        // the eyes: two slots under a heavy brow, with the same fire behind them
-if (a > 7 && a < 46) { if (o > -1.2 && o < 0.7) return a > 16 && a < 28 && o < 0.2 ? AU[3] : NI[0]; if (o >= 0.7 && o < 2) return BO[a > 36 ? 2 : 1]; if (o >= 2 && o < 3.2) return BO[4]; }
-if (y > b && y < 1 && lon >= -1 && lon < 6) return BO[5]; if (y < 1 && lon < -1 && lon > -9) return BO[3];
-t = 2.6 + l * 2.5; if (a > 60) t -= 1.1;
-return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0];
+var y = v * RY * 2, b = brk(lon);
+if (lon > 78 || lon < -78) return cowlSh(lon, v, l);
+if (y >= b && y < b + 1.1) return AU[4]; b = y < b ? 1 : 0; y = C.calm(lon, y, l, 0, 0.3); return b ? CAST[y] : BO[y];
 }
 var CRACK = [10, 0.98, -4, 0.78, -10, 0.62, -26, 0.44], CRACK2 = [-10, 0.62, 14, 0.52, 26, 0.36];
 function seam(K, p, x, y) {
@@ -14959,7 +14997,8 @@ cloth: [
 { id: 'chB', chain: true, N: 12, len: 45, w: 1, ph: 2, air: 1.6, damp: 7, weight: 900, flutter: 0.02, mem: 0.003, dir: [-0.6], sub: 1, solid: false, at: function (K, o) { C.ringPt(NECK, K, -2.5, 8, 9.4, 0.6, o); } },
 { id: 'bell', chain: true, N: 3, len: 5, w: 1, ph: 0, air: 0.9, flutter: 0, mem: 0.012, sub: 1, dir: [0], solid: false, at: function (K, o) { axis(K, 4.4); o[0] = AXP[0] + AXP[2] * (4.6 * K.cos + 0.9); o[1] = AXP[1] + AXP[3] * (4.6 * K.cos + 0.9); o[2] = 0; } }
 ],
-live: function (P) { var w = P[32], c, s; if (P[15] > 0.98 && P[27] < 0.5) P[14] = flat(P[14], P[12]); if (w > 0.01) { if (w > 1) w = 1; c = M.cos(P[14] * RAD) * 5.4; s = M.sin(P[14] * RAD) * 5.4; P[16] += (P[11] - c - P[16]) * w; P[17] += (P[12] - s - P[17]) * w; if (P[17] < 2) P[17] = 2; } },
+manner: { wait: 0.1 },
+live: function (P, s) { toll(P, s); var w = P[32], c, s; if (P[15] > 0.98 && P[27] < 0.5) P[14] = flat(P[14], P[12]); if (w > 0.01) { if (w > 1) w = 1; c = M.cos(P[14] * RAD) * 5.4; s = M.sin(P[14] * RAD) * 5.4; P[16] += (P[11] - c - P[16]) * w; P[17] += (P[12] - s - P[17]) * w; if (P[17] < 2) P[17] = 2; } },
 draw: function (C, K) {
 var B = this, up;
 gorget(K); C.next(); links(K.chB); endOf(K.chB, 1.5, FISTF);
@@ -15048,23 +15087,16 @@ RUFF.x[o] = PT[0]; RUFF.y[o] = M.max(0.3, PT[1] - PT[2] * 0.36); RUFF.z[o] = PT[
 function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.24 : 1); }
 var RX = 4.7, RY = 6.6, HAIR = [NI[0], SN[0], SN[1], SN[2], SN[3]];
 function hairSh(lon, v, l) { return pick(HAIR, 0.4 + l * 2.8 + M.sin(v * 11 + M.abs(lon) * 0.05) * 0.8); }
-function shade(lon, l, k) { var t = k + l * 2.3; if (M.abs(lon) > 58) t -= 1; return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0]; }
 function laugh(lon, v, l) {
-var y = v * RY * 2, u, e, w; if (lon >= 0) return 0; if (lon < -78) return hairSh(lon, v, l);
-if (lon > -5) return AU[l > 0.45 ? 4 : 3];
-u = (lon + 29) / 17; if (u > -1 && u < 1) { e = 3.4 - u * u * 3.4; w = 1.5 - u * u * 0.6; if (y > e - w && y < e + w * 0.8) return NI[0]; if (y >= e + w * 0.8 && y < e + w * 0.8 + 1) return BO[2]; }
-u = (lon + 27) / 21; if (u > -1 && u < 1) { e = 8.4 - u * u * 2.4; if (y > e - 0.6 && y < e + 0.6) return BO[1]; }
-u = lon / -56; if (u < 1) { e = -5.6 + u * u * 5.4; w = 2.3 * (1 - u * u * 0.75); if (y > e - w && y < e + w) return y > e + w - 1.7 && (-lon % 11) > 2.4 && u < 0.8 ? BO[3] : NI[0]; if (y <= e - w && y > e - w - 1) return BO[2]; }
-return shade(lon, l, 2.9);
+var t; if (lon >= 0) return 0; if (lon < -78) return hairSh(lon, v, l); if (lon > -4) return AU[l > 0.45 ? 4 : 3];
+t = C.calm(lon - 1, v * RY * 2 - 0.6, l, 3.4, -0.5); return BO[t];
 }
 function weep(lon, v, l) {
-var y = v * RY * 2, u, e, w; if (lon < 0) return 0; if (lon > 78) return hairSh(lon, v, l);
-if (lon < 3) return AU[2];
-u = (lon - 26) / 16; if (u > -1 && u < 1) { e = 2.2 - u * 1.8; w = 1.5 - u * u * 0.8; if (y > e - w && y < e + w * 0.7) return NI[0]; if (u > -0.2 && u < 0.3 && y <= e - w && y > e - w - 3) return AU[3]; }
-u = (lon - 25) / 20; if (u > -1 && u < 1) { e = 6 - u * 2.4; if (y > e - 0.6 && y < e + 0.6) return BO[0]; }
-u = lon / 46; if (u < 1) { e = -5 - u * u * 4; w = 1.7 * (1 - u * u * 0.7); if (y > e - w && y < e + w) return NI[0]; }
-return shade(lon, l, 1.9);
+var t, y = v * RY * 2; if (lon < 0) return 0; if (lon > 78) return hairSh(lon, v, l); if (lon < 3) return AU[2];
+if (lon > 21 && lon < 28 && y > -4.4 && y < -1.2) return AU[4];                                                                                             // one drop, gilded: it was painted on
+t = C.calm(lon, y + 0.4, l, -3.4, 1.6); return WAN[t];
 }
+var WAN = [BO[0], BO[1], BO[1], BO[2], BO[3], BO[4]];
 var WIG = [4.0, 4.6, 3.2, 6.8, 0.6, 8.2, -3.2, 8.6, -6.2, 6.2, -7.2, 2, -6.6, -2.6, -4.4, -4.6, -2, 0], ROLL = mat(HAIR, 0.4, 4);
 function wigSh(x, y) { return pick(HAIR, 1.3 + y * 0.17 + M.sin(x * 1.25 - y * 1.25 + 0.6) * 1.1); }
 function face(K) {
@@ -15120,15 +15152,26 @@ C.next(); C.cap(x - c * 1, y - s * 1, 0.8, x - c * 3.6, y - s * 3.6, 1.35, blk);
 }
 var TIE = [-13, 15, -20, 22, -6, 7, 1], CUT = [3, 4, 0, 1, 5, 6, 2], TOP = 104, live = null, TH = [BO[2], BO[2], BO[2], BO[1], BO[1], BO[0]];
 function tieOf(K, j) { return j === 0 ? K.hand : j === 1 ? K.handF : j === 2 ? K.el : j === 3 ? K.elF : j === 4 ? K.sh : j === 5 ? K.shF : K.head; }
+var slackness = 0;
+function thread(C, x0, y0, x1, y1, sag, c, hx, hy) {         // from a finger of his own to a limb of his own
+var dx = x1 - x0, dy = y1 - y0, n = M.max(2, M.max(M.abs(dx), M.abs(dy)) * 2 + sag * 3 | 0), i, u, X, Y;
+for (i = 0; i <= n; i++) { u = i / n; X = x0 + dx * u; Y = y0 + dy * u - sag * 4 * u * (1 - u); if ((X - hx) * (X - hx) + (Y - hy) * (Y - hy) < 62) continue; C.glow(C.X0 + X * 2, C.Y0 - M.max(0.5, Y) * 2, c, true); }
+}
+function own(C, K) {
+var a = M.atan2(K.handF[1] - K.elF[1], K.handF[0] - K.elF[0]), x = K.handF[0] + M.cos(a) * 1.6, y = K.handF[1] + M.sin(a) * 1.6 - 1.2, g = slackness * 7 + K.u[3] * 5, c = slackness < 0.3 ? BO[4] : BO[3], w = K.u[2];
+if (w < 3.6) thread(C, x - 1, y, K.hand[0], K.hand[1] + 1.4, g, c, K.head[0], K.head[1]);
+if (w < 5.4) { thread(C, x + 0.2, y, K.kn[0] + 0.5, K.kn[1] + 1.6, g * 0.5, c, K.head[0], K.head[1]); thread(C, x + 1.2, y, K.knF[0] + 0.5, K.knF[1] + 1.6, g * 0.4, BO[2], K.head[0], K.head[1]); }
+}
 function strings(C, K) {
 var j, q, x, y, ax, i, n, u, sag, X, Y, cx, w, end, over, hx = K.head[0], hy = K.head[1], z, st = live; live = null;
 cx = st ? st.L[0] : K.neck[0] * 0.6;
-for (j = 0; j < 7; j++) {
-q = tieOf(K, j); x = q[0]; y = q[1] + (j === 6 ? 7.4 : j > 1 ? 1.4 : 0.8); if (j === 6) { x -= M.sin(K.r * RAD) * 7; y += M.cos(K.r * RAD) * 7 - 7; }
-ax = cx + TIE[j] * 0.45 + (x - cx) * 0.6; sag = (st ? st.L[2 + j] : 0) + K.u[3] * (4 + j); w = M.max(0, M.min(1, K.u[2] - CUT[j])); end = w * 0.8; n = (TOP - y) * 2 | 0; if (n < 2) continue; over = !(j & 1) && j < 4;
+slackness = st ? st.k6[42] : 0.6; own(C, K);
+for (j = 1; j < 7; j++) {
+if (j === 2) continue; q = tieOf(K, j); x = q[0]; y = q[1] + (j === 6 ? 7.4 : j > 1 ? 1.4 : 0.8); if (j === 6) { x -= M.sin(K.r * RAD) * 7; y += M.cos(K.r * RAD) * 7 - 7; }
+ax = cx + TIE[j] * 0.45 + (x - cx) * 0.6; sag = (st ? st.L[2 + j] : 0) + K.u[3] * (4 + j) + slackness * (4.5 - (j & 3) * 0.7); w = M.max(0, M.min(1, K.u[2] - CUT[j])); end = w * 0.8; n = (TOP - y) * 2 | 0; if (n < 2) continue; over = !(j & 1) && j < 4;
 for (i = 0; i < n; i++) {
 u = i / n; if (u < end) continue;
-X = x + (ax - x) * u + sag * M.sin(u * M.PI) * (j & 1 ? 1 : -1) + sag * 0.5 * M.sin(u * 6.28 + K.t * 1.7 + j) + (w > 0 ? w * 7 * M.sin((u - end) * 16 + K.t * 9 + j) * (1 - u) : 0); Y = y + i * 0.5;
+X = x + (ax - x) * u + sag * M.sin(u * M.PI) * (j & 1 ? 1 : -1) + sag * 0.5 * M.sin(u * 6.28 + 1.7 + j) + (w > 0 ? w * 7 * M.sin((u - end) * 16 + K.t * 9 + j) * (1 - u) : 0); Y = y + i * 0.5;
 if (over) { z = (X - hx) * (X - hx) + (Y - hy) * (Y - hy); if (z < 66) continue; }
 if (u > 0.72 && (i % 7) > 7 - (u - 0.72) * 20) continue;                                      // it goes into the dark up there
 C.glow(C.X0 + X * 2, C.Y0 - Y * 2, TH[M.min(5, u * 5.4 | 0)], over);
@@ -15143,15 +15186,8 @@ var L = s.k6, dt, i, o, k, dx, free = FREE[a.clip], w, t = s.time, n, e, q, h;
 if (free === undefined) free = 0.15;
 if (!L) { L = s.k6 = new Float32Array(48); L[40] = -1; }
 dt = t - L[40]; dx = (a.x - s.px) * (a.flip ? -1 : 1); if (M.abs(dx) > 46) dx = 0;
-if (a.clip === 'idle' || a.clip === 'taunt2' || a.clip === 'taunt') {                            // he hangs in a slow draught; now and then a string is tried
-e = M.sin(t * 1.15); P[0] += e * 1.0; P[2] += e * 0.7; P[3] += M.sin(t * 2.3) * 0.25; P[11] += e * 0.8; P[25] += e * 0.8; P[16] += e * 1.1; P[5] += e * 1.9; P[7] += M.sin(t * 1.15 - 0.4) * 2.1; P[14] += M.sin(t * 1.15 - 0.7) * 3;
-if (a.clip === 'idle') {
-n = t / 2.7 | 0; q = t - n * 2.7; h = HT[n * 37 & 1023]; e = q < 0.07 ? q / 0.07 : M.exp((0.07 - q) * 4.5);
-if (h < 0.3) { P[17] += e * 7; P[16] += e * 2; } else if (h < 0.6) P[20] += e * (h < 0.45 ? 22 : -16); else if (h < 0.8) { P[6] += e * 6; P[5] += e * 2; } else { P[1] += e * 1.4; P[3] += e * 1.8; }
-}
-} else if (a.clip === 'tell_S') { P[5] += M.sin(t * 2) * 0.6; P[6] += M.sin(t * 1.6) * 0.4; }
 if (L[40] < 0 || dt > 0.4) { for (i = 0; i < 8; i++) { L[16 + i * 2] = P[LOOSE[i]]; L[17 + i * 2] = 0; } L[0] = P[2] * 0.6; L[1] = 0; dt = 0; }
-L[40] = t;
+L[40] = t; e = s.rdt || dt; L[42] = s.soon > 0 || !s.alone && a.clip !== 'idle' ? 0 : M.min(1, L[42] + e * 1.6);
 for (i = 0; i < 8; i++) {
 o = 16 + i * 2; k = LOOSE[i]; if (dt > 0) { L[o] -= dx * LAG[i]; for (n = 0; n < 2; n++) { L[o + 1] += ((P[k] - L[o]) * STIFF[i] - L[o + 1] * DAMP[i] * 1.6) * dt / 2; L[o] += L[o + 1] * dt / 2; } }
 w = i < 2 ? BOTH[a.clip] ? 0 : 1 : i < 6 ? free : i === 6 ? 0.8 : free * 0.6; e = L[o] - P[k]; q = i === 6 ? 40 : 11; if (e > q) { e = q; L[o] = P[k] + q; } else if (e < -q) { e = -q; L[o] = P[k] - q; } P[k] += e * w;
@@ -15168,8 +15204,8 @@ var over = {};
 function mix(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
 function clip(name, rows) { over[name] = rows.map(function (q, i) { return q.h && q.n && q.a ? q : mix(G.POSE.rival[name][i], q); }); }
 var HU = [-22, -26, 0, 0];
-function hang(p) { return mix({ h: [-1.2, 16.4], n: [0.4, 28], b: 0.5, f: [3, 0.2], g: [-2.6, 0.7], k: [1, -1], a: [-9.8, 19.6], e: -1, s: -104, o: [10.6, 19.4], oe: 1, of: 1, r: -13, u: HU }, p); }
-over.idle = [hang({}), hang({ r: -14 }), hang({ h: [-1.2, 16.3] }), hang({ r: -13 }), hang({ r: -12 }), hang({})];
+function hang(p) { return mix({ h: [-1.2, 16.4], n: [0.4, 28], b: 0.5, f: [3, 0.2], g: [-2.6, 0.7], k: [1, -1], a: [-9.8, 19.6], e: -1, s: -104, o: [10.4, 30.4], oe: -1, of: 1, fg: 0.4, r: 0, u: HU }, p); }
+over.idle = [hang({}), hang({})];
 function up(p) { return mix({ h: [-1, 17.6], n: [-1.6, 29], b: 1.5, f: [7.4, 8], g: [-2.4, 0], k: [1, -1], a: [-9.6, 38.6], e: 1, s: 146, o: [12.4, 25], oe: 1, fg: 0, r: 8, u: [-30, 0, 0, 0] }, p); }
 over.tell_S = [hang({ a: [-6, 26], s: 100, o: [11, 21] }), up({ h: [-1, 17], a: [-9.6, 34], s: 112, f: [5, 4] }), up({ r: 14, a: [-9.8, 39.4], s: 152, f: [7.8, 9] }), up({}), up({ r: 7 })];
 function shut(p) { return mix({ h: [-1, 9], n: [-1.6, 20.6], b: 0.4, f: [9, 0], g: [-11, 0], k: [1, -1], a: [10.4, 18], e: -1, s: 90, o: [-11, 25.6], oe: -1, of: 0, r: -8, u: [10, -10, 0, 0] }, p); }
@@ -15226,6 +15262,7 @@ cloth: [
 { id: 'tails', C: 13, N: 8, th: [48, 312], pin: 'hip', top: [2.9, 3.5], drop: -2.6, hem: [7.4, 7.4], len: tailLen, mem: 0.014, air: 2.9, col: tailsCol, sub: 2 },
 { id: 'bow', chain: true, N: 7, len: 13, w: 2, wid: bowW, ph: 1, air: 3, mem: 0.01, at: function (K, o) { var a = K.r * RAD; o[0] = K.head[0] - M.cos(a) * 6.8 + M.sin(a) * 1; o[1] = K.head[1] - M.sin(a) * 6.8 - M.cos(a) * 1; o[2] = 0; }, col: bowCol, solid: false, sub: 1 }
 ],
+manner: { wait: 0.1, breath: 0.6 },
 live: loosen,
 draw: function (C, K) {
 var B = this; if (live) slacken(K, live.L); ruff(K);
@@ -15258,9 +15295,15 @@ for (pi_ = 0; pi_ < 9; pi_++) { PTS.push([]); while (PTS[pi_].length < pi_ * 2) 
 var rmp = GREEN, tone = 0, cx_ = 0, cy_ = 0, off_ = 0, wide = 0, hole = 0, OPEN = 0;
 function paneSh(x, y, X, Y) {
 var d = (x - cx_) * 0.88 + (y - cy_) * 0.47, t = tone, c;
+if (FACED && (t = faceSh(x - cx_, y - cy_, X, Y)) >= 0) return t; t = tone;
 if (hole && d > hole - wide && d < hole + wide && M.abs((y - cy_) * 0.88 - (x - cx_) * 0.47) < 3.7) { c = C.at(X + 1, Y); return c ? TINT[c] : 0; }
-d -= off_; if (d > 0 && d < 1.5 || d > 2.2 && d < 2.75) t++;
+d -= off_; t = tone; if (d > 0 && d < 1.5 || d > 2.2 && d < 2.75) t++;
 return rmp[t < 0 ? 0 : t > 5 ? 5 : t];
+}
+var FACED = 0, cur = null, IMG = [NI[0], ST[2], ST[1], ST[3], ST[4], ST[5]];
+function faceSh(x, y) {
+var u = x / 3.7, v = y / 5.3, q = u * u + v * v * (v < 0 ? 1 + 0.12 * v : 1); if (q > 1) return -1; if (q > 0.9) return NI[0];
+return IMG[C.calm(M.asin(u) / RAD, v * 11.4, 0.42 - u * 0.5, 0, 0.6)];
 }
 function at(i, x, y, z) { PX[i] = x; PY[i] = y; PZ[i] = z; }
 function pane(n, ramp, o, h, e) {
@@ -15317,10 +15360,17 @@ o = M.min(ROWS - 2, p[i] | 0); u = p[i] - o; v = p[i + 1]; o = o * COLS + 2; a =
 if (i) { if (w) C.line(x + 0.5, y, X + 0.5, Y, AU[2]); C.line(x, y, X, Y, w ? AU[4] : AU[3]); } x = X; y = Y;
 }
 }
+var PICK = -1;
 function noCol() { return 0; }
 function coat(K, near, from) {
 var q = K.coat, i, j, k, n, o, z, x = q.x, y = q.y, w = q.z, a, b, c, d, g, ins, m;
 for (j = 0; j < NS; j++) { z = 0; for (i = 1; i < ROWS; i++) { o = i * COLS + j; z += w[o] + w[o + 1]; } for (k = j; k > 0 && ZZ[k - 1] > z; k--) { ZZ[k] = ZZ[k - 1]; ORD[k] = ORD[k - 1]; } ZZ[k] = z; ORD[k] = j; }
+m = 1e9; k = -1; ins = cur ? cur.f : -1;                    // the largest pane that looks at us; the one it is in has to be beaten clearly, so it does not flit
+if (near) for (i = 1; i < 3; i++) for (j = 0; j < NS; j++) {
+a = i * COLS + j; b = a + 1; c = b + COLS; d = a + COLS; if ((w[a] + w[b] + w[c] + w[d]) / 4 <= -0.6) continue;
+z = (x[c] - x[a]) * (y[d] - y[b]) - (x[d] - x[b]) * (y[c] - y[a]); g = M.min(M.abs(x[b] - x[a] + x[c] - x[d]) / 2, 9.5) * M.min(M.abs(y[a] - y[d] + y[b] - y[c]) / 2, 11); if (z < 0) continue; g *= i * NS + j === ins ? 1.5 : 1; if (-g < m) { m = -g; k = i * NS + j; }
+}
+if (near && cur) cur.f = k; PICK = near && m < -34 ? k : -1;
 for (n = 0; n < NS; n++) {
 j = ORD[n];
 for (i = ROWS - 2; i >= from; i--) {
@@ -15330,7 +15380,7 @@ ins = (x[b] - x[a]) * (y[d] - y[a]) - (x[d] - x[a]) * (y[b] - y[a]) < 0;
 at(0, x[a] * k + x[b] * g, y[a] * k + y[b] * g, w[a] * k + w[b] * g); at(1, x[b] * k + x[a] * g, y[b] * k + y[a] * g, w[b] * k + w[a] * g);
 if (i < ROWS - 2) {                                                                                     // it hangs over the next one
 at(2, x[c] + (x[c] - x[b]) * 0.12 + (x[c] - K.mid[0]) * o, y[c] + (y[c] - y[b]) * 0.12, w[c] * (1.06 + o)); at(3, x[d] + (x[d] - x[a]) * 0.12 + (x[d] - K.mid[0]) * o, y[d] + (y[d] - y[a]) * 0.12, w[d] * (1.06 + o));
-pane(4, ins ? DEEP : SILV[m] ? SILVER : GREEN, ins ? -0.4 : BIAS[m], CLEAR[m], ins ? 0 : 1);
+FACED = m === PICK ? 1 : 0; pane(4, ins ? DEEP : SILV[m] ? SILVER : GREEN, ins ? -0.4 : BIAS[m], CLEAR[m], ins ? 0 : 1); FACED = 0;
 } else {                                                                                                // the last is a point
 at(2, x[b] + (x[c] - x[b]) * 0.5, y[b] + (y[c] - y[b]) * 0.5, w[c]); at(3, (x[c] + x[d]) / 2, M.max(0.6, (y[c] + y[d]) / 2), (w[c] + w[d]) / 2); at(4, x[a] + (x[d] - x[a]) * 0.5, y[a] + (y[d] - y[a]) * 0.5, w[d]);
 pane(5, ins ? DEEP : SILV[m] ? SILVER : GREEN, ins ? -0.4 : BIAS[m], CLEAR[m], ins ? 0 : 1);
@@ -15370,9 +15420,8 @@ lr = far ? DEEP : GREEN; la = far ? 3 : 2; lb = 1; le = far ? 4 : 3; C.next(); C
 var RIM = [0, 7.8, 3.2, 4.4, 4.0, 0.8, 2.5, -4.2, 0, -7.4, -2.5, -4.2, -4.0, 0.8, -3.2, 4.4], hx = 0, hy = 0, hc = 1, hs = 0, yc = 1, ys = 0;
 function hp(i, w, v, d) { var X = w * yc + d * ys; PX[i] = hx + X * hc - v * hs; PY[i] = hy + X * hs + v * hc; PZ[i] = d * yc - w * ys; }       // w to his left, v up, d out of the mirror
 function mirrorSh(x, y) {
-var dx = x - hx, dy = y - hy, w = (dx * hc + dy * hs) / yc, v = dy * hc - dx * hs, d = w * 0.75 + v * 0.66, a = M.abs(w), e;
-e = a - 1.75 + (v - 1) * 0.10; if (v > (w < 0 ? -1.7 : -0.4) && v < 2.8 && e > -0.36 && e < 0.36) return NI[0];
-e = v + 3.4; if (w > -1.9 && w < 1.5 && e > -0.3 && e < 0.3) return NI[0];
+var dx = x - hx, dy = y - hy, w = (dx * hc + dy * hs) / yc, v = dy * hc - dx * hs, d = w * 0.75 + v * 0.66, e;
+e = C.calm(M.asin(M.max(-1, M.min(1, w / 4.6))) / RAD, v * 1.55, 0.3, 0, 0.6); if (e === 0) return NI[1]; if (e === 2 && M.abs(w) < 3.4) return ST[2];
 return ST[d > 4.4 ? 3 : d > 2.2 ? 5 : d > 1.6 ? 3 : d > -1.6 ? 4 : d > -2.2 ? 5 : d > -4.4 ? 3 : 2];
 }
 function backSh(x, y) { var dx = x - hx, dy = y - hy, w = (dx * hc + dy * hs) / yc; return M.abs(w) < 0.4 ? ST[2] : w < 0 ? TE[0] : PA[0]; }
@@ -15415,7 +15464,7 @@ C.next(); C.cap(x - c * 4.4, y - s * 4.4, 0.9, x + c * 2, y + s * 2, 1.15, GRIP)
 }
 var loose = 0;
 function live(P, s, a) {
-var q = s.glass, i, v = 0, d; if (!q) q = s.glass = { o: new Float32Array(36), l: 0, t: 0, c: 0 };
+var q = s.glass, i, v = 0, d; if (!q) q = s.glass = { o: new Float32Array(36), l: 0, t: 0, c: 0, f: -1 }; cur = q;
 d = s.time - q.t; q.t = s.time; if (!(d > 0.001)) { loose = q.l; return; }
 for (i = 0; i < 24; i++) if (i < 9 || i > 10 && i < 13 || i > 15 && i < 18 || i === 23) v += M.abs(P[i] - q.o[i]) * (i === 23 ? 0.2 : 1); for (i = 0; i < 36; i++) q.o[i] = P[i];
 v = v / d; if (v > 90) { q.c = 0.09; q.l += (M.min(1, v / 420) - q.l) * M.min(1, d * 30); } else if (q.c > 0) q.c -= d; else q.l = q.l > 0.12 ? q.l * 0.35 : 0;       // a beat, and then all of them at once
@@ -15451,7 +15500,7 @@ if (!back) pauldron(K, true); else pauldron(K, false);
 leg(K, true); leg(K, false);
 trunk(K); seam(K, BR1, 0); seam(K, BR2, 0); seam(K, BR3, 0); seam(K, CRACK, 1);
 if (back) head(K);
-coat(K, true, 0); if (back) { backSeam(K, BACK2, 0); backSeam(K, BACK3, 0); backSeam(K, BACK, 1); }
+coat(K, true, 0); cur = null; if (back) { backSeam(K, BACK2, 0); backSeam(K, BACK3, 0); backSeam(K, BACK, 1); }
 if (K.swN && !K.sb) arm(K, false, 1);
 pauldron(K, back); collar(K, true); if (!back) head(K);
 if (K.off) arm(K, true, 2);
@@ -29048,12 +29097,12 @@ if (st.long || st.still || st.scene || (!breathing && st.busy) || st.anchor !== 
 if (breathing && P.y === 0 && !P.hidden && (P.clip === 'land' || P.clip === 'rise')) play(P, 'idle');
 if (pw.u < 1) {
 pw.u = Math.min(1, pw.u + rdt * 3.2); k = eIO(pw.u); d = pw.u === 1 ? 0 : -Math.round(Math.sin(pw.u * PI) * 2.6);
-if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = d;
-if (pw.p1 !== pw.p0) P.x = P.px = pw.p0 + (pw.p1 - pw.p0) * k; if (pw.v1 !== pw.v0) V.x = V.px = pw.v0 + (pw.v1 - pw.v0) * k;
+if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = V.def.hd ? 0 : d;      // he slides, exactly (ART7.md, the wrongness)
+if (pw.p1 !== pw.p0) P.x = P.px = pw.p0 + (pw.p1 - pw.p0) * k; if (pw.v1 !== pw.v0) V.x = V.px = pw.v0 + (pw.v1 - pw.v0) * (V.def.hd ? pw.u : k);
 if (pw.u === 1) { a = pw.n & 1 ? P : V; if (loose(a) && a.y === 0) puff(a.x + (a.flip ? 6 : -6), 0, false); }
 return;
 }
-pw.wait += rdt; if (pw.wait < (pw.n ? 0.2 + (pw.n * 7 % 5) * 0.11 : 0.25)) return;
+pw.wait += rdt; k = (pw.n ? 0.2 + (pw.n * 7 % 5) * 0.11 : 0.25) - pw.wait; V.soon = k > 0 && k < 0.2 ? k : 0; if (k > 0) return;
 pw.wait = 0; pw.p0 = pw.p1 = P.x; pw.v0 = pw.v1 = V.x; d = sgn(V.x - P.x); k = [-1, 1, 1, -1][pw.n & 3] * (pw.n % 3 === 2 ? 7 : 13); pw.vy = V.y;      // he presses, you give; you press, he gives
 if (loose(V)) { V.md = 0; pw.v1 = clamp(V.x + d * k, WL + 26, WR - 26); } if (loose(P)) { P.md = 0; pw.p1 = clamp(P.x + d * k * 0.75, WL + 26, WR - 26); }
 pw.n++; pw.u = 0;
@@ -29454,7 +29503,7 @@ q = row[f] = n ? { x: sx / n - img.w / 2, y: sy / n - img.h } : { x: 0, y: -22 }
 }
 return q;
 }
-function hubX() { var a = wh.host || V, q = shoulders(a), d = a.flip ? -1 : 1; return a.x + d * (clamp(q.x, -7, 7) - 3) + wh.fx; }
+function hubX() { var a = wh.host || V, q = shoulders(a), d = a.flip ? -1 : 1; return a.x + d * (clamp(q.x, -7, 7) - 3) + (a.lag || 0) + wh.fx; }
 function hubY() { var a = wh.host || V; return a.y + Math.min(shoulders(a).y - 9, -28) + wh.fy; }
 function spokeA(k) { return -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa; }
 function wheelHome() {

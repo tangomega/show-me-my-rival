@@ -371,12 +371,12 @@
       if (breathing && P.y === 0 && !P.hidden && (P.clip === 'land' || P.clip === 'rise')) play(P, 'idle');
       if (pw.u < 1) {
         pw.u = Math.min(1, pw.u + rdt * 3.2); k = eIO(pw.u); d = pw.u === 1 ? 0 : -Math.round(Math.sin(pw.u * PI) * 2.6);
-        if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = d;
-        if (pw.p1 !== pw.p0) P.x = P.px = pw.p0 + (pw.p1 - pw.p0) * k; if (pw.v1 !== pw.v0) V.x = V.px = pw.v0 + (pw.v1 - pw.v0) * k;
+        if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = V.def.hd ? 0 : d;      // he slides, exactly (ART7.md, the wrongness)
+        if (pw.p1 !== pw.p0) P.x = P.px = pw.p0 + (pw.p1 - pw.p0) * k; if (pw.v1 !== pw.v0) V.x = V.px = pw.v0 + (pw.v1 - pw.v0) * (V.def.hd ? pw.u : k);
         if (pw.u === 1) { a = pw.n & 1 ? P : V; if (loose(a) && a.y === 0) puff(a.x + (a.flip ? 6 : -6), 0, false); }
         return;
       }
-      pw.wait += rdt; if (pw.wait < (pw.n ? 0.2 + (pw.n * 7 % 5) * 0.11 : 0.25)) return;
+      pw.wait += rdt; k = (pw.n ? 0.2 + (pw.n * 7 % 5) * 0.11 : 0.25) - pw.wait; V.soon = k > 0 && k < 0.2 ? k : 0; if (k > 0) return;
       pw.wait = 0; pw.p0 = pw.p1 = P.x; pw.v0 = pw.v1 = V.x; d = sgn(V.x - P.x); k = [-1, 1, 1, -1][pw.n & 3] * (pw.n % 3 === 2 ? 7 : 13); pw.vy = V.y;      // he presses, you give; you press, he gives
       if (loose(V)) { V.md = 0; pw.v1 = clamp(V.x + d * k, WL + 26, WR - 26); } if (loose(P)) { P.md = 0; pw.p1 = clamp(P.x + d * k * 0.75, WL + 26, WR - 26); }
       pw.n++; pw.u = 0;
@@ -803,7 +803,7 @@
       }
       return q;
     }
-    function hubX() { var a = wh.host || V, q = shoulders(a), d = a.flip ? -1 : 1; return a.x + d * (clamp(q.x, -7, 7) - 3) + wh.fx; }
+    function hubX() { var a = wh.host || V, q = shoulders(a), d = a.flip ? -1 : 1; return a.x + d * (clamp(q.x, -7, 7) - 3) + (a.lag || 0) + wh.fx; }
     function hubY() { var a = wh.host || V; return a.y + Math.min(shoulders(a).y - 9, -28) + wh.fy; }
     function spokeA(k) { return -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa; }
     function wheelHome() {

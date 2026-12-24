@@ -75,23 +75,17 @@
   function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.24 : 1); }
   var RX = 4.7, RY = 6.6, HAIR = [NI[0], SN[0], SN[1], SN[2], SN[3]];
   function hairSh(lon, v, l) { return pick(HAIR, 0.4 + l * 2.8 + M.sin(v * 11 + M.abs(lon) * 0.05) * 0.8); }
-  function shade(lon, l, k) { var t = k + l * 2.3; if (M.abs(lon) > 58) t -= 1; return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0]; }
+  // both are asleep. One is pleased, one is not
   function laugh(lon, v, l) {
-    var y = v * RY * 2, u, e, w; if (lon >= 0) return 0; if (lon < -78) return hairSh(lon, v, l);
-    if (lon > -5) return AU[l > 0.45 ? 4 : 3];
-    u = (lon + 29) / 17; if (u > -1 && u < 1) { e = 3.4 - u * u * 3.4; w = 1.5 - u * u * 0.6; if (y > e - w && y < e + w * 0.8) return NI[0]; if (y >= e + w * 0.8 && y < e + w * 0.8 + 1) return BO[2]; }
-    u = (lon + 27) / 21; if (u > -1 && u < 1) { e = 8.4 - u * u * 2.4; if (y > e - 0.6 && y < e + 0.6) return BO[1]; }
-    u = lon / -56; if (u < 1) { e = -5.6 + u * u * 5.4; w = 2.3 * (1 - u * u * 0.75); if (y > e - w && y < e + w) return y > e + w - 1.7 && (-lon % 11) > 2.4 && u < 0.8 ? BO[3] : NI[0]; if (y <= e - w && y > e - w - 1) return BO[2]; }
-    return shade(lon, l, 2.9);
+    var t; if (lon >= 0) return 0; if (lon < -78) return hairSh(lon, v, l); if (lon > -4) return AU[l > 0.45 ? 4 : 3];
+    t = C.calm(lon - 1, v * RY * 2 - 0.6, l, 3.4, -0.5); return BO[t];
   }
   function weep(lon, v, l) {
-    var y = v * RY * 2, u, e, w; if (lon < 0) return 0; if (lon > 78) return hairSh(lon, v, l);
-    if (lon < 3) return AU[2];
-    u = (lon - 26) / 16; if (u > -1 && u < 1) { e = 2.2 - u * 1.8; w = 1.5 - u * u * 0.8; if (y > e - w && y < e + w * 0.7) return NI[0]; if (u > -0.2 && u < 0.3 && y <= e - w && y > e - w - 3) return AU[3]; }
-    u = (lon - 25) / 20; if (u > -1 && u < 1) { e = 6 - u * 2.4; if (y > e - 0.6 && y < e + 0.6) return BO[0]; }
-    u = lon / 46; if (u < 1) { e = -5 - u * u * 4; w = 1.7 * (1 - u * u * 0.7); if (y > e - w && y < e + w) return NI[0]; }
-    return shade(lon, l, 1.9);
+    var t, y = v * RY * 2; if (lon < 0) return 0; if (lon > 78) return hairSh(lon, v, l); if (lon < 3) return AU[2];
+    if (lon > 21 && lon < 28 && y > -4.4 && y < -1.2) return AU[4];                                                                                             // one drop, gilded: it was painted on
+    t = C.calm(lon, y + 0.4, l, -3.4, 1.6); return WAN[t];
   }
+  var WAN = [BO[0], BO[1], BO[1], BO[2], BO[3], BO[4]];
   // a wig carved out of one block and lacquered
   var WIG = [4.0, 4.6, 3.2, 6.8, 0.6, 8.2, -3.2, 8.6, -6.2, 6.2, -7.2, 2, -6.6, -2.6, -4.4, -4.6, -2, 0], ROLL = mat(HAIR, 0.4, 4);
   function wigSh(x, y) { return pick(HAIR, 1.3 + y * 0.17 + M.sin(x * 1.25 - y * 1.25 + 0.6) * 1.1); }
@@ -155,17 +149,30 @@
 
   // ================================================================ the strings
   // order: near wrist, far wrist, near elbow, far elbow, near shoulder, far shoulder, head. Where they are tied above, out of the picture
+  // The sword arm and the knees are not on them. Those threads go to his own free hand: he does it himself. (What is wrong with him: they are slack while he
+  // hangs there, all of them, and they go tight a moment before a limb moves: rig7, manner.wait.)
   var TIE = [-13, 15, -20, 22, -6, 7, 1], CUT = [3, 4, 0, 1, 5, 6, 2], TOP = 104, live = null, TH = [BO[2], BO[2], BO[2], BO[1], BO[1], BO[0]];
   function tieOf(K, j) { return j === 0 ? K.hand : j === 1 ? K.handF : j === 2 ? K.el : j === 3 ? K.elF : j === 4 ? K.sh : j === 5 ? K.shF : K.head; }
+  var slackness = 0;
+  function thread(C, x0, y0, x1, y1, sag, c, hx, hy) {         // from a finger of his own to a limb of his own
+    var dx = x1 - x0, dy = y1 - y0, n = M.max(2, M.max(M.abs(dx), M.abs(dy)) * 2 + sag * 3 | 0), i, u, X, Y;
+    for (i = 0; i <= n; i++) { u = i / n; X = x0 + dx * u; Y = y0 + dy * u - sag * 4 * u * (1 - u); if ((X - hx) * (X - hx) + (Y - hy) * (Y - hy) < 62) continue; C.glow(C.X0 + X * 2, C.Y0 - M.max(0.5, Y) * 2, c, true); }
+  }
+  function own(C, K) {
+    var a = M.atan2(K.handF[1] - K.elF[1], K.handF[0] - K.elF[0]), x = K.handF[0] + M.cos(a) * 1.6, y = K.handF[1] + M.sin(a) * 1.6 - 1.2, g = slackness * 7 + K.u[3] * 5, c = slackness < 0.3 ? BO[4] : BO[3], w = K.u[2];
+    if (w < 3.6) thread(C, x - 1, y, K.hand[0], K.hand[1] + 1.4, g, c, K.head[0], K.head[1]);
+    if (w < 5.4) { thread(C, x + 0.2, y, K.kn[0] + 0.5, K.kn[1] + 1.6, g * 0.5, c, K.head[0], K.head[1]); thread(C, x + 1.2, y, K.knF[0] + 0.5, K.knF[1] + 1.6, g * 0.4, BO[2], K.head[0], K.head[1]); }
+  }
   function strings(C, K) {
     var j, q, x, y, ax, i, n, u, sag, X, Y, cx, w, end, over, hx = K.head[0], hy = K.head[1], z, st = live; live = null;
     cx = st ? st.L[0] : K.neck[0] * 0.6;
-    for (j = 0; j < 7; j++) {
-      q = tieOf(K, j); x = q[0]; y = q[1] + (j === 6 ? 7.4 : j > 1 ? 1.4 : 0.8); if (j === 6) { x -= M.sin(K.r * RAD) * 7; y += M.cos(K.r * RAD) * 7 - 7; }
-      ax = cx + TIE[j] * 0.45 + (x - cx) * 0.6; sag = (st ? st.L[2 + j] : 0) + K.u[3] * (4 + j); w = M.max(0, M.min(1, K.u[2] - CUT[j])); end = w * 0.8; n = (TOP - y) * 2 | 0; if (n < 2) continue; over = !(j & 1) && j < 4;
+    slackness = st ? st.k6[42] : 0.6; own(C, K);
+    for (j = 1; j < 7; j++) {
+      if (j === 2) continue; q = tieOf(K, j); x = q[0]; y = q[1] + (j === 6 ? 7.4 : j > 1 ? 1.4 : 0.8); if (j === 6) { x -= M.sin(K.r * RAD) * 7; y += M.cos(K.r * RAD) * 7 - 7; }
+      ax = cx + TIE[j] * 0.45 + (x - cx) * 0.6; sag = (st ? st.L[2 + j] : 0) + K.u[3] * (4 + j) + slackness * (4.5 - (j & 3) * 0.7); w = M.max(0, M.min(1, K.u[2] - CUT[j])); end = w * 0.8; n = (TOP - y) * 2 | 0; if (n < 2) continue; over = !(j & 1) && j < 4;
       for (i = 0; i < n; i++) {
         u = i / n; if (u < end) continue;
-        X = x + (ax - x) * u + sag * M.sin(u * M.PI) * (j & 1 ? 1 : -1) + sag * 0.5 * M.sin(u * 6.28 + K.t * 1.7 + j) + (w > 0 ? w * 7 * M.sin((u - end) * 16 + K.t * 9 + j) * (1 - u) : 0); Y = y + i * 0.5;
+        X = x + (ax - x) * u + sag * M.sin(u * M.PI) * (j & 1 ? 1 : -1) + sag * 0.5 * M.sin(u * 6.28 + 1.7 + j) + (w > 0 ? w * 7 * M.sin((u - end) * 16 + K.t * 9 + j) * (1 - u) : 0); Y = y + i * 0.5;
         if (over) { z = (X - hx) * (X - hx) + (Y - hy) * (Y - hy); if (z < 66) continue; }
         if (u > 0.72 && (i % 7) > 7 - (u - 0.72) * 20) continue;                                      // it goes into the dark up there
         C.glow(C.X0 + X * 2, C.Y0 - Y * 2, TH[M.min(5, u * 5.4 | 0)], over);
@@ -184,15 +191,8 @@
     if (free === undefined) free = 0.15;
     if (!L) { L = s.k6 = new Float32Array(48); L[40] = -1; }
     dt = t - L[40]; dx = (a.x - s.px) * (a.flip ? -1 : 1); if (M.abs(dx) > 46) dx = 0;
-    if (a.clip === 'idle' || a.clip === 'taunt2' || a.clip === 'taunt') {                            // he hangs in a slow draught; now and then a string is tried
-      e = M.sin(t * 1.15); P[0] += e * 1.0; P[2] += e * 0.7; P[3] += M.sin(t * 2.3) * 0.25; P[11] += e * 0.8; P[25] += e * 0.8; P[16] += e * 1.1; P[5] += e * 1.9; P[7] += M.sin(t * 1.15 - 0.4) * 2.1; P[14] += M.sin(t * 1.15 - 0.7) * 3;
-      if (a.clip === 'idle') {
-        n = t / 2.7 | 0; q = t - n * 2.7; h = HT[n * 37 & 1023]; e = q < 0.07 ? q / 0.07 : M.exp((0.07 - q) * 4.5);
-        if (h < 0.3) { P[17] += e * 7; P[16] += e * 2; } else if (h < 0.6) P[20] += e * (h < 0.45 ? 22 : -16); else if (h < 0.8) { P[6] += e * 6; P[5] += e * 2; } else { P[1] += e * 1.4; P[3] += e * 1.8; }
-      }
-    } else if (a.clip === 'tell_S') { P[5] += M.sin(t * 2) * 0.6; P[6] += M.sin(t * 1.6) * 0.4; }
     if (L[40] < 0 || dt > 0.4) { for (i = 0; i < 8; i++) { L[16 + i * 2] = P[LOOSE[i]]; L[17 + i * 2] = 0; } L[0] = P[2] * 0.6; L[1] = 0; dt = 0; }
-    L[40] = t;
+    L[40] = t; e = s.rdt || dt; L[42] = s.soon > 0 || !s.alone && a.clip !== 'idle' ? 0 : M.min(1, L[42] + e * 1.6);
     for (i = 0; i < 8; i++) {
       o = 16 + i * 2; k = LOOSE[i]; if (dt > 0) { L[o] -= dx * LAG[i]; for (n = 0; n < 2; n++) { L[o + 1] += ((P[k] - L[o]) * STIFF[i] - L[o + 1] * DAMP[i] * 1.6) * dt / 2; L[o] += L[o + 1] * dt / 2; } }
       w = i < 2 ? BOTH[a.clip] ? 0 : 1 : i < 6 ? free : i === 6 ? 0.8 : free * 0.6; e = L[o] - P[k]; q = i === 6 ? 40 : 11; if (e > q) { e = q; L[o] = P[k] + q; } else if (e < -q) { e = -q; L[o] = P[k] - q; } P[k] += e * w;
@@ -211,8 +211,8 @@
   function mix(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
   function clip(name, rows) { over[name] = rows.map(function (q, i) { return q.h && q.n && q.a ? q : mix(G.POSE.rival[name][i], q); }); }
   var HU = [-22, -26, 0, 0];
-  function hang(p) { return mix({ h: [-1.2, 16.4], n: [0.4, 28], b: 0.5, f: [3, 0.2], g: [-2.6, 0.7], k: [1, -1], a: [-9.8, 19.6], e: -1, s: -104, o: [10.6, 19.4], oe: 1, of: 1, r: -13, u: HU }, p); }
-  over.idle = [hang({}), hang({ r: -14 }), hang({ h: [-1.2, 16.3] }), hang({ r: -13 }), hang({ r: -12 }), hang({})];
+  function hang(p) { return mix({ h: [-1.2, 16.4], n: [0.4, 28], b: 0.5, f: [3, 0.2], g: [-2.6, 0.7], k: [1, -1], a: [-9.8, 19.6], e: -1, s: -104, o: [10.4, 30.4], oe: -1, of: 1, fg: 0.4, r: 0, u: HU }, p); }
+  over.idle = [hang({}), hang({})];
   // up: the wrist is hauled over his head, a knee comes with it. The other hand forgets to
   function up(p) { return mix({ h: [-1, 17.6], n: [-1.6, 29], b: 1.5, f: [7.4, 8], g: [-2.4, 0], k: [1, -1], a: [-9.6, 38.6], e: 1, s: 146, o: [12.4, 25], oe: 1, fg: 0, r: 8, u: [-30, 0, 0, 0] }, p); }
   over.tell_S = [hang({ a: [-6, 26], s: 100, o: [11, 21] }), up({ h: [-1, 17], a: [-9.6, 34], s: 112, f: [5, 4] }), up({ r: 14, a: [-9.8, 39.4], s: 152, f: [7.8, 9] }), up({}), up({ r: 7 })];
@@ -281,6 +281,7 @@
       { id: 'tails', C: 13, N: 8, th: [48, 312], pin: 'hip', top: [2.9, 3.5], drop: -2.6, hem: [7.4, 7.4], len: tailLen, mem: 0.014, air: 2.9, col: tailsCol, sub: 2 },
       { id: 'bow', chain: true, N: 7, len: 13, w: 2, wid: bowW, ph: 1, air: 3, mem: 0.01, at: function (K, o) { var a = K.r * RAD; o[0] = K.head[0] - M.cos(a) * 6.8 + M.sin(a) * 1; o[1] = K.head[1] - M.sin(a) * 6.8 - M.cos(a) * 1; o[2] = 0; }, col: bowCol, solid: false, sub: 1 }
     ],
+    manner: { wait: 0.1, breath: 0.6 },
     live: loosen,
     draw: function (C, K) {
       var B = this; if (live) slacken(K, live.L); ruff(K);

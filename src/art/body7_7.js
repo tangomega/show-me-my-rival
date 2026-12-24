@@ -17,9 +17,16 @@
   var rmp = GREEN, tone = 0, cx_ = 0, cy_ = 0, off_ = 0, wide = 0, hole = 0, OPEN = 0;
   function paneSh(x, y, X, Y) {
     var d = (x - cx_) * 0.88 + (y - cy_) * 0.47, t = tone, c;
+    if (FACED && (t = faceSh(x - cx_, y - cy_, X, Y)) >= 0) return t; t = tone;
     if (hole && d > hole - wide && d < hole + wide && M.abs((y - cy_) * 0.88 - (x - cx_) * 0.47) < 3.7) { c = C.at(X + 1, Y); return c ? TINT[c] : 0; }
-    d -= off_; if (d > 0 && d < 1.5 || d > 2.2 && d < 2.75) t++;
+    d -= off_; t = tone; if (d > 0 && d < 1.5 || d > 2.2 && d < 2.75) t++;
     return rmp[t < 0 ? 0 : t > 5 ? 5 : t];
+  }
+  // what is wrong with him: wherever a pane of him is turned to you, his face is in it, upright, looking out. If he turns his back it is in his back
+  var FACED = 0, cur = null, IMG = [NI[0], ST[2], ST[1], ST[3], ST[4], ST[5]];
+  function faceSh(x, y) {
+    var u = x / 3.7, v = y / 5.3, q = u * u + v * v * (v < 0 ? 1 + 0.12 * v : 1); if (q > 1) return -1; if (q > 0.9) return NI[0];
+    return IMG[C.calm(M.asin(u) / RAD, v * 11.4, 0.42 - u * 0.5, 0, 0.6)];
   }
   function at(i, x, y, z) { PX[i] = x; PY[i] = y; PZ[i] = z; }
   // n corners in PX PY PZ. o: how it was cut: bias of its light. h: half width of the clear band through it (0 none). e: how bright its edges are (0..2)
@@ -84,10 +91,17 @@
       if (i) { if (w) C.line(x + 0.5, y, X + 0.5, Y, AU[2]); C.line(x, y, X, Y, w ? AU[4] : AU[3]); } x = X; y = Y;
     }
   }
+  var PICK = -1;
   function noCol() { return 0; }
   function coat(K, near, from) {
     var q = K.coat, i, j, k, n, o, z, x = q.x, y = q.y, w = q.z, a, b, c, d, g, ins, m;
     for (j = 0; j < NS; j++) { z = 0; for (i = 1; i < ROWS; i++) { o = i * COLS + j; z += w[o] + w[o + 1]; } for (k = j; k > 0 && ZZ[k - 1] > z; k--) { ZZ[k] = ZZ[k - 1]; ORD[k] = ORD[k - 1]; } ZZ[k] = z; ORD[k] = j; }
+    m = 1e9; k = -1; ins = cur ? cur.f : -1;                    // the largest pane that looks at us; the one it is in has to be beaten clearly, so it does not flit
+    if (near) for (i = 1; i < 3; i++) for (j = 0; j < NS; j++) {
+      a = i * COLS + j; b = a + 1; c = b + COLS; d = a + COLS; if ((w[a] + w[b] + w[c] + w[d]) / 4 <= -0.6) continue;
+      z = (x[c] - x[a]) * (y[d] - y[b]) - (x[d] - x[b]) * (y[c] - y[a]); g = M.min(M.abs(x[b] - x[a] + x[c] - x[d]) / 2, 9.5) * M.min(M.abs(y[a] - y[d] + y[b] - y[c]) / 2, 11); if (z < 0) continue; g *= i * NS + j === ins ? 1.5 : 1; if (-g < m) { m = -g; k = i * NS + j; }
+    }
+    if (near && cur) cur.f = k; PICK = near && m < -34 ? k : -1;
     for (n = 0; n < NS; n++) {
       j = ORD[n];
       for (i = ROWS - 2; i >= from; i--) {
@@ -97,7 +111,7 @@
         at(0, x[a] * k + x[b] * g, y[a] * k + y[b] * g, w[a] * k + w[b] * g); at(1, x[b] * k + x[a] * g, y[b] * k + y[a] * g, w[b] * k + w[a] * g);
         if (i < ROWS - 2) {                                                                                     // it hangs over the next one
           at(2, x[c] + (x[c] - x[b]) * 0.12 + (x[c] - K.mid[0]) * o, y[c] + (y[c] - y[b]) * 0.12, w[c] * (1.06 + o)); at(3, x[d] + (x[d] - x[a]) * 0.12 + (x[d] - K.mid[0]) * o, y[d] + (y[d] - y[a]) * 0.12, w[d] * (1.06 + o));
-          pane(4, ins ? DEEP : SILV[m] ? SILVER : GREEN, ins ? -0.4 : BIAS[m], CLEAR[m], ins ? 0 : 1);
+          FACED = m === PICK ? 1 : 0; pane(4, ins ? DEEP : SILV[m] ? SILVER : GREEN, ins ? -0.4 : BIAS[m], CLEAR[m], ins ? 0 : 1); FACED = 0;
         } else {                                                                                                // the last is a point
           at(2, x[b] + (x[c] - x[b]) * 0.5, y[b] + (y[c] - y[b]) * 0.5, w[c]); at(3, (x[c] + x[d]) / 2, M.max(0.6, (y[c] + y[d]) / 2), (w[c] + w[d]) / 2); at(4, x[a] + (x[d] - x[a]) * 0.5, y[a] + (y[d] - y[a]) * 0.5, w[d]);
           pane(5, ins ? DEEP : SILV[m] ? SILVER : GREEN, ins ? -0.4 : BIAS[m], CLEAR[m], ins ? 0 : 1);
@@ -143,10 +157,9 @@
   var RIM = [0, 7.8, 3.2, 4.4, 4.0, 0.8, 2.5, -4.2, 0, -7.4, -2.5, -4.2, -4.0, 0.8, -3.2, 4.4], hx = 0, hy = 0, hc = 1, hs = 0, yc = 1, ys = 0;
   function hp(i, w, v, d) { var X = w * yc + d * ys; PX[i] = hx + X * hc - v * hs; PY[i] = hy + X * hs + v * hc; PZ[i] = d * yc - w * ys; }       // w to his left, v up, d out of the mirror
   function mirrorSh(x, y) {
-    var dx = x - hx, dy = y - hy, w = (dx * hc + dy * hs) / yc, v = dy * hc - dx * hs, d = w * 0.75 + v * 0.66, a = M.abs(w), e;
-    // the face somebody scratched into it: two cuts where eyes would be, and a short one for a mouth; the near eye was cut too far
-    e = a - 1.75 + (v - 1) * 0.10; if (v > (w < 0 ? -1.7 : -0.4) && v < 2.8 && e > -0.36 && e < 0.36) return NI[0];
-    e = v + 3.4; if (w > -1.9 && w < 1.5 && e > -0.3 && e < 0.3) return NI[0];
+    var dx = x - hx, dy = y - hy, w = (dx * hc + dy * hs) / yc, v = dy * hc - dx * hs, d = w * 0.75 + v * 0.66, e;
+    // a face, engraved in it with one line for each thing: two lids, a nose, a mouth
+    e = C.calm(M.asin(M.max(-1, M.min(1, w / 4.6))) / RAD, v * 1.55, 0.3, 0, 0.6); if (e === 0) return NI[1]; if (e === 2 && M.abs(w) < 3.4) return ST[2];
     return ST[d > 4.4 ? 3 : d > 2.2 ? 5 : d > 1.6 ? 3 : d > -1.6 ? 4 : d > -2.2 ? 5 : d > -4.4 ? 3 : 2];
   }
   function backSh(x, y) { var dx = x - hx, dy = y - hy, w = (dx * hc + dy * hs) / yc; return M.abs(w) < 0.4 ? ST[2] : w < 0 ? TE[0] : PA[0]; }
@@ -194,7 +207,7 @@
   // ================================================================ loose and shut
   var loose = 0;
   function live(P, s, a) {
-    var q = s.glass, i, v = 0, d; if (!q) q = s.glass = { o: new Float32Array(36), l: 0, t: 0, c: 0 };
+    var q = s.glass, i, v = 0, d; if (!q) q = s.glass = { o: new Float32Array(36), l: 0, t: 0, c: 0, f: -1 }; cur = q;
     d = s.time - q.t; q.t = s.time; if (!(d > 0.001)) { loose = q.l; return; }
     for (i = 0; i < 24; i++) if (i < 9 || i > 10 && i < 13 || i > 15 && i < 18 || i === 23) v += M.abs(P[i] - q.o[i]) * (i === 23 ? 0.2 : 1); for (i = 0; i < 36; i++) q.o[i] = P[i];
     v = v / d; if (v > 90) { q.c = 0.09; q.l += (M.min(1, v / 420) - q.l) * M.min(1, d * 30); } else if (q.c > 0) q.c -= d; else q.l = q.l > 0.12 ? q.l * 0.35 : 0;       // a beat, and then all of them at once
@@ -236,7 +249,7 @@
       leg(K, true); leg(K, false);
       trunk(K); seam(K, BR1, 0); seam(K, BR2, 0); seam(K, BR3, 0); seam(K, CRACK, 1);
       if (back) head(K);
-      coat(K, true, 0); if (back) { backSeam(K, BACK2, 0); backSeam(K, BACK3, 0); backSeam(K, BACK, 1); }
+      coat(K, true, 0); cur = null; if (back) { backSeam(K, BACK2, 0); backSeam(K, BACK3, 0); backSeam(K, BACK, 1); }
       if (K.swN && !K.sb) arm(K, false, 1);
       pauldron(K, back); collar(K, true); if (!back) head(K);
       if (K.off) arm(K, true, 2);

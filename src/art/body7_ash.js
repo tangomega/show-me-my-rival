@@ -3,19 +3,21 @@
 // See ART7.md, "Bodies". Two hands on the hilt: u: [1] in a pose lays the far hand on it, whatever `o` says.
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, BZ = P7.bronze;
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, BZ = P7.bronze;
 
   // ---------------------------------------------------------------- cloth
   var DOWN = false, OVER = false;                                                        // the second pass of a cloth: only what faces you, laid over the body
-  function worn(U, n) { var k = M.imul((U * n | 0) + 11, 374761393); return ((k ^ (k >>> 13)) >>> 0) % 100; }
-  function tear(U) { return 0.045 * M.sin(U * 23 + 1) + 0.05 * M.sin(U * 41) + 0.0011 * worn(U, 34); }      // how much of the hem is gone, 0..0.2
+  var WN = new Uint8Array(128), TR = new Float32Array(1024);
+  (function () { var i, k; for (i = 0; i < 128; i++) { k = M.imul(i + 11, 374761393); WN[i] = ((k ^ (k >>> 13)) >>> 0) % 100; } for (i = 0; i < 1024; i++) { k = i / 512; TR[i] = 0.045 * M.sin(k * 23 + 1) + 0.05 * M.sin(k * 41) + 0.0011 * WN[k * 34 & 127]; } })();
+  function worn(U, n) { return WN[U * n & 127]; }
+  function tear(U) { return TR[U * 512 & 1023]; }      // how much of the hem is gone, 0..0.2
   var CLOAK = [WO[0], WO[1], WO[2], WO[3], WO[4]], LINE = [NI[0], WO[0], WO[0], WO[1], WO[2]], HOOD = [WO[0], WO[1], WO[2], WO[3], WO[4], WO[5]];
   function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
   function cloakCol(U, V, T, inner) {
     var e = 0.93 - tear(U), p, t;
     if (V > e || inner && OVER) return 0;
     if (inner) return pick(LINE, 0.9 + T * 1.8 + V * 0.6);
-    p = M.sin(U * 38 + M.sin(V * 3 + U * 7) * 0.8); t = 2.05 + T * 2.1 + p * (0.25 + V * 0.75) - V * 0.55;
+    p = sin(U * 38 + sin(V * 3 + U * 7) * 0.8); t = 2.05 + T * 2.1 + p * (0.25 + V * 0.75) - V * 0.55;
     if (V > e - 0.035) return WO[0];
     if (U < 0.02 || U > 0.98) return pick(CLOAK, t - 1);
     if (U > 0.2 && U < 0.31 && V > 0.52 && V < 0.68) { if (U < 0.215 || U > 0.297 || V < 0.535 || V > 0.665) return WO[1]; return pick(PATCH, t); }     // a patch, sewn on in a hurry
@@ -26,14 +28,14 @@
     var e = 0.95 - tear(U + 0.3) * 1.5, t;
     if (V > e || inner && OVER) return 0;
     if (inner) return pick(LINE, 0.8 + T * 1.8);
-    t = 2.3 + T * 2.2 + M.sin(U * 34 + 2) * V * 0.7;
+    t = 2.3 + T * 2.2 + sin(U * 34 + 2) * V * 0.7;
     return V > e - 0.09 ? WO[1] : pick(CLOAK, t);
   }
   function skirtCol(U, V, T, inner) {
     var e = 0.95 - tear(U + 0.6) * 1.2;
     if (V > e) return 0; if (inner) return WO[0];
     if (V > e - 0.08) return BZ[0];
-    return pick(DOWN ? CLOAK : TUNIC, 1.6 + T * 2.0 + M.sin(U * 44) * (0.3 + V * 0.6));
+    return pick(DOWN ? CLOAK : TUNIC, 1.6 + T * 2.0 + sin(U * 44) * (0.3 + V * 0.6));
   }
   var TUNIC = [SN[0], WO[1], BO[0], SN[3], BO[1]];
   function linenCol(U, V, T, inner) { return pick(LINEN, (inner ? 1.2 : 2.6) + T * 1.4); }
@@ -46,7 +48,7 @@
     if (V < 0.085) return pick(HOOD, 2.5 + T * 2.4);                       // the rolled hem
     if (V < 0.12) return pick(HOOD, 0.3 + T * 1.3);
     if (V > 0.3 && V < 0.94 && c < 0.045) return pick(HOOD, 0.6 + T * 1.6);  // a seam over the crown
-    t = 1.5 + T * 2.75 + M.sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
+    t = 1.5 + T * 2.75 + sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
     return pick(HOOD, t > 4.7 ? 4.7 : t);
   } });
   //           forward  up  half height  half width  how far it falls on the nape
@@ -144,13 +146,22 @@
     K.handF[0] = x; K.handF[1] = y; sd = K.u[1] ? 1 : -1; K.elF[0] = ax + dx / d * p - sd * dy / d * h; K.elF[1] = ay + dy / d * p + sd * dx / d * h;
   }
 
+  // what you do while you think: you breathe, and every five seconds you take a better grip. k4 plays it too, and a little sooner than you (body7_4.js).
+  // P: a pose in game units; t: seconds of standing; w: how much of it
+  function habit(P, t, w) {
+    var b = 0.5 - 0.5 * M.cos(t * 1.9), g = (t + 3.4) % 5.2, d, u; P[3] -= b * 0.9 * w; P[1] -= b * 0.35 * w; P[4] -= b * 0.25 * w; P[12] -= b * 0.8 * w; P[20] -= b * 3 * w;
+    if (g > 1.5) return; d = M.sin(M.min(1, g / 0.5) * M.PI / 2); u = g > 0.75 ? 1 - (g - 0.75) / 0.75 : 1; u = d * u * u * (3 - 2 * u) * w;          // the weight goes to the back foot, the point comes up, the eyes go down to the hands
+    P[0] -= 1.8 * u; P[2] -= 2.6 * u; P[3] -= 1.0 * u; P[11] -= 0.8 * u; P[12] += 1.6 * u; P[14] += 24 * u; P[20] -= 13 * u;
+  }
+  G.habit = habit;
+
   G.body('ash7', {
     from: 'player', poses: 'player', scale: [1.32, 1.42], face: 42, shoulder: 5.6, hipw: 2.3, drop: 3.3, arm: [8, 7.8], leg: [7.3, 7.4], ankle: 2, blade: 25, head: [5.6, 1.5],
     armw: [2.1, 2.0, 1.5], legw: [3.1, 2.3, 1.8], cuff: false,
     mat: { arm: sleeve, armF: sleeveF, glove: linen, gloveF: linenF, leg: hose, legF: hoseF, boot: shin, bootF: shinF },
     solid: [4.8, 4.6, 3.3],
     cloth: [
-      { id: 'cloak', C: 15, N: 9, th: [58, 302], pin: 'neck', top: [2.6, 3.4], drop: 1.4, yoke: [4.6, 7.0, 3.0, 0.8], hem: [9, 10], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 17 + 6 * b; }, mem: 0.007, air: 5, weight: 330, damp: 5, follow: 0.35, col: cloakCol, sub: 2 },
+      { id: 'cloak', C: 15, N: 9, th: [58, 302], pin: 'neck', top: [2.6, 3.4], drop: 1.4, yoke: [4.6, 7.0, 3.0, 0.8], hem: [9, 10], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 17 + 6 * b; }, mem: 0.07, lean: 1.1, air: 3, weight: 160, damp: 3, follow: 0.35, col: cloakCol, sub: 2 },
       { id: 'cape', C: 15, N: 4, th: [10, 350], pin: 'neck', top: [2.8, 3.6], drop: 0.2, yoke: [4.9, 7.4, 2.4, 0.9], hem: [6.4, 9.0], len: 5.4, mem: 0.08, air: 2, follow: 0.45, col: capeCol, sub: 2, solid: false },
       { id: 'skirt', C: 13, N: 4, th: [2, 358], pin: 'hip', top: [3.5, 4.2], drop: -1.2, hem: [5.4, 6.2], len: 7.4, mem: 0.06, air: 2, col: skirtCol, sub: 2 },
       { id: 'strip', chain: true, N: 7, len: 9, w: 0.8, ph: 1, air: 3.2, damp: 4, mem: 0.004, at: function (K, o) { o[0] = K.hand[0] * 0.7 + K.el[0] * 0.3; o[1] = K.hand[1] * 0.7 + K.el[1] * 0.3; o[2] = 6; }, col: linenCol, solid: false }
@@ -254,6 +265,7 @@
       land: [{ o: [9, 1], of: 1, r: -8 }, { o: [6, 1], of: 1, r: -14 }, { u: [1] }],
       spin: [null, null, { u: [1] }, { u: [1] }]
     },
+    live: function (P, s, a) { if (s.echo >= 0) habit(P, s.echo, 1); },
     draw: function (C, K) {
       var B = this, near = K.swN && !K.sb, bk = K.u[2] > 0.5, fr = K.off || K.u[0] > 0.5; twoHands(K, B); hood(K); DOWN = K.clip === 'death' && K.U[1] < 0.45;          // dead, he is one heap of brown cloth
       C.next(); C.sheet(K.cloak, -1); C.next(); C.sheet(K.cape, -1);
