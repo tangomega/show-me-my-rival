@@ -7631,677 +7631,6 @@ R.Art.ROOMS.vespers = { bg: vespersBg, fg: vespersFg };
 R.Art.ROOMS.leak = { bg: leakBg, fg: leakFg, level: level };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
-// ---- art/rooms_c.js ----
-(function (R) {
-'use strict';
-var Pix = R.Pix, P = R.Pal.hex, PAD = 72, LW = 180 + PAD * 2, UP = 206, DOWN = 56;
-function h32(x, y, s) {
-var n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0;
-n = Math.imul(n ^ (n >>> 13), 1274126177);
-return (n ^ (n >>> 16)) >>> 0;
-}
-function rnd(x, y, s) { return h32(x, y, s) / 4294967296; }
-var B4 = [0, 2, 3, 1];
-function dth(x, y, lv) { return B4[((y & 1) << 1) | (x & 1)] < lv; }
-function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-function wrap(v, n) { v %= n; return v < 0 ? v + n : v; }
-function num(v) { return v > 0 || v < 0 ? +v : 0; }
-function bake(img) { return typeof document === 'undefined' ? null : Pix.toCanvas(img); }
-function noise(x, s) { var i = Math.floor(x), f = x - i; f = f * f * (3 - 2 * f); return rnd(i, 0, s) * (1 - f) + rnd(i + 1, 0, s) * f; }
-function layer(up, down, fn) {
-var img = Pix.make(LW, up + down), x, y;
-if (fn) for (y = 0; y < up + down; y++) for (x = 0; x < LW; x++) img.d[y * LW + x] = fn(x - PAD, y - up) || 0;
-return { img: img, up: up, cv: null };
-}
-function px(l, x, fy, c) { Pix.set(l.img, x + PAD, fy + l.up, c); }
-function box(l, x, fy, w, h, c) { Pix.fill(l.img, x + PAD, fy + l.up, w, h, c); }
-function at(l, x, fy) { return Pix.get(l.img, x + PAD, fy + l.up); }
-function stamp(l, im, x, fy, flip) { Pix.blit(l.img, im, x + PAD, fy + l.up, flip); }
-function done(l) { l.cv = bake(l.img); return l; }
-function show(g, l, f, cx, fy) { if (l.cv) g.drawImage(l.cv, -PAD - Math.round(cx * f), fy - l.up); }
-function rect(g, x, y, w, h, c) { g.fillStyle = P[c]; g.fillRect(x, y, w, h); }
-function ramp(stops, x, fy) {
-var i = 0, a, b;
-while (i < stops.length - 2 && fy >= stops[i + 1][0]) i++;
-a = stops[i]; b = stops[i + 1];
-return dth(x, fy, Math.floor(clamp((fy - a[0]) / (b[0] - a[0]), 0, 1) * 4.99)) ? b[1] : a[1];
-}
-var STRIPS = [[-13, 4, 0.66], [-9, 4, 0.76], [-5, 5, 0.88], [0, 6, 1], [6, 8, 1.1], [14, 10, 1.22], [24, 32, 1.36]];
-function floorLayer(cols) {
-return done(layer(13, DOWN, function (x, fy) {
-var i = 0, s, c, e, w;
-while (i < 6 && fy >= STRIPS[i + 1][0]) i++;
-s = STRIPS[i]; c = cols[i]; w = 14 + i * 4; e = wrap(x + i * 9 + (i & 1) * 7, w);
-if (fy === s[0]) return c[2];
-if (e === 0 && i < 6) return c[0];
-return rnd(Math.floor((x + i * 9 + (i & 1) * 7) / w), i, 31) < 0.28 ? c[0] === 1 ? 1 : c[3] || c[1] : c[1];
-}));
-}
-function showFloor(g, l, cx, fy) {
-var i, s, w = 180;
-if (l.cv) for (i = 0; i < STRIPS.length; i++) {
-s = STRIPS[i];
-g.drawImage(l.cv, clamp(PAD + Math.round(cx * s[2]), 0, LW - w), s[0] + 13, w, s[1], 0, fy + s[0], w, s[1]);
-}
-}
-var FL = [];
-function flameCv(size, lean, fr) {
-var key = (size * 17 + lean + 8) * 3 + fr, im, pass, s, u, a, x, y, len, w, k, wd;
-if (FL[key] !== undefined) return FL[key];
-im = Pix.make(33, 25); len = [4, 6, 9, 13][size] - (fr === 1 ? 1 : 0) + Math.abs(lean) * 0.3 * (size + 1) / 3;
-wd = [0.9, 1.2, 1.75, 2.5][size];
-for (pass = 0; pass < 3; pass++) {
-x = 16.5; y = 18.5;
-for (s = 0; s < len; s += 0.4) {
-k = s / len;
-if (pass && (k > (pass === 1 ? 0.8 : 0.5) || k < 0.08)) { a = 0; } else {
-w = wd * (k < 0.3 ? 0.65 + k * 1.2 : (1 - k) / 0.7) * (pass === 0 ? 1 : pass === 1 ? 0.62 : 0.3);
-a = lean * 0.185;
-for (u = -w; u <= w; u += 0.4) Pix.set(im, Math.floor(x + u * Math.cos(a)), Math.floor(y + u * Math.sin(a)), pass === 0 ? (k > 0.72 ? 20 : 21) : pass === 1 ? 22 : 23);
-}
-a = lean * 0.185 * Math.min(1, 0.45 + k) + (fr - 1) * 0.16 * k * (lean ? 1.4 : 1);
-x += Math.sin(a) * 0.4; y -= Math.cos(a) * 0.4;
-}
-}
-return (FL[key] = bake(im));
-}
-function flick(t, i) { return h32(i, Math.floor(t / (0.11 + (h32(i, 7, 3) % 7) * 0.011)), 5) % 3; }
-function flame(g, x, y, size, lean, t, i) {
-var cv = flameCv(size, clamp(Math.round(lean * 8), -8, 8), flick(t, i));
-if (cv) g.drawImage(cv, x - 16, y - 18);
-}
-function halo(r, c1, c2) {                                 // sparse dithered disc of light
-var im = Pix.make(r * 2 + 1, r * 2 + 1), x, y, d;
-for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) {
-d = Math.sqrt(x * x + y * y) / r;
-if (d < 0.5 ? dth(x + r, y + r, 2) : d < 1 && dth(x + r, y + r, 1)) Pix.set(im, x + r, y + r, d < 0.5 ? c1 : c2);
-}
-return bake(im);
-}
-function frameOf(a) {
-var d = a.def, t = a.t, n = a.f1 - a.f0 + 1, F = R.Art.frameAt;
-if (a.seg > 0) return a.f0 + Math.min(n - 1, Math.floor(n * t / (a.seg * 1000)));
-if (t < d.total) return F(d, t);
-if (d.loopFrom && d.tail > 0) return F(d, d.total - d.tail + (t - d.total) % d.tail);
-return d.loop ? F(d, t % d.total) : d.n - 1;
-}
-var PO = { flip: false, alpha: 1, mask: undefined };
-function person(g, who, clip, f, x, y, flip, alpha, mask) { PO.flip = flip; PO.alpha = alpha; PO.mask = mask || undefined; R.Art.fighter(g, who, clip, f, x, y, PO); }
-var D = null;
-var Wd = { t: -1, w: 0, wb: 0, vb: 0, wc: 0, vc: 0, ph: 0, fl: 0, lit: [1, 1, 1, 1, 1, 1] };
-function potOf(o) { return clamp(o.out !== undefined ? num(o.out) : o.pot === undefined ? num(o.count) * 2 : num(o.pot), 0, 6); }
-function windStep(t, o) {
-var gust = clamp(num(o.gust), 0, 1), wind = clamp(num(o.wind), -1, 1), pot = potOf(o);
-var dir = (num(o.blow) || wind * (o.side || 1)) < 0 ? -1 : 1, to = dir * (Math.abs(wind) * (0.16 + pot * 0.11) * (1 - gust) + gust), dt = t - Wd.t, i, n, h, want;
-var snap = Wd.t < 0 || dt < 0 || dt > 0.5;
-if (dt === 0) return;
-Wd.t = t;
-if (snap) { Wd.w = Wd.wb = Wd.wc = to; Wd.vb = Wd.vc = 0; dt = 0; if (!Wd.ph) Wd.ph = 40; }
-n = Math.max(1, Math.ceil(dt / 0.02)); h = dt / n;
-for (i = 0; i < n; i++) {
-Wd.w += (to - Wd.w) * Math.min(1, h * 9);
-Wd.vb += ((to - Wd.wb) * 46 - Wd.vb * 8) * h; Wd.wb += Wd.vb * h;
-Wd.vc += ((to * 0.85 - Wd.wc) * 26 - Wd.vc * 3.4) * h; Wd.wc += Wd.vc * h;
-}
-Wd.ph += dt * (Wd.w * 120 + (gust > 0.05 ? dir * gust * 160 : 0));
-Wd.fl += dt * (0.7 + Math.abs(Wd.w) * 2.6);
-for (i = 0; i < 6; i++) {                                 // one candle for each breath held: yours go out from the left, its from the right
-want = (wind < 0 ? 5 - i : i) < Math.floor(pot + 0.01) ? 0 : 1;
-Wd.lit[i] = snap ? want : clamp(Wd.lit[i] + (want > Wd.lit[i] ? 1 : -1) * dt * 5, 0, 1);
-}
-}
-var BW = 13, BH = 7;
-function stoneOut(n, k) {                                   // is block n of course k missing?
-var x = n * BW + (k & 1) * 6 + 6, fy = -k * BH - 4, j = rnd(n, k, 41) - 0.5, dx = x - 90, dy = fy + 62;
-if (fy > -13) return false;
-if (fy > -62) return Math.abs(dx) < 62 + j * 12 && fy < -17 + (rnd(n, 3, 42) - 0.5) * 12;
-return Math.sqrt(dx * dx + dy * dy * 0.92) < 62 + j * 13 || (dx > -6 && dx < 44 && fy < -96 && fy > -150 && Math.abs(dx - 18) < 26 + (fy + 96) * 0.3 + j * 8);
-}
-function wallPx(x, fy) {
-var k = Math.floor((-fy - 1) / BH), ry = (-fy - 1) % BH, xo = x - (k & 1) * 6, n = Math.floor(xo / BW), rx = xo - n * BW, c, d;
-if (stoneOut(n, k)) return 0;
-c = rnd(n, k, 43) < 0.16 ? 4 : 3;
-if (fy < -120) c = 2 + (c === 4 ? 1 : 0);
-if (ry === 0 || rx === 0) c = 2;
-d = Math.sqrt((x - 90) * (x - 90) + (fy + 62) * (fy + 62) * 0.92);
-if (fy < -62 ? d < 74 : Math.abs(x - 90) < 74) {          // the moulded frame of the window that stood here
-d = fy < -62 ? d : Math.abs(x - 90);
-c = d > 72 ? 2 : d > 70 ? 5 : ry === 0 ? 3 : d > 64 ? 4 : 5;
-}
-if (rx === 0 && stoneOut(n - 1, k)) c = 7;
-else if (rx === BW - 1 && stoneOut(n + 1, k)) c = 7;
-else if (ry === BH - 1 && k < 25) { d = Math.floor((x - ((k + 1) & 1) * 6) / BW); if (stoneOut(d, k + 1)) c = fy > -40 ? 8 : 6; }
-else if (ry === 0 && k > 0) { d = Math.floor((x - ((k - 1) & 1) * 6) / BW); if (stoneOut(d, k - 1)) c = 1; }
-return c;
-}
-var SKY = [[-206, 1], [-176, 2], [-146, 2], [-122, 26], [-98, 26], [-80, 27], [-60, 27], [-46, 28], [60, 28]];
-var SKYF = [[-206, 26], [-160, 26], [-130, 27], [-100, 27], [-76, 28], [-56, 28], [-40, 9], [60, 9]];
-function ridge(x, s, amp, step) { return noise(x / step + 50, s) * amp + noise(x / (step * 0.42) + 50, s + 1) * amp * 0.45 + noise(x / (step * 0.16) + 50, s + 2) * amp * 0.16; }
-var CLW = 360;
-function cloudStrip(h, n, seed, cols) {
-var im = Pix.make(CLW, h), i, j, x, y, cx, cy, rx, ry, m = new Uint8Array(CLW * h), xx, q, k;
-for (i = 0; i < n; i++) {
-q = (i + rnd(i, 1, seed) * 0.7) * CLW / n; k = h * (0.3 + 0.4 * rnd(i, 2, seed));
-for (j = 0; j < 9; j++) {
-cx = q + (j - 4) * 9 + rnd(i, j + 9, seed) * 8; cy = k + (rnd(i, j + 20, seed) - 0.5) * 5 + Math.abs(j - 4) * 0.4;
-rx = 9 + rnd(i, j + 40, seed) * 11; ry = (4.6 - Math.abs(j - 4) * 0.8) * (0.6 + rnd(i, j + 60, seed) * 0.7) * h / 30 + 0.8;
-for (y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(h - 1, cy + ry); y++) for (x = Math.floor(cx - rx); x <= cx + rx; x++) {
-if ((x - cx) * (x - cx) / rx / rx + (y - cy) * (y - cy) / ry / ry < 1) { xx = wrap(x, CLW); m[y * CLW + xx] = 1; }
-}
-}
-}
-for (y = 0; y < h; y++) for (x = 0; x < CLW; x++) {
-if (!m[y * CLW + x]) continue;
-for (i = 0; y + i + 1 < h && m[(y + i + 1) * CLW + x]; i++);        // rows of cloud below this pixel
-im.d[y * CLW + x] = i < 1 ? cols[2] : i < 3 ? (dth(x, y, 2) ? cols[2] : cols[1]) : i < 5 ? cols[1] : i < 7 && dth(x, y, 2) ? cols[1] : cols[0];
-}
-return bake(im);
-}
-function showCloud(g, cv, off, y) {
-var x = -Math.floor(wrap(off, CLW));
-if (!cv) return;
-g.drawImage(cv, x, y);
-if (x + CLW < 180) g.drawImage(cv, x + CLW, y);
-}
-var CLOTH = [[7, 58, [16, 17, 18], 24, 25, 3], [8, 66, [15, 14, 13], 12, 11, 8], [11, 88, [1, 1, 2], 1, 0, 5], [3, 24, [16, 17, 17], 17, 0, 6]];
-var CX = 92, CY = 78, CWID = 184, CHGT = 176, CB = [];
-function clothCv(kind, lean, ph) {
-var key = (kind * 17 + lean + 8) * 8 + ph, K = CLOTH[kind], hw = K[0], len = K[1], im, s, u, x, y, th, e, a, f, c, col, lim, m, cut;
-if (CB[key] !== undefined) return CB[key];
-im = Pix.make(CWID, CHGT); e = lean / 8; a = ph * Math.PI / 4;
-x = CX; y = CY; cut = [];
-for (s = 0; s < len; s += 0.4) {
-f = s / len;
-th = e * 1.5 * Math.min(1, 0.3 + s / 20) + (0.07 + 0.42 * Math.abs(e)) * Math.sin(s * 7.5 / len - a) * Math.min(1, f * 1.8);
-for (u = -hw; u <= hw; u += 0.45) {
-col = Math.round(u); lim = len * (0.72 + 0.28 * rnd(col >> 1, 1, K[5])) - (Math.abs(col) < 2 ? len * 0.16 : 0);
-if (s > lim || (f > 0.45 && rnd(col >> 1, Math.floor(s / 5), K[5] + 9) < 0.1 * f)) continue;
-m = Math.sin(s * 8 / len - a + u * 0.22 + e);
-c = K[2][m > 0.45 ? 2 : m > -0.45 ? 1 : 0];
-if (Math.abs(u) > hw - 1.1 && kind < 2) c = m > -0.2 ? K[3] : K[2][0];
-if (K[4]) {                                            // the mark: a hood over a blade
-var my = s - len * 0.33, mr = Math.sqrt(u * u + my * my);
-if ((mr > 2.6 && mr < 4.2 && my < 1.5) || (Math.abs(u) < 0.7 && my > -1 && my < 13) || (Math.abs(u) < 3 && my > 4.5 && my < 6)) c = m > -0.3 ? K[4] : K[3];
-}
-Pix.set(im, Math.round(x + u * Math.cos(th)), Math.round(y - u * Math.sin(th)), c);
-}
-x += Math.sin(th) * 0.4; y += Math.cos(th) * 0.4;
-}
-return (CB[key] = bake(im));
-}
-function cloth(g, kind, x, y, lag) {
-var ph = Math.floor(wrap(Wd.fl * 1.5 + lag, 8)), cv = clothCv(kind, clamp(Math.round((Wd.wb + Math.sin(Wd.fl + lag) * 0.03) * 8), -8, 8), ph);
-if (cv) g.drawImage(cv, x - CX, y - CY);
-}
-function chain(g, x, y, n, lag, dark) {                      // n links of 3 px; ends in a hook
-var i, th, e = Wd.wc, amp = 0.05 + Math.abs(e) * 0.13;
-for (i = 0; i < n; i++) {
-th = e * 1.42 * Math.min(1, 0.35 + i / 9) + amp * Math.sin(Wd.fl * 1.3 + lag - i * 0.45);
-g.fillStyle = P[i & 1 ? dark : dark === 1 ? 1 : dark + 1];
-if (i & 1) g.fillRect(Math.round(x), Math.round(y), 1, 3); else { g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); g.fillRect(Math.round(x) - 1, Math.round(y) + 1, 1, 1); g.fillRect(Math.round(x) + 1, Math.round(y) + 1, 1, 1); }
-x += Math.sin(th) * 2.6; y += Math.cos(th) * 2.6;
-}
-x = Math.round(x); y = Math.round(y);
-g.fillStyle = P[dark]; g.fillRect(x - 2, y, 5, 1); g.fillRect(x - 3, y + 1, 7, 4); g.fillRect(x - 2, y + 5, 5, 1);
-g.fillStyle = P[dark + 2]; g.fillRect(x - 2, y + 1, 1, 3);
-}
-function buildDraught() {
-var i, j, k, x, y, h, top, im, c, l;
-D = {};
-function sky(st) { return function (x, fy) { var c = ramp(st, x, fy + Math.round((noise(x / 38 + 9, 54) - 0.5) * 22 + (x - 90) * 0.06));
-var m = Math.abs(fy + 158 + (x - 90) * 0.3 + (noise(x / 13, 55) - 0.5) * 9) / 15, n = rnd(x, fy, 51);
-if (st === SKY && m < 1) { if (dth(x, fy, m < 0.35 ? 2 : m < 0.75 ? 1 : 0) && noise(x / 9 + fy, 56) > 0.3) c = m < 0.35 && n < 0.5 ? 27 : 26; if (n < 0.05 * (1 - m)) c = n < 0.012 ? 9 : 7; }
-if (st === SKY && fy < -100 && n < 0.007) c = rnd(x, fy, 52) < 0.35 ? 8 : 5;
-return c; }; }
-D.sky = done(layer(UP, DOWN, sky(SKY))); D.skyF = done(layer(UP, DOWN, sky(SKYF)));
-D.c3r = cloudStrip(16, 6, 63, [16, 17, 18]); D.c2r = cloudStrip(46, 4, 62, [2, 16, 17]);
-D.c1 = cloudStrip(34, 5, 61, [26, 5, 27]); D.c2 = cloudStrip(46, 4, 62, [3, 4, 6]); D.c3 = cloudStrip(16, 6, 63, [27, 6, 7]);
-D.far = layer(96, 20, function (x, fy) {
-var a = -Math.round(28 + ridge(x, 71, 34, 34)), b = -Math.round(24 + ridge(x, 75, 15, 17)), r1 = ridge(x + 2, 71, 34, 34), r0 = ridge(x - 2, 71, 34, 34), sn;
-if (fy >= b) return fy > -26 ? (dth(x, fy, fy > -19 ? 3 : fy > -23 ? 2 : 1) ? 28 : 27) : 27;
-if (fy < a) return 0;
-sn = (-46 - a) * 0.75 + (noise(x / 2.2, 77) - 0.4) * 11;                     // snow lies on the faces turned to the glow
-if (fy === a) return r1 < r0 ? 9 : 28;
-if (fy - a < sn && r1 < r0 + 0.5) return fy - a < sn * 0.5 ? 8 : 28;
-return fy > -46 && dth(x, fy, fy > -36 ? 3 : fy > -41 ? 2 : 1) ? 27 : 26;
-});
-done(D.far);
-l = D.city = layer(60, 20, function (x, fy) {
-var n = Math.floor(x / 9), r = x - n * 9, hh = 19 + Math.floor(rnd(n, 1, 81) * 8) - Math.abs(r - 4) * (rnd(n, 2, 81) < 0.6 ? 1 : 0);
-return fy >= -hh ? (fy < -hh + 1 ? (r > 4 ? 6 : 5) : r > 4 ? 4 : 3) : 0;
-});
-for (i = 0; i < 2; i++) {
-x = i ? 141 : 33;
-for (y = 0; y < 26; y++) { h = y < 15 ? Math.floor(y / 5) : 3; box(l, x - h, -46 + y + i * 6, h * 2 + 1, 1, 3); px(l, x + h, -46 + y + i * 6, 5); }
-}
-for (i = 0; i < 26; i++) { x = -70 + i * 12 + h32(i, 3, 82) % 7; y = -15 - h32(i, 4, 82) % 4; if (at(l, x, y) > 2) px(l, x, y, i % 3 ? 24 : 21); }
-done(l);
-D.wall = done(layer(UP, 0, function (x, fy) { return fy >= -14 ? wallPx(x, fy) : 0; }));
-var fall = layer(UP, 0, function (x, fy) { return fy < -14 ? wallPx(x, fy) : 0; }), cw = 27, ch = 28, own, any;
-D.fall = [];
-for (j = 0; j * ch < UP; j++) for (i = 0; i * cw < LW + cw; i++) {
-im = Pix.make(cw + 14, ch); any = false;
-for (y = 0; y < ch; y++) for (x = 0; x < cw + 14; x++) {
-top = j * ch + y; h = UP - top;                       // whole stones only: ask which block a pixel belongs to
-k = Math.floor((h - 1) / BH); c = Pix.get(fall.img, i * cw + x, top);
-own = Math.floor((Math.floor((i * cw + x - PAD - (k & 1) * 6) / BW) * BW + (k & 1) * 6 + PAD) / cw);
-if (c && (own === i || (i === 0 && own < 0))) { im.d[y * im.w + x] = c; any = true; }
-}
-if (any) D.fall.push({ cv: bake(im), x: i * cw - PAD, y: j * ch - UP, d: 0.4 * rnd(i, j, 91) + 0.35 * j * ch / UP, v: rnd(i, j, 92) - 0.5 });
-}
-D.floor = floorLayer([[3, 4, 6, 5], [3, 5, 7, 4], [3, 5, 6, 4], [2, 4, 7, 5], [2, 3, 5, 4], [1, 2, 3, 3], [1, 1, 2]]);
-D.pier = done(layer(UP, 0, function (x, fy) {
-var s = x < 90 ? x + 9 : 189 - x, wd = fy > -7 ? 19 : fy > -10 ? 18 : 15;
-if (x < 90 ? x < -9 : x > 189) return x < 90 ? (x > -30 ? 0 : 0) : 0;
-if (s < 0 || s >= wd) return 0;
-if (fy > -10) return fy === -9 || fy === -6 ? 6 : s > wd - 2 ? 6 : 4;
-if ((-fy) % 24 === 0) return 2;
-return s >= wd - 1 ? 7 : s === wd - 2 ? 5 : s === 5 || s === 10 ? 2 : s === 6 || s === 11 ? 4 : 3;
-}));
-D.beam = layer(5, 4, function (x, fy) { return fy < -4 ? 6 : fy < 0 ? (rnd(x >> 3, fy, 95) < 0.3 ? 15 : 14) : fy === 0 ? 15 : fy === 1 ? 1 : 0; });
-for (x = -60; x < 240; x += 30) box(D.beam, x, -5, 2, 6, 5);
-done(D.beam);
-l = D.sill = layer(40, 0, null);
-box(l, 54, -21, 73, 7, 4); box(l, 52, -22, 77, 2, 8); box(l, 53, -20, 75, 1, 5); box(l, 56, -15, 69, 1, 2);
-for (i = 0; i < 6; i++) { x = CAND[i] - 2; y = -22 - CH[i]; box(l, x, y, 4, CH[i], 11); box(l, x, y, 1, CH[i], 10); box(l, x + 3, y + 1, 1, CH[i] - 1, 12); px(l, x - 1, -23, 11); px(l, x + 4, -23, 12); if (i & 1) box(l, x + 3, y, 1, 4, 11); }
-done(l);
-D.flag = [];
-for (i = 0; i < 2; i++) for (j = 0; j < 3; j++) {
-im = Pix.make(120, 92); c = CLOTH[i ^ 1];
-for (x = 0; x < 120; x++) {
-h = Math.sin(x * 0.085 + j * 2.1); k = Math.round(12 + h * 7 + x * 0.05); top = 66 - Math.abs(x - 60) * 0.2 - (x < 14 || x > 106 ? rnd(x >> 1, i, 98) * 14 : 0) + rnd(x >> 2, i, 99) * 8;
-for (y = 0; y < top; y++) {
-own = Math.cos(x * 0.085 + j * 2.1 + y * 0.03); any = Math.sqrt((x - 60) * (x - 60) + (y - 24) * (y - 24));
-own = y < 3 || y > top - 3 ? c[3] : (any > 10 && any < 14 && y < 30) || (Math.abs(x - 60) < 2 && y > 20 && y < 58) || (Math.abs(x - 60) < 9 && y > 36 && y < 40) ? c[4] : c[2][own > 0.4 ? 2 : own > -0.4 ? 1 : 0];
-Pix.set(im, x, y + k, own);
-}
-}
-D.flag.push(both(im));
-}
-D.fg = done(layer(0, DOWN, function (x, fy) {
-var a = Math.min(x + 26, 206 - x), hh = 34 - (a < 0 ? 24 : a < 46 ? 24 - (a >> 3) * 4 - (rnd(a >> 3, x < 90 ? 1 : 2, 97) * 5 | 0) : 0);
-return fy >= hh ? (fy === hh ? 3 : 1) : fy > 26 && dth(x, fy, fy > 29 ? 2 : 1) ? 1 : 0;
-}));
-}
-var POLE = [32, -44, 147, 236], CAND = [65, 75, 85, 95, 105, 115], CH = [9, 6, 10, 7, 11, 8], TW = 1.75;
-function scrap(g, x, y, s, t, c0, c1) {
-var r = Math.max(1, Math.round((c0 === 18 ? 9 : 13) * (1 - s))), f = Math.abs(Math.sin(t * 9));
-x = Math.round(x); y = Math.round(y);
-rect(g, x - r, y - Math.round(r * f * 0.6), r + 1, Math.max(1, Math.round(r * 0.8)), c0); rect(g, x, y - Math.round(r * (1 - f) * 0.6), r + 1, Math.max(1, Math.round(r * 0.6)), c1);
-if (r > 3) rect(g, x - r - 3, y + Math.round(f * 3), 4, 2, c0);
-}
-function draughtBg(g, t, cam, o) {
-var cx = num(cam && cam.x), fy0 = Math.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy0, turn = clamp(num(o.turn), 0, 1), fly = num(o.fly), torn = num(o.torn), i, p, q, x, y, by, n, w, fy, red, a;
-if (!D) buildDraught();
-windStep(t, o); w = Wd.w; red = num(o.wind) < -0.4;
-show(g, num(o.flash) > 0.5 ? D.skyF : D.sky, 0.05, cx, fy0);
-fy = fy0 + Math.round(fly * 46);
-showCloud(g, D.c1, cx * 0.08 - Wd.ph * 0.22 + 60, fy - 112);
-showCloud(g, red ? D.c2r : D.c2, cx * 0.1 - Wd.ph * 0.42 + 200, fy - 166);
-if (turn > 0.3) showCloud(g, red ? D.c2r : D.c2, cx * 0.1 - Wd.ph * 0.6 + 20, fy - 206 + Math.round((1 - turn) * -40));
-show(g, D.far, 0.14, cx, fy);
-showCloud(g, red ? D.c3r : D.c3, cx * 0.16 - Wd.ph * 0.3, fy - 40);
-show(g, D.city, 0.26, cx, fy);
-fy = fy0 + Math.round(fly * 200);                           // o.fly: we are up there with it, and the ledge drops away
-if (turn < 1) for (i = 0; i < D.fall.length; i++) {         // the wall goes, piece by piece, out into the night
-p = D.fall[i]; q = turn * TW - p.d;
-if (q >= 1) continue;
-q = q > 0 ? q : 0;
-if (p.cv) g.drawImage(p.cv, p.x - Math.round(cx * 0.55) + Math.round(q * p.v * 40 + q * q * w * 60), fy + p.y + Math.round(q * q * 230));
-}
-show(g, D.wall, 0.55, cx, fy);
-showFloor(g, D.floor, cx, fy);
-x = Math.round(cx * 0.66);
-show(g, D.sill, 0.66, cx, fy);
-for (i = 0; i < 6; i++) {
-q = CAND[i] - x; y = fy - 22 - CH[i]; rect(g, q, y - 1, 1, 1, 1); p = Wd.lit[i];
-if (p > 0.05) flame(g, q, y - 1, p > 0.7 ? 2 : p > 0.4 ? 1 : 0, w * 1.25, t, 40 + i);
-else for (n = 0; n < 7; n++) {                            // smoke where a flame was, pulled out along the wind
-p = wrap(n + t * 7, 7); rect(g, Math.round(q + p * p * 0.9 * w + Math.sin(p + t * 3) * (1 - Math.abs(w))), Math.round(y - 2 - p * 2.4 * (1.05 - Math.abs(w))), p > 3 ? 2 : 1, 1, p > 4 ? 6 : 8);
-}
-}
-by = Math.max(-126, top + 9);                               // the beam comes down on small screens so the wind stays in view
-x = Math.round(cx * 0.8);
-for (i = 0; i < 4; i++) { q = POLE[i] - x; if (q > -4 && q < 184) { rect(g, q - 1, fy + by + 2, 3, -by - 8, 1); rect(g, q, fy + by + 2, 1, -by - 8, 5); rect(g, q - 2, fy + by, 5, 2, 25); } }
-q = clamp(turn * TW - 0.1, 0, 1);
-if (q < 0.4) { n = fy + Math.round(q * q * 230); chain(g, 60 - x, n + by + 1, 13, 0, 3); chain(g, 122 - x, n + by + 1, 9, 2, 3); }
-if (torn >= 0) { cloth(g, 1, 32 - x, fy + by + 1, 0); cloth(g, 1, -44 - x, fy + by + 1, 6); }
-if (torn <= 0) { cloth(g, 0, 147 - x, fy + by + 1, 3); cloth(g, 0, 236 - x, fy + by + 1, 5); }
-if (torn && Math.abs(torn) < 1) { q = Math.abs(torn); n = torn > 0 ? 1 : 0; g.drawImage(D.flag[n * 3 + (Math.floor(t * 12) % 3)][0], POLE[n * 2] - x - 60 + Math.round(q * (w < 0 ? -1 : 1) * 230), fy + by - Math.round(q * 40)); }
-for (i = 0; i < 6 && turn < 1; i++) {                       // piers and beam, a drum at a time
-q = clamp(turn * TW - 0.08 * i, 0, 1); n = i ? 30 : 32; y = i * 30 + (i ? 2 : 0);
-if (q < 1 && D.pier.cv) g.drawImage(D.pier.cv, 0, UP - 24 - y - n, LW, n, -PAD - x + Math.round(q * q * w * 70), fy - 24 - y - n + Math.round(q * q * 230), LW, n);
-if (q < 1 && D.beam.cv) g.drawImage(D.beam.cv, i * 54, 0, 54, 9, i * 54 - PAD - x, fy + by - 5 + Math.round(q * q * 240), 54, 9);
-}
-if (D.pier.cv) g.drawImage(D.pier.cv, 0, UP - 24, LW, 24, -PAD - x, fy - 24, LW, 24);
-if (fly > 0 && o.flier) { a = o.you; person(g, a.who, a.clip, frameOf(a), a.x - cx, fy, a.flip, 1); if (!o.scrap) { a = o.flier; person(g, a.who, a.clip, frameOf(a), a.x - cx, fy0 + a.y, a.flip, 1, a.mask); } }
-if (o.scrap > 0 && o.scrap < 1) { q = o.scrap; scrap(g, o.sx - cx + (o.tx - o.sx) * q, fy0 + o.sy + (-52 - o.sy) * q - Math.sin(q * 3.14) * 34, q, t, o.sc ? 18 : 13, o.sc ? 17 : 14); }
-blown(g, t, cx, fy0, top, 0, o);
-}
-function blown(g, t, cx, fy, top, set, o) {
-var w = Wd.w, a = Math.abs(w), gust = clamp(num(o.gust), 0, 1), red = num(o.wind) < -0.4, storm = potOf(o) >= 5, n = Math.round((set ? 5 : 7) + a * (set ? 13 : 16)), i, k, x, y, h = 30 - top, len, d = w < 0 ? -1 : 1;
-for (i = 0; i < n; i++) {
-k = i * 2 + set; x = wrap(rnd(k, 1, 111) * 220 + Wd.ph * (0.7 + rnd(k, 2, 111) * 0.8) - cx * (set ? 1.2 : 0.7), 220) - 20;
-y = top + wrap(rnd(k, 3, 111) * h + t * (9 + (k % 5) * 3) * (1 - a * 0.7) + Math.sin(t * (2 + (k % 3)) + k) * (3 + a * 3), h);
-x = Math.round(x); y = Math.round(y) + fy;
-if (k % 3 === 0) { g.fillStyle = P[red ? 18 : k % 2 ? 24 : 13]; len = Math.floor(t * 9 + k) & 3; g.fillRect(x, y, len & 1 ? 2 : 3, 1); if (len !== 2) g.fillRect(x + (len >> 1), y + (len & 1 ? 1 : -1), 2, 1); }
-else rect(g, x, y, a > 0.4 ? 2 : 1, 1, red ? 17 + (k & 1) : k & 1 ? 7 : 8);
-}
-n = Math.round(a * (set ? 6 : 10) + gust * (set ? 18 : 12));
-for (i = 0; i < n; i++) {
-k = i * 2 + set; len = Math.round((8 + rnd(k, 4, 112) * 22) * (0.5 + a) + gust * 44 * rnd(k, 5, 112));
-x = Math.round(wrap(rnd(k, 1, 112) * 300 + Wd.ph * (2.1 + rnd(k, 2, 112) * 1.5) - cx, 300) - 60); y = fy + Math.round(top + 6 + wrap(rnd(k, 3, 112) + Math.floor(Wd.ph / 300) * 0.37, 1) * (h - 12));
-if (y > fy - 46 && y < fy + 2 && gust < 0.3 && !(storm && !set)) continue;          // the fighters' band stays clear until the gust
-g.fillStyle = P[red ? (k % 3 ? 18 : 17) : gust > 0.3 && k % 3 ? 9 : k & 1 ? 7 : 28];
-g.fillRect(x, y, len, red && k % 3 ? 2 : 1);
-if (len > 26) g.fillRect(d > 0 ? x + 8 : x + 4, y + 1, len - 16, 1);
-}
-}
-function draughtFg(g, t, cam, o) {
-var cx = num(cam && cam.x), fy = Math.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy;
-if (!D) buildDraught();
-windStep(t, o);
-blown(g, t, cx, fy, top, 1, o);
-show(g, D.fg, 1.15, cx, fy + Math.round(num(o.fly) * 260));
-if (o.sweep > 0 && o.sweep < 1) g.drawImage(D.flag[(o.sc ? 3 : 0) + (Math.floor(t * 14) % 3)][o.sd < 0 ? 1 : 0], Math.round(o.sd > 0 ? -120 + o.sweep * 300 : 180 - o.sweep * 300), fy - 80);
-}
-var HEAD = {
-bow: ['...feee....', '..feeeed...', '.feeeeeed..', '.feeeeeeed.', 'ffeeeeeedd.', 'ffeeee111d.', 'ffeeee111..', '.ffeeee1...', '.fffeed....', '..ffee.....'],
-up: ['....feed...', '...feeeed..', '..feeeeeed.', '..feee111d.', '.ffee11111.', '.ffee1111..', '.ffeee118..', '..ffeee1...', '..fffeed...', '...ffee....'],
-front: ['....fed....', '...feeed...', '..feeeeed..', '.ffe111eed.', '.fe11111ed.', '.fe11111ed.', '.fe18181ed.', '.ffe111ede.', '..ffeeedd..', '...ffeed...']
-};
-var KNEEL = [                                               // robe of a kneeling mourner facing right (hood goes on top)
-'......feeee.......',
-'.....ffeeeed......',
-'....ffeeeeeed.....',
-'....feeeeeeedd....',
-'...ffeefeeeeddc...',
-'...ffeefeeefdcbc..',
-'..fffeefeeeffcbb..',
-'..ffeeefeeeefed...',
-'..ffeeffeeeefee...',
-'..ffeefeeeeeffed..',
-'.fffeefeeeeeefeed.',
-'.ffeeefeefeeeffeed',
-'.ffeeffeeffeeeffee',
-'fffeefffeeffeeefff'];
-var STAND = [                                               // the same robe on its feet, seen from the front
-'....feeed....', '...feeeeed...', '..ffeeeeeed..', '..ffeefeeed..', '.fffeefeeedd.', '.ffeeefeeeed.', '.ffeeefeeeed.', '.ffeeccbeeed.',
-'.ffeecbbfeed.', '.ffeefeffeed.', '.ffeefeefeed.', '.ffeefeefeed.', '.ffeefeefeed.', '.ffeefeefeed.', '.ffeefeefeed.', '.ffefeeefeed.',
-'fffefeeeffeed', 'ffeefeeeefeed', 'ffeefeefefeed', 'ffeefeefefeed', 'ffefeeefeffed', 'ffefeefeeefed', 'fffeffefeffef'];
-var LYING = [
-'....................ff....',
-'......fffeeeffff...feeed..',
-'...ffeeeeeeeeeeefffeeeeed.',
-'.ffeeefeeeeeeedeefeeee11d.',
-'ffeeeeeffeeeeeeedfeeee11d.',
-'ffeeefeeefffeeeeeeffeeed..',
-'fffffffffffffffffffffff...'];
-var LILY = ['..a...a..', '.a9a.a9a.', '.9la.a9l9', 'a9.aaa9..', '.q9ala9q.', '..qq9qq..', '...qrq...', '....q....'];
-var SHROUD = [                                              // the dead: head left, feet right, the cloth falling over the edge
-'..........999a.....................................................',
-'.......99aaaaa99...................................................',
-'......9aaaaaaaaa9..............................................99..',
-'.....8aaaaaaaaaaa9..........9999999..........................9aaa9.',
-'.....8aaaa9aaaaaaa99....999aaaaaaaa9999.....................9aaaaa8',
-'....89aaa99aaaaaaaaa9999aaaaaaaaaaaaaaa999999.......99999999aaaaaa8',
-'....89aaa9aaaaa9aaaaaaaaaaa9aaaaaaaaaaaaaaaaa9999999aaaaaaaaa9aaa98',
-'...889aa99aaaa99aaaaaaaaa99aaaaaaa9aaaaaaaaaaaaaaaaaaaaaaaa99aaa998',
-'..8899a99aaaa98aaaaaaa998aaaaaa998aaaaaaaa999aaaaaaaa9999988aaa9988',
-'.8899999999998899999988899999998889999998888999999998888888999998888'];
-var EMPTY = [                                               // the same cloth with nobody in it
-'...................................................................',
-'...................................................................',
-'...................................................................',
-'...................................................................',
-'...................................................................',
-'...................................................................',
-'...............99..................................................',
-'...899....899aaaa99.........99........................999..........',
-'..89aa99889aaaa9998999..899aaa9988......8999....8899aaa99999.......',
-'.8899999988999988889999888999998888999988899998888999998888899998888'];
-var CROW = [
-['..11....', '.1118...', '111.....', '.1111...', '..1111..', '..11111.', '...1111.', '....1.11', '....1..1'],
-['........', '..11....', '.1118...', '111111..', '..1111..', '..11111.', '...11111', '....1.11', '....1..1'],
-['...11...', '..1811..', '...1111.', '..11111.', '..1111..', '..11111.', '...1111.', '....1.11', '....1..1'],
-['.1.........1.', '.11.......11.', '..111...111..', '...1111111...', '.....111.....', '......1......', '.............'],
-['.............', '.............', '.....11......', '.11111111111.', '11...111...11', '......1......', '.............'],
-['.............', '.....11......', '...1111111...', '..111111111..', '.111..1..111.', '.1.........1.', '.............']
-];
-var W0 = null, HALO = null;
-var MK = [0, 0, 3, 4, 1];                                    // o.mk: a mourner among the fighters, 1 kneels, 2 rises, 3 stands, 4 looks up
-var ROW = [[-58, -11, 0.7, -1, 0], [-32, -11, 0.7, -1, 0], [-8, -11, 0.7, -1, 0], [17, -11, 0.7, -1, 0], [163, -11, 0.7, -1, 1], [188, -11, 0.7, -1, 1], [212, -11, 0.7, -1, 1], [238, -11, 0.7, -1, 1],
-[-46, -4, 0.86, -1, 0], [-19, -4, 0.86, -1, 0], [6, -4, 0.86, 0, 0], [31, -5, 0.86, 1, 0], [149, -5, 0.86, 2, 1], [174, -4, 0.86, -1, 1], [199, -4, 0.86, -1, 1], [226, -4, 0.86, -1, 1]];
-var TAPER = [66, 90, 114];
-var RACK = [];                                              // votive flames: [dx, row]
-(function () { var r, i; for (r = 0; r < 3; r++) for (i = 0; i < 5 - r; i++) RACK.push([(i - (4 - r) / 2) * 6, -38 - r * 9]); })();
-var DARK = [{ 13: 14, 14: 2, 15: 2, 12: 14, 11: 14, 8: 7 }, { 13: 15, 14: 2, 15: 1, 12: 15, 11: 15, 8: 6 }];      // two steps down, so the living stand out; the row behind is darker still
-var WARMW = { 2: 15, 3: 14, 4: 14, 5: 13, 6: 12, 1: 15 }, WARM2 = { 2: 14, 3: 13, 4: 13, 5: 12, 6: 11, 1: 14 };
-function outlined(im) {
-var o = Pix.make(im.w + 2, im.h + 2);
-Pix.blit(o, im, 1, 1);
-return Pix.outline(o, 1);
-}
-function figure(rows, head, hx, hy, dark) {
-var im = Pix.make(28, 34), b = Pix.parse(rows);
-Pix.blit(im, b, (28 - b.w) >> 1, 33 - b.h);
-if (head) Pix.blit(im, Pix.parse(HEAD[head]), hx, hy);
-im = outlined(im);
-return dark > 1 ? im : Pix.remapped(im, DARK[dark]);
-}
-function both(im) { return [bake(im), bake(Pix.flipX(im))]; }
-function buildWake() {
-var i, j, k, x, y, l, im, d, c, q, b;
-W0 = {}; HALO = [halo(9, 21, 24), halo(6, 21, 24), halo(14, 21, 25)];
-function wall(lit) {
-var l, i, x, y, c, d, q, b;
-l = layer(UP, 0, function (x, fy) {
-var k = Math.floor((-fy - 1) / 9), rx = wrap(x - (k & 1) * 9, 18), c = fy < -168 ? 1 : fy < -142 ? 2 : 3, n, u, r, v;
-if (fy === -168 || fy === -142) c = 4;
-if (((-fy - 1) % 9 === 0 || rx === 0) && rnd(Math.floor((x - (k & 1) * 9) / 18), k, 121) < 0.5 && c > 1) c--;
-if (fy > -44) c = c === 3 ? (fy > -40 || dth(x, fy, 2) ? 4 : 3) : 3;           // haze behind the living
-n = Math.round((x - 90) / 44); u = Math.abs(x - 90 - n * 44);
-v = fy < -112 ? 10 - Math.pow(Math.max(0, -112 - fy) / 23, 1.7) * 10 : 10;
-if (n > -4 && n < 4 && fy > -139 && fy < -76) {
-r = u - v;
-if (r < 0) c = u < 1 || (fy + 200) % 13 === 0 ? 2 : fy > -78 ? 2 : (x - 90 - n * 44) * 0.7 + fy * 0.35 > -30 - rnd(n, 1, 122) * 14 && dth(x, fy, 1) ? 27 : 26;
-else if (r < 3) c = r < 1 ? 2 : x < 90 + n * 44 ? 4 : 5;
-}
-if (fy > -76 && fy < -72 && n > -4 && n < 4 && u < 14) c = fy === -75 ? 5 : 4;
-u = Math.abs(wrap(x - 90, 44) - 22);
-if (u < 4 && fy > -142) c = x % 1 === 0 && wrap(x - 90, 44) > 24 ? 5 : u < 3 ? 4 : 2;
-if (u < 6 && fy > -146 && fy < -141) c = fy < -144 ? 6 : 5;
-return c;
-});
-for (y = -150; y < 0; y++) for (x = -PAD; x < 180 + PAD; x++) {
-c = 0;
-for (i = 0; i < 3; i++) if (lit & (1 << i)) { d = 1 - Math.sqrt(Math.pow((x - TAPER[i]) / 30, 2) + Math.pow((y + 78) / 27, 2)); c = Math.max(c, d); }
-for (i = 0; i < 2; i++) { d = 1 - Math.sqrt(Math.pow((x - (i ? 153 : 27)) / 30, 2) + Math.pow((y + 48) / 26, 2)); c = Math.max(c, d * 0.9); }
-if (c <= 0) continue;
-q = at(l, x, y); b = WARMW[q]; if (!b) continue;
-if (c > 0.72 || (c > 0.5 && dth(x, y, 2))) px(l, x, y, WARM2[q]);
-else if (c > 0.3 || dth(x, y, c > 0.14 ? 2 : 1)) px(l, x, y, b);
-}
-return done(l);
-}
-W0.make = wall; W0.wall = [];
-for (i = 0; i < 4; i++) W0.wall.push(wall((7 << i) & 7));
-W0.drape = done(layer(UP, 0, function (x, fy) {
-var u = Math.abs(x - 90), a, f;
-a = 62 + Math.pow(clamp((fy + 190) / 100, 0, 1), 2) * 22 - (fy > -92 ? (fy + 92) * 0.16 : 0);       // gathered at -92
-if (fy > -20) return 0;
-if (u > a && u < a + 22 - Math.pow(clamp(1 - Math.abs(fy + 92) / 50, 0, 1), 2) * 11) {
-f = Math.sin((u - a) * 1.05 + Math.sin(fy * 0.05) * 1.2);
-if (Math.abs(fy + 92) < 2) return fy < -92 ? 25 : 24;
-return u < a + 1 ? 5 : fy > -22 ? 24 : f > 0.62 ? 4 : f > -0.2 ? 2 : 1;
-}
-a = -168 + Math.abs(Math.sin((x - 90) * Math.PI / 62)) * 20;     // swags across the vault
-if (fy < a) return fy > a - 2 ? 24 : Math.sin((a - fy) * 0.55) > 0.55 && dth(x, fy, 3) ? 2 : 1;
-return 0;
-}));
-l = W0.bier = layer(110, 0, null);
-for (i = 0; i < 3; i++) {
-x = 30 + i * 8; y = -18 - i * 6;
-box(l, x, y, 180 - x * 2, 6, i & 1 ? 4 : 4); box(l, x, y, 180 - x * 2, 1, 7); box(l, x, y + 1, 180 - x * 2, 1, 5); box(l, x, y + 5, 180 - x * 2, 1, 2);
-for (j = 0; j < 8; j++) px(l, x + 6 + j * 17 + h32(i, j, 123) % 8, y + 3, 3);
-}
-for (i = 0; i < 3; i++) { x = TAPER[i]; box(l, x - 1, -75, 3, 40, 11); box(l, x - 1, -75, 1, 40, 10); box(l, x + 1, -74, 1, 39, 12); }
-for (y = -56; y < -30; y++) for (x = 50; x < 130; x++) {
-d = Math.sin(x * 0.62 + Math.sin(y * 0.12 + x) * 0.3);
-c = y < -54 ? 6 : y > -33 - (x % 4 === 0 ? 1 : 0) ? (x % 2 ? 25 : 24) : y === -36 ? 24 : y < -48 + d * 2 ? (d > 0 ? 5 : 4) : d > 0.7 ? 5 : d > -0.3 ? 4 : d > -0.8 ? 3 : 2;
-px(l, x, y, c);
-}
-stamp(l, Pix.parse(['..ppppp..', '.pp...pp.', '.p..l..p.', '.pp.l.pp.', '....l....', '..ppppp..', '....l....', '....l....', '....p....', '....p....', '....p....', '....o....']), 86, -50);      // the hood over the blade, as on the banners
-done(l);
-W0.shroud = bake(Pix.parse(SHROUD)); W0.empty = bake(Pix.parse(EMPTY));
-im = Pix.make(14, 24);                                    // the cloth that hangs over the front once it is thrown off
-for (y = 0; y < 24; y++) for (x = 0; x < 14; x++) { d = Math.sin(x * 0.9 + y * 0.09); if (y < 17 + 6 * rnd(x >> 1, 1, 124) && x >= y * 0.12) im.d[y * 14 + x] = d > 0.3 ? 10 : d > -0.5 ? 9 : 8; }
-W0.fold = bake(im);
-im = Pix.make(44, 48);
-for (i = 0; i < 3; i++) { y = 13 + i * 9; x = 22 - (3 + i) * 3 - 1; Pix.fill(im, x - 1, y, 46 - x * 2, 1, 5); Pix.fill(im, x, y + 1, 44 - x * 2, 1, 1); }
-Pix.fill(im, 7, 32, 1, 16, 1); Pix.fill(im, 36, 32, 1, 16, 1); Pix.fill(im, 21, 14, 2, 34, 1);
-RACK.forEach(function (q, i) { var h = 3 + h32(i, 1, 125) % 3, x = 22 + q[0] - 1, y = q[1] + 69 - h; Pix.fill(im, x, y, 3, h, 11); Pix.fill(im, x, y, 1, h, 10); q[2] = q[1] + 22 - h - 1; });
-W0.rack = bake(im);
-l = W0.lily = layer(40, 4, null); im = Pix.parse(LILY);
-for (x = 71; x < 110; x++) for (y = -Math.round(11 * Math.cos((x - 90) / 13) + rnd(x >> 1, 1, 128) * 3); y < 0; y++) px(l, x, y - 11, rnd(x, y, 129) < 0.3 ? 27 : (x + y) % 3 ? 26 : 1);
-[[86, -26], [77, -22], [95, -22], [71, -16], [86, -17], [101, -16]].forEach(function (q, i) { stamp(l, im, q[0] - 1, q[1], i & 1); });
-done(l);
-W0.floor = floorLayer([[3, 4, 6, 5], [3, 5, 6, 4], [3, 4, 6, 5], [2, 4, 13, 5], [2, 15, 14, 3], [1, 2, 15, 15], [1, 1, 2]]);
-W0.m = [];
-for (i = 0; i < 3; i++) {
-W0.m.push(both(figure(KNEEL, 'bow', 11, 11, i)), both(figure(KNEEL, 'up', 9, 9, i)), both(figure(KNEEL, 'front', 8, 9, i)),
-both(figure(STAND.slice(0, 15).concat(STAND.slice(20)), 'front', 8, 6, i)), both(figure(STAND, 'front', 8, 1, i)), both(figure(LYING, null, 0, 0, i)));
-}
-W0.crow = CROW.map(function (r) { return both(Pix.outline(Pix.parse(r), 0)); });
-W0.beam = layer(4, 5, function (x, fy) { return fy < -3 ? 13 : fy < 1 ? (rnd(x >> 3, fy, 127) < 0.3 ? 15 : 14) : fy < 3 ? 15 : fy === 3 ? 1 : 0; });
-done(W0.beam);
-im = Pix.make(36, 40);
-var HW = [1, 3, 4, 5, 6, 6, 7, 7, 7, 7, 7, 7, 6, 6, 8, 11, 13, 14, 15, 15, 16];       // half widths: a slack hood, the nape, the shoulders
-for (y = 0; y < 39; y++) {
-q = HW[Math.min(y, 20)]; j = y < 3 ? 2 : y < 6 ? 1 : 0;                              // the peak flops to one side
-for (x = -q; x <= q; x++) {
-d = q - Math.abs(x);
-if (y < 14) c = d < 1 || y === 0 ? (y < 8 ? 13 : 14) : y < 3 || (d < 2 && y < 7) ? 14 : y > 9 && (x * 2 + y) % 5 === 0 ? 1 : x === 2 - (y >> 2) && y > 4 ? 2 : d < 3 && x < 0 ? 15 : x > 3 ? 2 : 15;
-else c = d < 1 && y < 20 ? 14 : d < 3 && y < 18 ? 15 : (Math.round(x * (1 - (y - 14) * 0.022)) + 42) % 5 === 0 ? 1 : 2;
-im.d[(y + 1) * 36 + 18 + x + j] = c;
-}
-}
-W0.back = bake(Pix.outline(im, 1));
-W0.vig = done(layer(0, DOWN, function (x, fy) { return fy > 21 && dth(x, fy, fy > 28 ? 4 : fy > 24 ? 2 : 1) ? 1 : 0; }));
-}
-var DEADS = ['ash', 'drowned', 'mirror'], EN = 32, Ec = { i: 0, t: -1, off: 0, at: [] };
-(function () { for (var i = 0; i < EN; i++) Ec.at.push({ clip: 'idle', f: 0, x: 0, y: 0, flip: false, on: false }); })();
-function echoes(g, t, cx, fy, a, n) {
-var i, q, to = a.flip ? 1 : -1;
-if (t < Ec.t || t - Ec.t > 0.5) { Ec.off = to; for (i = 0; i < EN; i++) Ec.at[i].on = false; }
-if (t !== Ec.t) {
-Ec.off += clamp(to - Ec.off, -0.09, 0.09); Ec.t = t; Ec.i = (Ec.i + 1) % EN; q = Ec.at[Ec.i];
-q.clip = a.clip; q.f = frameOf(a); q.x = a.x; q.y = a.y; q.flip = a.flip; q.on = !a.hidden;
-}
-for (i = Math.min(n, 3) - 1; i >= 0; i--) {
-q = Ec.at[(Ec.i + EN - 6 - i * 7) % EN];
-if (q.on) person(g, DEADS[i], q.clip, q.f, q.x - cx + Ec.off * (15 + i * 12), fy + q.y - 1 - i, q.flip, q.clip === 'idle' ? 0.35 : 0.55);
-}
-}
-var Cr = { t: -1, off: [-9, -9, -9, -9, -9, -9, -9], up: false };
-var PERCH = [22, 46, 74, 131, 158, 55, 127];               // five on the beam, two on the bier itself
-var CN = 7;
-function crows(g, t, o, cx, y0, fy) {
-var i, a, x, y, fr, s, im, fl = num(o.flash) > 0.55;
-if (t < Cr.t) for (i = 0; i < CN; i++) Cr.off[i] = -9;
-if (fl && !Cr.up) for (i = 0; i < CN; i++) if (t - Cr.off[i] > 7) Cr.off[i] = t + i * 0.05;
-Cr.up = fl; Cr.t = t;
-for (i = 0; i < CN; i++) {
-a = t - Cr.off[i]; s = i & 1 ? 1 : -1; x = PERCH[i] - Math.round(cx * (i < 5 ? 0.55 : 0.5)); y = i < 5 ? y0 : fy - 56;
-if (a >= 0 && a < 7) {                                    // away: up and out, then nothing, then a glide home
-if (a > 1.6 && a < 6.2) continue;
-if (a < 1.6) { x += Math.round(s * (a * 34 + a * a * 30)); y += Math.round(-a * 44 + a * a * 10 + Math.sin(a * 9 + i) * 3); }
-else { a = (7 - a) / 0.8; x += Math.round(s * a * 50); y -= Math.round(a * a * 34); }
-im = W0.crow[3 + Math.floor(t * 13 + i) % 3][s > 0 ? 1 : 0]; x -= 6; y -= 8;
-} else {
-fr = h32(i, Math.floor(t * 0.9 + i * 0.37), 131) % 7;
-if (i < 5) x += [0, 0, 1, 1, 2, 1, 0][h32(i, Math.floor(t * 0.31 + i * 0.6), 132) % 7]; y -= 9 + (fr === 3 && Math.floor(t * 6) & 1);
-im = W0.crow[fr === 1 ? 1 : fr === 2 || fr === 4 ? 2 : 0][i & 1]; x -= 4;
-}
-if (im) g.drawImage(im, x, y);
-}
-}
-function wakeBg(g, t, cam, o) {
-var cx = num(cam && cam.x), fy = Math.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, turn = clamp(num(o.turn), 0, 1), end = clamp(num(o.end), 0, 1);
-var laid = clamp(num(o.laid), 0, 3), habit = clamp(num(o.habit), 0, 1), out = num(o.snuff) > 0.5, trust = num(o.trust) > 0.5, i, j, m, p, x, y, q, f, by, cv;
-if (!W0) buildWake();
-show(g, W0.wall[out ? 3 : Math.floor(laid + 0.01)], 0.3, cx, fy);
-show(g, W0.drape, 0.42, cx, fy);
-f = Math.round(cx * 0.5);
-show(g, W0.bier, 0.5, cx, fy);
-q = num(o.grave) ? 1 : clamp(turn * 2, 0, 1);                                  // the shroud sinks flat: nobody is under it
-cv = q < 0.75 ? W0.shroud : W0.empty;
-j = Math.round(q < 0.75 ? q * 8 : 0);
-if (cv) g.drawImage(cv, 0, 0, 67, 10 - j, 57 - f, fy - 65 + j, 67, 10 - j);
-if (o.grave && W0.m[17][0]) g.drawImage(W0.m[17][0], 75 - f, fy - 92);        // and then somebody is, in your cloak
-if (turn > 0.5 && W0.fold) { j = Math.round(clamp(turn * 2 - 1, 0, 1) * 24); if (j > 0) g.drawImage(W0.fold, 0, 0, 14, j, 101 - f, fy - 56, 14, j); }
-for (i = 0; i < 3; i++) {                                   // three tapers, one for each ghost
-p = clamp(laid - i, 0, 1); x = TAPER[i] - f; y = fy - 77;
-rect(g, x, y, 1, 2, 1);
-if (out) continue;
-if (trust && i === Math.floor(laid)) {                    // it trusts you: its flame stands still, and gives more light
-g.drawImage(HALO[2], x - 14, y - 21); flame(g, x, y, 3, 0, 0, 60 + i);
-} else if (p < 0.95) { if (p < 0.4 && end < 0.5 && HALO[0]) g.drawImage(HALO[0], x - 9, y - 14); flame(g, x, y, end > 0.5 || p > 0.6 ? 0 : p > 0.25 ? 1 : 2, Math.sin(t * 0.8 + i) * 0.08, t, 60 + i); }
-else for (j = 0; j < 9; j++) { q = wrap(j + t * 5, 9); rect(g, x + Math.round(Math.sin(q * 0.5 + t * 1.3 + i) * q * 0.28), y - Math.round(q * 2.1), 1, q < 5 ? 2 : 1, q < 4 ? 7 : 5); }
-}
-showFloor(g, W0.floor, cx, fy);
-f = Math.round(cx * 0.6);
-for (i = 0; i < 2; i++) {
-x = (i ? 153 : 27) - f;
-if (W0.rack) g.drawImage(W0.rack, x - 22, fy - 58);
-if (!out) for (j = 0; j < RACK.length; j++) flame(g, x + RACK[j][0], fy + RACK[j][2] - 11, end > 0.5 || (j + i) % 5 === 4 ? 0 : 1, Math.sin(t * 0.7 + j * 0.5) * 0.1, t, j + i * 20);
-}
-show(g, W0.lily, 0.62, cx, fy);
-for (i = 0; i < ROW.length; i++) {
-m = ROW[i]; x = m[0] - Math.round(cx * m[2]);
-if (x < -16 || x > 196) continue;
-q = habit * 1.7 - rnd(i, 1, 141) * 0.7; p = turn * 1.8 - rnd(i, 2, 141) * 0.8;
-j = q > 0.85 ? 2 : q > 0.3 || trust ? 1 : 0;
-if (p > 0.75) j = 4; else if (p > 0.3) j = 3;
-if (m[3] >= 0 && laid - m[3] > 0.5) j = 5;
-else if (end > 0.5 && j < 3) j = 0;
-y = fy + m[1] - 34 + (j === 0 && Math.sin(t * 1.1 + i * 2.3) > 0.55 ? 1 : 0);
-cv = W0.m[j + (m[2] < 0.8 ? 6 : 0)][m[4]];
-if (cv) g.drawImage(cv, x - 15, y);
-}
-if (o.mk > 0) { cv = W0.m[12 + MK[o.mk]][o.mf < 0 ? 1 : 0]; if (cv) g.drawImage(cv, Math.round(o.mx - cx) - 15, fy - 35); }
-if (trust && o.who && !o.who.hidden && !o.who.down) g.drawImage(HALO[2], Math.round(o.who.x - cx) - 14 + (o.who.flip ? -3 : 3), fy + Math.round(o.who.y) - 53);
-if (o.you && laid >= 1) echoes(g, t, cx, fy, o.you, Math.floor(laid));
-if (o.hold > 0) for (i = 0; i < 2; i++) person(g, o.hw, 'tell_G', 3, o.hx - cx + (i ? 1 : -1) * (15 + Math.round((1 - o.hold) * 26)), fy, i === 1, o.hold);      // the pallbearers
-by = top < -112 ? Math.max(-116, top + 12) : top - 24;        // on small screens the beam would hide the tapers
-show(g, W0.beam, 0.55, cx, fy + by);
-crows(g, t, o, cx, fy + by - 4, fy);
-}
-var BACKS = [-52, -20, 11, 169, 200, 232, 44, 75, 106, 137];
-function wakeFg(g, t, cam, o) {
-var cx = num(cam && cam.x), fy = Math.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, turn = clamp(num(o.turn), 0, 1), habit = clamp(num(o.habit), 0, 1), i, x, y, q, side;
-if (!W0) buildWake();
-show(g, W0.vig, 1, cx, fy);
-for (i = 0; i < BACKS.length; i++) {
-x = BACKS[i] - Math.round(cx * 1.2); side = i < 6;
-if (x < -20 || x > 200) continue;
-q = clamp(habit * 1.6 - rnd(i, 3, 142) * 0.6, 0, 1);
-y = fy + (side ? 9 : 16) - Math.round(q * 3) + (q < 0.5 && Math.sin(t * 0.9 + i * 1.9) > 0.6 ? 1 : 0);
-if (side) y -= Math.round(clamp(turn * 1.5 - rnd(i, 4, 142) * 0.5, 0, 1) * 5);
-if (W0.back) g.drawImage(W0.back, x - 18 + Math.round(q * (x < 90 ? 2 : -2)), y);
-}
-for (i = 0; i < 9; i++) {                                   // petals and candle soot, very slow
-y = top + wrap(rnd(i, 5, 143) * 200 + t * (5 + (i % 4) * 1.5), 20 - top);
-x = Math.round(wrap(rnd(i, 6, 143) * 200 + Math.sin(t * 0.7 + i) * 7 - cx, 200) - 10);
-rect(g, x, fy + Math.round(y), i % 3 ? 1 : 2, 1, i % 3 ? 6 : 9);
-}
-}
-R.Art = R.Art || {};
-R.Art.ROOMS = R.Art.ROOMS || {};
-R.Art.ROOMS.draught = { bg: draughtBg, fg: draughtFg };
-R.Art.ROOMS.wake = { bg: wakeBg, fg: wakeFg };
-})(globalThis.RIVAL = globalThis.RIVAL || {});
-;
 // ---- art/room_kiln.js ----
 (function (R) {
 'use strict';
@@ -10239,6 +9568,582 @@ var q = prep(id); if (!q) return false;
 g.save(); g.beginPath(); g.rect(0, 0, W, o.bottom || fy + 44); g.clip();
 if (front) { if (q.front) q.front(g, t, cx, fy, o); } else { g.fillStyle = R.Pal.hex[1]; g.fillRect(0, 0, W, o.bottom || fy + 44); q.back(g, t, cx, fy, o); }
 g.restore(); return true;
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/rooms_c.js ----
+(function (R) {
+'use strict';
+var M = Math, OUT = -999, P7 = R.Pal.R7, RGB = R.Pal.rgb, LAT = null;
+function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function sm(a, b, v) { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }
+function mod(a, b) { return ((a % b) + b) % b; }
+function half(v) { return M.round(v * 2) / 2; }
+function num(v) { return v > 0 || v < 0 ? +v : 0; }
+function h32(x, y, s) { var n = (M.imul(x | 0, 374761393) + M.imul(y | 0, 668265263) + M.imul(s | 0, 1442695041)) | 0; n = M.imul(n ^ (n >>> 13), 1274126177); return (n ^ (n >>> 16)) >>> 0; }
+function rnd(x, y, s) { return h32(x, y, s) / 4294967296; }
+(function () { var i, s = 7919; LAT = new Float32Array(65536); for (i = 0; i < 65536; i++) { s = (M.imul(s, 1103515245) + 12345) | 0; LAT[i] = ((s >>> 8) & 0xffff) / 65535; } })();
+function nz(x, y, per) {
+var i = M.floor(x), j = M.floor(y), u = x - i, v = y - j, r, a, b; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+if (per) { i = mod(i, per); r = (i + 1) % per; } else { i &= 255; r = i + 1 & 255; } j &= 255;
+a = LAT[j << 8 | i]; a += (LAT[j << 8 | r] - a) * u; j = j + 1 & 255; b = LAT[j << 8 | i]; b += (LAT[j << 8 | r] - b) * u; return a + (b - a) * v;
+}
+function fb(x, y, n, per) { var v = 0, a = 0.5, t = 0; while (n--) { v += a * nz(x, y, per); t += a; a *= 0.5; x = x * 2 + (per ? 0 : 31.7); y = y * 2 + 11.3; if (per) per *= 2; } return v / t; }
+function lut(list, n) {
+var o = new Uint8Array(n * 3), i, f, k, a, b, c; o.n = n;
+for (i = 0; i < n; i++) { f = i / (n - 1) * (list.length - 1); k = M.min(list.length - 2, M.floor(f)); f -= k; a = RGB[list[k]]; b = RGB[list[k + 1]]; for (c = 0; c < 3; c++) o[i * 3 + c] = a[c] + (b[c] - a[c]) * f; }
+return o;
+}
+function sheet(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; K.px += w * h; return c; }
+var O = new Float64Array(4);
+function paint(x0, y0, x1, y1, d, f) {
+var w = M.round((x1 - x0) * d), h = M.round((y1 - y0) * d), c = sheet(w, h), g = c.getContext('2d'), id = g.createImageData(w, h), D = id.data, x, y, i = 0;
+for (y = 0; y < h; y++) for (x = 0; x < w; x++, i += 4) { O[3] = 1; f(x0 + (x + 0.5) / d, y0 + (y + 0.5) / d, O); if (O[3] > 0) { D[i] = O[0]; D[i + 1] = O[1]; D[i + 2] = O[2]; D[i + 3] = O[3] * 255; } }
+g.putImageData(id, 0, 0); return { cv: c, x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function ink(o, L, v, gx, gy) { var i = M.round(cl(v) * (L.n - 1) + (LAT[(gx * 26 + gy * 114) & 65535] - 0.5) * 0.5) * 3; if (i < 0) i = 0; else if (i > L.n * 3 - 3) i = L.n * 3 - 3; o[0] = L[i]; o[1] = L[i + 1]; o[2] = L[i + 2]; }
+function blur(s, r) { var c, g; if (!s.cv.getContext('2d').filter) return s; c = sheet(s.cv.width, s.cv.height); g = c.getContext('2d'); g.filter = 'blur(' + r + 'px)'; g.drawImage(s.cv, 0, 0); s.cv = c; return s; }
+function rel(x0, y0, x1, y1) { var w = M.round((x1 - x0) * 2), h = M.round((y1 - y0) * 2), H = new Float32Array(w * h); H.fill(OUT); return { x0: x0, y0: y0, w: w, h: h, H: H, m: new Uint8Array(w * h) }; }
+function form(r, x0, y0, x1, y1, mat, f, how) {
+var a = M.max(0, M.floor((x0 - r.x0) * 2)), b = M.min(r.w - 1, M.ceil((x1 - r.x0) * 2)), c = M.max(0, M.floor((y0 - r.y0) * 2)), d = M.min(r.h - 1, M.ceil((y1 - r.y0) * 2)), x, y, z, i;
+for (y = c; y <= d; y++) for (x = a; x <= b; x++) { i = y * r.w + x; if (how === 1 && r.H[i] === OUT) continue; z = f(x / 2 + r.x0 + 0.25, y / 2 + r.y0 + 0.25, r.H[i]); if (z === undefined) continue; if (how === 2 && z === OUT) { r.H[i] = OUT; r.m[i] = 0; } else if (z > OUT && (how || z > r.H[i])) { r.H[i] = z; r.m[i] = mat; } }
+}
+function slab(r, x, y, w, h, z, mat, edge) { edge = edge || 0; form(r, x, y, x + w, y + h, mat, function (X, Y) { if (X < x || X > x + w || Y < y || Y > y + h) return OUT; var d = M.min(X - x, x + w - X, Y - y, y + h - Y); return z - (edge && d < edge ? (edge - d) * 0.8 : 0); }); }
+function tube(r, x, y0, y1, a0, a1, z, mat) { form(r, x - M.max(a0, a1), y0, x + M.max(a0, a1), y1, mat, function (X, Y) { if (Y < y0 || Y > y1) return OUT; var a = a0 + (a1 - a0) * (Y - y0) / (y1 - y0 || 1), u = (X - x) / a; return u * u > 1 ? OUT : z + a * M.sqrt(1 - u * u); }); }
+function course(r, x0, x1, y, h, z, mat) { form(r, x0, y, x1, y + h, mat, function (X, Y) { if (X < x0 || X > x1 || Y < y || Y > y + h) return OUT; var u = (Y - y) / h * 2 - 1; return z + h * 0.7 * M.sqrt(1 - u * u); }); }
+function ball(r, x, y, a, b, z, mat) { form(r, x - a, y - b, x + a, y + b, mat, function (X, Y) { var u = (X - x) / a, v = (Y - y) / b, d = u * u + v * v; return d > 1 ? OUT : z + a * M.sqrt(1 - d); }); }
+function bar(r, x0, y0, x1, y1, w0, w1, z, mat) {
+var dx = x1 - x0, dy = y1 - y0, q = dx * dx + dy * dy || 1, W = M.max(w0, w1);
+form(r, M.min(x0, x1) - W, M.min(y0, y1) - W, M.max(x0, x1) + W, M.max(y0, y1) + W, mat, function (X, Y) { var t = cl(((X - x0) * dx + (Y - y0) * dy) / q), d = M.sqrt(M.pow(X - x0 - dx * t, 2) + M.pow(Y - y0 - dy * t, 2)), w = w0 + (w1 - w0) * t; return d > w ? OUT : z + M.sqrt(w * w - d * d); });
+}
+function arch(X, Y, x, y, w, h) { var u = M.abs(X - x), k = y - h + w * 0.86; if (Y > y) return M.max(u - w / 2, Y - y); return Y >= k ? u - w / 2 : M.sqrt(M.pow(u + w / 2, 2) + M.pow(Y - k, 2)) - w; }
+function bake(r, L) {
+var w = r.w, h = r.h, H = r.H, m = r.m, cv = sheet(w, h), g = cv.getContext('2d'), id = g.createImageData(w, h), D = id.data, x, y, i, j, k, z, a, b, nx, ny, nl, n, v, q, X, Y, dx, dy, d, p = L.pts || [], T = L.tint || [120, 64, 20], tk, lu, e, s, o = O, AO = [-3, -3, 3, -3, -3, 3, 3, 3, 0, -8, 0, 8, -8, 0, 8, 0];
+for (y = 0, i = 0; y < h; y++) for (x = 0; x < w; x++, i++) {
+if (!m[i]) continue; z = H[i]; X = x / 2 + r.x0; Y = y / 2 + r.y0; k = i * 4; o[3] = 1;
+if (!L.own || !L.own(X, Y, m[i], z, o)) {
+a = x ? H[i - 1] : z; b = x < w - 1 ? H[i + 1] : z; nx = M.max(-3, M.min(3, z - b)) - M.max(-3, M.min(3, z - a)); a = y ? H[i - w] : z; b = y < h - 1 ? H[i + w] : z; ny = M.max(-3, M.min(3, z - b)) - M.max(-3, M.min(3, z - a));
+nl = 1 / M.sqrt(nx * nx + ny * ny + 1.6); nx *= nl; ny *= nl; n = 1.26 * nl;
+v = L.amb + (L.up || 0) * (0.5 - 0.5 * ny); if (L.dir) v += L.dir[3] * M.max(0, nx * L.dir[0] + ny * L.dir[1] + n * L.dir[2]); tk = 0;
+for (j = 0; j < p.length; j += 4) { dx = p[j] - X; dy = p[j + 1] - Y; d = M.sqrt(dx * dx + dy * dy) + 0.01; e = cl(1 - d / p[j + 2]); if (e > 0) tk += e * e * p[j + 3] * M.max(0, (nx * dx + ny * dy) / d * 0.9 + n * 0.35); }
+v += tk * 0.35; s = 0; for (j = 0; j < 16; j += 2) { q = i + AO[j] + AO[j + 1] * w; dx = x + AO[j]; if (q >= 0 && q < H.length && dx >= 0 && dx < w) { a = H[q] - z; if (a > 0.4) s += M.min(4, a); } } v -= s * (L.ao || 0.012);
+v += (nz(X * 0.23, Y * 0.23) - 0.5) * (L.vary || 0.1) + (nz(X * 0.9, Y * 0.9) - 0.5) * (L.vary || 0.1) * 0.6;
+ink(o, L.luts[m[i]] || L.luts[1], v, x, y); o[0] += T[0] * tk; o[1] += T[1] * tk; o[2] += T[2] * tk;
+}
+if (L.haze && (e = L.haze(X, Y)) > 0) { o[0] += (L.hazeC[0] - o[0]) * e; o[1] += (L.hazeC[1] - o[1]) * e; o[2] += (L.hazeC[2] - o[2]) * e; }
+D[k] = o[0]; D[k + 1] = o[1]; D[k + 2] = o[2]; D[k + 3] = o[3] * 255;
+}
+g.putImageData(id, 0, 0); return { cv: cv, x: r.x0, y: r.y0, w: w / 2, h: h / 2 };
+}
+function put(g, s, cx, fy, p, dx, dy) { g.drawImage(s.cv, half(s.x - cx * p + (dx || 0)), half(fy + s.y + (dy || 0)), s.w, s.h); }
+function ground(g, s, cx, fy, eye) { g.save(); g.transform(1, 0, -cx / eye, 1, -cx, fy); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore(); }
+function glow(c, n, pow) { c = RGB[c]; return paint(0, 0, n, n, 1, function (x, y, o) { var r = M.sqrt(M.pow(x - n / 2, 2) + M.pow(y - n / 2, 2)) / (n / 2); o[3] = r < 1 ? M.pow(1 - r, pow) * (1 - r * r) : 0; o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; }); }
+function light(g, s, x, y, w, h, a) { if (a < 0.01) return; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = M.min(1, a); g.imageSmoothingEnabled = true; g.drawImage(s.cv, x - w / 2, y - h / 2, w, h); g.restore(); }
+var BW = 360, BH = 520, B = { U: null, cv: null, g: null, id: null, x0: BW, y0: BH, x1: -1, y1: -1, c: null };
+function pack(i) { var c = RGB[i]; return (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }
+B.begin = function () { if (!B.cv) { B.cv = sheet(BW, BH); B.g = B.cv.getContext('2d'); B.id = B.g.createImageData(BW, BH); B.U = new Uint32Array(B.id.data.buffer); B.c = new Uint32Array(256); for (var i = 1; i < RGB.length; i++) B.c[i] = pack(i); } };
+B.dot = function (X, Y, c) { X |= 0; Y |= 0; if (X < 0 || Y < 0 || X >= BW || Y >= BH) return; B.U[Y * BW + X] = c; if (X < B.x0) B.x0 = X; if (X > B.x1) B.x1 = X; if (Y < B.y0) B.y0 = Y; if (Y > B.y1) B.y1 = Y; };
+B.run = function (X, Y, n, c) { X |= 0; Y |= 0; if (Y < 0 || Y >= BH) return; var e = M.min(BW, X + (n | 0)), o; if (X < 0) X = 0; if (e <= X) return; for (o = Y * BW + X; o < Y * BW + e; o++) B.U[o] = c; if (X < B.x0) B.x0 = X; if (e - 1 > B.x1) B.x1 = e - 1; if (Y < B.y0) B.y0 = Y; if (Y > B.y1) B.y1 = Y; };
+B.flush = function (g) {
+var w = B.x1 - B.x0 + 1, h = B.y1 - B.y0 + 1, y; if (w < 1 || h < 1) return;
+B.g.putImageData(B.id, 0, 0, B.x0, B.y0, w, h); g.drawImage(B.cv, B.x0, B.y0, w, h, B.x0 / 2, B.y0 / 2, w / 2, h / 2);
+for (y = B.y0; y <= B.y1; y++) B.U.fill(0, y * BW + B.x0, y * BW + B.x1 + 1); B.x0 = BW; B.y0 = BH; B.x1 = B.y1 = -1;
+};
+var FW = 40, FH = 34, FL = null, FC = null;
+function flames() {
+var s, q, k, x, y, i, len, w, t, a, u, X, Y, sx, c, im = R.Pix.make(FW * 36, FH * 3), E = P7.ember, Gd = P7.gold, col = [E[3], E[4], Gd[4], Gd[5]], r;
+for (s = 0; s < 3; s++) for (q = 0; q < 9; q++) for (k = 0; k < 4; k++) for (r = 0; r < 4; r++) {
+len = [9, 14, 20][s] * (0.9 + 0.1 * M.sin(k * 1.9)) * (1 + q * 0.05); w = [1.7, 2.5, 3.4][s]; X = 8; Y = FH - 6;
+for (i = 0; i < len; i += 0.5) {
+t = i / len; a = M.min(1.5, q * 0.19 * (0.35 + t)) + 0.28 * t * M.sin(t * 5 - k * M.PI / 2) * (0.5 + q * 0.09);
+u = w * M.pow(M.sin(M.PI * M.pow(1 - t * 0.97, 1.6) * 0.92 + 0.12), 0.8) * [1, 0.72, 0.46, 0.22][r]; if (r && t < 0.06 * r || t > [1, 0.84, 0.66, 0.46][r]) u = 0;
+if (u > 0) for (c = -u; c <= u; c += 0.45) { x = M.round(X + c * M.cos(a)); y = M.round(Y + c * M.sin(a)); if (x >= 0 && x < FW && y >= 0 && y < FH) im.d[(s * FH + y) * im.w + (q * 4 + k) * FW + x] = col[r]; }
+X += M.sin(a) * 0.5; Y -= M.cos(a) * 0.5;
+}
+}
+K.px += im.w * im.h; FL = R.Pix.toCanvas(im); FC = [];
+}
+function flame(g, x, y, size, lean, t, i, still) {
+var q, k = still ? 0 : (M.floor(t * (8 + (i % 5) * 0.7) + i * 1.7) & 3), d = lean < 0; if (!FL) flames(); q = M.min(8, M.round(M.abs(lean) * 8)); x = half(x); y = half(y);
+if (!d) { g.drawImage(FL, (q * 4 + k) * FW, size * FH, FW, FH, x - 4, y - (FH - 6) / 2, FW / 2, FH / 2); return; }
+g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(FL, (q * 4 + k) * FW, size * FH, FW, FH, -4, y - (FH - 6) / 2, FW / 2, FH / 2); g.restore();
+}
+function frameOf(a) {
+var d = a.def, t = a.t, n = a.f1 - a.f0 + 1, F = R.Art.frameAt;
+if (a.seg > 0) return a.f0 + M.min(n - 1, M.floor(n * t / (a.seg * 1000)));
+if (t < d.total) return F(d, t);
+if (d.loopFrom && d.tail > 0) return F(d, d.total - d.tail + (t - d.total) % d.tail);
+return d.loop ? F(d, t % d.total) : d.n - 1;
+}
+var PO = { flip: false, alpha: 1, mask: undefined };
+function person(g, who, clip, f, x, y, flip, alpha, mask) { PO.flip = flip; PO.alpha = alpha === undefined ? 1 : alpha; PO.mask = mask || undefined; R.Art.fighter(g, who, clip, f, x, y, PO); }
+function painted(steps) { var i = 0; return { warm: function () { if (i < steps.length) steps[i++](); return i >= steps.length; }, prime: function () { if (typeof document === 'undefined') return; while (i < steps.length) steps[i++](); }, get ready() { return i >= steps.length; } }; }
+var K = { px: 0, OUT: OUT, cl: cl, sm: sm, mod: mod, half: half, num: num, h32: h32, rnd: rnd, nz: nz, fb: fb, lut: lut, sheet: sheet, paint: paint, ink: ink, blur: blur, rel: rel, form: form, slab: slab, tube: tube, course: course, ball: ball, bar: bar, arch: arch, bake: bake, put: put, ground: ground, glow: glow, light: light, buf: B, flame: flame, frameOf: frameOf, person: person, painted: painted };
+R.Art.ROOMS = R.Art.ROOMS || {}; R.Art.kit6c = K;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/room6_draught.js ----
+(function (R) {
+'use strict';
+var K = R.Art.kit6c, M = Math, Q = R.Pal.R7, OUT = K.OUT, cl = K.cl, sm = K.sm, nz = K.nz, fb = K.fb, num = K.num, half = K.half, rnd = K.rnd, B = K.buf, PI = M.PI;
+var D = {}, SX = 118, SY = -82, SP = 0.1;                    // the sun: world x, y, parallax
+var POLE = [32, -44, 147, 236], CAND = [65, 75, 85, 95, 105, 115], CH = [9, 6, 10, 7, 11, 8], TW = 1.75, EYE = 88;
+var Wd = { t: -1, w: 0, wb: 0, vb: 0, ph: 0, fl: 0, own: 0, lit: [1, 1, 1, 1, 1, 1] };
+function potOf(o) { return M.max(0, M.min(6, o.out !== undefined ? num(o.out) : o.pot === undefined ? num(o.count) * 2 : num(o.pot))); }
+function windStep(t, o) {
+var gust = cl(num(o.gust)), wind = M.max(-1, M.min(1, num(o.wind))), pot = potOf(o);
+var dir = (num(o.blow) || wind * (o.side || 1)) < 0 ? -1 : 1, to = dir * (M.abs(wind) * (0.16 + pot * 0.11) * (1 - gust) + gust), dt = t - Wd.t, i, n, h, want;
+var snap = Wd.t < 0 || dt < 0 || dt > 0.5;
+if (dt !== 0) {
+Wd.t = t;
+if (snap) { Wd.w = Wd.wb = to; Wd.vb = 0; Wd.own = wind; dt = 0; if (!Wd.ph) Wd.ph = 40; }
+n = M.max(1, M.ceil(dt / 0.02)); h = dt / n;
+for (i = 0; i < n; i++) { Wd.w += (to - Wd.w) * M.min(1, h * 9); Wd.vb += ((to - Wd.wb) * 46 - Wd.vb * 8) * h; Wd.wb += Wd.vb * h; }
+Wd.own += (wind - Wd.own) * M.min(1, dt * 5);
+Wd.ph += dt * (Wd.w * 120 + (gust > 0.05 ? dir * gust * 160 : 0)); Wd.fl += dt * (0.7 + M.abs(Wd.w) * 2.6);
+for (i = 0; i < 6; i++) { want = (wind < 0 ? 5 - i : i) < M.floor(pot + 0.01) ? 0 : 1; Wd.lit[i] = snap ? want : cl(Wd.lit[i] + (want > Wd.lit[i] ? 1 : -1) * dt * 5); }
+}
+}
+function lutsOf() {
+D.L = {
+sky: K.lut([Q.night[1], Q.night[2], Q.violet[1], Q.violet[2], Q.cloth[2], Q.ember[2], Q.ember[3], Q.ember[4]], 64),
+snow: K.lut([Q.night[0], Q.night[1], Q.night[2], Q.violet[1], Q.night[3], Q.night[4], Q.night[5], Q.bone[3]], 40),
+stone: K.lut([Q.stone[0], Q.stone[1], Q.stone[2], Q.stone[3], Q.bone[1], Q.stone[4], Q.bone[2]], 40),
+wax: K.lut([Q.wood[1], Q.wood[2], Q.wood[4], Q.wood[5], Q.bone[4]], 20), iron: K.lut([Q.stone[0], Q.steel[0], Q.steel[1], Q.steel[2], Q.steel[3]], 24)
+};
+}
+function skyP() {
+D.sky = K.paint(-24, -206, 204, 6, 1, function (x, y, o) {
+var d = M.sqrt(M.pow((x - SX) * 0.62, 2) + M.pow(y - SY, 2)), v = 0.03 + 0.17 * sm(-190, -70, y) + 0.5 * M.exp(-d / 26) + 0.3 * M.exp(-d / 70), n = fb(x * 0.012 + 3, y * 0.055 + (x - 90) * 0.004, 4), s;
+v += (n - 0.5) * 0.3 * (0.4 + v); K.ink(o, D.L.sky, v, x, y); s = rnd(x * 2 | 0, y * 2 | 0, 9); if (y < -120 && s < 0.004 && n < 0.56) { s = 60 + s * 26000; o[0] += s; o[1] += s; o[2] += s * 1.1; }
+});
+D.dye = [Q.gold[3], Q.cloth[3]].map(function (c) { c = R.Pal.rgb[c]; return K.paint(-24, -206, 204, 6, 0.5, function (x, y, o) { var d = M.sqrt(M.pow((x - SX) * 0.5, 2) + M.pow(y - SY, 2)); o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0.5 * M.exp(-d / 54) + 0.16 * sm(-206, -90, y); }); });
+D.sun = [Q.gold[5], Q.ember[4], Q.ember[3]].map(function (c, i) { return K.glow(c, 24, i ? 1.3 : 0.5); });
+}
+function cloud(h, seed, thr, ramp) {
+var L = K.lut(ramp, 32), W = 360; function den(x, y) { var v = (y / h - 0.45) * 2; return fb(x / W * 6, y * 0.05 + seed, 4, 6) + 0.16 * fb(x / W * 30, y * 0.16 + seed, 2, 30) - M.abs(v) * 0.26 - 0.9 * sm(0.55, 1, M.abs((y + 0.5) / h * 2 - 1)); }
+return K.paint(0, 0, W, h, 1, function (x, y, o) { var d = den(x, y), l; o[3] = sm(thr, thr + 0.1, d) * 0.94; if (o[3] <= 0) return; l = d - den(x, y + 3); K.ink(o, L, 0.24 + l * 5.5 + (1 - sm(thr, thr + 0.16, d)) * 0.34, x, y); });
+}
+function clouds() { D.mist = K.paint(0, 0, 4, 60, 2, function (x, y, o) { var c = R.Pal.rgb[Q.violet[0]]; o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = sm(0, 44, y); }); D.c1 = cloud(44, 3, 0.46, [Q.violet[0], Q.violet[1], Q.violet[2], Q.cloth[3], Q.ember[3], Q.ember[4]]); D.c2 = cloud(56, 19, 0.44, [Q.night[0], Q.night[1], Q.night[2], Q.violet[2], Q.cloth[3], Q.cloth[4]]); }
+function range(x0, x1, pk, base, seed, L, snowLine, haze, hazeC, lx, key) {
+var r = K.rel(x0, -124, x1, base);
+function H(x, y) { var z = -400, i, dx, q, w; for (i = 0; i < pk.length; i += 3) { dx = x - pk[i] + (nz(y * 0.09 + i, seed) - 0.5) * 9; q = y - pk[i + 1]; w = M.abs(dx) * pk[i + 2] * (0.8 + 0.4 * nz(dx * 0.11 + i * 7, seed + 3)); w = (q - w) * 0.62; if (w > z) z = w; } return z; }
+K.form(r, x0, -124, x1, base, 1, function (x, y) { var z = H(x, y); if (z < (nz(x * 0.9, seed) - 0.5) * 2.4) return OUT; return z + 10 * (1 - M.abs(2 * nz(x * 0.1 + y * 0.05, y * 0.06 - x * 0.03 + seed) - 1)) + 6 * (1 - M.abs(2 * nz(x * 0.24 + y * 0.12 + 9, y * 0.13 - x * 0.06 + seed) - 1)) + 3.4 * (1 - M.abs(2 * nz(x * 0.6 - y * 0.2, y * 0.34 + seed) - 1)) + 1.4 * nz(x * 1.3, y * 1.1); });
+return K.bake(r, { luts: [0, L], amb: 0.06, vary: 0.05, haze: haze, hazeC: hazeC, ao: 0.004, own: function (x, y, m, z, o) {
+var i, a, b, nx, ny, n, v, sn, X = M.round((x - x0) * 2), Y = M.round((y + 124) * 2), k = Y * r.w + X; a = X ? r.H[k - 1] : z; b = X < r.w - 1 ? r.H[k + 1] : z; if (a === OUT) a = z - 5; if (b === OUT) b = z - 5; nx = a - b; a = Y ? r.H[k - r.w] : z; b = Y < r.h - 1 ? r.H[k + r.w] : z; if (a === OUT) a = z - 5; if (b === OUT) b = z; ny = a - b;
+nx = -nx; ny = -ny; n = 1 / M.sqrt(nx * nx + ny * ny + 1.6); nx *= n; ny *= n; i = x < lx ? 1 : -1;
+sn = sm(-3, 3, snowLine - y + (nz(x * 0.3, y * 0.16 + seed) - 0.5) * 40 + (nz(x * 1.1, y * 0.5) - 0.5) * 16 - ny * 14 - M.abs(nx) * 10);
+v = 0.07 + 0.17 * sn + key * M.max(0, nx * i * 0.8 - ny * 0.3) * (0.3 + sn); v = M.round(v * 9) / 9 * 0.7 + v * 0.3; K.ink(o, L, v, X, Y); return true;
+} });
+}
+function peaks() {
+var hz = R.Pal.rgb[Q.violet[2]].map(function (v, i) { return v * 0.62 + [30, 16, 34][i]; });
+D.far = range(-14, 194, [2, -92, 1.25, 38, -108, 1.35, 66, -84, 1.5, 92, -101, 1.6, 104, -86, 2.3, 142, -103, 1.35, 168, -90, 1.4, 196, -100, 1.3, 118, -66, 1], 0, 11, D.L.snow, -48, function (x, y) { return cl(0.12 + 0.66 * sm(-72, -26, y) + 0.3 * M.exp(-M.abs(x - SX) / 16) * sm(-100, -60, y)); }, hz, SX, 0.62);
+}
+function nearer() {
+D.mid = range(-32, 212, [-22, -66, 0.9, 14, -50, 0.8, 46, -60, 1, 78, -42, 0.8, 116, -36, 0.7, 152, -56, 0.95, 186, -44, 0.8, 214, -68, 1], 0, 31, D.L.snow, -52, function (x, y) { return 0.5 * sm(-44, -16, y); }, [34, 22, 48], SX, 0.4);
+var g = D.mid.cv.getContext('2d'), i, x, y; for (i = 0; i < 26; i++) { x = 58 + rnd(i, 1, 4) * 100; y = -26 + rnd(i, 2, 4) * 8 - 6 * M.sin(x * 0.07); g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect((x + 32) * 2 | 0, (y + 124) * 2 | 0, 5 + rnd(i, 3, 4) * 5 | 0, 9); g.fillStyle = R.Pal.hex[i % 3 ? Q.ember[3] : Q.gold[4]]; if (i % 4 !== 1) g.fillRect((x + 32) * 2 + 2 | 0, (y + 124) * 2 + 3 | 0, 1, 1 + (i & 1)); }
+}
+var BLW = 13, BLH = 7;
+function gone(n, k) {
+var x = n * BLW + (k & 1) * 6 + 6, y = -k * BLH - 4, j = rnd(n, k, 41) - 0.5, dx = x - 90, dy = y + 62;
+if (y > -13) return false; if (y < -171 - 18 * nz(n * 0.45, 44)) return true;      // its broken crest, seen when we are carried up past it
+if (y > -62) return M.abs(dx) < 62 + j * 12 && y < -17 + (rnd(n, 3, 42) - 0.5) * 12;
+return M.sqrt(dx * dx + dy * dy * 0.92) < 62 + j * 13 || (dx > -6 && dx < 44 && y < -96 && y > -150 && M.abs(dx - 18) < 26 + (y + 96) * 0.3 + j * 8);
+}
+function wall() {
+var X0 = -54, X1 = 234, r = K.rel(X0, -190, X1, 0);
+K.form(r, X0, -190, X1, 0, 1, function (x, y) {
+var k = M.floor(-y / BLH), ry = K.mod(-y, BLH), xo = x - (k & 1) * 6, n = M.floor(xo / BLW), rx = xo - n * BLW, d, z, e; if (gone(n, k)) return OUT;
+e = M.min(rx, BLW - rx, ry, BLH - ry); z = 6 + 3 * (rnd(n, k, 43) - 0.5) - (e < 1.1 ? (1.1 - e) * 2.6 : 0) + (nz(x * 0.5, y * 0.5) - 0.5) * 1.5;
+d = y < -62 ? M.sqrt((x - 90) * (x - 90) + (y + 62) * (y + 62) * 0.92) : M.abs(x - 90);
+if (d < 78 && y < -14) { d = (78 - d) / 16; if (d > 0) z = 7 + (d < 0.28 ? 4 * M.sqrt(cl(1 - M.pow(d / 0.14 - 1, 2))) : d < 0.6 ? 2.6 * M.sqrt(cl(1 - M.pow((d - 0.44) / 0.16, 2))) - 1 : 3.4 * M.sqrt(cl(1 - M.pow((d - 0.82) / 0.24, 2))) - 2) - (e < 0.8 ? (0.8 - e) * 1.8 : 0); }
+if (y > -14) z = y > -3 ? 13 : y < -11.5 ? 14 : 9 - (e < 1 ? (1 - e) * 2 : 0);
+return z;
+});
+D.wall = K.bake(r, { luts: [0, D.L.stone], amb: 0.12, up: 0.08, ao: 0.008, vary: 0.18, pts: [104, -76, 120, 0.95], tint: [118, 48, 26], haze: function (x, y) { return 0.62 * sm(-104, -176, y); }, hazeC: [13, 14, 28] });
+}
+function ledge() {
+var r = K.rel(46, -40, 134, -10), i, x;
+K.slab(r, 53, -20, 75, 7, 6, 1, 0.8); K.course(r, 50, 131, -22, 2.6, 7, 1); K.slab(r, 57, -16, 67, 4, 4, 1, 1);
+for (i = 0; i < 6; i++) {
+x = CAND[i]; K.tube(r, x, -22 - CH[i], -21.4, 2, 2.2, 9, 2); K.ball(r, x, -21.6, 3.4, 0.9, 8, 2); K.bar(r, x + (i & 1 ? 1.6 : -1.7), -21 - CH[i], x + (i & 1 ? 1.8 : -1.8), -17 - CH[i] * 0.5, 0.6, 0.45, 10.4, 2);
+K.form(r, x - 2, -22 - CH[i], x + 2, -20.6 - CH[i], 2, function (X, Y, z) { return Y < -21.5 - CH[i] + M.abs(X - x) * -0.2 + 0.4 ? z - 1.2 : z; }, 1);
+}
+D.ledge = K.bake(r, { luts: [0, D.L.stone, D.L.wax], amb: 0.2, up: 0.14, dir: [0.4, -0.5, 0.6, 0.24], ao: 0.012, pts: [70, -40, 40, 0.35, 90, -42, 40, 0.35, 110, -40, 40, 0.35] });
+}
+function floorP() {
+var L = D.L.stone, sn = K.lut([Q.night[1], Q.night[2], Q.night[3], Q.night[4], Q.steel[4]], 24);
+function tile(x, y, o) {
+var s = 1 + y / EYE, u = (x - 90) / s, v = M.log(s) * 5.4 + 3, k = M.floor(v), q = v - k, a = u / 24 + (k & 1) * 0.5 + 0.2, n = M.floor(a), e, t, w; q *= 24 / 5.4 * 2.4; w = (a - n) * 24;
+e = M.min(w, 24 - w, q, 24 / 5.4 * 2.4 - q); t = 0.24 + 0.16 * (rnd(n, k, 7) - 0.5) + (e < 0.5 ? -0.17 : w < 1.1 || q < 0.9 ? 0.07 : 0) + (nz(x * 0.7, y * 1.6) - 0.5) * 0.12 + (nz(x * 0.12, y * 0.3) - 0.5) * 0.16;
+if (rnd(n, k, 8) < 0.22 && M.abs(w - 12 + (nz(q * 0.8, n) - 0.5) * 16) < 0.35) t = 0.04;
+t += 0.14 * M.exp(-M.abs(x - 104) / 40) * sm(20, -13, y); t *= 1 - 0.55 * sm(4, 46, y); K.ink(o, L, t, x * 2, y * 2); return e;
+}
+D.floor = K.paint(-190, -13, 370, 56, 1.5, function (x, y, o) { tile(x, y, o); });
+D.snow = K.paint(-190, -13, 370, 56, 1, function (x, y, o) { var n = fb(x * 0.028, y * 0.11 + 5, 4) + 0.3 * sm(2, -13, y) + 0.12 * sm(10, 40, y); o[3] = sm(0.5, 0.6, n) * 0.9; if (o[3] > 0) K.ink(o, sn, 0.3 + (n - fb(x * 0.028 + 0.1, y * 0.11 + 5.2, 4) - 0.1) * 1.4 - 0.3 * sm(4, 46, y), x, y); });
+}
+var FLW = 180, FLH = 76, TEX = null, TONE = null;
+function cloths() {
+var k, x, y, e, d, my, c; TEX = [];
+for (k = 0; k < 2; k++) {
+TEX.push(c = new Uint8Array(FLW * FLH));
+for (x = 0; x < FLW; x++) for (y = 0; y < FLH; y++) {
+e = FLW * (0.86 + 0.14 * nz(y * 0.11, k * 9 + 2)) - (M.abs(y - FLH * 0.5) < 9 ? (9 - M.abs(y - FLH * 0.5)) * 4.4 : 0) - 12 * nz(y * 0.45, k + 40);
+if (x > e || (x > FLW * 0.45 && nz(x * 0.13 + k * 30, y * 0.2) < 0.18 * x / FLW)) continue;
+d = M.sqrt((x - 62) * (x - 62) + (y - 34) * (y - 34)); my = x - 62; c[y * FLW + x] = y < 4 || y > FLH - 5 || x < 3 ? 2 : (d > 17 && d < 23 && my < 8) || (M.abs(y - 34) < 2.4 && my > -9 && my < 62) || (M.abs(y - 34) < 12 && my > 18 && my < 23) ? 3 : 1;
+}
+}
+function p(a) { return a.map(function (i) { return B.c[i]; }); } B.begin();
+TONE = [[null, p([Q.wood[1], Q.wood[2], Q.wood[3], Q.wood[4], Q.wood[5]]), p([Q.bronze[0], Q.wood[1], Q.bronze[2], Q.bronze[2], Q.wood[4]]), p([Q.wood[4], Q.wood[5], Q.bone[3], Q.bone[4], Q.bone[4]])],
+[null, p([Q.cloth[0], Q.cloth[1], Q.cloth[2], Q.cloth[3], Q.cloth[4]]), p([Q.cloth[0], Q.ember[1], Q.ember[2], Q.ember[2], Q.ember[3]]), p([Q.ember[1], Q.ember[2], Q.ember[3], Q.ember[4], Q.gold[4]])]];
+}
+function flag(k, x, y, dir, f, z, ph) {
+var T = TEX[k], C = TONE[k], u, v, X = x * 2, Y = y * 2, th0 = 1.5 * M.pow(1 - M.min(1, f * 1.12), 1.35), th, w = 0, s, t, c, a, i, h = FLH * z, n = FLW * z, step = 0.8, sx = 0, amp = 0.16 + 0.32 * f, fr = 0.052 / z, ca, lx = -99, row;
+if (x < -100 || x > 280) return;
+for (u = 0; u < n; u += step) {
+s = u / n; w = M.sin(u * fr - ph * 3.4) + 0.4 * M.sin(u * fr * 2.3 - ph * 5.1 + 1);
+th = th0 * (1 - 0.16 * s) + amp * w * M.min(1, s * 3 + 0.12) + (f < 0.35 ? 0.5 * M.sin(u * 0.13 / z) * (1 - f / 0.35) : 0); ca = M.cos(th);
+X += dir * ca * step; Y += M.sin(th) * step * (0.55 + 0.45 * f + 0.1); i = M.min(FLW - 1, u / z | 0);
+t = 2.1 + 1.5 * M.cos(u * fr - ph * 3.4 + 0.5) * (0.4 + 0.6 * f) + (1 - ca) * (M.sin(u * 0.19 / z) * 1.6 - 0.4); row = X | 0; if (row < 0 || row >= 360) continue;
+for (v = 0; v < h; v++) { c = T[(v / z | 0) * FLW + i]; if (!c) continue; a = t + 0.5 * M.sin(v * 0.11 / z + u * 0.07 / z) - v / h * 0.5; a = a < 0 ? 0 : a > 4 ? 4 : a | 0; B.dot(row, Y + v, C[c][a]); if (ca > 0.5) B.dot(row - dir, Y + v, C[c][a]); }
+}
+}
+var BUILD = K.painted([lutsOf, skyP, clouds, peaks, nearer, wall, ledge, floorP, cloths, near]);
+function near() {                                            // over the fighters' feet only at the corners, out of focus
+var r = K.rel(0, 0, 90, 60);
+[[8, 40, 26, 30], [36, 50, 20, 22], [62, 57, 16, 14], [20, 30, 13, 13]].forEach(function (q, i) { K.form(r, q[0] - q[2], q[1] - q[3], q[0] + q[2], q[1] + q[3], 1, function (x, y) { var a = (x - q[0]) / q[2], b = (y - q[1]) / q[3], c = 0.94, d = M.max(M.abs(a * c + b * 0.3), M.abs(b * c - a * 0.34)) + (nz(x * 0.2 + i * 9, y * 0.2) - 0.5) * 0.3; return d > 0.74 ? OUT : i * 4 + 12 * (1 - M.max(M.abs(a * c + b * 0.3), M.abs(b * c - a * 0.34))); }); });
+D.near = K.blur(K.bake(r, { luts: [0, K.lut([Q.night[0], Q.stone[0], Q.stone[1], Q.stone[2]], 16)], amb: 0.14, dir: [0.4, -0.8, 0.2, 0.5] }), 2);
+D.vig = K.paint(0, 0, 1, 64, 1, function (x, y, o) { o[0] = 7; o[1] = 9; o[2] = 18; o[3] = M.pow(y / 64, 1.5) * 0.85; });
+}
+function tile(g, s, off, y, a) { var x = -K.mod(off, 360); if (a <= 0) return; g.globalAlpha = a; g.drawImage(s.cv, x, y, s.w, s.h); if (x + 360 < 180) g.drawImage(s.cv, x + 360, y, s.w, s.h); g.globalAlpha = 1; }
+var TUFT = [];
+(function () { var i; for (i = 0; i < 30; i++) TUFT.push({ x: -58 + i * 10.4 + rnd(i, 1, 60) * 9, y: i % 3 ? -12.5 : -2 + rnd(i, 2, 60) * 20, n: 4 + rnd(i, 3, 60) * 5 | 0, h: 5 + rnd(i, 4, 60) * 6 }); })();
+function grass(cx, fy, t, near) {
+var i, j, k, q, x, y, a, X, Y, w = Wd.w, c, l, L = near ? [Q.night[0], Q.stone[0], Q.stone[1]] : [Q.wood[1], Q.wood[2], Q.wood[4]], n;
+for (i = 0; i < (near ? 14 : TUFT.length); i++) {
+if (near) { x = [-6, 2, 8, 15, 24, 158, 166, 173, 179, 186, 34, 148, -14, 194][i] - K.mod(cx * 1.5 + 40, 80) * 0.6 + 24; y = fy + 44; n = 7; l = 15 + rnd(i, 1, 61) * 18; } else { q = TUFT[i]; x = q.x - cx * (1 + q.y / EYE); y = fy + q.y; n = q.n; l = q.h; }
+if (x < -20 || x > 200) continue;
+for (j = 0; j < n; j++) {
+a = (rnd(i, j, 62) - 0.5) * 0.9 * (1 - 0.6 * M.abs(w)); X = (x + (rnd(i, j, 63) - 0.5) * (near ? 9 : 5)) * 2; Y = y * 2; c = B.c[L[(i + j) % 3]];
+for (k = 0; k < l * 2; k++) { q = k / (l * 2); a += (w * 1.55 - a * 0.35) * 0.05 * (0.5 + q) + 0.05 * M.sin(t * (5 + M.abs(w) * 9) + i + j * 1.3 - q * 3) * (0.25 + M.abs(w)); if (a > 1.5) a = 1.5; if (a < -1.5) a = -1.5; X += M.sin(a); Y -= M.cos(a); B.dot(X, Y, c); if (near && q < 0.7 || q < 0.3) B.dot(X + 1, Y, c); }
+}
+}
+}
+function blown(t, cx, fy, top, set, o, turn) {
+var w = Wd.w, a = M.abs(w), gust = cl(num(o.gust)), h = 30 - top, i, k, x, y, len, d = w < 0 ? -1 : 1, own = Wd.own, C = own > 0.35 ? [Q.gold[3], Q.wood[5], Q.gold[4], Q.bone[4]] : own < -0.35 ? [Q.cloth[3], Q.cloth[4], Q.cloth[5], Q.ember[3]] : [Q.night[4], Q.night[5], Q.steel[4], Q.bone[3]], n, s, u, amp, th, X, quiet = gust < 0.3, e, pot = potOf(o);
+n = (set ? 34 : 70) + turn * (set ? 50 : 90) + a * 40; for (i = 0; i < n; i++) {
+k = i * 2 + set; s = 0.5 + rnd(k, 2, 111) * (set ? 1.4 : 0.9); x = K.mod(rnd(k, 1, 111) * 220 + Wd.ph * s - cx * (set ? 1.2 : 0.6) + M.sin(t * 1.3 + k) * 3, 220) - 20; y = fy + top + K.mod(rnd(k, 3, 111) * h + t * (13 + 16 * s) * (1 - a * 0.55), h);
+if (set && y > fy - 50 && y < fy + 1 && i % 3) continue; e = B.c[i % 5 ? Q.night[4] : i % 2 ? Q.steel[4] : Q.bone[4]]; len = 1 + a * 5 * s; B.run(x * 2, y * 2, len, e); if (set && i % 4 === 0) B.run(x * 2, y * 2 + 1, len, e);
+}
+n = (set ? 3 : 6) + a * (set ? 8 : 12); for (i = 0; i < n; i++) {
+k = i * 2 + set; x = K.mod(rnd(k, 1, 113) * 240 + Wd.ph * (0.9 + rnd(k, 2, 113) * 0.7) - cx * (set ? 1.2 : 0.8), 240) - 30; y = fy + top + K.mod(rnd(k, 3, 113) * h + t * (9 + (k % 5) * 3) * (1 - a * 0.7) + M.sin(t * (2 + k % 3) + k) * (4 + a * 5), h);
+s = M.sin(t * (6 + a * 9) + k * 2); u = 1 + M.abs(s) * 2; for (len = -2; len <= 2; len++) B.run((x + len * 0.55) * 2 - u, y * 2 + len * (s > 0 ? 1 : -1), u + 1, B.c[C[(k + (len > 0 ? 1 : 0)) & 1]]);
+}
+n = set ? (gust > 0.25 ? 1 + gust * 3 : pot * 0.4) : 1 + pot * 0.8 + gust * 4; if (a < 0.1) n = 0;
+for (i = 0; i < n; i++) {
+k = i * 2 + set; s = 2 + rnd(k, 2, 112) * 1.4; len = 30 + 60 * a * (0.4 + 1.2 * rnd(k, 4, 112)) + gust * 40; u = rnd(k, 1, 112) * 360 + Wd.ph * s; x = K.mod(u - cx * 0.8, 380) - 100; e = M.floor((u - cx * 0.8) / 380);
+y = top + 14 + K.mod(rnd(k, 3, 112) + e * 0.37, 1) * (h - 26); if (y > -54 && y < 4 && quiet) y = -64 - K.mod(y, 40); amp = 2 + 5 * rnd(k, 6, 112); th = set && gust > 0.5 ? 2 : 1;
+for (X = 0; X < len * 2; X++) { s = X / (len * 2); v3(x * 2 + X, (fy + y + amp * M.sin(s * 5 + t * 2 + k)) * 2, s, th, B.c[C[(d > 0 ? s > 0.7 : s < 0.3) ? 3 : s > 0.3 && s < 0.7 ? 1 : 0]]); }
+}
+}
+function v3(X, Y, s, th, c) { var q = M.sin(s * PI); if (q < 0.3 && (X | 0) % 5 > q * 16) return; B.dot(X, Y, c); if (q > 0.5) B.dot(X, Y + 1, c); if (th > 1 && q > 0.3) { B.dot(X, Y - 1, c); if (q > 0.7) B.dot(X, Y + 2, c); } }
+function scrap(x, y, s, t, k) {                              // what the wind has of a body: a rag that turns over and gets smaller
+var r = (k ? 22 : 28) * (1 - s), f = M.sin(t * 9), i, C = TONE[k][1]; for (i = -r; i <= r; i++) B.run(x * 2 - r + M.abs(i) * 0.4 + f * i * 0.7, y * 2 + i * (0.35 + 0.5 * M.abs(f)), r * 2 - M.abs(i) * 0.9, C[f * i > 0 ? 3 : 1 + (i & 1)]);
+}
+function bg(g, t, cam, o) {
+var cx = num(cam && cam.x), fy0 = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy0, turn = cl(num(o.turn)), fly = num(o.fly), torn = num(o.torn), i, j, p, q, x, y, by, n, w, fy, a, own, f, up, h = num(o.bottom) || fy0 + 44, wv;
+if (typeof document === 'undefined') return; if (!BUILD.ready) BUILD.prime(); B.begin(); windStep(t, o); w = Wd.w; own = Wd.own; a = M.abs(w);
+R.Art.wind7 = num(R.Art.wind7) + w * 150;                   // both cloaks feel it
+g.imageSmoothingEnabled = true; K.put(g, D.sky, cx, fy0, 0.04);
+p = 0.45 + 0.55 * a + potOf(o) * 0.05; if (own > 0.03) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = cl(own * p); K.put(g, D.dye[0], cx, fy0, 0.04); g.restore(); } if (own < -0.03) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = cl(-own * (p + 0.2)); K.put(g, D.dye[1], cx, fy0, 0.04); g.restore(); }
+fy = fy0 + M.round(fly * 46); x = SX - cx * SP; y = fy + SY;
+K.light(g, D.sun[2], x, y, 110, 70, 0.3 - 0.1 * M.abs(own)); K.light(g, D.sun[1], x, y, 28, 24, 0.7); K.light(g, D.sun[0], x, y, 14, 14, 1);
+tile(g, D.c2, cx * 0.1 - Wd.ph * 0.42 + 200, fy - 168 + 18 * (1 - turn), 0.9); tile(g, D.c1, cx * 0.08 - Wd.ph * 0.22 + 60, fy - 122, 0.8); if (turn > 0.3) tile(g, D.c2, cx * 0.1 - Wd.ph * 0.6 + 20, fy - 206, sm(0.3, 1, turn));
+g.imageSmoothingEnabled = false;
+if (num(o.flash) > 0.5) { g.globalAlpha = 0.55; g.fillStyle = R.Pal.hex[Q.bone[4]]; g.fillRect(0, 0, 180, fy); g.globalAlpha = 1; }
+K.put(g, D.far, cx, fy, 0.1); K.put(g, D.mid, cx, fy, 0.2);
+if (fly > 0) { g.imageSmoothingEnabled = true; g.drawImage(D.mist.cv, 0, fy - 52, 180, 60); g.imageSmoothingEnabled = false; g.fillStyle = R.Pal.hex[Q.violet[0]]; g.fillRect(0, fy + 8, 180, M.max(0, h - fy)); }      // mist fills the valley under us
+fy = fy0 + M.round(fly * 200);                              // o.fly: we are up there with it, and the ledge drops away
+if (turn <= 0) K.put(g, D.wall, cx, fy, 0.55); else {       // the wall goes, piece by piece, out into the night; the parapet stays
+n = D.wall; if (turn < 1) for (j = 0; j < 7; j++) for (i = 0; i < 9; i++) {
+q = turn * TW - 0.4 * rnd(i, j, 91) - 0.05 * j; if (q >= 1) continue; q = q > 0 ? q : 0; wv = (rnd(i, j, 92) - 0.5); x = n.x + i * 32 - cx * 0.55; if (x < -40 || x > 190) continue;
+g.save(); g.translate(half(x + 16 + q * wv * 40 + q * q * w * 60), half(fy - 190 + j * 25.5 + 12.5 + q * q * 230)); g.rotate(q * q * wv * 2.4); g.drawImage(n.cv, i * 64, j * 51, 64, j === 6 ? 46 : 51, -16, -12.5, 32, j === 6 ? 23 : 25.5); g.restore();
+}
+g.drawImage(n.cv, 0, 352, n.w * 2, 28, half(n.x - cx * 0.55), fy - 14, n.w, 14);
+}
+K.ground(g, D.floor, cx, fy, EYE); g.globalAlpha = 0.5 + 0.5 * turn; K.ground(g, D.snow, cx, fy, EYE); g.globalAlpha = 1;
+by = M.max(-128, top + 14); x = cx * 0.8;
+for (i = 0; i < 4; i++) { q = half(POLE[i] - x); if (q > -6 && q < 186) { g.fillStyle = R.Pal.hex[Q.stone[0]]; g.fillRect(q - 1.5, fy + by, 3.5, -by - 12); g.fillStyle = R.Pal.hex[Q.steel[1]]; g.fillRect(q - 0.5, fy + by, 1, -by - 12); g.fillStyle = R.Pal.hex[i < 2 ? Q.gold[2] : Q.cloth[3]]; g.fillRect(q + (i < 2 ? -1.5 : 1.5), fy + by, 0.5, -by - 12); g.fillStyle = R.Pal.hex[Q.bronze[2]]; g.fillRect(q - 2.5, fy + by - 1, 5.5, 2); g.fillRect(q - 1, fy + by - 6, 2, 5); g.fillRect(q - 0.5, fy + by - 8, 1, 2); g.fillStyle = R.Pal.hex[Q.stone[1]]; g.fillRect(q - 3.5, fy - 15, 7.5, 4); } }
+f = M.abs(num(o.gust)) * 0.35; p = 0.34 + 0.11 * potOf(o);
+for (i = 0; i < 4; i++) {
+n = i < 2 ? 0 : 1; if (n ? torn > 0 : torn < 0) continue; up = 1;
+if (!torn) { if (n === 0 && own < 0 || n === 1 && own > 0) { up = 1 - M.abs(own) * 2; if (up < 0) { n = 1 - n; up = -up; } } }      // it takes the other's poles as well: his cloth comes down, the holder's goes up
+q = n ? -own : own; j = M.abs(Wd.wb) < 0.04 ? (n ? -1 : 1) : Wd.wb < 0 ? -1 : 1;
+flag(n, POLE[i] - x, fy + by + 1 + (1 - up) * 70, j, cl(q > 0.05 ? q * p + f + 0.1 * a : 0.06 + 0.24 * a + f * 0.6), 0.96, Wd.fl * 0.9 + i * 2);
+}
+if (torn && M.abs(torn) < 1) { q = M.abs(torn); n = torn > 0 ? 1 : 0; flag(n, POLE[n * 2] - x + q * (w < 0 ? -1 : 1) * 230, fy + by - q * 40, w < 0 ? -1 : 1, 0.9, 1, Wd.fl); }
+blown(t, cx, fy0, top, 0, o, turn); if (!fly) grass(cx, fy, t, false);
+if (o.scrap > 0 && o.scrap < 1) { q = o.scrap; scrap(o.sx - cx + (o.tx - o.sx) * q, fy0 + o.sy + (-52 - o.sy) * q - M.sin(q * 3.14) * 34, q, t, o.sc ? 1 : 0); }
+if (!(o.scrap > 0)) B.flush(g);
+x = cx * 0.66; K.put(g, D.ledge, cx, fy, 0.66);
+for (i = 0; i < 6; i++) {
+q = CAND[i] - x; y = fy - 22 - CH[i]; g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect(half(q) - 0.5, y - 1, 1, 2); p = Wd.lit[i];
+if (p > 0.05) { K.light(g, D.sun[1], q, y - 4, 22, 22, 0.32 * p); K.flame(g, q, y - 0.5, p > 0.7 ? 2 : p > 0.4 ? 1 : 0, w * 1.25, t, 40 + i); }
+else for (n = 0; n < 9; n++) { p = K.mod(n + t * 7, 9) * 0.8; g.fillStyle = R.Pal.hex[p > 4 ? Q.stone[3] : Q.stone[5]]; g.fillRect(half(q + p * p * 1.0 * w + M.sin(p + t * 3) * (1 - a)), half(y - 2 - p * 2.4 * (1.05 - a)), p > 3 ? 1.5 : 1, 1); }      // smoke where a flame was, pulled out along the wind
+}
+if (o.scrap > 0) B.flush(g);
+if (fly > 0 && o.flier) { p = o.you; K.person(g, p.who, p.clip, K.frameOf(p), p.x - cx, fy, p.flip); if (!o.scrap) { p = o.flier; K.person(g, p.who, p.clip, K.frameOf(p), p.x - cx, fy0 + p.y, p.flip, 1, p.mask); } }
+}
+function fg(g, t, cam, o) {
+var cx = num(cam && cam.x), fy = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, fly = num(o.fly) * 260, x, h = (num(o.bottom) || fy + 44) - fy, i;
+if (typeof document === 'undefined') return; if (!BUILD.ready) BUILD.prime(); B.begin();
+blown(t, cx, fy, top, 1, o, cl(num(o.turn))); if (!fly) grass(cx, fy + h - 44, t, true);
+if (o.sweep > 0 && o.sweep < 1) flag(o.sc ? 1 : 0, o.sd > 0 ? -150 + o.sweep * 370 : 330 - o.sweep * 370, fy - 74, o.sd < 0 ? -1 : 1, 0.86, 1.72, t * 2.4);
+B.flush(g); g.imageSmoothingEnabled = true; g.drawImage(D.vig.cv, 0, fy + 4, 180, h);
+for (i = 0; i < 2; i++) { x = i ? 150 - cx * 0.35 : -28 - cx * 0.35; if (x < 190 && x > -90) { g.save(); if (i) { g.translate(x + 70, 0); g.scale(-1, 1); x = 0; } g.drawImage(D.near.cv, x, fy + h - 44 + fly, 90, 60); g.restore(); } }
+g.imageSmoothingEnabled = false;
+}
+R.Art.ROOMS.draught = { bg: bg, fg: fg, prime: BUILD.prime, warm: BUILD.warm };
+var SUN = [1, 0.5, 0.24], RAY = { x: 0, y: 0, s: 0, col: SUN, len: 0.8 }, CAN = [1, 0.62, 0.28], G0 = [1, 0.5, 0.24], GY = [1, 0.72, 0.3], GR = [1, 0.17, 0.15];
+R.Art.LIGHT6 = R.Art.LIGHT6 || {};
+R.Art.LIGHT6.draught = function (q, t, cx, fy, o) {
+var u = Wd.own, A = u < 0 ? GR : GY, k = M.min(1, M.abs(u)), i, x = SX - cx * SP, y = fy + SY + num(o.fly) * 46, f = num(o.flash), lamp = R.Art.light6.lamp, n = 0, s = 0, pot = potOf(o) / 6;
+for (i = 0; i < 3; i++) SUN[i] = G0[i] + (A[i] - G0[i]) * k;
+q.amb = [0.62 + f, 0.62 + f, 0.8 + f]; q.body = [0.54, 0.54, 0.7]; q.sky = [0.16 + SUN[0] * 0.2, 0.16 + SUN[1] * 0.2, 0.3];
+lamp(x, y + 14, 130, 0.9 + 0.25 * pot * k, SUN, true); RAY.x = x; RAY.y = y; RAY.s = 0.5 + 0.35 * num(o.gust); q.ray = RAY;
+for (i = 0; i < 6; i++) if (Wd.lit[i] > 0.3) { n++; s += CAND[i]; } if (n) lamp(s / n - cx * 0.66, fy - 36, 34 + n * 5, 0.13 * n * R.Art.light6.flick(t, 2), CAN, true);
+lamp(90 - cx, fy + 14, 90, 0.35, SUN);
+q.fog = 0.42 + 0.3 * M.abs(Wd.w); q.fogH = 26; q.fogV = 8 + Wd.w * 90; q.fogC = [0.26 + 0.1 * SUN[0], 0.24 + 0.08 * SUN[1], 0.42]; q.lift = [0.012, 0.006, 0.026]; q.sat = 0.98; q.con = 1.1; q.bloom = 0.52; q.vig = 0.6; q.grain = 0.02; q.gust = 0;
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/room6_wake.js ----
+(function (R) {
+'use strict';
+var K = R.Art.kit6c, M = Math, Q = R.Pal.R7, OUT = K.OUT, cl = K.cl, sm = K.sm, nz = K.nz, fb = K.fb, num = K.num, half = K.half, rnd = K.rnd, PI = M.PI;
+var W = {}, EYE = 88, TAPER = [66, 90, 114], RX = [27, 153], RACK = [];
+(function () { var r, i; for (r = 0; r < 3; r++) for (i = 0; i < 5 - r; i++) RACK.push([(i - (4 - r) / 2) * 6, -28 - r * 9, 3 + K.h32(r * 5 + i, 1, 125) % 3]); })();
+function lutsOf() {
+W.L = {
+stone: K.lut([Q.stone[0], Q.night[1], Q.stone[1], Q.stone[2], Q.stone[3], Q.bone[1], Q.stone[4]], 40), glass: K.lut([Q.night[0], Q.night[1], Q.night[2], Q.night[3], Q.night[4], Q.steel[3]], 30),
+pall: K.lut([Q.night[0], Q.violet[0], Q.stone[1], Q.violet[1], Q.stone[3], Q.violet[2]], 32), brass: K.lut([Q.bronze[0], Q.bronze[1], Q.gold[1], Q.gold[2], Q.bronze[4]], 30), wax: K.lut([Q.wood[1], Q.wood[3], Q.wood[5], Q.bone[3], Q.bone[4]], 24),
+linen: K.lut([Q.night[1], Q.stone[2], Q.steel[2], Q.stone[5], Q.bone[3], Q.bone[4]], 36), wood: K.lut([Q.wood[0], Q.wood[1], Q.wood[2], Q.wood[3]], 24), leaf: K.lut([Q.witch[0], Q.patina[0], Q.patina[1], Q.patina[2]], 16), crow: K.lut([Q.night[0], Q.night[1], Q.night[2], Q.night[4]], 16)
+};
+}
+function wall() {
+var r = K.rel(-58, -196, 238, 0), n, x, w, h, i;
+K.form(r, -58, -196, 238, 0, 1, function (x, y) { var k = M.floor(-y / 9), ry = K.mod(-y, 9), xo = x - (k & 1) * 9, n = M.floor(xo / 18), rx = xo - n * 18, e = M.min(rx, 18 - rx, ry, 9 - ry); return 4 + (rnd(n, k, 121) - 0.5) * 1.2 - (e < 0.8 ? (0.8 - e) * 1.6 : 0) + (nz(x * 0.4, y * 0.4) - 0.5); });
+for (n = -3; n < 4; n++) {
+x = 90 + n * 44; w = 25; h = n ? 66 : 78;
+K.form(r, x - 20, -160, x + 20, -70, 1, function (X, Y) { var d = K.arch(X, Y, x, -76, w, h); return d > 5 || d < 0 ? OUT : 5 + (d < 1.7 ? 2.4 * M.sqrt(cl(1 - M.pow((d - 0.85) / 0.85, 2))) - 1 : d < 2.6 ? -1 : 4 * M.sqrt(cl(1 - M.pow((d - 3.8) / 1.2, 2)))); }, 1);
+K.form(r, x - w / 2, -160, x + w / 2, -76, 2, function (X, Y) { return K.arch(X, Y, x, -76, w, h) < 0 ? -2 : undefined; }, 1);
+K.bar(r, x, -76, x, -76 - h * 0.62, 0.9, 0.9, 2, 1); for (i = -1; i < 2; i += 2) K.form(r, x - w / 2, -76 - h * 0.8, x + w / 2, -76 - h * 0.4, 1, function (X, Y) { var d = M.abs(K.arch(X, Y, x + i * 6, -76 - h * 0.3, 12, 18)); return d < 0.7 && Y < -76 - h * 0.42 && K.arch(X, Y, x, -76, w, h) < 0 ? 2 : undefined; }, 1);
+K.form(r, x - 7, -76 - h * 0.88, x + 7, -76 - h * 0.6, 1, function (X, Y) { var d = M.sqrt(M.pow(X - x, 2) + M.pow(Y + 76 + h * 0.735, 2)); return M.abs(d - 4.6) < 0.8 ? 2 : undefined; }, 1);
+K.slab(r, x - 17, -76, 34, 3.4, 9, 1, 1); K.course(r, x - 15, x + 15, -72.6, 2, 6, 1);
+x += 22; [[-3.4, 1.6, 6], [3.4, 1.6, 6], [0, 2.6, 7]].forEach(function (q) { K.tube(r, x + q[0], -148, 0, q[1], q[1], q[2], 1); });
+K.ball(r, x, -148, 7, 4, 7, 1); K.course(r, x - 7, x + 7, -153, 3, 8, 1); K.course(r, x - 6, x + 6, -143, 1.6, 8, 1); for (i = -1; i < 2; i++) K.bar(r, x, -152, x + i * 26, -200 + M.abs(i) * 6, 1.7, 1.5, 6, 1);
+}
+W.wall = K.bake(r, { luts: [0, W.L.stone, W.L.glass], amb: 0.1, up: 0.03, dir: [0, -0.3, 0.9, 0.1], ao: 0.02, vary: 0.16, pts: [66, -84, 58, 0.8, 90, -86, 58, 0.8, 114, -84, 58, 0.8, 27, -52, 44, 0.7, 153, -52, 44, 0.7], tint: [92, 48, 16],
+haze: function (x, y) { return 0.72 * sm(-128, -186, y); }, hazeC: [8, 8, 16],
+own: function (x, y, m, z, o) {
+if (m !== 2) return false; var c = 90 + M.round((x - 90) / 44) * 44, u = x - c, a = K.mod(u + y * 0.8, 7), b = K.mod(u - y * 0.8, 7), v, q, k = M.floor((u + y * 0.8) / 7), j = M.floor((u - y * 0.8) / 7);
+v = 0.3 + 0.22 * (rnd(k, j, 122 + c) - 0.5) + 0.26 * sm(-90, -150, y) + (nz(x * 0.3, y * 0.12) - 0.5) * 0.2; if (a < 0.6 || b < 0.6) v = 0.08;
+q = M.abs(u); if (c === 90 && y > -124) {
+k = M.sqrt(u * u + M.pow(y + 107, 2)); j = y > -103.4 ? 3 + 6.2 * M.pow(cl((y + 103.4) / 9), 0.6) + (y + 94 > 0 ? (y + 94) * 0.07 : 0) : 0;
+if (k < 5) v = k > 4.2 ? 0.05 : k < 2.4 && y > -108 ? 0.1 : 0.72; else if (q < j) v = q > j - 0.8 ? 0.05 : q < 0.9 && y > -98 ? 0.95 : 0.5 + 0.14 * M.sin(u * 1.5) + (y + 90) * -0.006; else if (k > 8 && k < 9.2) v = 0.85;
+}      // somebody in the middle one
+K.ink(o, W.L.glass, v, x * 2, y * 2); return true;
+} });
+}
+function drape() {
+var r = K.rel(0, -196, 46, -16);
+K.form(r, 0, -196, 46, -16, 1, function (x, y) {
+var a = y < -92 ? 40 - 26 * M.pow(cl((y + 196) / 104), 1.7) : 14 + 12 * M.pow(cl((y + 92) / 74), 0.8), t; if (x > a) return OUT; t = x / a;
+return 6 + 3.4 * M.sin(t * 17 + M.sin(y * 0.04) * 1.2) + 1.6 * M.sin(t * 37 + 1 + y * 0.02) + (M.abs(y + 92) < 5 ? 2 : 0) + 3 * M.sin(t * PI);
+});
+K.slab(r, 0, -93.4, 15.5, 2.8, 14, 2, 1); K.ball(r, 15, -92, 1.8, 2.2, 14, 2); K.tube(r, 15.4, -90, -80, 0.8, 1.7, 14, 2);
+W.drape = K.bake(r, { luts: [0, K.lut([Q.night[0], Q.stone[0], Q.violet[0], Q.stone[1], Q.violet[1], Q.stone[3]], 24), W.L.brass], amb: 0.02, dir: [0.75, -0.1, 0.5, 0.5], ao: 0.02, vary: 0.08, haze: function (x, y) { return 0.8 * sm(-130, -186, y); }, hazeC: [7, 8, 15] });
+}
+function bier() {
+var r = K.rel(24, -80, 156, -8), i, x;
+for (i = 0; i < 3; i++) { x = TAPER[i]; K.tube(r, x, -75.5, -61, 1.5, 1.7, 2, 3); K.bar(r, x - 1.2, -74, x - 1.3, -69, 0.5, 0.3, 3.2, 3); K.ball(r, x, -60.6, 4, 1.1, 2, 2); K.tube(r, x, -60, -50, 1.1, 1.4, 2, 2); K.ball(r, x, -57, 2, 1.4, 2, 2); }
+for (i = 0; i < 3; i++) { x = 30 + i * 8; K.slab(r, x, -18 - i * 6, 180 - x * 2, 7, 12 - i * 3, 4, 0.7); K.course(r, x - 1, 181 - x, -18.6 - i * 6, 1.8, 12.6 - i * 3, 4); }
+K.form(r, 48, -57, 132, -30, 1, function (x, y) { var a = M.abs(x - 90), e = 40.5 + (y + 56) * 0.045, f, t = (y + 56) / 26; if (a > e || y < -56 || y > -30.4 + M.sin(x * 0.8) * 0.4) return OUT; f = M.sin(x * 0.52 + M.sin(x * 0.19) * 1.6 + t * 0.5); return 8 + (y < -54.6 ? 1 : f * 1.5 * (0.15 + t) + M.sin(x * 1.3) * 0.5 * t) - (a > e - 2 ? (a - e + 2) * 1.5 : 0); });
+K.form(r, 48, -36, 132, -30, 2, function (x, y, z) { return (y > -35.8 && y < -34.4) || (y > -33.4 && M.sin(x * 4.2) > -0.35) ? z + 0.6 : undefined; }, 1);      // gilt braid and fringe
+K.form(r, 80, -54, 100, -36, 2, function (x, y, z) { var d = M.sqrt(M.pow(x - 90, 2) + M.pow(y + 47, 2)); return (d > 3.6 && d < 4.8 && y < -45.6) || (M.abs(x - 90) < 0.7 && y > -48 && y < -37.4) || (M.abs(y + 43) < 0.6 && M.abs(x - 90) < 3) ? z + 0.7 : undefined; }, 1);      // the hood over the blade
+W.bier = K.bake(r, { luts: [0, W.L.pall, W.L.brass, W.L.wax, W.L.stone], amb: 0.12, up: 0.2, dir: [0.2, -0.65, 0.6, 0.2], ao: 0.014, vary: 0.1, pts: [66, -78, 46, 0.55, 90, -78, 46, 0.55, 114, -78, 46, 0.55, 27, -44, 40, 0.5, 153, -44, 40, 0.5], tint: [96, 52, 20] });
+}
+function shrouds() {
+var i, j, k, u, c, r, L = { luts: [0, W.L.linen], amb: 0.2, up: 0.3, dir: [0.15, -0.7, 0.5, 0.34], ao: 0.012, vary: 0.07, tint: [38, 24, 6], pts: [9, -14, 30, 0.4, 33, -14, 30, 0.4, 57, -14, 30, 0.4] };
+for (i = 0; i < 2; i++) {
+r = K.rel(0, -13, 68, 2);
+K.form(r, 0, -13, 68, 2, 1, function (x, y) {
+var h, f, u; if (i) h = 1.6 + 1.6 * nz(x * 0.2, 4) + (x > 8 && x < 20 ? 1.2 : 0); else { h = 3.4; u = (x - 10) / 8.5; if (u * u < 1) h = M.max(h, 3 + 8.4 * M.sqrt(1 - u * u)); u = (x - 29) / 17; if (u * u < 1) h = M.max(h, 3.4 + 4.6 * M.sqrt(1 - u * u)); u = (x - 61) / 5; if (u * u < 1) h = M.max(h, 3 + 7 * M.sqrt(1 - u * u)); if (x > 20 && x < 60) h = M.max(h, 6 - (x - 20) * 0.075); }
+h *= sm(0, 3, x) * sm(68, 65, x); if (y < -h || y > 1 + M.sin(x * 0.9) * 0.6) return OUT; f = (y + h) / (h + 1); return 6.5 * M.sqrt(cl(1 - M.pow(1 - f, 2))) + 0.8 * M.sin(x * (x < 20 ? -0.34 : 0.3) + y * 1.25 + M.sin(x * 0.14) * 1.6) * sm(0.1, 0.8, f) + 0.4 * nz(x * 0.5, y * 0.9) + (i ? 1.2 : 0.35) * M.sin(x * 0.9 - y * 0.7);
+}); W[i ? 'empty' : 'shroud'] = K.bake(r, L);
+c = W[i ? 'empty' : 'shroud'].cv.getContext('2d'); c.globalCompositeOperation = 'source-atop';
+for (j = 0; j < 3; j++) for (k = 0; k < 30; k++) { u = [20.5, 38.5, 55][j] * 2 + M.round(2.4 * M.sin(k / 30 * 3.14)); c.globalAlpha = 0.86; c.fillStyle = R.Pal.hex[k < 13 ? Q.violet[2] : Q.violet[1]]; c.fillRect(u, k, 3, 1); c.globalAlpha = 0.4; c.fillStyle = R.Pal.hex[Q.violet[0]]; c.fillRect(u + 3, k, 1, 1); }
+}
+r = K.rel(0, 0, 14, 25); K.form(r, 0, 0, 14, 25, 1, function (x, y) { return y > 18 + 6 * nz(x * 0.5, 2) || x < y * 0.1 ? OUT : 3 + 1.8 * M.sin(x * 1.1 + y * 0.06); }); W.fold = K.bake(r, L);
+}
+function racks() {
+var r = K.rel(-24, -62, 24, -10), i, q;
+for (i = 0; i < 3; i++) { q = 17 - i * 3.4; K.course(r, -q, q, -28 - i * 9, 1.6, 4 - i, 2); K.bar(r, -q, -27 - i * 9, -q, -25 - i * 9, 0.4, 0.4, 5, 2); K.bar(r, q, -27 - i * 9, q, -25 - i * 9, 0.4, 0.4, 5, 2); }
+K.tube(r, 0, -46, -12, 1, 1.3, 1, 2); K.bar(r, -15, -27, -8, -11, 0.7, 0.7, 1, 2); K.bar(r, 15, -27, 8, -11, 0.7, 0.7, 1, 2); K.ball(r, 0, -12, 7, 1.6, 1, 2);
+RACK.forEach(function (q) { K.tube(r, q[0], q[1] - q[2], q[1] + 0.3, 1.5, 1.7, 5, 1); });
+W.rack = K.bake(r, { luts: [0, W.L.wax, K.lut([Q.stone[0], Q.stone[1], Q.stone[2], Q.bronze[2], Q.bronze[3]], 20)], amb: 0.24, up: 0.28, dir: [0, -0.5, 0.6, 0.2], ao: 0.012 });
+r = K.rel(-30, -32, 30, 2);
+for (i = 0; i < 34; i++) { q = (rnd(i, 1, 128) - 0.5) * 52; K.bar(r, q * 0.55, -1 + rnd(i, 7, 128) * 2 - 2 * M.cos(q / 18), q + (rnd(i, 2, 128) - 0.5) * 9, -3 - rnd(i, 3, 128) * 16 * M.cos(q / 34), 0.9, 0.3, rnd(i, 4, 128) * 3, 2); }
+[[-4, -13], [-13, -9], [5, -11], [-19, -3], [-4, -4], [11, -3], [14, -8], [-10, -16], [2, -19], [20, -2]].forEach(function (p, n) { var j, a, l; for (j = 0; j < 6; j++) { a = j / 6 * 2 * PI + n; l = 2.7 + (j & 1) * 0.7; K.bar(r, p[0], p[1], p[0] + M.cos(a) * l, p[1] + M.sin(a) * l * 0.72 - 0.5, 0.8, 1.05, 6 + (j & 1), 1); K.bar(r, p[0] + M.cos(a) * l, p[1] + M.sin(a) * l * 0.72 - 0.5, p[0] + M.cos(a) * (l + 1.5), p[1] + M.sin(a) * (l + 1.4) * 0.72 - 0.4, 0.8, 0.2, 6, 1); } K.ball(r, p[0], p[1], 0.7, 0.7, 9, 3); });
+W.lily = K.bake(r, { luts: [0, W.L.linen, W.L.leaf, W.L.brass], amb: 0.22, up: 0.3, dir: [0.1, -0.7, 0.4, 0.3], ao: 0.03, vary: 0.1 });
+r = K.rel(0, -17, 112, 4); K.slab(r, 2, -13, 108, 14, 3, 1, 0.6); for (i = 0; i < 9; i++) K.form(r, 4 + i * 12, -11, 14 + i * 12, 0, 1, function (x, y, z) { var d = K.arch(x, y, 9 + i * 12, -0.5, 8, 10); return d < 0 ? z - 1.4 : undefined; }, 1);
+K.course(r, 0, 112, -15, 2.6, 4, 1); [1, 111].forEach(function (x) { K.tube(r, x, -14, 3, 2.4, 2.4, 4, 1); K.ball(r, x, -14.6, 2.4, 2.2, 5, 1); });
+W.pew = K.bake(r, { luts: [0, W.L.wood], amb: 0.12, up: 0.22, dir: [0.2, -0.6, 0.5, 0.24], ao: 0.02, vary: 0.16 });
+}
+function floorP() {
+W.floor = K.paint(-190, -13, 370, 56, 1.5, function (x, y, o) {
+var s = 1 + y / EYE, u = (x - 90) / s, v = M.log(s) * 6.4 + 3, k = M.floor(v), q = (v - k) * 9.4, a = u / 17 + (k & 1) * 0.5, n = M.floor(a), w = (a - n) * 17, e = M.min(w, 17 - w, q, 9.4 - q), t, c = M.abs(u);
+if (c < 19) { t = 0.3 + 0.1 * M.sin(u * 1.2) * 0.4 + (nz(x * 1.1, y * 1.6) - 0.5) * 0.18 - 0.2 * sm(6, 44, y); if (c > 16.4 && c < 17.6) K.ink(o, W.L.brass, t + 0.05, x * 2, y * 2); else K.ink(o, W.car, c > 18.3 ? 0.05 : t + (c > 14 && c < 15 ? -0.14 : 0), x * 2, y * 2); return; }
+t = 0.27 + ((n + k) & 1 ? 0.07 : -0.03) + 0.1 * (rnd(n, k, 7) - 0.5) + (e < 0.4 ? -0.16 : w < 1 || q < 0.8 ? 0.06 : 0) + (nz(x * 0.6, y * 1.4) - 0.5) * 0.12 + 0.1 * M.exp(-c / 60) * sm(16, -13, y); if (c < 21) t -= 0.12;
+K.ink(o, W.L.stone, t * (1 - 0.5 * sm(4, 46, y)), x * 2, y * 2);
+});
+}
+var POSES = [['kneel', 0], ['kneel', 1], ['idle', 1], ['idle', 2], ['idle', 3], ['death', 99]], MX = 27, MY = 50;
+function mourner(far, i) {
+var c = K.sheet(108, 108), g = c.getContext('2d'), p = POSES[i]; g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; K.person(g, 'w_mourn', p[0], p[1], MX, MY, false);
+g.globalCompositeOperation = 'source-atop'; g.fillStyle = R.Pal.hex[Q.night[0]]; g.globalAlpha = far ? 0.5 : 0.12; g.fillRect(0, 0, 54, 54); W.m[far * 6 + i] = c;
+}
+function crowsP() {
+var i, r; W.crow = [];
+for (i = 0; i < 6; i++) {
+r = K.rel(-10, -12, 10, 4);
+if (i < 3) {
+K.bar(r, -3.4, -2.4, 1.6, -4.6, 1.7, 2, 2, 1); K.bar(r, -3, -2.6, -6.6, 0.2, 1.3, 0.8, 1, 1); K.bar(r, -0.4, -2.6, -0.8, 0, 0.3, 0.3, 1, 1); K.bar(r, 0.8, -2.8, 0.6, 0, 0.3, 0.3, 1, 1);
+if (i === 1) { K.ball(r, 4, -3.8, 1.8, 1.6, 3, 1); K.bar(r, 5, -3.6, 7.6, -2.2, 0.8, 0.2, 3, 1); } else if (i === 2) { K.ball(r, 2.2, -7.2, 1.8, 1.7, 3, 1); K.bar(r, 1.4, -7, -1, -6.4, 0.8, 0.2, 3, 1); } else { K.ball(r, 2.8, -7, 1.8, 1.7, 3, 1); K.bar(r, 3.6, -7, 6.4, -6.4, 0.8, 0.2, 3, 1); }
+} else { r.y0 = -10; K.bar(r, -4, -1, 3, -1.6, 1, 1.5, 3, 1); K.bar(r, 3, -2, 5.6, -1.6, 0.9, 0.2, 3, 1); var a = [-7, -1.5, 3][i - 3]; K.bar(r, 0, -1.6, -3.4, -1.6 + a * 0.62, 1.5, 1.2, 4, 1); K.bar(r, -3.4, -1.6 + a * 0.62, -8.4, -1.6 + a * 0.8, 1.2, 0.4, 4, 1); K.bar(r, 0.6, -1.6, 3.4, -1.6 + a * 0.7, 1.4, 1, 2, 1); K.bar(r, 3.4, -1.6 + a * 0.7, 6, -1.6 + a, 1, 0.3, 2, 1); }
+W.crow.push(K.bake(r, { luts: [0, W.L.crow], amb: 0.05, dir: [0.2, -0.8, 0.3, 0.7] }));
+}
+}
+function backs() {                                            // the pew in front of us: the backs of two kinds of hood, out of focus
+W.back = [0, 1].map(function (k) {
+var r = K.rel(-20, -2, 20, 46); K.form(r, -20, -2, 20, 46, 1, function (x, y) { var a = y < 17 ? 9.4 * M.pow(cl(y / 9 + 0.03), 0.55) * (1 - 0.18 * sm(9, 17, y)) + (y < 4 ? 0 : 0) : 7.6 + 11 * M.pow(cl((y - 17) / 13), 0.6), u = (x - (y < 9 ? (9 - y) * 0.28 * (k ? 1 : -0.7) : 0)) / a; if (y < 0 || u * u > 1) return OUT; return a * M.sqrt(1 - u * u) + 0.9 * M.sin(x * (y < 17 ? 0.7 : 0.55) + (y < 17 ? y * 0.2 : 0)) + (y > 15 && y < 19 ? -1.6 : 0); });
+return K.blur(K.bake(r, { luts: [0, K.lut([Q.night[0], Q.night[0], Q.night[1], Q.violet[0], Q.wood[1], Q.wood[2]], 24)], amb: 0.06, dir: [0.1, -0.95, 0.16, 0.62], ao: 0.004 }), 1.4);
+});
+W.vig = K.paint(0, 0, 1, 64, 1, function (x, y, o) { o[0] = 7; o[1] = 6; o[2] = 13; o[3] = M.pow(y / 64, 1.3) * 0.9; });
+W.g = [Q.gold[3], Q.gold[4], Q.night[4]].map(function (c, i) { return K.glow(c, 32, 1.6); });
+}
+var STEPS = [lutsOf, function () { W.car = K.lut([Q.night[0], Q.violet[0], Q.cloth[0], Q.cloth[1], Q.cloth[2]], 24); W.m = []; }, wall, drape, bier, shrouds, racks, floorP, crowsP, backs], BUILD, i0;
+for (i0 = 0; i0 < 12; i0++) STEPS.push(mourner.bind(null, i0 > 5 ? 1 : 0, i0 % 6));
+BUILD = K.painted(STEPS);
+var ROW = [[-58, -11, 0.7, -1, 0], [-32, -11, 0.7, -1, 0], [-8, -11, 0.7, -1, 0], [17, -11, 0.7, -1, 0], [163, -11, 0.7, -1, 1], [188, -11, 0.7, -1, 1], [212, -11, 0.7, -1, 1], [238, -11, 0.7, -1, 1],
+[-46, -4, 0.86, -1, 0], [-19, -4, 0.86, -1, 0], [6, -4, 0.86, 0, 0], [31, -5, 0.86, 1, 0], [149, -5, 0.86, 2, 1], [174, -4, 0.86, -1, 1], [199, -4, 0.86, -1, 1], [226, -4, 0.86, -1, 1]];
+var MK = [0, 0, 3, 4, 1];                                     // o.mk: a mourner among the fighters, 1 kneels, 2 rises, 3 stands, 4 looks up
+function sit(g, cv, x, y, flip, s) { g.save(); g.translate(half(x), half(y)); g.scale(flip ? -s : s, s); g.drawImage(cv, -MX, -MY, 54, 54); g.restore(); }
+var DEADS = ['w_ash', 'w_drowned', 'w_mirror'], EN = 24, CAP = 24000, Ec = { i: 0, t: -1, off: 0, at: null }, ECV = null, EG = null, EID = null, EU = null, ELUT = null, EW = 220, EH = 170;
+function echoes(g, t, cx, fy, a, n) {
+var i, j, q, s, to = a.flip ? 1 : -1, x, y, w, L, c, d; if (!R.Rig7 || !a.def || !a.def.hd || !R.Art.dead7) return;
+if (!Ec.at) { Ec.at = []; for (i = 0; i < EN; i++) Ec.at.push({ d: new Uint8Array(CAP), x: 0, y: 0, l: 0, u: 0, w: 0, h: 0, dir: 1, on: false, idle: false }); ECV = K.sheet(EW, EH); EG = ECV.getContext('2d'); EID = EG.createImageData(EW, EH); EU = new Uint32Array(EID.data.buffer); K.buf.begin(); ELUT = DEADS.map(function (w) { var T = R.Art.dead7[w], o = new Uint32Array(256), k; for (k = 1; k < 256; k++) o[k] = K.buf.c[T[k]]; return o; }); }
+if (t < Ec.t || t - Ec.t > 0.5) { Ec.off = to; for (i = 0; i < EN; i++) Ec.at[i].on = false; }
+if (t !== Ec.t) {
+Ec.off += M.max(-0.09, M.min(0.09, to - Ec.off)); Ec.t = t; Ec.i = (Ec.i + 1) % EN; q = Ec.at[Ec.i]; s = R.Rig7.stateOf(a); w = s.x1 - s.x0 + 1; i = s.y1 - s.y0 + 1; q.on = !a.hidden && w > 0 && w * i <= CAP && w < EW && i < EH;
+if (q.on) { for (j = 0; j < w * i; j++) q.d[j] = s.ix[j]; q.w = w; q.h = i; q.l = s.x0 - R.Rig7.X0; q.u = s.y0 - R.Rig7.Y0; q.dir = s.dir; q.x = a.x; q.y = a.y; q.idle = a.clip === 'idle' || a.clip === 'kneel' || a.clip === 'victory'; }
+}
+for (i = M.min(n, 3) - 1; i >= 0; i--) {
+q = Ec.at[(Ec.i + EN - 6 - i * 7) % EN]; if (!q.on) continue; L = ELUT[i]; d = q.d;
+for (y = 0, j = 0; y < q.h; y++) for (x = 0, c = y * EW + (q.dir < 0 ? q.w - 1 : 0); x < q.w; x++, j++, c += q.dir) EU[c] = d[j] ? L[d[j]] : 0;
+EG.putImageData(EID, 0, 0, 0, 0, q.w, q.h); g.globalAlpha = q.idle ? 0.3 : 0.5; x = q.x - cx + Ec.off * (15 + i * 12); g.drawImage(ECV, 0, 0, q.w, q.h, half(x) + (q.dir < 0 ? -q.l - q.w : q.l) / 2, half(fy + q.y - 1 - i) + q.u / 2, q.w / 2, q.h / 2); g.globalAlpha = 1;
+}
+}
+var Cr = { t: -1, off: [-9, -9, -9, -9, -9, -9, -9], up: false }, PERCH = [22, 46, 74, 131, 158, 55, 127], CN = 7;      // five on the beam, two on the bier itself
+function crows(g, t, o, cx, y0, fy) {
+var i, a, x, y, fr, s, im, fl = num(o.flash) > 0.55, fx;
+if (t < Cr.t) for (i = 0; i < CN; i++) Cr.off[i] = -9;
+if (fl && !Cr.up) for (i = 0; i < CN; i++) if (t - Cr.off[i] > 7) Cr.off[i] = t + i * 0.05;
+Cr.up = fl; Cr.t = t;
+for (i = 0; i < CN; i++) {
+a = t - Cr.off[i]; s = i & 1 ? 1 : -1; x = PERCH[i] - cx * (i < 5 ? 0.55 : 0.5); y = i < 5 ? y0 : fy - 56; fx = s;
+if (a >= 0 && a < 7) {                                    // away: up and out, then nothing, then a glide home
+if (a > 1.6 && a < 6.2) continue;
+if (a < 1.6) { x += s * (a * 34 + a * a * 30); y += -a * 44 + a * a * 10 + M.sin(a * 9 + i) * 3; } else { a = (7 - a) / 0.8; x += s * a * 50; y -= a * a * 34; fx = -s; }
+im = W.crow[3 + M.floor(t * 13 + i) % 3];
+} else {
+fr = K.h32(i, M.floor(t * 0.9 + i * 0.37), 131) % 7; if (i < 5) x += [0, 0, 1, 1, 2, 1, 0][K.h32(i, M.floor(t * 0.31 + i * 0.6), 132) % 7]; if (fr === 3 && M.floor(t * 6) & 1) y -= 0.5;
+im = W.crow[fr === 1 ? 1 : fr === 2 || fr === 4 ? 2 : 0]; fx = i & 1 ? -1 : 1;
+}
+g.save(); g.translate(half(x), half(y)); g.scale(fx, 1); g.drawImage(im.cv, im.x, im.y, im.w, im.h); g.restore();
+}
+}
+function smoke(g, x, y, t, i) { for (var j = 0, q; j < 14; j++) { q = K.mod(j + t * 5, 14); g.globalAlpha = 0.7 * (1 - q / 14); g.fillStyle = R.Pal.hex[Q.stone[5]]; g.fillRect(half(x + M.sin(q * 0.5 + t * 1.3 + i) * q * 0.24), half(y - q * 1.8), q < 5 ? 0.5 : 1, 1.5); } g.globalAlpha = 1; }
+function bg(g, t, cam, o) {
+var cx = num(cam && cam.x), fy = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, turn = cl(num(o.turn)), end = cl(num(o.end)), laid = M.max(0, M.min(3, num(o.laid))), habit = cl(num(o.habit)), out = num(o.snuff) > 0.5, trust = num(o.trust) > 0.5, i, j, m, p, x, y, q, f, by, s, a;
+if (typeof document === 'undefined') return; if (!BUILD.ready) BUILD.prime(); g.imageSmoothingEnabled = false;
+K.put(g, W.wall, cx, fy, 0.3);
+if (!out) for (i = 0; i < 3; i++) if (laid - i < 0.5) K.light(g, W.g[0], TAPER[i] - cx * 0.4, fy - 84, 92, 84, (trust && i === M.floor(laid) ? 0.3 : 0.17) * R.Art.light6.flick(t, i * 3));      // the air round a flame
+f = 0.02 * M.sin(t * 0.5); for (i = 0; i < 2; i++) { x = (i ? 190 : -10) - cx * 0.42; g.save(); g.translate(half(x), fy); g.transform(i ? -1 : 1, 0, (i ? -1 : 1) * f * 0.3, 1, 0, 0); g.drawImage(W.drape.cv, 0, W.drape.y, W.drape.w, W.drape.h); g.restore(); }
+f = cx * 0.5; K.put(g, W.bier, cx, fy, 0.5);
+q = num(o.grave) ? 1 : cl(turn * 2); s = q < 0.75 ? W.shroud : W.empty; j = q < 0.75 ? q * 8 : 0; a = (13 - j) / 13;      // the shroud sinks flat: nobody is under it
+if (!o.grave) g.drawImage(s.cv, half(56 - f), half(fy - 55.5 - 13 * a), s.w, 13 * a + 2); else K.person(g, 'ash7', 'death', 99, 92 - f, fy - 56, false, 1);      // and then somebody is, in your cloak
+if (turn > 0.5) { j = cl(turn * 2 - 1); g.drawImage(W.fold.cv, 0, 0, 28, M.max(1, M.round(50 * j)), half(101 - f), fy - 55.5, 14, M.max(1, M.round(50 * j)) / 2); }
+for (i = 0; i < 3; i++) {                                   // three tapers, one for each ghost
+p = cl(laid - i); x = TAPER[i] - f; y = fy - 75.5; g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect(half(x) - 0.5, y - 1.5, 1, 2); if (out) continue;
+if (trust && i === M.floor(laid)) { K.light(g, W.g[1], x, y - 7, 44, 48, 0.5); K.flame(g, x, y - 1, 2, 0, t, 60 + i, true); }      // it trusts you: its flame stands still, and gives more light
+else if (p < 0.95) { if (p < 0.4 && end < 0.5) K.light(g, W.g[1], x, y - 6, 28, 30, 0.34); K.flame(g, x, y - 1, end > 0.5 || p > 0.6 ? 0 : p > 0.25 ? 1 : 2, M.sin(t * 0.8 + i) * 0.08, t, 60 + i); }
+else smoke(g, x, y - 1, t, i);
+}
+K.ground(g, W.floor, cx, fy, EYE);
+if (!out) for (i = 0; i < 3; i++) if (laid - i < 0.5) K.light(g, W.g[0], TAPER[i] - cx * 0.86, fy + 4, 9, 44, 0.2 * R.Art.light6.flick(t, i));      // they stand in the polish too
+f = cx * 0.6;
+for (i = 0; i < 2; i++) {
+x = RX[i] - f; if (x < -40 || x > 220) continue; if (!out) K.light(g, W.g[0], x, fy - 42, 62, 56, 0.24); g.drawImage(W.rack.cv, half(x - 24), fy - 62, 48, 52);
+if (!out) for (j = 0; j < RACK.length; j++) if (end < 0.5 || j & 1) K.flame(g, x + RACK[j][0], fy + RACK[j][1] - RACK[j][2], end > 0.5 || (j + i) % 5 === 4 ? 0 : (j * 7 + i) % 3 ? 0 : 1, M.sin(t * 0.7 + j * 0.5) * 0.1, t, j + i * 20);
+}
+g.drawImage(W.lily.cv, half(58 - cx * 0.62), fy - 43, 60, 34);
+for (i = 0; i < ROW.length; i++) {
+if (i === 8) for (j = 0; j < 2; j++) { x = (j ? 158 : -88) - cx * 0.78; if (x < 184 && x > -116) g.drawImage(W.pew.cv, half(x), fy - 22, 112, 21); }
+m = ROW[i]; x = m[0] - cx * m[2]; if (x < -26 || x > 206) continue;
+q = habit * 1.7 - rnd(i, 1, 141) * 0.7; p = turn * 1.8 - rnd(i, 2, 141) * 0.8; j = q > 0.85 ? 2 : q > 0.3 || trust ? 1 : 0;
+if (p > 0.75) j = 4; else if (p > 0.3) j = 3; if (m[3] >= 0 && laid - m[3] > 0.5) j = 5; else if (end > 0.5 && j < 3) j = 0;
+g.imageSmoothingEnabled = i < 8; sit(g, W.m[j + (i < 8 ? 6 : 0)], x, fy + m[1] + (j === 0 && M.sin(t * 1.1 + i * 2.3) > 0.55 ? 0.5 : 0), m[4], i < 8 ? 0.84 : 0.94);
+}
+g.imageSmoothingEnabled = false;
+if (o.mk > 0) { p = POSES[MK[o.mk]]; K.person(g, 'w_mourn', p[0], p[1], o.mx - cx, fy, o.mf < 0); }
+if (trust && o.who && !o.who.hidden && !o.who.down) K.light(g, W.g[1], o.who.x - cx, fy + o.who.y - 30, 84, 92, 0.42);
+if (o.you && laid >= 1) echoes(g, t, cx, fy, o.you, M.floor(laid));
+if (o.hold > 0) for (i = 0; i < 2; i++) K.person(g, o.hw, 'tell_G', 3, o.hx - cx + (i ? 1 : -1) * (17 + M.round((1 - o.hold) * 26)), fy, i === 1, o.hold);      // the pallbearers
+by = top < -112 ? M.max(-122, top + 14) : top - 24; x = -cx * 0.55; g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect(0, fy + by - 4, 180, 7); g.fillStyle = R.Pal.hex[Q.wood[0]]; g.fillRect(0, fy + by - 3.5, 180, 5); g.fillStyle = R.Pal.hex[Q.wood[2]]; g.fillRect(0, fy + by - 4, 180, 1); g.fillStyle = R.Pal.hex[Q.wood[1]]; for (i = 0; i < 9; i++) g.fillRect(half(K.mod(i * 37 + x, 330) - 60), fy + by - 1.5 + (i % 3), 24, 0.5);
+crows(g, t, o, cx, fy + by - 4, fy);
+}
+var BACKS = [-52, -20, 11, 169, 200, 232, 44, 75, 106, 137];
+function fg(g, t, cam, o) {
+var cx = num(cam && cam.x), fy = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, h = (num(o.bottom) || fy + 44) - fy, turn = cl(num(o.turn)), habit = cl(num(o.habit)), i, x, y, q, side, b;
+if (typeof document === 'undefined') return; if (!BUILD.ready) BUILD.prime();
+g.imageSmoothingEnabled = true; g.drawImage(W.vig.cv, 0, fy + 3, 180, h);
+for (i = 0; i < BACKS.length; i++) {
+x = BACKS[i] - cx * 1.2; side = i < 6; if (x < -24 || x > 204) continue; q = cl(habit * 1.6 - rnd(i, 3, 142) * 0.6); b = W.back[i & 1];
+y = fy + h - 44 + (side ? 12 : 22) - q * 3 + (q < 0.5 && M.sin(t * 0.9 + i * 1.9) > 0.6 ? 0.5 : 0); if (side) y -= cl(turn * 1.5 - rnd(i, 4, 142) * 0.5) * 6;
+g.drawImage(b.cv, x - 23 + q * (x < 90 ? 2 : -2), y, 46, 55);
+}
+g.imageSmoothingEnabled = false;
+for (i = 0; i < 16; i++) {                                  // petals and candle soot, very slow
+y = top + K.mod(rnd(i, 5, 143) * 200 + t * (4 + (i % 4) * 1.5), 20 - top); x = K.mod(rnd(i, 6, 143) * 200 + M.sin(t * 0.7 + i) * 7 - cx, 200) - 10; g.fillStyle = R.Pal.hex[i % 3 ? Q.wood[4] : Q.bone[3]]; g.fillRect(half(x), half(fy + y), i % 3 ? 0.5 : 1.5, i % 3 ? 0.5 : 1);
+}
+}
+R.Art.ROOMS.wake = { bg: bg, fg: fg, prime: BUILD.prime, warm: BUILD.warm };
+var GOLD = [1, 0.62, 0.27], NIGHT = [0.34, 0.5, 0.9];
+R.Art.LIGHT6 = R.Art.LIGHT6 || {};
+R.Art.LIGHT6.wake = function (q, t, cx, fy, o) {
+var laid = num(o.laid), out = num(o.snuff) > 0.5, trust = cl(num(o.trust)), end = cl(num(o.end)), L = R.Art.light6, i, k, n = 0, x = 0;
+for (i = 0; i < 3; i++) { k = cl(1 - (laid - i)); n += k; x += TAPER[i] * k; } x = n > 0.1 ? x / n : 90; k = n / 3;
+q.amb = [0.44 + 0.08 * k, 0.43 + 0.05 * k, 0.62]; q.body = [0.66, 0.62, 0.74]; q.sky = [0.16 + 0.1 * k, 0.18 + 0.03 * k, 0.32];
+if (!out) {
+if (n > 0.1) L.lamp(x - cx * 0.5, fy - 82, 74 + 18 * n, (0.42 + 0.2 * n) * (1 - 0.5 * end) * L.flick(t, 1), GOLD, true);
+for (i = 0; i < 2; i++) L.lamp(RX[i] - cx * 0.6, fy - 42, 62, 0.7 * (1 - 0.55 * end) * L.flick(t, 4 + i * 3), GOLD, true);
+L.lamp(90 - cx * 0.8, fy + 6, 90, 0.3 * k, GOLD);
+if (trust > 0.05 && o.who && !o.who.hidden) L.lamp(o.who.x - cx, fy - 46, 56, 0.6 * trust, GOLD);
+} else { q.amb = [0.26, 0.28, 0.46]; q.body = [0.34, 0.36, 0.54]; }
+L.lamp(90 - cx * 0.3, fy - 118, 90, 0.4, NIGHT); L.lamp(90 - cx * 0.9, fy - 10, 110, 0.2 + 0.12 * laid / 3, NIGHT);
+q.fog = 0.34; q.fogH = 24; q.fogV = 4; q.fogC = [0.28 + 0.08 * k, 0.24 + 0.03 * k, 0.34]; q.lift = [0.012, 0.007, 0.022]; q.sat = 1.02; q.con = 1.08; q.bloom = 0.6; q.wide = 0.5; q.vig = 0.66; q.grain = 0.02;
 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
@@ -14793,6 +14698,121 @@ head(K); if (bk) near = false;
 if (near) sword(K, B);
 if (fr && !bk) limb(K, B, true, 2);
 if (near) { C.next(); C.sheet(K.strip, 0); limb(K, B, false, 2); }
+}
+});
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/body7_wake.js ----
+(function (R) {
+'use strict';
+var G = R.Rig7, C = G.C, P7 = C.P7, M = Math, D = C.D, X0 = C.X0, Y0 = C.Y0, A = G.BODY.ash7;
+var NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, BZ = P7.bronze, TE = P7.teal, PA = P7.patina, EM = P7.ember;
+var LX0 = X0 - 84, LX1 = X0 + 76, LY0 = Y0 - 136, LY1 = Y0 + 4;       // where the body itself can be; a blade may reach out of it
+function table(list) { var t = new Uint8Array(256), i, j, r; for (i = 0; i < 256; i++) t[i] = i; for (i = 0; i < list.length; i += 2) for (r = list[i], j = 0; j < r.length; j++) t[r[j]] = list[i + 1][M.min(j, list[i + 1].length - 1)]; return t; }
+var GREY = table([WO, [SN[1], SN[3], SN[4], SN[5], BO[3], BO[4]], BO, [SN[1], SN[3], SN[4], SN[5], BO[3], BO[4]], SN, [SN[0], SN[1], SN[2], SN[3], SN[4]], BZ, [SN[1]], ST, [NI[0], SN[1], SN[3], SN[5], BO[3], BO[4]]]);
+var WET = table([WO, [TE[0], TE[0], TE[1], TE[2], PA[2], PA[3]], BO, [TE[0], TE[1], TE[1], TE[2], PA[2], PA[3]], SN, [TE[0], TE[0], TE[1], TE[1], TE[2]], BZ, [TE[0]], ST, [TE[0], TE[1], PA[1], PA[2], PA[3], ST[5]]]);
+var GLASS = table([WO, [NI[0], NI[1], NI[2], NI[3], NI[4], ST[4]], BO, [NI[1], NI[2], NI[2], NI[3], NI[5], ST[4]], SN, [NI[0], NI[0], NI[1], NI[1], NI[2]], BZ, [NI[1]]]);
+var DUSK = table([WO, [SN[0], SN[0], SN[1], WO[1], SN[2], WO[2]], BO, [SN[0], SN[1], SN[1], SN[2], WO[2], WO[2]], SN, [SN[0], SN[0], SN[1], SN[1], SN[2]], BZ, [SN[0]], ST, [SN[0], SN[0], SN[1], SN[1], SN[2]]]);
+var steel = new Uint8Array(256); ST.forEach(function (c) { steel[c] = 1; });
+var NZ = new Float32Array(4096);
+(function () {
+var a = new Float32Array(256), i, x, y, u, v, j, k; for (i = 0; i < 256; i++) { k = M.imul(i + 3, 374761393); k = M.imul(k ^ (k >>> 13), 1274126177); a[i] = ((k ^ (k >>> 16)) >>> 0) / 4294967296; }
+for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) { u = (x & 3) / 4; v = (y & 3) / 4; i = x >> 2; j = y >> 2; k = (i + 1) & 15; NZ[y * 64 + x] = ((a[j * 16 + i] * (1 - u) + a[j * 16 + k] * u) * (1 - v) + (a[((j + 1) & 15) * 16 + i] * (1 - u) + a[((j + 1) & 15) * 16 + k] * u) * v) * 0.72 + 0.28 * a[(x * 7 + y * 13) & 255]; }
+})();
+function hs(k) { var n = M.imul(k + 11, 668265263); n = M.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function pick(r, t) { return r[t < 0 ? 0 : t >= r.length ? r.length - 1 : t | 0]; }
+function copy(o, w) { var r = {}, k; for (k in o) r[k] = o[k]; for (k in w) r[k] = w[k]; return r; }
+function recut(ch) { return A.cloth.map(function (q) { return ch[q.id] ? copy(q, ch[q.id]) : q; }); }
+function make(id, w) { var d = copy(A, w); delete d.stand; delete d.id; d.over = copy(A.over, w.over || {}); G.body(id, d); }
+function paint(T) { var X, Y, c; for (Y = LY0; Y <= LY1; Y++) for (X = LX0; X <= LX1; X++) if ((c = C.at(X, Y)) && T[c] !== c) C.glow(X, Y, T[c], true); }
+function ragged(U, V, T, inner) {
+var e = 0.9 - 0.34 * NZ[((U * 41 | 0) & 63)] - 0.1 * NZ[(((U * 160) | 0) & 63) + 640], t;
+if (V > e || V > 0.3 && NZ[(((V * 26) | 0) & 63) * 64 + ((U * 46 | 0) & 63)] < 0.3 * V) return 0;
+if (inner) return SN[T > 0.45 ? 3 : 2]; t = 2.2 + T * 2.2 + M.sin(U * 38) * 0.5;
+return V > e - 0.05 ? WO[0] : pick(WO, M.min(4.6, t));
+}
+make('w_ash', {
+cloth: recut({ cloak: { col: ragged, mem: 0.004, air: 7, weight: 180 }, cape: { col: function (U, V, T, inner) { return V > 0.95 - 0.5 * NZ[(U * 60 | 0) & 63] ? 0 : inner ? SN[0] : pick(WO, 2.2 + T * 2.2); } } }),
+after: function (C, K) {
+var X, Y, c, n, v, b, t = K.t, sy = (t * 5) | 0, mx = X0 + K.mid[0] * D, my = Y0 - K.mid[1] * D, k, u, h, x, y, hx = X0 + K.hand[0] * D, hy = Y0 - K.hand[1] * D, ex = X0 + K.el[0] * D, ey = Y0 - K.el[1] * D;
+for (Y = LY0; Y <= LY1; Y++) for (X = LX0; X <= LX1; X++) {
+if (!(c = C.at(X, Y))) continue;
+if (steel[c] || M.abs(X - hx) + M.abs(Y - hy) < 13 || M.abs(X - ex) + M.abs(Y - ey) < 11) { C.glow(X, Y, GREY[c], true); continue; }      // never the arm that holds it, nor what it holds
+b = (mx - 4 - X) * 0.042 + (Y < my - 14 ? (my - 14 - Y) * 0.004 : 0); if (b > 0 && Y < Y0 - 6) {
+n = NZ[((Y + sy) & 63) * 64 + ((X + (sy >> 1)) & 63)]; v = M.min(0.62, 0.1 + b * 0.62);
+if (n < v) { C.glow(X, Y, 0, true); continue; } if (n < v + 0.05) { C.glow(X, Y, n < v + 0.018 ? EM[3] : EM[1], true); continue; }
+}
+if (GREY[c] !== c) C.glow(X, Y, GREY[c], true);
+}
+for (k = 0; k < 34; k++) {                                         // and goes up
+u = (t * (0.22 + 0.3 * hs(k)) + hs(k + 50)) % 1; h = hs(k + 90) * 40 + 8; x = mx - 8 - hs(k + 130) * 14 - u * (14 + 26 * hs(k + 7)) - K.vx * 0.06 * u; y = Y0 - h - u * (22 + 40 * hs(k + 31)) + M.sin(t * 3 + k) * 2;
+c = u < 0.12 ? EM[3] : u < 0.3 ? SN[5] : u < 0.7 ? SN[4] : SN[3]; C.glow(x, y, c, false); if (u < 0.55 && k & 1) C.glow(x + 1, y, c, false); if (u < 0.4 && k % 3 === 0) { C.glow(x, y + 1, c, false); C.glow(x + 1, y + 1, c, false); }
+}
+if (K.cos > 0 && K.clip !== 'death') { x = X0 + (K.head[0] + 1.9) * D; y = Y0 - (K.head[1] + 0.4) * D; C.glow(x, y, EM[4], true); C.glow(x + 1, y, EM[3], true); }      // one coal where an eye was
+}
+});
+function soaked(U, V, T, inner) {
+var e = 0.985 - 0.07 * NZ[((U * 50 | 0) & 63) + 320], w, t;
+if (V > e) return 0; if (inner) return pick(WO, 0.5 + T * 1.7 + M.sin(U * 40) * 0.4);
+w = M.sin(U * 58 + M.sin(V * 6 + U * 13) * 1.4); t = 1.5 + T * 1.9 + w * 0.45;
+if (w > 0.93 && T > 0.5 && NZ[(((V * 40) | 0) & 63) * 64 + ((U * 70 | 0) & 63)] > 0.45) return BO[5];      // wet: the folds shine in threads
+return V > e - 0.04 ? WO[1] : pick(WO, M.min(3.9, t));
+}
+function rag(U, V, T, inner) { return V > 0.86 && (U * 7 & 1) ? 0 : V > 0.92 ? BO[4] : pick(WO, 1.5 + T * 1.9 + (U > 0.7 ? 1 : 0)); }
+function hang(id, len, w, at) { return { id: id, chain: true, N: 6, len: len, w: w, ph: len, air: 0.7, damp: 6, weight: 520, mem: 0.012, flutter: 0.3, at: at, col: rag, solid: false }; }
+var RAGS = [
+hang('rag1', 11, 1.7, function (K, o) { o[0] = K.hand[0] * 0.62 + K.el[0] * 0.38; o[1] = K.hand[1] * 0.62 + K.el[1] * 0.38; o[2] = 6; }),
+hang('rag2', 8, 1.4, function (K, o) { o[0] = K.hand[0] * 0.2 + K.el[0] * 0.8; o[1] = K.hand[1] * 0.2 + K.el[1] * 0.8; o[2] = 6; }),
+hang('rag3', 9, 1.5, function (K, o) { o[0] = K.handF[0] * 0.5 + K.elF[0] * 0.5; o[1] = K.handF[1] * 0.5 + K.elF[1] * 0.5; o[2] = -5; }),
+hang('rag4', 8, 0.8, function (K, o) { o[0] = K.head[0] - 1.2; o[1] = K.head[1] - 5; o[2] = 6; })
+];
+make('w_drowned', {
+cloth: recut({ cloak: { len: function (th) { var b = 0.5 - 0.5 * M.cos(th * M.PI / 180); return 20 + 9 * b; }, mem: 0.035, air: 0.9, weight: 640, damp: 7, hem: [10.4, 11.4], col: soaked }, cape: { len: 7.4, air: 0.6, weight: 500, col: function (U, V, T, inner) { return V > 0.97 - 0.18 * NZ[(U * 40 | 0) & 63] ? 0 : inner ? WO[0] : pick(WO, 1.8 + T * 2.1); } }, strip: { len: 12, w: 1.1, air: 0.8, weight: 500 } }).concat(RAGS),
+over: {
+idle: [
+{ h: [-0.8, 9.2], n: [2.6, 16.4], b: -1.4, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7.6], s: -28, o: [4.4, 6.4], r: -20 },
+{ h: [-0.8, 9], n: [2.8, 16], b: -1.5, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7.3], s: -28, o: [4.6, 6], r: -23 },
+{ h: [-0.8, 8.8], n: [2.9, 15.7], b: -1.6, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7], s: -27, o: [4.7, 5.8], r: -25 },
+{ h: [-0.8, 9], n: [2.7, 16.1], b: -1.5, f: [5.2, 0], g: [-5.4, 0], a: [6.6, 7.4], s: -28, o: [4.5, 6.1], r: -22 }]
+},
+draw: function (C, K) {
+C.next(); C.sheet(K.rag3, 0); A.draw.call(this, C, K);
+C.next(); C.sheet(K.rag2, 0); C.next(); C.sheet(K.rag1, 0); if (K.cos > 0) { C.next(); C.sheet(K.rag4, 0); }
+},
+after: function (C, K) {
+var t = K.t, k, u, x, y, y0, w, i, n; paint(WET);
+for (k = 0; k < 9; k++) {                                          // it runs off him
+u = (t * (0.7 + 0.5 * hs(k)) + hs(k + 9)) % 1.4; if (u > 1) continue; y0 = k < 3 ? K.hand[1] - 6 : k < 5 ? K.handF[1] - 5 : 5 + 9 * hs(k + 20); x = k < 3 ? K.hand[0] - 1 + k * 0.6 : k < 5 ? K.handF[0] + k - 4 : K.hip[0] - 9 + 18 * hs(k + 40);
+y = y0 - y0 * u * u; if (y < 0) continue; n = 1 + (u * 4 | 0); for (i = 0; i < n; i++) C.glow(X0 + x * D, Y0 - y * D - i, i ? TE[3] : PA[3], false);
+}
+for (k = 0; k < 3; k++) {                                          // and does not dry
+w = [15, 11, 6][k] + M.sin(t * 1.3 + k * 2) * 0.8; y = Y0 + [1, 3, 5][k]; for (x = -w * D; x < w * D; x++) if (((x + (t * 9 | 0) + k * 17) % 23 + 23) % 23 > 3) C.glow(X0 + x + K.hip[0] * D, y, k === 1 && ((x + (t * 5 | 0)) % 31 + 31) % 31 < 6 ? PA[2] : TE[k ? 1 : 2], false);
+}
+if (K.cos > 0 && K.clip !== 'death') { x = X0 + (K.head[0] + 2) * D; y = Y0 - (K.head[1] + 0.2) * D; C.glow(x, y, PA[3], true); }
+}
+});
+make('w_mirror', {
+smearCol: [ST[5], ST[4], NI[5], NI[4]],
+after: function (C, K) {
+var X, Y, c, m, s = (K.t * 46) % 340, u, gx = X0 + K.grip[0] * D, gy = Y0 - K.grip[1] * D, cs = M.cos(K.s * M.PI / 180), sn = M.sin(K.s * M.PI / 180);
+for (Y = LY0; Y <= LY1; Y++) for (X = LX0; X <= LX1; X++) {
+if (!(c = C.at(X, Y))) continue; m = GLASS[c];
+u = (X - gx) * cs - (Y - gy) * sn; if (u > -14 && u < K.L * D + 3 && M.abs((X - gx) * sn + (Y - gy) * cs) < (M.abs(u - 4) < 4     ? 9 : 4)) m = GLASS[c];      // the sword is a sword
+else if (!C.at(X, Y - 1) || !C.at(X + 1, Y)) m = ST[Y > Y0 - 30 ? 3 : 4]; else if (!C.at(X - 1, Y)) m = NI[4];
+else { u = X + Y * 1.7 - LY0 - s; if (u > 0 && u < 5 || u > 9 && u < 11) m = m === NI[0] ? NI[2] : ST[3]; }
+if (m !== c) C.glow(X, Y, m, true);
+}
+if (K.cos > 0 && K.clip !== 'death') { X = X0 + (K.head[0] + 2) * D; Y = Y0 - (K.head[1] + 0.4) * D; C.glow(X, Y, ST[5], true); C.glow(X + 1, Y, ST[5], true); C.glow(X - 2, Y, ST[4], true); }
+}
+});
+R.Art.dead7 = { w_ash: GREY, w_drowned: WET, w_mirror: GLASS };           // your own pixels in their colours: the echoes of the room
+var PRAY = { h: [-3.4, 5.6], n: [-0.4, 14], b: -1, f: [4.6, 0], g: [-8.6, 0], a: [6.4, 12.4], s: 80, o: [6.7, 12.2], of: 1 };
+make('w_mourn', {
+blade: 0.1, after: function () { paint(DUSK); },
+cloth: recut({ cloak: { len: 22 } }),
+over: {
+kneel: [copy(PRAY, { r: -34, q: [0.8, -1.4], n: [0.2, 13.4] }), copy(PRAY, { r: 12 })],
+idle: [{ h: [0, 10.6], n: [0.3, 19], f: [2.6, 0], g: [-2.6, 0], a: [4.4, 10.6], s: 80, o: [4.7, 10.4], of: 1, r: -6 }, copy(PRAY, { y: 34, t: 14, r: 0 }), { h: [-1, 8.4], n: [1.4, 16.4], b: -1, f: [4, 0], g: [-5, 0], a: [6, 11], s: 80, o: [6.3, 10.8], of: 1, r: -8 }, { h: [0, 10.6], n: [0.2, 19], f: [2, 0], g: [-2, 0], a: [3.6, 10.8], s: 80, o: [3.9, 10.6], of: 1, r: -2, y: 34, t: 12 }]
 }
 });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -29001,9 +29021,9 @@ want.gust = 0.25; k.play(V, 'idle'); V.flip = !V.flip; yield 0.3; k.go(V, V.x - 
 };
 M.wake = function (C) {
 var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, want = C.want, S = C.S, E = C.E, sfx = C.sfx;
-var WHO = ['ash', 'drowned', 'mirror'], COL = [6, 27, 16];
+var WHO = R.Rig7 && R.Rig7.BODY.w_ash ? ['w_ash', 'w_drowned', 'w_mirror'] : ['ash', 'drowned', 'mirror'], COL = [6, 27, 16];
 o.you = P; o.who = V;
-function dress(n) { V.who = WHO[n] || 'mirror'; V.tcol = COL[n] || 16; V.mask = null; V.alpha = 1; k.play(V, 'idle'); }
+function dress(n) { if (n === undefined) n = C.view().ghost || 0; V.who = WHO[n] || WHO[2]; V.tcol = COL[n] || 16; V.mask = null; V.alpha = 1; k.play(V, 'idle'); }
 function drip(x, big) { k.ring(x, 1, big ? 40 : 20, 0.2, 0.5, 28, 2); k.spark(x, -2, big ? 14 : 5, -PI / 2, 1.6, big ? 210 : 120, 28, 27); }
 function mourner(x, f, n) { o.mx = x; o.mf = f; o.mk = n; }
 function snuff(on) { o.snuff = on ? 1 : 0; k.dark(on ? 0.75 : 0); }
@@ -29031,7 +29051,7 @@ V.free = false; st.cam.hold = null; st.cam.zf = 0; st.cam.fast = 6; k.face(V); k
 },
 phrases: function (add) {
 add('S', 'bearers', 'w', 'x', 'h', 0, 300, function* (c, A, L, d) {      // two of the dead take its arms. There is no hurry
-k.play(L, 'feint', 0.2, 0, 3); k.go(L, A.x + d * 56, 0.2, k.eIO); yield 0.14; o.hw = L.who === 'ash' || A.who === 'ash' ? 'drowned' : 'ash'; o.hx = k.edge(A.x + d * 56); o.hold = 0.01; E.tween(o, 'hold', 1, 0.16, 'out'); sfx('ghost_rest', { pitch: 1.3 }); k.play(A, 'tell_S', 0.34, 0, 3); k.go(A, o.hx - d * 38, 0.3, k.eIO); yield 0.16;
+k.play(L, 'feint', 0.2, 0, 3); k.go(L, A.x + d * 56, 0.2, k.eIO); yield 0.14; o.hw = L.who === WHO[0] || A.who === WHO[0] ? WHO[1] : WHO[0]; o.hx = k.edge(A.x + d * 56); o.hold = 0.01; E.tween(o, 'hold', 1, 0.16, 'out'); sfx('ghost_rest', { pitch: 1.3 }); k.play(A, 'tell_S', 0.34, 0, 3); k.go(A, o.hx - d * 38, 0.3, k.eIO); yield 0.16;
 L.x = L.px = o.hx; k.halt(L); k.play(L, 'kneel', 0.2); k.puff(L.x, 0, true); st.cam.zf = 1.36; k.dark(0.25); yield 0.3;
 k.cut(A, 'strike', 0.16); k.go(A, o.hx - d * k.HIT, 0.16, k.eIn); yield 0.16; k.dark(0); st.cam.zf = 0; k.slash(A.x + d * 5, -26, 38, d > 0 ? 0.2 : PI - 0.2, d, 10, 1, 1); E.tween(o, 'hold', 0, 0.14); k.blow(c, 'skid', 40); yield* k.settle(c, 0.34);
 });
@@ -29052,7 +29072,7 @@ A.hidden = L.hidden = false; k.halt(A); k.halt(L); A.x = A.px = k.edge(L.x + d *
 k.cut(A, 'slash2', 0.07); k.go(A, L.x + d * k.HIT, 0.07); yield 0.07; k.arc(A, 0, 33, 1); k.blow(c, 'launch', 50, 18, -d); yield* k.settle(c, 0.34);
 });
 add('F', 'mourner', 'w', 'x', '', 0, 300, function* (c, A, L, d) {       // one of the mourners stands up. It is not a mourner
-var x = behind(k, L, d, 38);
+var x = behind(k, L, d, 47);
 k.brace(L); k.play(A, 'tell_F', 0.1, 1, 3); mourner(x, -d, 1); k.burst('ash', x, -10, 4, -PI / 2, 2); yield 0.1; k.vanish(A); yield 0.1; mourner(x, -d, 4); yield 0.1;
 mourner(x, -d, 2); sfx('step', { pitch: 0.8 }); yield 0.07; o.mk = 3; yield 0.08; o.mk = 0; A.hidden = false; A.x = A.px = x; A.flip = d > 0; k.burst('ash', x, -26, 10, -PI / 2, 4, 1.4); k.cut(A, 'thrust', 0.07); k.go(A, L.x + d * 26, 0.07); yield 0.07;
 k.line(A.x, k.bl(A), L.x - d * 30, k.bl(A) - 1, 3, 0.14); k.blow(c, 'skid', 50, 0, -d); yield* k.settle(c, 0.34);
@@ -29080,8 +29100,8 @@ st.variants[cell].forEach(function (v) {
 var fn = v.fn;
 v.fn = function* (c, A, L, d) {
 var hit = c.o.hit;
-if (V.who === 'ash') k.burst('ash', V.x, -24, 7, -PI / 2, 3, 0.8); else if (V.who === 'drowned') drip(V.x, false); else if (A === V) V.trail = 0.9;
-c.o.hit = function () { if (hit) hit(); if (V.who === 'drowned') drip(L.x, true); else if (V.who === 'ash') k.burst('ash', V.x, -24, 14, (L === V ? c.d : -c.d) > 0 ? 0 : PI, 1.6, 1.6); };
+if (V.who === WHO[0]) k.burst('ash', V.x, -24, 7, -PI / 2, 3, 0.8); else if (V.who === WHO[1]) drip(V.x, false); else if (A === V) V.trail = 0.9;
+c.o.hit = function () { if (hit) hit(); if (V.who === WHO[1]) drip(L.x, true); else if (V.who === WHO[0]) k.burst('ash', V.x, -24, 14, (L === V ? c.d : -c.d) > 0 ? 0 : PI, 1.6, 1.6); };
 yield* fn(c, A, L, d);
 o.mk = 0; o.hold = 0;
 };
@@ -31580,7 +31600,7 @@ function sfx(n, q) { if (R.Audio) R.Audio.sfx(n, q); }
 function say(when, wait) { return K.taunt('room_' + id + '_' + when) || (wait ? '...' : null); }
 function dress() {                         // whose body it wears
 P.who = R.Art.body7 ? R.Art.body7('ash7', 'player') : 'player';
-if (id === 'wake') { V.who = 'mirror'; V.tcol = 16; V.alpha = 1; } else { V.who = R.Art.body7 ? R.Art.body7('r1', 'rival') : 'rival'; V.tcol = 17; V.mask = S.rvOpts[0].mask; }
+if (id === 'wake') { V.who = R.Art.body7 ? R.Art.body7('w_mirror', 'mirror') : 'mirror'; V.tcol = 16; V.alpha = 1; } else { V.who = R.Art.body7 ? R.Art.body7('r1', 'rival') : 'rival'; V.tcol = 17; V.mask = S.rvOpts[0].mask; }
 if (M.dress) M.dress();
 }
 function anchorOf(d) { return NAVE1 - (NAVE1 - NAVE0) * d / S.duel.trial.d0; }

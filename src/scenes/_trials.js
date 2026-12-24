@@ -51,7 +51,7 @@
     function say(when, wait) { return K.taunt('room_' + id + '_' + when) || (wait ? '...' : null); }
     function dress() {                         // whose body it wears
       P.who = R.Art.body7 ? R.Art.body7('ash7', 'player') : 'player';
-      if (id === 'wake') { V.who = 'mirror'; V.tcol = 16; V.alpha = 1; } else { V.who = R.Art.body7 ? R.Art.body7('r1', 'rival') : 'rival'; V.tcol = 17; V.mask = S.rvOpts[0].mask; }
+      if (id === 'wake') { V.who = R.Art.body7 ? R.Art.body7('w_mirror', 'mirror') : 'mirror'; V.tcol = 16; V.alpha = 1; } else { V.who = R.Art.body7 ? R.Art.body7('r1', 'rival') : 'rival'; V.tcol = 17; V.mask = S.rvOpts[0].mask; }
       if (M.dress) M.dress();
     }
     function anchorOf(d) { return NAVE1 - (NAVE1 - NAVE0) * d / S.duel.trial.d0; }
