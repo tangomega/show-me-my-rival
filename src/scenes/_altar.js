@@ -63,9 +63,15 @@
     }
     // What each button would do now if it wins and if it loses: played on copies by the real rules, with nothing of the seal.
     function sim(m, r) { var q = A.forecast(S.duel, shown && shown.tell, m, r); q.p += q.bled; return q; }
+    // What he can still answer with, by all that the screen has said: his sign (this stance is a lie), the coin, the glass.
+    function open_(legalR) {
+      var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
+      l = S.glass ? [S.glass] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      return l.length ? l : legalR;
+    }
     function reckon(legalR) {
       var a = S.duel.altar, i, m, o, w, l, was = odds, c, x, end;
-      odds = {};
+      odds = {}; legalR = open_(legalR);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
         o = odds[m] = { hit: null, risk: SAFE, dead: false, tag: null, col: 21, t: 0.25 };
@@ -271,11 +277,13 @@
       S.reveal = function (kind) {
         if (kind === 'glimpse') S.glass = sealed.move; else if (kind === 'honesty') S.stamp = sealed.honest;
         if (run.pending) run.pending['seen_' + kind] = true;
+        reckon(R.Combat.legal(duel, 'r'));
       };
       if (resume && pend.seen_glimpse) S.glass = sealed.move;
       if (resume && pend.seen_honesty) S.stamp = sealed.honest;
       S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
       S.hint = hint(duel); S.glow = a.burn && S.legal[a.burn] ? a.burn : null;
+      R.SceneForge.slipBegin(S, run);      // the sign comes with the buttons, whose numbers count it
       reckon(legalR);
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
@@ -764,7 +772,8 @@
     // On and around the three buttons: what each would do here, the hole he left, what he thinks of you.
     room.over = function (g) {
       var i, m, x, a = S.duel.altar, t, w, h, y = L.btnY, o;
-      pres.over(g); if (choosing) { drawChoice(g); return; } if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
+      pres.over(g); if (choosing) { drawChoice(g); return; }
+      if (S.input && reciting && !reciting.grim) { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, R.Text.forge.recitalAt(reciting), 90, L.arenaY + 3, 9, C2); } if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
       if (shape && shape.asking()) { shape.over(g); return; }                        // nor here: they say where
       if (heave && heave.asking()) { heave.over(g); return; }                        // its three buttons say how much, and nothing else
       if (soul.asking()) soul.over(g);
