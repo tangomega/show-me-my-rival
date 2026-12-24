@@ -24415,13 +24415,15 @@ var T = {
 STAGES: [3, 4],        // of the route: once in each
 LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
 LINKS: 4,              // exchanges, and then it falls
+HIS: 2,                // his begins with this much more: he has done it before
 GROW: [2, 2, 3, 3],    // what a hit adds to it
 TIE: 1,                // what a clash adds to it
 GIVE: 0.5,             // the share of it that falls on you when you give way
-FEED: 2,               // health for each of your hits
+FEED: 1,               // health for each of your hits
 TRUE: [0.6, 0.55, 0.5, 0.45]      // how often his stance is true at each exchange, before what he knows of the player
 };
 function of(duel) { return (duel && duel.altar && duel.altar.red) || null; }
+function half(n) { return Math.ceil(n * T.GIVE); }
 function grow(p) { return T.GROW[Math.min(p.n, T.GROW.length - 1)]; }
 function can(duel, res) {
 var a = duel && duel.altar, w = res && res.winner, i, e, row = 0;
@@ -24431,8 +24433,9 @@ return row > R.Karma.TUNE.HEAT[a.stage] && (w === 'p' ? res.dmgR : res.dmgP) >= 
 }
 function open(duel, res) {
 var a = duel.altar, w = res.winner, n = w === 'p' ? res.dmgR : res.dmgP;
+if (w === 'r') res.events.forEach(function (e) { if (e.t === 'dmg' && e.side === 'p' && e.by === 'breath') n -= e.n; });      // what his row took, not what your breath did
 if (w === 'p') { duel.r.hp += n; duel.tally.lostR -= n; } else { duel.p.hp += n; duel.tally.lostP -= n; }
-a.red = { side: w, pot: n, n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = 1;
+a.red = { side: w, pot: n + (w === 'r' ? T.HIS : 0), n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = 1;
 return a.red;
 }
 function payoff(duel) {
@@ -24452,8 +24455,8 @@ function odds(duel) {
 var p = of(duel), g, w;
 if (!p) return null;
 g = grow(p); w = p.pot + g;
-return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? p.pot : Math.floor(p.pot * T.GIVE),
-kills: w >= duel.r.hp, tieKills: p.side === 'p' && p.pot + T.TIE >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && Math.floor(p.pot * T.GIVE) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
+return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? p.pot : half(p.pot),
+kills: w >= duel.r.hp, tieKills: p.side === 'p' && p.pot + T.TIE >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && half(p.pot) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
 }
 function fall(duel, side, n, gave) {
 var a = duel.altar, H = R.Karma.TUNE.HEAT[a.stage], r;
@@ -24465,7 +24468,7 @@ return r;
 function out(duel) {
 var p = of(duel);
 if (!p) return null;
-return p.side === 'p' ? fall(duel, 'r', p.pot) : fall(duel, 'p', Math.floor(p.pot * T.GIVE), true);
+return p.side === 'p' ? fall(duel, 'r', p.pot) : fall(duel, 'p', half(p.pot), true);
 }
 function play(duel, pm, rm) {
 var p = of(duel), o = { pm: pm, rm: rm, winner: pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', clash: pm === rm, was: p.side, side: p.side, pot: p.pot, gain: 0, heal: 0, n: p.n, done: false, fall: null, over: null, turn: key(duel) };
@@ -29641,7 +29644,7 @@ sealed = H.seal(duel, G.brain, { ctx: ctx, exploit: cfg.exploit, rng: G.rng });
 run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
 if (!save()) { yield function () { return false; }; return null; }
 }
-o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+o = H.odds(duel); ask_ = { t: 0, o: o, i: H.of(duel).n, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
 for (i = 0, q = {}; i < 3; i++) q[MOVES[i]] = { hit: '+' + (o.win - o.pot), c: 21, risk: '', dead: o.last && o.dead, tag: o.kills ? 'KILLS IT' : null, col: 19, t: 0.25 };
 A.odds(q);
 m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
@@ -29656,10 +29659,11 @@ return m;
 function AUD() { return R.Audio; }
 function hud(g) {
 var a, y;
-if (!on || !pot || !over_) return;
+if (!on || !pot || !over_ || told_ > 0) return;
 a = over_ === 'r' ? st.r : st.p; if (a.hidden) return;
 y = Math.max(L.arenaY + 16, Math.round(st.headY(a) - (over_ === 'r' && ask_ ? 40 : 26) - (pop > 0 ? pop * 24 : 0)));
-R.Font.draw(g, String(pot), Math.max(14, Math.min(166, st.screenX(a))), y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
+if (ask_ && ask_.i === 2) y = L.arenaY + 60;                              // in front of the sun they are one shape: beside it
+R.Font.draw(g, String(pot), ask_ && ask_.i === 2 ? 22 : Math.max(14, Math.min(166, st.screenX(a))), y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
 }
 function over(g) {
 var o, y = L.btnY - 34, s, p, me;

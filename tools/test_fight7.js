@@ -37,7 +37,7 @@ const J = v => JSON.stringify(canon(v));
 // ------------------------------------------------------------------ recorder: the same code in the page and beside the sim
 function install(R, log) {
   const state = d => ({ over: d.over, hp: [d.p.hp, d.r.hp], tension: d.tension, altar: JSON.parse(JSON.stringify(d.altar)) });
-  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out;
+  const bc = R.Brain.create, rec = R.Run.record, af = R.Altar.finish, pp = R.Press7.play, po = R.Press7.out, rp = R.Red7.play, ro = R.Red7.out;
   R.Brain.create = function () {
     const b = bc.apply(this, arguments), c = b.commit;
     b.commit = function (q) {
@@ -57,13 +57,13 @@ function install(R, log) {
     log.push({ k: 'finish', phase: duel.phase, m });
     return m;
   };
-  const pressed = (f, m) => function (duel) {                         // the storm's held blow
+  const pressed = (f, m) => function (duel) {                         // the storm's held blow, the row of the ruthless
     const phase = duel.phase, out = f.apply(this, arguments);
     log.push({ k: 'press', phase, m: m || out.pm, rm: out.rm || null, out: JSON.parse(JSON.stringify(out)), state: state(duel) });
     return out;
   };
-  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B');
-  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; };
+  R.Press7.play = pressed(pp); R.Press7.out = pressed(po, 'B'); R.Red7.play = pressed(rp); R.Red7.out = pressed(ro, 'B');
+  return () => { R.Brain.create = bc; R.Run.record = rec; R.Altar.finish = af; R.Press7.play = pp; R.Press7.out = po; R.Red7.play = rp; R.Red7.out = ro; };
 }
 
 // ------------------------------------------------------------------ in the page
@@ -93,7 +93,7 @@ function pageTools(src) {                                            // after th
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
-             known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
+             known: RIVAL.Altar.known(d), press: d.altar.press || d.altar.red ? JSON.parse(JSON.stringify(d.altar.press || d.altar.red)) : null, tolls: RIVAL.Altar.tolls(d), saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   window.__key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   window.__colours = () => {

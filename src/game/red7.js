@@ -17,14 +17,16 @@
     STAGES: [3, 4],        // of the route: once in each
     LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
     LINKS: 4,              // exchanges, and then it falls
+    HIS: 2,                // his begins with this much more: he has done it before
     GROW: [2, 2, 3, 3],    // what a hit adds to it
     TIE: 1,                // what a clash adds to it
     GIVE: 0.5,             // the share of it that falls on you when you give way
-    FEED: 2,               // health for each of your hits
+    FEED: 1,               // health for each of your hits
     TRUE: [0.6, 0.55, 0.5, 0.45]      // how often his stance is true at each exchange, before what he knows of the player
   };
 
   function of(duel) { return (duel && duel.altar && duel.altar.red) || null; }
+  function half(n) { return Math.ceil(n * T.GIVE); }
   function grow(p) { return T.GROW[Math.min(p.n, T.GROW.length - 1)]; }
 
   // May this exchange stay in the air? By the size of the row it was hit with: R.Altar has put it into the events.
@@ -37,8 +39,9 @@
   // Takes the blow back out of the health of the one it hit, and holds it over him.
   function open(duel, res) {
     var a = duel.altar, w = res.winner, n = w === 'p' ? res.dmgR : res.dmgP;
+    if (w === 'r') res.events.forEach(function (e) { if (e.t === 'dmg' && e.side === 'p' && e.by === 'breath') n -= e.n; });      // what his row took, not what your breath did
     if (w === 'p') { duel.r.hp += n; duel.tally.lostR -= n; } else { duel.p.hp += n; duel.tally.lostP -= n; }
-    a.red = { side: w, pot: n, n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = 1;
+    a.red = { side: w, pot: n + (w === 'r' ? T.HIS : 0), n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = 1;
     return a.red;
   }
 
@@ -64,8 +67,8 @@
     var p = of(duel), g, w;
     if (!p) return null;
     g = grow(p); w = p.pot + g;
-    return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? p.pot : Math.floor(p.pot * T.GIVE),
-      kills: w >= duel.r.hp, tieKills: p.side === 'p' && p.pot + T.TIE >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && Math.floor(p.pot * T.GIVE) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
+    return { side: p.side, pot: p.pot, win: w, lose: w, tie: p.pot + T.TIE, last: p.n === T.LINKS - 1, left: T.LINKS - p.n, feed: Math.min(T.FEED, duel.p.maxHp - duel.p.hp), out: p.side === 'p' ? p.pot : half(p.pot),
+      kills: w >= duel.r.hp, tieKills: p.side === 'p' && p.pot + T.TIE >= duel.r.hp, dead: w >= duel.p.hp, outDead: p.side === 'r' && half(p.pot) >= duel.p.hp, truth: T.TRUE[p.n], hp: duel.r.hp, php: duel.p.hp };
   }
 
   // It falls: n on side. The row goes on for whoever it belongs to, unless you gave way.
@@ -80,7 +83,7 @@
   function out(duel) {
     var p = of(duel);
     if (!p) return null;
-    return p.side === 'p' ? fall(duel, 'r', p.pot) : fall(duel, 'p', Math.floor(p.pot * T.GIVE), true);
+    return p.side === 'p' ? fall(duel, 'r', p.pot) : fall(duel, 'p', half(p.pot), true);
   }
 
   // One exchange. Returns { pm, rm, winner, clash, was: who held it, side, pot, gain, heal, n: the exchange it was, done, fall: null or as out(), over }.

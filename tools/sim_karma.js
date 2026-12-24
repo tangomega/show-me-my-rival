@@ -78,7 +78,7 @@ function keep(d, tell, w, rng, first) {
 const ROW = R.Red7, rowOut = out => out.row || (out.row = { n: 0, by: { p: 0, r: 0 }, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, asked: [], out: [], gave: 0, stop: 0, killed: 0, died: 0, flips: 0 });
 function row(d, p, brain, cfg, rng, skill, out, trace) {
   const w = rowOut(out); w.n++; w.by[p.side]++; const hp0 = d.p.hp;
-  const worth = (side, pot, last) => side === 'p' ? pot + (pot >= d.r.hp ? 12 : 0) : -(last ? pot + (pot >= d.p.hp ? 40 : 0) : pot * 0.75 + (Math.floor(pot / 2) >= d.p.hp ? 40 : 0));
+  const worth = (side, pot, last) => side === 'p' ? pot + (pot >= d.r.hp ? 12 : 0) : -(last ? pot + (pot >= d.p.hp ? 40 : 0) : pot * 0.75 + (Math.ceil(pot / 2) >= d.p.hp ? 40 : 0));
   while (ROW.of(d)) {
     const ctx = C.ctx(d), o = ROW.odds(d), x = ROW.seal(d, brain, { ctx, exploit: cfg.exploit, rng }), h = brain.honesty(o.truth), lp = C.legal(d, 'p'), lr = C.legal(d, 'r');
     let pm = 'B', top = o.side === 'p' ? o.pot : -(o.out + (o.outDead ? 60 : 0));

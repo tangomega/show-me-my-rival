@@ -67,7 +67,7 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      o = H.odds(duel); ask_ = { t: 0, o: o, i: H.of(duel).n, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
       for (i = 0, q = {}; i < 3; i++) q[MOVES[i]] = { hit: '+' + (o.win - o.pot), c: 21, risk: '', dead: o.last && o.dead, tag: o.kills ? 'KILLS IT' : null, col: 19, t: 0.25 };
       A.odds(q);
       m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
@@ -85,10 +85,11 @@
     // What hangs there, on the health it will take
     function hud(g) {
       var a, y;
-      if (!on || !pot || !over_) return;
+      if (!on || !pot || !over_ || told_ > 0) return;
       a = over_ === 'r' ? st.r : st.p; if (a.hidden) return;
       y = Math.max(L.arenaY + 16, Math.round(st.headY(a) - (over_ === 'r' && ask_ ? 40 : 26) - (pop > 0 ? pop * 24 : 0)));
-      R.Font.draw(g, String(pot), Math.max(14, Math.min(166, st.screenX(a))), y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
+      if (ask_ && ask_.i === 2) y = L.arenaY + 60;                              // in front of the sun they are one shape: beside it
+      R.Font.draw(g, String(pot), ask_ && ask_.i === 2 ? 22 : Math.max(14, Math.min(166, st.screenX(a))), y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
     }
     function over(g) {
       var o, y = L.btnY - 34, s, p, me;
