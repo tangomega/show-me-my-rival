@@ -152,7 +152,7 @@
     A.seen = A.looks; A.at = now; n = A.n;
     i = R.Art.step7(o); if (i && R.Art.more10) {
       s = R.Lens7 && R.Lens7.state && R.Lens7.state().sw || 180; s = (bot - fy) * M.min(1, s / 180); s = s >= 54 ? 1 : s >= 41 ? 0.75 : 0.5;
-      R.Art.more10(g, i, { A: A, cx: cx, fy: fy, hz: hz, bot: bot, now: now, n: (o.blows || 0) % 5, k: k, shown: o.karma && o.karma.shown, sway: sway(now) }); A.first = i === 2 || i === 3;
+      R.Art.more10(g, i, { A: A, cx: cx, fy: fy, hz: hz, bot: bot, now: now, n: (o.blows || 0) % 5, k: k, turn: R.Art.turn7(o), shown: o.karma && o.karma.shown, sway: sway(now) }); A.first = i === 2 || i === 3;
       g.save(); g.beginPath(); g.rect(0, fy + 1, 180, bot); g.clip(); g.translate(0, fy + 1); g.scale(1, -s); you(g, now, cx, o, i === 2 || i === 3 ? A.me : null); host(g, now, cx, o, i === 2 || i === 3 ? A.map : null); g.restore(); return;
     }
     A.first = false; if (o.karma) n = M.min(n, 1);
@@ -160,6 +160,7 @@
     x = half(up.ox / 2 - cx * PX); g.fillStyle = hex[n === 5 ? NIGHT.hi : DAY.hi]; g.fillRect(0, 0, 180, hz); g.drawImage(up.cv, x, hz + TOP, up.w / 2, up.h / 2);
     if (hz > -TOP) { i = A.top[n === 5 ? 1 : 0]; g.drawImage(i.cv, x, hz + UP, i.w / 2, i.h / 2); if (A.scene[n]) g.drawImage(A.scene[n], half(90 - cx * PX) - 32, hz + OM + 1); }
     i = A.lamp[n === 5 ? 1 : 0]; g.drawImage(i.cv, half(i.ox / 2 - cx * 0.6) + sway(now), half(hz - 80 - 12) + i.oy / 2, i.w / 2, i.h / 2);
+    i = R.Art.turn7(o); if (i) { g.globalAlpha = 0.42; g.fillStyle = hex[NIGHT.wall]; s = M.round(180 * i); g.fillRect(180 - s, 0, s, hz); g.globalAlpha = 1; }      // the turn: evening, all at once, from one side to the other
     g.save(); g.beginPath(); g.rect(0, hz, 180, bot - hz); g.clip(); g.translate(0, hz); g.scale(1, -1); g.drawImage(down.cv, x, TOP, down.w / 2, down.h / 2);
     if (bot - hz > 80) { i = A.lamp[n === 5 ? 3 : 2]; g.drawImage(i.cv, half(i.ox / 2 - cx * 0.6), -92 + i.oy / 2, i.w / 2, i.h / 2); } g.restore();
     if (bot - hz > 104) { g.fillStyle = hex[n === 5 ? DAY.hi : NIGHT.hi]; if (bot - hz > 131) g.fillRect(0, hz + 131, 180, bot); audience(g, n, cx, hz + 116); }

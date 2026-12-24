@@ -68,6 +68,7 @@
     var hz = v.hz, l = TALL[v.shown ? 3 + 'SGF'.indexOf(v.shown) : v.n % 3], x = half(l.ox / 2 - v.cx * K.PX), y = hz + l.oy / 2, up = M.round(WAY.u * 200), d = v.A.day;
     fill(g, N[0], 0, 0, 180, hz); g.drawImage(l.cv, x, y, l.w / 2, l.h / 2); g.drawImage(HOUSE[0].cv, half(HOUSE[0].ox / 2 - v.cx * 0.7), y, l.w / 2, l.h / 2);
     if (up < 200) { g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.drawImage(HOUSE[1].cv, half(HOUSE[1].ox / 2 - v.cx * 0.7), y - up, l.w / 2, l.h / 2); g.restore(); }
+    if (v.turn) R.Art.motes7(g, B[5], 60, v.cx, 0, hz, v.now, 11, v.turn);      // the turn: somebody has shaken it, and it snows in the toy
     g.save(); g.beginPath(); g.rect(0, hz, 180, v.bot - hz); g.clip(); g.translate(0, hz); g.scale(1, -1); l = v.A.room[2]; g.drawImage(l.cv, x, K.TOP, l.w / 2, l.h / 2); g.restore(); fill(g, G[3], 0, hz, 180, 1);
   }
 
@@ -77,6 +78,7 @@
     fill(g, N[0], 0, y - 5, 180, 5); fill(g, S[1], 0, y - 1, 180, 1); fill(g, N[1], 0, 0, 180, M.max(0, y - 5));      // the floor of it, over their heads: polished, and with a door that hangs
     g.save(); g.translate(0, y); g.scale(1, -1); K.audience(g, 5, v.cx, -24); g.restore();
     g.save(); g.translate(0, hz); g.scale(1, -1); g.drawImage(i.cv, half(i.ox / 2 - v.cx * 0.6) + v.sway, 40 + i.oy / 2 - 12, i.w / 2, i.h / 2); g.restore();
+    if (v.turn) R.Art.motes7(g, G[4], 40, v.cx, M.max(0, y), hz, v.now, -9, v.turn);      // the turn: the gold comes off the ceiling, and falls up
     fill(g, K.DAY.hi, 0, hz, 180, v.bot - hz); g.drawImage(A.day.cv, x, hz, A.day.w / 2, A.day.h / 2);
     fill(g, G[3], 0, hz, 180, 1);
   }
@@ -84,6 +86,7 @@
     var l = DOORS[0], x = half(l.ox / 2 - v.cx * K.PX), hz = v.hz, d = v.n, s = 1 + (1 - WAY.u) * 1.1;
     fill(g, V[2], 0, 0, 180, hz); g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); if (s > 1) { g.translate(90, hz - 30); g.scale(s, s); g.translate(-90, 30 - hz); }
     g.drawImage(l.cv, x, hz + l.oy / 2, l.w / 2, l.h / 2); if (TWO[d]) g.drawImage(TWO[d], half(90 - v.cx * K.PX) - 32, hz - 16 - 26); g.restore();
+    if (v.turn) { g.globalAlpha = 0.45; d = M.round(90 * v.turn); fill(g, N[1], 0, 0, d, hz); fill(g, N[1], 180 - d, 0, d, hz); g.globalAlpha = 1; }      // the turn: the light goes out, from the walls in
     l = DOORS[1]; g.save(); g.beginPath(); g.rect(0, hz, 180, v.bot - hz); g.clip(); g.translate(0, hz); g.scale(1, -1); g.drawImage(l.cv, x, l.oy / 2, l.w / 2, l.h / 2); g.restore(); fill(g, N[0], 0, hz, 180, 1);
   }
   function floor(g, v) {
@@ -91,7 +94,7 @@
     fill(g, N[0], 0, 0, 180, hz);
     if (sink < 130 && sink) { g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.drawImage(l.cv, x, hz + K.TOP + 130 - sink, l.w / 2, l.h / 2); g.restore(); }
     // a door, and light in it. Behind it is what is round it
-    fill(g, G[1], m - 19, hz - 58, 38, 58); fill(g, G[3], m - 18, hz - 57, 36, 57); fill(g, N[0], m - 15, hz - 54, 30, 54); fill(g, V[1], m - 13, hz - 52, 26, 52); fill(g, B[4], m + 9, hz - 52, 4, 52); fill(g, B[3], m + 13, hz - 54, 6, 54); fill(g, G[3], m + 14, hz - 28, 2, 3);
+    fill(g, G[1], m - 19, hz - 58, 38, 58); fill(g, G[3], m - 18, hz - 57, 36, 57); fill(g, N[0], m - 15, hz - 54, 30, 54); fill(g, v.turn > 0.2 ? B[5] : V[1], m - 13, hz - 52, 26, 52); if (v.turn) { g.fillStyle = hex[S[1]]; for (i = 0; i < 52; i++) g.fillRect(0, hz - 1 - i, M.max(0, M.round((m - 19) * v.turn - i * 1.2)), 1); i = A.lamp[3]; }      // the turn: there is light in it fill(g, B[4], m + 9, hz - 52, 4, 52); fill(g, B[3], m + 13, hz - 54, 6, 54); fill(g, G[3], m + 14, hz - 28, 2, 3);
     g.save(); g.beginPath(); g.rect(0, hz, 180, v.bot - hz); g.clip(); g.translate(0, hz); g.scale(1, -1); g.drawImage(l.cv, x, K.TOP, l.w / 2, l.h / 2); g.drawImage(i.cv, half(i.ox / 2 - v.cx * 0.6) + v.sway, -92 + i.oy / 2, i.w / 2, i.h / 2); g.restore();
     if (v.bot - hz > 104) K.audience(g, 5, v.cx, hz + 116);
     fill(g, B[5], 0, hz, 180, 1);

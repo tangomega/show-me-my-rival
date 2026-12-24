@@ -208,7 +208,7 @@
     SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
     function hold(s) { if (ff) return; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it
     var holdTo = 0;
-    function ts(v) { if (!ff) E.timeScale = v * base; }
+    function ts(v) { if (!ff) E.timeScale = v * base * (st.pace || 1); }      // st.pace: a way over that has been seen before (_altar.js)
     var base = 1;                              // the still water runs slower: every phrase of act 4
     var WET = false, QUIET = false;            // rain on slate, still water
 
@@ -290,6 +290,7 @@
       bounds[0] = q && q.bounds ? q.bounds[0] : -132; bounds[1] = q && q.bounds ? q.bounds[1] : 312;
       walls[0] = q && q.walls ? q.walls[0] : null; walls[1] = q && q.walls ? q.walls[1] : null;
       if (q && q.o) { bounds[0] += 18; bounds[1] -= 18; }
+      if (act === 9 && !q && R.Art.step7 && R.Art.step7(a) === 3) { bounds[0] = 16; bounds[1] = 164; }      // a little island: nobody fights on the water (place7_9b.js)
       useBounds();
       st.act = act; st.opts = a; WET = q ? !!(a.wet || q.wet) : act === 2; QUIET = q ? !!a.quiet || !!q.o && act === 4 : act === 4;
       P.who = body(a.swap ? 'rival' : (a.pwho || 'player'), q, act); P.mask = a.pmask || null;

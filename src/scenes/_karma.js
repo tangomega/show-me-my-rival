@@ -45,6 +45,11 @@
     yield* walk(A, A.x - d * 14, 1, 0.3); k.face(A); k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7 * pace;
     k.play(L, 'rise', 0.7); sfx('step', 0.6); yield 0.85 * pace; k.play(L, 'idle'); yield 0.3 * pace; k.play(L, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.6 * pace;
   }
+  // The same, when it is he who does it to you, and it is over: the sword goes up, and down again beside you, and he goes. You stay
+  function* leaves() {
+    k.cam.fast = 4; yield* near(40); k.play(L, 'kneel', 0.2); k.cam.hold = (A.x + L.x) / 2; k.cam.zf = 1.5; k.dark(0.4); k.play(A, 'tell_S', 0.3, 0, 3); sfx('guard_up', 0.7); yield 0.5;
+    k.play(A, 'bow', 0.3, 0, 1); sfx('clank', 0.8, 0.5); k.dark(0); k.play(L, 'death', 0.8, 2); yield 0.45; k.cam.zf = 1.15; k.cam.hold = L.x; yield* walk(A, A.x - d * 44, 3, 0.2); yield 0.1; k.face(A, L.x); yield 0.35;
+  }
   // MERCIFUL: and that is all. It goes home past you, and turns round once.
   function* G() {
     yield* spare(); k.ring(L.x, -22, 40, 1, 0.8, 28, 1); k.dark(0); k.play(A, 'idle'); yield 0.4; if (half) return;
@@ -67,7 +72,7 @@
   // a: who does it, l: who it is done to. open: only as far as the last blow, because the room strikes it (the challenge was met).
   function* finish(stage, blow, a, l, open) {
     half = !!open; pace = a === stage.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
-    yield* WAYS[blow]();
+    yield* (blow === 'G' && a !== stage.p && !half ? leaves : WAYS[blow])();
     k.dark(0); k.ts(1); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; A.free = L.free = false;
   }
 

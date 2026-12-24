@@ -549,7 +549,8 @@
     }
 
     room.next = function* () {
-      var old = S.duel, nextD, m, duel, i, base, D, hpWas = old.p.hp, sting, trick, so = soul.kind(), slain = !!old.altar.slain;
+      var old = S.duel, nextD, m, duel, i, base, D, hpWas = old.p.hp, sting, trick, so = soul.kind(), slain = !!old.altar.slain, seen = false;
+      if (so) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; i = 'way' + so + soul.steps(old.altar.stage); seen = !!G.meta.told[i]; G.meta.told[i] = 1; }      // a way that has been seen once goes by quicker
       E.timeScale = 1; S.noSkip = true; S.resolving = false; S.rSigil = 'gone'; S.pSigil = 'gone'; S.tell = null; shown = null; mind = null; ended = true;
       if (AU) { AU.heartbeat(0); if (AU.intensity) AU.intensity(0.15); }
       var lies = st.red && st.red.killed; st.kit.reset(); st.kit.face(P); if (!lies) { st.kit.face(V); if (so !== 'G') st.kit.play(V, 'kneel', 0.2); }      // red7: the row has ended it
@@ -567,7 +568,7 @@
       S.hp.r = 0; S.lag.r = Math.min(S.lag.r, 1);
       wideTo = 1;
       if (lies) { st.red.killed = false; yield 0.3; }                      // red7: the row has flung him already
-      else if (so) yield* soul.fall(so, slain); else yield* st.quick(st.finisher(m, soul.place(old), sting));
+      else if (so) yield* soul.fall(so, slain, seen); else yield* st.quick(st.finisher(m, soul.place(old), sting));
       if (!so && !trick && !lies && !old.altar.six) { bare = true; yield* st.quick(pres.close(soul.place(old))); bare = false; }
       if (trick || so || old.altar.six) { wideTo = 0; if (trick) wide = 0; }      // else the whole way over, until the next stage has said its name
       if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); }
@@ -582,7 +583,7 @@
       cause = R.Run.cause7(run, duel.phase); reciting = null;
       name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: soul.kind() ? null : duel.altar.trait ? R.Text.karma.mostly[duel.altar.trait] : !cause ? null : cause.twice ? R.Text.forge.causeOf(cause) + ', AGAIN' : R.Text.forge.causeOf(cause), col: duel.altar.trait ? R.SceneForge.LIT[duel.altar.trait] : cause ? R.SceneForge.LIT[cause.blow] : 10 };
       K.setLegal(); read();
-      if (soul.kind()) { wideTo = 1; name.t = -9; yield* st.quick(R.Pure7(st, act(), soul.steps(old.altar.stage), soul.steps(duel.altar.stage), opts())); st.opts.k = soul.k(); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
+      if (soul.kind()) { wideTo = 1; name.t = -9; st.pace = seen ? 1.7 : 1; yield* st.quick(R.Pure7(st, act(), soul.steps(old.altar.stage), soul.steps(duel.altar.stage), opts())); st.pace = E.timeScale = 1; st.opts.k = soul.k(); name.t = -0.1; wideTo = 0; }      // the whole screen for the way over (scene7_pure.js); then the name of the stage
       else {
         if (old.altar.six && !sting) six.end();
         var why = name; name = null;            // the stage writes its own name (_present7.js)
@@ -597,7 +598,7 @@
       for (i = 1; i <= base; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); if (i & 1) sfx('tick', { pitch: 0.8 + i * 0.05 }); yield so ? 0.012 : 0.03; }
       K.syncHp(); read(); heat();
       read(); ended = false; stripT = 0;
-      D = duel.altar.stolen ? null : opener();
+      D = duel.altar.stolen || seen ? null : opener();
       if (D) K.say(D, true);
       due = null; cards(S.form.cards);
       S.noSkip = false;
@@ -807,7 +808,7 @@
       if (S.input && shown && shown.two && (i = st.twinX()) !== null) plate(g, WORD[shown.two] + '?', i, y + 11, MCOL[shown.two]);
       soul.drawLie(g);
       if (name && name.t > 0 && !S.input && (name.t < 2 || Math.floor(name.t * 20) & 1)) {
-        if (soul.kind() === 'S') { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 28, 180, name.c ? 48 : 34); }      // his page is as white as the letters
+        if (soul.kind() === 'S' || soul.kind() === 'G') { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 28, 180, name.c ? 48 : 34); }      // the page and the fog are as white as the letters
         if (name.a) R.Font.draw(g, name.a, 90, L.arenaY + 34, 10, CB);
         if (name.c) R.Font.draw(g, name.c, 90, L.arenaY + 62, name.col, C);
         R.Font.draw(g, name.b, 90, L.arenaY + (name.a ? 54 : 40), name.a ? 21 : 10, R.Font.width(name.b, 2) < 172 && !name.a ? CB : C);

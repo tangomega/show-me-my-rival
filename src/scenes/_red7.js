@@ -84,12 +84,13 @@
     // ---------------------------------------------------------------- drawing
     // What hangs there, on the health it will take
     function hud(g) {
-      var a, y, x, w;
+      var a, y, x, w, q;
       if (!on || !pot || !over_ || told_ > 0) return;
       a = over_ === 'r' ? st.r : st.p; if (a.hidden) return;
       y = Math.max(L.arenaY + (ask_ ? 28 : 16), Math.round(st.headY(a) - (over_ === 'r' && ask_ ? 40 : 26) - (pop > 0 ? pop * 24 : 0)));
-      if (ask_ && ask_.i === 2) y = L.arenaY + 60;                              // in front of the sun they are one shape: beside it
-      x = ask_ && ask_.i === 2 ? 24 : Math.max(16, Math.min(164, st.screenX(a))); w = String(pot).length * 9 + 5;
+      x = st.screenX(st.r); if (ask_ && ask_.i === 2) y = L.arenaY + 60;                              // in front of the sun they are one shape: beside it
+      w = String(pot).length * 9 + 5; q = Math.max(L.arenaY + 36, st.headY(st.r) - 14);      // q: where his stance is written (_altar.js), at x
+      if (ask_ && ask_.i === 2) x = x < 90 ? 156 : 24; else if (ask_ && y < q + 11 && y + 26 > q - 3 && Math.abs(st.screenX(a) - x) < 38 + w) x += (x < 90 ? 1 : -1) * (42 + w); else x = Math.max(16, Math.min(164, st.screenX(a)));      // never over it: it hangs beside
       g.fillStyle = hex(over_ === 'r' ? 21 : 19); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27);      // on its own black: the page is white and the sun is not
       R.Font.draw(g, String(pot), x, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : over_ === 'r' ? 21 : 19, BIG);
     }

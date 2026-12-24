@@ -35,6 +35,15 @@
     }];
     function leaf(x) { k.ring(x, 3, 34, 0.2, 0.9, STEEL, 2); }
 
+    // The player dies, and has never lied to him: he catches you, stays, and puts his sword down beside yours. It is not a victory (_soul7.js, api.kept)
+    st.kept9 = function* () {
+      var P = st.p, V = st.r, d;
+      k.reset(); d = V.x < P.x ? -1 : 1; k.face(P); k.face(V); st.top = 'r'; cam.fast = 3; cam.hold = P.x; cam.zf = 1.5; k.play(P, 'stagger', 0.3); k.sfx('clank', 0.7, 0.6); yield 0.3;
+      k.dashTo(V, P.x + d * 24, 0.26, k.eIO); yield 0.26; cam.zf = 1.9; k.pair(V, P, 'hold', 'held7', 21); k.sfx('step', 0.6); leaf(P.x); yield 1.3;      // before you are on the ground
+      k.go(V, V.x + d * 16, 0.5, k.eIO); k.play(V, 'kneel', 0.4, 0, 1); k.play(P, 'death', 1, 2); k.sfx('step', 0.5); k.dark(0.25); yield 1;
+      cam.zf = 1.5; cam.hold = P.x + d * 14; k.play(V, 'laydown', 2.6); yield 1.2; k.sfx('clank', 0.6, 0.6); k.ring(V.x, 3, 40, 0.2, 1, STEEL, 2); k.dark(0.5); yield 0.9; k.sfx('bell', 0.6, 0.7); cam.fast = 1.5; cam.zf = 1; k.dark(0.75); yield 1.1;
+    };
+
     // -- your Strike, his Feint: he had already begun to step back, and stands still instead
     st.add('S', 'letin', 'M', 'p', '', 0, 200, function* (c, A, L, d) {
       near(); k.play(A, 'tell_S', 0.22, 1, 3); k.play(L, 'dash', 0.2, 0, 1); k.go(L, L.x + d * 12, 0.22, k.eIO); yield 0.28;

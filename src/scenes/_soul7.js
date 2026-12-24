@@ -185,12 +185,12 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     };
 
     // ---------------------------------------------------------------- from one stage to the next: nobody chooses anything here
-    api.fall = function* (soul, slain) {
-      if (soul === 'S') { yield* st.quick(st.finisher('S', S.duel.altar.act, false)); return; }
+    api.fall = function* (soul, slain, seen) {
+      if (soul === 'S') { yield* st.quick(R.Kill8(st, api.steps(S.duel.altar.stage))); return; }      // every place kills in its own way (scene7_kills.js)
       if (soul === 'F') { yield* st.quick(st.finisher('F', S.duel.altar.act, false)); return; }
       if (slain) { k.play(V, 'death', 0.9, 2); sfx('final_blow', { pitch: 0.6 }); word(T.slain, 19, true); K.say(K.taunt('slain'), true); if (R.Audio) R.Audio.music(null, 0.4); yield 1.8; return; }
       k.reset(); k.face(P); k.face(V); k.cam.fast = 3; k.cam.zf = 1.4; k.play(P, 'bow', 0.5, 0, 1); k.play(V, 'bow', 0.8, 0, 1); sfx('clank', { pitch: 0.8, vol: 0.5 });
-      word(T.down, 28); K.say(K.taunt('down'), true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield 1.5; S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
+      word(T.down, 28); K.say(K.taunt('down'), true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield seen ? 0.7 : 1.2; S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
     };
 
     // ---------------------------------------------------------------- the ends
@@ -209,8 +209,8 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       var l = run.scars || [], i, d;
       yield* R.KarmaScene.finish(st, 'S', P, V);
       if (R.Audio) R.Audio.music(null, 0.5);
-      yield 1.6;                               // nothing. For longer than is comfortable
-      k.play(V, 'rise', 1.4); yield 1.5; k.play(V, 'idle'); k.face(V); d = V.x < P.x ? 1 : -1; k.cam.fast = 2; k.cam.zf = 1.4; k.cam.hold = (P.x + V.x) / 2; yield 0.7;
+      yield 0.7;                               // nothing
+      k.play(V, 'rise', 0.8); yield 0.85; k.play(V, 'idle'); k.face(V); d = V.x < P.x ? 1 : -1; k.cam.fast = 2; k.cam.zf = 1.4; k.cam.hold = (P.x + V.x) / 2; yield 0.7;
       yield* tell('end_S1', 0.9);
       for (i = 0; i < l.length; i++) {
         k.dashTo(V, P.x - d * 30, 0.08, k.eIO); yield 0.1; k.cut(V, i % 2 ? 'slash2' : 'strike', 0.06); yield 0.06;
