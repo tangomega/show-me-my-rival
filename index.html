@@ -29544,7 +29544,7 @@ k.play(A, 'idle'); yield 0.3; k.play(A, 'bow', 0.5, 0, 2); sfx('bow', 0.7); yiel
 }
 var WAYS = { S: S, G: G, F: F, B: S }, COL = { S: 19, G: 28, F: 30, B: 10 };
 function* finish(stage, blow, a, l, open) {
-half = !!open; pace = a === st.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
+half = !!open; pace = a === stage.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
 yield* WAYS[blow]();
 k.dark(0); k.ts(1); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; A.free = L.free = false;
 }

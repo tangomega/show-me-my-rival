@@ -66,7 +66,7 @@
   var WAYS = { S: S, G: G, F: F, B: S }, COL = { S: 19, G: 28, F: 30, B: 10 };
   // a: who does it, l: who it is done to. open: only as far as the last blow, because the room strikes it (the challenge was met).
   function* finish(stage, blow, a, l, open) {
-    half = !!open; pace = a === st.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
+    half = !!open; pace = a === stage.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
     yield* WAYS[blow]();
     k.dark(0); k.ts(1); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; A.free = L.free = false;
   }
