@@ -105,7 +105,7 @@
         for (i = 2; i >= 0; i--) if (!m || !made[a[R.Forge.BLOWS[i]]]) m = R.Forge.BLOWS[i];
         text = K.fill(TF.steerOn, { move: T.move(m), name: TF.name(a[m]) });
       }
-      if (rec && rec.done) text = TF.settle;
+      if (rec && rec.done) text = TF.lost7[last.act] ? TF.settleIn + TF.lost7[last.act] : TF.settle;
       block(TF.tryThis, text || TF.noScar, 22);
       layout();
       S.fx.ambient('ash', 2);

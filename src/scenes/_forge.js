@@ -144,7 +144,8 @@
     return F.sel;
   }
   // Its words stand right above the three move buttons. xs: their x, w: their width, y: where the band of buttons begins.
-  function drawFinisher(g, F, xs, w, y) {
+  // early: a tap would not count yet, so the buttons are still dark.
+  function drawFinisher(g, F, xs, w, y, early) {
     var T = R.Text.forge, i, k, c, x, h = F.bleed ? 97 : 76, y0 = y - h;
     px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
     R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS); R.Font.draw(g, T.endCost, 90, y0 + 14, 8, CS); y0 += 10;
@@ -156,6 +157,7 @@
       if (c.fresh) R.Font.draw(g, T.isNewName, x, y0 + 58, 21, CS);
       if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
     }
+    if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 60); g.globalAlpha = 1; }
     if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
     return y0 - 10;
   }

@@ -14415,7 +14415,7 @@ line: six ? 'Six scars. It is finished.'
 };
 }
 var GIFT = {
-card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
+card: { short: ['A WIDER', 'CHOICE'], line: 'The fire will offer a wider choice.' },
 heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
 rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
 vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
@@ -14465,7 +14465,6 @@ goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-slipTip: function (k, lies, n) { return lies === n ? SLIPS[k] + ' came ' + n + ' times, each time with a lie. My next sign is another.' : SLIPS[k] + ' came with a lie ' + lies + ' times in ' + n + '. My next sign is another.'; },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
 slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
 endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
@@ -14546,6 +14545,13 @@ wearMask: 'A new face for you: SETTINGS.', wearArena: 'A new place to fight: SET
 unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
 lastMade: 'YOUR LAST ONE',
 settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
+settleIn: 'Settle it in fight 4 next time. ',
+lost7: {
+1: "The top blade halves its own blow. Win with another.", 2: "The law makes the third blow the surest. Wait for it.",
+3: "A clash also brings your stolen move back.", 4: "The bars show what it expects of you. Do not do it.",
+5: "A clash holds the bell. The count stands still.", 6: "It bets that you repeat. Win with a new move and it pays.",
+7: "Your last move strikes again. Choose two at a time."
+},
 toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
 });
 T.forge.fireKept = 'IT KEPT YOUR'; T.forge.fireOpen = ['YOU LEFT IT', 'OPEN'];
@@ -20483,7 +20489,7 @@ R.Game.save();
 R.Audio.sfx('seal'); R.Engine.buzz([10, 30, 30]);
 return F.sel;
 }
-function drawFinisher(g, F, xs, w, y) {
+function drawFinisher(g, F, xs, w, y, early) {
 var T = R.Text.forge, i, k, c, x, h = F.bleed ? 97 : 76, y0 = y - h;
 px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
 R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS); R.Font.draw(g, T.endCost, 90, y0 + 14, 8, CS); y0 += 10;
@@ -20495,6 +20501,7 @@ R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
 if (c.fresh) R.Font.draw(g, T.isNewName, x, y0 + 58, 21, CS);
 if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
 }
+if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 60); g.globalAlpha = 1; }
 if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
 return y0 - 10;
 }
@@ -24956,7 +24963,7 @@ a = R.Forge.ahead({ scars: rec.scars, carry: rec.carry });
 for (i = 2; i >= 0; i--) if (!m || !made[a[R.Forge.BLOWS[i]]]) m = R.Forge.BLOWS[i];
 text = K.fill(TF.steerOn, { move: T.move(m), name: TF.name(a[m]) });
 }
-if (rec && rec.done) text = TF.settle;
+if (rec && rec.done) text = TF.lost7[last.act] ? TF.settleIn + TF.lost7[last.act] : TF.settle;
 block(TF.tryThis, text || TF.noScar, 22);
 layout();
 S.fx.ambient('ash', 2);
@@ -26080,7 +26087,7 @@ if (S.room && S.room.takes && S.room.takes()) { if (S.bub) R.UI.bubble(g, 4, L.b
 drawHud(g);
 drawButtons(g);
 if (S.room && S.room.over) S.room.over(g);
-if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3);
+if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from);
 if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
 if (S.card) {
 R.UI.panel(g, 14, L.arenaY + 40, 152, 44, 'card');
@@ -27093,7 +27100,7 @@ var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
 unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
 }
 G.last = {
-won: won, duel: run.duelN, phase: run.phase, rivalHp: d ? Math.max(0, d.r.hp) : 0,
+won: won, duel: run.duelN, phase: run.phase, act: d && d.altar ? d.altar.act : 0, rivalHp: d ? Math.max(0, d.r.hp) : 0,
 turns: run.stats.turns || 0, score: run.stats.score || 0,
 finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
 unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
