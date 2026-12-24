@@ -1013,9 +1013,10 @@
 
   // The finisher used on an act the last time is closed for it this time ("not twice"). Act IV closes nothing.
   // act: the position 1..4 of the act that just ended (duel.phase, NOT the movement id), or the duel itself.
+  var SHUTS = 3;                                  // the first three stages close the blow that ended them in the last fight; the button and R.Run's nextPhase both go by it
   function finishers(meta, act) {
     if (act && typeof act === 'object') act = act.phase;
-    var f = meta && meta.altar && meta.altar.fin, shut = act >= 1 && act <= 3 && f ? f[act] : null;
+    var f = meta && meta.altar && meta.altar.fin, shut = act >= 1 && act <= SHUTS && f ? f[act] : null;
     return { S: shut !== 'S', G: shut !== 'G', F: shut !== 'F' };
   }
   // A choice made legal: a closed or missing one is G, else S.
@@ -1034,6 +1035,7 @@
   }
 
   R.Altar = {
+    SHUTS: SHUTS,
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, forecast: forecast,
     play: play, opens: opens, trait: trait, five: five, soul: soul, pull: pull, sure: sure, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
