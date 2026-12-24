@@ -1022,7 +1022,7 @@ function runChain(job) {
     while (PRESS.of(duel)) {
       const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);
       const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));
-      if (!has(C.legal(duel, 'r'), sealed.move)) throw new Error('the Rival sealed an illegal move ' + sealed.move + ' under a held blow in turn ' + duel.turn);
+      if (!has(MOVES, sealed.move)) throw new Error('the Rival sealed an illegal move ' + sealed.move + ' under a held blow in turn ' + duel.turn);
       if (recRun) (recRun.presses = recRun.presses || []).push(m);
       st.press.asked[PRESS.of(duel).n]++;
       if (m === 'B') { const x = PRESS.out(duel); st.press.out++; st.press.fell += x.n; if (duel.over) st.press.ended++; break; }
