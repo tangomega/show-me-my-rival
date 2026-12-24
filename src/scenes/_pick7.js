@@ -19,9 +19,9 @@
     function sum(evs, side) { var i, n = 0; for (i = 0; i < evs.length; i++) if (evs[i].t === 'dmg' && evs[i].side === side) n += evs[i].n; return n; }
     function* ask() {
       var q = of(), o = R.Weigh7.odds(d()), y = o.yes, n = o.no, yes, evs, me = q.who === 'p', i, M = ['S', 'G', 'F'];
-      ask_ = q.id === 4 ? { head: 'IT STANDS UP AGAIN. AND YOU?', yes: 'ONE MORE BLOW', ys: 'NEXT HIT WINS: YOURS OR ITS', no: 'BREATHE: YOU GET ' + n.heal + ' BACK', ns: 'IT GETS ' + n.back + ' BACK' } :
+      ask_ = q.id === 4 ? { head: 'IT STANDS UP AGAIN. AND YOU?', yes: 'ONE MORE BLOW', ys: 'NEXT HIT WINS: YOURS OR ITS', no: 'BREATHE: ' + (n.heal ? '+' + n.heal + ' AND ' : '') + 'YOU BLOCK ' + n.block, ns: 'IT GETS ' + n.back + ' BACK' } :
         q.id === 12 ? { head: 'ONE STROKE HIT. TWO ARE LEFT', yes: 'INTO IT: IT LOSES ' + y.r + ' MORE', ys: y.r >= d().r.hp ? 'THAT ENDS IT' : 'THE PENCIL CUTS ON', no: 'ONTO YOU: YOU GET ' + n.heal + ' BACK', ns: 'THEY CLOSE YOUR LAST WOUND' } :
-        me ? { head: 'YOU HANG BY ONE HAND', yes: 'DRAG IT DOWN: IT LOSES ' + y.r, ys: 'YOU LOSE ' + y.p, no: 'LET GO', ns: 'YOU LOSE ' + n.p + ', IT HANGS 1 LOW' } :
+        me ? { head: 'YOU HANG BY ONE HAND', yes: 'DRAG IT DOWN: IT LOSES ' + y.r, ys: 'YOU LOSE ' + y.p, no: 'LET GO', ns: 'YOU LOSE ' + n.p + (d().p.status.bleed > 0 && d().p.hp - n.p > 1 ? ', BLEED 1. IT HANGS LOW' : ', IT HANGS 1 LOW') } :
           { head: 'IT HANGS BY ONE HAND', yes: 'LEAP AFTER IT: IT LOSES ' + y.r, ys: 'THEN YOU HANG 2 LOW', no: 'STAND: IT LOSES ' + n.r, ns: 'THEN THE SCALE IS LEVEL' };
       A.show(null); S.tell = null; A.odds({}); for (i = 0; i < 3; i++) S.legal[M[i]] = true; S.legal.B = true; S.only = S.hint = S.infoLine = S.glow = S.press = S.choice = null; S.fourth = true; S.idleT = 0;
       S.input = true;
