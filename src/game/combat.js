@@ -542,10 +542,11 @@
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Altar.answers(duel);       // it knows these six: a right answer is worth the same every time
-      if (dmg > HIT_CAP) {                                    // hit cap
-        res.overkill = dmg - HIT_CAP;
-        ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });
-        dmg = HIT_CAP;
+      var cap = al ? R.Altar.cap(al, HIT_CAP) : HIT_CAP;
+      if (dmg > cap) {                                        // hit cap
+        res.overkill = dmg - cap;
+        ev.push({ t: 'overkill', side: l, n: dmg - cap, raw: dmg });
+        dmg = cap;
       }
 
       if (al && l === 'r' && !res.paper) {

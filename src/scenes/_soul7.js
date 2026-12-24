@@ -51,7 +51,7 @@
       turning = true; S.bub = null; k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
       api.read(); turning = false; E.flash(c, 0.16); k.shake(e.k === 'S' ? 5 : 2); k.dark(0); k.ring(V.x, -28, 90, 1, 0.5, c, 5);
       turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;      // three to four seconds, another in every place; a tap ends it (scene7_turns.js)
-      if (e.k !== 'G' && !(e.k === 'S' && e.stage === R.Karma.TUNE.SHARED)) word(T.wind, 28);
+      if (e.k !== 'G' && e.stage < 5 && !(e.k === 'S' && e.stage === R.Karma.TUNE.SHARED)) word(T.wind, 28);
     };
     api.truthful = function () { var a = S.duel.altar; return a.soul === 'G' && a.true9 && !a.gave; };
     // The ruthless run is a silent one.
@@ -70,6 +70,17 @@
       sfx('seal', { pitch: 1.3 }); E.buzz(12); if (a.guess) k.play(P, 'tell_' + a.word, 0.2); else word(T.heard(WORD[a.word]), MCOL[a.word]);
       if (!R.Game.save() && R.Save.stale) { R.Game.reboot(); yield function () { return false; }; }
       yield 0.3;
+    };
+
+    // What is left of his moves by all that the screen has proved on the deceitful route, or null. The buttons do not do the sum: they say '?' (_altar.js).
+    api.left = function (legal) {
+      var t = S.duel.altar.soul === 'F' && S.tell, c, v = view, only = null, not = null;
+      if (!t || !v || v.k !== 'F') return null;
+      if (v.count) { c = v.count.length > 2 ? [] : v.count; if (c.indexOf(true) >= 0) not = t; else if (c.length === 2) only = t; }
+      else if (v.echo) { if (v.echo === 'W') not = t; else if (v.echo === 'L') only = t; }
+      else if (v.code) { c = v.signs && v.signs.length && v.code[v.signs[0]]; if (c) { if (v.half) not = c; else only = c; } }
+      else if (v.signs && A.proved(S.duel.altar)) { if (v.flip) only = t; else not = t; }
+      return only || not ? legal.filter(function (m) { return only ? m === only : m !== not; }) : null;
     };
 
     api.update = function (dt) { var h = S.duel.altar; if (h && h.guess && h.word && S.input && P.clip === 'idle') k.play(P, 'tell_' + h.word, 0.2); paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt; };
@@ -135,7 +146,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
           g.fillStyle = hex(1); g.fillRect(0, y, 180, 21); for (i = 0; i < 4; i++) { x = i & 1 ? 92 : 4; n = view.wont.hit[i]; c = S.input && view.wont.now ? MCOL[view.wont.now[i]] : 8; R.Font.draw(g, T.wonts[i], x, y + 1 + (i >> 1) * 10, c); R.Font.draw(g, n + '/' + view.wont.n, x + 80, y + 1 + (i >> 1) * 10, n === Math.max.apply(null, view.wont.hit) && n ? 21 : 7, { align: 'right' }); }
           y += 21;
         }
-        if (a.stage === 5) { for (i = 0; i < view.parts.length; i++) if (view.parts[i] !== 'wont') { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.parts[view.parts[i]] + (view.parts[i] === 'pull' ? A.pull(a, S.duel) : ''), 90, y + 1, 22, C2); y += 11; } return y; }
+        if (a.stage === 5) { for (i = 0; i < view.parts.length; i++) if (view.parts[i] !== 'wont') { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.parts[view.parts[i]] + (view.parts[i] === 'pull' ? view.pull + T.atMost : ''), 90, y + 1, 22, C2); y += 11; } return y; }
         if (view.wont) return y;
         if (view.hunts) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.hunts, 90, y + 1, 22, C2); return y + 11; }
         if (S.input && view.shared && view.half) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.pull + A.pull(a, S.duel), 90, y + 1, 22, C2); y += 11; }
@@ -157,6 +168,10 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
         for (i = 0; i < 3; i++) R.Font.draw(g, T.counted[i < x.length ? x[i] ? 'T' : 'L' : 'N'], 30 + i * 60, y + 12, i < x.length ? x[i] ? 21 : 30 : S.input && i === x.length ? 23 : 5, C2);
         return y + 22;
       }
+      if (view.echo) {                           // he answers what became of you
+        g.fillRect(0, y, 180, 22); for (i = 0; i < 2; i++) R.Font.draw(g, T.wonLost[i], 90, y + 2 + i * 10, S.input && view.echo === (i ? 'L' : 'W') ? 21 : 8, C2);
+        return y + 22;
+      }
       if (view.code) {                           // whose sign is whose, as far as you have seen it
         g.fillRect(0, y, 180, 32); R.Font.draw(g, view.half ? T.codeNot : T.codeIs, 90, y + 2, view.half ? 22 : 9, C2);
         for (i = 0; i < 3; i++) { x = 30 + i * 60; c = view.code[view.all[i]]; a = S.input && view.signs && view.signs.indexOf(view.all[i]) >= 0; if (a) { g.fillStyle = hex(29); g.fillRect(x - 28, y + 11, 56, 20); } R.Font.draw(g, T.signs[view.all[i]], x, y + 12, a ? 23 : 8, C2); R.Font.draw(g, c ? (view.half ? T.not : '') + WORD[c] : '?', x, y + 22, c ? MCOL[c] : 5, C2); }
@@ -164,7 +179,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       }
       n = view.all.length; w = Math.floor(180 / n); g.fillRect(0, y, 180, 22);
       c = view.all.filter(function (q) { return view.out.indexOf(q) < 0; }); a = S.input && view.signs && !found ? c.filter(function (q) { return view.signs.indexOf(q) >= 0; }).length : -1;
-      R.Font.draw(g, found ? foundLine() : a === c.length ? (view.flip ? T.allTrue : T.allLit) : a === 0 && !view.flip && !(S.duel.altar.true1 && A.opens(S.duel)) ? T.noneLit : view.flip ? T.whichTrue : S.duel.altar.stage === 2 && view.half ? T.yourLast : T.which, 90, y + 2, found ? (foundT > 0 ? 23 : 21) : a === c.length ? 21 : 9, C2);
+      R.Font.draw(g, found ? foundLine() : a === c.length ? (view.flip ? T.allTrue : T.allLit) : a === 0 && !view.flip && !(S.duel.altar.true1 && A.opens(S.duel)) ? T.noneLit : view.flip ? T.whichTrue : S.duel.altar.stage === 2 ? T.yourLast : T.which, 90, y + 2, found ? (foundT > 0 ? 23 : 21) : a === c.length ? 21 : 9, C2);
       for (i = 0; i < n; i++) {
         x = Math.round(180 * (i + 0.5) / n); c = view.out.indexOf(view.all[i]) >= 0; a = S.input && view.signs && view.signs.indexOf(view.all[i]) >= 0;
         if (a && !c) { g.fillStyle = hex(29); g.fillRect(x - (w >> 1) + 1, y + 11, w - 2, 10); }
@@ -191,7 +206,8 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     api.after = function* (res) {
       var ev = res.events, e, i;
       api.read();
-      if (has(ev, 'dmg', 'tie')) word(T.tie2, 19, true);
+      if ((e = has(ev, 'dmg', 'tie'))) word(T.tie2 + e.n, 19, true);
+      if ((e = has(ev, 'dmg', 'crack'))) { word(T.crack + e.n, 21, true); E.buzz([40, 40, 90]); if (!res.over) yield* st.quick(st.stagger('r')); }
       if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);
       if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.same ? T.same : e.n > 1 ? T.paid : T.kept, e.same ? 22 : e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt(e.n > 1 ? 'kept_hurt' : 'kept')); yield 0.2; }
       if (has(ev, 'toyed')) { word(T.toyed, 30, true); sfx('mind', { pitch: 0.5 }); K.say(K.taunt('toyed'), true); yield 0.9; }
@@ -203,6 +219,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       if ((e = has(ev, 'dmg', 'stagger')) && kind() === 'G') word(T.staggered + e.n, 19);
       if ((e = has(ev, 'dmg', 'wound'))) num('r', '-' + e.n, 19);
       if (has(ev, 'heal', 'bind')) word(T.bind, 28);
+      for (i = 0; i < ev.length; i++) if (ev[i].t === 'heal' && ev[i].side === 'r' && !ev[i].by) word(T.itHeals + ev[i].n, 19);
       if (res.bought) { word(T.bought + R.Karma.TUNE.BOUGHT, 30, true); }
       if (res.caught && !res.feigned) { word(T.caught + res.caught, 21); if (!res.over && !res.feigned && R.Game.crng.chance(0.4)) K.say(K.taunt('caught')); }
       if (res.fooled) { word(T.fooled + res.fooled, 30); if (!res.over && R.Game.crng.chance(0.5)) K.say(K.taunt('fooled')); }
@@ -252,7 +269,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     api.labels = function () { return LABEL[kind()] || null; };
     api.end = function* (m) {
       var soul = kind();
-      if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V); yield* tell('slain', 1.2); return; }
+      if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V, false, R.Karma.mood(run.scars)); yield* tell('slain', 1.2); return; }
       if (soul === 'S') yield* thanks(); else if (soul === 'F') yield* swap(); else yield* dawn();
     };
     // A line of his that is waited for. In seconds, because st.quick only knows those.
@@ -261,7 +278,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     // RUTHLESS: you do not stop. Then he gets up, thanks you, and shows you what he has learned: your six endings, in your order.
     function* thanks() {
       var l = run.scars || [], i, d;
-      yield* R.KarmaScene.finish(st, 'S', P, V);
+      yield* R.KarmaScene.finish(st, 'S', P, V, false, R.Karma.mood(run.scars));
       if (R.Audio) R.Audio.music(null, 0.5);
       yield 0.7;                               // nothing
       k.play(V, 'rise', 0.8); yield 0.85; k.play(V, 'idle'); k.face(V); d = V.x < P.x ? 1 : -1; k.cam.fast = 2; k.cam.zf = 1.4; k.cam.hold = (P.x + V.x) / 2; yield 0.7;

@@ -37,7 +37,7 @@
     REST7: 2,                                      // health you carry into each stage of the seventh fight (fight 4 ended with G)
     // The ruthless route: every hit in a row deals 1 more. RAGE: the most it adds to his, FURY to yours, HEAT: the least, by stage. FEED: the health a hit
     // gives you back once your row has come to FEED_AT: nobody rests here, so it is the only way to any. FELL: the same for each time he falls.
-    RAGE: 2, FURY: 3, HEAT: [0, 0, 0, 0, 0, 0], FEED: 0, FEED_AT: 1, FELL: 0, HARD_S: [0, 1, 2, 2, 0, 5],
+    RAGE: 2, FURY: 3, HEAT: [0, 0, 0, 0, 0, 0], FEED: 0, FEED_AT: 1, FELL: 0, HARD_S: [0, 1, 2, 2, 0, 2],
     SHARED: 4,                                     // the stage in which there is one life for two: what one of you loses the other gets
     // The merciful route: you give your word before he moves. TRUST: what it takes in stage 1 to 4 until he puts the sword down.
     // KEPT, PAID: what a kept word is worth, and one that cost you health. BELIEF: how sure he is of a word at first, what keeping it
@@ -54,20 +54,20 @@
     BLUFF: 4, GUESS: { T: 0.5, L: 0.3, D: 0.2 }, LEARN: 0.6, BOUGHT: 2,
     // Nobody rests: every exchange you do not win costs a breath, a win brings one back. BREATH: how many you have, by stage. GASP: the health each
     // further one costs once they are gone. FAST: from which row of his hits on he is too fast to read, by stage (0: never).
-    BREATH: [0, 3, 3, 2, 2, 2], GASP: 2, FAST: [0, 0, 0, 2, 0, 0],
+    BREATH: [0, 3, 3, 2, 2, 2], GASP: 2, FAST: [0, 0, 0, 1, 0, 0],
     AGAIN: [0, 0.65, 0.65, 0.6, 0.55, 0.55], HONEST_S: 0.5, OPEN_S: 0.55,                    // the blow that has just hit you: how often he plays it again, and how often his stance says so
     // Every stage of a pure route turns once, at half of his health (S, F) or of the trust (G); in the stage of one life when either has a third of it.
-    // S: 1 HUNT, how often he then plays what beats your last move; 2 every hit may hang (red7); 3 WONT, how often he follows the habit he then has (R.Altar.WONTS); 4 every hit deals 1 more each turn, up to PULL; 5 he shows no stance any more. The last stage brings one of the four back every PART turns (HUNT, the row, WONT, PULL_5 and 1 more a turn).
+    // S: 1 HUNT, how often he then plays what beats your last move; 2 every hit may hang (red7); 3 WONT, how often he follows the habit he then has (R.Altar.WONTS); 4 every hit deals 1 more each turn, up to PULL, and there no hit is capped (R.Altar.cap); 5 he shows no stance any more. The last stage brings one of the four back every PART turns (HUNT, the row, WONT, PULL_5 and 1 more a turn).
     // G: 1 his stance is always true; 2 TEMPT, the health one lie a stage gives you from here on, once you have half of yours or less; 3 FAITH, how sure he is of any word at least; 4 WOUND, what the bleeding takes; 5 SOFT, what his hits lose.
-    // F: 1 STAKES, what a lie caught or believed gains; 2 his stance is your last move; 3 the sign that stays only comes with the truth; 4 LEARN2 for LEARN; 5 a sign says what he does not play. Before that stage 3 has one true stance in every three, and in stage 5 a sign belongs to each blow: CODE, how often he shows it.
-    // ROTA: how much surer he gets, from stage 2 on, of the one word you have not said in your last two: whoever only goes round is heard. HEAL_G: what a merciful stage gives back at its end. TIE_S: what a second tie in a row costs both on the ruthless route. OPEN_S, OPEN_F: how often he answers his own broken guard with a Strike on the ruthless and the deceitful one, instead of a Feint.
+    // F: 1 STAKES, what a lie caught or believed gains; 2 his stance is true after a turn you lost and a lie after one you won (until then it is your last move); 3 the sign that stays only comes with the truth; 4 LEARN2 for LEARN; 5 a sign says what he does not play. Before that stage 3 has one true stance in every three, and in stage 5 a sign belongs to each blow: CODE, how often he shows it.
+    // ROTA: how much surer he gets, from stage 2 on, of the one word you have not said in your last two: whoever only goes round is heard. HEAL_G: what a merciful stage gives back at its end. TIE_S: what a second tie in a row costs both on the ruthless route. BREAK_5: what a full posture bar takes from him in the last ruthless stage, instead of ending it. OPEN_S, OPEN_F: how often he answers his own broken guard with a Strike on the ruthless and the deceitful one, instead of a Feint.
     // TURN: the share of his health at which a stage of S and F turns (TURN_3: the third ruthless one, so that there is time to find the habit).
-    TURN: 0.6, TURN_3: 0.8, HUNT: 0.65, WONT: 0.75, PART: 2, PULL_5: 2, PULL: 5, TEMPT: 8, ROTA: 0.35, HEAL_G: 4, TIE_S: 2, OPEN_F: 0.55, FAITH: 0.5, WOUND: 2, SOFT: 2, STAKES: 1, LEARN2: 1.5, CODE: 0.8,
+    TURN: 0.6, TURN_3: 0.7, HUNT: 0.65, WONT: 0.75, PART: 2, PULL_5: 2, BREAK_5: 8, PULL: 99, TEMPT: 8, ROTA: 0.35, HEAL_G: 4, TIE_S: 2, OPEN_F: 0.55, FAITH: 0.5, WOUND: 2, SOFT: 2, STAKES: 1, LEARN2: 1.5, CODE: 0.8,
     WIND: { S: 4, G: 0, F: 3 },                    // the health the turn of a stage gives you
     LOW7: { S: 0, G: 10, F: 10 }, LIFE: 0.45,           // the least health a stage of a route begins with, and in the stage of one life the share of it that is his
     STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
-    FEIGN: 6,                                 // the deceitful route: the health he gets up with after his first death in a stage
-    SOUL_HP: { S: 15, G: 0, F: 14 }, HP_5: { S: 8, G: 0, F: 0 },              // what a route adds to his health in every stage, and in the last
+    FEIGN: 4,                                 // the deceitful route: the health he gets up with after his first death in a stage
+    SOUL_HP: { S: 15, G: 0, F: 14 }, HP_5: { S: 30, G: 0, F: 0 },              // what a route adds to his health in every stage, and in the last
     REST_P: 24,                                    // who arrives at a pure route with less health than this starts it with that
     EXPLOIT: { S: 0.75, G: 1, F: 0.6 },             // how much of his reading of you is left on a pure route: the route is his weapon, not your habits
     // What most of the six were (trait) is in the last stage of a mixed run, instead of the open mind. ROW: the most a row of hits adds. LAY: the Guards
@@ -157,6 +157,13 @@
   function spotKey(o) { return 'S' + o.S + 'G' + o.G + 'F' + o.F; }
   function spotOf(key) { var m = /^S([0-6])G([0-6])F([0-6])$/.exec(key), o = m ? { S: +m[1], G: +m[2], F: +m[3] } : null; return o && o.S + o.G + o.F === FIGHTS ? o : null; }
   // What most of a mixed run's six endings were: 'S' | 'G' | 'F', or null when no character leads (or it leads alone: pure).
+  // What the endings so far have made of whoever holds the sword: the character with the most of them, the later one if two have as many. n: how many, 0 before the first.
+  function mood(scars) {
+    var n = { S: 0, G: 0, F: 0 }, best = null, i, b;
+    for (i = 0; Array.isArray(scars) && i < scars.length; i++) { b = scars[i] && scars[i].blow; if (isKind(b) && n[b] !== undefined) n[b]++; }
+    for (i = (scars && scars.length || 0) - 1; i >= 0; i--) { b = scars[i] && scars[i].blow; if (n[b] > (best ? n[best] : 0)) best = b; }
+    return { lean: best, n: best ? n[best] : 0 };
+  }
   function trait(scars) {
     var o = spot(scars), t, l;
     if (!o) return null;
@@ -166,11 +173,11 @@
   var SPOTS = (FIGHTS + 1) * (FIGHTS + 2) / 2;
 
   // The cards (R.Text.rules) that each stage of a pure route opens with.
-  var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S6'], ['soul_S4'], ['soul_S7'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G7', 'soul_G4'], [], ['soul_G8'], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], [], ['soul_F7'], ['soul_F5', 'soul_F6'], ['soul_F8']] };
+  var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S6'], ['soul_S4'], ['soul_S7'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G7', 'soul_G4'], [], ['soul_G8'], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], ['soul_F9'], ['soul_F7'], ['soul_F5', 'soul_F6'], ['soul_F8']] };
 
   R.Karma = {
     CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, PLACES: PLACES, placeOf: placeOf, called: called, MIDDLES: MIDDLES, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
-    cause: cause, replay: replay, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, SPOTS: SPOTS
+    cause: cause, replay: replay, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, mood: mood, SPOTS: SPOTS
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

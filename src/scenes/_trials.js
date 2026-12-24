@@ -30,7 +30,7 @@
 
   // K: what duel.js lends (its S, layout and helpers)
   function create(K) {
-    var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run;
+    var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run, lastAt = 0;
     var id = S.duel.trial.id, look = LOOK[id], art = (R.Art.ROOMS && R.Art.ROOMS[id]) || {}, name = TR.byId[id].name.toUpperCase();
     var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0,
       heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0 };
@@ -468,6 +468,8 @@
 
     // ---------------------------------------------------------------- the ends
     var took = R.SceneThings.create(S, L);
+    // The last blow, done the way the endings before it have made you (_karma_ways.js). A tap goes past it, but not the tap that chose it.
+    function* done(blow, open) { S.tapped = false; lastAt = S.clock + 0.4; yield* st.quick(R.KarmaScene.finish(st, blow, P, V, open, R.Karma.mood(run.scars))); lastAt = 0; S.tapped = false; }
     room.outro = function* (winner) {
       var duel = S.duel, t = duel.trial, own = t.way === R.Trials.byId[id].ways[0], sig = own, m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null, q;
       S.resolving = false; S.input = false; S.rSigil = 'gone'; S.pSigil = 'gone'; shown = null; ended = true; E.timeScale = 1;
@@ -479,7 +481,7 @@
         k.face(P); k.face(V);
         S.hp.r = S.lag.r = 0; K.hpText();                     // thrown out or under the curtain, it is over: no health left to show
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
-        if (gh) yield* gh.fall(d); else if (blow === 'G' && !V.hidden) { sig = false; yield* R.KarmaScene.finish(st, blow, P, V); } else if (sig) { if (blow && !V.hidden) { yield* R.KarmaScene.finish(st, blow, P, V, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* R.KarmaScene.finish(st, blow, P, V); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
+        if (gh) yield* gh.fall(d); else if (blow === 'G' && !V.hidden) { sig = false; yield* done(blow, false); } else if (sig) { if (blow && !V.hidden) { yield* done(blow, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* done(blow, false); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
         E.timeScale = 1; k.reset(); if (gh) sig = false; else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
@@ -526,6 +528,7 @@
 
     // ---------------------------------------------------------------- frame
     room.update = function (dt) {
+      if (lastAt && st.long && S.tapped) { if (S.clock > lastAt) st.skip = true; S.tapped = false; }
       t0 += dt;
       if (card && !card.tap && S.tapped && S.input) card = null;            // a tap puts the card away
       for (var i = 0; i < S.floats.length; i++) if (S.floats[i].life > 0) { if (S.floats[i].a) S.floats[i].x = at(S.floats[i].a); if (S.floats[i].y < L.arenaY + 14) S.floats[i].y = L.arenaY + 14; }      // never over the strip
