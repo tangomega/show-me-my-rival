@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for press on or break off (src/game/press7.js), on plain duels.   node tools/test_press7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/press7.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/press7.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Press7, T = H.TUNE;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('FAIL ' + m); } };

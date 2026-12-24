@@ -131,8 +131,8 @@
     return Object.prototype.hasOwnProperty.call(BOON_ID, text) ? BOON_ID[text] : null;
   }
   function laneName(id, side, by) {
-    var m = id.slice(5), name = boonName(id).toUpperCase();
-    if (id.indexOf('scar_') === 0) return m === 'B' ? 'ITS SCAR STOPS THE BLOOD' : 'ITS SCAR: YOUR ' + mname(m).toUpperCase() + ' -1';
+    var name = boonName(id).toUpperCase();
+    if (id.indexOf('grudge_') === 0) return name + (by ? ': HIT ' + (by > 0 ? '+' : '') + by : '');
     if (id.indexOf('manner_') === 0) return name + (by ? ': HIT ' + (by > 0 ? '+' : '') + by : id === 'manner_clean' ? ': -1 HP' : '');
     return (side === 'r' ? 'ITS ' : '') + name;
   }
@@ -141,7 +141,7 @@
     var n = S.lane, name = laneName(id, side, by);
     if (n.life > 0 && n.name === name) return;
     if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
-    else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 ? 10 : side === 'r' ? 19 : 21; }
+    else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 || id.indexOf('grudge_') === 0 ? 10 : side === 'r' ? 19 : 21; }
     n.life = LANE_T;
     n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
     n.hw = (R.Font.width(n.text) >> 1) + 3;
@@ -953,7 +953,7 @@
       drawHud(g);
       drawButtons(g);
       if (S.room && S.room.over) S.room.over(g);
-      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from);
+      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY);
       if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },

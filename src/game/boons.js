@@ -503,37 +503,26 @@
   };
   list.forEach(function (b) { b.its = ITS[b.id] || b.desc; b.note = NOTES[b.id] || ''; });
 
-  // ---------------------------------------------------------------- scars (the Rival only; see R.Forge)
-  // Not boons to draft, so not in `list`: a scar is a blow that once killed it. Each one takes 1 off that blow, once a
-  // fight. A hit is only ever cut once, by a scar or by its manner, and a hit with three pips never. The charges are the fighter's counters[id] (one per scar), set by R.Forge.arm.
-  function scar(move, name, desc, hooks) {
-    var id = 'scar_' + move;
-    byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
+  // ---------------------------------------------------------------- grudges (the Rival only; see R.Karma)
+  // Not boons to draft, so not in `list`: how it comes back from the ending you gave it, for the one fight after. Set by
+  // R.Forge.arm. A hit is only ever cut once, by a grudge or by its manner, and a hit with three pips never.
+  function grudge(move, name, desc, hooks) {
+    var id = 'grudge_' + move;
+    byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'grudge', relic: false, tags: [], unlock: null, active: null, hooks: hooks };
   }
-  // An oath's own move goes through every scar.
   function canCut(x) { return x.dmg > 1 && x.dmg >= x.raw && x.tension < 3; }             // raw: the hit before anything took from it
-  function harden(move) {
-    var id = 'scar_' + move;
-    return {
-      inDamage: function (x) {
-        if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x) || x.foe.boons.indexOf('oath_' + move) >= 0) return x.dmg;
-        x.self.counters[id]--;
-        fire(x, id, { n: -1 });
-        return x.dmg - 1;
-      }
-    };
-  }
-  scar('S', 'Strike Scar', 'A Strike killed it. Takes 1 off your Strikes, once per scar each fight', harden('S'));
-  scar('G', 'Guard Scar', 'A Guard killed it. Takes 1 off your Guard hits, once per scar each fight', harden('G'));
-  scar('F', 'Feint Scar', 'A Feint killed it. Takes 1 off your Feints, once per scar each fight', harden('F'));
-  scar('B', 'Blood Scar', 'It bled to death. Closes 1 turn of bleeding, once per scar each fight', {
-    turnStart: function (x) {
-      if (!(x.self.counters.scar_B > 0) || !(x.self.status.bleed > 0)) return;
-      x.self.counters.scar_B--;
-      x.self.status.bleed--;
-      fire(x, 'scar_B', { n: -1 });
+  grudge('S', 'Vicious', 'You did not stop. Neither does it: its Strikes deal 1 more in this fight', {
+    outDamage: function (x) { if (x.my !== 'S') return x.dmg; fire(x, 'grudge_S', { n: 1 }); return x.dmg + 1; }
+  });
+  grudge('G', 'Steadfast', 'You let it stand. Now it stands firm: your first 3 hits in this fight do 1 less', {
+    inDamage: function (x) {
+      if (!(x.self.counters.grudge_G > 0) || !canCut(x)) return x.dmg;
+      x.self.counters.grudge_G--;
+      fire(x, 'grudge_G', { n: -1 });
+      return x.dmg - 1;
     }
   });
+  grudge('F', 'Unsettled', 'You did something wrong to it. Its stances lie more often in this fight', {});
 
   // ---------------------------------------------------------------- manners (the Rival only; see R.Forge.manner)
   // How it fights you from fight 3 to 6: an answer to how you have fought so far, looked at again after every fight.

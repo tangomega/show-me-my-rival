@@ -176,7 +176,7 @@ const ROOT_MD = FILES.filter(function (f) { return /\.md$/.test(f) && f.indexOf(
 const ALL_MD = FILES.filter(function (f) { return /\.md$/.test(f); }).sort();
 let R = null;
 try {
-  for (const f of ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js']) {
+  for (const f of ['core/rng.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js']) {
     require(path.join(ROOT, 'src', f));
   }
   R = globalThis.RIVAL;

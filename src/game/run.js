@@ -83,7 +83,7 @@
   var RETURNS = { 2: {}, 5: { hp: 14 }, 6: { hp: 15 }, 7: { hp: 16 } };
   // The moment of a card that waits: a `when` of R.Altar.happened.
   var WHEN = {
-    wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn',
+    open_mind: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn',
     toll_2: 'held', late_2: 'late', bulwark: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
   };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
@@ -93,11 +93,7 @@
     F: { honesty: 0.30, mask: 'jester', innate: ['painted_smile'], later: ['jester'] },
     even: { copyBoons: true, later: ['borrower'] }
   };
-  // Choosing the middle movements (scores7): [usual value, usual spread] of each measure, and the seeded jitter. Measured
-  // with tools/sim.js on the records R.Forge.of makes, over the runs that reach duel 7. rush: (blood + haste) / 2. again: how
-  // often you repeated your last move. top: the share of your favourite blow. gap: favourite minus rarest. feint: Feint's share.
-  var AXIS = { trust: [0.47, 0.13], rush: [0.51, 0.08], read: [0.03, 0.07], again: [0.26, 0.075], top: [0.39, 0.04], gap: [0.11, 0.065], feint: [0.34, 0.055] };
-  var FORM_JITTER = 1, FORM_AGAIN = 1.5, FORM_PRIOR = 0.75;     // how much quieter a movement of the last seventh fight is, and one of the fight before that
+  var AGAIN7 = 0.26;                              // how often an ordinary player repeats a move (for a record without notes)
   // The four faces of older builds are one fight now. The id is kept, so old saves, texts and win counts still mean it.
   var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
 
@@ -128,7 +124,7 @@
       bosses: { max: 1, wins: {}, last: null },
       // The seventh fight. law: how many laws are earned (R.Altar.LAWS, in order). last: the law of the last one fought.
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
-      // pair: its two middle movements (ids, ascending). pair2: those of the one before. Neither pair comes in the next.
+      // pair: its two middle movements (ids, ascending). pair2: those of the one before.
       altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null },
       forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
@@ -183,8 +179,6 @@
     run.shut7 = finsOf(run.shut7);
     run.fin7 = finsOf(run.fin7);
     if (run.told7 !== undefined && !isObj(run.told7)) run.told7 = {};
-    if (run.pair7 === undefined) { run.pair7 = meta.altar.pair; run.first7 = meta.altar.seen === 0; }
-    if (run.prior7 === undefined) run.prior7 = meta.altar.pair2;
     if (out.restart) { run.phase = 1; run.duel = null; run.pending = null; }
     else if (atAltar && d) {
       if (!formOr(run.form7)) {                              // stored by a build with a fixed order of acts
@@ -327,8 +321,6 @@
     run.fin7 = finsOf(null);                   // the finishers of this run, by position (1..3)
     // Its form, wheel and opening are read off duels 1 to 6 when duel 7 starts (build7). o.form / o.wheel / o.lead: sim and tests.
     run.kills = [];                            // the blow that ended each duel: 'S' | 'G' | 'F' | 'B' (it bled out)
-    run.pair7 = al.pair; run.prior7 = al.pair2;
-    run.first7 = al.seen === 0;
     run.form7 = o.anyBoss ? formOr(o.form) : null;
     run.wheel7 = o.anyBoss && R.Altar.wheelOf(o.wheel) ? R.Altar.wheelOf(o.wheel).spokes : null;
     run.lead7 = o.anyBoss && LEADS[o.lead] ? o.lead : null;
@@ -343,7 +335,10 @@
     k = Math.max(1, Math.min(FORM.length, Math.floor(num(k, 1))));
     id = (formOr(run.form7) || FORM)[k - 1];
     var def = MOVEMENTS[id], base = k === 1 ? D[7] : D.phase2;
-    if (id === 4) def = merged(def, RETURNS[ruleFor(run)]);
+    if (id === 4) {
+      def = merged(def, RETURNS[ruleFor(run)]);
+      if (R.Karma.recital(run.scars)) def = merged(def, { hp: num(def.hp, base.rivalHp) + R.Karma.TUNE.HP, cards: ['recital'], later: MOVEMENTS[4].cards });       // it begins with your six endings
+    } else if (k > 1 && cause7(run, k) && cause7(run, k).met) def = merged(def, { cards: (def.cards || []).concat('fierce_' + id) });
     if (k === 1 && LEADS[run.lead7]) {           // act I is coloured by how the player got here
       def = merged(def, LEADS[run.lead7]);
       if (run.swap) { def.mask = null; def.string = false; }
@@ -455,7 +450,7 @@
     for (i = 1; i <= 6; i++) {
       b = MOVES3[rng.weighted(w)];                             // drawn all the same, so one record never moves another
       b = bladeOr(by[i]) || bladeOr(kills[i - 1]) || b;
-      out.scars.push({ n: i, blow: b });
+      out.scars.push(by6(f.scars, i, b));
       out.counts[b]++;
     }
     var c = out.counts, order = MOVES3.slice().sort(function (x, y) { return c[y] - c[x] || MOVES3.indexOf(x) - MOVES3.indexOf(y); });
@@ -472,47 +467,24 @@
       read: unit(ax.read, 4 * s.reads / t),                                             // how often he called your move
       blood: unit(ax.blood, (c.S + c.B) / 6),
       haste: unit(ax.haste, (11 - t / n6) / 8),
-      again: s.repeatOpp > 0 ? unit(s.repeats / s.repeatOpp, AXIS.again[0]) : AXIS.again[0]  // how often you repeated your last move
+      again: s.repeatOpp > 0 ? unit(s.repeats / s.repeatOpp, AGAIN7) : AGAIN7  // how often you repeated your last move
     };
     return out;
   }
   var MOVES3 = ['S', 'G', 'F'];
 
-  // How loudly each middle movement is called for: each measure against its usual value, in units of its usual spread, so
-  // that an ordinary player meets them all about equally often and a marked habit calls its own.
-  function loud(v, k) { return Math.max(-2.5, Math.min(2.5, (v - AXIS[k][0]) / AXIS[k][1])); }
-  function scores7(f) {
-    var a = f.axes, w = f.weight, top = Math.max(w.S, w.G, w.F), gap = top - Math.min(w.S, w.G, w.F);
-    return {
-      2: loud(a.trust, 'trust'),                                        // you answer the stance he shows
-      3: loud(top, 'top'),                                              // one blow does most of the work
-      5: loud((a.blood + a.haste) / 2, 'rush'),                         // quick fights that cost blood
-      6: 0.6 * loud(a.read, 'read') + 0.8 * loud(a.again, 'again'),     // you have habits, and he reads them
-      7: 0.7 * (loud(w.F, 'feint') - loud(gap, 'gap'))                  // you deceive, or never settle on one blow
-    };
+  // [1, A, B, 4]: the ending of fight 2 calls A, that of fight 5 calls B (R.Karma).
+  function by6(l, n, b) {                         // fight n's own record where it has one, else the bare blow
+    for (var i = 0; Array.isArray(l) && i < l.length; i++) if (isObj(l[i]) && (l[i].n || i + 1) === n && l[i].blow === b) return { n: n, blow: b, room: l[i].room || null, way: l[i].way || null };
+    return { n: n, blow: b };
   }
-  // [1, A, B, 4]: the two loudest, where a movement of the last fight is quieter, and never a pair of the last two fights; the very first fight has the Thief third.
-  function same2(a, b) { return !!a && a[0] === b[0] && a[1] === b[1]; }
-  function form7Of(run, f) {
-    var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), pp = pairOr(run.prior7), i, j, v, best = -1e9, form = null, p;
-    for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0) - (pp && pp.indexOf(MIDDLE[i]) >= 0 ? FORM_PRIOR : 0);
-    var flip = rng.next() < 0.5;
-    for (i = 0; i < MIDDLE.length; i++) for (j = i + 1; j < MIDDLE.length; j++) {
-      p = [MIDDLE[i], MIDDLE[j]];
-      if (run.first7 ? p.indexOf(3) < 0 : same2(pr, p) || same2(pp, p)) continue;
-      v = sc[p[0]] + sc[p[1]];
-      if (v > best) { best = v; form = p; }
-    }
-    if (run.first7 ? form[0] === 3 : flip) form.reverse();
-    return [1, form[0], form[1], 4];
-  }
-  // What the seventh fight is shaping up to be if you go on like this; after fight 6, what it will be. The id of the middle
-  // movement your fighting calls loudest, or null when the two that would come owe little to how you fought: the Rival
-  // says why (omen_<id>), and it must be true. Writes nothing.
-  var OMEN = 0.4;
-  function omen(run) {
-    var f = forgeOf(run), sc = scores7(f), form = form7Of(run, f), a = form[1], b = form[2], id = sc[a] >= sc[b] ? a : b;
-    return sc[id] >= OMEN ? id : null;
+  function form7Of(run, f) { return R.Karma.form(f.scars) || FORM.slice(); }
+  // The middle movement the last ending has settled: at the fire after fight 2 the second stage, from fight 5 on the third.
+  function omen(run) { return R.Karma.stage(run.scars, 3) || R.Karma.stage(run.scars, 2); }
+  // Who called stage k of this run's seventh fight, when that stage is the one that ending calls (an old save may differ).
+  function cause7(run, k) {
+    var c = R.Karma.cause(run.scars, k), f = formOr(run.form7);
+    return c && f && R.Karma.stage(run.scars, k) === f[k - 1] ? c : null;
   }
   // Fixes run.form7, run.wheel7 and run.lead7, once: called when duel 7 starts, and never recomputed after.
   function build7(run) {
@@ -678,7 +650,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 ? R.Karma.recital(run.scars) : null, stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
@@ -942,10 +914,12 @@
     gift = R.Forge.reward(Object.assign({}, run, { scars: sc.slice(0, -1) }), blow, handSize(run) >= OFFER_MAX);
 
     // 1. rest
+    var met = sc.length && R.Karma.met(sc[sc.length - 1].room, sc[sc.length - 1].way) ? R.Karma.TUNE.GIFT : 0;
     if (gift === 'vigor') run.pMaxHp += R.Forge.VIGOR;
+    run.pMaxHp += met;
     var x = {
       run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : gift === 'vigor' ? R.Forge.VIGOR : 0), events: []
+      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + met + (gift === 'heal' ? R.Forge.HEAL : gift === 'vigor' ? R.Forge.VIGOR : 0), events: []
     };
     for (i = 0; i < run.pBoons.length; i++) {
       b = byId(run.pBoons[i]);
@@ -1171,7 +1145,7 @@
     MIDDLE: MIDDLE,
     LEADS: LEADS,
     forgeOf: forgeOf,
-    scores7: scores7,
+    cause7: cause7,
     build7: build7,
     omen: omen,
     RULES: RULES,

@@ -36,6 +36,7 @@ require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'trials.js'));
 require(path.join(src, 'game', 'altar.js'));
 require(path.join(src, 'game', 'press7.js'));
+require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
@@ -158,6 +159,11 @@ function parseSet(list) {
       if (!/^[SGFB]{6}$/.test(v)) throw usageError('--set ' + kv + ': wheel takes six letters of S G F B');
       return { kv: kv, key: k, kind: 'wheel', target: 'wheel', value: v.split('') };
     }
+    if (k === 'ends') {
+      if (!/^[SGFB]{1,6}$/.test(v)) throw usageError('--set ' + kv + ': ends takes one to six letters of S G F B');
+      return { kv: kv, key: k, kind: 'ends', target: 'ends', value: v.split('') };
+    }
+    if (k === 'recall') return { kv: kv, key: k, kind: 'recall', target: 'recall', value: +v };
     if (k === 'lead') {
       if (!own(RUN.LEADS, v)) throw usageError('--set ' + kv + ': lead takes one of ' + Object.keys(RUN.LEADS).join(', '));
       return { kv: kv, key: k, kind: 'lead', target: 'lead', value: v };
@@ -214,6 +220,8 @@ function applySet(list) {
     else if (it.kind === 'form') FORM = x;
     else if (it.kind === 'wheel') WHEEL = x;
     else if (it.kind === 'lead') LEAD = x;
+    else if (it.kind === 'ends') ENDS = x;
+    else if (it.kind === 'recall') RECALL = x;
     else if (it.kind === 'M') {
       const ph = RUN.MOVEMENTS[k.id];
       if (it.del) delete ph[k.field]; else ph[k.field] = Array.isArray(x) ? x.slice() : x;
@@ -341,12 +349,16 @@ function preferRelic(prefs, rng, explore) {
     return owned.length ? rng.pick(owned) : null;
   };
 }
-// The finishing blow of fights 1 to 6: never the one that gives nothing, else the least scarred; a tie goes to one card more,
-// or to rest when it is hurt.
+// How fights 1 to 6 are ended. Every run has a character of its own (seeded): a favourite it goes for half of the time, else any of
+// the four, turning its back the least. --set ends=SGFSGB fixes all six, one letter for all.
+let ENDS = null;
 function chooseBlow(run) {
-  const c = R.Forge.counts(run), was = R.Forge.stale(run), hurt = run.duel.p.hp * 2 <= run.duel.p.maxHp;
-  return (hurt ? ['G', 'S', 'F'] : ['S', 'G', 'F']).filter(function (m) { return m !== was; }).sort(function (a, b) { return c[a] - c[b]; })[0];
+  if (ENDS) return ENDS[(run.duelN - 1) % ENDS.length];
+  const fav = R.RNG.hash('fav' + run.seed) % 7, h = R.RNG.hash('end' + run.seed + '.' + run.duelN) % 14;
+  return h < 7 ? 'SSGGFFB'[fav] : 'SSGGFFB'[h - 7];
 }
+// The recital: how often a bot remembers what it did (nothing tells it). --set recall=0.7
+let RECALL = 0.7;
 function randomRelic(rng) { return function (owned) { return owned.length ? rng.pick(owned) : null; }; }
 function sharesOf(o) {
   const m = o.moves, n = m.S + m.G + m.F;
@@ -952,6 +964,7 @@ function runChain(job) {
       view.boredHit = 0;
       let pm = bot.pick(view), order = null;
       if (flur) { order = script ? bot.order(pm) : orderFor(job.bot, view, duel, pm, botRng); pm = order[0]; cur.forced = null; cur.coin = false; }
+      if (duel.altar && duel.altar.play && !script && botRng.chance(RECALL)) { const y = duel.altar.play.seq[duel.altar.play.i].blow; if (y !== 'B' && has(legalP, LOSES_TO[y])) pm = LOSES_TO[y]; }      // its own memory of the run, not the seal
       if (cur.forced) pm = cur.forced;
       if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);

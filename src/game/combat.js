@@ -480,7 +480,7 @@
         W.status.focus = 0;
       }
 
-      if (res.doubled) dmg *= R.Altar.TUNE.TOLL_X;            // the bell
+      if (res.doubled) dmg *= R.Altar.tuned(duel, 'TOLL_X');            // the bell
 
       // In the rooms a payoff is never taken from the player: nothing lessens a hit with three pips, or one that the room pays 2 for
       // or more. And a won exchange always cuts.
@@ -504,6 +504,7 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
+      if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;
         ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });
@@ -534,7 +535,7 @@
     }
 
     if (al && !duel.over) {                                   // the late mirror
-      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.TUNE.LATE;
+      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.tuned(duel, 'LATE');
       if (lb) {
         res.late = lb;
         ev.push({ t: 'late', move: lb.move, result: lb.result });

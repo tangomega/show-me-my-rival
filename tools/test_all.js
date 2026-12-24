@@ -349,6 +349,7 @@ const SUITES = [
   { step: 'test_things7', script: 'tools/test_things7.js', args: [], est: 1 },
   { step: 'test_press7', script: 'tools/test_press7.js', args: [], est: 1 },
   { step: 'test_fight7', script: 'tools/test_fight7.js', args: [], est: 60 },                // a real browser: playwright with Chromium
+  { step: 'test_karma', script: 'tools/test_karma.js', args: [], est: 3 },
   { step: 'test_forge', script: 'tools/test_forge.js', args: [], est: 3 },
   { step: 'test_trials', script: 'tools/test_trials.js', args: [], est: 6 },
   { step: 'lint_pure', script: 'tools/lint_pure.js', args: [], est: 6 },

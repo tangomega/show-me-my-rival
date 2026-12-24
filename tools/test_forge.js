@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, B = R.Boons, F = R.Forge, RUN = R.Run;
 const MOVES = ['S', 'G', 'F'], BEATS = { S: 'F', G: 'S', F: 'G' }, LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
 const J = JSON.stringify, rt = o => JSON.parse(J(o));
@@ -49,14 +49,6 @@ function scarOf(n, blow, won, x) {
     used: { S: 2, G: 2, F: 2 }, turns: 7, lost: 3, told: 7, trust: 3, read: 0 }, x);
 }
 const runOf = (blows, won, x) => ({ seed: 1, scars: blows.split('').map((b, i) => scarOf(i + 1, b, won, x)), carry: null, pairs: {} });
-const fighterPair = (scars, tension) => {                       // a duel whose Rival holds the scars { S: n, ... }
-  const r = C.newFighter(60, 60, []), blows = [];
-  for (const k in scars) for (let i = 0; i < scars[k]; i++) blows.push(scarOf(blows.length + 1, k));
-  F.arm(r, { scars: blows, carry: null });
-  const d = C.newDuel({ n: 3, phase: 1, p: C.newFighter(60, 60, []), r: r });
-  d.tension = tension || 0;
-  return d;
-};
 
 // ------------------------------------------------------------------ 1. scars
 section('1. a scar per won fight: the blow, the notes, the room');
@@ -104,45 +96,29 @@ for (const b of ['S', 'G', 'F', 'B']) {
   eq(F.of(run).ways, { moon: 'blind' }, 'of().ways maps room to way');
 }
 
-// ------------------------------------------------------------------ 2. the charges
-section('2. scars on the Rival: charges, 1 off once per scar per fight');
+// ------------------------------------------------------------------ 2. the grudge
+section('2. how it comes back from the last ending: one fight, one change');
 {
-  const run = runOf('SSGBF', null), f = C.newFighter(9, 9, ['resonance']); run.carry = 'S';
-  F.arm(f, run); F.arm(f, run);
-  eq(f.boons, ['resonance', 'scar_S', 'scar_G', 'scar_F', 'scar_B'], 'arm() adds each scar id once');
-  eq(f.counters, { scar_S: 3, scar_G: 1, scar_F: 1, scar_B: 1 }, 'arm() sets one charge per scar, the carried one included');
-  for (const b of F.BLOWS) ok(B.byId['scar_' + b] && !B.list.some(x => x.id === 'scar_' + b), 'scar_' + b + ' is in byId, not in the draft list');
-}
-for (const m of MOVES) {
-  const hit = (d, pm) => { C.beginTurn(d); d.tension = 0; d.r.status.guardBroken = 0; const before = d.r.hp; C.resolve(d, pm, BEATS[pm], { unchecked: true }); return before - d.r.hp; };
-  const bare = hit(fighterPair({}), m), d = fighterPair({ [m]: 2 });
-  eq([hit(d, m), hit(d, m), hit(d, m), hit(d, m)], [bare - 1, bare - 1, bare, bare], 'two ' + m + ' scars take 1 off exactly twice');
-  eq(d.r.counters['scar_' + m], 0, 'and no charge is left');
-  const e = fighterPair({ [m]: 1 });
-  for (const o of MOVES) if (o !== m) eq(hit(e, o), hit(fighterPair({}), o), 'a ' + m + ' scar does nothing against ' + o);
-  eq(e.r.counters['scar_' + m], 1, 'and keeps its charge');
-  const l = fighterPair({ [m]: 1 }); C.beginTurn(l); C.resolve(l, BEATS[m], m);
-  eq(l.r.counters['scar_' + m], 1, 'an exchange the Rival wins with ' + m + ' keeps the charge');
-  // payoff(): priced, never spent
-  const p = fighterPair({ S: 1, G: 1, F: 1, B: 1 }); p.r.status.bleed = 0; C.beginTurn(p);
-  const was = J(p), pay = C.payoff(p), again = C.payoff(p), base = C.payoff((() => { const q = fighterPair({}); C.beginTurn(q); return q; })());
-  ok(J(p) === was, 'payoff() leaves the duel and its charges as they were');
-  eq(pay, again, 'payoff() twice gives the same table');
-  ok(Math.abs(pay[BEATS[m]][m] - base[BEATS[m]][m] - 1) < 1e-9, 'payoff() prices the ' + m + ' scar at 1');
-}
-{
-  const bled = n => { const d = fighterPair({ B: n }); d.r.status.bleed = 5; const hp = d.r.hp; for (let t = 0; t < 8; t++) { C.beginTurn(d); C.resolve(d, 'S', 'S'); d.tension = 0; } return hp - d.r.hp; };
-  eq([bled(0), bled(1), bled(2)], [5, 4, 3], 'each Blood Scar closes one turn of bleeding');
-}
-{   // the charges of a fight: full again in the next one; the seventh fight reads the record itself (SEVENTH.md)
-  const meta = RUN.defaultMeta(), run = newRun({}, meta);
-  winFight(run, meta, 'S'); RUN.pick(run, run.offer.choices[0], meta);
-  winFight(run, meta, 'S', d => { eq(d.r.counters.scar_S, 1, 'fight 2 is armed with the first scar'); d.r.counters.scar_S = 0; });
-  RUN.pick(run, run.offer.choices[0], meta);
-  eq(RUN.startDuel(run).r.counters.scar_S, 2, 'fight 3 with both, spent or not');
-  winSix(newRun({}, meta), meta, 'SSSGGF'.split(''));
-  run.scars = 'SSSGGF'.split('').map((b, i) => scarOf(i + 1, b)); run.duelN = 7;
-  ok(!RUN.startDuel(run).r.boons.some(id => /^scar_/.test(id)), 'the seventh fight is not armed with scar charges');
+  for (const b of F.BLOWS) {
+    const f = C.newFighter(9, 9, ['resonance']), run = Object.assign(runOf('SG' + b), { duelN: 4 }); run.ghost = null; F.arm(f, run); F.arm(f, run);
+    eq(f.boons, b === 'B' ? ['resonance'] : ['resonance', 'grudge_' + b], 'arm() adds the newest ending only: ' + b);
+    eq(f.counters.grudge_G, b === 'G' ? R.Karma.TUNE.HOLDS : undefined, 'and its charges');
+  }
+  for (const m of MOVES) ok(B.byId['grudge_' + m] && !B.list.some(x => x.id === 'grudge_' + m), 'grudge_' + m + ' is not in the draft list');
+  const hit = (g, w, m, n, T) => { const r = C.newFighter(60, 60, []); if (g) F.arm(r, { scars: [scarOf(1, g)], carry: null, duelN: 2 }); const d = C.newDuel({ n: 3, phase: 1, p: C.newFighter(60, 60, []), r: r }), out = [];
+    for (let i = 0; i < n; i++) { C.beginTurn(d); d.tension = T || 0; d.r.status.guardBroken = d.p.status.guardBroken = 0; const x = w === 'p' ? C.resolve(d, m, BEATS[m], { unchecked: true }) : C.resolve(d, BEATS[m], m, { unchecked: true }); out.push(w === 'p' ? x.dmgR : x.dmgP); } return out; };
+  for (const m of MOVES) {
+    const mine = hit(null, 'p', m, 1)[0], its = hit(null, 'r', m, 1)[0];
+    eq(hit('S', 'r', m, 2), m === 'S' ? [its + 1, its + 1] : [its, its], 'vicious: only its Strike, every time (' + m + ')');
+    eq(hit('S', 'p', m, 1), [mine], 'vicious: your hits are untouched');
+    eq(hit('G', 'p', m, 4), [Math.max(1, mine - 1), Math.max(1, mine - 1), mine, mine], 'steadfast: 1 off your first two hits (' + m + ')');
+    eq(hit('F', 'p', m, 1).concat(hit('F', 'r', m, 1)), [mine, its], 'unsettled: no hit changes');
+  }
+  eq(hit('G', 'p', 'S', 1, 3), hit(null, 'p', 'S', 1, 3), 'a hit with three pips is never cut');
+  const honest = b => { const run = newRun({}); run.scars = [scarOf(1, b)]; run.duelN = 2; return RUN.cfg(run, { n: 2, phase: 1 }).honesty; };
+  ok(Math.abs(honest('S') - honest('F') - R.Karma.TUNE.LIES) < 1e-9 && honest('S') === honest('B') && honest('G') === honest('B'), 'unsettled: it lies more');
+  const meta = RUN.defaultMeta(), run = newRun({}, meta); run.scars = 'SSSGGF'.split('').map((b, i) => scarOf(i + 1, b)); run.duelN = 7;
+  ok(!RUN.startDuel(run).r.boons.some(id => /^grudge_/.test(id)), 'the seventh fight has none');
 }
 
 // ------------------------------------------------------------------ 3. what it becomes
@@ -213,7 +189,7 @@ section('4. finish(): made, first, the carried scar');
   RUN.startDuel(early).over = 'r'; RUN.endDuel(early, meta, 'r', null);
   eq([RUN.finish(early, meta, 4000).made, meta.forge.carry], [null, null], 'a run that dies early makes no Rival and clears the scar');
   eq(newRun({ carry: 'G' }, meta).carry, 'G', 'create() takes a carry');
-  eq(F.repair({ forge: { last: 7, carry: 'x', made: { a: 7, b: { n: 'x' } } } }), { last: null, carry: null, made: { b: { n: 1, won: 0, run: 0 } }, wait: null, ways: {} }, 'repair() of a garbage forge');
+  eq(F.repair({ forge: { last: 7, carry: 'x', made: { a: 7, b: { n: 'x' } } } }), { last: null, carry: null, made: { b: { n: 1, won: 0, run: 0 } }, wait: null, ways: {}, karma: {} }, 'repair() of a garbage forge');
   eq(J(F.repair({ forge: rt(meta.forge) })), J(meta.forge), 'repair() leaves a good one alone');
 }
 
@@ -331,13 +307,13 @@ console.log('== 7. a new blow, a door, the last Rival');
   for (let seed = 1; seed <= 40; seed++) {
     const meta = R.Run.repairMeta({}); meta.seenTutorial = true; meta.memory.runs = 5;
     meta.forge.last = { key: F.of({ scars: 'SGFSGF'.split('').map(sc) }).key, won: true, run: 5, done: true, scars: ['S', 'G', 'F', 'S', 'G', 'F'], carry: null };
-    const run = R.Run.create(meta, { seed, now: 1e12 }); let last = null;
+    const run = R.Run.create(meta, { seed, now: 1e12 });
     ok(run.ghost && run.ghost.scars.length === 6, 'the last Rival is stamped on the run');
     for (let n = 1; n <= 6; n++) {
       const d = R.Run.startDuel(run), kill = 'SGF'[(seed * n) % 3];
-      if (F.ghostOf(run)) { met++; ok(n === F.GHOST && ['S', 'G', 'F'].every(m => d.r.counters['scar_' + m] === 2), 'fight 4 is fought with its six wounds: ' + JSON.stringify(d.r.counters)); }
+      if (F.ghostOf(run)) { met++; ok(n === F.GHOST && d.r.boons.indexOf('grudge_F') >= 0 && F.grudge(run) === 'F', 'in fight 4 it comes back from its own last ending'); }
       d.over = 'p'; run.seg.kill = kill; R.Run.endDuel(run, meta, 'p', null);
-      const o = run.offer, want = kill === last ? null : { S: 'card', G: d.p.hp + R.Run.HEAL >= d.p.maxHp ? 'vigor' : 'heal', F: 'deny' }[kill]; last = kill;
+      const o = run.offer, want = { S: 'card', G: d.p.hp + R.Run.HEAL >= d.p.maxHp ? 'vigor' : 'heal', F: 'deny' }[kill];
       ok(o.gift === want, 'the gift follows the blow: ' + o.gift + ' / ' + want); if (want) extra++;
       ok(o.choices.length === (want === 'card' ? 4 : 3), 'one card more: ' + o.choices.length);
       ok((o.rivalPick === null) === (want === 'deny') && !(want === 'deny' && o.other), 'it takes nothing after a Feint');
@@ -368,7 +344,7 @@ console.log('== 8. how it fights, and how a fight ends');
     seen[t] = 1;
     ok(!F.endWith(run, 'S'), 'no finishing blow while the fight goes on');
     d.over = 'p'; run.seg.turns = 5; run.seg.kill = n === 2 ? null : 'S';
-    ok(F.endWith(run, 'B') === (n === 2), 'letting it bleed is a choice only when it bled out');
+    ok(F.endWith(run, 'B') && run.seg.kill === null, 'you can always turn your back');
     ok(F.endWith(run, 'F') && F.endWith(run, 'G') && run.seg.kill === 'G' && !F.endWith(run, 'X'), 'the last choice counts');
     R.Run.endDuel(run, meta, 'p', null);
     ok(run.scars[n - 1].blow === 'G' && !F.endWith(run, 'S'), 'the scar is the chosen blow, for good');
@@ -430,10 +406,10 @@ section('9. the finishing blow keeps its word');
   // a hit is cut once, and never with three pips
   const cut = (T, boons, set) => {
     const d = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 26, []), r: C.newFighter(20, 20, boons) });
-    C.beginTurn(d); d.r.counters.scar_S = 1; d.tension = T; d.p.results.push('W'); d.r.results.push('L'); if (set) set(d);
-    return [C.resolve(d, 'S', 'F').dmgR, d.r.counters.scar_S];
+    C.beginTurn(d); d.r.counters.grudge_G = 1; d.tension = T; d.p.results.push('W'); d.r.results.push('L'); if (set) set(d);
+    return [C.resolve(d, 'S', 'F').dmgR, d.r.counters.grudge_G];
   };
-  eq([cut(0, ['scar_S']), cut(0, ['scar_S', 'manner_haste']), cut(0, ['manner_haste', 'scar_S']), cut(3, ['scar_S', 'manner_haste'])], [[2, 0], [2, 0], [1, 1], [6, 1]], 'scar and manner do not add up');
+  eq([cut(0, ['grudge_G']), cut(0, ['grudge_G', 'manner_haste']), cut(0, ['manner_haste', 'grudge_G']), cut(3, ['grudge_G', 'manner_haste'])], [[2, 0], [2, 0], [1, 1], [6, 1]], 'grudge and manner do not add up');
   const h = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 10, []), r: C.newFighter(20, 20, ['manner_blood']) }); C.beginTurn(h); C.resolve(h, 'S', 'F'); eq(h.p.hp, 11, 'hungry: a win feeds you');
   // two stances: which one a trusting player goes by
   const leak = (last, turned, stirred) => R.Trials.believed({ trial: { id: 'leak', last, turned, stirred } }, { tell: 'S', mirror: 'G' });

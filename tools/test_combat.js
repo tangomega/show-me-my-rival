@@ -6,6 +6,7 @@ require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 require(path.join(src, 'ai', 'brain.js'));            // only section 5b seals with the real brain
@@ -1269,7 +1270,7 @@ section('4b. Run, draft, memory and unlock checks');
   run = RUN.create(m, { seed: 3, now: 9e9, boss: 'unmasked' });
   for (let n = 1; n <= 7; n++) {
     d = RUN.startDuel(run);
-    eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, n - 1, 'rival boons in duel ' + n);
+    eq(d.r.boons.filter(id => !/^(grudge|manner)$/.test(B.byId[id].who)).length, n - 1, 'rival boons in duel ' + n);
     eq(d.r.maxHp, n < 7 ? RUN.DUELS[n].rivalHp : RUN.MOVEMENTS[1].hp, 'rival HP duel ' + n);
     d.r.boons = d.r.boons.filter(id => id !== 'no_encores');           // (the script repeats itself)
     for (let t = 0; t < 5; t++) { if (d.altar) { d.altar.poise = { p: 0, r: 0 }; d.r.hp = d.r.maxHp; } C.beginTurn(d); RUN.record(run, m, C.resolve(d, 'F', 'F'), { pred: { S: 0.3, G: 0.3, F: 0.4 }, honest: false }); }
@@ -1285,7 +1286,7 @@ section('4b. Run, draft, memory and unlock checks');
   d = RUN.startPhase2(run);
   ok(d.phase === 2 && d.tension === 0 && d.altar.act === run.form7[1] && d.r.hp === RUN.MOVEMENTS[run.form7[1]].hp && run.form7[2] === 3, 'phase 2 duel, and a first fight has the Thief third: ' + run.form7);
   eq(d.p.hp, 5 + RUN.PHASE2_HEAL, 'a stale save with no finisher chosen catches its breath'); ok(d.p.status.bleed === 0 && d.p.status.guardBroken === 0, 'statuses cleared');
-  eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, 6, 'rival keeps its boons');
+  eq(d.r.boons.filter(id => !/^(grudge|manner)$/.test(B.byId[id].who)).length, 6, 'rival keeps its boons');
   d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; C.beginTurn(d);
   RUN.record(run, m, C.resolve(d, 'G', 'S'), null);
   RUN.endDuel(run, m, 'p', null);

@@ -73,7 +73,10 @@
   // Is the rule of movement `id` live here: in that movement, or in the finale that brings it back? A finale stored by a
   // build without altar.rule brings back the strings.
   function ruleOf(a) { return a.act !== 4 ? a.act : a.rule === undefined || a.rule === null ? 2 : a.rule; }
-  function holds(a, id) { return !!a && ruleOf(a) === id; }
+  // While the recital goes on (a.play, R.Karma), no rule of the place is live, and neither is the wheel.
+  function holds(a, id) { return !!a && !a.play && ruleOf(a) === id; }
+  // A number of the rules, as this movement has it: its challenge met in fights 1 to 6 makes it fiercer (R.Karma.TUNE).
+  function tuned(duel, k) { var a = duel && duel.altar; return a && a.fierce ? R.Karma.TUNE[k] : k === 'STAKE' ? 1 : TUNE[k]; }
 
   function isMove(m) { return m === 'S' || m === 'G' || m === 'F'; }
   function lawIndex(id) { for (var i = 0; i < LAWS.length; i++) if (LAWS[i].id === id) return i; return -1; }
@@ -83,28 +86,38 @@
   // o: { act, law, stolen, rP (strain he starts with), open, first ('S' | 'G' | null: the remembered ending), shut (the
   // finisher closed for this act) }
   // wheel ({ spokes, i } or an array of six), late (the player's previous move: the wager, the late mirror), pP (strain the
-  // player starts with), rule (movement 4: the id of the middle movement whose rule comes back, default 2)
+  // player starts with), fierce (this movement's numbers are R.Karma.TUNE's), play (movement 4: the six endings of R.Karma.recital,
+  // played back before anything else), rule (movement 4: the id of the middle movement whose rule comes back, default 2)
   function make(o) {
     o = o || {};
     var act = Math.max(1, Math.min(ACTS, int(o.act, 1)));
     var first = act === 1 && (o.first === 'S' || o.first === 'G') ? o.first : null;     // the altar is where he remembers
     var rule = act === 4 ? (o.rule === 5 || o.rule === 6 || o.rule === 7 ? o.rule : 2) : null, is = { act: act, rule: rule };
     var law = lawIndex(o.law) >= 0 && (holds(is, 2) || first === 'S') ? o.law : null;
+    var play = act === 4 && playOr(o.play) ? { seq: playOr(o.play), i: 0, right: 0 } : null, fierce = !!o.fierce && act !== 1 && act !== 4;
     var mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
     return {
       act: act, rule: rule, habit: habitOr(o.habit),
       owed: act === 4 ? TUNE.OWED_4[rule] : TUNE.OWED[act],                             // his posture holds until this is 0
       poise: { p: Math.max(0, Math.min(mp - 1, int(o.pP, 0))), r: Math.max(0, Math.min(mr - 1, int(o.rP, 0))) }, max: { p: mp, r: mr },
       wheel: wheelOf(o.wheel),
-      toll: holds(is, 5) ? TUNE.TOLL : null, bet: holds(is, 6) ? { on: isMove(o.late) ? o.late : null, stake: 1 } : null,
+      toll: holds(is, 5) ? TUNE.TOLL : null, bet: holds(is, 6) ? { on: isMove(o.late) ? o.late : null, stake: fierce ? R.Karma.TUNE.STAKE : 1 } : null,
       late: holds(is, 7) && isMove(o.late) ? o.late : null,
       law: law, str: null, rest: TUNE.REST_IN[act],
-      stolen: act === 3 && isMove(o.stolen) ? o.stolen : null, grab: act === 3 ? TUNE.GRAB : 0,
+      stolen: act === 3 && isMove(o.stolen) ? o.stolen : null, grab: act === 3 ? (fierce ? R.Karma.TUNE.GRAB : TUNE.GRAB) : 0, fierce: fierce, play: play,
       burn: null,                                               // the move that burns
       last: act === 3 && isMove(o.stolen) ? o.stolen : null,
       open: o.open !== undefined ? !!o.open : act === 4,
       first: first, shut: isMove(o.shut) ? o.shut : null, fin: null
     };
+  }
+
+  // Six endings { n, blow, room, met }, or null.
+  function playOr(l) { return Array.isArray(l) && l.length > 0 && l.every(function (c) { return c && isBlade(c.blow); }) ? l : null; }
+  // PUBLIC. Where the recital is: { i, n, of, room, met }, or null when there is none. It never says which ending it is.
+  function play(duel) {
+    var p = duel && duel.altar && duel.altar.play, c = p && p.seq[p.i];
+    return c ? { i: p.i, of: p.seq.length, n: c.n, room: c.room, met: c.met, back: c.blow === 'B' } : null;
   }
 
   // Six blades from { spokes, i } or an array. null when there is nothing to build one from: a fight without a wheel.
@@ -130,19 +143,19 @@
     return t === 'B' ? 0 : TUNE.EDGE[w.spokes.filter(function (b) { return b === t; }).length] || 0;
   }
   function wheel(duel) {
-    var w = duel && duel.altar && duel.altar.wheel;
+    var w = duel && duel.altar && !duel.altar.play && duel.altar.wheel;
     if (!w) return null;
     var never = MOVES.filter(function (m) { return w.spokes.indexOf(m) < 0; });
     return { spokes: w.spokes.slice(), i: w.i, top: w.spokes[w.i], edge: edgeOf(w), next: { S: turned(w, 'S'), G: turned(w, 'G'), F: turned(w, 'F') },
              never: never, fresh: w.spokes[w.i] === 'B' ? [] : never.slice() };
   }
-  function top(duel) { var w = duel.altar && duel.altar.wheel; return w ? w.spokes[w.i] : null; }
+  function top(duel) { var w = duel.altar && !duel.altar.play && duel.altar.wheel; return w ? w.spokes[w.i] : null; }
   // PUBLIC. The toll: this exchange is the one the bell falls on (no stance, damage and strain doubled).
   function tolls(duel) { var a = duel && duel.altar; return !!(a && holds(a, 5) && a.toll === 0); }
 
   // What three blades of one kind have taught YOU: the kinds, S G F or B.
   function handOf(w) { w = wheelOf(w); return w ? MOVES.concat('B').filter(function (m) { return most(w.spokes, [m]) >= TUNE.HAND; }) : []; }
-  function hand(duel, m) { var w = duel && duel.altar && duel.altar.wheel; return !!w && handOf(w).indexOf(m) >= 0; }
+  function hand(duel, m) { var w = duel && duel.altar && !duel.altar.play && duel.altar.wheel; return !!w && handOf(w).indexOf(m) >= 0; }
   // A clash with the blow he is adapted to is his.
   function covers(duel, m) { return !!m && top(duel) === m; }
 
@@ -169,7 +182,7 @@
   // The move his habit makes him play this turn, or null. Only what has already happened decides it.
   function habitMove(duel) {
     var a = duel.altar, h = a && a.habit, d, n, res, m;
-    if (!h || a.str || duel.over) return null;
+    if (!h || a.str || a.play || duel.over) return null;
     n = duel.p.moves.length; res = duel.p.results[duel.p.results.length - 1]; d = HABITS[h.ids[h.i]];
     if (!n || !d || d.on !== (res === 'C' ? 'C' : res === 'W' ? 'P' : 'R')) return null;
     m = d.play(duel.r.moves[duel.r.moves.length - 1], duel.p.moves[n - 1]);
@@ -196,6 +209,7 @@
     if (a.late !== undefined && a.late !== null && !isMove(a.late)) return false;
     if (holds(a, 5) && !(a.toll >= 0 && a.toll <= TUNE.TOLL && a.toll === Math.floor(a.toll))) return false;
     if (holds(a, 6) && !(a.bet && a.bet.stake >= 1 && a.bet.stake <= TUNE.BET_MAX && (a.bet.on === null || isMove(a.bet.on)))) return false;
+    if (a.play && !(playOr(a.play.seq) && a.play.i >= 0 && a.play.i < a.play.seq.length)) return false;
     if (a.press && !(R.Press7 && R.Press7.sane(a))) return false;
     var s = a.str, i;
     if (s === null) return true;
@@ -233,7 +247,7 @@
   function whole(f) { var s = f.status; return !(s.guardBroken > 0 || s.sealed.S > 0 || s.sealed.G > 0 || s.sealed.F > 0); }
   function stringDue(duel) {
     var a = duel.altar;
-    return !!(a && !duel.over && a.law && !a.str && !(a.rest > 0) && whole(duel.r) && !(duel.p.status.guardBroken > 0));
+    return !!(a && !duel.over && a.law && !a.str && !a.play && !(a.rest > 0) && whole(duel.r) && !(duel.p.status.guardBroken > 0));
   }
 
   // Which blow carries the lie / the truth. Equilibrium weights, tilted by the trust estimate: a player who answers
@@ -291,6 +305,7 @@
   // Seals this turn's blow. q as for brain.commit. A string is sealed whole, before its first blow can be answered.
   function seal(duel, brain, q) {
     var a = duel.altar, s, m;
+    if (a && a.play) return recite(duel, brain, q);
     if (a && !a.str && stringDue(duel)) sealString(duel, brain, q);
     if (a && a.str) return blow(duel, q.legalP);
     if (tolls(duel)) { q = copy(q); q.noTell = true; }            // under the bell he shows nothing
@@ -301,6 +316,17 @@
     s = brain.commit(q);
     s.beat = null;
     s.shown = !q.noTell;
+    return s;
+  }
+
+  // The recital: the blow that ended fight i, and no stance; with its challenge met, it shows it. Where you turned your back (or
+  // its move is not open to it) it fights as it likes, under a stance that is true.
+  function recite(duel, brain, q) {
+    var c = duel.altar.play.seq[duel.altar.play.i], set = isMove(c.blow) && q.legalR.indexOf(c.blow) >= 0, s;
+    q = copy(q);
+    if (set) { q.force = { move: c.blow, tell: c.blow }; q.noTell = !c.met; } else q.honest = true;
+    s = brain.commit(q);
+    s.beat = null; s.shown = !set || !!c.met;
     return s;
   }
 
@@ -345,17 +371,17 @@
   // Act IV: what he thinks the player will do with this blow. It is the very prediction his seal was made with.
   function mind(duel, sealed) {
     var a = duel.altar;
-    return a && a.open && sealed && sealed.pred ? { S: sealed.pred.S, G: sealed.pred.G, F: sealed.pred.F } : null;
+    return a && a.open && !a.play && sealed && sealed.pred ? { S: sealed.pred.S, G: sealed.pred.G, F: sealed.pred.F } : null;
   }
 
   // Extra damage for whoever loses this exchange.
-  function heavy(duel) { var s = duel.altar && duel.altar.str; return s && s.i === 2 ? TUNE.HEAVY : 0; }
+  function heavy(duel) { var s = duel.altar && duel.altar.str; return s && s.i === 2 ? tuned(duel, 'HEAVY') : 0; }
 
   // ---------------------------------------------------------------- the blow itself (called inside R.Combat's resolve)
 
   // The bet stands only on a move the player can make this turn.
   function betOn(duel) {
-    var a = duel.altar, on = a && a.bet && !duel.over ? a.bet.on : null;
+    var a = duel.altar, on = a && a.bet && !a.play && !duel.over ? a.bet.on : null;
     return on && R.Combat.legal(duel, 'p').indexOf(on) >= 0 ? on : null;
   }
   // What the wheel and the wager add to a landed blow, before tension. w: who won, pm: what the player played.
@@ -415,10 +441,10 @@
     res.heavy = !!(s && s.i === 2);
     a.first = a.first === 'G' ? null : a.first;
 
-    a.owed = owes(duel, res);
+    if (!a.play) a.owed = owes(duel, res);
 
     if (duel.over !== 'r') {                                      // a dead player has no posture to speak of
-      x = res.doubled ? T.TOLL_X : 1;
+      x = res.doubled ? tuned(duel, 'TOLL_X') : 1;
       dp = w === 'r' ? x * T.STRAIN[res.rm] : w === 'p' ? -T.RECOVER : x * T.CLASH_P;
       dr = w === 'p' ? (Math.floor(x * ((res.resisted ? 0 : T.STRAIN[res.pm]) + (res.pm === 'F' && hand(duel, 'F') ? T.HAND_F : 0)) * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : covers(duel, res.pm) ? 0 : x * T.CLASH;   // a full hand: he cannot recover
       if (s && !w) { dp = T.PRESS; dr = 0; }
@@ -453,11 +479,11 @@
       }
     }
 
-    if (w === 'p' && a.wheel && res.unlearned) {                  // a new blow works once: it is engraved over the top blade
+    if (w === 'p' && a.wheel && !a.play && res.unlearned) {                  // a new blow works once: it is engraved over the top blade
       a.wheel.spokes[a.wheel.i] = res.pm;
       ev.push({ t: 'learn', i: a.wheel.i, move: res.pm });
     }
-    if (w === 'p' && a.wheel) {                                   // every exchange he loses turns the wheel, by the blow that landed
+    if (w === 'p' && a.wheel && !a.play) {                                   // every exchange he loses turns the wheel, by the blow that landed
       a.wheel.i = turned(a.wheel, res.pm);
       ev.push({ t: 'turn', i: a.wheel.i, top: a.wheel.spokes[a.wheel.i] });
     }
@@ -476,12 +502,28 @@
       else s.i++;
     } else if (a.rest > 0) a.rest--;
 
+    if (a.play) {                                                 // the next of the six; after the last one the fight begins
+      res.play = { n: a.play.seq[a.play.i].n, right: w === 'p' };
+      if (w === 'p') a.play.right++;
+      if (++a.play.i >= a.play.seq.length) {
+        ev.push({ t: 'played', n: a.play.right, all: a.play.right === a.play.seq.length });
+        if (!duel.over && a.play.right === a.play.seq.length) {
+          x = Math.min(R.Karma.TUNE.PERFECT, a.max.r - 1 - a.poise.r);
+          if (x > 0) { a.poise.r += x; res.poiseR = (res.poiseR || 0) + x; ev.push({ t: 'poise', side: 'r', n: x }); }
+        }
+        a.play = null;
+        if (a.bet) a.bet.on = res.pm;
+        if (ruleOf(a) === 7) a.late = res.pm;
+        return;
+      }
+    }
+
     if (a.act === 3) {
       if (w === 'p') a.last = res.pm;
       if (a.stolen && (w === 'p' || (!w && T.WRENCH))) {                                // a win, or steel on steel, tears it out of his hand
         st = a.stolen;
         a.stolen = null;
-        a.grab = T.GRAB;
+        a.grab = tuned(duel, 'GRAB');
         ev.push({ t: 'return', move: st });
         a.burn = st;
         ev.push({ t: 'burn', move: st });
@@ -491,9 +533,9 @@
       if (w) a.toll = a.toll > 0 ? a.toll - 1 : T.TOLL;
       ev.push({ t: 'toll', n: a.toll, held: !w });
     }
-    if (a.bet) {
+    if (a.bet && !a.play) {
       if (res.pm === a.bet.on) a.bet.stake = Math.min(T.BET_MAX, a.bet.stake + 1);
-      else if (w === 'p') a.bet.stake = 1;
+      else if (w === 'p') a.bet.stake = tuned(duel, 'STAKE');
       a.bet.on = res.pm;
     }
     if (holds(a, 7)) a.late = res.pm;
@@ -522,6 +564,8 @@
   function happened(when, duel, res) {
     var a = duel && duel.altar, k, e;
     if (!a) return false;
+    if (when === 'played') return !res && !a.play;
+    if (a.play) return false;
     if (when === 'turn_2') return !res && duel.turn >= 2 && !a.str;
     if (when === 'bleed_blade') return !res && top(duel) === 'B';
     if (when === 'strain') return !res && a.poise.p * 2 >= a.max.p;
@@ -573,7 +617,7 @@
 
   R.Altar = {
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, owes: owes, forecast: forecast,
-    LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, holds: holds, happened: happened,
+    play: play, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };

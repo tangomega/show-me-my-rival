@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL — the Forge: what fights 1 to 6 make of the Rival.
-// The blow that ends it is the blow it learns. Each of the first six fights leaves one scar on the run; the scars
-// harden it from then on (R.Boons.byId.scar_*), and together with how those fights were fought they decide which
-// Rival waits in the seventh (R.Forge.of). Pure: plain JSON in, plain JSON out, no dice, no DOM, no Date.
+// Each of the first six fights leaves one scar on the run: how you ended it. What the endings mean is R.Karma's; the last
+// one colours the next fight (R.Boons.byId.grudge_*), and together with how those fights were fought they decide what the
+// Rival of the seventh is called (R.Forge.of). Pure: plain JSON in, plain JSON out, no dice, no DOM, no Date.
 (function (R) {
   'use strict';
 
@@ -129,16 +129,14 @@
     s.kill = kill; run.scars = scars;
     return key;
   }
-  // The scars as the Rival's fighter holds them: ids for its boon list, charges in its counters.
+  // How it comes back from the last ending: 'S' | 'G' | 'F', 'B' (unchanged) or null (there was none). The Rival of the last run
+  // comes back from the last of its own. Never in the seventh fight.
+  function grudge(run) { var g = ghostOf(run); return !run || run.duelN > FIGHTS ? null : g ? g.scars[g.scars.length - 1] : stale(run); }
   function arm(fighter, run) {
-    var g = ghostOf(run), c = g ? tally(g.scars) : counts(run), i, id;
-    for (i = 0; i < 4; i++) {
-      id = 'scar_' + BLOWS[i];
-      if (c[BLOWS[i]] > 0 && R.Boons.byId[id]) {
-        if (fighter.boons.indexOf(id) < 0) fighter.boons.push(id);
-        fighter.counters[id] = c[BLOWS[i]];
-      }
-    }
+    var b = grudge(run), id = 'grudge_' + b;
+    if (!isMove(b)) return;
+    if (fighter.boons.indexOf(id) < 0) fighter.boons.push(id);
+    if (b === 'G') fighter.counters[id] = R.Karma.TUNE.HOLDS;
   }
 
   // What the player's own oaths have grown to (boons oath_X): the fights of this run ended with each move.
@@ -166,18 +164,18 @@
   }
   // The manner with the habit it knows: what the player has to be told again when it changes.
   function mannerSign(run) { var t = manner(run), h = t === 'read' ? habitOf(run) : null; return h ? t + h.a + h.b : t; }
-  // What it adds to the share of true stances.
-  function mannerHonesty(run) { return manner(run) === 'cold' ? HONEST : 0; }
+  // What its manner and its grudge add to the share of true stances.
+  function mannerHonesty(run) { return (manner(run) === 'cold' ? HONEST : 0) - (grudge(run) === 'F' ? R.Karma.TUNE.LIES : 0); }
 
   // ---------------------------------------------------------------- the finishing blow
   // Fights 1 to 6 end with the player's choice of blow. What the blow gives at the fire, and what it costs: that scar.
   // S: one card more, or a rare one in place of an ordinary one when four lie there already (full). G: HEAL hp more, or VIGOR
-  // more maximum hp when the fire alone fills you up. F: the Rival takes no boon. The same blow as last time gives nothing; to let
-  // it bleed (B) gives nothing and teaches it no move.
-  var HEAL = 6, VIGOR = 2;
+  // more maximum hp when the fire alone fills you up. F: the Rival takes no boon. To
+  // turn your back (B) gives nothing, and it comes back unchanged. A challenge met gives R.Karma.TUNE.GIFT max HP besides, whatever the ending.
+  var HEAL = 3, VIGOR = 2;
   function reward(run, blow, full) {
     var hp = run.duel && run.duel.p ? run.duel.p.hp : run.pHp;
-    return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'rare' : 'card') : blow === 'G' ? (run.pMaxHp - hp <= R.Run.HEAL ? 'vigor' : 'heal') : 'deny';
+    return !isMove(blow) ? null : blow === 'S' ? (full ? 'rare' : 'card') : blow === 'G' ? (run.pMaxHp - hp <= R.Run.HEAL ? 'vigor' : 'heal') : 'deny';
   }
   // The fight is won and the finishing blow not chosen yet (the page may have been closed right there).
   function waits(run) { var d = run && run.duel; return !!d && !d.closed && d.over === 'p' && run.duelN >= 1 && run.duelN <= FIGHTS && !!d.trial && segOf(run).open === undefined; }
@@ -186,9 +184,8 @@
   function endWith(run, blow) {
     var d = run && run.duel;
     if (!d || d.closed || d.over !== 'p' || !(run.duelN >= 1 && run.duelN <= FIGHTS) || !isBlow(blow)) return false;
-    if (blow === 'B' && !bledOut(run) && !segOf(run).open) return false;
     var s = segOf(run);
-    s.open = blow === 'B' || !s.kill || !!s.open;     // it was bleeding out: that stays an option
+    s.open = true;                                    // chosen
     s.kill = blow === 'B' ? null : blow;
     return true;
   }
@@ -261,8 +258,9 @@
 
   // last: the last Rival made { key, blow, won, run }. made: { key: { n: times met at the altar, won: times beaten, run } }.
   // ways: { 'room.way': times a fight was won that way }.
+  // karma: { blow: times done }, and { 'c' + movement: 1 } once an ending has called it: what the finishing screen may name.
   // carry: the blow that ended the last seventh fight you won; the next run's Rival starts with that scar. A loss clears it.
-  function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {} }; }
+  function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {}, karma: {} }; }
   function repair(meta) {
     var f = meta.forge, k, e;
     if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
@@ -272,6 +270,7 @@
     if (!isObj(f.wait) || typeof f.wait.key !== 'string' || !Array.isArray(f.wait.scars)) f.wait = null;
     if (!isObj(f.made)) f.made = {};
     if (!isObj(f.ways)) f.ways = {};
+    if (!isObj(f.karma)) f.karma = {};
     for (k in f.ways) if (!(f.ways[k] > 0)) delete f.ways[k];
     for (k in f.made) {
       e = f.made[k];
@@ -382,7 +381,7 @@
   R.Forge = {
     SIGNS: SIGNS, SLIP: SLIP, slips: slips, slip: slip, slipOdds: slipOdds, noteSlip: noteSlip, fakes: fakes,
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
-    begin: begin, note: note, scar: scar, counts: counts, arm: arm, armPlayer: armPlayer, of: of,
+    begin: begin, note: note, scar: scar, counts: counts, arm: arm, grudge: grudge, armPlayer: armPlayer, of: of,
     defaults: defaults, repair: repair, finish: finish,
     manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
     ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
