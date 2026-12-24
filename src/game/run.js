@@ -16,6 +16,8 @@
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
   var PHASE2_EXPLOIT = 1.00;
   var HONESTY = [0.95, 0.90, 0.83, 0.76, 0.69, 0.62, 0.36];
+  // After the first run it knows you: the early stances lie more, and the last room is the heaviest.
+  var AGAIN = { honesty: [0.13, 0.1, 0.06, 0.02, 0, 0], hp: [0, 0, 0, 0, 0, 1] };
   var PHASE2_HONESTY = 0.35;
   // Offer rarity weights [common, uncommon, rare] by bonfire number (1..6)
   var RARITY_WEIGHTS = [null, [70, 27, 3], [70, 27, 3], [50, 40, 10], [50, 40, 10], [35, 45, 20], [35, 45, 20]];
@@ -359,6 +361,7 @@
     var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
     var room = fin ? null : roomOf(run, n);
     var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
+    if (!fin && run.freeRoad) { ho -= AGAIN.honesty[n - 1]; hp += AGAIN.hp[n - 1]; }
     if (!fin) ho = Math.min(0.95, ho + R.Forge.mannerHonesty(run));
     var swap = fin && k === 1 && !!run.swap, law = lawOr(run.law, R.Altar.LAWS[0].id), cards = (def && def.cards) || null;
     var later = null;

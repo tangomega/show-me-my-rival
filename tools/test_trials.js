@@ -94,6 +94,8 @@ console.log('--- the rules, one by one');
   ok(T.view(d).bet === null && T.view(d).pay === 0, 'moon: no bet on a move you cannot make'); C.resolve(d, 'S', 'F'); ok(d.trial.eyes === 2 && T.view(d).bet === 'S', 'moon: it waits, and bets on that move next');
   ({ d } = duelIn('moon', 9)); d.r.hp = 3; C.resolve(d, 'S', 'F'); ok(!d.trial.turned && d.r.hp === 1 && T.view(d).waits, 'moon: it stands until an eye has opened'); C.resolve(d, 'S', 'F'); ok(d.trial.turned && d.trial.eyes === 1, 'moon: then the sky turns');
   ({ d } = duelIn('moon', 9)); d.r.hp = 3; C.resolve(d, 'S', 'F'); C.resolve(d, 'G', 'S'); C.resolve(d, 'F', 'G'); ok(d.trial.turned, 'moon: it does not wait for ever');
+  ({ d } = duelIn('moon', 9, { turned: true, eyes: 1, bet: 'S' })); const was = d.p.hp, its = d.r.hp; C.resolve(d, 'G', 'G'); ok(d.p.hp === was - 1 && d.r.hp === its - 1, 'moon: a clash under the eclipse burns both for 1');
+  ({ d } = duelIn('moon', 9, { turned: true, eyes: 1, bet: 'S' })); d.p.hp = d.r.hp = 1; C.resolve(d, 'G', 'G'); ok(!d.over && d.p.hp === 1 && d.r.hp === 1, 'moon: that burn never kills');
 }
 {
   const { d } = duelIn('leak', 30); T.open(d, { truth: 'm' }); C.resolve(d, 'S', 'F'); ok(d.trial.last === 'm' && !d.trial.stirred && !('now' in d.trial), 'leak: who told the truth is remembered');

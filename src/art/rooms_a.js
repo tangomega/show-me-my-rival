@@ -464,7 +464,7 @@
       if (!s) s = sweep[i] = { side: side, at: -9 };
       if (s.side !== side) { s.side = side; s.at = t; }
       a = 172 + Math.max(0, (NEAR[i] - cxf) * 1.6); b = -24 - Math.max(0, (cxf - NEAR[i]) * 1.6);
-      q = smooth(clamp((t - s.at) / 0.34, 0, 1)); if (!side) q = 1 - q;
+      q = smooth(clamp((t - s.at) / 0.2, 0, 1)); if (!side) q = 1 - q;
       x = Math.round(a + (b - a) * q);
       if (x > -34 && x < W) g.drawImage(e.fgP[lit], x, fy - TOP);
     }
