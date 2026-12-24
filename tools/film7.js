@@ -6,6 +6,8 @@
 //   node tools/film7.js scenereel <id>            a long scene as numbered pictures, 30 a second
 //   node tools/film7.js reel <act> <cells> [karma as json|json] [end: v:clip:seconds,w:seconds]   a film at 30 pictures a second, as numbered files
 //   node tools/film7.js bench <act> [cells]        milliseconds a frame while they fight. SLOW=4 slows the processor like a phone's; PLAIN=1 leaves the chip's part out (it is painted by the processor here)
+//   node tools/film7.js thing <id> [act] [who r]  the act of one thing of the rooms (src/art/things7art.js) as a contact sheet, and half a second of what stays. MORE=S the 4th argument (false: a lie), SWAP=1 the other way round, DIST=72, EVERY=4, SCALE=2
+//   node tools/film7.js things                 the small pictures of all nine: 1, 2 and 6 times, on a button and on a dark bar
 //   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.  TALL=390 the whole phone screen.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -78,6 +80,21 @@ if (/^scene/.test(process.argv[2])) FILES.splice(FILES.indexOf('scenes/_stage7.j
       for (const d of r[0]) fs.writeFileSync(path.join(dir, String(f++).padStart(4, '0') + '.jpg'), Buffer.from(d.split(',')[1], 'base64')); done = r[1];
     } console.log(dir, fs.readdirSync(dir).length);
   }
+  else if (cmd === 'thing') save(['thing', a[0], a[1] || 1, a[2] || 'p', process.env.TALL ? 't' : 's', process.env.SWAP ? 'x' : ''].join('_') + (process.env.MORE || ''), await p.evaluate(([id, n, who, more, swap, dist, every, S]) => {
+    act(+n); const R = RIVAL, P = st.p, V = st.r, b = who === 'r' ? V : P, f = b === P ? V : P, fr = [], s = swap ? -1 : 1; let done = false, k = 0, t = 0, worst = 0, sec = 0;
+    P.x = P.px = 90 - s * dist / 2; V.x = V.px = 90 + s * dist / 2; P.flip = s < 0; V.flip = s > 0; for (let i = 0; i < 40; i++) tick(1000 / 60); const was = [st.cam.hold, st.cam.zf, st.cam.fast, R.Engine.timeScale, st.busy].join();
+    R.Engine.co(function* () { if (id === 'eye' || id === 'reflection') { yield* st.tell('G', {}); yield 0.5; } t = R.Engine.time; yield* R.ThingArt[id](st, b, f, more === 'false' ? false : more || (id === 'eye' ? true : undefined)); sec = R.Engine.time - t; if (was !== [st.cam.hold, st.cam.zf, st.cam.fast, R.Engine.timeScale, st.busy].join()) console.warn('not as found'); t = -1; yield 0.3; R.ThingArt.off(st, id, b); yield 0.5; done = true; });
+    while (!done && k < 600) { const q = performance.now(); tick(1000 / 60); worst = Math.max(worst, performance.now() - q); if (t && k++ % every === 0) fr.push([pic(S), t < 0 ? 'after' : (R.Engine.time - t).toFixed(2)]); }
+    const cols = Math.floor(1900 / (180 * S)), w = fr[0][0].width, h = fr[0][0].height, o = document.createElement('canvas'), g = o.getContext('2d'); o.width = cols * (w + 3); o.height = Math.ceil(fr.length / cols) * (h + 3); g.font = '11px monospace';
+    fr.forEach(([c, l], i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(c, x, y); g.fillStyle = '#f0f'; g.fillText(l, x + 4, y + 13); }); console.warn(id + ' seconds ' + sec.toFixed(2) + ', worst frame ' + worst.toFixed(1) + ' ms'); return o.toDataURL('image/png');
+  }, [a[0], a[1] || '1', a[2] || 'p', process.env.MORE || '', !!process.env.SWAP, +process.env.DIST || 72, +process.env.EVERY || 4, +process.env.SCALE || 2]));
+  else if (cmd === 'things') save('things', await p.evaluate(() => {
+    const A = RIVAL.Art, ids = ['door', 'bell', 'reflection', 'wind', 'ghost', 'eye', 'coal', 'cup', 'curtain'], o = document.createElement('canvas'), g = o.getContext('2d'); let y = 0; o.width = 9 * 26 * 6; o.height = 900; g.imageSmoothingEnabled = false; g.fillStyle = '#555'; g.fillRect(0, 0, o.width, o.height);
+    for (const z of [6, 2, 1]) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 234; c.height = 62; q.fillStyle = '#403e52'; q.fillRect(0, 0, 234, 62);
+      ids.forEach((id, i) => { const x = i * 26 + 2; q.fillStyle = RIVAL.Pal.hex[25]; q.fillRect(x, 2, 22, 22); q.fillStyle = RIVAL.Pal.hex[3]; q.fillRect(x + 2, 4, 18, 18); A.sprite(q, 'thing_' + id, x + 5, 7); q.fillStyle = RIVAL.Pal.hex[1]; q.fillRect(x - 2, 27, 26, 15); q.fillRect(x - 2, 45, 26, 12); A.sprite(q, 'thing_' + id, x + 5, 28); A.sprite(q, 'thing_' + id + '_s', x + 7, 47); });
+      g.drawImage(c, 0, y, 234 * z, 62 * z); y += 62 * z + 8; }
+    return o.toDataURL('image/png');
+  }));
   else if (cmd === 'bench') {
     const cdp = await p.context().newCDPSession(p); await p.evaluate(n => { act(+n); if (+n > 7) st.setWheel(null); }, a[0] || '1');
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW || 1 });
