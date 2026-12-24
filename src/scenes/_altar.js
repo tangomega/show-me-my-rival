@@ -74,7 +74,7 @@
       if (l && l.id === 6) { now = l.row > 0; t = !now ? 'WIN TWICE RUNNING: +' + T.POT + ' HEALTH' : l.side === 'p' ? 'WIN AGAIN: +' + T.POT + ' HEALTH' : 'IT WINS AGAIN: IT GETS +' + T.POT; c = now && l.side === 'r' ? 19 : 21; }
       if (l && l.id === 7 && m) { t = 'GLASS: YOUR ' + WORD[m] + ' COMES AGAIN'; c = 28; }
       if (l && l.id === 11) { now = !!l.n; t = now ? (l.side === 'p' ? 'YOU SLIDE: NEXT HIT ON YOU +' : 'IT SLIDES: YOUR NEXT HIT +') + T.SLIDE : l.row ? (l.side === 'p' ? 'LOSE AGAIN: YOU SLIDE' : 'WIN AGAIN: IT SLIDES') : 'LOSE TWICE RUNNING: YOU SLIDE'; c = l.side === 'p' && (now || l.row) ? 19 : now ? 21 : 10; }
-      if (l && l.id === 12) { t = 'RUBBED OUT: ITS ' + WORD[l.move] + ', YOUR ' + WORD[l.mine]; c = 10; }
+      if (l && l.id === 12) { t = 'MAX ' + T.RUBBED + ': ITS ' + WORD[l.move] + ', YOUR ' + WORD[l.mine]; c = 10; }
       rest_ = t ? { text: t, now: now, c: c } : null;
     }
     // What each button would do now if it wins and if it loses: played on copies by the real rules, with nothing of the seal.
