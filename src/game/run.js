@@ -67,7 +67,7 @@
   //   cards       [R.Text.rules ids] shown first; 'law' stands for the card of this run's law (cfg() resolves it)
   //   later       [R.Text.rules ids] shown the first time their moment comes (WHEN), in this movement or a later one
   var MOVEMENTS = [null,
-    { act: 1, name: 'The Altar', hp: 5, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['stagger', 'edge', 'learn', 'wheel_3', 'scars'] },
+    { act: 1, name: 'The Altar', hp: 6, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['stagger', 'edge', 'learn', 'wheel_3', 'scars'] },
     { act: 2, name: 'The Storm', hp: 8, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
     { act: 3, name: 'The Thief', hp: 8, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
     { act: 4, name: 'Show Me My Rival', hp: 13, exploit: 0.75, honesty: 0.38, floor: 1, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'embers', 'returns'] },
@@ -94,7 +94,7 @@
   // Choosing the middle movements (scores7): [usual value, usual spread] of each measure, and the seeded jitter. Measured
   // with tools/sim.js on the records R.Forge.of makes, over the runs that reach duel 7. rush: (blood + haste) / 2. again: how
   // often you repeated your last move. top: the share of your favourite blow. gap: favourite minus rarest. feint: Feint's share.
-  var AXIS = { trust: [0.50, 0.24], rush: [0.575, 0.10], read: [0.04, 0.12], again: [0.25, 0.07], top: [0.45, 0.075], gap: [0.235, 0.13], feint: [0.31, 0.12] };
+  var AXIS = { trust: [0.52, 0.20], rush: [0.50, 0.10], read: [0.04, 0.10], again: [0.28, 0.10], top: [0.39, 0.10], gap: [0.11, 0.20], feint: [0.31, 0.08] };
   var FORM_JITTER = 1;
   // The four faces of older builds are one fight now. The id is kept, so old saves, texts and win counts still mean it.
   var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
