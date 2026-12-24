@@ -5,6 +5,7 @@
 // Drawings of its own: the clips f9_* below, for both bodies, in game units. A body here can be without a sword (a.bare7), hold a second one (a.two7), and he can be without his cloak (a.open7).
 (function (R) {
   'use strict';
+  if (!R.Rig7) return;                               // a page without the drawings (tools/test_flow.js)
   var M = Math, PI = M.PI, RAD = PI / 180, Q = R.Pal.R7, hex = R.Pal.hex, PC = R.Pal.C, G = R.Rig7, C = G.C, OAT = PC.bone, HUSK = PC.parchment, BRAN = PC.dustBrown, SEAM = Q.gold;
   function mix(a, b, u) { return a + (b - a) * u; }
   function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }

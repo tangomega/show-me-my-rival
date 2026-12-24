@@ -41676,6 +41676,7 @@ return{stop:stop,end:function*(m){yield*(m==='S'?land():m==='G'?open():pass());}
 // ---- scenes/scene7_duel_fall.js ----
 (function(R){
 'use strict';
+if(!R.Rig7)return;
 var M=Math,PI=M.PI,RAD=PI/180,Q=R.Pal.R7,hex=R.Pal.hex,PC=R.Pal.C,G=R.Rig7,C=G.C,OAT=PC.bone,HUSK=PC.parchment,BRAN=PC.dustBrown,SEAM=Q.gold;
 function mix(a,b,u){return a+(b-a)*u;}
 function cl(x){return x< 0?0:x>1?1:x;}
