@@ -80,6 +80,7 @@
         else if (wheel && wheel.top === m) { o.tag = 'HALVED'; o.col = 8; o.c = 8; }
         else if (wheel && wheel.fresh.indexOf(m) >= 0) { o.tag = 'UNSEEN +' + A.TUNE.UNLEARNED; }
         else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'ITS BEST +' + wheel.edge; o.col = 19; }
+        if (!o.hot && c && c.over === 'p') { o.tag = 'CLASH ENDS'; o.col = 23; o.hot = true; }
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
       }
     }

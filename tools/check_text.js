@@ -204,7 +204,7 @@ const Font = globalThis.RIVAL.Font;
   console.log('seventh: ' + all.length + ' lines, ' + short + ' under 45 characters, longest ' + Math.max(...all));
 
   // rule cards as the scene draws them: name on one line, at most two lines of 140 px
-  for (const k of ['balance', 'stagger', 'law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo', 'thief', 'open_mind', 'wheel', 'wheel_2', 'wheel_3', 'learn', 'edge', 'scars', 'bulwark', 'burn', 'returns', 'toll', 'toll_2', 'wager', 'wager_2', 'late', 'late_2']) ok(!!T.rules[k], 'rule card missing: ' + k);
+  for (const k of ['balance', 'stagger', 'law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo', 'thief', 'open_mind', 'wheel', 'wheel_2', 'wheel_3', 'learn', 'edge', 'scars', 'bulwark', 'burn', 'returns', 'toll', 'toll_2', 'wager', 'wager_2', 'late', 'late_2', 'habit', 'hand_S', 'hand_G', 'hand_F', 'hand_B']) ok(!!T.rules[k], 'rule card missing: ' + k);
   for (const k of Object.keys(T.rules)) {
     const r = T.rules[k], n = Font.wrap(r.line, 140).length;
     ok(Font.width(r.name) <= 140, 'rule card name too wide: ' + k);
@@ -218,8 +218,15 @@ const Font = globalThis.RIVAL.Font;
   says('burn', new RegExp('\\+' + TU.BURN + '\\b'), 'TUNE.BURN');
   ok(TU.TURN.S === 1 && TU.TURN.F === 2 && TU.TURN.G === -1, 'rule card wheel_2: TUNE.TURN changed');
   ok(TU.EDGE[2] === 0 && TU.EDGE[3] > 0, 'rule card edge: three blades alike');
-  ok(TU.SCAR[4] === 0 && TU.SCAR[5] === 1 && TU.SCAR[6] === 3, 'rule card scars: TUNE.SCAR changed');
+  ok(TU.SCAR[4] === 0 && TU.SCAR[5] === 1 && TU.SCAR[6] === 2, 'rule card scars: TUNE.SCAR changed');
   ok(TU.B_STRAIN === 0, 'rule card wheel_3: TUNE.B_STRAIN changed');
+  says('hand_S', new RegExp('\\+' + TU.HAND_S + '\\.'), 'TUNE.HAND_S');
+  says('hand_G', new RegExp('heals you ' + TU.HAND_G + '\\.'), 'TUNE.HAND_G');
+  says('hand_F', new RegExp('by ' + TU.HAND_F + ' more'), 'TUNE.HAND_F');
+  says('hand_B', new RegExp(' ' + TU.HAND_B + ' HP down'), 'TUNE.HAND_B');
+  ok(TU.HAND === 3 && TU.HABIT === 2, 'rule cards hand_*, habit: three blades, two wins');
+  says('wheel', new RegExp('costs you ' + TU.COVER + '\\.'), 'TUNE.COVER');
+  ok(new RegExp('by ' + TU.CLASH_P + ',').test(T.rules.stagger.line), 'rule card stagger: TUNE.CLASH_P');
   says('stagger', new RegExp(': ' + TU.STAGGER + ' damage'), 'TUNE.STAGGER');
   ok(new RegExp('by ' + TU.CUT_POISE + '$').test(T.ui.seventh_fin_F_line) && new RegExp(' ' + TU.CUT_HP + ' ').test(T.ui.seventh_fin_S_line), 'the finishers say what they do');
   // the duel 1 card and the last bonfire say what the wheel will be; no text may promise one of the retired faces
@@ -229,7 +236,7 @@ const Font = globalThis.RIVAL.Font;
   // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
   const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo heavy choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
     'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
-    'act_5 act_6 act_7 wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise toll toll_0 toll_held double bet stake bet_line late ' +
+    'act_5 act_6 act_7 wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise toll toll_0 toll_held double bet stake bet_line late habit habit_cs habit_cc habit_rs habit_rf habit_pg habit_pc habit_drop clash_p ' +
     'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
   for (const k of UI7) {
     const v = T.ui['seventh_' + k];

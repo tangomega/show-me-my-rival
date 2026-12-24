@@ -69,10 +69,10 @@
   //   cards       [R.Text.rules ids] shown first; 'law' stands for the card of this run's law (cfg() resolves it)
   //   later       [R.Text.rules ids] shown the first time their moment comes (WHEN), in this movement or a later one
   var MOVEMENTS = [null,
-    { act: 1, name: 'The Altar', hp: 9, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['habit', 'edge', 'stagger', 'hand_S', 'hand_G', 'hand_F', 'hand_B', 'learn', 'wheel_3', 'scars'] },
+    { act: 1, name: 'The Altar', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['habit', 'edge', 'stagger', 'hand_S', 'hand_G', 'hand_F', 'hand_B', 'learn', 'wheel_3', 'scars'] },
     { act: 2, name: 'The Storm', hp: 11, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
     { act: 3, name: 'The Thief', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
-    { act: 4, name: 'Show Me My Rival', hp: 17, exploit: 0.75, honesty: 0.38, floor: 1, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'embers', 'returns'] },
+    { act: 4, name: 'Show Me My Rival', hp: 17, exploit: 0.75, honesty: 0.38, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'returns'] },
     { act: 5, name: 'The Toll', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'], later: ['toll_2'] },
     { act: 6, name: 'The Wager', hp: 11, exploit: 0.90, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager', 'wager_2'] },
     { act: 7, name: 'The Late Mirror', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] }

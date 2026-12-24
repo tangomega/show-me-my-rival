@@ -735,11 +735,11 @@
     seventh_burning: "{move} BURNS",
     // his habit, once it has shown itself: what it follows, and what he always does then
     seventh_habit_cs: "AFTER A CLASH: THE SAME AGAIN",
-    seventh_habit_cc: "AFTER A CLASH: WHAT BEATS IT",
+    seventh_habit_cc: "AFTER A CLASH: COUNTERS IT",
     seventh_habit_rs: "AFTER ITS HIT: THE SAME AGAIN",
     seventh_habit_rf: "AFTER ITS HIT: FEINT",
     seventh_habit_pg: "AFTER YOUR HIT: GUARD",
-    seventh_habit_pc: "AFTER YOUR HIT: WHAT BEATS IT",
+    seventh_habit_pc: "AFTER YOUR HIT: COUNTERS IT",
     seventh_habit: "A HABIT",
     seventh_habit_drop: "IT ADAPTS",
     seventh_clash_p: "THE CLASH DID IT",

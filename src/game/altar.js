@@ -38,7 +38,8 @@
     HABIT: 2,                         // how often he can be beaten through a habit once it is named; then he drops it
     B_STRAIN: 0,                      // share of strain that lands while a bleed blade is on top (he has learned to keep his feet)
     UNLEARNED: 1,                     // extra damage of a blow that is nowhere on the wheel (not while a bleed blade is on top)
-    OWED: [0, 3, 3, 2, 0, 1, 1, 2],   // times a movement's rule must happen before he can fall (1: exchanges, 2: blows of strings, 3: moves torn back)
+    OWED: [0, 4, 3, 2, 0, 1, 1, 3],   // times a movement's rule must happen before he can fall (1: exchanges, 2: blows of strings, 3: moves torn back)
+    OWED_4: { 2: 3, 5: 1, 6: 1, 7: 2 },   // the same in the finale, by the rule it brings back
     BURN: 2,                          // movement 3: extra damage of the next win with a move torn back from him
     TOLL: 2,                          // movement 5: the count, and what it starts from
     TOLL_X: 2,                        // damage and strain of the exchange the bell falls on
@@ -92,7 +93,7 @@
     var mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
     return {
       act: act, rule: rule, habit: habitOr(o.habit),
-      owed: TUNE.OWED[rule || act],                             // his posture holds until this is 0
+      owed: act === 4 ? TUNE.OWED_4[rule] : TUNE.OWED[act],                             // his posture holds until this is 0
       poise: { p: Math.max(0, Math.min(mp - 1, int(o.pP, 0))), r: Math.max(0, Math.min(mr - 1, int(o.rP, 0))) }, max: { p: mp, r: mr },
       wheel: wheelOf(o.wheel),
       toll: holds(is, 5) ? TUNE.TOLL : null, bet: holds(is, 6) ? { on: isMove(o.late) ? o.late : null, stake: 1 } : null,
@@ -425,8 +426,8 @@
       dr = Math.max(-a.poise.r, dr);
       if (a.owed > 0 && !duel.over && a.poise.r + dr >= a.max.r) {   // not yet: one below the limit
         dr = a.max.r - 1 - a.poise.r;
+        if (!res.held) ev.push({ t: 'hold_poise', side: 'r' });
         res.held = true;
-        ev.push({ t: 'hold_poise', side: 'r' });
       }
       a.poise.p += dp;
       a.poise.r += dr;
@@ -523,7 +524,7 @@
     if (when === 'turn_2') return !res && duel.turn >= 2 && !a.str;
     if (when === 'bleed_blade') return !res && top(duel) === 'B';
     if (when === 'strain') return !res && a.poise.p * 2 >= a.max.p;
-    if (when === 'edge_top') return !res && !a.str && edgeOf(a.wheel || { spokes: ['B'], i: 0 }) > 0;
+    if (when === 'edge_top') return res ? res.edge > 0 : !a.str && edgeOf(a.wheel || { spokes: ['B'], i: 0 }) > 0;
     for (k = 0; res && k < res.events.length; k++) {
       e = res.events[k];
       if (when === 'scars' ? e.t === 'status' && e.side === 'r' && e.id === 'fortify' && e.op === 'consume' : when === 'held' ? e.t === 'toll' && e.held : when === 'late' ? e.t === 'late' && e.result !== 'C' : when === 'strain_r' ? e.t === 'poise' && e.side === 'r' && e.n > 0 : e.t === when) return true;

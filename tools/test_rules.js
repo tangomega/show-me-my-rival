@@ -113,12 +113,13 @@ function shownAt(row, D) {
 const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
-  'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
-  'scenes/_altar.js: var c = R.Text.rules[due.shift()];',
-  'scenes/duel.js: if (n === 7) yield* showCards(S.form.cards);'
+  'scenes/_altar.js: cards((S.form.cards || []).slice(n));',
+  'scenes/_altar.js: i = due.filter(function (id) { return !R.Run.LOCAL[id]; }); due = []; cards(S.form.cards); cards(i);',
+  "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
+  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;'
 ];
 
 const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
@@ -449,9 +450,9 @@ const SCREENS = [
     reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 2, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
     order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
-      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
+      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'infoLine <- sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
-    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 1 },      // whole: stored, and R.Altar.mind
+    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 2 },      // whole: stored, and R.Altar.mind; top: what he expects, in the finale and by the Ledger
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.shown', 'S.input = true;'] }
 ];
 
@@ -615,7 +616,7 @@ function parityModel(simText, duelText, fails) {
   for (const [t, re, what, file] of anchors) if (!grab(fails, t, re, what, file, false)) anchorsOk = false;
   const cInfo = grab(fails, duelText, /(var info = R\.Combat\.info \? R\.Combat\.info\(duel\) : null;\n[ \t]*S\.infoLine = null;\n([ \t]*)if \(info\) \{\n[\s\S]*?\n\2\})/, 'the info block', SCN, true);
   const cHint = grab(fails, duelText, /\n([ \t]*)function hintFor\(duel\) \{\n([\s\S]*?)\n\1\}/, 'hintFor()', SCN, true);
-  const cRow = grab(fails, duelText, /\bvar hint = S\.input \? \(([^()\n]+)\) : null;/, 'the hint row', SCN, true);
+  const cRow = grab(fails, duelText, /\bvar hint = S\.input \? \(([^\n]+)\) : null;/, 'the hint row', SCN, true);
   const cStampDraw = grab(fails, duelText, /\bif \((S\.stamp !== null[^\n{]*)\) \{\n[ \t]*R\.Font\.draw\(g, S\.stamp \? ui\('trueStance'/, 'the stamp draw', SCN, true);
   const cCalled = grab(fails, duelText, /\bif \(([^\n]*?)\) called = argmaxMove\(brain\.predict\(ctx, legalP\), legalP\);/, 'the call decision', SCN, true);
   if (!(sStamp && sLedger && sTally && sTell && sCalled && cInfo && cHint && cRow && cStampDraw && cCalled && anchorsOk)) return null;
@@ -664,7 +665,8 @@ function checkParity(simText, duelText, rooms) {
     const sealed = { honest: st.honest, top: st.top, confidence: st.conf, tell: st.tell };
     const brain = { honesty: () => st.h }, cfg = { honesty: 0.5 };
     // the screen, as the scene computes it on the input window
-    const S = { input: true, called: st.called, noStance: st.noStance, stamp: null, infoLine: null, hint: null };
+    const S = { input: true, clock: 0,        // the hint and the info line take turns (S.clock); at 0 the hint shows
+      called: st.called, noStance: st.noStance, stamp: null, infoLine: null, hint: null };
     let screen, bot;
     try {
       m.info(R, duel, S, sealed, mname, brain, cfg);
@@ -853,7 +855,7 @@ function selfTests(src, base, parityOk) {
       mutate('a sim view without the Ledger', 'sim', /(\bview\.info\.ledger = )[^;\n]+;/, '$1null;', SIMV);
       mutate('a sim view without the Tally', 'sim', /(\bview\.info\.tallyH = )[^;\n]+;/, '$1null;', SIMV);
       mutate('a sim view without the coin stamp', 'sim', /(\bview\.info\.stamp = )[^;\n]+;/, '$1null;', SIMV);
-      mutate('a hint row that never shows', 'duel', /(\bvar hint = S\.input \? \()[^()\n]+(\) : null;)/, '$1null$2', SCREEN);
+      mutate('a hint row that never shows', 'duel', /(\bvar hint = S\.input \? \()[^\n]+(\) : null;)/, '$1null$2', SCREEN);
       mutate('a stamp draw with its condition inverted', 'duel', /(\bif \()(S\.stamp !== null)([^\n{]*)(\) \{\n[ \t]*R\.Font\.draw\(g, S\.stamp \?)/, '$1$2 && !($2$3)$4', SCREEN);
       // the view guards: a second conditional write, a new field, a guarded write, an alias, the bot handed the seal,
       // a public field from the seal, view handed to a helper
