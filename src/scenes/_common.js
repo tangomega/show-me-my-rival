@@ -378,8 +378,9 @@
   };
 
   // Detail panel body for a boonInfo: name, whose it is, rarity + kind, exact desc, then what its words mean, or the flavor.
-  // Draws inside (x, y, w); the caller draws the panel. Returns nothing; needs about 62 px of height.
-  K.detail = function (g, x, y, w, info, note, noteCol) {
+  // Draws inside (x, y, w); the caller draws the panel. Returns nothing; needs about 62 px of height. h: the px there are
+  // from y down, when there may be fewer: the last lines are left out where they do not fit whole.
+  K.detail = function (g, x, y, w, info, note, noteCol, h) {
     var i, ty = y;
     R.Font.draw(g, info.name, x, ty, info.rival ? 19 : 10);
     if (note) R.Font.draw(g, note, x + w, ty, noteCol || 7, K.RT);
@@ -390,6 +391,7 @@
     for (i = 0; i < info.descLines.length; i++) { R.Font.draw(g, info.descLines[i], x, ty, 10); ty += 9; }
     ty += 2;
     var more = info.noteLines.length ? info.noteLines : info.flavorLines;
+    if (h && ty + more.length * 9 - 2 > y + h) return;
     for (i = 0; i < more.length; i++) { R.Font.draw(g, more[i], x, ty, info.noteLines.length ? 8 : 12); ty += 9; }
   };
 

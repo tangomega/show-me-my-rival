@@ -7,6 +7,8 @@ const p = require('path'), src = p.join(__dirname, '..', 'src');
 for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js',
   'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js']) require(p.join(src, f));
 const R = globalThis.RIVAL;
+if (typeof navigator === 'undefined') globalThis.navigator = {};
+navigator.vibrate = () => true;
 
 // ---------------------------------------------------------------------------------------------- failures
 let fails = 0, checks = 0, where = '';
@@ -316,6 +318,10 @@ function sTitle() {
   }
   enter('title'); frames(5); tap(90, E.safe.top + 100);
   ok(!left(), 'returning title: a tap on the art must not start anything');
+  ok(cur.down(90, E.safe.top + 100) === false && cur.down(90, btn('BEGIN').y + 5) === true, 'title.down says whether a control is held'); cur.up(-9999, -9999);
+  // saving off is said in words, and only then
+  const said = on => { let n = 0; const d = R.Font.draw; R.Save.persistent = on; R.Font.draw = function (g2, t) { if (/SAVING IS OFF/.test(t)) n++; return d.apply(this, arguments); }; step(); R.Font.draw = d; return n; };
+  ok(said(false) === 1 && said(true) === 0, 'the title must say when saving is off, and only then'); R.Save.persistent = false;
   tapBtn('BEGIN'); ok(G.exit === 'startFlow', 'BEGIN -> startFlow');
   // run in progress
   mkGame(); G.meta.memory.runs = 3; runAtBonfire(1, 900 + E.H);
@@ -362,6 +368,30 @@ function sRelic() {
   if (G.exit === 'newRun') ok(G.calls[0][1] === null || G.calls[0][1] === 'relic_ashen_flask', 'fuzzed relic pick invalid');
 }
 
+// The whole row is touchable: every column belongs to at most one icon, each zone holds its icon and is as wide as the
+// spacing allows, and reaches 4 px above the row. Counts from 0 + 1 to 7 + 7 icons.
+function stripTouch(run) {
+  const own = run.pBoons, its = run.rBoons, seen = run.offer.seen, all = R.Boons.list ? R.Boons.list.map(b => b.id) : Object.keys(R.Boons.byId);
+  for (let n = 0; n <= 7; n++) for (const m of [1, n, 7]) {
+    run.pBoons = all.slice(0, n); run.rBoons = all.slice(10, 10 + m); run.offer.rivalPick = run.rBoons[m - 1] || null; run.offer.seen = true;
+    enter('bonfire'); frames(3);
+    const st = cur.peek().strip, zone = {};
+    ok(4 + n * st.pitch + 4 + m * st.pitch <= 180, 'the two halves of the strip meet: ' + n + '+' + m);
+    for (let x = 0; x < 180; x += 1) {
+      tap(4 + 20, cur.peek().cards[0].y + 8); tap(x, st.y - 4);
+      const v = cur.peek().view, id = v && v.id; if (cur.peek().cards.some(c => c.info === v)) continue;
+      (zone[id] = zone[id] || []).push(x);
+    }
+    for (const [list, at] of [[run.pBoons, i => 4 + i * st.pitch], [run.rBoons, i => 164 - i * st.pitch]]) list.forEach((id, i) => {
+      const z = zone[id] || [];
+      if (i === 0) ok(z[0] === 0 || z[z.length - 1] === 179, 'the first icon reaches the edge: ' + n + '+' + m);
+      ok(z.length >= st.pitch - 1 && z.length === z[z.length - 1] - z[0] + 1 && z[0] <= at(i) && z[z.length - 1] >= at(i) + 11, 'touch zone of icon ' + i + ' of ' + n + '+' + m + ': ' + z[0] + '..' + z[z.length - 1] + ', icon at ' + at(i));
+    });
+    if (n + m <= 6) ok(st.pitch === 22, 'few boons: 22 px each, got ' + st.pitch);
+  }
+  run.pBoons = own; run.rBoons = its; run.offer.seen = seen;
+}
+
 function sBonfire() {
   const K = R.SceneKit;
   // bonfire 1 of the very first run: tutorial lines, full intro, no taps
@@ -377,7 +407,7 @@ function sBonfire() {
   ok(btn('CONFIRM') && btn('CONFIRM').disabled, 'CONFIRM disabled until a card is selected');
   tapBtn('CONFIRM'); frames(120); ok(!left(), 'disabled CONFIRM must do nothing');
   // tap card 2, read the Rival's pick (CONFIRM locks), re-select, confirm
-  const cy = btn('CONFIRM').y - 3 - 66 - 2 - 46;
+  const cy = cur.peek().cards[0].y;
   tap(62 + 28, cy + 20); frames(2);
   ok(!btn('CONFIRM').disabled, 'CONFIRM enabled after selecting a card');
   tap(40, cur.peek().pickY + 20); frames(2);
@@ -397,7 +427,7 @@ function sBonfire() {
   delete run.offer.seen;                                             // the module memo alone must be enough
   enter('bonfire'); frames(3);
   ok(btn('DOSSIER') && !btn('DOSSIER').disabled, 're-entered bonfire should be at the card choice at once');
-  const cy3 = btn('CONFIRM').y - 3 - 66 - 2 - 46;                    // a new blow deals a fourth card, and four make a grid
+  const cy3 = cur.peek().cards[0].y;                    // a new blow deals a fourth card, and four make a grid
   if (choices.length > 3) tap(4 + 40, cy3 + 24 + 11); else tap(120 + 28, cy3 + 20);
   frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[2], 'draft(choice 2) after the dossier round trip: ' + JSON.stringify(G.calls));
@@ -408,10 +438,12 @@ function sBonfire() {
   ok(choices.length === 4, 'Dealer\'s Thumb should give 4 choices, got ' + choices.length);
   ok(run.pBoons.length === 5 && run.rBoons.length === 5, 'bonfire 5 boon counts ' + run.pBoons.length + '/' + run.rBoons.length);
   enter('bonfire'); frames(900);
-  const cy4 = btn('CONFIRM').y - 3 - 66 - 2 - 46;
+  const cy4 = cur.peek().cards[0].y, st = cur.peek().strip, shown = () => cur.peek().view.id;
+  ok(st.own === 5 && st.its === 5 && cy4 === st.y + st.h + 3, 'the strip sits on the cards');
   for (let i = 0; i < 4; i++) { tap(4 + (i & 1) * 87 + 40, cy4 + (i >> 1) * 24 + 11); frames(2); ok(!btn('CONFIRM').disabled, '4-card grid: card ' + i + ' not selectable'); }
-  for (let i = 0; i < 5; i++) { tap(4 + i * 13 + 6, cy4 - 3 - 20 + 10); frames(2); ok(btn('CONFIRM').disabled, 'viewing own boon ' + i + ' should lock CONFIRM'); }
-  for (let i = 0; i < 5; i++) { tap(164 - i * 13 + 6, cy4 - 3 - 20 + 10); frames(2); }
+  for (let i = 0; i < 5; i++) { tap(4 + i * st.pitch + 6, st.y + 10); frames(2); ok(btn('CONFIRM').disabled && shown() === run.pBoons[i], 'viewing own boon ' + i + ' should lock CONFIRM'); }
+  for (let i = 0; i < 5; i++) { tap(164 - i * st.pitch + 6, st.y + 10); frames(2); ok(shown() === run.rBoons[i], 'its boon ' + i + ' opens'); }
+  stripTouch(run);
   tap(4 + 87 + 40, cy4 + 24 + 11); frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[3], 'draft(choice 3) from the grid: ' + JSON.stringify(G.calls));
 
@@ -421,7 +453,7 @@ function sBonfire() {
     run = runAtBonfire(n, 5000 + E.H + n); choices = run.offer.choices.slice(); const doors = run.offer.doors, takes = [run.offer.rivalPick, run.offer.other && run.offer.other.id];
     ok(doors && doors.length === 2 && takes[1] && takes[0] !== takes[1] && choices.indexOf(takes[1]) < 0, 'bonfire ' + n + ' offers two doors with a boon behind each: ' + JSON.stringify([doors, takes]));
     enter('bonfire'); frames(500);
-    const y5 = btn('ENTER').y - 3 - 66 - 2 - 46;
+    const y5 = cur.peek().doors[0].y;
     ok(!left() && btn('ENTER').disabled, 'the doors come first, ENTER waits for one');
     tapBtn('ENTER'); frames(5); ok(!left() && run.offer.doors, 'disabled ENTER must do nothing');
     tap(which ? 40 : 130, y5 + 20); frames(20); tap(which ? 130 : 40, y5 + 20); frames(20); ok(!btn('ENTER').disabled, 'a door can be entered once chosen');
@@ -614,6 +646,10 @@ function sCredits() {
 }
 
 function sSettings() {
+  navigator.vibrate = null; mkGame(); G.meta.memory.wins = 1; enter('settings', { from: 'title' }); frames(10);     // iPhone
+  ok(!btn(/^HAPTICS/) && btn(/^MUTE/).w === 172, 'no HAPTICS switch where the browser cannot vibrate');
+  const was = R.Save.data.settings.muted; tap(150, btn(/^MUTE/).y + 5); ok(R.Save.data.settings.haptics !== false && R.Save.data.settings.muted === !was, 'MUTE takes the whole row'); tap(150, btn(/^MUTE/).y + 5);
+  navigator.vibrate = () => true;
   mkGame(); enter('settings', { from: 'title' }); frames(60);
   ok(!btn('REPLAY CREDITS'), 'REPLAY CREDITS hidden until the credits were seen');
   mkGame(); G.meta.memory.wins = 1; enter('settings', { from: 'title' }); frames(10);     // won, but the page closed before the roll started
@@ -681,7 +717,7 @@ for (const f of files) require(p.join(src, 'scenes', f));
 mkGame();
 staticChecks();
 scrollProbe();
-for (const [H, top, bottom] of [[320, 0, 0], [320, 14, 10], [400, 0, 0], [400, 14, 10], [356, 22, 16]]) {
+for (const [H, top, bottom] of [[276, 0, 0], [320, 0, 0], [320, 14, 10], [400, 0, 0], [400, 14, 10], [356, 22, 16]]) {
   for (const [name, fn] of SCEN) {
     E = R.Engine = mkEngine(H, top, bottom);
     mkGame();

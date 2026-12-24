@@ -89,7 +89,7 @@ The owner's Milestone 1 decisions and sign-offs are in the decisions log below.
   - O18: no mandatory timers (ruling 20). O22: seeded or chosen tables earn nothing (ruling 19).
   - O28: the gate is a habit; there is no hook or CI.
   - Size: FAIL above 700,000 bytes, WARN above 650,000. `test_all --full` is opt-in day to day and required before a milestone push.
-  - Signed off: the two pause-tap KNOWN rows until P1.6; the exploit mode's 0.5% dominated-move tolerance (revisit after P1.2); The Reflection's dominated moves as INFO until P1.2; degeneracy bounds on final-duel phases only (duels 1-6 reported); ruling 19 names no section outside this repo; acceptance bands from the chain SD (`BALANCE.md` §8d).
+  - Signed off: the two pause-tap KNOWN rows until P1.6 (fixed since, rows removed); the exploit mode's 0.5% dominated-move tolerance (revisit after P1.2); The Reflection's dominated moves as INFO until P1.2; degeneracy bounds on final-duel phases only (duels 1-6 reported); ruling 19 names no section outside this repo; acceptance bands from the chain SD (`BALANCE.md` §8d).
 
 - The game is titled **Show Me My Rival** (renamed by the owner from the working title "THE RIVAL"). The opponent is still "the Rival" in-fiction; the `RIVAL` code namespace and save key are unchanged.
 - Source is split into `src/` plain scripts on one `globalThis.RIVAL` namespace; `tools/build.js` inlines them into `index.html`.

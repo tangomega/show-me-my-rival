@@ -26,6 +26,7 @@
     S.bNew.st.glow = S.arm > 0;
     S.bDos.set(4, L.bottom - 40, 56, 24); S.bUnl.set(62, L.bottom - 40, 56, 24); S.bSet.set(120, L.bottom - 40, 56, 24);
     S.bDos.hidden = S.bUnl.hidden = S.bSet.hidden = S.first;
+    S.warnY = by - 23;
     S.remember = runs >= 1 ? K.fill(K.ui('titleRemembers', 'It remembers {runs} of you.'), { runs: runs }) : null;
     // the last Rival you made is still in the ash, wounds and all; a beaten one begins again with the last of them
     var F = R.Run.repairMeta(G.meta).forge;
@@ -66,6 +67,7 @@
       E = R.Engine; G = R.Game; K = R.SceneKit;
       S = {
         clock: 0, top: 0, bottom: 320, floorY: 180, first: false, has: false, canNew: false, leaving: false,
+        warnY: 0, noSave: [K.ui('savingOff', 'SAVING IS OFF IN THIS BROWSER.'), K.ui('savingOffWhat', 'Close the page and all is lost.')],
         arm: 0, emberT: 0, remember: null, carry: null, ghost: null, anyDown: false,
         credit: K.ui('credit', 'Developed by tangoSHELL · 2026'),
         fx: R.FX.create(96), bgOpts: { floorY: 0 }, fromArgs: { from: 'title' },
@@ -102,13 +104,14 @@
       if (S.remember) R.Font.draw(g, S.remember, 90, S.top + 54, 8, K.CS);
       if (S.ghost) R.Font.draw(g, S.ghost, 90, S.top + 64, 19, K.CS);
       if (S.carry) R.Font.draw(g, S.carry, 90, S.top + (S.ghost ? 74 : 64), S.ghost ? 8 : 19, K.CS);
+      if (!R.Save.persistent) for (i = 0; i < 2; i++) R.Font.draw(g, S.noSave[i], 90, S.warnY + i * 10, i ? 8 : 22, K.CS);
       for (i = 0; i < S.btns.length; i++) S.btns[i].draw(g);
       R.Font.draw(g, S.credit, 90, S.bottom - 11, 7, K.C);
     },
     down: function (x, y) {
-      if (!S || S.leaving) return;
+      if (!S || S.leaving) return false;
       S.anyDown = true;
-      K.press(S.btns, x, y);
+      return !!K.press(S.btns, x, y) || S.first;        // first launch: the whole screen is the button
     },
     up: function (x, y) {
       if (!S || S.leaving) return;

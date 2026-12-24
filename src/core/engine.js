@@ -2,7 +2,8 @@
 (function (R) {
   'use strict';
 
-  var W = 180, MIN_H = 320, MAX_H = 400, MAX_DT = 0.05;
+  // 276: an iPhone SE with the browser bars showing (375 x 553) still gets four device px per pixel.
+  var W = 180, MIN_H = 276, MAX_H = 400, MAX_DT = 0.05;
 
   var canvas = null, vctx = null;          // visible canvas (device pixels)
   var buf = null, g = null;                // internal 180 x H buffer
@@ -29,7 +30,7 @@
   var cos = [], coN = 0, tws = [], twN = 0;
 
   // input
-  var ptrId = null, ptrLive = false, ptrX = 0, ptrY = 0, gestured = false;
+  var ptrId = null, ptrLive = false, ptrIdle = false, ptrX = 0, ptrY = 0, gestured = false;
   var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', 'Enter': 'OK', ' ': 'OK' };
 
   // debug readout
@@ -99,7 +100,7 @@
     var dw = Math.max(1, Math.round(vw * dpr)), dh = Math.max(1, Math.round(vh * dpr));
     var H = Math.floor(W * vh / vw); H = H < MIN_H ? MIN_H : H > MAX_H ? MAX_H : H;
     var s = Math.min(Math.floor(dw / W), Math.floor(dh / H)); if (s < 1) s = 1;
-    // With the scale fixed, take any spare whole rows (still within 320..400) instead of letterboxing them.
+    // With the scale fixed, take any spare whole rows (still within MIN_H..MAX_H) instead of letterboxing them.
     var H2 = Math.floor(dh / s); H2 = H2 > MAX_H ? MAX_H : H2; if (H2 > H) H = H2;
 
     cw = W * s; ch = H * s;
@@ -262,7 +263,7 @@
 
   function releasePointer() {
     if (ptrLive && cur && cur.up) { ptrLive = false; cur.up(-9999, -9999); }
-    ptrLive = false; ptrId = null;
+    ptrLive = false; ptrId = null; ptrIdle = false;
   }
 
   function swap() {
@@ -389,14 +390,20 @@
   function ix(clientX) { return Math.floor((clientX - cssL) / cssPer); }
   function iy(clientY) { return Math.floor((clientY - cssT) / cssPer); }
 
+  // Did this press take hold of nothing, so that another finger may take over? A scene's down() answers with true (a
+  // control is held) or false (nothing is). The duel does not answer: above its active row everything acts on the
+  // press itself, so a finger there holds nothing. Any other scene that does not answer keeps its first finger.
+  function idlePress(held, y) {
+    return held === false || (held === undefined && E.sceneName === 'duel' && y < E.lay.rowY);
+  }
   function pDown(id, cx, cy) {
     firstGesture();
-    if (E.paused && !hidden()) setPaused(false);
-    if (ptrId !== null && ptrId === id) releasePointer();        // its "up" was lost (released outside the window)
-    if (ptrId !== null) return;                                  // first pointer only
+    if (E.paused && !hidden()) { setPaused(false); return; }     // the tap that ends a pause does nothing else
+    if (ptrId !== null && (ptrId === id || ptrIdle)) releasePointer();   // its "up" was lost (released outside the window), or it holds nothing
+    if (ptrId !== null) return;                                  // one pointer at a time: a held control is never interrupted
     ptrId = id; ptrX = ix(cx); ptrY = iy(cy);
     ptrLive = !blocked() && !!cur;
-    if (ptrLive && cur.down) cur.down(ptrX, ptrY);
+    ptrIdle = !ptrLive || !cur.down || idlePress(cur.down(ptrX, ptrY), ptrY);
   }
   function pMove(id, cx, cy) {
     if (id !== ptrId) return;
@@ -452,7 +459,7 @@
       if (k === '`') { E.debug = !E.debug; return; }
       if (e.repeat) return;
       firstGesture();
-      if (E.paused && !hidden()) setPaused(false);
+      if (E.paused && !hidden()) { setPaused(false); if (KEYS[k]) e.preventDefault(); return; }     // like a tap: it only ends the pause
       m = KEYS[k];
       if (m) { if (cur && cur.key && !blocked()) cur.key(m); e.preventDefault(); }
       else if (k === 'Escape' || k === 'Backspace') { if (cur && cur.back && !blocked()) cur.back(); e.preventDefault(); }

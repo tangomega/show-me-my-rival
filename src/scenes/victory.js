@@ -120,7 +120,7 @@
     A.shade(g, 11, y + 8, S.hookT < 0.1 ? 23 : 6, S.near.met ? 19 : 1);
     R.Font.draw(g, S.nearHead, 30, y + 5, 21); R.Font.draw(g, S.nearNote, 169, y + 5, S.near.met ? 7 : 22, K.RT);
     R.Font.draw(g, S.nearName, 30, y + 16, S.hookT < 0.1 ? 23 : 10);
-    R.Font.draw(g, S.nearLine, 30, y + 27, 9);
+    R.Font.draw(g, S.nearLine, Math.min(30, 170 - R.Font.width(S.nearLine)), y + 27, 9);     // the longest line starts further left, under the shape
     if (!S.next.length) return;
     g.fillStyle = K.hex(5); g.fillRect(10, y + 38, 160, 1);
     for (i = 0; i < S.next.length; i++) R.Font.draw(g, S.next[i], 10, y + 42 + i * 9, i ? 8 : 19);
