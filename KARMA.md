@@ -96,3 +96,12 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 | mixed (eight runs) | 32 to 57% | 0 to 16% | 45 to 48 |
 
 Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
+
+## The hunt (preview only)
+
+A first stretch, two stages, of an all-ruthless seventh fight built on being hunted. `run.hunt7` switches it on; the normal game never sets it, and only the button in `tools/preview.js` does. Rules in `src/game/hunt7.js`, screen in `src/scenes/scene7_hunt.js`, the beatings in `src/scenes/scene7_beat.js`, tests in `tools/test_hunt7.js`.
+
+- Only Strike, Guard and Feint. He stands up to five steps behind you and takes a step after every turn. An exchange you win gains distance, one you lose far away only brings him nearer.
+- Lose with him at your back and it is a beating of 12 to 16 seconds. A first tie there locks the blades, a second in a row is a beating too. He then waits two steps from where you lie.
+- Far away he shows a stance, and the screen says how often it is true. At your back his shadow rules one move out for certain, and the screen names the one he plays 6 times in 10.
+- No beating comes twice in a fight until all three have been seen.

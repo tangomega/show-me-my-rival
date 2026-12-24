@@ -41,9 +41,9 @@
     // the hunt (scene7_hunt.js)
     hunt: {
       names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT KNOWS YOUR WAYS'],
-      near: 'IT IS AT YOUR BACK', atBack: 'AT YOUR BACK', steps: function (n) { return n + ' STEPS'; }, lost: 'IT HAS LOST YOU', gained: function (n) { return n + (n === 1 ? ' STEP' : ' STEPS') + ' AWAY FROM IT'; }, tied: 'A TIE WITH NO ROOM LEFT', tieFar: 'A TIE. IT KEEPS COMING',
-      shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', counted: 'AT YOUR BACK YOU', expects: function (m) { return 'IT ANSWERS YOUR ' + m + ' 6 TIMES IN 10'; }, unsure: 'IT HAS NOT MADE UP ITS MIND',
-      wins: { S: '+1 STEP', G: '+2 \u2665+2', F: 'LOSES IT' },
+      near: 'IT IS AT YOUR BACK', atBack: 'AT YOUR BACK', steps: function (n) { return n + ' STEPS'; }, lost: 'IT HAS LOST YOU', gained: 'YOU GET AWAY', tied: 'A SECOND TIE. IT HAS YOU', lock: 'BLADES LOCKED. NOT ONCE MORE', locked: 'LOCKED: ANOTHER TIE IS A BEATING', cannot: "CAN'T WIN", tieFar: 'A TIE. IT KEEPS COMING',
+      shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', counted: 'AT YOUR BACK YOU', likely: function (m) { return '6 TIMES IN 10 IT WILL ' + m; },
+      to: 'TO ',
       again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', 'Far away a lost turn only brings it nearer. At your back it is a beating.']
     },
     // the pure routes: the plate of each stage
@@ -80,7 +80,7 @@
   Object.assign(T.rules, {
     hunt_1: { name: 'IT IS BEHIND YOU', line: 'It takes a step every turn. Lose far off: it is nearer. Lose at your back: a beating.' },
     hunt_2: { name: 'IT KNOWS YOUR WAYS', line: 'It counts what you do when it is at your back, and answers what you do most.' },
-    half_H1: { name: 'TWO STEPS AT A TIME', line: 'From now on it takes two steps after each turn.' },
+    half_H1: { name: 'TWO STEPS AT A TIME', line: 'It takes two steps after each turn that you do not win.' },
     half_H2: { name: 'NOWHERE TO GO', line: 'The road is broken. You can never be more than 3 steps away.' },
     soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
     soul_S2: { name: 'NOBODY RESTS', line: 'A lost turn costs a breath, a won one gives it back. Two ties in a row: both lose 2.' },

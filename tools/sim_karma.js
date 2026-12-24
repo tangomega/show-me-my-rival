@@ -35,7 +35,7 @@ function odds(d, tell, shown, mem, first) {
   let h = !shown ? null : mem.h;
   if (s && s.hunt && !first) {                                                             // the hunt: how often the stance is true, or what the shadow rules out and what he has seen you do
     const v = s.hunt, l = legal.filter(m => m !== v.no); if (!v.near) { l.forEach(m => { p[m] = m === tell ? v.truth : (1 - v.truth) / (l.length - 1); }); return p; }
-    const x = v.habit && LOSES[v.habit]; l.forEach(m => { p[m] = 1 / l.length; }); if (x && l.indexOf(x) >= 0) l.forEach(m => { p[m] = m === x ? 0.7 : 0.3 / (l.length - 1); }); return p;
+    const x = v.likely; l.forEach(m => { p[m] = 1 / l.length; }); if (x && l.indexOf(x) >= 0) l.forEach(m => { p[m] = m === x ? 0.6 : 0.4 / (l.length - 1); }); return p;
   }
   if (s && s.echo && !first) { h = s.echo === 'L' ? 1 : s.echo === 'W' ? 0 : 0.35; if (!h) { const x = LOSES[tell]; p[x] = 0.4; p[LOSES[x]] = 0.6; legal.indexOf(x) < 0 && (p[x] = 0); legal.indexOf(LOSES[x]) < 0 && (p[LOSES[x]] = 0); return p; } }
   else if (s && s.count && !first) h = s.count.length > 2 || !s.count.length ? 1 / 3 : s.count.indexOf(true) >= 0 ? 0 : s.count.length === 2 ? 1 : 0.5;
