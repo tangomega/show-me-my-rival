@@ -25385,7 +25385,7 @@ closestLoss: null, fastestDeath: null, lastWin: null,
 lastPlayed: 0, firstPlayed: 0, lastFavorite: null, favorites: [], totalTurns: 0
 },
 bosses: { max: 1, wins: {}, last: null },
-altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null, open: null },
+altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null, 4: null }, end: null, seen: 0, pair: null, pair2: null, open: null },
 forge: R.Forge.defaults()
 };
 }
@@ -26288,7 +26288,7 @@ if (run.duelN >= 7 && run.duel) {
 al.seen++;
 al.last = lawOr(run.law, al.last);
 if (formOr(run.form7)) { al.open = run.form7[0]; al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
-for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
+for (fk = 1; fk <= 4; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
 if (won) {
 al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
 if (al.law < R.Altar.LAWS.length) { al.law++; law = R.Altar.LAWS[al.law - 1].id; al.hi = Math.max(hiOf(al.hi), al.law); }

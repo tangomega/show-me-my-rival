@@ -128,7 +128,7 @@
       // The seventh fight. law: how many laws are earned (R.Altar.LAWS, in order). last: the law of the last one fought.
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
       // pair: its two middle movements (ids, ascending). pair2: those of the one before.
-      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null, open: null },
+      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null, 4: null }, end: null, seen: 0, pair: null, pair2: null, open: null },
       forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
     };
@@ -1168,7 +1168,7 @@
       al.seen++;
       al.last = lawOr(run.law, al.last);
       if (formOr(run.form7)) { al.open = run.form7[0]; al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
-      for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
+      for (fk = 1; fk <= 4; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
       if (won) {
         al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
         if (al.law < R.Altar.LAWS.length) { al.law++; law = R.Altar.LAWS[al.law - 1].id; al.hi = Math.max(hiOf(al.hi), al.law); }
