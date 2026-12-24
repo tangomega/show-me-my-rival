@@ -122,8 +122,8 @@
     slipSeen: function (k, lies, n) { return SLIPS[k].toUpperCase() + (n ? ': LIED ' + lies + ' OF ' + n + (n === 1 ? ' TIME' : ' TIMES') : ': FIRST TIME SEEN'); },
     slipWas: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' LIED' : ' TOLD THE TRUTH'); },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None. It hides nothing in this fight.', G: 'None. It hides nothing in this fight.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
-    slipTurn: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' MEANS A LIE NOW' : ' MEANS THE TRUTH NOW'); },
+    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
+    slipTurn: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ': MOSTLY LIES NOW' : ': MOSTLY TRUE NOW'); },
     endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },

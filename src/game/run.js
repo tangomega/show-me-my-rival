@@ -357,9 +357,10 @@
     if (lies) def = merged(def, { honesty: num(def.honesty, base.honesty) - lies });
     if (!so && R.Karma.recital(run.scars)) {     // six endings, not all of a kind: he has had six fights to get ready, too
       var MT = R.Karma.TUNE, sk = id === 4 ? 5 : k;
-      if (id !== 8) def = merged(def, { hp: Math.round(num(def.hp, base.rivalHp) * MT.MIX_HP[sk]), maxR: num(def.maxR, 0) + MT.MIX_R[sk] });
+      if (id !== 8) def = merged(def, { hp: Math.round(num(def.hp, base.rivalHp) * MT.MIX_HP[sk] * (id === 7 ? MT.MIX_7 : 1)), maxR: num(def.maxR, 0) + MT.MIX_R[sk] });
       def = merged(def, { hard: MT.MIX_HIT[sk] });
     }
+    if (so && R.Karma.TUNE.SOUL_R[so]) def = merged(def, { maxR: num(def.maxR, 0) + R.Karma.TUNE.SOUL_R[so] });
     return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] : 0), exploit: num(def.exploit, base.exploit) * (so ? R.Karma.TUNE.EXPLOIT[so] : 1), honesty: num(def.honesty, base.honesty) };
   }
   // The pure route this seventh fight is on. A merciful one ends with the first of its stages that he did not live through.
