@@ -704,7 +704,7 @@ function makeMonitor(store) {
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = R.Altar.TUNE.BREATH + ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0);
+        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0);
         mon.phase2Hp = d.p.hp;
         ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
