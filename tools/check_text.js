@@ -389,8 +389,8 @@ for (const h of T.dossierHeaders) ok(h.length <= 26 && h === h.toUpperCase(), 'h
 ok(T.dossierEmpty.length === 4 && T.dossierEmpty.every(l => l.length <= 78), 'dossierEmpty');
 
 // boons / unlocks
-const BOONS = 'coiled_riposte thorned_guard stone_patience iron_oath resonance ash_veil deathblow_creed mirror_etiquette serrated_edge paper_cuts salt_the_wound carrion_comfort vampires_curtsy long_con turtle_cracker debt_collector cornered spite three_faces first_blood headsman no_encores painted_smile mourning_veil hungry_mask sealing_wax spare_mask keyhole truth_candle stolen_ledger liars_tally coin_of_fools broken_pattern ash_of_forgetting last_candle ember_hoard relic_ashen_flask relic_dented_buckler relic_rusty_nail relic_cracked_mirror relic_dealers_thumb relic_liars_coin'.split(' ');
-ok(BOONS.length === 42 && Object.keys(T.boon).length === 42, 'boon count ' + Object.keys(T.boon).length);
+const BOONS = 'coiled_riposte thorned_guard stone_patience iron_oath resonance ash_veil deathblow_creed mirror_etiquette serrated_edge paper_cuts salt_the_wound carrion_comfort vampires_curtsy long_con turtle_cracker debt_collector cornered spite three_faces first_blood headsman no_encores painted_smile mourning_veil hungry_mask sealing_wax spare_mask keyhole truth_candle stolen_ledger liars_tally coin_of_fools broken_pattern ash_of_forgetting last_candle ember_hoard oath_S oath_G oath_F open_vein glass_heart held_breath long_fall restless_hands relic_ashen_flask relic_dented_buckler relic_rusty_nail relic_cracked_mirror relic_dealers_thumb relic_liars_coin'.split(' ');
+ok(BOONS.length === 50 && Object.keys(T.boon).length === 50, 'boon count ' + Object.keys(T.boon).length);
 const fl = new Set();
 for (const id of BOONS) {
   const b = T.boon[id];

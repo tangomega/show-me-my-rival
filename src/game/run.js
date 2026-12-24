@@ -568,6 +568,7 @@
     if (run.duelN === 7) build7(run);
     var D = cfg(run, { n: run.duelN, phase: 1 });
     var p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+    R.Forge.armPlayer(p, run);
     var r = rivalFighter(run, D);
     applySpent(p, s.spent.p);
     applySpent(r, s.spent.r);
@@ -630,6 +631,7 @@
       if (p.hp < 1) p.hp = 1;
     } else {
       p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+      R.Forge.armPlayer(p, run);
       applySpent(p, s.spent.p);
     }
     var before = p.moves.length ? p.moves[p.moves.length - 1] : moveOr(s.lastMove), oa = old && old.altar;
@@ -829,7 +831,7 @@
 
   // Can this card still do anything for a side that holds `ids`? The last fire (6) has no fire after it, and nothing
   // bleeds unless the side has a card that makes it bleed.
-  var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'];
+  var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'open_vein', 'relic_rusty_nail'];
   function useful(id, ids, bonfire) {
     if (id === 'spare_mask' || has(FIRE_ONLY, id)) return bonfire < 6;      // the spare mask cannot trigger in duel 7
     return !has(NEEDS_BLEED, id) || BLEEDERS.some(function (b) { return has(ids, b); });
@@ -863,10 +865,11 @@
     for (i = 0; i < run.pBoons.length; i++) { b = byId(run.pBoons[i]); if (b && b.hooks.onDraft) b.hooks.onDraft(x); }
     return x.size;
   }
-  function buildChoices(run, meta, rng, extra) {
+  // rare: a keystone lies among them (R.Boons: key).
+  function buildChoices(run, meta, rng, extra, rare) {
     var bonfire = run.duelN, i, b;
     var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
-    var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
+    var all = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); }), avail = all.filter(function (c) { return !c.key; });
     var good = avail.filter(function (c) { return useful(c.id, run.pBoons, bonfire); });
     // a card left lying at one of the last two fires stays away while there are enough others
     var left = isObj(run.passed) ? run.passed : {}, other = good.filter(function (c) { return !(left[c.id] >= bonfire - 2); });
@@ -875,6 +878,10 @@
     if (out.length < size) {                                       // too few left: the offer stays full all the same
       var act = out.some(function (c) { return !!c.active; });
       out = out.concat(drawN(avail.filter(function (c) { return out.indexOf(c) < 0 && !(act && c.active); }), size - out.length, weights, rng, true));
+    }
+    if (rare) {
+      b = all.filter(function (c) { return c.key && !(left[c.id] >= bonfire - 2); });
+      if (b.length && out.length) out[0] = rng.pick(b);
     }
     // From bonfire 2: at least one choice shares a tag with something the player owns
     if (bonfire >= 2 && out.length) {
@@ -892,6 +899,7 @@
     }
     return out.map(function (c) { return c.id; });
   }
+  var KEY_FIRES = [2, 4];
 
   // winner 'p': heal + Rival's pick + offer (stage 'bonfire'), or stage 'won' after phase 2.
   // winner 'r': stage 'dead'. Duel 7 phase 1 won: the run stays in stage 'duel' — call startPhase2.
@@ -915,9 +923,10 @@
     gift = R.Forge.reward(Object.assign({}, run, { scars: sc.slice(0, -1) }), blow, handSize(run) >= OFFER_MAX);
 
     // 1. rest
+    if (gift === 'vigor') run.pMaxHp += R.Forge.VIGOR;
     var x = {
       run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : 0), events: []
+      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : gift === 'vigor' ? R.Forge.VIGOR : 0), events: []
     };
     for (i = 0; i < run.pBoons.length; i++) {
       b = byId(run.pBoons[i]);
@@ -931,14 +940,14 @@
     var pick = rivalDraft(run, meta, dossier || null, rng);
     if (gift === 'deny') pick = { id: null, why: null };            // the dice are drawn all the same
     if (pick.id) run.rBoons.push(pick.id);
-    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0);
+    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || KEY_FIRES.indexOf(run.duelN) >= 0);
     // behind the second door it takes something else (takeDoor)
     var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();
 
     run.offer = {
       rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
-      gift: gift,                                 // what the finishing blow gave: 'card' | 'heal' | 'deny' | null
+      gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
       doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)
       other: other && other.id ? { id: other.id, why: other.why } : null,     // what the Rival takes behind doors[1] instead
       events: x.events,                    // extra: onRest events ({t:'boon'}, {t:'forget', n:0.5})

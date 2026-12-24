@@ -65,6 +65,9 @@
   var GIFT = {
     card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
     heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
+    rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
+    vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
+    oath: { short: ['YOUR OATH', 'GROWS'], line: 'Your oath grows by 1.' },
     deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
     same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
     none: { short: ['', ''], line: 'It gives you nothing for that.' }
@@ -75,7 +78,7 @@
     read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
     blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
     haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
-    clean: "You are never cut. Now every clash costs you 1 HP, and lights 1 pip more.",
+    clean: "You are hardly ever cut. Now every clash costs you 1 HP, and lights 1 pip more.",
     cold: "You doubt it, so it lies less. Lose to a stance that was true: 1 more."
   };
   function manner(t, habit) { return MANNER[t].replace('{a}', habit ? T.move(habit.a) : '').replace('{b}', habit ? T.move(habit.b) : ''); }
@@ -114,9 +117,10 @@
     gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
     goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
     GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
-    endIt: 'END IT. WHAT WILL IT BECOME?', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
-    cost: function (n) { return n > 1 ? n + ' HITS -1' : '1 HIT -1'; },      // what the scar takes off that blow in every fight from now on
-    ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it last run.', ghostWon: 'It ended your last run.',
+    endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
+    waitsHere: 'Behind both, an old face waits.', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
+    cost: function (n) { return n > 1 ? 'FIRST ' + n + ': -1' : 'FIRST: -1'; },      // what the scar takes off that blow in every fight from now on
+    ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
@@ -136,6 +140,11 @@
     forge_scar_B: [
       "I bled out. Slowly. I had time to think.",
       "You let me drip to death. I have learned to clot."
+    ],
+    forge_ghost_won: [
+      "I outlived you. I came to do it again.",
+      "You left in a hurry last time. We were not done.",
+      "I kept everything you did to me. Look."
     ],
     forge_ghost: [
       "You made me. Did you think I would stay down?",

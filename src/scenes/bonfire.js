@@ -344,7 +344,7 @@
   }
   function drawDoorDetail(g) {
     var d = S.door >= 0 ? S.doors[S.door] : null, i, y = L.detY + 5;
-    if (!d) { drawHint(g, R.Text.forge.where, R.Text.forge.whereHint); return; }
+    if (!d) { drawHint(g, R.Text.forge.where, S.n === R.Forge.GHOST - 1 && G.run.ghost ? R.Text.forge.waitsHere : R.Text.forge.whereHint); return; }
     R.Font.draw(g, d.takes, 10, y, 19); y += 10;
     for (i = 0; i < d.desc.length; i++) { R.Font.draw(g, d.desc[i], 10, y, 10); y += 9; }
     y = L.detY + L.detH - 3 - d.goal.length * 9;

@@ -140,7 +140,7 @@
     var n = S.lane, name = laneName(id, side, by);
     if (n.life > 0 && n.name === name) return;
     if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
-    else { n.name = name; n.more = 0; n.born = S.clock; n.col = side === 'r' ? 19 : 21; }
+    else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 ? 10 : side === 'r' ? 19 : 21; }
     n.life = LANE_T;
     n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
     n.hw = (R.Font.width(n.text) >> 1) + 3;
@@ -759,8 +759,8 @@
       R.Art.sprite(g, ACT_SPR[(R.Boons.byId[id].active || OPT_C).kind] || 'act_glimpse', 4 + i * 26 + 5, y + 5 + (S.pressA === i ? 1 : 0));
       if (ch > 0) R.Font.draw(g, DIGIT[ch] || '9', 4 + i * 26 + 20, y + 15, 22, OPT_R);
     }
-    var hint = S.input ? (S.hint || S.infoLine) : null;
-    if (hint) R.Font.draw(g, hint, 176, y + 8, S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
+    var hint = S.input ? (S.hint && !(S.infoLine && Math.floor(S.clock / 1.4) & 1) ? S.hint : S.infoLine || S.hint) : null;      // both: in turn
+    if (hint) R.Font.draw(g, hint, 176, y + 8, hint === S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
     // moves
     for (i = 0; i < 3; i++) {
       m = MOVES[i];
@@ -988,6 +988,7 @@
     },
     key: function (k) {
       if (!S) return;
+      if (S.overlay) { scene.back(); return; }
       k = String(k).toLowerCase();
       var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.finish ? 'B' : null;
       if (m) pick(m); else S.tapped = true;

@@ -10,8 +10,8 @@
   var FIGHTS = 6;                                 // the fights that leave a scar
   // How much each part of a fight weighs in what the Rival becomes. What you do outweighs what happens to work:
   // the moves played in a fight share USED between them, the exchanges won share WON, the last blow adds BLOW, the
-  // carried scar CARRY.
-  var W = { USED: 1.75, WON: 0.5, BLOW: 1.25, CARRY: 0.75 };
+  // carried scar CARRY. The blow that ends the sixth fight counts LAST times: the last word is the player's.
+  var W = { USED: 1.75, WON: 0.5, BLOW: 1.25, CARRY: 0.75, LAST: 2 };
   var GHOST = 4;                                  // the fight in which the Rival of the last run comes back
   var PURE = 0.62, EVEN = 0.13, BLED = 3;         // share of the leader for 'pure'; spread for 'even'; blood scars for an open wound
 
@@ -96,9 +96,9 @@
   function tally(blows) { var c = { S: 0, G: 0, F: 0, B: 0 }, i; for (i = 0; i < blows.length; i++) c[blows[i]]++; return c; }
   // The last finished Rival comes back once, in fight GHOST, with the six scars it had then and not the new ones.
   // run.ghost = { key, scars: [one to six blows], won } is stamped when the run is made; won false: it is the one that
-  // ended the last run. A run that ended before the first scar leaves nobody. Returns it in that fight, else null.
+  // ended the last run. A run that ended before the first scar leaves nobody. One that was never reached keeps waiting (wait). Returns it in that fight, else null.
   function ghostFrom(meta) {
-    var l = repair(meta).last;
+    var f = repair(meta), l = f.wait || f.last;
     return l && l.scars.length && l.scars.length <= FIGHTS && l.scars.every(isBlow) ? { key: l.key, scars: l.scars.slice(), won: !!l.won } : null;
   }
   function ghostOf(run) { return run && run.ghost && run.duelN === GHOST ? run.ghost : null; }
@@ -141,6 +141,12 @@
     }
   }
 
+  // What the player's own oaths have grown to (boons oath_X): the fights of this run ended with each move.
+  function armPlayer(fighter, run) {
+    var l = run.scars || [], i, m;
+    for (i = 0; i < 3; i++) { m = MOVES[i]; if (fighter.boons.indexOf('oath_' + m) >= 0) fighter.counters['oath_' + m] = l.filter(function (s) { return s.blow === m; }).length; }
+  }
+
   // How it fights you now (R.Boons.byId.manner_*): its temper so far, from fight 3 on. The one that came back fights as it
   // did. The seventh fight has its own answer (the wheel). null: none yet.
   var MANNER_FROM = 3, HONEST = 0.06;
@@ -165,11 +171,13 @@
 
   // ---------------------------------------------------------------- the finishing blow
   // Fights 1 to 6 end with the player's choice of blow. What the blow gives at the fire, and what it costs: that scar.
-  // S: one card more. G: HEAL hp more. F: the Rival takes no boon. The same blow as last time gives nothing; to let it bleed
-  // (B) gives nothing and teaches it no move. With four cards already on the table (full) S heals too.
-  var HEAL = 6;
+  // S: one card more, or a rare one in place of an ordinary one when four lie there already (full). G: HEAL hp more, or VIGOR
+  // more maximum hp when the fire alone fills you up. F: the Rival takes no boon. The same blow as last time gives nothing; to let
+  // it bleed (B) gives nothing and teaches it no move.
+  var HEAL = 6, VIGOR = 2;
   function reward(run, blow, full) {
-    return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'heal' : 'card') : blow === 'G' ? 'heal' : 'deny';
+    var hp = run.duel && run.duel.p ? run.duel.p.hp : run.pHp;
+    return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'rare' : 'card') : blow === 'G' ? (run.pMaxHp - hp <= R.Run.HEAL ? 'vigor' : 'heal') : 'deny';
   }
   // The fight is won and the finishing blow not chosen yet (the page may have been closed right there).
   function waits(run) { var d = run && run.duel; return !!d && !d.closed && d.over === 'p' && run.duelN >= 1 && run.duelN <= FIGHTS && !!d.trial && segOf(run).open === undefined; }
@@ -208,7 +216,7 @@
       for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.WON * s.won[m] / sum; }
       sum = s.used ? s.used.S + s.used.G + s.used.F : 0;
       for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.USED * s.used[m] / sum; }
-      if (isMove(s.blow)) w[s.blow] += W.BLOW;
+      if (isMove(s.blow)) w[s.blow] += W.BLOW * (s.n === FIGHTS ? W.LAST : 1);
       turns += num(s.turns, 0); told += num(s.told, 0); trust += num(s.trust, 0); read += num(s.read, 0); lost += num(s.lost, 0);
       if (s.how === 'clean') clean++;
       if (s.room && s.way) ways[s.room] = s.way;
@@ -254,13 +262,14 @@
   // last: the last Rival made { key, blow, won, run }. made: { key: { n: times met at the altar, won: times beaten, run } }.
   // ways: { 'room.way': times a fight was won that way }.
   // carry: the blow that ended the last seventh fight you won; the next run's Rival starts with that scar. A loss clears it.
-  function defaults() { return { last: null, carry: null, made: {}, ways: {} }; }
+  function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {} }; }
   function repair(meta) {
     var f = meta.forge, k, e;
     if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
     if (!isBlow(f.carry)) f.carry = null;
     if (!isObj(f.last) || typeof f.last.key !== 'string') f.last = null;
     else if (!Array.isArray(f.last.scars)) f.last.scars = [];
+    if (!isObj(f.wait) || typeof f.wait.key !== 'string' || !Array.isArray(f.wait.scars)) f.wait = null;
     if (!isObj(f.made)) f.made = {};
     if (!isObj(f.ways)) f.ways = {};
     for (k in f.ways) if (!(f.ways[k] > 0)) delete f.ways[k];
@@ -286,6 +295,7 @@
       if (way) f.ways[way] = (f.ways[way] || 0) + 1;
     }
     f.last = { key: rec.key, won: !!won, run: num(run.runNo, 0), done: rec.done, scars: row, carry: rec.carry };
+    f.wait = run.ghost && run.duelN < GHOST ? { key: run.ghost.key, scars: run.ghost.scars.slice(), won: run.ghost.won } : null;
     if (!rec.done || run.duelN < 7) return null;
     e = f.made[rec.key]; first = !e;
     if (!e) e = f.made[rec.key] = { n: 0, won: 0, run: num(run.runNo, 0) };
@@ -332,9 +342,9 @@
 
   R.Forge = {
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
-    begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
+    begin: begin, note: note, scar: scar, counts: counts, arm: arm, armPlayer: armPlayer, of: of,
     defaults: defaults, repair: repair, finish: finish,
-    manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL,
+    manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
     ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
     road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
   };

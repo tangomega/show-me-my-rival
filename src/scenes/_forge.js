@@ -5,6 +5,7 @@
 
   var DEEP = { S: 18, G: 27, F: 29, B: 16 }, LIT = { S: 19, G: 28, F: 30, B: 17 };
   var CS = { align: 'center', shadow: 1 }, CS2 = { align: 'center', shadow: 1, scale: 2 };
+  var NEWR = { align: 'right', shadow: 1 };
   // Where scar n sits on the 64x64 mask: x, y, direction.
   var SPOT = [null, [18, 7, 1], [45, 29, -1], [13, 33, 1], [42, 6, -1], [36, 47, -1], [29, 17, 1]];
 
@@ -90,11 +91,12 @@
   // ---------------------------------------------------------------- the finishing blow
   // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
   // S.finish = { cols: [{ m, gift, lines, noun, n }], bleed, sel, from }: before S.clock is from, a tap still belongs to the fight.
+  function sworn(run, m) { return run.pBoons.indexOf('oath_' + m) >= 0; }
   function* finisher(S) {
-    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), F, i, g;
+    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), made = R.Run.repairMeta(R.Game.meta).forge.made, F, i, g;
     if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
     F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, from: S.clock + 0.45 };
-    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
+    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || (sworn(run, M[i]) ? 'oath' : 'same')].short, good: !!g || sworn(run, M[i]), fresh: run.duelN === R.Forge.FIGHTS && !made[R.Forge.wouldBe(run, M[i])], noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
     S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
     R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
     yield function () { return F.sel !== null; };
@@ -106,18 +108,19 @@
   }
   // Its words stand right above the three move buttons. xs: their x, w: their width, y: where the band of buttons begins.
   function drawFinisher(g, F, xs, w, y) {
-    var T = R.Text.forge, i, k, c, x, h = F.bleed ? 87 : 66, y0 = y - h;
+    var T = R.Text.forge, i, k, c, x, h = F.bleed ? 97 : 76, y0 = y - h;
     px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
-    R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS);
+    R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS); R.Font.draw(g, T.endCost, 90, y0 + 14, 8, CS); y0 += 10;
     for (i = 0; i < 3; i++) {
       c = F.cols[i]; x = xs[c.m] + (w >> 1);
-      for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.gift ? 23 : 7, CS);
+      for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.good ? 23 : 7, CS);
       R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
       R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
+      if (c.fresh) R.Font.draw(g, T.isNewName, x + (w >> 1) - 1, y0 + 57, 21, NEWR);
       if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
     }
     if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
-    return y0;
+    return y0 - 10;
   }
 
   // The cut across the arena, and the words on it.
@@ -138,7 +141,7 @@
   function introLine(run, taunt, rng) {
     var l = run.scars || [], last = l.length ? l[l.length - 1].blow : null, prev = l.length > 1 ? l[l.length - 2].blow : null;
     if (run.duelN === 1) return run.carry ? taunt(run.carry === 'B' ? 'forge_carry_B' : 'forge_carry', { move: R.Text.move(run.carry) }) : null;
-    if (R.Forge.ghostOf(run)) return taunt('forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
+    if (R.Forge.ghostOf(run)) return taunt(run.ghost.won === false ? 'forge_ghost_won' : 'forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
     if (!last || run.duelN > 6 || !rng.chance(run.duelN === 2 ? 1 : 0.55)) return null;
     if (last === 'B') return taunt('forge_scar_B');
     return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });

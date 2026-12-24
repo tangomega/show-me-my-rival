@@ -259,6 +259,7 @@ const GENERIC = {
   stone_patience: 0.4, ash_of_forgetting: 0.4, cornered: 0.4, spite: 0.4, turtle_cracker: 0.4,
   ember_hoard: 0.35, long_con: 0.35, headsman: 0.35, deathblow_creed: 0.35, debt_collector: 0.3, resonance: 0.25,
   salt_the_wound: 0.25, carrion_comfort: 0.25, broken_pattern: 0.4,
+  oath_S: 0.7, oath_G: 0.6, oath_F: 0.6, open_vein: 0.8, glass_heart: 0.7, held_breath: 0.6, long_fall: 0.75, restless_hands: 0.6,
   keyhole: 0.85, truth_candle: 0.7, liars_tally: 0.5, stolen_ledger: 0.5, coin_of_fools: 0.6
 };
 const BLEED_SOURCES = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'];
@@ -647,7 +648,7 @@ function makeAdaptive(rng, reader, planner) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), boss?, rngState? }] }
 function makeScripted(script) {
   let ri = -1, mi = 0, di = 0, cur = null;
   function noop() {}
@@ -678,6 +679,7 @@ function makeScripted(script) {
       return id;
     },
     after: noop, runStart: noop, duelStart: noop,
+    blow: function () { if (!cur.blows || !cur.blows.length) throw new Error('script ran out of finishing blows in run ' + (ri + 1)); return cur.blows.shift(); },
     finish: function () { return cur.finishers && cur.finishers.length ? cur.finishers.shift() : null; }
   };
 }
@@ -999,7 +1001,7 @@ function runChain(job) {
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
@@ -1026,6 +1028,8 @@ function runChain(job) {
     for (;;) {
       if (arrivals && run.duelN === 7 && arrivals.length < job.arrivals) arrivals.push({ run: JSON.parse(JSON.stringify(Object.assign({}, run, { duel: null }))), brain: brain.serialize() });
       RUN.startDuel(run, brain);
+      const room = run.duelN <= 6 && R.Trials ? R.Forge.roomAt(run, run.duelN) : null;
+      if (room) { if (!meta.rooms) meta.rooms = {}; meta.rooms[room] = (meta.rooms[room] || 0) + 1; }      // as the scene does on the way in: the next run opens with rooms never seen
       let winner = fight(run, rng, run.duelN);
       reached = run.duelN;
       while (winner === 'p' && run.duelN === 7 && run.phase < RUN.phaseCount(run)) {
@@ -1049,7 +1053,11 @@ function runChain(job) {
         lw.n++; if (winner === 'p') lw.w++;
         for (let k = 1; k <= run.phase; k++) { lw.act[k]++; if (k < run.phase || winner === 'p') lw.won[k]++; }
       }
-      if (winner === 'p' && run.duelN <= 6) R.Forge.endWith(run, chooseBlow(run));
+      if (winner === 'p' && run.duelN <= 6) {
+        const end = script ? bot.blow() : chooseBlow(run);
+        R.Forge.endWith(run, end);
+        if (recRun) recRun.blows.push(end);
+      }
       RUN.endDuel(run, meta, winner, brain.dossier());
       if (run.stage !== 'bonfire') break;
       const off = run.offer;

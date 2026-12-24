@@ -142,7 +142,7 @@
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
       yield* room.manner();
-      if (gh) return;                          // its name was enough
+      if (gh) { yield* K.sayWait(R.SceneForge.introLine(run, K.taunt, G.crng), 0.5); return; }
       // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');

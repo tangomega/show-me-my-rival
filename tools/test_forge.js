@@ -167,7 +167,7 @@ section('3. of(): deterministic, plain JSON, every body and temper reachable');
   eq([unstable, notJson, badSum, badKey], [0, 0, 0, 0], 'of() over 4000 runs: unstable, not JSON, shares off 1, unknown body / temper');
   eq(Object.keys(tempers).sort(), F.TEMPERS.slice().sort(), 'every temper is reached');
   const built = { S: runOf('SSSSSS', { S: 3 }), G: runOf('GGGGGG', { G: 3 }), F: runOf('FFFFFF', { F: 3 }), even: runOf('SGFSGF', { S: 1, G: 1, F: 1 }), B: runOf('BBBSGF', { S: 1 }) };
-  for (const a of MOVES) for (const b of MOVES) if (a !== b) built[a + b] = runOf(a + a + a + b + b + b, { [a]: 5, [b]: 4 });
+  for (const a of MOVES) for (const b of MOVES) if (a !== b) built[a + b] = runOf(b + a + a + b + b + a, { [a]: 5, [b]: 4 });
   for (const k in built) { eq(F.of(built[k]).body, k, 'a run built to become ' + k); seen[F.of(built[k]).body] = 1; }
   eq(Object.keys(seen).sort(), F.BODIES.slice().sort(), 'every body is reached');
   eq([F.of(built.S).shape, F.of(built.SG).shape, F.of(built.even).shape], ['pure', 'split', 'even'], 'shapes');
@@ -213,7 +213,7 @@ section('4. finish(): made, first, the carried scar');
   RUN.startDuel(early).over = 'r'; RUN.endDuel(early, meta, 'r', null);
   eq([RUN.finish(early, meta, 4000).made, meta.forge.carry], [null, null], 'a run that dies early makes no Rival and clears the scar');
   eq(newRun({ carry: 'G' }, meta).carry, 'G', 'create() takes a carry');
-  eq(F.repair({ forge: { last: 7, carry: 'x', made: { a: 7, b: { n: 'x' } } } }), { last: null, carry: null, made: { b: { n: 1, won: 0, run: 0 } }, ways: {} }, 'repair() of a garbage forge');
+  eq(F.repair({ forge: { last: 7, carry: 'x', made: { a: 7, b: { n: 'x' } } } }), { last: null, carry: null, made: { b: { n: 1, won: 0, run: 0 } }, wait: null, ways: {} }, 'repair() of a garbage forge');
   eq(J(F.repair({ forge: rt(meta.forge) })), J(meta.forge), 'repair() leaves a good one alone');
 }
 
@@ -337,7 +337,7 @@ console.log('== 7. a new blow, a door, the last Rival');
       const d = R.Run.startDuel(run), kill = 'SGF'[(seed * n) % 3];
       if (F.ghostOf(run)) { met++; ok(n === F.GHOST && ['S', 'G', 'F'].every(m => d.r.counters['scar_' + m] === 2), 'fight 4 is fought with its six wounds: ' + JSON.stringify(d.r.counters)); }
       d.over = 'p'; run.seg.kill = kill; R.Run.endDuel(run, meta, 'p', null);
-      const o = run.offer, want = kill === last ? null : { S: 'card', G: 'heal', F: 'deny' }[kill]; last = kill;
+      const o = run.offer, want = kill === last ? null : { S: 'card', G: d.p.hp + R.Run.HEAL >= d.p.maxHp ? 'vigor' : 'heal', F: 'deny' }[kill]; last = kill;
       ok(o.gift === want, 'the gift follows the blow: ' + o.gift + ' / ' + want); if (want) extra++;
       ok(o.choices.length === (want === 'card' ? 4 : 3), 'one card more: ' + o.choices.length);
       ok((o.rivalPick === null) === (want === 'deny') && !(want === 'deny' && o.other), 'it takes nothing after a Feint');

@@ -13783,6 +13783,14 @@ broken_pattern: { name: "Broken Pattern", flavor: "Do the one thing it is sure y
 ash_of_forgetting: { name: "Ash of Forgetting", flavor: "Feed the fire its notes. (I'll only rewrite them.)" },
 last_candle: { name: "Last Candle", flavor: "When the rest go dark, this one refuses." },
 ember_hoard: { name: "Ember Hoard", flavor: "Warmth, saved for the worst night." },
+oath_S: { name: "Oath of Steel", flavor: "Say it with the blade, every time." },
+oath_G: { name: "Oath of Stone", flavor: "Patience, sworn aloud." },
+oath_F: { name: "Oath of Smoke", flavor: "A promise to never mean it." },
+open_vein: { name: "Open Vein", flavor: "One cut. The rest is waiting." },
+glass_heart: { name: "Glass Heart", flavor: "It rings beautifully. Once." },
+held_breath: { name: "Held Breath", flavor: "Everything, at once, after nothing." },
+long_fall: { name: "The Long Fall", flavor: "The first step is small. Then it is not." },
+restless_hands: { name: "Restless Hands", flavor: "They will not do the same thing twice." },
 relic_ashen_flask: { name: "Ashen Flask", flavor: "It tastes of the last fire. It helps anyway." },
 relic_dented_buckler: { name: "Dented Buckler", flavor: "Every dent is a blow that did not kill you." },
 relic_rusty_nail: { name: "Rusty Nail", flavor: "Pulled from a pew. It was holding a grudge." },
@@ -14063,6 +14071,9 @@ line: six ? 'Six scars. It is finished.'
 var GIFT = {
 card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
 heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
+rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
+vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
+oath: { short: ['YOUR OATH', 'GROWS'], line: 'Your oath grows by 1.' },
 deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
 same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
 none: { short: ['', ''], line: 'It gives you nothing for that.' }
@@ -14072,7 +14083,7 @@ trust: "You believe its stances. Win by answering one: 1 less. Win any other way
 read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
 blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
 haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
-clean: "You are never cut. Now every clash costs you 1 HP, and lights 1 pip more.",
+clean: "You are hardly ever cut. Now every clash costs you 1 HP, and lights 1 pip more.",
 cold: "You doubt it, so it lies less. Lose to a stance that was true: 1 more."
 };
 function manner(t, habit) { return MANNER[t].replace('{a}', habit ? T.move(habit.a) : '').replace('{b}', habit ? T.move(habit.b) : ''); }
@@ -14106,9 +14117,10 @@ carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
 gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
 goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
-endIt: 'END IT. WHAT WILL IT BECOME?', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
-cost: function (n) { return n > 1 ? n + ' HITS -1' : '1 HIT -1'; },      // what the scar takes off that blow in every fight from now on
-ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it last run.', ghostWon: 'It ended your last run.',
+endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
+waitsHere: 'Behind both, an old face waits.', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
+cost: function (n) { return n > 1 ? 'FIRST ' + n + ': -1' : 'FIRST: -1'; },      // what the scar takes off that blow in every fight from now on
+ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
 tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
 };
 Object.assign(T.taunts, {
@@ -14126,6 +14138,11 @@ forge_scar_same: [
 forge_scar_B: [
 "I bled out. Slowly. I had time to think.",
 "You let me drip to death. I have learned to clot."
+],
+forge_ghost_won: [
+"I outlived you. I came to do it again.",
+"You left in a hurry last time. We were not done.",
+"I kept everything you did to me. Look."
 ],
 forge_ghost: [
 "You made me. Did you think I would stay down?",
@@ -15443,6 +15460,48 @@ x.heal += n;
 fire(x, 'ember_hoard', { n: n });
 }
 });
+function keystone(id, name, tags, desc, hooks) { def(id, name, RA, 'player', tags, null, desc, null, hooks); byId[id].key = true; }
+function oath(m, name, tags, desc) {
+var id = 'oath_' + m;
+keystone(id, name, tags, desc, {
+outDamage: function (x) {
+var n = Math.min(4, x.self.counters[id] | 0);
+if (x.my !== m || !n) return x.dmg;
+fire(x, id, { n: n });
+return x.dmg + n;
+}
+});
+}
+oath('S', 'Oath of Steel', ['EXE'], 'Your Strike deals +1 for each fight you ended with a Strike');
+oath('G', 'Oath of Stone', ['RIP'], 'Your Guard deals +1 for each fight you ended with a Guard');
+oath('F', 'Oath of Smoke', ['TRK'], 'Your Feint deals +1 for each fight you ended with a Feint');
+keystone('open_vein', 'Open Vein', ['BLD'], 'Your first hit each duel makes it bleed, and it never stops', {
+afterExchange: function (x) {
+if (x.won && !(x.foe.status.bleed > 0) && !x.self.counters.open_vein) { x.self.counters.open_vein = 1; fire(x, 'open_vein'); x.status('foe', 'bleed', 2); }
+},
+turnStart: function (x) { if (x.foe.status.bleed === 1) x.foe.status.bleed = 2; }
+});
+keystone('glass_heart', 'Glass Heart', ['GMB', 'EXE'], 'Your hits deal +2. Hits on you deal +1', {
+outDamage: function (x) { fire(x, 'glass_heart', { n: 2 }); return x.dmg + 2; },
+inDamage: function (x) { fire(x, 'glass_heart', { n: 1 }); return x.dmg + 1; }
+});
+keystone('held_breath', 'Held Breath', ['TEN'], 'A clash lights all 3 pips at once, and costs you 1 HP', {
+onClash: function (x) { if (x.tension < 3) { x.pips = 3; x.toll = 1; fire(x, 'held_breath'); } }
+});
+keystone('long_fall', 'The Long Fall', ['CHA', 'EXE'], 'Each win in a row deals +1 more than the last, up to +3', {
+outDamage: function (x) {
+var l = x.self.results, n = 0;
+while (n < 3 && l[l.length - 1 - n] === 'W') n++;
+if (!n) return x.dmg;
+fire(x, 'long_fall', { n: n });
+return x.dmg + n;
+}
+});
+function eyes(x) { return !!x.duel.trial && x.duel.trial.id === 'moon'; }          // that room lives on repeats
+keystone('restless_hands', 'Restless Hands', ['CHA'], 'Your hits deal +2, but you cannot play a move twice in a row', {
+outDamage: function (x) { if (eyes(x)) return x.dmg; fire(x, 'restless_hands', { n: 2 }); return x.dmg + 2; },
+afterExchange: function (x) { if (!eyes(x)) x.status('self', 'sealed', 1, { move: x.my }); }
+});
 def('relic_ashen_flask', 'Ashen Flask', RA, 'player', [], 'first_death',
 'Fires heal +2', null, {
 onRest: function (x) { x.heal += 2; fire(x, 'relic_ashen_flask', { n: 2 }); }
@@ -15520,9 +15579,9 @@ headsman: 'Its Strike deals +2 once you are down to a third of your HP'
 var PIP = 'Clash: both play the same move. It lights a pip: next hit +1.';
 var BLEED = 'Bleeding: 1 HP lost at the start of each turn.', BROKEN = 'A Feint breaks a guard: no Guard on the next turn.';
 var NOTES = {
-resonance: PIP, ash_veil: PIP, deathblow_creed: PIP, relic_cracked_mirror: PIP,
+resonance: PIP, held_breath: PIP, ash_veil: PIP, deathblow_creed: PIP, relic_cracked_mirror: PIP,
 mirror_etiquette: 'Clash: both play the same move. Heals at most 2 a duel.',
-serrated_edge: BLEED, paper_cuts: BLEED, salt_the_wound: BLEED, carrion_comfort: BLEED, relic_rusty_nail: BLEED,
+serrated_edge: BLEED, open_vein: BLEED, paper_cuts: BLEED, salt_the_wound: BLEED, carrion_comfort: BLEED, relic_rusty_nail: BLEED,
 iron_oath: BROKEN, long_con: BROKEN, debt_collector: BROKEN,
 hungry_mask: 'It saw it coming: it was more than 60% sure of your move.',
 broken_pattern: 'Hardly expected: it gave that move less than 1 chance in 5.',
@@ -15533,13 +15592,12 @@ function scar(move, name, desc, hooks) {
 var id = 'scar_' + move;
 byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
 }
-function canCut(x) { return x.dmg > 1 && !x.shaved && x.tension < 3; }                  // a won exchange always cuts
+function canCut(x) { return x.dmg > 1 && x.dmg >= x.raw && x.tension < 3; }             // raw: the hit before anything took from it
 function harden(move) {
 var id = 'scar_' + move;
 return {
 inDamage: function (x) {
 if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x)) return x.dmg;
-x.shaved = true;
 x.self.counters[id]--;
 fire(x, id, { n: -1 });
 return x.dmg - 1;
@@ -15561,7 +15619,7 @@ function manner(id, name, desc, hooks) {
 id = 'manner_' + id;
 byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'manner', relic: false, tags: [], unlock: null, active: null, hooks: hooks };
 }
-function less(x, id, n) { if (!canCut(x)) return x.dmg; n = Math.min(n, x.dmg - 1); x.shaved = true; fire(x, id, { n: -n }); return x.dmg - n; }
+function less(x, id, n) { if (!canCut(x)) return x.dmg; n = Math.min(n, x.dmg - 1); fire(x, id, { n: -n }); return x.dmg - n; }
 function more(x, id) { fire(x, id, { n: 1 }); return x.dmg + 1; }
 function believed(x, m) { var t = intel(x).tell; return t ? m === R.LOSES_TO[t] : null; }      // null: no stance to believe
 function inHabit(x) {                            // the player's move against the habit it knows: 1 the habit, -1 broken, 0 neither
@@ -15668,7 +15726,8 @@ this.taken = 0;
 this.dealt = 0;
 this.pips = 1;
 this.cut = 0;                               // onClash: HP the clash costs the other side (never the last one)
-this.shaved = false;                        // inDamage: a scar or a manner has already cut this hit
+this.raw = 0;                               // inDamage: the hit before anything took from it
+this.toll = 0;                              // onClash: HP the clash costs its own side (never the last one)
 this.brokeFoe = false;
 this.brokeSelf = false;
 this.foeBleeding = this.foe.status.bleed > 0;
@@ -15946,11 +16005,12 @@ xp.clash = xr.clash = true;
 ev.push({ t: 'clash', kind: CLASH_KIND[pm], move: pm, tension: T });
 runHooks('onClash', P, xp);
 runHooks('onClash', RV, xr);
-if (xr.cut > 0 && P.hp > xr.cut) { hurt(st, 'p', xr.cut, 'clash'); ev.push({ t: 'dmg', side: 'p', n: xr.cut, by: 'clash' }); xp.taken += xr.cut; }
+i = Math.max(xr.cut, xp.toll);
+if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
 if (T >= TENSION_MAX) {
 res.rupture = true;
 ev.push({ t: 'rupture', move: pm });
-for (i = 0; i < 2; i++) {
+for (i = 0; i < 2 && P.hp > 1 && RV.hp > 1; i++) {      // both pay, or nobody does
 side = i === 0 ? 'r' : 'p';
 f = duel[side];
 if (f.hp > 1) {
@@ -16005,8 +16065,10 @@ ev.push({ t: 'status', side: w, id: 'focus', n: 0, op: 'consume', spent: W.statu
 W.status.focus = 0;
 }
 if (res.doubled) dmg *= R.Altar.TUNE.TOLL_X;            // the bell
-dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
-if (L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
+var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2);
+xl.raw = dmg;
+if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
+if (!whole && L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
 var red = Math.min(L.status.fortify, dmg);
 dmg -= red;
 ev.push({ t: 'status', side: l, id: 'fortify', n: 0, op: 'consume', spent: red });
@@ -16014,6 +16076,7 @@ L.status.fortify = 0;
 }
 dmg = Math.round(dmg);
 if (!(dmg > 0)) dmg = 0;
+if (w === 'p' && trialOf(duel) && dmg < 1) dmg = 1;
 if (al && R.Altar.resists(duel, w, pm, res)) {               // the wheel: he has died of this blow before
 dmg = dmg > 0 ? Math.max(1, Math.floor(dmg / 2)) : 0;
 res.resisted = true;
@@ -17025,7 +17088,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 var MOVES = ['S', 'G', 'F'];
 var BLOWS = ['S', 'G', 'F', 'B'];               // B: it bled out
 var FIGHTS = 6;                                 // the fights that leave a scar
-var W = { USED: 1.75, WON: 0.5, BLOW: 1.25, CARRY: 0.75 };
+var W = { USED: 1.75, WON: 0.5, BLOW: 1.25, CARRY: 0.75, LAST: 2 };
 var GHOST = 4;                                  // the fight in which the Rival of the last run comes back
 var PURE = 0.62, EVEN = 0.13, BLED = 3;         // share of the leader for 'pure'; spread for 'even'; blood scars for an open wound
 function num(v, d) { return typeof v === 'number' && v === v && isFinite(v) ? v : d; }
@@ -17099,7 +17162,7 @@ return c;
 }
 function tally(blows) { var c = { S: 0, G: 0, F: 0, B: 0 }, i; for (i = 0; i < blows.length; i++) c[blows[i]]++; return c; }
 function ghostFrom(meta) {
-var l = repair(meta).last;
+var f = repair(meta), l = f.wait || f.last;
 return l && l.scars.length && l.scars.length <= FIGHTS && l.scars.every(isBlow) ? { key: l.key, scars: l.scars.slice(), won: !!l.won } : null;
 }
 function ghostOf(run) { return run && run.ghost && run.duelN === GHOST ? run.ghost : null; }
@@ -17134,6 +17197,10 @@ fighter.counters[id] = c[BLOWS[i]];
 }
 }
 }
+function armPlayer(fighter, run) {
+var l = run.scars || [], i, m;
+for (i = 0; i < 3; i++) { m = MOVES[i]; if (fighter.boons.indexOf('oath_' + m) >= 0) fighter.counters['oath_' + m] = l.filter(function (s) { return s.blow === m; }).length; }
+}
 var MANNER_FROM = 3, HONEST = 0.06;
 function habitOf(run) { var p = pairsOf(run)[0]; return p ? { a: p.a, b: p.b } : null; }
 function manner(run) {
@@ -17151,9 +17218,10 @@ if (t === 'read') { h = habitOf(run); fighter.counters.manner_read = MOVES.index
 }
 function mannerSign(run) { var t = manner(run), h = t === 'read' ? habitOf(run) : null; return h ? t + h.a + h.b : t; }
 function mannerHonesty(run) { return manner(run) === 'cold' ? HONEST : 0; }
-var HEAL = 6;
+var HEAL = 6, VIGOR = 2;
 function reward(run, blow, full) {
-return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'heal' : 'card') : blow === 'G' ? 'heal' : 'deny';
+var hp = run.duel && run.duel.p ? run.duel.p.hp : run.pHp;
+return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'rare' : 'card') : blow === 'G' ? (run.pMaxHp - hp <= R.Run.HEAL ? 'vigor' : 'heal') : 'deny';
 }
 function waits(run) { var d = run && run.duel; return !!d && !d.closed && d.over === 'p' && run.duelN >= 1 && run.duelN <= FIGHTS && !!d.trial && segOf(run).open === undefined; }
 function bledOut(run) { var d = run && run.duel, s = run && run.seg; return !!d && d.over === 'p' && !(isObj(s) && s.kill) && s && s.turns > 0; }
@@ -17178,7 +17246,7 @@ sum = s.won ? s.won.S + s.won.G + s.won.F : 0;
 for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.WON * s.won[m] / sum; }
 sum = s.used ? s.used.S + s.used.G + s.used.F : 0;
 for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.USED * s.used[m] / sum; }
-if (isMove(s.blow)) w[s.blow] += W.BLOW;
+if (isMove(s.blow)) w[s.blow] += W.BLOW * (s.n === FIGHTS ? W.LAST : 1);
 turns += num(s.turns, 0); told += num(s.told, 0); trust += num(s.trust, 0); read += num(s.read, 0); lost += num(s.lost, 0);
 if (s.how === 'clean') clean++;
 if (s.room && s.way) ways[s.room] = s.way;
@@ -17217,13 +17285,14 @@ for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { n = num(p[MOVES[i] + MOVES[j]]
 out.sort(function (x, y) { return y.n - x.n; });
 return out.slice(0, 3);
 }
-function defaults() { return { last: null, carry: null, made: {}, ways: {} }; }
+function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {} }; }
 function repair(meta) {
 var f = meta.forge, k, e;
 if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
 if (!isBlow(f.carry)) f.carry = null;
 if (!isObj(f.last) || typeof f.last.key !== 'string') f.last = null;
 else if (!Array.isArray(f.last.scars)) f.last.scars = [];
+if (!isObj(f.wait) || typeof f.wait.key !== 'string' || !Array.isArray(f.wait.scars)) f.wait = null;
 if (!isObj(f.made)) f.made = {};
 if (!isObj(f.ways)) f.ways = {};
 for (k in f.ways) if (!(f.ways[k] > 0)) delete f.ways[k];
@@ -17248,6 +17317,7 @@ way = rec.scars[i].room && rec.scars[i].way ? rec.scars[i].room + '.' + rec.scar
 if (way) f.ways[way] = (f.ways[way] || 0) + 1;
 }
 f.last = { key: rec.key, won: !!won, run: num(run.runNo, 0), done: rec.done, scars: row, carry: rec.carry };
+f.wait = run.ghost && run.duelN < GHOST ? { key: run.ghost.key, scars: run.ghost.scars.slice(), won: run.ghost.won } : null;
 if (!rec.done || run.duelN < 7) return null;
 e = f.made[rec.key]; first = !e;
 if (!e) e = f.made[rec.key] = { n: 0, won: 0, run: num(run.runNo, 0) };
@@ -17285,9 +17355,9 @@ return true;
 }
 R.Forge = {
 FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
-begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
+begin: begin, note: note, scar: scar, counts: counts, arm: arm, armPlayer: armPlayer, of: of,
 defaults: defaults, repair: repair, finish: finish,
-manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL,
+manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
 ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
 road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
 };
@@ -17757,6 +17827,7 @@ if (run.duelN > 7) run.duelN = 7;
 if (run.duelN === 7) build7(run);
 var D = cfg(run, { n: run.duelN, phase: 1 });
 var p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+R.Forge.armPlayer(p, run);
 var r = rivalFighter(run, D);
 applySpent(p, s.spent.p);
 applySpent(r, s.spent.r);
@@ -17810,6 +17881,7 @@ p = old.p;
 if (p.hp < 1) p.hp = 1;
 } else {
 p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+R.Forge.armPlayer(p, run);
 applySpent(p, s.spent.p);
 }
 var before = p.moves.length ? p.moves[p.moves.length - 1] : moveOr(s.lastMove), oa = old && old.altar;
@@ -17985,7 +18057,7 @@ if (row[1] && m > best) { best = m; why = row[1]; }
 if (mult > COUNTER_CAP) mult = COUNTER_CAP;
 return { mult: mult, why: why };
 }
-var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'];
+var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'open_vein', 'relic_rusty_nail'];
 function useful(id, ids, bonfire) {
 if (id === 'spare_mask' || has(FIRE_ONLY, id)) return bonfire < 6;      // the spare mask cannot trigger in duel 7
 return !has(NEEDS_BLEED, id) || BLEEDERS.some(function (b) { return has(ids, b); });
@@ -18016,10 +18088,10 @@ var x = { run: run, side: 'p', size: OFFER_SIZE, events: [] }, i, b;
 for (i = 0; i < run.pBoons.length; i++) { b = byId(run.pBoons[i]); if (b && b.hooks.onDraft) b.hooks.onDraft(x); }
 return x.size;
 }
-function buildChoices(run, meta, rng, extra) {
+function buildChoices(run, meta, rng, extra, rare) {
 var bonfire = run.duelN, i, b;
 var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
-var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
+var all = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); }), avail = all.filter(function (c) { return !c.key; });
 var good = avail.filter(function (c) { return useful(c.id, run.pBoons, bonfire); });
 var left = isObj(run.passed) ? run.passed : {}, other = good.filter(function (c) { return !(left[c.id] >= bonfire - 2); });
 if (other.length >= 2 * OFFER_MAX) good = other;
@@ -18027,6 +18099,10 @@ var size = Math.min(OFFER_MAX, handSize(run) + extra), out = drawN(good, size, w
 if (out.length < size) {                                       // too few left: the offer stays full all the same
 var act = out.some(function (c) { return !!c.active; });
 out = out.concat(drawN(avail.filter(function (c) { return out.indexOf(c) < 0 && !(act && c.active); }), size - out.length, weights, rng, true));
+}
+if (rare) {
+b = all.filter(function (c) { return c.key && !(left[c.id] >= bonfire - 2); });
+if (b.length && out.length) out[0] = rng.pick(b);
 }
 if (bonfire >= 2 && out.length) {
 var own = tagsOf(run.pBoons), any = false;
@@ -18043,6 +18119,7 @@ if (b) out[out.length - 1] = b;
 }
 return out.map(function (c) { return c.id; });
 }
+var KEY_FIRES = [2, 4];
 function endDuel(run, meta, winner, dossier) {
 meta = repair(meta);
 var s = statsOf(run), i, b;
@@ -18059,9 +18136,10 @@ return null;
 if (run.stage === 'bonfire' && run.offer) return run.offer;      // already built (double call)
 var sc = run.scars || [], blow = sc.length ? sc[sc.length - 1].blow : null, gift;
 gift = R.Forge.reward(Object.assign({}, run, { scars: sc.slice(0, -1) }), blow, handSize(run) >= OFFER_MAX);
+if (gift === 'vigor') run.pMaxHp += R.Forge.VIGOR;
 var x = {
 run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : 0), events: []
+low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : gift === 'vigor' ? R.Forge.VIGOR : 0), events: []
 };
 for (i = 0; i < run.pBoons.length; i++) {
 b = byId(run.pBoons[i]);
@@ -18073,12 +18151,12 @@ var rng = rngOf(run);
 var pick = rivalDraft(run, meta, dossier || null, rng);
 if (gift === 'deny') pick = { id: null, why: null };            // the dice are drawn all the same
 if (pick.id) run.rBoons.push(pick.id);
-var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0);
+var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || KEY_FIRES.indexOf(run.duelN) >= 0);
 var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
 run.rngState = rng.state();
 run.offer = {
 rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
-gift: gift,                                 // what the finishing blow gave: 'card' | 'heal' | 'deny' | null
+gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
 doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)
 other: other && other.id ? { id: other.id, why: other.why } : null,     // what the Rival takes behind doors[1] instead
 events: x.events,                    // extra: onRest events ({t:'boon'}, {t:'forget', n:0.5})
@@ -19861,6 +19939,7 @@ R.SceneKit = K;
 'use strict';
 var DEEP = { S: 18, G: 27, F: 29, B: 16 }, LIT = { S: 19, G: 28, F: 30, B: 17 };
 var CS = { align: 'center', shadow: 1 }, CS2 = { align: 'center', shadow: 1, scale: 2 };
+var NEWR = { align: 'right', shadow: 1 };
 var SPOT = [null, [18, 7, 1], [45, 29, -1], [13, 33, 1], [42, 6, -1], [36, 47, -1], [29, 17, 1]];
 function px(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(x, y, w, h); }
 function mark(g, x, y, blow, dim) {
@@ -19926,11 +20005,12 @@ h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gi
 h.fresh = !!gift; h.blows = h.blows.concat([blow]);
 }
 function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
+function sworn(run, m) { return run.pBoons.indexOf('oath_' + m) >= 0; }
 function* finisher(S) {
-var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), F, i, g;
+var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), made = R.Run.repairMeta(R.Game.meta).forge.made, F, i, g;
 if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
 F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, from: S.clock + 0.45 };
-for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
+for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || (sworn(run, M[i]) ? 'oath' : 'same')].short, good: !!g || sworn(run, M[i]), fresh: run.duelN === R.Forge.FIGHTS && !made[R.Forge.wouldBe(run, M[i])], noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
 S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
 R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
 yield function () { return F.sel !== null; };
@@ -19941,18 +20021,19 @@ R.Audio.sfx('seal'); R.Engine.buzz([10, 30, 30]);
 return F.sel;
 }
 function drawFinisher(g, F, xs, w, y) {
-var T = R.Text.forge, i, k, c, x, h = F.bleed ? 87 : 66, y0 = y - h;
+var T = R.Text.forge, i, k, c, x, h = F.bleed ? 97 : 76, y0 = y - h;
 px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
-R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS);
+R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS); R.Font.draw(g, T.endCost, 90, y0 + 14, 8, CS); y0 += 10;
 for (i = 0; i < 3; i++) {
 c = F.cols[i]; x = xs[c.m] + (w >> 1);
-for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.gift ? 23 : 7, CS);
+for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.good ? 23 : 7, CS);
 R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
 R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
+if (c.fresh) R.Font.draw(g, T.isNewName, x + (w >> 1) - 1, y0 + 57, 21, NEWR);
 if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
 }
 if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
-return y0;
+return y0 - 10;
 }
 function drawLearn(g, h, top, height) {
 var t = h.t, y = top + Math.round(height * 0.34), i, w;
@@ -19970,7 +20051,7 @@ if (t > 0.6) for (i = 0; i < h.lines.length && i < 2; i++) R.Font.draw(g, h.line
 function introLine(run, taunt, rng) {
 var l = run.scars || [], last = l.length ? l[l.length - 1].blow : null, prev = l.length > 1 ? l[l.length - 2].blow : null;
 if (run.duelN === 1) return run.carry ? taunt(run.carry === 'B' ? 'forge_carry_B' : 'forge_carry', { move: R.Text.move(run.carry) }) : null;
-if (R.Forge.ghostOf(run)) return taunt('forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
+if (R.Forge.ghostOf(run)) return taunt(run.ghost.won === false ? 'forge_ghost_won' : 'forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
 if (!last || run.duelN > 6 || !rng.chance(run.duelN === 2 ? 1 : 0.55)) return null;
 if (last === 'B') return taunt('forge_scar_B');
 return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
@@ -23105,7 +23186,7 @@ if (!S.tutorial) yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' +
 if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
 G.meta.rooms[id] = seen + 1;
 yield* room.manner();
-if (gh) return;                          // its name was enough
+if (gh) { yield* K.sayWait(R.SceneForge.introLine(run, K.taunt, G.crng), 0.5); return; }
 var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
 if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
 if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
@@ -23788,7 +23869,7 @@ R.Font.draw(g, d.name, x + 42, y + 35, dim ? 6 : sel ? 23 : 10, K.C);
 }
 function drawDoorDetail(g) {
 var d = S.door >= 0 ? S.doors[S.door] : null, i, y = L.detY + 5;
-if (!d) { drawHint(g, R.Text.forge.where, R.Text.forge.whereHint); return; }
+if (!d) { drawHint(g, R.Text.forge.where, S.n === R.Forge.GHOST - 1 && G.run.ghost ? R.Text.forge.waitsHere : R.Text.forge.whereHint); return; }
 R.Font.draw(g, d.takes, 10, y, 19); y += 10;
 for (i = 0; i < d.desc.length; i++) { R.Font.draw(g, d.desc[i], 10, y, 10); y += 9; }
 y = L.detY + L.detH - 3 - d.goal.length * 9;
@@ -24502,7 +24583,7 @@ if (ls.length) { head('A HABIT YOU BROKE'); add({ t: 'text', h: ls.length * 9 + 
 }
 }
 rows = [];
-try { rows = T.recordLines ? T.recordLines(mem) || [] : []; } catch (e2) { rows = []; }
+try { rows = T.recordLines ? T.recordLines(G.run ? Object.assign({}, mem, { bestDuel: Math.max(mem.bestDuel | 0, G.run.duelN) }) : mem) || [] : []; } catch (e2) { rows = []; }
 if (rows.length) {
 head(header('record', mem.runs | 0));
 for (i = 0; i < rows.length; i++) {
@@ -24758,7 +24839,7 @@ function lane(id, side, by) {
 var n = S.lane, name = laneName(id, side, by);
 if (n.life > 0 && n.name === name) return;
 if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
-else { n.name = name; n.more = 0; n.born = S.clock; n.col = side === 'r' ? 19 : 21; }
+else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 ? 10 : side === 'r' ? 19 : 21; }
 n.life = LANE_T;
 n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
 n.hw = (R.Font.width(n.text) >> 1) + 3;
@@ -25306,8 +25387,8 @@ R.UI.button(g, 4 + i * 26, y + 1, 22, 22, '', ACT_OPT);
 R.Art.sprite(g, ACT_SPR[(R.Boons.byId[id].active || OPT_C).kind] || 'act_glimpse', 4 + i * 26 + 5, y + 5 + (S.pressA === i ? 1 : 0));
 if (ch > 0) R.Font.draw(g, DIGIT[ch] || '9', 4 + i * 26 + 20, y + 15, 22, OPT_R);
 }
-var hint = S.input ? (S.hint || S.infoLine) : null;
-if (hint) R.Font.draw(g, hint, 176, y + 8, S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
+var hint = S.input ? (S.hint && !(S.infoLine && Math.floor(S.clock / 1.4) & 1) ? S.hint : S.infoLine || S.hint) : null;      // both: in turn
+if (hint) R.Font.draw(g, hint, 176, y + 8, hint === S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
 for (i = 0; i < 3; i++) {
 m = MOVES[i];
 var dis = !S.finish && (!S.input || !canPick(m));
@@ -25521,6 +25602,7 @@ if (S.press) { var m = btnAt(x, y); if (m === S.press) pick(m); S.press = null; 
 },
 key: function (k) {
 if (!S) return;
+if (S.overlay) { scene.back(); return; }
 k = String(k).toLowerCase();
 var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.finish ? 'B' : null;
 if (m) pick(m); else S.tapped = true;

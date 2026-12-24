@@ -99,13 +99,13 @@ function restRun(pBoons, pHp, meta, seed) {
 section('0. Boon table sanity');
 (function () {
   const boons = B.list.filter(b => !b.relic), relics = B.list.filter(b => b.relic);
-  eq(boons.length, 36, 'boon count');
+  eq(boons.length, 44, 'boon count');
   eq(relics.length, 6, 'relic count');
   const rar = { common: 0, uncommon: 0, rare: 0 }, who = { both: 0, rival: 0, player: 0 };
   boons.forEach(b => { rar[b.rarity]++; who[b.who]++; });
-  eq(rar.common + '/' + rar.uncommon + '/' + rar.rare, '14/14/8', 'rarity split C/U/R');
-  eq(who.both + '/' + who.rival + '/' + who.player, '21/6/9', 'who split both/rival/player');
-  eq(boons.filter(b => !b.unlock).length, 20, 'boons open from run 1');
+  eq(rar.common + '/' + rar.uncommon + '/' + rar.rare, '14/14/16', 'rarity split C/U/R');
+  eq(who.both + '/' + who.rival + '/' + who.player, '21/6/17', 'who split both/rival/player');
+  eq(boons.filter(b => !b.unlock).length, 28, 'boons open from run 1');
   eq(boons.filter(b => b.active).length, 3, 'actives');
   let maxLen = 0;
   B.list.forEach(b => {
@@ -128,7 +128,7 @@ section('0. Boon table sanity');
   const ids = {};
   RUN.UNLOCKS.forEach(u => { ids[u.id] = 1; ok(u.id && u.type && u.ref && u.name && u.how && typeof u.check === 'function', 'unlock entry complete: ' + u.id); });
   eq(Object.keys(ids).length, 23, 'unlock conditions');
-  console.log('  36 boons (14C/14U/8R, 21 both / 6 rival / 9 player, 20 open), 6 relics, 28 unlock items / 23 conditions');
+  console.log('  44 boons (14C/14U/16R, 21 both / 6 rival / 17 player, 28 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,7,7,7,7,8', 'duel HP table');
   eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '5,8,8,13,6,7,9', 'every movement gives its own HP');
@@ -654,6 +654,39 @@ T('truth_candle', () => {
   d = mk(['keyhole']);
   eq(C.useActive(d, 'truth_candle').ok, false, 'not owned');
 });
+// ---- keystones (player only)
+['S', 'G', 'F'].forEach(m => T('oath_' + m, () => {
+  const beat = { S: 'F', G: 'S', F: 'G' }, base = { S: 3, G: 2, F: 2 }, n = beat[m];
+  const w = c => { const d = mk(['oath_' + m], [], { rHp: 30, rMax: 30 }); d.p.counters['oath_' + m] = c; return turn(d, m, n); };
+  eq(w(0).dmgR, base[m], 'nothing sworn yet'); eq(w(2).dmgR, base[m] + 2, '+1 for each such ending');
+  eq(w(6).dmgR, base[m] + 4, 'never more than +4');
+  const d = mk(['oath_' + m], [], { rHp: 30, rMax: 30 }), o = n; d.p.counters['oath_' + m] = 3;
+  eq(turn(d, o, beat[o]).dmgR, base[o], 'only that move');
+}));
+T('open_vein', () => {
+  const d = mk(['open_vein'], [], { rHp: 30, rMax: 30 });
+  turn(d, 'S', 'F'); ok(d.r.status.bleed > 0, 'the first hit opens it');
+  const hp = d.r.hp; for (let i = 0; i < 3; i++) turn(d, 'S', 'S');
+  eq(hp - d.r.hp, 3, '1 HP each turn, and it does not stop');
+});
+T('glass_heart', () => {
+  eq(turn(mk(['glass_heart']), 'S', 'F').dmgR, 5, 'your hits +2'); eq(turn(mk(['glass_heart']), 'F', 'S').dmgP, 4, 'hits on you +1');
+});
+T('held_breath', () => {
+  const d = mk(['held_breath']), hp = d.p.hp, res = turn(d, 'G', 'G');
+  eq(d.tension, 3, 'three pips at once'); eq(hp - d.p.hp, 1, 'for 1 HP'); eq(res.dmgR, 0, 'the Rival pays nothing');
+  const again = turn(d, 'G', 'G'); eq(again.dmgP + ',' + again.dmgR, '1,1', 'the next clash is an ordinary Rupture, not charged twice');
+});
+T('long_fall', () => {
+  const d = mk(['long_fall'], [], { rHp: 60, rMax: 60 }), got = [0, 1, 2, 3, 4].map(() => turn(d, 'S', 'F').dmgR);
+  eq(got.join(), '3,4,5,6,6', 'each win in a row +1 more, up to +3');
+  turn(d, 'F', 'S'); eq(turn(d, 'S', 'F').dmgR, 3, 'a lost exchange starts it over');
+});
+T('restless_hands', () => {
+  const d = mk(['restless_hands'], [], { rHp: 60, rMax: 60 });
+  eq(turn(d, 'S', 'F').dmgR, 5, '+2'); C.beginTurn(d); ok(C.legal(d, 'p').indexOf('S') < 0, 'not the same move again');
+  turn(d, 'G', 'S'); C.beginTurn(d); ok(C.legal(d, 'p').indexOf('S') >= 0, 'free again a turn later');
+});
 T('stolen_ledger', () => {
   let d = mk(['stolen_ledger']);
   eq(C.info(d).ledger, true, 'info.ledger');
@@ -1124,9 +1157,9 @@ section('4b. Run, draft, memory and unlock checks');
   RUN.create(broken, { seed: 1, now: 5 });
   ok(broken.counters && broken.counters.drafts === 0 && broken.memory.runs === 4 && Array.isArray(broken.memory.favorites), 'meta repaired in place');
   eq(RUN.relics(RUN.defaultMeta()).length, 0, 'no relics on a fresh meta');
-  eq(RUN.pool(RUN.defaultMeta(), 'p').length, 17, 'fresh player pool = 17');
+  eq(RUN.pool(RUN.defaultMeta(), 'p').length, 25, 'fresh player pool = 25 (8 keystones)');
   eq(RUN.pool(RUN.defaultMeta(), 'r').length, 16, 'fresh rival pool = 16');
-  eq(RUN.pool(allMeta(), 'p').length, 30, 'full player pool = 30');
+  eq(RUN.pool(allMeta(), 'p').length, 38, 'full player pool = 38 (8 keystones)');
   eq(RUN.pool(allMeta(), 'r').length, 27, 'full rival pool = 27');
   eq(RUN.create(RUN.defaultMeta(), { seed: 1, relicId: 'relic_ashen_flask', now: 1 }).relicId, null, 'locked relic refused');
 
@@ -1162,7 +1195,7 @@ section('4b. Run, draft, memory and unlock checks');
 
   // no dead cards, for either side and behind either door; the offer stays full
   {
-    const src = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'], fire = ['ember_hoard', 'ash_of_forgetting', 'spare_mask'];
+    const src = ['serrated_edge', 'paper_cuts', 'open_vein', 'relic_rusty_nail'], fire = ['ember_hoard', 'ash_of_forgetting', 'spare_mask'];
     const dead = (id, own, b) => (b >= 6 && fire.indexOf(id) >= 0) || (['salt_the_wound', 'carrion_comfort'].indexOf(id) >= 0 && !own.some(o => src.indexOf(o) >= 0));
     let n = 0, bleed = 0;
     for (let s = 0; s < 300; s++) {
