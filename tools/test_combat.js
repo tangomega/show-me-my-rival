@@ -131,9 +131,9 @@ section('0. Boon table sanity');
   console.log('  44 boons (14C/14U/16R, 21 both / 6 rival / 17 player, 28 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,7,7,7,7,7,8', 'duel HP table');
-  eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '6,8,8,13,6,7,9', 'every movement gives its own HP');
+  eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '11,11,11,17,12,11,12', 'every movement gives its own HP');
   eq(RUN.HEAL, 3, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
-  eq(RUN.PHASE2_HEAL, 9, 'PHASE2_HEAL (the finisher G)');
+  eq(RUN.PHASE2_HEAL, 4, 'PHASE2_HEAL (the finisher G)');
 })();
 
 // ================================================================== 1. core rules
@@ -1284,7 +1284,7 @@ section('4b. Run, draft, memory and unlock checks');
   run.duel.p.hp = 5; run.duel.p.status.bleed = 2; run.duel.p.status.guardBroken = 1;
   d = RUN.startPhase2(run);
   ok(d.phase === 2 && d.tension === 0 && d.altar.act === run.form7[1] && d.r.hp === RUN.MOVEMENTS[run.form7[1]].hp && run.form7[2] === 3, 'phase 2 duel, and a first fight has the Thief third: ' + run.form7);
-  eq(d.p.hp, Math.min(RUN.PLAYER_MAX_HP, 5 + RUN.PHASE2_HEAL + R.Altar.TUNE.BREATH), 'phase 2 heal (capped at max HP)'); ok(d.p.status.bleed === 0 && d.p.status.guardBroken === 0, 'statuses cleared');
+  eq(d.p.hp, 5 + RUN.PHASE2_HEAL, 'a stale save with no finisher chosen catches its breath'); ok(d.p.status.bleed === 0 && d.p.status.guardBroken === 0, 'statuses cleared');
   eq(d.r.boons.filter(id => !/^(scar|manner)$/.test(B.byId[id].who)).length, 6, 'rival keeps its boons');
   d.r.hp = 1; d.r.boons = []; d.r.status.fortify = 0; C.beginTurn(d);
   RUN.record(run, m, C.resolve(d, 'G', 'S'), null);
@@ -1362,12 +1362,12 @@ section('4d. The seventh fight: every form walks its movements with the rules th
         eq(d.tension, ph.floor || 0, tag + 'phase ' + k + ' tension falls back to the floor');
         // the phase is won
         d.p.hp = hp; run.pHp = hp; d.over = 'p';
-        RUN.endDuel(run, meta, 'p', null);
+        d.altar.fin = k % 2 ? 'G' : 'F'; RUN.endDuel(run, meta, 'p', null);
         if (k < n) {
           eq(run.stage, 'duel', tag + 'phase ' + k + ' won: the run goes on');
-          const next = b.phases[k], heal = R.Altar.TUNE.BREATH + (next.heal !== undefined ? next.heal : RUN.PHASE2_HEAL);
+          const next = b.phases[k], G = k % 2 === 1, gift = R.Altar.breathe({ hp: hp, maxHp: d.p.maxHp }, RUN.PHASE2_HEAL), heal = G ? gift.heal : 0;
           d = RUN.nextPhase(run);
-          eq(d.p.status.fortify, heal > 0 ? 0 : R.Altar.TUNE.FORTIFY, tag + 'no heal to give: fortify entering phase ' + (k + 1));
+          eq(d.p.status.fortify, G ? gift.block : 0, tag + 'what it could not heal: fortify entering phase ' + (k + 1));
           eq(d.p.hp, Math.min(d.p.maxHp, hp + heal), tag + 'heal entering phase ' + (k + 1));
           eq(d.pendingEvents.filter(e => e.t === 'heal').length, heal > 0 ? 1 : 0, tag + 'heal event entering phase ' + (k + 1));
           eq(d.p.moves.length, 0, tag + 'the player starts phase ' + (k + 1) + ' with a clean record');
@@ -1412,7 +1412,7 @@ section('4d. The seventh fight: every form walks its movements with the rules th
 section('4e. Never-losing turns by source: 500 random reachable states per face phase');
 {
   const LOSES_TO = R.LOSES_TO;
-  const SOURCES = ['guard_break_r', 'guard_break_p', 'seal', 'theft', 'fortify2', 'save', 'floor3', 'called', 'mimic', 'other'];
+  const SOURCES = ['guard_break_r', 'guard_break_p', 'seal', 'theft', 'fortify2', 'save', 'held', 'floor3', 'called', 'mimic', 'other'];
   // A cell can repeat when it lasts 3+ turns, whatever its source: a phase rule (left Infinity), a seal or a
   // guard break with 3+ turns left, or a save that can fire again. Designed sources last 1-2 turns.
   const repeats = c => c.left >= 3;
@@ -1438,7 +1438,7 @@ section('4e. Never-losing turns by source: 500 random reachable states per face 
           out.push({ side: X, move: m, level: 'exchange', tag: tag, left: left });
           return;
         }
-        let lost = false, absorbed = false, saved = false, savesAgain = false;   // (b) every cell against the foe's legal moves, on a copy
+        let lost = false, held = false, absorbed = false, saved = false, savesAgain = false;   // (b) every cell against the foe's legal moves, on a copy
         for (const om of LY) {
           const pm = X === 'p' ? m : om, rm = X === 'p' ? om : m;
           const c = C.clone(d);
@@ -1446,6 +1446,7 @@ section('4e. Never-losing turns by source: 500 random reachable states per face 
           const before = c[X].hp;
           const res = C.resolve(c, pm, rm, { unchecked: true });
           if (c[X].hp < before) { lost = true; break; }
+          if (X === 'r' && res.held) held = true;   // short-lived: tools/test_altar.js §15 proves the debt is always paid; at 1 HP until the rule of the place has happened
           if (res.events.some(e => e.t === 'status' && e.side === X && e.id === 'fortify' && e.op === 'consume')) absorbed = true;
           if (res.events.some(e => e.t === 'saved' && e.side === X)) {
             saved = true;
@@ -1462,8 +1463,9 @@ section('4e. Never-losing turns by source: 500 random reachable states per face 
           }
         }
         if (lost) return;
-        if (saved) out.push({ side: X, move: m, level: 'hp', tag: 'save', left: savesAgain ? Infinity : 1 });
-        else if (absorbed && d[X].status.fortify >= 2) out.push({ side: X, move: m, level: 'hp', tag: 'fortify2', left: 1 });
+        if (held) out.push({ side: X, move: m, level: 'hp', tag: 'held', left: 1 });
+        else if (saved) out.push({ side: X, move: m, level: 'hp', tag: 'save', left: savesAgain ? Infinity : 1 });
+        else if (absorbed && d[X].status.fortify >= 1) out.push({ side: X, move: m, level: 'hp', tag: 'fortify2', left: 1 });
         else out.push({ side: X, move: m, level: 'hp', tag: ruleTag(d), left: Infinity });
       });
     });

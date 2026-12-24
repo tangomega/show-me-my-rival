@@ -188,7 +188,7 @@ section('4. finish(): made, first, the carried scar');
     const d = RUN.startDuel(run);
     if (last) {
       while (run.phase < RUN.phaseCount(run)) { run.duel.over = 'p'; RUN.endDuel(run, meta, 'p', null); RUN.nextPhase(run); }
-      const e = run.duel; e.p.boons = []; e.r.boons = []; C.beginTurn(e);
+      const e = run.duel; e.altar.owed = 0; e.p.boons = []; e.r.boons = []; C.beginTurn(e);
       if (last === 'B') { e.r.hp = 9; RUN.record(run, meta, C.resolve(e, 'S', 'S'), null); e.r.hp = 1; e.r.status.bleed = 1; C.beginTurn(e); }
       else { e.r.hp = 1; RUN.record(run, meta, C.resolve(e, last, BEATS[last]), null); }
       if (e.over !== 'p') throw new Error('seventh fight not won');
@@ -228,7 +228,7 @@ function playOut(run, meta, seed, opts) {
     if (!S.run.duel) { RUN.startDuel(S.run); trip(); }
     let d = S.run.duel;
     if (!d.over) {
-      if (opts && opts.easy) { d.p.hp = d.p.maxHp; d.r.hp = Math.min(d.r.hp, 3); }
+      if (opts && opts.easy) { d.p.hp = d.p.maxHp; d.r.hp = Math.min(d.r.hp, 3); if (d.altar) d.altar.owed = 0; }        // no seal here, so no string would ever pay it
       log.push(C.beginTurn(d)); trip(); d = S.run.duel;
       if (!d.over) {
         const lp = C.legal(d, 'p'), lr = C.legal(d, 'r'), res = C.resolve(d, rng.pick(lp), rng.pick(lr));

@@ -30,6 +30,7 @@ async function main() {
     (await sim.runJobs(jobs, A.jobs, [])).forEach(r => { (from[r.tag] = from[r.tag] || []).push(r.arrivals); });
     if (A.cache) fs.writeFileSync(A.cache, JSON.stringify(from));
   }
+  A.bots.forEach(b => { if (!from[b]) from[b] = from.adaptive; });                    // a bot of this fight only (cover) arrives as the adaptive one
   console.log('arrivals: ' + A.bots.map(b => b + ' ' + from[b].reduce((n, x) => n + x.length, 0)).join(', ') + (A.set.length ? '   set ' + A.set.join(' ') : ''));
   const rows = [];
   if (A.only.includes('own')) rows.push(['own', {}]);
@@ -45,6 +46,15 @@ async function main() {
   if (A.only.includes('own')) {
     console.log('\nas the run made it: movement won %, mean turns (movement id: ' + A.bots.join(' / ') + ')');
     for (let id = 1; id <= 7; id++) console.log(('  ' + id).padEnd(16) + A.bots.map(b => { const m = by['own|' + b].mvt[id]; return m ? '   ' + pct(m.w, m.n) : '        -'; }).join('') + '   turns' + A.bots.map(b => { const m = by['own|' + b].mvt[id]; return m ? ' ' + (m.t / m.n).toFixed(1) : ' -'; }).join(''));
+    const q = (h, p) => sim.quantile(h, p), cell = h => q(h, 0.1) + '/' + q(h, 0.5) + '/' + q(h, 0.9);
+    console.log('\nexchanges of the movements won, p10/p50/p90');
+    for (let id = 1; id <= 7; id++) console.log(('  ' + id).padEnd(16) + A.bots.map(b => { const m = by['own|' + b].mvt[id]; return (m ? cell(m.hist) : '-').padStart(9); }).join('') + (id === 5 ? '   the bell fell in ' + A.bots.map(b => { const m = by['own|' + b].mvt[id]; return m ? Math.round(100 * m.rang / m.n) : '-'; }).join(' ') + ' %' : ''));
+    console.log('health as each movement starts, mean (p10/p50/p90)');
+    for (let k = 1; k <= 4; k++) console.log(('  place ' + k).padEnd(12) + A.bots.map(b => { const h = by['own|' + b].hp7[k], n = h.reduce((s, x) => s + x, 0); return ((h.reduce((s, x, i) => s + x * i, 0) / n).toFixed(1) + ' (' + cell(h) + ')').padStart(17); }).join(''));
+    console.log('ended by posture / rule held him, % of each movement (id 1..7): ' + ['adaptive', 'mixer'].filter(b => A.bots.includes(b)).map(b => b + ' ' + [1, 2, 3, 4, 5, 6, 7].map(i => { const m = by['own|' + b].mvt[i]; return m ? Math.round(100 * m.poise / m.n) + '/' + Math.round(100 * m.held / m.n) : '-'; }).join(' ')).join(' | '));
+    console.log('health one exchange took, %: ' + A.bots.map(b => { const h = by['own|' + b].hit7, n = h.reduce((s, x) => s + x, 0); return b + ' ' + h.map((x, i) => x ? i + ':' + (100 * x / n).toFixed(0) : '').filter(x => x).join(' '); }).join(' | '));
+    console.log('ended by posture / rule held him / you staggered, per movement: ' + A.bots.map(b => { let n = 0, p = 0, h = 0, s = 0; const v = by['own|' + b].mvt; for (const i in v) { n += v[i].n; p += v[i].poise; h += v[i].held; s += v[i].stagger; } return b + ' ' + [p, h, s].map(x => (x / n).toFixed(2)).join(' '); }).join(' | '));
+    console.log('habits per fight: seen, named, won: ' + A.bots.map(b => { const s = by['own|' + b], h = s.hab; return b + ' ' + [h.n, h.named, h.won].map(x => (x / s.runs).toFixed(1)).join(' '); }).join(' | '));
     console.log('turns, whole fight'.padEnd(20) + A.bots.map(b => { const h = by['own|' + b].fightHist; return b + ' ' + (h.reduce((s, x, i) => s + x * i, 0) / h.reduce((s, x) => s + x, 0)).toFixed(1); }).join(', '));
     console.log('drawn forms'.padEnd(20) + A.bots.map(b => { const f = by['own|' + b].form, n = {}; let t = 0; for (const k in f) { t += f[k].n; k.split(',').forEach(x => { n[x] = (n[x] || 0) + f[k].n; }); } return b + ' ' + M.map(x => x + ':' + Math.round(100 * (n[x] || 0) / t)).join(' '); }).join(' | '));
   }
