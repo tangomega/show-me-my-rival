@@ -56,7 +56,7 @@
       harsh: 'The clearest rule of all the new fights. But is it a boss, or one very good scene?',
       verdict: 'Test it longer before you build it.' },
     { id: 'hollow', name: 'THE HOLLOW', kind: 'try', by: 'The gap in the table is yours, the rest Claude\'s.', need: 'tale_hollow', go: tale('hollow'), more: [['HE WINS', part('hollow', 'kill_F')], ['YOU WIN', part('hollow', 'final')]],
-      text: 'You used all three. An empty coat with your six men inside. A blow you throw is gone until all are thrown.',
+      text: 'You used all three. A clock without a face. The men you beat are its figures. A blow you throw is gone until all are thrown.',
       harsh: 'Planning your last blow is new and good. But the finished mixed fight already serves this player.',
       verdict: 'Put his rule into the mixed fight.' },
     { id: 'mixed', name: 'THE MIXED FIGHT 7', kind: 'built', by: 'Yours: everything builds to fight 7.', go: seven('mixed', 'GGSFSF', null),
