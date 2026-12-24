@@ -200,7 +200,7 @@ const CMD = {
       if (k.only && m !== k.only) no('The game asks for ' + NAME[k.only] + ' this turn.');
     }
     events = true;
-    for (const m of ms) { if (m === 'B') { const e = now.filter(q => /^BREAK OFF/.test(q.t))[0]; tap(e.x + 4, e.y + 4); } else press(NAME[m]); frames(2); }
+    for (const m of ms) { if (m === 'B') { const e = now.filter(q => /^(BREAK OFF|TURN YOUR BACK)/.test(q.t))[0]; tap(e.x + 4, e.y + 4); } else press(NAME[m]); frames(2); }
     settle(); story(); screen();
   },
   use(a) {
@@ -235,11 +235,16 @@ const CMD = {
 CMD.play = CMD.move; CMD.active = CMD.use;
 const READS = { show: 1, ledger: 1, dossier: 1, unlocks: 1 };
 // Test option: the first fights are won on paper, the first card taken at each fire, the health set to what a run brings.
-function jump(n, form) {
+function jump(n, form, ends) {
   const G = page.G, R = page.R;
   if (!(n >= 2 && n <= 7)) no('--start is a fight from 2 to 7.');
   G.meta.seenTutorial = true; G.newRun(null); const r = G.run;
   for (let i = 1; i < n; i++) { r.duelN = i; r.stage = 'duel'; r.duel = null; const of = R.Run.endDuel(r, G.meta, 'p', G.brain.dossier()); R.Run.pick(r, of.choices[0], G.meta); }
+  if (ends) {                                                       // SGFB, a small letter: with its challenge met
+    if (!/^[sgfb]{1,6}$/i.test(ends)) no('--ends is one letter per fight, such as SGfSBs.');
+    r.scars = r.scars.map((c, i) => { const w = R.Trials.byId[c.room].ways, e = ends[i % ends.length]; return Object.assign(c, { blow: e.toUpperCase(), way: e === e.toLowerCase() ? w[0] : w[1] }); });
+    r.kills = r.scars.map(c => c.blow);
+  }
   if (form) { if (!/^[1-7]{4}$/.test(form)) no('--form is four movements, such as 1234.'); r.form7 = form.split('').map(Number); }
   r.duel = null; r.pending = null; r.pHp = Math.min(r.pMaxHp, 22); G.save();
   store.map.forEach((v, k) => { P.store[k] = v; }); P.clock = F.clock.ms; openPage(); events = true; press(/CONTINUE/); settle();
@@ -248,6 +253,7 @@ const HELP = `The text client of Show Me My Rival. One command, one decision.
   new <profile>              start a run (the first time, the profile is made)
       --seed N               the profile's luck, for a repeatable test
       --start N              test: begin at fight N (2 to 7)
+      --ends SGfSBs          test: with --start, how each fight was ended; a small letter: challenge met
       --form 1234            test: with --start 7, the four movements of the last fight
   show <profile>             the screen again
   move <profile> S|G|F       Strike, Guard or Feint (three letters where the bell asks for three)

@@ -15,6 +15,17 @@
   }
   ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon', 'kiln', 'feast', 'stage'].forEach(function (id) { LIGHT[id] = plain; });
 
+  // Paints a room ahead of time, one short step now and then with twice as long a rest after it. Called every frame by the
+  // scenes before a fight (title, relic, fire). -> true when the room stands. What is left, prime() paints when the fight opens.
+  var rest = 0;
+  function idle(id) {
+    var A = R.Art.ROOMS && R.Art.ROOMS[id], t, done;
+    if (!A || !A.warm || typeof document === 'undefined' || typeof performance === 'undefined') return true;
+    t = performance.now(); if (t < rest) return false;
+    done = A.warm(0); rest = performance.now(); rest += (rest - t) * 2;
+    return done;
+  }
+
   R.Art = R.Art || {};
-  R.Art.LIGHT6 = LIGHT; R.Art.light6 = { lamp: lamp, flick: flick, mix: mix };
+  R.Art.LIGHT6 = LIGHT; R.Art.room6idle = idle; R.Art.light6 = { lamp: lamp, flick: flick, mix: mix };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

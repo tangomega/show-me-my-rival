@@ -7,7 +7,7 @@
 
   M.kiln = function (C) {
     var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, sfx = C.sfx, ex = st.exchange, gone = false;
-    st.anchor = AX; o.you = P; o.it = V; o.hotP = o.hotR = -1; o.tookP = o.tookR = null; o.within = null; o.clay = null; o.steam = { x: 0, k: 0 }; o.flare = o.jolt = o.anv = 0; o.mine = -1;
+    st.anchor = AX; o.you = P; o.it = V; o.hotP = o.hotR = -1; o.tookP = o.tookR = null; o.within = null; o.clay = null; o.steam = { x: 0, k: 0 }; o.flare = o.jolt = o.anv = o.out = 0; o.mine = -1; o.intro = null;
 
     function heat(a) { return a === P ? o.hotP : o.hotR; }
     function mouthX() { return AX + (o.cx || 0) * 0.2; }                       // the wall stands a little further off than the floor
@@ -31,13 +31,23 @@
     };
 
     return {
-      enter: function* () {                  // it was in there all the time
-        var i;
-        V.hidden = true; V.x = V.px = mouthX(); k.play(V, 'kneel', 0.01); V.t = 9999; o.within = { a: V }; st.cam.hold = AX; st.cam.zf = 1.3; flare(1, 1); sfx('ember'); yield 0.26;
-        k.play(V, 'rise', 0.24); sfx('step', { pitch: 0.5 }); yield 0.26;
-        reveal(V); V.x = V.px = mouthX(); V.y = -11; V.flip = true; V.tint = 1; k.play(V, 'leap', 0.1); V.trail = 0.5; V.tcol = 20; flare(1.4, 0.5); rattle(1); k.burst('ember', V.x, -30, 14, -PI / 2, 3, 2.6); k.hop(V, 126, 20, 0.28); V.land = 'land'; sfx('whoosh_f', { pitch: 0.5 }); yield 0.1; V.tint = 19; k.skidBack(P, -1, 10, 0.3); yield 0.09; V.tint = 0; yield 0.1;
-        k.shake(3); k.ring(V.x, 0, 46, 0.22, 0.34, 20, 5); st.cam.hold = null; st.cam.zf = 0; o.hotR = 3; yield 0.12; k.cut(V, 'slash2', 0.09); yield 0.09; k.arc(V, 1, 28, 1); for (i = 0; i < 3; i++) k.spark(V.x - 14, -30 + i * 10, 5, PI, 1.2, 210, 23, 20);
-        E.tween(o, 'hotR', 0, 0.3); hiss(V.x - 12, -12, 7); V.tcol = 17; yield 0.24; o.hotR = -1; k.play(P, 'idle');
+      // The rule, before a word of it: the door is shut and the irons hang cold. What is left alone gets hot: the door and its sword, step by step,
+      // to white. Then the hook is empty, and it comes through. One blow with everything in it, and the iron is black again.
+      enter: function* () {
+        var i, n = o.intro = { door: 0, cut: 0, iron: 3, heat: 0 }, x;
+        V.hidden = true; V.x = V.px = mouthX(); k.play(V, 'kneel', 0.01); V.t = 9999; k.play(P, 'idle'); st.cam.hold = AX; st.cam.zf = 1.35; sfx('lock', { pitch: 0.5 }); yield 0.5;
+        for (i = 1; i < 4; i++) {
+          n.door = i; E.tween(n, 'heat', i, 0.3, 'lin'); rattle(0.25 * i); sfx('ember', { pitch: 0.5 + i * 0.2 }); sfx('tick', { pitch: 0.5 + i * 0.25 }); if (i > 1) k.shake(i * 0.6); if (i === 2) k.play(P, 'tell_G', 0.2, 0, 2);
+          yield i < 3 ? 0.52 : 0.4;
+        }
+        n.heat = 3; o.tookR = 'S'; sfx('clank', { pitch: 0.7 }); yield 0.34;            // an empty hook. Nothing else moves
+        V.flip = true; k.play(V, 'tell_S', 0.1, 0, 3); o.within = { a: V }; k.line(AX - 30, -66, AX + 34, -18, 3, 0.2, 23, 21); sfx('cut_big', { pitch: 0.7 }); yield 0.14;
+        n.cut = 0.01; E.tween(n, 'cut', 1, 0.5, 'lin'); sfx('door_burst', { pitch: 0.6 }); k.shake(4); k.kick(0, 5); flare(1.6, 1.2); rattle(1.4); k.play(P, 'guard', 0.1, 0, 2); k.skidBack(P, -1, 6, 0.3); yield 0.7;
+        st.cam.zf = 1.05; x = P.x + 35; reveal(V); n.door = -1; V.x = V.px = mouthX(); V.y = -11; V.tint = 1; o.hotR = 3; k.play(V, 'leap', 0.1); V.trail = 0.5; V.tcol = 20; k.burst('ember', V.x, -30, 10, -PI / 2, 3, 2.6); k.hop(V, x, 30, 0.26); sfx('whoosh_f', { pitch: 0.5 }); yield 0.08; V.tint = 0; yield 0.1; k.pose(V, 'tell_S', 3); yield 0.06;
+        k.cut(V, 'strike', 0.07); yield 0.07; k.arc(V, 0, 34, 1); k.play(P, 'parry', 0.3); sfx('clash_g', { pitch: 0.6 }); E.hitStop(0.1); k.shake(5); k.kick(-6, 3); k.spark(P.x + 16, -26, 26, -PI / 2, 3, 260, 23, 20); k.ring(P.x + 10, 0, 60, 0.22, 0.34, 20, 5); k.skidBack(P, -1, 8, 0.36); yield 0.12;
+        E.tween(o, 'hotR', 0, 0.24); hiss(V.x - 14, -14, 9); n.heat = 0; V.tcol = 17; yield 0.36; k.play(P, 'rise', 0.3);
+        k.play(V, 'leap', 0.1); k.hop(V, 128, 12, 0.24); V.land = 'land'; yield 0.16; o.tookR = null; o.hotR = -1; rattle(0.4); sfx('clank', { pitch: 0.5 }); yield 0.45;      // hung up again, black among the red ones
+        E.tween(n, 'heat', 1, 0.3, 'lin'); yield 0.32; o.intro = null; st.cam.hold = null; st.cam.zf = 0; k.play(P, 'idle'); k.go(P, 58, 0.24, k.eIO); yield 0.24;
       },
 
       phrases: function (add) {
@@ -85,8 +95,8 @@
         add('F', 'quench', 'k', 'x', '', 0, 300, function* (c, A, L, d) {        // one hiss, and nobody is there
           var x = behind(L, d, 40);
           k.brace(L); k.play(A, 'land', 0.1); k.go(A, A.x + d * 6, 0.12); yield 0.1; o.steam.x = A.x + d * 10; o.steam.k = 0.01; E.tween(o.steam, 'k', 1, 0.66); E.tween(o.steam, 'x', L.x - d * 18, 0.5); hiss(A.x + d * 12, -4, 14); k.ring(A.x + d * 10, 0, 34, 0.22, 0.4, 9, 4); yield 0.14;
-          A.hidden = true; k.halt(A); L.flip = !L.flip; k.play(L, 'guard', 0.1, 1, 2); yield 0.12; L.flip = !L.flip; sfx('step', { pitch: 1.4, vol: 0.5 }); k.spark(x, -22, 3, -PI / 2, 2, 60, 22, 21); yield 0.12;
-          A.x = A.px = x; A.hidden = false; A.flip = d > 0; A.trail = 0.14; k.cut(A, 'thrust', 0.07); k.go(A, L.x + d * 26, 0.07, k.eIn); yield 0.07; k.line(A.x + d * 20, k.bl(A), L.x - d * 40, k.bl(A) - 1, 4, 0.18, heat(A) > 1 ? 20 : undefined); k.blow(c, 'skid', 52, 0, -d); yield* k.settle(c, 0.34);
+          A.hidden = true; k.halt(A); o.out = 1; L.flip = !L.flip; k.play(L, 'guard', 0.1, 1, 2); yield 0.12; L.flip = !L.flip; sfx('step', { pitch: 1.4, vol: 0.5 }); k.spark(x, -22, 3, -PI / 2, 2, 60, 22, 21); yield 0.12;
+          E.tween(o, 'out', 0, 0.12, 'lin'); flare(1, 0.6); A.x = A.px = x; A.hidden = false; A.flip = d > 0; A.trail = 0.14; k.cut(A, 'thrust', 0.07); k.go(A, L.x + d * 26, 0.07, k.eIn); yield 0.07; k.line(A.x + d * 20, k.bl(A), L.x - d * 40, k.bl(A) - 1, 4, 0.18, heat(A) > 1 ? 20 : undefined); k.blow(c, 'skid', 52, 0, -d); yield* k.settle(c, 0.34);
         });
         add('F', 'slag', 'k', 'x', '', 0, 300, function* (c, A, L, d) {          // coals in its eyes; then the blade, from below
           var i;
@@ -103,7 +113,7 @@
           k.cut(P, 'strike', 0.07); k.cut(V, 'strike', 0.07); yield 0.07; k.tink(c, 10, 0.7, -16); anvil(0.4); k.fire(c); yield 0.06;
           for (i = 0; i < 3; i++) {
             a = i & 1 ? V : P; b = a === P ? V : P; k.play(b, 'lock'); k.play(a, 'tell_S', 0.07, 1, 3); k.hop(a, a.x, 10 + i * 5, 0.13); yield 0.06; k.cut(a, 'strike', 0.07); yield 0.07;
-            k.arc(a, 0, 27, 0); k.tink(c, 9 + i * 5, i === 2 ? 1.5 : 0.3, -15); anvil(0.6 + i * 0.2); up(AX, -14, 6 + i * 5, 220 + i * 40); k.kick((a === P ? d : -d) * 3, 3); yield 0.03;
+            k.arc(a, 0, 27, 0); k.tink(c, 9 + i * 5, i === 2 ? 1.5 : 0.3, -15); anvil(0.6 + i * 0.2); up(AX, -14, 6 + i * 5, 220 + i * 40); k.kick((a === P ? d : -d) * 3, 3); flare(0.4 + i * 0.4, 0.3); rattle(0.4 + i * 0.4); yield 0.03;
           }
           flare(1, 0.5); rattle(1); k.apart(c, 40, 0.38); yield 0.3;
         });
@@ -130,17 +140,19 @@
                 if (h > 2) { k.ring(x, -24, 46, 1, 0.3, 21, 5); k.ring(x, 0, 70, 0.22, 0.4, 20, 4); L.trail = 0.7; sfx('door_burst', { pitch: 1.5, vol: 0.5 }); }
               };
               yield* fn(c, A, L, d);
-              reveal(L); L.tint = 0;
+              reveal(L); L.tint = 0; o.out = 0;
             };
           });
         });
       },
 
-      // It comes down on the anvil with everything it has, and the anvil passes it on to the house.
+      // It comes down on the anvil with everything it has. The blow takes the fire out; then it comes back, and the house is open to the top.
       turning: function* () {
         var i;
         k.play(V, 'leap', 0.12); V.trail = 0.6; o.hotR = 3; k.go(V, AX + 20, 0.26, k.eOut); k.lift(V, -62, 0.24); sfx('whoosh_f', { pitch: 0.5 }); st.cam.zf = 1; k.skidBack(P, -1, 12, 0.3); k.go(P, Math.min(P.x - 8, AX - 34), 0.3); P.flip = false; yield 0.26; k.pose(V, 'tell_S', 3); yield 0.07;
-        k.cut(V, 'strike', 0.08); k.lift(V, 0, 0.08, k.eIn); yield 0.08; k.arc(V, 0, 40, 1); anvil(1); k.impact(1, 23, 1, 19); E.hitStop(0.1); k.shake(6); k.kick(0, 8, 4); sfx('door_burst', { pitch: 0.6 }); up(AX, -14, 22, 300); yield 0.03;
+        k.cut(V, 'strike', 0.08); k.lift(V, 0, 0.08, k.eIn); yield 0.08; k.arc(V, 0, 40, 1); anvil(1); k.impact(1, 23, 1, 19); E.hitStop(0.1); k.shake(6); k.kick(0, 8, 4); sfx('door_burst', { pitch: 0.6 }); up(AX, -14, 22, 300); yield 0.1;
+        o.out = 1; o.flare = 0; E.tween(o, 'anv', 1, 0.01); yield 0.62;                // the fire is gone. The top of the anvil is all the light there is
+        o.out = 0; k.shake(5); k.kick(0, -7); anvil(1); sfx('door_burst', { pitch: 0.45 });
         E.tween(o, 'turn', 1, 0.5, 'out'); flare(2, 1.2); rattle(1.6); sfx('stone', { pitch: 0.7 }); k.skidBack(P, -1, 18, 0.4); P.flip = false; k.burst('ember', AX, -90, 24, PI / 2, 4, 3); k.skidBack(V, 1, 22, 0.36); V.flip = true;
         for (i = 0; i < 3; i++) { yield 0.12; k.shake(3 - i * 0.6); k.burst('shard', AX + rnd(-40, 40), -100, 5, PI / 2, 2, 1.2); }
         k.play(P, 'kneel', 0.1); hiss(V.x - 14, -8, 6); E.tween(o, 'hotR', 0, 0.2); yield 0.14; k.play(P, 'rise', 0.2); yield 0.2; o.hotR = -1; st.cam.zf = 0;
