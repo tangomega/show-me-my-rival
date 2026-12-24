@@ -647,7 +647,8 @@ function makeAdaptive(rng, reader, planner) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId],
+//            kills?: [the blows that ended fights 1 to 6], finishers?, boss?, rngState? }] }
 function makeScripted(script) {
   let ri = -1, mi = 0, di = 0, cur = null;
   function noop() {}
@@ -678,6 +679,7 @@ function makeScripted(script) {
       return id;
     },
     after: noop, runStart: noop, duelStart: noop,
+    blow: function () { return cur.kills && cur.kills.length ? cur.kills.shift() : null; },
     finish: function () { return cur.finishers && cur.finishers.length ? cur.finishers.shift() : null; }
   };
 }
@@ -999,7 +1001,7 @@ function runChain(job) {
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], kills: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
@@ -1026,6 +1028,8 @@ function runChain(job) {
     for (;;) {
       if (arrivals && run.duelN === 7 && arrivals.length < job.arrivals) arrivals.push({ run: JSON.parse(JSON.stringify(Object.assign({}, run, { duel: null }))), brain: brain.serialize() });
       RUN.startDuel(run, brain);
+      // As the scene counts it (_trials.js intro): rooms never fought in come first on the next road.
+      if (run.duel.trial) { const mr = meta.rooms || (meta.rooms = {}); mr[run.duel.trial.id] = (mr[run.duel.trial.id] || 0) + 1; }
       let winner = fight(run, rng, run.duelN);
       reached = run.duelN;
       while (winner === 'p' && run.duelN === 7 && run.phase < RUN.phaseCount(run)) {
@@ -1049,7 +1053,11 @@ function runChain(job) {
         lw.n++; if (winner === 'p') lw.w++;
         for (let k = 1; k <= run.phase; k++) { lw.act[k]++; if (k < run.phase || winner === 'p') lw.won[k]++; }
       }
-      if (winner === 'p' && run.duelN <= 6) R.Forge.endWith(run, chooseBlow(run));
+      if (winner === 'p' && run.duelN <= 6) {
+        const blow = (script && bot.blow()) || chooseBlow(run);
+        if (!R.Forge.endWith(run, blow)) throw new Error('the finishing blow ' + blow + ' was refused in duel ' + run.duelN);
+        if (recRun) recRun.kills.push(blow);
+      }
       RUN.endDuel(run, meta, winner, brain.dossier());
       if (run.stage !== 'bonfire') break;
       const off = run.offer;
