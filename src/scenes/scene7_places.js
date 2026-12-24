@@ -209,14 +209,14 @@
   } });
 
   // ---------------------------------------------------------------- the Late Mirror, Feint against Feint: each steps out of the way of someone who is not there yet
-  add({ id: 'mirror_early', cell: 'FF', acts: '7', who: 'x', len: 6.8, tags: [], fn: function* (c) {
+  add({ id: 'mirror_early', cell: 'FF', acts: '7', who: 'x', len: 3.6, tags: [], fn: function* (c) {
     var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, k0 = st.opts.k || 0, i, n = c.brief ? 1 : 3, C = ['spin', 'bow', 'leap'];
-    cam.fast = 3; cam.zf = 0.95; cam.hold = 90; k.go(P, 90 - d * 44, 0.4, k.eIO); k.go(V, 90 + d * 44, 0.4, k.eIO); k.play(P, 'tell_F', 0.3, 0, 3); k.play(V, 'tell_F', 0.3, 0, 3); yield 0.7;
+    cam.fast = 3; cam.zf = 0.95; cam.hold = 90; k.go(P, 90 - d * 44, 0.4, k.eIO); k.go(V, 90 + d * 44, 0.4, k.eIO); k.play(P, 'tell_F', 0.3, 0, 3); k.play(V, 'tell_F', 0.3, 0, 3); yield 0.4;
     for (i = 0; i < n; i++) {                  // they dodge; and only then the thrusts that they dodged
-      k.play(P, C[i], 0.24); k.play(V, C[(i + 1) % 3], 0.24); if (i === 2) k.hop(P, P.x, 26, 0.34); if (i === 1) k.hop(V, V.x, 26, 0.34); k.sfx('whoosh_f', 1.2 - i * 0.1); yield 0.42;
-      jump(Math.min(1, k0 + 0.3 * (i + 1))); k.line(90 + d * 60, -26 + i * 4, 90 - d * 70, -26 + i * 4, 2, 0.2); k.sfx('whoosh_s', 1.4); yield 0.08; dim(); yield 0.1; k.line(90 - d * 60, -34 + i * 5, 90 + d * 70, -34 + i * 5, 2, 0.2); yield 0.34;
+      k.play(P, C[i], 0.24); k.play(V, C[(i + 1) % 3], 0.24); if (i === 2) k.hop(P, P.x, 26, 0.34); if (i === 1) k.hop(V, V.x, 26, 0.34); k.sfx('whoosh_f', 1.2 - i * 0.1); yield 0.28;
+      jump(Math.min(1, k0 + 0.3 * (i + 1))); k.line(90 + d * 60, -26 + i * 4, 90 - d * 70, -26 + i * 4, 2, 0.2); k.sfx('whoosh_s', 1.4); yield 0.05; dim(); yield 0.05; k.line(90 - d * 60, -34 + i * 5, 90 + d * 70, -34 + i * 5, 2, 0.2); yield 0.18;
     }
-    k.vanish(P); k.vanish(V); yield 0.85; k.blink(P, 90 + d * 13); k.blink(V, 90 - d * 13); k.face(P); k.face(V); k.pose(P, 'thrust', 0); k.pose(V, 'thrust', 0); yield 0.1; k.cut(P, 'thrust', 0.06); k.cut(V, 'thrust', 0.06); yield 0.06; k.tink(c, 18, 1.5); k.fire(c); cam.zf = 1.6; yield 0.75;      // each at the other's throat, on the other's side
+    k.vanish(P); k.vanish(V); yield 0.42; k.blink(P, 90 + d * 13); k.blink(V, 90 - d * 13); k.face(P); k.face(V); k.pose(P, 'thrust', 0); k.pose(V, 'thrust', 0); yield 0.1; k.cut(P, 'thrust', 0.06); k.cut(V, 'thrust', 0.06); yield 0.06; k.tink(c, 18, 1.5); k.fire(c); cam.zf = 1.6; yield 0.42;      // each at the other's throat, on the other's side
     k.apart(c, 30, 0.4); cam.zf = 0.95; cam.hold = null; yield 0.5; st.opts.k = k0;
   } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

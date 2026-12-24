@@ -154,7 +154,7 @@
       veilT = 1; show(act, text, why, col); yield* run(OPEN[act]); gone(); veilT = 0; st.opts.k = 0; st.opts.last = null; music(0.3);
     };
     api.turn = function* (act) { if (TURN[act]) yield* run(TURN[act]); };
-    api.close = function* (act) { if (!CLOSE[act]) return; veilT = 1; S.bub = null; k.cam.fast = 3; yield* CLOSE[act](); V.white = 0;
+    api.close = function* (act) { if (!CLOSE[act]) return; veilT = 1; k.cam.fast = 3; yield* CLOSE[act](); V.white = 0;
       if (V.hidden) { k.blink(V, V.x); k.play(V, 'kneel', 0.2); sfx('mind', { pitch: 0.7 }); yield 0.35; }      // he is not gone. He is never gone
       else if (act === 6) { V.str = 0.8; sfx('yank'); k.play(V, 'rise', 0.5); yield 0.5; V.str = 0; }
       veilT = 0; };
