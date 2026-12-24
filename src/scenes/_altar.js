@@ -422,7 +422,7 @@
       else if (nextD.change === 'mirror') yield* falseTitle();
       else { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
-      if (old.altar.six) { if (sting) six.bare('rival', S.rvOpts[0].mask); else yield* gathering(duel, true); }
+      if (old.altar.six) { if (sting) six.bare(st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask); else yield* gathering(duel, true); }
       S.duel = duel; K.setForm(duel); torn = null;
       if (AU) AU.music(S.form.music, 0.25);
       if (AU && AU.tollCount && duel.altar.toll !== null) AU.tollCount(duel.altar.toll, 0);
@@ -447,7 +447,7 @@
     // The last of the six is down, and the man himself comes in for his blades (after the false ending: when he has cut it).
     function* gathering(duel, last) {
       K.say(line('arm')); if (AU && last) AU.music('altar1', 0.4);
-      yield* st.quick(six.gather(duel.altar.wheel.spokes, 'rival', S.rvOpts[0].mask, last)); S.bub = null;
+      yield* st.quick(six.gather(duel.altar.wheel.spokes, st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask, last)); S.bub = null;
     }
     function hush() { for (var i = 0; i < S.floats.length; i++) S.floats[i].life = 0; }
     // The victory screen. It is no copy: the real scene, with this run's Rival, until he cuts it.
