@@ -105,7 +105,7 @@
       }
       if (id === 'moon') {
         strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'OPEN AN EYE FIRST: REPEAT ' + WORD[w.bet] : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
-          : (w.wary && w.eyes >= 2 ? 'MAYBE IT BETS: ' : 'IT BETS YOU ') + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '' : ' AGAIN');
+          : (w.wary && w.eyes >= 2 ? 'MAYBE IT BETS: ' + WORD[w.bet] : 'IT OFTEN BETS: ' + WORD[w.bet] + ' AGAIN');
         if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
       }
       if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
@@ -433,7 +433,7 @@
       var e = null, up = null;
       for (i = 0; i < n; i++) if (has(rs[i].events, 'turned')) { e = true; up = has(rs[i].events, 'rally'); }
       if (!S.duel.over) { K.syncHp(); K.setLegal(); eyes(rs[n - 1], was); look2(); if (rs[n - 1].winner && id === 'draught' && was.wind !== rs[n - 1].winner) sfx('wind_turn'); }
-      if (e && !S.duel.over && id !== 'wake') yield* turning(up);
+      if (e && !S.duel.over && id !== 'wake') yield* turning(up, !!was.art && !rs.some(function (r) { return r.broken || r.fell !== undefined; }));
       ended = !!S.duel.over;
       yield S.duel.over ? 0.05 : 0.1;
     }
@@ -449,7 +449,7 @@
         K.hurt(ls, dmg);
         if (r.beat === undefined && (dmg = R.Learn.why(run, r))) word(dmg, w === 'p' ? 21 : 19);
         dmg = ls === 'p' ? own : r.dmgR;
-        if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HOLDS ON. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
+        if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HEALS ' + r.events.filter(function (e) { return e.t === 'rally'; })[0].n + '. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
         num(ls, dmg > 0 ? '-' + dmg : '0', dmg > 0 ? 19 : 8, dmg >= 4);
         if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
         if (r.guardBreak) num(ls, 'GUARD BROKEN', 28, false, 28);
@@ -477,12 +477,13 @@
     }
 
     // Half its health, or half the ground: the room itself changes.
-    function* turning(up) {
+    function* turning(up, gone) {                                     // gone: it was gathering a blow, and lost it
       var line = TR.byId[id].turn, i;
       if (id === 'wake') return;
       S.rSigil = 'gone'; S.pSigil = 'gone'; view = TR.view(S.duel);
       E.flash(23, 0.12); k.shake(4); k.punch(0.14); E.buzz([30, 40, 80]); hush();
       yield* M.turning();
+      if (gone) { word('ITS HEAVY BLOW IS GONE', 21); yield 0.7; }
       k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V); look2(); heat();
       for (i = S.hp.r + 1; i <= S.duel.r.hp; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.05; }     // it gets back up
       K.syncHp();

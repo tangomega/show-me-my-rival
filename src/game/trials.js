@@ -19,11 +19,11 @@
   // CORNER: win `at` exchanges in a row and it is cornered: it hides its stance for one turn, and until it lands one or the
   // blades clash its hit deals `hit` more and yours `take` more: whoever wins the next one wins a lot.
   // LUNGE: with its guard broken a side has nothing to lose: Strike against its Strike costs the other this much, but never its last health.
-  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 2;
+  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
   // ART: the heavy blow it gathers, in every room (ROOMS.md §1b). first, rest: exchanges before the first one and between two. wind: how many exchanges
   // it takes, before and after the room turned. locks: how many moves of yours it asks for. hit: what it deals, by fight; turned: more after the turn.
   // soft: where it hits less, for that room costs you enough already. stagger: what breaking it adds to your next hit. fear: how much a blow one exchange further away is worth to it.
-  var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 4, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
+  var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 3, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
   var TUNE = {
     // drive: paces won by the first, second and third Strike in a row. cut: damage by the winning move. pillars: how many stand along
     // the way; each one passed adds 1 to every hit of yours. hurt: the most a lost row adds (1 for each Strike in it). back: paces lost with a loss.
@@ -44,7 +44,7 @@
     wake: { hp: 0.42, ghosts: 3, word: [[0.36, 0.34, 0.3], [0.38, 0.38, 0.24], [0.32, 0.42, 0.26]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, hurt: 0, gentle: 8, most: 2, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
-    moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
+    moon: { hp: 1.7, k: [0, 0.36, 0.52, 0.7], eclipse: 0.44, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
     // heat: what a win deals for the heat of the move, yours and its. rest: how much a move you leave alone heats up.
     kiln: { hp: 1.75, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
     // pour: what a win adds to the loser's cup. quick: how much less it deals at once. brim: both cups together, from which a toast is called.

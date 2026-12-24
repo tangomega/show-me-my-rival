@@ -133,7 +133,7 @@ section('0. Boon table sanity');
   eq(Object.keys(ids).length, 23, 'unlock conditions');
   console.log('  44 boons (14C/14U/16R, 21 both / 6 rival / 17 player, 28 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
-  eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '9,10,11,12,13,14,8', 'duel HP table');
+  eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '8,9,10,12,13,14,8', 'duel HP table');
   eq(RUN.MOVEMENTS.filter(p => p).map(p => p.hp).join(','), '11,14,11,18,12,11,12,6,12,11', 'every movement gives its own HP');
   eq(RUN.HEAL, 5, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
   eq(RUN.PHASE2_HEAL, 11, 'PHASE2_HEAL (the finisher G)');
@@ -760,15 +760,15 @@ T('last_candle', () => {
 });
 T('ember_hoard', () => {
   eq(restRun(['ember_hoard'], 12).offer.healed, RUN.HEAL + 1, 'heal +1 (12 of 26 HP is not low)');
-  eq(restRun(['ember_hoard'], 3).offer.healed, Math.min(RUN.HEAL + 3, RUN.PLAYER_MAX_HP - 3), 'heal +3 at low HP (capped at max HP)');
-  eq(restRun(['ember_hoard'], 1).offer.healed, RUN.HEAL + 3, 'heal +3 at low HP, uncapped from 1 HP');
-  eq(restRun([], 3).offer.healed, RUN.HEAL, 'base heal without it');
+  eq(restRun(['ember_hoard'], 3).offer.healed, RUN.FIRE - 3 + 3, 'heal +3 at low HP (capped at max HP)');
+  eq(restRun(['ember_hoard'], 1).offer.healed, RUN.FIRE - 1 + 3, 'heal +3 at low HP, uncapped from 1 HP');
+  eq(restRun([], 3).offer.healed, RUN.FIRE - 3, 'nobody leaves a fire with less than FIRE');
   eq(restRun([], RUN.PLAYER_MAX_HP - 2).offer.healed, 2, 'heal capped at max HP');
 });
 T('relic_ashen_flask', () => {
   const run = restRun(['relic_ashen_flask'], 2);
-  eq(run.offer.healed, RUN.HEAL + 2, 'heal +2'); eq(run.pHp, 2 + RUN.HEAL + 2, 'hp');
-  eq(restRun([], 2).offer.healed, RUN.HEAL, 'base heal without it');
+  eq(run.offer.healed, RUN.FIRE - 2 + 2, 'heal +2'); eq(run.pHp, RUN.FIRE + 2, 'hp');
+  eq(restRun([], 2).offer.healed, RUN.FIRE - 2, 'base heal without it');
 });
 T('relic_dented_buckler', () => {
   let d = mk(['relic_dented_buckler']);

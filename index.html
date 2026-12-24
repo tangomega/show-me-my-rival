@@ -24614,15 +24614,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 var MOVES = R.MOVES || ['S', 'G', 'F'];
 var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' };
 var LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
-var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 2;
-var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 4, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
+var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
+var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 3, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
 var TUNE = {
 nave: { hp: 2, paces: 0.42, bluff: 0.14, behind: 1, drive: [2, 3, 4], cut: { S: -1, G: 0, F: 0 }, pillars: 3, hurt: 2, turned: 1, back: 1, value: 0.6 },
 vespers: { hp: 1.55, every: 3, turned: 2, quick: 1, sweep: 2, sure: 0.75 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
 leak: { hp: 1.5, keep: [0.58, 0.66], breath: 2, dearer: 1, twice: 1, tide: 1, deep: 2, strong: 0.56, meek: 0.1, most: 3, deepens: 0.12 },
 draught: { hp: 1.5, slack: 0.06, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
 wake: { hp: 0.42, ghosts: 3, word: [[0.36, 0.34, 0.3], [0.38, 0.38, 0.24], [0.32, 0.42, 0.26]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, hurt: 0, gentle: 8, most: 2, need: 2 },
-moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
+moon: { hp: 1.7, k: [0, 0.36, 0.52, 0.7], eclipse: 0.44, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
 kiln: { hp: 1.75, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
 feast: { hp: 1.8, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
 stage: { hp: 1.7, value: 0.8, heat: 2, nerve: 0.55 }
@@ -27524,8 +27524,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 'use strict';
 var PLAYER_MAX_HP=26;
 var HEAL=5;
+var FIRE=11;
 var PHASE2_HEAL=11;
-var RIVAL_HP=[9,10,11,12,13,14,8];
+var RIVAL_HP=[8,9,10,12,13,14,8];
 var PHASE2_HP=8;
 var EXPLOIT=[0.30,0.45,0.55,0.62,0.68,0.72,1.00];
 var PHASE2_EXPLOIT=1.00;
@@ -28369,7 +28370,7 @@ if(gift==='vigor')run.pMaxHp+=R.Forge.VIGOR*twice;
 run.pMaxHp+=met;
 var x={
 run:run,side:'p',self:{hp:run.pHp,maxHp:run.pMaxHp},
-low:isLow(run.pHp,run.pMaxHp),heal:R.Run.HEAL+met+(gift==='heal'?R.Forge.HEAL*twice:gift==='vigor'?R.Forge.VIGOR*twice:0),events:[]
+low:isLow(run.pHp,run.pMaxHp),heal:Math.max(R.Run.HEAL,R.Run.FIRE-run.pHp)+met+(gift==='heal'?R.Forge.HEAL*twice:gift==='vigor'?R.Forge.VIGOR*twice:0),events:[]
 };
 for(i=0;i< run.pBoons.length;i++){
 b=byId(run.pBoons[i]);
@@ -28560,6 +28561,7 @@ return{unlocks:entriesFor(ids),firstWin:firstWin,face:null,law:law,made:made};
 R.Run={
 PLAYER_MAX_HP:PLAYER_MAX_HP,
 HEAL:HEAL,
+FIRE:FIRE,
 PHASE2_HEAL:PHASE2_HEAL,
 BREATH_LESS:3,BREATH_MIN:2,
 breath:breath,
@@ -30728,7 +30730,7 @@ wound(hit,d,'down');k.ring(P.x,0,80,0.22,0.4,23,5);k.lift(V,0,0.16,k.eIn);yield 
 leak:function*(hit){
 var d=dir(),x=P.x,i;
 k.vanish(V);sfx('plash',0.6);k.ring(V.x,2,26,0.22,0.5,28,3);k.play(P,'feint',0.4,0,3);yield 0.2;
-for(i=3;i--;){k.ring(x,2,12+i*14,0.22,0.24,28,3);sfx('drip',0.6+i*0.2);yield 0.12;}
+for(i=3;i--;){k.ring(x,2,12+i*14,0.22,0.24,28,3);sfx('plash',0.6+i*0.2);yield 0.12;}
 V.x=V.px=x-d*16;V.hidden=false;V.y=24;k.cut(V,'slash2',0.05);k.lift(V,-46,0.16);V.trail=0.3;want.water=Math.max(want.water,2);sfx('splash',0.5);sfx('water_rise');k.spark(x,0,26,-PI/2,0.9,330,28,26);k.line(x,6,x,-120,7,0.2,28);yield 0.05;
 wound(hit,d);k.hop(P,k.edge(x+d*30),46,0.4);P.land='tumble';yield 0.14;k.hop(V,k.edge(x-d*40),6,0.24);V.land='land';yield 0.24;k.burst('ash',P.x,-4,10,-PI/2,2.4,1.6);
 },
@@ -37052,7 +37054,7 @@ if (w.wary) stripCol = 19; else if (w.trust) stripCol = 21;
 }
 if (id === 'moon') {
 strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'OPEN AN EYE FIRST: REPEAT ' + WORD[w.bet] : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
-: (w.wary && w.eyes >= 2 ? 'MAYBE IT BETS: ' : 'IT BETS YOU ') + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '' : ' AGAIN');
+: (w.wary && w.eyes >= 2 ? 'MAYBE IT BETS: ' + WORD[w.bet] : 'IT OFTEN BETS: ' + WORD[w.bet] + ' AGAIN');
 if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
 }
 if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
@@ -37343,7 +37345,7 @@ S.beat = -1; want.gust = 0; if (o.ring) E.tween(o, 'ring', 0, 1.4);
 var e = null, up = null;
 for (i = 0; i < n; i++) if (has(rs[i].events, 'turned')) { e = true; up = has(rs[i].events, 'rally'); }
 if (!S.duel.over) { K.syncHp(); K.setLegal(); eyes(rs[n - 1], was); look2(); if (rs[n - 1].winner && id === 'draught' && was.wind !== rs[n - 1].winner) sfx('wind_turn'); }
-if (e && !S.duel.over && id !== 'wake') yield* turning(up);
+if (e && !S.duel.over && id !== 'wake') yield* turning(up, !!was.art && !rs.some(function (r) { return r.broken || r.fell !== undefined; }));
 ended = !!S.duel.over;
 yield S.duel.over ? 0.05 : 0.1;
 }
@@ -37359,7 +37361,7 @@ return;
 K.hurt(ls, dmg);
 if (r.beat === undefined && (dmg = R.Learn.why(run, r))) word(dmg, w === 'p' ? 21 : 19);
 dmg = ls === 'p' ? own : r.dmgR;
-if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HOLDS ON. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
+if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HEALS ' + r.events.filter(function (e) { return e.t === 'rally'; })[0].n + '. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
 num(ls, dmg > 0 ? '-' + dmg : '0', dmg > 0 ? 19 : 8, dmg >= 4);
 if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
 if (r.guardBreak) num(ls, 'GUARD BROKEN', 28, false, 28);
@@ -37383,12 +37385,13 @@ for (i = 1; i <= full; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); sfx('tick', {
 look2(); k.play(V, 'idle'); word(view.laid[n - 1] ? 'BETRAYED: ' + view.known + ' OF ' + TR.TUNE.wake.need : 'KILLED WITHOUT TRUST', view.laid[n - 1] ? 21 : 9);
 if (n === 2) { K.say(say('turn'), true); yield* showCard(name, TR.byId[id].turn, seen > 2 ? 1.4 : 3); }
 }
-function* turning(up) {
+function* turning(up, gone) {
 var line = TR.byId[id].turn, i;
 if (id === 'wake') return;
 S.rSigil = 'gone'; S.pSigil = 'gone'; view = TR.view(S.duel);
 E.flash(23, 0.12); k.shake(4); k.punch(0.14); E.buzz([30, 40, 80]); hush();
 yield* M.turning();
+if (gone) { word('ITS HEAVY BLOW IS GONE', 21); yield 0.7; }
 k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V); look2(); heat();
 for (i = S.hp.r + 1; i <= S.duel.r.hp; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.05; }
 K.syncHp();

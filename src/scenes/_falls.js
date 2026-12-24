@@ -40,7 +40,7 @@
       leak: function* (hit) {
         var d = dir(), x = P.x, i;
         k.vanish(V); sfx('plash', 0.6); k.ring(V.x, 2, 26, 0.22, 0.5, 28, 3); k.play(P, 'feint', 0.4, 0, 3); yield 0.2;
-        for (i = 3; i--;) { k.ring(x, 2, 12 + i * 14, 0.22, 0.24, 28, 3); sfx('drip', 0.6 + i * 0.2); yield 0.12; }
+        for (i = 3; i--;) { k.ring(x, 2, 12 + i * 14, 0.22, 0.24, 28, 3); sfx('plash', 0.6 + i * 0.2); yield 0.12; }
         V.x = V.px = x - d * 16; V.hidden = false; V.y = 24; k.cut(V, 'slash2', 0.05); k.lift(V, -46, 0.16); V.trail = 0.3; want.water = Math.max(want.water, 2); sfx('splash', 0.5); sfx('water_rise'); k.spark(x, 0, 26, -PI / 2, 0.9, 330, 28, 26); k.line(x, 6, x, -120, 7, 0.2, 28); yield 0.05;
         wound(hit, d); k.hop(P, k.edge(x + d * 30), 46, 0.4); P.land = 'tumble'; yield 0.14; k.hop(V, k.edge(x - d * 40), 6, 0.24); V.land = 'land'; yield 0.24; k.burst('ash', P.x, -4, 10, -PI / 2, 2.4, 1.6);
       },

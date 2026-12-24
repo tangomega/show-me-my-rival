@@ -10,8 +10,9 @@
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
   var HEAL = 5;                                   // bonfire heal
+  var FIRE = 11;                                  // no fire sends you on with less than this, before what else heals you
   var PHASE2_HEAL = 11;                       // duel 7: what the finisher G (catch your breath) heals between acts, the first time (breath)
-  var RIVAL_HP = [9, 10, 11, 12, 13, 14, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
+  var RIVAL_HP = [8, 9, 10, 12, 13, 14, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
   var PHASE2_EXPLOIT = 1.00;
@@ -1010,7 +1011,7 @@
     run.pMaxHp += met;
     var x = {
       run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + met + (gift === 'heal' ? R.Forge.HEAL * twice : gift === 'vigor' ? R.Forge.VIGOR * twice : 0), events: []
+      low: isLow(run.pHp, run.pMaxHp), heal: Math.max(R.Run.HEAL, R.Run.FIRE - run.pHp) + met + (gift === 'heal' ? R.Forge.HEAL * twice : gift === 'vigor' ? R.Forge.VIGOR * twice : 0), events: []
     };
     for (i = 0; i < run.pBoons.length; i++) {
       b = byId(run.pBoons[i]);
@@ -1229,6 +1230,7 @@
   R.Run = {
     PLAYER_MAX_HP: PLAYER_MAX_HP,
     HEAL: HEAL,
+    FIRE: FIRE,
     PHASE2_HEAL: PHASE2_HEAL,
     BREATH_LESS: 3, BREATH_MIN: 2,
     breath: breath,
