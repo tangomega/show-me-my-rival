@@ -97,7 +97,7 @@
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
         c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
-        if (!w) o.hit = c ? 'CLASH' : 'HIT 0'; else if (w.paper) o.hit = 'PAPER'; if (w && w.gated) o.gated = true;      // the paper one goes first; it cannot fall that low yet
+        if (!w) o.hit = c ? 'CLASH' : 'HIT 0'; else if (w.paper) o.hit = 'PAPER'; if (w && w.gated && w.r < 3) o.gated = true;      // the paper one goes first; it cannot fall that low yet
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
         o.dead = !!w && w.dead && soul.kind() === 'G' || !!l && l.dead || !!c && c.dead && !!soul.kind();
@@ -821,7 +821,7 @@
       m = n ? null : waitsNow();
       if ((stop || law) && !n && !m && !(card && (card.id === 'six' || card.id.indexOf('law_') === 0))) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 10); x = a.toll !== null && !reciting ? 98 : 90;
-        R.Font.draw(g, stop || law, x, y + 1, lawT > 0 ? 23 : a.toll === 0 && Math.floor(S.clock * 3) & 1 ? 19 : lawC, C2);
+        R.Font.draw(g, stop || law, x, y + 1, stop ? 10 : lawT > 0 ? 23 : a.toll === 0 && Math.floor(S.clock * 3) & 1 ? 19 : lawC, C2);
         if (a.toll !== null && !reciting) for (i = 0; i < A.TUNE.TOLL; i++) { g.fillStyle = hex(i < A.TUNE.TOLL - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
         y += 10;
       }
