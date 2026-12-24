@@ -49,10 +49,12 @@
     return t;
   }
   // 'mirror' = The Reflection: the player's own poses and timings, redrawn in the Rival's colours (see MIRROR_MAP).
-  var ANIMS = { player: table('player'), rival: table('rival'), rival2: table('rival2'), mirror: table('player') };
+  var ANIMS = { player: table('player'), rival: table('rival'), rival2: table('rival2'), mirror: table('player'), ash: table('player'), drowned: table('player') };
   // umber cloak -> the Rival's reds; bandages -> porcelain. Steel is left alone.
   var MIRROR_MAP = {};
   MIRROR_MAP[13] = 18; MIRROR_MAP[14] = 17; MIRROR_MAP[15] = 16; MIRROR_MAP[12] = 9; MIRROR_MAP[11] = 10;
+  // two more of the player's dead, for the Wake: the oldest is ash, the second was drowned.
+  var DEAD = { ash: { 13: 8, 14: 6, 15: 4, 12: 9, 11: 10 }, drowned: { 13: 28, 14: 27, 15: 26, 12: 8, 11: 9 } };
 
   // the seventh fight's clips: [durations, loop, loopFrom, contact]; sizes: 112x72 (iai 144x72), feet centre = the middle column
   var ACRO = {
@@ -2004,6 +2006,7 @@
   function rawImg(who, name, f, mi) {
     var a = ANIMS[who][name], row = a.raw[mi] || (a.raw[mi] = []);
     if (row[f]) return row[f];
+    if (DEAD[who]) return (row[f] = Pix.remapped(rawImg('player', name, f, 0), DEAD[who]));
     if (a.w) return (row[f] = acro(who, poseOf(who, name, f), MASKS[mi], f, a));
     if (who === 'mirror') return (row[f] = Pix.remapped(compose('player', poseOf(who, name, f), MASKS[0], f), MIRROR_MAP));
     return (row[f] = compose(who, poseOf(who, name, f), MASKS[mi], f));
@@ -2022,7 +2025,7 @@
     if (!t) { who = 'player'; t = ANIMS.player; }
     a = t[name]; if (!a) { name = 'idle'; a = t.idle; }
     f = f | 0; if (f < 0) f = 0; else if (f >= a.n) f = a.n - 1;
-    mi = who === 'player' || who === 'mirror' ? 0 : (MASK_IX[mask] || 0);
+    mi = who === 'player' || who === 'mirror' || DEAD[who] ? 0 : (MASK_IX[mask] || 0);
     row = a.im[mi] || (a.im[mi] = []);
     img = row[f];
     if (img) return img;
@@ -2045,7 +2048,7 @@
     if (!t) { who = 'player'; t = ANIMS.player; }
     a = t[name]; if (!a) { name = 'idle'; a = t.idle; }
     frame = frame | 0; if (frame < 0) frame = 0; else if (frame >= a.n) frame = a.n - 1;
-    if (opts && opts.mask && who !== 'player' && who !== 'mirror') mi = MASK_IX[opts.mask] || 0;
+    if (opts && opts.mask && who !== 'player' && who !== 'mirror' && !DEAD[who]) mi = MASK_IX[opts.mask] || 0;
     k = frame * 4 + (opts && opts.flip ? 2 : 0) + (opts && opts.white ? 1 : 0);
     row = a.cv[mi] || (a.cv[mi] = []);
     cv = row[k];
