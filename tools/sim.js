@@ -53,7 +53,7 @@ const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
 const BUCKET_NAMES = ['1-10', '11-50', '51-200', '201+'];
 
 const FACE_IDS = RUN.BOSSES.map(function (b) { return b.id; });
-const MAX_PHASES = 5;                                 // a mixed run's last fight has five stages, any other four
+const MAX_PHASES = 6;                                 // a mixed run's last fight has six stages, a pure one five
 const HIST = 64;                                      // turns / decisive-exchange histograms: bins 0..63 (63 = 63 or more)
 // "insufficient sample" rules shared by the W/A lines and tools/sim_tables.js
 const SAMPLE = { chainArrivals: 30, sdChains: 6, pooledArrivals: 100 };

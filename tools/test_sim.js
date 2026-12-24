@@ -179,7 +179,7 @@ if (doc) {
       if (!B) { problems.push(P + 'missing'); return; }
       bots++;
       BOT_KEYS.forEach(function (k) { if (!(k in B)) problems.push(P + 'no ' + k); });
-      const nPh = face.phases.length + 1, phs = Object.keys(B.phase || {});
+      const nPh = S.MAX_PHASES, phs = Object.keys(B.phase || {});
       if (phs.join(',') !== Array.from({ length: nPh }, function (_, i) { return String(i + 1); }).join(',')) problems.push(P + 'phase keys ' + phs.join(',') + ' (want 1..' + nPh + ')');
       if (Object.keys(B.duel).join(',') !== '1,2,3,4,5,6,7,P2+') problems.push(P + 'duel keys ' + Object.keys(B.duel).join(','));
       phs.concat([]).forEach(function (k) { SEG_KEYS.forEach(function (s) { if (!(s in B.phase[k])) problems.push(P + 'phase ' + k + ' has no ' + s); }); });
@@ -343,7 +343,7 @@ section('6. real runs lead to all five middle movements (R.Run.AXIS still fits f
     all += sum;
   });
   check(all > 200, 'enough runs reach the seventh fight', all);
-  Object.keys(n).forEach(function (x) { check(n[x] > 0.08 && n[x] < 0.7, 'movement ' + x + ' comes in 8 to 70% of seventh fights', (100 * n[x]).toFixed(0) + '%'); });
+  Object.keys(n).forEach(function (x) { check(n[x] > 0.5 && n[x] < 0.95, 'movement ' + x + ' comes in 50 to 95% of seventh fights (four of the five are in every mixed one)', (100 * n[x]).toFixed(0) + '%'); });
   console.log('  ' + all + ' seventh fights: ' + Object.keys(n).map(function (x) { return 'movement ' + x + ' ' + (100 * n[x]).toFixed(0) + '%'; }).join(', '));
 }
 

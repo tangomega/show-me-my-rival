@@ -2068,8 +2068,8 @@
       if (hd && R.Art.fx7) R.Art.fx7.posture(a.x, -26, a === V, st);
       impact(QUIET ? 2 : 1, 1, side === 'p' ? 19 : 10, 23); a.white = 30; a.hurt = 0.3; hold(0.22); shake(4); kick(d * 8, 3, d * 5); punch(0.24); sfx('posture');
       ring(a.x, -26, 120, 1, 0.8, 23, 8); ring(a.x, 0, 90, 0.22, 0.8, side === 'p' ? 19 : 28, 5); burst('shard', a.x, -26, 22, -PI / 2, 5, 1.4); spark(a.x, -28, 20, -PI / 2, 5, 300);
-      go(a, a.x + d * 24, 0.5, eOut); a.skid = 0.5; yield 0.03; cam.zf = 2; cam.fast = 12; yield* slowmo(0.16, 0.7);
-      play(a, 'kneel', 0.24); for (k = 0; k < 2; k++) { yield 0.14; puff(a.x + (k ? 8 : -8), 0, true); } sfx('step', 0.5); kick(0, 3); yield 0.3; go(b, a.x - d * 46, 0.26, eIO); face(b); face(a); yield 0.26; play(b, 'idle'); 
+      go(a, a.x + d * 24, 0.5, eOut); a.skid = 0.5; yield 0.03; cam.zf = 2; cam.fast = 12; yield* slowmo(0.16, 0.36);
+      play(a, 'kneel', 0.24); for (k = 0; k < 2; k++) { yield 0.14; puff(a.x + (k ? 8 : -8), 0, true); } sfx('step', 0.5); kick(0, 3); yield 0.1; go(b, a.x - d * 46, 0.26, eIO); face(b); face(a); yield 0.26; play(b, 'idle'); 
     };
 
     // ---------------------------------------------------------------- deathblows
