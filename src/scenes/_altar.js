@@ -588,6 +588,7 @@
       } else {
         if (AU) AU.music(null, 1.2);
         E.buzz(200); if (S.duel.altar.six) six.close();
+        wideTo = 1; bare = true;                          // the numbers have nothing more to say
         if (S.duel.altar.gave) yield* soul.gave(); else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
         t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : line('death_' + S.duel.altar.act); S.dying = 0.001;
         yield* last(t, 1.2);
@@ -697,8 +698,8 @@
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {
         if (knot && knot.asking() || echo && echo.asking() || heave && heave.asking()) {}                             // it says so itself (_knot7.js)
-        else if (know.n && !press.asking()) {                          // three blows, sealed together
-          q = Math.max(4, Math.min(118, x - 31)); g.fillStyle = hex(1); g.fillRect(q - 3, y - 7, 62, 40);      // on black: his swords hang there too
+        else if (know.n && !press.asking()) {                          // three blows, sealed together: at the top, where nobody's face is
+          q = 62; y = top + 9; g.fillStyle = hex(1); g.fillRect(q - 3, y - 7, 62, 40);      // on black: his swords hang there too
           for (i = 0; i < 3; i++) {
             m = i < know.i ? know.past[i].move : know.tells[i];
             if (i === know.i) { g.fillStyle = hex(21); g.fillRect(q + i * 20 - 1, y - 5, 18, 18); g.fillStyle = hex(1); g.fillRect(q + i * 20, y - 4, 16, 16); }

@@ -27736,6 +27736,7 @@ G.duelOver('p');
 } else {
 if (AU) AU.music(null, 1.2);
 E.buzz(200); if (S.duel.altar.six) six.close();
+wideTo = 1; bare = true;
 if (S.duel.altar.gave) yield* soul.gave(); else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());
 t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : line('death_' + S.duel.altar.act); S.dying = 0.001;
 yield* last(t, 1.2);
@@ -27839,7 +27840,7 @@ x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
 if (S.input && shown && !choosing) {
 if (knot && knot.asking() || echo && echo.asking() || heave && heave.asking()) {}
 else if (know.n && !press.asking()) {
-q = Math.max(4, Math.min(118, x - 31)); g.fillStyle = hex(1); g.fillRect(q - 3, y - 7, 62, 40);
+q = 62; y = top + 9; g.fillStyle = hex(1); g.fillRect(q - 3, y - 7, 62, 40);
 for (i = 0; i < 3; i++) {
 m = i < know.i ? know.past[i].move : know.tells[i];
 if (i === know.i) { g.fillStyle = hex(21); g.fillRect(q + i * 20 - 1, y - 5, 18, 18); g.fillStyle = hex(1); g.fillRect(q + i * 20, y - 4, 16, 16); }
@@ -29362,7 +29363,7 @@ R.Heave7Scene = { create: create };
 // ---- scenes/_karma.js ----
 (function (R) {
 'use strict';
-var PI = Math.PI, st, k, A, L, d, sfx, col, half;
+var PI = Math.PI, st, k, A, L, d, sfx, col, half, pace = 1;
 function lend(stage, a, l, c) { st = stage; k = st.kit; A = a; L = l; d = L.x < A.x ? -1 : 1; sfx = k.sfx; col = c; k.reset(); k.col(c); k.face(A); k.face(L); }
 function walk(a, to, n, sec) {
 var x0 = a.x, i = 0;
@@ -29390,12 +29391,12 @@ for (i = 0; i < 2; i++) { k.cut(A, 'strike', 0.1); yield 0.1; k.arc(A, 0, 24, 0)
 k.play(A, 'idle'); k.cam.zf = 1.2; yield 0.5;
 }
 function* spare() {
-k.cam.fast = 3; yield* near(40); k.play(A, 'idle'); k.play(L, 'kneel', 0.2); yield 0.3;
+k.cam.fast = 3; yield* near(40); k.play(A, 'idle'); k.play(L, 'kneel', 0.2); yield 0.3 * pace;
 k.cam.hold = (A.x + L.x) / 2; k.cam.zf = 1.45; k.dark(0.5);
-k.play(A, 'tell_S', 0.5, 0, 3); sfx('guard_up', 0.7); yield 1.0;
-k.play(A, 'bow', 0.6, 0, 1); sfx('clank', 0.8, 0.5); k.dark(0.2); yield 0.7;
-yield* walk(A, A.x - d * 14, 1, 0.3); k.face(A); k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7;
-k.play(L, 'rise', 0.7); sfx('step', 0.6); yield 0.85; k.play(L, 'idle'); yield 0.3; k.play(L, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.6;
+k.play(A, 'tell_S', 0.5, 0, 3); sfx('guard_up', 0.7); yield 1.0 * pace;
+k.play(A, 'bow', 0.6, 0, 1); sfx('clank', 0.8, 0.5); k.dark(0.2); yield 0.7 * pace;
+yield* walk(A, A.x - d * 14, 1, 0.3); k.face(A); k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7 * pace;
+k.play(L, 'rise', 0.7); sfx('step', 0.6); yield 0.85 * pace; k.play(L, 'idle'); yield 0.3 * pace; k.play(L, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.6 * pace;
 }
 function* G() {
 yield* spare(); k.ring(L.x, -22, 40, 1, 0.8, 28, 1); k.dark(0); k.play(A, 'idle'); yield 0.4; if (half) return;
@@ -29414,7 +29415,7 @@ k.play(A, 'idle'); yield 0.3; k.play(A, 'bow', 0.5, 0, 2); sfx('bow', 0.7); yiel
 }
 var WAYS = { S: S, G: G, F: F, B: S }, COL = { S: 19, G: 28, F: 30, B: 10 };
 function* finish(stage, blow, a, l, open) {
-half = !!open; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
+half = !!open; pace = a === st.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
 yield* WAYS[blow]();
 k.dark(0); k.ts(1); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; A.free = L.free = false;
 }
@@ -33607,7 +33608,7 @@ cut(A, 'strike', 0.09); cut(L, 'strike', 0.09); go(A, L.x - g * CLD, 0.09, eIn);
 function* phrase(c) {
 var n = clamp(Math.round(2 + (st.opts.k || 0) * 1.4 + Math.random() * 0.8), 2, 4), k, i, A = Math.random() < 0.5 ? P : V, L, g;
 for (k = 0; k < n; k++) {
-do i = Math.floor(Math.random() * BEAT.length); while (i === beatLast); beatLast = i; L = foe(A); face(P); face(V); g = sgn(L.x - A.x); if (Math.abs(L.x - A.x) > 84) { play(A, 'dash', 0.1); A.trail = 0.12; go(A, L.x - g * 58, 0.12, eIn); yield 0.11; }
+i = Math.floor(Math.random() * BEAT.length); if (i === beatLast) i = (i + 1) % BEAT.length; beatLast = i; L = foe(A); face(P); face(V); g = sgn(L.x - A.x); if (Math.abs(L.x - A.x) > 84) { play(A, 'dash', 0.1); A.trail = 0.12; go(A, L.x - g * 58, 0.12, eIn); yield 0.11; }
 yield* BEAT[i](A, L, g);
 P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; if (Math.abs(P.x - V.x) < 26) go(L, L.x + sgn(L.x - A.x || 1) * 24, 0.05); curCol = A === P ? c.cp : c.cr;
 tink(c, 9 + k * 2, 0.6 + k * 0.12, -22 - k * 6); g = sgn(L.x - A.x); go(A, A.x - g * 10, 0.11); go(L, L.x + g * 12, 0.11); A.skid = L.skid = 0.12; yield 0.13; if (Math.random() < 0.7) A = L;
@@ -38933,14 +38934,15 @@ st.opts.k = k0; dim();
 } });
 add({ id: 'water_patience', cell: 'GG', acts: '4', who: 'x', len: 7.5, tags: [], fn: function* (c) {
 var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, t, s = d, a, b, k0 = st.opts.k || 0, C = ['strike', 'slash2', 'spin', 'thrust'];
-cam.hold = m; cam.zf = 1; low(30); cam.fast = 2; k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); k.go(P, m - d * 34, 0.4, k.eIO); k.go(V, m + d * 34, 0.4, k.eIO); yield 0.6; a = free(k, P, 'guard'); b = free(k, V, 'guard'); a.alpha = b.alpha = 2.2; k.dark(0.35); yield c.brief ? 0.2 : 0.8;
-k.play(a, 'idle'); k.play(b, 'idle'); a.flip = !a.flip; yield 0.1; b.flip = !b.flip; k.sfx('tick', 0.5); yield 0.4; a.flip = d < 0; b.flip = d > 0; yield 0.2;
+cam.hold = m; cam.zf = 1; low(30); cam.fast = 2; k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); k.go(P, m - d * 34, 0.4, k.eIO); k.go(V, m + d * 34, 0.35, k.eIO); yield 0.4; a = free(k, P, 'guard'); b = free(k, V, 'guard'); a.alpha = b.alpha = 2.2; k.dark(0.35); yield c.brief ? 0.1 : 0.35;
+k.play(a, 'idle'); k.play(b, 'idle'); a.flip = !a.flip; yield 0.1; b.flip = !b.flip; k.sfx('tick', 0.5); yield 0.3; a.flip = d < 0; b.flip = d > 0; yield 0.2;
 for (i = c.brief ? 3 : 0; i < 5; i++) {
-t = 0.24 - i * 0.025; k.cut(a, C[i % 4], t * 0.6); k.cut(b, C[(i + 1) % 4], t * 0.6); k.go(a, m - s * 20, t * 0.6, k.eIn); k.go(b, m + s * 20, t * 0.6, k.eIn); yield t * 0.6; below(k, m, 0.3 + i * 0.3); if (i === 2 || i === 4) jump(Math.min(1, k0 + i * 0.15)); yield 0.07; dim();
-if (i & 1) { k.go(a, m + s * 40, 0.16); k.go(b, m - s * 40, 0.16); s = -s; } else { k.go(a, m - s * 40, 0.16); k.go(b, m + s * 40, 0.16); } yield 0.14; a.flip = s < 0; b.flip = s > 0; if (i === 3) { k.go(P, P.x - d * 3, 0.3); k.go(V, V.x + d * 3, 0.3); } yield 0.14;
+t = 0.24 - i * 0.025; k.cut(a, C[i % 4], t * 0.6); k.cut(b, C[(i + 1) % 4], t * 0.6); k.go(a, m - s * 20, t * 0.6, k.eIn); k.go(b, m + s * 20, t * 0.6, k.eIn); yield t * 0.6; below(k, m, 0.3 + i * 0.3); k.play(P, i & 1 ? 'parry' : 'guard', 0.1, 0, 1); k.play(V, i & 1 ? 'guard' : 'parry', 0.1, 0, 1); k.go(P, m - d * (35 + i * 2), 0.12, k.eOut); k.go(V, m + d * (35 + i * 2), 0.12, k.eOut); P.skid = V.skid = 0.1; if (i > 1) { splash(k, P.x, 5 + i * 3); splash(k, V.x, 5 + i * 3); k.shake(i - 1); }
+if (i === 2 || i === 4) jump(Math.min(1, k0 + i * 0.15)); yield 0.07; dim();
+if (i & 1) { k.go(a, m + s * 40, 0.16); k.go(b, m - s * 40, 0.16); s = -s; } else { k.go(a, m - s * 40, 0.16); k.go(b, m + s * 40, 0.16); } yield 0.14; a.flip = s < 0; b.flip = s > 0; yield 0.14;
 }
-k.play(a, 'tell_S', 0.3, 0, 3); k.play(b, 'tell_S', 0.3, 0, 3); cam.fast = 1.4; cam.zf = 1.1; yield 0.6; k.cut(a, 'strike', 0.1); k.cut(b, 'strike', 0.1); k.go(a, m - s * 18, 0.1, k.eIn); k.go(b, m + s * 18, 0.1, k.eIn); yield 0.1;
-k.dark(0); cam.fast = 9; below(k, m, 2); splash(k, m, 26); k.ring(m, 3, 150, 0.2, 1.3, 28, 4); k.line(m, 0, m, -70, 5, 0.18, 28); k.tink(even(c), 16, 1.6, -26); k.fire(c); home(k, k0); yield 0.08; dim(); k.apart(c, 26, 0.5); cam.zf = 0; cam.hold = null; yield 0.55; clear();
+k.play(a, 'tell_S', 0.3, 0, 3); k.play(b, 'tell_S', 0.3, 0, 3); cam.fast = 1.4; cam.zf = 1.1; yield 0.35; k.cut(a, 'strike', 0.1); k.cut(b, 'strike', 0.1); k.go(a, m - s * 18, 0.1, k.eIn); k.go(b, m + s * 18, 0.1, k.eIn); yield 0.1;
+k.dark(0); cam.fast = 9; below(k, m, 2); splash(k, m, 26); k.ring(m, 3, 150, 0.2, 1.3, 28, 4); k.line(m, 0, m, -70, 5, 0.18, 28); k.tink(even(c), 16, 1.6, -26); k.fire(c); home(k, k0); yield 0.08; dim(); k.apart(c, 12, 0.5); cam.zf = 0; cam.hold = null; yield 0.55; clear();
 st.opts.k = k0; dim();
 } });
 add({ id: 'water_trade', cell: 'FF', acts: '4', who: 'x', len: 7.5, tags: ['body:mirror'], fn: function* (c) {

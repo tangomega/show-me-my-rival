@@ -4,7 +4,7 @@
 (function (R) {
   'use strict';
 
-  var PI = Math.PI, st, k, A, L, d, sfx, col, half;
+  var PI = Math.PI, st, k, A, L, d, sfx, col, half, pace = 1;
 
   function lend(stage, a, l, c) { st = stage; k = st.kit; A = a; L = l; d = L.x < A.x ? -1 : 1; sfx = k.sfx; col = c; k.reset(); k.col(c); k.face(A); k.face(L); }
   function walk(a, to, n, sec) {                   // unhurried: a step, and a breath
@@ -38,12 +38,12 @@
   // MERCIFUL and DECEITFUL begin with the very same three breaths: the blade goes up, and comes down again beside it. It gets
   // to its feet and bows its head.
   function* spare() {
-    k.cam.fast = 3; yield* near(40); k.play(A, 'idle'); k.play(L, 'kneel', 0.2); yield 0.3;
+    k.cam.fast = 3; yield* near(40); k.play(A, 'idle'); k.play(L, 'kneel', 0.2); yield 0.3 * pace;
     k.cam.hold = (A.x + L.x) / 2; k.cam.zf = 1.45; k.dark(0.5);
-    k.play(A, 'tell_S', 0.5, 0, 3); sfx('guard_up', 0.7); yield 1.0;                         // it does not lift its hands
-    k.play(A, 'bow', 0.6, 0, 1); sfx('clank', 0.8, 0.5); k.dark(0.2); yield 0.7;
-    yield* walk(A, A.x - d * 14, 1, 0.3); k.face(A); k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7;
-    k.play(L, 'rise', 0.7); sfx('step', 0.6); yield 0.85; k.play(L, 'idle'); yield 0.3; k.play(L, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.6;
+    k.play(A, 'tell_S', 0.5, 0, 3); sfx('guard_up', 0.7); yield 1.0 * pace;                         // it does not lift its hands
+    k.play(A, 'bow', 0.6, 0, 1); sfx('clank', 0.8, 0.5); k.dark(0.2); yield 0.7 * pace;
+    yield* walk(A, A.x - d * 14, 1, 0.3); k.face(A); k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7 * pace;
+    k.play(L, 'rise', 0.7); sfx('step', 0.6); yield 0.85 * pace; k.play(L, 'idle'); yield 0.3 * pace; k.play(L, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.6 * pace;
   }
   // MERCIFUL: and that is all. It goes home past you, and turns round once.
   function* G() {
@@ -66,7 +66,7 @@
   var WAYS = { S: S, G: G, F: F, B: S }, COL = { S: 19, G: 28, F: 30, B: 10 };
   // a: who does it, l: who it is done to. open: only as far as the last blow, because the room strikes it (the challenge was met).
   function* finish(stage, blow, a, l, open) {
-    half = !!open; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
+    half = !!open; pace = a === st.p ? 1 : 0.6; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';
     yield* WAYS[blow]();
     k.dark(0); k.ts(1); k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; A.free = L.free = false;
   }
