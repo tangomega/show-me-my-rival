@@ -104,6 +104,12 @@
     if (y < -4.4 && y > -4.9) return AU[1];
     return AU[u > 0.72 ? 1 : u > 0.25 ? 2 : u > -0.35 ? 3 : u > -0.7 ? 4 : 2];
   }
+  // what is wrong with him: the bell knows first. It swings, and then he moves (rig7: manner.wait, s.soon; the stage may say a.soon = seconds)
+  function toll(P, s) {
+    var b = s.k5 || (s.k5 = { a: 0, v: 0, on: false }), t = M.min(0.05, s.rdt || 0), n;
+    if (s.soon > 0 && !b.on) { b.v = b.v < 0 ? -900 : 900; b.on = true; } else if (!(s.soon > 0)) b.on = false;
+    for (n = 0; n < 2; n++) { b.v += (-b.a * 170 - b.v * 2.6) * t / 2; b.a += b.v * t / 2; } if (b.a > 46) b.a = 46; else if (b.a < -46) b.a = -46; if (M.abs(b.a) < 0.6 && M.abs(b.v) < 8) b.a = b.v = 0; P[33] += b.a;
+  }
   function heart(K) {
     var q = K.bell, n = q.N * 2 - 2, x = (q.x[0] + q.x[1]) / 2, y = (q.y[0] + q.y[1]) / 2, a = M.atan2((q.y[n] + q.y[n + 1]) / 2 - y, (q.x[n] + q.x[n + 1]) / 2 - x) / RAD + 90;
     a = C.near(0, a) + K.u[1]; a = a > 48 ? 48 : a < -48 ? -48 : a;
@@ -185,25 +191,17 @@
     C.next(); C.poly(GRD, grdSh, x, y, a); C.next(); C.cap(x - c * 9.2, y - s * 9.2, 1.5, x - c * 8.6, y - s * 8.6, 1.5, COP);
   }
 
-  // ---------------------------------------------------------------- the head: porcelain above, a helmet below, gold where they meet
+  // ---------------------------------------------------------------- the head: porcelain above, the same face in bronze below, gold where they meet
   function skull(v) { return M.sqrt(M.max(0, 1 - v * v * (v < 0 ? 0.80 : 1))) * (v < 0 ? 1 - v * 0.04 : 1); }
   var RX = 4.7, RY = 5.8, HELM = [BZ[0], BZ[0], BZ[1], BZ[2], BZ[3], BZ[4]];
   function cowlSh(lon, v, l) { return pick(HELM, 1 + l * 3.2); }
-  function brk(a) { return a < -56 ? 0 : a < -36 ? -3.4 : a < -22 ? -5.6 : a < -9 ? -4 : a < 6 ? -6.4 : a < 22 ? -4.4 : a < 40 ? -3 : -0.6; }
+  // the break runs once through the face, from the far temple to the near jaw. What was below it was cast again, in bronze, and nobody changed the expression
+  function brk(a) { return a < -62 ? -9.6 : a < 2 ? -10.4 : a < 16 ? -10.4 + (a - 2) * 0.33 : a < 34 ? -5.8 + (a - 16) * 0.12 : -3.6 + (a - 34) * 0.2; }
+  var CAST = [BZ[0], BZ[1], BZ[1], BZ[2], BZ[3], BZ[4]];
   function maskSh(lon, v, l) {
-    var a = M.abs(lon), y = v * RY * 2, b = brk(lon), t, o;
-    if (a > 78) return cowlSh(lon, v, l);
-    if (y < b) {                                                         // the bevor: a plough of bronze with slots to breathe through
-      if (y > b - 1.2) return BZ[0];
-      if (a < 3) return BZ[4]; if (y < -6.6 && y > -10 && (M.abs(a - 14) < 3 || M.abs(a - 29) < 3.4)) return NI[0];
-      t = 1.5 + l * 3 - (lon > 3 ? 0.9 : 0); if (y < -10.4) return BZ[t > 2 ? 3 : 1]; return pick(BZ, t);
-    }
-    if (y < b + 1.15) return AU[4];
-    o = y - 0.9 - (a - 22) * 0.075;                                        // the eyes: two slots under a heavy brow, with the same fire behind them
-    if (a > 7 && a < 46) { if (o > -1.2 && o < 0.7) return a > 16 && a < 28 && o < 0.2 ? AU[3] : NI[0]; if (o >= 0.7 && o < 2) return BO[a > 36 ? 2 : 1]; if (o >= 2 && o < 3.2) return BO[4]; }
-    if (y > b && y < 1 && lon >= -1 && lon < 6) return BO[5]; if (y < 1 && lon < -1 && lon > -9) return BO[3];
-    t = 2.6 + l * 2.5; if (a > 60) t -= 1.1;
-    return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0];
+    var y = v * RY * 2, b = brk(lon);
+    if (lon > 78 || lon < -78) return cowlSh(lon, v, l);
+    if (y >= b && y < b + 1.1) return AU[4]; b = y < b ? 1 : 0; y = C.calm(lon, y, l, 0, 0.3); return b ? CAST[y] : BO[y];
   }
   var CRACK = [10, 0.98, -4, 0.78, -10, 0.62, -26, 0.44], CRACK2 = [-10, 0.62, 14, 0.52, 26, 0.36];
   function seam(K, p, x, y) {
@@ -277,7 +275,8 @@
       { id: 'chB', chain: true, N: 12, len: 45, w: 1, ph: 2, air: 1.6, damp: 7, weight: 900, flutter: 0.02, mem: 0.003, dir: [-0.6], sub: 1, solid: false, at: function (K, o) { C.ringPt(NECK, K, -2.5, 8, 9.4, 0.6, o); } },
       { id: 'bell', chain: true, N: 3, len: 5, w: 1, ph: 0, air: 0.9, flutter: 0, mem: 0.012, sub: 1, dir: [0], solid: false, at: function (K, o) { axis(K, 4.4); o[0] = AXP[0] + AXP[2] * (4.6 * K.cos + 0.9); o[1] = AXP[1] + AXP[3] * (4.6 * K.cos + 0.9); o[2] = 0; } }
     ],
-    live: function (P) { var w = P[32], c, s; if (P[15] > 0.98 && P[27] < 0.5) P[14] = flat(P[14], P[12]); if (w > 0.01) { if (w > 1) w = 1; c = M.cos(P[14] * RAD) * 5.4; s = M.sin(P[14] * RAD) * 5.4; P[16] += (P[11] - c - P[16]) * w; P[17] += (P[12] - s - P[17]) * w; if (P[17] < 2) P[17] = 2; } },
+    manner: { wait: 0.1 },
+    live: function (P, s) { toll(P, s); var w = P[32], c, s; if (P[15] > 0.98 && P[27] < 0.5) P[14] = flat(P[14], P[12]); if (w > 0.01) { if (w > 1) w = 1; c = M.cos(P[14] * RAD) * 5.4; s = M.sin(P[14] * RAD) * 5.4; P[16] += (P[11] - c - P[16]) * w; P[17] += (P[12] - s - P[17]) * w; if (P[17] < 2) P[17] = 2; } },
     draw: function (C, K) {
       var B = this, up;
       gorget(K); C.next(); links(K.chB); endOf(K.chB, 1.5, FISTF);

@@ -368,16 +368,16 @@
     function loose(a) { return !a.hidden && !a.down && a.y > -20 && !(a.yt < a.yd) && !(a.mt < a.md && Math.abs(a.mx1 - a.x) > 9) && (a.clip === 'idle' || a.clip.slice(0, 5) === 'tell_'); }
     function prowl(rdt) {
       var d, a, k;
-      if (st.long || (!breathing && st.busy) || st.anchor !== null) { pw.wait = breathing ? 0 : 0.2; pw.u = 1; pw.n = 0; return; }
+      if (st.long || st.still || st.scene || (!breathing && st.busy) || st.anchor !== null) { pw.wait = breathing ? 0 : 0.2; pw.u = 1; pw.n = 0; return; }
       if (breathing && P.y === 0 && !P.hidden && (P.clip === 'land' || P.clip === 'rise')) play(P, 'idle');
       if (pw.u < 1) {
         pw.u = Math.min(1, pw.u + rdt * 3.2); k = eIO(pw.u); d = pw.u === 1 ? 0 : -Math.round(Math.sin(pw.u * PI) * 2.6);
-        if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = d;
-        if (pw.p1 !== pw.p0) P.x = P.px = pw.p0 + (pw.p1 - pw.p0) * k; if (pw.v1 !== pw.v0) V.x = V.px = pw.v0 + (pw.v1 - pw.v0) * k;
+        if (pw.p1 !== pw.p0 && P.yt >= P.yd) P.y = d; if (pw.v1 !== pw.v0 && V.yt >= V.yd && pw.vy === 0) V.y = V.def.hd ? 0 : d;      // he slides, exactly (ART7.md, the wrongness)
+        if (pw.p1 !== pw.p0) P.x = P.px = pw.p0 + (pw.p1 - pw.p0) * k; if (pw.v1 !== pw.v0) V.x = V.px = pw.v0 + (pw.v1 - pw.v0) * (V.def.hd ? pw.u : k);
         if (pw.u === 1) { a = pw.n & 1 ? P : V; if (loose(a) && a.y === 0) puff(a.x + (a.flip ? 6 : -6), 0, false); }
         return;
       }
-      pw.wait += rdt; if (pw.wait < (pw.n ? 0.2 + (pw.n * 7 % 5) * 0.11 : 0.25)) return;
+      pw.wait += rdt; k = (pw.n ? 0.2 + (pw.n * 7 % 5) * 0.11 : 0.25) - pw.wait; V.soon = k > 0 && k < 0.2 ? k : 0; if (k > 0) return;
       pw.wait = 0; pw.p0 = pw.p1 = P.x; pw.v0 = pw.v1 = V.x; d = sgn(V.x - P.x); k = [-1, 1, 1, -1][pw.n & 3] * (pw.n % 3 === 2 ? 7 : 13); pw.vy = V.y;      // he presses, you give; you press, he gives
       if (loose(V)) { V.md = 0; pw.v1 = clamp(V.x + d * k, WL + 26, WR - 26); } if (loose(P)) { P.md = 0; pw.p1 = clamp(P.x + d * k * 0.75, WL + 26, WR - 26); }
       pw.n++; pw.u = 0;
@@ -405,8 +405,10 @@
     st.update = function (dt) {
       var rdt = breathing ? dt / BREATH : dt / clamp(E.timeScale || 1, 0.1, 1), k, q, m, sep, z, f, d, n;
       if (!(dt > 0)) return;
+      if (st.still) { rdt = dt; dt *= 0.035; }                                  // press7: a blow held in the air. The eye moves on, the world creeps
       if (rdt > 0.05) rdt = 0.05;
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
+      if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
       step(P, dt); step(V, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt);
       st.fx.update(dt);
@@ -579,7 +581,7 @@
     function even(sw, min) { for (var k = 0; k < 4; k++) if (Math.abs(sw - EVEN[k]) < 6 && EVEN[k] >= min) return EVEN[k]; return sw; }
 
     st.draw = function (g) {
-      var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y);
+      var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, top, n, first, second;
       if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
       moved = false;
@@ -589,7 +591,7 @@
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
+      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
@@ -608,11 +610,11 @@
         if (dark > 0.02 && !hd) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
         if (hd && R.Art.fx7) R.Art.fx7.floor(wg, POOL, ox, fy, st); else
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
-        if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
+        if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); if (!hd || first !== P) mirrorOf(wg, first, fy); if (!hd || second !== P) mirrorOf(wg, second, fy); }
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
-        drawPanes(wg, fy); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
+        drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
         if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
@@ -802,7 +804,7 @@
       }
       return q;
     }
-    function hubX() { var a = wh.host || V, q = shoulders(a), d = a.flip ? -1 : 1; return a.x + d * (clamp(q.x, -7, 7) - 3) + wh.fx; }
+    function hubX() { var a = wh.host || V, q = shoulders(a), d = a.flip ? -1 : 1; return a.x + d * (clamp(q.x, -7, 7) - 3) + (a.lag || 0) + wh.fx; }
     function hubY() { var a = wh.host || V; return a.y + Math.min(shoulders(a).y - 9, -28) + wh.fy; }
     function spokeA(k) { return -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa; }
     function wheelHome() {
@@ -1846,6 +1848,7 @@
     st.add = add; st.variants = REP; st.candidates = candidates;
 
     st.exchange = function* (res, x) {
+      if (res && res.pm) { st.opts.last = res.pm; st.opts.blows = (st.opts.blows || 0) + 1; }      // the places of the seventh fight remember (ART7.md, the wrongness)
       x = x || {};
       var pm = x.pm || res.pm, rm = x.rm || res.rm, clash = res.clash || pm === rm, side = clash ? 'x' : res.winner, c, v, dmg, W1, k, n = 0, t0, hot;
       var heavy = !!(x.heavy || res.heavy || x.beat === 2);
@@ -2089,6 +2092,8 @@
       settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.hit = st.kit.hit = H;
+    st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+    if (R.Storm7) st.storm = R.Storm7.create(st);
     st.setAct(1, {});
     return st;
   }

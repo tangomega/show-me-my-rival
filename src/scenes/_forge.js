@@ -90,7 +90,7 @@
   // ---------------------------------------------------------------- the slip
   // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
   function slipBegin(S, run) {
-    var p = run.pending, k = p && R.Forge.slip(run, S.duel, S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
+    var p = run.pending, k = p && R.Forge.slip(run, S.duel, p.key || S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
     if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
     else if (S.duel.n === 7 && S.duel.phase === 1 && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipSly(s.a); q.life = 4; q.col = 19; }
@@ -122,8 +122,8 @@
   }
   function drawSlip(g, S, L) {
     var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
-    if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x - (V.x < st.p.x ? 3 : -3) : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y + 1 : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
-    if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
+    if (q.open && q.k && S.input && V && !V.hidden && (!st.flipY || st.scene)) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x - (V.x < st.p.x ? 3 : -3) : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y + 1 : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
+    if (q.life > 0 && q.text && !S.finish && !(st && st.scene && !S.input) && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
   }
 
   // ---------------------------------------------------------------- the finishing blow

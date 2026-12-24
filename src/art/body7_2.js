@@ -1,16 +1,23 @@
 // SHOW ME MY RIVAL - THE TORN SAINT (k2), the Rival of the second movement: what the rose window left of the Penitent.
-// A cross with two banners in the wind. No feet: he hangs over the slates by a crown of window lead. See ART7.md, "Bodies".
+// A cross with two banners. No feet: he hangs over the slates by a crown of window lead. What is wrong with him: the banners run on his time and not on the
+// weather's. A gust sends them the other way, and when nobody moves they stop in the middle of a fold, in the air. See ART7.md, "Bodies".
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180;
-  var CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel, WI = P7.witch, TE = P7.teal;
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, RAD = M.PI / 180;
+  var CL = P7.cloth, AU = P7.gold, BO = P7.bone, NI = P7.night, ST = P7.steel, TE = P7.teal;
   function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
   function worn(n) { var k = M.imul((n | 0) + 7, 374761393); k = M.imul(k ^ (k >>> 13), 1274126177); return ((k ^ (k >>> 16)) >>> 0) % 100; }
 
   // ---------------------------------------------------------------- wet cloth: nearly black in the folds, blood red on the ridges, a thread of cold light on the wettest
   var RED = [NI[0], CL[0], CL[1], CL[2], CL[3]], ROBE = [NI[0], CL[0], CL[1], CL[1], CL[2]], DEEP = [NI[0], NI[0], CL[0], CL[1], CL[2]], INN = [CL[0], CL[0], CL[0], CL[1], CL[1]];
   // where the cloth is torn off: long fangs of different length, never two alike. x runs across the hem, n is how many, deep how far they are cut
+  // cut once into a table for each hem: the colours ask at every pixel
+  var FG = {};
   function fang(x, n, deep, seed) {
+    var t = FG[seed], i; if (!t) { t = FG[seed] = new Float32Array(513); for (i = 0; i < 513; i++) t[i] = fang0(i / 512, n, deep, seed); }
+    return t[x * 512 & 511];
+  }
+  function fang0(x, n, deep, seed) {
     var a = x * n, i = M.floor(a), f = a - i, k = worn(i + seed), m = 0.3 + 0.4 * worn(i * 3 + seed + 11) / 100, u = f < m ? f / m : (1 - f) / (1 - m);
     u = 1 - deep * (1 - u) - deep * 0.6 * (k / 100); return u > 0.93 ? 0.93 : u;                // the last threads are too thin to be more than noise
   }
@@ -18,7 +25,7 @@
     var t, p, e = fang(U, 6, 0.3, 3);
     if (V > e) return 0;
     if (inner) return pick(INN, 1.2 + T * 1.8 + V * 0.8);
-    p = M.sin(U * 40 + M.sin(V * 5 + U * 7) * 0.8); t = 1.75 + T * 2.5 + p * (0.25 + V * 0.8);
+    p = sin(U * 40 + sin(V * 5 + U * 7) * 0.8); t = 1.75 + T * 2.5 + p * (0.25 + V * 0.8);
     if (V > e - 0.05) return CL[t > 2 ? 1 : 0];
     if (V > 0.05 && V < 0.11) return worn((U * 34 | 0) + 5) < 30 ? CL[1] : AU[t > 2.4 ? 2 : 1];
     if (p > 0.93 && T > 0.62 && V > 0.2) return BO[1];
@@ -28,7 +35,7 @@
     var t, p, e = fang(U, 8, 0.38, 21);
     if (V > e) return 0;
     if (inner) return pick(INN, 0.6 + T * 1.5);
-    p = M.sin(U * 50 + V * 2.2); t = 1.5 + T * 2.2 + p * (0.35 + V * 0.6) - V * 0.4;
+    p = sin(U * 50 + V * 2.2); t = 1.5 + T * 2.2 + p * (0.35 + V * 0.6) - V * 0.4;
     if (p > 0.95 && T > 0.7 && V < 0.8) return BO[1];
     return pick(ROBE, t + 0.4 - (V > e - 0.12 ? 0.9 : 0));
   }
@@ -47,13 +54,14 @@
   function bw2(v) { return v < 0.2 ? 2.4 + 3.4 * v / 0.2 : 5.8 - 1.6 * (v - 0.2); }
   // the simulated line says where a banner goes; the storm runs down it as a wave, its fold turned to and from the light.
   // K.u[1]: the lie of a feint: the banners close round him, and for a moment there is only cloth
+  var UP = 0, FALL = false;                                      // how high he is; if he is falling
   function storm(K, q, amp, ph, span, lift) {
     var N = q.N, i, v, a, b, dx, dy, l, w, x, y, z, wx, hx, th, r, s = K.u[1], y0, X = q.x, Y = q.y, Z = q.z, px0 = 0, py0 = 0, up = M.max(0.12, M.min(1, (K.neck[1] - 8) / 22));
-    amp *= up; lift *= up;
+    amp *= up; lift *= up; if (FALL) { amp *= 0.8; lift = 0; }
     for (i = 0; i < N; i++) {
       v = i / (N - 1); a = i ? i - 1 : 0; b = i < N - 1 ? i + 1 : i;
       x = (X[i * 2] + X[i * 2 + 1]) / 2; y = (Y[i * 2] + Y[i * 2 + 1]) / 2; hx = (X[i * 2 + 1] - X[i * 2]) / 2; wx = (Y[i * 2 + 1] - Y[i * 2]) / 2; l = M.sqrt(hx * hx + wx * wx) || 1;
-      dx = hx / l; dy = wx / l; th = v * span - K.t * 9.5 + ph;
+      dx = hx / l; dy = wx / l; th = v * span - K.own * 9.5 + ph;
       w = amp * M.min(1, v * 1.8) * (0.55 + 0.45 * v); a = M.sin(th) * w + M.sin(th * 0.43 + 1.7) * w * 0.5;
       x += dx * a; y += dy * a + lift * v; z = Z[i * 2] * 0.3 + M.cos(th) * w * 1.7;
       if (s > 0.01) {                                             // round and round him, from the crown to the rags
@@ -61,7 +69,7 @@
         px0 = K.neck[0] + (K.hip[0] - K.neck[0]) * v + M.cos(th) * r; py0 = y0 + M.sin(th) * 2.2;
         x += (px0 - x) * s; y += (py0 - y) * s; z += (M.sin(th) * r - z) * s; hx *= 1 - s; wx += (l * 1.9 - wx) * s;
       }
-      if (y < 1.6) { y = 1.2 + 0.4 * M.sin(i * 2.1); wx *= 0.35; }                     // it lies on the slates, it does not go through them
+      if (y < 1.6 - UP) { y = 1.2 - UP + 0.4 * M.sin(i * 2.1); wx *= 0.35; }           // it lies on the slates, it does not go through them
       X[i * 2] = x - hx; X[i * 2 + 1] = x + hx; Y[i * 2] = y - wx; Y[i * 2 + 1] = y + wx; Z[i * 2] = z - 0.6 * hx; Z[i * 2 + 1] = z + 0.6 * hx;
     }
   }
@@ -71,7 +79,21 @@
     var q = K.robe, C_ = q.C, i, j, o, v, w, s = M.max(0, 25 - K.hip[1]) * 0.09, x, d;
     for (i = 2; i < q.N; i++) for (j = 0; j < C_; j++) {
       o = i * C_ + j; v = i / (q.N - 1); w = v * v; x = (q.x[o] - K.hip[0]) * s * w;
-      q.x[o] += x - w * 3.4 + M.sin(K.t * 7.5 - v * 5 + j * 1.3) * w * 1.7; d = q.x[o] - K.hip[0]; if (d < -13) q.x[o] = K.hip[0] - 13 - 5 * (1 - 1 / (1 - (d + 13) * 0.1)); else if (d > 12) q.x[o] = K.hip[0] + 12 + 4 * (1 - 1 / (1 + (d - 12) * 0.1)); if (q.y[o] < 0.6) q.y[o] = 0.6 + (j % 3) * 0.4;
+      q.x[o] += x - w * 3.4 + M.sin(K.own * 7.5 - v * 5 + j * 1.3) * w * 1.7; d = q.x[o] - K.hip[0]; if (d < -13) q.x[o] = K.hip[0] - 13 - 5 * (1 - 1 / (1 - (d + 13) * 0.1)); else if (d > 12) q.x[o] = K.hip[0] + 12 + 4 * (1 - 1 / (1 + (d - 12) * 0.1)); if (q.y[o] < 0.6) q.y[o] = 0.6 + (j % 3) * 0.4;
+    }
+  }
+
+  // The rags as a whip: he has no feet, so this is what he runs and kicks with. u: [turn over its length, -, the way it leaves the hip in degrees (-90 down, 0 ahead, 180 back), how much]
+  var LEN7 = 33;
+  function whip(K) {
+    var q = K.robe, C_ = q.C, N = q.N, m = M.min(1, K.u[3]), i, j, o, v, a, c, s, x = K.hip[0], y = K.hip[1], w, th, l, st = LEN7 / (N - 1), run = K.clip === 'sprint' || K.clip === 'wallrun' || K.clip === 'wallclash';
+    if (m < 0.02) return;
+    for (i = 1; i < N; i++) {
+      v = i / (N - 1); a = (K.u[2] + K.u[0] * v + M.sin(K.own * (run ? 15 : 3.4) - v * 4.4) * v * (run ? 24 : 9)) * RAD; c = M.cos(a); s = M.sin(a); x += c * st; y += s * st; w = 4.4 * (1 - v) + 2.2; l = m * M.min(1, v * 3);
+      for (j = 0; j < C_; j++) {
+        o = i * C_ + j; th = (4 + 352 * j / (C_ - 1)) * RAD; a = M.cos(th) * w + M.sin(j * 2.6) * v * 1.3;
+        q.x[o] += (x - s * a - q.x[o]) * l; q.y[o] += (y + c * a - q.y[o]) * l; q.z[o] += (M.sin(th) * w - q.z[o]) * l;
+      }
     }
   }
 
@@ -105,35 +127,23 @@
     }
   }
 
-  // ---------------------------------------------------------------- the face: half a mask, and what looks out of the other half
+  // ---------------------------------------------------------------- the face: half a mask, and what is under it
   var RY = 5.9, RX = 4.3;
   function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.20 : 1); }
   // the edge of the break: at each height, how far round the near side the porcelain still reaches. [v, lon]
   var EDGE = [-1, -100, -0.66, -96, -0.52, -62, -0.40, -50, -0.24, -17, -0.02, -12, 0.12, -4, 0.34, -10, 0.46, -20, 0.60, -38, 0.76, -44, 1, -70];
   function edge(v) { var i; for (i = 2; i < EDGE.length - 2; i += 2) if (v < EDGE[i]) break; return EDGE[i - 1] + (EDGE[i + 1] - EDGE[i - 1]) * (v - EDGE[i - 2]) / (EDGE[i] - EDGE[i - 2]); }
-  var LIT = [WI[0], WI[2], WI[3]], OUT_ = [NI[0], WI[0], WI[1]], eye_ = LIT;                  // it goes out only once
+  // where it is broken open there is the same face, not broken yet: grey, wet, and as calm. It has already happened
+  var WET = [NI[1], ST[1], ST[1], ST[2], ST[3], ST[3]];
   function maskSh(lon, v, l) {
-    var a = M.abs(lon), y = v * RY * 2, t, e, d = lon - edge(v);
-    if (lon > 84 || lon < -96) return NI[0];
-    if (d < 0) {                                                    // the hollow, and the eye in it: it does not blink
-      e = lon + 24; t = y - 1.4;
-      if (M.abs(e) < 9 && t > -1.1 && t <= 1.1) return eye_[2];
-      if (M.abs(e) < 17 && t > -2.1 && t <= 2.1) return eye_[1];
-      if (M.abs(e) < 26 && t > -3.1 && t <= 3.1) return eye_[0];
-      return NI[0];
-    }
-    if (d < 9 && v < 0.96) return d < 5 ? AU[4] : AU[2];
-    e = 0.9 - (a - 22) * 0.045;
-    if (lon > 9 && a < 44) { t = y - e; if (t > -0.6 && t <= 0.9) return NI[0]; if (t > 0.9 && t <= 2) return BO[1]; if (t <= -0.6 && t > -1.7) return BO[3]; }
-    if (y > -4.2 && y < 4 && lon >= -4 && lon < 7) return BO[5];
-    if (y > -5.2 && y <= -4.2 && a < 8) return BO[2];
-    if (a < 19 && y > -8.1 && y <= -7.1) return a > 13 ? BO[2] : BO[0];
-    t = 2.3 + l * 2.6; if (a > 60) t -= 1.2; if (v < -0.82) t -= 1;
-    return BO[t < 1 ? 1 : t > 4 ? 4 : t | 0];
+    var d = lon - edge(v), t; if (lon > 84 || lon < -96) return NI[0];
+    if (d >= 0 && d < 9 && v < 0.96) return d < 5 ? AU[4] : AU[2];
+    if (lon > 78 || lon < -78) return NI[0];
+    t = C.calm(lon, v * RY * 2, l, 0, 0.7); return d < 0 ? d > -7 && t > 0 ? ST[1] : WET[t] : BO[t];
   }
   function hoodSh() { return NI[0]; }
   function face(K) {
-    var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * RAD, yaw = C.near(0, 16 + K.look); eye_ = K.clip === 'death' && K.head[1] < 17 ? OUT_ : LIT;
+    var x = M.round(K.head[0] * 2) / 2, y = M.round(K.head[1] * 2) / 2, a = K.r * RAD, yaw = C.near(0, 16 + K.look);
     C.next(); C.egg(x - 0.6 * M.cos(a), y + 0.2, K.r, yaw, RX + 0.4, RY + 0.4, skull, hoodSh); C.egg(x, y, K.r, yaw, RX, RY, skull, maskSh);
   }
 
@@ -163,41 +173,58 @@
   // water: it runs to the lowest thread and lets go
   function drip(C, K) {
     var q = K.robe, o, i, u, x, y;
-    for (i = 0; i < 4; i++) { u = K.t * 1.3 + i * 0.37; u -= M.floor(u); if (u > 0.8) continue; o = (q.N - 3) * q.C + 2 + i * 2; x = q.x[o]; y = q.y[o] - 2 - 26 * u * u; if (y < 0.5) continue; x = G.X0 + x * 2; y = G.Y0 - y * 2; C.glow(x, y, ST[3], false); if (u > 0.3) C.glow(x, y - 1, ST[2], false); }
+    for (i = 0; i < 4; i++) { u = K.own * 1.3 + i * 0.37; u -= M.floor(u); if (u > 0.8) continue; o = (q.N - 3) * q.C + 2 + i * 2; x = q.x[o]; y = q.y[o] - 2 - 26 * u * u; if (y < 0.5) continue; x = G.X0 + x * 2; y = G.Y0 - y * 2; C.glow(x, y, ST[3], false); if (u > 0.3) C.glow(x, y - 1, ST[2], false); }
   }
   var NOGL = { gl: 0 }, PL = { w: [13, 22.6] };
 
+  // he swims. The hips draw a wave and the rags hand it on; the sword and the far hand lie along him. 0 over the slates, 1 up a wall, 2 the rags only
+  function swim(up) {
+    var r = [], i, p, w, q = up === 2 ? 8 : 6;
+    for (i = 0; i < q; i++) {
+      w = i * M.PI / 3; p = { h: [-1, 13 + 1.5 * M.sin(w)], n: [11, 18.4 + 1.1 * M.sin(w - 1.2)], b: 1.2 * M.sin(w + 0.5) - 0.4, f: [-12, 8], g: [-13, 10], a: [-6, 11.4 + M.sin(w - 1)], s: 184 + 4 * M.sin(w - 2), o: [-3, 15 + M.sin(w)], oe: 1, y: 16 * M.sin(w + 1), t: -16 * M.sin(w + 1), r: -14, u: [0, 0, 192 + 12 * M.sin(w - 2), 1] };
+      if (up === 1) { p = G.turned(p, 90, [1.45, 1.66], 0, 14, 5); p.u = [0, 0, 282 + 12 * M.sin(w - 2), 1]; p.w = p.a; } r.push(up === 2 ? { u: [0, 0, 276 + 10 * M.sin(w - 2), 1] } : p);
+    }
+    return r;
+  }
+  function TAIL(n, u) { var r = [], i; for (i = 0; i < n; i++) r.push({ u: [u[0] + (i % 3 - 1) * 4, u[1], u[2] + (i % 2) * 2, u[3]] }); return r; }
   G.body('k2', {
     from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.2, hipw: 2, drop: 3.2, arm: [11.2, 12], leg: [14.2, 14.2], ankle: 2, blade: 37.4, head: [8, 1.3],
-    armw: [2.4, 1.6, 1.25], bladew: [3, 1.4], smearCol: [BO[5], WI[3], ST[4], ST[3]], quillon: 4.4, hub: [-1, 1],
-    steel: [NI[0], ST[1], ST[1], ST[3], WI[2], WI[3]], guard: guard,
+    armw: [2.4, 1.6, 1.25], bladew: [3, 1.4], smearCol: [BO[5], ST[5], ST[4], ST[3]], quillon: 4.4, hub: [-1, 1],
+    steel: [NI[0], ST[1], ST[1], ST[3], ST[4], ST[5]], guard: guard,
     mat: { arm: mail, armF: mailF, glove: plate, gloveF: plateF },
     solid: [4.9, 4.2, 1.4],
     cloth: [
-      { id: 'robe', C: 15, N: 9, th: [4, 356], pin: 'hip', top: [3.6, 4], drop: -2, hem: [7, 8.6], len: function (th) { return 26 + 2.4 * M.sin(th * 0.09); }, mem: 0.018, air: 2.6, flutter: 2.2, col: robeCol, sub: 2 },
+      { id: 'robe', C: 15, N: 9, th: [4, 356], pin: 'hip', top: [3.6, 4], drop: -2, hem: [7, 8.6], len: function (th) { return 26 + 2.4 * M.sin(th * 0.09); }, mem: 0.018, air: 2.6, flutter: 2.2, still: true, col: robeCol, sub: 2 },
       { id: 'mantle', C: 15, N: 7, th: [56, 322], pin: 'neck', top: [2.4, 3.4], drop: 1, yoke: [4.9, 9.2, 2.4, 0.8], hem: [8, 12], len: function (th) { return 17 + 8 * M.pow(0.5 - 0.5 * M.cos(th * RAD), 2); }, mem: 0.03, air: 2.6, flutter: 2, follow: 0.45, col: mantleCol, sub: 2 },
-      { id: 'banA', chain: true, N: 15, len: 60, w: 7, wid: bw, ph: 0, air: 3, mem: 0.014, weight: 80, dir: [-3.4], at: function (K, o) { o[0] = K.sh[0] - K.F[0] * 1.5; o[1] = K.sh[1] + 1.5; o[2] = 2; }, col: banner(3, 40), solid: false },
-      { id: 'banB', chain: true, N: 15, len: 52, w: 6, wid: bw2, ph: 2, air: 3.4, mem: 0.014, weight: -130, dir: [-5], at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 2; o[1] = K.neck[1] - 1; o[2] = -3; }, col: banner(2, 71), solid: false }
+      { id: 'banA', chain: true, N: 15, len: 60, w: 7, wid: bw, ph: 0, air: 3, mem: 0.014, weight: 80, dir: [-3.4], stops: true, against: true, at: function (K, o) { o[0] = K.sh[0] - K.F[0] * 1.5; o[1] = K.sh[1] + 1.5; o[2] = 2; }, col: banner(3, 40), solid: false },
+      { id: 'banB', chain: true, N: 15, len: 52, w: 6, wid: bw2, ph: 2, air: 3.4, mem: 0.014, weight: -130, dir: [-5], stops: true, against: true, at: function (K, o) { o[0] = K.neck[0] - K.F[0] * 2; o[1] = K.neck[1] - 1; o[2] = -3; }, col: banner(2, 71), solid: false }
     ],
     over: {
       idle: [                                              // hung by the neck from the storm, arms out, the point of the sword asking the slates a question
         { h: [-0.4, 16.4], n: [0.2, 28], b: 0.4, f: [1, 0], g: [-1.6, 0], a: [11.4, 23.4], s: -66, e: -1, o: [-9.6, 21], oe: -1, fg: 1, r: -3 },
         { h: [-0.6, 16.8], n: [0.1, 28.4], b: 0.5, f: [1, 0], g: [-1.6, 0], a: [11.5, 24], s: -64, o: [-10, 21.8], fg: 1, r: -1 },
         { h: [-0.7, 17], n: [0, 28.6], b: 0.6, f: [1, 0], g: [-1.6, 0], a: [11.6, 24.2], s: -63, o: [-10.2, 22.2], fg: 1, r: 0 },
-        { h: [-0.5, 16.7], n: [0.2, 28.2], b: 0.5, f: [1, 0], g: [-1.6, 0], a: [11.5, 23.8], s: -65, o: [-9.8, 21.4], fg: 1, r: -2 }]
+        { h: [-0.5, 16.7], n: [0.2, 28.2], b: 0.5, f: [1, 0], g: [-1.6, 0], a: [11.5, 23.8], s: -65, o: [-9.8, 21.4], fg: 1, r: -2 }],
+      sprint: swim(0), wallrun: swim(1),
+      kick: [                                              // once round, and the rags come after: a whip with a man for a handle
+        { h: [-1, 14.6], n: [2, 25.6], b: -0.8, f: [4, 0], g: [-4, 0], a: [-8, 19], s: 206, o: [10, 20], of: 1, fg: 1, y: -30, r: -8, u: [-20, 0, -110, 1] },
+        { h: [0, 15], n: [3, 26], b: -1.6, f: [4, 0], g: [-4, 0], a: [7, 20], s: 160, sb: 1, o: [-9, 22], y: 150, r: -10, u: [-50, 0, -130, 1] },
+        { h: [6, 15.4], n: [-6, 20], b: 1.6, f: [18, 14], g: [14, 12], a: [-22, 15], s: 190, o: [-12, 31], oe: 1, fg: 1, y: 330, t: 20, r: 24, u: [16, 0, -10, 1] },
+        { h: [3, 15.4], n: [-3, 25.4], b: 0.4, f: [12, 12], g: [8, 8], a: [-15, 18], s: 200, o: [-9, 28], fg: 1, y: 346, t: 10, r: 10, u: [60, 0, 0, 1] },
+        { h: [0, 15.8], n: [1, 27.4], b: 0.2, f: [4, 0], g: [-4, 0], a: [-6, 19], s: 204, o: [8, 22], fg: 1, y: 360, r: 0, u: [-20, 0, -70, 1] }]
     },
     tweak: {
       tell_S: [NOGL, { gl: 0, h: [-1.6, 16.4], n: [-1, 28] }, { gl: 0, h: [-2.4, 17], n: [-4.4, 28.4], b: 1.8, a: [-9, 40], s: 170, o: [13, 32] }, { gl: 0, h: [-2.2, 17.4], n: [-3.8, 28.9], b: 1.7, a: [-8.2, 40.6], s: 163, o: [13.4, 31.4] }, { gl: 0, h: [-2.3, 17.2], n: [-4, 28.6], b: 1.8, a: [-8.4, 40.4], s: 165, o: [13.4, 31] }],
       tell_G: [NOGL, { gl: 0, h: [0, 10.6], n: [1.4, 21] }, { gl: 0, h: [-0.4, 8.8], n: [1.2, 19] }, { gl: 0, h: [-0.4, 9.2], n: [1.1, 19.6] }, { gl: 0, h: [-0.4, 9], n: [1.1, 19.3] }], tell_F: [NOGL, { gl: 0, h: [-2, 12.4], n: [-4.6, 22] }, { gl: 0, h: [-3.4, 10.2], n: [-7.6, 19], r: -9 }, { gl: 0, h: [-3, 10.6], n: [-6.8, 19.6], r: -8 }, { gl: 0, h: [-3.1, 10.4], n: [-7, 19.3], r: -8 }],
+      bentback: [{ u: [-10, 0, -80, 1] }].concat(TAIL(4, [-52, 0, -48, 1])).map(function (p, i) { if (i) { p.a = [-17 - 0.1 * i, 16]; p.w = p.a; p.s = 268 + i % 3; } return p; }), airlock: [{ u: [60, 0, 80, 1] }].concat(TAIL(4, [105, 0, 88, 1])), undone: TAIL(4, [70, 0, 8, 1]),
+      bladeat: TAIL(5, [-30, 0, -112, 1]), wallclash: swim(2),
       taunt: [PL, PL, PL, PL, PL, PL, PL, PL, PL, PL, { w: [11, 22.6] }, { w: [9, 22.6] }],
       feint: [null, { u: [0, 0.5] }, { u: [0, 1] }, { u: [0, 1] }, { u: [0, 0] }, null]
     },
-    live: function (P, s, a) {                              // he never quite hangs still
-      var b; if (a.clip !== 'idle' && a.clip !== 'tell_S') return; b = M.sin(s.time * 1.9) * 0.7; P[1] += b; P[3] += b; P[12] += b; P[17] += b * 1.2;
-    },
+    live: function (P, s, a) { UP = M.max(0, -a.y); FALL = !!a.def.rise; },
     draw: function (C, K) {
       var B = this, far = K.cos < 0;
-      rags(K); storm(K, K.banB, 3.6, 2.4, 9, 17); storm(K, K.banA, 4.2, 0, 8, -2);
+      rags(K); whip(K); storm(K, K.banB, 3.6, 2.4, 9, 17); storm(K, K.banA, 4.2, 0, 8, -2);
       C.next(); C.sheet(K.banB, K.u[1] > 0.3 ? -1 : 0); if (!far) { C.next(); C.sheet(K.banA, K.u[1] > 0.3 ? -1 : 0); }
       C.next(); if (!far) crown(K, false);
       C.next(); C.sheet(K.mantle, -1, -4.5);

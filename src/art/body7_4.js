@@ -4,7 +4,7 @@
 // The gold is baked into maps over (U, V) of each cloth and into (angle, height) of the body: it follows whatever it is in. It never blinks.
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, TE = P7.teal, ST = P7.steel, AU = P7.gold, EM = P7.ember;
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, RAD = M.PI / 180, NI = P7.night, TE = P7.teal, ST = P7.steel, AU = P7.gold, EM = P7.ember;
   var TIME = 0, GONE = 0, OVER = false;                                      // set at the start of draw: seconds, and how much of him has run back into the water
 
   // ---------------------------------------------------------------- what is baked once: a cloud for the running hem, and the maps of gold
@@ -56,7 +56,8 @@
   // ---------------------------------------------------------------- ink: black, and where the cloth turns to the light, wet
   function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
   var INK = [NI[0], NI[0], TE[0], NI[1], ST[1]], HOODI = [NI[0], NI[0], TE[0], NI[1], NI[1], ST[1]], UNDER = [NI[0], TE[0], NI[1], NI[2], ST[1]];
-  function tear(U) { return 0.045 * M.sin(U * 23 + 1) + 0.05 * M.sin(U * 41); }              // the Ashen's torn hem, without the loose threads
+  var TR = new Float32Array(1024); (function () { for (var i = 0; i < 1024; i++) TR[i] = 0.045 * M.sin(i / 512 * 23 + 1) + 0.05 * M.sin(i / 512 * 41); })();
+  function tear(U) { return TR[U * 512 & 1023]; }              // the Ashen's torn hem, without the loose threads
   // holes near the hem that climb slowly and close again: the cloth is running off him
   function runs(U, V, from) { var k = (V - from) / (1 - from); return k > 0 && cloud(U * 1.5, V * 0.55 + TIME * 0.045) < k * k * 0.62 || GONE > 0 && cloud(U * 1.7 + 0.3, V * 0.8) < GONE * (0.55 + V * 0.75); }
   function cloakCol(U, V, T, inner) {
@@ -64,7 +65,7 @@
     if (inner && OVER || V > 0.965 - tear(U) || runs(U, V, 0.62)) return 0;
     if (inner) return T > 0.45 ? NI[1] : NI[0];
     g = V < 0.88 ? vein(CLOAKG, U, V) : 0; if (g) return warm(g);
-    g = M.sin(U * 38 + M.sin(V * 3 + U * 7) * 0.8); t = 1.35 + T * 2.2 + g * (0.3 + V * 0.85);
+    g = sin(U * 38 + sin(V * 3 + U * 7) * 0.8); t = 1.35 + T * 2.2 + g * (0.3 + V * 0.85);
     if (g > 0.8 && T > 0.12 && V > 0.12 && V < 0.8) return g > 0.88 + 0.22 * M.abs(V - 0.42) && T > 0.3 ? ST[2] : NI[2];                              // wet: a thin light along the crest of a fold
     return pick(INK, t);
   }
@@ -73,13 +74,13 @@
     if (inner && OVER || V > 0.97 - tear(U + 0.3) * 1.3 || GONE > 0 && runs(U, V, 0.9)) return 0;
     if (inner) return NI[0];
     g = vein(CAPEG, U, V); if (g) return molten(g);
-    if (T > 0.62 && V > 0.1 && M.sin(U * 34 + 2) > 0.5) return T > 0.78 ? ST[2] : NI[2]; return pick(INK, 1.5 + T * 2.6 + M.sin(U * 34 + 2) * V * 0.8);
+    if (T > 0.62 && V > 0.1 && (g = sin(U * 34 + 2)) > 0.5) return T > 0.78 ? ST[2] : NI[2]; return pick(INK, 1.5 + T * 2.6 + sin(U * 34 + 2) * V * 0.8);
   }
   function skirtCol(U, V, T, inner) {
     var g;
     if (V > 0.97 - tear(U + 0.6) * 1.2 || GONE > 0 && runs(U, V, 0.9)) return 0; if (inner) return NI[0];
     g = vein(SKIRTG, U, V); if (g) return cooled(g);
-    return pick(UNDER, 1.1 + T * 2.2 + M.sin(U * 44) * (0.3 + V * 0.6));
+    return pick(UNDER, 1.1 + T * 2.2 + sin(U * 44) * (0.3 + V * 0.6));
   }
   function stripCol(U, V, T, inner) { return V > 0.9 ? AU[2] : inner ? NI[1] : T > 0.2 ? ST[1] : NI[2]; }
   function trailCol(U, V, T) { return GONE > 0.8 || V > 0.7 && cloud(U * 0.3 + 0.1, V * 0.9 - TIME * 0.12) < V - 0.55 ? 0 : T > 0.55 ? NI[1] : NI[0]; }
@@ -93,7 +94,7 @@
     g = vein(HOODG, U, V); if (g && V > 0.05) return cooled(g);
     if (V < 0.085) return T > 0.1 ? ST[2] : T > -0.3 ? ST[1] : NI[2];
     if (V < 0.12) return NI[0];
-    t = 1.2 + T * 3.1 + M.sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
+    t = 1.2 + T * 3.1 + sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
     return pick(HOODI, t);
   } });
   var HOODR = [[3.9, 0.0, 4.6, 3.3, 0.2], [2.5, 0.3, 5.2, 4.2, 0.8], [0.2, 0.6, 5.7, 4.7, 1.8], [-2.4, 0.9, 5.2, 4.4, 3.0], [-4.9, 1.5, 3.6, 3.2, 3.6], [-7.2, 1.9, 1.7, 1.6, 2.0], [-9.4, 0.7, 0.4, 0.4, 0.2]];
@@ -303,9 +304,12 @@
     for (k in A.over) d.over[k] = A.over[k]; for (k in OWN) d.over[k] = OWN[k];
     d.mat = { arm: sleeve, armF: sleeveF, glove: linen, gloveF: linenF, leg: hose, legF: hoseF, boot: shin, bootF: shinF };
     d.smearCol = [AU[5], AU[4], AU[3], AU[2]];
-    d.cloth = A.cloth.map(function (q) { var o = {}, n; for (n in q) o[n] = q[n]; if (cols[q.id]) o.col = cols[q.id]; if (q.id === 'cloak') { o.mem = 0.028; o.air = 3; o.weight = 300; } return o; });
+    d.cloth = A.cloth.map(function (q) { var o = {}, n; for (n in q) o[n] = q[n]; if (cols[q.id]) o.col = cols[q.id]; return o; });
     d.cloth.push(trail('trailA', 0, 3, 8, -1, 16), trail('trailB', 2.1, 2.6, 10, 2, 13));
-    d.draw = draw; d.after = after; G.body('k4', d);
+    d.draw = draw; d.after = after;
+    // what is wrong with him: he does what you do while you think, a third of a second before you do it. In a stance too, but there the blade stays where it is
+    d.manner = { level: 0, breath: 0, echo: 0.34 };
+    d.live = function (P, s, a) { var b = P[14]; if (s.echo < 0) return; G.habit(P, s.echo, a.clip === 'idle' ? 1 : 0.6); if (a.clip !== 'idle') P[14] = b; }; G.body('k4', d);
   }
   var body0;
   if (G.BODY.ash7) make(G.BODY.ash7);

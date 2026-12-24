@@ -18,8 +18,8 @@
   }
 
   function* flow() {
-    var i;
-    yield* beat(0.4);                              // the screen is still fading in
+    var i, z = S.repeat ? 0.3 : 1;                 // a win you have had before: the same landing, and AGAIN at once
+    yield* beat(S.repeat ? 0.25 : 0.4);                              // the screen is still fading in
     S.dropT = 0;
     K.sfx('whoosh_s', { pitch: 0.6 });
     yield* beat(0.2);
@@ -32,19 +32,19 @@
     for (i = 0; i < S.wounds.length; i++) {
       K.sfx(S.wounds[i] === 'G' ? 'clang' : 'hit', { pitch: 0.8 + i * 0.09 }); E.buzz(8);
       S.fx.burst(S.wounds[i] === 'G' ? 'spark' : 'blood', 90 + (i % 3 - 1) * 14 * S.scale, S.cy + (i - 3) * 6 * S.scale, 5);
-      yield* beat(0.08);
+      yield* beat(S.repeat ? 0.05 : 0.08);
     }
-    yield* beat(0.1);
+    yield* beat(S.repeat ? 0.03 : 0.1);
     S.nameT = 0;
     K.sfx('seal', { pitch: 0.6 }); K.sfx('bell', { pitch: 0.8 });
     E.hitStop(0.06); E.shake(3, 0.2); E.buzz(40);
     yield* beat(0.05);
     S.landed = true;                               // from here a tap (or one that came early) hurries
-    yield* wait(1.2);
-    if (S.compact) { S.restT = 0; K.sfx('whoosh_f', { pitch: 0.8 }); yield* wait(0.25); }
+    yield* wait(1.2 * z);
+    if (S.compact) { S.restT = 0; K.sfx('whoosh_f', { pitch: 0.8 }); yield* wait(0.25 * z); }
     S.whyT = 0;
-    yield* wait(0.7);
-    if (S.nearHead) { S.hookT = 0; if (!S.skip) { K.sfx('crack', { pitch: 0.8 }); E.shake(1, 0.1); } yield* wait(0.6); }
+    yield* wait(0.7 * z);
+    if (S.nearHead) { S.hookT = 0; if (!S.skip) { K.sfx('crack', { pitch: 0.8 }); E.shake(1, 0.1); } yield* wait(0.6 * z); }
     finish();
   }
 
@@ -57,7 +57,7 @@
   }
 
   // Never by the same double tap that hurried the screen: it stands complete for a moment first.
-  function canLeave() { return S.done && S.clock >= S.doneAt + (S.skip ? 1 : 0.4); }
+  function canLeave() { return S.done && S.clock >= S.doneAt + (S.repeat ? (S.skip ? 0.35 : 0.1) : S.skip ? 1 : 0.4); }
 
   // again: into the next run at once, also after the first win: the credits wait behind TITLE and in the settings.
   function leave(again) {
@@ -135,7 +135,7 @@
       i = name.lastIndexOf(' ');
       text = rec ? TF.made(rec.key) + ' ' + TF.why(rec.key, G.meta.memory.runs) : K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '';
       S = {
-        clock: 0, skip: false, landed: false, done: false, leaving: false, doneAt: 0, firstWin: !!last.firstWin,
+        clock: 0, skip: false, landed: false, done: false, leaving: false, doneAt: 0, firstWin: !!last.firstWin, repeat: !last.firstWin && (!!last.again || (G.meta.memory.wins | 0) > 1),
         top: 0, bottom: 320, floorY: 100, cy: 90, scale: 2, nameY: 0, nameH: 49, restY: 0, whyY: 0, whyH: 0, hookY: 0, hookH: 0, unlY: 0, compact: false,
         dropT: -1, landT: -1, woundT: -1, nameT: -1, restT: -1, whyT: -1, hookT: -1,
         adj: name.slice(0, i), noun: name.slice(i + 1), wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [],

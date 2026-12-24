@@ -160,7 +160,7 @@
       };
       G.run = null;
       G.save();
-      E.go(won ? 'victory' : 'death', null, won ? 0.9 : 0.7);
+      E.go(won ? 'victory' : 'death', null, won ? (fin.firstWin ? 0.9 : 0.5) : 0.7);
     },
 
     // The bonfire: a door, then a card. Each is stored in the moment it is taken; the scene leaves when it is done showing it.

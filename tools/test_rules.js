@@ -113,13 +113,14 @@ function shownAt(row, D) {
 const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
-  'scenes/_altar.js: cards((S.form.cards || []).slice(n));',
   'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
-  'scenes/_altar.js: i = due; due = []; cards(S.form.cards); cards(i);',
+  'scenes/_altar.js: cards((S.form.cards || []).slice(n));',
+  'scenes/_altar.js: i = due.filter(function (id) { return !R.Run.LOCAL[id]; }); due = []; cards(S.form.cards); cards(i);',
   "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
-  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;'
+  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;',
+  'scenes/_learn.js: var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};'
 ];
 
 const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
@@ -134,7 +135,7 @@ const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls'
 // The faces whose intro / phase-2 line may come from the classic categories (scenes/duel.js bossTaunt fallback).
 const TAUNT_FALLBACK = { unmasked: { intro: 'final_duel_intro', p2: 'phase2' } };
 
-const CARD_NAME_PX = 150, CARD_LINE_PX = 140, CARD_LINES = 2, CARDS_AT_ONCE = 3;
+const CARD_NAME_PX = 150, CARD_LINE_PX = 140, CARD_LINES = 3, CARDS_AT_ONCE = 3;
 
 // Known-open defects, each scheduled for a later push. A failure a row's predicate matches is KNOWN only when its
 // cell is pinned below; a new cell is a FAIL, and a pinned cell that no longer fails is a FAIL (remove it in the fix).
@@ -451,7 +452,7 @@ const SCREENS = [
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
       'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'infoLine <- sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
-    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 2 },      // whole: stored, and R.Altar.mind
+    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 2 },      // whole: stored, and R.Altar.mind; top: what he expects, in the finale and by the Ledger
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.shown', 'S.input = true;'] }
 ];
 
@@ -664,7 +665,8 @@ function checkParity(simText, duelText, rooms) {
     const sealed = { honest: st.honest, top: st.top, confidence: st.conf, tell: st.tell };
     const brain = { honesty: () => st.h }, cfg = { honesty: 0.5 };
     // the screen, as the scene computes it on the input window
-    const S = { input: true, called: st.called, noStance: st.noStance, stamp: null, infoLine: null, hint: null };
+    const S = { input: true, clock: 0,        // the hint and the info line take turns (S.clock); at 0 the hint shows
+      called: st.called, noStance: st.noStance, stamp: null, infoLine: null, hint: null };
     let screen, bot;
     try {
       m.info(R, duel, S, sealed, mname, brain, cfg);

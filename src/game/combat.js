@@ -228,6 +228,12 @@
   // hp <= 0: give onLethal hooks a chance; returns true if the fighter survived.
   function lethal(st, side, my, their) {
     var d = st.duel, f = d[side];
+    if (side === 'r' && altarOf(d) && R.Altar.owes(d, st.res) > 0) {               // not before the rule of the place has happened
+      f.hp = 1;
+      st.ev.push({ t: 'hold_poise', side: side });
+      if (st.res) st.res.held = true;
+      return true;
+    }
     var x = new X(st, side, my, their);
     x.lost = true;
     runHooks('onLethal', f, x);
@@ -348,6 +354,17 @@
     return ev;
   }
 
+  // One blow outside an exchange (R.Press7): health, tally, and the boons that refuse a death. { events, over }
+  function strike(duel, side, n, by) {
+    var ev = [];
+    if (n > 0 && !duel.over) {
+      hurt({ duel: duel, ev: ev, res: null }, side, n, by);
+      ev.push({ t: 'dmg', side: side, n: n, by: by });
+      if (duel[side].hp <= 0) lethal({ duel: duel, ev: ev, res: null, off: 0, brk: null, pre: null }, side);
+    }
+    return { events: ev, over: duel.over };
+  }
+
   // ---------------------------------------------------------------- resolve
 
   function emptyResult(duel, pm, rm) {
@@ -381,6 +398,7 @@
       res.resisted = res.unlearned = res.burned = res.held = false;
       res.edge = 0;
       res.bet = res.late = null;
+      res.habit = R.Altar.habitMove(duel) === rm ? al.habit.ids[al.habit.i] : null;
       if (al.bet && R.Altar.betOn(duel)) res.bet = { on: al.bet.on, stake: al.bet.stake, won: null };
     }
 
@@ -392,6 +410,7 @@
       runHooks('onClash', P, xp);
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
+      if (al && R.Altar.covers(duel, pm)) i += R.Altar.TUNE.COVER;
       if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
@@ -433,6 +452,7 @@
       xl.lost = true;
 
       var base = BASE[wm];
+      if (al && w === 'r') base = Math.max(1, base - R.Altar.TUNE.SOFT);      // a long fight: what fills it is the count of the blows, not one of them
       xw.base = xl.base = base;
       var dmg = runDamageHooks('outDamage', W, xw, base);
 
@@ -483,6 +503,7 @@
         res.resisted = true;
         ev.push({ t: 'resist', move: pm });
       }
+      if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;
         ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });
@@ -505,6 +526,7 @@
         if (RV.hp > 0 && applyStatus(st, 'r', 'guardBroken', 1)) { xp.brokeFoe = true; xr.brokeSelf = true; }
       }
 
+      if (al && w === 'p' && wm === 'G' && R.Altar.hand(duel, 'G')) heal(st, 'p', R.Altar.TUNE.HAND_G);
       runHooks('afterExchange', W, xw);                       // winner first
       if (L.hp > 0) runHooks('afterExchange', L, xl);
       W.results.push('W');
@@ -517,7 +539,7 @@
         res.late = lb;
         ev.push({ t: 'late', move: lb.move, result: lb.result });
         side = lb.result === 'W' ? 'r' : lb.result === 'L' ? 'p' : null;
-        if (side === 'p') ln = Math.min(ln, P.hp - 1);        // it cannot kill you
+        if (side === 'p') ln = Math.min(ln, P.hp - 1, R.Altar.TUNE.HIT_P - res.dmgP);        // it cannot kill you
         if (side && ln > 0) {
           hurt(st, side, ln, 'late');
           ev.push({ t: 'dmg', side: side, n: ln, by: 'late' });
@@ -644,6 +666,7 @@
     payoff: payoff,
     beginTurn: beginTurn,
     resolve: resolve,
+    strike: strike,
     useActive: useActive,
     info: info,
     isLow: isLow,

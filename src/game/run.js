@@ -10,7 +10,7 @@
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
   var HEAL = 3;                                   // bonfire heal
-  var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
+  var PHASE2_HEAL = 4;                         // duel 7: what the finisher G (catch your breath) heals between acts
   var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
@@ -69,21 +69,21 @@
   //   cards       [R.Text.rules ids] shown first; 'law' stands for the card of this run's law (cfg() resolves it)
   //   later       [R.Text.rules ids] shown the first time their moment comes (WHEN), in this movement or a later one
   var MOVEMENTS = [null,
-    { act: 1, name: 'The Altar', hp: 6, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['stagger', 'edge', 'learn', 'wheel_3', 'scars'] },
-    { act: 2, name: 'The Storm', hp: 8, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
-    { act: 3, name: 'The Thief', hp: 8, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
-    { act: 4, name: 'Show Me My Rival', hp: 13, exploit: 0.75, honesty: 0.38, floor: 1, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'embers', 'returns'] },
-    { act: 5, name: 'The Toll', hp: 6, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'], later: ['toll_2'] },
-    { act: 6, name: 'The Wager', hp: 7, exploit: 0.90, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager', 'wager_2'] },
-    { act: 7, name: 'The Late Mirror', hp: 9, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] }
+    { act: 1, name: 'The Altar', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['habit', 'edge', 'stagger', 'hand_S', 'hand_G', 'hand_F', 'hand_B', 'learn', 'wheel_3', 'scars'] },
+    { act: 2, name: 'The Storm', hp: 14, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
+    { act: 3, name: 'The Thief', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
+    { act: 4, name: 'Show Me My Rival', hp: 17, exploit: 0.75, honesty: 0.38, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'returns'] },
+    { act: 5, name: 'The Toll', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'], later: ['toll_2'] },
+    { act: 6, name: 'The Wager', hp: 11, exploit: 0.90, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager', 'wager_2'] },
+    { act: 7, name: 'The Late Mirror', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] }
   ];
   var MIDDLE = [2, 3, 5, 6, 7], FORM = [1, 2, 3, 4];
   // What the finale changes by the rule it brings back (altar.rule): strings pay a player who reasons, the others do not
   // pay as well, so he brings less to them.
-  var RETURNS = { 2: {}, 5: { hp: 10 }, 6: { hp: 11 }, 7: { hp: 12 } };
+  var RETURNS = { 2: {}, 5: { hp: 14 }, 6: { hp: 15 }, 7: { hp: 16 } };
   // The moment of a card that waits: a `when` of R.Altar.happened.
   var WHEN = {
-    wheel_2: 'turn', wheel_3: 'bleed_blade', edge: 'edge', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn',
+    wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn',
     toll_2: 'held', late_2: 'late', bulwark: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
   };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
@@ -402,6 +402,7 @@
       ids = row.def.later || [];
       ids.forEach(function (id) {
         if (out.indexOf(id) >= 0 || (i < k && LOCAL[id] && !(k === 4 && ruleFor(run) === row.def.act))) return;
+        if (id.indexOf('hand_') === 0 && R.Altar.handOf(w).indexOf(id.slice(5)) < 0) return;
         if (id === 'edge' && !R.Altar.edgeMax(w) || id === 'scars' && !R.Altar.scarOf(w) || id === 'wheel_3' && !(w && w.spokes.indexOf('B') >= 0)) return;
         if (id === 'learn' && !(w && MOVES3.some(function (m) { return w.spokes.indexOf(m) < 0; }))) return;
         out.push(id);
@@ -534,7 +535,8 @@
       }
     }
     if (D.room === 'moon') ids = ids.filter(function (id) { return id !== 'no_encores'; });     // the eyes live on repeats: it must not forbid them
-    var r = R.Combat.newFighter(D.rivalHp, D.rivalHp, ids);
+    var hp = D.rivalHp - (run.duelN === 7 && R.Altar.handOf(run.wheel7).indexOf('B') >= 0 ? R.Altar.TUNE.HAND_B : 0);
+    var r = R.Combat.newFighter(hp, hp, ids);
     var fort = D.fortify + (run.duelN === 7 ? R.Altar.scarOf(run.wheel7) : 0);
     if (fort > 0) r.status.fortify = Math.min(3, fort);
     if (D.n < 7) R.Forge.armManner(r, run);
@@ -582,7 +584,8 @@
     if (run.duelN > 7) run.duelN = 7;
     if (run.duelN === 7) build7(run);
     var D = cfg(run, { n: run.duelN, phase: 1 });
-    var p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+    var rested = run.duelN === 7 ? Math.max(0, Math.min(run.pMaxHp, R.Altar.TUNE.REST_P) - run.pHp) : 0;   // nobody climbs to the altar on his knees
+    var p = R.Combat.newFighter(run.pMaxHp, run.pHp + rested, run.pBoons);
     R.Forge.armPlayer(p, run);
     var r = rivalFighter(run, D);
     applySpent(p, s.spent.p);
@@ -596,9 +599,10 @@
     if (run.duelN === 7) {
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
-      altar = R.Altar.make({ act: 1, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR });
+      altar = R.Altar.make({ act: 1, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, habit: R.Altar.habits(run.seed) });
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
+    if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
     return run.duel;
   }
 
@@ -659,11 +663,10 @@
       run.fin7 = finsOf(run.fin7);
       run.fin7[k - 1] = fin;
     }
-    if (!rebuild) healed = Math.max(0, Math.min(fin === 'G' ? T.BREATH + phaseHealOf(D) : T.BREATH, p.maxHp - p.hp));
-    p.hp += healed;
-    if (fin === 'G' && healed <= T.BREATH) p.status.fortify = T.FORTIFY;
+    if (fin === 'G') { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
     r = rivalFighter(run, D);
     if (fin === 'S') r.hp = Math.max(1, r.hp - T.CUT_HP);
+    if (oa && R.Press7) r.hp -= R.Press7.carried(oa, r.hp);      // press7: what fell on him was more than that body could hold
     if (old) {                                   // same duel: per-duel caps and charges carry over
       var key;                                   // (not k: that is the phase number)
       for (key in old.r.counters) r.counters[key] = old.r.counters[key];
@@ -675,7 +678,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7,
+      act: D.act, law: D.law, rule: ruleFor(run), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
@@ -1177,7 +1180,7 @@
     phaseCount: phaseCount,
     tell: tell,
     ruleFor: ruleFor,
-    WHEN: WHEN,
+    WHEN: WHEN, LOCAL: LOCAL,
     RETURNS: RETURNS,
     reqOf: reqOf,
     repairRun: repairRun,
