@@ -244,7 +244,7 @@
       if (!duel.intel) duel.intel = {};
       var ctx = R.Combat.ctx(duel), legalP = K.setLegal(), legalR = R.Combat.legal(duel, 'r'), cfg = K.cfgOf(duel), sealed;
 
-      if (!resume && soul.kind() === 'G') { reckon(legalR); hold = true; deal(); yield* soul.ask(); hold = false; fold(); legalR = R.Combat.legal(duel, 'r'); }      // your word comes first
+      if (!resume && soul.kind() === 'G') { yield* heard(); reckon(legalR); hold = true; deal(); yield* soul.ask(); hold = false; fold(); legalR = R.Combat.legal(duel, 'r'); }      // your word comes first
       // The Rival commits. Nothing below this line can change it.
       if (resume) sealed = pend.sealed;
       else {
@@ -287,6 +287,7 @@
       R.SceneForge.slipBegin(S, run);      // the sign comes with the buttons, whose numbers count it
       reckon(shown.two ? [shown.tell, shown.two] : legalR);
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
+      if (due && timely(due)) yield* heard();
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
       S.input = true;
       yield function () { return S.choice !== null; };
@@ -592,8 +593,14 @@
       yield* st.quick(six.gather(duel.altar.wheel.spokes, st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask, last)); S.bub = null;
     }
     function falseLine(id, again) { return line('false_' + (id !== 'over' ? id : again ? 'again' : 'cut')); }      // his first words when it breaks
-    function* last(text, sec) {                // his line while the picture is already going: nobody waits for a full stop
-      var until = S.clock + sec;
+    function* heard() {                        // what he is saying is heard to its end before a rule or a question takes its place
+      if (!S.bub || S.bub.done && S.bub.hold < 1) return;
+      var from = S.clock; S.tapped = false;
+      yield function () { return !S.bub || S.bub.done && S.bub.hold < (S.bub.sticky ? 2.4 : 1.3) || S.clock - from > 4 || S.tapped; };
+      S.tapped = false;
+    }
+    function* last(text, sec) {                // his line while the picture is already going; it is written out and read, and a tap ends it
+      var until = S.clock + Math.max(sec, text ? String(text).length * 0.028 + 0.9 : 0);
       S.tapped = false; if (text) K.say(text, true);
       yield function () { return S.clock >= until || S.tapped; };
     }
