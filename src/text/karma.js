@@ -26,7 +26,7 @@
       F: ['DECEIT', 'A WARM WELCOME', 'SUCH MANNERS', 'NOT A WORD OF IT', 'NOBODY IS LYING']
     },
     // what the end screen calls the Rival of a pure route that was finished
-    made: { broke: { adj: 'THE ONE', noun: 'YOU KILLED', why: 'Six times you let it live. The seventh time it trusted you.' }, S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
+    made: { late: { adj: 'THE ONE', noun: 'THAT CAME BACK', why: 'You killed it once. It got up again, and this time you lowered the blade.' }, broke: { adj: 'THE ONE', noun: 'YOU KILLED', why: 'Six times you let it live. The seventh time it trusted you.' }, S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
     // and what the death screen calls the one that stopped you there, with one thing to try
     fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
@@ -43,7 +43,7 @@
       edge: 'You are on the edge between two of them.', middle: 'The very middle. All of them, evenly.', near: { S: 'Nearly without mercy.', G: 'Nearly without blood.', F: 'Nearly without truth.' }, inside: 'Somewhere in between. All three edges are still far.'
     },
     one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', gave: ['You lied once, so that it would live.', 'It carried you to the lantern.'],
-    door: function (n, blow, stage) { return 'Your ' + blow + ' in fight ' + n + ' opened ' + stage + '. Another ending opens another stage.'; }, ruled: function (k) { return 'Most of it was ' + k + ', and so was the last stage.'; }, broke: ['One night away from the edge.', 'Then you killed it.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
+    door: function (n, blow, stage) { return 'Your ' + blow + ' in fight ' + n + ' opened ' + stage + '. Another ending opens another stage.'; }, ruled: function (k) { return 'Most of it was ' + k + ', and so was the last stage.'; }, broke: ['Six times you let it live.', 'In the last fight you killed it.'], late: ['You killed it in the last fight.', 'It came back, and you let it live.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
   };
 
   Object.assign(T.rules, {

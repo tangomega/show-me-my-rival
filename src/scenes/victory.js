@@ -133,7 +133,7 @@
       var score = Math.max(0, Math.min(100, Math.round(last.score || 0))), name, i, near = rec ? A.near(rec, G.meta) : null, text, pure;
       name = rec ? TF.name(rec.key).toUpperCase() : 'THE MASK FALLS';
       i = name.lastIndexOf(' ');
-      pure = last.land && last.land.broke ? T.karma.made.broke : last.land && Math.max(last.land.at.S, last.land.at.G, last.land.at.F) === 6 ? T.karma.made[last.land.path[0]] : null;
+      pure = last.land && last.land.broke ? T.karma.made[last.land.late ? 'late' : 'broke'] : last.land && Math.max(last.land.at.S, last.land.at.G, last.land.at.F) === 6 ? T.karma.made[last.land.path[0]] : null;
       text = rec ? TF.made(rec.key) + ' ' + TF.why(rec.key, G.meta.memory.runs) : K.taunt('victory_summary', { hp: last.hp | 0, turns: last.turns | 0, score: score, duel: 7 }) || '';
       if (pure) text = pure.why;
       S = {

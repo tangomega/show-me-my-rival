@@ -522,6 +522,7 @@
     f = forgeOf(run);
     if (!formOr(run.form7)) run.form7 = form7Of(run, f);
     if (!R.Altar.wheelOf(run.wheel7)) run.wheel7 = f.scars.map(function (x) { return x.blow; });
+    if (R.Karma.blow(run.scars, 1)) { run.memory7 = R.Karma.blow(run.scars, 1); run.swap = run.memory7 === 'F'; }      // the first ending decides how the first stage begins
     if (soul7(run)) { run.swap = false; run.memory7 = null; }          // a pure route opens in its own way
     if (!LEADS[run.lead7]) run.lead7 = R.Karma.blow(run.scars, 1) || (f.shape === 'even' ? 'even' : f.lead);
   }
