@@ -239,6 +239,16 @@
   E.hitStop = function (sec) { if (sec > hs) hs = sec; };
   E.shake = function (px, sec) { shMag = px > 0 ? px : 0; shDur = shT = sec > 0 ? sec : 0; };
   E.flash = function (palIndex, sec) { flCol = palIndex; flDur = flT = sec > 0 ? sec : 0; };
+  // A scene may leave part of the buffer clear and set E.under(ctx, x, y, scale) while it draws: the engine calls it under
+  // the buffer, at the size of the screen. E.snapshot() is the whole picture as last drawn, 180 wide, for whoever wants to copy it.
+  E.under = null;
+  E.snapshot = function (k) {
+    var c = document.createElement('canvas'), q; k = k || 1; c.width = W * k; c.height = E.H * k; q = c.getContext('2d'); q.imageSmoothingEnabled = false;
+    q.fillStyle = hex(1); q.fillRect(0, 0, c.width, c.height);
+    if (E.under) E.under(q, 0, 0, k);
+    q.imageSmoothingEnabled = false; q.drawImage(buf, 0, 0, W, E.H, 0, 0, c.width, c.height);
+    return c;
+  };
   E.buzz = function (pattern) {
     try {
       if (R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.haptics === false) return false;
@@ -338,6 +348,7 @@
     // draw
     g.globalAlpha = 1;
     g.fillStyle = hex(1); g.fillRect(0, 0, W, E.H);
+    E.under = null;
     if (cur && cur.draw) cur.draw(g);
     g.globalAlpha = 1;
     if (flT > 0) {                                               // flash: 4 discrete alpha steps
@@ -365,6 +376,7 @@
     } else { shX = 0; shY = 0; }
     if (shX || shY || wasShaking) { vctx.fillStyle = hex(1); vctx.fillRect(0, 0, cw, ch); }
     wasShaking = !!(shX || shY);
+    if (E.under) E.under(vctx, shX * E.scale, shY * E.scale, E.scale);
     vctx.drawImage(buf, 0, 0, W, E.H, shX * E.scale, shY * E.scale, cw, ch);
   }
 
@@ -484,7 +496,7 @@
     canvas = cv || document.getElementById('game');
     vctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     buf = document.createElement('canvas'); buf.width = W; buf.height = MIN_H;
-    g = buf.getContext('2d', { alpha: false }) || buf.getContext('2d');
+    g = buf.getContext('2d');                                    // see-through where a scene asks for a picture under it (E.under)
     E.canvas = canvas; E.buffer = buf; E.g = g;
     probe = document.getElementById('safe');
     if (!probe) {                                                // shell without a probe: make one

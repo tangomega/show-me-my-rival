@@ -80,7 +80,7 @@
 
     // lifetime record
     rows = [];
-    try { rows = T.recordLines ? T.recordLines(mem) || [] : []; } catch (e2) { rows = []; }
+    try { rows = T.recordLines ? T.recordLines(G.run ? Object.assign({}, mem, { bestDuel: Math.max(mem.bestDuel | 0, G.run.duelN) }) : mem) || [] : []; } catch (e2) { rows = []; }
     if (rows.length) {
       head(header('record', mem.runs | 0));
       for (i = 0; i < rows.length; i++) {

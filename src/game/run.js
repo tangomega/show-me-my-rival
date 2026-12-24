@@ -9,13 +9,15 @@
   // every function reads them from R.Run at call time).
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
-  var HEAL = 4;                                   // bonfire heal
+  var HEAL = 3;                                   // bonfire heal
   var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
   var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
   var PHASE2_EXPLOIT = 1.00;
   var HONESTY = [0.95, 0.90, 0.83, 0.76, 0.69, 0.62, 0.36];
+  // After the first run it knows you: the early stances lie more, and the last room is the heaviest.
+  var AGAIN = { honesty: [0.13, 0.1, 0.06, 0.02, 0, 0], hp: [0, 0, 0, 0, 0, 1] };
   var PHASE2_HONESTY = 0.35;
   // Offer rarity weights [common, uncommon, rare] by bonfire number (1..6)
   var RARITY_WEIGHTS = [null, [70, 27, 3], [70, 27, 3], [50, 40, 10], [50, 40, 10], [35, 45, 20], [35, 45, 20]];
@@ -94,8 +96,8 @@
   // Choosing the middle movements (scores7): [usual value, usual spread] of each measure, and the seeded jitter. Measured
   // with tools/sim.js on the records R.Forge.of makes, over the runs that reach duel 7. rush: (blood + haste) / 2. again: how
   // often you repeated your last move. top: the share of your favourite blow. gap: favourite minus rarest. feint: Feint's share.
-  var AXIS = { trust: [0.52, 0.20], rush: [0.50, 0.10], read: [0.04, 0.10], again: [0.28, 0.10], top: [0.39, 0.10], gap: [0.11, 0.20], feint: [0.31, 0.08] };
-  var FORM_JITTER = 1;
+  var AXIS = { trust: [0.47, 0.13], rush: [0.51, 0.08], read: [0.03, 0.07], again: [0.26, 0.075], top: [0.39, 0.04], gap: [0.11, 0.065], feint: [0.34, 0.055] };
+  var FORM_JITTER = 1, FORM_AGAIN = 1.5, FORM_PRIOR = 0.75;     // how much quieter a movement of the last seventh fight is, and one of the fight before that
   // The four faces of older builds are one fight now. The id is kept, so old saves, texts and win counts still mean it.
   var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
 
@@ -126,8 +128,8 @@
       bosses: { max: 1, wins: {}, last: null },
       // The seventh fight. law: how many laws are earned (R.Altar.LAWS, in order). last: the law of the last one fought.
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
-      // pair: its two middle movements (ids, ascending), never the same pair twice running.
-      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null },
+      // pair: its two middle movements (ids, ascending). pair2: those of the one before. Neither pair comes in the next.
+      altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null },
       forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
     };
@@ -155,6 +157,7 @@
     run.scars = run.scars.filter(function (c) { return isObj(c) && c.n >= 1 && c.n <= 6 && R.Forge.BLOWS.indexOf(c.blow) >= 0; });
     run.scars = run.scars.filter(function (c, i, l) { return c.n === Math.floor(c.n) && !l.some(function (e, j) { return j < i && e.n === c.n; }); });
     if (R.Forge.BLOWS.indexOf(run.carry) < 0) run.carry = null;
+    R.Forge.slips(run);
     if (run.ghost && !(isObj(run.ghost) && typeof run.ghost.key === 'string' && Array.isArray(run.ghost.scars) && run.ghost.scars.length > 0 && run.ghost.scars.length <= R.Forge.FIGHTS &&
                        run.ghost.scars.every(function (b) { return R.Forge.BLOWS.indexOf(b) >= 0; }))) run.ghost = null;
     if (R.Trials && run.rooms !== undefined && !R.Forge.saneRoad(run.rooms)) { run.rooms = R.Trials.IDS.slice(); if (isObj(run.offer)) run.offer.doors = null; }
@@ -181,6 +184,7 @@
     run.fin7 = finsOf(run.fin7);
     if (run.told7 !== undefined && !isObj(run.told7)) run.told7 = {};
     if (run.pair7 === undefined) { run.pair7 = meta.altar.pair; run.first7 = meta.altar.seen === 0; }
+    if (run.prior7 === undefined) run.prior7 = meta.altar.pair2;
     if (out.restart) { run.phase = 1; run.duel = null; run.pending = null; }
     else if (atAltar && d) {
       if (!formOr(run.form7)) {                              // stored by a build with a fixed order of acts
@@ -230,7 +234,7 @@
     al.fin = finsOf(al.fin);
     al.end = moveOr(al.end);
     al.seen = Math.max(0, Math.floor(num(al.seen, 0)));
-    al.pair = pairOr(al.pair);
+    al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
     R.Forge.repair(meta);
     return meta;
   }
@@ -310,6 +314,7 @@
       freeRoad: !firstRun,                     // doors are offered at the fires
       req: R.Run.RULES                         // the rules it is made under: a build below them parks it
     };
+    R.Forge.slips(run);                      // what gives it away in this run
     meta.bosses.last = run.boss;
     // The seventh fight: a law from those earned (not the one fought last), what is remembered of the last ending, and
     // which finishers are closed. Its own stream too; o.law / o.memory7 with anyBoss are for the sim and tests.
@@ -322,7 +327,7 @@
     run.fin7 = finsOf(null);                   // the finishers of this run, by position (1..3)
     // Its form, wheel and opening are read off duels 1 to 6 when duel 7 starts (build7). o.form / o.wheel / o.lead: sim and tests.
     run.kills = [];                            // the blow that ended each duel: 'S' | 'G' | 'F' | 'B' (it bled out)
-    run.pair7 = al.pair;
+    run.pair7 = al.pair; run.prior7 = al.pair2;
     run.first7 = al.seen === 0;
     run.form7 = o.anyBoss ? formOr(o.form) : null;
     run.wheel7 = o.anyBoss && R.Altar.wheelOf(o.wheel) ? R.Altar.wheelOf(o.wheel).spokes : null;
@@ -359,6 +364,7 @@
     var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
     var room = fin ? null : roomOf(run, n);
     var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
+    if (!fin && run.freeRoad) { ho -= AGAIN.honesty[n - 1]; hp += AGAIN.hp[n - 1]; }
     if (!fin) ho = Math.min(0.95, ho + R.Forge.mannerHonesty(run));
     var swap = fin && k === 1 && !!run.swap, law = lawOr(run.law, R.Altar.LAWS[0].id), cards = (def && def.cards) || null;
     var later = null;
@@ -484,19 +490,28 @@
       7: 0.7 * (loud(w.F, 'feint') - loud(gap, 'gap'))                  // you deceive, or never settle on one blow
     };
   }
-  // [1, A, B, 4]: the two loudest, never the pair of the last fight; the very first fight has the Thief third.
+  // [1, A, B, 4]: the two loudest, where a movement of the last fight is quieter, and never a pair of the last two fights; the very first fight has the Thief third.
+  function same2(a, b) { return !!a && a[0] === b[0] && a[1] === b[1]; }
   function form7Of(run, f) {
-    var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), i, j, v, best = -1e9, form = null, p;
-    for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1);
+    var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), pp = pairOr(run.prior7), i, j, v, best = -1e9, form = null, p;
+    for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0) - (pp && pp.indexOf(MIDDLE[i]) >= 0 ? FORM_PRIOR : 0);
     var flip = rng.next() < 0.5;
     for (i = 0; i < MIDDLE.length; i++) for (j = i + 1; j < MIDDLE.length; j++) {
       p = [MIDDLE[i], MIDDLE[j]];
-      if (run.first7 ? p.indexOf(3) < 0 : pr && pr[0] === p[0] && pr[1] === p[1]) continue;
+      if (run.first7 ? p.indexOf(3) < 0 : same2(pr, p) || same2(pp, p)) continue;
       v = sc[p[0]] + sc[p[1]];
       if (v > best) { best = v; form = p; }
     }
     if (run.first7 ? form[0] === 3 : flip) form.reverse();
     return [1, form[0], form[1], 4];
+  }
+  // What the seventh fight is shaping up to be if you go on like this; after fight 6, what it will be. The id of the middle
+  // movement your fighting calls loudest, or null when the two that would come owe little to how you fought: the Rival
+  // says why (omen_<id>), and it must be true. Writes nothing.
+  var OMEN = 0.4;
+  function omen(run) {
+    var f = forgeOf(run), sc = scores7(f), form = form7Of(run, f), a = form[1], b = form[2], id = sc[a] >= sc[b] ? a : b;
+    return sc[id] >= OMEN ? id : null;
   }
   // Fixes run.form7, run.wheel7 and run.lead7, once: called when duel 7 starts, and never recomputed after.
   function build7(run) {
@@ -568,6 +583,7 @@
     if (run.duelN === 7) build7(run);
     var D = cfg(run, { n: run.duelN, phase: 1 });
     var p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+    R.Forge.armPlayer(p, run);
     var r = rivalFighter(run, D);
     applySpent(p, s.spent.p);
     applySpent(r, s.spent.r);
@@ -630,6 +646,7 @@
       if (p.hp < 1) p.hp = 1;
     } else {
       p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+      R.Forge.armPlayer(p, run);
       applySpent(p, s.spent.p);
     }
     var before = p.moves.length ? p.moves[p.moves.length - 1] : moveOr(s.lastMove), oa = old && old.altar;
@@ -684,6 +701,7 @@
     var prev = result.prev !== undefined ? result.prev : d && d.p.moves.length >= 2 ? d.p.moves[d.p.moves.length - 2] : null;   // a flurry is recorded blow by blow
     if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
     R.Forge.note(run, result, sealed);
+    if (sealed && d) sig.slip = R.Forge.noteSlip(run, d, result.turn, sealed);
     if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 
     if (result.clash) s.clashes++;
@@ -829,7 +847,7 @@
 
   // Can this card still do anything for a side that holds `ids`? The last fire (6) has no fire after it, and nothing
   // bleeds unless the side has a card that makes it bleed.
-  var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'];
+  var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'open_vein', 'relic_rusty_nail'];
   function useful(id, ids, bonfire) {
     if (id === 'spare_mask' || has(FIRE_ONLY, id)) return bonfire < 6;      // the spare mask cannot trigger in duel 7
     return !has(NEEDS_BLEED, id) || BLEEDERS.some(function (b) { return has(ids, b); });
@@ -863,10 +881,11 @@
     for (i = 0; i < run.pBoons.length; i++) { b = byId(run.pBoons[i]); if (b && b.hooks.onDraft) b.hooks.onDraft(x); }
     return x.size;
   }
-  function buildChoices(run, meta, rng, extra) {
+  // rare: a keystone lies among them (R.Boons: key).
+  function buildChoices(run, meta, rng, extra, rare) {
     var bonfire = run.duelN, i, b;
     var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
-    var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
+    var all = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); }), avail = all.filter(function (c) { return !c.key; });
     var good = avail.filter(function (c) { return useful(c.id, run.pBoons, bonfire); });
     // a card left lying at one of the last two fires stays away while there are enough others
     var left = isObj(run.passed) ? run.passed : {}, other = good.filter(function (c) { return !(left[c.id] >= bonfire - 2); });
@@ -875,6 +894,10 @@
     if (out.length < size) {                                       // too few left: the offer stays full all the same
       var act = out.some(function (c) { return !!c.active; });
       out = out.concat(drawN(avail.filter(function (c) { return out.indexOf(c) < 0 && !(act && c.active); }), size - out.length, weights, rng, true));
+    }
+    if (rare) {
+      b = all.filter(function (c) { return c.key && !(left[c.id] >= bonfire - 2); });
+      if (b.length && out.length) out[0] = rng.pick(b);
     }
     // From bonfire 2: at least one choice shares a tag with something the player owns
     if (bonfire >= 2 && out.length) {
@@ -892,6 +915,7 @@
     }
     return out.map(function (c) { return c.id; });
   }
+  var KEY_FIRES = [2, 4];
 
   // winner 'p': heal + Rival's pick + offer (stage 'bonfire'), or stage 'won' after phase 2.
   // winner 'r': stage 'dead'. Duel 7 phase 1 won: the run stays in stage 'duel' — call startPhase2.
@@ -915,9 +939,10 @@
     gift = R.Forge.reward(Object.assign({}, run, { scars: sc.slice(0, -1) }), blow, handSize(run) >= OFFER_MAX);
 
     // 1. rest
+    if (gift === 'vigor') run.pMaxHp += R.Forge.VIGOR;
     var x = {
       run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : 0), events: []
+      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : gift === 'vigor' ? R.Forge.VIGOR : 0), events: []
     };
     for (i = 0; i < run.pBoons.length; i++) {
       b = byId(run.pBoons[i]);
@@ -931,14 +956,14 @@
     var pick = rivalDraft(run, meta, dossier || null, rng);
     if (gift === 'deny') pick = { id: null, why: null };            // the dice are drawn all the same
     if (pick.id) run.rBoons.push(pick.id);
-    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0);
+    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || KEY_FIRES.indexOf(run.duelN) >= 0);
     // behind the second door it takes something else (takeDoor)
     var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();
 
     run.offer = {
       rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
-      gift: gift,                                 // what the finishing blow gave: 'card' | 'heal' | 'deny' | null
+      gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
       doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)
       other: other && other.id ? { id: other.id, why: other.why } : null,     // what the Rival takes behind doors[1] instead
       events: x.events,                    // extra: onRest events ({t:'boon'}, {t:'forget', n:0.5})
@@ -1116,7 +1141,7 @@
     if (run.duelN >= 7 && run.duel) {
       al.seen++;
       al.last = lawOr(run.law, al.last);
-      if (formOr(run.form7)) al.pair = pairOr(run.form7.slice(1, 3));
+      if (formOr(run.form7)) { al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
       for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
       if (won) {
         al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
@@ -1124,6 +1149,7 @@
       }
     }
 
+    if (won && isObj(run.seg) && run.duel && run.duel.altar && moveOr(run.duel.altar.fin)) run.seg.kill = run.duel.altar.fin;      // it remembers the ending you chose, not the hit before it
     var made = R.Forge.finish(run, meta, won);   // { key, first, rec } when the run reached the altar
     if (made) made = { key: made.key, first: made.first };
     var firstWin = won && m.wins === 1;
@@ -1144,6 +1170,7 @@
     forgeOf: forgeOf,
     scores7: scores7,
     build7: build7,
+    omen: omen,
     RULES: RULES,
     bossIndex: bossIndex,
     bossOf: bossOf,

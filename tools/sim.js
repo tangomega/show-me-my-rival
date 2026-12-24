@@ -259,6 +259,7 @@ const GENERIC = {
   stone_patience: 0.4, ash_of_forgetting: 0.4, cornered: 0.4, spite: 0.4, turtle_cracker: 0.4,
   ember_hoard: 0.35, long_con: 0.35, headsman: 0.35, deathblow_creed: 0.35, debt_collector: 0.3, resonance: 0.25,
   salt_the_wound: 0.25, carrion_comfort: 0.25, broken_pattern: 0.4,
+  oath_S: 0.7, oath_G: 0.6, oath_F: 0.6, open_vein: 0.8, glass_heart: 0.7, held_breath: 0.6, long_fall: 0.75, restless_hands: 0.6,
   keyhole: 0.85, truth_candle: 0.7, liars_tally: 0.5, stolen_ledger: 0.5, coin_of_fools: 0.6
 };
 const BLEED_SOURCES = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'];
@@ -378,6 +379,7 @@ const ADAPT = {
   AHEAD: 1.0,          // planner: weight of the next exchange's value
   SURE: 1,             // adaptive: acts on a blow the law has made certain (never on odds, or on the mind)
   MIND: 1,             // reader: uses the open mind of the still water (0: plays it blind)
+  WATCH: 0,            // 1: it has learned which of the two signs slips out with a lie (R.Forge.slip)
   LAW: 1,              // reader: uses the law of a string (0: plays it blind)
   STAKES: 5,           // |payoff| that makes an info active worth spending
   FINISH: 0,           // duel 7 finishers: 0 = by its health, 1 / 2 / 3 = always S / G / F when open
@@ -590,6 +592,7 @@ function makeAdaptive(rng, reader, planner) {
     if (!known && stamp === null && v.charges.truth_candle > 0 && spend) stamp = v.use('truth_candle');
     if (!known && stamp === true) { for (i = 0; i < 3; i++) q[MOVES[i]] = 0; q[t] = 1; known = true; }
     else if (!known && stamp === false) q[t] = 0;
+    if (A.WATCH && !known && t && !(v.known && v.known.law)) MOVES.forEach(function (m) { const o = m === t ? v.slipOdds.truth : v.slipOdds.lie; q[m] *= v.slip === v.liar ? o : 1 - o; });
     if (!known && v.info.ledger && v.info.ledger.dots >= 2) {
       // Stolen Ledger: it expects `top`, so it leans to the move that beats `top`
       const lean = LOSES_TO[v.info.ledger.top];
@@ -647,8 +650,7 @@ function makeAdaptive(rng, reader, planner) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId],
-//            kills?: [the blows that ended fights 1 to 6], finishers?, boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), boss?, rngState? }] }
 function makeScripted(script) {
   let ri = -1, mi = 0, di = 0, cur = null;
   function noop() {}
@@ -679,7 +681,7 @@ function makeScripted(script) {
       return id;
     },
     after: noop, runStart: noop, duelStart: noop,
-    blow: function () { return cur.kills && cur.kills.length ? cur.kills.shift() : null; },
+    blow: function () { if (!cur.blows || !cur.blows.length) throw new Error('script ran out of finishing blows in run ' + (ri + 1)); return cur.blows.shift(); },
     finish: function () { return cur.finishers && cur.finishers.length ? cur.finishers.shift() : null; }
   };
 }
@@ -890,6 +892,7 @@ function runChain(job) {
       view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
       view.odds = roomOdds(view);
       view.tell = sealed.mirror ? trusted(view) : hidden ? null : sealed.tell;
+      view.slip = R.Forge.slip(run, duel, duel.turn, sealed); view.liar = ADAPT.WATCH ? R.Forge.slips(run).a : null; view.slipOdds = ADAPT.WATCH ? R.Forge.slipOdds(duel) : null;
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
       view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;
@@ -1001,7 +1004,7 @@ function runChain(job) {
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], kills: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
@@ -1028,8 +1031,8 @@ function runChain(job) {
     for (;;) {
       if (arrivals && run.duelN === 7 && arrivals.length < job.arrivals) arrivals.push({ run: JSON.parse(JSON.stringify(Object.assign({}, run, { duel: null }))), brain: brain.serialize() });
       RUN.startDuel(run, brain);
-      // As the scene counts it (_trials.js intro): rooms never fought in come first on the next road.
-      if (run.duel.trial) { const mr = meta.rooms || (meta.rooms = {}); mr[run.duel.trial.id] = (mr[run.duel.trial.id] || 0) + 1; }
+      const room = run.duelN <= 6 && R.Trials ? R.Forge.roomAt(run, run.duelN) : null;
+      if (room) { if (!meta.rooms) meta.rooms = {}; meta.rooms[room] = (meta.rooms[room] || 0) + 1; }      // as the scene does on the way in: the next run opens with rooms never seen
       let winner = fight(run, rng, run.duelN);
       reached = run.duelN;
       while (winner === 'p' && run.duelN === 7 && run.phase < RUN.phaseCount(run)) {
@@ -1054,9 +1057,9 @@ function runChain(job) {
         for (let k = 1; k <= run.phase; k++) { lw.act[k]++; if (k < run.phase || winner === 'p') lw.won[k]++; }
       }
       if (winner === 'p' && run.duelN <= 6) {
-        const blow = (script && bot.blow()) || chooseBlow(run);
-        if (!R.Forge.endWith(run, blow)) throw new Error('the finishing blow ' + blow + ' was refused in duel ' + run.duelN);
-        if (recRun) recRun.kills.push(blow);
+        const end = script ? bot.blow() : chooseBlow(run);
+        R.Forge.endWith(run, end);
+        if (recRun) recRun.blows.push(end);
       }
       RUN.endDuel(run, meta, winner, brain.dossier());
       if (run.stage !== 'bonfire') break;

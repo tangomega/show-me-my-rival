@@ -281,7 +281,7 @@
     // Died in duel 7 or to the Unmasked.
     player_death_final: [
       "So close. You could see the end. It could see you.",
-      "At the altar, of all places. Fitting. Come again.",
+      "You came all this way to show me that.",
       "You nearly had me. 'Nearly' is my favorite word of yours.",
       "All that way, to die on the last step. Walk it again."
     ],

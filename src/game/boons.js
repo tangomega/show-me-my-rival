@@ -354,6 +354,56 @@
       }
     });
 
+  // ---------------------------------------------------------------- keystones (player only, 8)
+  // Rare cards that a whole run can be built on: one lies at the second and the fourth fire, and whenever a finishing
+  // blow buys a rare card (R.Run). They never turn up among the ordinary cards.
+  function keystone(id, name, tags, desc, hooks) { def(id, name, RA, 'player', tags, null, desc, null, hooks); byId[id].key = true; }
+  // counters[oath_X]: the fights of this run ended with X, set as each fight begins (R.Forge.armPlayer).
+  function oath(m, name, tags, desc) {
+    var id = 'oath_' + m;
+    keystone(id, name, tags, desc, {
+      outDamage: function (x) {
+        var n = Math.min(4, x.self.counters[id] | 0);
+        if (x.my !== m || !n) return x.dmg;
+        fire(x, id, { n: n });
+        return x.dmg + n;
+      }
+    });
+  }
+  oath('S', 'Oath of Steel', ['EXE'], 'Strike: +1 per fight you end with one. No scar can cut it');
+  oath('G', 'Oath of Stone', ['RIP'], 'Guard: +1 per fight you end with one. No scar can cut it');
+  oath('F', 'Oath of Smoke', ['TRK'], 'Feint: +1 per fight you end with one. No scar can cut it');
+
+  keystone('open_vein', 'Open Vein', ['BLD'], 'Your first hit each duel makes it bleed, and it never stops', {
+    afterExchange: function (x) {
+      if (x.won && !(x.foe.status.bleed > 0) && !x.self.counters.open_vein) { x.self.counters.open_vein = 1; fire(x, 'open_vein'); x.status('foe', 'bleed', 2); }
+    },
+    turnStart: function (x) { if (x.foe.status.bleed === 1) x.foe.status.bleed = 2; }
+  });
+
+  keystone('glass_heart', 'Glass Heart', ['GMB', 'EXE'], 'Your hits deal +2. Hits on you deal +1', {
+    outDamage: function (x) { fire(x, 'glass_heart', { n: 2 }); return x.dmg + 2; },
+    inDamage: function (x) { fire(x, 'glass_heart', { n: 1 }); return x.dmg + 1; }
+  });
+
+  keystone('held_breath', 'Held Breath', ['TEN'], 'A clash lights all 3 pips at once, and costs you 1 HP', {
+    onClash: function (x) { if (x.tension < 3) { x.pips = 3; x.toll = 1; fire(x, 'held_breath'); } }
+  });
+
+  keystone('long_fall', 'The Long Fall', ['CHA', 'EXE'], 'Each win in a row deals +1 more than the last, up to +3', {
+    outDamage: function (x) {
+      var l = x.self.results, n = 0;
+      while (n < 3 && l[l.length - 1 - n] === 'W') n++;
+      if (!n) return x.dmg;
+      fire(x, 'long_fall', { n: n });
+      return x.dmg + n;
+    }
+  });
+
+  keystone('restless_hands', 'Restless Hands', ['CHA'], 'A move you did not play last turn hits for +2', {
+    outDamage: function (x) { if (prev(x.self, 1) === x.my) return x.dmg; fire(x, 'restless_hands', { n: 2 }); return x.dmg + 2; }
+  });
+
   // ---------------------------------------------------------------- relics (6)
 
   def('relic_ashen_flask', 'Ashen Flask', RA, 'player', [], 'first_death',
@@ -443,9 +493,9 @@
   var PIP = 'Clash: both play the same move. It lights a pip: next hit +1.';
   var BLEED = 'Bleeding: 1 HP lost at the start of each turn.', BROKEN = 'A Feint breaks a guard: no Guard on the next turn.';
   var NOTES = {
-    resonance: PIP, ash_veil: PIP, deathblow_creed: PIP, relic_cracked_mirror: PIP,
+    resonance: PIP, held_breath: PIP, ash_veil: PIP, deathblow_creed: PIP, relic_cracked_mirror: PIP,
     mirror_etiquette: 'Clash: both play the same move. Heals at most 2 a duel.',
-    serrated_edge: BLEED, paper_cuts: BLEED, salt_the_wound: BLEED, carrion_comfort: BLEED, relic_rusty_nail: BLEED,
+    serrated_edge: BLEED, open_vein: BLEED, paper_cuts: BLEED, salt_the_wound: BLEED, carrion_comfort: BLEED, relic_rusty_nail: BLEED,
     iron_oath: BROKEN, long_con: BROKEN, debt_collector: BROKEN,
     hungry_mask: 'It saw it coming: it was more than 60% sure of your move.',
     broken_pattern: 'Hardly expected: it gave that move less than 1 chance in 5.',
@@ -460,13 +510,13 @@
     var id = 'scar_' + move;
     byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
   }
-  function canCut(x) { return x.dmg > 1 && !x.shaved && x.tension < 3; }                  // a won exchange always cuts
+  // An oath's own move goes through every scar.
+  function canCut(x) { return x.dmg > 1 && x.dmg >= x.raw && x.tension < 3; }             // raw: the hit before anything took from it
   function harden(move) {
     var id = 'scar_' + move;
     return {
       inDamage: function (x) {
-        if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x)) return x.dmg;
-        x.shaved = true;
+        if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x) || x.foe.boons.indexOf('oath_' + move) >= 0) return x.dmg;
         x.self.counters[id]--;
         fire(x, id, { n: -1 });
         return x.dmg - 1;
@@ -492,7 +542,7 @@
     id = 'manner_' + id;
     byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'manner', relic: false, tags: [], unlock: null, active: null, hooks: hooks };
   }
-  function less(x, id, n) { if (!canCut(x)) return x.dmg; n = Math.min(n, x.dmg - 1); x.shaved = true; fire(x, id, { n: -n }); return x.dmg - n; }
+  function less(x, id, n) { if (!canCut(x)) return x.dmg; n = Math.min(n, x.dmg - 1); fire(x, id, { n: -n }); return x.dmg - n; }
   function more(x, id) { fire(x, id, { n: 1 }); return x.dmg + 1; }
   function believed(x, m) { var t = intel(x).tell; return t ? m === R.LOSES_TO[t] : null; }      // null: no stance to believe
   function inHabit(x) {                            // the player's move against the habit it knows: 1 the habit, -1 broken, 0 neither

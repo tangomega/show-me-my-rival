@@ -330,5 +330,22 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
   check(rec.rngState === before && q.rng.state() === before && rec.duel === 3 && rec.turn === 2 && !('noTell' in rec.q) && S.commitInput(q) === JSON.stringify(S.canon(rec)), 'commitRecord reads the dice state without drawing');
 }
 
+// ------------------------------------------------------------------ 6. which seventh fight a run leads to
+section('6. real runs lead to all five middle movements (R.Run.AXIS still fits fights 1 to 6)');
+{
+  const n = { 2: 0, 3: 0, 5: 0, 6: 0, 7: 0 };
+  let all = 0;
+  ['adaptive', 'reader', 'mixer', 'planner'].forEach(function (bot, i) {
+    const form = S.runChain({ bot: bot, tag: bot, seed: 77 + i, runs: 300, unlocks: 'natural', noTiming: true, idx: i }).stats.form, got = { 2: 0, 3: 0, 5: 0, 6: 0, 7: 0 };
+    let sum = 0;
+    Object.keys(form).forEach(function (f) { sum += form[f].n; f.split(',').forEach(function (x) { got[x] += form[f].n; }); });
+    Object.keys(n).forEach(function (x) { n[x] += got[x] / sum / 4; });         // every bot counts the same
+    all += sum;
+  });
+  check(all > 200, 'enough runs reach the seventh fight', all);
+  Object.keys(n).forEach(function (x) { check(n[x] > 0.2 && n[x] < 0.6, 'movement ' + x + ' comes in 20 to 60% of seventh fights', (100 * n[x]).toFixed(0) + '%'); });
+  console.log('  ' + all + ' seventh fights: ' + Object.keys(n).map(function (x) { return 'movement ' + x + ' ' + (100 * n[x]).toFixed(0) + '%'; }).join(', '));
+}
+
 console.log('\ntest_sim: ' + (fails ? 'FAILED ' + fails + ' of ' + checks : 'ALL PASS - ' + checks) + ' checks, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 process.exitCode = fails ? 1 : 0;

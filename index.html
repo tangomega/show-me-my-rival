@@ -6640,7 +6640,7 @@ side = cxf > NEAR[i] ? 1 : 0; s = sweep[i];
 if (!s) s = sweep[i] = { side: side, at: -9 };
 if (s.side !== side) { s.side = side; s.at = t; }
 a = 172 + Math.max(0, (NEAR[i] - cxf) * 1.6); b = -24 - Math.max(0, (cxf - NEAR[i]) * 1.6);
-q = smooth(clamp((t - s.at) / 0.34, 0, 1)); if (!side) q = 1 - q;
+q = smooth(clamp((t - s.at) / 0.2, 0, 1)); if (!side) q = 1 - q;
 x = Math.round(a + (b - a) * q);
 if (x > -34 && x < W) g.drawImage(e.fgP[lit], x, fy - TOP);
 }
@@ -9853,6 +9853,351 @@ return fx;
 R.FX = { create: create, KINDS: KINDS };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- art/pal7.js ----
+(function (R) {
+'use strict';
+var RAMPS = {
+cloth: '1a070c 3b0d14 67131c 97202a c8352f ec6446',// 32..37
+gold: '2a170b 5c3513 9a6320 d39a35 f7cf6a fff2c0', // 38..43
+bone: '2b2733 5a5363 8f8791 c2b8b4 e9e0d2 fffaf0', // 44..49
+steel: '141a26 2c3a4e 51667c 8499ab bccbd6 f2f8fb',// 50..55
+night: '070912 10162a 1c2745 2f4068 4c6493 7c97c0',// 56..61
+teal: '071a1f 0f343c 1d5c63 3b9296 82d2c9',        // 62..66
+violet: '150b22 2e1747 522873 8747a8 c98be0',      // 67..71
+ember: '2a0b08 6a1a0c b83a12 f37a24 ffc765',       // 72..76
+bronze: '1a130c 3d2a18 6b4a26 a07a3e d8b36a',      // 77..81
+patina: '12302c 2a5c52 519483 93cdb4',             // 82..85
+wood: '140e0c 2a1e19 493429 6f523d 9b7a5a c7a985', // 86..91
+stone: '0d0c12 1c1a24 302d3b 4b4757 6f6a7a 9d98a3',// 92..97
+witch: '14240a 3c6a14 86c62c e2ff8a'               // 98..101
+};
+var P = R.Pal, k, i, a, n;
+P.R7 = {};
+for (k in RAMPS) {
+a = RAMPS[k].split(' '); P.R7[k] = [];
+for (i = 0; i < a.length; i++) { n = parseInt(a[i], 16); P.R7[k].push(P.hex.length); P.hex.push('#' + a[i]); P.rgb.push([(n >> 16) & 255, (n >> 8) & 255, n & 255]); }
+}
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- gfx/lens7.js ----
+(function (R) {
+'use strict';
+var W = 180, D = 2, NL = 10, NR = 3, NW = 3;
+var L = null, gl = null, gcv = null, dead = false, P = {}, T = {}, quad = null, texH = 0, outW = 0, outH = 0;
+var lp = new Float32Array(NL * 4), lc = new Float32Array(NL * 3), wv = new Float32Array(NW * 4), waves = 0;
+var slow = 0, cap = 4, last = 0, calm = 0;
+function blank() {
+return {
+n: 0,
+amb: [0.62, 0.64, 0.74],      // light on the place where no lamp reaches
+body: [0.72, 0.72, 0.8],      // the same, on the bodies
+sky: [0, 0, 0],               // rim from above, on the bodies
+bloom: 0.9, wide: 0.6, knee: 0.62,
+ray: null,                    // { x, y, s (strength), col, len 0..1 }: beams from a bright place, cut by the bodies
+fog: 0, fogY: 138, fogH: 40, fogC: [0.3, 0.34, 0.45], fogV: 6,
+haze: 0, hazeY: 0,            // hot air: px of wobble, below / above that row
+lift: [0, 0, 0], gain: [1, 1, 1], sat: 1, con: 1.06,
+vig: 0.55, grain: 0.03, chroma: 0,
+dim: 0,                       // 0..1 the place steps back, the bodies stay
+flat: 0,                      // 1 = the layers as drawn (impact frames)
+t: 0
+};
+}
+var look = blank();
+var VS = 'attribute vec2 q;varying vec2 v;void main(){v=q*.5+.5;gl_Position=vec4(q,0.,1.);}';
+var HEAD = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
+var FS_BRIGHT = HEAD + 'uniform sampler2D B,A,F;uniform float knee,dim;uniform vec2 px;' +
+'vec3 e(vec3 c){float m=max(c.r,max(c.g,c.b));return c*smoothstep(knee,1.,m)*(.6+.8*(m-min(c.r,min(c.g,c.b))));}' +
+'void main(){vec4 s=vec4(0.);for(int i=0;i<4;i++){vec2 o=v+px*vec2(i==1||i==3?.5:-.5,i>1?.5:-.5);' +
+'vec4 b=texture2D(B,o),a=texture2D(A,o),f=texture2D(F,o);' +
+'s+=vec4(e(b.rgb)*(1.-a.a)*(1.-f.a)*(1.-.5*dim)+e(a.rgb)*.8*(1.-f.a)+e(f.rgb)*1.15,a.a);}gl_FragColor=s*.25;}';
+var FS_BLUR = HEAD + 'uniform sampler2D S;uniform vec2 d;void main(){' +
+'gl_FragColor=texture2D(S,v)*.227+(texture2D(S,v+d*1.385)+texture2D(S,v-d*1.385))*.316+(texture2D(S,v+d*3.23)+texture2D(S,v-d*3.23))*.0703;}';
+var FS_RAY = HEAD + 'uniform sampler2D S;uniform vec2 c;uniform float len;void main(){vec2 d=(c-v)*len/24.,p=v;vec3 s=vec3(0.);float w=1.,o=1.;' +
+'p+=d*fract(sin(dot(v,vec2(12.99,78.23)))*43758.5);' +
+'for(int i=0;i<24;i++){p+=d;vec4 q=texture2D(S,p);o*=1.-.16*q.a;s+=q.rgb*w*o;w*=.955;}gl_FragColor=vec4(s/9.,1.);}';
+var FS_MAIN = HEAD +
+'uniform sampler2D B,A,F,G,H,Y;uniform vec4 view;uniform vec2 size;uniform float roll,flip,t,dim,flat_,bloom,wide,chroma,sat,con,vig,grain,fog,fogV,haze,hazeY,rays;' +
+'uniform vec2 fogB;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
+'vec2 crisp(vec2 p){vec2 x=p*2.,i=floor(x-.5)+.5,f=x-i;float k=view.z*2./size.x;f=clamp((f-.5)/max(k,.001)+.5,0.,1.);return (i+f)/vec2(360.,view2);}' +
+'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}' +
+'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}' +
+'void main(){vec2 u=vec2(v.x,1.-v.y);if(flip>.5)u.y=1.-u.y;u.y+=roll*(u.x-.5);vec2 p=view.xy+u*view.zw;' +
+'for(int i=0;i<' + NW + ';i++){vec4 w=wv[i];vec2 d=p-w.xy;float r=length(d)+.001,k=1.-abs(r-w.z)/w.w*1.;float g=exp(-pow((r-w.z)/w.w*2.,2.));p-=d/r*g*floor(1.+0.)*wa[i];}' +
+'if(haze>0.)p.x+=sin(p.y*.55+t*7.)*sin(p.y*.21-t*3.1)*haze*smoothstep(0.,40.,(p.y-hazeY)*sign(view.w));' +
+'vec2 c=crisp(p),q=p/vec2(180.,view2*.5);' +
+'vec4 b=texture2D(B,c),a=texture2D(A,c),f=texture2D(F,c);' +
+'if(chroma>0.){vec2 o=vec2(chroma/180.,0.)*(u.x-.5)*2.;b.r=texture2D(B,c+o).r;b.b=texture2D(B,c-o).b;vec4 ar=texture2D(A,c+o),ab=texture2D(A,c-o);b.r=mix(b.r,0.,ar.a*(1.-a.a));a.r=mix(a.r,ar.r,ar.a);a.b=mix(a.b,ab.b,ab.a);}' +
+'vec3 raw=mix(mix(b.rgb,a.rgb/max(a.a,.001),a.a),f.rgb/max(f.a,.001),f.a);' +
+'vec2 e=vec2(2./180.,4./view2);float m0=texture2D(G,q).a;vec2 n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
+'vec3 lb=amb*(1.-.62*dim),la=body,lf=vec3(0.),rim=vec3(0.);vec2 pt=(floor(p*2.)+.5)*.5;' +
+'for(int i=0;i<' + NL + ';i++){vec4 s=lp[i];if(s.w<=0.)break;vec2 d=s.xy-pt;float r=length(d),k=clamp(1.-r/abs(s.z),0.,1.);k=k*k*(3.-2.*k)*s.w;vec2 z=d/(r+4.);' +
+'lb+=lc[i]*k*(1.-.4*dim);lf+=lc[i]*k;la+=lc[i]*k*(.35+.95*max(0.,dot(n,z)+.15));' +
+'if(i<' + NR + ')rim+=lc[i]*k*(1.-texture2D(A,crisp(p+normalize(d+.01)*.9)).a);}' +
+'rim+=sky*(1.-texture2D(A,crisp(p+vec2(0.,-.9))).a);' +
+'vec3 cb=b.rgb*lb;' +
+'float fg=0.;if(fog>0.){float hh=clamp(1.-abs(p.y-fogB.x)/fogB.y,0.,1.);float z=vn(vec2((p.x+t*fogV)*.028,p.y*.07-t*.05))*.6+vn(vec2((p.x-t*fogV*1.7)*.06,p.y*.13))*.4;fg=fog*hh*smoothstep(.28,.85,z);cb=mix(cb,fogC*(.5+lf),fg);}' +
+'vec3 ca=a.rgb/max(a.a,.001)*la+rim*(.35+a.rgb)*1.25;' +
+'vec3 col=mix(cb,ca,a.a);if(fog>0.)col=mix(col,fogC*(.5+lf),a.a*fg*.38);' +
+'col=mix(col,f.rgb/max(f.a,.001),f.a);' +
+'vec3 g1=texture2D(G,q).rgb,g2=texture2D(H,q).rgb;col+=g1*bloom+g2*wide;' +
+'if(rays>0.)col+=texture2D(Y,q).rgb*rayC*rays*(1.-.55*a.a);' +
+'float lum=dot(col,vec3(.3,.59,.11));col=mix(vec3(lum),col,sat);col=(col-.18)*con+.18;col=max(col,0.)*gain+lift*(1.-lum);' +
+'col=col*(1.+col*.12)/(1.+col*.28);' +
+'vec2 w=u-.5;col*=1.-vig*smoothstep(.18,.62,dot(w,w)*1.35);' +
+'col+=(h1(floor(u*size*.5)+fract(t)*61.)-.5)*grain;' +
+'gl_FragColor=vec4(mix(col,raw,flat_),1.);}';
+FS_MAIN = FS_MAIN.replace('uniform vec4 wv[' + NW + '];', 'uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '],view2;')
+.replace('k=1.-abs(r-w.z)/w.w*1.;float g', 'g').replace('floor(1.+0.)*', '');
+function prog(fs) {
+function sh(k, s) { var o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('lens7: ' + gl.getShaderInfoLog(o)); return o; }
+var p = gl.createProgram(), n, i, a, u = {};
+gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'q'); gl.linkProgram(p);
+if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('lens7: ' + gl.getProgramInfoLog(p));
+n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+for (i = 0; i < n; i++) { a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); }
+return { p: p, u: u };
+}
+function tex() {
+var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+return t;
+}
+function target(w, h) {
+var t = tex(), f = gl.createFramebuffer();
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+return { t: t, f: f, w: w, h: h };
+}
+function boot() {
+if (gcv) return;
+gcv = document.createElement('canvas');
+if (R.Lens7.plain) { dead = true; return; }
+var o = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
+try {
+gl = gcv.getContext('webgl', o) || gcv.getContext('experimental-webgl', o);
+if (!gl) { dead = true; return; }
+gcv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); dead = true; });
+gcv.addEventListener('webglcontextrestored', function () { try { setup(); dead = false; } catch (e) { dead = true; } });
+setup();
+} catch (e) { dead = true; if (typeof console !== 'undefined') console.warn(String(e && e.message || e)); }
+}
+function setup() {
+quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+P.bright = prog(FS_BRIGHT); P.blur = prog(FS_BLUR); P.ray = prog(FS_RAY); P.main = prog(FS_MAIN);
+T = { B: tex(), A: tex(), F: tex() }; texH = 0;
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+}
+function targets(h) {
+var k, a = Math.round(h * 0.75), b = Math.round(h * 0.25);
+if (texH === h) return;
+for (k in T) if (T[k] && T[k].f) { gl.deleteFramebuffer(T[k].f); gl.deleteTexture(T[k].t); }
+T.g0 = target(135, a); T.g1 = target(135, a); T.h0 = target(45, b); T.h1 = target(45, b); T.y = target(90, h >> 1); texH = h;
+}
+function layer() { var c = document.createElement('canvas'); c.width = W * D; c.height = 2; return c; }
+function layers(h) {
+var k, c, g;
+boot();
+if (!L) L = { cv: [layer(), layer(), layer()], b: null, a: null, f: null, h: 0 };
+for (k = 0; k < 3; k++) {
+c = L.cv[k];
+if (c.height !== h * D) c.height = h * D;
+g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+g.clearRect(0, 0, W * D, h * D); g.setTransform(D, 0, 0, D, 0, 0); g.imageSmoothingEnabled = false;
+L['baf'[k]] = g;
+}
+L.h = h; look = R.Lens7.look = blank(); waves = 0;
+return L;
+}
+function rgb(c) { return typeof c === 'number' ? [R.Pal.rgb[c][0] / 255, R.Pal.rgb[c][1] / 255, R.Pal.rgb[c][2] / 255] : c; }
+function light(x, y, r, i, col, rim) {
+var n = look.n, k, c = rgb(col), j;
+if (!(i > 0.01) || !(r > 1)) return;
+if (n >= NL) n = NL - 1; else look.n = n + 1;
+if (rim) { for (k = Math.min(n, look.rims || 0), j = 0; j < 4; j++) lp[n * 4 + j] = lp[k * 4 + j]; for (j = 0; j < 3; j++) lc[n * 3 + j] = lc[k * 3 + j]; look.rims = Math.min(NR - 1, (look.rims || 0) + 1); n = k; }
+lp[n * 4] = x; lp[n * 4 + 1] = y; lp[n * 4 + 2] = r; lp[n * 4 + 3] = i; lc[n * 3] = c[0]; lc[n * 3 + 1] = c[1]; lc[n * 3 + 2] = c[2];
+}
+var wa = new Float32Array(NW);
+function wave(x, y, r, w, amp) { if (waves >= NW || !(amp > 0.05)) return; wv[waves * 4] = x; wv[waves * 4 + 1] = y; wv[waves * 4 + 2] = r; wv[waves * 4 + 3] = w; wa[waves++] = amp; }
+function bind(unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); }
+function pass(p, to, w, h) { gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : w, to ? to.h : h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+function blur(a, b, n) {
+gl.useProgram(P.blur.p); gl.uniform1i(P.blur.u.S, 0);
+while (n--) { bind(0, a.t); gl.uniform2f(P.blur.u.d, 1 / a.w, 0); pass(P.blur, b); bind(0, b.t); gl.uniform2f(P.blur.u.d, 0, 1 / a.h); pass(P.blur, a); }
+}
+function render(w, h, V) {
+var u, k, q = look, up = [T.B, T.A, T.F], Hh = L.h, ry = q.ray;
+if (gcv.width !== w) gcv.width = w; if (gcv.height !== h) gcv.height = h;
+targets(Hh);
+for (k = 0; k < 3; k++) { bind(k, up[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.cv[k]); }
+gl.useProgram(P.bright.p); u = P.bright.u; gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1f(u.knee, q.knee); gl.uniform1f(u.dim, q.dim); gl.uniform2f(u.px, 1 / 135, 1 / T.g0.h); pass(P.bright, T.g0);
+blur(T.g0, T.g1, 1);
+gl.useProgram(P.blur.p); bind(0, T.g0.t); gl.uniform2f(P.blur.u.d, 1 / 90, 0); pass(P.blur, T.h0); blur(T.h0, T.h1, 2);
+if (ry && ry.s > 0) { gl.useProgram(P.ray.p); bind(0, T.g0.t); gl.uniform1i(P.ray.u.S, 0); gl.uniform2f(P.ray.u.c, ry.x / W, ry.y / Hh); gl.uniform1f(P.ray.u.len, ry.len || 0.8); pass(P.ray, T.y); }
+gl.useProgram(P.main.p); u = P.main.u;
+bind(0, T.B); bind(1, T.A); bind(2, T.F); bind(3, T.g0.t); bind(4, T.h0.t); bind(5, T.y.t);
+gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u.G, 3); gl.uniform1i(u.H, 4); gl.uniform1i(u.Y, 5);
+gl.uniform4f(u.view, V.sx, V.sy, V.sw, V.sh); gl.uniform2f(u.size, w, h); gl.uniform1f(u.view2, Hh * D); gl.uniform1f(u.roll, (V.roll || 0) * 2 / V.sh); gl.uniform1f(u.flip, V.flip ? 1 : 0);
+gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, q.dim); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.bloom, q.bloom); gl.uniform1f(u.wide, q.wide); gl.uniform1f(u.chroma, q.chroma);
+gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.vig, q.vig); gl.uniform1f(u.grain, q.grain); gl.uniform1f(u.fog, q.fog); gl.uniform1f(u.fogV, q.fogV); gl.uniform2f(u.fogB, q.fogY, q.fogH);
+gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
+gl.uniform3fv(u.amb, q.amb); gl.uniform3fv(u.body, q.body); gl.uniform3fv(u.sky, q.sky); gl.uniform3fv(u.lift, q.lift); gl.uniform3fv(u.gain, q.gain); gl.uniform3fv(u.fogC, q.fogC);
+for (k = q.n; k < NL; k++) lp[k * 4 + 3] = 0;
+for (k = waves; k < NW; k++) { wv[k * 4 + 2] = -999; wv[k * 4 + 3] = 1; wa[k] = 0; }
+gl.uniform4fv(u.lp, lp); gl.uniform3fv(u.lc, lc); gl.uniform4fv(u.wv, wv); gl.uniform1fv(u.wa, wa);
+pass(P.main, null, w, h);
+}
+function pace() {
+var n = typeof performance !== 'undefined' ? performance.now() : 0, d = n - last; last = n;
+if (d > 4 && d < 200) { slow += (d - slow) * 0.04; if (++calm > 150 && slow > 24 && cap > 2) { cap--; calm = 0; slow = 16; } }
+}
+function show(ctx, x, y, s, V) {
+var w = Math.round(W * s), h = Math.round(V.h * s), k, q;
+if (!L) return;
+if (!dead && gl) {
+pace(); k = Math.min(s, cap); q = Math.round(W * k);
+try {
+render(q, Math.round(V.h * k), V);
+ctx.imageSmoothingEnabled = k !== s; ctx.drawImage(gcv, 0, 0, gcv.width, gcv.height, x, y, w, h); ctx.imageSmoothingEnabled = false; return;
+} catch (e) { dead = true; }
+}
+ctx.imageSmoothingEnabled = false;
+if (V.flip) { ctx.save(); ctx.translate(0, y * 2 + h); ctx.scale(1, -1); }
+for (k = 0; k < 3; k++) {
+if (k === 1 && look.dim > 0.05 && !look.flat) { ctx.globalAlpha = look.dim * 0.6; ctx.fillStyle = R.Pal.hex[1]; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; }
+ctx.drawImage(L.cv[k], V.sx * D, V.sy * D, V.sw * D, V.sh * D, x, y, w, h);
+}
+if (V.flip) ctx.restore();
+}
+R.Lens7 = { D: D, plain: false, layers: layers, light: light, wave: wave, show: show, look: look, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, cap: cap, ms: slow }; } };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/look7.js ----
+(function (R) {
+'use strict';
+var LOOK = {}, sin = Math.sin;
+function lamp(x, y, r, i, c, rim) { R.Lens7.light(x, y, r, i, c, rim); }
+function flick(t, s) { return 0.86 + 0.09 * sin(t * 9.1 + s) + 0.05 * sin(t * 23.7 + s * 3.1); }
+LOOK[1] = function (q, t, cx, fy) {          // moonlight through the rose, candles underneath
+var a = 90 - cx * 0.35, c = 90 - cx * 0.6;
+q.amb = [0.42, 0.44, 0.6]; q.body = [0.5, 0.5, 0.64]; q.sky = [0.12, 0.2, 0.3];
+q.ray = { x: a, y: fy - 122, s: 1.1, col: [0.55, 0.8, 1], len: 0.85 };
+lamp(c - 26, fy - 34, 78, 1.0 * flick(t, 1), [1, 0.62, 0.26], true); lamp(c + 28, fy - 34, 78, 1.0 * flick(t, 4), [1, 0.62, 0.26], true);
+lamp(a, fy - 110, 120, 0.8, [0.45, 0.7, 1]);
+q.fog = 0.5; q.fogC = [0.24, 0.27, 0.4]; q.fogH = 34; q.lift = [0.012, 0.008, 0.03]; q.sat = 1.12; q.bloom = 1;
+};
+LOOK[2] = function (q, t, cx, fy, o) {       // storm: a cold sky, a burning hole in the roof, the bolt
+var f = o.flash || 0;
+q.amb = [0.5 + f, 0.55 + f, 0.74 + f * 1.1]; q.body = [0.5, 0.55, 0.72]; q.sky = [0.35 + f, 0.45 + f, 0.7 + f];
+lamp(90 - cx, fy + 14, 90, 0.9 * flick(t, 2), [1, 0.5, 0.18], true);
+if (f > 0.05) lamp(70, fy - 150, 260, 1.6 * f, [0.7, 0.8, 1], true);
+q.fog = 0.75; q.fogC = [0.3, 0.36, 0.5]; q.fogV = 26; q.fogH = 60; q.lift = [0.004, 0.012, 0.034]; q.con = 1.12;
+};
+LOOK[3] = function (q, t, cx, fy) {
+q.amb = [0.72, 0.68, 0.66]; q.body = [0.6, 0.56, 0.56]; q.sky = [0.5, 0.42, 0.3]; lamp(90 - cx * 0.6, fy - 60, 130, 0.6, [1, 0.75, 0.4], true); q.sat = 0.86; q.fog = 0.4; q.fogC = [0.2, 0.17, 0.16];
+};
+LOOK[4] = function (q, t, cx, fy) {          // one moon, behind everything
+var x = 90 - cx * 0.1;
+q.amb = [0.8, 0.86, 1]; q.body = [0.3, 0.34, 0.46]; q.sky = [0.3, 0.42, 0.55]; lamp(x, fy - 48, 120, 1.15, [0.75, 0.9, 1], true);
+q.ray = { x: x, y: fy - 48, s: 0.8, col: [0.7, 0.85, 1], len: 0.6 }; q.fog = 0.7; q.fogC = [0.32, 0.42, 0.52]; q.fogH = 26; q.lift = [0.0, 0.012, 0.024]; q.knee = 0.7;
+};
+LOOK[5] = function (q, t, cx, fy, o) {
+q.amb = [0.52, 0.48, 0.52]; q.body = [0.5, 0.46, 0.52]; q.sky = [0.1, 0.14, 0.2]; lamp(90, fy + 26, 130, 1.25 * flick(t, 3), [1, 0.36, 0.14], true); lamp(90, fy - 70, 90, 0.5 + (o.flash || 0), [1, 0.7, 0.35], true);
+q.haze = 0.5; q.hazeY = fy - 30; q.fog = 0.45; q.fogC = [0.34, 0.16, 0.12]; q.lift = [0.02, 0.004, 0.012];
+};
+LOOK[6] = function (q, t, cx, fy) {
+var k; q.amb = [0.6, 0.56, 0.6]; q.body = [0.52, 0.48, 0.55]; for (k = 0; k < 3; k++) lamp(30 + k * 60, fy + 12, 74, 0.8 * flick(t, k * 2), [1, 0.72, 0.36], k !== 1);
+q.ray = { x: 90, y: fy - 150, s: 0.5, col: [1, 0.85, 0.6], len: 0.8 }; q.sat = 1.15; q.vig = 0.75;
+};
+LOOK[7] = function (q, t, cx, fy) {
+q.amb = [0.62, 0.72, 0.8]; q.body = [0.5, 0.58, 0.66]; q.sky = [0.2, 0.4, 0.45]; lamp(90 - cx * 0.2, fy - 50, 110, 0.9, [0.55, 0.95, 1], true); lamp(20, fy - 60, 60, 0.6 * flick(t, 1), [0.6, 1, 0.35], true); q.fog = 0.5; q.fogC = [0.16, 0.3, 0.34]; q.chroma = 0.5;
+};
+R.Art = R.Art || {};
+R.Art.LOOK7 = LOOK;
+R.Art.look7 = function (act, q, t, cx, fy, o, st) { (LOOK[act] || LOOK[1])(q, t, cx, fy, o, st); };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- art/paint7.js ----
+(function (R) {
+'use strict';
+var M = Math, Pix = R.Pix, D = 2, W = 180, PLACE = {}, BUILT = {};
+function h32(x, y, s) { var n = (M.imul(x | 0, 374761393) + M.imul(y | 0, 668265263) + M.imul(s | 0, 1442695041)) | 0; n = M.imul(n ^ (n >>> 13), 1274126177); return (n ^ (n >>> 16)) >>> 0; }
+function rnd(x, y, s) { return h32(x, y, s) / 4294967296; }
+function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function smooth(a, b, v) { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }
+function mix(a, b, t) { return a + (b - a) * t; }
+function vn(x, y, s) { var i = M.floor(x), j = M.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return mix(mix(rnd(i, j, s), rnd(i + 1, j, s), u), mix(rnd(i, j + 1, s), rnd(i + 1, j + 1, s), u), v); }
+function fbm(x, y, s, n) { var v = 0, a = 0.5, t = 0, k; for (k = 0; k < (n || 4); k++) { v += a * vn(x, y, s + k); t += a; a *= 0.5; x = x * 2 + 17.3; y = y * 2 + 9.1; } return v / t; }
+function tone(r, v, x, y, rough) { var f = cl(v) * r.length - 0.5 + (rnd(x, y, 7) - 0.5) * (rough === undefined ? 0.35 : rough), i = M.round(f); return r[i < 0 ? 0 : i >= r.length ? r.length - 1 : i]; }
+function lay(p, y0, y1, x0, x1) {            // x0..x1 in world units; by default all a camera at -150..150 can see
+var m = 14 + M.ceil(152 * M.abs(p)), a = x0 === undefined ? -m : x0, b = x1 === undefined ? W + m : x1;
+return { p: p, ox: a * D, oy: y0 * D, w: (b - a) * D, h: (y1 - y0) * D, img: Pix.make((b - a) * D, (y1 - y0) * D), cv: null };
+}
+function set(l, X, Y, c) { X = M.round(X) - l.ox; Y = M.round(Y) - l.oy; if (X >= 0 && Y >= 0 && X < l.w && Y < l.h) l.img.d[Y * l.w + X] = c; }
+function get(l, X, Y) { X = M.round(X) - l.ox; Y = M.round(Y) - l.oy; return X >= 0 && Y >= 0 && X < l.w && Y < l.h ? l.img.d[Y * l.w + X] : 0; }
+function box(l, X, Y, w, h, c) { Pix.fill(l.img, M.round(X) - l.ox, M.round(Y) - l.oy, w, h, c); }
+function each(l, f, X0, Y0, X1, Y1) {
+var x, y, r, a = X0 === undefined ? 0 : M.max(0, M.floor(X0) - l.ox), b = X1 === undefined ? l.w : M.min(l.w, M.ceil(X1) - l.ox), c = Y0 === undefined ? 0 : M.max(0, M.floor(Y0) - l.oy), d = Y1 === undefined ? l.h : M.min(l.h, M.ceil(Y1) - l.oy);
+for (y = c; y < d; y++) for (x = a; x < b; x++) { r = f(x + l.ox, y + l.oy, l.img.d[y * l.w + x]); if (r !== undefined) l.img.d[y * l.w + x] = r; }
+}
+function poly(l, q, c) {
+var n = q.length, y, i, j, a = 1e9, b = -1e9, xs, x, r;
+for (i = 1; i < n; i += 2) { a = M.min(a, q[i]); b = M.max(b, q[i]); }
+for (y = M.floor(a); y <= b; y++) {
+xs = []; for (i = 0, j = n - 2; i < n; j = i, i += 2) if ((q[i + 1] > y) !== (q[j + 1] > y)) xs.push(q[i] + (y - q[i + 1]) / (q[j + 1] - q[i + 1]) * (q[j] - q[i]));
+xs.sort(function (u, v) { return u - v; });
+for (i = 0; i + 1 < xs.length; i += 2) for (x = M.round(xs[i]); x <= M.round(xs[i + 1]); x++) { r = typeof c === 'function' ? c(x, y) : c; if (r) set(l, x, y, r); }
+}
+}
+function disc(l, X, Y, r, c, ry) { var x, y, q, e = ry || r; for (y = M.floor(-e); y <= e; y++) for (x = M.floor(-r); x <= r; x++) if (x * x / (r * r) + y * y / (e * e) <= 1) { q = typeof c === 'function' ? c(X + x, Y + y, x / r, y / e) : c; if (q) set(l, X + x, Y + y, q); } }
+function line(l, x0, y0, x1, y1, w0, w1, c) {
+var dx = x1 - x0, dy = y1 - y0, q = dx * dx + dy * dy || 1, m = M.max(w0, w1) / 2 + 1, X, Y, t, r, d, k, L = M.sqrt(q);
+for (Y = M.floor(M.min(y0, y1) - m); Y <= M.max(y0, y1) + m; Y++) for (X = M.floor(M.min(x0, x1) - m); X <= M.max(x0, x1) + m; X++) {
+t = cl(((X - x0) * dx + (Y - y0) * dy) / q); r = mix(w0, w1, t) / 2; d = M.hypot(X - x0 - dx * t, Y - y0 - dy * t); if (d > M.max(r, 0.5)) continue;
+k = typeof c === 'function' ? c(t, ((X - x0) * dy - (Y - y0) * dx) / L / M.max(r, 0.5), X, Y) : c; if (k) set(l, X, Y, k);
+}
+}
+function rim(l, dx, dy, c, X0, Y0, X1, Y1) { var s = l.img.d.slice(), w = l.w, h = l.h; each(l, function (X, Y, v) { var x = X - l.ox + dx, y = Y - l.oy + dy; if (v && (x < 0 || y < 0 || x >= w || y >= h || !s[y * w + x])) return typeof c === 'function' ? c(v, X, Y) : c; }, X0, Y0, X1, Y1); }
+function done(l, blur) {
+var cv = Pix.toCanvas(l.img), g, id, d, n, pass, k, r = blur | 0, a, b, w = l.w, h = l.h, x, y, c, s, i, j, A;
+if (r > 0) {
+g = cv.getContext('2d'); id = g.getImageData(0, 0, w, h); n = w * h; a = new Float32Array(n * 4);
+for (k = 0; k < n; k++) { A = id.data[k * 4 + 3] / 255; a[k * 4] = id.data[k * 4] * A; a[k * 4 + 1] = id.data[k * 4 + 1] * A; a[k * 4 + 2] = id.data[k * 4 + 2] * A; a[k * 4 + 3] = A; }
+for (pass = 0; pass < 4; pass++) {
+b = new Float32Array(n * 4);
+for (i = 0; i < (pass & 1 ? w : h); i++) for (c = 0; c < 4; c++) {
+s = 0; x = pass & 1 ? w : 1; y = pass & 1 ? i : i * w; d = pass & 1 ? h : w;
+for (j = -r; j <= r; j++) s += a[(y + x * M.min(d - 1, M.max(0, j))) * 4 + c];
+for (j = 0; j < d; j++) { b[(y + x * j) * 4 + c] = s / (2 * r + 1); s += a[(y + x * M.min(d - 1, j + r + 1)) * 4 + c] - a[(y + x * M.max(0, j - r)) * 4 + c]; }
+}
+a = b;
+}
+for (k = 0; k < n; k++) { A = a[k * 4 + 3]; if (A > 0.003) { id.data[k * 4] = a[k * 4] / A; id.data[k * 4 + 1] = a[k * 4 + 1] / A; id.data[k * 4 + 2] = a[k * 4 + 2] / A; } id.data[k * 4 + 3] = A * 255; }
+g.putImageData(id, 0, 0);
+}
+l.cv = cv; l.img = null; return l;
+}
+function half(v) { return M.round(v * 2) / 2; }
+function put(g, l, cx, fy, dx, dy) { g.drawImage(l.cv, half(l.ox / D - cx * l.p + (dx || 0)), half(fy + l.oy / D + (dy || 0)), l.w / D, l.h / D); }
+function floorLay(depth, y0, y1) { var l = lay(1 + y1 / depth, y0, y1); l.depth = depth; return l; }
+function shear(g, l, cx, fy) { for (var i = 0; i < l.h; i++) g.drawImage(l.cv, 0, i, l.w, 1, half(l.ox / D - cx * (1 + (i + l.oy) / D / l.depth)), fy + (i + l.oy) / D, l.w / D, 0.5); }
+function plane(l, X, Y) { var s = 1 + Y / D / l.depth; PT.u = (X / D - 90) / s + 90; PT.v = l.depth / s; return PT; }
+var PT = { u: 0, v: 0 };
+function dot(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(half(x), half(y), w || 0.5, h || 0.5); }
+var Z = { D: D, h32: h32, rnd: rnd, cl: cl, smooth: smooth, mix: mix, vn: vn, fbm: fbm, tone: tone, lay: lay, set: set, get: get, box: box, each: each, poly: poly, disc: disc, line: line, rim: rim, done: done, half: half, put: put, floorLay: floorLay, shear: shear, plane: plane, dot: dot, R: R.Pal.R7 };
+R.Art.PLACE7 = PLACE; R.Art.paint7 = Z;
+function prep(id) { var q = PLACE[id]; if (q && !BUILT[id] && typeof document !== 'undefined') { BUILT[id] = true; q.build(Z); } return q; }
+R.Art.place7prep = prep;
+R.Art.place7 = function (g, id, t, cx, fy, o, front) {
+var q = prep(id); if (!q) return false;
+g.save(); g.beginPath(); g.rect(0, 0, W, o.bottom || fy + 44); g.clip();
+if (front) { if (q.front) q.front(g, t, cx, fy, o); } else { g.fillStyle = R.Pal.hex[1]; g.fillRect(0, 0, W, o.bottom || fy + 44); q.back(g, t, cx, fy, o); }
+g.restore(); return true;
+};
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- audio/audio.js ----
 (function (R) {
 'use strict';
@@ -12495,7 +12840,7 @@ player_death_duel1: [
 ],
 player_death_final: [
 "So close. You could see the end. It could see you.",
-"At the altar, of all places. Fitting. Come again.",
+"You came all this way to show me that.",
 "You nearly had me. 'Nearly' is my favorite word of yours.",
 "All that way, to die on the last step. Walk it again."
 ],
@@ -13902,6 +14247,14 @@ broken_pattern: { name: "Broken Pattern", flavor: "Do the one thing it is sure y
 ash_of_forgetting: { name: "Ash of Forgetting", flavor: "Feed the fire its notes. (I'll only rewrite them.)" },
 last_candle: { name: "Last Candle", flavor: "When the rest go dark, this one refuses." },
 ember_hoard: { name: "Ember Hoard", flavor: "Warmth, saved for the worst night." },
+oath_S: { name: "Oath of Steel", flavor: "Say it with the blade, every time." },
+oath_G: { name: "Oath of Stone", flavor: "Patience, sworn aloud." },
+oath_F: { name: "Oath of Smoke", flavor: "A promise to never mean it." },
+open_vein: { name: "Open Vein", flavor: "One cut. The rest is waiting." },
+glass_heart: { name: "Glass Heart", flavor: "It rings beautifully. Once." },
+held_breath: { name: "Held Breath", flavor: "Everything, at once, after nothing." },
+long_fall: { name: "The Long Fall", flavor: "The first step is small. Then it is not." },
+restless_hands: { name: "Restless Hands", flavor: "They will not do the same thing twice." },
 relic_ashen_flask: { name: "Ashen Flask", flavor: "It tastes of the last fire. It helps anyway." },
 relic_dented_buckler: { name: "Dented Buckler", flavor: "Every dent is a blow that did not kill you." },
 relic_rusty_nail: { name: "Rusty Nail", flavor: "Pulled from a pew. It was holding a grudge." },
@@ -14148,6 +14501,7 @@ haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You
 clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
 cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
 };
+var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'The drop', feather: 'The feather', dust: 'Its heel' };
 var WAYS = {
 nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
 vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
@@ -14182,6 +14536,9 @@ line: six ? 'Six scars. It is finished.'
 var GIFT = {
 card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
 heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
+rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
+vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
+oath: { short: ['YOUR OATH', 'GROWS'], line: 'Your oath grows by 1.' },
 deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
 same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
 none: { short: ['', ''], line: 'It gives you nothing for that.' }
@@ -14191,7 +14548,7 @@ trust: "You believe its stances. Win by answering one: 1 less. Win any other way
 read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
 blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
 haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
-clean: "You are never cut. Now every clash costs you 1 HP, and lights 1 pip more.",
+clean: "You are hardly ever cut. Now every clash costs you 1 HP, and lights 1 pip more.",
 cold: "You doubt it, so it lies less. Lose to a stance that was true: 1 more."
 };
 function manner(t, habit) { return MANNER[t].replace('{a}', habit ? T.move(habit.a) : '').replace('{b}', habit ? T.move(habit.b) : ''); }
@@ -14225,9 +14582,15 @@ carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
 gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
 goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
-endIt: 'END IT. WHAT WILL IT BECOME?', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
-cost: function (n) { return n > 1 ? n + ' HITS -1' : '1 HIT -1'; },      // what the scar takes off that blow in every fight from now on
-ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it last run.', ghostWon: 'It ended your last run.',
+slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
+slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
+slipTip: function (k, lies, n) { return lies === n ? SLIPS[k] + ' came ' + n + ' times, each time with a lie. My next sign is another.' : SLIPS[k] + ' came with a lie ' + lies + ' times in ' + n + '. My next sign is another.'; },
+slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
+slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
+endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
+waitsHere: 'Behind both, an old face waits.', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
+cost: function (n) { return n > 1 ? 'FIRST ' + n + ': -1' : 'FIRST: -1'; },      // what the scar takes off that blow in every fight from now on
+ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
 tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
 };
 Object.assign(T.taunts, {
@@ -14245,6 +14608,11 @@ forge_scar_same: [
 forge_scar_B: [
 "I bled out. Slowly. I had time to think.",
 "You let me drip to death. I have learned to clot."
+],
+forge_ghost_won: [
+"I outlived you. I came to do it again.",
+"You left in a hurry last time. We were not done.",
+"I kept everything you did to me. Look."
 ],
 forge_ghost: [
 "You made me. Did you think I would stay down?",
@@ -14280,6 +14648,8 @@ return q.k > 1 ? 'If the last ' + q.k + ' had been all ' + m + '.' : q.whole ? '
 function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 function tip(stat) {
 var v = T.tauntVars(stat), m = { Strike: 'S', Guard: 'G', Feint: 'F' }[v.move];
+if (m === 'S' && stat.id === 'vs_broken') return 'When my guard is broken you always Strike. I know. Play Guard now and then.';
+if (m === 'F' && stat.id === 'broken_panic') return 'With your guard broken, I wait for your Feint. Play Strike.';
 if (m) return (v.ctxPhrase === 'in general' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
 return { Trust: "You answer the stance I show. Once, do not.", Doubt: "You never believe my stances. Some of them are true.",
 Repeat: "You play a move twice. I count on it. Switch.", Switch: "You never play a move twice in a row. Do it once.",
@@ -14307,6 +14677,16 @@ fire_late: [
 "{rivalBoon}. Look at me. Look what you have made.",
 "Give me {rivalBoon}. Few things are missing now."
 ],
+omen_2: ["You answer every stance I show. Go on, and we end in a storm.", "Still trusting what I show you? The storm is nearly here."],
+omen_3: ["One blow does your work. Go on, and I will steal it.", "That one blow again. I will need it more than you."],
+omen_5: ["You cut, and you cut fast. Go on, and a bell will count for us.", "Always in a hurry. The bell will be, too."],
+omen_6: ["You have habits. Go on, and I will bet on them.", "I know what you do next. I will put money on it."],
+omen_7: ["You are hard to pin down. Go on, and only a mirror will do.", "You never settle. Your reflection will be late, but it will come."],
+omen_last_2: ["You trusted my stances. Trust the storm."],
+omen_last_3: ["One blow did your work. I want it."],
+omen_last_5: ["You were quick. The bell is quicker."],
+omen_last_6: ["You have habits. I will bet on them."],
+omen_last_7: ["You never settled. The mirror will."],
 fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
 });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -14425,7 +14805,7 @@ intro: [
 turn: ['The host has taken an interest. Hold out your cup.', 'Nobody is allowed to stop pouring now.', 'More. There is always more in you.'],
 beat: ['To your health. What is left of it.', 'All of it. You leave nothing in the cup at this table.', 'You filled that one yourself, you know.', 'Bitter? That is the part you did not dodge.'],
 sig: ['Ah. That one was mine. I remember bleeding it.', 'To the winner, then. How rude of you to be right.', 'You changed the cups. When did you change the cups?'],
-plain: ['I had not finished.', 'You could have waited for the toast.', 'Somebody take my chair. Not you.'],
+plain: ['I had not finished.', 'You could have let the cup fill first.', 'Somebody take my chair. Not you.'],
 pure: ['You never touched the cups. Were you never thirsty?', 'You came to dinner and only used the knife.']
 },
 stage: {
@@ -15562,6 +15942,46 @@ x.heal += n;
 fire(x, 'ember_hoard', { n: n });
 }
 });
+function keystone(id, name, tags, desc, hooks) { def(id, name, RA, 'player', tags, null, desc, null, hooks); byId[id].key = true; }
+function oath(m, name, tags, desc) {
+var id = 'oath_' + m;
+keystone(id, name, tags, desc, {
+outDamage: function (x) {
+var n = Math.min(4, x.self.counters[id] | 0);
+if (x.my !== m || !n) return x.dmg;
+fire(x, id, { n: n });
+return x.dmg + n;
+}
+});
+}
+oath('S', 'Oath of Steel', ['EXE'], 'Strike: +1 per fight you end with one. No scar can cut it');
+oath('G', 'Oath of Stone', ['RIP'], 'Guard: +1 per fight you end with one. No scar can cut it');
+oath('F', 'Oath of Smoke', ['TRK'], 'Feint: +1 per fight you end with one. No scar can cut it');
+keystone('open_vein', 'Open Vein', ['BLD'], 'Your first hit each duel makes it bleed, and it never stops', {
+afterExchange: function (x) {
+if (x.won && !(x.foe.status.bleed > 0) && !x.self.counters.open_vein) { x.self.counters.open_vein = 1; fire(x, 'open_vein'); x.status('foe', 'bleed', 2); }
+},
+turnStart: function (x) { if (x.foe.status.bleed === 1) x.foe.status.bleed = 2; }
+});
+keystone('glass_heart', 'Glass Heart', ['GMB', 'EXE'], 'Your hits deal +2. Hits on you deal +1', {
+outDamage: function (x) { fire(x, 'glass_heart', { n: 2 }); return x.dmg + 2; },
+inDamage: function (x) { fire(x, 'glass_heart', { n: 1 }); return x.dmg + 1; }
+});
+keystone('held_breath', 'Held Breath', ['TEN'], 'A clash lights all 3 pips at once, and costs you 1 HP', {
+onClash: function (x) { if (x.tension < 3) { x.pips = 3; x.toll = 1; fire(x, 'held_breath'); } }
+});
+keystone('long_fall', 'The Long Fall', ['CHA', 'EXE'], 'Each win in a row deals +1 more than the last, up to +3', {
+outDamage: function (x) {
+var l = x.self.results, n = 0;
+while (n < 3 && l[l.length - 1 - n] === 'W') n++;
+if (!n) return x.dmg;
+fire(x, 'long_fall', { n: n });
+return x.dmg + n;
+}
+});
+keystone('restless_hands', 'Restless Hands', ['CHA'], 'A move you did not play last turn hits for +2', {
+outDamage: function (x) { if (prev(x.self, 1) === x.my) return x.dmg; fire(x, 'restless_hands', { n: 2 }); return x.dmg + 2; }
+});
 def('relic_ashen_flask', 'Ashen Flask', RA, 'player', [], 'first_death',
 'Fires heal +2', null, {
 onRest: function (x) { x.heal += 2; fire(x, 'relic_ashen_flask', { n: 2 }); }
@@ -15639,9 +16059,9 @@ headsman: 'Its Strike deals +2 once you are down to a third of your HP'
 var PIP = 'Clash: both play the same move. It lights a pip: next hit +1.';
 var BLEED = 'Bleeding: 1 HP lost at the start of each turn.', BROKEN = 'A Feint breaks a guard: no Guard on the next turn.';
 var NOTES = {
-resonance: PIP, ash_veil: PIP, deathblow_creed: PIP, relic_cracked_mirror: PIP,
+resonance: PIP, held_breath: PIP, ash_veil: PIP, deathblow_creed: PIP, relic_cracked_mirror: PIP,
 mirror_etiquette: 'Clash: both play the same move. Heals at most 2 a duel.',
-serrated_edge: BLEED, paper_cuts: BLEED, salt_the_wound: BLEED, carrion_comfort: BLEED, relic_rusty_nail: BLEED,
+serrated_edge: BLEED, open_vein: BLEED, paper_cuts: BLEED, salt_the_wound: BLEED, carrion_comfort: BLEED, relic_rusty_nail: BLEED,
 iron_oath: BROKEN, long_con: BROKEN, debt_collector: BROKEN,
 hungry_mask: 'It saw it coming: it was more than 60% sure of your move.',
 broken_pattern: 'Hardly expected: it gave that move less than 1 chance in 5.',
@@ -15652,13 +16072,12 @@ function scar(move, name, desc, hooks) {
 var id = 'scar_' + move;
 byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
 }
-function canCut(x) { return x.dmg > 1 && !x.shaved && x.tension < 3; }                  // a won exchange always cuts
+function canCut(x) { return x.dmg > 1 && x.dmg >= x.raw && x.tension < 3; }             // raw: the hit before anything took from it
 function harden(move) {
 var id = 'scar_' + move;
 return {
 inDamage: function (x) {
-if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x)) return x.dmg;
-x.shaved = true;
+if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x) || x.foe.boons.indexOf('oath_' + move) >= 0) return x.dmg;
 x.self.counters[id]--;
 fire(x, id, { n: -1 });
 return x.dmg - 1;
@@ -15680,7 +16099,7 @@ function manner(id, name, desc, hooks) {
 id = 'manner_' + id;
 byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'manner', relic: false, tags: [], unlock: null, active: null, hooks: hooks };
 }
-function less(x, id, n) { if (!canCut(x)) return x.dmg; n = Math.min(n, x.dmg - 1); x.shaved = true; fire(x, id, { n: -n }); return x.dmg - n; }
+function less(x, id, n) { if (!canCut(x)) return x.dmg; n = Math.min(n, x.dmg - 1); fire(x, id, { n: -n }); return x.dmg - n; }
 function more(x, id) { fire(x, id, { n: 1 }); return x.dmg + 1; }
 function believed(x, m) { var t = intel(x).tell; return t ? m === R.LOSES_TO[t] : null; }      // null: no stance to believe
 function inHabit(x) {                            // the player's move against the habit it knows: 1 the habit, -1 broken, 0 neither
@@ -15787,7 +16206,8 @@ this.taken = 0;
 this.dealt = 0;
 this.pips = 1;
 this.cut = 0;                               // onClash: HP the clash costs the other side (never the last one)
-this.shaved = false;                        // inDamage: a scar or a manner has already cut this hit
+this.raw = 0;                               // inDamage: the hit before anything took from it
+this.toll = 0;                              // onClash: HP the clash costs its own side (never the last one)
 this.brokeFoe = false;
 this.brokeSelf = false;
 this.foeBleeding = this.foe.status.bleed > 0;
@@ -16065,11 +16485,12 @@ xp.clash = xr.clash = true;
 ev.push({ t: 'clash', kind: CLASH_KIND[pm], move: pm, tension: T });
 runHooks('onClash', P, xp);
 runHooks('onClash', RV, xr);
-if (xr.cut > 0 && P.hp > xr.cut) { hurt(st, 'p', xr.cut, 'clash'); ev.push({ t: 'dmg', side: 'p', n: xr.cut, by: 'clash' }); xp.taken += xr.cut; }
+i = Math.max(xr.cut, xp.toll);
+if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
 if (T >= TENSION_MAX) {
 res.rupture = true;
 ev.push({ t: 'rupture', move: pm });
-for (i = 0; i < 2; i++) {
+for (i = 0; i < 2 && P.hp > 1 && RV.hp > 1; i++) {      // both pay, or nobody does
 side = i === 0 ? 'r' : 'p';
 f = duel[side];
 if (f.hp > 1) {
@@ -16124,8 +16545,10 @@ ev.push({ t: 'status', side: w, id: 'focus', n: 0, op: 'consume', spent: W.statu
 W.status.focus = 0;
 }
 if (res.doubled) dmg *= R.Altar.TUNE.TOLL_X;            // the bell
-dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
-if (L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
+var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2);
+xl.raw = dmg;
+if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
+if (!whole && L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
 var red = Math.min(L.status.fortify, dmg);
 dmg -= red;
 ev.push({ t: 'status', side: l, id: 'fortify', n: 0, op: 'consume', spent: red });
@@ -16133,6 +16556,7 @@ L.status.fortify = 0;
 }
 dmg = Math.round(dmg);
 if (!(dmg > 0)) dmg = 0;
+if (w === 'p' && trialOf(duel) && dmg < 1) dmg = 1;
 if (al && R.Altar.resists(duel, w, pm, res)) {               // the wheel: he has died of this blow before
 dmg = dmg > 0 ? Math.max(1, Math.floor(dmg / 2)) : 0;
 res.resisted = true;
@@ -16295,7 +16719,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 var MOVES = R.MOVES || ['S', 'G', 'F'];
 var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' };
 var LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
-var RALLY = 0.4, COOL = 0.1, OWE = 1, OWED = 3, BAIT = 0.16;
+var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25;
 var TUNE = {
 nave: { hp: 2, paces: 0.5, bluff: 0.14, behind: 1, drive: [2, 3, 4], cut: { S: -2, G: 1, F: 1 }, cash: 1, hurt: 2, turned: 1, back: 1, value: 0.6 },
 vespers: { hp: 1.7, every: 3, turned: 2, quick: 1, sweep: 2, sure: 0.75 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
@@ -16313,7 +16737,7 @@ var LIST = [
 { id: 'leak', name: 'The Leak', line: 'Body or water: one is true. A clash costs you 1, raises the tide, and both may lie next. The next hit deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
 { id: 'draught', name: 'Draught', line: 'Win to take the wind. It grows each turn. A Strike spends all of it as damage. Guard and Feint hold it. Lose, and it is theirs.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
 { id: 'wake', name: 'The Wake', line: 'Three of your dead, each with a habit. Copy the habit and the ghost trusts you. Betray it next turn and it takes 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
-{ id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] },
+{ id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, and a clash burns you both for 1.', ways: ['betrayal', 'blind'] },
 { id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
 { id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
 { id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
@@ -16363,7 +16787,10 @@ function toastDue(duel) { var t = duel.trial; return !!t && t.id === 'feast' && 
 function every(t) { var T = TUNE[t.id]; return t.turned ? T.turned : T.every; }
 function flurryDue(duel) { var t = duel.trial; return !!t && t.id === 'vespers' && t.count >= every(t) - 1; }
 function bigWind(duel) { var t = duel.trial; return !!t && t.id === 'draught' && !!t.wind && t.pot >= TUNE.draught.big; }
-function urge(duel) { var t = duel.trial; return !bigWind(duel) ? null : t.wary[t.wind] || (t.same || 0) % 4 === 3 ? 'F' : t.wind === 'r' ? 'S' : 'G'; }
+function urge(duel) {
+var t = duel.trial, m = !bigWind(duel) ? null : t.wary[t.wind] || (t.same || 0) % 4 === 3 ? 'F' : t.wind === 'r' ? 'S' : 'G', l = m && R.Combat.legal(duel, 'r');
+return m && !has(l, m) ? (has(l, 'S') ? 'S' : l[0]) : m;                  // never a move it cannot make
+}
 function betOf(t) { return t.off ? null : t.bet; }
 function habit(duel, brain) {
 var t = duel.trial, m = null, lp = R.Combat.legal(duel, 'p'), legal = R.Combat.legal(duel, 'r').filter(function (x) { return has(lp, x); }), pm = duel.p.moves, rr = duel.r.results, last;
@@ -16382,7 +16809,16 @@ var c = {}, k;
 for (k in q) c[k] = q[k];
 c.noTell = true;
 if (nerve !== undefined) c.exploit = q.exploit * nerve;
-return brain.commit(c);
+var s = brain.commit(c);
+if (q.legalR.length === 2 && s.move === 'S' && has(q.legalR, 'F') && q.rng.next() < BROKEN) s.move = 'F';
+return s;
+}
+function stand(brain, q) {
+if (q.legalR.length !== 2) return brain.commit(q);
+var s = blind(brain, q);
+s.honest = q.rng.next() < brain.honesty(q.honestyBase);
+s.tell = s.honest ? s.move : lie(q.rng, s.move, q.legalR);
+return s;
 }
 function seal(duel, brain, q) {
 var t = duel.trial, s, m, h, T, rng = q.rng, L = q.legalR;
@@ -16409,7 +16845,7 @@ return s;
 }
 if (t.id === 'wake') {
 m = habit(duel, brain);
-if (!m) return brain.commit(q);
+if (!m) return stand(brain, q);
 T = TUNE.wake;
 s = blind(brain, q);
 h = clamp(brain.honesty(q.honestyBase), T.obey[0], T.obey[1]);
@@ -16428,7 +16864,7 @@ if (m && rng.next() < TUNE.moon.k[t.eyes] && has(L, LOSES_TO[m])) {
 s.move = LOSES_TO[m]; s.top = m; s.mode = 'bet';
 if (t.eyes >= 2 && rng.next() < TUNE.moon.deep[t.wary] && has(L, m)) s.move = m;   // it expects the break
 }
-if (t.eyes > 0 || (t.bet === null && !t.turned)) s.tell = null;
+if (t.eyes > 0) s.tell = null;
 else { s.honest = rng.next() < brain.honesty(q.honestyBase); s.tell = s.honest ? s.move : lie(rng, s.move, L); }     // eyes shut: it has to stand somehow
 return s;
 }
@@ -16440,7 +16876,7 @@ s.tell = null;
 return s;
 }
 if (t.id === 'kiln' || t.id === 'stage' || t.id === 'feast') q.exploit *= TUNE[t.id].nerve;      // what lies on the table already tells both of you a lot
-return brain.commit(q);
+return stand(brain, q);
 }
 function believed(duel, sealed) {
 var t = duel.trial, m;
@@ -16539,6 +16975,7 @@ return n + owed;
 function rise(duel, ev) {
 var t = duel.trial;
 if (t.id !== 'wake' && !t.turned && !t.own && !t.sig) {
+t.spare = (t.spare || 0) + Math.max(0, 1 - duel.r.hp);                   // what the blow had left
 duel.r.hp = 1; duel.r.status.bleed = 0; t.fresh = true;
 ev.push({ t: 'hold', side: 'r' });
 return true;
@@ -16619,6 +17056,10 @@ if (held && w === 'p' && TUNE.moon.pay[n] > 0) { sig = n >= 2; res.paid = TUNE.m
 t.eyes = t.turned ? 1 : 0; t.bet = res.pm;
 }
 if (t.eyes > 0) t.seen = t.used = true;
+if (res.clash && t.turned && !res.rupture && !t.fresh) {                     // under the eclipse nobody may stall: a clash burns both, and never kills
+if (duel.p.hp > 1) { duel.p.hp--; duel.tally.lostP++; res.dmgP++; ev.push({ t: 'dmg', side: 'p', n: 1, by: 'burn' }); }
+if (duel.r.hp > 1) { duel.r.hp--; duel.tally.lostR++; res.dmgR++; ev.push({ t: 'dmg', side: 'r', n: 1, by: 'burn' }); }
+}
 if (t.eyes !== n) ev.push({ t: 'eyes', n: t.eyes, from: n });
 t.off = !has(R.Combat.legal(duel, 'p'), t.bet);
 }
@@ -16663,7 +17104,7 @@ if (t.id === 'moon' && t.eyes < 1) t.eyes = 1;
 if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
 ev.push({ t: 'turned', id: t.id });
 var up = Math.ceil((Math.ceil(duel.r.maxHp * RALLY) - duel.r.hp) / 2);
-if (up > 0) { t.owed = Math.min(OWED, up * OWE); duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
+if (up > 0) { t.owed = Math.min(OWED, up + (t.spare || 0)); delete t.spare; duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
 }
 }
 function onTurn(duel, ev) {
@@ -17145,7 +17586,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 var MOVES = ['S', 'G', 'F'];
 var BLOWS = ['S', 'G', 'F', 'B'];               // B: it bled out
 var FIGHTS = 6;                                 // the fights that leave a scar
-var W = { USED: 1.75, WON: 0.5, BLOW: 1.25, CARRY: 0.75 };
+var W = { USED: 1.75, WON: 0.5, BLOW: 1.25, CARRY: 0.75, LAST: 2 };
 var GHOST = 4;                                  // the fight in which the Rival of the last run comes back
 var PURE = 0.62, EVEN = 0.13, BLED = 3;         // share of the leader for 'pure'; spread for 'even'; blood scars for an open wound
 function num(v, d) { return typeof v === 'number' && v === v && isFinite(v) ? v : d; }
@@ -17219,7 +17660,7 @@ return c;
 }
 function tally(blows) { var c = { S: 0, G: 0, F: 0, B: 0 }, i; for (i = 0; i < blows.length; i++) c[blows[i]]++; return c; }
 function ghostFrom(meta) {
-var l = repair(meta).last;
+var f = repair(meta), l = f.wait || f.last;
 return l && l.scars.length && l.scars.length <= FIGHTS && l.scars.every(isBlow) ? { key: l.key, scars: l.scars.slice(), won: !!l.won } : null;
 }
 function ghostOf(run) { return run && run.ghost && run.duelN === GHOST ? run.ghost : null; }
@@ -17254,6 +17695,10 @@ fighter.counters[id] = c[BLOWS[i]];
 }
 }
 }
+function armPlayer(fighter, run) {
+var l = run.scars || [], i, m;
+for (i = 0; i < 3; i++) { m = MOVES[i]; if (fighter.boons.indexOf('oath_' + m) >= 0) fighter.counters['oath_' + m] = l.filter(function (s) { return s.blow === m; }).length; }
+}
 var MANNER_FROM = 3, HONEST = 0.06;
 function habitOf(run) { var p = pairsOf(run)[0]; return p ? { a: p.a, b: p.b } : null; }
 function manner(run) {
@@ -17271,9 +17716,10 @@ if (t === 'read') { h = habitOf(run); fighter.counters.manner_read = MOVES.index
 }
 function mannerSign(run) { var t = manner(run), h = t === 'read' ? habitOf(run) : null; return h ? t + h.a + h.b : t; }
 function mannerHonesty(run) { return manner(run) === 'cold' ? HONEST : 0; }
-var HEAL = 6;
+var HEAL = 6, VIGOR = 2;
 function reward(run, blow, full) {
-return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'heal' : 'card') : blow === 'G' ? 'heal' : 'deny';
+var hp = run.duel && run.duel.p ? run.duel.p.hp : run.pHp;
+return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'rare' : 'card') : blow === 'G' ? (run.pMaxHp - hp <= R.Run.HEAL ? 'vigor' : 'heal') : 'deny';
 }
 function waits(run) { var d = run && run.duel; return !!d && !d.closed && d.over === 'p' && run.duelN >= 1 && run.duelN <= FIGHTS && !!d.trial && segOf(run).open === undefined; }
 function bledOut(run) { var d = run && run.duel, s = run && run.seg; return !!d && d.over === 'p' && !(isObj(s) && s.kill) && s && s.turns > 0; }
@@ -17298,7 +17744,7 @@ sum = s.won ? s.won.S + s.won.G + s.won.F : 0;
 for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.WON * s.won[m] / sum; }
 sum = s.used ? s.used.S + s.used.G + s.used.F : 0;
 for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.USED * s.used[m] / sum; }
-if (isMove(s.blow)) w[s.blow] += W.BLOW;
+if (isMove(s.blow)) w[s.blow] += W.BLOW * (s.n === FIGHTS ? W.LAST : 1);
 turns += num(s.turns, 0); told += num(s.told, 0); trust += num(s.trust, 0); read += num(s.read, 0); lost += num(s.lost, 0);
 if (s.how === 'clean') clean++;
 if (s.room && s.way) ways[s.room] = s.way;
@@ -17337,13 +17783,14 @@ for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { n = num(p[MOVES[i] + MOVES[j]]
 out.sort(function (x, y) { return y.n - x.n; });
 return out.slice(0, 3);
 }
-function defaults() { return { last: null, carry: null, made: {}, ways: {} }; }
+function defaults() { return { last: null, wait: null, carry: null, made: {}, ways: {} }; }
 function repair(meta) {
 var f = meta.forge, k, e;
 if (!isObj(f)) { meta.forge = defaults(); return meta.forge; }
 if (!isBlow(f.carry)) f.carry = null;
 if (!isObj(f.last) || typeof f.last.key !== 'string') f.last = null;
 else if (!Array.isArray(f.last.scars)) f.last.scars = [];
+if (!isObj(f.wait) || typeof f.wait.key !== 'string' || !Array.isArray(f.wait.scars)) f.wait = null;
 if (!isObj(f.made)) f.made = {};
 if (!isObj(f.ways)) f.ways = {};
 for (k in f.ways) if (!(f.ways[k] > 0)) delete f.ways[k];
@@ -17368,6 +17815,7 @@ way = rec.scars[i].room && rec.scars[i].way ? rec.scars[i].room + '.' + rec.scar
 if (way) f.ways[way] = (f.ways[way] || 0) + 1;
 }
 f.last = { key: rec.key, won: !!won, run: num(run.runNo, 0), done: rec.done, scars: row, carry: rec.carry };
+f.wait = run.ghost && run.duelN < GHOST ? { key: run.ghost.key, scars: run.ghost.scars.slice(), won: run.ghost.won } : null;
 if (!rec.done || run.duelN < 7) return null;
 e = f.made[rec.key]; first = !e;
 if (!e) e = f.made[rec.key] = { n: 0, won: 0, run: num(run.runNo, 0) };
@@ -17403,11 +17851,39 @@ l.splice(i, 1); l.splice(n, 0, id);
 if (o !== undefined) { l.splice(l.indexOf(o), 1); l.push(o); }
 return true;
 }
+var SIGNS = ['breath', 'eye', 'drip', 'feather', 'dust'];
+var SLIP = { LIE: 0.5, LIE7: 0.75, LAST: 0.95, IDLE: 0.3, BLUFF: 0.1, BLUFF7: 0.35, FAKE: 0.6 };
+function slips(run) {
+var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
+if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
+a = n * 2 % 5; b = (a + 1 + R.RNG.hash('slip' + run.seed) % 4) % 5;                  // never the sign of the run before
+s = run.slip = { a: SIGNS[a], b: SIGNS[b], n: {} };
+}
+[s.a, s.b].forEach(function (k) { var c = s.n[k]; if (!Array.isArray(c) || c.length !== 2 || !(c[0] >= 0) || !(c[1] >= c[0])) s.n[k] = [0, 0]; });     // [lies, times seen]
+return s;
+}
+function fakes(duel) { return !!duel.altar && duel.altar.act === 4; }
+function slipOdds(duel) { return fakes(duel) ? { lie: SLIP.LAST, truth: SLIP.FAKE } : { lie: duel.n === 7 ? SLIP.LIE7 : SLIP.LIE, truth: duel.n === 7 ? SLIP.BLUFF7 : duel.n >= 4 ? SLIP.BLUFF : 0 }; }
+function slip(run, duel, turn, sealed) {
+if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed.mirror || sealed.flurry || (sealed.beat !== null && sealed.beat !== undefined)) return null;
+if (duel.n === 1 && !run.freeRoad) return null;
+var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
+var o = slipOdds(duel);
+if (x < (sealed.honest === false ? o.lie : o.truth)) return s.a;
+return y < SLIP.IDLE ? s.b : null;
+}
+function noteSlip(run, duel, turn, sealed) {
+var k = slip(run, duel, turn, sealed), c, lie;
+if (!k) return null;
+c = run.slip.n[k]; lie = sealed.honest === false; c[1]++; if (lie) c[0]++;
+return { sign: k, lie: lie, lies: c[0], n: c[1] };
+}
 R.Forge = {
+SIGNS: SIGNS, SLIP: SLIP, slips: slips, slip: slip, slipOdds: slipOdds, noteSlip: noteSlip, fakes: fakes,
 FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
-begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
+begin: begin, note: note, scar: scar, counts: counts, arm: arm, armPlayer: armPlayer, of: of,
 defaults: defaults, repair: repair, finish: finish,
-manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL,
+manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
 ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
 road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
 };
@@ -17418,13 +17894,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 (function (R) {
 'use strict';
 var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
-var HEAL = 4;                                   // bonfire heal
+var HEAL = 3;                                   // bonfire heal
 var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
 var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
 var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
 var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
 var PHASE2_EXPLOIT = 1.00;
 var HONESTY = [0.95, 0.90, 0.83, 0.76, 0.69, 0.62, 0.36];
+var AGAIN = { honesty: [0.13, 0.1, 0.06, 0.02, 0, 0], hp: [0, 0, 0, 0, 0, 1] };
 var PHASE2_HONESTY = 0.35;
 var RARITY_WEIGHTS = [null, [70, 27, 3], [70, 27, 3], [50, 40, 10], [50, 40, 10], [35, 45, 20], [35, 45, 20]];
 var OFFER_SIZE = 3, OFFER_MAX = 4;
@@ -17474,8 +17951,8 @@ G: { fortify: 1, maxR: 2, later: ['bulwark'] },
 F: { honesty: 0.30, mask: 'jester', innate: ['painted_smile'], later: ['jester'] },
 even: { copyBoons: true, later: ['borrower'] }
 };
-var AXIS = { trust: [0.52, 0.20], rush: [0.50, 0.10], read: [0.04, 0.10], again: [0.28, 0.10], top: [0.39, 0.10], gap: [0.11, 0.20], feint: [0.31, 0.08] };
-var FORM_JITTER = 1;
+var AXIS = { trust: [0.47, 0.13], rush: [0.51, 0.08], read: [0.03, 0.07], again: [0.26, 0.075], top: [0.39, 0.04], gap: [0.11, 0.065], feint: [0.34, 0.055] };
+var FORM_JITTER = 1, FORM_AGAIN = 1.5, FORM_PRIOR = 0.75;     // how much quieter a movement of the last seventh fight is, and one of the fight before that
 var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
 function byId(id) { return R.Boons.byId[id]; }
 function isLow(hp, maxHp) { return hp <= Math.ceil(maxHp / 3); }
@@ -17495,7 +17972,7 @@ closestLoss: null, fastestDeath: null, lastWin: null,
 lastPlayed: 0, firstPlayed: 0, lastFavorite: null, favorites: [], totalTurns: 0
 },
 bosses: { max: 1, wins: {}, last: null },
-altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null },
+altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null }, end: null, seen: 0, pair: null, pair2: null },
 forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
 };
 }
@@ -17516,6 +17993,7 @@ if (!Array.isArray(run.scars)) run.scars = [];
 run.scars = run.scars.filter(function (c) { return isObj(c) && c.n >= 1 && c.n <= 6 && R.Forge.BLOWS.indexOf(c.blow) >= 0; });
 run.scars = run.scars.filter(function (c, i, l) { return c.n === Math.floor(c.n) && !l.some(function (e, j) { return j < i && e.n === c.n; }); });
 if (R.Forge.BLOWS.indexOf(run.carry) < 0) run.carry = null;
+R.Forge.slips(run);
 if (run.ghost && !(isObj(run.ghost) && typeof run.ghost.key === 'string' && Array.isArray(run.ghost.scars) && run.ghost.scars.length > 0 && run.ghost.scars.length <= R.Forge.FIGHTS &&
 run.ghost.scars.every(function (b) { return R.Forge.BLOWS.indexOf(b) >= 0; }))) run.ghost = null;
 if (R.Trials && run.rooms !== undefined && !R.Forge.saneRoad(run.rooms)) { run.rooms = R.Trials.IDS.slice(); if (isObj(run.offer)) run.offer.doors = null; }
@@ -17541,6 +18019,7 @@ run.shut7 = finsOf(run.shut7);
 run.fin7 = finsOf(run.fin7);
 if (run.told7 !== undefined && !isObj(run.told7)) run.told7 = {};
 if (run.pair7 === undefined) { run.pair7 = meta.altar.pair; run.first7 = meta.altar.seen === 0; }
+if (run.prior7 === undefined) run.prior7 = meta.altar.pair2;
 if (out.restart) { run.phase = 1; run.duel = null; run.pending = null; }
 else if (atAltar && d) {
 if (!formOr(run.form7)) {                              // stored by a build with a fixed order of acts
@@ -17584,7 +18063,7 @@ al.last = lawOr(al.last, null);
 al.fin = finsOf(al.fin);
 al.end = moveOr(al.end);
 al.seen = Math.max(0, Math.floor(num(al.seen, 0)));
-al.pair = pairOr(al.pair);
+al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
 R.Forge.repair(meta);
 return meta;
 }
@@ -17655,6 +18134,7 @@ ghost: firstRun ? null : R.Forge.ghostFrom(meta),               // the Rival of 
 freeRoad: !firstRun,                     // doors are offered at the fires
 req: R.Run.RULES                         // the rules it is made under: a build below them parks it
 };
+R.Forge.slips(run);                      // what gives it away in this run
 meta.bosses.last = run.boss;
 var al = meta.altar, laws = [], li;
 for (li = 0; li < al.law; li++) if (al.law === 1 || R.Altar.LAWS[li].id !== al.last) laws.push(R.Altar.LAWS[li].id);
@@ -17664,7 +18144,7 @@ run.swap = run.memory7 === 'F';            // he waits in your body: act I has y
 run.shut7 = finsOf(al.fin);
 run.fin7 = finsOf(null);                   // the finishers of this run, by position (1..3)
 run.kills = [];                            // the blow that ended each duel: 'S' | 'G' | 'F' | 'B' (it bled out)
-run.pair7 = al.pair;
+run.pair7 = al.pair; run.prior7 = al.pair2;
 run.first7 = al.seen === 0;
 run.form7 = o.anyBoss ? formOr(o.form) : null;
 run.wheel7 = o.anyBoss && R.Altar.wheelOf(o.wheel) ? R.Altar.wheelOf(o.wheel).spokes : null;
@@ -17696,6 +18176,7 @@ var row = fin ? finalRow(run, duel ? duel.phase : run.phase) : null;
 var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
 var room = fin ? null : roomOf(run, n);
 var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
+if (!fin && run.freeRoad) { ho -= AGAIN.honesty[n - 1]; hp += AGAIN.hp[n - 1]; }
 if (!fin) ho = Math.min(0.95, ho + R.Forge.mannerHonesty(run));
 var swap = fin && k === 1 && !!run.swap, law = lawOr(run.law, R.Altar.LAWS[0].id), cards = (def && def.cards) || null;
 var later = null;
@@ -17802,18 +18283,24 @@ return {
 7: 0.7 * (loud(w.F, 'feint') - loud(gap, 'gap'))                  // you deceive, or never settle on one blow
 };
 }
+function same2(a, b) { return !!a && a[0] === b[0] && a[1] === b[1]; }
 function form7Of(run, f) {
-var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), i, j, v, best = -1e9, form = null, p;
-for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1);
+var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), pp = pairOr(run.prior7), i, j, v, best = -1e9, form = null, p;
+for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0) - (pp && pp.indexOf(MIDDLE[i]) >= 0 ? FORM_PRIOR : 0);
 var flip = rng.next() < 0.5;
 for (i = 0; i < MIDDLE.length; i++) for (j = i + 1; j < MIDDLE.length; j++) {
 p = [MIDDLE[i], MIDDLE[j]];
-if (run.first7 ? p.indexOf(3) < 0 : pr && pr[0] === p[0] && pr[1] === p[1]) continue;
+if (run.first7 ? p.indexOf(3) < 0 : same2(pr, p) || same2(pp, p)) continue;
 v = sc[p[0]] + sc[p[1]];
 if (v > best) { best = v; form = p; }
 }
 if (run.first7 ? form[0] === 3 : flip) form.reverse();
 return [1, form[0], form[1], 4];
+}
+var OMEN = 0.4;
+function omen(run) {
+var f = forgeOf(run), sc = scores7(f), form = form7Of(run, f), a = form[1], b = form[2], id = sc[a] >= sc[b] ? a : b;
+return sc[id] >= OMEN ? id : null;
 }
 function build7(run) {
 var f;
@@ -17877,6 +18364,7 @@ if (run.duelN > 7) run.duelN = 7;
 if (run.duelN === 7) build7(run);
 var D = cfg(run, { n: run.duelN, phase: 1 });
 var p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+R.Forge.armPlayer(p, run);
 var r = rivalFighter(run, D);
 applySpent(p, s.spent.p);
 applySpent(r, s.spent.r);
@@ -17930,6 +18418,7 @@ p = old.p;
 if (p.hp < 1) p.hp = 1;
 } else {
 p = R.Combat.newFighter(run.pMaxHp, run.pHp, run.pBoons);
+R.Forge.armPlayer(p, run);
 applySpent(p, s.spent.p);
 }
 var before = p.moves.length ? p.moves[p.moves.length - 1] : moveOr(s.lastMove), oa = old && old.altar;
@@ -17980,6 +18469,7 @@ meta.memory.totalTurns++;
 var prev = result.prev !== undefined ? result.prev : d && d.p.moves.length >= 2 ? d.p.moves[d.p.moves.length - 2] : null;   // a flurry is recorded blow by blow
 if (prev) { if (!isObj(run.pairs)) run.pairs = {}; run.pairs[prev + pm] = (run.pairs[prev + pm] || 0) + 1; }
 R.Forge.note(run, result, sealed);
+if (sealed && d) sig.slip = R.Forge.noteSlip(run, d, result.turn, sealed);
 if (prev) { s.repeatOpp++; if (prev === pm) s.repeats++; }
 if (result.clash) s.clashes++;
 else if (result.winner === 'p') {
@@ -18105,7 +18595,7 @@ if (row[1] && m > best) { best = m; why = row[1]; }
 if (mult > COUNTER_CAP) mult = COUNTER_CAP;
 return { mult: mult, why: why };
 }
-var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'relic_rusty_nail'];
+var FIRE_ONLY = ['ember_hoard', 'ash_of_forgetting'], NEEDS_BLEED = ['salt_the_wound', 'carrion_comfort'], BLEEDERS = ['serrated_edge', 'paper_cuts', 'open_vein', 'relic_rusty_nail'];
 function useful(id, ids, bonfire) {
 if (id === 'spare_mask' || has(FIRE_ONLY, id)) return bonfire < 6;      // the spare mask cannot trigger in duel 7
 return !has(NEEDS_BLEED, id) || BLEEDERS.some(function (b) { return has(ids, b); });
@@ -18136,10 +18626,10 @@ var x = { run: run, side: 'p', size: OFFER_SIZE, events: [] }, i, b;
 for (i = 0; i < run.pBoons.length; i++) { b = byId(run.pBoons[i]); if (b && b.hooks.onDraft) b.hooks.onDraft(x); }
 return x.size;
 }
-function buildChoices(run, meta, rng, extra) {
+function buildChoices(run, meta, rng, extra, rare) {
 var bonfire = run.duelN, i, b;
 var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
-var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
+var all = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); }), avail = all.filter(function (c) { return !c.key; });
 var good = avail.filter(function (c) { return useful(c.id, run.pBoons, bonfire); });
 var left = isObj(run.passed) ? run.passed : {}, other = good.filter(function (c) { return !(left[c.id] >= bonfire - 2); });
 if (other.length >= 2 * OFFER_MAX) good = other;
@@ -18147,6 +18637,10 @@ var size = Math.min(OFFER_MAX, handSize(run) + extra), out = drawN(good, size, w
 if (out.length < size) {                                       // too few left: the offer stays full all the same
 var act = out.some(function (c) { return !!c.active; });
 out = out.concat(drawN(avail.filter(function (c) { return out.indexOf(c) < 0 && !(act && c.active); }), size - out.length, weights, rng, true));
+}
+if (rare) {
+b = all.filter(function (c) { return c.key && !(left[c.id] >= bonfire - 2); });
+if (b.length && out.length) out[0] = rng.pick(b);
 }
 if (bonfire >= 2 && out.length) {
 var own = tagsOf(run.pBoons), any = false;
@@ -18163,6 +18657,7 @@ if (b) out[out.length - 1] = b;
 }
 return out.map(function (c) { return c.id; });
 }
+var KEY_FIRES = [2, 4];
 function endDuel(run, meta, winner, dossier) {
 meta = repair(meta);
 var s = statsOf(run), i, b;
@@ -18179,9 +18674,10 @@ return null;
 if (run.stage === 'bonfire' && run.offer) return run.offer;      // already built (double call)
 var sc = run.scars || [], blow = sc.length ? sc[sc.length - 1].blow : null, gift;
 gift = R.Forge.reward(Object.assign({}, run, { scars: sc.slice(0, -1) }), blow, handSize(run) >= OFFER_MAX);
+if (gift === 'vigor') run.pMaxHp += R.Forge.VIGOR;
 var x = {
 run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : 0), events: []
+low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : gift === 'vigor' ? R.Forge.VIGOR : 0), events: []
 };
 for (i = 0; i < run.pBoons.length; i++) {
 b = byId(run.pBoons[i]);
@@ -18193,12 +18689,12 @@ var rng = rngOf(run);
 var pick = rivalDraft(run, meta, dossier || null, rng);
 if (gift === 'deny') pick = { id: null, why: null };            // the dice are drawn all the same
 if (pick.id) run.rBoons.push(pick.id);
-var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0);
+var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || KEY_FIRES.indexOf(run.duelN) >= 0);
 var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
 run.rngState = rng.state();
 run.offer = {
 rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
-gift: gift,                                 // what the finishing blow gave: 'card' | 'heal' | 'deny' | null
+gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
 doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)
 other: other && other.id ? { id: other.id, why: other.why } : null,     // what the Rival takes behind doors[1] instead
 events: x.events,                    // extra: onRest events ({t:'boon'}, {t:'forget', n:0.5})
@@ -18354,13 +18850,14 @@ var al = meta.altar, law = null, fk, f7 = finsOf(run.fin7);
 if (run.duelN >= 7 && run.duel) {
 al.seen++;
 al.last = lawOr(run.law, al.last);
-if (formOr(run.form7)) al.pair = pairOr(run.form7.slice(1, 3));
+if (formOr(run.form7)) { al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
 for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
 if (won) {
 al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
 if (al.law < R.Altar.LAWS.length) { al.law++; law = R.Altar.LAWS[al.law - 1].id; al.hi = Math.max(hiOf(al.hi), al.law); }
 }
 }
+if (won && isObj(run.seg) && run.duel && run.duel.altar && moveOr(run.duel.altar.fin)) run.seg.kill = run.duel.altar.fin;      // it remembers the ending you chose, not the hit before it
 var made = R.Forge.finish(run, meta, won);   // { key, first, rec } when the run reached the altar
 if (made) made = { key: made.key, first: made.first };
 var firstWin = won && m.wins === 1;
@@ -18380,6 +18877,7 @@ LEADS: LEADS,
 forgeOf: forgeOf,
 scores7: scores7,
 build7: build7,
+omen: omen,
 RULES: RULES,
 bossIndex: bossIndex,
 bossOf: bossOf,
@@ -18652,6 +19150,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
   E.hitStop = function (sec) { if (sec > hs) hs = sec; };
   E.shake = function (px, sec) { shMag = px > 0 ? px : 0; shDur = shT = sec > 0 ? sec : 0; };
   E.flash = function (palIndex, sec) { flCol = palIndex; flDur = flT = sec > 0 ? sec : 0; };
+  // A scene may leave part of the buffer clear and set E.under(ctx, x, y, scale) while it draws: the engine calls it under
+  // the buffer, at the size of the screen. E.snapshot() is the whole picture as last drawn, 180 wide, for whoever wants to copy it.
+  E.under = null;
+  E.snapshot = function (k) {
+    var c = document.createElement('canvas'), q; k = k || 1; c.width = W * k; c.height = E.H * k; q = c.getContext('2d'); q.imageSmoothingEnabled = false;
+    q.fillStyle = hex(1); q.fillRect(0, 0, c.width, c.height);
+    if (E.under) E.under(q, 0, 0, k);
+    q.imageSmoothingEnabled = false; q.drawImage(buf, 0, 0, W, E.H, 0, 0, c.width, c.height);
+    return c;
+  };
   E.buzz = function (pattern) {
     try {
       if (R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.haptics === false) return false;
@@ -18751,6 +19259,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
     // draw
     g.globalAlpha = 1;
     g.fillStyle = hex(1); g.fillRect(0, 0, W, E.H);
+    E.under = null;
     if (cur && cur.draw) cur.draw(g);
     g.globalAlpha = 1;
     if (flT > 0) {                                               // flash: 4 discrete alpha steps
@@ -18778,6 +19287,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
     } else { shX = 0; shY = 0; }
     if (shX || shY || wasShaking) { vctx.fillStyle = hex(1); vctx.fillRect(0, 0, cw, ch); }
     wasShaking = !!(shX || shY);
+    if (E.under) E.under(vctx, shX * E.scale, shY * E.scale, E.scale);
     vctx.drawImage(buf, 0, 0, W, E.H, shX * E.scale, shY * E.scale, cw, ch);
   }
 
@@ -18897,7 +19407,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
     canvas = cv || document.getElementById('game');
     vctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     buf = document.createElement('canvas'); buf.width = W; buf.height = MIN_H;
-    g = buf.getContext('2d', { alpha: false }) || buf.getContext('2d');
+    g = buf.getContext('2d');                                    // see-through where a scene asks for a picture under it (E.under)
     E.canvas = canvas; E.buffer = buf; E.g = g;
     probe = document.getElementById('safe');
     if (!probe) {                                                // shell without a probe: make one
@@ -20117,15 +20627,48 @@ yield function () { return S.clock >= until || S.tapped; };
 }
 function learn(h, run) {
 var blow = (run.seg && run.seg.kill) || 'B', c = R.Forge.counts(run), gift = giftOf(run, blow), t = R.Text.forge.learn(blow, c[blow] + 1, (run.scars || []).length >= 5);
-h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || 'none'].line];
+h.t = 0; h.blow = blow; h.head = t.head; h.lines = [t.line, R.Text.forge.GIFT[gift || (sworn(run, blow) ? 'oath' : 'none')].line];
 h.fresh = !!gift; h.blows = h.blows.concat([blow]);
 }
 function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
+function slipBegin(S, run) {
+var p = run.pending, k = p && R.Forge.slip(run, S.duel, S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
+q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
+if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
+else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
+else q.life = Math.min(q.life, 0.6);
+q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
+}
+function slipEnd(S, run) {
+var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
+q.open = false;
+if (!c || !q.n || c[1] === q.n[1]) return;
+q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
+}
+function edged(g, c, x, y, w, h) { x = Math.round(x); y = Math.round(y); px(g, 1, x - 1, y - 1, w + 2, h + 2); px(g, c, x, y, w, h); }
+function slipSign(g, k, t, x, y, d, foot) {
+var u, i, a, n;
+if ((t -= 0.15) < 0) return;
+if (k === 'breath') for (i = 0; i < 3; i++) { a = (t * 0.9 + i / 3) % 1; if (t * 0.9 < 1 - i / 3 && i) continue; n = a < 0.3 ? 3 : a < 0.7 ? 5 : 4; edged(g, a < 0.7 ? 11 : 9, x + d * (9 + a * 18) - (n >> 1), y + 4 - a * 9, n, n - 1); }
+if (k === 'eye') {                         // a flare across the mask, and out again
+u = t % 1.1; a = u < 0.08 ? 3 : u < 0.6 ? 8 : u < 0.75 ? 4 : 1; x += d * 3; y -= 1;
+px(g, 1, x - a - 1, y - 1, a * 2 + 3, 3); px(g, 1, x - 1, y - (a >> 1) - 1, 3, (a >> 1) * 2 + 3); px(g, 23, x - a, y, a * 2 + 1, 1); px(g, 23, x, y - (a >> 1), 1, (a >> 1) * 2 + 1); if (a > 2) px(g, 11, x - 1, y - 1, 3, 3);
+}
+if (k === 'drip') { u = t % 1.1; a = Math.min(1, u / 0.7); x += d * 4; if (a < 1) edged(g, 11, x - 1, y + 7 + (foot - y - 12) * a * a, 3, 5); else { edged(g, 11, x - 5, foot - 1, 11, 1); px(g, 11, x - 4, foot - 5, 2, 2); px(g, 11, x + 3, foot - 6, 2, 2); } }
+if (k === 'feather') { u = t % 2; a = Math.sin(u * 5); x += -d * 9 + a * 6; y += 4 + (foot - y - 6) * u / 2; edged(g, 11, x - 5, y, 10, 3); px(g, 11, Math.round(x) + (a > 0 ? 4 : -6), Math.round(y) - 1, 2, 1); px(g, 9, Math.round(x) - 4, Math.round(y) + 1, 8, 1); }
+if (k === 'dust') for (i = 0; i < 4; i++) { a = (t * 1.1 + i / 4) % 1; n = a < 0.5 ? 4 : 3; edged(g, a < 0.6 ? 10 : 8, x - d * (7 + a * (14 + i * 4)), foot - 3 - a * (6 + i * 4), n, n - 1); }
+}
+function drawSlip(g, S, L) {
+var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
+if (q.open && q.k && S.input && V && !V.hidden && !st.flipY) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
+if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
+}
+function sworn(run, m) { return run.pBoons.indexOf('oath_' + m) >= 0; }
 function* finisher(S) {
-var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), F, i, g;
+var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), made = R.Run.repairMeta(R.Game.meta).forge.made, F, i, g;
 if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
 F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, from: S.clock + 0.45 };
-for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
+for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || (sworn(run, M[i]) ? 'oath' : 'same')].short, good: !!g || sworn(run, M[i]), fresh: run.duelN === R.Forge.FIGHTS && !made[R.Forge.wouldBe(run, M[i])], noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
 S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
 R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
 yield function () { return F.sel !== null; };
@@ -20136,18 +20679,19 @@ R.Audio.sfx('seal'); R.Engine.buzz([10, 30, 30]);
 return F.sel;
 }
 function drawFinisher(g, F, xs, w, y) {
-var T = R.Text.forge, i, k, c, x, h = F.bleed ? 87 : 66, y0 = y - h;
+var T = R.Text.forge, i, k, c, x, h = F.bleed ? 97 : 76, y0 = y - h;
 px(g, 1, 0, y0, 180, h); px(g, 21, 0, y0, 180, 1);
-R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS);
+R.Font.draw(g, T.endIt, 90, y0 + 4, 21, CS); R.Font.draw(g, T.endCost, 90, y0 + 14, 8, CS); y0 += 10;
 for (i = 0; i < 3; i++) {
 c = F.cols[i]; x = xs[c.m] + (w >> 1);
-for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.gift ? 23 : 7, CS);
+for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.good ? 23 : 7, CS);
 R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
 R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
+if (c.fresh) R.Font.draw(g, T.isNewName, x, y0 + 58, 21, CS);
 if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
 }
 if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
-return y0;
+return y0 - 10;
 }
 function drawLearn(g, h, top, height) {
 var t = h.t, y = top + Math.round(height * 0.34), i, w;
@@ -20165,12 +20709,12 @@ if (t > 0.6) for (i = 0; i < h.lines.length && i < 2; i++) R.Font.draw(g, h.line
 function introLine(run, taunt, rng) {
 var l = run.scars || [], last = l.length ? l[l.length - 1].blow : null, prev = l.length > 1 ? l[l.length - 2].blow : null;
 if (run.duelN === 1) return run.carry ? taunt(run.carry === 'B' ? 'forge_carry_B' : 'forge_carry', { move: R.Text.move(run.carry) }) : null;
-if (R.Forge.ghostOf(run)) return taunt('forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
+if (R.Forge.ghostOf(run)) return taunt(run.ghost.won === false ? 'forge_ghost_won' : 'forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
 if (!last || run.duelN > 6 || !rng.chance(run.duelN === 2 ? 1 : 0.55)) return null;
 if (last === 'B') return taunt('forge_scar_B');
 return taunt(last === prev ? 'forge_scar_same' : 'forge_scar', { move: R.Text.move(last) });
 }
-R.SceneForge = {
+R.SceneForge = { slipBegin: slipBegin, slipEnd: slipEnd, drawSlip: drawSlip,
 DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
 mark: mark, row: row, blowsOf: blowsOf, mask: mask,
 hud: hud, drawHud: drawHud, learned: learned, drawLearn: drawLearn, introLine: introLine, finisher: finisher, drawFinisher: drawFinisher
@@ -21520,6 +22064,7 @@ o.pe = 0; E.tween(o, 'peek', 1, 0.09); sfx('mind', 0.6); yield 0.24; o.pe = -2; 
 // ---- scenes/_stage7.js ----
 (function (R) {
 'use strict';
+var bladeCv = {};                          // the wheel's blades, baked once for every fight of the session
 var E = null, W = 180, BREATH = 0.12, WL = -132, WR = 312, VL = -150, VR = 330, PI = Math.PI;
 var CLD = 42, HIT = 30;                      // feet distance at which blades cross / at which a cut lands
 var OPP = { 1: 'rival', 2: 'rival2', 3: 'rival2', 4: 'mirror', 5: 'rival2', 6: 'rival2', 7: 'rival2' };
@@ -21614,6 +22159,7 @@ function halt(a) { a.md = 0; a.yd = 0; }
 function ghostCv(def, who, clip, f, flip, col, dith) {
 var row = def.gc || (def.gc = []), k = ((f * 2 + (flip ? 1 : 0)) * 32 + col) * 3 + dith, cv = row[k], img, x, y;
 if (cv) return cv;
+if (def.hd) return (row[k] = R.Art.ghost7(who, clip, f, flip, col, dith));
 img = R.Pix.solid(R.Art.frameImg(who, clip, f), col);
 if (dith) for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) if (dith === 1 ? ((x + y) & 1) : ((x & 1) || ((y + (x >> 1)) & 1))) img.d[y * img.w + x] = 0;
 if (flip) img = R.Pix.flipX(img);
@@ -21621,6 +22167,7 @@ return (row[k] = R.Pix.toCanvas(img));
 }
 function drawGhost(g, def, who, clip, f, flip, col, dith, x, y) {
 var cv = ghostCv(def, who, clip, f, flip, col, dith);
+if (cv.hd) { R.Art.put7(g, cv, x, y); return; }        // a body of twice the density (src/art/rival7.js) places itself
 g.drawImage(cv, Math.round(x) - (cv.width >> 1), Math.round(y) - cv.height);
 }
 function lune(g, cx, cy, r, ax, ay, th, sy, n1x, n1y, n2x, n2y) {
@@ -21943,7 +22490,9 @@ hand.x += (P.x - 4 - hand.x) * 0.12; hand.y += ((P.str > 0 ? -104 : -92) + Math.
 strs[0][0] = P.x + d * q.x - 8; strs[1][0] = P.x + d * q.x - 2; strs[2][0] = P.x + d * q.x + 3; strs[3][0] = P.x + d * q.x + 9; strs[0][1] = strs[3][1] = P.y + q.y; strs[1][1] = P.y + q.y - 8; strs[2][1] = P.y + q.y - 12;
 if (!P.hidden && !P.sink) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
 }
+var POOL = { ghosts: gh, slashes: sl, lines: ln, rings: rg, scars: cr, props: pr, sparks: { n: KN, x: kx, y: ky, vx: kvx, vy: kvy, life: kl, col: kc }, dust: { n: DN, x: dx_, y: dy_, t: dt_, big: ds } };
 function drawFx(g, fy) {
+if (hd && R.Art.fx7) { R.Art.fx7.front(g, POOL, ox, fy, st, frozenN); return; }
 var k, q, u, p, c, s, fr, tl, th, lc = -1, r, y, j, s0, s1, H;
 for (k = 0; k < DN; k++) if (dt_[k] < 0.36) {                          // dust: three steps of a dissolving puff
 u = dt_[k] / 0.36; r = (ds[k] ? 4 : 3) + Math.round(u * 3); j = Math.round(dx_[k] - ox); y = Math.round(fy + dy_[k] - r - u * 4);
@@ -22001,19 +22550,20 @@ else { g.fillStyle = hex(c); for (k = 0; k < 9; k++) { x = k * 44 - 88 - Math.ro
 g.fillStyle = hex(act === 4 ? 26 : 3); g.fillRect(0, fy, W, h - fy); g.fillStyle = hex(act === 4 ? 27 : 5); g.fillRect(0, fy, W, 1);
 for (k = 0; k < 14; k++) { x = k * 34 - 140 - Math.round(ox); if (x > -20 && x < W) g.fillRect(x, fy + 8 + (k % 3) * 6, 14, 1); }
 }
+var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
 function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b;
+var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b;
 if (Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
 if (!P.free && !V.free && !P.hidden && !V.hidden) {
 k = arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
 a = Math.min(P.x - m, V.x - m - (V.flip ? k * 0.4 : k)); b = Math.max(P.x + m, V.x + m + (V.flip ? k : k * 0.4));
-sw = Math.max(sw, Math.min(W, Math.ceil((b - a) / 2) * 2));                // never crop a fighter while the zoom catches up
-if (!arena) sw = even(sw, sw - 5);
+sw = Math.max(sw, Math.min(W, hd ? b - a : Math.ceil((b - a) / 2) * 2));                // never crop a fighter while the zoom catches up
+if (!arena && !hd) sw = even(sw, sw - 5);
 lo = b - sw / 2; hi = a + sw / 2;
 if (lo > hi) x = (lo + hi) / 2; else x = clamp(x, lo, hi);
-} else if (!arena) sw = even(sw, 0);
+} else if (!arena && !hd) sw = even(sw, 0);
 if (!arena && cam.creep > 0) x += Math.sin(live * 0.6) * 3.4 * cam.creep;      // the held breath: the eye drifts, and the room moves behind them
-VW.sw = sw; VW.x = Math.round(clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2);
+VW.sw = sw; VW.x = clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
 }
 var VW = { sw: W, x: 0 }, EVEN = [180, 144, 120, 90];
 function even(sw, min) { for (var k = 0; k < 4; k++) if (Math.abs(sw - EVEN[k]) < 6 && EVEN[k] >= min) return EVEN[k]; return sw; }
@@ -22023,8 +22573,10 @@ var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, top, n, first, second;
 if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
 moved = false;
 if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
-view(); sw = VW.sw; sh = Math.min(h, Math.round(h * sw / W));
-sx = Math.round((W - sw) / 2); ox = VW.x - sx;                          // the world is drawn 180 wide around the view
+hd = !arena && R.Lens7 ? R.Lens7.layers(h) : null;
+var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = B;
+view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
+sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
 if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
 acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
 first = st.top === 'r' ? P : V; second = first === P ? V : P;
@@ -22036,35 +22588,41 @@ wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
 drawFx(wg, fy);
 } else {
 if (arena) { wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); if (arena.back) arena.back(wg, st.clock, acam, roomOpts(h, fy)); }
+else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, false)) { /* drawn */ }
 else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
-if (dim > 0.1) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
-band(wg, fy);
-if (dark > 0.02) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
+if (dim > 0.1 && !hd) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
+if (!hd) band(wg, fy);
+if (dark > 0.02 && !hd) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
 for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
 if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
 else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
 for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
-drawPanes(wg, fy); drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
+drawPanes(wg, fy); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
 if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
 if (sil.mode === 2) {                                                   // black cut-outs over the real sky
 cutout(wg, first, fy); cutout(wg, second, fy);
 } else { drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
-drawFx(wg, fy);
+wg = F; drawFx(wg, fy);
 wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
 if (arena) { if (arena.front) arena.front(wg, st.clock, acam, roomOpts(h, fy)); }
+else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, true)) { /* drawn */ }
 else if (R.Art.arena7fg) R.Art.arena7fg(wg, st.act, st.clock, acam, aopt);
 }
+wg = B;
 if (fold > 0) {                          // the boards swing up on their front edge, and they were painted on
-n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
+n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); if (hd) wg.drawImage(wg.canvas, 0, (fy + 1) * 2, W * 2, (h - fy - 1) * 2, 0, 0, W, n); else wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
 }
+wg = F;
 if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
 top = Math.min(P.hidden ? 0 : P.y, V.hidden ? 0 : V.y);
-sy = Math.round(fy - fy * sh / h); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
-sy = clamp(sy + Math.round(cam.ky), 0, h - sh);
+wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
+sy = clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
 if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
 sx = clamp(sx, 0, W - sw);
 g.imageSmoothingEnabled = false;
 n = Math.round(cam.roll + tilt);
+if (hd) present(g, A.y, h, fy, sx, sy, sw, sh);
+else {
 if (st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
 if (!n) g.drawImage(cv, sx, sy, sw, sh, 0, A.y, W, h);
 else {                                                                    // a dutch tilt in whole-pixel steps: no rotated pixels
@@ -22073,11 +22631,27 @@ u = Math.round(n * (k - 5.5) / 5.5);
 g.drawImage(cv, sx + sw * k / 12, clamp(sy + u, 0, h - sh), sw / 12, sh, k * 15, A.y, 15, h);
 }
 }
+}
+if (hd && st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
 if (cur > 0) drawCurtain(g, A.y, h);
 if (!st.over) drawShards(g);
 if (st.flipY) g.restore();
-VW.sx = VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
+VW.sx = hd ? sx : VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
 };
+var VO = { sx: 0, sy: 0, sw: 0, sh: 0, h: 0, roll: 0, flip: false }, AY = 0;
+function under(ctx, x, y, s) { R.Lens7.show(ctx, x, y + AY * s, s, VO); }
+function present(g, ay, h, fy, sx, sy, sw, sh) {
+var Q = R.Lens7, q = Q.look, k, u, s;
+q.t = st.clock; q.fogY = fy;
+if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
+q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1) { q.flat = 1; q.grain = 0; }
+if (sil.mode === 2) q.flat = 0.75;
+for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }
+for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
+q.chroma = Math.max(q.chroma, cam.sh * 0.22 + cam.punch * 1.4);
+VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = cam.roll + tilt; VO.flip = st.flipY; AY = ay;
+g.clearRect(0, ay, W, h); E.under = under;
+}
 st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
 st.headY = function (a) { if (st.flipY && VW.h) return clamp(Math.round(VW.ay + VW.h - (VW.fy + a.y - (a === V && wh.on && !arena ? 60 : 52) - VW.sy) * VW.h / VW.sh) - 14, VW.ay + 18, VW.ay + VW.h - 40); return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - (a === V && wh.on && !arena ? 60 : 52) - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
 function foe(a) { return a === P ? V : P; }
@@ -22154,7 +22728,7 @@ if (L.y === 0 && !c.broke) { face(L); play(L, L.down ? 'rise' : 'land', 0.12); }
 }
 function dashTo(a, x, t, e) { play(a, 'dash', 0); a.trail = t + 0.06; face(a, x); go(a, x, t, e || eDash); sfx('dash', 1, 0.8); }
 function skidBack(a, d, dist, t) { play(a, 'skid'); a.flip = d > 0; go(a, a.x + d * dist, t || 0.34, eOut); a.skid = 0.36; a.trail = 0.1; }
-var KIND = { S: 0, G: 1, F: 2, B: 3 }, EDGE = [[18, 19, 21], [27, 28, 23], [29, 30, 23], [16, 17, 18]], BA = 64, bladeCv = {};
+var KIND = { S: 0, G: 1, F: 2, B: 3 }, EDGE = [[18, 19, 21], [27, 28, 23], [29, 30, 23], [16, 17, 18]], BA = 64;
 var wh = { on: false, spokes: [], i: 0, rot: 0, rT: 0, rv: 0, x: 0, y: -31, vx: 0, vy: 0, tilt: 0, fl: 0, fd: 1, res: 0, lost: 0, mute: false, bl: [], host: null, fx: 0, fy: 0, gx: 0, gy: 0, sa: 0, spin: 0, fell: false };
 for (i = 0; i < 6; i++) wh.bl.push({ x: 0, y: 0, vx: 0, vy: 0, a: 0, wait: 0, home: 1, m: 0, t: 0, T: 0, x0: 0, y0: 0, a0: 0, h: 0, sp: 0 });
 var HR = 11;                               // from the hub to a blade's grip
@@ -22180,6 +22754,7 @@ return (bladeCv[key] = { cv: R.Pix.toCanvas(o2), x: x0 - 31, y: y0 - 31 });
 }
 function shoulders(a) {
 var d = a.def, f = frameOf(a), row = d.sh || (d.sh = []), img, x, y, c, sx = 0, sy = 0, n = 0, q = row[f];
+if (d.hd) return R.Art.shoulder7(a.who, a.clip, f);
 if (!q) {
 img = R.Art.frameImg(a.who, a.clip, f);
 for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) { c = img.d[y * img.w + x]; if (c === 17 || c === 18 || c === 16 || c === 13 || c === 14) { sx += x; sy += y; n++; } }
@@ -22412,6 +22987,7 @@ var PALE = { 13: 9, 14: 28, 15: 27, 12: 10, 11: 10, 18: 9, 17: 28, 16: 27, 10: 1
 function drawPale(g, a, fy) {
 var f, d = a.def, row, k, img, cv2, x = a.x - ox, y = fy + a.y;
 if (a.hidden) return;
+if (d.hd) { R.Art.pale7(g, a.who, a.clip, frameOf(a), a.flip, x, y, a.white > 0); return; }
 f = frameOf(a); k = f * 2 + (a.flip ? 1 : 0); row = d.pale || (d.pale = []);
 if (!row[k]) { img = R.Pix.remapped(R.Art.frameImg(a.who, a.clip, f), PALE); if (a.flip) img = R.Pix.flipX(img); row[k] = R.Pix.toCanvas(img); }
 cv2 = row[k];
@@ -22438,7 +23014,7 @@ RO.mask = undefined; if (q && Math.abs(q.x - p.wx) < 60) { RO.flip = q.flip; R.A
 var RO = { flip: false, mask: undefined };
 var shards = { on: false, t: 0, list: [] };
 function breakScreen() {
-var src = E.buffer, w = W, h = E.H, sx = [], sy = [], n = 34, k, x, y, b, bd, dd, id, img, own, q, cg, cc, i2, cx, cy2;
+var src = E.snapshot ? E.snapshot() : E.buffer, w = W, h = E.H, sx = [], sy = [], n = 34, k, x, y, b, bd, dd, id, img, own, q, cg, cc, i2, cx, cy2;
 shards.list.length = 0; if (!src) return;
 cc = document.createElement('canvas'); cc.width = w; cc.height = h; cg = cc.getContext('2d', { willReadFrequently: true }); cg.drawImage(src, 0, 0, w, h, 0, 0, w, h); img = cg.getImageData(0, 0, w, h);
 cx = 90; cy2 = h * 0.42; for (k = 0; k < n; k++) { b = k * 2.4 + rnd(-0.2, 0.2); bd = 10 + Math.pow(k / n, 0.8) * 165; sx.push(cx + Math.cos(b) * bd * 0.75); sy.push(cy2 + Math.sin(b) * bd); }
@@ -23408,7 +23984,7 @@ R.Stage = { create: create, BREATH: BREATH };
 (function (R) {
 'use strict';
 var MOVES = ['S', 'G', 'F'], MCOL = { S: 19, G: 28, F: 30 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
-var ORD = ['1', '2', '3'], MAY = ['MAY ', 'WANTS TO ', 'ACHES TO '];       // how greedy the wind makes it (view.urge)
+var ORD = ['1', '2', '3'], MAY = ['MAY ', 'LIKES TO ', 'LOVES TO '];       // how greedy the wind makes it (view.urge)
 var LOOK = {
 nave: { style: 1, tag: 'n', bounds: [-20, 440] },
 vespers: { style: 1, tag: 'v', bounds: [-60, 240] },
@@ -23489,12 +24065,12 @@ else strip = neither ? 'BOTH LIED LAST TURN' : w.last === null ? 'ONE OF THEM IS
 }
 if (id === 'draught') { strip = !w.wind ? 'WIN TO TAKE THE WIND' : (w.wind === 'p' ? 'YOUR WIND: STRIKE +' : 'ITS WIND: STRIKE +') + w.pot; if (w.gust) stripCol = w.wind === 'p' ? 21 : 19; }
 if (id === 'wake') {
-strip = w.sore ? ['HIT, IT WAITS FOR YOU', 'HIT, IT DOES IT HARDER', 'SHAKEN: ANYTHING GOES'][w.ghost] : w.trust ? 'IT TRUSTS YOU. BETRAY IT: +' + (TR.TUNE.wake.bonus + TR.TUNE.wake.trust) : w.ghost === 0 ? 'COPY IT TO EARN TRUST' : w.ghost === 1 ? 'IT DOES WHAT YOU WOULD' : 'IT DOES WHAT YOU JUST DID';
+strip = w.sore ? ['HURT, IT SETS A TRAP', 'HURT, IT REPEATS ITSELF', 'SHAKEN: ANYTHING GOES'][w.ghost] : w.trust ? 'IT TRUSTS YOU. BETRAY IT: +' + (TR.TUNE.wake.bonus + TR.TUNE.wake.trust) : w.ghost === 0 ? 'COPY IT TO EARN TRUST' : w.ghost === 1 ? 'IT DOES WHAT YOU WOULD' : 'IT DOES WHAT YOU JUST DID';
 if (w.sore) stripCol = 19; else if (w.trust) stripCol = 21;
 }
 if (id === 'moon') {
-strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'IT WAITS. REPEAT ' + WORD[w.bet] + ' TO END IT' : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
-: 'BET: ' + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '? BREAK +' : '. BREAK +') + w.pay + (w.curse ? '. REPEAT -' + w.curse : '');
+strip = !w.last ? 'IT HAS NOT SEEN YOU YET' : !w.bet ? 'NO BET: YOU CANNOT ' + WORD[w.last] : w.waits ? 'IT CANNOT DIE YET. REPEAT ' + WORD[w.bet] : w.eyes === 0 ? 'REPEAT ' + WORD[w.bet] + ' TO OPEN AN EYE'
+: 'MAY BET ' + WORD[w.bet] + (w.wary && w.eyes >= 2 ? '? BREAK +' : '. BREAK +') + w.pay + (w.curse ? '. REPEAT -' + w.curse : '');
 if (w.eyes >= 2) stripCol = 21; if (w.eyes === 3) stripCol = 19;
 }
 if (id === 'feast') { strip = w.toast ? 'A TOAST!' : ''; if (w.toast) stripCol = 21; }
@@ -23530,7 +24106,7 @@ if (!S.tutorial) yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' +
 if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
 G.meta.rooms[id] = seen + 1;
 yield* room.manner();
-if (gh) return;                          // its name was enough
+if (gh) { yield* K.sayWait(R.SceneForge.introLine(run, K.taunt, G.crng), 0.5); return; }
 var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
 if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
 if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
@@ -23541,7 +24117,7 @@ if (!mn || sign === run.mannerWas) return;
 if (!met || typeof met !== 'object') met = G.meta.manners = {};
 sfx('mind', { pitch: 0.7 }); k.shake(2);
 yield* showCard(gh ? T.name(run.ghost.key).toUpperCase() : T.mannerHead(mn), (gh ? (run.ghost.won === false ? T.ghostWon : T.ghostLost) + ' ' : '') + T.manner(mn, R.Forge.habitOf(run)), met[mn] > 1 ? 2 : 4);
-met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign;
+met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign; G.save();
 };
 room.turn = function* () {
 var duel = S.duel, brain = G.brain, pend = run.pending;
@@ -23664,6 +24240,7 @@ else if (e.t === 'boon' && e.id) { num(e.side, K.boonName(e.id).toUpperCase(), 2
 else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 16); E.flash(19, 0.15); sfx('bell', { pitch: 0.6 }); }
 else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR HOW IT STARTS' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
 else if (e.t === 'dmg' && (e.by === 'breath' || e.by === 'clash')) { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
+else if (e.t === 'dmg' && e.by === 'burn') { K.hurt(e.side, 1); num(e.side, '-1', 19); if (e.side === 'p') sfx('ember'); }
 else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
 else if (e.t === 'pour') sfx('cup_pour');
 else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); sfx('glass_clink'); }
@@ -23989,10 +24566,16 @@ yield function () { return !S || S.typer.done || S.tapped; };
 S.typer.skip();
 yield* wait(hold);
 }
+function omenLine() {
+var id = S.n >= 4 && !S.firstEver ? R.Run.omen(G.run) : null;
+return id ? K.taunt((S.n === 6 ? 'omen_last_' : 'omen_') + id, {}) : null;
+}
 function rivalLine() {
+if (!S.rv.info) return omenLine();
 var o = S.offer, v = { rivalBoon: S.rv.info.name }, t = null, i, room = L.talkY - L.panelY - 44 >= 33;
 for (i = 0; i < 6; i++) {
-t = S.n === 6 ? K.taunt('fire_last', v) : null;
+t = omenLine();
+if (!t && S.n === 6) t = K.taunt('fire_last', v);
 if (!t && o.rivalWhy) t = K.taunt('bonfire_rival_pick_' + o.rivalWhy, v);
 if (!t && S.n >= 4) t = K.taunt('fire_late', v);
 if (!t) t = K.taunt('bonfire_rival_pick', v);
@@ -24096,7 +24679,7 @@ else if (S.typer.active) S.typer.release(1.6);
 }
 function* deal(still, news, slow) {
 var o = S.offer, i, c;
-if (!still && S.rv.info && !news) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
+if (!still && !news) speak();
 if (o.gift === 'card' && !(still && !slow)) K.sfx('unlock', { pitch: 1.2 });
 if (still) { S.rv.shown = S.rv.text = !!S.rv.info; S.rv.rise = 1; }
 for (i = 0; i < S.cards.length; i++) {
@@ -24115,7 +24698,12 @@ if (!S || S.step !== 1) return;
 startNews();
 yield function () { return !S || S.step !== 1 || !newsOn(); };
 if (!S || S.step !== 1) return;
-if (S.rv.info) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
+speak();
+}
+function speak() {
+var t = rivalLine();
+if (S.rv.info) showPick(true);
+if (t) S.typer.set(t, 1.8, false);
 }
 function* leave(card) {
 var line = S.n < 6 && G.crng.chance(0.35) ? K.taunt('bonfire_player_pick', { boon: card.info.name }) : null;
@@ -24213,7 +24801,7 @@ R.Font.draw(g, d.name, x + 42, y + 35, dim ? 6 : sel ? 23 : 10, K.C);
 }
 function drawDoorDetail(g) {
 var d = S.door >= 0 ? S.doors[S.door] : null, i, y = L.detY + 5;
-if (!d) { drawHint(g, R.Text.forge.where, R.Text.forge.whereHint); return; }
+if (!d) { drawHint(g, R.Text.forge.where, S.n === R.Forge.GHOST - 1 && G.run.ghost ? R.Text.forge.waitsHere : R.Text.forge.whereHint); return; }
 R.Font.draw(g, d.takes, 10, y, 19); y += 10;
 for (i = 0; i < d.desc.length; i++) { R.Font.draw(g, d.desc[i], 10, y, 10); y += 9; }
 y = L.detY + L.detH - 3 - d.goal.length * 9;
@@ -24927,7 +25515,7 @@ if (ls.length) { head('A HABIT YOU BROKE'); add({ t: 'text', h: ls.length * 9 + 
 }
 }
 rows = [];
-try { rows = T.recordLines ? T.recordLines(mem) || [] : []; } catch (e2) { rows = []; }
+try { rows = T.recordLines ? T.recordLines(G.run ? Object.assign({}, mem, { bestDuel: Math.max(mem.bestDuel | 0, G.run.duelN) }) : mem) || [] : []; } catch (e2) { rows = []; }
 if (rows.length) {
 head(header('record', mem.runs | 0));
 for (i = 0; i < rows.length; i++) {
@@ -25184,7 +25772,7 @@ function lane(id, side, by) {
 var n = S.lane, name = laneName(id, side, by);
 if (n.life > 0 && n.name === name) return;
 if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
-else { n.name = name; n.more = 0; n.born = S.clock; n.col = side === 'r' ? 19 : 21; }
+else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 ? 10 : side === 'r' ? 19 : 21; }
 n.life = LANE_T;
 n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
 n.hw = (R.Font.width(n.text) >> 1) + 3;
@@ -25458,7 +26046,7 @@ S.forceLine = true;
 if (pm === called && res.winner === 'r') return taunt('called_shot_right', v);
 if (pm !== called) return taunt('called_shot_wrong', v);
 }
-if (hasEv(res.events, 'rupture')) { S.forceLine = true; return taunt('clash_rupture', v); }
+if (hasEv(res.events, 'rupture') && res.dmgP + res.dmgR > 0) { S.forceLine = true; return taunt('clash_rupture', v); }
 if (!S.lowSaid.p && low(duel.p)) { S.lowSaid.p = true; S.forceLine = true; return taunt('player_low_hp', v); }
 if (!S.lowSaid.r && low(duel.r)) { S.lowSaid.r = true; S.forceLine = true; return taunt('rival_low_hp', v); }
 if (res.clash && res.tensionAfter >= 3 && res.tensionBefore < 3) return taunt('clash_deathblow', v);
@@ -25721,8 +26309,8 @@ R.UI.button(g, 4 + i * 26, y + 1, 22, 22, '', ACT_OPT);
 R.Art.sprite(g, ACT_SPR[(R.Boons.byId[id].active || OPT_C).kind] || 'act_glimpse', 4 + i * 26 + 5, y + 5 + (S.pressA === i ? 1 : 0));
 if (ch > 0) R.Font.draw(g, DIGIT[ch] || '9', 4 + i * 26 + 20, y + 15, 22, OPT_R);
 }
-var hint = S.input ? (S.hint || S.infoLine) : null;
-if (hint) R.Font.draw(g, hint, 176, y + 8, S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
+var hint = S.input ? (S.hint && !(S.infoLine && Math.floor(S.clock / 1.4) & 1) ? S.hint : S.infoLine || S.hint) : null;      // both: in turn
+if (hint) R.Font.draw(g, hint, 176, y + 8, hint === S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
 for (i = 0; i < 3; i++) {
 m = MOVES[i];
 var dis = !S.finish && (!S.input || !canPick(m));
@@ -25744,7 +26332,12 @@ out.push({ name: boonName(ids[i]), lines: R.Font.wrap(!b ? '' : ids[i] === 'mann
 }
 return out;
 }
-function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons, true), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
+function signPage() {
+var s = R.Forge.slips(G.run), T = R.Text.forge, l = [];
+[s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
+return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
+}
+function openLedger() { S.ledger = [[signPage()].concat(ledgerPage(S.duel.r.boons, true)), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
 function drawOverlay(g) {
 var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
 R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
@@ -25778,7 +26371,7 @@ duel: duel, duelN: run.duelN, clock: 0, phase2: false, form: null, noStance: fal
 pl: mkActor('player', PX, false), rv: mkActor('rival', RX, true),
 plOpts: [{ flip: false, white: false }, { flip: false, white: true }],
 rvOpts: [{ flip: true, white: false, mask: st.mask }, { flip: true, white: true, mask: st.mask }],
-fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, bub: null,
+fx: R.FX.create(220), floats: [], lane: { name: '', text: '', more: 0, born: 0, life: 0, hw: 0, col: 21 }, slip: { k: null, t: 0, n: null, open: false, text: '', life: 0, hw: 0, col: 10 }, bub: null,
 hp: { p: duel.p.hp, r: duel.r.hp }, lag: { p: duel.p.hp, r: duel.r.hp }, lagWait: { p: 0, r: 0 }, txtP: '', txtR: '',
 legal: { S: true, G: true, F: true }, input: false, choice: null, coin: false, press: null, pressA: -1,
 only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
@@ -25825,6 +26418,10 @@ S.fx.update(dt);
 tickBubble(dt);
 for (i = 0; i < S.floats.length; i++) { var f = S.floats[i]; if (S.input) f.life = 0; if (f.life > 0) { f.life -= dt; f.y -= 16 * dt; } }
 if (S.lane.life > 0) S.lane.life -= dt;
+if (S.slip.life > 0) S.slip.life -= dt;
+if (S.input && !S.slip.open && !S.finish && G.run.pending) R.SceneForge.slipBegin(S, G.run);
+else if (S.slip.open && !G.run.pending) R.SceneForge.slipEnd(S, G.run);
+if (S.slip.open) S.slip.t += dt;
 var sides = 'pr';
 for (i = 0; i < 2; i++) {
 var s = sides[i];
@@ -25878,6 +26475,7 @@ R.Font.draw(g, f.text, Math.max(f.hw, Math.min(180 - f.hw, Math.round(f.x))), Ma
 }
 }
 drawLane(g);
+R.SceneForge.drawSlip(g, S, L);
 if (S.bars >= 1) {
 var k = Math.floor(S.bars);
 g.fillStyle = hex(1); g.fillRect(0, L.bandY - k, 180, k);
@@ -25933,6 +26531,7 @@ if (S.press) { var m = btnAt(x, y); if (m === S.press) pick(m); S.press = null; 
 },
 key: function (k) {
 if (!S) return;
+if (S.overlay) { scene.back(); return; }
 k = String(k).toLowerCase();
 if (S.room && S.room.skips && S.room.skips()) { S.tapped = true; return; }
 var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.finish ? 'B' : null;

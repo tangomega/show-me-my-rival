@@ -1,14 +1,14 @@
 # SHOW ME MY RIVAL — balance
 
-Measured with `tools/sim.js`, which plays the real `rng`, `brain`, `boons`, `combat`, `trials`, `altar`, `forge` and `run` modules in the game's own call order. Each bot plays chains of sequential runs against one persistent brain and meta. §3, §4, §5, §8c and §8d were measured on 2026-12-24, after the nine rooms and the seventh fight were merged and tuned (rules of commit `266ceff`), with node v22.24.0. §6 and §8b are older and say so.
+Measured with `tools/sim.js`, which plays the real `rng`, `brain`, `boons`, `combat`, `trials`, `altar`, `forge` and `run` modules in the game's own call order. Each bot plays chains of sequential runs against one persistent brain and meta. All tables except §6 were measured on commit `9b4e268`, with node v22.24.0. Fights 1 to 6 may still be retuned, so their tables are kept short.
 
-Reproduce §3 and §5: `node tools/sim.js --seeds 8 --runs 400 --no-combos --no-timing`, seed 1, natural unlock order. With `--bot <name>` it plays one bot at a time and gives the same numbers for it. The seventh fight alone: `node tools/balance7.js` (§8c).
+Reproduce §3 and §5: `node tools/sim.js --seeds 8 --runs 400 --no-combos --no-timing --bot <name>`, seed 1, natural unlock order, one bot at a time (under a minute each with 2 workers).
 
-**In short: the seventh fight is close to its targets, the whole run is not.** Of the players who reach it, the attentive bots win 49 to 64% (target 45 to 60), uniform random 24%, a creature of habit 10%. Over a whole run the mixer wins 6.4% against a target of 30 to 45%, the adaptive bot 23.2% against 50 to 65%. Those run targets are `DESIGN.md` ruling 1 and are older than the rooms, the seventh fight and the Forge. Either the numbers or the targets need a decision.
+**In short: no unpredictable bot reaches its target on these rules.** The mixer wins 8.1% of runs against a target of 30 to 45%, the adaptive bot 29.5% against 50 to 65%. The targets are `DESIGN.md` ruling 1 and are older than the rooms, the seven movements and the Forge. Either the numbers or the targets need a decision.
 
 ## 1. The structure
 
-The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire, so a bad fight costs the next ones instead of ending the run on the spot. The Rival's health in the table below is nearly flat, but each room multiplies its slot by its own share (`hp` in `R.Trials.TUNE`) and in every room but the Wake it rallies once when the room turns ([ROOMS.md](ROOMS.md)). What grows across the run is what it knows (`EXPLOIT`), how much it lies (`HONESTY`), its boons and its scars ([FORGE.md](FORGE.md)). There is no difficulty setting.
+The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire (10 after ending a fight with a new Guard, or 6 and +2 maximum HP if 4 or less are missing), so a bad fight costs the next ones instead of ending the run on the spot. The Rival's health in the table below is nearly flat, but each room multiplies its slot by its own share (`hp` in `R.Trials.TUNE`) and in every room but the Wake it rallies once when the room turns ([ROOMS.md](ROOMS.md)). What grows across the run is what it knows (`EXPLOIT`), how much it lies (`HONESTY`), its boons, its scars and, from fight 3, its manner ([FORGE.md](FORGE.md)). There is no difficulty setting.
 
 ## 2. Final constants
 
@@ -17,7 +17,7 @@ The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire, s
 | Constant | Before 2.0 | Final |
 |---|---|---|
 | `PLAYER_MAX_HP` | 26 | 26 |
-| `HEAL` | 6 | 4 |
+| `HEAL` | 6 | 3 |
 | `PHASE2_HEAL` | 4 | 9 |
 | `RIVAL_HP` (duels 1..7) | 6,7,8,8,9,10,9 | 6,7,7,7,7,7,8 |
 | `PHASE2_HP` | 7 | 8 |
@@ -26,101 +26,102 @@ The player's HP is one pool for the whole run: 26 max, 4 back at each bonfire, s
 | `HONESTY` | .97,.90,.82,.74,.64,.50,.42 | .95,.90,.83,.76,.69,.62,.36 |
 | `PHASE2_HONESTY` | 0.35 | 0.35 |
 
-- Every ending of a movement of the seventh fight gives back 7 (`R.Altar.TUNE.BREATH`); the Guard finisher adds `PHASE2_HEAL`, 16 in all.
-- `PHASE2_HP`, `PHASE2_EXPLOIT` and `PHASE2_HONESTY` are only defaults: each movement gives its own (`R.Run.MOVEMENTS`, §8c). So are `RIVAL_HP`, `EXPLOIT` and `HONESTY` of duel 7.
+- `R.Forge.HEAL` is 6: what the Guard blow adds at the fire. `R.Forge.VIGOR` is 2: the maximum HP it gives instead to a player missing `HEAL` or less, who then rests for 2 more. Keystones lie at fires 2 and 4 (`KEY_FIRES`). The Patient manner adds 0.06 to `HONESTY`.
+- Between two movements of the seventh fight every finisher heals 10 (`BREATH` in `R.Altar.TUNE`); the Guard finisher heals `PHASE2_HEAL` more, 19 in all.
+- The seventh fight's own health, exploit and honesty are in `R.Run.MOVEMENTS` (§8c). `RIVAL_HP` for duel 7 and `PHASE2_HP` are only fallbacks: every movement gives its own.
 - `src/ai/brain.js`, `R.Brain.K`: `TAU_BASE` 1.2, `TAU_SLOPE` 0.9, `H_TRUST_UP_LATE` 0.75. The `tau()` display helper in `run.js` matches.
-- A Rupture deals 1 to both (never lethal), tension stays at 3 and no move is sealed. `HIT_CAP` is 8.
-- The weights of the Forge are in `R.Forge.W`.
+- A Rupture deals 1 to both, or to neither if one of them is at 1 HP; tension stays at 3 and no move is sealed. `HIT_CAP` is 8.
+- The weights of the Forge are in `R.Forge.W`; the sixth blow counts `LAST` (2) times.
+- In the rooms nothing lessens a player's hit with three pips or a room bonus of 2 or more, and an exchange the player wins deals at least 1.
 
 ## 3. Results
 
-8 chains × 400 sequential runs per bot. The target column is the old one (ruling 1). `reader` reasons from what the seventh fight gives away; `planner` is the reader that also looks one exchange ahead (the wheel, the toll, the stake, the late mirror).
+8 chains × 400 sequential runs per bot. The target column is the old one (ruling 1).
 
 | Bot | Target | All runs | Runs 1-10 | 11-50 | 51-200 | 201+ | 51+ | Mean duel reached |
 |---|---|---|---|---|---|---|---|---|
-| guard | 0.5% or less | 0.0% | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 2.09 |
-| cycle | 2% or less | 0.0% | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 2.23 |
-| wsls | 6% or less | 0.0% | 0.0 | 0.0 | 0.0 | 0.1 | 0.0 | 2.55 |
-| truster | 20% early, 5% late | 0.0% | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.42 |
-| habit | 10% or less after run 50 | 2.2% | 2.5 | 2.5 | 2.4 | 1.9 | 2.1 | 4.66 |
-| uniform | 15-35% | 2.6% | 3.8 | 1.9 | 3.1 | 2.3 | 2.6 | 3.67 |
-| mixer | 30-45% | 6.4% | 6.3 | 3.4 | 5.9 | 7.3 | 6.7 | 4.09 |
-| adaptive | 50-65% | 23.2% | 22.5 | 25.6 | 22.9 | 23.0 | 23.0 | 6.03 |
-| reader | none set | 28.2% | 30.0 | 25.6 | 27.9 | 28.9 | 28.5 | 6.02 |
-| planner | none set | 30.1% | 36.3 | 28.1 | 29.5 | 30.6 | 30.1 | 6.00 |
+| guard | 0.5% or less | 0.0% | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 2.13 |
+| cycle | 2% or less | 0.0% | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 2.24 |
+| wsls | 6% or less | 0.1% | 0.0 | 0.0 | 0.1 | 0.1 | 0.1 | 2.56 |
+| truster | 20% early, 5% late | 0.0% | 0.0 | 0.0 | 0.0 | 0.1 | 0.0 | 3.52 |
+| habit | 10% or less after run 50 | 3.3% | 0.0 | 3.1 | 3.3 | 3.4 | 3.4 | 4.76 |
+| uniform | 15-35% | 4.2% | 3.8 | 4.4 | 3.3 | 4.9 | 4.2 | 3.73 |
+| mixer | 30-45% | 8.1% | 6.3 | 9.4 | 7.6 | 8.4 | 8.0 | 4.06 |
+| adaptive | 50-65% | 29.5% | 25.0 | 26.9 | 28.8 | 30.8 | 29.9 | 6.12 |
+| reader | none set | 33.2% | 28.8 | 28.8 | 32.3 | 35.0 | 33.9 | 6.08 |
+| planner | none set | 35.1% | 31.3 | 35.6 | 34.6 | 35.6 | 35.1 | 6.07 |
 
-"Mean duel reached" counts any later movement of the seventh fight as 8. One binomial standard error over 3,200 runs is about 0.4 points for the mixer and 0.8 for the adaptive bot; the runs 1-10 column is 80 runs per bot, so about 5 points.
+"Mean duel reached" counts any later movement of the seventh fight as 8. One binomial standard error over 3,200 runs is about 0.5 points for the mixer and 0.8 for the adaptive bot; the runs 1-10 column is 80 runs per bot, so about 3 to 5 points.
 
-Per duel (d7 = the altar, P2+ = the other three movements, each counted as a fight; the whole seventh fight is in §8c):
+Per duel (P2+ = movements two to four, each counted as a fight):
 
 | | d1 | d2 | d3 | d4 | d5 | d6 | d7 | P2+ |
 |---|---|---|---|---|---|---|---|---|
-| planner duel win % | 99.3 | 96.6 | 90.5 | 82.5 | 82.0 | 79.7 | 87.0 | 90.6 |
-| reader duel win % | 99.3 | 95.7 | 90.8 | 83.7 | 83.7 | 79.5 | 85.4 | 88.4 |
-| adaptive duel win % | 99.2 | 96.5 | 92.0 | 83.5 | 82.0 | 78.0 | 83.4 | 84.7 |
-| mixer duel win % | 91.7 | 79.7 | 73.8 | 66.0 | 70.5 | 66.6 | 77.0 | 79.9 |
-| uniform duel win % | 90.2 | 74.7 | 68.2 | 59.8 | 65.7 | 58.7 | 70.5 | 71.0 |
-| habit duel win % | 96.4 | 88.4 | 78.7 | 72.5 | 71.1 | 62.6 | 59.2 | 58.5 |
-| mean HP entering, adaptive | 26.00 | 24.20 | 23.36 | 20.44 | 21.13 | 20.14 | 18.59 | 23.57 |
-| mean HP entering, mixer | 26.00 | 22.36 | 20.58 | 17.53 | 19.55 | 18.59 | 16.66 | 21.10 |
-| mean HP entering, habit | 26.00 | 23.99 | 22.91 | 20.10 | 21.85 | 20.63 | 18.99 | 21.15 |
-| mean turns, adaptive | 7.88 | 9.52 | 9.71 | 9.37 | 9.69 | 9.58 | 5.81 | 7.56 |
-| mean turns, mixer | 9.95 | 11.18 | 9.45 | 8.93 | 9.59 | 9.33 | 5.50 | 7.17 |
-| honest stances %, adaptive | 64.5 | 60.0 | 55.7 | 52.1 | 48.8 | 45.4 | 36.9 | 43.2 |
-| honest stances %, mixer | 72.3 | 69.4 | 67.1 | 64.0 | 60.8 | 58.4 | 46.5 | 54.1 |
-| honest stances %, habit | 66.4 | 63.9 | 60.7 | 56.2 | 52.5 | 48.1 | 38.6 | 42.9 |
-| Rival exchange win %, adaptive | 20.3 | 21.9 | 22.7 | 24.1 | 25.4 | 26.1 | 26.7 | 29.2 |
-| Rival exchange win %, mixer | 31.8 | 31.5 | 31.8 | 31.5 | 32.2 | 31.6 | 33.0 | 32.0 |
-| Rival exchange win %, habit | 29.6 | 30.8 | 32.9 | 33.5 | 34.8 | 36.3 | 41.3 | 45.4 |
-| clash %, mixer | 35.3 | 35.7 | 35.7 | 36.0 | 35.3 | 36.2 | 33.8 | 35.8 |
+| planner duel win % | 99.0 | 95.9 | 90.9 | 84.4 | 82.9 | 80.8 | 92.4 | 92.1 |
+| reader duel win % | 99.2 | 96.6 | 90.3 | 84.0 | 83.4 | 80.8 | 90.2 | 91.0 |
+| adaptive duel win % | 99.0 | 96.7 | 90.9 | 85.1 | 82.9 | 80.9 | 90.8 | 87.2 |
+| mixer duel win % | 91.7 | 80.3 | 72.2 | 62.8 | 71.0 | 70.2 | 86.7 | 83.4 |
+| uniform duel win % | 90.2 | 75.7 | 65.8 | 61.0 | 70.9 | 65.0 | 79.7 | 75.2 |
+| habit duel win % | 96.2 | 89.0 | 80.1 | 71.9 | 72.1 | 67.4 | 70.9 | 60.3 |
+| mean HP entering, adaptive | 26.00 | 24.38 | 24.19 | 21.10 | 21.78 | 21.12 | 19.91 | 25.94 |
+| mean HP entering, mixer | 26.00 | 22.25 | 20.67 | 17.65 | 19.98 | 18.82 | 17.70 | 23.86 |
+| mean turns, adaptive | 7.81 | 9.31 | 9.35 | 8.94 | 8.58 | 8.50 | 4.46 | 7.38 |
+| mean turns, mixer | 10.14 | 11.08 | 9.29 | 8.50 | 8.82 | 8.22 | 4.71 | 7.45 |
+| honest stances %, adaptive | 64.9 | 60.5 | 56.4 | 52.4 | 48.6 | 44.2 | 38.4 | 42.2 |
+| honest stances %, mixer | 72.4 | 69.7 | 67.1 | 63.9 | 61.1 | 57.1 | 51.9 | 53.9 |
+| Rival exchange win %, adaptive | 20.2 | 21.7 | 24.0 | 24.0 | 25.5 | 25.7 | 24.5 | 28.8 |
+| Rival exchange win %, mixer | 32.0 | 31.4 | 32.0 | 32.8 | 32.8 | 31.1 | 30.9 | 29.6 |
+| Rival exchange win %, habit | 29.3 | 30.3 | 32.7 | 33.8 | 35.6 | 37.4 | 40.6 | 45.5 |
+| fights with a 7+ hit %, adaptive | 4.00 | 5.84 | 13.12 | 13.72 | 16.89 | 19.26 | 7.49 | 20.77 |
+| fights with a 7+ hit %, mixer | 10.47 | 14.69 | 20.43 | 21.12 | 24.63 | 25.20 | 9.77 | 23.45 |
 
-- **Where runs end:** the mixer dies in fights 1 to 4 in 64% of its runs, the uniform bot in 72%. Fights 1 to 6 are where the win rate is lost.
-- **No spike at fight 6:** from fight 5 to fight 6 the win rate falls from 82.0 to 78.0% for the adaptive bot, 83.7 to 79.5 for the reader, 70.5 to 66.6 for the mixer and 71.1 to 62.6 for the habit bot. The habit bot's step (8.5 points) is the largest. The seventh fight as a whole is the hardest for every bot (§8c).
-- **Length:** a fight is 8.7 turns for the adaptive bot and 9.6 for the mixer (p50 / p90 / p99: 8 / 14 / 19 and 9 / 16 / 21). A winning run is 79 and 78 turns.
-- **Hits of 7 or more**, share of fights: mixer 16.40%, adaptive 11.88%, reader 11.23%, uniform 16.50%, habit 14.76%.
-- **Locks** (9+ clashes in a row at three pips): 0.02% or less for every bot from the habit bot up.
-- **Predictability score** (the Rival's lifetime rating, 0 to 100): guard 99, cycle 86, wsls 43, truster 84, habit 19, uniform 1, mixer 3, adaptive 15, reader 13, planner 15.
+- **Where runs end:** the mixer and the uniform bot die in fights 2 to 5 (68% and 71%), so few of their runs see the altar. Fights 1 to 6 are where the win rate is lost.
+- **Fight 6 is no spike:** the habit bot wins 72.1% of fight 5 and 67.4% of fight 6, the adaptive bot 82.9% and 80.9%.
+- **Length:** in fights 1 to 6 a fight is 8 to 11 turns (all fights: p50 / p90 / p99 9 / 15 / 21 for the mixer and 8 / 13 / 19 for the adaptive bot). A winning run is 76 turns for the mixer and 74 for the adaptive bot.
+- **Hits of 7 or more**, share of fights: mixer 17.42%, adaptive 12.73%, reader 12.02%, uniform 17.61%, habit 15.88%.
+- **Locks** (9+ clashes in a row at three pips): 0.06% or less for every bot from the habit bot up.
+- **Predictability score** (the Rival's lifetime rating, 0 to 100): guard 100, cycle 84, truster 78, wsls 42, habit 17, adaptive 14, reader 13, planner 10, mixer 3, uniform 0.
 
 ## 4. Targets not met
 
 | Target | Result |
 |---|---|
-| mixer wins 30-45% of runs, uniform 15-35% | 6.4% and 2.6% |
-| adaptive wins 50-65% | 23.2% (reader 28.2%, planner 30.1%) |
-| 7+ hits in 3% of fights or fewer | mixer 16.40%, adaptive 11.88%, reader 11.23%, uniform 16.50%, habit 14.76% |
-| combo 1 under 3% | 40% (mixer), 26% (adaptive) |
-| combo 3: no fight heals more than 5 | 2.98% of fights (mixer), 1.73% (adaptive) |
+| mixer wins 30-45% of runs, uniform 15-35% | 8.1% and 4.2% |
+| adaptive wins 50-65% | 29.5% (reader 33.2%, planner 35.1%) |
+| 7+ hits in 3% of fights or fewer | 12% to 18% |
+| combo 1 under 3% | 40% (mixer), 27% (adaptive) |
+| combo 3: no more than 5 healed in a fight | above 5 in 2.3% (mixer) and 1.3% (adaptive) of fights |
 
-Met: every predictable bot stays under its ceiling (guard, cycle, wsls and truster 0.0%, habit 2.1% after run 50), and a winning run lasts 60 to 100 turns.
+Met: every predictable bot stays under its ceiling (guard, cycle, truster and wsls about 0%, habit 3.4% after run 50), and a winning run lasts 60 to 100 turns.
 
 ## 5. Boons
 
-Conditional uplift is the run win rate of runs that took the boon at a bonfire minus that of runs that reached the same bonfire and took something else, for the adaptive bot in §3. Entries with fewer than 150 picks are left out. The mixer wins too few runs for its table to say much.
+Conditional uplift is the run win rate of runs that took the boon at a bonfire minus that of runs that reached the same bonfire and took something else, for the adaptive bot in §3 (entries with 100 picks or more). The mixer wins too few runs for its table to say much.
 
 | | adaptive |
 |---|---|
-| Strongest for the player | serrated_edge +7.0, paper_cuts +5.4, keyhole +5.2, deathblow_creed +5.0 |
-| Weakest for the player | resonance -7.5, broken_pattern -6.4, long_con -5.2, stone_patience -4.7 |
-| Rival boons that hurt the player most | paper_cuts -9.3, serrated_edge -6.8, mirror_etiquette -4.5, no_encores -3.6 |
-| Wasted Rival picks | resonance +6.1, debt_collector +4.3, iron_oath +3.9, stone_patience +3.3 |
+| Strongest for the player | open_vein +18.3, serrated_edge +9.3, keyhole +8.2, paper_cuts +7.2 |
+| Weakest for the player | restless_hands -34.4, held_breath -12.0, coin_of_fools -6.4, iron_oath -6.3 |
+| Rival boons that hurt the player most | sealing_wax -10.8, serrated_edge -8.7, no_encores -7.1, paper_cuts -5.5 |
+| Wasted Rival picks | vampires_curtsy +5.6, cornered +4.7, resonance +4.4, first_blood +4.0 |
 
-Nothing with that many picks passes 12 points either way. The bots do not play to a boon's strength, so a weak figure is a hint, not a verdict.
+The ordinary boons stay within 12 points either way. Of the keystones Open Vein is far above that and Restless Hands far below; the other six are between -12.0 (Held Breath) and +2.7 (Oath of Stone). The bots do not play to a boon's strength, so a weak figure is a hint, not a verdict: none of them builds a run on a keystone, picks its finishing blows for an oath or goes looking for a clash.
 
-**Dangerous combos (DESIGN §8).** `node tools/sim.js --seeds 4 --runs 150 --bot guard --no-timing` (4 chains × 150 runs per arm, all unlocks, combo held from fight 1 unless stated). One standard error of a win rate is about 1 point for the mixer and 2 for the adaptive bot. Without a combo they win 5.7% and 24.7%.
+**Dangerous combos (DESIGN §8).** `node tools/sim.js --seeds 4 --runs 150 --bot guard --no-timing` (4 chains × 150 runs per arm, all unlocks, combo held from fight 1 unless stated). One standard error of a win rate is about 1 point for the mixer and 2 for the adaptive bot. Without a combo they win 7.8% and 29.0%.
 
 | # | Combo | Result | Target |
 |---|---|---|---|
-| 1 | Rival coiled_riposte + first_blood + deathblow_creed + resonance | 7+ hits in 40% of fights (mixer), 26% (adaptive). Run win 3.7%, 15.2% | under 3%: **not met** |
+| 1 | Rival coiled_riposte + first_blood + deathblow_creed + resonance | 7+ hits in 40% of fights (mixer), 27% (adaptive). Run win 3.5%, 19.3% | under 3%: **not met** |
 | 2 | guard bot with stone_patience + thorned_guard + ash_veil + mirror_etiquette | 0.0% run win, reaches duel 3.21 | still loses: met |
-| 3 | vampires_curtsy + paper_cuts + carrion_comfort + salt_the_wound | heal per fight mean 1.59 (mixer), 1.24 (adaptive), above 5 in 2.98% and 1.73%. Run win 15.3%, 38.7% | 5 or less: **not met** |
-| 4 | long_con + debt_collector + turtle_cracker | net swing per guard break 2.34, 2.42. Run win 8.3%, 29.0% | 4 or less: met |
-| 5 | Rival no_encores + sealing_wax | mean legal moves 2.50, 2.57. Run win 0.7%, 7.5% | 2.4 or more: met |
-| 6 | Rival hungry_mask + mourning_veil + spare_mask | fight length p99 24, 21 | p99 25 or less: met |
-| 7 | coin_of_fools + broken_pattern + three_faces | coin turn edge +0.48 damage for the uniform bot | 1.2 or less: met |
-| 8 | adaptive drafts keyhole, truth_candle, ash_of_forgetting at bonfires 1-3 | 26.3% vs 24.7%, +1.7 points | 12 or less: met |
-| 9 | mirror_etiquette + resonance | healed by clashes 0.48 per fight, Rupture damage 0.36 (mixer) | see note |
+| 3 | vampires_curtsy + paper_cuts + carrion_comfort + salt_the_wound | heal per fight mean 1.52 (mixer), 1.18 (adaptive), above 5 in 2.3% and 1.3%. Run win 15.2%, 49.5% | 5 or less: **not met** |
+| 4 | long_con + debt_collector + turtle_cracker | net swing per guard break 2.20, 2.52. Run win 9.7%, 31.8% | 4 or less: met |
+| 5 | Rival no_encores + sealing_wax | mean legal moves 2.49, 2.56. Run win 0.7%, 11.2% | 2.4 or more: met |
+| 6 | Rival hungry_mask + mourning_veil + spare_mask | fight length p99 24, 20 | p99 25 or less: met |
+| 7 | coin_of_fools + broken_pattern + three_faces | coin turn edge +0.64 damage for the uniform bot | 1.2 or less: met |
+| 8 | adaptive drafts keyhole, truth_candle, ash_of_forgetting at bonfires 1-3 | 34.5% vs 29.0%, +5.5 points | 12 or less: met |
+| 9 | mirror_etiquette + resonance | healed by clashes 0.50 per fight, Rupture damage 0.33 (mixer) | see note |
 
-Combo 5 passes its target but takes away more than two thirds of a run's chances. Combo 9: clash heals exceed Rupture damage in normal play; the heal is capped at 2 per fight, and the forced-mirror check in `test_combat.js` shows Rupture outpacing it when someone farms on purpose.
+Combo 5 passes its target but takes away most of a run's chances. Combo 9: clash heals exceed Rupture damage in normal play; the heal is capped at 2 per fight, and the forced-mirror check in `test_combat.js` shows Rupture outpacing it when someone farms on purpose. Some of combo 3's healing is the Hungry manner's, which gives the player 1 HP for each exchange won.
 
 ## 6. What we tried before 2.0
 
@@ -146,168 +147,101 @@ The first, second and last rows were measured with the hit cap at 6 and before t
 ## 7. What a playtester should feel-check
 
 1. **Fights 2 to 4.** This is where a player who ignores what a room teaches now loses the run. Does it read as "I have not learned this room yet" or as a wall?
-2. **The scars.** They cost the adaptive bot 8.5 points (§8b). Does a player notice the dim mark and change blows, or only feel that hits got weaker?
-3. **The fourth card.** For the bots it is worth nothing measurable. Is wanting it enough to change how a person ends a fight?
-4. **Early stances.** Fights 1 to 3 are 64, 60 and 56% honest for a player who trusts about two times in three. Check that the tutorial's lesson holds.
+2. **The finishing blow.** For the bots its gifts are worth nearly half of all wins (§8b). Is choosing it a real question, or is one answer always right?
+3. **The manners.** They move no bot's win rate by much (§8b). Does a person notice that the Rival now fights differently, and change how they play?
+4. **Hits of 7 or more** come in one fight in six to eight. Do they feel earned, and seen coming?
+5. **Early stances.** Fights 1 to 3 are 65, 60 and 56% honest for a player who trusts about two times in three. Check that the tutorial's lesson holds.
 
 ## 8. Follow-ups outside this pass
 
 - Decide the targets of §4: ruling 1 still states them.
-- Balance changes are checked against the exact sim digest in `tools/baseline.json`: `node tools/test_all.js` replays a short sim cell (2 chains × 60 runs per bot, all unlocks, no combos) and compares it byte for byte, so any change in pure-module behaviour fails the gate unless the same commit re-records the baseline. The stored baseline was recorded at src digest `bec15f17dc1b`.
+- Balance changes are checked against the exact sim digest in `tools/baseline.json`: `node tools/test_all.js` replays a short sim cell (2 chains × 60 runs, all unlocks, no combos) and compares it byte for byte, so any change in pure-module behaviour fails the gate unless the same commit re-records the baseline. **The stored baseline is older than 2.0:** it was recorded at src digest `49e893c2b342` with four faces and other arguments, and has to be re-recorded (`node tools/test_all.js --write-baseline`) before the gate can compare again.
 
 ## 8b. The Forge
 
-*Measured on commit `8d83085`, before the merge (heal 6, the older seventh fight); not repeated since, so read the differences, not the levels.* What each part does to a bot that ignores it. 8 chains × 400 runs, all unlocks, The Unmasked. Each column is the sim's own `runChain` with one function of `R.Forge` replaced first: `arm` does nothing (no scars in fights), `ghostFrom` returns null (no ghost), `fresh` returns false (no fourth card).
+What each part is worth. 8 chains × 400 runs, all unlocks. Each column is the sim's own `runChain` with one part of `R.Forge` replaced first: `arm` does nothing (no scars), `armManner` and `mannerHonesty` do nothing (no manners), `reward` returns null (the blow gives nothing at the fire), `ghostFrom` returns null (no ghost); in the last column the eight keystones are taken out of `R.Boons.list`. Seeds differ from §8d, so the first column is not the same figure.
 
-| Run win % | As shipped | No scars | No ghost in fight 4 | No fourth card |
-|---|---|---|---|---|
-| adaptive | 29.1 | 37.6 | 28.9 | 28.3 |
-| mixer | 4.6 | 7.0 | 4.3 | 4.8 |
-| habit | 1.5 | 3.3 | not measured | not measured |
+| Run win % | As shipped | No scars | No manners | No gifts | No ghost | No keystones |
+|---|---|---|---|---|---|---|
+| adaptive | 27.7 | 33.7 | 30.0 | 15.4 | 29.9 | 29.9 |
+| mixer | 8.2 | 10.4 | 7.2 | 3.5 | 9.0 | 8.9 |
+| habit | 4.2 | 4.4 | 4.0 | 1.5 | 4.0 | 2.9 |
 
-- **The scars are the difficulty curve.** They cost the adaptive bot 8.5 points and take away a third or more of what the mixer and the habit bot would win.
-- **The ghost and the fourth card move no bot** by more than its noise (one standard error of a difference is about 1.1 points for the adaptive bot, 0.5 for the mixer). They change what a run asks for, not how hard it is.
-- A fire gives a fourth card in 61% of cases for the adaptive bot and about half for the others, without trying.
-- 58% of the adaptive bot's runs carry a ghost, 14% of the mixer's: it needs a last run that reached the altar.
+- **The gifts carry the run.** Without them the adaptive bot wins little more than half as often and the mixer less than half. The bots never repeat a blow, and take the least scarred one; a tie goes to a card, or to rest at half health or less. Of its Guard gifts one in four is the +2 maximum HP for the adaptive bot, one in nine for the mixer.
+- **The scars** cost the adaptive bot 6 points and the mixer a fifth of its wins.
+- **Manners, ghost and keystones** move no bot by more than two to three standard errors (one standard error of a difference is about 1.1 points for the adaptive bot, 0.7 for the mixer, 0.5 for the habit bot). They change how a fight is played, not how hard it is.
 
 Who gets made, share of the runs that reached the altar:
 
 | | Smiling | Knowing | Hungry | Restless | Patient | Immaculate | The Mirror (`even`) | one-move bodies |
 |---|---|---|---|---|---|---|---|---|
-| adaptive (1,858) | 34% | 5% | 21% | 15% | 24% | 0% | 32% | 0.2% |
-| mixer (455) | 0% | 14% | 50% | 12% | 24% | 0% | 29% | 0.7% |
-| habit (649) | 13% | 5% | 67% | 3% | 11% | 0% | 27% | 0.5% |
+| adaptive (1,562) | 36% | 6% | 26% | 13% | 7% | 12% | 76% | 0% |
+| mixer (562) | 0% | 9% | 61% | 13% | 16% | 2% | 78% | 0% |
+| habit (776) | 9% | 4% | 68% | 10% | 7% | 2% | 76% | 0% |
 
-- Immaculate is 0% because of a defect, not of balance: see `FORGE.md` §6.
-- In 400 runs a chain meets about 35 different Rivals with the adaptive bot and 22 with the mixer and the habit bot, of 66.
+- A bot that spreads its blows makes the Mirror most of the time. A player who wants another body has to repeat a blow and go without its gift.
+- In 400 runs a chain meets about 29 different Rivals with the adaptive bot, 14 with the mixer and 19 with the habit bot, of 66. All 66 can be reached: a search over made-up records finds every one, though no bot makes a one-move body.
 
-## 8c. The seventh fight
+## 8c. The seventh fight's movements
 
-One fight, four of seven movements ([SEVENTH.md](SEVENTH.md)). `node tools/sim.js --set boss=unmasked --set form=3,6 --set wheel=SSGFFB --set lead=G` forces what a run would build; `--set M.<movement>.<key>=n` and `--set T.<key>=n` override one number of `R.Run.MOVEMENTS` and `R.Altar.TUNE`. `node tools/balance7.js` lets each bot play whole runs, keeps the state in which it reaches duel 7, and plays only the seventh fight from there, so a change is measured on the fight and not on who gets there.
+There is one seventh fight, made of four movements out of seven: The Altar, two of the five in the middle, Show Me My Rival. `node tools/sim.js --unlocks all --set form=2,5` fixes the middle pair, `wheel=SSGGFF` the blades, `lead=S` the opening, `law=<id>` the law; `--set M.<id>.<field>=n` overrides one number.
 
-Targets (for the whole fight, given arrival): attentive play 45 to 60%, random 20 to 30%, habit about 10%, the hardest fight for everyone; a wheel of one blow harder but never hopeless (15% or more).
+Win % of each movement, 8 chains × 400 runs, all unlocks (the runs of §8d):
 
-| Movement (health) | exploit | honesty | planner | reader | adaptive | mixer | uniform | habit | mean turns |
-|---|---|---|---|---|---|---|---|---|---|
-| The Altar (6), id 1 | 0.90 | 0.40 | 88.4 | 88.8 | 86.2 | 78.0 | 73.5 | 61.9 | 5.3 to 7.3 |
-| The Storm (8), id 2 | 0.90 | 0.45 | 93.5 | 92.3 | 88.6 | 79.8 | 75.6 | 65.3 | 6.4 to 9.5 |
-| The Thief (8), id 3 | 0.90 | 0.40 | 90.3 | 91.1 | 86.1 | 86.1 | 78.2 | 48.4 | 6.2 to 7.6 |
-| Show Me My Rival (13), id 4 | 0.75 | 0.38 | 89.8 | 88.3 | 74.8 | 70.8 | 60.1 | 49.0 | 7.4 to 8.8 |
-| The Toll (6), id 5 | 0.90 | 0.42 | 90.0 | 87.5 | 86.0 | 82.6 | 77.5 | 62.9 | 6.1 to 7.2 |
-| The Wager (7), id 6 | 0.90 | 0.42 | 88.7 | 90.5 | 89.1 | 86.6 | 76.8 | 61.0 | 6.4 to 7.3 |
-| The Late Mirror (9), id 7 | 0.90 | 0.42 | 88.3 | 86.9 | 87.2 | 86.0 | 72.0 | 50.3 | 7.3 to 8.1 |
+| Movement (health) | exploit | honesty | planner | reader | adaptive | mixer | habit |
+|---|---|---|---|---|---|---|---|
+| The Altar (5) | 0.90 | 0.40 | 93 | 91 | 90 | 84 | 73 |
+| The Storm (8) | 0.90 | 0.45 | 96 | 95 | 91 | insufficient sample | 74 |
+| The Thief (8) | 0.90 | 0.40 | 93 | 90 | 93 | insufficient sample | insufficient sample |
+| Show Me My Rival (13) | 0.75 | 0.38 | 90 | 89 | 78 | 77 | 55 |
+| The Toll (6) | 0.90 | 0.42 | 94 | 93 | 89 | 84 | insufficient sample |
+| The Wager (7) | 0.90 | 0.42 | 91 | 89 | 89 | 85 | 61 |
+| The Late Mirror (9) | 0.90 | 0.42 | 92 | 90 | 89 | 89 | 63 |
 
-Movement 4 has 13 health when it brings back the strings, 10 with the toll, 11 with the wager, 12 with the late mirror. The rows are win % of that movement when it is played.
+- Cells with fewer than 100 arrivals are left out. A Feint-led opening lowers the Altar's honesty to 0.30. Show Me My Rival has 13 health when the Storm was one of the middle movements; otherwise 10, 11 or 12 when it brings back the Toll, the Wager or the Late Mirror (`RETURNS`).
+- **The middle movements are not called equally often.** The adaptive bot meets the Late Mirror 1,014 times, the Storm 798, the Wager 523, the Toll 203 and the Thief 171.
+- His posture breaks, instead of his health running out, in 2 to 11% of the adaptive bot's movements, least in the last.
 
-The whole fight, win % given arrival (3 chains × 400 fights per bot; one standard error is about 1.5 points, more for the arrivals they share):
+## 8d. Noise baseline of the seventh fight
 
-| Fight | planner | reader | adaptive | mixer | uniform | habit |
+`node tools/sim.js --seeds 8 --runs 400 --unlocks all --no-combos --no-timing --bot <name>`, seed 1, one bot at a time. W = runs won, A = runs that reached duel 7. `node tools/sim_tables.js` prints longer tables of the same kind, but it runs all bots at once and took more than a minute here even with `--runs 200`.
+
+- **Chain SD** is the spread of win given arrival across the 8 chains. **SE** is the binomial √(p(1 − p) / A), as the sim prints it.
+- **Acceptance bands** for later balance changes are max(3, 2 × chain SD) points around these values. The bands stay on the chain SD (owner, 2026-11-16): runs in one chain share a learning Rival and are not independent. Compare 400-run chains with 400-run chains only.
+- A chain counts only with 30 or more arrivals, a chain SD needs 6 counted chains, a pooled value needs 100 or more arrivals (`SAMPLE` in `tools/sim.js`).
+
+| Bot | W/A | win given arrival % | chain SD | SE | band | run win % |
 |---|---|---|---|---|---|---|
-| as the run built it | 65.2 | 63.6 | 49.3 | 39.8 | 25.5 | 10.3 |
-| middle movements 2,3 | 67.6 | 62.9 | 50.1 | 32.8 | 23.7 | 11.3 |
-| middle movements 2,5 | 67.0 | 63.8 | 49.7 | 31.9 | 26.3 | 14.1 |
-| middle movements 2,6 | 66.8 | 61.0 | 49.5 | 33.9 | 24.8 | 13.0 |
-| middle movements 2,7 | 63.8 | 61.2 | 49.1 | 33.9 | 20.4 | 10.4 |
-| middle movements 3,5 | 62.9 | 58.6 | 48.4 | 42.1 | 26.9 | 10.9 |
-| middle movements 3,6 | 63.1 | 57.3 | 50.3 | 41.9 | 29.3 | 9.8 |
-| middle movements 3,7 | 61.5 | 57.4 | 45.9 | 43.4 | 26.0 | 7.3 |
-| middle movements 5,6 | 61.1 | 56.3 | 44.5 | 42.8 | 29.3 | 11.6 |
-| middle movements 5,7 | 64.4 | 56.5 | 48.0 | 44.8 | 27.2 | 10.4 |
-| middle movements 6,7 | 60.6 | 58.4 | 47.8 | 39.9 | 26.7 | 10.0 |
-| wheel SSSSSS | 52.3 | 47.1 | 36.5 | 28.8 | 16.7 | 6.5 |
-| wheel GGGGGG | 48.7 | 44.5 | 34.3 | 25.9 | 15.7 | 4.9 |
-| wheel FFFFFF | 52.9 | 45.3 | 35.0 | 27.3 | 20.6 | 5.3 |
-| wheel BBBBBB | 59.1 | 52.2 | 41.3 | 25.5 | 16.4 | 4.9 |
-| wheel SGFSGF | 66.2 | 61.3 | 47.0 | 41.8 | 25.9 | 10.5 |
-| wheel SSSSGF | 64.6 | 58.6 | 48.8 | 40.3 | 26.1 | 10.1 |
-| wheel BBSSGF | 70.5 | 63.9 | 51.3 | 43.3 | 28.8 | 10.6 |
-| opening S | 68.2 | 65.1 | 51.8 | 43.4 | 27.5 | 14.4 |
-| opening G | 65.2 | 63.4 | 51.4 | 41.3 | 29.8 | 11.7 |
-| opening F | 69.5 | 61.2 | 52.3 | 44.1 | 31.2 | 11.5 |
-| opening even | 64.8 | 59.4 | 47.4 | 39.2 | 26.1 | 10.5 |
+| planner | 1167/1601 | 72.9 | 3.54 | 1.11 | 7.1 | 36.5 |
+| reader | 1080/1594 | 67.8 | 4.60 | 1.17 | 9.2 | 33.8 |
+| adaptive | 894/1581 | 56.5 | 4.46 | 1.25 | 8.9 | 27.9 |
+| mixer | 261/550 | 47.5 | 6.34 | 2.13 | 12.7 | 8.2 |
+| uniform | 120/362 | 33.1 | 8.31 | 2.47 | 16.6 | 3.8 |
+| habit | 131/782 | 16.8 | 4.19 | 1.34 | 8.4 | 4.1 |
 
-- **Attentive play:** the adaptive bot (49%) is inside the band; the reader (64%) and the planner (65%), which work out everything the screen gives away, are 4 to 5 points above it. Random play and habit are on target. The mixer (unpredictable, but it ignores every rule of the fight) wins 40%, above the band for random play.
-- **A wheel of one blow** costs an attentive bot 6 to 19 points and uniform play 5 to 10. The hardest is six Guards. Only the habit bot falls under 15% (about 5%), as it does with any wheel (10%).
-- **The pairs** of middle movements are within 8 points of each other for the three attentive bots. For the mixer the pairs with the Storm are 6 to 13 points harder: strings pay the player who reasons.
-- **Length:** 23 turns for the attentive bots, 21 for the mixer, 18 for uniform, 17 for habit.
-- **Which movements are drawn** (share of fights, by movement id): planner 2: 65%, 3: 36%, 5: 29%, 6: 28%, 7: 43%; reader 2: 66%, 3: 36%, 5: 27%, 6: 27%, 7: 44%; adaptive 2: 62%, 3: 38%, 5: 33%, 6: 23%, 7: 45%; mixer 2: 11%, 3: 42%, 5: 59%, 6: 48%, 7: 40%; uniform 2: 11%, 3: 34%, 5: 64%, 6: 40%, 7: 52%; habit 2: 38%, 3: 31%, 5: 43%, 6: 61%, 7: 27%. The Storm is called by trusting stances, which attentive play does, so those bots meet it in two fights of three and the random ones in one of ten.
+By position, adaptive bot (turns = p10 / p50 / p90; truth = honest share of shown stances):
 
-**What was tuned after the merge.** Health between movements (`BREATH`) 10 to 7 and the altar 5 to 6 health: before, planner 72.0, reader 62.8, adaptive 57.0, mixer 48.8, uniform 33.8, habit 13.8 (2 × 300 fights). The usual values of the choice (`AXIS` in `src/game/run.js`): before, the Late Mirror was in 78% of fights and the Thief in 7%.
+| Position | arrive | win % | turns | clash % | 7+ hit % | Rupture % | truth % |
+|---|---|---|---|---|---|---|---|
+| 1 The Altar | 1581 | 90.1 | 2 / 3 / 9 | 28.7 | 7.2 | 4.9 | 38.7 |
+| 2 first middle one | 1424 | 90.2 | 3 / 6 / 12 | 33.2 | 15.0 | 10.9 | 42.1 |
+| 3 second middle one | 1285 | 89.4 | 3 / 6 / 11 | 34.6 | 18.8 | 9.6 | 43.2 |
+| 4 Show Me My Rival | 1149 | 77.8 | 4 / 8 / 13 | 34.1 | 31.7 | 29.3 | 41.8 |
 
-## 8d. Noise baseline and per-phase tables
-
-From `node tools/sim_tables.js --runs 200`. Its defaults (400 runs) give twice the sample.
-
-- 8 chains × 200 sequential runs per bot, seed 1, all unlocks, no combo checks. W = runs won, A = runs that reached duel 7.
-- **Insufficient sample:** a chain counts only with 30 or more duel-7 arrivals, a chain SD needs 6 counted chains, and a pooled value needs 100 or more arrivals (`SAMPLE` in `tools/sim.js`). Such a cell reads "insufficient sample", never a pass.
-- **Chain SD** is the spread of win given arrival across the counted chains. **SE = SD / √(counted chains)** is the noise of the pooled number. The binomial SE √(p(1 − p) / A) is shown for reference.
-- **Acceptance bands** for later balance changes are max(3, 2 × chain SD) points around these values. The bands stay on the chain SD (owner, 2026-11-16): runs in one chain share a learning Rival and are not independent. These chains are 200 runs long, so compare them with 200-run chains only.
-- Stance columns count only turns on which a stance was shown.
-
-**Final-duel win given arrival**
-
-| face | bot | W/A | win given arrival % | chain SD | SE = SD/√chains | binomial SE | band max(3, 2 SD) | run win % | arrivals per chain (min-max) |
-|---|---|---|---|---|---|---|---|---|---|
-| unmasked | planner | 513/782 | 65.6 | 2.58 | 0.91 | 1.70 | 5.2 | 32.1 | 92-106 |
-| unmasked | reader | 481/781 | 61.6 | 4.46 | 1.58 | 1.74 | 8.9 | 30.1 | 90-113 |
-| unmasked | adaptive | 389/770 | 50.5 | 7.61 | 2.69 | 1.80 | 15.2 | 24.3 | 83-102 |
-| unmasked | mixer | 118/297 | 39.7 | 6.55 | 2.32 | 2.84 | 13.1 | 7.4 | 31-44 |
-| unmasked | uniform | 49/187 | 26.2 | insufficient sample (0 of 8 chains) | insufficient sample | 3.22 | insufficient sample | 3.1 | 19-28 |
-| unmasked | habit | 38/350 | 10.9 | 4.73 | 1.67 | 1.66 | 9.5 | 2.4 | 37-52 |
-
-Left out, insufficient sample (fewer than 100 arrivals pooled): unmasked cycle (1 arrivals), unmasked guard (0 arrivals), unmasked truster (28 arrivals), unmasked wsls (11 arrivals).
-
-**Final duel by phase** (position 1 to 4; `node tools/sim_tables.js` also prints win rates per movement, returning rule, ordered pair and opening).
-
-turns = p10/p50/p90 (mean); ≤2 dec = phases settled within 2 decisive (non-clash) exchanges; ≤2 t = within 2 turns; clash = clashes / turns;
-7+, rupt, lock = share of phases with a 7+ hit on the player, a Rupture, 9+ clashes in a row at 3 pips; bored = escapes (turns / phases);
-truth = honest share of the turns on which a stance was shown (shown turns). Rows with fewer than 100 arrivals: insufficient sample.
-
-| bot | phase | exploit | arrive | win % | ±SE | turns | ≤2 dec % | ≤2 t % | clash % | 7+ % | rupt % | lock % | bored | truth % (shown) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| planner | 1 The Altar | 0.9 | 782 | 88.0 | 0.8 | 3/5/10 (5.52) | 28.1 | 8.7 | 30.5 | 7.8 | 4.7 | 0.0 | 0/0 | 37.7 (4047) |
-| planner | 2 first middle | 0.9 | 688 | 90.8 | 0.4 | 3/6/11 (6.57) | 21.9 | 4.5 | 34.9 | 12.9 | 8.7 | 0.0 | 0/0 | 43.9 (4067) |
-| planner | 3 second middle | 0.9 | 625 | 92.5 | 0.8 | 3/6/11 (6.37) | 27.7 | 6.7 | 36.4 | 13.3 | 9.1 | 0.2 | 1/1 | 45.6 (3680) |
-| planner | 4 Still Water | 0.75 | 578 | 88.8 | 1.5 | 5/8/13 (8.33) | 4.2 | 0.3 | 34.7 | 20.1 | 24.9 | 0.0 | 0/0 | 44.7 (4229) |
-| reader | 1 The Altar | 0.9 | 781 | 87.6 | 1.5 | 3/5/10 (5.66) | 25.6 | 9.0 | 30.8 | 5.8 | 6.3 | 0.0 | 0/0 | 37.2 (4131) |
-| reader | 2 first middle | 0.9 | 684 | 90.8 | 0.8 | 3/7/11 (6.79) | 20.5 | 5.0 | 35.8 | 13.7 | 7.0 | 0.0 | 0/0 | 44.2 (4194) |
-| reader | 3 second middle | 0.9 | 621 | 89.2 | 1.2 | 3/7/12 (6.89) | 22.5 | 6.0 | 35.2 | 14.2 | 8.5 | 0.0 | 0/0 | 45.0 (3928) |
-| reader | 4 Still Water | 0.75 | 554 | 86.8 | 1.9 | 5/8/14 (8.85) | 2.7 | 0.0 | 36.1 | 24.2 | 32.3 | 0.0 | 0/0 | 42.7 (4247) |
-| adaptive | 1 The Altar | 0.9 | 770 | 84.9 | 1.2 | 2/5/11 (5.85) | 24.7 | 10.3 | 30.8 | 8.4 | 6.2 | 0.0 | 0/0 | 37.5 (4257) |
-| adaptive | 2 first middle | 0.9 | 654 | 89.9 | 1.1 | 3/6/11 (6.67) | 20.0 | 3.8 | 34.5 | 13.3 | 8.4 | 0.0 | 0/0 | 45.5 (3997) |
-| adaptive | 3 second middle | 0.9 | 588 | 86.4 | 1.7 | 3/7/12 (7.03) | 17.7 | 4.6 | 35.4 | 16.5 | 8.2 | 0.0 | 0/0 | 44.1 (3771) |
-| adaptive | 4 Still Water | 0.75 | 508 | 76.6 | 2.6 | 5/8/13 (8.55) | 2.4 | 0.6 | 32.7 | 28.0 | 25.6 | 0.0 | 0/0 | 42.5 (3827) |
-| mixer | 1 The Altar | 0.9 | 297 | 81.5 | 1.5 | 2/5/9 (5.38) | 30.3 | 11.8 | 33.9 | 8.8 | 7.1 | 0.0 | 0/0 | 50.4 (1469) |
-| mixer | 2 first middle | 0.9 | 242 | 83.1 | insufficient sample | 3/7/11 (6.99) | 15.7 | 5.4 | 35.7 | 14.5 | 9.5 | 0.0 | 0/0 | 57.3 (1605) |
-| mixer | 3 second middle | 0.9 | 201 | 85.1 | insufficient sample | 3/7/11 (7.17) | 14.9 | 1.5 | 35.4 | 18.4 | 9.0 | 0.0 | 0/0 | 56.4 (1357) |
-| mixer | 4 Still Water | 0.75 | 171 | 69.0 | insufficient sample | 4/8/12 (7.87) | 6.4 | 1.2 | 35.8 | 29.8 | 26.3 | 0.0 | 0/0 | 50.8 (1237) |
-| uniform | 1 The Altar | 0.9 | 187 | 69.5 | insufficient sample | 2/5/10 (5.58) | 28.9 | 10.2 | 32.5 | 12.3 | 5.3 | 0.0 | 0/0 | 51.9 (964) |
-| uniform | 2 first middle | 0.9 | 130 | 80.0 | insufficient sample | 4/7/10 (7.12) | 11.5 | 3.1 | 35.0 | 21.5 | 9.2 | 0.0 | 0/0 | 58.4 (860) |
-| uniform | 3 second middle | 0.9 | 104 | 67.3 | insufficient sample | 3/7/12 (7.76) | 10.6 | 3.8 | 34.6 | 18.3 | 10.6 | 0.0 | 0/0 | 60.9 (752) |
-| uniform | 4 Still Water | 0.75 | 70 | insufficient sample |  |  |  |  |  |  |  |  |  |  |
-| habit | 1 The Altar | 0.9 | 350 | 52.6 | 2.2 | 3/7/12 (7.13) | 11.1 | 1.7 | 29.1 | 20.0 | 3.4 | 0.0 | 0/0 | 39.1 (2361) |
-| habit | 2 first middle | 0.9 | 184 | 60.9 | insufficient sample | 4/8/11 (7.66) | 8.7 | 2.2 | 29.0 | 26.6 | 4.3 | 0.0 | 0/0 | 44.4 (1306) |
-| habit | 3 second middle | 0.9 | 112 | 61.6 | insufficient sample | 3/7/12 (7.06) | 13.4 | 4.5 | 29.1 | 17.9 | 3.6 | 0.0 | 0/0 | 44.0 (744) |
-| habit | 4 Still Water | 0.75 | 69 | insufficient sample |  |  |  |  |  |  |  |  |  |  |
-
-**Length, posture and laws** (win % per law, fights in brackets).
-
-| bot | exchanges p10/p50/p90 | of the wins | act wins by posture I/II/III/IV % | staggers per act | one_lie % | one_truth % | no_repeat % | echo % |
-|---|---|---|---|---|---|---|---|---|
-| planner | 11/22/34 | 17/24/35 | 14.5 / 8.5 / 11.9 / 2.9 | 0.16 / 0.36 / 0.37 / 0.46 | 74.2 (190) | 63.2 (204) | 64.5 (203) | 60.5 (185) |
-| reader | 11/24/34 | 18/26/36 | 12.9 / 7.4 / 9.6 / 2.9 | 0.18 / 0.41 / 0.48 / 0.56 | 58.9 (185) | 61.4 (197) | 65.8 (202) | 59.9 (197) |
-| adaptive | 9/23/33 | 18/25/34 | 15.3 / 4.9 / 7.1 / 6.2 | 0.22 / 0.37 / 0.49 / 0.58 | 59.7 (206) | 48.1 (183) | 50.5 (196) | 42.7 (185) |
-| mixer | 6/22/31 | 18/26/34 | 4.5 / 9.5 / 10.5 / 7.6 | 0.22 / 0.55 / 0.56 / 0.54 | 45.8 (72) | 37.8 (74) | 39.2 (79) | 36.1 (72) |
-| uniform | 5/18/28 | 16/24/34 | 2.3 / 4.8 / 7.1 / 6.1 | 0.25 / 0.56 / 0.69 / 0.46 | 19.1 (47) | 21.1 (38) | 38.2 (55) | 23.4 (47) |
-| habit | 6/13/28 | 20/28/34 | 12.5 / 7.1 / 10.1 / 0.0 | 0.49 / 0.82 / 0.79 / 0.72 | 15.6 (96) | 6.4 (94) | 9.2 (76) | 11.9 (84) |
+- A won seventh fight takes 24 exchanges in the middle case, 37 at the 95th percentile.
+- The reader beats the adaptive bot by 11 points here and by little before it: what the seventh fight gives away is worth reasoning about. Looking one exchange ahead (planner) adds 5 more, about three standard errors of that difference.
 
 ## 9. About the sim
 
-- `node tools/sim.js [--runs N] [--seeds K] [--seed S] [--bot a,b] [--quick] [--jobs J] [--unlocks natural|all] [--no-combos] [--combos] [--no-boons] [--set key=value] [--no-timing] [--json] [--label text] [--trace]`. `--no-timing` drops everything machine-dependent, so the output is byte-identical across runs and `--jobs` values; `--json` prints one canonical JSON document (sorted keys, raw counts per face, bot, duel and final-duel phase, no timing); `--set boss=all` plays every face, one job per face × bot × chain, and implies `--no-combos` unless `--combos` is given. About 100 to 150 runs per second per worker, 1,300 per second on 11 workers.
+- `node tools/sim.js [--runs N] [--seeds K] [--seed S] [--bot a,b] [--quick] [--jobs J] [--unlocks natural|all] [--no-combos] [--combos] [--no-boons] [--set key=value] [--no-timing] [--json] [--label text] [--trace]`. `--no-timing` drops everything machine-dependent, so the output is byte-identical across runs and `--jobs` values; `--json` prints one canonical JSON document (sorted keys, raw counts per face, bot, duel and final-duel phase, no timing); `--set boss=all` is kept from the days of four faces: there is one now. About 100 to 150 runs per second per worker, 1,300 per second on 11 workers.
 - `--set` overrides constants for a sweep without editing files, for example `--set maxhp=24 --set heal=7 --set hp=6,7,8,8,9,10,9 --set K.TAU_BASE=1.5`. `--label` appends the headline to `tools/out/balance_log.md` (local-only, not in the repo; release work never passes `--label`).
 - Bots are never handed the sealed commit. Info boons reach them only through the values the scene draws. The mixer and uniform bots use only the Coin of Fools; the adaptive bot uses every active.
 - The tutorial is skipped, runs are spaced 10 minutes apart, and unlocks arrive naturally unless `--unlocks all`.
 - Bot relic choice is a fixed favourite with 15% exploration. Draft choice is a soft preference by move share (simple bots) or by tag synergy and counter-drafting the Rival's pick (adaptive).
 - The adaptive bot was checked for sensitivity before 2.0: changing its best-response share, temperature or memory weighting moved it by about 4 points.
-- **The bots do not choose doors or plan their blows.** The sim takes the first of the two doors every time and no bot looks at the scars, at what the Rival is becoming, or at the extra card. Figures about the Forge say what it does to a player who ignores it.
-- `reader` is the adaptive bot that also reasons from what the seventh fight gives away (its law and the shown stances).
+- **The bots do not choose doors or plan which Rival they make.** The sim takes the first of the two doors every time. It ends each fight with the least scarred blow that is not the last one, never by letting it bleed. It counts the rooms fought in (`meta.rooms`) as the scene does, so each run opens with rooms never seen, and a recorded run holds its finishing blows. No bot looks at the manner's card, but the value of an exchange that it is shown includes the Knowing, Hungry, Restless and Immaculate manners.
+- `reader` is the adaptive bot that also reasons from what the seventh fight gives away (its law and the shown stances). `planner` is the reader that also looks one exchange ahead there.
+
+## Which movements the seventh fight has
+
+`R.Run.AXIS` compares a run with a usual one, so it goes stale when fights 1 to 6 change. It had: the Late Mirror came in 65 to 85% of seventh fights and the Thief in 2 to 20%, by bot. Measured again on 24 December (`--quick`, seven bots; the "form" line of the sim), every movement now comes in 16 to 58%. `FORM_AGAIN` makes the two movements of the last seventh fight quieter in the next, `FORM_PRIOR` those of the fight before it, and neither pair can come back at once.
