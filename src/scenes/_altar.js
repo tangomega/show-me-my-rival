@@ -51,7 +51,8 @@
       i = A.left(d); st.left = A.lefts(d).map(function (i) { return { id: i.id, n: i.n, side: i.side, row: i.row, move: i.id === 7 ? d.p.moves[d.p.moves.length - 2] || null : i.move || null, mine: i.mine || null }; }); if (a.all) i = A.rings(d) && A.left(d, 5) || (e = A.left(d, 6)) && e.row > 0 && e || A.left(d, 5) || i; leftSay(d, i); all = A.all(d);
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
-      if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
+      if (a.now) { law = 'NEXT HIT WINS: YOURS OR ITS'; lawC = 19; }
+      else if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
       else if (reciting) { law = R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
       else if (R.Rule7 && (e = R.Rule7.law(a, d))) { law = e.text; lawC = e.c; }
@@ -462,7 +463,7 @@
       var held = !!S.duel.altar.echo;
       if (S.duel.altar.hunt) yield* hunt7.exchange(r, ex, function () { var n = sumBy(ev, 'p', null, []); K.hurt('p', n); num('p', '-' + n, 19, true); E.buzz([30, 30, 60]); });      // scene7_hunt.js
       else if (S.duel.altar.pick && pick) {           // pick7: he hangs by one hand, or three strokes wait
-        strain(res); e = S.duel.altar.pick.id; ex.hang = e === 11; if (e === 11) yield* st.quick(st.exchange(r, ex));
+        strain(res); e = S.duel.altar.pick.id; ex.hang = e === 11; if (e !== 12) yield* st.quick(st.exchange(r, ex));
         yield* pick.begin(function* (pev, n, hurt) { var q = {}, k, h = ex.hit; for (k in r) q[k] = r[k]; q.dmgR = (r.dmgR || 0) + n; q.events = ev.concat(pev); ex.hit = function () { h(); hurt('r'); hurt('r'); }; yield* st.quick(st.exchange(q, ex)); });
       } else if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief && !res.known && !res.bolt) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
       wideTo = 0;

@@ -22490,7 +22490,7 @@ G:{name:'MERCIFUL',act:['LET IT','LIVE'],price:'Your next 3 hits: 1 less',back:'
 F:{name:'DECEITFUL',act:['FAKE','MERCY'],price:'Next fight: more lies',back:'Next fight: it lies more often.'},
 B:{name:'NEUTRAL',act:['',''],price:'',back:'Next fight: it comes back unchanged.'},
 five:{
-S:{strip:'FROM FIGHT 5: HITS +2, CLASH -1'},G:{strip:'FIGHT 5: A WON GUARD ENDS IT',done:'IT LETS YOU PASS'},F:{strip:'FROM FIGHT 5: ONE OF TWO IS TRUE',blind:'FROM FIGHT 5: TIES HURT MORE'}
+S:{strip:'FROM FIGHT 5: HITS +2, CLASH -1'},G:{strip:'WON GUARD ENDS IT, LOST ONE: -3',done:'IT LETS YOU PASS'},F:{strip:'FROM FIGHT 5: ONE OF TWO IS TRUE',blind:'FROM FIGHT 5: TIES HURT MORE'}
 },
 done:[null,{S:'Fight 7 begins with the six you killed.',G:'In fight 7 its first stance is true.',F:'In fight 7 it waits in your body.'},'Stage 5 of fight 7: {stage}.','Stage 4 of fight 7: {stage}.',{S:'In fight 7 your Strikes deal 1 more.',G:'In fight 7 every stage heals you 2 HP.',F:'In fight 7 stages begin with the truth.'},{S:'In fight 7 it will not stop, either.',G:'In fight 7 it will offer you mercy.',F:'In fight 7 it will have two faces.'},'The last stage adds {stage}.'],
 only:function(n,k){return n>=6?'Six of six. Fight 7 is another fight now.':{S:'Nothing but cruelty so far. It notices.',G:'Nothing but mercy so far. It notices.',F:'Nothing but lies so far. It notices.'}[k];},
@@ -22572,7 +22572,7 @@ half_F3:{name:'THE OTHER WAY ROUND',line:'Signs again. One of them only comes wi
 half_F4:{name:'IT WATCHES CLOSELY',line:'What you did last, TRUE, A LIE or TWO LIES, is what it now expects again.'},
 half_F5:{name:'THE SIGNS LIE, TOO',line:'Now a sign only comes with a blow it does not play. And every tie in a row costs more.'},
 five_S:{name:'YOU DID NOT STOP',line:'Not in fight 5. So at half health: all hits 2 more, and a clash costs you 1.'},
-five_G:{name:'YOU LET IT LIVE',line:'In fight 5. So at half health one won Guard ends the stage. Your other hits are halved.'},
+five_G:{name:'YOU LET IT LIVE',line:'In fight 5. So at half health a won Guard ends the stage. A lost one costs 3 more.'},
 five_F:{name:'YOU FAKED MERCY',line:'In fight 5. So at half health it stands there twice. One is true. A clash costs 1, 2, then 3.'},
 lean_S:{name:'MOSTLY RUTHLESS',line:'So is this last stage. Every hit in a row deals 1 more, yours and its.'},
 lean_G:{name:'MOSTLY MERCIFUL',line:'Every third Guard you win here fills its bar.'},
@@ -24602,7 +24602,6 @@ if(al&&w==='p'&&res.waits===pm){dmg=0;res.resisted=false;res.known=true;ev.push(
 if(al&&w==='p'&&!res.known&&R.Altar.left(duel,3)){dmg=al.all?Math.ceil(dmg/2):0;res.paper=true;R.Altar.used(duel,R.Altar.left(duel,3));ev.push({t:'paper',move:pm});}
 if(al&&dmg>R.Altar.TUNE.LEFT.RUBBED&&R.Altar.rubbed(duel,w,wm)){dmg=R.Altar.TUNE.LEFT.RUBBED;res.rubbed=true;ev.push({t:'rubbed',side:w,move:wm});}
 if(al&&l==='p')dmg=Math.min(dmg,R.Altar.cap(al,R.Altar.TUNE.HIT_P));
-if(al&&l==='r'&&pm!=='G'&&R.Altar.five(al)==='G'&&dmg>1)dmg=Math.floor(dmg/2);
 if(al&&al.word===pm&&l==='r')dmg=Math.min(dmg,R.Karma.TUNE.PROMISED);
 if(al&&al.play&&l==='r')dmg=R.Altar.answers(duel);
 if(al&&al.hunt&&l==='p')dmg=R.Hunt7.touch(al.hunt);else if(al&&al.hunt)dmg=Math.min(dmg,R.Hunt7.most(al.hunt));
@@ -25328,7 +25327,7 @@ BREAK4:6,
 MID:3,
 LEAST:5,LAST:1,
 EYE:0.45,
-BEND:[-0.45,-0.1,0.3,0.6],
+BEND:[-0.45,-0.1,0.35,0.75],
 HEAVY:1,
 REST:1,REST_4:3,
 REST_IN:[0,0,0,0,2,0,0,0,0,0,0,0,0],
@@ -25963,6 +25962,7 @@ if(trait(a)==='F'&&duel.intel&&duel.intel.honest===false){
 if(w==='p'){n+=R.Karma.TUNE.SEEN_T;res.caught=R.Karma.TUNE.SEEN_T;}else if(pm===LOSES_TO[duel.intel.tell]){n+=R.Karma.TUNE.BELIEVED;res.fooled=R.Karma.TUNE.BELIEVED;}
 }
 if(w&&five(a)==='S'&&(w==='r'||!a.six)){n+=R.Karma.TUNE.FURY5;res.events.push({t:'five',n:R.Karma.TUNE.FURY5});}
+if(w==='r'&&pm==='G'&&five(a)==='G'){n+=R.Karma.TUNE.OPEN5;res.events.push({t:'five',n:R.Karma.TUNE.OPEN5});}
 if(w==='r'&&a.hard>0)n+=a.hard;
 if(a.play&&w==='r')n+=R.Karma.TUNE.FORGOT+(a.play.grim?a.play.i-a.play.right:0);
 if(w==='p'&&a.hunt)n+=R.Hunt7.hit(a.hunt);
@@ -26288,11 +26288,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 // ---- game/weigh7.js ----
 (function(R){
 'use strict';
-var MOVES=['S','G','F'],SCALE=11,PAGE=12;
+var MOVES=['S','G','F'],SCALE=11,PAGE=12,EDGE=4;
 var T={
 W:{S:2,G:1,F:0},EDGE:3,FALL_R:4,FALL_P:3,DEEP:1,DEEPEST:2,LEAP:3,DRAG_P:4,DRAG_R:4,GIVEN:1,
 HARD:1,
 START:2,MOST:3,CUT:2,
+REST_P:8,REST_R:5,
 LAST:7,
 SLIDE:1,
 V_TILT:[0,1.2,2.1],V_INK:0.6,V_PICK:4
@@ -26319,6 +26320,11 @@ function settle(a,to,ev){if(a.tilt!==to){ev.push({t:'tilt',from:a.tilt,to:to});a
 function slips(a,res){return res.clash&&a.tilt&&Math.abs(a.tilt)< T.EDGE-1?(a.tilt>0?1:-1):0;}
 function after(duel,res){
 var a=duel.altar,ev=res.events,to,was;
+if(a.now&&!duel.over&&res.winner){
+to=res.winner==='p'?'r':'p';was=duel[to].hp;duel[to].hp=0;duel.tally[to==='p'?'lostP':'lostR']+=was;res[to==='p'?'dmgP':'dmgR']+=was;duel.over=res.winner;
+ev.push({t:'dmg',side:to,n:was,by:'now'},{t:'ko',side:to});
+}
+if(a.places&&!a.now&&!duel.over&&ev.some(function(e){return e.t==='brink';}))a.pick={id:EDGE};
 if(tilts(a)&&!duel.over){
 was=a.tilt;to=was+T.W[res.rm]-T.W[res.pm]+slips(a,res);
 if(Math.abs(to)< T.EDGE)settle(a,to,ev);
@@ -26341,21 +26347,28 @@ function copy(o){return{S:o.S,G:o.G,F:o.F};}
 function asks(duel){
 var k=of(duel),a=duel.altar;
 if(!k||duel.over)return false;
-return k.id===PAGE?drawn(duel)>=T.CUT&&duel.r.hp>into(duel):k.who==='r'?duel.r.hp>T.FALL_R+deep(a):duel.p.hp>falls(duel,T.FALL_P+T.DRAG_P);
+return k.id===EDGE||(k.id===PAGE?drawn(duel)>=T.CUT&&duel.r.hp>into(duel):k.who==='r'?duel.r.hp>T.FALL_R+deep(a):duel.p.hp>falls(duel,T.FALL_P+T.DRAG_P));
 }
 function drawn(duel){return Math.min(duel.altar.wound|0,duel.p.maxHp-duel.p.hp);}
 function odds(duel){
 var k=of(duel),r=duel.r.hp,p=duel.p.hp-1,n=deep(duel.altar);
 if(!k)return null;
+if(k.id===EDGE)return{id:EDGE,yes:{p:0,r:0,heal:0},no:{p:0,r:0,heal:rests(duel,'p'),back:rests(duel,'r')}};
 if(k.id===PAGE)return{id:PAGE,move:k.move,yes:{p:0,r:Math.min(r,into(duel)),heal:0},no:{p:0,r:0,heal:drawn(duel)}};
 if(k.who==='r')return{id:SCALE,who:'r',yes:{p:0,r:Math.min(r,T.FALL_R+n+T.LEAP),heal:0,tilt:-2},no:{p:0,r:Math.min(r,T.FALL_R+n),heal:0,tilt:0}};
 return{id:SCALE,who:'p',yes:{p:Math.min(p,falls(duel,T.FALL_P+T.DRAG_P)),r:Math.min(r,T.DRAG_R+n),heal:0,tilt:0},no:{p:Math.min(p,falls(duel,T.FALL_P)),r:0,heal:0,tilt:T.GIVEN}};
 }
+function rests(duel,side){return Math.max(0,Math.min(T[side==='p'?'REST_P':'REST_R'],duel[side].maxHp-duel[side].hp));}
 function into(duel,ev){return R.Altar.lands(duel,T.CUT*(T.MOST-1),ev);}
 function answer(duel,yes){
 var k=of(duel),a=duel.altar,ev=[],n;
 if(!k)return ev;
 a.pick=null;
+if(k.id===EDGE){
+if(yes){a.now=1;return ev;}
+['p','r'].forEach(function(s){n=rests(duel,s);if(n>0){duel[s].hp+=n;duel.tally[s==='p'?'healP':'healR']+=n;ev.push({t:'heal',side:s,n:n,by:'edge'});}});
+return ev;
+}
 if(k.id===PAGE){
 if(yes){n=into(duel,ev);return ev.concat(R.Combat.strike(duel,'r',n,'ink').events);}
 n=drawn(duel);a.wound=0;
@@ -26371,7 +26384,7 @@ function shown(duel,res){var a=duel.altar;return!!res&&(tilts(a)?Math.abs(a.tilt
 function value(duel){
 var a=duel.altar,k=of(duel),v=0;
 if(tilts(a)&&!k)v-=(a.tilt< 0?-1:1)*T.V_TILT[Math.abs(a.tilt)];
-if(k)v+=k.id===PAGE?-T.V_PICK:k.who==='r'?-T.FALL_R-deep(a)-0.5:falls(duel,T.FALL_P);
+if(k&&k.id!==EDGE)v+=k.id===PAGE?-T.V_PICK:k.who==='r'?-T.FALL_R-deep(a)-0.5:falls(duel,T.FALL_P);
 if(a.ink)MOVES.forEach(function(m){v+=T.V_INK*(a.ink.r[m]-a.ink.p[m]);});
 return v;
 }
@@ -26380,9 +26393,9 @@ var k=a.pick,st=function(o){return!!o&&MOVES.every(function(m){return o[m]>=1&&o
 if((a.act===SCALE)!==tilts(a)||tilts(a)&&!(Math.abs(a.tilt)< T.EDGE&&a.tilt===Math.floor(a.tilt)))return false;
 if((a.act===PAGE)!==!!a.ink||a.ink&&!(st(a.ink.p)&&st(a.ink.r)))return false;
 if(a.wound!==undefined&&!(a.wound>=0&&a.wound< 99)||a.falls!==undefined&&!(a.falls>=0))return false;
-return!k||k.id===a.act&&(k.id===SCALE?k.who==='p'||k.who==='r':k.id===PAGE&&MOVES.indexOf(k.move)>=0);
+return!k||k.id===a.act&&(k.id===SCALE?k.who==='p'||k.who==='r':k.id===EDGE?!!a.places:k.id===PAGE&&MOVES.indexOf(k.move)>=0);
 }
-R.Weigh7={TUNE:T,SCALE:SCALE,PAGE:PAGE,of:of,start:start,base:base,hits:hits,splits:splits,after:after,asks:asks,odds:odds,answer:answer,play:play,shown:shown,value:value,sane:sane};
+R.Weigh7={TUNE:T,SCALE:SCALE,PAGE:PAGE,EDGE:EDGE,of:of,start:start,base:base,hits:hits,splits:splits,after:after,asks:asks,odds:odds,answer:answer,play:play,shown:shown,value:value,sane:sane};
 if(typeof module!=='undefined'&&module.exports)module.exports=R;
 })(globalThis.RIVAL=globalThis.RIVAL||{});
 ;
@@ -26457,7 +26470,7 @@ var OF={1:1,2:5,3:4,4:3,5:2,6:6},OLD={1:1,2:5,3:3,4:2,5:6};
 function fightOf(k,len){return k===len?6:(len< 6?OLD:OF)[k];}
 var TAGS={S:['EXE','BLD'],G:['RIP','TEN'],F:['TRK','CHA','INF']};
 var TUNE={
-FURY5:2,TIE5:1,TWIN:0.6,TWIN_C:1,TWIN_X:0.3,
+OPEN5:3,FURY5:2,TIE5:1,TWIN:0.6,TWIN_C:1,TWIN_X:0.3,
 GIFT:2,
 LIES:0.22,
 LIES7:0.10,
@@ -26481,7 +26494,7 @@ SOUL_HP:{S:15,G:0,F:14},HP_5:{S:30,G:0,F:0},
 REST_P:24,
 EXPLOIT:{S:0.75,G:1,F:0.6},
 ROW:2,LAY:3,LIES_T:0.12,BELIEVED:1,SEEN_T:1,
-MIX_HP:[0,1.1,1.15,1.2,1.2,1.25,1.3],MIX_R:[0,0,1,1,2,2,3],MIX_HIT:[0,0,0,0,0,1,0],MIX_REST:[0,0,2,2,2,2,2],MIX_AT:{7:0.85,11:1.3,12:1.4},SOUL_R:{S:0,G:0,F:6},
+MIX_HP:[0,1.1,1.15,1.2,1.2,1.25,1.35],MIX_R:[0,0,1,1,2,2,3],MIX_HIT:[0,0,0,0,0,1,0],MIX_REST:[0,0,2,2,2,2,2],MIX_AT:{7:0.85,11:1.3,12:1.4},SOUL_R:{S:0,G:0,F:6},
 FORGOT:2,
 RIGHT:1,HP:4,PERFECT:2,
 TOLL_X:3,STAKE:2,LATE:2,HEAVY:2,GRAB:1
@@ -27573,9 +27586,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 var MOVES=['S','G','F'],AMT={S:1,G:2,F:3};
 var T={
 PASSES:4,
-FULL:9,LESS:8,
+FULL:10,LESS:9,
+HITS:[3,3,4,5],
 HIT:3,
-BIG:0,
 FORCED:6,
 MOST:9,
 END:8,
@@ -27588,11 +27601,11 @@ return!(!a||a.soul||a.act!==5||a.heave||a.heaves||duel.over||!res||!res.winner||
 }
 function open(duel,res){
 var a=duel.altar,w=res.winner;
-a.heave={p:w==='p'?T.FULL:T.LESS,r:w==='r'?T.FULL:T.LESS,n:0,carry:0,by:w,path:'',big:T.BIG};a.heaves=(a.heaves|0)+1;
+a.heave={p:w==='p'?T.FULL:T.LESS,r:w==='r'?T.FULL:T.LESS,n:0,carry:0,by:w,path:''};a.heaves=(a.heaves|0)+1;
 return a.heave;
 }
 function kinds(left,n){return MOVES.filter(function(m){return left-AMT[m]>=T.PASSES-1-n;});}
-function hit(k,n,carry){return Math.min(T.MOST,T.HIT*(n===k.big?2:1)+carry);}
+function hit(k,n,carry){return Math.min(T.MOST,T.HITS[n]+carry);}
 function comes(k){var h=hit(k,k.n,k.carry);return kinds(k.p,k.n).length< 2?Math.min(h,T.FORCED):h;}
 function next(k,n,carry,a,b){return a===b?hit(k,n,carry):0;}
 function worth(q,p,r,n,carry,hp,php,memo){
@@ -27628,7 +27641,7 @@ function key(duel){return duel.turn+'h'+of(duel).n;}
 function odds(duel){
 var k=of(duel);
 if(!k)return null;
-return{by:k.by,p:k.p,r:k.r,n:k.n,of:T.PASSES,left:T.PASSES-k.n,hit:comes(k),next:hit(k,k.n+1,hit(k,k.n,k.carry)),big:k.big,truth:T.TRUE[k.n],hp:duel.r.hp,php:duel.p.hp,can:kinds(k.p,k.n),his:kinds(k.r,k.n)};
+return{by:k.by,p:k.p,r:k.r,n:k.n,of:T.PASSES,left:T.PASSES-k.n,hit:comes(k),next:hit(k,k.n+1,hit(k,k.n,k.carry)),truth:T.TRUE[k.n],hp:duel.r.hp,php:duel.p.hp,can:kinds(k.p,k.n),his:kinds(k.r,k.n)};
 }
 function pass(duel,k,a,b,forced,last){
 var i=last?T.PASSES-1:k.n,o={a:a,b:b,winner:a>b?'p':a< b?'r':null,n:0,was:k.carry,carry:0,events:[]},side,w=last?hit(k,i,k.carry):comes(k);
@@ -27648,7 +27661,7 @@ return o;
 }
 function sane(a){
 var k=a.heave;
-return k===undefined||k===null||!!(typeof k==='object'&&a.act===5&&k.n>=0&&k.n< T.PASSES-1&&k.n===Math.floor(k.n)&&(k.by==='p'||k.by==='r')&&k.carry>=0&&k.carry<=T.MOST&&k.carry%T.HIT===0&&(k.big===undefined||k.big>=0&&k.big< T.PASSES&&k.big===Math.floor(k.big))&&
+return k===undefined||k===null||!!(typeof k==='object'&&a.act===5&&k.n>=0&&k.n< T.PASSES-1&&k.n===Math.floor(k.n)&&(k.by==='p'||k.by==='r')&&k.carry>=0&&k.carry<=T.MOST&&k.carry===Math.floor(k.carry)&&(k.big===undefined||k.big>=0&&k.big< T.PASSES&&k.big===Math.floor(k.big))&&
 ['p', 'r'].every(function (s) { return k[s] === Math.floor(k[s]) && k[s] >= T.PASSES - k.n && k[s] <= (k.by === s ? T.FULL : T.LESS) - k.n; }) && typeof k.path === 'string' && k.path.length === k.n && /^[prc]*$/.test(k.path));
 }
 R.Heave7={TUNE:T,AMT:AMT,of:of,can:can,open:open,seal:seal,key:key,odds:odds,payoff:payoff,legal:legal,play:play,sane:sane};
@@ -29491,7 +29504,8 @@ bars.p=a.poise.p/a.max.p;bars.r=a.poise.r/a.max.r;
 if(AU&&AU.stake&&a.bet)AU.stake(a.bet.stake);
 i=A.left(d);st.left=A.lefts(d).map(function(i){return{id:i.id,n:i.n,side:i.side,row:i.row,move:i.id===7?d.p.moves[d.p.moves.length-2]||null:i.move||null,mine:i.mine||null};});if(a.all)i=A.rings(d)&&A.left(d,5)||(e=A.left(d,6))&&e.row>0&&e||A.left(d,5)||i;leftSay(d,i);all=A.all(d);
 i=law;law=null;lawC=10;reciting=A.play(d);if(reciting)wheel=null;
-if(a.six){no6=A.six(d).no;law=no6&&!d.over?ui('six_law',{move:WORD[no6]}):null;lawC=no6?MCOL[no6]:9;}
+if(a.now){law='NEXT HIT WINS: YOURS OR ITS';lawC=19;}
+else if(a.six){no6=A.six(d).no;law=no6&&!d.over?ui('six_law',{move:WORD[no6]}):null;lawC=no6?MCOL[no6]:9;}
 else if(reciting){law=R.Text.forge.recital(reciting);lawC=reciting.grim?19:reciting.back?10:21;}
 else if(know.n){law=ui('law_'+know.law);lawC=21;}
 else if(R.Rule7&&(e=R.Rule7.law(a,d))){law=e.text;lawC=e.c;}
@@ -29856,7 +29870,7 @@ if(sc&&!ex.brief||ex.fatal&&!S.duel.altar.press&&!S.duel.altar.knot&&!S.duel.alt
 var held=!!S.duel.altar.echo;
 if(S.duel.altar.hunt)yield*hunt7.exchange(r,ex,function(){var n=sumBy(ev,'p',null,[]);K.hurt('p',n);num('p','-'+n,19,true);E.buzz([30,30,60]);});
 else if(S.duel.altar.pick&&pick){
-strain(res);e=S.duel.altar.pick.id;ex.hang=e===11;if(e===11)yield*st.quick(st.exchange(r,ex));
+strain(res);e=S.duel.altar.pick.id;ex.hang=e===11;if(e!==12)yield*st.quick(st.exchange(r,ex));
 yield*pick.begin(function*(pev,n,hurt){var q={},k,h=ex.hit;for(k in r)q[k]=r[k];q.dmgR=(r.dmgR||0)+n;q.events=ev.concat(pev);ex.hit=function(){h();hurt('r');hurt('r');};yield*st.quick(st.exchange(q,ex));});
 }else if(S.duel.altar.press){strain(res);yield*press.begin(res);}else if(S.duel.altar.red){strain(res);yield*red.begin(res);}else if(S.duel.altar.knot){strain(res);yield*knot.begin(res);}else if(S.duel.altar.echo){strain(res);yield*echo.begin(res);}else if(sc){yield*st.quick(st.exchange(r,ex));if(!ex.brief&&!res.known&&!res.bolt)R.Scenes7.done(G.meta,sc.scene.id);}else yield*st.exchange(r,ex);
 wideTo=0;
@@ -31776,7 +31790,7 @@ if(!ask_||!S.input)return;
 o=ask_.o;g.fillStyle=hex(1);g.fillRect(0,L.bandY+1,180,L.btnY+L.btnH-L.bandY+2);
 n=S.press&&AMT[S.press]&&o.can.indexOf(S.press)>=0?AMT[S.press]:0;
 breath(g,L.bandY+5,'YOU HAVE',o.p,H.TUNE.FULL,28,n);breath(g,L.bandY+16,'IT HAS',o.r,H.TUNE.FULL,19,0);
-R.Font.draw(g,o.can.length< 3?'KEEP 1 BREATH FOR EACH PUSH LEFT':o.big===o.n?'THIS PUSH COUNTS DOUBLE':o.big>o.n?'THE NEXT PUSH COUNTS DOUBLE':'KEEP SOME FOR THE LAST PUSH',90,L.btnY-16,9,C2);
+R.Font.draw(g,o.can.length< 3?'KEEP 1 BREATH FOR EACH PUSH LEFT':'THE FOUR PUSHES HIT 3, 3, 4 AND 5',90,L.btnY-16,9,C2);
 for(i=0;i< 3;i++){
 m=MOVES[i];x=BX[m];can=o.can.indexOf(m)>=0;dn=S.press===m&&can?1:0;y=L.btnY+dn;c=can?21:5;
 g.fillStyle=hex(c);g.fillRect(x,y,56,L.btnH);g.fillStyle=hex(3);g.fillRect(x+1,y+1,54,L.btnH-2);g.fillStyle=hex(1);g.fillRect(x+2,y+2,52,1);
@@ -33588,7 +33602,8 @@ function healed(evs){for(var i=0,n=0;i< evs.length;i++)if(evs[i].t==='heal')n+=e
 function sum(evs,side){var i,n=0;for(i=0;i< evs.length;i++)if(evs[i].t==='dmg'&&evs[i].side===side)n+=evs[i].n;return n;}
 function*ask(){
 var q=of(),o=R.Weigh7.odds(d()),y=o.yes,n=o.no,yes,evs,me=q.who==='p',i,M=['S','G','F'];
-ask_=q.id===12?{head:'ONE STROKE HIT. TWO ARE LEFT',yes:'INTO IT: IT LOSES '+y.r+' MORE',ys:y.r>=d().r.hp?'THAT ENDS IT':'THE PENCIL CUTS ON',no:'ONTO YOU: YOU GET '+n.heal+' BACK',ns:'THEY CLOSE YOUR LAST WOUND'}:
+ask_=q.id===4?{head:'IT STANDS UP AGAIN. AND YOU?',yes:'ONE MORE BLOW',ys:'NEXT HIT WINS: YOURS OR ITS',no:'BREATHE: YOU GET '+n.heal+' BACK',ns:'IT GETS '+n.back+' BACK'}:
+q.id===12?{head:'ONE STROKE HIT. TWO ARE LEFT',yes:'INTO IT: IT LOSES '+y.r+' MORE',ys:y.r>=d().r.hp?'THAT ENDS IT':'THE PENCIL CUTS ON',no:'ONTO YOU: YOU GET '+n.heal+' BACK',ns:'THEY CLOSE YOUR LAST WOUND'}:
 me?{head:'YOU HANG BY ONE HAND',yes:'DRAG IT DOWN: IT LOSES '+y.r,ys:'YOU LOSE '+y.p,no:'LET GO',ns:'YOU LOSE '+n.p+', IT HANGS 1 LOW'}:
 {head:'IT HANGS BY ONE HAND',yes:'LEAP AFTER IT: IT LOSES '+y.r,ys:'THEN YOU HANG 2 LOW',no:'STAND: IT LOSES '+n.r,ns:'THEN THE BEAM IS LEVEL'};
 A.show(null);S.tell=null;A.odds({});for(i=0;i< 3;i++)S.legal[M[i]]=true;S.legal.B=true;S.only=S.hint=S.infoLine=S.glow=S.press=S.choice=null;S.fourth=true;S.idleT=0;
@@ -33608,9 +33623,15 @@ st.opts.tipx=null;shut();
 function*strokes(play){
 var q=of(),a;open_();A.wide(false);yield*st.quick(R.Held12(st,q.move));a=yield*ask();A.wide(true);yield*st.quick(R.Done12(st,a.yes));st.opts.ink=d().altar.ink;yield*play(a.ev,sum(a.ev,'r'),pay(a.ev));if(healed(a.ev)){A.num('p','+'+healed(a.ev),28,true);K.syncHp();yield 0.3;}shut();
 }
-function*begin(play){if(of().id===12)yield*strokes(play);else yield*edge();}
+function*rises(){
+var a,i,e;open_();A.wide(true);st.breathe(true);A.sfx('mind',{pitch:0.5});yield 0.5;a=yield*ask();st.breathe(false);
+if(a.yes){A.word('ONE MORE BLOW',23,true);A.sfx('seal');E.buzz([20,40,90]);}
+for(i=0;i< a.ev.length;i++){e=a.ev[i];if(e.t==='heal')A.num(e.side,'+'+e.n,28,true);}
+K.syncHp();yield 0.6;shut();
+}
+function*begin(play){if(of().id===4){yield*rises();return;}if(of().id===12)yield*strokes(play);else yield*edge();}
 function*loop(){
-var m=of().move;if(of().id===11){yield*edge();return;}
+var m=of().move;if(of().id===4){yield*rises();return;}if(of().id===11){yield*edge();return;}
 yield*strokes(function*(ev,n,hurt){yield*st.quick(st.exchange({pm:m,rm:BEATS[m],clash:false,winner:'p',dmgP:0,dmgR:n,events:ev},{hit:function(){hurt('r');hurt('r');}}));});
 }
 function button(g,y,a,b,c,p){var o=p?1:0;box(g,p?23:c,4,y+o,172,22);box(g,3,5,y+1+o,170,20);R.Font.draw(g,a,90,y+4+o,23,C2);R.Font.draw(g,b,90,y+13+o,9,C2);}

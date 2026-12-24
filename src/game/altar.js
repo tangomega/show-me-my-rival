@@ -64,7 +64,7 @@
     MID: 3,                           // the last stage: exchanges its middle part lasts at least
     LEAST: 5, LAST: 1,                // exchanges a middle stage lasts at least; until the last so many of them two thirds of his health is the most you can take
     EYE: 0.45,                        // where the screen says which move he expects of you: this often it plays what beats that, whatever else it had in mind: about 55 times in 100 altogether
-    BEND: [-0.45, -0.1, 0.3, 0.6],    // share of the lies that are bent to the move that ties with the safe answer: more for every time you gave it to a sign, less for every time you did not. Below 0: to the other one, for you have begun to count on the tie
+    BEND: [-0.45, -0.1, 0.35, 0.75],    // share of the lies that are bent to the move that ties with the safe answer: more for every time you gave it to a sign, less for every time you did not. Below 0: to the other one, for you have begun to count on the tie
     HEAVY: 1,                         // extra damage on the third blow of a string
     REST: 1, REST_4: 3,               // single exchanges after each string: in the storm, in the still water
     REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0],   // single exchanges before a movement's first string
@@ -856,6 +856,7 @@
       if (w === 'p') { n += R.Karma.TUNE.SEEN_T; res.caught = R.Karma.TUNE.SEEN_T; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.BELIEVED; res.fooled = R.Karma.TUNE.BELIEVED; }
     }
     if (w && five(a) === 'S' && (w === 'r' || !a.six)) { n += R.Karma.TUNE.FURY5; res.events.push({ t: 'five', n: R.Karma.TUNE.FURY5 }); }
+    if (w === 'r' && pm === 'G' && five(a) === 'G') { n += R.Karma.TUNE.OPEN5; res.events.push({ t: 'five', n: R.Karma.TUNE.OPEN5 }); }      // a Guard he saw coming: the way out is not free
     if (w === 'r' && a.hard > 0) n += a.hard;
     if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT + (a.play.grim ? a.play.i - a.play.right : 0);      // grim: every one you missed is in it
     if (w === 'p' && a.hunt) n += R.Hunt7.hit(a.hunt);

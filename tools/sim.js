@@ -750,7 +750,7 @@ function newStats() {
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
     coerced: 0, bell: 0, ph: [], ways: {},
-    fightHist: zeros(HIST), fightWinHist: zeros(HIST), weigh: { page: { n: 0, yes: 0, ended: 0 }, its: { n: 0, yes: 0, ended: 0 }, yours: { n: 0, yes: 0, ended: 0 } }, law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4, 5, 6].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }, row: { n: 0, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, knot: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, echo: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, heave: { n: 0, links: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, shape: { n: 0, links: 0, found: { p: 0, r: 0 }, came: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }   // the seventh fight as a whole
+    fightHist: zeros(HIST), fightWinHist: zeros(HIST), weigh: { edge: { n: 0, yes: 0, ended: 0 }, page: { n: 0, yes: 0, ended: 0 }, its: { n: 0, yes: 0, ended: 0 }, yours: { n: 0, yes: 0, ended: 0 } }, law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4, 5, 6].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }, row: { n: 0, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, knot: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, echo: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, heave: { n: 0, links: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, shape: { n: 0, links: 0, found: { p: 0, r: 0 }, came: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
   for (let k = 0; k <= MAX_PHASES; k++) s.ph.push(newSeg());
@@ -923,9 +923,9 @@ function runChain(job) {
   // The Scale and the Page (weigh7.js): one answer, and all of what it does is on the screen.
   function weighOn(duel) {
     const o = WEIGH.odds(duel), p = duel.p.hp, r = duel.r.hp, full = p / duel.p.maxHp;
-    const m = bot.press ? bot.press() : job.bot === 'uniform' ? (botRng.int(2) ? 'S' : 'G') : o.yes.r >= r || (o.id === WEIGH.PAGE ? full > 0.55 : o.who === 'r' ? p > 6 : full > 0.6 || r <= o.yes.r + 2) ? 'S' : 'G';
+    const m = bot.press ? bot.press() : job.bot === 'uniform' ? (botRng.int(2) ? 'S' : 'G') : o.id === WEIGH.EDGE ? (p <= 4 || p < r ? 'S' : 'G') : o.yes.r >= r || (o.id === WEIGH.PAGE ? full > 0.55 : o.who === 'r' ? p > 6 : full > 0.6 || r <= o.yes.r + 2) ? 'S' : 'G';
     if (recRun) (recRun.presses = recRun.presses || []).push(m);
-    const k = st.weigh[o.id === WEIGH.PAGE ? 'page' : o.who === 'r' ? 'its' : 'yours']; k.n++; if (m === 'S') k.yes++;
+    const k = st.weigh[o.id === WEIGH.EDGE ? 'edge' : o.id === WEIGH.PAGE ? 'page' : o.who === 'r' ? 'its' : 'yours']; k.n++; if (m === 'S') k.yes++;
     WEIGH.play(duel, m); if (duel.over) k.ended++;
   }
   // The house of the Toll (heave7.js): as src/scenes/_heave7.js. What each has left is on the screen, and there is no way out of it. The brain is not told:
