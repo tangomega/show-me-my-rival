@@ -17,35 +17,43 @@
   // TUNE — every number of the fight's rules (health, exploit and honesty per act are in R.Run.BOSSES).
   var TUNE = {
     STRAIN: { S: 1, G: 3, F: 2 },     // strain on the loser, by the winning move (a parry is a Guard that wins)
-    CLASH: 1,                         // strain on both from a clash
+    CLASH: 1,                         // strain on him from a clash
+    CLASH_P: 2,                       // strain on you from a clash: a tie is never free, he has more of them in him
+    COVER: 1,                         // health a clash with the top blade's move costs you (never the last one), and it strains him not at all
     PRESS: 2,                         // strain on the player from a clash inside a string (none on him: he keeps coming)
     RECOVER: 1,                       // strain the winner sheds
     //      -  1  2  3  4  5  6  7       by movement id
     MAX_P: [0, 8, 8, 8, 8, 8, 8, 8],  // the player's posture
     MAX_R: [0, 6, 7, 7, 9, 7, 7, 7],  // the Rival's posture
-    STAGGER: 3,                       // damage when the player's posture breaks (never lethal)
+    REST_P: 16,                       // who arrives with less health than this starts the fight with it
+    SOFT: 1,                          // his blows deal this much less than yours before anything is added (never under 1)
+    HIT_P: 6,                         // the most one exchange can take from the player, all of it together
+    STAGGER: 2,                       // damage when the player's posture breaks (never lethal)
     CARRY_P: 1,                       // share of the player's strain that follows them into the next movement (finisher G sheds it)
     TURN: { S: 1, G: -1, F: 2 },      // blades the wheel turns when he loses to this blow
-    EDGE: [0, 0, 0, 1, 1, 2, 3],      // extra damage of HIS blow of the top blade's kind, by how many of that blade the wheel has
-    SCAR: [0, 0, 0, 0, 0, 1, 3],      // fortify he starts every movement with, by the most blades of one kind (bleeding too)
+    EDGE: [0, 0, 0, 1, 1, 1, 2],      // extra damage of HIS blow of the top blade's kind, by how many of that blade the wheel has
+    SCAR: [0, 0, 0, 0, 0, 1, 2],      // fortify he starts every movement with, by the most blades of one kind (bleeding too)
+    HAND: 3,                          // blades of one kind that hone the player too (hand())
+    HAND_S: 1, HAND_G: 1, HAND_F: 2, HAND_B: 1,   // Strike: extra damage; Guard: healed by a won one; Feint: extra strain; bleeding: health he starts a movement without
+    HABIT: 2,                         // how often he can be beaten through a habit once it is named; then he drops it
     B_STRAIN: 0,                      // share of strain that lands while a bleed blade is on top (he has learned to keep his feet)
     UNLEARNED: 1,                     // extra damage of a blow that is nowhere on the wheel (not while a bleed blade is on top)
-    OWED: [0, 3, 1, 3, 0, 1, 1, 2],   // times a movement's rule must happen before his posture can break (1 and 3: exchanges)
+    OWED: [0, 4, 3, 2, 0, 1, 1, 3],   // times a movement's rule must happen before he can fall (1: exchanges, 2: blows of strings, 3: moves torn back)
+    OWED_4: { 2: 3, 5: 1, 6: 1, 7: 2 },   // the same in the finale, by the rule it brings back
     BURN: 2,                          // movement 3: extra damage of the next win with a move torn back from him
-    TOLL: 3,                          // movement 5: the count, and what it starts from
+    TOLL: 2,                          // movement 5: the count, and what it starts from
     TOLL_X: 2,                        // damage and strain of the exchange the bell falls on
     BET_MAX: 3,                       // movement 6: the highest stake
     LATE: 1,                          // movement 7: damage of the late reflection's blow
     WRENCH: true,                     // movement 3: a clash tears the stolen move back too, not only a win
     WRENCH_DMG: 2,                    // movement 3: what a clash costs him while his hand is full
     HEAVY: 1,                         // extra damage on the third blow of a string
-    REST: { one_lie: 3, one_truth: 3, no_repeat: 3, echo: 3 },   // single exchanges after each string
+    REST: 1, REST_4: 3,               // single exchanges after each string: in the storm, in the still water
     REST_IN: [0, 0, 0, 0, 2, 0, 0, 0],   // single exchanges before a movement's first string
-    GRAB: 3,                          // the thief takes again at the start of the third turn after a return (two free turns)
-    BREATH: 7,                        // what the player heals between movements whatever the finisher (G heals more)
-    CUT_HP: 2,                        // finisher S: health its next act starts without
-    CUT_POISE: 2,                     // finisher F: strain its next act starts with
-    FORTIFY: 1,                       // finisher G when there is nothing to heal
+    GRAB: 2,                          // the thief takes again at the start of the second turn after a return (one free turn)
+    CUT_HP: 3,                        // finisher S: health its next act starts without
+    CUT_POISE: 3,                     // finisher F: strain its next act starts with (G heals R.Run.PHASE2_HEAL and sheds your strain)
+    BLOCK: 2,                         // finisher G: each this much it could not heal blocks 1 of the next hit
     // Where the lie (one_lie) or the truth (one_truth) sits: equilibrium of the string game, then a lean on trust.
     SPOT: { one_lie: [0.33, 0.37, 0.30], one_truth: [0.34, 0.26, 0.40] },
     LEAN: 3.0,                        // how hard its estimate of the player's trust tilts those weights
@@ -84,8 +92,8 @@
     var law = lawIndex(o.law) >= 0 && (holds(is, 2) || first === 'S') ? o.law : null;
     var mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
     return {
-      act: act, rule: rule,
-      owed: TUNE.OWED[rule || act],                             // his posture holds until this is 0
+      act: act, rule: rule, habit: habitOr(o.habit),
+      owed: act === 4 ? TUNE.OWED_4[rule] : TUNE.OWED[act],                             // his posture holds until this is 0
       poise: { p: Math.max(0, Math.min(mp - 1, int(o.pP, 0))), r: Math.max(0, Math.min(mr - 1, int(o.rP, 0))) }, max: { p: mp, r: mr },
       wheel: wheelOf(o.wheel),
       toll: holds(is, 5) ? TUNE.TOLL : null, bet: holds(is, 6) ? { on: isMove(o.late) ? o.late : null, stake: 1 } : null,
@@ -132,6 +140,48 @@
   // PUBLIC. The toll: this exchange is the one the bell falls on (no stance, damage and strain doubled).
   function tolls(duel) { var a = duel && duel.altar; return !!(a && holds(a, 5) && a.toll === 0); }
 
+  // What three blades of one kind have taught YOU: the kinds, S G F or B.
+  function handOf(w) { w = wheelOf(w); return w ? MOVES.concat('B').filter(function (m) { return most(w.spokes, [m]) >= TUNE.HAND; }) : []; }
+  function hand(duel, m) { var w = duel && duel.altar && duel.altar.wheel; return !!w && handOf(w).indexOf(m) >= 0; }
+  // A clash with the blow he is adapted to is his.
+  function covers(duel, m) { return !!m && top(duel) === m; }
+
+  // ---------------------------------------------------------------- his habit
+  // At any time he has one habit: after one kind of exchange he always plays one move. on: what it follows (C a clash, R his
+  // hit, P your hit). Nobody says so the first time; once it has shown itself it is named on the screen, and it holds until
+  // he has been beaten through it HABIT times. Then he drops it, and has another. It never fires inside a string, nor when
+  // that move is not legal. Sealed like any blow, and his stance may still lie about it.
+  var HABITS = {
+    cs: { on: 'C', play: function (mine) { return mine; } }, cc: { on: 'C', play: function (mine) { return LOSES_TO[mine]; } },
+    rs: { on: 'R', play: function (mine) { return mine; } }, rf: { on: 'R', play: function () { return 'F'; } },
+    pg: { on: 'P', play: function () { return 'G'; } }, pc: { on: 'P', play: function (mine, yours) { return LOSES_TO[yours]; } }
+  };
+  // The six in the order of this run: no two in a row follow the same thing.
+  function habits(seed) {
+    var rng = R.RNG.create((int(seed, 0) ^ 0x6a09e667) >>> 0), k = [['cs', 'cc'], ['rs', 'rf'], ['pg', 'pc']], a = [], b = [], i, l;
+    while (k.length) { l = k.splice(rng.int(k.length), 1)[0]; i = rng.int(2); a.push(l[i]); b.push(l[1 - i]); }
+    return { ids: a.concat(b), i: 0, seen: 0, hit: 0 };
+  }
+  function habitOr(h) {
+    if (!h || !Array.isArray(h.ids) || !h.ids.length || !h.ids.every(function (x) { return HABITS.hasOwnProperty(x); })) return null;
+    return { ids: h.ids.slice(), i: Math.max(0, int(h.i, 0)) % h.ids.length, seen: h.seen ? 1 : 0, hit: Math.max(0, Math.min(TUNE.HABIT - 1, int(h.hit, 0))) };
+  }
+  // The move his habit makes him play this turn, or null. Only what has already happened decides it.
+  function habitMove(duel) {
+    var a = duel.altar, h = a && a.habit, d, n, res, m;
+    if (!h || a.str || duel.over) return null;
+    n = duel.p.moves.length; res = duel.p.results[duel.p.results.length - 1]; d = HABITS[h.ids[h.i]];
+    if (!n || !d || d.on !== (res === 'C' ? 'C' : res === 'W' ? 'P' : 'R')) return null;
+    m = d.play(duel.r.moves[duel.r.moves.length - 1], duel.p.moves[n - 1]);
+    return R.Combat.legal(duel, 'r').indexOf(m) >= 0 ? m : null;
+  }
+  // PUBLIC. null until it has shown itself, then { id, left, move }: left: how often it can still be used; move: what it makes him
+  // play right now, or null.
+  function habit(duel) {
+    var h = duel && duel.altar && duel.altar.habit;
+    return h && h.seen ? { id: h.ids[h.i], left: TUNE.HABIT - h.hit, move: habitMove(duel) } : null;
+  }
+
   // Can this stored altar be played? (R.Run.repairRun restarts the fight when it cannot.)
   function sane(a) {
     if (!a || typeof a !== 'object' || !a.poise || !a.max) return false;
@@ -141,6 +191,7 @@
     if (a.wheel && !(wheelOf(a.wheel) && a.wheel.i >= 0 && a.wheel.i < 6 && a.wheel.i === Math.floor(a.wheel.i))) return false;
     if (a.rule !== undefined && a.rule !== null && [2, 5, 6, 7].indexOf(a.rule) < 0) return false;
     if (a.owed !== undefined && !(a.owed >= 0 && a.owed === Math.floor(a.owed))) return false;
+    if (a.habit && !habitOr(a.habit)) return false;
     if (a.burn !== undefined && a.burn !== null && !isMove(a.burn)) return false;
     if (a.late !== undefined && a.late !== null && !isMove(a.late)) return false;
     if (holds(a, 5) && !(a.toll >= 0 && a.toll <= TUNE.TOLL && a.toll === Math.floor(a.toll))) return false;
@@ -239,16 +290,26 @@
 
   // Seals this turn's blow. q as for brain.commit. A string is sealed whole, before its first blow can be answered.
   function seal(duel, brain, q) {
-    var a = duel.altar, s;
+    var a = duel.altar, s, m;
     if (a && !a.str && stringDue(duel)) sealString(duel, brain, q);
     if (a && a.str) return blow(duel, q.legalP);
     if (tolls(duel)) { q = copy(q); q.noTell = true; }            // under the bell he shows nothing
     if (a && a.first === 'G' && duel.turn === 1) { q = copy(q); q.honest = true; }    // he bows: the first stance is true
     if (duel.mimic && !q.mimic) { q = copy(q); q.mimic = R.Combat.ctx(duel, 'r'); }   // the bodies are swapped: it plays as you would
+    m = habitMove(duel);
+    if (m) q = byHabit(brain, q, m);
     s = brain.commit(q);
     s.beat = null;
     s.shown = !q.noTell;
     return s;
+  }
+
+  // A habit fixes the move; the stance lies as often as ever.
+  function byHabit(brain, q, m) {
+    var lies = q.legalR.filter(function (x) { return x !== m; }), t = q.rng.next() < brain.honesty(q.honestyBase) || !lies.length || q.honest ? m : lies[q.rng.int(lies.length)];
+    q = copy(q);
+    q.force = { move: m, tell: q.noTell ? m : t };
+    return q;
   }
 
   // Does this triple of moves fit the law and the stances? tells[i] is null where no stance was shown.
@@ -266,7 +327,7 @@
   function known(duel) {
     var a = duel.altar, s = a && a.str, legal = R.Combat.legal(duel, 'r'), i, x, y, z, mv, hit = {}, out = [];
     if (!s) {
-      return { law: null, i: 0, n: 0, tells: [null, null, null], shown: [false, false, false], past: [], sure: null, out: legal,
+      return { law: null, i: 0, n: 0, tells: [null, null, null], shown: [false, false, false], past: [], sure: null, out: legal, habit: habit(duel),
                bow: !!(a && a.first === 'G' && duel.turn === 1) };
     }
     var shown = SHOWN[s.law].slice(), tells = [], past = [];
@@ -278,7 +339,7 @@
       if (i === s.i && fits(s.law, mv, tells)) hit[mv[s.i]] = true;
     }
     for (i = 0; i < 3; i++) if (hit[MOVES[i]]) out.push(MOVES[i]);
-    return { law: s.law, i: s.i, n: 3, tells: tells, shown: shown, past: past, sure: out.length === 1 ? out[0] : null, out: out, bow: false };
+    return { law: s.law, i: s.i, n: 3, tells: tells, shown: shown, past: past, sure: out.length === 1 ? out[0] : null, out: out, habit: habit(duel), bow: false };
   }
 
   // Act IV: what he thinks the player will do with this blow. It is the very prediction his seal was made with.
@@ -317,6 +378,7 @@
       res.unlearned = true;
       res.events.push({ t: 'unlearned', move: pm });
     }
+    if (w === 'p' && pm === 'S' && hand(duel, 'S')) n += TUNE.HAND_S;
     if (a.bet && (on = betOn(duel))) {
       res.bet = { on: on, stake: a.bet.stake, won: w === 'r' && pm === on ? 'r' : w === 'p' && pm !== on ? 'p' : null };
       if (res.bet.won) { n += a.bet.stake; res.events.push({ t: 'bet', side: res.bet.won, move: on, n: a.bet.stake }); }
@@ -334,18 +396,13 @@
 
   // ---------------------------------------------------------------- after an exchange
 
-  // What his posture is still owed after this exchange. A movement cannot end by balance before its rule has happened:
-  // 2 a string ended, 3 the theft came back (or its third turn), 5 the bell fell, 6 a bet was settled, 7 two late blows,
-  // 1 its third turn. The finale owes what the rule it brings back owes.
-  function owedAfter(a, res) {
-    var n = a.owed || 0, k = ruleOf(a), w = res.winner;
-    if (n <= 0) return 0;
-    if (k === 1) return n - 1;
-    if (k === 2) return a.str && a.str.i >= 2 ? 0 : n;
-    if (k === 3) return a.stolen && (w === 'p' || (!w && TUNE.WRENCH)) ? 0 : n - 1;
-    if (k === 5) return res.doubled ? 0 : n;
-    if (k === 6) return res.bet && res.bet.won ? 0 : n;
-    return res.late ? n - 1 : n;
+  // What he still owes after this exchange. He cannot fall, by balance or by blood, before the rule of the place has
+  // happened: 1 its exchanges, 2 blows of strings, 3 moves torn back, 5 the bell, 6 bets settled, 7 late blows. The finale owes
+  // what the rule it brings back owes. res null: between exchanges.
+  function owes(duel, res) {
+    var a = duel.altar, n = a.owed || 0, k = ruleOf(a), w = res && res.winner;
+    if (n <= 0 || !res) return Math.max(0, n);
+    return n - (k === 1 || (k === 2 ? a.str : k === 3 ? a.stolen && (w === 'p' || (!w && TUNE.WRENCH)) : k === 5 ? res.doubled : k === 6 ? res.bet && res.bet.won : a.late) ? 1 : 0);
   }
 
   // Called at the end of R.Combat's resolve, after the timers have ticked. Deterministic, and touches only its own duel:
@@ -358,20 +415,20 @@
     res.heavy = !!(s && s.i === 2);
     a.first = a.first === 'G' ? null : a.first;
 
-    a.owed = owedAfter(a, res);
+    a.owed = owes(duel, res);
 
     if (duel.over !== 'r') {                                      // a dead player has no posture to speak of
       x = res.doubled ? T.TOLL_X : 1;
-      dp = w === 'r' ? x * T.STRAIN[res.rm] : w === 'p' ? -T.RECOVER : x * T.CLASH;
-      dr = w === 'p' ? (res.resisted ? 0 : Math.floor(x * T.STRAIN[res.pm] * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : x * T.CLASH;   // a full hand: he cannot recover
+      dp = w === 'r' ? x * T.STRAIN[res.rm] : w === 'p' ? -T.RECOVER : x * T.CLASH_P;
+      dr = w === 'p' ? (Math.floor(x * ((res.resisted ? 0 : T.STRAIN[res.pm]) + (res.pm === 'F' && hand(duel, 'F') ? T.HAND_F : 0)) * (top(duel) === 'B' && !res.burned ? T.B_STRAIN : 1))) : w === 'r' ? (a.stolen ? 0 : -T.RECOVER) : covers(duel, res.pm) ? 0 : x * T.CLASH;   // a full hand: he cannot recover
       if (s && !w) { dp = T.PRESS; dr = 0; }
       if (extra) { dp += extra.p; dr += extra.r; }
       dp = Math.max(-a.poise.p, dp);
       dr = Math.max(-a.poise.r, dr);
       if (a.owed > 0 && !duel.over && a.poise.r + dr >= a.max.r) {   // not yet: one below the limit
         dr = a.max.r - 1 - a.poise.r;
+        if (!res.held) ev.push({ t: 'hold_poise', side: 'r' });
         res.held = true;
-        ev.push({ t: 'hold_poise', side: 'r' });
       }
       a.poise.p += dp;
       a.poise.r += dr;
@@ -386,6 +443,14 @@
         ev.push({ t: 'poise_break', side: 'r' });
       }
       if (!duel.over && a.poise.p >= a.max.p) stagger(duel, res);
+    }
+
+    if (res.habit) {                                              // the habit showed; after HABIT defeats through it he drops it
+      if (!a.habit.seen) { a.habit.seen = 1; ev.push({ t: 'habit', id: res.habit }); }
+      else if (w === 'p' && ++a.habit.hit >= T.HABIT) {
+        ev.push({ t: 'habit_drop', id: res.habit });
+        a.habit.i = (a.habit.i + 1) % a.habit.ids.length; a.habit.seen = a.habit.hit = 0;
+      }
     }
 
     if (w === 'p' && a.wheel && res.unlearned) {                  // a new blow works once: it is engraved over the top blade
@@ -435,33 +500,19 @@
   }
   function endString(a) {
     a.str = null;
-    a.rest = TUNE.REST[a.law];
+    a.rest = a.act === 4 ? TUNE.REST_4 : TUNE.REST;
     if (!holds(a, 2)) { a.law = null; a.first = null; a.rest = HOLD; }   // the one string of a furious act I
   }
   function stagger(duel, res) {
-    var a = duel.altar, p = duel.p, ev = res.events, n = Math.min(TUNE.STAGGER, p.hp - 1), s = p.status, i, open = 0;
+    var a = duel.altar, p = duel.p, ev = res.events, n = Math.max(0, Math.min(TUNE.STAGGER, TUNE.HIT_P - res.dmgP, p.hp - 1));
     a.poise.p = 0;
     res.stagger = true;
     ev.push({ t: 'poise_break', side: 'p' });
-    if (n > 0) {
-      p.hp -= n;
-      duel.tally.lostP += n;
-      res.dmgP += n;
-      ev.push({ t: 'dmg', side: 'p', n: n, by: 'stagger' });
-    }
-    if (a.stolen) return;                                         // the theft already left only two moves
-    if (p.boons.indexOf('iron_oath') >= 0 && !p.counters.iron_oath) {   // it negates the first broken guard, this one too
-      p.counters.iron_oath = 1;
-      ev.push({ t: 'boon', side: 'p', id: 'iron_oath' });
-      return;
-    }
-    if (s.guardBroken < 1) {
-      s.guardBroken = 1;
-      res.brokenP += 1;
-      ev.push({ t: 'status', side: 'p', id: 'guardBroken', n: 1, op: 'add' });
-    }
-    for (i = 0; i < 3; i++) if (MOVES[i] !== 'G' && !(s.sealed[MOVES[i]] > 0)) open++;
-    if (open < 2) { s.sealed.S = 0; s.sealed.F = 0; }             // a broken guard outranks seals, as in R.Combat
+    if (!n) return;
+    p.hp -= n;
+    duel.tally.lostP += n;
+    res.dmgP += n;
+    ev.push({ t: 'dmg', side: 'p', n: n, by: 'stagger' });
   }
 
   // ---------------------------------------------------------------- cards that wait for their moment
@@ -474,11 +525,26 @@
     if (when === 'turn_2') return !res && duel.turn >= 2 && !a.str;
     if (when === 'bleed_blade') return !res && top(duel) === 'B';
     if (when === 'strain') return !res && a.poise.p * 2 >= a.max.p;
+    if (when === 'edge_top') return res ? res.edge > 0 : !a.str && edgeOf(a.wheel || { spokes: ['B'], i: 0 }) > 0;
     for (k = 0; res && k < res.events.length; k++) {
       e = res.events[k];
       if (when === 'scars' ? e.t === 'status' && e.side === 'r' && e.id === 'fortify' && e.op === 'consume' : when === 'held' ? e.t === 'toll' && e.held : when === 'late' ? e.t === 'late' && e.result !== 'C' : when === 'strain_r' ? e.t === 'poise' && e.side === 'r' && e.n > 0 : e.t === when) return true;
     }
     return false;
+  }
+
+  // PUBLIC. What exactly this exchange does if you play m and he plays r: { p, r: health lost by each, over, poise, held }. tell: the
+  // stance on the screen, or null; if he plays r, that stance was true or a lie, and nothing else of the seal can change what you lose.
+  function forecast(duel, tell, m, r) {
+    var c = R.Combat.clone(duel), out = { p: 0, r: 0, bled: 0 }, e, i, lost;
+    c.intel = { called: null, honest: !tell || tell === r, tell: tell || null, pred: null, coin: false };
+    c.pendingEvents = [];
+    e = R.Combat.resolve(c, m, r);
+    for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') out[e.events[i].side] += e.events[i].n;
+    out.over = c.over; out.poise = e.finish === 'poise'; out.held = e.held;
+    if (!c.over) { lost = c.tally.lostP; R.Combat.beginTurn(c); out.bled = c.tally.lostP - lost; }      // an open wound takes its share before the next choice
+    out.dead = c.over === 'r';
+    return out;
   }
 
   // ---------------------------------------------------------------- finishers
@@ -492,6 +558,11 @@
   }
   // A choice made legal: a closed or missing one is G, else S.
   function choose(m, shut) { return isMove(m) && m !== shut ? m : shut !== 'G' ? 'G' : 'S'; }
+  // What the finisher G gives a fighter: { heal, block }. What it cannot heal, it blocks: 1 of the next hit for every BLOCK.
+  function breathe(p, n) {
+    var h = Math.max(0, Math.min(n, p.maxHp - p.hp));
+    return { heal: h, block: Math.min(3, Math.ceil((n - h) / TUNE.BLOCK)) };
+  }
   // Stores the finisher of the act that just ended. Returns the one that counts.
   function finish(duel, m) {
     var a = duel && duel.altar;
@@ -501,9 +572,10 @@
   }
 
   R.Altar = {
+    HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, owes: owes, forecast: forecast,
     LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
-    heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish
+    heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

@@ -444,6 +444,13 @@ function makeBot(name, rng) {
       return sampleDist(eq.p, v.legalP, rng);
     }, ['relic_rusty_nail', 'relic_dented_buckler', 'relic_ashen_flask'], COIN_ONLY);
   }
+  if (name === 'cover') {                             // never asks what wins: the move that ties or wins against the two likeliest blows
+    return basicBot(rng, function (v) {
+      const lp = v.legalP, lr = v.legalR, t = v.tell || lr[rng.int(lr.length)], e = v.mind ? LOSES_TO[MOVES.reduce(function (a, m) { return v.mind[m] > v.mind[a] ? m : a; }, 'S')] : BEATS[t];
+      const m = lr.length === 2 ? (BEATS[lr[0]] === lr[1] ? lr[0] : lr[1]) : t === e ? LOSES_TO[t] : BEATS[t] === e ? t : e;
+      return has(lp, m) ? m : rng.pick(lp);
+    }, ['relic_ashen_flask']);
+  }
   if (name === 'adaptive') return makeAdaptive(rng, false);
   if (name === 'reader') return makeAdaptive(rng, true);
   if (name === 'planner') return makeAdaptive(rng, true, true);
@@ -578,6 +585,7 @@ function makeAdaptive(rng, reader, planner) {
     }
     if (reader && v.known) reason(v, q, eq);
     else if (A.SURE && v.known && v.known.sure) MOVES.forEach(function (m) { q[m] = m === v.known.sure ? 1 : 0; });   // no reasoning about odds, but it takes what the law leaves certain
+    if (A.SURE && v.known && v.known.habit && v.known.habit.move) { MOVES.forEach(function (m) { q[m] = m === v.known.habit.move ? 1 : 0; }); known = true; }   // a habit he has already shown
     // stakes: the biggest swing on the board this turn
     let stakes = 0;
     const Z = planner && v.known ? v.ahead() : null;  // what the next exchange is worth to him after each cell
@@ -708,7 +716,7 @@ function newStats() {
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
     coerced: 0, bell: 0, ph: [], ways: {},
-    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }   // the seventh fight as a whole
+    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
   for (let k = 0; k <= MAX_PHASES; k++) s.ph.push(newSeg());
@@ -855,7 +863,9 @@ function runChain(job) {
 
   function fight(run, rng, k) {
     const duel = run.duel, seg = st.seg[k], ph = duel.n === 7 ? st.ph[duel.phase] : null;
-    const mid = duel.altar ? String(duel.altar.act) : null, mt = mid ? st.mvt[mid] || (st.mvt[mid] = { n: 0, w: 0, t: 0, stagger: 0, poise: 0, resisted: 0, unlearned: 0, held: 0, burned: 0, dmgP: 0, dmgR: 0, hpIn: 0 }) : null;
+    const mid = duel.altar ? String(duel.altar.act) : null, mt = mid ? st.mvt[mid] || (st.mvt[mid] = { n: 0, w: 0, t: 0, stagger: 0, poise: 0, resisted: 0, unlearned: 0, held: 0, burned: 0, dmgP: 0, dmgR: 0, hpIn: 0, rang: 0, hist: zeros(HIST) }) : null;
+    if (duel.altar) { const h7 = st.hp7[duel.phase]; h7[Math.min(39, duel.p.hp)]++; }
+    let rang = 0;
     if (mt) { mt.n++; mt.hpIn += duel.p.hp; }
     let turns = 0, big = false, brkLeft = 0, clashRun = 0, rupt = 0, locked = false, dec = 0, boredN = 0, maxRun = 0;
     seg.n++; seg.hpIn += duel.p.hp;
@@ -941,7 +951,7 @@ function runChain(job) {
       if (ph) countTurn(ph, !hidden, sealed, pm, res, legalP.length);
       if (ph && res.stagger) ph.stagger++;
       if (ph && res.finish === 'poise') ph.poise++;
-      if (mt) { mt.t++; if (res.stagger) mt.stagger++; if (res.finish === 'poise') mt.poise++; if (res.resisted) mt.resisted++; if (res.unlearned) mt.unlearned++; if (res.held) mt.held++; if (res.burned) mt.burned++; mt.dmgP += res.dmgP; mt.dmgR += res.dmgR; if (res.bet) { st.bet.n++; if (res.bet.won) st.bet[res.bet.won]++; } if (res.late) st.late[res.late.result]++; }
+      if (mt) { mt.t++; if (res.doubled) rang = 1; st.hit7[Math.min(12, res.dmgP)]++; if (res.habit) { st.hab.n++; if (kn.habit) { st.hab.named++; if (res.winner === 'p') st.hab.won++; } } if (res.stagger) mt.stagger++; if (res.finish === 'poise') mt.poise++; if (res.resisted) mt.resisted++; if (res.unlearned) mt.unlearned++; if (res.held) mt.held++; if (res.burned) mt.burned++; mt.dmgP += res.dmgP; mt.dmgR += res.dmgR; if (res.bet) { st.bet.n++; if (res.bet.won) st.bet[res.bet.won]++; } if (res.late) st.late[res.late.result]++; }
       if (kn && kn.sure) { st.sureN++; if (res.winner === 'p') st.sureWon++; }
       if (!res.clash) dec++;
       if (view.boredHit) boredN++;
@@ -972,6 +982,7 @@ function runChain(job) {
     endFight(seg, f);
     if (ph) endFight(ph, f);
     if (mt && won) mt.w++;
+    if (mt) { mt.rang += rang; if (won) mt.hist[Math.min(HIST - 1, turns)]++; }
     if (duel.altar && duel.altar.act === 4) { const q4 = st.rule[duel.altar.rule] || (st.rule[duel.altar.rule] = { n: 0, w: 0, t: 0 }); q4.n++; q4.t += turns; if (won) q4.w++; }
     st.lenHist[Math.min(63, turns)]++;
     st.duels++; if (big) st.big7++;

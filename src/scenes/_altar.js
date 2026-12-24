@@ -24,10 +24,9 @@
   function create(K) {
     var E = R.Engine, G = R.Game, A = R.Altar, S = K.S, L = K.L, run = G.run, AU = R.Audio;
     var st = R.Stage.create({ sfx: function (n, p) { sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return L.floorY; } });
-    var AR = { y: 0, h: 0 }, P = st.p, V = st.r, room = { st: st, id: 'altar' };
-    var hold = false, card = null, shown = null, know = null, mind = null, wheel = null, bet = null, ended = false, odds = {}, law = null, lawC = 10, lawT = 0, roll = 0, stripT = 1;
-    var bars = { p: 0, r: 0, fp: 0, fr: 0 }, choosing = null, fly = null, over = null, cut = null, title = null, name = null, lit = 0, boltT = 3, boltN = 0, lates = 0, brokeT = 0;
-    var seen = (G.meta.altar && G.meta.altar.seen) || 0;
+    var AR = { y: 0, h: 0 }, P = st.p, V = st.r, room = { st: st, id: 'altar' }, F = R.False7.create(K, st, room);
+    var hold = false, card = null, habit = null, habitT = 0, shown = null, know = null, mind = null, wheel = null, bet = null, ended = false, odds = {}, law = null, lawC = 10, lawT = 0, roll = 0, stripT = 1;
+    var bars = { p: 0, r: 0, fp: 0, fr: 0 }, choosing = null, fly = null, name = null, lit = 0, boltT = 3, boltN = 0, lates = 0, brokeT = 0;
 
     function sfx(n, q) { if (AU) AU.sfx(n, q); }
     function ui(k, v) { var u = (R.Text.ui || {})['seventh_' + k] || ''; if (v) for (var q in v) u = u.replace('{' + q + '}', v[q]); return u; }
@@ -38,8 +37,8 @@
       return { who: D.who, mask: D.mask || (D.who === 'rival' ? S.rvOpts[0].mask : null), swap: !!D.swap && S.duel.phase === 1, souls: Math.min(66, (G.meta.memory && G.meta.memory.deaths) || 0), k: 0, held: S.duel.altar.stolen, flash: 0 };
     }
     function read() {                          // the public state of the rules, once per change
-      var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act();
-      wheel = A.wheel(d); know = A.known(d); bet = a.bet ? A.betOn(d) : null;
+      var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act(), e;
+      e = habit && habit.id; wheel = A.wheel(d); know = A.known(d); habit = know.habit; if (habit && habit.id !== e) habitT = 0.6; bet = a.bet ? A.betOn(d) : null;
       if (wheel && i >= 0 && i !== wheel.i) { i = (wheel.i - i + 6) % 6; roll = (i > 3 ? i - 6 : i) * 11; }
       st.opts.held = a.stolen;
       bars.p = a.poise.p / a.max.p; bars.r = a.poise.r / a.max.r;
@@ -55,36 +54,33 @@
       else if (a.law && a.rest < 9) { law = a.rest > 1 ? 'THREE BLOWS AT ONCE IN ' + a.rest + ' TURNS' : 'NEXT TURN: THREE BLOWS AT ONCE'; lawC = 21; }
       if (law !== i) lawT = 0.3;
     }
-    // What each button would do now if it wins and if it loses. Played on copies by the real rules, with nothing of the seal.
-    function sim(m, r) {
-      var c = R.Combat.clone(S.duel), e, q = { p: 0, r: 0, over: null, poise: false }, i, bled;
-      c.intel = null; c.pendingEvents = [];
-      e = R.Combat.resolve(c, m, r);
-      for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') q[e.events[i].side] += e.events[i].n;
-      if (!c.over) { bled = c.tally.lostP; R.Combat.beginTurn(c); q.p += c.tally.lostP - bled; }     // an open wound takes its share before the next choice
-      q.over = c.over; q.poise = e.finish === 'poise';
-      return q;
-    }
+    // What each button would do now if it wins and if it loses: played on copies by the real rules, with nothing of the seal.
+    function sim(m, r) { var q = A.forecast(S.duel, shown && shown.tell, m, r); q.p += q.bled; return q; }
     function reckon(legalR) {
-      var a = S.duel.altar, i, m, o, w, l, was = odds, c;
+      var a = S.duel.altar, i, m, o, w, l, was = odds, c, x;
       odds = {};
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
         o = odds[m] = { hit: null, risk: 'SAFE', dead: false, tag: null, col: 21, t: 0.25 };
-        c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
         w = legalR.indexOf(BEATS[m]) >= 0 ? sim(m, BEATS[m]) : null;
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
-        else { o.hit = 'NO HIT'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
-        if (l) { o.risk = '\u2665-' + l.p; o.dead = l.over === 'r'; }
+        c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
+        if (!w) { o.hit = 'NO HIT'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
+        x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
+        if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
+        o.dead = !!l && l.dead;
         o.c = !w ? 9 : 21;
         if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
+        else if (w && w.held) { o.tag = 'IT HOLDS ON'; o.col = 9; }
         else if (w && !w.r) { o.tag = 'BLOCKED'; o.col = o.c = 8; }
         else if (a.burn === m) { o.tag = 'BURNS +' + A.TUNE.BURN; o.col = 22; }
         else if (bet === m) { o.tag = 'BET ' + a.bet.stake; o.col = 19; }
         else if (wheel && wheel.top === m) { o.tag = 'HALVED'; o.col = 8; o.c = 8; }
         else if (wheel && wheel.fresh.indexOf(m) >= 0) { o.tag = 'UNSEEN +' + A.TUNE.UNLEARNED; }
-        if (c && c.over === 'r' && !o.dead) { o.tag = 'CLASH KILLS'; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
+        else if (l && wheel && wheel.edge && wheel.top === BEATS_BY[m]) { o.tag = 'ITS BEST +' + wheel.edge; o.col = 19; }
+        if (!o.hot && c && c.over === 'p') { o.tag = 'CLASH ENDS'; o.col = 23; o.hot = true; }
+        if (c && c.dead && !o.dead) { o.tag = 'CLASH KILLS'; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
       }
     }
@@ -288,7 +284,9 @@
         if (!res.over) yield* st.turnWheel(e.i, {}); else st.setWheel(S.duel.altar.wheel);
       }
       if (has(ev, 'hold_poise')) word(ui('hold_poise'), 9);
-      if (res.stagger && !res.over) { word(ui('posture_p'), 19); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
+      if (has(ev, 'habit') && !res.over) { word(ui('habit'), 21); sfx('mind'); }
+      if (has(ev, 'habit_drop') && !res.over) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
+      if (res.stagger && !res.over) { word(ui('posture_p'), 19); if (res.clash) word(ui('clash_p'), 9); brokeT = 0.6; E.buzz([30, 40, 80]); yield* st.quick(st.stagger('p')); }
       if (res.finish === 'poise') { word(ui('posture_r'), 23); E.buzz([40, 40, 120]); yield* st.quick(st.posture('r')); }
       S.beat = -1; read(); K.syncHp(); K.setLegal(); heat();
       if (!res.over && (e = has(ev, 'toll'))) yield* tolling(e);
@@ -323,7 +321,7 @@
         else if ((e = has(ev, 'edge'))) word('ITS BEST BLOW +' + e.n, 19);
         else if (res.unlearned) word('NEVER LEARNED +' + A.TUNE.UNLEARNED, 21);
         else if (res.resisted) word(WORD[res.pm] + ' HALVED', 8);
-        else if (has(ev, 'overkill')) word('OVERKILL', 23, true);
+        else if (has(ev, 'overkill') && w === 'p') word('OVERKILL', 23, true);
         if (S.duel.tension === 0 && res.tensionBefore > 0) S.pipPop = 0.3;
         strain(res);
       };
@@ -378,7 +376,7 @@
     // ---------------------------------------------------------------- one movement ends, the next begins
     function* choose(kind, open) {
       var m = null;
-      choosing = { kind: kind, open: open, t: 0, heal: kind === 'fin' ? healed() : 0 };
+      choosing = { kind: kind, open: open, t: 0, gift: kind === 'fin' ? healed() : null };
       S.legal.S = open.S; S.legal.G = open.G; S.legal.F = open.F;
       S.bub = null; S.choice = null; S.only = null; S.hint = null; S.infoLine = null; S.press = null;
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
@@ -388,10 +386,10 @@
       m = S.choice; choosing = null; sfx('draw', { sec: 1.6 }); E.buzz(30);
       return m;
     }
-    function healed() { var d = S.duel, T = A.TUNE; return Math.min(d.p.maxHp - d.p.hp, T.BREATH + (R.Run.PHASE2_HEAL || 0)); }
+    function healed() { return A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0); }
 
     room.next = function* () {
-      var old = S.duel, nextD, m, duel, i, base, D, hpWas = old.p.hp, sting;
+      var old = S.duel, nextD, m, duel, i, base, D, hpWas = old.p.hp, sting, trick;
       E.timeScale = 1; S.noSkip = true; S.resolving = false; S.rSigil = 'gone'; S.pSigil = 'gone'; S.tell = null; shown = null; mind = null; ended = true;
       if (AU) { AU.heartbeat(0); if (AU.intensity) AU.intensity(0.15); }
       st.kit.reset(); st.kit.face(P); st.kit.face(V); st.kit.play(V, 'kneel', 0.2);
@@ -401,15 +399,15 @@
       m = A.finish(old, m);
       R.Run.endDuel(run, G.meta, 'p', null);
       duel = R.Run.nextPhase(run, { finish: m });
-      G.save();
       nextD = R.Run.cfg(run, duel);
-      sting = nextD.change === 'cut';
+      trick = R.False7.choose(G.meta, duel.altar.act, duel.phase, run.form7 || [], G.crng);      // does it end here? (_false7.js)
+      sting = !!trick && trick.big && trick.id !== 'title';
+      G.save();
       if (AU) AU.music(null, sting ? 1.6 : 0.5);
       S.hp.r = 0; S.lag.r = Math.min(S.lag.r, 1);
       yield* st.quick(st.finisher(m, old.altar.act, sting));
       if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); }
-      if (sting) yield* falseEnding(hpWas);
-      else if (nextD.change === 'mirror') yield* falseTitle();
+      if (trick) yield* F.play(trick.id, { to: duel.altar.act, act: old.altar.act, duel: duel, hp: duel.p.hp, again: trick.again, line: falseLine });
       else { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
       S.duel = duel; K.setForm(duel); torn = null;
@@ -427,40 +425,16 @@
       read(); ended = false; stripT = 0;
       D = duel.altar.stolen ? null : opener();
       if (D) K.say(D, true);
-      i = due; due = []; cards(S.form.cards); cards(i);       // what is new here comes before what is still untold
+      i = due.filter(function (id) { return !R.Run.LOCAL[id]; }); due = []; cards(S.form.cards); cards(i);       // what is new here comes before what is still untold
       S.noSkip = false;
     };
 
-    function hush() { for (var i = 0; i < S.floats.length; i++) S.floats[i].life = 0; }
-    // The victory screen. It is no copy: the real scene, with this run's Rival, until he cuts it.
-    function* falseEnding(hp) {
-      var s = run.stats, again = seen > 1, until, W = R.Scenes.victory, keep = G.last, rec = R.Forge.of(run), c;
-      st.kit.play(V, 'death'); sfx('final_blow'); yield 0.7; st.kit.play(P, 'victory'); S.bub = null;
-      yield* K.sayWait(line('false_1'), again ? 0.2 : 0.8); S.bub = null;
-      hush(); over = { t: 0, real: false }; S.tapped = false; until = S.clock + (again ? 0.5 : 1.4);
+    function falseLine(id, again) { return line('false_' + (id !== 'over' ? id : again ? 'again' : 'cut')); }      // his first words when it breaks
+    function* last(text, sec) {                // his line while the picture is already going: nobody waits for a full stop
+      var until = S.clock + sec;
+      S.tapped = false; if (text) K.say(text, true);
       yield function () { return S.clock >= until || S.tapped; };
-      G.last = { won: true, rec: rec, hp: hp, turns: s.turns || 0, score: G.brain.runScore() || 0, unlocks: [], made: { first: !G.meta.forge.made[rec.key] } };
-      W.enter(); G.last = keep; over.real = true;
-      until = S.clock + (again ? 5 : 11);
-      yield function () { if (S.tapped) W.down(-1, -1); return W.peek().done && (S.tapped || S.clock >= until); };
-      yield 0.3;
-      if (AU) AU.music(null, 0.05);
-      over.stop = true; sfx('screen_cut'); E.buzz([60, 30, 160]); yield 0.24;     // it stops moving
-      c = document.createElement('canvas'); c.width = 180; c.height = E.H; W.draw(c.getContext('2d')); W.exit();
-      cut = { t: 0, page: c }; E.hitStop(0.06); E.shake(5, 0.4); E.flash(23, 0.08);
-      yield 0.5; over = null; cut = null;
-      K.say(line(again ? 'false_again' : 'false_cut'), true);
     }
-    // The first screen of the game: the real one again, dead buttons and all. Until it blinks.
-    function* falseTitle() {
-      var T = R.Scenes.title, until;
-      S.bub = null; E.flash(1, 0.3); st.kit.black(1); yield 0.35; hush(); T.enter(); title = { t: 0, look: false }; st.kit.black(0); sfx('title_false');
-      S.tapped = false; until = S.clock + (seen > 2 ? 1.8 : 3.4);
-      yield function () { return S.clock >= until || S.tapped; };
-      S.tapped = false; title.look = true; if (AU) AU.music(null, 0.02); sfx('eye'); yield 0.75;
-      K.say(line('false_title'), true); yield 0.5; S.bub = null; yield 0.05; title = null; T.exit();
-    }
-
     // ---------------------------------------------------------------- the end of it
     room.outro = function* (winner) {
       var m, t;
@@ -475,22 +449,21 @@
         if (AU && AU.resolve) AU.resolve();
         S.hp.r = 0; S.lag.r = 0; K.hpText();
         yield* st.quick(st.end(m));
-        t = line('end_' + m); if (t) yield* K.sayWait(t, 1.4);
-        yield 0.4;
+        yield* last(line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
         G.duelOver('p');
       } else {
         if (AU) AU.music(null, 1.2);
         E.buzz(200);
         yield* st.quick(st.defeat());
-        t = line('death_' + act()); if (t) yield* K.sayWait(t, 0.8);
-        S.dying = 0.001; yield 0.8;
+        t = line('death_' + act()); S.dying = 0.001;
+        yield* last(t, 1.2);
         G.duelOver('r');
       }
     };
 
     // ---------------------------------------------------------------- input
     room.pick = function () { return false; };
-    room.skips = function () { return !!(title || over); };          // his screens: any tap or key moves them on
+    room.skips = function (x, y, k) { if (!F.on) return false; F.tap(x, y, k); return true; };          // his screens: any tap or key moves them on
     room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || (kind === 'honesty' && !S.tell); };
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
     room.place = function () { return 0; };
@@ -499,21 +472,21 @@
     // ---------------------------------------------------------------- frame
     room.update = function (dt) {
       var i, d = S.duel, k;
-      lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (card) card.t += dt;
+      lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
       if (press) press.update(dt);
       if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
-      if (over && over.real && !over.stop) R.Scenes.victory.update(dt); if (title && !title.look) R.Scenes.title.update(dt);
+      if (F.on) F.update(dt);
       if (st.long && S.tapped) { S.tapped = false; st.skip = true; }
       for (i = 0; i < S.floats.length; i++) if (S.floats[i].life > 0 && S.floats[i].a) S.floats[i].x = at(S.floats[i].a);
       bars.fp += (bars.p - bars.fp) * Math.min(1, dt * 6); bars.fr += (bars.r - bars.fr) * Math.min(1, dt * 6);
-      if (fly) fly.t += dt; if (over && !over.stop) over.t += dt; if (cut) cut.t += dt; if (title) title.t += dt; if (choosing) choosing.t += dt;
+      if (fly) fly.t += dt; if (choosing) choosing.t += dt;
       if (name) { name.t += dt; if (name.t > 2.4) name = null; }
       if (!st.long && st.act === act()) {      // the place gives way as he does
         k = 1 - Math.max(0, S.hp.r) / d.r.maxHp; if (S.hp.r > 0 && k > st.opts.k) st.opts.k += Math.min(dt * 0.6, k - st.opts.k);
         if (st.act === 2) { boltT -= dt; if (boltT <= 0) { boltN = boltN ? boltN - 1 : 2; boltT = boltN ? 0.08 : 4 + (Math.sin(lit * 13) + 1) * 3; st.opts.flash = boltN & 1 ? 1 : 0.5; if (boltN === 2 && !hold) sfx('thunder', { vol: 0.4 }); } else st.opts.flash = Math.max(0, st.opts.flash - dt * 6); }
       }
-      st.update(hold ? dt * st.BREATH : dt);
+      if (!F.frozen) st.update(hold ? dt * st.BREATH : dt);
     };
     function plate(g, text, x, y, col) {
       var w = (R.Font.width(text) >> 1) + 3;
@@ -546,7 +519,13 @@
       if (law) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 10); x = a.toll !== null ? 98 : 90;
         R.Font.draw(g, law, x, y + 1, lawT > 0 ? 23 : a.toll === 0 && Math.floor(S.clock * 3) & 1 ? 19 : lawC, C2);
-        if (a.toll !== null) for (i = 0; i < 3; i++) { g.fillStyle = hex(i < 3 - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
+        if (a.toll !== null) for (i = 0; i < A.TUNE.TOLL; i++) { g.fillStyle = hex(i < A.TUNE.TOLL - a.toll ? 19 : 5); g.fillRect(3 + i * 5, y + 3, 4, 4); }
+        y += 10;
+      }
+      if (habit) {                             // his habit, named: gold while it holds this very turn. The dots: how often it can still be used
+        n = !!habit.move && S.input; g.fillStyle = hex(n ? 21 : 1); g.fillRect(0, y, 180, 10);
+        R.Font.draw(g, ui('habit_' + habit.id), 86, y + 1, n ? 1 : habitT > 0 ? 23 : 9, C2);
+        for (i = 0; i < A.TUNE.HABIT; i++) { g.fillStyle = hex(i < habit.left ? n ? 1 : 21 : 5); g.fillRect(168 + i * 6, y + 3, 4, 4); }
         y += 10;
       }
       g.fillStyle = hex(4); g.fillRect(0, y, 180, 1);
@@ -555,9 +534,8 @@
 
     room.draw = function (g) {
       var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
-      if (title) { drawTitle(g); return; }
-      if (cut) { g.fillStyle = hex(1); g.fillRect(0, 0, 180, E.H); } else if (!over || !over.real) st.draw(g);
-      if (over) { drawOver(g); return; }
+      if (F.on) { F.draw(g); return; }
+      st.draw(g);
       top = ended || press && press.on() ? L.arenaY : strips(g);
       if (card) top = drawCard(g, top + 3);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
@@ -632,7 +610,7 @@
       }
       g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
       R.Font.draw(g, o.hit, x + 6, by + 1 - (pop ? 1 : 0), pop ? 23 : burn ? 22 : o.c);
-      if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === 'SAFE' ? 28 : 19, RT);
+      if (o.dead) skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === 'SAFE' ? 28 : o.big && f & 4 ? 23 : 19, RT);
       if (o.tag) {
         w = (R.Font.width(o.tag) >> 1) + 3; k = y - 5 - (pop ? 2 : 0) + (press ? 1 : 0); i = o.hot && f & 4;
         g.fillStyle = hex(i ? 19 : o.col); g.fillRect(x + 27 - w, k, w * 2 + 1, 10); g.fillStyle = hex(1); g.fillRect(x + 28 - w, k + 1, w * 2 - 1, 8);
@@ -654,7 +632,7 @@
       if (!fly) { R.Font.draw(g, 'TAKEN', x + 28, y + (h >> 1) - 12, 19, C2); R.Font.draw(g, 'WIN OR', x + 28, y + (h >> 1) + 2, 9, C2); R.Font.draw(g, 'CLASH', x + 28, y + (h >> 1) + 11, 9, C2); }
     }
     function drawChoice(g) {
-      var i, m, y = L.bandY, end = choosing.kind === 'end', open, l, j, d = S.duel, T = A.TUNE, miss = d.p.maxHp - d.p.hp, c;
+      var i, k, m, y = L.bandY, end = choosing.kind === 'end', open, l, j, d = S.duel, T = A.TUNE, c;
       g.fillStyle = hex(1); g.fillRect(0, y + 1, 180, L.btnY - y - 1);
       R.Font.draw(g, end ? 'HOW DOES IT END?' : ui('choose'), 90, y + 4, Math.floor(S.clock * 2) & 1 ? 23 : 21, C);
       for (i = 0; i < 3; i++) {
@@ -663,36 +641,13 @@
         if (end) { l = CHOICE.end[m]; R.Font.draw(g, l[0], c, y + 22 + j, MCOL[m], C2); R.Font.draw(g, l[1], c, y + 32 + j, MCOL[m], C2); continue; }
         if (!open) { R.Font.draw(g, 'USED', c, y + 24, 6, C2); R.Font.draw(g, 'LAST TIME', c, y + 34, 6, C2); continue; }
         R.Font.draw(g, CHOICE[m], c, y + 17 + j, MCOL[m], C2);
-        l = m === 'G' ? choosing.heal : Math.min(miss, T.BREATH);
-        if (l || m === 'G') R.Font.draw(g, l ? 'YOU \u2665+' + l : 'BLOCK 1', c, y + 29 + j, m === 'G' ? 28 : 9, C2);
-        l = m === 'S' ? 'IT \u2665-' + T.CUT_HP : m === 'F' ? 'IT STRAIN+' + T.CUT_POISE : d.altar.poise.p ? 'STRAIN 0' : null;
-        if (l) R.Font.draw(g, l, c, y + 39 + j, m === 'G' ? 28 : 21, C2);
+        l = m === 'S' ? ['NEXT: IT', '\u2665-' + T.CUT_HP] : m === 'F' ? ['NEXT: IT', 'STRAIN +' + T.CUT_POISE] : [];
+        if (m === 'G') { if (choosing.gift.heal) l.push('YOU \u2665+' + choosing.gift.heal); if (choosing.gift.block) l.push('BLOCK ' + choosing.gift.block); if (d.altar.poise.p) l.push('STRAIN 0'); }
+        for (k = 0; k < l.length; k++) R.Font.draw(g, l[k], c, y + 28 + k * 9 + j, m === 'G' ? 28 : 21, C2);
       }
-    }
-    // The false ending: a black page, the real victory screen, and the two pieces of it.
-    function drawOver(g) {
-      var t, k, H = E.H, i, m, W = R.Scenes.victory;
-      if (!cut) {
-        if (over.real) { W.draw(g); return; }
-        g.globalAlpha = Math.min(1, Math.ceil(over.t * 12) / 4); g.fillStyle = hex(1); g.fillRect(0, 0, 180, H); g.globalAlpha = 1;
-        if (over.t > 0.3) R.Font.draw(g, ui('over'), 90, (H >> 1) - 20, 21, CB);
-        return;
-      }
-      t = Math.min(1, cut.t / 0.5); k = Math.round(t * t * (H * 0.75)); m = Math.round(t * t * 60);
-      for (i = 0; i < 2; i++) {                // along one clean diagonal
-        g.save(); g.beginPath();
-        if (!i) { g.moveTo(0 - m, 0 - k); g.lineTo(180 - m, 0 - k); g.lineTo(180 - m, H * 0.36 - k); g.lineTo(0 - m, H * 0.62 - k); } else { g.moveTo(180 + m, H * 0.36 + k); g.lineTo(180 + m, H + k); g.lineTo(0 + m, H + k); g.lineTo(0 + m, H * 0.62 + k); }
-        g.closePath(); g.clip(); g.drawImage(cut.page, i ? m : -m, i ? k : -k); g.restore();
-      }
-      if (cut.t < 0.12) { g.strokeStyle = hex(23); g.lineWidth = 3; g.beginPath(); g.moveTo(-4, H * 0.625); g.lineTo(184, H * 0.355); g.stroke(); }
-    }
-    function drawTitle(g) {
-      var B = R.SceneKit.layout(), y = B.top + Math.round(B.h * 0.56) - 33, k = Math.floor(S.clock * 30) & 1;
-      R.Scenes.title.draw(g);
-      if (title.look) { g.fillStyle = hex(23); g.fillRect(76, y, 9, 3); g.fillRect(95, y, 9, 3); g.fillStyle = hex(19); g.fillRect(79 + k, y, 3, 3); g.fillRect(98 + k, y, 3, 3); }
     }
     // True while the whole screen is his: duel.js draws no HUD then.
-    room.takes = function () { return !!(title || over); };
+    room.takes = function () { return F.on && F.full; };
     return room;
   }
 
