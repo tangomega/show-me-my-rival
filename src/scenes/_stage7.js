@@ -178,7 +178,7 @@
     var cv = CVS.cv, wg; cv.width = W; cv.height = 210; wg = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
     wg.imageSmoothingEnabled = false;
     var warmCv = CVS.warm, warmG; warmCv.width = warmCv.height = 1; warmG = warmCv.getContext('2d');
-    var cam = { x: 0, z: 1, foc: 90, zt: 1, punch: 0, kx: 0, ky: 0, roll: 0, rollT: 0, sh: 0, creep: 0, look: 0, fast: 6, hold: null, zf: 0 };
+    var cam = { x: 0, z: 1, foc: 90, zt: 1, punch: 0, kx: 0, ky: 0, roll: 0, rollT: 0, sh: 0, creep: 0, look: 0, fast: 6, hold: null, zf: 0, up: 0, low: 4, wait: 0, y0: 0, y1: 0 };
     var acam = { x: 0, y: 0, z: 1 }, aopt = { floorY: 138, k: 0, souls: 0, held: null, flash: 0, top: 0, bottom: 170 };
     var breathing = false, moved = false, frozenN = 0, dark = 0, darkT = 0, dim = 0, black = 0;
     var sil = { t: 0, mode: 0, bg: 1, a: 10, b: 19 };
@@ -448,8 +448,25 @@
       cam.punch *= Math.max(0, 1 - 7 * dt);
       d = Math.max(0, 1 - 11 * dt); cam.kx *= d; cam.ky *= d; cam.roll *= Math.max(0, 1 - 8 * dt); cam.sh *= Math.max(0, 1 - 9 * dt); if (cam.sh < 0.3) cam.sh = 0;
       n = rdt * 6; dim += clamp((arena ? 0 : (st.busy ? DIMB : DIMI)[st.act] || 0) - dim, -n * 0.6, n * 0.6); dark += clamp(darkT - dark, -n, n);
+      if (!arena) reach(rdt);
       warmStep();
     };
+
+    // How far above the floor the picture has to reach (cam.up: six units of air over the higher head, wherever its pose has put it) and how far down (cam.low).
+    // Up at once and a little ahead of a leap, down late and slowly, so that a nodding head moves nothing. In the eighth the clock on the sun has to stay in sight as well.
+    function reach(rdt) {
+      var k, a, u = st.act === 8 ? 134 : 40, now = u, low = -200, y, v;
+      for (k = 0; k < 2; k++) {
+        a = k ? V : P; v = k ? cam.y1 : cam.y0; if (k) cam.y1 = a.y; else cam.y0 = a.y; if (a.hidden || a.sink || a.off || a.free) continue;
+        y = (a.eyeY === undefined ? 50 : a.eyeY) + 12 - a.y; now = Math.max(now, y); v = (v - a.y) / rdt; u = Math.max(u, y, y + clamp(v, 0, 400) * 0.06); low = Math.max(low, a.y + 5, 20 - y);
+      }
+      if (low < -199) low = 4;
+      if (u > cam.up) { cam.up = Math.max(now - 4, cam.up + (u - cam.up) * Math.min(1, rdt * 20)); cam.wait = 0.2; } else if ((cam.wait -= rdt) < 0 && u < cam.up - 5) cam.up += (u + 3 - cam.up) * Math.min(1, rdt * 4);
+      cam.low = Math.max(low, cam.low + (low - cam.low) * Math.min(1, rdt * 5));
+    }
+    function framed() { return hd && !arena && !st.scene; }                     // the scene of the Storm leads its own eye
+    // where the floor lies: a leap that is higher than the picture lets it sink, never lower than the tallest phone has it
+    function sunk(h, fy) { return arena || st.scene || !R.Lens7 ? fy : fy + clamp(Math.round(cam.up) - fy, 0, Math.max(0, Math.min(h - 6, 178) - fy)); }
 
     // ---------------------------------------------------------------- draw
     // a body that is drawn live: mode 0 lit, 1 solid in col, 2 cut out with a thread of col, 3 as it was last shown. false: an old body, draw it the old way
@@ -569,18 +586,20 @@
     var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : { peak: no, slabs: no, chips: no, dust: no, gash: no, after: no, lamp: no, hush: no, hot: no, speed: no, gust: no };      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
     var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-      var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b;
-      if (Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
+      var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
+      if (arena && Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
+      if (framed()) sw = clamp((cam.up + cam.low) * W / cv.height, sw, W);
       if (!P.free && !V.free && !V.off && !P.hidden && !V.hidden) {
         k = arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
         a = Math.min(P.x - m, V.x - m - (V.flip ? k * 0.4 : k)); b = Math.max(P.x + m, V.x + m + (V.flip ? k : k * 0.4));
+        if (framed()) for (k = 0; k < 2; k++) { lo = k ? V : P; hi = lo.x + (lo.flip ? 4 - lo.eyeX : lo.eyeX - 4); if (lo.eyeX !== undefined) { a = Math.min(a, hi - 11); b = Math.max(b, hi + 11); } }
         sw = Math.max(sw, Math.min(W, hd ? b - a : Math.ceil((b - a) / 2) * 2));                // never crop a fighter while the zoom catches up
         if (!arena && !hd) sw = even(sw, sw - 5);
         lo = b - sw / 2; hi = a + sw / 2;
         if (lo > hi) x = (lo + hi) / 2; else x = clamp(x, lo, hi);
       } else if (!arena && !hd) sw = even(sw, 0);
       if (!arena && cam.creep > 0) x += Math.sin(live * 0.6) * 3.4 * cam.creep;      // the held breath: the eye drifts, and the room moves behind them
-      VW.sw = sw; VW.x = clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
+      VW.sw = sw; VW.x = clamp(x + cam.kx + jolt, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
     }
     var VW = { sw: W, x: 0 }, EVEN = [180, 144, 120, 90];
     function even(sw, min) { for (var k = 0; k < 4; k++) if (Math.abs(sw - EVEN[k]) < 6 && EVEN[k] >= min) return EVEN[k]; return sw; }
@@ -589,7 +608,7 @@
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, top, n, first, second;
       if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
-      moved = false;
+      moved = false; fy = sunk(h, fy);
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
       hd = R.Lens7 && (!arena || arena.light) ? R.Lens7.layers(h) : null;
       var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = B;
@@ -642,11 +661,12 @@
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
       top = Math.min(P.hidden ? 0 : P.y, V.hidden || V.off ? 0 : V.y);
       wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
+      if (framed()) { u = fy - cam.up; sy = Math.min(sy, u); sy = Math.max(sy, Math.min(u, fy + cam.low - sh)); }
       sy = clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
       if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
       sx = clamp(sx, 0, W - sw);
       g.imageSmoothingEnabled = false;
-      n = Math.round(cam.roll + tilt);
+      n = arena ? Math.round(cam.roll + tilt) : 0;
       if (hd) present(g, A.y, h, fy, sx, sy, sw, sh);
       else {
       if (st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
@@ -678,7 +698,7 @@
       for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
       }
       q.chroma = q.flat === 1 ? 0 : Math.max(q.chroma, Math.min(0.9, cam.sh * 0.22 + cam.punch * 1.4));
-      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = cam.roll + tilt; VO.flip = st.flipY; AY = ay;
+      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : 0; VO.flip = st.flipY; AY = ay;
       g.clearRect(0, ay, W, h); E.under = under;
     }
     st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
