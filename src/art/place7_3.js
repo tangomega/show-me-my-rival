@@ -159,7 +159,7 @@ f([4, -59, 7, -58, 9, -54, 8, -47, 5, -46, 2, -50, 2, -55], 2); f([-9, -41, -1, 
     var w = (X - 90) / p - cx; g.save(); g.transform(dir || 1, 0, w / EYE, 1, 90 + w, fy); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore();
   }
   function put(g, cv, x, y) { g.drawImage(cv, Z.half(x), Z.half(y), cv.width, cv.height); }
-  function there(q, n) { return n >= (q.at || 0) && n <= (q.to === undefined ? 9 : q.to); }
+  function there(q, n) { return !(A.gone && (q.id === 'some' || q.id === 'all')) && n >= (q.at || 0) && n <= (q.to === undefined ? 9 : q.to); }
   // where it stands now: first in the door, then between the two, then at his back. Only ever called when it may change
   function stand(n, cx, l) {
     var s = A.st, px = s ? s.p.x - cx : 40, rx = s ? s.r.x - cx : 130, d = rx < px ? -1 : 1, x = n < 3 ? M.round((px + rx) / 2 + (px + d * 30 - (px + rx) / 2) * (n - 1)) : px - d * [0, 0, 0, 22, 23, 24][n]; A.step = n; A.last = l;
@@ -188,8 +188,9 @@ f([4, -59, 7, -58, 9, -54, 8, -47, 5, -46, 2, -50, 2, -55], 2); f([-9, -41, -1, 
     x = M.round(DOOR - cx * FAR); y = fy - 192 + n * 9;                   // the bolt of the scissors, and the way they have come
     g.fillStyle = hex[PAPER]; for (i = y, w = 2; i > 0; i -= 14, w += 2) g.fillRect(x - (w >> 1), i - 14, w, 14);
     i = A.cut[(n >> 1) * 2]; put(g, i.cv, x + i.x, y + i.y); put(g, A.wall.cv, A.wall.x - cx * FAR, fy + TOP);
+    A.gone = !!(A.st && A.st.opts && A.st.opts.nostair); if (A.gone) for (i = 0; i < 4; i++) { w = i ? 44 : 31; g.drawImage(A.wall.cv, i ? 0 : 13, 0, w, 114, M.round((i ? 100 + i * 44 : 113) - cx * FAR), fy + TOP, w, 114); }      // plain wall, where the stairs were
     for (i = 0; i < 5; i++) thing(g, THING[i], n, cx, fy, held); if (held) put(g, held, 39 - cx * FAR - 24, fy - 67 + 2 - 54);
-    put(g, A.rail, 173 - cx * FAR - 60, fy - 25 + 2 - 142);
+    if (!A.gone) put(g, A.rail, 173 - cx * FAR - 60, fy - 25 + 2 - 142);
     i = A.cut[(n >> 1) * 2 + 1]; put(g, i.cv, x + i.x, y + i.y); g.fillStyle = hex[Q.gold[3]]; g.fillRect(x - 2, y - 2, 5, 5); g.fillStyle = hex[Q.gold[1]]; g.fillRect(x - 2, y, 5, 1);
     x = M.round(XL - cx * FAR); if (x > 0) flank(g, x, -1, fy); x = M.round(XR - cx * FAR); if (x < 180) flank(g, x, 1, fy);
     x = ((cx + 28) % 56 + 56) % 56 - 28; g.save(); g.transform(1, 0, -x / EYE, 1, -x, fy); g.drawImage(A.floor, -90, -25, 360, 126); g.restore();

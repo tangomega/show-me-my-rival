@@ -10067,7 +10067,7 @@ function light(g, s, X, p, cx, fy, dir) {
 var w = (X - 90) / p - cx; g.save(); g.transform(dir || 1, 0, w / EYE, 1, 90 + w, fy); g.drawImage(s.cv, s.x, s.y, s.w, s.h); g.restore();
 }
 function put(g, cv, x, y) { g.drawImage(cv, Z.half(x), Z.half(y), cv.width, cv.height); }
-function there(q, n) { return n >= (q.at || 0) && n <= (q.to === undefined ? 9 : q.to); }
+function there(q, n) { return !(A.gone && (q.id === 'some' || q.id === 'all')) && n >= (q.at || 0) && n <= (q.to === undefined ? 9 : q.to); }
 function stand(n, cx, l) {
 var s = A.st, px = s ? s.p.x - cx : 40, rx = s ? s.r.x - cx : 130, d = rx < px ? -1 : 1, x = n < 3 ? M.round((px + rx) / 2 + (px + d * 30 - (px + rx) / 2) * (n - 1)) : px - d * [0, 0, 0, 22, 23, 24][n]; A.step = n; A.last = l;
 A.dir = n ? d : 1; A.X = n ? x + cx * NEAR[n] : DOOR;
@@ -10093,8 +10093,9 @@ g.imageSmoothingEnabled = false; g.fillStyle = hex[N[1]]; g.fillRect(0, 0, 180, 
 x = M.round(DOOR - cx * FAR); y = fy - 192 + n * 9;
 g.fillStyle = hex[PAPER]; for (i = y, w = 2; i > 0; i -= 14, w += 2) g.fillRect(x - (w >> 1), i - 14, w, 14);
 i = A.cut[(n >> 1) * 2]; put(g, i.cv, x + i.x, y + i.y); put(g, A.wall.cv, A.wall.x - cx * FAR, fy + TOP);
+A.gone = !!(A.st && A.st.opts && A.st.opts.nostair); if (A.gone) for (i = 0; i < 4; i++) { w = i ? 44 : 31; g.drawImage(A.wall.cv, i ? 0 : 13, 0, w, 114, M.round((i ? 100 + i * 44 : 113) - cx * FAR), fy + TOP, w, 114); }
 for (i = 0; i < 5; i++) thing(g, THING[i], n, cx, fy, held); if (held) put(g, held, 39 - cx * FAR - 24, fy - 67 + 2 - 54);
-put(g, A.rail, 173 - cx * FAR - 60, fy - 25 + 2 - 142);
+if (!A.gone) put(g, A.rail, 173 - cx * FAR - 60, fy - 25 + 2 - 142);
 i = A.cut[(n >> 1) * 2 + 1]; put(g, i.cv, x + i.x, y + i.y); g.fillStyle = hex[Q.gold[3]]; g.fillRect(x - 2, y - 2, 5, 5); g.fillStyle = hex[Q.gold[1]]; g.fillRect(x - 2, y, 5, 1);
 x = M.round(XL - cx * FAR); if (x > 0) flank(g, x, -1, fy); x = M.round(XR - cx * FAR); if (x < 180) flank(g, x, 1, fy);
 x = ((cx + 28) % 56 + 56) % 56 - 28; g.save(); g.transform(1, 0, -x / EYE, 1, -x, fy); g.drawImage(A.floor, -90, -25, 360, 126); g.restore();
@@ -32398,7 +32399,7 @@ function face(a, x) { a.flip = (x === undefined ? foe(a).x : x) < a.x; }
 var hitT = 0;
 function reset() {
 var k, a;
-LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = null;
+LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = st.opts.nostair = null;
 if (st.lent) { a = st.lent; st.lent = null; a(); }
 for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
 if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
@@ -37271,14 +37272,21 @@ shade(A, 'thrust', 0, L.x - d * 26, d < 0, 0.5, 10); yield 0.24; A.hidden = fals
 st.opts.k = k0;
 } });
 add({ id: 'thief_stairs', cell: 'S', acts: '3', who: 'x', len: 7.2, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
-var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, s = d, n = c.brief ? 1 : 4, Y = [-24, -46, -66, -84];
-cam.fast = 4; cam.zf = 1; cam.hold = 90; k.play(A, 'tell_S', 0.3, 0, 3); k.play(L, 'tell_F', 0.3, 0, 3); yield 0.5; k.puff(A.x, 0, true); k.puff(L.x, 0, true);
-for (i = 4 - n; i < 4; i++) {
-k.play(L, i & 1 ? 'leap' : 'flip', 0.24); L.trail = 0.2; k.hop(L, 90 + s * 32, 14, 0.24, Y[i]); k.sfx('step', 1 + i * 0.12); yield 0.14; k.play(A, 'leap', 0.2); A.trail = 0.2; k.hop(A, 90 - s * 4, 12, 0.24, Y[i] + 8); yield 0.2;
-k.face(A); k.cut(A, i & 1 ? 'slash2' : 'aerial', 0.08); yield 0.08; k.lune(A, i & 1, 30, 0); if (i < 3) { k.tink(c, 9 + i * 3, 0.6 + i * 0.2, Y[i] - 24); jump(k0 + 0.2 * (i + 1)); yield 0.05; dim(); yield 0.1; } else yield 0.1; s = -s;
+var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 7 : 0, C = ['slash2', 'strike', 'thrust'], H = 150;
+function step(i) { return { x: 118 + (H - 90) / 2 + i * 11 + 5, y: -36 - i * 11 }; }
+function to(a, i, sec) { var q = step(i); k.play(a, 'dash', sec); k.hop(a, q.x, 5, sec, q.y); }
+cam.fast = 3; cam.zf = 1; cam.hold = H; k.play(L, 'dash', 0.5); k.go(L, step(0).x - 14, 0.5, k.eIO); k.play(A, 'dash', 0.5); k.go(A, step(0).x - 62, 0.5, k.eIO); L.flip = A.flip = false; L.trail = A.trail = 0.3; yield 0.5;
+if (n) { put(L, step(n).x, step(n).y); put(A, step(n - 3).x, step(n - 3).y); k.face(A); k.face(L); }
+for (i = n; i < 10; i++) {
+to(L, i, 0.15); L.flip = false; if (i > 2) to(A, i - 3, 0.15); else k.go(A, step(0).x - 48 + i * 14, 0.15, k.eLin); A.flip = false; k.sfx('step', 0.9 + i * 0.05, 0.8); yield 0.16;
+if (i % 3 === 2 && i < 9) {
+k.face(L); k.cut(L, C[(i / 3) | 0], 0.07); k.cut(A, 'slash2', 0.07); k.hop(A, step(i - 2).x + 3, 4, 0.07, step(i - 2).y); yield 0.07; k.tink(c, 9 + i, 0.6 + i * 0.1, step(i).y - 20); jump(k0 + 0.1 * i); yield 0.06; dim(); k.play(L, 'guard', 0.1, 0, 1); yield 0.16;
 }
-cam.zf = 1.5; k.pose(L, 'fall', 0); k.lift(L, -92, 0.3); k.pose(A, 'aerial', 1); k.go(A, L.x, 0.3); k.lift(A, -104, 0.3); yield 0.62;
-d = way() * (A === st.p ? 1 : -1); k.cut(A, 'aerial', 0.1); k.go(A, L.x - d * 8, 0.24, k.eIn); k.lift(A, 0, 0.26, k.eIn); k.lift(L, 0, 0.24, k.eIn); A.trail = L.trail = 0.3; cam.zf = 1; cam.fast = 8; yield 0.24; L.y = 0; A.y = 0; A.airborne = false; k.lune(A, 0, 44, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'slam', 44, 0, d); k.play(A, 'crouchland', 0.24); cam.hold = null; yield* k.settle(c, 0.7);
+}
+k.play(L, 'idle'); k.play(A, 'idle'); k.face(A); L.flip = false; cam.zf = 1.2; yield 0.35; k.black(1); k.sfx('tick', 0.5); st.opts.nostair = 1; yield 0.16; k.black(0); yield 0.06;
+cam.hold = (A.x + L.x) / 2; k.face(L); yield 0.34; k.play(L, 'bow', 0.3, 0, 1); yield 0.42;
+d = 1; k.cut(A, 'aerial', 0.1); k.go(A, L.x - 10, 0.12, k.eIn); k.lift(A, L.y - 6, 0.12, k.eOut); yield 0.12; k.lune(A, 0, 34, 1); k.pose(L, 'fall', 0); k.sfx('whoosh_f', 0.7); cam.hold = null; cam.fast = 9; k.lift(A, 0, 0.3, k.eIn); k.lift(L, 0, 0.28, k.eIn); k.go(A, L.x - 14, 0.28); A.trail = L.trail = 0.3; yield 0.28;
+put(L, L.x); put(A, L.x - 14); k.lune(A, 0, 44, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'slam', 34, 0, d); k.play(A, 'crouchland', 0.24); yield* k.settle(c, 0.7);
 st.opts.k = k0;
 } });
 add({ trick: 'dark', id: 'thief_hands', cell: 'FF', acts: '3', who: 'x', len: 8.2, tags: [], fn: function* (c) {

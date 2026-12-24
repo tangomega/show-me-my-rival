@@ -147,14 +147,21 @@
 
   // ---------------------------------------------------------------- the Thief, Strike over Feint: up the light, and down along it
   add({ id: 'thief_stairs', cell: 'S', acts: '3', who: 'x', len: 7.2, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
-    var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, s = d, n = c.brief ? 1 : 4, Y = [-24, -46, -66, -84];
-    cam.fast = 4; cam.zf = 1; cam.hold = 90; k.play(A, 'tell_S', 0.3, 0, 3); k.play(L, 'tell_F', 0.3, 0, 3); yield 0.5; k.puff(A.x, 0, true); k.puff(L.x, 0, true);
-    for (i = 4 - n; i < 4; i++) {              // a step at a time, where there are no steps; one flees upwards, one follows
-      k.play(L, i & 1 ? 'leap' : 'flip', 0.24); L.trail = 0.2; k.hop(L, 90 + s * 32, 14, 0.24, Y[i]); k.sfx('step', 1 + i * 0.12); yield 0.14; k.play(A, 'leap', 0.2); A.trail = 0.2; k.hop(A, 90 - s * 4, 12, 0.24, Y[i] + 8); yield 0.2;
-      k.face(A); k.cut(A, i & 1 ? 'slash2' : 'aerial', 0.08); yield 0.08; k.lune(A, i & 1, 30, 0); if (i < 3) { k.tink(c, 9 + i * 3, 0.6 + i * 0.2, Y[i] - 24); jump(k0 + 0.2 * (i + 1)); yield 0.05; dim(); yield 0.1; } else yield 0.1; s = -s;
+    var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 7 : 0, C = ['slash2', 'strike', 'thrust'], H = 150;
+    function step(i) { return { x: 118 + (H - 90) / 2 + i * 11 + 5, y: -36 - i * 11 }; }      // the painted stair, where this camera sees it
+    function to(a, i, sec) { var q = step(i); k.play(a, 'dash', sec); k.hop(a, q.x, 5, sec, q.y); }
+    cam.fast = 3; cam.zf = 1; cam.hold = H; k.play(L, 'dash', 0.5); k.go(L, step(0).x - 14, 0.5, k.eIO); k.play(A, 'dash', 0.5); k.go(A, step(0).x - 62, 0.5, k.eIO); L.flip = A.flip = false; L.trail = A.trail = 0.3; yield 0.5;
+    if (n) { put(L, step(n).x, step(n).y); put(A, step(n - 3).x, step(n - 3).y); k.face(A); k.face(L); }
+    for (i = n; i < 10; i++) {                 // up the stairs of the house, three steps apart, and past where they end
+      to(L, i, 0.15); L.flip = false; if (i > 2) to(A, i - 3, 0.15); else k.go(A, step(0).x - 48 + i * 14, 0.15, k.eLin); A.flip = false; k.sfx('step', 0.9 + i * 0.05, 0.8); yield 0.16;
+      if (i % 3 === 2 && i < 9) {              // he turns on the step above, and it rings
+        k.face(L); k.cut(L, C[(i / 3) | 0], 0.07); k.cut(A, 'slash2', 0.07); k.hop(A, step(i - 2).x + 3, 4, 0.07, step(i - 2).y); yield 0.07; k.tink(c, 9 + i, 0.6 + i * 0.1, step(i).y - 20); jump(k0 + 0.1 * i); yield 0.06; dim(); k.play(L, 'guard', 0.1, 0, 1); yield 0.16;
+      }
     }
-    cam.zf = 1.5; k.pose(L, 'fall', 0); k.lift(L, -92, 0.3); k.pose(A, 'aerial', 1); k.go(A, L.x, 0.3); k.lift(A, -104, 0.3); yield 0.62;      // there is no higher step. They hang there
-    d = way() * (A === st.p ? 1 : -1); k.cut(A, 'aerial', 0.1); k.go(A, L.x - d * 8, 0.24, k.eIn); k.lift(A, 0, 0.26, k.eIn); k.lift(L, 0, 0.24, k.eIn); A.trail = L.trail = 0.3; cam.zf = 1; cam.fast = 8; yield 0.24; L.y = 0; A.y = 0; A.airborne = false; k.lune(A, 0, 44, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'slam', 44, 0, d); k.play(A, 'crouchland', 0.24); cam.hold = null; yield* k.settle(c, 0.7);
+    k.play(L, 'idle'); k.play(A, 'idle'); k.face(A); L.flip = false; cam.zf = 1.2; yield 0.35; k.black(1); k.sfx('tick', 0.5); st.opts.nostair = 1; yield 0.16; k.black(0); yield 0.06;      // the light goes out. The stairs with it
+    cam.hold = (A.x + L.x) / 2; k.face(L); yield 0.34; k.play(L, 'bow', 0.3, 0, 1); yield 0.42;                                       // he looks down, which is a mistake
+    d = 1; k.cut(A, 'aerial', 0.1); k.go(A, L.x - 10, 0.12, k.eIn); k.lift(A, L.y - 6, 0.12, k.eOut); yield 0.12; k.lune(A, 0, 34, 1); k.pose(L, 'fall', 0); k.sfx('whoosh_f', 0.7); cam.hold = null; cam.fast = 9; k.lift(A, 0, 0.3, k.eIn); k.lift(L, 0, 0.28, k.eIn); k.go(A, L.x - 14, 0.28); A.trail = L.trail = 0.3; yield 0.28;
+    put(L, L.x); put(A, L.x - 14); k.lune(A, 0, 44, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'slam', 34, 0, d); k.play(A, 'crouchland', 0.24); yield* k.settle(c, 0.7);
     st.opts.k = k0;
   } });
 
