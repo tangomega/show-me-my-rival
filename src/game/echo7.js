@@ -18,7 +18,7 @@
     LATE: 2,               // not before this turn: the place shows its own rule first
     LINKS: 3,              // how often the second comes again
     WIN: [2, 2, 3],        // your own move wins that exchange
-    LOSE: [4, 5, 6],       // or loses it
+    LOSE: [3, 4, 5],       // or loses it
     TIE: 1,                // nobody wins it: what is on its way grows, wherever it goes
     ECHO: 2,               // every older one that wins it
     TRUE: [0.6, 0.5, 0.45] // how often his stance is true at each exchange, before what he knows of the player

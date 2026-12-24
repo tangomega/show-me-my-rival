@@ -1,0 +1,41 @@
+// SHOW ME MY RIVAL - the words of the karma table (by the karma table thread, 24 December 2026). Proposals: Frank has not approved them.
+(function (R) {
+  'use strict';
+  R.DemoTable = {
+    ruthless: { name: "THE RUTHLESS",
+      rule: "He is up to five steps behind you, and he comes closer after every turn.",
+      law: "You never let them breathe. Now nobody lets you.",
+      out: {"S":["Nothing Left Standing","You run. He plants his blades in a row, runs through them, and each one cuts the whole picture apart until only you two are left on white."],"G":["The Open Hand","Your body attacks and cannot stop. He blocks everything with one open hand, walks you to the edge of the world, and gives you one small push."],"F":["You Got Away","You escape. You sit down at a fire. Your shadow has six blades on its back, and it stands up without you."]},
+      end: {"S":["The most ruthless of them all","You don't even slow down. Far away, somebody small walks out of a room. There is a black dot on their horizon. It is you."],"G":["The first time you stopped","You lower your blade first. He waits for the cut that always came. Nobody hunts anybody now. The black sun finally goes down."],"F":["He knew","You hold out your hand. He looks at it, then at the blade behind your back, and lets it happen. His six blades choose you."]} },
+    merciful: { name: "THE MERCIFUL",
+      rule: "He never lies: you both show your strongest blow before every round.",
+      law: "You let them live, but never as your equal. Now an equal stands up.",
+      out: {"S":["The Cut That Goes Past You","For two seconds nothing happens. Then your hood falls open, and the cut runs on behind you and opens the clouds. \"Again.\""],"G":["He Lets You Finish","You swing seven more times, each one slower. He catches every one as if it were your best, then drops his own sword to catch you."],"F":["The Empty Hand","He goes past you. No cut. You lift your sword to go on, and your hand is closed around nothing. He gives it back, handle first."]},
+      end: {"S":["The seventh, after all","He had already lowered his arms. The six blow out their lanterns, one after another, and the sun stays where it is."],"G":["Sunrise","Your blade stops a finger from his throat. Your hand opens. He takes it. Only now do you hear the crowd."],"F":["Your only lie","You offer your hand with the blade behind your back. He sees it, and takes your hand anyway."]} },
+    deceitful: { name: "THE DECEITFUL",
+      rule: "\"I will lie to you exactly once.\" And that is true.",
+      law: "You made truth worthless. Now you hear it and cannot use it.",
+      out: null,
+      end: {"S":["The first honest thing","No trick, no hand, one plain cut. It is the only true thing you did in seven fights. Under the painted face is yours."],"G":["Nobody believes you","You mean it this time. He smiles, waits for the blade, and goes on waiting. You leave. He never lowers his guard."],"F":["Two open hands","You hold out your hand. So does he. Both of you are hiding the other one. The picture cuts before we know who walks out."]} },
+    just: { name: "THE JUST",
+      rule: "Lose with a move once: forgiven. Lose with it again: 5 damage. The same goes for him.",
+      law: "You decided who deserved to live. Now you are measured the same way.",
+      out: {"S":["The Same Cut","He walks back ten steps and bows. The cut you know. It stops. He nods. The same cut again. This time it goes through you, the hill and the sky, and the sky slides apart along the line."],"G":["Paid Back","He lowers his sword and lets your best blow land. He doesn't move. Then he gives you exactly that blow back. You see the wind arrive before the sound."],"F":["His Back","He turns his back on you and waits. Your body takes the cheap shot. It is the one thing he never forgives. He doesn't turn around: the blade comes back under his arm."]},
+      end: {"S":["His second","He kneels and turns his neck to you, the way he would want it. One clean cut, no music. Then the first of the six steps forward, and waits for your verdict."],"G":["Forgiven once","Your blade stops at his throat, exactly as his did. He lays down his sword and takes the seventh stone, among the others."],"F":["Nobody twice","You stop at his throat. He breathes out. Then you cut. All six turn their backs, and the rain doesn't stop."]} },
+    cruel: { name: "THE CRUEL",
+      rule: "When he hurts you, you can let one of the six take the wound. Then that one blocks your next hit.",
+      law: "You got here by hurting and tricking people. He never forces you to do it again. He just makes it easy.",
+      out: {"S":["Like a Dusty Coat","He lifts you by the collar and beats you like a coat: three huge swings across the picture. You land lighter each time. After the third, nobody is inside. He smooths the cloth and hangs it up seventh."],"G":["Your Own Hand","He closes his hand around your sword hand. The six come forward, and he makes your arm repeat the blow that ended each of them. The seventh is you, but the light goes out first."],"F":["He Helps You Up","He helps you up, and keeps standing up. Your feet leave the floor. He lets go, and you don't fall: you are hanging. Far below, someone small walks into the light with a sword. That is you, trying again."]},
+      end: {"S":["The seventh coat","Your sword goes through your own empty coat. You reach up to hang it with the others, and your arm is long enough."],"G":["You carry it","He offers your last wound to a coat, and you step in and take it. The coats you never used fill up without being hurt and walk out past you. If you used all six, nobody comes."],"F":["You put him on","You hold out your hand as he did. He folds himself small, and you put him on. He arrived wearing you. You leave wearing him, and at the edge of the light your knee bends the wrong way."]} },
+    savior: { name: "THE SAVIOR",
+      rule: "Whoever wins an exchange holds the other over a hole in the ice. Every spare makes the next cut deeper.",
+      law: "Six times you held out your hand to a beaten man. You didn't always mean it. Now he has all six hands.",
+      out: {"S":["It Was Quick","He cuts the cord at once. Then he spends the night trying to catch the end of it. You watch from under the ice."],"G":["One Step from the Shore","He carries you all the way across, stops one step before the shore, looks at his hand, and carries you back."],"F":["He Let You Go","He sets you on your feet and lets you walk toward the morning, as far as the cord goes."]},
+      end: {"S":["Nobody owes anybody","You cut him openly, with him watching. You walk home alone."],"G":["You meant it","You hold out your hand and mean it. He answers with one more blind hand of yours. It only surely works if no closed one is left."],"F":["The next one looks at your hand","He believes you. Then you let go. The next stranger you meet steps back from your hand."]} },
+    hollow: { name: "THE HOLLOW",
+      rule: "He wears your six faces. Win with the move you ended that one with, and it comes off for 6 damage.",
+      law: "You were everybody. Now nobody recognizes you, and you don't recognize him.",
+      out: {"S":["Everyone at Once","Six blows, in the order you dealt them, each from another body. You know all of them. The sixth has your hood."],"G":["The Blank","You hit him, and a colour goes out of you and into him. You hit again. At the end he is in full colour, and you are the one without a face."],"F":["Changing Places","You walk past each other. Nothing happens. He walks out with your hood on. He stands on the title screen until your next run."]},
+      end: {"S":["The last face you gave him","He dies with the face of the first one you ended, and looks as surprised as that one did."],"G":["Nothing behind it","You reach for the last mask and lift it off. There is nobody there. He sits down with you anyway."],"F":["Your turn","You put on his mask. In your next run you have no face, until you end the first fight."]} }
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});

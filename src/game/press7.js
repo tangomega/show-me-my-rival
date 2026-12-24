@@ -53,11 +53,11 @@
     for (i = 0; i < 3; i++) { r = MOVES[i]; o[r] = {}; for (j = 0; j < 3; j++) { m = MOVES[j]; o[r][m] = m === r ? T.SLIP : BEATS[m] === r ? -g : l; } }
     return o;
   }
-  // One answer. q: as for brain.commit, without payoff, legal moves and honesty. A broken guard stays broken here, on both sides.
+  // One answer. q: as for brain.commit, without payoff, legal moves and honesty. Up here he has all three moves again, whatever was broken or sealed below: else the answer to the other two could not lose.
   function seal(duel, brain, q) {
     var c = {}, k, s;
     for (k in q) c[k] = q[k];
-    c.payoff = payoff(duel); c.legalR = R.Combat.legal(duel, 'r'); c.legalP = R.Combat.legal(duel, 'p'); c.honestyBase = T.TRUE[of(duel).n];
+    c.payoff = payoff(duel); c.legalR = MOVES.slice(); c.legalP = R.Combat.legal(duel, 'p'); c.honestyBase = T.TRUE[of(duel).n];
     s = brain.commit(c); s.beat = null; s.shown = true;
     return s;
   }
