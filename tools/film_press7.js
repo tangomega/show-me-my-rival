@@ -1,6 +1,6 @@
 // Dev-only: films the scene of the Storm as a contact sheet, from the real stage.
 //   node tools/film_press7.js <path> [every] [scale] [from] [to]
-//   path: how it opens, then one step a link: S:S.G.F   w = win with that move; lS = lost to his Strike; c = clash; o = break off.   S:o  G:F.c.lG
+//   path: how it opens, then one step a link: S:S.G.F   w = win with that move; lS = lost to his Strike; c = clash; o = break off, d = the same and it ends him.   S:o  G:F.c.lG
 //   WAY=0..2 the road to the edge.   FLIP=1 starts them near the other end of the roof.   OUT=<folder>
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -28,7 +28,7 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/sce
       let i = 0; lab = 'open ' + op; yield* st.storm.open(op, c, WAY); mark('open'); st.storm.freeze(0); lab = 'POSE 0'; yield 0.6; t0 = k;
       for (const x of (rest || '').split('.').filter(Boolean)) {
         lab = i + ' ' + x;
-        if (x === 'c') yield* st.storm.clash(i, 'S', c); else if (x === 'o') { yield* st.storm.out(i, c); mark(lab); break; } else if (x[0] === 'l') { yield* st.storm.lose(i, x[1], c); mark(lab); break; } else { yield* st.storm.win(i, x, c); i++; }
+        if (x === 'z') { st.storm.freeze(0); yield* st.storm.bolt({ o: { hit: c.hit } }); mark(lab); break; } else if (x === 'c') yield* st.storm.clash(i, 'S', c); else if (x === 'o' || x === 'd') { c.dead = x === 'd'; yield* st.storm.out(i, c); mark(lab); break; } else if (x[0] === 'l') { yield* st.storm.lose(i, x[1], c); mark(lab); break; } else { yield* st.storm.win(i, x, c); i++; }
         mark(lab); if (i > 2) break; st.storm.freeze(i); lab = 'POSE ' + i; yield 0.6; t0 = k;
       }
       yield 0.3; done = true;
