@@ -85,7 +85,7 @@
     }
     function reckon(legalR) {
       var a = S.duel.altar, i, m, o, w, l, was = odds, c, x, end;
-      odds = {}; legalR = open_(legalR);
+      odds = {}; legalR = open_(legalR); var left = soul.left(legalR); if (left && !left.length) left = null;      // left: what the signs have proved; the buttons do not do that sum for you
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
         o = odds[m] = { hit: null, risk: SAFE, dead: false, tag: null, col: 21, t: 0.25 };
@@ -112,7 +112,9 @@
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell
         if (l && l.dead && c && !c.dead && !o.tag && !soul.kind()) { o.tag = c.p ? 'TIE: \u2665-' + c.p : 'TIE: SAFE'; o.col = 10; }      // the skull is for losing with it
         if (soul.kind()) soul.tag(m, o, w, l);
-        if (soul.kind() === 'F' && x >= S.duel.p.hp) o.dead = true;      // it may let you live, once. Nobody has told you
+        if (w && w.crack) o.crack = true;
+        if (soul.kind() === 'F' && x >= S.duel.p.hp) o.dead = true;
+        if (left) { x = [BEATS_BY[m], m].reduce(function (v, q) { return left.indexOf(q) < 0 ? v : Math.max(v, sim(m, q).p); }, 0); o.risk = '\u2665-?'; o.big = false; o.dead = x >= S.duel.p.hp; if (o.tag === 'KILLS YOU' || o.skull) { o.tag = null; o.skull = false; } }      // it may let you live, once. Nobody has told you
         if (R.Lesson7.waits(S.duel, shown && !shown.two && shown.tell || null) === m && w) { o.tag = 'IT KNOWS'; o.col = 9; o.skull = o.hot = false; o.c = 8; }
         if (was[m] && was[m].hit === o.hit && was[m].tag === o.tag) o.t = 0;
       }
@@ -312,7 +314,8 @@
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
-      else if (MOVES.some(function (m) { return odds[m] && odds[m].full; })) S.infoLine = R.Text.karma.poise;      // why it falls with that much health left
+      else if (MOVES.some(function (m) { return odds[m] && odds[m].full; })) S.infoLine = R.Text.karma.poise;
+      else if (soul.kind() === 'S' && a.stage === 5 && MOVES.some(function (m) { return odds[m] && odds[m].crack; })) S.infoLine = R.Text.karma.cracks;      // why it falls with that much health left
       S.input = true;
       yield function () { return S.choice !== null; };
       S.input = false; st.twin(null); fold(); S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
@@ -469,7 +472,7 @@
           if (res.bolt) { n = sumBy(ev, 'p', ['bolt', 'rupture']); K.hurt('p', n); if (n) num('p', '-' + n, 19, true, 8); n = sumBy(ev, 'r', ['bolt', 'rupture']); K.hurt('r', n); num('r', '-' + n, 19, true, 8); E.buzz([20, 30, 90]); }
           strain(res); return;
         }
-        n = sumBy(ev, ls, null, ['late', 'stagger', 'posture']); K.hurt(ls, n);
+        n = sumBy(ev, ls, null, ['late', 'stagger', 'posture', 'crack']); K.hurt(ls, n);
         if (res.six) { if (res.six.to > res.six.from || res.over) law = ' '; six.hit(res); if (sixv) for (e = 0; e < res.six.felled; e++) sixv.past[sixv.i++] = 'f'; }
         if (res.six && ls === 'r') { if (res.six.none) { num('r', ui('six_none'), 8, true, 0, true); sfx('resist'); } else if (n) num('r', n > 1 ? ui('six_two') : ui('six_one'), n > 1 ? 23 : 21, n > 1, 0, true); else num('r', '0', 8); }
         else num(ls, n > 0 ? '-' + n : '0', n > 0 ? 19 : 8, n >= 4 || res.doubled);
