@@ -105,7 +105,7 @@
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
       R.Font.draw(g, o.val > 0 ? o.out + ' DAMAGE ON ITS WAY TO IT' : o.val < 0 ? o.out + ' DAMAGE ON ITS WAY TO YOU' : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 3, c, C2);
       R.Font.draw(g, !o.list ? 'IT BROKE ALL OF YOUR PAST' : o.left === R.Echo7.TUNE.LINKS ? 'YOUR PAST MOVE PLAYS AGAIN' : 'YOUR PAST MOVES PLAY AGAIN', 90, L.arenaY + 13, 9, C2);
-      p = ['SHOWS', WORD[S.tell], 'TRUE ' + ask_.n + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
+      p = ['SHOWS', WORD[S.tell], 'TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
       for (i = 0; i < 3; i++) { R.Font.draw(g, p[i], w, L.arenaY + 23, i === 1 ? COL[S.tell] : 9); w += R.Font.width(p[i]) + 6; }
       p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
       R.Font.draw(g, o.val > 0 ? 'LET IT COME: IT TAKES ' + o.out : o.val < 0 ? 'LET IT COME: YOU TAKE ' + o.out : 'LET IT END HERE', 90, y + 4 + p, 23, C2);

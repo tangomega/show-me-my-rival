@@ -72,7 +72,7 @@
   };
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
   var MANNER = {
-    trust: "You believe its stances. Win by answering one: 1 less. Win any other way: 1 more. Lose by answering: 1 more.",
+    trust: "It has seen that you trust its stances. Win without believing one, and you hit 1 harder.",
     read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
     blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
     haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",

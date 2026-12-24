@@ -620,7 +620,7 @@
     reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
     // the seventh fight (SEVENTH.md)
     balance: { name: "POSTURE", line: "The bars under your health. Fill its bar and you win this stage. Fill yours: 2 more damage." },
-    stagger: { name: "YOUR POSTURE", line: "Your own bar. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
+    stagger: { name: "YOUR POSTURE", line: "The bar under your health. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
     law_one_lie: { name: "ONE LIE", line: "It seals three blows at once. Exactly one stance is false." },
     law_one_truth: { name: "ONE TRUTH", line: "It seals three blows at once. Exactly one stance is true." },
     law_no_repeat: { name: "NO TWO ALIKE", line: "No stances. One Strike, one Guard, one Feint, in any order." },

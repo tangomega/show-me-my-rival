@@ -144,7 +144,7 @@
     if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
     else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 || id.indexOf('grudge_') === 0 ? 10 : side === 'r' ? 19 : 21; }
     n.life = LANE_T;
-    n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
+    n.text = n.name;
     n.hw = (R.Font.width(n.text) >> 1) + 3;
   }
   // Is the foot of the arena taken while you choose? (the water's stance, the card over the three blows)

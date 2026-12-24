@@ -20844,7 +20844,7 @@ borrower: { name: "THE BORROWER", line: "It holds a copy of your boons." },
 likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
 reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
 balance: { name: "POSTURE", line: "The bars under your health. Fill its bar and you win this stage. Fill yours: 2 more damage." },
-stagger: { name: "YOUR POSTURE", line: "Your own bar. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
+stagger: { name: "YOUR POSTURE", line: "The bar under your health. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
 law_one_lie: { name: "ONE LIE", line: "It seals three blows at once. Exactly one stance is false." },
 law_one_truth: { name: "ONE TRUTH", line: "It seals three blows at once. Exactly one stance is true." },
 law_no_repeat: { name: "NO TWO ALIKE", line: "No stances. One Strike, one Guard, one Feint, in any order." },
@@ -21098,7 +21098,7 @@ deny: { short: 'It gains no power', line: 'It will gain no power at this fire.' 
 none: { short: '', line: '' }
 };
 var MANNER = {
-trust: "You believe its stances. Win by answering one: 1 less. Win any other way: 1 more. Lose by answering: 1 more.",
+trust: "It has seen that you trust its stances. Win without believing one, and you hit 1 harder.",
 read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
 blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
 haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
@@ -21252,11 +21252,11 @@ F: ['DECEIT', 'A WARM WELCOME', 'SUCH MANNERS', 'NOT A WORD OF IT', 'NOBODY IS L
 },
 made: { late: { adj: 'THE ONE', noun: 'THAT CAME BACK', why: 'You killed it once. It got up again, and this time you lowered the blade.' }, broke: { adj: 'THE ONE', noun: 'YOU KILLED', why: 'Six times you let it live. The seventh time it trusted you.' }, S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
 fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
-word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
+word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', hurtLine: 'A WORD THAT HURTS YOU PAYS DOUBLE', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
 trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
-yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO AIR -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'IT FEEDS YOU',
-signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE OF THEM ALWAYS MEANS A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
-feign: 'IT ONLY PRETENDED', resign: 'IT FELT YOU LOOK', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
+yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
+signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE SIGN ONLY COMES WITH LIES', allLit: 'ALL THAT ARE LEFT ARE LIT: A LIE', noneLit: 'NONE IS LIT. IT MAY STILL LIE', found: function (w) { return w + ' MEANS IT LIES'; },
+feign: 'IT ONLY PRETENDED', resign: 'IT CHANGES ITS SIGN. START AGAIN', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
 hand: ['TAKE', 'ITS HAND'],
 where: 'WHERE YOU LANDED', corner: { S: 'RUTHLESS', G: 'MERCIFUL', F: 'DECEITFUL' }, dark: '?', count: function (n, of) { return n + ' OF ' + of + ' PLACES SEEN'; },
 land: {
@@ -22930,6 +22930,7 @@ function applyStatus(st, side, name, n, opts) {
 var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
 if (!(n > 0) || f.hp <= 0) return false;
 if (side === 'r' && st.duel.trial && st.duel.trial.fresh) return false;
+if (side === 'r' && altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;
 if (side === 'r' && sixOf(st.duel) && sixOf(st.duel).fresh && (name === 'guardBroken' || name === 'sealed')) return false;
 if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {
 if (name === 'guardBroken' && st.strain) st.strain[side] = 1;
@@ -25759,7 +25760,7 @@ var MIDDLE = [2, 3, 5, 6, 7], OPENINGS = [1, 8], FORM = [1, 2, 3, 4];
 var RETURNS = { 2: {}, 5: { hp: 14 }, 6: { hp: 15 }, 7: { hp: 16 } };
 var WHEN = {
 open_mind: 'played', lean_S: 'played', lean_G: 'played', lean_F: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
-toll_2: 'held', late_2: 'late', bulwark: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
+toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
 };
 var LEADS = {
 S: { string: true },
@@ -26020,7 +26021,7 @@ if (opened(run) === 8) third = null;
 if (def.act === 8 && swap) cards.push('likeness');
 if (k === 2 && opened(run) === 8) cards = ['wheel'].concat(cards);
 if (soul7(run)) { cards = R.Karma.CARDS[soul7(run)][k].slice(); third = null; }
-later = (soul7(run) ? ['stagger'] : laterOf(run, k)).filter(function (id) { return id !== third; });
+later = (soul7(run) ? soul7(run) === 'G' ? ['stagger'] : ['stagger', 'balance'] : laterOf(run, k)).filter(function (id) { return id !== third; });
 later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
 }
 }
@@ -28668,7 +28669,7 @@ if (o.list) for (i = 0; i < 3; i++) cell(g, 31 + i * 59, MOVES[i], o.by[MOVES[i]
 g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
 R.Font.draw(g, o.val > 0 ? o.out + ' DAMAGE ON ITS WAY TO IT' : o.val < 0 ? o.out + ' DAMAGE ON ITS WAY TO YOU' : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 3, c, C2);
 R.Font.draw(g, !o.list ? 'IT BROKE ALL OF YOUR PAST' : o.left === R.Echo7.TUNE.LINKS ? 'YOUR PAST MOVE PLAYS AGAIN' : 'YOUR PAST MOVES PLAY AGAIN', 90, L.arenaY + 13, 9, C2);
-p = ['SHOWS', WORD[S.tell], 'TRUE ' + ask_.n + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
+p = ['SHOWS', WORD[S.tell], 'TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
 for (i = 0; i < 3; i++) { R.Font.draw(g, p[i], w, L.arenaY + 23, i === 1 ? COL[S.tell] : 9); w += R.Font.width(p[i]) + 6; }
 p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
 R.Font.draw(g, o.val > 0 ? 'LET IT COME: IT TAKES ' + o.out : o.val < 0 ? 'LET IT COME: YOU TAKE ' + o.out : 'LET IT END HERE', 90, y + 4 + p, 23, C2);
@@ -29716,7 +29717,7 @@ x = 90 - (w >> 1); R.Font.draw(g, h, x, y, 9); x += R.Font.width(h) + 6;
 for (i = 0; i < 3; i++) { m = MOVES[i]; n = o.r.split(m).length - 1; if (!n) continue; m = s[m] + (n > 1 ? ' x2' : ''); R.Font.draw(g, m, x, y, COL[MOVES[i]]); x += R.Font.width(m) + 6; }
 }
 function said(g, y) {
-var t = ['SHOWS', WORD[S.tell], 'TRUE ' + ask_.n + ' TIMES IN 10'], w = t.map(function (s) { return R.Font.width(s); }), x = 90 - ((w[0] + w[1] + w[2] + 12) >> 1), i;
+var t = ['SHOWS', WORD[S.tell], 'TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10'], w = t.map(function (s) { return R.Font.width(s); }), x = 90 - ((w[0] + w[1] + w[2] + 12) >> 1), i;
 for (i = 0; i < 3; i++) { R.Font.draw(g, t[i], x, y, i === 1 ? COL[S.tell] : 9); x += w[i] + 6; }
 }
 function over(g) {
@@ -31395,7 +31396,7 @@ o = ask_.o; p = S.press === 'B';
 g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
 R.Font.draw(g, 'YOU HOLD ' + o.held + ', IT HAS ' + o.hp + '. PRESS ON?', 90, L.bandY + 6, 21, C2);
 R.Font.draw(g, (o.ends && o.carryWin ? 'WIN: NEXT FORM -' + o.carryWin : 'WIN: ' + o.total) + '   TIE: ' + o.tie + '   LOSE: ' + o.keep, 90, L.bandY + 15, 9, C2);
-s = 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
+s = 'ITS STANCE IS TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
 s = 172; g.fillStyle = hex(p ? 23 : 21); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
 R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 90, y + 4 + (p ? 1 : 0), 23, C2);
 R.Font.draw(g, o.carry ? 'ITS NEXT FORM STARTS ' + o.carry + ' LOWER' : o.ends ? 'ALL OF IT FALLS NOW' : o.shed ? 'AND YOUR STRAIN DROPS BY ' + o.shed : 'TAKE IT, AND STAND BACK', 90, y + 13 + (p ? 1 : 0), 9, C2);
@@ -31501,7 +31502,7 @@ g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
 cell(g, 30, 'WIN', 'r', o.win, o.kills); cell(g, 90, 'TIE', me ? 'r' : 'p', o.tie, me ? o.tieKills : o.last && o.tie >= o.php); cell(g, 150, 'LOSE', 'p', o.lose, o.last && o.dead);
 g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 21);
 R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : o.pot + ' DAMAGE HANGS OVER ' + (me ? 'IT' : 'YOU'), 90, L.arenaY + 3, me ? 21 : 19, C2);
-R.Font.draw(g, 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
+R.Font.draw(g, 'ITS STANCE IS TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
 s = 172; g.fillStyle = hex(p ? 23 : me ? 21 : 19); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
 R.Font.draw(g, me ? 'LET IT FALL: IT TAKES ' + o.pot : 'GIVE WAY: YOU TAKE ' + o.out, 90, y + 4 + (p ? 1 : 0), 23, C2);
 R.Font.draw(g, me ? (o.last ? 'ALL OF IT, NOW' : 'ELSE IT FALLS IN ' + o.left + ' EXCHANGES') : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : o.last ? 'HALF OF IT. ITS ROW ENDS' : 'HALF NOW, OR ALL IN ' + o.left + ' EXCHANGES', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
@@ -32029,11 +32030,12 @@ if (view.k === 'G') {
 n = view.need; w = Math.floor(138 / n); g.fillRect(0, y, 180, 12); R.Font.draw(g, T.trust, 4, y + 2, trustT > 0 ? 23 : 28);
 for (i = 0; i < n; i++) { x = 36 + i * w; g.fillStyle = hex(i < view.trust ? (trustT > 0 && i >= view.trust - 2 ? 23 : 21) : 4); g.fillRect(x, y + 3, w - 2, 6); }
 y += 12;
-if (S.input) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, asking ? T.wordLine : T.heard(WORD[a.word]) + '. KEEP IT?', 90, y + 1, asking ? 21 : 10, C2); y += 11; }
+if (S.input) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, asking ? (S.duel.r.hp * 2 <= S.duel.r.maxHp ? T.hurtLine : T.wordLine) : T.heard(WORD[a.word]) + '. KEEP IT?', 90, y + 1, asking ? 21 : 10, C2); y += 11; }
 return y;
 }
 n = view.all.length; w = Math.floor(180 / n); g.fillRect(0, y, 180, 22);
-R.Font.draw(g, found ? T.found(T.signs[found]) : T.which, 90, y + 2, found ? (foundT > 0 ? 23 : 21) : 9, C2);
+c = view.all.filter(function (q) { return view.out.indexOf(q) < 0; }); a = S.input && view.signs && !found ? c.filter(function (q) { return view.signs.indexOf(q) >= 0; }).length : -1;
+R.Font.draw(g, found ? T.found(T.signs[found]) : a === c.length ? T.allLit : a === 0 ? T.noneLit : T.which, 90, y + 2, found ? (foundT > 0 ? 23 : 21) : a === c.length ? 21 : 9, C2);
 for (i = 0; i < n; i++) {
 x = Math.round(180 * (i + 0.5) / n); c = view.out.indexOf(view.all[i]) >= 0; a = S.input && view.signs && view.signs.indexOf(view.all[i]) >= 0;
 if (a && !c) { g.fillStyle = hex(29); g.fillRect(x - (w >> 1) + 1, y + 11, w - 2, 10); }
@@ -36246,7 +36248,7 @@ if (n.life > 0 && n.name === name) return;
 if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
 else { n.name = name; n.more = 0; n.born = S.clock; n.col = id.indexOf('manner_') === 0 || id.indexOf('grudge_') === 0 ? 10 : side === 'r' ? 19 : 21; }
 n.life = LANE_T;
-n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
+n.text = n.name;
 n.hw = (R.Font.width(n.text) >> 1) + 3;
 }
 function laneTaken() { return S.input && (!!S.order || !!S.room && S.room.id === 'leak'); }
