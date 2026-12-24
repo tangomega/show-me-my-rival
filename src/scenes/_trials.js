@@ -175,7 +175,7 @@
     var price = {};
     function sim(m, r) {
       var c = R.Combat.clone(S.duel), e, q = { p: 0, r: 0, over: null }, i, bled;
-      c.intel = null; c.pendingEvents = [];
+      c.intel = { called: null, honest: null, tell: shown.tell || null, pred: null, coin: false }; c.pendingEvents = [];
       TR.open(c, { habit: shown.habit });
       e = R.Combat.resolve(c, m, r);
       for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') q[e.events[i].side] += e.events[i].n;

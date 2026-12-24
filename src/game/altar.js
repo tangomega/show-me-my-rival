@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL — the seventh fight's rules (R.Altar): the wheel, balance, strings under a law, the thief, the
 // toll, the wager, the late mirror, the open mind, the finishers. Pure (no DOM, no Date, no Math.random). Design and
 // contract: SEVENTH.md §1-2, §4. altar.act is the movement id: 1 altar, 2 storm, 3 thief, 4 still water, 5 toll,
-// 6 wager, 7 late mirror, 8 the six (an opening, in the place of the altar). Which four a fight has is R.Run's (run.form7). The still water also examines one rule of the
+// 6 wager, 7 late mirror, 8 the six (an opening, in the place of the altar). Which of them a fight has is R.Run's (run.form7). The still water also examines one rule of the
 // middle movements: altar.rule is its id (2, 5, 6 or 7). What is live is read from the fields: law, toll, bet, late.
 //
 // All state is duel.altar (plain JSON). A duel without it is untouched by everything here.
@@ -103,7 +103,7 @@
     var so = SOULS[o.soul] ? o.soul : null, sn = Math.max(1, Math.min(4, int(o.stage, 1))), plain = !!so;
     if (plain) { is.soul = so; first = null; }
     var law = lawIndex(o.law) >= 0 && (holds(is, 2) || first === 'S') ? o.law : null;
-    var play = act === 4 && playOr(o.play) ? { seq: playOr(o.play), i: 0, right: 0 } : null, fierce = !!o.fierce && act !== 1 && act !== 4 && act !== SIX;
+    var play = act === 4 && playOr(o.play) ? { seq: playOr(o.play), i: 0, right: 0, grim: !!o.grim } : null, fierce = !!o.fierce && act !== 1 && act !== 4 && act !== SIX;
     var w = wheelOf(o.wheel), mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
     var a = {
       act: act, rule: rule, habit: plain ? null : habitOr(o.habit),
@@ -203,7 +203,7 @@
   // PUBLIC. Where the recital is: { i, n, of, room, met }, or null when there is none. It never says which ending it is.
   function play(duel) {
     var p = duel && duel.altar && duel.altar.play, c = p && p.seq[p.i];
-    return c ? { i: p.i, of: p.seq.length, n: c.n, room: c.room, met: c.met, back: c.blow === 'B' } : null;
+    return c ? { i: p.i, of: p.seq.length, n: c.n, room: c.room, met: c.met, back: c.blow === 'B', grim: p.grim ? p.i - p.right : 0 } : null;
   }
   // ---------------------------------------------------------------- the six (movement 8)
   // The Rival's health is the number of them left: hp === 6 - i. None of them falls to the blow that ended it (none under 'B':
@@ -299,8 +299,11 @@
   // A clash with the blow he is adapted to is his.
   function covers(duel, m) { return !!m && top(duel) === m; }
 
-  // What a clash costs the player in itself: on the deceitful route no answer is a safe one.
-  function clashes(duel) { var a = duel.altar; return !a ? 0 : a.soul === 'F' ? R.Karma.TUNE.CLASH_F[a.stage] : a.soul === 'S' ? a.rage : 0; }
+  // What a clash with move m costs the player in itself. On the deceitful route no answer is a safe one, except to a lie that was not believed.
+  function clashes(duel, m) {
+    var a = duel.altar, q = duel.intel;
+    return !a || a.soul !== 'F' || q && q.honest === false && q.tell && m !== LOSES_TO[q.tell] ? 0 : R.Karma.TUNE.CLASH_F[a.stage];
+  }
 
   // ---------------------------------------------------------------- his habit
   // At any time he has one habit: after one kind of exchange he always plays one move. on: what it follows (C a clash, R his
@@ -572,7 +575,7 @@
       if (w === 'p') { n += R.Karma.TUNE.SEEN_T; res.caught = R.Karma.TUNE.SEEN_T; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.BELIEVED; res.fooled = R.Karma.TUNE.BELIEVED; }
     }
     if (w === 'r' && a.hard > 0) n += a.hard;
-    if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT;
+    if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT + (a.play.grim ? a.play.i - a.play.right : 0);      // grim: every one you missed is in it
     if (a.soul !== 'S' && bare(a) && w === 'r') n += R.Karma.TUNE[a.soul === 'G' ? 'HARD' : 'HARD_F'][a.stage];
     if (a.soul === 'F' && duel.intel && duel.intel.honest === false) {       // a lie seen through, a lie believed
       if (w === 'p') { n += R.Karma.TUNE.CAUGHT; res.caught = true; } else if (pm === LOSES_TO[duel.intel.tell]) { n += R.Karma.TUNE.SPITE; res.fooled = true; }

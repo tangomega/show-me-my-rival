@@ -95,6 +95,7 @@
         b.acc -= 0.028; b.n++;
         if ((b.n & 1) === 0) sfx('type');
       }
+      if (S.input && G.run && G.run.duelN === 7) b.n = b.total;      // the turn is yours: nothing still types
       if (b.n >= b.total) b.done = true;
     } else {
       b.hold -= dt;
@@ -963,7 +964,7 @@
       } else { drawHud(g); drawButtons(g); }
       if (S.room && S.room.over) S.room.over(g);
       if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY);
-      if (S.bub) R.UI.bubble(g, 4, L.bandY + 2 + Math.round(wide * Math.max(0, E.H - 50 - L.bandY)), 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
+      if (S.bub && !S.fourth && !(S.room && S.room.choosing && S.room.choosing())) R.UI.bubble(g, 4, L.bandY + 2 + Math.round(wide * Math.max(0, E.H - 50 - L.bandY)), 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },
     down: function (x, y) {

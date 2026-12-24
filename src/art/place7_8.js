@@ -20,8 +20,19 @@
   }
   // His shadow, as a low sun lays it: a stencil with two legs, a back, a head. While he is calm it is ink and short; when it grows red it reaches for your feet. The six are not in it
   var MAN = [[-6, 1, -1, 1, -1, 12, 2, 12, 2, 1, 7, 1, 7, 12, 9, 12, 9, 22, -8, 22, -8, 12, -6, 12], [-3, 22, 4, 22, 4, 29, -3, 29]];      // every edge runs with it or across it
-  function lean(d, along, deep) { return MAN.map(function (q) { return q.map(function (v, i) { return i & 1 ? max(1, v * deep) : (v * (1 + q[i + 1] / 40) - q[i + 1] * along) * d; }); }); }
-  var CAST = [[INK, 0.8, 0.4, 20], [RED, 1.7, 1, 34], [INK, 1.7, 1, 34]];       // colour, how far it leans, how deep it lies, rows
+  function lean(d, along, deep, l) { return FORM[l].map(function (q) { return q.map(function (v, i) { return i & 1 ? max(1, v * deep) : (v * (1 + q[i + 1] / 40) - q[i + 1] * along) * d; }); }); }
+  // Where the picture has room for it the shadow is far larger than he is, and has a sword up that he has not (ARMED)
+  var LONG = [[-7,1,-2,1,-1,14,1,14,3,1,9,1,6,15,-5,15],[-10,9,11,7,6,17,11,24,7,26,-7,26,-11,24,-5,17],[-2,24,2,24,2,27,4,29,4,33,2,35,-2,35,-4,33,-4,29,-2,27]];
+  var ARMED = LONG.concat([[-7,26,-8,20,-18,25,-15,29],[-18,25,-13,26,-9,37,-13,38],[-15,35.5,-14,38.5,13,46,17,46,15,43.5]]), FORM = [MAN, LONG, ARMED];
+  var CAST = [[INK,0.8,0.4,20,0],[RED,1.7,1,34,0],[INK,1.7,1,34,0],[INK,1,1.4,52,1],[RED,1,1.6,58,1],[RED,0.7,2.1,99,2],[INK,1,1.6,58,1],[INK,0.7,2.1,99,2]];       // colour, how far it leans, how deep it lies, rows, FORM
+  function cast(heat, bot) { return heat < 1 ? bot > 58 ? 3 : 0 : (bot < 62 ? 1 : bot < 99 ? 4 : 5) + (heat > 2 ? bot < 62 ? 1 : 2 : 0); }
+  // Over the sun there is nothing at all, only the point of a sword, straight above the hand of the clock. It hangs still. With every stage it hangs lower
+  var POINT = [-262,-222,-182,-137], WIDE = 10;
+  function point(g, sx, fy, to, cut) {
+    var k = M.floor(real() * 14), y, i; if (cut) A.py = to; else if (k !== A.pt) A.py = M.abs(to - A.py) < 3 ? to : A.py + (to - A.py) * 0.6; A.pt = k; y = fy + round(A.py); if (y < 0) return;
+    for (i = 0; i < WIDE; i++) { g.fillStyle = hex[INK]; g.fillRect(sx - 1 - i, y - (i + 1) * 4, i + 1, 4); g.fillStyle = hex[G2]; g.fillRect(sx, y - (i + 1) * 4, i + 1, 4); }
+    y -= WIDE * 4; if (y > 0) { g.fillRect(sx, 0, WIDE, y); g.fillStyle = hex[INK]; g.fillRect(sx - WIDE, 0, WIDE, y); }
+  }
   // the sun, and round it the red that is left of your time. Its pixels are put in order once, by the hand of a clock, from the top
   var R0 = SR + 0.5, STEPS = 60, RIMS = {};
   function rimOf(w) { var l = [], x, y, d, a; if (RIMS[w]) return RIMS[w]; for (y = -SR - 9; y < SR + 9; y++) for (x = -SR - 9; x < SR + 9; x++) { d = M.sqrt((x + 0.5) * (x + 0.5) + (y + 0.5) * (y + 0.5)); a = M.atan2(x + 0.5, -y - 0.5) / (2 * M.PI); if (a < 0) a += 1; if (d >= R0 - 0.5 && d < R0 + w) l.push([a, x, y, d]); } return (RIMS[w] = l.sort(function (p, q) { return p[0] - q[0]; })); }
@@ -90,9 +101,9 @@
   }
 
   function* build() {
-    A = { out: 0, at6: new Float32Array(6), when: new Float32Array(6), fresh: true, six: BLADE.map(function (q) { return [standing(q, INK), standing(q, PAPER)]; }), st: null, sun: disc(SR, INK), n: -1, at: -9, t: -9, seen: -9, rk: -1, rim: null }; A.cast = CAST.map(function (q) { return [bake(120, q[3], -104, 0, q[0], lean(1, q[1], q[2])), bake(120, q[3], -16, 0, q[0], lean(-1, q[1], q[2]))]; }); yield;
-    var i; for (i = 0; i < CITY.length; i++) { CITY[i].cv = [tilted(CITY[i], 0), tilted(CITY[i], 1), tilted(CITY[i], 2)]; if (i & 1) yield; }
-    for (i = 0; i < FLAG.length; i++) { FLAG[i].cv = TURN.map(function (v, n) { return flag(FLAG[i], n); }); yield; } A.crow = CROW.map(function (q) { return bake(16, 12, 0, -6, INK, [q]); }); rimOf(3); yield; rimOf(4); }
+    A = { out: 0, at6: new Float32Array(6), when: new Float32Array(6), fresh: true, six: BLADE.map(function (q) { return [standing(q, INK), standing(q, PAPER)]; }), st: null, sun: disc(SR, INK), n: -1, at: -9, t: -9, seen: -9, rk: -1, rim: null, py: POINT[0], pt: 0 }; A.cast = []; for (var j = 0, q; j < CAST.length; j++) { q = CAST[j]; A.cast[j] = [bake(150, q[3], -130, 0, q[0], lean(1, q[1], q[2], q[4])), bake(150, q[3], -20, 0, q[0], lean(-1, q[1], q[2], q[4]))]; yield; }
+    var i; yield; for (i = 0; i < CITY.length; i++) { CITY[i].cv = [tilted(CITY[i], 0), tilted(CITY[i], 1), tilted(CITY[i], 2)]; yield; }
+    for (i = 0; i < FLAG.length; i++) { FLAG[i].cv = TURN.map(function (v, n) { return flag(FLAG[i], n); }); yield; } A.crow = CROW.map(function (q) { return bake(16, 12, 0, -6, INK, [q]); }); yield; rimOf(3); yield; rimOf(4); }
   function stage(k) { return k >= 0.75 ? 3 : k >= 0.5 ? 2 : k >= 0.25 ? 1 : 0; }      // 0 everything, 1 the banners are down, 2 the horizon alone, 3 not even that
   function real() { return R.Engine ? R.Engine.real : 0; }
 
@@ -101,8 +112,8 @@
     if (open && ROWS.n) { g.rect(-20, -60, 220, 460); for (k = 0; k < ROWS.n; k++) if (ROW[k * 2 + 1] >= ROW[k * 2]) g.rect(ROW[k * 2], ROWS.y + k, ROW[k * 2 + 1] + 1 - ROW[k * 2], 1); g.clip('evenodd'); }
     for (k = 0; k < 8; k++) R.Art.live7(g, a, x + [1, -1, 0, 0, 1, -1, 1, -1][k], y + [0, 0, 1, -1, 1, 1, -1, -1][k], A.st.clock, k ? 3 : 1, PAPER); g.restore();
   }
-  function shadow(g, a, cx, fy, heat) {                                        // it does not do what he does. It lies there, and goes where he goes
-    var d = A.st.p.x < a.x ? 0 : 1, c = CAST[heat < 1 ? 0 : heat > 2 ? 2 : 1]; if (!a.hidden) g.drawImage(A.cast[heat < 1 ? 0 : heat > 2 ? 2 : 1][d], Z.half(a.x - cx) - (d ? 16 : 104), fy + 1 + round(max(0, -a.y) * 0.2), 120, c[3]);
+  function shadow(g, a, cx, fy, heat, bot) {                                        // it does not do what he does. It lies there, and goes where he goes
+    var d = A.st.p.x < a.x ? 0 : 1, n = cast(heat, bot); if (!a.hidden) g.drawImage(A.cast[n][d], Z.half(a.x - cx) - (d ? 20 : 130), fy + 1 + round(max(0, -a.y) * 0.2), 150, CAST[n][3]);
   }
   // the third hit: his half of the ground is red, up to a hard slanting edge that comes for your feet
   function flood(g, cx, fy, hz, bot) {
@@ -119,6 +130,7 @@
     if (A.st) { i = M.min(4, M.floor((o.k || 0) * 4 + 0.001)); if (A.st.r.clip === 'death' && !A.fresh) { shed(max(i, R.Art.gone8), now); } else { R.Art.gone8 = 0; if (i > A.out || A.fresh || o.k < 0.25 || i < A.base) shed(i, now); } A.base = i; R.Art.shed8 = A.st.r.clip === 'death' ? R.Art.shed8 : M.max(i, A.out); if (R.Art.live7 && !A.st.r.hidden && A.st.r.def && A.st.r.def.hd) R.Art.live7(g, A.st.r, -200, 0, A.st.clock, 1, PAPER); if (late) ROWS.n = 0; else fan(A.st.r, cx, fy); }
     g.fillStyle = hex[PAPER]; g.fillRect(0, 0, 180, fy + bot);
     left = M.ceil(time * STEPS - 0.001); w = (heat ? 4 : 3) + (time > 0 && time <= 0.2 && now * 2 % 1 < 0.3 ? 2 : 0);
+    point(g, sx, fy, late ? POINT[3] : POINT[n], A.at < 0 && A.fresh);
     g.drawImage(A.sun, sx - SR, sy - SR); g.drawImage(rim(left, w, n === 3 || late), sx - s, sy - s);
     if (!late) for (i = 0; i < FLOCK.length; i++) { q = FLOCK[i]; if (n > q[0] || n === q[0] && d > 6) continue; u = n === q[0] ? d * d * 3 : 0; if (n > 0 && q[0] === 1 && n > 1) continue; x = round(q[1] - cx * 0.1 + M.floor(t * 2 + q[3]) % 3 + (q[1] < 90 ? -u : u) * 0.7); g.drawImage(A.crow[FLY[M.floor(now * (u ? 8 : 2.4) + q[3]) & 3]], x, fy + q[2] - 6 - u, 16, 12); }
     if (!late && (n < 2 || n === 2 && d < 8)) for (i = 0; i < CITY.length; i++) { q = CITY[i]; y = n === 2 ? d - q[3] : 0; if (y > 4) continue; if (y < 0) y = 0; g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.drawImage(q.cv[y < 1 ? 0 : y < 3 ? 1 : 2], round(q[1] - cx * q[0]) - 10, hz - 54 + DROP[y], 44, 56); g.restore(); }
@@ -129,9 +141,9 @@
     else if (d < 6) for (i = 0; i < 6; i++) { y = d - (i * 5 % 3); if (y < 4) g.fillRect(i * 30 + (y > 0 ? 3 : 0), hz + (y > 0 ? y * y * 4 : 0), y > 0 ? 24 - 6 * y : 30, 1); }      // the line itself comes away in six pieces
     if (!late && (n < 2 || n === 2 && d < 3)) for (i = 0; i < FLAG.length; i++) { q = FLAG[i]; y = n === 0 ? 0 : n === 1 ? max(0, M.min(4, d - i)) : 4; g.drawImage(q.cv[y], round(q[1] - cx * q[0]) - 80, fy - 6 - 76, 160, 92); }
     if (R.Art.sun8 === undefined) R.Art.sun8 = { x: 0, y: 0, r: SR, hz: 0 }; q = R.Art.sun8; q.x = sx + cx; q.y = SY; q.hz = n < 3 && !late ? -HZ : 99;      // for the strokes of fx7.js: white on the sun, ink on the paper
-    if (A.st) { if (!late) planted(g, cx, fy, now, sx); cutOut(g, A.st.r, cx, fy, heat > 2 && !late, true); cutOut(g, A.st.p, cx, fy, heat > 2 && !late); shadow(g, A.st.r, cx, fy, heat); }
+    if (A.st) { if (!late) planted(g, cx, fy, now, sx); cutOut(g, A.st.r, cx, fy, heat > 2 && !late, true); cutOut(g, A.st.p, cx, fy, heat > 2 && !late); shadow(g, A.st.r, cx, fy, heat, bot); }
   }
-  R.Art.PLACE7[8] = { build: build, back: back, front: function () {} };
+  R.Art.PLACE7[8] = { pals: [PAL], build: build, back: back, front: function () {} };
 
   // ---------------------------------------------------------------- no lamps: ink and paper, shown as they are
   var PAL = [INK, G1, G2, G3, PAPER, WHITE, RED, DARK];

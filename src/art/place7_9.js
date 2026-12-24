@@ -7,49 +7,53 @@
 // The sun climbs by whole steps, and the edge of the light goes with it over the grass to your feet. When a word is broken it runs back, and the day with it.
 // Far off on the line stand the six he was, the ones you let live, each with a small light. They come nearer, but only while you do not look; for a liar
 // they put out their lights and turn away.
+// High up hangs a ring of twelve stars, as large as the ring behind his head. With every step the sun takes, one of them is out (RING).
+// Close to your eyes stand a few tall blades and one flower, shut at night; it opens with the day (tallGrass, FLOWER).
 (function (R) {
   'use strict';
-  var M = Math, abs = M.abs, max = M.max, min = M.min, round = M.round, floor = M.floor, sqrt = M.sqrt;
+  var M = Math, abs = M.abs, max = M.max, min = M.min, round = M.round, floor = M.floor, sqrt = M.sqrt, sin = M.sin;
   var Z = R.Art.paint7, Q = R.Pal.R7, N = Q.night, S = Q.steel, G = Q.gold, T = Q.teal, W = Q.wood, B = Q.bone, O = Q.stone, K = Q.cloth, U = Q.patina, C = R.Pal.C, hex = R.Pal.hex;
-  var HZ = -17, SR = 34, FAR = 0.06, TOP = 170;          // the horizon; the radius of the sun; how far the far things follow the eye; how high the sky is painted
+  var HZ = -17, SR = 34, FAR = 0.06, TOP = 296;          // the horizon; the radius of the sun; how far the far things follow the eye; how high the sky is painted
   var PEAK = 12, Y0 = 21, Y1 = -52;                     // the sun has twelve steps, and one place to go: behind the head of someone who stands (Y1: its middle)
 
   // sky: [a flat colour, where the band begins, in units over the horizon]; its upper edge is cut by hand (EDGE). sun, rim: the disc and its edge.
   // edge: light on the horizon. cloud, belly: a cloud and the light under it. field, lit, gust: grass, grass in the sun, wind in it. dark: shadow. near: right before your eyes
   var HOUR = [
-    { sky: [[N[0], 999], [N[1], 96], [T[0], 72], [T[1], 50], [T[2], 22]], cloud: T[0], belly: T[0], edge: T[3], sun: 0, rim: 0, field: T[0], lit: 0, gust: 0, dark: N[0], man: N[0], lamp: G[4], near: N[0] },
-    { sky: [[N[1], 999], [N[2], 98], [C.bruiseViolet, 58], [B[1], 26]], cloud: N[1], belly: B[1], edge: K[5], sun: K[4], rim: 0, field: T[1], lit: C.dustBrown, gust: 0, dark: T[0], man: N[0], lamp: G[4], near: N[0] },
-    { sky: [[N[2], 999], [C.bruiseViolet, 112], [B[1], 78], [B[2], 48], [K[5], 14]], cloud: N[2], belly: C.ember, edge: C.flameCore, sun: C.ember, rim: 0, field: T[1], lit: W[4], gust: 0, dark: T[0], man: N[1], lamp: G[5], near: N[0] },
-    { sky: [[B[1], 999], [B[2], 110], [B[3], 74], [C.ember, 40], [C.flameCore, 12]], cloud: B[1], belly: C.ember, edge: G[5], sun: G[4], rim: 0, field: U[1], lit: W[5], gust: 0, dark: T[1], man: T[0], lamp: G[5], near: T[0] },
-    { sky: [[B[2], 999], [B[3], 112], [C.ember, 76], [C.candleAmber, 46], [G[5], 16]], cloud: B[2], belly: G[5], edge: G[5], sun: C.flameCore, rim: G[3], field: W[3], lit: G[4], gust: G[5], dark: W[2], man: W[2], lamp: G[5], near: W[1] }
+    { sky: [[N[0], 999], [N[1], 96], [T[0], 72], [T[1], 50], [T[2], 22]], cloud: T[0], belly: T[0], edge: T[3], sun: 0, rim: 0, field: T[0], lit: 0, gust: 0, dark: N[0], man: N[0], lamp: G[4], near: N[0], reed: T[0], edgy: T[1] },
+    { sky: [[N[0], 999], [N[1], 214], [N[2], 98], [C.bruiseViolet, 58], [B[1], 26]], cloud: N[1], belly: B[1], edge: K[5], sun: K[4], rim: 0, field: T[1], lit: C.dustBrown, gust: 0, dark: T[0], man: N[0], lamp: G[4], near: N[0], reed: T[0], edgy: T[1] },
+    { sky: [[N[1], 999], [N[2], 204], [C.bruiseViolet, 112], [B[1], 78], [B[2], 48], [K[5], 14]], cloud: N[2], belly: C.ember, edge: C.flameCore, sun: C.ember, rim: 0, field: T[1], lit: W[4], gust: 0, dark: T[0], man: N[1], lamp: G[5], near: N[0], reed: T[0], edgy: T[1] },
+    { sky: [[C.bruiseViolet, 999], [B[1], 218], [B[2], 110], [B[3], 74], [C.ember, 40], [C.flameCore, 12]], cloud: B[1], belly: C.ember, edge: G[5], sun: G[4], rim: 0, field: U[1], lit: W[5], gust: 0, dark: T[1], man: T[0], lamp: G[5], near: T[0], reed: T[1], edgy: U[1] },
+    { sky: [[S[2], 999], [S[3], 236], [B[2], 172], [B[3], 112], [C.ember, 76], [C.candleAmber, 46], [G[5], 16]], cloud: B[2], belly: G[5], edge: G[5], sun: C.flameCore, rim: G[3], field: W[3], lit: G[4], gust: G[5], dark: W[2], man: W[2], lamp: G[5], near: W[1], reed: W[2], edgy: W[3] }
   ];
   var OF = [0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4];      // which hour each step of the sun belongs to
   var BODY = [N[0], B[1], B[2], B[3], B[4], B[5], W[0], W[1], W[2], W[3], W[4], W[5], O[2], O[3], S[1], S[3], S[5], Q.cloth[3], Q.violet[3], C.bone, C.parchment, C.dustBrown];      // the two of them, and the colour of a blow
-  HOUR.forEach(function (h) { var p = BODY.slice(); h.sky.forEach(function (b) { add(b[0]); }); [h.cloud, h.belly, h.edge, h.sun, h.rim, h.field, h.lit, h.gust, h.dark, h.man, h.lamp, h.near].forEach(add); function add(c) { if (c && p.indexOf(c) < 0) p.push(c); } h.pal = p; });
+  HOUR.forEach(function (h) { var p = BODY.slice(); h.sky.forEach(function (b) { add(b[0]); }); [h.cloud, h.belly, h.edge, h.sun, h.rim, h.field, h.lit, h.gust, h.dark, h.man, h.lamp, h.near, h.reed, h.edgy].forEach(add); function add(c) { if (c && p.indexOf(c) < 0) p.push(c); } h.pal = p; });
   var A = null, seen = -9;
 
+  function rows(s) { return s.split('/'); }
   // ---- the six, as one knows people from far away: how they stand. One in a long robe, one whose coat the wind has, one with an arm that hangs too low, one who is broad, one with a hand on the hip, one narrow and straight.
   // a: as they stand at first. b: the same people, when they have come nearer. x, bx: where. l: the light in the hand
   var SIX = [
-    { x: 7, a: ['.###.', '.###.', '.###.', '#####', '#####', '#####', '#####', '#####', '#####', '#####'], l: [5, 5], bx: 2,
-      b: ['..###..', '.#####.', '.#####.', '.#####.', '..###..', '.######', '#######', '#######', '######.', '######.', '######.', '######.', '######.', '#######', '#######', '#######'], bl: [8, 7] },
-    { x: 18, a: ['.###...', '.###...', '#####..', '#######', '#####.#', '.###...', '##.##..', '##.##..', '##.##..'], l: [-2, 4], bx: 16,
-      b: ['...###...', '...###...', '...###...', '..#####..', '.#######.', '.########', '#.#####.#', '#.#####..', '..######.', '..#######', '..###.###', '..##..##.', '..##..##.', '..##..##.', '..##..##.'], bl: [-3, 7] },
-    { x: 74, a: ['.###..', '.###..', '#####.', '#####.', '###.##', '###.##', '##.###', '##.##.', '##.##.'], l: [-2, 5], bx: 31,
-      b: ['...###..', '...###..', '...###..', '.######.', '########', '######.#', '######.#', '#.####.#', '..####.#', '..##.#.#', '..##.###', '..##.##.', '..##.##.', '..##.##.', '..##.##.'], bl: [-3, 8] },
-    { x: 97, a: ['..###..', '..###..', '#######', '#######', '#######', '.#####.', '.##.##.', '.##.##.', '.##.##.'], l: [7, 4], bx: 149,
-      b: ['...####..', '...####..', '...####..', '.#######.', '#########', '#########', '#########', '#.#####.#', '#.#####.#', '..#####..', '..#####..', '..##.##..', '..##.##..', '..##.##..', '..##.##..'], bl: [10, 7] },
-    { x: 162, a: ['..###', '..###', '#####', '#####', '##.##', '.####', '.##.#', '.##.#', '.##.#'], l: [5, 4], bx: 162,
-      b: ['...###..', '...###..', '...###..', '..#####.', '.######.', '##.####.', '#..#####', '##.###.#', '.#####..', '...####.', '...####.', '...#.##.', '..##.##.', '..##.##.', '..##.##.'], bl: [9, 6] },
-    { x: 173, a: ['###', '###', '###', '###', '###', '###', '#.#', '#.#', '#.#', '#.#'], l: [-2, 5], bx: 173,
-      b: ['.###.', '.###.', '.###.', '..#..', '.####', '#####', '#####', '####.', '####.', '####.', '####.', '#.##.', '#.##.', '#.##.', '#.##.', '#.##.'], bl: [-3, 6] }];
-  var TURNED = { a: ['.##.', '.##.', '####', '####', '####', '####', '####', '.##.', '.##.'], b: ['..###..', '..###..', '..###..', '.#####.', '#######', '#######', '#######', '#######', '#######', '#######', '.#####.', '.#####.', '.#####.', '.##.##.', '.##.##.'] };      // the arms before them, where you do not see them: they have nothing for you
+    { x: 7, a: rows('.###./.###./.###./#####/#####/#####/#####/#####/#####/#####'), l: [5, 5], bx: 2,
+      b: rows('..###../.#####./.#####./.#####./..###../.######/#######/#######/######./######./######./######./######./#######/#######/#######'), bl: [8, 7] },
+    { x: 18, a: rows('.###.../.###.../#####../#######/#####.#/.###.../##.##../##.##../##.##..'), l: [-2, 4], bx: 16,
+      b: rows('...###.../...###.../...###.../..#####../.#######./.########/#.#####.#/#.#####../..######./..#######/..###.###/..##..##./..##..##./..##..##./..##..##.'), bl: [-3, 7] },
+    { x: 74, a: rows('.###../.###../#####./#####./###.##/###.##/##.###/##.##./##.##.'), l: [-2, 5], bx: 31,
+      b: rows('...###../...###../...###../.######./########/######.#/######.#/#.####.#/..####.#/..##.#.#/..##.###/..##.##./..##.##./..##.##./..##.##.'), bl: [-3, 8] },
+    { x: 97, a: rows('..###../..###../#######/#######/#######/.#####./.##.##./.##.##./.##.##.'), l: [7, 4], bx: 149,
+      b: rows('...####../...####../...####../.#######./#########/#########/#########/#.#####.#/#.#####.#/..#####../..#####../..##.##../..##.##../..##.##../..##.##..'), bl: [10, 7] },
+    { x: 162, a: rows('..###/..###/#####/#####/##.##/.####/.##.#/.##.#/.##.#'), l: [5, 4], bx: 162,
+      b: rows('...###../...###../...###../..#####./.######./##.####./#..#####/##.###.#/.#####../...####./...####./...#.##./..##.##./..##.##./..##.##.'), bl: [9, 6] },
+    { x: 173, a: rows('###/###/###/###/###/###/#.#/#.#/#.#/#.#'), l: [-2, 5], bx: 173,
+      b: rows('.###./.###./.###./..#../.####/#####/#####/####./####./####./####./#.##./#.##./#.##./#.##./#.##.'), bl: [-3, 6] }];
+  var TURNED = { a: rows('.##./.##./####/####/####/####/####/.##./.##.'), b: rows('..###../..###../..###../.#####./#######/#######/#######/#######/#######/#######/.#####./.#####./.#####./.##.##./.##.##.') };      // the arms before them, where you do not see them: they have nothing for you
   var ORDER = [2, 3, 1, 4, 0, 5];                      // whose light goes out first: whoever is next to you
 
   // ---- the edges of the bands, as one cuts them with a knife: [from x, how many rows higher], long flats and a few steps. And two clouds: [x, over the horizon, rows of [from, to], the lowest last]
   var EDGE = [[0, 0, 22, 1, 27, 3, 34, 5, 58, 4, 64, 2, 70, 0, 118, 1, 124, 2, 150, 1, 156, 0], [0, 3, 12, 2, 18, 0, 74, 1, 79, 3, 84, 4, 90, 6, 116, 5, 122, 3, 131, 1, 138, 0], [0, 0, 40, 1, 46, 2, 72, 1, 78, 0, 128, 2, 134, 4, 141, 5, 168, 4, 174, 2], [0, 1, 26, 2, 30, 3, 52, 2, 58, 0, 98, 1, 104, 2, 140, 1, 146, 0]];
   function cut(i, x) { var e = EDGE[i % 4], k = 0; while (k + 2 < e.length && e[k + 2] <= x) k += 2; return e[k + 1]; }
-  var CLOUD = [[8, 86, [[30, 40], [18, 47], [13, 52], [0, 60], [4, 44]]], [112, 104, [[22, 30], [16, 44], [4, 50], [0, 62], [20, 58]]]];
+  var CLOUD = [[8,86,[[30,40],[18,47],[13,52],[0,60],[4,44]]],[122,112,[[16,25],[13,28],[12,38],[7,42],[5,45],[0,50],[0,52],[6,40]]],
+    [196,146,[[0,34],[8,70],[40,78]]],[40,168,[[20,32],[17,36],[16,37],[15,52],[8,57],[6,60],[6,74],[2,78],[0,80],[0,80],[9,66],[16,44]]],[150,204,[[0,56],[4,62],[12,58],[22,46],[27,38],[29,35]]],[20,244,[[4,12],[2,15],[2,26],[0,30],[5,24]]]], CW = 280;      // they drift, and come round again
 
   // ---- grass: every blade leans the way the wind goes. Three ways to stand: at rest, bent, bowed. A gust is a stretch of bowed grass that wanders; six drawings, then the same again
   var TUFT = [[[0, 5, 2], [3, 9, 4], [7, 6, 3]], [[0, 8, 3], [4, 5, 2]], [[0, 5, 2], [3, 11, 5], [7, 8, 3], [11, 4, 2]], [[0, 7, 3], [4, 10, 5], [9, 5, 2]], [[0, 6, 3], [4, 4, 2]]];
@@ -82,20 +86,52 @@
   function sky(h) {
     var im = R.Pix.make(180, TOP), d = im.d, x, y, i, n = h.sky.length, up;
     for (x = 0; x < 180; x++) for (y = 0; y < TOP; y++) { up = TOP - y; for (i = 0; i + 1 < n && h.sky[i + 1][1] + cut(i, x) >= up; i++); d[y * 180 + x] = h.sky[i][0]; }
-    CLOUD.forEach(function (q) { q[2].forEach(function (r, j) { var Y = TOP - q[1] + j, low = j === q[2].length - 1, k; for (k = q[0] + r[0]; k < q[0] + r[1]; k++) if (k >= 0 && k < 180) d[Y * 180 + k] = low ? h.belly : h.cloud; }); });
     return R.Pix.toCanvas(im);
   }
 
-  function* build() {
-    var n, h, f; A = { s: -1, lv: 0, y: Y0, u: 0, v: 0, rest: 0, at: -9, f: 0, t: -9, r0: -9, k: 0, seen: 0, held: 0, cut: true, sx: 0, px: 40, rx: 130, big: false, away: false, h: [], grass: [], tint: -1 }; yield;
-    for (n = 0; n < 5; n++) {
-      h = HOUR[n]; A.h[n] = { sky: sky(h) }; yield;
-      A.h[n].six = SIX.map(function (q) { return [mite(q.a, h.man, q.l.concat(h.lamp)), mite(q.a, h.man), mite(TURNED.a, h.man), mite(q.b, h.man, q.bl.concat(h.lamp)), mite(q.b, h.man), mite(TURNED.b, h.man)]; }); yield;
+  function clouds(h) {                                 // those that hang high have the colour of the next band of sky under them
+    var im = R.Pix.make(CW, TOP), i, c; CLOUD.forEach(function (q, n) {
+      for (i = 0; i + 1 < h.sky.length && h.sky[i + 1][1] >= q[1] - q[2].length - 4; i++); c = n < 1 || !h.sun ? h.cloud : h.sky[min(h.sky.length - 1, i + 1)][0];
+      q[2].forEach(function (r, j) { for (var k = q[0] + r[0]; k < q[0] + r[1]; k++) im.d[(TOP - q[1] + j) * CW + k % CW] = j === q[2].length - 1 ? h.belly : c; }); }); return R.Pix.toCanvas(im);
+  }
+
+  // ---- close to your eyes: [foot, height, how far it leans, width]. Two canvases a drawing: the blades, and their lit edges
+  var REEDS = [[-24,62,26,7],[-6,72,30,9],[10,44,24,6],[60,34,22,5],[154,60,-22,8],[172,76,-34,10]], LOW = 110, STEM = 112, AGAIN = 200;      // the same again after so many
+  function tallGrass(f, edge) {
+    var l = Z.lay(1.35, 30, LOW), i, t, q, r, b; function at(b, t, side) { return (b[0] + (b[2] + f * 2) * t * t + side * b[3] / 2 * M.pow(1 - t, 0.7)) * 2; }
+    for (i = 0; i < REEDS.length * 3; i++) {
+      b = REEDS[i % REEDS.length].slice(); b[0] += AGAIN * ((i / REEDS.length | 0) - 1); q = []; if (edge) for (t = 0; t < 0.95; t += 0.1) q.push(at(b, t, 1) - 3, (LOW - b[1] * t) * 2); else for (t = 0; t < 1.01; t += 0.1) q.push(at(b, t, -1), (LOW - b[1] * t) * 2);
+      for (t = edge ? 0.9 : 1; t > -0.01; t -= 0.1) q.push(at(b, t, 1), (LOW - b[1] * t) * 2); Z.poly(l, q, 1);
     }
+    if (edge) for (i = -1; i < 2; i++) { r = STEM + AGAIN * i; Z.poly(l, [r * 2, LOW * 2, (r + 3 + f) * 2, 160, (r + f * 2) * 2, 118, (r + 2 + f * 2) * 2 - 1, 118, (r + 5 + f) * 2 - 1, 160, (r + 2) * 2, LOW * 2], 1); Z.poly(l, [(r + 3 + f) * 2, 176, (r + 14 + f) * 2, 158, (r + 10 + f) * 2, 174, (r + 3 + f) * 2, 186], 1); }
+    return Z.done(snapped(l));
+  }
+  // the flower, five states. w petal, v its shade, g the heart, n leaf
+  var FLOWER = [rows('..n../.nnn./.nnn./.nnn./..n..'), rows('..w../.wwv./.wwv./.nnn./..n..'), rows('.w.w.w./.wwwvv./.wwwvv./..wwv../..nnn../...n...'), rows('..w...w../.www.wwv./.wwwwwwv./wwwgggwwv/.vwwgwwv./...vvv.../....n....'),
+    rows('....www..../.ww.www.ww./.wwwwwwwww./..wwgggww../wwwgggggwww/wwwgggggwwv/..wwgggwv../.wwwwwwwvv./.wv.wwv.vv./....wvv....')];
+  // twelve stars in a ring: the middle, over the horizon, and half its size. And a few that are only stars: [x, over the horizon, 1 a small one]
+  var RING = [90,210,46], SKY = [14,118,0,40,142,1,66,106,1,128,128,0,166,150,1,152,100,1,12,178,1,168,196,0,22,236,0,90,214,1,74,200,1,160,252,1,40,262,1];
+  function stars(g, h, hz, now) {
+    var i, a, x, y, b = floor(now * 1.5) % 12; if (A.s > 3) return;
+    if (A.s < 2) for (g.fillStyle = hex[S[3]], i = 0; i < SKY.length; i += 3) if (!A.s || i % 2) g.fillRect(SKY[i], hz - SKY[i + 1], SKY[i + 2] ? 1 : 2, 2);
+    for (g.fillStyle = hex[h.lamp], i = A.lv; i < 12; i++) { a = i * M.PI / 6; x = round(RING[0] + sin(a) * RING[2]); y = hz - round(RING[1] + M.cos(a) * RING[2]); g.fillRect(x - 1, y - 1, 3, 3); a = i === b ? 3 : 2; g.fillRect(x - a, y, a * 2 + 1, 1); g.fillRect(x, y - a, 1, a * 2 + 1); }
+  }
+  // a flight of birds when it is day: three drawings of a wing. [behind the first, below it, beat]
+  var WING = [rows('#.......#/##.....##/.###.###./...###...'),['.........', '####.####', '...###...'], rows('...###.../.###.###./##.....##/#.......#')], V = [0,0,0,13,7,1,11,-9,2,25,15,3,24,-16,1,39,21,2,50,30,0];
+  function birds(g, hz, now) { var i, d, t; if (A.lv < PEAK) { A.day = now; return; } t = (now - A.day) % 24; for (i = 0; i < V.length; i += 3) { d = floor(t * 7 + V[i + 2]) % 9; d = d < 4 ? [0, 1, 2, 1][d] : 1; g.drawImage(A.wing[d], round(-10 + t * 15 - V[i]), hz - 70 - round(t * 6.5 - V[i] * 0.4) + V[i + 1] - (d < 1 ? 2 : 0)); } }
+  function lettered(a, key) { var w = a[0].length, im = R.Pix.make(w, a.length > 3 ? a.length : 3); a.forEach(function (r, y) { for (var x = 0; x < w; x++) if (key[r[x]]) im.d[y * w + x] = key[r[x]]; }); return R.Pix.toCanvas(im); }
+
+  function* build() {
+    var n, h, f; A = { s: -1, lv: 0, y: Y0, u: 0, v: 0, rest: 0, at: -9, f: 0, t: -9, r0: -9, k: 0, seen: 0, held: 0, cut: true, sx: 0, px: 40, rx: 130, big: false, day: 0, did: [-1, -1, -1, -1, -1, -1], away: false, h: [], grass: [], tint: -1 }; yield;
+    for (n = 0; n < 5; n++) {
+      h = HOUR[n]; A.h[n] = { sky: sky(h) }; yield; A.h[n].clouds = clouds(h); yield; A.h[n].flower = lettered(FLOWER[n], { w: B[5], v: B[4], g: G[4], n: h.edgy }); yield;
+      A.h[n].six = SIX.map(function (q) { return [mite(q.a, h.man, q.l.concat(h.lamp)), mite(q.a, h.man), mite(TURNED.a, h.man), mite(q.b, h.man, q.bl.concat(h.lamp)), mite(q.b, h.man), mite(TURNED.b, h.man)]; }); yield; A.h[n].does = n > 1 ? DOES.map(function (q) { return [mite(q[0], h.man, q[2].concat(h.lamp)), mite(q[1], h.man, q[3].concat(h.lamp))]; }) : null; yield;
+    }
+    A.wing = WING.map(function (q) { return lettered(q, { '#': W[2] }); }); A.reed = []; for (f = 0; f < 3; f++) { A.reed[f] = [tallGrass(f, 0)]; yield; A.reed[f][1] = tallGrass(f, 1); yield; }
     for (f = 0; f < WAVE; f++) { A.grass[f] = [row(1, 5, 31, 0.75, 1, 31, f)]; yield; A.grass[f].push(meadow(1.16, 22, 0.8, 2, 3, f)); yield; A.grass[f].push(meadow(1.5, 40, 1.6, 3, 5, f, hollow)); yield; }
   }
   function dye(h) {                                    // another hour: the same grass in other colours
-    var f, i, g, l, c = [h.dark, h.dark, h.near]; for (f = 0; f < WAVE; f++) for (i = 0; i < 3; i++) { l = A.grass[f][i]; g = l.cv.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = hex[c[i]]; g.fillRect(0, 0, l.w, l.h); g.globalCompositeOperation = 'source-over'; }
+    var f, i, g, l, c = [h.dark, h.dark, h.near, h.reed, h.edgy]; for (f = 0; f < WAVE; f++) for (i = 0; i < 5; i++) { if (i > 2 && f > 2) continue; l = i > 2 ? A.reed[f][i - 3] : A.grass[f][i]; g = l.cv.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = hex[c[i]]; g.fillRect(0, 0, l.w, l.h); g.globalCompositeOperation = 'source-over'; }
   }
 
   // ---- how much of it is true. trust 0..1 -> a step of the sun; it climbs one step after another, each in a few drawings, and it falls all at once
@@ -136,15 +172,25 @@
 
   // They greet him. When he kneels, one lifts the light over the head, then the next: [which side the arm goes up]
   var LIFT = [1, -1, -1, 1, 1, -1];
+  // and each has its own way: a deep bow; a wave; the light held high; both arms up; one sits down in the grass at last; one turns, and goes home
+  // [first drawing, what the second has in place of its first rows (or of its last ones), the light in each]
+  var DOES = [
+    ['.###..../#####.../#####.../.#####../.######./#######./#######./######../.#####../.######./.######./.######./.#######/########/########', '.###..../#####.../#######./.#######/..######/.######./.######./.######./.######./.#######/########/########', 99, [-2, 7], [-2, 6]],
+    ['........##/........##/...###..#./...###.##./...######./..######../.######.../.######.../#.#####.../#.#####.../..######../..#######./..##..###./..##..##../..##..##../..##..##..', '........../........../...###..../...###..##/...#######',5,[-2,9],[-2,9]],
+    ['##......./.#.###.../.#.###.../.#.###.../.#######./..#######/...####.#/...####.#/...####.#/...##.#.#/...##.###/...##.##./...##.##./...##.##./...##.##.', '',0,[0,-2],[0,-2]],
+    ['#...###...#/#...###...#/##..###..##/.#########./..#######../..#######../..#######../..#######../...#####.../...#####.../...#####.../...##.##.../...##.##.../...##.##.../...##.##...', '....###..../....###..../#...###...#/##.#####.##/.#########.',5,[10,-2],[10,0]],
+    ['..###.../..###.../..###.../.#####../.######./.#######/########/########', '',0,[10,5],[10,5]],
+    ['.##../.###./##.##/#...#/#...#', '.##../.##../.##../.###./.##..', 9, [6, 7], [6, 7]]].map(function (q, i) { var a = rows(q[0]); if (i > 4) { a = SIX[5].b.slice(0, 11).concat(a); return [a, a.slice(0, 11).concat(rows(q[1])), q[3], q[4]]; } return [a, (q[1] ? rows(q[1]) : []).concat(a.slice(q[2])), q[3], q[4]]; });
   function raised(j) { var r = A.st && A.st.r; if (!r) return false; if (r.clip === 'laydown') return r.t > 1900 + j * 620; return r.clip === 'arise' || r.clip === 'bare'; }
-  function six(g, cx, hz, kr) {
+  function six(g, cx, hz, kr, now) {
     var L = A.h[A.s], i, j, q, m, x, w, u, k, b = kr ? kr.broken : null, on = typeof b === 'number';
     if (on) A.away = true; else if (A.away && A.lv > 0 && (A.cut || A.lv > 3)) A.away = false;
     if (on && A.lv > 1 && b > 2) A.away = false;
     if (A.cut) A.big = A.lv > 7;
     for (j = 0; j < 6; j++) {
       i = ORDER[j]; q = SIX[i]; m = 0; if (A.away) m = !on ? 2 : b < 0.1 + j * 0.17 ? 0 : b < 0.32 + j * 0.17 ? 1 : 2;
-      x = round((A.big ? q.bx : q.x) - cx * FAR * (A.big ? 2 : 1)) - 3; w = !m && !A.away && raised(j); g.drawImage(L.six[i][(w ? 1 : m) + (A.big ? 3 : 0)], x, hz - (A.big ? 15 : 16), 16, 17);
+      x = round((A.big ? q.bx : q.x) - cx * FAR * (A.big ? 2 : 1)) - 3; w = !m && !A.away && raised(j); if (w && A.big && L.does) { if (A.did[i] < 0) A.did[i] = now; k = now - A.did[i]; if (i === 5) x += min(40, round(k * 3)); g.drawImage(L.does[i][i ? floor(k * (i === 3 ? 2 : 3)) & 1 : k > 0.5 && k % 5 < 3 ? 1 : 0], x, hz - 15, 16, 17); continue; } A.did[i] = -1;
+      g.drawImage(L.six[i][(w ? 1 : m) + (A.big ? 3 : 0)], x, hz - (A.big ? 15 : 16), 16, 17);
 if (w) {                                         // an arm, two pixels wide, from the shoulder straight up, and the light in the hand
         u = (A.big ? q.b : q.a)[0].length; u = x + 3 + (LIFT[i] > 0 ? u - 1 : -1); k = A.big ? 20 : 13; g.fillStyle = hex[HOUR[A.s].man]; g.fillRect(u, hz - k, 2, A.big ? 11 : 7); g.fillStyle = hex[HOUR[A.s].lamp]; g.fillRect(u - (LIFT[i] > 0 ? 0 : 1), hz - k - 3, 3, 3);
       }
@@ -157,17 +203,17 @@ if (w) {                                         // an arm, two pixels wide, fro
     if (dt === 0) { if (++A.held > 2) A.cut = true; } else A.held = 0;
     if (dt < 0 || dt > 0.5 || rdt > 0.5 || rdt < 0) A.cut = true;
     if (A.s < 0 || kr && kr.snap || !kr && abs(k - A.k) > 0.2) { A.lv = want; A.y = goal(); A.u = want / PEAK; A.v = 0; A.cut = true; A.s = -1; }
-    A.k = k; A.r0 = now; i = floor(now * 10); if (i !== A.at) { A.at = i; tick(want); if (i % 3 === 0) A.f = (A.f + 1) % WAVE; }
+    A.k = k; A.r0 = now; i = floor(now * 10); if (i !== A.at) { A.at = i; tick(want); if (i % (A.lv === PEAK ? 2 : 3) === 0) A.f = (A.f + 1) % WAVE; }
     // it is behind him. When he has gone elsewhere it is there, later; at the last it is there at once
     to = A.rx - cx + cx * FAR + (A.lv === PEAK && r && r.eyeX !== undefined ? (r.flip ? -1 : 1) * (r.eyeX - 4) : 0); if (rdt < 0 || rdt > 0.1) rdt = 0.1;
     if (A.s < 0) { A.sx = to; A.pxs = A.px - cx; } else { w = to - A.sx; A.sx += max(-1, min(1, w)) * min(abs(w), rdt * (A.lv === PEAK || A.busy ? 90 : 14)); w = A.px - cx - A.pxs; A.pxs += max(-1, min(1, w)) * min(abs(w), rdt * 160); }
     A.s = OF[A.lv]; A.seen = 1; A.t = t; h = HOUR[A.s]; L = A.h[A.s]; if (A.tint !== A.s) { dye(h); A.tint = A.s; } hush(); if (A.st && !A.busy) A.st.fx.clear();                // no sparks from him while it is quiet
-    g.fillStyle = hex[h.sky[0][0]]; if (hz > TOP) g.fillRect(0, 0, 180, hz - TOP); g.drawImage(L.sky, 0, hz - TOP);
+    g.fillStyle = hex[h.sky[0][0]]; if (hz > TOP) g.fillRect(0, 0, 180, hz - TOP); g.drawImage(L.sky, 0, hz - TOP); stars(g, h, hz, now); w = floor(now * 1.2) % CW; for (i = w; i < 180; i += CW) g.drawImage(L.clouds, i, hz - TOP); g.drawImage(L.clouds, w - CW, hz - TOP);
     q = round(A.sx - cx * FAR);
     if (h.sun) for (i = h.rim ? 0 : 1; i < 2; i++) { g.fillStyle = hex[i ? h.sun : h.rim]; w = i ? SR : SR + 3; for (y = -w; y <= w; y++) if (A.y + y < HZ) g.fillRect(q - round(sqrt((w + 0.3) * (w + 0.3) - y * y)), fy + A.y + y, 2 * round(sqrt((w + 0.3) * (w + 0.3) - y * y)), 1); }
-    g.fillStyle = hex[h.edge]; g.fillRect(0, hz - 1, 180, 1);
+    birds(g, hz, now); g.fillStyle = hex[h.edge]; g.fillRect(0, hz - 1, 180, 1);
     g.fillStyle = hex[h.field]; g.fillRect(0, hz, 180, bot - HZ);
-    six(g, cx, hz, kr); A.cut = false;
+    six(g, cx, hz, kr, now); A.cut = false;
     light(g, h, q, fy, bot);
     if (A.st) { shade(g, h, A.st.p, cx, q, fy); shade(g, h, A.st.r, cx, q, fy); }
     grass(g, h, 1, h.dark, cx, fy, bot);
@@ -179,6 +225,7 @@ if (w) {                                         // an arm, two pixels wide, fro
     if (r && r.who === 'k9' && R.Art.laid9 && R.Art.laid9(r)) { g.fillStyle = hex[h.dark]; d = r.flip ? -1 : 1; for (i = 0; i < OVER.length; i++) { x = round(r.x - cx + d * OVER[i][0]); n = OVER[i][1]; g.fillRect(x, fy + 3 - n, 1, n); g.fillRect(x + 1, fy + 1 - n, 1, 3); } }
     r = A.st && A.st.p; if (r && R.Art.sunk9 && R.Art.sunk9(r)) { g.fillStyle = hex[h.dark]; x = round(r.x - cx + (r.flip ? -1 : 1) * R.Art.sunk9(r)); g.fillRect(x - 4, fy + 1, 9, 3); g.fillRect(x - 4, fy - 3, 1, 4); g.fillRect(x - 2, fy - 5, 1, 6); g.fillRect(x + 2, fy - 4, 1, 5); g.fillRect(x + 4, fy - 2, 1, 3); }
     grass(g, h, 2, h.near, cx, fy, bot);
+    if (bot > 34) { d = [0, 0, 1, 2, 2, 1][A.f]; Z.put(g, A.reed[d][0], cx, fy); Z.put(g, A.reed[d][1], cx, fy); i = A.h[max(0, A.s)].flower; for (x = round(STEM + 1 + d * 2 - cx * 1.35) % AGAIN - (i.width >> 1); x < 180; x += AGAIN) g.drawImage(i, x, fy + 64 - i.height); }
   }
 
   // There is no wheel in this place: the ring is the sun. (fx7.js is loaded later, so its brush is asked for the first time a picture is made.)
@@ -187,7 +234,7 @@ if (w) {                                         // an arm, two pixels wide, fro
     F.wheel = function () { if (R.Engine && abs(R.Engine.real - seen) < 0.2) return; return f.apply(this, arguments); };
   }
 
-  R.Art.PLACE7[9] = { build: build, back: back, front: front };
+  R.Art.PLACE7[9] = { pals: HOUR.map(function (h) { return h.pal; }), build: build, back: back, front: front };
   var LIGHT = [[0.86, 0.88, 0.92], [0.9, 0.88, 0.94], [0.92, 0.88, 0.94], [1.05, 1.02, 1.02], [1.12, 1.08, 1.06]], RIM = [[0.14, 0.3, 0.34], [0.34, 0.2, 0.2], [0.34, 0.22, 0.2], [0.3, 0.26, 0.2], [0.3, 0.26, 0.2]];
   R.Art.LOOK7[9] = function (q, t, cx, fy, o, st) {
     var s = 0; if (A) { if (!A.seen) A.cut = true; A.seen = 0; if (st) { A.px = st.p.x; A.rx = st.r.x; A.busy = st.busy; A.st = st; } s = max(0, A.s); }

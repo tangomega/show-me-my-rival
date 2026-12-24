@@ -15,20 +15,22 @@ console.log('== 1. every ending sets a piece of its own');
 {
   const all = new Set(), sigs = {}, W = 'SGF';
   // all a seventh fight is made of, without the wheel (that is the endings themselves)
-  const sig = run => { const d = run.duel, c = RUN.cfg(run, d), four = RUN.startPhase(Object.assign(at7(run.scars.map(x => x.blow).join(''), 3)), 4, { rebuild: true }); return J([run.form7, run.lead7, d.altar.soul, four.altar.rule, c.honesty, d.p.boons, d.r.boons, d.p.counters, d.r.counters]); };
+  const sig = run => { const d = run.duel, c = RUN.cfg(run, d), four = RUN.startPhase(Object.assign(at7(run.scars.map(x => x.blow).join(''), 3)), RUN.phaseCount(run), { rebuild: true }); return J([run.form7, run.lead7, d.altar.soul, four.altar.rule, c.honesty, d.p.boons, d.r.boons, d.p.counters, d.r.counters]); };
   for (let n = 0; n < 729; n++) {
     const s = [0, 1, 2, 3, 4, 5].map(i => W[Math.floor(n / Math.pow(3, i)) % 3]).join(''), f = K.form(scars(s)); all.add(f.join());
-    ok(f[1] === K.STAGE[s[1]] && f[2] === (s[1] === s[4] ? K.TWICE : K.STAGE)[s[4]] && f[1] !== f[2], 'form of ' + s);
-    for (const b of W) if (b !== s[4]) { const g = K.form(scars(s.slice(0, 4) + b + s[5])); ok(g[2] !== f[2] && g[1] === f[1], 'fight 5 alone changes stage 3: ' + s + ' / ' + b); }
+    const want = []; for (const b of s[1] + s[2] + s[4]) want.push(K.placeOf(b, want));
+    if (/^(.)\1{5}$/.test(s)) { eq(f, [1, want[0], want[1], 4], 'a pure route has four stages'); sigs[s] = sig(at7(s, 1)); continue; }
+    eq(f, [s[0] === 'S' ? 8 : 1].concat(want, 4), 'form of ' + s); eq(new Set(f).size, 5, 'no place twice');
+    for (const b of W) if (b !== s[4]) { const g = K.form(scars(s.slice(0, 4) + b + s[5])); ok(g[3] !== f[3] && g[1] === f[1] && (g.length < 5 || g[2] === f[2]), 'fight 5 alone changes stage 4: ' + s + ' / ' + b); }
     sigs[s] = sig(at7(s, 1));
   }
-  eq(all.size, 18, 'nine middles, under two openings');
+  eq(all.size, 57, '27 middles under two openings, and the three pure ones');
   let same = 0; for (const s in sigs) for (let i = 0; i < 6; i++) for (const b of W) if (b !== s[i] && sigs[s.slice(0, i) + b + s.slice(i + 1)] === sigs[s]) { if (!same++) console.log('  the same fight: ' + s + ' with fight ' + (i + 1) + ' ended ' + b); }
   eq(same, 0, 'another ending in any one fight is another seventh fight'); eq(new Set(Object.values(sigs)).size, 729, 'and no two runs share one');
-  eq([K.stage(scars('S'), 2), K.stage(scars('SG'), 2), K.stage(scars('SG'), 3), K.form(scars('SGFSF'))], [null, 6, null, [8, 6, 7, 4]], 'nothing is said before its fight is won');
+  eq([K.stage(scars('S'), 2), K.stage(scars('SG'), 2), K.stage(scars('SG'), 3), K.form(scars('SGFS')), K.form(scars('SGFSF'))], [null, 6, null, null, [8, 6, 7, 3, 4]], 'nothing is said before its fight is won');
   eq([K.form(null), K.recital(scars('SGFSG')), K.cause([], 2)], [null, null, null], 'and nothing from nothing');
-  eq(K.cause(scars('SGFSgB'), 3), { n: 5, blow: 'G', room: 'wake', met: true, betrayed: false, twice: true }, 'the ending that called it');
-  const run = at7('SGFSFB', 1); eq([run.form7, RUN.omen(run), RUN.cause7(run, 2).n, RUN.cause7(run, 3).n, RUN.cause7(run, 4).n], [[8, 6, 7, 4], 7, 2, 5, 6], 'on the run');
+  eq(K.cause(scars('SGFSgB'), 4), { n: 5, blow: 'G', room: 'wake', met: true, betrayed: false, twice: true }, 'the ending that called it');
+  const run = at7('SGFSFB', 1); eq([run.form7, RUN.omen(run), RUN.cause7(run, 2).n, RUN.cause7(run, 3).n, RUN.cause7(run, 4).n, RUN.cause7(run, 5).n], [[8, 6, 7, 3, 4], 3, 2, 3, 5, 6], 'on the run');
   run.form7 = [1, 2, 5, 4]; eq([RUN.cause7(run, 2), RUN.cause7(run, 3)], [null, null], 'a stage no ending called names none');
 }
 console.log('== 2. a challenge met makes its stage fiercer');
@@ -39,31 +41,32 @@ for (const [c, id] of [['s', 5], ['g', 6], ['f', 7]]) {
   eq(['TOLL_X', 'LATE', 'HEAVY', 'GRAB'].map(k => A.tuned(met.duel, k)), ['TOLL_X', 'LATE', 'HEAVY', 'GRAB'].map(k => K.TUNE[k]), 'its numbers');
   if (id === 6) eq([a.bet.stake, b.bet.stake], [1, K.TUNE.STAKE], 'the stake');
 }
-{ const t = at7('SFGSfB', 3); eq([t.duel.altar.act, t.duel.altar.fierce, t.duel.altar.grab], [3, true, K.TUNE.GRAB], 'the Thief too'); }
+{ const t = at7('SFGSfB', 4); eq([t.duel.altar.act, t.duel.altar.fierce, t.duel.altar.grab], [3, true, K.TUNE.GRAB], 'the Thief too'); }
 { const meta = RUN.defaultMeta(), gain = way => { const run = RUN.create(meta, { seed: 3, now: 1 }); RUN.startDuel(run); run.duel.over = 'p'; run.duel.trial.way = way; run.seg.kill = 'S'; const was = run.pMaxHp; RUN.endDuel(run, meta, 'p', null); return run.pMaxHp - was; }; eq([gain('doors'), gain('blood')], [K.TUNE.GIFT, 0], 'and gives max HP at once'); }
 
 console.log('== 3. the recital');
 let turns = 0;
 for (let n = 0; n < 240; n++) {
-  const rng = R.RNG.create(900 + n), s = [0, 0, 0, 0, 0, 0].map(() => rng.pick('SGFBsgfb'.split(''))).join(''), run = at7(s, 4, n + 1), skill = n % 4, br = R.Brain.create({}); let d = run.duel;
+  const rng = R.RNG.create(900 + n), s = [0, 0, 0, 0, 0, 0].map(() => rng.pick('SGFBsgfb'.split(''))).join(''), run = at7(s, 5, n + 1), skill = n % 4, br = R.Brain.create({}); let d = run.duel;
   d.p.hp = d.p.maxHp = 60;
-  eq(RUN.cfg(run, d).cards, ['recital'], 'one card'); const hp = d.r.hp, wheel = J(d.altar.wheel), owed = d.altar.owed; let right = 0;
-  for (let i = 0; i < 6; i++) {
+  eq(RUN.cfg(run, d).cards, ['recital'], 'one card'); const hp = d.r.hp, wheel = J(d.altar.wheel), owed = d.altar.owed, five = s[4].toUpperCase(), order = five === 'G' ? [3, 4, 5] : five === 'F' ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5]; let right = 0;
+  eq(d.altar.play.grim, five === 'S', 'grim after a ruthless fifth');
+  for (let i = 0; i < order.length; i++) {
     d = run.duel = JSON.parse(J(d)); ok(A.sane(d.altar), 'a reload is fine');
-    C.beginTurn(d); const p = A.play(d), c = s[i], b = c.toUpperCase(), legal = C.legal(d, 'r');
-    eq([p.i, p.n, p.met, p.back, Object.keys(p).join()], [i, i + 1, c !== b, b === 'B', 'i,of,n,room,met,back'], 'what it says');
+    C.beginTurn(d); const p = A.play(d), c = s[order[i]], b = c.toUpperCase(), legal = C.legal(d, 'r');
+    eq([p.i, p.of, p.n, p.met, p.back, p.grim, Object.keys(p).join()], [i, order.length, order[i] + 1, c !== b, b === 'B', five === 'S' ? i - right : 0, 'i,of,n,room,met,back,grim'], 'what it says');
     ok(A.wheel(d) === null && !A.known(d).n && A.habitMove(d) === null && !A.tolls(d) && A.betOn(d) === null && A.mind(d, { pred: { S: 1, G: 0, F: 0 } }) === null, 'no other rule meanwhile');
     const x = seal(d, br, rng), set = b !== 'B' && legal.indexOf(b) >= 0;
     if (set) ok(x.move === b && x.shown === (c !== b) && x.tell === (x.shown ? b : x.tell), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');
     const lp = C.legal(d, 'p'), want = ANSWER[x.move], pm = skill && lp.indexOf(want) >= 0 ? want : rng.pick(lp), r = C.resolve(d, pm, x.move); turns++;
-    if (r.winner === 'p') { right++; eq(r.dmgR, K.TUNE.RIGHT, 'a right answer'); } eq(r.play, { n: i + 1, right: r.winner === 'p' }, 'res.play');
-    const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === 5), 'it ends after six'); if (e) eq([e.n, e.all], [right, right === 6], 'the count');
+    if (r.winner === 'p') { right++; eq(r.dmgR, K.TUNE.RIGHT, 'a right answer'); } eq(r.play, { n: order[i] + 1, right: r.winner === 'p' }, 'res.play');
+    const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === order.length - 1), 'it ends after the last'); if (e) eq([e.n, e.all], [right, right === order.length], 'the count');
     ok(!d.over, 'nobody falls to it');
   }
   ok(d.altar.play === null && A.wheel(d) && J(d.altar.wheel) === wheel && d.altar.owed === owed && d.r.hp >= hp - 6 * K.TUNE.RIGHT - 2, 'then the fight begins as it would have');
   C.beginTurn(d); { const lean = K.trait(run.scars); eq(d.altar.trait, lean, 'the last stage is what most of the six were'); ok(RUN.tell(run, d, null).indexOf(lean ? 'lean_' + lean : 'open_mind') >= 0, 'and its own cards come'); }
 }
-{ const run = at7('SGFSFB', 4); run.scars.length = 0; RUN.startPhase(run, 4, { rebuild: true }); eq([run.duel.altar.play, RUN.cfg(run, run.duel).cards], [null, ['open_mind', 'returns']], 'without six endings the last stage is as before'); }
+{ const run = at7('SGFSFB', 5); run.scars.length = 0; RUN.startPhase(run, 5, { rebuild: true }); eq([run.duel.altar.play, RUN.cfg(run, run.duel).cards], [null, ['open_mind', 'returns']], 'without six endings the last stage is as before'); }
 console.log('  ' + turns + ' turns');
 
 console.log('== 4. the three pure routes');
@@ -87,6 +90,7 @@ console.log('== 4. the three pure routes');
     for (let st = 1; st <= 4; st++) { const d = go('F', st).duel, b = br(); eq(d.altar.liar.all.length, T.SIGNS[st], 'signs of stage ' + st); for (let i = 0; i < 400; i++) { d.altar.liar.now = null; d.turn = 2 + i; const x = seal(d, b, rng), it = d.altar.liar.now.indexOf(d.altar.liar.it) >= 0; n++; if (!x.honest) { lies++; if (it) shown++; } else if (it) bad++; } }
     eq(bad, 0, 'the true sign never comes with a true stance'); ok(lies / n > 0.45 && lies / n < 0.68 && shown / lies > 0.7, 'he lies ' + lies + ' of ' + n + ', signed ' + shown);
     const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 60; d.r.hp = 1; let r = turn(d, 'S', 'F', true, 'F'); eq([d.over, r.feigned, d.r.hp], [null, true, T.FEIGN], 'the first death is pretended'); d.r.hp = 1; d.r.status.guardBroken = 0; r = turn(d, 'G', 'S', true, 'S'); eq(d.over, 'p', 'the second is not'); }
+  { const cost = (tell, pm, rm) => { const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 40; turn(d, pm, rm, tell === rm, tell); return 40 - d.p.hp; }, x = T.CLASH_F[1]; eq([cost('S', 'S', 'S'), cost('S', 'F', 'F'), cost('S', 'G', 'G')], [x, 0, x], 'a clash is free only when a lie was not believed'); }
   // reload anywhere
   for (const k of M) { const d = go(k, 3).duel; eq(A.sane(JSON.parse(J(d.altar))), true, 'a reload of route ' + k); }
 }
