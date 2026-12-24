@@ -167,6 +167,7 @@
   function halve(duel) {
     var a = duel.altar, T = R.Karma.TUNE;
     a.half = 1;
+    if (a.soul === 'S' && a.stage === 2) a.reds = 0;                        // the row has to come here, whatever came before
     if (a.soul === 'S' && a.stage === 3) a.breath = Math.min(a.breath, T.AIR);
     if (a.soul === 'G' && a.stage === 2) a.tempt = T.TEMPT;
     if (a.soul === 'G' && a.stage === 3) MOVES.forEach(function (m) { a.bel[m] = Math.max(a.bel[m], T.FAITH); });
@@ -800,7 +801,7 @@
       if (a.six) dr = w === 'r' ? 0 : res.six && res.six.none ? T.NONE : dr + (a.six.chip || 0);
       if (extra) { dp += extra.p; dr += extra.r; }
       dp = Math.max(-a.poise.p, dp);
-      dr = a.soul === 'G' ? 0 : Math.max(-a.poise.r, dr);       // a merciful run brings nobody to his knees
+      dr = a.soul === 'G' || a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? 0 : Math.max(-a.poise.r, dr);       // a merciful run brings nobody to his knees, and one life for two ends when one of you has all of it
       if ((a.owed > 0 || gate(duel) || !w && !a.six) && !duel.over && a.poise.r + dr >= a.max.r) {   // not yet: one below the limit. A clash never ends a stage
         dr = a.max.r - 1 - a.poise.r;
         if (!res.held) ev.push({ t: 'hold_poise', side: 'r', clash: !w && !(a.owed > 0) });

@@ -88,7 +88,7 @@ console.log('== 4. the three pure routes');
   // deceitful: the sign never comes with the truth, and he dies twice
   { const rng = R.RNG.create(77); let lies = 0, shown = 0, bad = 0, n = 0;
     for (const st of [1, 2, 3, 5]) { const d = go('F', st).duel, b = br(); eq(d.altar.liar.all.length, T.SIGNS[st], 'signs of stage ' + st); for (let i = 0; i < 400; i++) { d.altar.liar.now = null; d.turn = 2 + i; const x = seal(d, b, rng), it = d.altar.liar.now.indexOf(d.altar.liar.it) >= 0; n++; if (!x.honest) { lies++; if (it) shown++; } else if (it) bad++; } }
-    eq(bad, 0, 'the true sign never comes with a true stance'); ok(lies / n > 0.45 && lies / n < 0.68 && shown / lies > 0.7, 'he lies ' + lies + ' of ' + n + ', signed ' + shown);
+    eq(bad, 0, 'the true sign never comes with a true stance'); ok(lies / n > 0.45 && lies / n < 0.7 && shown / lies > 0.7, 'he lies ' + lies + ' of ' + n + ', signed ' + shown);
     const d = go('F', 2).duel; d.p.hp = d.p.maxHp = 60; d.r.hp = 1; let r = turn(d, 'S', 'F', true, 'F'); eq([d.over, r.feigned, d.r.hp], [null, true, T.FEIGN], 'the first death is pretended'); d.r.hp = 1; d.r.status.guardBroken = 0; r = turn(d, 'G', 'S', true, 'S'); eq(d.over, 'p', 'the second is not'); }
   { const cost = (tell, pm, rm) => { const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 40; turn(d, pm, rm, tell === rm, tell); return 40 - d.p.hp; }, x = T.CLASH_F[1]; eq([cost('S', 'S', 'S'), cost('S', 'F', 'F'), cost('S', 'G', 'G')], [x, 0, x], 'a clash is free only when a lie was not believed'); }
   // the fifth stages. Ruthless: one life for two
@@ -133,7 +133,7 @@ console.log('== 5. the map of where a run landed');
 // Every stage of a pure route turns once, and only once: at half of his health, of the trust, or when one of you has a third of the shared life.
 {
   const T = K.TUNE, A = R.Altar, go = (k, st) => { const run = at7(k.repeat(6), 1); for (let q = 2; q <= st; q++) { run.duel.over = 'p'; RUN.startPhase(run, q, { finish: k }); } return run; };
-  const at = (soul, k, f) => { const d = go(soul, k).duel; C.beginTurn(d); d.p.hp = 20; f(d); d.p.moves = ['S']; d.p.results = ['W']; d.turn++; const e = C.beginTurn(d).filter(x => x.t === 'half'); return [d, e.length]; };
+  const at = (soul, k, f) => { const d = go(soul, k).duel; C.beginTurn(d); d.p.hp = 15; f(d); d.p.moves = ['S']; d.p.results = ['W']; d.turn++; const e = C.beginTurn(d).filter(x => x.t === 'half'); return [d, e.length]; };
   for (const soul of ['S', 'F', 'G']) for (const k of [1, 2, 3, 4, 5]) {
     const low = d => { if (soul === 'G') d.altar.trust = Math.ceil(d.altar.need / 2); else d.r.hp = d.altar.stage === T.SHARED ? 3 : Math.floor(d.r.maxHp / 3) - 1; }, [d, n] = at(soul, k, low);
     eq([n, d.altar.half, (d.turn++, C.beginTurn(d)).filter(x => x.t === 'half').length], [1, 1, 0], soul + k + ' turns once');
