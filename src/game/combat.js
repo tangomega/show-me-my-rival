@@ -547,6 +547,7 @@
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Altar.answers(duel);       // it knows these six: a right answer is worth the same every time
+      if (al && al.hunt && l === 'p') dmg = R.Hunt7.touch(al.hunt); else if (al && al.hunt) dmg = Math.min(dmg, R.Hunt7.most(al.hunt));       // the hunt: he has you, or he has not (hunt7.js)
       var cap = al ? R.Altar.cap(al, HIT_CAP) : HIT_CAP;
       if (dmg > cap) {                                        // hit cap
         res.overkill = dmg - cap;

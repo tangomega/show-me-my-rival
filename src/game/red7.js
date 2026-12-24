@@ -38,7 +38,7 @@
   // May this exchange stay in the air? By the size of the row it was hit with: R.Altar has put it into the events.
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner, i, e, row = 0;
-    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY && !(a.stage === 2 && a.half) || a.stage === 5 && !hangs5(a) || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
+    if (!a || a.soul !== 'S' || a.hunt || a.red || (a.reds | 0) >= T.MANY && !(a.stage === 2 && a.half) || a.stage === 5 && !hangs5(a) || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
     for (i = 0; i < res.events.length; i++) { e = res.events[i]; if (e.t === (w === 'p' ? 'fury' : 'rage')) row = e.n; }
     return (first(a) || row > R.Karma.TUNE.HEAT[a.stage]) && (w === 'p' ? res.dmgR : res.dmgP) >= (first(a) ? 1 : T.LEAST);
   }

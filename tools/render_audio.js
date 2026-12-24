@@ -15,7 +15,7 @@ const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; } catch (e) { chromium = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')).chromium; }
 const { writePNG } = require('./png.js');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js'), ROOM_SRC = ['rooms.js', 'rooms2.js'].map((f) => path.join(ROOT, 'src', 'audio', f)), FIGHT = ['fight.js', 'impact.js'].map((f) => path.join(ROOT, 'src', 'audio', f));
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js'), ROOM_SRC = ['rooms.js', 'rooms2.js'].map((f) => path.join(ROOT, 'src', 'audio', f)), FIGHT = ['fight.js', 'impact.js', 'hunt.js'].map((f) => path.join(ROOT, 'src', 'audio', f));
 const av = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < av.length; i++) { if (av[i] === '--full') opt.full = true; else if (av[i].startsWith('--')) opt[av[i].slice(2)] = av[++i]; else pos.push(av[i]); }
 const mode = pos.shift() || 'all', only = pos, SEC = +(opt.sec || 40), XS = (opt.x || '0.2,0.6,1').split(',').map(Number), SR = 44100;

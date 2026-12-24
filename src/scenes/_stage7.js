@@ -204,7 +204,7 @@
     for (i = 0; i < DN; i++) dt_[i] = 9;
 
     // to: whom a blow hits ('p' the player). A move that does not say so has just turned that body white
-    function sfx(n, p, v, x, to) { if (ff) return; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
+    function sfx(n, p, v, x, to) { if (ff) return; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.near = SO.left = SO.rate = undefined; if (x && typeof x === 'object') { SO.near = x.near; SO.left = x.left; SO.rate = x.rate; x = undefined; } SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
     var SO = { pitch: 1, vol: 1 }, ff = false;
     SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
     function hold(s) { if (ff) return; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it
@@ -640,7 +640,7 @@
       if (!arena && cam.creep > 0) x += Math.sin(live * 0.6) * 3.4 * cam.creep;      // the held breath: the eye drifts, and the room moves behind them
       VW.sw = sw; VW.x = clamp(x + cam.kx + jolt, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
     }
-    var VW = { sw: W, x: 0 }, EVEN = [180, 144, 120, 90];
+    var wildNow = false, VW = { sw: W, x: 0 }, EVEN = [180, 144, 120, 90];
     function even(sw, min) { for (var k = 0; k < 4; k++) if (Math.abs(sw - EVEN[k]) < 6 && EVEN[k] >= min) return EVEN[k]; return sw; }
 
     var SLANT = { 3: true, 5: true, 8: true };      // places with slanted edges painted live: cut off at another spot, such an edge comes out a shade different, so their back is always painted whole
@@ -662,9 +662,11 @@
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show aopt.over11 = !!st.opts.over11; aopt.ink = st.opts.ink || null; aopt.drop = st.act === 5 ? bell.drop : 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
+      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show
+      aopt.over11 = !!st.opts.over11; aopt.ink = st.opts.ink || null; aopt.drop = st.act === 5 ? bell.drop : 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
-      near = false;
+      near = false; wildNow = !!(hd && st.wild && st.wild(wg, h, fy));
+      if (wildNow) { /* a picture of its own: the sky, the earth from above (scene7_beat.js) */ } else
       if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
         wg.fillStyle = hex(sil.bg); wg.fillRect(0, 0, W, h); if (hd && R.Art.fx7) R.Art.fx7.field(wg, sil, h, ox, fy); drawWheel(wg, 0, fy, V === first ? sil.b : sil.a, 0);
@@ -714,7 +716,7 @@
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
       wg = wg0; sy = rowOf(h, fy, sh); if (near) R.Lens7.wide();
       if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
-      sx = clamp(sx, 0, W - sw);
+      sx = clamp(sx, 0, W - sw); if (wildNow) { sx = sy = 0; sw = W; sh = h; }      // it has its own camera
       g.imageSmoothingEnabled = false;
       n = arena ? Math.round(cam.roll + tilt) : 0;
       if (hd) present(g, A.y, h, fy, sx, sy, sw, sh);
@@ -742,7 +744,7 @@
       q.t = st.clock; q.fogY = fy;
       if (arena) arena.light(q, st.clock, ox, fy, arena.o || aopt, st); else if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
       q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
-      if (sil.mode === 2) q.flat = 0.75;
+      if (sil.mode === 2) q.flat = 0.75; if (wildNow) { q.flat = 1; q.grain = 0; }
       if (R.Art.fx7) R.Art.fx7.lights(POOL, ox, fy, st, frozenN); else {
       for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }
       for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
@@ -2259,6 +2261,7 @@
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
+    if (R.Beat7) st.beat = R.Beat7.create(st);
     if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
     if (R.Echo7Moves) st.echo = R.Echo7Moves.create(st);
     if (R.Heave7Moves) st.heave = R.Heave7Moves.create(st);
