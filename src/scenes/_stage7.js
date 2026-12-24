@@ -2150,6 +2150,7 @@
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
     st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
     if (R.Places7) R.Places7(st);
+    if (R.Last7) R.Last7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
