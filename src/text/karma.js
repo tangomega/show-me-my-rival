@@ -22,7 +22,7 @@
     // the pure routes: the plate of each stage
     names: {
       S: ['NO MERCY', 'DO NOT STOP', 'IT FEEDS YOU', 'TOO FAST', 'ONLY STEEL'],
-      G: ['MERCY', 'GIVE YOUR WORD', 'IT IS LISTENING', 'IT WANTS TO BELIEVE', 'THE LAST NIGHT'],
+      G: ['MERCY', 'GIVE YOUR WORD', 'IT IS LISTENING', 'IT WANTS TO BELIEVE', 'YOUR LAST WORD'],
       F: ['DECEIT', 'A WARM WELCOME', 'SUCH MANNERS', 'NOT A WORD OF IT', 'NOBODY IS LYING']
     },
     // what the end screen calls the Rival of a pure route that was finished
@@ -30,7 +30,7 @@
     // and what the death screen calls the one that stopped you there, with one thing to try
     fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
-    word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', hurtLine: 'A WORD THAT HURTS YOU PAYS DOUBLE', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
+    word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', hurtLine: 'IF IT HURTS YOU: TRUST x2', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
     yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
     signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE SIGN ONLY COMES WITH LIES', allLit: 'ALL THAT ARE LEFT ARE LIT: A LIE', noneLit: 'NONE IS LIT. IT MAY STILL LIE', found: function (w) { return w + ' MEANS IT LIES'; },
@@ -58,10 +58,10 @@
     soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
     soul_G4: { name: 'IT EXPECTS', line: 'The longer the bar over a move, the more it expects that word, and the better it answers.' },
     soul_G7: { name: 'SAY SOMETHING NEW', line: 'From here on, the same word twice in a row earns 1 trust less.' },
-    soul_G5: { name: 'DO NOT KILL IT', line: 'Once a night a word you keep stops short of its life. The next such blow kills it.' },
+    soul_G5: { name: 'DO NOT KILL IT', line: 'The first kept word that would kill it leaves it 1 HP. The next one kills it.' },
     soul_F: { name: 'NOT A WORD IS TRUE', line: 'Most stances are lies. Watch the signs on its body: one of them only comes with a lie.' },
     soul_F2: { name: 'SUCH A SHAME', line: 'One that came with the truth is crossed out. Catch three lies and it picks new signs.' },
-    soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash hurts. Only if you saw through a lie, the first in a row is free.' },
+    soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash hurts you. The first in a row is free if the stance was a lie and you did not fall for it.' },
     soul_F4: { name: 'IT DIES WELL', line: 'It knows how to die. You will not know which time it means it.' },
     soul_G6: { name: 'IT GIVES ITS WORD', line: 'Here its stance is always true. It has decided to trust you first.' },
     lean_S: { name: 'MOSTLY RUTHLESS', line: 'So is this last stage. Every hit in a row deals 1 more, yours and its.' },

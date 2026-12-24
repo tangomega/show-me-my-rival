@@ -393,10 +393,11 @@ const ROW_CLOCKS = [0, 1.5];
 const MV = m => R.Text.move(m);
 const UI = (k, d) => (R.Text.ui && R.Text.ui[k]) || d;
 function dots(c) { return c > 0.66 ? 3 : c > 0.33 ? 2 : 1; }
+const EXPECTS = [null, 'IT GUESSES YOUR ', 'IT EXPECTS YOUR ', 'IT IS SURE OF YOUR '];
 function pctOf(st) { return Math.round(st.h * 10) * 10; }
 const SPEC = {
   hint: st => st.called ? 'IT CALLS: ' + MV(st.called).toUpperCase() : st.gb > 0 ? UI('guardBroken', 'GUARD BROKEN') : st.tension >= 3 ? UI('deathblow', 'DEATHBLOW') : null,
-  infoLine: st => st.ledger ? 'IT EXPECTS ' + MV(st.top).toUpperCase() + ' ' + '!'.repeat(dots(st.conf)) : st.tally ? 'HONESTY ~' + pctOf(st) + '%' : null,
+  infoLine: st => st.ledger ? EXPECTS[dots(st.conf)] + MV(st.top).toUpperCase() : st.tally ? 'HONESTY ~' + pctOf(st) + '%' : null,
   screen: st => ({ rows: [SPEC.hint(st) || SPEC.infoLine(st), SPEC.infoLine(st) || SPEC.hint(st)], stamp: st.coin && st.turn === 1 && !st.noStance ? st.honest : null, tell: st.noStance ? null : st.tell }),
   bot: st => ({
     stamp: st.coin && st.turn === 1 && !st.noStance ? st.honest : null,
@@ -405,7 +406,7 @@ const SPEC = {
     tell: st.noStance ? null : st.tell
   })
 };
-function botRow(b) { return b.ledger ? 'IT EXPECTS ' + MV(b.ledger.top).toUpperCase() + ' ' + '!'.repeat(b.ledger.dots) : b.tallyH !== null && b.tallyH !== undefined ? 'HONESTY ~' + b.tallyH + '%' : null; }
+function botRow(b) { return b.ledger ? EXPECTS[b.ledger.dots] + MV(b.ledger.top).toUpperCase() : b.tallyH !== null && b.tallyH !== undefined ? 'HONESTY ~' + b.tallyH + '%' : null; }
 
 // The sim's view, pinned whole (tools/sim.js). The modeled fields are evaluated against SPEC; every other field the
 // sim writes is public and pinned with its exact right-hand side (whitespace collapsed). A new field, a changed public
