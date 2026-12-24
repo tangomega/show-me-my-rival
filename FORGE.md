@@ -1,6 +1,6 @@
 # The Forge
 
-Why a run is never only a run: the first six fights build the Rival you meet in the seventh. Rules: `src/game/forge.js` (`R.Forge`), `src/game/run.js` and the scars and manners at the end of `src/game/boons.js`. Words: `src/text/forge.js`. Drawing: `src/scenes/_forge.js`, `src/scenes/_ghost.js`. Checks: `node tools/test_forge.js`. The rooms are in [ROOMS.md](ROOMS.md), the seventh fight in [SEVENTH.md](SEVENTH.md).
+Why a run is never only a run: the first six fights build the Rival you meet in the seventh. Rules: `src/game/forge.js` (`R.Forge`), `src/game/run.js`, and in `src/game/boons.js` the keystones, scars and manners. Words: `src/text/forge.js`. Drawing: `src/scenes/_forge.js`, `src/scenes/_ghost.js`. Checks: `node tools/test_forge.js`. The rooms are in [ROOMS.md](ROOMS.md), the seventh fight in [SEVENTH.md](SEVENTH.md).
 
 ## 1. You choose the last blow
 
@@ -8,14 +8,14 @@ When you win one of fights 1 to 6 the Rival goes down on its knees and waits. Yo
 
 | Blow | What you get at the next fire |
 |---|---|
-| Strike | one card more (four instead of three). If four are already on the table (Dealer's Thumb): 6 HP instead |
-| Guard | 6 HP on top of the ordinary 4 |
+| Strike | one card more (four instead of three). If four are already on the table (Dealer's Thumb): one of them is a keystone (§10) |
+| Guard | 6 HP on top of the ordinary 4. If you are missing 4 HP or less: +2 maximum HP, and 2 HP on top of the 4 |
 | Feint | the Rival takes no boon at this fire |
 | The same blow as last time | nothing |
 | Let it bleed (only if it bled to death) | nothing, but it learns no move either |
 
 - "Last time" is the fight before, or for fight 1 the carried scar (§3). With neither, every move pays.
-- Each button shows what it gives, what the scar will cost, and the body of the Rival it would become (§7).
+- Each button shows what it gives, what the scar will cost, and the body of the Rival it would become (§7). In the sixth fight NEW marks a Rival you have never met at the altar.
 - Close the page at the kneel and the choice is still waiting when you come back.
 
 ## 2. Scars
@@ -28,7 +28,8 @@ The chosen blow stays on the Rival for the rest of the run.
 | Blood (`B`) | closes 1 turn of bleeding, once per scar in each fight |
 
 - Two Strike scars mean two of your Strikes in each fight deal 1 less. All charges come back in the next fight.
-- **A hit is cut once at most**, by a manner (§4) or by a scar, never by both. It is never cut with three tension pips lit, and never below 1. A scar that did not cut keeps its charge.
+- **A hit is cut once at most.** If a manner (§4), another scar or a boon has already taken something from it, a scar takes nothing and keeps its charge.
+- **A big hit lands whole.** In the six rooms nothing lessens your hit when three tension pips are lit or when the room itself adds 2 or more: no scar, manner, boon or fortify. An exchange you win there always deals at least 1.
 - The marks stand next to the ledger button. One goes dim when its charge is spent.
 - Scars and manners cannot be drafted: they are in `R.Boons.byId`, not in `R.Boons.list`.
 - In the seventh fight the scars become its wheel. A lost fight and the seventh fight leave no scar.
@@ -65,9 +66,9 @@ There are nine rooms and a run holds six. After fights 1 to 5 you choose the roo
 
 ## 6. The ghost in fight 4
 
-The Rival of your last run comes back in the fourth fight, whatever the room and whether you beat it or not. It needs only one scar. It fights with the scars it had then (one to six) instead of this run's, without the carried one, and in the manner of its own temper. Its card says "You beat it last run." or "It ended your last run." Beating it leaves a normal scar on the new Rival.
+The Rival of your last run comes back in the fourth fight, whatever the room and whether you beat it or not. It needs only one scar. If a run ends before its fourth fight, the ghost it held waits for the next run, ahead of the newer Rival (`meta.forge.wait`). It fights with the scars it had then (one to six) instead of this run's, without the carried one, and in the manner of its own temper. The doors before it say "Behind both, an old face waits.", its card "You beat it once." or "It outlived you." Beating it leaves a normal scar on the new Rival.
 
-There is no ghost in your first run, or when the last run ended before its first scar.
+There is no ghost in your first run, or when none is waiting and the last run ended before its first scar.
 
 It arrives in the dark, its wounds light up in the order you made them, they open again as its health falls, and it comes apart along them. A ghost with fewer than six scars shows the same wounds again to fill six; its rules use only the real ones.
 
@@ -81,7 +82,7 @@ A Rival is a body and a temper: `S.trust` is "The Smiling Butcher". 11 bodies x 
 |---|---|
 | Moves you played in a fight, shared by how often | 1.75 per fight |
 | Moves you won exchanges with, shared the same way | 0.5 per fight |
-| The blow you ended the fight with (Blood adds nothing) | 1.25 per fight |
+| The blow you ended the fight with (Blood adds nothing) | 1.25 per fight, 2.5 for the sixth |
 | The carried scar (Blood adds nothing) | 0.75 once |
 
 The first rule that fits decides:
@@ -115,8 +116,10 @@ The first rule that fits decides:
 | run | `rooms`, `freeRoad` | all nine rooms in order, whether doors are offered |
 | run | `ghost` | `null` or `{ key, scars, won }`, fixed when the run starts |
 | run | `passed`, `mannerWas` | per card left lying, the fire it lay at; the manner last announced |
-| run | `offer.gift`, `offer.doors`, `offer.other` | `card`, `heal`, `deny` or `null`; the two rooms; what the Rival takes behind the second |
+| run | `pMaxHp` | your maximum HP: 26, and 2 more for each such Guard gift |
+| run | `offer.gift`, `offer.doors`, `offer.other` | `card`, `rare`, `heal`, `vigor`, `deny` or `null`; the two rooms; what the Rival takes behind the second |
 | meta | `forge.last` | the last run's Rival: `{ key, won, run, done, scars, carry }` |
+| meta | `forge.wait` | the ghost a run never reached, `{ key, scars, won }` or `null` |
 | meta | `forge.carry` | the scar the next run starts with |
 | meta | `forge.made` | per `key`, `{ n: met at the altar, won: beaten, run: first met }` |
 | meta | `forge.ways` | per `room.way`, fights won that way |
@@ -125,3 +128,18 @@ The first rule that fits decides:
 A blow, a door and a card are saved the moment they are taken. A Rival enters `forge.made` when a run with six scars ends in the seventh fight, won or lost; the unlocks screen shows the gallery.
 
 **Old saves.** A meta without `forge` starts with an empty one; broken entries are repaired. A run from before the Forge goes on without ghost or doors, in the classic order, and collects scars from the fights it still wins. Runs are stamped `run.req` 1: a build with a lower `R.Run.RULES` keeps such a run aside instead of playing it.
+
+## 10. Keystones: cards to build a run on
+
+Eight rare cards only you can hold (`key: true` in `R.Boons.list`). They never turn up among the ordinary cards and need no unlock. One lies among the cards at fires 2 and 4 (`KEY_FIRES` in `src/game/run.js`), and at any fire where a Strike finish buys a rare card (§1). It takes the place of an ordinary card. One you leave lying stays away for the next two fires.
+
+| Card | What it does |
+|---|---|
+| Oath of Steel, Stone, Smoke (`oath_S`, `oath_G`, `oath_F`) | your Strike, Guard or Feint deals 1 more for each fight of this run you ended with it, at most 4 |
+| Open Vein (`open_vein`) | your first hit each duel makes it bleed, and it never stops |
+| Glass Heart (`glass_heart`) | your hits deal 2 more, hits on you 1 more |
+| Held Breath (`held_breath`) | a clash lights all three pips at once and costs you 1 HP (never the last one). At three pips it does nothing |
+| The Long Fall (`long_fall`) | each win in a row deals 1 more than the last, up to 3 more |
+| Restless Hands (`restless_hands`) | your hits deal 2 more, but you cannot play a move twice in a row. In the Blood Moon, which lives on repeats, it does nothing |
+
+An oath grows with every such ending, also when the same blow as last time gives nothing else. The carried scar does not count for it.

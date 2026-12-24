@@ -131,14 +131,16 @@ Save (`brain.serialize()`, format `v:1`):
 ```
 R.Boons.list -> boon[]        R.Boons.byId[id] -> boon   // byId also holds scar_S, scar_G, scar_F, scar_B (who:'scar') and manner_trust, _read,
                                                          // _blood, _haste, _clean, _cold (who:'manner'): never drafted, handed to the Rival by
-                                                         // R.Forge.arm / armManner. counters[id]: a scar's charges; for manner_read the habit
+                                                         // R.Forge.arm / armManner. counters[id]: a scar's charges; for manner_read the habit;
+                                                         // for the player's oath_S, oath_G, oath_F the fights ended with that move (armPlayer)
 boon = { id, name, desc,            // desc = exact mechanical effect, <= 60 chars
          rarity:'common'|'uncommon'|'rare', who:'both'|'player'|'rival',
          relic:bool, tags:[string], unlock:null|unlockId,
+         key?:true,                 // a keystone (8, player only, rare): never among the ordinary cards of an offer
          active:null|{ charges:int, kind:'glimpse'|'honesty'|'guess'|string },
          hooks:{ duelStart?, turnStart?, outDamage?, inDamage?, afterExchange?, onClash?, onLethal?, onRest?, onDraft? } }
 ```
-Hook signature: `fn(x)` where `x = { duel, self, foe, side:'p'|'r', my:move, their:move, dmg:number, won:bool, lost:bool, clash:bool, tension:int, events:[] }` (fields that do not apply are undefined). `outDamage`/`inDamage` return the new damage number. Hooks push presentation events into `x.events`. For the scars and manners: `x.shaved` (set by an `inDamage` hook that cut this hit; a second cut is refused), `x.cut` (set in the Rival's `onClash`: HP the clash costs the player, never the last one), `x.feed(n)` (heals the other side).
+Hook signature: `fn(x)` where `x = { duel, self, foe, side:'p'|'r', my:move, their:move, dmg:number, won:bool, lost:bool, clash:bool, tension:int, events:[] }` (fields that do not apply are undefined). `outDamage`/`inDamage` return the new damage number. Hooks push presentation events into `x.events`. For the scars, manners and keystones: `x.raw` (in `inDamage`: the hit before anything took from it; a scar or manner does not cut a hit that is already below it), `x.cut` (set in the Rival's `onClash`: HP the clash costs the player), `x.toll` (set in the player's own `onClash`: the same; the larger of the two is paid, never the last HP), `x.feed(n)` (heals the other side). In a duel with `duel.trial`, `inDamage` hooks and fortify are skipped for a player's hit with three pips or a room bonus of 2 or more, and a won exchange deals at least 1.
 
 ## R.Combat — `src/game/combat.js` (pure)
 
@@ -191,7 +193,7 @@ R.Run.create(meta, { seed, relicId|null, now, carry, anyBoss, law, memory7, form
   run = { seed, rngState, duelN:1, phase:1, stage:'duel'|'bonfire'|'won'|'dead',   // rngState: the offer + Rival-draft stream only (not the Rival's dice; reloads are safe because of pending)
           pHp, pMaxHp, pBoons:[id], rBoons:[id], duel:null|duel,
           offer:null|{ rivalPick:id|null, rivalWhy:null|'G'|'S'|'F'|'repeat'|'predictable'|'trust'|'tags', choices:[id x0..4], healed:int, bonfire:1..6, events:[event],
-                       gift:null|'card'|'heal'|'deny',   // what the finishing blow gave (R.Forge.reward); deny: rivalPick and other are null
+                       gift:null|'card'|'rare'|'heal'|'vigor'|'deny',   // what the finishing blow gave (R.Forge.reward); rare: a keystone lies among the choices; vigor: pMaxHp rose; deny: rivalPick and other are null
                        doors:null|[roomId, roomId],   // where the next fight can be; null when there is no choice or it was made
                        other:null|{ id, why } },      // what the Rival takes behind doors[1] instead of rivalPick
           pending:null|{ sealed, turn, n, phase, called, seen_glimpse?, seen_honesty? },   // the Rival's commit for the current turn, saved before the buttons light (a reload replays it, never re-rolls it); seen_* = a Keyhole / Candle of Truth reveal already shown
@@ -213,12 +215,12 @@ The rooms, the Forge and the seventh fight:
 meta.bosses = { max:1, wins:{id:n}, last, hi? }       // from the days of four faces; there is one now, 'unmasked'
 meta.altar  = { law, last, fin:{1,2,3}, end, seen, pair }   // the seventh fight: laws earned, last law, finishers used, last ending, times fought,
                                                       // its last two middle movements
-meta.forge  = { last:null|{ key, won, run, done, scars:[blow], carry }, carry:blow|null,
+meta.forge  = { last:null|{ key, won, run, done, scars:[blow], carry }, wait:null|{ key, scars, won }, carry:blow|null,
                 made:{ key:{ n, won, run } }, ways:{ 'room.way': n } }      // see FORGE.md
-meta.rooms = { roomId:n } ; meta.manners = { temper:n }     // times fought in, times announced. Written by the duel scene; absent until then
+meta.rooms = { roomId:n } ; meta.manners = { temper:n }     // times fought in, times announced. Written by the duel scene (tools/sim.js counts rooms too); absent until then
 run.scars, run.carry, run.pairs, run.seg              // scars so far, the carried one, two-move habits, notes on this fight
 run.rooms:[roomId x9], run.freeRoad:bool              // every room in order (fights 1 to 6 use the first six); are doors offered
-run.ghost:null|{ key, scars:[blow x1..6], won:bool }  // the last run's Rival, back in fight 4; won: did you beat it
+run.ghost:null|{ key, scars:[blow x1..6], won:bool }  // an earlier run's Rival, back in fight 4; won: did you beat it
 run.passed = { boonId: bonfire }, run.mannerWas       // cards left lying (away for two fires) ; the manner last announced
 run.law, run.memory7, run.swap, run.shut7, run.fin7, run.pair7, run.first7   // the seventh fight, fixed when the run is made (fin7 fills up)
 run.kills:[blow x6], run.form7, run.wheel7, run.lead7       // the last three are fixed by build7 when duel 7 starts, once
@@ -259,25 +261,27 @@ meta.vigil             // only in metas of older builds: kept as stored, read by
 A blow is `'S'|'G'|'F'|'B'` (`B`: it bled out). `FORGE.md` explains the rules.
 
 ```
-R.Forge.FIGHTS (6), BLOWS, BODIES (11), TEMPERS (6), GHOST (4), HEAL (6), W { USED, WON, BLOW, CARRY }, ROAD
+R.Forge.FIGHTS (6), BLOWS, BODIES (11), TEMPERS (6), GHOST (4), HEAL (6), VIGOR (2), W { USED, WON, BLOW, CARRY, LAST }, ROAD
 R.Forge.begin(run)                                    // a fight starts: fresh notes in run.seg
 R.Forge.note(run, result, sealed|null)                // one exchange (called by R.Run.record)
   // the finishing blow: fight 1..6 is won (duel.over 'p') and not closed yet
 R.Forge.waits(run) -> bool                            // the choice is still to be made (also after a reload)
 R.Forge.bledOut(run) -> bool                          // it bled to death: 'B' is offered too
-R.Forge.reward(run, blow, full) -> 'card'|'heal'|'deny'|null      // what the blow gives; full: four cards are on the table already
+R.Forge.reward(run, blow, full) -> 'card'|'rare'|'heal'|'vigor'|'deny'|null      // what the blow gives; full: four cards are on the table already
+                                                      // (rare instead of card). vigor instead of heal: missing R.Run.HEAL or less
 R.Forge.wouldBe(run, blow) -> key                     // the Rival it becomes with that blow; changes nothing
 R.Forge.endWith(run, blow) -> bool                    // the choice; false: not one to make now. R.Run.endDuel then reads it
 R.Forge.scar(run) -> scar|null                        // the fight is won: one scar per fight 1..6, once (called when the fight is closed)
   scar = { n, room, way, blow, lean, how, won:{S,G,F}, used:{S,G,F}, turns, lost, told, trust, read }
 R.Forge.counts(run) -> { S, G, F, B }                 // scars per blow, the carried one included      tally([blow]) -> the same
 R.Forge.arm(fighter, run)                             // gives the Rival's fighter its scars and charges; in fight 4 the ghost's instead
+R.Forge.armPlayer(fighter, run)                       // sets the counters of the player's oaths; called when a duel or movement is set up
 R.Forge.manner(run) -> temper|null                    // how it fights in this fight (3 to 6; in fight 4 the ghost's temper)
 R.Forge.armManner(fighter, run)                       // gives it manner_<temper>
 R.Forge.mannerSign(run) -> string|null                // the manner with the habit it knows: say it again when this changes
 R.Forge.mannerHonesty(run) -> 0|0.06                  // added to the honesty of the fight by R.Run.cfg
 R.Forge.habitOf(run) -> { a, b }|null                 // your commonest two moves in a row
-R.Forge.ghostFrom(meta) / ghostOf(run) -> { key, scars, won }|null      // to stamp on a new run / only in fight 4
+R.Forge.ghostFrom(meta) / ghostOf(run) -> { key, scars, won }|null      // to stamp on a new run (meta.forge.wait before last) / only in fight 4
 R.Forge.stale(run) -> blow|null                       // the blow that would earn nothing now
 R.Forge.fresh(run) -> bool                            // did the last fight end with a new blow? No longer used by the game
 R.Forge.ahead(run) -> { S:key, G:key, F:key }         // what one more fight with each move would make of it

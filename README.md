@@ -16,10 +16,10 @@ Each turn you and the Rival secretly pick one of three moves.
 | **Guard** | Strike | 2 damage (a riposte) |
 | **Feint** | Guard | 2 damage and a **guard break**: the loser cannot Guard next turn |
 
-- **Same move = a clash.** No damage, but a tension pip lights. The next hit that lands deals +1 per pip. At three pips the duel is in *Deathblow*; clash again there and both fighters take 1, never below 1 HP (a *Rupture*).
+- **Same move = a clash.** No damage, but a tension pip lights. The next hit that lands deals +1 per pip. At three pips the duel is in *Deathblow*; clash again there and both fighters take 1, or neither does if one of them is at 1 HP (a *Rupture*).
 - **The Rival always commits first.** Its sealed sigil drops before your buttons light up, and both sigils crack open at the same instant. Nothing you tap can change or read its choice.
 - **Read the stance.** Before you pick, the Rival takes a stance that hints at its move, and the game names it for you. Early in a run the stance is honest. Later it lies, and it lies more the more you believe it.
-- **A run is seven duels** with a bonfire between each. Your health is one pool for the whole run (26, with a small heal at each fire). When you win one of the first six you choose the blow that ends it. At the bonfire the Rival drafts a boon *first*, you see what it took, then you pick one of three. What the last blow changes there is under the Forge below.
+- **A run is seven duels** with a bonfire between each. Your health is one pool for the whole run (26, with a small heal at each fire). When you win one of the first six you choose the blow that ends it. At the bonfire the Rival drafts a boon *first*, you see what it took, then you pick one of three; at the second and fourth fire one of them is a keystone, a rare card to build a run on. What the last blow changes there is under the Forge below.
 - **The seventh duel is four fights in one**, and how you fought the first six decides what it is made of (see below).
 - Tap the small ledger button under the tension pips to read both fighters' boons mid-duel, and to toggle sound.
 
@@ -42,27 +42,27 @@ Measured by `tools/sim.js`: bot players, 8 chains of 400 sequential runs each, o
 |---|---|
 | Always Guard | 0.0% |
 | Fixed Strike → Guard → Feint cycle | 0.0% |
-| Win-stay / lose-shift | 0.0% |
+| Win-stay / lose-shift | 0.1% |
 | Always trusts the stance | 0.0% |
-| A realistic creature of habit | 2.8% |
-| Uniform random | 3.4% |
-| Equilibrium mixer (unpredictable, ignores stances) | 6.6% |
-| Adaptive stance-reader | 25.8% |
-| The same, and it reasons from the rules of the seventh fight | 30.3% |
-| The same, and it looks one exchange ahead there | 33.7% |
+| A realistic creature of habit | 3.3% |
+| Uniform random | 4.2% |
+| Equilibrium mixer (unpredictable, ignores stances) | 8.1% |
+| Adaptive stance-reader | 29.5% |
+| The same, and it reasons from the rules of the seventh fight | 33.2% |
+| The same, and it looks one exchange ahead there | 35.1% |
 
-These rules are harder than the targets the project set itself (30 to 45% for the mixer, 50 to 65% for the adaptive bot); that is an open decision. Fights 1 to 6 last eight to eleven turns; a winning run is about eighty.
+These rules are harder than the targets the project set itself (30 to 45% for the mixer, 50 to 65% for the adaptive bot); that is an open decision. Fights 1 to 6 last eight to eleven turns; a winning run is about seventy-five.
 
 ## The Forge (why the next run is different)
 
 Win one of the first six fights and the Rival kneels. You choose the blow that ends it, and it learns that blow. Together the six decide which Rival waits in the seventh.
 
-- **The last blow pays.** Strike: the fire offers a card more. Guard: you heal 6 more. Feint: the Rival takes no boon. The same blow as last time gives nothing.
-- **Scars.** A Strike, Guard or Feint scar takes 1 off that move, once per scar in each later fight. If it bled to death you may leave it at that: no gain, but a Blood scar that only closes one turn of bleeding.
+- **The last blow pays.** Strike: the fire offers a card more. Guard: you heal 6 more, or gain 2 maximum HP if you are nearly unhurt. Feint: the Rival takes no boon. The same blow as last time gives nothing.
+- **Scars.** A Strike, Guard or Feint scar takes 1 off that move, once per scar in each later fight, but in the first six fights never off a hit with three pips or a big bonus from the room. If it bled to death you may leave it at that: no gain, but a Blood scar that only closes one turn of bleeding.
 - **Manners.** From the third fight to the sixth it answers how you have fought: believe its stances and it punishes trust, rush and your second win in a row counts for less. A card tells you when this changes.
 - **Nine rooms, two doors.** A run holds six rooms, each with its own rule. From your second run on, the fires after fights 1 to 5 offer two for the next fight, new ones first, and show what the Rival drafts behind each.
-- **66 Rivals.** What you played and what you ended fights with give it a body, how you fought gives it a temper: The Smiling Butcher, The Patient Thief. The unlocks screen keeps the ones you made.
-- **It comes back.** Win the seventh fight, and the next Rival begins with the scar of your last blow. Win or lose, the Rival of your last run returns once in the fourth fight, with the scars you gave it.
+- **66 Rivals.** What you played and what you ended fights with give it a body, how you fought gives it a temper, and the sixth blow counts double: The Smiling Butcher, The Patient Thief. The unlocks screen keeps the ones you made.
+- **It comes back.** Win the seventh fight, and the next Rival begins with the scar of your last blow. Win or lose, the Rival of your last run returns once in the fourth fight, with the scars you gave it. If you never get that far, it waits.
 
 All the rules, with numbers, are in [FORGE.md](FORGE.md); the rooms are in [ROOMS.md](ROOMS.md).
 
@@ -80,14 +80,14 @@ It is always the same duelist, but not the same fight. It has four movements out
 | **The Late Mirror** | your last move strikes again, one beat late |
 | **Show Me My Rival** | always last; you can see what it thinks you will do |
 
-Chance of winning the seventh fight once you reach it (8 chains of 400 runs per bot, all unlocks): 54% for the adaptive stance-reader, 65% when it also reasons from the fight's rules, 42% for the equilibrium mixer, 27% for uniform random, 14% for the creature of habit. The rules are in [SEVENTH.md](SEVENTH.md).
+Chance of winning the seventh fight once you reach it (8 chains of 400 runs per bot, all unlocks): 57% for the adaptive stance-reader, 68% when it also reasons from the fight's rules, 47% for the equilibrium mixer, 33% for uniform random, 17% for the creature of habit. The rules are in [SEVENTH.md](SEVENTH.md).
 
 Every blow is still sealed before your buttons light up.
 
 ## Design highlights
 
 - **Fair by construction.** The sealed commit lives where the input code cannot reach it, and an automated test replays hundreds of mid-turn reloads to confirm the committed move never changes.
-- **36 boons and 6 starting relics** across eight archetypes (riposte, tension, bleed, trickster, gambler, information, chaos, executioner), several of which reward playing unpredictably or punish repeating yourself.
+- **44 boons, eight of them keystones, and 6 starting relics** across eight archetypes (riposte, tension, bleed, trickster, gambler, information, chaos, executioner), several of which reward playing unpredictably or punish repeating yourself.
 - **Counter-drafting.** The Rival picks its boon to punish your most-used move and says why.
 - **Meta-progression adds options, not stats:** new boons, relics, four alternate masks and two arena palettes, unlocked by feats (and by failures).
 - **About a thousand taunt lines** tagged by context, plus a dossier written in the Rival's hand.
@@ -123,8 +123,8 @@ To host your own copy:
 | `node tools/check.js` | Fails if the build could make any external request, lacks the exact credit, names anything else or exceeds 1,500,000 bytes (it warns above 1,400,000); `--docs` runs the same name check over every tracked `.md` file |
 | `node tools/check_docs.js` | Checks the docs against the code: a FAIL line fails the gate, a WARN line is prose drift to fix |
 | `node tools/test_brain.js` | Rival AI tests and learning benchmark |
-| `node tools/test_combat.js` | Rules, all 42 boons/relics, and a 3,000-run smoke sim |
-| `node tools/test_flow.js` | Plays 200 full runs through the real scenes with random reloads |
+| `node tools/test_combat.js` | Rules, all 50 boons/relics, and a 3,000-run smoke sim |
+| `node tools/test_flow.js` | Plays 200 full runs through the real scenes, finishing blows and seventh fight included, with random reloads |
 | `node tools/test_audio.js` | Audio graph tests against a mock Web Audio context |
 | `node tools/test_scenes.js`, `node tools/check_text.js` | Menu scenes in a headless harness; every line of text, its length, wrap and variables |
 | `node tools/test_rules.js`, `node tools/lint_pure.js` | Rule lint over the seventh fight's movements; purity lint for the modules the sim shares with the game |

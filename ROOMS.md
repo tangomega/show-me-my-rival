@@ -33,6 +33,7 @@ The words on the cards are `line`, `turn` and `goal` in `R.Trials.LIST`; every n
 
 For all rooms:
 - **No plain blow ends a fight before it turns.** It leaves it standing (`hold`). The room's own way of killing does end it, except in the leak and at the feast. At the turn it gets back half of what it is short of `RALLY` of its health, and the player's next hit gets that much extra (`trial.owed`), and its stances are less honest by `COOL`. The scripted first fight does not turn until its fourth beat (`R.Trials.lesson`).
+- **A payoff lands whole.** Nothing on the Rival's side lessens a player's hit with three pips, or one to which the room (`bonus`) adds 2 or more. An exchange the player wins always deals at least 1.
 - After two true stances in a row each further one is less likely to be true (`BAIT`).
 - What a killing blow leaves behind (bleed, a broken guard) does not follow to the next ghost, nor to a Rival that stood up again.
 - A wound that ends the fight counts for the blow that left it (`trial.sig`).
