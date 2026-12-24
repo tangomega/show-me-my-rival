@@ -426,6 +426,7 @@ const VIEW_PUBLIC = {
   pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0',
   // the rooms of duels 1 to 6: the state the strip names, and the stances shown (src/scenes/_trials.js)
   room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)',
+  page: 'duel.page ? { m: duel.page.m, a: duel.page.a, b: duel.page.b, ink: duel.page.ink, odds: PG.odds(duel) } : null',      // the label at the foot of the arena (src/scenes/_pages.js)
   // the sign on its body (R.Forge.slip) is drawn while the player chooses. Which sign goes with a lie, and how often, is
   // never told: only a bot set to have learned it (A.WATCH) is handed that, and never whether this stance is one.
   slip: 'R.Forge.slip(run, duel, duel.turn, sealed)', liar: 'ADAPT.WATCH ? R.Forge.slips(run).a : null', slipOdds: 'ADAPT.WATCH ? R.Forge.slipOdds(run, duel) : null'

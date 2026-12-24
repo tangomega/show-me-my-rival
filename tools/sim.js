@@ -61,7 +61,6 @@ const HIST = 64;                                      // turns / decisive-exchan
 const SAMPLE = { chainArrivals: 30, sdChains: 6, pooledArrivals: 100 };
 
 // ------------------------------------------------------------------ overrides
-let FEED = +process.env.FEED || 0;                    // how often the adaptive bots do as a page says to grow its ink
 let LAW = null;                                       // --set law=id: the law of every seventh fight (null = drawn)
 let FORM = null, WHEEL = null, LEAD = null;           // --set form=2,5 / wheel=SSGGFF / lead=S: the seventh fight's make-up (null = as in the game)
 let BOSS = 'unmasked';                                // --set boss=id (R.Run.BOSSES: there is one)
@@ -394,6 +393,7 @@ function basicBot(rng, pick, relicPrefs, usable) {
 
 // Tunables of the adaptive bot (also reachable as --set A.NAME=value for sensitivity checks).
 const ADAPT = {
+  PAGES: 1, FEED: 0,                                  // the pages (R.Pages): 0 = the book stays shut; how often a bot does as a page says, to grow its ink
   PRIOR_N: 5,          // pseudo-observations behind the per-duel honesty prior
   DECAY: 0.97,         // per observation, per duel table
   RECENT_ALPHA: 0.12,  // EMA of the last few stances, across duels
@@ -646,7 +646,7 @@ function makeAdaptive(rng, reader, planner) {
       if (x > best) best = x;
     }
     if (known) { for (i = 0; i < lp.length; i++) if (ev[lp[i]] === best) return lp[i]; }
-    if (v.page && FEED && v.page.ink < 3 && has(lp, v.page.m) && v.pHp > 8 && rng.chance(FEED)) return v.page.m;      // plants a lie
+    if (v.page && A.FEED && v.page.ink < 3 && has(lp, v.page.m) && v.pHp > 8 && rng.chance(A.FEED)) return v.page.m;      // plants a lie
 
     let z = 0, mixEv = 0;
     for (i = 0; i < 3; i++) pr[MOVES[i]] = 0;
@@ -1061,7 +1061,7 @@ function runChain(job) {
       let called = null;
       if (C.callsOf(duel) && duel.turn % 3 === 2) called = argmaxMove(brain.predict(ctx, legalP), legalP);
       duel.intel.called = called;
-      if (process.env.PAGES !== '0') PG.turn(run, duel); else duel.page = null;      // as scenes/_trials.js
+      if (ADAPT.PAGES) PG.turn(run, duel); else duel.page = null;      // as scenes/_trials.js
       let payoff = C.payoff(duel);
       const noStance = duel.stance === 'none';
       const cq = { ctx: ctx, payoff: payoff, legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng };

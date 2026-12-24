@@ -3,7 +3,7 @@
 // about, it plays the blow that beats your habit as often as the ink says. Do as it is written and the ink grows. Do the
 // one thing that beats its answer while it gives it, and you lied on paper: the hit lands harder and the page is done.
 // Pure: no DOM. All of it is public but the seal itself: page, ink, odds and stakes are on the screen before you choose.
-//   run.book = { live: [page], shut: [page], n: { trigger: { S, G, F } }, lies }   page = { t, m, ink, from, seen, of, end, at }
+//   run.book = { live: [page], shut: [page], n: { trigger: { S, G, F } }, lies, all: { S, G, F } }   page = { t, m, ink, from, seen, of, end, at }
 //   duel.page = { t, m, a, b, ink }   the page this turn is about: m your habit, a its answer, b what beats the answer
 (function (R) {
   'use strict';
@@ -27,6 +27,7 @@
     return { t: p.t, m: p.m, ink: int(p.ink, 1, TUNE.INK, 1), from: int(p.from, 0, 7, 0), seen: int(p.seen, 0, 999, 0), of: int(p.of, 0, 999, 0), end: p.end === 'lie' || p.end === 'wrong' || p.end === 'burnt' ? p.end : null, at: int(p.at, 0, 7, 0) };
   }
   function counts() { var o = {}; IDS.forEach(function (t) { o[t] = { S: 0, G: 0, F: 0 }; }); return o; }
+  function three(o) { var r = {}; MOVES.forEach(function (m) { r[m] = isObj(o) ? int(o[m], 0, 1e6, 0) : 0; }); return r; }      // how often each move was made
   // The book of a run, repaired in place (a run from an older build has none).
   function of(run) {
     var b = run.book, n;
@@ -35,14 +36,14 @@
     b.shut = (Array.isArray(b.shut) ? b.shut : []).map(sane).filter(function (p) { return p && p.end; }).slice(-24);
     n = counts();
     IDS.forEach(function (t) { MOVES.forEach(function (m) { n[t][m] = isObj(b.n) && isObj(b.n[t]) ? int(b.n[t][m], 0, 999, 0) : 0; }); });
-    b.n = n; b.lies = int(b.lies, 0, 999, 0);
+    b.n = n; b.lies = int(b.lies, 0, 999, 0); b.all = three(b.all);
     return b;
   }
   // What it remembers beyond a run: one page, and how often you have fooled it.
   function memo(meta) {
     var m = isObj(meta.book) ? meta.book : (meta.book = {});
     m.carry = sane(m.carry); if (m.carry && m.carry.end) m.carry = null;
-    m.lies = int(m.lies, 0, 1e6, 0); m.burnt = int(m.burnt, 0, 1e6, 0); m.met = int(m.met, 0, 1e6, 0);
+    m.lies = int(m.lies, 0, 1e6, 0); m.burnt = int(m.burnt, 0, 1e6, 0); m.all = three(m.all);
     return m;
   }
   function begin(run, meta, first) {
@@ -67,6 +68,7 @@
   function asleep(duel) {
     var t = duel.trial, T = R.Trials;
     if (duel.n > 6 || duel.altar || !t || t.lesson) return true;
+    if (t.art && t.art.left === 1) return true;                      // the heavy blow is about to fall: one thing at a time
     if (t.id === 'leak' || t.id === 'wake' || T.flurryDue(duel) || T.bigWind(duel) || T.view(duel).hides) return true;
     return t.id === 'moon' && t.eyes > 0;
   }
@@ -114,6 +116,7 @@
       pm = d.p.moves; r = d.p.results; k = pm.length - 2;                  // the turn before this one
       t = k < 0 ? ['open'] : [r[k] === 'L' ? 'hurt' : r[k] === 'W' ? 'hit' : 'tie', pm[k]];
       t.forEach(function (x) { b.n[x][res.pm]++; });
+      b.all[res.pm]++; if (meta) memo(meta).all[res.pm]++;
     }
     if (!q) return null;
     for (i = 0; i < b.live.length; i++) if (b.live[i].t === q.t) p = b.live[i];
@@ -130,9 +133,10 @@
 
   // ---------------------------------------------------------------- the fire
   // The pages on the table after fight n: those it still keeps and what is new, up to three. Null when there is nothing to choose from.
-  function table(run, n, rng) {
+  // first: the first fire there ever was. It has enough to say there, so it writes nothing down yet.
+  function table(run, n, rng, first) {
     var b = of(run), l = [], out = b.live.slice(0, TUNE.KEEP);
-    if (n > 5) return null;
+    if (n > 5 || first) return null;
     IDS.forEach(function (t) {
       if (out.some(function (p) { return p.t === t; })) return;
       var c = b.n[t], all = c.S + c.G + c.F, m = MOVES.slice().sort(function (x, y) { return c[y] - c[x] || MOVES.indexOf(x) - MOVES.indexOf(y); })[0];
@@ -151,7 +155,7 @@
     p = sane(o.pages[i]);
     b.live = o.pages.filter(function (x, j) { return j !== i; }).map(sane);
     p.end = 'burnt'; p.at = run.duelN; b.shut.push(p); forgetCount(b, p.t);
-    if (meta) { memo(meta).burnt++; meta.book.met++; }
+    if (meta) memo(meta).burnt++;
     o.pages = null; o.burnt = p;
     return p;
   }

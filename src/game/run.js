@@ -1035,7 +1035,7 @@
     run.rngState = rng.state();
 
     run.offer = {
-      pages: R.Pages.table(run, run.duelN, R.RNG.create((num(run.seed, 1) ^ (run.duelN * 0x9e3779b1)) >>> 0)),      // what it wrote about you: one of them burns (R.Pages.burn), or null
+      pages: R.Pages.table(run, run.duelN, R.RNG.create((num(run.seed, 1) ^ (run.duelN * 0x9e3779b1)) >>> 0), run.duelN === 1 && num(run.runNo, 1) <= 1),      // what it wrote about you: one of them burns (R.Pages.burn), or null
       rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
       gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
       doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)

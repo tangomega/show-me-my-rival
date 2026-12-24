@@ -66,6 +66,10 @@ Win one of the first six fights and the Rival kneels. You choose the blow that e
 
 All the rules, with numbers, are in [FORGE.md](FORGE.md); the rooms are in [ROOMS.md](ROOMS.md).
 
+## The dossier (what it wrote about you)
+
+From the second fire on the Rival lays out what it has noticed: two or three pages, each one real habit of yours, such as "when hurt: Guard". You burn one. It keeps the others and plays against them in fights 2 to 6. Do as a page says and it grows surer of it; do the one thing that beats its answer and your hit deals up to 3 more and the page is torn up. So you can teach it a lie, and cash it later. The dossier itself is a book of five leaves: you, your habits, the Rival, the map of endings, and the record. Rules and numbers: [DOSSIER.md](DOSSIER.md).
+
 ## The seventh fight
 
 It is always the same duelist, but not the same fight. It has four movements out of seven: it begins at the altar, ends on still water, and the two in between are called up by your habits, never the same pair twice running. The six blows that ended the earlier fights stand behind it as the blades of a wheel, and it shrugs off the one on top. You can win each movement by blood or by breaking its posture, and you choose how to finish it.
@@ -136,7 +140,7 @@ To host your own copy:
 
 **Ship rule.** Run `node tools/test_all.js` before every push, and `node tools/test_all.js --full` (about 5 minutes more) before a milestone push. It tests the last commit, not the working tree, and exits 0 only when no step fails; a known-open defect registered in `tools/known.json` shows as a KNOWN row instead of a FAIL. The gate is a habit: nothing runs it automatically, and a pre-push hook or CI is the owner's call. Each milestone ships on one yes from the owner. The one exception is Milestone 1's first two pushes, which go out ahead of the rest, each on its own and each on its own yes: first the gate with its tools, the credit fix and the docs pass, then the save fix, so the save fix is live before anything else changes the save. Each release is tagged in git so there is a fixed point to roll back to.
 
-Source layout, module contract and design are in [INTERFACES.md](INTERFACES.md), [DESIGN.md](DESIGN.md), [ROOMS.md](ROOMS.md), [SEVENTH.md](SEVENTH.md), [SEVENTH_PACING.md](SEVENTH_PACING.md), [FORGE.md](FORGE.md) and [PROGRESS.md](PROGRESS.md).
+Source layout, module contract and design are in [INTERFACES.md](INTERFACES.md), [DESIGN.md](DESIGN.md), [ROOMS.md](ROOMS.md), [SEVENTH.md](SEVENTH.md), [SEVENTH_PACING.md](SEVENTH_PACING.md), [FORGE.md](FORGE.md), [DOSSIER.md](DOSSIER.md) and [PROGRESS.md](PROGRESS.md).
 
 ## Not yet verified on a real device
 
