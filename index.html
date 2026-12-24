@@ -12376,7 +12376,7 @@ player_death_duel1: [
 ],
 player_death_final: [
 "So close. You could see the end. It could see you.",
-"At the altar, of all places. Fitting. Come again.",
+"You came all this way to show me that.",
 "You nearly had me. 'Nearly' is my favorite word of yours.",
 "All that way, to die on the last step. Walk it again."
 ],
@@ -14213,6 +14213,16 @@ fire_late: [
 "{rivalBoon}. Look at me. Look what you have made.",
 "Give me {rivalBoon}. Few things are missing now."
 ],
+omen_2: ["You answer every stance I show. Go on, and we end in a storm.", "Still trusting what I show you? The storm is nearly here."],
+omen_3: ["One blow does your work. Go on, and I will steal it.", "That one blow again. I will need it more than you."],
+omen_5: ["You cut, and you cut fast. Go on, and a bell will count for us.", "Always in a hurry. The bell will be, too."],
+omen_6: ["You have habits. Go on, and I will bet on them.", "I know what you do next. I will put money on it."],
+omen_7: ["You are hard to pin down. Go on, and only a mirror will do.", "You never settle. Your reflection will be late, but it will come."],
+omen_last_2: ["You trusted my stances. Trust the storm."],
+omen_last_3: ["One blow did your work. I want it."],
+omen_last_5: ["You were quick. The bell is quicker."],
+omen_last_6: ["You have habits. I will bet on them."],
+omen_last_7: ["You never settled. The mirror will."],
 fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
 });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
@@ -17820,6 +17830,11 @@ if (v > best) { best = v; form = p; }
 if (run.first7 ? form[0] === 3 : flip) form.reverse();
 return [1, form[0], form[1], 4];
 }
+var OMEN = 0.4;
+function omen(run) {
+var f = forgeOf(run), sc = scores7(f), form = form7Of(run, f), a = form[1], b = form[2], id = sc[a] >= sc[b] ? a : b;
+return sc[id] >= OMEN ? id : null;
+}
 function build7(run) {
 var f;
 if (formOr(run.form7) && R.Altar.wheelOf(run.wheel7) && LEADS[run.lead7]) return;
@@ -18395,6 +18410,7 @@ LEADS: LEADS,
 forgeOf: forgeOf,
 scores7: scores7,
 build7: build7,
+omen: omen,
 RULES: RULES,
 bossIndex: bossIndex,
 bossOf: bossOf,
@@ -19996,7 +20012,6 @@ R.SceneKit = K;
 'use strict';
 var DEEP = { S: 18, G: 27, F: 29, B: 16 }, LIT = { S: 19, G: 28, F: 30, B: 17 };
 var CS = { align: 'center', shadow: 1 }, CS2 = { align: 'center', shadow: 1, scale: 2 };
-var NEWR = { align: 'right', shadow: 1 };
 var SPOT = [null, [18, 7, 1], [45, 29, -1], [13, 33, 1], [42, 6, -1], [36, 47, -1], [29, 17, 1]];
 function px(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(x, y, w, h); }
 function mark(g, x, y, blow, dim) {
@@ -20118,7 +20133,7 @@ c = F.cols[i]; x = xs[c.m] + (w >> 1);
 for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.good ? 23 : 7, CS);
 R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
 R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
-if (c.fresh) R.Font.draw(g, T.isNewName, x + (w >> 1) - 1, y0 + 57, 21, NEWR);
+if (c.fresh) R.Font.draw(g, T.isNewName, x, y0 + 58, 21, CS);
 if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
 }
 if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);
@@ -23735,10 +23750,16 @@ yield function () { return !S || S.typer.done || S.tapped; };
 S.typer.skip();
 yield* wait(hold);
 }
+function omenLine() {
+var id = S.n >= 4 && !S.firstEver ? R.Run.omen(G.run) : null;
+return id ? K.taunt((S.n === 6 ? 'omen_last_' : 'omen_') + id, {}) : null;
+}
 function rivalLine() {
+if (!S.rv.info) return omenLine();
 var o = S.offer, v = { rivalBoon: S.rv.info.name }, t = null, i, room = L.talkY - L.panelY - 44 >= 33;
 for (i = 0; i < 6; i++) {
-t = S.n === 6 ? K.taunt('fire_last', v) : null;
+t = omenLine();
+if (!t && S.n === 6) t = K.taunt('fire_last', v);
 if (!t && o.rivalWhy) t = K.taunt('bonfire_rival_pick_' + o.rivalWhy, v);
 if (!t && S.n >= 4) t = K.taunt('fire_late', v);
 if (!t) t = K.taunt('bonfire_rival_pick', v);
@@ -23842,7 +23863,7 @@ else if (S.typer.active) S.typer.release(1.6);
 }
 function* deal(still, news, slow) {
 var o = S.offer, i, c;
-if (!still && S.rv.info && !news) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
+if (!still && !news) speak();
 if (o.gift === 'card' && !(still && !slow)) K.sfx('unlock', { pitch: 1.2 });
 if (still) { S.rv.shown = S.rv.text = !!S.rv.info; S.rv.rise = 1; }
 for (i = 0; i < S.cards.length; i++) {
@@ -23861,7 +23882,12 @@ if (!S || S.step !== 1) return;
 startNews();
 yield function () { return !S || S.step !== 1 || !newsOn(); };
 if (!S || S.step !== 1) return;
-if (S.rv.info) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
+speak();
+}
+function speak() {
+var t = rivalLine();
+if (S.rv.info) showPick(true);
+if (t) S.typer.set(t, 1.8, false);
 }
 function* leave(card) {
 var line = S.n < 6 && G.crng.chance(0.35) ? K.taunt('bonfire_player_pick', { boon: card.info.name }) : null;

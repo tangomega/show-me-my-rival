@@ -163,3 +163,7 @@ In fight 7 most lies carry the sign, because testers found an unsigned lie there
 A sign never says which of the other two moves is coming. There is none where the stance is not one plain claim: two stances in the water, the bell's three, a string, an unshown stance, and the first fight ever.
 
 `R.Forge.slip(run, duel, turn, sealed)` is read off the seal and the run without any dice, so a reload shows the same sign. `src/scenes/_forge.js` draws it (`slipSign`). It stays until the player chooses, in pale colours edged in black, at the eyes the stage reports (`st.face(actor)`, optional) or at a fixed offset per stance. In the sim `--set A.WATCH=1` gives the adaptive bots a player who knows the sign and its odds from the first turn, so it is an upper bound: `--quick`, two chains of 400 runs, adaptive 54% and reader 56% of runs, 75% and 80% of arrivals at fight 7, against 22% and 32% of runs without it.
+
+## 12. The omen: what your fighting calls
+
+From the fire after fight 4 on, the Rival says which middle movement of the seventh fight your fighting is calling, and why (`omen_<id>`; at the last fire `omen_last_<id>`). `R.Run.omen(run)` is the louder of the two movements that would come if the seventh fight began now. It is null, and the Rival says something else, when that movement owes little to how you fought (a score under `OMEN`), so that the reason it gives is true. After fight 6 nothing changes any more, so the last omen always comes.

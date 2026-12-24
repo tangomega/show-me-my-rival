@@ -100,11 +100,18 @@
     yield* wait(hold);
   }
 
-  // Its line over its pick: about a habit of yours if it has one, darker near the end. Two lines where three do not fit.
+  // Its line over its pick. From the fourth fire on: what your fighting is making of the last fight, and why. Else a habit of yours if it has one, darker near the end. Two lines where three do not fit.
+  function omenLine() {
+    var id = S.n >= 4 && !S.firstEver ? R.Run.omen(G.run) : null;
+    return id ? K.taunt((S.n === 6 ? 'omen_last_' : 'omen_') + id, {}) : null;
+  }
+  // With a pick to speak over. Where it took none (its power was denied), it has only the omen to tell.
   function rivalLine() {
+    if (!S.rv.info) return omenLine();
     var o = S.offer, v = { rivalBoon: S.rv.info.name }, t = null, i, room = L.talkY - L.panelY - 44 >= 33;
     for (i = 0; i < 6; i++) {
-      t = S.n === 6 ? K.taunt('fire_last', v) : null;
+      t = omenLine();
+      if (!t && S.n === 6) t = K.taunt('fire_last', v);
       if (!t && o.rivalWhy) t = K.taunt('bonfire_rival_pick_' + o.rivalWhy, v);
       if (!t && S.n >= 4) t = K.taunt('fire_late', v);
       if (!t) t = K.taunt('bonfire_rival_pick', v);
@@ -220,7 +227,7 @@
   // The player's cards. still: nothing left to tell. news: what it became comes before its pick.
   function* deal(still, news, slow) {
     var o = S.offer, i, c;
-    if (!still && S.rv.info && !news) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
+    if (!still && !news) speak();
     if (o.gift === 'card' && !(still && !slow)) K.sfx('unlock', { pitch: 1.2 });
     if (still) { S.rv.shown = S.rv.text = !!S.rv.info; S.rv.rise = 1; }
     for (i = 0; i < S.cards.length; i++) {
@@ -239,7 +246,12 @@
     startNews();
     yield function () { return !S || S.step !== 1 || !newsOn(); };
     if (!S || S.step !== 1) return;
-    if (S.rv.info) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
+    speak();
+  }
+  function speak() {
+    var t = rivalLine();
+    if (S.rv.info) showPick(true);
+    if (t) S.typer.set(t, 1.8, false);
   }
 
   function* leave(card) {

@@ -503,6 +503,14 @@
     if (run.first7 ? form[0] === 3 : flip) form.reverse();
     return [1, form[0], form[1], 4];
   }
+  // What the seventh fight is shaping up to be if you go on like this; after fight 6, what it will be. The id of the middle
+  // movement your fighting calls loudest, or null when the two that would come owe little to how you fought: the Rival
+  // says why (omen_<id>), and it must be true. Writes nothing.
+  var OMEN = 0.4;
+  function omen(run) {
+    var f = forgeOf(run), sc = scores7(f), form = form7Of(run, f), a = form[1], b = form[2], id = sc[a] >= sc[b] ? a : b;
+    return sc[id] >= OMEN ? id : null;
+  }
   // Fixes run.form7, run.wheel7 and run.lead7, once: called when duel 7 starts, and never recomputed after.
   function build7(run) {
     var f;
@@ -1160,6 +1168,7 @@
     forgeOf: forgeOf,
     scores7: scores7,
     build7: build7,
+    omen: omen,
     RULES: RULES,
     bossIndex: bossIndex,
     bossOf: bossOf,

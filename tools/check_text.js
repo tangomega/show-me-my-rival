@@ -524,7 +524,6 @@ const FRESH_KNOWN = [
 // speak of this run, this fight, a rule, or invite a return.
 const FRESH_OK = [
   "player_death: Was that the plan? It looked like the plan. It always does.",
-  "player_death_final: At the altar, of all places. Fitting. Come again.",
   "player_death_final: All that way, to die on the last step. Walk it again.",
   "player_low_hp: {hp} health left. I'd say 'careful', but you never are.",
   "player_low_hp: Careful. This floor remembers everyone who fell on it.",

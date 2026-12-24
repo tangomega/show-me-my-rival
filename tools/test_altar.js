@@ -552,18 +552,21 @@ section('13. The forge, the form and the opening');
     }
     eq(run.kills, want, 'run.kills'); eq(RUN.forgeOf(run).scars.map(s => s.blow), want, 'and the forge reads them'); run.stage = 'duel'; run.duelN = 7; RUN.startDuel(run); eq(A.wheel(run.duel).spokes, want, 'and they are the wheel'); }
   // the stand-in: deterministic, whole, and never disturbed by a broken or partial forge
-  const keep = R.Forge; const forms = {}, seen = {}; let runs = 0;
+  const keep = R.Forge; const forms = {}, seen = {}; let runs = 0, omens = 0;
   for (let n = 0; n < (QUICK ? 800 : 4000); n++) {
     const mt = meta7({ pair: rng.pick([null, [2, 3], [3, 5], [5, 6], [6, 7], [2, 7]]), seen: rng.chance(0.2) ? 0 : 3 }), run = RUN.create(mt, { seed: rng.int(1e9), now: 1 }), s = run.stats;
     six(run, [0, 0, 0, 0, 0, 0].map(() => rng.pick(['S', 'G', 'F', 'B', null]))); s.moves = { S: rng.int(30), G: rng.int(30), F: rng.int(30) }; s.turns = s.moves.S + s.moves.G + s.moves.F; s.tells = s.turns; s.trusted = rng.int(s.turns + 1); s.reads = rng.int(8); s.duelTurns = [5, 6, 7, 5, 6, 7];
     const before = J(run), f = RUN.forgeOf(run); ok(J(run) === before, 'forgeOf() writes nothing'); eq(RUN.forgeOf(rt(run)), f, 'forgeOf() is a function of the run');
     ok(f.scars.length === 6 && f.scars.every((x, i) => x.n === i + 1 && (run.kills[i] ? x.blow === run.kills[i] : M.indexOf(x.blow) >= 0)) && Object.keys(f.axes).every(k => f.axes[k] >= 0 && f.axes[k] <= 1), 'six scars, axes in 0..1');
+    const om = RUN.omen(run), louds = RUN.scores7(f); ok(J(run) === before, 'omen() writes nothing');
     const twin = rt(run); RUN.build7(run); RUN.build7(twin); eq([run.form7, run.wheel7, run.lead7], [twin.form7, twin.wheel7, twin.lead7], 'the same run builds the same fight');
+    if (om) { omens++; ok(run.form7.slice(1, 3).indexOf(om) >= 0 && louds[om] > 0, 'what it says at the last fire comes: ' + om + ' in ' + run.form7); }
     const fm = run.form7; ok(fm[0] === 1 && fm[3] === 4 && fm[1] !== fm[2] && [fm[1], fm[2]].every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
     if (run.first7) ok(fm[2] === 3, 'the first seventh fight ever has the Thief third: ' + fm); else ok(!mt.altar.pair || fm.slice(1, 3).sort().join() !== mt.altar.pair.join(), 'never the pair of the last fight');
     forms[fm.slice(1, 3)] = (forms[fm.slice(1, 3)] || 0) + 1; [fm[1], fm[2]].forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
     const was = J([run.form7, run.wheel7, run.lead7]); s.moves = { S: 0, G: 0, F: 99 }; run.kills = ['F', 'F', 'F', 'F', 'F', 'F']; RUN.build7(run); RUN.startDuel(run); eq([run.form7, run.wheel7, run.lead7], JSON.parse(was), 'copied once, never recomputed');
   }
+  ok(omens > runs / 2, 'it says so in most runs: ' + omens + ' of ' + runs);
   eq(Object.keys(forms).length, 20, 'all twenty orders of two middle movements happen'); RUN.MIDDLE.forEach(x => ok(seen[x] / runs > 0.03, 'movement ' + x + ' never comes for these lopsided players (tools/test_sim.js checks real runs): ' + seen[x] + ' of ' + runs));
   try {
     const mk = () => { const run = RUN.create(meta7({ seen: 2 }), { seed: 4, now: 1 }); six(run, ['S', 'S', 'S', 'G', 'F', 'B']); return run; };

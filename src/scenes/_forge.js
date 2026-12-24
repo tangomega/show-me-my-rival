@@ -5,7 +5,6 @@
 
   var DEEP = { S: 18, G: 27, F: 29, B: 16 }, LIT = { S: 19, G: 28, F: 30, B: 17 };
   var CS = { align: 'center', shadow: 1 }, CS2 = { align: 'center', shadow: 1, scale: 2 };
-  var NEWR = { align: 'right', shadow: 1 };
   // Where scar n sits on the 64x64 mask: x, y, direction.
   var SPOT = [null, [18, 7, 1], [45, 29, -1], [13, 33, 1], [42, 6, -1], [36, 47, -1], [29, 17, 1]];
 
@@ -154,7 +153,7 @@
       for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.good ? 23 : 7, CS);
       R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
       R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
-      if (c.fresh) R.Font.draw(g, T.isNewName, x + (w >> 1) - 1, y0 + 57, 21, NEWR);
+      if (c.fresh) R.Font.draw(g, T.isNewName, x, y0 + 58, 21, CS);
       if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
     }
     if (F.bleed) R.UI.button(g, 10, y - 22, 160, 20, T.letBleed, null);

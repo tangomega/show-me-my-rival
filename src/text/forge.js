@@ -226,6 +226,17 @@
       "Give me {rivalBoon}. Few things are missing now."
     ],
     // the last fire: it stands. At most two lines of 86 px.
+    // The movement of the seventh fight that your fighting calls (R.Run.omen): at the fires after fights 4 and 5, then at the last.
+    omen_2: ["You answer every stance I show. Go on, and we end in a storm.", "Still trusting what I show you? The storm is nearly here."],
+    omen_3: ["One blow does your work. Go on, and I will steal it.", "That one blow again. I will need it more than you."],
+    omen_5: ["You cut, and you cut fast. Go on, and a bell will count for us.", "Always in a hurry. The bell will be, too."],
+    omen_6: ["You have habits. Go on, and I will bet on them.", "I know what you do next. I will put money on it."],
+    omen_7: ["You are hard to pin down. Go on, and only a mirror will do.", "You never settle. Your reflection will be late, but it will come."],
+    omen_last_2: ["You trusted my stances. Trust the storm."],
+    omen_last_3: ["One blow did your work. I want it."],
+    omen_last_5: ["You were quick. The bell is quicker."],
+    omen_last_6: ["You have habits. I will bet on them."],
+    omen_last_7: ["You never settled. The mirror will."],
     fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
