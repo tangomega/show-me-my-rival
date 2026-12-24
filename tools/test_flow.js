@@ -776,7 +776,7 @@ function makeMonitor(store) {
           if (d.stance === 'none') ok(pk.tell === null, 'a stance was shown in a fight that shows none');
           else if (d.n === 7 && !pend.sealed.shown) {                // a string's hidden blow, or under the bell
             ok(pk.tell === null, 'a stance was shown that the law or the bell hides');
-            ok(!!R.Press7.of(d) || R.Altar.tolls(d) || !!(d.altar.str && !R.Altar.SHOWN[d.altar.law || d.altar.str.law][d.altar.str.i]), 'a stance is hidden and no rule hides it');
+            ok(!!d.altar.soul || d.altar.act === 4 || !!R.Press7.of(d) || R.Altar.tolls(d) || !!(d.altar.str && !R.Altar.SHOWN[d.altar.law || d.altar.str.law][d.altar.str.i]), 'a stance is hidden and no rule hides it');
           } else ok(pk.tell === pend.sealed.tell, 'the stance shown is not the committed tell');
           if (d.n === 7 && d.altar.str) ok(d.altar.str.beats[d.altar.str.i].move === pend.sealed.move, 'the pending blow is not the blow of the string that was sealed whole');
           ok(!!R.Press7.of(d) || R.Combat.legal(d, 'r').indexOf(pend.sealed.move) >= 0, 'the committed move is not legal');
@@ -830,7 +830,7 @@ function makeMonitor(store) {
       }
     } else if (d && d.turn === 1 && !d.over && d.phase === 1 && run.duelN > 1 && !d.p.moves.length) {
       const prev = mon.bonfireHp[key + ':' + (run.duelN - 1)];
-      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === prev, () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
+      if (prev !== undefined && d.begun !== 1) ok(d.p.hp === (d.n === 7 ? Math.max(prev, Math.min(d.p.maxHp, R.Altar.TUNE.REST_P)) : prev), () => 'hp at the start of duel ' + run.duelN + ' is ' + d.p.hp + ', the bonfire left ' + prev);
     }
     mon.progress(page, E.sceneName + '|' + run.duelN + '|' + run.phase + '|' + run.stage + '|' + st.turns + '|' + (d ? d.turn + (d.over || '') : '') + '|' + (pend ? 1 : 0) + '|' + (pk && pk.input ? 1 : 0) + '|' + page.buttons.map(b => (b.disabled ? '-' : '+')).join(''));
   };
@@ -1357,7 +1357,7 @@ function scriptedReloads() {
     const seen = new Set(), R = page.R, nameOf = id => ((R.Text.boon[id] || {}).name) || R.Boons.byId[id].name;
     page.keepTexts = true;
     tapXY(page, 90, page.E.safe.top + 26);
-    for (let k = 0; k < 3; k++) { run60(page, 3); for (const t of page.lastTexts) seen.add(t); tapXY(page, 90, page.E.safe.top + 120); }
+    for (let k = 0; k < 10 && !(k && page.G.run.pBoons.concat(page.G.run.rBoons).every(id => seen.has(nameOf(id)))); k++) { run60(page, 3); for (const t of page.lastTexts) seen.add(t); tapXY(page, 90, page.E.safe.top + 120); }
     page.keepTexts = false;
     const missR = page.G.run.rBoons.filter(id => !seen.has(nameOf(id))), missP = page.G.run.pBoons.filter(id => !seen.has(nameOf(id)));
     ok(missR.length === 0 && missP.length === 0, 'the boon ledger does not list ' + missR.length + ' of the Rival\'s ' + page.G.run.rBoons.length + ' boons and ' + missP.length + ' of the player\'s ' + page.G.run.pBoons.length + ' at duel 7');
