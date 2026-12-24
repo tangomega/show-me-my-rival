@@ -44550,6 +44550,7 @@ return t.concat(doorOf(e));
 }
 function doorOf(e){
 var s=e.path.map(function(b,i){return{n:i+1,blow:b};}),T=R.Text.karma,id=R.Karma.stage(s,2);
+if(G.last&&!G.last.won&&G.last.phase< 3)return[];
 return R.Karma.pure(s)||!T.place[id]||!R.Text.move(e.path[4])?[]:[T.door(5,R.Text.move(e.path[4]),T.place[id])];
 }
 function layout(){
