@@ -157,7 +157,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       return y + 22;
     };
 
-    function wordKills() { var a = S.duel.altar; return !!a.back && MOVES.some(function (m) { var f = m === LOSES[a.word] ? null : A.forecast(S.duel, null, a.word, m); return f && f.over === 'p' && f.finish !== 'trust'; }); }
+    function wordKills() { var a = S.duel.altar, q = S.duel.intel; return !!a.back && (A.sure(a) && q && q.tell ? [q.tell] : MOVES).some(function (m) { var f = m === LOSES[a.word] ? null : A.forecast(S.duel, null, a.word, m); return f && f.over === 'p' && f.finish !== 'trust'; }); }
     // The sign is known: what it says now, and what it says when it is not there.
     function foundLine() {
       var lit = S.input && view.signs && view.signs.indexOf(found) >= 0, h = view.odds, s = R.Karma.TUNE.SHOWS[S.duel.altar.stage];
@@ -183,6 +183,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       if (has(ev, 'frail')) { word(T.frail, 19, true); sfx('mind', { pitch: 0.5 }); k.dark(0.5); k.play(V, 'kneel', 0.5); K.say(K.taunt('frail'), true); yield 1.3; k.dark(0); k.play(V, 'idle'); }
       if (has(ev, 'spared')) { word(T.forgiven, 28); K.say(K.taunt('forgiven')); yield 0.2; }
       if (has(ev, 'broken_word')) { KA.broken = 0; word(T.broken, 19, true); E.flash(19, 0.1); sfx('mind', { pitch: 0.5 }); k.dark(0.5); K.say(K.taunt('broken'), true); yield 0.7; k.dark(0); }
+      if ((e = has(ev, 'dmg', 'stagger')) && kind() === 'G') word(T.staggered + e.n, 19);
       if ((e = has(ev, 'dmg', 'wound'))) num('r', '-' + e.n, 19);
       if (has(ev, 'heal', 'bind')) word(T.bind, 28);
       if (res.bought) { word(T.bought + R.Karma.TUNE.BOUGHT, 30, true); }
@@ -281,8 +282,8 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 0.76;
       k.play(P, 'offer'); yield 0.9; k.play(V, 'laydown', 7); yield 1.1; sfx('step', { pitch: 0.6 }); yield 3.2;
       sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 });      // it lies in the grass, and it is day (place7_9.js jumps to it)
-      yield 1; yield* tell('end_G1', 0.9); k.play(V, 'arise', 6.7); yield 3.6; sfx('mind', { pitch: 0.6, vol: 0.5 }); yield 2.4; yield* R.Meet9(k, st, 'he');      // he stands up without the mask
-      yield* tell('end_G2', 1.4);
+      yield 1; yield* tell(S.duel.altar.deeds.lied ? 'end_G1_lied' : 'end_G1', 0.9); k.play(V, 'arise', 6.7); yield 3.6; sfx('mind', { pitch: 0.6, vol: 0.5 }); yield 2.4; yield* R.Meet9(k, st, 'he');      // he stands up without the mask
+      yield* tell(S.duel.altar.deeds.spared && !S.duel.altar.deeds.lied ? 'end_G2_spared' : 'end_G2', 1.4);
     }
     api.read();
     return api;
