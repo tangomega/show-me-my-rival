@@ -70,7 +70,8 @@ async function play(b, steps, o) {
       const e = p.errs; await p.close(); p = await open(b, o.seed + 1, 1, stored); p.errs.push(...e); await p.evaluate(() => { for (let i = 0; i < 60; i++) __one(16); RIVAL.Game.resume(); }); k = await wait();
       if (JSON.stringify([k.press, k.seal, k.hp, k.tell]) !== was) log.push('RELOAD DIFFERS ' + was + ' / ' + JSON.stringify([k.press, k.seal, k.hp, k.tell]));
     }
-    const m = s === 'o' ? 'B' : s === 'c' ? k.seal : s === 'l' ? BEATS[k.seal] : LOSES[k.seal];
+    let m = s === 'o' ? 'B' : s === 'c' ? k.seal : s === 'l' ? BEATS[k.seal] : LOSES[k.seal];
+    if (m !== 'B' && !k.legal[m]) { log.push(s + ': ' + m + ' is broken, lets go instead'); m = 'B'; }
     if (o.film || o.strip) { await film(o.think || 0.6); await pick(p, m); await film(60, true); } else { await pick(p, m); await wait(); }
     const a = k; k = await p.evaluate(() => __peek()) || { hp: [] };
     log.push(s + ':' + m + ' (it ' + a.seal + ') held ' + (k.press ? k.press.held : '-') + ' hp ' + k.hp.join('/') + (k.over ? ' over ' + k.over : ''));

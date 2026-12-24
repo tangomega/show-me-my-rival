@@ -24,8 +24,10 @@ const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolv
   ok(won.join() === '8,13,19' && d.over === 'p' && !H.of(d), 'three links end a whole Storm (' + won + ')');
 }
 { // clash
-  const d = start(), k = H.key(d), b = JSON.stringify([d.p.hp, d.r.hp, H.of(d).held]), o = H.play(d, 'F', 'F');
-  ok(o.clash && !o.done && JSON.stringify([d.p.hp, d.r.hp, H.of(d).held]) === b && H.key(d) !== k, 'a clash changes nothing but the answer');
+  const d = start(), k = H.key(d), b = JSON.stringify([d.p.hp, d.r.hp, H.of(d).held - T.SLIP]), o = H.play(d, 'F', 'F');
+  ok(o.clash && !o.done && JSON.stringify([d.p.hp, d.r.hp, H.of(d).held]) === b && H.key(d) !== k, 'a clash costs a little of the hold, and he answers again');
+  let n = 0; while (H.of(d) && n++ < 50) H.play(d, 'S', 'S');
+  ok(n < 10 && !H.of(d) && d.r.hp === 14 && d.p.hp === 28 && !d.over, 'two who only copy each other let go in the end');
 }
 { // turned round
   const d = start(); H.play(d, 'S', 'F'); const o = H.play(d, 'S', 'G');
@@ -36,6 +38,10 @@ const start = (hp, php, boons) => { const d = duel(hp, php, boons), r = C.resolv
 { // the rest falls on what comes next
   const d = start(6); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); const o = H.out(d);
   ok(o.over === 'p' && o.carry === 3 && H.carried(d.altar, 9) === 3 && H.carried(d.altar, 3) === 1 && H.carried({}, 9) === 0, 'carry');
+}
+{ // the last dare is for the next form: all that is left over goes there, and the button says how much
+  const d = start(12); H.play(d, 'S', 'F'); H.play(d, 'S', 'F'); H.of(d).held = 15; const q = H.odds(d), o = H.play(d, 'S', 'F');
+  ok(q.ends && q.carry === 1 && q.carryWin === T.CARRY_MAX && o.over === 'p' && o.fall.carry === q.carryWin && H.carried(d.altar, 11) === q.carryWin, 'the last link carries what its button said');
 }
 { const d = start(); d.altar.poise.p = 5; const o = H.out(d); ok(o.shed === T.SHED && d.altar.poise.p === 5 - T.SHED, 'breaking off sheds strain'); }
 { // saves

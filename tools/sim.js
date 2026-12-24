@@ -871,8 +871,10 @@ function runChain(job) {
   // honest he has been and what is on the buttons; a bot that plays at random also breaks off at random.
   function pressOn(run, duel, rng) {
     while (PRESS.of(duel)) {
-      const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng }), o = PRESS.odds(duel);
-      const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(cfg.honesty), o);
+      const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);
+      const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));
+      if (!has(C.legal(duel, 'r'), sealed.move)) throw new Error('the Rival sealed an illegal move ' + sealed.move + ' under a held blow in turn ' + duel.turn);
+      if (recRun) recRun.presses.push(m);
       st.press.asked[PRESS.of(duel).n]++;
       if (m === 'B') { const x = PRESS.out(duel); st.press.out++; st.press.fell += x.n; if (duel.over) st.press.ended++; break; }
       const r = PRESS.play(duel, m, sealed.move);
@@ -883,12 +885,13 @@ function runChain(job) {
       if (duel.over) st.press.ended++;
     }
   }
-  function pressPick(tell, h, o) {
-    if (job.bot === 'uniform') return MOVES.concat('B')[botRng.int(4)];
+  function pressPick(tell, h, o, lp, lr) {
+    if (job.bot === 'uniform') return lp.concat('B')[botRng.int(lp.length + 1)];
     let best = 'B', top = 0;
-    MOVES.forEach(function (m) {
+    const lies = lr.filter(function (r) { return r !== tell; }).length;
+    lp.forEach(function (m) {
       let v = 0;
-      MOVES.forEach(function (r) { const p = r === tell ? h : (1 - h) / 2; if (BEATS[m] === r) v += p * o.gain; else if (m !== r) v -= p * (o.hit + o.held - o.keep + (o.dead ? 50 : 0)); });
+      lr.forEach(function (r) { const p = lies === lr.length ? 1 / lies : r === tell ? (lies ? h : 1) : (1 - h) / lies; if (BEATS[m] === r) v += p * (o.ends ? o.carryWin - o.carry : o.gain); else if (m === r) v -= p * (o.held - o.tie); else v -= p * (o.hit + o.held - o.keep + (o.dead ? 50 : 0)); });
       if (v > top) { top = v; best = m; }
     });
     return best;
@@ -1049,7 +1052,7 @@ function runChain(job) {
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], presses: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });

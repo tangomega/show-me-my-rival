@@ -19,7 +19,7 @@
       if (!f || f.told) return; f.told = true; held = 0;
       if (f.n > 0) { K.hurt('r', Math.min(f.n, S.hp.r)); A.num('r', '-' + f.n, 19, f.n > 6); }
       if (f.shed) A.num('p', 'STRAIN -' + f.shed, 28, false, 10);
-      if (f.carry) { A.word('IT CARRIES ' + f.carry + ' OF THAT WITH IT', 21); }
+      if (f.carry) { A.word('ITS NEXT FORM STARTS ' + f.carry + ' LOWER', 21); }
       E.buzz([30, 40, 90]);
     }
     function hurt(o) { if (o.told) return; o.told = true; if (o.hit) { K.hurt('p', o.hit); A.num('p', '-' + o.hit, 19, true); E.buzz([40, 30, 80]); } for (var i = 0; i < o.events.length; i++) if (o.events[i].t === 'saved') A.num('p', 'NOT YET', 23, false, 16); }
@@ -34,7 +34,7 @@
       var p, i, m, o, sealed, run = G.run;
       on = true; S.noSkip = true;
       while ((p = H.of(d()))) {
-        i = p.n; held = p.held; T.freeze(i);
+        i = p.n; held = p.held; T.freeze(i, p.path.charAt(0));
         sealed = yield* ask();
         m = S.choice; if (!sealed) return;
         if (m === 'B') {
@@ -47,7 +47,7 @@
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
         S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
-        if (o.clash) { yield* T.clash(i, m, {}); A.word('NOTHING GIVES', 9); }
+        if (o.clash) { yield* T.clash(i, m, {}); hold(o.held); A.word('YOUR GRIP SLIPS', 9); if (o.done) yield* T.lose(i, sealed.move, { fall: function () {}, hurt: function () {}, hit: function () {} }); }
         else if (o.winner === 'p') {
           yield* T.win(i, m, { hit: function () { hold(o.held); }, fall: function () { fall(o.fall); }, dead: o.over === 'p' }); if (o.fall) fall(o.fall);
         } else {
@@ -63,14 +63,14 @@
       if (q && q.key === key && q.turn === duel.turn && q.phase === duel.phase) sealed = q.sealed;
       else {
         if (R.Save.stale || R.Save.check()) { G.reboot(); yield function () { return false; }; return null; }
-        sealed = H.seal(duel, G.brain, { ctx: ctx, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: G.rng });
+        sealed = H.seal(duel, G.brain, { ctx: ctx, exploit: cfg.exploit, rng: G.rng });
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      o = H.odds(duel); ask_ = { t: 0, o: o }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.gain, c: 21, risk: '\u2665-' + o.hit, dead: o.dead, tag: null, col: 21, t: 0.25 }; }
+      o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.gain, c: 21, risk: '\u2665-' + o.hit, dead: o.dead, tag: o.ends && o.carryWin ? 'NEXT -' + o.carryWin : o.wins ? 'ENDS IT' : null, col: 21, t: 0.25 }; }
       A.odds(q);
-      S.legal.S = S.legal.G = S.legal.F = S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
+      m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD()) AUD().breath && AUD().breath(true);
       S.input = true;
       yield function () { return S.choice !== null; };
@@ -90,17 +90,16 @@
       g.fillStyle = hex(f ? 23 : 21); g.fillRect(Math.round(a), y - 6, Math.max(1, Math.round(b - a)), 5); g.fillStyle = hex(1); for (f = Math.round(a); f < b; f += 4) g.fillRect(f, y - 6, 1, 5);
     }
     function over(g) {
-      var o, y = L.btnY - 34, t, s, p;
+      var o, y = L.btnY - 34, s, p;
       if (!ask_ || !S.input) return;
-      o = ask_.o; t = Math.min(1, ask_.t * 5); p = S.press === 'B';
+      o = ask_.o; p = S.press === 'B';
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       R.Font.draw(g, 'YOU HOLD ' + o.held + '. PRESS ON?', 90, L.bandY + 6, 21, C2);
-      R.Font.draw(g, 'WIN: HOLD ' + o.total + '    LOSE: KEEP ' + o.keep, 90, L.bandY + 15, 9, C2);
-      s = Math.round(172 * t); g.fillStyle = hex(p ? 23 : 21); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
-      if (t === 1) {
-        R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 90, y + 4 + (p ? 1 : 0), 23, C2);
-        R.Font.draw(g, o.carry ? 'AND ' + o.carry + ' FROM WHAT COMES NEXT' : o.ends ? 'ALL OF IT FALLS NOW' : 'AND YOU CATCH YOUR BREATH', 90, y + 13 + (p ? 1 : 0), 9, C2);
-      }
+      R.Font.draw(g, (o.ends && o.carryWin ? 'WIN: NEXT FORM -' + o.carryWin : o.wins ? 'WIN: IT ENDS' : 'WIN: HOLD ' + o.total) + '  TIE: ' + o.tie + '  LOSE: ' + o.keep, 90, L.bandY + 15, 9, C2);
+      s = 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
+      s = 172; g.fillStyle = hex(p ? 23 : 21); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
+      R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 90, y + 4 + (p ? 1 : 0), 23, C2);
+      R.Font.draw(g, o.carry ? 'ITS NEXT FORM STARTS ' + o.carry + ' LOWER' : o.ends ? 'ALL OF IT FALLS NOW' : o.shed ? 'AND YOUR STRAIN DROPS BY ' + o.shed : 'TAKE IT, AND STAND BACK', 90, y + 13 + (p ? 1 : 0), 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }      // the two signs have been read: out of the picture with them
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return held; } };
