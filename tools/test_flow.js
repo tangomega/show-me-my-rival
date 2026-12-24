@@ -705,7 +705,7 @@ function makeMonitor(store) {
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0) + (d.p.boons.indexOf('vow_G') >= 0 ? R.Karma.TUNE.REST7 : 0) + (d.altar.soul === 'S' ? R.Karma.TUNE.FELL : 0);
+        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0) + (d.p.boons.indexOf('vow_G') >= 0 ? R.Karma.TUNE.REST7 : 0) + (d.altar.soul === 'S' ? R.Karma.TUNE.FELL : 0) + (R.Run.phaseCount(run) === 5 ? R.Karma.TUNE.MIX_REST[run.phase] : 0);
         mon.phase2Hp = d.p.hp;
         ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
@@ -1684,7 +1684,7 @@ function drive(cfg, hk) {
       const kk = runIdx + ':' + d.n + ':' + d.phase + ':' + d.turn;
       if (sealKey !== kk) {                                          // the frame the seal appeared in
         sealKey = kk;
-        sealRec = { run: runIdx, n: d.n, ph: d.phase, act: d.altar ? d.altar.act : 0, t: d.turn, tut: d.n === 1 && !G.meta.seenTutorial && d.turn <= 4, beat: pend.sealed.beat || 0, commit: commitOf(pend), dCommit: since() };
+        sealRec = { run: runIdx, n: d.n, ph: d.phase, act: d.altar ? d.altar.act : 0, t: d.turn, tut: d.n === 1 && !G.meta.seenTutorial && d.turn <= 4, beat: pend.sealed.beat || 0, play: !!(d.altar && d.altar.play), commit: commitOf(pend), dCommit: since() };
         if (cfg.qHash) sealRec.qHash = page.lastQ && page.lastQ.key === d.n + '.' + d.phase + '.' + d.turn ? page.lastQ.hash : null;
       }
     }
@@ -2240,7 +2240,7 @@ function sealTraceTests() {
       ok(x.dSeal === 0, () => 'G.rng drew ' + x.dSeal + ' time(s) between the seal and the buttons lighting (' + at + ')');
       ok(x.dWindow === (x.coin ? 1 : 0), () => 'G.rng drew ' + x.dWindow + ' time(s) in the player\'s window (' + at + (x.coin ? ', Coin of Fools' : '') + ')');
       const still = x.tut || x.beat > 0;                             // the later blows of a string were sealed with its first one
-      ok(still ? x.dCommit === 0 : x.dCommit >= 1, () => 'commit drew ' + x.dCommit + ' time(s) (' + at + (x.tut ? ', tutorial: forced' : x.beat > 0 ? ', sealed with its string' : '') + ')');
+      ok(still ? x.dCommit === 0 : x.dCommit >= (x.play ? 0 : 1), () => 'commit drew ' + x.dCommit + ' time(s) (' + at + (x.tut ? ', tutorial: forced' : x.beat > 0 ? ', sealed with its string' : '') + ')');
       ok(x.beat > 0 ? !x.qHash : !!x.qHash || !!(JSON.parse(x.commit).sealed || {}).flurry, () => 'no brain.commit call observed for ' + at);
     }
     const last = O.phaseCount();

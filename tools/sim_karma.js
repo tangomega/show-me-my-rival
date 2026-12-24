@@ -107,7 +107,7 @@ function fight(ends, seed, skill, hp, out, trace) {
       const kn = A.known(d), s7 = A.soul(d); mem.h = honest / seen;
       if (skill === 'good' && !s7 && x.shown) { const o = R.Forge.slipOdds(run, d), on = R.Forge.slip(run, d, d.turn, x) === R.Forge.slips(run).a, a = mem.h * (on ? o.truth : 1 - o.truth), b = (1 - mem.h) * (on ? o.lie : 1 - o.lie); mem.h = a / (a + b); }      // it has learned what the sign means here
       if (w) pm = keep(d, tell, w, rng, first);
-      else { const p = odds(d, tell, x.shown, mem, first); if (s7 && s7.again && !first) { let n = 0; M.forEach(m => { p[m] *= m === s7.again ? K.TUNE.AGAIN + 0.12 : (1 - K.TUNE.AGAIN) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
+      else { const p = odds(d, tell, x.shown, mem, first); const ag = s7 && s7.k === 'S' && d.p.results.length && d.p.results[d.p.results.length - 1] === 'L' ? d.r.moves[d.r.moves.length - 1] : null; if (ag && !first) { let n = 0; const G7 = K.TUNE.AGAIN[d.altar.stage]; M.forEach(m => { p[m] *= m === ag ? G7 + 0.12 : (1 - G7) / 2; n += p[m]; }); M.forEach(m => { p[m] /= n; }); } if (kn.n || kn.bow) { M.forEach(m => { if (kn.out.indexOf(m) < 0) p[m] = 0; }); if (kn.bow) M.forEach(m => { p[m] = m === tell ? 1 : 0; }); }
         if (d.altar.play) { const y = d.altar.play.seq[d.altar.play.i].blow; if (rng.chance(0.7)) M.forEach(m => { p[m] = m === y ? 1 : 0; }); }
         pm = choose(d, tell, p, rng, 1.5); }
       if (!w && rng.chance(BLUNDER[skill])) pm = last && lp.indexOf(last) >= 0 ? last : rng.pick(lp);          // a slip

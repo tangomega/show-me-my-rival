@@ -53,7 +53,7 @@
 
   // Every unlock is one tile in a strip; they fall in one after another, then the panel below reads them out in turn.
   // A tile that is tapped stays. Usage: c.start(); c.update(dt); c.draw(g, y); c.tap(x, y) -> took it.
-  var STEP = 0.12, MAX = 14, READ = 2.6;
+  var STEP = 0.12, MAX = 4, READ = 2.6;
   function Cascade(unlocks) {
     var K = R.SceneKit, F = R.Text.forge, i, o, l = unlocks || [];
     this.items = [];
@@ -66,7 +66,7 @@
     this.t = -1; this.shown = 0; this.cur = -1; this.hold = 0; this.pinned = false; this.y = 0;
     this.w = this.n ? Math.min(24, Math.floor(172 / this.n)) : 0;
     this.x = 90 - ((this.n * this.w) >> 1);
-    this.head = K.ui('unlocked', 'UNLOCKED') + (l.length > 1 ? ' ' + l.length : '');
+    this.head = K.ui('unlocked', 'UNLOCKED') + (l.length > MAX ? ' ' + l.length + ', FOUR OF THEM' : l.length > 1 ? ' ' + l.length : '');
   }
   Cascade.prototype.start = function () { if (this.t < 0) this.t = 0; };
   Cascade.prototype.update = function (dt) {

@@ -340,6 +340,7 @@
       if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
       return;
     }
+    if (side === 'r' && f.hp <= 1 && altarOf(st.duel) && st.duel.altar.soul === 'G') return;      // it must not bleed to death while you spare it
     hurt(st, side, 1, 'bleed');
     st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
     if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });

@@ -14,7 +14,8 @@
   'use strict';
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
-    STAGES: [2, 3, 4],     // of the route: once in each
+    STAGES: [2, 3, 4],     // of the route
+    MANY: 2,               // how often it hangs in each
     LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
     LINKS: 4,              // exchanges, and then it falls
     HIS: 2,                // his begins with this much more: he has done it before
@@ -32,7 +33,7 @@
   // May this exchange stay in the air? By the size of the row it was hit with: R.Altar has put it into the events.
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner, i, e, row = 0;
-    if (!a || a.soul !== 'S' || a.red || a.reds || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
+    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
     for (i = 0; i < res.events.length; i++) { e = res.events[i]; if (e.t === (w === 'p' ? 'fury' : 'rage')) row = e.n; }
     return row > R.Karma.TUNE.HEAT[a.stage] && (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST;
   }
@@ -41,7 +42,7 @@
     var a = duel.altar, w = res.winner, n = w === 'p' ? res.dmgR : res.dmgP;
     if (w === 'r') res.events.forEach(function (e) { if (e.t === 'dmg' && e.side === 'p' && e.by === 'breath') n -= e.n; });      // what his row took, not what your breath did
     if (w === 'p') { duel.r.hp += n; duel.tally.lostR -= n; } else { duel.p.hp += n; duel.tally.lostP -= n; }
-    a.red = { side: w, pot: n + (w === 'r' ? T.HIS : 0), n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = 1;
+    a.red = { side: w, pot: n + (w === 'r' ? T.HIS : 0), n: 0, path: '', from: w === 'p' ? res.pm : res.rm }; a.reds = (a.reds | 0) + 1;
     return a.red;
   }
 
