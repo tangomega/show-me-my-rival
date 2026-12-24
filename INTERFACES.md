@@ -24,7 +24,7 @@ This is the binding contract between modules. `DESIGN.md` says *what* the game i
 
 ```
 core/rng.js  core/save.js
-art/palette.js  art/pix.js  art/font.js  art/sprites.js  art/icons.js  art/backgrounds.js
+art/palette.js  art/pix.js  art/font.js  art/sprites.js  art/ghost.js  art/icons.js  art/backgrounds.js
 art/arena7.js  art/rooms_a.js  art/rooms_b.js  art/rooms_c.js  art/ui.js  art/fx.js
 audio/audio.js  audio/rooms.js
 text/strings.js  text/taunts.js  text/dossier.js  text/forge.js  text/trials.js

@@ -36,6 +36,7 @@
     st.setArena({ back: art.bg, front: art.fg, o: o, style: look.style, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet });
     P.x = P.px = 58; V.x = V.px = 128;
     dress();
+    var gh = R.Forge.ghostOf(run) ? R.SceneGhost.create({ S: S, L: L, st: st, run: run, id: id, sfx: sfx }) : null;      // the Rival that came back (_ghost.js)
     snap();
 
     function sfx(n, q) { if (R.Audio) R.Audio.sfx(n, q); }
@@ -130,14 +131,13 @@
     room.intro = function* () {
       S.banner = { t: 0, a: 'DUEL ' + S.duelN, b: name };
       if (id === 'nave') { st.cam.foc = 60; }
-      yield* ENTER[id]();
+      if (gh) yield* gh.enter(); else yield* ENTER[id]();
       k.play(P, 'idle'); if (V.clip !== 'idle') k.play(V, 'idle'); k.face(P); k.face(V);
-      var ghost = R.Forge.ghostOf(run), TF = R.Text.forge;
-      if (ghost) { sfx('bell', { pitch: 0.5 }); k.shake(2); yield* showCard(TF.ghostHead, TF.ghostLine.replace('{name}', TF.name(ghost.key)), 3.2); }
       yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' + TR.byId[id].goal : ''), seen > 2 ? 1.6 : 6);      // read once, then only a reminder. A tap goes on
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
       // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
+      if (gh) return;                          // its name was enough
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
       if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
@@ -409,13 +409,13 @@
       if (R.Audio) R.Audio.heartbeat(0);
       if (winner === 'p') {
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
-        if (sig) yield* FIN[id](d); else yield* st.finisher(m, look.style, false);
-        E.timeScale = 1; k.reset(); if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
+        if (gh) yield* gh.fall(d); else if (sig) yield* FIN[id](d); else yield* st.finisher(m, look.style, false);
+        E.timeScale = 1; k.reset(); if (gh) sig = false; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake')) { V.hidden = true; st.cam.hold = P.x; }
         yield 0.2; k.play(P, 'victory');
         K.floatText(t.way === 'calm' && view.gust ? 'AGAINST THE WIND' : WAY[t.way] || '', 90, L.arenaY + 30, sig ? 21 : 9, false);
-        yield* K.sayWait(say(sig ? 'sig' : 'plain'), 0.5);
+        if (!gh) yield* K.sayWait(say(sig ? 'sig' : 'plain'), 0.5);
         yield* R.SceneForge.learned(S);          // the blow that ended it is the blow it learns
         G.duelOver('p');
       } else {
@@ -462,6 +462,7 @@
       o.eyes = toward(o.eyes, want.eyes, dt * 5);
       o.look = toward(o.look, P.x < 60 ? -1 : P.x > 120 ? 1 : 0, dt * 1.5);
       st.update(hold ? dt * st.BREATH : dt);
+      if (gh) gh.update(dt);
     };
     function plate(g, text, x, y, col) {
       var w = (R.Font.width(text) >> 1) + 3;
@@ -498,6 +499,7 @@
     room.draw = function (g) {
       var i, x, y, bob = Math.floor(S.clock * 1.7) & 1, q, drop;
       st.draw(g);
+      if (gh) gh.draw(g);
       drawStrip(g);
       x = at(V); y = Math.max(L.arenaY + 20, st.headY(V) - 14);
       if (S.input && shown) {

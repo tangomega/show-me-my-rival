@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - end-to-end flow test.   node tools/test_flow.js [runs=200] [seed=1] [--quick] [--verbose]
 //
 // Every "page load" is a fresh vm context that evaluates the REAL sources in build order: core/rng, core/save,
-// art/palette, art/pix, art/font, art/fx, audio/audio, text/*, ai/brain, game/*, core/engine, scenes/*, main.js.
+// art/palette, art/pix, art/font, art/ghost, art/fx, audio/audio, text/*, ai/brain, game/*, core/engine, scenes/*, main.js.
 // Faked: the DOM (canvas, 2D context, rAF, pointer/keyboard/visibility events, safe-area probe, matchMedia,
 // localStorage with switchable failure modes) and R.Art / R.UI (validating recorders; the artists own those files).
 // A bot plays complete runs through the real scenes by dispatching pointer and key events at the real engine;
@@ -94,8 +94,9 @@ function mulberry(seed) {
 
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
-const ORDER_B = ['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js', 'core/engine.js'];
+// art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
+const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};

@@ -89,7 +89,7 @@
     gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
     steer: 'ONE MORE FIGHT, MOSTLY WITH', goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'A NEW BLOW: ONE CARD MORE',
     freshLine: 'A new blow: one card more.', staleLine: 'The same blow again: no extra card.',
-    ghostHead: 'IT CAME BACK', ghostLine: '{name}. You made it last time. It fights with the six scars it died with.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
+    ghostDown: 'IT STAYS DOWN', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.
