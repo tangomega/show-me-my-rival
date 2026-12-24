@@ -16,7 +16,7 @@
   // o: { S, K, L, st, run, num, word, sfx } as _altar.js has them.
   function create(o) {
     var E = R.Engine, A = R.Altar, T = R.Text.karma, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, run = o.run, sfx = o.sfx, word = o.word, num = o.num;
-    var api = {}, view = null, left = 0, full = 0, glance = 0, beat = 0, asking = false, signT = 0, trustT = 0, found = null, foundT = 0, slow = false;
+    var api = {}, view = null, left = 0, full = 0, glance = 0, beat = 0, asking = false, trustT = 0, found = null, foundT = 0, slow = false;
 
     function kind() { var a = S.duel.altar; return a ? a.soul : null; }
     api.kind = kind;
@@ -52,10 +52,10 @@
 
     // ---------------------------------------------------------------- the clock
     // still: a card is up or the book is open, and time waits.
-    api.begin = function () { signT = 0; slow = false; full = left = kind() === 'S' ? R.Karma.TUNE.CLOCK[S.duel.altar.stage] : 0; glance = kind() === 'S' ? R.Karma.TUNE.GLANCE[S.duel.altar.stage] : 0; beat = Math.ceil(left); };
+    api.begin = function () { slow = false; full = left = kind() === 'S' ? R.Karma.TUNE.CLOCK[S.duel.altar.stage] : 0; glance = kind() === 'S' ? R.Karma.TUNE.GLANCE[S.duel.altar.stage] : 0; beat = Math.ceil(left); };
     api.update = function (dt, still) {
       var m, l;
-      paint(dt); signT += dt; if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt;
+      paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt;
       if (!full || !S.input || S.overlay || still || S.choice !== null) return;
       left -= dt; if (glance > 0) { glance -= dt; if (glance <= 0) { glance = -1; sfx('tick_low'); } }
       if (Math.ceil(left) < beat && left > 0) { beat = Math.ceil(left); sfx('tick', { pitch: beat <= 2 ? 1.3 : 0.8, vol: beat <= 2 ? 1 : 0.5 }); if (beat <= 2) E.buzz(8); }
@@ -124,7 +124,6 @@
       }
       return y + 22;
     };
-    api.draw = function (g) { if (view && view.k === 'F' && S.input && view.signs && !V.hidden) R.SceneForge.signs(g, S, L, view.signs.filter(function (x) { return view.out.indexOf(x) < 0; }), signT); };
 
     // ---------------------------------------------------------------- what an exchange has done
     api.after = function* (res) {

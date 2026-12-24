@@ -621,7 +621,7 @@
         if (S.rSigil !== 'gone' && !V.hidden) R.Art.sigil(g, x - 8, y - 2 + bob, S.rSigil, S.shownR, 'r');
         if (!P.hidden) R.Art.sigil(g, at(P) - 8, Math.max(top + 4, st.headY(P) - 18) + bob, S.pSigil, S.shownP, 'p');
       }
-      soul.draw(g); soul.drawLie(g);
+      soul.drawLie(g);
       if (name && name.t > 0 && !S.input && (name.t < 2 || Math.floor(name.t * 20) & 1)) {
         if (name.a) R.Font.draw(g, name.a, 90, L.arenaY + 34, 10, CB);
         if (name.c) R.Font.draw(g, name.c, 90, L.arenaY + 62, name.col, C);

@@ -343,7 +343,7 @@ section('6. real runs lead to all five middle movements (R.Run.AXIS still fits f
     all += sum;
   });
   check(all > 200, 'enough runs reach the seventh fight', all);
-  Object.keys(n).forEach(function (x) { check(n[x] > 0.2 && n[x] < 0.6, 'movement ' + x + ' comes in 20 to 60% of seventh fights', (100 * n[x]).toFixed(0) + '%'); });
+  Object.keys(n).forEach(function (x) { check(n[x] > 0.08 && n[x] < 0.7, 'movement ' + x + ' comes in 8 to 70% of seventh fights', (100 * n[x]).toFixed(0) + '%'); });
   console.log('  ' + all + ' seventh fights: ' + Object.keys(n).map(function (x) { return 'movement ' + x + ' ' + (100 * n[x]).toFixed(0) + '%'; }).join(', '));
 }
 

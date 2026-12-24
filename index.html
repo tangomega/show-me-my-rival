@@ -20476,12 +20476,12 @@ call_S: ["You would not stop. Hear what that sounds like."],
 call_G: ["You let me live. I would like to bet on that."],
 call_F: ["You said it was over. This is what came after."],
 call_B: ["It ended without you. So did the sky."],
-call_twice: ["The same ending, twice. I will take it from you."],
+call_twice: ["The same ending, twice. I kept count."],
 odd: ["Five times the same. And then fight {n}. Why fight {n}?", "It was fight {n}, was it not? The one time you were someone else."],
 recital: ["Six times you ended me. In that order. Do you remember?"],
 recital_all: ["You remember all of it. So do I."],
 recital_none: ["Not one. I remember every one of them."],
-omen_2: ["There is a storm waiting where you did not look."],
+omen_2: ["You ended me the same way twice. There is a storm in that."],
 omen_3: ["You ended me the same way twice. I will take that from you."],
 omen_5: ["You did not stop. Somewhere a bell has not stopped, either."],
 omen_6: ["You let me live. I will offer you a fair bet."],
@@ -20489,7 +20489,7 @@ omen_7: ["You said it was over. There is a mirror that heard you."],
 omen_pure_G: ["Six times you let me live. Tomorrow I will have to ask you why."],
 omen_pure_F: ["Sleep well. I have told you everything."],
 karma_after_S: ["You again. It has been very quiet since."], karma_after_G: ["Do I know you? I feel I should not be afraid of you."], karma_after_F: ["Do not mind the face. It was yours first."],
-omen_last_2: ["The storm has your name."],
+omen_last_2: ["The same ending, twice. The storm has your name."],
 omen_last_3: ["The same ending, twice. I want it."],
 omen_last_5: ["You did not stop. Neither will the bell."],
 omen_last_6: ["You let me live. Put something on it."],
@@ -23701,7 +23701,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 'use strict';
 var KINDS = ['S', 'G', 'F', 'B'], CHARS = ['S', 'G', 'F'], FIGHTS = 6;
 var STAGE = { S: 5, G: 6, F: 7, B: 2 };          // the movement of the seventh fight (R.Run.MOVEMENTS) each character calls
-var TWICE = { S: 3, G: 2, F: 3, B: 3 };          // the one that comes third when both endings were the same
+var TWICE = { S: 2, G: 2, F: 3, B: 3 };          // the one that comes third when both endings were the same
 var SIX = 8;
 var PIECE = [null, 'open', 'stage2', 'brings', 'carry', 'stage3', 'last'];
 var OF = { 1: 1, 2: 2, 3: 5, 4: 6 };             // which fight is behind stage k
@@ -26620,7 +26620,7 @@ if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y + 12, S.stamp ? 
 if (S.rSigil !== 'gone' && !V.hidden) R.Art.sigil(g, x - 8, y - 2 + bob, S.rSigil, S.shownR, 'r');
 if (!P.hidden) R.Art.sigil(g, at(P) - 8, Math.max(top + 4, st.headY(P) - 18) + bob, S.pSigil, S.shownP, 'p');
 }
-soul.draw(g); soul.drawLie(g);
+soul.drawLie(g);
 if (name && name.t > 0 && !S.input && (name.t < 2 || Math.floor(name.t * 20) & 1)) {
 if (name.a) R.Font.draw(g, name.a, 90, L.arenaY + 34, 10, CB);
 if (name.c) R.Font.draw(g, name.c, 90, L.arenaY + 62, name.col, C);
@@ -29918,7 +29918,7 @@ function hex(i) { return R.Pal.hex[i]; }
 function has(evs, t) { for (var i = 0; evs && i < evs.length; i++) if (evs[i].t === t) return evs[i]; return null; }
 function create(o) {
 var E = R.Engine, A = R.Altar, T = R.Text.karma, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, run = o.run, sfx = o.sfx, word = o.word, num = o.num;
-var api = {}, view = null, left = 0, full = 0, glance = 0, beat = 0, asking = false, signT = 0, trustT = 0, found = null, foundT = 0, slow = false;
+var api = {}, view = null, left = 0, full = 0, glance = 0, beat = 0, asking = false, trustT = 0, found = null, foundT = 0, slow = false;
 function kind() { var a = S.duel.altar; return a ? a.soul : null; }
 api.kind = kind;
 api.place = function (duel) { var a = (duel || S.duel).altar; return a.soul ? PLACE[a.soul] : a.act === 8 ? 1 : a.act; };      // the six are fought in the altar's place
@@ -29946,10 +29946,10 @@ sfx('seal', { pitch: 1.3 }); E.buzz(12); word(T.heard(WORD[a.word]), MCOL[a.word
 if (!R.Game.save() && R.Save.stale) { R.Game.reboot(); yield function () { return false; }; }
 yield 0.3;
 };
-api.begin = function () { signT = 0; slow = false; full = left = kind() === 'S' ? R.Karma.TUNE.CLOCK[S.duel.altar.stage] : 0; glance = kind() === 'S' ? R.Karma.TUNE.GLANCE[S.duel.altar.stage] : 0; beat = Math.ceil(left); };
+api.begin = function () { slow = false; full = left = kind() === 'S' ? R.Karma.TUNE.CLOCK[S.duel.altar.stage] : 0; glance = kind() === 'S' ? R.Karma.TUNE.GLANCE[S.duel.altar.stage] : 0; beat = Math.ceil(left); };
 api.update = function (dt, still) {
 var m, l;
-paint(dt); signT += dt; if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt;
+paint(dt); if (trustT > 0) trustT -= dt; if (foundT > 0) foundT -= dt;
 if (!full || !S.input || S.overlay || still || S.choice !== null) return;
 left -= dt; if (glance > 0) { glance -= dt; if (glance <= 0) { glance = -1; sfx('tick_low'); } }
 if (Math.ceil(left) < beat && left > 0) { beat = Math.ceil(left); sfx('tick', { pitch: beat <= 2 ? 1.3 : 0.8, vol: beat <= 2 ? 1 : 0.5 }); if (beat <= 2) E.buzz(8); }
@@ -30013,7 +30013,6 @@ if (c) { g.fillStyle = hex(a ? 8 : 5); g.fillRect(x - (R.Font.width(T.signs[view
 }
 return y + 22;
 };
-api.draw = function (g) { if (view && view.k === 'F' && S.input && view.signs && !V.hidden) R.SceneForge.signs(g, S, L, view.signs.filter(function (x) { return view.out.indexOf(x) < 0; }), signT); };
 api.after = function* (res) {
 var ev = res.events, e, i;
 api.read();

@@ -13,7 +13,7 @@
 
   var KINDS = ['S', 'G', 'F', 'B'], CHARS = ['S', 'G', 'F'], FIGHTS = 6;
   var STAGE = { S: 5, G: 6, F: 7, B: 2 };          // the movement of the seventh fight (R.Run.MOVEMENTS) each character calls
-  var TWICE = { S: 3, G: 2, F: 3, B: 3 };          // the one that comes third when both endings were the same
+  var TWICE = { S: 2, G: 2, F: 3, B: 3 };          // the one that comes third when both endings were the same
   var SIX = 8;
   // The piece of the seventh fight that the ending of fight n sets: how he opens, the second stage, what he brings, what you
   // carry, the third stage, the rule his last stage brings back.
