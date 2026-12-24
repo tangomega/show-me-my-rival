@@ -11,12 +11,12 @@
   // ---------------------------------------------------------------- jumps into the real game
   D.run = function (ends, flags, duelN, o) {      // ends: 'SSSSSS' for the fights already ended
     var r, i, x; o = o || {};
-    G.meta.seenTutorial = true; G.run = null; G.newRun(null); r = G.run;
+    G.meta.seenTutorial = true; G.run = null; G.newRun(null); r = G.run; if (o.room) { r.rooms = r.rooms.filter(function (x) { return x !== o.room; }); r.rooms.splice(duelN - 1, 0, o.room); r.rooms.length = 6; }
     for (i = 1; i < duelN; i++) {
       r.duelN = i; r.stage = 'duel'; r.duel = null; R.Run.startDuel(r, G.brain); r.duel.over = 'p'; r.duel.trial.way = R.Trials.byId[r.duel.trial.id].ways[i % 2];
       R.Forge.endWith(r, ends[i - 1] || 'S'); x = R.Run.endDuel(r, G.meta, 'p', G.brain.dossier()); if (o.fire && i === duelN - 1) break; R.Run.pick(r, x.choices[0], G.meta);
     }
-    Object.assign(r, flags || {}); if (o.room) { r.rooms = r.rooms || []; }
+    Object.assign(r, flags || {});
     if (o.fire) { G.save(); return r; }
     r.duelN = duelN; r.duel = null; r.pHp = o.hp || r.pMaxHp; R.Run.startDuel(r, G.brain); if (o.before) o.before(r); G.save(); return r;
   };
@@ -33,8 +33,8 @@
     };
   }
   // the first exchange wins it: only to see how a fight is ended
-  D.lastBlow = function (past) {
-    var r = D.run('', null, 1), Cb = R.Combat, real = D.resolve || (D.resolve = Cb.resolve); r.scars = past.split('').map(function (b, i) { return { n: i + 2, blow: b, room: 'nave', way: null }; }); r.duel.r.hp = 1;
+  D.lastBlow = function (past, room) {
+    var r = D.run('', null, 1, { room: room || 'nave' }), Cb = R.Combat, real = D.resolve || (D.resolve = Cb.resolve); r.scars = past.split('').map(function (b, i) { return { n: i + 2, blow: b, room: 'nave', way: null }; }); r.duel.r.hp = 1;
     Cb.resolve = function (d, p, q, x) {
       if (d !== r.duel) return real(d, p, q, x);
       d.r.hp = 1; d.r.status.fortify = 0; var o = real(d, p, { S: 'F', G: 'S', F: 'G' }[p], Object.assign({ unchecked: true }, x)); if (d.over && d.trial) d.trial.way = R.Trials.byId[d.trial.id].ways[1]; return o;

@@ -5,7 +5,7 @@
   function seven(id, ends, flags, before) { return function () { D.run(ends, flags, 7, { before: before }); D.play(id, SEVEN); }; }
   function tale(id) { return function () { R.Engine.go('tale_' + id, { back: 'demo' }, 0.4); }; }
   D.all = [
-    { id: 'room', name: 'A ROOM AND ITS HEAVY BLOW', kind: 'built', by: 'Claude\'s, you asked for harder fights.', go: function () { D.run('SGF', null, 4); D.play('room', []); },
+    { id: 'room', name: 'A ROOM AND ITS HEAVY BLOW', kind: 'built', by: 'Claude\'s, you asked for harder fights.', go: function () { D.run('SGF', null, 4, { room: 'draught' }); D.play('room', []); },
       text: 'Fight 4 of 7. The Rival gathers a heavy blow you must break in time.',
       harsh: 'Good to look at, but six of these in a row are still six rounds of the same guessing.',
       verdict: 'Keep. Stop adding rules here.' },
