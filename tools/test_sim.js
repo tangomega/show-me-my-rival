@@ -288,14 +288,14 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     try { S.runChain(Object.assign({}, base, { boss: 'unmasked' })); } catch (e) { thrown = e; } finally { uninstall(); }
     check(ran > 0 && thrown && re.test(thrown.message), 'control: ' + name + ' stops the chain with a clear error', thrown ? thrown.message.slice(0, 140) : 'no error (tamper ran ' + ran + ' times)');
   }
-  // 1. the 30th seal names a move the Rival may not play (caught before resolve)
+  // 1. from the 30th seal on it names a move the Rival may not play (caught before resolve; a room may overrule a single one)
   control('an illegal sealed move', /the Rival sealed an illegal move/, function (hit) {
     Brain.create = function (x) {
       const br = realCreate(x), commit = br.commit;
       let k = 0;
       br.commit = function (q) {
         const s = commit(q);
-        if (++k !== 30) return s;
+        if (++k < 30) return s;
         hit();
         const off = ['S', 'G', 'F'].filter(function (m) { return q.legalR.indexOf(m) < 0; });
         return Object.assign({}, s, { move: off.length ? off[0] : 'X' });
