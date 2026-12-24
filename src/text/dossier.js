@@ -643,7 +643,7 @@
     bulwark: { name: "THE BULWARK", line: "Its bar is 2 longer here, and it blocks 1 of your first hit." },
     burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
     recital: { name: "SIX ENDINGS", line: "The blows that ended six fights. Beat one and it is yours: +2, once. Or it is the Rival's." },
-    all_back: { name: "EVERYTHING COMES BACK", line: "One more place each turn, and all of them stay. Until then it survives one deadly hit." },
+    all_back: { name: "EVERYTHING COMES BACK", line: "One more place each turn, and all of them stay. Until then it is caught once." },
     fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
     fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
     fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },
@@ -781,7 +781,7 @@
     seventh_lesson_less: "ONCE MORE, AND IT FORGETS",
     seventh_lesson_drop: "IT FORGETS IT",
     seventh_hold_clash: "WIN A TURN TO FILL ITS BAR",
-    seventh_brink: "NOW ANY HIT CAN END IT",
+    seventh_brink: "NEXT TIME NOTHING CATCHES IT",
     // the toll: the count, the exchange on 0, a clash that holds it
     seventh_toll: "TOLL {n}",
     seventh_toll_0: "NO STANCE",

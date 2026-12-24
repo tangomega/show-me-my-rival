@@ -201,7 +201,7 @@
       return c.filter(function (id) { return id.indexOf('law_') === 0; })[0] || c.filter(function (id) { return id !== 'wheel'; })[0] || c[0] || null;
     }
     function timely(id) { return id === 'wager' ? !!bet : id === 'open_mind' ? !!mind : true; }
-    function habitNow() { return !!(habit && habit.move) && !reciting; }        // his habit holds this very turn
+    function habitNow() { return !(habit && habit.wary && S.duel.altar.sign && shown && shown.tell === habit.move) && !!(habit && habit.move) && !reciting; }        // his habit holds this very turn
     function waitsNow() { return S.input && !reciting ? R.Lesson7.waits(S.duel, shown && !shown.two && shown.tell || null) : null; }      // the move it waits for this very turn
     // Of the rules of the places before this one, those that still mean something here.
     function lasting(id) { return id === 'balance' || id === 'wheel' || !R.Run.LOCAL[id] && R.Run.laterOf(run, S.duel.phase).indexOf(id) >= 0; }
@@ -995,7 +995,7 @@
       g.fillStyle = hex(1); g.fillRect(0, y + 1, 180, L.btnY - y - 1);
       R.Font.draw(g, end ? 'HOW DOES IT END?' : ui('choose'), 90, y + 3, Math.floor(S.clock * 2) & 1 ? 23 : 21, C);
       for (i = 0; i < 3; i++) {
-        m = MOVES[i]; open = choosing.open[m]; c = BX[m] + 28; j = Math.max(0, 6 - Math.floor(choosing.t * 30) + i * 3); if (choosing.t > 0.6) j = 0;
+        m = MOVES[i]; open = choosing.open[m]; c = BX[m] + 28; j = -Math.max(0, 4 - Math.floor(choosing.t * 30) + i); if (choosing.t > 0.6) j = 0;
         if (i) { g.fillStyle = hex(5); g.fillRect(BX[m] - 2, y + 17, 1, 36); }
         if (end) { l = (soul.labels() || CHOICE.end)[m]; R.Font.draw(g, l[0], c, y + 22 + j, MCOL[m], C2); R.Font.draw(g, l[1], c, y + 32 + j, MCOL[m], C2); continue; }
         if (!open) { R.Font.draw(g, 'YOU TOOK IT', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
