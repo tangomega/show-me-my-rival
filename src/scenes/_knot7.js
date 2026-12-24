@@ -94,22 +94,27 @@
       g.fillStyle = hex(col(lead)); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27);
       R.Font.draw(g, String(pot), x, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : col(lead), BIG);
     }
-    function cell(g, x, name, l) { R.Font.draw(g, name, x, L.bandY + 5, 9, C2); R.Font.draw(g, l > 0 ? 'YOU LEAD ' + l : l < 0 ? 'IT LEADS ' + -l : 'BOTH FALL', x, L.bandY + 14, col(l), C2); }
+    function cell(g, x, name, l, n) { R.Font.draw(g, name, x, L.bandY + 5, 9, C2); R.Font.draw(g, l > 0 ? n + ' ON IT' : l < 0 ? n + ' ON YOU' : Math.ceil(n / 2) + ' EACH', x, L.bandY + 14, col(l), C2); }
     // His strings, as his buttons would be: a short end of each, in its colour, and its letter
     function strings(g, y) {
       var o = ask_.o, i, m, x, s = WORD, w = R.Font.width('IT HAS'), n; for (i = 0; i < 3; i++) if ((n = o.r.split(MOVES[i]).length - 1)) w += 6 + R.Font.width(s[MOVES[i]] + (n > 1 ? ' x2' : ''));
       x = 90 - (w >> 1); R.Font.draw(g, 'IT HAS', x, y, 9); x += R.Font.width('IT HAS') + 6;
       for (i = 0; i < 3; i++) { m = MOVES[i]; n = o.r.split(m).length - 1; if (!n) continue; m = s[m] + (n > 1 ? ' x2' : ''); R.Font.draw(g, m, x, y, COL[MOVES[i]]); x += R.Font.width(m) + 6; }
     }
+    // What it shows, in the colour of the move, and how often that is true. Three pieces, so that none is written over another
+    function said(g, y) {
+      var t = ['SHOWS', WORD[S.tell], 'TRUE ' + ask_.n + ' TIMES IN 10'], w = t.map(function (s) { return R.Font.width(s); }), x = 90 - ((w[0] + w[1] + w[2] + 12) >> 1), i;
+      for (i = 0; i < 3; i++) { R.Font.draw(g, t[i], x, y, i === 1 ? COL[S.tell] : 9); x += w[i] + 6; }
+    }
     function over(g) {
-      var o, y = L.btnY - 34, s, p, c, w;
+      var o, y = L.btnY - 34, s, p, c;
       if (!ask_ || !S.input) return;
       o = ask_.o; p = S.press === 'B'; c = col(o.lead);
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
-      cell(g, 31, 'WIN', o.lead + 1); cell(g, 90, 'TIE', o.lead); cell(g, 149, 'LOSE', o.lead - 1);
+      cell(g, 31, 'WIN', o.lead + 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', o.lead - 1, o.next);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
-      R.Font.draw(g, o.lead > 0 ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.lead < 0 ? o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php : o.pot + ' HANG OVER NOBODY', 90, L.arenaY + 3, c, C2);
-      strings(g, L.arenaY + 13); p = 'SHOWS ' + WORD[S.tell] + '. TRUE ' + ask_.n + ' TIMES IN 10'; w = 90 - (R.Font.width(p) >> 1); R.Font.draw(g, p, w, L.arenaY + 23, 9); R.Font.draw(g, WORD[S.tell], w + R.Font.width('SHOWS '), L.arenaY + 23, COL[S.tell]); p = S.press === 'B';
+      R.Font.draw(g, o.lead > 0 ? o.pot + ' HANG OVER IT. IT HAS ' + o.hp : o.lead < 0 ? o.pot + ' HANG OVER YOU. YOU HAVE ' + o.php : o.pot + ' HANG OVER BOTH OF YOU', 90, L.arenaY + 3, c, C2);
+      strings(g, L.arenaY + 13); said(g, L.arenaY + 23); p = S.press === 'B';
       s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, o.lead > 0 ? 'CUT IT DOWN: IT TAKES ' + o.out : o.lead < 0 ? 'LET GO: YOU TAKE ' + o.out : 'LET GO NOW: NOBODY IS HURT', 90, y + 4 + (p ? 1 : 0), 23, C2);
       R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : 'OR ' + o.left + ' MORE. THE LAST PLAYS ITSELF', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);

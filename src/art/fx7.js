@@ -160,14 +160,14 @@
   // run: goes on through it, so that no shape stays on a body for the length of a stop.
   var clk = 0, ice = 0, lastF = 0, lastR = 0, who = null, seedN = 1;
   var EN = 36, ei = 0, ev = [], BN = 16, bi = 0, bv = [], k0;
-  function blank() { return { k: '', on: false, x: 0, y: 0, d: 1, pw: 1, n: 0, dir: 0, spread: 1, spd: 1, seed: 0, t0: 0, i0: 0, c: TONE.S, act: 1, him: false, lie: 0, run: 0, wait: 0 }; }
+  function blank() { return { k: '', on: false, x: 0, y: 0, d: 1, pw: 1, n: 0, dir: 0, a: 9, spread: 1, spd: 1, seed: 0, t0: 0, i0: 0, c: TONE.S, act: 1, him: false, lie: 0, run: 0, wait: 0 }; }
   for (k0 = 0; k0 < EN; k0++) ev.push(blank()); for (k0 = 0; k0 < BN; k0++) bv.push(blank());
   // A blow is told in order: the shape of the contact, then what the body does, then what flies off it, then what is left. wait = when its turn comes
   var WAIT = { blood: 0.12, shard: 0.06, ash: 0.05, ember: 0.05, dust: 0.2 }, beatAt = -9, beatW = 0, since = 9;
   function beat(w) { var n = clk + ice * 0.8; if (n - beatAt > 0.12 || w >= beatW) { beatAt = n; beatW = w; since = 0; } }
   function add(st, k, x, y, d, pw) {
     var e = k === 'blood' ? bv[bi = (bi + 1) % BN] : ev[ei = (ei + 1) % EN];
-    e.k = k; e.on = true; e.x = x; e.y = y; e.d = d || 1; e.pw = pw || 0; e.n = 0; e.dir = 0; e.spread = 1; e.spd = 1; e.seed = ++seedN * 97 & 0xffff; e.t0 = st.clock; e.i0 = ice; e.act = st.act; e.c = TONE.S; e.him = false; e.lie = e.run = 0; e.wait = WAIT[k] || 0;
+    e.k = k; e.on = true; e.x = x; e.y = y; e.d = d || 1; e.pw = pw || 0; e.n = 0; e.dir = 0; e.a = 9; e.spread = 1; e.spd = 1; e.seed = ++seedN * 97 & 0xffff; e.t0 = st.clock; e.i0 = ice; e.act = st.act; e.c = TONE.S; e.him = false; e.lie = e.run = 0; e.wait = WAIT[k] || 0;
     return e;
   }
   function tick(st, frozenN) {               // once a frame, from front()
@@ -185,18 +185,12 @@
   function on2(t) { return M.floor(t * 30 + 0.2) / 30; }          // on twos: a thing in the air moves every second frame
 
   // ------------------------------------------------------------------ the drawings, in units, x along the blow
-  var STAR = [
-    [1.6, -7, 7, -3.6, 30, -1, 34, 0, 26, 1.8, 7, 4, 2.6, 7, 0.4, 17, -2.4, 7, -7, 3.4, -20, 1.4, -26, 0, -18, -1.6, -6.6, -3.6, -2.4, -7, -0.4, -15],
-    [3, -3.4, 26, -1.5, 39, 0, 24, 1.8, 3.4, 3.2, 1.2, 14, -0.8, 14, -3, 3.2, -18, 1.4, -30, 0, -18, -1.4, -3, -3, -1, -12, 1, -12],
-    [14, -1.2, 30, -0.7, 38, 0.3, 26, 1.3, 14, 0.8, 99, -13, 1, -22, 0.7, -28, -0.2, -20, -1.2, -13, -0.8],
-    [27, -0.8, 38, 0, 27, 0.8]];
-  var CORE = [[1, -4.6, 5, -2, 25, -0.6, 25, 0.7, 5, 2.2, 1.6, 4.6, 0.6, 12, -1, 4.6, -5, 2, -17, 0.6, -17, -0.6, -5, -2, -1.4, -4.6, 0, -10], [3, -1.6, 28, -0.6, 28, 0.7, 3, 1.6, -18, 0.6, -18, -0.6]];
-  var THORN = [
-    [-12, -1, -2, -3.6, 9, -5, 26, -3.4, 54, 0, 24, 3, 8, 4.4, -3, 3, -13, 0.8],
-    [0, -1.4, 18, -2.6, 38, -1.8, 62, 0, 36, 1.4, 16, 1.8, 2, 0.8],
-    [20, -1, 32, -1.5, 42, 0, 30, 1, 99, 48, -0.9, 57, -0.6, 66, 0, 55, 0.8],
-    [54, -0.8, 67, 0, 54, 0.6]];
-  var PITH = [[-7, -0.6, 2, -2, 10, -3, 24, -1.8, 44, 0, 22, 1.4, 8, 2.4, -2, 1.6], [6, -0.7, 20, -1.2, 40, 0, 18, 0.7]];
+  var STAR = [                               // where steel meets steel: hard splinters of light, no two alike, two of them long
+    [2, -8, 6, -4, 21, -7, 10, -1, 38, 1, 11, 4, 12, 13, 4, 6, 0, 24, -3, 6, -15, 10, -7, 2, -31, -1, -8, -4, -11, -13, -3, -6, -2, -19],
+    [4, -4, 24, -6, 12, 0, 31, 3, 7, 4, 1, 14, -3, 4, -23, 1, -7, -3, -3, -11, 99, 30, -2, 39, 0, 32, 1, 99, -11, 9, -18, 14, -15, 8],
+    [15, -2, 28, -4, 26, 0, 18, 1, 99, -14, 1, -25, 0, -22, 3, -15, 4, 99, 0, 13, 3, 14, 0, 23, 99, -2, -12, 1, -13, 0, -20],
+    [31, -1, 35, -1, 34, 2, 31, 2, 99, -23, 0, -27, 1, -24, 3, 99, 2, 23, 5, 24, 3, 27]];
+  var CORE = [[1, -5, 6, -2, 24, -1, 24, 1, 5, 3, 2, 12, -1, 4, -18, 1, -18, -1, -4, -3], [3, -2, 17, -2, 17, 1, 3, 3, -12, 1, -12, -1]];
   var SPLASH = [
     [-2, -2, 3, -5.4, 9, -7, 15, -6, 11, -3.4, 13, -0.4, 8, 2.4, 2, 3.4],
     [1, -2.4, 8, -7.4, 17, -11, 27, -11.8, 33, -9.4, 25, -8.4, 18, -5.6, 14, -2, 12, 1.4, 8, 3.4, 3, 3, 99, 21, -2.6, 26, -4, 29, -1.6, 24, -0.4, 99, 17, 1.4, 21, 1.8, 20, 4, 17, 3.6],
@@ -218,33 +212,40 @@
     [32, -18, 32, -13, 29, -16, 99, 34, 12, 31, 14, 31, 10, 99, 15, 34, 12, 34, 14, 30]];
   var GLASS = [[-2, -29, 1, -5, 1, 26, -5, 11, -8, -3, -5, -15], [-2, -20, 2, -16, -1, -9, 99, 8, 0, 6, 7, 3, 4, 99, 4, 12, 1, 17, -1, 11], [3, -26, 6, -23, 4, -18, 99, 17, 5, 15, 10, 13, 6], null, null];
 
-  // the path of a blade, as a band: TX, TY its outer edge in pixels, UX, UY the way inwards. from, to: which part of it; w its width; tip: 0 pointed at both ends, 1 broad at the head
-  var TN = 48, TX = new Float32Array(TN), TY = new Float32Array(TN), UX = new Float32Array(TN), UY = new Float32Array(TN);
-  function band(n, from, to, w, c) {
-    var k, a = M.round(from * (n - 1)), b = M.round(to * (n - 1)), u; if (b - a < 1) return; nn = 0;
-    for (k = a; k <= b; k++) pt(TX[k], TY[k]);
-    for (k = b; k >= a; k--) { u = (k - a) / (b - a); u = w * M.min(1, u * 5) * M.pow(1 - u, 0.8) * 1.15; pt(TX[k] + UX[k] * u, TY[k] + UY[k] * u); } fill(c);
+  // The stroke of a blade, laid on like ink with a flat brush. TX, TY its outer edge in pixels, the point of the blade now first, UX, UY the way inwards, SP how fast it was there (0..1): that is how broad it is.
+  // Four drawings of strips: [from, to, along it | outer, inner edge as parts of its breadth | 0 the move's own colour, 1 the light of the place, 2 its dark]. A blunt head, a hard dark inner edge, a dry tail in two or three strips;
+  // then it comes apart, and the last is only crumbs. BROAD for a heavy blow, FINE for a light one, POINT for a thrust
+  var TN = 48, TX = new Float32Array(TN), TY = new Float32Array(TN), UX = new Float32Array(TN), UY = new Float32Array(TN), SP = new Float32Array(TN);
+  var BROAD = [[[0, 0.7, 0, 1, 0], [0.02, 0.66, 0.8, 1, 2], [0.04, 0.56, 0, 0.3, 1], [0.66, 0.86, 0, 0.3, 0], [0.68, 1, 0.44, 0.7, 0], [0.7, 0.8, 0.84, 1, 2]], [[0.06, 0.6, 0.04, 0.88, 0], [0.1, 0.36, 0.04, 0.3, 1], [0.12, 0.56, 0.72, 0.88, 2], [0.56, 0.78, 0.06, 0.3, 0], [0.62, 0.96, 0.48, 0.7, 0]],
+      [[0.14, 0.4, 0.06, 0.36, 0], [0.3, 0.62, 0.56, 0.8, 0], [0.5, 0.78, 0.1, 0.3, 0], [0.72, 0.92, 0.5, 0.66, 2]], [[0.24, 0.31, 0.1, 0.42, 0], [0.42, 0.47, 0.6, 0.86, 2], [0.6, 0.68, 0.16, 0.36, 0], [0.84, 0.88, 0.5, 0.74, 2]]],
+    FINE = [[[0, 0.76, 0, 1, 0], [0.03, 0.5, 0, 0.5, 1], [0.8, 1, 0, 0.5, 0]], [[0.08, 0.5, 0, 0.8, 0], [0.12, 0.3, 0, 0.4, 1], [0.58, 0.86, 0.1, 0.6, 0]], [[0.2, 0.42, 0.1, 0.6, 0], [0.6, 0.78, 0.1, 0.6, 2]], [[0.34, 0.4, 0, 0.6, 0], [0.66, 0.7, 0, 0.6, 2]]],
+    POINT = [[[0, 0.62, 0, 0.5, 1], [0, 0.72, 0.5, 1, 0], [0.62, 0.9, 0, 0.4, 0], [0.74, 1, 0.6, 1, 2]], [[0.04, 0.3, 0.1, 0.5, 1], [0.04, 0.5, 0.5, 0.9, 0], [0.42, 0.7, 0, 0.36, 0], [0.62, 0.9, 0.6, 0.9, 2]], [[0.1, 0.26, 0.2, 0.6, 0], [0.4, 0.6, 0.5, 0.9, 0], [0.7, 0.84, 0.2, 0.5, 2]], [[0.14, 0.18, 0.3, 0.7, 0], [0.5, 0.54, 0.4, 0.9, 2]]];
+  // the light and the dark of each place
+  var PLAIN = [[B[4], N[2]], [B[4], N[2]], [S[4], T[1]], [B[4], D[1]], [S[4], T[1]], [B[4], Z[1]], [D[5], V[1]], [S[4], T[1]], [B[5], N[0]], [B[4], S[1]], [B[5], S[1]]].map(function (q) { return [0, pack(q[0]), pack(q[1])]; });
+  function wide(k, n) { return SP[k] * M.min(1, (k + 0.7) / (n * 0.16)); }
+  function stroke(kind, n, d, w, c) {
+    var l = kind[d], k, i, a, b, q, u, in_, col = PLAIN[st0 ? st0.act : 1] || PLAIN[1]; if (!l || n < 4) return;
+    for (i = 0; i < l.length; i++) {
+      q = l[i]; a = M.round(q[0] * (n - 1)); b = M.max(a + 1, M.round(q[1] * (n - 1))); in_ = b - (b - a > 4 ? 2 : 0); nn = 0;      // the brush leaves the paper askew
+      for (k = a; k <= b; k++) { u = w * wide(k, n) * q[2]; pt(TX[k] + UX[k] * u, TY[k] + UY[k] * u); }
+      for (k = in_; k >= a; k--) { u = M.max(w * wide(k, n) * q[3], w * wide(k, n) * q[2] + C.sc); pt(TX[k] + UX[k] * u, TY[k] + UY[k] * u); }
+      fill(q[4] ? col[q[4]] : c[3]);
+    }
   }
-  // 0 at the point of the blade now, 1 where it came from. Four drawings: whole; whole and slim; let go in the middle; one last thread
-  function crescent(n, d, w, c) {
-    if (d === 0) { band(n, 0, 1, w, c[3]); band(n, 0, 0.86, w * 0.6, c[2]); band(n, 0.02, 0.6, w * 0.28, c[0]); }
-    else if (d === 1) { band(n, 0, 0.92, w * 0.66, c[3]); band(n, 0.02, 0.62, w * 0.34, c[1]); }
-    else if (d === 2) { band(n, 0.08, 0.36, w * 0.4, c[2]); band(n, 0.46, 0.84, w * 0.36, c[3]); }
-    else if (d === 3) band(n, 0.2, 0.5, w * 0.24, c[3]);
+  function straight(x, y, ca, sa, L, bow) {    // a path that is all but a line: from the point (x, y) back along (ca, sa), bent as an arm bends it
+    var k, n = 24, u, v; for (k = 0; k < n; k++) { u = k / (n - 1); v = M.sin(u * PI) * bow; TX[k] = x - ca * L * u - sa * v; TY[k] = y - sa * L * u + ca * v; UX[k] = -sa; UY[k] = ca; SP[k] = u < 0.3 ? 0.4 + 2 * u : 1 - (u - 0.3) * 0.75; } return n;
   }
   function cut(q, st) {                      // a blow from someone whose steel is not to be seen
     var t = age(q), big = q.life > 0.16, d = M.floor(t * 30 + 0.2), n = 26, k, a, r = M.min(46, q.r) * C.sc, x = X(q.x), y = Y(q.y), sy = q.sy || 1, s = q.sw < 0 ? -1 : 1;
-    if (d > (big ? 3 : 2)) return;
-    for (k = 0; k < n; k++) { a = q.ang + s * (0.95 - k / (n - 1) * (d ? 2.2 : 1.7)); TX[k] = x + M.cos(a) * r; TY[k] = y + M.sin(a) * r * sy; UX[k] = -M.cos(a); UY[k] = -M.sin(a) * sy; }
-    crescent(n, d, M.min(big ? 11 : 6, q.th * (big ? 1 : 0.7)) * C.sc, st.act === 8 ? mover(q.x, st) : OF[q.c1] || TONE.S);
+    if (d > 3) return;
+    for (k = 0; k < n; k++) { a = q.ang + s * (0.95 - k / (n - 1) * (d ? 2.2 : 1.7)); SP[k] = k < n * 0.3 ? 0.6 + 1.3 * k / n : 1.12 - 0.75 * k / n; TX[k] = x + M.cos(a) * r; TY[k] = y + M.sin(a) * r * sy; UX[k] = -M.cos(a); UY[k] = -M.sin(a) * sy; }
+    stroke(big ? BROAD : FINE, n, d, M.min(big ? 11 : 4, q.th * (big ? 1 : 0.7)) * C.sc, st.act === 8 ? mover(q.x, st) : OF[q.c1] || TONE.S);
   }
   // a straight cut or a thrust
-  var LANCE = [[0, -0.3, 0.55, -0.9, 0.8, -1, 1, 0, 0.8, 0.9, 0.5, 0.7, 0, 0.2], [0.25, -0.2, 0.7, -0.8, 1, 0, 0.7, 0.6, 0.25, 0.2], [0.42, -0.3, 0.6, -0.5, 0.68, 0, 0.56, 0.4, 99, 0.76, -0.4, 0.88, -0.4, 1, 0, 0.84, 0.4]];
   function lance(q) {
-    var t = age(q), u = t / q.life, c = st0.act === 8 ? mover(q.x0, st0) : OF[q.c1] || TONE.S, d = u < 0.34 ? 0 : u < 0.67 ? 1 : 2, x = X(q.x0), y = Y(q.y0), dx = X(q.x1) - x, dy = Y(q.y1) - y, L = M.sqrt(dx * dx + dy * dy), w;
+    var t = age(q), u = t / q.life, c = st0.act === 8 ? mover(q.x0, st0) : OF[q.c1] || TONE.S, d = M.min(3, u * 4 | 0), x = X(q.x0), y = Y(q.y0), dx = X(q.x1) - x, dy = Y(q.y1) - y, L = M.sqrt(dx * dx + dy * dy), w;
     if (u >= 1 || q.th <= 1 || L < 4 * C.sc) return; if (q.c1 === 22 && q.th === 3 && q.life < 0.08) return;                 // tink()'s old cross: clash() has a star for it
-    dx /= L; dy /= L; L /= C.sc;
-    w = M.min(4.5, q.th * 1.1); key(LANCE[d], x, y, dx, dy, L, w * (d ? 0.75 : 1), c[d < 2 ? 2 : 3]); if (d < 2) key(LANCE[1], x, y, dx, dy, L, w * (d ? 0.3 : 0.55), WHITE);
+    dx /= L; dy /= L; w = M.min(6, q.th * 1.5) * C.sc; stroke(POINT, straight(X(q.x1) + dy * w * 0.5, Y(q.y1) - dx * w * 0.5, dx, dy, L, 0), d, w, c);
   }
   var OPEN = [4095, 4095, 0xdb7, 0x492];     // a ring: whole, whole and wider, broken, four last pieces
   function ringOf(q, st) {                   // only on the ground. A ring in the air is no thing that anybody has seen
@@ -275,13 +276,12 @@
 
   // ------------------------------------------------------------------ the shapes of a moment
   function star(e) {                         // two blades meet
-    var d = M.floor(e.run * 30 + 0.2), x = X(e.x), y = Y(e.y), z = 0.55 + 0.4 * M.min(1.4, e.pw), a = e.n ? -PI / 2 + e.d * 0.5 : (e.d > 0 ? -0.62 : PI + 0.62) + (rn(1, e.seed) - 0.5) * 0.5, ca = M.cos(a), sa = M.sin(a), k, n, r, c = st0.act === 8 ? MINE : e.c === TONE.N ? TONE.E : e.c;
+    var d = M.floor(e.run * 30 + 0.2), x = X(e.x), y = Y(e.y), z = 0.55 + 0.4 * M.min(1.4, e.pw), a = e.n ? -PI / 2 + e.d * 0.5 : (e.d > 0 ? -0.62 : PI + 0.62) + (rn(1, e.seed) - 0.5) * 0.5, ca = M.cos(a), sa = M.sin(a), c = st0.act === 8 ? MINE : e.c === TONE.N ? TONE.E : e.c;
     if (d < 4) { if (e.pw >= 0.4 || d < 2) key(STAR[d], x, y, ca, sa, z, z, c[d < 2 ? 2 : 3]); if (d < 2) key(CORE[d], x, y, ca, sa, z, z, WHITE); }
-    for (k = 0; k < n; k++) { a = (e.n ? (k - n / 2) * 0.4 - PI / 2 + e.d * 0.7 : RAY[k] + (rn(k, e.seed) - 0.5) * 0.4); r = z * (0.8 + 0.5 * rn(k, e.seed + 1)) * C.sc; if (d === 3 && k & 1) continue; ca = M.cos(a); sa = M.sin(a); seg(x + ca * R0[d] * r, y + (sa * R0[d] + d * d * 0.5) * r, x + ca * R1[d] * r, y + (sa * R1[d] + d * d) * r, (d < 2 && !(k & 1) ? 2 : 1) * C.sc, C.sc, TONE.E[d < 1 ? 1 : d < 3 ? 2 : 3]); }
   }
-  function struck(e) {                       // one thorn along the blow
-    var d = M.floor(e.run * 30 + 0.2), a = e.d > 0 ? -0.2 : PI + 0.2, z = 0.55 + 0.42 * e.pw, x = X(e.x), y = Y(e.y); if (d > 3) return;
-    key(THORN[d], x, y, M.cos(a), M.sin(a), z, z * 1.35 * e.d, e.c[d < 3 ? 2 : 3]); if (d < 2) key(PITH[d], x, y, M.cos(a), M.sin(a), z, z * 1.35 * e.d, WHITE);
+  function struck(e) {                       // steel that nobody has seen coming: one stroke along the blow
+    var d = M.floor(e.run * 30 + 0.2), a = e.a === 9 ? e.a = R.Art.hit7 ? R.Art.hit7.way() : e.d > 0 ? 0 : PI : e.a, z = C.sc, L = (34 + 26 * e.pw) * z, w = (e.pw > 0.9 ? 9 : 4.5) * z, ca, sa; if (d > 3) return;
+    ca = M.cos(a); sa = M.sin(a); stroke(e.c === TONE.F ? POINT : e.pw > 0.9 ? BROAD : FINE, straight(X(e.x) + ca * L * 0.4, Y(e.y) + sa * L * 0.4 - w * 0.4, ca, sa, L, 7 * z * e.d), d, w, e.c);
   }
   function plate(e) {                        // a guard that breaks
     var d = M.floor(e.run * 24 + 0.2), x = X(e.x - e.d * 9), y = Y(e.y - 2), c = TONE.G, k; if (d > 4) return;
@@ -385,7 +385,7 @@
     for (k = 0; k < EN; k++) if (ev[k].on && ev[k].k === 'clash' && ev[k].pw >= 0.5 && ev[k].run < 0.13) met = one = true;      // while the star of two blades stands, no crescent beside it
     for (k = 0; k < pool.slashes.length; k++) { q = pool.slashes[k]; if (q.t >= 0.3) continue; if (q._o === undefined || q.t < q._s) q._o = H7 && H7.owns ? H7.owns(q.x) : false; q._s = q.t; if (!q._o && !met) { cut(q, st); one = true; } }      // a body with steel in its hand draws its own (hit7.js, trail)
     for (k = 0; k < pool.lines.length; k++) { q = pool.lines[k]; if (q.t < q.life && (q.life > 0.2 || since > 0.05)) { lance(q); if (q.th > 2) one = true; } }
-    for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; if (e.k === 'clash') star(e); else if (e.k === 'hit') { if (!one && e.n >= 0) struck(e); } else if (e.k === 'broke') plate(e); else if (e.k === 'posture') pillar(e); else if (e.k === 'resist') known(e); }
+    for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; if (e.k === 'clash') star(e); else if (e.k === 'hit') { if (!one && e.n >= 0 && !(H7 && H7.drew())) struck(e); } else if (e.k === 'broke') plate(e); else if (e.k === 'posture') pillar(e); else if (e.k === 'resist') known(e); }
     for (k = 0; k < pool.props.length; k++) if (pool.props[k].on) prop(pool.props[k]);
     if (H7) H7.over(met);
     tidy(); if (mirror) water(); WS = null;
@@ -398,11 +398,11 @@
   // ------------------------------------------------------------------ under the bodies
   function floor(g, pool, ox, fy, st) {
     var k, q, x, y, w, a;
+    if (!st.room7) R.Lens7.place(st.act < 8);
     WS = WASH[st.act] || null; st0 = st; open(g.canvas.height / 2, ox, fy); if (R.Art.hit7) R.Art.hit7.under();
     for (k = 0; k < pool.scars.length; k++) { q = pool.scars[k]; if (q.t >= 14 || act(st.act).bare) continue;
       x = X(q.x); w = q.w * (q.t > 13 ? 0.4 : q.t > 12 ? 0.7 : 1); y = Y(3); if (x > W || x + w < 0) continue;
       seg(x, y, x + w * 0.4, y + q.d, 1, 2, INK); seg(x + w * 0.4, y + q.d, x + w, y, 2, 1, INK); if (w > 12) seg(x + w * 0.5, y, x + w * 0.5 + 5 * q.d, y + 4, 1, 1, INK);
-      a = q.t / 0.12 | 0; if (a < 3 && !act(st.act).bare) seg(x + w * 0.1 * a, y, x + w * (1 - 0.15 * a), y, 1, 1, TONE.E[a + 1]);
     }
     for (k = 0; k < BN; k++) if (bv[k].on) gore(bv[k], true);
     WS = null; flush(g);
@@ -424,12 +424,29 @@
       if (PICK[j] < 0) continue; q = list[PICK[j]]; u = j < 2 ? (j ? 0.5 : 0) : (q.l0 - q.life) / 0.19; bar = u < 0.3 ? 0 : u < 0.6 ? 2 : 4; if (u > 0.9) continue;
       if (!sc || sc.height !== h * 2) { sc = document.createElement('canvas'); sc.width = W * 2; sc.height = h * 2; sg = sc.getContext('2d'); }
       a = (OF[q.col] || TONE.O); t = a === TONE.M ? R7.steel[2] : a === TONE.D || a === TONE.O ? D[1] : a === TONE.S ? K[1] : a === TONE.F ? V[1] : a === TONE.G ? N[2] : a === TONE.N ? D[1] : N[1];
+      if (q.snap && q.snap.at && q.snap.at.raw) { shade(g, q.snap.at, q.x - ox, fy + q.y, h * 2, pack(t), bar * 2); continue; }
       sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, W * 2, h * 2); sg.setTransform(2, 0, 0, 2, 0, 0); sg.imageSmoothingEnabled = false;
       draw(sg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap);
       sg.globalCompositeOperation = 'source-in'; sg.fillStyle = P.hex[t]; sg.fillRect(0, 0, W, h); sg.globalCompositeOperation = 'source-over';
       if (bar) { sg.globalCompositeOperation = 'destination-in'; sg.drawImage(sc, bar, 0, W, h); sg.drawImage(sc, -2 * bar, 0, W, h); sg.globalCompositeOperation = 'source-over'; }      // cut thinner from both sides
       g.drawImage(sc, 0, 0, W, h);
     }
+  }
+
+  // The same from the pixels of the body themselves (snap7 in rig7.js), without a second canvas: a fine pixel stays if the body is there, b before it, b and 2 b behind it
+  var hc = null, hx = null, hi = null, HU = null, HW = 0, HH = 0, GX = new Int16Array(W * 2 + 40);
+  function shade(g, o, x, y, H2, c, b) {
+    var d = o.d, W2 = W * 2, RX = R.Rig7.X0, RY = R.Rig7.Y0, w = o.w, h = o.h, raw = o.raw, fl = o.dir < 0, kx = M.round(x * 2) + (o.left - RX) * 2 / d, ky = M.round(y * 2) + (o.ry0 - RY) * 2 / d, x0, x1, y0, y1, X, Y, n, m, j, k, v;
+    x0 = M.max(0, M.ceil(kx - 0.5)); x1 = M.min(W2 - 1, M.ceil(kx + w * 2 / d - 0.5) - 1); y0 = M.max(0, M.ceil(ky - 0.5)); y1 = M.min(H2 - 1, M.ceil(ky + h * 2 / d - 0.5) - 1);
+    if (b) { x0 = M.max(x0, b); x1 = M.min(x1, W2 - 2 * b - 1); } n = x1 - x0 + 1; m = y1 - y0 + 1; if (n < 1 || m < 1) return;
+    if (!hc || n > HW || m > HH) { HW = M.max(HW, n + 40 & ~7, 200); HH = M.max(HH, m + 40 & ~7, 240); hc = document.createElement('canvas'); hc.width = HW; hc.height = HH; hx = hc.getContext('2d'); hi = hx.createImageData(HW, HH); HU = new Uint32Array(hi.data.buffer); }
+    for (X = 0; X < n + 2 * b + b; X++) { v = M.floor((x0 - b + X + 0.5 - kx) * d / 2); GX[X] = v < 0 || v >= w ? -1 : fl ? w - 1 - v : v; }      // the column of the body under each fine column, from b before the first
+    for (Y = 0; Y < m; Y++) {
+      v = M.floor((y0 + Y + 0.5 - ky) * d / 2); v = (v < 0 ? 0 : v >= h ? h - 1 : v) * w; k = Y * HW;
+      if (!b) for (X = 0; X < n; X++) { j = GX[X]; HU[k++] = j >= 0 && raw[v + j] ? c : 0; }
+      else for (X = 0; X < n; X++) HU[k++] = (j = GX[X + b]) >= 0 && raw[v + j] && (j = GX[X]) >= 0 && raw[v + j] && (j = GX[X + 2 * b]) >= 0 && raw[v + j] && (j = GX[X + 3 * b]) >= 0 && raw[v + j] ? c : 0;
+    }
+    hx.putImageData(hi, 0, 0, 0, 0, n, m); g.drawImage(hc, 0, 0, n, m, x0 / 2, y0 / 2, n / 2, m / 2);
   }
 
   // the stage's own impact frame, where the drawings of hit7.js are not asked: two bodies on one colour
@@ -454,9 +471,8 @@
     }
   }
 
-  // ------------------------------------------------------------------ the six swords he was killed with: no wheel, no ring. They hang in the air round his shoulders, point down, and pass round
-  // him like things on a carousel. The one that counts now hangs in front, on your side of him, the largest and lowest, in its colour. The one that comes next hangs on the other side of him, the one
-  // after that behind it, and so on round his back: small, dark, plain. A turn takes each to the next place in five drawings.
+  // ------------------------------------------------------------------ the six swords he was killed with: no wheel, no ring. They hang in the air above and behind
+  // him in a fixed arc.
   // Three sizes, each set by hand (HANG): 2 grip, 3 guard, 4 dark, 5 middle, 6 light; the outline is added. S a sabre, G a slab with a chisel's end, F lightning, B a hook. Nothing here is turned or scaled.
   // One that is thrown, falls or comes back is drawn as an outline (BLADE) in the sixteen directions that make even steps.
   var KINDS = ['S', 'G', 'F', 'B'], DIR = [0, 0.46365, 0.7854, 1.10715], TEX = [], TS = 72, TC = 36;
@@ -494,22 +510,22 @@
   function angOf(d) { return DIR[d & 3] + (d >> 2) * PI / 2; }
   var solidL = new Uint32Array(7), KI = { S: 0, G: 1, F: 2, B: 3 }, WY = 0;
   var HANG = {
-    S: [['...22..', '...22..', '...22..', '.33333.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '..4556.', '.45556.', '.45556.', '.45556.', '.4556..', '45556..', '45556..', '4556...', '4556...', '456....', '46.....'],
-      ['..22..', '..22..', '333333', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '.456..', '.456..', '.456..', '.456..', '456...', '456...', '46....', '4.....'],
+    S: [['..22..', '..22..', '333333', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '.456..', '.456..', '.456..', '.456..', '456...', '456...', '46....', '4.....'],
+      ['..2..', '..2..', '33333', '.456.', '.456.', '.456.', '.456.', '.456.', '.456.', '456..', '456..', '456..', '46...', '4....'],
       ['..2..', '..2..', '.333.', '..55.', '..55.', '..55.', '.555.', '.55..', '555..', '55...']],
-    G: [['...22...', '...22...', '...22...', '33333333', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.455556.', '.45556..', '.4556...', '.456....', '.46.....'],
-      ['..22..', '..22..', '333333', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.456..', '.46...'],
+    G: [['..22..', '..22..', '333333', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.4556.', '.456..', '.46...'],
+      ['..2..', '..2..', '33333', '.456.', '.456.', '.456.', '.456.', '.456.', '.456.', '.456.', '.456.', '.456.', '.45..', '.4...'],
       ['..2..', '..2..', '33333', '.555.', '.555.', '.555.', '.555.', '.555.', '.55..', '.5...']],
-    F: [['...22...', '...22...', '...22...', '.33333..', '..4556..', '..4556..', '..45556.', '...45556', '...45556', '..45556.', '.45556..', '45556...', '45556...', '.45556..', '..45556.', '...45556', '...45556', '..45556.', '..4556..', '..456...', '..46....', '..4.....'],
-      ['..22..', '..22..', '333333', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.456..', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.46...', '.4....'],
+    F: [['..22..', '..22..', '333333', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.456..', '..456.', '..456.', '.456..', '.456..', '456...', '.456..', '.46...', '.4....'],
+      ['..2..', '..2..', '.333.', '.456.', '.456.', '456..', '456..', '.456.', '..456', '..456', '.456.', '456..', '.46..', '.4...'],
       ['..2..', '..2..', '.333.', '.55..', '..55.', '...55', '..55.', '.55..', '..55.', '..5..']],
-    B: [['...22...', '...22...', '...22...', '..33333.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...4556.', '...45556', '....4556', '....4556', '6...4556', '66..4556', '56.45556', '4555556.', '.455556.', '..4444..'],
-      ['...22..', '...22..', '.333333', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '4..456.', '45.456.', '455556.', '.4556..'],
+    B: [['...22..', '...22..', '.333333', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '...456.', '4..456.', '45.456.', '455556.', '.4556..'],
+      ['...2..', '...2..', '..333.', '..456.', '..456.', '..456.', '..456.', '..456.', '..456.', '4..56.', '45.56.', '45556.', '.455..'],
       ['...2.', '...2.', '..333', '...55', '...55', '...55', '5..55', '55.55', '.555.']]
   };
-  // where the six places are, from the middle of his shoulders: x towards you, y down, which size. The five that wait hang on the back of one flat oval, twelve units apart, all of one size;
-  // the one that counts hangs where the oval comes round to the front, close at his shoulder. What has struck goes by behind him to the far end of the row.
-  var PLACE = [22, -8, 0, 11, -21, 1, -1, -24, 1, -13, -24, 1, -25, -21, 1, -37, -14, 1];
+  // The six places, from the middle of his shoulders: x towards you, y down to the top of the grip. A fixed, calm arc over his head and down behind him, every point of it clear of his face; nothing on it goes round.
+  // Each sword keeps its place; the one that counts is lit, larger, and has come forward out of the row. In a fight they are gone (away): two drawings, small and dark, then nothing; only one that takes a blow is seen for that moment
+  var PLACE = [12, -40, 1, -45, -10, -46, -21, -43, -30, -36, -37, -27], gone = 0, goneT = -9;
   function hang(q, lut, x, y, lim) {
     var j, i, r, l = q[0].length, c, n = q.length, a, b; x = M.round(x) - (l >> 1); y = M.round(y);
     for (j = -1; j <= n; j++) for (i = -1; i <= l; i++) {
@@ -519,34 +535,34 @@
     }
   }
   var way = 1, wayT = -9, HX = 0, HY = 0, NOW = { x: 0, y: 0 };      // on which side of him you are: 1 right, -1 left, and in between while the two of you change places. NOW: where the first sword hangs, in the world
-  function placeOf(p) {                      // p 0..6 on the way round: where, and how large
-    var a, b, u, e; p -= M.floor(p / 6) * 6; a = (p | 0) % 6; b = (a + 1) % 6; u = p - (p | 0); e = u < 0.5 ? a : b; a *= 3; b *= 3;
-    HX = PLACE[a] + (PLACE[b] - PLACE[a]) * u; HY = PLACE[a + 1] + (PLACE[b + 1] - PLACE[a + 1]) * u + (a ? 0 : M.sin(u * PI) * 3); return PLACE[e * 3 + 2];
+  function away(wh, t) {                     // -> 0 there, 1 going or coming, 2 gone
+    var d = M.min(0.05, M.max(0, t - goneT)), st = st0, on; goneT = t; on = !st || !st.busy || wh.spin || M.abs(wh.gx) + M.abs(wh.gy) > 2;
+    gone = on ? M.max(0, gone - d * 9) : M.min(1, gone + d * 9); return gone <= 0 ? 0 : gone < 1 ? 1 : 2;
   }
   function wheel(g, wh, refl, ox, fy, solid, wy, frozenN, vis, top) {
     if (R.Engine && R.Art.fx7.bare === R.Engine.frame) return;      // the place has said, this very frame, that there is none (place7_8.js)
-    var k, n, p, b, a, far, j = 0, jx = 0, s, u, w, dx, dy, lut, ki, off = refl ? wy : fy, x, y, side, flash = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 15 | 0) & 1), lost = wh.lost > 0, hush = !(wh.res > 0) && (!vis || since < 0.2 && beatW >= 0.6), t = R.Engine ? R.Engine.real : 0;      // while a blow is a shape not even the first sword is lit
+    var k, n, p, b, a, j = 0, out, jx = 0, s, u, w, dx, dy, lut, ki, off = refl ? wy : fy, x, y, side, flash = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 15 | 0) & 1), lost = wh.lost > 0, hush = !(wh.res > 0) && (!vis || since < 0.2 && beatW >= 0.6), t = R.Engine ? R.Engine.real : 0;      // while a blow is a shape not even the first sword is lit
     open(g.canvas.height / 2, ox, off);
     if (st0) { side = wh.host ? st0.r.x - st0.p.x : st0.p.x - st0.r.x; if (M.abs(side) > 6) { side = side < 0 ? -1 : 1; if (t - wayT > 1) way = side; else if (t - wayT > 0.05) { way = side > way ? M.min(1, way + 0.4) : M.max(-1, way - 0.4); wayT = t; } if (t - wayT > 1) wayT = t; } }
     if (wh.fl > 0) { j = M.round(frozenN < 4 ? frozenN * wh.fl * 0.4 : wh.fl * 1.2); jx = M.round(wh.fd * j * 0.8); }
     if (solid) solidL.fill(pack(solid));
-    p = M.round((wh.rot - wh.sa * 3 / PI) * 5) / 5;                // a fifth of the way at a time
+    p = M.round(wh.rot); out = away(wh, t);
     for (n = 0; n < 6; n++) {                                      // from the far ones to the first
-      k = ((M.round(p) + ORD[n]) % 6 + 6) % 6; b = wh.bl[k]; if (b.m === 1) continue;
-      ki = KI[wh.spokes[k]] || 0; s = placeOf(k - p); u = k - p; far = u - M.floor(u / 6) * 6 > 1.5; a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
+      k = ((p + ORD[n]) % 6 + 6) % 6; b = wh.bl[k]; if (b.m === 1) continue;
+      ki = KI[wh.spokes[k]] || 0; s = ORD[n] ? 1 : 0; if (out && !b.m && (s || !flash)) { if (out > 1) continue; s = 2; } HX = PLACE[k * 2]; HY = PLACE[k * 2 + 1] + (s ? s > 1 ? -4 : 0 : 3); a = -PI / 2 + (k - wh.rot) * PI / 3 + wh.tilt + wh.sa;
       dx = wh.x + HX * way - wh.x - M.cos(a) * 11; dy = HY - M.sin(a) * 11;      // the stage thinks of a wheel of eleven units: this is what lies between its place and ours
       w = b.m === 0 ? 1 : b.m === 2 || b.m === 6 ? 0 : b.m === 5 ? 1 - cl(b.t * 5) : (u = cl(b.t / (b.T || 1)), b.m === 3 ? u : 1 - u);
       x = M.round(X(b.x + dx * w)); y = M.round(Y(b.y + dy * w));
-      if (!b.m && b.home > 0.9 && !wh.spin) { x = M.round(X(wh.x)) + M.round(HX * way); y = M.round(Y(wh.y)) + M.round(HY) + (s < 2 && M.sin(clk * 1.6 + k * 1.9) > 0.3 ? 1 : 0); }
+      if (!b.m && b.home > 0.9 && !wh.spin) { x = M.round(X(wh.x)) + M.round(HX * way); y = M.round(Y(wh.y)) + M.round(HY) + (!s && M.sin(clk * 1.6) > 0.3 ? 1 : 0); }
       if (!b.m) { x += jx + (HX * way < 0 ? -j : j); if (lost) x += k & 1 ? 1 : -1; }
-      lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s === 1 && far ? FAR : LUT[KINDS[ki]][s === 0 && !hush ? flash ? 2 : 1 : 0];
+      lut = solid ? solidL : lost ? LOST : !vis ? DEAD : s && !b.m ? FAR : LUT[KINDS[ki]][!s && !hush ? flash ? 2 : 1 : 0];
       if (b.m === 0 || b.m === 3 && u > 0.7) hang(HANG[KINDS[ki]][s], lut, x, y, off + 1);
-      else setBlade(blade(ki, 0, dirOf(b.a)), lut === FAR ? LUT[KINDS[ki]][0] : lut, x, y, off + 1);
+      else setBlade(blade(ki, 0, dirOf(b.a)), lut, x, y, off + 1);
       if (s === 0 && !refl) { NOW.x = x + C.x; NOW.y = y + 12 + C.y; }
     }
     WY = wy; flush(g, refl ? toWater : null);
   }
-  var ORD = [3, 2, 4, 5, 1, 0], FAR = six2([N[0], D[1], Z[2], N[2], N[3], N[4]], quiet);
+  var ORD = [3, 2, 4, 5, 1, 0], FAR = six2([N[0], D[1], Z[1], N[1], N[2], N[3]], quiet);
   function toWater(g, x, y, w, h) { h = M.min(h, WY - y); if (h <= 0) return; g.save(); g.beginPath(); g.rect(0, WY + 1, W, 60); g.clip(); g.translate(0, WY + 1); g.scale(1, -0.62); g.globalAlpha = 0.34; g.drawImage(cv, x, y, w, h, x, y - WY, w, h); g.restore(); }
 
   // ------------------------------------------------------------------ what the stage tells us
@@ -554,7 +570,7 @@
   // the brushes, for src/art/hit7.js: they paint into the buffer that is open
   var AT = { get x() { return ax_; }, get y() { return ay_; }, get vx() { return avx; }, get vy() { return avy; }, get down() { return down; } };
   R.Art.fx7 = {
-    brush: { TONE: TONE, pack: pack, act: act, mover: mover, INV: INV, C: C, X: X, Y: Y, open: open, sheet: sheet, flush: flush, height: function () { return BH; }, hs: hs, box: box, disc: disc, seg: seg, pt: pt, fill: fill, key: key, arcs: arcs, puff: puff, crown: crown, chip: chip, crescent: crescent, TX: TX, TY: TY, UX: UX, UY: UY, rn: rn, ball: ball, at: AT, tick: tick, on2: on2, ice: function () { return ice; } },
+    brush: { TONE: TONE, pack: pack, act: act, mover: mover, INV: INV, C: C, X: X, Y: Y, open: open, sheet: sheet, flush: flush, height: function () { return BH; }, hs: hs, box: box, disc: disc, seg: seg, pt: pt, fill: fill, key: key, arcs: arcs, puff: puff, crown: crown, chip: chip, stroke: stroke, BROAD: BROAD, FINE: FINE, SP: SP, TX: TX, TY: TY, UX: UX, UY: UY, rn: rn, ball: ball, at: AT, tick: tick, on2: on2, ice: function () { return ice; } },
     front: front, floor: floor, ghosts: ghosts, field: field, lights: lights, clear: clear,
     wheel: wheel,
     move: function (m, c) { return m === 'S' ? 19 : m === 'G' ? 28 : m === 'F' ? 30 : c; },

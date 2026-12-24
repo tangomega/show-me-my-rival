@@ -13,7 +13,7 @@
   // The colours of the place. T water, S foam and moon, N night and slate, G the lamps
   var T = P7.teal, S = P7.steel, N = P7.night, G = P7.gold, W = P7.wood;
   var LAT = null;                                         // a table of chance: which drop, which window
-  function lattice() { var i, s = 9127; LAT = new Float32Array(65536); for (i = 0; i < 65536; i++) { s = (M.imul(s, 1103515245) + 12345) | 0; LAT[i] = ((s >>> 8) & 0xffff) / 65535; } }
+  function* lattice() { var i, s = 9127, L = new Float32Array(65536); for (i = 0; i < 65536; i++) { if ((i & 8191) === 8191) yield; s = (M.imul(s, 1103515245) + 12345) | 0; L[i] = ((s >>> 8) & 0xffff) / 65535; } LAT = L; }
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function sm(a, b, v) { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }
   function mod(a, b) { return ((a % b) + b) % b; }
@@ -39,15 +39,21 @@
   // A claw of foam: a hook that thins out along a bend, white, with one flat shade on its hollow side. q collects several, so that they are one body.
   function claw(q, x, y, a, len, w, bend) { var n = max(6, rnd(len)), i, t; for (i = 0; i <= n; i++) { t = i / n; q.push(x, y, w * M.pow(1 - t, 0.8), a, bend < 0 ? -1 : 1); a += bend / n * (0.3 + 2.1 * t * t); x += cos(a) * len / n; y += sin(a) * len / n; } }
   function inkClaws(p, q, line, lit, shade) {
-    var k, i, r; for (k = 0; k < 3; k++) for (i = 0; i < q.length; i += 5) { r = q[i + 2]; if (k === 0) { if (line) disc(p, q[i], q[i + 1], r + 1.1, line); } else if (k === 1) disc(p, q[i], q[i + 1], max(0.72, r), r > 1.4 ? shade : lit); else if (r > 1.4) disc(p, q[i] + sin(q[i + 3]) * r * 0.42 * q[i + 4], q[i + 1] - cos(q[i + 3]) * r * 0.42 * q[i + 4], r * 0.72, lit); }
+    if (!q.length) return; var k, i, r; for (k = 0; k < 3; k++) for (i = 0; i < q.length; i += 5) { r = q[i + 2]; if (k === 0) { if (line) disc(p, q[i], q[i + 1], r + 1.1, line); } else if (k === 1) disc(p, q[i], q[i + 1], max(0.72, r), r > 1.4 ? shade : lit); else if (r > 1.4) disc(p, q[i] + sin(q[i + 3]) * r * 0.42 * q[i + 4], q[i + 1] - cos(q[i + 3]) * r * 0.42 * q[i + 4], r * 0.72, lit); }
     // no crumbs: a spot of shade that stands in the white is painted over
     var x, y, a, b, n, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (i = 0; i < q.length; i += 5) { x0 = min(x0, q[i]); x1 = max(x1, q[i]); y0 = min(y0, q[i + 1]); y1 = max(y1, q[i + 1]); }
     for (k = 0; k < 3; k++) for (y = flo(y0) - 8; y < y1 + 8; y++) for (x = flo(x0) - 8; x < x1 + 8; x++) if (at(p, x, y) === shade) { for (n = 0, b = -1; b < 2; b++) for (a = -1; a < 2; a++) if (at(p, x + a, y + b) === lit) n++; if (n > 4) dot(p, x, y, lit); }
     // nor a hole of a few pixels: what the white shuts in all round, and is smaller than a window, is white
-    var X0 = flo(x0) - 6, Y0 = flo(y0) - 6, X1 = flo(x1) + 6, Y1 = flo(y1) + 6, seen = {}, st, key, o, cells, open; for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) {
-      if (seen[y * 999 + x] || at(p, x, y) === lit) continue; st = [x, y]; cells = []; open = false; seen[y * 999 + x] = 1;
-      while (st.length) { b = st.pop(); a = st.pop(); cells.push(a, b); for (k = 0; k < 4; k++) { o = a + (k === 0) - (k === 1); n = b + (k === 2) - (k === 3); if (o < X0 || n < Y0 || o >= X1 || n >= Y1) { open = true; continue; } key = n * 999 + o; if (!seen[key] && at(p, o, n) !== lit) { seen[key] = 1; st.push(o, n); } } }
-      if (!open && cells.length < 50) for (k = 0; k < cells.length; k += 2) dot(p, cells[k], cells[k + 1], lit);
+    var X0 = flo(x0) - 6, Y0 = flo(y0) - 6, X1 = flo(x1) + 6, Y1 = flo(y1) + 6, w = X1 - X0, h = Y1 - Y0, seen = new Uint8Array(w * h), c = new Int32Array(w * h), o, e, open;      // c: the cells of one hole, in the order they are found
+    for (o = 0, y = Y0; y < Y1; y++) for (x = X0; x < X1; x++, o++) if (at(p, x, y) === lit) seen[o] = 1;
+    for (o = 0; o < w * h; o++) {
+      if (seen[o]) continue; seen[o] = 1; c[0] = o; e = 1; open = false;
+      for (k = 0; k < e; k++) { n = c[k]; a = n % w; b = n / w | 0;
+        if (a) { if (!seen[n - 1]) { seen[n - 1] = 1; c[e++] = n - 1; } } else open = true;
+        if (a < w - 1) { if (!seen[n + 1]) { seen[n + 1] = 1; c[e++] = n + 1; } } else open = true;
+        if (b) { if (!seen[n - w]) { seen[n - w] = 1; c[e++] = n - w; } } else open = true;
+        if (b < h - 1) { if (!seen[n + w]) { seen[n + w] = 1; c[e++] = n + w; } } else open = true; }
+      if (!open && e < 25) for (k = 0; k < e; k++) dot(p, X0 + c[k] % w, Y0 + (c[k] / w | 0), lit);
     }
   }
 
@@ -111,22 +117,34 @@
     var q = [], i, y, e = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, E0 = u < 0.6 ? EDGE0 : EDGE1, E1 = u < 0.6 ? EDGE1 : EDGE2, p = pic(SX0, SY0, SW, SH), len = [0], c = [], k, a;
     e = e * e * (3 - 2 * e); for (i = 0; i < E0.length; i++) q.push(E0[i] + (E1[i] - E0[i]) * e);
     q = spline(q, 5); for (i = 2; i < q.length; i += 2) len.push(len[len.length - 1] + M.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1]));
-    for (y = 0; y < SH; y += 24) { water(p, q, len, u, y, min(SH, y + 24)); yield; }
-    moon(p); houses(p, u); yield;
+    for (y = 0; y < SH; y += 8) { water(p, q, len, u, y, min(SH, y + 8)); yield; }
+    moon(p); yield; houses(p, u); yield;
     // the claws of the crest. They are few, and each is as long as a house
     for (i = 0; i < CLAWS.length; i += 5) { k = rnd(CLAWS[i] * 5) * 2; a = M.atan2(q[k + 3] - q[k + 1], q[k + 2] - q[k]); claw(c, q[k], q[k + 1], a + CLAWS[i + 1], CLAWS[i + 2], CLAWS[i + 3], CLAWS[i + 4]); }
-    inkClaws(p, c, 0, S[5], T[4]); k = TIP * 10; if (u < 0.5) for (i = 0; i < FLUNG.length; i += 3) if ((a = at(p, rnd(q[k] + FLUNG[i]), rnd(q[k + 1] + FLUNG[i + 1]) + 3)) === N[2] || a === N[3]) box(p, rnd(q[k] + FLUNG[i]), rnd(q[k + 1] + FLUNG[i + 1]), FLUNG[i + 2], FLUNG[i + 2] + 1, S[5]);
-    A.sea[n] = bake(p);
+    yield; inkClaws(p, c, 0, S[5], T[4]); yield; k = TIP * 10; if (u < 0.5) for (i = 0; i < FLUNG.length; i += 3) if ((a = at(p, rnd(q[k] + FLUNG[i]), rnd(q[k + 1] + FLUNG[i + 1]) + 3)) === N[2] || a === N[3]) box(p, rnd(q[k] + FLUNG[i]), rnd(q[k + 1] + FLUNG[i + 1]), FLUNG[i + 2], FLUNG[i + 2] + 1, S[5]);
+    yield; A.sea[n] = bake(p);
   }
   // where on the edge, which way from it, how long, how wide, how it bends
   var CLAWS = [4.45, -0.3, 27, 5, 0.95, 5.6, 0.1, 15, 4, 0.9];
   var FLUNG = [18, 9, 2, 14, 17, 1, 25, 15, 1, 9, 24, 2, 21, 27, 1];                          // drops thrown ahead of the tip
   function water(p, q, len, u, ya, yb) {
     var m = q.length / 2, i, j, x, y, X, Y, x0, y0, dx, dy, t, d, b, s, c, bt, w, v, o;
-    for (y = ya; y < yb; y++) for (x = 0, o = y * SW; x < SW; x++, o++) {
-      X = x + SX0 + 0.5; Y = y + SY0 + 0.5; b = 1e9; c = false;
-      for (i = 0; i < m - 1; i++) { x0 = q[i * 2]; y0 = q[i * 2 + 1]; dx = q[i * 2 + 2] - x0; dy = q[i * 2 + 3] - y0; t = cl(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy)); d = X - x0 - dx * t; w = Y - y0 - dy * t; d = d * d + w * w; if (d < b) { b = d; s = len[i] + t * (len[i + 1] - len[i]); bt = (i + t) / 5; } if ((y0 > Y) !== (y0 + dy > Y) && X < x0 + (Y - y0) / dy * dx) c = !c; }
-      if (Y >= y0 + dy) c = !c; d = sqrt(b);
+    // The nearest piece of the edge. Pieces that cannot be nearer than the one found for the pixel before are passed over, and which rows cross the edge is worked out once a row.
+    var n = m - 1, S0 = new Float64Array(n * 9), k, e = 0, f, xs, row = new Float64Array(n);
+    for (i = 0, k = 0; i < n; i++, k += 9) { x0 = q[i * 2]; y0 = q[i * 2 + 1]; dx = q[i * 2 + 2] - x0; dy = q[i * 2 + 3] - y0; S0[k] = x0; S0[k + 1] = y0; S0[k + 2] = dx; S0[k + 3] = dy; S0[k + 4] = dx * dx + dy * dy; S0[k + 5] = min(x0, x0 + dx) - 0.001; S0[k + 6] = max(x0, x0 + dx) + 0.001; S0[k + 7] = min(y0, y0 + dy) - 0.001; S0[k + 8] = max(y0, y0 + dy) + 0.001; }
+    for (y = ya; y < yb; y++) {
+      Y = y + SY0 + 0.5; xs = [];
+      for (i = 0, k = 0; i < n; i++, k += 9) { y0 = S0[k + 1]; dy = S0[k + 3]; if ((y0 > Y) !== (y0 + dy > Y)) xs.push(S0[k] + (Y - y0) / dy * S0[k + 2]); d = Y < S0[k + 7] ? S0[k + 7] - Y : Y > S0[k + 8] ? Y - S0[k + 8] : 0; row[i] = d * d; }
+      f = Y >= y0 + dy;
+      for (x = 0, o = y * SW; x < SW; x++, o++) {
+      X = x + SX0 + 0.5; b = 1e9; c = false;
+      k = e * 9; t = cl(((X - S0[k]) * S0[k + 2] + (Y - S0[k + 1]) * S0[k + 3]) / S0[k + 4]); d = X - S0[k] - S0[k + 2] * t; w = Y - S0[k + 1] - S0[k + 3] * t; v = (d * d + w * w) * 1.000001 + 1e-6; if (!(v < 1e9)) v = 1e9;
+      for (i = 0, k = 0; i < n; i++, k += 9) {
+        if (row[i] > v) continue; d = X < S0[k + 5] ? S0[k + 5] - X : X > S0[k + 6] ? X - S0[k + 6] : 0; if (d * d + row[i] > v) continue;
+        x0 = S0[k]; y0 = S0[k + 1]; dx = S0[k + 2]; dy = S0[k + 3]; t = cl(((X - x0) * dx + (Y - y0) * dy) / S0[k + 4]); d = X - x0 - dx * t; w = Y - y0 - dy * t; d = d * d + w * w; if (d < b) { b = d; e = i; s = len[i] + t * (len[i + 1] - len[i]); bt = (i + t) / 5; }
+      }
+      for (i = 0; i < xs.length; i++) if (X < xs[i]) c = !c;
+      if (f) c = !c; d = sqrt(b);
       if (!c) { if (u === 1) v = d < 5 + 7 * tongue(s, d, 58, 0.9) ? T[1] : T[0]; else v = Y > -76 + 5 * sin(X * 0.05) ? N[3] : N[2]; }      // at the end there is no night in the eye: only more sea
       else {
         w = bt < 5.8 ? 2 + 4 * tongue(s, 0, 47, 0) * sm(1.6, 4, bt) : bt < 7.5 ? 2.4 : 1.4 + 1.8 * tongue(s, 0, 64, 0); v = tongue(s, d, 46, bt < TIP ? 1.1 : -1.1);
@@ -137,6 +155,7 @@
         w = street(X, Y); if (d > 12 && w > 1) v = w < 1.018 ? T[1] : w < 1.17 ? N[0] : T[0];
       }
       p.d[o] = v;
+      }
     }
   }
   // the moon: a disc, two flat patches, and the water before it cut into three slices
@@ -155,7 +174,7 @@
     var LIP = [-16, 34, 118, 172, 230], DIP = [20, 13, 22, 15];                                     // four bights, no two alike
     function lipAt(X) { var i = 0, u; while (i < 3 && X >= LIP[i + 1]) i++; u = (X - LIP[i]) / (LIP[i + 1] - LIP[i]) * 2 - 1; return -186 - DIP[i] * (1 - u * u); }
     function topAt(X) { return -262 - 14 * sin(X * 0.034 - 0.5); }
-    for (y = 0; y < HH; y++) for (x = 0; x < SW; x++) {
+    for (y = 0; y < HH; y++) for (y % 12 === 11 && (yield), x = 0; x < SW; x++) {
       X = x + SX0 + 0.5; Y = y + HY0 + 0.5; lip = lipAt(X); top = topAt(X); d = lip - Y; if (d < 0) continue;
       if (Y < top) { dot(p, X, Y, Y > top - 26 - 5 * sin(X * 0.05) ? N[3] : N[2]); continue; }
       v = d < 2.2 ? S[5] : d < 3.6 ? T[4] : d < 5 + 9 * tongue(X, d, 40, 1) ? T[2] : 0; if (!v) { d = Y - top; v = d < 2 + 3.5 * tongue(X, 0, 61, 0) ? S[5] : d < 6 ? T[4] : d < 8 + 9 * tongue(X, d, 46, 1.1) ? T[3] : d < 16 + 16 * tongue(X, d, 46, 1.1) ? T[2] : T[1]; if (v === T[1] && Y > -226 + 4 * sin(X * 0.06)) v = T[0]; }
@@ -169,7 +188,7 @@
   var BX0 = -14, BW = 128, BH = 400, DW = 96;
   function* block() {
     var p = pic(BX0, 0, BW, BH), x, y, d, v, i, q = [], H = [30, 32, 16, 1, 72, 24, 20, 0, 118, 32, 16, 2, 160, 30, 18, 1, 204, 24, 22, 0, 244, 26, 22, 3, 288, 34, 16, 1, 330, 24, 18, 0, 370, 32, 16, 1];
-    for (y = 0; y < BH; y++) for (x = 0; x < BW - 14 - 14 * tongue(y, 0, 100, 0); x++) { d = tongue(y, x, 80, 0.9); v = x < 2 ? S[5] : x < 4 ? T[4] : x < 7 + 4 * d ? T[3] : x < 13 + 10 * d ? T[2] : x < 47 ? T[1] : T[0]; dot(p, x, y, v); }
+    for (y = 0; y < BH; y++) for (y % 24 === 23 && (yield), x = 0; x < BW - 14 - 14 * tongue(y, 0, 100, 0); x++) { d = tongue(y, x, 80, 0.9); v = x < 2 ? S[5] : x < 4 ? T[4] : x < 7 + 4 * d ? T[3] : x < 13 + 10 * d ? T[2] : x < 47 ? T[1] : T[0]; dot(p, x, y, v); }
     yield;                                                                                                        // three long glints, as on a pane
     for (i = 0; i < 4; i++) { y = 20 + i * 100; poly(p, [12, y + 50, 47, y + 15, 47, y + 25, 12, y + 60], T[2]); poly(p, [12, y + 64, 47, y + 29, 47, y + 32, 12, y + 67], T[2]); }
     for (i = 0; i < H.length; i += 4) house(p, 47, H[i], 12, H[i + 1], H[i + 2], H[i + 3], LIT, i + 9, 1); yield;
@@ -186,44 +205,44 @@
   // ================================================================ it comes down: seven drawings, in flat colours like cut paper
   var FW = 230, FY0 = -176, FH = 214, HITX = 96;           // HITX: where it strikes
   // falling water above a lip that hangs in bights from claw to claw (D: where, how long, how wide): a white border, and long tongues of the three tones above it
-  function curtain(p, D, mid, base, bow, turn) {
+  function* curtain(p, D, mid, base, bow, turn) {
     var x, y, X, Y, d, v, i, u, l, q = []; function low(X) { return base - bow * (X - mid) * (X - mid); }
-    for (i = 0; i < D.length; i += 3) { claw(q, D[i], low(D[i]) - 5, PI / 2 + (mid - D[i]) * 0.006, D[i + 1], D[i + 2], D[i] < mid ? turn : -turn); u = D[i] < mid ? 1 : -1; claw(q, D[i] - u * 9, low(D[i]) - 12, PI / 2 + (mid - D[i]) * 0.006, D[i + 1] * 0.62, D[i + 2] * 0.6, u * turn); } inkClaws(p, q, 0, S[5], T[4]);
-    for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; for (i = 0; i < D.length - 6 && X >= D[i + 3]; i += 3); u = (X - D[i]) / (D[i + 3] - D[i]) * 2 - 1; l = low(X) - 15 * max(0, 1 - u * u); for (y = 0; y < FH; y++) { Y = y + FY0 + 0.5; d = l - Y; if (d < 0) break; v = d < 3 ? S[5] : d < 5 ? T[4] : d < 8 + 26 * tongue(X, d, 38, 0.14) ? T[3] : d < 24 + 60 * tongue(X + 17, d, 53, -0.1) ? T[2] : T[1]; dot(p, X, Y, v); } }
+    for (i = 0; i < D.length; i += 3) { claw(q, D[i], low(D[i]) - 5, PI / 2 + (mid - D[i]) * 0.006, D[i + 1], D[i + 2], D[i] < mid ? turn : -turn); u = D[i] < mid ? 1 : -1; claw(q, D[i] - u * 9, low(D[i]) - 12, PI / 2 + (mid - D[i]) * 0.006, D[i + 1] * 0.62, D[i + 2] * 0.6, u * turn); } yield; inkClaws(p, q, 0, S[5], T[4]); yield;
+    for (x = 0; x < FW; x++) { if (x % 12 === 11) yield; X = x + SX0 + 0.5; for (i = 0; i < D.length - 6 && X >= D[i + 3]; i += 3); u = (X - D[i]) / (D[i + 3] - D[i]) * 2 - 1; l = low(X) - 15 * max(0, 1 - u * u); for (y = 0; y < FH; y++) { Y = y + FY0 + 0.5; d = l - Y; if (d < 0) break; v = d < 3 ? S[5] : d < 5 ? T[4] : d < 8 + 26 * tongue(X, d, 38, 0.14) ? T[3] : d < 24 + 60 * tongue(X + 17, d, 53, -0.1) ? T[2] : T[1]; dot(p, X, Y, v); } }
   }
   function* falling() {
     var p, q, i, x, y, X, Y, a, r, v, f = A.fall = [], L, D;
     function sheet() { q = []; p = pic(SX0, FY0, FW, FH); }
     function end() { f.push(bake(p)); }
     // 0: the crest arrives over your head
-    sheet(); curtain(p, [-30, 26, 5, 6, 30, 7, 50, 34, 8, 104, 40, 9, 142, 28, 7, 176, 36, 7, 214, 24, 5], 80, -96, 0.0034, 1.7); end(); yield;
+    sheet(); yield* curtain(p, [-30, 26, 5, 6, 30, 7, 50, 34, 8, 104, 40, 9, 142, 28, 7, 176, 36, 7, 214, 24, 5], 80, -96, 0.0034, 1.7); yield; end(); yield;
     // 1: the whole weight, claws to the ground
-    sheet(); curtain(p, [-40, 40, 8, 14, 52, 11, 78, 40, 9, 126, 58, 13, 172, 44, 10, 226, 40, 8], 92, -34, 0.0042, 1.6); end(); yield;
+    sheet(); yield* curtain(p, [-40, 40, 8, 14, 52, 11, 78, 40, 9, 126, 58, 13, 172, 44, 10, 226, 40, 8], 92, -34, 0.0042, 1.6); yield; end(); yield;
     // 2: it strikes. Spikes of white out of one point, no two alike
-    sheet(); D = [150, 60, 118, 170, 84, 190, 96, 140, 176, 70, 128]; for (y = 0; y < FH; y++) for (x = 0; x < FW; x++) {
+    sheet(); D = [150, 60, 118, 170, 84, 190, 96, 140, 176, 70, 128]; for (y = 0; y < FH; y++) for (y % 12 === 11 && (yield), x = 0; x < FW; x++) {
       X = x + SX0 + 0.5 - HITX; Y = y + FY0 + 0.5 - 2; r = sqrt(X * X + Y * Y * (Y > 0 ? 9 : 1)); a = mod(M.atan2(Y, X) + PI, PI * 2) / PI * 9; i = flo(a); a = abs(a - i - 0.5) * 2; v = D[i % 11]; v = 30 + (v - 30) * (1 - a) * (1 - a); dot(p, X + HITX, Y + 2, r < v ? S[5] : r < v * 1.22 + 5 ? T[4] : r < v * 1.7 + 20 ? T[3] : i & 1 ? T[2] : T[1]);
     } yield;
-    D = [0.3, 74, 0.72, 96, 1.2, 110, 1.9, 112, 2.4, 92, 2.86, 70]; for (i = 0; i < D.length; i += 2) claw(q, HITX + cos(-D[i]) * 30, sin(-D[i]) * 30, -D[i], D[i + 1], 10, D[i] < 1.57 ? 1.2 : -1.2); inkClaws(p, q, 0, S[5], T[4]); disc(p, HITX, 2, 46, S[5], 40); end(); yield;
+    D = [0.3, 74, 0.72, 96, 1.2, 110, 1.9, 112, 2.4, 92, 2.86, 70]; for (i = 0; i < D.length; i += 2) claw(q, HITX + cos(-D[i]) * 30, sin(-D[i]) * 30, -D[i], D[i + 1], 10, D[i] < 1.57 ? 1.2 : -1.2); yield; inkClaws(p, q, 0, S[5], T[4]); disc(p, HITX, 2, 46, S[5], 40); yield; end(); yield;
     // 3: white, and what is left of the water in it: seven splinters that all point at you
-    sheet(); p.d.fill(S[5]); D = [-2.9, 0.07, 74, -2.45, 0.05, 96, -2, 0.09, 82, -1.5, 0.045, 104, -1.12, 0.08, 78, -0.7, 0.05, 98, -0.22, 0.08, 80]; for (i = 0; i < D.length; i += 3) { a = D[i]; r = D[i + 1]; poly(p, [HITX + cos(a) * D[i + 2], sin(a) * D[i + 2], HITX + cos(a - r) * 330, sin(a - r) * 330, HITX + cos(a + r) * 330, sin(a + r) * 330], T[4]); poly(p, [HITX + cos(a) * (D[i + 2] + 40), sin(a) * (D[i + 2] + 40), HITX + cos(a) * 330, sin(a) * 330, HITX + cos(a + r) * 330, sin(a + r) * 330], T[3]); } end(); yield;
+    sheet(); p.d.fill(S[5]); D = [-2.9, 0.07, 74, -2.45, 0.05, 96, -2, 0.09, 82, -1.5, 0.045, 104, -1.12, 0.08, 78, -0.7, 0.05, 98, -0.22, 0.08, 80]; for (i = 0; i < D.length; i += 3) { a = D[i]; r = D[i + 1]; poly(p, [HITX + cos(a) * D[i + 2], sin(a) * D[i + 2], HITX + cos(a - r) * 330, sin(a - r) * 330, HITX + cos(a + r) * 330, sin(a + r) * 330], T[4]); poly(p, [HITX + cos(a) * (D[i + 2] + 40), sin(a) * (D[i + 2] + 40), HITX + cos(a) * 330, sin(a) * 330, HITX + cos(a + r) * 330, sin(a + r) * 330], T[3]); } yield; end(); yield;
     // 4: the white tears open; what went down comes up again
-    sheet(); D = [8, 60, 11, -0.5, 34, 104, 14, -0.3, 64, 82, 12, -0.16, 98, 146, 16, 0.05, 130, 92, 13, 0.2, 160, 116, 14, 0.34, 188, 62, 11, 0.5]; for (i = 0; i < D.length; i += 4) claw(q, D[i], 6, -PI / 2 + D[i + 3] * 0.5, D[i + 1], D[i + 2], D[i + 3] < 0 ? -1.7 : 1.7); inkClaws(p, q, T[2], S[5], T[4]);
-    for (y = -18; y < 38; y++) for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; if (y > -10 - 6 * abs(sin(X * 0.07))) dot(p, X, y, y > 6 + 5 * tongue(X, y, 50, 2) ? T[4] : S[5]); } end(); yield;
+    sheet(); D = [8, 60, 11, -0.5, 34, 104, 14, -0.3, 64, 82, 12, -0.16, 98, 146, 16, 0.05, 130, 92, 13, 0.2, 160, 116, 14, 0.34, 188, 62, 11, 0.5]; for (i = 0; i < D.length; i += 4) claw(q, D[i], 6, -PI / 2 + D[i + 3] * 0.5, D[i + 1], D[i + 2], D[i + 3] < 0 ? -1.7 : 1.7); yield; inkClaws(p, q, T[2], S[5], T[4]);
+    yield; for (y = -18; y < 38; y++) for (y % 16 === 0 && (yield), x = 0; x < FW; x++) { X = x + SX0 + 0.5; if (y > -10 - 6 * abs(sin(X * 0.07))) dot(p, X, y, y > 6 + 5 * tongue(X, y, 50, 2) ? T[4] : S[5]); } yield; end(); yield;
     // 5: it runs off the roof; the last of it is still in the air
     sheet(); for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; a = abs(X - HITX) / 100; L = -4 - 11 * a * a - 3 * abs(sin(X * 0.09)); for (y = flo(L); y < 0; y++) dot(p, X, y, y < L + 2 ? S[5] : T[4]); }
     pools(p, [[2, 0, 120, S[5]], [8, -20, 76, T[4]], [13, 26, 100, T[3]], [19, -34, 90, T[4]], [26, 14, 130, T[3]], [33, -10, 100, T[2]]]);
     D = [10, -34, 3, 28, -78, 2, 42, -24, 2, 56, -112, 3, 74, -52, 2, 88, -140, 2, 104, -88, 4, 118, -30, 2, 132, -122, 2, 146, -62, 3, 164, -96, 2, 182, -40, 3]; for (i = 0; i < D.length; i += 3) drip(p, D[i], D[i + 1], D[i + 2]); end();
     // 6: thin water on an empty roof
-    sheet(); pools(p, [[5, 20, 52, T[3]], [12, -50, 44, T[2]], [19, 54, 60, T[3]], [28, -20, 70, T[2]]]); end(); yield;
+    sheet(); pools(p, [[5, 20, 52, T[3]], [12, -50, 44, T[2]], [19, 54, 60, T[3]], [28, -20, 70, T[2]]]); yield; end(); yield;
     // Three more that come between. 7, just before 2: all of it stands on one point, and the first white runs out flat to both sides
     sheet(); p.d.fill(T[1]); D = [-16, 34, T[2], 30, 60, T[3], 66, 78, T[2], 86, 108, T[4], 116, 132, T[2], 138, 170, T[3], 184, 214, T[2]]; for (i = 0; i < D.length; i += 3) poly(p, [D[i], FY0, D[i + 1], FY0, HITX + (D[i + 1] - HITX) * 0.12, 6, HITX + (D[i] - HITX) * 0.12, 6], D[i + 2]);
-    box(p, SX0, 6, FW, 32, T[0]); D = [-14, 0, 24, -7, 34, -20, 58, -14, 70, -44, 84, -26, 97, -62, 108, -28, 124, -40, 134, -15, 160, -22, 170, -7, 206, 0, 160, 12, 96, 18, 34, 12]; q = D.slice(); for (i = 1; i < q.length; i += 2) q[i] = q[i] < 0 ? q[i] - 6 : q[i] + 4; poly(p, q, T[4]); poly(p, D, S[5]); q = []; end(); yield;
+    box(p, SX0, 6, FW, 32, T[0]); D = [-14, 0, 24, -7, 34, -20, 58, -14, 70, -44, 84, -26, 97, -62, 108, -28, 124, -40, 134, -15, 160, -22, 170, -7, 206, 0, 160, 12, 96, 18, 34, 12]; q = D.slice(); for (i = 1; i < q.length; i += 2) q[i] = q[i] < 0 ? q[i] - 6 : q[i] + 4; poly(p, q, T[4]); poly(p, D, S[5]); q = []; yield; end(); yield;
     // 8, after 3: the white is a sheet that breaks, and through the cracks there is night, and the two of you
     sheet(); p.d.fill(S[5]); D = [[-16, -176, 44, -176, 66, -92, 82, -40, 40, -74, -16, -112], [64, -176, 128, -176, 112, -100, 100, -52, 84, -104], [150, -176, 214, -176, 214, -120, 158, -66, 118, -36, 136, -96], [214, -92, 214, -34, 160, -20, 122, -16, 168, -52], [-16, -84, 34, -46, 74, -20, 24, -22, -16, -36]];
-    for (i = 0; i < D.length; i++) { q = D[i]; poly(p, q, T[4]); L = []; X = Y = 0; for (x = 0; x < q.length; x += 2) { X += q[x] / (q.length / 2); Y += q[x + 1] / (q.length / 2); } for (x = 0; x < q.length; x += 2) L.push(q[x] <= SX0 || q[x] >= SX0 + FW ? q[x] : q[x] + (X - q[x]) * 0.16, q[x + 1] <= FY0 ? q[x + 1] : q[x + 1] + (Y - q[x + 1]) * 0.16); poly(p, L, 0); } q = []; end(); yield;
+    for (i = 0; i < D.length; i++) { q = D[i]; poly(p, q, T[4]); L = []; X = Y = 0; for (x = 0; x < q.length; x += 2) { X += q[x] / (q.length / 2); Y += q[x + 1] / (q.length / 2); } for (x = 0; x < q.length; x += 2) L.push(q[x] <= SX0 || q[x] >= SX0 + FW ? q[x] : q[x] + (X - q[x]) * 0.16, q[x + 1] <= FY0 ? q[x + 1] : q[x + 1] + (Y - q[x + 1]) * 0.16); poly(p, L, 0); } q = []; yield; end(); yield;
     // 9, before 4: it comes back up as one low wall with a torn top
-    sheet(); D = [-10, 54, 11, 10, 76, 12, 32, 50, 10, 56, 96, 14, 80, 66, 12, 98, 128, 17, 120, 74, 13, 142, 104, 14, 166, 58, 11, 188, 84, 13, 210, 50, 10]; for (i = 0; i < D.length; i += 3) claw(q, D[i], 4, -PI / 2 + (D[i] - HITX) * 0.0022, D[i + 1], D[i + 2], D[i] < HITX ? -0.35 : 0.35); inkClaws(p, q, 0, S[5], T[4]);
-    for (y = -34; y < 38; y++) for (x = 0; x < FW; x++) { X = x + SX0 + 0.5; if (y > -22 - 8 * abs(sin(X * 0.09))) dot(p, X, y, y > 10 + 5 * tongue(X, y, 50, 2) ? T[4] : S[5]); } end();
+    sheet(); D = [-10, 54, 11, 10, 76, 12, 32, 50, 10, 56, 96, 14, 80, 66, 12, 98, 128, 17, 120, 74, 13, 142, 104, 14, 166, 58, 11, 188, 84, 13, 210, 50, 10]; for (i = 0; i < D.length; i += 3) claw(q, D[i], 4, -PI / 2 + (D[i] - HITX) * 0.0022, D[i + 1], D[i + 2], D[i] < HITX ? -0.35 : 0.35); yield; inkClaws(p, q, 0, S[5], T[4]);
+    yield; for (y = -34; y < 38; y++) for (y % 16 === 0 && (yield), x = 0; x < FW; x++) { X = x + SX0 + 0.5; if (y > -22 - 8 * abs(sin(X * 0.09))) dot(p, X, y, y > 10 + 5 * tongue(X, y, 50, 2) ? T[4] : S[5]); } end();
   }
   function pools(p, q) { var i, s, x; for (i = 0; i < q.length; i++) { s = q[i]; x = HITX + s[1]; box(p, x - s[2] / 2 + 6, s[0], s[2] - 12, 1, s[3]); box(p, x - s[2] / 2, s[0] + 1, s[2], 2, s[3]); box(p, x - s[2] / 2 + 14, s[0] + 3, s[2] - 24, 1, s[3]); } }
   function drip(p, x, y, r) { box(p, x, y - 4, 1, 8, S[5]); box(p, x - 1, y - 1, 3, r + 1, S[5]); if (r > 2) box(p, x, y, 1, 2, T[4]); }
@@ -238,11 +257,11 @@
   // ================================================================ something touches the standing water
   function* touch() {
     var i, j, k, p, q, x, y, d, a, R0 = [9, 17, 25, 32, 37, 39], len = [7, 15, 22, 27, 29], n; A.ring = []; A.crown = []; A.spur = [];
-    for (i = 0; i < 6; i++) { p = pic(-40, -40, 80, 80); for (y = -40; y < 40; y++) for (x = -40; x < 40; x++) { d = M.hypot(x + 0.5, y + 0.5); a = M.atan2(y + 0.5, x + 0.5); for (j = 0; j < 2; j++) { k = R0[i] - j * 8; if (k > 9 && d <= k && d > k - (i < 3 && !j ? 2 : 1) && (!j || i > 1) && mod(a / PI * 1.5 + j * 0.6 + i * 0.13, 1) < 0.72 - i * 0.07) dot(p, x, y, j ? T[3] : i < 3 ? S[5] : T[4]); } } A.ring.push(bake(p)); }
+    for (i = 0; i < 6; i++) { p = pic(-40, -40, 80, 80); yield; for (y = -40; y < 40; y++) for (x = -40; x < 40; x++) { d = M.hypot(x + 0.5, y + 0.5); a = M.atan2(y + 0.5, x + 0.5); for (j = 0; j < 2; j++) { k = R0[i] - j * 8; if (k > 9 && d <= k && d > k - (i < 3 && !j ? 2 : 1) && (!j || i > 1) && mod(a / PI * 1.5 + j * 0.6 + i * 0.13, 1) < 0.72 - i * 0.07) dot(p, x, y, j ? T[3] : i < 3 ? S[5] : T[4]); } } A.ring.push(bake(p)); }
     yield;
     // crowns: fingers of water with a drop at the end; near the end they are drops alone, and stay. j 0: from the front, 1: from the side
     for (j = 0; j < 2; j++) for (i = 0; i < 5; i++) {
-      p = pic(j ? -54 : -32, -32, 64, 64); q = []; n = 6; if (i < 3) disc(p, j ? -1 : 0, 0, j ? [5, 8, 7][i] : [4, 5, 3][i], S[5], j ? [8, 14, 16][i] : [4, 5, 3][i]); if (j && i && i < 3) disc(p, 1, 0, [0, 5, 5][i], T[3], [0, 11, 14][i]);
+      yield; p = pic(j ? -54 : -32, -32, 64, 64); q = []; n = 6; if (i < 3) disc(p, j ? -1 : 0, 0, j ? [5, 8, 7][i] : [4, 5, 3][i], S[5], j ? [8, 14, 16][i] : [4, 5, 3][i]); if (j && i && i < 3) disc(p, 1, 0, [0, 5, 5][i], T[3], [0, 11, 14][i]);
       for (k = 0; k < n; k++) { a = j ? PI + (k - 2.5) * 0.3 : k / n * PI * 2 + 0.35; d = len[i] * (k & 1 ? 0.72 : 1) * (j ? 1.4 : 1); y = j ? (k - 2.5) * len[i] * 0.24 : 0; if (i && i < 3) claw(q, cos(a) * d * (j ? 0.2 : 0.5), y + sin(a) * d * 0.5 * (1 - j), a, d * (j ? 0.8 : 0.5), 1.4, j ? (2.5 - k) * 0.35 : 0.01); disc(p, cos(a) * d, y + sin(a) * d, i && !(k & 1) ? 2 : 1.2, S[5]); if (i > 2) dot(p, cos(a) * d * 0.7, y + sin(a) * d * 0.7, T[4]); }
       inkClaws(p, q, 0, S[5], T[4]); (j ? A.spur : A.crown).push(bake(p));
     }
@@ -264,6 +283,12 @@
           g.fillStyle = line; g.fillRect(a, fy + y, 1, 1); }
       }
     }
+  }
+  // Under the last slates: the gutter, the drop, and very far down the street, dry, at night. In its one patch of light stands the boat, on its keel; until it is wanted above.
+  function depth() {
+    var p = pic(-70,56,320,52), i, H = [-52,34,9,1,-18,22,13,0,18,30,8,1,146,24,14,0,182,34,8,1,216,22,12,0]; box(p,-70,56,320,52, N[0]); box(p,-70,56,320,1, S[3]); box(p,-70,57,320,2, S[1]);
+    for (i = 0; i < H.length; i += 4) house(p, H[i], 88, 0, H[i + 1], H[i + 2], H[i + 3], NIGHTLY, i + 60, 1); box(p, -70, 88, 320, 20, N[1]); box(p, -70, 88, 320, 1, N[2]);
+    disc(p, 84, 97, 34, N[3], 6); disc(p, 84, 97, 24, S[2], 4); box(p, 112, 70, 1, 27, S[1]); box(p, 107, 70, 6, 1, S[1]); box(p, 106, 71, 3, 3, G[4]); box(p, 105, 74, 5, 1, S[1]); return p;
   }
   // the ridge behind the fight: a row of round tiles, and a chimney far out on either side
   function ridge() {
@@ -293,26 +318,26 @@
 
   // ================================================================
   function* build(z) {                                    // yields between layers: see warm() in paint7.js
-    var a, s, p; Z = z; if (!LAT) lattice(); PXN = 0; A = a = { sea: [] };
+    var a, p; Z = z; if (!LAT) { yield* lattice(); yield; } PXN = 0; A = a = { sea: [] };
     FARLY = { w: T[2], s: T[1], r: T[2], q: T[1], e: T[3], l: G[2], n: T[0] }; LIT = { w: T[2], s: T[1], r: T[3], q: T[2], e: T[4], l: G[4], n: T[0] }; DIM = { w: T[1], s: T[0], r: T[1], q: T[0], e: T[2], l: G[2], n: T[0] }; NIGHTLY = { w: N[1], s: N[1], r: N[1], q: N[1], e: N[1], l: G[4], n: N[2] };
     yield* wave(0, 0); yield; yield* wave(NS - 1, 1); yield;                                                // the first and the last; those between follow (see `between`)
     yield* high(); yield;
-    a.ridge = spr(ridge(), 1); a.glade = spr(glade(), SP); yield;
+    a.ridge = spr(ridge(), 1); a.depth = spr(depth(), 0.4); a.glade = spr(glade(), SP); yield;
     p = pic(0, 0, 26, 13); letters(p, 0, 0, BOAT, { y: G[3], L: G[4], m: W[3], w: W[4], d: W[2], k: N[0] }, true); a.boat = bake(p);
     a.far = [beads(16, 3, 3, T[2], T[3]), beads(16, 3, 16, T[2], T[3])]; a.mid = [beads(9, 41, 4, T[3], S[5]), beads(9, 41, 22, T[3], S[4])]; a.fore = beads(5, 77, 34, S[3], S[5]); yield;
     R.Art.PLACE7[2].px = PXN; late();
     // The place is ready. What only the showpiece, a climb or a touch can ask for follows, while there is time. Somebody who
     // comes back at once is waiting for the picture (prep): then it is over here, and back() goes on with it in quiet moments.
-    while (LATE) { s = performance.now(); yield; if (performance.now() - s < 0.3) return; later(); }
+    while (LATE) { yield; if (Z.hurry) return; later(); }
   }
   function* between() { for (var i = 1; i < NS - 1; i++) { yield* wave(i, i / (NS - 1)); yield; } }
   var LATE = null, LGEN = null, LREST = 0, ORDER = ['waves', 'block', 'touch', 'bare', 'fall'];
   function late() { LGEN = { waves: between(), block: block(), touch: touch(), bare: bare(), fall: falling() }; LATE = ORDER.slice(); }
   function need(k) { var i = LATE ? LATE.indexOf(k) : -1; if (i < 0) return; while (!LGEN[k].next().done); LATE.splice(i, 1); R.Art.PLACE7[2].px = PXN; if (!LATE.length) LATE = LGEN = null; }      // at once
   function later() { if (LATE && LGEN[LATE[0]].next().done) need(LATE[0]); }                      // one small step
-  function wants(F, q, tl) { if (!LATE) return; if (!A.sea[shown]) need('waves'); if (q) need('block'); if (tl) need('touch'); if (F > 0) { need('fall'); need('bare'); } }
+  function wants(F, q, tl) { if (!LATE) return; while (LATE && !A.sea[shown]) if (LGEN.waves.next().done) need('waves'); if (q) need('block'); if (tl) need('touch'); if (F > 0) { need('fall'); need('bare'); } }
   // On a slow machine a step is felt, so: only when nothing moves, and six times as long a rest after it.
-  function quietly(ok) { var t; if (!LATE || !ok) return; t = performance.now(); if (t < LREST) return; later(); LREST = performance.now(); LREST += max(30, (LREST - t) * 6); }
+  function quietly(ok) { var t; if (!LATE || !ok) return; t = performance.now(); if (t < LREST) return; do later(); while (LATE && performance.now() - t < 2); LREST = performance.now(); LREST += max(30, (LREST - t) * 6); }
 
   // ================================================================ every frame
   // mt: a clock that runs only while the two of them move. rate: 0 still .. 1 a dash.
@@ -419,6 +444,7 @@
   }
   function roof(g, cx, fy, lit, F) {
     var i, n, u, v, e, x, y; slates(g, cx, fy, lit);
+    if (fy + 56 < g.canvas.height) { put(g, A.depth, cx, rnd(fy)); if (shown < 4) { g.save(); g.translate(half(71 - cx * 0.4), rnd(fy) + 98); g.scale(1, -1); g.drawImage(A.boat, 0, 0); g.restore(); } }
     g.drawImage(A.glade.cv, half(MX - cx * SP - 20), fy, 40, 40);
     // drops that had just struck when it stopped: small crowns of water
     if (F) return; n = rnd(6 * RAIN); for (i = 0; i < n; i++) { u = mt * 7 + i * 0.37; v = u - flo(u); e = flo(u) * 31 + i; x = rnd(Z.rnd(e, i, 3) * 184 - 2); y = Z.rnd(e, i, 4); y = rnd(fy + 3 + y * y * 28); crown(g, x, y, v); }
@@ -453,7 +479,7 @@
 
   // The colours of the finished picture: his reds and gold, your browns, steel and porcelain, the red and the violet of a move, then night and water
   var PAL = [P7.cloth[1], P7.cloth[2], P7.cloth[3], P7.cloth[4], P7.gold[2], P7.gold[3], P7.gold[4], W[1], W[2], W[3], W[4], P7.bone[3], P7.violet[3], S[1], S[2], S[3], S[4], S[5], P7.bone[4], N[0], N[1], N[2], N[3], T[0], T[1], T[2], T[3], T[4]];
-  R.Art.PLACE7[2] = { build: build, back: back, front: front, side: true };         // side: it draws the block at the end of the roof itself
+  R.Art.PLACE7[2] = { pals: [PAL], build: build, back: back, front: front, side: true };         // side: it draws the block at the end of the roof itself
   R.Art.LOOK7[2] = function (q, t, cx, fy, o, st) {
     var f = FT < 0.22 ? o.flash || 0 : 0, F, w, s, i; if (!seen) hidden(o.k || 0); seen = false; if (st && st.p && st.r) ST = st;      // not drawn: an impact drawing had the screen
     F = cl(opt(o, 'fall') || 0); w = sm(0.36, 0.46, F) * sm(0.68, 0.58, F);                                                   // w: how white it is

@@ -400,7 +400,7 @@
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
     var o = slipOdds(run, duel);
     if (x < (sealed.honest === false ? o.lie : o.truth)) return s.a;
-    return y < SLIP.IDLE ? s.b : null;
+    return duel.n !== 7 && y < SLIP.IDLE ? s.b : null;       // in the seventh fight it has one sign, and that one counts
   }
   // The exchange is over and the stance has shown what it was: count it. Returns { sign, lie, lies, n } or null.
   function noteSlip(run, duel, turn, sealed) {
