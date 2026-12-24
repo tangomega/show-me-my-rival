@@ -30,11 +30,11 @@
     // and what the death screen calls the one that stopped you there, with one thing to try
     fell: { S: { adj: 'THE ONE YOU', noun: 'WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE YOU', noun: 'SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE YOU', noun: 'BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
-    word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
+    word: 'GIVE YOUR WORD', wordLine: 'SAY THE MOVE IT EXPECTS LEAST', hurtLine: 'A WORD THAT HURTS YOU PAYS DOUBLE', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', kills: 'KILLS IT', mayKill: 'KILLS IT?', heldBack: 'YOU HOLD BACK. ONCE', believes: 'IT EXPECTS',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', same: 'THE SAME WORD AGAIN', sameTag: 'AGAIN: -1', short: function (n) { return 'FIGHT 7 OF 7 · ' + n + ' TRUST SHORT'; }, down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
-    yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO AIR -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'IT FEEDS YOU',
-    signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE OF THEM ALWAYS MEANS A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
-    feign: 'IT ONLY PRETENDED', resign: 'IT FELT YOU LOOK', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
+    yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'YOUR HITS IN A ROW HEAL YOU',
+    signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE SIGN ONLY COMES WITH LIES', allLit: 'ALL THAT ARE LEFT ARE LIT: A LIE', noneLit: 'NONE IS LIT. IT MAY STILL LIE', found: function (w) { return w + ' MEANS IT LIES'; },
+    feign: 'IT ONLY PRETENDED', resign: 'IT CHANGES ITS SIGN. START AGAIN', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
     hand: ['TAKE', 'ITS HAND'],
     // the picture at the end
     where: 'WHERE YOU LANDED', corner: { S: 'RUTHLESS', G: 'MERCIFUL', F: 'DECEITFUL' }, dark: '?', count: function (n, of) { return n + ' OF ' + of + ' PLACES SEEN'; },

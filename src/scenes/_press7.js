@@ -97,7 +97,7 @@
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       R.Font.draw(g, 'YOU HOLD ' + o.held + ', IT HAS ' + o.hp + '. PRESS ON?', 90, L.bandY + 6, 21, C2);
       R.Font.draw(g, (o.ends && o.carryWin ? 'WIN: NEXT FORM -' + o.carryWin : 'WIN: ' + o.total) + '   TIE: ' + o.tie + '   LOSE: ' + o.keep, 90, L.bandY + 15, 9, C2);
-      s = 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
+      s = 'ITS STANCE IS TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : 21); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 90, y + 4 + (p ? 1 : 0), 23, C2);
       R.Font.draw(g, o.carry ? 'ITS NEXT FORM STARTS ' + o.carry + ' LOWER' : o.ends ? 'ALL OF IT FALLS NOW' : o.shed ? 'AND YOUR STRAIN DROPS BY ' + o.shed : 'TAKE IT, AND STAND BACK', 90, y + 13 + (p ? 1 : 0), 9, C2);
