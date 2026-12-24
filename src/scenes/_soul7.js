@@ -176,7 +176,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     };
 
     // ---------------------------------------------------------------- the ends
-    var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LET IT', 'LIVE'], F: ['FAKE', 'MERCY'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
+    var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LOWER', 'SWORD'], F: ['FAKE', 'MERCY'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
     api.labels = function () { return LABEL[kind()] || null; };
     api.end = function* (m) {
       var soul = kind();
@@ -222,10 +222,9 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     // MERCIFUL: he puts it down.
     function* dawn() {
       k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 0.76;
-      k.play(P, 'offer', 0.8); yield 0.9; k.play(V, 'laydown', 7); yield 1.1; sfx('step', { pitch: 0.6 }); yield 3.2;
+      k.play(P, 'offer'); yield 0.9; k.play(V, 'laydown', 7); yield 1.1; sfx('step', { pitch: 0.6 }); yield 3.2;
       sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 });      // it lies in the grass, and it is day (place7_9.js jumps to it)
-      yield 1; yield* tell('end_G1', 0.9); k.play(V, 'arise', 6.7); yield 3.6; sfx('mind', { pitch: 0.6, vol: 0.5 }); yield 3.1; k.play(V, 'bare');      // he stands up without the mask
-      k.cam.hold = P.x; k.cam.zf = 1.5; yield* out(V, P.x + (V.x < P.x ? -17 : 17)); k.face(V); k.play(V, 'bow', 0.9, 0, 1); yield 0.9; sfx('bell', { pitch: 1.1, vol: 0.6 }); k.ring((P.x + V.x) / 2, -20, 50, 1, 1.2, 21, 2); k.play(P, 'rise', 1); yield 1.1; k.play(P, 'idle'); k.play(V, 'bare');      // and takes the hand
+      yield 1; yield* tell('end_G1', 0.9); k.play(V, 'arise', 6.7); yield 3.6; sfx('mind', { pitch: 0.6, vol: 0.5 }); yield 2.4; yield* R.Meet9(k, st, 'he');      // he stands up without the mask
       yield* tell('end_G2', 1.4);
     }
     api.read();

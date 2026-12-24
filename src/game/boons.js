@@ -370,9 +370,9 @@
       }
     });
   }
-  oath('S', 'Oath of Steel', ['EXE'], 'Strike: +1 per fight you end with one. No scar can cut it');
-  oath('G', 'Oath of Stone', ['RIP'], 'Guard: +1 per fight you end with one. No scar can cut it');
-  oath('F', 'Oath of Smoke', ['TRK'], 'Feint: +1 per fight you end with one. No scar can cut it');
+  oath('S', 'Oath of Steel', ['EXE'], 'Strike: +1 per fight you end with one');
+  oath('G', 'Oath of Stone', ['RIP'], 'Guard: +1 per fight you end with one');
+  oath('F', 'Oath of Smoke', ['TRK'], 'Feint: +1 per fight you end with one');
 
   keystone('open_vein', 'Open Vein', ['BLD'], 'Your first hit each duel makes it bleed, and it never stops', {
     afterExchange: function (x) {

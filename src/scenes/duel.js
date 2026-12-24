@@ -373,7 +373,7 @@
     S.infoLine = null;
     if (info) {
       if (info.coinTurn1 && duel.turn === 1) S.stamp = sealed.honest;
-      if (info.ledger) S.infoLine = 'IT EXPECTS ' + mname(sealed.top).toUpperCase() + (sealed.confidence > 0.66 ? ' !!!' : sealed.confidence > 0.33 ? ' !!' : ' !');
+      if (info.ledger) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : sealed.confidence > 0.33 ? 'IT EXPECTS YOUR ' : 'IT GUESSES YOUR ') + mname(sealed.top).toUpperCase();
       else if (info.tally) S.infoLine = 'HONESTY ~' + (Math.round(brain.honesty(cfg.honesty) * 10) * 10) + '%';
     }
 

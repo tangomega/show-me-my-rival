@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
 const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
 const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
-const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js', 'scenes/soul7_merciful.js', 'scenes/soul7_deceitful.js']).filter(f => f !== 'game/scenes7.js');
+const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js', 'scenes/soul7_merciful.js', 'scenes/soul7_deceitful.js', 'scenes/_meet9.js']).filter(f => f !== 'game/scenes7.js');
 if (/^scene/.test(process.argv[2])) FILES.splice(FILES.indexOf('scenes/_stage7.js'), 0, 'game/scenes7.js', ...fs.readdirSync(path.join(root, 'src/scenes')).filter(f => /^scene7_/.test(f)).sort().map(f => 'scenes/' + f));
 (async () => {
   const [cmd, ...a] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
