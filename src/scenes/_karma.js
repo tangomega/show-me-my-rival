@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL — how each character ends a fight (R.KarmaScene, KARMA.md). Four generators in the vocabulary of
+// SHOW ME MY RIVAL — how each character ends a fight (R.KarmaScene, KARMA.md). Three generators in the vocabulary of
 // the stage (st.kit). They are written for whoever does it (A) and whoever it is done to (L), because in the seventh
 // fight he does yours to you. The loser is on its knees when they begin, and down when they end.
 (function (R) {
@@ -35,48 +35,35 @@
     k.play(A, 'idle'); k.cam.zf = 1.2; yield 0.5;
   }
 
-  // HONORABLE: room, a bow, and one blow each. Yours arrives.
+  // MERCIFUL and DECEITFUL begin with the very same three breaths: the blade goes up, and comes down again beside it. It gets
+  // to its feet and bows its head.
+  function* spare() {
+    k.cam.fast = 3; yield* near(40); k.play(A, 'idle'); k.play(L, 'kneel', 0.2); yield 0.3;
+    k.cam.hold = (A.x + L.x) / 2; k.cam.zf = 1.45; k.dark(0.5);
+    k.play(A, 'tell_S', 0.5, 0, 3); sfx('guard_up', 0.7); yield 1.0;                         // it does not lift its hands
+    k.play(A, 'bow', 0.6, 0, 1); sfx('clank', 0.8, 0.5); k.dark(0.2); yield 0.7;
+    yield* walk(A, A.x - d * 14, 1, 0.3); k.face(A); k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.7;
+    k.play(L, 'rise', 0.7); sfx('step', 0.6); yield 0.85; k.play(L, 'idle'); yield 0.3; k.play(L, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.6;
+  }
+  // MERCIFUL: and that is all. It goes home past you, and turns round once.
   function* G() {
-    var m;
-    k.cam.fast = 4; k.play(A, 'idle'); yield 0.2; yield* walk(A, L.x - d * 84, 2, 0.34); k.face(A);
-    k.play(A, 'bow', 0.5, 0, 2); sfx('bow'); yield 0.6; k.play(A, 'idle'); yield 0.16;
-    k.play(L, 'rise', 0.5); sfx('step', 0.6); yield 0.6; k.play(L, 'idle'); yield 0.2; k.play(L, 'bow', 0.4, 0, 2); yield 0.55;
-    k.play(A, 'tell_S', 0.4, 0, 3); k.play(L, 'tell_S', 0.4, 0, 3); sfx('guard_up', 0.8); m = (A.x + L.x) / 2; k.cam.hold = m; k.cam.zf = 1.35; k.dark(0.35); yield 0.9; if (half) return;             // nobody breathes
-    k.cam.fast = 13; k.cut(A, 'slash2', 0.09); k.cut(L, 'strike', 0.09); A.trail = L.trail = 0.3; k.go(A, m + d * 46, 0.13, k.eDash); k.go(L, m - d * 46, 0.13, k.eDash); sfx('whoosh_s', 0.7); yield 0.08;
-    k.dark(0); k.impact(1, 1, 10, 28); k.line(m - 150, -24, m + 150, -24, 4, 0.6, 23, 28); k.hold(0.24); sfx('final_blow', 1.1); k.shake(3); yield 0.06;
-    A.flip = d < 0; L.flip = d > 0; k.play(A, 'land', 0.3); k.play(L, 'land', 0.3); A.skid = L.skid = 0.3; k.cam.fast = 3; k.cam.zf = 1; yield 0.4; k.play(A, 'idle'); k.play(L, 'idle'); yield 0.7;      // back to back. Which of them?
-    L.white = 20; k.ring(L.x, -22, 34, 1, 0.5, 28, 2); sfx('clank', 1.6, 0.5); k.play(L, 'kneel', 0.5); yield 0.7; k.play(L, 'death', 0.6, 2); sfx('step', 0.5); k.puff(L.x, 0, true); yield 0.6;
-    A.flip = d > 0; yield 0.3; k.play(A, 'bow', 0.6, 0, 2); sfx('bow'); yield 0.8;
+    yield* spare(); k.ring(L.x, -22, 40, 1, 0.8, 28, 1); k.dark(0); k.play(A, 'idle'); yield 0.4; if (half) return;
+    k.play(L, 'idle'); k.cam.hold = A.x; k.cam.zf = 1.15; k.cam.fast = 2;
+    yield* walk(L, A.x - d * 34, 3, 0.24);                                                    // close enough to do anything
+    L.flip = d < 0 ? false : true; k.face(A, L.x); yield 0.35; k.face(L, A.x); k.play(L, 'bow', 0.3, 0, 1); yield 0.55; k.play(L, 'idle');
+    yield* walk(L, A.x - d * 150, 4, 0.24); L.hidden = true; k.face(A, A.x + d * 20); yield 0.4;
   }
-
-  // DISTURBING: you do it to yourself, and it is the one that dies of it. Then you get up.
+  // DECEITFUL: it believed you.
   function* F() {
-    var i, y = -24;
-    k.cam.fast = 3; yield* near(70); k.dark(0.55); k.play(A, 'idle'); k.play(L, 'kneel', 0.2); yield 0.4;
-    k.cam.hold = (A.x + L.x) / 2; k.cam.zf = 1.3;
-    for (i = 0; i < 3; i++) {                      // it finds that it does what you do
-      k.play(A, i === 1 ? 'guard' : 'tell_F', 0.3, 0, 2); yield 0.12; k.play(L, i === 1 ? 'guard' : 'tell_F', 0.3, 0, 2); sfx('mind', 0.8 - i * 0.12, 0.7); k.line(A.x, y, L.x, y, 1, 0.3, 30, 29); yield 0.36 - i * 0.06;
-    }
-    k.play(A, 'idle'); k.play(L, 'idle'); yield 0.45; if (half) return;
-    k.play(A, 'tell_S', 0.4, 0, 3); yield 0.55; k.play(A, 'kneel', 0.06); yield 0.06; k.kick(0, 8, 0); k.spark(A.x + d * 8, -2, 8, -PI / 2, 2, 160, 22, 20);                  // the blade goes in where you stand
-    sfx('clank', 0.5); sfx('hit', 0.45); k.hold(0.2); k.punch(0.3); yield 0.04; L.white = 40; k.ring(L.x, y, 60, 1, 0.7, 30, 3); k.impact(2, 1, 1, 1); k.burst('ash', L.x, y, 10, -PI / 2, 2, 0.8); k.pose(L, 'hit', 1); sfx('eye_shut', 0.7); yield 0.7;
-    k.play(L, 'kneel', 0.5); yield 0.7; k.play(A, 'death', 0.8, 2); k.play(L, 'death', 0.8, 2); sfx('step', 0.4); yield 0.7; k.dark(0.8); yield 0.9;                          // nobody is standing
-    sfx('mind', 0.45); k.cam.hold = A.x; k.cam.zf = 1.8; yield 0.5; k.play(A, 'rise', 0.6); yield 0.7; k.dark(0); k.play(A, 'idle'); A.flip = d < 0; yield 0.5;
-    k.ghost(L, 30, 0.8, 0); yield 0.3;
+    yield* spare(); yield 0.35; if (half) return;
+    k.dark(0); k.cut(A, 'thrust', 0.05); sfx('hit', 0.4); yield 0.05; k.impact(1, 1, 30, 1); k.hold(0.3); L.white = 30; k.line(A.x, -24, L.x + d * 30, -24, 2, 0.5, 23, 30); yield 0.08;
+    k.pose(L, 'hit', 1); k.go(L, A.x + d * 20, 0.4, k.eIO); k.go(A, A.x, 0.1); yield 0.9;                               // it leans on you
+    k.play(A, 'guard', 0.6, 0, 2); yield 0.9;                                                 // you hold it, very gently
+    k.play(L, 'kneel', 0.5); k.blood(L.x, -20, 4, PI / 2); sfx('step', 0.5); yield 0.6; k.play(L, 'death', 0.9, 2); sfx('step', 0.4); k.puff(L.x, 0, true); yield 0.8;
+    k.play(A, 'idle'); yield 0.3; k.play(A, 'bow', 0.5, 0, 2); sfx('bow', 0.7); yield 0.8; k.play(A, 'idle'); yield 0.2;      // the same bow
   }
 
-  // NEUTRAL: you turn your back. It could. It does not.
-  function* B() {
-    var to = A.x - d * 56;
-    k.cam.fast = 3; k.play(A, 'idle'); yield 0.45; A.flip = d > 0; sfx('step', 0.8); yield 0.4;
-    yield* walk(A, A.x - d * 26, 2, 0.4);
-    k.play(L, 'rise', 0.5); sfx('step', 0.6); yield 0.5; k.play(L, 'tell_S', 0.4, 0, 3); sfx('guard_up', 0.6); k.cam.zf = 1.4; yield 0.5;
-    k.play(L, 'dash', 0.3, 0, 1); k.go(L, L.x - d * 22, 0.4, k.eIO); yield 0.36; k.play(L, 'tell_S', 0.1, 2, 3); yield 0.7; if (half) return;                                          // right behind you
-    yield* walk(A, to, 2, 0.42);                   // you do not even look
-    k.play(L, 'idle'); sfx('clank', 0.8, 0.6); k.spark(L.x + d * 8, -2, 4, -PI / 2, 1.4, 90, 9, 7); yield 0.6; k.play(L, 'kneel', 0.6); yield 0.8; k.play(L, 'death', 0.8, 2); k.puff(L.x, 0, false); sfx('step', 0.4, 0.6); yield 0.9;
-  }
-
-  var WAYS = { S: S, G: G, F: F, B: B }, COL = { S: 19, G: 28, F: 30, B: 10 };
+  var WAYS = { S: S, G: G, F: F, B: S }, COL = { S: 19, G: 28, F: 30, B: 10 };
   // a: who does it, l: who it is done to. open: only as far as the last blow, because the room strikes it (the challenge was met).
   function* finish(stage, blow, a, l, open) {
     half = !!open; lend(stage, a, l, COL[blow]); st.top = a === st.p ? 'p' : 'r';

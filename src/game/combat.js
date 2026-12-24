@@ -411,7 +411,7 @@
       runHooks('onClash', P, xp);
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
-      if (al && R.Altar.covers(duel, pm)) i += R.Altar.TUNE.COVER;
+      if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel);
       if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
@@ -505,6 +505,7 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
+      if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;

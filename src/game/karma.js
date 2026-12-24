@@ -26,15 +26,21 @@
     HOLDS: 3,                                      // G: how many of your first hits in the next fight do 1 less
     YIELD: 3,                                      // G: Guards won in the next fight until it yields
     REST7: 2,                                      // health you carry into each stage of the seventh fight (fight 4 ended with G)
-    RAGE: 3,                                       // the ruthless route: the most his hits grow by, one for each he lands in a row
-    // The merciful route: you give your word before he moves. TRUST: what it takes in stage 1 to 4 until he believes you for good.
-    // KEPT, PAID: what a kept word is worth, and one that cost you health. BELIEF: how sure he is of your word at first, what each
-    // kept one adds, the most. HARD: what his hits gain. TRUE: how often the stance he then shows is true, by stage.
-    TRUST: [0, 6, 7, 8, 9], KEPT: 1, PAID: 2, BELIEF: [0.4, 0.12, 0.95], HARD: [0, 1, 1, 2, 2], TRUE: [0, 0.5, 0.65, 0.8, 1], HP_G: [0, 7, 7, 7, 7],
-    // The deceitful route: SIGNS he shows in stage 1 to 4, one of which never lies; CAUGHT: what a win over a lie gains, SPITE his over a believed one.
-    SIGNS: [0, 3, 4, 5, 5], CAUGHT: 1, SPITE: 1,
-    FEIGN: 4,                                      // the deceitful route: the health he gets up with after his first death in a stage
-    SOUL_HP: { S: 0, G: 0, F: -2 },                // what a route adds to his health in every stage
+    // The ruthless route: every hit in a row deals 1 more. RAGE: the most it adds to his, FURY to yours, HEAT: the least, by stage. FEED: the health a hit
+    // gives you back once your row has come to FEED_AT: nobody rests here, so it is the only way to any. FELL: the same for each time he falls.
+    RAGE: 2, FURY: 3, HEAT: [0, 0, 0, 0, 1], FEED: 2, FEED_AT: 1, FELL: 6,
+    // The merciful route: you give your word before he moves. TRUST: what it takes in stage 1 to 4 until he puts the sword down.
+    // KEPT, PAID: what a kept word is worth, and one that cost you health. BELIEF: how sure he is of a word at first, what keeping it
+    // adds for that move, the most, and what each stage adds to the first; FADE: what the other two lose. OFFER: how often he lets a
+    // blow come that he does not counter. HARD: what his hits gain. BROKEN: the health a broken word costs. PROMISED: the most a blow you gave your word on takes from him. TRUE: how often the stance he then shows is true.
+    TRUST: [0, 8, 9, 10, 12], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.08], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5], HARD: [0, 0, 1, 1, 2], BROKEN: 2, PROMISED: 2, TRUE: [0, 0.5, 0.6, 0.7, 0.8], HP_G: [0, 7, 7, 7, 7],
+    // The deceitful route: SIGNS he shows in stage 1 to 4, one of which never comes with the truth; CAUGHT: what a win over a lie gains, SPITE his over a believed one, HARD_F what every hit of his gains.
+    // HONEST: how often his stance is true. CLASH_F: what a clash costs you. SHOWS: how many of his lies it comes with. DECOY: the same for the other signs, which stay away from as many truths. SEEN: lies caught until he changes the sign.
+    SIGNS: [0, 3, 4, 5, 5], CAUGHT: 1, SPITE: 2, HARD_F: [0, 1, 1, 2, 2], HONEST: [0, 0.5, 0.45, 0.4, 0.4], CLASH_F: [0, 1, 1, 2, 2], DECOY: 0.65, SHOWS: [0, 0.9, 0.85, 0.8, 0.75], SEEN: 2,
+    CLOCK: [0, 7, 6, 5, 4], GLANCE: [0, 0, 0, 1.6, 1.6],    // the ruthless route: seconds to choose in; after how many his stance is gone again (0: it stays)
+    FEIGN: 5,                                      // the deceitful route: the health he gets up with after his first death in a stage
+    SOUL_HP: { S: -2, G: 0, F: 2 },                // what a route adds to his health in every stage
+    EXPLOIT: { S: 0.6, G: 1, F: 0.6 },             // how much of his reading of you is left on a pure route: the route is his weapon, not your habits
     RIGHT: 2, HP: 4, PERFECT: 4,                   // the recital: damage of a right answer, health it adds, strain when all are right
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces
   };
@@ -100,8 +106,11 @@
   // How far the world has gone along with a route, 0 to 3: from the third ending of a kind on (what the fires and he show of it).
   function depth(scars) { var l = lean(scars); return l.k && l.n >= 3 ? Math.min(3, l.n - 2) : 0; }
 
+  // The cards (R.Text.rules) that each stage of a pure route opens with.
+  var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S3'], ['soul_S4'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G4'], [], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], ['soul_F4'], [], []] };
+
   R.Karma = {
-    KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, TWICE: TWICE, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
+    CARDS: CARDS,     KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, TWICE: TWICE, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
     cause: cause, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth
   };
 

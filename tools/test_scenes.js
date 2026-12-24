@@ -4,7 +4,7 @@
 //   node tools/test_scenes.js
 'use strict';
 const p = require('path'), src = p.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js',
+for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/trials.js',
   'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js']) require(p.join(src, f));
 const R = globalThis.RIVAL;
 if (typeof navigator === 'undefined') globalThis.navigator = {};

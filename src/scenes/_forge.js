@@ -79,16 +79,18 @@
     yield function () { return S.clock >= until || S.tapped; };
   }
   function learn(h, run) {
-    var blow = (run.seg && run.seg.kill) || 'B', t = R.Text.forge.learn({ blow: blow, n: run.duelN, met: R.Karma.metNow(run), gift: giftOf(run, blow), stage: called(run, blow) }), f = R.Run.repairMeta(R.Game.meta).forge;
+    var blow = (run.seg && run.seg.kill) || 'B', t = R.Text.forge.learn({ blow: blow, n: run.duelN, met: R.Karma.metNow(run), gift: giftOf(run, blow) }), f = R.Run.repairMeta(R.Game.meta).forge, c = called(run, blow);
     h.t = 0; h.blow = blow; h.head = t.head; h.lines = t.lines; h.blows = h.blows.concat([blow]);
-    if (!f.karma) f.karma = {};
     f.karma[blow] = (f.karma[blow] | 0) + 1;       // from now on the screen may use the word
-    if (R.Karma.CALLS[run.duelN]) f.karma['c' + called(run, blow)] = 1;
+    if (c) f.karma['c' + c] = 1;
   }
   function isMove(m) { return m === 'S' || m === 'G' || m === 'F'; }
   function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
-  // The stage of the seventh fight that this ending would call, or null when this fight calls none.
-  function called(run, blow) { var k = R.Karma.CALLS[run.duelN]; return k ? R.Karma.stage((run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }]), k) : null; }
+  // The stage of the seventh fight that this ending would call, or null when this fight calls none (R.Karma.PIECE).
+  function called(run, blow) {
+    var p = R.Karma.PIECE[run.duelN], l = (run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }]);
+    return p === 'stage2' ? R.Karma.stage(l, 2) : p === 'stage3' ? R.Karma.stage(l, 3) : p === 'last' ? R.Karma.last(l) : null;
+  }
 
   // ---------------------------------------------------------------- the slip
   // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
@@ -131,16 +133,16 @@
 
   // ---------------------------------------------------------------- the finishing blow
   // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
-  // S.finish = { cols: [{ m, act, name, lines, next, stage }], met, head, bleed, sel, from }: before S.clock is from, a tap still
-  // belongs to the fight. bleed: the fourth way, always there. The word for a character is only used once you have done it.
+  // S.finish = { cols: [{ m, act, piece, lines, next }], met, head, sel, from }: before S.clock is from, a tap still belongs to
+  // the fight. piece: what this ending sets for the seventh fight.
   function* finisher(S) {
-    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F', 'B'], F, i, g, s, seen;
+    var run = R.Game.run, K = R.Text.karma, F, i, m, g, s, p, seen;
     if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
-    seen = R.Run.repairMeta(R.Game.meta).forge.karma || {};
-    F = { cols: [], bleed: true, met: R.Karma.metNow(run), calls: R.Karma.CALLS[run.duelN] || 0, last: run.duelN === R.Forge.FIGHTS, sel: null, from: S.clock + 0.45 };
-    for (i = 0; i < 4; i++) {
-      g = giftOf(run, M[i]); s = called(run, M[i]);
-      F.cols.push({ m: M[i], act: T.KARMA[M[i]].act, name: seen[M[i]] ? T.KARMA[M[i]].name : '', lines: T.GIFT[g || 'none'].short, next: T.KARMA[M[i]].next, stage: !s ? '' : seen['c' + s] ? T.STAGES[s] : 'UNSEEN' });
+    seen = R.Run.repairMeta(R.Game.meta).forge.karma; p = K.piece[run.duelN];
+    F = { cols: [], met: R.Karma.metNow(run), yielded: !!run.duel && !!run.duel.trial && run.duel.trial.way === 'yield', head: p.head, last: run.duelN === R.Forge.FIGHTS, sel: null, from: S.clock + 0.45 };
+    for (i = 0; i < 3; i++) {
+      m = R.Karma.CHARS[i]; g = giftOf(run, m); s = called(run, m);
+      F.cols.push({ m: m, act: K[m].act, piece: p[m] || (seen['c' + s] ? K.stage[s] : K.unseen), lines: R.Text.forge.GIFT[g || 'none'].short, next: K[m].next });
     }
     S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
     R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
@@ -155,24 +157,24 @@
   // same three columns: what that costs. xs: the x of the buttons, w: their width, y: where their band begins, top: the arena.
   // early: a tap would not count yet, so the buttons are still dark.
   function drawFinisher(g, F, xs, w, y, early, top) {
-    var T = R.Text.forge, i, k, c, x, h, yy = top + 4, H = 28 + (F.met ? 11 : 0) + (F.calls ? 10 : 0) + 20 + (F.last ? 0 : 27);
+    var T = R.Text.forge, i, k, c, x, yy = top + 4, H = 69 + (F.met ? 11 : 0) + (F.last ? 0 : 27);
     g.globalAlpha = 0.85; px(g, 1, 0, top, 180, H); g.globalAlpha = 1; px(g, 21, 0, top + H, 180, 1);
-    if (F.met) { px(g, 21, 0, yy - 3, 180, 10); R.Font.draw(g, T.endMet, 90, yy - 2, 1, { align: 'center' }); yy += 11; }
-    R.Font.draw(g, T.endIt, 90, yy, 21, CS); R.Font.draw(g, T.endCalls(F.calls), 90, yy + 10, F.calls ? 23 : 8, CS); yy += 24;
-    px(g, 1, 0, y - 45, 180, 48);
+    if (F.met) { px(g, 21, 0, yy - 3, 180, 10); R.Font.draw(g, F.yielded ? R.Text.karma.spared : T.endMet, 90, yy - 2, 1, { align: 'center' }); yy += 11; }
+    R.Font.draw(g, F.head, 90, yy, 23, CS); yy += 13;
+    px(g, 1, 0, y - 24, 180, 27);
     for (i = 0; i < 3; i++) {
-      c = F.cols[i]; x = xs[c.m] + (w >> 1); h = yy;
-      if (F.calls) { R.Font.draw(g, c.stage, x, h, 23, CS); h += 10; }
-      for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, h + k * 9, 28, CS);
-      h += 20;
-      if (!F.last) for (k = 0; k < 2; k++) R.Font.draw(g, c.next[k], x, h + 9 + k * 9, 19, CS);
-      if (i) { px(g, 5, xs[c.m] - 2, yy, 1, (F.last ? 18 : 45) + (F.calls ? 10 : 0)); px(g, 5, xs[c.m] - 2, y - 43, 1, 17); }
-      for (k = 0; k < 2; k++) R.Font.draw(g, c.act[k], x, y - 43 + k * 9, LIT[c.m], CS);
+      c = F.cols[i]; x = xs[c.m] + (w >> 1);
+      if (i) { px(g, 5, xs[c.m] - 2, yy, 1, H - (yy - top) - 3); px(g, 5, xs[c.m] - 2, y - 22, 1, 17); }
+      for (k = 0; k < 2; k++) {
+        R.Font.draw(g, c.piece[k], x, yy + k * 9, LIT[c.m], CS);
+        R.Font.draw(g, c.lines[k], x, yy + 22 + k * 9, 28, CS);
+        if (!F.last) R.Font.draw(g, c.next[k], x, yy + 53 + k * 9, 19, CS);
+        R.Font.draw(g, c.act[k], x, y - 22 + k * 9, LIT[c.m], CS);
+      }
     }
-    if (!F.last) R.Font.draw(g, T.nextFight, 90, yy + 20 + (F.calls ? 10 : 0), 7, CS);
+    if (!F.last) R.Font.draw(g, T.nextFight, 90, yy + 43, 7, CS);
+    R.Font.draw(g, T.endIt, 90, y - 35, 21, CS);
     if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 60); g.globalAlpha = 1; }
-    c = F.cols[3];
-    R.UI.button(g, 10, y - 22, 160, 20, T.turnBack + (c.stage ? ': ' + c.stage : ''), null);
   }
 
   // The cut across the arena, and the word on it.
@@ -194,6 +196,9 @@
     if (run.duelN === 1) return run.carry ? taunt(isMove(run.carry) ? 'forge_carry' : 'karma_B', { move: R.Text.move(run.carry) }) : null;
     if (R.Forge.ghostOf(run)) return taunt(run.ghost.won === false ? 'forge_ghost_won' : 'forge_ghost', { name: R.Text.forge.name(run.ghost.key) });
     if (!last || run.duelN > 6) return null;       // it always speaks of the last ending: that is what has changed
+    if (l[l.length - 1].way === 'yield' && last !== 'G') return taunt('karma_betrayed');
+    var lean = R.Karma.lean(l);
+    if (lean.k && lean.n >= 3) return taunt('karma_' + lean.k + Math.min(5, lean.n));
     return taunt('karma_' + last + (last === prev ? '2' : ''));
   }
 

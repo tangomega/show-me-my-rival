@@ -345,7 +345,7 @@
     }
     var so = soul7(run), lies = R.Karma.blow(run.scars, 3) === 'F' ? R.Karma.TUNE.LIES7 : 0;
     if (lies) def = merged(def, { honesty: num(def.honesty, base.honesty) - lies });
-    return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] : 0), exploit: num(def.exploit, base.exploit), honesty: num(def.honesty, base.honesty) };
+    return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] : 0), exploit: num(def.exploit, base.exploit) * (so ? R.Karma.TUNE.EXPLOIT[so] : 1), honesty: num(def.honesty, base.honesty) };
   }
   // The pure route this seventh fight is on. A merciful one ends with the first of its stages that he did not live through.
   function soul7(run) { var k = R.Karma.pure(run.scars); return k === 'G' && run.broke7 ? null : k; }
@@ -372,9 +372,8 @@
       if (fin) {
         var third = thirdOf(run, law);
         if (k === 1) cards.push(third);
-        if (k === 1 && soul7(run)) { cards = ['balance', 'soul_' + soul7(run)]; third = null; }
-        if (k === 1 && R.Karma.recital(run.scars)) { cards = cards.concat('pact'); }
-        later = laterOf(run, k).filter(function (id) { return id !== third; });
+        if (soul7(run)) { cards = R.Karma.CARDS[soul7(run)][k].slice(); third = null; }
+        later = (soul7(run) ? ['stagger'] : laterOf(run, k)).filter(function (id) { return id !== third; });
         later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
       }
     }
@@ -500,6 +499,7 @@
     f = forgeOf(run);
     if (!formOr(run.form7)) run.form7 = form7Of(run, f);
     if (!R.Altar.wheelOf(run.wheel7)) run.wheel7 = f.scars.map(function (x) { return x.blow; });
+    if (soul7(run)) { run.swap = false; run.memory7 = null; }          // a pure route opens in its own way
     if (!LEADS[run.lead7]) run.lead7 = R.Karma.blow(run.scars, 1) || (f.shape === 'even' ? 'even' : f.lead);
   }
 
@@ -645,12 +645,13 @@
     p.results = [];
     var shut = finsOf(run.shut7), fin = null, healed = 0, T = R.Altar.TUNE;
     if (!rebuild) {
-      fin = R.Altar.choose((opts && opts.finish) || (old && old.altar && old.altar.fin), shut[k - 1]);
+      fin = oa && oa.soul && !oa.slain ? oa.soul : R.Altar.choose((opts && opts.finish) || (oa && oa.fin), shut[k - 1]);      // a pure route ends every stage in its own way
       run.fin7 = finsOf(run.fin7);
       run.fin7[k - 1] = fin;
     }
     if (fin === 'G') { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
     if (!rebuild && R.Forge.vow(run) === 'G' && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
+    if (!rebuild && oa && oa.soul === 'S') { healed = Math.min(R.Karma.TUNE.FELL, p.maxHp - p.hp); p.hp += healed; }
     r = rivalFighter(run, D);
     if (fin === 'S') r.hp = Math.max(1, r.hp - T.CUT_HP);
     if (oa && R.Press7) r.hp -= R.Press7.carried(oa, r.hp);      // press7: what fell on him was more than that body could hold
@@ -665,7 +666,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 && !R.Karma.pure(run.scars) ? R.Karma.recital(run.scars) : null, soul: soul7(run), stage: k, seed: run.seed, rage: oa ? oa.rage : 0, kept: oa ? Math.floor(oa.kept / 2) : 0, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: k === 4 && !R.Karma.pure(run.scars) ? R.Karma.recital(run.scars) : null, soul: soul7(run), stage: k, seed: run.seed, rage: oa ? oa.rage : 0, fury: oa ? oa.fury : 0, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
