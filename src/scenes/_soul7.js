@@ -50,8 +50,20 @@
       var c = MCOL[e.k];
       turning = true; S.bub = null; k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
       api.read(); turning = false; E.flash(c, 0.16); k.shake(e.k === 'S' ? 5 : 2); k.dark(0); k.ring(V.x, -28, 90, 1, 0.5, c, 5);
-      turnOf = R.Text.rules['half_' + e.k + e.stage]; yield 3; turnOf = null; k.play(V, 'idle');
+      turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* gesture(e.k); turnOf = null; k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V);
     };
+    // What the two do while the place changes round them and the new rule is read: three seconds
+    function* gesture(q) {
+      var d = V.x < P.x ? -1 : 1, x = V.x;
+      if (q === 'S') {                         // he cuts the air twice, and you give ground
+        k.play(P, 'guard', 0.14, 0, 1); k.skidBack(P, -d, 16, 0.4); yield 0.4; k.play(V, 'tell_S', 0.3, 0, 3); yield 0.45; k.cut(V, 'slash2', 0.09); yield 0.09; k.arc(V, 1, 32, 1); sfx('whoosh_s', { pitch: 0.7 }); k.shake(2); yield 0.4;
+        k.play(V, 'spin', 0.3); sfx('whoosh_f', { pitch: 0.7 }); yield 0.3; k.cut(V, 'strike', 0.09); yield 0.09; k.arc(V, 0, 34, 1); k.spark(V.x - d * 22, 0, 10, -Math.PI / 2, 3, 200); sfx('clank', { pitch: 0.6 }); k.shake(3); yield 0.6; k.play(V, 'rise', 0.3); yield 0.67;
+      } else if (q === 'G') {                  // he looks round at what has changed; so do you
+        yield 0.5; k.play(V, 'rise', 0.5); yield 0.6; V.flip = !V.flip; k.play(V, 'stand'); sfx('step', { pitch: 0.7 }); yield 0.5; P.flip = !P.flip; k.play(P, 'stand'); yield 0.6; k.face(V); yield 0.35; k.face(P); sfx('step', { pitch: 0.8 }); yield 0.45;
+      } else {                                 // he is behind you, bows, and is back before you have turned round
+        yield 0.35; k.vanish(V); yield 0.4; k.blink(V, P.x - d * 40); k.face(V); k.play(V, 'bow', 0.4, 0, 2); sfx('bow'); yield 0.7; P.flip = !P.flip; k.play(P, 'guard', 0.12, 0, 1); yield 0.15; k.vanish(V); yield 0.5; k.blink(V, x); k.face(V); k.play(V, 'idle'); sfx('mind', { pitch: 0.6 }); yield 0.4; k.face(P); yield 0.5;
+      }
+    }
     api.truthful = function () { var a = S.duel.altar; return a.soul === 'G' && a.true9 && !a.gave; };
     // The ruthless run is a silent one.
     api.silent = function () { return kind() === 'S'; };
@@ -267,11 +279,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); k.dashTo(V, P.x + d * 22, 0.5, k.eIO); yield 0.6; k.play(V, 'kneel', 0.4); yield 0.7; k.play(P, 'death', 1, 2); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 }); yield 1.2;
     };
     // MERCIFUL, and every word was kept until the last one killed you: he stays.
-    api.kept = function* () {
-      var d = V.x < P.x ? -1 : 1;
-      k.reset(); if (R.Audio) R.Audio.music(null, 1); k.cam.fast = 2; k.cam.zf = 1.5; k.cam.hold = P.x; k.play(P, 'kneel', 0.6); yield 0.9;
-      k.dashTo(V, P.x + d * 20, 0.6, k.eIO); yield 0.7; k.play(V, 'kneel', 0.5); yield 0.8; k.play(P, 'death', 1.2, 2); sfx('clank', { pitch: 0.7, vol: 0.6 }); yield 1.4; sfx('bell', { pitch: 0.5, vol: 0.6 }); yield 1;
-    };
+    api.kept = function* () { if (R.Audio) R.Audio.music(null, 1); yield* st.quick(st.kept9()); };      // soul7_merciful.js
     // MERCIFUL: he puts it down.
     function* dawn() {
       k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 0.76;

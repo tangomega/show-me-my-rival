@@ -17,7 +17,8 @@
     }
     // How the other gets up again. Four ways in turn, so that no two in a row are alike
     var turn = 0;
-    function* handup(A, L) { yield* UP[turn++ % 4](A, L); cam.zf = 1.4; calm(A); calm(L); yield 0.25; }
+    function* handup(A, L) { var u = R.Game && R.Game.run && R.Game.run.duel; if (u && u.over === 'r' && L === st.p) { k.play(L, 'kneel', 0.3, 0, 1); yield 0.3; return; }      // that was the last one: what he does now is the end of it (kept9)
+      yield* UP[turn++ % 4](A, L); cam.zf = 1.4; calm(A); calm(L); yield 0.25; }
     var UP = [
     function* (A, L) {                                                         // a hand
       var du = R.Game && R.Game.run && R.Game.run.duel;
