@@ -20,7 +20,7 @@ for (const soul of ['G', 'F']) { const d = duel({ soul }); ok(!H.can(d, C.resolv
 { const d = duel({ fury: 2 }); d.r.hp = 3; const r = C.resolve(d, 'S', 'F'); ok(d.over === 'p' && !H.can(d, r), 'never on a hit that ends him'); }
 { // what hit you before a row says nothing about what comes after it
   const d = duel({ stage: 2, rage: 1 }); d.r.moves.push('F'); const r = C.resolve(d, 'F', 'S'); d.p.results.push('L'); d.r.moves.push('S');
-  ok(R.Altar.soul(d).again === 'S', 'the blow that hit you may come again'); H.open(d, r); H.out(d); ok(R.Altar.soul(d).again === null, 'not after a row'); d.p.results.push('L'); ok(R.Altar.soul(d).again === 'S', 'and again after the next one');
+  ok(R.Altar.again(d) === 'S', 'the blow that hit you may come again'); H.open(d, r); H.out(d); ok(R.Altar.again(d) === null, 'not after a row'); d.p.results.push('L'); ok(R.Altar.again(d) === 'S', 'and again after the next one');
 }
 { // opened by you
   const d = duel({ fury: 1 }), r = C.resolve(d, 'S', 'F'), n = r.dmgR, hp = d.p.hp; H.open(d, r); const p = H.of(d);
@@ -33,8 +33,8 @@ for (const soul of ['G', 'F']) { const d = duel({ soul }); ok(!H.can(d, C.resolv
   ok(d.p.hp === 24 && d.tally.lostP === 0 && p.side === 'r' && p.pot === n + T.HIS, 'his hangs over you, and is heavier');
   const q = H.odds(d), o = H.out(d); ok(o.gave && o.side === 'p' && o.n === Math.ceil(p.pot / 2) && o.n === q.out && d.p.hp === 24 - o.n && d.altar.rage === K.HEAT[3], 'give way: half of it, and his row is broken');
 }
-{ // the breath you lost with it is not part of it
-  const d = duel({ rage: 1 }); d.altar.breath = 0; const r = C.resolve(d, 'F', 'S'), g = r.events.filter(e => e.by === 'breath')[0]; ok(!!g, 'no breath left costs health'); H.open(d, r); ok(d.p.hp === 24 - g.n, 'and that stays lost');
+{ // no breath is lost for a hit that hangs, only when it falls on you
+  const d = duel({ rage: 1 }); d.altar.breath = 0; const r = C.resolve(d, 'F', 'S'), g = r.events.filter(e => e.by === 'breath')[0]; ok(!!g, 'no breath left costs health'); H.open(d, r); ok(d.p.hp === 24 && !r.events.some(e => e.by === 'breath'), 'but not while it hangs');
 }
 { // it changes hands, and grows every time
   const d = start('p', { hp: 60 }), a = H.of(d).pot; let o = H.play(d, ...LOSE); ok(o.winner === 'r' && o.side === 'r' && o.was === 'p' && o.pot === a + T.GROW[0] && !o.done, 'he takes it');

@@ -135,11 +135,12 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
           g.fillStyle = hex(1); g.fillRect(0, y, 180, 21); for (i = 0; i < 4; i++) { x = i & 1 ? 92 : 4; n = view.wont.hit[i]; c = S.input && view.wont.now ? MCOL[view.wont.now[i]] : 8; R.Font.draw(g, T.wonts[i], x, y + 1 + (i >> 1) * 10, c); R.Font.draw(g, n + '/' + view.wont.n, x + 80, y + 1 + (i >> 1) * 10, n === Math.max.apply(null, view.wont.hit) && n ? 21 : 7, { align: 'right' }); }
           y += 21;
         }
-        if (view.rule && view.rule !== 'wont') { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.parts[view.rule] + (view.rule === 'pull' ? A.pull(a, S.duel) : ''), 90, y + 1, 22, C2); return y + 11; }
+        if (a.stage === 5) { for (i = 0; i < view.parts.length; i++) if (view.parts[i] !== 'wont') { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.parts[view.parts[i]] + (view.parts[i] === 'pull' ? A.pull(a, S.duel) : ''), 90, y + 1, 22, C2); y += 11; } return y; }
         if (view.wont) return y;
+        if (view.hunts) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.hunts, 90, y + 1, 22, C2); return y + 11; }
         if (S.input && view.shared && view.half) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.pull + A.pull(a, S.duel), 90, y + 1, 22, C2); y += 11; }
         else if (S.input && !view.again && !view.fast) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.honest(Math.round(R.Game.brain.honesty(K.cfgOf(S.duel).honesty) * 10)), 90, y + 1, 8, C2); y += 11; }
-        if (S.input && view.again) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, (view.hunts ? T.hunts : T.again)(WORD[view.again]), 90, y + 1, 22, C2); y += 11; }
+        if (S.input && view.again) { g.fillStyle = hex(1); g.fillRect(0, y, 180, 11); R.Font.draw(g, T.again(WORD[view.again]), 90, y + 1, 22, C2); y += 11; }
         return y;
       }
       if (view.k === 'G') {

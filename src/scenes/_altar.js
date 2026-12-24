@@ -105,7 +105,7 @@
           if (w.r > 1) { o.tag = w.poise ? 'BREAKS ' + w.r : 'TAKES TWO'; o.col = 23; o.hot = true; }
           if (!o.tag && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
         }
-        else if (w && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
+        else if (w && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; o.full = !!w.poise; }
         else if (w && w.held && !soul.kind()) { if (!reciting && S.duel.r.hp - w.r === 1) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'NOT YET'; o.col = 9; } }      // it keeps its feet: said before, not after
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }      // the foot says CLASH
@@ -312,6 +312,7 @@
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
+      else if (MOVES.some(function (m) { return odds[m] && odds[m].full; })) S.infoLine = R.Text.karma.poise;      // why it falls with that much health left
       S.input = true;
       yield function () { return S.choice !== null; };
       S.input = false; st.twin(null); fold(); S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
