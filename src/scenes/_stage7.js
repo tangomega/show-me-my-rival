@@ -752,7 +752,7 @@
       for (k = 0; k < 6; k++) { b = wh.bl[k]; if (b.m) continue; a = spokeA(k) + rnd(-0.3, 0.3); b.wait = delay + k * 0.018; b.home = 0; b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v * 0.7; b.sp = rnd(-7, 7); }
     }
     // One blade leaves the wheel point first for (x, y); with y at the floor it stays there. delay: how long it hangs first.
-    function hurl(k, x, y, T, delay, a) {
+    function toss(k, x, y, T, delay, a) {
       var b = wh.bl[k]; b.x0 = b.x; b.y0 = b.y; b.x1 = x; b.y1 = y; b.a0 = b.a; b.a1 = a === undefined ? Math.atan2(y - b.y, x - b.x) : a; b.t = -(delay || 0); b.T = T; b.m = 4; b.snd = false;
     }
     function loosen(k, vx, vy, sp) { var b = wh.bl[k]; b.vx = vx; b.vy = vy; b.sp = sp; b.t = 0; b.m = 5; }
@@ -1441,7 +1441,7 @@
     }
     add('F', 'underbeam', '5', 'x', 'h', 0, 200, function* (c, A, L, d) {         // through the boards, and up through them again
       var x0; brace(L, 0.14); dashTo(A, L.x - d * 44, 0.1, eIn); yield 0.1; play(A, 'fall'); A.sink = true; puff(A.x, 0, true); burst('dust', A.x, -2, 10, -PI / 2, 2, 2.4); shake(1.5); sfx('step', 0.4); lift(A, 60, 0.12, eIn); tiltTo(-d * 4); bellTo(-d, 0.2); cam.zf = 1.5; yield 0.06; x0 = A.x;
-      if (A === V && wh.on) for (var k = 0; k < 6; k++) hurl(k, L.x + d * (30 + (k - 2) * 6), -30 - (k % 3) * 12, 0.2 + k * 0.012, 0, PI / 2 - d * 0.5);      // what he carries goes over, while he goes under
+      if (A === V && wh.on) for (var k = 0; k < 6; k++) toss(k, L.x + d * (30 + (k - 2) * 6), -30 - (k % 3) * 12, 0.2 + k * 0.012, 0, PI / 2 - d * 0.5);      // what he carries goes over, while he goes under
       yield* saw(c, x0, L.x + d * 18, 0.21, A, L);
       A.hidden = false; A.x = A.px = edge(L.mx1 + d * 24); A.flip = d > 0; A.y = 40; cut(A, 'slash2', 0.07); lift(A, -20, 0.09, eOut); A.trail = 0.2; yield 0.07; burst('dust', A.x, -2, 16, -PI / 2, 2, 3); burst('shard', A.x, -4, 6, -PI / 2, 1.6, 1.4); line(A.x, 0, A.x - d * 8, -62, 4, 0.14); if (L.y < 0) L.y = 0; arc(A, 1, 38, 1); blow(c, 'launch', 40, 50, -d); recall(0.22, 0.02); A.sink = false; hop(A, A.x + d * 6, 8, 0.2); A.land = 'land'; cam.zf = 0; yield* settle(c, 0.36);
     });
@@ -1671,9 +1671,9 @@
     function space(d) { return d > 0 ? WR - 40 - Math.max(P.x, V.x) : Math.min(P.x, V.x) - WL - 40; }
     add('S', 'rain', '1234567', 'r', 'hb', 0, 300, function* (c, A, L, d) {       // they go up; they come down where you were
       var k, x;
-      play(A, 'tell_S', 0.18, 0, 3); go(A, A.x - d * 20, 0.2); for (k = 0; k < 6; k++) hurl(k, A.x + d * (4 + k * 13), -92 - (k & 1) * 12, 0.13, k * 0.012, PI / 2); sfx('whoosh_f', 0.6); play(L, 'tell_F', 0.14, 1, 3); yield 0.17;
+      play(A, 'tell_S', 0.18, 0, 3); go(A, A.x - d * 20, 0.2); for (k = 0; k < 6; k++) toss(k, A.x + d * (4 + k * 13), -92 - (k & 1) * 12, 0.13, k * 0.012, PI / 2); sfx('whoosh_f', 0.6); play(L, 'tell_F', 0.14, 1, 3); yield 0.17;
       play(L, 'dash'); face(L); L.trail = 0.5; go(L, A.x + d * 46, 0.36, eLin); L.skid = 0.4;
-      for (k = 5; k >= 0; k--) { x = L.x + d * 13; wh.bl[k].x = x + d * 10; wh.bl[k].y = -104; hurl(k, x, -13, 0.055, 0, PI / 2 + d * 0.16); line(x + d * 9, -100, x, -8, 1, 0.1, 18, 19); if (k === 3) { L.airborne = true; hop(L, A.x + d * 46, 16, 0.21); } yield 0.055; }
+      for (k = 5; k >= 0; k--) { x = L.x + d * 13; wh.bl[k].x = x + d * 10; wh.bl[k].y = -104; toss(k, x, -13, 0.055, 0, PI / 2 + d * 0.16); line(x + d * 9, -100, x, -8, 1, 0.1, 18, 19); if (k === 3) { L.airborne = true; hop(L, A.x + d * 46, 16, 0.21); } yield 0.055; }
       L.y = Math.min(0, L.y); play(L, 'thrust', 0.1); cut(A, 'strike', 0.07); go(A, L.mx1 - d * HIT, 0.07, eIn); A.trail = 0.1; yield 0.07; L.airborne = false; L.y = 0; arc(A, 0, 36, 1); blow(c, 'launch', 56, 22); recall(0.26, 0.025); yield* settle(c, 0.36);
     });
     add('S', 'gauntlet', '1234567', 'p', 'hb', 0, 300, function* (c, A, L, d) {   // he throws all he has. You come through it
@@ -1681,7 +1681,7 @@
       play(L, 'spin', 0.18); go(L, L.x + d * 26, 0.18, eOut); play(A, 'tell_S', 0.12, 1, 3); go(A, A.x - d * 8, 0.12); yield 0.12; x1 = L.mx1 - d * (HIT + 8);
       A.trail = 0.6; go(A, x1, 0.1 + n * 0.078, eLin); play(A, 'dash');
       for (k = 0; k < n; k++) {
-        hurl(k, A.x + d * 24, -22 - (k % 3) * 9, 0.05); play(L, k & 1 ? 'thrust' : 'feint', 0.1, 2, 3); yield 0.05; cut(A, k & 1 ? 'strike' : 'slash2', 0.01); A.trail = 0.3; yield 0.012;
+        toss(k, A.x + d * 24, -22 - (k % 3) * 9, 0.05); play(L, k & 1 ? 'thrust' : 'feint', 0.1, 2, 3); yield 0.05; cut(A, k & 1 ? 'strike' : 'slash2', 0.01); A.trail = 0.3; yield 0.012;
         curCol = c.cp; arc(A, k & 1, 24, 0); spark(wh.bl[k].x, wh.bl[k].y, 8, k & 1 ? -PI / 2 : -PI / 2 - d, 2.4, 230, 23, 21); sfx('parry', 0.9 + k * 0.09, 0.8); hold(0.016); kick(0, k & 1 ? 2 : -2); loosen(k, -d * rnd(20, 90) * (k & 1 ? 1 : -1), -rnd(210, 300), (k & 1 ? 1 : -1) * 21); yield 0.016;
       }
       yield 0.03; cut(A, 'strike', 0.08); go(A, L.x - d * HIT, 0.08, eIn); play(L, 'guard', 0.08, 0, 0); yield 0.08; arc(A, 0, 36, 1); blow(c, 'launch', 62, 26); yield* settle(c, 0.3); recall(0.24, 0.03);
@@ -1690,18 +1690,18 @@
       var k;
       cut(L, 'strike', 0.18); L.trail = 0.18; go(L, A.x + d * (CLD + 6), 0.18, eIn); play(A, 'guard', 0.18, 0, 1); wh.gx = d * 24; wh.gy = 8; wh.spin = d * 21; sfx('whoosh_f', 0.5); yield 0.18;
       for (k = 0; k < 2; k++) { arc(L, k, 26, 0); tink(c, 11, 0.8 + k * 0.4, -26 - k * 10); go(A, A.x - d * 5, 0.08); wh.spin *= 1.3; if (k) break; yield 0.05; cut(L, 'slash2', 0.09); go(L, L.x - d * 5, 0.09); yield 0.09; }
-      yield 0.07; wh.spin = 0; for (k = 0; k < 6; k++) { var q = spokeA(k); hurl(k, wh.x + Math.cos(q) * 58, wh.y + Math.sin(q) * 46, 0.09, 0, q); } ring(wh.x, wh.y, 62, 1, 0.22, 23, 4); sfx('clash_g', 0.7); play(L, 'stagger', 0.14, 0, 2); go(L, L.x + d * 9, 0.1); yield 0.08;
+      yield 0.07; wh.spin = 0; for (k = 0; k < 6; k++) { var q = spokeA(k); toss(k, wh.x + Math.cos(q) * 58, wh.y + Math.sin(q) * 46, 0.09, 0, q); } ring(wh.x, wh.y, 62, 1, 0.22, 23, 4); sfx('clash_g', 0.7); play(L, 'stagger', 0.14, 0, 2); go(L, L.x + d * 9, 0.1); yield 0.08;
       wh.gx = wh.gy = 0; cut(A, 'thrust', 0.08); A.trail = 0.12; go(A, L.mx1 - d * 25, 0.08, eIn); yield 0.08; line(A.x - d * 10, bl(A), L.x + d * 34, bl(A), 4, 0.15); blow(c, 'launch', 60, 18); recall(0.22, 0.02); yield* settle(c, 0.36);
     });
     add('F', 'six', '1234567', 'r', 'hb', 0, 300, function* (c, A, L, d) {        // a guard has one front. There are six of them
       var k, q;
-      brace(L, 0.16); play(A, 'tell_F', 0.16, 0, 3); go(A, A.x - d * 12, 0.16); for (k = 0; k < 6; k++) { q = PI + k * PI / 5; hurl(k, L.x + Math.cos(q) * 52, -17 + Math.sin(q) * 46, 0.17, k * 0.014, q + PI); } cam.zf = 1.25; yield 0.17; darkT = 0.45; L.flip = !L.flip; sfx('tick', 1.3); yield 0.07; L.flip = !L.flip; sfx('tick', 1.5); yield 0.06;
-      play(L, 'parry', 0.1); for (k = 0; k < 6; k++) { q = [0, 5, 2, 3, 1, 4][k]; hurl(q, L.x + (q - 2.5) * 5, -20 - (q % 3) * 6, 0.05, k * 0.018); line(wh.bl[q].x, wh.bl[q].y, L.x, -24, 2, 0.12, EDGE[KIND[wh.spokes[q]] || 0][1]); } dashTo(A, L.x - d * 26, 0.14, eIn); cut(A, 'thrust', 0.14); yield 0.14;
+      brace(L, 0.16); play(A, 'tell_F', 0.16, 0, 3); go(A, A.x - d * 12, 0.16); for (k = 0; k < 6; k++) { q = PI + k * PI / 5; toss(k, L.x + Math.cos(q) * 52, -17 + Math.sin(q) * 46, 0.17, k * 0.014, q + PI); } cam.zf = 1.25; yield 0.17; darkT = 0.45; L.flip = !L.flip; sfx('tick', 1.3); yield 0.07; L.flip = !L.flip; sfx('tick', 1.5); yield 0.06;
+      play(L, 'parry', 0.1); for (k = 0; k < 6; k++) { q = [0, 5, 2, 3, 1, 4][k]; toss(q, L.x + (q - 2.5) * 5, -20 - (q % 3) * 6, 0.05, k * 0.018); line(wh.bl[q].x, wh.bl[q].y, L.x, -24, 2, 0.12, EDGE[KIND[wh.spokes[q]] || 0][1]); } dashTo(A, L.x - d * 26, 0.14, eIn); cut(A, 'thrust', 0.14); yield 0.14;
       darkT = 0; cam.zf = 0; line(A.x, bl(A), L.x + d * 36, bl(A), 4, 0.15); blow(c, 'launch', 44, 30); for (k = 0; k < 6; k++) loosen(k, Math.cos(wh.bl[k].a + PI) * 120, -rnd(150, 260), rnd(-14, 14)); yield 0.14; recall(0.28, 0.02); yield* settle(c, 0.24);
     });
     add('F', 'overthewheel', '1234567', 'p', 'b', 0, 220, function* (c, A, L, d) {      // his blades close on the place where you jumped from
       var k, x0;
-      play(L, 'guard', 0.14, 0, 1); dashTo(A, L.x - d * 52, 0.12, eIn); yield 0.1; x0 = A.mx1; for (k = 0; k < 4; k++) hurl(k, x0 + (k - 1.5) * 9, -13, 0.09, k * 0.012, PI / 2 + (k - 1.5) * 0.18); play(A, 'leap', 0.07); A.trail = 0.5; puff(x0, 0, true); hop(A, L.x + d * 30, 62, 0.34); sfx('whoosh_f', 0.8); yield 0.13;
+      play(L, 'guard', 0.14, 0, 1); dashTo(A, L.x - d * 52, 0.12, eIn); yield 0.1; x0 = A.mx1; for (k = 0; k < 4; k++) toss(k, x0 + (k - 1.5) * 9, -13, 0.09, k * 0.012, PI / 2 + (k - 1.5) * 0.18); play(A, 'leap', 0.07); A.trail = 0.5; puff(x0, 0, true); hop(A, L.x + d * 30, 62, 0.34); sfx('whoosh_f', 0.8); yield 0.13;
       cut(A, 'spin', 0.12); yield 0.13; play(L, 'tell_G', 0.1, 1, 2); A.flip = d > 0; cut(A, 'strike', 0.07); yield 0.075; A.airborne = false; A.y = 0; slash(A.x - d * 6, -28, 33, d > 0 ? PI - 0.4 : 0.4, -d, 9, 1, 1); blow(c, 'skid', 58, 0, -d); recall(0.24, 0.03); yield* settle(c, 0.32);
     });
     add('S', 'joust', '123567', 'x', 'hz', 0, 300, function* (c, A, L, d) {       // a run-up, a pass, and the one that counts
@@ -2004,7 +2004,7 @@
       else { play(P, 'stagger'); yield* slowmo(0.4, 0.6); play(P, 'kneel', 0.3); sfx('step', 0.5); puff(P.x, 0, true); yield 0.5; }
       cam.hold = P.x; play(P, 'death'); burst('ash', P.x, -20, 20, -PI / 2, 2.4, 1.1); yield 0.6; cut(V, 'slash2', 0.12); yield 0.12; curCol = 19; blood(V.x + (V.flip ? -20 : 20), -10, 5, V.flip ? PI : 0);
       if (arena || !wh.on) { yield 0.4; V.flip = !V.flip; play(V, 'idle'); go(V, V.x - d * 40, 1.4, eIO); yield 0.8; return; }
-      cam.zf = 1.5; for (k = 0; k < 6; k++) hurl(k, clamp(P.x + [-26, 24, -15, 34, -36, 14][k], WL + 4, WR - 4), -13, 0.13, 0.1 + k * 0.07, PI / 2 + [0.2, -0.16, 0.1, -0.3, 0.32, -0.06][k]);      // six for the one who lies there
+      cam.zf = 1.5; for (k = 0; k < 6; k++) toss(k, clamp(P.x + [-26, 24, -15, 34, -36, 14][k], WL + 4, WR - 4), -13, 0.13, 0.1 + k * 0.07, PI / 2 + [0.2, -0.16, 0.1, -0.3, 0.32, -0.06][k]);      // six for the one who lies there
       yield 0.72; cam.hold = null; cam.zf = 1; V.flip = !V.flip; m = -sgn(P.x - V.x);
       for (k = 0; k < 3; k++) { if (V.x + m * 14 > WR - 20 || V.x + m * 14 < WL + 20) m = 0; play(V, 'dash', 0.12, 0, 1); go(V, V.x + m * 13, 0.26, eIO); yield 0.22; play(V, 'idle'); sfx('step', 0.7); puff(V.x, 0, false); if (k === 0) recall(0.36, 0.07); yield 0.1; }
       yield 0.2;
