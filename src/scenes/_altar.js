@@ -847,8 +847,8 @@
     // A new rule stands between the picture and the buttons, where nobody is. It covers the items: a tap on it, or a move, takes it away
     function cardH() { return card.lines.length * 9 + 19; }
     function drawCard(g) {
-      var i, y = L.bandY + 3 + Math.max(0, 9 - Math.floor(card.t * 60));
-      g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 11);
+      var i, y = (soul.kind() === 'G' ? Math.min(L.bandY + 3, L.btnY - 16 - cardH()) : L.bandY + 3) + Math.max(0, 9 - Math.floor(card.t * 60));
+      g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - (soul.kind() === 'G' ? 17 : 11));      // the bars of what it expects stay in sight
       R.UI.panel(g, 12, y, 156, cardH(), 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
       for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
     }
