@@ -100,7 +100,7 @@
   // ---------------------------------------------------------------- the Late Mirror, Guard against Guard: they have both put the sword down. The fight goes on without them
   add({ id: 'mirror_without', cell: 'GG', acts: '7', who: 'x', len: 8.8, tags: [], fn: function* (c) {
     var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 3 : 9;
-    cam.fast = 1.8; cam.zf = 1; cam.hold = 90; k.go(P, 90 - d * 62, 0.6, k.eIO); k.go(V, 90 + d * 62, 0.6, k.eIO); both('guard', 0.2, 0, 1); yield 0.5; both('low', 0.3); k.sfx('step', 0.6); yield 0.3;
+    cam.fast = 1.8; cam.zf = 0.92; cam.hold = 90; k.go(P, 90 - d * 56, 0.6, k.eIO); k.go(V, 90 + d * 56, 0.6, k.eIO); both('guard', 0.2, 0, 1); yield 0.5; both('low', 0.3); k.sfx('step', 0.6); yield 0.3;
     // they stand there. And the fight goes on without them: out of each of them steps the one who would have
     var T = st.echo, a = T.cast(P.who, P.x, P.flip), b = T.cast(V.who, V.x, V.flip), m = 90, t, u, w, z;
     function near(q, o, clip, sec) { k.cut(q, clip, sec); k.go(q, o.x - (o.x < q.x ? -1 : 1) * (q === a ? 32 : 43), sec, k.eIn); }
@@ -160,18 +160,20 @@
 
   // ---------------------------------------------------------------- the Thief, Feint against Feint: the light goes out, and somebody has mistaken the two of them
   add({ trick: 'dark', id: 'thief_hands', cell: 'FF', acts: '3', who: 'x', len: 8.2, tags: [], fn: function* (c) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, n = c.brief ? 1 : 3, C = ['strike', 'slash2', 'thrust'], w, m;
-    function swap() { w = P.who; P.who = V.who; V.who = w; m = P.mask; P.mask = V.mask; V.mask = m; w = P.tcol; P.tcol = V.tcol; V.tcol = w; }
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, n = c.brief ? 1 : 3, C = ['strike', 'slash2', 'thrust'], a = [P.who, P.mask], b = [V.who, V.mask];
+    function be(q, w) { q.who = w[0]; q.mask = w[1]; k.play(q, 'idle'); }
     function off(sec) { k.black(1); k.sfx('tick', 0.5); return sec; }
     cam.fast = 6; cam.zf = 1.2; cam.hold = 90; yield* k.meet({ d: d }, 0.2, 'feint'); k.tink(c, 10, 1); k.apart(c, 20, 0.2); yield 0.26;
     for (i = 3 - n; i < 2; i++) {              // dark, a sound, light: they stand somewhere else, and the blow is over
       yield off(0.1); d = -d; put(P, 90 - d * (18 + i * 10)); put(V, 90 + d * (18 + i * 10)); face(); k.pose(P, C[i], 2); k.pose(V, C[i + 1], 2); k.sfx('clash_s', 0.8 + i * 0.2); yield 0.16; k.black(0); k.tink(c, 14, 1 + i * 0.2); jump(k0 + 0.25 * (i + 1)); yield 0.06; dim(); k.go(P, P.x - d * 12, 0.2, k.eOut); k.go(V, V.x + d * 12, 0.2, k.eOut); yield 0.36;
     }
-    yield off(0.12); d = -d; put(P, 90 - d * 32); put(V, 90 + d * 32); face(); swap(); k.play(P, 'idle'); k.play(V, 'idle'); yield 0.3; k.black(0); jump(1); yield 0.06; dim();
-    cam.zf = 1.5; cam.fast = 2; k.sfx('mind', 0.6, 0.5); k.play(P, 'tell_S', 0.24, 0, 2); k.play(V, 'tell_F', 0.24, 0, 2); yield 0.5;      // they go at each other as they always do
-    k.play(P, 'bow', 0.7, 0, 1); yield 0.16; k.play(V, 'bow', 0.7, 0, 1); k.sfx('tick', 0.4); yield 1.1;                                  // and stop, and look down at their hands
-    k.face(P); k.face(V); k.play(P, 'idle', 0.4); k.play(V, 'idle', 0.4); yield 0.5;
-    yield off(0.12); swap(); k.play(P, 'tell_F', 0.1, 0, 3); k.play(V, 'tell_S', 0.1, 0, 3); yield 0.22; k.black(0); k.sfx('mind', 1.2, 0.4); yield 0.5;      // it is put right. Each still stands the way the other does
+    st.lent = function () { be(P, a); be(V, b); };
+    yield off(0.12); put(P, 90 - d * 34); put(V, 90 + d * 34); face(); be(V, a); yield 0.3; k.black(0); jump(0.75); yield 0.06; dim();
+    cam.zf = 1.5; cam.fast = 2; k.sfx('mind', 0.6, 0.5); k.play(P, 'tell_S', 0.24, 0, 2); yield 0.14; k.play(V, 'tell_S', 0.24, 0, 2); yield 0.5;      // the light is on again, and there are two of you
+    k.play(P, 'bow', 0.6, 0, 1); yield 0.16; k.play(V, 'bow', 0.6, 0, 1); k.sfx('tick', 0.4); yield 0.7;                                               // both look down at their hands
+    yield off(0.1); be(P, b); be(V, b); k.play(P, 'bow', 0.1, 0, 1); k.play(V, 'bow', 0.1, 0, 1); yield 0.24; k.black(0); jump(1); yield 0.06; dim(); k.sfx('mind', 0.45, 0.6); yield 0.5;      // and two of him
+    k.play(P, 'idle', 0.4); yield 0.1; k.play(V, 'idle', 0.4); yield 0.6;
+    yield off(0.1); be(P, a); st.lent = null; k.play(P, 'tell_F', 0.1, 0, 3); k.play(V, 'tell_S', 0.1, 0, 3); yield 0.24; k.black(0); k.sfx('mind', 1.2, 0.4); yield 0.4;      // it is put right. One hopes
     cam.zf = 1; cam.fast = 8; k.cut(P, 'strike', 0.12); k.cut(V, 'feint', 0.12); k.go(P, 90 - d * 20, 0.12, k.eIn); k.go(V, 90 + d * 20, 0.12, k.eIn); yield 0.12; k.tink(c, 20, 1.6); k.fire(c); k.apart(c, 34, 0.4); cam.hold = null; yield 0.6;
     st.opts.k = k0;
   } });
