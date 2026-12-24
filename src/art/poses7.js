@@ -60,6 +60,10 @@
 //  float       4  -  no weight: limbs drift apart, the cloth opens (loop)  move him slowly, with lift(); turn the picture or st.flipY as you like
 //  onstring    4  -  hand and foot on a rope 6 units before him (loop)     lift() up 16 units/s, no x: hand and foot stay on the rope, the foot and then the hand takes a new hold
 //  k2 has his own sprint, wallrun and kick: he swims, and the rags are the whip. kick: once round himself, tip of the rags at 41,22 on frame 2, D 43
+//  The end of the merciful way (drawn in body7_9.js, ash7 and k9 only): yield* R.Meet9(k, st, 'he' | 'you') plays all of it, see scenes/_meet9.js
+//  doubt9 4, come9 4                      his own hand starts and stops 1.0 s; the way to the other (a.way9)
+//  given9 / taken9     11  1  HANDS at 0.18 s, held 0.4 s, pull, overshoot, hold 9 10      he > you, D 40, you go 13 to him
+//  raise9 / raised9    13  3  HANDS at 0.96 s, held, pull, you nearly fall, hold 11 12     you > he, D 37, he goes 9 to you
 //
 // Stage stand-ins for a sprite body: see ALT in _stage7.js. R.Rig7.clip (rig7.js) makes a clip; the k3 / k5 lines at the end fit two odd bodies to these poses.
 (function (R) {

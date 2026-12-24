@@ -150,7 +150,10 @@
     y = goal(); if (A.y !== y) A.y += max(-2, min(2, y - A.y)); if (A.u < A.lv / PEAK) A.u = min(A.lv / PEAK, A.u + 0.03); else A.u = max(A.lv / PEAK, A.u - 0.15);
   }
   // At the last it is behind his head, wherever his head is: when he kneels it is low, and when he gets up it rises
-  function goal() { var r = A.st && A.st.r; return A.lv < PEAK || !r || !(r.eyeY > 0) || r.y < -2 ? stand(A.lv) : round(max(-56, min(-34, 1 - r.eyeY))); }
+  function goal() { var r = A.st && A.st.r; if (r && joined(r) >= 0) return -43; return A.lv < PEAK || !r || !(r.eyeY > 0) || r.y < -2 ? stand(A.lv) : round(max(-56, min(-34, 1 - r.eyeY))); }
+
+  // Their hands are one (body7_9.js): the sun goes between the two of them, the six let their arms fall, and for half a second no wind moves the grass
+  function joined(r) { return R.Art.joined9 ? R.Art.joined9(r) : -1; }
 
   // the light on the grass: it comes from under the sun, and its edge goes to where you stand. How far it has come is how far he believes you
   var CUT = [0, 0, 3, 3, 1, 1, 1, 5, 5, 2, 2, 6, 6, 6, 3, 3, 0, 0, 4, 4];
@@ -168,7 +171,7 @@
   // the shadow of someone who stands before the sun: one shape, cut once, that lies from the feet towards you. [rows, half its width]
   var UPRIGHT = [2, 5, 2, 6, 2, 7, 4, 8, 1, 7, 1, 5, 1, 3, 1, 4, 3, 5, 1, 4, 1, 2], KNEEL = [1, 10, 1, 13, 3, 14, 1, 12, 1, 9, 1, 6, 1, 4, 1, 5, 3, 6, 1, 5, 1, 3];
   function shade(g, h, a, cx, sx, fy) {
-    var x = a.x - cx, d = (x - sx) / 60, y = 1, i, j, q, t = a.clip; if (!h.lit || A.u < 0.9 || a.hidden || a.y < -2) return; g.fillStyle = hex[h.dark]; d = max(-1, min(1, round(d * 2) / 2)); q = t === 'laydown' && a.t > 1000 || t === 'arise' && a.t < 1100 ? KNEEL : UPRIGHT;
+    var x = a.x - cx, d = (x - sx) / 60, y = 1, i, j, q, t = a.clip; if (!h.lit || A.u < 0.9 || a.hidden || a.y < -2) return; g.fillStyle = hex[h.dark]; d = max(-1, min(1, round(d * 2) / 2)); q = t === 'laydown' && a.t > 1000 || t === 'arise' && a.t < 1100 || t === 'offer' && a.t > 1000 || /9$/.test(t) && a.rig7 && a.rig7.P[1] < (a.who === 'k9' ? 14 : 9.4) ? KNEEL : UPRIGHT;
     for (i = 0; i < q.length; i += 2) for (j = 0; j < q[i]; j++, y++) g.fillRect(round(x) + round(d * y) - q[i + 1], fy + y, q[i + 1] * 2, 1);
   }
 
@@ -183,7 +186,7 @@
     ['#...###...#/#...###...#/##..###..##/.#########./..#######../..#######../..#######../..#######../...#####.../...#####.../...#####.../...##.##.../...##.##.../...##.##.../...##.##...', '....###..../....###..../#...###...#/##.#####.##/.#########.',5,[10,-2],[10,0]],
     ['..###.../..###.../..###.../.#####../.######./.#######/########/########', '',0,[10,5],[10,5]],
     ['.##../.###./##.##/#...#/#...#', '.##../.##../.##../.###./.##..', 9, [6, 7], [6, 7]]].map(function (q, i) { var a = rows(q[0]); if (i > 4) { a = SIX[5].b.slice(0, 11).concat(a); return [a, a.slice(0, 11).concat(rows(q[1])), q[3], q[4]]; } return [a, (q[1] ? rows(q[1]) : []).concat(a.slice(q[2])), q[3], q[4]]; });
-  function raised(j) { var r = A.st && A.st.r; if (!r) return false; if (r.clip === 'laydown') return r.t > 1900 + j * 620; return r.clip === 'arise' || r.clip === 'bare'; }
+  function raised(j) { var r = A.st && A.st.r, t; if (!r) return false; t = joined(r); if (t >= 0) return j === 4 || j === 3 || j === 5 || t < 0.2 + j * 0.14 || t > 3.2 + j * 0.4; if (r.clip === 'laydown') return r.t > 1900 + j * 620; return r.clip !== 'laydown' && !!R.Art.laid9 && R.Art.laid9(r); }
   function six(g, cx, hz, kr, now) {
     var L = A.h[A.s], i, j, q, m, x, w, u, k, b = kr ? kr.broken : null, on = typeof b === 'number';
     if (on) A.away = true; else if (A.away && A.lv > 0 && (A.cut || A.lv > 3)) A.away = false;
@@ -206,10 +209,10 @@ if (w) {                                         // an arm, two pixels wide, fro
     if (dt === 0) { if (++A.held > 2) A.cut = true; } else A.held = 0;
     if (dt < 0 || dt > 0.5 || rdt > 0.5 || rdt < 0) A.cut = true;
     if (A.s < 0 || kr && kr.snap || !kr && abs(k - A.k) > 0.2) { A.lv = want; A.y = goal(); A.u = want / PEAK; A.v = 0; A.cut = true; A.s = -1; }
-    A.k = k; A.r0 = now; i = floor(now * 10); if (i !== A.at) { A.at = i; tick(want); if (i % (A.lv === PEAK ? 2 : 3) === 0) A.f = (A.f + 1) % WAVE; }
+    A.k = k; A.r0 = now; i = floor(now * 10); if (i !== A.at) { A.at = i; tick(want); q = r ? joined(r) : -1; if (!(q >= 0 && q < 0.55) && i % (A.lv === PEAK ? 2 : 3) === 0) A.f = (A.f + 1) % WAVE; }
     // it is behind him. When he has gone elsewhere it is there, later; at the last it is there at once
-    to = A.rx - cx + cx * FAR + (A.lv === PEAK && r && r.eyeX !== undefined ? (r.flip ? -1 : 1) * (r.eyeX - 4) : 0); if (rdt < 0 || rdt > 0.1) rdt = 0.1;
-    if (A.s < 0) { A.sx = to; A.pxs = A.px - cx; } else { w = to - A.sx; A.sx += max(-1, min(1, w)) * min(abs(w), rdt * (A.lv === PEAK || A.busy ? 90 : 14)); w = A.px - cx - A.pxs; A.pxs += max(-1, min(1, w)) * min(abs(w), rdt * 160); }
+    to = A.rx - cx + cx * FAR + (A.lv === PEAK && r && r.eyeX !== undefined ? (r.flip ? -1 : 1) * (r.eyeX - 4) : 0); q = r ? joined(r) : -1; if (q >= 0 && A.lv === PEAK) to += ((A.st.p.x + (A.st.p.flip ? -1 : 1) * (A.st.p.eyeX - 4)) - (r.x + (r.flip ? -1 : 1) * (r.eyeX - 4))) / 2; if (rdt < 0 || rdt > 0.1) rdt = 0.1;
+    if (A.s < 0) { A.sx = to; A.pxs = A.px - cx; } else { w = to - A.sx; A.sx += max(-1, min(1, w)) * min(abs(w), rdt * (q >= 0 ? 24 : A.lv === PEAK || A.busy ? 90 : 14)); w = A.px - cx - A.pxs; A.pxs += max(-1, min(1, w)) * min(abs(w), rdt * 160); }
     A.s = OF[A.lv]; A.seen = 1; A.t = t; q = A.lv === PEAK ? 0 : AY; if (q && q < 3 && R.Art.more9) { hush(); if (A.st && !A.busy) A.st.fx.clear(); A.cut = false; R.Art.more9(g, q, cx, fy, bot, now); return; }      // when the day is there it is there, wherever they stand
     if (q) { R.Art.night9(g, cx, fy, bot); g.save(); R.Art.ring9(g, cx, fy); }
     paint(g, cx, fy, bot, now, kr); if (q) { g.restore(); R.Art.round9(g, cx, fy, now); }
@@ -232,7 +235,7 @@ if (w) {                                         // an arm, two pixels wide, fro
     var h = HOUR[max(0, A.s)], bot = (o.bottom || fy + 44) - fy, r = A.st && A.st.r, d, i, x, n, q = A.lv === PEAK ? 0 : AY;
     if (q && q < 3) { R.Art.over9(g, q, cx, fy); return; } if (q) { g.save(); R.Art.ring9(g, cx, fy); }
     grass(g, h, 0, h.dark, cx, fy, bot);
-    if (r && r.who === 'k9' && R.Art.laid9 && R.Art.laid9(r)) { g.fillStyle = hex[h.dark]; d = r.flip ? -1 : 1; for (i = 0; i < OVER.length; i++) { x = round(r.x - cx + d * OVER[i][0]); n = OVER[i][1]; g.fillRect(x, fy + 3 - n, 1, n); g.fillRect(x + 1, fy + 1 - n, 1, 3); } }
+    if (r && r.who === 'k9' && R.Art.laid9 && R.Art.laid9(r)) { g.fillStyle = hex[h.dark]; d = r.flip ? -1 : 1; for (i = 0; i < OVER.length; i++) { x = round((r.lie9 === undefined ? r.x : r.lie9) - cx + d * OVER[i][0]); n = OVER[i][1]; g.fillRect(x, fy + 3 - n, 1, n); g.fillRect(x + 1, fy + 1 - n, 1, 3); } }
     r = A.st && A.st.p; if (r && R.Art.sunk9 && R.Art.sunk9(r)) { g.fillStyle = hex[h.dark]; x = round(r.x - cx + (r.flip ? -1 : 1) * R.Art.sunk9(r)); g.fillRect(x - 4, fy + 1, 9, 3); g.fillRect(x - 4, fy - 3, 1, 4); g.fillRect(x - 2, fy - 5, 1, 6); g.fillRect(x + 2, fy - 4, 1, 5); g.fillRect(x + 4, fy - 2, 1, 3); }
     grass(g, h, 2, h.near, cx, fy, bot);
     if (bot > 34) { d = [0, 0, 1, 2, 2, 1][A.f]; Z.put(g, A.reed[d][0], cx, fy); Z.put(g, A.reed[d][1], cx, fy); i = A.h[max(0, A.s)].flower; for (x = round(STEM + 1 + d * 2 - cx * 1.35) % AGAIN - (i.width >> 1); x < 180; x += AGAIN) g.drawImage(i, x, fy + 64 - i.height); }

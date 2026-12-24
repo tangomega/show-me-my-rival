@@ -61,13 +61,13 @@
   function choice(m, w, mine1) {             // which drawing this blow gets, or ''. mine1: the player struck it
     var p = 'st' + st.act, quiet = st.act === 9 || st.act === 4; visit();
     if (w < 2 && MEM.exch - MEM.last <= FAR0) return '';
-    if (st.act === 9 && !(w === 2 && mine1)) return '';      // the quiet one keeps its picture: a drawing only if you kill him
+    if (st.act === 9) return '';              // the quiet field keeps its picture, always: flat paper among those pixels is another game
     if (m !== 'X' && MORE[p] && MEM.own !== MEM.visit) { MEM.own = MEM.visit; return p; }
     return quiet && w < 2 ? '' : pick(m === 'X' ? SEQ.X : (SEQ[m] || NOTHING).concat(SEQ.H));
   }
   var NOTHING = [], TIE = {};
   function ahead() {                         // whatever choice() could answer next: that is all prime() has to cut
-    var l = MORE['st' + st.act] && MEM.own !== MEM.visit ? ['st' + st.act] : [], k, q, i; if (st.act === 9) return l; for (i = 0; i < 5; i++) { k = 'SGFXE'.charAt(i); q = i === 4 ? pick(SEQ.END, true) : i === 3 ? pick(SEQ.X) : pick(SEQ[k].concat(SEQ.H)); if (q && l.indexOf(q) < 0) l.push(q); } return l;
+    var l = MORE['st' + st.act] && MEM.own !== MEM.visit ? ['st' + st.act] : [], k, q, i; if (st.act === 9) return []; for (i = 0; i < 5; i++) { k = 'SGFXE'.charAt(i); q = i === 4 ? pick(SEQ.END, true) : i === 3 ? pick(SEQ.X) : pick(SEQ[k].concat(SEQ.H)); if (q && l.indexOf(q) < 0) l.push(q); } return l;
   }
   function swapped(t) { swaps[swi = (swi + 1) & 3] = t; }
   function mayFlash(t, more) { var k, n = 0; for (k = 0; k < 4; k++) if (swaps[k] > 0 && M.abs(t - swaps[k]) < 1.05) n++; return n + more <= 3; }      // a drawing is two changes, in and out, two on end are three: never more than three in any second

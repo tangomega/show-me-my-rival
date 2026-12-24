@@ -42,7 +42,7 @@
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
         A.wide(true); yield* T.pass(i, o.one, numbers(o.one, !o.last && !!d().over), false);
-        if (o.last) { val = 0; yield* T.again(i + 1); A.word('ALL THAT IS LEFT', 23); yield* T.pass(i + 1, o.last, numbers(o.last, !!d().over, true), true); }
+        if (o.last) { val = 0; yield* T.again(i + 1); A.word('ONE LAST PUSH: ALL YOU HAVE', 23); yield* T.pass(i + 1, o.last, numbers(o.last, !!d().over, true), true); }
         if (o.done && !d().over) yield* T.rise(); else if (!o.done) yield* T.again(i + 1);
       }
       A.wide(false); on = false; val = 0; said = null; K.syncHp(); K.setLegal();
@@ -88,7 +88,7 @@
       o = ask_.o; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
       n = S.press && AMT[S.press] && o.can.indexOf(S.press) >= 0 ? AMT[S.press] : 0;
       breath(g, L.bandY + 5, 'YOU HAVE', o.p, H.TUNE.FULL, 28, n); breath(g, L.bandY + 16, 'IT HAS', o.r, H.TUNE.FULL, 19, 0);
-      R.Font.draw(g, 'PUSH ' + (o.n + 1) + ' OF ' + (o.of - 1) + ', THEN ALL THAT IS LEFT', 90, L.btnY - 16, 9, C2);
+      R.Font.draw(g, 'PUSH ' + (o.n + 1) + ' OF ' + (o.of - 1) + '. KEEP SOME FOR THE END', 90, L.btnY - 16, 9, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; c = can ? 21 : 5;
         g.fillStyle = hex(c); g.fillRect(x, y, 56, L.btnH); g.fillStyle = hex(3); g.fillRect(x + 1, y + 1, 54, L.btnH - 2); g.fillStyle = hex(1); g.fillRect(x + 2, y + 2, 52, 1);
