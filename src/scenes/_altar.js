@@ -91,7 +91,7 @@
     }
     function at(a) { return st.screenX(a); }
     function num(side, text, col, big, up) { var a = side === 'p' ? P : V, f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = a; }
-    var row = 0;
+    var row = 0, torn = S.duel.altar.stolen;     // torn: the button that is out of the panel right now
     function word(text, col, big) { K.floatText(text, 90, L.arenaY + 34 + (row % 3) * 13, col, big); row++; }
 
     // A fight that opens in the middle: everything where it stands.
@@ -246,12 +246,12 @@
     // The button itself leaves the panel, and hangs in his hand.
     function* theft(m) {
       st.kit.reset(); st.kit.dark(0.5); st.kit.play(V, 'tell_F', 0.16); sfx('steal'); E.buzz([20, 30, 80]);
-      fly = { m: m, t: 0, dur: 0.42, back: false }; st.kit.shake(3); K.setLegal();
+      fly = { m: m, t: 0, dur: 0.42, back: false }; torn = m; st.kit.shake(3); K.setLegal();
       yield 0.42; fly = null; read(); st.kit.dark(0); sfx('lock'); st.kit.ring(V.x, -30, 46, 1, 0.3, MCOL[m], 4); E.flash(MCOL[m], 0.08);
-      word(ui('holds', { move: WORD[m] }), 19); K.say(line('steal_' + m)); yield 0.34;
+      K.say(line('steal_' + m)); yield 0.34;
     }
     function* giveBack(m, burn) {
-      fly = { m: m, t: 0, dur: 0.3, back: true }; sfx('give_back'); if (!burn) word(ui('returned'), 21); read(); yield 0.3; fly = null; E.shake(3, 0.2); E.flash(MCOL[m], 0.1);
+      fly = { m: m, t: 0, dur: 0.3, back: true }; sfx('give_back'); if (!burn) word(ui('returned'), 21); read(); yield 0.3; fly = null; torn = null; E.shake(3, 0.2); E.flash(MCOL[m], 0.1);
       if (burn) { sfx('ember', { pitch: 0.7 }); word(ui('burning', { move: WORD[m] }), 22, true); }
       K.setLegal(); yield 0.12;
     }
@@ -402,7 +402,7 @@
       else if (nextD.change === 'mirror') yield* falseTitle();
       else { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
-      S.duel = duel; K.setForm(duel);
+      S.duel = duel; K.setForm(duel); torn = null;
       if (AU) AU.music(S.form.music, 0.25);
       if (AU && AU.tollCount && duel.altar.toll !== null) AU.tollCount(duel.altar.toll, 0);
       bars.p = duel.altar.poise.p / duel.altar.max.p; bars.r = 0; bars.fr = 0;
@@ -417,7 +417,7 @@
       read(); ended = false; stripT = 0;
       D = duel.altar.stolen ? null : opener();
       if (D) K.say(D, true);
-      cards(S.form.cards);
+      i = due; due = []; cards(S.form.cards); cards(i);       // what is new here comes before what is still untold
       S.noSkip = false;
     };
 
@@ -545,7 +545,7 @@
     room.draw = function (g) {
       var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
       if (title) { drawTitle(g); return; }
-      if (!over || cut || over.t < 0.3) st.draw(g);
+      if (cut) { g.fillStyle = hex(1); g.fillRect(0, 0, 180, E.H); } else if (!over || !over.real) st.draw(g);
       if (over) { drawOver(g); return; }
       top = ended ? L.arenaY : strips(g);
       if (card) top = drawCard(g, top + 3);
@@ -603,7 +603,7 @@
       }
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m];
-        if (a.stolen === m || (fly && fly.m === m)) hole(g, x, y, m);
+        if (torn === m) hole(g, x, y, m);
         else if (S.input && S.legal[m] && (o = odds[m])) readout(g, x, y, o, a.burn === m, S.press === m);
       }
       if (fly) {
