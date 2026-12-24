@@ -9,6 +9,7 @@
 //   --toll p|r  the house of the Toll (heave7.js): opened by whoever strikes when the bell falls; w pushes harder than he does, l less, c as hard
 //   --shape p   the shapes of the Thief (shape7.js): opened by a win while he holds a move; w he is found or you are not, l the other way, 1 2 3 the window, the door, the stairs
 //   --red p|r   the row of the ruthless route instead (red7.js), opened by you or by him, in stage --stage 3 or 4
+//   --asks F    a picture of every choice, side by side in F.png
 //   --all       only checks: every path, both ends of the roof, no error, always back at the buttons
 'use strict';
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
@@ -48,7 +49,7 @@ const LOSES = { S: 'G', G: 'F', F: 'S' }, BEATS = { S: 'F', G: 'S', F: 'G' }, KE
 async function pick(p, m) { await p.evaluate(k => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true })); }, KEY[m]); }
 
 async function play(b, steps, o) {
-  let p = await open(b, o.seed, o.scale || 1), log = [], stuck = false, ff = null, shots = [], t0 = 0;
+  let p = await open(b, o.seed, o.scale || 1), log = [], asked = [], stuck = false, ff = null, shots = [], t0 = 0;
   await jump(p, o.seed);
   const wait = async () => { if (!(await p.evaluate(() => __run(3600)))) stuck = true; return p.evaluate(() => __peek()); };
   let k = await wait(), n = 0;
@@ -78,6 +79,7 @@ async function play(b, steps, o) {
       const e = p.errs; await p.close(); p = await open(b, o.seed + 1, 1, stored); p.errs.push(...e); await p.evaluate(() => { for (let i = 0; i < 60; i++) __one(16); RIVAL.Game.resume(); }); k = await wait();
       if (JSON.stringify([k.press, k.seal, k.hp, k.tell]) !== was) log.push('RELOAD DIFFERS ' + was + ' / ' + JSON.stringify([k.press, k.seal, k.hp, k.tell]));
     }
+    if (o.asks) asked.push(await p.evaluate(() => { for (let i = 0; i < 40; i++) __one(1000 / 60); return document.getElementById('game').toDataURL('image/png'); }));
     let m = s === 'o' ? 'B' : s === 'c' ? k.seal : s === 'l' ? BEATS[k.seal] : LOSES[k.seal];
     if (SH) { const l = ['S', 'G', 'F'].filter(q => k.legal[q]), same = (s === 'w') === !k.press.half; m = +s ? 'SGF'[s - 1] : l.find(q => (q === k.seal) === same) || l[0]; }
     else if (HV) { const l = ['S', 'G', 'F'].filter(q => k.legal[q]), n = { S: 1, G: 2, F: 3 }; m = +s ? 'SGF'[s - 1] : l.find(q => s === 'c' ? q === k.seal : s === 'w' ? n[q] > n[k.seal] : n[q] < n[k.seal]) || (s === 'w' ? l[l.length - 1] : l[0]); }
@@ -87,6 +89,10 @@ async function play(b, steps, o) {
     log.push(s + ':' + m + ' (it ' + a.seal + ') held ' + (k.press ? k.press.held : '-') + ' hp ' + k.hp.join('/') + (k.over ? ' over ' + k.over : ''));
   }
   if (o.film) { await film(o.tail || 1.5); ff.stdin.end(); await new Promise(z => ff.on('close', z)); fs.writeFileSync(o.film + '.json', JSON.stringify({ frames: await p.evaluate(() => __fn), audio: (await p.evaluate(() => __audio)).map(a => [a[0] - t0, a[1], a[2], a[3]]) })); }
+  if (o.asks && asked.length) {
+    const url = await p.evaluate(async l => { const im = await Promise.all(l.map(s => new Promise(z => { const i = new Image(); i.onload = () => z(i); i.src = s; }))), w = im[0].width + 4, c = document.createElement('canvas'); c.width = w * im.length; c.height = im[0].height; im.forEach((i, k) => c.getContext('2d').drawImage(i, k * w, 0)); return c.toDataURL('image/png'); }, asked);
+    fs.writeFileSync(o.asks + '.png', Buffer.from(url.split(',')[1], 'base64'));
+  }
   if (o.strip) {
     const url = await p.evaluate(async shots => { const im = await Promise.all(shots.map(s => new Promise(z => { const i = new Image(); i.onload = () => z(i); i.src = s; }))), w = im[0].width, h = im[0].height, cols = Math.max(3, Math.floor(1980 / (w + 3))), c = document.createElement('canvas'); c.width = cols * (w + 3); c.height = Math.ceil(im.length / cols) * (h + 3); const g = c.getContext('2d'); im.forEach((i, k) => g.drawImage(i, k % cols * (w + 3), (k / cols | 0) * (h + 3))); return c.toDataURL('image/jpeg', 0.86); }, shots);
     fs.mkdirSync(OUTD, { recursive: true }); const f = path.join(OUTD, (SH ? 'shape_' + SH : HV ? 'toll_' + HV : EC ? 'echo_' + EC : KN ? 'knot_' + KN : RED ? 'red_' + RED : 'play_') + steps.join('') + '.jpg'); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); log.push(f);
@@ -98,7 +104,7 @@ if (require.main === module) (async () => {
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
   const list = has('all') ? RED ? ['o', 'w.w.w.w', 'l.l.l.l', 'c.c.c.c', 'w.l.w.l', 'l.w.c.o', 'l.o', 'w.w.o', 'l.l.o', 'w.c.l.o'] : ['w.w.w', 'o', 'w.o', 'w.w.o', 'l', 'w.l', 'w.w.l', 'c.w.c.w.c.w', 'c.c.o'] : [process.argv[2] || 'w.w.w'], seeds = has('all') ? [1, 2, 3, 4, 5] : [+arg('seed', 1)];
   for (const l of list) for (const seed of seeds) {
-    const r = await play(b, l.split('.'), { seed, scale: +arg('scale', 1), strip: +arg('strip', 0), film: arg('film', null), think: +arg('think', 0.6), verbose: has('verbose'), reload: has('reload') || (has('all') && seed === 2) });
+    const r = await play(b, l.split('.'), { seed, scale: +arg('scale', 1), strip: +arg('strip', 0), film: arg('film', null), asks: arg('asks', null), think: +arg('think', 0.6), verbose: has('verbose'), reload: has('reload') || (has('all') && seed === 2) });
     const e = r.errs.length || r.stuck || r.log.some(x => /DIFFERS|never/.test(x)); if (e) bad++;
     console.log((e ? 'FAIL ' : 'ok   ') + l + ' #' + seed + '  ' + r.log.join(' | ') + (r.stuck ? ' STUCK' : '') + (r.errs.length ? '\n   ' + r.errs[0].slice(0, 500) : ''));
   }

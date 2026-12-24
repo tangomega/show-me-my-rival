@@ -78,10 +78,8 @@
       var o, i, m, x, y, dn, can, mine, a, n;
       if (!ask_ || !S.input) return;
       o = ask_.o; mine = o.hides === 'p'; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
-      y = L.btnY - 41;
-      if (mine) { R.Font.draw(g, 'IT CUTS YOUR SHAPE: YOU TAKE ' + o.hit + (o.hit >= o.php ? '!' : ''), 90, y, 19, C2); R.Font.draw(g, o.last ? 'IT CUTS PAPER: YOU COME OUT' : 'IT CUTS PAPER: ONE CUT LEFT', 90, y + 10, 21, C2); }
-      else { R.Font.draw(g, 'CUT THE RIGHT ONE: IT TAKES ' + o.hit, 90, y, 21, C2); R.Font.draw(g, o.last ? 'CUT PAPER: IT COMES OUT' : 'CUT PAPER: ONE CUT LEFT', 90, y + 10, 19, C2); }
-      R.Font.draw(g, 'UNFOUND TWICE, ' + (mine ? 'YOU HIT' : 'IT HITS') + ' FOR:', 90, y + 26, 9, C2);
+      R.Font.draw(g, 'FOUND: ' + (mine ? 'YOU TAKE ' : 'IT TAKES ') + o.hit + (mine && o.hit >= o.php ? ' AND DIE' : ''), 90, L.btnY - 27, mine ? 19 : 21, C2);
+      R.Font.draw(g, 'IF NOT, ' + (mine ? 'IT TAKES' : 'YOU TAKE') + ':', 90, L.btnY - 13, mine ? 21 : 19, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; n = o.worth[m];
         g.fillStyle = hex(can ? 21 : 5); g.fillRect(x, y, 56, L.btnH); g.fillStyle = hex(3); g.fillRect(x + 1, y + 1, 54, L.btnH - 2); g.fillStyle = hex(1); g.fillRect(x + 2, y + 2, 52, 1);
@@ -89,9 +87,9 @@
         R.Font.draw(g, can ? NAME[m] : 'GONE', x + 28, y + L.btnH - 12, can ? 23 : 5, C2);
       }
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31); a = 'TRUE ' + ask_.n + ' IN 10';
-      R.Font.draw(g, (mine ? 'WHERE DO YOU HIDE? CUT ' : 'WHICH ONE IS IT? CUT ') + (o.n + 1) + ' OF ' + o.of, 90, L.arenaY + 3, 23, C2);
+      R.Font.draw(g, (mine ? 'HIDE FROM ITS BLADE. CUT ' : 'CUT IT, NOT THE PAPER. CUT ') + (o.n + 1) + ' OF ' + o.of, 90, L.arenaY + 3, 23, C2);
       R.Font.draw(g, (mine ? 'IT EYES THE ' : 'EYES IN THE ').replace('IN THE', S.tell === 'F' && !mine ? 'ON THE' : 'IN THE') + NAME[S.tell] + '. ' + a, 90, L.arenaY + 13, 9, C2);
-      R.Font.draw(g, mine ? o.at ? 'YOU ARE ' + (o.at === 'F' ? 'ON' : 'IN') + ' THE ' + NAME[o.at] + '. STAY OR GO' : 'ONLY YOU KNOW WHICH IS YOU' : !o.n ? 'IF IT MOVES, YOU HEAR A STEP' : ask_.step ? 'YOU HEARD A STEP: IT HAS MOVED' : 'NOT A SOUND: IT HAS NOT MOVED', 90, L.arenaY + 23, !mine && o.n ? 28 : 9, C2);
+      R.Font.draw(g, mine ? o.at ? 'YOU ARE ' + (o.at === 'F' ? 'ON' : 'IN') + ' THE ' + NAME[o.at] + '. STAY OR GO' : '' : !o.n ? '' : ask_.step ? 'YOU HEARD A STEP: IT HAS MOVED' : 'NOT A SOUND: IT HAS NOT MOVED', 90, L.arenaY + 23, !mine && o.n ? 28 : 9, C2);
     }
     function update(dt) { if (ask_) ask_.t += dt; }
     return { begin: begin, loop: loop, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; } };

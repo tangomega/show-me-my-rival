@@ -104,10 +104,10 @@ const RULE_CARDS = {
   fortify: ['mourner', 'bulwark']
 };
 // The scene's card schedule (src/scenes/_altar.js): rule cards appear only in duel 7, the first movement's from its intro
-// and each later movement's from its arrival (cfg.cards, three at most), one card a turn while the buttons are lit; the ones
-// in cfg.later wait for the first time their thing happens (R.Run.tell, asked before the seal and after the resolve). The
-// anchor below fails if the scene's card call sites change.
-// On a card, or (R.Run.QUIET) on the ? page only.
+// and each later movement's from its arrival (cfg.cards): one card a movement, the place's own rule, while the buttons are lit.
+// Every other card goes to the ? page; the ones in cfg.later when their thing first happens (R.Run.tell, asked before the seal
+// and after the resolve). Those in R.Run.COUNTED go nowhere: the buttons' numbers say them. The anchor below fails if the
+// scene's card call sites change.
 function shownAt(row, D) {
   return row.n === 7 ? (D.cards || []).concat((D.later || []).map(x => x.card), D.act === 6 ? ['strings'] : []).filter(id => own(R.Text.rules, id)) : [];
 }
@@ -117,15 +117,15 @@ const CARD_SITES = [
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: cards(S.form.cards);',
   'scenes/_altar.js: read(); stripT = 0; cards(S.form.cards); return;',
-  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || due.indexOf(id) >= 0 || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;',
+  'scenes/_altar.js: id = ids[i]; if (!(R.Text.rules || {})[id] || R.Run.COUNTED[id] || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
   "scenes/_altar.js: if (a.knot) { cards(['strings']); told7().strings = told7().strings || 1; }",
   'scenes/_altar.js: for (var k = 1; k < S.duel.phase; k++) cards((R.Run.cfg(run, { n: 7, phase: k }).cards || []).filter(lasting));',
   'scenes/_altar.js: cards(R.Run.laterOf(run, S.duel.phase).filter(function (id) { return told7()[id] === 1; }));',
-  'scenes/_altar.js: i = due.filter(lasting); due = []; cards(S.form.cards); cards(i);',
+  'scenes/_altar.js: due = null; cards(S.form.cards);',
   "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
-  'scenes/_altar.js: var now = due.filter(timely), id = now.filter(isLaw)[0] || now.filter(urgent)[0] || now[0], c = R.Text.rules[id], a = S.duel.altar;',
+  'scenes/_altar.js: var id = due, c = R.Text.rules[id], a = S.duel.altar;',
   'scenes/_learn.js: var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};'
 ];
 

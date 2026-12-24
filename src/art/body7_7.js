@@ -54,7 +54,7 @@
     var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand;
     if (what !== 2) shard(LONG, s[0], s[1], e[0], e[1], far ? T3 : T4, far ? T2 : T3); if (what === 1) return;
     shard(SHORT, e[0], e[1], h[0], h[1], far ? T3 : WHITE, far ? T1 : T3);
-    C.next(); if (far && K.fg > 0.5) C.hand(h[0], h[1], M.atan2(h[1] - e[1], h[0] - e[0]) / RAD, FISTF, true, 0); else C.cap(h[0], h[1], 1.6, h[0], h[1], 1.6, far ? FISTF : FIST);
+    C.next(); if (K.fg > (far ? 0.5 : 1.5)) C.hand(h[0], h[1], M.atan2(h[1] - e[1], h[0] - e[0]) / RAD, far ? FISTF : FIST, true, 0); else C.cap(h[0], h[1], 1.6, h[0], h[1], 1.6, far ? FISTF : FIST);
   }
   var FOOT = [-1.8, 0, 7.4, 0, 1.2, 3.4, -1.4, 3.4];
   function leg(K, far) {

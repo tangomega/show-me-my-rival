@@ -88,7 +88,7 @@
     var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
     if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.9, e[0], e[1], 1.7, far ? skinF : skin); } if (what === 1) return;
     C.next(); C.cap(e[0], e[1], 2.0, h[0] - dx * 2, h[1] - dy * 2, 1.5, far ? wrapF : wrap);
-    if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, skinF, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? skinF : skin);
+    if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, far ? skinF : skin, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? skinF : skin);
   }
   function wrapCol(U, V, T, inner) { return V > 1 - TEETH[U * 12 | 0] ? 0 : inner ? INK : T > 0.35 ? G1 : INK; }
   var TEETH = [0, 0.2, 0.36, 0.1, 0, 0.24, 0.4, 0.12, 0, 0.3, 0.16, 0, 0];

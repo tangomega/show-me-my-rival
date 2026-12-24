@@ -52,13 +52,14 @@
     [[0.505, 0.03, 0.188], [0.24, 0.15, 0.11], [3, 34, 60], 0.17, 0.049]        // forefinger
   ];
   var PULL = [[-3, -4, -2], [-16, -10, -6], [-20, -14, -6], [-8, -10, -8]];            // the same hand, a moment later: what it adds
+  var SHUT = [34, 46, 40];                                                   // and what one finger does that closes
   function proj(q, S, o) {                                                    // -> picture: x right, y down, z towards us; in fine pixels
     var c = cos(DROOP), s = sin(DROOP), f = q[0] * c + q[1] * s, u = q[1] * c - q[0] * s, x = -f * CP + q[2] * SP, z = f * SP + q[2] * CP;
     o = o || []; o[0] = x * S; o[1] = -(u * CT - z * ST) * S; o[2] = (z * CT + u * ST) * S; return o;
   }
-  function joints(pull) {                                                     // all the points of it
+  function joints(pull, shut) {                                                     // all the points of it
     var J = { F: [], T: [] }, i, j, F, p, a, g;
-    for (i = 0; i < 4; i++) { F = FING[i]; p = F[0].slice(); g = [p.slice()]; for (j = 0; j < 3; j++) { a = (F[2][j] + PULL[i][j] * pull) * PI / 180 - DROOP; p = [p[0] + F[1][j] * cos(a) * cos(F[3]), p[1] - F[1][j] * sin(a), p[2] + F[1][j] * cos(a) * sin(F[3])]; g.push(p); } J.F.push(g); }
+    for (i = 0; i < 4; i++) { F = FING[i]; p = F[0].slice(); g = [p.slice()]; for (j = 0; j < 3; j++) { a = (F[2][j] + PULL[i][j] * pull + (shut && i === 2 ? SHUT[j] : 0)) * PI / 180 - DROOP; p = [p[0] + F[1][j] * cos(a) * cos(F[3]), p[1] - F[1][j] * sin(a), p[2] + F[1][j] * cos(a) * sin(F[3])]; g.push(p); } J.F.push(g); }
     J.T = [[0.10, -0.03, 0.10], [0.275, -0.085, 0.25], [0.40, -0.155 + 0.03 * pull, 0.285], [0.485, -0.235 + 0.05 * pull, 0.265]];
     J.W = [0, 0, 0]; J.E = [-1.0, 0.10, -0.16];
     return J;
@@ -79,7 +80,7 @@
   function along(a, b, t) { return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; }
   // S: length of the hand in units; arm: how much forearm, in hands; o: what it is made of
   function* buildHand(S, arm, pull, o) {
-    var J = joints(pull), P2 = S * 2, w = M.ceil((1.16 + arm * 0.72) * P2), h = M.ceil((0.80 + arm * 0.36) * P2), n = w * h, i, j, F, r, wr = [0, -0.005, 0];
+    var J = joints(pull, o.shut), P2 = S * 2, w = M.ceil((1.16 + arm * 0.72) * P2), h = M.ceil((0.80 + arm * 0.36) * P2), n = w * h, i, j, F, r, wr = [0, -0.005, 0];
     B = { S: P2, w: w, h: h, x: M.round(-0.90 * P2), y: M.round(-(0.20 + arm * 0.36) * P2), Z: new Float32Array(n).fill(NO), X: new Float32Array(n), Y: new Float32Array(n), N: new Float32Array(n), T: new Float32Array(n), U: new Float32Array(n), M: new Uint8Array(n) };
     // the back of the hand: four bones and the heel of the thumb, melted into one block
     for (i = 0; i < 4; i++) { F = FING[i][0]; piece([0.05, 0.0, -0.075 + i * 0.05], 0.078, [F[0] - 0.035, F[1] - 0.02, F[2] * 0.93], 0.072, o.palm, 0.14); yield; }
@@ -237,6 +238,7 @@
     function* () { tmp = yield* evening(); }, function* () { A.sky = yield* sea(tmp); tmp = null; },
     function* () { A.fl = [(yield* boards(1))]; }, function* () { A.fl.push((yield* boards(0))); }, function* () { A.edge = (yield* edge()); A.ap = (yield* apron()); A.cup = (yield* cup()); A.fm = FL.map(flame); },
     function* () { tmp = yield* buildHand(84, 1.6, 0, LI); }, function* () { A.h2 = [yield* cut(tmp, TON[2], KEY)]; tmp = null; },
+    function* () { LI.shut = true; tmp = yield* buildHand(84, 1.6, 0, LI); LI.shut = false; }, function* () { A.grip = yield* cut(tmp, TON[2], KEY); tmp = null; },
     function* () { A.h1 = [drawn(1.15, TON[1], 0, 1)]; yield; A.h1.push(drawn(1.15, TON[1], 1, 1)); yield; A.h0 = [drawn(0.68, TON[0], 0)]; yield; A.h0.push(drawn(0.68, TON[0], 1)); },
     function* () { A.dn = night(); yield; A.wv = [(yield* wave(V0, V2)), (yield* wave(INK, V1))]; }, function* () { A.fr = (yield* sides()); A.pel = (yield* pelmet()); },
     function* () { A.bd = [yield* little(0.8), yield* little(0.5)]; yield; A.dl = CUTS.map(function (c) { return c.map(doll); }); A.c0 = chain([A.h0, A.h1, A.h2], [0, 6, 13], [0, 7, 9], -58); A.c1 = chain([A.h0, A.h1, A.h2], [0, 3, 2], [0, 5, 6], -57); }
@@ -267,7 +269,7 @@
     if (H) { x = H.x - cx; y = H.y; v = H.tug ? 1 : 0; H.D = A.D; H.last = A.hy[2]; H.storey = STOREY; }                          // a scene holds the hands itself (src/scenes/scene7_wager.js)
     if (abs(v) > 0.28 && abs(A.vx) <= 0.28) A.tug = 0; A.vx = v; A.tug += max(0, dt);
     if (A.c !== (A.n ? A.c1 : A.c0)) { A.c = A.n ? A.c1 : A.c0; A.h = A.c.h; j = true; }                                      // changed while nobody looked
-    if (A.fresh || dt > 0.5 || dt < 0 || A.unseen || A.cross > 1.6 && A.busy) { A.D = x > 90 ? -1 : 1; A.cx0 = cx; }
+    if (A.fresh || dt > 0.5 || dt < 0 || !(H && H.at) && (A.unseen || A.cross > 1.6 && A.busy)) { A.D = x > 90 ? -1 : 1; A.cx0 = cx; }
     A.cross = (x > 90) === (A.D > 0) ? A.cross + max(0, dt) : 0;
     i = A.D > 0 ? 40 : 140; q = x - i;
     q = o.floorY; UPS[1] = A.n ? 0 : (147 - q) * (q > 147 ? 0.35 : 0.2); UPS[2] = A.n ? 0 : (147 - q) * (q > 147 ? 0.62 : 0.5); q = x - i;                            // a tall picture gives the strings more room
@@ -286,8 +288,12 @@
   // Whoever climbs past the last hand comes to the last hand
   var STOREY = 210;
   function again(g, fy) {
-    var i, k, y; if (fy - STOREY + A.hy[2] < -50) { ropes(g, 2, false, fy); return; }
-    for (i = 1; i < 9; i++) { y = fy - i * STOREY; if (y + A.hy[2] > 420) continue; for (k = 0; k < 4; k++) string(g, px(2, k, 1), y + py(2, k, 1), px(2, k, 0), y + STOREY + py(2, k, 0), B4); if (y + A.hy[2] < -50) return; handAt(g, 2, y); }
+    var i, k, y, H = A.opts && A.opts.hands, w = 0, u; if (fy - STOREY + A.hy[2] < -50) { ropes(g, 2, false, fy); return; }
+    for (i = 1; i < 9; i++) {
+      u = w; w = H && H.at === i ? H.down : 0; y = fy - i * STOREY + w; if (y + A.hy[2] > 420) continue;                              // one of them has come down (scene7_wager.js)
+      for (k = 0; k < 4; k++) string(g, px(2, k, 1), y + py(2, k, 1), px(2, k, 0), y - w + STOREY + u + py(2, k, 0), B4);
+      if (y + A.hy[2] < -50) return; if (w && H.shut) sp(g, A.grip, A.hx[2], y + A.hy[2], A.D < 0); else handAt(g, 2, y);
+    }
   }
   function back(g, t, cx, fy, o) {
     var dt = t - A.t, n, x, y, i, s, d, a, q;

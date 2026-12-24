@@ -23,10 +23,10 @@
   // ================================================================ where the steel is: fills bx by (grip) ex ey (point), world units
   var bx = 0, by = 0, ex = 0, ey = 0, mvx = 0, mvy = 0;
   function steelOf(a) {
-    var s = a.rig7, h, d = a.flip ? -1 : 1, r, x, y;
+    var s = a.rig7, h, d = a.flip ? -1 : 1, v, r, x, y;
     if (s && s.hn > 0 && a.def && a.def.hd) {
-      h = s.hist; r = h[2] * PI / 180; bx = a.x + d * h[0]; by = a.y - h[1]; ex = bx + d * M.cos(r) * h[3]; ey = by - M.sin(r) * h[3];
-      if (s.hn > 2) { r = h[12] * PI / 180; x = a.x + d * (h[10] + M.cos(r) * h[13]); y = a.y - h[11] - M.sin(r) * h[13]; mvx = ex - x; mvy = ey - y; } else mvx = mvy = 0;
+      h = s.hist; v = a.over ? -1 : 1; r = h[2] * PI / 180; bx = a.x + d * h[0]; by = a.y - v * h[1]; ex = bx + d * M.cos(r) * h[3]; ey = by - v * M.sin(r) * h[3];      // over: he hangs with his feet up (_stage7.js, hdBody)
+      if (s.hn > 2) { r = h[12] * PI / 180; x = a.x + d * (h[10] + M.cos(r) * h[13]); y = a.y - v * (h[11] + M.sin(r) * h[13]); mvx = ex - x; mvy = ey - y; } else mvx = mvy = 0;
     } else { bx = a.x + d * 9; by = a.y - 24; ex = bx + d * 26; ey = by - 6; mvx = d * 9; mvy = 2; }
   }
 
@@ -469,10 +469,10 @@
   var TN = 8, TRK = [track(), track()];
   function track() { return { hit: false, s: new Float32Array(44), p: new Float32Array(TN * 5), n: 0, clk: -1, fast: -9, who: null, fl: false, at: -1, m: 0, w: 0, col: null, x: new Float32Array(44), y: new Float32Array(44), u: new Float32Array(44), v: new Float32Array(44) }; }
   function follow(a, q) {
-    var s = a.rig7, h, p = q.p, i, d = a.flip ? -1 : 1, r, dx, dy;
+    var s = a.rig7, h, p = q.p, i, d = a.flip ? -1 : 1, v = a.over ? -1 : 1, r, dx, dy;
     if (!s || a.hidden || !(s.hn > 0) || !a.def || !a.def.hd) { q.n = 0; return; } if (st.clock === q.clk) return; if (st.clock < q.clk || q.who !== a.who || q.fl !== a.flip) q.n = 0;
     q.clk = st.clock; q.who = a.who; q.fl = a.flip; h = s.hist; for (i = TN * 5 - 1; i > 4; i--) p[i] = p[i - 5]; r = h[2] * PI / 180;
-    p[0] = a.x + d * h[0]; p[1] = a.y - h[1]; p[2] = M.atan2(-M.sin(r), d * M.cos(r)); p[3] = h[3]; p[4] = h[4] === 1 && s.fi >= a.def.contact - 1 ? 1 : 0; if (q.n < TN) q.n++;
+    p[0] = a.x + d * h[0]; p[1] = a.y - v * h[1]; p[2] = M.atan2(-v * M.sin(r), d * M.cos(r)); p[3] = h[3]; p[4] = h[4] === 1 && s.fi >= a.def.contact - 1 ? 1 : 0; if (q.n < TN) q.n++;
     if (q.n > 1 && M.abs(p[0] - p[5]) + M.abs(p[1] - p[6]) > 40) q.n = 1;
     if (q.n > 1 && p[4]) { dx = p[0] + M.cos(p[2]) * p[3] - p[5] - M.cos(p[7]) * p[8]; dy = p[1] + M.sin(p[2]) * p[3] - p[6] - M.sin(p[7]) * p[8]; if (dx * dx + dy * dy > 60) { q.fast = now(); q.at = -1; q.hit = false; } }
   }
@@ -545,6 +545,7 @@
   function doAfter(x, y, d, pw) { if (B.act(st.act).clean) return; var e = add('rags', x, y, d, pw); e.act = st.act; e.n = 2 + pw * 2 | 0; if (st.act > 7) return; e = add('fall', x, 0, d, pw); e.act = st.act; e.n = 3 + pw * 3 | 0; }
   function blow(c, how, d, pw, y, col) {
     var m, L = c.L, k, q; if (!X || !brush()) return; m = moveOf(col); tell(L.x - d * 4, y, d, pw, m, c.W, c.fatal, false); for (k = 0; k < 2; k++) { q = TRK[k]; if ((k ? X.V : X.P) === c.W && m !== 'F' && q.n > 1) { q.fast = now(); q.at = -1; q.hit = true; } else { q.fast = -9; q.n = 0; } } dimW = 0; dimT = 0;
+    if (st.act === 9 && c.broke && !c.fatal) { shock(L.x, d, 1.7); return; }      // the quiet field: no stone breaks, both cloaks feel it (the grass: fx7.js, ripple)
     lamp(L.x - d * 6, y, pw, m); if (how === 'slam') { doSlabs(L.x - d * 4, d, pw); doWall(L.x + 6, 1, pw * 0.9); doWall(L.x - 6, -1, pw * 0.6); doChips(L.x, -3, d, pw, 5 + pw * 7 | 0); shock(L.x, d, 0.5 + pw * 0.4); }
     else if (pw >= 1.05) { if (m === 'S') doGash(L.x - d * 20, d, 44 + 26 * pw | 0); else if (m === 'G') doSlabs(L.x + d * 4, d, pw * 0.75); else doWall(L.x + d * 4, d, pw); doChips(L.x, m === 'F' ? y : -3, d, pw, 4 + pw * 4 | 0); shock(L.x, d, pw * 0.75); } else if (pw > 0.6) doChips(L.x - d * 3, -4, d, pw * 0.8, 3);
     if (pw >= 1.05) doAfter(L.x, y, d, pw);
@@ -556,7 +557,7 @@
   function land(a) { var h; if (!X || !brush()) return; h = (a.mh || 0) + M.max(0, -(a.my0 || 0)); if (h < 34) return; h = M.min(1.2, h / 62); doWall(a.x + 5, 1, h); doWall(a.x - 5, -1, h * 0.75); if (h > 0.8) doChips(a.x, -2, a.vx < 0 ? -1 : 1, 0.6, 4); }
   var dimL = -9;
   function wind(a, lead) { if (!X || !ctx || ctx.done || a !== ctx.W || ctx.clash || ctx.pow < 1.05 || !(lead > 0.055) || M.abs(R.Engine.real - dimL) < 1.4) return; dimL = R.Engine.real; dimW = (ctx.fatal ? 0.62 : 0.42) * (st.act === 4 || X.calm ? 0.4 : 1); dimT = lead + 0.05; }
-  function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
+  function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; R.Art.ink7.still = st && st.act === 9 && !c.fatal; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
   function choose(on) { var k; if (!on && choosing) for (k = 0; k < EN; k++) if (ev[k].on && !lying(ev[k])) ev[k].on = false;      // what the pause swept away does not come back
     choosing = on; if (on) { gust = 0; dimT = dimK = dragT = 0; Q.on = false; Q.want = null; } }
   function peak(mode, bg) {

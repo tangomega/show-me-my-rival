@@ -357,9 +357,10 @@
     if (lies) def = merged(def, { honesty: num(def.honesty, base.honesty) - lies });
     if (!so && R.Karma.recital(run.scars)) {     // six endings, not all of a kind: he has had six fights to get ready, too
       var MT = R.Karma.TUNE, sk = id === 4 ? 5 : k;
-      if (id !== 8) def = merged(def, { hp: Math.round(num(def.hp, base.rivalHp) * MT.MIX_HP[sk]), maxR: num(def.maxR, 0) + MT.MIX_R[sk] });
+      if (id !== 8) def = merged(def, { hp: Math.round(num(def.hp, base.rivalHp) * MT.MIX_HP[sk] * (id === 7 ? MT.MIX_7 : 1)), maxR: num(def.maxR, 0) + MT.MIX_R[sk] });
       def = merged(def, { hard: MT.MIX_HIT[sk] });
     }
+    if (so && R.Karma.TUNE.SOUL_R[so]) def = merged(def, { maxR: num(def.maxR, 0) + R.Karma.TUNE.SOUL_R[so] });
     return { def: def, base: base, k: k, hp: so === 'G' ? R.Karma.TUNE.HP_G[k] : num(def.hp, base.rivalHp) + (so ? R.Karma.TUNE.SOUL_HP[so] : 0), exploit: num(def.exploit, base.exploit) * (so ? R.Karma.TUNE.EXPLOIT[so] : 1), honesty: num(def.honesty, base.honesty) };
   }
   // The pure route this seventh fight is on. A merciful one ends with the first of its stages that he did not live through.
@@ -429,9 +430,9 @@
     }
     return out;
   }
+  // What the numbers on the buttons already count, or what says itself when it happens. No card and no line on the ? page.
+  var COUNTED = { scars: 1, hand_S: 1, hand_G: 1, hand_F: 1, hand_B: 1, learn: 1, edge: 1, burn: 1, six_3: 1, six_4: 1, wheel_2: 1, wheel_3: 1, bulwark: 1, borrower: 1, jester: 1 };
   // Cards that only mean something while their movement (or its rule, in the finale) is on.
-  // Cards that change no choice: never dealt, they go straight to the ? page (R.Learn), which lights up for them.
-  var QUIET = { scars: 1, hand_S: 1, hand_G: 1, hand_F: 1, hand_B: 1, learn: 1, bulwark: 1, borrower: 1, strings: 1 };
   var LOCAL = { six_3: 1, six_4: 1, bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
   // The waiting cards whose moment is now, each of them once per fight: [R.Text.rules ids]. res: the result just resolved, or
   // null at the start of a turn (after R.Combat.beginTurn). What was told is kept on the run (run.told7: 1 its moment
@@ -535,7 +536,7 @@
         if (b && !b.relic && b.who === 'both' && !b.active && ids.indexOf(b.id) < 0) ids.push(b.id);
       }
     }
-    if (D.room === 'moon') ids = ids.filter(function (id) { return id !== 'no_encores'; });     // the eyes live on repeats: it must not forbid them
+    if (/^(moon|nave|wake)$/.test(D.room)) ids = ids.filter(function (id) { return id !== 'no_encores'; });     // these rooms live on repeats: it must not forbid them
     var hp = D.rivalHp - (run.duelN === 7 && D.act !== 8 && R.Altar.handOf(run.wheel7).indexOf('B') >= 0 ? R.Altar.TUNE.HAND_B : 0);
     var r = R.Combat.newFighter(hp, hp, ids);
     var fort = D.fortify + (run.duelN === 7 && D.act !== 8 ? R.Altar.scarOf(run.wheel7) : 0);
@@ -606,7 +607,6 @@
       vowed(p, run);
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
-    if (run.slip) R.Forge.stageSlips(run, run.duel);
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
     if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;       // he comes back furious: the air is already tight
     return run.duel;
@@ -696,7 +696,6 @@
       act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
-    R.Forge.stageSlips(run, run.duel);           // its signs are counted anew in every stage
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
     if (healed > 0) run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: healed });
     return run.duel;
@@ -1167,7 +1166,7 @@
       al.seen++;
       al.last = lawOr(run.law, al.last);
       if (formOr(run.form7)) { al.open = run.form7[0]; al.pair2 = al.pair; al.pair = pairOr(run.form7.slice(1, 3)); }
-      for (fk = 1; fk <= 3; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
+      for (fk = 1; fk <= 4; fk++) if (f7[fk]) al.fin[fk] = f7[fk];
       if (won) {
         al.end = R.Altar.choose(run.duel.altar && run.duel.altar.fin, null);
         if (al.law < R.Altar.LAWS.length) { al.law++; law = R.Altar.LAWS[al.law - 1].id; al.hi = Math.max(hiOf(al.hi), al.law); }
@@ -1202,7 +1201,7 @@
     phaseCount: phaseCount,
     tell: tell,
     ruleFor: ruleFor,
-    WHEN: WHEN, LOCAL: LOCAL, QUIET: QUIET, laterOf: laterOf,
+    WHEN: WHEN, LOCAL: LOCAL, COUNTED: COUNTED, laterOf: laterOf,
     RETURNS: RETURNS,
     reqOf: reqOf,
     repairRun: repairRun,

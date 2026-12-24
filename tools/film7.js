@@ -3,6 +3,7 @@
 //   node tools/film7.js strip <act> <cells> [every] [scale]   frames of real exchanges as a contact sheet; cells like SF,SS,GS (player, Rival), tells included
 //   node tools/film7.js key <act> [option]        the one picture staged by tools/key7_<act>.js (st, tick, R, opt), 1080 px wide
 //   node tools/film7.js scene <id> [every] [scale]  a long scene as a contact sheet (no id: their names)
+//   node tools/film7.js scenereel <id>            a long scene as numbered pictures, 30 a second
 //   node tools/film7.js reel <act> <cells> [karma as json|json] [end: v:clip:seconds,w:seconds]   a film at 30 pictures a second, as numbered files
 //   node tools/film7.js bench <act> [cells]        milliseconds a frame while they fight. SLOW=4 slows the processor like a phone's; PLAIN=1 leaves the chip's part out (it is painted by the processor here)
 //   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.  TALL=390 the whole phone screen.
@@ -12,7 +13,7 @@ let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(r
 const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
 const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
 const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js', 'scenes/soul7_merciful.js', 'scenes/soul7_deceitful.js']).filter(f => f !== 'game/scenes7.js');
-if (process.argv[2] === 'scene') FILES.splice(FILES.indexOf('scenes/_stage7.js'), 0, 'game/scenes7.js', ...fs.readdirSync(path.join(root, 'src/scenes')).filter(f => /^scene7_/.test(f)).sort().map(f => 'scenes/' + f));
+if (/^scene/.test(process.argv[2])) FILES.splice(FILES.indexOf('scenes/_stage7.js'), 0, 'game/scenes7.js', ...fs.readdirSync(path.join(root, 'src/scenes')).filter(f => /^scene7_/.test(f)).sort().map(f => 'scenes/' + f));
 (async () => {
   const [cmd, ...a] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), S = cmd === 'strip' ? (+a[3] || 2) : 4;
@@ -51,6 +52,17 @@ if (process.argv[2] === 'scene') FILES.splice(FILES.indexOf('scenes/_stage7.js')
       const cols = Math.floor(1900 / (180 * S)), w = fr[0].width, h = fr[0].height, o = document.createElement('canvas'), g = o.getContext('2d'); o.width = cols * (w + 3); o.height = Math.ceil(fr.length / cols) * (h + 3); g.font = '11px monospace';
       fr.forEach((f, i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(f, x, y); g.fillStyle = '#fd8'; g.fillText(i * every, x + 4, y + 13); }); return o.toDataURL('image/jpeg', 0.9);
     }, [a[0], +a[1] || 8, +a[2] || 1, !!process.env.LOSE]); if (/^data/.test(r)) save('scene_' + a[0] + (process.env.LOSE ? '_lose' : ''), r); else console.log(r);
+  }
+  else if (cmd === 'scenereel') {                                // the same as a film: numbered pictures, 30 a second
+    const dir = path.join(out, 'reel_' + a[0]); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    await p.evaluate(([id, lose]) => {
+      const q = RIVAL.Scenes7.all().filter(z => z.id === id)[0], n = +q.acts[0], c = q.cell, beat = { S: 'F', G: 'S', F: 'G' }, pm = c.length > 1 ? c[0] : lose ? beat[c] : c, rm = c.length > 1 ? c[1] : lose ? c : beat[c]; act(n); st.setWheel(null); window.over = false;
+      RIVAL.Engine.co(function* () { yield 0.4; yield* st.exchange(mk(pm, rm), { pm, rm, act: n, scene: q, hit() {} }); yield 0.5; window.over = true; });
+    }, [a[0], !!process.env.LOSE]);
+    for (let f = 0, done = false; !done && f < 600;) {
+      const r = await p.evaluate(() => { const o = []; for (let i = 0; i < 12 && !over; i++) { tick(1000 / 60); tick(1000 / 60); o.push(pic(4, 1)); } return [o, over]; });
+      for (const d of r[0]) fs.writeFileSync(path.join(dir, String(f++).padStart(4, '0') + '.jpg'), Buffer.from(d.split(',')[1], 'base64')); done = r[1];
+    } console.log(dir, fs.readdirSync(dir).length);
   }
   else if (cmd === 'reel') {                                     // a silent film: frames as numbered pictures, for ffmpeg
     const dir = path.join(out, 'reel_' + a[0]); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });

@@ -16,22 +16,30 @@ There is no neutral button: neutral is what mixing gives. The challenge of a roo
 
 | fight | piece of the seventh |
 |---|---|
-| 1 | how it opens: Strike the Six you killed, Guard he stands firm, Feint he lies at first |
-| 2 | second stage: Strike the Toll, Guard the Wager, Feint the Late Mirror |
-| 3 | what he brings |
+| 1 | stage 1: Strike the Six you killed, Guard the altar with a true first stance, Feint he waits in your body |
+| 2 | stage 4: Strike the Toll, Guard the Wager, Feint the Late Mirror |
+| 3 | stage 3, by the same table; and what he brings |
 | 4 | what you carry |
-| 5 | third stage, as fight 2; the same ending twice: the Storm (Feint: the Thief) |
-| 6 | the rule his last stage brings back |
+| 5 | stage 2, by the same table; and how the last stage begins (`replay`) |
+| 6 | the rule his last stage (5) brings back |
 
-729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it. A mixed run's last stage begins with the recital: your six endings, in order.
+A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, fight 5 last, and what fight 5 chose is met first, so the newest choice shows soonest. A mixed run has five stages, a pure route four, a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
+
+27 orders under two openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
+
+**The replay.** A mixed run's last stage begins with your six endings, and you answer each. Fight 5 ended with a Strike: all six in order, and every one you miss makes the next cut deeper. Guard: only the last three. Feint: all six from the last to the first. A right answer takes 1 health and no posture: the fight itself comes after it. What most of the six were (`trait`) is a rule of what follows.
+
+**The sign.** One small sign on his body, and in every stage of a mixed seventh fight it leans one way: mostly with lies or mostly with the truth (`R.Forge.slipOdds`, `turned`). A line says so when that turns, and the count starts again.
+
+**No tie ends a stage** of the seventh fight: his posture stays one below its limit until somebody wins an exchange.
 
 ## The pure routes (six of a kind)
 
 No wheel, no habits, no rule of a place. Four stages each, a place and a body of their own (ART7.md, stages 8 to 10).
 
-- **Ruthless.** Every hit in a row deals 1 more, his and yours. Every exchange you do not win costs a breath, a win gives one back, and without breath it costs 2 HP. The blow that has just hit you mostly comes again (`AGAIN`): answering it is the skill of the fight. In stages 3 and 4 he shows no stance after two hits in a row. There is no clock (DESIGN.md, ruling 20). **The row** (`src/game/red7.js`, once in each of stages 2 to 4): the second hit in a row, yours or his, does not land. It hangs over the one it was meant for, every exchange adds to it, and a win makes it yours. After four exchanges it falls on whoever is under it; before that you can let yours fall, or give way under his and take half. State: `duel.altar.red` and `reds`; the scene is `scene7_red.js` (your move picks one of three ways through each exchange), the screen `_red7.js`.
-- **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs all trust and 2 HP, unless it spared him a hit. Full trust ends the stage. Killing him ends the route (`run.broke7`).
-- **Deceitful.** Half of his stances or more are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. His first death in every stage is pretended, and then the signs change.
+- **Ruthless.** Every hit in a row deals 1 more, his and yours. Every exchange you lose costs a breath, a win gives one back, a clash neither, and without breath it costs 2 HP. The blow that has just hit you mostly comes again (`AGAIN`): answering it is the skill of the fight. In stages 1 and 2 a line says so, after that you have to remember it. In stages 3 and 4 he shows no stance after two hits in a row. There is no clock (DESIGN.md, ruling 20). **The row** (`src/game/red7.js`, at most twice in each of stages 2 to 4): the second hit in a row, yours or his, does not land. It hangs over the one it was meant for, every exchange adds to it, and a win makes it yours. After four exchanges it falls on whoever is under it; before that you can let yours fall, or give way under his and take half. State: `duel.altar.red` and `reds`; the scene is `scene7_red.js` (your move picks one of three ways through each exchange), the screen `_red7.js`.
+- **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs all trust and 2 HP, unless it spared him a hit. From stage 2 on the same word twice in a row is worth 1 less. Full trust ends the stage; the light in the sky counts all four. In stages 3 and 4 his stance is always true. He cannot bleed to death here. Killing him ends the route (`run.broke7`) and the game skips the last choice.
+- **Deceitful.** Most of his stances are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. Three of his deaths are pretended (`FEIGNS`). The signs change after three lies caught, not after a death. A clash is free only against a lie you did not follow, and only once in a row.
 
 ## What stays
 
@@ -39,11 +47,13 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 
 ## Balance
 
-`node tools/sim_karma.js` (`--set` tries another number). Bots, not people; a good bot weighs everything on the screen, `first` ignores the rule of the route. 400 runs each, 24 HP on entry, one random card per fire:
+`node tools/sim_karma.js` (`--set` tries another number). Bots, not people: `good` weighs everything on the screen, `plain` does not read the signs, `first` ignores the rule of the route. 80 to 150 runs each, 30 HP on entry, one random card per fire:
 
-| route | good | first |
-|---|---|---|
-| ruthless | 45% | 12% |
-| merciful | 50% (34% without killing him) | 21% (1%) |
-| deceitful | 42% (74% for one that weighs every sign seen so far exactly) | 7% |
-| mixed (SGFSGF) | 42% | |
+| route | good | without it | exchanges in a win |
+|---|---|---|---|
+| ruthless | 43% | 16% (`first`) | 30 |
+| merciful | 45% (28% without killing him) | 15% (0%) | 27 |
+| deceitful | 48% | 23% (0% `first`) | 34 |
+| mixed (six runs) | 46 to 66% | 1 to 5% | 45 to 48 |
+
+Twenty Claude players in four rounds (24 December): fight 7 scored 7 to 8 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7. No person has tested these numbers yet.

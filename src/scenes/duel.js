@@ -48,7 +48,7 @@
     L.top = top; L.hudY = top; L.arenaY = top + 34; L.arenaH = arenaH;
     L.floorY = L.arenaY + arenaH - 32;
     L.bandY = L.arenaY + arenaH; L.btnY = L.bandY + 58; L.btnH = btnH;
-    L.rowY = L.bandY + (S && S.room && S.room.id === 'altar' ? 25 : 34);       // the seventh fight writes over its buttons
+    L.rowY = L.bandY + (S && S.room ? 25 : 34);       // these write over the buttons
   }
 
   // ------------------------------------------------------------------ actors
@@ -207,7 +207,7 @@
   }
   function hurt(side, n) {
     if (n <= 0) return;
-    S.hp[side] = Math.max(0, S.hp[side] - n);
+    S.hp[side] = Math.max(side === 'p' && S.duel && !S.duel.over && S.duel.p.hp > 0 ? 1 : 0, S.hp[side] - n);      // who lives never reads 0
     S.lagWait[side] = 0.3;
     hpText();
   }

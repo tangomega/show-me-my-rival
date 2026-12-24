@@ -2206,7 +2206,10 @@
       settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD, bell: bell, bellTo: bellTo, tiltTo: tiltTo, toneRing: toneRing, toll: toll1, saw: saw };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
-    st.kit.cam = cam; st.kit.beat = BEAT; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+    st.kit.cam = cam; st.kit.beat = BEAT;
+    st.kit.walk = function (a, x) { var t = Math.abs(x - a.x) / (a === P ? 40 : 50); play(a, 'walk'); a.flip = x < a.x; go(a, x, t, eLin); return t; };      // real steps, at the speed they were drawn for (poses7.js)
+    st.kit.pair = function (A, L, one, two, at, sec) { var g = sgn(L.x - A.x); halt(A); halt(L); A.flip = g < 0; L.flip = g > 0; A.y = L.y = 0; go(A, L.x - g * at, 0.12, eIO); play(A, one, sec); play(L, two, sec); st.top = A === P ? 'p' : 'r'; };      // two who touch
+    st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
     if (R.Places7) R.Places7(st);
     if (R.Last7) R.Last7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);

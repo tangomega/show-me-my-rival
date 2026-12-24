@@ -253,8 +253,9 @@
   //   o off hand   oe its elbow   of 1 = in front of the body   fg 1 = fingers spread
   //   r head tilt, degrees (+ = chin up)   q [x, y] head nudge   y the body turned about its own axis (0 = as always, 180 = his back to you; may pass 360)   t the head turned against the body
   //   gl 0..1 a glint at the point of the blade   u [..4] four numbers of the body's own
+  //   in 1 an empty scabbard at his belt, 2 the sword is in it (then l: 0)
   // Everything is a number and everything is interpolated.
-  var CH = { h: 0, n: 2, b: 4, f: 5, g: 7, k: 9, a: 11, e: 13, s: 14, l: 15, o: 16, oe: 18, of: 19, r: 20, q: 21, y: 23, t: 24, w: 25, pw: 27, fg: 29, gl: 30, sb: 31, u: 32 }, NC = 36;
+  var CH = { h: 0, n: 2, b: 4, f: 5, g: 7, k: 9, a: 11, e: 13, s: 14, l: 15, o: 16, oe: 18, of: 19, r: 20, q: 21, y: 23, t: 24, w: 25, pw: 27, fg: 29, gl: 30, sb: 31, u: 32, in: 36 }, NC = 37;
   var XY = { h: 1, n: 1, f: 1, g: 1, a: 1, o: 1, w: 1, q: 1 }, TILT = { tiltF: -11, tiltB: 9, bowed: -16, back: 10 };
   var POSE = {}, BODY = {}, DEF = {};
   function flat(p, B) {
@@ -287,7 +288,7 @@
   }
 
   // The same with a delay down the chain: hips and feet first, then the chest and the head, then the arms, the steel last. T: how far each of the four has come
-  var PART = new Uint8Array([0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 2, 3, 3, 2, 2, 2, 2, 1, 1, 1, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]), LATE = new Float32Array(4);
+  var PART = new Uint8Array([0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 2, 3, 3, 2, 2, 2, 2, 1, 1, 1, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]), LATE = new Float32Array(4);
   function follow(o, a, b, T) {
     var i, v; for (i = 0; i < NC; i++) { v = i === 14 || i === 20 ? near(a[i], b[i]) : b[i] - a[i]; o[i] = a[i] + v * T[PART[i]]; }
     return o;
@@ -335,7 +336,7 @@
     K.r = v[20]; K.look = v[23] + v[24]; q = v[20] * RAD;
     // the head sits on the neck: half way between the line of the spine and its own tilt
     K.head[0] = v[2] + (ux * 0.65 - M.sin(q) * 0.35) * B.head[0] + uy * B.head[1] + v[21]; K.head[1] = v[3] + (uy * 0.65 + M.cos(q) * 0.35) * B.head[0] - ux * B.head[1] + v[22];
-    K.planted = v[27] > 0.5; K.off = v[19] > 0.5 ? 1 : 0; K.sb = v[31] > 0.5 ? 1 : 0; K.fg = v[29]; K.gl = v[30]; K.u[0] = v[32]; K.u[1] = v[33]; K.u[2] = v[34]; K.u[3] = v[35];
+    K.planted = v[27] > 0.5; K.off = v[19] > 0.5 ? 1 : 0; K.sb = v[31] > 0.5 ? 1 : 0; K.fg = v[29]; K.gl = v[30]; K.in = v[36]; K.u[0] = v[32]; K.u[1] = v[33]; K.u[2] = v[34]; K.u[3] = v[35];
     return K;
   }
 
@@ -420,7 +421,7 @@
   // the steps of one piece of cloth: the hot part, everything it reads in its own names
   function fall(s, st, q, steps, h, mem, d, it, p, C, N, ax, ay, dir, dt, wq, hush, tq, jump) {
     var X = s.x, Y = s.y, Z = s.z, OX = s.ox, OY = s.oy, OZ = s.oz, RX = s.rx, RY = s.ry, RZ = s.rz, LEN = s.len, WID = s.wid, S = WV, n = C * N, k, o, i, j, c, w, l, a0, a1, vx, vy, vz, fl, dx, dy, dz, x, y, z, v, sh, live,
-      air = d * h > 0.5 ? 0.5 : d * h, fall_ = (q.weight || 260) * h, flut = q.flutter === undefined ? 1 : q.flutter, t1 = tq * 2.1, t2 = tq * 5.3, damp = q.damp && !jump ? M.min(0.5, q.damp * h) : 0, dvx = (ax - st.ax) / dt, dvy = (ay - st.ay) / dt, calm_ = st.rest > 0.12, slow = 1 - 9 * h;
+      air = d * h > 0.5 ? 0.5 : d * h, fall_ = (q.weight || 260) * h * (st.drift ? -0.3 : 1), flut = q.flutter === undefined ? 1 : q.flutter, t1 = tq * 2.1, t2 = tq * 5.3, damp = q.damp && !jump ? M.min(0.5, q.damp * h) : 0, dvx = (ax - st.ax) / dt, dvy = (ay - st.ay) / dt, calm_ = st.rest > 0.12, slow = 1 - 9 * h;
     for (k = 1; k <= steps; k++) {
       w = 1 / (steps - k + 1); sh = s.h; live = sh > 0;
       for (o = 0; o < p; o++) { x = OX[o] = X[o]; y = OY[o] = Y[o]; z = OZ[o] = Z[o]; X[o] = x + (ax + dir * RX[o] - x) * w; Y[o] = y + (ay + RY[o] - y) * w; Z[o] = z + (RZ[o] - z) * w; }
@@ -451,7 +452,7 @@
   }
   function simulate(st, B, K, ax, ay, dir, dt0, wx) {
     var dt = dt0, wq, hush, tq, n, s, q, i, j, k, o, C, N, p, steps, h, vx, vy, vz, w, it, dx, dy, dz, d, l, jump = M.abs(ax - st.ax) + M.abs(ay - st.ay) > 46, mem, t = st.time, fl, a0, a1;
-    solids(B, K);
+    solids(B, K); st.drift = EXTRA[K.clip] && EXTRA[K.clip].drift || 0;      // no weight: the cut of the cloth itself opens and rises, by this much at the hem
     for (n = 0; n < st.cloth.length; n++) {
       s = st.cloth[n]; q = s.q; C = s.C; N = s.N; dt = dt0; wq = q.against ? -wx : wx; hush = 1; tq = t;
       if (q.stops && st.shut) dt = 0;      // it stops when time stops, in the middle of a fold
@@ -461,11 +462,11 @@
       if (s.first) { shape(s, B, B.stand); if (!q.chain) { s.ax = (q.pin === 'hip' ? B.stand.hip[0] : B.stand.neck[0]); s.ay = (q.pin === 'hip' ? B.stand.hip[1] : B.stand.neck[1]) - (q.yoke ? q.yoke[2] : q.drop || 0); shape(s, B, B.stand); rests(s); }
         s.ax = (q.pin === 'hip' ? K.hip[0] : K.neck[0]) - K.U[0] * ((q.yoke ? q.yoke[2] : q.drop || 0)); s.ay = (q.pin === 'hip' ? K.hip[1] : K.neck[1]) - K.U[1] * ((q.yoke ? q.yoke[2] : q.drop || 0)); }
       if (st.rest < 0.5 || s.first || jump) s.lies = false; else { pinOf(s, K); if (!s.lies) { s.lies = true; s.tw = t; s.lx = ax; s.ly = ay; s.px = PT[0]; s.py = PT[1]; s.ox.set(s.x); s.oy.set(s.y); s.oz.set(s.z); } lie(s, st, ax, ay, dir, t, hush === 0 && q.still && st.alone || q.stops && st.shut ? 0 : (0.95 + M.min(1.8, M.abs(wq) * 0.01)) * M.min(1.2, q.flutter === undefined ? 1 : q.flutter)); continue; }
-      shape(s, B, K); p = s.pins * C;
+      shape(s, B, K); p = s.pins * C; if (st.drift) for (o = p; o < C * N; o++) { w = ((o / C | 0) - s.pins + 1) / (N - s.pins); l = s.rx[o] - K.hip[0]; d = st.drift + 0.1 * M.sin(t * 1.3 + w * 2 + n); s.ry[o] += (s.ax === undefined ? 0 : s.ay - s.ry[o]) * w * d; s.rx[o] += (l + (s.rx[o] < s.ax ? -4 : 3)) * w * 1.1; }
       if (s.first) { for (o = 0; o < C * N; o++) { s.x[o] = s.ox[o] = ax + dir * s.rx[o]; s.y[o] = s.oy[o] = ay + s.ry[o]; s.z[o] = s.oz[o] = s.rz[o]; } s.first = false; }
       else if (jump) { dx = ax - st.ax; dy = ay - st.ay; for (o = 0; o < C * N; o++) { s.x[o] += dx; s.ox[o] += dx; s.y[o] += dy; s.oy[o] += dy; } }
       if (dt > 0) {
-        steps = M.min(7, M.max(1, M.ceil(dt * 90))); h = dt / steps; mem = 1 - M.pow(1 - (q.mem === undefined ? 0.03 : q.mem), h * 90); d = q.air === undefined ? 2.4 : q.air; it = q.it || 3;
+        steps = M.min(7, M.max(1, M.ceil(dt * 90))); h = dt / steps; mem = 1 - M.pow(1 - (q.mem === undefined ? 0.03 : q.mem) , h * 90); d = q.air === undefined ? 2.4 : q.air; it = q.it || 3;
         fall(s, st, q, steps, h, mem, d, it, p, C, N, ax, ay, dir, dt, wq, hush, tq, jump);
       }
       if (q.chain) band(s, ax, ay, dir, t); else for (o = 0; o < C * N; o++) { s.g.x[o] = dir * (s.x[o] - ax); s.g.y[o] = s.y[o] - ay; s.g.z[o] = s.z[o]; }
@@ -520,7 +521,7 @@
   // q: one step of the chain (a frame of the screen) as a share of this frame. On the contact all of it is there: a blow is never late, nor in pieces
   function poseAt(who, clip, i, j, u, o, q) {
     var L = posesOf(who, clip), d = DEF[who][clip], g, v, k; if (i === j) return blend(o, L[i], L[i], 0); q = M.min(0.12, q || 0); k = d.snap ? d.snap.length ? d.snap[i] : d.snap : 0;
-    for (g = 0; g < 4; g++) { v = turn(u, g, q, j === d.contact); LATE[g] = d.snap ? snapTo(v, k) : warp(v, i, j, d.contact, d.dur[i] > 200); }
+    for (g = 0; g < 4; g++) { v = turn(u, g, q, j === d.contact); LATE[g] = d.even ? u : d.snap ? snapTo(v, k) : warp(v, i, j, d.contact, d.dur[i] > 200); }
     return follow(o, L[i], L[j], LATE);
   }
   var FAST = { hit: 0.03, launch: 0.03, stagger: 0.03, tumble: 0.04, parry: 0, iai: 0, clash: 0.03, lock: 0.05, strike: 0.06, slash2: 0.05, thrust: 0.05, dash: 0.05, leap: 0.05 };
@@ -534,7 +535,7 @@
   //   - between two positions he moves at one speed: no slow start, no slow end
   // On the state: alone, shut (nothing in the two of you has moved for a moment), own (his own clock: runs only when he or you move), soon (1 .. 0: about to move)
   var YOU = { at: -9, it: 0, x: 0, y: 0 }, MANNER = { level: 1, breath: 1, wait: 0, echo: 0 }, NOTHING = { level: 0, breath: 0, wait: 0, echo: 0 };
-  var SOLO = { idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 2, taunt2: 2, victory: 2, bow: 2, sheathe: 2 };      // 1 the head is hung too
+  var SOLO = { stand: 1, turnaway: 2, backwall: 2, idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 2, taunt2: 2, victory: 2, bow: 2, sheathe: 2 };      // 1 the head is hung too
   function mannerOf(B) { var m = B.manner, k; if (B.mann) return B.mann; if (m === false || m === undefined && B.from === 'player') return (B.mann = NOTHING); B.mann = {}; for (k in MANNER) B.mann[k] = m && m[k] !== undefined ? m[k] : MANNER[k]; return B.mann; }
   function held(a, d) { return a.clip === 'idle' || SOLO[a.clip] === 1 && a.t >= d.total - d.tail && !(a.seg > 0); }
   function even(u) { return u < 0.4 ? 0 : (u - 0.4) / 0.6; }
@@ -592,7 +593,7 @@
       N: new Float32Array(NC), rt: 0, rdt: 0, it: 0, moved: -9, alone: false, shut: false, own: 0, soon: 0, quiet: 0, br: 9, hs: 0, hx: 0, hy: 0, hw: 0, hc: 0, tx: 0, ty: 0, ex: 0, ey: 0, feet: { on: false, k: -1, at: 0, moved: 0, x: 0, p0: 0, p1: 0, w: new Float32Array(2) }, rest: 0, beat: 0, wind: 0, ref: new Float32Array(10) };
   }
   function stateOf(a) { if (!a.rig7 || a.rig7.who !== a.who) { a.rig7 = makeState(a.who); } return a.rig7; }
-  var CALM = { idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 1, taunt2: 1, victory: 1, bow: 1, sheathe: 1, kneel: 1, rise: 1, unmask: 1, death: 1 };
+  var CALM = { idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 1, taunt2: 1, victory: 1, bow: 1, sheathe: 1, kneel: 1, rise: 1, unmask: 1, death: 1, stand: 1, turnaway: 1, lookhands7: 1, backwall: 1 };
   function onTwos(a, d) { return !(a.y < -1) && (CALM[a.clip] === 1 && !(a.pre > 0) || d.contact < 0 && d.tail > 0 && a.t > d.total - d.tail && !(M.abs(a.vx || 0) > 60) || a.clip === 'stagger' && a.t > d.total - (d.tail || 0)); }
   function advance(a, clock) {                                  // true if there is something new to draw
     var s = stateOf(a), B = BODY[a.who], d = a.def, dt, wt, t, cut_, dir = a.flip ? -1 : 1, ay = -a.y, i, fresh, back, W7 = mannerOf(B), still_, now; grade(B, density());
@@ -631,9 +632,15 @@
     s.hist[0] = K.grip[0]; s.hist[1] = K.grip[1]; s.hist[2] = K.s; s.hist[3] = K.L; s.hist[4] = a.def.contact >= 0 && !a.def.quiet && !(a.def.snap && s.fi < a.def.contact - 1) && s.bt >= s.bd * 0.5 ? 1 : 0; if (!s.hn) s.hn = 1;
     paint(B, K, s); keep(s); s.n++; s.mode = ''; return true;
   }
+  // the scabbard hangs behind him: its mouth stands out before the hip, its end behind the cloth. K.in 2: with the hilt in it
+  function scabbard(K, B) {
+    var m = M.max(-1, M.min(1, K.cos * 1.35)), c = -M.sin(65 * RAD) * m, s = -M.sqrt(1 - c * c), x = K.hip[0] + 4.4 * m, y = K.hip[1] + 2, L = M.min(B.blade * 0.8, (y - 1.4) / -s);
+    next(); line(x, y, x + c * L, y + s * L, P7.wood[1], 2); line(x + c * (L - 2.4), y + s * (L - 2.4), x + c * L, y + s * L, P7.steel[1], 2);
+    if (K.in > 1.5) { next(); line(x, y, x - c * 5, y - s * 5, P7.wood[2], 2); line(x + s * 2.6, y - c * 2.6, x - s * 2.6, y + c * 2.6, P7.steel[3], 2); }
+  }
   function paint(B, K, s) {
     var i, n; clear(); for (i = 0, n = s.cloth.length; i < n; i++) K[s.cloth[i].q.id] = s.cloth[i].g;
-    B.draw(C, K); finish(); if (B.after) B.after(C, K);
+    if (K.in > 0.5) scabbard(K, B); B.draw(C, K); finish(); if (B.after) B.after(C, K);
     if (K.gl > 0.05) glint(K);
   }
   function keep(s) {
@@ -681,7 +688,7 @@
   }
   // The moment of a blow: for two pictures at most, however long the world stands still, the body is the same drawing in two tones, its own dark lines and one light
   function struck(s, a) {
-    var f = R.Engine && R.Engine.frame !== undefined ? R.Engine.frame : s.n; if (!(a.white > 0)) { s.wf = -1; return false; }
+    var f = R.Engine && R.Engine.frame !== undefined ? R.Engine.frame : s.n; if (!(a.white > 0) || INK.still) { s.wf = -1; return false; }
     if (!(s.wf >= 0)) s.wf = f; return f - s.wf < 2;
   }
   // It is drawn clean, as a cut-out would be: one dark shape, the face whole in it, the steel, and of all that is light on him at most three pieces, the largest, rounded off and never at the edge
@@ -808,9 +815,11 @@
     for (k = -1; k < 3; k++) { a = ang + (k - 0.5) * 21 + (k === -1 ? -24 : 0); c = M.cos(a * RAD); s = M.sin(a * RAD); line(x + c, y + s, x + c * (k < 0 ? 2.6 : 3.9), y + s * (k < 0 ? 2.6 : 3.9), m.r[M.min(m.r.length - 1, 3)]); }
   }
   function leg(K, B, far) {
-    var h = far ? K.hipF : K.hipN, k = far ? K.knF : K.kn, f = far ? K.ftF : K.ft, m = B.mat, w = B.legw, a = f[1] + B.ankle, dx = f[0] - k[0], dy = a - k[1], L = M.sqrt(dx * dx + dy * dy) || 1, air = f[1] > 1.2, g;
+    var h = far ? K.hipF : K.hipN, k = far ? K.knF : K.kn, f = far ? K.ftF : K.ft, m = B.mat, w = B.legw, a = f[1] + B.ankle, dx = f[0] - k[0], dy = a - k[1], L = M.sqrt(dx * dx + dy * dy) || 1, air = f[1] > 1.2, e = EXTRA[K.clip], w7 = e && e.feet, sx = 1, g;
     next(); cap(h[0], h[1], w[0], k[0], k[1], w[1], far ? m.legF : m.leg); next(); cap(k[0], k[1], w[1], f[0], a, w[2], far ? m.bootF : m.boot); 
-    FM = m; g = air ? M.atan2(dy, dx) / RAD + 62 : 0; next(); poly(B.foot || FOOT, far ? footF : footN, f[0], air ? a - 0.6 : f[1] + 0.9, g);
+    FM = m; g = air ? M.atan2(dy, dx) / RAD + 62 : 0;
+    if (w7 === 1) { e = (f[0] - K.hip[0]) / (B.leg[0] + B.leg[1]); g = e > 0.3 ? 24 : e < -0.3 ? -34 : f[1] > 1.2 ? -20 : 0; air = false; } else if (w7 && !air) sx = K.cos < -0.3 || w7 === 3 && !far ? -1 : 1;      // 1 a step: heel first, then flat, then the toes. 2 the feet turn with him. 3 one to each side
+    next(); poly(B.foot || FOOT, far ? footF : footN, f[0], air ? a - 0.6 : f[1] + 0.9, g, sx);
   }
   var FM = null, FOOT = [-1.9, -0.9, 2.6, -0.9, 5.6, -0.7, 4.2, 0.3, 1.7, 1.2, 1.5, 2.4, -1.5, 2.4, -2.1, 0.6];
   function footN(x, y) { var r = FM.boot.r; return r[M.min(r.length - 1, y > 0.9 ? 2 : y > 0.1 ? 3 : y < -0.45 ? 0 : 1)]; }

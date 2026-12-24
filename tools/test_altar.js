@@ -198,7 +198,7 @@ section('3. Balance');
     const d = duelOf({ pHp: hp }); d.altar.poise.p = d.altar.max.p - 1; C.beginTurn(d); const r = C.resolve(d, 'F', 'F');
     ok(r.stagger && d.p.hp === Math.max(1, hp - T.STAGGER) && !d.over, 'stagger from ' + hp + ' hp leaves ' + d.p.hp);
   }
-  { const d = duelOf({}); d.altar.owed = 0; d.altar.poise = { p: d.altar.max.p - 1, r: d.altar.max.r - 1 }; C.beginTurn(d); const r = C.resolve(d, 'G', 'G'); ok(d.over === 'p' && !r.stagger, 'both break on a clash: the tie is the player\'s'); }
+  { const d = duelOf({}); d.altar.owed = 0; d.altar.poise = { p: d.altar.max.p - 1, r: d.altar.max.r - 1 }; C.beginTurn(d); const r = C.resolve(d, 'G', 'G'); ok(d.over === null && r.held && r.stagger && d.altar.poise.r === d.altar.max.r - 1, 'a clash never ends a stage: his stays one below the limit, yours breaks'); }
   { const d = duelOf({ pHp: 1 }); d.altar.poise.r = d.altar.max.r - 1; C.beginTurn(d); const r = C.resolve(d, 'F', 'S'); ok(d.over === 'r' && !r.finish, 'a dead player wins nothing'); }
   { const d = duelOf({ rHp: 1 }); d.altar.owed = 0; d.altar.poise.r = d.altar.max.r - 1; C.beginTurn(d); const r = C.resolve(d, 'S', 'F'); ok(d.over === 'p' && !r.finish, 'blood first: a killing blow is not a poise finish'); }
   // the third blow
@@ -316,7 +316,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
     run.form7.slice(0, -1).forEach((id, i) => { eq(run.duel.altar.act, id, 'act'); winAct(run, mt, M[i % 3]); });
     eq(run.duel.altar.act, 4, 'act IV'); winAct(run, mt, end); eq(run.stage, 'won', 'won');
     const fin = RUN.finish(run, mt, 9); RUN.finish(run, mt, 9);
-    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F', 4: null }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: run.form7[0], hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
+    eq(mt.altar, { law: 2, last: 'one_lie', fin: { 1: 'S', 2: 'G', 3: 'F', 4: 'S' }, end: end, seen: 1, pair: run.form7.slice(1, 3).sort(), pair2: null, open: run.form7[0], hi: 2 }, 'meta.altar after ending ' + end); eq(fin.law, 'one_truth', 'the law it earned');
     const nx = at7(mt, { seed: 77, form: [1, 2, 3, 4] }), D = RUN.cfg(nx, nx.duel);
     eq(nx.law, 'one_truth', 'never the same law twice running'); eq(nx.memory7, end, 'the ending is remembered'); eq(D.swap, end === 'F', 'swap'); eq(D.mimic, end === 'F', 'and it plays like the player'); eq(nx.duel.mimic, end === 'F', 'duel.mimic');
     const br = R.Brain.create(null), t = sealTurn(nx.duel, br, R.RNG.create(2), { honestyBase: 0.05 });
@@ -653,7 +653,7 @@ section('15. No movement ends by balance before its rule');
       done = seen >= need;
       const h = ev(r, 'hold_poise').length; eq(!!r.held, h === 1, 'res.held'); if (h) held++;
       if (!r.finish) ok(d.altar.poise.r - was === r.poiseR, 'the strain told is the strain added');
-      if (h) ok(!done && !d.over && d.altar.poise.r === d.altar.max.r - 1, 'held one below the limit, and only before the rule');
+      if (h) ok((!done || !r.winner) && !d.over && d.altar.poise.r === d.altar.max.r - 1, 'held one below the limit, and only before the rule or on a clash');
       if (r.finish) { ok(done, 'movement ' + act + (rule ? ' (' + rule + ')' : '') + ' ended on turn ' + turn + ' before its rule had happened'); broke++; first[k] = Math.min(first[k] || 99, turn); break; }
       if (done) ok(d.altar.owed === 0, 'nothing is owed once it has happened');
     }

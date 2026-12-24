@@ -489,14 +489,10 @@ function roomOdds(v) {
   if (!r) return null;
   if (r.id === 'leak') {
     const k = r.stirred || !r.last ? 0.5 : (r.turned ? 0.4 : 0.6), b = r.last === 'm' ? 1 - k : k;
-    const dl = r.stirred ? TR.TUNE.leak.both : 0;
-    for (const m of MOVES) o[m] = dl;
-    o[v.body] = b * (1 - dl); o[v.mirror] = (1 - b) * (1 - dl);
+    o[v.body] = b; o[v.mirror] = 1 - b;
     return o;
   }
-  if (v.habit && r.sore && r.ghost === 2) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.33 : 0; return o; }
-  if (v.habit && r.sore && r.ghost === 0) { const tr = LOSES_TO[LOSES_TO[v.habit]]; for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.23 : 0; if (o[tr]) o[tr] = 0.54; return o; }
-  if (v.habit) { for (const m of MOVES) o[m] = has(v.legalR, m) ? 0.17 : 0; o[v.habit] = 0.66; return o; }
+  if (v.habit) { const a = TR.oath(r), l = LOSES_TO[v.habit], d = LOSES_TO[l]; o[v.habit] = a.keep; o[has(v.legalR, l) ? l : v.habit] += a.lie; o[has(v.legalR, d) ? d : v.habit] += a.doubt; return o; }
   if (r.want) {                                      // a strong wind: no stance, but the strip says what it wants
     const eq = R.Brain.equilibrium(v.payoff, v.legalR, v.legalP), u = has(v.legalR, r.want) ? TR.TUNE.draught.urge[r.urge] : 0;
     for (const m of v.legalR) o[m] = (1 - u) * eq.r[m];
@@ -513,11 +509,11 @@ function roomOdds(v) {
   }
   return null;
 }
-// What a move is worth in the wake beyond the board: the read of a habit, more when it trusts you, and the trust itself.
+// What a move is worth in the wake beyond the board: the trust it cashes, or the trust it earns.
 function habitWorth(v, m, p) {
   if (!v.habit || !v.room) return 0;
   const W = TR.TUNE.wake;
-  return m === LOSES_TO[v.habit] ? p * (W.bonus + (v.room.trust ? W.trust : 0)) : m === v.habit && !v.room.trust ? p * W.trust * 0.5 : 0;
+  return m === LOSES_TO[v.habit] ? p * W.trust * v.room.trust : m === v.habit && !v.room.trust ? p * W.trust * 0.5 : 0;
 }
 // The stance a player leans on in the leak: the one that told the truth last time (turned: the other one).
 function trusted(v) {
@@ -1587,7 +1583,7 @@ function comboReport(by) {
 
 // ------------------------------------------------------------------ final duel by phase, raw W/A, --json
 function faceDef(face) { return RUN.BOSSES[FACE_IDS.indexOf(face)]; }
-function facePhases() { return RUN.phaseCount(); }
+function facePhases(face) { return MAX_PHASES; }
 // The resolved numbers of one final-duel phase (no run needed: cfg reads only phase).
 function phaseCfg(face, k) { return RUN.cfg({ boss: face, duelN: 7, phase: k }, { n: 7, phase: k }); }
 // Per-chain rates in percent over chains with at least `min` trials: { sd: sample SD or null, m: chains counted }.
@@ -1646,7 +1642,7 @@ function phaseTable(byBot, bots, face, chainsBy) {
     L.push('  ' + pad('phase', 20) + lpad('arrive', 7) + lpad('win%', 7) + lpad('+-SE', 7) + lpad('turns', 20) + lpad('<=2dec', 8) + lpad('<=2t', 7) +
            lpad('clash%', 8) + lpad('7+%', 7) + lpad('rupt%', 7) + lpad('lock%', 7) + lpad('bored', 8) + '   truth% (shown)');
     for (let k = 1; k <= n; k++) {
-      const g = s.ph[k], label = ['', '1 altar', '2 middle A', '3 middle B', '4 still water'][k];
+      const g = s.ph[k], label = ['', '1 opening', '2 middle A', '3 middle B', '4 middle C', '5 still water'][k];
       if (!g.n) { L.push('  ' + pad(label, 20) + lpad(0, 7) + lpad('-', 7)); continue; }
       const sp = chainSpread((chainsBy[b] || []).map(function (c) { return [c.phase[String(k)].w, c.phase[String(k)].n]; }), SAMPLE.chainArrivals);
       const turns = quantile(g.hist, 0.1) + '/' + quantile(g.hist, 0.5) + '/' + quantile(g.hist, 0.9) + ' (' + (g.turns / g.n).toFixed(2) + ')';

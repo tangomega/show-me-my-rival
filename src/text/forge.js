@@ -33,7 +33,7 @@
     vespers: { bell: "Killed on the bell", silence: "Killed between bells" },
     leak: { drowned: "Drowned at high water", shallow: "Cut down in the shallows" },
     draught: { gust: "Killed on the gust", calm: "Killed in the calm" },
-    wake: { habit: "Caught in its own habit", force: "Beaten by force" },
+    wake: { habit: "Killed while it trusted you", force: "Beaten without its trust" },
     moon: { betrayal: "Killed by a broken pattern", blind: "Killed with its eyes shut" },
     kiln: { white: "Killed white-hot", ash: "Killed before it glowed" },
     feast: { toast: "Killed by its own cup", hunger: "Killed at the table" },
@@ -45,7 +45,7 @@
     vespers: { bell: "I have never died on the bell. It would be fitting.", silence: "I have never died between the bells." },
     leak: { drowned: "You have never held me under in the Leak.", shallow: "I have never died in shallow water. Embarrassing." },
     draught: { gust: "I have never died on the gust. Nobody waits for it.", calm: "I have never died in still air." },
-    wake: { habit: "My ghosts have habits. You have never used one to finish.", force: "You have never just hit the ghosts until they stopped." },
+    wake: { habit: "My ghosts can learn to trust you. You have never used that to finish.", force: "You have never just hit the ghosts until they stopped." },
     moon: { betrayal: "I bet on you under that moon. You have never made me pay.", blind: "I have never died with every eye shut." },
     kiln: { white: "You have never waited for white in the Kiln.", ash: "I have never died cold in the Kiln." },
     feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
@@ -118,18 +118,16 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
-    // the seventh fight: while you choose, and after it. One count, and what this one was
-    slipSeen: function (k, lies, n) { return SLIPS[k].toUpperCase() + (n ? ': LIED ' + lies + ' OF ' + n + (n === 1 ? ' TIME' : ' TIMES') : ': FIRST TIME SEEN'); },
-    slipWas: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' LIED' : ' TOLD THE TRUTH'); },
+    // the seventh fight: it means one thing
+    slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS STANCE IS A LIE'; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None. It hides nothing in this fight.', G: 'None. It hides nothing in this fight.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
-    slipTurn: function (k, lie) { return SLIPS[k].toUpperCase() + (lie ? ' MEANS A LIE NOW' : ' MEANS THE TRUTH NOW'); },
+    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
     endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
-    causeOf: function (c) { return 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
+    causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
     recital: function (p) { var t = R.Trials && R.Trials.byId[p.room]; return 'HOW DID YOU END ' + (t ? t.name.toUpperCase() : 'FIGHT ' + p.n) + '? ' + (p.i + 1) + '/' + p.of; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'

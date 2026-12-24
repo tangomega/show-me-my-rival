@@ -179,7 +179,7 @@ if (doc) {
       if (!B) { problems.push(P + 'missing'); return; }
       bots++;
       BOT_KEYS.forEach(function (k) { if (!(k in B)) problems.push(P + 'no ' + k); });
-      const nPh = face.phases.length, phs = Object.keys(B.phase || {});
+      const nPh = face.phases.length + 1, phs = Object.keys(B.phase || {});
       if (phs.join(',') !== Array.from({ length: nPh }, function (_, i) { return String(i + 1); }).join(',')) problems.push(P + 'phase keys ' + phs.join(',') + ' (want 1..' + nPh + ')');
       if (Object.keys(B.duel).join(',') !== '1,2,3,4,5,6,7,P2+') problems.push(P + 'duel keys ' + Object.keys(B.duel).join(','));
       phs.concat([]).forEach(function (k) { SEG_KEYS.forEach(function (s) { if (!(s in B.phase[k])) problems.push(P + 'phase ' + k + ' has no ' + s); }); });
