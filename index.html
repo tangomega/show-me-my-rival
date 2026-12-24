@@ -28418,8 +28418,9 @@ busy = true; S.tapped = false;
 if (R.Audio) R.Audio.music(null, 0.2);
 k.face(P); k.face(V); V.flip = d > 0; k.pose(V, 'stagger', 4); look.free = true; look.burn = 6; look.heat = 0.5; x = V.x; st.cam.hold = x - d * 14; st.cam.zf = 1.6;
 k.play(P, 'idle'); k.go(P, x - d * 46, 0.2); k.dark(0.5); sfx('ghost_rest', { pitch: 0.5 }); yield pause(0.45);
-cut = R.GhostLook.split(V.who, 'stagger', 4, V);
-broken = { who: V.who, name: 'stagger', f: 4, list: [], bits: V.who === 'r1g' ? cut : null };
+w = V.who === 'r1g' || R.Art.anim(V.who, 'stagger') ? V.who : 'rival';      // the wake lends it other bodies
+cut = R.GhostLook.split(w, 'stagger', 4, V);
+broken = { who: w, name: 'stagger', f: 4, list: [], bits: V.who === 'r1g' ? cut : null };
 for (w = 0; w < 6; w++) { p = cut[w]; broken.list.push({ x: 0, y: 0, vx: 0, vy: 0, max: p.img.h - 1 - p.low, on: true, go: false, down: false }); }
 look.pieces = broken;
 for (w = 0; w < 6; w++) {

@@ -1670,13 +1670,14 @@ function drive(cfg, hk) {
       log.push({ run: runIdx, draft: run.duelN - 1, pick: run.pBoons[run.pBoons.length - 1], rival: run.rBoons[run.rBoons.length - 1] });
     }
     const sealed = !!(pend && d && pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase);
-    if (sc === 'duel' && d && d.altar && (d.altar.press || d.altar.red)) {            // a blow held in the storm, or the row of the ruthless: win, win, win; every fourth one lets go, every fifth loses
+    if (sc === 'duel' && d && d.altar && (d.altar.press || d.altar.red || d.altar.knot)) {            // a blow held in the storm, the strings of the wager, or the row of the ruthless: win, win, win; every fourth one lets go, every fifth loses
       const pk7 = R.Scenes.duel.peek();
-      if (sealed && pend.key && pk7 && pk7.input && pressKey !== runIdx + ':' + pend.key + ':' + (d.altar.press ? d.altar.press.tries : 'r')) {
-        pressKey = runIdx + ':' + pend.key + ':' + (d.altar.press ? d.altar.press.tries : 'r'); presses++;
-        const lp = R.Combat.legal(d, 'p'), rm = pend.sealed.move, w = presses % 4 === 0 ? null : presses % 5 === 0 ? R.BEATS[rm] : R.LOSES_TO[rm];
+      if (sealed && pend.key && pk7 && pk7.input && pressKey !== runIdx + ':' + pend.key + ':' + (d.altar.press ? d.altar.press.tries : d.altar.knot ? 'k' : 'r')) {
+        pressKey = runIdx + ':' + pend.key + ':' + (d.altar.press ? d.altar.press.tries : d.altar.knot ? 'k' : 'r'); presses++;
+        const lp = R.Combat.legal(d, 'p'), rm = pend.sealed.move, w = presses % 4 === 0 && !d.altar.knot ? null : presses % 5 === 0 ? R.BEATS[rm] : R.LOSES_TO[rm];
         const b = findBtn(page, MOVE_LABEL[w]);
-        if (w && lp.indexOf(w) >= 0 && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
+        if (w && d.altar.knot && !(b && !b.disabled)) { const o = page.buttons.filter(q => /STRIKE|GUARD|FEINT/.test(q.label) && !q.disabled)[0]; if (o) tapB(o); }
+        else if (w && lp.indexOf(w) >= 0 && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
       }
       since(); continue;                                             // its draws belong to no turn
     }
