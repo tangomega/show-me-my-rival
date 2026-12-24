@@ -86,14 +86,14 @@ function pageTools(src) {                                            // after th
     for (;;) {
       const p = window.__peek(), s = E.sceneName;
       if (p && p.input) break;
-      if (window.__began && s !== 'duel') return { gone: s === 'where' ? (G.last.land.won ? 'victory' : 'death') : s, t: t / 1000, log: window.__log.splice(0), run: G.run && JSON.stringify(G.run) };
+      if (window.__began && s !== 'duel') return { gone: s, last: G.last && { won: G.last.won, land: !!G.last.land }, t: t / 1000, log: window.__log.splice(0), run: G.run && JSON.stringify(G.run) };
       if (t > max * 1000) return { stall: true, scene: s, phase: G.run && G.run.phase, log: window.__log.splice(0) };
       window.__one(ms); t += ms; window.__frames++;
       if (E.sceneName === 'duel') window.__began = true;
     }
     const p = window.__peek(), r = G.run, d = r.duel, key = Object.keys(localStorage).map(k => localStorage.getItem(k)).filter(v => v && v.indexOf('"run"') >= 0)[0];
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
-             known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
+             known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
   window.__key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   window.__colours = () => {
@@ -242,8 +242,8 @@ async function fight(browser, html, idx, arrival, cover) {
   // ---- the end, and the same fight in the simulator
   ok(errs.length === 0, 'page errors: ' + errs.slice(0, 3).join(' | '));
   if (end) {
-    const blows = log.filter(x => x.k === 'blow'), finishers = log.filter(x => x.k === 'finish').map(x => x.m), won = end.gone === 'victory';
-    ok(won || end.gone === 'death', 'the screen after the fight is ' + end.gone);
+    const blows = log.filter(x => x.k === 'blow'), finishers = log.filter(x => x.k === 'finish').map(x => x.m), won = !!(end.last && end.last.won);
+    ok(end.last && end.gone === (end.last.land ? 'where' : won ? 'victory' : 'death'), 'the screen after the fight is ' + end.gone + ' after ' + J(end.last));
     if (won) cover.won++;
     const slog = [], undo = install(HR, slog);
     try {

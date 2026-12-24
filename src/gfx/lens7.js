@@ -45,10 +45,11 @@
   var HEAD = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
   // where the bodies are, softened: the shape that the light on them is reckoned from
   var FS_MASK = HEAD + 'uniform sampler2D A;uniform vec2 d;void main(){float s=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)s+=texture2D(A,v+d*(vec2(float(i),float(j))-1.5)).a;gl_FragColor=vec4(s/16.);}';
-  // the four tones a place is running past in, for each third of its height: the colours that are really there and lie nearest to its darks, its middle, its lights and white
+  // the four tones a place is running past in, for each third of its height: the colours that are really there and lie nearest to its darks, its middle, half-way to its lights and a little short of them:
+  // never white and never the yellow of a lamp, which would be as bright as a sword
   var FS_TONE = HEAD + 'uniform sampler2D B;uniform float fy;float l(vec3 c){return dot(c,vec3(.35,.5,.15));}vec3 at(int i,int j,float z){return texture2D(B,vec2((float(i)+.5+.3*float(j))/6.2,(z+(float(j)+.5)/4.)/3.*fy)).rgb;}' +
     'void main(){float z=floor(v.y*3.),k=floor(v.x*4.),n=0.,b=0.;vec3 m=vec3(0.),lo=m,hi=m,c,o=m;for(int j=0;j<4;j++)for(int i=0;i<6;i++)m+=at(i,j,z);m/=24.;' +
-    'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:k<3.?hi:vec3(1.);n=9.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=distance(c,m);if(b<n){n=b;o=c;}}gl_FragColor=vec4(o,1.);}';
+    'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:mix(m,hi,k<3.?.5:.8);n=9.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=distance(c,m)+3.*max(0.,l(c)-l(m)-.04);if(b<n){n=b;o=c;}}gl_FragColor=vec4(o,1.);}';
   var FS_MAIN = HEAD +
     'uniform sampler2D B,A,F,G,O,C,Y;uniform vec4 view;uniform vec3 size;uniform float roll,flip,t,dim,flat_,sat,con,haze,hazeY,otop,view2,floor_;' +
     'uniform vec3 drag,amb,body,sky,lift,gain;uniform float pop;uniform vec4 popP;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform float lq[' + NL + '];uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '];' +
@@ -267,5 +268,5 @@
     if (v.flip) ctx.restore();
   }
 
-  R.Lens7 = { D: D, grid: function (n) { GRID = n; }, plain: false, layers: layers, light: light, hush: hush, wave: wave, show: show, look: look, over: over, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, ms: slow, sw: S.sw }; } };
+  R.Lens7 = { D: D, grid: function (n) { GRID = n; }, plain: false, layers: layers, light: light, hush: hush, wave: wave, show: show, look: look, over: over, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, ms: slow, sw: S.sw, sx: S.sx, sy: S.sy, sh: S.sh, roll: S.roll }; } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
