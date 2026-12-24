@@ -514,7 +514,7 @@
   grudge('S', 'Vicious', 'You did not stop. Neither does it: its Strikes deal 1 more in this fight', {
     outDamage: function (x) { if (x.my !== 'S') return x.dmg; fire(x, 'grudge_S', { n: 1 }); return x.dmg + 1; }
   });
-  grudge('G', 'Steadfast', 'You let it live. Your first 3 hits in this fight do 1 less, but beat it with Guard 3 times and it yields', {
+  grudge('G', 'Steadfast', 'You let it live. Your first 3 hits in this fight do 1 less, but beat it with Guard twice and it yields', {
     inDamage: function (x) {
       if (!(x.self.counters.grudge_G > 0) || !canCut(x)) return x.dmg;
       x.self.counters.grudge_G--;

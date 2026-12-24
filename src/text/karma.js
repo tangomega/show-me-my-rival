@@ -7,23 +7,16 @@
 
   T.karma = {
     // act: what you do, over the button. name: what it says about you, once you have done it. next: how it comes back.
-    S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], next: ['ITS STRIKE', '+1'], back: 'Next fight: its Strikes deal 1 more.' },
-    G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], next: ['3 GUARDS:', 'IT YIELDS'], back: 'Next: win 3 Guards and it yields.' },
-    F: { name: 'DECEITFUL', act: ['SAY IT', 'IS OVER'], next: ['IT LIES', 'MORE'], back: 'Next fight: it lies more often.' },
-    B: { name: 'NEUTRAL', act: ['', ''], next: ['', ''], back: 'Next fight: it comes back unchanged.' },
-    // By fight: which piece of the seventh this ending sets, and what each character makes of it (two short lines under the header).
-    piece: [null,
-      { head: 'HOW FIGHT 7 BEGINS', S: ['THE SIX YOU', 'KILLED RISE'], G: ['IT STANDS', 'FIRM'], F: ['IT LIES', 'AT FIRST'] },
-      { head: 'THE 2ND STAGE OF FIGHT 7' },
-      { head: 'WHAT IT BRINGS TO FIGHT 7', S: ['ITS STRIKE', '+1'], G: ['3 HITS OF', 'YOURS -1'], F: ['IT LIES', 'MORE'] },
-      { head: 'WHAT YOU BRING TO FIGHT 7', S: ['YOUR', 'STRIKE +1'], G: ['\u2665+2 EACH', 'STAGE'], F: ['1ST STANCE', 'IS TRUE'] },
-      { head: 'THE 3RD STAGE OF FIGHT 7' },
-      { head: 'HOW FIGHT 7 ENDS' }
-    ],
-    unseen: ['A STAGE', 'UNSEEN'], stage: { 2: ['THE', 'STORM'], 3: ['THE', 'THIEF'], 5: ['THE', 'TOLL'], 6: ['THE', 'WAGER'], 7: ['LATE', 'MIRROR'] },
-    done: [null, 'So fight 7 will begin.', 'That is stage 2 of fight 7.', 'It brings that to fight 7.', 'You bring that to fight 7.', 'That is stage 3 of fight 7.', 'So fight 7 will end.'],
-    yields: 'IT YIELDS', yieldIn: function (n) { return 'GUARD IT ' + n + ' MORE: IT YIELDS'; }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
+    S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +1', back: 'Next fight: its Strikes deal 1 more.' },
+    G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 2 Guards and it yields.' },
+    F: { name: 'DECEITFUL', act: ['SAY IT', 'IS OVER'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
+    B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
+    // once it is done: what that makes of the seventh fight. By stage: from fights 2, 5 and 6
+    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 it stands firm at first.', F: 'In fight 7 it lies from the first turn.' }, 'Stage 2 of fight 7: {stage}.', { S: 'In fight 7 its Strikes deal 1 more.', G: 'In fight 7 your first hits deal 1 less.', F: 'In fight 7 it lies more often.' }, { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 the first stance is true.' }, 'Stage 3 of fight 7: {stage}.', 'The last stage brings back {stage}.'],
+    place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
+    remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'GUARD IT ' + n + ' MORE: IT YIELDS'; }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
     // the lean of a run, from the third ending of a kind on, at the fire
+    mostly: { S: 'YOU WERE MOSTLY RUTHLESS', G: 'YOU WERE MOSTLY MERCIFUL', F: 'YOU WERE MOSTLY DECEITFUL' }, pays: 'SEEN THROUGH +1. BELIEVED +1', laid: function (n) { return n ? n + ' MORE' : 'IT YIELDS'; },
     lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
     // the pure routes: the plate of each stage
     names: {
@@ -33,10 +26,12 @@
     },
     // what the end screen calls the Rival of a pure route that was finished
     made: { S: { adj: 'THE ONE', noun: 'YOU TAUGHT', why: 'It learned all of it from you. It walked out the way you came in.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', why: 'Six times and once more. It put the sword down by itself.' }, F: { adj: 'THE ONE', noun: 'IN YOUR SKIN', why: 'You took its hand. One of you went home. Nobody will ask which.' } },
+    // and what the death screen calls the one that stopped you there, with one thing to try
+    fell: { S: { adj: 'THE ONE', noun: 'YOU WOKE', tip: 'The blow that has just hit you mostly comes again. Answer that one.' }, G: { adj: 'THE ONE', noun: 'YOU SPARED', tip: 'Give your word on the move it trusts least. It will hardly answer it.' }, F: { adj: 'THE ONE', noun: 'YOU BELIEVED', tip: 'A sign that ever came with a true stance is none. Cross them out.' } },
     // on the screen of a pure route
-    word: 'GIVE YOUR WORD', wordLine: 'WHICH MOVE WILL YOU MAKE?', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', believes: 'IT BELIEVES',
+    word: 'GIVE YOUR WORD', wordLine: 'WHICH MOVE WILL YOU MAKE?', heard: function (w) { return 'YOU SAID ' + w; }, keep: 'YOUR WORD', lie: 'A LIE', wordKills: 'WORD KILLS', lieKills: 'LIE KILLS', believes: 'IT BELIEVES',
     trust: 'TRUST', kept: 'KEPT', paid: 'KEPT, AND IT HURT', broken: 'YOU LIED', forgiven: 'A LIE TO SPARE IT', down: 'IT PUTS THE SWORD DOWN', slain: 'YOU KILLED IT',
-    yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO BREATH -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'IT FEEDS YOU',
+    yours: 'YOUR NEXT HIT +', its: 'ITS NEXT HIT +', breath: 'BREATH', gasp: 'NO AIR -', gasped: 'OUT OF BREATH', fast: 'TOO FAST TO READ', again: function (m) { return m + ' HIT YOU. LIKELY AGAIN'; }, fed: 'IT FEEDS YOU',
     signs: { breath: 'BREATH', eye: 'EYE', drip: 'DROP', feather: 'PLUME', dust: 'DUST' }, which: 'ONE OF THEM ALWAYS MEANS A LIE', found: function (w) { return w + ' MEANS IT LIES'; },
     feign: 'IT ONLY PRETENDED', resign: 'IT FELT YOU LOOK', caught: 'LIE CAUGHT +', fooled: 'YOU BELIEVED IT +',
     hand: ['TAKE', 'ITS HAND'],
@@ -46,13 +41,14 @@
       S6: ['No mercy at all.', 'There is nothing past this edge.'], G6: ['Mercy, six times.', 'There is nothing past this edge.'], F6: ['Six lies, all believed.', 'There is nothing past this edge.'],
       edge: 'You are on the edge between two of them.', middle: 'The very middle. All of them, evenly.', near: { S: 'Nearly without mercy.', G: 'Nearly without blood.', F: 'Nearly without truth.' }, inside: 'Somewhere in between. All three edges are still far.'
     },
-    one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', broke: ['One night away from the edge.', 'Then you killed it.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
+    one: function (n) { return 'Fight ' + n + ' was the one that kept you off the edge.'; }, lost: 'You fell here.', gave: ['You lied once, so that it would live.', 'It carried you to the lantern.'],
+    door: function (n, blow, stage) { return 'Your ' + blow + ' in fight ' + n + ' opened ' + stage + '. Another ending opens another stage.'; }, ruled: function (k) { return 'Most of it was ' + k + ', and so was the last stage.'; }, broke: ['One night away from the edge.', 'Then you killed it.'], tap: 'TAP TO GO ON', first: 'NEVER SEEN BEFORE'
   };
 
   Object.assign(T.rules, {
     soul_S: { name: 'NO MERCY', line: 'Six times you did not stop. Every hit in a row deals 1 more: its hits, and yours.' },
     soul_S2: { name: 'NOBODY RESTS', line: 'Every turn you do not win costs a breath. A win gives one back. Without breath, it costs 2 HP.' },
-    soul_S3: { name: 'IT FEEDS YOU', line: 'From the second hit in a row on, each one gives you 1 HP back. There is no other rest.' },
+    soul_S3: { name: 'IT FEEDS YOU', line: 'From your second hit in a row on, each gives you 1 HP back.' },
     soul_S4: { name: 'TOO FAST TO READ', line: 'After two hits in a row it shows no stance. But the blow that hit you mostly comes again.' },
     soul_S5: { name: 'ONLY STEEL', line: 'Every hit deals 1 more from the start, its and yours.' },
     soul_G: { name: 'GIVE YOUR WORD', line: 'Before it moves, tell it which move you will make. Then make it, even if it hurts.' },
@@ -60,10 +56,14 @@
     soul_G3: { name: 'A LIE', line: 'Break your word and all trust is gone, and 2 HP. Only a lie that spares it a hit is forgiven.' },
     soul_G4: { name: 'IT BELIEVES YOU', line: 'The bar over a move shows how sure it is of that word. The surer, the better it answers it.' },
     soul_G5: { name: 'DO NOT KILL IT', line: 'If it dies, mercy ends with it.' },
-    soul_F: { name: 'NOT A WORD IS TRUE', line: 'Half of its stances or more are lies. Watch its body: one of the signs only comes with a lie.' },
+    soul_F: { name: 'NOT A WORD IS TRUE', line: 'Most stances are lies. Watch the signs on its body: one of them only comes with a lie.' },
     soul_F2: { name: 'SUCH A SHAME', line: 'A sign that came with a true stance is crossed out. Catch two lies and it picks new signs.' },
     soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash costs health. See through a lie: you hit harder. Believe one: it does.' },
-    soul_F4: { name: 'IT DIES WELL', line: 'The first time it dies in every stage, it does not.' }
+    soul_F4: { name: 'IT DIES WELL', line: 'It knows how to die. You will not know which time it means it.' },
+    soul_G6: { name: 'IT GIVES ITS WORD', line: 'Here its stance is always true. It has decided to trust you first.' },
+    lean_S: { name: 'MOSTLY RUTHLESS', line: 'So is this last stage. Every hit in a row deals 1 more, yours and its.' },
+    lean_G: { name: 'MOSTLY MERCIFUL', line: 'Win 3 Guards here and it puts its sword down.' },
+    lean_F: { name: 'MOSTLY DECEITFUL', line: 'It lies more now. See through a lie: you hit 1 harder. Believe one: it does.' }
   });
 
   Object.assign(T.taunts, {
@@ -112,7 +112,8 @@
     broken: ["There it is.", "I knew it. I hoped not, but I knew.", "You gave me your word."],
     forgiven: ["You lied. So that it would miss me.", "That one I will forget."],
     down: ["I am so tired of holding this.", "I believe you. I do not know when it happened.", "Lower. A little lower. There."],
-    slain: ["Oh. So that was it."],
+    slain: ["Oh. So that was it."], gave: ["You lied. So that it would miss me. Nobody has ever done that."],
+    mostly_S: ["You were kind once or twice. I remember the other times."], mostly_G: ["You hurt me less than you could have. I counted that, too."], mostly_F: ["I still do not know which of your bows was real."],
     // the deceitful route
     soul_F_1: ["Welcome. I have told you nothing but the truth. Shall we?"], soul_F_2: ["You look well. You always look well."], soul_F_3: ["I would never hurt you. Look at my hands."], soul_F_4: ["One of us two is lying. I have forgotten which."],
     feign: ["Forgive me. It seemed to make you so happy.", "Was it convincing? Be honest.", "I learned that from you. The kneeling most of all.", "You smiled. Just for a moment."],
