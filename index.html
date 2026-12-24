@@ -29522,7 +29522,7 @@ function big(on){wideTo=on?1:0;}
 var wide=0,wideTo=0;
 var AR={y:0,h:0},P=st.p,V=st.r,room={st:st,id:'altar'},F=R.False7.create(K,st,room);
 var six=R.Six7.create({S:S,st:st,run:run});
-var hold=false,wasLong=false,arriving=null,card=null,habit=null,habitT=0,shown=null,know=null,mind=null,wheel=null,bet=null,ended=false,odds={},law=null,lawC=10,lawT=0,roll=0,stripT=1,stripB=35;
+var poised=false,hold=false,wasLong=false,arriving=null,card=null,habit=null,habitT=0,shown=null,know=null,mind=null,wheel=null,bet=null,ended=false,odds={},law=null,lawC=10,lawT=0,roll=0,stripT=1,stripB=35;
 var sixv=null,bars={p:0,r:0,fp:0,fr:0},choosing=null,fly=null,bare=false,all=null,name=null,lit=0,boltT=3,boltN=0,lates=0,brokeT=0,soul=null;
 function sfx(n,q){if(AU)AU.sfx(n,q);}
 function ui(k,v){var u=(R.Text.ui||{})['seventh_'+k]||'';if(v)for(var q in v)u=u.replace('{'+q+'}',v[q]);return u;}
@@ -29773,7 +29773,7 @@ var info=R.Combat.info(duel);
 S.infoLine=mind?'IT EXPECTS YOUR '+WORD[top3(mind)]:null;
 if(info&&!mind&&!reciting){
 if(info.coinTurn1&&duel.turn===1&&shown.tell)S.stamp=sealed.honest;
-if(info.ledger&&!a.hunt)S.infoLine=(sealed.confidence>0.66?'IT IS SURE OF YOUR ':'IT EXPECTS YOUR ')+WORD[sealed.top];if(info.ledger&&!a.hunt&&!(sealed.confidence>0.33))S.infoLine=null;
+if(info.ledger&&!a.hunt)S.infoLine=(sealed.confidence>0.66?'IT IS SURE OF YOUR ':'IT EXPECTS YOUR ')+WORD[sealed.top];if(info.ledger&&!a.hunt&&sealed.confidence<=0.33)S.infoLine=null;
 else if(info.tally&&!know.n&&shown.tell&&!shown.two&&!(S.slip&&S.slip.k)&&soul.kind()!=='F'&&!a.hunt)S.infoLine='LIES '+unsigned(1-honesty(cfg.honesty))+' TIMES IN 10';
 }
 S.reveal=function(kind){
@@ -29792,7 +29792,7 @@ S.hint=hint(duel);
 hold=true;st.breathe(true);if(AU&&AU.breath)AU.breath(true);
 if(due&&timely(due))yield*heard();
 deal();if(card){S.infoLine=null;S.bub=null;}
-else if(MOVES.some(function(m){return odds[m]&&odds[m].full;}))S.infoLine=R.Text.karma.poise;
+else if(MOVES.some(function(m){return odds[m]&&odds[m].full;})&&!poised){S.infoLine=R.Text.karma.poise;poised=true;}
 else if(soul.kind()==='S'&&a.stage===5&&MOVES.some(function(m){return odds[m]&&odds[m].crack;}))S.infoLine=R.Text.karma.cracks;
 S.input=true;
 yield function(){return S.choice!==null;};
@@ -30262,7 +30262,7 @@ var top_=y;
 m=S.duel.phase*100+S.duel.turn;if(!A.five(a))fiveAt=0;else if(!fiveAt)fiveAt=m;
 n=habitNow()&&S.input;i=!n&&waitsNow();
 j=(n||i||rest_&&rest_.now||law)&&m-fiveAt>1;
-if((n=A.five(a))&&!(j&&n!=='F')&&!(n==='G'&&S.input&&!S.legal.G)&&!(n==='F'&&S.input&&shown&&shown.tell&&!shown.two)){
+if((n=A.five(a))&&!(j&&n!=='F')&&!(n==='G'&&S.input&&!S.legal.G)&&!(n==='S'&&m-fiveAt>2)&&!(n==='F'&&S.input&&shown&&shown.tell&&!shown.two)){
 g.fillStyle=hex(fiveT>0&&Math.floor(S.clock*8)&1?23:R.SceneForge.LIT[n]);g.fillRect(0,y,180,10);
 R.Font.draw(g,n==='F'&&S.input&&S.noStance?R.Text.karma.five.F.blind:R.Text.karma.five[n].strip,90,y+1,1,C2);y+=10;
 }
@@ -31534,7 +31534,8 @@ var p=run.pending,k=p&&R.Forge.slip(run,S.duel,p.key||S.duel.turn,p.sealed),s=R.
 var mixed=S.duel.n===7&&!(S.duel.altar&&S.duel.altar.soul);
 q.k=k;q.t=0;q.open=true;q.n=k?s.n[k].slice():null;
 if(S.duel.altar&&S.duel.altar.play){q.life=0;return;}
-if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }
+if(mixed){if(k&&q.at!==S.duel.phase+'.'+S.duel.turn){q.at=S.duel.phase+'.'+S.duel.turn;q.seen=(q.seen|0)+1;}q.text=k&&q.seen<=2?T.slipIs(k):null;q.life=q.text?1e6:0;
+q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }
 else if(k&&run.runNo<=1&&s.n[s.a][1]+s.n[s.b][1]===0){q.text=T.slipFirst;q.life=3;q.col=10;}
 else if(k&&s.n[k][1]>0){q.text=T.slipOf(k,s.n[k][0],s.n[k][1]);q.col=s.n[k][0]*2>s.n[k][1]?19:28;q.life=1e6;}
 else q.life=Math.min(q.life,0.6);

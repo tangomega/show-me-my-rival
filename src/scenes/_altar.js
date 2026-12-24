@@ -30,7 +30,7 @@
     var wide = 0, wideTo = 0;                   // 1: the big blows have the whole screen; the bars and the buttons have slid out of it
     var AR = { y: 0, h: 0 }, P = st.p, V = st.r, room = { st: st, id: 'altar' }, F = R.False7.create(K, st, room);
     var six = R.Six7.create({ S: S, st: st, run: run });      // movement 8: the bodies and their comings and goings (_six7.js)
-    var hold = false, wasLong = false, arriving = null, card = null, habit = null, habitT = 0, shown = null, know = null, mind = null, wheel = null, bet = null, ended = false, odds = {}, law = null, lawC = 10, lawT = 0, roll = 0, stripT = 1, stripB = 35;
+    var poised = false, hold = false, wasLong = false, arriving = null, card = null, habit = null, habitT = 0, shown = null, know = null, mind = null, wheel = null, bet = null, ended = false, odds = {}, law = null, lawC = 10, lawT = 0, roll = 0, stripT = 1, stripB = 35;
     var sixv = null, bars = { p: 0, r: 0, fp: 0, fr: 0 }, choosing = null, fly = null, bare = false, all = null, name = null, lit = 0, boltT = 3, boltN = 0, lates = 0, brokeT = 0, soul = null;
 
     function sfx(n, q) { if (AU) AU.sfx(n, q); }
@@ -317,7 +317,7 @@
       S.infoLine = mind ? 'IT EXPECTS YOUR ' + WORD[top3(mind)] : null;      // the eye over the button, in words
       if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
-        if (info.ledger && !a.hunt) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : 'IT EXPECTS YOUR ') + WORD[sealed.top]; if (info.ledger && !a.hunt && !(sealed.confidence > 0.33)) S.infoLine = null;      // a guess is right less than half the time: no line for it
+        if (info.ledger && !a.hunt) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : 'IT EXPECTS YOUR ') + WORD[sealed.top]; if (info.ledger && !a.hunt && sealed.confidence <= 0.33) S.infoLine = null;      // a guess is right one time in three: no line for that
         else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k) && soul.kind() !== 'F' && !a.hunt) S.infoLine = 'LIES ' + unsigned(1 - honesty(cfg.honesty)) + ' TIMES IN 10';
       }
 
@@ -338,7 +338,7 @@
       hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
       if (due && timely(due)) yield* heard();
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
-      else if (MOVES.some(function (m) { return odds[m] && odds[m].full; })) S.infoLine = R.Text.karma.poise;
+      else if (MOVES.some(function (m) { return odds[m] && odds[m].full; }) && !poised) { S.infoLine = R.Text.karma.poise; poised = true; }      // said once in a fight: the buttons say FILLS BAR every time
       else if (soul.kind() === 'S' && a.stage === 5 && MOVES.some(function (m) { return odds[m] && odds[m].crack; })) S.infoLine = R.Text.karma.cracks;      // why it falls with that much health left
       S.input = true;
       yield function () { return S.choice !== null; };
@@ -838,7 +838,7 @@
       m = S.duel.phase * 100 + S.duel.turn; if (!A.five(a)) fiveAt = 0; else if (!fiveAt) fiveAt = m;
       n = habitNow() && S.input; i = !n && waitsNow();      // while you choose there is one line of rule, two at most: what counts this very turn goes first
       j = (n || i || rest_ && rest_.now || law) && m - fiveAt > 1;
-      if ((n = A.five(a)) && !(j && n !== 'F') && !(n === 'G' && S.input && !S.legal.G) && !(n === 'F' && S.input && shown && shown.tell && !shown.two)) {                    // what fight 5 has made of him, for the rest of this stage
+      if ((n = A.five(a)) && !(j && n !== 'F') && !(n === 'G' && S.input && !S.legal.G) && !(n === 'S' && m - fiveAt > 2) && !(n === 'F' && S.input && shown && shown.tell && !shown.two)) {                    // what fight 5 has made of him, for the rest of this stage
         g.fillStyle = hex(fiveT > 0 && Math.floor(S.clock * 8) & 1 ? 23 : R.SceneForge.LIT[n]); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, n === 'F' && S.input && S.noStance ? R.Text.karma.five.F.blind : R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
       }
