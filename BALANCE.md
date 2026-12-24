@@ -241,3 +241,7 @@ By position, adaptive bot (turns = p10 / p50 / p90; truth = honest share of show
 - The adaptive bot was checked for sensitivity before 2.0: changing its best-response share, temperature or memory weighting moved it by about 4 points.
 - **The bots do not choose doors or plan which Rival they make.** The sim takes the first of the two doors every time. It ends each fight with the least scarred blow that is not the last one, never by letting it bleed. It counts the rooms fought in (`meta.rooms`) as the scene does, so each run opens with rooms never seen, and a recorded run holds its finishing blows. No bot looks at the manner's card, but the value of an exchange that it is shown includes the Knowing, Hungry, Restless and Immaculate manners.
 - `reader` is the adaptive bot that also reasons from what the seventh fight gives away (its law and the shown stances). `planner` is the reader that also looks one exchange ahead there.
+
+## Which movements the seventh fight has
+
+`R.Run.AXIS` compares a run with a usual one, so it goes stale when fights 1 to 6 change. It had: the Late Mirror came in 65 to 85% of seventh fights and the Thief in 2 to 20%, by bot. Measured again on 24 December (`--quick`, seven bots; the "form" line of the sim), every movement now comes in 16 to 58%. `FORM_AGAIN` makes the two movements of the last seventh fight quieter in the next.

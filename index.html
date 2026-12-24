@@ -17476,8 +17476,8 @@ G: { fortify: 1, maxR: 2, later: ['bulwark'] },
 F: { honesty: 0.30, mask: 'jester', innate: ['painted_smile'], later: ['jester'] },
 even: { copyBoons: true, later: ['borrower'] }
 };
-var AXIS = { trust: [0.50, 0.24], rush: [0.575, 0.10], read: [0.04, 0.12], again: [0.25, 0.07], top: [0.45, 0.075], gap: [0.235, 0.13], feint: [0.31, 0.12] };
-var FORM_JITTER = 1;
+var AXIS = { trust: [0.47, 0.13], rush: [0.51, 0.08], read: [0.03, 0.07], again: [0.26, 0.075], top: [0.39, 0.04], gap: [0.11, 0.065], feint: [0.34, 0.055] };
+var FORM_JITTER = 1, FORM_AGAIN = 1.5;           // FORM_AGAIN: how much quieter a movement of the last seventh fight is
 var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
 function byId(id) { return R.Boons.byId[id]; }
 function isLow(hp, maxHp) { return hp <= Math.ceil(maxHp / 3); }
@@ -17809,7 +17809,7 @@ return {
 }
 function form7Of(run, f) {
 var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), i, j, v, best = -1e9, form = null, p;
-for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1);
+for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0);
 var flip = rng.next() < 0.5;
 for (i = 0; i < MIDDLE.length; i++) for (j = i + 1; j < MIDDLE.length; j++) {
 p = [MIDDLE[i], MIDDLE[j]];

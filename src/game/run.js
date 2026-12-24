@@ -96,8 +96,8 @@
   // Choosing the middle movements (scores7): [usual value, usual spread] of each measure, and the seeded jitter. Measured
   // with tools/sim.js on the records R.Forge.of makes, over the runs that reach duel 7. rush: (blood + haste) / 2. again: how
   // often you repeated your last move. top: the share of your favourite blow. gap: favourite minus rarest. feint: Feint's share.
-  var AXIS = { trust: [0.50, 0.24], rush: [0.575, 0.10], read: [0.04, 0.12], again: [0.25, 0.07], top: [0.45, 0.075], gap: [0.235, 0.13], feint: [0.31, 0.12] };
-  var FORM_JITTER = 1;
+  var AXIS = { trust: [0.47, 0.13], rush: [0.51, 0.08], read: [0.03, 0.07], again: [0.26, 0.075], top: [0.39, 0.04], gap: [0.11, 0.065], feint: [0.34, 0.055] };
+  var FORM_JITTER = 1, FORM_AGAIN = 1.5;           // FORM_AGAIN: how much quieter a movement of the last seventh fight is
   // The four faces of older builds are one fight now. The id is kept, so old saves, texts and win counts still mean it.
   var BOSSES = [{ id: 'unmasked', name: 'The Unmasked', phases: FORM.map(function (id) { return MOVEMENTS[id]; }) }];
 
@@ -489,10 +489,10 @@
       7: 0.7 * (loud(w.F, 'feint') - loud(gap, 'gap'))                  // you deceive, or never settle on one blow
     };
   }
-  // [1, A, B, 4]: the two loudest, never the pair of the last fight; the very first fight has the Thief third.
+  // [1, A, B, 4]: the two loudest, where a movement of the last fight is quieter, and never the same pair; the very first fight has the Thief third.
   function form7Of(run, f) {
     var sc = scores7(f), rng = R.RNG.create((num(run.seed, 0) ^ 0x1b873593) >>> 0), pr = pairOr(run.pair7), i, j, v, best = -1e9, form = null, p;
-    for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1);
+    for (i = 0; i < MIDDLE.length; i++) sc[MIDDLE[i]] += FORM_JITTER * (2 * rng.next() - 1) - (pr && pr.indexOf(MIDDLE[i]) >= 0 ? FORM_AGAIN : 0);
     var flip = rng.next() < 0.5;
     for (i = 0; i < MIDDLE.length; i++) for (j = i + 1; j < MIDDLE.length; j++) {
       p = [MIDDLE[i], MIDDLE[j]];
