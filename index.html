@@ -25533,7 +25533,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 
   // input
   var ptrId = null, ptrLive = false, ptrIdle = false, ptrX = 0, ptrY = 0, gestured = false;
-  var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', 'Enter': 'OK', ' ': 'OK' };
+  var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', '4': 'B', 'b': 'B', 'B': 'B', 'Enter': 'OK', ' ': 'OK' };
 
   // debug readout
   var dbgAcc = 0, dbgFrames = 0, dbgWork = 0, dbgText = '';
@@ -26639,7 +26639,7 @@ var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
 if (title) { drawTitle(g); return; }
 if (cut) { g.fillStyle = hex(1); g.fillRect(0, 0, 180, E.H); } else if (!over || !over.real) st.draw(g);
 if (over) { drawOver(g); return; }
-top = ended ? L.arenaY : strips(g);
+top = ended || press && press.on() ? L.arenaY : strips(g);
 if (card) top = drawCard(g, top + 3);
 x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
 if (S.input && shown && !choosing) {
@@ -27275,7 +27275,7 @@ if (k === 'dust') for (i = 0; i < 4; i++) { a = (t * 1.1 + i / 4) % 1; n = a < 0
 function drawSlip(g, S, L) {
 var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
 if (q.open && q.k && S.input && V && !V.hidden && (!st.flipY || st.scene)) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x - (V.x < st.p.x ? 3 : -3) : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y + 1 : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
-if (q.life > 0 && q.text && !S.finish && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
+if (q.life > 0 && q.text && !S.finish && !(st && st.scene && !S.input) && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
 }
 function sworn(run, m) { return run.pBoons.indexOf('oath_' + m) >= 0; }
 function* finisher(S) {
@@ -33630,12 +33630,28 @@ F: function* (c) { K.play(V, 'guard', 0.1, 0, 1); K.vanish(P); yield 0.14; P.hid
 };
 var WIN = [L0, L1, L2];
 function* win(i, m, c) { thaw(); cp(); top(P); yield* WIN[i][m](c); if (i < 2) FREEZE[i + 1](); else yield* end(); }
+function* clash(i) { thaw(); yield* side2.clash[i](); FREEZE[i](); }
+function* out(i, c) { thaw(); cp(); yield* side2.out[i](c); yield* end(); }
+function* lose(i, rm, c) { thaw(); cr(); c.fall(); top(V); yield* side2.lose[i][rm](c, rm); yield* end(); }
+var side2 = R.Storm7b({ st: st, K: K, P: P, V: V, cam: cam, X: X, put: put, look: look, raise: raise, at: at, top: top, cp: cp, cr: cr, touch: touch, meet: meet, land: land, d: function () { return d; } });
+st.tick = tick;
+return { open: open, freeze: freeze, win: win, clash: clash, out: out, lose: lose, side: function (q) { if (q) { d = q; sided = true; } return d; } };
+}
+R.Storm7 = { create: create };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- scenes/scene7_storm_b.js ----
+(function (R) {
+'use strict';
+var PI = Math.PI;
+R.Storm7b = function (B) {
+var st = B.st, K = B.K, P = B.P, V = B.V, cam = B.cam, X = B.X, put = B.put, look = B.look, raise = B.raise, at = B.at, cp = B.cp, cr = B.cr, touch = B.touch, meet = B.meet, land = B.land, d = 1;
+function sided(f) { return function* (c, rm) { d = B.d(); yield* f(c, rm); }; }
 var CLASH = [
 function* () { var k; K.play(P, 'clash'); K.play(V, 'clash'); K.go(P, X(74), 0.06); meet(1.2, -32); yield 0.12; K.play(P, 'flurry'); K.play(V, 'flurry'); V.t = 264; for (k = 0; k < 5; k++) { yield 0.066; meet(0.15, -26 - (k * 7) % 18); } meet(1, -30); K.go(V, X(34), 0.12); K.go(P, X(66), 0.12); K.play(V, 'stagger', 0.12, 0, 1); K.play(P, 'strike', 0.12, 1, 3); yield 0.12; },
 function* () { var k; K.cut(P, 'aerial', 0.06); K.play(V, 'strike', 0.12, 1, 3); K.go(P, X(48), 0.06); yield 0.06; for (k = 0; k < 4; k++) { meet(0.3, -58 + (k * 11) % 20); touch(-50 - k * 6, 24); K.play(k & 1 ? P : V, 'slash2', 0.08, 2, 4); K.play(k & 1 ? V : P, 'strike', 0.08, 2, 4); yield 0.085; } meet(1.1, -56); K.go(P, X(52), 0.1); K.play(P, 'aerial', 0.12, 0, 2); yield 0.12; },
 function* () { var k; for (k = 0; k < 3; k++) { K.play(P, 'spin', 0.14); K.play(V, 'spin', 0.14); K.go(P, X(k & 1 ? 104 : 62), 0.13, K.eIO); K.go(V, X(k & 1 ? 66 : 108), 0.13, K.eIO); yield 0.07; meet(0.6 + k * 0.3, P.y - 22); yield 0.07; look(P, k & 1 ? d : -d); look(V, k & 1 ? -d : d); } K.go(P, X(104), 0.1); K.go(V, X(66), 0.1); look(P, d); look(V, -d); yield 0.1; }
 ];
-function* clash(i) { thaw(); yield* CLASH[i](); FREEZE[i](); }
 var OUT = [
 function* (c) {                          // through him, and out the other side of the breath
 K.pose(P, 'iaidraw', 1); K.go(P, X(78), 0.2); yield 0.24; K.hit.hush(0.2, 0.7); K.cut(P, 'iaidraw', 0.05); K.play(V, 'stagger', 0.2, 0, 2); K.go(V, X(46), 0.1); P.trail = 0.3; K.go(P, X(112), 0.4); yield 0.05; K.line(X(150), -26, X(0), -30, 5, 0.3); yield 0.3;
@@ -33648,7 +33664,6 @@ function* (c) {
 K.cut(P, 'spincut', 0.08); yield 0.08; K.arc(P, 0, 34, 1); c.fall(); land(V, 1.3, 'cut'); K.go(P, X(126), 0.5); K.go(V, X(52), 0.5); K.play(V, 'flung'); K.lift(P, at(-110), 0.12); yield 0.1; K.hit.peak('pane'); st.flipY = false; raise(0); K.lift(P, 0, 0.36, K.eIn); K.lift(V, 0, 0.3, K.eIn); P.trail = V.trail = 0.4; yield 0.3; K.play(V, 'slam'); K.hit.dust(V.x, d, 1); K.shake(3); yield 0.06; K.play(P, 'crouchland', 0.3); yield 0.7; K.play(V, 'rise', 0.3); yield 0.2;
 }
 ];
-function* out(i, c) { thaw(); cp(); yield* OUT[i](c); yield* end(); }
 function* thrownP(x, how) { K.play(P, 'flung'); P.trail = 0.4; K.hop(P, x, 26, 0.34); yield 0.32; K.play(P, how || 'slam'); K.hit.dust(P.x, -d, 1); K.shake(3); K.sfx('land', 0.7, 1); yield 0.5; K.play(P, 'rise', 0.3); yield 0.25; }
 var LOSE = [
 {
@@ -33674,11 +33689,10 @@ for (k = 0; k < 18; k++) { raise(100 * (1 - Math.pow((k + 1) / 18, 2))); yield 0
 K.lift(V, -36, 0.13, K.eIn); K.lift(P, 0, 0.13, K.eIn); yield 0.13;
 st.rise = 0; put(P, x - d * 4, 0); K.play(P, 'slam'); K.pose(V, 'aerial', 3); c.hurt(); land(P, 1.6, 'burst', -8); K.hit.slabs(P.x, d, 1.4); K.hit.slabs(P.x, -d, 1.3); K.ring(P.x, 0, 90, 0.24, 0.6, 28, 6); K.shake(5); yield 0.1; K.play(V, 'flip', 0.36); K.hop(V, X(44), 24, 0.36); V.land = 'land'; yield 0.8; K.play(P, 'rise', 0.3); yield 0.3;
 }
-function* lose(i, rm, c) { thaw(); cr(); c.fall(); top(V); yield* LOSE[i][rm](c, rm); yield* end(); }
-st.tick = tick;
-return { open: open, freeze: freeze, win: win, clash: clash, out: out, lose: lose, side: function (q) { if (q) { d = q; sided = true; } return d; } };
-}
-R.Storm7 = { create: create };
+[CLASH, OUT].forEach(function (l) { for (var i = 0; i < 3; i++) l[i] = sided(l[i]); });
+LOSE.forEach(function (l) { for (var k in l) l[k] = sided(l[k]); });
+return { clash: CLASH, out: OUT, lose: LOSE };
+};
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- scenes/settings.js ----
