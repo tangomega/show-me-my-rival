@@ -29,6 +29,7 @@
   var ORDER = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
   var KIND = { S: 0, G: 1, F: 2, B: 3 }, BCOL = { S: 19, G: 28, F: 30, B: 18 };
   var SPOT = [-46, 38, -22, 62, 10, 84];       // where the six blades end up, from the middle of the floor
+  var CLOTH = {};                              // the dressed poses by room, kept from fight to fight; only the rooms of this run
   var WANT = { S: 72, G: 62, F: 84 };
 
   function create(q) {
@@ -45,19 +46,21 @@
     // The cloth of a room over the body of the rig; the hem is already coming apart.
     function paintOf(n) {
       var L = look(n), id = rooms[n]; if (paints[id]) return paints[id];
-      var cache = {};
+      var cache = CLOTH[id] || (CLOTH[id] = {});
       return (paints[id] = function (g, a, f, x, y) {
-        var key = a.who + a.clip + f + (a.flip ? 'l' : 'r'), cv = cache[key], im, w, h, i, j;
+        var key = a.who + (a.mask || '') + a.clip + f, cv = cache[key], im, up, w, h, i, j, c;
         if (a.def.hd) return false;
-        if (!cv) {
+        if (!cv) {                             // one canvas a pose: the cloth, and behind it a thread of the room's own light
           im = R.Art.frameImg(a.who, a.clip, f, a.mask || undefined); im = L.coat && a.who === 'rival' ? R.Pix.remapped(im, L.coat) : R.Pix.clone(im); w = im.w; h = im.h;
           for (j = h - 9; j < h; j++) for (i = 0; i < w; i++) if (((i + j * 3 + f) & 3) < (j - h + 9) / 4) im.d[j * w + i] = 0;
-          if (a.flip) im = R.Pix.flipX(im); cv = cache[key] = R.Pix.toCanvas(im);
+          up = R.Pix.clone(im);
+          for (j = 0; j < h; j++) for (i = 0; i < w; i++) if (!im.d[j * w + i]) { c = i + 1 < w && j + 1 < h && im.d[(j + 1) * w + i + 1]; if (c) up.d[j * w + i] = L.rim; }
+          cv = cache[key] = R.Pix.toCanvas(up);
         }
         if (a.alpha <= 0.02) return true;
-        w = a.x < P.x ? -1 : 1;                // lit from behind, in its own light
-        k.drawGhost(g, a.def, a.who, a.clip, f, a.flip, L.rim, a.alpha < 0.7 ? 1 : 0, x + w, y - 1);
-        g.globalAlpha = a.alpha; g.drawImage(cv, Math.round(x) - (cv.width >> 1), Math.round(y) - cv.height); g.globalAlpha = 1;
+        w = cv.width; g.save(); g.globalAlpha = a.alpha; g.translate(Math.round(x) - (w >> 1), Math.round(y) - cv.height);
+        if (a.flip) { g.translate(w, 0); g.scale(-1, 1); }
+        g.drawImage(cv, 0, 0); g.restore();
         return true;
       });
     }
@@ -398,16 +401,16 @@
       }
     };
     // Bodies that have not been on stage yet: one frame of them a tick, so that no entrance pays for its own art.
-    var WC = null, WL = ['idle', 'air', 'fall', 'leap', 'dash', 'spin', 'strike', 'slash2', 'thrust', 'tell_S', 'tell_G', 'tell_F', 'guard', 'parry', 'hit', 'launch', 'tumble', 'kneel', 'stagger', 'land', 'skid', 'rise', 'lock', 'clash', 'feint'], wj = 0, wf = 0, wk = 0, WA = null;
+    var WC = null, WL = ['idle', 'air', 'fall', 'leap', 'dash', 'spin', 'strike', 'slash2', 'thrust', 'tell_S', 'tell_G', 'tell_F', 'guard', 'parry', 'hit', 'launch', 'tumble', 'kneel', 'stagger', 'land', 'skid', 'rise', 'lock', 'clash', 'feint'], wj = 0, wf = 0, WA = null;
     function warm() {
       var n = nx >= 0 ? nx + 1 : cur + 1, a, d, i;
-      if (n > 5) return; if (n !== warmN) { warmN = n; wj = wf = wk = 0; }
+      if (n > 5) return; if (n !== warmN) { warmN = n; wj = wf = 0; }
       if (wj >= WL.length) return;
       if (!WC) { WC = document.createElement('canvas'); WC.width = WC.height = 1; WC = WC.getContext('2d'); WA = k.actor('rival', 0, false); }
       for (i = 0; i < 2 && wj < WL.length; i++) {
-        a = WA; dress(a, n); a.clip = WL[wj]; d = a.def = R.Art.anim(a.who, a.clip); a.flip = !!wk;
+        a = WA; dress(a, n); a.clip = WL[wj]; d = a.def = R.Art.anim(a.who, a.clip);
         if (d) a.paint(WC, a, wf, 0, 0);
-        if (!d || ++wf >= d.n) { wf = 0; if (!wk) wk = 1; else { wk = 0; wj++; } }
+        if (!d || ++wf >= d.n) { wf = 0; wj++; }
       }
     }
 
@@ -417,6 +420,7 @@
       var f = null, i; on = true; st.aux = aux; read(six);
       try { f = R.Forge.of(run); } catch (e) { f = null; }
       for (i = 0; i < 6; i++) rooms[i] = f && f.scars && f.scars[i] && LOOK[f.scars[i].room] ? f.scars[i].room : ORDER[i];
+      for (f in CLOTH) if (rooms.indexOf(f) < 0) delete CLOTH[f];
       cur = Math.min(5, six.i); nx = -1; swapd = !!st.opts.swap;
     }
     // Resumed in the middle: the one whose turn it is, the blades of those who went, and the rest around you.
