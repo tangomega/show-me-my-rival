@@ -49,7 +49,7 @@ require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
 const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, PRESS = R.Press7, ROW = R.Red7, KNOT = R.Knot7, ECHO = R.Echo7, HEAVE = R.Heave7, WEIGH = R.Weigh7, SHAPE = R.Shape7, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
 
-const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive', 'reader', 'planner'];
+const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive', 'reader', 'planner', 'lines'];
 const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
 const BUCKET_NAMES = ['1-10', '11-50', '51-200', '201+'];
 
@@ -474,6 +474,15 @@ function makeBot(name, rng) {
       return has(lp, m) ? m : rng.pick(lp);
     }, ['relic_ashen_flask']);
   }
+  if (name === 'lines') {                             // a player who does what the screen says: the habit it names, the law of a string, the sign of a lie, else what beats the stance
+    return Object.assign(basicBot(rng, function (v) {
+      const lp = v.legalP, kn = v.known, t = v.tell, not = v.slip && t && !v.two;
+      let out = v.two ? [t, v.two] : kn && kn.law && kn.out.length < 3 ? kn.out : v.legalR;
+      if (kn && kn.habit && kn.habit.move && !kn.habit.wary) out = [kn.habit.move]; else if (not) out = out.filter(function (m) { return m !== t; }); else if (t && out.length === 3) out = [t];
+      const m = out.length === 1 ? LOSES_TO[out[0]] : out.length === 2 ? (BEATS[out[0]] === out[1] ? out[0] : out[1]) : null;      // of two moves, the one that wins or ties
+      return m && has(lp, m) ? m : rng.pick(lp);
+    }, ['relic_ashen_flask']), { finish: function (o) { return o.open.G && o.hp * 5 < o.maxHp * 3 ? 'G' : o.open.S ? 'S' : 'F'; } });      // hurt: BREATHE, else CUT DEEP
+  }
   if (name === 'adaptive') return makeAdaptive(rng, false);
   if (name === 'reader') return makeAdaptive(rng, true);
   if (name === 'planner') return makeAdaptive(rng, true, true);
@@ -604,7 +613,7 @@ function makeAdaptive(rng, reader, planner) {
     }
     if (reader && v.known) reason(v, q, eq);
     else if (A.SURE && v.known && v.known.sure) MOVES.forEach(function (m) { q[m] = m === v.known.sure ? 1 : 0; });   // no reasoning about odds, but it takes what the law leaves certain
-    if (A.SURE && v.known && v.known.habit && v.known.habit.move) { MOVES.forEach(function (m) { q[m] = m === v.known.habit.move ? 1 : 0; }); known = true; }   // a habit he has already shown
+    if (A.SURE && v.known && v.known.habit && v.known.habit.move && !v.known.habit.wary) { MOVES.forEach(function (m) { q[m] = m === v.known.habit.move ? 1 : 0; }); known = true; }   // a habit he has already shown
     // stakes: the biggest swing on the board this turn
     let stakes = 0;
     const Z = planner && v.known ? v.ahead() : null;  // what the next exchange is worth to him after each cell

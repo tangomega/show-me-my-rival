@@ -575,12 +575,12 @@
     return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain, num(run.seed, 0) + n) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls,
               stance: D.stance, mimic: D.mimic };
   }
-  // PUBLIC. What the finisher G heals at the end of stage k (the one being ended): each time you have rested in this fight it is BREATH_LESS less, never under BREATH_MIN.
+  // PUBLIC. What the finisher G heals at the end of stage k (the one being ended): in a mixed fight BREATH_MIX, 1 less for every stage behind you and BREATH_LESS less for every time you have rested in it, never under BREATH_MIN.
   function breath(run, k) {
     var f = run.fin7, n = 0, i;
     if (!mixed7(run)) return R.Run.PHASE2_HEAL;
     for (i = 1; i < k; i++) if (f && f[i] === 'G') n++;
-    return Math.max(R.Run.BREATH_MIN, R.Run.PHASE2_HEAL - n * R.Run.BREATH_LESS);
+    return Math.max(R.Run.BREATH_MIN, R.Run.BREATH_MIX - (k - 1) - n * R.Run.BREATH_LESS);
   }
   function phaseHealOf(D, run, k) { return D && D.heal !== null && D.heal !== undefined ? D.heal : breath(run, k); }
 
@@ -1230,7 +1230,7 @@
     PLAYER_MAX_HP: PLAYER_MAX_HP,
     HEAL: HEAL,
     PHASE2_HEAL: PHASE2_HEAL,
-    BREATH_LESS: 3, BREATH_MIN: 2,
+    BREATH_MIX: 10, BREATH_LESS: 2, BREATH_MIN: 2,
     breath: breath,
     DUELS: DUELS,
     UNLOCKS: UNLOCKS,

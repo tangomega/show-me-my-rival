@@ -1998,7 +1998,8 @@ function blindLive(raw, swap, debug, want) {
     if (!out.target && !q.force && !q.noTell && s.honest === false) {
       const lies = ['S', 'G', 'F'].filter(m => m !== s.tell);
       const d = G.run.duel, cats = blindCats(page.R, G.run, d, d.intel && d.intel.called);
-      if (lies.every(m => q.legalR.indexOf(m) >= 0) && (!want || want(cats))) {
+      const pair = d.n === 7 && d.altar && d.altar.five === 'F' && d.altar.turned && !d.mimic;     // two bodies from here on, and one of them is the truth: another move is another pair, openly. That neither says which is compared in the resumed windows
+      if (!pair && lies.every(m => q.legalR.indexOf(m) >= 0) && (!want || want(cats))) {
         out.target = { n: d.n, phase: d.phase, turn: d.turn, tell: s.tell, move: s.move, cats };
         rec.on = true;
         if (swap) { out.swapped = true; return Object.assign({}, s, { move: lies.filter(m => m !== s.move)[0] }); }
