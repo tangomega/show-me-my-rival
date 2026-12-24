@@ -101,7 +101,9 @@ Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8
 
 A first stretch, two stages, of an all-ruthless seventh fight built on being hunted. `run.hunt7` switches it on; the normal game never sets it, and only the button in `tools/preview.js` does. Rules in `src/game/hunt7.js`, screen in `src/scenes/scene7_hunt.js`, the beatings in `src/scenes/scene7_beat.js`, tests in `tools/test_hunt7.js`.
 
-- Only Strike, Guard and Feint. He stands up to five steps behind you and takes a step after every turn. An exchange you win gains distance, one you lose far away only brings him nearer.
-- Lose with him at your back and it is a beating of 12 to 16 seconds. A first tie there locks the blades, a second in a row is a beating too. He then waits two steps from where you lie.
-- Far away he shows a stance, and the screen says how often it is true. At your back his shadow rules one move out for certain, and the screen names the one he plays 6 times in 10.
-- No beating comes twice in a fight until all three have been seen.
+- Who only ever struck is now the prey: only a won Strike hurts him, and a won Strike never gets you away. A won Guard gains two steps, a won Feint the whole road. He takes a step after every turn.
+- Far away a lost turn only brings him nearer, and he shows a stance; the screen says how often it is true. At your back his shadow rules one move out for certain, and the screen names the likelier of the other two and how often it comes. Two buttons can always win there.
+- Lose with him at your back, or tie with no step left, and it is a beating (four of them, 12 to 16 seconds, mixed anew for each fight, none twice before all have been). One that was seen in full comes back as a cut of about five seconds (`R.Beat7.seen`). He then waits two steps from where you lie.
+- Stage 1 turns: he takes two steps. Stage 2 begins with the six Strikes that ended the six before him: the more he remembers, the more often he Guards at your back; get away and he forgets them. It turns: three steps of road are left.
+- The beating that would kill you is his finishing blow instead (`src/scenes/scene7_fall.js`, 27 seconds, a tap skips to its last picture).
+- For filming: `R.Hunt7.demo = { beat: 0..3, short: false }` makes every beating that one until it is null; `tools/film_beat7.js` and `tools/film_fall7.js` play them alone.

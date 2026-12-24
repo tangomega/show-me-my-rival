@@ -40,11 +40,11 @@
     lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
     // the hunt (scene7_hunt.js)
     hunt: {
-      names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT KNOWS YOUR WAYS'],
-      near: 'IT IS AT YOUR BACK', atBack: 'AT YOUR BACK', steps: function (n) { return n + ' STEPS'; }, lost: 'IT HAS LOST YOU', gained: 'YOU GET AWAY', tied: 'A SECOND TIE. IT HAS YOU', lock: 'BLADES LOCKED. NOT ONCE MORE', locked: 'LOCKED: ANOTHER TIE IS A BEATING', cannot: "CAN'T WIN", tieFar: 'A TIE. IT KEEPS COMING',
-      shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', counted: 'AT YOUR BACK YOU', likely: function (m) { return '6 TIMES IN 10 IT WILL ' + m; },
-      to: 'TO ',
-      again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', 'Far away a lost turn only brings it nearer. At your back it is a beating.']
+      names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT EXPECTS A STRIKE'],
+      near: 'IT IS AT YOUR BACK', atBack: 'AT YOUR BACK', steps: function (n) { return n + ' STEPS'; }, lost: 'IT HAS LOST YOU', gained: 'YOU GET AWAY', bled: 'IT BLED. IT IS STILL HERE', kept: 'YOUR STRIKE KEPT YOU HERE', tied: 'A TIE, AND NO ROOM LEFT', noRoom: 'NO ROOM: TIE = BEATING', cannot: "CAN'T WIN", tieFar: 'A TIE. IT KEEPS COMING',
+      shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', struck: function (n) { return 'STRIKES IT REMEMBERS: ' + n; }, likely: function (m, n) { return n + ' TIMES IN 10 IT WILL ' + m; },
+      to: 'TO ', away: 'AWAY',
+      again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', 'A Strike never gets you away. A Guard or a Feint does.']
     },
     // the pure routes: the plate of each stage
     names: {
@@ -78,9 +78,9 @@
   };
 
   Object.assign(T.rules, {
-    hunt_1: { name: 'IT IS BEHIND YOU', line: 'It takes a step every turn. Lose far off: it is nearer. Lose at your back: a beating.' },
-    hunt_2: { name: 'IT KNOWS YOUR WAYS', line: 'It counts what you do when it is at your back, and answers what you do most.' },
-    half_H1: { name: 'TWO STEPS AT A TIME', line: 'It takes two steps after each turn that you do not win.' },
+    hunt_1: { name: 'FIGHT OR FLIGHT', line: 'Only a Strike hurts it. Only Guard or Feint gets you away. Lose at your back: a beating.' },
+    hunt_2: { name: 'IT EXPECTS A STRIKE', line: 'It remembers the 6 Strikes you killed with, so it Guards. Get away, and it forgets.' },
+    half_H1: { name: 'NOW IT RUNS', line: 'It takes two steps on every turn that does not get you away.' },
     half_H2: { name: 'NOWHERE TO GO', line: 'The road is broken. You can never be more than 3 steps away.' },
     soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
     soul_S2: { name: 'NOBODY RESTS', line: 'A lost turn costs a breath, a won one gives it back. Two ties in a row: both lose 2.' },
