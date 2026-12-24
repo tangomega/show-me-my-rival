@@ -67,10 +67,10 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, i: H.of(duel).n, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, i: H.of(duel).n, n: Math.round(o.truth * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
       for (i = 0, q = {}; i < 3; i++) q[MOVES[i]] = { hit: '+' + (o.win - o.pot), c: 21, risk: '', dead: o.last && o.dead, tag: null, col: 19, t: 0.25 };
       A.odds(q);
-      m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
+      m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = S.glass = S.stamp = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD() && AUD().breath) AUD().breath(true);
       S.input = true;
       yield function () { return S.choice !== null; };
@@ -107,11 +107,11 @@
       // what each end of it would do. A tie stays where it is, and the last one falls whoever it is over
       cell(g, 30, 'WIN', 'r', o.win, o.kills); cell(g, 90, 'TIE', me ? 'r' : 'p', o.tie, me ? o.tieKills : o.last && o.tie >= o.php); cell(g, 150, 'LOSE', 'p', o.lose, o.last && o.dead);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 21);
-      R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : o.pot + ' DAMAGE HANGS OVER ' + (me ? 'IT' : 'YOU'), 90, L.arenaY + 3, me ? 21 : 19, C2);
+      R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT LANDS' : o.pot + ' DAMAGE HANGS OVER ' + (me ? 'IT' : 'YOU'), 90, L.arenaY + 3, me ? 21 : 19, C2);
       R.Font.draw(g, S.slip && S.slip.k ? 'ITS STANCE IS A LIE THIS TIME' : 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : me ? 21 : 19); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
-      R.Font.draw(g, me ? 'LET IT FALL: IT TAKES ' + o.pot : 'GIVE WAY: YOU TAKE ONLY ' + o.out, 90, y + 4 + (p ? 1 : 0), 23, C2);
-      R.Font.draw(g, me ? (o.last ? 'ALL OF IT, NOW' : 'OR LET IT GROW. ' + o.left + ' TURNS LEFT') : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : o.last ? 'HALF OF IT. ITS ROW ENDS' : 'OR ALL OF IT IN ' + o.left + ' TURNS', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, me ? 'LET GO: IT TAKES ' + o.pot : 'GIVE WAY: YOU TAKE ' + o.out, 90, y + 4 + (p ? 1 : 0), 23, C2);
+      R.Font.draw(g, me ? (o.last ? 'ALL OF IT, NOW' : 'OR WIN AGAIN: +' + (o.win - o.pot) + '. ' + o.left + (o.left > 1 ? ' TURNS' : ' TURN') + ' LEFT') : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : o.last ? 'HALF OF IT. ITS ROW ENDS' : 'OR WIN: IT HANGS OVER IT', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return pot; } };
