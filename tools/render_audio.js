@@ -5,13 +5,15 @@
 //   sfx      every sound: length, peak, RMS, centroid
 //   breath   how far breath(), silence and screen_cut pull the mix down and how fast it comes back
 //   dials    altar5 at each tollCount, altar6 at each stake, altar7's mirror (lag and level of the far side), worst-case mixes
+//   rooms    the nine rooms over their whole form at x 0.25, 0.5, 0.75, 0.9: loudness (LUFS, BS.1770 gated), spread over the rooms, peak,
+//            quietest and loudest 2 s, share of energy in 400-4000 Hz; and their sfx (roomsfx for the sfx alone)
 //   compare  --src OLD: renders the seven original cues and 26 original sfx from both files with a seeded RNG, prints max sample difference
 'use strict';
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; } catch (e) { chromium = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')).chromium; }
 const { writePNG } = require('./png.js');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js'), ROOM_SRC = ['rooms.js', 'rooms2.js'].map((f) => path.join(ROOT, 'src', 'audio', f));
 const av = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < av.length; i++) { if (av[i] === '--full') opt.full = true; else if (av[i].startsWith('--')) opt[av[i].slice(2)] = av[++i]; else pos.push(av[i]); }
 const mode = pos.shift() || 'all', only = pos, SEC = +(opt.sec || 40), XS = (opt.x || '0.2,0.6,1').split(',').map(Number), SR = 44100;
@@ -21,6 +23,22 @@ const OLDSFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', '
 const NEWSFX = ['parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'splash', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
   'screen_cut', 'mask_off', 'mind', 'bow',
   'clank', 'wheel_arm', 'resist', 'unlearned', 'toll', 'tick_low', 'bet', 'bet_win', 'bet_lose', 'yank', 'curtain', 'late', 'title_false', 'eye'];
+
+// seconds per form, a little over
+const FORM = { room_nave: 107, room_vespers: 90, room_leak: 133, room_draught: 78, room_wake: 115, room_moon: 78, room_kiln: 101, room_feast: 104, room_stage: 100 };
+const ROOMSFX = ['quench', 'iron_glow', 'glass_clink', 'cup_pour', 'toast', 'lamp_on', 'lamp_off', 'curtain_fall', 'applause'];
+function biquad(d, b0, b1, b2, a1, a2) { const o = new Float32Array(d.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < d.length; i++) { const y = b0 * d[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = d[i]; y2 = y1; y1 = o[i] = y; } return o; }
+function shelfHp(d) {                                      // the K weighting at 44.1 kHz
+  let f = 1681.9745, G = 3.99984, Q = 0.7071752, k = Math.tan(Math.PI * f / SR), V = Math.pow(10, G / 20), B = Math.pow(V, 0.4996667), a = 1 + k / Q + k * k;
+  d = biquad(d, (V + B * k / Q + k * k) / a, 2 * (k * k - V) / a, (V - B * k / Q + k * k) / a, 2 * (k * k - 1) / a, (1 - k / Q + k * k) / a);
+  k = Math.tan(Math.PI * 38.13547 / SR); Q = 0.5003270; a = 1 + k / Q + k * k;
+  return biquad(d, 1, -2, 1, 2 * (k * k - 1) / a, (1 - k / Q + k * k) / a);
+}
+function lufs(L, R) {
+  const a = shelfHp(L), b = shelfHp(R), n = 0.4 * SR | 0, z = [], lu = (x) => -0.691 + 10 * Math.log10(Math.max(x, 1e-12)), mean = (v) => v.reduce((x, y) => x + y, 0) / Math.max(1, v.length);
+  for (let p = 0; p + n <= a.length; p += n >> 2) { let s = 0; for (let i = p; i < p + n; i++) s += a[i] * a[i] + b[i] * b[i]; z.push(s / n); }
+  const g = z.filter((x) => lu(x) > -70), rel = lu(mean(g)) - 10; return lu(mean(g.filter((x) => lu(x) > rel)));
+}
 
 // Runs in the page. script: [[time, method, ...args]]. The game's 50 ms timer is replaced by OfflineAudioContext.suspend points.
 async function pageRender(job) {
@@ -196,6 +214,29 @@ const pad = (s, n) => String(s).padEnd(n), f1 = (x) => x.toFixed(1);
       ['stake 3: cuts, coins, laugh, wheel', [[0, 'intensity', 1], [0, 'stake', 3], [0, 'music', 'altar6', 0.05]].concat(cut(2), cut(2.3), [[3, 'sfx', 'bet_lose'], [3, 'sfx', 'hit'], [3, 'sfx', 'yank'], [3.05, 'sfx', 'clank'], [5, 'sfx', 'bet_win'], [5, 'sfx', 'unlearned'], [5, 'sfx', 'final_blow'], [5.05, 'sfx', 'clank']])],
       ['mirror: the blow and its echo', [[0, 'intensity', 1], [0, 'music', 'altar7', 0.05]].concat(cut(2), [[3, 'sfx', 'late'], [3, 'sfx', 'resist'], [3.05, 'sfx', 'clank'], [5, 'sfx', 'final_blow'], [5, 'sfx', 'unlearned'], [5, 'sfx', 'late'], [5, 'sfx', 'wheel_arm']])]
     ]) { const r = await render(9, script), an = analyse(r.L, r.R, 256); line(label, r, an); spectro(path.join(OUT, 'mix_' + label.slice(0, 4).trim() + '4.png'), an, 256); }
+  }
+  if (mode === 'rooms' || mode === 'roomsfx') {
+    const all = [code].concat(ROOM_SRC.map((f) => fs.readFileSync(f, 'utf8'))).join('\n;\n'), xs = opt.x ? XS : [0.25, 0.5, 0.75, 0.9], lv = xs.map(() => []);
+    const mids = (an) => { let a = 0, b = 0; for (const f of an.frames) for (let k = 1; k < N / 2; k++) { const e = f[k] * f[k], hz = k * SR / N; b += e; if (hz >= 400 && hz <= 4000) a += e; } return Math.round(100 * a / (b || 1)) + '%'; };
+    if (mode === 'rooms') console.log(pad('room', 14) + pad('x', 6) + pad('LUFS', 8) + pad('peak', 7) + pad('limiter', 9) + pad('2 s min/max dB', 16) + pad('400-4k', 8) + pad('centroid', 9) + 'onsets/s');
+    if (mode === 'rooms') for (const name of (only.length ? only : Object.keys(FORM))) for (let j = 0; j < xs.length; j++) {
+      const r = await render(opt.full || !opt.sec ? FORM[name] : SEC, [[0, 'intensity', xs[j]], [0, 'music', name, 0.05]], all), an = analyse(r.L, r.R, 2048), l = lufs(r.L, r.R); let lo = 0, hi = -99;
+      for (let p = 0.5; p + 2 < an.m.length / SR; p += 0.5) { const q = db(rmsOf(an.m, p * SR, (p + 2) * SR)); lo = Math.min(lo, q); hi = Math.max(hi, q); }
+      lv[j].push(l);
+      console.log(pad(name, 14) + pad(xs[j], 6) + pad(f1(l), 8) + pad(an.pk.toFixed(2), 7) + pad(f1(r.red), 9) + pad(f1(lo) + ' / ' + f1(hi), 16) + pad(mids(an), 8) + pad(Math.round(an.cent.reduce((a, b) => a + b, 0) / an.cent.length), 9) + an.on.toFixed(2));
+      if (an.pk >= 0.99 || lo < -50) { console.log('   FAIL: ' + (an.pk >= 0.99 ? 'clips' : 'dead air')); process.exitCode = 1; }
+      spectro(path.join(OUT, name + '_x' + xs[j] + '.png'), an, 2048); if (xs[j] > 0.45) wav(path.join(OUT, name + '_x' + xs[j] + '.wav'), r.L, r.R);
+    }
+    if (mode === 'rooms') console.log('spread over the rooms in LU: ' + xs.map((x, j) => x + ': ' + f1(Math.max(...lv[j]) - Math.min(...lv[j]))).join('  '));
+    console.log(pad('sfx', 14) + pad('len -50dB', 11) + pad('peak', 7) + pad('RMS 0.3s', 10) + pad('400-4k', 8) + pad('centroid', 9) + 'limiter');
+    for (const name of (mode === 'rooms' ? (only.length ? [] : ROOMSFX) : only.length ? only : ROOMSFX)) {
+      const r = await render(4.5, [[0.1, 'sfx', name]], all), an = analyse(r.L, r.R, 256); let last = 0, best = 0, e = 0, w = 0;
+      for (let i = 0; i < an.m.length; i++) if (Math.abs(an.m[i]) > 0.003) last = i;
+      for (let p = 0; p < 3 * SR; p += 2000) best = Math.max(best, rmsOf(an.m, p, p + 0.3 * SR));
+      an.frames.forEach((f, i) => { let s = 0; for (const v of f) s += v; e += an.cent[i] * s; w += s; });
+      console.log(pad(name, 14) + pad((last / SR - 0.1).toFixed(2), 11) + pad(an.pk.toFixed(2), 7) + pad(f1(db(best)), 10) + pad(mids(an), 8) + pad(Math.round(e / (w || 1)), 9) + f1(r.red));
+      spectro(path.join(OUT, 'sfx_' + name + '.png'), an, 256); wav(path.join(OUT, 'sfx_' + name + '.wav'), r.L, r.R);
+    }
   }
   if (mode === 'compare') {
     const old = fs.readFileSync(opt.src, 'utf8'); let worst = 0;
