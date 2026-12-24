@@ -98,7 +98,7 @@
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, o.n ? 31 : 41);
       if (!o.n) R.Font.draw(g, o.by === 'p' ? 'THE BELL HIT IT: ONE BREATH LESS' : 'THE BELL HIT YOU: ONE BREATH LESS', 90, L.arenaY + 33, o.by === 'p' ? 28 : 19, C2);
       R.Font.draw(g, (o.can.length > 1 ? 'HOW HARD DO YOU PUSH? PASS ' : 'YOU HAVE ONE TO GIVE. PASS ') + (o.n + 1) + ' OF ' + o.of, 90, L.arenaY + 3, 23, C2);
-      R.Font.draw(g, o.left > 2 ? 'PASS ' + o.of + ' TAKES ALL YOU HAVE LEFT' : 'MORE LEFT AFTER IT WINS PASS ' + o.of, 90, L.arenaY + 13, 9, C2);
+      R.Font.draw(g, o.left > 2 ? 'PASS ' + o.of + ' TAKES ALL YOU HAVE LEFT' : 'SAVE BREATH TO WIN PASS ' + o.of, 90, L.arenaY + 13, 9, C2);
       p = AMT[S.tell]; R.Font.draw(g, 'IT SHOWS A PUSH OF ' + p + '. TRUE ' + ask_.n + ' IN 10', 90, L.arenaY + 23, 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (said && (said.t -= dt) <= 0) said = null; }

@@ -122,7 +122,7 @@
     slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS STANCE IS A LIE'; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
-    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
+    slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None here. Its stance can lie.', G: 'None here. Its stance can lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
     endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
@@ -198,7 +198,6 @@
     lastMade: 'YOUR LAST ONE',
     settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
     // Fallen in the seventh fight: what to try in the movement you fell in, by its id.
-    settleIn: 'Settle it in fight 4 next time. ',
     lost7: {
       1: "The top blade halves its own blow. Win with another.", 2: "The law makes the third blow the surest. Wait for it.",
       3: "A clash also brings your stolen move back.", 4: "The bars show what it expects of you. Do not do it.",

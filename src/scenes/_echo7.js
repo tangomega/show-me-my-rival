@@ -94,7 +94,11 @@
     // One column for each of his moves: what it does to those who stand there
     function cell(g, x, r, q) {
       R.Font.draw(g, 'IT ' + DOES[r], x, L.bandY + 5, COL[r], C2);
-      R.Font.draw(g, (q.add ? '+' + q.add : '') + (q.add && q.broke ? ' ' : '') + (q.broke ? q.broke + ' BREAKS' : '') || 'NOTHING', x, L.bandY + 14, q.add ? 21 : q.broke ? 19 : 9, C2);
+      var a = q.add ? '+' + q.add + ' ' : '', n = q.broke.length, w = R.Font.width(a) + n * 9 + R.Font.width('GONE'), i, l;      // the past moves he breaks, as the buttons draw them
+      if (!n) { R.Font.draw(g, a ? '+' + q.add : 'NOTHING', x, L.bandY + 14, a ? 21 : 9, C2); return; }
+      l = x - (w >> 1); if (a) R.Font.draw(g, a, l, L.bandY + 14, 21); l += R.Font.width(a);
+      for (i = 0; i < n; i++) R.Art.sprite(g, 'mini_' + q.broke.charAt(i), l + i * 9, L.bandY + 14);
+      R.Font.draw(g, 'GONE', l + n * 9, L.bandY + 14, 19);
     }
     function over(g) {
       var o, y = L.btnY - 34, p, c, w, i, s;
@@ -109,7 +113,7 @@
       for (i = 0; i < 3; i++) { R.Font.draw(g, p[i], w, L.arenaY + 23, i === 1 ? COL[S.tell] : 9); w += R.Font.width(p[i]) + 6; }
       p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
       R.Font.draw(g, o.val > 0 ? 'LET IT COME: IT TAKES ' + o.out : o.val < 0 ? 'LET IT COME: YOU TAKE ' + o.out : 'LET IT END HERE', 90, y + 4 + p, 23, C2);
-      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR AGAIN: YOUR MOVE STAYS TOO' : 'OR ONCE MORE, THEN IT ARRIVES', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR TAP A MOVE TO ADD IT' : 'OR TAP ONE LAST MOVE TO ADD IT', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return val; } };
