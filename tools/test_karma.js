@@ -2,7 +2,7 @@
 //   node tools/test_karma.js     exit 1 on failure
 'use strict';
 const path = require('path');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, K = R.Karma, RUN = R.Run, M = ['S', 'G', 'F'], ANSWER = { S: 'G', G: 'F', F: 'S' }, J = JSON.stringify;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; if (fails < 40) console.log('FAIL ' + m); } }, eq = (a, b, m) => ok(J(a) === J(b), m + ': got ' + J(a) + ', want ' + J(b));
@@ -79,7 +79,7 @@ for (let n = 0; n < 240; n++) {
       if (x) { eq(x.due, due, 'one more every turn'); ok(!d.altar.str && !d.altar.bet && !A.tolls(d) && !A.known(d).n && A.habitMove(d) === null && A.five(d.altar) === null, 'the other rules rest'); }
       const s = seal(d, br, rng), lp = C.legal(d, 'p'), pm = rng.next() < 0.5 && lp.indexOf(ANSWER[s.move]) >= 0 ? ANSWER[s.move] : rng.pick(lp), hp = d.r.hp, f = A.forecast(d, null, pm, s.move), res = C.resolve(d, pm, s.move);
       eq(f.over, d.over, 'the buttons know');
-      if (!x) ok(hp * 3 <= d.r.maxHp + 2 ? hp - d.r.hp <= 3 : d.r.hp * 3 >= d.r.maxHp - 6, 'hardly under a third before ' + J([hp, d.r.hp, d.r.maxHp])); if (x && due) { ok(!d.over || caught, 'not before all are there, unless he was caught once'); due--; } if (x && res.events.some(e => e.t === 'brink')) { ok(!caught && d.r.hp === 1, 'once'); caught = 1; }
+      if (!x) ok(hp * 3 <= d.r.maxHp + 2 ? hp - d.r.hp <= 3 : d.r.hp * 3 >= d.r.maxHp - 6, 'hardly under a third before ' + J([hp, d.r.hp, d.r.maxHp])); if (x && due) { ok(!d.over || caught, 'not before all are there, unless he was caught once'); due--; } if (res.events.some(e => e.t === 'brink')) { ok(!caught && (!x || d.r.hp === 1), 'once in the whole stage'); caught = 1; }
       if (d.over) { ended++; ok(d.over === 'p' && res.winner === 'p' && !res.finish && x && (!x.due || caught) && hp > 0, 'only a blow you landed ends it ' + J([d.over, res.winner, res.finish])); }
     }
     ok(d.over, 'it ends');

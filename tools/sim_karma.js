@@ -5,10 +5,11 @@
 // now and then a blunder; first: someone who has not understood the route's rule yet.
 'use strict';
 const path = require('path');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, K = R.Karma, RUN = R.Run, M = R.MOVES, LOSES = R.LOSES_TO;
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }, flag = n => process.argv.indexOf('--' + n) >= 0;
 // --set TRUST=0,8,9,10,12 --set RAGE=2: another number for one of R.Karma.TUNE's.
+if (process.env.HUNT) Object.assign(R.Hunt7.TUNE, JSON.parse(process.env.HUNT));
 process.argv.forEach((x, i, l) => { if (l[i - 1] === '--set') { const [k, v] = x.split('='), o = k.indexOf('.') > 0 ? [K.TUNE[k.split('.')[0]], k.split('.')[1]] : [K.TUNE, k]; if (o[0][o[1]] === undefined) throw Error('no ' + k); o[0][o[1]] = v.indexOf(',') < 0 ? +v : v.split(',').map(Number); } });
 if (process.env.RED) Object.assign(R.Red7.TUNE, JSON.parse(process.env.RED));
 const SAME = arg('same', null);          // --same S: the merciful bot always gives this word
@@ -24,6 +25,7 @@ function arrive(ends, seed, hp) {
     if (run.offer) { if (run.offer.doors) RUN.takeDoor(run, rng.pick(run.offer.doors)); let g = 0; while (run.offer && run.stage === 'bonfire' && g++ < 3) RUN.pick(run, flag('no-boons') ? null : rng.pick(run.offer.choices), meta); }
   }
   run.pHp = Math.min(run.pMaxHp, hp + rng.int(5) - 2);
+  if (flag('hunt')) run.hunt7 = true;                    // hunt7.js: the first two stages
   RUN.startDuel(run);
   return { run, meta, rng };
 }
@@ -31,6 +33,10 @@ function arrive(ends, seed, hp) {
 function odds(d, tell, shown, mem, first) {
   const legal = C.legal(d, 'r'), p = { S: 0, G: 0, F: 0 }, s = A.soul(d);
   let h = !shown ? null : mem.h;
+  if (s && s.hunt && !first) {                                                             // the hunt: how often the stance is true, or what the shadow rules out and what he has seen you do
+    const v = s.hunt, l = legal.filter(m => m !== v.no); if (!v.near) { l.forEach(m => { p[m] = m === tell ? v.truth : (1 - v.truth) / (l.length - 1); }); return p; }
+    const x = v.habit && LOSES[v.habit]; l.forEach(m => { p[m] = 1 / l.length; }); if (x && l.indexOf(x) >= 0) l.forEach(m => { p[m] = m === x ? 0.7 : 0.3 / (l.length - 1); }); return p;
+  }
   if (s && s.echo && !first) { h = s.echo === 'L' ? 1 : s.echo === 'W' ? 0 : 0.35; if (!h) { const x = LOSES[tell]; p[x] = 0.4; p[LOSES[x]] = 0.6; legal.indexOf(x) < 0 && (p[x] = 0); legal.indexOf(LOSES[x]) < 0 && (p[LOSES[x]] = 0); return p; } }
   else if (s && s.count && !first) h = s.count.length > 2 || !s.count.length ? 1 / 3 : s.count.indexOf(true) >= 0 ? 0 : s.count.length === 2 ? 1 : 0.5;
   else if (s && s.code && !first) {                                                       // a sign for each blow, and after the turn for one he does not play
@@ -139,7 +145,7 @@ function fight(ends, seed, skill, hp, out, trace) {
     st.t += t; st.hist.push(t);
     if (d.over !== 'p') { out.died[run.phase]++; return; }
     if (d.altar.slain) out.slain++;
-    if (run.phase >= RUN.phaseCount(run)) { out.won++; if (!run.broke7 && !d.altar.slain) out.pure++; out.left += d.p.hp; return; }
+    if (run.phase >= (run.hunt7 ? 2 : RUN.phaseCount(run))) { out.won++; if (!run.broke7 && !d.altar.slain) out.pure++; out.left += d.p.hp; return; }
     const open = A.finishers(meta, d), so = d.altar.soul, m = A.finish(d, so === 'S' ? 'S' : open.G ? 'G' : 'S');
     RUN.endDuel(run, meta, 'p', null); RUN.nextPhase(run, { finish: m });
   }

@@ -2,7 +2,7 @@
 //
 // THE SCALE (movement 11). You fight on a beam that is balanced on a needle. Strike weighs 2, Guard 1, Feint 0, and the heavier move sinks: after every exchange
 // the beam moves by the difference. EDGE steps down, and you fall. duel.altar.tilt: -2 to 2, above 0 the Rival hangs lower.
-//   A tie: the heavier of the two, whoever hangs lower, slips one step more. On a level beam a tie moves nothing.
+//   A tie: the heavier of the two, whoever hangs lower, slips one step more, but never off it. On a level beam a tie moves nothing.
 //   The Rival falls: it loses FALL_R. You may STAND, and the beam is level, or LEAP AFTER IT: LEAP more, and you hang 2 low.
 //   You fall: you lose FALL_P. You may LET GO, and the Rival has your weight on its side: it hangs GIVEN low. Or DRAG IT DOWN: DRAG_P more for you, and it loses DRAG_R.
 //   Every fall of a fight, whoever falls, is DEEP deeper than the one before it, up to DEEPEST. A fall can end the Rival. It never takes your last health.
@@ -10,7 +10,7 @@
 // rubbed out to 1, and the other two grow by 1, up to MOST. duel.altar.ink: { p: { S, G, F }, r: { S, G, F } }.
 //   You win with a move of MOST strokes: one of them lands at once, and you say where the others go. INTO IT: they cut as well. ONTO YOU: they close the last wound you
 //   were given here, however deep it is (altar.wound).
-// Whoever has nothing to decide is not asked.
+// Whoever has nothing to decide is not asked: a wound of less than a stroke, or strokes that end it.
 //
 // State: duel.altar.pick = { id: 11, who: 'p' | 'r' } or { id: 12, move } while you are being asked. It is set inside the exchange (Altar.after), and nothing else goes on before answer().
 (function (R) {
@@ -50,7 +50,7 @@
     return n > 0 ? R.Combat.strike(duel, side, n, by).events : [];
   }
   function settle(a, to, ev) { if (a.tilt !== to) { ev.push({ t: 'tilt', from: a.tilt, to: to }); a.tilt = to; } }
-  function slips(a, res) { return res.clash && a.tilt ? (a.tilt > 0 ? 1 : -1) : 0; }
+  function slips(a, res) { return res.clash && a.tilt && Math.abs(a.tilt) < T.EDGE - 1 ? (a.tilt > 0 ? 1 : -1) : 0; }
   function after(duel, res) {
     var a = duel.altar, ev = res.events, to, was;
     if (tilts(a) && !duel.over) {
@@ -76,7 +76,7 @@
   function asks(duel) {
     var k = of(duel), a = duel.altar;
     if (!k || duel.over) return false;
-    return k.id === PAGE ? drawn(duel) > 0 : k.who === 'r' ? duel.r.hp > T.FALL_R + deep(a) : duel.p.hp > falls(duel, T.FALL_P + T.DRAG_P);
+    return k.id === PAGE ? drawn(duel) >= T.CUT && duel.r.hp > into(duel) : k.who === 'r' ? duel.r.hp > T.FALL_R + deep(a) : duel.p.hp > falls(duel, T.FALL_P + T.DRAG_P);
   }
 
   function drawn(duel) { return Math.min(duel.altar.wound | 0, duel.p.maxHp - duel.p.hp); }

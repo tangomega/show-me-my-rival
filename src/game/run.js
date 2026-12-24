@@ -414,7 +414,7 @@
         if (opened(run) === 8) third = null;
         if (def.act === 8 && swap) cards.push('likeness');
         if (k === 2 && opened(run) === 8) cards = ['wheel'].concat(cards);       // the wheel comes with him, after them
-        if (soul7(run)) { cards = R.Karma.CARDS[soul7(run)][k].slice(); third = null; }
+        if (soul7(run)) { cards = run.hunt7 && soul7(run) === 'S' ? ['hunt_' + k] : R.Karma.CARDS[soul7(run)][k].slice(); third = null; }
         later = (soul7(run) ? soul7(run) === 'G' ? ['stagger'] : ['stagger', 'balance'] : laterOf(run, k)).filter(function (id) { return id !== third; });
         later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
       }
@@ -579,12 +579,12 @@
     return { altar: altar || null, trial: D.room ? R.Trials.make(D.room, D.rivalHp, brain, num(run.seed, 0) + n) : null, n: n, phase: k, p: p, r: r, floor: D.floor, calls: D.calls,
               stance: D.stance, mimic: D.mimic };
   }
-  // PUBLIC. What the finisher G heals at the end of stage k (the one being ended): each time you have rested in this fight it is BREATH_LESS less, never under BREATH_MIN.
+  // PUBLIC. What the finisher G heals at the end of stage k (the one being ended): in a mixed fight BREATH_MIX, 1 less for every stage behind you and BREATH_LESS less for every time you have rested in it, never under BREATH_MIN.
   function breath(run, k) {
     var f = run.fin7, n = 0, i;
     if (!mixed7(run)) return R.Run.PHASE2_HEAL;
     for (i = 1; i < k; i++) if (f && f[i] === 'G') n++;
-    return Math.max(R.Run.BREATH_MIN, R.Run.PHASE2_HEAL - n * R.Run.BREATH_LESS);
+    return Math.max(R.Run.BREATH_MIN, R.Run.BREATH_MIX - (k - 1) - n * R.Run.BREATH_LESS);
   }
   function phaseHealOf(D, run, k) { return D && D.heal !== null && D.heal !== undefined ? D.heal : breath(run, k); }
 
@@ -633,7 +633,7 @@
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
       run.lent7 = 0;
-      altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
+      altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
       vowed(p, run);
     }
     var kept = R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
@@ -734,7 +734,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars, run.again7 ? run.seed : null) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars, run.again7 ? run.seed : null) : null, grim: R.Karma.blow(run.scars, 5) === 'S', hunt: !!run.hunt7, caught: oa && oa.hunt ? oa.hunt.caught : 0, soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= R.Altar.SHUTS ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
@@ -1243,7 +1243,7 @@
     HEAL: HEAL,
     FIRE: FIRE,
     PHASE2_HEAL: PHASE2_HEAL,
-    BREATH_LESS: 3, BREATH_MIN: 2,
+    BREATH_MIX: 10, BREATH_LESS: 2, BREATH_MIN: 2,
     breath: breath,
     DUELS: DUELS,
     UNLOCKS: UNLOCKS,

@@ -228,7 +228,7 @@ const Font = globalThis.RIVAL.Font;
   says('hand_G', new RegExp('heals you ' + TU.HAND_G + '\\.'), 'TUNE.HAND_G');
   says('hand_F', new RegExp('by ' + TU.HAND_F + ' more'), 'TUNE.HAND_F');
   says('hand_B', new RegExp(' ' + TU.HAND_B + ' HP down'), 'TUNE.HAND_B');
-  ok(TU.HAND === 3 && TU.HABIT === 1, 'rule cards hand_*, habit: three blades, one win');
+  ok(TU.HAND === 3 && TU.HABIT === 2, 'rule cards hand_*, habit: three blades, one win, then he has noticed');
   says('wheel', new RegExp('costs you ' + TU.COVER + '\\.'), 'TUNE.COVER');
   ok(new RegExp('by ' + TU.CLASH_P + ',').test(T.rules.stagger.line), 'rule card stagger: TUNE.CLASH_P');
   says('six_2', new RegExp('Land ' + TU.SWEEP + ' '), 'TUNE.SWEEP'); says('six_3', new RegExp(TU.LEND + ' at most'), 'TUNE.LEND'); says('six_3', new RegExp('hit ' + TU.GRUDGE + ' harder'), 'TUNE.GRUDGE');
@@ -241,7 +241,7 @@ const Font = globalThis.RIVAL.Font;
   // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
   const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
     'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
-    'act_5 act_6 act_7 act_8 act_11 act_12 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning brink hold_clash toll toll_0 double bet stake bet_line late habit_c habit_r habit_p habit_drop lesson_waits lesson_hit lesson_less lesson_drop ' +
+    'act_5 act_6 act_7 act_8 act_11 act_12 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning brink habit_saw habit_wary hold_clash toll toll_0 double bet stake bet_line late habit_c habit_r habit_p habit_drop lesson_waits lesson_hit lesson_less lesson_drop ' +
     'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
   for (const k of UI7) {
     const v = T.ui['seventh_' + k];

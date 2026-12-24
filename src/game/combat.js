@@ -421,6 +421,7 @@
       res.waits = R.Lesson7.waits(duel);                       // the move it has seen coming since the last seventh fight
       res.edge = 0;
       res.bet = res.late = null;
+      res.wary = R.Altar.wary(duel);
       res.habit = R.Altar.habitMove(duel) === rm ? al.habit.ids[al.habit.i] : null;
       if (al.bet && R.Altar.betOn(duel)) res.bet = { on: al.bet.on, stake: al.bet.stake, won: null };
     }
@@ -543,12 +544,13 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
-      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
+      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = al.all ? Math.ceil(dmg / 2) : 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper. In the last part of the last stage it is torn in passing, and takes half
       if (al && dmg > R.Altar.TUNE.LEFT.RUBBED && R.Altar.rubbed(duel, w, wm)) { dmg = R.Altar.TUNE.LEFT.RUBBED; res.rubbed = true; ev.push({ t: 'rubbed', side: w, move: wm }); }
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.cap(al, R.Altar.TUNE.HIT_P));
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Altar.answers(duel);       // it knows these six: a right answer is worth the same every time
+      if (al && al.hunt && l === 'p') dmg = R.Hunt7.touch(al.hunt); else if (al && al.hunt) dmg = Math.min(dmg, R.Hunt7.most(al.hunt));       // the hunt: he has you, or he has not (hunt7.js)
       var cap = al ? R.Altar.cap(al, HIT_CAP) : HIT_CAP;
       if (dmg > cap) {                                        // hit cap
         res.overkill = dmg - cap;
@@ -556,7 +558,7 @@
         dmg = cap;
       }
 
-      if (al && l === 'r' && !res.paper) {
+      if (al && l === 'r' && !(res.paper && !al.all)) {
         i = dmg; dmg = R.Altar.lands(duel, dmg, ev); if (dmg < i) res.gated = true;
         if (dmg < i && res.blade === 'p') { al.blades.p[pm]++; res.blade = null; for (i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'cuts_along') ev.splice(i, 1); }      // it would have cut nothing: you keep it
       }

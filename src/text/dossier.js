@@ -634,7 +634,7 @@
     learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
     edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
     lesson: { name: "WHAT IT KEPT", line: "Your habit from last time does 0 and costs you 2. Do something else twice: it forgets." },
-    habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way once, and it stops." },
+    habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way once, and it notices." },
     hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
     hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
     hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint fills its bar by 2 more." },
@@ -772,6 +772,8 @@
     seventh_habit_c: "AFTER A CLASH: IT {move}",
     seventh_habit_r: "AFTER ITS HIT: IT {move}",
     seventh_habit_p: "AFTER YOUR HIT: IT {move}",
+    seventh_habit_saw: "IT SAW WHY YOU WON",
+    seventh_habit_wary: "MAYBE IT {move}. IT SAW YOU LOOK",
     seventh_habit_drop: "IT WILL NOT DO THAT AGAIN",
     // what it kept of the last seventh fight: it waits for a move this very turn, that move was played, it has given up on it
     seventh_lesson_waits: "IT COUNTERS YOUR {move} NOW",

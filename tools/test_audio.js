@@ -5,7 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const FILE = path.join(__dirname, '..', 'src', 'audio', 'audio.js');
-const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js'), FIGHT_FILE = path.join(__dirname, '..', 'src', 'audio', 'fight.js'), IMPACT_FILE = path.join(__dirname, '..', 'src', 'audio', 'impact.js');
+const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js'), FIGHT_FILE = path.join(__dirname, '..', 'src', 'audio', 'fight.js'), IMPACT_FILE = path.join(__dirname, '..', 'src', 'audio', 'impact.js'), HUNT_FILE = path.join(__dirname, '..', 'src', 'audio', 'hunt.js');
 
 let fails = 0, passes = 0;
 function ok(cond, msg) { if (cond) passes++; else { fails++; console.log('    FAIL: ' + msg); } }
@@ -157,13 +157,13 @@ const swallowed = [];
 function load(opts) {
   opts = opts || {};
   world(); timers.clear();
-  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)]; delete require.cache[require.resolve(FIGHT_FILE)]; delete require.cache[require.resolve(IMPACT_FILE)];
+  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)]; delete require.cache[require.resolve(FIGHT_FILE)]; delete require.cache[require.resolve(IMPACT_FILE)]; delete require.cache[require.resolve(HUNT_FILE)];
   if (opts.noAC) { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; }
   else if (opts.webkit) { delete globalThis.AudioContext; globalThis.webkitAudioContext = Ctx; }
   else globalThis.AudioContext = Ctx;
   globalThis.RIVAL = {};
   if (opts.save) globalThis.RIVAL.Save = opts.save;
-  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE); require(FIGHT_FILE); require(IMPACT_FILE);
+  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE); require(FIGHT_FILE); require(IMPACT_FILE); require(HUNT_FILE);
   const A = globalThis.RIVAL.Audio;
   A.onerror = function (e) { swallowed.push((e && e.stack) || String(e)); };
   return A;
@@ -348,6 +348,10 @@ section('2c. the punch: only in the seventh fight, by weight, one a frame, and e
   Object.keys(A._impact.WEIGHT).forEach(function (n) { [undefined, { to: 'p', dmg: 9 }, { to: 'r', dmg: 1, vol: 0.2, pitch: 2 }, { dmg: NaN, vol: 0 }].forEach(function (o) { cost(n, o); }); rest(0.7, n); });
   // one frame, one punch; and a heavier one still gets through
   A.sfx('cut_big'); const c0 = W.created; A.sfx('clank'); const light = W.created - c0; run(8, 0.1); ok(cost('clank') > light, 'two blows of one frame punched twice');
+  // the hunt (audio/hunt.js), with and without sense in the options
+  [undefined, { near: 0, left: 0, rate: 0, pan: -1 }, { near: 3, left: 1, rate: 1, pan: 1 }, { near: NaN, left: 'x', rate: -4, pan: 9 }].forEach(function (o) {
+    ['hunt_step', 'hunt_breath', 'hunt_heart', 'hunt_silence'].forEach(function (n) { A.sfx(n, o); ok(W.liveSrc.size > 0, n + ' made no sound'); run(3, 0.1); ok(W.liveSrc.size === 0, n + ' does not end'); });
+  });
   // the blows go around the limiter, so mute has to hold them too
   A.setMuted(true); ok(last.get(g.loud.gain)[0] === 0, 'muted, and the blows still sound'); A.setMuted(false); ok(last.get(g.loud.gain)[0] > 0, 'the blows stay mute'); run(1);
   // a light blow does not end the hole of the last one
