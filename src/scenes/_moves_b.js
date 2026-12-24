@@ -123,7 +123,7 @@
   };
 
   M.leak = function (C) {
-    var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, want = C.want, E = C.E, sfx = C.sfx, art = (R.Art.ROOMS || {}).leak, ex = st.exchange;
+    var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, want = C.want, E = C.E, sfx = C.sfx, art = (R.Art.ROOMS && R.Art.ROOMS.leak) || { level: function () { return 0; } }, ex = st.exchange;
     var play = k.play, cut = k.cut, go = k.go, lift = k.lift, hop = k.hop, ring = k.ring, spark = k.spark, blow = k.blow, settle = k.settle,
       arc = k.arc, face = k.face, puff = k.puff, shake = k.shake, line = k.line, fire = k.fire, apart = k.apart, tink = k.tink, kick = k.kick, cam = st.cam;
     function snd(n, p, v) { sfx(n, { pitch: p, vol: v === undefined ? 1 : v }); }

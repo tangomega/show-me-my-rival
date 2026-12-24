@@ -93,7 +93,7 @@ function mulberry(seed) {
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
-const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js', 'art/rooms_b.js', 'art/room_feast.js', 'art/room_stage.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
+const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js', 'ai/brain.js',
   'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);

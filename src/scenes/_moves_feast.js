@@ -129,7 +129,7 @@
 
         // -- Clashes
         add('SS', 'cups', 'f', 'x', 'h', 0, 300, function* (c, A, L, d) {        // they take the cups' word for it: each rides his own across
-          var cup = ((R.Art.ROOMS || {}).feast || {}).cup, a = d > 0 ? 'p' : 'r', b = d > 0 ? 'r' : 'p', q, u, t0, n = 0, T = 0.54;
+          var cup = (R.Art.ROOMS && R.Art.ROOMS.feast) ? R.Art.ROOMS.feast.cup : function () { return { x: 90, y: -30 }; }, a = d > 0 ? 'p' : 'r', b = d > 0 ? 'r' : 'p', q, u, t0, n = 0, T = 0.54;
           st.cam.hold = 90; st.cam.zf = 1.18; st.cam.fast = 12; q = cup(a, st.clock, 0, o); k.play(P, 'leap', 0.12); k.play(V, 'leap', 0.12); P.trail = V.trail = 0.9; k.puff(P.x, 0, true); k.puff(V.x, 0, true); k.go(P, 90 - d * 20, 0.24); k.go(V, 90 + d * 20, 0.24); k.lift(P, q.y, 0.24); k.lift(V, q.y, 0.24); sfx('leap'); yield 0.24;
           k.halt(P); k.halt(V); sfx('bell', { pitch: 1.4, vol: 0.4 }); swap(true, T); c.swept = true; t0 = st.clock; k.play(P, 'tell_S', 0.14, 1, 3); k.play(V, 'tell_S', 0.14, 1, 3);
           while ((u = (st.clock - t0) / T) < 0.98) {                              // whoever stands on the left cup goes over to the right

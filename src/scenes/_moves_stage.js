@@ -7,7 +7,7 @@
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   M.stage = function (C) {
-    var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, cam = st.cam, ART = (R.Art.ROOMS || {}).stage || {}, last = -1, had = 0, struck = false;
+    var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, cam = st.cam, ART = (R.Art.ROOMS && R.Art.ROOMS.stage) || { LX: [36, 90, 144], LY: 30, LF: 0.5 }, last = -1, had = 0, struck = false;
     function sfx(n, p, v) { C.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); }
     o.you = P; o.who = V; o.gone = {}; o.hot = { S: 0, G: 0, F: 0 }; o.held = { S: 0, G: 0, F: 0 }; o.sway = 0;
     o.fl = { on: 0, k: 0, x: 0, y: 0, cut: 0, tip: 0, d: 1, front: 0 };
