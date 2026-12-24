@@ -60,7 +60,7 @@
     HEAVY: 1,                         // extra damage on the third blow of a string
     REST: 1, REST_4: 3,               // single exchanges after each string: in the storm, in the still water
     REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0],   // single exchanges before a movement's first string
-    LEFT: { BELL: 3, BOLT: 1, POT: 3, ROW: 2, LATE: 1 },      // what the last place left behind (leftOf)
+    LEFT: { BELL: 2, BOLT: 1, POT: 3, ROW: 2, LATE: 1 },      // what the last place left behind (leftOf)
     LOW: 10,                          // nobody goes into a new movement with less health than this: two hits are no fight
     GRAB: 2,                          // the thief takes again at the start of the second turn after a return (one free turn)
     CUT_HP: 3,                        // finisher S: health its next act starts without

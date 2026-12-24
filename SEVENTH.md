@@ -58,9 +58,19 @@ The one signal that never lies. He has six reflexes, in an order drawn per run (
 | `pg` `pc` | your hit | guards / plays what beats your move |
 
 - **He shows it before it is named.** The first time it happens the scene names it (event `habit`); from then on it stands on a line of its own and lights up in every turn in which it decides his blow. In such a turn it is true without exception, even when his stance says otherwise: the stance may still lie.
-- **He adapts.** Beat him twice through a named habit and he drops it (`habit_drop`, IT ADAPTS); the next one starts, unseen. Habits run on through all four movements.
+- **He adapts.** Beat him once through a named habit (`HABIT`) and he drops it (`habit_drop`, IT ADAPTS); the next one starts, unseen. Habits run on through all four movements.
 - It rests inside strings, and when the move is not open to him. Then nothing is lit.
 - Clashing or trading into it on purpose is a real plan, and it is spent by being used, so no rule of thumb solves the fight.
+
+### What a place leaves behind (`R.Altar.left`, `src/scenes/scene7_left.js`)
+Only in a mixed fight of six stages, from its third to its fifth: one thing of the place before comes along and holds on top of the rule of this one. Numbers: `TUNE.LEFT`. `node tools/play_left7.js --id N` plays it.
+- **The Storm (2):** every tie brings lightning, both lose 1.
+- **The Thief (3):** one of paper stands before him. The first blow you land only cuts it: no damage, twice the strain.
+- **The Toll (5):** the bell counts on. Every third exchange all hits are doubled; the stance is shown as ever.
+- **The Wager (6):** 3 health hang there. Whoever wins two exchanges running takes them.
+- **The Late Mirror (7):** a pane with you in it. Your move of two turns ago comes again and wins or loses 1. It ends nobody.
+
+**A stance marked as a lie** leaves one answer that wins or ties, so in a mixed fight that tie costs you 2 (`SIGN_TIE`, altar.sign, stored with his seal; it never kills). **Bleeding** never takes his last health: the last blow is yours.
 
 ### What it kept (`R.Lesson7`, `src/game/lesson7.js`)
 Over a whole seventh fight it is counted what the player leans on: twelve patterns, nine of "after its Guard you Strike" (`GS`), and `tb`, `tc`, `tl`: you beat, copy or play below the stance it shows. When the fight is over, won or lost, the strongest one (at least 5 times, in half of its chances) goes to `meta.altar.lesson`; `'-'` means it looked and found none.

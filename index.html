@@ -21313,7 +21313,7 @@ wager_2: { name: "THE STAKE", line: "Win with another move and the stake is your
 late: { name: "THE LATE MIRROR", line: "The move you played last turn strikes again, against this turn's blow." },
 left_2: { name: "THE STORM CAME ALONG", line: "Every tie brings lightning. You both lose 1." },
 left_3: { name: "ONE OF PAPER", line: "It stands before the Rival. Your first hit only cuts it, but shakes the Rival twice as much." },
-left_5: { name: "THE BELL CAME ALONG", line: "Every 4th exchange it falls, and all hits are doubled." },
+left_5: { name: "THE BELL CAME ALONG", line: "Every 3rd exchange it falls, and all hits are doubled." },
 left_6: { name: "HEALTH HANGS HERE", line: "Win two exchanges running and you get 3. So can it." },
 left_7: { name: "A PANE CAME ALONG", line: "Your move of two turns ago strikes again. If it wins, it takes 1. If it loses, you do." },
 late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }
@@ -23801,6 +23801,7 @@ res.late=lb;
 ev.push({t:'late',move:lb.move,result:lb.result});
 side=lb.result==='W'?'r':lb.result==='L'?'p':null;
 if(side==='r'&&duel.altar.act===4&&res.winner==='r')ln=0;
+if(side==='r'&&R.Altar.left(duel,7))ln=Math.min(ln,RV.hp-1);
 if(side==='p')ln=Math.min(ln,P.hp-1,R.Altar.TUNE.HIT_P-res.dmgP);
 if(side&&ln>0){
 hurt(st,side,ln,'late');
@@ -24473,7 +24474,7 @@ V_NONE:1.3,
 HEAVY:1,
 REST:1,REST_4:3,
 REST_IN:[0,0,0,0,2,0,0,0,0],
-LEFT:{BELL:3,BOLT:1,POT:3,ROW:2,LATE:1},
+LEFT:{BELL:2,BOLT:1,POT:3,ROW:2,LATE:1},
 LOW:10,
 GRAB:2,
 CUT_HP:3,
@@ -30409,7 +30410,7 @@ m=MOVES[i];x=BX[m];can=o.can.indexOf(m)>=0;dn=S.press===m&&can?1:0;y=L.btnY+dn;c
 g.fillStyle=hex(c);g.fillRect(x,y,56,L.btnH);g.fillStyle=hex(3);g.fillRect(x+1,y+1,54,L.btnH-2);g.fillStyle=hex(1);g.fillRect(x+2,y+2,52,1);
 R.Font.draw(g,String(AMT[m]),x+28,y+5,can?23:5,BIG);
 w=AMT[m]*9-2;for(j=0;j< AMT[m];j++){g.fillStyle=hex(can?28:4);g.fillRect(x+28-(w>>1)+j*9,y+30,7,5);}
-R.Font.draw(g,can?NAME[m]:'TOO MUCH',x+28,y+L.btnH-12,can?23:5,C2);
+R.Font.draw(g,can?NAME[m]:'KEEP '+(o.of-1-o.n),x+28,y+L.btnH-12,can?23:5,C2);
 }
 g.fillStyle=hex(1);g.fillRect(0,L.arenaY+1,180,o.n?31:41);
 if(!o.n)R.Font.draw(g,o.by==='p'?'THE BELL HIT IT: ONE BREATH LESS':'THE BELL HIT YOU: ONE BREATH LESS',90,L.arenaY+33,o.by==='p'?28:19,C2);
@@ -38830,8 +38831,8 @@ for(i=0;i< 16;i++){x=(i*37+Math.floor(t*40))%190-5;y=(i*53+t*230)%120;box(g,26,x
 if((t*0.37)%1< 0.05)for(x=120,y=-128,i=0;i< 9;i++){n=(i*5)%11-5;box(g,28,Math.min(x,x+n),fy+y,Math.abs(n)+2,2);x+=n;box(g,23,x,fy+y,2,8);y+=7;}
 }
 if(l.id===5){
-a=l.n===0?Math.sin(t*9)*9:Math.sin(t*2.2)*(5-l.n);x=90+a;y=fy-118;
-for(i=0;i< 8;i++)box(g,i&1?8:22,89+a*i/8,y-40+i*5,2,4);
+n=st.act===2?34:90;a=l.n===0?Math.sin(t*9)*9:Math.sin(t*2.2)*(5-l.n);x=n+a;y=fy-118;
+for(i=0;i< 8;i++)box(g,i&1?8:22,n-1+a*i/8,y-40+i*5,2,4);
 art(g,BELL,x-18,y,3);if(l.n>0){box(g,1,x-5,y+9,11,13);R.Font.draw(g,String(l.n),x+1,y+12,23,{align:'center'});}if(l.n===0&&Math.floor(t*8)&1){for(i=0;i< 3;i++){box(g,19,x-30-i*7,y+12-i*3,2,14+i*6);box(g,19,x+28+i*7,y+12-i*3,2,14+i*6);}}
 }
 if(l.id===6)for(i=0;i< R.Altar.TUNE.LEFT.POT;i++){
