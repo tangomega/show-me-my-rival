@@ -172,6 +172,7 @@
       if (!(at.length === 2 && at[0] >= run.duelN && at[1] >= run.duelN)) run.offer.doors = null;
     }
     if (d && d.trial && !(R.Trials && R.Trials.sane(d.trial))) { run.duel = d = null; run.pending = null; }     // a room it cannot read: fight it again
+    R.Pages.of(run); if (isObj(run.offer) && run.offer.pages) run.offer.pages = R.Pages.saneTable(run.offer.pages);
     delete run.stake;                                          // lit candles from an older build: the run goes on without them
     if (typeof ph !== 'number' || !isFinite(ph)) ph = d && typeof d.phase === 'number' && isFinite(d.phase) ? d.phase : 1;
     run.phase = Math.max(1, Math.floor(ph));
@@ -246,6 +247,7 @@
     al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
     al.open = OPENINGS.indexOf(al.open) >= 0 ? al.open : al.seen > 0 ? 1 : null;      // before the six there was only the altar
     R.Forge.repair(meta);
+    R.Pages.memo(meta);
     return meta;
   }
 
@@ -326,6 +328,7 @@
       req: R.Run.RULES                         // the rules it is made under: a build below them parks it
     };
     R.Forge.slips(run);                      // what gives it away in this run
+    R.Pages.begin(run, meta, firstRun);      // the page it kept of the last run
     meta.bosses.last = run.boss;
     // The seventh fight: a law from those earned (not the one fought last), what is remembered of the last ending, and
     // which finishers are closed. Its own stream too; o.law / o.memory7 with anyBoss are for the sim and tests.
@@ -788,6 +791,7 @@
     }
 
     s.lastMove = pm;
+    sig.page = R.Pages.note(run, meta, result);
     if (d) {
       run.pHp = Math.max(0, d.p.hp);
       syncSpent(run);
@@ -1030,6 +1034,7 @@
     run.rngState = rng.state();
 
     run.offer = {
+      pages: R.Pages.table(run, run.duelN, R.RNG.create((num(run.seed, 1) ^ (run.duelN * 0x9e3779b1)) >>> 0)),      // what it wrote about you: one of them burns (R.Pages.burn), or null
       rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
       gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
       doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)
@@ -1066,6 +1071,7 @@
     if (doors && room && doors.indexOf(room) < 0) return false;
     if (ch.length && ch.indexOf(boonId) < 0) return false;
     if (doors) takeDoor(run, room || doors[0]);
+    if (run.offer.pages) R.Pages.burn(run, meta ? repair(meta) : null, run.offer.pages.length - 1);      // not asked: the newest goes
     if (ch.length) {
       run.pBoons.push(boonId);
       if (!isObj(run.passed)) run.passed = {};
@@ -1202,6 +1208,7 @@
     }
     for (i = 0; i < ids.length; i++) meta.unlocked[ids[i]] = true;
 
+    R.Pages.finish(run, meta);
     if (won) meta.bosses.wins[BOSSES[0].id] = num(meta.bosses.wins[BOSSES[0].id], 0) + 1;   // no new faces: `face` stays null
 
     // The seventh fight remembers how it went: closed finishers, the law, the ending; a win earns the next law.

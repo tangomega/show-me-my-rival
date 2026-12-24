@@ -2,7 +2,7 @@
 //   node tools/test_lesson7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, H = R.Lesson7, T = H.TUNE, M = ['S', 'G', 'F'], BEATS = { S: 'F', G: 'S', F: 'G' }, LOSES = { S: 'G', G: 'F', F: 'S' };
 let n = 0, bad = 0; function ok(v, m) { n++; if (!v && bad++ < 20) console.log('FAIL', m); }
 const copy = o => JSON.parse(JSON.stringify(o));
