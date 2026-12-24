@@ -731,8 +731,8 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = null;
-      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = null;
+      for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;
