@@ -58,7 +58,7 @@
   function after(duel, res) {
     var a = duel.altar, ev = res.events, to, was;
     if (a.now && !duel.over && res.winner) {      // one more blow: this was it
-      to = res.winner === 'p' ? 'r' : 'p'; was = duel[to].hp; duel[to].hp = 0; duel.tally[to === 'p' ? 'lostP' : 'lostR'] += was; res[to === 'p' ? 'dmgP' : 'dmgR'] += was; duel.over = res.winner;
+      to = res.winner === 'p' ? 'r' : 'p'; was = duel[to].hp; duel[to].hp = 0; duel.tally[to === 'p' ? 'lostP' : 'lostR'] += was; res[to === 'p' ? 'dmgP' : 'dmgR'] += was; duel.over = res.over = res.winner;      // the scene has to know that this blow is the last one
       ev.push({ t: 'dmg', side: to, n: was, by: 'now' }, { t: 'ko', side: to });
     }
     if (a.places && !a.now && !duel.over && ev.some(function (e) { return e.t === 'brink'; })) { a.pick = { id: EDGE }; duel.p.status.guardBroken = duel.r.status.guardBroken = 0; }      // both stand up whole: a blow that cannot be lost is no question

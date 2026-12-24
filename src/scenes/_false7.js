@@ -232,14 +232,14 @@
     ACTS.over = function* (o) {
       var rec = R.Forge.of(G.run), s = G.run.stats, W7 = null, page = null, c = 0, sl = 0, until, H = E.H, t0;
       yield* falls(0.7); k.play(P, 'victory');
-      if (!o.again) yield* K.sayWait(K.taunt('seventh_false_1'), 0.7);
+      if (!o.again) yield* K.sayWait(K.taunt('seventh_false_1'), 0.3);
       away(); F.full = true; view = function (g) { px(g, 1, 0, 0, W, H); if (t - t0 > 0.3) R.Font.draw(g, SK.ui('seventh_over', 'IT IS OVER'), 90, (H >> 1) - 20, 21, { align: 'center', shadow: 1, scale: 2 }); }; t0 = t;
-      yield* wait(o.again ? 0.7 : 1.2);
+      yield* wait(o.again ? 0.7 : 0.9);
       B = W7 = box('victory', null, G.run, { won: true, again: o.again, rec: rec, hp: o.hp, turns: s.turns || 0, score: G.brain.runScore() || 0, unlocks: [], made: { first: !G.meta.forge.made[rec.key] } });
       view = function (g) { W7.draw(g); }; S.tapped = false;
-      var soon = haste < 1 ? S.clock + 0.9 : Infinity;      // known: it is all there at once, as after a tap
+      var soon = S.clock + (haste < 1 ? 0.9 : 1.5);      // it is all there at once, as after a tap: sooner for whoever knows it
       until = Infinity;                       // until it stands complete, and then as long as it takes to want AGAIN
-      yield function () { if (until === Infinity && S.clock >= soon) { soon = Infinity; W7.down(-1, -1); } if (S.tapped) { S.tapped = false; W7.down(-1, -1); if (until < Infinity) until = 0; } if (until === Infinity && W7.peek().done) until = S.clock + (o.again ? 0.5 : 1.2) * haste; return S.clock >= until; };
+      yield function () { if (until === Infinity && S.clock >= soon) { soon = Infinity; W7.down(-1, -1); } if (S.tapped) { S.tapped = false; W7.down(-1, -1); if (until < Infinity) until = 0; } if (until === Infinity && W7.peek().done) until = S.clock + (o.again ? 0.5 : 0.9) * haste; return S.clock >= until; };
       breaks(); W7.update = function () { }; sfx('screen_cut'); E.buzz([60, 30, 160]); page = E.snapshot();
       view = function (g) { g.drawImage(page, 0, 0); if (sl > 0) streak(g, -4, H * 0.625, -4 + 188 * sl, H * 0.625 - H * 0.27 * sl, 5, 23); };
       yield* beat(0.16); tick = function (dt) { sl = Math.min(1, sl + dt * 14); }; yield* beat(0.09);
