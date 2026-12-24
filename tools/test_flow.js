@@ -549,6 +549,7 @@ function makeBot(rng, style) {
         else if (st === 'lose') want = rng.chance(0.85) && rm ? R.BEATS[rm] : null;
         else if (st === 'trust') want = pk && pk.tell ? R.LOSES_TO[pk.tell] : null;
         else if (st === 'mash') want = 'S';
+        if ((st === 'trust' || st === 'mash') && pend && pend.sealed && pend.sealed.flurry) want = null;      // under the bell it orders three: the same button again only takes the first one back
         const label = want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : want === 'F' ? 'FEINT' : null;
         b = (label && open.find(q => q.label === label)) || rng.pick(open);
         if (rng.chance(0.15)) { page.key(b.label === 'STRIKE' ? '1' : b.label === 'GUARD' ? 'g' : '3'); bot.keys++; }
