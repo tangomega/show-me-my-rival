@@ -64,7 +64,7 @@
 
   // What a finishing blow gives. short: over its button; line: once it is done.
   var GIFT = {
-    card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
+    card: { short: ['A WIDER', 'CHOICE'], line: 'The fire will offer a wider choice.' },
     heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
     rare: { short: ['A RARE', 'CARD'], line: 'One of the cards at the fire will be rare.' },
     vigor: { short: ['MAX HP', '+2'], line: 'You will carry 2 HP more from now on.' },
@@ -121,7 +121,6 @@
     // the slip (R.Forge.slip): what its body gives away. A count, never an explanation.
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
-    slipTip: function (k, lies, n) { return lies === n ? SLIPS[k] + ' came ' + n + ' times, each time with a lie. My next sign is another.' : SLIPS[k] + ' came with a lie ' + lies + ' times in ' + n + '. My next sign is another.'; },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
     slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
     endIt: 'END IT. WHAT WILL IT BECOME?', endCost: 'It learns the blow. First ones do less.', isNewName: 'NEW',
@@ -210,6 +209,14 @@
     unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
     lastMade: 'YOUR LAST ONE',
     settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
+    // Fallen in the seventh fight: what to try in the movement you fell in, by its id.
+    settleIn: 'Settle it in fight 4 next time. ',
+    lost7: {
+      1: "The top blade halves its own blow. Win with another.", 2: "The law makes the third blow the surest. Wait for it.",
+      3: "A clash also brings your stolen move back.", 4: "The bars show what it expects of you. Do not do it.",
+      5: "A clash holds the bell. The count stands still.", 6: "It bets that you repeat. Win with a new move and it pays.",
+      7: "Your last move strikes again. Choose two at a time."
+    },
     toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
   });
 
