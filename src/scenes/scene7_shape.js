@@ -85,6 +85,7 @@
       var q = PLACE[m]; if (!half_) { eyes = m; return; }
       put(V, m === 'S' ? 68 : m === 'G' ? 56 : 108); V.flip = q.x < V.x; K.pose(V, m === 'G' ? 'tell_S' : 'tell_G', 2);
     }
+    function turn() { return api.vary & 1; }                    // the two ways of everything that can happen in a place
     function thaw() { st.still = false; if (R.Art.hit7) R.Art.hit7.choose(false); }
 
     // ================================================================ open
@@ -102,7 +103,7 @@
     }
     // and now it is you
     function* swap() {
-      holes.forEach(function (h) { if (h.cut < 0) h.cut = clock; }); K.sfx('step', 1.4, 0.5); yield 0.5; K.halt(P); K.halt(V); K.play(V, 'idle'); K.play(P, 'idle'); K.face(P); K.face(V); yield 0.2;
+      holes.forEach(function (h) { if (h.cut < 0) h.cut = clock; }); K.sfx('step', 1.4, 0.5); yield 0.24; K.halt(P); K.halt(V); K.play(V, 'idle'); K.play(P, 'idle'); K.face(P); K.face(V); yield 0.1;
       off(); lamp(k0 + 0.5); yield 0.3; put(V, WAITS); P.y = V.y = 0; P.airborne = V.airborne = false; V.hidden = false; K.pose(V, 'idle', 0); top(V); K.sfx('step', 1, 0.7); yield 0.24; yield* three(P, V); K.play(V, 'tell_S', 0.3, 0, 2); yield 0.3;
     }
     // the dark in which one may step over into the other
@@ -126,8 +127,16 @@
     function* falls(L, A, m, c) {
       var q = PLACE[m], d = m === 'F' ? -1 : m === 'S' ? 1 : A.flip ? -1 : 1, j;
       put(L, q.x, q.y); L.airborne = true; L.hidden = false; drop(m); K.pose(L, 'hit', 1); L.flip = q.flip; L.white = 30; L.hurt = 0.2; K.hold(0.1); K.hit.peak('cut'); K.shake(4); K.kick(d * 6, 2); K.punch(0.14); K.blood(L.x, L.y - 24, 9, d > 0 ? 0 : PI); if (R.Art.fx7) R.Art.fx7.hit(L.x, L.y - 24, d, 1.1, true, false, L === V, 9, st); K.sfx('hit', 0.9, 1); K.burst('shard', L.x, L.y - 26, 12, -PI / 2, 3, 1.4); c.hit(); st.opts.flash = 1; yield 0.1; st.opts.flash = 0; L.trail = 0.3;
-      if (m === 'S') { K.play(L, 'flung'); K.go(L, 74, 0.34); K.lift(L, 0, 0.34, K.eIn); K.sfx('glass_storm', 1.1, 0.8); yield 0.33; put(L, 74); K.play(L, 'slam', 0.5, 1, 4); K.shake(4); K.hit.dust(L.x, 1, 1); K.sfx('land', 0.7); yield 0.2; }
-      else if (m === 'G') { K.play(L, 'flung'); K.go(L, M + d * 42, 0.24); K.lift(L, 0, 0.2, K.eIn); K.sfx('crack', 0.6, 1); yield 0.22; put(L, M + d * 42); K.play(L, 'tumble', 0.3); K.go(L, M + d * 62, 0.3); L.skid = 0.3; K.hit.dust(L.x, d, 1); K.sfx('land', 0.8); yield 0.3; }
+      if (turn() && m === 'S') {                   // out through the window, into the night. The night gives him back through the ceiling
+        K.play(L, 'flung'); K.go(L, -8, 0.2); K.lift(L, -96, 0.2, K.eOut); K.sfx('glass_storm', 1.2, 0.9); yield 0.2; L.hidden = true; A.flip = true; K.hit.hush(0.3, 0.8); yield 0.24; K.sfx('step', 0.5, 0.5); A.flip = false; yield 0.12;
+        L.hidden = false; put(L, 98, -128); L.airborne = true; K.play(L, 'flung'); K.lift(L, 0, 0.2, K.eIn); K.sfx('whoosh_f', 0.7, 1); yield 0.2; put(L, 98); K.play(L, 'slam', 0.5, 1, 4); K.shake(6); K.kick(0, 9); K.hit.dust(98, 1, 1.2); K.hit.slabs(98, 1, 1); K.sfx('land', 0.6, 1); yield 0.2;
+      } else if (turn() && m === 'G') {            // on the blade, and over the shoulder of whoever holds it
+        d = -d; K.cut(A, 'spin', 0.12); K.play(L, 'flung'); K.go(L, A.x + d * 50, 0.32); K.lift(L, -74, 0.17, K.eOut); K.arc(A, 1, 40, 1); K.sfx('whoosh_s', 0.7, 1); yield 0.17; A.flip = !A.flip; K.lift(L, 0, 0.15, K.eIn); yield 0.15; put(L, Math.max(26, Math.min(148, A.x + d * 50))); K.play(L, 'slam', 0.4, 1, 4); K.shake(5); K.kick(0, 7); K.hit.dust(L.x, d, 1.2); K.sfx('land', 0.7, 1); yield 0.2;
+      } else if (turn()) {                         // up, off the last step, and down again quicker
+        K.play(L, 'flung'); K.go(L, 108, 0.24, K.eOut); K.lift(L, -104, 0.24, K.eOut); K.sfx('whoosh_f', 1.2, 0.9); yield 0.12; K.play(A, 'leap', 0.1); K.go(A, 122, 0.14, K.eOut); K.lift(A, -112, 0.14, K.eOut); A.trail = 0.3; yield 0.15; A.flip = true; K.cut(A, 'aerial', 0.08); K.hold(0.05); yield 0.08; K.lune(A, 0, 42, 1); L.white = 30; K.sfx('cut_big', 1, 1); K.shake(4);
+        K.lift(L, 0, 0.1, K.eIn); K.go(L, 100, 0.1); yield 0.1; put(L, 100); K.play(L, 'slam', 0.5, 1, 4); K.shake(6); K.kick(0, 10); K.hit.slabs(100, -1, 1.2); K.hit.dust(100, -1, 1.2); K.sfx('land', 0.6, 1); K.lift(A, 0, 0.18, K.eIn); yield 0.18;
+      } else if (m === 'S') { K.play(L, 'flung'); K.go(L, 74, 0.34); K.lift(L, 0, 0.34, K.eIn); K.sfx('glass_storm', 1.1, 0.8); yield 0.33; put(L, 74); K.play(L, 'slam', 0.5, 1, 4); K.shake(4); K.hit.dust(L.x, 1, 1); K.sfx('land', 0.7); yield 0.2; }
+      else if (m === 'G') { K.play(L, 'flung'); K.go(L, M + d * 42, 0.24); K.lift(L, 0, 0.2, K.eIn); K.sfx('crack', 0.6, 1); yield 0.22; put(L, M + d * 42); K.play(L, 'tumble', 0.3); K.go(L, M + d * 52, 0.3); L.skid = 0.3; K.hit.dust(L.x, d, 1); K.sfx('land', 0.8); yield 0.3; }
       else { K.play(L, 'tumble', 0.2); for (j = 0; j < 3; j++) { K.hop(L, 132 - j * 15, 9, 0.14, j === 2 ? 0 : -36 + j * 14); yield 0.14; K.sfx('land', 1 - j * 0.12, 0.7); K.shake(1.6 + j); K.puff(L.x, -20, true, L.y); K.play(L, 'tumble', 0.14); } put(L, 102); K.play(L, 'slam', 0.4, 1, 4); K.hit.dust(L.x, -1, 1); yield 0.2; }
     }
     // o: what the rules say of this cut (R.Shape7.play)
@@ -143,13 +152,21 @@
     }
     function* came(L, A, m, c) {
       var q = PLACE[m], d, j, h = at(m); mark = ''; top(L); K.sfx('silence', 1); cam.fast = 2; yield 0.16; eyes = m; K.sfx('tick', 1.4, 0.8); yield 0.34; eyes = ''; drop(m); L.hidden = false; put(L, q.x, q.y); L.airborne = true; look(L, A.x); d = L.x < A.x ? 1 : -1; L.trail = 0.4; cam.fast = 8;
-      if (m === 'S') { K.play(L, 'leap', 0.1); K.lift(L, -84, 0.1); yield 0.08; K.play(L, 'slide', 0.3); K.go(L, A.x - d * 26, 0.24, K.eIn); K.lift(L, 0, 0.2, K.eIn); K.sfx('whoosh_f', 1.2, 1); yield 0.2; look(A, L.x); K.cut(L, 'slash2', 0.07); K.go(L, A.x + d * 24, 0.1); yield 0.07; bite(L, A, d, 0.8, 'cut', c); K.play(A, 'stagger', 0.3); K.go(A, A.x + d * 14, 0.3, K.eOut); yield 0.34; }
+      if (turn() && m === 'S') {                   // along the ceiling, and down behind whoever still looks at the window
+        K.play(L, 'dash'); K.lift(L, -98, 0.12, K.eOut); K.go(L, A.x + d * 34, 0.26, K.eLin); K.sfx('step', 1.3, 0.8); yield 0.13; K.sfx('step', 1.5, 0.8); yield 0.13; K.play(L, 'aerial', 0.2, 0, 2); K.lift(L, 0, 0.13, K.eIn); yield 0.13; put(L, A.x + d * 34); look(L, A.x); d = -d; K.play(L, 'crouchland', 0.1, 1, 3); K.sfx('land', 1.2, 0.6); yield 0.12; look(A, L.x); K.cut(L, 'spincut', 0.08); yield 0.08; bite(L, A, d, 0.9, 'cut', c); K.lune(L, 1, 34, 1); K.play(A, 'stagger', 0.3); K.go(A, A.x + d * 22, 0.24, K.eOut); yield 0.28;
+      } else if (turn() && m === 'G') {            // three times through him, and only the third is the blade
+        K.sfx('crack', 0.6, 1); K.burst('shard', L.x, L.y - 30, 14, d > 0 ? 0 : PI, 2, 1.6); K.shake(3); K.lift(L, 0, 0.1, K.eIn); for (j = 0; j < 2; j++) { K.play(L, 'dash'); K.go(L, A.x + d * 44, 0.14, K.eLin); K.sfx('dash', 1 + j * 0.2, 0.9); yield 0.07; K.play(A, j ? 'guard' : 'twisted', 0.1, 0, 1); K.tink({ clash: true, W: L, L: A, o: {} }, 6 + j * 4, 1, -24); yield 0.07; look(A, L.x); d = -d; L.flip = d < 0; yield 0.03; }
+        K.play(L, 'dash'); K.go(L, A.x - d * 30, 0.08, K.eIn); yield 0.05; K.cut(L, 'slash2', 0.07); K.go(L, A.x + d * 36, 0.1); yield 0.06; bite(L, A, d, 1.2, 'lines', c); K.play(A, 'flung'); K.hop(A, Math.max(30, Math.min(146, A.x + d * 30)), 16, 0.26); L.flip = d > 0; yield 0.26; K.play(A, 'slam', 0.3, 2, 4); K.shake(3); K.hit.dust(A.x, d, 1); K.sfx('land', 0.8); yield 0.12;
+      } else if (turn() && m === 'F') {            // down the rail
+        K.play(L, 'slide', 0.5); K.sfx('draw', 0.5, 1); K.go(L, 104, 0.3, K.eIn); K.lift(L, 0, 0.3, K.eIn); A.flip = false; K.play(A, 'guard', 0.2, 0, 1); for (j = 0; j < 5; j++) { K.spark(L.x, L.y, 4, 0, 1, 90, 22, 23); K.shake(0.8 + j * 0.3); yield 0.056; } put(L, A.x + 40); L.flip = true; K.cut(L, 'kick', 0.07); K.go(L, A.x + 30, 0.07); yield 0.07; K.play(A, 'flung'); K.hop(A, A.x, 74, 0.6); K.sfx('hit', 0.8, 0.9); K.shake(4); K.hold(0.06); yield 0.2;
+        K.play(L, 'leap', 0.1); K.lift(L, -92, 0.16, K.eOut); K.go(L, A.x + 12, 0.16); yield 0.16; K.cut(L, 'aerial', 0.08); yield 0.07; L.y = -92; d = -1; K.lune(L, 0, 46, 1); bite(L, A, d, 1.6, 'burst', c); K.lift(A, 0, 0.08, K.eIn); yield 0.08; A.y = 0; K.play(A, 'slam', 0.6, 1, 4); K.kick(0, 12); K.hit.slabs(A.x, 1, 1.2); K.hit.dust(A.x, 1, 1.2); K.sfx('land', 0.5, 1); L.airborne = true; put(L, L.x, -60); L.airborne = true; K.lift(L, 0, 0.14, K.eIn); yield 0.14; K.play(L, 'crouchland', 0.3, 1, 3); yield 0.24;
+      } else if (m === 'S') { K.play(L, 'leap', 0.1); K.lift(L, -84, 0.1); yield 0.08; K.play(L, 'slide', 0.3); K.go(L, A.x - d * 26, 0.24, K.eIn); K.lift(L, 0, 0.2, K.eIn); K.sfx('whoosh_f', 1.2, 1); yield 0.2; look(A, L.x); K.cut(L, 'slash2', 0.07); K.go(L, A.x + d * 24, 0.1); yield 0.07; bite(L, A, d, 0.8, 'cut', c); K.play(A, 'stagger', 0.3); K.go(A, A.x + d * 14, 0.3, K.eOut); yield 0.34; }
       else if (m === 'G') {
         K.sfx('crack', 0.6, 1); K.burst('shard', L.x, L.y - 30, 14, d > 0 ? 0 : PI, 2, 1.6); K.shake(3); K.play(L, 'dash'); K.go(L, A.x - d * 44, 0.12, K.eIn); K.lift(L, 0, 0.1, K.eIn); yield 0.12; look(A, L.x); K.play(A, 'guard', 0.08, 0, 1); K.cut(L, 'pommel', 0.08); K.go(L, A.x - d * 34, 0.08); yield 0.08; K.tink({ clash: true, W: L, L: A, o: {} }, 10, 1, -26); K.play(A, 'stagger', 0.2); yield 0.12;
-        K.cut(L, 'thrust', 0.07); K.go(L, A.x - d * 38, 0.07); yield 0.07; bite(L, A, d, 1.1, 'lines', c); K.play(A, 'skid'); A.skid = 0.3; K.go(A, Math.max(24, Math.min(156, A.x + d * 48)), 0.34, K.eOut); yield 0.4;
+        K.cut(L, 'thrust', 0.07); K.go(L, A.x - d * 38, 0.07); yield 0.07; bite(L, A, d, 1.1, 'lines', c); K.play(A, 'skid'); A.skid = 0.3; K.go(A, Math.max(30, Math.min(142, A.x + d * 48)), 0.3, K.eOut); yield 0.3;
       } else {                                     // from the top of the stairs. He walks up them first, so that one can hear it
-        for (j = 0; j < 3; j++) { K.play(L, 'dash', 0.12); K.hop(L, 156 + j * 8, 4, 0.13, -69 - j * 11); K.sfx('step', 1.1 + j * 0.14, 1); yield 0.15; } look(L, A.x); K.play(L, 'tell_S', 0.2, 0, 3); K.play(A, 'guard', 0.2, 0, 1); A.flip = false; K.hit.hush(0.3, 0.7); yield 0.3;
-        K.play(L, 'leap', 0.1); K.go(L, A.x + 14, 0.4, K.eIn); K.lift(L, -128, 0.22, K.eOut); K.sfx('whoosh_f', 0.6, 1); yield 0.2; K.cut(L, 'aerial', 0.16); K.ts(0.35); yield 0.04; K.ts(1); K.lift(L, 0, 0.16, K.eIn); yield 0.15; L.y = 0; d = -1; bite(L, A, d, 1.6, 'burst', c); K.lune(L, 0, 46, 1); K.play(A, 'slam', 0.6, 1, 4); K.kick(0, 12); K.hit.slabs(A.x, 1, 1.2); K.hit.slabs(A.x, -1, 1.2); K.hit.dust(A.x, 1, 1.2); K.sfx('land', 0.5, 1); K.play(L, 'crouchland', 0.4, 1, 3); yield 0.5;
+        for (j = 0; j < 3; j++) { K.play(L, 'dash', 0.12); K.hop(L, 148 + j * 6, 4, 0.13, -65 - j * 8); K.sfx('step', 1.1 + j * 0.14, 1); yield 0.15; } look(L, A.x); K.play(L, 'tell_S', 0.2, 0, 3); K.play(A, 'guard', 0.2, 0, 1); A.flip = false; K.hit.hush(0.3, 0.7); yield 0.3;
+        K.play(L, 'leap', 0.1); K.go(L, A.x + 14, 0.4, K.eIn); K.lift(L, -104, 0.22, K.eOut); K.sfx('whoosh_f', 0.6, 1); yield 0.2; K.cut(L, 'aerial', 0.16); K.ts(0.35); yield 0.04; K.ts(1); K.lift(L, 0, 0.16, K.eIn); yield 0.15; L.y = 0; d = -1; bite(L, A, d, 1.6, 'burst', c); K.lune(L, 0, 46, 1); K.play(A, 'slam', 0.6, 1, 4); K.kick(0, 12); K.hit.slabs(A.x, 1, 1.2); K.hit.slabs(A.x, -1, 1.2); K.hit.dust(A.x, 1, 1.2); K.sfx('land', 0.5, 1); K.play(L, 'crouchland', 0.4, 1, 3); yield 0.5;
       }
     }
     function bite(L, A, d, pw, how, c) { L.y = 0; L.airborne = false; A.white = 30; A.hurt = 0.2; K.hold(0.05 + 0.06 * pw); K.kick(d * 5 * pw, 1); K.shake(2 + 2 * pw); K.punch(0.08 + 0.1 * pw); K.blood(A.x, A.y - 24, 6 + Math.round(5 * pw), d > 0 ? 0 : PI); if (R.Art.fx7) R.Art.fx7.hit(A.x, A.y - 24, d, pw, true, false, A === V, 9, st); K.hit.peak(how); K.sfx('hit', 1.1 - pw * 0.2, 1); c.hit(); }
@@ -166,9 +183,9 @@
       if (L === V && c.kneel) { off(); yield 0.24; drop('X'); L.hidden = false; put(L, M + 24); K.pose(L, 'kneel', 0); L.flip = true; K.black(0); K.play(L, 'kneel', 0.3); yield 0.3; yield* end(); } else { K.play(A, 'bow', 0.5, 0, 2); K.sfx('bow'); yield 0.9; off(); yield 0.3; yield* end(L === P ? P : null); }
     }
     // the light is on again, and there are two of them, and it is a room
-    function* rise() { holes.forEach(function (h) { if (h.cut < 0) h.cut = clock; }); yield 0.4; [P, V].forEach(function (a) { a.hidden = false; a.y = 0; a.airborne = false; if (a.clip === 'slam') K.play(a, 'getup7', 0.5, 2, 6); else K.play(a, 'land', 0.2); }); yield 0.3; off(); st.opts.whole = null; yield 0.2; put(P, M - 34); put(V, M + 34); K.pose(P, 'idle', 0); K.pose(V, 'idle', 0); K.face(P); K.face(V); K.black(0); K.dark(0); st.opts.flash = 1; K.sfx('mind', 1.2, 0.5); yield 0.1; st.opts.flash = 0; yield 0.3; yield* end(); }
+    function* rise() { holes.forEach(function (h) { if (h.cut < 0) h.cut = clock; }); yield 0.16; [P, V].forEach(function (a) { a.hidden = false; a.y = 0; a.airborne = false; if (a.clip === 'slam') K.play(a, 'getup7', 0.5, 2, 6); else K.play(a, 'land', 0.2); }); yield 0.3; off(); st.opts.whole = null; yield 0.2; put(P, M - 34); put(V, M + 34); K.pose(P, 'idle', 0); K.pose(V, 'idle', 0); K.face(P); K.face(V); K.black(0); K.dark(0); st.opts.flash = 1; K.sfx('mind', 1.2, 0.5); yield 0.1; st.opts.flash = 0; yield 0.3; yield* end(); }
 
-    var api = { open: open, freeze: freeze, show: show, cut: cut, between: between, swap: swap, rise: rise, update: update, draw: draw, over: over, on: function () { return on; } };
+    var api = { vary: 0, open: open, freeze: freeze, show: show, cut: cut, between: between, swap: swap, rise: rise, update: update, draw: draw, over: over, on: function () { return on; } };
     return api;
   }
   R.Shape7Moves = { create: create };

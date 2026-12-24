@@ -25,7 +25,7 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['game/scene
     let lab = '', done = false, k = 0, t0 = 0; const fr = [], marks = [], [op, rest] = seq.split(':');
     const c = { hit() { lab += '*'; }, fall() { lab += '!'; }, hurt() { lab += 'X'; } }, mark = n => { marks.push(n + ' ' + ((k - t0) / 60).toFixed(2) + 's'); t0 = k; };
     E.co(function* () {
-      const T = st.shape, k7 = { half: 0, n: 0, gone: '', at: '' }, L = rest.replace('x', '').split('.'); let i;
+      const T = st.shape; T.vary = VARY; const k7 = { half: 0, n: 0, gone: '', at: '' }, L = rest.replace('x', '').split('.'); let i;
       lab = 'open'; if (op === 'r') { yield* T.open(); mark('open'); } else { k7.half = 1; T.freeze(k7); yield* T.swap(); mark('swap'); }
       for (i = 0; i < L.length; i++) {
         if (!L[i]) continue; const o = { hides: k7.half ? 'p' : 'r', half: k7.half, i: k7.n, place: L[i][0], cut: L[i][1], step: !!k7.at && k7.at !== L[i][0] }; o.found = o.place === o.cut; o.came = !o.found && k7.n === 1; o.done = o.found || o.came;

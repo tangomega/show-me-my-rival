@@ -17,11 +17,11 @@ function walk(d, L) {                            // L: { half, n, gone, at, hp, 
   const k = H.of(d), o = H.odds(d), can = M.filter(m => m !== L.gone), P = H.payoff(d);
   ok(k && k.half === L.half && k.n === L.n && k.gone === L.gone && k.at === L.at, 'state ' + JSON.stringify(k)); ok(R.Altar.sane(copy(d).altar), 'sane, and out of a save');
   ok(o.hides === (L.half ? 'p' : 'r') && o.can.join('') === can.join('') && H.legal(d, 'p').join('') === can.join('') && o.hp === L.hp && o.php === L.php && o.last === (L.n === 1), 'what is shown'); ok(o.at === (L.half ? L.at : ''), 'where he stood is not');
-  ok(H.key(d) === d.turn + 'p' + (L.half * 2 + L.n), 'its name');
+  ok(H.key(d) === d.turn + 'w' + (L.half * 2 + L.n), 'its name');
   can.forEach(pm => can.forEach(rm => {
     const e = copy(d), r = H.play(e, pm, rm), q = Object.assign({}, L), at = L.half ? pm : rm, cut = L.half ? rm : pm, me = L.half ? 'php' : 'hp', he = L.half ? 'hp' : 'php'; let done = false;
     ok(r.place === at && r.cut === cut && r.step === (L.at !== '' && L.at !== at), 'who stood where');
-    if (at === cut) { q[me] -= 3; done = true; ok(r.found && !r.came && r.n === 3, 'found'); } else if (L.n) { q[he] -= WORTH[at]; done = true; ok(r.came && r.n === WORTH[at], 'came out'); } else ok(!r.side && !r.n && !r.done, 'paper');
+    if (at === cut) { q[me] -= WORTH[at]; done = true; ok(r.found && !r.came && r.n === WORTH[at], 'found'); } else if (L.n) { q[he] -= WORTH[at]; done = true; ok(r.came && r.n === WORTH[at], 'came out'); } else ok(!r.side && !r.n && !r.done, 'paper');
     const over = q.hp <= 0 ? 'p' : q.php <= 0 ? 'r' : null; ok(e.over === over && r.over === over && r.done === done, 'who is left'); ok(e.r.hp === Math.max(0, q.hp) || over === 'p', 'his health'); ok(e.p.hp === Math.max(0, q.php) || over === 'r', 'yours');
     if (over !== 'r') ok(!e.fell, 'nothing killed you'); else ok(e.fell === 'shape', 'what killed you');
     if (over || done && L.half) { ok(e.altar.shape === null, 'closed'); ends++; ways[over || 'x'] = (ways[over || 'x'] || 0) + 1; return; }

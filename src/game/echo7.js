@@ -4,7 +4,7 @@
 // done again beside you: your moves step out of the glass, and stay.
 //   Every exchange your new move meets his, and so does every move of yours that is still standing there.
 //   One that beats his adds ECHO to what is on its way. One that he beats is broken, and does not come back. One that ties goes on standing.
-//   Your own move counts for more, both ways (WIN, LOSE); unless he beat it, it is one of them from then on.
+//   Your own move counts for more, both ways (WIN, LOSE), and as much as his only lets it grow (TIE); unless he beat it, it is one of them from then on.
 //   After LINKS exchanges it arrives: on him if it stands in your favour, else on you. As soon as it is as much as he has left it arrives at once.
 // Before that you may let it come (B): he takes it, or you do, as it stands.
 //
@@ -19,6 +19,7 @@
     LINKS: 3,              // how often the second comes again
     WIN: [2, 2, 3],        // your own move wins that exchange
     LOSE: [4, 5, 6],       // or loses it
+    TIE: 1,                // nobody wins it: what is on its way grows, wherever it goes
     ECHO: 2,               // every older one that wins it
     TRUE: [0.6, 0.5, 0.45] // how often his stance is true at each exchange, before what he knows of the player
   };
@@ -45,7 +46,7 @@
   }
   function next(list, val, n, pm, rm) {
     var o = meet(list, rm), w = won(pm, rm);
-    return { val: val + o.add + (w > 0 ? T.WIN[n] : w < 0 ? -T.LOSE[n] : 0), list: w < 0 ? o.list : o.list + pm, broke: o.broke, hits: o.hits };
+    return { val: val + o.add + (w > 0 ? T.WIN[n] : w < 0 ? -T.LOSE[n] : val > 0 ? T.TIE : val < 0 ? -T.TIE : 0), list: w < 0 ? o.list : o.list + pm, broke: o.broke, hits: o.hits };
   }
   // What a position is worth to the Rival, in health, when both play it as well as it can be played
   function worth(list, val, n, hp, memo) {
