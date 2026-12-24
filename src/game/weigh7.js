@@ -23,7 +23,7 @@
     W: { S: 2, G: 1, F: 0 }, EDGE: 3, FALL_R: 4, FALL_P: 3, DEEP: 1, DEEPEST: 2, LEAP: 3, DRAG_P: 4, DRAG_R: 4, GIVEN: 1,
     HARD: 1,                             // a fiercer Scale (R.Karma: its challenge was met): what your falls take more. On a fiercer Page its moves are only rubbed out to 1 + HARD
     START: 2, MOST: 3, CUT: 2,              // CUT: what one stroke takes
-    REST_P: 8, REST_R: 5,                // the last question: what both get back if you breathe
+    REST_P: 8, REST_R: 8, LEAD: 0.5,     // the last question: what both get back if you breathe, and he LEAD of what you are ahead of him, so that being ahead does not answer it
     LAST: 7,                             // exchanges after which the Scale has been seen, fall or no fall
     SLIDE: 1,                            // what it leaves behind: whoever loses two exchanges running slides, and the next hit takes this much more (Altar.TUNE.LEFT)
     V_TILT: [0, 1.2, 2.1], V_INK: 0.6, V_PICK: 4      // what the Rival thinks of it, in health: a step of the beam, a stroke, what your answer is worth to you
@@ -61,7 +61,7 @@
       to = res.winner === 'p' ? 'r' : 'p'; was = duel[to].hp; duel[to].hp = 0; duel.tally[to === 'p' ? 'lostP' : 'lostR'] += was; res[to === 'p' ? 'dmgP' : 'dmgR'] += was; duel.over = res.winner;
       ev.push({ t: 'dmg', side: to, n: was, by: 'now' }, { t: 'ko', side: to });
     }
-    if (a.places && !a.now && !duel.over && ev.some(function (e) { return e.t === 'brink'; })) a.pick = { id: EDGE };
+    if (a.places && !a.now && !duel.over && ev.some(function (e) { return e.t === 'brink'; })) { a.pick = { id: EDGE }; duel.p.status.guardBroken = duel.r.status.guardBroken = 0; }      // both stand up whole: a blow that cannot be lost is no question
     if (tilts(a) && !duel.over) {
       was = a.tilt; to = was + T.W[res.rm] - T.W[res.pm] + slips(a, res);
       if (Math.abs(to) < T.EDGE) settle(a, to, ev);
@@ -99,7 +99,7 @@
     if (k.who === 'r') return { id: SCALE, who: 'r', yes: { p: 0, r: Math.min(r, T.FALL_R + n + T.LEAP), heal: 0, tilt: -2 }, no: { p: 0, r: Math.min(r, T.FALL_R + n), heal: 0, tilt: 0 } };
     return { id: SCALE, who: 'p', yes: { p: Math.min(p, falls(duel, T.FALL_P + T.DRAG_P)), r: Math.min(r, T.DRAG_R + n), heal: 0, tilt: 0 }, no: { p: Math.min(p, falls(duel, T.FALL_P)), r: 0, heal: 0, tilt: T.GIVEN } };
   }
-  function rests(duel, side) { return Math.max(0, Math.min(T[side === 'p' ? 'REST_P' : 'REST_R'], duel[side].maxHp - duel[side].hp)); }
+  function rests(duel, side) { return Math.max(0, Math.min(side === 'p' ? T.REST_P : T.REST_R + Math.floor(Math.max(0, duel.p.hp - duel.r.hp) * T.LEAD), duel[side].maxHp - duel[side].hp)); }
   function into(duel, ev) { return R.Altar.lands(duel, T.CUT * (T.MOST - 1), ev); }
 
   // PUBLIC. yes: LEAP AFTER IT, DRAG IT DOWN, INTO IT. no: STAND, LET GO, ONTO YOU. Returns its events
@@ -109,7 +109,8 @@
     a.pick = null;
     if (k.id === EDGE) {
       if (yes) { a.now = 1; return ev; }
-      ['p', 'r'].forEach(function (s) { n = rests(duel, s); if (n > 0) { duel[s].hp += n; duel.tally[s === 'p' ? 'healP' : 'healR'] += n; ev.push({ t: 'heal', side: s, n: n, by: 'edge' }); } });
+      var back = { p: rests(duel, 'p'), r: rests(duel, 'r') };
+      ['p', 'r'].forEach(function (s) { n = back[s]; if (n > 0) { duel[s].hp += n; duel.tally[s === 'p' ? 'healP' : 'healR'] += n; ev.push({ t: 'heal', side: s, n: n, by: 'edge' }); } });
       return ev;
     }
     if (k.id === PAGE) {

@@ -379,7 +379,7 @@
   }
   // What the place before leaves behind in stage k: the id of that movement, or null. Only between two middle stages of a fight of six.
   // How many exchanges each place of a fight of six stages lasts at least.
-  function leastOf(run) { var f = formOr(run.form7); return f && f.length > 5 && mixed7(run) ? R.Altar.TUNE.LEAST : 0; }
+  function leastOf(run, act) { var f = formOr(run.form7); return f && f.length > 5 && mixed7(run) ? R.Altar.TUNE[act > 8 ? 'LEAST_N' : 'LEAST'] : 0; }
   function leftBy(run, k) { var f = formOr(run.form7); return f && f.length > 5 && mixed7(run) && k > 2 && k < f.length ? f[k - 2] : null; }
   // The pure route this seventh fight is on. A merciful one ends with the first of its stages that he did not live through.
   function soul7(run) { var k = R.Karma.pure(run.scars); return k === 'G' && run.broke7 ? null : k; }
@@ -629,7 +629,7 @@
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
       run.lent7 = 0;
-      altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
+      altar = R.Altar.make({ least: leastOf(run, D.act), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
       vowed(p, run);
     }
     var kept = R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
@@ -708,7 +708,8 @@
     if (fin === 'G' && !cold) { var gift = R.Altar.breathe(p, oa && oa.soul === 'G' ? R.Karma.TUNE.HEAL_G : phaseHealOf(D, run, k - 1)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
     if (!rebuild && !cold && p.boons.indexOf('vow_G') >= 0 && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
     if (!rebuild && !cold && mixed7(run)) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
-    if (!rebuild && !cold && !soul7(run) && p.hp < Math.min(T.LOW, p.maxHp)) { healed += Math.min(T.LOW, p.maxHp) - p.hp; p.hp = Math.min(T.LOW, p.maxHp); }
+    var least = Math.min(fin === 'G' ? T.LOW_G : T.LOW, p.maxHp);
+    if (!rebuild && !cold && !soul7(run) && p.hp < least) { healed += least - p.hp; p.hp = least; }
     if (!rebuild && oa && oa.soul === 'S') { healed = Math.min(R.Karma.TUNE.FELL, p.maxHp - p.hp); p.hp += healed; }
     var low7 = oa && oa.soul && !cold ? Math.min(R.Karma.TUNE.LOW7[oa.soul], p.maxHp) : 0;
     if (!rebuild && p.hp < low7) { healed += low7 - p.hp; p.hp = low7; }
@@ -730,7 +731,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars, run.again7 ? run.seed : null) : null, grim: R.Karma.blow(run.scars, 5) === 'S', hunt: !!run.hunt7, caught: oa && oa.hunt ? oa.hunt.caught : 0, order: oa && oa.hunt ? oa.hunt.order : null, soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars, run.seed, !run.again7) : null, grim: R.Karma.blow(run.scars, 5) === 'S', hunt: !!run.hunt7, caught: oa && oa.hunt ? oa.hunt.caught : 0, order: oa && oa.hunt ? oa.hunt.order : null, soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run, D.act), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= R.Altar.SHUTS ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });

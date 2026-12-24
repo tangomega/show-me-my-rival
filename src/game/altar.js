@@ -62,14 +62,14 @@
     BACK_S: 2, BACK_G: 2, BACK_F: 3,  // what a right answer does there: damage of a Strike, health of a Guard, strain of a Feint
     BREAK4: 6,                        // what breaking his balance takes there
     MID: 3,                           // the last stage: exchanges its middle part lasts at least
-    LEAST: 5, LAST: 1,                // exchanges a middle stage lasts at least; until the last so many of them two thirds of his health is the most you can take
+    LEAST: 5, LEAST_N: 6, LAST: 1,                // exchanges a middle stage lasts at least (LEAST_N: the Scale and the Page, whose rule takes longer to work); until the last so many of them two thirds of his health is the most you can take
     EYE: 0.45,                        // where the screen says which move he expects of you: this often it plays what beats that, whatever else it had in mind: about 55 times in 100 altogether
     BEND: [-0.45, -0.1, 0.35, 0.75],    // share of the lies that are bent to the move that ties with the safe answer: more for every time you gave it to a sign, less for every time you did not. Below 0: to the other one, for you have begun to count on the tie
     HEAVY: 1,                         // extra damage on the third blow of a string
     REST: 1, REST_4: 3,               // single exchanges after each string: in the storm, in the still water
     REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0],   // single exchanges before a movement's first string
     LEFT: { BELL: 2, BOLT: 1, POT: 3, ROW: 2, LATE: 1, SLIDE: 1, RUBBED: 2 },      // what the last place left behind (leftOf)
-    LOW: 10,                          // nobody goes into a new movement with less health than this: two hits are no fight
+    LOW: 8, LOW_G: 14,                // nobody goes into a new movement with less health than this; who breathes, not with less than that
     GRAB: 2,                          // the thief takes again at the start of the second turn after a return (one free turn)
     CUT_HP: 5,                        // finisher S: health its next act starts without
     CUT_POISE: 4,                     // finisher F: strain its next act starts with (G heals R.Run.PHASE2_HEAL and sheds your strain)
@@ -914,7 +914,7 @@
   // only waits for the rule: what its panel has promised happens.
   function stands(duel, res) { return !duel.altar.brink && owes(duel, res) > 0; }
   // PUBLIC. What a clash costs under the sign of a lie: more for every time in a row that you gave it the safe answer.
-  function signTie(duel) { return TUNE.SIGN_TIE + (duel.phase > 1 ? Math.max(0, (duel.altar.safe | 0) - 1) : 0); }      // in the first stage it does not rise yet
+  function signTie(duel) { return TUNE.SIGN_TIE + Math.max(0, (duel.altar.safe | 0) - 1); }
 
   // The Late Mirror: what he would play most, if he knew nothing of you: his own best mix against this board. PUBLIC, for it is worked out from
   // what is on the screen. True 4 to 5 times in 10, against 2 for his least likely: with a stance that says the same it is worth more.

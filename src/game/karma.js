@@ -80,7 +80,7 @@
     // that make him put the sword down. LIES_T: how much more he lies; BELIEVED: what his hit gains when you believed it, SEEN_T yours when you did not.
     ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
     // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 6. MIX_AT: the same for single places: the Late Mirror is slow, on the Page every hit is a deep one. SOUL_R: what a route adds to his posture.
-    MIX_HP: [0, 1.1, 1.15, 1.2, 1.2, 1.25, 1.35], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 0, 1, 0], MIX_REST: [0, 0, 2, 2, 2, 2, 2], MIX_AT: { 7: 0.85, 11: 1.3, 12: 1.4 }, SOUL_R: { S: 0, G: 0, F: 6 },
+    MIX_HP: [0, 1.1, 1.15, 1.2, 1.2, 1.25, 1.3], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 0, 1, 0], MIX_REST: [0, 0, 2, 2, 2, 2, 2], MIX_AT: { 7: 0.85, 11: 1.3, 12: 1.4 }, SOUL_R: { S: 0, G: 0, F: 6 },
     FORGOT: 2,                                     // the recital: what his hit gains on a wrong answer
     RIGHT: 1, HP: 4, PERFECT: 2,                   // the recital: damage of a right answer, health it adds, strain when all are right
     REAR: 2,                                       // the Altar: what your hit gains with the move of the last blade in the row
@@ -135,13 +135,13 @@
   // deeper. G: only the last three, it lets you off the rest. F: all six, from the last to the first. A turned back: in order.
   // seed: a player who has been here before. Then one ending of every three comes turned round, never the first of all: instead of it he plays what beats your
   // answer to it, and the screen says that he does. blow is what he plays, was the ending. A back that was turned has nothing to turn.
-  function replay(scars, seed) {
+  function replay(scars, seed, once) {
     var l = recital(scars), k = blow(scars, 5), can, n, rng, c;
     if (!l) return null;
     l = k === 'G' ? l.slice(3) : k === 'F' ? l.reverse() : l;
     if (seed === undefined || seed === null) return l;
     can = l.filter(function (x, i) { return i > 0 && isChar(x.blow); }); rng = R.RNG.create(((seed | 0) ^ 0x2c1b3a59) >>> 0);
-    for (n = Math.floor(l.length / 3); n > 0 && can.length; n--) { c = can.splice(rng.int(can.length), 1)[0]; c.was = c.blow; c.blow = R.LOSES_TO[R.LOSES_TO[c.blow]]; c.turned = true; }
+    for (n = once ? 1 : Math.floor(l.length / 3); n > 0 && can.length; n--) { c = can.splice(rng.int(can.length), 1)[0]; c.was = c.blow; c.blow = R.LOSES_TO[R.LOSES_TO[c.blow]]; c.turned = true; }
     return l;
   }
 
