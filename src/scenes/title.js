@@ -88,6 +88,7 @@
     update: function (dt) {
       if (!S) return;
       S.clock += dt;
+      if (R.Art.room6idle && S.clock > 1) R.Art.room6idle(G.run ? R.Forge.roomAt(G.run, G.run.duelN) : 'nave');      // the room you go to is painted meanwhile
       if (S.arm > 0) { S.arm -= dt; if (S.arm <= 0) { S.arm = 0; refresh(); } }
       S.emberT += dt;
       if (S.emberT >= 0.7) { S.emberT -= 0.7; S.fx.burst('ember', CANDLE_X, S.floorY - 8, 1); }

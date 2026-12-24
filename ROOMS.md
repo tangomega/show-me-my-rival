@@ -86,7 +86,7 @@ Per room `o` extras:
 | `leak` | `water` 0..3 (float) level, ripples; mirror surface from `floorY` down | the drowned crypt: arches standing in black water, drips, cold teal light |
 | `draught` | `wind` -1..1 (positive blows right), `count` 0..2, `gust` 0..1 | a high gallery with its wall torn open to the night: banners, chains and candles that all lean with the wind |
 | `wake` | `laid` 0..3 ghosts laid to rest, `habit` 0..1 | a funeral: catafalque, rows of candles, lilies, kneeling mourners with the player's hood, crows |
-| `moon` | `eyes` 0..3 (float) lids open, `look` -1..1 | a graveyard under a moon that fills the sky. The moon has three lidded eyes |
+| `moon` | `eyes` 0..3 (float) lids open, `look` -1..1 | a field of white flowers under a stone moon that fills the sky. It has three lidded eyes; flowers open with them |
 
 The Kiln, the Feast and the Stage are drawn in `src/art/room_<id>.js` and move in `src/scenes/_moves_<id>.js`. Extras: `heatP`, `heatR` {S,G,F} 0..3; `cupP`, `cupR` 0..7, `toast` 0..1; `lamp` {S,G,F} 0..1, `act` 0 or 1.
 

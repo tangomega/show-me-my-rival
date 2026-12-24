@@ -1,102 +1,72 @@
-// SHOW ME MY RIVAL - THE WAKE (ROOMS.md): a chapel at night, somebody laid out under a shroud, and three tall tapers, one for each
-// of your dead who gets up to fight. Candle gold on black cloth, blue night in the windows, and nobody says a word.
+// SHOW ME MY RIVAL - THE WAKE (ROOMS.md): a chapel at night, somebody laid out under a shroud, three tapers, one for each of your
+// dead who gets up to fight. Drawn by "The classic pixel" (ART7.md): one pixel a unit, flat tones.
 //
-// Options: laid 0..3 (each one laid to rest takes a taper with it, a mourner lies down, and its echo stands behind you), habit 0..1 (the mourners
-// look up at what it will do), trust (its taper stands still and burns higher, light falls on it), turn (the shroud sinks, everybody stands), end, snuff,
-// flash (the crows go), mk / mx / mf (a mourner among the fighters), hw / hx / hold (two pallbearers), grave (it is you who lies there).
+// The one who lies there casts a shadow on the wall, and the shadow stands. It shows the habit before the ghost does: THAT is the
+// rule of the room, and the biggest thing in it. The light it stands in is one round of light for each taper that burns.
+//
+// Options: laid 0..3 (each one laid to rest takes a taper with it, a mourner lies down, and its echo stands behind you), shown ('S' 'G' 'F' '':
+// the announced habit), habit 0..1 (it is being announced; the mourners look up), shade 0..1 (the shadow rises, 1 when left out), pose (a pose
+// of the shadow that outranks the habit), lit 0..3 (how many tapers have been lit so far, 3 when left out), trust (its taper stands still and
+// the round is brighter), turn (the shroud sinks, everybody stands, moonlight), end, snuff, flash (the crows go), mk / mx / mf (a mourner
+// among the fighters), hw / hx / hold (two pallbearers), grave (it is you who lies there).
 (function (R) {
   'use strict';
-  var K = R.Art.kit6c, M = Math, Q = R.Pal.R7, OUT = K.OUT, cl = K.cl, sm = K.sm, nz = K.nz, fb = K.fb, num = K.num, half = K.half, rnd = K.rnd, PI = M.PI;
-  var W = {}, EYE = 88, TAPER = [66, 90, 114], RX = [27, 153], RACK = [];
-  (function () { var r, i; for (r = 0; r < 3; r++) for (i = 0; i < 5 - r; i++) RACK.push([(i - (4 - r) / 2) * 6, -28 - r * 9, 3 + K.h32(r * 5 + i, 1, 125) % 3]); })();
+  var K = R.Art.kit6c, M = Math, Q = R.Pal.R7, cl = K.cl, num = K.num, half = K.half, rnd = K.rnd, box = K.box;
+  var N = Q.night, V = Q.violet, C = Q.cloth, S = Q.steel, WO = Q.wood, BO = Q.bone, G = Q.gold, ST = Q.stone, T = Q.teal, HEX = R.Pal.hex;
+  var W = { crow: [], m: [], shade: {} }, EYE = 88, TAPER = [53, 70, 128], TH = [70, 77, 72], WIN = 72, SHX = 100;
 
-  function lutsOf() {
-    W.L = {
-      stone: K.lut([Q.stone[0], Q.night[1], Q.stone[1], Q.stone[2], Q.stone[3], Q.bone[1], Q.stone[4]], 40), glass: K.lut([Q.night[0], Q.night[1], Q.night[2], Q.night[3], Q.night[4], Q.steel[3]], 30),
-      pall: K.lut([Q.night[0], Q.violet[0], Q.stone[1], Q.violet[1], Q.stone[3], Q.violet[2]], 32), brass: K.lut([Q.bronze[0], Q.bronze[1], Q.gold[1], Q.gold[2], Q.bronze[4]], 30), wax: K.lut([Q.wood[1], Q.wood[3], Q.wood[5], Q.bone[3], Q.bone[4]], 24),
-      linen: K.lut([Q.night[1], Q.stone[2], Q.steel[2], Q.stone[5], Q.bone[3], Q.bone[4]], 36), wood: K.lut([Q.wood[0], Q.wood[1], Q.wood[2], Q.wood[3]], 24), leaf: K.lut([Q.witch[0], Q.patina[0], Q.patina[1], Q.patina[2]], 16), crow: K.lut([Q.night[0], Q.night[1], Q.night[2], Q.night[4]], 16)
-    };
-  }
-  // ---------------------------------------------------------------- the apse: five windows full of night between clustered shafts that run up into the vault
+  // ---------------------------------------------------------------- the chapel: a dark wall, two windows, two columns and the arch between them
+  // a pointed arch: < 0 inside, in units from its edge. y = where it stands, h = its height, w = its width
+  function arch(X, Y, x, y, w, h) { var u = M.abs(X - x), k = y - h + w * 0.86; if (Y > y) return M.max(u - w / 2, Y - y); return Y >= k ? u - w / 2 : M.sqrt(M.pow(u + w / 2, 2) + M.pow(Y - k, 2)) - w; }
   function wall() {
-    var r = K.rel(-58, -196, 238, 0), n, x, w, h, i;
-    K.form(r, -58, -196, 238, 0, 1, function (x, y) { var k = M.floor(-y / 9), ry = K.mod(-y, 9), xo = x - (k & 1) * 9, n = M.floor(xo / 18), rx = xo - n * 18, e = M.min(rx, 18 - rx, ry, 9 - ry); return 4 + (rnd(n, k, 121) - 0.5) * 1.2 - (e < 0.8 ? (0.8 - e) * 1.6 : 0) + (nz(x * 0.4, y * 0.4) - 0.5); });
-    for (n = -3; n < 4; n++) {
-      x = 90 + n * 44; w = 25; h = n ? 66 : 78;
-      K.form(r, x - 20, -160, x + 20, -70, 1, function (X, Y) { var d = K.arch(X, Y, x, -76, w, h); return d > 5 || d < 0 ? OUT : 5 + (d < 1.7 ? 2.4 * M.sqrt(cl(1 - M.pow((d - 0.85) / 0.85, 2))) - 1 : d < 2.6 ? -1 : 4 * M.sqrt(cl(1 - M.pow((d - 3.8) / 1.2, 2)))); }, 1);
-      K.form(r, x - w / 2, -160, x + w / 2, -76, 2, function (X, Y) { return K.arch(X, Y, x, -76, w, h) < 0 ? -2 : undefined; }, 1);
-      K.bar(r, x, -76, x, -76 - h * 0.62, 0.9, 0.9, 2, 1); for (i = -1; i < 2; i += 2) K.form(r, x - w / 2, -76 - h * 0.8, x + w / 2, -76 - h * 0.4, 1, function (X, Y) { var d = M.abs(K.arch(X, Y, x + i * 6, -76 - h * 0.3, 12, 18)); return d < 0.7 && Y < -76 - h * 0.42 && K.arch(X, Y, x, -76, w, h) < 0 ? 2 : undefined; }, 1);
-      K.form(r, x - 7, -76 - h * 0.88, x + 7, -76 - h * 0.6, 1, function (X, Y) { var d = M.sqrt(M.pow(X - x, 2) + M.pow(Y + 76 + h * 0.735, 2)); return M.abs(d - 4.6) < 0.8 ? 2 : undefined; }, 1);
-      K.slab(r, x - 17, -76, 34, 3.4, 9, 1, 1); K.course(r, x - 15, x + 15, -72.6, 2, 6, 1);
-      x += 22; [[-3.4, 1.6, 6], [3.4, 1.6, 6], [0, 2.6, 7]].forEach(function (q) { K.tube(r, x + q[0], -148, 0, q[1], q[1], q[2], 1); });
-      K.ball(r, x, -148, 7, 4, 7, 1); K.course(r, x - 7, x + 7, -153, 3, 8, 1); K.course(r, x - 6, x + 6, -143, 1.6, 8, 1); for (i = -1; i < 2; i++) K.bar(r, x, -152, x + i * 26, -200 + M.abs(i) * 6, 1.7, 1.5, 6, 1);
-    }
-    W.wall = K.bake(r, { luts: [0, W.L.stone, W.L.glass], amb: 0.1, up: 0.03, dir: [0, -0.3, 0.9, 0.1], ao: 0.02, vary: 0.16, pts: [66, -84, 58, 0.8, 90, -86, 58, 0.8, 114, -84, 58, 0.8, 27, -52, 44, 0.7, 153, -52, 44, 0.7], tint: [92, 48, 16],
-      haze: function (x, y) { return 0.72 * sm(-128, -186, y); }, hazeC: [8, 8, 16],
-      own: function (x, y, m, z, o) {
-        if (m !== 2) return false; var c = 90 + M.round((x - 90) / 44) * 44, u = x - c, a = K.mod(u + y * 0.8, 7), b = K.mod(u - y * 0.8, 7), v, q, k = M.floor((u + y * 0.8) / 7), j = M.floor((u - y * 0.8) / 7);
-        v = 0.3 + 0.22 * (rnd(k, j, 122 + c) - 0.5) + 0.26 * sm(-90, -150, y) + (nz(x * 0.3, y * 0.12) - 0.5) * 0.2; if (a < 0.6 || b < 0.6) v = 0.08;
-        q = M.abs(u); if (c === 90 && y > -124) {
-          k = M.sqrt(u * u + M.pow(y + 107, 2)); j = y > -103.4 ? 3 + 6.2 * M.pow(cl((y + 103.4) / 9), 0.6) + (y + 94 > 0 ? (y + 94) * 0.07 : 0) : 0;
-          if (k < 5) v = k > 4.2 ? 0.05 : k < 2.4 && y > -108 ? 0.1 : 0.72; else if (q < j) v = q > j - 0.8 ? 0.05 : q < 0.9 && y > -98 ? 0.95 : 0.5 + 0.14 * M.sin(u * 1.5) + (y + 90) * -0.006; else if (k > 8 && k < 9.2) v = 0.85;
-        }      // somebody in the middle one
-        K.ink(o, W.L.glass, v, x * 2, y * 2); return true;
-      } });
-  }
-  function drape() {
-    var r = K.rel(0, -196, 46, -16);
-    K.form(r, 0, -196, 46, -16, 1, function (x, y) {
-      var a = y < -92 ? 40 - 26 * M.pow(cl((y + 196) / 104), 1.7) : 14 + 12 * M.pow(cl((y + 92) / 74), 0.8), t; if (x > a) return OUT; t = x / a;
-      return 6 + 3.4 * M.sin(t * 17 + M.sin(y * 0.04) * 1.2) + 1.6 * M.sin(t * 37 + 1 + y * 0.02) + (M.abs(y + 92) < 5 ? 2 : 0) + 3 * M.sin(t * PI);
+    W.wall = K.pic(-60, -200, 240, 0, function (x, y) { var u = M.abs(x + 0.5 - 90), k; if (y > -24) return N[0]; if (y === -24) return ST[2]; k = M.floor(-y / 12); return (k === 4 || k === 9) && u > 100 && K.mod(-y, 12) === 0 ? N[0] : N[1]; });
+    W.pier = K.pic(-60, -200, 240, 0, function (x, y) {           // over the light: columns and the arch
+      var u = M.abs(x + 0.5 - 90), d = arch(x + 0.5, y + 0.5, 90, 0, 100, 158), c; if (u > 50 && u < 58) c = u < 52 ? ST[3] : u < 56 ? ST[2] : N[0]; else if (d > 0 && d < 7 && u < 51) c = d < 2 ? ST[3] : d < 5 ? ST[2] : N[0]; else c = 0;
+      if (y > -134 && y < -126 && u > 48 && u < 60) c = y < -132 ? ST[3] : y > -128 ? N[0] : ST[2]; if (u > 88 && u < 100) c = u < 90 ? ST[2] : u < 97 ? N[2] : N[0]; return c;
     });
-    K.slab(r, 0, -93.4, 15.5, 2.8, 14, 2, 1); K.ball(r, 15, -92, 1.8, 2.2, 14, 2); K.tube(r, 15.4, -90, -80, 0.8, 1.7, 14, 2);
-    W.drape = K.bake(r, { luts: [0, K.lut([Q.night[0], Q.stone[0], Q.violet[0], Q.stone[1], Q.violet[1], Q.stone[3]], 24), W.L.brass], amb: 0.02, dir: [0.75, -0.1, 0.5, 0.5], ao: 0.02, vary: 0.08, haze: function (x, y) { return 0.8 * sm(-130, -186, y); }, hazeC: [7, 8, 15] });
+    [[N[2], N[3], N[3]], [N[3], S[2], S[3]]].forEach(function (L, i) {
+      W['win' + i] = K.pic(-19, -154, 19, -62, function (x, y) {
+        var X = x + 0.5, Y = y + 0.5, d = arch(X, Y, 0, -68, 28, 80), e; if (y >= -68) return y < -66 ? ST[3] : M.abs(X) < 17 ? ST[2] : 0; if (d > 3) return 0; if (d > 1) return ST[2]; if (d > 0) return N[0];
+        if (M.abs(X) < 1) return N[0]; e = M.sqrt(X * X + M.pow(Y + 127, 2)); if (e < 6) return e > 5 ? N[0] : L[2]; if (y === -92 || y === -116) return N[0]; return y > -100 + X * 1 ? L[0] : L[1];
+      });
+    });
+    W.beam = K.pic(-34, -68, 30, 14, function (x, y) { var c = -0.5 * (y + 68) + 16, a = M.abs(x + 0.5 + 0 - c * 0.6); return a < 12 && y < -24 + 0 ? N[2] : 0; });
   }
-  // ---------------------------------------------------------------- the bier: three steps, a chest under its pall, three candlesticks behind the one who lies on it
+  // ---------------------------------------------------------------- the shadow: the body's own outline, half as large again, its edge drawn again on whole pixels
+  var POSE = { idle: ['idle', 0], bow: ['bow', 2], S: ['tell_S', 1], G: ['tell_G', 3], F: ['tell_F', 2] }, SW = 112, SH = 88, SAX = 62, SAY = 84;
+  function castP(key) { var c = document.createElement('canvas'), g, p = POSE[key]; c.width = SW * 2; c.height = SH * 2; g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; K.person(g, 'ash7', p[0], p[1], SAX, SAY, true); W.shade[key] = g; }
+  function shadeP(key) {
+    var g = W.shade[key], d, m, x, y; d = g.getImageData(0, 0, SW * 2, SH * 2).data; m = function (X, Y) { return X < 0 || Y < 0 || X >= SW || Y >= SH ? 0 : d[(Y * 2 * SW * 2 + X * 2) * 4 + 3] > 100 ? 1 : 0; };
+    W.shade[key] = K.pic(-SAX * 1.5, -SAY * 1.5, (SW - SAX) * 1.5, (SH - SAY) * 1.5, function (X, Y) {
+      X = M.floor((X + 0.5) / 0.75); Y = M.floor((Y + 0.5) / 0.75);
+      var a, b, l, r, e; x = M.floor(X / 2) + SAX; y = M.floor(Y / 2) + SAY; e = m(x, y); a = m(x, y - 1); b = m(x, y + 1); l = m(x - 1, y); r = m(x + 1, y);
+      if (a !== b && l !== r) { if (X & 1) { l = r; } if (Y & 1) { a = b; } if (a === l) e = a; } return e ? N[0] : 0;
+    });
+  }
+  // ---------------------------------------------------------------- the bier: two steps, a chest under its pall, the shroud, three tapers
   function bier() {
-    var r = K.rel(24, -80, 156, -8), i, x;
-    for (i = 0; i < 3; i++) { x = TAPER[i]; K.tube(r, x, -75.5, -61, 1.5, 1.7, 2, 3); K.bar(r, x - 1.2, -74, x - 1.3, -69, 0.5, 0.3, 3.2, 3); K.ball(r, x, -60.6, 4, 1.1, 2, 2); K.tube(r, x, -60, -50, 1.1, 1.4, 2, 2); K.ball(r, x, -57, 2, 1.4, 2, 2); }
-    for (i = 0; i < 3; i++) { x = 30 + i * 8; K.slab(r, x, -18 - i * 6, 180 - x * 2, 7, 12 - i * 3, 4, 0.7); K.course(r, x - 1, 181 - x, -18.6 - i * 6, 1.8, 12.6 - i * 3, 4); }
-    K.form(r, 48, -57, 132, -30, 1, function (x, y) { var a = M.abs(x - 90), e = 40.5 + (y + 56) * 0.045, f, t = (y + 56) / 26; if (a > e || y < -56 || y > -30.4 + M.sin(x * 0.8) * 0.4) return OUT; f = M.sin(x * 0.52 + M.sin(x * 0.19) * 1.6 + t * 0.5); return 8 + (y < -54.6 ? 1 : f * 1.5 * (0.15 + t) + M.sin(x * 1.3) * 0.5 * t) - (a > e - 2 ? (a - e + 2) * 1.5 : 0); });
-    K.form(r, 48, -36, 132, -30, 2, function (x, y, z) { return (y > -35.8 && y < -34.4) || (y > -33.4 && M.sin(x * 4.2) > -0.35) ? z + 0.6 : undefined; }, 1);      // gilt braid and fringe
-    K.form(r, 80, -54, 100, -36, 2, function (x, y, z) { var d = M.sqrt(M.pow(x - 90, 2) + M.pow(y + 47, 2)); return (d > 3.6 && d < 4.8 && y < -45.6) || (M.abs(x - 90) < 0.7 && y > -48 && y < -37.4) || (M.abs(y + 43) < 0.6 && M.abs(x - 90) < 3) ? z + 0.7 : undefined; }, 1);      // the hood over the blade
-    W.bier = K.bake(r, { luts: [0, W.L.pall, W.L.brass, W.L.wax, W.L.stone], amb: 0.12, up: 0.2, dir: [0.2, -0.65, 0.6, 0.2], ao: 0.014, vary: 0.1, pts: [66, -78, 46, 0.55, 90, -78, 46, 0.55, 114, -78, 46, 0.55, 27, -44, 40, 0.5, 153, -44, 40, 0.5], tint: [96, 52, 20] });
-  }
-  function shrouds() {
-    var i, j, k, u, c, r, L = { luts: [0, W.L.linen], amb: 0.2, up: 0.3, dir: [0.15, -0.7, 0.5, 0.34], ao: 0.012, vary: 0.07, tint: [38, 24, 6], pts: [9, -14, 30, 0.4, 33, -14, 30, 0.4, 57, -14, 30, 0.4] };
-    for (i = 0; i < 2; i++) {
-      r = K.rel(0, -13, 68, 2);
-      K.form(r, 0, -13, 68, 2, 1, function (x, y) {
-        var h, f, u; if (i) h = 1.6 + 1.6 * nz(x * 0.2, 4) + (x > 8 && x < 20 ? 1.2 : 0); else { h = 3.4; u = (x - 10) / 8.5; if (u * u < 1) h = M.max(h, 3 + 8.4 * M.sqrt(1 - u * u)); u = (x - 29) / 17; if (u * u < 1) h = M.max(h, 3.4 + 4.6 * M.sqrt(1 - u * u)); u = (x - 61) / 5; if (u * u < 1) h = M.max(h, 3 + 7 * M.sqrt(1 - u * u)); if (x > 20 && x < 60) h = M.max(h, 6 - (x - 20) * 0.075); }
-        h *= sm(0, 3, x) * sm(68, 65, x); if (y < -h || y > 1 + M.sin(x * 0.9) * 0.6) return OUT; f = (y + h) / (h + 1); return 6.5 * M.sqrt(cl(1 - M.pow(1 - f, 2))) + 0.8 * M.sin(x * (x < 20 ? -0.34 : 0.3) + y * 1.25 + M.sin(x * 0.14) * 1.6) * sm(0.1, 0.8, f) + 0.4 * nz(x * 0.5, y * 0.9) + (i ? 1.2 : 0.35) * M.sin(x * 0.9 - y * 0.7);
-      }); W[i ? 'empty' : 'shroud'] = K.bake(r, L);
-      // bound three times with a dark ribbon, so that it is linen with somebody in it
-      c = W[i ? 'empty' : 'shroud'].cv.getContext('2d'); c.globalCompositeOperation = 'source-atop';
-      for (j = 0; j < 3; j++) for (k = 0; k < 30; k++) { u = [20.5, 38.5, 55][j] * 2 + M.round(2.4 * M.sin(k / 30 * 3.14)); c.globalAlpha = 0.86; c.fillStyle = R.Pal.hex[k < 13 ? Q.violet[2] : Q.violet[1]]; c.fillRect(u, k, 3, 1); c.globalAlpha = 0.4; c.fillStyle = R.Pal.hex[Q.violet[0]]; c.fillRect(u + 3, k, 1, 1); }
-    }
-    r = K.rel(0, 0, 14, 25); K.form(r, 0, 0, 14, 25, 1, function (x, y) { return y > 18 + 6 * nz(x * 0.5, 2) || x < y * 0.1 ? OUT : 3 + 1.8 * M.sin(x * 1.1 + y * 0.06); }); W.fold = K.bake(r, L);
-  }
-  // ---------------------------------------------------------------- votive racks, lilies, pews
-  function racks() {
-    var r = K.rel(-24, -62, 24, -10), i, q;
-    for (i = 0; i < 3; i++) { q = 17 - i * 3.4; K.course(r, -q, q, -28 - i * 9, 1.6, 4 - i, 2); K.bar(r, -q, -27 - i * 9, -q, -25 - i * 9, 0.4, 0.4, 5, 2); K.bar(r, q, -27 - i * 9, q, -25 - i * 9, 0.4, 0.4, 5, 2); }
-    K.tube(r, 0, -46, -12, 1, 1.3, 1, 2); K.bar(r, -15, -27, -8, -11, 0.7, 0.7, 1, 2); K.bar(r, 15, -27, 8, -11, 0.7, 0.7, 1, 2); K.ball(r, 0, -12, 7, 1.6, 1, 2);
-    RACK.forEach(function (q) { K.tube(r, q[0], q[1] - q[2], q[1] + 0.3, 1.5, 1.7, 5, 1); });
-    W.rack = K.bake(r, { luts: [0, W.L.wax, K.lut([Q.stone[0], Q.stone[1], Q.stone[2], Q.bronze[2], Q.bronze[3]], 20)], amb: 0.24, up: 0.28, dir: [0, -0.5, 0.6, 0.2], ao: 0.012 });
-    r = K.rel(-30, -32, 30, 2);
-    for (i = 0; i < 34; i++) { q = (rnd(i, 1, 128) - 0.5) * 52; K.bar(r, q * 0.55, -1 + rnd(i, 7, 128) * 2 - 2 * M.cos(q / 18), q + (rnd(i, 2, 128) - 0.5) * 9, -3 - rnd(i, 3, 128) * 16 * M.cos(q / 34), 0.9, 0.3, rnd(i, 4, 128) * 3, 2); }
-    [[-4, -13], [-13, -9], [5, -11], [-19, -3], [-4, -4], [11, -3], [14, -8], [-10, -16], [2, -19], [20, -2]].forEach(function (p, n) { var j, a, l; for (j = 0; j < 6; j++) { a = j / 6 * 2 * PI + n; l = 2.7 + (j & 1) * 0.7; K.bar(r, p[0], p[1], p[0] + M.cos(a) * l, p[1] + M.sin(a) * l * 0.72 - 0.5, 0.8, 1.05, 6 + (j & 1), 1); K.bar(r, p[0] + M.cos(a) * l, p[1] + M.sin(a) * l * 0.72 - 0.5, p[0] + M.cos(a) * (l + 1.5), p[1] + M.sin(a) * (l + 1.4) * 0.72 - 0.4, 0.8, 0.2, 6, 1); } K.ball(r, p[0], p[1], 0.7, 0.7, 9, 3); });
-    W.lily = K.bake(r, { luts: [0, W.L.linen, W.L.leaf, W.L.brass], amb: 0.22, up: 0.3, dir: [0.1, -0.7, 0.4, 0.3], ao: 0.03, vary: 0.1 });
-    r = K.rel(0, -17, 112, 4); K.slab(r, 2, -13, 108, 14, 3, 1, 0.6); for (i = 0; i < 9; i++) K.form(r, 4 + i * 12, -11, 14 + i * 12, 0, 1, function (x, y, z) { var d = K.arch(x, y, 9 + i * 12, -0.5, 8, 10); return d < 0 ? z - 1.4 : undefined; }, 1);
-    K.course(r, 0, 112, -15, 2.6, 4, 1); [1, 111].forEach(function (x) { K.tube(r, x, -14, 3, 2.4, 2.4, 4, 1); K.ball(r, x, -14.6, 2.4, 2.2, 5, 1); });
-    W.pew = K.bake(r, { luts: [0, W.L.wood], amb: 0.12, up: 0.22, dir: [0.2, -0.6, 0.5, 0.24], ao: 0.02, vary: 0.16 });
+    W.bier = K.pic(24, -58, 156, -12, function (x, y) {
+      var u = M.abs(x + 0.5 - 90), f; if (y >= -18) return u > 64 ? 0 : y < -16 ? ST[3] : u > 63 ? N[0] : ST[2]; if (y >= -26) return u > 54 ? 0 : y < -24 ? ST[3] : u > 53 ? N[0] : ST[2];
+      if (u > 41 + (y > -50 ? 1 : 0) + (y > -38 ? 1 : 0)) return 0; if (y < -56) return V[2]; if (y < -54) return V[1]; if (y >= -31 && y < -29) return G[2]; f = K.mod(x + 6 + (y > -44 ? 1 : 0) + (y > -34 ? 1 : 0), 21); return f < 3 ? N[1] : V[1];
+    });
+    // linen with somebody in it: head, folded hands, feet
+    var SHAPE = [0, 0, 2, -5, 5, -10, 9, -12, 13, -12, 17, -9, 20, -6, 25, -8, 30, -9, 36, -8, 44, -6, 54, -5, 58, -9, 61, -10, 64, -9, 67, -3, 68, 0], FLAT = [0, 0, 3, -2, 12, -3, 20, -2, 40, -3, 60, -2, 66, -2, 68, 0];
+    ['shroud', 'empty'].forEach(function (key, i) {
+      W[key] = K.pic(0, -13, 68, 3, function (x, y) {
+        var L = i ? FLAT : SHAPE, h = M.round(K.along(L, x + 0.5)), rise = K.along(L, x + 3) - K.along(L, x - 2), d = y - h, b = 1 + (K.mod(x, 14) < 8 ? 1 : 0); if (d < 0 || y > b) return 0;
+        if (!i && (x === 21 || x === 22 || x === 39 || x === 40 || x === 55 || x === 56)) return ST[4]; if (y > b - 1) return ST[4]; if (d < 2 + (rise < -0.5 ? 2 : 0)) return BO[4]; return rise > 1.5 && d < 7 || d > 6 || y > -1 ? ST[5] : BO[3];
+      });
+    });
+    W.fold = K.pic(0, 0, 14, 28, function (x, y) { if (y > 23 + (x > 8 ? 3 : 0) - (x < 3 ? 4 : 0)) return 0; return x < 3 ? ST[5] : x < 7 ? BO[4] : x < 9 ? ST[4] : BO[3]; });
+    W.taper = K.pic(-5, 0, 5, 28, function (x, y) { if (y >= 14) return y < 16 ? (x > -5 && x < 4 ? G[3] : 0) : y > 25 ? G[2] : x > -3 && x < 2 ? (x < 0 ? G[3] : G[2]) : 0; if (x === 2 && y > 1 && y < 7) return BO[3]; return x < -2 || x > 1 ? 0 : x < 0 ? BO[4] : x < 1 ? BO[3] : WO[4]; });
+    // lilies: two leaves, one flower, set down three sizes of bunch
+    var FLOWER = ['.w..w.', '.wwww.', 'wwgwww', '.sgws.', '..ss..'], L = [2, 9, 9, 3, 17, 8, 25, 2, 34, 7, 42, 2, 48, 9], im = [];
+    W.lily = K.pic(0, 0, 56, 22, function (x, y) { var i, u, v, c; for (i = 0; i < L.length; i += 2) { u = x - L[i]; v = y - L[i + 1]; if (u >= 0 && u < 6 && v >= 0 && v < 5) { c = FLOWER[v][u]; if (c !== '.') return c === 'w' ? BO[4] : c === 'g' ? G[3] : ST[5]; } } i = M.abs(x - 28); v = 21 - y; return v < 13 - i * 0.28 && K.mod(x + (x < 28 ? v >> 1 : -(v >> 1)), 7) < 3 + (v < 4 ? 3 : 0) ? (K.mod(x + v, 7) < 2 ? T[1] : T[0]) : 0; });
   }
   function floorP() {
-    W.floor = K.paint(-190, -13, 370, 56, 1.5, function (x, y, o) {
-      var s = 1 + y / EYE, u = (x - 90) / s, v = M.log(s) * 6.4 + 3, k = M.floor(v), q = (v - k) * 9.4, a = u / 17 + (k & 1) * 0.5, n = M.floor(a), w = (a - n) * 17, e = M.min(w, 17 - w, q, 9.4 - q), t, c = M.abs(u);
-      if (c < 19) { t = 0.3 + 0.1 * M.sin(u * 1.2) * 0.4 + (nz(x * 1.1, y * 1.6) - 0.5) * 0.18 - 0.2 * sm(6, 44, y); if (c > 16.4 && c < 17.6) K.ink(o, W.L.brass, t + 0.05, x * 2, y * 2); else K.ink(o, W.car, c > 18.3 ? 0.05 : t + (c > 14 && c < 15 ? -0.14 : 0), x * 2, y * 2); return; }
-      t = 0.27 + ((n + k) & 1 ? 0.07 : -0.03) + 0.1 * (rnd(n, k, 7) - 0.5) + (e < 0.4 ? -0.16 : w < 1 || q < 0.8 ? 0.06 : 0) + (nz(x * 0.6, y * 1.4) - 0.5) * 0.12 + 0.1 * M.exp(-c / 60) * sm(16, -13, y); if (c < 21) t -= 0.12;
-      K.ink(o, W.L.stone, t * (1 - 0.5 * sm(4, 46, y)), x * 2, y * 2);
+    W.floor = K.pic(-190, -13, 370, 56, function (x, y) {
+      var q = K.slabs(x, y, EYE, 34), s = 1 + (y + 0.5) / EYE, a = M.abs(x + 0.5 - 90) / s; if (a < 21) return a > 20 ? N[0] : a > 17 && a < 18.4 ? G[2] : a > 17 ? V[1] : V[1];
+      if (q.joint) return N[0]; return y < -11 ? ST[3] : K.mod(M.round(q.u / 34 + q.n), 2) && q.n < 4 ? ST[2] : N[1];
     });
   }
   // ---------------------------------------------------------------- the living: stills of a body with no sword (body7_wake.js), near row and far row
@@ -104,37 +74,26 @@
   var POSES = [['kneel', 0], ['kneel', 1], ['idle', 1], ['idle', 2], ['idle', 3], ['death', 99]], MX = 27, MY = 50;
   function mourner(far, i) {
     var c = K.sheet(108, 108), g = c.getContext('2d'), p = POSES[i]; g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; K.person(g, 'w_mourn', p[0], p[1], MX, MY, false);
-    g.globalCompositeOperation = 'source-atop'; g.fillStyle = R.Pal.hex[Q.night[0]]; g.globalAlpha = far ? 0.5 : 0.12; g.fillRect(0, 0, 54, 54); W.m[far * 6 + i] = c;
+    if (far) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = HEX[N[0]]; g.globalAlpha = 0.5; g.fillRect(0, 0, 54, 54); } W.m[far * 6 + i] = c;
   }
   function crowsP() {
-    var i, r; W.crow = [];
-    for (i = 0; i < 6; i++) {
-      r = K.rel(-10, -12, 10, 4);
-      if (i < 3) {
-        K.bar(r, -3.4, -2.4, 1.6, -4.6, 1.7, 2, 2, 1); K.bar(r, -3, -2.6, -6.6, 0.2, 1.3, 0.8, 1, 1); K.bar(r, -0.4, -2.6, -0.8, 0, 0.3, 0.3, 1, 1); K.bar(r, 0.8, -2.8, 0.6, 0, 0.3, 0.3, 1, 1);
-        if (i === 1) { K.ball(r, 4, -3.8, 1.8, 1.6, 3, 1); K.bar(r, 5, -3.6, 7.6, -2.2, 0.8, 0.2, 3, 1); } else if (i === 2) { K.ball(r, 2.2, -7.2, 1.8, 1.7, 3, 1); K.bar(r, 1.4, -7, -1, -6.4, 0.8, 0.2, 3, 1); } else { K.ball(r, 2.8, -7, 1.8, 1.7, 3, 1); K.bar(r, 3.6, -7, 6.4, -6.4, 0.8, 0.2, 3, 1); }
-      } else { r.y0 = -10; K.bar(r, -4, -1, 3, -1.6, 1, 1.5, 3, 1); K.bar(r, 3, -2, 5.6, -1.6, 0.9, 0.2, 3, 1); var a = [-7, -1.5, 3][i - 3]; K.bar(r, 0, -1.6, -3.4, -1.6 + a * 0.62, 1.5, 1.2, 4, 1); K.bar(r, -3.4, -1.6 + a * 0.62, -8.4, -1.6 + a * 0.8, 1.2, 0.4, 4, 1); K.bar(r, 0.6, -1.6, 3.4, -1.6 + a * 0.7, 1.4, 1, 2, 1); K.bar(r, 3.4, -1.6 + a * 0.7, 6, -1.6 + a, 1, 0.3, 2, 1); }
-      W.crow.push(K.bake(r, { luts: [0, W.L.crow], amb: 0.05, dir: [0.2, -0.8, 0.3, 0.7] }));
-    }
+    [['.....oo..', '....oooob', '....ooo..', '..ooooo..', '.oooooo..', 'oooooo...', 'oo.b.b...', '...b.b...'], ['.........', '.........', '..oooo...', '.ooooooo.', '.oooooooo', 'ooooo.oob', 'oo.b.b..b', '...b.b...'], ['...oo....', '.booo....', '...ooo...', '..ooooo..', '.oooooo..', 'oooooo...', 'oo.b.b...', '...b.b...'],
+      ['.oo..oo....', '..oo.ooo...', '...ooooo...', 'ooooooooob.', '...ooo.....'], ['...........', 'ooo...oo...', '.oooooooo..', 'ooooooooob.', '...........'], ['...........', 'ooooooooob.', '..oooooo...', '.ooo.ooo...', '.oo...oo...']].forEach(function (a) { var p = K.stamp(a, { o: N[0], b: ST[3] }); p.x = -(p.w >> 1); p.y = -p.h; W.crow.push(p); });
   }
-  function backs() {                                            // the pew in front of us: the backs of two kinds of hood, out of focus
-    W.back = [0, 1].map(function (k) {
-      var r = K.rel(-20, -2, 20, 46); K.form(r, -20, -2, 20, 46, 1, function (x, y) { var a = y < 17 ? 9.4 * M.pow(cl(y / 9 + 0.03), 0.55) * (1 - 0.18 * sm(9, 17, y)) + (y < 4 ? 0 : 0) : 7.6 + 11 * M.pow(cl((y - 17) / 13), 0.6), u = (x - (y < 9 ? (9 - y) * 0.28 * (k ? 1 : -0.7) : 0)) / a; if (y < 0 || u * u > 1) return OUT; return a * M.sqrt(1 - u * u) + 0.9 * M.sin(x * (y < 17 ? 0.7 : 0.55) + (y < 17 ? y * 0.2 : 0)) + (y > 15 && y < 19 ? -1.6 : 0); });
-      return K.blur(K.bake(r, { luts: [0, K.lut([Q.night[0], Q.night[0], Q.night[1], Q.violet[0], Q.wood[1], Q.wood[2]], 24)], amb: 0.06, dir: [0.1, -0.95, 0.16, 0.62], ao: 0.004 }), 1.4);
-    });
-    W.vig = K.paint(0, 0, 1, 64, 1, function (x, y, o) { o[0] = 7; o[1] = 6; o[2] = 13; o[3] = M.pow(y / 64, 1.3) * 0.9; });
-    W.g = [Q.gold[3], Q.gold[4], Q.night[4]].map(function (c, i) { return K.glow(c, 32, 1.6); });
+  function backs() {                                            // the pew in front of us: hoods from behind, flat and dark
+    W.back = K.pic(-20, 0, 20, 50, function (x, y) { var a = K.along([0, 1, 4, 5, 9, 8, 16, 8, 19, 9, 24, 15, 32, 18, 50, 18], y), u = x + 0.5 + (y < 6 ? (6 - y) * 0.5 : 0); if (M.abs(u) > a) return 0; return y > 0 && M.abs(u) > a - 1.5 && u > 0 && y < 26 || y < 2 ? N[2] : N[0]; });
   }
-  var STEPS = [lutsOf, function () { W.car = K.lut([Q.night[0], Q.violet[0], Q.cloth[0], Q.cloth[1], Q.cloth[2]], 24); W.m = []; }, wall, drape, bier, shrouds, racks, floorP, crowsP, backs], BUILD, i0;
+  var STEPS = [wall, bier, floorP, crowsP, backs], BUILD, i0;
+  ['idle', 'bow', 'S', 'G', 'F'].forEach(function (p) { STEPS.push(castP.bind(null, p), shadeP.bind(null, p)); });
   for (i0 = 0; i0 < 12; i0++) STEPS.push(mourner.bind(null, i0 > 5 ? 1 : 0, i0 % 6));
   BUILD = K.painted(STEPS);
 
   // ================================================================ what moves
   // Who mourns: [x, feet row, parallax, ghost it stands for (-1 none), faces left]. Drawn in this order.
-  var ROW = [[-58, -11, 0.7, -1, 0], [-32, -11, 0.7, -1, 0], [-8, -11, 0.7, -1, 0], [17, -11, 0.7, -1, 0], [163, -11, 0.7, -1, 1], [188, -11, 0.7, -1, 1], [212, -11, 0.7, -1, 1], [238, -11, 0.7, -1, 1],
-    [-46, -4, 0.86, -1, 0], [-19, -4, 0.86, -1, 0], [6, -4, 0.86, 0, 0], [31, -5, 0.86, 1, 0], [149, -5, 0.86, 2, 1], [174, -4, 0.86, -1, 1], [199, -4, 0.86, -1, 1], [226, -4, 0.86, -1, 1]];
+  var ROW = [[-40, -12, 0.7, -1, 0], [-12, -12, 0.7, -1, 0], [16, -12, 0.7, -1, 0], [164, -12, 0.7, -1, 1], [192, -12, 0.7, -1, 1], [220, -12, 0.7, -1, 1],
+    [-54, -5, 0.86, -1, 0], [-24, -5, 0.86, 0, 0], [4, -5, 0.86, 1, 0], [176, -5, 0.86, 2, 1], [204, -5, 0.86, -1, 1], [234, -5, 0.86, -1, 1]];
   var MK = [0, 0, 3, 4, 1];                                     // o.mk: a mourner among the fighters, 1 kneels, 2 rises, 3 stands, 4 looks up
-  function sit(g, cv, x, y, flip, s) { g.save(); g.translate(half(x), half(y)); g.scale(flip ? -s : s, s); g.drawImage(cv, -MX, -MY, 54, 54); g.restore(); }
+  function sit(g, cv, x, y, flip) { g.save(); g.translate(half(x), M.round(y)); if (flip) g.scale(-1, 1); g.drawImage(cv, -MX, -MY, 54, 54); g.restore(); }
 
   // ---- the ones laid to rest stand behind you and do what you do a moment late: your own pixels, kept, in their colours
   var DEADS = ['w_ash', 'w_drowned', 'w_mirror'], EN = 24, CAP = 24000, Ec = { i: 0, t: -1, off: 0, at: null }, ECV = null, EG = null, EID = null, EU = null, ELUT = null, EW = 220, EH = 170;
@@ -154,97 +113,84 @@
   }
 
   // ---- crows: they shuffle, and when o.flash strikes they go. They come back in their own time
-  var Cr = { t: -1, off: [-9, -9, -9, -9, -9, -9, -9], up: false }, PERCH = [22, 46, 74, 131, 158, 55, 127], CN = 7;      // five on the beam, two on the bier itself
+  var Cr = { t: -1, off: [-9, -9, -9, -9, -9, -9, -9], up: false }, PERCH = [22, 46, 131, 158, 55, 127], CN = 6;      // five on the beam, two on the bier itself
   function crows(g, t, o, cx, y0, fy) {
     var i, a, x, y, fr, s, im, fl = num(o.flash) > 0.55, fx;
     if (t < Cr.t) for (i = 0; i < CN; i++) Cr.off[i] = -9;
     if (fl && !Cr.up) for (i = 0; i < CN; i++) if (t - Cr.off[i] > 7) Cr.off[i] = t + i * 0.05;
     Cr.up = fl; Cr.t = t;
     for (i = 0; i < CN; i++) {
-      a = t - Cr.off[i]; s = i & 1 ? 1 : -1; x = PERCH[i] - cx * (i < 5 ? 0.55 : 0.5); y = i < 5 ? y0 : fy - 56; fx = s;
+      a = t - Cr.off[i]; s = i & 1 ? 1 : -1; x = PERCH[i] - cx * (i < 4 ? 0.55 : 0.5); y = i < 4 ? y0 : fy - 56; fx = s;
       if (a >= 0 && a < 7) {                                    // away: up and out, then nothing, then a glide home
         if (a > 1.6 && a < 6.2) continue;
         if (a < 1.6) { x += s * (a * 34 + a * a * 30); y += -a * 44 + a * a * 10 + M.sin(a * 9 + i) * 3; } else { a = (7 - a) / 0.8; x += s * a * 50; y -= a * a * 34; fx = -s; }
         im = W.crow[3 + M.floor(t * 13 + i) % 3];
       } else {
-        fr = K.h32(i, M.floor(t * 0.9 + i * 0.37), 131) % 7; if (i < 5) x += [0, 0, 1, 1, 2, 1, 0][K.h32(i, M.floor(t * 0.31 + i * 0.6), 132) % 7]; if (fr === 3 && M.floor(t * 6) & 1) y -= 0.5;
+        fr = K.h32(i, M.floor(t * 0.9 + i * 0.37), 131) % 7; if (i < 4) x += [0, 0, 1, 1, 2, 1, 0][K.h32(i, M.floor(t * 0.31 + i * 0.6), 132) % 7]; if (fr === 3 && M.floor(t * 6) & 1) y -= 1;
         im = W.crow[fr === 1 ? 1 : fr === 2 || fr === 4 ? 2 : 0]; fx = i & 1 ? -1 : 1;
       }
-      g.save(); g.translate(half(x), half(y)); g.scale(fx, 1); g.drawImage(im.cv, im.x, im.y, im.w, im.h); g.restore();
+      g.save(); g.translate(half(x), M.round(y)); g.scale(fx, 1); g.drawImage(im.cv, im.x, im.y, im.w, im.h); g.restore();
     }
   }
-  function smoke(g, x, y, t, i) { for (var j = 0, q; j < 14; j++) { q = K.mod(j + t * 5, 14); g.globalAlpha = 0.7 * (1 - q / 14); g.fillStyle = R.Pal.hex[Q.stone[5]]; g.fillRect(half(x + M.sin(q * 0.5 + t * 1.3 + i) * q * 0.24), half(y - q * 1.8), q < 5 ? 0.5 : 1, 1.5); } g.globalAlpha = 1; }
+  function smoke(g, x, y, t, i) { for (var j = 0, q; j < 3; j++) { q = K.mod(j * 6 + t * 8, 18); box(g, x - 1 + (M.floor(q / 5 + i) & 1), y - 2 - q, 2, 2, q > 10 ? ST[3] : ST[4]); } }
 
   function bg(g, t, cam, o) {
-    var cx = num(cam && cam.x), fy = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, turn = cl(num(o.turn)), end = cl(num(o.end)), laid = M.max(0, M.min(3, num(o.laid))), habit = cl(num(o.habit)), out = num(o.snuff) > 0.5, trust = num(o.trust) > 0.5, i, j, m, p, x, y, q, f, by, s, a;
+    var cx = num(cam && cam.x), fy = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, turn = cl(num(o.turn)), end = cl(num(o.end)), laid = M.max(0, M.min(3, num(o.laid))), habit = cl(num(o.habit)), out = num(o.snuff) > 0.5, trust = num(o.trust) > 0.5, lit = o.lit === undefined ? 3 : num(o.lit), cold = turn > 0.5, i, j, m, p, x, y, q, f, by, r, a, on;
     if (typeof document === 'undefined') return; if (!BUILD.ready) BUILD.prime(); g.imageSmoothingEnabled = false;
     K.put(g, W.wall, cx, fy, 0.3);
-    if (!out) for (i = 0; i < 3; i++) if (laid - i < 0.5) K.light(g, W.g[0], TAPER[i] - cx * 0.4, fy - 84, 92, 84, (trust && i === M.floor(laid) ? 0.3 : 0.17) * R.Art.light6.flick(t, i * 3));      // the air round a flame
-    f = 0.02 * M.sin(t * 0.5); for (i = 0; i < 2; i++) { x = (i ? 190 : -10) - cx * 0.42; g.save(); g.translate(half(x), fy); g.transform(i ? -1 : 1, 0, (i ? -1 : 1) * f * 0.3, 1, 0, 0); g.drawImage(W.drape.cv, 0, W.drape.y, W.drape.w, W.drape.h); g.restore(); }
-    f = cx * 0.5; K.put(g, W.bier, cx, fy, 0.5);
-    q = num(o.grave) ? 1 : cl(turn * 2); s = q < 0.75 ? W.shroud : W.empty; j = q < 0.75 ? q * 8 : 0; a = (13 - j) / 13;      // the shroud sinks flat: nobody is under it
-    if (!o.grave) g.drawImage(s.cv, half(56 - f), half(fy - 55.5 - 13 * a), s.w, 13 * a + 2); else K.person(g, 'ash7', 'death', 99, 92 - f, fy - 56, false, 1);      // and then somebody is, in your cloak
-    if (turn > 0.5) { j = cl(turn * 2 - 1); g.drawImage(W.fold.cv, 0, 0, 28, M.max(1, M.round(50 * j)), half(101 - f), fy - 55.5, 14, M.max(1, M.round(50 * j)) / 2); }
-    for (i = 0; i < 3; i++) {                                   // three tapers, one for each ghost
-      p = cl(laid - i); x = TAPER[i] - f; y = fy - 75.5; g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect(half(x) - 0.5, y - 1.5, 1, 2); if (out) continue;
-      if (trust && i === M.floor(laid)) { K.light(g, W.g[1], x, y - 7, 44, 48, 0.5); K.flame(g, x, y - 1, 2, 0, t, 60 + i, true); }      // it trusts you: its flame stands still, and gives more light
-      else if (p < 0.95) { if (p < 0.4 && end < 0.5) K.light(g, W.g[1], x, y - 6, 28, 30, 0.34); K.flame(g, x, y - 1, end > 0.5 || p > 0.6 ? 0 : p > 0.25 ? 1 : 2, M.sin(t * 0.8 + i) * 0.08, t, 60 + i); }
+    // the light on the wall: one round for each taper that burns, two flat tones. Its flame breathes, and the round with it
+    for (j = 0; j < 2; j++) for (i = 0; i < 3; i++) {
+      on = !out && laid - i < 0.5 && i < lit; if (!on) continue; q = trust && i === M.floor(laid) ? 0 : [0, 1, 0, -1][M.floor(t * 3 + i * 1.3) & 3]; r = (cold ? 48 : 40) - j * 9 + q + (trust ? 3 : 0) - M.round(8 * end);
+      g.fillStyle = HEX[cold ? (j ? N[3] : N[2]) : j ? (trust ? WO[4] : WO[3]) : WO[2]]; K.disc(g, (cold ? SHX : SHX + (TAPER[i] - SHX) * 0.4) - cx * 0.4, fy - 96, r, fy - 57);
+    }
+    // and in it the shadow of the one who lies there. It stands
+    q = o.shade === undefined ? 1 : cl(num(o.shade)); if (!out && q > 0 && laid < 2.5 && end < 0.5 && lit > 0) { f = o.pose || (habit > 0.25 && o.shown) || 'idle'; p = W.shade[f]; g.drawImage(p.cv, half(SHX - (f === 'F' ? 8 : 0) - cx * 0.4) + p.x, fy - 56 + p.y + M.round((1 - q) * 66), p.w, p.h); }
+    K.put(g, W.pier, cx, fy, 0.3); for (i = -1; i < 2; i += 2) { p = cold ? W.win1 : W.win0; g.drawImage(p.cv, half(90 + i * WIN - cx * 0.3) + p.x, fy + p.y, p.w, p.h); }
+    f = cx * 0.5;
+    for (i = 0; i < 3; i++) g.drawImage(W.taper.cv, half(TAPER[i] - f) - 5, fy - TH[i] - 4, 10, 28);
+    q = num(o.grave) ? 1 : cl(turn * 2); K.put(g, W.bier, cx, fy, 0.5);      // the shroud sinks flat: nobody is under it
+    if (o.grave) K.person(g, 'ash7', 'death', 99, 92 - f, fy - 56, false, 1); else if (q < 0.75) g.drawImage(W.shroud.cv, 0, 0, 68, 13 - M.round(q * 8), half(56 - f), fy - 70 + M.round(q * 8), 68, 13 - M.round(q * 8)); else K.put(g, W.empty, cx, fy - 57, 0.5, 56);
+    if (turn > 0.5 && !o.grave) { j = M.max(1, M.round(28 * cl(turn * 2 - 1))); g.drawImage(W.fold.cv, 0, 0, 14, j, half(101 - f), fy - 57, 14, j); }
+    for (i = 0; i < 3; i++) {                                   // three flames, one for each ghost
+      p = cl(laid - i); x = TAPER[i] - f; y = fy - TH[i] - 4; box(g, x - 1, y - 2, 1, 2, N[0]); if (out || i >= lit) continue;
+      if (p < 0.95) K.flame(g, x - 1, y - 1, trust && i === M.floor(laid) ? 2 : end > 0.5 || p > 0.6 ? 0 : p > 0.25 ? 1 : 2, 0, t, 60 + i, trust && i === M.floor(laid));      // it trusts you: its flame stands still
       else smoke(g, x, y - 1, t, i);
     }
     K.ground(g, W.floor, cx, fy, EYE);
-    if (!out) for (i = 0; i < 3; i++) if (laid - i < 0.5) K.light(g, W.g[0], TAPER[i] - cx * 0.86, fy + 4, 9, 44, 0.2 * R.Art.light6.flick(t, i));      // they stand in the polish too
-    f = cx * 0.6;
-    for (i = 0; i < 2; i++) {
-      x = RX[i] - f; if (x < -40 || x > 220) continue; if (!out) K.light(g, W.g[0], x, fy - 42, 62, 56, 0.24); g.drawImage(W.rack.cv, half(x - 24), fy - 62, 48, 52);
-      if (!out) for (j = 0; j < RACK.length; j++) if (end < 0.5 || j & 1) K.flame(g, x + RACK[j][0], fy + RACK[j][1] - RACK[j][2], end > 0.5 || (j + i) % 5 === 4 ? 0 : (j * 7 + i) % 3 ? 0 : 1, M.sin(t * 0.7 + j * 0.5) * 0.1, t, j + i * 20);
-    }
-    g.drawImage(W.lily.cv, half(58 - cx * 0.62), fy - 43, 60, 34);
+    for (i = 0; i < 2; i++) { x = (i ? 122 : 2) - cx * 0.62; g.drawImage(W.lily.cv, half(x), fy - 32, 56, 22); }
     for (i = 0; i < ROW.length; i++) {
-      if (i === 8) for (j = 0; j < 2; j++) { x = (j ? 158 : -88) - cx * 0.78; if (x < 184 && x > -116) g.drawImage(W.pew.cv, half(x), fy - 22, 112, 21); }
       m = ROW[i]; x = m[0] - cx * m[2]; if (x < -26 || x > 206) continue;
       q = habit * 1.7 - rnd(i, 1, 141) * 0.7; p = turn * 1.8 - rnd(i, 2, 141) * 0.8; j = q > 0.85 ? 2 : q > 0.3 || trust ? 1 : 0;
       if (p > 0.75) j = 4; else if (p > 0.3) j = 3; if (m[3] >= 0 && laid - m[3] > 0.5) j = 5; else if (end > 0.5 && j < 3) j = 0;
-      g.imageSmoothingEnabled = i < 8; sit(g, W.m[j + (i < 8 ? 6 : 0)], x, fy + m[1] + (j === 0 && M.sin(t * 1.1 + i * 2.3) > 0.55 ? 0.5 : 0), m[4], i < 8 ? 0.84 : 0.94);
+      sit(g, W.m[j + (i < 6 ? 6 : 0)], x, fy + m[1] + (j === 0 && M.sin(t * 1.1 + i * 2.3) > 0.55 ? 1 : 0), m[4]);
     }
-    g.imageSmoothingEnabled = false;
     if (o.mk > 0) { p = POSES[MK[o.mk]]; K.person(g, 'w_mourn', p[0], p[1], o.mx - cx, fy, o.mf < 0); }
-    if (trust && o.who && !o.who.hidden && !o.who.down) K.light(g, W.g[1], o.who.x - cx, fy + o.who.y - 30, 84, 92, 0.42);
     if (o.you && laid >= 1) echoes(g, t, cx, fy, o.you, M.floor(laid));
     if (o.hold > 0) for (i = 0; i < 2; i++) K.person(g, o.hw, 'tell_G', 3, o.hx - cx + (i ? 1 : -1) * (17 + M.round((1 - o.hold) * 26)), fy, i === 1, o.hold);      // the pallbearers
-    by = top < -112 ? M.max(-122, top + 14) : top - 24; x = -cx * 0.55; g.fillStyle = R.Pal.hex[Q.night[0]]; g.fillRect(0, fy + by - 4, 180, 7); g.fillStyle = R.Pal.hex[Q.wood[0]]; g.fillRect(0, fy + by - 3.5, 180, 5); g.fillStyle = R.Pal.hex[Q.wood[2]]; g.fillRect(0, fy + by - 4, 180, 1); g.fillStyle = R.Pal.hex[Q.wood[1]]; for (i = 0; i < 9; i++) g.fillRect(half(K.mod(i * 37 + x, 330) - 60), fy + by - 1.5 + (i % 3), 24, 0.5);
+    by = top < -112 ? M.max(-140, top + 8) : top - 24; box(g, 0, fy + by - 4, 180, 7, N[0]); box(g, 0, fy + by - 4, 180, 1, ST[2]);
     crows(g, t, o, cx, fy + by - 4, fy);
   }
-  var BACKS = [-52, -20, 11, 169, 200, 232, 44, 75, 106, 137];
+  var BACKS = [-52, -20, 12, 168, 200, 232, 46, 76, 104, 134];
   function fg(g, t, cam, o) {
-    var cx = num(cam && cam.x), fy = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, h = (num(o.bottom) || fy + 44) - fy, turn = cl(num(o.turn)), habit = cl(num(o.habit)), i, x, y, q, side, b;
-    if (typeof document === 'undefined') return; if (!BUILD.ready) BUILD.prime();
-    g.imageSmoothingEnabled = true; g.drawImage(W.vig.cv, 0, fy + 3, 180, h);
+    var cx = num(cam && cam.x), fy = M.round(o.floorY - num(cam && cam.y)), top = num(o.top) - fy, h = (num(o.bottom) || fy + 44) - fy, turn = cl(num(o.turn)), habit = cl(num(o.habit)), i, x, y, q, side;
+    if (typeof document === 'undefined') return; if (!BUILD.ready) BUILD.prime(); g.imageSmoothingEnabled = false;
     for (i = 0; i < BACKS.length; i++) {
-      x = BACKS[i] - cx * 1.2; side = i < 6; if (x < -24 || x > 204) continue; q = cl(habit * 1.6 - rnd(i, 3, 142) * 0.6); b = W.back[i & 1];
-      y = fy + h - 44 + (side ? 12 : 22) - q * 3 + (q < 0.5 && M.sin(t * 0.9 + i * 1.9) > 0.6 ? 0.5 : 0); if (side) y -= cl(turn * 1.5 - rnd(i, 4, 142) * 0.5) * 6;
-      g.drawImage(b.cv, x - 23 + q * (x < 90 ? 2 : -2), y, 46, 55);
+      x = BACKS[i] - cx * 1.2; side = i < 6; if (x < -24 || x > 204) continue; q = cl(habit * 1.6 - rnd(i, 3, 142) * 0.6);
+      y = fy + h - (side ? 24 : 12) - q * 2 + (q < 0.5 && M.sin(t * 0.9 + i * 1.9) > 0.6 ? 1 : 0); if (side) y -= cl(turn * 1.5 - rnd(i, 4, 142) * 0.5) * 8; g.save(); g.translate(half(x), M.round(y)); if (i & 1) g.scale(-1, 1); g.drawImage(W.back.cv, -20, 0, 40, 50); g.restore();
     }
-    g.imageSmoothingEnabled = false;
-    for (i = 0; i < 16; i++) {                                  // petals and candle soot, very slow
-      y = top + K.mod(rnd(i, 5, 143) * 200 + t * (4 + (i % 4) * 1.5), 20 - top); x = K.mod(rnd(i, 6, 143) * 200 + M.sin(t * 0.7 + i) * 7 - cx, 200) - 10; g.fillStyle = R.Pal.hex[i % 3 ? Q.wood[4] : Q.bone[3]]; g.fillRect(half(x), half(fy + y), i % 3 ? 0.5 : 1.5, i % 3 ? 0.5 : 1);
-    }
+    for (i = 0; i < 6; i++) { y = top + K.mod(rnd(i, 5, 143) * 200 + t * (4 + (i % 4) * 1.5), 20 - top); x = K.mod(rnd(i, 6, 143) * 200 + M.sin(t * 0.7 + i) * 7 - cx, 200) - 10; box(g, x, fy + y, 2, 1 + (M.floor(t * 2 + i) & 1), ST[5]); }      // petals, very slow
   }
   R.Art.ROOMS.wake = { bg: bg, fg: fg, prime: BUILD.prime, warm: BUILD.warm };
 
-  // ================================================================ the light: what is left of three tapers, two racks of small flames, and the night outside
-  var GOLD = [1, 0.62, 0.27], NIGHT = [0.34, 0.5, 0.9];
+  // ================================================================ the light: the place is shown as it is painted, the bodies stand in what is left of three tapers
+  var PAL = N.slice(0, 5).concat(V.slice(1, 4), [C[2], C[3], C[4], ST[2], ST[3], ST[4], ST[5], BO[3], BO[4], T[1], T[2], T[3], Q.patina[2]], WO.slice(1), [S[2], S[3], S[5], G[2], G[3], G[4], Q.ember[3]]);
+  var GOLD = [1, 0.62, 0.27], MOON = [0.5, 0.66, 1];
   R.Art.LIGHT6 = R.Art.LIGHT6 || {};
   R.Art.LIGHT6.wake = function (q, t, cx, fy, o) {
-    var laid = num(o.laid), out = num(o.snuff) > 0.5, trust = cl(num(o.trust)), end = cl(num(o.end)), L = R.Art.light6, i, k, n = 0, x = 0;
-    for (i = 0; i < 3; i++) { k = cl(1 - (laid - i)); n += k; x += TAPER[i] * k; } x = n > 0.1 ? x / n : 90; k = n / 3;
-    q.amb = [0.44 + 0.08 * k, 0.43 + 0.05 * k, 0.62]; q.body = [0.66, 0.62, 0.74]; q.sky = [0.16 + 0.1 * k, 0.18 + 0.03 * k, 0.32];
-    if (!out) {
-      if (n > 0.1) L.lamp(x - cx * 0.5, fy - 82, 74 + 18 * n, (0.42 + 0.2 * n) * (1 - 0.5 * end) * L.flick(t, 1), GOLD, true);
-      for (i = 0; i < 2; i++) L.lamp(RX[i] - cx * 0.6, fy - 42, 62, 0.7 * (1 - 0.55 * end) * L.flick(t, 4 + i * 3), GOLD, true);
-      L.lamp(90 - cx * 0.8, fy + 6, 90, 0.3 * k, GOLD);
-      if (trust > 0.05 && o.who && !o.who.hidden) L.lamp(o.who.x - cx, fy - 46, 56, 0.6 * trust, GOLD);
-    } else { q.amb = [0.26, 0.28, 0.46]; q.body = [0.34, 0.36, 0.54]; }
-    L.lamp(90 - cx * 0.3, fy - 118, 90, 0.4, NIGHT); L.lamp(90 - cx * 0.9, fy - 10, 110, 0.2 + 0.12 * laid / 3, NIGHT);
-    q.fog = 0.34; q.fogH = 24; q.fogV = 4; q.fogC = [0.28 + 0.08 * k, 0.24 + 0.03 * k, 0.34]; q.lift = [0.012, 0.007, 0.022]; q.sat = 1.02; q.con = 1.08; q.bloom = 0.6; q.wide = 0.5; q.vig = 0.66; q.grain = 0.02;
+    var out = num(o.snuff) > 0.5 || o.lit === 0, cold = num(o.turn) > 0.5, trust = cl(num(o.trust));
+    q.con = 1; q.pal = PAL; q.amb = [1.04, 1.04, 1.04]; q.body = cold ? [0.88, 0.94, 1.08] : [0.98, 0.93, 0.94]; q.sky = cold ? [0.3, 0.42, 0.6] : [0.4, 0.27, 0.16];
+    if (out) { q.amb = [0.5, 0.54, 0.7]; q.body = [0.3, 0.32, 0.5]; q.sky = [0.1, 0.16, 0.3]; return; }
+    R.Lens7.light(90 - cx * 0.5, fy - 80, 120, cold ? 0.3 : 0.34, cold ? MOON : GOLD, true, 0);
+    if (trust > 0.05 && o.who && !o.who.hidden) R.Lens7.light(o.who.x - cx, fy - 50, 60, 0.5 * trust, GOLD, true, 0);
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

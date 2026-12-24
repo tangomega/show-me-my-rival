@@ -454,7 +454,7 @@ const SCREENS = [
   { file: 'src/scenes/_trials.js', key: 'trials', window: ['sealed = TR.seal(duel, brain, q);', 'S.input = true;'], writes: [
       'called <- other', 'calledText <- other', 'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other',
       'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'noStance <- sealed.tell', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- sealed.tell'],
-    reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 2, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
+    reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 3, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
     order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
       'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'infoLine <- sealed.top',
