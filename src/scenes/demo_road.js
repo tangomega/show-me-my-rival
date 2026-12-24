@@ -6,6 +6,12 @@
   function hunt(hp, gap) { return function () { R.Hunt7.again = hunt(hp, gap); D.run('SSSSSS', { hunt7: true }, 7, { before: function (r) { if (hp) r.duel.p.hp = hp; if (gap) r.duel.altar.hunt.gap = gap; } }); D.play('hunt', SEVEN); }; }
   function champion(at) { return function () { R.Duel7Scene.done = function () { R.Engine.go('demo', { done: 'duel' }, 0.5); }; R.Duel7Scene.go(at); }; }
   function part(id, p) { return function () { R.Engine.go('tale_' + id, { back: 'demo', part: p }, 0.4); }; }
+  // a fire with three believable pages, and a fight in which he believes a habit you have shown him
+  function pages() {
+    var G = R.Game, r = D.run('SG', null, 3); r.book = { live: [{ t: 'tie', m: 'F', ink: 2, from: 2, seen: 4, of: 5 }], n: { open: { S: 3 }, hurt: { G: 4, S: 1 }, hit: { F: 3, S: 1 } }, all: { S: 12, G: 7, F: 5 } };
+    r.duel.over = 'p'; R.Run.endDuel(r, G.meta, 'p', G.brain.dossier()); G.save(); D.play('fire', ['dossier'], 'bonfire');
+  }
+  function planted() { D.run('SG', null, 3, { room: 'nave', book: { live: [{ t: 'open', m: 'S', ink: 3, from: 1, seen: 3, of: 4 }] } }); D.play('fire', []); }
   function tale(id) { return function () { R.Engine.go('tale_' + id, { back: 'demo' }, 0.4); }; }
   D.all = [
     { id: 'room', name: 'A ROOM AND ITS HEAVY BLOW', kind: 'built', by: 'Claude\'s, you asked for harder fights.', go: function () { D.run('SGF', null, 4, { room: 'draught' }); D.play('room', []); },
@@ -16,10 +22,10 @@
       text: 'You have killed four others. Win with your first move, then choose the end.',
       harsh: 'The strongest idea in the game, behind the weakest screen: players read the bonus and forget the man.',
       verdict: 'Never show the bonus before the blow.' },
-    { id: 'fire', name: 'THE FIRE AND THE DOSSIER', kind: 'built', by: 'Yours.', go: function () { var r = D.run('SGF', null, 4, { fire: true }); r.stage = 'bonfire'; D.play('fire', ['dossier', 'duel'], 'bonfire'); },
-      text: 'Between fights you rest, choose, and read what he has written about you.',
-      harsh: 'Today the dossier is a page you read once. It changes nothing you do next.',
-      verdict: 'Let the player plant one lie in it.' },
+    { id: 'fire', name: 'THE DOSSIER', kind: 'first', by: 'Yours. The planted lie is Claude\'s.', go: pages, more: [['PLANT A LIE', planted]],
+      text: 'He writes down your habits. Burn a page, or keep it and use it against him.',
+      harsh: 'The one idea that joins the six fights together. It also adds one more thing to read.',
+      verdict: 'Keep. It must replace a choice, not add one.' },
     { id: 'table', name: 'THE KARMA TABLE', kind: 'idea', by: 'Yours. The names are Claude\'s.', scene: 'demo_table', need: 'demo_table',
       text: 'Six endings decide who waits for you in fight 7.',
       harsh: 'Seven bosses were opened today and not one is finished. A name on a table is not a boss.',

@@ -15,7 +15,7 @@
   function context() {
     var st = R.Stage.create({ sfx: sfx, getArena: function () { var w = S.wide > 0; AR.y = w ? 0 : L.arenaY; AR.h = w ? E.H : L.arenaH; return AR; },
       getFloorY: function () { var w = S.wide; return w > 0 ? L.floorY + Math.round(Math.max(0, E.H - 100 - L.floorY) * w * w * (3 - 2 * w)) : L.floorY; } });
-    var karma = { trust: 0, step: 0, broken: null }, d = {
+    var karma = { trust: 0, step: 0, broken: null, snap: true }, d = {
       st: st, k: st.kit, P: st.p, V: st.r, cam: st.kit.cam, karma: karma, sfx: sfx, duel: S.duel,
       wide: function (on) { S.wideTo = on ? 1 : 0; },                                  // the whole screen for the picture, no bars
       line: function (t, sec, col) { S.line = { t: t, life: sec || 2, col: col || 10 }; },      // one short line under the picture; it must be literally true
@@ -26,46 +26,51 @@
     return d;
   }
   var AR = { y: 0, h: 0 };
-  function light() { var d = S.duel; S.d.karma.trust = Math.min(0.92, (2 * d.max - d.hp.p - d.hp.r) / (2 * d.max) * 0.92); if (d.cut) { S.d.karma.trust = S.stop; S.d.karma.broken = 1.9; } }      // every blow brings the day nearer; a cut stops it where it is
+  function light() {      // never more than first light: the sunrise belongs to the end
+    var d = S.duel; S.d.karma.trust = (2 * d.max - d.hp.p - d.hp.r) / (2 * d.max) * 0.62; if (d.cut) { S.d.karma.trust = S.stop; S.d.karma.broken = 1.9; }
+  }      // every blow brings the day nearer; a cut stops it where it is
   function hurt(l) { S.shown[l] = S.duel.hp[l]; S.num.push({ l: l, n: S.lastN, t: 0 }); light(); E.buzz(l === 'p' ? [30, 30, 60] : 20); }
 
   // ---------------------------------------------------------------- the way through it
   function* ask(opts, say) {      // opts: { S: label, G: label ... }: which buttons there are. The game waits
-    S.ask = opts; S.say = say || ''; S.choice = null; S.press = null; yield function () { return S.choice !== null; }; var m = S.choice; S.ask = null; S.say = ''; sfx('select'); return m;
+    S.ask = opts; S.say = say || ''; S.choice = null; S.press = null; S.from = Math.max(S.clock + 0.12, S.lastTap + 0.6); yield function () { return S.choice !== null; }; var m = S.choice; S.ask = null; S.say = ''; sfx('select'); return m;
   }
   function* scene(gen, id) { S.skips = 0; S.cine = id; yield* S.d.st.quick(gen); S.cine = null; S.skips = 0; }
   function* round() {
     var d = S.duel, o = [], m, rest;
     S.d.wide(false); S.raising = o; S.phase = 'raise';
-    while (o.length < 2) { rest = {}; MOVES.forEach(function (q) { if (o.indexOf(q) < 0) rest[q] = NAME[q]; }); m = yield* ask(rest, d.round ? 'RAISE FOR BLOW ' + (o.length + 1) : 'WHICH BLOW IS STRONGEST ' + (o.length ? 'SECOND?' : 'FIRST?')); o.push(m); }
+    while (o.length < 2) { rest = {}; MOVES.forEach(function (q) { if (o.indexOf(q) < 0) rest[q] = NAME[q]; }); m = yield* ask(rest, (o.length ? 'NOW THE NEXT ONE' : 'RAISE A BLOW: IT HITS FOR ' + S.R.TUNE.RAISED)); o.push(m); }
     o.push(MOVES.filter(function (q) { return o.indexOf(q) < 0; })[0]); S.R.raise(d, o, Math.random); S.phase = 'show'; sfx('guard_up'); yield* S.p.blows.raise(d.order); S.raising = null;
   }
   function* exchange() {
     var d = S.duel, m, r, say = '';
     if (!d.order) yield* round();
     S.phase = 'choose'; S.R.seal(d, Math.random); yield* S.p.blows.tell(S.R.up(d, 'p'), S.R.up(d, 'r')); S.d.st.breathe(true);
-    if (S.R.speaks(d)) say = d.thinks ? 'HE EXPECTS ' + NAME[d.thinks] : 'HE CANNOT READ YOU'; else if (!d.n) say = 'RAISED BLOWS HIT FOR ' + S.R.TUNE.RAISED;
+    if (S.R.speaks(d)) say = d.thinks ? 'HE EXPECTS ' + NAME[d.thinks] : 'HE CANNOT READ YOU'; else if (!d.n) say = 'PLAY ANY OF THE THREE';
     m = yield* ask({ S: NAME.S, G: NAME.G, F: NAME.F }, say); S.d.st.breathe(false); S.phase = 'blow';
     r = S.R.play(d, m); S.lastN = r.dmg; S.last = r;
     S.d.word(r.clash ? 'TIE' : r.tie ? 'RAISED ' + NAME[r.pm] + ' WINS THE TIE' : NAME[r.winner === 'p' ? r.pm : r.rm] + ' BEATS ' + NAME[r.winner === 'p' ? r.rm : r.pm], r.clash ? 9 : r.winner === 'p' ? 21 : 19);
     yield* scene(S.p.blows.blow(r, function () { if (r.winner) hurt(r.winner === 'p' ? 'r' : 'p'); }), 'blow'); sync();
     if (r.fell) yield* fall(r.fell);
   }
+  function clear() { S.word = S.line = null; S.num.length = 0; }
   function sync() { S.shown.p = S.duel.hp.p; S.shown.r = S.duel.hp.r; light(); }
   function* fall(who) {
-    var d = S.duel, m, cut; S.phase = 'fall'; S.d.wide(true); yield* scene(S.p.fall.down(who), 'down');
+    var d = S.duel, m, cut; S.phase = 'fall'; S.d.wide(true); clear(); S.d.word(who === 'p' ? 'YOU FALL' : 'HE FALLS', who === 'p' ? 19 : 21); yield* scene(S.p.fall.down(who), 'down');
     if (who === 'r') { m = yield* ask({ S: 'CUT HIM', G: 'GIVE IT BACK' }, d.fell.p ? 'HE GAVE YOU YOURS' : 'WHEN YOU FALL, HE DOES THE SAME TO YOU'); } else m = null;
     S.stop = S.d.karma.trust; S.lastN = S.R.TUNE.CUT; cut = S.R.answer(d, m);
     yield* scene(cut ? S.p.fall.cut(who, function () { hurt(who); }) : S.p.fall.give(who), cut ? 'cut' : 'give'); sync(); S.d.wide(false); yield 0.4;
   }
-  function* lost(m) { S.phase = 'kill'; S.d.wide(true); yield* scene(S.p.kill.kill(m, !!S.duel.cut), 'kill'); S.over = { l: 'AGAIN.', t: 0 }; }
+  function* lost(m) { S.phase = 'kill'; clear(); S.d.wide(true); yield* scene(S.p.kill.kill(m, !!S.duel.cut), 'kill'); S.over = { l: 'AGAIN.', t: 0 }; }
   function* won(m) {
-    S.phase = 'end'; S.d.wide(true);
+    S.phase = 'end'; clear(); S.d.wide(true);
     if (S.duel.cut) { yield* scene(S.p.end.alone(), 'alone'); S.over = { l: 'YOU WON.', t: 0 }; return; }
     yield* scene(S.p.end.stop(), 'stop'); if (!m) m = yield* ask({ S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, 'YOUR LAST BLOW'); yield* scene(S.p.end.end(m), 'end_' + m); S.over = { l: { S: 'IT LANDED.', G: 'OPEN HAND.', F: 'IT PASSED HIM.' }[m], t: 0 };
   }
   function* flow(at, o) {
     var d = S.duel, T = S.R.TUNE, k = at.split('_');
+    if (k[0] === 'kill' && k[1] !== 'cut' || at === 'last' || k[0] === 'end') { S.d.karma.step = 2; S.d.V.open7 = 7; }      // he threw it off when he got his sword back
+    yield 0.1; S.d.karma.snap = false;
     if (at === 'enter') { S.d.wide(true); yield* scene(S.p.open.enter(), 'enter'); S.d.wide(false); }
     else if (k[0] === 'fall') { d.hp[k[1]] = T.HALF; d.hp[k[1] === 'p' ? 'r' : 'p'] = T.HALF + 7; d.fell[k[1]] = true; d.down = k[1]; if (o.cut) { d.cut = true; d.fell.r = true; } sync(); yield* S.p.open.stand(); yield* fall(k[1]); }
     else if (k[0] === 'kill') { d.hp.p = 0; d.hp.r = 9; d.fell.p = d.fell.r = true; d.cut = k[1] === 'cut'; d.over = 'r'; S.stop = 0.4; sync(); yield* S.p.open.stand(); yield* lost(k[1] === 'cut' ? 'S' : k[1]); }
@@ -87,6 +92,7 @@
       if (!d.fell[s]) box(g, 10, x + w / 2 - 1, y + 3, 1, 11);                         // here he, or you, will fall
       R.Font.draw(g, (q ? 'YOU ' : 'HIM ') + S.shown[s], q ? 4 : 176, y + 17, 10, q ? null : RT);
     });
+    if (S.phase === 'choose' && S.ask && S.d.P.x > S.d.V.x) { x = S.d.st.screenX(S.d.P); R.Font.draw(g, 'YOU', x, Math.round(S.d.st.headY(S.d.P)) - 6, 28, { align: 'center', shadow: 1 }); }      // they have changed sides, the bars have not
     // the two orders. The blow it is about now stands higher
     up = d.order; if (!up && S.raising) up = { p: S.raising, r: [] }; if (!up) return;
     for (i = 0; i < 3; i++) ['p', 'r'].forEach(function (s) {
@@ -99,14 +105,14 @@
     for (i = 0; i < 3; i++) {
       m = MOVES[i]; if (S.wide > 0 && (!S.ask || !S.ask[m])) continue; if (two && S.phase === 'fall' && i > 1) continue;
       x = two && S.phase === 'fall' ? 4 + i * 88 : W3[i]; q = two && S.phase === 'fall' ? 84 : 56;
-      b.icon = m; b.accent = MCOL[m]; b.disabled = !S.ask || !S.ask[m]; b.pressed = S.press === m; b.foot = true; b.glow = false;
+      b.icon = m; b.accent = MCOL[m]; b.disabled = !S.ask || !S.ask[m] || S.clock < S.from; b.pressed = S.press === m; b.foot = true; b.glow = false;
       R.UI.button(g, x, y, q, L.btnH, S.ask && S.ask[m] || NAME[m], b);
-      if (S.phase === 'choose' && S.ask) { q = S.R.look(S.duel, m); R.Font.draw(g, (q.raised ? 'RAISED ' : '') + q.n, x + 28, y + L.btnH - 13, q.raised ? 22 : 9, C2); }
-      else if (S.phase === 'fall' && S.ask) R.Font.draw(g, m === 'S' ? 'HE LOSES ' + S.R.TUNE.CUT : 'HE STANDS UP', x + 42, y + L.btnH - 13, m === 'S' ? 19 : 28, C2);
+      if (S.phase === 'choose' && S.ask) { q = S.R.look(S.duel, m); R.Font.draw(g, (q.raised ? 'RAISED ' : '') + q.n, x + 28, y + 39, q.raised ? 22 : 9, C2); }
+      else if (S.phase === 'fall' && S.ask) R.Font.draw(g, m === 'S' ? 'HE LOSES ' + S.R.TUNE.CUT : 'HE STANDS UP', x + 42, y + 39, m === 'S' ? 19 : 28, C2);
     }
   }
   function at(x, y) {
-    if (!S.ask || y < L.btnY - 2) return null; var two = S.phase === 'fall', i;
+    if (!S.ask || S.clock < S.from || y < L.btnY - 2) return null; var two = S.phase === 'fall', i;
     for (i = 0; i < 3; i++) if (S.ask[MOVES[i]] && x >= (two ? i * 90 : i * 60) && x < (two ? (i + 1) * 90 : (i + 1) * 60)) return MOVES[i]; return null;
   }
   function plate(g, t, y, col, scale) { var l = R.Font.wrap(t, 168, scale), i, w = 0; for (i = 0; i < l.length; i++) w = Math.max(w, R.Font.width(l[i], scale || 1)); box(g, 1, Math.round(88 - w / 2), y - 4, w + 5, l.length * 10 * (scale || 1) + 5); for (i = 0; i < l.length; i++) R.Font.draw(g, l[i], 90, y + i * 10 * (scale || 1), col, { align: 'center', scale: scale || 1 }); }
@@ -114,7 +120,7 @@
   var scene7 = {
     enter: function (a) {
       E = R.Engine; L = E.lay; a = a || {}; R.Duel7Scene.last = a;
-      S = { R: R.Duel7, duel: R.Duel7.start(), clock: 0, wide: a.at === 'enter' ? 1 : 0, wideTo: 0, line: null, word: null, ask: null, say: '', choice: null, press: null, phase: '', shown: { p: 0, r: 0 }, lag: { p: 0, r: 0 }, num: [], lastN: 0, last: null, raising: null, stop: 0, over: null, cine: null, skips: 0, tapped: false };
+      S = { R: R.Duel7, duel: R.Duel7.start(), clock: 0, wide: a.at === 'enter' ? 1 : 0, wideTo: 0, line: null, word: null, ask: null, say: '', choice: null, press: null, phase: '', shown: { p: 0, r: 0 }, lag: { p: 0, r: 0 }, num: [], lastN: 0, last: null, raising: null, stop: 0, over: null, cine: null, skips: 0, tapped: false, from: 0, lastTap: -9 };
       S.shown.p = S.shown.r = S.lag.p = S.lag.r = S.duel.max; S.wideTo = S.wide; S.d = context();
       S.p = { open: R.Duel7Open(S.d), blows: R.Duel7Blows(S.d), fall: R.Duel7Fall(S.d), kill: R.Duel7Kill(S.d), end: R.Duel7End(S.d) };
       if (R.Audio) R.Audio.music('altar1', 1); E.co(function* () { yield* flow(a.at || 'enter', a); });
@@ -135,22 +141,22 @@
       if (!w || S.ask) buttons(g);
       for (i = 0; i < S.num.length; i++) { n = S.num[i]; y = Math.round(st.headY(n.l === 'p' ? S.d.P : S.d.V) - n.t * 14); R.Font.draw(g, '-' + n.n, st.screenX(n.l === 'p' ? S.d.P : S.d.V), y, n.l === 'p' ? 19 : 22, { align: 'center', scale: 2, shadow: 1 }); }
       y = w ? L.btnY - 26 : L.bandY + 10;
-      if (S.say) plate(g, S.say, y, 21); else if (S.word) plate(g, S.word.t, y, S.word.col); else if (S.line) plate(g, S.line.t, w ? Math.round(E.H * 0.2) : y, S.line.col);
+      if (S.say) plate(g, S.say, y, 21); else if (S.word) plate(g, S.word.t, w && S.phase === 'fall' ? Math.round(E.H * 0.2) : y, S.word.col); else if (S.line) plate(g, S.line.t, w ? Math.round(E.H * 0.2) : y, S.line.col);
       if (S.cine && S.skips === 1) plate(g, 'TAP AGAIN TO SKIP', E.H - 16, 7);
       if (S.over) { plate(g, S.over.l, Math.round(E.H * 0.2), 10, 2); if (S.over.t > 0.9) plate(g, S.duel.over === 'r' ? 'TAP: ONCE MORE' : 'TAP', E.H - 24, 21); }
     },
     down: function (x, y) {
-      if (!S) return; S.tapped = true; var m = at(x, y); if (m) { S.press = m; sfx('tick'); return; }
+      if (!S) return; S.tapped = true; if (S.ask && S.clock < S.from) { S.from = S.clock + 0.6; return; } if (S.cine && S.cine !== 'blow') S.lastTap = S.clock; var m = at(x, y); if (m) { S.press = m; sfx('tick'); return; }
       if (S.d.st.long && S.cine) { if (S.cine === 'blow' || ++S.skips > 1) S.d.st.skip = true; }
     },
     up: function (x, y) { if (!S || !S.press) return; if (at(x, y) === S.press && S.choice === null) S.choice = S.press; S.press = null; },
     key: function (k) {
       if (!S) return; k = String(k).toLowerCase(); var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : null;
-      if (S.ask) { if (m && S.ask[m] && S.choice === null) S.choice = m; return; } S.tapped = true; if (S.d.st.long && S.cine && (S.cine === 'blow' || ++S.skips > 1)) S.d.st.skip = true;
+      if (S.ask) { if (m && S.ask[m] && S.choice === null && S.clock >= S.from) S.choice = m; return; } if (S.cine && S.cine !== 'blow') S.lastTap = S.clock; S.tapped = true; if (S.d.st.long && S.cine && (S.cine === 'blow' || ++S.skips > 1)) S.d.st.skip = true;
     },
     back: function () { if (S) E.go('title', null, 0.4); },
     // for tests and films: only what a player can see, and which piece is playing
-    peek: function () { return S ? { input: !!S.ask && S.choice === null, ask: S.ask, phase: S.phase, cine: S.cine, hp: { p: S.shown.p, r: S.shown.r }, order: S.duel.order, k: S.duel.k, say: S.say, over: S.over ? S.over.l : null, st: S.d.st } : null; }
+    peek: function () { return S ? { input: !!S.ask && S.choice === null && S.clock >= S.from, ask: S.ask, phase: S.phase, cine: S.cine, hp: { p: S.shown.p, r: S.shown.r }, order: S.duel.order, k: S.duel.k, say: S.say, over: S.over ? S.over.l : null, st: S.d.st } : null; }
   };
   R.Duel7Scene = { go: function (at, o) { o = o || {}; o.at = at || 'enter'; R.Engine.go('duel7', o, 0); }, peek: scene7.peek, done: null };
   R.Engine.scene('duel7', scene7);

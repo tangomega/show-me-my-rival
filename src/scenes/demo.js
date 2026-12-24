@@ -11,14 +11,13 @@
   // ---------------------------------------------------------------- jumps into the real game
   D.run = function (ends, flags, duelN, o) {      // ends: 'SSSSSS' for the fights already ended
     var r, i, x; o = o || {};
-    G.meta.seenTutorial = true; G.run = null; G.newRun(null); r = G.run; if (o.room) { r.rooms = r.rooms.filter(function (x) { return x !== o.room; }); r.rooms.splice(duelN - 1, 0, o.room); r.rooms.length = 6; }
+    G.meta.seenTutorial = true; G.run = null; G.newRun(null); r = G.run;
     for (i = 1; i < duelN; i++) {
       r.duelN = i; r.stage = 'duel'; r.duel = null; R.Run.startDuel(r, G.brain); r.duel.over = 'p'; r.duel.trial.way = R.Trials.byId[r.duel.trial.id].ways[i % 2];
-      R.Forge.endWith(r, ends[i - 1] || 'S'); x = R.Run.endDuel(r, G.meta, 'p', G.brain.dossier()); if (o.fire && i === duelN - 1) break; R.Run.pick(r, x.choices[0], G.meta);
+      R.Forge.endWith(r, ends[i - 1] || 'S'); x = R.Run.endDuel(r, G.meta, 'p', G.brain.dossier()); R.Run.pick(r, x.choices[0], G.meta);
     }
     Object.assign(r, flags || {});
-    if (o.fire) { G.save(); return r; }
-    r.duelN = duelN; r.duel = null; r.pHp = o.hp || r.pMaxHp; R.Run.startDuel(r, G.brain); if (o.before) o.before(r); G.save(); return r;
+    if (o.room && r.rooms[duelN - 1] !== o.room) { i = r.rooms.indexOf(o.room); if (i >= 0) r.rooms[i] = r.rooms[duelN - 1]; r.rooms[duelN - 1] = o.room; } if (o.book) r.book = o.book; r.duelN = duelN; r.duel = null; r.pHp = o.hp || r.pMaxHp; R.Run.startDuel(r, G.brain); if (o.before) o.before(r); G.save(); return r;
   };
   D.away = false;                                // a stop is running: the page shows its way back (tools/demo.js)
   D.leave = function () { if (D.away) { goReal('demo', { done: D.now }, 0.3); } };
@@ -55,7 +54,7 @@
   R.Scenes = R.Scenes || {};
   R.Scenes.demo = {
     enter: function (args) {
-      E = R.Engine; G = R.Game; K = R.SceneKit; hook(); G.run = null; D.away = false; D.now = null; if (D.resolve) R.Combat.resolve = D.resolve;
+      E = R.Engine; G = R.Game; K = R.SceneKit; hook(); G.run = null; D.away = false; D.now = null; D.on = null; if (D.resolve) R.Combat.resolve = D.resolve;
       D.stops = D.all.filter(ready); if (args && args.done) done[args.done] = 1;
       S = { clock: 0, scroll: 0, max: 0, open: -1, openT: 0, drag: null, leaving: false, y0: 0, y1: 0 };
       layout(); while (args && args.done && at < D.stops.length - 1 && done[D.stops[at].id]) at++;

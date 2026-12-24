@@ -5,6 +5,7 @@ const src = path.join(__dirname, '..', 'src');
 require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
+require(path.join(src, 'game', 'pages.js'));
 require(path.join(src, 'game', 'altar.js'));
 require(path.join(src, 'game', 'weigh7.js'));
 require(path.join(src, 'game', 'lesson7.js'));

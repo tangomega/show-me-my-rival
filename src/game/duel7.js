@@ -6,7 +6,7 @@
 // He learns: twenty-two ways to guess what you do next, weighed by how well each of them has guessed so far, over a balanced play that cannot be read.
 (function (R) {
   'use strict';
-  var M = ['S', 'G', 'F'], BASE = [3, 2, 2], TUNE = { HP: 40, HALF: 20, CUT: 8, RAISED: 4, SURE: 0.85, ETA: 1.2, PRIOR: 3 };
+  var M = ['S', 'G', 'F'], BASE = [3, 2, 2], TUNE = { HP: 40, HALF: 20, CUT: 8, RAISED: 4, SURE: 0.75, SAYS: 0.45, HEED: 0.4, ETA: 1.2, PRIOR: 3 };
   function beats(a, b) { return a === b ? 0 : (a === 0 && b === 2) || (a === 1 && b === 0) || (a === 2 && b === 1) ? 1 : -1; }
   function dmg(m, raised) { return raised ? TUNE.RAISED : BASE[m]; }
   // what a (against b) is worth to the one who raised A, when the other raised B: health taken, or lost
@@ -60,11 +60,13 @@
     d.order = { p: mine.slice(), r: his.map(function (m) { return M[m]; }) }; d.k = 0; d.round++; return d.order;
   };
   D.up = function (d, who) { return d.order ? d.order[who][d.k] : null; };
-  // He makes up his mind before you choose. Once somebody has fallen he says what he expects, and it is true: thinks = your blow, or null when he cannot tell
+  // He makes up his mind before you choose. Once somebody has fallen he says what he expects, and it is what he expects: thinks = your blow, or null when he cannot tell
   D.seal = function (d, rnd) {
     var a = M.indexOf(D.up(d, 'p')), b = M.indexOf(D.up(d, 'r')), g = guess(d.mind, a, b), e = even(b, a), i, j, v, best = 0, bv = -99, top = 0;
-    for (i = 0; i < 3; i++) { v = rnd() * 1e-6; for (j = 0; j < 3; j++) v += g[j] * pay(b, a, i, j); if (v > bv) { bv = v; best = i; } if (g[i] > g[top]) top = i; }
-    d.sealed = M[rnd() < TUNE.SURE ? best : draw(e, rnd)]; d.thinks = g[top] >= 0.5 ? M[top] : null; return d.sealed;
+    for (i = 1; i < 3; i++) if (g[i] > g[top]) top = i; d.thinks = g[top] >= TUNE.SAYS ? M[top] : null;
+    if (D.speaks(d) && d.thinks && rnd() < TUNE.HEED) g = [0, 1, 2].map(function (q) { return q === top ? 1 : 0; });      // what he says, he often goes by; not always, or it would be a recipe
+    for (i = 0; i < 3; i++) { v = rnd() * 1e-6; for (j = 0; j < 3; j++) v += g[j] * pay(b, a, i, j); if (v > bv) { bv = v; best = i; } }
+    d.sealed = M[rnd() < TUNE.SURE ? best : draw(e, rnd)]; return d.sealed;
   };
   D.speaks = function (d) { return d.fell.p || d.fell.r; };
   // What a blow of yours would do: { hits: against which blow of his, n: for how much }

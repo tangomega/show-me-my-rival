@@ -74,13 +74,15 @@
       rowsOf(g, W[3], x, y - 20, [-3, 6, 1, -4, 8, 2, -5, 10, 5]); rowsOf(g, W[2], x, y - 12, [-7, 14, 3, -9, 18, 6, -10, 20, 2]); box(g, W[1], x - 1, y - 9, 2, 8); box(g, W[4], x - 4, y - 19, 2, 6);
       box(g, N[0], x - 3, y - 17, 6, 6); box(g, open ? B[5] : B[3], x - 2, y - 16, 4, 4); box(g, N[0], x - 2, y - 15, 1, 1); box(g, N[0], x + 1, y - 15, 1, 1);
     }
+    // since he has thrown off the cloak: the dark shirt under it, and bare arms
+    function worn(c) { return V.open7 === null || V.open7 === undefined ? c : c === W[5] ? N[2] : c === W[4] ? N[1] : c === B[3] ? N[2] : c; }
     function he(g, x, y, blade, lit, step) {
       var e = N[0], dn = blade === 'down' ? 3 : 0;
       if (blade === 'up') { box(g, e, x - 2, y - 82, 4, 36); box(g, S[5], x - 1, y - 81, 1, 36); box(g, S[3], x, y - 80, 1, 35); }
       if (blade === 'down') { box(g, e, x - 1, y - 94, 3, 50); box(g, S[5], x, y - 95, 1, 50); box(g, S[3], x - 1, y - 66, 1, 20); }
       y += dn; rowsOf(g, e, x, y - 48, [-5, 10, 1, -6, 12, 8, -8, 16, 2, -11, 22, 4, -12, 24, 9, -11, 22, 12, -10, 20, 8, -7, 14, 4]);
-      box(g, W[1], x - 5, y - 47, 10, 8); box(g, W[2], x - 4, y - 46, 5, 2); box(g, W[5], x - 3, y - 40, 6, 2); rowsOf(g, B[3], x, y - 38, [-7, 14, 2, -10, 20, 4]);
-      rowsOf(g, W[5], x, y - 32, [-11, 22, 8, -10, 20, 12, -9, 18, 7]); [-7, -2, 4].forEach(function (q, i) { box(g, W[4], x + q, y - 31 + i * 2, 2, 24 - i * 3); }); if (lit) { box(g, B[5], x - 11, y - 36, 1, 26); box(g, B[5], x + 10, y - 36, 1, 26); }
+      box(g, W[1], x - 5, y - 47, 10, 8); box(g, W[2], x - 4, y - 46, 5, 2); box(g, W[5], x - 3, y - 40, 6, 2); rowsOf(g, worn(B[3]), x, y - 38, [-7, 14, 2, -10, 20, 4]);
+      rowsOf(g, worn(W[5]), x, y - 32, [-11, 22, 8, -10, 20, 12, -9, 18, 7]); [-7, -2, 4].forEach(function (q, i) { box(g, worn(W[4]), x + q, y - 31 + i * 2, 2, 24 - i * 3); }); if (lit) { box(g, B[5], x - 11, y - 36, 1, 26); box(g, B[5], x + 10, y - 36, 1, 26); }
       if (blade) { box(g, e, x - 14, y - 35, 4, 9); box(g, W[5], x - 13, y - 34, 3, 7); box(g, e, x + 10, y - 35, 4, 9); box(g, W[5], x + 10, y - 34, 3, 7); }
       box(g, W[1], x - 6 + (step ? 1 : 0), y - 5, 5, 4); box(g, B[4], x + 1 - (step ? 1 : 0), y - 5, 5, 4 + (step ? 1 : 0));
     }
@@ -89,7 +91,7 @@
       var y = M.round(h * 0.2), x = 90, s = M.round(a), c = o.night;
       box(g, c ? N[0] : N[1], 0, 0, 180, h); box(g, c ? N[0] : N[2], 0, h * 0.3, 180, h * 0.2); box(g, c ? N[1] : C.bruiseViolet, 0, h * 0.5, 180, h * 0.5); box(g, c ? N[1] : C.bruiseViolet, 24, h * 0.5 - 4, 60, 4); box(g, T[0], 0, h * 0.72, 180, h);
       // shoulders, hood, hair; the half of him that is a mask, the half that is a face
-      poly(g, N[0], [28, h, 34, y + 172, 56, y + 142, 124, y + 142, 146, y + 172, 154, h]); poly(g, W[5], [32, h, 37, y + 174, 58, y + 145, 122, y + 145, 143, y + 174, 150, h]); poly(g, W[4], [108, h, 112, y + 150, 124, y + 150, 143, y + 176, 150, h]); poly(g, B[3], [44, y + 176, 58, y + 143, 122, y + 143, 136, y + 176, 90, y + 206]);
+      poly(g, N[0], [28, h, 34, y + 172, 56, y + 142, 124, y + 142, 146, y + 172, 154, h]); poly(g, worn(W[5]), [32, h, 37, y + 174, 58, y + 145, 122, y + 145, 143, y + 174, 150, h]); poly(g, worn(W[4]), [108, h, 112, y + 150, 124, y + 150, 143, y + 176, 150, h]); poly(g, worn(B[3]), [44, y + 176, 58, y + 143, 122, y + 143, 136, y + 176, 90, y + 206]);
       poly(g, N[0], [40, y + 60, 44, y + 18, 62, y - 2, 92, y - 8, 122, y, 138, y + 22, 141, y + 62, 134, y + 106, 112, y + 144, 90, y + 152, 68, y + 144, 46, y + 106]);
       poly(g, B[4], [47, y + 50, 90, y + 36, 90, y + 148, 70, y + 139, 51, y + 104]); poly(g, B[3], [47, y + 74, 54, y + 72, 58, y + 104, 76, y + 138, 70, y + 139, 51, y + 104]); poly(g, W[5], [90, y + 36, 134, y + 50, 129, y + 104, 110, y + 139, 90, y + 148]); poly(g, W[4], [128, y + 60, 134, y + 50, 129, y + 104, 110, y + 139, 104, y + 142, 120, y + 104]);
       poly(g, W[1], [43, y + 62, 46, y + 20, 63, y + 1, 92, y - 5, 120, y + 3, 135, y + 24, 138, y + 62, 128, y + 40, 116, y + 50, 104, y + 36, 88, y + 46, 74, y + 36, 58, y + 52, 50, y + 46]); poly(g, W[2], [58, y + 14, 74, y + 4, 96, y + 2, 80, y + 12, 66, y + 26]);
@@ -150,8 +152,8 @@
       yield 0.5;
       // and the whole field waits too: first the lights, then the clouds, then the grass
       paint(function (g, h) { field(g, h, function (g2, h2, hz) { you(g2, 90, hz + 26); he(g2, 90, M.round(h2 * 0.88), 'up'); }); }); sfx('gust', { pitch: 0.8, vol: 0.5 });
-      yield* run(3.8, function (q) { if (q < 0.42) o.lamp = M.floor(clock * 6); if (q < 0.62) o.drift = M.floor(q * 10); if (q < 0.8) o.wind = M.floor(clock * 8) * (q < 0.6 ? 1 : 0.5); });
-      sfx('silence', { vol: 0.6 }); yield 1.5;
+      yield* run(3, function (q) { if (q < 0.42) o.lamp = M.floor(clock * 6); if (q < 0.62) o.drift = M.floor(q * 10); if (q < 0.8) o.wind = M.floor(clock * 8) * (q < 0.6 ? 1 : 0.5); });
+      sfx('silence', { vol: 0.6 }); yield 1;
       // one cut, one drawing
       paint(function (g, h) { var hz = M.round(h * 0.56); box(g, B[5], 0, 0, 180, h); box(g, N[0], 0, hz, 88, 1); box(g, N[0], 93, hz, 90, 1); you(g, 90, hz + 26); he(g, 90, M.round(h * 0.88), 'down'); box(g, N[0], 89, 0, 3, h); }); sfx('cut_big', { pitch: 1.1 }); d.buzz(40); yield 0.05;
       paint(function (g, h) { field(g, h, function (g2, h2, hz) { you(g2, 90, hz + 26); he(g2, 90, M.round(h2 * 0.88), 'down'); }); }); yield 2;
@@ -198,10 +200,10 @@
     // ================================================================ FEINT
     function* feint() {
       var q, i, t, open = 0, tilt = 0, up = 0; K.trust = 0.45; K.snap = true;
-      put(P, 78); put(V, 172); k.face(P); k.face(V); st.top = 'r'; cam.fast = 3; cam.hold = 100; cam.zf = 1; k.play(P, 'guard', 0.4, 0, 1); k.play(V, 'stand'); yield 1.3; k.play(V, 'dash', 0.5, 0, 1); sfx('draw', { pitch: 0.7, vol: 0.6 }); d.music(null, 1); yield 0.9;
+      put(P, 78); put(V, 172); k.face(P); k.face(V); st.top = 'r'; cam.fast = 3; cam.hold = 100; cam.zf = 1; k.play(P, 'guard', 0.4, 0, 1); k.play(V, 'stand'); yield 0.6; k.play(V, 'dash', 0.5, 0, 1); sfx('draw', { pitch: 0.7, vol: 0.6 }); d.music(null, 1); yield 0.9;
       k.play(V, 'sprint'); V.trail = 0.3; sfx('dash'); k.go(V, 106, 0.32, k.eIn); yield 0.32; k.cut(V, 'iaidraw', 0.05); k.go(V, 26, 0.16, k.eOut); sfx('whoosh_s', { pitch: 0.8 }); yield 0.05; k.silhouette(5); k.hold(0.1); d.buzz(20); yield 0.12;
       // your hand is shut, and you have not looked at it yet
-      k.play(P, 'lookhands7', 0.1, 0, 1); P.flip = false; yield 0.9; k.play(V, 'stand'); V.flip = true; cam.hold = 60; cam.zf = 1.4; yield 1.3; k.play(P, 'lookhands7'); sfx('step', { pitch: 1.2, vol: 0.4 }); yield 1.9;
+      k.play(P, 'lookhands7', 0.1, 0, 1); P.flip = false; yield 0.9; k.play(V, 'stand'); V.flip = true; cam.hold = 60; cam.zf = 1.4; yield 1.3; k.play(P, 'lookhands7'); sfx('step', { pitch: 1.2, vol: 0.4 }); yield 1.3;
       paint(function (g, h) { fist(g, h, open); }); yield 1; for (i = 1; i < 4; i++) { open = i; sfx('tick', { pitch: 1 - i * 0.1, vol: 0.4 }); yield 0.16; } yield 1.3;
       // somebody far away has seen it
       paint(function (g, h) { crowd(g, h, tilt); }); sfx('gust', { vol: 0.4 }); yield 1.2; tilt = 1; yield 0.09; tilt = 2; sfx('string', { pitch: 1.2, vol: 0.35 }); yield 1.4;

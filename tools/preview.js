@@ -1,5 +1,6 @@
 // SHOW ME MY RIVAL - a page to look at the seventh fights without playing six others first (KARMA.md).
 //   node tools/preview.js <out.html>      the built index.html with a menu in front of it. The game itself is untouched.
+//   node tools/preview.js <out.html> duel  only the champion's duel and its moments
 'use strict';
 const fs = require('fs'), path = require('path');
 const out = process.argv[2];
@@ -47,7 +48,11 @@ function last(l) {
   G.save(); R.Engine.go('duel');
 }</script>
 `;
-html = html.replace(/<\/body>/i, () => menu + '</body>');
+const DUEL = [['enter', 'Fight him'], ['fall_r', 'He falls: your choice'], ['fall_p', 'You fall'], ['kill_S', 'His last blow: Strike'], ['kill_G', 'His last blow: Guard'], ['kill_F', 'His last blow: Feint'], ['kill_cut', 'His last blow, if you cut him'], ['last', 'Your last blow: three endings'], ['alone', 'The end, if you cut him']];
+const only = process.argv[3] === 'duel';
+if (only) html = html.replace(/<title>[^<]*/i, "<title>The champion's duel").replace(/(<meta name="claude:search" content=")[^"]*/, "$1Playable first piece of a pixel-art sword duel against a fair champion, the seventh fight of the game Show Me My Rival. A menu starts the duel or jumps to one of its moments, such as the fall, the finishing blows and the endings. Three buttons: Strike, Guard, Feint. Made for a phone.");
+const page = !only ? menu : menu.replace(/<h1>[\s\S]*?<small>[\s\S]*?<\/small>/, "<h1>The champion's duel</h1><p>Fight 7 for somebody who spared all six. Raise a blow, then play any of the three. Tap twice to skip a scene.</p>" + DUEL.map(q => '<button data-c="' + q[0] + '">' + q[1] + '</button>').join('') + '<small>Turn the sound on.</small>').replace('R.Duel7Scene.go(b.dataset.c); return;', 'R.Duel7Scene.done = function () { location.reload(); }; R.Duel7Scene.go(b.dataset.c); return;');
+html = html.replace(/<\/body>/i, () => page + '</body>');
 if (html.indexOf('id="pv"') < 0) { console.error('no </body> in index.html'); process.exit(1); }
 fs.writeFileSync(out, html);
 console.log('wrote ' + out + ', ' + (html.length / 1024).toFixed(0) + ' KB');

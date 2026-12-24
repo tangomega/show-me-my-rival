@@ -10,6 +10,7 @@
     turned: 'Now', goal: 'Challenge',
     moves: 'The moves', movesLine: 'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
     clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
+    pages: 'Its pages: ', pagesLine: 'What it wrote about you. When one is open, it plays the answer as often as the ink says. Do as written: the ink grows. Beat the answer while it plays it: you hit harder by the ink, and the page is gone.',
     price: 'Under each move', priceLine: 'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',
     status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'This next hit deals {n} more.'] },
     you: 'You: ', it: 'The Rival: ', lies: 'Its stance',
@@ -67,7 +68,7 @@
   // room: the pixels a page has. boons(side): the entries duel.js makes of a fighter's boons. A page that is full goes on on the next.
   function book(run, duel, room, boons) {
     var out = [];
-    cut(T.fight, 23, (duel.r.boons.indexOf('grudge_F') >= 0 ? [entry(T.lies, R.Boons.byId.grudge_F.its + '.')] : []).concat(marks(duel), rules(run, duel), [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
+    cut(T.fight, 23, (duel.r.boons.indexOf('grudge_F') >= 0 ? [entry(T.lies, R.Boons.byId.grudge_F.its + '.')] : []).concat(marks(duel), rules(run, duel), duel.trial && R.Pages.of(run).live.length ? [entry(T.pages + R.Pages.of(run).live.length, T.pagesLine)] : [], [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
     cut(T.its, 19, boons('r')); cut(T.yours, 21, boons('p'));
     function cut(title, col, list) {
       var page = { title: title, col: col, list: [] }, h = 0, i, n;

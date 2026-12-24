@@ -246,7 +246,8 @@
   //                        second for certain and lose sight of the third; having heard two, the first is likely as well
   //   mirror               leak: the reflection's stance (tell is the body's)
   //   habit                wake: the announced move (it is also the tell)
-  function seal(duel, brain, q) {
+  function seal(duel, brain, q) { return R.Pages && !q.force ? R.Pages.seal(duel, sealRoom(duel, brain, q), q.rng) : sealRoom(duel, brain, q); }      // a page about you may change its mind (pages.js)
+  function sealRoom(duel, brain, q) {
     var t = duel.trial, s, m, h, T, rng = q.rng, L = q.legalR;
     if (!t || q.force) return brain.commit(q);
     if (t.true > 1) q.honestyBase -= BAIT * (t.true - 1);
