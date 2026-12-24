@@ -425,9 +425,11 @@ const VIEW_PUBLIC = {
 const VIEW_AHEAD = "view.ahead = function () { const out = {}, lp = view.legalP, lr = view.legalR; MOVES.forEach(function (rm) { out[rm] = { S: 0, G: 0, F: 0 }; if (!has(lr, rm)) return; lp.forEach(function (pm) { const c = C.clone(cur.duel); C.resolve(c, pm, rm); if (!c.over) C.beginTurn(c); if (c.over) return; out[rm][pm] = R.Brain.equilibrium(C.payoff(c), C.legal(c, 'r'), C.legal(c, 'p')).value; }); }); return out; };";
 const VIEW_WINDOW = ['const inf = C.info(duel);', 'bot.pick('];                  // the player's window in fight()
 const VIEW_CALLS = ['bot.pick', 'bot.after', 'JSON.stringify', 'roomOdds', 'trusted', 'orderFor'];                  // the only calls handed view or view.info
-// The second window: the blow held in the air (R.Press7, src/scenes/_press7.js asks). What a bot sees then is one copy of view with
-// exactly these fields, and it reads the stance of the seal and the sign on his body, no more.
-const HELD_VIEW = "{}, view, { ctx: ctx, legalP: MOVES.slice(), legalR: MOVES.slice(), clashRun: 0, called: null, payoff: pay, room: null, body: sealed.tell, mirror: null, habit: null, tells: null, odds: null, tell: sealed.tell, slip: R.Forge.slip(run, duel, key, sealed), known: null, mind: null, charges: {}, pHp: duel.p.hp, rHp: duel.r.hp, info: { stamp: null, ledger: null, tallyH: null } }";
+// The second window: the blow held in the air (R.Press7, src/scenes/_press7.js asks). A bot is not handed the view then, but exactly these
+// public inputs: the stance on his body, his honesty as shown, the odds on the card and both sides' legal moves. Never the sealed move.
+const HELD_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);';
+const HELD_PICK = "const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));";
+const HELD_ARGS = 'function pressPick(tell, h, o, lp, lr) {';
 const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)', 'bot.after(v, m, sealed.move, r)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
 // two the scene's S.reveal shows).
@@ -514,7 +516,7 @@ function checkSimView(simText, fails) {
   for (const m of code.matchAll(/(?:[^=!<>]=|:|\[|\breturn\b|=>|\?)\s*view(?:\.info)?\s*(?=[;,)\]}\n])/g)) bad('an alias of view: ' + norm1(m[0]));
   for (const c of callsIn(code)) {
     const hasView = /(?<![.\w$])view(?![\w$])/.test(c.args);
-    if (hasView && !VIEW_CALLS.includes(c.callee) && !(c.callee === 'Object.assign' && norm1(c.full) === HELD_VIEW)) bad('view handed to ' + c.callee + '(' + c.full + ')');
+    if (hasView && !VIEW_CALLS.includes(c.callee)) bad('view handed to ' + c.callee + '(' + c.full + ')');
     if (c.callee === 'bot.pick' && c.full !== 'view' && c.full !== 'v') bad('bot.pick(' + c.full + ') (pinned: bot.pick(view))');
     if (/^bot\.[\w$]+$/.test(c.callee) && /(?<![.\w$])(sealed|cur)(?![\w$])/.test(c.full) && !SIM_BOT_SEAL.includes(c.callee + '(' + c.full + ')')) bad('a bot call reads the seal: ' + c.callee + '(' + c.full + ')');
   }
@@ -538,7 +540,8 @@ function checkSimView(simText, fails) {
     if (why) bad('view.' + p + ' is written ' + why + ' (a modeled write must be an unconditional statement)');
   }
   const heldPart = norm1(kept).split('function pressOn(').slice(1).join('').split('function fight(')[0];
-  if (heldPart.split('const v = Object.assign(' + HELD_VIEW + ');').length !== 2 || /(?<![.\w$])v(\.[\w$.]+|\[[^\]]*\])?\s*=(?!=)/.test(heldPart.replace('const v = ', ''))) bad('what a bot sees of a held blow changed (pinned: HELD_VIEW)');
+  const picks = heldPart.split(HELD_ARGS);
+  if (picks.length !== 2 || picks[0].split(HELD_SEAL + ' ' + HELD_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|PRESS)\b/.test(picks[1])) bad('what a bot sees of a held blow changed (pinned: HELD_SEAL, HELD_PICK, HELD_ARGS)');
   if (norm1(kept).indexOf(VIEW_AHEAD) < 0) bad('the body of view.ahead changed (pinned: VIEW_AHEAD)');
   // the reveals
   const rev = kept.split('\n').map(l => l.trim()).filter(l => /(?<![.\w$])cur\s*(\.\s*sealed\b|\[)/.test(l)).sort();
@@ -870,8 +873,9 @@ function selfTests(src, base, parityOk) {
       mutate('a modeled view write inside a block', 'sim', /\bview\.info\.stamp = [^;\n]+;/, s => 'if (called) {\n        ' + s + '\n      }', VIEWG);
       mutate('a write through an alias of view.info', 'sim', TALLY, s => s + '\n      const zzv = view.info; zzv.stamp = sealed.honest;', VIEWG);
       mutate('bot.pick handed the seal', 'sim', /\bbot\.pick\(view\)/, 'bot.pick(view, sealed)', VIEWG);
-      mutate('the held blow shows its seal', 'sim', /body: sealed\.tell, mirror: null/, 'body: sealed.move, mirror: null', VIEWG);
-      mutate('the held view written later', 'sim', /const dare = /, 'v.body = sealed.move; const dare = ', VIEWG);
+      mutate('the held blow shows its seal', 'sim', /pressPick\(sealed\.tell, /, 'pressPick(sealed.move, ', VIEWG);
+      mutate('the stance of a held blow changed before the pick', 'sim', /const m = bot\.press /, 'sealed.tell = sealed.move; const m = bot.press ', VIEWG);
+      mutate('the held pick reaches past its inputs', 'sim', /let best = 'B', top = 0;/, s => s + ' if (cur) tell = cur.sealed.move;', VIEWG);
       mutate('view handed to a helper', 'sim', TALLY, s => s + '\n      zzLeak(view, sealed);', VIEWG);
       const pub = Object.keys(VIEW_PUBLIC).find(k => k !== 'use' && k !== 'ahead');
       mutate('a public view field read from the seal', 'sim', new RegExp('\\bview\\.' + pub + ' = [^;\n]+;'), 'view.' + pub + ' = sealed.move;', VIEWG);
