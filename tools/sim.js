@@ -1104,7 +1104,7 @@ function runChain(job) {
         throw new Error('the Rival sealed move ' + (flur ? sealed.flurry[bad] : sealed.move) + ' was replaced at resolve by ' + rs[bad].rm + ' in duel ' + duel.n + ' phase ' + duel.phase + ' turn ' + res.turn);
       }
       if (duel.altar) brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move, legalP);
-      else brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move);
+      else brain.observe(ctx, hidden || sealed.habit || sealed.mirror ? null : sealed.tell, pm, sealed.move);                    // as scenes/_trials.js
       RUN.record(run, meta, res, sealed);
       bot.after(view, pm, sealed.move, res);
       if (duel.altar && PRESS.can(duel, res)) { PRESS.open(duel, res); st.press.n++; pressOn(run, duel, rng); }
