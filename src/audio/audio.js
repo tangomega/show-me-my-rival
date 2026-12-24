@@ -1677,7 +1677,7 @@
   });
   A._kit = {
     CUES: CUES, def: def, H: H, X: X, D2: D2, D3: D3, D4: D4, st: st, clamp: clamp, rnd: rnd, biq: biq, env: env,
-    voice: voice, osc: osc, noise: noise, trem: trem, metal: metal, fmBell: fmBell,
+    voice: voice, osc: osc, noise: noise, trem: trem, metal: metal, fmBell: fmBell, blade: blade, iron: iron, great: great, S: S, M: M,
     cg: cg, cf: cf, cbus: cbus, cosc: cosc, cnoise: cnoise, clfo: clfo, cseq: cseq, grit: grit, mono: mono, mnote: mnote,
     ctx: function () { return ctx; }, white: function () { return white; }, brown: function () { return brown; },
     level: function () { return inten; }

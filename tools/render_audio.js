@@ -7,13 +7,15 @@
 //   dials    altar5 at each tollCount, altar6 at each stake, altar7's mirror (lag and level of the far side), worst-case mixes
 //   rooms    the nine rooms over their whole form at x 0.25, 0.5, 0.75, 0.9: loudness (LUFS, BS.1770 gated), spread over the rooms, peak,
 //            quietest and loudest 2 s, share of energy in 400-4000 Hz; and their sfx (roomsfx for the sfx alone)
+//   takes    every take of every blow (audio/fight.js) at no place, then each blow at every place: level against the first take, centroid,
+//            and how unlike each other two takes are (1 - correlation of their spectra over time)
 //   compare  --src OLD: renders the seven original cues and 26 original sfx from both files with a seeded RNG, prints max sample difference
 'use strict';
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; } catch (e) { chromium = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')).chromium; }
 const { writePNG } = require('./png.js');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js'), ROOM_SRC = ['rooms.js', 'rooms2.js'].map((f) => path.join(ROOT, 'src', 'audio', f));
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audio'), SRC = path.join(ROOT, 'src', 'audio', 'audio.js'), ROOM_SRC = ['rooms.js', 'rooms2.js'].map((f) => path.join(ROOT, 'src', 'audio', f)), FIGHT = [path.join(ROOT, 'src', 'audio', 'fight.js')];
 const av = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < av.length; i++) { if (av[i] === '--full') opt.full = true; else if (av[i].startsWith('--')) opt[av[i].slice(2)] = av[++i]; else pos.push(av[i]); }
 const mode = pos.shift() || 'all', only = pos, SEC = +(opt.sec || 40), XS = (opt.x || '0.2,0.6,1').split(',').map(Number), SR = 44100;
@@ -237,6 +239,24 @@ const pad = (s, n) => String(s).padEnd(n), f1 = (x) => x.toFixed(1);
       console.log(pad(name, 14) + pad((last / SR - 0.1).toFixed(2), 11) + pad(an.pk.toFixed(2), 7) + pad(f1(db(best)), 10) + pad(mids(an), 8) + pad(Math.round(e / (w || 1)), 9) + f1(r.red));
       spectro(path.join(OUT, 'sfx_' + name + '.png'), an, 256); wav(path.join(OUT, 'sfx_' + name + '.wav'), r.L, r.R);
     }
+  }
+  if (mode === 'takes') {
+    const all = [code].concat(ROOM_SRC, FIGHT).map((f, i) => i ? fs.readFileSync(f, 'utf8') : f).join('\n;\n') + '\n;RIVAL.Audio.force = RIVAL.Audio._fight.force;';
+    require(SRC); ROOM_SRC.concat(FIGHT).forEach((f) => require(f)); const FT = globalThis.RIVAL.Audio._fight, places = Object.keys(FT.PLACES);
+    const print = (an) => { const v = []; for (let i = 0; i < 60; i++) { const f = an.frames[i + 14]; for (let b = 0; b < 24; b++) { let s = 0, a = Math.max(b + 1, Math.round(Math.pow(2, b / 2.6 + 1))), z = Math.max(a + 1, Math.round(Math.pow(2, (b + 1) / 2.6 + 1))); for (let k = a; k < z && f && k < f.length; k++) s += f[k]; v.push(Math.log10(1e-3 + s)); } } return v; };
+    const unlike = (a, b) => { const m = (x) => x.reduce((p, q) => p + q, 0) / x.length, ma = m(a), mb = m(b); let ab = 0, aa = 0, bb = 0; for (let i = 0; i < a.length; i++) { ab += (a[i] - ma) * (b[i] - mb); aa += (a[i] - ma) ** 2; bb += (b[i] - mb) ** 2; } return 1 - ab / Math.sqrt(aa * bb || 1); };
+    const one = async (name, k, where, o) => { const r = await render(1.6, [[0, 'place', where], [0, 'force', k], [0.1, 'sfx', name, o]], all), an = analyse(r.L, r.R, 256); let best = 0, e = 0, w = 0; for (let p = 0; p < SR; p += 1000) best = Math.max(best, rmsOf(an.m, p, p + 0.15 * SR)); an.frames.forEach((f, i) => { let s = 0; for (const v of f) s += v; e += an.cent[i] * s; w += s; }); return { lv: db(best), pk: an.pk, hz: Math.round(e / (w || 1)), v: print(an) }; };
+    let least = 9, loud = 0;
+    for (const name of only.length ? only : Object.keys(FT.TAKES)) {
+      const t = []; for (let k = 0; k < FT.TAKES[name]; k++) t.push(await one(name, k, null, name === 'hit' ? { dmg: 3 } : undefined));
+      const d = []; for (let i = 0; i < t.length; i++) for (let j = 0; j < i; j++) d.push(unlike(t[i].v, t[j].v));
+      if (d.length) least = Math.min(least, Math.min(...d));
+      const pl = []; for (const w of places) pl.push(await one(name, 1, w, name === 'hit' ? { dmg: 6 } : undefined));
+      [].concat(t, pl).forEach((x) => { loud = Math.max(loud, x.pk); });
+      console.log(pad(name, 12) + 'dB to first ' + pad(t.map((x) => f1(x.lv - t[0].lv)).join(' '), 26) + 'Hz ' + pad(t.map((x) => x.hz).join(' '), 26) + 'unlike ' + pad(d.length ? Math.min(...d).toFixed(2) + '..' + Math.max(...d).toFixed(2) : '-', 12) + 'places dB ' + f1(Math.min(...pl.map((x) => x.lv)) - t[0].lv) + '..' + f1(Math.max(...pl.map((x) => x.lv)) - t[0].lv) + ' Hz ' + Math.min(...pl.map((x) => x.hz)) + '..' + Math.max(...pl.map((x) => x.hz)) + (opt.each ? '\n   ' + places.map((w, i) => w + ' ' + f1(pl[i].lv - t[0].lv)).join('  ') : ''));
+    }
+    for (const x of only.length ? [] : ['end_ruthless', 'end_merciful', 'end_deceitful']) for (const deep of [0, 3]) { const r = await render(5, [[0.1, 'sfx', 'final_blow'], [0.2, 'sfx', x, { deep }]], all), an = analyse(r.L, r.R, 256); loud = Math.max(loud, an.pk); console.log(pad(x + ' ' + deep, 18) + 'over a last blow: peak ' + an.pk.toFixed(2) + ' limiter ' + f1(r.red)); wav(path.join(OUT, x + deep + '.wav'), r.L, r.R); }
+    console.log('least unlike pair ' + least.toFixed(2) + ', loudest peak ' + loud.toFixed(2));
   }
   if (mode === 'compare') {
     const old = fs.readFileSync(opt.src, 'utf8'); let worst = 0;
