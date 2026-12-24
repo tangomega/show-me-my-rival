@@ -681,6 +681,11 @@
       return y;
     }
 
+    // What its stance is worth, said on the stance: it may lie, it does lie, or it cannot
+    function stance() {
+      var w = WORD[shown.tell];
+      return soul.kind() ? 'STANCE: ' + w : S.slip.k ? 'NOT ' + w : know.bow ? w + '!' : w + '?';
+    }
     room.wide = function () { return wide; };
     room.draw = function (g) {
       var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
@@ -698,8 +703,8 @@
             R.Art.sigil(g, q + i * 20, y - 4, m ? 'open' : 'sealed', m, 'r');
             if (i < know.i && know.past[i].honest !== null) mark(g, q + i * 20 + 3, y + 13, know.past[i].honest);
           }
-          plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : shown.tell ? MCOL[shown.tell] : 8);
-        } else if (shown.tell || !reciting) plate(g, shown.tell ? 'STANCE: ' + WORD[shown.tell] : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, shown.tell ? MCOL[shown.tell] : 19);
+          plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? stance() : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : S.slip.k ? 19 : shown.tell ? MCOL[shown.tell] : 8);
+        } else if (shown.tell || !reciting) plate(g, shown.tell ? stance() : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
         if (know.bow && shown.tell) plate(g, 'IT BOWS. THIS ONE IS TRUE', 90, top + 4, 28);
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 34, 'open', S.glass, 'r');
         if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y + 12, S.stamp ? 28 : 19);

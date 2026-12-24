@@ -21137,7 +21137,7 @@ goalNew: 'Challenge: ', goalOld: 'Challenge: ', challenge: 'CHALLENGE', oneMore:
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
 signName: function (k) { return SLIPS[k].toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
-slipIs: function (k) { return SLIPS[k].toUpperCase() + ' MEANS IT LIES'; },
+slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THIS STANCE IS A LIE'; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None in this fight. Its stance can still be a lie.', G: 'None in this fight. Its stance can still be a lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
 endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
@@ -27947,6 +27947,10 @@ y += 10;
 g.fillStyle = hex(4); g.fillRect(0, y, 180, 1); stripB = Math.max(35, y - L.arenaY);
 return y;
 }
+function stance() {
+var w = WORD[shown.tell];
+return soul.kind() ? 'STANCE: ' + w : S.slip.k ? 'NOT ' + w : know.bow ? w + '!' : w + '?';
+}
 room.wide = function () { return wide; };
 room.draw = function (g) {
 var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
@@ -27964,8 +27968,8 @@ if (i === know.i) { g.fillStyle = hex(21); g.fillRect(q + i * 20 - 1, y - 5, 18,
 R.Art.sigil(g, q + i * 20, y - 4, m ? 'open' : 'sealed', m, 'r');
 if (i < know.i && know.past[i].honest !== null) mark(g, q + i * 20 + 3, y + 13, know.past[i].honest);
 }
-plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : shown.tell ? MCOL[shown.tell] : 8);
-} else if (shown.tell || !reciting) plate(g, shown.tell ? 'STANCE: ' + WORD[shown.tell] : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, shown.tell ? MCOL[shown.tell] : 19);
+plate(g, know.sure ? 'SO: ' + WORD[know.sure] : shown.tell ? stance() : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : S.slip.k ? 19 : shown.tell ? MCOL[shown.tell] : 8);
+} else if (shown.tell || !reciting) plate(g, shown.tell ? stance() : (soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
 if (know.bow && shown.tell) plate(g, 'IT BOWS. THIS ONE IS TRUE', 90, top + 4, 28);
 if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 34, 'open', S.glass, 'r');
 if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y + 12, S.stamp ? 28 : 19);
@@ -29156,10 +29160,10 @@ return p === 'stage2' ? R.Karma.stage(l, 2) : p === 'stage3' ? R.Karma.stage(l, 
 }
 function slipBegin(S, run) {
 var p = run.pending, k = p && R.Forge.slip(run, S.duel, p.key || S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
-var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul), was = mixed && R.Altar.opens(S.duel);
+var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul);
 q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
 if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }
-if (mixed) { q.text = k || was ? T.slipIs(s.a) : null; q.life = k ? 1e6 : 5; q.col = k ? 19 : 21; }
+if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }
 else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
 else q.life = Math.min(q.life, 0.6);
 q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
@@ -37726,13 +37730,13 @@ st.kit.pose(a, clip, f); a.x = x; a.y = 0; a.flip = flip; st.kit.hole(a, col, li
 for (i in q) a[i] = q[i]; a.clip = c; a.t = t; a.x = x0; a.y = y0; a.flip = fl;
 }
 add({ id: 'altar_walk', cell: 'S', acts: '1', who: 'x', len: 9.6, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
-var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 1 : 4, C = ['thrust', 'slash2', 'strike', 'thrust'], Y = [-30, -34, -18, -38];
-cam.fast = 2; cam.zf = 0.9; cam.hold = 90; k.vanish(L); yield 0.3; k.blink(L, 90 + d * 40); k.face(L); k.play(L, 'tell_F', 0.3, 0, 3); if (n > 1) k.go(A, 90 - d * 58, 0.4, k.eIO); yield 0.7;
-k.play(A, 'stand'); k.face(A); yield 0.4;
+var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 1 : 3, C = ['thrust', 'slash2', 'strike', 'thrust'], Y = [-30, -34, -18, -38];
+cam.fast = 2; cam.zf = 0.9; cam.hold = 90; k.vanish(L); yield 0.3; k.blink(L, 90 + d * 40); k.face(L); k.play(L, 'tell_F', 0.3, 0, 3); if (n > 1) k.go(A, 90 - d * 58, 0.4, k.eIO); yield 0.45;
+k.play(A, 'stand'); k.face(A); yield 0.15;
 for (i = 0; i < n; i++) {
 k.sfx('step', 0.8 - i * 0.05, 0.9); yield k.walk(A, L.x - d * (74 - (i + 4 - n) * 8)); k.play(A, 'stand'); k.sfx('step', 0.75 - i * 0.05, 0.7);
 k.cut(L, C[i], 0.09); k.go(L, L.x - d * 5, 0.09); if (i < 3) k.play(A, i === 1 ? 'dash' : 'sway', 0.22, 0, i === 1 ? 1 : undefined); yield 0.09; k.line(L.x - d * 12, Y[i], A.x - d * 24, Y[i] - 2, 2, 0.2); k.lune(L, i & 1, 30, 0); k.sfx('whoosh_s', 1.3 - i * 0.1); jump(k0 + 0.2 * (i + 1)); yield 0.06; dim(); yield 0.2; k.play(A, 'stand');
-k.play(L, 'guard', 0.14, 0, 1); k.go(L, L.x + d * (7 + i * 3), 0.26, k.eOut); L.skid = 0.2; cam.zf = 0.95 + i * 0.16; yield 0.36 + i * 0.06;
+k.play(L, 'guard', 0.14, 0, 1); k.go(L, L.x + d * (7 + i * 3), 0.26, k.eOut); L.skid = 0.2; cam.zf = 0.95 + i * 0.16; yield 0.22 + i * 0.06;
 }
 cam.zf = 1.8; k.dark(0.45); k.sfx('step', 0.5); yield k.walk(A, L.x - d * 42); k.play(L, 'guard', 0.1, 0, 1); yield 0.25; k.pair(A, L, 'pushaside', 'pushed', A === st.p ? 42 : 40); k.sfx('step', 0.4); yield 0.85;
 k.dark(0); k.cut(A, 'strike', 0.08); yield 0.08; k.lune(A, 0, 42, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'launch', 90, 26, d); cam.zf = 0.9; cam.hold = null; yield* k.settle(c, 0.8);
@@ -37808,16 +37812,16 @@ both('guard', 0.12, 0, 1); k.go(P, 90 - d * 11, 0.14, k.eIn); k.go(V, 90 + d * 1
 } });
 add({ id: 'mirror_return', cell: 'G', acts: '7', who: 'x', len: 9.4, tags: ['blow:G'], end: false, fn: function* (c, A, L, d) {
 var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, x, C = ['strike', 'slash2', 'spin'];
-cam.fast = 3; cam.zf = 1; cam.hold = 90; k.vanish(A); yield 0.3; k.blink(A, 90 - d * 42); k.face(A); k.play(A, 'idle'); k.go(L, 90 + d * 34, 0.3, k.eIO); k.play(L, 'tell_S', 0.3, 0, 3); yield 0.7;
+cam.fast = 3; cam.zf = 1; cam.hold = 90; k.vanish(A); yield 0.3; k.blink(A, 90 - d * 32); k.face(A); k.play(A, 'idle'); k.go(L, 90 + d * 34, 0.3, k.eIO); k.play(L, 'tell_S', 0.3, 0, 3); yield 0.45;
 if (!c.brief) for (i = 0; i < 3; i++) {
-x = 90 + d * (26 - i * 6); k.cut(L, C[i], 0.12); L.trail = 0.16; k.go(L, x, 0.12, k.eIn); yield 0.12; k.lune(L, i & 1, 32, 0); k.play(A, 'guard', 0.12, 0, 1); k.go(A, A.x - d * 4, 0.16); yield 0.36 + i * 0.1; if (i < 2) { k.play(L, 'tell_S', 0.2, 1, 3); yield 0.26; }
+x = 90 + d * (26 - i * 6); k.cut(L, C[i], 0.12); L.trail = 0.16; k.go(L, x, 0.12, k.eIn); yield 0.12; k.lune(L, i & 1, 32, 0); k.play(A, 'guard', 0.12, 0, 1); k.go(A, A.x - d * 2, 0.16); yield 0.28 + i * 0.06; if (i < 2) { k.play(L, 'tell_S', 0.16, 1, 3); yield 0.18; }
 }
-k.play(A, 'low', 0.4); k.play(L, 'guard', 0.3, 0, 1); k.sfx('step', 0.7); cam.zf = 1.2; cam.hold = 90 + d * 12; yield 1.1;
+k.play(L, 'land', 0.3); k.sfx('step', 0.7); cam.zf = 1.05; cam.hold = 90; x = Math.max(0.6, k.walk(A, A.x - d * 20)); yield x / 2; L.flip = !L.flip; yield x / 4; L.flip = !L.flip; yield x / 4; k.halt(A); k.play(A, 'stand', 0.1);
 for (i = 0; i < 2; i++) {
 shade(L, C[i], 2, L.x - d * (30 - i * 60), i ? d > 0 : d < 0, 0.5, 28); k.sfx('whoosh_s', 1.2 - i * 0.2); yield 0.1; k.line(L.x - 14, i ? -14 : -42, L.x + 14, i ? -38 : -12, 3, 0.2); k.play(L, i ? 'parry' : 'guard', 0.08, 0, 1); L.flip = i ? d < 0 : d > 0; k.tink(c, 12, 1 + i * 0.3); jump(k0 + 0.4 * (i + 1)); k.go(L, L.x + (i ? -d : d) * 7, 0.12); yield 0.06; dim(); yield 0.4;
 }
-k.face(L); k.play(L, 'stagger', 0.3, 0, 1); yield 0.55; k.dark(0.4); yield 0.5; k.dark(0);
-shade(L, 'spin', 2, L.x - d * 20, d < 0, 0.6, 28); c.pow = Math.max(c.pow, 1.15); k.line(L.x - d * 34, -40, L.x + d * 34, -12, 4, 0.26); k.blow(c, 'launch', 60, 26, d); cam.zf = 0.95; cam.hold = null; k.play(A, 'idle'); yield* k.settle(c, 0.8);
+k.face(L); k.play(L, 'stagger', 0.3, 0, 1); k.play(A, 'sheathe7', 0.6); k.dark(0.4); yield 0.66; k.sfx('tick', 0.5); k.dark(0);
+shade(L, 'spin', 2, L.x - d * 20, d < 0, 0.6, 28); c.pow = Math.max(c.pow, 1.15); k.line(L.x - d * 34, -40, L.x + d * 34, -12, 4, 0.26); k.blow(c, 'launch', 60, 26, d); cam.zf = 0.95; cam.hold = null; yield* k.settle(c, 0.5); k.face(A); k.play(A, 'draw7', 0.3); yield 0.3;
 st.opts.k = k0;
 } });
 add({ id: 'thief_holes', cell: 'F', acts: '3', who: 'x', len: 7.8, tags: ['blow:F'], end: false, fn: function* (c, A, L, d) {
@@ -38784,7 +38788,7 @@ k.play(P, 'lock'); k.play(V, 'lock'); yield 0.3; lamp(true); yield 0.7;
 k.play(P, 'sheathe', 0.4); k.play(V, 'sheathe', 0.4); yield 0.42;
 P.flip = d > 0; V.flip = d < 0; k.play(P, 'idle'); k.play(V, 'idle'); for (i = 1; i < 4; i++) { far(25 + i * 5, 0.14); k.sfx('step', 1.5, 0.25); yield 0.2; }
 still(P, 0); still(V, 0); yield 0.2; for (i = 0; i < 9; i++) { HOME.x = (i + 1) / 9; if (i % 4 === 0) k.sfx('step', 0.7, 0.3); yield 0.07; }
-yield 1; V.flip = !V.flip; yield 0.35; V.flip = !V.flip; yield 0.45;
+yield 0.5; V.flip = !V.flip; yield 0.35; V.flip = !V.flip; yield 0.45;
 for (i = 8; i >= 0; i--) { HOME.x = i / 9; yield 0.06; } yield 0.25; lamp(false); yield 0.5;
 P.flip = d < 0; V.flip = d > 0; k.cut(P, 'slash2', 0.09); k.cut(V, 'slash2', 0.09); far(25, 0.09); yield 0.09; steel(k, c, 20, 1.6); k.hold(0.05); yield 0.1; k.play(P, 'lock'); k.play(V, 'lock'); yield 0.22;
 lamp(true); yield 0.35; k.bellTo(d, 0.3); yield 0.1; k.black(1); k.sfx('toll', 1, 0.9); yield 0.1; k.halt(P); k.halt(V); st.behind = null; lawn(k, P, V, d, false); st.opts.k = k0; P.x = P.px = m - d * 24; V.x = V.px = m + d * 24; P.y = V.y = -84; k.play(P, 'fall'); k.play(V, 'fall'); k.bell.fl = 1; k.black(0); k.toneRing(1);
@@ -38794,12 +38798,12 @@ add({ id: 'toll_stubborn', cell: 'GG', acts: '5', who: 'x', len: 8.2, tags: [], 
 var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, j, far, b = 1, k0 = open(k);
 function step(x, sec) { k.go(P, m - d * x, sec, k.eIO); k.go(V, m + d * x, sec, k.eIO); }
 cam.hold = m; cam.zf = 1.05; cam.fast = 3; k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); step(18, 0.4); k.bellTo(-b, 0.6); yield 0.45; k.tink(even(c), 4, 0.4, -34); yield 0.2;
-for (i = c.brief ? 2 : 0; i < 3; i++) {
+for (i = c.brief ? 2 : 1; i < 3; i++) {
 yield* toll(k, b, 0.3, 0.6 + i * 0.35, k0 + 0.15 * (i + 1)); far = 20 + i * 11; k.play(P, 'skid'); k.play(V, 'skid'); P.flip = d < 0; V.flip = d > 0; P.skid = V.skid = 0.5; P.trail = V.trail = 0.2; step(18 + far, 0.34); k.scar(m - d * (18 + far) - 10, 20, -d); k.scar(m + d * (18 + far) - 10, 20, d); for (j = -1; j < 2; j++) boards(k, m + j * 40, 3 + i * 2); yield 0.42;
 k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); b = -b; k.bellTo(b * 0.4, 0.7); for (j = 1; j < 4; j++) { step(18 + far * (1 - j / 3), 0.16); k.puff(P.x, 0, false); k.puff(V.x, 0, false); k.sfx('step', 0.6 + i * 0.1, 0.5); yield 0.2 - i * 0.02; } k.tink(even(c), 5 + i * 3, 0.5 + i * 0.25, -34); k.kick(0, 2); yield 0.12; b = -b; k.bellTo(-b, 0.2); yield 0.16; b = -b;
 b = -b;
 }
-k.dark(0.45); cam.fast = 1.5; cam.zf = 1.4; k.play(P, 'lock'); k.play(V, 'lock'); k.bellTo(0, 1); yield 1.1; k.sfx('silence', 1); light(k0 + 0.6); yield 0.35;
+k.dark(0.45); cam.fast = 1.5; cam.zf = 1.4; k.play(P, 'lock'); k.play(V, 'lock'); k.bellTo(0, 0.8); yield 0.7; k.sfx('silence', 1); light(k0 + 0.6); yield 0.3;
 k.dark(0); cam.fast = 9; cam.zf = 1; k.play(P, 'parry', 0.12); k.play(V, 'parry', 0.12); k.tink(even(c), 16, 1.4, -30); st.opts.k = k0; k.fire(c); yield 0.06; k.apart(c, 34, 0.44); cam.hold = null; cam.zf = 0; yield 0.5; close(k, k0);
 } });
 add({ id: 'toll_visitors', cell: 'FF', acts: '5', who: 'x', len: 6.8, tags: [], fn: function* (c) {

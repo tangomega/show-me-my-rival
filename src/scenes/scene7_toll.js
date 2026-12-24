@@ -185,7 +185,7 @@
     k.play(P, 'sheathe', 0.4); k.play(V, 'sheathe', 0.4); yield 0.42;
     P.flip = d > 0; V.flip = d < 0; k.play(P, 'idle'); k.play(V, 'idle'); for (i = 1; i < 4; i++) { far(25 + i * 5, 0.14); k.sfx('step', 1.5, 0.25); yield 0.2; }                      // round the corner on their toes, one to each side, their backs to the wall
     still(P, 0); still(V, 0); yield 0.2; for (i = 0; i < 9; i++) { HOME.x = (i + 1) / 9; if (i % 4 === 0) k.sfx('step', 0.7, 0.3); yield 0.07; }
-    yield 1; V.flip = !V.flip; yield 0.35; V.flip = !V.flip; yield 0.45;                                                                        // he has to look. No
+    yield 0.5; V.flip = !V.flip; yield 0.35; V.flip = !V.flip; yield 0.45;                                                                        // he has to look. No
     for (i = 8; i >= 0; i--) { HOME.x = i / 9; yield 0.06; } yield 0.25; lamp(false); yield 0.5;
     P.flip = d < 0; V.flip = d > 0; k.cut(P, 'slash2', 0.09); k.cut(V, 'slash2', 0.09); far(25, 0.09); yield 0.09; steel(k, c, 20, 1.6); k.hold(0.05); yield 0.1; k.play(P, 'lock'); k.play(V, 'lock'); yield 0.22;      // at once
     lamp(true); yield 0.35; k.bellTo(d, 0.3); yield 0.1; k.black(1); k.sfx('toll', 1, 0.9); yield 0.1; k.halt(P); k.halt(V); st.behind = null; lawn(k, P, V, d, false); st.opts.k = k0; P.x = P.px = m - d * 24; V.x = V.px = m + d * 24; P.y = V.y = -84; k.play(P, 'fall'); k.play(V, 'fall'); k.bell.fl = 1; k.black(0); k.toneRing(1);      // that was too loud. They are shown out
@@ -197,12 +197,12 @@
     var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, m = 90, i, j, far, b = 1, k0 = open(k);
     function step(x, sec) { k.go(P, m - d * x, sec, k.eIO); k.go(V, m + d * x, sec, k.eIO); }
     cam.hold = m; cam.zf = 1.05; cam.fast = 3; k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); step(18, 0.4); k.bellTo(-b, 0.6); yield 0.45; k.tink(even(c), 4, 0.4, -34); yield 0.2;
-    for (i = c.brief ? 2 : 0; i < 3; i++) {
+    for (i = c.brief ? 2 : 1; i < 3; i++) {
       yield* toll(k, b, 0.3, 0.6 + i * 0.35, k0 + 0.15 * (i + 1)); far = 20 + i * 11; k.play(P, 'skid'); k.play(V, 'skid'); P.flip = d < 0; V.flip = d > 0; P.skid = V.skid = 0.5; P.trail = V.trail = 0.2; step(18 + far, 0.34); k.scar(m - d * (18 + far) - 10, 20, -d); k.scar(m + d * (18 + far) - 10, 20, d); for (j = -1; j < 2; j++) boards(k, m + j * 40, 3 + i * 2); yield 0.42;
       k.play(P, 'guard', 0.3, 0, 1); k.play(V, 'guard', 0.3, 0, 1); b = -b; k.bellTo(b * 0.4, 0.7); for (j = 1; j < 4; j++) { step(18 + far * (1 - j / 3), 0.16); k.puff(P.x, 0, false); k.puff(V.x, 0, false); k.sfx('step', 0.6 + i * 0.1, 0.5); yield 0.2 - i * 0.02; } k.tink(even(c), 5 + i * 3, 0.5 + i * 0.25, -34); k.kick(0, 2); yield 0.12; b = -b; k.bellTo(-b, 0.2); yield 0.16; b = -b;      // and blade to blade again
       b = -b;
     }
-    k.dark(0.45); cam.fast = 1.5; cam.zf = 1.4; k.play(P, 'lock'); k.play(V, 'lock'); k.bellTo(0, 1); yield 1.1; k.sfx('silence', 1); light(k0 + 0.6); yield 0.35;                                 // it gives up first: it hangs straight down, and somebody in there puts on another light
+    k.dark(0.45); cam.fast = 1.5; cam.zf = 1.4; k.play(P, 'lock'); k.play(V, 'lock'); k.bellTo(0, 0.8); yield 0.7; k.sfx('silence', 1); light(k0 + 0.6); yield 0.3;                                 // it gives up first: it hangs straight down, and somebody in there puts on another light
     k.dark(0); cam.fast = 9; cam.zf = 1; k.play(P, 'parry', 0.12); k.play(V, 'parry', 0.12); k.tink(even(c), 16, 1.4, -30); st.opts.k = k0; k.fire(c); yield 0.06; k.apart(c, 34, 0.44); cam.hold = null; cam.zf = 0; yield 0.5; close(k, k0);
   } });
 

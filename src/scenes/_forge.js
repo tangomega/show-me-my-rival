@@ -96,10 +96,10 @@
   // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
   function slipBegin(S, run) {
     var p = run.pending, k = p && R.Forge.slip(run, S.duel, p.key || S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
-    var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul), was = mixed && R.Altar.opens(S.duel);
+    var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul);
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
     if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }      // the six endings: no stance, so no sign to weigh
-    if (mixed) { q.text = k || was ? T.slipIs(s.a) : null; q.life = k ? 1e6 : 5; q.col = k ? 19 : 21; }       // it means one thing, and the screen says it: at every stage's beginning, and whenever it shows
+    if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }       // it means one thing, and the screen says it only while it shows: said at any other time, it was read as a warning
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
     else q.life = Math.min(q.life, 0.6);
     q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
