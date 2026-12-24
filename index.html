@@ -18949,15 +18949,14 @@ P.x = P.px = 58; V.x = V.px = 122; st.setWheel(S.duel.altar.wheel);
 read(); bars.fp = bars.p; bars.fr = bars.r;
 room.music = S.form.music;
 if (AU && AU.tollCount && S.duel.altar.toll !== null) AU.tollCount(S.duel.altar.toll, 0);
-function* cards(ids, sec) {
-var T = R.Text.rules || {}, i, until;
-for (i = 0; ids && i < ids.length; i++) {
-if (!T[ids[i]]) continue;
-card = { name: T[ids[i]].name, lines: R.Font.wrap(T[ids[i]].line, 144) }; S.banner = null; sfx('boon'); S.tapped = false;
-until = S.clock + (sec || (seen > 3 ? 1.8 : 5));
-yield function () { return S.clock >= until || S.tapped; };
+var due = [];
+function cards(ids) {
+for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);
 }
-card = null; S.tapped = false;
+function deal() {
+if (!due.length) return;
+var c = R.Text.rules[due.shift()];
+card = { name: c.name, lines: R.Font.wrap(c.line, 144), t: 0 }; S.banner = null; sfx('boon', { vol: 0.5 });
 }
 room.intro = function* () {
 var w = S.duel.altar.wheel, n = { S: 0, G: 0, F: 0, B: 0 }, i, top = 'S', rec = R.Forge.of(run), mem = run.memory7, t = null;
@@ -18975,7 +18974,7 @@ yield* st.quick(st.arm(w.spokes));
 st.setWheel(w);
 }
 read();
-yield* cards(S.form.cards);
+cards(S.form.cards);
 };
 room.manner = function* () { yield 0.01; };       // resumed: nothing to say
 room.turn = function* () {
@@ -18987,7 +18986,7 @@ evs = R.Combat.beginTurn(duel);
 yield* opening(evs || []);
 K.syncHp();
 if (duel.over) { ended = true; return; }
-yield* cards(R.Run.tell(run, duel, null), 5);
+cards(R.Run.tell(run, duel, null));
 }
 read(); K.mood(); heat();
 if (!duel.intel) duel.intel = {};
@@ -19024,9 +19023,10 @@ if (resume && pend.seen_honesty) S.stamp = sealed.honest;
 S.choice = null; S.coin = false; S.idleT = 0; S.fast = false; E.timeScale = 1; S.only = null; S.glow = null;
 S.hint = hint(duel);
 hold = true; st.breathe(true); if (AU && AU.breath) AU.breath(true);
+deal();
 S.input = true;
 yield function () { return S.choice !== null; };
-S.input = false; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
+S.input = false; card = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
 if (S.bub && !S.bub.sticky) S.bub = null;
 var pm = S.choice;
 S.pSigil = 'sealed'; S.pSigilT = 0; S.shownP = pm; S.shownR = sealed.move;
@@ -19035,7 +19035,7 @@ duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coi
 var was = { stolen: a.stolen, burn: a.burn, beat: know.n ? beat : null, stake: a.bet ? a.bet.stake : 0, wheel: wheel, hpR: duel.r.hp }, res = R.Combat.resolve(duel, pm, sealed.move);
 brain.observe(ctx, sealed.shown ? sealed.tell : null, pm, sealed.move, legalP);
 R.Run.record(run, G.meta, res, sealed);
-var due = R.Run.tell(run, duel, res);
+var told = R.Run.tell(run, duel, res);
 run.pending = null;
 if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
 S.resolving = true;
@@ -19044,7 +19044,7 @@ S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.rSigil = 'go
 if (S.cool > 0) S.cool--;
 e = duel.over ? null : comment(res, sealed, pm, was);
 if (e) K.say(e); else S.silent++;
-if (!duel.over) yield* cards(due, 6);
+if (!duel.over) cards(told);
 K.mood();
 };
 function hint(d) {
@@ -19227,8 +19227,9 @@ base = duel.r.hp; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; S.lowSaid.r = false;
 for (i = 1; i <= base; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); if (i & 1) sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.03; }
 K.syncHp(); read(); heat();
 D = act() === 4 && duel.altar.rule ? line('returns_' + duel.altar.rule) : null;
-if (!duel.altar.stolen) { D = line('m' + act()); if (D) yield* K.sayWait(D, 0.3); }
-yield* cards(S.form.cards);
+if (!duel.altar.stolen) { D = line('m' + act()); }
+if (D) K.say(D, true);
+cards(S.form.cards);
 S.noSkip = false;
 };
 function* falseEnding(old) {
@@ -19357,9 +19358,8 @@ if (name.a) R.Font.draw(g, name.a, 90, L.arenaY + 34, 10, CB);
 R.Font.draw(g, name.b, 90, L.arenaY + (name.a ? 54 : 40), name.a ? 21 : 10, R.Font.width(name.b, 2) < 172 && !name.a ? CB : C);
 }
 if (card) {
-q = card.lines.length * 9 + 24; y = L.arenaY + 34;
+q = card.lines.length * 9 + 24; y = L.arenaY + 2;
 R.UI.panel(g, 12, y, 156, q, 'card'); R.Font.draw(g, card.name, 90, y + 6, 31, C2);
-if (Math.floor(S.clock * 2) & 1) R.Font.draw(g, 'TAP', 160, y + 6, 8, RT);
 for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 18 + i * 9, 10, C2);
 }
 };
