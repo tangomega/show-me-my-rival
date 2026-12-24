@@ -2152,6 +2152,7 @@
     if (R.Places7) R.Places7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
+    if (R.Red7Moves) st.red = R.Red7Moves.create(st);
     st.setAct(1, {});
     return st;
   }

@@ -353,6 +353,7 @@
     if (a.play && !(playOr(a.play.seq) && a.play.i >= 0 && a.play.i < a.play.seq.length)) return false;
     if (a.soul && !(SOULS[a.soul] && a.stage >= 1 && a.stage <= 4 && a.rage >= 0 && a.fury >= 0 && a.breath >= 0 && (a.soul !== 'G' || a.need > 0 && a.trust >= 0 && a.bel && (a.word === null || isMove(a.word))) && (a.soul !== 'F' || a.liar && Array.isArray(a.liar.all) && a.liar.all.indexOf(a.liar.it) >= 0 && Array.isArray(a.liar.out)))) return false;
     if (a.press && !(R.Press7 && R.Press7.sane(a))) return false;
+    if (a.red && !(R.Red7 && R.Red7.sane(a))) return false;
     var s = a.str, i;
     if (s === null) return true;
     if (!s || lawIndex(s.law) < 0 || !Array.isArray(s.beats) || s.beats.length !== 3 || !(s.i >= 0 && s.i <= 2)) return false;
