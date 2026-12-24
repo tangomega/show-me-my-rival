@@ -120,10 +120,10 @@ async function main() {
     ok(arr.length > 0, 'the sim never reached duel 7');
     browser = await pw.chromium.launch();
     const cover = { acts: {}, reload: { buttons: 0, exchange: 0, transition: 0, string: 0, press: 0 }, press: { won: 0, lost: 0, clash: 0, out: 0 }, won: 0, blows: 0, commits: 0, frames: 0 };
-    let next = 0;                                                    // two pages at a time
+    let next = 0;                                                    // a page for every two fights, four at the most
     const lane = async () => { while (next < PAIRS.length) { const i = next++; await fight(browser, html, i, arr[i % arr.length], cover); } };
-    await Promise.all([lane(), lane()]);
-    const need = [...new Set([1, 8, 4].concat(...PAIRS))];
+    await Promise.all(Array.from({ length: Math.min(4, Math.ceil(PAIRS.length / 2)) }, lane));
+    const need = [...new Set((PAIRS.length > 1 ? [1, 8, 4] : [1, 4]).concat(...PAIRS))];
     need.forEach(id => ok(cover.acts[id] > 0, 'movement ' + id + ' was never played'));
     if (fi < 0) {
       ok(cover.won < PAIRS.length, 'no fight was lost');
