@@ -1,13 +1,14 @@
 // SHOW ME MY RIVAL - tale: THE JUST, a Rival for whoever killed some and let others live. An idea, not in the game (src/scenes/_tale.js).
-// Cut him with a blow, and he will cut you deeper with that same blow. You win: cut him (4, and that blow's tally grows) or let him up (nothing, and all tallies are wiped).
-// With no tally open there is nothing to forgive: the blow cuts. He wins: 1, and 4 for every cut on the tally of the blow he hit you with; then that tally is paid.
-// The same blow: both lose 1. He plays the exact mix for these rules. The whole fight as designed has 40 against 50 blood; this taste is shorter.
+// Your blow is your verdict. A won Strike or Feint cuts him, and that same blow of his takes 5 more from you. A won Guard lets him up: all cuts are wiped, and he gets 3 back.
+// With nothing owed there is nothing to forgive, so a won Guard turns his own blade on him: 5, and nothing is written. He wins: 1, and 5 for every cut on that blow; then it is paid. The same blow: both lose 1.
+// At half his health the cuts of his deaths are on him again, he stands up to his full height for good, and the same blow makes both pay all that is owed on it.
+// At the end the ground goes, and nobody is let up any more. He plays the exact mix for these rules. The whole fight as designed has 40 against 46 blood; this taste is shorter.
 // He stands sunk in the ground, so that his eyes are level with yours: J.deep is how far, J.level(true) follows you by itself.
 (function (R) {
   'use strict';
   var M = ['S', 'G', 'F'], WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, COL = { S: 19, G: 28, F: 30 };
-  var SIX = [1, 0, 1, 1, 0, 0];                       // the six men behind him: 1 killed (lying), 0 let live (standing)
-  var J = { deep: 20, to: 20, auto: true, owe: [2, 0, 1], show: 0, six: SIX, drop: 0, tilt: 0, night: 0, extra: null, front: null };
+  var SIX = [1, 0, 1, 1, 0, 0];                       // the six times you beat him: 1 killed (lying), 0 let live (standing)
+  var J = { deep: 20, to: 20, auto: true, owe: [2, 0, 1], show: 0, near: 0, rise: 0, pit: 0, six: SIX, drop: 0, tilt: 0, night: 0, extra: null, front: null };
   function hex(i) { return R.Pal.hex[i]; }
 
   // ---------------------------------------------------------------- the plain
@@ -18,12 +19,23 @@
     if (J.now) J.now();
     g.fillStyle = hex(J.sky); g.fillRect(0, 0, 180, fy + 80);
     g.fillStyle = hex(J.ground); g.fillRect(0, hy, 90, 240); g.fillRect(90, hy + Math.round(J.tilt), 90, 240);
-    for (i = 0; i < 6; i++) {                          // six posts on the line
+    if (J.pit) { g.fillStyle = hex(1); g.fillRect(0, hy + 27 - Math.round(27 * J.pit), 180, 300); }
+    if (J.near) posts(g, cam, fy, ink);
+    else for (i = 0; i < 6; i++) {                     // six posts on the line
       x = Math.round(18 + i * 29 - cam.x * 0.25); g.fillStyle = ink;
       if (J.six[i]) g.fillRect(x - 9, hy - 2 + (x > 90 ? Math.round(J.tilt) : 0), 18, 3); else g.fillRect(x - 1, hy - 19 + (x > 90 ? Math.round(J.tilt) : 0), 3, 20);
     }
     if (J.extra) J.extra(g, cam, fy);
     if (J.V && !J.V.hidden) { J.V.y += J.deep; J.V.sink = true; J.moved = J.deep; }
+  }
+  // the same six, come near: J.near from 0 (on the line) to 1, J.rise the posts of his deaths stand up again, J.pit the ground is gone and those posts are the floor
+  function posts(g, cam, fy, ink) {
+    var n = J.near, i, x, y = Math.round(fy - 27 + 15 * n), h = Math.round(19 + 33 * n), w = Math.round(3 + 2 * n), up, k;
+    for (i = 0; i < 6; i++) {
+      x = Math.round(18 + i * 29 - cam.x * (0.25 + 0.3 * n)); up = J.six[i] ? J.rise * (1 - J.pit) : 1; g.fillStyle = J.six[i] && J.rise ? hex(19) : ink;
+      if (up > 0.05) { if (J.pit && !J.six[i]) g.fillRect(x, y - 6, w, 240); for (k = 0; k < h; k++) g.fillRect(Math.round(x + (1 - up) * k * 0.6), y - Math.round(k * up), w, 1); } else if (!J.pit) g.fillRect(x - 13, y - 2, 26, w);
+    }
+    if (J.pit) for (i = 0; i < 4; i++) { x = Math.round(-28 + i * 62 - cam.x); g.fillStyle = hex(15); g.fillRect(x, fy - 1, 60, 6); g.fillStyle = hex(19); g.fillRect(x + 12, fy - 1, 2, 6); g.fillRect(x + 44, fy - 1, 2, 6); }
   }
   function front(g, t, cam, o) {
     if (J.V && J.moved) { J.V.y -= J.moved; J.moved = 0; J.V.sink = false; }
@@ -41,14 +53,31 @@
   J.level = function (on, deep) { J.auto = !!on; if (deep !== undefined) J.to = deep; };
 
   // ---------------------------------------------------------------- the rule, solved
-  var K = 4, N = 4, memo;
+  var K = 5, N = 4, P0 = 26, R0 = 24, HALF = 12, END = 5, BACK = 3, OWED = [2, 0, 1], V = null, row = 0, A = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   function win(a, b) { return (a - b + 3) % 3 === 1; }
   function dg(d, m) { return Math.floor(d / (m === 0 ? 1 : m === 1 ? N : N * N)) % N; }
   function put(d, m, n) { return d + (Math.min(N - 1, n) - dg(d, m)) * (m === 0 ? 1 : m === 1 ? N : N * N); }
-  function val(p, r, d) { return p <= 0 ? 0 : r <= 0 ? 1 : solve(p, r, d).v; }
+  // what one exchange does: O.p, O.r, O.d afterwards, O.k what kind it was
+  var O = { p: 0, r: 0, d: 0, k: '' };
+  function turn(p, r, d, a, b) {
+    var low = r <= HALF, m, c;
+    if (a === b) { c = 1 + (low ? K * dg(d, a) : 0); O.p = p - c; O.r = r - c; O.d = low ? put(d, a, 0) : d; O.k = 'same'; }
+    else if (win(b, a)) { O.p = p - 1 - K * dg(d, b); O.r = r; O.d = put(d, b, 0); O.k = 'hit'; }
+    else if (a !== 1) { O.p = p; O.r = r - K; O.d = put(d, a, dg(d, a) + 1); O.k = 'cut'; }
+    else if (d && r > END) { O.p = p; O.r = Math.min(low ? HALF : R0, r + BACK); O.d = 0; O.k = 'up'; }
+    else { O.p = p; O.r = r - K; O.d = d; O.k = 'own'; }
+    if (!low && O.r <= HALF) for (m = 0; m < 3; m++) O.d = put(O.d, m, Math.max(dg(O.d, m), OWED[m]));
+    return O;
+  }
+  function val(p, r, d) { return p <= 0 ? 0 : r <= 0 ? 1 : V[(p * (R0 + 1) + r) * 64 + d]; }
+  // the worth of every state with p blood left, from the states with less; letting him up goes round in a circle, so it is gone over until nothing moves
+  function learn(p) {
+    var i, r, d, v, k, ch; for (i = 0; i < 40; i++) { ch = 0; for (r = 1; r <= R0; r++) for (d = 0; d < 64; d++) { v = solve(p, r, d).v; k = (p * (R0 + 1) + r) * 64 + d; ch = Math.max(ch, Math.abs(V[k] - v)); V[k] = v; } if (ch < 1e-3) break; }
+  }
+  function study(all) { if (!V) V = new Float32Array((P0 + 1) * (R0 + 1) * 64); while (row < P0) { learn(++row); if (!all) break; } }      // a row a frame while he comes, the rest when the fight begins
   function solve(p, r, d) {
-    var key = (p * 64 + r) * 64 + d, a = [], i, j, k, l, best = null, x, y, z, u, w, s = memo[key]; if (s) return s;
-    for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) a.push(i === j ? val(p - 1, r - 1, d) : win(i, j) ? Math.max(val(p, r - K, put(d, i, dg(d, i) + 1)), d ? val(p, r, 0) : 0) : val(p - 1 - K * dg(d, j), r, put(d, j, 0)));
+    var a = A, i, j, k, l, best = null, x, y, z, u, w;
+    for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { turn(p, r, d, i, j); a[i * 3 + j] = val(O.p, O.r, O.d); }
     function ok(x, y) { var lo = 9, hi = -9, q; for (q = 0; q < 3; q++) { lo = Math.min(lo, x[0] * a[q] + x[1] * a[3 + q] + x[2] * a[6 + q]); hi = Math.max(hi, y[0] * a[q * 3] + y[1] * a[q * 3 + 1] + y[2] * a[q * 3 + 2]); } if (!best || hi - lo < best.g) best = { g: hi - lo, v: (hi + lo) / 2, y: y }; }
     var C = [a[4] * a[8] - a[5] * a[7], a[5] * a[6] - a[3] * a[8], a[3] * a[7] - a[4] * a[6], a[2] * a[7] - a[1] * a[8], a[0] * a[8] - a[2] * a[6], a[1] * a[6] - a[0] * a[7], a[1] * a[5] - a[2] * a[4], a[2] * a[3] - a[0] * a[5], a[0] * a[4] - a[1] * a[3]];
     z = C.reduce(function (m, n) { return m + n; }, 0);
@@ -57,15 +86,15 @@
       for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { x = [0, 0, 0]; y = [0, 0, 0]; x[i] = 1; y[j] = 1; ok(x, y); }
       for (i = 0; i < 2; i++) for (k = i + 1; k < 3; k++) for (j = 0; j < 2; j++) for (l = j + 1; l < 3; l++) { z = a[i * 3 + j] - a[i * 3 + l] - a[k * 3 + j] + a[k * 3 + l]; if (Math.abs(z) < 1e-12) continue; u = (a[k * 3 + l] - a[k * 3 + j]) / z; w = (a[k * 3 + l] - a[i * 3 + l]) / z; if (u < 0 || u > 1 || w < 0 || w > 1) continue; x = [0, 0, 0]; y = [0, 0, 0]; x[i] = u; x[k] = 1 - u; y[j] = w; y[l] = 1 - w; ok(x, y); }
     }
-    return (memo[key] = best);
+    return best;
   }
   function his(p, r) { var y = solve(p, r, J.owe[0] + J.owe[1] * N + J.owe[2] * N * N).y, u = Math.random(), i; for (i = 0; i < 2; i++) if ((u -= y[i]) < 0) return i; return 2; }
 
   // ---------------------------------------------------------------- what the screen says of it: what each of his blows would take from you now
   function tally(g) {
-    var i, n, x, y = R.Engine.lay.arenaY + 17, m; if (J.show < 0.5) return;
+    study(); var i, n, x, y = R.Engine.lay.arenaY + 17, m; if (J.show < 0.5) return;
     g.fillStyle = hex(1); g.fillRect(0, y - 17, 180, 38);
-    R.Font.draw(g, 'HIS BLOWS WILL TAKE', 90, y - 13, 9, { align: 'center' });
+    R.Font.draw(g, 'HIS BLOWS COST YOU', 90, y - 13, 9, { align: 'center' });
     if (J.word && (J.wordT -= 1) > 0) R.Font.draw(g, J.word[0], 90, y + 27, J.word[1], { align: 'center', shadow: 1 });      // what beat what, clear of the tallies
     for (i = 0; i < 3; i++) {
       m = M[i]; x = 32 + i * 58; R.Font.draw(g, WORD[m] + ' ' + (1 + K * J.owe[i]), x, y - 1, J.owe[i] ? 10 : 7, { align: 'center' });
@@ -75,35 +104,76 @@
 
   function said(a, b) { J.word = a === b ? ['THE SAME BLOW', 10] : win(a, b) ? [WORD[M[a]] + ' BEATS ' + WORD[M[b]], 10] : [WORD[M[b]] + ' BEATS ' + WORD[M[a]], 23]; J.wordT = 80; }
 
+  function code() { return J.owe[0] + J.owe[1] * N + J.owe[2] * N * N; }
+  function slide(D, key, to, t) { var from = J[key], n = Math.max(1, Math.round(t / 0.03)), i; return (function* () { for (i = 1; i <= n; i++) { J[key] = from + (to - from) * i / n; yield 0.03; } })(); }
+
   function* fight(D) {
-    var k = D.k, m, a, b, w, turn = 0, v, first = true, last = 'S', big, free;
+    var k = D.k, m, a, b, v, n, big, low, last = 'S', told = {}, count = 0; J.marks = 3;
+    function* tell(id, s, c) { if (!told[id]) { told[id] = 1; yield* D.say(s, c || 10); } }
+    study(true);
     while (D.hp.p > 0 && D.hp.r > 0) {
-      turn++; big = J.owe[0] >= J.owe[1] && J.owe[0] >= J.owe[2] ? 0 : J.owe[2] >= J.owe[1] ? 2 : 1;
-      m = yield* D.ask({ line: turn === 1 ? 'STRIKE BEATS FEINT, GUARD BEATS STRIKE, FEINT BEATS GUARD.' : null, near: D.hp.p <= 1 + K * J.owe[big] }); D.line(null);
-      a = M.indexOf(m); b = his(D.hp.p, D.hp.r); said(a, b);
-      if (a === b) { yield* D.blow(m, M[b], { p: 1, r: 1, quiet: true }); if (turn < 4) yield* D.say('THE SAME BLOW. IT COSTS YOU BOTH ONE.', 9); last = m; continue; }
-      if (win(b, a)) {
-        v = 1 + K * J.owe[b]; w = v >= D.hp.p; last = M[b]; yield* D.blow(m, M[b], { p: v, r: 0, quiet: true });
-        if (w) break;
-        if (J.owe[b]) { J.owe[b] = 0; yield* D.say(WORD[M[b]] + ' IS PAID.', 10); }
-        continue;
-      }
-      yield* D.blow(m, M[b], { p: 0, r: 0, quiet: true }); k.halt(D.V); k.play(D.V, 'kneel'); free = !(J.owe[0] + J.owe[1] + J.owe[2]);
-      if (free) { yield 0.35; v = 'S'; } else v = yield* D.ask({ only: 'SG', near: true, tag: { S: 'CUT HIM', G: 'LET HIM UP' }, line: first ? 'CUT HIM FOR 4, AND HIS ' + WORD[m] + ' TAKES 4 MORE. LET HIM UP, AND ALL HIS CUTS ARE WIPED.' : 'CUT HIM, OR LET HIM UP AND WIPE IT ALL?' }); D.line(null); if (!free) first = false;
-      if (v === 'S') { k.play(D.P, 'strike'); yield 0.2; k.slash(D.V.x, -14, -0.4, 40, 23); k.shake(5); D.sfx('flesh'); D.hp.r = Math.max(0, D.hp.r - K); D.pop('-4', D.V, 21, true); J.owe[a] = Math.min(N - 1, J.owe[a] + 1); }
-      else { k.play(D.P, 'stand'); D.sfx('tick'); D.pop('WIPED', D.V, 10); J.owe = [0, 0, 0]; }
-      yield 0.6; last = m; if (D.hp.r > 0) { k.play(D.V, 'idle'); k.play(D.P, 'idle'); yield 0.25; }
+      count++; big = Math.max(J.owe[0], J.owe[1], J.owe[2]); low = D.hp.r <= HALF;
+      m = yield* D.ask({ line: count === 1 ? 'STRIKE BEATS FEINT, GUARD BEATS STRIKE, FEINT BEATS GUARD.' : null, near: D.hp.p <= 1 + K * big, tag: { S: 'CUT', G: big && D.hp.r > END ? 'LET UP' : 'CUT', F: 'CUT' } }); D.line(null);
+      a = M.indexOf(m); b = his(D.hp.p, D.hp.r); said(a, b); turn(D.hp.p, D.hp.r, code(), a, b); v = { p: O.p, r: O.r, d: O.d, k: O.k }; n = J.owe[b]; last = v.k === 'hit' || v.k === 'same' ? M[b] : last;
+      yield* D.blow(m, M[b], { p: D.hp.p - v.p, r: Math.max(0, D.hp.r - v.r), quiet: true }); D.hp.p = Math.max(0, v.p);
+      if (v.k === 'up') { k.halt(D.V); k.play(D.V, 'kneel'); k.play(D.P, 'stand'); D.sfx('tick'); D.pop('LET UP +' + (v.r - D.hp.r), D.V, 28); D.hp.r = v.r; J.owe = [0, 0, 0]; yield 0.7; k.play(D.V, 'idle'); k.play(D.P, 'idle'); yield* tell('up', 'YOU LET HIM UP. ALL HIS CUTS ARE WIPED, AND HE GETS 3 BACK.'); }
+      D.hp.r = Math.max(0, v.r); J.owe = [dg(v.d, 0), dg(v.d, 1), dg(v.d, 2)]; if (D.hp.p <= 0 || D.hp.r <= 0) break;
+      if (v.k === 'cut') J.marks++;
+      if (v.k === 'cut') yield* tell('cut', 'CUT HIM WITH ' + WORD[m] + ', AND HIS ' + WORD[m] + ' TAKES 5 MORE.');
+      else if (v.k === 'own') yield* tell('own', J.pit ? 'NOBODY IS LET UP ANY MORE.' : 'NOTHING TO FORGIVE. HIS OWN BLADE CUTS HIM.');
+      else if (v.k === 'hit' && n) yield* tell('hit', 'THAT WAS WHAT YOU OWED. HIS ' + WORD[M[b]] + ' IS PAID.');
+      else if (v.k === 'same' && low && n) yield* tell('both', 'THE SAME BLOW. YOU BOTH PAID FOR IT.');
+      else if (v.k === 'same') yield* tell('same', 'THE SAME BLOW. IT COSTS YOU BOTH ONE.', 9);
+      if (!low && D.hp.r <= HALF) yield* stands(D);
+      if (!J.pit && D.hp.r <= END) yield* falls(D);
     }
     J.show = 0; J.word = null; return D.hp.p > 0 ? 'win' : D.hp.r > 0 ? last : 'both';
   }
+  // half his blood: the posts of his deaths stand up again, their cuts are back, and he stops making himself small
+  function* stands(D) {
+    var k = D.k; k.play(D.P, 'stand'); k.play(D.V, 'stand'); D.sfx('silence'); yield 0.5;
+    J.rise = 0.06; D.sfx('stone', { pitch: 0.5 }); yield* slide(D, 'rise', 1, 0.8); D.sfx('toll', { pitch: 0.5 }); k.shake(3); yield* D.say('WHAT KILLED HIM CANNOT BE WIPED. THOSE CUTS ARE BACK.', 19);
+    J.level(false, 0); D.sfx('stone', { pitch: 0.35 }); k.puff(D.V.x - 10, 0, true); k.puff(D.V.x + 10, 0, true); k.shake(5); yield 1.0; D.sfx('bell', { pitch: 0.4 });
+    yield* D.say('NOW THE SAME BLOW MAKES YOU BOTH PAY ALL IT OWES.', 21); k.play(D.V, 'idle'); k.play(D.P, 'idle');
+  }
+  // his last blood: the plain falls away, and the only floor is his deaths, laid across the times you let him live
+  function* falls(D) {
+    var k = D.k; D.sfx('silence'); yield 0.4; k.shake(8); D.sfx('curtain_fall', { pitch: 0.5 }); yield* slide(D, 'pit', 1, 0.9); J.sky = 17; D.sfx('land', { pitch: 0.4 }); k.shake(6); yield 0.4;
+    yield* D.say('NO GROUND LEFT BUT HIS OWN DEATHS. NOBODY IS LET UP HERE.', 19);
+  }
 
-  function reset(D) { J.owe = [2, 0, 1]; J.deep = J.to = 20; J.auto = true; J.show = 0; J.six = SIX.slice(); J.drop = J.tilt = 0; J.sky = 25; J.ground = 11; J.extra = J.front = null; memo = {}; D.under = tally; J.place(D); }
+  function reset(D) { J.owe = OWED.slice(); J.near = J.rise = J.pit = 0; J.deep = J.to = 20; J.auto = true; J.show = 0; J.six = SIX.slice(); J.drop = J.tilt = 0; J.sky = 25; J.ground = 11; J.extra = J.front = null; D.under = tally; J.place(D); }
 
   J.reset = reset;
   // scenes: J.enter(D), J.lose.S/G/F(D): his finishing blow, by the move that felled you. J.won.S/G/F(D): your last blow.
   J.enter = function* (D) { yield 0.5; }; J.lose = {}; J.won = {};
+  function clear() { J.near = J.rise = J.pit = 0; J.sky = 25; J.ground = 11; }
+  // his mask comes off, near enough to fill the picture: under it is no face, only the chalk of the plain, a line at the height of your eyes, and a scratch for every cut you gave him
+  function* unmask(D) {
+    var k = D.k, crack = 0, fall = 0, n = Math.min(20, J.marks || 7), more = 0;
+    function b(g, c, x, y, w, h) { if (w > 0 && h > 0) { g.fillStyle = hex(c); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); } }
+    function half(g, side, y) {                        // one half of the mask, with its eye
+      var x = 90 + side * fall * 0.35, i; for (i = 0; i < 92; i++) { var w = i < 6 ? 26 + i * 2 : i < 58 ? 38 : 38 - (i - 58) * 0.7; b(g, 10, side < 0 ? x - w : x, y + i, w, 1); b(g, 12, side < 0 ? x - w : x + w - 3, y + i, 3, 1); }
+      b(g, 1, side < 0 ? x - 30 : x + 10, y + 38, 20, 5); b(g, 19, side < 0 ? x - 22 : x + 18, y + 43, 3, 22); if (side > 0) b(g, 19, x, y + 74, 5, 4); else b(g, 19, x - 5, y + 74, 5, 4);
+    }
+    k.halt(D.P); k.halt(D.V); D.P.hidden = D.V.hidden = true; k.cam.hold = 90; k.cam.zf = 1; k.cam.look = 0; J.near = 0; D.wide(true);
+    J.front = function (g, cam, fy) {
+      var y = fy - 112, i, x; b(g, J.sky, 0, 0, 180, fy + 240);
+      b(g, 17, 22, y + 104, 136, 240); b(g, 19, 34, y + 98, 112, 240); b(g, 1, 84, y + 104, 12, 240); b(g, 1, 60, y + 82, 60, 24);          // the robe
+      b(g, 1, 40, y - 14, 100, 96); b(g, 1, 76, y - 30, 28, 18);                                                                              // the hair
+      b(g, 11, 50, y - 2, 80, 92); b(g, 12, 122, y - 2, 8, 92); b(g, 12, 50, y + 84, 80, 6);                                                 // a block of chalk
+      b(g, 15, 50, y + 39, 80, 2);
+      for (i = 0; i < n; i++) { x = 57 + (i % 10) * 6.6; b(g, 15, x, y + 48 + (i >= 10 ? 17 : 0), 2, 12); }
+      if (more) { x = 57 + (n % 10) * 6.6; b(g, 19, x, y + 48 + (n >= 20 ? 34 : n >= 10 ? 17 : 0), 2, 12 * more); }
+      if (fall < 200) { half(g, -1, y - 2 + fall); half(g, 1, y - 2 + fall * 1.2); if (crack) for (i = 0; i < 92 * crack; i++) b(g, 1, 89 + [0, 1, 2, 1, 0, -1, -2, -1][(i >> 2) % 8], y - 2 + i + fall, 2 + fall * 0.1, 1); }
+    };
+    D.sfx('silence'); yield 0.6; D.sfx('stone', { pitch: 1.2 }); for (crack = 0.2; crack < 1; crack += 0.2) yield 0.07; crack = 1; k.shake(2); yield 0.4;
+    D.sfx('clash_g', { pitch: 0.5 }); for (fall = 2; fall < 200; fall *= 1.22) yield 0.03; fall = 200; D.sfx('land', { pitch: 0.7, vol: 0.6 }); yield 0.5;
+    D.line('NO FACE. ONLY THE COUNT.', 10); yield 0.9; D.sfx('draw', { pitch: 0.5 }); for (more = 0.1; more < 1; more += 0.1) yield 0.05; more = 1; D.sfx('tick_low'); yield 1.1; D.line(null);
+  }
   function* last(D) {
-    var m = yield* D.ask({ line: 'HE IS BEATEN, AND NOBODY IS LEFT TO COLLECT. YOUR LAST BLOW.', tag: { S: 'KILL', G: 'TURN AWAY', F: 'OFFER A HAND' }, near: true }); D.line(null);
+    var m = yield* D.ask({ line: 'HE IS BEATEN, AND NOBODY IS LEFT TO COLLECT. YOUR LAST BLOW.', tag: { S: 'KILL', G: 'TURN AWAY', F: 'REACH OUT' }, near: true }); D.line(null);
+    yield* D.quick(unmask(D)); D.line(null); D.wide(false); J.front = null; D.P.hidden = D.V.hidden = false; D.k.cam.hold = null; D.k.cam.zf = 0; clear();
     if (J.won[m]) yield* J.won[m](D);
   }
   R.TaleJust = J;
@@ -111,9 +181,10 @@
   M.forEach(function (m) { T['lose_' + m] = function* (D) { reset(D); D.hp = null; if (J.lose[m]) yield* J.lose[m](D); }; T['win_' + m] = function* (D) { reset(D); D.hp = null; if (J.won[m]) yield* J.won[m](D); }; });
   T.fight = function* (D) { reset(D); yield* play(D); };
   function* play(D) {
-    var e; D.hp = { p: 24, r: 18, maxP: 24, maxR: 18 }; J.show = 1;
-    yield* D.say('THREE OF THE SIX YOU KILLED. HE COUNTED THE CUTS.', 10); yield* D.say('CUT HIM WITH A BLOW, AND HE CUTS YOU DEEPER WITH THAT SAME BLOW.', 21);
-    e = yield* fight(D); D.hp = null;
+    var e; D.hp = { p: P0, r: R0, maxP: P0, maxR: R0 }; J.show = 1;
+    J.near = 0.02; yield* slide(D, 'near', 1, 0.7); D.sfx('land', { pitch: 0.6 }); D.k.shake(2);
+    yield* D.say('SIX TIMES YOU BEAT HIM. THREE TIMES YOU KILLED HIM. HE COUNTED.', 10); yield* D.say('CUT HIM WITH A BLOW, AND HE CUTS YOU DEEPER WITH THAT SAME BLOW.', 21); yield* D.say('ONLY A WON GUARD LETS HIM UP AND WIPES THEM ALL.', 28);
+    e = yield* fight(D); D.hp = null; if (e !== 'win') clear();
     if (e === 'win') yield* last(D); else if (e === 'both') yield* D.end('BOTH FALL', 'NOTHING IS OWED ANY MORE.', 10); else if (J.lose[e]) yield* J.lose[e](D);
   }
   R.Tale.add('just', { act: 1, name: 'THE JUST', what: 'IDEA', music: null, opts: {}, parts: T, script: function* (D) { reset(D); yield* J.enter(D); yield* play(D); } });
@@ -376,23 +447,24 @@
     k.play(P, 'backwall', 0.2, 2, 2); D.sfx('silence'); yield 1.4; rm.sky = 5; D.sfx('bell_far', { pitch: 0.5 }); yield 0.9;
   }
 
-  // ---------------------------------------------------------------- STRIKE: your height
-  J.won.S = function* (D) { yield* D.quick(strike(D)); D.line(null); yield* D.end('YOUR HEIGHT', 'NOW IT IS YOU WHO COMES DOWN.', 19); };
-  function beam(g, x, fy) { box(g, 15, x - 26, fy - 5, 52, 7); box(g, 19, x - 14, fy - 5, 2, 7); }
+  // ---------------------------------------------------------------- STRIKE: nobody is counting
+  J.won.S = function* (D) { yield* D.quick(strike(D)); blank(D); D.line(null); yield* D.end('NOBODY IS COUNTING', 'HOW OFTEN DID YOU SPARE HIM?', 19); };
+  function blank(D) { stage(D); D.V.hidden = true; J.six = []; J.sky = J.ground = 11; J.extra = function (g, cam, fy) { box(g, 11, 0, 0, 180, fy + 240); }; put(D, D.P, 90); D.k.play(D.P, 'stand'); }
   function* strike(D) {
-    var k = D.k, P = D.P, V = D.V, w = road(D), lay = false, n = -1, i;
+    var k = D.k, P = D.P, V = D.V, w = road(D), down = [0, 0, 0, 0, 0, 0], line = true, i;
     stage(D); J.level(false, 20); k.play(V, 'kneel'); put(D, P, 74); k.play(P, 'stand'); yield 0.8; D.sfx('hunt_heart'); yield 0.5;
     k.cut(P, 'iaidraw', 0.75); D.sfx('draw'); yield 0.7; k.go(P, 148, 0.06, k.eLin); yield 0.06; k.slash(V.x, -18, -0.3, 60, 23); k.shake(8); D.sfx('cut_big'); D.sfx('final_blow'); V.tint = 1; J.sky = 19; yield 0.3; J.sky = 25; yield 1.1;
-    J.level(false, 78); D.sfx('curtain_fall', { pitch: 0.6 }); k.puff(V.x, 0, true); yield 0.9; V.hidden = true; lay = true;
-    J.extra = function (g, cam, fy) { var at = w.now(); if (n < 0) { stones(g, fy, at, 12); if (lay) beam(g, 122 - at, fy); } else { stones(g, fy, at, 12); tower(g, 52, fy - 27 + DOWN[n][2], DOWN[n][0], DOWN[n][1]); } };
-    D.sfx('land', { pitch: 0.5 }); k.shake(4); k.play(P, 'stand'); yield 0.9;
-    k.play(P, 'walk'); w.v = 40; k.go(P, 90, 1.6, k.eLin); P.flip = false; D.line('NOBODY IS LEFT TO COLLECT.', 10); yield* walk(D, 7); D.line(null);
-    // the same plain, seen by somebody small
-    k.black(1); D.sfx('silence'); yield 0.5; w.v = 0; k.halt(P); P.hidden = true; n = 0; V.who = 'ash7'; V.tint = 0; V.hidden = false; J.level(false, 0); J.deep = 0; put(D, V, 194); V.flip = true; k.play(V, 'walk'); k.go(V, 122, 1.8, k.eLin); k.black(0); D.sfx('toll', { pitch: 0.5 }); yield* walk(D, 5); w.v = -40;
-    for (i = 1; i < 7; i++) { yield* walk(D, 1); n = i; D.sfx('stone', { pitch: 0.9 - i * 0.06 }); k.shake(1 + i * 0.5); }
-    yield* walk(D, 1); w.v = 0; k.play(V, 'stand'); n = -1; lay = false; P.who = 'k1'; P.hidden = false; put(D, P, 52); P.flip = false; P.tint = 1; P.sink = true; P.y = 0; k.play(P, 'stand'); D.sfx('land', { pitch: 0.5 }); k.shake(4); yield 0.6;
-    for (i = 1; i <= 10; i++) { P.y = i * 2; if (i % 5 === 1) { D.sfx('stone', { pitch: 0.4 }); k.puff(P.x + 8, 0, true); } yield 0.07; }
-    P.tint = 0; D.sfx('bell', { pitch: 0.5 }); yield 0.8; k.play(V, 'idle'); D.sfx('draw'); yield 0.9;
+    J.level(false, 78); D.sfx('curtain_fall', { pitch: 0.6 }); k.puff(V.x, 0, true); yield 0.9; V.hidden = true;
+    J.extra = function (g, cam, fy) {                   // the six sink into the chalk, the dead and the spared alike
+      var at = w.now(), hy = fy - 27, x, i, h; box(g, J.sky, 0, 0, 180, hy); box(g, J.ground, 0, hy, 180, 240); if (!line) return;
+      for (i = 0; i < 6; i++) { x = Math.round(18 + i * 29 - cam.x * 0.25); if (down[i] >= 1) continue; h = J.six[i] ? 3 - down[i] * 3 : Math.round(19 * (1 - down[i])); if (J.six[i]) box(g, 15, x - 9, hy - 2, 18, h); else box(g, 15, x - 1, hy - h, 3, h + 1); if (h > 0) box(g, J.ground, x - 11, hy + 1, 22, 4); }
+      if (J.sky !== J.ground) stones(g, fy, at, 12);
+    };
+    D.sfx('land', { pitch: 0.5 }); k.shake(4); k.play(P, 'stand'); yield 0.8; k.go(P, 90, 1.7, k.eLin); P.flip = true; k.play(P, 'walk'); yield* walk(D, 5); k.play(P, 'stand'); D.line('HE WAS THE ONLY ONE WHO KEPT COUNT.', 10); yield 1.0;
+    for (i of [2, 1, 5, 0, 4, 3]) { D.sfx('stone', { pitch: 0.7 - i * 0.04 }); for (var n = 1; n <= 8; n++) { down[i] = n / 8; yield 0.045; } D.sfx('tick_low'); yield 0.24; }
+    D.line(null); yield 0.6; P.flip = false; k.play(P, 'walk'); w.v = 40; yield* walk(D, 3);
+    J.sky = 24; D.sfx('tick_low'); yield* walk(D, 2); J.sky = 12; D.sfx('tick_low'); yield* walk(D, 2); J.sky = 11; line = false; D.sfx('silence'); yield 0.7;      // sky and ground are one page now
+    yield* walk(D, 4); w.v = 0; k.play(P, 'stand'); yield 0.7; P.flip = true; D.sfx('step', { vol: 0.4 }); yield 0.8; P.flip = false; D.sfx('step', { vol: 0.4 }); yield 1.0;
   }
 
   // ---------------------------------------------------------------- FEINT: the line
