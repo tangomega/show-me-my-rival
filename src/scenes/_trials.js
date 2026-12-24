@@ -158,6 +158,7 @@
       // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
+      if (!S.tutorial) yield* R.SceneForge.deed(S, run);
       if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
     };
 

@@ -665,7 +665,7 @@
     G.save();
   }
   function pick(m) {
-    if (S.finish) { if (S.clock < S.finish.from) return; if (m !== 'B') S.finish.sel = m; return; }
+    if (S.finish) return;                       // it is held, not picked (_forge.js, finisher)
     if (S.room && S.room.pick(m)) return;
     if (!S.input || S.choice !== null) return;
     if (!canPick(m)) { sfx('back'); return; }
@@ -966,7 +966,8 @@
         g.save(); g.translate(0, Math.round(wide * (E.H - L.bandY + 2))); drawButtons(g); g.restore();
       } else { drawHud(g); drawButtons(g); }
       if (S.room && S.room.over) S.room.over(g);
-      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY);
+      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3, S.clock < S.finish.from, L.arenaY, S.clock);
+      else if (S.deed) R.SceneForge.drawDeed(g, S.deed, S.clock, L.arenaY + 14);
       if (S.bub && !S.fourth && !(S.room && S.room.choosing && S.room.choosing())) R.UI.bubble(g, 4, L.bandY + 2 + Math.round(wide * Math.max(0, E.H - 50 - L.bandY)), 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.overlay) drawOverlay(g);
     },
@@ -988,7 +989,7 @@
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
       if (S.input && S.room && y >= L.arenaY - 1 && y < L.arenaY + 12) { openLedger(); return; }      // the strip: the rule it is about
       var a = activeAt(x, y), m = btnAt(x, y);
-      if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } return; }
+      if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; S.finish.press(m); } return; }
       if (S.fourth && S.input && y >= L.btnY - 36 && y < L.btnY - 10) { S.press = 'B'; sfx('tick'); return; }      // press7: break off
       if (a >= 0) { S.pressA = a; return; }
       if (m && S.input) { S.press = m; if (canPick(m)) sfx('tick'); return; }
@@ -996,6 +997,7 @@
     },
     up: function (x, y) {
       if (!S) return;
+      if (S.finish) { S.press = null; S.finish.release(); return; }
       if (S.pressA >= 0) { var a = activeAt(x, y); if (a === S.pressA) useActive(a); S.pressA = -1; return; }
       if (S.press) { var m = S.press === 'B' ? (y >= L.btnY - 40 && y < L.btnY - 6 ? 'B' : null) : btnAt(x, y); if (m === S.press) pick(m); S.press = null; }
     },
@@ -1005,11 +1007,13 @@
       k = String(k).toLowerCase();
       if (S.room && S.room.skips && S.room.skips(-1, -1, k)) { S.tapped = true; return; }
       var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.fourth ? 'B' : null;
+      if (m && S.finish) { if (S.clock >= S.finish.from && m !== 'B') { S.press = m; S.finish.press(m); } return; }
       if (m) pick(m); else S.tapped = true;
     },
+    keyup: function (k) { if (S && S.finish && k === S.finish.hold) { S.press = null; S.finish.release(); } },
     // Test hook: public information only (what a player can see on screen).
     peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, book: !!S.overlay, order: S.order ? S.order.slice() : null, choosing: S.room && S.room.choosing ? S.room.choosing() : null, finish: S.finish ? (S.finish.bleed ? 'SGFB' : 'SGF') : null } : null; },
-    pause: function () { if (S && G) G.save(); },
+    pause: function () { if (S && S.finish) { S.press = null; S.finish.release(); } if (S && G) G.save(); },
     back: function () { if (!S) return; if (S.room && S.room.skips && S.room.skips(-1, -1)) S.tapped = true; else if (S.overlay) S.overlay = 0; else openLedger(); },
     resize: function () { if (S) layout(); }       // update() does not run while paused / in hit-stop: keep the layout current
   };
