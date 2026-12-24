@@ -48,6 +48,8 @@
     real: 0,              // unscaled seconds since scene enter (keeps running through hit-stop; for UI blinks)
     frame: 0,
     timeScale: 1,
+    thrift: 0,            // 0..3: how much is saved on a slow machine, see load()
+    work: 0,              // ms of work in a frame, smoothed
     paused: false,
     rotated: false,       // landscape on a touch device: the CSS overlay is up, updates are frozen
     scale: 1,             // device px per internal px
@@ -323,7 +325,7 @@
     raw = (ts - lastTs) / 1000; lastTs = ts;
     if (!(raw > 0)) raw = 0; if (raw > MAX_DT) raw = MAX_DT;
     if (E.paused || E.rotated) raw = 0;
-    t0 = E.debug ? performance.now() : 0;
+    t0 = performance.now();
 
     // transition bookkeeping (real time)
     if (hasNext && trPhase !== 1) { trPhase = 1; trT = 0; trDur = cur ? nxFade : 0; }
@@ -378,6 +380,18 @@
     wasShaking = !!(shX || shY);
     if (E.under) E.under(vctx, shX * E.scale, shY * E.scale, E.scale);
     vctx.drawImage(buf, 0, 0, W, E.H, shX * E.scale, shY * E.scale, cw, ch);
+    load(performance.now() - t0);
+  }
+
+  // How much a machine has to spare. E.thrift: 0 everything as drawn; 1 bodies that only breathe are redrawn every other
+  // frame; 2 all of them are; 3 every third frame. It goes up when the work of a frame (not the display, which
+  // may be slow by itself) nears the 16 ms there are, and comes back only after a long calm, once: no flicker between two looks.
+  var work = 0, workN = 0, calmT = 0, backs = 0;
+  function load(ms) {
+    if (E.paused || ms > 60) return;                             // a scene being built is not the pace of the game
+    work += (ms - work) * 0.05; E.work = work; workN++;
+    if (work > (E.thrift ? 12 : 9.5) && E.thrift < 3 && workN > 40) { E.thrift++; workN = 0; calmT = 0; }
+    else if (work < 4 && E.thrift && backs < 1) { if (++calmT > 1200) { E.thrift--; backs++; calmT = 0; workN = 0; } } else calmT = 0;
   }
 
   function drawDebug(raw, t0) {

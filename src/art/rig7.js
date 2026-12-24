@@ -8,7 +8,8 @@
 // Space of a pose and a skeleton: game units, x forward from between the feet, y UP from the floor, z towards the viewer.
 //   R.Art.anim / fighter / frameImg know the ids k1..k7 and ash7 (frame counts and timings are those of rival, rival2, player)
 //   R.Art.live7(g, a, x, y, clock, mode, col)   the actor a as he is now. mode 0 lit, 1 solid in col, 2 black with an edge in col, 3 the same picture again
-//   R.Art.put7 / ghost7 / pale7 / shoulder7     stills for afterimages, glass and the wheel.   R.Art.free7(who) forgets them
+//   R.Art.snap7(a, canvas or null, col)         the picture of a as it stands, for an afterimage; put7 draws it
+//   R.Art.put7 / ghost7 / pale7 / shoulder7     stills for glass and the wheel.   R.Art.free7(who) forgets them
 //   R.Art.body7(id, ...fallbacks)               the first id that has a body
 (function (R) {
   'use strict';
@@ -313,6 +314,7 @@
             i = (o / C) | 0; w = i / (N - 1); vx = (s.x[o] - s.ox[o]) / s.h; vy = (s.y[o] - s.oy[o]) / s.h; vz = (s.z[o] - s.oz[o]) / s.h; if (!(s.h > 0)) vx = vy = vz = 0;
             fl = M.sin(t * 2.1 + s.x[o] * 0.06 + o * 0.35) * 14 + M.sin(t * 5.3 - s.y[o] * 0.11) * 7;
             l = d * h; if (l > 0.5) l = 0.5; vx += (wx + fl * w * (q.flutter === undefined ? 1 : q.flutter) - vx) * l; vy -= vy * l * 0.8; vz += (fl * 0.4 * w - vz) * l; vy -= (q.weight || 260) * h;
+            if (q.damp && !jump) { l = M.min(0.5, q.damp * h); vx += ((ax - st.ax) / dt - vx) * l; vy += ((ay - st.ay) / dt - vy) * l; }      // damp: how soon it stops swinging about its wearer (default never)
             s.ox[o] = s.x[o]; s.oy[o] = s.y[o]; s.oz[o] = s.z[o]; s.x[o] += vx * h; s.y[o] += vy * h; s.z[o] += vz * h;
             if (mem > 0) { l = mem * (1.4 - 0.7 * w); s.x[o] += (ax + dir * s.rx[o] - s.x[o]) * l; s.y[o] += (ay + s.ry[o] - s.y[o]) * l; s.z[o] += (s.rz[o] - s.z[o]) * l * 1.5; }
           }
@@ -366,14 +368,17 @@
 
   // ================================================================ a body as he is now
   var IMG = null, U32 = null, LUT = null, HN = 7;
+  var ids = 0;
   function makeState(who) {
-    return { who: who, cloth: cloths(BODY[who]), P: new Float32Array(NC), Q: new Float32Array(NC), clip: '', bt: 9, bd: 0.1, clock: -1, time: 0, ax: 0, ay: 0, dir: 1, at: 0, seg: 0, f0: 0, stamp: '', key: -1, n: 0,
+    return { id: ids++, who: who, cloth: cloths(BODY[who]), P: new Float32Array(NC), Q: new Float32Array(NC), clip: '', bt: 9, bd: 0.1, clock: -1, time: 0, ax: 0, ay: 0, dir: 1, at: 0, seg: 0, f0: 0, stamp: '', key: -1, n: 0,
       ix: new Uint8Array(W * H), x0: 0, y0: 0, x1: -1, y1: -1, cv: null, g: null, hist: new Float32Array(HN * 5), hn: 0, hurt: 0, hidden: false, mode: '', px: 0, py: 0, vx: 0 };
   }
   function stateOf(a) { if (!a.rig7 || a.rig7.who !== a.who) { a.rig7 = makeState(a.who); } return a.rig7; }
   function advance(a, clock) {                                  // true if there is something new to draw
     var s = stateOf(a), B = BODY[a.who], d = a.def, dt, wt, t, cut_, dir = a.flip ? -1 : 1, ay = -a.y, i, fresh, back;
     dt = s.clock < 0 ? 0 : clock - s.clock; if (dt < 0) dt = 0; fresh = s.clock < 0 || dt > 0.5;
+    if (R.Engine && R.Engine.thrift && !fresh && (R.Engine.thrift > 2 ? dt < 0.045 && (R.Engine.frame + s.id) % 3 : dt < 0.025 && (R.Engine.frame + s.id & 1)) && s.clip === a.clip && s.f0 === a.f0 && s.seg === a.seg && s.dir === dir && s.mask === (a.mask || '') && a.t >= s.at && !(a.hurt > 0) && (R.Engine.thrift > 1 || d.loop)) {
+      phase(a, d); if (PH.i === s.fi) return false; }               // on a slow machine: every other frame, one body at a time, never a new key pose
     if (dt === 0 && !fresh && s.clip === a.clip && s.at === a.t && s.f0 === a.f0 && s.seg === a.seg && s.px === a.x && s.py === a.y && s.dir === dir && s.mask === (a.mask || '')) return false;
     if (dt > 0.05) dt = 0.05; s.clock = clock; s.time += dt; if (s.time > 1e4) s.time = 0;
     if (s.clip !== a.clip || s.f0 !== a.f0 || s.seg !== a.seg || a.t < s.at) {       // another movement: carry the body over from where it is, but never past the moment of a blow
@@ -464,7 +469,13 @@
     for (y = 0; y < im.h; y++) for (x = 0; x < im.w; x++) { c = im.d[y * im.w + x]; if (c && map) c = map(c, x, y); if (!c) continue; k = (y * im.w + (flip ? im.w - 1 - x : x)) * 4; u[k] = R.Pal.rgb[c][0]; u[k + 1] = R.Pal.rgb[c][1]; u[k + 2] = R.Pal.rgb[c][2]; u[k + 3] = al || 255; }
     g.putImageData(id, 0, 0); cv.hd = true; cv.ox = flip ? -im.ox - im.w : im.ox; cv.oy = im.oy; return cv;
   }
-  function put7(g, cv, x, y) { g.drawImage(cv, half(x) + cv.ox / D, half(y) + cv.oy / D, cv.width / D, cv.height / D); }
+  // The body as it was last painted, in one colour, on a canvas of its own (or the one given): what an afterimage is made of.
+  function snap7(a, cv, col) {
+    var s = stateOf(a), o; if (typeof document === 'undefined' || !(s.x1 >= s.x0)) return null;
+    canvas(s); if (!cv) { cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.hd = true; cv.g7 = cv.getContext('2d'); } else cv.g7.clearRect(0, 0, W, H);
+    o = cv.at = { ix: s.ix, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, dir: s.dir, g: cv.g7, w: 0, h: 0, left: 0 }; lay(o, 1, col, null); o.ix = null; return cv;
+  }
+  function put7(g, cv, x, y) { var o = cv.at; if (o) { g.drawImage(cv, o.left, o.y0, o.w, o.h, half(x) + (o.left - X0) / D, half(y) + (o.y0 - Y0) / D, o.w / D, o.h / D); return; } g.drawImage(cv, half(x) + cv.ox / D, half(y) + cv.oy / D, cv.width / D, cv.height / D); }
   // an afterimage. Never a checkerboard: dith 1 is half there, dith 2 is almost gone
   function ghost7(who, clip, f, flip, col, dith) {
     var im = still(who, clip, f);
@@ -553,7 +564,7 @@
     };
   }
   install();
-  R.Art.put7 = put7; R.Art.ghost7 = ghost7; R.Art.pale7 = pale7; R.Art.shoulder7 = shoulder7; R.Art.live7 = live7; R.Art.free7 = free7;
+  R.Art.snap7 = snap7; R.Art.put7 = put7; R.Art.ghost7 = ghost7; R.Art.pale7 = pale7; R.Art.shoulder7 = shoulder7; R.Art.live7 = live7; R.Art.free7 = free7;
   R.Art.body7 = function () { for (var i = 0; i < arguments.length; i++) if (BODY[arguments[i]] || anim0(arguments[i], 'idle')) return arguments[i]; return 'rival'; };
   R.Rig7 = { body: body, BODY: BODY, POSE: POSE, C: C, K: K, still: still, advance: advance, stateOf: stateOf, W: W, H: H, X0: X0, Y0: Y0 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

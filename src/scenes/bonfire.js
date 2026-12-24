@@ -608,6 +608,7 @@
       if (!S) return;
       var i, f;
       S.clock += dt;
+      if (S.n >= 6 && !S.push && R.Art.place7idle) R.Art.place7idle(1);                   // the last fire: the altar is painted behind it
       if (S.banner < 9) S.banner += dt;
       stepNews(dt);
       if (S.duck > 0 && S.duck < 9) S.duck -= dt;

@@ -28,11 +28,11 @@ const ORDER = [
   'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'art/ghost.js', 'art/icons.js', 'art/backgrounds.js', 'art/arena7.js', 'art/arena7b.js', 'art/rooms_a.js', 'art/rooms_b.js', 'art/rooms_c.js', 'art/room_kiln.js', 'art/room_feast.js', 'art/room_stage.js', 'art/ui.js', 'art/fx.js',
   // the seventh fight's picture (ART7.md)
   'art/pal7.js', 'gfx/lens7.js', 'art/look7.js', 'art/paint7.js', 'art/place7_1.js', 'art/place7_2.js', 'art/place7_3.js', 'art/place7_4.js', 'art/place7_5.js', 'art/place7_6.js', 'art/place7_7.js',
-  'art/rig7.js', 'art/body7_ash.js', 'art/body7_1.js', 'art/body7_2.js', 'art/body7_3.js', 'art/body7_4.js', 'art/body7_5.js', 'art/body7_6.js', 'art/body7_7.js', 'art/fx7.js',
+  'art/rig7.js', 'art/poses7.js', 'art/body7_ash.js', 'art/body7_1.js', 'art/body7_2.js', 'art/body7_3.js', 'art/body7_4.js', 'art/body7_5.js', 'art/body7_6.js', 'art/body7_7.js', 'art/fx7.js', 'art/hit7.js',
   'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js',
   'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/trials.js',
   'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js',
   'core/engine.js'
 ];
 

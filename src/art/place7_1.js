@@ -500,11 +500,13 @@
   }
 
   // ================================================================================================ build and draw
-  function build() {
+  function* build() {                                     // yields between layers: see warm() in paint7.js
     var i, c, g, w, h; NT = noise(); CAN = [];
-    A = { gl: [], wall: wall(), saint: saint(), piers: piers(), floor: floorL(), run: runner(), pat: [patch(0), patch(1)], beam: [beam(0, 1), beam(0, 4, 1), beam(1, 4, 1)] };
-    for (i = 0; i < 5; i++) A.gl.push(glass(i));
-    A.altar = altar(); A.tomb = tombs(); A.hearse = hearse(); A.fl = flames(); A.cen = censer(); A.ban = banners(); A.near = near(); A.crack = cracks();
+    A = { gl: [], pat: [], beam: [] }; yield;
+    A.wall = wall(); yield; A.saint = saint(); yield; A.piers = piers(); yield; A.floor = floorL(); yield; A.run = runner(); yield; A.pat.push(patch(0), patch(1)); yield;
+    A.beam.push(beam(0, 1)); yield; A.beam.push(beam(0, 4, 1)); yield; A.beam.push(beam(1, 4, 1)); yield;
+    for (i = 0; i < 5; i++) { A.gl.push(glass(i)); yield; }
+    A.altar = altar(); yield; A.tomb = tombs(); yield; A.hearse = hearse(); A.fl = flames(); A.cen = censer(); yield; A.ban = banners(); yield; A.near = near(); yield; A.crack = cracks(); yield;
     // the altar once more, upside down, for the polish of the floor: softened down its length, fading out
     w = A.altar.w >> 1; h = 50; c = canvas(w, h); g = c.getContext('2d'); g.translate(0, h); g.scale(1, -1); g.imageSmoothingEnabled = true; g.drawImage(A.altar.cv, 0, A.altar.h - 104, A.altar.w, 100, 0, 0, w, h);
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; i = g.createLinearGradient(0, 0, 0, h); i.addColorStop(0, 'rgba(0,0,0,.8)'); i.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = i; g.fillRect(0, 0, w, h); A.mir = c;

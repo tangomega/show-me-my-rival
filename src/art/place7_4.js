@@ -235,7 +235,7 @@
     ell(g, x, y + 0.4, max(0.3, r - w * 0.7), 1, a * 0.75, C.dk); ell(g, x, y, r, 0.5 + 0.2 * a, a * 0.8, A.kg > 0.5 ? C.gl : C.wl);
   }
 
-  function build(z) {
+  function* build(z) {                                    // yields between layers: see warm() in paint7.js
     var q = z.R; Z = z; cl = Z.cl; mix = Z.mix; smooth = Z.smooth; rnd = Z.rnd; vn = Z.vn; fbm = Z.fbm; hex = R.Pal.hex;
     C = {
       moon: [q.night[2], q.steel[2], q.steel[3], q.steel[4], q.steel[5]], dark: [q.night[0], q.night[1], q.bronze[1], q.bronze[2], q.gold[2]],
@@ -246,7 +246,8 @@
       deep: [q.night[0], q.teal[0], q.teal[1]], dk: q.teal[0], dk2: q.night[1], lt: q.steel[3], wl: q.steel[4], gl: q.gold[4], bl: q.steel[4], bl2: q.steel[3], bl3: q.steel[2], bone: q.bone[3], bone2: q.bone[1], fl: q.ember[4], fl2: q.ember[3], wax: q.bone[2], g3: q.gold[3]
     };
     A = { n: -1, e: -1, k: 0, kg: 0, t: -9 };
-    paths(); moons(); skies(); A.ring = glow(); dawns(); slots(); rows(66); A.near = nears(z.R.steel[1], z.R.steel[2]); A.nearg = nears(z.R.bronze[1], z.R.bronze[2]); A.mask = maskArt(); water();
+    paths(); yield; moons(); yield; skies(); yield; A.ring = glow(); yield; dawns(); yield; slots(); yield; rows(66); yield;
+    A.near = nears(z.R.steel[1], z.R.steel[2]); yield; A.nearg = nears(z.R.bronze[1], z.R.bronze[2]); yield; A.mask = maskArt(); yield; water(); yield;
     A.sk = buf(SX * 2, SH * 2); A.sg = A.sk.getContext('2d'); A.mc = buf(MR * 4, MR * 4); A.mg = A.mc.getContext('2d'); A.tc = buf(MR * 4, MR * 4); A.tg = A.tc.getContext('2d');
     A.sh = sheet(MR * 3, MR * 3, function (X, Y, p) { var d = M.hypot(X - MR * 3, Y - MR * 3); p.r = p.g = p.b = 0; p.a = 1 - smooth(MR * 3 - 26, MR * 3 - 1, d) ; });
   }

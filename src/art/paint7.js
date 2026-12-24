@@ -1,7 +1,9 @@
 // SHOW ME MY RIVAL - the brushes for the seven places of the seventh fight (ART7.md), at twice the game's pixel density.
 //
 // A place is one file, src/art/place7_<id>.js, which registers R.Art.PLACE7[id] = {
-//   build(Z),                         paints every layer once (indexed pixels, baked to canvases)
+//   build(Z),                         paints every layer once (indexed pixels, baked to canvases): a generator that yields
+//                                     between layers, or a function with `steps`, the same work as a list of functions.
+//                                     No single step over 25 ms on a desk machine: a slow phone takes six times as long
 //   back(g, t, cx, fy, o), front(g, t, cx, fy, o)      draws them; g is in game units, cx = world x at the picture's left edge
 // } and its light as R.Art.LOOK7[id].  o = { floorY, k, souls, held, flash, swing, hand, strings, tilt, reflect, bottom }.
 //
@@ -87,8 +89,27 @@
 
   var Z = { D: D, h32: h32, rnd: rnd, cl: cl, smooth: smooth, mix: mix, vn: vn, fbm: fbm, tone: tone, lay: lay, set: set, get: get, box: box, each: each, poly: poly, disc: disc, line: line, rim: rim, done: done, half: half, put: put, floorLay: floorLay, shear: shear, plane: plane, dot: dot, R: R.Pal.R7 };
   R.Art.PLACE7 = PLACE; R.Art.paint7 = Z;
-  function prep(id) { var q = PLACE[id]; if (q && !BUILT[id] && typeof document !== 'undefined') { BUILT[id] = true; q.build(Z); } return q; }
-  R.Art.place7prep = prep;
+  // A place is painted once: all at once by prep(), or by warm(), whole steps for about `ms` at a time while something else
+  // is on the screen. warm() -> true when nothing is left to paint. What warm() has begun, prep() finishes.
+  function* listed(q) { for (var i = 0; i < q.steps.length; i++) { q.steps[i](Z); yield; } }
+  function warm(id, ms) {
+    var q = PLACE[id], end, j;
+    if (!q || BUILT[id] === true || typeof document === 'undefined') return true;
+    if (!BUILT[id]) { j = q.steps ? listed(q) : q.build(Z); BUILT[id] = j && j.next ? j : true; }
+    end = performance.now() + ms;
+    while (BUILT[id] !== true) { if (BUILT[id].next().done) BUILT[id] = true; else if (performance.now() >= end) return false; }
+    return true;
+  }
+  function prep(id) { warm(id, 1e9); return PLACE[id]; }
+  // One step now and then, each paid for with four times as long a rest, so that a slow machine is not kept busy by it.
+  var rest = 0;
+  function idle(id) {
+    var t = performance.now(), done;
+    if (t < rest) return false;
+    done = warm(id, 0); rest = performance.now(); rest += (rest - t) * 4;
+    return done;
+  }
+  R.Art.place7prep = prep; R.Art.place7warm = warm; R.Art.place7idle = idle;
   R.Art.place7 = function (g, id, t, cx, fy, o, front) {
     var q = prep(id); if (!q) return false;
     g.save(); g.beginPath(); g.rect(0, 0, W, o.bottom || fy + 44); g.clip();

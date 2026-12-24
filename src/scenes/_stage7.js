@@ -132,8 +132,8 @@
     if (flip) img = R.Pix.flipX(img);
     return (row[k] = R.Pix.toCanvas(img));
   }
-  function drawGhost(g, def, who, clip, f, flip, col, dith, x, y) {
-    var cv = ghostCv(def, who, clip, f, flip, col, dith);
+  function drawGhost(g, def, who, clip, f, flip, col, dith, x, y, snap) {
+    var cv = snap || ghostCv(def, who, clip, f, flip, col, dith);
     if (cv.hd) { R.Art.put7(g, cv, x, y); return; }        // a body of twice the density (src/art/rival7.js) places itself
     g.drawImage(cv, Math.round(x) - (cv.width >> 1), Math.round(y) - cv.height);
   }
@@ -210,6 +210,7 @@
       if (a.sink) return;
       var q = gh[gi = (gi + 1) % GN];
       q.life = q.l0 = life || 0.16; q.def = a.def; q.who = a.who; q.clip = a.clip; q.f = frameOf(a); q.flip = a.flip; q.x = a.x; q.y = a.y; q.col = col || a.tcol; q.vx = vx || 0;
+      q.snap = a.def.hd && !arena ? q.own = R.Art.snap7(a, q.own || null, q.col) : null;
     }
     function slash(x, y, r, ang, sweep, th, sy, big) {
       var q = sl[si = (si + 1) % SN];
@@ -314,11 +315,11 @@
       var k, j, who, names = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash'];
       for (k in ALT) names.push(k);
       warm.length = 0; warmI = warmF = warmFl = 0;
-      for (k = 0; k < 2; k++) { who = k ? P : V; for (j = 0; j < names.length; j++) if (R.Art.anim(who.who, names[j])) warm.push(who, names[j]); }
+      for (k = 0; k < 2; k++) { who = k ? P : V; if (who.def && who.def.hd && st.act !== 7) continue; for (j = 0; j < names.length; j++) if (R.Art.anim(who.who, names[j])) warm.push(who, names[j]); }
     }
     function warmStep() {                      // bake one unseen frame per tick, so no blow ever pays for its own art
       var a, d;
-      if (warmI >= warm.length) return;
+      if (warmI >= warm.length || !breathing && warm[warmI].def.hd) return;
       a = warm[warmI]; d = R.Art.anim(a.who, warm[warmI + 1]);
       if (d) R.Art.fighter(warmG, a.who, warm[warmI + 1], warmF, 0, 0, warmOpt(a));
       if (!warmFl) warmFl = 1; else { warmFl = 0; warmF++; }
@@ -385,6 +386,10 @@
     function bakeNext() {
       var r = R.Game && R.Game.run, f = r && r.duelN === 7 && r.form7, k, now = performance.now(), slow = now - lastBake > 21;
       lastBake = now; if (!f || !R.Art.arena7warm || (k = f.indexOf(st.act)) < 0) return;
+      if (hd && R.Art.PLACE7) {                                     // the painted places: in whole steps, and only while you think
+        if (breathing) for (k++; k < f.length; k++) if (!baked[f[k]] && R.Art.PLACE7[f[k]]) { if (R.Art.place7idle(f[k])) baked[f[k]] = true; return; }
+        return;
+      }
       for (k++; k < f.length; k++) if (!baked[f[k]]) { if (R.Art.arena7warm(f[k], breathing ? (slow ? 3 : 6) : slow ? 1 : 2.5)) baked[f[k]] = true; return; }
     }
     // how near the end of it we are, 0..1: what he has lost, and what hangs in the air between them
@@ -582,7 +587,7 @@
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
+      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
         wg.fillStyle = hex(sil.bg); wg.fillRect(0, 0, W, h); if (hd && R.Art.fx7) R.Art.fx7.field(wg, sil, h, ox, fy); drawWheel(wg, 0, fy, V === first ? sil.b : sil.a, 0);
