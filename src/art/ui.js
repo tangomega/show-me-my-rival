@@ -184,6 +184,13 @@
   //   icon   = move letter 'S'|'G'|'F' (20x20 icon above the label when the button is tall, else 10x10 beside it)
   //            or any sprite name (drawn centred as a 12x12 icon)
   //   accent = palette index of the move-colour stripe;  broken = cracked "not legal this turn" overlay
+  // 7 by 7: what a loss would be the last of.
+  function skull(g, x, y, c) {
+    var h = R.Pal.hex;
+    g.fillStyle = h[c]; g.fillRect(x + 1, y, 5, 5); g.fillRect(x, y + 1, 7, 3); g.fillRect(x + 1, y + 5, 1, 2); g.fillRect(x + 3, y + 5, 1, 2); g.fillRect(x + 5, y + 5, 1, 2);
+    g.fillStyle = h[1]; g.fillRect(x + 1, y + 2, 2, 1); g.fillRect(x + 4, y + 2, 2, 1);
+  }
+
   function button(g, x, y, w, h, label, st) {
     x |= 0; y |= 0; w |= 0; h |= 0;
     if (w < 12 || h < 12) return;
@@ -197,7 +204,7 @@
     if (cv) g.drawImage(cv, x, y);
 
     if (isMove && h >= 36 && A) {
-      cy = y + ((h - 34) >> 1) + off;                       // 20 icon + 4 gap + 7 text, sitting above the stripe
+      cy = y + (st.foot ? 4 : (h - 34) >> 1) + off;         // 20 icon + 4 gap + 7 text, sitting above the stripe (foot: above a line of numbers)
       cx = x + ((w - 20) >> 1);
       A.sprite(g, state >= 3 ? ICON2_OFF[icon] : ICON2[icon], cx, cy);
       if (label) R.Font.draw(g, label, x + (w >> 1), cy + 24, text, CENTER);
@@ -295,5 +302,5 @@
 
   function hit(px, py, x, y, w, h) { return px >= x && py >= y && px < x + w && py < y + h; }
 
-  R.UI = { panel: panel, button: button, bubble: bubble, bubbleH: bubbleH, bar: bar, hit: hit };
+  R.UI = { panel: panel, button: button, skull: skull, bubble: bubble, bubbleH: bubbleH, bar: bar, hit: hit };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

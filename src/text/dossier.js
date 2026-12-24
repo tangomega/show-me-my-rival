@@ -67,11 +67,11 @@
   // "{ctxPhrase}, you {moveLower} {pct}% of the time." Lower case, at most 28 characters.
   function ctxOf(id, o) {
     switch (id) {
-      case 'fav_move': return 'in general';
+      case 'fav_move': return 'as a rule';
       case 'opening': return 'on the first turn';
       case 'after_loss': return 'after you take a hit';
       case 'after_win': return 'after you land a hit';
-      case 'repeat': return 'given the chance';
+      case 'repeat': return 'from turn to turn';
       case 'two_step': return o.prevMove ? 'after a ' + o.prevMove : 'after your last move';
       case 'loop3': return (o.a && o.b) ? 'after ' + o.a + ' then ' + o.b : 'in your little waltz';
       case 'low_hp': return "when you're nearly dead";
@@ -82,7 +82,7 @@
       case 'deathblow_nerves': return 'at three pips';
       case 'broken_panic': return 'with your guard broken';
       case 'vs_broken': return 'when my guard is broken';
-      case 'predictability': return 'in general';
+      case 'predictability': return 'as a rule';
       case 'broken_habit':
         if (o.ctx) return o.ctx;
         if (o.habit && o.habit !== 'broken_habit') return ctxOf(o.habit, o);
@@ -452,8 +452,8 @@
         var how = lm ? "A " + lm : "A win";
         rows.push({ id: 'lastWin', label: 'LAST WIN', value: lr !== null ? 'RUN ' + Math.round(lr) : (lm ? lm.toUpperCase() : 'ONCE'), jab:
           lh === null ? how + " finished me. I replay it nightly."
-          : lh <= 3 ? how + ", with " + Math.round(lh) + " health left. Barely counts."
-          : how + ", with " + Math.round(lh) + " health left. I replay it." });
+          : lh <= 3 ? how + ", with " + Math.round(lh) + " HP left. Barely counts."
+          : how + ", with " + Math.round(lh) + " HP left. I replay it." });
       }
 
       if (sw >= 1) rows.push({ id: 'streak', label: 'STREAK', value: plural(Math.round(sw), 'WIN', 'WINS'), jab: band(sw, [
@@ -540,6 +540,14 @@
     ash_of_forgetting: { name: "Ash of Forgetting", flavor: "Feed the fire its notes. (I'll only rewrite them.)" },
     last_candle: { name: "Last Candle", flavor: "When the rest go dark, this one refuses." },
     ember_hoard: { name: "Ember Hoard", flavor: "Warmth, saved for the worst night." },
+    oath_S: { name: "Oath of Steel", flavor: "Say it with the blade, every time." },
+    oath_G: { name: "Oath of Stone", flavor: "Patience, sworn aloud." },
+    oath_F: { name: "Oath of Smoke", flavor: "A promise to never mean it." },
+    open_vein: { name: "Open Vein", flavor: "One cut. The rest is waiting." },
+    glass_heart: { name: "Glass Heart", flavor: "It rings beautifully. Once." },
+    held_breath: { name: "Held Breath", flavor: "Everything, at once, after nothing." },
+    long_fall: { name: "The Long Fall", flavor: "The first step is small. Then it is not." },
+    restless_hands: { name: "Restless Hands", flavor: "They will not do the same thing twice." },
     relic_ashen_flask: { name: "Ashen Flask", flavor: "It tastes of the last fire. It helps anyway." },
     relic_dented_buckler: { name: "Dented Buckler", flavor: "Every dent is a blow that did not kill you." },
     relic_rusty_nail: { name: "Rusty Nail", flavor: "Pulled from a pew. It was holding a grudge." },
@@ -559,7 +567,7 @@
     lose_3_row: { name: "A Tradition", how: "Lose 3 runs in a row. No effort required." },
     reach_3: { name: "Third Bell", how: "Reach duel 3. The bar is on the floor." },
     reach_5: { name: "The Wake", how: "Reach duel 5. I'll act surprised." },
-    reach_7: { name: "The Altar", how: "Reach duel 7. Bring a candle for the altar." },
+    reach_7: { name: "The Altar", how: "Reach duel 7. I'll leave the door open." },
     first_win: { name: "Unmasked", how: "Beat me. All of me. Good luck." },
     win_2: { name: "Not a Fluke", how: "Beat me twice. Once was a rounding error." },
     win_3: { name: "Daybreak", how: "Beat me three times. I'll allow a sunrise." },
@@ -600,62 +608,94 @@
     embers: { name: "EMBERS", line: "Tension never falls below one pip." },
     called_shot: { name: "CALLED SHOT", line: "Obey, lose: +2. Defy, win: its guard breaks." },
     // the other faces (R.Run.BOSSES phase `cards`)
-    jester: { name: "THE JESTER", line: "It lies often. A lying stance: winner deals +1." },
+    jester: { name: "THE JESTER", line: "It lies often. When its stance was a lie, the winner deals 1 more." },
     mourner: { name: "THE MOURNER", line: "Its ripostes deal +1. Its first wound is dulled." },
     blank: { name: "THE BLANK", line: "It shows no stance. Read it anyway." },
-    hours: { name: "THE HOURS", line: "Four short fights. Each bell raises the tension." },
+    hours: { name: "THE HOURS", line: "The bell has rung. Tension never falls below one pip." },
     bell_1: { name: "COMPLINE", line: "Tension never falls below one pip." },
     bell_2: { name: "MATINS", line: "Tension never falls below two pips." },
     bell_3: { name: "LAUDS", line: "Every exchange is a Deathblow." },
     borrower: { name: "THE BORROWER", line: "It holds a copy of your boons." },
     likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
-    reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." }
+    reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
+    // the seventh fight (SEVENTH.md)
+    balance: { name: "THE BARS", line: "One under each health. Fill its bar and you win this stage. Fill yours: 2 more damage." },
+    stagger: { name: "YOUR BAR", line: "The bar under your health. A clash fills it by 2, a lost blow by 1 to 3. Full: 2 damage." },
+    law_one_lie: { name: "ONE LIE", line: "You see its next three stances at once. Exactly one is false." },
+    law_one_truth: { name: "ONE TRUTH", line: "You see its next three stances at once. Exactly one is true." },
+    law_no_repeat: { name: "NO TWO ALIKE", line: "Its next three blows, without stances: one Strike, one Guard, one Feint, in any order." },
+    law_echo: { name: "THE ECHO", line: "Its next three blows: one and two differ. The third repeats one of them." },
+    thief: { name: "THE THIEF", line: "It holds one of your moves. Win or clash to take it back." },
+    open_mind: { name: "THE OPEN MIND", line: "The eye sits over the move it expects. It often counters that." },
+    // Which of these open a movement and which wait for their moment: R.Run.cfg().cards / .later
+    wheel: { name: "THE WHEEL", line: "The move in the gold frame hits for half and adds nothing to its bar. A clash with it costs you 1." },
+    wheel_2: { name: "THE WHEEL TURNS", line: "Each win of yours turns it. The coloured lines show where each move would take it." },
+    wheel_3: { name: "THE DARK BLADE", line: "While it is in the gold frame, your wins add nothing to its bar, and it does not bleed." },
+    learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
+    edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
+    lesson: { name: "WHAT IT KEPT", line: "Your habit from last time does 0 and costs you 2. Do something else twice: it forgets." },
+    habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way once, and it notices." },
+    hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
+    hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
+    hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint fills its bar by 2 more." },
+    hand_B: { name: "DARK HAND", line: "Three dark blades: it starts each movement 1 HP down." },
+    scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act begins. Six: 2." },
+    bulwark: { name: "THE BULWARK", line: "Its bar is 2 longer here, and it blocks 1 of your first hit." },
+    burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
+    recital: { name: "SIX ENDINGS", line: "The blows that ended six fights. Beat one and it is yours: +2, once. Or it is the Rival's." },
+    all_back: { name: "EVERYTHING COMES BACK", line: "One more place each turn, and all of them stay. Until then it survives one deadly hit." },
+    fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
+    fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
+    fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },
+    fierce_6: { name: "FIERCER", line: "You met that challenge. The stake starts at 2." },
+    fierce_11: { name: "FIERCER", line: "You met that challenge. Your falls cost 1 more." },
+    fierce_12: { name: "FIERCER", line: "You met that challenge. Its moves are only rubbed out to 2." },
+    fierce_7: { name: "FIERCER", line: "You met that challenge. The late blow hits for 2." },
+    returns: { name: "ONCE MORE", line: "One rule of tonight comes back." },
+    six: { name: "THE SIX", line: "Each shrugs off the blow that ended it, once." },
+    six_2: { name: "TWO AT ONCE", line: "Land 3 or more, or fill their bar, and two go down." },
+    six_3: { name: "IT CUT YOU AND LEFT", line: "The rest hit 2 harder. The next Rival: +1 health, 3 at most." },
+    six_4: { name: "NOTHING THERE", line: "That blow found nothing. You gain a pip, and the next time it lands." },
+    toll: { name: "THE TOLL", line: "When the count ends, it shows no stance, and hits and bars count double, or triple." },
+    toll_2: { name: "HOLD THE BELL", line: "A clash stops the count for a turn." },
+    wager: { name: "THE WAGER", line: "It bets that you repeat your last move. Repeat it and lose: the stake is added." },
+    strings: { name: "THE STRINGS", line: "Each move you play is gone. The blow hangs over whoever lost last." },
+    wager_2: { name: "THE STAKE", line: "Win with another move and the stake is yours to deal. Each repeat raises it, up to 3." },
+    late: { name: "THE LATE MIRROR", line: "The move you played last turn strikes again, against this turn's blow." },
+    left_2: { name: "THE STORM CAME ALONG", line: "Every tie brings lightning. You both lose 1." },
+    left_3: { name: "ONE OF PAPER", line: "It stands before the Rival. Your first hit only cuts it, but shakes the Rival twice as much." },
+    left_5: { name: "THE BELL CAME ALONG", line: "Every 3rd exchange it falls, and all hits are doubled." },
+    left_6: { name: "HEALTH HANGS HERE", line: "Win two exchanges running and you get 3. So can it." },
+    scale: { name: "THE SCALE", line: "Strike weighs 2, Guard 1, Feint 0. Heavy sinks. A tie: the lower one slips. Fall at 3." },
+    page: { name: "THE PAGE", line: "Every stroke cuts 2. A move you play drops to 1. The others grow by 1, up to 3." },
+    page_2: { name: "THREE STROKES", line: "One lands at once. The other two cut deeper, or close your last wound. You say which." },
+    left_11: { name: "THE FLOOR STILL TIPS", line: "Lose two exchanges running and you slide: the next hit you take is 1 more. So does it." },
+    left_12: { name: "RUBBED OUT", line: "The last blow each of you drew back there is rubbed out. It takes 2 at most." },
+    left_7: { name: "A PANE CAME ALONG", line: "Your move of two turns ago strikes again. If it wins, it takes 1. If it loses, you do." },
+    late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }
   };
 
-  // The faces it can wear in the final duel (keys are R.Run.BOSSES ids).
+  // The seventh duel as announced before it, and the four masks it used to open in (ids kept for old saves; the lines
+  // describe the mask only, because the fight is now shaped by how the run was played).
   var BOSSES = {
-    omen: "waits at the altar tonight.",
+    // duel 1's card (omenName, omen): what the wheel will be
+    omenName: "THE SEVENTH DUEL",
+    omen: "Each blow that beats it is one it brings to the altar.",
+    // the last bonfire, under NEXT: DUEL 7, by the blow most of the six blades hold (_even: none does)
+    lastFire_S: "ITS BLADES: MOSTLY STRIKE",
+    lastFire_G: "ITS BLADES: MOSTLY GUARD",
+    lastFire_F: "ITS BLADES: MOSTLY FEINT",
+    lastFire_B: "ITS BLADES: MOSTLY BLEED",
+    lastFire_even: "ITS BLADES: MIXED",
     atAltar: "AT THE ALTAR",
-    earned: "A new face waits at the altar.",
+    earned: "It learned from that.",
     winsLabel: "BEATEN {n}",
     unbeaten: "UNBEATEN",
     unseen: "Beat the face before it to meet this one.",
-    unmasked: { name: "The Unmasked", icon: "mask_porcelain", line: "The mask breaks. What is under it calls your moves." },
-    three_faced: { name: "The Three-Faced", icon: "mask_jester", line: "Three masks, three moods: the liar, the mourner, the blank." },
-    hours: { name: "The Hours", icon: "mask_mourner", line: "Four short fights. Each bell raises the tension." },
-    reflection: { name: "The Reflection", icon: "mask_blank", line: "It stops predicting you and starts being you." }
-  };
-
-  // The Vigil (stakes). Seven lights; each one the player puts out hands the Rival what it guarded.
-  // Keys are R.Run.VIGIL ids. rule may use {heal} {base} {hp}. line = the Rival, on that light going out.
-  var VIGIL = {
-    title: "THE VIGIL",
-    intro: "Seven lights keep watch over you. Put one out, and what it guarded is mine.",
-    earnFirst: "Beat the Unmasked to earn the right to put it out.",
-    earnNext: "Win with every earned light out to earn this one.",
-    allLit: "ALL SEVEN LIT",
-    dark: "{n} DARK",
-    lightless: "LIGHTLESS",
-    lit: "LIT", out: "OUT", locked: "LOCKED",
-    earned: "You may put it out. {rule}",
-    lightlessWon: { name: "Lightless", how: "You beat it in the dark. There is nothing darker." },
-    armed: "It did not come empty-handed.",
-    lights: {
-      benefit_of_doubt: { name: "The Benefit of the Doubt", rule: "It acts on what it knows one duel sooner.",
-        line: "I used to wonder if I had you right. I have stopped wondering." },
-      kinder_fire: { name: "The Kinder Fire", rule: "Bonfires heal {heal}, not {base}.",
-        line: "The fire was kind to you. I had a word with it." },
-      honest_face: { name: "The Honest Face", rule: "Its stances start lying one duel sooner.",
-        line: "I wore an honest face for you. It never fit." },
-      empty_hand: { name: "The Empty Hand", rule: "It arrives with a boon already drafted.",
-        line: "I used to arrive with nothing. Manners. I am past them." },
-      moments_peace: { name: "A Moment's Peace", rule: "No healing between the phases of the last duel.",
-        line: "You caught your breath while I changed. Not tonight." },
-      glass_jaw: { name: "The Glass Jaw", rule: "It has +{hp} health in every fight.",
-        line: "You thought my jaw was glass. I let you think it." },
-      unsaid: { name: "The Unsaid", rule: "It calls your move out loud in every duel.",
-        line: "Some things I was too polite to say. I am cured." }
-    }
+    unmasked: { name: "The Unmasked", icon: "mask_porcelain", line: "The plain mask. A sword and good manners." },
+    three_faced: { name: "The Three-Faced", icon: "mask_jester", line: "The painted grin. It doesn't come off well." },
+    hours: { name: "The Hours", icon: "mask_mourner", line: "The mourning mask. Somebody has to attend." },
+    reflection: { name: "The Reflection", icon: "mask_blank", line: "The blank mask. You'll see someone in it." }
   };
 
   // ------------------------------------------------------------------ menus
@@ -698,7 +738,93 @@
     strike: "STRIKE",
     guard: "GUARD",
     feint: "FEINT",
-    rotate: "ROTATE YOUR DEVICE"
+    rotate: "ROTATE YOUR DEVICE",
+
+    // the seventh fight (SEVENTH.md). {move} is a move name; the scene upper-cases it.
+    // seventh_holds names the stolen move, seventh_cannot the move that beats it (the Rival may not play that one).
+    seventh_act_1: "THE ALTAR",
+    seventh_act_2: "THE STORM",
+    seventh_act_3: "THE THIEF",
+    seventh_act_4: "SHOW ME MY RIVAL",
+    seventh_act_5: "THE TOLL",
+    seventh_act_6: "THE WAGER",
+    seventh_act_7: "THE LATE MIRROR",
+    seventh_act_11: "THE SCALE",
+    seventh_act_12: "THE PAGE",
+    seventh_act_8: "THE SIX",
+    // THE SIX: the line under the six (what cannot fell the one that stands there), the tag on that button, what a blow did
+    seventh_six_law: "{move} CANNOT FELL THIS ONE",
+    seventh_six_none: "NO HIT",
+    seventh_six_one: "FELLED",
+    seventh_six_two: "TWO FALL",
+    seventh_six_break: "THEIR BAR IS FULL",
+    seventh_six_gone: "IT CUTS, AND IS GONE",
+    // the wheel: what the top blade resists, the blade after it, a blow that is nowhere on it
+    seventh_wheel_S: "RESISTS STRIKE",
+    seventh_wheel_G: "RESISTS GUARD",
+    seventh_wheel_F: "RESISTS FEINT",
+    seventh_wheel_B: "RESISTS BLEED",
+    seventh_wheel_next: "NEXT",
+    seventh_wheel_never: "NEVER LEARNED",
+    seventh_learned: "IT LEARNED {move}",
+    seventh_burning: "WIN WITH {move}: +{n} DAMAGE",
+    // his habit, once it has shown itself: what it follows, and what he always does then
+    seventh_habit_c: "AFTER A CLASH: IT {move}",
+    seventh_habit_r: "AFTER ITS HIT: IT {move}",
+    seventh_habit_p: "AFTER YOUR HIT: IT {move}",
+    seventh_habit_saw: "IT SAW WHY YOU WON",
+    seventh_habit_wary: "MAYBE IT {move}. IT SAW YOU LOOK",
+    seventh_habit_drop: "IT WILL NOT DO THAT AGAIN",
+    // what it kept of the last seventh fight: it waits for a move this very turn, that move was played, it has given up on it
+    seventh_lesson_waits: "IT COUNTERS YOUR {move} NOW",
+    seventh_lesson_hit: "IT KEPT THIS ONE",
+    seventh_lesson_less: "ONCE MORE, AND IT FORGETS",
+    seventh_lesson_drop: "IT FORGETS IT",
+    seventh_hold_clash: "WIN A TURN TO FILL ITS BAR",
+    seventh_brink: "NOW ANY HIT CAN END IT",
+    // the toll: the count, the exchange on 0, a clash that holds it
+    seventh_toll: "TOLL {n}",
+    seventh_toll_0: "NO STANCE",
+    seventh_double: "DOUBLE",
+    // the wager: the bet and its stake on one line, or apart
+    seventh_bet: "IT BETS: {move}",
+    seventh_stake: "STAKE {n}",
+    seventh_bet_line: "IT BETS: {move}, STAKE {n}",
+    seventh_late: "ONE BEAT LATE",
+    // one line each, up to 172 px
+    seventh_law_one_lie: "THREE STANCES. ONE IS A LIE.",
+    seventh_law_one_truth: "THREE STANCES. ONE IS TRUE.",
+    seventh_law_no_repeat: "THREE BLOWS. NO TWO ALIKE.",
+    seventh_law_echo: "THE THIRD REPEATS ONE BEFORE IT.",
+    // the finisher (positions 1 to 3) and the ending (movement 4)
+    seventh_choose: "CHOOSE THE BLOW",
+    seventh_fin_S: "CUT DEEP",
+    seventh_fin_S_line: "It starts 5 HP down",
+    seventh_fin_G: "BIND YOUR WOUNDS",
+    seventh_fin_G_line: "You heal {n}",
+    seventh_fin_G_none: "You block 2 of the next hit",
+    seventh_fin_F: "SHAKE IT",
+    seventh_fin_F_line: "Its bar starts filled by 4",
+    seventh_fin_closed: "IT KNOWS THIS ONE",
+    seventh_end_S: "END IT",
+    seventh_end_G: "LOWER THE BLADE",
+    seventh_end_F: "TAKE THE MASK",
+    // posture, theft, the open mind
+    seventh_posture: "BAR",
+    seventh_posture_r: "ITS BAR IS FULL",
+    seventh_posture_p: "YOUR BAR IS FULL: -{n}",
+    seventh_holds: "IT HOLDS YOUR {move}",
+    seventh_cannot: "SO IT CANNOT {move}",
+    seventh_returned: "YOURS AGAIN",
+    seventh_reads: "IT READS YOU",
+    // the false victory: the same labels as src/scenes/victory.js, so nothing gives it away
+    seventh_over: "IT IS OVER",
+    seventh_over_line: "You won. I'll miss the noise.",
+    seventh_over_turns: "TURNS",
+    seventh_over_score: "PREDICTABILITY",
+    seventh_over_move: "FINISHING MOVE",
+    seventh_over_hp: "HP LEFT",
+    seventh_over_tap: "TAP TO CONTINUE"
   };
 
   // ------------------------------------------------------------------ exports
@@ -725,7 +851,6 @@
   T.arenas = ARENAS;
   T.duelNames = DUEL_NAMES;
   T.rules = RULES;
-  T.vigil = VIGIL;
   T.bosses = BOSSES;
   T.ui = Object.assign({}, T.ui || {}, UI);
   if (T.taunts) T.taunts.dossier_headers = flatHeaders;   // the section-16 category name
