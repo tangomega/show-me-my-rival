@@ -30,7 +30,7 @@ art/ui.js  art/fx.js
 audio/audio.js  audio/rooms.js  audio/rooms2.js
 text/strings.js  text/taunts.js  text/dossier.js  text/forge.js  text/trials.js
 ai/brain.js
-game/boons.js  game/combat.js  game/trials.js  game/altar.js  game/forge.js  game/run.js
+game/boons.js  game/combat.js  game/trials.js  game/altar.js  game/forge.js  game/scenes7.js  game/things7.js  game/run.js
 core/engine.js
 scenes/*.js (alphabetical)
 main.js
@@ -296,6 +296,19 @@ R.Forge.doors(run, n) -> [roomId, roomId]|null ; takeDoor(run, n, roomId) -> boo
 ```
 
 `R.SceneForge` (`src/scenes/_forge.js`) draws it. `yield* R.SceneForge.finisher(S)` is the kneel: it waits for the player's blow, calls `endWith`, saves and returns the blow; `drawFinisher` draws the three offers over the move buttons; `learned(S)` shows the new scar.
+
+## R.Scenes7 — `src/game/scenes7.js` (pure)
+
+Which fight scene of the seventh fight an exchange becomes. The header of the file explains every field of a scene.
+
+```
+R.Scenes7.add(def)                         // registers a scene; throws when it is unsound
+R.Scenes7.pick(run, meta, { act, cell, side, pose, earned, end, rng }) -> { scene, whole, from, reset } | null
+R.Scenes7.done(meta, id)                   // it was seen: next time only its last seconds play
+R.Scenes7.calls(run) / called(scene, calls)   // what the run calls: blows, rooms, cards, temper, body
+```
+
+`run.scenes7` holds what this fight has shown, `meta.altar.scenes` how often each scene was seen, `meta.altar.allScenes` the setting that plays every scene whole. Checked by `tools/test_scenes7.js`.
 
 ## R.Trials and R.Altar — `src/game/trials.js`, `src/game/altar.js` (pure)
 

@@ -8,7 +8,7 @@
 const path = require('path'), fs = require('fs'), src = path.join(__dirname, '..', 'src');
 const { writePNG } = require('./png.js');
 globalThis.RIVAL = globalThis.RIVAL || {};
-['core/rng', 'art/palette', 'art/pix', 'art/sprites', 'art/pal7', 'art/rig7'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'art/palette', 'art/pix', 'art/sprites', 'art/pal7', 'art/rig7', 'art/poses7'].forEach(f => require(path.join(src, f + '.js')));
 fs.readdirSync(path.join(src, 'art')).filter(f => /^body7_.*\.js$/.test(f)).forEach(f => require(path.join(src, 'art', f)));
 const R = RIVAL, G = R.Rig7, [id, cmd = 'stand', a2, a3, a4] = process.argv.slice(2), OUT = process.env.OUT || path.join(__dirname, 'out', 'bodies7');
 if (!G.BODY[id]) { console.log('bodies:', Object.keys(G.BODY).join(' ')); process.exit(1); }

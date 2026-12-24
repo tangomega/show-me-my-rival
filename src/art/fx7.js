@@ -143,7 +143,7 @@
     lastF = frozenN; clk = st.clock;
     for (k = 0; k < EN + BN; k++) { e = k < EN ? ev[k] : bv[k - EN]; if (e.on) { e.lie = clk - e.t0 + (ice - e.i0) * 0.1; e.run = clk - e.t0 + (ice - e.i0) * 0.8; } }
   }
-  function clear(keep, all) { var k; for (k = 0; k < EN; k++) ev[k].on = false; if (!keep || all) for (k = 0; k < BN; k++) bv[k].on = false; }
+  function clear(keep, all) { var k; if (!all && R.Art.hit7) R.Art.hit7.clear(); for (k = 0; k < EN; k++) ev[k].on = false; if (!keep || all) for (k = 0; k < BN; k++) bv[k].on = false; }
   // the age of something in the stage's own pools, which stand still while time does
   function age(q, f) { if (q._t === undefined || q.t < q._t || q._l !== q.life) q._z = ice; q._t = q.t; q._l = q.life; return q.t + (ice - q._z) * (f || 0.8); }
 
@@ -439,6 +439,7 @@
       else if (e.k === 'hit') struck(e, ox, fy); else if (e.k === 'broke') plate(e, ox, fy); else if (e.k === 'posture') pillar(e, ox, fy); else if (e.k === 'resist') { nimbus(e, ox, fy); metal(e, ox, fy, 14, 130, -PI / 2); }
     }
     for (k = 0; k < pool.props.length; k++) if (pool.props[k].on) prop(pool.props[k], ox, fy);
+    if (R.Art.hit7) R.Art.hit7.over(fy, ox);
     flush(g, put);
     for (k = 0; k < pool.props.length; k++) { q = pool.props[k]; if (q.on && q.kind === 'coin' && q.move && (q.gd > 0 || M.abs(M.cos(q.t * (q.va || 9))) > 0.75)) R.Art.sprite(g, 'mini_' + q.move, M.round(q.x - ox) - 3, M.round(fy + q.y) - 3); }
   }
@@ -446,7 +447,7 @@
   // ------------------------------------------------------------------ under the bodies
   function floor(g, pool, ox, fy, st) {
     var k, q, x, y, w, A = act(st.act), i, n, a;
-    open(g.canvas.height / 2);
+    open(g.canvas.height / 2); if (R.Art.hit7) R.Art.hit7.under(fy, ox);
     for (k = 0; k < pool.scars.length; k++) { q = pool.scars[k]; if (q.t >= 14) continue;
       x = (q.x - ox) * 2; w = q.w * 2; y = (fy + 3) * 2; a = q.t > 10 ? 255 * (14 - q.t) / 4 | 0 : 255; if (x > BW || x + w < 0) continue;
       half(x, y, 1, q.d * 0.05, w, 0, 0.35, 1, 4, al(INK, a)); half(x, y + 2, 1, q.d * 0.05, w, 0.05, 0.4, 0.8, 1, al(A.dust[4], a >> 1));
@@ -509,7 +510,7 @@
   function lamp3(c) { var i = c === TONE.S || c === TONE.B ? K[5] : c === TONE.G ? S[4] : c === TONE.F ? V[4] : c === TONE.W ? H[3] : c === TONE.M ? B[4] : G[4]; return i; }
   function lights(pool, ox, fy, st, frozenN) {
     var L = R.Lens7, q = L.look, k, s, u, e, n = 0, fresh = false;
-    if (flatF === 2) return;
+    if (flatF === 2) return; if (R.Art.hit7) R.Art.hit7.lights(ox, fy, frozenN); if (q.flat === 1) return;      // hit7.js: a drawing stands where the scene was
     for (k = 0; k < EN && n < 3; k++) { e = ev[k]; if (!e.on) continue; u = e.run;
       if (e.k === 'clash' && u < 0.16) { n++; L.light(e.x - ox, fy + e.y, 52 + 30 * e.pw, (0.7 + 0.5 * e.pw) * (1 - u / 0.16), G[4], true); if (e.pw >= 0.6) L.wave(e.x - ox, fy + e.y, 6 + 260 * u, 9, 3.4 * (1 - u / 0.16)); }
       else if (e.k === 'hit' && u < 0.14) { n++; if (u < 0.03) fresh = true; L.light(e.x - ox, fy + e.y, 60, 0.9 * (1 - u / 0.14), lamp3(e.c), true); if (e.pw >= 1) L.wave(e.x - ox, fy + e.y, 4 + 420 * u, 12, 4.5 * (1 - u / 0.14)); }
@@ -592,7 +593,10 @@
 
   // ------------------------------------------------------------------ what the stage tells us
   R.Art = R.Art || {};
+  // the brushes, for src/art/hit7.js: they paint into the buffer that is open
+  var AT = { get x() { return ax_; }, get y() { return ay_; }, get vx() { return avx; }, get vy() { return avy; }, get down() { return down; } };
   R.Art.fx7 = {
+    brush: { TONE: TONE, pack: pack, al: al, act: act, open: open, flush: flush, height: function () { return BH; }, hs: hs, px: px, disc: disc, seg: seg, tri: tri, spike: spike, loop: loop, half: half, rn: rn, ball: ball, at: AT, tick: tick, ice: function () { return ice; } },
     front: front, floor: floor, ghosts: ghosts, field: field, lights: lights, clear: clear,
     wheel: wheel,
     move: function (m, c) { return m === 'S' ? 19 : m === 'G' ? 28 : m === 'F' ? 30 : c; },
@@ -602,7 +606,7 @@
       if (broke) { e = add(st, 'broke', x, y, d, pw); e.him = him; }
       e = add(st, 'hit', x, y, d, dmg ? pw : 0.35); e.c = last.c; e.him = him && dmg; if (broke) e.pw *= 0.5;
     },
-    clash: function (x, y, big, d, parry, col, st) { var e = add(st, 'clash', x, y, d, big || 0.15); if (big >= 0.9) { last.x = x; last.y = y; last.d = d; last.s = seedN & 255; } e.n = parry ? 1 : 0; e.c = parry ? TONE.G : OF[col] || TONE.N; },
+    clash: function (x, y, big, d, parry, col, st) { if (R.Art.hit7) R.Art.hit7.steel(x, y, big || 0, d, parry); var e = add(st, 'clash', x, y, d, big || 0.15); if (big >= 0.9) { last.x = x; last.y = y; last.d = d; last.s = seedN & 255; } e.n = parry ? 1 : 0; e.c = parry ? TONE.G : OF[col] || TONE.N; },
     resist: function (x, y, col, st) { add(st, 'resist', x, y, 1, 1).c = OF[col] || TONE.N; },
     posture: function (x, y, him, st) { var e = add(st, 'posture', x, y, 1, 1.5); e.him = him; last.x = x; last.y = y; last.c = him ? TONE.N : TONE.S; last.s = seedN & 255; },
     burst: function (k, x, y, n, dir, spread, spd, st) {

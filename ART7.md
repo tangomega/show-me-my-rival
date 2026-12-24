@@ -8,6 +8,29 @@ The owner: "absolutely pristine", "visual design as if it came from a AAA studio
 ## The idea: he is mended with what you did to him
 He is a saint of your own making. Six ways you killed him stand behind him as a halo of blades. **Every break is filled with gold.** Each movement breaks him further and mends him brighter: a hairline of gold in a porcelain mask at the altar, and at the still water a figure that is mostly gold seams, with you underneath. Gold is the only thing that runs through all seven movements. It is never decoration: gold on him marks where he was broken.
 
+## The wrongness (the mood, from the owner on 24 December; it outranks "handsome")
+The owner: "go deep into the idea of surrealism", "existential dread", "the most surreal, most abstract, most interesting, compelling, yet alien, whatever the opposite of benevolent is", "unique throughout", and "I don't want you to go a horror route, because that would be cringe". It stays in this pixel style.
+
+**So: never** skulls, blood on walls, monsters, eyes in the dark, reaching hands, reapers, gravestones, screaming faces, jump scares, static, glitch text. If it could hang in a haunted house, cut it. **Instead: something ordinary or beautiful, painted clearly and calmly, that cannot be so.** The dread is that it is quiet, exact, patient, and was arranged for you. It never threatens. It is not interested in how you feel.
+
+Four rules for every place:
+1. **One impossible fact**, large, readable in a second at phone size with the sound off. Not five odd props.
+2. **It is a fact about you**: your number, your shape, your size, your time, your life, your will, your face. The seven facts add up; none repeats another.
+3. **It moves only when you are not looking at it.** While the player chooses, the place waits: perfectly still, turned a little further towards you than before. It changes on the blow, behind the impact drawing, in the cut. `k` (0 to 1) is how far the fact has come true; between k 0 and k 1 the picture must be a different picture.
+4. **Fair.** The wrongness never touches what is needed to choose: the two bodies, the stance, the sign at the mask, the numbers.
+
+| id | The fact | What is seen | From k 0 to k 1 |
+|---|---|---|---|
+| 1 Altar | **The service is for you.** (your number) | The cathedral is full. Hundreds of hooded backs in rows, every one of them your own hood, seated, facing away towards the altar, going back further than the building could. The one place that is empty is an aisle seat, lit. | On each blow some have turned round. Nobody is ever seen turning. In the hoods there is no face: the same cathedral, very small, lit, full. At k 1 all face you and the lit seat is behind you |
+| 2 Storm | **It has already happened.** (your time) | The sea stands upright around the roof, a wall of dark water miles high, stopped in the act of falling; moonlight comes through it, a drowned city hangs in it with its windows still lit. The rain has stopped in the air, each drop hanging. It moves only while the two of you move. | The wall leans further over the roof; at k 1 there is no sky, the sea is the ceiling, and a small boat with a lamp crosses it upside down |
+| 3 Thief | **There is a place cut out for you.** (your shape) | Things have been taken out of the world and the holes stay: a tree, a door, a chair, a bell, a moon, exact paper-sharp holes in a warm dark, white light and nothing behind them. The cut victory screen is one of them. Among them, one hole with your hood, your cloak, your sword, standing as you stand. | It is far away, then it is nearer, each time in the stance you took last. At k 1 it is your size, beside you, and the dark is mostly holes |
+| 5 Toll | **Someone lives in it.** (your size) | You stand inside the bell, under a bronze sky. The clapper is a house: an ordinary small house with a pitched roof, a garden fence and one lit window, hung upside down by its foundations from the crown, swinging slowly. When it touches the bronze, the bell speaks. | At each toll a light goes on in another window, and a table is being laid. At k 1 the front door is open, and the light falls on you like a lamp |
+| 6 Wager | **It goes all the way up.** (your will) | The hand that holds your strings has strings. They run up to a larger hand, and that one to a larger, each paler, up out of the world. On the painted stage behind you a tiny pair fights your fight, and its strings are held by you. | The theatre comes away until only hands and strings are left in an open sky. The last hand, as large as weather, wears your bandages |
+| 7 Late Mirror | **It went well without you.** (your life) | The mirrors do not show the hall. Each shows a warm room in daylight where the one with your hood never took up the sword: asleep in a chair, setting a table for two, older, teaching a child to tie a knot, an empty chair by a window. The only warm light in the whole fight, and it is behind glass. | One after another they notice, put down what they are holding, come to the glass, look, and draw the curtain. At k 1 every mirror is curtained but one, and in it the room is empty and the door stands open |
+| 4 Still Water | **It was looking away.** (your face) | The moon that fills the sky is not a moon: it is the back of a head, a pale hood of someone kneeling with their back to you, so large that the horizon is their shoulder. The water shows him, and does not show you. | It turns, never while you look. At k 1 it is three quarters round; inside the hood is black water, very small, with two figures on it, fighting |
+
+The Rival follows the same law. He is not cruel. He behaves like something that has read a description of a person: his head stays level and exactly still in space while the body moves under it; he starts and stops without easing when he is alone; nothing on him breathes until you do.
+
 ## Five laws
 1. **One lamp, one accent.** Every place has one key light with a source you can see, a dark that is a colour (never grey, never black mush), and one accent. Everything else stays quiet.
 2. **The bodies win.** Behind the fighters (from 80 units above the floor down to it) the place stays in the lower half of its values with soft contrast. Detail and brightness go above that band, to the sides and to the floor. Squint: you must see two silhouettes, the lamp, the wheel, in that order.
@@ -113,6 +136,29 @@ Wind for all: `R.Art.wind7`, units a second.
 
 ### Check it
 `node tools/render_bodies7.js k2 stand 3` (also `acro`, `all`, `tell_S,strike`), `k2 live strike+idle` (cloth in time), `k2 sil` (stances at 100 px), `k2 bench`. Then with light: `OUT=/tmp/you node tools/film7.js strip 2 SF,GS,FG,SS 3 2`; `WHO=k2` puts him in any act. Look at the contact frames first: does the steel touch, does the face read, is the stance clear without colour.
+
+## Blows
+`src/art/hit7.js`. In a phrase: `kit.hit.<call>`, outside `st.hit`. Every argument may be left out: place, move colour, direction and weight then come from the blow of this exchange. Any call may be made in any act; it does nothing in fast-forward.
+
+You get these without a call: ink drawings, chips, crack or slabs or dust wall, lamp and gust on a heavy blow (S cracks the floor, G lifts slabs, F rolls dust; `how: 'slam'` does all of it); hot edges after steel; the place going dark before a heavy; limb smears, stretch, squash after a fall of 34 units; speed streaks behind a dash. Small blows get a few chips. `c.nopeak = true` on the exchange keeps the drawings away.
+
+| Call | What |
+|---|---|
+| `peak('burst')`, `peak({ kind, w, m, x, y, d, ang })` | 2 to 5 ink drawings. Kinds: `ink close burst lines cut pane blades hole`; no kind = by move and weight, never the last one again. `w` 0 light, 1 heavy, 2 fatal; `m` `S G F X`. Call it at the contact, before or in the same frame as the hold |
+| `slabs(x, d, pw)` | floor plates jump along the blow and stay broken |
+| `chips(x, y, d, pw)` | splinters of the act's floor or of him |
+| `dust(x, d, pw)` | a rolling front; no `d` = both ways. Water in acts 2 and 4 |
+| `gash(x, d, n)` | a glowing crack n units long, cools in 1.5 s |
+| `after(x, d, pw)` | shreds of cloth, grit from above |
+| `lamp(x, y, pw, m)` | the blow lights bodies and place |
+| `hush(sec, k)` | the place darkens before it, k 0..1 |
+| `hot(x, y, pw)` | edges glow where steel met |
+| `speed(sec, d, down)` | streaks behind sharp bodies |
+| `gust(d, pw)` | cloth, candles and rain lean away |
+
+`pw` is 0.35 (nothing) to 1.6 (the last blow); from 1.05 it counts as heavy.
+
+Limits: at most three changes between dark and light drawings in a second (a fourth is drawn dark), and only the first lamp in a second is full. Act 4 keeps the moon: no automatic drawings, one dim one if you ask. With the system's reduced motion on (or `settings.calm`) every sequence is one held dim drawing. When the player's turn comes, `st.breathe(true)` clears whatever flies; slabs and cracks lie still. One big thing per exchange: do not stack `peak` calls.
 
 ## Limits
 - Phone first: 60 frames a second on a three year old phone. In a frame: no allocation, no getImageData, no canvas creation, under 150 drawImage and 600 fillRect calls for a place, back and front together.

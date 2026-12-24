@@ -93,6 +93,7 @@
     var p = run.pending, k = p && R.Forge.slip(run, S.duel, S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
     if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
+    else if (S.duel.n === 7 && S.duel.phase === 1 && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipSly(s.a); q.life = 4; q.col = 19; }
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
     else q.life = Math.min(q.life, 0.6);
     q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;

@@ -136,7 +136,7 @@ To host your own copy:
 
 **Ship rule.** Run `node tools/test_all.js` before every push, and `node tools/test_all.js --full` (about 5 minutes more) before a milestone push. It tests the last commit, not the working tree, and exits 0 only when no step fails; a known-open defect registered in `tools/known.json` shows as a KNOWN row instead of a FAIL. The gate is a habit: nothing runs it automatically, and a pre-push hook or CI is the owner's call. Each milestone ships on one yes from the owner. The one exception is Milestone 1's first two pushes, which go out ahead of the rest, each on its own and each on its own yes: first the gate with its tools, the credit fix and the docs pass, then the save fix, so the save fix is live before anything else changes the save. Each release is tagged in git so there is a fixed point to roll back to.
 
-Source layout, module contract and design are in [INTERFACES.md](INTERFACES.md), [DESIGN.md](DESIGN.md), [ROOMS.md](ROOMS.md), [SEVENTH.md](SEVENTH.md), [FORGE.md](FORGE.md) and [PROGRESS.md](PROGRESS.md).
+Source layout, module contract and design are in [INTERFACES.md](INTERFACES.md), [DESIGN.md](DESIGN.md), [ROOMS.md](ROOMS.md), [SEVENTH.md](SEVENTH.md), [SEVENTH_PACING.md](SEVENTH_PACING.md), [FORGE.md](FORGE.md) and [PROGRESS.md](PROGRESS.md).
 
 ## Not yet verified on a real device
 
