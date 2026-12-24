@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
 const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
-const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].match(/'[^']+'/g).map(s => s.slice(1, -1));
+const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
 const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js']);
 (async () => {
   const [cmd, ...a] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
