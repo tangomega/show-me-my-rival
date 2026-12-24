@@ -12,6 +12,13 @@
   // Which of its four places a pure fight stands in, 0 to 3: the stage, unless a passage says otherwise (scene7_pure.js). u: how far that passage is, 0 to 1
   var WAY = R.Art.way7 = { step: null, u: 1 };
   R.Art.step7 = function (o) { var q = o.karma; return WAY.step !== null ? WAY.step : q && q.step !== undefined ? q.step : Math.max(0, Math.min(4, Math.floor((o.k || 0) * 5 + 0.001))); };
+  // The turn of a stage (karma.half: 0, then 1 to its end): something about the place is another one from then on. 0 to 1, in twelve drawings
+  var SINCE = null; R.Art.turn7 = function (o) { var q = o.karma, now = R.Engine && R.Engine.real || 0; if (!q || !q.half) { SINCE = null; return 0; } if (SINCE === null || now < SINCE) SINCE = now; return Math.min(12, Math.floor((now - SINCE) * 11)) / 12; };
+  // small things in the air, slowly: n of them, dy: which way, and how fast. up to y1 (0 is the top of the picture)
+  R.Art.motes7 = function (g, c, n, cx, y0, y1, now, dy, u) {
+    var i, h = y1 - y0, x, y, t = Math.floor(now * 8) / 8; g.fillStyle = R.Pal.hex[c];
+    for (i = 0; i < n * u; i++) { x = ((i * 53 + i * i * 7 - cx * (0.3 + i % 3 * 0.25) + Math.round(Math.sin(t * 0.7 + i) * 4)) % 180 + 180) % 180; y = ((i * 37 + i * i * 11 + t * dy * (1 + i % 3 * 0.4)) % h + h) % h + y0; g.fillRect(Math.floor(x), Math.floor(y), i % 4 ? 1 : 2, i % 4 ? 1 : 2); }
+  };
   var M = Math, round = M.round, max = M.max, Z = R.Art.paint7, Q = R.Pal.R7, hex = R.Pal.hex, A = null;
   var INK = Q.night[0], G1 = Q.stone[1], G2 = Q.stone[3], G3 = Q.stone[5], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var HZ = 12, SR = 60, SX = 90, SY = -68, SP = 0.06;                         // the horizon over the floor line; the sun: radius, middle, parallax
@@ -125,7 +132,7 @@
     for (i = 0; i < h; i++) { x -= d; if (d > 0) g.fillRect(max(0, x), hz + i, 180 - max(0, x), 1); else g.fillRect(0, hz + i, max(0, x), 1); }
   }
   function back(g, t, cx, fy, o) {
-    var now = real(), kr = o.karma, heat = kr ? M.max(0, M.min(3, kr.heat | 0)) : 0, time = kr && kr.time !== undefined ? M.max(0, M.min(1, kr.time)) : 1, n = stage(o.k || 0), late = time <= 0.2 && !(A.st && A.st.r.clip === 'death'), hz = fy - HZ, bot = (o.bottom || 170) - fy, i, q, x, y, d, w, sx = round(SX - cx * SP), sy = fy + SY, s = SR + 9, u, left;
+    var now = real(), kr = o.karma, heat = kr ? M.max(0, M.min(3, kr.heat | 0)) : 0, time = kr && kr.time !== undefined ? M.max(0, M.min(1, kr.time)) : 1, n = stage(o.k || 0), turn = R.Art.turn7(o), late = time <= 0.2 && !(A.st && A.st.r.clip === 'death'), hz = fy - HZ, bot = (o.bottom || 170) - fy, i, q, x, y, d, w, sx = round(SX - cx * SP), sy = fy + SY, s = SR + 9, u, left;
     if (R.Art.fx7) R.Art.fx7.bare = R.Engine && R.Engine.frame; R.Art.heat8 = heat; g.imageSmoothingEnabled = false;
     if (A.n < 0 || n < A.n || n > A.n + 1 || now < A.seen || now - A.seen > 0.7) { A.at = -9; A.n = n; A.t = -9; } else if (n !== A.n) { A.at = now; A.n = n; } A.seen = now;
     d = M.floor((now - A.at) * 11); if (d < 0) d = 99;                          // which drawing of the falling
@@ -133,12 +140,13 @@
     R.Art.last8 = late; A.fresh = A.at < 0 && now - A.t > 0.7; A.t = now;
     if (A.st) { i = M.min(4, M.floor((o.k || 0) * 4 + 0.001)); if (A.st.r.clip === 'death' && !A.fresh) { shed(max(i, R.Art.gone8), now); } else { R.Art.gone8 = 0; if (i > A.out || A.fresh || o.k < 0.25 || i < A.base) shed(i, now); } A.base = i; R.Art.shed8 = A.st.r.clip === 'death' ? R.Art.shed8 : M.max(i, A.out); if (R.Art.live7 && !A.st.r.hidden && A.st.r.def && A.st.r.def.hd) R.Art.live7(g, A.st.r, -200, 0, A.st.clock, 1, PAPER); if (late) ROWS.n = 0; else fan(A.st.r, cx, fy); }
     i = R.Art.step7(o); if (i && R.Art.more8) {
-      ROWS.n = 0; R.Art.more8(g, i, { cx: cx, fy: fy, bot: bot, t: t, now: now, heat: heat, time: time, k: o.k || 0, tilt: kr && kr.share !== undefined && A.st ? (A.st.p.x < A.st.r.x ? 1 : -1) * (kr.share - 0.5) : 0 });
+      ROWS.n = 0; R.Art.more8(g, i, { cx: cx, fy: fy, bot: bot, t: t, now: now, heat: heat, time: time, k: o.k || 0, turn: turn, tilt: kr && kr.share !== undefined && A.st ? (A.st.p.x < A.st.r.x ? 1 : -1) * (kr.share - 0.5) : 0 });
       if (A.st) { if (i === 4) planted(g, cx, fy, now, -999); cutOut(g, A.st.r, cx, fy, false, false); cutOut(g, A.st.p, cx, fy, false); if (i !== 2 && i !== 3) shadow(g, A.st.r, cx, fy, i === 1 ? 0 : heat, i === 1 ? 32 : bot); }
       return;
     }
     if (R.Art.sun8) R.Art.sun8.span = null;
     g.fillStyle = hex[PAPER]; g.fillRect(0, 0, 180, fy + bot);
+    if (turn && !late) { y = fy - 160 + round(turn * 74); g.fillStyle = hex[G1]; g.fillRect(0, 0, 180, max(0, y)); for (i = 0; i < 9; i++) g.fillRect(i * 20, max(0, y), 20, y > -9 ? [5, 9, 3, 7, 0, 6, 9, 4, 8][i] : 0); }      // the turn: a lid of cloud comes down behind the sun
     left = M.ceil(time * STEPS - 0.001); w = (heat ? 4 : 3) + (time > 0 && time <= 0.2 && now * 2 % 1 < 0.3 ? 2 : 0);
     point(g, sx, fy, late ? POINT[3] : POINT[n], A.at < 0 && A.fresh);
     g.drawImage(A.sun, sx - SR, sy - SR); g.drawImage(rim(left, w, n === 3 || late), sx - s, sy - s);

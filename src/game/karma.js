@@ -39,7 +39,7 @@
     // KEPT, PAID: what a kept word is worth, and one that cost you health. BELIEF: how sure he is of a word at first, what keeping it
     // adds for that move, the most, and what each stage adds to the first; FADE: what the other two lose. OFFER: how often he lets a
     // blow come that he does not counter. HARD: what his hits gain. BROKEN: the health a broken word costs. SPARED: what the one lie costs that saves him in the last stage (altar.frail). BETRAYED: the health that every stage after its death has more. PROMISED: the most a blow you gave your word on takes from him. TRUE: how often the stance he then shows is true.
-    TRUST: [0, 9, 11, 12, 10, 11], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.05], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5, 0.5], HARD: [0, 1, 1, 1, 1, 2], BROKEN: 2, SPARED: 2, BETRAYED: 8, PROMISED: 2, TRUE: [0, 0.5, 0.6, 1, 1, 1], HP_G: [0, 9, 9, 9, 9, 6],
+    TRUST: [0, 9, 11, 12, 10, 11], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.05], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5, 0.5], HARD: [0, 1, 2, 1, 2, 2], BROKEN: 2, SPARED: 2, BETRAYED: 8, PROMISED: 2, TRUE: [0, 0.5, 0.6, 1, 1, 1], HP_G: [0, 9, 9, 9, 9, 6],
     // BLEEDS: the stage in which it is bleeding to death, one health a turn. BIND: what a kept Guard gives back. LAST_G: the stage in which one kept word would kill it.
     BLEEDS: 4, BIND: 3, LAST_G: 5,
     // The deceitful route: SIGNS he shows in stage 1 to 4, one of which never comes with the truth; CAUGHT: what a win over a lie gains, SPITE his over a believed one, HARD_F what every hit of his gains.
@@ -53,10 +53,11 @@
     BREATH: [0, 3, 3, 2, 2, 2], GASP: 2, FAST: [0, 0, 0, 2, 0, 0],
     AGAIN: [0, 0.65, 0.65, 0.6, 0.55, 0.55], HONEST_S: 0.5, OPEN_S: 0.3,                    // the blow that has just hit you: how often he plays it again, and how often his stance says so
     // Every stage of a pure route turns once, at half of his health (S, F) or of the trust (G); in the stage of one life when either has a third of it.
-    // S: 1 HUNT, how often he then plays what beats your last move; 2 every hit may hang (red7); 3 AIR, the breaths that are left; 4 PULL, what the hits of whoever has less gain; 5 he shows no stance any more.
+    // S: 1 HUNT, how often he then plays what beats your last move; 2 every hit may hang (red7); 3 AIR, the breaths that are left; 4 every hit deals 1 more each turn, up to PULL; 5 he shows no stance any more.
     // G: 1 his stance is always true; 2 TEMPT, the health one lie gives you; 3 FAITH, how sure he is of any word at least; 4 WOUND, what the bleeding takes; 5 SOFT, what his hits lose.
     // F: 1 STAKES, what a lie caught or believed gains; 2 his stance is your last move; 3 the sign that stays only comes with the truth; 4 LEARN2 for LEARN; 5 HONEST2.
-    HUNT: 0.55, AIR: 1, PULL: 2, TEMPT: 8, FAITH: 0.45, WOUND: 2, SOFT: 2, STAKES: 1, LEARN2: 1, HONEST2: 0.5,
+    // TURN: the share of his health at which a stage of S and F turns.
+    TURN: 0.6, HUNT: 0.55, AIR: 1, PULL: 5, TEMPT: 8, FAITH: 0.45, WOUND: 2, SOFT: 2, STAKES: 1, LEARN2: 1, HONEST2: 0.5,
     WIND: { S: 6, G: 3, F: 3 },                    // the health the turn of a stage gives you
     LOW7: { S: 0, G: 10, F: 10 }, LIFE: 25,           // the least health a stage of a route begins with, and what there is to share in the stage of one life
     STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished

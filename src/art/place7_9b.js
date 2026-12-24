@@ -46,7 +46,7 @@
     box(g, h.field, 0, hz, 180, 17); edged(g, h.field, hz, 1, true); box(g, h.blade, 0, hz, 180, 1);
     box(g, h.soil, 0, fy, 180, THICK + sink); box(g, h.deep, 0, lo - 5, 180, 5 + sink); edged(g, h.deep, lo - 6, 3, true);
     if (!sink) {
-      for (i = 0; i < ROOT.length; i++) { x = ((ROOT[i][0] - cx) % 180 + 180) % 180; box(g, h.deep, x, lo, 1, ROOT[i][1] >> 1); }
+      for (i = 0; i < ROOT.length; i++) { x = ((ROOT[i][0] - cx) % 180 + 180) % 180; box(g, h.deep, x, lo, 1, ROOT[i][1] >> 1); if (A.turn * 10 > i) { q = lo + (ROOT[i][1] >> 1); box(g, B[5], x - 1, q, 3, 2); box(g, G[4], x, q + 2, 1, 1); } }      // the turn: the roots are in flower
       upside(g, lo); for (i = 0; i < 6; i++) g.drawImage(OUT[1][i], round(AT[i] - cx * 0.9), -17, 16, 17); g.restore();      // their feet to yours
     }
   }
@@ -56,6 +56,7 @@
     box(g, h.sky[0][0], 0, 0, 180, hz); for (i = 1; i < h.sky.length; i++) { q = hz - h.sky[i][1]; box(g, h.sky[i][0], 0, q, 180, hz - q); edged(g, h.sky[i][0], q, i + 1, true); }
     ring(g, h.sun, 90 - cx * 0.06, hz + 26 - (A.lv - 6) * 9, 38, 3, 0, hz);
     box(g, S[3], 0, hz - 1, 180, 1); box(g, B[5], 0, hz, 180, bot - HZ); for (i = 0; i < 7; i++) { q = [3, 7, 12, 19, 27, 38, 52][i]; box(g, h.soil, ((i * 67 - cx * (0.4 + i * 0.12)) % 260 + 260) % 260 - 60, hz + q, 30 + i * 9, i > 3 ? 2 : 1); }      // white ground, a few flat lines in it
+    if (A.turn) { g.save(); g.beginPath(); g.rect(0, 0, 180, fy + 1); g.clip(); for (i = 0; i < 90; i++) { x = ((i * 4 - cx) % 360 + 360) % 360 - 40; q = round((3 + (i * 7 + i * i) % 8) * M.max(0, M.min(1, A.turn * 1.8 - (i % 9) * 0.09))); box(g, i % 3 ? h.field : h.edgy, x, fy + 1 - q, i % 4 ? 1 : 2, q); } for (i = 0; i < 9; i++) { x = ((14 + i * 41 - cx) % 369 + 369) % 369 - 40; g.drawImage(OUT.flower, round(x), fy + 1 - round(OUT.flower.height * M.max(0, M.min(1, A.turn * 1.6 - i * 0.07)))); } g.restore(); }      // the turn: on this ground, too, something grows
     upside(g, top); box(g, h.field, 0, 0, 180, top); box(g, h.blade, 0, 0, 180, 1); for (i = 0; i < 6; i++) g.drawImage(OUT[0][i], round(K.SIX[i].x - cx * 0.1) - 3, -16, 16, 17); row(g, A, 0, cx, 22); row(g, A, 1, cx, 20); g.restore(); box(g, h.dark, 0, 0, 180, top - 43);
     x = round(90 - cx * 0.5); q = top + 26; box(g, h.edgy, x, 0, 1, q - 4); box(g, h.edgy, x - 3, q - 16, 3, 1); box(g, h.edgy, x - 4, q - 15, 2, 3); g.save(); g.translate(x, q); g.scale(1, -1); g.drawImage(OUT.flower, -(OUT.flower.width >> 1), 0); g.restore();
     if (st) { shade(g, h.soil, st.p, cx, fy); shade(g, h.soil, st.r, cx, fy); }
@@ -73,6 +74,7 @@
     var i, q, hz = fy + HZ, st = A.st, d = st && st.p.x > st.r.x ? -1 : 1, n = A.lv > 8 ? 3 : A.wound > 0.66 ? 2 : A.wound > 0.33 ? 1 : 0, l, x = round(90 - d * 34 - cx * 0.3), rise = round((1 - WAY.u) * 170), y;
     if (!DARKER.length) for (i = 0; i < 4; i++) DARKER[i] = giant(i, h.man); l = DARKER[n];
     box(g, h.sky[0][0], 0, 0, 180, hz); for (i = 1; i < h.sky.length; i++) { q = hz - h.sky[i][1]; box(g, h.sky[i][0], 0, q, 180, hz - q); edged(g, h.sky[i][0], q, i + 2, true); }
+    if (A.turn) ring(g, h.sun || G[4], x + d * 2, hz + rise - 98, round(26 * A.turn), 3, 0, hz);      // the turn: it has the ring behind its head
     g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); g.translate(x, hz + rise); g.scale(d, 1); g.drawImage(l.cv, l.ox / 2, l.oy / 2, l.w / 2, l.h / 2); g.restore();
     box(g, h.soil, 0, hz, 180, bot - HZ); box(g, B[5], 0, hz, 180, 1);
     // the water has it too, in strips
@@ -96,6 +98,7 @@
   function wide() { var A = K.A(); return round((64 + (A.lv - 8) * 9) * M.min(1, WAY.u * 1.6)); }      // it opens like an eye
   R.Art.night9 = function (g, cx, fy, bot) {
     var i, r = wide(), x, m = middle(cx); if (WAY.u < 0.7) { fog(g, COLD[2], K.A(), cx, fy, bot, 0); return; } box(g, N[0], 0, 0, 180, fy + bot);
+    if (K.A().turn) for (i = 0; i < 40 * K.A().turn; i++) box(g, i % 5 ? S[4] : B[5], (i * 53 + i * i * 7) % 180, (i * 29 + i * i * 13) % (fy + 4), i % 7 ? 1 : 2, 1);      // the turn: the stars come out
     for (i = 0; i < 6; i++) { x = i < 3 ? m - r - 4 - i * 9 : m + r - 10 + (i - 3) * 9; g.drawImage(OUT[2][i], round(x), fy - 14 + (i % 3) * 3, 16, 17); }
   };
   R.Art.ring9 = function (g, cx, fy) { var r = wide(), j, a, x = round(MID.x - cx), y = fy + CY; g.beginPath(); for (j = -r; j < r; j++) { a = round(M.sqrt(r * r - (j + 0.5) * (j + 0.5))); g.rect(x - a, y + j, a * 2, 1); } g.clip(); };

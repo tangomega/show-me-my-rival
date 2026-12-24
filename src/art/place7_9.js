@@ -204,7 +204,7 @@ if (w) {                                         // an arm, two pixels wide, fro
 
   var AY = 0;
   function back(g, t, cx, fy, o) {
-    AY = R.Art.step7(o); A.wound = o.karma && o.karma.wound || 0; var dt = t - A.t, kr = o.karma || null, k = Z.cl(kr && kr.trust !== undefined ? kr.trust : o.k || 0), want = level(k), hz = fy + HZ, bot = (o.bottom || fy + 44) - fy, now = R.Engine && R.Engine.real !== undefined ? R.Engine.real : t, h, q, i, y, w, to, L, r = A.st && A.st.r, rdt = now - A.r0;
+    AY = R.Art.step7(o); A.turn = R.Art.turn7(o); A.wound = o.karma && o.karma.wound || 0; var dt = t - A.t, kr = o.karma || null, k = Z.cl(kr && kr.trust !== undefined ? kr.trust : o.k || 0), want = level(k), hz = fy + HZ, bot = (o.bottom || fy + 44) - fy, now = R.Engine && R.Engine.real !== undefined ? R.Engine.real : t, h, q, i, y, w, to, L, r = A.st && A.st.r, rdt = now - A.r0;
     if (R.Art.karma9) R.Art.karma9(kr && kr.step !== undefined ? kr.step > 2 ? kr.step - 1 : kr.step : min(3, floor(k * 4)));
     if (dt === 0) { if (++A.held > 2) A.cut = true; } else A.held = 0;
     if (dt < 0 || dt > 0.5 || rdt > 0.5 || rdt < 0) A.cut = true;
@@ -224,6 +224,7 @@ if (w) {                                         // an arm, two pixels wide, fro
     if (h.sun) for (i = h.rim ? 0 : 1; i < 2; i++) { g.fillStyle = hex[i ? h.sun : h.rim]; w = i ? SR : SR + 3; for (y = -w; y <= w; y++) if (A.y + y < HZ) g.fillRect(q - round(sqrt((w + 0.3) * (w + 0.3) - y * y)), fy + A.y + y, 2 * round(sqrt((w + 0.3) * (w + 0.3) - y * y)), 1); }
     birds(g, hz, now); g.fillStyle = hex[h.edge]; g.fillRect(0, hz - 1, 180, 1);
     g.fillStyle = hex[h.field]; g.fillRect(0, hz, 180, bot - HZ);
+    if (A.turn && AY === 0) R.Art.motes7(g, h.blade || h.edge, 34, cx, max(0, hz - 74), fy + 6, now, -6, A.turn);      // the turn: the grass lets go of its seeds
     six(g, cx, hz, kr, now); A.cut = false;
     light(g, h, q, fy, bot);
     if (A.st) { shade(g, h, A.st.p, cx, q, fy); shade(g, h, A.st.r, cx, q, fy); }

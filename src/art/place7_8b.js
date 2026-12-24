@@ -27,7 +27,7 @@
   function moon(y, s) { var w = (y - BY) * (y - BY); w = w < BR * BR ? M.sqrt(BR * BR - w) : 0; s[0] = AT.x - w; s[1] = AT.x + w; }
   function blade(g, v) {
     var sx = 90 - v.cx * 0.06, y = v.fy + BY, x0 = -148 - v.cx, h = v.heat, far = round((1 - WAY.u) * 300), i; AT.x = sx + v.cx; dark(moon, true);
-    box(g, INK, 0, 0, 180, v.fy + v.bot); disc(g, PAPER, sx, y, BR); clock(g, RED, sx, y, BR + 2, h ? 4 : 3, M.ceil(v.time * 60 - 0.001), 60);
+    box(g, INK, 0, 0, 180, v.fy + v.bot); disc(g, PAPER, sx, y, BR); if (v.turn) R.Art.motes7(g, G3, 46, v.cx, 0, v.fy, v.now, 9, v.turn); clock(g, RED, sx, y, BR + 2, h ? 4 : 3, M.ceil(v.time * 60 - 0.001), 60);
     x0 += far; y = v.fy;
     slab(g, G1, x0, y - 1, [0, 18, 430, 11, 18, 454, 25, 18, 410]); slab(g, h > 1 ? DARK : G2, x0, y - 1, [0, 18, 430, 11, 18, 454]); slab(g, h > 2 ? RED : G3, x0, y - 1, [0, 18, 430, 6, 18, 443]);      // its face in three tones: the edge, the hollow, what is turned away
     box(g, h ? RED : WHITE, x0 + 18, y - 1, 412, 1); box(g, INK, x0 + 40, y + 11, 330, 3);
@@ -45,8 +45,8 @@
     var now = M.floor(v.now * 15) / 15, i, q, y, r = round(40 - 18 * M.min(1, M.max(0, v.k * 4 - 2))), sx = 90 - v.cx * 0.03, rush = 1 + v.heat * 0.25; dark(all, false);
     box(g, RED, 0, 0, 180, v.fy + v.bot);
     r = r >> 1 << 1; disc(g, INK, sx, v.fy - 102, r); clock(g, WHITE, sx, v.fy - 102, r + 1, 3, M.ceil(v.time * 48 - 0.001), 48);
-    for (i = 0; i < LUMP.length; i++) { q = LUMP[i]; y = LOOP - 90 - (now * q[2] * 1.6 + q[3]) % LOOP; slab(g, DARK, q[1] - v.cx * q[0], v.fy - 130 + y, q[4]); }
-    for (i = 0; i < 3 + v.heat * 3; i++) { q = STREAK[i]; y = LOOP - 90 - (now * 760 * rush + q[2]) % LOOP; box(g, PAPER, ((q[0] - v.cx * 0.8) % 180 + 180) % 180, v.fy - 130 + y, 1, q[1]); }
+    for (i = 0; i < LUMP.length; i++) { q = LUMP[i]; y = LOOP - 90 - (now * q[2] * 1.6 + q[3]) % LOOP; if (v.turn > 0.5) y = LOOP - 180 - y; slab(g, DARK, q[1] - v.cx * q[0], v.fy - 130 + y, q[4]); }
+    for (i = 0; i < 3 + v.heat * 3; i++) { q = STREAK[i]; y = LOOP - 90 - (now * 760 * rush + q[2]) % LOOP; if (v.turn > 0.5) y = LOOP - 180 - y; box(g, PAPER, ((q[0] - v.cx * 0.8) % 180 + 180) % 180, v.fy - 130 + y, 1, q[1]); }
     for (i = 0; i < SHEET.length; i++) { q = SHEET[i]; y = v.fy + (i === 1 ? 0 : round((1 - WAY.u) * 200)); slab(g, INK, q[0] - v.cx, y, q[1]); box(g, PAPER, q[0] - v.cx + q[1][1], y - 1, q[1][2] - q[1][1], 2); }
   }
   // the ground they still have: three pieces of the page, torn off below
@@ -64,7 +64,8 @@
     var h = v.heat, u = WAY.u, w = 10 + M.ceil(v.time * 24 - 0.001) * 2.6, x; dark(all, false); w = u < 1 ? w + (1 - u) * 45 : w * (2 - u) - (u - 1) * 6;
     if (!PAIR[h]) PAIR[h] = [half(-1, h), half(1, h)]; x = 90 - v.cx * 0.5 + v.tilt * 70 * (u > 1 ? 2 - u : u);
     box(g, RED, 0, 0, 180, v.fy + v.bot); if (h > 1) box(g, DARK, 0, v.fy, 180, v.bot);
-    g.drawImage(PAIR[h][0], round(x - w) - WIDE, v.fy - UP); g.drawImage(PAIR[h][1], round(x + w) - WIDE, v.fy - UP);
+    w += M.sin(v.turn * M.PI) * 80; g.save(); g.translate(0, v.fy); if (v.turn > 0.5) g.scale(1, -1);      // the turn: they swing open, and lean the other way, together over your heads
+    g.drawImage(PAIR[h][0], round(x - w) - WIDE, -UP); g.drawImage(PAIR[h][1], round(x + w) - WIDE, -UP); g.restore();
     box(g, INK, 0, v.fy, 180, 9); box(g, PAPER, 0, v.fy - 1, 180, 2); box(g, G1, 0, v.fy + 8, 180, 1);
   }
 
@@ -78,8 +79,8 @@
   }
   var S = [0, 0];
   function page(g, v) {
-    var y, a, h = v.heat, c = h > 2 ? RED : INK, n = v.time > 0.2 ? 60 : 120, x, w; HAND.x = 90; HAND.a = 1 - M.ceil(v.time * n - 0.001) / n; if (WAY.u < 1) HAND.a = 0; dark(spent, false); a = HAND.a;
-    box(g, PAPER, 0, 0, 180, v.fy + v.bot); g.fillStyle = hex[c];
+    var y, a, h = v.heat, t = v.turn > 0.5, c = h > 2 ? RED : t ? PAPER : INK, n = v.time > 0.2 ? 60 : 120, x, w; HAND.x = 90; HAND.a = 1 - M.ceil(v.time * n - 0.001) / n; if (WAY.u < 1) HAND.a = 0; dark(spent, t); a = HAND.a;      // the turn: the page is the other way round, black, and white where the hand has been
+    box(g, t ? INK : PAPER, 0, 0, 180, v.fy + v.bot); g.fillStyle = hex[c];
     for (y = 0; y < v.fy + v.bot; y++) {
       spent(y + 0.5 - v.fy, S); x = M.max(0, round(S[0] - v.cx)); w = M.min(180, round(S[1] - v.cx)); if (w > x) g.fillRect(x, y, w - x, 1);
       if (a > 0.75 && y - v.fy < CY) { x = round(S[2] - v.cx); if (x > 0) g.fillRect(0, y, M.min(180, x), 1); }      // the last quarter has a second piece, on the left

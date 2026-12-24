@@ -161,7 +161,7 @@
     var a = duel.altar, p = duel.p.hp, r = duel.r.hp;
     if (!a || !a.soul || a.half || duel.over || a.red) return false;
     if (a.soul === 'G') return a.trust * 2 >= a.need;
-    return a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? Math.min(p, r) * 3 <= p + r : r * 2 <= duel.r.maxHp;
+    return a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? Math.min(p, r) * 3 <= p + r : r <= duel.r.maxHp * R.Karma.TUNE.TURN;
   }
   // The rule of the stage changes (R.Karma.TUNE.HUNT and after).
   function halve(duel) {
@@ -175,7 +175,7 @@
   }
   function breaths(a) { return a.half && a.stage === 3 ? R.Karma.TUNE.AIR : R.Karma.TUNE.BREATH[a.stage]; }
   // Until he has turned no blow takes more than two thirds of his health, so that fight 5 shows in every stage.
-  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && !a.half && a.stage !== R.Karma.TUNE.SHARED; return !!a && !!a.five && !a.turned && !a.play && !a.six; }
+  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || a.soul === 'S' && a.stage === 2 && !a.reds) && a.stage !== R.Karma.TUNE.SHARED; return !!a && !!a.five && !a.turned && !a.play && !a.six; }
   function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
   // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
   function twin(duel, q, s) {
@@ -457,6 +457,7 @@
   // Called by R.Combat.beginTurn once per turn. He takes the move the player last won with.
   function onTurn(duel) {
     var a = duel.altar, ev = [], ps, rs, i;
+    if (a && a.half && a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED) a.half++;
     if (halfNow(duel)) { halve(duel); ev.push({ t: 'half', k: a.soul, stage: a.stage }); i = Math.min(R.Karma.TUNE.WIND[a.soul], duel.p.maxHp - duel.p.hp); if (i > 0 && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED)) { duel.p.hp += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'wind' }); } }
     if (turnsNow(duel)) { a.turned = true; ev.push({ t: 'five', k: a.five }); }
     if (!a || a.act !== 3 || bare(a) || a.stolen || duel.over) return ev;
@@ -669,7 +670,7 @@
     if (w === 'r' && a.hard > 0) n += a.hard;
     if (a.play && w === 'r') n += R.Karma.TUNE.FORGOT + (a.play.grim ? a.play.i - a.play.right : 0);      // grim: every one you missed is in it
     if (a.soul === 'S' && w === 'r') n += R.Karma.TUNE.HARD_S[a.stage];
-    if (w && a.soul === 'S' && a.half && a.stage === R.Karma.TUNE.SHARED && duel[w].hp < duel[w === 'p' ? 'r' : 'p'].hp) n += R.Karma.TUNE.PULL;
+    if (w && a.soul === 'S' && a.half && a.stage === R.Karma.TUNE.SHARED) n += pull(a);
     if (w === 'r' && a.soul === 'G' && a.half && a.stage === 5) n -= R.Karma.TUNE.SOFT;
     if (a.soul !== 'S' && bare(a) && w === 'r') n += R.Karma.TUNE[a.soul === 'G' ? 'HARD' : 'HARD_F'][a.stage];
     if (a.guess && a.word && w === 'p' && bluff(a.word, pm) === 'L') { n += R.Karma.TUNE.BOUGHT; res.bought = true; }
@@ -682,6 +683,7 @@
     }
     return n;
   }
+  function pull(a) { return Math.min(R.Karma.TUNE.PULL, a.half | 0); }
   function stakes(a) { return a.half && a.stage === 1 ? R.Karma.TUNE.STAKES : 0; }
   // He has already died of this blow once: half damage, no strain. A burning move ignores it.
   function resists(duel, w, pm, res) { return w === 'p' && top(duel) === pm && !(res && res.burned); }
@@ -976,7 +978,7 @@
 
   R.Altar = {
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, forecast: forecast,
-    play: play, opens: opens, trait: trait, five: five, soul: soul, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
+    play: play, opens: opens, trait: trait, five: five, soul: soul, pull: pull, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     gate: gate, gated: gated, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };
