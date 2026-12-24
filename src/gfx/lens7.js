@@ -32,6 +32,7 @@
       dim: 0,                       // 0..1 the place steps back, the bodies stay
       flat: 0,                      // 1 = the layers as drawn (impact frames)
       drag: 0, dragX: 1, dragY: 0,  // 0..1 the place runs past along that way, the bodies stay sharp
+      whole: 0,                     // 1 = the whole picture, whatever the camera does (a composed drawing)
       gust: 0,                      // -1..1 flames and lit drops lean from a shock
       t: 0
     };
@@ -62,12 +63,13 @@
     'for(int i=0;i<' + NW + ';i++){vec4 w=wv[i];vec2 d=p-w.xy;float r=length(d)+.001,k=1.-abs(r-w.z)/w.w*1.;float g=exp(-pow((r-w.z)/w.w*2.,2.));p-=d/r*g*floor(1.+0.)*wa[i];}' +
     'if(haze>0.)p.x+=sin(p.y*.55+t*7.)*sin(p.y*.21-t*3.1)*haze*smoothstep(0.,40.,(p.y-hazeY)*sign(view.w));' +
     'vec2 c=crisp(p),q=p/vec2(180.,view2*.5);' +
-    'vec4 b=texture2D(B,c),a=texture2D(A,c),f=texture2D(F,c);' +
+    'vec4 b=texture2D(B,c),a=texture2D(A,c),f=texture2D(F,c);float run=min(1.,drag.z*1.6);vec3 b0=b.rgb;' +
     // drawn streaks: every row runs out behind the bodies for a length of its own, and what is bright runs furthest
     'if(drag.z>0.){float s=dot(p,drag.xy),w=dot(p,vec2(-drag.y,drag.x)),n=floor(w*2.),k=floor(w*.4+h1(vec2(floor(w*.13),3.))*3.);float l=drag.z*(5.+34.*h1(vec2(k,floor(t*12.)))+9.*h1(vec2(n,1.)))*(p.y>fogB.x?.6:1.);vec3 q=vec3(0.);float z=0.;' +
-    'for(int i=0;i<8;i++){float e=(float(i)+h1(vec2(n,5.)))/8.;vec3 x=texture2D(B,crisp(p+drag.xy*l*e)).rgb;float g=(1.-e*.75)*(.18+max(x.r,max(x.g,x.b))*1.5);q+=x*g;z+=g;}b.rgb=mix(b.rgb,q/z,min(1.,drag.z*1.6));}' +
-    'if(chroma>0.){vec2 o=vec2(chroma/180.,0.)*(u.x-.5)*2.;b.r=texture2D(B,c+o).r;b.b=texture2D(B,c-o).b;vec4 ar=texture2D(A,c+o),ab=texture2D(A,c-o);b.r=mix(b.r,0.,ar.a*(1.-a.a));a.r=mix(a.r,ar.r,ar.a);a.b=mix(a.b,ab.b,ab.a);}' +
-    'if(abs(drag.w)>.02&&p.y<fogB.x+4.){float j=.6+.4*sin(t*31.+p.x*.9);vec3 x=texture2D(B,crisp(p-vec2(drag.w*1.7*j,-.5))).rgb,y=texture2D(B,crisp(p-vec2(drag.w*3.6*j,-1.))).rgb;float m=max(b.r,max(b.g,b.b));b.rgb*=1.-.4*abs(drag.w)*smoothstep(.6,.95,m);b.rgb=max(b.rgb,max(x*smoothstep(.62,.8,max(x.r,x.b)),y*.55*smoothstep(.72,.9,max(y.r,y.b)))*min(1.,abs(drag.w)*2.));}' +
+    'for(int i=0;i<8;i++){float e=(float(i)+h1(vec2(n,5.)))/8.;vec3 x=texture2D(B,crisp(p+drag.xy*l*e)).rgb;float g=(1.-e*.75)*(.18+max(x.r,max(x.g,x.b))*1.5);q+=x*g;z+=g;}b.rgb=mix(b.rgb,q/z,run);}' +
+    // red and blue are read from the place as it stands: where it runs, all three colours must come from the same streak, or it falls apart into green and magenta
+    'if(chroma>0.){vec2 o=vec2(chroma/180.,0.)*(u.x-.5)*2.;b.r=max(0.,b.r+(texture2D(B,c+o).r-b0.r)*(1.-run));b.b=max(0.,b.b+(texture2D(B,c-o).b-b0.b)*(1.-run));vec4 ar=texture2D(A,c+o),ab=texture2D(A,c-o);b.r=mix(b.r,0.,ar.a*(1.-a.a));a.r=mix(a.r,ar.r,ar.a);a.b=mix(a.b,ab.b,ab.a);}' +
+    'if(abs(drag.w)>.02&&p.y<fogB.x+4.){float j=.6+.4*sin(t*31.+p.x*.9);vec3 x=texture2D(B,crisp(p-vec2(drag.w*1.7*j,-.5))).rgb,y=texture2D(B,crisp(p-vec2(drag.w*3.6*j,-1.))).rgb;float m=max(b.r,max(b.g,b.b));b.rgb*=1.-.4*abs(drag.w)*(1.-run)*smoothstep(.6,.95,m);b.rgb=max(b.rgb,max(x*smoothstep(.62,.8,max(x.r,x.b)),y*.55*smoothstep(.72,.9,max(y.r,y.b)))*min(1.,abs(drag.w)*2.)*(1.-run));}' +
     'vec3 raw=mix(mix(b.rgb,a.rgb/max(a.a,.001),a.a),f.rgb/max(f.a,.001),f.a);' +
     // the bodies are round: their softened outline is the shape of them
     'vec2 e=vec2(2./180.,4./view2);float m0=texture2D(G,q).a;vec2 n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
@@ -173,8 +175,18 @@
     gl.useProgram(P.blur.p); gl.uniform1i(P.blur.u.S, 0);
     while (n--) { bind(0, a.t); gl.uniform2f(P.blur.u.d, 1 / a.w, 0); pass(P.blur, b); bind(0, b.t); gl.uniform2f(P.blur.u.d, 0, 1 / a.h); pass(P.blur, a); }
   }
+  // The eye closes a little against light that keeps coming back: one swell of brightness in a second is let through whole, the next ones only to a fifth above the level it had.
+  // Reckoned from the lamps and the light of the place, so nothing is read back from the graphics chip.
+  var EYE = { base: 0, up: false, full: true, at: -9, t: -9, k: 1 };
+  function eye(q) {
+    var e, i, now = R.Engine ? R.Engine.real : 0, d = now - EYE.t, k = 1; EYE.t = now; if (q.flat === 1) { EYE.at = now; return 1; }
+    e = (q.amb[0] * 0.3 + q.amb[1] * 0.59 + q.amb[2] * 0.11) * 0.6; for (i = 0; i < q.n; i++) e += lp[i * 4 + 3] * lp[i * 4 + 2] * lp[i * 4 + 2] / 32000 * (lc[i * 3] * 0.3 + lc[i * 3 + 1] * 0.59 + lc[i * 3 + 2] * 0.11);
+    if (!(d >= 0 && d < 0.5) || !EYE.base) { EYE.base = e; EYE.up = false; EYE.k = 1; return 1; }
+    if (e > EYE.base * 1.16) { if (!EYE.up) { EYE.up = true; EYE.full = now - EYE.at > 1.05 || now < EYE.at; if (EYE.full) EYE.at = now; } } else if (e < EYE.base * 1.08) EYE.up = false;
+    if (EYE.up && !EYE.full) k = Math.max(0.5, EYE.base * 1.1 / e); EYE.base += (e - EYE.base) * Math.min(1, d * (EYE.up ? 0.7 : 3)); EYE.k = k < EYE.k ? k : Math.min(k, EYE.k + d * 2); return EYE.k;
+  }
   function render(w, h, V) {
-    var u, k, q = look, up = [T.B, T.A, T.F], Hh = L.h, ry = q.ray;
+    var u, k, x = eye(look), q = look, up = [T.B, T.A, T.F], Hh = L.h, ry = q.ray;
     if (gcv.width !== w) gcv.width = w; if (gcv.height !== h) gcv.height = h;
     targets(Hh);
     for (k = 0; k < 3; k++) { bind(k, up[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.cv[k]); }
@@ -190,7 +202,7 @@
     gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, q.dim); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.bloom, q.bloom); gl.uniform1f(u.wide, q.wide); gl.uniform1f(u.chroma, q.chroma);
     gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.vig, q.vig); gl.uniform1f(u.grain, q.grain); gl.uniform1f(u.fog, q.fog); gl.uniform1f(u.fogV, q.fogV); gl.uniform2f(u.fogB, q.fogY, q.fogH); gl.uniform4f(u.drag, q.dragX, q.dragY, q.drag, q.gust);
     gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
-    gl.uniform3fv(u.amb, q.amb); gl.uniform3fv(u.body, q.body); gl.uniform3fv(u.sky, q.sky); gl.uniform3fv(u.lift, q.lift); gl.uniform3fv(u.gain, q.gain); gl.uniform3fv(u.fogC, q.fogC);
+    gl.uniform3fv(u.amb, q.amb); gl.uniform3fv(u.body, q.body); gl.uniform3fv(u.sky, q.sky); gl.uniform3fv(u.lift, q.lift); gl.uniform3f(u.gain, q.gain[0] * x, q.gain[1] * x, q.gain[2] * x); gl.uniform3fv(u.fogC, q.fogC);
     for (k = q.n; k < NL; k++) lp[k * 4 + 3] = 0;
     for (k = waves; k < NW; k++) { wv[k * 4 + 2] = -999; wv[k * 4 + 3] = 1; wa[k] = 0; }
     gl.uniform4fv(u.lp, lp); gl.uniform3fv(u.lc, lc); gl.uniform4fv(u.wv, wv); gl.uniform1fv(u.wa, wa);
@@ -201,7 +213,9 @@
     var n = typeof performance !== 'undefined' ? performance.now() : 0, d = n - last; last = n;
     if (d > 4 && d < 200) { slow += (d - slow) * 0.04; if (++calm > 150 && slow > 24 && cap > 2) { cap--; calm = 0; slow = 16; } }
   }
+  var WHOLE = { sx: 0, sy: 0, sw: W, sh: 0, h: 0, roll: 0, flip: false };
   function show(ctx, x, y, s, V) {
+    if (look.whole) { WHOLE.sh = WHOLE.h = V.h; WHOLE.flip = V.flip; V = WHOLE; }
     var w = Math.round(W * s), h = Math.round(V.h * s), k, q;
     if (!L) return;
     if (!dead && gl) {

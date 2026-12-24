@@ -5,7 +5,7 @@
   'use strict';
   var M = Math, sin = M.sin, cos = M.cos, abs = M.abs, min = M.min, max = M.max, Z, A = null;
   var EDGE = 14, DEPTH = 44, REAR = -8;                  // the boards: front edge, eye height, back edge (units from the floor line)
-  var PW = 0.22, PH = 0.27, PIV = -186, GND = 64, SWING = 0.17;   // parallax of wall and house; where the stem hangs from; its garden, below that; the widest angle
+  var PW = 0.22, PH = 0.27, PIV = -188, GND = 60, SWING = 0.25;   // parallax of wall and house; where the stem hangs from; its garden, below that; the widest angle
 
   // ---------------------------------------------------------------- colour: the ramps of R7, stepped finer, and a few mixed
   var RGB = [[0, 0, 0]], C = {};
@@ -105,9 +105,9 @@
     return 0;
   }
   function* wall() {
-    var l = Z.lay(PW, -182, 0), q = Z.lay(PW, -182, 0), y0, j; prof();
-    for (y0 = l.oy; y0 < 0; y0 += 34) { Z.each(l, px, undefined, y0, undefined, min(0, y0 + 34)); yield; }
-    A.wall = bake(l, 0); yield; A.ring = bake(q, 0); A.ring.p = PW;
+    var l = Z.lay(PW, -182, 0), q = Z.lay(PW, -182, 0), y0, j, k, b = [Z.lay(PW, -182, 0), Z.lay(PW, -182, 0)]; prof();
+    for (j = 0, y0 = l.oy; y0 < 0; j++) { k = j < 5 ? 10 : 28; Z.each(l, px, undefined, y0, undefined, min(0, y0 + k)); y0 += k; yield; }
+    A.wall = bake(l, 0); yield; A.ring = bake(q, 0); yield; A.lit = [bake(b[0], 0)]; yield; A.lit.push(bake(b[1], 0));
     function px(X, Y) {
       var x = (X + 0.5) / 2 - 90, y = -((Y + 0.5) / 2 + 44), a = x * x / (CAM * CAM) + 1, s = CAM + 80, k, r = 90, h, d, th, v, i, u, w, e, c, f, t, lit = 0, n, z, mid, on = 0;
       for (k = 0; k < 9; k++) { h = y * s / CAM; w = h < -88 ? 0 : h > 140 ? 1 : 0; d = max(-88, min(148, h)) + 90; i = d | 0; d = PR[i] + (PR[i + 1] - PR[i]) * (d - i); r = k ? (r + d) / 2 : d; d = CAM * CAM - a * (CAM * CAM - r * r); if (d < 0) d = 0; s = (CAM + M.sqrt(d)) / a; }
@@ -120,7 +120,7 @@
       v += 0.035 * (n2(th * 9 + 20, h * 0.035 + 4, 5) - 0.5) + 0.030 * (n2(th * 30 + 40, h * 0.02 + 4, 9) - 0.5);      // drawn by the lathe and by age, never grain
       v += 0.010 * sin(h * 1.15);
       for (k = 0; k < RINGS.length; k++) { e = RINGS[k]; d = (h - e[0]) / e[1]; if (d > -2.2 && d < 1.7) { u = d < -1 ? 0 : d < 0.1 ? 1 : d < 1 ? 0.35 : 0; if (u === 1) { v += 0.15 * e[2]; lit = max(lit, e[2]); } else if (u) v += 0.03; else v -= 0.055 * e[2]; } }
-      for (k = 0; k < 3; k++) { e = ROWS[k]; d = (h - e[0]) / e[1]; if (d < 0 || d > 1) continue; u = (th / 6.28318 * e[2] + 50.5); u = (u - M.floor(u) - 0.5) * 2; w = cast(u, d); on = max(on, M.abs(u) < 0.62 ? 1 : 0);
+      for (k = 0; k < 3; k++) { e = ROWS[k]; d = (h - e[0]) / e[1]; if (d < 0 || d > 1) continue; u = (th / 6.28318 * e[2] + 50.5); i = M.floor(u); u = (u - i - 0.5) * 2; if (u > -0.42 && u < 0 && d > 0.14 && d < 0.40) { i = N[(i * 71 + k * 307 + 13) & 4095]; c = C.lamp[k ? 7 : 9]; if (i > 0.72) Z.set(b[0], X, Y, c); if (i > 0.3) Z.set(b[1], X, Y, c); } w = cast(u, d); on = max(on, M.abs(u) < 0.62 ? 1 : 0);
         t = 0.62 / (e[1] * CAM / s); f = 0.75 / (PR[(h + 90) | 0] * 6.283 / e[2] / 2 * CAM / s);
         n = cast(u, d - t) - w; v += 0.065 * w - 0.045; if (w > 0.9) lit = max(lit, 0.24 * w - 0.05); if (n < -0.15) { v += 0.12 * min(1, -n); lit = max(lit, 0.8); } n = cast(u, d + t) - w; if (n < -0.15) v -= 0.05; n = cast(u - f * (th < 0 ? -1 : 1), d) - w; if (n < -0.15) { v += 0.05; lit = max(lit, 0.45); } }
       // age: long green tears under the ledges, up where nobody polishes
@@ -133,37 +133,26 @@
     }
   }
   // ================================================================ the clapper: a house, in its own upright units (x across, y up from its ground)
-  var HX = -20, G = 28, D = 26, WH = 17, RH = 15, SL = 0.2, DOOR = [17, 24, 12];
-  // what is behind the panes, in fine pixels from the sill: still lives, nobody
-  function table(i, j, n) {
-    var c = C.lamp, w = C.wood, d;
-    if (j > 15 || (i < 2 || i > 19) && j > 7) return T(C.linen, 0.55 + (i & 1) * 0.12, i, j);                                               // curtains
-    if (j === 14 && i > 10 && i < 15 || j === 15 && i > 11 && i < 14) return w[9]; if (j === 13 && i > 10 && i < 15) return c[13];          // the lamp over it
-    if ((i === 1 || i === 2) && j < 13 && (i === 1 || j > 10 || j === 5) || i === 3 && j < 6) return w[4];                                   // a chair at either end
-    if ((i === 19 || i === 20) && j < 12 && (i === 20 || j > 9 || j === 4) || i === 18 && j < 5) return w[4];
-    d = i - (j - 5) * 0.9;                                                                                                                 // the table top runs away to the right
-    if (n > 0 && (j === 6 && d > 5 && d < 9 || j === 7 && d > 4 && d < 9)) return j === 7 && d > 5 && d < 8 ? C.linen[6] : C.linen[9];         // one plate,
-    if (n > 1 && (j === 8 && d > 10 && d < 14 || j === 9 && d > 10 && d < 13)) return C.linen[9];                                          // and one across from it
-    if (n > 2 && i === 13 && j > 6 && j < 12 || n > 2 && i === 14 && j > 6 && j < 10) return C.green[i === 13 ? 7 : 4];                          // a bottle
-    if (n > 0 && j === 6 && d > 9.4 && d < 10.6 || n > 1 && j === 9 && d > 9 && d < 10) return C.linen[7];
-    if (j > 4 && j < 10 && d > 3 && d < 15) return T(C.brick, 0.62 + 0.05 * (j - 5), i, j); if (j === 4 && i > 3 && i < 15) return w[3];
-    if (j < 4 && (i === 4 || i === 14) || j < 5 && j > 1 && i === 17) return w[3]; if (j < 1) return w[8];
-    return T(c, 0.88 - 0.030 * M.hypot(i - 12, j - 13), i, j);
+  var HX = -24, G = 32, D = 30, WH = 20, RH = 16, SL = 0.2, DOOR = [20, 28.5, 15];
+  // what is behind the panes, in fine pixels from the sill: one dark shape against lamplight, to be read at arm's length
+  function table(i, j, n) {                               // laid for two, a thing at each toll
+    var w = C.wood, d = min(i, 25 - i), k = i > 12;
+    if (j > 19) return T(C.linen, 0.45, i, j);
+    if (i > 5 && i < 20) {                                                                                                               // the cloth goes down to the floor
+      if (j < 9) return T(C.linen, j === 8 ? 0.95 : 0.50 + (i % 4 === 1 ? -0.12 : 0.02 * j), i, j);
+      if (n > 2 && j === 9 && (i > 6 && i < 11 || i > 14 && i < 19)) return w[3]; if (n > 2 && j > 8 && (i === 12 || i === 13) && j < 15) return w[1];
+    }
+    if ((k ? n > 1 : true) && (d < 3 && d > 0 && j < 16 || d < 6 && d > 0 && (j === 6 || j === 5) || d === 5 && j < 5)) return j === 13 && d === 2 ? C.lamp[7] : w[1];        // his chair. Then another
+    return T(C.lamp, 0.98 - 0.026 * M.hypot(i - 13, (j - 17) * 1.2), i, j);
   }
-  function coats(i, j, n) {
+  function coats(i, j, n) {                               // the hall: a row of hooks. One has been left free, until it is not
     var w = C.wood, d;
-    if (j === 13) return w[6]; if (j === 12 && (i === 3 || i === 7 || i === 11)) return w[3];
-    d = abs(i - 3.5); if (j < 12 && j > 1 && d < (j > 9 ? 1.6 : 1.5 + (9 - j) * 0.14)) return j > 7 && j < 10 && i === 3 ? w[2] : C.glass[4 - (i & 1)];      // his: a hood, a long cloak
-    if (n > 2) { d = abs(i - 7.5); if (j < 12 && j > 3 && d < (j > 10 ? 0.6 : 1.5 + (10 - j) * 0.08)) return C.brick[4 + (i & 1)]; }          // hers
-    return T(C.lamp, 0.80 - 0.02 * abs(j - 9), i, j);                                                                                      // and a hook with nothing on it
+    if (j === 17) return w[5]; if (n > 2) { d = abs(i - 17); if (j > 0 && j < 19 && d < min(3.4, (19 - j) * 0.9) + max(0, 13 - j) * 0.42) return j > 12 && j < 16 && d < 1.8 ? w[0] : (i * 3 + (j >> 2)) % 7 < 2 && j < 11 ? w[4] : w[3]; }      // a hood, a long cloak
+    if (n > 3 && (abs(i - 28 - (j - 2) * 0.12) < 1 && j < 16 || j === 12 && i > 26 && i < 33)) return C.iron[2];                          // and a sword stood against the wall
+    if ((j === 16 || j === 15) && (i === 5 || i === 17 || i === 30)) return w[2]; if (j < 1) return w[7];
+    return T(C.lamp, 0.86 - 0.012 * abs(i - 16) - 0.012 * abs(j - 10), i, j);
   }
-  function shelf(i, j, n) {
-    var w = C.wood;
-    if (j === 9) return w[5]; if (j > 9 && j < 12 && (i % 4 === 1 || i % 4 === 2) && i > 1 && i < 12) return i % 4 === 1 ? C.linen[8] : C.linen[4];
-    if (j < 3) return w[5]; if (j < 7 && i > 4 && i < 9) return j === 6 && (i === 5 || i === 8) ? T(C.lamp, 0.8, i, j) : C.iron[5]; if (i === 9 && j === 5 || i === 10 && j === 6) return C.iron[5];
-    return T(C.lamp, 0.78 - 0.015 * i, i, j);
-  }
-  function attic(i, j) { if (j > 7 && (i < 3 || i > 8)) return C.linen[5]; if (i > 4 && i < 8 && j < 3) return C.brick[6]; if (j > 2 && j < 6 && abs(i - 6) < 2 && (i + j) % 3) return C.green[6]; return T(C.lamp, 0.80, i, j); }
+  function attic(i, j) { return j > 6 && (i < 2 || i > 7) ? C.linen[4] : T(C.lamp, 0.84, i, j); }
   function pane(i, j, w, h) { return T(C.glass, 0.34 + 0.32 * (((i - j + 40) % 13) < 3 ? 1 : 0) + 0.02 * j, i, j); }
   // a window w x h units with its sill at (x0, y0). lit < 0: dark. fn(i, j, n)
   function win(x, y, x0, y0, w, h, lit, fn, sh) {
@@ -177,7 +166,7 @@
   // s: how many tolls have been. 0 one window .. 5 the door stands open
   function house(s) {
     var l = spr(-92, (GND - 14) * 2, 92, (GND + 50) * 2);
-    var li = [s, s > 0 ? s : -1, s > 2 ? s : -1, s > 1 ? s : -1], open = s > 4;
+    var li = [s, s > 0 ? s : -1, s > 1 ? s : -1], open = s > 4;
     Z.each(l, function (X, Y) { return paint((X + 0.5) / 2, (Y + 0.5) / 2 - GND, X, Y); });
     function paint(gx, y, X, Y) {
       var x = gx - HX, d = x - G, c, v, k, e, t, m = G / 2, u, q, f;
@@ -200,47 +189,47 @@
       }
       // the gable wall
       if (x >= 0 && x < G && y >= 0 && y < f) {
-        if ((c = win(x, y, 3, 4.5, 11, 9, li[0], table))) return c;
-        if ((c = win(x, y, m - 3, 21, 6, 6, li[2], attic, 1))) return c;
+        if ((c = win(x, y, 3.5, 4.5, 13, 11, li[0], table))) return c;
+        if ((c = win(x, y, m - 2.5, 23.5, 5, 5, li[2], attic))) return c;
         if (x > DOOR[0] - 1.5 && x < DOOR[1] + 1.5 && y < DOOR[2] + 1.6) {
-          u = x - DOOR[0]; if (u < 0 || u > 7 || y > DOOR[2]) return T(C.lime, y > DOOR[2] + 1 ? 0.98 : 0.80, X, Y);
+          u = x - DOOR[0]; if (u < 0 || u > 8.5 || y > DOOR[2]) return T(C.lime, y > DOOR[2] + 1 ? 0.98 : 0.80, X, Y);
           if (y < 0.8) return T(C.lime, 0.7, X, Y);
-          if (open) return u > 6.2 ? C.green[3] : T(C.lamp, y < 2 ? 0.8 : 1, X, Y);
-          if (u < 0.5 || u > 6.5 || y > DOOR[2] - 0.5) return C.green[1];
-          if (y > 8.4 && y < 10.8 && u > 1.6 && u < 5.4) return s > 3 ? T(C.lamp, u > 3 && u < 3.6 ? 0.2 : 0.8, X, Y) : u > 3 && u < 3.6 ? C.green[4] : C.glass[3];
-          if (abs(u - 5.5) < 0.4 && abs(y - 5.6) < 0.4) return C.lamp[11];
-          k = u > 1.5 && u < 5.5 && (y > 1.8 && y < 4.4 || y > 5.2 && y < 7.6); return T(C.green, k ? 0.42 : 0.60, X, Y);
+          if (open) return u > 7.7 ? C.green[3] : T(C.lamp, y < 2 ? 0.8 : 1, X, Y);
+          if (s > 3 && u < 1.6) return C.lamp[13]; if (u < 0.5 || u > 8 || y > DOOR[2] - 0.5) return C.green[1];
+          if (abs(u - 6.8) < 0.5 && abs(y - 7) < 0.5) return C.lamp[11];
+          k = u > 2 && u < 6.5 && (y > 2.2 && y < 6 || y > 7.6 && y < 13); return T(C.green, k ? 0.42 : 0.60, X, Y);
         }
         if (y < 2) { k = (x * 0.5 + (y > 1 ? 0.5 : 0)) % 1; return T(C.soil, k < 0.14 || abs(y - 1) < 0.25 ? 0.5 : 0.8, X, Y); }       // a stone footing
-        v = 0.70 - 0.004 * x - 0.12 * sm(3, 0, f - y) - 0.05 * sm(8, 2, y) + 0.05 * (n2(x * 0.4, y * 0.3, 3) - 0.5);
-        if (li[0] >= 0) v += 0.06 * gau(M.hypot(x - 8.5, y - 9), 9);
+        v = 0.62 - 0.004 * x - 0.12 * sm(3, 0, f - y) - 0.05 * sm(8, 2, y) + 0.05 * (n2(x * 0.4, y * 0.3, 3) - 0.5);
+        if (li[0] >= 0) v += 0.06 * gau(M.hypot(x - 10, y - 10), 9);
         return T(C.lime, v, X, Y);
       }
       // the long wall, in its own shade
       if (d >= 0 && d < D) {
         q = y - d * SL;
         if (q >= 0 && q < WH + 1) {
-          if ((c = win(d, q, 4, 5, 7, 8, li[1], coats))) return c;
-          if ((c = win(d, q, 15.5, 5, 7, 8, li[3], shelf))) return c;
+          if ((c = win(d, q, 6.5, 5, 17, 10, li[1], coats))) return c;
           if (q < 2) { k = (d * 0.55 + (q > 1 ? 0.5 : 0)) % 1; return T(C.soil, k < 0.14 || abs(q - 1) < 0.25 ? 0.36 : 0.58, X, Y); }
           return T(C.lime, 0.42 - 0.12 * sm(4, 0, WH - q) + 0.04 * (n2(d * 0.4, q * 0.3, 6) - 0.5) + (d < 0.5 ? 0.12 : 0), X, Y);
         }
       }
       // the garden: a fence along its front edge, with the gate standing at the path
-      k = gx + 41; q = DOOR[0] + HX + 3.5;                                                  // q: the middle of the path
-      if (gx > -41 && gx < 41 && y > -4.4 && y < 1.6 && abs(gx - q) > 5) {
-        u = k % 3.2; e = abs(gx - q) < 6.4 || k < 1.4 || k > 80.6;
-        if (e && y < 1.6 && y > -4.4) return T(C.linen, 0.42, X, Y);
-        if (u < 1.5 && y < 0.9 - abs(u - 0.75) * 0.9) return T(C.linen, u < 1 ? 0.62 : 0.25, X, Y);
-        if (abs(y + 0.9) < 0.5 || abs(y + 3) < 0.5) return T(C.linen, 0.18, X, Y);
+      k = gx + 41; q = DOOR[0] + HX + 4.25;                                                  // q: the middle of the path
+      if (gx > -41 && gx < 41 && y > -4.4 && y < 1.6) {
+        e = abs(gx - q); u = e < 5 ? (gx - q + 8) % 2 : k % 3.2;                              // the gate, until it stands open
+        if (e < 5 && s > 2) { if (e > 3.9 && y < 2.2) return T(C.linen, 0.30, X, Y); }
+        else {
+          if (e > 5 && e < 6.4 || k < 1.4 || k > 80.6) return T(C.linen, 0.12, X, Y);
+          if (u < (e < 5 ? 1 : 1.5) && y < 0.9 - abs(u - 0.75) * 0.9) return T(C.linen, u < 1 ? 0.15 : 0, X, Y); if (abs(y + 0.9) < 0.5 || abs(y + 3) < 0.5) return T(C.linen, 0.03, X, Y);
+        }
       }
       // pole and line of the washing
-      if (abs(gx + 38) < 0.55 && y > 1 && y < 15) return T(C.wood, 0.75, X, Y); if (gx > -38 && gx < HX && abs(y - 13.6 + 1.3 * sin((gx + 38) / 18 * 3.14)) < 0.3) return T(C.linen, 0.3, X, Y);
+      if (abs(gx + 38) < 0.55 && y > 1 && y < 15) return T(C.wood, 0.75, X, Y); if (gx > -38 && gx < HX && abs(y - 13.6 + 1.3 * sin((gx + 38) / 14 * 3.14)) < 0.3) return T(C.linen, 0.3, X, Y);
       // an apple tree at the far corner
       t = M.hypot((gx - 36.5) / 5.6, (y - 16) / 5.2) + 0.25 * (n2(gx * 0.7 + 9, y * 0.7, 21) - 0.5); if (t < 1) return T(C.turf, 0.45 + 0.3 * n2(gx * 0.9 + 4, y * 0.9, 25) - 0.02 * (gx - 36) + 0.02 * (y - 16), X, Y); if (abs(gx - 36.5) < 0.8 && y > 2 && y < 12) return T(C.wood, 0.45, X, Y);
       // turf, and the piece of ground it all came with
       e = 41 + (y + 4) * 0.10; if (abs(gx) < e && y > -4 && y < 6.5 - abs(gx) * 0.02) {
-        t = abs(gx - q + (y - 0) * 0.3); if (t < 2.6 && y < 0.6) return T(C.soil, (M.floor(y * 0.9 + 20) & 1 ? 0.92 : 0.74) + (open ? 0.1 : 0), X, Y);
+        t = abs(gx - q + (y - 0) * 0.3); if (t < 2.6 && y < 0.6) return T(C.soil, (M.floor(y * 0.9 + 20) & 1 ? 0.92 : 0.74) + (open ? 0.1 : s > 2 ? 0.06 : -0.3), X, Y);
         return T(C.turf, 0.42 + 0.03 * y + 0.16 * (n2(gx * 0.5 + 9, y * 1.4, 17) - 0.5) + (open ? 0.28 * gau(t, 7) : 0), X, Y);
       }
       if (y <= -4) { q = -4 - (7.5 - 0.0021 * gx * gx) - 2.2 * (n2(gx * 0.35 + 30, 1, 23) - 0.5); if (abs(gx) < 41 && y > q) { t = y + 4; return T(t > -1 - 1.4 * N[(X >> 1) & 4095] ? C.turf : C.soil, t > -1 ? 0.30 : 0.62 + 0.07 * t + 0.3 * (n2(gx * 0.25 + 3, y * 0.5, 28) - 0.5), X, Y); } }
@@ -265,15 +254,17 @@
       if (k === 0) { if (a > 3 || y > 8) return 0; v = 0.72 + 0.14 * sin(x * 1.9) - (y > 7.4 ? 0.2 : 0); }
       else if (k === 1) { if (y < 2.2 ? a > 3 || a < 0.9 && y < 0.8 : a > 1.8 || y > 6.4) return 0; v = 0.80 - 0.08 * x; }
       else { if (a > 1.2 || y > 4.6 || a < 0.3 && y > 1.6) return 0; v = 0.5; }
-      return T(C.linen, v, X, Y);
+      return T(C.linen, v * 0.6, X, Y);
     });
     return crisp(bake(l, 0));
   }
 
   // ================================================================ the stage: boards that run to one point, gaps with the furnace in them
-  function boards(st) {
+  function* boards(st, out) {
     var m = 14 + M.ceil(152 * (1 + EDGE / DEPTH)), l = { ox: -m * 2, oy: REAR * 2, w: (180 + 2 * m) * 2, h: (34 - REAR) * 2 }, H1 = EDGE * 2; l.img = R.Pix.make(l.w, l.h);
-    Z.each(l, function (X, Y) {
+    for (var y0 = l.oy; y0 < l.oy + l.h; y0 += 14) { Z.each(l, px, undefined, y0, undefined, y0 + 14); yield; }
+    out.push(bake(l, 0));
+    function px(X, Y) {
       var y = Y / 2, x = X / 2, s = 1 + min(y, EDGE) / DEPTH, u = (x - 90) / s + 90, B = 12.5, bi, bf, g, v, d, vv, ch, q, k, e;
       if (Y < H1) {
         bi = M.floor(u / B); bf = (u / B - bi); q = N[(bi * 37 + 11) & 4095]; vv = DEPTH / s;
@@ -301,8 +292,7 @@
       if (y > 7.6 - 0.8 * g) return T(C.woodW, 0.62 + (g - 0.5) * 0.6, X, Y);
       if (ch > 0.35) return T(n2(u * 0.9, y * 0.9, 58) > 0.64 ? C.fire : C.wood, 0.14 + 0.2 * ch * k, X, Y);
       v = 0.22 + (g - 0.5) * 0.55; if (g < 0.3) v -= 0.1; return T(k > 0.55 ? C.woodW : C.wood, v - 0.02 + 0.1 * k, X, Y);
-    });
-    return bake(l, 0);
+    }
   }
 
   // ================================================================ fire: a strip that repeats sideways, ten pictures that repeat in time
@@ -317,7 +307,7 @@
         v = (h - 0.5) * 2.1 + 0.86 - y * 1.45 + 0.25 * (n2p(u * 4, 0.5, 4, 1, 0, 1, 7) - 0.5); if (v < 0.2) return 0; v = (v - 0.2) / 1.5;
         return T(C.fire, 0.04 + v * 0.88, X, Y, 0.2);
       });
-      out.push(bake(l, 0)); if (f % 3 === 2) yield;
+      out.push(bake(l, 0)); yield;
     }
     A.fire = out;
   }
@@ -329,16 +319,15 @@
   }
 
   // single flames, for what has caught fire
-  function licks() {
-    var out = [], f, l;
+  function* licks(out) {
+    var f, l;
     for (f = 0; f < FN; f++) {
       l = spr(-26, -44, 26, 2);
       Z.each(l, function (X, Y) {
         var y = -Y / 44, t = f / FN, q = (n2p(X / 9 + 9, y * 2.4, 32, 8, t, 4, 3) - 0.5) * 3 * y, v = (n2p(X / 5.5 + 20 + q, y * 1.5, 32, 8, t, 4, 5) * 0.7 + n2p(X / 2.6 + 20 + q * 2, y * 3.4, 32, 8, t, 8, 6) * 0.3 - 0.5) * 1.9 + 1.0 - y * 1.25 - X * X / 676 * (0.7 + y); if (v < 0.3) return 0; return T(C.fire, 0.16 + 0.72 * v - 0.1 * y, X, Y, 0.2);
       });
-      out.push(bake(l, 0));
+      out.push(bake(l, 0)); yield;
     }
-    return out;
   }
   // light in the air, and what comes out of the chimney
   function lights() {
@@ -349,11 +338,25 @@
     c = document.createElement('canvas'); c.width = 1; c.height = 32; g = c.getContext('2d'); q = g.createLinearGradient(0, 0, 0, 32); q.addColorStop(0, 'rgba(' + e + ',0)'); q.addColorStop(0.4, 'rgba(' + e + ',.8)'); q.addColorStop(1, 'rgba(' + e + ',.9)'); g.fillStyle = q; g.fillRect(0, 0, 1, 32); A.hot = c;
     A.puff = []; for (i = 0; i < 4; i++) { l = spr(-12, -12, 12, 12); Z.disc(l, 0, 0, 3 + i * 2.4, function (X, Y, u, v) { return u * u + v * v > 0.75 + 0.5 * (N[(X * 3 + Y * 7 + i * 50 + 99) & 4095] - 0.5) * 0.4 ? 0 : T(C.linen, 0.3 + (v > 0.1 ? 0.12 : 0) - u * 0.1, X, Y); }, 2.6 + i * 2); A.puff.push(bake(l, 0)); }
   }
+  // the two places where the ridge meets the bronze: worn bright, and wider for every year of it
+  function worn() {
+    var l = spr(-30, -22, 30, 22);
+    Z.each(l, function (X, Y) {
+      var u = X / 27, v = Y / 20 + 0.5 * u * u - 0.2, n = n2(X * 0.05 + 9, (Y + 9 * u * u) * 0.75 + 30, 61), e = 1 - M.hypot(u, v * 1.3); if (e < 0.05 || n < 0.62 - 0.42 * e) return 0;      // rubbed by the stroke, along the way it comes
+      return T(C.ox, 0.42 + 0.50 * e + 0.55 * (n - 0.4), X, Y);
+    });
+    return bake(l, 0);
+  }
+  function sound() {                                      // the bronze shivers outward from there
+    var c = document.createElement('canvas'), g, q, a = R.Pal.rgb[R.Pal.R7.gold[4]]; c.width = c.height = 128; g = c.getContext('2d'); q = g.createRadialGradient(64, 64, 20, 64, 64, 64);
+    q.addColorStop(0, 'rgba(' + a + ',0)'); q.addColorStop(0.55, 'rgba(' + a + ',.10)'); q.addColorStop(0.62, 'rgba(' + a + ',.5)'); q.addColorStop(0.68, 'rgba(' + a + ',.05)'); q.addColorStop(0.86, 'rgba(' + a + ',.12)'); q.addColorStop(0.93, 'rgba(' + a + ',.6)'); q.addColorStop(1, 'rgba(' + a + ',0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return c;
+  }
+  function shade(s) { var c = document.createElement('canvas'), g; c.width = s.w; c.height = s.h; g = c.getContext('2d'); g.drawImage(s.cv, 0, 0, s.w, s.h); g.globalCompositeOperation = 'source-in'; g.fillStyle = R.Pal.hex[R.Pal.R7.night[0]]; g.fillRect(0, 0, s.w, s.h); return { cv: c, ox: s.ox, oy: s.oy, w: s.w, h: s.h }; }
   function* build(z) {                                    // yields between layers: see warm() in paint7.js
     var i; Z = z; for (i = 0; i < 4096; i++) N[i] = Z.rnd(i, 3, 97);
-    colours(); A = {}; yield; yield* wall(); yield; A.boards = [boards(0)]; yield; A.boards.push(boards(0.85)); yield; yield* fires(); yield;
+    colours(); A = {}; yield; yield* wall(); yield; A.boards = []; yield* boards(0, A.boards); yield; yield* boards(0.85, A.boards); yield; yield* fires(); yield;
     A.house = []; for (i = 0; i < 6; i++) { A.house.push(house(i)); yield; }
-    A.stem = stem(); A.wash = [washing(0), washing(1), washing(2)]; yield; A.lick = licks(); yield; lights();
+    A.shade = shade(A.house[0]); A.worn = worn(); A.sound = sound(); yield; A.stem = stem(); A.wash = [washing(0), washing(1), washing(2)]; yield; yield* licks(A.lick = []); yield; lights();
     PLACE.px = PX;
   }
 
@@ -365,6 +368,9 @@
     if (t < ST.t || t - ST.t > 0.7 || abs(k - ST.k) > 0.3 || n < ST.n) { ST.n = n; ST.w = 0; } else if (n > ST.n) { ST.w += t - ST.t; if (f > 0.3 || ST.w > 9) { ST.n++; ST.w = 0; } }
     ST.t = t; ST.k = k; return ST.n;
   }
+  var STRIKE = { x: 0, y: 0 };
+  // the end of the ridge that leads, when it swings that way (d: -1 to the right, 1 to the left), as it is at the end of the swing
+  function strike(d, hx, py) { var a = d * SWING, u = d > 0 ? HX + G / 2 - 1 : HX + G / 2 + D + 2, v = GND + WH + RH + (d > 0 ? 2 : D * SL + 1.6); STRIKE.x = hx + u * cos(a) - v * sin(a); STRIKE.y = py + u * sin(a) + v * cos(a); return STRIKE; }
   function angle(t, o) { return -(o.swing === null || o.swing === undefined ? sin(t * 1.05) * 0.62 : o.swing) * SWING; }
   function fireRow(g, x, y, f, h) { var k, s = A.fire[f % FN]; x = ((x % FW) + FW) % FW - FW; for (k = 0; k < 3; k++) if (x + k * FW < 180) g.drawImage(s.cv, Z.half(x + k * FW), Z.half(y), FW, h); }
   function back(g, t, cx, fy, o) {
@@ -373,10 +379,16 @@
     if (f > 0.06) { x = l.ox / 2 - cx * PW; for (i = 0; i < 45; i++) g.drawImage(l.cv, 0, i * 8, l.w, 8, x + sin(i * 2.1 + t * 70) * f * f * 1.5, fy + l.oy / 2 + i * 4, l.w / 2, 4); } else Z.put(g, l, cx, fy);
     e = [0.07, 0.08, 0.10, 0.12, 0.17, 0.36][s] + f * f * 0.75;
     if (e > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, e); Z.put(g, A.ring, cx, fy, f > 0.06 ? sin(t * 83) * f : 0, f > 0.06 ? cos(t * 71) * f * 0.7 : 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    e = s > 1 ? s > 3 ? 1 : 0 : -1; if (e >= 0) Z.put(g, A.lit[e], cx, fy);                    // it is not the only house
+    // its shadow on the wall, and the two places it knows. At the end of a swing house, shadow and wall are one thing
+    n = 1 - abs(a) / SWING; g.globalAlpha = 0.34; turn(g, A.shade, hx - (a < 0 ? -1 : 1) * n * 10, py + 4 + n * 12, a * (1 - 0.1 * n)); g.globalAlpha = 1;
+    for (i = -1; i < 2; i += 2) { q = strike(i, hx, py); e = 0.8 + s * 0.1; l = A.worn; g.drawImage(l.cv, Z.half(q.x + l.ox / 2 * e), Z.half(q.y + l.oy / 2 * e), l.w / 2 * e, l.h / 2 * e); }
+    if (f > 0.04 && abs(a) > SWING * 0.3) { q = strike(a < 0 ? -1 : 1, hx, py); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; e = 1 - f; for (i = 0; i < 3; i++) { x = 10 + (e * 1.25 - i * 0.16) * 130; if (x < 10) continue; g.globalAlpha = min(1, f * 1.3) * (0.9 - i * 0.25); g.drawImage(A.sound, q.x - x, q.y - x * 0.8, x * 2, x * 1.6); } g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     // the house
     turn(g, A.stem, hx, py, a, true); turn(g, A.house[s], hx, py, a, true);
-    for (i = 0; i < 3; i++) { u = [-34.4, -28, -23.4][i]; v = GND + 13.6 - 1.3 * sin((u + 38) / 18 * 3.14); turn(g, A.wash[i], hx + u * ca - v * sa, py + u * sa + v * ca, a * 1.9 + 0.05 * sin(t * 1.4 + i), true); }
-    u = HX + 30.5; v = GND + WH + RH + 13;                                                // smoke, which rises, for them
+    if (f > 0.55 && abs(a) > SWING * 0.6) { q = strike(a < 0 ? -1 : 1, hx, py); x = Z.half(q.x); y = Z.half(q.y); g.fillStyle = R.Pal.hex[R.Pal.R7.gold[5]]; e = (f - 0.55) * 2.2; n = Z.half(16 * e); g.fillRect(x - n, y - 0.5, n * 2, 1); g.fillRect(x - 0.5, y - n * 0.6, 1, n * 1.2); n = Z.half(5 * e); g.fillRect(x - n, y - 1.5, n * 2, 3); g.fillRect(x - n / 2, y - 2.5, n, 5); }
+    if (s < 2) for (i = 0; i < 3; i++) { u = [-36, -31.6, -27.6][i];  v = GND + 13.6 - 1.3 * sin((u + 38) / 14 * 3.14); turn(g, A.wash[i], hx + u * ca - v * sa, py + u * sa + v * ca, a * 1.9 + 0.05 * sin(t * 1.4 + i), true); }
+    u = HX + G / 2 + 16.5; v = GND + WH + RH + 13;                                                // smoke, which rises, for them
     for (i = 0; i < 12; i++) { e = (i / 12 + t * 0.045) % 1; x = hx + u * ca - v * sa + a * -20 * e + sin(e * 7 + i * 1.7 + t * 0.2) * 3.5 * e; y = py + u * sa + v * ca + 1 + e * 26; g.globalAlpha = 0.22 * (1 - e) * (1 - e) * sm(0, 0.08, e); at(g, A.puff[min(3, e * 5 | 0)], x, y); }
     g.globalAlpha = 1;
     // under the boards
@@ -385,7 +397,7 @@
     for (i = 0; i < n; i++) g.drawImage(l.cv, 0, i, l.w, 1, Z.half(l.ox / 2 - cx * (1 + (i / 2 + REAR) / DEPTH)), fy + REAR + i / 2, l.w / 2, 0.5);
     g.drawImage(l.cv, 0, n, l.w, l.h - n, Z.half(l.ox / 2 - cx * (1 + EDGE / DEPTH)), fy + EDGE, l.w / 2, (l.h - n) / 2);
     if (s > 4) {                                                                           // the door is open: its light in the air, and its shape on the boards
-      u = HX + DOOR[0] + 3.5; v = GND + 7; x = hx + u * ca - v * sa; y = py + u * sa + v * ca;
+      u = HX + DOOR[0] + 4.25; v = GND + 8; x = hx + u * ca - v * sa; y = py + u * sa + v * ca;
       g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.save(); g.translate(x, y); g.rotate(a * 1.4); g.drawImage(A.beam, -60, 0, 120, 130); g.restore(); g.imageSmoothingEnabled = false;
       g.fillStyle = R.Pal.hex[R.Pal.R7.gold[3]]; x -= sin(a * 1.4) * 118;
       for (i = 0; i < 34; i++) { e = -5 + i / 2; q = 1 + e / DEPTH; g.globalAlpha = 0.30; c = 27 * q; g.fillRect(Z.half(x - c - e * 0.5), fy + e, Z.half(c * 2), 0.5); }
@@ -422,9 +434,11 @@
 
   function set3(a, x, y, z) { a[0] = x; a[1] = y; a[2] = z; }
   var FUR = [1, 0.34, 0.16], WARM = [1, 0.80, 0.46], RAY = { x: 0, y: 0, s: 0, col: [1, 0.78, 0.42], len: 0.8 };
-  R.Art.LOOK7[5] = function (q, t, cx, fy, o) {
-    var f = o.flash || 0, s = state(t, o.k || 0, f), L = R.Lens7.light, fl = 0.94 + 0.04 * sin(t * 5.1) + 0.03 * sin(t * 13.7 + 1), a = angle(t, o), x = 90 - cx * PH - sin(a) * 74, on = s > 4 ? 1 : 0;
-    set3(q.amb, 0.94 + f * 0.3, 0.86 + f * 0.24, 0.84 + f * 0.14); set3(q.body, 0.52 + on * 0.08, 0.50 + on * 0.05, 0.56); set3(q.sky, 0.16 + on * 0.55, 0.15 + on * 0.40, 0.16 + on * 0.16);
+  var HIM = [1, 0.52, 0.26];
+  R.Art.LOOK7[5] = function (q, t, cx, fy, o, st) {
+    var f = o.flash || 0, s = state(t, o.k || 0, f), L = R.Lens7.light, fl = 0.94 + 0.04 * sin(t * 5.1) + 0.03 * sin(t * 13.7 + 1), a = angle(t, o), x = 90 - cx * PH - sin(a) * 74, on = s > 4 ? 1 : 0, n, e;
+    set3(q.amb, 0.94 + f * 0.3, 0.86 + f * 0.24, 0.84 + f * 0.14); set3(q.body, 0.76, 0.70, 0.72); set3(q.sky, 0.40 + on * 0.31, 0.28 + on * 0.27, 0.18 + on * 0.14);
+    if (st) { n = st.p.x - cx; e = st.r.x < st.p.x ? 1 : -1; L(n + e * 16, fy - 4, 52, 1.0 * fl, HIM, true); L(n, fy - 30, 44, 0.45, HIM); }
     L(x - on * 2, fy - (on ? 78 : 110), on ? 150 : 46 + s * 14, on ? 0.72 : 0.45 + s * 0.09, WARM, true);
     L(90 - cx * 0.6, fy + 34, 92, 0.85 * fl, FUR, true);
     if (on) { RAY.x = x; RAY.y = fy - 116; RAY.s = 0.08; q.ray = RAY; }

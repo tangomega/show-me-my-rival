@@ -15,7 +15,7 @@
 (function (R) {
   'use strict';
   var M = Math, PI = M.PI, W = 180, BW = 360, BH = 0, P = R.Pal, R7 = P.R7;
-  var cv = null, cx2 = null, img = null, U = null, X0, X1, Y0, Y1, sc = null, sg = null, mask = [];
+  var cv = null, cx2 = null, img = null, U = null, X0, X1, Y0, Y1, sc = null, sg = null;
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function eO(p) { p = 1 - cl(p); return 1 - p * p * p; }
 
@@ -128,11 +128,14 @@
   // run: goes on through it, so that no shape stays on a body for the length of a stop.
   var clk = 0, ice = 0, lastF = 0, lastR = 0, who = null, seedN = 1;
   var EN = 36, ei = 0, ev = [], BN = 16, bi = 0, bv = [], k0;
-  function blank() { return { k: '', on: false, x: 0, y: 0, d: 1, pw: 1, n: 0, dir: 0, spread: 1, spd: 1, seed: 0, t0: 0, i0: 0, c: TONE.S, act: 1, him: false, lie: 0, run: 0 }; }
+  function blank() { return { k: '', on: false, x: 0, y: 0, d: 1, pw: 1, n: 0, dir: 0, spread: 1, spd: 1, seed: 0, t0: 0, i0: 0, c: TONE.S, act: 1, him: false, lie: 0, run: 0, wait: 0 }; }
   for (k0 = 0; k0 < EN; k0++) ev.push(blank()); for (k0 = 0; k0 < BN; k0++) bv.push(blank());
+  // A blow is told in order: the shape of the contact, then what the body does, then what flies off it, then what is left. wait = when its turn comes
+  var WAIT = { blood: 0.05, shard: 0.06, ash: 0.05, ember: 0.05, dust: 0.1 }, beatAt = -9, beatW = 0, since = 9;
+  function beat(w) { var n = clk + ice * 0.8; if (n - beatAt > 0.12 || w >= beatW) { beatAt = n; beatW = w; since = 0; } }
   function add(st, k, x, y, d, pw) {
     var e = k === 'blood' ? bv[bi = (bi + 1) % BN] : ev[ei = (ei + 1) % EN];
-    e.k = k; e.on = true; e.x = x; e.y = y; e.d = d || 1; e.pw = pw || 0; e.n = 0; e.dir = 0; e.spread = 1; e.spd = 1; e.seed = ++seedN * 97 & 0xffff; e.t0 = st.clock; e.i0 = ice; e.act = st.act; e.c = TONE.S; e.him = false; e.lie = e.run = 0;
+    e.k = k; e.on = true; e.x = x; e.y = y; e.d = d || 1; e.pw = pw || 0; e.n = 0; e.dir = 0; e.spread = 1; e.spd = 1; e.seed = ++seedN * 97 & 0xffff; e.t0 = st.clock; e.i0 = ice; e.act = st.act; e.c = TONE.S; e.him = false; e.lie = e.run = 0; e.wait = WAIT[k] || 0;
     return e;
   }
   function tick(st, frozenN) {               // once a frame, from front()
@@ -140,7 +143,7 @@
     if (who !== st || st.clock < clk) { who = st; ice = 0; clear(false, true); }
     n -= lastR; lastR += n; n = M.min(0.05, M.max(0, n));
     if (frozenN > lastF) ice += n; else if (st.clock > clk && st.clock - clk < n * 0.7) ice += (n - (st.clock - clk)) * 0.85;      // slow motion is for the bodies: light keeps most of its speed
-    lastF = frozenN; clk = st.clock;
+    lastF = frozenN; clk = st.clock; since = clk + ice * 0.8 - beatAt; if (since < 0) since = 9;
     for (k = 0; k < EN + BN; k++) { e = k < EN ? ev[k] : bv[k - EN]; if (e.on) { e.lie = clk - e.t0 + (ice - e.i0) * 0.1; e.run = clk - e.t0 + (ice - e.i0) * 0.8; } }
   }
   function clear(keep, all) { var k; if (!all && R.Art.hit7) R.Art.hit7.clear(); for (k = 0; k < EN; k++) ev[k].on = false; if (!keep || all) for (k = 0; k < BN; k++) bv[k].on = false; }
@@ -156,9 +159,9 @@
   }
   function cut(q, ox, fy) {
     var t = age(q), big = q.life > 0.16, L = big ? 0.22 : 0.13, c = OF[q.c1] || TONE.S, r = M.min(46, q.r) * 2 + (big ? 2 : 0), cx = M.round((q.x - ox) * 2), cy = M.round((fy + q.y) * 2), sy = q.sy || 1;
-    var hd = 0.34 + 0.66 * eO(t / 0.055), tt = cl((t - 0.03) / (L - 0.03)), w0 = q.th * (big ? 1.75 : 1), w = w0 * (t < 0.025 ? 1 : M.max(0.12, 1 - M.pow(tt, 0.7) * 0.9)), ca = M.cos(q.ang), sa = M.sin(q.ang);
-    var j, x, y, m, o, i, rho, a, s, sh, b, n, v, lim, seed = (M.abs(q.x * 7 + q.r * 31) | 0) & 255, ro = r + 6, ri = r - w0 * 1.25 - 3, side, xa, xb, H2 = M.ceil(ro * sy), wisp = big ? 1 : 0;
-    var body = al(c[3], t < 0.03 ? 230 : 175), mid = al(c[2], 235), deep = al(c[4], t < 0.03 ? 185 : 125), hot = c[1], edge = t < 0.03 ? 0.17 : 0.13, thin = al(c[2], 170 * (1 - tt) + 40 | 0);
+    var hd = 0.34 + 0.66 * eO(t / 0.055), tt = cl((t - 0.03) / (L - 0.03)), w0 = q.th * (big ? 1 : 0.6), w = w0 * (t < 0.025 ? 1 : M.max(0.12, 1 - M.pow(tt, 0.7) * 0.9)), ca = M.cos(q.ang), sa = M.sin(q.ang);
+    var j, x, y, m, o, i, rho, a, s, sh, b, lim, ro = r + 6, ri = r - w0 * 1.25 - 3, side, xa, xb, H2 = M.ceil(ro * sy);
+    var body = al(c[3], t < 0.03 ? 230 : 175), mid = al(c[2], 235), deep = al(c[4], t < 0.03 ? 185 : 125), hot = c[1], edge = t < 0.03 ? 0.17 : 0.13;
     if (t >= L) return;
     if (!RT) tables(); if (ro > TR) ro = TR;
     for (y = -H2; y <= H2; y++) {
@@ -169,16 +172,10 @@
         if (cx + x < 0 || cx + x >= BW) continue;
         a = AT[o + x] - q.ang; if (a > PI) a -= 2 * PI; else if (a < -PI) a += 2 * PI; if (q.sw < 0) a = -a;
         s = (a / (PI * 1.12) + 0.5) / hd; if (s <= 0 || s >= 1) continue;
-        rho = RT[o + x]; n = HN[(rho + seed) & 255];
+        rho = RT[o + x];
         sh = w * SHP[s * 64 | 0]; b = (r - rho) / (sh + 0.001);
-        lim = tt * 1.05 + (n - 0.55) * 0.5 * M.min(1, tt * 5 + 0.35);                    // the tail lets go of every bristle at its own moment
-        if (b < 0 || b > 1) {
-          if (!wisp || t < 0.012) continue; v = rho - r;                                  // threads of air beside it
-          if (v >= 3.4 && v < 4.4 ? s > 0.35 + tt * 0.5 && s < 0.62 + tt * 0.34 : v < 0 && r - rho > w0 * 0.72 && ((rho | 0) % 5 === seed % 5) && s > lim + 0.12 && s < lim + 0.2 + n * 0.4) px(cx + x, cy + y, thin);
-          continue;
-        }
-        if (s < lim) continue;
-        if (b > 0.62 && HN[((rho * 1.0 | 0) * 5 + (s * 7 | 0) * 17 + seed) & 255] > 1.55 - b * 0.75) continue;                             // dry bristles on the inside
+        lim = tt * 1.05;                    // the tail lets go of every bristle at its own moment
+        if (b < 0 || b > 1 || s < lim) continue;
         m = edge + (s > 0.6 ? (s - 0.6) * (t < 0.04 ? 0.9 : 0.4) : 0);
         px(cx + x, cy + y, b < m ? WHITEOF(c, tt) : b < m + 0.1 ? hot : b < m + 0.27 ? mid : b < 0.74 ? body : deep);
       }
@@ -221,7 +218,7 @@
 
   function sparkle(p, ox, fy) {
     var k, x, y, v, c, l, n = p.n, L;
-    for (k = 0; k < n; k++) if ((l = p.life[k]) > 0) {
+    for (k = 0; k < n; k += 3) if ((l = p.life[k]) > 0) {
       c = OF[p.col[k]] || TONE.N; x = (p.x[k] - ox) * 2; y = (fy + p.y[k]) * 2; if (x < -20 || x > BW + 20) continue;
       v = M.sqrt(p.vx[k] * p.vx[k] + p.vy[k] * p.vy[k]) + 0.01; L = M.min(15, v * 0.055) * cl(l * 6 + 0.2);
       if (v < 26) { px(x, y, c[l > 0.1 ? 2 : 3]); continue; }
@@ -247,29 +244,20 @@
   }
 
   // ------------------------------------------------------------------ the shapes of a moment
-  function star(e, x, y) {                   // two blades meet
-    var t = e.run, big = e.pw, z = 0.7 + 0.3 * M.min(1.5, big), k, a, n, r0, r1, u, s = e.seed, par = e.n, L;
-    if (t < 0.075) {
-      u = t / 0.075; L = (t < 0.018 ? 1 : 1 - u * 0.75) * z; a = (rn(1, s) - 0.5) * 0.36;
-      if (!par) {                            // the clash: a cross with its arms in the way of the blades
-        for (k = 0; k < 4; k++) spike(x, y, a + k * PI / 2, 0, (k & 1 ? 44 : 74) * L, (k & 1 ? 3 : 4) * (1 - u * 0.7), al(e.c[2], 230));
-        for (k = 0; k < 4; k++) spike(x, y, a + PI / 4 + k * PI / 2, 0, (22 + 12 * rn(k, s)) * L, 2.4 * (1 - u), e.c[2]);
-        for (k = 0; k < 4; k++) spike(x, y, a + k * PI / 2, 0, (k & 1 ? 34 : 58) * L, (k & 1 ? 2 : 2.6) * (1 - u * 0.8), WHITE);
-      } else {                               // the parry: one long glint, thrown upwards and back at him
-        a = -PI / 2 + e.d * 0.5; for (k = 0; k < 2; k++) { spike(x, y, a + k * PI, 0, (k ? 34 : 66) * L, 3.6 * (1 - u * 0.7), al(e.c[2], 230)); spike(x, y, a + k * PI, 0, (k ? 24 : 52) * L, 2.2 * (1 - u * 0.7), WHITE); }
-        for (k = 0; k < 5; k++) spike(x, y, a + e.d * (0.35 + k * 0.32), 4, (16 + 20 * rn(k, s)) * L, 1.6 * (1 - u), TONE.N[2]);
-      }
-      disc(x, y, 6 * z * (1 - u), 6 * z * (1 - u), WHITE);
-    }
-    if (t < 0.3) {                           // the disc of sparks: long at first, spent at its rim
-      n = par ? 12 : 16 + (big * 8 | 0); u = t / 0.3;
+  function star(e, x, y) {                   // two blades meet: one long glint and a short one across it. Then sparks, and nothing else
+    var t = e.run, big = e.pw, z = 0.55 + 0.42 * M.min(1.5, big), k, a, n, r0, r1, u, s = e.seed, par = e.n, L;
+    if (t < 0.06) {
+      u = t / 0.06; L = (t < 0.018 ? 1 : 1 - u * 0.8) * z; a = par ? -PI / 2 + e.d * 0.5 : (e.d > 0 ? -0.62 : PI + 0.62) + (rn(1, s) - 0.5) * 0.7;
+      for (k = 0; k < 2; k++) { spike(x, y, a + k * PI, 0, (k ? 40 : 78) * L, 4 * (1 - u * 0.7), al(e.c[2], 235)); spike(x, y, a + k * PI, 0, (k ? 30 : 62) * L, 2.4 * (1 - u * 0.7), WHITE); }
+      if (big >= 0.6) for (k = 0; k < 2; k++) spike(x, y, a + PI / 2 + k * PI, 0, 20 * L, 2.4 * (1 - u), WHITE);
+    } else if (t < 0.3) {
+      n = big < 0.6 ? 4 : 6 + (big * 4 | 0); u = (t - 0.06) / 0.24;
       for (k = 0; k < n; k++) {
-        a = par ? -PI / 2 + e.d * (0.7 + (rn(k, s + 1) - 0.5) * 1.7) : (k + rn(k, s + 1) * 0.9) / n * 2 * PI; r1 = (22 + 44 * rn(k, s + 2)) * z * eO(u * 1.25 + 0.12); r0 = r1 - (5 + 20 * rn(k, s + 3)) * (1 - u) * (1 - u) * z;
-        if (u > 0.45 + 0.55 * rn(k, s + 4)) continue;
-        seg(x + M.cos(a) * r0, y + M.sin(a) * r0 * 0.92 + 22 * u * u, x + M.cos(a) * r1, y + M.sin(a) * r1 * 0.92 + 26 * u * u, 1, u < 0.3 && rn(k, s + 5) > 0.5 ? 2 : 1, TONE.N[u < 0.25 ? 0 : u < 0.5 ? 1 : u < 0.75 ? 3 : 4]);
+        a = par ? -PI / 2 + e.d * (0.7 + (rn(k, s + 1) - 0.5) * 1.7) : (k + rn(k, s + 1) * 0.9) / n * 2 * PI; r1 = (22 + 44 * rn(k, s + 2)) * z * eO(u * 1.25 + 0.2); r0 = r1 - (6 + 22 * rn(k, s + 3)) * (1 - u) * (1 - u) * z;
+        if (u > 0.4 + 0.6 * rn(k, s + 4)) continue;
+        seg(x + M.cos(a) * r0, y + M.sin(a) * r0 * 0.92 + 22 * u * u, x + M.cos(a) * r1, y + M.sin(a) * r1 * 0.92 + 26 * u * u, 1, u < 0.3 && k % 3 === 0 ? 2 : 1, TONE.N[u < 0.25 ? 0 : u < 0.5 ? 1 : u < 0.75 ? 3 : 4]);
       }
     }
-    if (big >= 0.6 && t < 0.2) { u = t / 0.2; loop(x, y, (10 + 46 * eO(u)) * z, 1, 1, al(e.c[1], 220 * (1 - u) | 0), al(e.c[2], 190 * (1 - u) | 0), 0.25 + u * 0.75, s); }
   }
   function metal(e, ox, fy, n, sp, up) {     // drops of hot steel: they fall, they bounce, they go dark
     var k, s = e.seed + 50, t = e.lie, a, v, life, x, y, L, c, h;
@@ -308,15 +296,10 @@
       seg(x - avx * 0.013, y - avy * 0.013, x, y, 1, 2, c[2]); hs(x, x + 2, y, c[t < l * 0.6 ? 0 : 1]);
     }
   }
-  function struck(e, ox, fy) {               // one frame of nothing but shape, then what is left of it
-    var t = e.run, x = (e.x - ox) * 2, y = (fy + e.y) * 2, a = e.d > 0 ? -0.2 : PI + 0.2, z = 0.62 + 0.42 * e.pw, k, u, c = e.c, s = e.seed, r;
-    if (t < 0.03) {
-      for (k = 0; k < 6; k++) spike(x, y, a + (rn(k, s) - 0.5) * 2.1, 4, (24 + 34 * rn(k, s + 1)) * z, 2.6, c[2]);
-      spike(x, y, a, -6, 92 * z, 7 * z, c[2]); spike(x, y, a + PI, 0, 30 * z, 4 * z, c[2]); spike(x, y, a, -4, 78 * z, 4.4 * z, WHITE); spike(x, y, a + PI, 0, 22 * z, 2.4 * z, WHITE);
-    } else if (t < 0.16) {
-      u = (t - 0.03) / 0.13; for (k = 0; k < 7; k++) { r = (16 + 60 * rn(k, s + 1)) * z * (0.6 + 0.7 * eO(u)); spike(x, y, a + (rn(k, s) - 0.5) * 2.1, r, r + 22 * z * (1 - u) * (1 - u), 1.6 * (1 - u), k & 1 ? c[1] : c[2]); }
-      u = 1 - u; r = 17 * z * u; seg(x - M.sin(a) * -r * 0.5 - e.d * r, y + r * 0.7, x, y, 0, 2 * u, c[2]); seg(x, y, x + e.d * r, y - r * 0.7, 2 * u, 0, WHITE);      // the wound, closing
-    }
+  function struck(e, ox, fy) {               // one thorn along the blow and nothing beside it, then the wound closing
+    var t = e.run, x = (e.x - ox) * 2, y = (fy + e.y) * 2, a = e.d > 0 ? -0.2 : PI + 0.2, z = 0.6 + 0.45 * e.pw, u, c = e.c, r;
+    if (t < 0.04) { spike(x, y, a, -8, 100 * z, 7 * z, c[2]); spike(x, y, a + PI, 0, 36 * z, 4 * z, c[2]); spike(x, y, a, -6, 84 * z, 4.2 * z, WHITE); spike(x, y, a + PI, 0, 27 * z, 2.2 * z, WHITE); }
+    else if (t < 0.13) { u = 1 - (t - 0.04) / 0.09; r = 40 * z * (1.3 - 0.5 * u); spike(x, y, a, r * (1 - u), r + 40 * z * u, 3.2 * z * u, c[2]); }
   }
   function plate(e, ox, fy) {                // a guard that breaks: the air in front of it was a pane, and it goes
     var t = e.run, u = t / 0.4, x = (e.x - e.d * 9 - ox) * 2, y = (fy + e.y - 3) * 2, k, a, r, o, s = e.seed, c = TONE.G, n = 20, sx, sy, q, w, p;
@@ -354,8 +337,9 @@
   }
   // blood: ribbons that tear into drops. Each ribbon is one throw of a wrist: the same place, a fan of speeds.
   function gore(e, ox, fy, ground) {
-    var t = e.lie, s = e.seed, rib = 1 + M.min(4, e.n / 4 | 0), k, i, a, v, lx = 0, ly = 0, x, y, w, n = 5 + M.min(22, e.n), A = act(e.act), on, m = 9, f, g = 560, sp = e.spd * 1.9;
+    var t = e.lie, s = e.seed, rib = 1 + M.min(2, e.n / 6 | 0), k, i, a, v, lx = 0, ly = 0, x, y, w, n = 3 + M.min(8, e.n * 0.5 | 0), A = act(e.act), on, m = 9, f, g = 560, sp = e.spd * 1.9;
     if (t > (A.water ? 1.6 : 9)) { e.on = false; return; }
+    if (e.run < e.wait) return;
     if (!ground && t < 0.6) for (k = 0; k < rib; k++) {
       on = false; f = 2 + rn(k, s + 7) * 6;
       for (i = 0; i <= m; i++) {
@@ -367,12 +351,15 @@
       }
     }
     for (k = 0; k < n; k++) {
-      a = e.dir + (rn(k, s + 20) - 0.5) * e.spread * 1.25; v = sp * (30 + 130 * rn(k, s + 21)); f = 1.5 + rn(k, s + 22) * 11; ball(e.x, e.y + (rn(k, s + 23) - 0.5) * 10, M.cos(a) * v, M.sin(a) * v, g, t, f, 0);
+      a = e.dir + (rn(k, s + 20) - 0.5) * e.spread * 1.25; v = sp * (30 + 130 * rn(k, s + 21)); f = 0.5 + rn(k, s + 22) * 13; ball(e.x, e.y + (rn(k, s + 23) - 0.5) * 10, M.cos(a) * v, M.sin(a) * v, g, t, f, 0);
       x = (ax_ - ox) * 2; y = (fy + ay_) * 2; w = rn(k, s + 24); if (x < -20 || x > BW + 20) continue;
       if (!down) { if (!ground) { a = 0.012 + 0.008 * w; i = w > 0.7 ? 4 : w > 0.35 ? 3 : 2; seg(x - avx * a, y - avy * a, x, y, 1, i, BLOOD[1]); hs(x - 1 | 0, x + 1 | 0, y - 1 | 0, BLOOD[0]); } }
       else if (ground) {
         if (A.water) { if (down < 0.7) loop(x, y, 2 + 16 * down * (0.6 + w), 0.3, 1, al(BLOOD[0], 230 * (1 - down / 0.7) | 0), al(BLOOD[1], 170 * (1 - down / 0.7) | 0), down, k); }
-        else { a = cl((9 - t) / 2) * (0.6 + 0.4 * eO(down * 6)); i = (2 + 4.5 * w * w) * a; disc(x, y, i, i * 0.36, BLOOD[3]); if (down < 0.5 && i > 2) hs(x - i * 0.4 | 0, x + i * 0.3 | 0, y | 0, BLOOD[2]); }
+        else {                               // on the floor: a round drop seen from the side, wide and nearly flat, larger the nearer it lies. The big ones ran a little further along the throw
+          a = cl((9 - t) / 2) * (0.5 + 0.5 * eO(down * 5)); v = 0.6 + f * 0.075; i = (1.1 + 4.6 * w * w * w) * v * a; if (i < 0.8) continue; avy = M.cos(e.dir) < 0 ? -1 : 1;
+          disc(x, y, i, i * 0.3, BLOOD[3]); if (i > 2.4) { disc(x + avy * i * 0.8, y + 0.5, i * 0.6, i * 0.17, BLOOD[3]); hs(x - i * 0.45 | 0, x + i * 0.1 | 0, y - i * 0.12 | 0, BLOOD[2]); }
+        }
       } else if (down < 0.12) { i = down / 0.12; seg(x - 2 - 7 * i, y - 5 * i * (1.4 - i), x - 3 - 7 * i, y - 6 * i * (1.4 - i), 1, 1, BLOOD[1]); seg(x + 2 + 7 * i, y - 5 * i * (1.4 - i), x + 3 + 7 * i, y - 6 * i * (1.4 - i), 1, 1, BLOOD[1]); }
     }
   }
@@ -416,27 +403,28 @@
     b = M.min(h, mf * 2 - y); if (b <= 0) return; g.save(); g.translate(0, mf + 1); g.scale(1, -0.62); g.globalAlpha = 0.3; g.drawImage(cv, x, y, w, b, x / 2, y / 2 - mf, w / 2, b / 2); g.restore();
   }
   function front(g, pool, ox, fy, st, frozenN) {
-    var k, q, e, A = act(st.act), h = g.canvas.height / 2, x, y;
-    tick(st, frozenN); open(h);
+    var k, q, e, A = act(st.act), h = g.canvas.height / 2, x, y, H7 = R.Art.hit7;
+    tick(st, frozenN); if (H7 && H7.shades) H7.shades(g, ox, fy); open(h);
     if (flatF === 1) { flatF = 2; stroke(ox, fy, true); flush(g); return; } flatF = 0;
     mirror = A.water ? 1 : 0; mf = fy;
     dust(pool.dust, ox, fy, st);
-    for (k = 0; k < pool.rings.length; k++) { q = pool.rings[k]; if (q.t < q.life) ringOf(q, ox, fy, st, k); }
+    for (k = 0; k < pool.rings.length; k++) { q = pool.rings[k]; if (q.t < q.life && !(q.sy >= 0.5 && since < 0.07)) ringOf(q, ox, fy, st, k); }
     for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue;
-      if (e.lie > 2) { e.on = false; continue; }
+      if (e.lie > 2) { e.on = false; continue; } if (e.run < e.wait) continue;
       if (e.k === 'dust') cloud(e, ox, fy); else if (e.k === 'ash' || e.k === 'ember') motes(e, ox, fy);
       else if (e.k === 'shard') { if (e.act === 7) chips(e, ox, fy, e.n, pack(S[5]), pack(T[2]), 115 * e.spd, e.dir, e.spread, 0.8); else chips(e, ox, fy, e.n, pack(A.chip[0]), pack(A.chip[1]), 115 * e.spd, e.dir, e.spread, 0.8); }
-      else if (e.k === 'hit' && e.him) { threads(e, ox, fy, 1 + e.pw * 2 | 0, pack(A.thread[0]), pack(A.thread[1])); chips(e, ox, fy, 3 + e.pw * 5 | 0, pack(A.chip[0]), pack(A.chip[1]), 130, e.d > 0 ? -0.5 : PI + 0.5, 1.9, 0.9); goldFlecks(e, ox, fy, 3 + e.pw * 5 | 0); }
-      else if (e.k === 'hit') threads(e, ox, fy, 3 + e.pw * 2 | 0, pack(D[3]), pack(D[1]));
+      else if (e.k === 'hit' && e.run < 0.07) continue;                                                                                      // nothing flies while the blow is still a shape
+      else if (e.k === 'hit' && e.him) { if (e.pw >= 0.9) chips(e, ox, fy, 1 + e.pw * 3 | 0, pack(A.chip[0]), pack(A.chip[1]), 130, e.d > 0 ? -0.5 : PI + 0.5, 1.9, 0.9); goldFlecks(e, ox, fy, 1 + e.pw * 2 | 0); if (e.pw >= 1.3) threads(e, ox, fy, 2, pack(A.thread[0]), pack(A.thread[1])); }
+      else if (e.k === 'hit') threads(e, ox, fy, 1 + e.pw * 1.4 | 0, pack(D[3]), pack(D[1]));
       else if (e.k === 'posture') { if (e.him) goldFlecks(e, ox, fy, 26); }
     }
     for (k = 0; k < BN; k++) if (bv[k].on) gore(bv[k], ox, fy, false);
-    for (k = 0; k < pool.slashes.length; k++) { q = pool.slashes[k]; if (q.t < 0.3) cut(q, ox, fy); }
-    for (k = 0; k < pool.lines.length; k++) { q = pool.lines[k]; if (q.t < q.life) needle(q, ox, fy); }
-    sparkle(pool.sparks, ox, fy);
+    for (k = 0; k < pool.slashes.length; k++) { q = pool.slashes[k]; if (q.t >= 0.3) continue; if (q._o === undefined || q.t < q._s) q._o = H7 && H7.owns ? H7.owns(q.x) : false; q._s = q.t; if (!q._o) cut(q, ox, fy); }      // a body with steel in its hand draws its own (hit7.js, crescent)
+    for (k = 0; k < pool.lines.length; k++) { q = pool.lines[k]; if (q.t < q.life && (q.life > 0.2 || since > 0.05)) needle(q, ox, fy); }
+    if (since > 0.06) sparkle(pool.sparks, ox, fy);
     for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; x = (e.x - ox) * 2; y = (fy + e.y) * 2;
-      if (e.k === 'clash') { metal(e, ox, fy, 5 + e.pw * 9 | 0, 150, -PI / 2 + (e.n ? e.d * 0.8 : 0)); star(e, x, y); }
-      else if (e.k === 'hit') struck(e, ox, fy); else if (e.k === 'broke') plate(e, ox, fy); else if (e.k === 'posture') pillar(e, ox, fy); else if (e.k === 'resist') { nimbus(e, ox, fy); metal(e, ox, fy, 14, 130, -PI / 2); }
+      if (e.k === 'clash') { if (e.pw >= 1 && e.run > 0.1) metal(e, ox, fy, 5, 150, -PI / 2 + (e.n ? e.d * 0.8 : 0)); star(e, x, y); }
+      else if (e.k === 'hit') struck(e, ox, fy); else if (e.k === 'broke') plate(e, ox, fy); else if (e.k === 'posture') pillar(e, ox, fy); else if (e.k === 'resist') { nimbus(e, ox, fy); }
     }
     for (k = 0; k < pool.props.length; k++) if (pool.props[k].on) prop(pool.props[k], ox, fy);
     if (R.Art.hit7) R.Art.hit7.over(fy, ox);
@@ -458,25 +446,25 @@
     flush(g);
   }
 
-  // Afterimages: four ages, each through a comb with fewer teeth than the last.
-  function combs(h) {
-    var k, x, y, c, g, n;
-    sc = document.createElement('canvas'); sc.width = BW; sc.height = h * 2; sg = sc.getContext('2d'); mask.length = 0;
-    for (k = 0; k < 4; k++) { c = document.createElement('canvas'); c.width = BW; c.height = h * 2; g = c.getContext('2d'); g.fillStyle = '#000';
-      for (y = 0; y < h * 2; y++) { n = y % 4; if (k === 0 ? n === 3 : k === 1 ? n > 1 : n > 0) { g.fillRect(0, y, BW, 1); continue; } if (k > 1 || k === 1 && n) for (x = -(rn(y, 3) * 30 | 0); x < BW; x += 14 + 22 * rn(x + 99, y) | 0) g.fillRect(x, y, (k === 1 ? 4 : k === 2 ? 9 : 17) + 6 * rn(x, y + 7) | 0, 1); }
-      mask.push(c); }
-  }
-  var FADE = [0.62, 0.5, 0.42, 0.3];
+  // Afterimages: at most two behind a body, each one solid dark shape that draws itself together into a sliver, like cloth pulled through a ring.
+  var PICK = [-1, -1, -1, -1];
   function ghosts(g, list, ox, fy, draw) {
-    var h = g.canvas.height / 2, b, k, q, u, any;
-    for (b = 3; b >= 0; b--) {
-      any = false;
-      for (k = 0; k < list.length; k++) { q = list[k]; if (!(q.life > 0)) continue; u = M.min(3, (1 - q.life / q.l0) * 4 | 0); if (u !== b) continue;
-        if (!any) { if (!sc || sc.height !== h * 2) combs(h); any = true; sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, BW, h * 2); sg.setTransform(2, 0, 0, 2, 0, 0); sg.imageSmoothingEnabled = false; }
-        draw(sg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
-      if (!any) continue;
-      sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'destination-out'; sg.drawImage(mask[b], 0, 0); sg.globalCompositeOperation = 'source-over';
-      g.globalAlpha = FADE[b]; g.drawImage(sc, 0, 0, W, h); g.globalAlpha = 1;
+    var h = g.canvas.height / 2, k, j, q, u, a, t, z, best, H7 = R.Art.hit7, lone = since < 0.05 || (H7 && H7.lone ? H7.lone() : false);
+    if (!lone) for (j = 0; j < 4; j++) {
+      best = 9; PICK[j] = -1;                // two of a trail: the one that has just come loose and one further back; of the single ones (a leap out of the picture) the two youngest
+      for (k = 0; k < list.length; k++) {
+        q = list[k]; if (!(q.life > 0)) continue; t = q.l0 - q.life; if (j < 2 ? q.l0 > 0.165 || t < (j ? 0.07 : 0.024) || t >= (j ? 0.096 : 0.05) : q.l0 <= 0.165 || j === 3 && k === PICK[2]) continue;
+        u = t; if (u < best) { best = u; PICK[j] = k; }
+      }
+    }
+    for (j = 3; j >= 0 && !lone; j--) {
+      if (PICK[j] < 0) continue; q = list[PICK[j]]; u = j < 2 ? (j ? 0.55 : 0.15) : (q.l0 - q.life) / 0.19; if (u > 0.95) continue;
+      if (!sc || sc.height !== h * 2) { sc = document.createElement('canvas'); sc.width = BW; sc.height = h * 2; sg = sc.getContext('2d'); }
+      a = (OF[q.col] || TONE.O); t = a === TONE.D || a === TONE.O || a === TONE.M ? D[2] : a === TONE.S ? K[1] : a === TONE.F ? V[1] : a === TONE.G ? N[2] : a === TONE.N ? G[1] : N[1];
+      sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, BW, h * 2); sg.setTransform(2, 0, 0, 2, 0, 0); sg.imageSmoothingEnabled = false;
+      draw(sg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap);
+      sg.globalCompositeOperation = 'source-in'; sg.fillStyle = P.hex[t]; sg.fillRect(0, 0, W, h); sg.globalCompositeOperation = 'source-over';
+      z = 1 - 0.8 * u * u; k = fy + q.y - 26; g.globalAlpha = 0.86; g.drawImage(sc, 0, 0, BW, h * 2, 0, k * (1 - z), W, h * z); g.globalAlpha = 1;
     }
   }
 
@@ -554,9 +542,9 @@
   }
   var LUT = {}; (function () {
     KINDS.forEach(function (k) {
-      var c = TONE[k], g = TONE.N, d = [0, INK, pack(D[1]), g[5], g[4]], h = [0, c[5], pack(D[2]), g[3], g[2]], f = [0, c[2], c[2], g[1], g[0]], l = [0, INK, pack(Q[0]), pack(Q[1]), pack(Q[2]), pack(Q[1]), pack(Q[2]), pack(Q[3]), pack(Q[4]), pack(Q[3]), pack(Q[3])];
+      var c = TONE[k], g = TONE.N, d = [0, INK, pack(D[1]), g[5], g[4]], h = [0, c[5], pack(D[2]), g[3], g[2]], f = [0, c[2], c[2], g[1], g[0]], z = [0, INK, INK, pack(N[1]), INK, INK, pack(N[1]), pack(N[1]), pack(N[2]), pack(G[0]), INK], l = [0, INK, pack(Q[0]), pack(Q[1]), pack(Q[2]), pack(Q[1]), pack(Q[2]), pack(Q[3]), pack(Q[4]), pack(Q[3]), pack(Q[3])];
       if (k === 'B') { d.push(pack(K[0]), pack(K[0]), pack(K[1]), pack(K[2]), g[4], c[3]); h.push(pack(K[1]), pack(K[2]), pack(K[4]), pack(K[5]), g[1], g[0]); } else { d.push(c[5], c[5], c[4], c[3], g[3], c[3]); h.push(c[3], c[2], c[1], c[0], g[2], g[0]); }
-      f.push(c[1], c[0], c[0], c[0], c[2], c[0]); LUT[k] = [d, h, f, l].map(function (a) { return new Uint32Array(a); });
+      f.push(c[1], c[0], c[0], c[0], c[2], c[0]); LUT[k] = [d, h, f, l, z].map(function (a) { return new Uint32Array(a); });
     });
   })();
   function setBlade(t, lut, x, y, a, lim) {  // x, y = the grip, in fine pixels
@@ -569,12 +557,12 @@
   }
   var solidL = new Uint32Array(11), KI = { S: 0, G: 1, F: 2, B: 3 };
   function wheel(g, wh, refl, ox, fy, solid, wy, frozenN, vis, top) {
-    var k, n, b, a, j = 0, jx = 0, rad, hx, hy, big, lit, lut, ki, off = refl ? wy : fy, c = TONE.N, r, res = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 24 | 0) & 1), lost = wh.lost > 0;
+    var k, n, b, a, j = 0, jx = 0, rad, hx, hy, big, lit, lut, ki, off = refl ? wy : fy, c = TONE.N, r, res = wh.res > 0 && !(wh.res < 0.3 && (wh.res * 24 | 0) & 1), lost = wh.lost > 0, hush = !(wh.res > 0) && (!vis || since < 0.2 && beatW >= 0.6);      // while a blow is a shape the blades behind him are only dark steel
     if (!RT) { tables(); for (k = 0; k < 8; k++) blade(k >> 1, k & 1); }                    // on the first quiet frame, not in the first blow
     open(g.canvas.height / 2);
     if (wh.fl > 0) { j = frozenN < 4 ? frozenN * wh.fl * 0.4 : wh.fl * 1.2; jx = wh.fd * j * 0.8 + ((frozenN >> 1) & 1); }
     hx = (wh.x - ox + jx) * 2; hy = (off + wh.y) * 2;
-    if (!solid && vis && wh.bl[0].home > 0.6 && wh.bl[3].home > 0.6 && !wh.bl[0].m && !wh.bl[2].m && !wh.bl[5].m && !wh.host) {
+    if (!solid && vis && !hush && wh.bl[0].home > 0.6 && wh.bl[3].home > 0.6 && !wh.bl[0].m && !wh.bl[2].m && !wh.bl[5].m && !wh.host) {
       a = -PI / 2 - wh.rot * PI / 3 + wh.tilt;                                             // the hoop: a nimbus of beaten gold
       for (k = 0; k < 36; k++) { if (k % 6 === 0) continue; r = k % 6 === 3 ? 8 : k & 1 ? 4 : 6; spike(hx, hy, a + k * PI / 18, 27, 28 + r * (res ? 1.5 : 1), 1.2, lost ? pack(Q[2]) : res ? c[1] : c[k % 6 === 3 ? 4 : 5]); }
       loop(hx, hy, 28, 1, 3, lost ? pack(Q[2]) : c[res ? 1 : 5], lost ? pack(Q[3]) : c[res ? 0 : 4], 0, 0); loop(hx, hy, 28, 1, 1, lost ? pack(Q[3]) : c[res ? 0 : 4], lost ? pack(Q[4]) : c[res ? 0 : 2], 0, 0); loop(hx, hy, 22.5, 1, 1, lost ? pack(Q[2]) : c[res ? 1 : 5], lost ? pack(Q[2]) : c[res ? 1 : 4], 0, 0);
@@ -583,7 +571,7 @@
     if (solid) solidL.fill(pack(solid));
     for (n = 1; n < 7; n++) {
       k = (top + n) % 6; b = wh.bl[k]; if (b.m === 1) continue;
-      big = n === 6 && !b.m ? 1 : 0; ki = KI[wh.spokes[k]] || 0; lit = lost ? 3 : big ? (res ? 2 : 1) : 0; lut = solid ? solidL : LUT[KINDS[ki]][lit]; rad = j + (lost ? 3 * M.sin(wh.lost * 55 + k * 2) : 0);
+      big = n === 6 && !b.m ? 1 : 0; ki = KI[wh.spokes[k]] || 0; lit = lost ? 3 : hush || !b.m && b.home < 0.6 ? 4 : big ? (res ? 2 : 1) : 0; lut = solid ? solidL : LUT[KINDS[ki]][lit]; rad = j + (lost ? 3 * M.sin(wh.lost * 55 + k * 2) : 0);
       setBlade(blade(ki, big), lut, (b.x - ox + M.cos(b.a) * rad + jx) * 2, (off + b.y + M.sin(b.a) * rad) * 2, b.a, off * 2 + 1);
     }
     WY = wy; flush(g, refl ? toWater : null);
@@ -603,10 +591,10 @@
     // d = the way the blow goes; him = the Rival is the one who is hit
     hit: function (x, y, d, pw, dmg, broke, him, col, st) {
       var e; last.c = OF[col] || TONE.S; last.x = x; last.y = y; last.d = d; last.s = seedN & 255;
-      if (broke) { e = add(st, 'broke', x, y, d, pw); e.him = him; }
+      beat(9); if (broke) { e = add(st, 'broke', x, y, d, pw); e.him = him; }
       e = add(st, 'hit', x, y, d, dmg ? pw : 0.35); e.c = last.c; e.him = him && dmg; if (broke) e.pw *= 0.5;
     },
-    clash: function (x, y, big, d, parry, col, st) { if (R.Art.hit7) R.Art.hit7.steel(x, y, big || 0, d, parry); var e = add(st, 'clash', x, y, d, big || 0.15); if (big >= 0.9) { last.x = x; last.y = y; last.d = d; last.s = seedN & 255; } e.n = parry ? 1 : 0; e.c = parry ? TONE.G : OF[col] || TONE.N; },
+    clash: function (x, y, big, d, parry, col, st) { if (R.Art.hit7) R.Art.hit7.steel(x, y, big || 0, d, parry); beat(big || 0.15); var e = add(st, 'clash', x, y, d, big || 0.15); if (big >= 0.9) { last.x = x; last.y = y; last.d = d; last.s = seedN & 255; } e.n = parry ? 1 : 0; e.c = parry ? TONE.G : OF[col] || TONE.N; },
     resist: function (x, y, col, st) { add(st, 'resist', x, y, 1, 1).c = OF[col] || TONE.N; },
     posture: function (x, y, him, st) { var e = add(st, 'posture', x, y, 1, 1.5); e.him = him; last.x = x; last.y = y; last.c = him ? TONE.N : TONE.S; last.s = seedN & 255; },
     burst: function (k, x, y, n, dir, spread, spd, st) {
