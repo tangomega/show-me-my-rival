@@ -27,13 +27,13 @@ const OUT = arg('out', '/tmp/choice'), ROOMS = arg('rooms', 'nave,vespers,leak,d
       const o = r.duel.trial && r.duel.trial.id; C.resolve = resolve;
       if (n === 6) { run(2); snap('six'); run(2.6); }
       run(n === 6 ? 5 : 5.2); snap('asks');
-      if (slip) { key('keydown', slip); run(1.2); snap('nearly ' + slip); key('keyup', slip); run(0.5); snap('let go'); }
-      key('keydown', blow); run(1.2); snap('held'); key('keyup', blow === 'S' ? 'g' : 's'); run(0.5);      // another key says nothing
+      if (slip) { key('keydown', slip); run(0.7); snap('nearly ' + slip); key('keyup', slip); run(0.5); snap('let go'); }
+      key('keydown', blow); run(0.75); snap('held'); key('keyup', blow === 'S' ? 'g' : 's'); run(1.8);      // another key says nothing
       if (peek() && peek().finish) return { broke: 'held, and nothing was chosen' };
       const F = R.SceneForge, learned = F.learned; let told = false, broke = null; F.learned = function* (S) { told = true; yield* learned(S); };
-      t = 0; while (t++ < 3000 && !told) window.__one(); run(3.4); snap('done');
+      t = 0; while (t++ < 3000 && !told) window.__one(); run(2.2); snap('done');
       if (n < 6) {                                                     // past the fire, to the next fight
-        t = 0; while (t++ < 3000 && R.Engine.sceneName !== 'bonfire') window.__one();
+        t = 0; while (t++ < 3000 && R.Engine.sceneName !== 'bonfire') window.__one(); run(6); snap('fire');
         if (r.offer.doors) R.Run.takeDoor(r, r.offer.doors[0]); R.Run.pick(r, r.offer.choices[0], G.meta); G.save(); R.Engine.go('duel');
         const drawn = F.drawDeed; let seen = 0; F.drawDeed = function () { seen++; return drawn.apply(this, arguments); };
         t = 0; while (t++ < 3000 && !seen) window.__one(); run(2.4); snap('next'); if (!seen) broke = 'the next fight does not name it: ' + JSON.stringify([R.Engine.sceneName, r.duelN, r.scars.length, r.rooms, !!r.ghost, G.run === r]);

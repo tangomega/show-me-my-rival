@@ -553,7 +553,7 @@ function makeBot(rng, style) {
         const label = want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : want === 'F' ? 'FEINT' : null;
         b = (label && open.find(q => q.label === label)) || rng.pick(open);
         if (rng.chance(0.15)) { page.key(b.label === 'STRIKE' ? '1' : b.label === 'GUARD' ? 'g' : '3'); bot.keys++; }
-        else if (pk && pk.finish) press(page, b.x + 9, b.y + 9, rng.chance(0.3) ? rng.int(90) : 110, rng.chance(0.1) ? 'cancel' : 'up');      // held down, and sometimes let go again
+        else if (pk && pk.finish) press(page, b.x + 9, b.y + 9, rng.chance(0.3) ? rng.int(90) : 160, rng.chance(0.1) ? 'cancel' : 'up');      // held down, and sometimes let go again
         else tapBtn(page, b);
         bot.think = -1;
         return;

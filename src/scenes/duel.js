@@ -989,7 +989,7 @@
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
       if (S.input && S.room && y >= L.arenaY - 1 && y < L.arenaY + 12) { openLedger(); return; }      // the strip: the rule it is about
       var a = activeAt(x, y), m = btnAt(x, y);
-      if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; S.finish.press(m); } return; }
+      if (S.finish) { if (S.clock < S.finish.from) { S.finish.skip(); return; } if (m) { S.press = m; S.finish.press(m); } return; }
       if (S.fourth && S.input && y >= L.btnY - 36 && y < L.btnY - 10) { S.press = 'B'; sfx('tick'); return; }      // press7: break off
       if (a >= 0) { S.pressA = a; return; }
       if (m && S.input) { S.press = m; if (canPick(m)) sfx('tick'); return; }

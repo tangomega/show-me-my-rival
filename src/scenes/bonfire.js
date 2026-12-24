@@ -441,6 +441,8 @@
     }
     return (RINGS[n] = c);
   }
+  // What the last blow has paid, said here for the first time.
+  function paidFor(run, gift) { var l = run.scars || [], c = l[l.length - 1]; return c ? R.Text.forge.paid(gift, R.Karma.met(c.room, c.way)) : ''; }
   function drawDark(g) {
     var n = DARK[S.n], c;
     if (S.duck > 0) n = S.duck > 1 ? 7 : Math.min(7, n + 1 + (Math.floor(S.clock * 14) & 1) * 2);
@@ -606,7 +608,7 @@
         standOpts: { flip: true, mask: R.Save.data && R.Save.data.settings ? R.Save.data.settings.mask : null },
         banner: skip ? 9 : 0, restText: K.ui('rest', 'REST'),
         pickHead: K.ui('itChoosesFirst', 'IT CHOOSES FIRST'), pickOne: o.gift === 'card' ? R.Text.forge.oneMore : K.ui('pickOne', 'PICK ONE'),
-        hint: K.wrap(o.gift === 'deny' ? R.Text.forge.tookNone : 'Tap a card to read it. Its pick is above.', 160, 2),
+        hint: K.wrap(paidFor(run, o.gift) || (o.gift === 'deny' ? R.Text.forge.tookNone : 'Tap a card to read it. Its pick is above.'), 160, 2),
         typer: K.typer(now === 6 ? 86 : 164, 3), fx: R.FX.create(160), floats: [], redOpts: { colors: HOT, speed: 1.6 },
         emberArea: { x: 80, y: 0, w: 20, h: 26 }, bgOpts: { floorY: 0 }, dosArgs: { from: 'bonfire' },
         cst: { sel: false, dim: false, pressed: false, label: null },

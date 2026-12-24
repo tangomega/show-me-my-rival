@@ -71,7 +71,7 @@
   }
   // The fight is won: show what the blow taught it. S: the duel scene's state (S.forge = hud(run)).
   function* learned(S) {
-    var E = R.Engine, until = S.clock + 4.4;
+    var E = R.Engine, until = S.clock + (R.Game.run.duelN === 1 ? 4 : 2.8);
     learn(S.forge, R.Game.run);
     R.Audio.sfx('final_blow', { pitch: 0.7 }); E.shake(2, 0.2); E.buzz([15, 30, 40]);
     yield 0.5;
@@ -79,14 +79,13 @@
     yield function () { return S.clock >= until || S.tapped; };
   }
   function learn(h, run) {
-    var blow = (run.seg && run.seg.kill) || 'B', l = R.Karma.lean((run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }])), t = R.Text.forge.learn({ only: l.k ? l.n : 0, blow: blow, n: run.duelN, room: R.Forge.roomAt(run, run.duelN), met: R.Karma.metNow(run), gift: giftOf(run, blow) }), f = R.Run.repairMeta(R.Game.meta).forge, c = called(run, blow);
+    var blow = (run.seg && run.seg.kill) || 'B', l = R.Karma.lean((run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }])), t = R.Text.forge.learn({ only: l.k ? l.n : 0, blow: blow, n: run.duelN, room: R.Forge.roomAt(run, run.duelN) }), f = R.Run.repairMeta(R.Game.meta).forge, c = called(run, blow);
     h.t = 0; h.blow = blow; h.head = t.head; h.lines = t.lines; h.blows = h.blows.concat([blow]);
     f.karma[blow] = (f.karma[blow] | 0) + 1;       // from now on the screen may use the word
     if (c) f.karma['c' + c] = 1;
     f.karma[(R.Forge.roomAt(run, run.duelN) || '') + '.' + blow] = 1;      // and what this ending pays, in this room
   }
   function isMove(m) { return m === 'S' || m === 'G' || m === 'F'; }
-  function giftOf(run, blow) { return R.Forge.reward(run, blow, R.Run.handSize(run) >= R.Run.OFFER_MAX); }
   // The stage of the seventh fight that this ending would call, or null when this fight calls none (R.Karma.PIECE).
   function called(run, blow) {
     var p = R.Karma.PIECE[run.duelN], l = (run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }]);
@@ -152,11 +151,19 @@
 
   // ---------------------------------------------------------------- the finishing blow
   // It is beaten and on its knees, and it asks you for something. Nothing on the screen says what an ending pays: only what you would
-  // do. You do it by holding the button for HOLD seconds, and until then you can let go. Returns the blow.
+  // do. You do it by holding the button (holdFor seconds), and until then you can let go. Returns the blow.
   // S.finish = { cols: [{ m, act }], ask, plea, was, sel, from, t0, hold, at, said, tap }: before S.clock is from, a press still
-  // belongs to the fight. was: before the sixth choice, the five deeds before it, one after another. hold: the button that is down.
-  // Letting go late (LATE of the way) is kept (run.seg.wav, then scar.wav): the next fight speaks of it.
-  var HOLD = 1.5, LATE = 0.5, DEED = 0.7;
+  // belongs to the fight. was: before the sixth choice, the five deeds before it, one after another. hold: the button that is down, for: how long it
+  // takes, let: how often you have let go. Once the screen has said what you are about to do (LATE of the way), letting go is seen: it
+  // answers, and the next fight speaks of it (run.seg.wav, then scar.wav). So nobody looks at all three for nothing.
+  var HOLD = 1.5, LATE = 0.25, DEED = 0.7;
+  // What you have done before comes easier each time, and anything else gets harder. Nothing on the screen says so.
+  function holdFor(run, blow) {
+    var n = { S: 0, G: 0, F: 0 }, m;
+    (run.scars || []).forEach(function (c) { if (c.n < run.duelN && isMove(c.blow)) n[c.blow]++; });
+    m = Math.max(n.S, n.G, n.F);
+    return n[blow] === m ? Math.max(0.8, HOLD - 0.15 * m) : Math.min(2.4, HOLD + 0.2 * (m - n[blow]));
+  }
   // What it says: what it asks for in this room, and what it knows of you.
   function plea(run, room, yielded) {
     var K = R.Text.karma, W = K.knows, l = (run.scars || []).filter(function (c) { return c.n < run.duelN && isMove(c.blow); }), z = l[l.length - 1], n = 0, i;
@@ -167,29 +174,30 @@
     var run = R.Game.run, K = R.Text.karma, F, i, m, st = S.room && S.room.st, k = st && st.kit;
     if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
     var room = R.Forge.roomAt(run, run.duelN), Q = K.rooms[room] || null, yielded = !!run.duel && !!run.duel.trial && run.duel.trial.way === 'yield', P = plea(run, room, yielded);
-    F = { cols: [], ask: Q ? Q.ask : R.Text.forge.endIt, plea: P.lines, was: [], sel: null, from: S.clock + 0.45, t0: S.clock + 0.3, hold: null, at: 0, said: null, tap: false };
+    F = { cols: [], ask: Q ? Q.ask : R.Text.forge.endIt, plea: P.lines, was: [], sel: null, from: 0, t0: S.clock + 0.3, hold: null, at: 0, dur: HOLD, let: 0, said: null, tap: false };
+    S.forge.ghost = null;                              // from here on the marks are your own again
     if (run.duelN === R.Forge.FIGHTS) F.was = (run.scars || []).filter(function (c) { return c.n < run.duelN; }).map(function (c) { return { text: K.deed(c.room, c.blow), blow: c.blow }; });
-    F.t0 += F.was.length * DEED + (F.was.length ? 0.6 : 0);
+    F.t0 += F.was.length * DEED + (F.was.length ? 0.6 : 0); F.from = F.t0 + 0.8;                 // it speaks first
+    F.skip = function () { if (F.was.length && S.clock > F.t0 - F.was.length * DEED && S.clock < F.t0) { F.t0 = S.clock; F.from = F.t0 + 0.8; } };      // a tap: enough of what you did
     for (i = 0; i < 3; i++) { m = R.Karma.CHARS[i]; F.cols.push({ m: m, act: Q ? Q[m] : K[m].act }); }
     function pose(on) {                                 // the blade goes up, or down, as long as the button is held
       if (!k) return;
       var A = st.p, L = st.r;
       k.dark(on ? 0.5 : 0); k.cam.fast = 3; k.cam.zf = on ? 1.35 : 0; k.cam.hold = on && !L.hidden ? (A.x + L.x) / 2 : null;
-      if (on === 'S') k.play(A, 'tell_S', HOLD * 0.8, 0, 3); else if (on) k.play(A, 'bow', HOLD * 0.8, 0, 1); else k.play(A, 'idle');
+      if (on === 'S') k.play(A, 'tell_S', F.dur * 0.8, 0, 3); else if (on) k.play(A, 'bow', F.dur * 0.8, 0, 1); else k.play(A, 'idle');
       if (!on && !L.hidden) k.play(L, 'kneel', 0.2);
     }
     F.press = function (b) {
       if (F.hold === b || F.sel) return;
       if (F.hold) F.release();
-      if (S.clock < F.t0) F.t0 = S.clock;               // no need to wait for the end of what it says
-      F.hold = b; F.at = S.clock; F.said = null; F.tap = false; pose(b); R.Audio.sfx(b === 'S' ? 'guard_up' : 'bow', { pitch: 0.7 }); R.Audio.heartbeat(60); R.Engine.buzz(10);
+      F.hold = b; F.at = S.clock; F.dur = holdFor(run, b); F.said = null; F.tap = false; pose(b); R.Audio.sfx(b === 'S' ? 'guard_up' : 'bow', { pitch: 0.7 }); R.Audio.heartbeat(60); R.Engine.buzz(10);
     };
     F.release = function () {
-      var b = F.hold, q = b ? (S.clock - F.at) / HOLD : 0;
+      var b = F.hold, q = b ? (S.clock - F.at) / F.dur : 0;
       if (!b || F.sel) return;
-      F.hold = null; F.tap = q < 0.25; pose(null); R.Audio.heartbeat(0);
-      F.said = q >= LATE ? K.stopped[b] : null;
-      if (q >= LATE && !run.seg.wav) { run.seg.wav = b; R.Audio.sfx('step', { pitch: 0.6 }); }
+      F.hold = null; F.tap = q < LATE; pose(null); R.Audio.heartbeat(0);
+      F.said = q >= LATE ? K.stopped[b][Math.min(F.let++, 2)] : null;
+      if (q >= LATE && (!run.seg.wav || b === 'S')) { run.seg.wav = b; R.Audio.sfx('step', { pitch: 0.6 }); }
     };
     S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
     R.Audio.music(null, 1.2);                          // and it is quiet
@@ -197,8 +205,8 @@
     yield function () {
       var q;
       if (!F.hold) return false;
-      q = (S.clock - F.at) / HOLD;
-      if (q >= 0.4 && !F.said) {                       // it answers. Once you have killed it often enough it only shuts its eyes
+      q = (S.clock - F.at) / F.dur;
+      if (q >= 0.45 && !F.said) {                       // it answers. Once you have killed it often enough it only shuts its eyes
         F.said = K.during[F.hold][Math.min(P.last === F.hold ? P.n : 0, 2)]; R.Audio.heartbeat(80); R.Engine.buzz(15);
         if (k && !st.r.hidden && F.said !== '...') k.play(st.r, 'rise', 0.5, 0, 1);
       }
@@ -217,9 +225,9 @@
   // buttons: what each would do. xs: the x of the buttons, w: their width, y: where their band begins, top: the arena, now: the clock.
   // early: a press would not count yet, so the buttons are still dark.
   function drawFinisher(g, F, xs, w, y, early, top, now) {
-    var K = R.Text.karma, i, k, c, x, l = [], H, t = now - F.t0, q = F.hold ? Math.min(1, (now - F.at) / HOLD) : 0, n;
+    var K = R.Text.karma, i, k, c, x, l = [], H, t = now - F.t0, q = F.hold ? Math.min(1, (now - F.at) / F.dur) : 0, n;
     function add(s, col, gap) { R.Font.wrap(s, 168).forEach(function (a, j) { l.push({ s: a, c: col, g: j ? 0 : gap || 0 }); }); }
-    if (F.hold) { add(K.will[F.hold], LIT[F.hold]); if (F.said) add(F.said, 23, 4); }
+    if (F.hold) { if (q >= LATE) add(K.will[F.hold], LIT[F.hold]); if (F.said) add(F.said, 23, 4); }
     else if (t < 0 && F.was.length) {
       n = Math.floor((F.was.length * DEED + 0.6 + t) / DEED);
       for (i = 0; i < F.was.length && i <= n; i++) add(F.was[i].text, LIT[F.was[i].blow] || 9, i ? 1 : 0);
@@ -233,11 +241,11 @@
     px(g, 1, 0, y - 48, 180, 51);
     for (i = 0; i < 3; i++) {
       c = F.cols[i]; x = xs[c.m] + (w >> 1); if (i) px(g, 5, xs[c.m] - 2, y - 22, 1, 17);
-      for (k = 0; k < 2; k++) R.Font.draw(g, c.act[k], x, y - 22 + k * 9, F.hold && F.hold !== c.m ? 5 : LIT[c.m], CS);
+      for (k = 0; k < 2; k++) R.Font.draw(g, c.act[k], x, y - 22 + k * 9, !F.hold ? 11 : F.hold !== c.m ? 5 : LIT[c.m], CS);
       if (F.hold === c.m) { px(g, 4, xs[c.m], y - 3, w, 3); px(g, LIT[c.m], xs[c.m], y - 3, Math.round(w * q), 3); }
     }
     if (!F.hold) { R.Font.draw(g, F.ask, 90, y - 46, 21, CS); R.Font.draw(g, K.holdHint, 90, y - 35, F.tap && Math.floor(now * 4) & 1 ? 23 : 9, CS); }
-    if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 60); g.globalAlpha = 1; }
+    if (early) { g.globalAlpha = 0.6; px(g, 1, 0, y, 180, 200); g.globalAlpha = 1; }
   }
 
   // As the next fight opens: what you did at the end of the last one, and what came of it. Under what it says.
@@ -255,7 +263,7 @@
 
   // The cut across the arena, and the word on it.
   function drawLearn(g, h, top, height) {
-    var t = h.t, y = top + Math.round(height * 0.34), i, w, n = h.lines.length, up = 24, dn = 12 + n * 10;
+    var t = h.t, y = top + Math.round(height * 0.34), i, w, n = h.lines.length, up = 24, dn = 14 + n * 10;
     if (t < 0) return;
     if (t < 0.1) { px(g, 23, 0, y, 180, 3); return; }
     w = Math.min(1, (t - 0.1) / 0.14);
@@ -264,7 +272,7 @@
     if (w < 1) return;
     R.Font.draw(g, h.head, 90, y - 15, t < 0.5 ? 23 : LIT[h.blow], CS);
     row(g, 70, y, h.blows, undefined);
-    for (i = 0; i < n; i++) if (t > 1.5 + i * 0.3) R.Font.draw(g, h.lines[i].text, 90, y + 11 + i * 10, h.lines[i].hot ? 21 : 10, CS);
+    for (i = 0; i < n; i++) if (t > 1.2 + i * 0.3) R.Font.draw(g, h.lines[i].text, 90, y + 11 + i * 10, h.lines[i].hot ? 21 : 10, CS);
   }
   // What it says as fight n opens, about the last blow it learned. null: nothing to say (or not this time).
   function introLine(run, taunt, rng) {
@@ -284,6 +292,6 @@
   R.SceneForge = { slipBegin: slipBegin, slipEnd: slipEnd, drawSlip: drawSlip, signs: signs,
     DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
     mark: mark, row: row, blowsOf: blowsOf, mask: mask,
-    hud: hud, drawHud: drawHud, learned: learned, called: called, drawLearn: drawLearn, introLine: introLine, finisher: finisher, deed: deed, drawDeed: drawDeed, plea: plea, HOLD: HOLD, drawFinisher: drawFinisher
+    hud: hud, drawHud: drawHud, learned: learned, called: called, drawLearn: drawLearn, introLine: introLine, finisher: finisher, deed: deed, drawDeed: drawDeed, plea: plea, holdFor: holdFor, drawFinisher: drawFinisher
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
