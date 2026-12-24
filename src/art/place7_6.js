@@ -78,17 +78,18 @@
   }
   function along(a, b, t) { return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; }
   // S: length of the hand in units; arm: how much forearm, in hands; o: what it is made of
-  function buildHand(S, arm, pull, o) {
+  function* buildHand(S, arm, pull, o) {
     var J = joints(pull), P2 = S * 2, w = M.ceil((1.16 + arm * 0.72) * P2), h = M.ceil((0.80 + arm * 0.36) * P2), n = w * h, i, j, F, r, wr = [0, -0.005, 0];
     B = { S: P2, w: w, h: h, x: M.round(-0.90 * P2), y: M.round(-(0.20 + arm * 0.36) * P2), Z: new Float32Array(n).fill(NO), X: new Float32Array(n), Y: new Float32Array(n), N: new Float32Array(n), T: new Float32Array(n), U: new Float32Array(n), M: new Uint8Array(n) };
     // the back of the hand: four bones and the heel of the thumb, melted into one block
-    for (i = 0; i < 4; i++) { F = FING[i][0]; piece([0.05, 0.0, -0.075 + i * 0.05], 0.078, [F[0] - 0.035, F[1] - 0.02, F[2] * 0.93], 0.072, o.palm, 0.14); }
-    piece([0.06, -0.03, 0.07], 0.085, J.T[1], 0.06, o.palm, 0.09);
-    piece([0.07, 0, 0], 0.088, [0.14, 0, 0], 0.09, o.palm, 0.09);
-    if (arm) { piece([-0.075, 0.008, 0], 0.074, along(J.W, J.E, min(arm, 0.4)), 0.076 + 0.15 * min(0.4, arm), o.arm, 0); if (arm > 0.3) piece([-0.4, 0.04, -0.064], 0.136, along(J.W, J.E, arm), 0.16, o.arm, 0); }
-    piece(wr, 0.088, [-0.02, 0.003, 0], 0.086, o.wrist, 0);
+    for (i = 0; i < 4; i++) { F = FING[i][0]; piece([0.05, 0.0, -0.075 + i * 0.05], 0.078, [F[0] - 0.035, F[1] - 0.02, F[2] * 0.93], 0.072, o.palm, 0.14); yield; }
+    piece([0.06, -0.03, 0.07], 0.085, J.T[1], 0.06, o.palm, 0.09); yield;
+    piece([0.07, 0, 0], 0.088, [0.14, 0, 0], 0.09, o.palm, 0.09); yield;
+    if (arm) { piece([-0.075, 0.008, 0], 0.074, along(J.W, J.E, min(arm, 0.4)), 0.076 + 0.15 * min(0.4, arm), o.arm, 0); yield; if (arm > 0.3) piece([-0.4, 0.04, -0.064], 0.136, along(J.W, J.E, arm), 0.16, o.arm, 0); }
+    yield; piece(wr, 0.088, [-0.02, 0.003, 0], 0.086, o.wrist, 0);
     // thumb and fingers: three plain bones, and one line where the finger bends
     for (i = -1; i < 4; i++) {
+      yield;
       F = i < 0 ? J.T : J.F[i]; r = (i < 0 ? 0.058 : FING[i][4]) * o.fat;
       for (j = i < 0 ? 1 : 0; j < 3; j++) piece(F[j], r * (1 - j * 0.1), F[j + 1], r * (j === 2 ? 0.66 : 0.9 - j * 0.1), WOOD, j ? 0 : 0.03);
       if (!o.small) piece(along(F[1], F[2], 0), r * 0.95, along(F[1], F[2], 1.1 / S / 0.16), r * 0.95, i < 0 ? WOOD : JOINT, 0, 0, 1);
@@ -99,22 +100,22 @@
     F.b = B; return F;
   }
   // Three tones and a line. t: [light, middle, dark, line, linen light, linen middle, linen dark]; q: [x, y, z of the light, above this light, below this dark]
-  function cut(F, t, q) {
+  function* cut(F, t, q) {
     var b = F.b, w = b.w, h = b.h, n = w * h, T = new Uint8Array(n), O = new Uint8Array(n), l = { ox: 0, oy: 0, w: w, h: h, img: R.Pix.make(w, h) }, x, y, i, j, k, v, z, c, s, m, dz = b.S * 0.035;
     function over(k) { return b.M[k] === WOOD && b.Z[k] > z + dz; }
     for (i = 0; i < n; i++) if (b.Z[i] !== NO) { v = b.X[i] * q[0] + b.Y[i] * q[1] + b.N[i] * q[2]; T[i] = v > q[3] ? 1 : v > q[4] ? 2 : 3; }
     for (k = 0; k < 3; k++) {                                              // a tone is a shape: what is smaller than a brush is wiped away
-      for (y = 2; y < h - 2; y++) for (x = 2; x < w - 2; x++) { i = y * w + x; if (!T[i]) { O[i] = 0; continue; } c = [0, 0, 0, 0]; for (j = -2; j < 3; j++) for (s = -2; s < 3; s++) { m = i + j * w + s; if (T[m] && abs(b.Z[m] - b.Z[i]) < dz) c[T[m]]++; } m = T[i]; for (j = 1; j < 4; j++) if (c[j] > c[m]) m = j; O[i] = m; }
+      for (y = 2; y < h - 2; y++) { if (y % 16 === 0) yield; for (x = 2; x < w - 2; x++) { i = y * w + x; if (!T[i]) { O[i] = 0; continue; } c = [0, 0, 0, 0]; for (j = -2; j < 3; j++) for (s = -2; s < 3; s++) { m = i + j * w + s; if (T[m] && abs(b.Z[m] - b.Z[i]) < dz) c[T[m]]++; } m = T[i]; for (j = 1; j < 4; j++) if (c[j] > c[m]) m = j; O[i] = m; } }
       z = T; T = O; O = z;
     }
-    for (y = 2; y < h - 2; y++) for (x = 2; x < w - 2; x++) {
+    for (y = 2; y < h - 2; y++) { if (y % 24 === 0) yield; for (x = 2; x < w - 2; x++) {
       i = y * w + x; if (!T[i]) continue; m = b.M[i]; c = t[(m === LINEN ? 3 : -1) + T[i]];
       if (m === LINEN) { v = b.T[i] * 7.2 + b.U[i] * 0.55; v -= floor(v); if (v > 0.84) c = t[3]; }                                                     // the turns of the bandage
       else if (m === JOINT) c = t[3];
       z = b.Z[i]; for (j = 1; j < 3; j++) if (over(i + j) || over(i - j) || over(i + j * w) || over(i - j * w)) { c = t[3]; break; }          // where one finger passes before another
       l.img.d[i] = c;
-    }
-    Z.done(l, 0); v = (F.knots[2] + F.knots[4]) / 4; z = (F.knots[3] + F.knots[5]) / 4; l.ox = M.round(b.x - v * 2); l.oy = M.round(b.y - z * 2); l.ax = (l.ox - b.x) / 2; l.ay = (l.oy - b.y) / 2; l.knots = F.knots; l.tips = F.tips; return l;
+    } }
+    yield; Z.done(l, 0); v = (F.knots[2] + F.knots[4]) / 4; z = (F.knots[3] + F.knots[5]) / 4; l.ox = M.round(b.x - v * 2); l.oy = M.round(b.y - z * 2); l.ax = (l.ox - b.x) / 2; l.ay = (l.oy - b.y) / 2; l.knots = F.knots; l.tips = F.tips; return l;
   }
 
   // The two smaller hands are small enough to be drawn: a palm, four fingers and a thumb, each with a bend, a lit side and a line where one lies on another.
@@ -143,28 +144,28 @@
   }
   var BACKG = [], HOR = -52;
   function band(y) { return y < -128 ? V1 : y < -96 ? V2 : y < -72 ? B1 : y < -60 ? W4 : W5; }
-  function evening() {
+  function* evening() {
     var l = sheet(-22, -186, 202, 36), y; for (y = l.oy; y < l.oy + l.h; y++) { BACKG[y - l.oy] = band(y / 2); Z.box(l, l.ox, y, l.w, 1, BACKG[y - l.oy]); }
     disc(l, 104, HOR - 3, 13, G4);
-    bank(l, -126, [150, -128, 15, 0.6, 168, -132, 17, 0.7, 186, -129, 14, 0.6, 134, -126, 10, 0.5, 202, -127, 14, 0.5], V2, B1);
-    bank(l, -82, [-14, -84, 14, 0.7, 4, -88, 15, 0.75, 22, -84, 13, 0.6, 38, -82, 9, 0.5], V2, W3);
-    bank(l, -70, [118, -71, 10, 0.5, 134, -73, 13, 0.6, 150, -71, 9, 0.5], V2, W5);
-    return l;
+    yield; bank(l, -126, [150, -128, 15, 0.6, 168, -132, 17, 0.7, 186, -129, 14, 0.6, 134, -126, 10, 0.5, 202, -127, 14, 0.5], V2, B1);
+    yield; bank(l, -82, [-14, -84, 14, 0.7, 4, -88, 15, 0.75, 22, -84, 13, 0.6, 38, -82, 9, 0.5], V2, W3);
+    yield; bank(l, -70, [118, -71, 10, 0.5, 134, -73, 13, 0.6, 150, -71, 9, 0.5], V2, W5);
+    yield; return l;
   }
-  function sea(l) {                                                         // a floor of cloud, far below
+  function* sea(l) {                                                         // a floor of cloud, far below
     var i, a = [-20, 14, 6, 11, 28, 17, 56, 12, 78, 16, 104, 13, 126, 18, 156, 12, 176, 15, 200, 13], k;
-    for (k = 0; k < 2; k++) { for (i = 0; i < a.length; i += 2) disc(l, a[i] - k * 1.5, HOR + 6 + k * 2, a[i + 1] + 2, k ? V2 : B1, 6 + a[i + 1] * 0.22); box(l, -22, HOR + 6 + k * 2, 224, 90, k ? V2 : B1); }
-    a = [-8, 20, 34, 16, 70, 22, 112, 18, 148, 22, 188, 20]; for (i = 0; i < a.length; i += 2) disc(l, a[i], HOR + 20, a[i + 1] + 3, V1, 7); box(l, -22, HOR + 20, 224, 80, V1);
+    for (k = 0; k < 2; k++) { for (i = 0; i < a.length; i += 2) disc(l, a[i] - k * 1.5, HOR + 6 + k * 2, a[i + 1] + 2, k ? V2 : B1, 6 + a[i + 1] * 0.22); yield; box(l, -22, HOR + 6 + k * 2, 224, 90, k ? V2 : B1); yield; }
+    a = [-8, 20, 34, 16, 70, 22, 112, 18, 148, 22, 188, 20]; for (i = 0; i < a.length; i += 2) disc(l, a[i], HOR + 20, a[i + 1] + 3, V1, 7); box(l, -22, HOR + 20, 224, 80, V1); yield;
     return Z.done(l, 0);
   }
 
   // ------------------------------------------------------------------------------------------------ the small stage, painted twice: a = its size
   var CAN = 0.46, BW = 60, TY = -36;                                          // parallax; half width; its floor
-  function little(a) {
+  function* little(a) {
     var l = sheet(-BW * a - 2, -66 * a - 2, BW * a + 2, -26 * a + 2), s, y0 = -62 * a, y1 = -28 * a, w = BW * a;
-    box(l, -w, y0, w * 2, y1 - y0, G2); box(l, -w, y0, w * 2, 1, G4); box(l, -w + 1.5, y0 + 2, w * 2 - 3, y1 - y0 - 3.5, V1); disc(l, 0, -46 * a, 11 * a, V2);
+    box(l, -w, y0, w * 2, y1 - y0, G2); box(l, -w, y0, w * 2, 1, G4); box(l, -w + 1.5, y0 + 2, w * 2 - 3, y1 - y0 - 3.5, V1); disc(l, 0, -46 * a, 11 * a, V2); yield;
     box(l, -w + 1.5, TY * a, w * 2 - 3, y1 - TY * a - 1, W3);
-    for (s = -1; s < 2; s += 2) { P(l, [s * (w - 1.5), y0 + 2, s * (w - 26 * a), y0 + 2, s * (w - 17 * a), -44 * a, s * (w - 13 * a), TY * a, s * (w - 1.5), TY * a], R1); P(l, [s * (w - 1.5), y0 + 2, s * (w - 9 * a), y0 + 2, s * (w - 6 * a), TY * a, s * (w - 1.5), TY * a], R0); }
+    for (s = -1; s < 2; s += 2) { P(l, [s * (w - 1.5), y0 + 2, s * (w - 26 * a), y0 + 2, s * (w - 17 * a), -44 * a, s * (w - 13 * a), TY * a, s * (w - 1.5), TY * a], R1); yield; P(l, [s * (w - 1.5), y0 + 2, s * (w - 9 * a), y0 + 2, s * (w - 6 * a), TY * a, s * (w - 1.5), TY * a], R0); }
     for (s = -2; s < 3; s++) box(l, s * 20 * a - 1, y1 - 1.5, 2, 1.5, G4);
     return Z.done(l, 0);
   }
@@ -185,14 +186,14 @@
     a = [22, -98, 144, -112, 158, -82, 36, -122]; for (i = 0; i < a.length; i += 2) { box(l, a[i], a[i + 1] - 1, 1, 3, G2); box(l, a[i] - 1, a[i + 1], 3, 1, G2); }        // four stars of tin
     return Z.done(l, 0);
   }
-  function wave(c, crest) {                                                 // a length of cut-out sea, six waves long, to be laid end to end
-    var l = sheet(0, 0, WAVE * 6, 26); Z.each(l, function (X, Y) { var u = X / 2 % WAVE / WAVE, y = Y / 2, t = u < 0.62 ? 9 - 8 * M.pow(u / 0.62, 2.2) : 1 + 8 * M.pow((u - 0.62) / 0.38, 0.55); if (y < t) return; return y < t + 1.5 ? crest : c; }); return Z.done(l, 0);
+  function* wave(c, crest) {                                                 // a length of cut-out sea, six waves long, to be laid end to end
+    var l = sheet(0, 0, WAVE * 6, 26); yield* Z.run(l, function (X, Y) { var u = X / 2 % WAVE / WAVE, y = Y / 2, t = u < 0.62 ? 9 - 8 * M.pow(u / 0.62, 2.2) : 1 + 8 * M.pow((u - 0.62) / 0.38, 0.55); if (y < t) return; return y < t + 1.5 ? crest : c; }); return Z.done(l, 0);
   }
   // folds: how a wide cloth hangs. u: folds counted from its edge -> light, middle, dark
   function fold(u, a, b, c) { u -= floor(u); return u < 0.24 ? a : u < 0.66 ? b : c; }
-  function sides() {
+  function* sides() {
     var MID = 90, W0 = 88, l = sheet(AX0, CLT, AX1, -27);
-    Z.each(l, function (X, Y) {                                             // the curtain at each side, tied at y = -66
+    yield* Z.run(l, function (X, Y) {                                             // the curtain at each side, tied at y = -66
       var x = X / 2 + 0.25, y = Y / 2, a = abs(x - MID), e = y < -66 ? 8 + 27 * M.pow((-66 - y) / 70, 1.5) : 8 + 5 * M.pow((y + 66) / 38, 0.7), b, t; if (e > 31) e = 31 + (e - 31) * 0.4; b = a - (W0 - e); if (b < 0) return;
       t = y + 66 - b * 0.12; if (abs(t) < 2) return t < -1 ? G4 : G2;
       if (b < 2) return b < 1 ? G3 : G1;
@@ -200,8 +201,8 @@
     }); return Z.done(l, 0);
   }
   var SW = 46;
-  function pelmet() {                                                       // one swag; y 0: where two of them meet
-    var l = sheet(-SW / 2, -56, SW / 2, 20); Z.each(l, function (X, Y) {
+  function* pelmet() {                                                       // one swag; y 0: where two of them meet
+    var l = sheet(-SW / 2, -56, SW / 2, 20); yield* Z.run(l, function (X, Y) {
       var x = X / 2 + 0.25, y = Y / 2, h = x / SW + 0.5, e = 4 * h * (1 - h), d = 11 * e - y, t = min(h, 1 - h) * SW; 
       if (t < 2.2 && y > -3 && y < 8) return y < 1 ? G4 : y < 2.5 ? G1 : t < 1.2 ? G3 : G2;                    // a tassel
       if (d < 0) return; if (d < 3) return d > 2 ? G4 : G2; if (d < 5) return R0;
@@ -211,20 +212,20 @@
 
   // ------------------------------------------------------------------------------------------------ the boards: a few wide planks
   var END = 11, PLANK = 19.5, TONES = [W2, W3, W2, W2, W3, W2, W3, W2], BUTT = [70, 96, 60, 84, 110, 66, 90, 76], TAIL = [118, 112, 121, 115, 119, 110, 117, 113];
-  function boards(lamps) {
+  function* boards(lamps) {
     var m = 14 + M.ceil(152 * LP), l = sheet(-m, SILL, 180 + m, LIP + 1);
-    Z.each(l, function (X, Y) {
+    yield* Z.run(l, function (X, Y) {
       var y = Y / 2 + 0.25, s = 1 + y / EYE, e, u = (X / 2 + 0.25 - 90) / s, v = EYE / s, i = floor(u / PLANK), a = (u - i * PLANK) * s, k = i & 7, c = TONES[k];
       if (!lamps && (i >= END || i < -END) || v > TAIL[k]) return; if (a < 1) return W1;                                      // each board ends for itself
       if (abs(v - BUTT[k]) < 0.5 / s / s * EYE / 52) return W1; if (y < -22) return c === W3 ? W2 : W1; if (lamps) { e = (X / 2 - 90 - 18) / 36; e = (e - M.round(e)) * 36; if (e * e / 324 + (y - LIP) * (y - LIP) / 169 < 1) c = c === W3 ? W4 : W3; }
       return c;
     }); return Z.done(l, 0);
   }
-  function edge() { var l = sheet(0, 0, PLANK * 8 * L6, 9); Z.each(l, function (X, Y) { var a = X / 2 / L6, k = floor(a / PLANK), y = Y / 2; a = (a - k * PLANK) * L6; if (y > 5 + (k * 5 & 3)) return; return a < 1 ? INK : y < 1 ? W4 : TONES[k] === W3 ? W2 : W1; }); return Z.done(l, 0); }        // the front of the boards when nothing is built under them: sawn ends, and air
-  function apron() {                                                        // the front of the stage: a gold moulding, a cloth
-    var w = GAPX * LP, l = sheet(-w / 2, 0, w / 2, 16); Z.each(l, function (X, Y) { var x = X / 2, y = Y / 2; if (y < 2) return y < 1 ? G3 : G1; return fold((x + w / 2) / w * 2, R1, R0, R0); }); return Z.done(l, 0);
+  function* edge() { var l = sheet(0, 0, PLANK * 8 * L6, 9); yield* Z.run(l, function (X, Y) { var a = X / 2 / L6, k = floor(a / PLANK), y = Y / 2; a = (a - k * PLANK) * L6; if (y > 5 + (k * 5 & 3)) return; return a < 1 ? INK : y < 1 ? W4 : TONES[k] === W3 ? W2 : W1; }); return Z.done(l, 0); }        // the front of the boards when nothing is built under them: sawn ends, and air
+  function* apron() {                                                        // the front of the stage: a gold moulding, a cloth
+    var w = GAPX * LP, l = sheet(-w / 2, 0, w / 2, 16); yield* Z.run(l, function (X, Y) { var x = X / 2, y = Y / 2; if (y < 2) return y < 1 ? G3 : G1; return fold((x + w / 2) / w * 2, R1, R0, R0); }); return Z.done(l, 0);
   }
-  function cup() { var l = sheet(-8, -7, 8, 2); Z.each(l, function (X, Y) { var x = X / 2 + 0.25, y = Y / 2 + 0.25, d = sqrt(x * x + y * y); if (y > 1 || y < 0 && d > 6.5) return; if (y > 0) return abs(x) < 7 ? G1 : undefined; return d > 5 ? G2 : G1; }); return Z.done(l, 0); }
+  function* cup() { var l = sheet(-8, -7, 8, 2); yield* Z.run(l, function (X, Y) { var x = X / 2 + 0.25, y = Y / 2 + 0.25, d = sqrt(x * x + y * y); if (y > 1 || y < 0 && d > 6.5) return; if (y > 0) return abs(x) < 7 ? G1 : undefined; return d > 5 ? G2 : G1; }); return Z.done(l, 0); }
   var FL = [['...a...', '...a...', '..ab...', '..abb..', '.abcb..', '.abccb.', 'abccccb', 'abcddcb', '.bcddb.', '..bcb..'], ['.......', '....a..', '...ab..', '..abb..', '..bcba.', '.abccb.', '.bccccb', 'abcddcb', '.bcddb.', '..bcb..'], ['..a....', '..a....', '..ba...', '..bba..', '.abcb..', '.bccba.', 'abccccb', 'abcddcb', '.bcddb.', '..bcb..']];
   function flame(L) { var l = sheet(-3.5, -10, 3.5, 0), x, y, C = { a: E3, b: G3, c: G4, d: G5 }; for (y = 0; y < 10; y++) for (x = 0; x < 7; x++) if (C[L[y][x]]) Z.box(l, l.ox + x * 2, l.oy + y * 2, 2, 2, C[L[y][x]]); return Z.done(l, 0); }
   var LIP6 = 14, L6 = 1 + LIP6 / EYE;                                         // with the lamps goes the front of the stage
@@ -233,14 +234,14 @@
   var LI = { palm: PALM, arm: LINEN, wrist: LINEN, fat: 1.08 }, TON = [[W5, W4, W3, W2], [B4, W5, W4, W2], [B4, B3, B1, V1, B4, B3, B1]], KEY = [-0.40, -0.80, 0.45, 0.60, 0.08];
   var tmp = null, STEPS = [
     function () { A = { p: null, pd: 1, n: 0, t: -9, seen: 0, f: 0, hx: new Float32Array(4), hy: new Float32Array(4), pull: new Float32Array(4), tug: 9, D: 1, cx0: 0, cross: 0, unseen: false, fresh: true, vx: 0, opts: null, h: [], px: 40, rx: 140, py: 0, busy: false, late: 0 }; },
-    function () { tmp = evening(); }, function () { A.sky = sea(tmp); tmp = null; },
-    function () { A.fl = [boards(1)]; }, function () { A.fl.push(boards(0)); }, function () { A.edge = edge(); A.ap = apron(); A.cup = cup(); A.fm = FL.map(flame); },
-    function () { tmp = buildHand(84, 1.6, 0, LI); }, function () { A.h2 = [cut(tmp, TON[2], KEY)]; tmp = null; },
-    function () { A.h1 = [drawn(1.15, TON[1], 0, 1), drawn(1.15, TON[1], 1, 1)]; A.h0 = [drawn(0.68, TON[0], 0), drawn(0.68, TON[0], 1)]; },
-    function () { A.dn = night(); A.wv = [wave(V0, V2), wave(INK, V1)]; }, function () { A.fr = sides(); A.pel = pelmet(); },
-    function () { A.bd = [little(0.8), little(0.5)]; A.dl = CUTS.map(function (c) { return c.map(doll); }); A.c0 = chain([A.h0, A.h1, A.h2], [0, 6, 13], [0, 7, 9], -58); A.c1 = chain([A.h0, A.h1, A.h2], [0, 3, 2], [0, 5, 6], -57); }
+    function* () { tmp = yield* evening(); }, function* () { A.sky = yield* sea(tmp); tmp = null; },
+    function* () { A.fl = [(yield* boards(1))]; }, function* () { A.fl.push((yield* boards(0))); }, function* () { A.edge = (yield* edge()); A.ap = (yield* apron()); A.cup = (yield* cup()); A.fm = FL.map(flame); },
+    function* () { tmp = yield* buildHand(84, 1.6, 0, LI); }, function* () { A.h2 = [yield* cut(tmp, TON[2], KEY)]; tmp = null; },
+    function* () { A.h1 = [drawn(1.15, TON[1], 0, 1)]; yield; A.h1.push(drawn(1.15, TON[1], 1, 1)); yield; A.h0 = [drawn(0.68, TON[0], 0)]; yield; A.h0.push(drawn(0.68, TON[0], 1)); },
+    function* () { A.dn = night(); yield; A.wv = [(yield* wave(V0, V2)), (yield* wave(INK, V1))]; }, function* () { A.fr = (yield* sides()); A.pel = (yield* pelmet()); },
+    function* () { A.bd = [yield* little(0.8), yield* little(0.5)]; yield; A.dl = CUTS.map(function (c) { return c.map(doll); }); A.c0 = chain([A.h0, A.h1, A.h2], [0, 6, 13], [0, 7, 9], -58); A.c1 = chain([A.h0, A.h1, A.h2], [0, 3, 2], [0, 5, 6], -57); }
   ];
-  function build() { for (var i = 0; i < STEPS.length; i++) STEPS[i](); }
+  function build() { Z.all(STEPS); }
 
   // ================================================================================================ draw
   function flick(t, s) { return 0.86 + 0.09 * sin(t * 9.1 + s) + 0.05 * sin(t * 23.7 + s * 3.1); }
@@ -327,7 +328,7 @@
     } else for (j = 0; j < 3; j++) { x = px(0, j, 1); y = fy + py(0, j, 1); i = TORN[j]; fillc(g, B4, x, y, 1, i); fillc(g, B4, x + A.D * M.round(sin(t * 1.7 + j)), y + i, 1, 2); }
     ropes(g, 0, true, fy); handAt(g, 0, fy);
   }
-  R.Art.PLACE7[6] = { build: build, steps: STEPS, back: back, front: front };
+  R.Art.PLACE7[6] = { pals: [PAL], build: build, steps: STEPS, back: back, front: front };
 
   // ------------------------------------------------------------------------------------------------ the light: the place is painted as it is seen; lamps are for the bodies
   var FOOT = [1, 0.84, 0.66], SUN = [1, 0.76, 0.42];

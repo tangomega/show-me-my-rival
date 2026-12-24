@@ -39,10 +39,10 @@
     '  3222222211121   ',
     '  3222222211121   ',
     '  3222222211121   '];
-  function wall() {
+  function* wall() {
     var l = pic(-46, -182, 226, 0), w = [pic(-46, -182, 226, 0), pic(-46, -182, 226, 0)], X, Y, d, y0, y1, y2, y3, f, c, u, k, i, r, sh;
     for (X = -46; X < 226; X++) {
-      d = X + 0.5 - 90; y0 = M.round(lip(d)); y1 = M.round(low(d)); y2 = M.round(mid(d)); y3 = M.round(top(d));
+      if (X % 32 === 0) yield; d = X + 0.5 - 90; y0 = M.round(lip(d)); y1 = M.round(low(d)); y2 = M.round(mid(d)); y3 = M.round(top(d));
       u = M.asin(max(-1, min(1, d / 176))) * 176 + 1006; k = floor(u / 24); i = floor(u - k * 24) - 3;
       for (Y = -182; Y < 0; Y++) {
         f = d / (Y > y1 ? 182 + (Y - y1) * 0.35 : 182 - (y1 - Y) * 0.75); sh = f > -0.62 && f < -0.36 || f > -0.32 && f < -0.29 || f > 0.56 && f < 0.63;      // what the polished bronze gives back: one broad light, two thin ones
@@ -94,9 +94,9 @@
     return l;
   }
   // Each lean is the same drawing set down again on a slope of 1 : 8 or 1 : 4: first the levels go down in even steps, then the uprights. What was one pixel stays one pixel
-  function turned(s, only) {
+  function* turned(s, only) {
     var l = house(s), c = document.createElement('canvas'), o = pic(0, 0, FX * 2 * NA, FY1 - FY0), i, X, Y, v, n, x, y; c = o;
-    for (i = 0; i < NA; i++) { n = LEAN[i]; for (Y = 0; Y < l.h; Y++) for (X = 0; X < l.w; X++) { v = l.img.d[Y * l.w + X]; if (!v) continue; x = X + l.ox; y = Y + l.oy + floor(x * n + 0.5); x -= floor(y * n + 0.5); Z.set(c, i * FX * 2 + FX + x, y - FY0, only || v); } }
+    for (i = 0; i < NA; i++) { yield; n = LEAN[i]; for (Y = 0; Y < l.h; Y++) for (X = 0; X < l.w; X++) { v = l.img.d[Y * l.w + X]; if (!v) continue; x = X + l.ox; y = Y + l.oy + floor(x * n + 0.5); x -= floor(y * n + 0.5); Z.set(c, i * FX * 2 + FX + x, y - FY0, only || v); } }
     return bake(c);
   }
   function lean(a) { a /= SWING; return a < -0.72 ? 0 : a < -0.26 ? 1 : a <= 0.26 ? 2 : a <= 0.72 ? 3 : 4; }
@@ -104,15 +104,15 @@
 
   // ================================================================ the stage: a few wide planks, one beam, the furnace under them
   var PLANK = 34;
-  function boards(burnt) {
+  function* boards(burnt) {
     var m = 14 + M.ceil(152 * (1 + EDGE / DEPTH)), l = pic(-m, 0, 180 + m, (EDGE - REAR) * 2), f = pic(-m, EDGE, 180 + m, 34), X, Y, y, s, u, k, e, c, r, q;
-    for (Y = 0; Y < l.h; Y++) for (y = REAR + (Y + 0.5) / 2, s = 1 + y / DEPTH, X = l.ox; X < l.ox + l.w; X++) {
+    for (Y = 0; Y < l.h; Y++) for (Y % 16 === 0 && (yield), y = REAR + (Y + 0.5) / 2, s = 1 + y / DEPTH, X = l.ox; X < l.ox + l.w; X++) {
       u = (X + 0.5 - 90) / s + 90 - PLANK / 2; k = floor(u / PLANK); e = u - k * PLANK; r = ((k * 7) % 5 + 5) % 5;
       c = r === 1 || r === 4 ? W[1] : B[1]; if (e < 1.2 + abs(u + PLANK / 2 - 90) / 70) c = W[0]; else if (y < REAR + 1) c = B[2]; else if ((e > 4 && e < 6 || e > PLANK - 5 && e < PLANK - 3) && y > -4 && y < -3) c = W[0];
       if (burnt && (r === 0 || r === 3)) { q = [3, 5, 9, 8, 10, 6, 4, 1][floor(e / PLANK * 8)] + (r ? 1 : -2); if (e > 1.2 && y > q) c = y < q + 1.4 ? E[2] : y > q + 6 && e > 11 && e < 24 ? E[1] : W[0]; }
       Z.set(l, X, Y, c);
     }
-    s = 1 + EDGE / DEPTH;
+    s = 1 + EDGE / DEPTH; yield;
     for (Y = 0; Y < 20; Y++) for (X = f.ox; X < f.ox + f.w; X++) {
       u = (X + 0.5 - 90) / s + 90; e = ((u % 68) + 68) % 68; k = floor(u / 68);
       if (Y > 9) c = e < 8 ? W[0] : 0; else if (e < 7) c = Y === 3 || Y === 6 ? e > 2.4 && e < 4 ? S[3] : S[1] : S[1]; else if (Y === 0) c = B[2]; else if (Y === 9) c = E[2]; else c = Y > 7 ? CL[1] : W[1];
@@ -123,15 +123,15 @@
   }
   // the furnace: two flat colours, big slow tongues. It repeats every 60 units; four pictures
   var TONGUE = [7, 8, 10, 12, 10, 7, 5, 4, 4, 5, 7, 9, 8, 6, 5];
-  function fires() {
+  function* fires() {
     var i, l, x, y, h; A.fire = [];
-    for (i = 0; i < 4; i++) { l = pic(0, 0, 240, 20); for (x = 0; x < 240; x++) { h = TONGUE[((x >> 2) + (i === 1 ? 1 : i === 3 ? 14 : 0)) % 15] + (i === 2 ? 1 : 0); for (y = 0; y < 20; y++) Z.set(l, x, y, 20 - y <= h - 4 ? E[3] : 20 - y <= h ? E[2] : E[1]); } A.fire.push(bake(l)); }
+    for (i = 0; i < 4; i++) { yield; l = pic(0, 0, 240, 20); for (x = 0; x < 240; x++) { h = TONGUE[((x >> 2) + (i === 1 ? 1 : i === 3 ? 14 : 0)) % 15] + (i === 2 ? 1 : 0); for (y = 0; y < 20; y++) Z.set(l, x, y, 20 - y <= h - 4 ? E[3] : 20 - y <= h ? E[2] : E[1]); } A.fire.push(bake(l)); }
     var LICK = [['   #   ', '   #   ', '  ##   ', '  ### #', ' #### #', ' ######', '###o###', '##oo## ', ' #oo## '], ['       ', '  #    ', '  ##   ', '# ##   ', '# #### ', '###### ', '##o### ', '##oo###', ' #oo## '], ['    #  ', '    #  ', ' #  ## ', ' # ### ', ' ##### ', '#####  ', '##oo## ', '##oo## ', ' #oo## ']];
     A.lick = LICK.map(function (q) { var l = pic(-3, -9, 4, 0), x, y; for (y = 0; y < 9; y++) for (x = 0; x < 7; x++) if (q[y][x] !== ' ') Z.set(l, x - 3, y - 9, q[y][x] === 'o' ? G[4] : E[3]); return bake(l); });
   }
   function* build() {                                    // yields between layers: see warm() in paint7.js
-    var i; A = {}; wall(); yield; A.burnt = [boards(false)]; yield; A.burnt.push(boards(true)); yield; fires(); yield;
-    A.house = []; for (i = 0; i < 6; i++) { A.house.push(turned(i)); yield; } A.shade = turned(0, W[0]); yield;
+    var i; A = {}; yield* wall(); yield; A.burnt = [yield* boards(false)]; yield; A.burnt.push(yield* boards(true)); yield; yield* fires(); yield;
+    A.house = []; for (i = 0; i < 6; i++) { A.house.push(yield* turned(i)); yield; } A.shade = yield* turned(0, W[0]); yield;
     A.puff = [2, 3, 4].map(function (r) { var l = pic(-5, -5, 5, 5); Z.disc(l, 0, 0, r - 0.4, S[2], r - 0.9); return bake(l); });
   }
 
@@ -178,7 +178,7 @@
     // where the boards have begun to go
     if (s > 2) for (i = 0; i < 5; i++) { x = -106 + i * 90 - cx * (1 + EDGE / DEPTH); if (x > -8 && x < 188) put(g, A.lick[(floor(t * 7) + i) % 3], x, fy + EDGE + 1); }
   }
-  R.Art.PLACE7[5] = { build: build, back: back };
+  R.Art.PLACE7[5] = { pals: [PAL], build: build, back: back };
 
   // ---------------------------------------------------------------------------------------------- light
   // No lamps: the light of the furnace and of the house is painted. The place at rest is dimmed a quarter, so it is lit a quarter over.

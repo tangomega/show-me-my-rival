@@ -98,11 +98,11 @@
     return flat({ d: o, w: W, h: H }, GROUND);
   }
   // its light on the floor. p: parallax of the hole, lift: how far its foot hangs over the floor, y1: the row where the top of it falls
-  function shed(m, p, lift, y1, col, out) {
+  function* shed(m, p, lift, y1, col, out) {
     var y0 = foot(p), z0 = 1 / p, z1 = 1 / (1 + y1 / EYE), H = m.h + lift, wide = m.w / 2 + 3, y, x, z, t, pr, w = 0, k, v, l, id, d, g, sx, sy, n = rgb[col], i;
     for (y = y0; y <= y1; y++) w = max(w, wide / p * (1 + y / EYE)); w = M.ceil(w); l = canvas(w * 2, (y1 - y0) * 2); g = l.getContext('2d'); id = g.createImageData(l.width, l.height); d = id.data;
     for (k = 0; k < l.height; k++) {
-      y = y0 + (k + 0.5) / 2; pr = 1 + y / EYE; z = 1 / pr; t = (z0 - z) / (z0 - z1); v = p / pr; sy = floor(-t * H + lift - m.oy); if (sy < 0 || sy >= m.h) continue;
+      y = y0 + (k + 0.5) / 2; pr = 1 + y / EYE; z = 1 / pr; t = (z0 - z) / (z0 - z1); v = p / pr; if (k % 16 === 15) yield; sy = floor(-t * H + lift - m.oy); if (sy < 0 || sy >= m.h) continue;
       for (x = 0; x < l.width; x++) { sx = floor((x - w + 0.5) * v - m.ox); if (sx < 0 || sx >= m.w || !m.d[sy * m.w + sx]) continue; i = (k * l.width + x) * 4; d[i] = n[0]; d[i + 1] = n[1]; d[i + 2] = n[2]; d[i + 3] = 255; }
     }
     g.putImageData(id, 0, 0); out.s = { cv: l, x: -w, y: y0, w: w * 2, h: y1 - y0 };
@@ -117,18 +117,19 @@
     var seen = new Uint8Array(o.length), all = [], best = 0, i, j, q, n, k; for (i = 0; i < o.length; i++) if (o[i] === v && !seen[i]) { q = [i]; seen[i] = 1; for (j = 0; j < q.length; j++) for (k = 0; k < 4; k++) { n = q[j] + [1, -1, w, -w][k]; if (n >= 0 && n < o.length && o[n] === v && !seen[n]) { seen[n] = 1; q.push(n); } } all.push(q); if (q.length > all[best].length) best = all.length - 1; }
     all.forEach(function (q, i) { if (i !== best && (least === 1 || q.length < least)) q.forEach(function (n) { o[n] = to; }); });
   }
-  function shrink(f, s, n0) {
+  function* shrink(f, s, n0) {
     var x0 = floor(f.ox / 2 * s) - 1, y0 = floor(f.oy / 2 * s) - 1, w = M.ceil(f.w / 2 * s) + 3, h = M.ceil(f.h / 2 * s) + 3, o = new Uint8Array(w * h), x, y, a, b, n, X, Y, c, dk, st, a0 = Q.night[0], hy = -44 * s;
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+    for (y = 0; y < h; y++) { if (y % 6 === 5) yield; for (x = 0; x < w; x++) {
       n = dk = st = 0;
       for (b = 0; b < 4; b++) for (a = 0; a < 4; a++) { X = floor((x0 + x + (a + 0.5) / 4) / s * 2 - f.ox); Y = floor((y0 + y + (b + 0.5) / 4) / s * 2 - f.oy); if (X < 0 || Y < 0 || X >= f.w || Y >= f.h) continue; c = f.d[Y * f.w + X]; if (!c || c === Q.bone[5]) continue; n++; if (c === a0) dk++; if (c > Q.steel[1] && c <= Q.steel[5]) st++; }
       if (n > n0 || st > 3) o[y * w + x] = dk > 7 && y0 + y < -23 * s ? 2 : 1;
-    }
+    } }
+    yield;
     // only the one dark place under the hood: the largest, with a whole rim around it. Everything else is filled, or the hole has a face
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { a = y * w + x; if (o[a] === 2 && !(o[a - 1] && o[a + 1] && o[a - w] && o[a + w] && o[a + 1 - w] && o[a + 1 + w])) o[a] = 3; }
-    piece(o, w, 2, 1, 1);
+    piece(o, w, 2, 1, 1); yield;
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { a = y * w + x; if (o[a] !== 2 && (o[a - 1] === 2) + (o[a + 1] === 2) + (o[a - w] === 2) + (o[a + w] === 2) > 2) o[a] = 2; }      // no eye in it either
-    piece(o, w, 0, 4, 1); for (a = 0; a < w * h; a++) o[a] = o[a] === 2 || !o[a] ? 0 : 1; piece(o, w, 1, 8, 0);
+    piece(o, w, 0, 4, 1); yield; for (a = 0; a < w * h; a++) o[a] = o[a] === 2 || !o[a] ? 0 : 1; piece(o, w, 1, 8, 0); yield;
     return { d: o, w: w, h: h, ox: x0, oy: y0 };
   }
 
@@ -153,10 +154,10 @@
       m = mask(q.w, q.h, q.dy || 0, q.d); if (q.id === 'tree') q.rs = flat(m, GROUND);
       q.cv = q.id === 'tree' || q.id === 'moon' ? [flat(m, PAPER)] : [hole(m, -1, PAPER), hole(m, 1, PAPER)]; if (q.cv.length > 1) q.ring = ring(m);
       if (q.id !== 'tree') { q.tmp = canvas(m.w, m.h); q.tg = q.tmp.getContext('2d'); } yield;
-      if (q.reach) shed(m, q.p, 0, q.reach, LIT[q.lit], q); yield;
+      if (q.reach) yield* shed(m, q.p, 0, q.reach, LIT[q.lit], q); yield;
     }
     for (s in SIGN) { f = { S: Q.cloth[4], G: Q.steel[2], F: Q.violet[4] }[s]; m = mask(48, 48, 24, SIGN[s]); A.h[s] = { m: m, cv: flat(m, f) }; } yield;
-    for (s in POSE) { f = body(s); A.me[s] = []; yield; for (i = 0; i < 6; i++) { m = shrink(f, NEAR[i], 6); q = A.me[s][i] = { m: m, cv: i < 2 ? [flat(m, PAPER), flat(m, PAPER)] : [hole(m, -1, PAPER), hole(m, 1, PAPER)] }; shed(m, NEAR[i], 0, [2, 8, 14, 20, 28, 34][i], LIT[2], q); yield; } }
+    for (s in POSE) { q = POSE[s]; if (!Z.hurry && R.Art.soon7) while (!R.Art.soon7('ash7', q[0], q[1], '', 0.5, 1)) yield; f = body(s); A.me[s] = []; yield; for (i = 0; i < 6; i++) { m = yield* shrink(f, NEAR[i], 6); q = A.me[s][i] = { m: m, cv: i < 2 ? [flat(m, PAPER), flat(m, PAPER)] : [hole(m, -1, PAPER), hole(m, 1, PAPER)] }; yield; yield* shed(m, NEAR[i], 0, [2, 8, 14, 20, 28, 34][i], LIT[2], q); yield; } }
   }
 
   // ---------------------------------------------------------------------------------------------- draw
@@ -209,7 +210,7 @@
     light(g, A.me[l][n].s, A.X, NEAR[n], cx, fy, A.dir);
     things(g, n, l, cx, fy, o.held, 0.25, 9);
   }
-  R.Art.PLACE7[3] = { build: paint, back: back };
+  R.Art.PLACE7[3] = { pals: [PAL], build: paint, back: back };
 
   // ---------------------------------------------------------------------------------------------- light
   // No lamps: here light is only what comes through a hole, and that is painted. The place at rest is dimmed a quarter, so it is lit a quarter over.

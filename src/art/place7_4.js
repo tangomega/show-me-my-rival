@@ -67,7 +67,7 @@
     eye = fill(curve(k.eye)); SEA.forEach(function (p) { if (sees(p, YAW[n])) sea.push(fill(curve(turned(p, YAW[n])))); }); yield;
     fo = k.fold.map(function (f) { return fill(wedge(f, 1)); }); fs = k.fold.map(function (f) { return fill(wedge(f, 2.2)); }); pl = PLEAT.map(function (f) { return fill(wedge(f, 1.6)); }); yield;
     for (Y = 0; Y < FH; Y++) {
-      if (Y % 32 === 31) yield;
+      if (Y % 8 === 7) yield;
       for (X = 0; X < FW; X++) {
         i = Y * FW + X; x = (X + 0.5) / 2 - UW / 2; y = floor(Y / 2) - UH + HZ - MY;
         if (out[i]) {
@@ -172,7 +172,7 @@
   }
   function front() {}                                // nothing stands between you and it
 
-  R.Art.PLACE7[4] = { build: build, back: back, front: front };
+  R.Art.PLACE7[4] = { pals: [PAL], build: build, back: back, front: front };
   var PAL = N.slice(0, 5).concat(T.slice(0, 4), S.slice(1), G.slice(1), W.slice(0, 5), [Q.cloth[2], Q.cloth[3], Q.ember[3], Q.violet[3]]);
   R.Art.LOOK7[4] = function (q, t, cx, fy, o, st) {   // the place is shown as it is painted; the moon draws one cold edge on the bodies
     if (A) { if (!A.seen) A.cut = true; A.seen = 0; if (st) { A.px = st.p.x; A.rx = st.r.x; } }

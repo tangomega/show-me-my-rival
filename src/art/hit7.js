@@ -84,8 +84,31 @@
     t = now() - Q.t0; if (t < -0.01 || t >= Q.tot - 0.004) { Q.on = false; return false; }
     for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm ? 1 : 0);
     x = st.act + Q.m + (Q.win === X.V); if (!PK[x]) { pk = OWN[st.act]; pk = pk && (pk[Q.m] || (Q.win === X.V ? pk.T : null) || pk.U) || PAL[Q.m]; PK[x] = pk.map(function (c) { return B.pack(c); }); }
-    PH = M.min(420, h | 0); if (k !== Q.state) { Q.state = k; PLATE[Q.kind[i]](face(Q.win), face(Q.lose), Q.d < 0 ? -1 : 1, k & 1); crumbs(PH); }
+    PH = M.min(420, h | 0); if (k !== Q.state) { Q.state = k; plate(Q.kind[i], face(Q.win), face(Q.lose), Q.d < 0 ? -1 : 1, k & 1); }
     B.tick(st, frozenN); LUT = PK[x]; R.Lens7.over.cover = true; R.Lens7.over.paint = plateOut; flat = 2; return true;
+  }
+  // A drawing is cut once and kept: it depends on nothing but who strikes whom, which way, and the height of the page. prime() cuts them beforehand, while somebody
+  // thinks, one after the other in steps far below a frame (page, shape of light, one body, the other, crumbs by the strip), on a table of its own. -> true: nothing left to cut
+  var DONE = {}, part = -1, nth = 0, JOB = { l: null, act: 0, h: 0, i: 0, p: 0, d: null };
+  function nameOf(kind, w, l, d, s) { return kind + w + l + d + s + PH; }
+  function plate(kind, w, l, d, s) {
+    var n = nameOf(kind, w, l, d, s), q = DONE[n]; if (q) { PIC.set(q); return; }
+    part = -1; PLATE[kind](w, l, d, s); crumbs(PH, 0, PH); DONE[n] = PIC.slice(0, W * PH);
+  }
+  function mine() { return part < 0 || nth++ === part; }
+  function prime(act, h, ms) { var end = performance.now() + ms; while (!cutNext(act, h)) if (performance.now() >= end) return false; return true; }
+  function cutNext(act, h) {
+    var j = JOB, q, main = PIC, ph = PH, k, i, d, n, STRIP = 24; h = M.min(420, h | 0); if (act === 9) return true;
+    if (!j.l || j.act !== act || j.h !== h) {
+      j.act = act; j.h = h; j.i = j.p = 0; j.l = []; if (!j.d) j.d = new Uint8Array(W * 420);
+      for (k = 0; k < 4; k++) for (i = 0; i < 2; i++) for (d = 1; d > -2; d -= 2) for (n = 0; n < 2; n++) { q = i ? 'him' : 'you'; j.l.push([['cut', 'flung', 'thrust', 'lock'][k], act === 4 ? 'you' : q, act === 4 ? 'you' : i ? 'you' : 'him', d, n]); }
+    }
+    PH = h; while (j.i < j.l.length && !j.p && (q = j.l[j.i], DONE[nameOf(q[0], q[1], q[2], q[3], q[4])])) j.i++;
+    if (j.i >= j.l.length) { PH = ph; return true; }
+    q = j.l[j.i]; PIC = j.d;
+    if (j.p < 4) { part = j.p; nth = 0; PLATE[q[0]](q[1], q[2], q[3], q[4]); part = -1; } else crumbs(PH, (j.p - 4) * STRIP, (j.p - 3) * STRIP);
+    if (j.p++ >= 4 && (j.p - 4) * STRIP >= PH) { DONE[nameOf(q[0], q[1], q[2], q[3], q[4])] = PIC.slice(0, W * PH); j.p = 0; j.i++; }
+    PIC = main; PH = ph; return false;
   }
   var LUT = null; function plateOut(V, o) { var k, n = W * M.min(PH, o.h); for (k = 0; k < n; k++) o.px[k] = LUT[PIC[k]]; }
   function face(a) { return a === X.V ? st.act === 4 ? 'you' : 'him' : /^k[1-9]/.test(a.who) ? 'him' : 'you'; }      // over the still water both are you
@@ -177,13 +200,14 @@
   }
   function shape(col, p, flip, mx, my) { PEN.d = PIC; PEN.f = flip; PEN.x = mx; PEN.y = my; at0(0, 0, 0); snip(col, p, 0); }
   // and no crumbs: a patch of fewer than five pixels takes the colour it lies on
-  var QU = new Int32Array(W * 420), SEEN = new Uint8Array(W * 420);
-  function crumbs(h) {
-    var n = W * h, o, k, a, b, c, q, e, j; SEEN.fill(0);
-    for (o = W; o < n - W; o++) {
-      if (SEEN[o]) continue; c = PIC[o]; QU[0] = o; SEEN[o] = 1; e = 1; b = c;
-      for (q = 0; q < e; q++) for (a = QU[q], j = 0; j < 4; j++) { k = j === 0 ? a - 1 : j === 1 ? a + 1 : j === 2 ? a - W : a + W; if (k < 0 || k >= n) continue; if (PIC[k] !== c) b = PIC[k]; else if (!SEEN[k]) { SEEN[k] = 1; QU[e++] = k; } }
-      if (e < 5 && b !== c) for (q = 0; q < e; q++) PIC[QU[q]] = b;
+  var QU = new Int32Array(8), SEEN = new Uint8Array(W * 420);
+  function crumbs(h, from, to) {             // rows from .. to, in order, beginning with 0. A patch is followed only until it is five pixels large
+    var n = W * h, o, k, a, b, c, q, e, j, i, end = M.min(n - W, to * W), I = PIC, S = SEEN, Q = QU; if (!from) S.fill(0, 0, n);
+    for (o = M.max(W, from * W); o < end; o++) {
+      if (S[o]) continue; c = I[o]; if (I[o + 1] === c && I[o + 2] === c && I[o + 3] === c && I[o + 4] === c && !(S[o + 1] | S[o + 2] | S[o + 3] | S[o + 4])) continue;
+      Q[0] = o; e = 1; b = c;
+      for (q = 0; q < e && e < 5; q++) for (a = Q[q], j = 0; j < 4 && e < 5; j++) { k = j === 0 ? a - 1 : j === 1 ? a + 1 : j === 2 ? a - W : a + W; if (k < 0 || k >= n) continue; if (I[k] !== c) b = I[k]; else if (!S[k]) { for (i = 0; i < e && Q[i] !== k; i++); if (i === e) Q[e++] = k; } }
+      if (e < 5) for (q = 0; q < e; q++) { S[Q[q]] = 1; if (b !== c) I[Q[q]] = b; }
     }
   }
 
@@ -207,9 +231,10 @@
     }
   };
   var CRES0 = [16, 92, 26, 48, 60, 14, 104, 6, 146, 22, 172, 56, 180, 96, 156, 70, 122, 50, 86, 44, 48, 60], CRES1 = [92, 14, 132, 20, 164, 44, 180, 84, 154, 58, 120, 38];
-  function page(d, a, b) { PIC.fill(1); put(0, a, d); put(0, b, d); }
-  function put(c, p, d) { PEN.z = 1; PEN.w = PH / 180; shape(c, p, d, d > 0 ? 0 : W, 0); }      // corners and light reach from edge to edge at any height of the page
-  function body2(who, pose, f, d, x, y, z, rim) { var q = M.min(1, PH / 170); PEN.z = PEN.w = z * q; x = 90 + (x - 90) * q; figure(who, pose, f, d > 0 ? x : W - x, PH / 2 + (y - 90) * q, rim); }
+  function page(d, a, b) { if (!mine()) return; PIC.fill(1); lay(0, a, d); lay(0, b, d); }
+  function put(c, p, d) { if (mine()) lay(c, p, d); }
+  function lay(c, p, d) { PEN.z = 1; PEN.w = PH / 180; shape(c, p, d, d > 0 ? 0 : W, 0); }      // corners and light reach from edge to edge at any height of the page
+  function body2(who, pose, f, d, x, y, z, rim) { if (!mine()) return; var q = M.min(1, PH / 170); PEN.z = PEN.w = z * q; x = 90 + (x - 90) * q; figure(who, pose, f, d > 0 ? x : W - x, PH / 2 + (y - 90) * q, rim); }
 
   // ================================================================ what is thrown, broken and pushed
   // stone, slate, page, water, plank, plank, glass: half width and depth of a plate, how high it jumps, what lies under it
@@ -446,6 +471,6 @@
     };
   }
   R.Art = R.Art || {};
-  R.Art.hit7 = { bind: bind, peak: peak, blow: blow, steel: steel, land: land, wind: wind, begin: begin, choose: choose, clear: clear, frame: frame, under: under, over: over, lights: lights, form: form, owns: owns, lone: lone, shades: shades,
+  R.Art.hit7 = { bind: bind, peak: peak, blow: blow, steel: steel, land: land, wind: wind, begin: begin, choose: choose, clear: clear, frame: frame, prime: prime, under: under, over: over, lights: lights, form: form, owns: owns, lone: lone, shades: shades,
     _q: Q, _ev: ev, _seq: SEQ, _swaps: swaps, _plates: PLATE };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

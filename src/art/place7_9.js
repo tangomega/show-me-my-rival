@@ -187,7 +187,7 @@ if (w) {                                         // an arm, two pixels wide, fro
     F.wheel = function () { if (R.Engine && abs(R.Engine.real - seen) < 0.2) return; return f.apply(this, arguments); };
   }
 
-  R.Art.PLACE7[9] = { build: build, back: back, front: front };
+  R.Art.PLACE7[9] = { pals: HOUR.map(function (h) { return h.pal; }), build: build, back: back, front: front };
   var LIGHT = [[0.86, 0.88, 0.92], [0.9, 0.88, 0.94], [0.92, 0.88, 0.94], [1.05, 1.02, 1.02], [1.12, 1.08, 1.06]], RIM = [[0.14, 0.3, 0.34], [0.34, 0.2, 0.2], [0.34, 0.22, 0.2], [0.3, 0.26, 0.2], [0.3, 0.26, 0.2]];
   R.Art.LOOK7[9] = function (q, t, cx, fy, o, st) {
     var s = 0; if (A) { if (!A.seen) A.cut = true; A.seen = 0; if (st) { A.px = st.p.x; A.rx = st.r.x; A.busy = st.busy; A.st = st; } s = max(0, A.s); }

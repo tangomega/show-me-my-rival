@@ -91,8 +91,8 @@
 
   function* build() {
     A = { out: 0, at6: new Float32Array(6), when: new Float32Array(6), fresh: true, six: BLADE.map(function (q) { return [standing(q, INK), standing(q, PAPER)]; }), st: null, sun: disc(SR, INK), n: -1, at: -9, t: -9, seen: -9, rk: -1, rim: null }; A.cast = CAST.map(function (q) { return [bake(120, q[3], -104, 0, q[0], lean(1, q[1], q[2])), bake(120, q[3], -16, 0, q[0], lean(-1, q[1], q[2]))]; }); yield;
-    var i; for (i = 0; i < CITY.length; i++) { CITY[i].cv = [tilted(CITY[i], 0), tilted(CITY[i], 1), tilted(CITY[i], 2)]; if (i & 1) yield; }
-    for (i = 0; i < FLAG.length; i++) { FLAG[i].cv = TURN.map(function (v, n) { return flag(FLAG[i], n); }); yield; } A.crow = CROW.map(function (q) { return bake(16, 12, 0, -6, INK, [q]); }); rimOf(3); yield; rimOf(4); }
+    var i; yield; for (i = 0; i < CITY.length; i++) { CITY[i].cv = [tilted(CITY[i], 0), tilted(CITY[i], 1), tilted(CITY[i], 2)]; yield; }
+    for (i = 0; i < FLAG.length; i++) { FLAG[i].cv = TURN.map(function (v, n) { return flag(FLAG[i], n); }); yield; } A.crow = CROW.map(function (q) { return bake(16, 12, 0, -6, INK, [q]); }); yield; rimOf(3); yield; rimOf(4); }
   function stage(k) { return k >= 0.75 ? 3 : k >= 0.5 ? 2 : k >= 0.25 ? 1 : 0; }      // 0 everything, 1 the banners are down, 2 the horizon alone, 3 not even that
   function real() { return R.Engine ? R.Engine.real : 0; }
 
@@ -131,7 +131,7 @@
     if (R.Art.sun8 === undefined) R.Art.sun8 = { x: 0, y: 0, r: SR, hz: 0 }; q = R.Art.sun8; q.x = sx + cx; q.y = SY; q.hz = n < 3 && !late ? -HZ : 99;      // for the strokes of fx7.js: white on the sun, ink on the paper
     if (A.st) { if (!late) planted(g, cx, fy, now, sx); cutOut(g, A.st.r, cx, fy, heat > 2 && !late, true); cutOut(g, A.st.p, cx, fy, heat > 2 && !late); shadow(g, A.st.r, cx, fy, heat); }
   }
-  R.Art.PLACE7[8] = { build: build, back: back, front: function () {} };
+  R.Art.PLACE7[8] = { pals: [PAL], build: build, back: back, front: function () {} };
 
   // ---------------------------------------------------------------- no lamps: ink and paper, shown as they are
   var PAL = [INK, G1, G2, G3, PAPER, WHITE, RED, DARK];

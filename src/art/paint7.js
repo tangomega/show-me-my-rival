@@ -36,6 +36,8 @@
     var x, y, r, a = X0 === undefined ? 0 : M.max(0, M.floor(X0) - l.ox), b = X1 === undefined ? l.w : M.min(l.w, M.ceil(X1) - l.ox), c = Y0 === undefined ? 0 : M.max(0, M.floor(Y0) - l.oy), d = Y1 === undefined ? l.h : M.min(l.h, M.ceil(Y1) - l.oy);
     for (y = c; y < d; y++) for (x = a; x < b; x++) { r = f(x + l.ox, y + l.oy, l.img.d[y * l.w + x]); if (r !== undefined) l.img.d[y * l.w + x] = r; }
   }
+  // the same in bands, with a rest after each: for a place that is painted while somebody thinks (yield* Z.run(l, f))
+  function* run(l, f) { var y, n = M.max(1, M.floor(1500 / l.w)); for (y = 0; y < l.h; y += n) { each(l, f, l.ox, l.oy + y, l.ox + l.w, l.oy + y + n); yield; } }
   // polygon [X, Y, X, Y, ...] filled with a colour or a function (X, Y) -> colour
   function poly(l, q, c) {
     var n = q.length, y, i, j, a = 1e9, b = -1e9, xs, x, r;
@@ -87,26 +89,27 @@
   var PT = { u: 0, v: 0 };
   function dot(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(half(x), half(y), w || 0.5, h || 0.5); }
 
-  var Z = { D: D, h32: h32, rnd: rnd, cl: cl, smooth: smooth, mix: mix, vn: vn, fbm: fbm, tone: tone, lay: lay, set: set, get: get, box: box, each: each, poly: poly, disc: disc, line: line, rim: rim, done: done, half: half, put: put, floorLay: floorLay, shear: shear, plane: plane, dot: dot, R: R.Pal.R7 };
+  var Z = { D: D, h32: h32, rnd: rnd, cl: cl, smooth: smooth, mix: mix, vn: vn, fbm: fbm, tone: tone, lay: lay, set: set, get: get, box: box, each: each, run: run, all: all, poly: poly, disc: disc, line: line, rim: rim, done: done, half: half, put: put, floorLay: floorLay, shear: shear, plane: plane, dot: dot, R: R.Pal.R7 };
   R.Art.PLACE7 = PLACE; R.Art.paint7 = Z;
   // A place is painted once: all at once by prep(), or by warm(), whole steps for about `ms` at a time while something else
   // is on the screen. warm() -> true when nothing is left to paint. What warm() has begun, prep() finishes.
-  function* listed(q) { for (var i = 0; i < q.steps.length; i++) { q.steps[i](Z); yield; } }
+  function* listed(q) { for (var i = 0, j; i < q.steps.length; i++) { j = q.steps[i](Z); if (j && j.next) yield* j; yield; } }      // a step may have steps of its own
+  function all(steps) { for (var i = 0, j; i < steps.length; i++) { j = steps[i](Z); if (j && j.next) while (!j.next().done); } }
   function warm(id, ms) {
     var q = PLACE[id], end, j;
     if (!q || BUILT[id] === true || typeof document === 'undefined') return true;
     if (!BUILT[id]) { j = q.steps ? listed(q) : q.build(Z); BUILT[id] = j && j.next ? j : true; }
-    end = performance.now() + ms;
+    end = performance.now() + ms; Z.hurry = ms > 1e5;                 // hurry: somebody is waiting for the picture
     while (BUILT[id] !== true) { if (BUILT[id].next().done) BUILT[id] = true; else if (performance.now() >= end) return false; }
     return true;
   }
   function prep(id) { warm(id, 1e9); return PLACE[id]; }
-  // One step now and then, each paid for with four times as long a rest, so that a slow machine is not kept busy by it.
+  // Two milliseconds of steps now and then, each paid for with four times as long a rest, so that a slow machine is not kept busy by it.
   var rest = 0;
   function idle(id) {
     var t = performance.now(), done;
     if (t < rest) return false;
-    done = warm(id, 0); rest = performance.now(); rest += (rest - t) * 4;
+    done = warm(id, 2); rest = performance.now(); rest += (rest - t) * 4;
     return done;
   }
   R.Art.place7prep = prep; R.Art.place7warm = warm; R.Art.place7idle = idle;

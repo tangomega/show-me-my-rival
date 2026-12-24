@@ -424,12 +424,29 @@
       if (PICK[j] < 0) continue; q = list[PICK[j]]; u = j < 2 ? (j ? 0.5 : 0) : (q.l0 - q.life) / 0.19; bar = u < 0.3 ? 0 : u < 0.6 ? 2 : 4; if (u > 0.9) continue;
       if (!sc || sc.height !== h * 2) { sc = document.createElement('canvas'); sc.width = W * 2; sc.height = h * 2; sg = sc.getContext('2d'); }
       a = (OF[q.col] || TONE.O); t = a === TONE.M ? R7.steel[2] : a === TONE.D || a === TONE.O ? D[1] : a === TONE.S ? K[1] : a === TONE.F ? V[1] : a === TONE.G ? N[2] : a === TONE.N ? D[1] : N[1];
+      if (q.snap && q.snap.at && q.snap.at.raw) { shade(g, q.snap.at, q.x - ox, fy + q.y, h * 2, pack(t), bar * 2); continue; }
       sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, W * 2, h * 2); sg.setTransform(2, 0, 0, 2, 0, 0); sg.imageSmoothingEnabled = false;
       draw(sg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap);
       sg.globalCompositeOperation = 'source-in'; sg.fillStyle = P.hex[t]; sg.fillRect(0, 0, W, h); sg.globalCompositeOperation = 'source-over';
       if (bar) { sg.globalCompositeOperation = 'destination-in'; sg.drawImage(sc, bar, 0, W, h); sg.drawImage(sc, -2 * bar, 0, W, h); sg.globalCompositeOperation = 'source-over'; }      // cut thinner from both sides
       g.drawImage(sc, 0, 0, W, h);
     }
+  }
+
+  // The same from the pixels of the body themselves (snap7 in rig7.js), without a second canvas: a fine pixel stays if the body is there, b before it, b and 2 b behind it
+  var hc = null, hx = null, hi = null, HU = null, HW = 0, HH = 0, GX = new Int16Array(W * 2 + 40);
+  function shade(g, o, x, y, H2, c, b) {
+    var d = o.d, W2 = W * 2, RX = R.Rig7.X0, RY = R.Rig7.Y0, w = o.w, h = o.h, raw = o.raw, fl = o.dir < 0, kx = M.round(x * 2) + (o.left - RX) * 2 / d, ky = M.round(y * 2) + (o.ry0 - RY) * 2 / d, x0, x1, y0, y1, X, Y, n, m, j, k, v;
+    x0 = M.max(0, M.ceil(kx - 0.5)); x1 = M.min(W2 - 1, M.ceil(kx + w * 2 / d - 0.5) - 1); y0 = M.max(0, M.ceil(ky - 0.5)); y1 = M.min(H2 - 1, M.ceil(ky + h * 2 / d - 0.5) - 1);
+    if (b) { x0 = M.max(x0, b); x1 = M.min(x1, W2 - 2 * b - 1); } n = x1 - x0 + 1; m = y1 - y0 + 1; if (n < 1 || m < 1) return;
+    if (!hc || n > HW || m > HH) { HW = M.max(HW, n + 40 & ~7, 200); HH = M.max(HH, m + 40 & ~7, 240); hc = document.createElement('canvas'); hc.width = HW; hc.height = HH; hx = hc.getContext('2d'); hi = hx.createImageData(HW, HH); HU = new Uint32Array(hi.data.buffer); }
+    for (X = 0; X < n + 2 * b + b; X++) { v = M.floor((x0 - b + X + 0.5 - kx) * d / 2); GX[X] = v < 0 || v >= w ? -1 : fl ? w - 1 - v : v; }      // the column of the body under each fine column, from b before the first
+    for (Y = 0; Y < m; Y++) {
+      v = M.floor((y0 + Y + 0.5 - ky) * d / 2); v = (v < 0 ? 0 : v >= h ? h - 1 : v) * w; k = Y * HW;
+      if (!b) for (X = 0; X < n; X++) { j = GX[X]; HU[k++] = j >= 0 && raw[v + j] ? c : 0; }
+      else for (X = 0; X < n; X++) HU[k++] = (j = GX[X + b]) >= 0 && raw[v + j] && (j = GX[X]) >= 0 && raw[v + j] && (j = GX[X + 2 * b]) >= 0 && raw[v + j] && (j = GX[X + 3 * b]) >= 0 && raw[v + j] ? c : 0;
+    }
+    hx.putImageData(hi, 0, 0, 0, 0, n, m); g.drawImage(hc, 0, 0, n, m, x0 / 2, y0 / 2, n / 2, m / 2);
   }
 
   // the stage's own impact frame, where the drawings of hit7.js are not asked: two bodies on one colour

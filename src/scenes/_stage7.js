@@ -323,13 +323,16 @@
       var k, j, who, names = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash'];
       for (k in ALT) names.push(k);
       warm.length = 0; warmI = warmF = warmFl = 0;
-      for (k = 0; k < 2; k++) { who = k ? P : V; if (who.def && who.def.hd && st.act !== 7) continue; for (j = 0; j < names.length; j++) if (R.Art.anim(who.who, names[j])) warm.push(who, names[j]); }
+      if (P.def && P.def.hd && st.act === 7) for (j = 0; j < GLASS.length; j++) if (R.Art.anim(P.who, GLASS[j])) warm.push(P, GLASS[j]);      // the late mirror shows you, not him: what you do most, first
+      for (k = 0; k < 2; k++) { who = k ? P : V; if (k && warm[0] === P) continue; if (who.def && who.def.hd && st.act !== 7) continue; for (j = 0; j < names.length; j++) if (R.Art.anim(who.who, names[j])) warm.push(who, names[j]); }
     }
+    var GLASS = ['tell_S', 'tell_G', 'tell_F', 'strike', 'slash2', 'thrust', 'leap', 'parry', 'guard', 'dash', 'skid', 'land', 'feint', 'idle', 'hit', 'stagger', 'launch', 'tumble', 'clash', 'air', 'fall', 'rise'];
     function warmStep() {                      // bake one unseen frame per tick, so no blow ever pays for its own art
       var a, d;
       if (warmI >= warm.length || !breathing && warm[warmI].def.hd) return;
+      if (warm[warmI].def.hd && !R.Art.soon7(warm[warmI].who, warm[warmI + 1], warmF, warmOpt(warm[warmI]).mask, 1.5)) return;      // his cloth first, a few steps of it a frame
       a = warm[warmI]; d = R.Art.anim(a.who, warm[warmI + 1]);
-      if (d) R.Art.fighter(warmG, a.who, warm[warmI + 1], warmF, 0, 0, warmOpt(a));
+      if (d && a === P && d.hd && st.act === 7) R.Art.pale7(warmG, a.who, warm[warmI + 1], warmF, !!warmFl, 0, 0, false); else if (d) R.Art.fighter(warmG, a.who, warm[warmI + 1], warmF, 0, 0, warmOpt(a));
       if (!warmFl) warmFl = 1; else { warmFl = 0; warmF++; }
       if (!d || warmF >= d.n) { warmF = 0; warmFl = 0; warmI += 2; }
     }
@@ -392,7 +395,7 @@
       pw.n++; pw.u = 0;
     }
     // The next place is painted while this one is fought in: a few milliseconds of every frame, so no cut ever waits for it.
-    var baked = {}, lastBake = 0;
+    var baked = {}, lastBake = 0, busyT = 0;
     function bakeNext() {
       var r = R.Game && R.Game.run, f = r && r.duelN === 7 && r.form7, k, now = performance.now(), slow = now - lastBake > 21;
       lastBake = now; if (!f || !R.Art.arena7warm || (k = f.indexOf(st.act === 1 ? f[0] : st.act)) < 0) return;
@@ -401,6 +404,13 @@
         return;
       }
       for (k++; k < f.length; k++) if (!baked[f[k]]) { if (R.Art.arena7warm(f[k], breathing ? (slow ? 3 : 6) : slow ? 1 : 2.5)) baked[f[k]] = true; return; }
+    }
+    // What this fight and the next will ask for all at once (the impact drawings, the colour cubes) is cut while somebody thinks, a millisecond or two of a frame
+    function chores() {
+      var r, f, p, k, j, h; if (!breathing || !hd) return;
+      if (R.Art.hit7 && !R.Art.hit7.prime(st.act, cv.height, 1.5)) return;
+      r = R.Game && R.Game.run; f = r && r.duelN === 7 && r.form7 || null; h = f ? f.indexOf(st.act === 1 ? f[0] : st.act) : -1;
+      for (k = 0; k < 2; k++) { p = R.Art.PLACE7 && R.Art.PLACE7[k ? h >= 0 ? f[h + 1] : 0 : st.act]; if (p && p.pals) for (j = 0; j < p.pals.length; j++) if (!R.Lens7.prime(p.pals[j], 1.5)) return; }
     }
     // how near the end of it we are, 0..1: what he has lost, and what hangs in the air between them
     var tense = 0, emb = 0;
@@ -416,7 +426,7 @@
       if (!(dt > 0)) return;
       if (st.still) { rdt = dt; dt *= 0.035; }                                  // press7: a blow held in the air. The eye moves on, the world creeps
       if (rdt > 0.05) rdt = 0.05;
-      useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); bakeNext(); smoulder(rdt); }
+      useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); k = performance.now(); bakeNext(); busyT = performance.now() - k; smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
       step(P, dt); step(V, dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
@@ -455,7 +465,8 @@
       d = Math.max(0, 1 - 11 * dt); cam.kx *= d; cam.ky *= d; cam.roll *= Math.max(0, 1 - 8 * dt); cam.sh *= Math.max(0, 1 - 9 * dt); if (cam.sh < 0.3) cam.sh = 0;
       n = rdt * 6; dim += clamp((arena ? 0 : (st.busy ? DIMB : DIMI)[st.act] || 0) - dim, -n * 0.6, n * 0.6); dark += clamp(darkT - dark, -n, n);
       if (!arena) reach(rdt);
-      warmStep();
+      if (!hd || busyT < 0.4) { warmStep(); chores(); }      // one such thing a frame
+      busyT = 0;
     };
 
     // How far above the floor the picture has to reach (cam.up: six units of air over the higher head, wherever its pose has put it) and how far down (cam.low).
@@ -610,9 +621,16 @@
     var VW = { sw: W, x: 0 }, EVEN = [180, 144, 120, 90];
     function even(sw, min) { for (var k = 0; k < 4; k++) if (Math.abs(sw - EVEN[k]) < 6 && EVEN[k] >= min) return EVEN[k]; return sw; }
 
+    var SLANT = { 3: true, 5: true, 8: true };      // places with slanted edges painted live: cut off at another spot, such an edge comes out a shade different, so their back is always painted whole
+    function rowOf(h, fy, sh) {                // the uppermost row of the world that is on the screen
+      var top = Math.min(P.hidden ? 0 : P.y, V.hidden || V.off ? 0 : V.y), sy = fy - fy * sh / h, u;
+      if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
+      if (framed()) { u = fy - cam.up; sy = Math.min(sy, u); sy = Math.max(sy, Math.min(u, fy + cam.low - sh)); }
+      return clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
+    }
     st.draw = function (g) {
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
-      var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, top, n, first, second;
+      var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, n, first, second, near;
       if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
       moved = false; fy = sunk(h, fy);
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
@@ -623,6 +641,7 @@
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
+      near = false;
       if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
         wg.fillStyle = hex(sil.bg); wg.fillRect(0, 0, W, h); if (hd && R.Art.fx7) R.Art.fx7.field(wg, sil, h, ox, fy); drawWheel(wg, 0, fy, V === first ? sil.b : sil.a, 0);
@@ -633,6 +652,7 @@
         wg.fillStyle = hex(sil.a); wg.fillRect(0, fy, W, 1);
         drawFx(wg, fy);
       } else {
+        if (hd && !arena && !(fold > 0) && sw < 170) near = R.Lens7.near(clamp(sx, 0, W - sw), rowOf(h, fy, sh), sw, sh, Math.ceil(cam.sh), SLANT[st.act]);
         if (arena) { wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); if (arena.back) arena.back(wg, st.clock, acam, roomOpts(h, fy)); }
         else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, false)) { /* drawn */ }
         else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
@@ -665,10 +685,7 @@
       wg = F;
       if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
-      top = Math.min(P.hidden ? 0 : P.y, V.hidden || V.off ? 0 : V.y);
-      wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
-      if (framed()) { u = fy - cam.up; sy = Math.min(sy, u); sy = Math.max(sy, Math.min(u, fy + cam.low - sh)); }
-      sy = clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
+      wg = wg0; sy = rowOf(h, fy, sh); if (near) R.Lens7.wide();
       if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
       sx = clamp(sx, 0, W - sw);
       g.imageSmoothingEnabled = false;

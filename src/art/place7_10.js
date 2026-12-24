@@ -26,19 +26,19 @@
   // an arched opening: rows set by hand from the crown down
   function arch(l, x, w, y0, y1, c) { var r = w / 2, j, k; for (j = 0; j < y1 - y0; j++) { k = j < r ? M.round(r - M.sqrt(r * r - (r - j - 0.5) * (r - j - 0.5))) : 0; box(l, x + k, y0 + j, w - 2 * k, 1, c); } }
 
-  function room(q, clock, open, many, lit) {
+  function* room(q, clock, open, many, lit) {
     var l = Z.lay(PX, TOP, 0), i, j, x, w; Z.box(l, l.ox, l.oy, l.w, l.h, q.wall);
     Z.box(l, l.ox, TOP * 2, l.w, 32 * 2, q.hi); Z.box(l, l.ox, -100 * 2, l.w, 4, q.lo); Z.box(l, l.ox, -98 * 2, l.w, 2, q.gold); Z.box(l, l.ox, -97 * 2, l.w, 6, q.hi); Z.box(l, l.ox, -94 * 2, l.w, 2, q.lo);      // ceiling and cornice
     for (i = 0; i < 3; i++) {
       x = 64 + i * 64;
       two(l, x - 19, -93, 5, 93, q.hi); two(l, x + 14, -93, 5, 93, q.hi); two(l, x - 14, -93, 1, 93, q.lo); two(l, x + 19, -93, 1, 93, q.lo);                      // flat pillars
-      win(l, x, 26, -86, q); win(l, -x, 26, -86, q);
+      yield; win(l, x, 26, -86, q); win(l, -x, 26, -86, q); yield;
       x -= 32; if (many) { win(l, x, 20, -80, q); win(l, -x, 20, -80, q); } else for (j = -1; j < 2; j += 2) panel(l, j * x, q);
     }
     Z.box(l, l.ox, -6, l.w, 6, q.lo); Z.box(l, l.ox, -8, l.w, 2, q.hi);
-    door(l, q, open); dial(l, q, clock);
+    yield; door(l, q, open); dial(l, q, clock);
     for (i = -1; i < 2; i += 2) sconce(l, i * 47.5, q, lit && i < 0);
-    return Z.done(l, 0);
+    yield; return Z.done(l, 0);
   }
   function panel(l, x, q) { box(l, x - 10, -80, 20, 68, q.pane); box(l, x - 10, -80, 20, 1, q.lo); box(l, x - 10, -80, 1, 68, q.lo); box(l, x + 9, -80, 1, 68, q.lo); box(l, x - 10, -13, 20, 1, q.lo); }
   function win(l, x, w, y, q) {
@@ -101,11 +101,11 @@
   function sway(now) { var h = HEAVY[A.r.clip] || HEAVY[A.p.clip]; if (h && !A.heavy) A.rung = now; A.heavy = h; h = M.floor((now - A.rung) * 9); return h >= 0 && h < SWAY.length ? SWAY[h] : 0; }
 
   var steps = [
-    function () { if (R.Art.you10) R.Art.you10(); A = { n: 0, t: -1, still: 0, wrong: 0, looks: 0, seen: -9, at: -9, since: -9, look: 0, rung: -9, heavy: 0, p: { x: 58, flip: false, hidden: false }, r: { x: 122, flip: true, hidden: false }, room: [], P: ghost('ash10', 58, false), V: ghost('k10', 122, true), map: cold(0), me: cold(1) }; A.day = room(DAY, 0, 0, 0, 0); },
-    function () { A.room[0] = room(NIGHT, 0, 0, 0, 0); }, function () { A.room[1] = room(NIGHT, 1, 0, 0, 0); }, function () { A.room[2] = room(NIGHT, 1, 0, 0, 1); }, function () { A.room[3] = room(NIGHT, 1, 1, 0, 1); }, function () { A.room[4] = room(NIGHT, 1, 1, 1, 1); },
+    function* () { if (R.Art.you10) R.Art.you10(); A = { n: 0, t: -1, still: 0, wrong: 0, looks: 0, seen: -9, at: -9, since: -9, look: 0, rung: -9, heavy: 0, p: { x: 58, flip: false, hidden: false }, r: { x: 122, flip: true, hidden: false }, room: [], P: ghost('ash10', 58, false), V: ghost('k10', 122, true), map: cold(0), me: cold(1) }; yield; A.day = yield* room(DAY, 0, 0, 0, 0); },
+    function* () { A.room[0] = yield* room(NIGHT, 0, 0, 0, 0); }, function* () { A.room[1] = yield* room(NIGHT, 1, 0, 0, 0); }, function* () { A.room[2] = yield* room(NIGHT, 1, 0, 0, 1); }, function* () { A.room[3] = yield* room(NIGHT, 1, 1, 0, 1); }, function* () { A.room[4] = yield* room(NIGHT, 1, 1, 1, 1); },
     function () { A.lamp = [lustre(DAY), lustre(NIGHT)]; }
   ];
-  function build() { for (var i = 0; i < steps.length; i++) steps[i](); }
+  function build() { Z.all(steps); }
   function state(k) { return k >= 0.9 ? 5 : k >= 0.6 ? 4 : k >= 0.45 ? 3 : k >= 0.3 ? 2 : k >= 0.1 ? 1 : 0; }
 
   function back(g, t, cx, fy, o) {
@@ -129,7 +129,7 @@
   var LINE = [[-76, 5, 30], [160, 5, 34], [168, 21, 22]];         // the polish: a few long lights that lie on it
   function front() {}
 
-  R.Art.PLACE7[10] = { build: build, back: back, front: front, steps: steps };
+  R.Art.PLACE7[10] = { pals: [PAL], build: build, back: back, front: front, steps: steps };
   R.Art.LOOK7[10] = function (q, t, cx, fy, o, st) {
     if (A) { A.looks++; if (st && st.p) A.st = st; }
     q.pal = PAL; q.amb = [1.18, 1.18, 1.18]; q.body = [1.12, 1.12, 1.12]; q.sky = [0.1, 0.1, 0.1]; q.ray = null; q.fog = 0; q.con = 1; q.sat = 1;

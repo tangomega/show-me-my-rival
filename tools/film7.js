@@ -3,7 +3,7 @@
 //   node tools/film7.js strip <act> <cells> [every] [scale]   frames of real exchanges as a contact sheet; cells like SF,SS,GS (player, Rival), tells included
 //   node tools/film7.js key <act> [option]        the one picture staged by tools/key7_<act>.js (st, tick, R, opt), 1080 px wide
 //   node tools/film7.js reel <act> <cells> [karma as json|json] [end: v:clip:seconds,w:seconds]   a film at 30 pictures a second, as numbered files
-//   node tools/film7.js bench <act>                milliseconds per frame on this machine (no graphics chip here: only compare runs)
+//   node tools/film7.js bench <act> [cells]        milliseconds a frame while they fight. SLOW=4 slows the processor like a phone's; PLAIN=1 leaves the chip's part out (it is painted by the processor here)
 //   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -52,6 +52,15 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
       for (const d of r[0]) fs.writeFileSync(path.join(dir, String(f++).padStart(4, '0') + '.jpg'), Buffer.from(d.split(',')[1], 'base64')); done = r[1];
     } console.log(dir, fs.readdirSync(dir).length);
   }
-  else if (cmd === 'bench') console.log(await p.evaluate(n => { act(+n); const t = performance.now(); for (let i = 0; i < 60; i++) tick(16); return { ms: (performance.now() - t) / 60, lens: RIVAL.Lens7.state() }; }, a[0] || 1));
+  else if (cmd === 'bench') {
+    const cdp = await p.context().newCDPSession(p); await p.evaluate(n => { act(+n); if (+n > 7) st.setWheel(null); }, a[0] || '1');
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW || 1 });
+    console.log('act ' + a[0], JSON.stringify(await p.evaluate(([n, cells]) => {
+      const E = RIVAL.Engine, T = []; let done = false, k = 0;
+      E.co(function* () { for (const c of cells.split(',')) { yield* st.tell(c[1], {}); yield 0.25; yield* st.exchange(mk(c[0], c[1]), { pm: c[0], rm: c[1], act: +n, hit() {} }); } done = true; });
+      while (!done && k++ < 900) { const t = performance.now(); tick(1000 / 60); T.push(performance.now() - t); }
+      const o = T.slice().sort((x, y) => x - y), q = f => +o[Math.floor(f * (o.length - 1))].toFixed(1); return { frames: T.length, median: q(0.5), p95: q(0.95), p99: q(0.99), worst: q(1), over16: T.filter(x => x > 16.6).length, over33: T.filter(x => x > 33).length };
+    }, [a[0] || '1', a[1] || 'SF,GS,FG'])));
+  }
   await b.close();
 })();
