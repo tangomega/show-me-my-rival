@@ -203,7 +203,8 @@
     var i;
     for (i = 0; i < DN; i++) dt_[i] = 9;
 
-    function sfx(n, p, v, x) { if (ff) return; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
+    // to: whom a blow hits ('p' the player). A move that does not say so has just turned that body white
+    function sfx(n, p, v, x, to) { if (ff) return; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
     var SO = { pitch: 1, vol: 1 }, ff = false;
     SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
     function hold(s) { if (ff) return; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it
@@ -811,7 +812,7 @@
       kick(d * (3 + 4 * pw), how === 'slam' ? 5 : 0, d * (pw > 0.9 ? 2 + pw * 1.5 : 0)); punch(c.fatal ? 0.5 : 0.08 + 0.13 * pw); shake(pw * 1.8);
       if (pw >= 1.3 || c.fatal) impact(QUIET ? 2 : 1, 1, Wn === P ? 10 : (V.who === 'rival2' ? 31 : 19), Wn === P ? 18 : 7);
       if (hd && R.Art.fx7) R.Art.fx7.hit(L.x, y, d, pw, c.dmg > 0, c.broke, L === V, curCol, st); if (hd && R.Art.hit7) R.Art.hit7.blow(c, how, d, pw, y, curCol);
-      if (c.dmg > 0) { blood(L.x, y, 5 + Math.round(pw * 6), d > 0 ? -0.35 : PI + 0.35); sfx(c.fatal ? 'final_blow' : 'hit', 1, 1, c.dmg); }
+      if (c.dmg > 0) { blood(L.x, y, 5 + Math.round(pw * 6), d > 0 ? -0.35 : PI + 0.35); sfx(c.fatal ? 'final_blow' : 'hit', 1, 1, c.dmg, L === P ? 'p' : 'r'); }
       else { spark(L.x - d * 10, y - 4, 8, d > 0 ? 0 : PI, 2, 170, 9, 8); sfx('clang', 0.8, 0.8); }
       spark(L.x - d * 4, y, 6 + Math.round(pw * 6), d > 0 ? -0.2 : PI + 0.2, 1.1, 260 + pw * 60, 23, curCol);
       if (c.broke) { burst('shard', L.x - d * 8, y, 12, d > 0 ? -0.4 : PI + 0.4, 1.8, 1.2); ring(L.x, y, 26, 1, 0.2, 28, 5); sfx('guard_break'); if (how === 'skid') how = 'break'; }
