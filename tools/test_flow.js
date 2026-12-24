@@ -93,8 +93,8 @@ function mulberry(seed) {
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pal7.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
-const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'audio/fight.js', 'audio/impact.js', 'audio/hunt.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
+const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'audio/fight.js', 'audio/impact.js', 'audio/hunt.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'text/pages.js', 'ai/brain.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/lie7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -477,7 +477,7 @@ function makePage(store, view, opt) {
 // Pure-module oracle (never touched by a page): used to predict what one beginTurn does to a saved duel.
 const oracle = (function () {
   const ctx = vm.createContext({});
-  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
+  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/lie7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
   const R = vm.runInContext('RIVAL', ctx);
   return { R, json: vm.runInContext('(function (s) { return JSON.parse(s); })', ctx) };
 })();
@@ -559,8 +559,8 @@ function makeBot(rng, style) {
         return;
       }
       case 'bonfire': {
-        const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER'), door = findBtn(page, 'ENTER');
-        if (door) {                                                  // two doors (from the second run on)
+        const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER'), door = findBtn(page, 'ENTER') || findBtn(page, 'BURN IT');
+        if (door) {                                                  // two doors (from the second run on), and before them its pages
           if (!door.disabled && rng.chance(0.7)) tapBtn(page, door);
           else press(page, 5 + rng.int(170), bottom - 157 + rng.int(44), 0, 'up');
           return;
@@ -1550,6 +1550,9 @@ function randomTests() {
         const lp = R.Combat.legal(G.run.duel, 'p'), good = R.LOSES_TO[G.run.pending.sealed.move], want = pk.only || (turn % 7 !== 6 && lp.indexOf(good) >= 0 ? good : lp[(turn * 7 + 1) % lp.length]);
         const b = findBtn(page, want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : 'FEINT');
         page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5);
+      } else if (pk && pk.input && !pk.choosing && !pk.finish && !G.run.pending) {      // the first answer to a held blow: nothing is sealed
+        const b = ['GUARD', 'STRIKE', 'FEINT'].map(l => findBtn(page, l)).filter(q => q && !q.disabled)[0];
+        if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && (pk.finish || (pk.input && pk.choosing))) {      // the finishing blow, or how a movement ends
         const b = findBtn(page, MOVE_LABEL['SGF'[G.run.duelN % 3]]);
         if (pk.finish) { if (i % 5 === 0) page.key('SGF'[G.run.duelN % 3].toLowerCase()); }      // it is held: no keyup, so it goes through
@@ -1558,7 +1561,8 @@ function randomTests() {
         const want = ['S', 'G', 'F'].filter(m => pk.order.indexOf(m) < 0)[0], b = want && findBtn(page, MOVE_LABEL[want]);
         if (b) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (page.E.sceneName === 'bonfire') {
-        const okb = findBtn(page, /CONFIRM|ENTER/);
+        const okb = findBtn(page, /CONFIRM|ENTER|BURN IT/), leaf = okb && okb.disabled && okb.label === 'BURN IT' ? R.Scenes.bonfire.peek().pages.list[0] : null;
+        if (leaf) { page.down(leaf.x + 20, leaf.y + 20); page.up(leaf.x + 20, leaf.y + 20); continue; }
         if (okb && !okb.disabled) { page.down(okb.x + 5, okb.y + 5); page.up(okb.x + 5, okb.y + 5); }
         else if (i % 9 === 0) { page.down(30, page.E.H - page.E.safe.bottom - 140); page.up(30, page.E.H - page.E.safe.bottom - 140); }
       } else if (i % 11 === 0 && !(pk && pk.input)) { page.down(90, page.E.safe.top + 90); page.up(90, page.E.safe.top + 90); }
@@ -1749,8 +1753,9 @@ function drive(cfg, hk) {
       // The draft is the first offered boon, found by its id among the cards drawn this frame, so the layout of the
       // cards cannot change what is taken. Before the cards show, a tap anywhere only hurries the intro.
       if (++bonfireFrames > 6000) { fail('drive: stuck on the bonfire (no card for the first offered boon ' + draftWant + ' was drawn)'); break; }
-      const okb = findBtn(page, 'CONFIRM'), door = findBtn(page, 'ENTER');
-      if (door) { if (!door.disabled) tapB(door); else tap(45, page.E.H - page.E.safe.bottom - 140); }   // always the left door: the road as it was
+      const okb = findBtn(page, 'CONFIRM'), door = findBtn(page, 'ENTER'), burn = findBtn(page, 'BURN IT');
+      if (burn) { if (!burn.disabled) tapB(burn); else { const l = R.Scenes.bonfire.peek().pages.list[0]; tap(l.x + 20, l.y + 20); } }     // always its first page
+      else if (door) { if (!door.disabled) tapB(door); else tap(45, page.E.H - page.E.safe.bottom - 140); }   // always the left door: the road as it was
       else if (okb && !okb.disabled) tapB(okb);
       else if (frames % 9 === 0) {
         const card = draftWant ? page.cardsDrawn.filter(c => c.id === draftWant)[0] : null;

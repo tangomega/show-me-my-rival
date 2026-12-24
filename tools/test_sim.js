@@ -236,7 +236,7 @@ section('4. --no-timing text: byte-identical across runs and --jobs values');
 // ------------------------------------------------------------------ 5. commit log and script replay (in process)
 section('5. commit log: the exact brain.commit inputs, and a script that replays them');
 {
-  const base = { bot: 'reader', tag: 'cl', seed: 4242, runs: 24, unlocks: 'all', noTiming: true };
+  const base = { bot: 'reader', tag: 'cl', seed: 4242, runs: 70, unlocks: 'all', noTiming: true };
   // two seventh fights that between them hold every kind of input: strings, a theft, a bell, a wager
   const FIGHTS = { 'form 2,3 lead S': { form: [1, 2, 3, 4], lead: 'S' }, 'form 5,6 lead F': { form: [1, 5, 6, 4], lead: 'F', wheel: ['F', 'F', 'F', 'S', 'G', 'B'] } };
   Object.keys(FIGHTS).forEach(function (face) {
@@ -336,7 +336,7 @@ section('6. real runs lead to all seven middle movements (R.Run.AXIS still fits 
   const n = { 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 11: 0, 12: 0 };
   let all = 0;
   ['adaptive', 'reader', 'mixer', 'planner'].forEach(function (bot, i) {
-    const form = S.runChain({ bot: bot, tag: bot, seed: 77 + i, runs: 340, unlocks: 'natural', noTiming: true, idx: i }).stats.form, got = { 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 11: 0, 12: 0 };
+    const form = S.runChain({ bot: bot, tag: bot, seed: 77 + i, runs: 900, unlocks: 'natural', noTiming: true, idx: i }).stats.form, got = { 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 11: 0, 12: 0 };
     let sum = 0;
     Object.keys(form).forEach(function (f) { sum += form[f].n; f.split(',').forEach(function (x) { got[x] += form[f].n; }); });
     Object.keys(n).forEach(function (x) { n[x] += got[x] / sum / 4; });         // every bot counts the same

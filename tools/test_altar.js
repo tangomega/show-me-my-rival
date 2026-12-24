@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, A = R.Altar, C = R.Combat, RUN = R.Run, B = R.Boons, M = R.MOVES, LT = R.LOSES_TO, BEATS = R.BEATS, T = A.TUNE;
 const QUICK = process.argv.indexOf('--quick') >= 0;
 const LAWS = A.LAWS.map(l => l.id), J = JSON.stringify;
@@ -628,14 +628,14 @@ section('14. The still water brings back one rule this fight has taught');
     eq([l.law !== null, l.toll !== null, l.bet !== null, l.late !== null], [want === 2, want === 5, want === 6, want === 7 && l.late !== null], 'exactly one of law, toll, bet, late');
     ok(l.open && run.duel.floor === 0, 'the mind is open'); [2, 3, 5, 6, 7, 11, 12].forEach(id => eq(A.holds(l, id), id === want, 'holds()'));
     eq(RUN.cfg(run, run.duel).cards, ['open_mind', 'returns'], 'its cards');
-    // twenty exchanges with a reload before each: the rule is alive, the stance is hidden only by its own rule, no string without the Storm
+    // forty exchanges with a reload before each: the rule is alive, the stance is hidden only by its own rule, no string without the Storm
     let d = run.duel, saw = 0; const br = R.Brain.create(null), dice = R.RNG.create(a * 10 + b);
-    for (let k = 0; k < 20; k++) {
+    for (let k = 0; k < 40; k++) {
       d.p.hp = 26; d.r.hp = 12; d.altar.poise = { p: 0, r: 0 };
       const holder = { duel: rt(d), duelN: 7, stage: 'duel', phase: 4, form7: run.form7, wheel7: run.wheel7, law: run.law }; ok(!RUN.repairRun(holder, mt).restart, 'a stored finale is read back'); d = holder.duel;
       const t = sealTurn(d, br, dice), bell = A.tolls(d); ok(A.mind(d, t.sealed) !== null, 'its prediction is on the screen'); ok(want === 2 || t.sealed.beat === null, 'no string');
       ok(t.sealed.shown === (want === 2 ? (t.sealed.beat === null || A.SHOWN.echo[t.sealed.beat]) : !bell), 'when a stance is shown');
-      const r = play(d, br, t, dice.pick(t.lp)); if (r.over) break; if (r.beat !== null || r.doubled || (r.bet && r.bet.won) || r.late) saw++;
+      const was = rt(d), r = play(d, br, t, dice.pick(t.lp)); if (r.beat !== null || r.doubled || (r.bet && r.bet.won) || r.late) saw++; if (r.over) d = was;      // whoever fell: from there again
     }
     ok(saw > 0, 'and it happens');
   }));

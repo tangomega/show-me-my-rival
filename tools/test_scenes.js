@@ -4,8 +4,8 @@
 //   node tools/test_scenes.js
 'use strict';
 const p = require('path'), src = p.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js',
-  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js']) require(p.join(src, f));
+for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'text/pages.js',
+  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js']) require(p.join(src, f));
 const R = globalThis.RIVAL;
 if (typeof navigator === 'undefined') globalThis.navigator = {};
 navigator.vibrate = () => true;
@@ -184,6 +184,7 @@ function mkGame() {
     newRun(id) { game.calls.push(['newRun', id]); game.exit = 'newRun'; },
     resume() { game.calls.push(['resume']); game.exit = 'resume'; },
     duelOver() {},
+    burn(i) { game.calls.push(['burn', i]); return R.Pages.burn(game.run, game.meta, i); },
     draft(id) { game.calls.push(['draft', id]); game.exit = 'draft'; return true; },
     door(id) { return R.Run.takeDoor(game.run, id); },
     abandon() { game.calls.push(['abandon']); game.run = null; },
@@ -222,7 +223,7 @@ function feed(brain, turns, seed) {                                  // a biased
 function unlockAll() { for (const u of R.Run.UNLOCKS) G.meta.unlocked[u.id] = true; }
 // A real run advanced to the bonfire after duel `n` (R.Run does the healing, the Rival's draft and the offer).
 // blow: the finishing blow of the last of them (the others alternate Guard and Strike, so the Rival always drafts).
-function runAtBonfire(n, seed, relicId, blow) {
+function runAtBonfire(n, seed, relicId, blow, pages) {     // pages: leave what it wrote on the table (R.Pages); without, only the doors and the cards
   const run = R.Run.create(G.meta, { seed, relicId: relicId || null, now: 1.7e12 });
   G.brain.beginRun({ days: 0 });
   for (let d = 1; d <= n; d++) {
@@ -245,6 +246,7 @@ function runAtBonfire(n, seed, relicId, blow) {
     if (d < n) R.Run.pick(run, run.offer.choices[0], G.meta);
   }
   G.run = run;
+  if (!pages && run.offer) run.offer.pages = null;
   return run;
 }
 function plainUnlocks(ids) { return R.Run.UNLOCKS.filter(u => ids.includes(u.id)).map(u => ({ id: u.id, type: u.type, ref: u.ref, name: u.name, how: u.how })); }
@@ -449,8 +451,24 @@ function sBonfire() {
   tap(4 + 87 + 40, cy4 + 24 + 11); frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[3], 'draft(choice 3) from the grid: ' + JSON.stringify(G.calls));
 
+  // the pages: before the cards and in place of the doors, one of two or three goes into the fire (tools/test_pages.js has the rules)
+  for (const n of [1, 3, 5]) for (const reload of [false, true]) {
+    mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.seenTutorial = true;
+    run = runAtBonfire(n, 7000 + E.H + n, null, null, true); const l = run.offer.pages;
+    if (!ok(l && l.length >= 2, 'fire ' + n + ' lays out pages')) continue;
+    enter('bonfire'); frames(200);
+    ok(cur.peek().step === 6 && btn('BURN IT').disabled && !btn('ENTER') && !btn('CONFIRM'), 'the pages come first, and nothing burns unasked');
+    tapBtn('BURN IT'); frames(5); ok(run.offer.pages, 'disabled BURN IT must do nothing');
+    if (reload) { enter('bonfire'); frames(200); ok(cur.peek().step === 6, 'a reload shows them again'); }
+    const c = cur.peek().pages.list[1]; tap(c.x + 20, c.y + 20); frames(3); ok(!btn('BURN IT').disabled, 'a page can be burnt once chosen');
+    tapBtn('BURN IT'); ok(run.offer.pages === null && run.book.live.length === l.length - 1 && run.book.live.every(p => p.t !== l[1].t), 'stored in the moment of BURN IT');
+    if (reload) enter('bonfire');
+    frames(900); ok(btn('CONFIRM') && !run.offer.doors, 'then the cards: no doors at a fire with pages');
+  }
+  for (let s = 0; s < 3; s++) { mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.seenTutorial = true; run = runAtBonfire(3, 7100 + s, null, null, true); enter('bonfire'); fuzz(1500, 60 + s); frames(300); }
+
   // the doors: from the second run on, before the Rival drafts
-  for (const n of [1, 3, 4]) for (const which of [0, 1]) {
+  for (const n of [2, 4]) for (const which of [0, 1]) {
     mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; G.meta.forge.ways = { 'nave.doors': 1, 'leak.drowned': 2, 'leak.shallow': 1, 'moon.blind': 1 };
     run = runAtBonfire(n, 5000 + E.H + n); choices = run.offer.choices.slice(); const doors = run.offer.doors, takes = [run.offer.rivalPick, run.offer.other && run.offer.other.id];
     ok(doors && doors.length === 2 && takes[1] && takes[0] !== takes[1] && choices.indexOf(takes[1]) < 0, 'bonfire ' + n + ' offers two doors with a boon behind each: ' + JSON.stringify([doors, takes]));
@@ -715,7 +733,7 @@ function sUnlocks() {
 
 // ---------------------------------------------------------------------------------------------- run
 const SCEN = [['title', sTitle], ['relic', sRelic], ['bonfire', sBonfire], ['dossier', sDossier], ['death', sDeath], ['victory', sVictory], ['credits', sCredits], ['settings', sSettings], ['unlocks', sUnlocks]];
-const files = ['_after.js', '_common.js', '_company.js', '_forge.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'where.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
+const files = ['_after.js', '_common.js', '_company.js', '_forge.js', '_pages.js', 'title.js', 'relic.js', 'bonfire.js', 'where.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
 E = R.Engine = mkEngine(320, 0, 0);
 for (const f of files) require(p.join(src, 'scenes', f));
 {                                                                  // cards are panels too, for the text-fits check

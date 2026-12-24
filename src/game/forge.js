@@ -399,8 +399,9 @@
   // fight only (a) is left, and the screen says what it means.
   // Public information, read off the seal and the run: no dice, so a reload shows the same sign again.
   var SIGNS = ['breath', 'eye', 'drip', 'feather', 'dust'];
-  // LIE: a with a lie, in fights 1 to 6. LIE7: the same in the seventh. a never comes with a truth. IDLE: b with anything.
-  var SLIP = { LIE: 0.5, LIE7: 0.6, WAKE: 0.3, IDLE: 0.3 };      // WAKE: there the screen names the sign while you choose, so it is rarer
+  // LIE: a with a lie, in fights 1 to 6. TRUE: a with a truth there, so that about one in five misleads: a sign that never fails leaves two moves, and
+  // one answer to those cannot lose. LIE7: with a lie in the seventh, where it never comes with a truth. IDLE: b with anything.
+  var SLIP = { LIE: 0.5, TRUE: 0.07, LIE7: 0.6, WAKE: 0.3, IDLE: 0.3 };      // WAKE: there the screen names the sign while you choose, so it is rarer
   function slips(run) {
     var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
     if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
@@ -411,7 +412,7 @@
     return s;
   }
   // How often a comes with a lie and with a truth in this fight: { lie, truth }. Never told; the sim's watcher has learned it.
-  function slipOdds(run, duel) { return { lie: duel.n === 7 ? SLIP.LIE7 : duel.trial && duel.trial.id === 'wake' ? SLIP.WAKE : SLIP.LIE, truth: 0 }; }
+  function slipOdds(run, duel) { return { lie: duel.n === 7 ? SLIP.LIE7 : duel.trial && duel.trial.id === 'wake' ? SLIP.WAKE : SLIP.LIE, truth: duel.n === 7 ? 0 : SLIP.TRUE }; }
   // Was it a lie? In the wake only the lie that beats a copy is one: a ghost that expects a betrayal is on its guard, which no sign gives away.
   function lied(sealed) { return sealed.honest === false && (!sealed.habit || sealed.move === R.LOSES_TO[sealed.habit]); }
   // The sign that goes with this seal, or null. Nothing where the stance is not one plain claim: hidden, doubled by the

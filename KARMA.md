@@ -108,4 +108,15 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 | deceitful | 45% | 0% | 55 |
 | mixed (eight runs) | 32 to 57% | 0 to 16% | 45 to 48 |
 
-Thirty-three test players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
+Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
+
+## The hunt (preview only)
+
+A first stretch, two stages, of an all-ruthless seventh fight built on being hunted. `run.hunt7` switches it on; the normal game never sets it, and only the button in `tools/preview.js` does. Rules in `src/game/hunt7.js`, screen in `src/scenes/scene7_hunt.js`, the beatings in `src/scenes/scene7_beat.js`, tests in `tools/test_hunt7.js`.
+
+- Who only ever struck is now the prey: only a won Strike hurts him, and a won Strike never gets you away. A won Guard gains two steps, a won Feint the whole road. He takes a step after every turn.
+- Far away a lost turn only brings him nearer, except a Strike that he Guards: then he is on you, with no step left. He shows a stance; the screen says how often it is true. At your back his shadow rules one move out for certain, and the screen names the likelier of the other two and how often it comes. Two buttons can always win there.
+- Lose with him at your back, or tie with no step left, and it is a beating (four of them, 12 to 16 seconds, mixed anew for each fight, none twice before all have been). One that was seen in full comes back as a cut of about five seconds (`R.Beat7.seen`). He then waits two steps from where you lie.
+- Stage 1 turns: he takes two steps. Stage 2 begins with the six Strikes that ended the six before him: the more he remembers, the more often he Guards at your back; each time you get away he forgets two. It turns: three steps of road are left.
+- The beating that would kill you is his finishing blow instead (`src/scenes/scene7_fall.js`, 27 seconds, a tap skips to its last picture).
+- For filming: `R.Hunt7.demo = { beat: 0..3, short: false }` makes every beating that one until it is null; `tools/film_beat7.js` and `tools/film_fall7.js` play them alone.
