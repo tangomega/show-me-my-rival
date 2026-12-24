@@ -39,7 +39,7 @@
     function act() { return soul ? soul.place() : S.duel.altar.act === 8 ? 1 : S.duel.altar.act; }      // the place: a pure route has its own, the six are fought in the altar's
     function opts() {
       var D = S.form;
-      return { who: D.who, mask: D.mask || (D.who === 'rival' ? S.rvOpts[0].mask : null), swap: !!D.swap && S.duel.phase === 1, souls: Math.min(66, (G.meta.memory && G.meta.memory.deaths) || 0), k: 0, held: S.duel.altar.stolen, flash: 0, lean: S.duel.altar.trait || null };
+      return { who: D.who, mask: D.mask || (D.who === 'rival' ? S.rvOpts[0].mask : null), swap: !!D.swap && S.duel.phase === 1, souls: Math.min(66, (G.meta.memory && G.meta.memory.deaths) || 0), k: 0, held: S.duel.altar.stolen, flash: 0, lean: A.five(S.duel.altar) || S.duel.altar.trait || null };
     }
     function read() {                          // the public state of the rules, once per change
       var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act(), e, no6;
@@ -66,7 +66,7 @@
     // What he can still answer with, by all that the screen has said: his sign (this stance is a lie), the coin, the glass.
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
-      l = S.glass ? [S.glass] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {
@@ -156,12 +156,12 @@
     // ---------------------------------------------------------------- cards
     // One card for each stage: its own rule, on its first turn, before that rule can cost anything (main). Whatever else happens for the
     // first time only lights the ? button (R.Learn), and what a button's numbers already count (R.Run.COUNTED) is not told at all.
-    var due = null, quiet = [], cause = null, reciting = null;
+    var fiveT = 0, due = null, quiet = [], cause = null, reciting = null;
     function told7() { return run.told7 || (run.told7 = {}); }
     function cards(ids) {
       for (var i = 0, id, m = main(); ids && i < ids.length; i++) {
         id = ids[i]; if (!(R.Text.rules || {})[id] || R.Run.COUNTED[id] || quiet.indexOf(id) >= 0 || told7()[id] === 2) continue;
-        if (id === m) due = id; else { S.ledgerNew = true; quiet.push(id); told7()[id] = told7()[id] || 1; }
+        if (id === m || id.indexOf('five_') === 0) due = id; else { S.ledgerNew = true; quiet.push(id); told7()[id] = told7()[id] || 1; }
       }
     }
     // The rule of the place he just entered. The wheel can come along with it, after the Six: that one waits on the ? page.
@@ -263,14 +263,15 @@
       // What it shows
       shown = null;
       yield* (a.six ? six : st).tell(sealed.shown ? sealed.tell : null, { beat: beat });
-      shown = { tell: sealed.shown ? sealed.tell : null };
+      shown = { tell: sealed.shown ? sealed.tell : null, two: sealed.shown && sealed.two || null };
+      if (shown.two) { st.twin(shown.two); yield 0.3; }
       S.tell = shown.tell; S.noStance = !shown.tell;
       var info = R.Combat.info(duel);
       S.infoLine = mind ? 'IT EXPECTS YOUR ' + WORD[MOVES.reduce(function (a, b) { return mind[b] > mind[a] ? b : a; })] : null;      // the eye over the button, in words
       if (info && !mind && !reciting) {
         if (info.coinTurn1 && duel.turn === 1 && shown.tell) S.stamp = sealed.honest;
         if (info.ledger) S.infoLine = (sealed.confidence > 0.66 ? 'IT IS SURE OF YOUR ' : sealed.confidence > 0.33 ? 'IT EXPECTS YOUR ' : 'IT GUESSES YOUR ') + WORD[sealed.top];
-        else if (info.tally && !know.n && shown.tell && !(S.slip && S.slip.k)) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
+        else if (info.tally && !know.n && shown.tell && !shown.two && !(S.slip && S.slip.k)) S.infoLine = 'LIES ' + (10 - Math.round(honesty(cfg.honesty) * 10)) + ' TIMES IN 10';
       }
 
       // The player's window: time all but stops, and waits.
@@ -289,7 +290,7 @@
       deal(); if (card) { S.infoLine = null; S.bub = null; }      // a new rule is read alone
       S.input = true;
       yield function () { return S.choice !== null; };
-      S.input = false; fold(); S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
+      S.input = false; st.twin(null); fold(); S.glow = null; S.reveal = null; S.hint = null; hold = false; st.breathe(false); if (AU && AU.breath) AU.breath(false);
       if (S.bub && !S.bub.sticky) S.bub = null;
       var pm = S.choice;
       if (pm === 'again') { S.infoLine = null; S.stamp = null; S.glass = null; S.rSigil = S.pSigil = 'gone'; yield* things.back('p'); return; }
@@ -297,9 +298,9 @@
       sfx('select'); E.buzz(8);
 
       // The rules, all at once. Everything after this is presentation.
-      duel.intel.honest = sealed.honest; duel.intel.tell = sealed.shown ? sealed.tell : null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = sealed.shown && !sealed.two ? sealed.tell : null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
       var was = { stolen: a.stolen, burn: a.burn, beat: know.n ? beat : null, stake: a.bet ? a.bet.stake : 0, wheel: wheel, hpR: duel.r.hp }, res; if (things) R.Things7.before(duel); res = R.Combat.resolve(duel, pm, sealed.move); if (things) R.Things7.after(duel, res);
-      brain.observe(ctx, sealed.shown ? sealed.tell : null, pm, sealed.move, legalP);
+      brain.observe(ctx, sealed.shown && !sealed.two ? sealed.tell : null, pm, sealed.move, legalP);
       R.Run.record(run, G.meta, res, sealed);
       var told = R.Run.tell(run, duel, res);
       if (press && R.Press7.can(duel, res)) R.Press7.open(duel, res);
@@ -337,6 +338,7 @@
         var e = evs[i], a = e.side === 'p' ? P : V;
         if (e.t === 'bleed') { K.hurt(e.side, e.n || 1); num(e.side, '-' + (e.n || 1), 19); a.white = 40; st.kit.blood(a.x, -24, 5, -Math.PI / 2); sfx('hit', { pitch: 0.6 }); yield 0.16; }
         else if (e.t === 'steal') yield* theft(e.move);
+        else if (e.t === 'five') yield* turning(e.k);
         else side(e);
       }
       yield* soul.opening(evs);
@@ -344,6 +346,15 @@
     function side(e) {
       if (e.t === 'heal') { num(e.side, '+' + (e.n || 1), 28, false, 8); st.kit.burst('heal', (e.side === 'p' ? P : V).x, -20, 6, -Math.PI / 2, 2); sfx('heal'); }
       else if (e.t === 'saved') { num(e.side, 'NOT YET', 23, false, 16); E.flash(23, 0.2); sfx('bell'); }
+    }
+    // Half his health is gone, and the ending of fight 5 comes out of him: the same in every stage, so that it is the whole fight that it has changed.
+    function* turning(k) {
+      var c = R.SceneForge.LIT[k], T = R.Text.karma.five[k];
+      S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.6); sfx(k === 'S' ? 'phase2' : k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]);
+      st.kit.play(V, k === 'S' ? 'rise' : k === 'G' ? 'kneel' : 'tell_F', 0.3); fiveT = 2.2; yield 0.35;
+      st.opts.lean = k; E.flash(c, 0.16); st.kit.shake(k === 'S' ? 5 : 2); st.kit.dark(0); st.kit.ring(V.x, -28, 90, 1, 0.5, c, 5); st.kit.ring(V.x, -28, 50, 0.4, 0.4, 23, 3); st.kit.burst('ember', V.x, -24, 16, -Math.PI / 2, 3, 1.8);
+      K.say(K.taunt('five_' + k + S.duel.phase) || T.line, true); yield 0.9; st.kit.play(V, 'idle');
+      cards(['five_' + k]); read();
     }
     // The button itself leaves the panel, and hangs in his hand.
     function* theft(m) {
@@ -434,7 +445,8 @@
         // why it hurt that much: one reason, the biggest
         if (res.resisted) { sfx('resist'); st.kit.ring(V.x, -30, 40, 1, 0.24, 9, 5); }
         if (res.unlearned) sfx('unlearned');
-        if ((e = has(ev, 'laid'))) word(R.Text.karma.laid(e.n), 28);
+        if (has(ev, 'offer')) word(R.Text.karma.five.G.done, 28, true);
+        else if ((e = has(ev, 'laid'))) word(R.Text.karma.laid(e.n), 28);
         else if (!soul.kind() && res.caught) word(R.Text.karma.caught + res.caught, 21);
         else if (!soul.kind() && res.fooled) word(R.Text.karma.fooled + res.fooled, 30);
         if (res.burned) { sfx('unlearned', { pitch: 1.2 }); st.kit.burst('ember', V.x, -26, 20, -Math.PI / 2, 4, 2); }
@@ -605,7 +617,7 @@
         wideTo = 1; bare = true;
         if (st.last7) yield* st.last7(m, run.form7);      // through every place once more (last7.js)
         yield* st.quick(st.end(m));
-        yield* last(S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
+        yield* last(S.duel.altar.five ? K.taunt('five_end_' + S.duel.altar.five) : S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
         G.duelOver('p');
       } else {
         if (AU) AU.music(null, 1.2);
@@ -633,7 +645,7 @@
       if (wide !== wideTo) wide = wideTo > wide ? Math.min(1, wide + dt * 4) : S.input ? 0 : Math.max(0, wide - dt * 4);
       st.wide = wide > 0 || wideTo > 0;       // (_forge.js: the count of its lies waits off the picture)
       st.near = act() === 4 ? 1 + 0.35 * wide : 1;      // the last place is nearly empty: the eye comes closer to the two of you
-      lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
+      lit += dt; if (fiveT > 0) fiveT -= dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
       if (press) press.update(dt); if (red) red.update(dt); if (knot) knot.update(dt); if (echo) echo.update(dt); if (heave) heave.update(dt); if (shape) shape.update(dt);
       soul.update(dt); pres.update(dt); if (things) things.update(dt);
@@ -694,6 +706,10 @@
         if (q.i < 6 && !(card && card.id === 'six')) R.Font.draw(g, six.look(q.i).name, 176, y + 3, six.look(q.i).rim, RT);
         y += 14;
       }
+      if ((n = A.five(a))) {                    // what fight 5 has made of him, for the rest of this stage
+        g.fillStyle = hex(fiveT > 0 && Math.floor(S.clock * 8) & 1 ? 23 : R.SceneForge.LIT[n]); g.fillRect(0, y, 180, 10);
+        R.Font.draw(g, R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
+      }
       n = habitNow() && S.input;               // one line of rule: his habit while it holds this very turn, else the rule of the place
       if (law && !n && !(card && (card.id === 'six' || card.id.indexOf('law_') === 0))) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 10); x = a.toll !== null && !reciting ? 98 : 90;
@@ -742,6 +758,7 @@
         if (S.rSigil !== 'gone' && !V.hidden) R.Art.sigil(g, x - 8, y - 2 + bob, S.rSigil, S.shownR, 'r');
         if (!P.hidden) R.Art.sigil(g, at(P) - 8, Math.max(top + 4, st.headY(P) - 18) + bob, S.pSigil, S.shownP, 'p');
       }
+      if (S.input && shown && shown.two && (i = st.twinX()) !== null) plate(g, WORD[shown.two] + '?', i, y + 11, MCOL[shown.two]);
       soul.drawLie(g);
       if (name && name.t > 0 && !S.input && (name.t < 2 || Math.floor(name.t * 20) & 1)) {
         if (soul.kind() === 'S') { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 28, 180, name.c ? 48 : 34); }      // his page is as white as the letters
@@ -762,6 +779,7 @@
     room.hud = function (g, y) {
       var i, w, c, x, v, n; if (press) press.hud(g, y); if (red) red.hud(g); if (knot) knot.hud(g); if (echo) echo.hud(g); if (heave) heave.hud(g);
       for (i = 0; i < (bare || soul.kind() === 'G' ? 1 : 2); i++) {
+        if (i && S.duel.altar.five && !S.duel.altar.turned && !(S.duel.altar.six && S.duel.altar.five !== 'S')) { g.fillStyle = hex(1); g.fillRect(138, y - 9, 4, 9); g.fillStyle = hex(R.SceneForge.LIT[S.duel.altar.five]); g.fillRect(139, y - 9, 2, 9); }       // where he turns
         x = i ? 104 : 4; v = i ? bars.fr : bars.fp; n = Math.round(35 * Math.min(1, i ? bars.r : bars.p)); w = Math.round(35 * Math.min(1, v)); c = v > 0.99 || (!i && brokeT > 0) ? 23 : v > 0.7 ? (Math.floor(S.clock * 5) & 1 ? 22 : 19) : 21;
         g.fillStyle = hex(1); g.fillRect(x, y, 72, 4); g.fillStyle = hex(4); g.fillRect(x + 1, y + 1, 70, 2);
         if (n > w) { g.fillStyle = hex(23); g.fillRect(x + 36 - n, y, n * 2, 4); }       // what this blow just added
