@@ -433,6 +433,10 @@ const VIEW_CALLS = ['bot.pick', 'bot.after', 'JSON.stringify', 'roomOdds', 'trus
 const HELD_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);';
 const HELD_PICK = "const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));";
 const HELD_ARGS = 'function pressPick(tell, h, o, lp, lr) {';
+// The third: the row of the ruthless (R.Red7, src/scenes/_red7.js), with the same view.
+const ROW_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = ROW.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = ROW.odds(duel);';
+const ROW_PICK = "const m = bot.press ? bot.press() : rowPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));";
+const ROW_ARGS = 'function rowPick(tell, h, o, lp, lr) {';
 const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)', 'bot.after(v, m, sealed.move, r)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
 // two the scene's S.reveal shows).
@@ -545,6 +549,9 @@ function checkSimView(simText, fails) {
   const heldPart = norm1(kept).split('function pressOn(').slice(1).join('').split('function fight(')[0];
   const picks = heldPart.split(HELD_ARGS);
   if (picks.length !== 2 || picks[0].split(HELD_SEAL + ' ' + HELD_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|PRESS)\b/.test(picks[1])) bad('what a bot sees of a held blow changed (pinned: HELD_SEAL, HELD_PICK, HELD_ARGS)');
+  const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function pressOn(')[0].split(ROW_ARGS);
+  if (rows.length !== 2 || rows[0].split(ROW_SEAL + ' ' + ROW_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|ROW)\b/.test(rows[1])) bad('what a bot sees of a row changed (pinned: ROW_SEAL, ROW_PICK, ROW_ARGS)');
+    if ((rows.join('').match(/sealed\.move/g) || []).length !== 4) bad('the seal of a row is read somewhere else');
   if ((heldPart.match(/sealed\.move/g) || []).length !== 4) bad('the seal of a held blow is read somewhere else (is it legal, the message if not, the play, what he learns from it)');
   if (norm1(kept).indexOf(VIEW_AHEAD) < 0) bad('the body of view.ahead changed (pinned: VIEW_AHEAD)');
   // the reveals
