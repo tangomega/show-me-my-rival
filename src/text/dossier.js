@@ -641,7 +641,7 @@
     scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act begins. Six: 2." },
     bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it blocks 1 of your first hit." },
     burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
-    recital: { name: "SIX ENDINGS", line: "It repeats your six finishing blows, in order. Beat each one." },
+    recital: { name: "SIX ENDINGS", line: "It uses the blows you ended the six fights with. Beat each one." },
     fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
     fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
     fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },

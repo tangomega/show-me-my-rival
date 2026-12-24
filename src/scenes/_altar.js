@@ -51,7 +51,7 @@
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
       if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
-      else if (reciting) { law = reciting.grim ? 'YOU FORGOT ' + reciting.grim + '. ITS HITS +' + reciting.grim : R.Text.forge.recital(reciting); lawC = reciting.grim ? 19 : reciting.back ? 10 : 21; }
+      else if (reciting) { law = R.Text.forge.recital(reciting); lawC = reciting.back ? 10 : 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'BELL NEXT, UNLESS YOU TIE' : 'THE BELL RINGS IN ' + a.toll; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : null; lawC = a.bet.stake === 3 ? 19 : 22; }
@@ -770,10 +770,22 @@
       for (n = S.duel.phase, i = 0; i < n; i++) { g.fillStyle = hex(i < n - 1 ? 18 : 23); g.fillRect(106 + i * 6, y + 6, 4, 4); }       // only the ones you have seen
     };
     // On and around the three buttons: what each would do here, the hole he left, what he thinks of you.
+    // The six endings: one place for each, the ones that are over with the blow they were, the one that comes with a question
+    function endings(g) {
+      var q = S.duel.altar.play, i, n, x, top = L.arenaY + stripB - 24, y = top + 13, c, t;
+      if (!q) return;
+      n = q.seq.length;
+      R.Font.draw(g, R.Text.forge.recitalAt(reciting), 90, top + 3, reciting.grim ? 19 : 9, C2);
+      for (i = 0; i < n; i++) {
+        t = i === q.i; x = 90 - n * 9 + i * 18 + 1; c = t ? 21 : 5;
+        g.fillStyle = hex(c); g.fillRect(x, y, 16, 14); g.fillStyle = hex(1); g.fillRect(x + 1, y + 1, 14, 12);
+        if (i < q.i) R.Art.sprite(g, MINI[q.seq[i].blow], x + 4, y + 3); else R.Font.draw(g, t ? '?' : String(q.seq[i].n), x + 8, y + 3, t ? (Math.floor(S.clock * 3) & 1 ? 23 : 21) : 6, C2);
+      }
+    }
     room.over = function (g) {
       var i, m, x, a = S.duel.altar, t, w, h, y = L.btnY, o;
       pres.over(g); if (choosing) { drawChoice(g); return; }
-      if (S.input && reciting && !reciting.grim) { g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, R.Text.forge.recitalAt(reciting), 90, L.arenaY + 3, 9, C2); } if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
+      if (reciting && !wideTo) endings(g); if (press) press.over(g); if (red) red.over(g); if (knot) knot.over(g); if (echo) echo.over(g);
       if (shape && shape.on()) { shape.over(g); return; }                        // nor here: they say where
       if (heave && heave.on()) { heave.over(g); return; }                        // its three buttons say how much, and nothing else
       if (soul.asking()) soul.over(g);

@@ -735,8 +735,9 @@
     } else if (a.rest > 0) a.rest--;
 
     if (a.play) {                                                 // the next of the six; after the last one the fight begins
-      res.play = { n: a.play.seq[a.play.i].n, right: w === 'p' };
-      if (w === 'p') a.play.right++;
+      x = a.play.seq[a.play.i];                                   // only a cut is a wrong answer; where you turned your back there was nothing to remember
+      res.play = { n: x.n, right: w !== 'r' || x.blow === 'B' };
+      if (res.play.right) a.play.right++;
       if (++a.play.i >= a.play.seq.length) {
         ev.push({ t: 'played', n: a.play.right, all: a.play.right === a.play.seq.length });
         if (!duel.over && a.play.right === a.play.seq.length) {
