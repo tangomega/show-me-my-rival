@@ -20,7 +20,7 @@ Each turn you and the Rival secretly pick one of three moves.
 - **The Rival always commits first.** Its sealed sigil drops before your buttons light up, and both sigils crack open at the same instant. Nothing you tap can change or read its choice.
 - **Read the stance.** Before you pick, the Rival takes a stance that hints at its move, and the game names it for you. Early in a run the stance is honest. Later it lies, and it lies more the more you believe it.
 - **A run is seven duels** with a bonfire between each. Your health is one pool for the whole run (26, with a small heal at each fire). At the bonfire the Rival drafts a boon *first*, you see what it took, then you pick one of three (four after a new blow, see the Forge below).
-- **The seventh duel has more than one phase.** At first it is The Unmasked: the mask breaks and the Rival calls your move out loud on some turns. Beat that and other faces start to appear, with up to four phases (see below).
+- **The seventh duel is made by the first six.** It has four movements, chosen by how you fought, and the Rival carries the six blows you killed it with (see below).
 - Tap the small ledger button under the tension pips to read both fighters' boons mid-duel, and to toggle sound.
 
 The first duel teaches all of this in under 30 seconds, with the Rival doing the teaching.
@@ -42,15 +42,15 @@ Measured by `tools/sim.js`: bot players, 8 chains of 400 sequential runs each, o
 |---|---|
 | Always Guard | 0.0% |
 | Fixed Strike → Guard → Feint cycle | 0.0% |
-| Win-stay / lose-shift | 0.1% |
+| Win-stay / lose-shift | 0.0% |
 | Always trusts the stance | 0.0% |
-| A realistic creature of habit | 2.1% |
-| Uniform random | 1.7% |
-| Equilibrium mixer (unpredictable, ignores stances) | 4.5% |
-| Adaptive stance-reader | 28.3% |
-| The same, and it reasons from the rules of the seventh fight | 38.0% |
+| A realistic creature of habit | 2.2% |
+| Uniform random | 2.6% |
+| Equilibrium mixer (unpredictable, ignores stances) | 6.4% |
+| Adaptive stance-reader | 23.2% |
+| The same, and it reasons from the rules of the seventh fight | 28.2% |
 
-These rules are harder than the targets the project set itself (30 to 45% for the mixer, 50 to 65% for the adaptive bot); that is an open decision. Fights last eight to nine turns; a winning run is about seventy.
+These rules are harder than the targets the project set itself (30 to 45% for the mixer, 50 to 65% for the adaptive bot); that is an open decision. Fights last about nine turns; a winning run is about eighty.
 
 ## The Forge (why the next run is different)
 
@@ -64,27 +64,36 @@ The blow that ends a fight is the blow the Rival learns. Winning any of the firs
 
 All the rules, with numbers, are in [FORGE.md](FORGE.md); the six rooms are in [ROOMS.md](ROOMS.md).
 
-## The faces at the altar (final bosses)
+## The seventh fight
 
-It is always the same duelist, but the seventh duel has four possible faces. Beating one for the first time earns the next; after that each run draws one of those you have earned (never the same twice running) and names it at the start of the run and again at the last bonfire, so you can draft for it.
+It is always the same duelist, and never quite the same fight: what you did in the first six decides it.
 
-| Face | Phases | What changes |
-|---|---|---|
-| **The Unmasked** | 2 | The mask breaks. Tension never drops below one pip, and it calls your move aloud. |
-| **The Three-Faced** | 3 | *The Jester* lies often, and a lying stance makes the winner's hit +1. *The Mourner* ripostes harder and shrugs off its first wound. *The Blank* shows no stance at all. |
-| **The Hours** | 4 | Four short fights as the night passes. Each bell raises the tension floor by one, so the last phase is all Deathblows. The arena turns from night to blood moon to dawn. |
-| **The Reflection** | 3 | *The Borrower* holds a copy of your boons. *The Likeness* takes your shape and picks its moves the way its model says you would. The last phase does both. |
+- **The wheel.** The six blows that ended the first six fights stand behind the Rival as blades. The top one is the blow it is adapted to: it halves the damage and strains nothing. Every exchange it loses turns the wheel (Strike one blade on, Feint two, Guard one back). A blow it has never died of hits harder, once; then it has learned it.
+- **Posture.** Lost exchanges strain you both, a parry most of all. Break its posture and the movement ends, whatever health it has.
+- **Four movements of seven.** The altar first and the still water last. Between them two of five, called up by your habits:
 
-Chance of winning the final duel once you reach it (8 chains of 300 runs per bot):
+| Movement | What changes |
+|---|---|
+| **The Storm** | Three blows sealed at once, under a law you can reason from |
+| **The Thief** | It takes the move you win with. Win it back and it burns |
+| **The Toll** | A count to a bell. On the bell it shows nothing, and everything is doubled |
+| **The Wager** | It bets, openly, that you will repeat yourself |
+| **The Late Mirror** | Your previous move strikes again, one beat late |
 
-| | Unmasked | Three-Faced | Hours | Reflection |
-|---|---|---|---|---|
-| Adaptive stance-reader | 70% | 72% | 71% | 75% |
-| Equilibrium mixer | 64% | 64% | 61% | 61% |
-| Uniform random | 51% | 54% | 50% | 55% |
-| Creature of habit | 23% | 24% | 16% | 32% |
+- **The still water** shows you what it expects of you, and brings one of the middle rules back.
+- **You choose how each movement ends,** and it remembers: next time that finisher is closed, and the last blow of all decides how it greets you.
 
-Every face still seals its move before your buttons light up.
+Chance of winning the seventh fight once you reach it (8 chains of 400 runs per bot):
+
+| Player | Wins |
+|---|---|
+| Adaptive stance-reader | 49% |
+| The same, and it reasons from the rules of the fight | 59% |
+| Equilibrium mixer | 38% |
+| Uniform random | 24% |
+| Creature of habit | 10% |
+
+It still seals every move before your buttons light up. The rules in full are in [SEVENTH.md](SEVENTH.md).
 
 ## Design highlights
 

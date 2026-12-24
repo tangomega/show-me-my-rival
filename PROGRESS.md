@@ -9,9 +9,9 @@ A new session can continue from this file plus `DESIGN.md` (what the game is; se
 - `node tools/build.js` writes the single-file game to `index.html`.
 - `node tools/serve.js` serves the folder on http://localhost:4173 for local preview. `POST /shot/<name>` on that server saves a PNG to `tools/out/` (used to review frames).
 - `node tools/check.js` verifies the build has no external requests, carries the exact credit, names nothing else and stays under 1,000,000 bytes (WARN above 900,000). `node tools/check.js --docs` runs the same name check over every tracked `.md` file; the code host the game is served from may be named there, never in the game.
-- **Release gate:** `node tools/test_all.js` exports HEAD and runs the checks and tests below on it, plus 4 short sim digest cells (about 90 s; it does not run the full balance sim, the sim tables or the art sheets). Run it before asking for any push, and with `--full` (about 5 minutes more) before a milestone push; `--worktree` checks uncommitted work; `--write-baseline` re-records `tools/baseline.json` and is only for a commit that changes behaviour on purpose. Known-open defects are registered in `tools/known.json`.
-- Tests: `tools/test_brain.js`, `tools/test_combat.js`, `tools/test_flow.js` (`--quick` for a short pass; `FLOW_SECTIONS=corrupt node tools/test_flow.js 200 <seed>` for the full corrupt-save section), `tools/test_audio.js`, `tools/test_scenes.js`, `tools/check_text.js`, `tools/test_rules.js`, `tools/test_forge.js`, `tools/test_trials.js`, `tools/test_altar.js`, `tools/test_sim.js`, `tools/lint_pure.js`, and the text client's `node tools/playtest/play.js selftest --quick`.
-- Balance: `node tools/sim.js --seeds 8`; `--json` (implies `--no-timing`) prints raw counts per face, bot, duel and final-duel phase; `node tools/sim_tables.js` prints the noise baseline and per-phase tables. Never pass `--label`.
+- **Release gate:** `node tools/test_all.js` exports HEAD and runs the checks and tests below on it, plus a short sim digest cell (several minutes; it does not run the full balance sim, the sim tables or the art sheets). Run it before asking for any push, and with `--full` (about 5 minutes more) before a milestone push; `--worktree` checks uncommitted work; `--write-baseline` re-records `tools/baseline.json` and is only for a commit that changes behaviour on purpose. Known-open defects are registered in `tools/known.json`.
+- Tests: `tools/test_brain.js`, `tools/test_combat.js`, `tools/test_flow.js` (`--quick` for a short pass; `FLOW_SECTIONS=corrupt node tools/test_flow.js 200 <seed>` for the full corrupt-save section), `tools/test_audio.js`, `tools/test_scenes.js`, `tools/check_text.js`, `tools/test_rules.js`, `tools/test_forge.js`, `tools/test_trials.js`, `tools/test_altar.js`, `tools/test_fight7.js` (whole seventh fights in Chromium, needs playwright, about a minute), `tools/test_sim.js`, `tools/lint_pure.js`, and the text client's `node tools/playtest/play.js selftest --quick`.
+- Balance: `node tools/sim.js --seeds 8`; `--json` (implies `--no-timing`) prints raw counts per face, bot, duel and final-duel phase; `node tools/balance7.js` measures the seventh fight alone; `node tools/sim_tables.js` prints the noise baseline and per-phase tables. Never pass `--label`.
 - Playtesting: `tools/playtest/` (see its README). Every scene-logic change is mirrored into `tools/playtest/play.js`; its self-test fails until it is.
 - Art review sheets: `node tools/render_fighters.js`, `node tools/render_world.js` (write PNGs to `tools/out/`, which is git-ignored).
 
@@ -52,9 +52,9 @@ The owner's Milestone 1 decisions and sign-offs are in the decisions log below.
 ## After ship
 
 - **The Forge** (2.0): the reason to play again; it replaced the seven candles, which were removed with their stakes. The blow that ends each of fights 1 to 6 leaves a scar, the six make one of 66 named Rivals, a new blow earns a fourth card, two doors choose the next room, and the last Rival and the last winning blow carry into the next run. Rules in `src/game/forge.js` and `src/game/run.js`, text in `R.Text.forge`, drawing in `src/scenes/_forge.js`, everything explained in `FORGE.md`, numbers in `BALANCE.md` §8b, ruling 12 in `DESIGN.md`.
-- **Open after the Forge:** the temper Immaculate cannot occur (`FORGE.md` §6); win rates are far below the targets of ruling 1 (`BALANCE.md` §4); `tools/baseline.json` is older than 2.0 and must be re-recorded; the seventh fight does not read `R.Forge.of(run)` yet.
-- **Final-boss roster ("the faces at the altar")**: all four stages built. Duel 7 reads `R.Run.BOSSES`; The Unmasked (2 phases), The Three-Faced (3), The Hours (4) and The Reflection (3) are earned in order and then drawn per run. Rules in `src/game/run.js` (`cfg`, `startPhase`, `rivalFighter`) and `src/game/combat.js` (`floor`, `calls`, `stance`, `mimic` on the duel); AI modes `noTell` and `mimic` in `src/ai/brain.js`; staging in `transform()` in `src/scenes/duel.js`; text in `R.Text.bosses`, `R.Text.rules` and the `boss_*` taunt categories; numbers in `BALANCE.md` §8c; ruling 13 in `DESIGN.md`. Each face was played through on screen at 375×812.
-- Changed from the plan: The Three-Faced was planned as "always lies / always true / no stance". The first two are degenerate in a three-move game (one move can never lose), so the Jester and Mourner use lent boons instead. The mask change is a flash cut, not a new hand-to-face animation, and the boss music reuses the two existing cues rather than four levels.
+- **Open after the Forge:** the temper Immaculate cannot occur (`FORGE.md` §6); win rates of whole runs are far below the targets of ruling 1 (`BALANCE.md` §4).
+- **The seventh fight** (2.0): four of seven movements, made by how fights 1 to 6 were fought; it replaced the four faces. The wheel of the six finishing blows that turns and learns, posture, the finishers, the rule that returns in the finale. Rules in `src/game/altar.js` and `src/game/run.js`, scene in `src/scenes/_altar.js` and `src/scenes/_stage7.js`, everything explained in `SEVENTH.md`, numbers in `BALANCE.md` §8c, ruling 13 in `DESIGN.md`.
+- **Open after the seventh fight** (both registered in `tools/known.json` until fixed): a manner redrawn after a reload is not saved (`manner-resume-unsaved`, `src/scenes/_trials.js`); a later movement rebuilt from an old-shape save plays the entrance of the whole fight again (`rebuilt-phase-intro`, `src/scenes/duel.js`). A page closed after a movement is won but before its finisher is chosen takes the default one without asking (`resume()` in `src/main.js`).
 
 ## Polish passes
 
@@ -66,17 +66,15 @@ The owner's Milestone 1 decisions and sign-offs are in the decisions log below.
 - Nothing has run on a real phone: iOS audio unlock, haptics, safe-area insets, Safari zoom suppression and frame rate are unchecked.
 - The audio mix has only been tested against a mock audio graph; nobody has listened to it.
 - Motion and timing were judged from still frames and code, not from watching the game at speed.
-- The three newer faces were tuned against bots only. Whether a person finds The Hours' last phase tense or a coin flip, and whether The Reflection's "it plays as you" reads clearly, is untested.
-- The phase changes for the newer faces (mask swap, bell) were checked as still frames; their pacing and sound were not.
+- The seventh fight was tuned against bots only. Whether a person reads the wheel, the laws and the returning rule at speed is untested.
 
 ## Ideas for another session
 
-- Faces: a drawn mask-swap animation and distinct music per face.
 - Small extensions that keep the game simple: share your Rival as a code (the model is a few kilobytes), a date-seeded daily duel, letting the player show a stance too, a three-duel sprint run, titles the Rival gives you for how you play.
 
 - Listen to the audio and remix; the clang, the boss lead and the phase-two theme were flagged as most in need of an ear.
 - Art second pass: the Rival's Strike stance could be taller, its kneel is cramped, the bonfire bell and seated figures are serviceable rather than characterful.
-- Balance: hits of 7+ land in 4 to 6% of fights (target 3%, `BALANCE.md` §4); a Rival holding `coiled_riposte` + `first_blood` + `deathblow_creed` + `resonance` spikes that; `no_encores` + `sealing_wax` together halve a run's chances.
+- Balance: hits of 7+ land in 11 to 17% of fights (target 3%, `BALANCE.md` §4); a Rival holding `coiled_riposte` + `first_blood` + `deathblow_creed` + `resonance` spikes that; `no_encores` + `sealing_wax` together take away more than two thirds of a run's chances.
 - Boon cards in the menus use a flat frame rather than the brass bevel the buttons have.
 - Settings (beyond the sound toggle) are only reachable from the title.
 
