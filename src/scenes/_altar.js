@@ -295,7 +295,7 @@
       if (knot && R.Knot7.can(duel, res)) R.Knot7.open(duel, res);      // knot7
       if (echo && R.Echo7.can(duel, res)) R.Echo7.open(duel, res);      // echo7
       if (heave && R.Heave7.can(duel, res)) R.Heave7.open(duel, res);      // heave7
-      if (things && R.Things7.busy(duel)) duel.things.past = null;      // the blow is still in the air: there is no way back
+      if (duel.things && R.Things7.busy(duel)) duel.things.past = null;      // the blow is still in the air: there is no way back
       if (a.knot) { cards(['strings']); told7().strings = told7().strings || 1; }
       run.pending = null;
       if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
