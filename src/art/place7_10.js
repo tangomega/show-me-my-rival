@@ -7,7 +7,7 @@
 // have changed places. A step is only taken while the picture is away: behind an impact drawing, in a cut, in the held moment of a blow.
 // o.karma = { found, lying, sign } or null. Until you have FOUND his sign the floor copies him, and is wrong in one small thing at a time (half a
 // second late; the other hand; he looks at you), whether he lies or not: lying is read in one place only (knows). When you have found it, he
-// stands upright in the floor with the sword drawn while he lies, does exactly what he does while he does not, and you look round.
+// stands upright in the floor with the sword drawn while he lies, and while he does not lie he nods to you, a hand on the heart, in his own colours, and is half a second ahead of him. And you look round.
 //
 // The floor needs 60 units under the feet to show him whole: st.rise = -34. With less, the two in it are drawn foreshortened.
 (function (R) {
@@ -88,7 +88,8 @@
     var a = A.V, r = A.r, w = knows(o), q; note(r, now); if (r.who && r.who !== 'k10' && r.who !== a.who) return;
     if (w === 2) { lie(a, 'truth10'); a.flip = r.flip; a.hidden = false; a.wrong = 0; }
     else if (a.clip === 'truth10' || a.clip === 'back10' && now >= A.since && now - A.since < 0.14) { if (a.clip === 'truth10') A.since = now; lie(a, 'back10'); a.flip = r.flip; }      // he closes his eyes and lowers it before he goes on
-    else { q = w || A.wrong ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 0 : A.wrong; }
+    else { q = w || A.wrong ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w) a.t += LATE * 1000 * (r.rate || 0); }      // found: the floor is ahead of him by as much as it was behind
+    if (w === 1) map = null;                                                  // and he has his own colours down there, he alone: it is told at a glance
     if (R.Art.anim(a.who, a.clip)) show(g, a, r, w === 2 || a.clip === 'back10' ? M.floor(now * 15) / 15 : now, cx, map);
   }
   function you(g, now, cx, o, map) {

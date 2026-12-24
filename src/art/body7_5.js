@@ -1,13 +1,13 @@
 // SHOW ME MY RIVAL - THE BELLRINGER (k5), the Rival inside the bell tower: he wears a bell. A heavy triangle: a small calm head, a mantle cast in bronze
 // that hangs from his shoulders like the thing he rings, a lip around it, one thick chain, and in the window over his heart, a small bell.
-// Drawn on the grid that is shown (px): flat bronze in three tones, dark iron, a white face. See ART7.md, "Bodies".
+// Drawn on the grid that is shown (px): old green bronze in three tones with edges of pale brass (the tower, the boards and the player are brown), dark iron, a white face. See ART7.md, "Bodies".
 // K.u[1]: degrees the small bell is pushed aside, when he strikes it himself.
 // K.u[0] = 1: both hands on the hilt (the off hand is found from the sword, so it never slips); in between: on its way there.
 (function (R) {
   'use strict';
   var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180;
-  // Thirteen colours and no more
-  var INK = P7.night[0], SOOT = P7.wood[1], B1 = P7.bronze[1], B2 = P7.bronze[2], B3 = P7.bronze[3], GOLD = P7.gold[4], I1 = P7.steel[1], I2 = P7.steel[2], I3 = P7.steel[3], WHITE = P7.bone[5], SHADE = P7.bone[3], RED = P7.cloth[1];
+  // Fifteen colours and no more
+  var INK = P7.night[0], SOOT = P7.wood[1], B1 = P7.patina[0], B2 = P7.patina[1], B3 = P7.patina[2], BR = P7.bronze[4], BD = P7.bronze[2], GOLD = P7.gold[4], I1 = P7.steel[1], I2 = P7.steel[2], I3 = P7.steel[3], WHITE = P7.bone[5], SHADE = P7.bone[3], RED = P7.cloth[1];
 
   // ---------------------------------------------------------------- the mantle: one casting, round and stiff. It hangs from the neck, rather straight down than along his spine,
   // and swings by a few degrees when he moves. u: -1 .. 1 across it, v: 0 at the shoulders, 1 at the lip. In front it has a window, and the window turns with him
@@ -22,8 +22,9 @@
   function insideSh(x, y, X, Y) { return Y > FLOOR ? 0 : RED; }
   function mantleSh(x, y, X, Y) {
     var v = -y / BLEN, u = x / wide(v), o; if (Y > FLOOR) return 0;
-    if (!BACKED) { o = M.abs(x - OPENU * 12) / 4.6; o = y > -8 ? M.sqrt(o * o + (y + 8) * (y + 8) / 22) : y < -16.4 ? 9 : o; if (o < 1) return 0; if (y < -16.4 && y > -17.6 && M.abs(x - OPENU * 12) < 6 || y >= -16.4 && o < 1.3) return B1; }      // an arched window over the heart, as a belfry has
+    if (!BACKED) { o = M.abs(x - OPENU * 12) / 4.6; o = y > -8 ? M.sqrt(o * o + (y + 8) * (y + 8) / 22) : y < -16.4 ? 9 : o; if (o < 1) return 0; if (y < -16.4 && y > -17.6 && M.abs(x - OPENU * 12) < 6) return B1; if (y >= -16.4 && o < 1.3) return u > 0.75 || x > OPENU * 12 ? BD : BR; }      // an arched window over the heart, as a belfry has
     if (v > 0.80 && v < 0.85 || v > 0.27 && v < 0.31) return B1;                                      // two grooves, as every bell has
+    if (v > 0.945) return u < -0.5 ? BD : BR;                                                         // the lip has been rung bright
     return u < -0.62 ? B1 : u < -0.12 ? B2 : u < 0.9 ? B3 : B2;
   }
 
@@ -48,7 +49,7 @@
     dx += (ax - dx) * u; dy += (ay - dy) * u; L = M.sqrt(dx * dx + dy * dy) || 1; AXP[2] = -dy / L; AXP[3] = dx / L;
   }
   var BELL = [-1, 1, 1, 1, 2, -0.6, 2.2, -4, 3.4, -5.4, 3.4, -7, -3.4, -7, -3.4, -5.4, -2.2, -4, -2, -0.6], CLAP = mat([GOLD, GOLD, GOLD], 0, 3);
-  function bellSh(x, y) { return y < -5.4 ? GOLD : x > 1 ? B3 : GOLD; }
+  function bellSh(x, y) { return y < -5.4 ? GOLD : x > 1 ? P7.bronze[3] : GOLD; }
   // what is wrong with him: the bell knows first. It swings, and then he moves (rig7: manner.wait, s.soon; the stage may say a.soon = seconds)
   function toll(P, s) {
     var b = s.k5 || (s.k5 = { a: 0, v: 0, on: false }), t = M.min(0.05, s.rdt || 0), n;
@@ -60,7 +61,7 @@
     a = C.near(0, a) + K.u[1]; a = C.step(a > 40 ? 40 : a < -40 ? -40 : a, 10); b = a * RAD * 1.3;
     C.next(); C.cap(x, y + 0.6, 4.8, x, y - 6, 4.8, HOLE); C.next(); C.cap(x + M.sin(b) * 7.6, y - M.cos(b) * 7.6, 1, x + M.sin(b) * 7.6, y - M.cos(b) * 7.6, 1, CLAP); C.next(); C.poly(BELL, bellSh, x, y, a);
   }
-  var HOLE = mat([INK, INK, INK], 0, 3), gut = mat([INK, SOOT, SOOT], 0, 3), belt = mat([B1, B2, B3], 0, 3);
+  var HOLE = mat([INK, INK, INK], 0, 3), gut = mat([INK, SOOT, SOOT], 0, 3), belt = mat([BD, BD, BR], 0, 3);
   function torso(K) {
     var h = K.hip, n = K.neck, m = K.mid, U = K.U; C.next(); C.cap(n[0] - U[0] * 5, n[1] - U[1] * 5, 6, m[0], m[1], 5.4, gut); C.cap(m[0], m[1], 5.4, h[0], h[1] + 0.4, 4.2, gut);
     C.next(); C.cap(h[0] - 3.6, h[1] + 1.4, 1.5, h[0] + 3.6, h[1] + 1.4, 1.5, belt);
@@ -68,7 +69,7 @@
 
   // ---------------------------------------------------------------- arms: iron, and gauntlets like buckets with one bronze rim
   var GAUN = [-10.6, -3.6, -9, -3.6, -1.6, -2.3, -1.6, 2.3, -9, 3.6, -10.6, 3.6], GFAR = 0, GUP = 1;
-  function gaunSh(x, y) { return x < -8.4 ? GFAR ? B2 : B3 : y * GUP > 0.5 ? GFAR ? I2 : I3 : GFAR ? I1 : I2; }
+  function gaunSh(x, y) { return x < -8.4 ? GFAR ? BD : BR : y * GUP > 0.5 ? GFAR ? I2 : I3 : GFAR ? I1 : I2; }
   function arm(K, far, what) {                               // 0 all, 1 the upper arm, 2 forearm and hand, 3 only what comes out of the mantle: gauntlet and hand
     var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
     if (what < 2) { C.next(); C.cap(s[0], s[1], 3.4, e[0], e[1], 2.6, far ? DARKI : IRONF); }
@@ -82,11 +83,11 @@
 
   // ---------------------------------------------------------------- the sword: cast, not forged; it widens to the point like the lip of a bell
   var BL = [2, -2, 16, -2.6, 26, -4, 36.4, -7, 34, -2, 31.6, 2.6, 2, 2], GRD = [0, -6, 3, -6, 3, 6, 0, 6];
-  function bladeSh(x, y) { var e = x < 16 ? -2 - (x - 2) * 0.043 : x < 26 ? -2.6 - (x - 16) * 0.14 : -4 - (x - 26) * 0.29; return y - e < 1.3 || x > 34.6 + y * 0.3 ? WHITE : x > 24 && x < 27 ? B2 : y > 1 ? I1 : I2; }
+  function bladeSh(x, y) { var e = x < 16 ? -2 - (x - 2) * 0.043 : x < 26 ? -2.6 - (x - 16) * 0.14 : -4 - (x - 26) * 0.29; return y - e < 1.3 || x > 34.6 + y * 0.3 ? WHITE : x > 24 && x < 27 ? BD : y > 1 ? I1 : I2; }
   function sword(K, B) {
     var a = K.s, c = M.cos(a * RAD), s = M.sin(a * RAD), x = K.grip[0], y = K.grip[1];
     C.next(); C.line(x - c * 8, y - s * 8, x + c * 2, y + s * 2, SOOT, 2);
-    C.next(); C.poly(BL, bladeSh, x, y, a, K.L / B.blade, 1); C.next(); C.poly(GRD, B2, x, y, a); C.next(); C.cap(x - c * 9, y - s * 9, 1.5, x - c * 9, y - s * 9, 1.5, belt);
+    C.next(); C.poly(BL, bladeSh, x, y, a, K.L / B.blade, 1); C.next(); C.poly(GRD, BR, x, y, a); C.next(); C.cap(x - c * 9, y - s * 9, 1.5, x - c * 9, y - s * 9, 1.5, belt);
   }
 
   // ---------------------------------------------------------------- the head: a round cap with the loop a bell hangs by, and a face that has heard it all before
@@ -104,10 +105,10 @@
     if (m < 0) for (y = 0; y < fh; y++) for (x = 0; x < fw >> 1; x++) { c = FB[y * fw + x]; FB[y * fw + x] = FB[y * fw + fw - 1 - x]; FB[y * fw + fw - 1 - x] = c; }
   }
   var CAPP = [-5.6, -4.4, -6, -1, -5.8, 3, -4.2, 6, -1.6, 7.4, 1.8, 7.4, 4.4, 6, 5.8, 3, 5.6, 1, 3, -4.6], LOOP = [-1.8, 7, -1.8, 10.4, 1.8, 10.4, 1.8, 7];
-  function capSh(x, y) { return y > 0.6 && y < 2.4 ? B1 : y < 0.6 ? B2 : x > -1.6 ? B3 : B2; }
+  function capSh(x, y) { return y > 0.6 && y < 2.4 ? x > -1.6 ? BR : BD : y < 0.6 ? B2 : x > -1.6 ? B3 : B2; }
   function face(K) {
     var yaw = C.near(0, 27 + K.look), a = C.step(K.r, 12), D = C.D, s = M.sin(yaw * RAD), r = a * RAD, ox, x = K.head[0], y = K.head[1];
-    C.next(); C.poly(LOOP, B2, x, y, a); C.next(); C.poly(CAPP, capSh, x, y, a, s < 0 ? -1 : 1); if (M.abs(yaw) > 104) return;
+    C.next(); C.poly(LOOP, BD, x, y, a); C.next(); C.poly(CAPP, capSh, x, y, a, s < 0 ? -1 : 1); if (M.abs(yaw) > 104) return;
     mask(D, yaw, M.abs(a) > 20 && D < 1.4); ox = M.abs(yaw) > 58 ? 1.4 * (s < 0 ? -1 : 1) : 0.8 * s; C.next(); C.stamp(FB, fw, fh, x + ox * M.cos(r) + 1.8 * M.sin(r), y - 1.8 * M.cos(r) + ox * M.sin(r), a);
   }
 
@@ -147,7 +148,7 @@
   var thigh = mat([INK, I1, I1], 0, 3), thighF = mat([INK, INK, I1], 0, 3), NECK = { pin: 'neck' };
   G.body('k5', {
     px: true, from: 'rival2', poses: 'rival', scale: [1.45, 1.64], face: 56, shoulder: 12, hipw: 3, drop: 3.4, arm: [14, 14.4], leg: [13.6, 13.4], ankle: 2.2, blade: 36, head: [6.4, 2.6],
-    armw: [3.4, 2.6, 2], legw: [3.7, 2.8, 2.4], cuff: false, solid: [6.4, 4.8, 4.2], over: over, smearCol: [WHITE, GOLD, B3, B2], smearW: 8, hub: [-3, 2],
+    armw: [3.4, 2.6, 2], legw: [3.7, 2.8, 2.4], cuff: false, solid: [6.4, 4.8, 4.2], over: over, smearCol: [WHITE, GOLD, P7.bronze[3], BD], smearW: 8, hub: [-3, 2],
     foot: [-3, -0.9, 6, -0.9, 6, 0.6, 3, 2, 2.4, 3.2, -2.4, 3.2, -3, 0.8],
     mat: { arm: IRONF, armF: DARKI, glove: IRON, gloveF: LINK, leg: thigh, legF: thighF, boot: IRONF, bootF: DARKI },
     cloth: [

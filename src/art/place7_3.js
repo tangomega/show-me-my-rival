@@ -66,9 +66,9 @@
     [226, 8, 1, 2, [[-3, -88, -15, -112, -13, -112, -2, -96]], 4]
   ];
   var THING = [
-    { id: 'moon', p: 0.12, x: 136, y: -114, w: 34, h: 34, dy: 17, to: 3, d: moon(14), beam: 1 },
-    { id: 'moon', p: 0.12, x: 136, y: -114, w: 48, h: 48, dy: 24, at: 4, to: 4, d: moon(22), beam: 1 },       // somebody went on cutting
-    { id: 'moon', p: 0.12, x: 136, y: -114, w: 72, h: 72, dy: 36, at: 5, d: moon(34), beam: 1 },
+    { id: 'moon', p: 0.12, x: 136, y: -114, w: 34, h: 34, dy: 17, to: 3, d: moon(14) },
+    { id: 'moon', p: 0.12, x: 136, y: -114, w: 48, h: 48, dy: 24, at: 4, to: 4, d: moon(22) },       // somebody went on cutting
+    { id: 'moon', p: 0.12, x: 136, y: -114, w: 72, h: 72, dy: 36, at: 5, d: moon(34) },
     { id: 'stairs', p: 0.42, x: 22, w: SN * SA + 4, h: SN * SB + 3, d: stairs, reach: 34, lit: 1, real: rail, rh: 40 },
     { id: 'half', p: 0.66, x: 14, w: 30, h: 50, dy: 5, to: 2, d: side(1), reach: 30, lit: 1, real: side(0) }
   ];
@@ -140,12 +140,9 @@
     for (k = -5; k < 5; k++) { p = [1.02, 1.34, 0.86, 1.46, 0.94, 1.22][(k + 6) % 6]; y = M.round(EYE * p); x = M.round(270 + (k + 0.5) * 52 * p); g.fillRect(x, y * 2, M.round(52 * p), 2); }
     return c;
   }
-  function beam(q) {                                                  // the light of the moon: two straight edges, one flat tone, down to the trees' feet
-    var h = 84, r = q.w / 2 - 3, c = canvas(r * 2 + 44, h), g = c.getContext('2d'), y; g.fillStyle = hex[BEAM]; for (y = 0; y < h; y++) g.fillRect(floor(y / 2), y, r * 2, 1); q.b = c; q.br = r;
-  }
 
   // ---------------------------------------------------------------------------------------------- build
-  function setup() { A = { fr: 0, seen: 0, step: -1, last: '', X: 90, dir: 1, h: {}, me: {}, st: null, floor: null, by: -1, t: 0 }; }
+  function setup() { A = { fr: 0, seen: 0, step: -1, last: '', X: 90, dir: 1, h: {}, me: {}, st: null, look: null, floor: null, by: -1, t: 0 }; }
   THING.sort(function (a, b) { return a.p - b.p; });
   // Every step is one small piece of work: see warm() in paint7.js
   function* paint() {
@@ -156,7 +153,7 @@
       m = mask(q.w, q.h, q.dy || 0, q.d); if (q.id === 'tree') q.rs = flat(m, GROUND);
       q.cv = q.id === 'tree' || q.id === 'moon' ? [flat(m, PAPER)] : [hole(m, -1, PAPER), hole(m, 1, PAPER)]; if (q.cv.length > 1) q.ring = ring(m);
       if (q.id !== 'tree') { q.tmp = canvas(m.w, m.h); q.tg = q.tmp.getContext('2d'); } yield;
-      if (q.reach) shed(m, q.p, 0, q.reach, LIT[q.lit], q); if (q.beam) beam(q); yield;
+      if (q.reach) shed(m, q.p, 0, q.reach, LIT[q.lit], q); yield;
     }
     for (s in SIGN) { f = { S: Q.cloth[4], G: Q.steel[2], F: Q.violet[4] }[s]; m = mask(48, 48, 24, SIGN[s]); A.h[s] = { m: m, cv: flat(m, f) }; } yield;
     for (s in POSE) { f = body(s); A.me[s] = []; yield; for (i = 0; i < 6; i++) { m = shrink(f, NEAR[i], 6); q = A.me[s][i] = { m: m, cv: i < 2 ? [flat(m, PAPER), flat(m, PAPER)] : [hole(m, -1, PAPER), hole(m, 1, PAPER)] }; shed(m, NEAR[i], 0, [2, 8, 14, 20, 28, 34][i], LIT[2], q); yield; } }
@@ -191,18 +188,26 @@
     }
     if (!done) me(g, n, l, cx, fy);
   }
+  // The light of the moon always lies where he stands: one flat slanted shape with two straight edges, from the top of the picture to his feet. While blades move
+  // the lens takes the place down two tones, so the shape is painted two tones up: he is never dark on dark
+  function shaft(g, cx, fy, y0, y1) {
+    var s = A.st, k = A.look ? A.look.dim : 0, x, y, m, b, e; if (!s) return; x = M.round((s.r.x - cx) / 2) * 2; m = MOON.x - cx * MOON.p; b = m - x; b = (b < 0 ? -1 : 1) / (abs(b) < 44 ? 6 : 4);
+    g.fillStyle = hex[k > 0.5 ? Q.wood[4] : k > 0.17 ? Q.wood[3] : BEAM];
+    for (y = y1; y > y0; y = e) { e = max(y0, fy + 5 - (floor((fy + 5 - y) * abs(b) + 0.001) + 1) / abs(b)); g.fillRect(x - 31 + (b < 0 ? -1 : 1) * floor((fy + 5 - y) * abs(b) + 0.001), e, 62, y - e); }
+  }
+  function cuts(g, n, cx, fy) { for (var i = 0, q, x; i < THING.length; i++) { q = THING[i]; x = q.x - cx * q.p - q.w / 2; if (q.id === 'tree' && there(q, n) && x + q.w > 0 && x < 180) put(g, q.cv[0], x, fy + q.y + (q.dy || 0) - q.h); } }      // a tree that was taken out stays white, light or no light
   function back(g, t, cx, fy, o) {
     var n = min(5, floor(Z.cl(o.k || 0) * 6 + 0.001)), l = POSE[o.last] ? o.last : '', i, q, x;
     if (n < A.step || t < A.t) A.by = -1; if (n > 1 && A.by === -1) A.by = -2 - t; if (A.by < -1 && t > 6 - A.by - 2) A.by = t; if (A.by >= 0 && t - A.by > 100) A.by = -1e9; A.t = t;
     if (n !== A.step || l !== A.last) stand(n, cx, l); x = A.X - cx * NEAR[n]; if (x < -30 || x > 210 || A.fr - A.seen > 1) stand(n, cx, l); A.seen = A.fr;      // out of the picture, or behind the drawing of a blow: nobody saw it go
     g.imageSmoothingEnabled = false; g.fillStyle = hex[AIR]; g.fillRect(0, 0, 180, fy - EYE);
-    for (i = 0; i < 3; i++) { q = THING[i]; if (there(q, n) && !A.h[o.held]) g.drawImage(q.b, Z.half(q.x - cx * q.p - q.br), fy + q.y); }
-    things(g, n, l, cx, fy, o.held, 0, 0.23);
+    things(g, n, l, cx, fy, o.held, 0.13, 0.25); shaft(g, cx, fy, 0, fy - EYE); cuts(g, n, cx, fy); things(g, n, l, cx, fy, o.held, 0, 0.13);      // the moon was cut out last: no branch bites it
     g.fillStyle = hex[GROUND]; g.fillRect(0, fy - EYE, 180, 100);
     g.save(); g.transform(1, 0, -cx / EYE, 1, -cx, fy); g.drawImage(A.floor, -180, -EYE, 540, 98); g.restore();
+    shaft(g, cx, fy, fy - EYE, fy + 5);
     for (i = 0; i < THING.length; i++) { q = THING[i]; if (q.s && there(q, n)) light(g, q.s, q.x, q.p, cx, fy, 1); }
     light(g, A.me[l][n].s, A.X, NEAR[n], cx, fy, A.dir);
-    things(g, n, l, cx, fy, o.held, 0.23, 9);
+    things(g, n, l, cx, fy, o.held, 0.25, 9);
   }
   R.Art.PLACE7[3] = { build: paint, back: back };
 
@@ -212,7 +217,7 @@
     Q.wood, Q.bone[1], Q.bone[2], Q.bone[3], Q.bone[5], Q.night[0], Q.night[3], Q.steel[1], Q.steel[2], Q.steel[3],
     Q.cloth[1], Q.cloth[2], Q.cloth[3], Q.cloth[4], Q.cloth[5], Q.gold[1], Q.gold[2], Q.gold[3], Q.gold[4], Q.violet[2], Q.violet[4]);
   R.Art.LOOK7[3] = function (q, t, cx, fy, o, st) {
-    var f = o.flash || 0; if (A && st) { A.st = st; A.fr++; }
+    var f = o.flash || 0; if (A && st) { A.st = st; A.look = q; A.fr++; }
     q.pal = PAL; q.amb = [1.28 + f * 0.2, 1.26 + f * 0.2, 1.22 + f * 0.2]; q.body = [1.02, 0.98, 0.94]; q.sky = [0.7, 0.62, 0.5];
     q.con = 1;
   };

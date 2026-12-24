@@ -13,8 +13,8 @@
   var LQ = [CL[1], CL[2], CL[3]], COATF = C.folds([0, 0, 0.10, 1, 0.20, 0, 0.34, -1, 0.5, 0, 0.62, -1, 0.80, 0, 0.90, 1]);
   function coatCol(U, V, T, inner) {
     if (inner) return V > 0.94 ? CL[1] : WO[0];
-    if (U < 0.03 || U > 0.97) return CL[1];
-    return V > 0.93 ? CL[1] : LQ[1 + COATF(U)];
+    if (U < 0.03 || U > 0.97) return CL[3];
+    return V > 0.93 ? CL[2] : LQ[1 + COATF(U)];
   }
 
   // ---------------------------------------------------------------- the face: one half of a mask, cut down the middle as with a saw, and nothing beside it
@@ -142,11 +142,21 @@
   clip('victory', [idl(0, 0, -7, REST, 0), { u: [24, 26, 0, 0.2], fg: 0.8, of: 1, a: [-9, 19], s: 190, e: 1 }, { u: [28, 32, 10, 0.05], fg: 0.6, of: 1 }, { u: [20, 14, -40, 0.3], fg: 1, of: 1 }, { u: [20, 10, -40, 0.35], fg: 1, of: 1 }, { u: [20, 11, -44, 0.4], fg: 1, of: 1 }]);
   clip('unmask', [{ u: [18, 34, 96, 0.3], fg: -1, of: 1, a: [-8.4, 15], s: 218, l: 20, e: 1 }, { u: [17, 34, 104, 0.45], fg: -1, of: 1, a: [-7.6, 14.4], s: 216, l: 20, e: 1 }, { u: [20, 34, 90, 0.4], fg: -1, of: 1, a: [-8.6, 15], s: 218, l: 20, e: 1 }, { u: [25, 26, 20, 0.5], fg: 0.4, of: 1, a: [-7, 13.6], s: 214, l: 20, e: 1 }, { u: [25, 12, -30, 0.4], fg: 1, of: 1, a: [-7, 10], s: 204, l: 20, e: 1 }, { u: [23, 7, -16, 0.35], fg: 1, of: 1, a: [-8, 8], s: 198, l: 20, e: 1 }, { u: [21, 12, -60, 0.5], fg: 1, of: 1, a: [-8, 11], s: 206, l: 20, e: 1 }, { u: REST, fg: 1, of: 1, a: [-8.4, 14], s: 214, l: 20, e: 1 }]);
 
+  // The world behind him is nearly black, so his red may never end in black: his outline is lacquer too; ahead and above the lamp makes it light
+  var RED = new Uint8Array(256); RED[CL[1]] = RED[CL[2]] = RED[CL[3]] = 1;
+  function after(C, K) {
+    var D = C.D, X, Y, c, x0 = M.max(2, C.X0 - M.ceil(72 * D)), x1 = M.min(C.W - 3, C.X0 + M.ceil(72 * D)), y0 = M.max(2, C.Y0 - M.ceil(104 * D)), y1 = M.min(C.H - 3, C.Y0 + 8), l, rr, u, d, dark = NI[0], d0 = CL[0];
+    for (Y = y0; Y < y1; Y++) for (X = x0; X < x1; X++) {
+      c = C.at(X, Y); if (c !== dark && c !== d0) continue; l = C.at(X - 1, Y); rr = C.at(X + 1, Y); u = C.at(X, Y - 1); d = C.at(X, Y + 1); if (l && rr && u && d) continue;
+      if (!rr && RED[l] || !u && RED[d] || !l && RED[rr] || !d && RED[u]) C.glow(X, Y, CL[1], true);
+    }
+  }
+
   G.body('k3', {
     px: true, from: 'rival2', poses: 'rival', scale: [1.45, 1.66], face: 38, shoulder: 7.6, hipw: 2.5, drop: 3.2, arm: [11, 11.4], leg: [14.2, 14.2], ankle: 2, blade: 35.4, head: [8.4, 1.6],
     armw: [2.6, 2, 1.6], legw: [2.4, 1.9, 1.5], bladeu: 1.2, quillon: 3, cuff: false, guard: guard, steel: [NI[0], ST[1], ST[2], ST[3], BO[3], BO[5]],
     mat: { arm: lacq, armF: lacqF, glove: glove, gloveF: lacqF, leg: hose, legF: hoseF, boot: hose, bootF: hoseF },
-    greatArm: true, solid: [5, 4.8, 3.2], over: over,
+    greatArm: true, solid: [5, 4.8, 3.2], over: over, after: after,
     cloth: [
       { id: 'coat', C: 13, N: 6, th: [8, 352], pin: 'hip', top: [4.4, 5.6], drop: -2, hem: [7.4, 9.6], len: 25, mem: 0.10, air: 1.6, flutter: 0.4, still: true, col: coatCol, sub: 2 }
     ],
