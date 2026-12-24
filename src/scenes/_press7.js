@@ -11,6 +11,7 @@
     var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, told_ = 0;
     function d() { return S.duel; }
     function save() { if (!G.save() && R.Save.stale) { G.reboot(); return false; } return true; }
+    function way() { var a = d().altar; return ((G.run.seed >>> 0) + (a.pressed | 0)) % 3; }                                     // which of the three roads to the edge: never the same one twice running
     function sync() { G.run.pHp = Math.max(0, d().p.hp); }
 
     // what the numbers do while the bodies move
@@ -27,14 +28,14 @@
     // The exchange that opened it has been resolved; its blow is held. was: the health on screen stays as it is.
     function* begin(res) {
       var p = H.of(d()), n = p.held; on = true; S.rSigil = S.pSigil = 'gone';
-      yield* T.open(res.pm, { hit: function () { hold(n); }, fall: function () {}, hurt: function () {} });
+      yield* T.open(res.pm, { hit: function () { hold(n); }, fall: function () {}, hurt: function () {} }, way());
       yield* loop();
     }
     function* loop() {
       var p, i, m, o, sealed, run = G.run;
       on = true; S.noSkip = true;
       while ((p = H.of(d()))) {
-        i = p.n; held = p.held; T.freeze(i, p.path.charAt(0));
+        i = p.n; held = p.held; T.freeze(i, p.path.charAt(0), way());
         sealed = yield* ask();
         m = S.choice; if (!sealed) return;
         if (m === 'B') {
@@ -68,7 +69,7 @@
         if (!save()) { yield function () { return false; }; return null; }
       }
       o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.gain, c: 21, risk: '\u2665-' + o.hit, dead: o.dead, tag: o.ends && o.carryWin ? 'NEXT -' + o.carryWin : o.wins ? 'ENDS IT' : null, col: 21, t: 0.25 }; }
+      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.gain, c: 21, risk: '\u2665-' + o.hit, dead: o.dead, tag: o.ends && o.carryWin ? 'NEXT -' + o.carryWin : o.wins ? 'ENOUGH' : null, col: 21, t: 0.25 }; }
       A.odds(q);
       m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD()) AUD().breath && AUD().breath(true);
@@ -94,8 +95,8 @@
       if (!ask_ || !S.input) return;
       o = ask_.o; p = S.press === 'B';
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
-      R.Font.draw(g, 'YOU HOLD ' + o.held + '. PRESS ON?', 90, L.bandY + 6, 21, C2);
-      R.Font.draw(g, (o.ends && o.carryWin ? 'WIN: NEXT FORM -' + o.carryWin : o.wins ? 'WIN: IT ENDS' : 'WIN: HOLD ' + o.total) + '  TIE: ' + o.tie + '  LOSE: ' + o.keep, 90, L.bandY + 15, 9, C2);
+      R.Font.draw(g, 'YOU HOLD ' + o.held + ', IT HAS ' + o.hp + '. PRESS ON?', 90, L.bandY + 6, 21, C2);
+      R.Font.draw(g, (o.ends && o.carryWin ? 'WIN: NEXT FORM -' + o.carryWin : 'WIN: ' + o.total) + '   TIE: ' + o.tie + '   LOSE: ' + o.keep, 90, L.bandY + 15, 9, C2);
       s = 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10'; g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 11); R.Font.draw(g, s, 90, L.arenaY + 4, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : 21); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 90, y + 4 + (p ? 1 : 0), 23, C2);
