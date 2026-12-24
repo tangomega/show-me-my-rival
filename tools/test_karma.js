@@ -22,13 +22,13 @@ console.log('== 1. every ending sets a piece of its own');
     for (const b of W) if (b !== s[4]) { const g = K.form(scars(s.slice(0, 4) + b + s[5])); ok(g[2] !== f[2] && g[1] === f[1], 'fight 5 alone changes stage 3: ' + s + ' / ' + b); }
     sigs[s] = sig(at7(s, 1));
   }
-  eq(all.size, 9, 'nine middles');
+  eq(all.size, 18, 'nine middles, under two openings');
   let same = 0; for (const s in sigs) for (let i = 0; i < 6; i++) for (const b of W) if (b !== s[i] && sigs[s.slice(0, i) + b + s.slice(i + 1)] === sigs[s]) { if (!same++) console.log('  the same fight: ' + s + ' with fight ' + (i + 1) + ' ended ' + b); }
   eq(same, 0, 'another ending in any one fight is another seventh fight'); eq(new Set(Object.values(sigs)).size, 729, 'and no two runs share one');
-  eq([K.stage(scars('S'), 2), K.stage(scars('SG'), 2), K.stage(scars('SG'), 3), K.form(scars('SGFSF'))], [null, 6, null, [1, 6, 7, 4]], 'nothing is said before its fight is won');
+  eq([K.stage(scars('S'), 2), K.stage(scars('SG'), 2), K.stage(scars('SG'), 3), K.form(scars('SGFSF'))], [null, 6, null, [8, 6, 7, 4]], 'nothing is said before its fight is won');
   eq([K.form(null), K.recital(scars('SGFSG')), K.cause([], 2)], [null, null, null], 'and nothing from nothing');
   eq(K.cause(scars('SGFSgB'), 3), { n: 5, blow: 'G', room: 'wake', met: true, betrayed: false, twice: true }, 'the ending that called it');
-  const run = at7('SGFSFB', 1); eq([run.form7, RUN.omen(run), RUN.cause7(run, 2).n, RUN.cause7(run, 3).n, RUN.cause7(run, 4).n], [[1, 6, 7, 4], 7, 2, 5, 6], 'on the run');
+  const run = at7('SGFSFB', 1); eq([run.form7, RUN.omen(run), RUN.cause7(run, 2).n, RUN.cause7(run, 3).n, RUN.cause7(run, 4).n], [[8, 6, 7, 4], 7, 2, 5, 6], 'on the run');
   run.form7 = [1, 2, 5, 4]; eq([RUN.cause7(run, 2), RUN.cause7(run, 3)], [null, null], 'a stage no ending called names none');
 }
 console.log('== 2. a challenge met makes its stage fiercer');

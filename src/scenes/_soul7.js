@@ -20,7 +20,7 @@
 
     function kind() { var a = S.duel.altar; return a ? a.soul : null; }
     api.kind = kind;
-    api.place = function (duel) { var a = (duel || S.duel).altar; return a.soul ? PLACE[a.soul] : a.act; };
+    api.place = function (duel) { var a = (duel || S.duel).altar; return a.soul ? PLACE[a.soul] : a.act === 8 ? 1 : a.act; };      // the six are fought in the altar's place
     // How far the place has come, 0 to 1 over all four stages: with the trust, or with what he has lost.
     api.k = function () {
       var a = S.duel.altar, x = a.soul === 'G' ? a.trust / a.need : 1 - Math.max(0, S.duel.r.hp) / S.duel.r.maxHp;

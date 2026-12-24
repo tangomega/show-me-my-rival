@@ -20,6 +20,7 @@
 
   function other(side) { return side === 'p' ? 'r' : 'p'; }
   function altarOf(duel) { return duel.altar && R.Altar ? duel.altar : null; }   // the seventh fight's rules (game/altar.js)
+  function sixOf(duel) { var a = altarOf(duel); return a && a.six ? a.six : null; }   // the six ghosts of the seventh fight: health counts them
   function trialOf(duel) { return duel.trial && R.Trials ? duel.trial : null; }  // the rules of duels 1 to 6 (game/trials.js)
   function boonOf(id) { return R.Boons && R.Boons.byId[id]; }
   function isLow(f) { return f.hp <= Math.ceil(f.maxHp / 3); }
@@ -130,6 +131,7 @@
     var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
     if (!(n > 0) || f.hp <= 0) return false;
     if (side === 'r' && st.duel.trial && st.duel.trial.fresh) return false;     // another ghost stands there now
+    if (side === 'r' && sixOf(st.duel) && sixOf(st.duel).fresh && (name === 'guardBroken' || name === 'sealed')) return false;
     // While the Rival holds a stolen move each side already has only two: no seal lands, and a broken guard strains instead.
     if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {
       if (name === 'guardBroken' && st.strain) st.strain[side] = 1;
@@ -206,7 +208,7 @@
 
   function heal(st, side, n) {
     var f = st.duel[side];
-    if (!(n > 0) || f.hp <= 0) return 0;
+    if (!(n > 0) || f.hp <= 0 || side === 'r' && sixOf(st.duel)) return 0;       // nobody gets up again
     var h = Math.min(Math.floor(n), f.maxHp - f.hp);
     if (h <= 0) return 0;
     f.hp += h;
@@ -326,6 +328,13 @@
     var f = st.duel[side];
     if (f.status.bleed <= 0 || f.hp <= 0) return;
     f.status.bleed--;
+    if (side === 'r' && sixOf(st.duel)) {                      // a ghost has no blood to lose, but it weakens them all. One that bled to death does not even feel it
+      var al = st.duel.altar;
+      if (al.six.blows[al.six.i] === 'B') st.ev.push({ t: 'resist', move: 'B' });
+      else if (al.poise.r < al.max.r - 1) { al.poise.r++; st.ev.push({ t: 'poise', side: 'r', n: 1, by: 'bleed' }); }
+      if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
+      return;
+    }
     if (side === 'r' && altarOf(st.duel) && R.Altar.wheel(st.duel) && R.Altar.wheel(st.duel).top === 'B') {   // he has bled to death before
       st.ev.push({ t: 'resist', move: 'B' });
       if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
@@ -418,8 +427,9 @@
         // move sealed for both, the two moves left always contain a dominant one and the duel locks.
         res.rupture = true;
         ev.push({ t: 'rupture', move: pm });
-        for (i = 0; i < 2 && P.hp > 1 && RV.hp > 1; i++) {      // both pay, or nobody does
+        for (i = 0; i < 2 && P.hp > 1 && (RV.hp > 1 || sixOf(duel)); i++) {      // both pay, or nobody does
           side = i === 0 ? 'r' : 'p';
+          if (side === 'r' && sixOf(duel)) { al.six.chip = 1; continue; }        // they pay in balance
           f = duel[side];
           if (f.hp > 1) {
             hurt(st, side, 1, 'rupture');
@@ -513,6 +523,14 @@
         dmg = HIT_CAP;
       }
 
+      if (sixOf(duel)) {
+        dmg = R.Altar.sixHit(duel, res, w, pm, dmg);
+        if (res.six.none) {                                    // nothing was there to cut: the pips stay lit, and one more
+          duel.tension = Math.min(TENSION_MAX, Math.max(T, duel.tension) + R.Altar.TUNE.NONE);
+          if (duel.tension > T) ev.push({ t: 'tension', n: duel.tension, from: T });
+        }
+      }
+
       hurt(st, l, dmg, 'exchange');
       xw.dealt = xl.taken = dmg;
       xw.dmg = xl.dmg = dmg;
@@ -520,7 +538,7 @@
 
       if (L.hp <= 0) lethal(st, l, xl.my, xl.their);
 
-      if (wm === 'F' && L.hp > 0 && !res.resisted) {          // Feint beat Guard: guard break (not on a guard that knows it)
+      if (wm === 'F' && L.hp > 0 && !res.resisted && !(res.six && res.six.none)) {          // Feint beat Guard: guard break (not on a guard that knows it)
         if (applyStatus(st, l, 'guardBroken', 1)) { xw.brokeFoe = true; xl.brokeSelf = true; }
       }
       if (called && w === 'p' && pm !== called) {             // Called Shot missed: the Rival staggers
@@ -620,6 +638,7 @@
         c.pendingEvents = [];
         r = doResolve(c, MOVES[j], MOVES[i]);
         v = r.dmgP - r.dmgR + r.healR - r.healP + BREAK_VALUE * (r.brokenP - r.brokenR);
+        if (r.six) v += r.dmgR - R.Altar.TUNE.V_FELL * r.dmgR - (r.six.none ? R.Altar.TUNE.V_NONE : 0);     // counted in ghosts, not in health
         if (r.poiseP !== undefined) v += R.Altar.TUNE.V_STRAIN * (r.poiseP - r.poiseR) + (c.altar.stolen ? R.Altar.TUNE.V_HOLD : 0);
         if (c.altar && c.altar.str) v -= BREAK_VALUE * ((c.altar.str.open || 0) - (duel.altar.str.open || 0));   // it opens when the string ends
         if (trialOf(c)) v += R.Trials.value(duel.trial, c);

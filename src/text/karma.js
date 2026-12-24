@@ -13,7 +13,7 @@
     B: { name: 'NEUTRAL', act: ['', ''], next: ['', ''], back: 'Next fight: it comes back unchanged.' },
     // By fight: which piece of the seventh this ending sets, and what each character makes of it (two short lines under the header).
     piece: [null,
-      { head: 'HOW FIGHT 7 BEGINS', S: ['THREE BLOWS', 'AT ONCE'], G: ['IT STANDS', 'FIRM'], F: ['IT LIES', 'AT FIRST'] },
+      { head: 'HOW FIGHT 7 BEGINS', S: ['THE SIX YOU', 'KILLED RISE'], G: ['IT STANDS', 'FIRM'], F: ['IT LIES', 'AT FIRST'] },
       { head: 'THE 2ND STAGE OF FIGHT 7' },
       { head: 'WHAT IT BRINGS TO FIGHT 7', S: ['ITS STRIKE', '+1'], G: ['3 HITS OF', 'YOURS -1'], F: ['IT LIES', 'MORE'] },
       { head: 'WHAT YOU BRING TO FIGHT 7', S: ['YOUR', 'STRIKE +1'], G: ['\u2665+2 EACH', 'STAGE'], F: ['1ST STANCE', 'IS TRUE'] },

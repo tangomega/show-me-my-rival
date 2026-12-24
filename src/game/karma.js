@@ -14,6 +14,7 @@
   var KINDS = ['S', 'G', 'F', 'B'], CHARS = ['S', 'G', 'F'], FIGHTS = 6;
   var STAGE = { S: 5, G: 6, F: 7, B: 2 };          // the movement of the seventh fight (R.Run.MOVEMENTS) each character calls
   var TWICE = { S: 3, G: 2, F: 3, B: 3 };          // the one that comes third when both endings were the same
+  var SIX = 8;
   // The piece of the seventh fight that the ending of fight n sets: how he opens, the second stage, what he brings, what you
   // carry, the third stage, the rule his last stage brings back.
   var PIECE = [null, 'open', 'stage2', 'brings', 'carry', 'stage3', 'last'];
@@ -64,7 +65,8 @@
     if (k === 2) return a ? STAGE[a.blow] : null;
     return !b ? null : a && a.blow === b.blow ? TWICE[b.blow] : STAGE[b.blow];
   }
-  function form(scars) { var a = stage(scars, 2), b = stage(scars, 3); return a && b ? [1, a, b, 4] : null; }
+  // The movements of the seventh fight. A ruthless first ending opens it with the six you killed (8), any other with the altar (1). A pure route opens in its own way.
+  function form(scars) { var a = stage(scars, 2), b = stage(scars, 3); return a && b ? [blow(scars, 1) === 'S' && !pure(scars) ? SIX : 1, a, b, 4] : null; }
   // The rule the last stage brings back (a movement id), or null.
   function last(scars) { var c = scarOf(scars, 6); return c && isChar(c.blow) ? STAGE[c.blow] : null; }
   // The character of fight n's ending, or null.

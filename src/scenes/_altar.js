@@ -26,27 +26,29 @@
     var E = R.Engine, G = R.Game, A = R.Altar, S = K.S, L = K.L, run = G.run, AU = R.Audio;
     var st = R.Stage.create({ sfx: function (n, p) { sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return L.floorY; } });
     var AR = { y: 0, h: 0 }, P = st.p, V = st.r, room = { st: st, id: 'altar' }, F = R.False7.create(K, st, room);
+    var six = R.Six7.create({ S: S, st: st, run: run });      // movement 8: the bodies and their comings and goings (_six7.js)
     var hold = false, card = null, habit = null, habitT = 0, shown = null, know = null, mind = null, wheel = null, bet = null, ended = false, odds = {}, law = null, lawC = 10, lawT = 0, roll = 0, stripT = 1;
-    var bars = { p: 0, r: 0, fp: 0, fr: 0 }, choosing = null, fly = null, name = null, lit = 0, boltT = 3, boltN = 0, lates = 0, brokeT = 0, soul = null;
+    var sixv = null, bars = { p: 0, r: 0, fp: 0, fr: 0 }, choosing = null, fly = null, bare = false, name = null, lit = 0, boltT = 3, boltN = 0, lates = 0, brokeT = 0, soul = null;
 
     function sfx(n, q) { if (AU) AU.sfx(n, q); }
     function ui(k, v) { var u = (R.Text.ui || {})['seventh_' + k] || ''; if (v) for (var q in v) u = u.replace('{' + q + '}', v[q]); return u; }
     function line(k, v) { return K.taunt('seventh_' + k, v) || null; }
-    function act() { return soul ? soul.place() : S.duel.altar.act; }                     // the place: a pure route has its own
+    function act() { return soul ? soul.place() : S.duel.altar.act === 8 ? 1 : S.duel.altar.act; }      // the place: a pure route has its own, the six are fought in the altar's
     function opts() {
       var D = S.form;
       return { who: D.who, mask: D.mask || (D.who === 'rival' ? S.rvOpts[0].mask : null), swap: !!D.swap && S.duel.phase === 1, souls: Math.min(66, (G.meta.memory && G.meta.memory.deaths) || 0), k: 0, held: S.duel.altar.stolen, flash: 0 };
     }
     function read() {                          // the public state of the rules, once per change
-      var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act(), e;
-      soul.read(); e = habit && habit.id; wheel = A.wheel(d); know = A.known(d); habit = know.habit; if (habit && habit.id !== e) habitT = 0.6; bet = a.bet ? A.betOn(d) : null;
+      var d = S.duel, a = d.altar, i = wheel ? wheel.i : -1, t = act(), e, no6;
+      soul.read(); e = habit && habit.id; wheel = A.wheel(d); if (!a.six) sixv = null; know = A.known(d); habit = know.habit; if (habit && habit.id !== e) habitT = 0.6; bet = a.bet ? A.betOn(d) : null;
       if (wheel && i >= 0 && i !== wheel.i) { i = (wheel.i - i + 6) % 6; roll = (i > 3 ? i - 6 : i) * 11; }
-      st.opts.held = a.stolen;
+      st.opts.held = a.stolen; sixv = A.six(d);
       bars.p = a.poise.p / a.max.p; bars.r = a.poise.r / a.max.r;
       if (AU && AU.stake && a.bet) AU.stake(a.bet.stake);
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
-      if (reciting) { law = 'HOW YOU ENDED IT: ' + (reciting.i + 1) + ' OF ' + reciting.of; lawC = 21; }
+      if (a.six) { no6 = A.six(d).no; law = d.over ? null : no6 ? ui('six_law', { move: WORD[no6] }) : ui(A.six(d).blow === 'B' ? 'six_law_B' : 'six_law_bare'); lawC = no6 ? MCOL[no6] : 9; }
+      else if (reciting) { law = 'HOW YOU ENDED IT: ' + (reciting.i + 1) + ' OF ' + reciting.of; lawC = 21; }
       else if (know.n) { law = ui('law_' + know.law); lawC = 21; }
       else if (a.toll !== null) { law = a.toll === 0 ? 'NO STANCE. ALL HITS x' + A.tuned(d, 'TOLL_X') : a.toll === 1 ? 'NEXT: BLIND, x' + A.tuned(d, 'TOLL_X') + '. CLASH WAITS' : 'BELL IN ' + a.toll + '. A CLASH HOLDS IT'; lawC = a.toll === 0 ? 22 : a.toll === 1 ? 19 : 25; }
       else if (a.bet) { law = bet ? 'IT BETS ' + a.bet.stake + ' YOU REPEAT ' + WORD[bet] : 'NO BET THIS TURN'; lawC = a.bet.stake === 3 ? 19 : 22; }
@@ -73,7 +75,13 @@
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
         o.dead = !!l && l.dead || !!c && c.dead && !!soul.kind();
         o.c = !w ? 9 : 21;
-        if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
+        if (a.six && w) {
+          o.hit = w.r ? 'FELL ' + w.r : 'NO HIT'; o.c = w.r ? 21 : 8;
+          if (A.six(S.duel).no === m && !w.r) { o.tag = ui('six_tag'); o.col = 8; }
+          else if (w.r > 1) { o.tag = w.poise ? 'BREAKS ' + w.r : 'TAKES TWO'; o.col = 23; o.hot = true; }
+          else if (w.over === 'p') { o.tag = 'ENDS IT'; o.col = 23; o.hot = true; }
+        }
+        else if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
         else if (w && w.held) { if (!reciting) { o.tag = 'HOLDS ON'; o.col = 9; } }
         else if (w && !w.r) { o.tag = 'BLOCKED'; o.col = o.c = 8; }
         else if (a.burn === m) { o.tag = 'BURNS +' + A.TUNE.BURN; o.col = 22; }
@@ -92,9 +100,9 @@
       if (AU && AU.intensity) AU.intensity(Math.min(1, x));
     }
     function at(a) { return st.screenX(a); }
-    function num(side, text, col, big, up) { var a = side === 'p' ? P : V, f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = a; }
+    function num(side, text, col, big, up, stay) { var a = side === 'p' ? P : V, f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = stay ? null : a; }
     var row = 0, torn = S.duel.altar.stolen;     // torn: the button that is out of the panel right now
-    function word(text, col, big) { K.floatText(text, 90, L.arenaY + 34 + (row % 3) * 13, col, big); row++; }
+    function word(text, col, big) { K.floatText(text, 90, L.arenaY + (sixv ? 42 : 34) + (row % 3) * 13, col, big); row++; }
 
     // press7: a blow held in the air (_press7.js)
     var press = R.Press7Scene && st.storm ? R.Press7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, line: line, cfg: function () { return K.cfgOf(S.duel); },
@@ -103,7 +111,7 @@
     soul = R.Soul7Scene.create({ S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx });      // the three pure routes (_soul7.js)
     // A fight that opens in the middle: everything where it stands.
     st.setAct(act(), opts());
-    P.x = P.px = 58; V.x = V.px = 122; st.setWheel(S.duel.altar.wheel);
+    P.x = P.px = 58; V.x = V.px = 122; st.setWheel(S.duel.altar.wheel); if (S.duel.altar.six) six.restore(S.duel.altar.six);
     read(); bars.fp = bars.p; bars.fr = bars.r;
     room.music = S.form.music;
     if (AU && AU.tollCount && S.duel.altar.toll !== null) AU.tollCount(S.duel.altar.toll, 0);
@@ -127,6 +135,11 @@
       st.setWheel(null); wheel = null; law = null;
       if (AU) AU.music(S.form.music, 1.4);
       name = { t: 0, a: 'DUEL 7', b: String(R.Text.forge && rec.key ? R.Text.forge.name(rec.key) : 'THE ALTAR').toUpperCase() };
+      if (S.duel.altar.six) {                  // nobody is waiting for you here
+        name.b = ui('act_8'); t = mem ? line('mem_' + mem) : null;
+        yield* st.quick(six.intro(S.duel.altar.six, function () { K.say(t || line('m8'), true); }));
+        read(); stripT = 0; cards(S.form.cards); return;
+      }
       if (soul.kind()) { name.b = R.Text.karma.names[soul.kind()][0]; st.p.x = st.p.px = 20; st.r.x = st.r.px = 150; yield 1.1; t = soul.opener(); }
       else yield* st.quick(st.enter(1));
       if (mem) t = line('mem_' + mem); if (!t && !soul.kind()) t = line('intro_1');
@@ -186,7 +199,7 @@
 
       // What it shows
       shown = null;
-      yield* st.tell(sealed.shown ? sealed.tell : null, { beat: beat });
+      yield* (a.six ? six : st).tell(sealed.shown ? sealed.tell : null, { beat: beat });
       shown = { tell: sealed.shown ? sealed.tell : null };
       S.tell = shown.tell; S.noStance = !shown.tell;
       var info = R.Combat.info(duel);
@@ -280,12 +293,14 @@
       shown = null; S.rSigil = 'open'; S.pSigil = 'open'; S.shownR = res.rm; S.shownP = res.pm;
       if (was.burn === res.pm) { st.kit.burst('ember', P.x, -24, 12, -Math.PI / 2, 3, 1.6); P.trail = 0.5; }
       if (res.over && !fin) { r = {}; for (e in res) r[e] = res[e]; r.over = null; }
-      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else yield* st.exchange(r, {
-        pm: res.pm, rm: res.rm, beat: was.beat, last: was.beat === null || was.beat === 2, next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : null,
+      var own = res.six ? six.options(res) : {};
+      if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else yield* st.exchange(r, {      // press7
+        pm: res.pm, rm: res.rm, beat: was.beat, last: !own.next && (was.beat === null || was.beat === 2), next: was.beat !== null && was.beat < 2 && !res.over ? 'x' : own.next || null, force: own.force,
         heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || res.burned, fatal: fin && res.over === 'p' && S.duel.phase === 4 || res.over === 'r', hit: hitter(res, was)
       });
       if (was.beat !== null && was.beat < 2) S.rSigil = S.pSigil = 'gone';
       for (i = 0; i < ev.length; i++) side(ev[i]);
+      if (res.six) { if (!res.over) S.rSigil = S.pSigil = 'gone'; if (res.six.broke) word(ui('six_break'), 23, true); if (res.six.cut) word(ui('six_gone'), 19); yield* six.after(res); }
       if (res.late) yield* reflection(res);
       if (res.play && !res.over) {               // one of the six, answered or not
         word(res.play.right ? R.Text.forge.right : R.Text.forge.wrong, res.play.right ? 21 : 19); sfx(res.play.right ? 'mind' : 'tick_low');
@@ -318,8 +333,10 @@
           if ((n = sumBy(ev, 'r', ['wrench']))) { K.hurt('r', n); num('r', '-' + n, 19); }
           strain(res); return;
         }
-        n = sumBy(ev, ls, null, ['late', 'stagger']); K.hurt(ls, n);
-        num(ls, n > 0 ? '-' + n : '0', n > 0 ? 19 : 8, n >= 4 || res.doubled);
+        n = sumBy(ev, ls, null, ['late', 'stagger', 'posture']); K.hurt(ls, n);
+        if (res.six) { if (res.six.to > res.six.from || res.over) law = ' '; six.hit(res); if (sixv) for (e = 0; e < res.six.felled; e++) sixv.past[sixv.i++] = 'f'; }
+        if (res.six && ls === 'r') { if (res.six.none) { num('r', ui('six_none'), 8, true, 0, true); sfx('resist'); } else if (n) num('r', n > 1 ? ui('six_two') : ui('six_one'), n > 1 ? 23 : 21, n > 1, 0, true); else num('r', '0', 8); }
+        else num(ls, n > 0 ? '-' + n : '0', n > 0 ? 19 : 8, n >= 4 || res.doubled);
         n = sumBy(ev, w, null, ['late', 'stagger']); if (n) { K.hurt(w, n); num(w, '-' + n, 19); }
         if (ls === 'p') E.buzz(res.guardBreak ? [20, 40, 20] : 30);
         if (res.guardBreak && !res.stagger) num(ls, 'GUARD BROKEN', 28, false, 12);
@@ -334,7 +351,7 @@
         else if ((e = has(ev, 'edge'))) word('ITS BEST BLOW +' + e.n, 19);
         else if (res.unlearned) word('NEVER LEARNED +' + A.TUNE.UNLEARNED, 21);
         else if (res.resisted) word(WORD[res.pm] + ' HALVED', 8);
-        else if (has(ev, 'overkill') && w === 'p') word('OVERKILL', 23, true);
+        else if (has(ev, 'overkill') && w === 'p' && !res.six) word('OVERKILL', 23, true);
         if (S.duel.tension === 0 && res.tensionBefore > 0) S.pipPop = 0.3;
         strain(res);
       };
@@ -364,10 +381,11 @@
       yield* st.bet(b.on, b.stake);
     }
     function comment(res, sealed, pm, was) {
-      var t = null, ev = res.events, a = S.duel.altar;
+      var t = null, ev = res.events, a = S.duel.altar, i;
       if (soul.kind()) return null;            // it has its own words, or none
       if (!S.lowSaid.r && S.duel.r.hp * 3 <= S.duel.r.maxHp) S.lowSaid.r = true;
       if (res.stagger) return line('balance_p');
+      if (res.six) { i = res.six; if (i.none) return line('six_none'); if (i.to > i.from && G.crng.chance(0.6)) return line('six_in'); }
       if (has(ev, 'learn')) return line('learn') || line('unlearned');
       if (has(ev, 'return')) return line('return');
       if (res.burned) return line('burned');
@@ -419,11 +437,12 @@
       G.save();
       if (AU && (!so || slain)) AU.music(null, sting ? 1.6 : 0.5);
       S.hp.r = 0; S.lag.r = Math.min(S.lag.r, 1);
-      if (so) yield* soul.fall(so, slain); else yield* st.quick(st.finisher(m, old.altar.act, sting));
+      if (so) yield* soul.fall(so, slain); else yield* st.quick(st.finisher(m, soul.place(old), sting));
       if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); }
       if (trick) yield* F.play(trick.id, { to: duel.altar.act, act: old.altar.act, duel: duel, hp: duel.p.hp, again: trick.again, line: falseLine });
       else if (!so) { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
+      if (old.altar.six) { bare = true; if (sting) six.bare(st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask); else yield* gathering(duel, true); }
       S.duel = duel; K.setForm(duel); torn = null;
       if (AU) AU.music(S.form.music, 0.25);
       if (AU && AU.tollCount && duel.altar.toll !== null) AU.tollCount(duel.altar.toll, 0);
@@ -432,10 +451,14 @@
       name = { t: -0.4, a: null, b: soul.kind() ? soul.plate(duel) : ui('act_' + act()), c: !cause || soul.kind() ? null : cause.twice ? R.Text.forge.twice : R.Text.forge.causeOf(cause), col: cause ? R.SceneForge.LIT[cause.blow] : 10 };
       K.setLegal(); read();
       if (soul.kind()) { E.flash(so === 'S' ? 1 : 23, 0.12); st.setAct(act(), opts()); st.opts.k = soul.k(); P.x = P.px = 50; V.x = V.px = 130; yield so === 'S' ? 0.25 : 0.6; }
-      else yield* st.quick(st.transition(soul.place(old), act(), opts()));
+      else {
+        if (old.altar.six && !sting) six.end();
+        yield* st.quick(st.transition(soul.place(old), act(), opts()));
+        if (old.altar.six && sting) yield* gathering(duel, false);
+      }
       st.setWheel(duel.altar.play ? null : duel.altar.wheel);
       if (duel.altar.stolen) yield* theft(duel.altar.stolen);
-      base = duel.r.hp; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; S.lowSaid.r = false;
+      bare = false; base = duel.r.hp; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; S.lowSaid.r = false;
       for (i = 1; i <= base; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); if (i & 1) sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.03; }
       K.syncHp(); read(); heat();
       read(); ended = false; stripT = 0;
@@ -445,6 +468,11 @@
       S.noSkip = false;
     };
 
+    // The last of the six is down, and the man himself comes in for his blades (after the false ending: when he has cut it).
+    function* gathering(duel, last) {
+      K.say(line('arm')); if (AU && last) AU.music('altar1', 0.4);
+      yield* st.quick(six.gather(duel.altar.wheel.spokes, st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask, last)); S.bub = null;
+    }
     function falseLine(id, again) { return line('false_' + (id !== 'over' ? id : again ? 'again' : 'cut')); }      // his first words when it breaks
     function* last(text, sec) {                // his line while the picture is already going: nobody waits for a full stop
       var until = S.clock + sec;
@@ -472,7 +500,7 @@
         G.duelOver('p');
       } else {
         if (AU) AU.music(null, 1.2);
-        E.buzz(200);
+        E.buzz(200); if (S.duel.altar.six) six.close();
         if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P)); else yield* st.quick(st.defeat());      // the last thing you did to him
         t = soul.kind() === 'S' ? null : line('death_' + S.duel.altar.act); S.dying = 0.001;
         yield* last(t, 1.2);
@@ -486,6 +514,7 @@
     room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || (kind === 'honesty' && !S.tell); };
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
     room.place = function () { return 0; };
+    room.bare = function () { return bare; };      // the six are down and nobody stands there yet: he has no health to show
     room.choosing = function () { return (choosing ? choosing.kind : null) || (soul.asking() ? 'word' : null); };
 
     // ---------------------------------------------------------------- frame
@@ -521,7 +550,7 @@
       for (var i = 0; i < 5; i++) { if (ok) g.fillRect(x + 2 + i, y + (i < 2 ? 4 + i : 7 - i), 2, 2); else { g.fillRect(x + 2 + i, y + 2 + i, 2, 1); g.fillRect(x + 6 - i, y + 2 + i, 2, 1); } }
     }
     function strips(g) {
-      var y = L.arenaY - Math.round((1 - stripT) * 22), i, j, x, m, n, a = S.duel.altar, to = S.press && S.legal[S.press] && wheel ? (wheel.next[S.press] - wheel.i + 6) % 6 : -1;
+      var q, y = L.arenaY - Math.round((1 - stripT) * 22), i, j, x, m, n, a = S.duel.altar, to = S.press && S.legal[S.press] && wheel ? (wheel.next[S.press] - wheel.i + 6) % 6 : -1;
       if (wheel) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 14);
         g.save(); g.beginPath(); g.rect(2, y, 70, 14); g.clip();
@@ -538,6 +567,18 @@
         y += 14;
       }
       if (soul.kind()) y = soul.strip(g, y);
+      if (a.six && sixv) {                     // six of them, each under the blow that ended it. Framed: the one that stands there
+        q = sixv; g.fillStyle = hex(1); g.fillRect(0, y, 180, 14);
+        for (i = 0; i < 6; i++) {
+          x = 4 + i * 13; m = q.blows[i]; n = q.past[i];
+          g.fillStyle = hex(n ? 2 : 3); g.fillRect(x, y + 1, 10, 10); if (!n) { g.fillStyle = hex(2); g.fillRect(x + 1, y + 2, 8, 8); }
+          if (n) { g.fillStyle = hex(n === 'c' ? 19 : 5); for (j = 0; j < 6; j++) { g.fillRect(x + 2 + j, y + 3 + j, 1, 1); if (n === 'f') g.fillRect(x + 7 - j, y + 3 + j, 1, 1); } continue; }
+          R.Art.sprite(g, MINI[m], x + (m === 'B' ? 1 : 2), y + (m === 'B' ? 2 : 3));
+          if (i === q.i) { g.fillStyle = hex(21); g.fillRect(x - 1, y, 12, 1); g.fillRect(x - 1, y + 11, 12, 1); g.fillRect(x - 1, y, 1, 12); g.fillRect(x + 10, y, 1, 12); }
+        }
+        if (q.i < 6) R.Font.draw(g, six.look(q.i).name, 176, y + 3, six.look(q.i).rim, RT);
+        y += 14;
+      }
       if (law) {
         g.fillStyle = hex(1); g.fillRect(0, y, 180, 10); x = a.toll !== null && !reciting ? 98 : 90;
         R.Font.draw(g, law, x, y + 1, lawT > 0 ? 23 : a.toll === 0 && Math.floor(S.clock * 3) & 1 ? 19 : lawC, C2);
@@ -597,7 +638,7 @@
     // Posture: from the middle outwards, under each health bar (duel.js calls this inside its HUD).
     room.hud = function (g, y) {
       var i, w, c, x, v, n; if (press) press.hud(g, y);
-      for (i = 0; i < (soul.kind() === 'G' ? 1 : 2); i++) {
+      for (i = 0; i < (bare || soul.kind() === 'G' ? 1 : 2); i++) {
         x = i ? 104 : 4; v = i ? bars.fr : bars.fp; n = Math.round(35 * Math.min(1, i ? bars.r : bars.p)); w = Math.round(35 * Math.min(1, v)); c = v > 0.99 || (!i && brokeT > 0) ? 23 : v > 0.7 ? (Math.floor(S.clock * 5) & 1 ? 22 : 19) : 21;
         g.fillStyle = hex(1); g.fillRect(x, y, 72, 4); g.fillStyle = hex(4); g.fillRect(x + 1, y + 1, 70, 2);
         if (n > w) { g.fillStyle = hex(23); g.fillRect(x + 36 - n, y, n * 2, 4); }       // what this blow just added

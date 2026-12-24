@@ -76,7 +76,7 @@ const PHASE_FIELDS = {
   heal: { t: 'int', min: 0, later: true }, floor: { t: 'int', min: 0, max: 3 }, fortify: { t: 'int', min: 0 },
   calls: { t: 'bool' }, mimic: { t: 'bool' }, copyBoons: { t: 'bool' }, witch: { t: 'bool' },
   stance: { t: 'enum', of: ['none'] }, change: { t: 'enum', of: ['fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'], later: true },
-  act: { t: 'int', min: 1, max: 7 }, maxR: { t: 'int', min: 0 },
+  act: { t: 'int', min: 1, max: 8 }, maxR: { t: 'int', min: 0 },
   who: { t: 'enum', of: ['rival', 'rival2', 'mirror'] },
   mask: { t: 'id' }, arena: { t: 'id' }, music: { t: 'id' },
   innate: { t: 'boons' }, cards: { t: 'ids' }
@@ -151,9 +151,9 @@ function parseSet(list) {
       return { kv: kv, key: k, kind: 'law', target: 'law', value: v };
     }
     if (k === 'form') {
-      const f = v.split(',').map(Number);
+      const f = v.split(',').map(Number), op = f.length === 3 && RUN.OPENINGS.indexOf(f[0]) >= 0 ? f.shift() : 1;       // form=3,6 or, with the opening named, form=8,3,6
       if (f.length !== 2 || f[0] === f[1] || f.some(function (x) { return RUN.MIDDLE.indexOf(x) < 0; })) throw usageError('--set ' + kv + ': form takes two different movements of ' + RUN.MIDDLE.join(', '));
-      return { kv: kv, key: k, kind: 'form', target: 'form', value: [1, f[0], f[1], 4] };
+      return { kv: kv, key: k, kind: 'form', target: 'form', value: [op, f[0], f[1], 4] };
     }
     if (k === 'wheel') {
       if (!/^[SGFB]{6}$/.test(v)) throw usageError('--set ' + kv + ': wheel takes six letters of S G F B');
@@ -886,9 +886,11 @@ function runChain(job) {
   // honest he has been and what is on the buttons; a bot that plays at random also breaks off at random.
   function pressOn(run, duel, rng) {
     while (PRESS.of(duel)) {
-      const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng }), o = PRESS.odds(duel);
-      const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(cfg.honesty), o);
-      st.press.asked[PRESS.of(duel).n]++; if (recRun) (recRun.presses = recRun.presses || []).push(m);
+      const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = PRESS.odds(duel);
+      const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(o.truth), o, C.legal(duel, 'p'), C.legal(duel, 'r'));
+      if (!has(C.legal(duel, 'r'), sealed.move)) throw new Error('the Rival sealed an illegal move ' + sealed.move + ' under a held blow in turn ' + duel.turn);
+      if (recRun) (recRun.presses = recRun.presses || []).push(m);
+      st.press.asked[PRESS.of(duel).n]++;
       if (m === 'B') { const x = PRESS.out(duel); st.press.out++; st.press.fell += x.n; if (duel.over) st.press.ended++; break; }
       const r = PRESS.play(duel, m, sealed.move);
       brain.observe(ctx, sealed.tell, m, sealed.move, MOVES);
@@ -898,12 +900,13 @@ function runChain(job) {
       if (duel.over) st.press.ended++;
     }
   }
-  function pressPick(tell, h, o) {
-    if (job.bot === 'uniform') return MOVES.concat('B')[botRng.int(4)];
+  function pressPick(tell, h, o, lp, lr) {
+    if (job.bot === 'uniform') return lp.concat('B')[botRng.int(lp.length + 1)];
     let best = 'B', top = 0;
-    MOVES.forEach(function (m) {
+    const lies = lr.filter(function (r) { return r !== tell; }).length;
+    lp.forEach(function (m) {
       let v = 0;
-      MOVES.forEach(function (r) { const p = r === tell ? h : (1 - h) / 2; if (BEATS[m] === r) v += p * o.gain; else if (m !== r) v -= p * (o.hit + o.held - o.keep + (o.dead ? 50 : 0)); });
+      lr.forEach(function (r) { const p = lies === lr.length ? 1 / lies : r === tell ? (lies ? h : 1) : (1 - h) / lies; if (BEATS[m] === r) v += p * (o.ends ? o.carryWin - o.carry : o.gain); else if (m === r) v -= p * (o.held - o.tie); else v -= p * (o.hit + o.held - o.keep + (o.dead ? 50 : 0)); });
       if (v > top) { top = v; best = m; }
     });
     return best;
@@ -1067,7 +1070,7 @@ function runChain(job) {
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], presses: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
