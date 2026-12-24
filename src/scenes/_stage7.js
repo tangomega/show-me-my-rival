@@ -2016,7 +2016,7 @@
       if (!c.done) { c.done = true; if (x.hit) x.hit(); } weigh(c); st.opts.tipx = null;
       while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
       k = Math.max(0.62 - (E.time - t0), 0.3 - (E.time - hitT)); if (k > 0) yield k;       // time to have seen it
-      if (c.fell && !c.fatal && R.Fell11 && st.act === 11) { k = false; yield* st.safe('fell', R.Fell11(st, c.fell.who, function () { if (!k && x.fell) x.fell(c.fell); k = true; })); if (!k && x.fell) x.fell(c.fell); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down
+      if (c.fell && !c.fatal && R.Fell11 && st.act === 11) { k = false; yield* st.safe('fell', R.Fell11(st, c.fell.who, function () { if (!k && x.fell) x.fell(c.fell); k = true; }, x.edge || null)); if (!k && x.fell) x.fell(c.fell); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down
       base = 1; ts(1); cam.hold = null; cam.zf = 0; darkT = 0; P.free = V.free = false; st.busy = false;
       if (!c.fatal) { if (!c.broke || c.L !== P) { if (P.t > 90 && !c.quick) play(P, 'idle'); face(P); } if (!c.broke || c.L !== V) face(V); }
     };
