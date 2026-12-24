@@ -324,16 +324,18 @@
     // Three, and each is tied to something: the crown of your hood, the wrist of your sword hand, the back of your neck. When they do not hold you they hang torn from the fingers
     if (o.strings && o.hand && knots(cx, fy)) for (j = 0; j < 3; j++) {
       i = A.D * A.pd > 0 ? j : 2 - j; x = KN[j * 2]; y = KN[j * 2 + 1]; string(g, px(0, i, 1), fy + py(0, i, 1), x, y, B4); fillc(g, B4, half(x) - 1, half(y), 2, 2);
-    } else for (j = 0; j < 3; j++) { x = px(0, j, 1); y = fy + py(0, j, 1); i = TORN[j]; fillc(g, B4, x, y, 1, i); fillc(g, B4, x + A.D * M.round(sin(t * 1.7 + j)), y + i, 1, 2); }
+    } else if (!A.both) for (j = 0; j < 3; j++) { x = px(0, j, 1); y = fy + py(0, j, 1); i = TORN[j]; fillc(g, B4, x, y, 1, i); fillc(g, B4, x + A.D * M.round(sin(t * 1.7 + j)), y + i, 1, 2); }
     ropes(g, 0, true, fy); handAt(g, 0, fy);
   }
-  R.Art.PLACE7[6] = { build: build, steps: STEPS, back: back, front: front };
+  // The held blow (src/scenes/scene7_knot.js): this one hand has both of you. Where finger k of it is, from the left, in the picture
+  function tip(k, fy) { return A && A.h ? { x: px(0, A.D > 0 ? k : 3 - k, 1), y: fy + py(0, A.D > 0 ? k : 3 - k, 1) } : null; }
+  R.Art.PLACE7[6] = { build: build, steps: STEPS, back: back, front: front, tip: tip };
 
   // ------------------------------------------------------------------------------------------------ the light: the place is painted as it is seen; lamps are for the bodies
   var FOOT = [1, 0.84, 0.66], SUN = [1, 0.76, 0.42];
   R.Art.LOOK7[6] = function (q, t, cx, fy, o, st) {
     var f = o.flash || 0, n, u;
-    if (A) { A.f++; if (st) { A.p = st.p; A.px = st.p.x; A.py = st.p.y; A.rx = st.r.x; A.busy = st.busy; if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
+    if (A) { A.f++; if (st) { A.p = st.p; A.px = st.p.x; A.py = st.p.y; A.rx = st.r.x; A.busy = st.busy; A.both = !!(st.knot && st.knot.on()); if (A.both) { A.px = st.knot.mid(); A.py = -78; } if (st.opts !== A.opts) { A.opts = st.opts; A.fresh = true; } } }
     n = A ? A.n : 0; u = n / 6; q.pal = PAL;
     q.amb = [1.1 + f * 0.4, 1.1 + f * 0.4, 1.1 + f * 0.4]; q.body = [0.86, 0.82, 0.86]; q.sky = [0.30 + 0.16 * u, 0.34 + 0.12 * u, 0.50 + 0.1 * u];
     if (n < 6) R.Lens7.light(90, fy + 74, 118, 0.36, FOOT, true); else R.Lens7.light(104, fy + 74, 118, 0.3, SUN, true);

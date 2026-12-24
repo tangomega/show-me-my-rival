@@ -82,7 +82,7 @@
   var UPW = [1, 4, 5, 6], CUT = [3, 4, 0, 1, 5, 6, 2], live = null, slackness = 0;
   function tieOf(K, j) { return j === 0 ? K.hand : j === 1 ? K.handF : j === 2 ? K.el : j === 3 ? K.elF : j === 4 ? K.sh : j === 5 ? K.shF : K.head; }
   function strings(C, K) {
-    var D = C.D, j, k, q, x, y, u, sag, X, w, n, i, st = live, a = K.r * RAD; live = null; slackness = st ? st.k6[42] : 0.6;
+    var D = C.D, j, k, q, x, y, u, sag, X, w, n, i, st = live, a = K.r * RAD; live = null; if (st && st.bare) return; slackness = st ? st.k6[42] : 0.6;
     for (k = 0; k < 4; k++) {
       j = UPW[k]; q = tieOf(K, j); x = q[0]; y = q[1] + 1; if (j === 6) { x -= M.sin(a) * 11; y += M.cos(a) * 11 - 1; }
       w = M.max(0, M.min(1, K.u[2] - CUT[j])); if (w >= 1) continue; sag = ((st ? st.L[2 + j] : 0) * 0.5 + K.u[3] * 5 + slackness * 2) * (j & 1 ? 1 : -1); n = C.Y0 - 3 - M.round(y * D); if (n < 2) continue;
@@ -109,7 +109,7 @@
     }
     if (P[6] < 0) P[6] = 0; if (P[8] < 0) P[8] = 0;
     L[1] += ((P[2] * 0.6 - L[0]) * 60 - L[1] * 9) * dt; L[0] += L[1] * dt - dx * 0.55; e = P[2] * 0.6; if (L[0] > e + 26) L[0] = e + 26; if (L[0] < e - 26) L[0] = e - 26;
-    L[41] = dt; live = s; s.L = L;
+    L[41] = dt; live = s; s.L = L; s.bare = !!a.bare;
   }
   function slacken(K, L) {                                     // a joint that rises leaves its string loose; one that drops snaps it tight
     var j, y, v, dt = L[41];
