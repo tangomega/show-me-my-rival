@@ -693,7 +693,7 @@ function makeAdaptive(rng, reader, planner) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), presses?: ['S'|'G'|'F'|'B'] (the storm's held blow, the row of the ruthless), boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], burns?: [which page burns at a fire, else the first], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), presses?: ['S'|'G'|'F'|'B'] (the storm's held blow, the row of the ruthless), boss?, rngState? }] }
 function makeScripted(script) {
   let ri = -1, mi = 0, di = 0, qi = 0, cur = null;
   function noop() {}
@@ -729,6 +729,7 @@ function makeScripted(script) {
       return id;
     },
     after: noop, runStart: noop, duelStart: noop,
+    burn: function () { return cur.burns && cur.burns.length ? cur.burns.shift() : 0; },
     blow: function () { if (!cur.blows || !cur.blows.length) throw new Error('script ran out of finishing blows in run ' + (ri + 1)); return cur.blows.shift(); },
     finish: function () { return cur.finishers && cur.finishers.length ? cur.finishers.shift() : null; }
   };
@@ -1222,7 +1223,7 @@ function runChain(job) {
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], presses: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], presses: [], drafts: [], burns: [], blows: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
@@ -1289,7 +1290,7 @@ function runChain(job) {
         if (!has(run.pBoons, fr) && !has(run.rBoons, fr)) { run.rBoons[run.rBoons.length - 1] = fr; off.rivalPick = fr; off.choices = off.choices.filter(function (c) { return c !== fr; }); }
       }
       if (off.rivalPick) rpicks.push([bf, off.rivalPick]);
-      if (off.pages) { st.pages.fires++; PG.burn(run, meta, script ? 0 : leastOf(off.pages)); }
+      if (off.pages) { st.pages.fires++; const bi = script ? bot.burn() : leastOf(off.pages); if (recRun) recRun.burns.push(bi); PG.burn(run, meta, bi); }
       let id;
       if (job.force && job.force[bf - 1] && !has(run.rBoons, job.force[bf - 1]) && !has(run.pBoons, job.force[bf - 1])) {
         id = job.force[bf - 1];
