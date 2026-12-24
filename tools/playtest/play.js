@@ -78,7 +78,7 @@ function press(l) { const b = button(l); if (!b || b.disabled) return false; tap
 function waits() {
   const k = peek(), sc = scene();
   if (sc === 'duel') return !!k && !!(k.input || k.finish);
-  if (sc === 'bonfire') { const d = button('DOSSIER'); return !!button('ENTER') || !!(button('CONFIRM') && d && !d.disabled); }
+  if (sc === 'bonfire') { const d = button('DOSSIER'); return !!button('ENTER') || !!button('BURN IT') || !!(button('CONFIRM') && d && !d.disabled); }
   return sc === 'title' ? !!button(/BEGIN|CONTINUE/) : sc === 'relic' ? !!button('CONFIRM') : false;
 }
 // Plays on until it waits, and until the Rival has finished its sentence. The end screens are read.
@@ -149,11 +149,17 @@ function screen() {
     say('  you can play: ' + can.map(m => m + ' ' + NAME[m]).join(', ') + (k.legal.B && !k.finish ? ', B BREAK OFF' : '') + (k.order ? '. Three at once, in order: move ' + P.name + ' SGF' : ''));
     actives().forEach((a, i) => say('  use ' + P.name + ' ' + (i + 1) + ': ' + a.name + ' (' + a.left + ' left)'));
   } else if (sc === 'bonfire') {
-    if (button('ENTER')) say('  choose the next room: door ' + P.name + ' left | door ' + P.name + ' right');
+    if (button('BURN IT')) pagesOf().forEach((c, i) => say('  burn ' + P.name + ' ' + (i + 1) + ': ' + c));
+    else if (button('ENTER')) say('  choose the next room: door ' + P.name + ' left | door ' + P.name + ' right');
     else offers().forEach((c, i) => say('  draft ' + P.name + ' ' + (i + 1) + ': ' + c));
   } else if (sc === 'relic') relics().forEach((c, i) => say('  relic ' + P.name + ' ' + (i + 1) + ': ' + c.name));
   else if (sc === 'death') say('  the run is over. new ' + P.name + ' starts the next one');
   else if (sc === 'title') say('  ' + (page.G.hasRun() ? 'show ' + P.name + ' goes on with the run' : 'new ' + P.name + ' starts a run') + '. Also: dossier, unlocks.');
+}
+// The pages on the table: what it wrote, and what it plays with it if it is not burnt.
+function pagesOf() {
+  const T = page.R.Text.pages;
+  return page.G.run.offer.pages.map(p => T.when[p.t] + ', YOU ' + NAME[p.m] + '. ink ' + p.ink + ' of 3. ' + T.kept(NAME[page.R.LOSES_TO[p.m]], p.ink));
 }
 function actives() {
   const p = page.G.run.duel.p, R = page.R, l = [];
@@ -200,7 +206,7 @@ const CMD = {
       if (k.only && m !== k.only) no('The game asks for ' + NAME[k.only] + ' this turn.');
     }
     events = true;
-    for (const m of ms) { if (m === 'B') { const e = now.filter(q => /^(BREAK OFF|TURN YOUR BACK)/.test(q.t))[0]; tap(e.x + 4, e.y + 4); } else press(NAME[m]); frames(2); }
+    for (const m of ms) { if (m === 'B') { const e = now.filter(q => /^(BREAK OFF|TURN YOUR BACK)/.test(q.t))[0]; tap(e.x + 4, e.y + 4); } else if (k.finish) { const b = button(NAME[m]); page.down(b.x + 9, b.y + 9); for (let i = 0; i < 300 && peek() && peek().finish; i++) frame(); page.up(b.x + 9, b.y + 9); } else press(NAME[m]); frames(2); }
     settle(); story(); screen();
   },
   use(a) {
@@ -212,10 +218,19 @@ const CMD = {
   draft(a) {
     events = false; back();
     const id = page.G.run.offer && page.G.run.offer.choices[+a - 1], c = id && page.cards.filter(q => q.id === id)[0];
-    if (scene() !== 'bonfire' || button('ENTER')) no('There is no card to take now.');
+    if (scene() !== 'bonfire' || button('ENTER') || button('BURN IT')) no('There is no card to take now.');
     if (!c) no('Choose a card by its number.');
     events = true; tap(c.x + (c.w >> 1), c.y + (c.h >> 1)); frames(4);
     if (!press('CONFIRM')) throw new Error('the card could not be taken');
+    settle(); story(); screen();
+  },
+  burn(a) {
+    events = false; back();
+    if (!button('BURN IT')) no('There is no page to burn now.');
+    const l = page.R.Scenes.bonfire.peek().pages.list, c = l[+a - 1];
+    if (!c) no('Choose a page by its number.');
+    events = true; tap(c.x + (c.w >> 1), c.y + (c.h >> 1)); frames(4);
+    if (!press('BURN IT')) throw new Error('the page did not burn');
     settle(); story(); screen();
   },
   door(a) {
@@ -261,6 +276,7 @@ const HELP = `The text client of Show Me My Rival. One command, one decision.
   use <profile> <n>          use what you carry
   relic <profile> <n>        begin with a relic, once you own one
   draft <profile> <n>        take a card at the fire
+  burn <profile> 1|2|3       at the fire: which page of what it wrote goes into the fire
   door <profile> left|right  choose the next room
   ledger | dossier | unlocks <profile>
   wait <profile> <days>      put the phone away
@@ -314,7 +330,8 @@ function selftest(o) {
         }
         let m = body && rng.chance(0.75) ? beats[body[1]] : rng.pick(legal); if (legal.indexOf(m) < 0) m = legal[0];
         r = exec(['move', name, /Three at once/.test(r.out) ? m + 'SGF'.replace(m, '') : m]);
-      } else if (/choose the next room/.test(r.out)) { seen.doors++; r = exec(['door', name, rng.chance(0.5) ? 'left' : 'right']); }
+      } else if (/^ *burn /m.test(r.out)) { seen.burns = (seen.burns | 0) + 1; r = exec(['burn', name, String(1 + rng.int(2))]); }
+      else if (/choose the next room/.test(r.out)) { seen.doors++; r = exec(['door', name, rng.chance(0.5) ? 'left' : 'right']); }
       else if (/\(relic\)/.test(r.out)) { seen.relics++; r = exec(['relic', name, '1']); }
       else if (/\(bonfire\)/.test(r.out)) { seen.drafts++; r = exec(['draft', name, String(1 + rng.int(3))]); }
       else { ok(false, name + ': a screen without a choice: ' + r.out.slice(-300)); break; }

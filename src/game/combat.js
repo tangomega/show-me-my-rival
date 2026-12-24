@@ -363,6 +363,7 @@
     duel.pendingEvents = [];
     if (duel.over || duel.begun === duel.turn) return ev;
     duel.begun = duel.turn;
+    if (altarOf(duel) && duel.altar.lie) return ev;      // nothing happens between two turns of it (lie7.js)
     var st = { duel: duel, ev: ev, res: null, off: 0, brk: null, pre: null };
     bleedTick(st, 'r');                          // Rival first: ties favour the player
     if (!duel.over) bleedTick(st, 'p');
@@ -415,6 +416,11 @@
     var xp = new X(st, 'p', pm, rm), xr = new X(st, 'r', rm, pm);
     var i, m, side, f, s;
     var al = altarOf(duel);
+    if (al && al.lie) {                          // the one lie: a fight with rules of its own and none of these (lie7.js)
+      R.Lie7.after(duel, res);
+      res.tensionBefore = res.tensionAfter = 0; res.over = duel.over; duel.intel = newIntel(); duel.turn++;
+      return res;
+    }
     if (al) {
       res.doubled = R.Altar.tolls(duel) || R.Altar.rings(duel);
       res.resisted = res.unlearned = res.burned = res.held = false;
@@ -511,6 +517,8 @@
       if (T > 0) ev.push({ t: 'tension', n: duel.tension, from: T, spent: T });
       var room = trialOf(duel) ? R.Trials.bonus(duel, w, wm, xl.my, T) : 0;
       if (room) { dmg += room; ev.push({ t: 'room', side: w, n: room }); }
+      var ink = duel.page && R.Pages ? R.Pages.bonus(duel, w, pm, rm) : 0;       // what it wrote about you, or your lie
+      if (ink) { dmg += ink; ev.push({ t: 'ink', side: w, n: ink }); }
       if (T >= TENSION_MAX) { res.deathblow = true; ev.push({ t: 'deathblow', side: w }); }
 
       if (W.status.focus > 0) {                               // winner's focus
@@ -523,7 +531,7 @@
 
       // In the rooms a payoff is never taken from the player: nothing lessens a hit with three pips, or one that the room pays 2 for
       // or more. And a won exchange always cuts.
-      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2);
+      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2 || ink > 0);
       xl.raw = dmg;
       if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
 
@@ -609,6 +617,12 @@
         }
       }
     }
+
+    if (trialOf(duel)) R.Trials.strike(duel, res, function (n) {          // the heavy blow it has been gathering
+      hurt(st, 'p', n, 'art');
+      ev.push({ t: 'dmg', side: 'p', n: n, by: 'art' });
+      if (P.hp <= 0) lethal(st, 'p', pm, rm);
+    });
 
     P.moves.push(pm);
     RV.moves.push(rm);

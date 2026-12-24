@@ -160,12 +160,6 @@
         o.fly = 0; o.scrap = 0; V.y = 0; k.halt(V); P.hidden = false; P.free = false; k.play(P, 'land', 0.2); st.cam.hold = P.x; st.cam.foc = P.x; o.out = 0; want.wind = 0; lull(); yield 0.3;
       },
 
-      // Killed in the calm: the wind drops dead, and the candles come back one at a time.
-      plain: function* () {
-        var i;
-        want.wind = 0; o.wind = 0; lull(); E.tween(o, 'out', 0, 0.01); sfx('gust', { pitch: 1.6, vol: 0.3 });
-        for (i = 0; i < 5; i++) { o.out = 5 - i; k.burst('ash', V.x + rnd(-40, 40), -70, 2, PI / 2, 1, 0.3); sfx('tick', { pitch: 1 + i * 0.1 }); yield 0.1; } o.out = 0; yield 0.14;
-      },
 
       // Lost: it puts out what light is left, and takes your colours off the wall.
       defeat: function* () {
@@ -297,16 +291,7 @@
         });
       },
 
-      // Killed the room's own way. It does its habit one last time, slowly, and you let it.
-      sig: function* (d) {
-        var m = S.shownR || 'S', i; k.go(P, V.x - d * 46, 0.2); k.dark(0.6); k.play(V, 'tell_' + m, 0.5); yield 0.5; k.play(P, 'bow', 0.5); sfx('ghost_rest'); yield 0.45; k.play(V, 'bow', 0.4); yield 0.35; k.play(V, 'kneel', 0.3); o.laid = 3; E.tween(o, 'end', 1, 0.6);
-        for (i = 0; i < 5; i++) { V.alpha = 1 - (i + 1) * 0.2; k.burst('ash', V.x, -18, 5, -PI / 2, 1.6); yield 0.09; } V.hidden = true; k.dark(0); yield 0.3;
-      },
 
-      // Killed by force: the crows go up, and every face in the room turns to you.
-      plain: function* () {
-        o.flash = 1; want.habit = 1; o.habit = 0.6; sfx('big_bell', { pitch: 0.6, vol: 0.5 }); k.shake(1.5); yield 0.12; snuff(1); yield 0.14; snuff(0); o.flash = 0; yield 0.4; want.habit = 0;
-      },
 
       // Lost: the bier is not empty any more, and the row of mourners has one more.
       defeat: function* () {

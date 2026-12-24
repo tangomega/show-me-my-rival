@@ -93,8 +93,8 @@ function mulberry(seed) {
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pal7.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
-const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'audio/fight.js', 'audio/impact.js', 'audio/hunt.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
+const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js', 'art/rig7.js', 'art/poses7.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'audio/fight.js', 'audio/impact.js', 'audio/hunt.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'text/pages.js', 'ai/brain.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/lie7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -477,7 +477,7 @@ function makePage(store, view, opt) {
 // Pure-module oracle (never touched by a page): used to predict what one beginTurn does to a saved duel.
 const oracle = (function () {
   const ctx = vm.createContext({});
-  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
+  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/lie7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
   const R = vm.runInContext('RIVAL', ctx);
   return { R, json: vm.runInContext('(function (s) { return JSON.parse(s); })', ctx) };
 })();
@@ -553,13 +553,14 @@ function makeBot(rng, style) {
         const label = want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : want === 'F' ? 'FEINT' : null;
         b = (label && open.find(q => q.label === label)) || rng.pick(open);
         if (rng.chance(0.15)) { page.key(b.label === 'STRIKE' ? '1' : b.label === 'GUARD' ? 'g' : '3'); bot.keys++; }
+        else if (pk && pk.finish) press(page, b.x + 9, b.y + 9, rng.chance(0.3) ? rng.int(90) : 160, rng.chance(0.1) ? 'cancel' : 'up');      // held down, and sometimes let go again
         else tapBtn(page, b);
         bot.think = -1;
         return;
       }
       case 'bonfire': {
-        const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER'), door = findBtn(page, 'ENTER');
-        if (door) {                                                  // two doors (from the second run on)
+        const okb = findBtn(page, 'CONFIRM'), dos = findBtn(page, 'DOSSIER'), door = findBtn(page, 'ENTER') || findBtn(page, 'BURN IT');
+        if (door) {                                                  // two doors (from the second run on), and before them its pages
           if (!door.disabled && rng.chance(0.7)) tapBtn(page, door);
           else press(page, 5 + rng.int(170), bottom - 157 + rng.int(44), 0, 'up');
           return;
@@ -1549,9 +1550,13 @@ function randomTests() {
         const lp = R.Combat.legal(G.run.duel, 'p'), good = R.LOSES_TO[G.run.pending.sealed.move], want = pk.only || (turn % 7 !== 6 && lp.indexOf(good) >= 0 ? good : lp[(turn * 7 + 1) % lp.length]);
         const b = findBtn(page, want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : 'FEINT');
         page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5);
+      } else if (pk && pk.input && !pk.choosing && !pk.finish && !G.run.pending) {      // the first answer to a held blow: nothing is sealed
+        const b = ['GUARD', 'STRIKE', 'FEINT'].map(l => findBtn(page, l)).filter(q => q && !q.disabled)[0];
+        if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && (pk.finish || (pk.input && pk.choosing))) {      // the finishing blow, or how a movement ends
         const b = findBtn(page, MOVE_LABEL['SGF'[G.run.duelN % 3]]);
-        if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
+        if (pk.finish) { if (i % 5 === 0) page.key('SGF'[G.run.duelN % 3].toLowerCase()); }      // it is held: no keyup, so it goes through
+        else if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && pk.input && G.run.duel && G.run.duel.altar && G.run.duel.altar.pick) {      // a question with two answers: the lower one
         const b = findBtn(page, 'STRIKE');
         if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
@@ -1559,7 +1564,8 @@ function randomTests() {
         const want = ['S', 'G', 'F'].filter(m => pk.order.indexOf(m) < 0)[0], b = want && findBtn(page, MOVE_LABEL[want]);
         if (b) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (page.E.sceneName === 'bonfire') {
-        const okb = findBtn(page, /CONFIRM|ENTER/);
+        const okb = findBtn(page, /CONFIRM|ENTER|BURN IT/), leaf = okb && okb.disabled && okb.label === 'BURN IT' ? R.Scenes.bonfire.peek().pages.list[0] : null;
+        if (leaf) { page.down(leaf.x + 20, leaf.y + 20); page.up(leaf.x + 20, leaf.y + 20); continue; }
         if (okb && !okb.disabled) { page.down(okb.x + 5, okb.y + 5); page.up(okb.x + 5, okb.y + 5); }
         else if (i % 9 === 0) { page.down(30, page.E.H - page.E.safe.bottom - 140); page.up(30, page.E.H - page.E.safe.bottom - 140); }
       } else if (i % 11 === 0 && !(pk && pk.input)) { page.down(90, page.E.safe.top + 90); page.up(90, page.E.safe.top + 90); }
@@ -1716,6 +1722,7 @@ function drive(cfg, hk) {
       const can = pk.finish ? cfg.memory7 && d.n === 1 ? [cfg.memory7] : ['S', 'G', 'F'] : ['S', 'G', 'F'].filter(m => pk.legal[m]),    // the first ending decides how the seventh fight begins
         q = key + ':' + d.n + '.' + d.phase;
       if (q !== lastEnd) { lastEnd = q; ends++; }
+      if (pk.finish) { if (frames % 5 === 0) page.key(can[ends % can.length].toLowerCase()); continue; }      // it is held: no keyup, so it goes through
       const b = findBtn(page, MOVE_LABEL[can[ends % can.length]]);
       if (b && !b.disabled && frames % 5 === 0) tapB(b);
       continue;
@@ -1741,7 +1748,7 @@ function drive(cfg, hk) {
       if (b) tapB(b);
       continue;
     }
-    if (pk && (pk.finish || pk.choosing && pk.input)) { const l = ['S', 'G', 'F'].filter(m => !pk.choosing || pk.legal[m]), b = findBtn(page, MOVE_LABEL[l[k % l.length]]); if (b && frames % 5 === 0) tapB(b); continue; }      // it kneels
+    if (pk && (pk.finish || pk.choosing && pk.input)) { const l = ['S', 'G', 'F'].filter(m => !pk.choosing || pk.legal[m]), m = l[k % l.length], b = findBtn(page, MOVE_LABEL[m]); if (frames % 5 === 0) { if (pk.finish) page.key(m.toLowerCase()); else if (b) tapB(b); } continue; }      // it kneels
     if (cfg.skips && sc === 'duel' && !(pk && pk.input) && frames % 5 === 0) tap(90, E.safe.top + 120);
     if (sc === 'title') { const b = findBtn(page, /BEGIN|CONTINUE/); if (b && frames % 7 === 0) tapB(b); }
     else if (sc === 'relic') { const b = findBtn(page, 'CONFIRM'); if (b && frames % 7 === 0) tapB(b); }
@@ -1749,8 +1756,9 @@ function drive(cfg, hk) {
       // The draft is the first offered boon, found by its id among the cards drawn this frame, so the layout of the
       // cards cannot change what is taken. Before the cards show, a tap anywhere only hurries the intro.
       if (++bonfireFrames > 6000) { fail('drive: stuck on the bonfire (no card for the first offered boon ' + draftWant + ' was drawn)'); break; }
-      const okb = findBtn(page, 'CONFIRM'), door = findBtn(page, 'ENTER');
-      if (door) { if (!door.disabled) tapB(door); else tap(45, page.E.H - page.E.safe.bottom - 140); }   // always the left door: the road as it was
+      const okb = findBtn(page, 'CONFIRM'), door = findBtn(page, 'ENTER'), burn = findBtn(page, 'BURN IT');
+      if (burn) { if (!burn.disabled) tapB(burn); else { const l = R.Scenes.bonfire.peek().pages.list[0]; tap(l.x + 20, l.y + 20); } }     // always its first page
+      else if (door) { if (!door.disabled) tapB(door); else tap(45, page.E.H - page.E.safe.bottom - 140); }   // always the left door: the road as it was
       else if (okb && !okb.disabled) tapB(okb);
       else if (frames % 9 === 0) {
         const card = draftWant ? page.cardsDrawn.filter(c => c.id === draftWant)[0] : null;
@@ -2025,7 +2033,7 @@ function blindLive(raw, swap, debug, want) {
     const pk = page.E.sceneName === 'duel' ? page.R.Scenes.duel.peek() : null, run = G.run;
     if (pk && (pk.finish || (pk.input && pk.choosing))) {              // how a fight or a movement is ended
       const b = i % 5 === 0 && page.buttons.filter(q => /STRIKE|GUARD|FEINT/.test(q.label) && !q.disabled)[0];
-      if (b) { page.down(b.x + 4, b.y + 4); step(); page.up(b.x + 4, b.y + 4); }
+      if (b && pk.finish) page.key('s'); else if (b) { page.down(b.x + 4, b.y + 4); step(); page.up(b.x + 4, b.y + 4); }
     } else if (pk && pk.input && run && run.pending) {
       const d = run.duel;
       if (out.target && d.n === out.target.n && d.turn === out.target.turn && d.phase === out.target.phase) { out.inputAt = out.hashes.length - 1; tail = 300; continue; }

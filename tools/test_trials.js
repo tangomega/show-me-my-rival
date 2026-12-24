@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, T = R.Trials, M = R.MOVES;
 let pass = 0, fail = 0;
 function ok(c, msg) { if (c) pass++; else { fail++; console.log('  FAIL: ' + msg); } }
@@ -79,7 +79,7 @@ console.log('--- the rules, one by one');
   for (let i = 0; i < 3; i++) { ok(!d.over && d.trial.ghost === i, 'wake: ghost ' + (i + 1)); d.r.hp = 1; C.resolve(d, 'S', 'F'); }
   ok(d.over === 'p' && d.r.counters === same && d.r.counters.scar_S === 1, 'wake: three ghosts, one set of counters');
   const b = duelIn('wake', 9).d; b.r.hp = 1; b.r.status.bleed = 2; b.begun = 0; C.beginTurn(b); ok(!b.over && b.trial.ghost === 1 && b.r.status.bleed === 0, 'wake: a bleed lays a ghost to rest and the next one rises whole');
-  const c = duelIn('wake', 20).d; T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 1, 'wake: keep faith and it trusts you');
+  const c = duelIn('wake', 26).d; T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 1, 'wake: keep faith and it trusts you');
   T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 2, 'wake: and more each time');
   T.open(c, { habit: 'S' }); const ct = c.tension, r1 = C.resolve(c, 'G', 'S'); ok(r1.dmgR === Math.min(C.HIT_CAP || 8, 2 + ct + 6) && c.trial.trust === 0 && r1.trusted === 2 && c.trial.told === 2, 'wake: breaking faith deals 3 more for each trust, and it is remembered');
   T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); T.open(c, { habit: 'S' }); const cu = c.tension, r2 = C.resolve(c, 'S', 'G'); ok(c.trial.trust === 0 && r2.broke && r2.dmgP === 2 + cu + 2 + T.TUNE.wake.hurt, 'wake: it can break faith too, for 2 more, and that costs one trust'); c.p.status.guardBroken = 0;
@@ -184,8 +184,40 @@ for (const id of T.IDS) {
 { // What the killing blow leaves behind does not follow to the next ghost.
   const { d } = duelIn('wake', 9); d.r.hp = 1; C.resolve(d, 'F', 'G'); ok(d.trial.ghost === 1 && d.r.status.guardBroken === 0, 'wake: a broken guard dies with its ghost');
 }
+{ // One you spared yields to three Guards, but never before its room has turned. Cornered, it often goes for what beats your last move.
+  const d = duelIn('nave', 30).d; d.r.counters.yield = 3; for (let i = 0; i < 5; i++) { d.trial.d = d.trial.d0; C.resolve(d, 'G', 'S'); }
+  ok(!d.over && !d.trial.turned && d.r.counters.yield === 1, 'yield: not before the room has turned'); d.trial.turned = true; const r = C.resolve(d, 'G', 'S'); ok(r.yielded && d.over === 'p' && d.trial.way === 'yield', 'yield: the last Guard is won after it');
+  const rng = R.RNG.create(5); let n = 0; for (let i = 0; i < 600; i++) { const e = duelIn('nave', 30); e.d.p.moves = ['F', 'S']; e.d.trial.wins = T.CORNER.at; const s = T.seal(e.d, e.brain, q(e.d, rng)); ok(s.tell === null || i, 'cornered: no stance'); if (s.move === 'G') n++; }
+  ok(n > 270 && n < 400, 'cornered: it often beats your last move ' + n);
+}
+{ // The heavy blow (ROOMS.md §1b).
+  const A = T.ART, blow = (id, o, n, hp) => { const e = duelIn(id, hp || 30); e.d.n = n || 3; if (e.d.trial.count !== undefined) e.d.trial.count = 0; e.d.trial.rest = 9; e.d.trial.art = Object.assign({ locks: ['S'], open: [], left: 3, hit: 4 }, o); return e.d; };
+  let { d } = duelIn('nave', 30), r, n = 0;
+  while (!d.trial.art && n++ < 9) { C.resolve(d, 'S', 'S'); C.beginTurn(d); }
+  ok(n === A.first && d.trial.art.locks.length === 1 && d.trial.art.locks[0] !== 'S' && d.trial.art.left === A.wind[0], 'blow: it gathers after two exchanges and asks for a move you did not use');
+  d = blow('nave'); r = C.resolve(d, 'S', 'F'); ok(r.broken && !d.trial.art && d.trial.owed === A.stagger && d.trial.rest === A.rest - 1, 'blow: a win with the marked move breaks it, and your next hit is stronger');
+  n = d.r.hp; d.trial.d = 9; r = C.resolve(d, 'G', 'S'); ok(r.dmgR >= 1 + A.stagger && !d.trial.owed, 'blow: by three, once');
+  d = blow('nave'); r = C.resolve(d, 'G', 'S'); ok(!r.broken && d.trial.art.left === 2, 'blow: a win with another move does not');
+  C.resolve(d, 'G', 'G'); ok(d.trial.art.left === 1, 'blow: a clash counts too');
+  n = d.p.hp; r = C.resolve(d, 'G', 'G'); ok(r.fell === 4 && d.p.hp === n - 4 && !d.trial.art && d.trial.d === d.trial.max, 'blow: it falls for all it had, and the room follows');
+  d = blow('feast', { locks: ['S', 'G'], hit: 7, left: 2 }); r = C.resolve(d, 'S', 'F'); ok(r.lock === 1 && T.view(d).art.hit === 4, 'blow: one of two locks takes half of it away');
+  r = C.resolve(d, 'F', 'F'); ok(r.fell === 4, 'blow: and the half falls');
+  d = blow('nave', { left: 1, hit: 9 }); d.p.hp = 2; r = C.resolve(d, 'G', 'S'); ok(!d.over && d.p.hp === 1 && r.fell === 1, 'blow: it never kills you in an exchange you won');
+  d = blow('nave', { left: 1, hit: 9 }, 1); d.p.hp = 2; C.resolve(d, 'G', 'G'); ok(!d.over && d.p.hp === 1, 'blow: nor in the first fight');
+  d = blow('nave', { left: 1, hit: 9 }); d.p.hp = 2; C.resolve(d, 'G', 'G'); ok(d.over === 'r', 'blow: later it can');
+  d = blow('nave', { left: 3 }); d.r.hp = 3; C.resolve(d, 'F', 'G'); C.beginTurn(d); ok(d.trial.turned && !(d.trial.art && d.trial.art.locks.length === 1), 'blow: the turn of the room ends it');
+  C.resolve(d, 'F', 'F'); C.beginTurn(d); ok(d.trial.art && d.trial.art.locks.length === 2 && d.trial.art.left === A.wind[1] && d.trial.art.hit === A.hit[2] + A.turned, 'blow: the next one is heavier and has two locks');
+  d = blow('vespers', { locks: ['S', 'G'], left: 3 }); T.flurry(d, ['F', 'F', 'F'], { flurry: ['F', 'F', 'F'] }); ok(d.trial.art && d.trial.art.left === 2, 'blow: the bell counts as one exchange');
+  const after = { vespers: t => t.count === T.TUNE.vespers.every - 1, draught: t => t.wind === 'r' && t.pot >= 3, wake: t => t.trust === 0, moon: t => t.eyes >= 2 && t.bet === 'G', kiln: t => t.r.S === T.TUNE.kiln.top && t.r.F === T.TUNE.kiln.top, feast: t => t.cup.p === 3, stage: t => !t.lamps.length };
+  for (const id in after) { d = blow(id, { left: 1 }); C.resolve(d, 'G', 'G'); ok(!d.trial.art && after[id](d.trial), 'blow: what it leaves behind in ' + id + ' ' + JSON.stringify(d.trial)); }
+  d = blow('leak', { left: 1 }); C.resolve(d, 'G', 'G'); ok(d.tension >= 2, 'blow: and the tide in the leak');
+  d = blow('wake', { locks: ['F'] }, 3, 60); T.open(d, { habit: 'S' }); C.resolve(d, 'S', 'S'); ok(d.trial.art.left === 3 && d.trial.trust === 1, 'blow: your dead wait while you keep faith');
+  T.open(d, { habit: 'S' }); r = C.resolve(d, 'G', 'S'); ok(r.broken, 'blow: and a betrayed trust fits any lock');
+  d = blow('nave'); T.lesson(d, true); d.trial.art = undefined; C.beginTurn(d); ok(!d.trial.art, 'blow: not during the lesson');
+  d = duelIn('nave', 30).d; delete d.trial.rest; for (let i = 0; i < 8; i++) { C.resolve(d, 'G', 'G'); C.beginTurn(d); } ok(!d.trial.art, 'blow: a fight saved before it existed goes on without it');
+}
 { // One fixed rule must not solve a room (12 health, no boons).
-  const L = R.LOSES_TO, SLOT = { leak: [7, 0.55, 0.82], wake: [7, 0.74, 0.65], moon: [7, 0.79, 0.55] };
+  const L = R.LOSES_TO, SLOT = { leak: [7, 0.55, 0.82], wake: [9, 0.74, 0.65], moon: [7, 0.79, 0.55] };
   const rate = (id, f) => { const [hp, ex, ho] = SLOT[id], rng = R.RNG.create(9), brain = R.Brain.create(null); let w = 0; const N = 300;
     for (let g = 0; g < N; g++) { const h = T.hpOf(id, hp), d = C.newDuel({ n: 3, p: C.newFighter(12, 12, []), r: C.newFighter(h, h, []), trial: T.make(id, h, brain) }); let k = 0;
       while (!d.over && k++ < 60) { C.beginTurn(d); if (d.over) break; const lp = C.legal(d, 'p'), Q = q(d, rng, { exploit: ex, honestyBase: ho }), s = T.seal(d, brain, Q); let m = f(s, T.view(d)); if (lp.indexOf(m) < 0) m = rng.pick(lp); T.open(d, s); C.resolve(d, m, s.move); brain.observe(Q.ctx, s.tell, m, s.move); }
@@ -199,7 +231,7 @@ for (const id of T.IDS) {
     moon: { 'three eyes, then break': (s, v) => v.eyes >= 3 ? L[L[v.bet]] : v.bet || 'S', 'two eyes, then break': (s, v) => v.eyes >= 2 ? L[L[v.bet]] : v.bet || 'S', 'three eyes, expect it': (s, v) => v.eyes >= 3 ? (v.wary ? L[v.bet] : L[L[v.bet]]) : v.bet || 'S' }
   }, got = {};
   for (const id in set) { let line = []; for (const n in set[id]) { const w = got[n] = rate(id, set[id][n]); line.push(n + ' ' + (100 * w).toFixed(0) + '%'); ok(w < (id === 'nave' ? 0.85 : 0.8), id + ': a fixed rule wins too much: ' + n + ' ' + w); } console.log('  ' + id + ': ' + line.join(', ')); }
-  ok(got['keep once, break'] > got['always break'] + 0.1 && got['keep while wary'] > got['keep once, break'], 'wake: trust beats force, and minding what they told each other beats a recipe');
+  ok(got['keep once, break'] > got['always break'] + 0.04 && got['keep while wary'] > got['keep once, break'] + 0.15, 'wake: trust beats force, and minding what they told each other beats a recipe');
 }
 {
   const { d } = duelIn('leak', 9, {}), b = JSON.stringify(d); C.payoff(d); ok(JSON.stringify(d) === b, 'payoff leaves the room alone');

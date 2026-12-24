@@ -10,8 +10,9 @@
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
   var HEAL = 5;                                   // bonfire heal
+  var FIRE = 11;                                  // no fire sends you on with less than this, before what else heals you
   var PHASE2_HEAL = 11;                       // duel 7: what the finisher G (catch your breath) heals between acts, the first time (breath)
-  var RIVAL_HP = [6, 8, 9, 10, 11, 11, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
+  var RIVAL_HP = [8, 9, 10, 11, 12, 13, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
   var PHASE2_EXPLOIT = 1.00;
@@ -133,14 +134,18 @@
       // fin: the finisher last used on acts 1..3 (closed next time). end: the last ending chosen. seen: times fought.
       // pair: its two middle movements (ids, ascending). pair2: those of the one before.
       altar: { law: 1, last: null, fin: { 1: null, 2: null, 3: null, 4: null, 5: null }, end: null, seen: 0, pair: null, pair2: null, open: null, lesson: null },
-      forge: R.Forge.defaults()                // the Rivals you made, and the blow the next run's begins with
+      forge: R.Forge.defaults(),               // the Rivals you made, and the blow the next run's begins with
       // A meta from before the Forge also holds .vigil (the seven candles): kept as stored, read by nothing.
+      // Its pages (R.Pages): the one it takes into the next run, lies it believed, pages burnt, your moves in all runs.
+      book: { carry: null, lies: 0, burnt: 0, all: { S: 0, G: 0, F: 0 } }
     };
   }
   function bossIndex(id) { for (var i = 0; i < BOSSES.length; i++) if (BOSSES[i].id === id) return i; return -1; }
   function bossOf(run) { var i = run ? bossIndex(run.boss) : -1; return BOSSES[i < 0 ? 0 : i]; }
   // A pure route has four stages, any other fight six. One that was stored with four or five keeps them.
-  function phaseCount(run) { return ((run && formOr(run.form7)) || FORM).length; }
+  function phaseCount(run) { return lie7(run) ? 1 : ((run && formOr(run.form7)) || FORM).length; }
+  // The one lie (lie7.js): a pure deceitful run whose seventh fight is that one, and one stage long.
+  function lie7(run) { return !!(run && run.lie7 && R.Lie7) && R.Karma.pure(run.scars) === 'F'; }
   // A run with six endings that are not all of a kind, in a form of its own (an old form of four stages has no rest between them).
   function mixed7(run) { return phaseCount(run) > 4 && !R.Karma.pure(run.scars); }
   function moveOr(v) { return v === 'S' || v === 'G' || v === 'F' ? v : null; }
@@ -172,6 +177,7 @@
       if (!(at.length === 2 && at[0] >= run.duelN && at[1] >= run.duelN)) run.offer.doors = null;
     }
     if (d && d.trial && !(R.Trials && R.Trials.sane(d.trial))) { run.duel = d = null; run.pending = null; }     // a room it cannot read: fight it again
+    R.Pages.of(run); if (isObj(run.offer) && run.offer.pages) run.offer.pages = R.Pages.saneTable(run.offer.pages);
     delete run.stake;                                          // lit candles from an older build: the run goes on without them
     if (typeof ph !== 'number' || !isFinite(ph)) ph = d && typeof d.phase === 'number' && isFinite(d.phase) ? d.phase : 1;
     run.phase = Math.max(1, Math.floor(ph));
@@ -246,6 +252,7 @@
     al.pair = pairOr(al.pair); al.pair2 = pairOr(al.pair2);
     al.open = OPENINGS.indexOf(al.open) >= 0 ? al.open : al.seen > 0 ? 1 : null;      // before the six there was only the altar
     R.Forge.repair(meta);
+    R.Pages.memo(meta);
     return meta;
   }
 
@@ -326,6 +333,7 @@
       req: R.Run.RULES                         // the rules it is made under: a build below them parks it
     };
     R.Forge.slips(run);                      // what gives it away in this run
+    R.Pages.begin(run, meta, firstRun);      // the page it kept of the last run
     meta.bosses.last = run.boss;
     // The seventh fight: a law from those earned (not the one fought last), what is remembered of the last ending, and
     // which finishers are closed. Its own stream too; o.law / o.memory7 with anyBoss are for the sim and tests.
@@ -412,6 +420,7 @@
         if (k === 2 && opened(run) === 8) cards = ['wheel'].concat(cards);       // the wheel comes with him, after them
         if (soul7(run)) { cards = run.hunt7 && soul7(run) === 'S' ? ['hunt_' + k] : R.Karma.CARDS[soul7(run)][k].slice(); third = null; }
         later = (soul7(run) ? soul7(run) === 'G' ? ['stagger'] : ['stagger', 'balance'] : laterOf(run, k)).filter(function (id) { return id !== third; });
+        if (lie7(run)) { cards = []; later = []; }
         later = later.filter(function (id) { return cards.indexOf(id) < 0 && !(run.told7 && run.told7[id]); }).map(function (id) { return { when: WHEN[id], card: id }; });
       }
     }
@@ -629,14 +638,16 @@
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
       run.lent7 = 0;
-      altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
+      altar = R.Altar.make({ least: leastOf(run), act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), lesson: R.Lesson7.fresh(run.lesson7), hunt: !!run.hunt7, lie: lie7(run), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
       vowed(p, run);
+      if (altar.lie) { p = R.Lie7.fighters(); r = p.r; p = p.p; rested = 0; }      // no cards, no scars, and health of its own
     }
-    var kept = R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
+    var kept = altar && altar.lie ? null : R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
     if (kept) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
-    if (run.duelN === 7 && R.Things7) R.Things7.begin(run, run.duel, null);
+    if (run.duelN === 7 && R.Things7 && !(altar && altar.lie)) R.Things7.begin(run, run.duel, null);
+    if (altar && altar.lie) { run.duel.floor = run.duel.tension = 0; run.duel.pendingEvents = []; return run.duel; }
     if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;       // he comes back furious: the air is already tight
     return run.duel;
   }
@@ -788,6 +799,7 @@
     }
 
     s.lastMove = pm;
+    sig.page = R.Pages.note(run, meta, result);
     if (d) {
       run.pHp = Math.max(0, d.p.hp);
       syncSpent(run);
@@ -1010,7 +1022,7 @@
     run.pMaxHp += met;
     var x = {
       run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + met + (gift === 'heal' ? R.Forge.HEAL * twice : gift === 'vigor' ? R.Forge.VIGOR * twice : 0), events: []
+      low: isLow(run.pHp, run.pMaxHp), heal: Math.max(R.Run.HEAL, R.Run.FIRE - run.pHp) + met + (gift === 'heal' ? R.Forge.HEAL * twice : gift === 'vigor' ? R.Forge.VIGOR * twice : 0), events: []
     };
     for (i = 0; i < run.pBoons.length; i++) {
       b = byId(run.pBoons[i]);
@@ -1028,8 +1040,15 @@
     // behind the second door it takes something else (takeDoor)
     var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();
+    // Two choices at a fire, never three: a card, and before it either its pages (after fights 1, 3 and 5) or the doors (2 and 4).
+    // Without doors, in the first run, the pages come from the second fire on. Their own dice: the drafts stay as they were.
+    var ink = R.RNG.create((num(run.seed, 1) ^ (run.duelN * 0x9e3779b1)) >>> 0), even = run.duelN % 2 === 0;
+    var pages = (run.freeRoad ? even : run.duelN === 1) ? null : R.Pages.table(run, run.duelN, ink), wrote = run.freeRoad && even ? R.Pages.write(run, run.duelN, ink) : 0;
+    if (pages) doors = other = null;
 
     run.offer = {
+      pages: pages,                               // what it wrote about you: one of them burns (R.Pages.burn), or null
+      wrote: wrote,                               // pages it added by itself, at a fire with doors
       rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
       gift: gift,                                 // what the finishing blow gave: 'card' | 'rare' | 'heal' | 'vigor' | 'deny' | null
       doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)
@@ -1066,6 +1085,7 @@
     if (doors && room && doors.indexOf(room) < 0) return false;
     if (ch.length && ch.indexOf(boonId) < 0) return false;
     if (doors) takeDoor(run, room || doors[0]);
+    if (run.offer.pages) R.Pages.burn(run, meta ? repair(meta) : null, run.offer.pages.length - 1);      // not asked: the newest goes
     if (ch.length) {
       run.pBoons.push(boonId);
       if (!isObj(run.passed)) run.passed = {};
@@ -1202,6 +1222,7 @@
     }
     for (i = 0; i < ids.length; i++) meta.unlocked[ids[i]] = true;
 
+    R.Pages.finish(run, meta);
     if (won) meta.bosses.wins[BOSSES[0].id] = num(meta.bosses.wins[BOSSES[0].id], 0) + 1;   // no new faces: `face` stays null
 
     // The seventh fight remembers how it went: closed finishers, the law, the ending; a win earns the next law.
@@ -1229,6 +1250,7 @@
   R.Run = {
     PLAYER_MAX_HP: PLAYER_MAX_HP,
     HEAL: HEAL,
+    FIRE: FIRE,
     PHASE2_HEAL: PHASE2_HEAL,
     BREATH_MIX: 12, BREATH_LESS: 2, BREATH_MIN: 2,
     breath: breath,
@@ -1245,7 +1267,7 @@
     RULES: RULES,
     bossIndex: bossIndex,
     bossOf: bossOf,
-    phaseCount: phaseCount, mixed7: mixed7, leftBy: leftBy,
+    phaseCount: phaseCount, lie7: lie7, mixed7: mixed7, leftBy: leftBy,
     tell: tell,
     ruleFor: ruleFor,
     WHEN: WHEN, LOCAL: LOCAL, COUNTED: COUNTED, laterOf: laterOf,

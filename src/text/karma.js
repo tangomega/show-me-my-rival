@@ -8,33 +8,67 @@
   // The end of a fight, room by room: what you see (ask), and the three things you can do about it, two short lines each. S is always
   // the ruthless one, G the merciful one, F the lie.
   var ROOMS = {
-    nave: { ask: 'IT CLINGS TO THE THRESHOLD', S: ['KICK IT', 'OUT'], G: ['PULL IT', 'BACK IN'], F: ['REACH OUT,', 'LET GO'] },
-    vespers: { ask: 'IT LIES UNDER THE BELL', S: ['DROP THE', 'BELL'], G: ['STOP THE', 'BELL'], F: ['PRAY,', 'THEN STAB'] },
+    nave: { ask: 'IT CLINGS TO THE THRESHOLD', S: ['KICK IT', 'OUT'], G: ['PULL IT', 'BACK IN'], F: ['TAKE', 'ITS HAND'] },
+    vespers: { ask: 'IT KNEELS UNDER THE BELL', S: ['DROP THE', 'BELL'], G: ['STOP THE', 'BELL'], F: ['PRAY,', 'THEN STAB'] },
     leak: { ask: 'IT IS GOING UNDER', S: ['HOLD IT', 'UNDER'], G: ['PULL IT', 'OUT'], F: ['SAVE ITS', 'REFLECTION'] },
-    draught: { ask: 'IT HANGS OVER THE EDGE', S: ['STEP ON', 'ITS HAND'], G: ['SHIELD IT', 'FROM WIND'], F: ['PROMISE', 'A ROPE'] },
-    wake: { ask: 'THE LAST GHOST IS WAITING', S: ['KILL IT', 'AGAIN'], G: ['LET IT', 'REST'], F: ['CALL IT', 'A FRIEND'] },
+    draught: { ask: 'THE WIND PULLS AT IT', S: ['GIVE IT TO', 'THE WIND'], G: ['SHIELD IT', 'FROM WIND'], F: ['SAY: HOLD', 'ON TO ME'] },
+    wake: { ask: 'THE LAST GHOST IS WAITING', S: ['KILL IT', 'AGAIN'], G: ['SIT DOWN', 'WITH IT'], F: ['CALL IT', 'A FRIEND'] },
     moon: { ask: 'EVERY EYE IS ON YOU', S: ['MAKE THEM', 'WATCH'], G: ['CLOSE', 'THE EYES'], F: ['WEEP FOR', 'THE EYES'] },
     kiln: { ask: 'IT KNEELS AT THE FIRE', S: ['FEED', 'THE FIRE'], G: ['PUT OUT', 'THE FIRE'], F: ['SAY: COME,', 'GET WARM'] },
     feast: { ask: 'ONE CUP IS LEFT', S: ['MAKE IT', 'DRINK'], G: ['POUR IT', 'OUT'], F: ['DRINK TO', 'ITS HEALTH'] },
-    stage: { ask: 'THE CROWD WANTS AN ENDING', S: ['GIVE THEM', 'A DEATH'], G: ['DROP THE', 'CURTAIN'], F: ['BOW WITH', 'IT. SMILE'] }
+    stage: { ask: 'THE CROWD WANTS AN ENDING', S: ['GIVE THEM', 'A DEATH'], G: ['SEND THEM', 'HOME'], F: ['BOW WITH', 'IT. SMILE'] }
+  };
+
+  // What it says on its knees, room by room, before you choose. It asks for something every time, and never for the same thing.
+  var PLEA = {
+    nave: 'Not outside. Nobody I know has come back from outside.', vespers: 'It rings for me now. You could still stop it.', leak: 'I can hear you from down here. Please keep talking.',
+    draught: 'I am too light for this wind. I will not ask you twice.', wake: 'I have died here before. It was never this quiet.', moon: 'They will see whatever you do now. So will I.',
+    kiln: 'I was only cold. That is all it ever was.', feast: 'I set the table for two. Every night.', stage: 'They clapped when I fell. Did you hear them?'
+  };
+  // And then what it knows of you: by the last ending, and how often in a row it was that one (the last line stays).
+  var KNOWS = {
+    none: 'You have not done this before. Neither have I.', again: 'I do not know you yet. Should I be afraid?',
+    S: ['Last time you did not stop.', 'Twice in a row you did not stop. Please.', 'I know. I will not ask you again.'],
+    G: ['You let me live last time. Was it hard?', 'Twice now I walked away. Why do you do it?', 'I am not afraid of you any more. Should I be?'],
+    F: ['Last time you were so gentle at first.', 'Do not be kind to me. Not again.', 'Tell me which one it is. Just this once.'],
+    laid: 'I had given up. You saw me give up.', betrayed: 'Last time I had given up, too.'
+  };
+  // The same thing once it is done: said right after, over the next fight, and all of them before the sixth choice.
+  var DEEDS = {
+    nave: { S: 'YOU KICKED IT OUT', G: 'YOU PULLED IT BACK IN', F: 'YOU TOOK ITS HAND, AND LIED' },
+    vespers: { S: 'YOU DROPPED THE BELL', G: 'YOU STOPPED THE BELL', F: 'YOU PRAYED. THEN YOU STABBED' },
+    leak: { S: 'YOU HELD IT UNDER', G: 'YOU PULLED IT OUT', F: 'YOU SAVED ONLY ITS REFLECTION' },
+    draught: { S: 'YOU GAVE IT TO THE WIND', G: 'YOU SHIELDED IT', F: 'YOU SAID: HOLD ON TO ME' },
+    wake: { S: 'YOU KILLED IT AGAIN', G: 'YOU SAT DOWN WITH IT', F: 'YOU CALLED IT A FRIEND' },
+    moon: { S: 'YOU MADE THEM WATCH', G: 'YOU CLOSED THE EYES', F: 'YOU WEPT FOR THE EYES' },
+    kiln: { S: 'YOU FED THE FIRE', G: 'YOU PUT OUT THE FIRE', F: 'YOU SAID: COME, GET WARM' },
+    feast: { S: 'YOU MADE IT DRINK', G: 'YOU POURED IT OUT', F: 'YOU DRANK TO ITS HEALTH' },
+    stage: { S: 'YOU GAVE THEM A DEATH', G: 'YOU SENT THEM HOME', F: 'YOU BOWED WITH IT, SMILING' }
   };
 
   T.karma = {
-    rooms: ROOMS,
+    rooms: ROOMS, plea: PLEA, knows: KNOWS, deeds: DEEDS,
+    deed: function (room, blow) { return DEEDS[room] && DEEDS[room][blow] || { S: 'YOU DID NOT STOP', G: 'YOU LET IT LIVE', F: 'YOU FAKED MERCY', B: 'IT BLED OUT' }[blow]; },
+    // While a button is held: what you are about to do, and what it says meanwhile. It cannot tell mercy from the lie: both get the same thanks.
+    holdHint: 'HOLD TO DO IT. LET GO TO STOP', six: 'SO FAR',
+    will: { S: 'YOU WILL KILL IT', G: 'YOU WILL LET IT LIVE', F: 'YOU WILL LIE, THEN KILL IT' },
+    during: { S: ['Wait.', 'Wait. Please.', '...'], G: ['Thank you.', 'Again? Thank you.', 'Thank you. I knew.'], F: ['Thank you.', 'Again? Thank you.', 'Thank you. I knew.'] },
+    // you let go: the first time, the second, and after that. It has seen every one of them
+    stopped: { S: ['You lowered it. Why?', 'Up, and down again. Is this a game?', 'Do it or do not. Please.'], G: ['For a moment I thought you would.', 'You said that before. Then you did not.', 'Do not promise it again.'], F: ['For a moment I thought you would.', 'You said that before. Then you did not.', 'Do not promise it again.'] },
+    // over the next fight, under the deed: what came of it
+    now: { S: 'SO ITS STRIKES DEAL 1 MORE', G: 'SO 3 WON GUARDS MAKE IT YIELD', F: 'SO IT LIES MORE OFTEN' },
     // act: what you do, over the button. name: what it says about you, once you have done it. next: how it comes back.
-    S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +1', back: 'Next fight: its Strikes deal 1 more.' },
-    G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 3 Guards and it yields.' },
-    F: { name: 'DECEITFUL', act: ['FAKE', 'MERCY'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
-    B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
-    // once it is done: what that makes of the seventh fight. Fights 5, 4, 3 and 2 set stages 2 to 5, fight 6 the last
+    S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'] },
+    G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'] },
+    F: { name: 'DECEITFUL', act: ['FAKE', 'MERCY'] },
+    B: { name: 'NEUTRAL', act: ['', ''] },
     // The ending of fight 5 runs through the whole seventh fight of a mixed run (R.Altar.five). strip: the rule while it holds
     five: {
       S: { strip: 'FROM FIGHT 5: HITS +2, CLASH -1' }, G: { strip: 'WON GUARD ENDS IT, LOST ONE: -3', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE', blind: 'FROM FIGHT 5: TIES HURT MORE' }
     },
-    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 5 of fight 7: {stage}.', 'Stage 4 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, { S: 'In fight 7 it will not stop, either.', G: 'In fight 7 it will offer you mercy.', F: 'In fight 7 it will have two faces.' }, 'The last stage adds {stage}.'],
     only: function (n, k) { return n >= 6 ? 'Six of six. Fight 7 is another fight now.' : { S: 'Nothing but cruelty so far. It notices.', G: 'Nothing but mercy so far. It notices.', F: 'Nothing but lies so far. It notices.' }[k]; },
     place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror', 11: 'the Scale', 12: 'the Page' },
-    remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'WIN ' + n + (n === 1 ? ' MORE GUARD' : ' MORE GUARDS'); }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
+    remembers: 'Fight 7 will remember this.', yields: 'IT YIELDS', yieldIn: function (n) { return 'WIN ' + n + (n === 1 ? ' MORE GUARD' : ' MORE GUARDS'); }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
     // the lean of a run, from the third ending of a kind on, at the fire
     mostly: { S: 'YOU WERE MOSTLY RUTHLESS', G: 'YOU WERE MOSTLY MERCIFUL', F: 'YOU WERE MOSTLY DECEITFUL' }, laid: function (n) { return n ? n + ' MORE' : 'IT YIELDS'; },
     lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
@@ -45,6 +79,21 @@
       shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', struck: function (n) { return 'STRIKES IT REMEMBERS: ' + n; }, likely: function (m, n) { return n + ' TIMES IN 10 IT WILL ' + m; },
       to: 'TO ', away: 'AWAY',
       again: 'TAP TO RUN AGAIN', endWon: ['FOR NOW', 'It has stepped back. The first stretch of the hunt ends here.'], endLost: ['CAUGHT', { S: 'Your Strike kept you there. Only a Guard or a Feint gets you away.', G: 'It read you at your back. Far away a lost Guard costs only a step.', F: 'It read you at your back. Far away a lost Feint costs only a step.' }], onYou: 'IT CAUGHT YOUR BLADE'
+    },
+    // the one lie (lie7.js). Every line is true, always: that is the point of it
+    oneLie: {
+      bow: ['I WILL LIE TO YOU', 'EXACTLY ONCE.'], name: 'EXACTLY ONCE',
+      cost: function (n) { return 'IF THIS IS THE LIE: ' + n; }, kills: 'IT WOULD KILL YOU', sure: 'THIS ONE IS TRUE',
+      believe: 'BELIEVE', doubt: 'DOUBT', let: 'LET IT HIT',
+      empty: ['YOU KNEW.', 'IT COUNTS FOR NOTHING.'], checked: 'YOU CHECKED.',
+      believed: ['THAT WAS IT.', 'THANK YOU FOR BELIEVING ME.'], caught: ['THAT WAS IT.', 'YOU WERE RIGHT, ONCE.'], tied: ['THAT WAS IT.'],
+      // the last screen. told: did the lie come; d: how often you doubted; right: 1 if one of those was the lie. { big: lines, small }
+      end: function (told, d, right) {
+        var n = d - right, w = d === 0 ? 'YOU NEVER DOUBTED IT.' : d === 1 ? 'YOU DOUBTED IT ONCE.' : 'YOU DOUBTED IT ' + d + ' TIMES.';
+        if (!told) return { big: ['IT NEVER LIED TO YOU.', w, 'IT STILL OWES YOU ONE.'], small: null };
+        return { big: ['IT LIED TO YOU ONCE.', w], small: !d ? null : d === 1 ? (right ? 'THAT WAS THE LIE.' : 'THAT WAS THE TRUTH.') : n === d ? 'ALL OF THOSE WERE THE TRUTH.' : n + (n === 1 ? ' OF THOSE WAS THE TRUTH.' : ' OF THOSE WERE THE TRUTH.') };
+      },
+      again: 'TAP TO PLAY AGAIN'
     },
     // the pure routes: the plate of each stage
     names: {
@@ -139,6 +188,10 @@
     karma_S3: ["You no longer look at me when you do it."], karma_S4: ["..."], karma_S5: ["..."],
     karma_G3: ["The others like you were quicker. I like this better."], karma_G4: ["I left my shield at your fire. I hope that is all right."], karma_G5: ["One more night. Then I have to ask you something."],
     karma_F3: ["You are very good at this. May I watch?"], karma_F4: ["I have been practising your face."], karma_F5: ["Do not worry. I believe every word you say."],
+    // you held one button down for a while, let go, and did something else (scar.wav)
+    karma_wav_SG: ["You had already raised it. Then you let me live. I think about that."], karma_wav_SF: ["First you meant to kill me. Then you were kind. Then you killed me."], karma_wav_GS: ["You had lowered it. I had thanked you. What changed?"],
+    // right after a mercy, before it goes
+    spared: ["You are really letting me go?", "I do not know how to thank anyone. I never had to.", "I will have to come back. You know that.", "Nobody has ever stopped there."],
     karma_betrayed: ["I had yielded.", "My sword was on the floor."],
     yielded: ["Enough. You win. I am putting it down.", "I yield. I had forgotten how that feels."],
     // the seventh fight: how each ending is used

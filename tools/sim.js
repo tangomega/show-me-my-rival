@@ -34,6 +34,7 @@ require(path.join(src, 'ai', 'brain.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'trials.js'));
+require(path.join(src, 'game', 'pages.js'));
 require(path.join(src, 'game', 'altar.js'));
 require(path.join(src, 'game', 'weigh7.js'));
 require(path.join(src, 'game', 'lesson7.js'));
@@ -47,7 +48,7 @@ require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
-const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, PRESS = R.Press7, ROW = R.Red7, KNOT = R.Knot7, ECHO = R.Echo7, HEAVE = R.Heave7, WEIGH = R.Weigh7, SHAPE = R.Shape7, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
+const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, PRESS = R.Press7, ROW = R.Red7, KNOT = R.Knot7, ECHO = R.Echo7, HEAVE = R.Heave7, WEIGH = R.Weigh7, SHAPE = R.Shape7, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO, PG = R.Pages;
 
 const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive', 'reader', 'planner', 'lines'];
 const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
@@ -392,6 +393,7 @@ function basicBot(rng, pick, relicPrefs, usable) {
 
 // Tunables of the adaptive bot (also reachable as --set A.NAME=value for sensitivity checks).
 const ADAPT = {
+  PAGES: 1, FEED: 0,                                  // the pages (R.Pages): 0 = the book stays shut; how often a bot does as a page says, to grow its ink
   PRIOR_N: 5,          // pseudo-observations behind the per-duel honesty prior
   DECAY: 0.97,         // per observation, per duel table
   RECENT_ALPHA: 0.12,  // EMA of the last few stances, across duels
@@ -521,6 +523,8 @@ function roomOdds(v) {
   return null;
 }
 // What a move is worth in the wake beyond the board: the trust it cashes, or the trust it earns.
+// The page a bot burns: the one with the least ink, the later one if two have as little.
+function leastOf(l) { let b = 0; l.forEach(function (p, i) { if (p.ink <= l[b].ink) b = i; }); return b; }
 function habitWorth(v, m, p) {
   if (!v.habit || !v.room) return 0;
   const W = TR.TUNE.wake;
@@ -610,6 +614,7 @@ function makeAdaptive(rng, reader, planner) {
       q[m] = Math.max(0.04, eq.r[m]) * f;
       if (mine) q[m] = f * (mine[m] + 1) / (mineN + 3);
       if (v.odds) q[m] = v.odds[m];
+      if (v.page) q[m] = v.page.odds[m] * f;             // what the ink says, then what the stance adds
     }
     if (reader && v.known) reason(v, q, eq);
     else if (A.SURE && v.known && v.known.sure) MOVES.forEach(function (m) { q[m] = m === v.known.sure ? 1 : 0; });   // no reasoning about odds, but it takes what the law leaves certain
@@ -650,6 +655,7 @@ function makeAdaptive(rng, reader, planner) {
       if (x > best) best = x;
     }
     if (known) { for (i = 0; i < lp.length; i++) if (ev[lp[i]] === best) return lp[i]; }
+    if (v.page && A.FEED && v.page.ink < 3 && has(lp, v.page.m) && v.pHp > 8 && rng.chance(A.FEED)) return v.page.m;      // plants a lie
 
     let z = 0, mixEv = 0;
     for (i = 0; i < 3; i++) pr[MOVES[i]] = 0;
@@ -687,7 +693,7 @@ function makeAdaptive(rng, reader, planner) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), presses?: ['S'|'G'|'F'|'B'] (the storm's held blow, the row of the ruthless), boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], burns?: [which page burns at a fire, else the first], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), presses?: ['S'|'G'|'F'|'B'] (the storm's held blow, the row of the ruthless), boss?, rngState? }] }
 function makeScripted(script) {
   let ri = -1, mi = 0, di = 0, qi = 0, cur = null;
   function noop() {}
@@ -723,6 +729,7 @@ function makeScripted(script) {
       return id;
     },
     after: noop, runStart: noop, duelStart: noop,
+    burn: function () { return cur.burns && cur.burns.length ? cur.burns.shift() : 0; },
     blow: function () { if (!cur.blows || !cur.blows.length) throw new Error('script ran out of finishing blows in run ' + (ri + 1)); return cur.blows.shift(); },
     finish: function () { return cur.finishers && cur.finishers.length ? cur.finishers.shift() : null; }
   };
@@ -749,7 +756,7 @@ function newStats() {
     pb: {}, rb: {}, bonN: zeros(7), bonW: zeros(7), relic: {},
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
-    coerced: 0, bell: 0, ph: [], ways: {},
+    coerced: 0, bell: 0, ph: [], ways: {}, pages: { turns: 0, open: 0, full: 0, fed: 0, lie: 0, doubt: 0, wrong: 0, fires: 0 },
     fightHist: zeros(HIST), fightWinHist: zeros(HIST), weigh: { edge: { n: 0, yes: 0, ended: 0 }, page: { n: 0, yes: 0, ended: 0 }, its: { n: 0, yes: 0, ended: 0 }, yours: { n: 0, yes: 0, ended: 0 } }, law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4, 5, 6].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }, row: { n: 0, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, knot: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, echo: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }, heave: { n: 0, links: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, shape: { n: 0, links: 0, found: { p: 0, r: 0 }, came: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
@@ -1064,6 +1071,7 @@ function runChain(job) {
       let called = null;
       if (C.callsOf(duel) && duel.turn % 3 === 2) called = argmaxMove(brain.predict(ctx, legalP), legalP);
       duel.intel.called = called;
+      if (ADAPT.PAGES) PG.turn(run, duel); else duel.page = null;      // as scenes/_trials.js
       let payoff = C.payoff(duel);
       const noStance = duel.stance === 'none';
       const cq = { ctx: ctx, payoff: payoff, legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng };
@@ -1088,7 +1096,7 @@ function runChain(job) {
       view.called = called; view.payoff = payoff; view.tension = duel.tension;
       const flur = !!sealed.flurry;
       view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
-      view.odds = roomOdds(view);
+      view.odds = roomOdds(view); view.page = duel.page ? { m: duel.page.m, a: duel.page.a, b: duel.page.b, ink: duel.page.ink, odds: PG.odds(duel) } : null;
       view.tell = sealed.mirror ? trusted(view) : hidden ? null : sealed.tell;
       view.slip = R.Forge.slip(run, duel, duel.turn, sealed); view.liar = ADAPT.WATCH ? R.Forge.slips(run).a : null; view.slipOdds = ADAPT.WATCH ? R.Forge.slipOdds(run, duel) : null;
       view.two = sealed.two || null;                                      // public: he stands there twice
@@ -1128,7 +1136,8 @@ function runChain(job) {
       }
       if (duel.altar) brain.observe(ctx, hidden || sealed.two ? null : sealed.tell, pm, sealed.move, legalP);
       else brain.observe(ctx, hidden || sealed.habit || sealed.mirror ? null : sealed.tell, pm, sealed.move);                    // as scenes/_trials.js
-      RUN.record(run, meta, res, sealed);
+      const sg = RUN.record(run, meta, res, sealed);
+      if (!sealed.flurry && duel.n < 7) { st.pages.turns++; if (sg.page) { st.pages.open++; st.pages[sg.page.how]++; if (sg.page.ink === 3) st.pages.full++; } }
       bot.after(view, pm, sealed.move, res);
       if (duel.altar && PRESS.can(duel, res)) { PRESS.open(duel, res); st.press.n++; pressOn(run, duel, rng); }
       if (duel.altar && ROW.can(duel, res)) { ROW.open(duel, res); st.row.n++; rowOn(run, duel, rng); }
@@ -1214,7 +1223,7 @@ function runChain(job) {
     const rng = R.RNG.create((seed ^ 0x5bd1e995) >>> 0);
     if (sr && typeof sr.rngState === 'number') rng.setState(sr.rngState);
     bot.runStart();
-    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], presses: [], drafts: [], blows: [], finishers: [] }; recRuns.push(recRun); }
+    if (recRuns) { recRun = { seed: seed, now: now, finishNow: finishNow, boss: run.boss, law: run.law, form: run.form7, wheel: run.wheel7, lead: run.lead7, relicId: relicId, moves: [], presses: [], drafts: [], burns: [], blows: [], finishers: [] }; recRuns.push(recRun); }
     if (job.pre) {
       (job.pre.p || []).forEach(function (id) { if (!has(run.pBoons, id)) run.pBoons.push(id); });
       (job.pre.r || []).forEach(function (id) { if (!has(run.rBoons, id)) run.rBoons.push(id); });
@@ -1281,6 +1290,7 @@ function runChain(job) {
         if (!has(run.pBoons, fr) && !has(run.rBoons, fr)) { run.rBoons[run.rBoons.length - 1] = fr; off.rivalPick = fr; off.choices = off.choices.filter(function (c) { return c !== fr; }); }
       }
       if (off.rivalPick) rpicks.push([bf, off.rivalPick]);
+      if (off.pages) { st.pages.fires++; const bi = script ? bot.burn() : leastOf(off.pages); if (recRun) recRun.burns.push(bi); PG.burn(run, meta, bi); }
       let id;
       if (job.force && job.force[bf - 1] && !has(run.rBoons, job.force[bf - 1]) && !has(run.pBoons, job.force[bf - 1])) {
         id = job.force[bf - 1];
