@@ -8,7 +8,7 @@
   var Pix=R.Pix,P=R.Pal.hex,TAU=Math.PI*2,M=Math,
     rd=M.round,flo=M.floor,sin=M.sin,cos=M.cos,abs=M.abs,sqrt=M.sqrt,max=M.max,min=M.min,pow=M.pow,ceil=M.ceil,atan2=M.atan2,exp=M.exp,
     h32=Z.h32,rnd=Z.rnd,dth=Z.dth,cl=Z.cl,mod=Z.mod,rampAt=Z.rampAt,lay=Z.lay,px=Z.px,at=Z.at,box=Z.box,each=Z.each,disc=Z.disc,line=Z.line,
-    poly=Z.poly,rim=Z.rim,done=Z.done,put=Z.put,shear=Z.shear,floorLay=Z.floorLay,chain=Z.chain,textImg=Z.textImg,stamp=Z.stamp,fbm=Z.fbm,dot=Z.dot;
+    poly=Z.poly,rim=Z.rim,done=Z.done,put=Z.put,shear=Z.shear,floorLay=Z.floorLay,chain=Z.chain,textImg=Z.textImg,stamp=Z.stamp,fbm=Z.fbm,dot=Z.dot,J=Z.J;
 
   // Rounded limbs. q = [x0, y0, x1, y1, r0, r1, tag]; shade(tag, nx, ny, x, y, along 0..1, depth) -> colour, 0 = skip.
   // A later limb lies in front of an earlier one and is cut out from it by a line of colour `sep`.
@@ -95,7 +95,7 @@
   var BASE5=null,CALM=[0,1,1,2,2,3,3,4,4,4,4];
   function wellLay(p,r0,r1,st) {
     var l=lay(p,-262,62);
-    if (st) l.img=Pix.clone(BASE5);
+    if (st&&l.img&&!l.on) { l.img=Pix.clone(BASE5); l.on=1; }
     each(l,function (x,y,v) { var c; oct(x,y); if (oR<r0||oR>r1) return; if (st&&(oR<96||fissure(x,y,st)>=9&&(st<4||y>=4))) return; c=well(x,y,st); return oR>86&&c<11&&(y>-46||y>-60&&dth(x,y,1+((y+60)>>2)))?CALM[c]:c; });
     if (r1>900&&!st) BASE5=Pix.clone(l.img);
     if (st) each(l,function (x,y,v) {        // the broken edge catches the sky
@@ -140,26 +140,25 @@
   }
   // both are asked for in every frame of the bell, so they are worked out once: relief by (u, d), and the patina by (a, d)
   var REL=null,PAT=null;
-  function tables5() {
-    var u,d; REL=new Float32Array(121*70); PAT=new Float32Array(161*150);
-    for (d=0; d<70; d++) for (u=0; u<121; u++) REL[d*121+u]=relief((u-60)/60,d+15);
-    for (d=0; d<150; d++) for (u=0; u<161; u++) PAT[d*161+u]=(fbm(u,d,160,20,20,41)-0.5)*3.2;
+  function tables5(k) {                    // in ten parts
+    var u,d; if (!REL) { REL=new Float32Array(121*70); PAT=new Float32Array(161*150); }
+    for (d=k*7; d<k*7+7; d++) for (u=0; u<121; u++) REL[d*121+u]=relief((u-60)/60,d+15);
+    for (d=k*15; d<k*15+15; d++) for (u=0; u<161; u++) PAT[d*161+u]=(fbm(u,d,160,20,20,41)-0.5)*3.2;
   }
   // one frame: [body, the inside of its mouth]
   function bellFrame(ang) {
-    var ca=cos(ang),sa=sin(ang),X=rd(-sa*LIP),l=spr(X-78,-4,X+78,LIP+16),m=spr(X-78,LIP-34,X+78,LIP+30),x,y,a,d,w,u,e,ry=10,v,c,cr,n,rl;
-    if (!REL) tables5();
-    for (y=l.oy; y<LIP+30; y++) for (x=X-78; x<X+78; x++) {
-      a=x*ca+y*sa; d=-x*sa+y*ca-(LIP-BH);
+    var ca=cos(ang),sa=sin(ang),X=rd(-sa*LIP),l=spr(X-78,-4,X+78,LIP+16),m=spr(X-78,LIP-34,X+78,LIP+30),ry=10;
+    each(spr(X-78,-4,X+78,LIP+30),function (x,y) {
+      var a=x*ca+y*sa,d,w,u,e,v,c,cr,n,rl; d=-x*sa+y*ca-(LIP-BH);
       if (d<=BH+ry+3&&d>BH-ry-6) {                                                     // the mouth
         w=bw(BH)-1; e=pow(a/w,2)+pow((d-BH)/ry,2);
         if (e<1.16&&e>1) px(m,x,y,d>BH?(a>0?20:19):1);
         else if (e<=1) px(m,x,y,e>0.8&&d>BH?16:d>BH+3?rampAt([1,15,16,17],(d-BH)/ry*2.6+(e-0.4),x,y):1);
       }
-      if (d<-22||d>BH) continue;
-      if (d<-13) { if (abs(a)<9&&(abs(a)>4||d<-19||d>-14)) px(l,x,y,a<-6?28:a<-3?27:a>6?16:2); continue; }
-      w=bw(d); if (abs(a)>w) continue;
-      u=a/w; if (d>BH-ry*sqrt(cl(1-u*u))) continue;                                      // we see it from below: the near lip rises
+      if (d<-22||d>BH) return;
+      if (d<-13) { if (abs(a)<9&&(abs(a)>4||d<-19||d>-14)) px(l,x,y,a<-6?28:a<-3?27:a>6?16:2); return; }
+      w=bw(d); if (abs(a)>w) return;
+      u=a/w; if (d>BH-ry*sqrt(cl(1-u*u))) return;                                      // we see it from below: the near lip rises
       e=d+(d>30?ry*sqrt(cl(1-u*u))*pow(cl(d/BH),2):0);                                   // rings bend with the lip
       // light: a cold blade down the left, the red well on the right and the underside
       v=2.2*exp(-pow((u+0.55)/0.2,2))+0.9*exp(-pow((u+0.1)/0.4,2))+0.75*exp(-pow((u-0.24)/0.24,2))-(u>0.5?(u-0.5)*2:0)-0.1+cl(d/60)*0.25;
@@ -179,7 +178,7 @@
       if (d>24&&abs(cr)<w+0.4) c=1; else if (d>24&&cr>=w&&cr<w+1.5) c=d>60?20:25;
       if (d>52&&abs(cr+4+(d-52)*0.3)<0.7&&d<76) c=1;
       px(l,x,y,c);
-    }
+    });
     return [done(l),done(m)];
   }
   // the man in the bell: hung by the feet, wrapped, his arms bound over his chest
@@ -269,18 +268,19 @@
     });
     return done(l);
   }
+  function well5(p,r0,r1,st) { return J('5w'+r1+'.'+st,function () { return wellLay(p,r0,r1,st); },true); }
   function build5() {
     var a={ near:[] },i,l;
-    a.sky=sky5(); a.near[0]=wellLay(0.32,84,999,0); a.mid=wellLay(0.2,34,112,0); a.deep=wellLay(0.1,0,52,0);
-    a.glow=[0,1,2].map(function (i) {
+    a.sky=J('5s',sky5,true); a.near[0]=well5(0.32,84,999,0); a.mid=well5(0.2,34,112,0); a.deep=well5(0.1,0,52,0);
+    a.glow=J('5l',function () { return [0,1,2].map(function (i) {
       var l=spr(-20,-20,20,20);
       each(l,function (x,y) { var d=max(abs(x),abs(y),(abs(x)+abs(y))*0.707); return rampAt([0,18,19,20,21,22,23],(17+i*1.5-d)*0.36,x,y)||undefined; });
       return done(l);
-    });
-    a.bell=[]; for (i=0; i<BN; i++) a.bell.push(bellFrame((i/(BN-1)*2-1)*BA));
-    a.clap=[]; for (i=0; i<CN; i++) a.clap.push(clapFrame((i/(CN-1)*2-1)*CA));
-    a.gear=[gearSet(21,12,4,9),gearSet(33,30,5,8)];
-    a.frame=frame5(); a.beam=beam5();
+    }); });
+    a.bell=[]; for (i=0; i<10; i++) J('5t'+i,function () { tables5(i); }); for (i=0; i<BN; i++) a.bell.push(J('5b'+i,function () { return bellFrame((i/(BN-1)*2-1)*BA); },true));
+    a.clap=[]; for (i=0; i<CN; i++) a.clap.push(J('5c'+i,function () { return clapFrame((i/(CN-1)*2-1)*CA); }));
+    a.gear=[J('5g0',function () { return gearSet(21,12,4,9); },true),J('5g1',function () { return gearSet(33,30,5,8); },true)];
+    a.frame=J('5f',frame5); a.beam=J('5m',beam5,true);
     // the near dark: a gear we almost touch, and chains
     l=a.fg=lay(1.35,-262,62);
     [[-96,58,34],[300,60,38],[28,76,30]].forEach(function (q) {
@@ -294,7 +294,7 @@
     done(l);
     return (Z.BUILT[5]=A5=a);
   }
-  function near5(a,st) { return a.near[st]||(a.near[st]=wellLay(0.32,84,999,st)); }
+  function near5(a,st) { return a.near[st]||(a.near[st]=well5(0.32,84,999,st)); }
   function rope(g,x,y0,y1,amp,t,c,c2) {
     for (var y=y0,u; y<y1; y+=3) { u=rd(x+sin(t*0.9-(y-y0)*0.012)*amp*(y-y0)/(y1-y0)); g.fillStyle=P[1]; g.fillRect(u-1,y,4,3); g.fillStyle=P[c]; g.fillRect(u,y,2,3); g.fillStyle=P[c2]; g.fillRect(u+((y/3)&1),y,1,2); }
   }
@@ -606,11 +606,11 @@
   var PIECE=[[1,0],[0,3],[2,0],[0,1],[3,0],[1,1],[0,4],[4,0],[0,0],[3,1],[0,2],[3,2]];
   function build6() {
     var a={ sky:[],hand:[] },i;
-    for (i=0; i<5; i++) a.sky.push(skyFlat(-22+i*45,-22+(i+1)*45,i));
-    a.moon=moon6(); a.cloud=[cloud6(38,22,5),cloud6(30,18,9)]; a.ship=ship6();
-    a.wave=[wave6(0.12,-34,15,27,[1,26,26,27],28,1),wave6(0.16,-23,14,31,[1,26,27,28],11,2),wave6(0.21,-11,13,36,[1,2,26,27],12,3)];
-    a.cur=curtains(); a.val=valance(); a.floor=floor6(); a.giant=giant6(); a.lip=lip6(); a.seat=[seats6(1.4,29,28),seats6(1.6,46,34)];
-    for (i=0; i<HN; i++) a.hand.push(handFrame((i/(HN-1)*2-1)*HA));
+    for (i=0; i<5; i++) a.sky.push(J('6s'+i,function () { return skyFlat(-22+i*45,-22+(i+1)*45,i); },true));
+    a.moon=J('6m',moon6,true); a.cloud=[J('6k0',function () { return cloud6(38,22,5); }),J('6k1',function () { return cloud6(30,18,9); })]; a.ship=J('6p',ship6);
+    a.wave=[J('6w1',function () { return wave6(0.12,-34,15,27,[1,26,26,27],28,1); },true),J('6w2',function () { return wave6(0.16,-23,14,31,[1,26,27,28],11,2); },true),J('6w3',function () { return wave6(0.21,-11,13,36,[1,2,26,27],12,3); },true)];
+    a.cur=J('6c',curtains,true); a.val=J('6v',valance,true); a.floor=J('6f',floor6,true); a.giant=J('6g',giant6); a.lip=J('6l',lip6); a.seat=[J('6e0',function () { return seats6(1.4,29,28); }),J('6e1',function () { return seats6(1.6,46,34); })];
+    for (i=0; i<HN; i++) a.hand.push(J('6h'+i,function () { return handFrame((i/(HN-1)*2-1)*HA); }));
     MASKS6=MROW.map(function (q) { return Pix.toCanvas(Pix.parse(q)); });
     // the same faces in the dark of the stalls
     MASKS6.push.apply(MASKS6,MROW.slice(0,4).map(function (q) { return Pix.toCanvas(Pix.remapped(Pix.parse(q),{ 10:12,11:13,12:14,25:24,21:25,24:15,19:18 })); }));
@@ -853,7 +853,9 @@
   }
   function build7() {
     var a={ lv:[],him:[] },i,l,m,x,y,c,f;
-    for (i=0; i<N7; i++) a.lv.push(level(i));
+    for (i=0; i<N7; i++) a.lv.push(J('7l'+i,function () { return level(i); },true));
+    a.glass=J('7g',glass7,true); a.floor=J('7f',floor7,true);
+    for (i=0; i<=STEP7; i++) a.him.push(J('7h'+i,function () { return him(HIM7[i],i); }));
     // the black floor remembers the wall
     l=a.lv[0]; m=lay(0.5,-5,60);
     each(m,function (x,y) {
@@ -863,8 +865,6 @@
     });
     a.refl=done(m);
     a.lv.forEach(done);
-    a.glass=glass7(); a.floor=floor7();
-    for (i=0; i<=STEP7; i++) a.him.push(him(HIM7[i],i));
     a.flame=[];
     [['..s..','.svs.','.vav.','.vav.','..v..'],['.s...','.svs.','.vav.','.vav.','..v..'],['...s.','.svs.','.vav.','.vav.','..v..'],
      ['..v..','.vav.','.vav.','.svs.','..s..'],['..v..','.vav.','.vav.','.svs.','.s...'],['..v..','.vav.','.vav.','.svs.','...s.']].forEach(function (q) { a.flame.push(Pix.toCanvas(Pix.parse(q))); });
