@@ -222,7 +222,7 @@ async function fight(browser, html, idx, arrival, cover) {
     if (!colours[s.act]) { colours[s.act] = await page.evaluate(() => window.__colours()); ok(colours[s.act] >= 8, tag + ': the canvas shows only ' + colours[s.act] + ' colours'); }
 
     const inString = !s.press && k.n > 0 && k.i > 0 && !done.s, held = s.press && !done.p;
-    ok(!!s.press === !!p.legal.B, tag + ': the button to break off is ' + (p.legal.B ? 'there without' : 'missing with') + ' a held blow');
+    ok((!!s.press && s.press.carry === undefined) === !!p.legal.B, tag + ': the button to break off is ' + (p.legal.B ? 'there without' : 'missing with') + ' a held blow');      // carry: the house of the Toll, which nobody can leave
     if ((kind(s.phase) === 0 && !done['b' + s.phase] && s.turn >= pl.buttons) || inString || held) {
       if (held) { done.p = 1; cover.reload.press++; }
       done['b' + s.phase] = 1; if (inString) { done.s = 1; cover.reload.string++; }

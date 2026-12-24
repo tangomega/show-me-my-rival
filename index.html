@@ -29202,13 +29202,13 @@ function d() { return S.duel; }
 function save() { if (!G.save() && R.Save.stale) { G.reboot(); return false; } return true; }
 function sync() { G.run.pHp = Math.max(0, d().p.hp); }
 function AUD() { return R.Audio; }
-function numbers(q, last) {
+function numbers(q, last, none) {
 var w = q.winner === 'p' ? 'r' : 'p', left = q.n;
 function take(n) { n = Math.min(n, left); left -= n; if (!n) return; K.hurt(w, Math.min(n, S.hp[w])); A.num(w, '-' + n, 19, true); E.buzz([30, 40, 80]); }
 return {
 count: function (a, b) { said = { a: a, b: b, t: 1.5 }; val = 0; E.buzz(12); },
 hit: function (j, of) { if (j < of - 1 || !last) take(H.TUNE.HIT); },
-stays: function () { val = q.carry + H.TUNE.HIT; val = Math.min(H.TUNE.MOST, val); pop = 0.4; A.word('AS HARD AS EACH OTHER', 23); },
+stays: function () { val = none ? 0 : Math.min(H.TUNE.MOST, q.carry + H.TUNE.HIT); pop = 0.4; A.word('AS HARD AS EACH OTHER', 23); },
 fall: function () { var i; take(left); for (i = 0; i < q.events.length; i++) if (q.events[i].t === 'saved') A.num(q.events[i].side || w, 'NOT YET', 23, false, 16); },
 dead: last ? d().over : null, kneel: true
 };
@@ -29229,7 +29229,7 @@ o = H.play(d(), m, sealed.move);
 R.Forge.noteSlip(run, d(), o.turn, sealed);
 run.pending = null; sync(); if (!save()) yield function () { return false; };
 A.wide(true); yield* T.pass(i, o.one, numbers(o.one, !o.last && !!d().over), false);
-if (o.last) { val = 0; yield* T.again(i + 1); A.word('ALL THAT IS LEFT', 23); yield* T.pass(i + 1, o.last, numbers(o.last, !!d().over), true); }
+if (o.last) { val = 0; yield* T.again(i + 1); A.word('ALL THAT IS LEFT', 23); yield* T.pass(i + 1, o.last, numbers(o.last, !!d().over, true), true); }
 if (o.done && !d().over) yield* T.rise(); else if (!o.done) yield* T.again(i + 1);
 }
 A.wide(false); on = false; val = 0; said = null; K.syncHp(); K.setLegal();
