@@ -317,4 +317,6 @@ Whole seventh fights of real runs (3 chains x 320 runs a bot, all unlocks, one s
 | five stages | 31% | 33% | 36 |
 | six stages, things left behind, a tie against a marked lie costs 2 | 27% | 32% | 42 |
 
-`MIX_REST` is 4, then 5 health before each stage, and his hits gain 1 only from stage 4 on. With the old rest of 1 and 2 the longer fight fell to 7% and 18%. The mixer wins none in either.
+With the new last stage and at least 5 exchanges a place (500 runs a chain): adaptive 27%, reader 29%, 48 exchanges in a won fight, 10 to 23 of them in the last stage; about half of those who reach it win it. That took `MIX_REST` 9, 9, 9, 8, 8 and `MIX_HP` 1.15 to 1.35.
+
+Before that `MIX_REST` was 4, then 5 health before each stage, and his hits gain 1 only from stage 4 on. With the old rest of 1 and 2 the longer fight fell to 7% and 18%. The mixer wins none in either.

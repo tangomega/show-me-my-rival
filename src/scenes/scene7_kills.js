@@ -5,7 +5,7 @@
   'use strict';
   var PI = Math.PI;
   R.Kill8 = function* (st, step, by, on) {
-    var k = st.kit, P = by || st.p, V = on || st.r, cam = k.cam, sfx = k.sfx, W = R.Art.way7, d, x;
+    var k = st.kit, P = by || st.p, V = on || st.r, cam = k.cam, sfx = k.sfx, W = R.Art.way7 || {}, d, x;
     function dead(stop) { V.white = 30; V.hurt = 0.3; k.hold(stop); sfx('final_blow'); k.shake(5); }
     function* slide(sec, a, b) { for (var t = 0; t < sec; t += 1 / 60) { W.u = a + (b - a) * k.eIn(t / sec); yield 1 / 60; } W.u = b; }
     function side() { d = V.x < P.x ? -1 : 1; }
@@ -47,7 +47,7 @@
   // And how each stage of a DECEITFUL one ends (place7_10.js, place7_10b.js). You never win one of these with the blow he sees coming: it is the floor
   // that strikes, the room that turns over, a door that he went through himself, and one who is as high as a tower. R.Kill10(st, step), 0 to 3.
   R.Kill10 = function* (st, step, by, on) {
-    var k = st.kit, P = by || st.p, V = on || st.r, cam = k.cam, sfx = k.sfx, W = R.Art.way7, d, i;
+    var k = st.kit, P = by || st.p, V = on || st.r, cam = k.cam, sfx = k.sfx, W = R.Art.way7 || {}, d, i;
     function dead(stop) { V.white = 30; V.hurt = 0.3; k.hold(stop); sfx('final_blow'); k.shake(5); }
     function below(p, r, at) { W.below = P === st.p ? { p: p, r: r, at: at || 0 } : { p: r, r: p, at: at || 0 }; }      // the one who strikes, and the one who is struck
 

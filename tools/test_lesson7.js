@@ -21,7 +21,7 @@ H.IDS.forEach(id => [null].concat(M).forEach(last => [null].concat(M).forEach(te
       ok(r.events.some(x => x.t === 'lesson' && x.move === pm), 'and says so');
     } else {
       ok(!r.known && r.dmgR === q.dmgR && r.dmgP === q.dmgP && r.poiseP === q.poiseP && r.poiseR === q.poiseR, id + ': nothing else changes ' + pm + rm);
-      ok(d.altar.lesson.left === T.LEFT - (m && won ? 1 : 0), 'it is less sure after a win by another way, and only then');
+      ok(d.altar.lesson.left === T.LEFT - (m && pm !== m ? 1 : 0), 'it is less sure after anything else, won or not');
     }
     const low = copy(d0); low.p.hp = 1; const z = C.resolve(low, pm, rm); if (z.known) ok(low.p.hp === 1 && !low.over, 'it never kills');
   }));

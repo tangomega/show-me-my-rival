@@ -21,9 +21,10 @@ function walk(d, by, L) {                        // L: { p, r, carry, hp, php, n
   ok(o.p === L.p && o.r === L.r && o.hit === Math.min(9, 3 + L.carry) && o.hp === L.hp && o.php === L.php && o.left === left, 'what is shown');
   lp.forEach(pm => lr.forEach(rm => {
     const e = copy(d), r = H.play(e, pm, rm), q = Object.assign({}, L); let over = null;
-    const go = (a, b) => { const w = Math.min(9, 3 + q.carry); q.p -= a; q.r -= b; q.n++; if (a > b) q.hp = Math.max(0, q.hp - w); if (a < b) q.php = Math.max(0, q.php - w); q.carry = a === b ? w : 0; over = q.hp <= 0 ? 'p' : q.php <= 0 ? 'r' : null; return { w: a > b ? 'p' : a < b ? 'r' : null, n: a === b ? 0 : w }; };
-    const one = go(AMT[pm], AMT[rm]); ok(r.one.winner === one.w && r.one.n === one.n, 'the pass ' + pm + rm); let last = null;
-    if (!over && q.n === 3) { last = go(q.p, q.r); ok(r.last && r.last.winner === last.w && r.last.n === last.n, 'the last pass'); } else ok(!r.last, 'no last pass yet');
+    const go = (a, b, forced) => { let w = Math.min(9, 3 + q.carry); if (forced && a < b) w = Math.min(w, q.php - 1);      // a pass you had no choice in does not kill you
+      q.p -= a; q.r -= b; q.n++; if (a > b) q.hp = Math.max(0, q.hp - w); if (a < b) q.php = Math.max(0, q.php - w); q.carry = a === b ? w : 0; over = q.hp <= 0 ? 'p' : q.php <= 0 ? 'r' : null; return { w: a > b ? 'p' : a < b ? 'r' : null, n: a === b ? 0 : w }; };
+    const one = go(AMT[pm], AMT[rm], lp.length < 2); ok(r.one.winner === one.w && r.one.n === one.n, 'the pass ' + pm + rm); let last = null;
+    if (!over && q.n === 3) { last = go(q.p, q.r, true); ok(r.last && r.last.winner === last.w && r.last.n === last.n, 'the last pass'); } else ok(!r.last, 'no last pass yet');
     ok(e.over === over && r.over === over, 'who is left ' + e.over + ' ' + over); ok(over === 'p' || e.r.hp === q.hp, 'his health'); ok(over === 'r' || e.p.hp === q.php, 'your health'); ok(r.done === (!!over || q.n >= 4), 'done'); ok((e.altar.heave === null) === r.done, 'closed');
     if (r.done) { ends++; ways[over || 'x'] = (ways[over || 'x'] || 0) + 1; } else walk(e, by, q);
   }));

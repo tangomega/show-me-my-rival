@@ -99,7 +99,7 @@
     // The last string of each plays itself, and everybody can see which one that will be: so this is not a guess any more, but a table
     function ends(g, x, e) {
       var i, m, y = L.bandY + 5, t, w; if (!e) return;
-      for (i = 0; i < 3; i++) { m = MOVES[i]; if (!(m in e)) continue; t = e[m] > 0 ? 'IT FALLS' : e[m] < 0 ? 'YOU FALL' : 'BOTH FALL'; w = R.Font.width(m + ' ' + t); R.Font.draw(g, m, x - (w >> 1), y, COL[m]); R.Font.draw(g, t, x - (w >> 1) + R.Font.width(m + ' '), y, col(e[m])); y += 9; }
+      for (i = 0; i < 3; i++) { m = MOVES[i]; if (!(m in e)) continue; t = e[m] > 0 ? 'HITS IT' : e[m] < 0 ? 'HITS YOU' : 'HITS BOTH'; w = R.Font.width(m + ' ' + t); R.Font.draw(g, m, x - (w >> 1), y, COL[m]); R.Font.draw(g, t, x - (w >> 1) + R.Font.width(m + ' '), y, col(e[m])); y += 9; }
     }
     // His strings, as his buttons would be: a short end of each, in its colour, and its letter
     function strings(g, y) {
@@ -109,7 +109,7 @@
     }
     // What it shows, in the colour of the move, and how often that is true. Three pieces, so that none is written over another
     function said(g, y) {
-      var t = ['SHOWS', WORD[S.tell], 'TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10'], w = t.map(function (s) { return R.Font.width(s); }), x = 90 - ((w[0] + w[1] + w[2] + 12) >> 1), i;
+      var t = ['SHOWS', WORD[S.tell], S.slip && S.slip.k ? 'A LIE' : 'TRUE ' + ask_.n + ' TIMES IN 10'], w = t.map(function (s) { return R.Font.width(s); }), x = 90 - ((w[0] + w[1] + w[2] + 12) >> 1), i;
       for (i = 0; i < 3; i++) { R.Font.draw(g, t[i], x, y, i === 1 ? COL[S.tell] : 9); x += w[i] + 6; }
     }
     function over(g) {

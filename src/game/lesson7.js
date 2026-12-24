@@ -3,7 +3,7 @@
 // Over a whole seventh fight it is counted what you leaned on. When that fight is over, won or lost, the strongest of these patterns is stored.
 // The Rival of the next run knows how to meet exactly that one, and says so before the first blow:
 //   while the situation holds, a win with the known move wins nothing, and costs you RIPOSTE health (never the last of it).
-//   Every other move is worth what it always was. Win twice (LEFT) with another one in that situation, and it forgets.
+//   Every other move is worth what it always was. Play another one in that situation twice (LEFT), and it forgets.
 // The patterns: 'GS' after its Guard you Strike (nine of these), 'tb' you beat the stance it shows, 'tc' you copy it, 'tl' you play what the stance beats.
 // Nothing here looks at what is sealed: its last move and the stance are on the screen.
 // It rests inside a string, among the six, in the recital, and on the three pure routes, which have rules of their own.
@@ -29,14 +29,14 @@
   // PUBLIC: the move it waits for this very turn, or null. tell: the stance on the screen (left out: the one of duel.intel).
   function waits(duel, tell) {
     var a = duel && duel.altar, l = a && a.lesson, r;
-    if (!l || !(l.left > 0) || a.soul || a.str || a.play || a.six || duel.over) return null;
+    if (!l || !(l.left > 0) || a.soul || a.str || a.play || a.all || a.six || duel.over) return null;
     r = duel.r.moves; if (tell === undefined) tell = duel.intel && duel.intel.tell;
     return means(l.id, r.length ? r[r.length - 1] : null, tell);
   }
-  // One exchange has been decided. Win some other way than it waits for, and it is less sure; at 0 it has forgotten.
+  // One exchange is over. Do something else than it waits for, won or not, and it is less sure; at 0 it has forgotten.
   function after(duel, res) {
     var l = duel.altar.lesson, m = res.waits;
-    if (!m || res.winner !== 'p' || res.pm === m || !(l.left > 0)) return;
+    if (!m || res.pm === m || !(l.left > 0)) return;
     l.left--; res.events.push({ t: l.left ? 'lesson_less' : 'lesson_drop', id: l.id });
   }
 

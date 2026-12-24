@@ -100,7 +100,7 @@
     var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul);
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
     if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }      // the six endings: no stance, so no sign to weigh
-    if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }       // it means one thing, and the screen says it only while it shows: said at any other time, it was read as a warning
+    if (mixed) { q.text = k ? T.slipIs(k, R.Altar.signTie(R.Game.run.duel)) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }       // it means one thing, and the screen says it only while it shows: said at any other time, it was read as a warning
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
     else if (k && s.n[k][1] > 0) { q.text = T.slipOf(k, s.n[k][0], s.n[k][1]); q.col = s.n[k][0] * 2 > s.n[k][1] ? 19 : 28; q.life = 1e6; }      // what it has meant so far, said before you choose
     else q.life = Math.min(q.life, 0.6);

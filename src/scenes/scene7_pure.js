@@ -5,7 +5,7 @@
   'use strict';
   var PI = Math.PI;
   R.Pure7 = function* (st, act, from, to, opts) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, sfx = k.sfx, W = R.Art.way7;
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, sfx = k.sfx, W = R.Art.way7 || {};
     // sec: how long; u goes from a to b
     // on: [[when, what], ..] happens on the way
     function* way(sec, a, b, on) { var t = 0, n = 0; for (; t < sec; t += 1 / 60) { W.u = a + (b - a) * k.eIO(t / sec); if (on && n < on.length && t >= on[n][0]) on[n++][1](); yield 1 / 60; } W.u = b; }

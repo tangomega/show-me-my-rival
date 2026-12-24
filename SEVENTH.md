@@ -70,15 +70,24 @@ Only in a mixed fight of six stages, from its third to its fifth: one thing of t
 - **The Wager (6):** 3 health hang there. Whoever wins two exchanges running takes them.
 - **The Late Mirror (7):** a pane with you in it. Your move of two turns ago comes again and wins or loses 1. It ends nobody.
 
-**A stance marked as a lie** leaves one answer that wins or ties, so in a mixed fight that tie costs you 2 (`SIGN_TIE`, altar.sign, stored with his seal; it never kills). **Bleeding** never takes his last health: the last blow is yours.
+**A stance marked as a lie** leaves one answer that wins or ties, so in a mixed fight that tie costs you 2 (`SIGN_TIE`, altar.sign, stored with his seal; it never kills), and 1 more for every time in a row that you gave it (`altar.safe`, `signTie`). He bends his lies towards that tie as well, more often each time (`BEND`: 25 to 70%). **Bleeding** never takes his last health: the last blow is yours.
+
+### How long a stage lasts at least
+In a mixed fight of six stages no place is over before `LEAST` (5) exchanges, and until the last two of them his health stays above a third. A held blow is the exception: once the rule of the place has happened, what its panel promises is what happens. In the Toll a pass of the house in which you had nothing to choose never takes your last health. The Wager's strings show his stance with other odds in every run, and in half of the runs his fourth string is not his habit.
+
+### The last stage of a mixed fight (`altar.places`, `node tools/play_last7.js`)
+1. **Six endings.** The replay (KARMA.md), without a stance: you have to remember. Beat an ending and its blade is yours, lose to it and it is his, tie and it breaks; one whose challenge was met is worth two. A blade adds `BLADE` (2) once, to the next hit of its own move (`altar.blades`, the small swords on the buttons); one that would cut nothing is kept. Beating a Strike takes 2, a Guard heals you 2, a Feint shakes him 3.
+2. **The rule that returns**, for at least `MID` (3) exchanges, his health held above a third.
+3. **Everything comes back** (`altar.all`), from half his health on: the things of all four places of this run, one more after every exchange, and all of them stay. Each gives him `SWELL` (2) health. All other rules rest. He cannot fall before the last is there. Breaking his balance takes 6 and never the last health, and so does every third Guard of a mostly merciful run: only a blow you land ends it.
+4. **The sixfold blow** (`src/scenes/scene7_sixfold.js`): the six endings strike once more, then you choose how it ends.
 
 ### What it kept (`R.Lesson7`, `src/game/lesson7.js`)
 Over a whole seventh fight it is counted what the player leans on: twelve patterns, nine of "after its Guard you Strike" (`GS`), and `tb`, `tc`, `tl`: you beat, copy or play below the stance it shows. When the fight is over, won or lost, the strongest one (at least 5 times, in half of its chances) goes to `meta.altar.lesson`; `'-'` means it looked and found none.
 
-- **The next run's Rival has exactly one counter.** It names it in its first sentence. While the situation holds (its last move, or the stance on the screen), a white line says WIN WITHOUT YOUR STRIKE and that button says IT KNOWS.
+- **The next run's Rival has exactly one counter.** It names it in its first sentence. While the situation holds (its last move, or the stance on the screen), a white line says IT COUNTERS YOUR STRIKE NOW and that button says COUNTERED.
 - **That move wins nothing then**, and a win with it costs 2 health (never the last of it). Every other move is worth what it always was, and its own table knows all this.
 - **The first time it happens** a wall of 24 panes fills up over the fight, you in every one of them doing that move, and breaks when it hits you (`src/scenes/scene7_lesson.js`).
-- **Win twice another way in that situation and it forgets**, for the rest of the run.
+- **Do something else twice in that situation, won or not, and it forgets**, for the rest of the run.
 - Not on the pure routes, inside a string, among the six or in the recital.
 
 ### The wheel of six blades
