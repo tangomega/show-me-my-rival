@@ -111,7 +111,7 @@
         // -- Clashes
         add('SS', 'shadowplay', 's', 'x', 'h', 0, 300, function* (c, A, L, d) {  // a cloth, a light behind it, and two giants
           var m = (P.x + V.x) / 2, i, K = ['strike', 'slash2', 'spin'];
-          cam.hold = m; cam.zf = 1.16; o.sheetX = m; o.sheet = 0.01; E.tween(o, 'sheet', 1, 0.11, 'in'); sfx('curtain', 1.5, 0.7); both('tell_S', 0.14, 0, 3); pair(m, d * 40, 0.13); yield 0.16;
+          cam.hold = m; cam.zf = 1.16; o.sheetX = m; o.sheet = 0.01; E.tween(o, 'sheet', 1, 0.11, 'in'); sfx('curtain_fall', 1.5, 0.7); both('tell_S', 0.14, 0, 3); pair(m, d * 40, 0.13); yield 0.16;
           for (i = 0; i < 3; i++) {
             k.cut(P, K[i], 0.08); k.cut(V, K[(i + 1) % 3], 0.08); pair(m, d * (i === 1 ? 24 : 20), 0.08, k.eIn); if (i === 1) { k.lift(P, -20, 0.08); k.lift(V, -20, 0.08); } yield 0.08;
             sfx('clang', 0.8 + i * 0.15, 0.7); k.shake(1.5 + i * 0.5); E.hitStop(0.05); if (!i) k.fire(c); yield 0.05; if (i === 2) break; if (i) { k.lift(P, 0, 0.09, k.eIn); k.lift(V, 0, 0.09, k.eIn); } pair(m, d * (i ? 40 : 34), 0.09, k.eOut); yield 0.09;
@@ -144,7 +144,7 @@
       enter: function* () {
         var i;
         o.close = 1; cam.hold = cam.foc = 92; cam.zf = 1; P.x = P.px = 54; V.x = V.px = 128; k.play(V, 'bow', 0.01, 2, 2); V.t = 9999; o.pe = 0; E.tween(o, 'peek', 1, 0.12); yield 0.28; o.pe = -2; yield 0.12; o.pe = 2; yield 0.14; E.tween(o, 'peek', 0, 0.08); yield 0.12;
-        sfx('curtain'); E.tween(o, 'close', 0, 0.42, 'in'); yield 0.2;
+        sfx('curtain_fall'); E.tween(o, 'close', 0, 0.42, 'in'); yield 0.2;
         for (i = 0; i < 3; i++) { o.hot[MOVES[i]] = 1; sfx('clank', 0.9 + i * 0.2, 0.7); yield 0.1; }
         k.play(V, 'rise', 0.22); yield 0.12; hot(0); sfx('candle_out', 0.8, 0.6); yield 0.12; cam.hold = null; cam.zf = 0;
       },
@@ -173,7 +173,7 @@
       defeat: function* () {
         var d = P.x < V.x ? -1 : 1, i;
         k.reset(); strike(); st.top = 'r'; cam.fast = 4; k.play(P, 'stagger'); yield* k.slowmo(0.4, 0.4); k.play(P, 'kneel', 0.2); k.puff(P.x, 0, true); light(V.x); V.flip = d < 0; k.play(V, 'idle'); yield 0.14; o.gaze = 1; yield 0.2; o.gaze = 0; k.play(P, 'death'); k.play(V, 'bow', 0.4, 0, 2); sfx('bow', 0.8); o.stand = 1; yield 0.42;
-        o.spot.u = 0; cam.zf = 1; cam.hold = 90; sfx('curtain', 0.8); E.tween(o, 'close', 1, 0.5, 'in'); yield 0.56; k.shake(2); sfx('shove', 0.6); P.hidden = V.hidden = true; yield 0.18;
+        o.spot.u = 0; cam.zf = 1; cam.hold = 90; sfx('curtain_fall', 0.8); E.tween(o, 'close', 1, 0.5, 'in'); yield 0.56; k.shake(2); sfx('shove', 0.6); P.hidden = V.hidden = true; yield 0.18;
         o.pe = 0; E.tween(o, 'peek', 1, 0.09); sfx('mind', 0.6); yield 0.24; o.pe = -2; yield 0.12; o.pe = 2; yield 0.12; o.pe = 0; yield 0.2; E.tween(o, 'peek', 0, 0.06); yield 0.1; k.black(1); yield 0.06;
       }
     };

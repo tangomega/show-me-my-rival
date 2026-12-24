@@ -61,6 +61,25 @@
     };
   }
 
+  // What a finishing blow gives. short: over its button; line: once it is done.
+  var GIFT = {
+    card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
+    heal: { short: ['REST FOR', '4 HP MORE'], line: 'You will rest for 4 HP more.' },
+    deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
+    same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
+    none: { short: ['', ''], line: 'It gives you nothing for that.' }
+  };
+  // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
+  var MANNER = {
+    trust: "You believe its stances. Win by answering one: 1 less. Win any other way: 1 more. Lose by answering: 1 more.",
+    read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
+    blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its.",
+    haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
+    clean: "You are never cut. Now every clash costs you 1 HP, and lights 1 pip more.",
+    cold: "You doubt it, so it lies less. Lose to a stance that was true: 1 more."
+  };
+  function manner(t, habit) { return MANNER[t].replace('{a}', habit ? T.move(habit.a) : '').replace('{b}', habit ? T.move(habit.b) : ''); }
+
   function split(key) { var i = String(key).lastIndexOf('.'); return { body: String(key).slice(0, i), temper: String(key).slice(i + 1) }; }
   // "The Smiling Butcher" from a key ("S.trust").
   function name(key) {
@@ -93,8 +112,9 @@
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
     carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
     gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
-    steer: 'ONE MORE FIGHT, MOSTLY WITH', goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'A NEW BLOW: ONE CARD MORE',
-    freshLine: 'A new blow: one card more.', staleLine: 'The same blow again: no extra card.',
+    goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
+    GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
+    endIt: 'END IT. WHAT WILL IT BECOME?', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
     ghostDown: 'IT STAYS DOWN', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 

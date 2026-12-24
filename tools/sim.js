@@ -339,6 +339,12 @@ function preferRelic(prefs, rng, explore) {
     return owned.length ? rng.pick(owned) : null;
   };
 }
+// The finishing blow of fights 1 to 6: never the one that gives nothing, else the least scarred; a tie goes to one card more,
+// or to rest when it is hurt.
+function chooseBlow(run) {
+  const c = R.Forge.counts(run), was = R.Forge.stale(run), hurt = run.duel.p.hp * 2 <= run.duel.p.maxHp;
+  return (hurt ? ['G', 'S', 'F'] : ['S', 'G', 'F']).filter(function (m) { return m !== was; }).sort(function (a, b) { return c[a] - c[b]; })[0];
+}
 function randomRelic(rng) { return function (owned) { return owned.length ? rng.pick(owned) : null; }; }
 function sharesOf(o) {
   const m = o.moves, n = m.S + m.G + m.F;
@@ -902,7 +908,7 @@ function runChain(job) {
       if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);
 
-      duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
       TR.open(duel, sealed);
       const rs = flur ? TR.flurry(duel, order, sealed) : [C.resolve(duel, pm, sealed.move)];
       const res = rs[0];
@@ -1042,6 +1048,7 @@ function runChain(job) {
         lw.n++; if (winner === 'p') lw.w++;
         for (let k = 1; k <= run.phase; k++) { lw.act[k]++; if (k < run.phase || winner === 'p') lw.won[k]++; }
       }
+      if (winner === 'p' && run.duelN <= 6) R.Forge.endWith(run, chooseBlow(run));
       RUN.endDuel(run, meta, winner, brain.dossier());
       if (run.stage !== 'bonfire') break;
       const off = run.offer;

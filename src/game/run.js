@@ -348,6 +348,7 @@
     var base = fin ? row.base : D[n], def = fin ? row.def : null, count = fin ? phaseCount(run) : 1, k = fin ? row.k : 1;
     var room = fin ? null : roomOf(run, n);
     var hp = fin ? row.hp : base.rivalHp, ex = fin ? row.exploit : base.exploit, ho = fin ? row.honesty : base.honesty;
+    if (!fin) ho = Math.min(0.95, ho + R.Forge.mannerHonesty(run));
     var swap = fin && k === 1 && !!run.swap, law = lawOr(run.law, R.Altar.LAWS[0].id), cards = (def && def.cards) || null;
     if (cards) {
       cards = cards.map(function (id) { return id === 'law' ? 'law_' + law : id; });
@@ -470,6 +471,7 @@
     var r = R.Combat.newFighter(D.rivalHp, D.rivalHp, ids);
     var fort = D.fortify + (run.duelN === 7 ? R.Altar.scarOf(run.wheel7) : 0);
     if (fort > 0) r.status.fortify = Math.min(3, fort);
+    if (D.n < 7) R.Forge.armManner(r, run);
     if (D.n < 7) R.Forge.arm(r, run);            // in the seventh the scars are the wheel (SEVENTH.md)
     return r;
   }
@@ -547,7 +549,7 @@
       if (d.n <= 6) {                            // the blow that ended it: a blade on the seventh fight's wheel
         if (!Array.isArray(run.kills)) run.kills = [];
         while (run.kills.length < d.n - 1) run.kills.push(null);
-        run.kills[d.n - 1] = d.begun === d.turn || !turns ? 'B' : moves[turns - 1];   // over before a blow was struck: it bled out
+        run.kills[d.n - 1] = (R.Forge.scar(run) || {}).blow || (d.begun === d.turn || !turns ? 'B' : moves[turns - 1]);   // over before a blow was struck: it bled out
       }
       R.Forge.scar(run);                         // fights 1 to 6: the blow that ended it is the blow it learns
       if (turns >= 5 && moves.indexOf('G') < 0) s.flags.noGuardDuel = true;
@@ -804,17 +806,17 @@
     return { id: cands[i].id, why: cs[i].mult >= WHY_THRESHOLD ? cs[i].why : null, counter: cs[i].mult };
   }
 
+  function handSize(run) {                         // cards the fire lays out, before the finishing blow adds one
+    var x = { run: run, side: 'p', size: OFFER_SIZE, events: [] }, i, b;
+    for (i = 0; i < run.pBoons.length; i++) { b = byId(run.pBoons[i]); if (b && b.hooks.onDraft) b.hooks.onDraft(x); }
+    return x.size;
+  }
   function buildChoices(run, meta, rng, extra) {
     var bonfire = run.duelN, i, b;
     var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
-    var x = { run: run, side: 'p', size: OFFER_SIZE, events: [] };
-    for (i = 0; i < run.pBoons.length; i++) {
-      b = byId(run.pBoons[i]);
-      if (b && b.hooks.onDraft) b.hooks.onDraft(x);
-    }
     var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
     var good = avail.filter(function (c) { return useful(c.id, run.pBoons, bonfire); });
-    var size = Math.min(OFFER_MAX, x.size + extra), out = drawN(good, size, weights, rng, true);
+    var size = Math.min(OFFER_MAX, handSize(run) + extra), out = drawN(good, size, weights, rng, true);
     if (out.length < size) {                                       // too few left: the offer stays full all the same
       var act = out.some(function (c) { return !!c.active; });
       out = out.concat(drawN(avail.filter(function (c) { return out.indexOf(c) < 0 && !(act && c.active); }), size - out.length, weights, rng, true));
@@ -853,10 +855,14 @@
     }
     if (run.stage === 'bonfire' && run.offer) return run.offer;      // already built (double call)
 
+    // 0. what the finishing blow gives
+    var sc = run.scars || [], blow = sc.length ? sc[sc.length - 1].blow : null, gift;
+    gift = R.Forge.reward(Object.assign({}, run, { scars: sc.slice(0, -1) }), blow, handSize(run) >= OFFER_MAX);
+
     // 1. rest
     var x = {
       run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL, events: []
+      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + (gift === 'heal' ? R.Forge.HEAL : 0), events: []
     };
     for (i = 0; i < run.pBoons.length; i++) {
       b = byId(run.pBoons[i]);
@@ -868,15 +874,16 @@
     // 2. the Rival drafts first, 3. the player's choices
     var rng = rngOf(run);
     var pick = rivalDraft(run, meta, dossier || null, rng);
+    if (gift === 'deny') pick = { id: null, why: null };            // the dice are drawn all the same
     if (pick.id) run.rBoons.push(pick.id);
-    var fresh = R.Forge.fresh(run), choices = buildChoices(run, meta, rng, fresh ? 1 : 0);
+    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0);
     // behind the second door it takes something else (takeDoor)
-    var doors = R.Forge.doors(run, run.duelN), other = doors ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
+    var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();
 
     run.offer = {
       rivalPick: pick.id, rivalWhy: pick.why, choices: choices, healed: healed,
-      fresh: fresh,                               // ended with a new blow: one card more
+      gift: gift,                                 // what the finishing blow gave: 'card' | 'heal' | 'deny' | null
       doors: doors,                               // the rooms the next fight can be in: [id, id], or null (none, or taken)
       other: other && other.id ? { id: other.id, why: other.why } : null,     // what the Rival takes behind doors[1] instead
       events: x.events,                    // extra: onRest events ({t:'boon'}, {t:'forget', n:0.5})
@@ -891,7 +898,7 @@
   function takeDoor(run, room) {
     var o = run.offer, i;
     if (run.stage !== 'bonfire' || !o || !o.doors || o.doors.indexOf(room) < 0) return false;
-    if (room === o.doors[1] && o.other) {
+    if (room === o.doors[1] && o.other && o.rivalPick) {
       i = run.rBoons.indexOf(o.rivalPick);
       if (i >= 0) run.rBoons[i] = o.other.id; else run.rBoons.push(o.other.id);
       o.rivalPick = o.other.id; o.rivalWhy = o.other.why;
@@ -1099,7 +1106,7 @@
     startPhase2: startPhase2,
     record: record,
     endDuel: endDuel,
-    pick: pick,
+    pick: pick, handSize: handSize, OFFER_MAX: OFFER_MAX,
     takeDoor: takeDoor,
     finish: finish
   };

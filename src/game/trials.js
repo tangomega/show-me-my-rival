@@ -12,26 +12,26 @@
 
   // =====================================================================================
   // TUNE — every number of the rooms' rules (honesty, exploit and the slot's health are in R.Run).
-  // hp: the Rival's health here, as a share of the slot's. RALLY: the share it is back up to when its room turns, so every
+  // hp: the Rival's health here, as a share of the slot's. RALLY: it gets back half of what it is short of this share when its room turns, so every
   // fight has a second half. COOL: how much less honest its stances are from then on.
   var RALLY = 0.4, COOL = 0.1;
   var TUNE = {
     // drive: paces won by the first, second and third Strike of a charge. cut: damage by the winning move. cash: a Guard or Feint
     // that ends a charge cuts this much deeper. hurt: the most a loss inside a charge adds (1 for each Strike in it).
-    nave: { hp: 1.7, paces: 0.6, behind: 1, drive: [2, 3, 4], cut: { S: -2, G: 1, F: 1 }, cash: 1, hurt: 2, turned: 1, back: 1, value: 0.6 },
-    vespers: { hp: 1.4, every: 3, turned: 2, quick: 1, sweep: 2 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
+    nave: { hp: 2, paces: 0.5, bluff: 0.14, behind: 1, drive: [2, 3, 4], cut: { S: -2, G: 1, F: 1 }, cash: 1, hurt: 2, turned: 1, back: 1, value: 0.6 },
+    vespers: { hp: 1.7, every: 3, turned: 2, quick: 1, sweep: 2 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
     // keep: chance that the same one is true again. breath: what a clash costs you. both: after a clash, chance that both lie.
     // tide: what each level adds to the next hit on top of the ordinary tension. deep: the tide a drowning needs.
-    leak: { hp: 1.2, keep: [0.55, 0.63], breath: 1, both: 0.34, tide: 1, deep: 2 },
+    leak: { hp: 1.35, keep: [0.55, 0.63], breath: 1, both: 0.34, tide: 1, deep: 2 },
     // grow: what the wind gathers in an exchange, before and after the turn. big: from here on no stance is shown, and spending
     // it to kill is the room's own way. urge: by fight, how often it does what the wind makes it want.
-    draught: { hp: 1.4, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
+    draught: { hp: 1.5, slack: 0.06, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
     // obey: how often a ghost keeps its habit. trap: how often one that lies waits for you to punish it, by ghost (sly).
     // trust: added to the read of a habit you have matched. doubt: how much less a ghost that trusts you keeps it.
-    wake: { hp: 0.86, ghosts: 3, obey: [0.46, 0.62], trap: [0.55, 0.72], sly: [0.8, 0.8, 0.3], stubborn: 0.62, bonus: 1, trust: 2, doubt: 0.06, need: 2 },
+    wake: { hp: 0.86, ghosts: 3, obey: [0.46, 0.62], trap: [0.55, 0.72], sly: [0.8, 0.8, 0.3], stubborn: 0.62, bonus: 1, trust: 2, doubt: 0.12, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
-    moon: { hp: 1.4, k: [0, 0.24, 0.42, 0.62], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.15, 0.6], value: 0.4, nerve: 0.5, stall: 2 },
+    moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
     // heat: what a win deals for the heat of the move, yours and its. rest: how much a move you leave alone heats up.
     kiln: { hp: 1.45, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
     // pour: what a win adds to the loser's cup. quick: how much less it deals at once. brim: both cups together, from which a toast is called.
@@ -43,11 +43,11 @@
 
   // line: the rule. goal: what the room's own way of winning asks for. turn: what changes at the turning point.
   var LIST = [
-    { id: 'nave', name: 'The Nave', line: 'Strikes that win in a row drive it 2, 3, then 4 paces. Guard or Feint cuts deeper and banks the ground. Lose, and the charge is undone.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win now drives it one pace more.', ways: ['doors', 'blood'] },
+    { id: 'nave', name: 'The Nave', line: 'Win Strikes in a row to drive it back 2, 3, then 4 paces. Lose and it takes that ground back, unless you first win with Guard or Feint.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win now drives it one pace more.', ways: ['doors', 'blood'] },
     { id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings and you both order all three moves. Win a quiet turn to hear its second blow.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
-    { id: 'leak', name: 'The Leak', line: 'Body or water: one shows the truth. A clash costs you 1 and lifts the tide. The next hit, yours or its, deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
+    { id: 'leak', name: 'The Leak', line: 'Body or water: one is true. A clash costs you 1, raises the tide, and both may lie next. The next hit deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
     { id: 'draught', name: 'Draught', line: 'Win to take the wind. It grows each turn. A Strike spends all of it as damage. Guard and Feint hold it. Lose, and it is theirs.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
-    { id: 'wake', name: 'The Wake', line: 'Three of you lie here. Each shows its habit. Beat the habit for 1 more. Match it first and it trusts you: then 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
+    { id: 'wake', name: 'The Wake', line: 'Three of your dead, each with a habit. Copy the habit and the ghost trusts you. Betray it next turn and it takes 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
     { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] },
     { id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
     { id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
@@ -151,6 +151,7 @@
     var t = duel.trial, s, m, h, T, rng = q.rng, L = q.legalR;
     if (!t || q.force) return brain.commit(q);
     if (t.turned && t.id !== 'leak' && t.id !== 'wake') q.honestyBase = Math.max(0.35, q.honestyBase - COOL);
+    if (t.id === 'nave') q.honestyBase -= TUNE.nave.bluff * t.run;                       // the further it is driven, the more it lies
     if (flurryDue(duel)) return sealFlurry(duel, brain, q);
     if (t.id === 'leak') {
       T = TUNE.leak;
@@ -195,7 +196,7 @@
     if (bigWind(duel)) {                         // no stance in a strong wind, but a want
       s = blind(brain, q, TUNE.draught.hold);
       m = urge(duel);
-      if (has(L, m) && rng.next() < TUNE.draught.urge[t.urge]) { s.move = m; s.mode = 'urge'; }
+      if (has(L, m) && rng.next() < TUNE.draught.urge[t.urge] - TUNE.draught.slack * (t.pot - TUNE.draught.big)) { s.move = m; s.mode = 'urge'; }
       s.tell = null;
       return s;
     }
@@ -224,7 +225,7 @@
     var t0 = a ? order[0] : lie(rng, order[0], MOVES), t2 = c ? order[2] : lie(rng, order[2], MOVES), ear = duel.trial.ear;
     if (ear > 1) { t0 = order[0]; a = true; }
     return { move: order[0], tell: t0, honest: a, pred: { S: p1.S, G: p1.G, F: p1.F }, top: top(p1), confidence: 0, mode: 'flurry',
-             flurry: order, tells: [t0, ear ? order[1] : null, ear ? null : t2], heard: ear };
+             flurry: order, tells: [t0, ear ? order[1] : null, null], heard: ear };
   }
   function pick(w, rng) { return rng.weighted(w.map(function (x) { return Math.max(0, x); })); }
   function flurryPayoff(duel) {
@@ -328,7 +329,7 @@
     var t = duel.trial, ev = res.events, w = res.winner, T, n, sig = false, held;
     if (t.id === 'nave') {
       T = TUNE.nave;
-      if (t.run > 1) t.used = true;
+      if (res.pm === 'S') t.used = true;
       if (w === 'p') {
         n = (res.pm === 'S' ? T.drive[Math.min(T.drive.length - 1, t.run)] : 0) + (t.turned ? T.turned : 0);
         n = Math.min(n, t.d - (t.turned ? 0 : 1));                         // the doors are shut until it turns
@@ -373,7 +374,7 @@
       if (t.live && res.rm !== t.live) res.broke = true;
       if (!t.fresh) {
         t.sore = n ? 1 : 0;
-        if (n || w === 'r') { if (n && t.trust) res.trusted = true; t.trust = 0; }
+        if (n || w === 'r' || t.trust) { if (n && t.trust) res.trusted = true; t.trust = 0; }
         else if (!w && t.live && res.pm === t.live && !t.trust) { t.trust = 1; ev.push({ t: 'trust' }); }
       }
       t.live = null; t.hit = false;
@@ -433,7 +434,7 @@
       if (t.id === 'moon' && t.eyes < 1) t.eyes = 1;
       if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
       ev.push({ t: 'turned', id: t.id });
-      var up = Math.ceil(duel.r.maxHp * RALLY) - duel.r.hp;
+      var up = Math.ceil((Math.ceil(duel.r.maxHp * RALLY) - duel.r.hp) / 2);
       if (up > 0) { duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
     }
   }
@@ -483,9 +484,9 @@
     if (t.id === 'leak') { v.last = t.last; v.stirred = t.stirred; v.tide = duel.tension; }
     if (t.id === 'wake') { v.ghost = t.ghost; v.after = t.after; v.known = t.known; v.laid = t.laid; v.sore = t.sore; v.trust = t.trust; }
     if (t.id === 'moon') { v.eyes = t.eyes; v.bet = betOf(t); v.last = t.bet; v.wary = t.wary; v.waits = t.wait > 0 && !t.turned; v.pay = v.bet ? TUNE.moon.pay[t.eyes] : 0; v.curse = v.bet ? TUNE.moon.curse[t.eyes] : 0; }
-    if (t.id === 'kiln') { v.mine = t.p; v.its = t.r; v.top = TUNE.kiln.top; }
-    if (t.id === 'feast') { v.cup = t.cup; v.toast = toastDue(duel); v.brim = TUNE.feast.brim; }
-    if (t.id === 'stage') v.lamps = t.lamps;
+    if (t.id === 'kiln') { v.mine = { S: t.p.S, G: t.p.G, F: t.p.F }; v.its = { S: t.r.S, G: t.r.G, F: t.r.F }; v.top = TUNE.kiln.top; }
+    if (t.id === 'feast') { v.cup = { p: t.cup.p, r: t.cup.r }; v.toast = toastDue(duel); v.brim = TUNE.feast.brim; }
+    if (t.id === 'stage') v.lamps = t.lamps.slice();
     v.used = !!t.used;
     return v;
   }

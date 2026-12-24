@@ -110,6 +110,7 @@
   // The blow that would earn nothing in the fight in front of it: the newest scar, or the carried one. null: none yet.
   function stale(run) { var l = (run && run.scars) || []; return l.length ? l[l.length - 1].blow : isBlow(run && run.carry) ? run.carry : null; }
   // What one more fight fought and ended with each move would make of it: { S: key, G: key, F: key }.
+  // of: how fights 1 to n would read with this blow as the last one.
   function ahead(run) {
     var out = {}, l = (run && run.scars) || [], i, m, one, last = l[l.length - 1] || {};
     for (i = 0; i < 3; i++) {
@@ -128,6 +129,46 @@
         fighter.counters[id] = c[BLOWS[i]];
       }
     }
+  }
+
+  // How it fights you now (R.Boons.byId.manner_*): its temper so far, from fight 3 on. The one that came back fights as it
+  // did. The seventh fight has its own answer (the wheel). null: none yet.
+  var MANNER_FROM = 3, HONEST = 0.16;
+  function habitOf(run) { var p = pairsOf(run)[0]; return p ? { a: p.a, b: p.b } : null; }
+  function manner(run) {
+    var n = run ? run.duelN : 0, g = ghostOf(run), t;
+    if (n < MANNER_FROM || n > FIGHTS) return null;
+    t = g ? String(g.key).split('.')[1] : of(run).temper;
+    if (TEMPERS.indexOf(t) < 0 || (t === 'read' && !habitOf(run))) t = 'cold';
+    return t;
+  }
+  function armManner(fighter, run) {
+    var t = manner(run), h;
+    if (!t || !R.Boons.byId['manner_' + t]) return;
+    fighter.boons.push('manner_' + t);
+    if (t === 'read') { h = habitOf(run); fighter.counters.manner_read = MOVES.indexOf(h.a) * 3 + MOVES.indexOf(h.b) + 1; }
+  }
+  // What it adds to the share of true stances.
+  function mannerHonesty(run) { return manner(run) === 'cold' ? HONEST : 0; }
+
+  // ---------------------------------------------------------------- the finishing blow
+  // Fights 1 to 6 end with the player's choice of blow. What the blow gives at the fire, and what it costs: that scar.
+  // S: one card more. G: HEAL hp more. F: the Rival takes no boon. The same blow as last time gives nothing; to let it bleed
+  // (B) gives nothing and teaches it no move. With four cards already on the table (full) S heals too.
+  var HEAL = 4;
+  function reward(run, blow, full) {
+    return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'heal' : 'card') : blow === 'G' ? 'heal' : 'deny';
+  }
+  function bledOut(run) { var d = run && run.duel, s = run && run.seg; return !!d && d.over === 'p' && !(isObj(s) && s.kill) && s && s.turns > 0; }
+  // The choice, on a fight that is won and not closed yet. false: not a choice to make now.
+  function endWith(run, blow) {
+    var d = run && run.duel;
+    if (!d || d.closed || d.over !== 'p' || !(run.duelN >= 1 && run.duelN <= FIGHTS) || !isBlow(blow)) return false;
+    if (blow === 'B' && !bledOut(run) && !segOf(run).open) return false;
+    var s = segOf(run);
+    s.open = blow === 'B' || !s.kill || !!s.open;     // it was bleeding out: that stays an option
+    s.kill = blow === 'B' ? null : blow;
+    return true;
   }
 
   // ---------------------------------------------------------------- what it becomes
@@ -245,21 +286,27 @@
   var ROAD = ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon'];
   function roadIds() { return R.Trials && Array.isArray(R.Trials.IDS) ? R.Trials.IDS.slice() : ROAD.slice(); }
   function roomAt(run, n) { var l = run && Array.isArray(run.rooms) ? run.rooms : ROAD; return l[n - 1] || null; }
+  // run.rooms: every room there is, in order; the first six are fought in unless a door says otherwise.
   // first: the classic order (the lesson needs the nave). Later runs start in any room; the doors order the rest.
   function road(rng, first) {
     var ids = roadIds();
     return first || !R.Trials ? ids : rng.shuffle(ids);
   }
-  // The two rooms offered after fight n: null when the road is fixed or only one room is left. There are more rooms than fights: a run never holds them all.
-  function sane(rooms) { var ids = roadIds(); return Array.isArray(rooms) && rooms.length >= FIGHTS && rooms.every(function (id, i) { return ids.indexOf(id) >= 0 && rooms.indexOf(id) === i; }); }
+  // The two rooms offered after fight n: null when the road is fixed or only one room is left.
+  function sane(rooms) {                           // six or more different rooms that this build knows
+    var ids = roadIds();
+    return Array.isArray(rooms) && rooms.length >= FIGHTS && rooms.every(function (r, i) { return ids.indexOf(r) >= 0 && rooms.indexOf(r) === i; });
+  }
   function doors(run, n) {
-    if (!R.Trials || !run.freeRoad || !Array.isArray(run.rooms) || n + 1 >= FIGHTS) return null;
+    if (!R.Trials || !run.freeRoad || !Array.isArray(run.rooms) || n >= FIGHTS || n + 1 >= run.rooms.length) return null;
     return [run.rooms[n], run.rooms[n + 1]];
   }
-  function takeDoor(run, n, id) {                  // the next fight is in room id; the other door stays on the road
-    var i = run.rooms ? run.rooms.indexOf(id) : -1, t;
+  function takeDoor(run, n, id) {                  // the next fight is in room id; the other room goes to the end of the road
+    var i = run.rooms ? run.rooms.indexOf(id) : -1, l = run.rooms, o;
     if (i <= n - 1) return false;
-    t = run.rooms[n]; run.rooms[n] = id; run.rooms[i] = t;
+    o = l[n] === id ? l[n + 1] : l[n];
+    l.splice(i, 1); l.splice(n, 0, id);
+    if (o !== undefined) { l.splice(l.indexOf(o), 1); l.push(o); }
     return true;
   }
 
@@ -267,6 +314,7 @@
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
     begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
     defaults: defaults, repair: repair, finish: finish,
+    manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, habitOf: habitOf, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL,
     ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
     road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
   };

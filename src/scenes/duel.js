@@ -417,7 +417,7 @@
     yield 0.2;
 
     // 5. resolve the rules now; everything after this is presentation
-    duel.intel.honest = sealed.honest; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
+    duel.intel.honest = sealed.honest; duel.intel.tell = sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
     var tensionBefore = duel.tension;
     var res = R.Combat.resolve(duel, pm, sealed.move);
     if (!tut || tut.observe) brain.observe(ctx, S.noStance ? null : sealed.tell, pm, sealed.move);   // no stance shown: nothing learned about stances
@@ -744,6 +744,7 @@
     G.save();
   }
   function pick(m) {
+    if (S.finish) { if (m !== 'B' || S.finish.bleed) S.finish.sel = m; return; }
     if (S.room && S.room.pick(m)) return;
     if (!S.input || S.choice !== null) return;
     if (!canPick(m)) { sfx('back'); return; }
@@ -835,18 +836,16 @@
     var hint = S.input ? (S.hint || S.infoLine) : null;
     if (hint) R.Font.draw(g, hint, 176, y + 8, S.hint ? ((Math.floor(S.clock * 3) & 1) ? 21 : 19) : 12, OPT_R);
     // moves
-    S.edge = S.duelN < 7 && S.duel.r.hp <= 4 ? S.stale : null;
     for (i = 0; i < 3; i++) {
       m = MOVES[i];
-      var dis = !S.input || !canPick(m);
+      var dis = !S.finish && (!S.input || !canPick(m));
       S.bst.pressed = S.press === m && !dis;
       S.bst.disabled = dis;
       S.bst.icon = m;
       S.bst.glow = S.input && S.glow === m;
       S.bst.accent = MCOL[m];
-      S.bst.broken = S.input && !S.legal[m];
+      S.bst.broken = S.input && !S.legal[m] && !S.finish;
       R.UI.button(g, BTN_X[m], L.btnY, 56, L.btnH, S.labels[m], S.bst);
-      if (S.edge && m !== S.edge && !dis) R.Font.draw(g, '+', BTN_X[m] + 47, L.btnY + 4, (Math.floor(S.clock * 3) & 1) ? 23 : 21);     // ending it with this one earns a card
       if (S.room && S.room.place(m)) R.Font.draw(g, DIGIT[S.room.place(m)], BTN_X[m] + 5, L.btnY + 5, 22);
     }
   }
@@ -900,7 +899,7 @@
         only: null, glow: null, reveal: null, hint: null, infoLine: null, called: null, tell: null,
         rSigil: 'gone', pSigil: 'gone', rSigilT: 0, pSigilT: 0, shownP: null, shownR: null, glass: null, stamp: null,
         muteText: st.muted ? 'SOUND: OFF' : 'SOUND: ON', stanceText: '',
-        forge: R.SceneForge.hud(run), stale: R.Forge.stale(run), edge: null,
+        forge: R.SceneForge.hud(run), finish: null,
         resolving: false, hush: false, fast: false, noSkip: false, tapped: false, overlay: false, ledgerHot: false,
         deathblow: false, bars: 0, gutter: 0, pipPop: 0, banner: null, card: null, dying: 0,
         cool: 0, silent: 0, nHabit: 0, nRead: 0, saidHabit: null, lowSaid: { p: low(duel.p), r: false }, forceLine: false,
@@ -1019,6 +1018,7 @@
       if (S.forge.t >= 0) R.SceneForge.drawLearn(g, S.forge, L.arenaY, L.arenaH);
       drawHud(g);
       drawButtons(g);
+      if (S.finish) R.SceneForge.drawFinisher(g, S.finish, BTN_X, 56, L.btnY - 3);
       if (S.bub) R.UI.bubble(g, 4, L.bandY + 2, 172, bubbleLines(S.bub), S.room ? S.room.tail() : 136, 'up', S.phase2 ? OPT_P2 : null);
       if (S.card) {
         R.UI.panel(g, 14, L.arenaY + 40, 152, 44, 'card');
@@ -1046,6 +1046,7 @@
       var a = activeAt(x, y);
       if (a >= 0) { S.pressA = a; return; }
       var m = btnAt(x, y);
+      if (S.finish) { if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
       if (m && S.input) { S.press = m; if (canPick(m)) sfx('tick'); return; }
       if (S.resolving && !S.noSkip && !S.fast) { S.fast = true; E.timeScale = 3; }
     },
@@ -1057,11 +1058,11 @@
     key: function (k) {
       if (!S) return;
       k = String(k).toLowerCase();
-      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : null;
+      var m = k === '1' || k === 's' ? 'S' : k === '2' || k === 'g' ? 'G' : k === '3' || k === 'f' ? 'F' : k === 'b' && S.finish ? 'B' : null;
       if (m) pick(m); else S.tapped = true;
     },
     // Test hook: public information only (what a player can see on screen).
-    peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, order: S.order ? S.order.slice() : null } : null; },
+    peek: function () { return S ? { input: S.input && S.choice === null, tell: S.tell, legal: S.legal, only: S.only, called: S.called, order: S.order ? S.order.slice() : null, finish: S.finish ? (S.finish.bleed ? 'SGFB' : 'SGF') : null } : null; },
     pause: function () { if (S && G) G.save(); },
     back: function () { if (!S) return; if (S.overlay) S.overlay = 0; else openLedger(); },
     resize: function () { if (S) layout(); }       // update() does not run while paused / in hit-stop: keep the layout current
