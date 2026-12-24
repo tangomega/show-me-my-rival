@@ -14,9 +14,9 @@
   // TUNE — every number of the rooms' rules (honesty, exploit and the slot's health are in R.Run).
   // hp: the Rival's health here, as a share of the slot's. RALLY: it gets back half of what it is short of this share when its room turns, so every
   // fight has a second half. COOL: how much less honest its stances are from then on.
-  // OWE: the share of a blow the turn stopped short that comes back in the player's next hit. BAIT: after two true stances in a row,
+  // OWED: the most that comes back in the player's next hit of what the turn stopped or gave back. BAIT: after two true stances in a row,
   // how much less likely each further one is to be true.
-  var RALLY = 0.4, COOL = 0.1, OWE = 1, OWED = 3, BAIT = 0.16;
+  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25;
   var TUNE = {
     // drive: paces won by the first, second and third Strike of a charge. cut: damage by the winning move. cash: a Guard or Feint
     // that ends a charge cuts this much deeper. hurt: the most a loss inside a charge adds (1 for each Strike in it).
@@ -50,7 +50,7 @@
     { id: 'leak', name: 'The Leak', line: 'Body or water: one is true. A clash costs you 1, raises the tide, and both may lie next. The next hit deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
     { id: 'draught', name: 'Draught', line: 'Win to take the wind. It grows each turn. A Strike spends all of it as damage. Guard and Feint hold it. Lose, and it is theirs.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
     { id: 'wake', name: 'The Wake', line: 'Three of your dead, each with a habit. Copy the habit and the ghost trusts you. Betray it next turn and it takes 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
-    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes.', ways: ['betrayal', 'blind'] },
+    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, and a clash burns you both for 1.', ways: ['betrayal', 'blind'] },
     { id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
     { id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
     { id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
@@ -115,7 +115,10 @@
   // The wind is strong enough to hide its stance (public).
   function bigWind(duel) { var t = duel.trial; return !!t && t.id === 'draught' && !!t.wind && t.pot >= TUNE.draught.big; }
   // What the wind makes it want: holding it, to Strike; facing it, to Guard. After that failed, to Feint (public).
-  function urge(duel) { var t = duel.trial; return !bigWind(duel) ? null : t.wary[t.wind] || (t.same || 0) % 4 === 3 ? 'F' : t.wind === 'r' ? 'S' : 'G'; }
+  function urge(duel) {
+    var t = duel.trial, m = !bigWind(duel) ? null : t.wary[t.wind] || (t.same || 0) % 4 === 3 ? 'F' : t.wind === 'r' ? 'S' : 'G', l = m && R.Combat.legal(duel, 'r');
+    return m && !has(l, m) ? (has(l, 'S') ? 'S' : l[0]) : m;                  // never a move it cannot make
+  }
   // The bet the eyes hold you to, or null: a move you cannot make is no bet.
   function betOf(t) { return t.off ? null : t.bet; }
 
@@ -140,7 +143,18 @@
     for (k in q) c[k] = q[k];
     c.noTell = true;
     if (nerve !== undefined) c.exploit = q.exploit * nerve;
-    return brain.commit(c);
+    var s = brain.commit(c);
+    // Its guard is broken and Strike looks safest to it: often enough it does the other thing, so there is no free answer.
+    if (q.legalR.length === 2 && s.move === 'S' && has(q.legalR, 'F') && q.rng.next() < BROKEN) s.move = 'F';
+    return s;
+  }
+  // A stance and a move, as brain.commit makes them; without a guard by the rule above.
+  function stand(brain, q) {
+    if (q.legalR.length !== 2) return brain.commit(q);
+    var s = blind(brain, q);
+    s.honest = q.rng.next() < brain.honesty(q.honestyBase);
+    s.tell = s.honest ? s.move : lie(q.rng, s.move, q.legalR);
+    return s;
   }
 
   // q: as for brain.commit. The result is a brain seal plus, by room:
@@ -174,7 +188,7 @@
     }
     if (t.id === 'wake') {
       m = habit(duel, brain);
-      if (!m) return brain.commit(q);
+      if (!m) return stand(brain, q);
       T = TUNE.wake;
       s = blind(brain, q);
       h = clamp(brain.honesty(q.honestyBase), T.obey[0], T.obey[1]);
@@ -195,7 +209,7 @@
         s.move = LOSES_TO[m]; s.top = m; s.mode = 'bet';
         if (t.eyes >= 2 && rng.next() < TUNE.moon.deep[t.wary] && has(L, m)) s.move = m;   // it expects the break
       }
-      if (t.eyes > 0 || (t.bet === null && !t.turned)) s.tell = null;
+      if (t.eyes > 0) s.tell = null;
       else { s.honest = rng.next() < brain.honesty(q.honestyBase); s.tell = s.honest ? s.move : lie(rng, s.move, L); }     // eyes shut: it has to stand somehow
       return s;
     }
@@ -207,7 +221,7 @@
       return s;
     }
     if (t.id === 'kiln' || t.id === 'stage' || t.id === 'feast') q.exploit *= TUNE[t.id].nerve;      // what lies on the table already tells both of you a lot
-    return brain.commit(q);
+    return stand(brain, q);
   }
   // The stance a trusting player goes by (public): the one it shows; of two, the one likelier to be true, if there is one.
   function believed(duel, sealed) {
@@ -322,6 +336,7 @@
   function rise(duel, ev) {
     var t = duel.trial;
     if (t.id !== 'wake' && !t.turned && !t.own && !t.sig) {
+      t.spare = (t.spare || 0) + Math.max(0, 1 - duel.r.hp);                   // what the blow had left
       duel.r.hp = 1; duel.r.status.bleed = 0; t.fresh = true;
       ev.push({ t: 'hold', side: 'r' });
       return true;
@@ -405,6 +420,10 @@
         t.eyes = t.turned ? 1 : 0; t.bet = res.pm;
       }
       if (t.eyes > 0) t.seen = t.used = true;
+      if (res.clash && t.turned && !res.rupture && !t.fresh) {                     // under the eclipse nobody may stall: a clash burns both, and never kills
+        if (duel.p.hp > 1) { duel.p.hp--; duel.tally.lostP++; res.dmgP++; ev.push({ t: 'dmg', side: 'p', n: 1, by: 'burn' }); }
+        if (duel.r.hp > 1) { duel.r.hp--; duel.tally.lostR++; res.dmgR++; ev.push({ t: 'dmg', side: 'r', n: 1, by: 'burn' }); }
+      }
       if (t.eyes !== n) ev.push({ t: 'eyes', n: t.eyes, from: n });
       t.off = !has(R.Combat.legal(duel, 'p'), t.bet);
     }
@@ -451,7 +470,7 @@
       if (t.count !== undefined && t.count > every(t) - 1) t.count = every(t) - 1;
       ev.push({ t: 'turned', id: t.id });
       var up = Math.ceil((Math.ceil(duel.r.maxHp * RALLY) - duel.r.hp) / 2);
-      if (up > 0) { t.owed = Math.min(OWED, up * OWE); duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
+      if (up > 0) { t.owed = Math.min(OWED, up + (t.spare || 0)); delete t.spare; duel.r.hp += up; ev.push({ t: 'rally', n: up }); }
     }
   }
   // Start of a turn (after bleed): a bleed can turn the room or end it.
