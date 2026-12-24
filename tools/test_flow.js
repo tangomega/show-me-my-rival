@@ -1678,7 +1678,7 @@ function drive(cfg, hk) {
         const lp = R.Combat.legal(d, 'p'), rm = pend.sealed.move, w = presses % 4 === 0 && !d.altar.knot && !d.altar.heave ? null : presses % 5 === 0 ? R.BEATS[rm] : R.LOSES_TO[rm];
         const b = findBtn(page, MOVE_LABEL[w]);
         if (w && (d.altar.knot || d.altar.heave) && !(b && !b.disabled)) { const o = page.buttons.filter(q => /STRIKE|GUARD|FEINT/.test(q.label) && !q.disabled)[0]; if (o) tapB(o); }
-        else if (w && lp.indexOf(w) >= 0 && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
+        else if (w && (lp.indexOf(w) >= 0 || d.altar.knot || d.altar.heave) && b) tapB(b); else tap(90, E.lay.btnY - 24);      // the wide button above the three: break off
       }
       since(); continue;                                             // its draws belong to no turn
     }
