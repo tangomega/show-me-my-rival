@@ -10,7 +10,8 @@
   function lend(C) {
     var k = C.k; st = C.st; cam = st.cam; P = C.P; V = C.V; o = C.o; want = C.want; E = C.E;
     sfx = function (n, p, v) { C.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); };
-    CLD = k.CLD; HIT = k.HIT; apart = k.apart; arc = k.arc; bl = k.bl; black = k.black; blood = k.blood; blow = k.blow; brace = k.brace; burst = k.burst; cut = k.cut; dark = k.dark; dashTo = k.dashTo; eIO = k.eIO; eIn = k.eIn; eLin = k.eLin; eOut = k.eOut; edge = k.edge; face = k.face; fire = k.fire; ghost = k.ghost; go = k.go; halt = k.halt; hop = k.hop; impact = k.impact; kick = k.kick; lift = k.lift; line = k.line; play = k.play; pose = k.pose; puff = k.puff; reset = k.reset; ring = k.ring; rush = k.rush; settle = k.settle; shake = k.shake; silhouette = k.silhouette; skidBack = k.skidBack; slash = k.slash; slowmo = k.slowmo; spark = k.spark; tink = k.tink; vanish = k.vanish;
+    CLD = k.CLD + 4; HIT = k.HIT + 6;                   // these two are taller and their blades longer than those the kit was measured for
+    apart = k.apart; arc = k.arc; bl = k.bl; black = k.black; blood = k.blood; blow = k.blow; brace = k.brace; burst = k.burst; cut = k.cut; dark = k.dark; dashTo = k.dashTo; eIO = k.eIO; eIn = k.eIn; eLin = k.eLin; eOut = k.eOut; edge = k.edge; face = k.face; fire = k.fire; ghost = k.ghost; go = k.go; halt = k.halt; hop = k.hop; impact = k.impact; kick = k.kick; lift = k.lift; line = k.line; play = k.play; pose = k.pose; puff = k.puff; reset = k.reset; ring = k.ring; rush = k.rush; settle = k.settle; shake = k.shake; silhouette = k.silhouette; skidBack = k.skidBack; slash = k.slash; slowmo = k.slowmo; spark = k.spark; tink = k.tink; vanish = k.vanish;
   }
   function both(n, t, a, b) { play(P, n, t, a, b); play(V, n, t, a, b); }
   function pair(m, w, t, e) { go(P, m - w, t, e); go(V, m + w, t, e); }
@@ -103,9 +104,9 @@
         // Along the backs of the pews, while the guard waits for him on the floor.
         add('F', 'pews', 'n', 'x', '', 0, 400, function* (c, A, L, d) {
           var x = L.x, q;
-          brace(L, 0.16); play(A, 'leap', 0.08); A.trail = 0.6; puff(A.x, -d * 60, true); go(A, x - d * 34, 0.15, eLin); lift(A, -30, 0.09); yield 0.09; lift(A, -15, 0.06, eIn); yield 0.06;
+          brace(L, 0.16); play(A, 'leap', 0.08); A.trail = 0.6; puff(A.x, -d * 60, true); go(A, x - d * 34, 0.15, eLin); lift(A, -34, 0.09); yield 0.09; lift(A, -20, 0.06, eIn); yield 0.06;
           play(A, 'dash', 0.22); go(A, x + d * 30, 0.2, eLin);
-          for (q = 0; q < 4; q++) { sfx('step', 1.4 + q * 0.12); spark(A.x, -14, 3, d > 0 ? PI + 0.6 : -0.6, 0.8, 120, 13, 12); if (q === 2) play(L, 'guard', 0.1, 1, 2); yield 0.05; }
+          for (q = 0; q < 4; q++) { sfx('step', 1.4 + q * 0.12); spark(A.x, -20, 3, d > 0 ? PI + 0.6 : -0.6, 0.8, 120, 13, 12); if (q === 2) play(L, 'guard', 0.1, 1, 2); yield 0.05; }
           cut(A, 'spin', 0.08); A.flip = d > 0; hop(A, x + d * 33, 5, 0.09); yield 0.08; A.y = 0; A.airborne = false; arc(A, 0, 32, 1); blow(c, 'launch', 50, 15, -d); yield* settle(c, 0.32);
         });
         // Up the pier behind him, and down again off the stone.
@@ -146,6 +147,7 @@
         // the picture leaves them and runs to the doors, in time to see them go
         P.free = V.free = true; P.flip = false; V.flip = false; both('land', 0.2); cam.hold = C.DOOR - 34; cam.zf = 1; cam.fast = 15; yield 0.26;
         sfx('door_burst'); shake(7); kick(-10, 0, 3); E.flash(23, 0.1); stone(C.DOOR - 26, -60, 16, -1); stone(C.DOOR + 26, -40, 16, -1); ring(C.DOOR, -40, 130, 1, 0.6, 23, 6); E.tween(o, 'turn', 1, 0.4, 'out'); E.tween(o, 'doors', 1, 0.4, 'out'); yield 0.44;
+        if (V.x < P.x && P.x < C.DOOR - 150) { var x = P.x; halt(P); halt(V); P.x = P.px = V.x; V.x = V.px = x; }                // nobody was looking: the light must find it between you and the doors
         // and the day comes down the aisle and hits them both
         cam.hold = (P.x + V.x) / 2; cam.fast = 13; both('skid'); yield 0.12; sfx('gust'); P.free = V.free = false; cam.hold = null; skidBack(P, -1, 22, 0.34); V.flip = false; go(V, V.x - 12, 0.34);
         for (var i = 0; i < 6; i++) { line(P.x - 60, -10 - i * 11, P.x + 130, -8 - i * 11, 1, 0.16, 21, 22); yield 0.035; }
@@ -205,18 +207,18 @@
           go(A, x + d * 8, 0.3, eOut); lift(A, -96, 0.26); wide(2); yield 0.12; play(A, 'air'); silhouette(26);
           for (q = 0; q < 6; q++) { look(90 + (A.x - 90) * 1.6); yield 0.035; }
           pose(A, 'tell_S', 3); L.flip = !L.flip; E.timeScale = 0.2; yield 0.03; E.timeScale = 1; A.flip = d > 0;
-          cut(A, 'strike', 0.07); go(A, x + d * 28, 0.08, eIn); lift(A, 0, 0.08, eIn); yield 0.08; A.y = 0; A.airborne = false; line(x + d * 14, -170, x, 2, 7, 0.24); ring(x, 0, 80, 0.2, 0.4, 19, 4); blow(c, 'slam', 26, 0, -d);
+          cut(A, 'strike', 0.07); go(A, x + d * 33, 0.08, eIn); lift(A, 0, 0.08, eIn); yield 0.08; A.y = 0; A.airborne = false; line(x + d * 14, -170, x, 2, 7, 0.24); ring(x, 0, 80, 0.2, 0.4, 19, 4); blow(c, 'slam', 26, 0, -d);
           cam.hold = null; play(A, 'land', 0.24); calm(); yield* settle(c, 0.34);
         });
         // The Rival's own: it stands with its back to you. It heard you decide.
         add('S', 'knew', 'm', 'r', '', 0, 300, function* (c, A, L, d) {
           var n = C.view().eyes;
-          play(A, 'idle'); A.flip = d > 0; play(L, 'dash'); L.trail = 0.2; go(L, A.x + d * 58, 0.2, eIn); puff(L.x, d * 60, true); yield 0.16; look(L.x); if (n > 1) { wide(3); sfx('eye_open', 1.3); } cut(L, 'thrust', 0.1); go(L, A.x + d * 30, 0.1, eLin); yield 0.07;
+          play(A, 'idle'); A.flip = d > 0; play(L, 'dash'); L.trail = 0.2; go(L, A.x + d * 58, 0.2, eIn); puff(L.x, d * 60, true); yield 0.16; look(L.x); if (n > 1) { wide(3); sfx('eye_open', 1.3); } cut(L, 'thrust', 0.1); go(L, A.x + d * HIT, 0.1, eLin); yield 0.07;
           cut(A, 'slash2', 0.02); A.flip = d < 0; A.y = 0; yield 0.02; silhouette(7); line(A.x - d * 30, -20, A.x + d * 76, -30, 5, 0.22); blow(c, 'launch', 44, 14); play(A, 'iai', 0.3, 1, 2); A.flip = d < 0; yield 0.2; play(A, 'idle'); A.flip = d > 0; yield 0.12; calm(); yield* settle(c, 0.06);
         });
         // One small spark. They stand with their masks a hand apart, and only one can move.
         add('G', 'onehand', 'm', 'x', '', 0, 300, function* (c, A, L, d) {
-          play(A, 'idle'); play(L, 'tell_S', 0.12, 1, 3); yield 0.12; cut(L, 'strike', 0.08); L.trail = 0.1; go(L, A.x + d * 38, 0.08, eIn); yield 0.08;
+          play(A, 'idle'); play(L, 'tell_S', 0.12, 1, 3); yield 0.12; cut(L, 'strike', 0.08); L.trail = 0.1; go(L, A.x + d * 43, 0.08, eIn); yield 0.08;
           play(A, 'parry', 0.2, 0, 1); spark((A.x + L.x) / 2, -30, 5, -PI / 2, 2, 130); sfx('bell', 1.7, 0.6); silhouette(17); wide(1); look(L.x); E.hitStop(0.06); play(L, 'lock'); go(L, L.x - d * 3, 0.26, eLin); go(A, A.x - d * 2, 0.26, eLin); yield 0.27;
           cut(A, 'slash2', 0.03); yield 0.03; A.trail = 0.05; line(L.x - d * 56, -8, L.x + d * 46, -46, 5, 0.22); blow(c, 'launch', 48, 20); go(A, A.x + d * 10, 0.12); calm(); yield* settle(c, 0.34);
         });
@@ -225,8 +227,8 @@
           var q, x;
           brace(L, 0.1); play(A, 'idle'); yield 0.1; x = L.x; q = A.x;
           halt(A); shut(1); yield 0.07; A.x = A.px = x - d * 54; pose(A, 'tell_F', 2); shut(0); wide(2); look(A.x); sfx('eye_open', 1.2); yield 0.11;
-          shut(1); yield 0.07; A.x = A.px = x - d * 32; pose(A, 'tell_F', 3); shut(0); wide(2); look(A.x); go(L, x + d * 5, 0.08); yield 0.09;
-          shut(1); yield 0.09; A.x = A.px = edge(x + d * 32); A.flip = d > 0; pose(A, 'thrust', 1); shut(0); wide(3); line(A.x, bl(A), x - d * 40, bl(A) - 1, 3, 0.16); silhouette(6); blow(c, 'skid', 46, 0, -d); calm(); yield* settle(c, 0.34);
+          shut(1); yield 0.07; A.x = A.px = x - d * 38; pose(A, 'tell_F', 3); shut(0); wide(2); look(A.x); go(L, x + d * 5, 0.08); yield 0.09;
+          shut(1); yield 0.09; A.x = A.px = edge(x + d * (HIT + 5)); A.flip = d > 0; pose(A, 'thrust', 1); shut(0); wide(3); line(A.x, bl(A), x - d * 40, bl(A) - 1, 3, 0.16); silhouette(6); blow(c, 'skid', 46, 0, -d); calm(); yield* settle(c, 0.34);
         });
         // He begins the thing he always does. The eye goes with it, and so does the guard.
         add('F', 'betrayed', 'm', 'x', 'h', 0, 300, function* (c, A, L, d) {
@@ -269,7 +271,7 @@
       },
       // The entrance: about a second.
       enter: function* () {                     // against the moon, and down
-        V.x = V.px = 150; V.y = -86; play(V, 'air'); want.eyes = 3; silhouette(36); sfx('eye_open'); yield 0.34; sfx('eye_open', 0.9); yield 0.2;
+        V.x = V.px = 150; V.y = -86; play(P, 'idle'); play(V, 'air'); want.eyes = 3; silhouette(36); sfx('eye_open'); yield 0.34; sfx('eye_open', 0.9); yield 0.2;
         V.trail = 0.4; go(V, 126, 0.24, eLin); lift(V, 0, 0.24, eIn); V.land = 'land'; yield 0.26; ring(V.x, 0, 70, 0.22, 0.4, 19, 4); shake(3); yield 0.2; want.eyes = C.view().eyes; sfx('eye_shut');
       },
       // The turning point: the room itself changes.
