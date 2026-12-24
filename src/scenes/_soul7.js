@@ -60,7 +60,7 @@
       st.opts.karma = KA; KA.step = a.stage - 1;
       if (KA.broken !== null) KA.broken += dt;
       if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = view.breath / view.breaths; }
-      else if (a.soul === 'G') KA.trust = view.trust / view.need;
+      else if (a.soul === 'G') KA.trust = (a.stage - 1 + view.trust / view.need) / 4;      // one sunrise over all four nights
       else { KA.found = !!found; KA.sign = found; KA.signs = S.input && view.signs || []; KA.lying = !!found && KA.signs.indexOf(found) >= 0; }
     }
 

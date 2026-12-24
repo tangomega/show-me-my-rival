@@ -79,9 +79,11 @@
       if (first('clash')) return { say: L.first_clash };
       if (first('pips')) return { say: L.first_tension };
     }
-    if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && run.runNo <= 1 && first('sign_' + slip.k)) return { card: [T.sign + R.Text.forge.signName(slip.k), T.signs[slip.k] + T.signLine] };
+    if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && run.runNo <= 1 && calm(run) && first('sign_' + slip.k)) return { card: [T.sign + R.Text.forge.signName(slip.k), T.signs[slip.k] + T.signLine] };
     return null;
   }
+  // A card about signs may wait: not over a room that has turned, nor while either of you is about to fall.
+  function calm(run) { var d = run.duel; return !!d && !(d.trial && d.trial.turned) && d.r.hp > 5 && d.p.hp > 5; }
   // A player's first two fights: the reason for every hit, in three words.
   function why(run, res) {
     if (run.runNo > 1 || run.duelN > 2 || !res.winner) return null;

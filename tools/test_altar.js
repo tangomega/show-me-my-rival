@@ -198,7 +198,7 @@ section('3. Balance');
     const d = duelOf({ pHp: hp }); d.altar.poise.p = d.altar.max.p - 1; C.beginTurn(d); const r = C.resolve(d, 'F', 'F');
     ok(r.stagger && d.p.hp === Math.max(1, hp - T.STAGGER) && !d.over, 'stagger from ' + hp + ' hp leaves ' + d.p.hp);
   }
-  { const d = duelOf({}); d.altar.owed = 0; d.altar.poise = { p: d.altar.max.p - 1, r: d.altar.max.r - 1 }; C.beginTurn(d); const r = C.resolve(d, 'G', 'G'); ok(d.over === 'p' && !r.stagger, 'both break on a clash: the tie is the player\'s'); }
+  { const d = duelOf({}); d.altar.owed = 0; d.altar.poise = { p: d.altar.max.p - 1, r: d.altar.max.r - 1 }; C.beginTurn(d); const r = C.resolve(d, 'G', 'G'); ok(d.over === null && r.held && r.stagger && d.altar.poise.r === d.altar.max.r - 1, 'a clash never ends a stage: his stays one below the limit, yours breaks'); }
   { const d = duelOf({ pHp: 1 }); d.altar.poise.r = d.altar.max.r - 1; C.beginTurn(d); const r = C.resolve(d, 'F', 'S'); ok(d.over === 'r' && !r.finish, 'a dead player wins nothing'); }
   { const d = duelOf({ rHp: 1 }); d.altar.owed = 0; d.altar.poise.r = d.altar.max.r - 1; C.beginTurn(d); const r = C.resolve(d, 'S', 'F'); ok(d.over === 'p' && !r.finish, 'blood first: a killing blow is not a poise finish'); }
   // the third blow
@@ -653,7 +653,7 @@ section('15. No movement ends by balance before its rule');
       done = seen >= need;
       const h = ev(r, 'hold_poise').length; eq(!!r.held, h === 1, 'res.held'); if (h) held++;
       if (!r.finish) ok(d.altar.poise.r - was === r.poiseR, 'the strain told is the strain added');
-      if (h) ok(!done && !d.over && d.altar.poise.r === d.altar.max.r - 1, 'held one below the limit, and only before the rule');
+      if (h) ok((!done || !r.winner) && !d.over && d.altar.poise.r === d.altar.max.r - 1, 'held one below the limit, and only before the rule or on a clash');
       if (r.finish) { ok(done, 'movement ' + act + (rule ? ' (' + rule + ')' : '') + ' ended on turn ' + turn + ' before its rule had happened'); broke++; first[k] = Math.min(first[k] || 99, turn); break; }
       if (done) ok(d.altar.owed === 0, 'nothing is owed once it has happened');
     }
