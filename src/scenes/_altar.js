@@ -604,7 +604,8 @@
     }
     // What GUARD gives you here, with what every new stage gives you anyway (R.Run's nextPhase).
     function healed() {
-      var o = A.breathe(S.duel.p, R.Run.breath(run, S.duel.phase)), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (R.Run.mixed7(run) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
+      var k, o = A.breathe(S.duel.p, R.Run.breath(run, S.duel.phase)), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (R.Run.mixed7(run) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
+      k = Math.min(S.duel.p.maxHp, A.TUNE.LOW); o.to = Math.max(k, Math.min(S.duel.p.maxHp, S.duel.p.hp + o.heal + more)); o.stay = Math.max(k, Math.min(S.duel.p.maxHp, S.duel.p.hp + more));      // with how much you go on, if you breathe or if you do not
       o.heal = Math.min(S.duel.p.maxHp - S.duel.p.hp, o.heal + more);
       return o;
     }
@@ -1002,7 +1003,8 @@
         if (!open) { R.Font.draw(g, 'YOU TOOK IT', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
         R.Font.draw(g, CHOICE[m], c, y + 14 + j, MCOL[m], C2);
         l = m === 'S' ? ['NEXT FORM', '\u2665-' + T.CUT_HP] : m === 'F' ? ['ITS BAR', T.CUT_POISE + ' FILLED'] : [];
-        if (m === 'G') { if (choosing.gift.heal) l.push('YOU \u2665+' + choosing.gift.heal); if (choosing.gift.block) l.push('ITS HIT -' + choosing.gift.block); if (d.altar.poise.p) l.push('BAR 0'); }
+        if (m === 'G') { l.push('YOU \u2665' + choosing.gift.to); if (choosing.gift.block) l.push('ITS HIT -' + choosing.gift.block); if (d.altar.poise.p) l.push('BAR 0'); }
+        if (m !== 'G') l.push('YOU \u2665' + choosing.gift.stay);
         for (k = 0; k < l.length; k++) R.Font.draw(g, l[k], c, y + 24 + k * 9 + j, m === 'G' ? 28 : 21, C2);
       }
     }

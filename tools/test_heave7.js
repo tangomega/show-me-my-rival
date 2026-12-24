@@ -18,11 +18,11 @@ function walk(d, by, L) {                        // L: { p, r, carry, hp, php, n
   const k = H.of(d); ok(k && k.p === L.p && k.r === L.r && k.n === L.n && k.carry === L.carry && k.big === L.big, 'state ' + JSON.stringify(k)); ok(R.Altar.sane(d.altar), 'sane while it is open'); ok(R.Altar.sane(copy(d).altar), 'and out of a save');
   const lp = H.legal(d, 'p'), lr = H.legal(d, 'r'), o = H.odds(d), left = 4 - L.n;
   ok(lp.length > 0 && lr.length > 0, 'there is always a push'); M.forEach(m => { ok((lp.indexOf(m) >= 0) === (L.p - AMT[m] >= left - 1), 'your breath lasts'); ok((lr.indexOf(m) >= 0) === (L.r - AMT[m] >= left - 1), 'so does his'); });
-  ok(o.p === L.p && o.r === L.r && o.hit === Math.min(9, (L.n === L.big ? 6 : 3) + L.carry) && o.hp === L.hp && o.php === L.php && o.left === left, 'what is shown');
+  ok(o.p === L.p && o.r === L.r && o.hit === Math.min(lp.length < 2 ? 6 : 9, (L.n === L.big ? 6 : 3) + L.carry) && o.hp === L.hp && o.php === L.php && o.left === left, 'what is shown');
   lp.forEach(pm => lr.forEach(rm => {
     const e = copy(d), r = H.play(e, pm, rm), q = Object.assign({}, L); let over = null;
-    const go = (a, b, forced) => { let w = Math.min(9, (q.n === L.big ? 6 : 3) + q.carry); if (forced && a < b) w = Math.min(w, q.php - 1);      // a pass you had no choice in does not kill you
-      q.p -= a; q.r -= b; q.n++; if (a > b) q.hp = Math.max(0, q.hp - w); if (a < b) q.php = Math.max(0, q.php - w); q.carry = a === b ? w : 0; over = q.hp <= 0 ? 'p' : q.php <= 0 ? 'r' : null; return { w: a > b ? 'p' : a < b ? 'r' : null, n: a === b ? 0 : w }; };
+    const go = (a, b, forced) => { const all = Math.min(9, (q.n === L.big ? 6 : 3) + q.carry); let w = forced && q.n < 3 ? Math.min(6, all) : all; if (forced && a < b) w = Math.min(w, q.php - 1);      // a pass you had no choice in does not kill you
+      q.p -= a; q.r -= b; q.n++; if (a > b) q.hp = Math.max(0, q.hp - w); if (a < b) q.php = Math.max(0, q.php - w); q.carry = a === b ? all : 0; over = q.hp <= 0 ? 'p' : q.php <= 0 ? 'r' : null; return { w: a > b ? 'p' : a < b ? 'r' : null, n: a === b ? 0 : w }; };
     const one = go(AMT[pm], AMT[rm], lp.length < 2); ok(r.one.winner === one.w && r.one.n === one.n, 'the pass ' + pm + rm); let last = null;
     if (!over && q.n === 3) { last = go(q.p, q.r, true); ok(r.last && r.last.winner === last.w && r.last.n === last.n, 'the last pass'); if (!last.w) { const h = Math.floor(q.carry / 2); q.hp -= Math.min(h, q.hp - 1); q.php -= Math.min(h, q.php - 1); } }      // even at the very end: half of it for each, and nobody dies of it
     else ok(!r.last, 'no last pass yet');
