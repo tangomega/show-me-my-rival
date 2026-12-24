@@ -305,7 +305,7 @@
     if (!at) return null;
     key = R.Karma.spotKey(at); e = f.map[key]; broke = at.G === FIGHTS && (!!run.broke7 || won && kill !== 'G');
     if (!e) f.map[key] = { n: 1, won: won && !broke ? 1 : 0 }; else { e.n++; if (won && !broke) e.won++; }
-    return { at: at, key: key, first: !e, won: !!won, broke: broke, gave: !!(run.duel && run.duel.altar && run.duel.altar.gave), path: R.Karma.recital(run.scars).map(function (c) { return c.blow; }), odd: R.Karma.odd(run.scars) };
+    return { at: at, key: key, first: !e, won: !!won, broke: broke, late: broke && !!won && kill === 'G', gave: !!(run.duel && run.duel.altar && run.duel.altar.gave), path: R.Karma.recital(run.scars).map(function (c) { return c.blow; }), odd: R.Karma.odd(run.scars) };
   }
   // Hands that have finished the ruthless route and not yet the merciful one: the last night of mercy asks for more (R.Altar, stain).
   function stained(meta) { var m = repair(meta).map; return !!(m.S6G0F0 && m.S6G0F0.won) && !(m.S0G6F0 && m.S0G6F0.won); }

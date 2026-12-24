@@ -340,7 +340,7 @@
       if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
       return;
     }
-    if (side === 'r' && f.hp <= 1 && altarOf(st.duel) && st.duel.altar.soul === 'G') return;      // it must not bleed to death while you spare it
+    if (side === 'r' && altarOf(st.duel) && st.duel.altar.soul === 'G') { if (!f.status.bleed) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' }); return; }      // an old card must not kill what you spare: here it does not bleed
     hurt(st, side, 1, 'bleed');
     st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
     if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
