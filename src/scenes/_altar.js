@@ -634,7 +634,7 @@
       if (!so && !trick && !lies && !old.altar.six) { bare = true; yield* st.quick(pres.close(soul.place(old))); bare = false; }
       if (trick || so || old.altar.six) { wideTo = 0; if (trick) wide = 0; }      // else the whole way over, until the next stage has said its name
       if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); if (old.altar.act === 12) yield 0.45; }      // the Page is rubbed out next, and this number is no part of it
-      if (trick) yield* F.play(trick.id, { to: duel.altar.act, act: old.altar.act, duel: duel, hp: duel.p.hp, again: trick.again, line: falseLine });
+      if (trick) yield* F.play(trick.id, { to: duel.altar.act, act: old.altar.act, duel: duel, hp: duel.p.hp, again: trick.again, short: trick.short, line: falseLine });
       else if (!so) { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
       if (old.altar.six) { bare = true; if (sting) six.bare(st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask); else yield* gathering(duel, true); }
