@@ -149,7 +149,7 @@
       if (gh) yield* gh.enter(); else yield* M.enter();
       k.play(P, 'idle'); if (V.clip !== 'idle') k.play(V, 'idle'); k.face(P); k.face(V);
       if (!S.tutorial) yield* showCard(name, TR.byId[id].line, seen > 1 ? 1.2 : seen ? 2.4 : 5.5);
-      if (!S.tutorial) yield* showCard(R.Text.forge.challenge, TR.byId[id].goal + ' ' + CHALLENGE, seen > 1 ? 1.2 : 3);      // read once, then only a reminder. A tap goes on
+      if (!S.tutorial) yield* showCard(R.Text.forge.challenge, TR.byId[id].goal + ' ' + R.Text.things.stake(R.SceneThings.ON ? (R.Things7.byRoom[id] || {}).id : null), seen > 1 ? 1.2 : 3);      // read once, then only a reminder. A tap goes on
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
       yield* room.manner();
@@ -463,8 +463,9 @@
     }
 
     // ---------------------------------------------------------------- the ends
+    var took = R.SceneThings.create(S, L);
     room.outro = function* (winner) {
-      var duel = S.duel, t = duel.trial, sig = t.way === R.Trials.byId[id].ways[0], m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null;
+      var duel = S.duel, t = duel.trial, own = t.way === R.Trials.byId[id].ways[0], sig = own, m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null, q;
       S.resolving = false; S.input = false; S.rSigil = 'gone'; S.pSigil = 'gone'; shown = null; ended = true; E.timeScale = 1;
       card = null;
       if (R.Audio) R.Audio.heartbeat(0);
@@ -479,8 +480,13 @@
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
         yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
-        hush(); word(blow === 'G' && t.way !== 'yield' ? 'IT LIVES' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', sig ? 21 : 9, false);
-        yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(sig ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+        hush(); word(blow === 'G' && t.way !== 'yield' ? 'IT LIVES' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
+        yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+        if (R.SceneThings.ON) {
+          S.tapped = false; q = !(G.meta.told && G.meta.told.thing); took.show(id, t.way, q, function () { return { p: at(P), r: V.hidden ? null : at(V) }; });
+          yield function () { if (S.tapped) { S.tapped = false; took.tap(); } return took.over(); };
+          if (q) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; G.meta.told.thing = 1; G.save(); }
+        }
         yield* R.SceneForge.learned(S);          // the blow that ended it is the blow it learns
         G.duelOver('p');
       } else {
@@ -491,7 +497,6 @@
         G.duelOver('r');
       }
     };
-    var CHALLENGE = 'Do it for 2 max HP.';
     var WAY = { doors: 'THROWN OUT', blood: 'CUT DOWN', bell: 'ON THE BELL', silence: 'IN THE SILENCE', drowned: 'DROWNED', shallow: 'IN THE SHALLOWS', gust: 'BLOWN AWAY', calm: 'IN THE CALM', habit: 'IT TRUSTED YOU', force: 'BY FORCE', betrayal: 'BETRAYED', blind: 'UNSEEN', white: 'WHITE HOT', ash: 'GONE COLD', toast: 'TO YOUR HEALTH', hunger: 'STILL HUNGRY', curtain: 'CURTAIN', walkout: 'WALKED OUT', 'yield': 'IT YIELDS' };
 
     // ---------------------------------------------------------------- input
@@ -532,6 +537,7 @@
       o.look = toward(o.look, P.x < 60 ? -1 : P.x > 120 ? 1 : 0, dt * 1.5);
       st.update(hold ? dt * st.BREATH : dt);
       if (gh) gh.update(dt);
+      took.update(dt);
     };
     function plate(g, text, x, y, col) {
       var w = (R.Font.width(text) >> 1) + 3;
@@ -618,6 +624,7 @@
         if (card.tap && R.Font.width(card.name) < 100 && Math.floor(S.clock * 2) & 1) R.Font.draw(g, 'TAP', 160, y + 6, 8, RT);
         for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 18 + i * 9, 10, C2);
       }
+      took.draw(g);
     };
     if (art.prime) art.prime();
     return room;
