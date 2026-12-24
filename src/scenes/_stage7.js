@@ -732,7 +732,7 @@
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
       wh.mute = false; X.hidden = Y.hidden = true; curT = foldT = 0;
-      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0; st.inDark = false;
+      ts(1); cam.hold = null; cam.fast = 6; cam.zf = 0; darkT = 0; black = 0; st.inDark = st.empty = false;
     }
     function blink(a, x, col) {                // gone from here, there
       if (a === V && !a.hidden) scatter(0.02, 170);
