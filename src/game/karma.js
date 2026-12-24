@@ -49,7 +49,7 @@
     STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
     FEIGNS: [0, 1, 0, 1, 1],                        // how many deaths he pretends, by stage: nobody can count on it
     FEIGN: 9,                                      // the deceitful route: the health he gets up with after his first death in a stage
-    SOUL_HP: { S: 9, G: 0, F: 8 },                // what a route adds to his health in every stage
+    SOUL_HP: { S: 4, G: 0, F: 8 },                // what a route adds to his health in every stage
     REST_P: 24,                                    // who arrives at a pure route with less health than this starts it with that
     EXPLOIT: { S: 0.75, G: 1, F: 0.6 },             // how much of his reading of you is left on a pure route: the route is his weapon, not your habits
     // What most of the six were (trait) is in the last stage of a mixed run, instead of the open mind. ROW: the most a row of hits adds. LAY: the Guards
