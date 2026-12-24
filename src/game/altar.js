@@ -624,7 +624,7 @@
       ['p', 'r'].forEach(function (y) { var o = y === 'p' ? 'r' : 'p', n = Math.min(a.held[y] - duel[y].hp, duel[o].maxHp - duel[o].hp); if (n > 0) { duel[o].hp += n; ev.push({ t: 'heal', side: o, n: n, by: 'life' }); } });
       a.held = null;
     }
-    if (halfNow(duel)) { halve(duel); ev.push({ t: 'half', k: a.soul, stage: a.stage }); i = Math.min(a.stage === 5 ? 0 : R.Karma.TUNE.WIND[a.soul], duel.p.maxHp - duel.p.hp); if (i > 0 && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED)) { duel.p.hp += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'wind' }); } }
+    if (halfNow(duel)) { halve(duel); ev.push({ t: 'half', k: a.soul, stage: a.stage }); i = Math.min(a.stage === 5 ? 0 : R.Karma.TUNE.WIND[a.soul], duel.p.maxHp - duel.p.hp); if (i > 0 && !a.hunt && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED)) { duel.p.hp += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'wind' }); } }
     if (a && !duel.over && tempts(duel)) ev.push({ t: 'tempts' });
     if (gathers(duel)) ev.push({ t: 'all', id: gather(duel) });
     if (a && a.soul === 'S' && a.stage === 5 && !duel.over && ((i = partOf(duel)) !== a.part || opens(duel))) { a.part = i; if (has5(a, 1)) a.reds = 0; ev.push({ t: 'part', n: i }); }
