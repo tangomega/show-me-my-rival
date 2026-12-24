@@ -298,7 +298,7 @@
     var s = duel[side].status, out = [];
     if (trialOf(duel) && R.Trials.flurryDue(duel)) return ['S', 'G', 'F'];        // the bell mends guards and lifts seals
     if (s.sealed.S <= 0) out.push('S');
-    if (s.guardBroken <= 0 && s.sealed.G <= 0) out.push('G');
+    if ((s.guardBroken <= 0 || side === 'r' && trialOf(duel) && R.Trials.cracks(duel)) && s.sealed.G <= 0) out.push('G');        // in fights 1 to 6 it can still risk a broken guard (R.Trials.CRACK)
     if (s.sealed.F <= 0) out.push('F');
     var no = altarOf(duel) ? R.Altar.denied(duel, side) : null;
     if (no) {                                  // the thief: seals and broken guards never add to a theft

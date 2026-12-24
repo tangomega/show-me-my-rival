@@ -291,8 +291,8 @@
           if (!plates.a) plates.a = 'IT OFTEN BEATS YOUR ' + WORD[duel.p.moves[duel.p.moves.length - 1]]; word('CORNERED: NO STANCE', 19); }
         if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. It often plays what beats your last move. Until it lands a hit or you clash: its hit +' + TR.CORNER.hit + ', yours +' + TR.CORNER.take + '.');
       } else if (view.lunge) {
-        word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken: it mostly Strikes, and at times it Feints. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
+        word(id === 'wake' ? 'STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE : 'FEINT BEATS ITS GUARD: +' + TR.CRACK, 28);
+        yield* once(id === 'wake' ? 'lunge_w' : 'lunge', 'NOTHING TO LOSE', (id === 'wake' ? 'Its guard is broken: it can only Strike or Feint.' : 'Its guard is broken, but it can still risk one: beat that with a Feint for ' + TR.CRACK + ' more.') + ' If you both Strike, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
       }
       if (id === 'leak' && !tut && Math.abs(view.meek) > 1) word(view.meek > 0 ? 'IT EXPECTS THE SAFE ANSWER' : 'IT EXPECTS YOU TO DARE', 19);      // what the water has learned
       if (id === 'wake' && view.wary && !tut) yield* once('wary', 'IT MAY EXPECT IT', 'The dead talk. You betrayed one at this much trust, so this one is likely to expect it, and less likely to lie. Copying beats that.');

@@ -24214,7 +24214,7 @@ function legal(duel,side){
 var s=duel[side].status,out=[];
 if(trialOf(duel)&&R.Trials.flurryDue(duel))return['S','G','F'];
 if(s.sealed.S<=0)out.push('S');
-if(s.guardBroken<=0&&s.sealed.G<=0)out.push('G');
+if((s.guardBroken<=0||side==='r'&&trialOf(duel)&&R.Trials.cracks(duel))&&s.sealed.G<=0)out.push('G');
 if(s.sealed.F<=0)out.push('F');
 var no=altarOf(duel)?R.Altar.denied(duel,side):null;
 if(no){
@@ -24614,8 +24614,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=R;
 var MOVES = R.MOVES || ['S', 'G', 'F'];
 var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' };
 var LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
-var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, REVENGE = 0.35, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
-var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 3, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
+var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, REVENGE = 0.35, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 2, CRACK = 4;
+var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 3, 4, 5, 5], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
 var TUNE = {
 nave: { hp: 2, paces: 0.42, bluff: 0.14, behind: 1, drive: [2, 3, 4], cut: { S: -1, G: 0, F: 0 }, pillars: 3, hurt: 2, turned: 1, back: 1, value: 0.6 },
 vespers: { hp: 1.55, every: 3, turned: 2, quick: 1, sweep: 2, sure: 0.75 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
@@ -24733,6 +24733,7 @@ function urge(duel) {
 var t = duel.trial, m = !bigWind(duel) ? null : t.wary[t.wind] || (t.same || 0) % 4 === 3 ? 'F' : t.wind === 'r' ? 'S' : 'G', l = m && R.Combat.legal(duel, 'r');
 return m && !has(l, m) ? (has(l, 'S') ? 'S' : l[0]) : m;
 }
+function cracks(duel) { return duel.trial.id !== 'wake'; }
 function cornered(duel) { var t = duel.trial; return !!t && !t.calm && t.id !== 'wake' && (t.wins || 0) >= CORNER.at && !flurryDue(duel); }
 function hides(duel) { return cornered(duel) && duel.trial.id !== 'leak' && duel.trial.wins === CORNER.at; }
 function betOf(t) { return t.off ? null : t.bet; }
@@ -24923,6 +24924,7 @@ M = TUNE.moon;
 if (w === 'p' && pm !== bet) n = M.pay[t.eyes];
 if (w === 'r' && pm === bet) n = M.curse[t.eyes];
 }
+if (w === 'p' && lm === 'G' && t.raw && t.raw.r && !(t.beat >= 0)) n += CRACK;
 if (owed) t.owed = 0;
 if (t.beat === undefined || t.beat < 0) if (cornered(duel)) n += w === 'r' ? CORNER.hit : CORNER.take;
 return n + owed;
@@ -25147,7 +25149,7 @@ if (t.id === 'feast') { v.cup = { p: t.cup.p, r: t.cup.r }; v.toast = toastDue(d
 if (t.id === 'stage') v.lamps = t.lamps.slice();
 if (t.art) v.art = { locks: t.art.locks.slice(), open: t.art.open.slice(), left: t.art.left, hit: weight(t.art) };
 v.used = !!t.used; v.cornered = cornered(duel); v.hides = hides(duel);
-v.lunge = R.Combat.legal(duel, 'r').length < 3 && duel.r.status.guardBroken > 0 && !v.flurry;
+v.lunge = duel.r.status.guardBroken > 0 && !v.flurry;
 return v;
 }
 function info(duel, inf) {
@@ -25162,7 +25164,7 @@ return o;
 R.Trials = {
 IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
 hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, oath: oath, keepOf: keepOf,
-flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, ART: ART, strike: strike, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, cracks: cracks, CRACK: CRACK, ART: ART, strike: strike, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
 bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = R;
@@ -27531,7 +27533,7 @@ var PLAYER_MAX_HP=26;
 var HEAL=5;
 var FIRE=11;
 var PHASE2_HEAL=11;
-var RIVAL_HP=[8,9,10,11,12,13,8];
+var RIVAL_HP=[8,9,10,11,11,12,8];
 var PHASE2_HP=8;
 var EXPLOIT=[0.30,0.45,0.55,0.62,0.68,0.72,1.00];
 var PHASE2_EXPLOIT=1.00;
@@ -37221,8 +37223,8 @@ if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); k.pla
 if (!plates.a) plates.a = 'IT OFTEN BEATS YOUR ' + WORD[duel.p.moves[duel.p.moves.length - 1]]; word('CORNERED: NO STANCE', 19); }
 if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. It often plays what beats your last move. Until it lands a hit or you clash: its hit +' + TR.CORNER.hit + ', yours +' + TR.CORNER.take + '.');
 } else if (view.lunge) {
-word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken: it mostly Strikes, and at times it Feints. If you both Strike now, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
+word(id === 'wake' ? 'STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE : 'FEINT BEATS ITS GUARD: +' + TR.CRACK, 28);
+yield* once(id === 'wake' ? 'lunge_w' : 'lunge', 'NOTHING TO LOSE', (id === 'wake' ? 'Its guard is broken: it can only Strike or Feint.' : 'Its guard is broken, but it can still risk one: beat that with a Feint for ' + TR.CRACK + ' more.') + ' If you both Strike, you lose ' + TR.LUNGE + '. When yours is broken, it loses ' + TR.LUNGE + '.');
 }
 if (id === 'leak' && !tut && Math.abs(view.meek) > 1) word(view.meek > 0 ? 'IT EXPECTS THE SAFE ANSWER' : 'IT EXPECTS YOU TO DARE', 19);
 if (id === 'wake' && view.wary && !tut) yield* once('wary', 'IT MAY EXPECT IT', 'The dead talk. You betrayed one at this much trust, so this one is likely to expect it, and less likely to lie. Copying beats that.');

@@ -36,9 +36,9 @@ For all rooms:
 - **A payoff lands whole.** Nothing on the Rival's side lessens a player's hit with three pips, or one to which the room (`bonus`) adds 2 or more. An exchange the player wins always deals at least 1.
 - After two true stances in a row each further one is less likely to be true (`BAIT`).
 - Damage a hit had beyond what the half-health hold let through is owed too, up to 8 in all.
-- With its guard broken the Rival would mostly Strike. `BROKEN` of those times it Feints instead, so Strike is not a free answer.
+- **With its guard broken the Rival can still risk a Guard** (`CRACK`), or Strike would be an answer that never loses. A Feint that beats that Guard deals 4 more. The sharp bot meets Strike, Guard and Feint there in about 45, 20 and 35% of cases. In the wake its word is the question, so there it can only Strike or Feint, and `BROKEN` of the Strikes become Feints.
 - **Cornered** (`CORNER`). After two player wins in a row it hides its stance for one turn, and in `REVENGE` of those turns it goes straight for the move that beats the player's last one (the label says IT OFTEN BEATS YOUR ...). And until it lands one or the blades clash its hit deals 3 more and yours 2 more. Not in the wake, not on the bell, not in the very first fight.
-- **A broken guard** (`LUNGE`). While one side's guard is broken, Strike against Strike costs the other side 3, but never its last health. So Strike is not a free answer.
+- **A broken guard** (`LUNGE`). While one side's guard is broken, Strike against Strike costs the other side 2, but never its last health.
 - After the first run (`run.freeRoad`) the early rooms are less honest and the sixth has 1 more health (`AGAIN` in `src/game/run.js`).
 - What a killing blow leaves behind (bleed, a broken guard) does not follow to the next ghost, nor to a Rival that stood up again.
 - A wound that ends the fight counts for the blow that left it (`trial.sig`).
@@ -61,7 +61,7 @@ Before it, the six fights were won by asking one question each turn: which move 
 - It asks for **the move you used least in this fight**, so a habit is what makes it hard. **Win with that move** before the count ends and it breaks: your next hit deals 3 more.
 - Every exchange counts it down, a clash too. The bell counts as one exchange.
 - Before the room turns: one move, three exchanges. After: two moves, four exchanges, 2 more damage; each of the two takes half of it away. The turn ends what was being gathered.
-- It deals 2, 3, 3, 5, 5, 6 by fight, 1 less in the leak and 2 less in the wake. It never kills in an exchange you won, nor in the first fight. There is none while the first lesson lasts.
+- It deals 2, 3, 3, 4, 5, 5 by fight, 1 less in the leak and 2 less in the wake. It never kills in an exchange you won, nor in the first fight. There is none while the first lesson lasts.
 - In the wake your dead wait: a kept word does not count down. A betrayed trust breaks it with any move.
 
 | Room | Name | What it leaves behind |
@@ -78,7 +78,7 @@ Before it, the six fights were won by asking one question each turn: which move 
 
 The falls are drawn in `src/scenes/_falls.js`. State: `trial.art = { locks, open, left, hit }`, `trial.rest`; `R.Trials.view(duel).art` is what may be shown. A result carries `lock`, `broken` or `fell`.
 
-Rival health in fights 1 to 6 is 8, 9, 10, 11, 12, 13. The sim's sharp bot (100 chains of 2 runs) wins them 99, 95, 83, 85, 73 and 81%, and 40% of its runs reach the seventh fight; before, 50%.
+Rival health in fights 1 to 6 is 8, 9, 10, 11, 11, 12. The sim's sharp bot (200 chains of 2 runs) wins them 98, 95, 87, 85, 68 and 78%, and 37% of its runs reach the seventh fight; before, 50%.
 
 ## 2. Rules module: `src/game/trials.js`, `R.Trials`
 
