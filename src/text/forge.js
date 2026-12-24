@@ -25,7 +25,7 @@
     blood: { adj: "Hungry", why: ["You paid for every fight in blood. I got used to the taste.", "You bleed so freely. I built myself around it.", "Every win cost you. I kept the change."], how: "Win, but bleed for it." },
     haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You never let me finish a thought. I stopped having them.", "Quick work, all of it. I learned to be quicker."], how: "Finish fights fast." },
     clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Six nights, and hardly a scratch on you. Tonight had to be different.", "You came here clean. I could not look at anything else."], how: "Win without a scratch." },
-    cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
+    cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "Nothing I showed you moved you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
   var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'Its sweat', feather: 'The feather', dust: 'The dust' };
   var WAYS = {
@@ -132,7 +132,7 @@
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
     causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
-    recital: function (p) { return p.back ? 'FIGHT ' + p.n + ': YOU TURNED YOUR BACK' : p.turned ? 'YOUR BLOW OF FIGHT ' + p.n + ', TURNED' : 'YOUR LAST BLOW OF FIGHT ' + p.n; }, recitalAt: function (p) { return p.turned ? p.grim ? 'IT BEATS YOUR ANSWER. HITS +' + p.grim : 'IT PLAYS WHAT BEATS YOUR ANSWER' : p.grim ? 'COMES BACK. BEAT IT. ITS HITS +' + p.grim : p.back ? 'SO IT DOES AS IT LIKES' : 'COMES BACK AT YOU. BEAT IT'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM', broke: 'A TIE: THAT BLADE BREAKS', shaken: function (n) { return n ? 'ITS BAR IS FULL: \u2665-' + n : 'ITS BAR IS FULL'; }, coming: function (n) { return 'THE PLACES COME BACK: ' + n + ' MORE'; }, here: 'ALL OF IT IS HERE. IT CAN FALL',
+    recital: function (p) { return p.back ? 'FIGHT ' + p.n + ': YOU TURNED YOUR BACK' : p.turned ? 'YOUR BLOW OF FIGHT ' + p.n + ', TURNED' : 'YOUR LAST BLOW OF FIGHT ' + p.n; }, recitalAt: function (p) { return p.turned ? p.grim ? 'IT BEATS YOUR ANSWER. HITS +' + p.grim : 'IT PLAYS WHAT BEATS YOUR ANSWER' : p.grim ? 'COMES BACK. BEAT IT. ITS HITS +' + p.grim : p.back ? 'SO IT DOES AS IT LIKES' : 'COMES BACK AT YOU. BEAT IT'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM', broke: 'A TIE: THAT BLADE BREAKS', shaken: function (n) { return n ? 'ITS BAR IS FULL: \u2665-' + n : 'ITS BAR IS FULL'; }, coming: function (n, open) { return open ? 'IT CAN FALL. ' + n + ' MORE COME BACK' : 'THE PLACES COME BACK: ' + n + ' MORE'; }, here: 'ALL OF IT IS HERE. IT CAN FALL',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
