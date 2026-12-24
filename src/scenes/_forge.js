@@ -95,19 +95,12 @@
 
   // ---------------------------------------------------------------- the slip
   // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
-  // What meeting the lie really costs now, by the same count as the buttons: 'n', or 'n-m' if the two ties differ.
-  function tieOf(S) {
-    var d = S.duel, l = [], q;
-    R.Combat.legal(d, 'r').forEach(function (m) { if (m !== S.tell && S.legal[m]) { q = R.Altar.forecast(d, S.tell, m, m); l.push(q.p + q.bled); } });
-    if (!l.length) return null;
-    return Math.min.apply(null, l) === Math.max.apply(null, l) ? l[0] : Math.min.apply(null, l) + '-' + Math.max.apply(null, l);
-  }
   function slipBegin(S, run) {
     var p = run.pending, k = p && R.Forge.slip(run, S.duel, p.key || S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
     var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul);
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
     if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }      // the six endings: no stance, so no sign to weigh
-    if (mixed) { q.text = k ? T.slipIs(k, tieOf(S)) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }       // it means one thing, and the screen says it only while it shows: said at any other time, it was read as a warning
+    if (mixed) { q.text = k ? T.slipIs(k) : null; q.life = k ? 1e6 : 0; q.col = 19; if (k && /^LIES /.test(S.infoLine || '')) S.infoLine = null; }       // it means one thing, and the screen says it only while it shows: said at any other time, it was read as a warning
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
     else if (k && s.n[k][1] > 0) { q.text = T.slipOf(k, s.n[k][0], s.n[k][1]); q.col = s.n[k][0] * 2 > s.n[k][1] ? 19 : 28; q.life = 1e6; }      // what it has meant so far, said before you choose
     else q.life = Math.min(q.life, 0.6);
