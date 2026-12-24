@@ -33,7 +33,7 @@
       Object.keys(told).reverse().forEach(function (id) { if (!R.Run.LOCAL[id] || R.Run.laterOf(run, duel.phase).indexOf(id) >= 0) add(id); });
       ids.forEach(function (id) { c = all[id]; if (c && id !== 'returns') out.push(entry(c.name.charAt(0) + c.name.slice(1).toLowerCase(), c.line)); });
     }
-    function add(id) { if (ids.indexOf(id) < 0) ids.push(id); }
+    function add(id) { if (ids.indexOf(id) < 0 && !R.Run.COUNTED[id] && !(id === 'stagger' && !(duel.altar || {}).soul)) ids.push(id); }      // (POSTURE speaks of both bars)
     return out;
   }
   function marks(duel) {
