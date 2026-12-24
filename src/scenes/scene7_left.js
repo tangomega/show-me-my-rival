@@ -38,7 +38,7 @@
         me.who = P.who; if (me.clip !== CLIP[l.move] || me.was !== l.move) { K.pose(me, CLIP[l.move], 0); me.was = l.move; } n = me.def && me.def.contact > 0 ? me.def.contact : 1; K.pose(me, CLIP[l.move], Math.floor(t * 7) % (n + 5) > n ? n : Math.floor(t * 7) % (n + 5));
         me.flip = P.flip; me.x = ox + x; me.y = 0; g.save(); g.beginPath(); g.rect(x - 14, y + 1, 28, 61); g.clip(); K.pale(g, me, fy); g.restore();
       }
-      if (l.id === 12 && l.move) drawing(g, 24, fy - 104 + Math.round(Math.sin(t * 1.1) * 1.5), l.move);
+      if (l.id === 12 && l.move) drawing(g, 24, fy - 90 + Math.round(Math.sin(t * 1.1) * 1.5), l.move);
       if (l.id === 11) chair(g, ox, fy);
     }
     // a corner of the Page, on a pin: he drew himself in a hurry there, with the one blow that has a single stroke left. The stroke has the colour of the move
