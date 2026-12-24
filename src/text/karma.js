@@ -5,15 +5,34 @@
 
   var T = R.Text = R.Text || {};
 
+  // The end of a fight, room by room: what you see (ask), and the three things you can do about it, two short lines each. S is always
+  // the ruthless one, G the merciful one, F the lie.
+  var ROOMS = {
+    nave: { ask: 'IT CLINGS TO THE THRESHOLD', S: ['KICK IT', 'OUT'], G: ['PULL IT', 'BACK IN'], F: ['REACH OUT,', 'LET GO'] },
+    vespers: { ask: 'IT LIES UNDER THE BELL', S: ['DROP THE', 'BELL'], G: ['STOP THE', 'BELL'], F: ['PRAY,', 'THEN STAB'] },
+    leak: { ask: 'IT IS GOING UNDER', S: ['HOLD IT', 'UNDER'], G: ['PULL IT', 'OUT'], F: ['SAVE ITS', 'REFLECTION'] },
+    draught: { ask: 'IT HANGS OVER THE EDGE', S: ['STEP ON', 'ITS HAND'], G: ['SHIELD IT', 'FROM WIND'], F: ['PROMISE', 'A ROPE'] },
+    wake: { ask: 'THE LAST GHOST IS WAITING', S: ['KILL IT', 'AGAIN'], G: ['LET IT', 'REST'], F: ['CALL IT', 'A FRIEND'] },
+    moon: { ask: 'EVERY EYE IS ON YOU', S: ['MAKE THEM', 'WATCH'], G: ['CLOSE', 'THE EYES'], F: ['WEEP FOR', 'THE EYES'] },
+    kiln: { ask: 'IT KNEELS AT THE FIRE', S: ['FEED', 'THE FIRE'], G: ['PUT OUT', 'THE FIRE'], F: ['SAY: COME,', 'GET WARM'] },
+    feast: { ask: 'ONE CUP IS LEFT', S: ['MAKE IT', 'DRINK'], G: ['POUR IT', 'OUT'], F: ['DRINK TO', 'ITS HEALTH'] },
+    stage: { ask: 'THE CROWD WANTS AN ENDING', S: ['GIVE THEM', 'A DEATH'], G: ['DROP THE', 'CURTAIN'], F: ['BOW WITH', 'IT. SMILE'] }
+  };
+
   T.karma = {
+    rooms: ROOMS,
     // act: what you do, over the button. name: what it says about you, once you have done it. next: how it comes back.
     S: { name: 'RUTHLESS', act: ["DON'T", 'STOP'], price: 'Next fight: its Strikes +1', back: 'Next fight: its Strikes deal 1 more.' },
     G: { name: 'MERCIFUL', act: ['LET IT', 'LIVE'], price: 'Your next 3 hits: 1 less', back: 'Next: win 3 Guards and it yields.' },
     F: { name: 'DECEITFUL', act: ['FAKE', 'MERCY'], price: 'Next fight: more lies', back: 'Next fight: it lies more often.' },
     B: { name: 'NEUTRAL', act: ['', ''], price: '', back: 'Next fight: it comes back unchanged.' },
     // once it is done: what that makes of the seventh fight. Fights 5, 3 and 2 set stages 2, 3 and 4, fight 6 the last
-    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, 'Stage 2 of fight 7: {stage}.', 'The last stage adds {stage}.'],
-    only: function (n, k) { return n >= 6 ? 'Six of six. It changes fight 7.' : n + ' of 6 ' + { S: 'ruthless', G: 'merciful', F: 'deceitful' }[k] + '. Six change fight 7.'; },
+    // The ending of fight 5 runs through the whole seventh fight of a mixed run (R.Altar.five). strip: the rule while it holds
+    five: {
+      S: { strip: 'FROM FIGHT 5: ALL HITS +1' }, G: { strip: 'FROM FIGHT 5: A WON GUARD ENDS IT', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE' }
+    },
+    done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 its first stance is true.', F: 'In fight 7 it waits in your body.' }, 'Stage 4 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 stages begin with the truth.' }, { S: 'In fight 7 it will not stop, either.', G: 'In fight 7 it will offer you mercy.', F: 'In fight 7 it will have two faces.' }, 'The last stage adds {stage}.'],
+    only: function (n, k) { return n >= 6 ? 'Six of six. Fight 7 is another fight now.' : { S: 'Nothing but cruelty so far. It notices.', G: 'Nothing but mercy so far. It notices.', F: 'Nothing but lies so far. It notices.' }[k]; },
     place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
     remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'WIN ' + n + (n === 1 ? ' MORE GUARD' : ' MORE GUARDS'); }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
     // the lean of a run, from the third ending of a kind on, at the fire
@@ -64,6 +83,9 @@
     soul_F3: { name: 'NO SAFE ANSWER', line: 'A clash hurts. Only if you saw through a lie, the first in a row is free.' },
     soul_F4: { name: 'IT DIES WELL', line: 'It knows how to die. You will not know which time it means it.' },
     soul_G6: { name: 'IT GIVES ITS WORD', line: 'Here its stance is always true. It has decided to trust you first.' },
+    five_S: { name: 'YOU DID NOT STOP', line: 'Not in fight 5. So at half health, in every stage, all hits deal 1 more.' },
+    five_G: { name: 'YOU LET IT LIVE', line: 'In fight 5. So at half health, in every stage, one Guard you win ends it.' },
+    five_F: { name: 'YOU FAKED MERCY', line: 'In fight 5. So at half health it stands there twice. One is true. A clash: 1 HP.' },
     lean_S: { name: 'MOSTLY RUTHLESS', line: 'So is this last stage. Every hit in a row deals 1 more, yours and its.' },
     lean_G: { name: 'MOSTLY MERCIFUL', line: 'Win 3 Guards here and it puts its sword down.' },
     lean_F: { name: 'MOSTLY DECEITFUL', line: 'It lies more now. See through a lie: you hit 1 harder. Believe one: it does.' }
@@ -91,6 +113,11 @@
     call_B: ["It ended without you. So did the sky."],
     call_twice: ["The same ending, twice. I kept count."],
     odd: ["Five times the same. And then fight {n}. Why fight {n}?", "It was fight {n}, was it not? The one time you were someone else."],
+    // at half health, stage by stage, by the ending of fight 5
+    five_S1: ["Fight five. I was down. You did not stop. Now I do not either."], five_S2: ["There it is again. Fight five. It gets louder."], five_S3: ["You could have stopped once. In fight five."], five_S4: ["I do not even feel it any more. You taught me that."], five_S5: ["Fight five has no end. You made sure of that."],
+    five_G1: ["In fight five you held back. Beat my blade aside, and I will too."], five_G2: ["Again. As in fight five. One Guard, and I step aside."], five_G3: ["You remember how. Do not hurt me. Just hold."], five_G4: ["I have offered this every time. I never offered it to anyone."], five_G5: ["The last time I ask. As you did, in fight five."],
+    five_F1: ["In fight five you had two faces. Look. So have I."], five_F2: ["Which one of us did you spare in fight five?"], five_F3: ["You lied once with your whole body. Watch."], five_F4: ["One of us is telling the truth. It took me all night to learn."], five_F5: ["Two of me, as there were two of you in fight five."],
+    five_end_S: ["You stopped. In fight five you could not."], five_end_G: ["I had one life from you, from fight five. Now we are even."], five_end_F: ["Was that the real one? You will never know. I did not, either."],
     recital_S: ["All six, in order. In fight 5 you did not stop. So I will not, either."],
     recital_G: ["In fight 5 you let me live. I will only ask you for the last three."],
     recital_F: ["In fight 5 you lied to me. So we will do it backwards."],

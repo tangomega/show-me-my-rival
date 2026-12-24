@@ -523,6 +523,8 @@
     }
   });
   grudge('F', 'Deceived', 'It believed you once. Its stances lie more often in this fight', {});
+  // What some endings leave you for the next fight (R.Forge.PAY).
+  grudge('keep_edge', 'Edge', 'Your first hit in this fight deals more', { outDamage: function (x) { var n = x.self.counters.keep_edge | 0; if (!n) return x.dmg; x.self.counters.keep_edge = 0; fire(x, 'keep_edge', { n: n }); return x.dmg + n; } });
   // What you carry into the seventh fight from the ending of fight 4 (R.Forge.arm7). vow_G and vow_F work in R.Run and R.Altar.
   grudge('vow_S', 'Merciless', 'Your Strikes deal 1 more', { outDamage: function (x) { return x.my === 'S' ? x.dmg + 1 : x.dmg; } });
   grudge('vow_G', 'Forgiven', 'You rest for 2 HP before every stage', {});

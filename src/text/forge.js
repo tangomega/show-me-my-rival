@@ -56,19 +56,22 @@
   function learn(o) {
     var K = T.karma, d = K.done[o.n], l = [{ text: o.only >= 2 ? K.only(o.only, o.blow) : typeof d === 'string' ? d.replace('{stage}', K.place[o.stage] || 'its favourite') : d[o.blow] || '', hot: true }];
     if (o.n < 6) l.push({ text: K[o.blow].back });
-    if (GIFT[o.gift] && GIFT[o.gift].line) l.push({ text: GIFT[o.gift].line });
-    if (o.met) l.push({ text: 'Challenge met: 2 max HP more.', hot: true });
+    if (GIFT[o.gift] && GIFT[o.gift].line) l.push({ text: GIFT[o.gift].line(o.met ? 2 : 1) });
+    if (o.met) l.push({ text: 'Challenge met: doubled, and 2 max HP.', hot: true });
     return { head: K[o.blow].name, lines: l };
   }
 
   // What a finishing blow gives. short: on the button's line; line: once it is done.
   var GIFT = {
-    card: { short: 'A wider choice of cards', line: 'The fire will offer a wider choice.' },
-    heal: { short: 'Rest for 3 HP more', line: 'You will rest for 3 HP more.' },
-    rare: { short: 'One card will be rare', line: 'One of the cards at the fire will be rare.' },
-    vigor: { short: '2 max HP more', line: 'You will carry 2 HP more from now on.' },
-    deny: { short: 'It gains no power', line: 'It will gain no power at this fire.' },
-    none: { short: '', line: '' }
+    card: { short: function (x) { return x > 1 ? 'One card more, one rare' : 'One card more at the fire'; }, line: function () { return 'The fire will offer a wider choice.'; } },
+    heal: { short: function (x) { return 'Rest for ' + 3 * x + ' HP more'; }, line: function (x) { return 'You will rest for ' + 3 * x + ' HP more.'; } },
+    rare: { short: function () { return 'One card will be rare'; }, line: function () { return 'One of the cards at the fire will be rare.'; } },
+    vigor: { short: function (x) { return 2 * x + ' max HP'; }, line: function (x) { return 'You will carry ' + 2 * x + ' HP more from now on.'; } },
+    deny: { short: function (x) { return x > 1 ? 'No power for it, HP -2' : 'It gains no power'; }, line: function () { return 'It will gain no power at this fire.'; } },
+    edge: { short: function (x) { return 'Next fight: first hit +' + 2 * x; }, line: function (x) { return 'Your first hit next fight: ' + 2 * x + ' more.'; } },
+    weak: { short: function (x) { return 'Next fight: its HP -' + 2 * x; }, line: function (x) { return 'It begins the next fight ' + 2 * x + ' HP short.'; } },
+    block: { short: function (x) { return 'Next fight: first wound -' + 2 * x; }, line: function (x) { return 'Your first wound next fight: ' + 2 * x + ' less.'; } },
+    none: { short: null, line: null }
   };
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
   var MANNER = {
@@ -123,7 +126,7 @@
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None here. Its stance can lie.', G: 'None here. Its stance can lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
-    endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
+    endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: GAINS X2, MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },
     waitsHere: 'Behind both, an old face waits.',
