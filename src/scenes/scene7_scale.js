@@ -81,17 +81,20 @@
 
   // ================================================================ the fall. who: 'p' or 'r', the one who was the heavier three times. hurt(who, n): when somebody comes down again.
   // The end he stands on goes under; he slides, he drops into the water; and then the sky is the water, and he falls out of it onto the wood.
-  // gate: the held moment, or nothing. The one who falls has caught the edge, and gate() says (true) that the other one goes too: you leap after him, or you drag him down with you
-  R.Fell11 = function* (stage, who, hurt, gate) {
-    st = stage; var k = st.kit, cam = k.cam, A = who === 'p' ? st.p : st.r, B = A === st.p ? st.r : st.p, e = A.x < B.x ? -1 : 1, end = e < 0 ? L0 : R0, both = false, i;
-    hurt = hurt || function () { };
+  // Slide11 is its first half. hang: the held moment of this place. The one who falls has caught the edge with one hand, and the picture stays like that until the player has said
+  // whether the other one goes too (_pick7.js): you leap after him, or you drag him down with you. Drop11 is the second half
+  R.Fell11 = function* (stage, who, hurt) { yield* R.Slide11(stage, who, false); yield* R.Drop11(stage, who, hurt, false); };
+  R.Slide11 = function* (stage, who, hang) {
+    st = stage; var k = st.kit, cam = k.cam, A = who === 'p' ? st.p : st.r, B = A === st.p ? st.r : st.p, e = A.x < B.x ? -1 : 1, end = e < 0 ? L0 : R0;
     k.reset(); cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(A); k.face(B); k.play(A, 'stagger', 0.3); k.play(B, 'idle'); st.opts.over11 = true; tip(e * 34); st.tipBy(e * 40); k.sfx('clank', 0.35); k.shake(3); yield 0.24;
-    k.play(A, 'tumble', 0.4); A.skid = 0.6; k.go(A, gate ? 90 + e * 72 : end, 0.42, k.eIn); k.play(B, 'land', 0.2); k.go(B, 90 - e * 34, 0.3, k.eIO); k.sfx('whoosh_f', 0.5); yield 0.42;
-    if (gate) {                                // one hand on the edge. The beam goes on swaying: nothing here stands still
-      A.free = A.sink = true; k.play(A, 'fall'); k.lift(A, 30, 0.14); k.sfx('step', 0.6); k.puff(A.x, 0, true); yield 0.16; cam.zf = 1.2; both = yield* gate(); cam.zf = 1;
-      if (both && who === 'r') { k.play(B, 'dash', 0.1); B.trail = 0.5; k.go(B, A.x - e * 12, 0.26, k.eIn); yield 0.22; k.play(B, 'leap', 0.1); k.hop(B, end, 40, 0.24); yield 0.12; }
-      else if (both) { k.cut(A, 'slash2', 0.1); k.shake(4); k.sfx('clank', 0.5); tip(e * 34); k.play(B, 'tumble', 0.4); B.skid = 0.6; yield 0.1; k.go(B, end, 0.36, k.eIn); yield 0.3; }
-    }
+    k.play(A, 'tumble', 0.4); A.skid = 0.6; k.go(A, hang ? 90 + e * 72 : end, 0.42, k.eIn); k.play(B, 'land', 0.2); k.go(B, 90 - e * 34, 0.3, k.eIO); k.sfx('whoosh_f', 0.5); yield 0.42;
+    if (!hang) return; A.free = A.sink = true; k.play(A, 'fall'); k.lift(A, 30, 0.14); k.sfx('step', 0.6); k.puff(A.x, 0, true); yield 0.16; cam.zf = 1.2; k.play(B, 'idle'); st.opts.hang = e;
+  };
+  R.Drop11 = function* (stage, who, hurt, both) {
+    st = stage; var k = st.kit, cam = k.cam, A = who === 'p' ? st.p : st.r, B = A === st.p ? st.r : st.p, e = A.x < B.x ? -1 : 1, end = e < 0 ? L0 : R0, i;
+    hurt = hurt || function () { }; st.opts.hang = 0; st.opts.over11 = true; tip(e * 34); cam.zf = 1;
+    if (both && who === 'r') { k.play(B, 'dash', 0.1); B.trail = 0.5; k.go(B, A.x - e * 12, 0.26, k.eIn); yield 0.22; k.play(B, 'leap', 0.1); k.hop(B, end, 40, 0.24); yield 0.12; }
+    else if (both) { k.cut(A, 'slash2', 0.1); k.shake(4); k.sfx('clank', 0.5); k.play(B, 'tumble', 0.4); B.skid = 0.6; yield 0.1; k.go(B, end, 0.36, k.eIn); yield 0.3; }
     st.empty = both;
     A.free = true; A.sink = true; k.play(A, 'fall'); k.lift(A, 96, 0.3, k.eIn); if (both) { B.free = B.sink = true; k.play(B, 'fall'); k.lift(B, 110, 0.36, k.eIn); } yield 0.28;
     A.hidden = true; k.sfx('splash', 0.7); k.ring(A.x, 70, 40, 0.2, 0.6, 28, 3); k.shake(2); if (both) { yield 0.1; B.hidden = true; k.ring(B.x, 70, 54, 0.2, 0.6, 28, 3); k.sfx('splash', 0.6); } tip(-e * 10); st.opts.over11 = false; yield 0.36; if (!both) k.play(B, 'idle'); tip(0); yield 0.2;      // a moment when only one weighs anything, or nobody
@@ -101,7 +104,7 @@
       if (who === 'r') { k.play(B, 'land', 0.2); k.play(A, 'slam', 0.3); A.white = 30; A.hurt = 0.2; k.impact(1, 1, 28, 19); k.hold(0.16); k.shake(6); k.sfx('hit', 0.7); k.blood(A.x, -8, 10, -PI / 2); hurt('r', 2); } else { thud(B, -e); hurt('r', 1); }
       yield 0.36; k.play(B, who === 'r' ? 'idle' : 'rise', 0.24);
     }
-    st.empty = false; if (both && who === 'r') { B.trail = 0.3; k.hop(B, 90 - e * 30, 18, 0.26); } k.play(A, 'rise', 0.24); tip(null); yield 0.26; k.face(A); k.face(B); k.play(A, 'idle'); k.play(B, 'idle'); cam.hold = null; cam.zf = 0; return both;
+    st.empty = false; if (both && who === 'r') { B.trail = 0.3; k.hop(B, 90 - e * 30, 18, 0.26); } k.play(A, 'rise', 0.24); tip(null); yield 0.26; k.face(A); k.face(B); k.play(A, 'idle'); k.play(B, 'idle'); cam.hold = null; cam.zf = 0;
   };
   function down(A, x, dt) { var k = st.kit; A.hidden = A.free = A.sink = false; A.x = A.px = x; A.y = -210; k.play(A, 'fall'); A.trail = 0.6; k.lift(A, 0, dt, k.eIn); k.sfx('whoosh_f', 0.8); }
   function thud(A, e) { var k = st.kit; k.play(A, 'tumble', 0.3); A.white = 30; A.hurt = 0.2; k.hold(0.14); k.sfx('hit', 0.6); k.shake(5); k.kick(0, 8, 0); k.puff(A.x - 10, -90, true); k.puff(A.x + 10, 90, true); k.scar(A.x - 14, 28, e); st.tipBy(e * 200); }

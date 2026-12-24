@@ -649,6 +649,7 @@
       if (framed()) { u = fy - cam.up; sy = Math.min(sy, u); sy = Math.max(sy, Math.min(u, fy + cam.low - sh)); }
       return clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
     }
+    function ASKEW(l) { return l.id === 11; }
     st.draw = function (g) {
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, n, first, second, near;
@@ -746,7 +747,7 @@
       for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
       }
       q.chroma = q.flat === 1 ? 0 : Math.max(q.chroma, Math.min(0.9, cam.sh * 0.22 + cam.punch * 1.4));
-      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : st.act === 11 ? -Math.round(st.tip) : 0; VO.flip = st.flipY; AY = ay;
+      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = arena ? cam.roll + tilt : st.act === 11 ? -Math.round(st.tip) : st.left && st.left.some && st.left.some(ASKEW) ? -Math.round(5 + Math.sin(st.clock * 0.7) * 2) : 0; VO.flip = st.flipY; AY = ay;
       g.clearRect(0, ay, W, h); E.under = under;
     }
     st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
@@ -766,7 +767,7 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = st.behind = null; if (st.opts) { st.opts.hands = st.opts.nostair = st.opts.whole = st.opts.tipx = null; st.opts.over11 = false; } if (R.Art.page12) R.Art.page12.clear();
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) { st.opts.hands = st.opts.nostair = st.opts.whole = st.opts.tipx = null; st.opts.over11 = false; st.opts.hang = 0; } if (R.Art.page12) R.Art.page12.clear();
       if (st.lent) { a = st.lent; st.lent = null; a(); }      // a scene that lent them other bodies, and broke
       for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
@@ -1081,7 +1082,7 @@
     var tipV = 0, TIP = 8;
     st.tip = 0; st.tipBy = function (v) { tipV += v; };
     function sway(dt) {
-      if (st.act !== 11 || arena) return; var o = st.opts, to = typeof o.tipx === 'number' ? o.tipx : clamp(o.tilt || 0, -3, 3) * TIP * clamp((V.x - P.x) / 24, -1, 1) + (st.busy ? 0 : Math.sin(st.clock * 1.3) * 0.7);
+      if (st.act !== 11 || arena) return; var o = st.opts, to = typeof o.tipx === 'number' ? o.tipx + (o.hang ? Math.sin(st.clock * 2) * 1.6 : 0) : clamp(o.tilt || 0, -3, 3) * TIP * clamp((V.x - P.x) / 24, -1, 1) + (st.busy ? 0 : Math.sin(st.clock * 1.3) * 0.7);
       tipV += ((to - st.tip) * 46 - tipV * 7.5) * dt; st.tip = clamp(st.tip + tipV * dt, -36, 36);
     }
     function bellX() { return ox + 90 - ox * 0.5; }
@@ -2017,7 +2018,7 @@
       if (!c.done) { c.done = true; if (x.hit) x.hit(); } weigh(c); st.opts.tipx = null;
       while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
       k = Math.max(0.62 - (E.time - t0), 0.3 - (E.time - hitT)); if (k > 0) yield k;       // time to have seen it
-      if (c.fell && !c.fatal && !x.held && R.Fell11 && st.act === 11) { k = false; yield* st.safe('fell', R.Fell11(st, c.fell.who, function () { if (!k && x.fell) x.fell(c.fell); k = true; }, null)); if (!k && x.fell) x.fell(c.fell); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down
+      if (c.fell && !c.fatal && !x.hang && R.Fell11 && st.act === 11) { k = 0; yield* st.safe('fell', R.Fell11(st, c.fell.who, function (w) { k++; if (x.fell) x.fell(w); })); if (!k && x.fell) x.fell(c.fell.who); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down. x.hang: he has caught the edge, and _pick7.js goes on
       base = 1; ts(1); cam.hold = null; cam.zf = 0; darkT = 0; P.free = V.free = false; st.busy = false;
       if (!c.fatal) { if (!c.broke || c.L !== P) { if (P.t > 90 && !c.quick) play(P, 'idle'); face(P); } if (!c.broke || c.L !== V) face(V); }
     };

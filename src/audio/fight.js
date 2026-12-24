@@ -3,7 +3,7 @@
 // audio.js has one recipe for each blow. Here every blow gets several (TAKES), and four things decide how it sounds:
 //   the take    never one of the last ones heard, so two blows in a row are two sounds. The first take is always audio.js's own
 //   the place   R.Audio.place(id): what the floor is made of (FLOOR), what his sword is made of (STEEL), and what the room
-//               says after a heavy blow (ANSWER). id: a room of fights 1 to 6, or 1..10 for the places of the seventh
+//               says after a heavy blow (ANSWER). id: a room of fights 1 to 6, or 1..12 for the places of the seventh
 //   the weight  { dmg } where the caller gives it; a pitch below 1 says the same
 //   the heat    blows that follow each other closely get brighter and gain a second edge; a pause cools them down (hot)
 // Strike, Guard and Feint keep their families whatever the take: a cut is air rising, a guard is a low body with no edge, a
@@ -29,7 +29,8 @@
     draught:  ['grit', 'steel', 'wind'],  wake:    ['ash', 'glass', 'sigh'],   moon: ['grit', 'bone', 'sigh'],
     kiln:     ['iron', 'iron', 'embers'], feast:   ['wood', 'steel', 'cups'],  stage: ['wood', 'wire', 'boards'],
     1: ['stone', 'bell', 'hum'], 2: ['wet', 'wet', 'wave'], 3: ['wood', 'shears', 'paper'], 4: ['water', 'glass', 'wave'], 5: ['iron', 'bell', 'hum'],
-    6: ['wood', 'wire', 'boards'], 7: ['marble', 'glass', 'panes'], 8: ['ash', 'bone', 'drum'], 9: ['grass', 'steel', 'wind'], 10: ['marble', 'glass', 'cups']
+    6: ['wood', 'wire', 'boards'], 7: ['marble', 'glass', 'panes'], 8: ['ash', 'bone', 'drum'], 9: ['grass', 'steel', 'wind'], 10: ['marble', 'glass', 'cups'],
+    11: ['wood', 'bell', 'wind'], 12: ['grit', 'steel', 'paper']
   };
   var here = null, spot = null;
   function place(id) { here = id === undefined || id === null ? null : String(id); spot = here && Object.prototype.hasOwnProperty.call(PLACES, here) ? PLACES[here] : null; }
