@@ -547,7 +547,7 @@
       lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
       stripT = Math.min(1, stripT + dt * 5); roll *= Math.max(0, 1 - dt * 12); if (Math.abs(roll) < 0.5) roll = 0;
       if (press) press.update(dt); if (red) red.update(dt);
-      soul.update(dt, !!card); pres.update(dt);
+      soul.update(dt); pres.update(dt);
       if (S.input) for (i in odds) if (odds[i].t > 0) odds[i].t -= dt;
       if (F.on) F.update(dt);
       if (st.long && S.tapped) { S.tapped = false; st.skip = true; }
