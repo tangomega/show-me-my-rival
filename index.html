@@ -36019,7 +36019,7 @@ a = k & 1 ? L : W; b = a === W ? L : W; K.cut(a, 'spincut', 0.07); K.cut(b, k & 
 yield 0.075; meet(0.3 + k * 0.2, (W.y + L.y) / 2 - 24); if (k === 3) { K.ts(0.35); yield 0.04; K.ts(1); } yield 0.075; face2(W, L);
 }
 }
-function* hurl(W, L) {
+function* throwOff(W, L) {
 var s = sg(L, W), x = sunX(), k; face2(W, L); K.cut(W, 'thrust', 0.1); K.go(L, W.x - s * 32, 0.1); yield 0.09; K.play(L, 'deflect'); meet(0.6, -28); yield 0.07; K.play(L, 'hurl', 0.3); K.play(W, 'caught', 0.1, 1, 2); K.go(W, L.x - s * 21, 0.1); yield 0.12; K.go(W, L.x + s * 25, 0.1); K.lift(W, -20, 0.1); yield 0.1;
 K.sfx('whoosh_f', 0.5, 1); K.shake(3); K.puff(L.x, -s * 70, true); K.play(W, 'flung'); W.trail = 0.7; cam.hold = x; cam.fast = 9; K.go(W, x + s * 46, 0.34); K.lift(W, -92, 0.34); yield 0.1; K.play(L, 'wallrun'); L.trail = 0.9; L.flip = false; K.go(L, x - s * 20, 0.3); K.lift(L, -70, 0.3); K.hit.speed(0.3, s, true); yield 0.24;
 face2(W, L); K.play(W, 'kickoff', 0.3); yield 0.16; K.ring(W.x + s * 12, W.y - 14, 26, 0.5, 0.25, 22, 3); K.sfx('land', 1.3, 0.8); K.cut(W, 'spincut', 0.1); K.cut(L, 'spincut', 0.1); K.go(W, x + s * 21, 0.1, K.eIn); K.go(L, x - s * 21, 0.1, K.eIn); K.lift(W, SUN + 12, 0.1); K.lift(L, SUN + 14, 0.1); yield 0.1; meet(1.1, SUN - 10); cam.zf = 1.5;

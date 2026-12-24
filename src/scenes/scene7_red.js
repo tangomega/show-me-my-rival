@@ -190,7 +190,7 @@
       }
     }
     // or one takes the other by the coat and throws him at the sky, and goes after him. The one who throws has won nothing by it
-    function* hurl(W, L) {
+    function* throwOff(W, L) {
       var s = sg(L, W), x = sunX(), k; face2(W, L); K.cut(W, 'thrust', 0.1); K.go(L, W.x - s * 32, 0.1); yield 0.09; K.play(L, 'deflect'); meet(0.6, -28); yield 0.07; K.play(L, 'hurl', 0.3); K.play(W, 'caught', 0.1, 1, 2); K.go(W, L.x - s * 21, 0.1); yield 0.12; K.go(W, L.x + s * 25, 0.1); K.lift(W, -20, 0.1); yield 0.1;
       K.sfx('whoosh_f', 0.5, 1); K.shake(3); K.puff(L.x, -s * 70, true); K.play(W, 'flung'); W.trail = 0.7; cam.hold = x; cam.fast = 9; K.go(W, x + s * 46, 0.34); K.lift(W, -92, 0.34); yield 0.1; K.play(L, 'wallrun'); L.trail = 0.9; L.flip = false; K.go(L, x - s * 20, 0.3); K.lift(L, -70, 0.3); K.hit.speed(0.3, s, true); yield 0.24;
       // he comes to rest on nothing, and pushes off it
