@@ -1243,17 +1243,16 @@
 
     // Death / victory screen: wraps one runInsights() stat (vars from R.Text.tauntVars).
     learned_lines: [
-      "This run: {pct}% {move} {ctxPhrase}.",
-      "{move} {ctxPhrase}: {pct}% of tonight.",
-      "{ctxPhrase}: {move}, {pct}% this run. I leaned on that.",
-      "Lesson: {ctxPhrase}, you {moveLower}. {pct}% this time.",
-      "{pct}% {move} {ctxPhrase}. That's where I found you.",
-      "For the record: {move} {ctxPhrase}, {pct}%.",
-      "{ctxPhrase}, {pct}% {move}. Write it down. I did.",
-      "Noted this run: you {moveLower} {ctxPhrase}. {pct}%.",
-      "{move} {ctxPhrase}, {pct}%. That goes in the book.",
+      "You {moveLower} {ctxPhrase}. {pct}% of the time, this run.",
+      "{ctxPhrase}, you {moveLower}. {pct}%. I found you there.",
+      "{ctxPhrase}, you {moveLower} {pct}% of the time. I used that.",
+      "{ctxPhrase}, you {moveLower}. {pct}% this run. I waited for it.",
       "I learned this: {ctxPhrase}, you {moveLower}. {pct}%.",
-      "{pct}% of the time, {ctxPhrase}, you chose {move}."
+      "You {moveLower} {ctxPhrase}, {pct}%. I wrote it down.",
+      "Lesson: {ctxPhrase}, you {moveLower}. {pct}% this time.",
+      "Noted this run: you {moveLower} {ctxPhrase}. {pct}%.",
+      "You {moveLower} {ctxPhrase}. {pct}%. Into the book.",
+      "{pct}% of the time, {ctxPhrase}, you {moveLower}. I counted."
     ],
 
     // Victory screen.

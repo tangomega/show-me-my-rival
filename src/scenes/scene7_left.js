@@ -23,7 +23,7 @@
       if (l.id === 5) {
         a = l.n === 0 ? Math.sin(t * 9) * 9 : Math.sin(t * 2.2) * (5 - l.n); x = 90 + a; y = fy - 118;
         for (i = 0; i < 8; i++) box(g, i & 1 ? 8 : 22, 89 + a * i / 8, y - 40 + i * 5, 2, 4);
-        art(g, BELL, x - 18, y, 3); if (l.n === 0 && Math.floor(t * 8) & 1) { for (i = 0; i < 3; i++) { box(g, 19, x - 30 - i * 7, y + 12 - i * 3, 2, 14 + i * 6); box(g, 19, x + 28 + i * 7, y + 12 - i * 3, 2, 14 + i * 6); } }
+        art(g, BELL, x - 18, y, 3); if (l.n > 0) { box(g, 1, x - 5, y + 9, 11, 13); R.Font.draw(g, String(l.n), x + 1, y + 12, 23, { align: 'center' }); } if (l.n === 0 && Math.floor(t * 8) & 1) { for (i = 0; i < 3; i++) { box(g, 19, x - 30 - i * 7, y + 12 - i * 3, 2, 14 + i * 6); box(g, 19, x + 28 + i * 7, y + 12 - i * 3, 2, 14 + i * 6); } }
       }
       if (l.id === 6) for (i = 0; i < R.Altar.TUNE.LEFT.POT; i++) {
         d = l.side && l.row ? (l.side === 'p' ? P : V).x - ox : 90; x = 90 + (i - 1) * 22 + (d - 90) * 0.35 + Math.sin(t * 1.3 + i * 2) * 2; y = fy - 92 - (i & 1) * 9 + (l.row ? 10 : 0);
@@ -39,10 +39,11 @@
     function paper(g, a, x, y) {
       var i, c = [[-1, 0], [1, 0], [0, -1], [0, 1]]; for (i = 0; i < 4; i++) K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 1, 0, x + c[i][0], y + c[i][1]);
       K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 23, 0, x, y);
+      for (i = 1; i < 4; i++) { g.save(); g.beginPath(); g.rect(x - 60, y - i * 19 - (i & 1), 120, 1); g.clip(); K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 28, 0, x, y); g.restore(); }      // folded three times
     }
-    function over(g, ox, fy) {                   // before him: the one of paper, whole or in two
+    function over(g, ox, fy) {                   // before him: the one of paper, whole or in two. It takes his stance, and keeps it while he moves
       var l = st.left, d = P.x < V.x ? -1 : 1, x, y, t, i, s;
-      if (l && l.id === 3 && !V.hidden && !hides()) { had = { def: V.def, who: V.who, clip: V.clip, f: K.frameOf(V), flip: V.flip, x: V.x + d * 6, y: V.y }; paper(g, had, had.x - ox, fy + had.y); return; }
+      if (l && l.id === 3 && !V.hidden && !hides()) { if (!had || !st.busy) had = { def: V.def, who: V.who, clip: V.clip, f: K.frameOf(V), flip: V.flip, x: V.x + d * 13, y: V.y }; paper(g, had, had.x - ox, fy + had.y); return; }
       if (!torn) return;
       t = st.clock - torn.t0; if (t > 0.9) { torn = null; return; }
       for (i = 0; i < 2; i++) {

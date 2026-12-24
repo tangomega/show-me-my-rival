@@ -1016,7 +1016,7 @@
       }
     };
     // The six rise out of the floor where he fell to them, and come home to his back: each sooner than the last.
-    st.arm = function* (spokes) {
+    st.arm = function* (spokes, each) {      // each(k): the k-th is in the wheel now
       var k, b, T = [0.46, 0.38, 0.3, 0.23, 0.18, 0.14], X = [-62, 48, -34, 74, -82, 22], d;
       reset(); st.busy = true; wh.spokes = spokes.slice(0, 6); wh.i = wh.rot = wh.rT = 0; wh.on = true; wheelHome(); d = sgn(P.x - V.x) || -1;
       for (k = 0; k < 6; k++) wh.bl[k].m = 1;
@@ -1025,7 +1025,7 @@
         b = wh.bl[k]; b.x = b.x0 = clamp(V.x + X[k], WL + 4, WR - 4); if (Math.abs(b.x - P.x) < 12) b.x = b.x0 = b.x + d * -20; b.y0 = 20; b.h = -10 - (k % 3) * 5; b.y = 20; b.a = b.a0 = PI / 2 + (k & 1 ? 0.1 : -0.12); b.t = 0; b.T = T[k] * 0.6; b.m = 2;
         scar(b.x - 4, 8, 1); spark(b.x, -1, 5, -PI / 2, 1.2, 130, 22, 13); puff(b.x, 0, false); sfx('tick_low', 0.7 + k * 0.09, 0.8); yield T[k] * 0.55;
         b.x0 = b.x; b.y0 = b.y; b.a0 = b.a; b.t = 0; b.T = T[k] * 0.45; b.m = 3; sfx('whoosh_f', 0.9 + k * 0.1, 0.5); yield T[k] * 0.45;
-        ring(wh.x, wh.y, 14 + k * 5, 1, 0.2, EDGE[KIND[wh.spokes[k]] || 0][1], 2); sfx('wheel_arm', 0.84 + k * 0.06, 0.7 + k * 0.06); V.hurt = 0.05; if (k < 5) pose(V, k & 1 ? 'stagger' : 'hit', 1); lift(V, k & 1 ? 0 : -3 - k, 0.07, eOut); go(V, V.x + sgn(V.x - b.x0) * (k & 1 ? -3 : 3), 0.06); if (k === 2) play(P, 'guard', 0.2, 0, 1); if (k === 4) skidBack(P, d, P.x + d * 8 > WL + 24 && P.x + d * 8 < WR - 24 ? 8 : 0, 0.3); kick(k & 1 ? 2 : -2, 1);
+        ring(wh.x, wh.y, 14 + k * 5, 1, 0.2, EDGE[KIND[wh.spokes[k]] || 0][1], 2); sfx('wheel_arm', 0.84 + k * 0.06, 0.7 + k * 0.06); if (each) each(k); V.hurt = 0.05; if (k < 5) pose(V, k & 1 ? 'stagger' : 'hit', 1); lift(V, k & 1 ? 0 : -3 - k, 0.07, eOut); go(V, V.x + sgn(V.x - b.x0) * (k & 1 ? -3 : 3), 0.06); if (k === 2) play(P, 'guard', 0.2, 0, 1); if (k === 4) skidBack(P, d, P.x + d * 8 > WL + 24 && P.x + d * 8 < WR - 24 ? 8 : 0, 0.3); kick(k & 1 ? 2 : -2, 1);
       }
       wh.rT += 6; wh.i = 0; wh.res = 0.5; lift(V, 0, 0.05, eIn); play(V, 'rise', 0.24); ring(wh.x, wh.y, 90, 1, 0.5, 23, 4); ring(V.x, 0, 80, 0.22, 0.5, 11, 4); shake(4); kick(0, 5, 3); sfx('phase2', 0.9, 0.9); burst('ember', wh.x, wh.y, 16, -PI / 2, 5, 2); cam.zf = 0; yield 0.3;
       wh.rot -= 6; wh.rT -= 6; cam.hold = null; cam.fast = 6; play(V, 'idle'); st.busy = false; yield 0.12;

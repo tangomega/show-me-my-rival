@@ -11,7 +11,7 @@
     moves: 'The moves', movesLine: 'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
     clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
     price: 'Under each move', priceLine: 'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',
-    status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'Its next hit deals {n} more.'] },
+    status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'This next hit deals {n} more.'] },
     you: 'You: ', it: 'The Rival: ', lies: 'Its stance',
     dry: 'Bleeding does nothing to it now.', ghosts: 'Strains its posture by 1 as each turn begins, {n} more.',
     sign: 'A SIGN: ', signLine: ' Some signs come with lies, some mean nothing. The ? keeps count.',

@@ -133,7 +133,8 @@
   function drawSlip(g, S, L) {
     var q = S.slip, st = S.room && S.room.st, V = st && st.r, m;
     if (q.open && q.k && S.input && V && !V.hidden && (!st.flipY || st.scene)) { m = st.face ? st.face(V) : null; slipSign(g, q.k, q.t, m ? m.x - (V.x < st.p.x ? 3 : -3) : st.screenX(V) + (S.tell === 'F' ? (V.x < st.p.x ? 6 : -6) : 0), m ? m.y + 1 : st.headY(V) + (S.tell === 'F' ? 45 : 22), V.x < st.p.x ? 1 : -1, L.floorY); }
-    if (q.life > 0 && q.text && !S.finish && !(st && (st.scene || st.wide) && !S.input) && !(S.input && S.order)) { m = L.bandY - (S.duel.n === 7 ? 16 : 30); px(g, 1, 90 - q.hw, m, q.hw * 2, 11); R.Font.draw(g, q.text, 90, m + 2, q.col, CS); }      // in the seventh the floor lies lower: under their feet
+    var al = S.duel && S.duel.altar, held = !!al && !!(al.press || al.knot || al.heave || al.echo || al.shape || al.red);      // a held moment has a line of its own, and other prices
+    if (q.life > 0 && q.text && !held && !S.finish && !(st && (st.scene || st.wide) && !S.input) && !(S.input && S.order)) { m = L.bandY - (S.duel.n === 7 ? 16 : 30); px(g, 1, 90 - q.hw, m, q.hw * 2, 11); R.Font.draw(g, q.text, 90, m + 2, q.col, CS); }      // in the seventh the floor lies lower: under their feet
   }
 
   // Several signs at once, for the seventh fight of a deceitful run (_soul7.js).
