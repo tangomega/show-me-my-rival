@@ -244,24 +244,32 @@
       for (k = 0; k < 3; k++) { K.cut(k & 1 ? V : P, 'spincut', 0.08); K.cut(k & 1 ? P : V, k === 2 ? 'aerial' : 'slash2', 0.08); K.go(P, X(k & 1 ? 84 : 54), 0.12, K.eIO); K.go(V, X(k & 1 ? 52 : 86), 0.12, K.eIO); K.lift(P, at(-54 - k * 4), 0.12); K.lift(V, at(-48 + k * 3), 0.12); yield 0.08; meet(0.3 + k * 0.2, (P.y + V.y) / 2 - 24); yield 0.05; look(P, k & 1 ? d : -d); look(V, k & 1 ? -d : d); }
       look(P, d); look(V, -d); K.go(P, X(92), 0.12); K.go(V, X(52), 0.12); yield 0.1;
     }
+    // All the way down, with the sea behind you. It is a long way, and he does not stop until he has to
     function* down(c) {
-      var k, x = X(112), n = 36;
+      var k, x = X(112), n = 36, s = 1, q;
       cam.hold = x; cam.zf = 1.3; K.play(P, 'aerial', 0.2, 1, 2); look(P, d); look(V, -d); K.play(V, 'undone'); K.go(P, x - d * 8, 0.16); K.go(V, x + d * 4, 0.16); K.lift(P, at(-84), 0.14); K.lift(V, at(-60), 0.14); yield 0.16;
       // the moment before weight comes back
       K.ts(0.25); K.hit.hush(0.4, 0.7); yield 0.07; K.ts(1);
-      K.hit.peak('pane'); st.flipY = false; K.sfx('thunder', 0.7, 1); raise(140); K.lift(P, at(-84), 0.1); K.lift(V, at(-46), 0.1); yield 0.03; K.hit.speed(0.7, d, true); K.hit.hush(0.6, 0.4); P.trail = V.trail = 1; K.sfx('whoosh_f', 0.4);
+      K.hit.peak('pane'); st.flipY = false; K.sfx('thunder', 0.7, 1); raise(140); K.lift(P, at(-84), 0.1); K.lift(V, at(-46), 0.1); yield 0.03; K.hit.hush(0.6, 0.4); cam.zf = 1.05; cam.fast = 9; P.trail = V.trail = 1; K.sfx('whoosh_f', 0.4);
+      // head over heels, and at every turn somebody's sword is in the way
+      for (k = 0; k < 6; k++) {
+        q = k < 4 ? 0.17 - k * 0.018 : 0.1; if (k % 2 === 0) K.hit.speed(0.42, d, true); st.opts.fall = 0.05 * k; K.play(P, k & 1 ? 'spincut' : 'aerial', q, 0, 2); K.play(V, k & 1 ? 'aerial' : 'spincut', q, 0, 2); P.trail = V.trail = 0.3;
+        K.go(P, x + d * s * 27, q, K.eIO); K.go(V, x - d * s * 24, q, K.eIO); K.lift(P, at(-70 - s * 16), q); K.lift(V, at(-58 + s * 16), q); yield q * 0.6; look(P, -d * s); look(V, d * s); meet(0.35 + k * 0.16, (P.y + V.y) / 2 - 24, x); K.line(x - 60, P.y - 20 + s * 8, x + 60, V.y - 28 - s * 8, 1 + k * 0.4, 0.16, k & 1 ? 19 : 1); K.shake(0.8 + k * 0.2); yield q * 0.4; s = -s;
+      }
+      // he gets hold of you. You let him
+      K.play(V, 'catch', 0.1); K.go(V, x + d * 12, 0.08); K.go(P, x - d * 14, 0.08); K.lift(P, at(-72), 0.08); K.lift(V, at(-66), 0.08); look(P, d); look(V, -d); yield 0.12; K.sfx('clash_g', 0.7); K.hit.speed(0.5, d, true); yield 0.16; K.cut(P, 'kick', 0.06); yield 0.06; V.white = 20; V.hurt = 0.1; K.hold(0.05); K.sfx('hit', 0.9, 0.9); K.spark(V.x, at(-88), 10, PI / 2, 1.6, 260); K.kick(0, -5); K.play(V, 'undone'); K.lift(V, at(-34), 0.16); K.lift(P, at(-96), 0.16); K.play(P, 'spin', 0.16); yield 0.16;
+      // above him, with nothing between you but the point of it
+      K.play(P, 'ride'); K.go(P, x, 0.1); K.go(V, x + d * 4, 0.1); look(P, d); K.ts(0.18); K.hit.hush(0.25, 0.9); cam.zf = 1.5; K.sfx('draw', 0.6, 1); yield 0.1; K.ts(1); cam.zf = 1.15; K.lift(P, at(-74), 0.08); K.hit.speed(0.7, d, true); K.sfx('whoosh_f', 0.3, 1); P.trail = V.trail = 1;
       for (k = 0; k < n; k++) {                // the roof comes up, and the sea after you
-        raise(Math.max(0, 140 * (1 - Math.pow((k + 1) / n, 1.7)))); st.opts.fall = 0.3 * k / n; K.shake(0.5 + k * 0.04);
-        if (k === 5) K.cut(V, 'strike', 0.06); if (k === 9) { K.play(P, 'parry', 0.1); meet(0.7, at(-74)); }
-        if (k === 13) K.cut(P, 'kick', 0.05); if (k === 16) { V.white = 20; K.hold(0.03); K.sfx('hit', 1.1, 0.7); K.spark(V.x, at(-60), 8, PI / 2, 1.6, 260); K.play(V, 'undone'); }
-        if (k === 20) { K.play(P, 'ride'); K.go(P, x, 0.08); K.lift(V, at(-34), 0.1); K.lift(P, at(-74), 0.1); }
+        raise(Math.max(0, 140 * (1 - Math.pow((k + 1) / n, 1.7)))); st.opts.fall = 0.25 + 0.05 * k / n; K.shake(0.5 + k * 0.05); if (k % 9 === 8) { K.ring(x, V.y - 20, 20 + k, 0.4, 0.25, k & 1 ? 23 : 19, 3); K.sfx('whoosh_f', 0.4 + k * 0.02, 0.6); }
         yield 0.016;
       }
       K.lift(V, 0, 0.12, K.eIn); K.lift(P, -30, 0.12, K.eIn); yield 0.12; st.rise = 0; put(V, x + d * 4, 0); put(P, x - d * 2, -16); K.play(V, 'slam', 0.5, 1, 4);
       c.hit(1.7); c.fall(); land(V, 1.7, 'burst', -8); K.hold(0.24); K.hit.slabs(V.x, d, 1.6); K.hit.slabs(V.x, -d, 1.4); K.hit.gash(V.x, d, 80); K.shake(6); K.kick(0, 9, d * 4); yield 0.06;
-      // and then the sea
-      K.play(P, 'sink', 0.5, 0, 3); K.hop(P, x - d * 42, 22, 0.26); for (k = 0; k < 22; k++) { st.opts.fall = 0.3 + 0.7 * (k + 1) / 22; K.shake(2.5); if (k === 8) K.sfx('splash', 0.4, 1); yield 0.018; }
-      cam.zf = 1.2; yield 0.95;
+      // the sea is still up there. You have your back to it, and you know
+      K.hop(P, x - d * 46, 26, 0.3); K.play(P, 'leap'); yield 0.3; K.play(P, 'crouchland', 0.3, 1, 3); K.sfx('land', 0.8, 0.8); cam.zf = 0; cam.hold = X(80); cam.fast = 2; K.hit.hush(1, 0.9); tide(34, 0.9); K.sfx('silence', 1); yield 0.45; K.play(P, 'sheathe', 0.6); yield 0.55;
+      K.sfx('thunder', 0.5, 1); K.play(P, 'sink', 0.5, 0, 3); for (k = 0; k < 26; k++) { st.opts.fall = 0.3 + 0.7 * (k + 1) / 26; K.shake(2 + k * 0.1); if (k === 6 || k === 14) K.sfx('splash', 0.4, 1); if (k === 10) K.hit.speed(0.3, -d, false); yield 0.018; }
+      tide(0, 9); K.hit.hush(0.6, 0.8); cam.hold = x; cam.zf = 1.2; yield 0.8; if (c.calm) c.calm(); yield 0.25;
       // nothing. Then you stand up, and so does the sea. If he is beaten it does not: the storm is over, and the night stays
       K.play(P, 'getup7', 1.1); if (c.dead) { K.play(V, 'kneel', 0.6); yield 0.7; return; } yield 0.2; K.play(V, 'getup7', 0.9);
       K.sfx('whoosh_f', 0.3); for (k = 0; k < 30; k++) { st.opts.fall = 1 - (k + 1) / 30; yield 0.016; } yield 0.4;

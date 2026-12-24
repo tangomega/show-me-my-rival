@@ -1,11 +1,12 @@
 // SHOW ME MY RIVAL - the strings: the held blow of the Wager (SEVENTH_PACING.md). Pure rules: no screen, no clock, no dice but the caller's.
 //
 // In the seventh fight's sixth place, once a bet has been settled, the blow that settled it does not land. The hand above pulls both of you off
-// the boards, and it hangs between you. Each of you hangs by four strings: a Strike, a Guard, a Feint, and the move just shown once more.
+// the boards, and it hangs between you. Each of you hangs by four strings: a Strike, a Guard, a Feint, and one more of what each has played most in this movement.
 // Everybody sees all of them.
 //   A move is a string. What you play snaps, and so does what he plays: nothing comes twice, and what is left is known.
 //   Every exchange makes the blow heavier (GROW). Whoever has won more of them is not under it.
-//   With one string each nobody chooses any more: they play themselves, and the one who is behind falls, with all of it. Even: nobody falls.
+//   With one string each nobody chooses any more: they play themselves, and the one who is behind falls, with all of it. Even: both fall, with half of it each, he first.
+//   It falls at once when nothing the two of them can still play would change who is behind.
 // Before that you may let go (B): ahead, he takes what hangs there now; behind, you take it; even, nobody takes anything.
 //
 // State: duel.altar.knot = { p, r: the strings left ('FGSS'), lead: exchanges won by you less those won by him, pot, n: exchanges so far, by: who hit first, first: with what, path } while it is open;
@@ -15,7 +16,7 @@
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
     LEAST: 2,              // a blow that takes less is not worth a string
-    LATE: 4,               // from this turn on any clean hit opens it, if no bet has been settled since the rule was shown
+    LATE: 3,               // from this turn on any clean hit opens it, if no bet has been settled since the rule was shown
     LINKS: 3,              // exchanges with a choice in them; the fourth plays itself
     GROW: [2, 3, 4],       // what each of them adds to it
     GIVE: 1,               // the share that falls on you when you let go behind
@@ -27,6 +28,8 @@
   function kinds(s) { return MOVES.filter(function (m) { return s.indexOf(m) >= 0; }); }
   function count(s, m) { return s.split(m).length - 1; }
   function half(n) { return Math.ceil(n * T.GIVE); }
+  // What a side has played most, the latest of them if several: its habit is the string it has twice
+  function habit(moves, m) { var n = { S: 0, G: 0, F: 0 }, i, b = m; for (i = 0; i < moves.length; i++) n[moves[i]]++; for (i = moves.length - 1; i >= 0; i--) if (n[moves[i]] > n[b]) b = moves[i]; return b; }
   function won(pm, rm) { return pm === rm ? 0 : BEATS[pm] === rm ? 1 : -1; }
 
   function can(duel, res) {
@@ -38,15 +41,24 @@
   function open(duel, res) {
     var a = duel.altar, w = res.winner, n = w === 'p' ? res.dmgR : res.dmgP;
     if (w === 'p') { duel.r.hp += n; duel.tally.lostR -= n; } else { duel.p.hp += n; duel.tally.lostP -= n; }
-    a.knot = { p: sorted('SGF' + res.pm), r: sorted('SGF' + res.rm), lead: w === 'p' ? 1 : -1, pot: n, n: 0, by: w, first: w === 'p' ? res.pm : res.rm, path: '' }; a.knots = (a.knots | 0) + 1;
+    a.knot = { p: sorted('SGF' + habit(duel.p.moves, res.pm)), r: sorted('SGF' + habit(duel.r.moves, res.rm)), lead: w === 'p' ? 1 : -1, pot: n, n: 0, by: w, first: w === 'p' ? res.pm : res.rm, path: '' }; a.knots = (a.knots | 0) + 1;
     return a.knot;
   }
+
+  // Who can still be behind at the end: [the least you may lead by, the most]
+  function range(p, r, lead) {
+    var lo = 9, hi = -9;
+    if (!p) return [lead, lead];
+    kinds(p).forEach(function (a) { kinds(r).forEach(function (b) { var q = range(p.replace(a, ''), r.replace(b, ''), lead + won(a, b)); lo = Math.min(lo, q[0]); hi = Math.max(hi, q[1]); }); });
+    return [lo, hi];
+  }
+  function decided(k) { if (k.p.length === 1) return Math.abs(k.lead) > 1; var q = range(k.p, k.r, k.lead); return q[0] > 0 || q[1] < 0 || !q[0] && !q[1]; }
 
   // What a position is worth to the Rival, in health, when both play it as well as it can be played. Everything it needs hangs there for all to see.
   function worth(p, r, lead, pot, n, memo) {
     var k = p + r + lead, v, o, b;
     if (k in memo) return memo[k];
-    if (!p) return lead > 0 ? -pot : lead < 0 ? pot : 0;
+    if (!p || p.length > 1 && n && decided({ p: p, r: r, lead: lead })) return lead > 0 ? -pot : lead < 0 ? pot : 0;
     if (p.length === 1) v = worth('', '', lead + won(p, r), pot, n + 1, memo);
     else {
       o = table(p, r, lead, pot, n, memo); v = R.Brain.equilibrium(o, kinds(r), kinds(p)).value; b = lead > 0 ? -pot : lead < 0 ? half(pot) : 0; v = Math.min(v, b);
@@ -85,6 +97,10 @@
   function fall(duel, side, n, gave) {
     var a = duel.altar, r;
     a.knot = null;
+    if (side === 'x') {
+      n = Math.ceil(n / 2); r = R.Combat.strike(duel, 'r', n, 'knot'); r.both = !duel.over; if (r.both) r.events = r.events.concat(R.Combat.strike(duel, 'p', n, 'knot').events);
+      r.side = 'x'; r.n = n; r.gave = false; return r;
+    }
     r = side && n > 0 ? R.Combat.strike(duel, side, n, 'knot') : { events: [] }; r.side = side; r.n = side ? n : 0; r.gave = !!gave;
     return r;
   }
@@ -94,14 +110,15 @@
     return k.lead > 0 ? fall(duel, 'r', k.pot) : k.lead < 0 ? fall(duel, 'p', half(k.pot), true) : fall(duel, null, 0);
   }
 
-  // One exchange. Returns { pm, rm, winner, clash, lead, pot, n, last: null or { pm, rm, winner, clash, lead }: the strings that played themselves, done, fall, over }.
+  // One exchange. fall: { side: who falls, 'p', 'r', 'x' both (n each; both: false when he was dead before you landed), n, events }. Returns { pm, rm, winner, clash, lead, pot, n, last: null or { pm, rm, winner, clash, lead }: the strings that played themselves (null too when it was decided before that), done, fall, over }.
   function play(duel, pm, rm) {
     var k = of(duel), o = { pm: pm, rm: rm, winner: null, clash: pm === rm, was: k.lead, lead: k.lead, pot: k.pot, n: k.n, last: null, done: false, fall: null, over: null, turn: key(duel) }, w;
     w = won(pm, rm); o.winner = w > 0 ? 'p' : w < 0 ? 'r' : null;
     k.p = k.p.replace(pm, ''); k.r = k.r.replace(rm, ''); k.lead += w; k.pot += T.GROW[k.n]; k.n++; k.path += o.winner || 'c'; o.lead = k.lead; o.pot = k.pot;
-    if (k.p.length === 1) {
+    if (decided(k)) { o.done = true; o.fall = fall(duel, k.lead > 0 ? 'r' : k.lead < 0 ? 'p' : 'x', k.pot); }
+    else if (k.p.length === 1) {
       w = won(k.p, k.r); o.last = { pm: k.p, rm: k.r, winner: w > 0 ? 'p' : w < 0 ? 'r' : null, clash: !w, lead: k.lead + w }; w = o.last.lead;
-      o.done = true; o.fall = fall(duel, w > 0 ? 'r' : w < 0 ? 'p' : null, k.pot);
+      o.done = true; o.fall = fall(duel, w > 0 ? 'r' : w < 0 ? 'p' : 'x', k.pot);
     }
     o.over = duel.over;
     return o;

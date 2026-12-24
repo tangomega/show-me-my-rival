@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
 const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
 const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
-const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js']);
+const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_stage7.js', 'scenes/soul7_merciful.js', 'scenes/soul7_deceitful.js']);
 (async () => {
   const [cmd, ...a] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), S = cmd === 'strip' ? (+a[3] || 2) : 4;
@@ -24,6 +24,7 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
     E.scene('demo', { enter() { window.st = R.Stage.create({ sfx() {}, getFloorY: () => window.TALL ? TALL - 100 : E.lay.floorY, getArena: () => window.TALL ? { y: 0, h: TALL } : { y: E.lay.arenaY, h: E.lay.arenaH } }); }, update(dt) { st.update(dt); }, draw(g) { st.draw(g); } });
     E.init(document.getElementById('game')); Object.defineProperty(document, 'visibilityState', { get: () => 'visible' }); E.start(); E.go('demo', null, 0);
     window.tick = ms => { now += ms; const f = raf; raf = null; E.paused = false; f(now); }; for (let i = 0; i < 4; i++) tick(16);
+    
     window.act = n => { st.setAct(n, { souls: 40, who: who || undefined }); st.setWheel({ spokes: spokes.split(''), i: 0 }); for (let i = 0; i < 90; i++) tick(16); };
     const BEATS = { S: 'F', G: 'S', F: 'G' };
     window.mk = (pm, rm) => { const w = pm === rm ? null : BEATS[pm] === rm ? 'p' : 'r', d = { S: 3, G: 2, F: 2 }[w === 'p' ? pm : rm]; return { pm, rm, clash: !w, winner: w, dmgP: w === 'r' ? d : 0, dmgR: w === 'p' ? d : 0, guardBreak: w && (w === 'p' ? pm : rm) === 'F' ? (w === 'p' ? 'r' : 'p') : null, over: null, events: [] }; };

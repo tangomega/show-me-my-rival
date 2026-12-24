@@ -11,7 +11,7 @@
 // c: { hit(k), fall(), mark(n, of), dead } what the numbers do.
 (function (R) {
   'use strict';
-  var PI = Math.PI, AIR = -44, COL = { S: 19, G: 28, F: 30 }, PALE = { S: 24, G: 29, F: 9 };
+  var PI = Math.PI, AIR = -44, LOW = -18, COL = { S: 19, G: 28, F: 30 }, PALE = { S: 24, G: 29, F: 9 };
   var D = { strike: [30, 42], slash2: [31, 43], kick: [34, 44], pommel: [36, 39], spincut: [32, 44], aerial: [32, 42], thrust: [38, 50] };
   function create(st) {
     var K = st.kit, P = st.p, V = st.r, cam = K.cam, X = 90, on = false, tight = 0, seen = {}, falls = 0;
@@ -61,9 +61,9 @@
     function held(a, clip) { K.play(a, clip); a.t = 300; }
     function hang(i, A, L) {                    // A is ahead, or was the last to hit
       var s = sg(A, L);
-      if (i === 0) { put(A, X - s * g(A, 16, 21), AIR + 2); put(L, X + s * g(A, 16, 21), AIR - 2); K.pose(A, 'thrust', 2); K.pose(L, 'bentback', 2); cam.zf = 1.5; }
-      else if (i === 1) { put(A, X - s * 20, AIR - 16); put(L, X + s * 18, AIR + 12); K.pose(A, 'spincut', 1); held(L, 'undone'); cam.zf = 1.4; }
-      else { put(A, X - s * 25, AIR + 4); put(L, X + s * 25, AIR + 4); held(P, 'airlock'); held(V, 'airlock'); A.flip = L.flip = V.x < P.x; cam.zf = 1.45; cam.hold = X; return; }
+      if (i === 0) { put(A, X - s * g(A, 16, 21), LOW + 2); put(L, X + s * g(A, 16, 21), LOW - 2); K.pose(A, 'thrust', 2); K.pose(L, 'bentback', 2); cam.zf = 1.15; }
+      else if (i === 1) { put(A, X - s * 24, LOW - 9); put(L, X + s * 24, LOW + 9); K.pose(A, 'spincut', 1); held(L, 'undone'); cam.zf = 1.15; }
+      else { put(A, X - s * 29, LOW); put(L, X + s * 29, LOW); held(P, 'airlock'); held(V, 'airlock'); A.flip = L.flip = V.x < P.x; cam.zf = 1.15; cam.hold = X; return; }
       A.flip = L.x < A.x; L.flip = A.x < L.x; cam.hold = X;
     }
     function freeze(k, side) {                  // side: who is ahead (or was the last one to hit)
@@ -115,6 +115,35 @@
         K.play(W, 'caught', 0.12, 1, 2); K.play(L, 'caught', 0.12, 1, 2); tight = 0.6; K.sfx('yank', 0.6, 1); K.kick(0, -7); K.go(W, X - sg(W, L) * 36, 0.2); K.go(L, X + sg(W, L) * 36, 0.2); K.lift(W, AIR - 8, 0.2); K.lift(L, AIR - 8, 0.2); W.trail = L.trail = 0.2; yield 0.19;
       }
     };
+    // and another for each, so that the next time they hang there it is not the same evening
+    var ALSO = {
+      // one hangs quite still. The other goes over him and under him, all the way round, and there is a cut in every quarter of it
+      S: function* (W, L, i) {
+        var s = sg(W, L), a = i & 1 ? W : L, b = a === W ? L : W, k, n = 30, q, r, u; K.play(b, 'guard', 0.1, 0, 1); K.go(b, X, 0.2, K.eIO); K.lift(b, AIR + 10, 0.2, K.eIO); K.play(a, 'leap'); s = a.x < X ? -1 : 1; K.go(a, X + s * 62, 0.2); K.lift(a, AIR - 10, 0.2); yield 0.2; cam.zf = 1; tight = 0.6; K.sfx('whoosh_f', 0.6, 1); st.top = a === P ? 'p' : 'r';
+        for (k = 1; k <= n; k++) {
+          u = k / n; q = u * u * PI * 5 + (s < 0 ? PI : 0); r = 62 - 12 * u; a.x = X + r * Math.cos(q); a.y = AIR + 8 - r * 0.92 * Math.sin(q) * (s < 0 ? -1 : 1); if (a.y > 0) a.y = 0; a.flip = b.x < a.x; b.flip = a.x < b.x; a.trail = 0.2;
+          if (k % 6 === 0) { K.cut(a, k % 12 ? 'aerial' : 'spincut', 0.05); K.play(b, k % 12 ? 'parry' : 'deflect', 0.1); meet(0.3 + u * 0.6, (a.y + b.y) / 2 - 24, (a.x + b.x) / 2); K.line(a.x, a.y - 24, X, b.y - 24, 2, 0.16, k % 12 ? 19 : 1); } yield 0.037;
+        }
+        K.ts(0.2); yield 0.03; K.ts(1); cam.zf = 0; a.x = Math.max(16, Math.min(164, a.x)); s = a.x < X ? -1 : 1; K.go(a, X + s * 36, 0.14); K.lift(a, AIR, 0.14); K.go(b, X - s * 34, 0.14); K.lift(b, AIR, 0.14); yield 0.14; face2(W, L);
+      },
+      // hand over hand, up each other's strings, a blow at every hold; at the top there is nothing but the hand. And down they come
+      G: function* (W, L, i) {
+        var s = sg(W, L), k, y = AIR + 20; K.play(W, 'fall'); K.play(L, 'fall'); K.go(W, X - s * 24, 0.16); K.go(L, X + s * 24, 0.16); K.lift(W, y, 0.16); K.lift(L, y, 0.16); yield 0.16; cam.fast = 8;
+        for (k = 0; k < 6; k++) {
+          var a = k & 1 ? L : W, b = a === W ? L : W; y -= 13; K.play(a, 'wallrun', 0.12); K.lift(a, y - 9, 0.1); K.go(a, X + (a === W ? -s : s) * (22 + (k & 1) * 4), 0.1); K.sfx('string', 0.8 + k * 0.12, 0.7); tight = 0.25; yield 0.085; K.cut(a, k & 2 ? 'kick' : 'pommel', 0.05); K.play(b, 'deflect', 0.12); K.lift(b, y, 0.09); yield 0.05; meet(0.35 + k * 0.14, y - 26, X); yield 0.09 - k * 0.006;
+        }
+        K.play(W, 'lock', 0.08); K.play(L, 'lock', 0.08); K.go(W, X - s * 21, 0.08); K.go(L, X + s * 21, 0.08); K.lift(W, y - 6, 0.08); K.lift(L, y - 6, 0.08); K.ts(0.25); meet(1.2, y - 34, X); K.hit.hush(0.2, 0.7); yield 0.06; K.ts(1); K.sfx('yank', 0.5, 1); tight = 1;
+        K.play(W, 'spin', 0.12); K.play(L, 'spin', 0.12); W.trail = L.trail = 0.4; K.lift(W, AIR + 26, 0.24, K.eIn); K.lift(L, AIR + 26, 0.24, K.eIn); K.go(W, X - s * 30, 0.24); K.go(L, X + s * 30, 0.24); K.hit.speed(0.24, s, true); for (k = 0; k < 3; k++) { yield 0.075; meet(0.4, W.y - 24, X); } K.shake(4); K.kick(0, 8); K.lift(W, AIR, 0.12); K.lift(L, AIR, 0.12); yield 0.11; face2(W, L);
+      },
+      // a pair of scales. When one goes down the other goes up, and they only ever meet in the middle
+      F: function* (W, L, i) {
+        var s = sg(W, L), k, hi = AIR - 48, u = i & 1 ? 1 : 0, t; K.go(W, X - s * 27, 0.2); K.go(L, X + s * 27, 0.2); K.play(W, u ? 'caught' : 'fall'); K.play(L, u ? 'fall' : 'caught'); K.lift(W, u ? hi : 0, 0.22, K.eIn); K.lift(L, u ? 0 : hi, 0.22, K.eIn); yield 0.22; cam.zf = 1; K.sfx('land', 0.8, 0.8); K.hit.dust((u ? L : W).x, 1, 0.8);
+        for (k = 0; k < 5; k++) {
+          u = 1 - u; t = 0.34 - k * 0.045; K.sfx('yank', 0.7 + k * 0.12, 0.9); tight = 0.4; K.play(u ? W : L, 'leap', 0.1); K.play(u ? L : W, 'fall'); W.trail = L.trail = t; K.lift(W, u ? hi : 0, t, K.eLin); K.lift(L, u ? 0 : hi, t, K.eLin); yield t * 0.36; K.cut(u ? W : L, 'aerial', 0.05); K.cut(u ? L : W, 'slash2', 0.05); yield t * 0.14; meet(0.4 + k * 0.18, (W.y + L.y) / 2 - 24, X); if (k === 4) { K.ts(0.2); yield 0.04; K.ts(1); } yield t * 0.5; if (k < 4) { K.shake(1.5); K.puff((u ? L : W).x, 40, true); }
+        }
+        K.lift(W, AIR, 0.16); K.lift(L, AIR, 0.16); K.go(W, X - s * 34, 0.16); K.go(L, X + s * 34, 0.16); yield 0.15; face2(W, L);
+      }
+    };
     // the hit that decides it, by the move that wins it
     var BLOW = {
       S: function* (A, L, c) { K.cut(A, 'aerial', 0.1); swing(A, L.x - sg(A, L) * D.aerial[g(A, 0, 1)], L.y - 8, 0.1, -10); yield 0.1; c.hit(1); K.arc(A, 0, 36, 1); land(A, L, 1.2, 'cut'); },
@@ -130,9 +159,9 @@
     }
     // o: { pm, rm, winner }, i: the exchange it is, side: who is ahead after it
     function* link(i, o, side, c) {
-      var A = (o.winner || side) === 'p' ? P : V, L = A === P ? V : P, w = o.pm, k; thaw(); face2(A, L); top(A); K.ring(P.x, P.y - 22, 30, 1, 0.24, COL[o.pm], 4); K.ring(V.x, V.y - 30, 30, 1, 0.24, COL[o.rm], 4);
+      var A = (o.winner || side) === 'p' ? P : V, L = A === P ? V : P, w = o.pm, k, way = api.vary & 1 ? ALSO : WAY; thaw(); face2(A, L); top(A); K.ring(P.x, P.y - 22, 30, 1, 0.24, COL[o.pm], 4); K.ring(V.x, V.y - 30, 30, 1, 0.24, COL[o.rm], 4);
       if (seen[w]) for (k in WAY) if (!seen[k]) { w = k; break; }      // nothing twice while there is something else
-      seen[w] = 1; yield* WAY[w](A, L, i);
+      seen[w] = 1; yield* way[w](A, L, i);
       if (o.winner) yield* BLOW[o.winner === 'p' ? o.pm : o.rm](A, L, c); else yield* tie(A, L, c);
       yield* gone(o.pm, o.rm, i, A, L);
     }
@@ -156,24 +185,39 @@
       for (k = 0; k < n; k++) {
         // the boards break; he is under them; and he comes in again from above, because that is what is under them
         K.hit.slabs(x, 1, 1.5); K.hit.slabs(x, -1, 1.5); K.shake(4 + k); K.kick(0, 8 + k * 2); K.sfx('land', 0.7 - k * 0.1, 1); K.sfx('final_blow', 0.9 - k * 0.12, 0.7); K.spark(x, -2, 14, -PI / 2, 2.2, 260, 25, 24); L.white = 20; if (c.mark) c.mark(k + 1, n);
-        if (quick) break; K.lift(L, 60, 0.1, K.eLin); yield 0.12; L.hidden = true; L.sink = false; yield 0.22 - k * 0.05; put(L, x, -210); L.hidden = false; L.airborne = true; K.play(L, k & 1 ? 'undone' : 'flung'); L.flip = !L.flip; K.lift(L, 2, 0.3 - k * 0.05, K.eLin); L.trail = 0.4; K.hit.speed(0.25, s, true); K.sfx('whoosh_f', 0.5 + k * 0.15, 1);
+        if (quick) break; K.lift(L, 60, 0.1, K.eLin); yield 0.11; L.hidden = true; L.sink = false; yield 0.06; put(L, x, -210); L.hidden = false; L.airborne = true; K.play(L, k & 1 ? 'undone' : 'flung'); L.flip = !L.flip; K.lift(L, 2, 0.3 - k * 0.05, K.eLin); L.trail = 0.4; K.hit.speed(0.25, s, true); K.sfx('whoosh_f', 0.5 + k * 0.15, 1);
         if (A.y < -30 && k === 0) { K.lift(A, AIR + 26, 0.5, K.eIO); } yield 0.27 - k * 0.05; if (k < n - 1) L.sink = true;
       }
       L.sink = false; put(L, x, 0); K.play(L, 'slam', 0.6, 1, 4); L.trail = 0; c.fall(); land(A, L, 1.6, 'burst', -4); K.hold(0.2); K.hit.slabs(x, 1, 1.8); K.hit.slabs(x, -1, 1.8); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); yield 0.3;
       // the other one is put down, quite gently
-      K.play(A, 'fall'); K.go(A, X - s * 34, 0.5, K.eIO); K.lift(A, 0, 0.5, K.eIO); yield 0.5; ropes = { p: [], r: [] }; K.play(A, 'land', 0.24); yield 0.24; L.free = false;
+      s = x > 90 ? 1 : -1; K.play(A, 'fall'); K.go(A, x - s * 66, 0.5, K.eIO); K.lift(A, 0, 0.5, K.eIO); yield 0.5; ropes = { p: [], r: [] }; K.play(A, 'land', 0.24); yield 0.24; L.free = false;
       if (c.dead) { if (L === V && c.kneel) K.play(L, 'kneel', 0.4); yield 0.4; yield* end(); return; }
       L.flip = A.x < L.x; K.play(L, 'getup7', 0.6, 1, 6); yield 0.45; yield* end();
     }
-    // Even, or let go of: the hand opens, and there they stand
+    // Even. The hand has no use for either of them: down they go, both, and they go on with it all the way
+    function* both(c) {
+      var s, k, m, i; thaw(); face2(P, V); s = sg(P, V); top(P); cam.hold = X; cam.fast = 6; K.play(P, 'caught'); K.play(V, 'caught'); P.t = V.t = 300; K.hit.hush(0.6, 0.8); yield 0.5; ['p', 'r'].forEach(function (q) { var a = q === 'p' ? P : V; ropes[q].slice().forEach(function (e) { snap(a, e.m); }); }); K.sfx('cut_big', 0.7, 1); P.free = V.free = true;
+      K.ts(0.3); yield 0.05; K.ts(1); K.play(P, 'fall'); K.play(V, 'fall'); K.go(P, X - s * 24, 0.24); K.go(V, X + s * 24, 0.24); K.lift(P, 4, 0.24, K.eIn); K.lift(V, 4, 0.24, K.eIn); yield 0.23;
+      for (k = 0; k < N; k++) {
+        K.hit.slabs(X, 1, 1.8); K.hit.slabs(X, -1, 1.8); K.shake(5 + k); K.kick(0, 9 + k * 2); K.sfx('land', 0.7 - k * 0.1, 1); K.sfx('final_blow', 0.9 - k * 0.12, 0.7); if (c.mark) c.mark(k + 1, N); P.sink = V.sink = true; K.lift(P, 60, 0.1, K.eLin); K.lift(V, 60, 0.1, K.eLin); yield 0.11; P.sink = V.sink = false;
+        put(P, X - s * (30 - k * 3), -200 - (k & 1 ? 26 : 0)); put(V, X + s * (30 - k * 3), -200 - (k & 1 ? 0 : 26)); P.airborne = V.airborne = true; m = 0.42 - k * 0.04; K.lift(P, k < N - 1 ? 4 : 0, m, K.eLin); K.lift(V, k < N - 1 ? 4 : 0, m, K.eLin); P.trail = V.trail = 0.5; K.hit.speed(m, s, true); K.sfx('whoosh_f', 0.5 + k * 0.15, 1);
+        for (i = 0; i < 3; i++) { yield m / 4 - 0.02; K.cut(i & 1 ? P : V, 'spincut', 0.05); K.cut(i & 1 ? V : P, 'slash2', 0.05); K.go(P, X - s * (i & 1 ? 30 : 21), 0.05); K.go(V, X + s * (i & 1 ? 30 : 21), 0.05); yield 0.02; meet(0.5 + k * 0.25, (P.y + V.y) / 2 - 26, X); } yield Math.max(0.01, m / 4 - 0.02);
+      }
+      // he is on the ground first. It does not help you
+      put(V, V.x, 0); K.play(V, 'slam', 0.6, 1, 4); put(P, P.x, 0); K.play(P, 'slam', 0.6, 1, 4); P.trail = V.trail = 0; c.fall(); land(P, V, 1.6, 'burst', -4); P.white = c.dead === 'p' ? 0 : 30; K.hold(0.2); K.hit.slabs(X, 1, 2); K.hit.slabs(X, -1, 2); K.shake(9); K.kick(0, 13); K.sfx('land', 0.4, 1); K.go(P, X - s * 38, 0.3); K.go(V, X + s * 38, 0.3); yield 0.7; ropes = { p: [], r: [] };
+      if (c.dead === 'r') { yield 0.4; yield* end(); return; } K.play(P, 'getup7', 0.6, 1, 6); if (c.dead === 'p') { yield 0.3; K.play(V, 'kneel', 0.4); yield 0.4; } else { yield 0.2; K.play(V, 'getup7', 0.5, 1, 6); yield 0.5; } P.free = V.free = false; yield* end();
+    }
+    // Let go of while it is even:  the hand opens, and there they stand
     function* down(c) {
-      var s = sg(P, V); thaw(); top(P); K.hit.hush(0.4, 0.5); K.play(P, 'fall'); K.play(V, 'fall'); tight = 0; K.go(P, X - s * 34, 0.6, K.eIO); K.go(V, X + s * 34, 0.6, K.eIO); K.lift(P, 0, 0.6, K.eIO); K.lift(V, 0, 0.6, K.eIO); yield 0.6; ['p', 'r'].forEach(function (q) { var a = q === 'p' ? P : V; ropes[q].slice().forEach(function (e) { snap(a, e.m); }); }); if (c && c.fall) c.fall(); K.play(P, 'land', 0.24); K.play(V, 'land', 0.24); yield 0.3; yield* end();
+      var s = sg(P, V); thaw(); top(P); K.hit.hush(0.6, 0.8); K.play(P, 'caught'); K.play(V, 'caught'); P.t = V.t = 300; K.sfx('string', 0.5, 0.8); swing(P, X - s * 44, AIR - 12, 0.4, 4); swing(V, X + s * 44, AIR - 12, 0.4, 4); yield 0.42;
+      // every string of both of them, at once
+      K.ts(0.35); ['p', 'r'].forEach(function (q) { var a = q === 'p' ? P : V; ropes[q].slice().forEach(function (e) { snap(a, e.m); }); }); K.sfx('cut_big', 0.8, 1); K.line(X - 130, AIR - 60, X + 130, AIR - 66, 4, 0.4, 1); yield 0.08; K.ts(1); K.play(P, 'fall'); K.play(V, 'fall'); P.trail = V.trail = 0.3; K.lift(P, 0, 0.2, K.eIn); K.lift(V, 0, 0.2, K.eIn); yield 0.2; if (c && c.fall) c.fall(); K.play(P, 'crouchland', 0.3, 1, 3); K.play(V, 'crouchland', 0.3, 1, 3); K.hit.slabs(P.x, -s, 1); K.hit.slabs(V.x, s, 1); K.shake(6); K.kick(0, 10); K.sfx('land', 0.5, 1); yield 0.45; yield* end();
     }
     // You cut every one of his. It is over sooner
     function* cutloose(c) {
       var s = sg(P, V), i, m; thaw(); top(P); K.play(P, 'leap'); swing(P, X - s * 60, AIR - 20, 0.2, 4); yield 0.2; K.cut(P, 'spincut', 0.12); swing(P, V.x + s * 40, V.y - 44, 0.2, 26); yield 0.12; K.line(V.x - 60, V.y - 52, V.x + 60, V.y - 62, 4, 0.4, 1); K.sfx('cut_big', 0.8, 1); m = ropes.r.map(function (q) { return q.m; }); for (i = 0; i < m.length - 1; i++) { snap(V, m[i]); yield 0.05; } yield 0.06; yield* fall('r', c, true);
     }
-    var api = { open: open, freeze: freeze, link: link, last: last, fall: fall, down: down, cutloose: cutloose, draw: draw, update: update, on: function () { return on; }, mid: function () { return X; }, strung: strung };
+    var api = { open: open, freeze: freeze, link: link, last: last, fall: fall, down: down, cutloose: cutloose, draw: draw, update: update, on: function () { return on; }, mid: function () { return X; }, strung: strung, both: both, vary: 0 };      // vary: which of the two sets of ways is played this time (_knot7.js)
     return api;
   }
   R.Knot7Moves = { create: create };
