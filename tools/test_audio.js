@@ -177,6 +177,7 @@ function clean(label) {
 const SFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'clash_g', 'clash_f', 'guard_break', 'seal', 'crack', 'tick',
   'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember',
   'door_burst', 'big_bell', 'water_rise', 'plash', 'splash', 'gust', 'wind_turn', 'ghost_rest', 'eye_open', 'eye_shut', 'eclipse', 'ring_out', 'shove',
+  'tide', 'stone', 'candle_out', 'wind_spend', 'trust', 'charge',
   'parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
   'screen_cut', 'mask_off', 'mind', 'bow'];                // 'silence' makes no sound of its own: section 5
 const ROOMS = ['room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon'];
