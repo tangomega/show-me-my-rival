@@ -11,14 +11,15 @@ const src = path.join(root, 'src');
 const MARK = '/*__CODE__*/';
 const HEADER = '<!--\n  SHOW ME MY RIVAL\n  Developed by tangoSHELL \u00b7 2026\n-->\n';
 
-let outArg = null;
+let outArg = null, demo = false;       // --demo: with the pieces that only the demo page has (src/scenes/_tale.js, tale_*, demo*)
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--out') {
     if (i + 1 >= argv.length || !argv[i + 1]) { console.error('build: --out needs a path'); process.exit(1); }
     outArg = argv[++i];
-  } else if (a.indexOf('--out=') === 0 && a.length > 6) outArg = a.slice(6);
+  } else if (a === '--demo') demo = true;
+  else if (a.indexOf('--out=') === 0 && a.length > 6) outArg = a.slice(6);
   else { console.error('build: unknown argument ' + a + ' (usage: node tools/build.js [--out <path>])'); process.exit(1); }
 }
 
@@ -42,7 +43,7 @@ const ORDER = [
 function sceneFiles() {
   const dir = path.join(src, 'scenes');
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
+  return fs.readdirSync(dir).filter(f => f.endsWith('.js') && (demo || !/^(_tale|tale_|demo)/.test(f))).sort().map(f => 'scenes/' + f);
 }
 
 // Whole-line comments and indentation stay in src/ and out of the page. A line is only touched outside template

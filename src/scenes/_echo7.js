@@ -68,7 +68,7 @@
         if (!save()) { yield function () { return false; }; return null; }
       }
       K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, lean: R.Altar.lean(H.payoff(duel), MOVES, MOVES), n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.win, c: 21, risk: '-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
+      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: 'POT +' + o.win, c: 21, risk: '-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
       A.odds(q); S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD() && AUD().breath) AUD().breath(true);
       S.input = true;
