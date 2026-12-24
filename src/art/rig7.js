@@ -313,6 +313,7 @@
             i = (o / C) | 0; w = i / (N - 1); vx = (s.x[o] - s.ox[o]) / s.h; vy = (s.y[o] - s.oy[o]) / s.h; vz = (s.z[o] - s.oz[o]) / s.h; if (!(s.h > 0)) vx = vy = vz = 0;
             fl = M.sin(t * 2.1 + s.x[o] * 0.06 + o * 0.35) * 14 + M.sin(t * 5.3 - s.y[o] * 0.11) * 7;
             l = d * h; if (l > 0.5) l = 0.5; vx += (wx + fl * w * (q.flutter === undefined ? 1 : q.flutter) - vx) * l; vy -= vy * l * 0.8; vz += (fl * 0.4 * w - vz) * l; vy -= (q.weight || 260) * h;
+            if (q.damp && !jump) { l = M.min(0.5, q.damp * h); vx += ((ax - st.ax) / dt - vx) * l; vy += ((ay - st.ay) / dt - vy) * l; }      // damp: how soon it stops swinging about its wearer (default never)
             s.ox[o] = s.x[o]; s.oy[o] = s.y[o]; s.oz[o] = s.z[o]; s.x[o] += vx * h; s.y[o] += vy * h; s.z[o] += vz * h;
             if (mem > 0) { l = mem * (1.4 - 0.7 * w); s.x[o] += (ax + dir * s.rx[o] - s.x[o]) * l; s.y[o] += (ay + s.ry[o] - s.y[o]) * l; s.z[o] += (s.rz[o] - s.z[o]) * l * 1.5; }
           }
