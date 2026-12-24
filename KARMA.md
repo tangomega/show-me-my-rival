@@ -108,7 +108,7 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 | deceitful | 45% | 0% | 55 |
 | mixed (eight runs) | 32 to 57% | 0 to 16% | 45 to 48 |
 
-Thirty-three Claude players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
+Thirty-three test players in eight rounds (24 December): fight 7 scored 7 to 8.5 of 10, looks 9, clarity 4 to 5, wish to play again 6 to 7; in the last three rounds one of nine would pay $20. Three more played the first build with five stages: ruthless 7, merciful 6, deceitful 8, length right; four more after the turns came in: ruthless 6 and, after fixes, 7.5, merciful 7.5, deceitful 8. The numbers above are from after the fixes that followed. No person has tested them yet.
 
 ## The hunt (preview only)
 

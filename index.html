@@ -22081,7 +22081,7 @@ scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act
 bulwark: { name: "THE BULWARK", line: "Its bar is 2 longer here, and it blocks 1 of your first hit." },
 burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
 recital: { name: "SIX ENDINGS", line: "The blows that ended six fights. Beat one and it is yours: +2, once. Or it is the Rival's." },
-all_back: { name: "EVERYTHING COMES BACK", line: "One more place each turn, and all of them stay. Until then it survives one deadly hit." },
+all_back: { name: "EVERYTHING COMES BACK", line: "One more place each turn, and all of them stay. Until then it is caught once." },
 fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
 fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
 fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },
@@ -22104,7 +22104,7 @@ left_2: { name: "THE STORM CAME ALONG", line: "Every tie brings lightning. You b
 left_3: { name: "ONE OF PAPER", line: "It stands before the Rival. Your first hit only cuts it, but shakes the Rival twice as much." },
 left_5: { name: "THE BELL CAME ALONG", line: "Every 3rd exchange it falls, and all hits are doubled." },
 left_6: { name: "HEALTH HANGS HERE", line: "Win two exchanges running and you get 3. So can it." },
-scale: { name: "THE SCALE", line: "Strike weighs 2, Guard 1, Feint 0. Heavy sinks. A tie sinks the lower one, not off. 3: fall." },
+scale: { name: "THE SCALE", line: "Strike weighs 2, Guard 1, Feint 0. Heavier sinks, and in a tie the lower one. 3 low: you fall." },
 page: { name: "THE PAGE", line: "Every stroke cuts 2. A move you play drops to 1. The others grow by 1, up to 3." },
 page_2: { name: "THREE STROKES", line: "One lands at once. The other two cut deeper, or close your last wound. You say which." },
 left_11: { name: "THE FLOOR STILL TIPS", line: "Lose two exchanges running and you slide: the next hit you take is 1 more. So does it." },
@@ -22204,7 +22204,7 @@ seventh_lesson_hit: "IT KEPT THIS ONE",
 seventh_lesson_less: "ONCE MORE, AND IT FORGETS",
 seventh_lesson_drop: "IT FORGETS IT",
 seventh_hold_clash: "WIN A TURN TO FILL ITS BAR",
-seventh_brink: "NOW ANY HIT CAN END IT",
+seventh_brink: "NEXT TIME NOTHING CATCHES IT",
 seventh_toll: "TOLL {n}",
 seventh_toll_0: "NO STANCE",
 seventh_double: "DOUBLE",
@@ -22554,7 +22554,7 @@ fell:{S:{adj:'THE ONE YOU',noun:'WOKE',tip:'The blow that has just hit you often
 word:'GIVE YOUR WORD',honest:function(n){return n< 5?'ITS STANCE IS A LIE '+(10-n)+' TIMES IN 10':'ITS STANCE IS TRUE '+n+' TIMES IN 10';},tip3F:'Of every three stances one is true. After two lies comes the truth.',tip4:{S:'Every hit counts twice here: it takes and it gives. Break its row first.',G:'Keep a Guard whenever it has 3 or less. The other words earn the trust.',F:'Look at the bars. Play what beats its answer to the longest one.'},wordLine:'LONG BAR: IT EXPECTS THAT WORD',bleedLine:function(n){return'IT DIES IN '+n+'. KEEP A GUARD: +2';},showLine:'SHOW IT A STANCE. ANY STANCE',shows:function(w){return'YOU SHOW '+w+'. AND THEN?';},bluff:{T:'TRUE',L:'A LIE',D:'TWO LIES'},bought:'IT BELIEVED YOU +',bind:'THE WOUND HOLDS',share:'YOU',shareIts:'IT',heard:function(w){return'YOU SAID '+w;},keep:'YOUR WORD',lie:'A LIE',kills:'KILLS IT',mayKill:'KILLS IT?',heldBack:'YOU HOLD BACK: IT KEEPS 1 HP',staggered:'YOU LOSE YOUR FOOTING -',believes:'IT EXPECTS',
 bled:'YOU ARE BLEEDING',leaves:'LEAVES 1',lieHeals:'A LIE: +',fakeWin:[['IT IS OVER','YOU WON'],['IT IS DEAD','WELL FOUGHT'],['STAGE CLEARED','IT WILL NOT GET UP']],fakeEnd:[['SEVEN OF SEVEN','TAP TO GO ON'],['THE END','THANK YOU FOR PLAYING'],['RUN COMPLETE','TAP TO GO ON']],itHeals:'THAT HIT HEALS IT: +',tie2:'SECOND TIE: BOTH -',crack:'ITS BAR IS FULL: -',cracks:'BAR FULL: 8 MORE, NOT THE END',wonLost:['YOU WON: ITS NEXT STANCE LIES','YOU LOST: ITS NEXT STANCE IS TRUE'],tempts:'A LIE NOW WOULD HEAL YOU ',tempted:'IT HEALS YOU TO LIE',pull:'EVERY HIT NOW DEALS +',hunts:'IT OFTEN BEATS YOUR LAST MOVE',huntsNow:function(w){return'OFTEN BEATS YOUR '+w+' WITH';},feintHeals:'ITS FEINT HEALS IT: +',atMost:', 8 AT MOST',bleedFast:function(n){return n+' LEFT, -2 A TURN. GUARD: +2';},
 wonts:['COPIES YOU','BEATS YOU','REPEATS','BEATS SELF'],parts:{hunt:'IT OFTEN BEATS YOUR LAST MOVE',row:'HITS HANG UNLESS ITS BAR FILLS',wont:'ITS HABIT',pull:'HITS DEAL +'},oneOf:'ONE OF EVERY THREE IS TRUE',counted:{T:'TRUE',L:'LIE',N:'?'},countLie:'THE TRUE ONE IS GONE: A LIE',countTrue:'TWO LIES ARE OUT: THIS IS TRUE',codeIs:'EACH SIGN COMES WITH ONE BLOW',codeNot:'A SIGN SAYS WHAT IT DOES NOT DO',not:'NOT ',
-poise:'ITS BAR IS FULL: STAGE ENDS',
+poise:'FILL ITS BAR TO WIN THE STAGE',
 toyed:'IT LETS YOU LIVE. ONCE',whichTrue:'ONE SIGN ONLY COMES WITH TRUTH',allTrue:'ALL THAT ARE LEFT ARE LIT: TRUE',foundTrue:function(w){return w+' MEANS IT IS TRUE';},unlit:function(w,n){return'NO '+w+': A LIE '+(n< 1?'RARELY':n===1?'ONCE IN 10':n+' TIMES IN 10');},wordKills:'YOUR WORD MAY KILL IT NOW',keptKills:'KEPT: KILLS',wind:'SECOND WIND',holds:'NOT BEFORE ITS RULE TURNS',yourLast:'ITS STANCE IS YOUR LAST MOVE',
 trust:'TRUST',kept:'KEPT',paid:'KEPT, AND IT HURT',broken:'YOU LIED',forgiven:'A LIE TO SPARE IT',frail:'ITS STRENGTH IS GONE: 1 HP',frailLine:function(w){return'YOUR '+w+' WOULD KILL IT';},same:'THE SAME WORD AGAIN',sameTag:'AGAIN: -1',short:function(n){return'FIGHT 7 OF 7 · '+n+' TRUST SHORT';},down:'IT PUTS THE SWORD DOWN',slain:'YOU KILLED IT',
 yours:'YOUR NEXT HIT +',its:'ITS NEXT HIT +',breath:'BREATH',gasp:'NO BREATH -',gasped:'OUT OF BREATH',fast:'TOO FAST TO READ',again:function(m){return m+' HIT YOU. OFTEN COMES AGAIN';},fed:'YOUR HITS IN A ROW HEAL YOU',
@@ -26141,7 +26141,7 @@ return side==='p'?a.stolen:LOSES_TO[a.stolen];
 function whole(f){var s=f.status;return!(s.guardBroken>0||s.sealed.S>0||s.sealed.G>0||s.sealed.F>0);}
 function stringDue(duel){
 var a=duel.altar;
-return!!(a&&!duel.over&&five(a)!=='F'&&a.law&&!a.str&&!a.play&&!(a.rest>0)&&whole(duel.r)&&!(duel.p.status.guardBroken>0));
+return!!(a&&!duel.over&&five(a)!=='F'&&!(a.true1&&opens(duel))&&a.law&&!a.str&&!a.play&&!(a.rest>0)&&whole(duel.r)&&!(duel.p.status.guardBroken>0));
 }
 function spot(law,brain,rng){
 var w=TUNE.SPOT[law],x=(brain.trust()-1/3)*(law==='one_lie'?1:-1),out=[],i,sum=0,m=TUNE.SPOT_MIN;
@@ -30051,7 +30051,7 @@ function sim(m,r){var q=A.forecast(S.duel,shown&&shown.tell,m,r);q.p+=q.bled;ret
 function open_(legalR){
 var t=shown&&shown.tell,lie=S.stamp===false||!soul.kind()&&!!S.slip&&S.slip.open&&!!S.slip.k,l;
 if(know.n)legalR=legalR.filter(function(m){return know.out.indexOf(m)>=0;});
-l=S.glass?[S.glass]:t&&A.sure(S.duel.altar)?[t]:t&&shown.two?[t,shown.two]:!t?legalR:S.stamp?[t]:lie?legalR.filter(function(m){return m!==t;}):legalR;
+l=S.glass?[S.glass]:t&&A.sure(S.duel.altar)?[t]:t&&shown.two?[t,shown.two]:!t?legalR:S.stamp||know.bow?[t]:lie?legalR.filter(function(m){return m!==t;}):legalR;
 if(S.duel.altar.hunt&&S.duel.altar.hunt.no&&l.length>1)l=l.filter(function(m){return m!==S.duel.altar.hunt.no;});
 return l.length?l:legalR;
 }
@@ -30084,7 +30084,7 @@ else if(w&&w.held&&!soul.kind()){if(!reciting&&(S.duel.altar.all||S.duel.r.hp-w.
 else if(w&&(!w.r||wheel&&wheel.top===m))o.c=8;
 if(!w&&c&&c.over==='p'){o.tag=S.form.last?'TIE ENDS IT':'TIE WINS';o.col=23;o.hot=true;}
 if(c&&c.dead&&!o.dead){o.tag=w?'CLASH':'KILLS YOU';o.skull=!!w;o.col=19;o.hot=false;}
-if(l&&l.dead&&c&&!c.dead&&!o.tag&&!soul.kind()){o.tag=c.p?'TIE: \u2665-'+c.p:'TIE: SAFE';o.col=10;}
+if(l&&l.dead&&c&&!c.dead&&!o.tag&&!soul.kind()){o.tag=c.p?'TIE \u2665-'+c.p:'TIE: SAFE';o.col=c.p?19:28;}
 if(soul.kind())soul.tag(m,o,w,l);
 if(w&&w.crack)o.crack=true;
 if(soul.kind()==='F'&&x>=S.duel.p.hp)o.dead=true;
@@ -30155,7 +30155,7 @@ var c=S.form.cards||[];
 return c.filter(function(id){return id.indexOf('law_')===0;})[0]||c.filter(function(id){return id!=='wheel';})[0]||c[0]||null;
 }
 function timely(id){return id==='wager'?!!bet:id==='open_mind'?!!mind:true;}
-function habitNow(){return!!(habit&&habit.move)&&!reciting;}
+function habitNow(){return!(habit&&habit.wary&&S.duel.altar.sign&&shown&&shown.tell===habit.move)&&!!(habit&&habit.move)&&!reciting;}
 function waitsNow(){return S.input&&!reciting?R.Lesson7.waits(S.duel,shown&&!shown.two&&shown.tell||null):null;}
 function lasting(id){return id==='balance'||id==='wheel'||!R.Run.LOCAL[id]&&R.Run.laterOf(run,S.duel.phase).indexOf(id)>=0;}
 function fold(){if(card)told7()[card.id]=2;while(quiet.length)told7()[quiet.pop()]=2;card=null;}
@@ -30248,9 +30248,7 @@ if(shown.two){st.twin(shown.two);yield 0.3;}
 S.tell=shown.tell;S.noStance=!shown.tell;
 var info=R.Combat.info(duel);
 S.infoLine=mind?'IT EXPECTS YOUR '+WORD[top3(mind)]:null;
-var leans=!mind&&!reciting&&!know.n&&!a.soul&&!shown.two&&(act()===7||a.rule===7)&&a.late;
-if(leans)S.infoLine='IT LEANS TO '+WORD[A.lean(R.Combat.payoff(duel),legalR,legalP)];
-else if(info&&!mind&&!reciting){
+if(info&&!mind&&!reciting){
 if(info.coinTurn1&&duel.turn===1&&shown.tell)S.stamp=sealed.honest;
 if(info.ledger&&!a.hunt)S.infoLine=(sealed.confidence>0.66?'IT IS SURE OF YOUR ':sealed.confidence>0.33?'IT EXPECTS YOUR ':'IT GUESSES YOUR ')+WORD[sealed.top];
 else if(info.tally&&!know.n&&shown.tell&&!shown.two&&!(S.slip&&S.slip.k)&&soul.kind()!=='F'&&!a.hunt)S.infoLine='LIES '+(10-Math.round(honesty(cfg.honesty)*10))+' TIMES IN 10';
@@ -30264,7 +30262,7 @@ if(resume&&pend.seen_glimpse)S.glass=sealed.move;
 if(resume&&pend.seen_honesty)S.stamp=sealed.honest;
 S.choice=null;S.coin=false;S.idleT=0;S.fast=false;E.timeScale=1;S.only=null;S.glow=null;
 S.hint=hint(duel);S.glow=a.burn&&S.legal[a.burn]?a.burn:null;
-R.SceneForge.slipBegin(S,run);if(leans&&S.slip&&S.slip.k)S.infoLine=null;
+R.SceneForge.slipBegin(S,run);
 if(mind&&open_(legalR).indexOf(BEATS_BY[top3(mind)])< 0){mind=null;S.infoLine=null;}
 reckon(shown.two?[shown.tell,shown.two]:know.n?legalR.filter(function(m){return know.out.indexOf(m)>=0;}):legalR);
 if(a.lie){lie7.clear();mind=null;}
@@ -30311,7 +30309,7 @@ if(things&&!duel.over&&(yield*things.his('hurt')))yield*things.back('r');
 };
 function hint(d){
 if(d.p.status.guardBroken>0)return'GUARD BROKEN';
-return d.tension>=3?'NEXT HIT +3':null;
+return d.tension>=3?'NEXT HIT +3 FOR BOTH':null;
 }
 function*opening(evs){
 for(var i=0;i< evs.length;i++){
@@ -30773,7 +30771,7 @@ return y;
 }
 function stance(){
 var w=WORD[shown.tell];
-return soul.kind()?'STANCE: '+w:S.slip.k?'NOT '+w:know.bow?w+'!':w+'?';
+return soul.kind()?'STANCE: '+w:S.slip.k?'NOT '+w:know.bow||S.stamp?w+'!':w+'?';
 }
 room.wide=function(){return wide;};
 room.draw=function(g){
@@ -30868,7 +30866,7 @@ if(things&&!choosing)things.draw(g);
 if(card&&S.input)drawCard(g);
 };
 function readout(g,x,y,o,burn,press){
-var h=L.btnH,i,k,w,f=Math.floor(S.clock*12),pop=o.t>0,by=y+h-12;
+var h=L.btnH,i,k,w,f=Math.floor(S.clock*12),pop=o.t>0,by=y+h-12,tag=o.tag||(burn?'FIRE +'+R.Altar.TUNE.BURN:null),col=o.tag?o.col:22;
 if(burn){
 for(i=0;i< 14;i++){k=3+((i*7+f)%6);g.fillStyle=hex(20);g.fillRect(x+i*4,y-k,3,k);g.fillStyle=hex(22);g.fillRect(x+i*4+1,y-(k>>1),1,k>>1);}
 g.fillStyle=hex(f&2?22:20);g.fillRect(x,y,56,2);g.fillRect(x,y+h-2,56,2);g.fillRect(x,y,2,h);g.fillRect(x+54,y,2,h);
@@ -30876,10 +30874,10 @@ g.fillStyle=hex(f&2?22:20);g.fillRect(x,y,56,2);g.fillRect(x,y+h-2,56,2);g.fillR
 g.fillStyle=hex(1);g.fillRect(x+4,by,48,9);
 R.Font.draw(g,o.hit,x+6,by+1-(pop?1:0),pop?23:burn?22:o.c);
 if(o.dead)skull(g,x+43,by+1,Math.floor(S.clock*4)&1?23:19);else R.Font.draw(g,o.risk,x+51,by+1,o.risk===SAFE?28:19,RT);
-if(o.tag){
-w=(R.Font.width(o.tag)>>1)+(o.skull?8:3);k=y-(mind?3:5)-(pop?2:0)+(press?1:0);i=o.hot&&f&4;
-g.fillStyle=hex(i?19:o.col);g.fillRect(x+27-w,k,w*2+1,10);g.fillStyle=hex(1);g.fillRect(x+28-w,k+1,w*2-1,8);
-R.Font.draw(g,o.tag,x+(o.skull?23:28),k+1,i?19:o.col,C2);if(o.skull)skull(g,x+41,k+1,19);
+if(tag){
+w=(R.Font.width(tag)>>1)+(o.skull?8:3);k=y-(mind?3:5)-(pop?2:0)+(press?1:0);i=o.hot&&f&4;
+g.fillStyle=hex(i?19:col);g.fillRect(x+27-w,k,w*2+1,10);g.fillStyle=hex(1);g.fillRect(x+28-w,k+1,w*2-1,8);
+R.Font.draw(g,tag,x+(o.skull?23:28),k+1,i?19:col,C2);if(o.skull)skull(g,x+41,k+1,19);
 }
 }
 function blades(g,x,y,m){
@@ -30908,12 +30906,12 @@ var i,k,m,y=L.bandY,end=choosing.kind==='end',open,l,j,d=S.duel,T=A.TUNE,c;
 g.fillStyle=hex(1);g.fillRect(0,y+1,180,L.btnY-y-1);
 R.Font.draw(g,end?'HOW DOES IT END?':ui('choose'),90,y+3,Math.floor(S.clock*2)&1?23:21,C);
 for(i=0;i< 3;i++){
-m=MOVES[i];open=choosing.open[m];c=BX[m]+28;j=Math.max(0,6-Math.floor(choosing.t*30)+i*3);if(choosing.t>0.6)j=0;
+m=MOVES[i];open=choosing.open[m];c=BX[m]+28;j=-Math.max(0,4-Math.floor(choosing.t*30)+i);if(choosing.t>0.6)j=0;
 if(i){g.fillStyle=hex(5);g.fillRect(BX[m]-2,y+17,1,36);}
 if(end){l=(soul.labels()||CHOICE.end)[m];R.Font.draw(g,l[0],c,y+22+j,MCOL[m],C2);R.Font.draw(g,l[1],c,y+32+j,MCOL[m],C2);continue;}
 if(!open){R.Font.draw(g,'YOU TOOK IT',c,y+24,6,C2);R.Font.draw(g,'LAST RUN',c,y+34,6,C2);continue;}
 R.Font.draw(g,CHOICE[m],c,y+14+j,MCOL[m],C2);
-l=m==='S'?['NEXT FORM','\u2665-'+T.CUT_HP]:m==='F'?['ITS BAR',T.CUT_POISE+' FILLED']:[];
+l=m==='S'?['NEXT FORM','\u2665-'+T.CUT_HP]:m==='F'?['ITS BAR '+T.CUT_POISE]:[];
 if(m==='G'){l.push('YOU \u2665'+choosing.gift.to);if(choosing.gift.block)l.push('ITS HIT -'+choosing.gift.block);if(d.altar.poise.p)l.push('BAR 0');}
 if(m!=='G')l.push('YOU \u2665'+choosing.gift.stay);
 for(k=0;k< l.length;k++)R.Font.draw(g,l[k],c,y+24+k*9+j,m==='G'?28:21,C2);
@@ -31376,7 +31374,7 @@ var n=0,w=res.late&&(res.late.result==='W'?'r':res.late.result==='L'?'p':null);i
 res.events.forEach(function(e){if(e.t==='dmg'&&e.by==='late'&&e.side===w)n+=e.n;});if(n){K.hurt(w,Math.min(n,S.hp[w]));A.num(w,'-'+n,w==='r'?28:19);}
 }
 function*begin(res){
-var k=H.of(d());on=true;S.rSigil=S.pSigil='gone';val=0;A.wide(true);
+var k=H.of(d());on=true;S.rSigil=S.pSigil='gone';S.stamp=S.glass=null;val=0;A.wide(true);
 T.vary=(G.run.seed>>>0)%2;
 yield*T.open(k.by,k.first,res.pm,calls(k.val));reflected(res);A.word('THE SAME SECOND, AGAIN',23);
 yield*loop();
@@ -31413,7 +31411,7 @@ sealed=H.seal(duel,G.brain,{ctx:ctx,exploit:cfg.exploit,rng:G.rng});
 run.pending={sealed:sealed,turn:duel.turn,n:duel.n,phase:duel.phase,called:null,key:key};
 if(!save()){yield function(){return false;};return null;}
 }
-K.syncHp();o=H.odds(duel);ask_={t:0,o:o,lean:R.Altar.lean(H.payoff(duel),MOVES,MOVES),n:Math.round(G.brain.honesty(o.truth)*10)};A.show(sealed.tell);T.show(sealed.tell);S.tell=sealed.tell;S.noStance=false;
+K.syncHp();o=H.odds(duel);ask_={t:0,o:o,n:Math.round(G.brain.honesty(o.truth)*10)};A.show(sealed.tell);T.show(sealed.tell);S.tell=sealed.tell;S.noStance=false;
 for(i=0,q={};i< 3;i++){m=MOVES[i];q[m]={hit:'POT +'+o.win,c:21,risk:'-'+o.lose,dead:false,tag:null,col:19,t:0.25};S.legal[m]=true;}
 A.odds(q);S.legal.B=true;S.only=null;S.hint=null;S.infoLine=null;S.glow=null;S.press=null;S.choice=null;S.fourth=true;S.idleT=0;
 if(AUD()&&AUD().breath)AUD().breath(true);
@@ -31439,7 +31437,6 @@ var o,y=L.btnY-34,p,c,w,i,s;
 if(!ask_||!S.input)return;
 o=ask_.o;c=col(o.val);
 g.fillStyle=hex(1);g.fillRect(0,L.bandY+1,180,L.btnY-L.bandY-1);
-R.Font.draw(g,'IT LEANS TO '+WORD[ask_.lean],90,L.bandY+4,COL[ask_.lean],C2);
 if(!o.list||o.list.length===1)R.Font.draw(g,!o.list?'NOBODY STANDS WITH YOU':'YOUR LAST '+WORD[o.list]+' FIGHTS WITH YOU',90,L.bandY+14,9,C2);
 g.fillStyle=hex(1);g.fillRect(0,L.arenaY+1,180,31);
 R.Font.draw(g,o.val< 0?'ADD A MOVE, OR TAKE IT NOW?':'ADD A MOVE, OR SEND IT NOW?',90,L.arenaY+3,23,C2);
@@ -32670,7 +32667,7 @@ g.fillStyle=hex(1);g.fillRect(0,L.arenaY+1,180,o.n?31:41);
 if(!o.n)R.Font.draw(g,o.by==='p'?'THE BELL HIT IT: ONE BREATH LESS':'THE BELL HIT YOU: ONE BREATH LESS',90,L.arenaY+33,o.by==='p'?28:19,C2);
 R.Font.draw(g,o.can.length>1?'PUSH '+(o.n+1)+' OF '+o.of+': HARDER THAN IT':'YOU HAVE ONE BREATH TO GIVE',90,L.arenaY+3,23,C2);
 R.Font.draw(g,'WEAKER PUSH: \u2665-'+o.hit+(o.next>o.hit?'. TIE: NEXT \u2665-'+o.next:''),90,L.arenaY+13,o.hit>=o.php?19:21,C2);
-p=AMT[S.tell];R.Font.draw(g,'IT SHOWS A PUSH OF '+p+'. TRUE '+ask_.n+' IN 10',90,L.arenaY+23,9,C2);
+p=AMT[S.tell];R.Font.draw(g,o.r-(o.left-1)< 2?'IT CAN ONLY PUSH 1':'IT SHOWS A PUSH OF '+p+'. TRUE '+ask_.n+' IN 10',90,L.arenaY+23,9,C2);
 }
 function update(dt){if(pop>0)pop-=dt;if(ask_)ask_.t+=dt;if(said&&(said.t-=dt)<=0)said=null;}
 return{begin:begin,loop:loop,hud:hud,over:over,update:update,on:function(){return on;},asking:function(){return!!ask_;},held:function(){return val;}};
@@ -32918,7 +32915,7 @@ E.buzz([30,40,120]);for(i=0;i< f.events.length;i++)if(f.events[i].t==='saved')A.
 function falls(f){return{hit:function(){},fall:function(){fall(f);},mark:function(){pop=0.3;E.buzz(30);},dead:d().over||null,kneel:true};}
 function calls(n,l){return{hit:function(k){hang(n,l);pop=0.2+0.2*k;},fall:function(){}};}
 function*begin(){
-var k=H.of(d());on=true;S.rSigil=S.pSigil='gone';pot=0;A.wide(true);
+var k=H.of(d());on=true;S.rSigil=S.pSigil='gone';S.stamp=S.glass=null;pot=0;A.wide(true);
 T.vary=(G.run.seed>>>0)%2;A.word('EVERY MOVE IS A STRING',23);
 yield*T.open(k.by,k.first,k,calls(k.pot,k.lead));
 yield*loop();
@@ -32986,7 +32983,7 @@ R.Font.draw(g,String(pot),x,y,pop>0&&Math.floor(S.clock*20)&1?23:col(lead),BIG);
 function cell(g,x,name,l,n){R.Font.draw(g,name,x,L.bandY+5,9,C2);R.Font.draw(g,l>0?'IT \u2665-'+n:l< 0?'YOU \u2665-'+n:'BOTH \u2665-'+Math.ceil(n/2),x,L.bandY+14,col(l),C2);}
 function ends(g,x,e){
 var i,m,y=L.bandY+5,t,w;if(!e)return;
-for(i=0;i< 3;i++){m=MOVES[i];if(!(m in e))continue;t=e[m]>0?'WIN':e[m]< 0?'LOSE':'TIE';w=R.Font.width('VS '+m+' '+t);R.Font.draw(g,'VS '+m,x-(w>>1),y,COL[m]);R.Font.draw(g,t,x-(w>>1)+R.Font.width('VS '+m+' '),y,col(e[m]));y+=9;}
+for(i=0;i< 3;i++){m=MOVES[i];if(!(m in e))continue;t=e[m]>0?'WIN':e[m]< 0?'LOSE':'TIE';w=R.Font.width(WORD[m]+': '+t);R.Font.draw(g,WORD[m]+':',x-(w>>1),y,COL[m]);R.Font.draw(g,t,x-(w>>1)+R.Font.width(WORD[m]+': '),y,col(e[m]));y+=9;}
 }
 function strings(g,y){
 var o=ask_.o,i,m,x,s=WORD,h=o.end?'IF IT PLAYS':'IT HAS',w=R.Font.width(h),n;for(i=0;i< 3;i++)if((n=o.r.split(MOVES[i]).length-1))w+=6+R.Font.width(s[MOVES[i]]+(n>1?' x2':''));
@@ -33009,7 +33006,7 @@ R.Font.draw(g,o.pot+' DAMAGE HANGS OVER '+(o.lead>0?'IT':o.lead< 0?'YOU':'YOU BO
 strings(g,L.arenaY+13);said(g,L.arenaY+23);p=S.press==='B';
 s=172;g.fillStyle=hex(p?23:c);g.fillRect(90-(s>>1),y+(p?1:0),s,22);g.fillStyle=hex(3);g.fillRect(91-(s>>1),y+1+(p?1:0),s-2,20);
 R.Font.draw(g,o.lead>0?'CUT NOW: IT TAKES '+o.out:o.lead< 0?'LET GO: YOU TAKE '+o.out:'LET GO NOW: NOBODY IS HURT',90,y+4+(p?1:0),23,C2);
-R.Font.draw(g,o.outDead?'AND IT KILLS YOU':o.end?'OR PICK. LEFTOVER MOVES DECIDE':'OR PLAY A MOVE. '+o.left+' LEFT',90,y+13+(p?1:0),o.outDead?19:9,C2);
+R.Font.draw(g,o.outDead?'AND IT KILLS YOU':o.end?'OR PICK: THE LOSER TAKES '+o.next:'OR PLAY A MOVE. '+o.left+' LEFT',90,y+13+(p?1:0),o.outDead?19:9,C2);
 }
 function update(dt){if(pop>0)pop-=dt;if(ask_)ask_.t+=dt;if(told_>0&&(told_-=dt)<=0&&on&&!ask_)S.rSigil=S.pSigil='gone';}
 return{begin:begin,loop:loop,hud:hud,over:over,update:update,on:function(){return on;},asking:function(){return!!ask_;},held:function(){return pot;}};
@@ -34381,7 +34378,8 @@ var MINI={S:'mini_S',G:'mini_G',F:'mini_F'},DARK={S:18,G:27,F:29};
 var C={align:'center'},W=56,H=46;
 function hex(i){return R.Pal.hex[i];}
 function rect(g,c,x,y,w,h){g.fillStyle=hex(c);g.fillRect(x,y,w,h);}
-function up(m){return R.Text.pages.name(m).toUpperCase();}
+var UP={};
+function up(m){return UP[m]||(UP[m]=R.Text.pages.name(m).toUpperCase());}
 function answer(m){return R.LOSES_TO[m];}
 function sheet(g,x,y,w,h,seed,hot,dim){
 var i,d,c=dim?13:11;
@@ -34708,7 +34706,7 @@ E.buzz([30,40,90]);
 }
 function hurt(o){A.wide(false);if(o.told)return;o.told=true;if(o.hit){K.hurt('p',o.hit);A.num('p','-'+o.hit,19,true);E.buzz([40,30,80]);}for(var i=0;i< o.events.length;i++)if(o.events[i].t==='saved')A.num('p','NOT YET',23,false,16);}
 function*begin(res){
-var p=H.of(d()),n=p.held;on=true;A.wide(true);S.rSigil=S.pSigil='gone';
+var p=H.of(d()),n=p.held;on=true;A.wide(true);S.rSigil=S.pSigil='gone';S.stamp=S.glass=null;
 yield*T.open(res.pm,{hit:function(){hold(n);},fall:function(){},hurt:function(){}},way());
 yield*loop();
 }
@@ -39671,10 +39669,11 @@ var ls=K.wrap(T().line(p,S.lean),TW-8,3),sub=p.end?T().end[p.end]:P.up(R.LOSES_T
 add({t:'page',h:ls.length*9+24,p:p,lines:ls,sub:sub,name:T().when[p.t]+': '+P.up(p.m)});
 }
 function T(){return R.Text.pages;}
+function share(all,sum){var o={};['S','G','F'].forEach(function(m){o[m]=sum?Math.round(100*all[m]/sum)+'%':'?';});return o;}
 function you(){
 var b=S.run?R.Pages.of(S.run):null,memo=R.Pages.memo(G.meta),all=b&&b.all.S+b.all.G+b.all.F>3?b.all:memo.all,sum=all.S+all.G+all.F,live,gone,i;
 head(T().title[S.lean||'N']);
-add({t:'sketch',h:58,all:all,sum:sum});
+add({t:'sketch',h:58,all:all,pct:share(all,sum)});
 para(T().under[S.lean||'N'],13,true);
 live=b?b.live:memo.carry?[memo.carry]:[];
 head(T().live);
@@ -39787,7 +39786,7 @@ rect(g,12,30,y+48,104,1);rect(g,12,44,y+50,62,1);
 n=R.Art.anim('player','idle');R.Art.fighter(g,'player','idle',n?R.Art.frameAt(n,S.clock*1000%n.total):0,74,y+48,S.fig);
 for(i=0;i< 3;i++){
 m=MOVES[i];x=PT[m];rect(g,DARK[m],x[0],y+x[1],108-x[0],1);rect(g,DARK[m],x[0]-1,y+x[1]-1,3,3);
-R.Font.draw(g,P.up(m),111,y+x[1]-3,DARK[m]);R.Font.draw(g,it.sum?Math.round(100*it.all[m]/it.sum)+'%':'?',X0+TW,y+x[1]-3,1,K.RT);
+R.Font.draw(g,P.up(m),111,y+x[1]-3,DARK[m]);R.Font.draw(g,it.pct[m],X0+TW,y+x[1]-3,1,K.RT);
 }
 break;
 case'page':
@@ -41778,6 +41777,7 @@ return{stop:stop,end:function*(m){yield*(m==='S'?land():m==='G'?open():pass());}
 // ---- scenes/scene7_duel_fall.js ----
 (function(R){
 'use strict';
+if(!R.Rig7)return;
 var M=Math,PI=M.PI,RAD=PI/180,Q=R.Pal.R7,hex=R.Pal.hex,PC=R.Pal.C,G=R.Rig7,C=G.C,OAT=PC.bone,HUSK=PC.parchment,BRAN=PC.dustBrown,SEAM=Q.gold;
 function mix(a,b,u){return a+(b-a)*u;}
 function cl(x){return x< 0?0:x>1?1:x;}

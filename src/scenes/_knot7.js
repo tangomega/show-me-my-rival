@@ -26,7 +26,7 @@
     function calls(n, l) { return { hit: function (k) { hang(n, l); pop = 0.2 + 0.2 * k; }, fall: function () {} }; }
 
     function* begin() {
-      var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; pot = 0; A.wide(true);
+      var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; S.stamp = S.glass = null; pot = 0; A.wide(true);
       T.vary = (G.run.seed >>> 0) % 2; A.word('EVERY MOVE IS A STRING', 23);
       yield* T.open(k.by, k.first, k, calls(k.pot, k.lead));
       yield* loop();
@@ -99,7 +99,7 @@
     // The last string of each plays itself, and everybody can see which one that will be: so this is not a guess any more, but a table
     function ends(g, x, e) {
       var i, m, y = L.bandY + 5, t, w; if (!e) return;
-      for (i = 0; i < 3; i++) { m = MOVES[i]; if (!(m in e)) continue; t = e[m] > 0 ? 'WIN' : e[m] < 0 ? 'LOSE' : 'TIE'; w = R.Font.width('VS ' + m + ' ' + t); R.Font.draw(g, 'VS ' + m, x - (w >> 1), y, COL[m]); R.Font.draw(g, t, x - (w >> 1) + R.Font.width('VS ' + m + ' '), y, col(e[m])); y += 9; }
+      for (i = 0; i < 3; i++) { m = MOVES[i]; if (!(m in e)) continue; t = e[m] > 0 ? 'WIN' : e[m] < 0 ? 'LOSE' : 'TIE'; w = R.Font.width(WORD[m] + ': ' + t); R.Font.draw(g, WORD[m] + ':', x - (w >> 1), y, COL[m]); R.Font.draw(g, t, x - (w >> 1) + R.Font.width(WORD[m] + ': '), y, col(e[m])); y += 9; }
     }
     // His strings, as his buttons would be: a short end of each, in its colour, and its letter
     function strings(g, y) {
@@ -124,7 +124,7 @@
       strings(g, L.arenaY + 13); said(g, L.arenaY + 23); p = S.press === 'B';
       s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, o.lead > 0 ? 'CUT NOW: IT TAKES ' + o.out : o.lead < 0 ? 'LET GO: YOU TAKE ' + o.out : 'LET GO NOW: NOBODY IS HURT', 90, y + 4 + (p ? 1 : 0), 23, C2);
-      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.end ? 'OR PICK. LEFTOVER MOVES DECIDE' : 'OR PLAY A MOVE. ' + o.left + ' LEFT', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.end ? 'OR PICK: THE LOSER TAKES ' + o.next : 'OR PLAY A MOVE. ' + o.left + ' LEFT', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return pot; } };

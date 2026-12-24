@@ -8,7 +8,8 @@
 
   function hex(i) { return R.Pal.hex[i]; }
   function rect(g, c, x, y, w, h) { g.fillStyle = hex(c); g.fillRect(x, y, w, h); }
-  function up(m) { return R.Text.pages.name(m).toUpperCase(); }
+  var UP = {};                                       // drawn on every frame: the word is made once
+  function up(m) { return UP[m] || (UP[m] = R.Text.pages.name(m).toUpperCase()); }
   function answer(m) { return R.LOSES_TO[m]; }
 
   // A sheet of parchment: torn along the foot, the same way every time (seed). hot: chosen.
