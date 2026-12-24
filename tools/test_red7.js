@@ -9,9 +9,9 @@ const duel = (o = {}) => { const a = R.Altar.make({ act: o.act || 2, soul: o.sou
 const start = (side, o = {}) => { const d = duel(Object.assign(side === 'p' ? { fury: 1 } : { rage: 1 }, o)), r = side === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S'); if (!H.can(d, r)) throw new Error('no row: ' + J(r.events)); H.open(d, r); d.p.hp = o.php || 24; d.r.hp = o.hp || 16; return d; };
 const WIN = ['S', 'F'], LOSE = ['F', 'S'], TIE = ['G', 'G'];
 
-for (const stage of [1, 2, 3, 4]) for (const w of ['p', 'r']) for (const n of [0, 1, 2]) {      // when
+for (const stage of [1, 2, 3, 4, 5]) for (const w of ['p', 'r']) for (const n of [0, 1, 2]) {      // when
   const d = duel({ stage, [w === 'p' ? 'fury' : 'rage']: n }), r = w === 'p' ? C.resolve(d, 'S', 'F') : C.resolve(d, 'F', 'S');
-  ok(H.can(d, r) === (stage > 1 && n > K.HEAT[stage]), 'stage ' + stage + ', ' + w + ' hits with a row of ' + n);
+  ok(H.can(d, r) === (stage > 1 && stage !== K.SHARED && n > K.HEAT[stage]), 'stage ' + stage + ', ' + w + ' hits with a row of ' + n);
 }
 for (const soul of ['G', 'F']) { const d = duel({ soul }); ok(!H.can(d, C.resolve(d, 'S', 'F')), 'only on the ruthless route'); }
 { const d = duel({ fury: 2 }); ok(!H.can(d, C.resolve(d, 'G', 'G')), 'not after a clash'); }
