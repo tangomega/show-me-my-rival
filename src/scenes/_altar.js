@@ -239,7 +239,7 @@
       if (!n) K.say(opener());
       yield 0.01;
     };
-    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'G' ? A.sure(a) ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
+    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'S' ? U.HONEST_S : a.soul === 'G' ? A.sure(a) ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
     function keptLine() { return !soul.kind() && run.lesson7 ? line('lesson_' + (run.lesson7 === '-' ? 'none' : run.lesson7)) : null; }      // what it kept of your last seventh fight, said once
     function opener() { if (soul.kind()) return soul.opener(); if (S.duel.phase === 1 && run.lesson7) return keptLine(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
 
@@ -694,7 +694,8 @@
         var so = soul.kind(), died = 0;
         if (so && !S.duel.altar.gave) { if (!G.meta.told || typeof G.meta.told !== 'object') G.meta.told = {}; m = 'die' + so + (soul.truthful() ? 'kept' : ''); died = G.meta.told[m] | 0; G.meta.told[m] = died + 1; }      // the long death is for the first time; after that it goes by quicker
         if (died && so === 'G') st.pace = 1.7;
-        if (S.duel.altar.gave) yield* soul.gave(); else if (soul.truthful()) yield* soul.kept(); else if (died && so !== 'G' && S.duel.fell !== 'house' && S.duel.fell !== 'shape') yield* st.quick(R.Fall7(st, so, soul.steps(S.duel.altar.stage), died)); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P, false, R.Karma.mood(run.scars))); else yield* st.quick(st.defeat());      // the last thing you did to him
+        if (S.duel.altar.gave) yield* soul.gave(); else if (soul.truthful()) yield* soul.kept(); else if (so === 'S' && S.duel.altar.stage === 5 && S.duel.r.hp <= 6) yield* st.quick(R.KarmaScene.finish(st, 'S', V, P, false, { id: 'close', n: 1 }));      // it was that close
+        else if (died && so !== 'G' && S.duel.fell !== 'house' && S.duel.fell !== 'shape') yield* st.quick(R.Fall7(st, so, soul.steps(S.duel.altar.stage), died)); else if ((S.duel.fell === 'house' || S.duel.fell === 'shape')) yield 0.5; else if (lastBlow()) yield* st.quick(R.KarmaScene.finish(st, lastBlow(), V, P, false, R.Karma.mood(run.scars))); else yield* st.quick(st.defeat());      // the last thing you did to him
         t = soul.kind() === 'S' ? null : S.duel.altar.gave ? K.taunt('gave') : soul.truthful() ? K.taunt('kept_end') : line('death_' + S.duel.altar.act); S.dying = 0.001;
         st.pace = 1; yield* last(t, died ? 0.6 : 1.2);
         G.duelOver('r');

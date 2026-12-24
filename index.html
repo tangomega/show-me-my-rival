@@ -20047,7 +20047,7 @@ player_death_final:[
 "You could see the end. It could see you.",
 "You came all this way to show me that.",
 "You came so far. 'So far' is my favorite thing about you.",
-"All that way, to die on the last step. Walk it again."
+"All that way, to lie down here. Walk it again."
 ],
 player_death_close:[
 "I had {rivalHp} left. Does that keep you up?",
@@ -21106,7 +21106,7 @@ vars: v
 }
 function ctxOf(id, o) {
 switch (id) {
-case 'fav_move': return 'in general';
+case 'fav_move': return 'as a rule';
 case 'opening': return 'on the first turn';
 case 'after_loss': return 'after you take a hit';
 case 'after_win': return 'after you land a hit';
@@ -21121,7 +21121,7 @@ case 'echo_rival': return o.variant === 'counters' ? 'one move too late' : 'one 
 case 'deathblow_nerves': return 'at three pips';
 case 'broken_panic': return 'with your guard broken';
 case 'vs_broken': return 'when my guard is broken';
-case 'predictability': return 'in general';
+case 'predictability': return 'as a rule';
 case 'broken_habit':
 if (o.ctx) return o.ctx;
 if (o.habit && o.habit !== 'broken_habit') return ctxOf(o.habit, o);
@@ -21958,7 +21958,7 @@ function tip(stat){
 var v=T.tauntVars(stat),m={Strike:'S',Guard:'G',Feint:'F'}[v.move];
 if(m==='S'&&stat.id==='vs_broken')return'When my guard is broken you always Strike. I know. Play Guard now and then.';
 if(m==='F'&&stat.id==='broken_panic')return'With your guard broken, I wait for your Feint. Play Strike.';
-if(m)return(v.ctxPhrase==='in general'?'I':cap(v.ctxPhrase)+', I')+' wait for your '+v.move+'. Play '+T.move(R.LOSES_TO[R.LOSES_TO[m]])+'.';
+if(m)return(v.ctxPhrase==='as a rule'?'I':cap(v.ctxPhrase)+', I')+' wait for your '+v.move+'. Play '+T.move(R.LOSES_TO[R.LOSES_TO[m]])+'.';
 return{Trust:"You answer the stance I show. Once, do not.",Doubt:"You never believe my stances. Some of them are true.",
 Repeat:"You play a move twice. I count on it. Switch.",Switch:"You never play a move twice in a row. Do it once.",
 Copy:"You copy my last move. I am already past it.",Counter:"You answer my last move. Answer my next one."}[v.move]||null;
@@ -22034,10 +22034,10 @@ G:['MERCY','GIVE YOUR WORD','IT IS LISTENING','IT WANTS TO BELIEVE','IT IS BLEED
 F:['DECEIT','A WARM WELCOME','SUCH MANNERS','NOT A WORD OF IT','NOW YOU LIE','IT GIVES ITSELF AWAY']
 },
 made:{late:{adj:'THE ONE',noun:'THAT CAME BACK',why:'You killed it once. It got up again, and this time you lowered the blade.'},broke:{adj:'THE ONE',noun:'YOU KILLED',why:'Six times you let it live. The seventh time it trusted you.'},S:{adj:'THE ONE',noun:'YOU TAUGHT',why:'It learned all of it from you. It walked out the way you came in.'},G:{adj:'THE ONE',noun:'YOU SPARED',why:'Six times and once more. It put the sword down by itself.'},F:{adj:'THE ONE',noun:'IN YOUR SKIN',why:'You took its hand. One of you went home. Nobody will ask which.'}},
-fell:{S:{adj:'THE ONE YOU',noun:'WOKE',tip:'The blow that has just hit you mostly comes again. Answer that one.'},G:{adj:'THE ONE YOU',noun:'SPARED',tip:'Give your word on the move it trusts least. It will hardly answer it.'},F:{adj:'THE ONE YOU',noun:'BELIEVED',tip:'A sign that ever came with a true stance is none. Cross them out.'}},
+fell:{S:{adj:'THE ONE YOU',noun:'WOKE',tip:'The blow that has just hit you often comes again. Answer that one.',tips:{1:'At first the blow that hit you often comes again. Later it beats your last move.',2:'A hit that hangs grows with each pick. Let go while it is yours.',3:'It has one habit. The tally shows which was right most. Beat the move beside it.',5:'The lines above the fight say which rules hold now. They change every two turns.'}},G:{adj:'THE ONE YOU',noun:'SPARED',tip:'Give your word on the move it trusts least. It will hardly answer it.'},F:{adj:'THE ONE YOU',noun:'BELIEVED',tip:'A sign that ever came with a true stance is none. Cross them out.'}},
 word:'GIVE YOUR WORD',honest:function(n){return n< 5?'ITS STANCE IS A LIE '+(10-n)+' TIMES IN 10':'ITS STANCE IS TRUE '+n+' TIMES IN 10';},tip3F:'Of every three stances one is true. After two lies comes the truth.',tip4:{S:'Every hit counts twice here: it takes and it gives. Break its row first.',G:'Keep a Guard whenever it has 3 or less. The other words earn the trust.',F:'Look at the bars. Play what beats its answer to the longest one.'},wordLine:'LONG BAR: IT EXPECTS THAT WORD',bleedLine:function(n){return'IT DIES IN '+n+'. KEEP A GUARD: +2';},showLine:'SHOW IT A STANCE. ANY STANCE',shows:function(w){return'YOU SHOW '+w+'. AND THEN?';},bluff:{T:'TRUE',L:'A LIE',D:'TWO LIES'},bought:'IT BELIEVED YOU +',bind:'THE WOUND HOLDS',share:'YOU',shareIts:'IT',heard:function(w){return'YOU SAID '+w;},keep:'YOUR WORD',lie:'A LIE',kills:'KILLS IT',mayKill:'KILLS IT?',heldBack:'YOU HOLD BACK: IT KEEPS 1 HP',staggered:'YOU LOSE YOUR FOOTING -',believes:'IT EXPECTS',
-bled:'YOU ARE BLEEDING',leaves:'LEAVES 1',lieHeals:'A LIE: +',fakeWin:[['IT IS OVER','YOU WON'],['IT IS DEAD','WELL FOUGHT'],['STAGE CLEARED','IT WILL NOT GET UP']],fakeEnd:[['SEVEN OF SEVEN','TAP TO GO ON'],['THE END','THANK YOU FOR PLAYING'],['RUN COMPLETE','TAP TO GO ON']],itHeals:'THAT HIT HEALS IT: +',tie2:'SECOND TIE: BOTH -',crack:'ITS POSTURE BREAKS: -',cracks:'POSTURE FULL: 8 MORE, NOT THE END',wonLost:['YOU WON: ITS NEXT STANCE LIES','YOU LOST: ITS NEXT STANCE IS TRUE'],tempts:'A LIE NOW WOULD HEAL YOU ',tempted:'IT HEALS YOU TO LIE',pull:'EVERY HIT NOW DEALS +',hunts:'IT OFTEN BEATS YOUR LAST MOVE',atMost:', 8 AT MOST',bleedFast:function(n){return n+' LEFT, -2 A TURN. GUARD: +2';},
-wonts:['COPIES YOU','BEATS YOU','REPEATS','BEATS ITSELF'],parts:{hunt:'IT OFTEN BEATS YOUR LAST MOVE',row:'EVERY HIT HANGS',wont:'ITS HABIT',pull:'HITS DEAL +'},oneOf:'ONE OF EVERY THREE IS TRUE',counted:{T:'TRUE',L:'LIE',N:'?'},countLie:'THE TRUE ONE IS GONE: A LIE',countTrue:'TWO LIES ARE OUT: THIS IS TRUE',codeIs:'EACH SIGN COMES WITH ONE BLOW',codeNot:'A SIGN SAYS WHAT IT DOES NOT DO',not:'NOT ',
+bled:'YOU ARE BLEEDING',leaves:'LEAVES 1',lieHeals:'A LIE: +',fakeWin:[['IT IS OVER','YOU WON'],['IT IS DEAD','WELL FOUGHT'],['STAGE CLEARED','IT WILL NOT GET UP']],fakeEnd:[['SEVEN OF SEVEN','TAP TO GO ON'],['THE END','THANK YOU FOR PLAYING'],['RUN COMPLETE','TAP TO GO ON']],itHeals:'THAT HIT HEALS IT: +',tie2:'SECOND TIE: BOTH -',crack:'ITS POSTURE BREAKS: -',cracks:'POSTURE FULL: 8 MORE, NOT THE END',wonLost:['YOU WON: ITS NEXT STANCE LIES','YOU LOST: ITS NEXT STANCE IS TRUE'],tempts:'A LIE NOW WOULD HEAL YOU ',tempted:'IT HEALS YOU TO LIE',pull:'EVERY HIT NOW DEALS +',hunts:'IT OFTEN BEATS YOUR LAST MOVE',huntsNow:'OFTEN BEATS YOUR LAST: ',atMost:', 8 AT MOST',bleedFast:function(n){return n+' LEFT, -2 A TURN. GUARD: +2';},
+wonts:['COPIES YOU','BEATS YOU','REPEATS','BEATS SELF'],parts:{hunt:'IT OFTEN BEATS YOUR LAST MOVE',row:'A HIT HANGS UNLESS IT ENDS IT',wont:'ITS HABIT',pull:'HITS DEAL +'},oneOf:'ONE OF EVERY THREE IS TRUE',counted:{T:'TRUE',L:'LIE',N:'?'},countLie:'THE TRUE ONE IS GONE: A LIE',countTrue:'TWO LIES ARE OUT: THIS IS TRUE',codeIs:'EACH SIGN COMES WITH ONE BLOW',codeNot:'A SIGN SAYS WHAT IT DOES NOT DO',not:'NOT ',
 poise:'POSTURE FULL: THE STAGE ENDS',
 toyed:'IT LETS YOU LIVE. ONCE',whichTrue:'ONE SIGN ONLY COMES WITH TRUTH',allTrue:'ALL THAT ARE LEFT ARE LIT: TRUE',foundTrue:function(w){return w+' MEANS IT IS TRUE';},unlit:function(w,n){return'NO '+w+': A LIE '+(n< 1?'RARELY':n===1?'ONCE IN 10':n+' TIMES IN 10');},wordKills:'YOUR WORD MAY KILL IT NOW',keptKills:'KEPT: KILLS',wind:'SECOND WIND',holds:'NOT BEFORE ITS RULE TURNS',yourLast:'ITS STANCE IS YOUR LAST MOVE',
 trust:'TRUST',kept:'KEPT',paid:'KEPT, AND IT HURT',broken:'YOU LIED',forgiven:'A LIE TO SPARE IT',frail:'ITS STRENGTH IS GONE: 1 HP',frailLine:function(w){return'YOUR '+w+' WOULD KILL IT';},same:'THE SAME WORD AGAIN',sameTag:'AGAIN: -1',short:function(n){return'FIGHT 7 OF 7 · '+n+' TRUST SHORT';},down:'IT PUTS THE SWORD DOWN',slain:'YOU KILLED IT',
@@ -22057,7 +22057,7 @@ Object.assign(T.rules,{
 soul_S:{name:'NO MERCY',line:'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.'},
 soul_S2:{name:'NOBODY RESTS',line:'A lost turn costs a breath, a won one gives it back. Two ties in a row: both lose 2.'},
 soul_S6:{name:'THE ROW',line:'A second hit in a row may hang in the air and grow. Then it falls on whoever is under it.'},
-soul_S4:{name:'TOO FAST TO READ',line:'No stance for two turns, and none after a hit on you. But that blow often comes again.'},
+soul_S4:{name:'IT HAS A HABIT',line:'It mostly follows one of four. The tally counts how often each was right. Find out which.'},
 soul_S5:{name:'ALL OF IT AGAIN',line:'Every two turns another of its rules comes back. The line above the fight says which.'},
 soul_S7:{name:'ONE LIFE FOR TWO',line:'Your health and its health are one now. What one loses, the other gets, until one has it all.'},
 soul_G8:{name:'IT IS BLEEDING',line:'It loses 1 HP every turn. A Guard you promised and kept gives it 2. Earn its trust in time.'},
@@ -22076,8 +22076,8 @@ soul_F9:{name:'IT STANDS LIKE YOU',line:'Its stance is your last move. Mostly it
 soul_F7:{name:'ONE IN THREE',line:'No signs here. But of every three stances exactly one is true. Count them.'},
 soul_F8:{name:'IT GIVES ITSELF AWAY',line:'Three signs. Each comes with one blow only, always the same. Find out which.'},
 half_S1:{name:'NOW IT ANSWERS YOU',line:'What hit you says nothing now. It mostly plays what beats your last move.'},
-half_S2:{name:'EVERY HIT HANGS',line:'Now even a first hit hangs in the air as THE ROW, yours and its.'},
-half_S3:{name:'IT HAS A HABIT',line:'It mostly follows one of four habits now. Two are about your last move, two about its own.'},
+half_S2:{name:'EVERY HIT HANGS',line:'Now even a first hit hangs in the air as THE ROW. One that ends the stage does not.'},
+half_S3:{name:'TOO FAST TO READ',line:'It shows no stance any more. But it keeps its habit. Trust the tally.'},
 half_S4:{name:'IT PULLS',line:'From now on every hit deals 1 more each turn, yours and its. There is no limit.'},
 half_S5:{name:'NO STANCE ANY MORE',line:'It shows nothing now. And from here on two of its rules hold at a time.'},
 half_G1:{name:'IT TRUSTS YOU FIRST',line:'From now on the stance it shows you is always true.'},
@@ -24112,7 +24112,7 @@ ev.push({t:'resist',move:pm});
 }
 if(al&&w==='p'&&res.waits===pm){dmg=0;res.resisted=false;res.known=true;ev.push({t:'lesson',move:pm});}
 if(al&&w==='p'&&!res.known&&R.Altar.left(duel,3)){dmg=0;res.paper=true;R.Altar.used(duel,R.Altar.left(duel,3));ev.push({t:'paper',move:pm});}
-if(al&&l==='p')dmg=Math.min(dmg,R.Altar.TUNE.HIT_P);
+if(al&&l==='p')dmg=Math.min(dmg,R.Altar.cap(al,R.Altar.TUNE.HIT_P));
 if(al&&l==='r'&&pm!=='G'&&R.Altar.five(al)==='G'&&dmg>1)dmg=Math.floor(dmg/2);
 if(al&&al.word===pm&&l==='r')dmg=Math.min(dmg,R.Karma.TUNE.PROMISED);
 if(al&&al.play&&l==='r')dmg=R.Altar.answers(duel);
@@ -24892,7 +24892,7 @@ places:play&&places.length?places:null,all:null,blades:play&&places.length?{p:{S
 least:plain||act===SIX?0:act===4?play&&places.length?TUNE.MID:0:Math.max(0,int(o.least,0)),safe:plain?0:Math.max(0,Math.min(TUNE.BEND.length-1,int(o.safe,0))),
 trait:act===4&&!plain&&SOULS[o.trait]?o.trait:null,guards:R.Karma.TUNE.LAY,
 soul:so,stage:sn,rage:so==='S'?Math.max(int(o.rage,0),R.Karma.TUNE.HEAT[sn]):0,fury:so==='S'?Math.max(int(o.fury,0),R.Karma.TUNE.HEAT[sn]):0,breath:so==='S'?R.Karma.TUNE.BREATH[sn]:0,feign:so==='F'?feigns(o.seed,sn):0,fake:so==='F'?fakeOf(o.seed,sn):null,risen:false,slain:false,true1:!!o.true1,
-part:0,quick:so==='S'&&sn===3?2:0,wont:so==='S'?(dice(o.seed)>>9)&3:0,wt:null,cnt:null,
+part:0,wont:so==='S'?(dice(o.seed)>>9)&3:0,wt:null,cnt:null,
 guess:so==='F'&&sn===R.Karma.TUNE.BLUFF?copy(R.Karma.TUNE.GUESS):null,
 half:0,tempt:0,true9:so==='G'&&o.true9!==false,deeds:so&&isObj(o.deeds)?copy(o.deeds):{},
 word:null,trust:0,bel:so==='G'?belief(o.bel,sn):null,need:so==='G'?R.Karma.TUNE.TRUST[sn]+int(o.stain,0):0,
@@ -24906,11 +24906,11 @@ function feigns(seed,sn){return sn===5||sn===1+dice(seed)%3?1:0;}
 function fakeOf(seed,sn){var h=dice(seed);return sn< 4&&(h>>4)&1?'you':(h>>6)%3;}
 var SOULS={S:1,G:1,F:1};
 function bare(a){return!!a&&!!a.soul;}
-function fast(a){var n=a.soul==='S'?R.Karma.TUNE.FAST[a.stage]:0;if(a.soul==='S'&&(a.stage===5&&a.half||a.quick>0))return true;return n>0&&a.rage>=n;}
+function fast(a){var n=a.soul==='S'?R.Karma.TUNE.FAST[a.stage]:0;if(a.soul==='S'&&a.half&&(a.stage===5||a.stage===3))return true;return n>0&&a.rage>=n;}
 function has5(a,i){return a.soul==='S'&&a.stage===5&&(a.part===i||!!a.half&&(a.part+1)%4===i);}
 function hunts(a){return a.soul==='S'&&(a.stage===1&&!!a.half||has5(a,0));}
 var WONTS=4;
-function wonts(a){return a.soul==='S'&&(a.stage===3&&!!a.half||has5(a,2));}
+function wonts(a){return a.soul==='S'&&(a.stage===3||has5(a,2));}
 function wontsNow(duel){
 var p=duel.p.moves[duel.p.moves.length-1],r=duel.r.moves[duel.r.moves.length-1];
 return p&&r&&!(duel.r.status.guardBroken>0)?[p,LOSES_TO[p],r,LOSES_TO[r]]:null;
@@ -24928,7 +24928,7 @@ function five(a){return a&&a.five&&a.turned&&!a.play?a.five:null;}
 function turnsNow(duel){var a=duel.altar;return!!a&&!!a.five&&!a.turned&&!a.play&&!a.places&&!duel.over&&!(a.six&&a.five!=='S')&&!a.str&&duel.r.hp*2<=duel.r.maxHp;}
 function halfNow(duel){
 var a=duel.altar,p=duel.p.hp,r=duel.r.hp;
-if(!a||!a.soul||a.half||duel.over||a.red||a.quick>0)return false;
+if(!a||!a.soul||a.half||duel.over||a.red)return false;
 if(a.soul==='G')return a.trust*2>=a.need;
 return a.soul==='S'&&a.stage===R.Karma.TUNE.SHARED?Math.min(p,r)*3<=p+r:r<=duel.r.maxHp*R.Karma.TUNE[a.soul==='S'&&a.stage===3?'TURN_3':'TURN'];
 }
@@ -25345,7 +25345,7 @@ q=copy(q);if(fast(a))q.noTell=true;
 m=again(duel);
 if(m&&q.rng.next()< (wonts(a)?R.Karma.TUNE.WONT:hunts(a)?R.Karma.TUNE.HUNT:R.Karma.TUNE.AGAIN[a.stage])){
 x=q.legalR.filter(function(y){return y!==m;});
-q.force={move:m,tell:q.rng.next()< R.Karma.TUNE.HONEST_S||!x.length?m:x[q.rng.int(x.length)]};
+q.force={move:m,tell:m};
 }else if(!m&&duel.r.status.guardBroken>0&&q.legalR.indexOf('S')>=0&&q.legalR.indexOf('F')>=0)q.force={move:q.rng.next()< R.Karma.TUNE.OPEN_S?'S':'F',tell:q.legalR[q.rng.int(q.legalR.length)]};
 }
 if(five(a)==='F'){q=copy(q);q.exploit*=R.Karma.TUNE.TWIN_X;}
@@ -25355,6 +25355,10 @@ s=brain.commit(q);
 if(!m&&a&&!a.soul&&!q.noTell&&!duel.mimic&&!s.honest&&q.rng.next()< TUNE.BEND[a.safe|0]){
 x=MOVES.filter(function(y){return LOSES_TO[y]===s.tell;})[0];
 if(q.legalR.indexOf(x)>=0)s.move=x;
+}
+if(a&&a.soul==='S'&&!q.noTell&&typeof q.honest!=='boolean'){
+x=q.legalR.filter(function(y){return y!==s.move;});
+s.tell=q.rng.next()< R.Karma.TUNE.HONEST_S||!x.length?s.move:x[q.rng.int(x.length)];s.honest=s.tell===s.move;
 }
 s.beat=null;
 s.shown=!q.noTell;
@@ -25477,7 +25481,6 @@ function lean(payoff,legalR,legalP){var r=R.Brain.equilibrium(payoff,legalR,lega
 function after(duel,res,extra){
 var a=duel.altar,ev=res.events,T=TUNE,w=res.winner,dp,dr,s,st,x,i;
 if(!a)return;
-if(a.quick>0)a.quick--;
 var free=!w&&a.soul==='F'&&!!a.liar&&!a.liar.code&&proved(a)&&duel.intel&&(duel.intel.honest===false)!==!!a.liar.flip;
 s=a.str;
 res.beat=s?s.i:null;
@@ -25830,9 +25833,9 @@ TRUST:[0,9,11,11,10,10],KEPT:1,PAID:2,BELIEF:[0.3,0.3,0.95,0.05],FADE:0.1,OFFER:
 BLEEDS:4,BIND:2,LAST_G:5,
 SIGNS:[0,3,4,4,5,3],CAUGHT:1,SPITE:2,HARD_F:[0,2,2,2,2,2],HONEST:[0,0.4,0.35,0.3,0.3,0.3],CLASH_F:[0,2,2,2,2,2],DECOY:0.65,SHOWS:[0,0.9,0.85,0.8,0.8,0.75],SEEN:3,
 BLUFF:4,GUESS:{T:0.5,L:0.3,D:0.2},LEARN:0.6,BOUGHT:2,
-BREATH:[0,3,3,2,2,2],GASP:2,FAST:[0,0,0,1,0,0],
-AGAIN:[0,0.65,0.65,0.6,0.55,0.55],HONEST_S:0.5,OPEN_S:0.55,
-TURN:0.6,TURN_3:0.7,HUNT:0.65,WONT:0.75,PART:2,PULL_5:2,BREAK_5:8,PULL:99,TEMPT:8,ROTA:0.35,HEAL_G:4,TIE_S:2,OPEN_F:0.55,FAITH:0.5,WOUND:2,SOFT:2,STAKES:1,LEARN2:1.5,CODE:0.8,
+BREATH:[0,3,3,2,2,2],GASP:2,FAST:[0,0,0,0,0,0],
+AGAIN:[0,0.65,0.65,0.6,0.55,0.55],HONEST_S:0.4,OPEN_S:0.55,
+TURN:0.6,TURN_3:0.45,HUNT:0.65,WONT:0.75,PART:2,PULL_5:2,BREAK_5:8,PULL:99,TEMPT:8,ROTA:0.35,HEAL_G:4,TIE_S:2,OPEN_F:0.55,FAITH:0.5,WOUND:2,SOFT:2,STAKES:1,LEARN2:1.5,CODE:0.8,
 WIND:{S:4,G:0,F:3},
 LOW7:{S:0,G:10,F:10},LIFE:0.45,
 STAIN:2,
@@ -28915,7 +28918,7 @@ cards(R.Run.laterOf(run,S.duel.phase).filter(function(id){return told7()[id]===1
 if(!n)K.say(opener());
 yield 0.01;
 };
-function honesty(base){var a=S.duel.altar,U=R.Karma.TUNE;return a.soul==='F'?A.honest(a):a.soul==='G'?A.sure(a)?1:U.TRUE[a.stage]:G.brain.honesty(base);}
+function honesty(base){var a=S.duel.altar,U=R.Karma.TUNE;return a.soul==='F'?A.honest(a):a.soul==='S'?U.HONEST_S:a.soul==='G'?A.sure(a)?1:U.TRUE[a.stage]:G.brain.honesty(base);}
 function keptLine(){return!soul.kind()&&run.lesson7?line('lesson_'+(run.lesson7==='-'?'none':run.lesson7)):null;}
 function opener(){if(soul.kind())return soul.opener();if(S.duel.phase===1&&run.lesson7)return keptLine();var a=S.duel.altar,c=R.Run.cause7(run,S.duel.phase);return a.play?K.taunt('recital_'+(R.Karma.blow(run.scars,5)||'S')):c?K.taunt(c.twice?'call_twice':'call_'+c.blow):a.act===1?line('intro_1'):a.act===4&&a.rule?line('returns_'+a.rule):line('m'+a.act);}
 room.turn=function*(){
@@ -29337,7 +29340,8 @@ wideTo=1;bare=true;
 var so=soul.kind(),died=0;
 if(so&&!S.duel.altar.gave){if(!G.meta.told||typeof G.meta.told!=='object')G.meta.told={};m='die'+so+(soul.truthful()?'kept':'');died=G.meta.told[m]|0;G.meta.told[m]=died+1;}
 if(died&&so==='G')st.pace=1.7;
-if(S.duel.altar.gave)yield*soul.gave();else if(soul.truthful())yield*soul.kept();else if(died&&so!=='G'&&S.duel.fell!=='house'&&S.duel.fell!=='shape')yield*st.quick(R.Fall7(st,so,soul.steps(S.duel.altar.stage),died));else if((S.duel.fell==='house'||S.duel.fell==='shape'))yield 0.5;else if(lastBlow())yield*st.quick(R.KarmaScene.finish(st,lastBlow(),V,P,false,R.Karma.mood(run.scars)));else yield*st.quick(st.defeat());
+if(S.duel.altar.gave)yield*soul.gave();else if(soul.truthful())yield*soul.kept();else if(so==='S'&&S.duel.altar.stage===5&&S.duel.r.hp<=6)yield*st.quick(R.KarmaScene.finish(st,'S',V,P,false,{id:'close',n:1}));
+else if(died&&so!=='G'&&S.duel.fell!=='house'&&S.duel.fell!=='shape')yield*st.quick(R.Fall7(st,so,soul.steps(S.duel.altar.stage),died));else if((S.duel.fell==='house'||S.duel.fell==='shape'))yield 0.5;else if(lastBlow())yield*st.quick(R.KarmaScene.finish(st,lastBlow(),V,P,false,R.Karma.mood(run.scars)));else yield*st.quick(st.defeat());
 t=soul.kind()==='S'?null:S.duel.altar.gave?K.taunt('gave'):soul.truthful()?K.taunt('kept_end'):line('death_'+S.duel.altar.act);S.dying=0.001;
 st.pace=1;yield*last(t,died?0.6:1.2);
 G.duelOver('r');
@@ -31087,7 +31091,7 @@ k.play(A,'idle');yield 0.3;k.play(A,'bow',0.5,0,2);sfx('bow',0.7);yield 0.8;k.pl
 }
 var WAYS={S:S,G:G,F:F,B:S},COL={S:19,G:28,F:30,B:10};
 function*finish(stage,blow,a,l,open,mood){
-var id=mood&&R.KarmaWays?R.KarmaWays.pick(blow,mood):null;
+var id=mood&&R.KarmaWays?mood.id||R.KarmaWays.pick(blow,mood):null;
 half=!!open;pace=a===stage.p?1:0.6;lend(stage,a,l,COL[blow]);st.top=a===st.p?'p':'r';
 if(id&&!(blow==='G'&&(half||a!==stage.p)))yield*R.KarmaWays.make({st:st,k:k,A:A,L:L,d:d,half:half,n:mood.n,walk:walk,near:near,spare:spare})[id]();
 else yield*(blow==='G'&&a!==stage.p&&!half?leaves:WAYS[blow])();
@@ -31109,6 +31113,16 @@ function*hit(clip,lead,w,pitch){
 k.cut(A,clip,lead);yield lead;k.arc(A,clip==='slash2'?1:0,26+w*4,w>1);L.white=24;L.hurt=0.2;k.hold(0.04+w*0.04);k.shake(2+w*1.4);k.kick(d*(3+w*2),2+w,d*(1+w));sfx('hit',pitch||0.8);k.blood(L.x,-22,4+w*4,d>0?0:PI);
 }
 function*wall(x,sec){k.go(L,x,sec,k.eIn);yield sec;k.shake(5);k.kick(d*8,3,d*4);k.puff(L.x,-d*70,true);k.puff(L.x,d*30,true);sfx('clank',0.5);}
+W.close=function*(){
+var x0=A.x,x1=L.x,m=(x0+x1)/2,i;
+cam.fast=3;k.dark(0.7);k.go(A,m-d*52,0.7,k.eIO);k.go(L,m+d*52,0.7,k.eIO);k.play(A,'idle');k.play(L,'idle');cam.hold=m;cam.zf=1.1;yield 0.8;k.face(A);k.face(L);k.play(A,'tell_S',0.8,0,3);k.play(L,'tell_S',0.8,0,3);
+for(i=0;i< 3;i++){sfx('tick',0.5+i*0.1,0.8);yield 0.42;}k.dark(1);yield 0.35;
+k.cut(A,'iai',0.02);k.cut(L,'iai',0.02);k.dashTo(A,m+d*46,0.07,k.eLin);k.dashTo(L,m-d*46,0.07,k.eLin);yield 0.04;k.silhouette(30);k.line(m-d*80,-30,m+d*80,-24,5,0.6,19,23);k.line(m+d*80,-34,m-d*80,-20,5,0.6,23,19);k.hold(0.34);sfx('final_blow',1.1);k.shake(6);k.punch(0.5);yield 0.1;
+A.flip=d< 0;L.flip=d>0;k.pose(A,'iai',2);k.pose(L,'iai',2);k.dark(0.6);yield 1.3;
+k.play(A,'stagger',0.5,0,4);k.blood(A.x,-24,8,-PI/2);sfx('hit',0.6,0.6);yield 0.5;k.play(A,'kneel',0.4);sfx('step',0.6);k.puff(A.x,0,false);cam.hold=A.x;cam.zf=1.5;yield 1.2;
+cam.hold=L.x;k.play(L,'sheathe',0.7);yield 0.9;L.white=16;k.blood(L.x,-24,12,-PI/2);sfx('final_blow',0.6,0.8);voice('end_ruthless');k.play(L,'kneel',0.5);yield 0.7;k.play(L,'death',1,1);k.dark(0.85);yield 1;
+cam.hold=m;cam.zf=1;k.play(A,'rise',1.2);yield 1.3;k.face(A,L.x);k.play(A,'bow',0.7,0,2);sfx('bow',0.6);yield 1;k.dark(0.4);
+};
 W.first=function*(){
 var i,x;
 cam.fast=4;yield*near(36);cam.zf=1.5;cam.hold=(A.x+L.x)/2;k.dark(0.35);
@@ -31167,8 +31181,8 @@ k.dashTo(A,x-d*17,0.09,k.eLin);sfx('dash',0.8,0.4);yield 0.1;k.cut(A,'thrust',0.
 k.go(A,x-d*26,0.12);k.play(A,'idle');sfx('final_blow',0.7,0.7);k.blood(x,-24,9,d>0?0:PI);k.play(L,'kneel',0.4);yield 0.5;k.dark(0.2);k.play(L,'death',0.8,2);yield 0.8;k.play(A,'taunt2',0.6,0,2);yield 0.7;k.play(A,'idle');k.dark(0);yield 0.1;
 };
 W.hand=function*(){
-cam.fast=3;yield*near(34);cam.zf=1.6;cam.hold=(A.x+L.x)/2;k.play(A,'sheathe',0.7);sfx('clank',1.1,0.5);yield 0.8;k.face(A);sfx('step',0.7,0.5);k.go(A,L.x-d*27,0.4,k.eIO);yield 0.4;k.play(A,'kneel',0.45);yield 1.2;
-k.ring((A.x+L.x)/2,-20,26,1,0.7,28,1);sfx('bell',1.2,0.5);voice('end_merciful');k.play(L,'rise',0.8);k.play(A,'rise',0.8);yield 0.9;k.play(A,'idle');k.play(L,'idle');yield 0.5;
+cam.fast=3;yield*near(34);cam.zf=1.6;cam.hold=(A.x+L.x)/2;k.play(A,'sheathe',0.7);voice('end_merciful');yield 0.8;k.face(A);sfx('step',0.7,0.5);k.go(A,L.x-d*27,0.4,k.eIO);yield 0.4;k.play(A,'kneel',0.45);yield 1.2;
+k.ring((A.x+L.x)/2,-20,26,1,0.7,28,1);sfx('bell',1.2,0.5);k.play(L,'rise',0.8);k.play(A,'rise',0.8);yield 0.9;k.play(A,'idle');k.play(L,'idle');yield 0.5;
 k.play(A,'bow',0.5,0,2);k.play(L,'bow',0.6,0,2);sfx('bow');yield 0.9;k.play(A,'idle');cam.zf=1.15;cam.hold=A.x;yield*leave(L,3);
 };
 W.kin=function*(){
@@ -31187,8 +31201,8 @@ k.cut(A,'strike',0.09);yield 0.09;k.arc(A,0,26,1);k.scar(A.x+d*22,34,d);k.spark(
 };
 W.unsure=function*(){
 var i;
-cam.fast=3;yield*near(42);cam.zf=1.4;cam.hold=(A.x+L.x)/2;k.play(A,'sheathe',0.6);sfx('clank',1,0.5);yield 0.7;k.play(A,'bow',0.5,0,2);sfx('bow');yield 0.7;k.play(L,'rise',0.2);yield 0.2;k.play(L,'guard',0.12,0,2);k.go(L,L.x+d*14,0.2);sfx('guard_up',1.1);k.puff(L.x,d*20,false);yield 0.8;
-k.play(A,'idle');k.go(A,A.x+d*8,0.4,k.eIO);yield 0.45;k.play(L,'guard',0.08,0,2);k.go(L,L.x+d*16,0.16);L.skid=0.2;sfx('guard_up',1.2);yield 0.6;k.pose(A,'bow',1);yield 0.5;voice('end_merciful');k.play(A,'idle');
+cam.fast=3;yield*near(42);cam.zf=1.4;cam.hold=(A.x+L.x)/2;k.play(A,'sheathe',0.6);voice('end_merciful');yield 0.7;k.play(A,'bow',0.5,0,2);sfx('bow');yield 0.7;k.play(L,'rise',0.2);yield 0.2;k.play(L,'guard',0.12,0,2);k.go(L,L.x+d*14,0.2);sfx('guard_up',1.1);k.puff(L.x,d*20,false);yield 0.8;
+k.play(A,'idle');k.go(A,A.x+d*8,0.4,k.eIO);yield 0.45;k.play(L,'guard',0.08,0,2);k.go(L,L.x+d*16,0.16);L.skid=0.2;sfx('guard_up',1.2);yield 0.6;k.pose(A,'bow',1);yield 0.5;k.play(A,'idle');
 cam.zf=1.1;cam.hold=A.x+d*30;for(i=0;i< 6;i++){k.go(L,L.x+d*19,0.24,k.eIO);sfx('step',i&1?0.8:0.72,0.5);yield 0.33;}L.hidden=true;k.play(A,'bow',0.8,0,1);yield 1;k.play(A,'idle');yield 0.2;
 };
 function*leave(a,n){a.flip=d< 0;yield*walk(a,A.x+d*130,n,0.24);a.hidden=true;yield 0.3;}
@@ -33156,7 +33170,7 @@ R.Font.draw(g,String(pot),x,y,pop>0&&Math.floor(S.clock*20)&1?23:over_==='r'?21:
 }
 function cell(g,x,name,side,n,kills){
 R.Font.draw(g,name,x,L.bandY+5,9,C2);
-R.Font.draw(g,kills?(side==='r'?'KILLS IT':'KILLS YOU'):(side==='r'?'IT':'YOU')+' \u2665-'+n,x,L.bandY+14,side==='r'?21:19,C2);
+R.Font.draw(g,kills?(side==='r'?S.form.last?'ENDS IT':'IT FALLS':'KILLS YOU'):(side==='r'?'IT':'YOU')+' \u2665-'+n,x,L.bandY+14,side==='r'?21:19,C2);
 }
 function over(g){
 var o,y=L.btnY-34,s,p,me;
@@ -33812,6 +33826,8 @@ g.fillStyle=hex(1);g.fillRect(x,L.btnY-8,56,6);g.fillStyle=hex(4);g.fillRect(x+1
 }
 g.fillStyle=hex(1);g.fillRect(58,L.btnY-19,64,11);R.Font.draw(g,T.believes,90,L.btnY-17,9,C2);
 };
+function huntLine(){var l=S.duel.p.moves,m=l[l.length-1];return S.input&&m&&!(S.duel.r.status.guardBroken>0)?T.huntsNow+WORD[m]:T.hunts;}
+function truth(g,y){if(!S.input||!S.tell||view.fast)return y;g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.honest(Math.round(R.Karma.TUNE.HONEST_S*10)),90,y+1,8,C2);return y+11;}
 api.strip=function(g,y){
 var a=S.duel.altar,i,n,w,x,c;
 if(!view)return y;
@@ -33823,16 +33839,15 @@ R.Font.draw(g,view.breath?T.breath:T.gasp+R.Karma.TUNE.GASP,4,y+1,view.breath?10
 R.Font.draw(g,T.yours+view.fury,4,y+10,view.fury?21:7);R.Font.draw(g,T.its+view.rage,176,y+10,view.rage?19:7,{align:'right'});
 y+=20;if(view.shared){w=Math.round(176*Math.max(0,S.hp.p)/Math.max(1,S.hp.p+S.hp.r));g.fillStyle=hex(1);g.fillRect(0,y,180,12);g.fillStyle=hex(28);g.fillRect(2,y+1,w,9);g.fillStyle=hex(19);g.fillRect(2+w,y+1,176-w,9);g.fillStyle=hex(23);g.fillRect(1+w,y,2,11);R.Font.draw(g,T.share,5,y+2,1);R.Font.draw(g,T.shareIts,175,y+2,1,{align:'right'});y+=12;}
 if(view.wont){
-g.fillStyle=hex(1);g.fillRect(0,y,180,21);for(i=0;i< 4;i++){x=i&1?92:4;n=view.wont.hit[i];c=S.input&&view.wont.now?MCOL[view.wont.now[i]]:8;R.Font.draw(g,T.wonts[i],x,y+1+(i>>1)*10,c);R.Font.draw(g,n+'/'+view.wont.n,x+80,y+1+(i>>1)*10,n===Math.max.apply(null,view.wont.hit)&&n?21:7,{align:'right'});}
+g.fillStyle=hex(1);g.fillRect(0,y,180,21);for(i=0;i< 4;i++){x=i&1?92:4;n=view.wont.hit[i];c=n===Math.max.apply(null,view.wont.hit)&&n?21:9;if(S.input&&view.wont.now)R.Art.sprite(g,'mini_'+view.wont.now[i],x-1,y+1+(i>>1)*10);R.Font.draw(g,T.wonts[i],x+10,y+1+(i>>1)*10,c);R.Font.draw(g,view.wont.n?n+'/'+view.wont.n:'-',x+84,y+1+(i>>1)*10,n===Math.max.apply(null,view.wont.hit)&&n?21:7,{align:'right'});}
 y+=21;
 }
-if(a.stage===5){for(i=0;i< view.parts.length;i++)if(view.parts[i]!=='wont'){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.parts[view.parts[i]]+(view.parts[i]==='pull'?view.pull+T.atMost:''),90,y+1,22,C2);y+=11;}return y;}
-if(view.wont)return y;
-if(view.hunts){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.hunts,90,y+1,22,C2);return y+11;}
+if(a.stage===5){for(i=0;i< view.parts.length;i++)if(view.parts[i]!=='wont'){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,view.parts[i]==='hunt'?huntLine():T.parts[view.parts[i]]+(view.parts[i]==='pull'?view.pull+T.atMost:''),90,y+1,22,C2);y+=11;}return truth(g,y);}
+if(view.wont)return truth(g,y);
+if(view.hunts){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,huntLine(),90,y+1,22,C2);return truth(g,y+11);}
 if(S.input&&view.shared&&view.half){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.pull+A.pull(a,S.duel),90,y+1,22,C2);y+=11;}
-else if(S.input&&!view.again&&!view.fast){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.honest(Math.round(R.Game.brain.honesty(K.cfgOf(S.duel).honesty)*10)),90,y+1,8,C2);y+=11;}
 if(S.input&&view.again){g.fillStyle=hex(1);g.fillRect(0,y,180,11);R.Font.draw(g,T.again(WORD[view.again]),90,y+1,22,C2);y+=11;}
-return y;
+return truth(g,y);
 }
 if(view.k==='G'){
 n=view.need;w=Math.floor(138/n);g.fillRect(0,y,180,12);R.Font.draw(g,T.trust,4,y+2,trustT>0?23:28);
@@ -33894,7 +33909,7 @@ if(has(ev,'broken_word')){KA.broken=0;word(T.broken,19,true);E.flash(19,0.1);sfx
 if((e=has(ev,'dmg','stagger'))&&kind()==='G')word(T.staggered+e.n,19);
 if((e=has(ev,'dmg','wound')))num('r','-'+e.n,19);
 if(has(ev,'heal','bind'))word(T.bind,28);
-for(i=0;i< ev.length;i++)if(ev[i].t==='heal'&&ev[i].side==='r'&&!ev[i].by)word(T.itHeals+ev[i].n,19);
+for(i=0;i< ev.length;i++)if(ev[i].t==='heal'&&ev[i].side==='r'&&!ev[i].by&&!res.over)word(T.itHeals+ev[i].n,19);
 if(res.bought){word(T.bought+R.Karma.TUNE.BOUGHT,30,true);}
 if(res.caught&&!res.feigned){word(T.caught+res.caught,21);if(!res.over&&!res.feigned&&R.Game.crng.chance(0.4))K.say(K.taunt('caught'));}
 if(res.fooled){word(T.fooled+res.fooled,30);if(!res.over&&R.Game.crng.chance(0.5))K.say(K.taunt('fooled'));}
@@ -37737,7 +37752,7 @@ for(i=2;i>=0;i--)if(!m||!made[a[R.Forge.BLOWS[i]]])m=R.Forge.BLOWS[i];
 text=K.fill(TF.steerOn,{move:T.move(m),name:TF.name(a[m])});
 }
 if(rec&&rec.done)text=TF.lost7[last.act]||TF.settle;
-if(pure)text=last.stage7===3&&last.land.path[0]==='F'?T.karma.tip3F:last.stage7===4&&T.karma.tip4[last.land.path[0]]||pure.tip;
+if(pure)text=last.stage7===3&&last.land.path[0]==='F'?T.karma.tip3F:last.stage7===4&&T.karma.tip4[last.land.path[0]]||pure.tips&&pure.tips[last.stage7]||pure.tip;
 if(last.fell&&TF.fellTip[last.fell])text=TF.fellTip[last.fell];
 block(TF.tryThis,text||TF.noScar,22);
 layout();

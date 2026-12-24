@@ -97,7 +97,7 @@
     }
     function cell(g, x, name, side, n, kills) {
       R.Font.draw(g, name, x, L.bandY + 5, 9, C2);
-      R.Font.draw(g, kills ? (side === 'r' ? 'KILLS IT' : 'KILLS YOU') : (side === 'r' ? 'IT' : 'YOU') + ' \u2665-' + n, x, L.bandY + 14, side === 'r' ? 21 : 19, C2);
+      R.Font.draw(g, kills ? (side === 'r' ? S.form.last ? 'ENDS IT' : 'IT FALLS' : 'KILLS YOU') : (side === 'r' ? 'IT' : 'YOU') + ' \u2665-' + n, x, L.bandY + 14, side === 'r' ? 21 : 19, C2);
     }
     function over(g) {
       var o, y = L.btnY - 34, s, p, me;
