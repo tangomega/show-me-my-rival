@@ -1034,8 +1034,8 @@
     // the count of the toll: n = 3, 2, 1 a beat each; at 0 the bell speaks
     st.toll = function* (n) {
       var d = bell.a > 0 ? -1 : 1, k;
-      if (n > 0) { bellTo(d, 0.2); go(P, P.x + d * 3, 0.3, eIO); go(V, V.x + d * 3, 0.3, eIO); yield 0.2; ring(bellX(), -52, 60 + (3 - n) * 24, 0.42, 0.4, n === 1 ? 19 : 25, 2 + (3 - n)); shake(1 + (3 - n) * 0.7); kick(d * (4 - n), 0); tiltTo(d * (4 - n)); yield 0.24; return; }
-      cam.zf = 1; cam.fast = 9; bellTo(-d, 0.3); darkT = 0.5; if (P.y === 0) play(P, 'guard', 0.3, 0, 1); if (V.y === 0) play(V, 'guard', 0.3, 0, 1); sfx('silence', 1); yield 0.42; bellTo(d, 0.16); yield 0.16;
+      if (n > 0) { bellTo(d, 0.2); go(P, P.x + d * 9, 0.3, eIO); go(V, V.x + d * 9, 0.3, eIO); if (P.y === 0 && !P.down) play(P, 'land', 0.3); P.skid = V.skid = 0.24; yield 0.2; ring(bellX(), -52, 60 + (3 - n) * 24, 0.42, 0.4, n === 1 ? 19 : 25, 2 + (3 - n)); shake(1 + (3 - n) * 0.7); kick(d * (4 - n), 0); tiltTo(d * (4 - n)); yield 0.24; return; }
+      cam.zf = 1; cam.fast = 9; bellTo(-d, 0.3); darkT = 0.5; if (P.y === 0) play(P, 'guard', 0.3, 0, 1); if (V.y === 0) play(V, 'guard', 0.3, 0, 1); k = sgn(V.x - P.x); go(P, P.x - k * 15, 0.5, eIO); go(V, V.x + k * 15, 0.5, eIO); P.skid = V.skid = 0.5; sfx('silence', 1); yield 0.42; bellTo(d, 0.16); yield 0.16;
       darkT = 0; bell.fl = 1; impact(1, 1, 22, 20); hold(0.2); sfx('bell', 0.34, 1); sfx('final_blow', 0.6, 0.7); shake(7); kick(d * 12, 10, 0); tiltTo(d * 9); punch(0.4); toneRing(1); yield 0.04;
       for (k = 0; k < 7; k++) { burst('dust', V.x + (P.x - V.x) * (k / 6) + rnd(-20, 20), -1, 5, -PI / 2, 1.2, 2.6); } ring(bellX(), 0, 190, 0.2, 0.7, 20, 5); play(P, 'skid'); play(V, 'skid'); P.airborne = V.airborne = true; hop(P, P.x - sgn(V.x - P.x) * 9, 12, 0.3); hop(V, V.x + sgn(V.x - P.x) * 9, 12, 0.3); P.land = V.land = 'land'; yield 0.16; toneRing(0.8); tiltTo(-d * 7); yield 0.2; toneRing(0.6); shake(3); tiltTo(d * 4); yield 0.24; cam.zf = 0; cam.fast = 6; play(P, 'idle'); play(V, 'idle');
     };
@@ -1652,8 +1652,19 @@
     });
 
     // ================================================================ the last fight's own: the whole floor of the place, and the six blades
+    var sparN = 0;
     function* spar(c) {                        // a blade each on the way in, answered
-      var d = c.d, w = c.W;
+      var w = c.W, n = sparN++ % 3, A = n === 1 ? w : c.L, L = foe(A);
+      if (n) {
+        var q = (P.x + V.x) / 2, g = sgn(L.x - A.x);
+        if (n === 1) {                         // one comes in on the point; it is set aside, and he goes by on the same step
+          cut(A, 'thrust', 0.09); A.trail = 0.14; play(L, 'guard', 0.08, 0, 1); go(A, L.x - g * CLD, 0.1, eIn); yield 0.1; line(A.x, bl(A), L.x, bl(A), 2, 0.1); play(L, 'parry', 0.1); tink(c, 8, 0.6, bl(A) - 6);
+          go(L, L.x + g * 13, 0.12); L.skid = 0.14; play(A, 'skid'); go(A, A.x - g * 13, 0.12); yield 0.1;
+        } else {                               // both leave the floor, and meet over it
+          play(P, 'leap', 0.05, 1, 2); play(V, 'leap', 0.05, 1, 2); P.trail = V.trail = 0.16; hop(P, q - sgn(V.x - P.x) * 38, 24, 0.24); hop(V, q + sgn(V.x - P.x) * 38, 24, 0.24); yield 0.07; cut(P, 'strike', 0.05); cut(V, 'slash2', 0.05); yield 0.05; curCol = c.cp; arc(P, 0, 23, 0); tink(c, 10, 0.7, -52); yield 0.125; P.y = V.y = 0; P.airborne = V.airborne = false; play(P, 'land', 0.06); play(V, 'land', 0.06); P.skid = V.skid = 0.12; yield 0.02;
+        }
+        curCol = w === P ? c.cp : c.cr; face(P); face(V); c.d = sgn(c.L.x - c.W.x); return;
+      }
       cut(P, 'slash2', 0.09); cut(V, 'slash2', 0.09); P.trail = V.trail = 0.12; var m = (P.x + V.x) / 2, e = sgn(V.x - P.x); go(P, m - e * CLD / 2, 0.09, eIn); go(V, m + e * CLD / 2, 0.09, eIn); yield 0.09;
       curCol = c.cp; arc(P, 1, 24, 0); curCol = c.cr; arc(V, 1, 24, 0); tink(c, 9, 0.7, -24 - Math.random() * 14); curCol = w === P ? c.cp : c.cr; yield 0.02; play(P, 'skid'); play(V, 'skid'); go(P, P.x - e * 15, 0.11); go(V, V.x + e * 15, 0.11); P.skid = V.skid = 0.14; yield 0.09; c.d = sgn(c.L.x - c.W.x);
     }
