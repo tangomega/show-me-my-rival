@@ -80,7 +80,7 @@
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
       if (know.n) legalR = legalR.filter(function (m) { return know.out.indexOf(m) >= 0; });      // three blows at once: what the law leaves
-      l = S.glass ? [S.glass] : t && soul.kind() === 'G' && R.Karma.TUNE.TRUE[S.duel.altar.stage] === 1 ? [t] : t && soul.lies() ? legalR.filter(function (m) { return m !== t; }) : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
+      l = S.glass ? [S.glass] : t && A.sure(S.duel.altar) ? [t] : t && soul.lies() ? legalR.filter(function (m) { return m !== t; }) : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
     function reckon(legalR) {
@@ -236,7 +236,7 @@
       if (!n) K.say(opener());
       yield 0.01;
     };
-    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'G' ? a.half ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
+    function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'G' ? A.sure(a) ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
     function keptLine() { return !soul.kind() && run.lesson7 ? line('lesson_' + (run.lesson7 === '-' ? 'none' : run.lesson7)) : null; }      // what it kept of your last seventh fight, said once
     function opener() { if (soul.kind()) return soul.opener(); if (S.duel.phase === 1 && run.lesson7) return keptLine(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
 
@@ -866,8 +866,8 @@
     // A new rule stands between the picture and the buttons, where nobody is. It covers the items: a tap on it, or a move, takes it away
     function cardH() { return card.lines.length * 9 + 19; }
     function drawCard(g) {
-      var i, y = L.bandY + 3 + Math.max(0, 9 - Math.floor(card.t * 60));
-      g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 11);
+      var i, y = (soul.kind() === 'G' ? Math.min(L.bandY + 3, L.btnY - 16 - cardH()) : L.bandY + 3) + Math.max(0, 9 - Math.floor(card.t * 60));
+      g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - (soul.kind() === 'G' ? 17 : 11));      // the bars of what it expects stay in sight
       R.UI.panel(g, 12, y, 156, cardH(), 'card'); R.Font.draw(g, card.name, 90, y + 5, 31, C2);
       for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 15 + i * 9, 10, C2);
     }

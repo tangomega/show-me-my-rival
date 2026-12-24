@@ -62,11 +62,12 @@ function choose(d, tell, p, rng, noisy) {
 function word(d, rng, first) {
   if (d.altar.guess) return rng.pick(C.legal(d, 'p'));      // which stance hardly matters: what you do with it does
   const s = A.soul(d), l = C.legal(d, 'p');
+  if (SAME === 'ROT') { const k = M[(M.indexOf(d.altar.said) + 1) % 3]; return l.indexOf(k) >= 0 ? k : l[0]; }      // always the same order
   if (SAME) return l.indexOf(SAME) >= 0 ? SAME : l[0];
   if (first) return rng.pick(l);
   let best = l[0], top = -1e9;
   if (s.bleeds && d.r.hp <= 3 && l.indexOf('G') >= 0) return 'G';
-  for (const m of l) { const b = s.belief[m], f = A.forecast(d, null, m, LOSES[m]), g = A.forecast(d, null, m, m), v = b * (value(d, f) + 4) + (1 - b) * (value(d, g) + 2) + rng.next() * 0.5; if (v > top) { top = v; best = m; } }
+  for (const m of l) { const b = s.belief[m], f = A.forecast(d, null, m, LOSES[m]), g = A.forecast(d, null, m, m), v = b * (value(d, f) + 4) + (1 - b) * (value(d, g) + 2) - (m === s.said ? 2.5 : 0) + rng.next() * 0.5; if (v > top) { top = v; best = m; } }
   return best;
 }
 function keep(d, tell, w, rng, first) { if (d.altar.frail === 1) return C.legal(d, 'p').filter(m => m !== w)[0] || w; 
