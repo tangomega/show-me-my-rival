@@ -11,7 +11,7 @@
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
   var HEAL = 5;                                   // bonfire heal
   var PHASE2_HEAL = 4;                         // duel 7: what the finisher G (catch your breath) heals between acts
-  var RIVAL_HP = [6, 8, 9, 9, 9, 9, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
+  var RIVAL_HP = [6, 8, 9, 10, 11, 11, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
   var PHASE2_EXPLOIT = 1.00;
@@ -198,7 +198,7 @@
   }
 
   // { 1, 2, 3: move | null } from anything.
-  function finsOf(f) { f = isObj(f) ? f : {}; return { 1: moveOr(f[1]), 2: moveOr(f[2]), 3: moveOr(f[3]) }; }
+  function finsOf(f) { f = isObj(f) ? f : {}; return { 1: moveOr(f[1]), 2: moveOr(f[2]), 3: moveOr(f[3]), 4: moveOr(f[4]) }; }
 
   // Fill in anything a stored meta is missing (older saves, hand-edited storage). In place.
   function repair(meta) {
@@ -508,7 +508,7 @@
   }
   function form7Of(run, f) { return R.Karma.form(f.scars) || FORM.slice(); }
   // The middle movement the last ending has settled: the second stage at the fire after fight 2, then the third, from fight 5 on the fourth.
-  function omen(run) { return R.Karma.stage(run.scars, 4) || R.Karma.stage(run.scars, 3) || R.Karma.stage(run.scars, 2); }
+  function omen(run) { return R.Karma.stage(run.scars, 2) || R.Karma.stage(run.scars, 3) || R.Karma.stage(run.scars, 4); }
   // Who called stage k of this run's seventh fight, when that stage is the one that ending calls (an old save may differ).
   function cause7(run, k) {
     var f = formOr(run.form7), last = !!f && k === f.length, c = R.Karma.cause(run.scars, last ? 5 : k);
@@ -606,6 +606,7 @@
       vowed(p, run);
     }
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
+    if (run.slip) R.Forge.stageSlips(run, run.duel);
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
     if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;       // he comes back furious: the air is already tight
     return run.duel;
@@ -695,6 +696,7 @@
       act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
+    R.Forge.stageSlips(run, run.duel);           // its signs are counted anew in every stage
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
     if (healed > 0) run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: healed });
     return run.duel;

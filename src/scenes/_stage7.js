@@ -436,7 +436,7 @@
       useBounds(); moved = true; st.clock += dt; frozenN = 0; live += rdt; rtick = rdt; if (!arena && !ff) { prowl(rdt); k = performance.now(); bakeNext(); busyT = performance.now() - k; smoulder(rdt); }
       if (st.tick) st.tick(rdt);
       if (sil.t > 0 && --sil.t <= 0) sil.mode = 0;
-      if (st.knot) st.knot.update(dt);
+      if (st.knot) st.knot.update(dt); if (st.echo) st.echo.update(dt);
       step(P, dt); step(V, dt); if (P.glass) (P.glass.run || step)(P.glass, dt); if (V.glass) (V.glass.run || step)(V.glass, dt); if (st.each) st.each(dt); stepWheel(dt); stepRoom(dt); if (!X.hidden) step(X, dt); if (!Y.hidden) step(Y, dt); if (st.aux) st.aux.step(dt, rdt);
       st.fx.update(dt);
       for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) { q.life -= dt; q.x += q.vx * dt; } }
@@ -684,7 +684,7 @@
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
         for (k = 0; k < holes.length; k++) { q = holes[k]; if (q.life > 0.12 || Math.floor(q.life * 40) & 1) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
-        drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
+        drawPanes(wg, fy); if (st.behind) st.behind(wg, ox, fy, h); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy); if (st.echo) st.echo.draw(wg, ox, fy);
         if (st.knot && st.knot.on()) st.knot.draw(wg, ox, fy); else { if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy); }      // knot7
         if (st.aux) st.aux.draw(wg, 1, fy, ox, still, sil.mode);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
@@ -758,7 +758,8 @@
     var hitT = 0;
     function reset() {
       var k, a;
-      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = null;
+      LEAD = ECHO = st.each = st.behind = null; if (st.opts) st.opts.hands = st.opts.nostair = null;
+      if (st.lent) { a = st.lent; st.lent = null; a(); }      // a scene that lent them other bodies, and broke
       for (k = 0; k < 2; k++) { a = k ? P : V; a.hidden = false; a.glass = null; a.over = a.loose = false; a.alpha = 1; a.tint = 0; a.free = false; a.skid = 0; a.land = ''; a.str = 0; if (a.sink) { a.sink = false; if (a.y > 0) a.y = 0; }
         if (a.y !== 0 && (a.my1 !== 0 || a.yt >= a.yd)) lift(a, 0, 0.1, eIn); }
       wh.gx = wh.gy = wh.spin = 0; if (!wh.fell) recall(0.24, 0.02);
@@ -1800,21 +1801,34 @@
     });
 
     // ================================================================ the last fight's own: the whole floor of the place, and the six blades
-    var sparN = 0;
-    function* spar(c) {                        // a blade each on the way in, answered
-      var w = c.W, n = sparN++ % 3, A = n === 1 ? w : c.L, L = foe(A);
-      if (n) {
-        var q = (P.x + V.x) / 2, g = sgn(L.x - A.x);
-        if (n === 1) {                         // one comes in on the point; it is set aside, and he goes by on the same step
-          cut(A, 'thrust', 0.09); A.trail = 0.14; play(L, 'guard', 0.08, 0, 1); go(A, L.x - g * CLD, 0.1, eIn); yield 0.1; line(A.x, bl(A), L.x, bl(A), 2, 0.1); play(L, 'parry', 0.1); tink(c, 8, 0.6, bl(A) - 6);
-          go(L, L.x + g * 13, 0.12); L.skid = 0.14; play(A, 'skid'); go(A, A.x - g * 13, 0.12); yield 0.1;
-        } else {                               // both leave the floor, and meet over it
-          play(P, 'leap', 0.05, 1, 2); play(V, 'leap', 0.05, 1, 2); P.trail = V.trail = 0.16; hop(P, q - sgn(V.x - P.x) * 38, 24, 0.24); hop(V, q + sgn(V.x - P.x) * 38, 24, 0.24); yield 0.07; cut(P, 'strike', 0.05); cut(V, 'slash2', 0.05); yield 0.05; curCol = c.cp; arc(P, 0, 23, 0); tink(c, 10, 0.7, -52); yield 0.125; P.y = V.y = 0; P.airborne = V.airborne = false; play(P, 'land', 0.06); play(V, 'land', 0.06); P.skid = V.skid = 0.12; yield 0.02;
-        }
-        curCol = w === P ? c.cp : c.cr; face(P); face(V); c.d = sgn(c.L.x - c.W.x); return;
+    // The way into a plain blow of the seventh fight: two to four of these, never the same twice running, so that no turn is one cut long.
+    // Each leaves both on the floor, face to face, about as far apart as it found them. A comes in, L has the answer.
+    var BEAT = [
+      function* (A, L, g) {                    // under the cut, and back over it
+        cut(A, 'spin', 0.13); A.trail = 0.16; go(A, L.x - g * 30, 0.13, eIn); yield 0.07; play(L, 'slide', 0.16); go(L, A.mx1 - g * 26, 0.18, eLin); yield 0.13; A.flip = g > 0; L.flip = g < 0; cut(L, 'slash2', 0.07); yield 0.06; play(A, 'parry', 0.1); arc(L, 1, 24, 0);
+      },
+      function* (A, L, g) {                    // kicked off his feet, down on one hand, up again
+        cut(A, 'thrust', 0.1); go(A, L.x - g * CLD, 0.1, eIn); play(L, 'sway', 0.14); yield 0.12; cut(L, 'kick', 0.08); yield 0.07; play(A, 'tumble', 0.26); hop(A, A.x - g * 30, 16, 0.26); puff(A.x, -g * 60, true); sfx('parry', 0.6); yield 0.24; play(A, 'land', 0.1); go(L, L.x - g * 14, 0.12, eIn); cut(L, 'strike', 0.1); yield 0.1; play(A, 'guard', 0.08, 0, 1);
+      },
+      function* (A, L, g) {                    // three cuts in one breath, each one step nearer
+        for (var k = 0; k < 3; k++) { cut(A, ['slash2', 'strike', 'spincut'][k], 0.085); go(A, L.x - g * (CLD - k * 2), 0.085, eIn); play(L, k & 1 ? 'parry' : 'guard', 0.08, 0, 1); yield 0.085; arc(A, k & 1, 22 + k * 3, 0); if (k < 2) tink(null, 6 + k * 2, 0.4 + k * 0.1, -20 - k * 9); go(L, L.x + g * 9, 0.08); L.skid = 0.08; yield 0.045; }
+      },
+      function* (A, L, g) {                    // over his head, and the blade comes down behind it
+        play(A, 'leap', 0.08); A.trail = 0.3; hop(A, L.x + g * 34, 50, 0.32); puff(A.x, -g * 50, true); yield 0.15; cut(A, 'aerial', 0.08); yield 0.05; play(L, 'deflect', 0.12); tink(null, 7, 0.5, -46); yield 0.13; A.y = 0; A.airborne = false; play(A, 'land', 0.08); face(A); face(L); cut(L, 'slash2', 0.07); go(L, A.x - g * CLD, 0.08, eIn); yield 0.08; play(A, 'guard', 0.06, 0, 1);
+      },
+      function* (A, L, g) {                    // locked, a turn about each other, and thrown apart
+        cut(A, 'strike', 0.09); cut(L, 'strike', 0.09); go(A, L.x - g * CLD, 0.09, eIn); yield 0.09; tink(null, 8, 0.6, -28); play(A, 'lock', 0.1); play(L, 'lock', 0.1); yield 0.1; var a = A.x, b = L.x; go(A, b, 0.2, eIO); go(L, a, 0.2, eIO); yield 0.1; A.flip = !A.flip; L.flip = !L.flip; yield 0.1; cut(A, 'spincut', 0.07); cut(L, 'slash2', 0.07); yield 0.06;
       }
-      cut(P, 'slash2', 0.09); cut(V, 'slash2', 0.09); P.trail = V.trail = 0.12; var m = (P.x + V.x) / 2, e = sgn(V.x - P.x); go(P, m - e * CLD / 2, 0.09, eIn); go(V, m + e * CLD / 2, 0.09, eIn); yield 0.09;
-      curCol = c.cp; arc(P, 1, 24, 0); curCol = c.cr; arc(V, 1, 24, 0); tink(c, 9, 0.7, -24 - Math.random() * 14); curCol = w === P ? c.cp : c.cr; yield 0.02; play(P, 'skid'); play(V, 'skid'); go(P, P.x - e * 15, 0.11); go(V, V.x + e * 15, 0.11); P.skid = V.skid = 0.14; yield 0.09; c.d = sgn(c.L.x - c.W.x);
+    ], beatLast = -1;
+    function* phrase(c) {
+      var n = clamp(Math.round(2 + (st.opts.k || 0) * 1.4 + Math.random() * 0.8), 2, 4), k, i, A = Math.random() < 0.5 ? P : V, L, g;
+      for (k = 0; k < n; k++) {
+        do i = Math.floor(Math.random() * BEAT.length); while (i === beatLast); beatLast = i; L = foe(A); face(P); face(V); g = sgn(L.x - A.x); if (Math.abs(L.x - A.x) > 84) { play(A, 'dash', 0.1); A.trail = 0.12; go(A, L.x - g * 58, 0.12, eIn); yield 0.11; }
+        yield* BEAT[i](A, L, g);
+        P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; if (Math.abs(P.x - V.x) < 26) go(L, L.x + sgn(L.x - A.x || 1) * 24, 0.05); curCol = A === P ? c.cp : c.cr;
+        tink(c, 9 + k * 2, 0.6 + k * 0.12, -22 - k * 6); g = sgn(L.x - A.x); go(A, A.x - g * 10, 0.11); go(L, L.x + g * 12, 0.11); A.skid = L.skid = 0.12; yield 0.13; if (Math.random() < 0.7) A = L;      // whoever answered well comes next
+      }
+      face(P); face(V); curCol = c.W === P ? c.cp : c.cr; c.d = sgn(c.L.x - c.W.x); play(P, 'idle', 0.1); play(V, 'idle', 0.1); yield 0.1;
     }
     function space(d) { return d > 0 ? WR - 40 - Math.max(P.x, V.x) : Math.min(P.x, V.x) - WL - 40; }
     add('S', 'rain', '1234567', 'r', 'hb', 0, 300, function* (c, A, L, d) {       // they go up; they come down where you were
@@ -1952,6 +1966,7 @@
       curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (arena) c.nopeak = true; if (R.Art.hit7) R.Art.hit7.begin(c);
       if (P.y === 0) face(P); if (V.y === 0) face(V);
       v = x.scene ? { id: x.scene.id, key: clash ? pm + pm : side === 'p' ? pm : rm, fn: x.scene.fn } : x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
+      if (!x.scene && !c.quick && st.act !== 4 && st.act < 8 && P.y === 0 && V.y === 0 && !P.hidden && !V.hidden) yield* st.safe('phrase', phrase(c));
       if (st.act === 6 && (!arena || st.opts.strings) && !P.hidden && P.y === 0 && v.id !== 'cutstrings') {       // something moves you before you do
         tug(P, 6); hand.y -= 3; yield 0.075; P.str = 0.16; lift(P, 0, 0.05, eIn); yield 0.035;
       }
@@ -1960,7 +1975,6 @@
         if (!x.scene && (v.key === 'S' || v.key === 'F')) { LEAD = c.W; ECHO = c.L; }
       }
       c.brief = !!x.brief;                    // a scene he has shown you before: only its last part
-      if (hot > 0.3 && !x.scene && !c.quick && st.act !== 4 && st.act !== 9 && !v.blades && P.y === 0 && V.y === 0 && Math.random() < hot * 0.95) yield* spar(c);      // the later it gets, the less one blow is enough
       if (!(yield* st.safe(v.id, v.fn(c, c.W, c.L, c.d)))) { k = c.done; reset(); halt(P); halt(V); lift(P, 0, 0.1, eIn); lift(V, 0, 0.1, eIn); st.flipY = false; st.rise = 0; c.done = k; }
       LEAD = ECHO = null;
       if (!c.done) { c.done = true; if (x.hit) x.hit(); }
@@ -2158,7 +2172,7 @@
       var d, k, m;
       reset(); d = sgn(V.x - P.x); face(P); face(V); st.top = 'p'; cam.fast = 3; curCol = 9; play(V, 'kneel', 0.2);
       if (kind === 'S') {
-        go(P, V.x - d * 60, 0.4, eIO); cam.zf = 1; yield 0.5; play(P, 'tell_S', 0.5, 0, 3); yield 0.9; impact(2, 1, 1, 1); sil.t = 34; cut(P, 'slash2', 0.05); P.trail = 0.2; go(P, V.x + d * 52, 0.14, eOut); yield 0.05; line(V.x - d * 240, -24, V.x + d * 240, -24, 6, 0.8, 28); sfx('whoosh_s', 0.6); hold(0.2); yield 0.8;
+        go(P, V.x - d * 60, 0.3, eIO); cam.zf = 1; yield 0.3; play(P, 'tell_S', 0.4, 0, 3); yield 0.65; impact(2, 1, 1, 1); sil.t = 34; cut(P, 'slash2', 0.05); P.trail = 0.2; go(P, V.x + d * 52, 0.14, eOut); yield 0.05; line(V.x - d * 240, -24, V.x + d * 240, -24, 6, 0.8, 28); sfx('whoosh_s', 0.6); hold(0.2); yield 0.8;
         sfx('final_blow'); V.white = 30; shake(3); play(V, 'death'); ring(V.x, 3, 160, 0.2, 1.6, 10, 3); for (k = 0; k < 8; k++) { burst('ember', V.x + rnd(-9, 9), -rnd(4, 30), 5, -PI / 2, 1.4, 1.2); burst('ash', V.x + rnd(-9, 9), -rnd(4, 30), 3, -PI / 2, 2, 1.2); yield 0.12; } play(P, 'rise', 0.3); yield 0.45; P.flip = !P.flip; go(P, P.x - d * 6, 0.5, eIO); ring(P.x, 3, 22, 0.2, 0.7, 28, 2); yield 0.5;
       } else if (kind === 'G') {               // the blade goes down
         go(P, V.x - d * 48, 0.4, eIO); cam.zf = 1.3; yield 0.5; play(P, 'tell_S', 0.4, 0, 3); yield 0.9; play(P, 'bow', 0.7); sfx('guard_up', 0.6); yield 0.8; k = prop(0, 'sword', P.x + d * 12, -20, d * 4, 0, 2 * d); yield 0.5; play(V, 'rise', 0.4); yield 0.3; if (wh.on) { wh.fell = 2; dropAll(); } yield 0.4; play(V, 'bow', 0.6); yield 0.7; ring(V.x, 3, 60, 0.2, 1, 28, 2);
@@ -2187,17 +2201,18 @@
     st.kit = { play: play, pose: pose, cut: cut, go: go, hop: hop, lift: lift, halt: halt, line: line, ring: ring, spark: spark, slash: slash, arc: arc, puff: puff, scar: scar, burst: burst,
       blood: blood, kick: kick, shake: shake, punch: punch, impact: impact, blow: blow, blink: blink, vanish: vanish, ghost: ghost, hole: hole, dashTo: dashTo, skidBack: skidBack, slowmo: slowmo, reset: reset, face: face,
       tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin, eDash: eDash,
-      actor: actor, step: step, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
+      actor: actor, step: step, pane: pane, pale: function (g, a, fy) { drawPale(g, a, fy); }, frameOf: frameOf, drawActor: drawActor, drawGhost: drawGhost, drawShadow: drawShadow, cutout: cutout, blade: bladeImg, wheel: wh, recall: recall, sfx: sfx, hold: hold, ts: ts, stroke: stroke, eJerk: eJerk,
       settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD, bell: bell, bellTo: bellTo, tiltTo: tiltTo, toneRing: toneRing, toll: toll1, saw: saw };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
     st.hit = H; st.kit.hit = H || QUIET_HIT;      // the scenes call it without asking
-    st.kit.cam = cam; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
+    st.kit.cam = cam; st.kit.beat = BEAT; st.kit.ts = ts; st.kit.hold = hold; st.kit.sfx = sfx; st.kit.lune = arc; st.kit.wheel = wh; st.kit.col = function (c) { curCol = c; }; st.kit.bounds = bounds;      // press7
     if (R.Places7) R.Places7(st);
     if (R.Last7) R.Last7(st);
     if (R.Soul7Merciful) R.Soul7Merciful(st); if (R.Soul7Deceitful) R.Soul7Deceitful(st);
     if (R.Storm7) st.storm = R.Storm7.create(st);
     if (R.Red7Moves) st.red = R.Red7Moves.create(st);
     if (R.Knot7Moves) st.knot = R.Knot7Moves.create(st);
+    if (R.Echo7Moves) st.echo = R.Echo7Moves.create(st);
     st.setAct(1, {});
     return st;
   }

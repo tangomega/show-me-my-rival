@@ -50,7 +50,7 @@
   // Two bags of compositions, one for steel on steel and one for a blow that lands. A bag is emptied before anything in it comes back.
   var SEQ = { X: ['close', 'eyes', 'low'], H: ['cut', 'thrust', 'flung'] };
   var OLD = { close: 'cut', hands: 'cut', under: 'flung', burst: 'flung', lines: 'thrust', pane: 'thrust', hole: 'flung', ink: 'cut', sweep: 'cut', split: 'thrust' }, FOR = { S: 'cut', G: 'flung', F: 'thrust' };      // names that phrases may still use; the drawing that belongs to a move
-  var BAG = { X: [], H: [] }, lastK = '', swaps = new Float64Array(4), swi = 0, dimAt = -9;
+  var BAG = { X: [], H: [] }, lastK = '', showN = '', lastT = -9, swaps = new Float64Array(4), swi = 0, dimAt = -9;
   function draw1(b, seed) {                  // next out of the bag; a fresh bag never opens with what closed the last
     var g = BAG[b], s = SEQ[b], k, j, t;
     if (!g.length) { for (k = 0; k < s.length; k++) g.push(s[k]); for (k = g.length - 1; k > 0; k--) { j = B.rn(k, seed) * (k + 1) | 0; t = g[k]; g[k] = g[j]; g[j] = t; } }
@@ -60,7 +60,7 @@
   function swapped(t) { swaps[swi = (swi + 1) & 3] = t; }
   function mayFlash(t) { var k, n = 0; for (k = 0; k < 4; k++) if (swaps[k] > 0 && t - swaps[k] < 1.05 && t - swaps[k] > 0.05) n++; return n + 2 <= 3; }      // a drawing is two changes, in and out: never more than three in any second
 
-  function compose() {                       // what is wanted becomes one or two drawings, on the first frame it is seen
+  function compose(h) {                      // what is wanted becomes one or two drawings, on the first frame it is seen
     var o = Q.want, fresh = now() - I.t < 0.05, W1, w, k, t = 0, b;
     Q.want = null; Q.on = true; Q.t0 = now(); Q.i = -1; Q.state = -1; Q.seed = (Q.seed * 5 + 37) & 4095;
     W1 = o.win || (fresh && I.win) || (st.top === 'r' ? X.V : X.P); Q.win = W1; Q.lose = W1 === X.P ? X.V : X.P;
@@ -72,7 +72,8 @@
     Q.dim = X.calm || st.act === 4;
     if (Q.dim) { if (Q.t0 - dimAt < 1.1) { Q.on = false; return; } dimAt = Q.t0; Q.m = 'D'; } else if (w < 2 && !mayFlash(Q.t0)) { Q.on = false; return; }
     if (st.act === 9 && w < 2) { Q.on = false; return; }      // the quiet one keeps its picture: a drawing only for the last blow
-    Q.n = w === 2 && !Q.dim && !o.kind ? 2 : 1; for (k = 0; k < Q.n; k++) { Q.kind[k] = o.kind && o.kind !== 'lock' ? OLD[o.kind] || o.kind : !k && FOR[Q.m] && FOR[Q.m] !== lastK ? (lastK = FOR[Q.m]) : draw1(b, Q.seed + k); if (!PLATE[Q.kind[k]]) Q.kind[k] = 'cut'; Q.ms[k] = w === 2 ? 0.12 : w ? 0.115 : 0.085; t += Q.ms[k]; }
+    if (h > 260) { if (Q.t0 - lastT < (w === 2 ? 0.3 : 0.6) && Q.t0 > lastT) { Q.on = false; return; } }      // the whole screen: one drawing for one moment, and never the same twice
+    Q.n = w === 2 && !Q.dim && !o.kind && h <= 260 ? 2 : 1; for (k = 0; k < Q.n; k++) { Q.kind[k] = o.kind && o.kind !== 'lock' ? OLD[o.kind] || o.kind : !k && FOR[Q.m] && FOR[Q.m] !== lastK ? (lastK = FOR[Q.m]) : draw1(b, Q.seed + k); if (!PLATE[Q.kind[k]]) Q.kind[k] = 'cut'; if (h > 260) { lastT = Q.t0; for (var j = 0; j < 2 && Q.kind[k] === showN; j++) Q.kind[k] = draw1(b, Q.seed + 7 + j); showN = lastK = Q.kind[k]; } Q.ms[k] = w === 2 ? h > 260 ? 0.19 : 0.12 : w ? 0.115 : 0.085; t += Q.ms[k]; }
     Q.tot = t; X.hold(M.min(0.3, t + 0.05)); swapped(Q.t0); swapped(Q.t0 + t);
   }
   function inks(act, m, w) {               // his cloth, the page, ink, light, gold. The clash has the colours of the place, a blow that lands has those of its move
@@ -84,7 +85,7 @@
   function frame(g, h, ox, fy, frozenN) {
     var t, i, k, x, w;
     if (!X || !brush() || (!Q.want && !Q.on)) return false;
-    if (Q.want) compose(); if (!Q.on) return false;
+    if (Q.want) compose(h); if (!Q.on) return false;
     t = now() - Q.t0; if (t < -0.01 || t >= Q.tot - 0.004) { Q.on = false; return false; }
     for (i = 0; i < Q.n - 1 && t >= Q.ms[i] - 0.004; i++) t -= Q.ms[i]; Q.i = i; k = i * 2 + (t > 0.045 && !X.calm ? 1 : 0);
     w = face(Q.win); x = st.act + Q.m + w; if (!PK[x]) PK[x] = inks(st.act, Q.m, w).map(function (c) { return B.pack(c); });
@@ -95,9 +96,11 @@
   // thinks, one after the other in steps far below a frame (page, shape of light, one body, the other, crumbs by the strip), on a table of its own. -> true: nothing left to cut
   var DONE = {}, part = -1, nth = 0, JOB = { l: null, act: 0, h: 0, i: 0, p: 0, d: null };
   function nameOf(kind, w, l, d, s) { return kind + w + l + d + s + PH; }
+  function tall() { return PH > 260; }
+  function comp(kind) { return tall() ? HIGH[kind] : PLATE[kind]; }
   function plate(kind, w, l, d, s) {
     var n = nameOf(kind, w, l, d, s), q = DONE[n]; if (q) { PIC.set(q); return; }
-    part = -1; PLATE[kind](w, l, d, s); crumbs(PH, 0, PH); DONE[n] = PIC.slice(0, W * PH);
+    part = -1; comp(kind)(w, l, d, s); crumbs(PH, 0, PH); DONE[n] = PIC.slice(0, W * PH);
   }
   function mine() { return nth++, part < 0 || nth - 1 === part; }
   function prime(act, h, ms) { var end = performance.now() + ms; while (!cutNext(act, h)) if (performance.now() >= end) return false; return true; }
@@ -110,7 +113,7 @@
     PH = h; while (j.i < j.l.length && !j.p && (q = j.l[j.i], DONE[nameOf(q[0], q[1], q[2], q[3], q[4])])) j.i++;
     if (j.i >= j.l.length) { PH = ph; return true; }
     q = j.l[j.i]; PIC = j.d;
-    if (j.p < 8) { part = j.p; nth = 0; PLATE[q[0]](q[1], q[2], q[3], q[4]); part = -1; } else crumbs(PH, (j.p - 8) * STRIP, (j.p - 7) * STRIP);
+    if (j.p < 8) { part = j.p; nth = 0; comp(q[0])(q[1], q[2], q[3], q[4]); part = -1; } else crumbs(PH, (j.p - 8) * STRIP, (j.p - 7) * STRIP);
     if (j.p++ >= 8 && (j.p - 8) * STRIP >= PH) { DONE[nameOf(q[0], q[1], q[2], q[3], q[4])] = PIC.slice(0, W * PH); j.p = 0; j.i++; }
     PIC = main; PH = ph; return false;
   }
@@ -199,7 +202,7 @@
   function snip(col, p, i0) {
     var n = 0, k, j, a, x, y, y0 = 999, y1 = -999, t, m, o, l, r;
     for (k = i0; k < p.length; k += 2) { x = PEN.ox + p[k] * PEN.c - p[k + 1] * PEN.s; y = PEN.oy + p[k] * PEN.s + p[k + 1] * PEN.c ; if (PEN.f < 0) x = -x; VX[n] = x = x * PEN.z + PEN.x; VY[n++] = y = y * PEN.w + PEN.y; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    y0 = M.max(0, M.floor(y0)); y1 = M.min(PH - 1, M.ceil(y1));
+    y0 = M.max(0, M.floor(y0)); y1 = M.min(PH - 1, M.ceil(y1)); if (y0 < SY0) SY0 = y0; if (y1 > SY1) SY1 = y1;
     for (y = y0; y <= y1; y++) {
       t = y + 0.5; m = 0;
       for (k = 0, j = n - 1; k < n; j = k++) if (VY[k] <= t !== VY[j] <= t && m < 24) { x = VX[k] + (VX[j] - VX[k]) * (t - VY[k]) / (VY[j] - VY[k]); for (a = m++; a > 0 && XS[a - 1] > x; a--) XS[a] = XS[a - 1]; XS[a] = x; }
@@ -210,14 +213,15 @@
   var RIM = [-1, 1, 0, 0, -2, 2, 0, 0, -1, 1, -1, 1, 0, 0, -1, 1, 0, 0, -2, 2, -1, -1, 1, 1];
   // One thing is cut on a sheet of its own (blank, then parts) and laid down with an edge of ink, and round that a rim of the page if something lies behind it: so ink never runs into ink.
   // inside(x, y): only there
-  function blank(flip, mx, my, z) { SHT.fill(9); PEN.d = SHT; PEN.f = flip; PEN.x = mx; PEN.y = my; PEN.z = PEN.w = z; at0(0, 0, 0); }
+  var SY0 = 0, SY1 = 0;                      // the rows of the sheet that have anything on them
+  function blank(flip, mx, my, z) { SHT.fill(9); SY0 = 999; SY1 = -1; PEN.d = SHT; PEN.f = flip; PEN.x = mx; PEN.y = my; PEN.z = PEN.w = z; at0(0, 0, 0); }
   function parts(l) { for (var k = 0; k < l.length; k++) snip(l[k][0] || YOU, l[k], 1); }      // his cloth is a colour of its own, yours has the colour of the page
   var YOU = 0;
   function free(o, v) { return SHT[o] === 9 || SHT[o] === v; }
-  function grow(v, n) { var x, y, o, k, q; for (y = 2; y < PH - 2; y++) for (x = 2, o = y * W + 2; x < W - 2; x++, o++) if (SHT[o] !== 9 && SHT[o] < v && (free(o + 1, v) || free(o - 1, v) || free(o + W, v) || free(o - W, v))) for (k = 0; k < n; k++) { q = o + RIM[k] + RIM[k + 12] * W; if (SHT[q] === 9) SHT[q] = v; } }
+  function grow(v, n) { var x, y, o, k, q; for (y = M.max(2, SY0 - 4); y < M.min(PH - 2, SY1 + 5); y++) for (x = 2, o = y * W + 2; x < W - 2; x++, o++) if (SHT[o] !== 9 && SHT[o] < v && (free(o + 1, v) || free(o - 1, v) || free(o + W, v) || free(o - W, v))) for (k = 0; k < n; k++) { q = o + RIM[k] + RIM[k + 12] * W; if (SHT[q] === 9) SHT[q] = v; } }
   function laid(rim, inside) {
-    var o, n = W * PH, c; grow(10, 4); if (rim) grow(11, 12);
-    for (o = 0; o < n; o++) if ((c = SHT[o]) !== 9 && (!inside || inside(o % W, o / W | 0))) PIC[o] = c === 11 ? 1 : c === 10 ? 2 : c;
+    var o, n = W * M.min(PH, SY1 + 6), c; grow(10, 4); if (rim) grow(11, 12);
+    for (o = W * M.max(0, SY0 - 5); o < n; o++) if ((c = SHT[o]) !== 9 && (!inside || inside(o % W, o / W | 0))) PIC[o] = c === 11 ? 1 : c === 10 ? 2 : c;
   }
   function shape(col, p, flip, mx, my) { PEN.d = PIC; PEN.f = flip; PEN.x = mx; PEN.y = my; at0(0, 0, 0); snip(col, p, 0); }
   // and no crumbs: a patch of fewer than five pixels takes the colour it lies on
@@ -242,8 +246,8 @@
     blank(f, x0, y0, zb); at0(0, 0, a); iron(w, l);
     PEN.z = PEN.w = z; at0(PEN.c * -26 - PEN.s * 14, PEN.s * -26 + PEN.c * 14, 24); parts(ARM[who]); at0(0, 0, a); parts(FISTS); laid(rim);
   }
-  function wedge(who, f, x, y, z, c, k) {    // a face as far as two blades let us see it
-    if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); snip(2, [-90, -90, 90, -90, 90, 90, -90, 90], 0); head(who); laid(0, function (X, Y) { return (90 - X) * f > M.abs(Y - c) * k; });
+  function wedge(who, f, x, y, z, c, k, up) {      // a face as far as two blades let us see it; up: above (-1) or below (1) their cross
+    if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); snip(2, [-90, -90, 90, -90, 90, 90, -90, 90], 0); head(who); laid(0, up ? function (X, Y) { return (Y - c) * up > M.abs(X - 90) * k; } : function (X, Y) { return (90 - X) * f > M.abs(Y - c) * k; });
   }
   var PLATE = {
     close: function (w, l, d, s) {           // blades locked, close on both faces. Who presses is nearer and leans in
@@ -288,14 +292,58 @@
     }
   };
 
+  // The same six for the tall picture (180 by 390, the phone's whole screen): one is low, one is high, and the steel goes through all of it
+  var HIGH = {
+    close: function (w, l, d, s) {           // he cuts down from above, the other holds from below: two faces, one over the other, in the arms of a cross
+      var q = s * 2;
+      page(d, [0, 0, 180, 0, 180, 96, 90, 195, 0, 120], [0, 390, 180, 390, 180, 340, 90, 372, 0, 330], null);
+      bust(w, -d, 90 + d * 8, 88 + q, 1.6, 8, 0); bust(l, d, 90 - d * 16, 300 - q, 1.5, -10, 1);
+      sword(90 + d * 56, 306, 90 - d * 78, 62, -d, 1.05, 1.1, l, 1); sword(90 + d * 58, 84, 90 - d * 80, 344, -d, 1.1, 1.15, w, 1);
+      put(3, s ? [90, 178, 93, 191, 106, 195, 93, 199, 90, 214, 87, 199, 74, 195, 87, 191] : [91, 146, 97, 181, 124, 174, 101, 193, 146, 201, 100, 203, 90, 238, 85, 204, 40, 199, 83, 191, 60, 170, 87, 181], 1);
+    },
+    eyes: function (w, l, d, s) {            // nothing but his eyes above and yours below, and two blades between them from edge to edge
+      var q = s * 2;
+      page(d, null, null);
+      wedge(w, -d, 90 - d * 2, 106 + q, 2.7, 195, 0.6, -1); wedge(l, d, 90 + d * 2, 316 - q, 2.7, 195, 0.6, 1);
+      sword(90 - d * 190, 309, 90 + d * 84, 145, d, 1, 1.9, l, 1); sword(90 + d * 190, 309, 90 - d * 86, 143, -d, 1, 2, w, 1);
+      put(3, s ? [90, 176, 95, 191, 112, 195, 95, 200, 90, 216, 85, 200, 68, 195, 85, 191] : [90, 146, 97, 184, 138, 178, 100, 197, 170, 202, 98, 206, 90, 244, 82, 206, 10, 200, 80, 196, 42, 178, 83, 184], 1);
+    },
+    low: function (w, l, d, s) {             // one stands, the other comes down on him out of the air
+      var q = s * 2;
+      page(d, [0, 0, 180, 0, 180, 60, 90, 150, 0, 90], [0, 352, 180, 368, 180, 390, 0, 390], null);
+      put(3, s ? [122, 110, 132, 146, 180, 130, 144, 162, 180, 200, 132, 180, 122, 230, 112, 180, 40, 220, 100, 164, 20, 120, 110, 146] : [120, 40, 136, 140, 180, 100, 148, 160, 180, 260, 134, 186, 120, 300, 108, 188, 0, 270, 94, 166, 0, 90, 106, 142], d);
+      tower(l, d, 90 - d * 70, 166 + q, 1.3, 0, -24); tower(w, -d, 90 + d * 168, -15 + q, 1.36, 1, 80);
+    },
+    cut: function (w, l, d, s) {             // the stroke has come down through the whole page
+      var q = s * 3;
+      page(d, [0, 0, 110, 0, 0, 190], [180, 270, 180, 390, 60, 390], null);
+      bust(l, -d, 90 + d * (24 + q), 104 - q, 1.75, -30, 0);
+      put(3, s ? [120, 30, 150, 70, 172, 150, 170, 240, 146, 316, 158, 236, 152, 150, 138, 84] : [10, 6, 90, 0, 140, 30, 172, 100, 180, 190, 170, 280, 132, 372, 146, 280, 150, 190, 138, 110, 108, 52, 60, 22], d);
+      bust(w, d, 90 - d * (34 - q), 262, 1.8, 12, 1); sword(90 - d * 6, 346, 90 + d * 86, 372, d, 1.45, 1.3, w, 1);
+    },
+    thrust: function (w, l, d, s) {          // from the lower corner to the upper one: everything lies behind the point
+      var q = s * 3;
+      page(d, [0, 0, 100, 0, 0, 130], [180, 250, 180, 390, 40, 390], null);
+      put(3, s ? [120, 110, 180, 60, 180, 150, 140, 160] : [60, 170, 116, 96, 96, 20, 134, 64, 180, 0, 180, 190, 140, 160, 110, 230, 108, 168], d);
+      bust(l, -d, 90 + d * (22 + q), 92 - q, 1.6, -34, 0);
+      bust(w, d, 90 - d * (46 - q), 262, 1.6, 6, 1); sword(90 + d * 8, 340, 90 + d * (76 + q), 76, d, 1.3, 1.25, w, 1);
+    },
+    flung: function (w, l, d, s) {           // he is thrown as high as the page is; the other has not moved
+      var q = s * 3;
+      page(d, [0, 0, 100, 0, 0, 230], [180, 300, 180, 390, 30, 390], null);
+      put(3, s ? [90, 236, 134, 130, 180, 60, 180, 110, 146, 170] : [56, 300, 92, 190, 130, 90, 160, 0, 180, 0, 180, 100, 146, 176, 100, 262], d);
+      tower(l, -d, 90 + d * (48 + q), 6 - q * 2, 1.2, 1, -62); tower(w, d, 90 - d * (92 - q), 150, 1.34, 1);
+    }
+  };
+
   function tower(who, f, x, y, z, rim, r) {
     var b = BODY[who], h = who === 'you' || who === 'k4' ? 1 : 0, k, n; if (!mine()) return; YOU = who === 'you' ? 1 : 0; blank(f, x, y, z); PEN.r = r || 0; at0(0, 0, 0); parts(b[0]);
     for (k = 0; k < 2; k++) { at0(54, h ? 42 : 36, h ? -4 : -10); PEN.c *= 0.46; PEN.s *= 0.46; if (k) parts(HEAD[who][1]); else if (!h) parts(HEAD[who][0]); at0(0, 0, 0); if (h && k) parts(b[2]); if (!k) { parts(b[1]); if (!h) parts(b[2]); } }
     at0(84, 70, -58); PEN.c *= 0.55; PEN.s *= 0.55; n = who === 'k5' ? 1.7 : who === 'k10' ? 0.7 : 1; iron(n, 136); parts(FISTS); PEN.r = 0; laid(rim);
   }
-  function page(d, a, b) { if (!mine()) return; PIC.fill(1); lay(0, a, d); lay(0, b, d); }
+  function page(d, a, b) { if (!mine()) return; PIC.fill(1); if (a) lay(0, a, d); if (b) lay(0, b, d); }
   function put(c, p, d) { if (mine()) lay(c, p, d); }
-  function lay(c, p, d) { PEN.z = 1; PEN.w = PH / 180; shape(c, p, d, d > 0 ? 0 : W, 0); }      // corners and light reach from edge to edge at any height of the page
+  function lay(c, p, d) { PEN.z = 1; PEN.w = PH / (tall() ? 390 : 180); shape(c, p, d, d > 0 ? 0 : W, 0); }      // corners and light reach from edge to edge at any height of the page
 
   // ================================================================ what is thrown, broken and pushed
   // stone, slate, page, water, plank, plank, glass: half width and depth of a plate, how high it jumps, what lies under it
@@ -344,8 +392,8 @@
   }
   var LATE = 0.12;                           // seconds of moving time: first the shape of the blow, then the bodies part, then what lay on the floor gets up
   function wall(e) {                         // dust with a front: the newest cloud leads, the older ones behind it come apart
-    var A = B.act(e.act), k, n = A.bare ? 2 : e.pw > 0.9 ? 4 : 3, t = B.on2(e.lie) - LATE, x = e.x + e.d * (4 + (38 + 26 * e.pw) * (1 - M.exp(-4 * t))), d, z = M.min(1.5, 0.75 + 0.5 * e.pw); if (t < 0) return; if (thin > 0) t += thin * 0.4;
-    for (k = 0; k < n; k++) { d = (t + (n - 1 - (n - 1 - k)) * 0.05) / (0.085 + 0.02 * e.pw) | 0; if (d > 4) continue; if (A.water || A.wet) B.crown(B.X(x - e.d * k * 13 * M.min(1, t * 9)), B.Y(2), d, z * (1 - 0.14 * k), k & 1 ? -1 : 1, A.dust); else B.puff(B.X(x - e.d * k * 13 * M.min(1, t * 9)), B.Y(2 - (A.up ? d * 3 : 0)), d, z * (1 - 0.14 * k), k & 1 ? -1 : 1, A.dust); }
+    var A = B.act(e.act), k, n = A.bare || e.pw <= 0.9 ? 2 : 3, t = B.on2(e.lie) - LATE, x = e.x + e.d * (4 + (38 + 26 * e.pw) * (1 - M.exp(-4 * t))), d, z = M.min(1.5, 0.75 + 0.5 * e.pw); if (t < 0) return; if (thin > 0) t += thin * 0.4;
+    for (k = 0; k < n; k++) { d = (t + (n - 1 - (n - 1 - k)) * 0.05) / (0.085 + 0.02 * e.pw) | 0; if (d > 4) continue; if (A.water || A.wet) B.crown(B.X(x - e.d * k * 21 * M.min(1, t * 9)), B.Y(2), d, z * (1 - 0.14 * k), k & 1 ? -1 : 1, A.dust); else B.puff(B.X(x - e.d * k * 21 * M.min(1, t * 9)), B.Y(2 - (A.up ? d * 3 : 0)), d, z * (1 - 0.14 * k), k & 1 ? -1 : 1, A.dust); }
   }
   function scraps(e) {                       // a piece or two of his mantle: they fall like cloth, one fold after another, long after the blow
     var A = B.act(e.act), k, s = e.seed + 60, t, x, y, a, w, f, l, S = B.C.sc, n = M.min(2, e.n);
@@ -490,11 +538,11 @@
     var q = R.Engine.real - lampAt; lampK = q < 0 || q > 1.05 ? 1 : q < 0.02 ? lampK : 0.3; if (lampK === 1) lampAt = R.Engine.real; if (Q.on || Q.want || plate) lampK = M.min(lampK, 0.35); else if (lampK === 1 && pw > 0.6) { swapped(lampAt); swapped(lampAt + 0.1); } pw = M.min(1.6, pw) * (st.act === 4 ? 0.6 : 1) * (X.calm ? 0.5 : 1) * lampK; var e = add('lamp', x, y, 1, pw); e.dim = lampK * (st.act === 4 ? 0.5 : 1); e.m = m; return e;
   }
   function shock(x, d, pw) { gust = M.min(1.4, M.max(gust, pw * 0.8)); gustD = d; gx = x; }
-  function doChips(x, y, d, pw, n) { var e = add('chips', x, y, d, pw); e.n = n || 3 + pw * 5 | 0; e.act = st.act; }
+  function doChips(x, y, d, pw, n) { if (B.act(st.act).clean) return; var e = add('chips', x, y, d, pw); e.n = n || 3 + pw * 5 | 0; e.act = st.act; }
   function doSlabs(x, d, pw) { var e; if (st.act === 4 || st.act > 7) { doWall(x, d, pw); if (st.act === 8) doGash(x, d, 40 + 20 * pw | 0); return; } e = add('slab', x, 0, d, pw); e.act = st.act; e.n = 3 + M.round(pw * 1.2); }
   function doWall(x, d, pw) { add('wall', x, 0, d, pw).act = st.act; }
   function doGash(x, d, n) { if (st.act === 9) return; var e = add('gash', x, 0, d, 1); e.n = n; e.act = st.act; }
-  function doAfter(x, y, d, pw) { var e = add('rags', x, y, d, pw); e.act = st.act; e.n = 2 + pw * 2 | 0; if (st.act > 7) return; e = add('fall', x, 0, d, pw); e.act = st.act; e.n = 3 + pw * 3 | 0; }
+  function doAfter(x, y, d, pw) { if (B.act(st.act).clean) return; var e = add('rags', x, y, d, pw); e.act = st.act; e.n = 2 + pw * 2 | 0; if (st.act > 7) return; e = add('fall', x, 0, d, pw); e.act = st.act; e.n = 3 + pw * 3 | 0; }
   function blow(c, how, d, pw, y, col) {
     var m, L = c.L, k, q; if (!X || !brush()) return; m = moveOf(col); tell(L.x - d * 4, y, d, pw, m, c.W, c.fatal, false); for (k = 0; k < 2; k++) { q = TRK[k]; if ((k ? X.V : X.P) === c.W && m !== 'F' && q.n > 1) { q.fast = now(); q.at = -1; q.hit = true; } else { q.fast = -9; q.n = 0; } } dimW = 0; dimT = 0;
     lamp(L.x - d * 6, y, pw, m); if (how === 'slam') { doSlabs(L.x - d * 4, d, pw); doWall(L.x + 6, 1, pw * 0.9); doWall(L.x - 6, -1, pw * 0.6); doChips(L.x, -3, d, pw, 5 + pw * 7 | 0); shock(L.x, d, 0.5 + pw * 0.4); }

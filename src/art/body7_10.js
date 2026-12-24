@@ -142,11 +142,13 @@
   }
   var ONE = ['ww', 'ws'];
 
-  // his thin sword has to be seen before windows that are as pale as it is: ink on both sides of it, and at the point
-  function sword(K, B) {
-    var D = C.D, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, n = M.round(K.L * D * M.max(M.abs(c), M.abs(s))) + 1, q = M.max(2, M.round((b * 2.1 > a ? 1.25 : 1) * D)), bx = M.floor(C.X0 + K.grip[0] * D), by = M.floor(C.Y0 - K.grip[1] * D), t = M.max(1, M.round(D * 0.8)), i, j, k; C.next();
-    if (K.L > 4) for (i = 2; i <= n; i++) { k = M.floor(i * b / a + 0.5); for (j = -t; j < q + t; j++) C.set(st ? bx + sx * k - sx * j : bx + sx * i, st ? by + sy * i : by + sy * k + j, NI[0]); }
-    C.blade(K, B); if (K.L > 4) for (i = 4; i < n - 1; i++) { k = M.floor(i * b / a + 0.5); for (j = 0; j < q; j++) C.set(st ? bx + sx * k - sx * j : bx + sx * i, st ? by + sy * i : by + sy * k + j, j * 2 < q ? BO[5] : ST[4]); }
+  // His thin sword has to be seen before windows that are as pale as it is: a white line, one of steel that ends before the point, and on that side alone one of ink. The rig would put ink all round it, so only the hilt is drawn with the body
+  // and the steel is laid on last (after): over him if the arm is the near one, else only where nothing is
+  var SW = 0;
+  function sword(K, B, near) { var l = K.L; K.L = M.min(l, 4); C.blade(K, B); K.L = l; SW = near ? 1 : -1; }
+  function steel(K, over) {
+    var D = C.D, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, n = M.round(K.L * D * M.max(M.abs(c), M.abs(s))) + 1, q = M.max(1, M.round(D * 0.7)), bx = M.floor(C.X0 + K.grip[0] * D), by = M.floor(C.Y0 - K.grip[1] * D), i, j, k, m;
+    for (i = M.round(3 * D); i <= n; i++) { k = M.floor(i * b / a + 0.5); m = i > n * 0.8 ? 0 : q; for (j = 0; j < (i > n - 2 * D ? q : q + m + q); j++) C.glow(st ? bx + sx * k - sx * j : bx + sx * i, st ? by + sy * i : by + sy * k + j, j < q ? BO[5] : j < q + m ? ST[4] : NI[0], over); }
   }
 
   function sheath(K) {
@@ -169,9 +171,9 @@
       { id: 'queue', chain: true, N: 5, len: 9, w: 1.6, wid: tailW, ph: 1, air: 2.6, mem: 0.01, at: function (K, o) { o[0] = K.head[0] - K.F[0] * 4.8 - K.U[0] * 2.4; o[1] = K.head[1] - K.F[1] * 4.8 - K.U[1] * 2.4; o[2] = -1; }, still: true, col: tailCol, solid: false }
     ],
     // the sword at his hip: a thin dark sheath, one pixel, only where nothing is
-    after: function (C, K) { if (K.planted && K.sb) sheath(K); if (SIGN.on) signs(K); SIGN.on = false; },
+    after: function (C, K) { if (K.planted && K.sb) sheath(K); else if (SW && K.L > 4) steel(K, SW > 0); if (SIGN.on) signs(K); SIGN.on = false; },
     draw: function (C, K) {
-      undo(); var B = this, near = K.swN && !K.sb, own = K.planted && K.sb;                             // own: the sword hangs at his hip, both hands are free
+      undo(); SW = 0; var B = this, near = K.swN && !K.sb, own = K.planted && K.sb;                             // own: the sword hangs at his hip, both hands are free
       C.next(); C.sheet(K.queue, 0); C.next(); C.sheet(K.coat, -1);
       if (!near && !own) { C.arm(K, B, false, 1); forearm(K, false); sword(K, B); }
       if (!K.off) { C.arm(K, B, true, 1); forearm(K, true); }
@@ -181,7 +183,7 @@
       if (K.off && own) forearm(K, true);
       if (near || own) C.arm(K, B, false, 1);
       face(K);
-      if (near) sword(K, B);
+      if (near) sword(K, B, true);
       if (K.off && !own) forearm(K, true);
       if (near || own) forearm(K, false);
     }

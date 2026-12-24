@@ -628,7 +628,7 @@ function sVictory() {
     while (!btn('AGAIN') && n < 900) { if (taps) { down(90, 30); up(90, 30); } step(); n++; }
     ok(n / 60 <= (taps ? 3 : 5.5), 'AGAIN after ' + (n / 60).toFixed(1) + ' s' + (taps ? ' of tapping' : ''));
     ok(!left() && rec.sfx.includes('final_blow') && rec.sfx.includes('bell'), 'the landing must play before AGAIN');
-    frames(100); ok(rec.sfx.filter(s => s === 'unlock').length === 12, 'all 12 unlocks fall in within 1.7 s of AGAIN');
+    frames(100); ok(rec.sfx.filter(s => s === 'unlock').length === 4, 'four of 12 unlocks fall in within 1.7 s of AGAIN');
     console.log('victory: AGAIN after ' + (n / 60).toFixed(2) + ' s' + (taps ? ', tapping' : ''));
   }
   G.last.firstWin = true; G.last.unlocks = plainUnlocks(['win_3']);

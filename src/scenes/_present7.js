@@ -109,7 +109,13 @@
       6: function* () {                        // his strings are cut. So are yours; and yet you get up
         k.cam.hold = 90; k.cam.zf = 1; k.cam.fast = 2; V.str = 0.8; sfx('yank'); yield 0.3; V.str = 0; k.play(V, 'death', 0.5); sfx('clank', { pitch: 0.7 }); yield 0.42; jump(1); k.pose(P, 'kneel', 1); k.puff(P.x, 0, true); sfx('step', { pitch: 0.5 }); yield 0.45; P.str = 1.2; sfx('yank', { pitch: 1.3 }); k.play(P, 'launch', 0.3); k.lift(P, -16, 0.16); yield 0.26; P.str = 0; k.lift(P, 0, 0.14, k.eIn); yield 0.14; k.play(P, 'land', 0.24); k.shake(2); k.go(P, V.x - side() * 34, 0.5, k.eIO); yield 0.45;
       },
-      7: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; V.white = 60; k.burst('shard', V.x, -26, 26, -Math.PI / 2, 4, 1.4); sfx('glass_storm'); V.hidden = true; yield 0.45; jump(1); k.play(P, 'guard', 0.2); yield 0.4; for (var i = 0; i < 3; i++) { P.flip = !P.flip; k.go(P, P.x + (P.flip ? -8 : 8), 0.24, k.eIO); sfx('step', { pitch: 0.8 + i * 0.1, vol: 0.5 }); yield 0.3; } k.play(P, 'idle'); }
+      7: function* () { k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 1.6; V.white = 60; k.burst('shard', V.x, -26, 26, -Math.PI / 2, 4, 1.4); sfx('glass_storm'); V.hidden = true; yield 0.3; jump(1);
+        for (var i = 0, d = side(); i < 4; i++) {          // he comes out of one mirror after another, and goes to pieces each time. Not the fourth
+          d = -d; k.pane(P.x + d * 44, 0.4); k.halt(V); V.x = V.px = P.x + d * 44; V.y = 0; V.hidden = false; V.white = 40; k.face(V); k.cut(V, i & 1 ? 'slash2' : 'strike', 0.12); k.go(V, P.x + d * 30, 0.12, k.eIn); yield 0.08; k.face(P); k.cut(P, i & 1 ? 'strike' : 'slash2', 0.08); k.go(P, P.x + d * 5, 0.1); yield 0.07; k.arc(P, i & 1, 28, i === 3); sfx('glass_storm', { pitch: 1 + i * 0.12, vol: 0.6 }); k.shake(2 + i);
+          if (i < 3) { k.burst('shard', V.x, -26, 14, d > 0 ? 0 : Math.PI, 2, 1.2); V.hidden = true; yield 0.17 - i * 0.03; }
+        }
+        k.play(V, 'stagger', 0.4); k.go(V, V.x + d * 16, 0.4, k.eOut); yield 0.42; k.play(V, 'kneel', 0.3); k.play(P, 'land', 0.2); yield 0.4;
+      }
     };
 
     function* run(f) { S.bub = null; k.reset(); st.busy = true; yield* f(); st.busy = false; settle(); }
@@ -151,6 +157,9 @@
     api.over = function (g) {
       var h;
       if (veil > 0.01 && !(o.wide && o.wide())) { g.fillStyle = hex(1); h = Math.ceil(L.arenaY * veil); g.fillRect(0, 0, 180, h); h = Math.ceil((E.H - L.bandY) * veil); g.fillRect(0, E.H - h, 180, h); }
+      if (title && title.act !== 4 && o.wide && o.wide() && !(title.out > 0.2)) {      // the picture stops for a name: a band of nothing across it
+        h = Math.round(Math.min(1, title.t * 5) * (title.why && title.t > 0.8 ? 30 : 17) * (title.out ? 1 - title.out * 5 : 1)); g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 74 - 17, 180, 17 + h); g.fillStyle = hex(3); g.fillRect(0, L.arenaY + 74 + h, 180, 1);
+      }
       if (title && NAME[title.act] && !(title.out && Math.floor(title.out * 20) & 1)) { NAME[title.act](g, title.text, L.arenaY + 26 + Math.round(40 * (o.wide ? o.wide() : 0)), title.t); if (title.why && title.t > 0.8 && veil > 0.9) R.Font.draw(g, title.why, 90, o.wide && o.wide() ? L.arenaY + 92 : L.bandY + 12, title.col, C1); }
     };
     return api;
