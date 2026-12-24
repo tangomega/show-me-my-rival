@@ -9,7 +9,7 @@
   M.stage = function (C) {
     var st = C.st, k = C.k, P = C.P, V = C.V, o = C.o, E = C.E, cam = st.cam, ART = R.Art.ROOMS.stage, last = -1, had = 0, struck = false;
     function sfx(n, p, v) { C.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); }
-    o.you = P; o.who = V; o.gone = {}; o.hot = { S: 0, G: 0, F: 0 }; o.sway = 0;
+    o.you = P; o.who = V; o.gone = {}; o.hot = { S: 0, G: 0, F: 0 }; o.held = { S: 0, G: 0, F: 0 }; o.sway = 0;
     o.fl = { on: 0, k: 0, x: 0, y: 0, cut: 0, tip: 0, d: 1, front: 0 };
     o.bags = [{ on: 0, x: 0, y: 0 }, { on: 0, x: 0, y: 0 }]; o.traps = [{ x: 0, u: 0 }, { x: 0, u: 0 }]; o.ropes = [{ x: 0, a: null }, { x: 0, a: null }];
     o.spot = { x: 90, u: 0 }; o.sheet = o.rip = o.sheetX = o.fall = o.close = o.peek = o.ovation = o.house = o.pool = o.gaze = 0; o.gx = 1; o.gy = 41;
@@ -42,7 +42,7 @@
       c.o.hit = function () {
         if (hit) hit();
         struck = true;
-        if (c.o.lamp && A === P) { o.hot[m] = 1; E.tween(o.hot, m, 0, 0.5, 'in'); i = MOVES.indexOf(m); k.spark(lampX(i), ART.LY, 16, PI / 2, 2.4, 190, 23, [19, 28, 30][i]); o.sway = 0.5; E.tween(o, 'sway', 0, 0.6); }
+        if (c.o.lamp && A === P) { o.held[m] = 1; i = MOVES.indexOf(m); k.spark(lampX(i), ART.LY, 16, PI / 2, 2.4, 190, 23, [19, 28, 30][i]); o.sway = 0.5; E.tween(o, 'sway', 0, 0.6); }
         if (c.o.dark) for (i = 0; i < 3; i++) if (was.indexOf(MOVES[i]) >= was.length - c.o.dark && was.indexOf(MOVES[i]) >= 0) { o.gone[MOVES[i]] = 1; k.burst('shard', lampX(i), ART.LY, 9, PI / 2, 2.6, 1.2); k.burst('ash', lampX(i), ART.LY - 4, 5, -PI / 2, 1, 1.6); sfx('crack', 1.3, 0.6); }
       };
     }
@@ -135,7 +135,7 @@
         ['S', 'G', 'F', 'SS', 'GG', 'FF'].forEach(function (cell) {
           st.variants[cell].forEach(function (v) {
             var fn = v.fn;
-            v.fn = function* (c, A, L, d) { strike(); lamps(c, A); yield* fn(c, A, L, d); o.fl.on = 0; o.sheet = o.rip = 0; o.ropes[0].a = null; o.spot.u = 0; o.stand = 0; };
+            v.fn = function* (c, A, L, d) { strike(); lamps(c, A); yield* fn(c, A, L, d); MOVES.forEach(function (m) { if (o.held[m]) E.tween(o.held, m, 0, 0.2, 'in'); }); o.fl.on = 0; o.sheet = o.rip = 0; o.ropes[0].a = null; o.spot.u = 0; o.stand = 0; };
           });
         });
       },

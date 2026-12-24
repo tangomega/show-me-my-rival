@@ -276,7 +276,7 @@
   function burn(o, i) {
     var m = MOVES[i], v = o.lamp ? num(o.lamp[m]) : 0;
     if (o.wait === m || (o.gone && o.gone[m])) v = 0;
-    return Math.max(v, o.hot ? num(o.hot[m]) : 0);
+    return Math.max(v, o.hot ? num(o.hot[m]) : 0, o.held ? num(o.held[m]) : 0);
   }
   function lit(o) { return clamp(burn(o, 0) + burn(o, 1) + burn(o, 2), 0, 3); }
 
