@@ -485,7 +485,8 @@
       xl.lost = true;
 
       var base = BASE[wm];
-      if (al && w === 'r') base = Math.max(1, base - R.Altar.TUNE.SOFT);      // a long fight: what fills it is the count of the blows, not one of them
+      if (al && al.ink) base = R.Weigh7.base(duel, w, pm, rm);        // the Page: as many as it has strokes
+      else if (al && w === 'r') base = Math.max(1, base - R.Altar.TUNE.SOFT);      // a long fight: what fills it is the count of the blows, not one of them
       xw.base = xl.base = base;
       var dmg = runDamageHooks('outDamage', W, xw, base);
 
@@ -538,6 +539,7 @@
       }
       if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
       if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
+      if (al && dmg > R.Altar.TUNE.LEFT.RUBBED && R.Altar.rubbed(duel, w, wm)) { dmg = R.Altar.TUNE.LEFT.RUBBED; res.rubbed = true; ev.push({ t: 'rubbed', side: w, move: wm }); }
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
@@ -673,6 +675,7 @@
         if (r.six) v += r.dmgR - R.Altar.TUNE.V_FELL * r.dmgR - (r.six.none ? R.Altar.TUNE.V_NONE : 0);     // counted in ghosts, not in health
         if (r.poiseP !== undefined) v += R.Altar.TUNE.V_STRAIN * (r.poiseP - r.poiseR) + (c.altar.stolen ? R.Altar.TUNE.V_HOLD : 0);
         if (c.altar && c.altar.str) v -= BREAK_VALUE * ((c.altar.str.open || 0) - (duel.altar.str.open || 0));   // it opens when the string ends
+        if (c.altar && !c.over) v += R.Weigh7.value(c);
         if (trialOf(c)) v += R.Trials.value(duel.trial, c);
         if (c.over === 'r') v += LETHAL_VALUE;  // the cell kills the player
         if (c.over === 'p') v -= LETHAL_VALUE;  // the cell kills the Rival

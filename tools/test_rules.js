@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
+  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -84,16 +84,17 @@ function msDiff(got, want) {
 const FIGHTS = [
   { id: 'S', lead: 'S', form: [1, 2, 3, 4], wheel: 'SSSSGF' }, { id: 'G', lead: 'G', form: [1, 5, 6, 4], wheel: 'GGGSFB' },
   { id: 'F', lead: 'F', form: [1, 7, 2, 4], wheel: 'FFFFFF' }, { id: 'even', lead: 'even', form: [1, 6, 7, 4], wheel: 'SGFSGF' },
-  { id: 'six', lead: 'G', form: [8, 5, 2, 4], wheel: 'SGFBSG' }      // the second opening
+  { id: 'six', lead: 'G', form: [8, 5, 2, 4], wheel: 'SGFBSG' },      // the second opening
+  { id: 'new', lead: 'even', form: [1, 11, 12, 4], wheel: 'GSFGSF' }
 ];
-// Rows expected from the walk: 5 fights x (6 duels + 4 acts).
-const ROWS_EXPECTED = 50;
+// Rows expected from the walk: 6 fights x (6 duels + 4 acts).
+const ROWS_EXPECTED = 60;
 
 // Which rule cards (R.Text.rules ids) explain each live rule. A live rule needs one of them shown first.
 const RULE_CARDS = {
   calls: ['called_shot'],
   'floor=1': ['embers', 'bell_1', 'reflection', 'hours'],
-  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'], act8: ['six'], learn: ['learn'], burn: ['burn'], returns: ['returns'],
+  act1: ['balance'], wheel: ['wheel'], edge: ['edge'], scar: ['scars'], act2: ['law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo'], act3: ['thief'], act4: ['open_mind'], act5: ['toll'], act6: ['wager'], act7: ['late'], act11: ['scale'], act12: ['page'], act8: ['six'], learn: ['learn'], burn: ['burn'], returns: ['returns'],
   'floor=2': ['bell_2'],
   'floor=3': ['bell_3'],
   'stance=none': ['blank'],
@@ -135,7 +136,7 @@ const CARD_SITES = [
 ];
 
 const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
-const CHANGE_KNOWN = [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror'];        // by the movement entered (cfg.act)
+const CHANGE_KNOWN = [null, null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror', null, null, null, 'fall', 'cut'];        // by the movement entered (cfg.act)
 const STANCE_KNOWN = [null, 'none'];
 const CFG_KEYS = ['n', 'name', 'rivalHp', 'exploit', 'honesty', 'tau', 'rivalBoons', 'variant', 'phase', 'phases', 'last', 'floor', 'calls',
   'stance', 'mimic', 'innate', 'fortify', 'copyBoons', 'heal', 'who', 'mask', 'arena', 'witch', 'music', 'change', 'cards', 'later', 'act', 'swap', 'law', 'maxR', 'hard', 'room', 'ramp'];      // ramp: the Six get harder one by one
@@ -320,7 +321,7 @@ function checkLook(rows, faces, cues) {
     for (const key of Object.keys(b)) ok(FACE_KEYS.includes(key), { check: 'd', face: b.id, msg: 'unclassified face field "' + key + '": classify it in tools/test_rules.js' });
   }
   R.Run.MOVEMENTS.forEach((ph, i) => {
-    if (i === 0) { ok(ph === null, { check: 'd', msg: 'MOVEMENTS[0] must be null' }); return; }
+    if (i === 0 || i === 9 || i === 10) { ok(ph === null, { check: 'd', msg: 'MOVEMENTS[' + i + '] must be null' }); return; }
     if (!ok(!!ph && typeof ph === 'object', { check: 'd', msg: 'movement ' + i + ' is not an object: ' + JSON.stringify(ph) })) return;
     ok(ph.act === i, { check: 'd', msg: 'movement ' + i + ' says act ' + ph.act });
     for (const key of Object.keys(ph)) ok(PHASE_KEYS.includes(key), { check: 'd', msg: 'movement ' + i + ': unclassified field "' + key + '": classify it in tools/test_rules.js (and in RULE_CARDS if it is a rule)' });
@@ -571,7 +572,7 @@ function checkSimView(simText, fails) {
   const heldPart = norm1(kept).split('function pressOn(').slice(1).join('').split('function fight(')[0];
   const picks = heldPart.split(HELD_ARGS);
   if (picks.length !== 2 || picks[0].split(HELD_SEAL + ' ' + HELD_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|PRESS)\b/.test(picks[1])) bad('what a bot sees of a held blow changed (pinned: HELD_SEAL, HELD_PICK, HELD_ARGS)');
-  const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function heaveOn(')[0].split('function echoOn(')[0].split('function knotOn(')[0].split('function pressOn(')[0].split(ROW_ARGS);
+  const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function weighOn(')[0].split('function echoOn(')[0].split('function knotOn(')[0].split('function pressOn(')[0].split(ROW_ARGS);
   if (rows.length !== 2 || rows[0].split(ROW_SEAL + ' ' + ROW_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|ROW)\b/.test(rows[1])) bad('what a bot sees of a row changed (pinned: ROW_SEAL, ROW_PICK, ROW_ARGS)');
   if (norm1(kept).split('function echoOn(').slice(1).join('').split('function knotOn(')[0].split(ECHO_SEAL + ' ' + ECHO_PICK).length !== 2) bad('what a bot sees of the same second again changed (pinned: ECHO_SEAL, ECHO_PICK)');
   const house = norm1(kept).split('function heaveOn(').slice(1).join('').split('function shapeOn(')[0].split(HEAVE_ARGS);

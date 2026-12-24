@@ -6,6 +6,7 @@ require(path.join(src, 'core', 'rng.js'));
 require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'weigh7.js'));
 require(path.join(src, 'game', 'lesson7.js'));
 require(path.join(src, 'game', 'karma.js'));
 require(path.join(src, 'game', 'forge.js'));
@@ -133,7 +134,7 @@ section('0. Boon table sanity');
   console.log('  44 boons (14C/14U/16R, 21 both / 6 rival / 17 player, 28 open), 6 relics, 28 unlock items / 23 conditions');
   console.log('  longest desc: ' + maxLen + ' chars');
   eq(RUN.DUELS.slice(1).map(d => d.rivalHp).join(','), '6,8,9,10,11,11,8', 'duel HP table');
-  eq(RUN.MOVEMENTS.slice(1).map(p => p.hp).join(','), '11,14,11,17,12,11,12,6', 'every movement gives its own HP');
+  eq(RUN.MOVEMENTS.filter(p => p).map(p => p.hp).join(','), '11,14,11,16,12,11,12,6,12,11', 'every movement gives its own HP');
   eq(RUN.HEAL, 5, 'HEAL'); eq(RUN.PLAYER_MAX_HP, 26, 'PLAYER_MAX_HP');
   eq(RUN.PHASE2_HEAL, 4, 'PHASE2_HEAL (the finisher G)');
 })();
@@ -1326,7 +1327,7 @@ section('4d. The seventh fight: every form walks its movements with the rules th
   eq(RUN.repairMeta({ bosses: { max: 4, hi: 4, wins: { hours: 2 }, last: 'hours' } }).bosses.wins.hours, 2, 'and keeps its record');
   eq(RUN.bossOf({}).id, 'unmasked', 'a run saved before the faces existed'); eq(RUN.bossOf({ boss: 'hours' }).id, 'unmasked', 'a run that was to meet another face');
   eq(RUN.phaseCount({ boss: 'hours' }), 4, 'four movements');
-  RUN.MOVEMENTS.slice(1).forEach((ph, i) => {
+  RUN.MOVEMENTS.slice(1, 9).forEach((ph, i) => {
     eq(ph.act, i + 1, 'movement id'); eq(ph.change || null, [null, 'fall', 'cut', 'unmask', 'toll', 'wager', 'mirror', null][i], ph.name + ': how it arrives'); eq(ph.music, 'altar' + (i === 7 ? 1 : i + 1), 'music');
     ok(ph.floor === undefined || (ph.floor >= 0 && ph.floor <= 3), ph.name + ' floor in range');
   });

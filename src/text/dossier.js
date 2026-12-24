@@ -648,6 +648,8 @@
     fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
     fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },
     fierce_6: { name: "FIERCER", line: "You met that challenge. The stake starts at 2." },
+    fierce_11: { name: "FIERCER", line: "You met that challenge. Your falls cost 1 more." },
+    fierce_12: { name: "FIERCER", line: "You met that challenge. Its moves are only rubbed out to 2." },
     fierce_7: { name: "FIERCER", line: "You met that challenge. The late blow hits for 2." },
     returns: { name: "ONCE MORE", line: "One rule of tonight comes back." },
     six: { name: "THE SIX", line: "Each shrugs off the blow that ended it, once." },
@@ -664,6 +666,11 @@
     left_3: { name: "ONE OF PAPER", line: "It stands before the Rival. Your first hit only cuts it, but shakes the Rival twice as much." },
     left_5: { name: "THE BELL CAME ALONG", line: "Every 3rd exchange it falls, and all hits are doubled." },
     left_6: { name: "HEALTH HANGS HERE", line: "Win two exchanges running and you get 3. So can it." },
+    scale: { name: "THE SCALE", line: "Strike weighs 2, Guard 1, Feint 0. The heavier move sinks. Three steps down, you fall." },
+    page: { name: "THE PAGE", line: "A move hits for its strokes. Played, it drops to 1. The others grow by 1, up to 3." },
+    page_2: { name: "THREE STROKES", line: "One lands at once. The other two cut deeper, or they heal you. You say which." },
+    left_11: { name: "THE FLOOR STILL TIPS", line: "Lose two exchanges running and you slide: the next hit you take is 1 more. So does it." },
+    left_12: { name: "RUBBED OUT", line: "The last blow each of you drew back there is rubbed out. It takes 2 at most." },
     left_7: { name: "A PANE CAME ALONG", line: "Your move of two turns ago strikes again. If it wins, it takes 1. If it loses, you do." },
     late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }
   };
@@ -742,6 +749,8 @@
     seventh_act_5: "THE TOLL",
     seventh_act_6: "THE WAGER",
     seventh_act_7: "THE LATE MIRROR",
+    seventh_act_11: "THE SCALE",
+    seventh_act_12: "THE PAGE",
     seventh_act_8: "THE SIX",
     // THE SIX: the line under the six (what cannot fell the one that stands there), the tag on that button, what a blow did
     seventh_six_law: "{move} CANNOT FELL THIS ONE",

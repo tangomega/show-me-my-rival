@@ -638,6 +638,7 @@
   // ------------------------------------------------------------------ input
   function btnAt(x, y) {
     if (y < L.btnY || y >= L.btnY + L.btnH) return null;
+    if (S.two) return x < 90 ? 'S' : 'G';      // weigh7: two wide ones
     for (var i = 0; i < 3; i++) { var m = MOVES[i]; if (x >= BTN_X[m] && x < BTN_X[m] + 56) return m; }
     return null;
   }

@@ -48,7 +48,7 @@ const MIN = {
 };
 // The seventh fight (SEVENTH.md): category -> least lines.
 const SEVENTH = {
-  intro_1: 6, m2: 6, m3: 6, m4: 6, m5: 6, m6: 6, m7: 6, mem_S: 4, mem_G: 4, mem_F: 4, string: 8,
+  intro_1: 6, m2: 6, m3: 6, m4: 6, m5: 6, m6: 6, m7: 6, m11: 6, m12: 6, mem_S: 4, mem_G: 4, mem_F: 4, string: 8,
   lesson_SS: 2, lesson_SG: 2, lesson_SF: 2, lesson_GS: 2, lesson_GG: 2, lesson_GF: 2, lesson_FS: 2, lesson_FG: 2, lesson_FF: 2, lesson_tb: 2, lesson_tc: 2, lesson_tl: 2, lesson_none: 2, lesson_hit: 4, lesson_drop: 3,
   lie_hit: 6, deduced: 8, string_clean: 5,
   balance_p: 6, balance_r: 6, steal_S: 4, steal_G: 4, steal_F: 4, return: 5, mind: 6, mind_right: 5, mind_wrong: 5, clash4: 4,
@@ -241,7 +241,7 @@ const Font = globalThis.RIVAL.Font;
   // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
   const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
     'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
-    'act_5 act_6 act_7 act_8 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise hold_clash toll toll_0 double bet stake bet_line late habit_c habit_r habit_p habit_drop lesson_waits lesson_hit lesson_less lesson_drop ' +
+    'act_5 act_6 act_7 act_8 act_11 act_12 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning hold_poise hold_clash toll toll_0 double bet stake bet_line late habit_c habit_r habit_p habit_drop lesson_waits lesson_hit lesson_less lesson_drop ' +
     'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
   for (const k of UI7) {
     const v = T.ui['seventh_' + k];

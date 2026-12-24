@@ -72,23 +72,26 @@
     { act: 1, name: 'The Altar', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival', music: 'altar1', cards: ['balance', 'wheel'], later: ['habit', 'edge', 'stagger', 'hand_S', 'hand_G', 'hand_F', 'hand_B', 'learn', 'wheel_3', 'scars'] },
     { act: 2, name: 'The Storm', hp: 14, exploit: 0.90, honesty: 0.45, who: 'rival2', witch: true, music: 'altar2', change: 'fall', cards: ['law'] },
     { act: 3, name: 'The Thief', hp: 11, exploit: 0.90, honesty: 0.40, who: 'rival2', witch: true, music: 'altar3', change: 'cut', cards: ['thief'], later: ['burn'] },
-    { act: 4, name: 'Show Me My Rival', hp: 17, exploit: 0.75, honesty: 0.38, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'returns'] },
+    { act: 4, name: 'Show Me My Rival', hp: 16, exploit: 0.75, honesty: 0.38, who: 'mirror', music: 'altar4', change: 'unmask', cards: ['open_mind', 'returns'] },
     { act: 5, name: 'The Toll', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar5', change: 'toll', cards: ['toll'], later: ['toll_2'] },
     { act: 6, name: 'The Wager', hp: 11, exploit: 0.90, honesty: 0.42, who: 'rival', mask: 'jester', music: 'altar6', change: 'wager', cards: ['wager', 'wager_2'] },
     { act: 7, name: 'The Late Mirror', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'mirror', cards: ['late'], later: ['late_2'] },
     // ramp: how true their stances are and how hard they read you, one by one. The first was honest; the last knew you.
     { act: 8, name: 'The Six', hp: 6, exploit: 0.80, honesty: 0.55, who: 'rival', music: 'altar1', cards: ['six', 'six_2'], later: ['stagger', 'six_3', 'six_4'],
-      ramp: { honesty: [0.74, 0.64, 0.55, 0.48, 0.42, 0.36], exploit: [0.70, 0.78, 0.84, 0.90, 0.95, 1] } }
+      ramp: { honesty: [0.74, 0.64, 0.55, 0.48, 0.42, 0.36], exploit: [0.70, 0.78, 0.84, 0.90, 0.95, 1] } },
+    null, null,
+    { act: 11, name: 'The Scale', hp: 12, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar3', change: 'fall', cards: ['scale'] },
+    { act: 12, name: 'The Page', hp: 11, exploit: 0.90, honesty: 0.42, who: 'rival2', music: 'altar7', change: 'cut', cards: ['page'], later: ['page_2'] }
   ];
-  var MIDDLE = [2, 3, 5, 6, 7], OPENINGS = [1, 8], FORM = [1, 2, 3, 4];
+  var MIDDLE = [2, 3, 5, 6, 7, 11, 12], OPENINGS = [1, 8], FORM = [1, 2, 3, 4];
   // What the finale changes by the rule it brings back (altar.rule): strings pay a player who reasons, the others do not
   // pay as well, so he brings less to them.
   var RETURNS = { 2: {}, 5: { hp: 14 }, 6: { hp: 15 }, 7: { hp: 16 } };
   // The moment of a card that waits: a `when` of R.Altar.happened.
   var WHEN = {
     open_mind: 'played', lean_S: 'played', lean_G: 'played', lean_F: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
-    left_2: 'turn_2', left_3: 'turn_2', left_5: 'turn_2', left_6: 'turn_2', left_7: 'turn_2',
-    toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'turn_2', jester: 'turn_2', borrower: 'turn_2'
+    left_2: 'turn_2', left_3: 'turn_2', left_5: 'turn_2', left_6: 'turn_2', left_7: 'turn_2', left_11: 'turn_2', left_12: 'turn_2',
+    page_2: 'turn_2', toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'turn_2', jester: 'turn_2', borrower: 'turn_2'
   };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
   var LEADS = {
@@ -447,7 +450,7 @@
   // What the numbers on the buttons already count, or what says itself when it happens. No card and no line on the ? page.
   var COUNTED = { scars: 1, hand_S: 1, hand_G: 1, hand_F: 1, hand_B: 1, learn: 1, edge: 1, burn: 1, six_3: 1, six_4: 1, wheel_2: 1, wheel_3: 1, bulwark: 1, borrower: 1, jester: 1 };
   // Cards that only mean something while their movement (or its rule, in the finale) is on.
-  var LOCAL = { left_2: 1, left_3: 1, left_5: 1, left_6: 1, left_7: 1, six_3: 1, six_4: 1, bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
+  var LOCAL = { left_2: 1, left_3: 1, left_5: 1, left_6: 1, left_7: 1, left_11: 1, left_12: 1, page_2: 1, six_3: 1, six_4: 1, bulwark: 1, jester: 1, borrower: 1, burn: 1, toll_2: 1, late_2: 1 };
   // The waiting cards whose moment is now, each of them once per fight: [R.Text.rules ids]. res: the result just resolved, or
   // null at the start of a turn (after R.Combat.beginTurn). What was told is kept on the run (run.told7: 1 its moment
   // came, 2 it was on a card, _altar.js), so a reload does not tell it twice.
@@ -462,7 +465,7 @@
   function ruleFor(run) {
     var f = formOr(run.form7) || FORM, l = R.Karma.last(run.scars);
     if (l) return l;
-    return f.indexOf(2) >= 0 ? 2 : f[f.length - 2] !== 3 ? f[f.length - 2] : f[f.length - 3];
+    return f.indexOf(2) >= 0 ? 2 : f.filter(function (x) { return x > 4 && x < 8; }).pop() || 2;      // the thief, the scale and the page do not come back there
   }
   function opened(run) { return (formOr(run.form7) || FORM)[0]; }
   function opensWithString(run) { return !run.swap && !soul7(run) && (run.memory7 === 'S' || run.lead7 === 'S'); }
@@ -527,7 +530,7 @@
   // Who called stage k of this run's seventh fight, when that stage is the one that ending calls (an old save may differ).
   function cause7(run, k) {
     var f = formOr(run.form7), last = !!f && k === f.length, n = f ? f.length : 6, c = R.Karma.cause(run.scars, k, n);
-    return c && f && (k === 1 || last || R.Karma.stage(run.scars, k, n) === f[k - 1]) ? c : null;
+    return c && f && (k === 1 || last || n > 4 || R.Karma.stage(run.scars, k, n) === f[k - 1]) ? c : null;
   }
   // Fixes run.form7, run.wheel7 and run.lead7, once: called when duel 7 starts, and never recomputed after.
   function build7(run) {
@@ -719,7 +722,7 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), left: leftBy(run, k), stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), left: leftBy(run, k), move: old ? old.r.moves[old.r.moves.length - 1] : null, mine: old ? old.p.moves[old.p.moves.length - 1] : null, stage: k, places: D.act === 4 && mixed7(run) && formOr(run.form7) && run.form7.length > 5 ? run.form7 : null, safe: oa ? oa.safe : 0, least: leastOf(run), seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, true9: !oa || !!oa.true9, deeds: oa ? oa.deeds : null, stain: k === R.Karma.TUNE.LAST_G ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed), lesson: oa ? oa.lesson : R.Lesson7.fresh(run.lesson7),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= R.Altar.SHUTS ? shut[k] : null
     })));
     if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });

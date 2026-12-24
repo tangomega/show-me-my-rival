@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL — the seventh fight's rules (R.Altar): the wheel, balance, strings under a law, the thief, the
 // toll, the wager, the late mirror, the open mind, the finishers. Pure (no DOM, no Date, no Math.random). Design and
 // contract: SEVENTH.md §1-2, §4. altar.act is the movement id: 1 altar, 2 storm, 3 thief, 4 still water, 5 toll,
-// 6 wager, 7 late mirror, 8 the six (an opening, in the place of the altar). Which of them a fight has is R.Run's (run.form7). The still water also examines one rule of the
+// 6 wager, 7 late mirror, 8 the six (an opening, in the place of the altar), 11 the scale and 12 the page (weigh7.js; 9 and 10 are not in use). Which of them a fight has is R.Run's (run.form7). The still water also examines one rule of the
 // middle movements: altar.rule is its id (2, 5, 6 or 7). What is live is read from the fields: law, toll, bet, late.
 //
 // All state is duel.altar (plain JSON). A duel without it is untouched by everything here.
@@ -24,8 +24,8 @@
     PRESS: 2,                         // strain on the player from a clash inside a string (none on him: he keeps coming)
     RECOVER: 1,                       // strain the winner sheds
     //      -  1  2  3  4  5  6  7  8    by movement id
-    MAX_P: [0, 8, 8, 8, 8, 8, 8, 8, 8],  // the player's posture
-    MAX_R: [0, 6, 7, 7, 9, 7, 7, 7, 5],  // the Rival's posture
+    MAX_P: [0, 8, 8, 8, 8, 8, 8, 8, 8, 0, 0, 8, 8],  // the player's posture
+    MAX_R: [0, 6, 7, 7, 9, 7, 7, 7, 5, 0, 0, 7, 7],  // the Rival's posture
     REST_P: 16,                       // who arrives with less health than this starts the fight with it
     SOFT: 1,                          // his blows deal this much less than yours before anything is added (never under 1)
     HIT_P: 6,                         // the most one exchange can take from the player, all of it together
@@ -40,7 +40,7 @@
     SIGN_TIE: 2,                      // what a clash costs when the sign has said that the stance is a lie: so the answer that cannot lose is not free
     B_STRAIN: 0,                      // share of strain that lands while a bleed blade is on top (he has learned to keep his feet)
     UNLEARNED: 1,                     // extra damage of a blow that is nowhere on the wheel (not while a bleed blade is on top)
-    OWED: [0, 4, 3, 2, 0, 1, 1, 3, 0],   // times a movement's rule must happen before he can fall (1: exchanges, 2: blows of strings, 3: moves torn back)
+    OWED: [0, 4, 3, 2, 0, 1, 1, 3, 0, 0, 0, 1, 1],   // times a movement's rule must happen before he can fall (1: exchanges, 2: blows of strings, 3: moves torn back)
     OWED_4: { 2: 3, 5: 1, 6: 1, 7: 2 },   // the same in the finale, by the rule it brings back
     BURN: 2,                          // movement 3: extra damage of the next win with a move torn back from him
     TOLL: 2,                          // movement 5: the count, and what it starts from
@@ -65,8 +65,8 @@
     BEND: [0.25, 0.4, 0.55, 0.7],     // share of the lies that are bent to the move that ties with the safe answer: more for every time you gave it to a sign, less for every time you did not
     HEAVY: 1,                         // extra damage on the third blow of a string
     REST: 1, REST_4: 3,               // single exchanges after each string: in the storm, in the still water
-    REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0],   // single exchanges before a movement's first string
-    LEFT: { BELL: 2, BOLT: 1, POT: 3, ROW: 2, LATE: 1 },      // what the last place left behind (leftOf)
+    REST_IN: [0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0],   // single exchanges before a movement's first string
+    LEFT: { BELL: 2, BOLT: 1, POT: 3, ROW: 2, LATE: 1, SLIDE: 1, RUBBED: 2 },      // what the last place left behind (leftOf)
     LOW: 10,                          // nobody goes into a new movement with less health than this: two hits are no fight
     GRAB: 2,                          // the thief takes again at the start of the second turn after a return (one free turn)
     CUT_HP: 3,                        // finisher S: health its next act starts without
@@ -85,7 +85,7 @@
   // Order = the order they are earned in.
   var LAWS = [{ id: 'one_lie' }, { id: 'one_truth' }, { id: 'no_repeat' }, { id: 'echo' }];
   var SHOWN = { one_lie: [true, true, true], one_truth: [true, true, true], no_repeat: [false, false, false], echo: [true, true, false] };
-  var ACTS = 8, SIX = 8;
+  var ACTS = 12, SIX = 8;
   var HOLD = 99;                      // rest after the one string an act without a law may open with
 
   // Is the rule of movement `id` live here: in that movement, or in the finale that brings it back? A finale stored by a
@@ -118,7 +118,7 @@
     var play = act === 4 && playOr(o.play) ? { seq: playOr(o.play), i: 0, right: 0, grim: !!o.grim } : null, fierce = !!o.fierce && act !== 1 && act !== 4 && act !== SIX;
     var w = wheelOf(o.wheel), mr = TUNE.MAX_R[act] + Math.max(0, int(o.maxR, 0)), mp = TUNE.MAX_P[act];
     var a = {
-      act: act, rule: rule, seed: act === 6 ? int(o.seed, 1) >>> 8 & 65535 : 0, habit: plain ? null : habitOr(o.habit), left: plain ? null : leftOf(o.left), sign: false, lesson: plain ? null : R.Lesson7.lessonOr(o.lesson),
+      act: act, rule: rule, seed: act === 6 ? int(o.seed, 1) >>> 8 & 65535 : 0, habit: plain ? null : habitOr(o.habit), left: plain ? null : leftOf(o.left, isMove(o.move) ? o.move : null, isMove(o.mine) ? o.mine : null), sign: false, lesson: plain ? null : R.Lesson7.lessonOr(o.lesson),
       owed: plain ? 0 : act === 4 ? TUNE.OWED_4[rule] : TUNE.OWED[act],                             // his posture holds until this is 0
       poise: { p: Math.max(0, Math.min(mp - 1, int(o.pP, 0))), r: Math.max(0, Math.min(mr - 1, int(o.rP, 0))) }, max: { p: mp, r: mr },
       wheel: plain || act === SIX ? null : w,                   // the six bring it: he puts it on when the last of them is down
@@ -146,6 +146,7 @@
     };
     // blows: what ended each of fights 1 to 6, in that order. i: who stands before you (6: nobody is left). past: how each one
     // went: 'f' felled, 'c' it cut you and was gone.
+    var st = R.Weigh7.start(act); a.tilt = st.tilt; a.ink = st.ink; a.pick = null;
     if (act === SIX) a.six = { blows: w ? w.spokes : ['S', 'G', 'F', 'S', 'G', 'F'], i: 0, past: [null, null, null, null, null, null] };
     return a;
   }
@@ -429,11 +430,15 @@
   //   2 every tie brings lightning, both lose BOLT        3 a paper one stands before him: the first blow you land cuts that, and shakes him twice as much
   //   5 the bell still counts: every BELL + 1st exchange is doubled (n: how many are left before it)
   //   6 health hangs between you (POT): whoever wins ROW exchanges running takes it (side, row)        7 what you played two turns ago comes too
-  function leftOf(id) { return id === 5 ? { id: 5, n: TUNE.LEFT.BELL } : id === 6 ? { id: 6, side: null, row: 0 } : id === 2 || id === 3 || id === 7 ? { id: id } : null; }
+  //   11 the floor still tips: who loses two exchanges running slides (n), and the next hit on that side takes SLIDE more
+  //   12 the last blow each of you drew there is rubbed out (move: his, mine: yours): it takes RUBBED at most
+  function leftOf(id, move, mine) { return id === 5 ? { id: 5, n: TUNE.LEFT.BELL } : id === 6 ? { id: 6, side: null, row: 0 } : id === 11 ? { id: 11, side: null, row: 0, n: 0 } : id === 12 ? { id: 12, move: move || 'S', mine: mine || 'S' } : id === 2 || id === 3 || id === 7 ? { id: id } : null; }
   function leftOr(l) {
     if (!l || typeof l !== 'object' || !leftOf(l.id)) return null;
     if (l.id === 5) return l.n >= 0 && l.n <= TUNE.LEFT.BELL && l.n === Math.floor(l.n) ? { id: 5, n: l.n } : null;
     if (l.id === 6) return (l.side === null || l.side === 'p' || l.side === 'r') && l.row >= 0 && l.row < TUNE.LEFT.ROW && l.row === Math.floor(l.row) ? { id: 6, side: l.side, row: l.row } : null;
+    if (l.id === 11) return (l.side === null || l.side === 'p' || l.side === 'r') && (l.row === 0 || l.row === 1) && (l.n === 0 || l.n === 1) ? { id: 11, side: l.side, row: l.row, n: l.n } : null;
+    if (l.id === 12) return isMove(l.move) && isMove(l.mine) ? { id: 12, move: l.move, mine: l.mine } : null;
     return { id: l.id };
   }
   // PUBLIC. Is the thing that `id` left behind here, and alive?
@@ -442,6 +447,8 @@
   // It is used up: gone where it came along alone. In the last part of the last stage only the paper is gone, and health hangs there anew.
   function used(duel, l) { var a = duel.altar, i = a.all ? a.all.on.indexOf(l) : -1; if (i < 0) a.left = null; else if (l.id === 6) a.all.on[i] = leftOf(6); else a.all.on.splice(i, 1); }
   function rings(duel) { var l = left(duel, 5); return !!l && l.n === 0; }
+  // Is this the blow that was rubbed out? side: who hits.
+  function rubbed(duel, side, m) { var l = left(duel, 12); return !!l && (side === 'r' ? l.move : l.mine) === m; }
   // At the end of an exchange.
   function leftAfter(duel, res) {
     if (!duel.over) lefts(duel).slice().forEach(function (l) { leftTick(duel, res, l); });
@@ -449,6 +456,11 @@
   function leftTick(duel, res, l) {
     var w = res.winner, f, n;
     if (l.id === 5) l.n = l.n > 0 ? l.n - 1 : TUNE.LEFT.BELL;
+    if (l.id === 11 && w) {
+      f = w === 'p' ? 'r' : 'p';
+      if (l.n) { if (l.side === f) { l.side = null; l.n = l.row = 0; } }                              // whoever slides, slides until the hit
+      else if (l.side === f && l.row) { l.n = 1; l.row = 0; res.events.push({ t: 'slide', who: f }); } else { l.side = f; l.row = 1; }
+    }
     if (l.id === 6 && w) {
       l.row = l.side === w ? l.row + 1 : 1; l.side = w;
       if (l.row >= TUNE.LEFT.ROW) {
@@ -463,10 +475,11 @@
   function gathers(duel) { var a = duel.altar; return !!a && !!a.places && !a.all && !a.play && !a.str && !(a.least > 0) && !duel.over && duel.r.hp * 2 <= duel.r.maxHp; }
   function gather(duel) {
     var a = duel.altar;
-    a.all = { due: a.places.slice(1), on: [leftOf(a.places[0])] }; a.owed = a.all.due.length;
+    a.all = { due: a.places.slice(1), on: [comes(duel, a.places[0])] }; a.owed = a.all.due.length;
     a.toll = a.bet = a.late = a.law = a.burn = null; a.rest = 0;
     return a.places[0];
   }
+  function comes(duel, id) { return leftOf(id, duel.r.moves[duel.r.moves.length - 1], duel.p.moves[duel.p.moves.length - 1]); }
   function allOr(a) { return !!a.places && Array.isArray(a.all.due) && Array.isArray(a.all.on) && a.all.due.every(leftOf) && a.all.on.every(leftOr); }
   // PUBLIC. { on: the ids that are here, due: how many are still to come } or null
   function all(duel) { var x = duel && duel.altar && duel.altar.all; return x ? { on: x.on.map(function (l) { return l.id; }), due: x.due.length } : null; }
@@ -568,6 +581,7 @@
     if (a.play && !(playOr(a.play.seq) && a.play.i >= 0 && a.play.i < a.play.seq.length)) return false;
     if (a.trait && !(SOULS[a.trait] && a.rage >= 0 && a.fury >= 0 && a.guards >= 0)) return false;      // 0: it has just been won that way
     if (a.soul && !(SOULS[a.soul] && a.stage >= 1 && a.stage <= 5 && a.rage >= 0 && a.fury >= 0 && a.breath >= 0 && (a.soul !== 'G' || a.need > 0 && a.trust >= 0 && a.bel && (a.word === null || isMove(a.word))) && (a.soul !== 'F' || a.liar && Array.isArray(a.liar.all) && a.liar.all.indexOf(a.liar.it) >= 0 && Array.isArray(a.liar.out)) && (!a.cnt || Array.isArray(a.cnt.seen)) && (!a.deeds || a.wont >= 0 && a.wont < WONTS))) return false;
+    if (!R.Weigh7.sane(a)) return false;
     if (a.press && !(R.Press7 && R.Press7.sane(a))) return false;
     if (a.red && !(R.Red7 && R.Red7.sane(a))) return false;
     if (a.echo && !(R.Echo7 && R.Echo7.sane(a))) return false;
@@ -796,6 +810,7 @@
       res.unlearned = true;
       res.events.push({ t: 'unlearned', move: pm });
     }
+    if (w && (on = left(duel, 11)) && on.n && on.side !== w) { n += TUNE.LEFT.SLIDE; res.slid = on.side; res.events.push({ t: 'slid', who: on.side, n: TUNE.LEFT.SLIDE }); }
     if (w && a.blades && !a.play && a.blades[w][w === 'p' ? pm : res.rm] > 0) {
       a.blades[w][w === 'p' ? pm : res.rm]--; n += TUNE.BLADE; res.blade = w; res.events.push({ t: 'cuts_along', side: w, move: w === 'p' ? pm : res.rm, n: TUNE.BLADE });
     }
@@ -847,6 +862,7 @@
     var a = duel.altar, n = a.owed || 0, k = ruleOf(a), w = res && res.winner;
     if (a.all) return n;                                     // not until all of them are here
     if (n <= 0 || !res) return Math.max(0, n);
+    if (k > SIX) return R.Weigh7.shown(duel, res) || duel.turn >= (k === R.Weigh7.SCALE ? R.Weigh7.TUNE.LAST : TUNE.LEAST) ? 0 : n;
     return n - (k === 1 || (k === 2 ? a.str : k === 3 ? a.stolen && (w === 'p' || (!w && TUNE.WRENCH)) : k === 5 ? res.doubled : k === 6 ? res.bet && res.bet.won : a.late) ? 1 : 0);
   }
   // PUBLIC. Can nothing make him fall yet? Not before the rule of the place has happened, nor before the stage has lasted LEAST exchanges. A held blow (res null)
@@ -1005,7 +1021,7 @@
     R.Lesson7.after(duel, res);
     a.sign = false;
     leftAfter(duel, res);
-    if (a.all && a.all.due.length && !duel.over) { x = a.all.due.shift(); a.all.on.push(leftOf(x)); a.owed = a.all.due.length; ev.push({ t: 'come', id: x, due: a.owed }); x = Math.min(T.SWELL, duel.r.maxHp - duel.r.hp); if (x > 0) { duel.r.hp += x; res.healR += x; ev.push({ t: 'heal', side: 'r', n: x, by: 'place' }); } }
+    if (a.all && a.all.due.length && !duel.over) { x = a.all.due.shift(); a.all.on.push(comes(duel, x)); a.owed = a.all.due.length; ev.push({ t: 'come', id: x, due: a.owed }); x = Math.min(T.SWELL, duel.r.maxHp - duel.r.hp); if (x > 0) { duel.r.hp += x; res.healR += x; ev.push({ t: 'heal', side: 'r', n: x, by: 'place' }); } }
     if (w === 'p' && a.wheel && !a.play && res.unlearned && !res.known) {                  // a new blow works once: it is engraved over the top blade
       a.wheel.spokes[a.wheel.i] = res.pm;
       ev.push({ t: 'learn', i: a.wheel.i, move: res.pm });
@@ -1047,6 +1063,7 @@
       }
     }
 
+    R.Weigh7.after(duel, res);
     if (a.act === 3 && !bare(a)) {
       if (w === 'p') a.last = res.pm;
       if (a.stolen && (w === 'p' || (!w && T.WRENCH))) {                                // a win, or steel on steel, tears it out of his hand
@@ -1115,6 +1132,7 @@
     c.pendingEvents = [];
     if (q && q.blow !== 'B') q.blow = r;                             // the ending he plays back is the move he would play: which one it is, is not told
     e = R.Combat.resolve(c, m, r);
+    if (q = R.Weigh7.odds(c)) { q = q.id === 12 ? q.yes : q.no; out.p += q.p; out.r += q.r; out.more = R.Weigh7.of(c).id; }      // you will be asked: the one that cuts, or simply lets it be
     for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') out[e.events[i].side] += e.events[i].n;
     out.over = c.over; out.finish = e.finish || null; out.poise = e.finish === 'poise'; out.shaken = e.shaken; out.held = e.held; out.feign = e.events.some(function (q) { return q.t === 'feign'; });
     if (!c.over) { lost = c.tally.lostP; R.Combat.beginTurn(c); out.bled = c.tally.lostP - lost; }      // an open wound takes its share before the next choice
@@ -1151,7 +1169,7 @@
     SHUTS: SHUTS,
     HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, stands: stands, signTie: signTie, forecast: forecast,
     play: play, all: all, blades: blades, answers: answers, lefts: lefts, used: used, opens: opens, trait: trait, five: five, soul: soul, again: again, pull: pull, sure: sure, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
-    lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
+    lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, rubbed: rubbed, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     left: left, leftOf: leftOf, rings: rings, gate: gate, gated: gated, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe
   };
 
