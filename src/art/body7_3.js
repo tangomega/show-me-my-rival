@@ -126,11 +126,8 @@
   clip('thrust', [{ u: [28, 38, 6, 0.06], fg: 0.5, of: 1 }, { u: [-20, 34, -168, 0.12], fg: -0.3 }, { u: [-21, 34, -170, 0.12], fg: -0.3 }, { u: [2, 17, -110, 0.4], fg: 0.3 }]);
   clip('parry', [{ u: [-19, 26, -168, 0.2], fg: -0.3 }, { u: [-20, 25, -165, 0.25], fg: -0.3 }, { u: [-10, 18, -130, 0.5], fg: -0.3 }]);
   clip('lock', [{ u: [21, 20, 62, 0.3], fg: -0.9, of: 1 }, { u: [22, 21, 64, 0.34], fg: -0.9, of: 1 }]);
-  clip('launch', [{ u: [14, 52, 70, 0.1], fg: 0.3, of: 1 }, { u: [2, 56, 95, 0.15], fg: 0.3 }]);
-  clip('tumble', [{ u: [4, 32, 80, 0.2], fg: 0.4 }, { u: [16, 8, -10, 0.3], fg: 0.4 }, { u: [26, 6, -10, 0.2], fg: 0.8, of: 1 }, { u: [26, 6.4, -12, 0.3], fg: 1, of: 1 }]);
   clip('skid', [{ u: [22, 6.2, -10, 0.36], fg: 1, of: 1 }, { u: [22, 6.2, -10, 0.4], fg: 1, of: 1 }]);
   clip('kneel', [{ u: [24, 6.4, -12, 0.32], fg: 1, of: 1 }, { u: [24, 6.5, -12, 0.36], fg: 1, of: 1 }]);
-  clip('rise', [{ u: [24, 6.4, -12, 0.32], fg: 1, of: 1 }, { u: [23, 7.4, -22, 0.36], fg: 1, of: 1 }, { u: [20, 14, -70, 0.5], fg: 1, of: 1, a: [-4, 15], s: 225, e: 1 }, idl(0, 0, -7, REST, 0)]);
   clip('bow', [{ u: [21, 20, -40, 0.4], fg: 0.9, of: 1 }, { u: [21, 22, -30, 0.2], fg: 0.8, of: 1 }, { u: [21, 10, -30, 0.2], fg: 1, of: 1 }, { u: [21, 12, -50, 0.4], fg: 1, of: 1 }]);
   clip('sheathe', [{ u: [20, 17, -80, 0.6], fg: 1, of: 1 }, { u: [21, 14, -60, 0.5], fg: 1, of: 1 }, { u: [23, 9, -30, 0.35], fg: 1, of: 1 }, { u: [25, 6.4, -12, 0.3], fg: 1, of: 1 }]);
   clip('iai', [{ u: [-16, 24, -165, 0.12], fg: -0.3 }, { u: [-16, 26, -168, 0.14], fg: -0.3 }, { u: [-10, 20, -140, 0.3], fg: -0.3 }]);
@@ -175,4 +172,16 @@
       if (near) { C.blade(K, B); limb(K, 2); }
     }
   });
+  // A tall cupboard, pushed. Nothing in him bends: he tips on his heels, comes down flat in one piece, once more, hard, and lies as he stood; the great arm is the door that swings after.
+  // And as he went down he comes up, on the same hinge, past the middle and back
+  function board(deg, x, m) { var c = M.cos(deg * RAD), s = M.sin(deg * RAD), y = 5.4 * s; return mix({ h: [x - s * 25 / 1.45, (y + c * 27) / 1.66], n: [x - s * 44.6 / 1.45, (y + c * 46.6) / 1.66], b: 0, f: [x + 1.4 * c + 3 * s * s, y * 0.2 / 1.66], g: [x - 2 * c + 3 * s * s, y * 0.7 / 1.66], r: deg, y: 0, t: 0, a: [x - s * 29 / 1.45 - 6 * c, (y + c * 27 - 3 * s) / 1.66], e: -1, s: 236 + deg }, m); }
+  function lift(deg, h, x, m) { var p = board(deg, x, m); ['h', 'n', 'f', 'g', 'a'].forEach(function (k) { p[k] = [p[k][0], p[k][1] + h]; }); return p; }
+  var FLAT = { u: [-14, 9, -12, 0.35], fg: 1, of: 1 };
+  G.fall('k3', {
+    launch: [
+      { h: [-8, 15], n: [0, 22], b: -3.8, f: [8, 5], g: [4, 2], a: [10, 15], s: -24, r: -42, u: [30, 30, -6, 0], fg: 0.4, of: 1 },
+      lift(6, 3, -3, { u: [24, 44, 10, 0], fg: 0.4, of: 1 }), lift(16, 4, 0, { u: [18, 50, 24, 0], fg: 0.4, of: 1 }), lift(26, 3.4, 2, { u: [10, 50, 30, 0], fg: 0.4, of: 1 }), lift(36, 1.6, 2, { u: [2, 48, 40, 0], fg: 0.4, of: 1 })],
+    tumble: [board(52, 6, { u: [-6, 46, 50, 0], fg: 0.4, of: 1 }), board(90, 10, { u: [-28, 34, 84, 0], fg: 0.4, of: 1 }), lift(82, 4.4, 10, { u: [-30, 40, 96, 0], fg: 0.4, of: 1 }), board(90, 10, { u: [-16, 30, 40, 0.1], fg: 0.6, of: 1 }), board(90, 10, FLAT)],
+    rise: [board(90, 10, FLAT), board(62, 8.4, { u: [-6, 22, -50, 0.35], fg: 1, of: 1 }), board(24, 4, { u: [8, 24, -80, 0.3], fg: 0.6, of: 1 }), board(-7, 1, { u: [22, 24, -64, 0.25], fg: 0.5, of: 1 }), idl(0, 0, 0, REST, 0)]
+  }, { tumble: [50, 50, 60, 50, 130], rise: [150, 90, 80, 100, 110] }, { tumble: [0, 0.6, 0.3, 0.5, 0], rise: [0.7, 0.2, 0.2, 0.5, 0] });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

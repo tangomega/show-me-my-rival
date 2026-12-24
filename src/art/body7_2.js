@@ -153,4 +153,27 @@ for (i = 0; i < 3; i++) { a = 3.4 + i * 4.6; b = 3.9 - i * 0.4; C.next(); C.cap(
       if (near) { C.blade(K, this); limb(K, false, 2); }
     }
   });
+  // Nobody ever falls in water. The nape touches, and then the back, and he is let go of again, higher than he should be; once more, softer; and he lies there with a hand's breadth under him.
+  // Up: he draws himself together like something that has been touched, stretches, and the legs are the last to hear of it
+  function wt(bend, way) { return [bend, 0, way, 1]; }
+  G.fall('k2', {
+    launch: [
+      { h: [-8, 16], n: [0, 22.4], b: -4, a: [13, 20], s: -6, o: [12, 15], of: 1, fg: 1, r: -40, u: [-6, 0, -6, 1] },
+      { h: [-8, 19], n: [-6, 28], b: -3, a: [9, 26], s: 14, o: [9, 22], of: 1, fg: 1, r: -4, u: wt(-20, 4) },
+      { h: [-4, 21], n: [-13, 25.4], b: 2, a: [1, 32], s: 30, o: [-3, 35], oe: 1, fg: 1, r: 40, u: wt(-30, 8) },
+      { h: [-2, 20], n: [-13.6, 19.6], b: 3, a: [-4, 28], s: 44, o: [-19, 28], oe: 1, fg: 1, r: 74, u: wt(-16, 20) },
+      { h: [0, 17], n: [-11.6, 13.4], b: 3.2, a: [-2, 24], s: 40, o: [-20, 20], oe: 1, fg: 1, r: 92, u: wt(-10, 34) }],
+    tumble: [
+      { h: [1, 12.6], n: [-10.4, 6.4], b: 3, a: [-2, 17], s: 30, o: [-20, 11], oe: 1, fg: 1, r: 98, u: wt(-24, 48) },
+      { h: [1, 6.6], n: [-11, 6], b: 0.6, a: [-3, 11], s: 14, o: [-21, 5], oe: 1, fg: 1, r: 80, u: wt(-30, 34) },
+      { h: [0, 12], n: [-11.4, 12.4], b: -2.6, a: [-3, 11], s: -10, o: [-20, 9], fg: 1, r: 58, u: wt(-60, 8) },
+      { h: [0, 7.8], n: [-11.4, 8], b: 0.4, a: [-4, 13], s: 6, o: [-21, 10], oe: 1, fg: 1, r: 76, u: wt(-20, 14) },
+      { h: [-0.4, 9.4], n: [-11.8, 9.6], b: -0.8, a: [-4, 11], s: -4, o: [-21, 7], oe: 1, fg: 1, r: 72, u: wt(-36, 8) }],
+    rise: [
+      { h: [-0.4, 9.4], n: [-11.8, 9.6], b: -0.8, a: [-4, 11], s: -4, o: [-21, 7], oe: 1, fg: 1, r: 72, u: wt(-36, 8) },
+      { h: [-4, 11], n: [0.4, 18.4], b: -4.4, a: [6, 10], s: -40, o: [9, 13], of: 1, r: -44, u: wt(-150, 30) },
+      { h: [-2, 17], n: [6, 26], b: 1.6, a: [-6, 14], s: 210, o: [13, 33], oe: -1, fg: 1, r: 20, u: wt(24, 196) },
+      { h: [-0.8, 19.6], n: [1.2, 31], b: 1.4, a: [9, 20], s: -50, o: [-4, 24], oe: -1, fg: 1, r: 12, u: wt(40, 206) },
+      { h: [-0.4, 17.8], n: [0.6, 29.2], b: 0.6, a: [11, 23.8], s: -62, o: [-8.6, 20], oe: -1, fg: 1, r: -2, u: wt(-10, -104) }]
+  }, { tumble: [60, 80, 90, 90, 90], rise: [110, 170, 120, 150, 170] }, { tumble: [0.3, 0.3, 0.45, 0.3, 0], rise: [0.3, 0.55, 0.4, 0.4, 0] });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
