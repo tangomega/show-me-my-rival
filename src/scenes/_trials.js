@@ -125,6 +125,13 @@
       yield function () { return S.clock >= until || S.tapped; };
       card = null; S.tapped = false;
     }
+    function* once(key, a, b) {                // a rule of every room, told in full the first two times it comes up
+      var told = G.meta.told;
+      if (!told || typeof told !== 'object') told = G.meta.told = {};
+      if ((told[key] | 0) > 1) return;
+      told[key] = (told[key] | 0) + 1; G.save();
+      yield* showCard(a, b, 5);
+    }
     function at(a) { return st.screenX(a); }
     function num(side, text, col, big, up) { var a = side === 'p' ? P : V; var f = K.floatText(text, at(a), st.headY(a) - (up || 0), col, big); f.a = a; }
     // Words of the room itself: their own lane under the strip, one row each, never over a stance or a head.
@@ -208,6 +215,13 @@
       if (id === 'wake') want.habit = 1;
       shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit || null, tells: sealed.tells || null };
       plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : view.want ? 'IT ' + MAY[view.urge] + WORD[view.want] : '';
+      if (view.cornered) {
+        if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
+        yield* once('corner', 'CORNERED', 'Beat me twice running and I hide my stance for a turn. My hit deals ' + TR.CORNER.hit + ' more until I land one or we clash.');
+      } else if (view.lunge) {
+        word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
+        yield* once('lunge', 'NOTHING TO LOSE', 'A broken guard makes a wild blade. If you both Strike while mine is broken, you lose ' + TR.LUNGE + '. While yours is broken, I do.');
+      }
       plates.b = shown.mirror ? 'WATER: ' + WORD[shown.mirror] : '';
       S.tell = sealed.tell; S.noStance = !sealed.tell;
 
@@ -298,6 +312,8 @@
       else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR HOW IT STARTS' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
       else if (e.t === 'dmg' && (e.by === 'breath' || e.by === 'clash')) { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
       else if (e.t === 'dmg' && e.by === 'burn') { K.hurt(e.side, 1); num(e.side, '-1', 19); if (e.side === 'p') sfx('ember'); }
+      else if (e.t === 'dmg' && e.by === 'lunge') { K.hurt(e.side, e.n); num(e.side, '-' + e.n, 19); k.shake(2); sfx('hit', { pitch: 0.8 }); }
+      else if (e.t === 'held') { word('YOU HELD. NEXT HIT +1', 21); sfx('bell', { pitch: 1.2 }); }
       else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
       else if (e.t === 'pour') sfx('cup_pour');
       else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); sfx('glass_clink'); }
@@ -522,7 +538,8 @@
         } else if (shown.mirror) {
           plate(g, plates.a, x, st.flipY ? (card ? L.bandY - card.lines.length * 9 - 40 : Math.min(L.bandY - 12, y + 18)) : y - 4, MCOL[shown.tell]);
           plate(g, plates.b, x, st.flipY ? L.arenaY + 22 : L.bandY - 12, MCOL[shown.mirror]);
-        } else if (plates.a) plate(g, plates.a, x, y - 6, view.sore ? 19 : MCOL[shown.habit || shown.tell || view.want]);
+        } else if (plates.a) plate(g, plates.a, x, y - 6, view.sore ? 19 : view.cornered && !shown.tell && !shown.habit ? 19 : MCOL[shown.habit || shown.tell || view.want]);
+        if (view.cornered && !shown.tells) plate(g, 'ITS HIT +' + TR.CORNER.hit, x, st.flipY ? y - 4 : y - (S.stamp !== null ? 30 : 18), 19);
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 6, 'open', S.glass, 'r');
         if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y - 18, S.stamp ? 28 : 19);
         if (S.called) plate(g, S.calledText, at(P), st.headY(P) - 18, 31);

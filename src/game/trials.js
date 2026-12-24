@@ -16,12 +16,15 @@
   // fight has a second half. COOL: how much less honest its stances are from then on.
   // OWED: the most that comes back in the player's next hit of what the turn stopped or gave back. BAIT: after two true stances in a row,
   // how much less likely each further one is to be true.
-  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25;
+  // CORNER: win `at` exchanges in a row and it is cornered: it hides its stance for one turn, and its hit deals `hit` more until
+  // it lands one or the blades clash. Win the hidden turn too and a pip stays with you.
+  // LUNGE: with its guard broken a side has nothing to lose: Strike against its Strike costs the other this much, but never its last health.
+  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3 }, LUNGE = 2;
   var TUNE = {
     // drive: paces won by the first, second and third Strike of a charge. cut: damage by the winning move. cash: a Guard or Feint
     // that ends a charge cuts this much deeper. hurt: the most a loss inside a charge adds (1 for each Strike in it).
     nave: { hp: 2, paces: 0.5, bluff: 0.14, behind: 1, drive: [2, 3, 4], cut: { S: -2, G: 1, F: 1 }, cash: 1, hurt: 2, turned: 1, back: 1, value: 0.6 },
-    vespers: { hp: 1.7, every: 3, turned: 2, quick: 1, sweep: 2, sure: 0.75 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
+    vespers: { hp: 1.55, every: 3, turned: 2, quick: 1, sweep: 2, sure: 0.75 },  // quick: each blow of a flurry deals this much less; sweep: all three landed
     // keep: chance that the same one is true again. breath: what a clash costs you. both: after a clash, chance that both lie.
     // tide: what each level adds to the next hit on top of the ordinary tension. deep: the tide a drowning needs.
     leak: { hp: 1.35, keep: [0.55, 0.63], breath: 1, both: 0.3, tide: 1, deep: 2 },
@@ -30,14 +33,14 @@
     draught: { hp: 1.5, slack: 0.06, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
     // obey: how often a ghost keeps its habit. trap: how often one that lies waits for you to punish it, by ghost (sly).
     // trust: added to the read of a habit you have matched. doubt: how much less a ghost that trusts you keeps it.
-    wake: { hp: 0.86, ghosts: 3, obey: [0.46, 0.62], trap: [0.55, 0.72], sly: [0.6, 0.6, 0.3], stubborn: 0.62, bonus: 1, trust: 2, faith: 0.6, cold: 0.45, need: 2 },
+    wake: { hp: 0.86, ghosts: 3, obey: [0.42, 0.56], trap: [0.55, 0.72], sly: [0.6, 0.6, 0.3], stubborn: 0.62, bonus: 1, trust: 2, faith: 0.6, cold: 0.4, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
-    moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
+    moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
     // heat: what a win deals for the heat of the move, yours and its. rest: how much a move you leave alone heats up.
-    kiln: { hp: 1.45, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
+    kiln: { hp: 1.75, top: 3, start: 1, rest: 1, turned: 2, pay: { p: [-1, 0, 1, 3], r: [-1, 0, 1, 2] }, value: 0.3, nerve: 0.55 },
     // pour: what a win adds to the loser's cup. quick: how much less it deals at once. brim: both cups together, from which a toast is called.
-    feast: { hp: 1.5, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
+    feast: { hp: 1.8, pour: 2, quick: 1, brim: 5, cap: 7, turned: 1, value: 0.7, deep: 3, nerve: 0.8 },
     // act: health its first act leaves it at most, as a share. value: what one lamp is worth to it.
     stage: { hp: 1.7, value: 0.8, heat: 2, nerve: 0.55 }
   };
@@ -50,7 +53,7 @@
     { id: 'leak', name: 'The Leak', line: 'Body or water: one is true. A clash costs you 1, raises the tide, and both may lie next. The next hit deals 2 more per level.', goal: 'Kill it with the tide at two.', turn: 'The world turns over. The truth now likes to change sides.', ways: ['drowned', 'shallow'] },
     { id: 'draught', name: 'Draught', line: 'Win to take the wind. It grows each turn. A Strike spends all of it as damage. Guard and Feint hold it. Lose, and it is theirs.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
     { id: 'wake', name: 'The Wake', line: 'Three of your dead, each with a habit. Copy the habit and the ghost trusts you. Betray it next turn and it takes 3 more.', goal: 'Kill two of the three on their habit.', turn: 'The last one does what you just did.', ways: ['habit', 'force'] },
-    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, and a clash burns you both for 1.', ways: ['betrayal', 'blind'] },
+    { id: 'moon', name: 'Blood Moon', line: 'Repeat a move and an eye opens: it hides its stance and bets you repeat again. Break the pattern to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
     { id: 'kiln', name: 'The Kiln', line: 'A move you leave alone heats up. The hotter it is, the harder it wins. Use it and it goes cold. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
     { id: 'feast', name: 'The Feast', line: 'A win fills the loser\'s cup by 2. A clash swaps the cups. At 5 between you comes a toast: lose it and you drink your cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
     { id: 'stage', name: 'The Stage', line: 'Win with a new move to light its lamp. Light all three and the act ends. Lose, and the last lamp goes out.', goal: 'Light all three again and the curtain kills it.', turn: 'Second act. With two lamps lit, every hit deals 2 more, yours and its.', ways: ['curtain', 'walkout'] }
@@ -119,6 +122,10 @@
     var t = duel.trial, m = !bigWind(duel) ? null : t.wary[t.wind] || (t.same || 0) % 4 === 3 ? 'F' : t.wind === 'r' ? 'S' : 'G', l = m && R.Combat.legal(duel, 'r');
     return m && !has(l, m) ? (has(l, 'S') ? 'S' : l[0]) : m;                  // never a move it cannot make
   }
+  // It has lost twice running and shows nothing for a turn (public). Not in the first lesson fight nor to the wake's ghosts, and the bell comes first.
+  function cornered(duel) { var t = duel.trial; return !!t && !t.calm && t.id !== 'wake' && (t.wins || 0) >= CORNER.at && !flurryDue(duel); }
+  // The first turn of it is the one that hides its stance. It stays cornered, and hits as hard, until it lands one or the blades clash.
+  function hides(duel) { return cornered(duel) && duel.trial.wins === CORNER.at; }
   // The bet the eyes hold you to, or null: a move you cannot make is no bet.
   function betOf(t) { return t.off ? null : t.bet; }
 
@@ -149,7 +156,8 @@
     return s;
   }
   // A stance and a move, as brain.commit makes them; without a guard by the rule above.
-  function stand(brain, q) {
+  function stand(brain, q, duel) {
+    if (hides(duel)) { q = blind(brain, q); q.tell = null; return q; }
     if (q.legalR.length !== 2) return brain.commit(q);
     var s = blind(brain, q);
     s.honest = q.rng.next() < brain.honesty(q.honestyBase);
@@ -188,7 +196,7 @@
     }
     if (t.id === 'wake') {
       m = habit(duel, brain);
-      if (!m) return stand(brain, q);
+      if (!m) return stand(brain, q, duel);
       T = TUNE.wake;
       s = blind(brain, q);
       h = clamp(brain.honesty(q.honestyBase), T.obey[0], T.obey[1]);
@@ -205,12 +213,12 @@
     if (t.id === 'moon') {
       s = blind(brain, q, TUNE.moon.nerve);
       m = betOf(t);
-      if (m && rng.next() < TUNE.moon.k[t.eyes] && has(L, LOSES_TO[m])) {
+      if (m && rng.next() < (t.turned && t.eyes === 1 ? TUNE.moon.eclipse : TUNE.moon.k[t.eyes]) && has(L, LOSES_TO[m])) {
         s.move = LOSES_TO[m]; s.top = m; s.mode = 'bet';
         if (t.eyes >= 2 && rng.next() < TUNE.moon.deep[t.wary] && has(L, m)) s.move = m;   // it expects the break
       }
-      if (t.eyes > 0) s.tell = null;
-      else { s.honest = rng.next() < brain.honesty(q.honestyBase); s.tell = s.honest ? s.move : lie(rng, s.move, L); }     // eyes shut: it has to stand somehow
+      if (t.eyes > (t.turned ? 1 : 0) || hides(duel)) s.tell = null;
+      else { s.honest = rng.next() < brain.honesty(q.honestyBase); s.tell = s.honest ? s.move : lie(rng, s.move, L); }     // eyes shut, or only the eclipse's own eye open: it has to stand somehow
       return s;
     }
     if (bigWind(duel)) {                         // no stance in a strong wind, but a want
@@ -221,7 +229,7 @@
       return s;
     }
     if (t.id === 'kiln' || t.id === 'stage' || t.id === 'feast') q.exploit *= TUNE[t.id].nerve;      // what lies on the table already tells both of you a lot
-    return stand(brain, q);
+    return stand(brain, q, duel);
   }
   // The stance a trusting player goes by (public): the one it shows; of two, the one likelier to be true, if there is one.
   function believed(duel, sealed) {
@@ -326,6 +334,7 @@
       if (w === 'r' && pm === bet) n = M.curse[t.eyes];
     }
     if (owed) t.owed = 0;
+    if (t.beat === undefined || t.beat < 0) if (w === 'r' && cornered(duel)) n += CORNER.hit;
     return n + owed;
   }
 
@@ -451,6 +460,17 @@
         }
       } else if (w === 'r' && t.lamps.length) { res.dark = 1; t.lamps = t.lamps.slice(0, -1); ev.push({ t: 'dark', n: res.dark }); }
     }
+    n = t.beat >= 0;                                                // the bell: no corner, and it mends guards
+    if (res.clash && res.pm === 'S' && !n && t.raw && !duel.over) ['p', 'r'].forEach(function (x) {
+      var o = x === 'p' ? 'r' : 'p', c = Math.min(LUNGE, duel[o].hp - 1);
+      if (!t.raw[x] || t.raw[o] || c <= 0) return;
+      duel[o].hp -= c; duel.tally[o === 'p' ? 'lostP' : 'lostR'] += c; res[o === 'p' ? 'dmgP' : 'dmgR'] += c;
+      ev.push({ t: 'dmg', side: o, n: c, by: 'lunge' });
+    });
+    res.cornered = !n && cornered(duel);
+    t.wins = n || w !== 'p' || t.fresh ? 0 : (t.wins || 0) + 1;
+    if (res.cornered && w === 'p' && !duel.over && t.wins === CORNER.at + 1) { duel.tension = Math.max(1, duel.tension); ev.push({ t: 'held' }); }
+    t.raw = null;
     t.fresh = false; t.own = false;
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way
     settle(duel, ev, sig);
@@ -477,11 +497,12 @@
   function onTurn(duel, ev) {
     var t = duel.trial;
     t.fresh = false;
+    t.raw = { p: duel.p.status.guardBroken > 0, r: duel.r.status.guardBroken > 0 };
     if (t.id === 'moon' && t.bet) t.off = !has(R.Combat.legal(duel, 'p'), t.bet);
     if (duel.over || !t.wait) settle(duel, ev, !!t.sig);
   }
   // The scripted first fight: the room does not turn while the lesson lasts.
-  function lesson(duel, on) { if (duel.trial) { if (on) duel.trial.lesson = true; else delete duel.trial.lesson; } }
+  function lesson(duel, on) { if (duel.trial) { if (on) duel.trial.lesson = duel.trial.calm = true; else delete duel.trial.lesson; } }
 
   // What the board after an exchange is worth to the Rival beyond health (for the payoff). a: the trial before it.
   function value(a, duel) {
@@ -523,7 +544,8 @@
     if (t.id === 'kiln') { v.mine = { S: t.p.S, G: t.p.G, F: t.p.F }; v.its = { S: t.r.S, G: t.r.G, F: t.r.F }; v.top = TUNE.kiln.top; }
     if (t.id === 'feast') { v.cup = { p: t.cup.p, r: t.cup.r }; v.toast = toastDue(duel); v.brim = TUNE.feast.brim; }
     if (t.id === 'stage') v.lamps = t.lamps.slice();
-    v.used = !!t.used;
+    v.used = !!t.used; v.cornered = cornered(duel); v.hides = hides(duel);
+    v.lunge = R.Combat.legal(duel, 'r').length < 3 && duel.r.status.guardBroken > 0 && !v.flurry;
     return v;
   }
 
@@ -542,7 +564,7 @@
   R.Trials = {
     IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
     hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, keepOf: keepOf,
-    flurryDue: flurryDue, bigWind: bigWind, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+    flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
     bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
   };
 
