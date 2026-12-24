@@ -2,8 +2,8 @@
 //   R.Beat7.more[5]  SUPLEX, about 15 seconds (short: 5): from behind, over his head, through the ground, past what sleeps in the middle of the earth, out of the sky on the other
 //                    side, where he stands with his arms open; and back the same way. Then he climbs a steeple, stands there too long, and comes down with the elbow first.
 //                    Called as every beating: st.beat(5, c). With c.pin it ends on the stage with you on your back and him over you, and nobody gets up: THE PIN takes over from there.
-//   R.Pin7.create(st).play(c) -> true (you are out) | false      c: { asked(): a new tap has come in, kick(): once, when the press counts, dead: three ends the fight, line: false for no line of rules }
-//                    ONE 0.9 s, TWO 0.9 s, a held breath of 0.75 s, THREE. One press, and only in that breath. By the clock of the engine, at any frame rate.
+//   R.Pin7.create(st).play(c) -> true (you are out) | false      c: { asked(): a new tap has come in, kick(): once, when the press counts, dead: three ends the fight, breath: how long the breath is, line: false for no line of rules }
+//                    ONE 0.9 s, TWO 0.7 s, and from the moment it stands a held breath of c.breath (0.75) s, THREE. One press, and only in that breath. By the clock of the engine, at any frame rate.
 //                    Never inside st.quick: a tap is the answer here, not a wish to skip. R.Pin7.taps(S) makes an asked() out of a scene's S.tapped (the keyboard sets it, too).
 // Pictures as in scene7_beat.js: a page, ink and one red. They are drawn as if he came from the left; otherwise the page is turned round.
 (function (R) {
@@ -241,9 +241,8 @@
   }
   function pin(st) {
     var K = st.kit, P = st.p, V = st.r, sfx = K.sfx, E = R.Engine, A = means(st);
-    function told(set) { var m = R.Game && R.Game.meta; if (!m) return false; if (!m.told || typeof m.told !== 'object') m.told = {}; if (set) m.told.pin7 = 1; return !!m.told.pin7; }
     function* count(c) {
-      var W = [['ONE', 0], ['TWO', 0], ['THREE', 0]], z = 1.8, gy = 0, night = 0, spent = false, out = false, first = c.line !== false && !told(), vy = -60, fly = 0, burst = 0, T = 0, hush = false, jolt = 0, red = 0, who = V.who, twitch = 9, say = '';
+      var W = [['ONE', 0], ['TWO', 0], ['THREE', 0]], z = 1.8, gy = 0, night = 0, spent = false, out = false, first = c.line !== false, vy = -60, fly = 0, burst = 0, T = 0, hush = false, jolt = 0, red = 0, who = V.who, twitch = 9, say = '';
       if (who === 'k8') V.who = BODY; A.d = P.flip ? -1 : 1; K.halt(P); K.halt(V); P.y = V.y = 0;
       function letters(g, h) { var i; for (i = 0; i < 3; i++) slab(g, W[i][0], gy, i > 1 ? 146 : 128, W[i][1], i > 1 ? RED : night ? WHITE : INK, i > 1 ? WHITE : night ? INK : WHITE, i === 1 ? burst : 0); }
       A.paint(function (g, h) {
@@ -257,7 +256,7 @@
         if (twitch < 0.5) { g.save(); g.beginPath(); g.rect(0, 0, 70, h); g.clip(); A.man(g, P, 86, gy - 13 * z + 11 + x, z, 0, false, night ? INK : WHITE); g.restore(); }      // your hand, past his shoulder
         if (!red) A.fx(g);
       }, function (g, h) {
-        var y = gy + 38, c = night ? WHITE : INK, o = { align: 'center' }, i; if (first && T > 0.12 && !fly && !W[2][1]) { R.Font.draw(g, 'ONE PRESS.', 90, y, c, o); R.Font.draw(g, 'AFTER TWO, BEFORE THREE', 90, y + 11, c, o); y += 24; }
+        var y = gy + 38, c = night ? WHITE : INK, o = { align: 'center' }, i; if (first && T > 0.12 && !fly && !W[2][1]) { R.Font.draw(g, 'TAP ONCE, WHEN TWO STANDS', 90, y, c, o); R.Font.draw(g, 'AND BEFORE THREE', 90, y + 11, c, o); y += 24; }
         if (say) R.Font.draw(g, say, 90, y, night ? WHITE : RED, o); else if (T > 0.12 && !fly && !W[2][1]) { box(g, c, 85, y, 10, 9); box(g, night ? G1 : PAPER, 86, y + 1, 8, 7); box(g, RED, 87, y + 2, 6, 5); }      // the one you have
       });
       // the press. It is heard in every frame, and it is heard once
@@ -274,8 +273,8 @@
       try {
         K.play(P, 'w2_pinned'); K.pose(V, 'w2_pin', 0); yield* wait(0.14, false, function (u) { vy = -70 * (1 - u * u); }); vy = 0; K.play(V, 'w2_pin', 0.2, 1, 1); thud(1); K.hold(0.1); yield* wait(0.3, false); K.play(V, 'w2_pin', 0.8, 2, 3);
         lift.k = -1; yield* wait(0.9, false, function (u) { lift(0, u); }); thud(0);
-        lift.k = -1; yield* wait(0.9, false, function (u) { W[0][1] = M.max(0, 1 - u * 5); lift(1, u); }); W[0][1] = 0; W[1][1] = 1; thud(1);
-        night = 1; sfx('hunt_silence', 1, 1); yield* wait(0.75, true);      // now
+        lift.k = -1; yield* wait(0.72, false, function (u) { W[0][1] = M.max(0, 1 - u * 5); lift(1, u * 0.8); }); W[0][1] = 0; W[1][1] = 1; thud(1);
+        night = 1; sfx('hunt_silence', 1, 1); yield* wait(c.breath || 0.75, true);      // now: from the frame in which it stands
         if (out) {
           if (c.kick) c.kick(); night = 0; red = 0.07; say = ''; K.pose(P, 'w2_kick', 1); K.pose(V, 'flung', 1); fly = 0.01; A.pop(90, gy - 30, 110, INK); A.hit(16, 0.26, 'final_blow', 1, 'glass_storm', 0.7); A.spill(90, gy - 20, 40, RED, -PI / 2, 380, 500);
           out = false; spent = true; yield* wait(0.08, false); K.play(V, 'flung'); yield* wait(0.6, false, function (u) { if (u > 0.3 && P.clip === 'w2_kick') K.pose(P, 'w2_kick', u > 0.6 ? 3 : 2); fly = 0.01 + u; burst = u; }); out = true;
@@ -286,7 +285,7 @@
           else { A.stage(-46, 56); yield 0.3; }
         }
       } finally { st.wild = null; A.wipe(); V.who = who; if (V.clip) K.play(V, 'stand', 0.05); P.hidden = V.hidden = false; K.halt(P); K.halt(V); P.y = V.y = 0; if (!c.dead) { K.cam.hold = null; K.cam.zf = 0; } }
-      if (T > 0.4 && first) told(true); return out;
+      return out;
     }
     return { play: count };
   }

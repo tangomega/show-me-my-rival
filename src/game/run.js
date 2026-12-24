@@ -714,6 +714,7 @@
     if (!rebuild && oa && oa.soul === 'S') { healed = Math.min(R.Karma.TUNE.FELL, p.maxHp - p.hp); p.hp += healed; }
     var low7 = oa && oa.soul && !cold ? Math.min(R.Karma.TUNE.LOW7[oa.soul], p.maxHp) : 0;
     if (!rebuild && p.hp < low7) { healed += low7 - p.hp; p.hp = low7; }
+    if (!rebuild && run.hunt7 && soul7(run) === 'S') { low7 = R.Hunt7.rest(k, p); healed += low7; p.hp += low7; }      // hunt7.js
     r = rivalFighter(run, D);
     if (fin === 'S' && !cold) r.hp = Math.max(1, r.hp - T.CUT_HP);
     if (run.broke7) r.hp = r.maxHp = r.maxHp + R.Karma.TUNE.BETRAYED;

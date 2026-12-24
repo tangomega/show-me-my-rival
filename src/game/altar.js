@@ -160,7 +160,7 @@
   function bare(a) { return !!a && !!a.soul; }
   // He has hit you so often in a row that nobody could read him.
   function row(a) { return a.soul === 'S' && !a.hunt; }      // what hits in a row, breath and ties do; not in the hunt (hunt7.js)
-  function fast(a) { if (a.hunt) return R.Hunt7.near(a.hunt) || !!a.hunt.grip || !!a.hunt.open; var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; if (a.soul === 'S' && a.half && (a.stage === 5 || a.stage === 3)) return true; return n > 0 && a.rage >= n; }
+  function fast(a) { if (a.hunt) return R.Hunt7.near(a.hunt) || !!a.hunt.grip; var n = a.soul === 'S' ? R.Karma.TUNE.FAST[a.stage] : 0; if (a.soul === 'S' && a.half && (a.stage === 5 || a.stage === 3)) return true; return n > 0 && a.rage >= n; }
   // The ruthless one does not stop: the blow that has just hit you comes again (R.Karma.TUNE.AGAIN: how often). That move, or null.
   // Does the last ruthless stage have this rule now? From its turn on it has two at a time, the next one with the one before.
   function has5(a, i) { return row(a) && a.stage === 5 && (a.part === i || !!a.half && (a.part + 1) % 4 === i); }
@@ -1170,7 +1170,7 @@
     for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') out[e.events[i].side] += e.events[i].n;
     out.over = c.over; out.finish = e.finish || null; out.poise = e.finish === 'poise'; out.shaken = e.shaken; out.held = e.held; out.paper = !!e.paper; out.gated = !!e.gated; out.feign = e.events.some(function (q) { return q.t === 'feign'; });
     if (!c.over) { lost = c.tally.lostP; R.Combat.beginTurn(c); out.bled = c.tally.lostP - lost; }      // an open wound takes its share before the next choice
-    out.dead = c.over === 'r'; out.crack = !!e.cracked;
+    out.dead = c.over === 'r' && !(out.pin = lost !== undefined && !!c.altar && !!c.altar.hunt); out.crack = !!e.cracked;
     return out;
   }
 

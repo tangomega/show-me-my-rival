@@ -70,7 +70,7 @@
     var hunt = duel.altar && duel.altar.hunt, x;
     if (hunt) {                                // no clash pips, no posture, no cards of his: only what holds there
       x = R.Text.karma.hunt[duel.altar.stage === 5 ? 'help5' : 'help'];
-      cut(T.fight, 23, marks(duel).concat(rules(run, duel), [entry(x[0], x[1]), entry(T.moves, T.movesBare)])); cut(T.yours, 21, boons('p')); return out;
+      cut(T.fight, 23, marks(duel).concat(rules(run, duel), [entry(x[0], x[1]), entry(T.moves, T.movesBare)])); x = R.Text.karma.hunt.cards; cut(T.yours, 21, [entry(x[0], x[1])].concat(boons('p'))); return out;
     }
     cut(T.fight, 23, (duel.r.boons.indexOf('grudge_F') >= 0 ? [entry(T.lies, R.Boons.byId.grudge_F.its + '.')] : []).concat(marks(duel), rules(run, duel), [entry(T.moves, T.movesLine)], duel.trial && duel.trial.id === 'leak' ? [] : [entry(T.clash, T.clashLine)], [entry(T.price, T.priceLine)]));
     cut(T.its, 19, boons('r')); cut(T.yours, 21, boons('p'));

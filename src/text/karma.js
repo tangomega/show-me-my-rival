@@ -41,18 +41,19 @@
     // the hunt (scene7_hunt.js)
     hunt: {
       names: ['THE HUNT', 'IT IS BEHIND YOU', 'IT EXPECTS A STRIKE', 'YOU BREAK THE ROAD', 'YOUR HAND WANTS IT', 'YOU ARE THE HUNTER'],
-      near: 'IT IS AT YOUR BACK', steps: function (n) { return n ? n + (n > 1 ? ' STEPS' : ' STEP') : 'NO ROOM'; }, you: 'YOU', it: 'IT', lost: 'IT HAS LOST YOU', gained: 'YOU GET AWAY', bled: 'IT BLED. IT IS STILL HERE', tied: 'A TIE, AND NO ROOM LEFT', noRoom: 'NO ROOM: A TIE IS A BEATING', oneStep: '1 STEP: A TIE IS SAFE', cannot: "CAN'T WIN", tieFar: 'A TIE. IT KEEPS COMING',
-      shadow: function (m) { return 'ITS SHADOW: IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: 'NOT ', struck: function (n) { return 'STRIKES IT REMEMBERS: ' + n; }, likely: function (m, n) { return n + ' TIMES IN 10 IT WILL ' + m; },
-      away: 'AWAY',
+      near: 'IT IS AT YOUR BACK', steps: function (n) { return n ? n + (n > 1 ? ' STEPS' : ' STEP') : 'NO ROOM'; }, you: 'YOU', it: 'IT', lost: 'IT HAS LOST YOU', gained: 'YOU GET AWAY', bled: 'IT BLED. IT IS STILL HERE', tied: 'A TIE, AND NO ROOM LEFT', tie: function (n) { return n ? 'A TIE COSTS ' + n : 'A TIE IS A BEATING'; }, cannot: "CAN'T WIN", tieFar: 'A TIE. IT KEEPS COMING', graze: 'A TIE. IT GRAZES YOU', pull: 'IT PULLS YOU IN',
+      shadow: function (m) { return 'IT WILL NOT ' + m; }, blind: 'NO STANCE, NO SHADOW', truth: function (n) { return 'ITS STANCE IS TRUE ' + n + ' TIMES IN 10'; }, not: function (m) { return 'WILL NOT ' + m; }, struck: function (n) { return 'STRIKES IT REMEMBERS: ' + n; }, likely: function (m, n) { return n + ' TIMES IN 10 IT WILL ' + m; },
+      away: 'AWAY', dodge: 'DODGE', push: 'PUSH', fools: 'FOOLS',
       choice: { S: ['TAKE ITS', 'BLADES'], G: ['LOWER', 'SWORD'], F: ['WALK', 'AWAY'] },
       ends: { S: ['YOUR TURN', 'You have its blades now. Somebody small is running from you.'], G: ['NOBODY THERE', 'What was behind you is a shadow. The hunt is over.'], F: ['ONE TOO MANY', 'You let it live and walked away. Something still walks with you.'] },
-      hand: function (n) { return n ? n + (n > 1 ? ' FREE TURNS' : ' FREE TURN') + ', THEN A STRIKE' : 'YOUR HAND CAN ONLY STRIKE'; }, waits: 'IT WAITS',      // stage 4
-      ahead: function (n) { return 'AHEAD ' + n; }, behind: function (n) { return 'BEHIND ' + n; }, open: 'ITS GUARD IS OPEN', last: 'A LOSS NOW IS A BEATING', lastTie: 'A LOSS OR A TIE IS A BEATING', closer: 'CLOSER', push: function (n) { return 'PUSH ' + n; },      // stage 5: him ahead of you, yourself behind you, and how far a won Guard or Feint pushes that one back
+      hand: function (n) { return n ? n + (n > 1 ? ' MORE TURNS' : ' MORE TURN') + ', THEN A STRIKE' : 'YOUR HAND CAN ONLY STRIKE'; }, waits: 'IT WAITS',      // stage 4
+      ahead: function (n) { return 'AHEAD ' + n; }, behind: function (n) { return 'BEHIND ' + n; }, last: 'A LOSS UP CLOSE IS A BEATING', lastTie: 'A LOSS OR A TIE IS A BEATING', closer: 'CLOSER',      // stage 5: him ahead of you, yourself behind you
       pinned: 'THE COUNT IS THREE', kicked: 'YOU KICK OUT',      // stage 4: the pin
-      again: 'TAP TO RUN AGAIN', endOwn: ['CAUGHT', 'The one who caught you was yourself.'], endPin: ['COUNTED OUT', 'The ground counted to three. You were still down.'], endLost: ['CAUGHT', { lost: 'At its closest, one lost guess is enough.', tie: 'There was no room left, and you both did the same.' }],
+      again: 'TAP TO RUN AGAIN', endOwn: ['CAUGHT', 'The one who caught you was yourself.'], endPin: ['COUNTED OUT', 'The ground counted to three. You were still down.'], endLost: ['CAUGHT', { lost: 'At its closest, one lost guess is enough.', tie: 'There was no room left, and you both did the same.', blade: 'It did not even have to reach you.' }],
       // the ? page: one entry for the steps, the ties and the numbers, stages 1 to 4 and stage 5
-      help: ['Steps and numbers', 'Over a button: how far away it is if that move wins. Left: what the win does. Right: the most the move can cost you. A Strike takes 6, at your back 8, whatever cards you carry. 1 step left: a tie is safe. No room: a tie is a beating.'],
-      help5: ['Ahead and behind', 'Ahead: your steps to it, a Strike hurts it from 1 or 0. Behind: how far your own figure is from you. Over a button: where that puts them if the move wins. Left: what the win does. Right: the most the move can cost you.'], onYou: 'IT CAUGHT YOUR BLADE'
+      cards: ['In the hunt', 'No card adds to a hit here, whatever it promises: a Strike always takes 6, or 8 up close.'],
+      help: ['Steps and numbers', 'Over a button: how far away it is if that move wins. Left: what the win does. Right: the most the move can cost. A Strike takes 6, at your back 8; no card changes that. A lost turn away from it costs 3; at 1 step or less it is a beating. Health carries over; stages 3 and 5 give you at least 20 and 16.'],
+      help5: ['Ahead and behind', 'Ahead: your steps to it, a Strike hurts it from 1 or 0. Behind: how far your own figure is; it comes a step nearer every turn, but only catches you in a turn you do not win. Over a button: where that puts them if the move wins. A lost turn costs 3, being caught 8. No card changes what a Strike takes.'], onYou: 'IT CAUGHT YOUR BLADE'
     },
     // the pure routes: the plate of each stage
     names: {
@@ -86,16 +87,16 @@
   };
 
   Object.assign(T.rules, {
-    hunt_1: { name: 'FIGHT OR FLIGHT', line: 'Only a Strike hurts it. If it Guards one, it is on you. Guard or Feint gets you away.' },
-    hunt_2: { name: 'IT EXPECTS A STRIKE', line: 'It remembers the 6 Strikes you killed with, so it Guards. Get away: it forgets 2.' },
+    hunt_1: { name: 'FIGHT OR FLIGHT', line: 'Only a Strike hurts it. A won Guard or Feint gets you away. Lose up close: a beating.' },
+    hunt_2: { name: 'IT EXPECTS A STRIKE', line: 'It remembers the 6 Strikes you killed with, so it Guards. Win a Guard or Feint: it forgets 3.' },
     half_H1: { name: 'IT WALKS FASTER', line: 'It takes two steps on every turn that does not get you away.' },
     half_H2: { name: 'NOWHERE TO GO', line: 'The road is broken. You can never be more than 3 steps away.' },
-    hunt_3: { name: 'YOU BREAK THE ROAD', line: 'Every Strike you land also breaks a step of road for good. Two always remain.' },
-    hunt_4: { name: 'YOUR HAND WANTS IT', line: 'It ties your hand to its own: after 2 turns without a Strike, you must. Pinned? Tap in time.' },
-    hunt_5: { name: 'YOU ARE THE HUNTER', line: 'It runs. A Strike brings you closer, and hurts up close. Lose, and you yourself close in.' },
+    hunt_3: { name: 'YOU BREAK THE ROAD', line: 'You start with 20 health or more. Every Strike you land breaks a step of road for good.' },
+    hunt_4: { name: 'YOUR HAND WANTS IT', line: 'After 2 turns without a Strike it pulls you in, and you must. Pinned? Tap when TWO stands.' },
+    hunt_5: { name: 'YOU ARE THE HUNTER', line: 'Strike to catch up. Your own figure gains on you each turn: a won Guard stops it.' },
     half_H3: { name: 'THE ROAD GIVES WAY', line: 'A Strike of yours that it Guards breaks a step of road, too.' },
-    half_H4: { name: 'THE KNOT TIGHTENS', line: 'Now one turn without a Strike is enough: the next can only be a Strike.' },
-    half_H5: { name: 'YOU RUN, TOO', line: 'Now a tie brings the one behind you a step nearer, too.' },
+    half_H4: { name: 'THE KNOT TIGHTENS', line: 'Now one turn without a Strike is enough: it pulls you in, and you must Strike.' },
+    half_H5: { name: 'IT STOPS RUNNING', line: 'It turns round. Now a loss within a step of it is a beating again.' },
     soul_S: { name: 'NO MERCY', line: 'Each hit in a row deals 1 more, its and yours. Losing costs a breath. No breath: 2 HP.' },
     soul_S2: { name: 'NOBODY RESTS', line: 'A lost turn costs a breath, a won one gives it back. Two ties in a row: both lose 2.' },
     soul_S6: { name: 'THE ROW', line: 'A second hit in a row may hang in the air and grow. Then it falls on whoever is under it.' },

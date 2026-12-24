@@ -694,13 +694,13 @@
     BAR_P.ticks = d.p.maxHp; BAR_R.ticks = d.r.maxHp;
     R.UI.bar(g, 4, y + 4, 72, 7, S.hp.p / d.p.maxHp, S.lag.p / d.p.maxHp, pulse, BAR_P);
     var bare = !!(S.room && S.room.bare && S.room.bare());
-    if (!bare) R.UI.bar(g, 104, y + 4, 72, 7, S.hp.r / d.r.maxHp, S.lag.r / d.r.maxHp, S.phase2 ? 31 : 18, BAR_R);
+    if (!bare) R.UI.bar(g, 104, y + 4, 72, 7, S.hp.r / d.r.maxHp, S.lag.r / d.r.maxHp, S.phase2 && !(d.altar && d.altar.hunt) ? 31 : 18, BAR_R);
     var ty = S.room && S.room.hud ? y + 16 : y + 13;
     R.Font.draw(g, S.txtP, 4, ty, 10);
     if (!bare) R.Font.draw(g, S.txtR, 176, ty, 10, OPT_R);
     // duel pips
     var n = S.duelN;
-    for (i = 1; i <= 7; i++) {
+    for (i = 1; i <= 7 && !(d.altar && d.altar.hunt); i++) {      // between two bars they look like a part of them
       var c = i < n ? 21 : i === n ? ((Math.floor(S.clock * 2) & 1) ? 10 : 7) : 5;
       if (i === 7 && i > n) c = 18;
       g.fillStyle = hex(c); g.fillRect(77 + (i - 1) * 4, y + 6, 3, 3);
