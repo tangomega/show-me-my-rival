@@ -182,7 +182,7 @@
       read(); K.syncHp(); K.setLegal(); heat(); if (S.input) reckon(R.Combat.legal(S.duel, 'r'));
     } }) : null;
     var hunt7 = R.Hunt7Scene.create({ S: S, K: K, L: L, st: st, num: num, word: word, sfx: sfx, wide: function (on) { wideTo = on ? 1 : 0; } });
-    soul = R.Soul7Scene.create({ hunt: hunt7, S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx });      // the three pure routes (_soul7.js)
+    soul = R.Soul7Scene.create({ hunt: hunt7, S: S, K: K, L: L, st: st, run: run, num: num, word: word, sfx: sfx, heard: heard });      // the three pure routes (_soul7.js)
     var pres = R.Present7.create({ S: S, L: L, st: st, sfx: sfx, wide: function () { return wide; }, floor: ground });      // how a stage opens, turns and ends (_present7.js)
     // A fight that opens in the middle: everything where it stands.
     st.setAct(act(), opts());
@@ -259,7 +259,9 @@
     };
     function honesty(base) { var a = S.duel.altar, U = R.Karma.TUNE; return a.soul === 'F' ? A.honest(a) : a.soul === 'S' ? U.HONEST_S : a.soul === 'G' ? A.sure(a) ? 1 : U.TRUE[a.stage] : G.brain.honesty(base); }      // the pure routes have their own
     function keptLine() { return !soul.kind() && run.lesson7 ? line('lesson_' + (run.lesson7 === '-' ? 'none' : run.lesson7)) : null; }      // what it kept of your last seventh fight, said once
-    function opener() { if (soul.kind()) return soul.opener(); if (S.duel.phase === 1 && run.lesson7) return keptLine(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? K.taunt('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? K.taunt(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
+    function told(id) { var T = G.meta.told, was; if (!T || typeof T !== 'object') T = G.meta.told = {}; was = !!T[id]; T[id] = 1; return was; }
+    function once(id) { return K.taunt(told(id) ? id + 's' : id); }      // the whole sentence once; after that a short one, and another each time
+    function opener() { if (soul.kind()) return soul.opener(); if (S.duel.phase === 1 && run.lesson7) return keptLine(); var a = S.duel.altar, c = R.Run.cause7(run, S.duel.phase); return a.play ? once('recital_' + (R.Karma.blow(run.scars, 5) || 'S')) : c ? once(c.twice ? 'call_twice' : 'call_' + c.blow) : a.act === 1 ? line('intro_1') : a.act === 4 && a.rule ? line('returns_' + a.rule) : line('m' + a.act); }
 
     // ---------------------------------------------------------------- one turn
     room.turn = function* () {
@@ -402,16 +404,18 @@
     }
     // Half his health is gone, and the ending of fight 5 comes out of him: the same in every stage, so that it is the whole fight that it has changed.
     function* turning(k) {
-      var c = R.SceneForge.LIT[k], T = R.Text.karma.five[k];
+      var c = R.SceneForge.LIT[k], T = R.Text.karma.five[k], id = 'five_' + k + S.duel.phase, again;
+      yield* heard(true); again = told(id);
       S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.6); sfx(k === 'S' ? 'phase2' : k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]);
-      st.kit.play(V, k === 'S' ? 'rise' : k === 'G' ? 'kneel' : 'tell_F', 0.3); fiveT = 2.2; yield 0.35;
+      st.kit.play(V, k === 'S' ? 'rise' : k === 'G' ? 'kneel' : 'tell_F', 0.3); fiveT = again ? 1.4 : 2.2; yield again ? 0.2 : 0.35;
       st.opts.lean = k; E.flash(c, 0.16); st.kit.shake(k === 'S' ? 5 : 2); st.kit.dark(0); st.kit.ring(V.x, -28, 90, 1, 0.5, c, 5); st.kit.ring(V.x, -28, 50, 0.4, 0.4, 23, 3); st.kit.burst('ember', V.x, -24, 16, -Math.PI / 2, 3, 1.8);
-      K.say(K.taunt('five_' + k + S.duel.phase) || T.line, true); yield 0.9; st.kit.play(V, 'idle');
+      K.say(K.taunt(again ? 'five_' + k + 's' : id) || T.line, true); yield again ? 0.4 : 0.9; st.kit.play(V, 'idle');
       cards(['five_' + k]); read();
     }
     // Half his health is gone in the last stage: the first of the places is there again, and the others will follow.
-    var PLACE = { 2: 'THE STORM IS', 3: 'THE PAPER ONE IS', 5: 'THE BELL IS', 6: 'THE HEARTS ARE', 7: 'THE GLASS IS', 11: 'THE BEAM IS', 12: 'THE ERASER IS' };
+    var PLACE = { 2: 'THE STORM IS', 3: 'THE PAPER ONE IS', 5: 'THE BELL IS', 6: 'THE HEARTS ARE', 7: 'THE GLASS IS', 11: 'THE SCALE IS', 12: 'THE PAGE IS' };
     function* together(id) {
+      yield* heard(true);
       S.bub = null; st.kit.reset(); st.kit.face(V); st.kit.dark(0.7); sfx('phase2', { pitch: 0.7 }); E.buzz([30, 40, 30, 40, 120]); st.kit.play(V, 'rise', 0.4); st.kit.lift(V, -26, 0.7); yield 0.5;
       for (var i = 0; i < 3; i++) { st.kit.ring(V.x, -46, 150 - i * 34, 0.2, 0.42, i & 1 ? 21 : 23, 4); sfx('bell', { pitch: 0.6 + i * 0.2 }); st.kit.shake(2 + i * 2); yield 0.22; }
       read(); yield* arrives(id); K.say(K.taunt('all_back')); st.kit.lift(V, 0, 0.16); yield 0.16; st.kit.shake(6); st.kit.puff(V.x, 0, true); sfx('step', { pitch: 0.4 }); st.kit.dark(0); yield 0.5; st.kit.play(V, 'idle', 0.2);
@@ -639,11 +643,11 @@
       wideTo = 1;
       if (lies) { st.red.killed = false; yield 0.3; }                      // red7: the row has flung him already
       else if (so) yield* soul.fall(so, slain, seen); else yield* st.quick(st.finisher(m, soul.place(old), sting));
-      if (!so && !trick && !lies && !old.altar.six) { bare = true; yield* st.quick(pres.close(soul.place(old))); bare = false; }
+      if (!so && !trick && !lies && !old.altar.six) { K.say(line('fin_' + m)); bare = true; yield* st.quick(pres.close(soul.place(old))); bare = false; }      // he says it while it happens
       if (trick || so || old.altar.six) { wideTo = 0; if (trick) wide = 0; }      // else the whole way over, until the next stage has said its name
       if (duel.p.hp > hpWas) { S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; K.hpText(); num('p', '+' + (duel.p.hp - hpWas), 28, true); sfx('heal'); st.kit.burst('heal', P.x, -20, 14, -Math.PI / 2, 3); if (old.altar.act === 12) yield 0.45; }      // the Page is rubbed out next, and this number is no part of it
       if (trick) yield* F.play(trick.id, { to: duel.altar.act, act: old.altar.act, duel: duel, hp: duel.p.hp, again: trick.again, short: trick.short, line: falseLine });
-      else if (!so) { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
+      else if (!so) { if (old.altar.six) K.say(line('fin_' + m)); yield* heard(true); S.bub = null; }
 
       if (old.altar.six) { bare = true; if (sting) six.bare(st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask); else yield* gathering(duel, true); }
       S.duel = duel; K.setForm(duel); torn = null;
@@ -680,10 +684,10 @@
       yield* st.quick(six.gather(duel.altar.wheel.spokes, st.opts.swap ? 'player' : 'rival', S.rvOpts[0].mask, last)); S.bub = null;
     }
     function falseLine(id, again) { return line('false_' + (id !== 'over' ? id : again ? 'again' : 'cut')); }      // his first words when it breaks
-    function* heard() {                        // what he is saying is heard to its end before a rule or a question takes its place
+    function* heard(soon) {                        // what he is saying is heard to its end before a rule or a question takes its place
       if (!S.bub || S.bub.done && S.bub.hold < 1) return;
       var from = S.clock; S.tapped = false;
-      yield function () { return !S.bub || S.bub.done && S.bub.hold < (S.bub.sticky ? 2.4 : 1.3) || S.clock - from > 4 || S.tapped; };
+      yield function () { return !S.bub || S.bub.done && S.bub.hold < (S.bub.sticky ? 2.4 : 1.3) + (soon ? 0.3 : 0) || S.clock - from > 4 || S.tapped; };
       S.tapped = false;
     }
     function* last(text, sec) {                // his line while the picture is already going; it is written out and read, and a tap ends it
