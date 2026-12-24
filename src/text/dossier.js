@@ -773,8 +773,8 @@
     seventh_habit_r: "AFTER ITS HIT: IT {move}",
     seventh_habit_p: "AFTER YOUR HIT: IT {move}",
     seventh_habit_saw: "IT SAW WHY YOU WON",
-    seventh_habit_wary: "MAYBE IT {move}. IT SAW YOU LOOK",
-    seventh_habit_drop: "IT WILL NOT DO THAT AGAIN",
+    seventh_habit_wary: "IT {move} HERE, OR IT SWITCHES",
+    seventh_habit_drop: "IT DROPS THAT HABIT",
     // what it kept of the last seventh fight: it waits for a move this very turn, that move was played, it has given up on it
     seventh_lesson_waits: "A WON {move} COSTS YOU 2 NOW",
     seventh_lesson_hit: "IT KEPT THIS ONE",
