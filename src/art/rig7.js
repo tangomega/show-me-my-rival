@@ -505,11 +505,11 @@
       U32[p] = INL[c] < 0.13 ? a : INL[c] > 0.86 || v && s > t * 0.35 || s > t * 1.25 && INL[c] > 0.3 ? b : s > t * 0.95 ? m : a;      // the darkest lines of the drawing stay: eyes, folds, the edge of a hood
     }
   }
-  // mode 0 lit, 1 solid in colour col, 2 cut out of the light: black with a thread of col, 3 whatever was shown last
+  // mode 0 lit, 1 solid in colour col, 2 cut out of the light: black with a thread of col, 3 whatever was shown last. a.hold7: he stays in the pose he was last painted in (body7_r1g.js)
   function live7(g, a, x, y, clock, mode, col) {
     var s, m;
     if (typeof document === 'undefined') return;
-    if (mode !== 3) advance(a, clock); s = stateOf(a); canvas(s); if (a.white > 0 && mode === 0 && !a.calm) { mode = 4; col = 0xfff000; INK.dark = P7.steel[2]; INK.light = INK.mid = P7.bone[5]; INK.thr = 0.12; INK.lx = 1; }      // white, but still a drawing: its darkest lines stay
+    if (mode !== 3 && !a.hold7) advance(a, clock); s = stateOf(a); canvas(s); if (a.white > 0 && mode === 0 && !a.calm) { mode = 4; col = 0xfff000; INK.dark = P7.steel[2]; INK.light = INK.mid = P7.bone[5]; INK.thr = 0.12; INK.lx = 1; }      // white, but still a drawing: its darkest lines stay
     if (mode !== 3 || !s.mode) { if (mode === 3) mode = 0; m = mode * 256 + (col || 0) + 1; if (s.mode !== m) { lay(s, mode, col || 0, a.map7 || null); s.mode = m; } }
     if (s.w < 1) return; if (a.alpha < 1 && mode === 0) g.globalAlpha *= M.max(0, a.alpha);
     var F = mode === 0 && R.Art.hit7 ? R.Art.hit7.form(a, s, clock) : null;                                                             // stretched along its way, squashed where it lands

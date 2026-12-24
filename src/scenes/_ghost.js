@@ -15,7 +15,7 @@
     // It wears its own body, in the wake too: this is the one you made.
     for (i = 0; i < 6; i++) n[scars[i]]++;
     for (i = 0; i < 6; i++) if (n[scars[i]] > n[lead]) lead = scars[i];
-    V.who = 'rival'; V.mask = 'ghost'; V.tcol = R.GhostLook.DEEP[lead];
+    V.who = R.Art.body7 && R.Ghost7 ? R.Art.body7('r1g', 'rival') : 'rival'; V.mask = 'ghost'; V.glook = look; V.tcol = R.GhostLook.DEEP[lead];
     for (i = 0; i < 2; i++) look.shades.push({ on: false, who: '', name: '', f: 0, x: 0, y: 0, flip: false, col: R.GhostLook.DEEP[scars[i ? 5 : 0]] });
     R.GhostLook.use(look);
     look.heat = S.hp.r / S.duel.r.maxHp; look.burn = burning();
@@ -60,8 +60,8 @@
       if (R.Audio) R.Audio.music(null, 0.2);
       k.face(P); k.face(V); V.flip = d > 0; k.pose(V, 'stagger', 4); look.free = true; look.burn = 6; look.heat = 0.5; x = V.x; st.cam.hold = x - d * 14; st.cam.zf = 1.6;
       k.play(P, 'idle'); k.go(P, x - d * 46, 0.2); k.dark(0.5); sfx('ghost_rest', { pitch: 0.5 }); yield pause(0.45);
-      cut = R.GhostLook.split(V.who, 'stagger', 4);
-      broken = { who: V.who, name: 'stagger', f: 4, list: [] };
+      cut = R.GhostLook.split(V.who, 'stagger', 4, V);
+      broken = { who: V.who, name: 'stagger', f: 4, list: [], bits: V.who === 'r1g' ? cut : null };
       for (w = 0; w < 6; w++) { p = cut[w]; broken.list.push({ x: 0, y: 0, vx: 0, vy: 0, max: p.img.h - 1 - p.low, on: true, go: false, down: false }); }
       look.pieces = broken;
       for (w = 0; w < 6; w++) {
@@ -106,7 +106,7 @@
       stepT += dt; if (stepT > 0.085) { stepT = 0; look.due = true; }
       look.free = busy || S.resolving;         // a blow must land on time
       shadeT += dt;
-      if (shadeT > 0.1) { shadeT = 0; t = look.shades[1]; b = look.shades[0]; look.shades[0] = t; look.shades[1] = b; w = t.col; t.col = b.col; b.col = w; t.on = true; t.who = V.who; t.name = look.hold.name || V.clip; t.f = look.hold.f; t.x = look.hold.x; t.y = look.hold.y; t.flip = V.flip; }
+      if (shadeT > 0.1) { shadeT = 0; t = look.shades[1]; b = look.shades[0]; look.shades[0] = t; look.shades[1] = b; w = t.col; t.col = b.col; b.col = w; t.on = true; t.who = V.who; t.name = look.hold.name || V.clip; t.f = look.hold.f; t.x = look.hold.x; t.y = look.hold.y; t.flip = V.flip; if (V.who === 'r1g') R.Ghost7.shade(V, t, Math.abs(V.vx) > 40 ? t.col : 7); }
       if (busy) return;
       look.heat += (to - look.heat) * Math.min(1, dt * 4);
       b = burning();
