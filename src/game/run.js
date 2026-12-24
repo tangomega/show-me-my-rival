@@ -87,7 +87,7 @@
   // The moment of a card that waits: a `when` of R.Altar.happened.
   var WHEN = {
     open_mind: 'played', lean_S: 'played', lean_G: 'played', lean_F: 'played', returns: 'played', wheel_2: 'turn', wheel_3: 'bleed_blade', habit: 'habit', hand_S: 'turn_2', hand_G: 'turn_2', hand_F: 'turn_2', hand_B: 'turn_2', edge: 'edge_top', learn: 'unlearned', scars: 'scars', stagger: 'strain', burn: 'burn', six_3: 'lent', six_4: 'none', balance: 'strain_r',
-    toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'strain_r', jester: 'turn_2', borrower: 'turn_2'
+    toll_2: 'held', late_2: 'late', bulwark: 'strain_r', balance: 'turn_2', jester: 'turn_2', borrower: 'turn_2'
   };
   // How he opens the altar, by the blow that did most of the work in duels 1 to 6 (run.lead7).
   var LEADS = {
@@ -605,10 +605,12 @@
       run.fin7 = finsOf(null);
       run.told7 = {};                            // the waiting cards already shown in this fight
       run.lent7 = 0;
-      altar = R.Altar.make({ act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F' });
+      altar = R.Altar.make({ act: D.act, law: D.law, first: opensWithString(run) ? 'S' : run.memory7, shut: finsOf(run.shut7)[1], wheel: run.wheel7, maxR: D.maxR, hard: D.hard, habit: R.Altar.habits(run.seed), soul: soul7(run), stage: 1, seed: run.seed, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5) });
       vowed(p, run);
     }
+    var kept = R.Forge.armKeep(p, r, run, !!altar && !!altar.six, false);
     run.duel = R.Combat.newDuel(duelOpts(run, D, run.duelN, 1, p, r, altar, brain));
+    if (kept) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
     if (rested > 0) { run.pHp = p.hp; run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: rested }); }
     if (run.duelN === 7 && R.Things7) R.Things7.begin(run, run.duel, null);
     if (D.act === 8 && run.memory7 === 'S') run.duel.tension = 1;       // he comes back furious: the air is already tight
@@ -650,7 +652,7 @@
   // over, and the seal of the turn in progress is made again.
   function startPhase(run, k, opts) {
     var s = statsOf(run), rebuild = !!(opts && opts.rebuild);
-    var old = run.duel;
+    var old = run.duel, kept;
     run.duelN = 7;
     build7(run);
     if (old && old.altar && old.altar.six) run.lent7 = R.Altar.lentOf(old.altar.six);
@@ -696,9 +698,10 @@
     run.pending = null;
     run.pHp = p.hp;
     run.duel = R.Combat.newDuel(duelOpts(run, D, 7, k, p, r, R.Altar.make({
-      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
+      act: D.act, law: D.law, rule: ruleFor(run), fierce: !!(cause7(run, k) || {}).met, play: D.act === 4 && !R.Karma.pure(run.scars) ? R.Karma.replay(run.scars) : null, grim: R.Karma.blow(run.scars, 5) === 'S', soul: soul7(run), stage: k, seed: run.seed, trait: R.Karma.trait(run.scars), maxR: D.maxR, hard: D.hard, bel: oa ? oa.bel : null, stain: k === 4 ? num(run.stain7, 0) : 0, true1: R.Forge.vow(run) === 'F', five: R.Karma.blow(run.scars, 5), stolen: D.act === 3 ? favourite(s) : null, late: before, wheel: oa && oa.wheel ? oa.wheel : run.wheel7, habit: oa ? oa.habit : R.Altar.habits(run.seed),
       pP: oa && fin !== 'G' ? Math.floor(oa.poise.p * T.CARRY_P) : 0, rP: fin === 'F' ? T.CUT_POISE : 0, shut: k <= 3 ? shut[k] : null
     })));
+    if (k === 2 && oa && oa.six && (kept = R.Forge.armKeep(p, r, run, false, true))) run.duel.pendingEvents.push({ t: 'keep', kind: kept.kind, n: kept.n });
     if (R.Things7) R.Things7.begin(run, run.duel, old);
     if (p.status.fortify > 0) run.duel.pendingEvents.push({ t: 'status', side: 'p', id: 'fortify', n: p.status.fortify, op: 'add' });
     if (healed > 0) run.duel.pendingEvents.push({ t: 'heal', side: 'p', n: healed });
@@ -966,12 +969,12 @@
     gift = R.Forge.reward(Object.assign({}, run, { scars: sc.slice(0, -1) }), blow, handSize(run) >= OFFER_MAX);
 
     // 1. rest
-    var met = sc.length && R.Karma.met(sc[sc.length - 1].room, sc[sc.length - 1].way) ? R.Karma.TUNE.GIFT : 0;
-    if (gift === 'vigor') run.pMaxHp += R.Forge.VIGOR;
+    var met = sc.length && R.Karma.met(sc[sc.length - 1].room, sc[sc.length - 1].way) ? R.Karma.TUNE.GIFT : 0, twice = met ? 2 : 1;
+    if (gift === 'vigor') run.pMaxHp += R.Forge.VIGOR * twice;
     run.pMaxHp += met;
     var x = {
       run: run, side: 'p', self: { hp: run.pHp, maxHp: run.pMaxHp },
-      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + met + (gift === 'heal' ? R.Forge.HEAL : gift === 'vigor' ? R.Forge.VIGOR : 0), events: []
+      low: isLow(run.pHp, run.pMaxHp), heal: R.Run.HEAL + met + (gift === 'heal' ? R.Forge.HEAL * twice : gift === 'vigor' ? R.Forge.VIGOR * twice : 0), events: []
     };
     for (i = 0; i < run.pBoons.length; i++) {
       b = byId(run.pBoons[i]);
@@ -985,7 +988,7 @@
     var pick = rivalDraft(run, meta, dossier || null, rng);
     if (gift === 'deny') pick = { id: null, why: null };            // the dice are drawn all the same
     if (pick.id) run.rBoons.push(pick.id);
-    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || KEY_FIRES.indexOf(run.duelN) >= 0, blow);
+    var choices = buildChoices(run, meta, rng, gift === 'card' ? 1 : 0, gift === 'rare' || gift === 'card' && met > 0 || KEY_FIRES.indexOf(run.duelN) >= 0, blow);
     // behind the second door it takes something else (takeDoor)
     var doors = R.Forge.doors(run, run.duelN), other = doors && gift !== 'deny' ? rivalDraft(run, meta, dossier || null, rng, choices, run.rBoons.filter(function (id) { return id !== pick.id; })) : null;
     run.rngState = rng.state();

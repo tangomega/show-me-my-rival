@@ -24,6 +24,7 @@
   var OF = { 1: 1, 2: 5, 3: 3, 4: 2, 5: 6 };       // which fight is behind stage k of a mixed run
   var TAGS = { S: ['EXE', 'BLD'], G: ['RIP', 'TEN'], F: ['TRK', 'CHA', 'INF'] };    // the cards of a character (R.Boons tags)
   var TUNE = {
+    FURY5: 1, TWIN: 0.6, TWIN_C: 1, TWIN_X: 0.3,               // the ending of fight 5, in every stage of a mixed seventh fight from half his health on: S, what every hit gains; F, how often the safe answer only ties, what a clash costs, how much of his reading of you is left
     GIFT: 2,                                       // max HP for a challenge met
     LIES: 0.22,                                    // F: how much more it lies in the next fight
     LIES7: 0.10,                                   // the same for the whole seventh fight (fight 3 ended with F)

@@ -180,10 +180,35 @@
   // S: one card more, or a rare one in place of an ordinary one when four lie there already (full). G: HEAL hp more, or VIGOR
   // more maximum hp when the fire alone fills you up. F: the Rival takes no boon. To
   // turn your back (B) gives nothing, and it comes back unchanged. A challenge met gives R.Karma.TUNE.GIFT max HP besides, whatever the ending.
-  var HEAL = 3, VIGOR = 2;
+  // Every room pays in its own coin (PAY, by its three endings); a challenge met doubles it, so the way a fight was won changes the choice.
+  // edge: your first hit of the next fight deals more. weak: it begins the next fight hurt. block: your next wound is smaller.
+  var HEAL = 3, VIGOR = 2, EDGE = 2, WEAK = 2, BLOCK = 2;
+  var PAY = {
+    nave: { S: 'edge', G: 'heal', F: 'deny' }, vespers: { S: 'card', G: 'block', F: 'weak' }, leak: { S: 'weak', G: 'heal', F: 'edge' },
+    draught: { S: 'edge', G: 'block', F: 'card' }, wake: { S: 'card', G: 'heal', F: 'weak' }, moon: { S: 'weak', G: 'block', F: 'deny' },
+    kiln: { S: 'edge', G: 'block', F: 'card' }, feast: { S: 'weak', G: 'heal', F: 'deny' }, stage: { S: 'card', G: 'block', F: 'edge' }
+  };
+  function payOf(room, blow) { return isMove(blow) ? (PAY[room] || PAY.nave)[blow] : null; }
+  // What the ending of the fight before gives in this one: { kind, n }, or null. Read off the scar, so a reload finds it again.
+  function keep(run) {
+    var l = (run && run.scars) || [], c = l[l.length - 1], k = c && run.duelN === c.n + 1 ? payOf(c.room, c.blow) : null, N = { edge: EDGE, weak: WEAK, block: BLOCK };
+    if (k === 'deny' && R.Karma.met(c.room, c.way)) return { kind: 'weak', n: WEAK };                 // it goes away with nothing, and hurt
+    return N[k] ? { kind: k, n: N[k] * (R.Karma.met(c.room, c.way) ? 2 : 1) } : null;
+  }
+  // Called when that fight begins. six: against the six you killed one hit is one of them, so what counts in health waits for the next stage
+  // (after: that stage is here).
+  function armKeep(p, r, run, six, after) {
+    var k = keep(run);
+    if (!k || (k.kind === 'block' ? after : six)) return null;
+    if (k.kind === 'edge') { p.boons.push('keep_edge'); p.counters.keep_edge = k.n; }
+    if (k.kind === 'weak') r.hp = Math.max(1, r.hp - k.n);
+    if (k.kind === 'block') p.status.fortify = Math.max(p.status.fortify, k.n);
+    return k;
+  }
   function reward(run, blow, full) {
     var hp = run.duel && run.duel.p ? run.duel.p.hp : run.pHp;
-    return !isMove(blow) ? null : blow === 'S' ? (full ? 'rare' : 'card') : blow === 'G' ? (run.pMaxHp - hp <= R.Run.HEAL ? 'vigor' : 'heal') : 'deny';
+    var k = payOf(roomAt(run, run.duelN), blow);
+    return k === 'card' && full ? 'rare' : k === 'heal' && run.pMaxHp - hp <= R.Run.HEAL ? 'vigor' : k;
   }
   // The fight is won and the finishing blow not chosen yet (the page may have been closed right there).
   function waits(run) { var d = run && run.duel; return !!d && !d.closed && d.over === 'p' && run.duelN >= 1 && run.duelN <= FIGHTS && !!d.trial && segOf(run).open === undefined; }
@@ -392,6 +417,7 @@
   // water, one of a string or of the bell's three, or while the first fight is still a lesson.
   function slip(run, duel, turn, sealed) {
     if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed.mirror || sealed.flurry || (sealed.beat !== null && sealed.beat !== undefined)) return null;
+    if (sealed.two) return null;                       // two stances: one of them is a lie by the rule of the fight
     if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;             // a pure route has signs of its own, or none
     if (/[hew]\d/.test(turn)) return null;             // at the house, in the same second again and among the shapes the screen says how often it is true, and a sign would say something else
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
@@ -415,7 +441,7 @@
     begin: begin, note: note, scar: scar, counts: counts, arm: arm, grudge: grudge, armPlayer: armPlayer, of: of,
     defaults: defaults, repair: repair, finish: finish, stained: stained, after: after,
     manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, arm7: arm7, vow: vow, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL, VIGOR: VIGOR,
-    ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
+    ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST, PAY: PAY, EDGE: EDGE, WEAK: WEAK, BLOCK: BLOCK, keep: keep, armKeep: armKeep,
     road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
   };
 

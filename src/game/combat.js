@@ -131,7 +131,7 @@
     var f = st.duel[side], s = f.status, off = st.off, ev = st.ev, cur, nv, m, i;
     if (!(n > 0) || f.hp <= 0) return false;
     if (side === 'r' && st.duel.trial && st.duel.trial.fresh) return false;     // another ghost stands there now
-    if (side === 'r' && altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;      // it plays your endings back: nothing takes the next one from it
+    if (altarOf(st.duel) && st.duel.altar.play && (name === 'guardBroken' || name === 'sealed')) return false;      // it plays your endings back: nothing takes the next one from it, or the answer from you
     if (side === 'r' && sixOf(st.duel) && sixOf(st.duel).fresh && (name === 'guardBroken' || name === 'sealed')) return false;
     // While the Rival holds a stolen move each side already has only two: no seal lands, and a broken guard strains instead.
     if ((name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.stolen) {

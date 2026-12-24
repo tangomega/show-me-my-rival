@@ -15,7 +15,8 @@ const menu = `
 <div id="pv"><h1>Show me my rival</h1><p>Play the whole game, or jump straight to fight 7 with six endings already chosen.</p>
 <button data-e="">Whole game</button><button data-e="SSSSSS">Fight 7: ruthless</button><button data-e="GGGGGG">Fight 7: merciful</button><button data-e="FFFFFF">Fight 7: deceitful</button><button data-e="SGFSGF">Fight 7: mixed</button><button data-e="SGFSFF">The same mix, but fight 5 differs</button>
 <small>A jump replaces the run you are in.</small></div>
-<script>document.getElementById('pv').addEventListener('click', function (ev) {
+<script>['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach(function (t) { document.getElementById('pv').addEventListener(t, function (ev) { ev.stopPropagation(); }); });      // the game stops every touch, and a stopped touch is no click
+document.getElementById('pv').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'), R = RIVAL, G = R.Game, r, i, e, o; if (!b) return; e = b.dataset.e;
   document.getElementById('pv').remove(); if (R.Audio && R.Audio.init) R.Audio.init(); if (!e) return;
   G.meta.seenTutorial = true; G.newRun(null); r = G.run;
