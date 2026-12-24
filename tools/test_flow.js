@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - end-to-end flow test.   node tools/test_flow.js [runs=200] [seed=1] [--quick] [--verbose]
 //
 // Every "page load" is a fresh vm context that evaluates the REAL sources in build order: core/rng, core/save,
-// art/palette, art/pix, art/font, art/ghost, art/fx, audio/audio, text/*, ai/brain, game/*, core/engine, scenes/*, main.js.
+// art/palette, art/pal7, art/pix, art/font, art/ghost, art/fx, audio/audio, text/*, ai/brain, game/*, core/engine, scenes/*, main.js.
 // Faked: the DOM (canvas, 2D context, rAF, pointer/keyboard/visibility events, safe-area probe, matchMedia,
 // localStorage with switchable failure modes) and R.Art / R.UI (validating recorders; the artists own those files).
 // A bot plays complete runs through the real scenes by dispatching pointer and key events at the real engine;
@@ -91,7 +91,7 @@ function mulberry(seed) {
 }
 
 // ---------------------------------------------------------------------------------------------- sources
-const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pix.js', 'art/font.js'];
+const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pal7.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
 const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/trials.js', 'ai/brain.js',
   'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/run.js', 'core/engine.js']);
@@ -1833,7 +1833,8 @@ function blindTests() {
   // (no Called Shot: no fight turns it on any more; its rules are tested in tools/test_combat.js)
   const WANT = ['duels 1-6', 'movement:1', 'movement:2', 'movement:3', 'movement:4', 'movement:5', 'movement:6', 'movement:7', 'movement:8', 'mimic', 'ledger', 'tally', 'coin stamp'];
   const CFGS = [
-    { name: 'Storm, Thief + Stolen Ledger', need: ['duels 1-6', 'movement:1', 'movement:2', 'movement:3', 'movement:4', 'ledger'], clock0: 1.86e12, veteran: true, form: [1, 2, 3, 4], pre: ['stolen_ledger'] },
+    { name: 'Storm, Thief + Stolen Ledger', need: ['duels 1-6', 'movement:1', 'movement:2', 'movement:4', 'ledger'], clock0: 1.86e12, veteran: true, form: [1, 2, 3, 4], pre: ['stolen_ledger'] },
+    { name: 'Thief first', need: ['movement:3'], clock0: 1.864e12, veteran: true, form: [1, 3, 2, 4] },       // as the second stage, where the bot gets often enough
     { name: 'Toll, Wager + Liar\'s Tally', need: ['movement:5', 'movement:6', 'tally'], clock0: 1.861e12, veteran: true, form: [1, 5, 6, 4], pre: ['liars_tally'] },
     { name: 'Late Mirror, Storm + Liar\'s Coin', need: ['movement:7', 'movement:8', 'coin stamp'], clock0: 1.862e12, veteran: true, form: [8, 7, 2, 4], relic: 'relic_liars_coin' },
     { name: 'the swapped bodies', need: ['mimic'], clock0: 1.863e12, veteran: true, form: [1, 6, 7, 4], memory7: 'F' }
