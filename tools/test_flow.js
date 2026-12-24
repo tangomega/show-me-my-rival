@@ -610,7 +610,7 @@ function makeBot(rng, style) {
 
 // ---------------------------------------------------------------------------------------------- the monitor
 // Host-side expectations that survive reloads.
-function commitOf(p) { return JSON.stringify({ sealed: p.sealed, turn: p.turn, n: p.n, phase: p.phase, called: p.called || null }); }
+function commitOf(p) { return JSON.stringify({ sealed: p.sealed, turn: p.turn, n: p.n, phase: p.phase, called: p.called || null, key: p.key || null }); }
 function coreOf(d) {
   const f = x => ({ hp: x.hp, maxHp: x.maxHp, status: x.status, charges: x.charges, counters: x.counters, moves: x.moves, results: x.results, boons: x.boons });
   return JSON.stringify({ n: d.n, phase: d.phase, turn: d.turn, tension: d.tension, over: d.over, begun: d.begun, p: f(d.p), r: f(d.r), tally: d.tally });
@@ -704,7 +704,7 @@ function makeMonitor(store) {
       mon.phase = run.phase; mon.count.phase2++;
       if (run.phase > 2) mon.count.laterPhases++;
       if (d) {
-        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0);
+        const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.PHASE2_HEAL) : 0) + (d.p.boons.indexOf('vow_G') >= 0 ? R.Karma.TUNE.REST7 : 0) + (d.altar.soul === 'S' ? R.Karma.TUNE.FELL : 0);
         mon.phase2Hp = d.p.hp;
         ok(d.p.hp === Math.min(d.p.maxHp, Math.max(1, mon.lastDuelHp) + heal), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
@@ -718,7 +718,7 @@ function makeMonitor(store) {
     if (run.stage === 'duel' || run.stage === 'bonfire') {
       ok(run.pBoons.length === relic + (run.stage === 'bonfire' ? done - 1 : done), () => 'player boons ' + run.pBoons.length + ' at duel ' + run.duelN + ' stage ' + run.stage + ' (relic ' + relic + '): a reward was duplicated or lost');
       // Each fight ended with a Feint that was not the blow before it cost the Rival its draft (R.Forge.reward).
-      const denied = run.scars.filter((c, i) => c.n <= done && c.blow === 'F' && (i ? run.scars[i - 1].blow : run.carry) !== 'F').length;
+      const denied = run.scars.filter(c => c.n <= done && c.blow === 'F').length;
       // A save without its scars cannot say which drafts were denied: what is missing when it is loaded stays missing.
       if (mon.lost === undefined) mon.lost = mon.lenient ? Math.max(0, done - denied - run.rBoons.length) : 0;
       ok(run.rBoons.length === done - denied - mon.lost, () => 'Rival boons ' + run.rBoons.length + ' (denied ' + denied + ') after ' + done + ' finished duels (stage ' + run.stage + ')');
@@ -751,17 +751,19 @@ function makeMonitor(store) {
     const pend = run.pending;
     if (pend && d) {
       const s = commitOf(pend);
-      if (mon.commit && mon.commit.n === pend.n && mon.commit.phase === pend.phase && mon.commit.turn === pend.turn) {
+      if (mon.commit && mon.commit.n === pend.n && mon.commit.phase === pend.phase && mon.commit.turn === pend.turn && mon.commit.key === (pend.key || null)) {
         ok(s === mon.commit.str, () => 'the committed move/tell for duel ' + pend.n + ' turn ' + pend.turn + ' changed: ' + mon.commit.str + ' -> ' + s);
       } else {
         ok(pend.turn === d.turn && pend.n === d.n && pend.phase === d.phase, 'run.pending is for another turn');
-        mon.commit = { n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false };
+        mon.commit = { key: pend.key || null, n: pend.n, phase: pend.phase, turn: pend.turn, move: pend.sealed.move, tell: pend.sealed.tell, flurry: pend.sealed.flurry || null, str: s, reloaded: false };
         if (pend.called) mon.count.calledShots++;
         if (pend.called) ok(R.Run.cfg(run, d).calls, () => 'a Called Shot in a fight without that rule: duel ' + d.n + ' phase ' + d.phase);
       }
     }
     const pk = E.sceneName === 'duel' ? R.Scenes.duel.peek() : null;
-    if (pk && pk.input && pk.choosing) {                            // the finisher or the ending: he is beaten, nothing is sealed
+    if (pk && pk.input && pk.choosing === 'word') {                 // the merciful route: your word comes before his move
+      ok(!!d && d.altar && d.altar.soul === 'G' && !d.altar.word && !pend, 'a word is asked for at the wrong moment'); mon.inputOpen = false;
+    } else if (pk && pk.input && pk.choosing) {                     // the finisher or the ending: he is beaten, nothing is sealed
       ok(!!d && d.n === 7 && d.over === 'p' && !pend, 'a finisher is offered while the fight goes on');
       ok((pk.choosing === 'end') === (d.phase === R.Run.phaseCount(run)), () => 'the wrong choice is offered after movement ' + d.phase + ': ' + pk.choosing);
       const op = pk.choosing === 'end' ? { S: true, G: true, F: true } : R.Altar.finishers(meta, d);
@@ -774,10 +776,10 @@ function makeMonitor(store) {
           if (d.stance === 'none') ok(pk.tell === null, 'a stance was shown in a fight that shows none');
           else if (d.n === 7 && !pend.sealed.shown) {                // a string's hidden blow, or under the bell
             ok(pk.tell === null, 'a stance was shown that the law or the bell hides');
-            ok(R.Altar.tolls(d) || !!(d.altar.str && !R.Altar.SHOWN[d.altar.law || d.altar.str.law][d.altar.str.i]), 'a stance is hidden and no rule hides it');
+            ok(!!R.Press7.of(d) || R.Altar.tolls(d) || !!(d.altar.str && !R.Altar.SHOWN[d.altar.law || d.altar.str.law][d.altar.str.i]), 'a stance is hidden and no rule hides it');
           } else ok(pk.tell === pend.sealed.tell, 'the stance shown is not the committed tell');
           if (d.n === 7 && d.altar.str) ok(d.altar.str.beats[d.altar.str.i].move === pend.sealed.move, 'the pending blow is not the blow of the string that was sealed whole');
-          ok(R.Combat.legal(d, 'r').indexOf(pend.sealed.move) >= 0, 'the committed move is not legal');
+          ok(!!R.Press7.of(d) || R.Combat.legal(d, 'r').indexOf(pend.sealed.move) >= 0, 'the committed move is not legal');
           if (pk.only) mon.count.tutorialTurns++;
           if (mon.trust) {
             const saved = store.parsed();
@@ -794,7 +796,7 @@ function makeMonitor(store) {
               mon.commit.reloaded = true;
             } else {
               const o = oracle.json(J(a.run.duel));
-              oracle.R.Combat.beginTurn(o);
+              if (!oracle.R.Press7.of(o)) oracle.R.Combat.beginTurn(o);      // a blow held in the air is still the same turn
               ok(coreOf(d) === coreOf(o), () => 'reload between turns: turn start applied wrongly (expected ' + coreOf(o) + ' got ' + coreOf(d) + ')');
               mon.count.betweenTurnVerified++;
             }

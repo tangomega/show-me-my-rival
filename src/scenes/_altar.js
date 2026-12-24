@@ -486,7 +486,7 @@
     room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || (kind === 'honesty' && !S.tell); };
     room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
     room.place = function () { return 0; };
-    room.choosing = function () { return choosing ? choosing.kind : null; };
+    room.choosing = function () { return (choosing ? choosing.kind : null) || (soul.asking() ? 'word' : null); };
 
     // ---------------------------------------------------------------- frame
     room.update = function (dt) {

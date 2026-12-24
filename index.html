@@ -25993,7 +25993,7 @@ room.skips = function (x, y, k) { if (!F.on) return false; F.tap(x, y, k); retur
 room.deny = function (id) { var kind = (R.Boons.byId[id].active || {}).kind; return !!choosing || !!(press && press.on()) || (kind === 'honesty' && !S.tell); };
 room.tail = function () { return Math.max(14, Math.min(166, Math.round(at(V)))); };
 room.place = function () { return 0; };
-room.choosing = function () { return choosing ? choosing.kind : null; };
+room.choosing = function () { return (choosing ? choosing.kind : null) || (soul.asking() ? 'word' : null); };
 room.update = function (dt) {
 var i, d = S.duel, k;
 lit += dt; if (brokeT > 0) brokeT -= dt; if (lawT > 0) lawT -= dt; if (habitT > 0) habitT -= dt; if (card) card.t += dt;
