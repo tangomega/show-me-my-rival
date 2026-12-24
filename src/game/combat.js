@@ -363,6 +363,7 @@
     duel.pendingEvents = [];
     if (duel.over || duel.begun === duel.turn) return ev;
     duel.begun = duel.turn;
+    if (altarOf(duel) && duel.altar.lie) return ev;      // nothing happens between two turns of it (lie7.js)
     var st = { duel: duel, ev: ev, res: null, off: 0, brk: null, pre: null };
     bleedTick(st, 'r');                          // Rival first: ties favour the player
     if (!duel.over) bleedTick(st, 'p');
@@ -415,6 +416,11 @@
     var xp = new X(st, 'p', pm, rm), xr = new X(st, 'r', rm, pm);
     var i, m, side, f, s;
     var al = altarOf(duel);
+    if (al && al.lie) {                          // the one lie: a fight with rules of its own and none of these (lie7.js)
+      R.Lie7.after(duel, res);
+      res.tensionBefore = res.tensionAfter = 0; res.over = duel.over; duel.intel = newIntel(); duel.turn++;
+      return res;
+    }
     if (al) {
       res.doubled = R.Altar.tolls(duel) || R.Altar.rings(duel);
       res.resisted = res.unlearned = res.burned = res.held = false;

@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL - checks for the hunt (src/game/hunt7.js), over whole random fights with random cards.   node tools/test_hunt7.js
 'use strict';
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/things7', 'game/run']) require(path.join(src, f + '.js'));
+for (const f of ['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/hunt7', 'game/lie7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/things7', 'game/run']) require(path.join(src, f + '.js'));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, H = R.Hunt7, T = H.TUNE, RUN = R.Run, M = ['S', 'G', 'F'];
 let checks = 0, fails = 0; const seen = {};
 const ok = (c, m) => { checks++; if (!c) { fails++; if (!seen[m]) { seen[m] = 1; console.log('FAIL ' + m); } } }, has = (r, t, by) => r.events.find(e => e.t === t && (!by || e.by === by));
