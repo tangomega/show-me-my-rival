@@ -71,21 +71,32 @@
     var X = G.BODY[t.w], c = M.cos(t.s * RAD), n = M.sin(t.s * RAD), k = [K.grip[0], K.grip[1], K.tip[0], K.tip[1], K.s, K.L, K.bn, K.bm], e = even(t.s), hy = K.handF[1], L = X.blade;
     K.grip[0] = K.handF[0] - c * t.off; K.grip[1] = hy - n * t.off; if (n < 0 && !t.off && K.grip[1] + n * L < 0.6) L = M.max(6, (K.grip[1] - 0.6) / -n);
     K.s = t.s; K.L = L; K.bn = e[0]; K.bm = e[1]; C.blade(K, X); K.grip[0] = k[0]; K.grip[1] = k[1]; K.s = k[4]; K.L = k[5]; K.bn = k[6]; K.bm = k[7];
-    C.next(); C.cap(K.handF[0], hy, 1.5, K.handF[0], hy, 1.5, B.id === 'k9' ? PALM : B.mat.gloveF);
+    C.next(); C.cap(K.handF[0], hy, 1.5, K.handF[0], hy, 1.5, B.mat.gloveF);
   }
-  var PALM = C.mat([Q.wood[4], Q.wood[5], Q.wood[5]], 0, 3), NOW = {}, wired = false;
+  var NOW = {}, wired = false;
   var CUTS = [[-3.4, 9, 1.4, 7], [-0.6, 5.4, 3.8, 7.6], [-3.6, 4.6, -0.4, 2.6], [0.4, 1.6, 3.6, 3.6], [-3.2, 0.4, 1.8, -1], [0.2, -3.4, 3.2, -2]];      // none of them lies like another: six different blows
   function seams(K, n) {                               // one for each time: over the breast, each laid down like a tally
     var m = K.mid, U = K.U, F = K.F, i, u, w;
     for (i = 0; i < 6; i++) { if (i >= n) continue; u = CUTS[i]; w = n - i < 1.5 && n < 7 ? SEAM[5] : SEAM[4]; C.line(m[0] + F[0] * u[0] + U[0] * u[1], m[1] + F[1] * u[0] + U[1] * u[1], m[0] + F[0] * u[2] + U[0] * u[3], m[1] + F[1] * u[2] + U[1] * u[3], w, 1); }
   }
+  // The blow he was given lies in his blade (a.held7: { m, step }): S makes it longer, G broader, F more than one. It runs in from the point to the hilt, in four steps.
+  var HUE = { S: 19, G: 28, F: 30 };
+  function lay(K, u0, w, c0, c1) {                     // a strip along the blade, from u0 of its length to the point. c0 its edges, c1 the middle
+    var D = C.D, e = even(K.s), s = e[1] > e[0], a = M.max(e[0], e[1]), b = M.min(e[0], e[1]), c = M.cos(K.s * RAD), n = M.sin(K.s * RAD), L = K.L * D * M.max(M.abs(c), M.abs(n)), sx = c < 0 ? -1 : 1, sy = n < 0 ? 1 : -1, bx = M.floor(C.X0 + K.grip[0] * D), by = M.floor(C.Y0 - K.grip[1] * D), i, j, k, q; C.next();
+    for (i = M.round(L * u0); i <= L; i++) { k = M.floor(i * b / a + 0.5); q = M.max(1, M.round(M.min(w * D, L - i + 1))); for (j = 0; j < q; j++) C.set(bx + sx * (s ? k : i) + (s ? j - (q >> 1) : 0), by + sy * (s ? i : k) + (s ? 0 : j - (q >> 1)), j && j < q - 1 ? c1 : c0); }
+  }
+  function given(K, h, u) {                            // u: how much of it is there, 0.25 .. 1
+    var s = K.s, i, c = HUE[h.m], n = h.step;
+    if (h.m === 'S') lay(K, 1 - 0.55 * u, 1.6 + n * 0.4, c, Q.bone[5]); else if (h.m === 'G') lay(K, 1 - 0.85 * u, 2 + n * 2, c, Q.steel[4]);
+    else { for (i = n; i > 0; i--) { K.s = s + (M.cos(s * RAD) < 0 ? -17 : 17) * i; lay(K, 1 - 0.8 * u, 1.6, c, c); } K.s = s; }
+  }
   function wire() {
-    if (wired) return; wired = true; if (R.Art.PLACE7 && R.Art.PLACE7[9]) R.Art.PLACE7[9].pals.forEach(function (p) { [3, 4, 5].forEach(function (i) { if (p.indexOf(SEAM[i]) < 0) p.push(SEAM[i]); }); });      // his gold is gold at every hour
+    if (wired) return; wired = true; if (R.Art.PLACE7 && R.Art.PLACE7[9]) R.Art.PLACE7[9].pals.forEach(function (p) { [19, 28, 30, SEAM[3], SEAM[4], SEAM[5]].forEach(function (i) { if (p.indexOf(i) < 0) p.push(i); }); });      // his gold is gold at every hour
     ['k9', 'ash7'].forEach(function (id) {
       var B = G.BODY[id], d0 = B.draw, l0 = B.live;
       B.live = function (P, s, a) { if (l0) l0.call(this, P, s, a); NOW[id] = a; };
       B.draw = function (c, K) {
-        var a = NOW[id], L0 = K.L, blade = C.blade, sheet = C.sheet, poly = C.poly, line = C.line, body = this; if (!a || !(a.bare7 || a.two7 || a.open7 !== undefined && a.open7 !== null)) return d0.call(this, c, K);
+        var a = NOW[id], L0 = K.L, blade = C.blade, sheet = C.sheet, poly = C.poly, line = C.line, body = this, i, far, h = a && !a.bare7 && a.held7 || null, u = h ? h.m + h.step : ''; if (a && a.was7 !== u) { a.was7 = u; a.at7 = R.Engine.real; } if (!a || !(h || a.bare7 || a.two7 || a.open7 !== undefined && a.open7 !== null)) return d0.call(this, c, K);
         try {
           if (a.bare7) { K.L = 0; C.blade = function () {}; }
           if (a.open7 !== undefined && a.open7 !== null) {
@@ -93,7 +104,12 @@
             C.poly = function (p, col, x, y) { if (x === K.head[0] && y === K.head[1] && col !== Q.wood[4]) return; poly.apply(C, arguments); };      // the hood was a part of it
             C.line = function (x0, y0, x1, y1, col) { if (col === Q.bone[4] || col === Q.bone[3]) return; line.apply(C, arguments); if (col === Q.wood[1] && M.abs(y0 - y1) < 8 && M.abs(y0 - K.hip[1]) < 6) { C.line = line; seams(K, a.open7); } };
           }
-          d0.call(this, c, K);
+          if (h) {      // over the shoulder the blade is behind him, and the longest of his point higher, or they would leave the picture
+            u = M.min(4, 1 + M.floor((R.Engine.real - a.at7) / 0.08)) / 4; far = !K.swN || K.sb || K.clip === 'tell_S';
+            if (h.m === 'S') { if (K.clip === 'tell_S' && h.step > 1 && id === 'k9') { K.s = h.step > 2 ? 123.7 : 135; K.bn = h.step - 1; K.bm = h.step * 2 - 3; } i = M.sin(K.s * RAD); K.L *= 1 + [0.25, 0.6, 1][h.step - 1] * u; if (i < 0 && K.grip[1] + i * K.L < 0.6) K.L = M.max(L0, (K.grip[1] - 0.6) / -i); far = false; }
+            if (far) given(K, h, u);
+          }
+          d0.call(this, c, K); if (h && !far) given(K, h, u);
         } finally { K.L = L0; C.blade = blade; C.sheet = sheet; C.poly = poly; C.line = line; }
         if (a.two7) second(K, body, a.two7);
       };
