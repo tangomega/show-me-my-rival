@@ -582,7 +582,7 @@
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
+      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
         wg.fillStyle = hex(sil.bg); wg.fillRect(0, 0, W, h); if (hd && R.Art.fx7) R.Art.fx7.field(wg, sil, h, ox, fy); drawWheel(wg, 0, fy, V === first ? sil.b : sil.a, 0);
