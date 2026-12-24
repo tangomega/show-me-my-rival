@@ -320,7 +320,7 @@
       K.play(V, 'launch', 0.2); K.hop(V, x, 46, 0.5, 0); V.trail = 0.4; K.hit.gash(x, d, 110); touch(-30, 90); tide(26, 5); yield 0.24; flash(x, V.y - 20, 2); V.white = 60; yield 0.26; V.airborne = false; V.y = 0; K.play(V, 'slam', 0.6, 1, 4); K.hit.slabs(x, 1, 1.6); K.hit.slabs(x, -1, 1.6); K.hit.dust(x, undefined, 1.4); K.shake(6); K.kick(0, 9); K.sfx('final_blow', 0.7, 1); K.sfx('splash', 0.5, 1); yield 0.55;
       tide(0, 3); K.play(V, 'kneel', 0.5); yield 0.5; cam.hold = null;
     }
-    return { open: open, bolt: bolt, draw: draw, freeze: freeze, win: win, clash: clash, out: out, lose: lose, side: function (q) { if (q) { d = q; sided = true; } return d; } };
+    return { open: open, bolt: bolt, draw: draw, freeze: freeze, stand: function (m) { K.pose(V, 'tell_' + m, 2); }, win: win, clash: clash, out: out, lose: lose, side: function (q) { if (q) { d = q; sided = true; } return d; } };
   }
   R.Storm7 = { create: create };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
