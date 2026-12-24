@@ -292,7 +292,7 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
 {
   const plain = at7(meta7(), {});
   winAct(plain, meta7(), 'G'); const hpG = plain.duel.p.hp, full = plain.duel.r.hp;
-  const REST = R.Karma.TUNE.MIX_REST[2]; eq(hpG, T.REST_P + RUN.PHASE2_HEAL + REST, 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
+  const REST = R.Karma.TUNE.MIX_REST[2]; eq(hpG, Math.min(plain.duel.p.maxHp, T.REST_P + RUN.PHASE2_HEAL + REST), 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
   const s = at7(meta7(), {}); winAct(s, meta7(), 'S'); ok(s.duel.p.hp === T.REST_P + REST && s.duel.r.hp === full - T.CUT_HP, 'S cuts his health; no more rest than any other');
   const f = at7(meta7(), {}); winAct(f, meta7(), 'F'); ok(f.duel.p.hp === T.REST_P + REST && f.duel.r.hp === full && f.duel.altar.poise.r === T.CUT_POISE, 'F starts him off balance');
   const h = at7(meta7(), {}); h.duel.p.hp = h.duel.p.maxHp; winAct(h, meta7(), 'G'); ok(h.duel.p.status.fortify === RUN.PHASE2_HEAL / T.BLOCK, 'G at full health blocks');

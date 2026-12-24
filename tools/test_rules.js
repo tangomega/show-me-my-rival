@@ -113,6 +113,7 @@ function shownAt(row, D) {
 }
 // Every line in src/ (outside src/text) that shows or reads rule cards, comments stripped. Matched by text.
 const CARD_SITES = [
+  "scenes/_altar.js: cards(['all_back']);",
   "scenes/_altar.js: cards(['five_' + k]); read();",
   "scenes/_altar.js: else if (e.t === 'half') { yield* soul.turn(e); cards(['half_' + e.k + e.stage]); read(); }",
   "scenes/_soul7.js: turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;",

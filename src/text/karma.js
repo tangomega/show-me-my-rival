@@ -106,7 +106,7 @@
     five_G: { name: 'YOU LET IT LIVE', line: 'In fight 5. So at half health one won Guard ends the stage. Your other hits are halved.' },
     five_F: { name: 'YOU FAKED MERCY', line: 'In fight 5. So at half health it stands there twice. One is true. A clash costs 1, 2, then 3.' },
     lean_S: { name: 'MOSTLY RUTHLESS', line: 'So is this last stage. Every hit in a row deals 1 more, yours and its.' },
-    lean_G: { name: 'MOSTLY MERCIFUL', line: 'Win 3 Guards here and it puts its sword down.' },
+    lean_G: { name: 'MOSTLY MERCIFUL', line: 'Every third Guard you win here breaks its balance.' },
     lean_F: { name: 'MOSTLY DECEITFUL', line: 'It lies more now. See through a lie: you hit 1 harder. Believe one: it does.' }
   });
 
@@ -140,6 +140,7 @@
     recital_S: ["All six, in order. In fight 5 you did not stop. So I will not, either."],
     recital_G: ["In fight 5 you let me live. I will only ask you for the last three."],
     recital_F: ["In fight 5 you lied to me. So we will do it backwards."],
+    all_back: ["You have seen all of my places one by one. Now see them at once.", "I kept every room. There is only one night left to use them.", "Everything you walked out of has followed you here."],
     recital_all: ["You remember all of it. So do I."],
     recital_none: ["Not one. I remember every one of them."],
     omen_2: ["You ended me the same way twice. There is a storm in that."],

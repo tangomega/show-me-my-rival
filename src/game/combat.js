@@ -232,7 +232,7 @@
   // hp <= 0: give onLethal hooks a chance; returns true if the fighter survived.
   function lethal(st, side, my, their) {
     var d = st.duel, f = d[side];
-    if (side === 'r' && altarOf(d) && R.Altar.owes(d, st.res) > 0) {               // not before the rule of the place has happened
+    if (side === 'r' && altarOf(d) && R.Altar.stands(d, st.res)) {               // not before the rule of the place has happened
       f.hp = 1;
       st.ev.push({ t: 'hold_poise', side: side });
       if (st.res) st.res.held = true;
@@ -459,8 +459,8 @@
         res.bolt = true; ev.push({ t: 'bolt' });
         i = Math.min(volt, P.hp - 1);
         if (i > 0) { hurt(st, 'p', i, 'bolt'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'bolt' }); xp.taken += i; }
-        hurt(st, 'r', volt, 'bolt');
-        ev.push({ t: 'dmg', side: 'r', n: volt, by: 'bolt' });
+        if (al.places) volt = Math.min(volt, RV.hp - 1);         // in the last stage only your own blow ends it
+        if (volt > 0) { hurt(st, 'r', volt, 'bolt'); ev.push({ t: 'dmg', side: 'r', n: volt, by: 'bolt' }); }
         if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
       if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
@@ -537,11 +537,11 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
-      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; al.left = null; ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
+      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.TUNE.HIT_P);
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
-      if (al && al.play && l === 'r') dmg = R.Karma.TUNE.RIGHT;       // it knows these six: a right answer is worth the same every time
+      if (al && al.play && l === 'r') dmg = R.Altar.answers(duel);       // it knows these six: a right answer is worth the same every time
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;
         ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });

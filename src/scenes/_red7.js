@@ -108,7 +108,7 @@
       cell(g, 30, 'WIN', 'r', o.win, o.kills); cell(g, 90, 'TIE', me ? 'r' : 'p', o.tie, me ? o.tieKills : o.last && o.tie >= o.php); cell(g, 150, 'LOSE', 'p', o.lose, o.last && o.dead);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 21);
       R.Font.draw(g, o.last ? 'THE LAST ONE. THEN IT FALLS' : o.pot + ' DAMAGE HANGS OVER ' + (me ? 'IT' : 'YOU'), 90, L.arenaY + 3, me ? 21 : 19, C2);
-      R.Font.draw(g, 'ITS STANCE IS TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
+      R.Font.draw(g, S.slip && S.slip.k ? 'ITS STANCE IS A LIE THIS TIME' : 'ITS STANCE IS TRUE ' + ask_.n + ' TIMES IN 10', 90, L.arenaY + 13, 9, C2);
       s = 172; g.fillStyle = hex(p ? 23 : me ? 21 : 19); g.fillRect(90 - (s >> 1), y + (p ? 1 : 0), s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + (p ? 1 : 0), s - 2, 20);
       R.Font.draw(g, me ? 'LET IT FALL: IT TAKES ' + o.pot : 'GIVE WAY: YOU TAKE ONLY ' + o.out, 90, y + 4 + (p ? 1 : 0), 23, C2);
       R.Font.draw(g, me ? (o.last ? 'ALL OF IT, NOW' : 'OR LET IT GROW. ' + o.left + ' TURNS LEFT') : o.outDead ? 'HALF OF IT, AND IT KILLS YOU' : o.last ? 'HALF OF IT. ITS ROW ENDS' : 'OR ALL OF IT IN ' + o.left + ' TURNS', 90, y + 13 + (p ? 1 : 0), o.outDead ? 19 : 9, C2);

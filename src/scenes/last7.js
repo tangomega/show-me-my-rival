@@ -1,15 +1,15 @@
 // SHOW ME MY RIVAL - the way to the last blow of the seventh fight. The player has chosen how it ends; before it does, the two of
-// them go once more through every place there is: first those of this fight, then, in glimpses, the ones this run never came to.
+// them go once more through every place of this fight.
 // Then the still water, and st.end (_stage7.js) as it always was.
 //   st.last(kind, form): kind S one long exchange of blows; G nobody strikes, and they come a step nearer in each; F they trade sides.
 // Presentation only, and skipped by a tap like every long sequence (st.quick).
 (function (R) {
   'use strict';
 
-  // the places in order: fought, then never seen. Never the water: that is where it goes.
+  // the places in order, as they were fought. Never the water: that is where it goes.
   function places(form) {
     var seen = (form || []).filter(function (a) { return a >= 1 && a <= 7 && a !== 4; }), i, rest = [];
-    for (i = 1; i <= 7; i++) if (i !== 4 && seen.indexOf(i) < 0) rest.push(i);
+    if (!seen.length) for (i = 1; i <= 7; i++) if (i !== 4) rest.push(i);      // an old save that does not know them
     return { seen: seen, rest: rest };
   }
 

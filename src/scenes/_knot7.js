@@ -109,7 +109,7 @@
     }
     // What it shows, in the colour of the move, and how often that is true. Three pieces, so that none is written over another
     function said(g, y) {
-      var t = ['SHOWS', WORD[S.tell], 'TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10'], w = t.map(function (s) { return R.Font.width(s); }), x = 90 - ((w[0] + w[1] + w[2] + 12) >> 1), i;
+      var t = ['SHOWS', WORD[S.tell], S.slip && S.slip.k ? 'A LIE' : 'TRUE ' + ask_.n + ' TIMES IN 10'], w = t.map(function (s) { return R.Font.width(s); }), x = 90 - ((w[0] + w[1] + w[2] + 12) >> 1), i;
       for (i = 0; i < 3; i++) { R.Font.draw(g, t[i], x, y, i === 1 ? COL[S.tell] : 9); x += w[i] + 6; }
     }
     function over(g) {
