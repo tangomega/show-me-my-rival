@@ -25104,7 +25104,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = R;
 'use strict';
 var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
 var T = {
-GAIN: [3, 4, 5],       // what each link adds to what is held
+GAIN: [4, 5, 6],       // what each link adds to what is held
 HIT: [3, 4, 5],        // what the player takes when he turns that link round
 KEEP: 0.5,             // share of what was held that still falls then
 SHED: 3,               // strain the player sheds by breaking off
@@ -27322,7 +27322,7 @@ room.draw = function (g) {
 var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
 if (F.on) { F.draw(g); return; }
 st.draw(g);
-top = ended || press && press.on() ? L.arenaY : strips(g);
+top = ended || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY : strips(g);
 if (card) top = drawCard(g, top + 3);
 x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
 if (S.input && shown && !choosing) {
@@ -29817,7 +29817,7 @@ o.pe = 0; E.tween(o, 'peek', 1, 0.09); sfx('mind', 0.6); yield 0.24; o.pe = -2; 
 var MOVES = ['S', 'G', 'F'], MCOL = { S: 19, G: 28, F: 30 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, C2 = { align: 'center' }, CB = { align: 'center', shadow: 1, scale: 2 };
 function hex(i) { return R.Pal.hex[i]; }
 function create(A) {
-var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, said = false;
+var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, told_ = 0;
 function d() { return S.duel; }
 function save() { if (!G.save() && R.Save.stale) { G.reboot(); return false; } return true; }
 function sync() { G.run.pHp = Math.max(0, d().p.hp); }
@@ -29851,7 +29851,7 @@ o = H.play(d(), m, sealed.move);
 G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, MOVES);
 R.Forge.noteSlip(run, d(), o.turn, sealed);
 run.pending = null; sync(); if (!save()) yield function () { return false; };
-S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; yield 0.16;
+S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
 if (o.clash) { yield* T.clash(i, m, {}); A.word('NOTHING GIVES', 9); }
 else if (o.winner === 'p') {
 yield* T.win(i, m, { hit: function () { hold(o.held); }, fall: function () { fall(o.fall); }, dead: o.over === 'p' }); if (o.fall) fall(o.fall);
@@ -29903,7 +29903,7 @@ R.Font.draw(g, o.ends ? 'BREAK OFF: END IT' : 'BREAK OFF: IT TAKES ' + o.held, 9
 R.Font.draw(g, o.carry ? 'AND ' + o.carry + ' FROM WHAT COMES NEXT' : o.ends ? 'ALL OF IT FALLS NOW' : 'AND YOU CATCH YOUR BREATH', 90, y + 13 + (p ? 1 : 0), 9, C2);
 }
 }
-function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; }
+function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }      // the two signs have been read: out of the picture with them
 return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return held; } };
 }
 R.Press7Scene = { create: create };

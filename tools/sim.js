@@ -35,10 +35,11 @@ require(path.join(src, 'game', 'boons.js'));
 require(path.join(src, 'game', 'combat.js'));
 require(path.join(src, 'game', 'trials.js'));
 require(path.join(src, 'game', 'altar.js'));
+require(path.join(src, 'game', 'press7.js'));
 require(path.join(src, 'game', 'forge.js'));
 require(path.join(src, 'game', 'run.js'));
 const R = globalThis.RIVAL;
-const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
+const C = R.Combat, RUN = R.Run, TR = R.Trials, B = R.Boons, ALTAR = R.Altar, PRESS = R.Press7, MOVES = R.MOVES, BEATS = R.BEATS, LOSES_TO = R.LOSES_TO;
 
 const BOT_NAMES = ['guard', 'cycle', 'wsls', 'truster', 'habit', 'uniform', 'mixer', 'adaptive', 'reader', 'planner'];
 const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
@@ -658,13 +659,13 @@ function makeAdaptive(rng, reader, planner) {
 }
 
 // A scripted player (in-process only, used by the sim-scene parity check): it replays what a person did.
-// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), boss?, rngState? }] }
+// script = { runs: [{ seed, now, finishNow, relicId, moves: ['S'|'G'|'F'|'coin'], drafts: [boonId], blows: ['S'|'G'|'F'|'B'] (how fights 1 to 6 were ended), presses?: ['S'|'G'|'F'|'B'] (the storm's held blow), boss?, rngState? }] }
 function makeScripted(script) {
-  let ri = -1, mi = 0, di = 0, cur = null;
+  let ri = -1, mi = 0, di = 0, qi = 0, cur = null;
   function noop() {}
   return {
     relic: function () {                              // called once per run, before runStart: advances the run index
-      ri++; cur = script.runs[ri]; mi = 0; di = 0;
+      ri++; cur = script.runs[ri]; mi = 0; di = 0; qi = 0;
       if (!cur) throw new Error('script has no run ' + (ri + 1));
       return cur.relicId || null;
     },
@@ -675,6 +676,11 @@ function makeScripted(script) {
       const c = v.use('coin_of_fools');
       if (!c) throw new Error('script: the Coin of Fools was refused in run ' + (ri + 1) + ' (duel ' + v.n + ' turn ' + v.turn + ')');
       return c;
+    },
+    press: function () {                              // the storm's held blow: S, G, F or B (break off)
+      const m = (cur.presses || [])[qi++];
+      if (m === undefined) throw new Error('script ran out of presses in run ' + (ri + 1));
+      return m;
     },
     // The bell: first was the scripted move; a fight that ended early recorded fewer blows, so the rest is filled in.
     order: function (first) {
@@ -716,7 +722,7 @@ function newStats() {
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
     coerced: 0, bell: 0, ph: [], ways: {},
-    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }   // the seventh fight as a whole
+    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
   for (let k = 0; k <= MAX_PHASES; k++) s.ph.push(newSeg());
@@ -861,6 +867,33 @@ function runChain(job) {
     return out;
   };
 
+  // A blow held in the air (press7.js): the same calls in the same order as src/scenes/_press7.js. The bot sees the stance, how
+  // honest he has been and what is on the buttons; a bot that plays at random also breaks off at random.
+  function pressOn(run, duel, rng) {
+    while (PRESS.of(duel)) {
+      const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = PRESS.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng }), o = PRESS.odds(duel);
+      const m = bot.press ? bot.press() : pressPick(sealed.tell, brain.honesty(cfg.honesty), o);
+      st.press.asked[PRESS.of(duel).n]++;
+      if (m === 'B') { const x = PRESS.out(duel); st.press.out++; st.press.fell += x.n; if (duel.over) st.press.ended++; break; }
+      const r = PRESS.play(duel, m, sealed.move);
+      brain.observe(ctx, sealed.tell, m, sealed.move, MOVES);
+      R.Forge.noteSlip(run, duel, r.turn, sealed);
+      if (r.winner === 'p') st.press.won++; else if (r.clash) st.press.clash++; else st.press.lost++;
+      if (r.fall) st.press.fell += r.fall.n;
+      if (duel.over) st.press.ended++;
+    }
+  }
+  function pressPick(tell, h, o) {
+    if (job.bot === 'uniform') return MOVES.concat('B')[botRng.int(4)];
+    let best = 'B', top = 0;
+    MOVES.forEach(function (m) {
+      let v = 0;
+      MOVES.forEach(function (r) { const p = r === tell ? h : (1 - h) / 2; if (BEATS[m] === r) v += p * o.gain; else if (m !== r) v -= p * (o.hit + o.held - o.keep + (o.dead ? 50 : 0)); });
+      if (v > top) { top = v; best = m; }
+    });
+    return best;
+  }
+
   function fight(run, rng, k) {
     const duel = run.duel, seg = st.seg[k], ph = duel.n === 7 ? st.ph[duel.phase] : null;
     const mid = duel.altar ? String(duel.altar.act) : null, mt = mid ? st.mvt[mid] || (st.mvt[mid] = { n: 0, w: 0, t: 0, stagger: 0, poise: 0, resisted: 0, unlearned: 0, held: 0, burned: 0, dmgP: 0, dmgR: 0, hpIn: 0, rang: 0, hist: zeros(HIST) }) : null;
@@ -939,6 +972,7 @@ function runChain(job) {
       else brain.observe(ctx, hidden ? null : sealed.tell, pm, sealed.move);
       RUN.record(run, meta, res, sealed);
       bot.after(view, pm, sealed.move, res);
+      if (duel.altar && PRESS.can(duel, res)) { PRESS.open(duel, res); st.press.n++; pressOn(run, duel, rng); }
       for (let fi = 1; fi < rs.length; fi++) {
         const fr = rs[fi]; RUN.record(run, meta, fr, null); turns++; if (!fr.clash) dec++;
         countTurn(seg, false, sealed, order[fi], fr, 3);
