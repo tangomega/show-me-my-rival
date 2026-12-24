@@ -1,20 +1,12 @@
 # The seventh fight (2.0)
 
-Design and module contract for duel 7. It overrides `DESIGN.md` §12, rulings 3 and 13, and `INTERFACES.md` wherever they disagree about duel 7. Duels 1 to 6 are untouched by it.
+What duel 7 is and how its modules talk, as built. It overrides `DESIGN.md` §12, rulings 3 and 13, and `INTERFACES.md` wherever they disagree about duel 7. Measured numbers: `BALANCE.md` §8c.
 
 ## 0. The bar
 
-The owner's words: "something that could be analyzed, something very premium", "a very dynamic, emotionally pulling experience, not through story, but just through the action and choreography", "not just adding a single mechanic", and it must stay worth fighting after the first win. The reference is Isshin, the Sword Saint: a fight that keeps becoming a different fight, that rewards aggression, that you win by learning it.
+The owner's words: "something that could be analyzed, something very premium", "a very dynamic, emotionally pulling experience, not through story, but just through the action and choreography", "not just adding a single mechanic", and it must stay worth fighting after the first win. The reference is Isshin, the Sword Saint: a fight that keeps becoming a different fight, that rewards aggression, that you win by learning it. And, after Mahoraga: "everything you throw at it, it adapts to it"; "maybe everything in every run builds to the last fight".
 
-The old fight was fight 6 with one more rule. The new one is four acts. Each act takes something the player has trusted for six duels and turns it into a weapon: first against them, then for them.
-
-| Act | Name | What it turns | Where |
-|---|---|---|---|
-| I | The Altar | **Balance.** Clashes and parries now break posture, not only bodies | cathedral, altar end |
-| II | The Unmasked | **The stance.** Three blows sealed at once under a law the player can reason about | through the rose window: the roof, storm |
-| (false ending) | "IT IS OVER" | **The victory screen.** He cuts it in half | black, then the cut |
-| III | The Thief | **The buttons.** He cuts a move off your screen and holds it | the void behind the screen: ash, torn HUD |
-| IV | Show Me My Rival | **The mind.** Under the mask is you, and you can see what he thinks you will do | still water, huge moon, everyone you have been standing behind you |
+So fights 1 to 6 build the seventh. The blows that ended them are the wheel he carries, how they were fought chooses which movements he plays, and what did most of the work decides how he opens.
 
 ### Feel: the held breath
 
@@ -22,74 +14,128 @@ No timers (ruling 20 stands: the owner decided no fight depends on a clock). The
 
 ## 1. Rules (pure: `src/game/altar.js`, `R.Altar`)
 
-All of it lives on `duel.altar` (plain JSON). A duel without `duel.altar` behaves exactly as before.
+All of it lives on `duel.altar` (plain JSON). A duel without `duel.altar` behaves exactly as before. Every number of the rules is in `R.Altar.TUNE`; health, exploit and honesty are in `R.Run.MOVEMENTS`. Every rule sits inside the resolve, so the payoff matrix and the AI price it.
 
-```
-duel.altar = {
-  act: 1..4,
-  poise: { p:0, r:0 }, max: { p:int, r:int },     // current strain; at max the posture breaks
-  law: 'one_lie'|'one_truth'|'no_repeat'|'echo'|null,   // the string law of this fight (acts II and IV)
-  str: null | { beats:[{ move, tell, honest, pred, top, confidence, mode }...3], i:0..2, law:id },   // i = beat about to be played
-  rest: int,                 // single exchanges left before the next string
-  stolen: null|move, grab: int,   // act III: the move he holds; turns until he takes another
-  last: null|move,           // the move the player last won with (what he takes next)
-  open: bool                 // act IV: his read of you is shown
-}
-```
+### Four of seven movements
+A fight is `run.form7 = [1, A, B, 4]`: the altar, two middle movements, and the still water. `altar.act` is the movement id; `duel.phase` is the position 1..4.
 
-**Balance (all acts).** Losing an exchange strains the loser's posture by the winning move: Strike 1, Feint 2, Guard 3 (a parry). A clash strains both by 1. Winning an exchange recovers 1 of your own. At max:
-- *His* posture breaks: the act ends at once, whatever health he has (`duel.over = 'p'`, `result.finish = 'poise'`). This is the second way to win: blood (Strike) or balance (Guard).
-- *Yours* breaks: you are staggered. 3 damage that cannot kill (stops at 1), Guard broken next turn, strain back to 0. `result.stagger = true`.
+| id | Movement | Health | Rule | Called up by | His posture holds until |
+|---|---|---|---|---|---|
+| 1 | The Altar | 6 | posture and the wheel | always first | his third turn |
+| 2 | The Storm | 8 | three blows sealed at once, under a law | you answer the stance he shows | one string has ended |
+| 3 | The Thief | 8 | he takes the move you win with | one blow does most of the work | you tore the move back, or his third turn |
+| 4 | Show Me My Rival (the still water) | 13, 10, 11 or 12 | what he expects of you is shown; tension never falls below 1; a middle rule returns | always last | the rule that returned has happened |
+| 5 | The Toll | 6 | a count 3, 2, 1, then the bell | quick fights that cost blood | the bell has fallen |
+| 6 | The Wager | 7 | he bets that you repeat your last move | you repeat yourself, and he reads it | a bet was settled |
+| 7 | The Late Mirror | 9 | your previous move strikes too, one beat late | you win with Feint, or never settle on one blow | two late blows |
 
-**Strings (acts II and IV).** He seals three blows at once. All three stances are shown. The player answers one blow at a time, seeing each result before the next. The law says what may be deduced:
+**The choice** (`R.Run.build7`, once, when duel 7 starts; never recomputed). `scores7` measures each middle movement against the usual value and spread of its axis (`AXIS` in `src/game/run.js`), adds a small seeded jitter, and takes the two loudest. Never the pair of the last fight (`meta.altar.pair`). The order is seeded. The very first seventh fight always has the Thief third.
 
-| Law | On screen | Truth |
+**The returning rule.** The still water examines one middle rule again (`altar.rule`): the Storm's strings if the fight had them, else the rule of the last middle movement that is not the Thief (his rule needs his hand). Strings pay a player who reasons, so with them he has 13 health; with the toll 10, with the wager 11, with the late mirror 12 (`R.Run.RETURNS`).
+
+### Posture
+Losing an exchange strains the loser by the winning move: Strike 1, Feint 2, Guard 3. A clash strains both by 1; inside a string it strains only you, by 2. Winning sheds 1 of your own. The player's posture is 8 in every movement; his is 6 at the altar, 9 in the still water and 7 elsewhere.
+- *His* breaks: the movement ends at once, whatever health he has (`duel.over = 'p'`, `res.finish = 'poise'`). It cannot break before the rule of the movement has happened (the last column above, `altar.owed`): until then his strain stops one short and the scene says so (`hold_poise`).
+- *Yours* breaks: 3 damage that cannot kill, Guard broken next turn, strain back to 0 (`res.stagger`). Your strain follows you into the next movement unless you end this one with Guard.
+- If both would break, his breaks first.
+
+### The wheel of six blades
+Six blades in the order he died, coloured by the blow that ended each of fights 1 to 6 (`R.Forge` scars; red Strike, blue Guard, violet Feint, dark Bleed). It is carried from movement to movement. **The top blade is the blow he is adapted to right now.**
+- **He resists it:** winning with the top blow does half damage (rounded down, at least 1) and no strain.
+- **It turns when he loses an exchange,** by the blow that landed: Strike 1 blade on, Feint 2 on, Guard 1 back. `wheel().next` says where each would stop, so an exchange is also a move toward or away from a good blade.
+- **It learns:** a blow that is on no blade deals +1, once. It is then engraved over the top blade (before the wheel turns), and from there on he knows it.
+- **Edge:** he has also learned to use your blows. When he wins with the top blade's move he deals extra damage by how many blades of that kind the wheel has: 1 with three or four, 2 with five, 3 with six.
+- **Scars:** a one-sided wheel also gives him fortify at the start of every movement: 1 with five blades of one kind, 3 with six (bleeding counts here).
+- **A bleed blade on top:** bleeding does not hurt him that turn, blows are not halved and strain him not at all, and nothing counts as unlearned.
+
+Six kills by one blow build a rival that blow cannot beat: harder for everyone, hopeless for nobody (`BALANCE.md` §8c).
+
+### The Storm: strings
+He seals three blows at once. You answer one at a time and see each result before the next. The law of the run (`run.law`) says what may be deduced:
+
+| Law | Truth | Stances shown |
 |---|---|---|
-| `one_lie` | THREE STANCES. ONE IS A LIE. | exactly one tell ≠ move |
-| `one_truth` | THREE STANCES. ONE IS TRUE. | exactly one tell = move |
-| `no_repeat` | THREE BLOWS. NO TWO ALIKE. | moves are a permutation of S, G, F; no stances shown |
-| `echo` | THE THIRD REPEATS ONE OF THE FIRST TWO. | moves[2] ∈ {moves[0], moves[1]}, moves[0] ≠ moves[1]; stances shown at normal honesty for beats 1 and 2, none for beat 3 |
+| `one_lie` | exactly one stance is a lie | all three |
+| `one_truth` | exactly one stance is true | all three |
+| `no_repeat` | no two blows alike | none |
+| `echo` | the third repeats one of the first two, which differ | the first two, at normal honesty |
 
-The third blow of a string deals +1 to whoever loses it. Breaking the Rival's guard inside a string cuts it short. `rest` single exchanges follow each string (normal rules). A string is a wager against a reader: the early blows are risky, the last is where a player who has reasoned gets paid. A certain last blow is a designed opening, like the broken guard (it is the reward for surviving the first two), and it is the answer to ruling 14 for this fight.
+The third blow deals +1 to whoever loses it. Three single exchanges (two before the first string of the finale) separate strings. A guard broken inside a string opens when the string ends; nothing changes a sealed blow. A certain last blow is a designed opening, the reward for surviving the first two; it is this fight's answer to ruling 14. The first law is `one_lie`, each win earns the next in table order, and the same law is never drawn twice running when there is another.
 
-Every blow is sealed before the first button lights, never changed, and saved with the run. Statuses may not change it: he cannot be guard-broken into another move, the string just ends.
+### The Thief
+On entry he takes your favourite move and holds it. You cannot play it, and he cannot play its answer, so both choose between two. Win any exchange, or clash (that wrenches it loose and costs him 2), and it comes back **burning**: the next win with that move deals +2 and ignores the top blade. After two free turns he takes the move you last won with, and a flame still on that move goes out. While his hand is full he sheds no strain, no guard can be broken, and boon seals are cleared, so there are always two legal moves each.
 
-**The Thief (act III).** On entry he cuts off the player's favourite move and holds it in his off hand. While he holds move m the player cannot play m, and he cannot play the move that beats m (he does not need it; both sides choose between two, and neither has a safe one). Win any exchange and it comes back. Two turns later he takes the move the player last won with. Guard cannot be broken while a move is held (it strains 1 instead), and seals from boons are cleared when he takes one, so there are always two legal moves each.
+### The Toll
+The count (3, 2, 1) falls by one at each decided exchange; a clash holds it. At 0 the bell falls: he shows no stance, and damage and strain are doubled for both. Then it starts again from 3.
 
-**The open mind (act IV).** Everything at once but the theft: strings, balance, a tension floor of 1, and his actual prediction for the current blow shown as three bars. He plays against it with probability `exploit`, otherwise near equilibrium. His greatest weapon becomes readable. This is the lightning reversal.
+### The Wager
+He openly bets that you will repeat your last move. The stake starts at 1 and grows by 1 (at most 3) each time you do repeat. Lose with that move and you take the stake on top; win with another and he does, and the stake returns to 1. No bet stands on a move you cannot make.
 
-**The finisher.** Ending an act is a choice, not a cutscene. `R.Altar.finish(duel, move)` stores it and `R.Run.nextPhase(run, { finish: m })` applies it to the next act:
-- **S, cut deep:** his next act starts with 2 less health.
-- **G, catch your breath:** the phase heal (nothing else gives it). With no heal available: 1 fortify.
-- **F, take his balance:** his next act starts with strain 3.
-- He learns: the finisher used on each act is remembered in `meta.altar.fin[act]`, and **the next time you fight him that finisher is closed for that act** ("not twice"). A missing finish counts as G if open, else the first open one.
+### The Late Mirror
+After each exchange your previous move also meets his blow. If it beats it he takes 1; if it loses to it you take 1 (never lethal to you).
 
-**The ending (act IV).** The last choice is the ending, and the next seventh fight remembers it (`meta.altar.end`):
-- **S, end it.** Next time he comes back furious: act I opens with a string.
-- **G, lower the blade.** Next time he bows, and shows his true first stance.
-- **F, take the mask.** Next time you are the one waiting at the altar: for the whole of act I the player wears the Rival's body, and the thing climbing the steps is the Ashen, fighting the way the model says the player fights (`mimic`).
+### The open mind (the still water)
+His actual prediction for the current blow is shown as three bars: `R.Altar.mind`, the very numbers his seal was made with. He plays against it with probability `exploit` (0.75 here), otherwise near equilibrium.
 
-**What changes from run to run.** The law is drawn per run from those earned (the first fight is always `one_lie`; each win adds the next in table order, never the same twice running): `run.law`. The face (`run.boss`) now decides act I only: The Unmasked = plain; The Three-Faced = Jester (lies often, painted_smile); The Hours = floor 1; The Reflection = Borrower (copies boons). Acts II to IV are shared. The four closed finishers, four laws, four first acts and three remembered endings are what a second, fifth and tenth fight are made of.
+### How he opens (`run.lead7`)
+By the blow that did most of the work in fights 1 to 6: **Strike**, the altar opens with a string; **Guard**, he has 1 fortify and 2 more posture; **Feint**, honesty 0.30 and the Painted Smile; **even**, he holds a copy of your boons.
+
+### Finishers and the ending
+Ending a movement is a choice. `R.Altar.finish(duel, move)` stores it, `R.Run.nextPhase(run, { finish })` applies it. Every ending gives back 7 health (`BREATH`).
+- **S, cut deep:** his next movement starts with 2 less health.
+- **G, catch your breath:** 9 more health (`PHASE2_HEAL`), and your strain is gone. With nothing more to heal: 1 fortify.
+- **F, take his balance:** his next movement starts with strain 2.
+- **Not twice:** the finisher used at each position is closed there in the next seventh fight (`meta.altar.fin`). At least two are always open. A missing choice counts as G if open, else S.
+
+The last choice is the ending, and the next seventh fight remembers it (`meta.altar.end`, `run.memory7`): **S**, he comes back furious and the altar opens with a string; **G**, he bows, and his first stance is true; **F**, the bodies are swapped for the first movement (`run.swap`), and he fights the way the model says you fight (`mimic`).
+
+### Telling the rules
+Three cards at most open the fight: `balance`, `wheel`, and the one the first pick needs most. The others wait for their moment (`R.Run.tell`, `R.Altar.happened`), are shown while the player already holds the turn, one a turn, never as a wait, and once per fight (`run.told7`, so a reload does not repeat them).
+
+### Fairness
+Every blow is sealed before the first button lights, never changed, and saved with the run in `run.pending`; a reload plays the same blow. A string is sealed and saved whole. The scene draws from the public readers only (`wheel`, `known`, `mind`, `betOn`, `tolls`). The tests that hold this: `tools/test_flow.js` (sections `blind`, `sealtrace`, `parity`) for all seven movements, `tools/test_rules.js` (what the scenes read and write around the seal), and `tools/test_fight7.js` (whole fights in a real browser, reloaded and replayed by the sim).
 
 ## 2. Module API
 
 ```
-R.Altar.LAWS -> [{ id }]                       R.Altar.TUNE  (all numbers, one block at the top of the file)
-R.Altar.make(o) -> altar                       // o: { act, law, stolen, rP, open, first }
-R.Altar.onTurn(duel) -> event[]                // called by R.Combat.beginTurn: theft countdown. {t:'steal', move}
-R.Altar.stringDue(duel) -> bool                // a new string must be sealed now
-R.Altar.seal(duel, brain, q) -> sealed         // q as for brain.commit. Seals a string if due; returns the sealed blow for THIS turn (from str, or a single brain.commit)
-R.Altar.known(duel) -> { law, i, n, tells:[move|null x3], shown:[bool], past:[{move, honest}], sure: move|null, out:[moves still possible for the current blow] }
-                                               // PUBLIC information only: what a player may deduce. `out` is derived from the law, the stances and the past blows, never from the seal.
-R.Altar.mind(duel, sealed) -> {S,G,F}|null     // act IV: sealed.pred, else null
-R.Altar.after(duel, res)                       // called inside R.Combat resolve: poise, string advance, steal return. Must run on clones (payoff)
-R.Altar.finishers(meta, act) -> { S:bool, G:bool, F:bool }   // open ones (at least two always)
+duel.altar = {
+  act: 1..7, rule: null|2|5|6|7,                  // movement id; the rule movement 4 brings back
+  owed: int,                                      // times the rule must still happen before his posture can break
+  poise: { p, r }, max: { p, r },                 // strain, and where posture breaks
+  wheel: null | { spokes: ['S'|'G'|'F'|'B' x6], i },
+  toll: null|0..3, bet: null|{ on: move|null, stake: 1..3 }, late: move|null,
+  law: id|null, str: null | { beats: [{ move, tell, honest, pred, top, confidence, mode } x3], i: 0..2, law }, rest: int,
+  stolen: move|null, grab: int, last: move|null, burn: move|null,   // the thief
+  open: bool, first: 'S'|'G'|null, shut: move|null, fin: move|null
+}
 ```
-Result additions: `res.finish`, `res.stagger`, `res.poiseP`, `res.poiseR` (strain added), `res.beat` (0..2 or null), `res.heavy`. Events: `{t:'poise',side,n}`, `{t:'poise_break',side}`, `{t:'steal',move}`, `{t:'return',move}`, `{t:'string_cut'}`, `{t:'string_end'}`.
 
-`brain.commit(q)` accepts `q.honest` (true/false) to fix honesty of one blow, and `q.legalR/legalP` as usual. `brain.observe(ctx, tell, pm, rm, legalP?)`.
+```
+R.Altar.LAWS -> [{ id }]                       R.Altar.TUNE            R.Altar.SHOWN[law] -> [bool x3]
+R.Altar.make(o) -> altar                       // o: { act, law, stolen, pP, rP, maxR, open, first, shut, wheel, late, rule }
+R.Altar.sane(altar) -> bool                    // can a stored one be played?
+R.Altar.onTurn(duel) -> event[]                // called by R.Combat.beginTurn: the theft
+R.Altar.stringDue(duel) -> bool                // a new string must be sealed now
+R.Altar.seal(duel, brain, q) -> sealed         // q as for brain.commit. Seals a string if due. Returns this turn's blow plus { beat: null|0..2, shown: bool }
+R.Altar.after(duel, res, extra)                // called inside the resolve; runs on clones too (payoff)
+R.Altar.finishers(meta, duelOrPosition) -> { S, G, F }      R.Altar.finish(duel, m) -> the one that counts      R.Altar.choose(m, shut)
+R.Altar.happened(when, duel, res) -> bool      // the moment of a waiting card
+R.Altar.holds(altar, id) -> bool               // is the rule of movement id live here (there, or returned in the finale)?
+```
 
-`R.Run.RULES` becomes 1. Phase rows gain `act`. `run.law`, `meta.altar = { law:n, last, fin:{1:m,2:m,3:m}, end:null|m, seen:n }`.
+Public readers, computed from what is on the screen only:
+
+```
+R.Altar.wheel(duel) -> { spokes, i, top, edge, next: { S, G, F }, never: [move], fresh: [move] } | null
+R.Altar.known(duel) -> { law, i, n, tells: [move|null x3], shown: [bool x3], past: [{ move, honest }], sure: move|null, out: [move], bow }
+                                               // out: the blows still possible now, from the law, the stances and the blows already played
+R.Altar.mind(duel, sealed) -> { S, G, F } | null
+R.Altar.tolls(duel) -> bool                    R.Altar.betOn(duel) -> move|null
+```
+
+Result additions: `finish`, `stagger`, `held`, `poiseP`, `poiseR`, `beat` (0..2 or null), `heavy`, `resisted`, `unlearned`, `burned`, `edge`, `bet { on, stake, won }`, `doubled`, `late { move, result }`. Events: `poise`, `poise_break`, `hold_poise`, `heavy`, `edge`, `unlearned`, `learn`, `turn`, `burned`, `burn`, `steal`, `return`, `bet`, `toll`, `late`, `string_end`.
+
+`brain.commit(q)` accepts `q.honest` (true/false) to fix the honesty of one blow. `brain.observe(ctx, tell, pm, rm, legalP?)`. On the run: `form7`, `wheel7`, `lead7`, `pair7`, `first7`, `law`, `memory7`, `swap`, `shut7`, `fin7`, `told7`. In the meta: `meta.altar = { law, last, fin: { 1, 2, 3 }, end, seen, pair }`.
 
 ## 3. Presentation API
 
@@ -100,35 +146,4 @@ R.Stage.create(o) -> st              // o: { S, L, play, fx, sfx, floatText }  s
 ```
 World space: x grows right, the floor is y = floorY, the arena's centre is x = 90 at cam.x = 0. Worlds are about 480 px wide (x from -150 to 330).
 
-## 4. It adapts (added 2026-12-23, after the owner's second steer)
-
-The owner: "maybe everything in every run builds to the last fight ... it can determine what the experience of the last fight is", after Mahoraga: "everything you throw at it, it adapts to it". Picking one of four variants "is a simple and lazier answer". So fights 1 to 6 now build the seventh. This section overrides §0-§2 where they differ (fixed act order, faces deciding act I).
-
-### The wheel of six blades
-Every way you killed him in fights 1 to 6 is a blade he carries. Six blades stand behind him in a wheel, in the order he died, coloured by the blow that killed him (red Strike, blue Guard, violet Feint, dark Bleed). **The top blade is the blow he is adapted to right now.**
-- Winning with that blow does half damage (rounded down, at least 1) and no strain.
-- Every time he loses an exchange the wheel turns one blade, with a clank. The player always sees what comes next, so an exchange is also a move toward or away from a good blade.
-- A blow that is nowhere on the wheel was never learned: it deals +1.
-- A bleed blade at the top: bleeding does not hurt him that turn, all blows are normal.
-Six kills by Strike build a wheel Strike cannot turn. That is a player-made boss, and it makes fights 1 to 6 a question: how do you want to have won?
-State: `altar.wheel = { spokes:[6 of 'S'|'G'|'F'|'B'], i }`, carried from act to act. Public: `R.Altar.wheel(duel) -> { spokes, i, top, never:[moves not on it] }`. Events `{t:'turn', i, top}`, `{t:'resist', move}`, `{t:'unlearned', move}`; `res.resisted`, `res.unlearned`.
-Source: `R.Forge.of(run).scars[k].blow` (built by the run-to-run thread). While it is missing: derived from `run.stats.moves` proportions, deterministically from the run seed.
-
-### Seven movements, four per fight
-A fight is `run.form7 = [1, A, B, 4]`: the altar, two middle movements chosen by how you fought, and the still water. `altar.act` is the movement id; `duel.phase` is still the position 1..4.
-
-| id | Movement | Rule | Called up by | Fourth-wall break on arrival |
-|---|---|---|---|---|
-| 1 | The Altar | balance, the wheel | always | |
-| 2 | The Storm | three sealed blows under a law | you trust his stances (axes.trust) | he goes through the back wall of the stage |
-| 3 | The Thief | he takes the move you win with | one blow did most of the work (shape pure) | he cuts the victory screen |
-| 4 | The Still Water | open mind, strings, tension floor 1 | always | |
-| 5 | The Toll | a visible count 3-2-1. On 0 no stance is shown, damage and strain are doubled for both. A clash holds the bell: the count does not move | you kill fast and with blood (axes.blood, haste) | the bell knocks the HUD's words off |
-| 6 | The Wager | he openly bets you will repeat your last move. The stake starts at 1 and grows by 1 (max 3) each time you do repeat. Lose with the move he bet on: +stake to you. Win with another: +stake to him, and the stake returns to 1 | you have habits (axes.read) | your buttons are on strings; the hand presses one |
-| 7 | The Late Mirror | your reflection plays your previous move one beat late: after each exchange it also meets his blow. If it beats it he takes 1, if it loses to it you take 1 (never lethal to you) | you deceive (lead F) or never settle (shape even) | the title screen, and the mask on it looks at you |
-
-Choice: score each middle movement from the forge record, take the best two with a small seeded jitter, never the same pair as the last time (`meta.altar.pair`), order by seed. The first seventh fight ever always has 3 as B.
-Every rule sits inside the resolve, so the payoff matrix and the AI price it.
-
-### Stage and arena ids
 `R.Art.arena7(g, id, ...)` and `R.Stage` take ids 1..7. `R.Stage` also serves duels 1 to 6 of the other build: `st.setArena({ back(g,t,cam,o), front(g,t,cam,o), style: 1..7, bounds:[x0,x1] })`.

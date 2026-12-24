@@ -182,9 +182,9 @@ R.Run.defaultMeta() -> meta
 R.Run.repairMeta(meta) -> meta                        // in place
 R.Run.relics(meta) -> boon[]                          // unlocked starting relics
 R.Run.pool(meta, side) -> boon[]                      // draftable boons for that side
-R.Run.create(meta, { seed, relicId|null, now, boss, anyBoss, carry, law, memory7 }) -> run
-  // boss: a face already earned (any face with anyBoss). carry: the blow this run starts with (default meta.forge.carry).
-  // law, memory7: the seventh fight's law and remembered ending, read only with anyBoss (sim and tests)
+R.Run.create(meta, { seed, relicId|null, now, anyBoss, carry, law, memory7, form, wheel, lead }) -> run
+  // carry: the blow this run starts with (default meta.forge.carry). law, memory7, form [1, A, B, 4], wheel [6 blows],
+  // lead 'S'|'G'|'F'|'even': the seventh fight's, read only with anyBoss (sim and tests); a real run builds them itself
   run = { seed, rngState, duelN:1, phase:1, stage:'duel'|'bonfire'|'won'|'dead',   // rngState: the offer + Rival-draft stream only (not the Rival's dice; reloads are safe because of pending)
           pHp, pMaxHp, pBoons:[id], rBoons:[id], duel:null|duel,
           offer:null|{ rivalPick:id, rivalWhy:null|'G'|'S'|'F'|'repeat'|'predictable'|'trust'|'tags', choices:[id x3..4], healed:int, bonfire:1..6, events:[event],
@@ -204,19 +204,25 @@ R.Run.finish(run, meta, now) -> { unlocks:[unlock], firstWin:bool, face:id|null,
                                                       // updates memory, unlocks, faces, laws and meta.forge; made: the Rival met at the altar
 ```
 
-The rooms, the Forge and the faces of the final duel:
+The rooms, the Forge and the final duel (one fight, `unmasked`; its rules and `duel.altar` are in `SEVENTH.md`):
 
 ```
-meta.bosses = { max, wins:{id:n}, last:id|null }      // faces earned (BOSSES order), wins per face, last run's face
-meta.altar  = { law, last, fin:{1,2,3}, end, seen }   // the seventh fight: laws earned, last law, finishers used, last ending, times fought
+meta.bosses = { max, wins:{id:n}, last:id|null }      // from the builds with four faces: max stays 1, wins.unmasked counts
+meta.altar  = { law, last, fin:{1,2,3}, end, seen, pair }   // the seventh fight: laws earned, last law, finishers used, last ending, times fought, last middle movements
 meta.forge  = { last:null|{ key, won, run, done, scars:[blow], carry }, carry:blow|null,
                 made:{ key:{ n, won, run } }, ways:{ 'room.way': n } }      // see FORGE.md
 run.boss, run.law, run.memory7, run.swap, run.shut7, run.fin7               // the seventh fight of this run
+run.form7:[1, A, B, 4], run.wheel7:[blow x6], run.lead7, run.pair7, run.first7, run.told7   // built by R.Run.build7 when duel 7 starts
 run.scars, run.carry, run.pairs, run.seg              // scars so far, the carried one, two-move habits, notes on this fight
 run.rooms:[roomId x6], run.freeRoad:bool              // the room of fights 1 to 6 in order; are doors offered
 run.ghost:null|{ key, scars:[blow x6] }               // the last run's Rival, back in fight 4
-R.Run.BOSSES           // [{ id, name, phases:[{ name, hp, exploit, honesty, heal, floor, calls, stance, mimic, innate,
-                       //    fortify, copyBoons, who, mask, arena, witch, music, change, cards }] }]
+R.Run.BOSSES           // [{ id:'unmasked', name, phases }]: one entry
+R.Run.MOVEMENTS        // [null, row x7] by movement id: { act, name, hp, exploit, honesty, heal, floor, calls, stance, mimic, innate, fortify,
+                       //    maxR, copyBoons, who, mask, arena, witch, music, change, cards, later }
+R.Run.MIDDLE [2,3,5,6,7] / LEADS { S, G, F, even } / RETURNS { rule:{ hp } } / WHEN { card: moment }
+R.Run.build7(run)      // fixes form7, wheel7 and lead7 once      forgeOf(run), scores7(record): what it reads
+R.Run.ruleFor(run) -> 2|5|6|7                         // the middle rule the finale brings back
+R.Run.tell(run, duel, res|null) -> [card id]          // waiting cards whose moment is now, once each
 R.Run.cfg(run, duel) -> row                           // the numbers of this fight, its room, and in duel 7 this phase's rules and look; use instead of DUELS
 R.Run.bossOf(run) / phaseCount(run)
 R.Run.startPhase(run, k, opts?) / nextPhase(run, opts?) -> duel     // startPhase2(run) is startPhase(run, 2)
@@ -340,6 +346,8 @@ Animation names (both fighters): `idle, tell_S, tell_G, tell_F, strike, guard, f
 ## Scenes
 
 Scene files register with `R.Scenes = R.Scenes || {}; R.Scenes.<name> = def;` and never call `E.scene` themselves; `main.js` registers every entry at boot. Scene defs may also implement `key(k)` (desktop testing), `pause()` and `resume()`.
+
+`R.Scenes.duel` hands duels 1 to 6 to `src/scenes/_trials.js` and duel 7 to `src/scenes/_altar.js` (`R.AltarScene`). `R.Scenes.duel.peek()` is the test hook: `{ input, tell, legal, only, called, order, choosing, finish }`, only what is on the screen. `choosing` is `'fin'` or `'end'` while the finisher or the ending of duel 7 is being chosen, and `finish` the blows on offer at the end of fights 1 to 6.
 
 ## R.Audio — `src/audio/audio.js`
 
