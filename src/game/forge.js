@@ -374,7 +374,7 @@
   // Public information, read off the seal and the run: no dice, so a reload shows the same sign again.
   var SIGNS = ['breath', 'eye', 'drip', 'feather', 'dust'];
   // LIE: a with a lie, in fights 1 to 6. LIE7: the same in the seventh. a never comes with a truth. IDLE: b with anything.
-  var SLIP = { LIE: 0.5, LIE7: 0.6, IDLE: 0.3 };
+  var SLIP = { LIE: 0.5, LIE7: 0.6, WAKE: 0.3, IDLE: 0.3 };      // WAKE: there the screen names the sign while you choose, so it is rarer
   function slips(run) {
     var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
     if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
@@ -385,7 +385,9 @@
     return s;
   }
   // How often a comes with a lie and with a truth in this fight: { lie, truth }. Never told; the sim's watcher has learned it.
-  function slipOdds(run, duel) { return { lie: duel.n === 7 ? SLIP.LIE7 : SLIP.LIE, truth: 0 }; }
+  function slipOdds(run, duel) { return { lie: duel.n === 7 ? SLIP.LIE7 : duel.trial && duel.trial.id === 'wake' ? SLIP.WAKE : SLIP.LIE, truth: 0 }; }
+  // Was it a lie? In the wake only the lie that beats a copy is one: a ghost that expects a betrayal is on its guard, which no sign gives away.
+  function lied(sealed) { return sealed.honest === false && (!sealed.habit || sealed.move === R.LOSES_TO[sealed.habit]); }
   // The sign that goes with this seal, or null. Nothing where the stance is not one plain claim: hidden, doubled by the
   // water, one of a string or of the bell's three, or while the first fight is still a lesson.
   function slip(run, duel, turn, sealed) {
@@ -393,15 +395,16 @@
     if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;             // a pure route has signs of its own, or none
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
     var o = slipOdds(run, duel);
+    if (sealed.habit && sealed.honest === false && !lied(sealed)) return null;
     if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;                                   // never two lies in a row without it
-    if (x < (sealed.honest === false ? o.lie : o.truth)) return s.a;
+    if (x < (lied(sealed) ? o.lie : o.truth)) return s.a;
     return duel.n !== 7 && y < SLIP.IDLE ? s.b : null;       // in the seventh fight it has one sign, and that one counts
   }
   // The exchange is over and the stance has shown what it was: count it. Returns { sign, lie, lies, n } or null.
   function noteSlip(run, duel, turn, sealed) {
     var k = slip(run, duel, turn, sealed), c, lie;
     if (!k) return null;
-    c = run.slip.n[k]; lie = sealed.honest === false; c[1]++; if (lie) c[0]++;
+    c = run.slip.n[k]; lie = lied(sealed); c[1]++; if (lie) c[0]++;
     return { sign: k, lie: lie, lies: c[0], n: c[1] };
   }
 
