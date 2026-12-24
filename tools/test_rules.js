@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'text/forge.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/run.js'];
+  'text/dossier.js', 'text/forge.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -113,12 +113,13 @@ function shownAt(row, D) {
 const CARD_SITES = [
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
   'scenes/_altar.js: cards(S.form.cards);',
-  'scenes/_altar.js: cards(S.form.cards);',
+  'scenes/_altar.js: cards((S.form.cards || []).slice(n));',
   'scenes/_altar.js: for (var i = 0; ids && i < ids.length; i++) if ((R.Text.rules || {})[ids[i]] && due.indexOf(ids[i]) < 0) due.push(ids[i]);',
   'scenes/_altar.js: function cards(ids) {',
   'scenes/_altar.js: if (!duel.over) cards(told);',
-  'scenes/_altar.js: var c = R.Text.rules[due.shift()];',
-  'scenes/duel.js: if (n === 7) yield* showCards(S.form.cards);'
+  'scenes/_altar.js: i = due; due = []; cards(S.form.cards); cards(i);',
+  "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
+  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;'
 ];
 
 const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
@@ -379,10 +380,9 @@ function checkCardSites(files) {
 // ================================================================================================ sim/screen parity
 // One SPEC for what the screen shows and what the sim hands the bot, from the same turn state. The sim's view lines
 // (tools/sim.js) and the scene's info / hint / stamp code (src/scenes/duel.js) are read as text, evaluated over a grid
-// of states, and compared with the SPEC and with each other. The one declared difference: on hint turns (IT CALLS,
-// GUARD BROKEN, DEATHBLOW) the screen's hint row replaces the Ledger / Tally line, but the bot still gets them.
-// P1.3 closes it (two-line hint row) and must delete HIDDEN_BY_HINT in the same commit as the sim view lines.
-const HIDDEN_BY_HINT = true;
+// of states, and compared with the SPEC and with each other. On hint turns (IT CALLS, GUARD BROKEN, DEATHBLOW) the
+// screen's one hint row shows the hint and the Ledger / Tally line in turn, so the row is looked at at two moments.
+const ROW_CLOCKS = [0, 1.5];
 const MV = m => R.Text.move(m);
 const UI = (k, d) => (R.Text.ui && R.Text.ui[k]) || d;
 function dots(c) { return c > 0.66 ? 3 : c > 0.33 ? 2 : 1; }
@@ -390,7 +390,7 @@ function pctOf(st) { return Math.round(st.h * 10) * 10; }
 const SPEC = {
   hint: st => st.called ? 'IT CALLS: ' + MV(st.called).toUpperCase() : st.gb > 0 ? UI('guardBroken', 'GUARD BROKEN') : st.tension >= 3 ? UI('deathblow', 'DEATHBLOW') : null,
   infoLine: st => st.ledger ? 'IT EXPECTS ' + MV(st.top).toUpperCase() + ' ' + '!'.repeat(dots(st.conf)) : st.tally ? 'HONESTY ~' + pctOf(st) + '%' : null,
-  screen: st => ({ row: SPEC.hint(st) || SPEC.infoLine(st), stamp: st.coin && st.turn === 1 && !st.noStance ? st.honest : null, tell: st.noStance ? null : st.tell }),
+  screen: st => ({ rows: [SPEC.hint(st) || SPEC.infoLine(st), SPEC.infoLine(st) || SPEC.hint(st)], stamp: st.coin && st.turn === 1 && !st.noStance ? st.honest : null, tell: st.noStance ? null : st.tell }),
   bot: st => ({
     stamp: st.coin && st.turn === 1 && !st.noStance ? st.honest : null,
     ledger: st.ledger ? { top: st.top, dots: dots(st.conf) } : null,
@@ -449,9 +449,9 @@ const SCREENS = [
     reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 2, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
     order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
-      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
+      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top', 'infoLine <- sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
-    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 1 },      // whole: stored, and R.Altar.mind
+    reads: { '(whole)': 2, confidence: 2, honest: 3, move: 2, shown: 2, tell: 2, top: 2 },      // whole: stored, and R.Altar.mind
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.shown', 'S.input = true;'] }
 ];
 
@@ -615,7 +615,7 @@ function parityModel(simText, duelText, fails) {
   for (const [t, re, what, file] of anchors) if (!grab(fails, t, re, what, file, false)) anchorsOk = false;
   const cInfo = grab(fails, duelText, /(var info = R\.Combat\.info \? R\.Combat\.info\(duel\) : null;\n[ \t]*S\.infoLine = null;\n([ \t]*)if \(info\) \{\n[\s\S]*?\n\2\})/, 'the info block', SCN, true);
   const cHint = grab(fails, duelText, /\n([ \t]*)function hintFor\(duel\) \{\n([\s\S]*?)\n\1\}/, 'hintFor()', SCN, true);
-  const cRow = grab(fails, duelText, /\bvar hint = S\.input \? \(([^()\n]+)\) : null;/, 'the hint row', SCN, true);
+  const cRow = grab(fails, duelText, /\bvar hint = S\.input \? \((.+)\) : null;/, 'the hint row', SCN, true);
   const cStampDraw = grab(fails, duelText, /\bif \((S\.stamp !== null[^\n{]*)\) \{\n[ \t]*R\.Font\.draw\(g, S\.stamp \? ui\('trueStance'/, 'the stamp draw', SCN, true);
   const cCalled = grab(fails, duelText, /\bif \(([^\n]*?)\) called = argmaxMove\(brain\.predict\(ctx, legalP\), legalP\);/, 'the call decision', SCN, true);
   if (!(sStamp && sLedger && sTally && sTell && sCalled && cInfo && cHint && cRow && cStampDraw && cCalled && anchorsOk)) return null;
@@ -649,7 +649,7 @@ function checkParity(simText, duelText, rooms) {
   checkSimView(simText, fails);
   for (const scr of SCREENS) { const t = scr.key === 'duel' ? duelText : (rooms || SRC_ROOMS)[scr.key]; checkScreenWrites(t, fails, scr); }
   const m = parityModel(simText, duelText, fails);
-  const stat = { states: 0, info: 0, hintInfo: 0, hidden: 0 };
+  const stat = { states: 0, info: 0, hintInfo: 0 };
   if (!m) return { fails, stat };
   const mname = MV, ui = UI;
   const bad = { screen: 0, sim: 0, parity: 0 }, first = {};
@@ -669,7 +669,7 @@ function checkParity(simText, duelText, rooms) {
     try {
       m.info(R, duel, S, sealed, mname, brain, cfg);
       S.hint = m.hint(S, mname, ui, duel);
-      screen = { row: m.row(S), stamp: m.stampShown(S) ? S.stamp : null, tell: S.noStance ? null : sealed.tell };
+      screen = { rows: ROW_CLOCKS.map(c => { S.clock = c; return m.row(S); }), stamp: m.stampShown(S) ? S.stamp : null, tell: S.noStance ? null : sealed.tell };
       const view = { info: {} };
       m.sim(R.Combat.info(duel), st.noStance, sealed, brain, cfg, view);
       bot = { stamp: view.info.stamp, ledger: view.info.ledger, tallyH: view.info.tallyH, tell: view.tell };
@@ -683,10 +683,8 @@ function checkParity(simText, duelText, rooms) {
     // parity: everything the bot is handed is on screen, and the reverse, except the declared class
     const br = botRow(bot), hint = SPEC.hint(st);
     if (br !== null) stat.info++;
-    if (hint && br !== null) {
-      stat.hintInfo++;
-      if (screen.row !== br) { if (HIDDEN_BY_HINT && screen.row === hint) stat.hidden++; else miss('parity', st, screen.row, br); }
-    } else if (screen.row !== (hint || br)) miss('parity', st, screen.row, hint || br);
+    if (hint && br !== null) stat.hintInfo++;
+    if (screen.rows[0] !== (hint || br) || screen.rows[1] !== (br || hint)) miss('parity', st, screen.rows, [hint || br, br || hint]);
     if (screen.stamp !== bot.stamp) miss('parity', st, 'stamp ' + screen.stamp, 'stamp ' + bot.stamp);
     if (screen.tell !== bot.tell) miss('parity', st, 'tell ' + screen.tell, 'tell ' + bot.tell);
   }
@@ -853,7 +851,7 @@ function selfTests(src, base, parityOk) {
       mutate('a sim view without the Ledger', 'sim', /(\bview\.info\.ledger = )[^;\n]+;/, '$1null;', SIMV);
       mutate('a sim view without the Tally', 'sim', /(\bview\.info\.tallyH = )[^;\n]+;/, '$1null;', SIMV);
       mutate('a sim view without the coin stamp', 'sim', /(\bview\.info\.stamp = )[^;\n]+;/, '$1null;', SIMV);
-      mutate('a hint row that never shows', 'duel', /(\bvar hint = S\.input \? \()[^()\n]+(\) : null;)/, '$1null$2', SCREEN);
+      mutate('a hint row that never shows', 'duel', /(\bvar hint = S\.input \? \().+(\) : null;)/, '$1null$2', SCREEN);
       mutate('a stamp draw with its condition inverted', 'duel', /(\bif \()(S\.stamp !== null)([^\n{]*)(\) \{\n[ \t]*R\.Font\.draw\(g, S\.stamp \?)/, '$1$2 && !($2$3)$4', SCREEN);
       // the view guards: a second conditional write, a new field, a guarded write, an alias, the bot handed the seal,
       // a public field from the seal, view handed to a helper
@@ -915,11 +913,6 @@ function main(src) {
   const real = cls.real.concat(st.self);
   for (const f of real) out.push(failLine(f));
   for (const k of cls.known) out.push('KNOWN ' + k.id + ' ' + k.push + ': ' + k.text + ' - ' + k.cells.length + ' cells: ' + k.cells.join(', '));
-  if (HIDDEN_BY_HINT) {
-    out.push('INFO simview: HIDDEN_BY_HINT - on hint turns (IT CALLS / GUARD BROKEN / DEATHBLOW) the bot is handed the Ledger/Tally the screen replaces ' +
-      'with the hint: ' + par.stat.hidden + ' of ' + par.stat.info + ' Ledger/Tally states in a static grid of ' + par.stat.states +
-      '; closes in P1.3 with the sim view lines (tools/sim.js view.info.ledger / tallyH) and the two-line hint row');
-  }
   if (st.skipped.length) out.push('INFO self-test: test_rules skipped ' + st.skipped.length + ' self-tests with no target left in the source (the main pass FAILs on the same gap): ' + st.skipped.join('; '));
   const knownTxt = cls.known.map(k => k.id + ' x' + k.cells.length).join(', ');
   if (real.length) out.push('test_rules: FAILED ' + real.length + ' - ' + checks + ' checks, ' + base.rows.length + ' rows' + (knownTxt ? ', known: ' + knownTxt : ''));

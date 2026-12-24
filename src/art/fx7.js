@@ -473,7 +473,7 @@
       any = false;
       for (k = 0; k < list.length; k++) { q = list[k]; if (!(q.life > 0)) continue; u = M.min(3, (1 - q.life / q.l0) * 4 | 0); if (u !== b) continue;
         if (!any) { if (!sc || sc.height !== h * 2) combs(h); any = true; sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, BW, h * 2); sg.setTransform(2, 0, 0, 2, 0, 0); sg.imageSmoothingEnabled = false; }
-        draw(sg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y); }
+        draw(sg, q.def, q.who, q.clip, q.f, q.flip, q.col, 0, q.x - ox, fy + q.y, q.snap); }
       if (!any) continue;
       sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'destination-out'; sg.drawImage(mask[b], 0, 0); sg.globalCompositeOperation = 'source-over';
       g.globalAlpha = FADE[b]; g.drawImage(sc, 0, 0, W, h); g.globalAlpha = 1;

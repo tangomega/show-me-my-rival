@@ -15,20 +15,6 @@
       "suite": "tools/test_combat.js",
       "step": "test_combat",
       "description": "feel-10 C3 / B08: Liar's Coin stamps turn 1 of every final-duel phase instead of once per final duel; fixed by the coinTurn1 gate in P1.2"
-    },
-    {
-      "id": "manner-resume-unsaved",
-      "push": "2.0",
-      "suite": "tools/test_flow.js",
-      "step": "corrupt-1",
-      "description": "src/scenes/_trials.js room.manner(): run.mannerWas is set after a reload and not saved; fixed by a G.save() after it"
-    },
-    {
-      "id": "rebuilt-phase-intro",
-      "push": "2.0",
-      "suite": "tools/test_flow.js",
-      "step": "test_flow",
-      "description": "src/scenes/duel.js flow(): a rebuilt later movement plays the whole entrance again; fixed by testing `rebuilt` there"
     }
   ]
 }

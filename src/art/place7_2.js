@@ -379,15 +379,14 @@
   }
 
   // ================================================================
-  function build(z) {
+  function* build(z) {                                    // yields between layers: see warm() in paint7.js
     var a, L, LF, r, hz, s1, s2, s3, sp, wood, glass, ex; Z = z; P7 = Z.R; RGB = R.Pal.rgb; if (!LAT) lattice(); PXN = 0; A = a = { lit: [] }; SPOUT.length = 0;
-    var T = R.Art.PLACE7[2].times = {}, t0 = Date.now(); function lap(n) { T[n] = Date.now() - t0; t0 = Date.now(); }
-    a.sky = wheelSky(0); a.rag = wheelSky(1); lap('sky');
-a.bank = [bank(1, 66, 26, 30, [P7.night[1], P7.night[2], P7.steel[1], P7.night[4], P7.steel[2], P7.steel[3], P7.steel[4], P7.steel[5]]), bank(6, 46, 20, 24, [P7.night[0], P7.night[1], P7.steel[0], P7.night[2], P7.steel[1], P7.steel[2]])]; lap('bank');
-    a.burst = [burst(1), burst(2), burst(3)]; a.bolt = [bolt(0), bolt(1), bolt(2)]; lap('bolt');
+    a.sky = wheelSky(0); yield; a.rag = wheelSky(1); yield;
+    a.bank = [bank(1, 66, 26, 30, [P7.night[1], P7.night[2], P7.steel[1], P7.night[4], P7.steel[2], P7.steel[3], P7.steel[4], P7.steel[5]]), bank(6, 46, 20, 24, [P7.night[0], P7.night[1], P7.steel[0], P7.night[2], P7.steel[1], P7.steel[2]])]; yield;
+    a.burst = [burst(1), burst(2), burst(3)]; a.bolt = [bolt(0), bolt(1), bolt(2)]; yield;
     a.cold = glowOf(96, RGB[P7.steel[4]], 1.7); a.warm = glowOf(96, RGB[P7.ember[3]], 1.7); a.green = glowOf(48, RGB[P7.witch[2]], 2);
     a.dawn = paint(64, 64, function (x, y, o) { var c = mixc(P7.steel[3], P7.patina[3], 0.25), v = abs(y - 36) / 32, u = abs(x - 36) / 40; o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = sm(1, 0, v) * (0.45 + 0.55 * sm(1, 0, u)); });
-    a.city = city(); lap('city');
+    a.city = city(); yield;
     hz = mixc(P7.steel[2], P7.teal[2], 0.25);
     s1 = lut([P7.night[0], P7.stone[1], P7.night[1], P7.steel[0], P7.night[2], P7.steel[1], P7.steel[2], P7.steel[3], P7.steel[4]], 26); s2 = lut([P7.night[0], P7.teal[0], P7.steel[0], P7.patina[0], P7.teal[1], P7.steel[1], P7.patina[1], P7.steel[2], P7.patina[3], P7.steel[4]], 26); s3 = lut([P7.night[0], P7.night[0], P7.night[1], P7.night[2], P7.steel[2], P7.steel[4]], 20);
     glass = lut([P7.ember[1], P7.ember[2], P7.gold[3], P7.gold[4]], 12); wood = lut([P7.wood[0], P7.wood[1], P7.wood[2], P7.wood[3], P7.wood[4]], 14); sp = lut([P7.night[0], P7.night[1], P7.steel[0], P7.night[2], P7.steel[1], P7.night[4], P7.steel[2], P7.steel[3], P7.steel[4]], 30);
@@ -400,17 +399,17 @@ a.bank = [bank(1, 66, 26, 30, [P7.night[1], P7.night[2], P7.steel[1], P7.night[4
       q = M.round(cl(v) * 11) * 3; o[0] = glass[q]; o[1] = glass[q + 1]; o[2] = glass[q + 2]; return true;
     }
     function both(n, r, L, F) { var c = shade(r, L, F); a[n] = spr(c[0], r.x0, r.y0, r.p); a[n + 'F'] = spr(c[1], r.x0, r.y0, r.p); }
-    r = far(); a.far = spr(shade(r, { x: 98, y: -110, key: 0.5, fill: 0.2, amb: 0.1, z: 0.1, vary: 0.12, near: [0.12, 110], fade: [-36, -12], hazeC: hz, haze: function (X, Y) { return 0.24 + 0.68 * sm(-52, -6, Y); }, luts: [0, s1, lut([P7.night[0], P7.night[1], P7.steel[0], P7.teal[1], P7.steel[1], P7.steel[2], P7.steel[3]], 26), s3] }), r.x0, r.y0, r.p); lap('far');
-    r = middle(); lap('middle form'); L = { x: 98, y: -112, key: 0.66, fill: 0.2, amb: 0.1, z: 0.1, vary: 0.12, warm: [98, 14, 104, 0.6, ROSEX + 6, ROSEY - 4, 40, 1.1], fall: 160, near: [0.2, 120], hazeC: hz, haze: function (X, Y) { return 0.04 + 0.46 * sm(-62, 2, Y); }, luts: ex, glow: fires };
+    r = far(); a.far = spr(shade(r, { x: 98, y: -110, key: 0.5, fill: 0.2, amb: 0.1, z: 0.1, vary: 0.12, near: [0.12, 110], fade: [-36, -12], hazeC: hz, haze: function (X, Y) { return 0.24 + 0.68 * sm(-52, -6, Y); }, luts: [0, s1, lut([P7.night[0], P7.night[1], P7.steel[0], P7.teal[1], P7.steel[1], P7.steel[2], P7.steel[3]], 26), s3] }), r.x0, r.y0, r.p); yield;
+    r = middle(); yield; L = { x: 98, y: -112, key: 0.66, fill: 0.2, amb: 0.1, z: 0.1, vary: 0.12, warm: [98, 14, 104, 0.6, ROSEX + 6, ROSEY - 4, 40, 1.1], fall: 160, near: [0.2, 120], hazeC: hz, haze: function (X, Y) { return 0.04 + 0.46 * sm(-62, 2, Y); }, luts: ex, glow: fires };
     LF = { x: 96, y: -128, key: 0.95, fill: 0.2, amb: 0.05, z: 0.16, vary: 0.08, near: [0.14, 100], hazeC: RGB[P7.night[4]], haze: function (X, Y) { return 0.05 + 0.4 * sm(-60, 2, Y); }, luts: ex, glow: fires };
-    both('mid', r, L, LF); lap('middle light');
+    both('mid', r, L, LF); yield;
     r = rel(0.6, TWX - 20, TWX + 22, -146, -86); spireTop(r); erase(r, TWX - 20, -146, TWX + 22, -86, function (U, V) { return !(V < snap(U) && (abs(U - TWX) < 9.8 || V < -106)); }); weather(r, 0.9, 0.7); both('top', r, L, LF);
-    r = parapet(); L = { x: 96, y: -150, key: 0.5, fill: 0.16, amb: 0.04, z: 0.02, vary: 0.1, warm: [92, 30, 110, 0.2], hazeC: hz, haze: function (X, Y) { return 0.03 + 0.2 * sm(-20, 6, Y); }, luts: ex }; LF = { x: 96, y: -150, key: 1, fill: 0.16, amb: 0.04, z: 0.12, vary: 0.1, warm: L.warm, hazeC: RGB[P7.night[4]], haze: L.haze, luts: ex }; both('par', r, L, LF); lap('parapet');
-    r = slates(); L = { flat: true, x: 104, y: -60, key: 0.5, fill: 0.22, amb: 0.14, z: 0.2, vary: 0.16, warm: [HX, HY, 58, 0.45], hazeC: hz, haze: function (X, Y) { return 0.28 * sm(9, -1, Y); }, luts: ex }; a.floor = floorSheet(r, L); a.floorF = r.F; lap('floor');
-    a.nave = nave(); r = rafters(); a.raft = spr(shade(r, { x: 90, y: 60, key: 0, fill: 0.05, amb: 0.1, z: 0, vary: 0.1, warm: [90, 40, 60, 0.75], hazeC: hz, luts: ex }), r.x0, r.y0, r.p); lap('nave');
-    a.rain = [rain(620, 7, 0.8, 0.34, P7.steel[3]), rain(240, 15, 1.1, 0.5, P7.steel[4]), rain(64, 34, 2.4, 0.42, P7.steel[4], 0.8)]; lap('rain');
+    r = parapet(); L = { x: 96, y: -150, key: 0.5, fill: 0.16, amb: 0.04, z: 0.02, vary: 0.1, warm: [92, 30, 110, 0.2], hazeC: hz, haze: function (X, Y) { return 0.03 + 0.2 * sm(-20, 6, Y); }, luts: ex }; LF = { x: 96, y: -150, key: 1, fill: 0.16, amb: 0.04, z: 0.12, vary: 0.1, warm: L.warm, hazeC: RGB[P7.night[4]], haze: L.haze, luts: ex }; both('par', r, L, LF); yield;
+    r = slates(); L = { flat: true, x: 104, y: -60, key: 0.5, fill: 0.22, amb: 0.14, z: 0.2, vary: 0.16, warm: [HX, HY, 58, 0.45], hazeC: hz, haze: function (X, Y) { return 0.28 * sm(9, -1, Y); }, luts: ex }; a.floor = floorSheet(r, L); a.floorF = r.F; yield;
+    a.nave = nave(); r = rafters(); a.raft = spr(shade(r, { x: 90, y: 60, key: 0, fill: 0.05, amb: 0.1, z: 0, vary: 0.1, warm: [90, 40, 60, 0.75], hazeC: hz, luts: ex }), r.x0, r.y0, r.p); yield;
+    a.rain = [rain(620, 7, 0.8, 0.34, P7.steel[3]), rain(240, 15, 1.1, 0.5, P7.steel[4]), rain(64, 34, 2.4, 0.42, P7.steel[4], 0.8)]; yield;
     a.mist = vapour(560, 90, hz, 3, 0.75); a.mist2 = vapour(560, 60, mixc(hz, P7.steel[3], 0.35), 9, 0.6);
-    a.flame = [flame(1), flame(2)]; a.puff = [puff(1, RGB[P7.wood[3]], RGB[P7.stone[1]]), puff(2, RGB[P7.steel[1]], RGB[P7.stone[1]]), puff(3, RGB[P7.steel[2]], RGB[P7.steel[0]])]; a.cloth = [cloth(0), cloth(1)]; a.near = near(); lap('small');
+    a.flame = [flame(1), flame(2)]; a.puff = [puff(1, RGB[P7.wood[3]], RGB[P7.stone[1]]), puff(2, RGB[P7.steel[1]], RGB[P7.stone[1]]), puff(3, RGB[P7.steel[2]], RGB[P7.steel[0]])]; a.cloth = [cloth(0), cloth(1)]; a.near = near(); yield;
     R.Art.PLACE7[2].px = PXN;
   }
 

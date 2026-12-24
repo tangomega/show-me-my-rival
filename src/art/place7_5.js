@@ -394,12 +394,13 @@
     c = document.createElement('canvas'); c.width = 128; c.height = 64; g = c.getContext('2d'); g.scale(1, 0.5); q = g.createRadialGradient(64, 128, 0, 64, 128, 64); q.addColorStop(0, 'rgba(' + b + ',.75)'); q.addColorStop(0.35, 'rgba(' + b + ',.34)'); q.addColorStop(0.7, 'rgba(' + b + ',.09)'); q.addColorStop(1, 'rgba(' + b + ',0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); A.breath = c;
   }
 
-  function build(z) {
+  function* build(z) {                                    // yields between layers: see warm() in paint7.js
     var i, l; Z = z; for (i = 0; i < 4096; i++) N[i] = Z.rnd(i, 3, 97);
-    colours(); A = { wall: wall(), frame: frame(), boards: [boards(0), boards(0.85)], fire: fires(), rope: rope(), weight: weight(), clap: clapper(), bell: bell() };
-    A.great = bake(wheel(64, 56, 8, 4.5, 11, C.wood, 0.86, 2), 1); A.second = bake(wheel(43, 36, 6, 4.5, 8, C.bronze, 0.72, 6), 1); A.broke = broken(A.second);
-    A.small = crisp(bake(wheel(21, 18, 5, 4, 5, C.iron, 0.9, 9), 0)); A.sheave = crisp(sheave()); A.near = near();
-    l = null; A.rail = rail(); A.lick = licks(); glows(); l = wheel(34, 20, 6, 6, 8, C.iron, 0.3, 12); A.dark = bake(l, 2);
+    colours(); A = {}; yield; A.wall = wall(); yield; A.frame = frame(); yield; A.boards = [boards(0)]; yield; A.boards.push(boards(0.85)); yield; A.fire = fires(); yield;
+    A.rope = rope(); A.weight = weight(); yield; A.clap = clapper(); yield; A.bell = bell(); yield;
+    l = wheel(64, 56, 8, 4.5, 11, C.wood, 0.86, 2); yield; A.great = bake(l, 1); yield; A.second = bake(wheel(43, 36, 6, 4.5, 8, C.bronze, 0.72, 6), 1); A.broke = broken(A.second); yield;
+    A.small = crisp(bake(wheel(21, 18, 5, 4, 5, C.iron, 0.9, 9), 0)); A.sheave = crisp(sheave()); yield; A.near = near(); yield;
+    l = null; A.rail = rail(); yield; A.lick = licks(); yield; glows(); yield; l = wheel(34, 20, 6, 6, 8, C.iron, 0.3, 12); A.dark = bake(l, 2);
     PLACE.px = PX;
   }
 
