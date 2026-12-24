@@ -14,7 +14,7 @@
   'use strict';
   var BEATS = R.BEATS || { S: 'F', G: 'S', F: 'G' }, MOVES = ['S', 'G', 'F'];
   var T = {
-    STAGES: [3, 4],        // of the route: once in each
+    STAGES: [2, 3, 4],     // of the route: once in each
     LEAST: 2,              // a blow that takes less than this is not held: nothing would hang on it
     LINKS: 4,              // exchanges, and then it falls
     HIS: 2,                // his begins with this much more: he has done it before
@@ -74,7 +74,7 @@
   // It falls: n on side. The row goes on for whoever it belongs to, unless you gave way.
   function fall(duel, side, n, gave) {
     var a = duel.altar, H = R.Karma.TUNE.HEAT[a.stage], r;
-    a.red = null;
+    a.red = null; a.rowed = duel.p.results.length;      // what hit before the row says nothing about what comes after it (R.Altar.again)
     a.fury = side === 'r' ? Math.max(a.fury, Math.min(R.Karma.TUNE.FURY, 2)) : H; a.rage = side === 'p' && !gave ? R.Karma.TUNE.RAGE : H;
     r = R.Combat.strike(duel, side, n, 'row'); r.side = side; r.n = n; r.gave = !!gave;
     return r;

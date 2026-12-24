@@ -68,7 +68,7 @@
     api.tag = function (m, q, w, l) {
       var a = S.duel.altar;
       if (a.soul === 'G' && !asking && a.word) {
-        if (w && w.over === 'p' && w.finish !== 'trust') { q.tag = 'KILLS IT'; q.col = 19; q.hot = true; }
+        if (w && w.over === 'p' && w.finish !== 'trust') { q.tag = m === a.word ? T.wordKills : T.lieKills; q.col = 19; q.hot = true; }
         else { q.tag = m === a.word ? T.keep : T.lie; q.col = m === a.word ? 21 : 9; q.hot = false; }
       } else if (a.soul === 'G') q.tag = null;
       else if (a.soul === 'F' && w && w.over === 'p') { q.tag = 'ENDS IT?'; q.col = 30; q.hot = false; }
@@ -112,6 +112,12 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
         if (c) { g.fillStyle = hex(a ? 8 : 5); g.fillRect(x - (R.Font.width(T.signs[view.all[i]]) >> 1) - 1, y + 15, R.Font.width(T.signs[view.all[i]]) + 2, 1); }
       }
       return y + 22;
+    };
+
+    // The last stage of a mixed run: what most of its endings were. Beside the wheel, so it takes no line of its own.
+    api.lean = function (g, y) {
+      var a = S.duel.altar, k = A.trait(a), t = k === 'S' ? (a.fury ? T.yours + a.fury : a.rage ? T.its + a.rage : '') : k === 'G' ? T.yieldIn(a.guards) : '';
+      if (t) R.Font.draw(g, t, 176, y + 3, k === 'S' ? (a.fury ? 21 : 19) : MCOL[k], { align: 'right' });
     };
 
     // ---------------------------------------------------------------- what an exchange has done
@@ -160,7 +166,6 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
 
     // ---------------------------------------------------------------- the ends
     var LABEL = { S: { S: ["DON'T", 'STOP'], G: ["DON'T", 'STOP'], F: ["DON'T", 'STOP'] }, G: { S: ["DON'T", 'STOP'], G: ['LET IT', 'LIVE'], F: ['SAY IT', 'IS OVER'] }, F: { S: ['TAKE', 'ITS HAND'], G: ['TAKE', 'ITS HAND'], F: ['TAKE', 'ITS HAND'] } };
-    api.ending = null;                         // which of the ends this is, for the choice (LABEL)
     api.labels = function () { return LABEL[kind()] || null; };
     api.end = function* (m) {
       var soul = kind();
@@ -197,6 +202,12 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       yield* tell('end_F2', 0.8); k.cam.hold = P.x; k.cam.zf = 1.2; yield* out(V, P.x + d * 130); V.hidden = true;
       K.say(K.taunt('end_F3'), true); yield 2.6; S.bub = null; yield 0.4;
     }
+    // MERCIFUL, and it cost you your life: he catches you, and then he puts it down after all.
+    api.gave = function* () {
+      var d = V.x < P.x ? -1 : 1;
+      k.reset(); if (R.Audio) R.Audio.music(null, 1); k.cam.fast = 2; k.cam.zf = 1.5; k.cam.hold = P.x; k.play(P, 'kneel', 0.5); yield 0.9;
+      sfx('clank', { pitch: 0.7, vol: 0.7 }); k.puff(V.x, 0, false); k.dashTo(V, P.x + d * 22, 0.5, k.eIO); yield 0.6; k.play(V, 'kneel', 0.4); yield 0.7; k.play(P, 'death', 1, 2); st.opts.k = 1; sfx('bell', { pitch: 0.7, vol: 0.7 }); yield 1.2;
+    };
     // MERCIFUL: he puts it down.
     function* dawn() {
       k.reset(); k.face(P); k.face(V); k.cam.fast = 2; k.cam.zf = 1.25; k.cam.hold = (P.x + V.x) / 2; st.opts.k = 0.76;

@@ -71,7 +71,7 @@
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit; A = R.SceneAfter;
-      var last = G.last || {}, T = R.Text || {}, TF = T.forge, i, st = last.insights && last.insights[0], text, chars = [], widths = [], total = 0, ex, cat, name, a, m, made = R.Run.repairMeta(G.meta).forge.made;
+      var last = G.last || {}, T = R.Text || {}, TF = T.forge, i, st = last.insights && last.insights[0], text, chars = [], widths = [], total = 0, ex, cat, name, pure, a, m, made = R.Run.repairMeta(G.meta).forge.made;
       var duel = last.duel | 0 || 1, score = Math.max(0, Math.min(100, Math.round(last.score || 0))), rec = last.rec || null, n = rec ? rec.scars.length : 0, reads = last.reads | 0, turns = last.turns | 0;
       ex = { duel: duel, rivalHp: last.rivalHp | 0, turns: turns, score: score, hp: 0, reads: reads };
       cat = duel === 1 ? 'player_death_duel1' : duel === 7 ? 'player_death_final' : (last.rivalHp | 0) <= 2 ? 'player_death_close' : 'player_death';
@@ -79,6 +79,7 @@
       for (i = 0; i < text.length; i++) { chars.push(text.charAt(i)); widths.push(R.Font.width(text.charAt(i), 3)); total += widths[i]; }
       name = n ? TF.name(rec.key).toUpperCase() : TF.nobody;
       i = name.lastIndexOf(' ');
+      pure = last.land && !last.land.broke && Math.max(last.land.at.S, last.land.at.G, last.land.at.F) === 6 ? T.karma.fell[last.land.path[0]] : null;
       S = {
         clock: 0, skip: false, done: false, leaving: false, firstText: -1, doneAt: 0,
         top: 0, bottom: 320, diedY: 0, subY: 0, partY: 0, partN: 0, maskY: 0, unlY: 0,
@@ -88,7 +89,7 @@
         // what it had become so far: its scars and its name
         wounds: rec ? rec.scars.map(function (c) { return c.blow; }) : [], bornT: -1,
         head: rec && rec.done ? TF.became + (last.made && last.made.first ? ' · ' + TF.isNew : '') : TF.wasBecoming,
-        adj: name.slice(0, i), noun: name.slice(i + 1), side: K.wrap(n >= R.Forge.FIGHTS ? TF.unbeaten : n ? TF.toGo(R.Forge.FIGHTS - n) : '', 60, 1)[0] || '',
+        adj: pure ? pure.adj : name.slice(0, i), noun: pure ? pure.noun : name.slice(i + 1), side: K.wrap(n >= R.Forge.FIGHTS ? TF.unbeaten : n ? TF.toGo(R.Forge.FIGHTS - n) : '', 60, 1)[0] || '',
         ins: [], insN: 0, unl: A.cascade(last.unlocks),
         bAgain: K.Button(30, 0, 120, 34, TF.again, { glow: true }),
         fx: R.FX.create(80)
@@ -106,6 +107,7 @@
         text = K.fill(TF.steerOn, { move: T.move(m), name: TF.name(a[m]) });
       }
       if (rec && rec.done) text = TF.lost7[last.act] ? TF.settleIn + TF.lost7[last.act] : TF.settle;
+      if (pure) text = pure.tip;
       block(TF.tryThis, text || TF.noScar, 22);
       layout();
       S.fx.ambient('ash', 2);

@@ -112,6 +112,7 @@
     if (!L.length) return null;
     if (L.some(fresh)) L = L.filter(fresh);
     else { k = Math.min.apply(null, L.map(when)); L = L.filter(function (s) { return when(s) === k; }); }      // all of them came: the one longest ago
+    if (last && last.trick && L.some(function (s) { return s.trick !== last.trick; })) L = L.filter(function (s) { return s.trick !== last.trick; });      // never the same trick twice running (trick: a scene's main idea, where several share one)
     if (!ctx.end && last && size(last) === 'long' && L.some(function (s) { return size(s) !== 'long'; })) L = L.filter(function (s) { return size(s) !== 'long'; });
     if (!st.echo && st.n + 1 >= TUNE.ECHO && L.some(function (s) { return called(s, c); })) L = L.filter(function (s) { return called(s, c); });
     w = want(st, { end: ctx.end, earned: ctx.earned, roll: ctx.rng.next() });
