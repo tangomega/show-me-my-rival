@@ -99,8 +99,10 @@
     var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul), was = mixed && S.duel.phase > 1 && S.duel.turn === 1 && s.at === S.duel.phase - 1 && s.n[s.a][1] > 0;
     R.Forge.stageSlips(run, S.duel);
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
+    if (S.duel.altar && S.duel.altar.play) { q.life = 0; return; }      // the six endings: no stance, so no sign to weigh
     if (was && R.Forge.turned(run, S.duel.phase) !== R.Forge.turned(run, S.duel.phase - 1)) { q.text = T.slipTurn(s.a); q.life = 5; q.col = 21; }       // it means the other thing from here on
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
+    else if (k && S.duel.n === 7) { q.text = T.slipSeen(k, q.n[0], q.n[1]); q.life = 1e6; q.col = 10; }      // named while you choose
     else q.life = Math.min(q.life, 0.6);
     q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;
   }
@@ -108,8 +110,9 @@
   function slipEnd(S, run) {
     var q = S.slip, c = q.k && run.slip && run.slip.n[q.k];
     q.open = false;
+    if (S.duel.n === 7) q.life = Math.min(q.life, 0.6);
     if (!c || !q.n || c[1] === q.n[1]) return;
-    q.text = R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
+    q.text = S.duel.n === 7 ? R.Text.forge.slipWas(q.k, c[0] > q.n[0]) : R.Text.forge.slipOf(q.k, c[0], c[1]); q.col = c[0] > q.n[0] ? 19 : 28; q.life = 2.6; q.hw = (R.Font.width(q.text) >> 1) + 3;
   }
   // x, y: its eyes on screen. d: the way it faces. foot: the floor. It goes on until you choose, each shape
   // edged in black, so that no fire, eye or blade of the place is taken for it.

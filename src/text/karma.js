@@ -15,9 +15,9 @@
     done: [null, { S: 'Fight 7 begins with the six you killed.', G: 'In fight 7 it stands firm at first.', F: 'In fight 7 it lies from the first turn.' }, 'Stage 2 of fight 7: {stage}.', 'Stage 3 of fight 7: {stage}.', { S: 'In fight 7 your Strikes deal 1 more.', G: 'In fight 7 every stage heals you 2 HP.', F: 'In fight 7 the first stance is true.' }, 'Stage 4 of fight 7: {stage}.', 'The last stage adds {stage}.'],
     only: function (n, k) { return n >= 6 ? 'Six of six. It changes fight 7.' : n + ' of 6 ' + { S: 'ruthless', G: 'merciful', F: 'deceitful' }[k] + '. Six change fight 7.'; },
     place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror' },
-    remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'GUARD IT ' + n + ' MORE: IT YIELDS'; }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
+    remembers: 'FIGHT 7 REMEMBERS EVERY ENDING', yields: 'IT YIELDS', yieldIn: function (n) { return 'WIN ' + n + (n === 1 ? ' MORE GUARD' : ' MORE GUARDS'); }, spared: 'IT YIELDED. MAX HP +2', betrayed: 'IT HAD YIELDED.',
     // the lean of a run, from the third ending of a kind on, at the fire
-    mostly: { S: 'YOU WERE MOSTLY RUTHLESS', G: 'YOU WERE MOSTLY MERCIFUL', F: 'YOU WERE MOSTLY DECEITFUL' }, pays: 'SEEN THROUGH +1. BELIEVED +1', laid: function (n) { return n ? n + ' MORE' : 'IT YIELDS'; },
+    mostly: { S: 'YOU WERE MOSTLY RUTHLESS', G: 'YOU WERE MOSTLY MERCIFUL', F: 'YOU WERE MOSTLY DECEITFUL' }, laid: function (n) { return n ? n + ' MORE' : 'IT YIELDS'; },
     lean: { S: 'ONLY RUTHLESS SO FAR', G: 'ONLY MERCY SO FAR', F: 'ONLY LIES SO FAR' },
     // the pure routes: the plate of each stage
     names: {
