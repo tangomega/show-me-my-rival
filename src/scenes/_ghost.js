@@ -8,7 +8,7 @@
   var VOICE = { S: ['whoosh_s', 0.7], G: ['guard_up', 0.55], F: ['whoosh_f', 0.6], B: ['plash', 0.5] };
 
   function create(q) {
-    var E = R.Engine, G = R.Game, S = q.S, L = q.L, st = q.st, k = st.kit, P = st.p, V = st.r, sfx = q.sfx, scars = q.run.ghost.scars;
+    var E = R.Engine, G = R.Game, S = q.S, L = q.L, st = q.st, k = st.kit, P = st.p, V = st.r, sfx = q.sfx, own = q.run.ghost.scars, scars = [0, 1, 2, 3, 4, 5].map(function (i) { return own[i % own.length]; });      // one that never got its six has the same wounds again
     var LIT = R.GhostLook.LIT, look = R.GhostLook.make(scars, V), busy = false, stepT = 0, shadeT = 0, twitch = 1.2, slipT = 0, thud = 0, was = '', text = '', textCol = 10, textT = 0;
     var i, n = { S: 0, G: 0, F: 0, B: 0 }, lead = scars[0], broken = null;
 

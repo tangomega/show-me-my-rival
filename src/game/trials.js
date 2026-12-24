@@ -209,6 +209,14 @@
     if (t.id === 'kiln' || t.id === 'stage' || t.id === 'feast') q.exploit *= TUNE[t.id].nerve;      // what lies on the table already tells both of you a lot
     return brain.commit(q);
   }
+  // The stance a trusting player goes by (public): the one it shows; of two, the one likelier to be true, if there is one.
+  function believed(duel, sealed) {
+    var t = duel.trial, m;
+    if (!t || t.id !== 'leak') return sealed.tell || null;
+    if (t.last === null || t.stirred) return null;
+    m = t.turned ? (t.last === 'b' ? 'm' : 'b') : t.last;
+    return (m === 'b' ? sealed.tell : sealed.mirror) || null;
+  }
   // Chance that whichever told the truth last time tells it again.
   function keepOf(t, honesty) {
     if (t.stirred) return 0.5;
@@ -515,7 +523,7 @@
   R.Trials = {
     IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
     hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, keepOf: keepOf,
-    flurryDue: flurryDue, bigWind: bigWind, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+    flurryDue: flurryDue, bigWind: bigWind, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
     bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
   };
 

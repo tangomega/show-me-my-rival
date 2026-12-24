@@ -908,7 +908,7 @@ function runChain(job) {
       if (!flur && !has(legalP, pm)) throw new Error(job.bot + ' picked an illegal move ' + pm);
       if (recRun) recRun.moves.push(cur.coin ? 'coin' : pm);
 
-      duel.intel.honest = sealed.honest; duel.intel.tell = sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = duel.trial ? TR.believed(duel, sealed) : sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = cur.coin;
       TR.open(duel, sealed);
       const rs = flur ? TR.flurry(duel, order, sealed) : [C.resolve(duel, pm, sealed.move)];
       const res = rs[0];

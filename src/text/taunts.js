@@ -168,7 +168,7 @@
       "You're winning. Don't let it go to your hands.",
       "Blood on the cloak. It's dark in here. Nobody will know.",
       "Close. This is where you get clever. And die.",
-      "Cornered? I've been cornered since before your first death.",
+      "Cornered? I was born in one.",
       "Well done. Now finish it. That's the part you fumble.",
       "I'm not worried. The mask can't frown. Convenient.",
       "Don't smile. You haven't won. You've merely not lost yet.",
@@ -523,7 +523,7 @@
     ],
 
     final_duel_intro: [
-      "Seven. The altar. You know every stone by now; you've died on most of them.",
+      "Seven. The altar. Every stone in here has waited for you.",
       "No more lessons. I know you by heart. Come and be known.",
       "The altar. Twelve candles. One of them is yours.",
       "Last time you ended me with a {lastWinMove}. I've thought of little else.",

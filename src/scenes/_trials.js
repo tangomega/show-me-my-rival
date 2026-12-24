@@ -138,21 +138,25 @@
       if (id === 'nave') { st.cam.foc = 60; }
       if (gh) yield* gh.enter(); else yield* M.enter();
       k.play(P, 'idle'); if (V.clip !== 'idle') k.play(V, 'idle'); k.face(P); k.face(V);
-      if (!S.tutorial) yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' + TR.byId[id].goal : ''), seen > 2 ? 1.2 : seen ? 3 : 5.5);      // read once, then only a reminder. A tap goes on
+      if (!S.tutorial) yield* showCard(name, TR.byId[id].line + (id === 'wake' ? ' ' + TR.byId[id].goal : ''), seen > 1 ? 1.2 : seen ? 2.4 : 5.5);      // read once, then only a reminder. A tap goes on
       if (!G.meta.rooms || typeof G.meta.rooms !== 'object') G.meta.rooms = {};
       G.meta.rooms[id] = seen + 1;
-      // How it has decided to fight you: said whenever that changes.
-      var mn = R.Forge.manner(run);
-      if (mn && mn !== run.mannerWas) {
-        sfx('mind', { pitch: 0.7 }); k.shake(2);
-        yield* showCard(R.Text.forge.mannerHead(mn), R.Text.forge.manner(mn, R.Forge.habitOf(run)), 3.5);
-        run.mannerWas = mn;
-      }
+      yield* room.manner();
       if (gh) return;                          // its name was enough
       // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
       if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
+    };
+
+    // How it has decided to fight you: said whenever that changes, and by the one that came back.
+    room.manner = function* () {
+      var mn = R.Forge.manner(run), sign = (gh ? 'ghost.' : '') + R.Forge.mannerSign(run), T = R.Text.forge, met = G.meta.manners;
+      if (!mn || sign === run.mannerWas) return;
+      if (!met || typeof met !== 'object') met = G.meta.manners = {};
+      sfx('mind', { pitch: 0.7 }); k.shake(2);
+      yield* showCard(gh ? T.name(run.ghost.key).toUpperCase() : T.mannerHead(mn), (gh ? (run.ghost.won === false ? T.ghostWon : T.ghostLost) + ' ' : '') + T.manner(mn, R.Forge.habitOf(run)), met[mn] > 1 ? 2 : 4);
+      met[mn] = (met[mn] | 0) + 1; run.mannerWas = sign;
     };
 
     // ---------------------------------------------------------------- one turn
@@ -239,7 +243,7 @@
       sfx('select'); E.buzz(8);
 
       // The rules, all at once. Everything after this is presentation.
-      duel.intel.honest = sealed.honest; duel.intel.tell = sealed.tell || null; duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
+      duel.intel.honest = sealed.honest; duel.intel.tell = TR.believed(duel, sealed); duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
       TR.open(duel, sealed);
       var was = view, rs = flur ? TR.flurry(duel, order, sealed) : [R.Combat.resolve(duel, pm, sealed.move)];
       if (!tut || tut.observe) brain.observe(ctx, sealed.tell, pm, sealed.move);
@@ -288,10 +292,11 @@
     var named = 0;
     function side(e, i) {                      // words over a head for things the boons did
       if (e.t === 'heal') { num(e.side, '+' + (e.n || 1), 28, false, 8); k.burst('heal', (e.side === 'p' ? P : V).x, -20, 6, -Math.PI / 2, 2); sfx('heal'); }
+      else if (e.t === 'boon' && /^(scar|manner)_/.test(e.id)) K.lane(e.id, e.side, e.n);
       else if (e.t === 'boon' && e.id) { num(e.side, K.boonName(e.id).toUpperCase(), 21, false, 30 + (named % 4) * 10); named++; }
       else if (e.t === 'hold') { num('r', 'NOT YET', 19, false, 16); E.flash(19, 0.15); sfx('bell', { pitch: 0.6 }); }
       else if (e.t === 'heard') { word(e.n > 1 ? 'YOU HEAR HOW IT STARTS' : 'YOU HEAR ITS SECOND BLOW', 21); sfx('big_bell', { pitch: 1.6, vol: 0.3 }); }
-      else if (e.t === 'dmg' && e.by === 'breath') { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
+      else if (e.t === 'dmg' && (e.by === 'breath' || e.by === 'clash')) { K.hurt('p', e.n); num('p', '-' + e.n + ' HP', 28); sfx('plash', { pitch: 0.7 }); }
       else if (e.t === 'trust') { num('r', 'IT TRUSTS YOU', 21, false, 14); sfx('bell', { pitch: 1.4, vol: 0.5 }); }
       else if (e.t === 'pour') sfx('cup_pour');
       else if (e.t === 'swap') { word('THE CUPS CHANGE HANDS', 21); sfx('glass_clink'); }
@@ -535,7 +540,7 @@
         q = card.lines.length * 9 + 24; y = st.flipY ? L.bandY - q - 4 : S.order ? L.bandY - q - 4 : L.arenaY + 16;   // clear of the stances
         R.UI.panel(g, 12, y, 156, q, 'card');
         R.Font.draw(g, card.name, 90, y + 6, 31, C2);
-        if (card.tap && Math.floor(S.clock * 2) & 1) R.Font.draw(g, 'TAP', 160, y + 6, 8, RT);
+        if (card.tap && R.Font.width(card.name) < 100 && Math.floor(S.clock * 2) & 1) R.Font.draw(g, 'TAP', 160, y + 6, 8, RT);
         for (i = 0; i < card.lines.length; i++) R.Font.draw(g, card.lines[i], 90, y + 18 + i * 9, 10, C2);
       }
     };

@@ -9,7 +9,7 @@
   // every function reads them from R.Run at call time).
   // =====================================================================================
   var PLAYER_MAX_HP = 26;                         // one pool for the whole run: bonfires top it up, they do not refill it
-  var HEAL = 6;                                   // bonfire heal
+  var HEAL = 4;                                   // bonfire heal
   var PHASE2_HEAL = 9;                            // duel 7: what the finisher G (catch your breath) heals between acts
   var RIVAL_HP = [6, 7, 7, 7, 7, 7, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
@@ -146,7 +146,7 @@
     run.scars = run.scars.filter(function (c) { return isObj(c) && c.n >= 1 && c.n <= 6 && R.Forge.BLOWS.indexOf(c.blow) >= 0; });
     run.scars = run.scars.filter(function (c, i, l) { return c.n === Math.floor(c.n) && !l.some(function (e, j) { return j < i && e.n === c.n; }); });
     if (R.Forge.BLOWS.indexOf(run.carry) < 0) run.carry = null;
-    if (run.ghost && !(isObj(run.ghost) && typeof run.ghost.key === 'string' && Array.isArray(run.ghost.scars) && run.ghost.scars.length === R.Forge.FIGHTS &&
+    if (run.ghost && !(isObj(run.ghost) && typeof run.ghost.key === 'string' && Array.isArray(run.ghost.scars) && run.ghost.scars.length > 0 && run.ghost.scars.length <= R.Forge.FIGHTS &&
                        run.ghost.scars.every(function (b) { return R.Forge.BLOWS.indexOf(b) >= 0; }))) run.ghost = null;
     if (R.Trials && run.rooms !== undefined && !R.Forge.saneRoad(run.rooms)) { run.rooms = R.Trials.IDS.slice(); if (isObj(run.offer)) run.offer.doors = null; }
     if (isObj(run.offer) && run.offer.doors) {                 // two different rooms still ahead, each with its own draft
@@ -295,8 +295,8 @@
       boss: BOSSES[0].id,                      // kept for older builds
       scars: [], pairs: {}, seg: null,         // the Forge: one scar per won fight, two-move habits, notes on this fight
       carry: o.carry !== undefined ? o.carry : meta.forge.carry,      // the blow that ended the last seventh fight you won
-      rooms: R.Forge.road(R.RNG.create((seed ^ 0x3c6ef372) >>> 0), firstRun),   // which room each of fights 1 to 6 is in
-      ghost: firstRun ? null : R.Forge.ghostFrom(meta),               // the last Rival you made: it comes back once
+      rooms: R.Forge.road(R.RNG.create((seed ^ 0x3c6ef372) >>> 0), firstRun, meta.rooms),   // which room each of fights 1 to 6 is in
+      ghost: firstRun ? null : R.Forge.ghostFrom(meta),               // the Rival of the last run: it comes back once
       freeRoad: !firstRun,                     // doors are offered at the fires
       req: R.Run.RULES                         // the rules it is made under: a build below them parks it
     };
@@ -816,6 +816,9 @@
     var weights = RARITY_WEIGHTS[bonfire] || RARITY_WEIGHTS[6];
     var avail = pool(meta, 'p').filter(function (c) { return !has(run.pBoons, c.id) && !has(run.rBoons, c.id); });
     var good = avail.filter(function (c) { return useful(c.id, run.pBoons, bonfire); });
+    // a card left lying at one of the last two fires stays away while there are enough others
+    var left = isObj(run.passed) ? run.passed : {}, other = good.filter(function (c) { return !(left[c.id] >= bonfire - 2); });
+    if (other.length >= 2 * OFFER_MAX) good = other;
     var size = Math.min(OFFER_MAX, handSize(run) + extra), out = drawN(good, size, weights, rng, true);
     if (out.length < size) {                                       // too few left: the offer stays full all the same
       var act = out.some(function (c) { return !!c.active; });
@@ -920,6 +923,8 @@
     if (doors) takeDoor(run, room || doors[0]);
     if (ch.length) {
       run.pBoons.push(boonId);
+      if (!isObj(run.passed)) run.passed = {};
+      ch.forEach(function (id) { if (id !== boonId) run.passed[id] = run.duelN; });
       s.drafts++;
     }
     if (meta) syncCounters(run, repair(meta));

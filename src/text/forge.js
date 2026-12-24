@@ -20,12 +20,12 @@
     B: { noun: "Martyr", made: "You kept letting it bleed." }
   };
   var TEMPER = {
-    trust: { adj: "Smiling", why: "You believed my stances. I learned what to do with that.", how: "Believe its stances." },
-    read: { adj: "Knowing", why: "You told me what you would do. I wrote it all down.", how: "Be easy to read." },
-    blood: { adj: "Hungry", why: "You paid for every fight in blood. I got used to the taste.", how: "Win, but bleed for it." },
-    haste: { adj: "Restless", why: "You were always in a hurry. Now so am I.", how: "Finish fights fast." },
-    clean: { adj: "Immaculate", why: "I hardly touched you. I have been thinking about that.", how: "Win without a scratch." },
-    cold: { adj: "Patient", why: "You gave me little to work with. I can wait.", how: "Give nothing away." }
+    trust: { adj: "Smiling", why: ["You believed my stances. I learned what to do with that.", "I showed, you obeyed. It was almost sweet.", "You read my shoulders. I wrote on them."], how: "Believe its stances." },
+    read: { adj: "Knowing", why: ["You told me what you would do. I wrote it all down.", "You have a rhythm. I can hum it.", "I knew your next move before you liked it."], how: "Be easy to read." },
+    blood: { adj: "Hungry", why: ["You paid for every fight in blood. I got used to the taste.", "You bleed so freely. I built myself around it.", "Every win cost you. I kept the change."], how: "Win, but bleed for it." },
+    haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You never let me finish a thought. I stopped having them.", "Quick work, all of it. I learned to be quicker."], how: "Finish fights fast." },
+    clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Not a scratch on you. It kept me awake.", "You came out clean. I cannot look at anything else."], how: "Win without a scratch." },
+    cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
   var WAYS = {
     nave: { doors: "Driven out of the doors", blood: "Cut down before the doors" },
@@ -64,7 +64,7 @@
   // What a finishing blow gives. short: over its button; line: once it is done.
   var GIFT = {
     card: { short: ['ONE CARD', 'MORE'], line: 'The fire will offer one card more.' },
-    heal: { short: ['REST FOR', '4 HP MORE'], line: 'You will rest for 4 HP more.' },
+    heal: { short: ['REST FOR', '6 HP MORE'], line: 'You will rest for 6 HP more.' },
     deny: { short: ['IT TAKES', 'NO POWER'], line: 'It will take no power at this fire.' },
     same: { short: ['SAME BLOW', 'NO GAIN'], line: '' },
     none: { short: ['', ''], line: 'It gives you nothing for that.' }
@@ -73,7 +73,7 @@
   var MANNER = {
     trust: "You believe its stances. Win by answering one: 1 less. Win any other way: 1 more. Lose by answering: 1 more.",
     read: "It knows your habit: {a}, then {b}. Do it and lose: 1 more. Break it and win: 1 more.",
-    blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its.",
+    blood: "You pay in blood, and so will it. Every hit does 1 more, yours and its. Win and you drink 1 HP.",
     haste: "You rush. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more.",
     clean: "You are never cut. Now every clash costs you 1 HP, and lights 1 pip more.",
     cold: "You doubt it, so it lies less. Lose to a stance that was true: 1 more."
@@ -88,7 +88,7 @@
   }
   function made(key) { var b = BODY[split(key).body]; return b ? b.made : ''; }
   function how(key) { var t = TEMPER[split(key).temper]; return made(key) + ' ' + (t ? t.how : ''); }
-  function why(key) { var t = TEMPER[split(key).temper]; return t ? t.why : ''; }
+  function why(key, n) { var t = TEMPER[split(key).temper]; return t ? t.why[(n | 0) % t.why.length] : ''; }          // n: any count that moves on from run to run
 
   // One thing worth trying next time, from what this record and this run have never held. rec = R.Forge.of(run).
   function nudge(rec, meta) {
@@ -115,7 +115,9 @@
     goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
     GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
     endIt: 'END IT. WHAT WILL IT BECOME?', letBleed: 'LET IT BLEED: NO MOVE LEARNED',
-    ghostDown: 'IT STAYS DOWN', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
+    cost: function (n) { return n > 1 ? n + ' HITS -1' : '1 HIT -1'; },      // what the scar takes off that blow in every fight from now on
+    ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it last run.', ghostWon: 'It ended your last run.',
+    tookNone: 'Tap a card to read it. This time it takes no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.

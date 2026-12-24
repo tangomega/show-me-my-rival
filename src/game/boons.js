@@ -455,16 +455,18 @@
 
   // ---------------------------------------------------------------- scars (the Rival only; see R.Forge)
   // Not boons to draft, so not in `list`: a scar is a blow that once killed it. Each one takes 1 off that blow, once a
-  // fight. The charges are the fighter's counters[id] (one per scar), set by R.Forge.arm.
+  // fight. A hit is only ever cut once, by a scar or by its manner, and a hit with three pips never. The charges are the fighter's counters[id] (one per scar), set by R.Forge.arm.
   function scar(move, name, desc, hooks) {
     var id = 'scar_' + move;
     byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'scar', scar: move, relic: false, tags: [], unlock: null, active: null, hooks: hooks };
   }
+  function canCut(x) { return x.dmg > 1 && !x.shaved && x.tension < 3; }                  // a won exchange always cuts
   function harden(move) {
     var id = 'scar_' + move;
     return {
       inDamage: function (x) {
-        if (x.their !== move || !(x.self.counters[id] > 0) || x.dmg < 2) return x.dmg;      // a won exchange always cuts
+        if (x.their !== move || !(x.self.counters[id] > 0) || !canCut(x)) return x.dmg;
+        x.shaved = true;
         x.self.counters[id]--;
         fire(x, id, { n: -1 });
         return x.dmg - 1;
@@ -490,9 +492,9 @@
     id = 'manner_' + id;
     byId[id] = { id: id, name: name, desc: desc, its: desc, note: '', rarity: C, who: 'manner', relic: false, tags: [], unlock: null, active: null, hooks: hooks };
   }
-  function less(x, id, n) { n = Math.min(n, x.dmg - 1); if (n <= 0) return x.dmg; fire(x, id, { n: -n }); return x.dmg - n; }
+  function less(x, id, n) { if (!canCut(x)) return x.dmg; n = Math.min(n, x.dmg - 1); x.shaved = true; fire(x, id, { n: -n }); return x.dmg - n; }
   function more(x, id) { fire(x, id, { n: 1 }); return x.dmg + 1; }
-  function believed(x, m) { var t = intel(x).tell; return t ? m === R.LOSES_TO[t] : null; }      // null: no stance was shown
+  function believed(x, m) { var t = intel(x).tell; return t ? m === R.LOSES_TO[t] : null; }      // null: no stance to believe
   function inHabit(x) {                            // the player's move against the habit it knows: 1 the habit, -1 broken, 0 neither
     var p = (x.self.counters.manner_read | 0) - 1, last = prev(x.foe, 1);
     return p < 0 || last !== 'SGF'.charAt(Math.floor(p / 3)) ? 0 : x.their === 'SGF'.charAt(p % 3) ? 1 : -1;
@@ -505,7 +507,8 @@
     outDamage: function (x) { return inHabit(x) > 0 ? more(x, 'manner_read') : x.dmg; },
     inDamage: function (x) { return inHabit(x) < 0 ? more(x, 'manner_read') : x.dmg; }
   });
-  manner('blood', 'Hungry', 'You trade blood for blood. So does it: every hit does 1 more, yours and its', {
+  manner('blood', 'Hungry', 'You trade blood for blood. So does it: every hit does 1 more, yours and its. Win and you drink 1 HP', {
+    afterExchange: function (x) { if (x.lost) x.feed(1); },
     outDamage: function (x) { return more(x, 'manner_blood'); }, inDamage: function (x) { return more(x, 'manner_blood'); }
   });
   manner('haste', 'Restless', 'You rush it. Win twice in a row and the second hit does 2 less. Win after a clash or a loss: 1 more', {
@@ -518,7 +521,7 @@
     onClash: function (x) { x.pips = Math.max(x.pips, 2); x.cut = 1; fire(x, 'manner_clean'); }
   });
   manner('cold', 'Patient', 'You wait and doubt. Its stance is true more often now, but lose to a true stance: 1 more', {
-    outDamage: function (x) { return intel(x).tell && intel(x).honest === true ? more(x, 'manner_cold') : x.dmg; }
+    outDamage: function (x) { return intel(x).tell && intel(x).tell === x.my ? more(x, 'manner_cold') : x.dmg; }
   });
 
   R.Boons = {

@@ -78,6 +78,7 @@
     this.dealt = 0;
     this.pips = 1;
     this.cut = 0;                               // onClash: HP the clash costs the other side (never the last one)
+    this.shaved = false;                        // inDamage: a scar or a manner has already cut this hit
     this.brokeFoe = false;
     this.brokeSelf = false;
     this.foeBleeding = this.foe.status.bleed > 0;
@@ -87,6 +88,7 @@
     return applyStatus(this._, target === 'foe' ? other(this.side) : this.side, name, n, opts);
   };
   X.prototype.heal = function (n) { return heal(this._, this.side, n); };
+  X.prototype.feed = function (n) { return heal(this._, other(this.side), n); };          // the other side heals
   X.prototype.cancelBreak = function () { return cancelBreak(this._, this.side); };
 
   function runHooks(name, fighter, x) {

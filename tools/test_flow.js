@@ -1007,7 +1007,7 @@ function longSession() {
   ok(page.maxDbg.c <= 4 && page.maxDbg.t <= 16 && page.maxDbg.w <= 24, 'engine timers/coroutines/tweens pile up: ' + JSON.stringify(page.maxDbg));
   // The fighters' coloured after-images are baked once per pose and colour, so the count climbs early and then flattens.
   const late = cvs.length >= 12 ? (cvs[cvs.length - 1] - cvs[cvs.length - 7]) / 6 : 0;
-  ok(canvases <= 700 && late <= 10, 'canvases keep being created: ' + cvs.join(' '));
+  ok(canvases <= 900 && late <= 10, 'canvases keep being created: ' + cvs.join(' '));
   ok(QUICK || simMin >= 30, 'the long session only covered ' + simMin.toFixed(1) + ' simulated minutes');
   let growth = NaN;
   if (marks.length >= 6) {

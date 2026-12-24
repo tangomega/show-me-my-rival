@@ -89,12 +89,12 @@
 
   // ---------------------------------------------------------------- the finishing blow
   // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
-  // S.finish = { cols: [{ m, gift, lines, noun, n }], bleed, sel, t }
+  // S.finish = { cols: [{ m, gift, lines, noun, n }], bleed, sel, from }: before S.clock is from, a tap still belongs to the fight.
   function* finisher(S) {
-    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], a = R.Forge.ahead(run), c = R.Forge.counts(run), F, i, g;
+    var run = R.Game.run, T = R.Text.forge, M = ['S', 'G', 'F'], c = R.Forge.counts(run), F, i, g;
     if (!run || run.duelN > R.Forge.FIGHTS || !run.seg) return null;
-    F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, t: 0 };
-    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(a[M[i]]).body].noun.toUpperCase(), n: c[M[i]] + 1 }); }
+    F = { cols: [], bleed: R.Forge.bledOut(run) || !!run.seg.open, sel: null, from: S.clock + 0.45 };
+    for (i = 0; i < 3; i++) { g = giftOf(run, M[i]); F.cols.push({ m: M[i], gift: g, lines: T.GIFT[g || 'same'].short, noun: T.BODY[T.split(R.Forge.wouldBe(run, M[i])).body].noun.toUpperCase(), n: c[M[i]] + 1, cost: T.cost(c[M[i]] + 1) }); }
     S.bub = null; S.banner = null; S.press = null; S.lane.life = 0; S.finish = F;
     R.Audio.sfx('hit', { pitch: 0.5 }); R.Engine.buzz(15);
     yield function () { return F.sel !== null; };
@@ -112,7 +112,7 @@
     for (i = 0; i < 3; i++) {
       c = F.cols[i]; x = xs[c.m] + (w >> 1);
       for (k = 0; k < 2; k++) R.Font.draw(g, c.lines[k], x, y0 + 17 + k * 9, c.gift ? 23 : 7, CS);
-      for (k = 0; k < c.n && k < 7; k++) mark(g, x - (Math.min(7, c.n) * 6 >> 1) + k * 6, y0 + 38, c.m, k < c.n - 1);
+      R.Font.draw(g, c.cost, x, y0 + 37, 19, CS);
       R.Font.draw(g, c.noun, x, y0 + 50, LIT[c.m], CS);
       if (i) px(g, 5, xs[c.m] - 2, y0 + 17, 1, 42);
     }

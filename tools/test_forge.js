@@ -391,5 +391,54 @@ console.log('== 8. how it fights, and how a fight ends');
   eq([hit('cold', 'F', 'S', tell('S', true)), hit('cold', 'F', 'S', tell('G', false))], [[0, 4, 0], [0, 3, 0]], 'patient');
 }
 
+// ------------------------------------------------------------------ 9. the preview, the closed page, new rooms, one cut a hit
+section('9. the finishing blow keeps its word');
+{
+  const meta = R.Run.repairMeta({}); meta.seenTutorial = true; meta.memory.runs = 5;
+  let wrong = 0, dirty = 0, held = 0, n = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const run = R.Run.create(meta, { seed, now: 1e12 }), rng = R.RNG.create(seed);
+    for (let f = 1; f <= 6; f++) {
+      const d = R.Run.startDuel(run), u = { S: 1 + rng.int(5), G: rng.int(5), F: rng.int(5) };
+      ok(!F.waits(run), 'a fight in progress waits for nothing');
+      d.over = 'p'; Object.assign(run.seg, { kill: 'S', turns: u.S + u.G + u.F, used: u, won: { S: 1, G: u.G >> 1, F: u.F >> 1 }, told: 5, trust: rng.int(6) });
+      if (!F.waits(run) || !F.waits(JSON.parse(JSON.stringify(run)))) held++;
+      const was = JSON.stringify(run), blow = 'SGF'[rng.int(3)], key = F.wouldBe(run, blow);
+      if (JSON.stringify(run) !== was) dirty++;
+      F.endWith(run, blow);
+      if (F.waits(JSON.parse(JSON.stringify(run)))) held++;
+      R.Run.endDuel(run, meta, 'p', null); n++;
+      if (F.of(run).key !== key) wrong++;
+      const left = run.offer.choices.slice(1);
+      R.Run.pick(run, run.offer.choices[0], meta);
+      ok(left.every(id => run.passed[id] === f), 'the cards left lying are remembered');
+    }
+  }
+  eq([wrong, dirty, held], [0, 0, 0], n + ' fights: the Rival named on the button is the one it becomes; looking changes nothing; a closed page asks again, once');
+  // rooms never seen come first and spread out
+  const seen = {}; F.ROAD.forEach(r => { seen[r] = 1; });
+  const unseen = R.Trials.IDS.filter(r => !seen[r]);
+  for (let s = 1; s <= 50; s++) {
+    const road = F.road(R.RNG.create(s), false, seen);
+    ok(F.saneRoad(road) && road.length === R.Trials.IDS.length && unseen.every(r => road.indexOf(r) < 6 && road.indexOf(r) % 2 === 0), 'every new room is on the road: ' + road);
+  }
+  // the one that ended the last run comes back too
+  const m2 = R.Run.repairMeta({}); m2.memory.runs = 2;
+  m2.forge.last = { key: 'SG.blood', won: false, run: 2, done: false, scars: ['S', 'G'], carry: null };
+  eq(F.ghostFrom(m2), { key: 'SG.blood', scars: ['S', 'G'], won: false }, 'a Rival with two scars that ended the run');
+  m2.forge.last.scars = []; eq(F.ghostFrom(m2), null, 'nobody without a scar');
+  // a hit is cut once, and never with three pips
+  const cut = (T, boons, set) => {
+    const d = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 26, []), r: C.newFighter(20, 20, boons) });
+    C.beginTurn(d); d.r.counters.scar_S = 1; d.tension = T; d.p.results.push('W'); d.r.results.push('L'); if (set) set(d);
+    return [C.resolve(d, 'S', 'F').dmgR, d.r.counters.scar_S];
+  };
+  eq([cut(0, ['scar_S']), cut(0, ['scar_S', 'manner_haste']), cut(0, ['manner_haste', 'scar_S']), cut(3, ['scar_S', 'manner_haste'])], [[2, 0], [2, 0], [1, 1], [6, 1]], 'scar and manner do not add up');
+  const h = C.newDuel({ n: 3, phase: 1, p: C.newFighter(26, 10, []), r: C.newFighter(20, 20, ['manner_blood']) }); C.beginTurn(h); C.resolve(h, 'S', 'F'); eq(h.p.hp, 11, 'hungry: a win feeds you');
+  // two stances: which one a trusting player goes by
+  const leak = (last, turned, stirred) => R.Trials.believed({ trial: { id: 'leak', last, turned, stirred } }, { tell: 'S', mirror: 'G' });
+  eq([leak(null, false, false), leak('b', false, false), leak('m', false, false), leak('b', true, false), leak('b', false, true)], [null, 'S', 'G', 'G', null], 'the leak');
+}
+
 console.log('test_forge: ' + (fails ? 'FAILED ' + fails + ' of ' + checks : 'ALL PASS - ' + checks) + ' checks');
 process.exitCode = fails ? 1 : 0;

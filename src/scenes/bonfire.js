@@ -7,7 +7,7 @@
   'use strict';
 
   var E, G, K, S = null;
-  var memo = { key: null, step: 0 };           // which bonfire has already played its intro (dossier round trip)
+  var memo = { key: null, step: 0, sel: -1 };           // which bonfire has already played its intro (dossier round trip)
   var L = { top: 0, bottom: 320, btnY: 0, detY: 0, cardsY: 0, stripY: 0, floorY: 0, panelY: 0, detH: 66, pitch: 13, header: false, talkY: 0, maskY: 0, mask: false };
   var PX = 44, RX = 136;                       // seated figures (centre x)
   var DET_H = 66, DET_SHORT = 55, CARD_H = 46, STRIP_H = 20, GRID_H = 26;
@@ -229,7 +229,9 @@
       if (!still || slow) { c.oy = 10; E.tween(c, 'oy', 0, 0.2, 'out'); K.sfx('boon', { pitch: 1 + i * 0.06 }); yield 0.07; }
     }
     S.step = 1; S.tapped = false;
+    if (memo.key !== S.key) memo.sel = -1;
     memo.key = S.key; memo.step = 1;
+    if (memo.sel >= 0 && memo.sel < S.cards.length) { S.sel = memo.sel; setView(S.cards[S.sel].info, 'choice'); }      // back from the dossier: the card in hand is still in hand
     if (!o.seen) { o.seen = true; G.save(); }       // a reload resumes at the card choice
     if (still || !news) return;
     yield 0.25;
@@ -365,7 +367,7 @@
   }
   function toDossier() {
     if (S.step !== 1) return;
-    S.step = 3;
+    S.step = 3; memo.sel = S.sel;
     K.sfx('select');
     E.go('dossier', S.dosArgs);
   }
@@ -568,7 +570,7 @@
         standOpts: { flip: true, mask: R.Save.data && R.Save.data.settings ? R.Save.data.settings.mask : null },
         banner: skip ? 9 : 0, restText: K.ui('rest', 'REST'),
         pickHead: K.ui('itChoosesFirst', 'IT CHOOSES FIRST'), pickOne: o.gift === 'card' ? R.Text.forge.oneMore : K.ui('pickOne', 'PICK ONE'),
-        hint: K.wrap('Tap a card to read it. Its pick is above.', 160, 2),
+        hint: K.wrap(o.gift === 'deny' ? R.Text.forge.tookNone : 'Tap a card to read it. Its pick is above.', 160, 2),
         typer: K.typer(now === 6 ? 86 : 164, 3), fx: R.FX.create(160), floats: [], redOpts: { colors: HOT, speed: 1.6 },
         emberArea: { x: 80, y: 0, w: 20, h: 26 }, bgOpts: { floorY: 0 }, dosArgs: { from: 'bonfire' },
         cst: { sel: false, dim: false, pressed: false, label: null },

@@ -499,8 +499,6 @@ const FRESH_KNOWN = [
   "player_death: Until next time. There's always a next time with you.",
   "player_low_hp: {hp} left. I've seen you lose from better.",
   "rival_low_hp: Enjoy this. I've watched you waste better leads.",
-  "rival_low_hp: Cornered? I've been cornered since before your first death.",
-  "final_duel_intro: Seven. The altar. You know every stone by now; you've died on most of them.",
   "final_duel_intro: {deaths} deaths to stand here. Was it worth it? Don't answer.",
   "phase2: Every death of yours, I kept. They are all in HERE.",
   "rival_defeated_final: All those deaths. You were studying. I thought I was.",

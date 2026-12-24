@@ -95,10 +95,11 @@
   }
   function tally(blows) { var c = { S: 0, G: 0, F: 0, B: 0 }, i; for (i = 0; i < blows.length; i++) c[blows[i]]++; return c; }
   // The last finished Rival comes back once, in fight GHOST, with the six scars it had then and not the new ones.
-  // run.ghost = { key, scars: [blow x6] } is stamped when the run is made. Returns it in that fight, else null.
+  // run.ghost = { key, scars: [one to six blows], won } is stamped when the run is made; won false: it is the one that
+  // ended the last run. A run that ended before the first scar leaves nobody. Returns it in that fight, else null.
   function ghostFrom(meta) {
     var l = repair(meta).last;
-    return l && l.done && l.scars.length === FIGHTS && l.scars.every(isBlow) ? { key: l.key, scars: l.scars.slice() } : null;
+    return l && l.scars.length && l.scars.length <= FIGHTS && l.scars.every(isBlow) ? { key: l.key, scars: l.scars.slice(), won: !!l.won } : null;
   }
   function ghostOf(run) { return run && run.ghost && run.duelN === GHOST ? run.ghost : null; }
   // Was the last fight ended with another blow than the one before it (or than the carried one)? The fire then
@@ -119,6 +120,15 @@
     }
     return out;
   }
+  // The Rival it becomes if the fight just won ends with this blow: the key. Changes nothing.
+  function wouldBe(run, blow) {
+    var s = segOf(run), kill = s.kill, scars = run.scars, key;
+    s.kill = blow === 'B' ? null : blow; run.scars = (scars || []).slice();
+    scar(run);
+    key = of(run).key;
+    s.kill = kill; run.scars = scars;
+    return key;
+  }
   // The scars as the Rival's fighter holds them: ids for its boon list, charges in its counters.
   function arm(fighter, run) {
     var g = ghostOf(run), c = g ? tally(g.scars) : counts(run), i, id;
@@ -133,7 +143,7 @@
 
   // How it fights you now (R.Boons.byId.manner_*): its temper so far, from fight 3 on. The one that came back fights as it
   // did. The seventh fight has its own answer (the wheel). null: none yet.
-  var MANNER_FROM = 3, HONEST = 0.16;
+  var MANNER_FROM = 3, HONEST = 0.06;
   function habitOf(run) { var p = pairsOf(run)[0]; return p ? { a: p.a, b: p.b } : null; }
   function manner(run) {
     var n = run ? run.duelN : 0, g = ghostOf(run), t;
@@ -148,6 +158,8 @@
     fighter.boons.push('manner_' + t);
     if (t === 'read') { h = habitOf(run); fighter.counters.manner_read = MOVES.indexOf(h.a) * 3 + MOVES.indexOf(h.b) + 1; }
   }
+  // The manner with the habit it knows: what the player has to be told again when it changes.
+  function mannerSign(run) { var t = manner(run), h = t === 'read' ? habitOf(run) : null; return h ? t + h.a + h.b : t; }
   // What it adds to the share of true stances.
   function mannerHonesty(run) { return manner(run) === 'cold' ? HONEST : 0; }
 
@@ -155,10 +167,12 @@
   // Fights 1 to 6 end with the player's choice of blow. What the blow gives at the fire, and what it costs: that scar.
   // S: one card more. G: HEAL hp more. F: the Rival takes no boon. The same blow as last time gives nothing; to let it bleed
   // (B) gives nothing and teaches it no move. With four cards already on the table (full) S heals too.
-  var HEAL = 4;
+  var HEAL = 6;
   function reward(run, blow, full) {
     return !isMove(blow) || blow === stale(run) ? null : blow === 'S' ? (full ? 'heal' : 'card') : blow === 'G' ? 'heal' : 'deny';
   }
+  // The fight is won and the finishing blow not chosen yet (the page may have been closed right there).
+  function waits(run) { var d = run && run.duel; return !!d && !d.closed && d.over === 'p' && run.duelN >= 1 && run.duelN <= FIGHTS && !!d.trial && segOf(run).open === undefined; }
   function bledOut(run) { var d = run && run.duel, s = run && run.seg; return !!d && d.over === 'p' && !(isObj(s) && s.kill) && s && s.turns > 0; }
   // The choice, on a fight that is won and not closed yet. false: not a choice to make now.
   function endWith(run, blow) {
@@ -288,9 +302,15 @@
   function roomAt(run, n) { var l = run && Array.isArray(run.rooms) ? run.rooms : ROAD; return l[n - 1] || null; }
   // run.rooms: every room there is, in order; the first six are fought in unless a door says otherwise.
   // first: the classic order (the lesson needs the nave). Later runs start in any room; the doors order the rest.
-  function road(rng, first) {
-    var ids = roadIds();
-    return first || !R.Trials ? ids : rng.shuffle(ids);
+  // seen: { room: times fought in }. Rooms never seen come first, spread over the road, so the doors keep showing new ones.
+  function road(rng, first, seen) {
+    var ids = roadIds(), fresh, rest, out = [], i, s = isObj(seen) ? seen : {};
+    if (first || !R.Trials) return ids;
+    ids = rng.shuffle(ids);
+    fresh = ids.filter(function (r) { return !(s[r] > 0); }); rest = ids.filter(function (r) { return s[r] > 0; });
+    if (!fresh.length || !rest.length) return ids;
+    for (i = 0; i < ids.length; i++) out.push((i % 2 === 0 || !rest.length) && fresh.length ? fresh.shift() : rest.shift() || fresh.shift());
+    return out;
   }
   // The two rooms offered after fight n: null when the road is fixed or only one room is left.
   function sane(rooms) {                           // six or more different rooms that this build knows
@@ -314,7 +334,7 @@
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
     begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
     defaults: defaults, repair: repair, finish: finish,
-    manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, habitOf: habitOf, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL,
+    manner: manner, armManner: armManner, mannerHonesty: mannerHonesty, mannerSign: mannerSign, habitOf: habitOf, wouldBe: wouldBe, waits: waits, reward: reward, endWith: endWith, bledOut: bledOut, HEAL: HEAL,
     ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
     road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
   };

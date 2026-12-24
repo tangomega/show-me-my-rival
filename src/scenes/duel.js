@@ -129,13 +129,20 @@
     if (!BOON_ID) { BOON_ID = {}; for (var id in R.Boons.byId) BOON_ID[boonName(id).toUpperCase()] = id; }
     return Object.prototype.hasOwnProperty.call(BOON_ID, text) ? BOON_ID[text] : null;
   }
-  function lane(id, side) {
-    var n = S.lane, name = (side === 'r' ? 'ITS ' : '') + boonName(id).toUpperCase();
+  function laneName(id, side, by) {
+    var m = id.slice(5), name = boonName(id).toUpperCase();
+    if (id.indexOf('scar_') === 0) return m === 'B' ? 'ITS SCAR STOPS THE BLOOD' : 'ITS SCAR: YOUR ' + mname(m).toUpperCase() + ' -1';
+    if (id.indexOf('manner_') === 0) return name + (by ? ': HIT ' + (by > 0 ? '+' : '') + by : id === 'manner_clean' ? ': -1 HP' : '');
+    return (side === 'r' ? 'ITS ' : '') + name;
+  }
+  // by: what a scar or a manner did to the hit.
+  function lane(id, side, by) {
+    var n = S.lane, name = laneName(id, side, by);
     if (n.life > 0 && n.name === name) return;
     if (n.life > 0 && S.clock - n.born < 0.35) n.more++;
     else { n.name = name; n.more = 0; n.born = S.clock; n.col = side === 'r' ? 19 : 21; }
     n.life = LANE_T;
-    n.text = n.more ? n.name + ' +' + n.more + ' MORE' : n.name;
+    n.text = n.more ? n.name + ' & ' + n.more + (n.more > 1 ? ' OTHERS' : ' OTHER') : n.name;
     n.hw = (R.Font.width(n.text) >> 1) + 3;
   }
   // Is the foot of the arena taken while you choose? (the water's stance, the card over the three blows)
@@ -244,6 +251,7 @@
     var run = G.run;
     if (rebuilt) yield* showCards(S.form.cards);
     else if (!resumed) yield* intro();
+    else if (S.room && !S.duel.over) yield* S.room.manner();        // closed before it had said how it fights
     for (;;) {
       while (!S.duel.over) yield* turn();
       var winner = S.duel.over;
@@ -744,7 +752,7 @@
     G.save();
   }
   function pick(m) {
-    if (S.finish) { if (m !== 'B' || S.finish.bleed) S.finish.sel = m; return; }
+    if (S.finish) { if (S.clock < S.finish.from) return; if (m !== 'B' || S.finish.bleed) S.finish.sel = m; return; }
     if (S.room && S.room.pick(m)) return;
     if (!S.input || S.choice !== null) return;
     if (!canPick(m)) { sfx('back'); return; }
@@ -853,7 +861,10 @@
   // Boon ledger: one page per fighter (S.overlay 1 = its boons, 2 = yours). Wrapped once when it opens.
   function ledgerPage(ids, its) {
     var out = [], i, b;
-    for (i = 0; i < ids.length; i++) { b = R.Boons.byId[ids[i]]; out.push({ name: boonName(ids[i]), lines: R.Font.wrap(b ? (its ? b.its : b.desc) : '', 158) }); }
+    for (i = 0; i < ids.length; i++) {
+      b = R.Boons.byId[ids[i]];
+      out.push({ name: boonName(ids[i]), lines: R.Font.wrap(!b ? '' : ids[i] === 'manner_read' ? R.Text.forge.manner('read', R.Forge.habitOf(G.run)) : its ? b.its : b.desc, 158) });
+    }
     return out;
   }
   function openLedger() { S.ledger = [ledgerPage(S.duel.r.boons, true), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
@@ -875,7 +886,7 @@
   // What a room (_trials.js) borrows from this scene.
   function kit() {
     return { S: S, L: L, say: say, sayWait: sayWait, taunt: taunt, reaction: reaction, introLine: introLine, floatText: floatText, hurt: hurt, syncHp: syncHp, hpText: hpText, setLegal: setLegal, mood: mood,
-      hintFor: hintFor, cfgOf: cfgOf, argmaxMove: argmaxMove, tutorialBeat: tutorialBeat, tutorialResult: tutorialResult, mname: mname, boonName: boonName };
+      hintFor: hintFor, cfgOf: cfgOf, argmaxMove: argmaxMove, tutorialBeat: tutorialBeat, tutorialResult: tutorialResult, mname: mname, boonName: boonName, lane: lane };
   }
 
   var scene = {
@@ -883,7 +894,7 @@
       E = R.Engine; G = R.Game;
       var run = G.run, meta = G.meta;
       layout();
-      var resumed = !!(run.duel && !run.duel.over);
+      var resumed = !!(run.duel && !run.duel.over) || R.Forge.waits(run);
       // a stored final duel past phase 1 whose duel was dropped at boot (an older shape): rebuild that phase, not phase 1
       var rebuilt = !resumed && run.duelN === 7 && (run.phase | 0) > 1 && !run.duel;
       var duel = resumed ? run.duel : rebuilt ? R.Run.startPhase(run, run.phase, { rebuild: true }) : R.Run.startDuel(run, G.brain);
@@ -1043,10 +1054,9 @@
       }
       S.tapped = true;
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
-      var a = activeAt(x, y);
+      var a = activeAt(x, y), m = btnAt(x, y);
+      if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
       if (a >= 0) { S.pressA = a; return; }
-      var m = btnAt(x, y);
-      if (S.finish) { if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
       if (m && S.input) { S.press = m; if (canPick(m)) sfx('tick'); return; }
       if (S.resolving && !S.noSkip && !S.fast) { S.fast = true; E.timeScale = 3; }
     },
