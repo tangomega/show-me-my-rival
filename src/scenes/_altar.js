@@ -73,8 +73,8 @@
         w = legalR.indexOf(BEATS[m]) >= 0 ? sim(m, BEATS[m]) : null;
         l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
         if (w) o.hit = 'HIT ' + w.r;
-        else { c = legalR.indexOf(m) >= 0 ? sim(m, m) : null; o.hit = c && c.r ? 'CLASH ' + c.r : 'NO HIT'; }
-        if (l) { o.risk = (w ? '\u2665-' : '-') + l.p; o.dead = l.over === 'r'; }
+        else { c = legalR.indexOf(m) >= 0 ? sim(m, m) : null; o.hit = 'NO HIT'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
+        if (l) { o.risk = '\u2665-' + l.p; o.dead = l.over === 'r'; }
         o.c = !w ? 9 : 21;
         if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : 'ENDS IT'; o.col = 23; o.hot = true; }
         else if (w && !w.r) { o.tag = 'BLOCKED'; o.col = o.c = 8; }
@@ -402,7 +402,7 @@
       else if (nextD.change === 'mirror') yield* falseTitle();
       else { K.say(line('fin_' + m)); yield 0.3; S.bub = null; }
 
-      S.duel = duel; K.setForm(duel); ended = false;
+      S.duel = duel; K.setForm(duel);
       if (AU) AU.music(S.form.music, 0.25);
       if (AU && AU.tollCount && duel.altar.toll !== null) AU.tollCount(duel.altar.toll, 0);
       bars.p = duel.altar.poise.p / duel.altar.max.p; bars.r = 0; bars.fr = 0;
@@ -414,7 +414,7 @@
       base = duel.r.hp; S.hp.p = duel.p.hp; S.lag.p = duel.p.hp; S.lowSaid.r = false;
       for (i = 1; i <= base; i++) { S.hp.r = i; S.lag.r = i; K.hpText(); if (i & 1) sfx('tick', { pitch: 0.8 + i * 0.05 }); yield 0.03; }
       K.syncHp(); read(); heat();
-      read(); stripT = 0;
+      read(); ended = false; stripT = 0;
       D = duel.altar.stolen ? null : opener();
       if (D) K.say(D, true);
       cards(S.form.cards);
