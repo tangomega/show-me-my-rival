@@ -24912,7 +24912,7 @@ D.seal=function(d,rnd){
 var a=d.held.p,b=d.held.r,t,g,z,l=TUNE.LEAN;d.mind.h.s=d.hp.p< d.hp.r?1:d.hp.p>d.hp.r?2:0;g=guess(d.mind,a,b);t=table(a,b);
 z=[0,1,2].map(function(y){return l*(g[0]*t[0][y]+g[1]*t[1][y]+g[2]*t[2][y]);});
 d.sealed=M[draw(solve(t.map(function(r){return r.map(function(v,y){return z[y]+(1-l)*v;});}))[2],rnd)];return d.sealed;};
-D.look=function(d,m){var x=M.indexOf(m),f=sworn(d.held.r),o={win:0,lose:0},y,q;for(y=0;y< 3;y++)if(y!==f){q=meet(d.held.p,d.held.r,x,y);if(q.k>0)o.win=Math.max(o.win,q.n);if(q.k< 0)o.lose=Math.max(o.lose,q.n);}return o;};
+D.look=function(d,m){var x=M.indexOf(m),f=sworn(d.held.r),o={win:0,lose:0},y,q;for(y=0;y< 3;y++)if(y!==f){q=meet(d.held.p,d.held.r,x,y);if(q.k>0)o.win=Math.max(o.win,q.n);if(q.k< 0)o.lose=Math.max(o.lose,q.n+(d.owes&&d.fell.p?TUNE.CUT:0));}return o;};
 D.play=function(d,move){
 var x=M.indexOf(move),y=M.indexOf(d.sealed),o=meet(d.held.p,d.held.r,x,y),w=o.k>0?'p':o.k< 0?'r':null,l=w==='p'?'r':'p',n=o.n,fell=null,paid=false;
 learn(d.mind,d.held.r,x,y,o.k);d.held.p=o.a;d.held.r=o.b;
@@ -37023,7 +37023,7 @@ function*scene(gen,id){S.skips=0;S.cine=id;yield*S.d.st.quick(gen);S.cine=null;S
 function held(){['p','r'].forEach(function(w){var c=S.R.carries(S.duel,w),a=w==='p'?S.d.P:S.d.V;a.held7=c&&{m:c.m,step:c.step};S.car[w]=c;});}
 function once(key,t){if(S.told[key])return'';S.told[key]=1;return t;}
 function*exchange(){
-var d=S.duel,m,r,say,me=S.R.carries(d,'p'),he=S.R.carries(d,'r'),no,w,l;
+var d=S.duel,m,r,say,was,me=S.R.carries(d,'p'),he=S.R.carries(d,'r'),no,w,l;
 S.d.wide(false);if(!d.n&&!S.told.go){S.told.go=1;yield*S.p.blows.raise();}
 S.phase='choose';S.R.seal(d,Math.random);no=S.R.oath(d);yield*S.p.blows.tell(me&&me.m,he&&he.m);S.d.st.breathe(true);
 say=no?'HE WILL NOT '+NAME[no]+' NOW':!d.n?once('a','WHAT LANDS CHANGES HANDS'):he?once('b','HIS '+NAME[he.m]+' HITS '+he.n+' AND WINS TIES'):me?once('c','YOUR '+NAME[me.m]+' HITS '+me.n+' AND WINS TIES'):'';
@@ -37032,7 +37032,7 @@ S.no=no;m=yield*ask({S:NAME.S,G:NAME.G,F:NAME.F},say);S.no=null;S.d.st.breathe(f
 r=S.R.play(d,m);S.lastN=r.took;S.last=r;w=r.winner==='p';l=S.R.carries(d,w?'r':'p');
 S.d.word(r.clash?'TIE: NOTHING LANDS':(w?'YOUR ':'HIS ')+NAME[w?r.pm:r.rm]+(r.tie?' WINS THE TIE':' BEATS '+NAME[w?r.rm:r.pm]),r.clash?9:w?21:19);
 yield*scene(S.p.blows.blow(r,function(){held();if(r.winner)hurt(w?'r':'p');}),'blow');held();sync();
-if(r.repaid)S.d.line('HE HAS GIVEN YOUR CUT BACK',2,19);else if(r.step===3)S.d.line('THE 10 BROKE. NOBODY HAS IT',2,10);else if(r.winner&&l)S.d.line((w?'IT IS HIS NOW: ':'IT IS YOURS NOW: ')+l.n,1.6,w?19:28);
+if(r.repaid)S.d.line('HE HAS GIVEN YOUR CUT BACK',2,19);else if(r.step===3)S.d.line('THE 10 BROKE. NOBODY HAS IT',2,10);else if(r.winner&&l)S.d.line((w?'IT IS HIS NOW: ':'IT IS YOURS NOW: ')+l.n+((was=w?he:me)&&was.m!==l.m?', FOR THE '+was.n:''),1.8,w?19:28);
 if(r.fell)yield*fall(r.fell);}
 function clear(){S.word=S.line=null;S.num.length=0;}
 function sync(){S.shown.p=S.duel.hp.p;S.shown.r=S.duel.hp.r;light();}
@@ -37041,7 +37041,7 @@ var d=S.duel,m,cut;S.phase='fall';S.d.wide(true);clear();S.d.word(who==='p'?'YOU
 if(who==='r'){m=yield*ask({S:'CUT HIM',G:'GIVE IT BACK'},d.fell.p?'HE GAVE YOU YOURS':'HE WILL DO THE SAME TO YOU');}else m=null;
 S.stop=S.d.karma.trust;S.lastN=S.R.TUNE.CUT;cut=S.R.answer(d,m);held();
 yield*scene(cut?S.p.fall.cut(who,function(){hurt(who);}):S.p.fall.give(who),cut?'cut':'give');sync();S.d.wide(false);yield 0.4;}
-function*lost(m){S.phase='kill';clear();S.d.wide(true);yield*scene(S.p.kill.kill(m,!!S.duel.cut),'kill');S.over={l:'AGAIN.',t:0};if(S.duel.given>=15)S.d.line('BLOWS YOU GAVE HIM TOOK '+S.duel.given+' OF '+S.duel.max,60,10);}
+function*lost(m){S.phase='kill';clear();S.d.wide(true);yield*scene(S.p.kill.kill(m,!!S.duel.cut),'kill');S.over={l:'AGAIN.',t:0};if(S.duel.given>=15)S.over.sub='BLOWS YOU GAVE HIM TOOK '+S.duel.given+' OF '+S.duel.max;}
 function*won(m){
 S.phase='end';clear();S.d.wide(true);
 if(S.duel.cut){yield*scene(S.p.end.alone(),'alone');S.over={l:'YOU WON.',t:0};return;}
@@ -37106,7 +37106,7 @@ for(i=0;i< S.num.length;i++){n=S.num[i];y=Math.round(st.headY(n.l==='p'?S.d.P:S.
 y=w?L.btnY-26:L.bandY+10;
 if(S.say)plate(g,S.say,y,21);else if(S.word)plate(g,S.word.t,w&&S.phase==='fall'?Math.round(E.H*0.2):y,S.word.col);else if(S.line)plate(g,S.line.t,w?Math.round(E.H*0.2):y,S.line.col);
 if(S.cine&&S.skips===1)plate(g,'TAP AGAIN TO SKIP',E.H-16,7);
-if(S.over){plate(g,S.over.l,Math.round(E.H*0.2),10,2);if(S.over.t>0.9)plate(g,S.duel.over==='r'?'TAP: ONCE MORE':'TAP',E.H-24,21);}},
+if(S.over){plate(g,S.over.l,Math.round(E.H*0.2),10,2);if(S.over.sub)plate(g,S.over.sub,Math.round(E.H*0.2)+30,10);if(S.over.t>0.9)plate(g,S.duel.over==='r'?'TAP: ONCE MORE':'TAP',E.H-24,21);}},
 down:function(x,y){
 if(!S)return;S.tapped=true;if(S.ask&&S.clock< S.from){S.from=S.clock+0.6;return;}if(S.cine&&S.cine!=='blow')S.lastTap=S.clock;var m=at(x,y);if(m){S.press=m;sfx('tick');return;}
 if(S.d.st.long&&S.cine){if(S.cine==='blow'||++S.skips>1)S.d.st.skip=true;}},

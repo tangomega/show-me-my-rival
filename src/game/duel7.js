@@ -88,7 +88,7 @@
     d.sealed = M[draw(solve(t.map(function (r) { return r.map(function (v, y) { return z[y] + (1 - l) * v; }); }))[2], rnd)]; return d.sealed;
   };
   // The most a blow of yours can do now, and the most it can cost: over all he may still play
-  D.look = function (d, m) { var x = M.indexOf(m), f = sworn(d.held.r), o = { win: 0, lose: 0 }, y, q; for (y = 0; y < 3; y++) if (y !== f) { q = meet(d.held.p, d.held.r, x, y); if (q.k > 0) o.win = Math.max(o.win, q.n); if (q.k < 0) o.lose = Math.max(o.lose, q.n); } return o; };
+  D.look = function (d, m) { var x = M.indexOf(m), f = sworn(d.held.r), o = { win: 0, lose: 0 }, y, q; for (y = 0; y < 3; y++) if (y !== f) { q = meet(d.held.p, d.held.r, x, y); if (q.k > 0) o.win = Math.max(o.win, q.n); if (q.k < 0) o.lose = Math.max(o.lose, q.n + (d.owes && d.fell.p ? TUNE.CUT : 0)); } return o; };
   // -> { pm, rm, winner 'p' | 'r' | null, clash, dmg (what the blow is), took (what it took: a fall stops it), step (0 plain .. 3), tie, repaid, fell: who | null, over }
   D.play = function (d, move) {
     var x = M.indexOf(move), y = M.indexOf(d.sealed), o = meet(d.held.p, d.held.r, x, y), w = o.k > 0 ? 'p' : o.k < 0 ? 'r' : null, l = w === 'p' ? 'r' : 'p', n = o.n, fell = null, paid = false;
