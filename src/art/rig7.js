@@ -184,7 +184,7 @@
   function posesOf(who, clip) {
     var B = BODY[who], d = DEF[who][clip], row = d.pose, L, O, i, j, u, n, a, m;
     if (row) return row;
-    L = (B.over && B.over[clip]) || (POSE[B.poses] && POSE[B.poses][clip]) || POSE.rival[clip] || POSE.rival.idle; O = B.tweak && B.tweak[clip];
+    L = (B.over && B.over[clip]) || (POSE[B.poses] && POSE[B.poses][clip]) || POSE.rival[clip] || POSE.rival.idle; O = B.tweak && B.tweak[clip] || TWEAK[who] && TWEAK[who][clip];
     n = d.n; row = [];
     for (i = 0; i < n; i++) {
       u = L.length === n || L.length < 2 ? i : d.loop && !d.loopFrom ? i * L.length / n : i * (L.length - 1) / (n - 1); j = u | 0; u -= j; if (j >= L.length) { j = L.length - 1; u = 0; }
@@ -362,7 +362,9 @@
     if (i === c) return u < 0.45 ? 0 : smooth((u - 0.45) / 0.55);
     return slow ? smooth(u) : u * 0.35 + smooth(u) * 0.65;
   }
-  function poseAt(who, clip, i, j, u, o) { var L = posesOf(who, clip), d = DEF[who][clip]; return blend(o, L[i], L[j], i === j ? 0 : warp(u, i, j, d.contact, d.dur[i] > 200)); }
+  // a clip of poses7.js with snap: each key is held (creeping on a little) for that share of its frame, then the body is thrown into the next
+  function snapTo(u, k) { return u < k ? 0.05 * M.sin(u / k * M.PI / 2) : 0.05 + 0.95 * M.pow((u - k) / (1 - k), 1.6); }
+  function poseAt(who, clip, i, j, u, o) { var L = posesOf(who, clip), d = DEF[who][clip]; return blend(o, L[i], L[j], i === j ? 0 : d.snap ? snapTo(u, d.snap.length ? d.snap[i] : d.snap) : warp(u, i, j, d.contact, d.dur[i] > 200)); }
   var FAST = { hit: 0.03, launch: 0.03, stagger: 0.03, tumble: 0.04, parry: 0, iai: 0, clash: 0.03, lock: 0.05, strike: 0.06, slash2: 0.05, thrust: 0.05, dash: 0.05, leap: 0.05 };
 
   // ================================================================ a body as he is now
@@ -383,22 +385,22 @@
         for (i = 0; i < NC; i++) s.Q[i] = s.P[i]; s.Q[23] = s.Q[23] % 360; if (s.dir !== dir) { s.hn = 0; }
         s.bt = fresh ? 9 : 0; s.bd = wt; }
     }
-    s.clip = a.clip; s.at = a.t; s.f0 = a.f0; s.seg = a.seg; s.mask = a.mask || ''; s.bt += dt;
+    s.clip = a.clip; s.snap = !!d.snap; s.at = a.t; s.f0 = a.f0; s.seg = a.seg; s.mask = a.mask || ''; s.bt += dt;
     phase(a, d); poseAt(a.who, a.clip, PH.i, PH.j, PH.u, s.P); s.fi = PH.i;
     if (s.bt < s.bd) { wt = smooth(s.bt / s.bd); t = s.P[23]; cut_ = near(s.Q[23], t); s.Q[23] = t - cut_; blend(s.P, s.Q, s.P, wt); }
     if (B.live) B.live(s.P, s, a);
     solve(s.P, B); a.eyeX = K.head[0] + 4; a.eyeY = K.head[1] + 1; K.t = s.time; K.mask = a.mask || ''; K.clip = a.clip; K.vx = s.vx = dt > 0 ? s.vx * 0.6 + 0.4 * dir * (a.x - s.px) / dt : s.vx;
     if (s.dir !== dir) s.hn = 0;
     if (a.hurt > 0 && !(s.hurt > 0)) kickCloth(s, (a.flip ? 1 : -1) * 260, 120); s.hurt = a.hurt;
-    simulate(s, B, K, a.x, ay, dir, dt, R.Art.wind7 || 0);
+    simulate(s, B, K, a.x, ay, dir, dt, (R.Art.wind7 || 0) + dir * (d.wind || 0));
     s.dir = dir; s.px = a.x; s.py = a.y;
     if (dt > 0) { for (i = HN * 5 - 1; i >= 5; i--) s.hist[i] = s.hist[i - 5]; if (s.hn < HN) s.hn++; }
-    s.hist[0] = K.grip[0]; s.hist[1] = K.grip[1]; s.hist[2] = K.s; s.hist[3] = K.L; s.hist[4] = a.def.contact >= 0 && s.bt >= s.bd * 0.5 ? 1 : 0; if (!s.hn) s.hn = 1;
-    paint(B, K, s); keep(s); s.n++; s.mode = ''; return true;
+    s.hist[0] = K.grip[0]; s.hist[1] = K.grip[1]; s.hist[2] = K.s; s.hist[3] = K.L; s.hist[4] = a.def.contact >= 0 && !a.def.quiet && !(a.def.snap && s.fi < a.def.contact - 1) && s.bt >= s.bd * 0.5 ? 1 : 0; if (!s.hn) s.hn = 1;
+    if (dt > 0 && R.Art.hit7) R.Art.hit7.note(s, K); paint(B, K, s); keep(s); s.n++; s.mode = ''; return true;
   }
   function paint(B, K, s) {
     var i, n; clear(); for (i = 0, n = s.cloth.length; i < n; i++) K[s.cloth[i].q.id] = s.cloth[i].g;
-    B.draw(C, K); finish(); if (B.smear !== false && s.hn > 1) smear(s, B); if (B.after) B.after(C, K);
+    B.draw(C, K); finish(); if (B.smear !== false && s.hn > 1) smear(s, B); if (s.lim && s.hn > 3 && R.Art.hit7) R.Art.hit7.limb(s, B, glow, X0, Y0, D, near); if (B.after) B.after(C, K);
     if (K.gl > 0.05) glint(K);
   }
   function keep(s) { var y, x, o, k = 0, t = s.ix; s.x0 = bx0; s.y0 = by0; s.x1 = bx1; s.y1 = by1; for (y = by0; y <= by1; y++) for (x = bx0, o = y * W + x; x <= bx1; x++) t[k++] = ix[o++]; }
@@ -416,7 +418,7 @@
       for (i = 0; i < n; i++) {
         u = i / n; a = (h[o + 2] + da * u) * RAD; c = M.cos(a); r = M.sin(a); x = h[o] + (h[o + 5] - h[o]) * u; y = h[o + 1] + (h[o + 6] - h[o + 1]) * u; run += M.abs(da) / n + 0.3; age = run / m;
         if (age > 1) return; w = (B.smearW || 5) * M.min(1, m / 80) * (1 - age) * (0.4 + 0.6 * M.min(1, run / 14));
-        for (q = 0; q <= w; q += 0.5) glow(X0 + (x + c * (l - q)) * D, Y0 - (y + r * (l - q)) * D, col[M.min(3, (q / (w + 0.5) * 3 + age * 1.6) | 0)], false);
+        for (q = 0; q <= w; q += 0.5) if (!s.snap || y + r * (l - q) >= 0) glow(X0 + (x + c * (l - q)) * D, Y0 - (y + r * (l - q)) * D, col[M.min(3, (q / (w + 0.5) * 3 + age * 1.6) | 0)], false);
       }
     }
   }
@@ -431,19 +433,37 @@
       p = (s.y0 + y) * W + dst0;
       if (mode === 0) for (x = 0; x < w; x++, o++, p += dx) { c = i[o]; U32[p] = c ? map ? LUT[map[c]] : LUT[c] : 0; }
       else if (mode === 1) for (x = 0; x < w; x++, o++, p += dx) U32[p] = i[o] ? a : 0;
+      else if (mode === 4) inkRow(i, w, h, y, p, dx);
       else for (x = 0; x < w; x++, o++, p += dx) U32[p] = i[o] ? !x || !y || x === w - 1 || y === h - 1 || !i[o - 1] || !i[o + 1] || !i[o - w] || !i[o + w] ? a : b : 0;
     }
     s.g.putImageData(IMG, 0, 0, s.left, s.y0, w, h);
   }
   function half(v) { return M.round(v * D) / D; }
+  // mode 4: the body as ink (hit7.js). What is broadly light in it becomes one shape of light, what is not is black; q = R.Art.ink7: dark, light, mid (palette),
+  // thr, and lx, ly, the side the light comes from. A running sum, one row at a time, top to bottom
+  var INK = { dark: 1, light: 23, mid: 19, thr: 0.5, lx: 1, ly: -0.5 }, SUM = new Float32Array(W), INL = null;
+  function inkRow(i, w, h, y, p, dx) {
+    var x, o, c, r = 3, q = INK, l = q.lx * dx, a = LUT[q.dark], b = LUT[q.light], m = LUT[q.mid], add = y + r, cut = y - r - 1, s = 0, n = 2 * r + 1, t = q.thr * n * n * 0.62, k, v;
+    if (!INL) { INL = new Float32Array(256); for (k = 1; k < R.Pal.rgb.length; k++) { c = R.Pal.rgb[k]; INL[k] = (M.max(c[0], c[1], c[2]) + c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 510; } }
+    if (y === 0) { SUM.fill(0); for (k = 0; k < r && k < h; k++) for (x = 0, o = k * w; x < w; x++, o++) SUM[x] += i[o] ? INL[i[o]] : 0; }
+    if (add < h) for (x = 0, o = add * w; x < w; x++, o++) SUM[x] += i[o] ? INL[i[o]] : 0; if (cut >= 0) for (x = 0, o = cut * w; x < w; x++, o++) SUM[x] -= i[o] ? INL[i[o]] : 0;
+    for (x = 0; x < r && x < w; x++) s += SUM[x];
+    for (x = 0, o = y * w; x < w; x++, o++, p += dx) {
+      if (x + r < w) s += SUM[x + r]; if (x - r - 1 >= 0) s -= SUM[x - r - 1]; c = i[o]; if (!c) { U32[p] = 0; continue; }
+      v = 0; k = x + (l > 0 ? 4 : -4); if (k < 0 || k >= w || !i[o + (l > 0 ? 4 : -4)] || y < 2 || !i[o - 2 * w]) v = 1;        // the rim that looks at the light
+      U32[p] = INL[c] < 0.13 ? a : INL[c] > 0.86 || v && s > t * 0.35 || s > t * 1.25 && INL[c] > 0.3 ? b : s > t * 0.95 ? m : a;      // the darkest lines of the drawing stay: eyes, folds, the edge of a hood
+    }
+  }
   // mode 0 lit, 1 solid in colour col, 2 cut out of the light: black with a thread of col, 3 whatever was shown last
   function live7(g, a, x, y, clock, mode, col) {
     var s, m;
     if (typeof document === 'undefined') return;
-    if (mode !== 3) advance(a, clock); s = stateOf(a); canvas(s); if (a.white > 0 && mode === 0 && !a.calm) { mode = 1; col = P7.bone[5]; }
+    if (mode !== 3) advance(a, clock); s = stateOf(a); canvas(s); if (a.white > 0 && mode === 0 && !a.calm) { mode = 4; col = 0xfff000; INK.dark = P7.steel[2]; INK.light = INK.mid = P7.bone[5]; INK.thr = 0.12; INK.lx = 1; }      // white, but still a drawing: its darkest lines stay
     if (mode !== 3 || !s.mode) { if (mode === 3) mode = 0; m = mode * 256 + (col || 0) + 1; if (s.mode !== m) { lay(s, mode, col || 0, a.map7 || null); s.mode = m; } }
     if (s.w < 1) return; if (a.alpha < 1 && mode === 0) g.globalAlpha *= M.max(0, a.alpha);
-    g.drawImage(s.cv, s.left, s.y0, s.w, s.h, half(x) + (s.left - X0) / D, half(y) + (s.y0 - Y0) / D, s.w / D, s.h / D);
+    var F = mode === 0 && R.Art.hit7 ? R.Art.hit7.form(a, s, clock) : null;                                                             // stretched along its way, squashed where it lands
+    if (F) { g.save(); g.transform(F.a, F.b, F.c, F.d, half(x), half(y) + F.py); x = 0; y = -F.py; }
+    g.drawImage(s.cv, s.left, s.y0, s.w, s.h, half(x) + (s.left - X0) / D, half(y) + (s.y0 - Y0) / D, s.w / D, s.h / D); if (F) g.restore();
     if (a.alpha < 1 && mode === 0) g.globalAlpha = 1;
   }
 
@@ -533,7 +553,16 @@
   var C = { W: W, H: H, X0: X0, Y0: Y0, D: D, P7: P7, mat: mat, next: next, set: set, px: px, cap: cap, poly: poly, line: line, egg: egg, sheet: sheet, grid: grid, glow: glow, arm: arm, leg: leg, hand: hand, blade: blade, ringPt: ringPt, near: near, DK: DK, at: function (X, Y) { return ix[(Y | 0) * W + (X | 0)]; } };
   var anim0, img0, fighter0;
   function table(from) { var t = {}, k, d, q, S = ['idle', 'tell_S', 'tell_G', 'tell_F', 'strike', 'guard', 'feint', 'hit', 'stagger', 'clash', 'death', 'taunt', 'taunt2', 'victory', 'dash', 'leap', 'air', 'fall', 'land', 'spin', 'slash2', 'thrust', 'parry', 'lock', 'launch', 'tumble', 'skid', 'kneel', 'rise', 'bow', 'sheathe', 'iai', 'unmask'], i;
-    for (i = 0; i < S.length; i++) { d = anim0(from, S[i]); if (!d) continue; q = { hd: true, im: {}, w: d.w || 0, h: d.h || 0 }; for (k in { n: 1, dur: 1, loop: 1, total: 1, loopFrom: 1, tail: 1, contact: 1 }) q[k] = d[k]; t[S[i]] = q; } return t; }
+    for (i = 0; i < S.length; i++) { d = anim0(from, S[i]); if (!d) continue; q = { hd: true, im: {}, w: d.w || 0, h: d.h || 0 }; for (k in { n: 1, dur: 1, loop: 1, total: 1, loopFrom: 1, tail: 1, contact: 1 }) q[k] = d[k]; t[S[i]] = q; } for (i in EXTRA) t[i] = extra(EXTRA[i]); return t; }
+  // more clips for every body (poses7.js): clip(name, [ms, ...], { loop, loopFrom, contact, snap: 0..1 or one for each frame, quiet: no smear, fast: seconds to blend in, go: [x, y] speed that hangs the cloth of a still, wind: units a second along his front, blown into his cloth while it plays }).
+  // Its poses go into R.Rig7.POSE.rival / .player under the same name, one for each frame; a body's own over / tweak hold for them too
+  var EXTRA = {}, TWEAK = {};                                   // TWEAK[id][clip]: a tweak for one body kept outside its own file
+  function extra(e) { var q = { hd: true, im: {}, w: 112, h: 72 }, k; for (k in e) q[k] = e[k]; return q; }
+  function clip(name, dur, o) {
+    var i, q = { n: dur.length, dur: dur, total: 0, loop: false, loopFrom: 0, tail: 0, contact: -1 }; for (i in o) q[i] = o[i];
+    for (i = 0; i < q.n; i++) { q.total += dur[i]; if (q.loopFrom && i >= q.loopFrom) q.tail += dur[i]; }
+    if (q.fast !== undefined) FAST[name] = q.fast; if (q.go) GOING[name] = q.go; EXTRA[name] = q; for (i in DEF) DEF[i][name] = extra(q);
+  }
   // def: { from: whose clips and timings ('rival', 'rival2', 'player'), poses: whose key poses ('rival' or 'player'), scale, proportions, cloth, draw(C, K) ... } see ART7.md
   function body(id, def) {
     var k, D0 = { from: 'rival2', poses: 'rival', scale: [1.45, 1.55], face: 38, shoulder: 6.4, hipw: 2.3, drop: 3.6, arm: [10.4, 10.4], leg: [13.2, 13.2], ankle: 2, blade: 32, head: [8.2, 1], armw: [2.3, 1.9, 1.45], legw: [2.9, 2.2, 1.6], cloth: [], mat: {} };
@@ -554,9 +583,9 @@
     };
   }
   install();
-  R.Art.put7 = put7; R.Art.ghost7 = ghost7; R.Art.pale7 = pale7; R.Art.shoulder7 = shoulder7; R.Art.live7 = live7; R.Art.free7 = free7;
+  R.Art.put7 = put7; R.Art.ghost7 = ghost7; R.Art.pale7 = pale7; R.Art.shoulder7 = shoulder7; R.Art.live7 = live7; R.Art.ink7 = INK; R.Art.free7 = free7;
   R.Art.body7 = function () { for (var i = 0; i < arguments.length; i++) if (BODY[arguments[i]] || anim0(arguments[i], 'idle')) return arguments[i]; return 'rival'; };
-  R.Rig7 = { body: body, BODY: BODY, POSE: POSE, C: C, K: K, still: still, advance: advance, stateOf: stateOf, W: W, H: H, X0: X0, Y0: Y0 };
+  R.Rig7 = { body: body, clip: clip, EXTRA: EXTRA, TWEAK: TWEAK, solve: solve, posesOf: posesOf, BODY: BODY, POSE: POSE, C: C, K: K, still: still, advance: advance, stateOf: stateOf, W: W, H: H, X0: X0, Y0: Y0 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 
 // =====================================================================================================

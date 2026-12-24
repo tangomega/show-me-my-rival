@@ -114,6 +114,29 @@ Wind for all: `R.Art.wind7`, units a second.
 ### Check it
 `node tools/render_bodies7.js k2 stand 3` (also `acro`, `all`, `tell_S,strike`), `k2 live strike+idle` (cloth in time), `k2 sil` (stances at 100 px), `k2 bench`. Then with light: `OUT=/tmp/you node tools/film7.js strip 2 SF,GS,FG,SS 3 2`; `WHO=k2` puts him in any act. Look at the contact frames first: does the steel touch, does the face read, is the stance clear without colour.
 
+## Blows
+`src/art/hit7.js`. In a phrase: `kit.hit.<call>`, outside `st.hit`. Every argument may be left out: place, move colour, direction and weight then come from the blow of this exchange. Any call may be made in any act; it does nothing in fast-forward.
+
+You get these without a call: ink drawings, chips, crack or slabs or dust wall, lamp and gust on a heavy blow (S cracks the floor, G lifts slabs, F rolls dust; `how: 'slam'` does all of it); hot edges after steel; the place going dark before a heavy; limb smears, stretch, squash after a fall of 34 units; speed streaks behind a dash. Small blows get a few chips. `c.nopeak = true` on the exchange keeps the drawings away.
+
+| Call | What |
+|---|---|
+| `peak('burst')`, `peak({ kind, w, m, x, y, d, ang })` | 2 to 5 ink drawings. Kinds: `ink close burst lines cut pane blades hole`; no kind = by move and weight, never the last one again. `w` 0 light, 1 heavy, 2 fatal; `m` `S G F X`. Call it at the contact, before or in the same frame as the hold |
+| `slabs(x, d, pw)` | floor plates jump along the blow and stay broken |
+| `chips(x, y, d, pw)` | splinters of the act's floor or of him |
+| `dust(x, d, pw)` | a rolling front; no `d` = both ways. Water in acts 2 and 4 |
+| `gash(x, d, n)` | a glowing crack n units long, cools in 1.5 s |
+| `after(x, d, pw)` | shreds of cloth, grit from above |
+| `lamp(x, y, pw, m)` | the blow lights bodies and place |
+| `hush(sec, k)` | the place darkens before it, k 0..1 |
+| `hot(x, y, pw)` | edges glow where steel met |
+| `speed(sec, d, down)` | streaks behind sharp bodies |
+| `gust(d, pw)` | cloth, candles and rain lean away |
+
+`pw` is 0.35 (nothing) to 1.6 (the last blow); from 1.05 it counts as heavy.
+
+Limits: at most three changes between dark and light drawings in a second (a fourth is drawn dark), and only the first lamp in a second is full. Act 4 keeps the moon: no automatic drawings, one dim one if you ask. With the system's reduced motion on (or `settings.calm`) every sequence is one held dim drawing. When the player's turn comes, `st.breathe(true)` clears whatever flies; slabs and cracks lie still. One big thing per exchange: do not stack `peak` calls.
+
 ## Limits
 - Phone first: 60 frames a second on a three year old phone. In a frame: no allocation, no getImageData, no canvas creation, under 150 drawImage and 600 fillRect calls for a place, back and front together.
 - `build()` of a place under 400 ms on this machine, layers under 6 million fine pixels in all.

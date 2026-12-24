@@ -89,7 +89,7 @@
   // play an attack so that its contact frame lands exactly `lead` seconds from now
   function cut(a, name, lead) {
     if (ECHO === a) return;
-    if (SWING && lead >= 0.05 && name !== 'parry') SWING(lead);
+    if (SWING && lead >= 0.05 && name !== 'parry') SWING(lead, a);
     if (LEAD === a) cut0(ECHO, name, lead);
     cut0(a, name, lead);
   }
@@ -198,7 +198,7 @@
 
     function sfx(n, p, v, x) { if (ff) return; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
     var SO = { pitch: 1, vol: 1 }, ff = false;
-    SWING = function (lead) { sfx('swing', 1, 0.6, lead); };
+    SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
     function hold(s) { if (ff) return; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it
     var holdTo = 0;
     function ts(v) { if (!ff) E.timeScale = v * base; }
@@ -241,7 +241,7 @@
     function kick(x, y, roll) { cam.kx += x; cam.ky += y || 0; cam.roll += roll || 0; }
     function shake(m) { if (m > cam.sh) cam.sh = m; }
     function punch(z) { cam.punch = Math.max(cam.punch, z); }
-    function impact(mode, bg, a, b) { sil.t = 2; sil.mode = mode; sil.bg = bg; sil.a = a; sil.b = b; }
+    function impact(mode, bg, a, b) { if (hd && !ff && R.Art.hit7 && R.Art.hit7.peak(mode, bg)) return; sil.t = 2; sil.mode = mode; sil.bg = bg; sil.a = a; sil.b = b; }
     function blood(x, y, n, dir) { if (hd && R.Art.fx7 && R.Art.fx7.burst('blood', x, y, n, dir, 1.3, 1.25, st)) return; BO.dir = dir; BO.spread = 1.3; BO.speed = 1.25; BO.colors = null; st.fx.burst('blood', x, y, n, BO); }
     function burst(k, x, y, n, dir, spread, speed) { if (hd && R.Art.fx7 && R.Art.fx7.burst(k, x, y, n, dir, spread, speed || 1, st)) return; BO.dir = dir; BO.spread = spread; BO.speed = speed || 1; BO.colors = null; st.fx.burst(k, x, y, n, BO); }
     function prop(k, kind, x, y, vx, vy, va) { var q = pr[k]; q.on = true; q.gd = 0; q.move = null; q.kind = kind; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.a = 0; q.va = va; q.stuck = false; q.t = 0; return q; }
@@ -329,7 +329,7 @@
 
     st.breathe = function (on) {
       if (on && !breathing && !QUIET) { BO.dir = -PI / 2; BO.spread = 3; BO.speed = 0.7; BO.colors = null; st.fx.burst(st.act === 1 ? 'ember' : 'ash', (P.x + V.x) / 2, -24, 5, BO); }
-      breathing = !!on;
+      breathing = !!on; if (R.Art.hit7) R.Art.hit7.choose(breathing);
     };
 
     // ---------------------------------------------------------------- update
@@ -344,7 +344,7 @@
         a.yt += dt; p = a.yt >= a.yd ? 1 : a.yt / a.yd; k = a.ye(p);
         a.y = a.my0 + (a.my1 - a.my0) * k - 4 * a.mh * p * (1 - p);
         if (p === 1 && a.my1 === 0 && a.airborne) {
-          a.airborne = false; a.y = 0;
+          a.airborne = false; a.y = 0; if (hd && R.Art.hit7) R.Art.hit7.land(a);
           puff(a.x - 7, -40, true); puff(a.x + 7, 40, true);
           sfx(QUIET ? 'splash' : 'land', 1, 0.7); a.skid = 0.16;
           if (a.land) { play(a, a.land); a.land = ''; }
@@ -553,6 +553,7 @@
       g.fillStyle = hex(act === 4 ? 26 : 3); g.fillRect(0, fy, W, h - fy); g.fillStyle = hex(act === 4 ? 27 : 5); g.fillRect(0, fy, W, 1);
       for (k = 0; k < 14; k++) { x = k * 34 - 140 - Math.round(ox); if (x > -20 && x < W) g.fillRect(x, fy + 8 + (k % 3) * 6, 14, 1); }
     }
+    var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : null;      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
     var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
       var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b;
@@ -584,6 +585,7 @@
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
+      if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
         wg.fillStyle = hex(sil.bg); wg.fillRect(0, 0, W, h); if (hd && R.Art.fx7) R.Art.fx7.field(wg, sil, h, ox, fy); drawWheel(wg, 0, fy, V === first ? sil.b : sil.a, 0);
         if (!first.hidden && !hdBody(wg, first, first.x - ox + (first.hurt > 0 ? (frozenN >> 1 & 1) * 2 - 1 : 0), fy + first.y, 1, sil.b)) drawGhost(wg, first.def, first.who, first.clip, frameOf(first), first.flip, sil.b, 0, first.x - ox + (first.hurt > 0 ? (frozenN >> 1 & 1) * 2 - 1 : 0), fy + first.y);
@@ -721,7 +723,7 @@
       hold(Math.min(0.26, stop));
       kick(d * (3 + 4 * pw), how === 'slam' ? 5 : 0, d * (pw > 0.9 ? 2 + pw * 1.5 : 0)); punch(c.fatal ? 0.5 : 0.08 + 0.13 * pw); shake(pw * 1.8);
       if (pw >= 1.3 || c.fatal) impact(QUIET ? 2 : 1, 1, Wn === P ? 10 : (V.who === 'rival2' ? 31 : 19), Wn === P ? 18 : 7);
-      if (hd && R.Art.fx7) R.Art.fx7.hit(L.x, y, d, pw, c.dmg > 0, c.broke, L === V, curCol, st);
+      if (hd && R.Art.fx7) R.Art.fx7.hit(L.x, y, d, pw, c.dmg > 0, c.broke, L === V, curCol, st); if (hd && R.Art.hit7) R.Art.hit7.blow(c, how, d, pw, y, curCol);
       if (c.dmg > 0) { blood(L.x, y, 5 + Math.round(pw * 6), d > 0 ? -0.35 : PI + 0.35); sfx(c.fatal ? 'final_blow' : 'hit', 1, 1, c.dmg); }
       else { spark(L.x - d * 10, y - 4, 8, d > 0 ? 0 : PI, 2, 170, 9, 8); sfx('clang', 0.8, 0.8); }
       spark(L.x - d * 4, y, 6 + Math.round(pw * 6), d > 0 ? -0.2 : PI + 0.2, 1.1, 260 + pw * 60, 23, curCol);
@@ -1849,7 +1851,7 @@
       if (res.events) for (k = 0; k < res.events.length; k++) if (res.events[k].t === 'rupture') c.rup = true;
       if (c.fatal) c.pow = Math.max(c.pow, 1.5);
       if (hd && R.Art.fx7) { c.cp = R.Art.fx7.move(pm, c.cp); c.cr = R.Art.fx7.move(rm, c.cr); }
-      curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r';
+      curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (R.Art.hit7) R.Art.hit7.begin(c);
       if (P.y === 0) face(P); if (V.y === 0) face(V);
       v = x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
       if (st.act === 6 && (!arena || st.opts.strings) && !P.hidden && P.y === 0 && v.id !== 'cutstrings') {       // something moves you before you do
@@ -2080,6 +2082,7 @@
       tink: tink, dark: function (k) { darkT = k; }, black: function (k) { black = k; }, silhouette: function (n) { impact(2, 1, 1, 1); sil.t = n; }, eIn: eIn, eOut: eOut, eIO: eIO, eLin: eLin, eDash: eDash,
       settle: settle, rush: rush, meet: meet, fire: fire, apart: apart, brace: brace, edge: edge, bl: bl, HIT: HIT, CLD: CLD };
     st._ex = function () { return [VW.ex || 0, VW.sw]; };                       // for the harness: left edge and width of the view
+    st.hit = st.kit.hit = H;
     st.setAct(1, {});
     return st;
   }

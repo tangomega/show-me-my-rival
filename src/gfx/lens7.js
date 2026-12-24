@@ -31,6 +31,8 @@
       vig: 0.55, grain: 0.03, chroma: 0,
       dim: 0,                       // 0..1 the place steps back, the bodies stay
       flat: 0,                      // 1 = the layers as drawn (impact frames)
+      drag: 0, dragX: 1, dragY: 0,  // 0..1 the place runs past along that way, the bodies stay sharp
+      gust: 0,                      // -1..1 flames and lit drops lean from a shock
       t: 0
     };
   }
@@ -51,7 +53,7 @@
     'for(int i=0;i<24;i++){p+=d;vec4 q=texture2D(S,p);o*=1.-.16*q.a;s+=q.rgb*w*o;w*=.955;}gl_FragColor=vec4(s/9.,1.);}';
   var FS_MAIN = HEAD +
     'uniform sampler2D B,A,F,G,H,Y;uniform vec4 view;uniform vec2 size;uniform float roll,flip,t,dim,flat_,bloom,wide,chroma,sat,con,vig,grain,fog,fogV,haze,hazeY,rays;' +
-    'uniform vec2 fogB;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
+    'uniform vec4 drag;uniform vec2 fogB;uniform vec3 amb,body,sky,lift,gain,fogC,rayC;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform vec4 wv[' + NW + '];' +
     // crisp texels at any zoom: one screen pixel of blend between neighbours
     'vec2 crisp(vec2 p){vec2 x=p*2.,i=floor(x-.5)+.5,f=x-i;float k=view.z*2./size.x;f=clamp((f-.5)/max(k,.001)+.5,0.,1.);return (i+f)/vec2(360.,view2);}' +
     'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}' +
@@ -61,7 +63,11 @@
     'if(haze>0.)p.x+=sin(p.y*.55+t*7.)*sin(p.y*.21-t*3.1)*haze*smoothstep(0.,40.,(p.y-hazeY)*sign(view.w));' +
     'vec2 c=crisp(p),q=p/vec2(180.,view2*.5);' +
     'vec4 b=texture2D(B,c),a=texture2D(A,c),f=texture2D(F,c);' +
+    // drawn streaks: every row runs out behind the bodies for a length of its own, and what is bright runs furthest
+    'if(drag.z>0.){float s=dot(p,drag.xy),w=dot(p,vec2(-drag.y,drag.x)),n=floor(w*2.),k=floor(w*.4+h1(vec2(floor(w*.13),3.))*3.);float l=drag.z*(5.+34.*h1(vec2(k,floor(t*12.)))+9.*h1(vec2(n,1.)))*(p.y>fogB.x?.6:1.);vec3 q=vec3(0.);float z=0.;' +
+    'for(int i=0;i<8;i++){float e=(float(i)+h1(vec2(n,5.)))/8.;vec3 x=texture2D(B,crisp(p+drag.xy*l*e)).rgb;float g=(1.-e*.75)*(.18+max(x.r,max(x.g,x.b))*1.5);q+=x*g;z+=g;}b.rgb=mix(b.rgb,q/z,min(1.,drag.z*1.6));}' +
     'if(chroma>0.){vec2 o=vec2(chroma/180.,0.)*(u.x-.5)*2.;b.r=texture2D(B,c+o).r;b.b=texture2D(B,c-o).b;vec4 ar=texture2D(A,c+o),ab=texture2D(A,c-o);b.r=mix(b.r,0.,ar.a*(1.-a.a));a.r=mix(a.r,ar.r,ar.a);a.b=mix(a.b,ab.b,ab.a);}' +
+    'if(abs(drag.w)>.02&&p.y<fogB.x+4.){float j=.6+.4*sin(t*31.+p.x*.9);vec3 x=texture2D(B,crisp(p-vec2(drag.w*1.7*j,-.5))).rgb,y=texture2D(B,crisp(p-vec2(drag.w*3.6*j,-1.))).rgb;float m=max(b.r,max(b.g,b.b));b.rgb*=1.-.4*abs(drag.w)*smoothstep(.6,.95,m);b.rgb=max(b.rgb,max(x*smoothstep(.62,.8,max(x.r,x.b)),y*.55*smoothstep(.72,.9,max(y.r,y.b)))*min(1.,abs(drag.w)*2.));}' +
     'vec3 raw=mix(mix(b.rgb,a.rgb/max(a.a,.001),a.a),f.rgb/max(f.a,.001),f.a);' +
     // the bodies are round: their softened outline is the shape of them
     'vec2 e=vec2(2./180.,4./view2);float m0=texture2D(G,q).a;vec2 n=vec2(texture2D(G,q-vec2(e.x,0.)).a-texture2D(G,q+vec2(e.x,0.)).a,texture2D(G,q-vec2(0.,e.y)).a-texture2D(G,q+vec2(0.,e.y)).a)*2.2;' +
@@ -157,6 +163,7 @@
     if (rim) { for (k = Math.min(n, look.rims || 0), j = 0; j < 4; j++) lp[n * 4 + j] = lp[k * 4 + j]; for (j = 0; j < 3; j++) lc[n * 3 + j] = lc[k * 3 + j]; look.rims = Math.min(NR - 1, (look.rims || 0) + 1); n = k; }
     lp[n * 4] = x; lp[n * 4 + 1] = y; lp[n * 4 + 2] = r; lp[n * 4 + 3] = i; lc[n * 3] = c[0]; lc[n * 3 + 1] = c[1]; lc[n * 3 + 2] = c[2];
   }
+  function hush(k) { var i; for (i = 0; i < look.n * 3; i++) lc[i] *= 1 - 0.7 * k; for (i = 0; i < 3; i++) { look.amb[i] *= 1 - 0.62 * k; look.body[i] *= 1 - 0.3 * k; look.sky[i] *= 1 - 0.5 * k; } if (look.ray) look.ray.s *= 1 - 0.7 * k; look.bloom *= 1 - 0.4 * k; }      // the place holds its breath
   var wa = new Float32Array(NW);
   function wave(x, y, r, w, amp) { if (waves >= NW || !(amp > 0.05)) return; wv[waves * 4] = x; wv[waves * 4 + 1] = y; wv[waves * 4 + 2] = r; wv[waves * 4 + 3] = w; wa[waves++] = amp; }
 
@@ -181,7 +188,7 @@
     gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u.G, 3); gl.uniform1i(u.H, 4); gl.uniform1i(u.Y, 5);
     gl.uniform4f(u.view, V.sx, V.sy, V.sw, V.sh); gl.uniform2f(u.size, w, h); gl.uniform1f(u.view2, Hh * D); gl.uniform1f(u.roll, (V.roll || 0) * 2 / V.sh); gl.uniform1f(u.flip, V.flip ? 1 : 0);
     gl.uniform1f(u.t, q.t % 600); gl.uniform1f(u.dim, q.dim); gl.uniform1f(u.flat_, q.flat); gl.uniform1f(u.bloom, q.bloom); gl.uniform1f(u.wide, q.wide); gl.uniform1f(u.chroma, q.chroma);
-    gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.vig, q.vig); gl.uniform1f(u.grain, q.grain); gl.uniform1f(u.fog, q.fog); gl.uniform1f(u.fogV, q.fogV); gl.uniform2f(u.fogB, q.fogY, q.fogH);
+    gl.uniform1f(u.sat, q.sat); gl.uniform1f(u.con, q.con); gl.uniform1f(u.vig, q.vig); gl.uniform1f(u.grain, q.grain); gl.uniform1f(u.fog, q.fog); gl.uniform1f(u.fogV, q.fogV); gl.uniform2f(u.fogB, q.fogY, q.fogH); gl.uniform4f(u.drag, q.dragX, q.dragY, q.drag, q.gust);
     gl.uniform1f(u.haze, q.haze); gl.uniform1f(u.hazeY, q.hazeY); gl.uniform1f(u.rays, ry ? ry.s : 0); gl.uniform3fv(u.rayC, ry ? rgb(ry.col || [1, 1, 1]) : [0, 0, 0]);
     gl.uniform3fv(u.amb, q.amb); gl.uniform3fv(u.body, q.body); gl.uniform3fv(u.sky, q.sky); gl.uniform3fv(u.lift, q.lift); gl.uniform3fv(u.gain, q.gain); gl.uniform3fv(u.fogC, q.fogC);
     for (k = q.n; k < NL; k++) lp[k * 4 + 3] = 0;
@@ -213,5 +220,5 @@
     if (V.flip) ctx.restore();
   }
 
-  R.Lens7 = { D: D, plain: false, layers: layers, light: light, wave: wave, show: show, look: look, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, cap: cap, ms: slow }; } };
+  R.Lens7 = { D: D, plain: false, layers: layers, light: light, hush: hush, wave: wave, show: show, look: look, lit: function () { return !!gl && !dead; }, state: function () { return { gl: !!gl, dead: dead, cap: cap, ms: slow }; } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
