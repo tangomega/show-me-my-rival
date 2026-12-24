@@ -18,7 +18,7 @@
     function hang(n, side) { pot = n; over_ = side === 'p' ? 'r' : 'p'; pop = 0.4; A.sfx('string', { pitch: 0.8 + n * 0.04 }); E.buzz(side === 'p' ? 20 : [30, 30, 60]); }
     function fall(f) {
       var i;
-      if (!f || f.told) return; f.told = true; pot = 0; over_ = null;
+      A.wide(false); if (!f || f.told) return; f.told = true; pot = 0; over_ = null;
       if (f.n > 0) { K.hurt(f.side, Math.min(f.n, S.hp[f.side])); A.num(f.side, '-' + f.n, 19, true); }
       E.buzz([30, 40, 90]); for (i = 0; i < f.events.length; i++) if (f.events[i].t === 'saved') A.num(f.side, 'NOT YET', 23, false, 16);
     }
@@ -27,7 +27,7 @@
     function falls(f) { return { fall: function () { fall(f); }, hurt: function () {}, mark: function (n) { pop = 0.12; A.num(f.side, String(n), 23, n > 2, 10 + n * 4); }, dead: !!f.over, kneel: d().phase >= 4 }; }
 
     function* begin() {
-      var p = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; world(p.side, 0); A.word(p.side === 'p' ? 'YOUR ROW' : 'ITS ROW', p.side === 'p' ? 21 : 19, true);
+      var p = H.of(d()); on = true; A.wide(true); S.rSigil = S.pSigil = 'gone'; world(p.side, 0); A.word(p.side === 'p' ? 'YOUR ROW' : 'ITS ROW', p.side === 'p' ? 21 : 19, true);
       yield* T.open(p.side, p.from, { hit: function () { hang(p.pot, p.side); }, fall: function () {}, hurt: function () {} });
       yield* loop();
     }
@@ -35,12 +35,12 @@
       var p, i, m, o, was, sealed, run = G.run;
       on = true; S.noSkip = true;
       while ((p = H.of(d()))) {
-        i = p.n; was = p.side; pot = p.pot; over_ = was === 'p' ? 'r' : 'p'; world(was, i); T.freeze(i, was, p.from, p.path);
+        i = p.n; was = p.side; pot = p.pot; over_ = was === 'p' ? 'r' : 'p'; world(was, i); T.freeze(i, was, p.from, p.path); A.wide(false);
         sealed = yield* ask();
         m = S.choice; if (!sealed) return;
         if (m === 'B') {
           o = H.out(d()); run.pending = null; sync(); if (!save()) yield function () { return false; };
-          A.sfx('draw', { sec: 0.5 }); if (o.gave) yield* T.give(i, falls(o)); else yield* T.fall(i, 'r', falls(o)); fall(o);
+          A.sfx('draw', { sec: 0.5 }); A.wide(true); if (o.gave) yield* T.give(i, falls(o)); else yield* T.fall(i, 'r', falls(o)); fall(o);
           if (o.gave && !o.over) A.word('ITS ROW IS BROKEN', 28);
           break;
         }
@@ -48,14 +48,14 @@
         G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, MOVES);
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
-        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
+        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; A.wide(true); yield 0.16;
         yield* T.link(i, o.side, o.winner === 'p' ? m : o.winner === 'r' ? sealed.move : null, was, calls(o), m); hang(o.pot, o.side); world(o.side, i);
         if (o.heal) { A.num('p', '+' + o.heal, 28, false, 8); A.sfx('heal'); K.syncHp(); }
         if (o.clash) A.word('NEITHER. IT GROWS', 9); else if (o.side !== was) A.word(o.side === 'p' ? 'YOUR ROW' : 'ITS ROW', o.side === 'p' ? 21 : 19, true);
         if (o.fall) { yield* T.fall(-1, o.fall.side, falls(o.fall)); fall(o.fall); }
         S.rSigil = S.pSigil = 'gone';
       }
-      on = false; pot = 0; over_ = null; T.show = null; K.syncHp(); K.setLegal();
+      A.wide(false); on = false; pot = 0; over_ = null; T.show = null; K.syncHp(); K.setLegal();
     }
     // The world has stopped. He seals an answer; the player has all the time there is.
     function* ask() {
