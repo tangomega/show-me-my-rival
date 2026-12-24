@@ -35,7 +35,20 @@ There are seven middle places, and a run meets four. Fight 2 chooses first, then
 
 **Fight 5 in every stage.** From the first turn at which the Rival has half its health or less, each stage of a mixed run obeys the ending of fight 5 (`altar.five`, `turnsNow`). Strike: every hit deals 2 more and a clash costs 1 (`FURY5`, `TIE5`). Guard: one won Guard ends the stage, every other hit is halved. Feint: it stands there twice and one stance is true; a clash costs 1, then 2, then 3 (`TWIN_C`). The first blow that would take it below a third of its health before that stops there (`gated`, once in a stage: SEVENTH.md, the brink), so the rule always gets its turn.
 
-**What an ending pays.** Each of the nine rooms asks its own question and pays in its own coin (`R.Forge.PAY`: a card, health, a denied draft, a harder first hit, a wounded Rival, a softer first wound). A met challenge doubles it. The screen shows "?" until you have done that ending in that room once.
+**What an ending pays.** Each of the nine rooms asks its own question and pays in its own coin (`R.Forge.PAY`: a card, health, a denied draft, a harder first hit, a wounded Rival, a softer first wound). A met challenge doubles it. Nothing on the screen says so before you choose: it is told at the fire.
+
+## The choice
+
+`finisher` in `src/scenes/_forge.js`, words in `src/text/karma.js` (`PLEA`, `KNOWS`, `DEEDS`). It is meant to be a decision about it, not about a bonus.
+
+- **It asks.** The music stops. On its knees it asks for something that belongs to the room, then says what it knows of you: the last ending, how often in a row it was that one, whether it had yielded.
+- **You hold.** No list of gains and prices. A button is held (`holdFor`, about 1.5 seconds), and until then letting go stops it. After a quarter of the way the screen says plainly what you are about to do (kill it, let it live, lie and then kill it), and it answers. It thanks you for mercy and for the lie in the same words, because it cannot tell. After two kills in a row it no longer asks you to wait.
+- **It gets easier.** What you have done most takes less time with every ending, anything else more. Nothing says so.
+- **Looking is not free.** Once the screen has said what you are about to do, letting go is seen: it answers, more tired each time, and if you then end it the other way the next fight opens with it (`scar.wav`).
+- **It is said back.** Afterwards the screen says what you did in words (`YOU HELD IT UNDER`), and nothing about what it pays: that waits for the fire (`R.Text.forge.paid`). The next fight opens with the same words and what came of it (`deed`).
+- **The sixth time** your five endings pass one after another before it speaks.
+
+`node tools/film_choice.js` takes pictures of all of it.
 
 ## How the last blow looks
 

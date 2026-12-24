@@ -553,6 +553,7 @@ function makeBot(rng, style) {
         const label = want === 'S' ? 'STRIKE' : want === 'G' ? 'GUARD' : want === 'F' ? 'FEINT' : null;
         b = (label && open.find(q => q.label === label)) || rng.pick(open);
         if (rng.chance(0.15)) { page.key(b.label === 'STRIKE' ? '1' : b.label === 'GUARD' ? 'g' : '3'); bot.keys++; }
+        else if (pk && pk.finish) press(page, b.x + 9, b.y + 9, rng.chance(0.3) ? rng.int(90) : 160, rng.chance(0.1) ? 'cancel' : 'up');      // held down, and sometimes let go again
         else tapBtn(page, b);
         bot.think = -1;
         return;
@@ -1554,7 +1555,8 @@ function randomTests() {
         if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && (pk.finish || (pk.input && pk.choosing))) {      // the finishing blow, or how a movement ends
         const b = findBtn(page, MOVE_LABEL['SGF'[G.run.duelN % 3]]);
-        if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
+        if (pk.finish) { if (i % 5 === 0) page.key('SGF'[G.run.duelN % 3].toLowerCase()); }      // it is held: no keyup, so it goes through
+        else if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && pk.input && pk.order && pk.order.length) {      // the bell: the rest of the three
         const want = ['S', 'G', 'F'].filter(m => pk.order.indexOf(m) < 0)[0], b = want && findBtn(page, MOVE_LABEL[want]);
         if (b) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
@@ -1717,6 +1719,7 @@ function drive(cfg, hk) {
       const can = pk.finish ? cfg.memory7 && d.n === 1 ? [cfg.memory7] : ['S', 'G', 'F'] : ['S', 'G', 'F'].filter(m => pk.legal[m]),    // the first ending decides how the seventh fight begins
         q = key + ':' + d.n + '.' + d.phase;
       if (q !== lastEnd) { lastEnd = q; ends++; }
+      if (pk.finish) { if (frames % 5 === 0) page.key(can[ends % can.length].toLowerCase()); continue; }      // it is held: no keyup, so it goes through
       const b = findBtn(page, MOVE_LABEL[can[ends % can.length]]);
       if (b && !b.disabled && frames % 5 === 0) tapB(b);
       continue;
@@ -1742,7 +1745,7 @@ function drive(cfg, hk) {
       if (b) tapB(b);
       continue;
     }
-    if (pk && (pk.finish || pk.choosing && pk.input)) { const l = ['S', 'G', 'F'].filter(m => !pk.choosing || pk.legal[m]), b = findBtn(page, MOVE_LABEL[l[k % l.length]]); if (b && frames % 5 === 0) tapB(b); continue; }      // it kneels
+    if (pk && (pk.finish || pk.choosing && pk.input)) { const l = ['S', 'G', 'F'].filter(m => !pk.choosing || pk.legal[m]), m = l[k % l.length], b = findBtn(page, MOVE_LABEL[m]); if (frames % 5 === 0) { if (pk.finish) page.key(m.toLowerCase()); else if (b) tapB(b); } continue; }      // it kneels
     if (cfg.skips && sc === 'duel' && !(pk && pk.input) && frames % 5 === 0) tap(90, E.safe.top + 120);
     if (sc === 'title') { const b = findBtn(page, /BEGIN|CONTINUE/); if (b && frames % 7 === 0) tapB(b); }
     else if (sc === 'relic') { const b = findBtn(page, 'CONFIRM'); if (b && frames % 7 === 0) tapB(b); }
@@ -2027,7 +2030,7 @@ function blindLive(raw, swap, debug, want) {
     const pk = page.E.sceneName === 'duel' ? page.R.Scenes.duel.peek() : null, run = G.run;
     if (pk && (pk.finish || (pk.input && pk.choosing))) {              // how a fight or a movement is ended
       const b = i % 5 === 0 && page.buttons.filter(q => /STRIKE|GUARD|FEINT/.test(q.label) && !q.disabled)[0];
-      if (b) { page.down(b.x + 4, b.y + 4); step(); page.up(b.x + 4, b.y + 4); }
+      if (b && pk.finish) page.key('s'); else if (b) { page.down(b.x + 4, b.y + 4); step(); page.up(b.x + 4, b.y + 4); }
     } else if (pk && pk.input && run && run.pending) {
       const d = run.duel;
       if (out.target && d.n === out.target.n && d.turn === out.target.turn && d.phase === out.target.phase) { out.inputAt = out.hashes.length - 1; tail = 300; continue; }
