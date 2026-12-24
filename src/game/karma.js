@@ -39,7 +39,7 @@
     // KEPT, PAID: what a kept word is worth, and one that cost you health. BELIEF: how sure he is of a word at first, what keeping it
     // adds for that move, the most, and what each stage adds to the first; FADE: what the other two lose. OFFER: how often he lets a
     // blow come that he does not counter. HARD: what his hits gain. BROKEN: the health a broken word costs. SPARED: what the one lie costs that saves him in the last stage (altar.frail). BETRAYED: the health that every stage after its death has more. PROMISED: the most a blow you gave your word on takes from him. TRUE: how often the stance he then shows is true.
-    TRUST: [0, 8, 9, 10, 8, 11], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.05], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5, 0.5], HARD: [0, 1, 1, 1, 1, 2], BROKEN: 2, SPARED: 2, BETRAYED: 8, PROMISED: 2, TRUE: [0, 0.5, 0.6, 1, 1, 1], HP_G: [0, 7, 7, 7, 7, 4],
+    TRUST: [0, 7, 8, 9, 8, 11], KEPT: 1, PAID: 2, BELIEF: [0.3, 0.3, 0.95, 0.05], FADE: 0.1, OFFER: [0, 0.2, 0.3, 0.4, 0.5, 0.5], HARD: [0, 1, 1, 1, 1, 2], BROKEN: 2, SPARED: 2, BETRAYED: 8, PROMISED: 2, TRUE: [0, 0.5, 0.6, 1, 1, 1], HP_G: [0, 7, 7, 7, 7, 4],
     // BLEEDS: the stage in which it is bleeding to death, one health a turn. BIND: what a kept Guard gives back. LAST_G: the stage in which one kept word would kill it.
     BLEEDS: 4, BIND: 3, LAST_G: 5,
     // The deceitful route: SIGNS he shows in stage 1 to 4, one of which never comes with the truth; CAUGHT: what a win over a lie gains, SPITE his over a believed one, HARD_F what every hit of his gains.
@@ -53,7 +53,7 @@
     BREATH: [0, 3, 3, 2, 2, 2], GASP: 2, FAST: [0, 0, 0, 2, 0, 2],
     AGAIN: [0, 0.65, 0.65, 0.6, 0.55, 0.55], HONEST_S: 0.5, OPEN_S: 0.5,                    // the blow that has just hit you: how often he plays it again, and how often his stance says so
     STAIN: 2,                                      // the trust more that the last merciful stage takes after a ruthless route, until a merciful one is finished
-    FEIGNS: [0, 1, 0, 1, 0, 1],                        // how many deaths he pretends, by stage: nobody can count on it
+    FEIGNS: [0, 0, 1, 1, 0, 1],                        // how many deaths he pretends, by stage: nobody can count on it
     FEIGN: 6,                                      // the deceitful route: the health he gets up with after his first death in a stage
     SOUL_HP: { S: 4, G: 0, F: 3 },                // what a route adds to his health in every stage
     REST_P: 24,                                    // who arrives at a pure route with less health than this starts it with that

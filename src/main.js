@@ -147,7 +147,7 @@
         var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
         unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
       }
-      G.last = {
+      G.last = { stage7: d && d.altar && d.altar.soul ? d.altar.stage : 0,
         won: won, duel: run.duelN, phase: run.phase, act: d && d.altar ? d.altar.act : 0, rivalHp: d ? Math.max(0, d.r.hp) : 0,
         turns: run.stats.turns || 0, score: run.stats.score || 0,
         finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
