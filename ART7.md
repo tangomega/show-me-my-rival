@@ -63,7 +63,7 @@ Reserved colours: red `S`, steel blue `G`, violet `F` mean the three moves. Larg
 | 4 | The Still Water: black water, a moon that fills the sky, everyone who died here standing in it | the moon, behind everything; dark = deep teal; accent = gold | **You.** Your own hood and cloak, life-size, black, the whole body veined with burning gold; the halo behind him | your silhouette, crowned |
 
 ## How it is built
-Picture: `src/gfx/lens7.js` lights three layers (back, bodies, front) on the graphics chip: lamps, rim light, glow, beams cut by the bodies, mist, bent air, grading. The layers are 360 pixels wide, two to a game unit. Code draws in game units; the finer pixel is 0.5.
+Picture: `src/gfx/lens7.js` joins three layers (back, bodies, front) on the graphics chip at 180 pixels wide, one pixel to a game unit, and gives every pixel the nearest colour of the place's own list (`q.pal`). No glow, mist or blur.
 Colours: `src/art/pal7.js` (`R.Pal.R7`). Do not type other colours.
 Places: `src/art/paint7.js` explains `R.Art.PLACE7[id]` and the brushes; one file each, `src/art/place7_<id>.js`. Light: `R.Art.LOOK7[id]`, defined at the end of the same file (it replaces the first draft in `look7.js`).
 Paint things **unlit but shaped**: local colour with soft form shadow. The lens adds the lamps. What should glow is painted in the top one or two tones of its ramp; what must not glow stays below that.
@@ -71,22 +71,46 @@ Without WebGL the three layers are simply stacked, so they must read without lig
 Bodies: `src/art/rig7.js` + `src/art/body7_*.js`. Effects: `src/art/fx7.js`.
 
 ## Effects
-`src/art/fx7.js` paints everything that flies, the halo of blades, the scars and blood on the floor, the afterimages and the impact frame. It paints spans into one buffer of fine pixels and puts that on the layer with one drawImage; six canvases in all, nothing allocated in a frame.
-- **Two clocks.** Shapes (cuts, stars, shock) go on through a hit stop, so none stays on a face; loose things (blood, chips, hot steel) hang in the air and creep. An event keeps a seed and its birth, and each frame works out where every piece is, so a skipped frame changes nothing. New event: `add()` in fx7, one guarded line in `_stage7.js`.
-- **Colour is the move**: S red, G steel blue, F violet, through `TONE` (white, hot, light, main, deep, dark). Steel on steel is gold. White is only the edge and the first two frames.
-- **Every moment has its own shape.** Heavy cut: a wide crescent with threads of air. Light cut: a thin one. Thrust: a lance, thickest near its point. Clash: a cross and a disc of sparks. Parry: one long glint, sparks to one side. Hit: a thorn through the body along the blow. Guard break: a pane that bursts into facets. Posture: a pillar of light and cracked ground. Resist: six rays out of his halo.
-- **He bleeds gold as well**: flecks of it, chips of what he is made of and threads of his cloth, a row for each act in `ACT` with its dust. The player bleeds only blood.
-- **The impact frame** is a drawing made of the two bodies themselves (`hit7.js`, see Blows). The old flat one in fx7 (`field`) is only left for calls the drawings do not take.
-- **Speed is drawn** (`lens7.js`, `look.drag`, `dragX`, `dragY`). In a dash, a chase or a fall the place is cut into bands along the way it runs, each one calm colour; out of its own lights and darks come strokes tapered at both ends, a broad kind and a thin one. They stand on a grid that belongs to the world, not the screen, and change 12 times a second. Bodies and the floor under them stay sharp, the way back takes three frames, a hit stop holds the drawing, and lamps hardly touch it. Nine texture reads, only while something runs.
-- **Never an empty stage**: when both have vanished or sunk (Feint against Feint) `shades()` keeps two shapes, black with one lit edge, that run through each other: on the ground, or up to the waist in water or boards.
-- Lamps and bent air for all of it: `lights()`. The glow is turned down in the first frames of a hit: that frame is a shape, not a glare.
+`src/art/fx7.js` paints everything that flies, the wheel of blades, scars and blood on the floor, the ghosts. The test for all of it: would a pixel artist believe that a person placed these pixels?
+- **Key drawings, not particles.** Every effect is 3 to 5 drawings in 2 or 3 flat colours, set by hand as outlines (`STAR`, `THORN`, `SPLASH`, `PUFF`, `CROWN`, `CHIP`, `PANE`, `LANCE`), first the biggest, then broken, then gone. No alpha, no fade, no thread, no ring in the air (a ring lies on the floor). What flies moves on twos (`on2`). At most 4 sparks and 5 puffs for a blow. A new effect is a new outline, not a formula.
+- **On the finished pixels.** Bodies and things are painted into layers, but effects in front of the bodies are painted straight onto the 180 grid, after the camera has been set: `L.over` = `{ px, on, cover, top, paint, sc }`. So one of their pixels is always one pixel, at any zoom. `sheet()` opens that picture, `open()` a layer; the pen is the same: `pt` and `fill`, `key`, `seg`, `disc`, `box`, `band`, `crescent`.
+- **Two clocks.** Shapes (cuts, stars) go on through a hit stop, so none stays on a face; loose things hang in the air and creep. An event keeps a seed and its birth, so a skipped frame changes nothing. New event: `add()` in fx7, one guarded line in `_stage7.js`.
+- **Colour is the move**: S red, G steel blue, F violet (`TONE`). Steel on steel is bone and ember. White is only the core of the first drawing. Gold is rare: a chip of him, never a cloud.
+- **Every moment has its own shape.** Heavy cut: a wide crescent. Light cut: a narrow one. Thrust: a lance. Clash: a star. Hit: a thorn through the body along the blow, then a splash. Guard break: a pane in facets. Posture: a pillar and cracked ground.
+- **The wheel**: a plain bronze ring, 2 pixels wide, and six blades with one clear outline each: S a sabre, G a slab, F a jag, B a hook; three tones, turned in 16 steps with clean slopes. A spent blade is dark, a lost one is gone. It stays behind his face and is duller than he is.
+- **Light on a blow** is one palette step with a hard edge: the bodies' lamps have two steps, the place gets one flat patch on the floor (`look.pop`, `popX`, `popY`, `popR`). `light(..., place)`: the 7th argument is how much of a lamp the place gets; blows say 0.
+- **Speed is drawn** (`look.drag`, `dragX`, `dragY`): in a dash, a chase or a fall the place turns into a few flat bars, about 13 pixels high, each one true colour of that place, with a thin light one here and there. Three drawings in turn, 13 a second. Bodies and floor stay whole; at the end the bars drop out one after another; a hit stop holds the drawing.
+- **The camera works in whole pixels.** `lens7.js` puts zoom on a ladder of ten sizes and the view on whole pixels of the world; shake and tilt go in steps. Standing still, nothing swims. Do not add a zoom between two steps.
+- **Never an empty stage**: when both have vanished (Feint against Feint) `shades()` keeps two black shapes with one lit edge that run through each other.
+- **Without WebGL** `plain` makes the same picture on the same grid and palette; it only lacks lamps and speed bars.
 
 ## Bodies
 One file per body, `src/art/body7_<id>.js`, ending in one call: `R.Rig7.body('k2', { ... })`. Ids: `k1`..`k7` by act (`k4` = you), `ash7` = the player. Nothing else needs to change: `_stage7.js` asks `R.Art.body7('k' + act, oldId)`, so a body is used as soon as it exists and the old sprite stands in until then. `body7_1.js` is the model to copy.
 
+### The hand-set pixel: how to redo a body (k1 and ash7 are done, k2 .. k7 wait)
+Put `px: true` in the definition. Without it a body is still drawn the old way, at two pixels a unit, and thinned out by the lens. Copy `body7_1.js`.
+
+**The rig then does by itself**
+- It draws on the grid that is shown: 1 pixel a unit while the picture is wide, up to 2 when it is near (`C.D`, read it when you draw, never write `* 2`). A standing body is about 36 (you) or 55 (he) pixels high. Every pixel of it is one pixel of the screen.
+- Joints, limb widths, cloth knots and the head stand on whole pixels; a knot of cloth moves only when it is well on its way to the next one.
+- `C.cap` has three flat planes: light above and ahead, body colour, shade. `C.mat([dark, middle, light], 0, 3)` is all a material needs. In `col` of a cloth the light is one value for a whole fold.
+- Steel (`C.blade`, `bladeu` its width in units) lies only on slopes with even steps, white edge, one tone. Your own weapon: walk `K.bn : K.bm` as `sword()` in body7_ash.js does.
+- Last: no spur, no pit, no lone pixel; a dark line where parts overlap; a black outline that turns into a dark tone of the thing on its upper edge. What `C.px`, `C.line`, `C.set`, `C.stamp` put down is never tidied away.
+- The pose clock: 15 drawings a second, cloth and position too, in idle, tells, taunts, bows, kneeling, death and held tails (`CALM` in rig7.js), every frame in blows, leaps and falls. New key poses are never late. Each key of a tell is held for a third of its frame.
+
+**The body file must**
+- Use 12 to 15 colours, listed at the top, the same in all clips; three tones a form. Every one of them must also be in the `PAL` of the places the body stands in, or the lens swaps it (missing wood 4 turns the player's linen gold).
+- Cloth: `C.folds([from U, tone, ...])`, four to six stripes on the side you see, each at least 0.05 of U wide; a hem of one flat band or a few big teeth. No sine, no noise, no weave, nothing by `X`, `Y`.
+- Face: set it down in a small array and place it with `C.stamp` (it slides rows and columns, so a line stays a line). 8 x 11 at `C.D` 1. Lids: two lines, one pixel thick, 3 long; shade of the nose; mouth 3; one crack. Past 20 degrees of tilt leave out nose and mouth. Tilts go in steps (`C.step(K.r, 12)`). A hood is flat polygons: shape, shade, light, opening (body7_ash.js).
+- Nothing thinner than a unit, no part under 2 x 2 pixels, hands 3 x 3. If a detail needs a second look at 1:1, take it out. Glass, chains and strings are lines and whole panes, no dots.
+- Remove code that reads or writes the buffer at a fixed `* 2` (k2, k3, k4, k6, k7 have some, `C.calm` too).
+- Look at it with `film7.js strip` at 180 pixels first, enlarged second.
+
+Outside the rig nothing changes: `s.ix`, stills and `frameImg` are always handed out at 2 a unit.
+
 **Nothing is a sprite sheet.** Each frame: pose (in between two key poses) -> skeleton `K` -> live cloth -> pixels in one indexed buffer -> outline -> one drawImage. Silhouette, reflection, impact frame and white flash are the same pixels in other colours, so they need no work. Budget: under 2 ms a frame in `bench`, no allocation in `draw` (no array or function literals: put them outside).
 
-**Space.** Game units, x forward (authored facing right), **y up from the floor**, z towards the viewer. Two fine pixels a unit. The picture reaches 74 units to each side, 106 up and 11 down; longer things are cut off.
+**Space.** Game units, x forward (authored facing right), **y up from the floor**, z towards the viewer. Two fine pixels a unit (px bodies: `C.D`). The picture reaches 74 units to each side, 106 up and 11 down; longer things are cut off.
 
 ### The definition (everything has a default)
 | Field | What |
@@ -153,24 +177,24 @@ Wind for all: `R.Art.wind7`, units a second.
 ## Blows
 `src/art/hit7.js`. In a phrase: `kit.hit.<call>`, outside `st.hit`. Every argument may be left out: place, move colour, direction and weight then come from the blow of this exchange. Any call may be made in any act; it does nothing in fast-forward.
 
-You get these without a call: an ink drawing, chips, crack or slabs or dust wall, lamp and gust on a heavy blow (S cracks the floor, G lifts slabs, F rolls dust; `how: 'slam'` does all of it); hot edges after steel; the place going dark before a heavy; limb smears, stretch, squash after a fall of 34 units; speed streaks behind a dash. Small blows get a few chips. `c.nopeak = true` on the exchange keeps the drawings away.
+You get these without a call: an impact drawing, chips, crack or slabs or dust wall, lamp and gust on a heavy blow (S cracks the floor, G lifts slabs, F rolls dust; `how: 'slam'` does all of it); one hot edge after steel; the place going dark in steps before a heavy; limb smears in one or two flat colours, stretch, squash after a fall of 34 units; speed bars behind a dash. Small blows get a few chips. `c.nopeak = true` on the exchange keeps the drawings away.
 
 | Call | What |
 |---|---|
-| `peak('split')`, `peak({ kind, w, m, x, y, d, ang })` | one ink drawing, two for a fatal blow. Kinds: `sweep` (both, the blow from edge to edge), `under` (from the floor, lines run to the contact), `split` (the picture is cut and slips), `hands` (near), `flung` (the struck one alone in the air), `lock` (steel on steel, near). The old names still work. No kind = the next out of a bag, never the last one again. `w` 0 light, 1 heavy, 2 fatal; `m` `S G F X`. Call it at the contact, before or in the same frame as the hold |
+| `peak('split')`, `peak({ kind, w, m, x, y, d, ang })` | one impact drawing, two for a fatal blow. Four kinds: `sweep` (both, the blow from edge to edge), `split` (the picture is cut and has slipped), `flung` (the struck one alone in the air), `lock` (steel on steel, near). Old names (`under`, `hands`, `burst` ...) lead to one of these. No kind = the next out of a bag, never the last one again. `w` 0 light, 1 heavy, 2 fatal; `m` `S G F X`. Call it at the contact, before or in the same frame as the hold |
 | `slabs(x, d, pw)` | floor plates jump along the blow and stay broken |
 | `chips(x, y, d, pw)` | splinters of the act's floor or of him |
 | `dust(x, d, pw)` | a rolling front; no `d` = both ways. Water in acts 2 and 4 |
-| `gash(x, d, n)` | a glowing crack n units long, cools in 1.5 s |
+| `gash(x, d, n)` | a hot crack n units long, cools in 1.5 s |
 | `after(x, d, pw)` | shreds of cloth, grit from above |
-| `lamp(x, y, pw, m)` | the blow lights bodies and place |
+| `lamp(x, y, pw, m)` | the blow lights the bodies, one step |
 | `hush(sec, k)` | the place darkens before it, k 0..1 |
-| `hot(x, y, pw)` | edges glow where steel met |
-| `speed(sec, d, down)` | streaks behind sharp bodies |
+| `hot(x, y, pw)` | a hot edge where steel met, two drawings |
+| `speed(sec, d, down)` | speed bars behind whole bodies |
 | `gust(d, pw)` | cloth, candles and rain lean away |
 
-**How a drawing is made.** No figure is drawn by hand: each body, in the pose and cloth of that instant, is read as two fields (how much body, how much light on it) and inked anew at any size: a quarter of it paper, a fifth accent, the rest ink, whatever its costume. Steel is ruled separately and never trembles. A camera (`C`: zoom, roll, `ky` from below, a swelling lens) and a stroke (`Z`) complete it: S one bowed sweep, G a blunt block that stops at the contact, F two thin lines that cross, steel on steel one from each side. A new composition is one line in `DRAW`: set the camera, the stroke and the ground (`J`), no shapes. If it needs a symbol to be understood, leave it out. Look at it in all seven acts: the poses change, the drawing with them.
-Cost: worked out twice in its life, about 10 to 25 ms each on a desktop without a graphics chip, inside a hit stop; where it costs more than 14 ms it is worked out once.
+**How a drawing is made.** Two or three flat colours: black, the ground, and a paper white for steel and the light on a body. Each body, in the pose and cloth of that instant, is read as two fields (how much body, how much light on it) and cut out of paper at the size of the finished pixels. Then the scissors: `clean` gives every lone pixel to its neighbours, `crumbs` removes every patch under 14 pixels. No lines, no spatter, no brush. A camera (`C`: zoom, roll, `ky` from below) and a stroke (`Z`) complete it. A new composition is one line in `DRAW`; it must read as big black shapes in a twentieth of a second. Look at it in all seven acts: the poses change, the drawing with them.
+Cost: worked out twice in its life, inside a hit stop; where it costs more than 14 ms it is worked out once.
 
 `pw` is 0.35 (nothing) to 1.6 (the last blow); from 1.05 it counts as heavy.
 
