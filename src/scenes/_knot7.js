@@ -118,7 +118,7 @@
       o = ask_.o; p = S.press === 'B'; c = col(o.lead);
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       if (o.end) for (s = 0; s < 3; s++) ends(g, 31 + s * 59, o.end[MOVES[s]]);                    // the last choice: how it ends, over each of your moves
-      else { cell(g, 31, 'WIN', o.lead + 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', o.lead - 1, o.next); }
+      else { cell(g, 31, 'WIN', 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', -1, o.next); }
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
       R.Font.draw(g, o.pot + ' DAMAGE HANGS OVER ' + (o.lead > 0 ? 'IT' : o.lead < 0 ? 'YOU' : 'YOU BOTH'), 90, L.arenaY + 3, c, C2);
       strings(g, L.arenaY + 13); said(g, L.arenaY + 23); p = S.press === 'B';

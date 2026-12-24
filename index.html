@@ -21039,7 +21039,7 @@ six_4: { name: "NOTHING THERE", line: "That blow found nothing. You gain a pip, 
 toll: { name: "THE TOLL", line: "When the count ends, it shows no stance, and damage and strain are doubled." },
 toll_2: { name: "HOLD THE BELL", line: "A clash stops the count for a turn." },
 wager: { name: "THE WAGER", line: "It bets that you repeat your last move. Repeat it and lose: the stake is added." },
-strings: { name: "THE STRINGS", line: "Each move you play is gone. Win more often than it, and the blow falls on it." },
+strings: { name: "THE STRINGS", line: "Each move you play is gone. The blow hangs over whoever lost last." },
 wager_2: { name: "THE STAKE", line: "Win with another move and the stake is yours to deal. Each repeat raises it, up to 3." },
 late: { name: "THE LATE MIRROR", line: "The move you played last turn strikes again, against this turn's blow." },
 late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }
@@ -21360,7 +21360,7 @@ nearLine: nearLine, nearHead: function (k) { return k > 1 ? k + ' FIGHTS AWAY' :
 never: 'NEVER MET', isNew: 'NEW', metCount: ' MET',
 waits: 'In fight 4 it comes back, scarred.', waitsName: '{name} is in fight 4.', nextCarry: 'The next one already knows {move}.', nextCarryB: 'The next one is born bandaged.',
 fell: { shape: 'It cut you out of the picture.', house: 'It pushed harder, and the house came down on you.', press: 'The blow you held on to came back.', row: 'Its row of blows went on too long.', knot: 'You were on the wrong end of the strings.', echo: 'The same second killed you.' },
-fellTip: { shape: 'It knows what each place is worth. Hide where it does not pay to look.', house: 'Count what it has left. Whoever saved more breath has the last pass.', press: 'Let go of it sooner. Half a blow is a blow.', row: 'Give way before the fourth. Half of it hurts less than all.', knot: 'Cut the strings while they are few.', echo: 'It has seen that second. Play what it has not.' },
+fellTip: { shape: 'It knows what each place is worth. Hide where it does not pay to look.', house: 'Count what it has left. Whoever saved more breath has the last pass.', press: 'Let go of it sooner. Half a blow is a blow.', row: 'Give way before the fourth. Half of it hurts less than all.', knot: 'Let go while the blow hangs over it, not over you.', echo: 'It has seen that second. Play what it has not.' },
 killed: 'WHAT KILLED YOU', tryThis: 'TRY THIS', diedAt: 'FIGHT {duel} OF 7 · IT HAD {hp} HP LEFT', readYou: 'I read you {reads} times in {turns} turns.', readOnce: 'I read you once in {turns} turns.', notRead: 'I never even read you. You just lost the exchanges.',
 wearMask: 'A new face for you: SETTINGS.', wearArena: 'A new place to fight: SETTINGS.',
 unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
@@ -25617,6 +25617,7 @@ function count(s, m) { return s.split(m).length - 1; }
 function half(n) { return Math.ceil(n * T.GIVE); }
 function habit(moves, m) { var n = { S: 0, G: 0, F: 0 }, i, b = m; for (i = 0; i < moves.length; i++) n[moves[i]]++; for (i = moves.length - 1; i >= 0; i--) if (n[moves[i]] > n[b]) b = moves[i]; return b; }
 function won(pm, rm) { return pm === rm ? 0 : BEATS[pm] === rm ? 1 : -1; }
+function swing(lead, pm, rm) { return won(pm, rm) || lead; }
 function can(duel, res) {
 var a = duel && duel.altar, w = res && res.winner;
 if (!a || a.soul || a.act !== 6 || a.knot || a.knots || duel.over || !w || res.stagger || res.beat !== null && res.beat !== undefined || R.Altar.owes(duel, null)) return false;
@@ -25631,15 +25632,15 @@ return a.knot;
 function range(p, r, lead) {
 var lo = 9, hi = -9;
 if (!p) return [lead, lead];
-kinds(p).forEach(function (a) { kinds(r).forEach(function (b) { var q = range(p.replace(a, ''), r.replace(b, ''), lead + won(a, b)); lo = Math.min(lo, q[0]); hi = Math.max(hi, q[1]); }); });
+kinds(p).forEach(function (a) { kinds(r).forEach(function (b) { var q = range(p.replace(a, ''), r.replace(b, ''), swing(lead, a, b)); lo = Math.min(lo, q[0]); hi = Math.max(hi, q[1]); }); });
 return [lo, hi];
 }
-function decided(k) { if (k.p.length === 1) return Math.abs(k.lead) > 1; var q = range(k.p, k.r, k.lead); return q[0] > 0 || q[1] < 0 || !q[0] && !q[1]; }
+function decided(k) { if (k.p.length === 1) return false; var q = range(k.p, k.r, k.lead); return q[0] > 0 || q[1] < 0 || !q[0] && !q[1]; }
 function worth(p, r, lead, pot, n, memo) {
 var k = p + r + lead, v, o, b;
 if (k in memo) return memo[k];
 if (!p || p.length > 1 && n && decided({ p: p, r: r, lead: lead })) return lead > 0 ? -pot : lead < 0 ? pot : 0;
-if (p.length === 1) v = worth('', '', lead + won(p, r), pot, n + 1, memo);
+if (p.length === 1) v = worth('', '', swing(lead, p, r), pot, n + 1, memo);
 else {
 o = table(p, r, lead, pot, n, memo); v = R.Brain.equilibrium(o, kinds(r), kinds(p)).value; b = lead > 0 ? -pot : lead < 0 ? half(pot) : 0; v = Math.min(v, b);
 }
@@ -25647,7 +25648,7 @@ return (memo[k] = v);
 }
 function table(p, r, lead, pot, n, memo) {
 var o = {}, i, j, a, b;
-for (i = 0; i < 3; i++) { a = MOVES[i]; o[a] = {}; for (j = 0; j < 3; j++) { b = MOVES[j]; o[a][b] = r.indexOf(a) >= 0 && p.indexOf(b) >= 0 ? worth(p.replace(b, ''), r.replace(a, ''), lead + won(b, a), pot + T.GROW[n], n + 1, memo) : 0; } }
+for (i = 0; i < 3; i++) { a = MOVES[i]; o[a] = {}; for (j = 0; j < 3; j++) { b = MOVES[j]; o[a][b] = r.indexOf(a) >= 0 && p.indexOf(b) >= 0 ? worth(p.replace(b, ''), r.replace(a, ''), swing(lead, b, a), pot + T.GROW[n], n + 1, memo) : 0; } }
 return o;
 }
 function payoff(duel) { var k = of(duel); return table(k.p, k.r, k.lead, k.pot, k.n, {}); }
@@ -25667,7 +25668,7 @@ o = { p: k.p, r: k.r, lead: k.lead, pot: k.pot, next: k.pot + T.GROW[k.n], left:
 o.kills = k.lead > 0 && k.pot >= duel.r.hp; o.outDead = k.lead < 0 && o.out >= duel.p.hp;
 for (i = 0; i < 3; i++) { m = MOVES[i]; o.n[m] = count(k.p, m); }
 if (o.left === 1) {
-o.end = {}; kinds(k.p).forEach(function (a) { o.end[a] = {}; kinds(k.r).forEach(function (b) { o.end[a][b] = k.lead + won(a, b) + won(k.p.replace(a, ''), k.r.replace(b, '')); }); });
+o.end = {}; kinds(k.p).forEach(function (a) { o.end[a] = {}; kinds(k.r).forEach(function (b) { o.end[a][b] = swing(swing(k.lead, a, b), k.p.replace(a, ''), k.r.replace(b, '')); }); });
 }
 return o;
 }
@@ -25689,10 +25690,10 @@ return k.lead > 0 ? fall(duel, 'r', k.pot) : k.lead < 0 ? fall(duel, 'p', half(k
 function play(duel, pm, rm) {
 var k = of(duel), o = { pm: pm, rm: rm, winner: null, clash: pm === rm, was: k.lead, lead: k.lead, pot: k.pot, n: k.n, last: null, done: false, fall: null, over: null, turn: key(duel) }, w;
 w = won(pm, rm); o.winner = w > 0 ? 'p' : w < 0 ? 'r' : null;
-k.p = k.p.replace(pm, ''); k.r = k.r.replace(rm, ''); k.lead += w; k.pot += T.GROW[k.n]; k.n++; k.path += o.winner || 'c'; o.lead = k.lead; o.pot = k.pot;
+k.p = k.p.replace(pm, ''); k.r = k.r.replace(rm, ''); k.lead = w || k.lead; k.pot += T.GROW[k.n]; k.n++; k.path += o.winner || 'c'; o.lead = k.lead; o.pot = k.pot;
 if (decided(k)) { o.done = true; o.fall = fall(duel, k.lead > 0 ? 'r' : k.lead < 0 ? 'p' : 'x', k.pot); }
 else if (k.p.length === 1) {
-w = won(k.p, k.r); o.last = { pm: k.p, rm: k.r, winner: w > 0 ? 'p' : w < 0 ? 'r' : null, clash: !w, lead: k.lead + w }; w = o.last.lead;
+w = won(k.p, k.r); o.last = { pm: k.p, rm: k.r, winner: w > 0 ? 'p' : w < 0 ? 'r' : null, clash: !w, lead: w || k.lead }; w = o.last.lead;
 o.done = true; o.fall = fall(duel, w > 0 ? 'r' : w < 0 ? 'p' : 'x', k.pot);
 }
 o.over = duel.over;
@@ -29978,7 +29979,7 @@ if (!ask_ || !S.input) return;
 o = ask_.o; p = S.press === 'B'; c = col(o.lead);
 g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
 if (o.end) for (s = 0; s < 3; s++) ends(g, 31 + s * 59, o.end[MOVES[s]]);
-else { cell(g, 31, 'WIN', o.lead + 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', o.lead - 1, o.next); }
+else { cell(g, 31, 'WIN', 1, o.next); cell(g, 90, 'TIE', o.lead, o.next); cell(g, 149, 'LOSE', -1, o.next); }
 g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
 R.Font.draw(g, o.pot + ' DAMAGE HANGS OVER ' + (o.lead > 0 ? 'IT' : o.lead < 0 ? 'YOU' : 'YOU BOTH'), 90, L.arenaY + 3, c, C2);
 strings(g, L.arenaY + 13); said(g, L.arenaY + 23); p = S.press === 'B';

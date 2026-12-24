@@ -4,12 +4,12 @@
 // the boards, and it hangs between you. Each of you hangs by four strings: a Strike, a Guard, a Feint, and one more of what each has played most in this movement.
 // Everybody sees all of them.
 //   A move is a string. What you play snaps, and so does what he plays: nothing comes twice, and what is left is known.
-//   Every exchange makes the blow heavier (GROW). Whoever has won more of them is not under it.
-//   With one string each nobody chooses any more: they play themselves, and the one who is behind falls, with all of it. Even: both fall, with half of it each, he first.
+//   Every exchange makes the blow heavier (GROW). It hangs over whoever lost the last one that had a winner.
+//   With one string each nobody chooses any more: they play themselves, and the one it hangs over falls, with all of it.
 //   It falls at once when nothing the two of them can still play would change who is behind.
 // Before that you may let go (B): ahead, he takes what hangs there now; behind, you take it; even, nobody takes anything.
 //
-// State: duel.altar.knot = { p, r: the strings left ('FGSS'), lead: exchanges won by you less those won by him, pot, n: exchanges so far, by: who hit first, first: with what, path } while it is open;
+// State: duel.altar.knot = { p, r: the strings left ('FGSS'), lead: 1 while it hangs over him, -1 while it hangs over you, pot, n: exchanges so far, by: who hit first, first: with what, path } while it is open;
 // duel.altar.knots: how many this movement has had. Plain data, saved with the duel.
 (function (R) {
   'use strict';
@@ -31,6 +31,8 @@
   // What a side has played most, the latest of them if several: its habit is the string it has twice
   function habit(moves, m) { var n = { S: 0, G: 0, F: 0 }, i, b = m; for (i = 0; i < moves.length; i++) n[moves[i]]++; for (i = moves.length - 1; i >= 0; i--) if (n[moves[i]] > n[b]) b = moves[i]; return b; }
   function won(pm, rm) { return pm === rm ? 0 : BEATS[pm] === rm ? 1 : -1; }
+  // Over whom it hangs after this exchange: a clash changes nothing
+  function swing(lead, pm, rm) { return won(pm, rm) || lead; }
 
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner;
@@ -49,17 +51,17 @@
   function range(p, r, lead) {
     var lo = 9, hi = -9;
     if (!p) return [lead, lead];
-    kinds(p).forEach(function (a) { kinds(r).forEach(function (b) { var q = range(p.replace(a, ''), r.replace(b, ''), lead + won(a, b)); lo = Math.min(lo, q[0]); hi = Math.max(hi, q[1]); }); });
+    kinds(p).forEach(function (a) { kinds(r).forEach(function (b) { var q = range(p.replace(a, ''), r.replace(b, ''), swing(lead, a, b)); lo = Math.min(lo, q[0]); hi = Math.max(hi, q[1]); }); });
     return [lo, hi];
   }
-  function decided(k) { if (k.p.length === 1) return Math.abs(k.lead) > 1; var q = range(k.p, k.r, k.lead); return q[0] > 0 || q[1] < 0 || !q[0] && !q[1]; }
+  function decided(k) { if (k.p.length === 1) return false; var q = range(k.p, k.r, k.lead); return q[0] > 0 || q[1] < 0 || !q[0] && !q[1]; }
 
   // What a position is worth to the Rival, in health, when both play it as well as it can be played. Everything it needs hangs there for all to see.
   function worth(p, r, lead, pot, n, memo) {
     var k = p + r + lead, v, o, b;
     if (k in memo) return memo[k];
     if (!p || p.length > 1 && n && decided({ p: p, r: r, lead: lead })) return lead > 0 ? -pot : lead < 0 ? pot : 0;
-    if (p.length === 1) v = worth('', '', lead + won(p, r), pot, n + 1, memo);
+    if (p.length === 1) v = worth('', '', swing(lead, p, r), pot, n + 1, memo);
     else {
       o = table(p, r, lead, pot, n, memo); v = R.Brain.equilibrium(o, kinds(r), kinds(p)).value; b = lead > 0 ? -pot : lead < 0 ? half(pot) : 0; v = Math.min(v, b);
     }
@@ -67,7 +69,7 @@
   }
   function table(p, r, lead, pot, n, memo) {
     var o = {}, i, j, a, b;
-    for (i = 0; i < 3; i++) { a = MOVES[i]; o[a] = {}; for (j = 0; j < 3; j++) { b = MOVES[j]; o[a][b] = r.indexOf(a) >= 0 && p.indexOf(b) >= 0 ? worth(p.replace(b, ''), r.replace(a, ''), lead + won(b, a), pot + T.GROW[n], n + 1, memo) : 0; } }
+    for (i = 0; i < 3; i++) { a = MOVES[i]; o[a] = {}; for (j = 0; j < 3; j++) { b = MOVES[j]; o[a][b] = r.indexOf(a) >= 0 && p.indexOf(b) >= 0 ? worth(p.replace(b, ''), r.replace(a, ''), swing(lead, b, a), pot + T.GROW[n], n + 1, memo) : 0; } }
     return o;
   }
   // What he seals against: value to the Rival by [his move][the player's].
@@ -92,7 +94,7 @@
     o.kills = k.lead > 0 && k.pot >= duel.r.hp; o.outDead = k.lead < 0 && o.out >= duel.p.hp;
     for (i = 0; i < 3; i++) { m = MOVES[i]; o.n[m] = count(k.p, m); }
     if (o.left === 1) {                          // the last choice: what is left after it plays itself, so its end is known. end[yours][his]: > 0 he falls, < 0 you, 0 both
-      o.end = {}; kinds(k.p).forEach(function (a) { o.end[a] = {}; kinds(k.r).forEach(function (b) { o.end[a][b] = k.lead + won(a, b) + won(k.p.replace(a, ''), k.r.replace(b, '')); }); });
+      o.end = {}; kinds(k.p).forEach(function (a) { o.end[a] = {}; kinds(k.r).forEach(function (b) { o.end[a][b] = swing(swing(k.lead, a, b), k.p.replace(a, ''), k.r.replace(b, '')); }); });
     }
     return o;
   }
@@ -117,10 +119,10 @@
   function play(duel, pm, rm) {
     var k = of(duel), o = { pm: pm, rm: rm, winner: null, clash: pm === rm, was: k.lead, lead: k.lead, pot: k.pot, n: k.n, last: null, done: false, fall: null, over: null, turn: key(duel) }, w;
     w = won(pm, rm); o.winner = w > 0 ? 'p' : w < 0 ? 'r' : null;
-    k.p = k.p.replace(pm, ''); k.r = k.r.replace(rm, ''); k.lead += w; k.pot += T.GROW[k.n]; k.n++; k.path += o.winner || 'c'; o.lead = k.lead; o.pot = k.pot;
+    k.p = k.p.replace(pm, ''); k.r = k.r.replace(rm, ''); k.lead = w || k.lead; k.pot += T.GROW[k.n]; k.n++; k.path += o.winner || 'c'; o.lead = k.lead; o.pot = k.pot;
     if (decided(k)) { o.done = true; o.fall = fall(duel, k.lead > 0 ? 'r' : k.lead < 0 ? 'p' : 'x', k.pot); }
     else if (k.p.length === 1) {
-      w = won(k.p, k.r); o.last = { pm: k.p, rm: k.r, winner: w > 0 ? 'p' : w < 0 ? 'r' : null, clash: !w, lead: k.lead + w }; w = o.last.lead;
+      w = won(k.p, k.r); o.last = { pm: k.p, rm: k.r, winner: w > 0 ? 'p' : w < 0 ? 'r' : null, clash: !w, lead: w || k.lead }; w = o.last.lead;
       o.done = true; o.fall = fall(duel, w > 0 ? 'r' : w < 0 ? 'p' : 'x', k.pot);
     }
     o.over = duel.over;
