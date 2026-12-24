@@ -17,13 +17,13 @@ There is no neutral button: neutral is what mixing gives. The challenge of a roo
 | fight | piece of the seventh |
 |---|---|
 | 1 | stage 1: Strike the Six you killed, Guard the altar with a true first stance, Feint he waits in your body |
-| 2 | stage 4: Strike the Toll, Guard the Wager, Feint the Late Mirror |
-| 3 | stage 3, by the same table; and what he brings |
-| 4 | what you carry |
+| 2 | stage 5: Strike the Toll, Guard the Wager, Feint the Late Mirror |
+| 3 | stage 4, by the same table; and what he brings |
+| 4 | stage 3, from the two places the others left; what you carry |
 | 5 | stage 2, by the same table; and how the last stage begins (`replay`) |
-| 6 | the rule his last stage (5) brings back |
+| 6 | the rule his last stage brings back |
 
-A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, fight 5 last, and what fight 5 chose is met first, so the newest choice shows soonest. A mixed run and a pure route have five stages, a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
+A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, then 3, then 5, and fight 4 takes one of the two that are left, so fights 2, 3 and 5 give three different fights each and one place is left out. What fight 5 chose is met first. A mixed run has six stages (`form`, 111 orders in all), a pure route five; a mixed save of five stages keeps them, with their causes (`OLD`), a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
 
 27 orders under two openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
 

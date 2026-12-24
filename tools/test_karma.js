@@ -18,24 +18,25 @@ console.log('== 1. every ending sets a piece of its own');
   const sig = run => { const d = run.duel, c = RUN.cfg(run, d), four = RUN.startPhase(Object.assign(at7(run.scars.map(x => x.blow).join(''), 3)), RUN.phaseCount(run), { rebuild: true }); return J([run.form7, run.lead7, d.altar.soul, four.altar.rule, c.honesty, d.p.boons, d.r.boons, d.p.counters, d.r.counters]); };
   for (let n = 0; n < 729; n++) {
     const s = [0, 1, 2, 3, 4, 5].map(i => W[Math.floor(n / Math.pow(3, i)) % 3]).join(''), f = K.form(scars(s)); all.add(f.join());
-    const want = []; for (const b of s[1] + s[2] + s[4]) want.push(K.placeOf(b, want));
+    const want = []; for (const b of s[1] + s[2] + s[4] + s[3]) want.push(K.placeOf(b, want));
     if (/^(.)\1{5}$/.test(s)) { eq(f, [1, want[0], want[1], want[2], 4], 'a pure route has five stages'); sigs[s] = sig(at7(s, 1)); continue; }
-    eq(f, [s[0] === 'S' ? 8 : 1].concat(want.slice().reverse(), 4), 'form of ' + s); eq(new Set(f).size, 5, 'no place twice');
-    for (const b of W) if (b !== s[4]) { const g = K.form(scars(s.slice(0, 4) + b + s[5])); ok(g[1] !== f[1] && (K.pure(scars(s.slice(0, 4) + b + s[5])) || g[2] === f[2] && g[3] === f[3]), 'fight 5 alone changes stage 2: ' + s + ' / ' + b); }
+    eq(f, [s[0] === 'S' ? 8 : 1, want[2], want[3], want[1], want[0], 4], 'form of ' + s); eq(new Set(f).size, 6, 'no place twice');
+    for (const b of W) if (b !== s[4]) { const g = K.form(scars(s.slice(0, 4) + b + s[5])); ok(g[1] !== f[1] && (K.pure(scars(s.slice(0, 4) + b + s[5])) || g[3] === f[3] && g[4] === f[4]), 'fight 5 changes stage 2, and leaves 4 and 5: ' + s + ' / ' + b); }
     sigs[s] = sig(at7(s, 1));
   }
-  eq(all.size, 57, '27 middles under two openings, and the three pure ones');
+  eq(all.size, 2 * new Set([...all].filter(f => f[0] === '1' && f.split(',').length === 6).map(f => f.slice(2))).size + 3, 'the same middles under two openings, and the three pure ones'); console.log('  ' + all.size + ' orders of the places');
   let same = 0; for (const s in sigs) for (let i = 0; i < 6; i++) for (const b of W) if (b !== s[i] && sigs[s.slice(0, i) + b + s.slice(i + 1)] === sigs[s]) { if (!same++) console.log('  the same fight: ' + s + ' with fight ' + (i + 1) + ' ended ' + b); }
   eq(same, 0, 'another ending in any one fight is another seventh fight'); eq(new Set(Object.values(sigs)).size, 729, 'and no two runs share one');
-  eq([K.stage(scars('S'), 4), K.stage(scars('SG'), 4), K.stage(scars('SG'), 3), K.form(scars('SGFS')), K.form(scars('SGFSF'))], [null, 6, null, null, [8, 3, 7, 6, 4]], 'nothing is said before its fight is won');
+  eq([K.stage(scars('S'), 5), K.stage(scars('SG'), 5), K.stage(scars('SG'), 4), K.form(scars('SGFS')), K.form(scars('SGFSF')), K.stage(scars('SG'), 4, 5)], [null, 6, null, null, [8, 3, 5, 7, 6, 4], 6], 'nothing is said before its fight is won');
   eq([K.form(null), K.recital(scars('SGFSG')), K.cause([], 2)], [null, null, null], 'and nothing from nothing');
   eq(K.cause(scars('SGFSgB'), 2), { n: 5, blow: 'G', room: 'wake', met: true, betrayed: false, twice: true }, 'the ending that called it');
-  const run = at7('SGFSFB', 1); eq([run.form7, RUN.omen(run), RUN.cause7(run, 2).n, RUN.cause7(run, 3).n, RUN.cause7(run, 4).n, RUN.cause7(run, 5).n], [[8, 3, 7, 6, 4], 3, 5, 3, 2, 6], 'on the run');
+  const run = at7('SGFSFB', 1); eq([run.form7, RUN.omen(run), RUN.cause7(run, 2).n, RUN.cause7(run, 3).n, RUN.cause7(run, 4).n, RUN.cause7(run, 5).n, RUN.cause7(run, 6).n], [[8, 3, 5, 7, 6, 4], 3, 5, 4, 3, 2, 6], 'on the run');
+  run.form7 = [8, 3, 7, 6, 4]; eq([2, 3, 4, 5].map(k => RUN.cause7(run, k).n), [5, 3, 2, 6], 'a stored fight of five stages keeps them, and their causes');
   run.form7 = [1, 2, 5, 4]; eq([RUN.cause7(run, 2), RUN.cause7(run, 3)], [null, null], 'a stage no ending called names none');
 }
 console.log('== 2. a challenge met makes its stage fiercer');
 for (const [c, id] of [['s', 5], ['g', 6], ['f', 7]]) {
-  const plain = at7('S' + c.toUpperCase() + 'FS' + (c === 's' ? 'G' : 'S') + 'B', 4), met = at7('S' + c + 'FS' + (c === 's' ? 'G' : 'S') + 'B', 4), a = plain.duel.altar, b = met.duel.altar;
+  const plain = at7('S' + c.toUpperCase() + 'FS' + (c === 's' ? 'G' : 'S') + 'B', 5), met = at7('S' + c + 'FS' + (c === 's' ? 'G' : 'S') + 'B', 5), a = plain.duel.altar, b = met.duel.altar;
   eq([a.act, a.fierce, b.act, b.fierce], [id, false, id, true], 'stage ' + id);
   ok(A.sane(b) && RUN.cfg(met, met.duel).cards.indexOf('fierce_' + id) >= 0 && RUN.cfg(plain, plain.duel).cards.indexOf('fierce_' + id) < 0, 'and a card says so');
   eq(['TOLL_X', 'LATE', 'HEAVY', 'GRAB'].map(k => A.tuned(met.duel, k)), ['TOLL_X', 'LATE', 'HEAVY', 'GRAB'].map(k => K.TUNE[k]), 'its numbers');
@@ -47,7 +48,7 @@ for (const [c, id] of [['s', 5], ['g', 6], ['f', 7]]) {
 console.log('== 3. the recital');
 let turns = 0;
 for (let n = 0; n < 240; n++) {
-  const rng = R.RNG.create(900 + n), s = [0, 0, 0, 0, 0, 0].map(() => rng.pick('SGFBsgfb'.split(''))).join(''), run = at7(s, 5, n + 1), skill = n % 4, br = R.Brain.create({}); let d = run.duel;
+  const rng = R.RNG.create(900 + n), s = [0, 0, 0, 0, 0, 0].map(() => rng.pick('SGFBsgfb'.split(''))).join(''), run = at7(s, 6, n + 1), skill = n % 4, br = R.Brain.create({}); let d = run.duel;
   d.p.hp = d.p.maxHp = 60;
   eq(RUN.cfg(run, d).cards, ['recital'], 'one card'); const hp = d.r.hp, wheel = J(d.altar.wheel), owed = d.altar.owed, five = s[4].toUpperCase(), order = five === 'G' ? [3, 4, 5] : five === 'F' ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5]; let right = 0;
   eq(d.altar.play.grim, five === 'S', 'grim after a ruthless fifth');
@@ -66,7 +67,7 @@ for (let n = 0; n < 240; n++) {
   ok(d.altar.play === null && A.wheel(d) && J(d.altar.wheel) === wheel && d.altar.owed === owed && d.r.hp >= hp - 6 * K.TUNE.RIGHT - 2, 'then the fight begins as it would have');
   C.beginTurn(d); { const lean = K.trait(run.scars); eq(d.altar.trait, lean, 'the last stage is what most of the six were'); ok(RUN.tell(run, d, null).indexOf(lean ? 'lean_' + lean : 'open_mind') >= 0, 'and its own cards come'); }
 }
-{ const run = at7('SGFSFB', 5); run.scars.length = 0; RUN.startPhase(run, 5, { rebuild: true }); eq([run.duel.altar.play, RUN.cfg(run, run.duel).cards], [null, ['open_mind', 'returns']], 'without six endings the last stage is as before'); }
+{ const run = at7('SGFSFB', 6); run.scars.length = 0; RUN.startPhase(run, 6, { rebuild: true }); eq([run.duel.altar.play, RUN.cfg(run, run.duel).cards], [null, ['open_mind', 'returns']], 'without six endings the last stage is as before'); }
 console.log('  ' + turns + ' turns');
 
 console.log('== 4. the three pure routes');

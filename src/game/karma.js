@@ -13,15 +13,19 @@
 
   var KINDS = ['S', 'G', 'F', 'B'], CHARS = ['S', 'G', 'F'], FIGHTS = 6;
   var STAGE = { S: 5, G: 6, F: 7, B: 2 };          // the movement of the seventh fight (R.Run.MOVEMENTS) each character calls
-  var PLACES = { S: [5, 2, 3], G: [6, 2, 3], F: [7, 3, 2], B: [2, 3, 5] };        // and the ones it calls when that one is taken already, in this order
+  var PLACES = { S: [5, 2, 3, 6, 7], G: [6, 2, 3, 7, 5], F: [7, 3, 2, 5, 6], B: [2, 3, 5, 7, 6] };        // and the ones it calls when that one is taken already, in this order
   // Where the Toll is taken, G has the last two the other way round: so no two characters ever call the same place at the same point.
-  function placeOf(k, used) { var l = PLACES[k]; if (k === 'G' && used.indexOf(5) >= 0) l = [6, 3, 2]; return l.filter(function (x) { return used.indexOf(x) < 0; })[0]; }
-  var MIDDLES = [2, 3, 5];                         // the fights whose endings call the stages between the first and the last
+  function placeOf(k, used) { var l = PLACES[k]; if (k === 'G' && used.indexOf(5) >= 0) l = [6, 3, 2, 7]; return l.filter(function (x) { return used.indexOf(x) < 0; })[0]; }
+  // The fights whose endings call the stages between the first and the last, in the order in which they choose. Fight 4 has the last word, on the two
+  // places that are left: so the endings of fights 2, 3 and 5 each still make three different fights.
+  var MIDDLES = [2, 3, 5, 4];
   var SIX = 8;
-  // The piece of the seventh fight that the ending of fight n sets: how he opens, the fourth stage, the third, what you
-  // carry, the second stage, the rule his last stage brings back. The latest ending comes first, so that you meet what it changed.
-  var PIECE = [null, 'open', 'stage4', 'stage3', 'carry', 'stage2', 'last'];
-  var OF = { 1: 1, 2: 5, 3: 3, 4: 2, 5: 6 };       // which fight is behind stage k of a mixed run
+  // The piece of the seventh fight that the ending of fight n sets: how he opens, the fifth stage, the fourth, what you
+  // carry (and the third stage), the second, the rule his last stage brings back. The latest ending comes first, so that you meet what it changed.
+  var PIECE = [null, 'open', 'stage5', 'stage4', 'carry', 'stage2', 'last'];
+  // Which fight is behind stage k of a mixed run. OLD: a fight of five stages, from a save of before fight 4 called one.
+  var OF = { 1: 1, 2: 5, 3: 4, 4: 3, 5: 2, 6: 6 }, OLD = { 1: 1, 2: 5, 3: 3, 4: 2, 5: 6 };
+  function fightOf(k, len) { return k === len ? 6 : (len < 6 ? OLD : OF)[k]; }
   var TAGS = { S: ['EXE', 'BLD'], G: ['RIP', 'TEN'], F: ['TRK', 'CHA', 'INF'] };    // the cards of a character (R.Boons tags)
   var TUNE = {
     FURY5: 2, TIE5: 1, TWIN: 0.6, TWIN_C: 1, TWIN_X: 0.3,               // the ending of fight 5, in every stage of a mixed seventh fight from half his health on: S, what every hit gains and what a clash costs; F, how often the safe answer only ties, what a clash costs (1 more each time in a row, up to 2), how much of his reading of you is left
@@ -69,8 +73,8 @@
     // What most of the six were (trait) is in the last stage of a mixed run, instead of the open mind. ROW: the most a row of hits adds. LAY: the Guards
     // that make him put the sword down. LIES_T: how much more he lies; BELIEVED: what his hit gains when you believed it, SEEN_T yours when you did not.
     ROW: 2, LAY: 3, LIES_T: 0.12, BELIEVED: 1, SEEN_T: 1,
-    // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 5. MIX_7: the same for the Late Mirror, which is slow. SOUL_R: what a route adds to his posture.
-    MIX_HP: [0, 1.2, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 1, 1, 1], MIX_REST: [0, 0, 1, 1, 1, 1], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 6 },
+    // A run with six endings that are not all of a kind: his health times MIX_HP, his posture and MIX_R, and what every hit of his gains, by stage. MIX_REST: the health you get back before stages 2 to 6. MIX_7: the same for the Late Mirror, which is slow. SOUL_R: what a route adds to his posture.
+    MIX_HP: [0, 1.2, 1.3, 1.3, 1.3, 1.4, 1.5], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 0, 0, 1, 1, 1], MIX_REST: [0, 0, 4, 5, 5, 5, 5], MIX_7: 0.85, SOUL_R: { S: 0, G: 0, F: 6 },
     FORGOT: 1,                                     // the recital: what his hit gains on a wrong answer
     RIGHT: 1, HP: 4, PERFECT: 2,                   // the recital: damage of a right answer, health it adds, strain when all are right
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces
@@ -97,17 +101,18 @@
     }
     return id;
   }
-  // What stage k (2, 3 or 4) of a mixed run is, as far as the endings say.
-  function stage(scars, k) { return called(scars, OF[k]); }
+  // What stage k (2 to 5) of a mixed run is, as far as the endings say. len: how many stages it has (6).
+  function stage(scars, k, len) { return called(scars, fightOf(k, len)); }
   // The movements of the seventh fight. A ruthless first ending opens it with the six you killed (8), any other with the altar (1). A pure route opens in its own way.
-  function form(scars) { var a = stage(scars, 2), b = stage(scars, 3), c = stage(scars, 4); return !a || !b || !c ? null : pure(scars) ? [1, c, b, a, 4] : [blow(scars, 1) === 'S' ? SIX : 1, a, b, c, 4]; }
+  // It has five stages, any other six: one of the five places is left out.
+  function form(scars) { var l = [5, 4, 3, 2].map(function (n) { return called(scars, n); }); return l.indexOf(null) >= 0 ? null : pure(scars) ? [1, l[3], l[2], l[0], 4] : [blow(scars, 1) === 'S' ? SIX : 1].concat(l, 4); }
   // The rule the last stage brings back (a movement id), or null.
   function last(scars) { var c = scarOf(scars, 6); return c && isChar(c.blow) ? STAGE[c.blow] : null; }
   // The character of fight n's ending, or null.
   function blow(scars, n) { var c = scarOf(scars, n); return c && isChar(c.blow) ? c.blow : null; }
   // The ending behind stage k: { n, blow, room, met, betrayed, twice }, or null.
-  function cause(scars, k) {
-    var c = scarOf(scars, OF[k]), o;
+  function cause(scars, k, len) {
+    var c = scarOf(scars, fightOf(k, len)), o;
     if (!c) return null;
     o = entry(c); o.twice = k > 1 && MIDDLES.indexOf(c.n) > 0 && MIDDLES.slice(0, MIDDLES.indexOf(c.n)).some(function (n) { var x = scarOf(scars, n); return !!x && x.blow === c.blow; });
     return o;
@@ -164,7 +169,7 @@
   var CARDS = { S: [null, ['soul_S', 'soul_S2'], ['soul_S6'], ['soul_S4'], ['soul_S7'], ['soul_S5']], G: [null, ['soul_G', 'soul_G2', 'soul_G3'], ['soul_G7', 'soul_G4'], ['soul_G6'], ['soul_G8'], ['soul_G5']], F: [null, ['soul_F', 'soul_F2', 'soul_F3'], [], [], ['soul_F5', 'soul_F6'], []] };
 
   R.Karma = {
-    CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, PLACES: PLACES, placeOf: placeOf, MIDDLES: MIDDLES, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
+    CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, PLACES: PLACES, placeOf: placeOf, called: called, MIDDLES: MIDDLES, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
     cause: cause, replay: replay, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, SPOTS: SPOTS
   };
 

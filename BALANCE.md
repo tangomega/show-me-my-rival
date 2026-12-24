@@ -307,3 +307,14 @@ By position, adaptive bot (turns = p10 / p50 / p90; truth = honest share of show
 ## Which movements the seventh fight has
 
 `R.Run.AXIS` compares a run with a usual one, so it goes stale when fights 1 to 6 change. It had: the Late Mirror came in 65 to 85% of seventh fights and the Thief in 2 to 20%, by bot. Measured again on 24 December (`--quick`, seven bots; the "form" line of the sim), every movement now comes in 16 to 58%. `FORM_AGAIN` makes the two movements of the last seventh fight quieter in the next, `FORM_PRIOR` those of the fight before it, and neither pair can come back at once.
+
+## Six stages in the mixed fight (24 December)
+
+Whole seventh fights of real runs (3 chains x 320 runs a bot, all unlocks, one standard error 3 points). Before: five stages, `MIX_REST` 1 and 2.
+
+| | adaptive wins | reader wins | exchanges in a won fight |
+|---|---:|---:|---:|
+| five stages | 31% | 33% | 36 |
+| six stages, things left behind, a tie against a marked lie costs 2 | 27% | 32% | 42 |
+
+`MIX_REST` is 4, then 5 health before each stage, and his hits gain 1 only from stage 4 on. With the old rest of 1 and 2 the longer fight fell to 7% and 18%. The mixer wins none in either.

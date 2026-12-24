@@ -48,6 +48,7 @@
       st.opts.held = a.stolen; sixv = A.six(d);
       bars.p = a.poise.p / a.max.p; bars.r = a.poise.r / a.max.r;
       if (AU && AU.stake && a.bet) AU.stake(a.bet.stake);
+      i = A.left(d); st.left = i ? { id: i.id, n: i.n, side: i.side, row: i.row, move: i.id === 7 ? d.p.moves[d.p.moves.length - 2] || null : null } : null; leftSay(d, i);
       // the rule of this place, in one line
       i = law; law = null; lawC = 10; reciting = A.play(d); if (reciting) wheel = null;
       if (a.six) { no6 = A.six(d).no; law = no6 && !d.over ? ui('six_law', { move: WORD[no6] }) : null; lawC = no6 ? MCOL[no6] : 9; }
@@ -62,11 +63,23 @@
       else if (a.law && a.rest > 0 && a.rest < 9 && !d.p.status.guardBroken && !d.r.status.guardBroken) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }      // a broken guard puts it off, and then nothing is promised
       if (law !== i) lawT = 0.3;
     }
+    // What the place before left behind, in one line. now: it counts this very turn
+    var rest_ = null;
+    function leftSay(d, l) {
+      var m = st.left && st.left.move, t = null, now = false, c = 9, T = A.TUNE.LEFT;
+      if (l && l.id === 2) { t = 'STORM: A TIE COSTS BOTH ' + T.BOLT; c = 23; }
+      if (l && l.id === 3) { t = 'PAPER: FIRST HIT DOES 0, SHAKES x2'; c = 10; }
+      if (l && l.id === 5) { now = !l.n; t = now ? 'THE OLD BELL FALLS: ALL HITS x' + A.tuned(d, 'TOLL_X') : 'OLD BELL: ALL HITS x' + A.tuned(d, 'TOLL_X') + ' IN ' + l.n; c = now ? 22 : 25; }
+      if (l && l.id === 6) { now = l.row > 0; t = !now ? 'WIN TWICE RUNNING: +' + T.POT + ' HEALTH' : l.side === 'p' ? 'WIN AGAIN: +' + T.POT + ' HEALTH' : 'IT WINS AGAIN: IT GETS +' + T.POT; c = now && l.side === 'r' ? 19 : 21; }
+      if (l && l.id === 7 && m) { t = 'GLASS: YOUR ' + WORD[m] + ' COMES AGAIN'; c = 28; }
+      rest_ = t ? { text: t, now: now, c: c } : null;
+    }
     // What each button would do now if it wins and if it loses: played on copies by the real rules, with nothing of the seal.
     function sim(m, r) { var q = A.forecast(S.duel, shown && shown.tell, m, r); q.p += q.bled; return q; }
     // What he can still answer with, by all that the screen has said: his sign (this stance is a lie), the coin, the glass.
     function open_(legalR) {
       var t = shown && shown.tell, lie = S.stamp === false || !soul.kind() && !!S.slip && S.slip.open && !!S.slip.k, l;
+      if (know.n) legalR = legalR.filter(function (m) { return know.out.indexOf(m) >= 0; });      // three blows at once: what the law leaves
       l = S.glass ? [S.glass] : t && soul.kind() === 'G' && R.Karma.TUNE.TRUE[S.duel.altar.stage] === 1 ? [t] : t && soul.lies() ? legalR.filter(function (m) { return m !== t; }) : t && shown.two ? [t, shown.two] : !t ? legalR : S.stamp ? [t] : lie ? legalR.filter(function (m) { return m !== t; }) : legalR;
       return l.length ? l : legalR;
     }
@@ -257,6 +270,7 @@
         if (R.Save.stale || R.Save.check()) { G.reboot(); yield function () { return false; }; }
         sealed = A.seal(duel, brain, { ctx: ctx, payoff: R.Combat.payoff(duel), legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: G.rng });
         if (duel.things && duel.things.hide && !a.str) sealed.shown = false;
+        a.sign = !a.play && !!R.Forge.slip(run, duel, duel.turn, sealed);      // the sign that this stance is a lie: a tie costs more. Stored with what he has set
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null };
         if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
       }
@@ -426,6 +440,7 @@
         if (has(ev, 'learn')) { word(ui('learned', { move: WORD[res.pm] }), 31); sfx('mind', { pitch: 0.6 }); st.setWheel({ spokes: S.duel.altar.wheel.spokes, i: was.wheel.i }); st.kit.ring(V.x, -40, 60, 1, 0.35, MCOL[res.pm], 4); if (!res.over) yield 0.16; }
         if (!res.over) yield* st.turnWheel(e.i, {}); else st.setWheel(S.duel.altar.wheel);
       }
+      if ((e = has(ev, 'pot'))) { st.left = null; word((e.side === 'p' ? 'YOU GET ' : 'IT GETS ') + e.n + ' HEALTH', e.side === 'p' ? 21 : 19, true); sfx(e.side === 'p' ? 'bet_win' : 'bet_lose'); K.syncHp(); st.kit.ring((e.side === 'p' ? P : V).x, -30, 50, 1, 0.35, 21, 4); yield 0.3; }
       if (has(ev, 'hold_poise')) word(ui(has(ev, 'hold_poise').clash ? 'hold_clash' : 'hold_poise'), 9);
       if (has(ev, 'habit') && !res.over && !res.stagger) sfx('mind');      // the gold line says it when it counts
       if (has(ev, 'habit_drop') && !res.over && !res.stagger) { word(ui('habit_drop'), 19, true); sfx('mind', { pitch: 0.6 }); st.kit.ring(V.x, -40, 60, 1, 0.35, 19, 4); E.buzz([20, 30, 20]); yield 0.2; }
@@ -467,6 +482,7 @@
         else if (!soul.kind() && res.fooled) word(R.Text.karma.fooled + res.fooled, 30);
         if (res.burned) { sfx('unlearned', { pitch: 1.2 }); st.kit.burst('ember', V.x, -26, 20, -Math.PI / 2, 4, 2); }
         if (res.bet && res.bet.won) sfx(res.bet.won === 'p' ? 'bet_win' : 'bet_lose');
+        if (res.paper && st.leaves) { st.leaves.tear(); word('ONLY PAPER', 10, true); }
         if (res.known) { word(ui('lesson_hit'), 23, true); sfx('mind', { pitch: 0.5 }); E.buzz([20, 60, 20]); }
         else if (res.doubled) word(ui('double'), 22, true);
         else if (res.burned) word('IT BURNS +' + A.TUNE.BURN, 22, true);
@@ -545,7 +561,7 @@
     }
     // What GUARD gives you here, with what every new stage gives you anyway (R.Run's nextPhase).
     function healed() {
-      var o = A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (run.form7 && run.form7.length === 5 && !R.Karma.pure(run.scars) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
+      var o = A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (R.Run.mixed7(run) ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
       o.heal = Math.min(S.duel.p.maxHp - S.duel.p.hp, o.heal + more);
       return o;
     }
@@ -747,6 +763,7 @@
         if (q.i < 6 && !(card && card.id === 'six')) R.Font.draw(g, six.look(q.i).name, 176, y + 3, six.look(q.i).rim, RT);
         y += 14;
       }
+      var top_ = y;
       if ((n = A.five(a))) {                    // what fight 5 has made of him, for the rest of this stage
         g.fillStyle = hex(fiveT > 0 && Math.floor(S.clock * 8) & 1 ? 23 : R.SceneForge.LIT[n]); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, n === 'F' && S.input && S.noStance ? R.Text.karma.five.F.blind : R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
@@ -764,6 +781,9 @@
         R.Font.draw(g, ui('lesson_waits', { move: WORD[m] }), 84, y + 1, 1, C2);
         for (i = 0; i < R.Lesson7.TUNE.LEFT; i++) { g.fillStyle = hex(i < a.lesson.left ? 1 : 8); g.fillRect(168 + i * 6, y + 3, 4, 4); }
         y += 10;
+      }
+      if (rest_ && !reciting && (rest_.now ? y < top_ + 25 : y < top_ + 15) && !card) {      // what came along out of the last place
+        g.fillStyle = hex(2); g.fillRect(0, y, 180, 10); R.Font.draw(g, rest_.text, 90, y + 1, rest_.c, C2); y += 10;
       }
       if (n) {                                 // gold
         g.fillStyle = hex(21); g.fillRect(0, y, 180, 10);
