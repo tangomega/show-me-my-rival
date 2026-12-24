@@ -75,7 +75,7 @@
   function odds(duel) {
     var k = of(duel);
     if (!k) return null;
-    return { p: k.p, r: k.r, n: k.n, of: T.PASSES, left: T.PASSES - k.n, hit: hit(k.carry), next: hit(hit(k.carry)), truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, can: kinds(k.p, k.n), his: kinds(k.r, k.n) };
+    return { by: k.by, p: k.p, r: k.r, n: k.n, of: T.PASSES, left: T.PASSES - k.n, hit: hit(k.carry), next: hit(hit(k.carry)), truth: T.TRUE[k.n], hp: duel.r.hp, php: duel.p.hp, can: kinds(k.p, k.n), his: kinds(k.r, k.n) };
   }
 
   // The house goes by once. Returns { a, b: how hard each pushed, winner, n: what it did, carry, events }

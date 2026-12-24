@@ -207,7 +207,7 @@
   }
   function hurt(side, n) {
     if (n <= 0) return;
-    S.hp[side] = Math.max(0, S.hp[side] - n);
+    S.hp[side] = Math.max(side === 'p' && S.duel && !S.duel.over && S.duel.p.hp > 0 ? 1 : 0, S.hp[side] - n);      // who lives never reads 0
     S.lagWait[side] = 0.3;
     hpText();
   }

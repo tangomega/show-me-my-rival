@@ -127,9 +127,11 @@
     var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = V.x < P.x ? -1 : 1, k0 = st.opts.k || 0, i, x, n = c.brief ? 1 : 3;
     function both(n_, a, b, e) { k.play(P, n_, a, b, e); k.play(V, n_, a, b, e); }
     function gap(g, t) { k.go(P, 90 - d * g, t, k.eIO); k.go(V, 90 + d * g, t, k.eIO); }
-    cam.fast = 1.6; cam.zf = 0.95; cam.hold = 90; both('guard', 0.2, 0, 1); gap(40, 0.6); yield 0.9;
-    for (i = 0; i < n; i++) { gap(40 - (i + 1) * 8, 0.3); k.sfx('step', 0.9 - i * 0.12, 0.7); k.puff(P.x, 0); k.puff(V.x, 0); yield 0.36; jump(Math.min(1, k0 + (i + 1) / 3)); k.sfx('tick', 0.7 - i * 0.1); cam.zf = 1.05 + i * 0.25; yield 0.06; dim(); yield 0.66; }      // one step each, and one more row looks up
-    k.dark(0.5); yield 0.8; k.dark(0); both('guard', 0.05, 1, 1);
+    cam.fast = 2; cam.zf = 0.95; cam.hold = 90; both('guard', 0.2, 0, 1); gap(40, 0.4); yield 0.5;
+    for (i = 0; i < n; i++) {                  // one step each, a touch of steel to ask, and one more row looks up
+      x = i & 1 ? V : P; gap(38 - (i + 1) * 5, 0.2); k.sfx('step', 0.9 - i * 0.12, 0.7); k.puff(P.x, 0); k.puff(V.x, 0); yield 0.22; k.cut(x, i & 1 ? 'slash2' : 'thrust', 0.1); k.play(x === P ? V : P, 'parry', 0.12); yield 0.1; k.tink(c, 5 + i * 3, 0.4 + i * 0.2, -30 - i * 4); jump(Math.min(1, k0 + (i + 1) / 3)); cam.zf = 1.05 + i * 0.2; yield 0.06; dim(); both('guard', 0.12, 0, 1); yield 0.42 - i * 0.12;
+    }
+    gap(40, 0.24); both('tell_S', 0.24, 0, 3); k.dark(0.5); yield 0.6; k.dark(0); both('guard', 0.05, 1, 1);
     gap(9, 0.09); yield 0.09; k.tink(c, 22, 1.8); k.shake(4); k.fire(c); jump(1); yield 0.07; dim(); st.opts.k = k0; both('stagger', 0.3); k.apart(c, 34, 0.4); cam.hold = null; cam.zf = 0.95; yield 0.7; both('guard', 0.2, 0, 1); yield 0.3;
   } });
 

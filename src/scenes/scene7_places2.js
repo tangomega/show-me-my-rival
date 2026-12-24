@@ -22,13 +22,13 @@
 
   // ---------------------------------------------------------------- the Altar, Strike over Feint: one of them just walks. Nothing touches him
   add({ id: 'altar_walk', cell: 'S', acts: '1', who: 'x', len: 9.6, tags: ['blow:S'], end: false, fn: function* (c, A, L, d) {
-    var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 1 : 4, C = ['thrust', 'slash2', 'strike', 'thrust'], Y = [-30, -34, -18, -38];
-    cam.fast = 2; cam.zf = 0.9; cam.hold = 90; k.vanish(L); yield 0.3; k.blink(L, 90 + d * 40); k.face(L); k.play(L, 'tell_F', 0.3, 0, 3); if (n > 1) k.go(A, 90 - d * 58, 0.4, k.eIO); yield 0.7;
-    k.play(A, 'stand'); k.face(A); yield 0.4;
+    var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, n = c.brief ? 1 : 3, C = ['thrust', 'slash2', 'strike', 'thrust'], Y = [-30, -34, -18, -38];
+    cam.fast = 2; cam.zf = 0.9; cam.hold = 90; k.vanish(L); yield 0.3; k.blink(L, 90 + d * 40); k.face(L); k.play(L, 'tell_F', 0.3, 0, 3); if (n > 1) k.go(A, 90 - d * 58, 0.4, k.eIO); yield 0.45;
+    k.play(A, 'stand'); k.face(A); yield 0.15;
     for (i = 0; i < n; i++) {                  // a step; a blade past his cheek, his ear, his knee; a step
       k.sfx('step', 0.8 - i * 0.05, 0.9); yield k.walk(A, L.x - d * (74 - (i + 4 - n) * 8)); k.play(A, 'stand'); k.sfx('step', 0.75 - i * 0.05, 0.7);
       k.cut(L, C[i], 0.09); k.go(L, L.x - d * 5, 0.09); if (i < 3) k.play(A, i === 1 ? 'dash' : 'sway', 0.22, 0, i === 1 ? 1 : undefined); yield 0.09; k.line(L.x - d * 12, Y[i], A.x - d * 24, Y[i] - 2, 2, 0.2); k.lune(L, i & 1, 30, 0); k.sfx('whoosh_s', 1.3 - i * 0.1); jump(k0 + 0.2 * (i + 1)); yield 0.06; dim(); yield 0.2; k.play(A, 'stand');
-      k.play(L, 'guard', 0.14, 0, 1); k.go(L, L.x + d * (7 + i * 3), 0.26, k.eOut); L.skid = 0.2; cam.zf = 0.95 + i * 0.16; yield 0.36 + i * 0.06;
+      k.play(L, 'guard', 0.14, 0, 1); k.go(L, L.x + d * (7 + i * 3), 0.26, k.eOut); L.skid = 0.2; cam.zf = 0.95 + i * 0.16; yield 0.22 + i * 0.06;
     }
     cam.zf = 1.8; k.dark(0.45); k.sfx('step', 0.5); yield k.walk(A, L.x - d * 42); k.play(L, 'guard', 0.1, 0, 1); yield 0.25; k.pair(A, L, 'pushaside', 'pushed', A === st.p ? 42 : 40); k.sfx('step', 0.4); yield 0.85;      // as near as one can be: and he puts the sword aside with his bare hand
     k.dark(0); k.cut(A, 'strike', 0.08); yield 0.08; k.lune(A, 0, 42, 1); c.pow = Math.max(c.pow, 1.2); k.blow(c, 'launch', 90, 26, d); cam.zf = 0.9; cam.hold = null; yield* k.settle(c, 0.8);
@@ -119,16 +119,16 @@
   // ---------------------------------------------------------------- the Late Mirror, Guard over Strike: three cuts into nothing. They are only late
   add({ id: 'mirror_return', cell: 'G', acts: '7', who: 'x', len: 9.4, tags: ['blow:G'], end: false, fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, k0 = st.opts.k || 0, i, x, C = ['strike', 'slash2', 'spin'];
-    cam.fast = 3; cam.zf = 1; cam.hold = 90; k.vanish(A); yield 0.3; k.blink(A, 90 - d * 42); k.face(A); k.play(A, 'idle'); k.go(L, 90 + d * 34, 0.3, k.eIO); k.play(L, 'tell_S', 0.3, 0, 3); yield 0.7;
+    cam.fast = 3; cam.zf = 1; cam.hold = 90; k.vanish(A); yield 0.3; k.blink(A, 90 - d * 32); k.face(A); k.play(A, 'idle'); k.go(L, 90 + d * 34, 0.3, k.eIO); k.play(L, 'tell_S', 0.3, 0, 3); yield 0.45;
     if (!c.brief) for (i = 0; i < 3; i++) {    // he cuts, he cuts, he cuts: and there is no mark, no sound, nobody hurt
-      x = 90 + d * (26 - i * 6); k.cut(L, C[i], 0.12); L.trail = 0.16; k.go(L, x, 0.12, k.eIn); yield 0.12; k.lune(L, i & 1, 32, 0); k.play(A, 'guard', 0.12, 0, 1); k.go(A, A.x - d * 4, 0.16); yield 0.36 + i * 0.1; if (i < 2) { k.play(L, 'tell_S', 0.2, 1, 3); yield 0.26; }
+      x = 90 + d * (26 - i * 6); k.cut(L, C[i], 0.12); L.trail = 0.16; k.go(L, x, 0.12, k.eIn); yield 0.12; k.lune(L, i & 1, 32, 0); k.play(A, 'guard', 0.12, 0, 1); k.go(A, A.x - d * 2, 0.16); yield 0.28 + i * 0.06; if (i < 2) { k.play(L, 'tell_S', 0.16, 1, 3); yield 0.18; }
     }
-    k.play(A, 'low', 0.4); k.play(L, 'guard', 0.3, 0, 1); k.sfx('step', 0.7); cam.zf = 1.2; cam.hold = 90 + d * 12; yield 1.1;      // one of them has lowered his blade already
+    k.play(L, 'land', 0.3); k.sfx('step', 0.7); cam.zf = 1.05; cam.hold = 90; x = Math.max(0.6, k.walk(A, A.x - d * 20)); yield x / 2; L.flip = !L.flip; yield x / 4; L.flip = !L.flip; yield x / 4; k.halt(A); k.play(A, 'stand', 0.1);      // one of them has turned his back and walks away. The other looks for the wound
     for (i = 0; i < 2; i++) {                  // and now they arrive
       shade(L, C[i], 2, L.x - d * (30 - i * 60), i ? d > 0 : d < 0, 0.5, 28); k.sfx('whoosh_s', 1.2 - i * 0.2); yield 0.1; k.line(L.x - 14, i ? -14 : -42, L.x + 14, i ? -38 : -12, 3, 0.2); k.play(L, i ? 'parry' : 'guard', 0.08, 0, 1); L.flip = i ? d < 0 : d > 0; k.tink(c, 12, 1 + i * 0.3); jump(k0 + 0.4 * (i + 1)); k.go(L, L.x + (i ? -d : d) * 7, 0.12); yield 0.06; dim(); yield 0.4;
     }
-    k.face(L); k.play(L, 'stagger', 0.3, 0, 1); yield 0.55; k.dark(0.4); yield 0.5; k.dark(0);
-    shade(L, 'spin', 2, L.x - d * 20, d < 0, 0.6, 28); c.pow = Math.max(c.pow, 1.15); k.line(L.x - d * 34, -40, L.x + d * 34, -12, 4, 0.26); k.blow(c, 'launch', 60, 26, d); cam.zf = 0.95; cam.hold = null; k.play(A, 'idle'); yield* k.settle(c, 0.8);
+    k.face(L); k.play(L, 'stagger', 0.3, 0, 1); k.play(A, 'sheathe7', 0.6); k.dark(0.4); yield 0.66; k.sfx('tick', 0.5); k.dark(0);      // the sword is home; and so is the cut
+    shade(L, 'spin', 2, L.x - d * 20, d < 0, 0.6, 28); c.pow = Math.max(c.pow, 1.15); k.line(L.x - d * 34, -40, L.x + d * 34, -12, 4, 0.26); k.blow(c, 'launch', 60, 26, d); cam.zf = 0.95; cam.hold = null; yield* k.settle(c, 0.5); k.face(A); k.play(A, 'draw7', 0.3); yield 0.3;
     st.opts.k = k0;
   } });
 

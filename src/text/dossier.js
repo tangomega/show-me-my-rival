@@ -619,7 +619,7 @@
     likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
     reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
     // the seventh fight (SEVENTH.md)
-    balance: { name: "POSTURE", line: "The bars under your health. Fill its bar and you win this stage. Fill yours: 2 damage." },
+    balance: { name: "POSTURE", line: "The bars under your health. Fill its bar and you win this stage. Fill yours: 2 more damage." },
     stagger: { name: "YOUR POSTURE", line: "Your own bar. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
     law_one_lie: { name: "ONE LIE", line: "It seals three blows at once. Exactly one stance is false." },
     law_one_truth: { name: "ONE TRUTH", line: "It seals three blows at once. Exactly one stance is true." },
@@ -633,7 +633,7 @@
     wheel_3: { name: "THE DARK BLADE", line: "While it is in the gold frame, your wins strain nothing and bleeding does no harm." },
     learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
     edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
-    habit: { name: "A HABIT", line: "The gold line says what it does now, always. Beat it that way twice, and it stops." },
+    habit: { name: "A HABIT", line: "The gold line says which move it makes now. Beat it that way twice, and it stops." },
     hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
     hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
     hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint strains it by 2 more." },
@@ -757,7 +757,8 @@
     seventh_habit_r: "AFTER ITS HIT: IT {move}",
     seventh_habit_p: "AFTER YOUR HIT: IT {move}",
     seventh_habit: "A HABIT",
-    seventh_habit_drop: "IT ADAPTS",
+    seventh_habit_drop: "IT DROPS THAT HABIT",
+    seventh_hold_clash: "A CLASH CANNOT BREAK IT",
     seventh_hold_poise: "NOT YET. IT KEEPS ITS FEET",
     // the toll: the count, the exchange on 0, a clash that holds it
     seventh_toll: "TOLL {n}",
@@ -774,7 +775,6 @@
     seventh_law_one_truth: "THREE STANCES. ONE IS TRUE.",
     seventh_law_no_repeat: "THREE BLOWS. NO TWO ALIKE.",
     seventh_law_echo: "THE THIRD REPEATS ONE BEFORE IT.",
-    seventh_heavy: "LAST BLOW: +1",
     // the finisher (positions 1 to 3) and the ending (movement 4)
     seventh_choose: "CHOOSE THE BLOW",
     seventh_fin_S: "CUT DEEP",

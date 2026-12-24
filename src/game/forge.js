@@ -374,7 +374,7 @@
   // Public information, read off the seal and the run: no dice, so a reload shows the same sign again.
   var SIGNS = ['breath', 'eye', 'drip', 'feather', 'dust'];
   // LIE: a with a lie, in fights 1 to 6. LIE7: the same in the seventh. a never comes with a truth. IDLE: b with anything.
-  var SLIP = { LIE: 0.5, LIE7: 0.65, IDLE: 0.3 };
+  var SLIP = { LIE: 0.5, LIE7: 0.6, IDLE: 0.3 };
   function slips(run) {
     var s = run.slip, n = Math.max(0, num(run.runNo, 0) | 0), a, b;
     if (!isObj(s) || SIGNS.indexOf(s.a) < 0 || SIGNS.indexOf(s.b) < 0 || s.a === s.b || !isObj(s.n)) {
@@ -393,6 +393,7 @@
     if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;             // a pure route has signs of its own, or none
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
     var o = slipOdds(run, duel);
+    if (duel.altar && duel.altar.hid && sealed.honest === false) return s.a;                                   // never two lies in a row without it
     if (x < (sealed.honest === false ? o.lie : o.truth)) return s.a;
     return duel.n !== 7 && y < SLIP.IDLE ? s.b : null;       // in the seventh fight it has one sign, and that one counts
   }
