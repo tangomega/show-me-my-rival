@@ -703,9 +703,9 @@
       for (key in old.r.charges) r.charges[key] = old.r.charges[key];
     }
     applySpent(r, s.spent.r);
-    if (soul7(run) === 'S' && k === R.Karma.TUNE.SHARED && !rebuild) {      // one life for two: all that is left, cut down the middle
-      var life = Math.max(R.Karma.TUNE.LIFE, r.hp + p.hp);
-      p.hp = Math.min(p.maxHp, Math.ceil(life / 2)); r.maxHp = life; r.hp = life - p.hp;
+    if (soul7(run) === 'S' && k === R.Karma.TUNE.SHARED && !rebuild) {      // one life for two: a little more of it yours
+      var life = R.Karma.TUNE.LIFE;
+      p.hp = Math.min(p.maxHp, Math.round(life * 0.6)); r.maxHp = life; r.hp = life - p.hp;
     }
     run.phase = k;
     run.stage = 'duel';

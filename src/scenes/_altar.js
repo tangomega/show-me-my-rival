@@ -93,7 +93,7 @@
           if (!o.tag && w.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }
         }
         else if (w && w.over === 'p') { o.tag = w.poise ? 'BREAKS IT' : end; o.col = 23; o.hot = true; }
-        else if (w && w.held) { if (!reciting && S.duel.r.hp - w.r === 1) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'NOT YET'; o.col = 9; } }      // it keeps its feet: said before, not after
+        else if (w && w.held && !soul.kind()) { if (!reciting && S.duel.r.hp - w.r === 1) { o.tag = 'LEAVES 1'; o.col = 9; } else if (!reciting) { o.tag = 'NOT YET'; o.col = 9; } }      // it keeps its feet: said before, not after
         else if (w && (!w.r || wheel && wheel.top === m)) o.c = 8;      // the number says how little: no word for it
         if (!w && c && c.over === 'p') { o.tag = end; o.col = 23; o.hot = true; }      // the foot says CLASH
         if (c && c.dead && !o.dead) { o.tag = w ? 'CLASH' : 'KILLS YOU'; o.skull = !!w; o.col = 19; o.hot = false; }      // the one end that the number below does not tell

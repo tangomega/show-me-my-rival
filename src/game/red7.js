@@ -30,15 +30,15 @@
   function half(n) { return Math.ceil(n * T.GIVE); }
   function grow(p) { return T.GROW[Math.min(p.n, T.GROW.length - 1)]; }
 
-  function first(a) { return !!a.half && a.stage === 2; }      // from the turn of stage 2 on every hit may hang, not only the second in a row
+  function first(a) { return !!a.half && (a.stage === 2 || !a.reds); }      // after the turn of a stage a first hit hangs too: in stage 2 every one of them, elsewhere if there has been no row yet
   // Before the turn of a stage nothing that falls on him ends it (R.Altar.gated).
   function take(duel, n) { return R.Altar.gate(duel) ? R.Altar.gated(duel, n) : n; }
   // May this exchange stay in the air? By the size of the row it was hit with: R.Altar has put it into the events.
   function can(duel, res) {
     var a = duel && duel.altar, w = res && res.winner, i, e, row = 0;
-    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY + (first(a) ? 1 : 0) || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
+    if (!a || a.soul !== 'S' || a.red || (a.reds | 0) >= T.MANY || T.STAGES.indexOf(a.stage) < 0 || duel.over || !w || res.stagger) return false;
     for (i = 0; i < res.events.length; i++) { e = res.events[i]; if (e.t === (w === 'p' ? 'fury' : 'rage')) row = e.n; }
-    return (first(a) || row > R.Karma.TUNE.HEAT[a.stage]) && (w === 'p' ? res.dmgR : res.dmgP) >= T.LEAST;
+    return (first(a) || row > R.Karma.TUNE.HEAT[a.stage]) && (w === 'p' ? res.dmgR : res.dmgP) >= (first(a) ? 1 : T.LEAST);
   }
   // Takes the blow back out of the health of the one it hit, and holds it over him.
   function open(duel, res) {
