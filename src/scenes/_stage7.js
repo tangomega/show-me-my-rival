@@ -121,6 +121,7 @@
   function ghostCv(def, who, clip, f, flip, col, dith) {
     var row = def.gc || (def.gc = []), k = ((f * 2 + (flip ? 1 : 0)) * 32 + col) * 3 + dith, cv = row[k], img, x, y;
     if (cv) return cv;
+    if (def.hd) return (row[k] = R.Art.ghost7(who, clip, f, flip, col, dith));
     img = R.Pix.solid(R.Art.frameImg(who, clip, f), col);
     if (dith) for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) if (dith === 1 ? ((x + y) & 1) : ((x & 1) || ((y + (x >> 1)) & 1))) img.d[y * img.w + x] = 0;
     if (flip) img = R.Pix.flipX(img);
@@ -128,6 +129,7 @@
   }
   function drawGhost(g, def, who, clip, f, flip, col, dith, x, y) {
     var cv = ghostCv(def, who, clip, f, flip, col, dith);
+    if (cv.hd) { R.Art.put7(g, cv, x, y); return; }        // a body of twice the density (src/art/rival7.js) places itself
     g.drawImage(cv, Math.round(x) - (cv.width >> 1), Math.round(y) - cv.height);
   }
 
@@ -424,7 +426,10 @@
       if (!P.hidden && !P.sink) { aopt.hand = hand; aopt.strings = strs; aopt.tilt = clamp((P.vx || 0) * 0.004 + Math.sin(st.clock * 1.1) * 0.25 + (P.str > 0 ? 0.6 : 0), -1, 1); }
     }
 
+    // what is in the air, handed to R.Art.fx7 (src/art/fx7.js) in the seventh fight's own places
+    var POOL = { ghosts: gh, slashes: sl, lines: ln, rings: rg, scars: cr, props: pr, sparks: { n: KN, x: kx, y: ky, vx: kvx, vy: kvy, life: kl, col: kc }, dust: { n: DN, x: dx_, y: dy_, t: dt_, big: ds } };
     function drawFx(g, fy) {
+      if (hd && R.Art.fx7) { R.Art.fx7.front(g, POOL, ox, fy, st, frozenN); return; }
       var k, q, u, p, c, s, fr, tl, th, lc = -1, r, y, j, s0, s1, H;
       for (k = 0; k < DN; k++) if (dt_[k] < 0.36) {                          // dust: three steps of a dissolving puff
         u = dt_[k] / 0.36; r = (ds[k] ? 4 : 3) + Math.round(u * 3); j = Math.round(dx_[k] - ox); y = Math.round(fy + dy_[k] - r - u * 4);
@@ -483,15 +488,16 @@
       g.fillStyle = hex(act === 4 ? 26 : 3); g.fillRect(0, fy, W, h - fy); g.fillStyle = hex(act === 4 ? 27 : 5); g.fillRect(0, fy, W, 1);
       for (k = 0; k < 14; k++) { x = k * 34 - 140 - Math.round(ox); if (x > -20 && x < W) g.fillRect(x, fy + 8 + (k % 3) * 6, 14, 1); }
     }
+    var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-      var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27;
+      var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27;
       if (Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
       if (!P.free && !V.free && !P.hidden && !V.hidden) {
-        sw = Math.max(sw, Math.min(W, Math.ceil((Math.abs(P.x - V.x) + 54) / 2) * 2));      // never crop a fighter while the zoom catches up
+        sw = Math.max(sw, Math.min(W, hd ? Math.abs(P.x - V.x) + 54 : Math.ceil((Math.abs(P.x - V.x) + 54) / 2) * 2));      // never crop a fighter while the zoom catches up
         lo = Math.max(P.x, V.x) + m - sw / 2; hi = Math.min(P.x, V.x) - m + sw / 2;
         if (lo > hi) x = (lo + hi) / 2; else x = clamp(x, lo, hi);
       }
-      VW.sw = sw; VW.x = Math.round(clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2);
+      VW.sw = sw; VW.x = clamp(x + cam.kx, VL + sw / 2, VR - sw / 2) - sw / 2; if (!hd) VW.x = Math.round(VW.x);
     }
     var VW = { sw: W, x: 0 };
 
@@ -501,8 +507,10 @@
       if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
       moved = false;
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
-      view(); sw = VW.sw; sh = Math.min(h, Math.round(h * sw / W));
-      sx = Math.round((W - sw) / 2); ox = VW.x - sx;                          // the world is drawn 180 wide around the view
+      hd = !arena && R.Lens7 ? R.Lens7.layers(h) : null;
+      var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = B;
+      view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
+      sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = st.opts.held || null; aopt.k = st.opts.k || 0; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
@@ -514,35 +522,41 @@
         drawFx(wg, fy);
       } else {
         if (arena) { wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); if (arena.back) arena.back(wg, st.clock, acam, roomOpts(h, fy)); }
+        else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, false)) { /* drawn */ }
         else if (R.Art.arena7) R.Art.arena7(wg, st.act, st.clock, acam, aopt); else fallbackArena(wg, h, fy, st.act);
-        if (dim > 0.1) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
-        if (dark > 0.02) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
+        if (dim > 0.1 && !hd) { wg.globalAlpha = Math.round(dim * 8) / 8 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, fy + 1); wg.globalAlpha = 1; }
+        if (dark > 0.02 && !hd) { wg.globalAlpha = Math.round(dark * 4) / 4 * 0.85; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
         if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); mirrorOf(wg, first, fy); mirrorOf(wg, second, fy); }
         else { drawShadow(wg, V, fy); drawShadow(wg, P, fy); }
         for (k = 0; k < GN; k++) { q = gh[k]; if (q.life > 0) drawGhost(wg, q.def, q.who, q.clip, q.f, q.flip, q.col, q.life > q.l0 * 0.5 ? 1 : 2, q.x - ox, fy + q.y); }
-        drawPanes(wg, fy); drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
+        drawPanes(wg, fy); wg = A2; drawWheel(wg, 0, fy, sil.mode === 2 ? 1 : 0, 0); drawLate(wg, fy); drawPale(wg, X, fy); drawPale(wg, Y, fy);
         if (!(HANDS && st.act === 6 && !arena)) drawStrings(wg, P, fy); drawStrings(wg, V, fy);
         if (sil.mode === 2) {                                                   // black cut-outs over the real sky
           cutout(wg, first, fy); cutout(wg, second, fy);
         } else { drawActor(wg, first, fy, still); drawActor(wg, second, fy, still); }
-        drawFx(wg, fy);
+        wg = F; drawFx(wg, fy);
         wg.save(); wg.translate(-ox, fy); st.fx.draw(wg); wg.restore();
         if (arena) { if (arena.front) arena.front(wg, st.clock, acam, roomOpts(h, fy)); }
+        else if (hd && R.Art.place7 && R.Art.place7(wg, st.act, st.clock, ox, fy, aopt, true)) { /* drawn */ }
         else if (R.Art.arena7fg) R.Art.arena7fg(wg, st.act, st.clock, acam, aopt);
       }
+      wg = B;
       if (fold > 0) {                          // the boards swing up on their front edge, and they were painted on
-        n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
+        n = Math.round(fold * fy); wg.save(); wg.translate(0, fy); wg.scale(1, -1); if (hd) wg.drawImage(wg.canvas, 0, (fy + 1) * 2, W * 2, (h - fy - 1) * 2, 0, 0, W, n); else wg.drawImage(cv, 0, fy + 1, W, h - fy - 1, 0, 0, W, n); wg.restore(); wg.fillStyle = hex(1); wg.fillRect(0, fy, W, h - fy); wg.fillStyle = hex(12); wg.fillRect(0, fy - n, W, 1);
       }
+      wg = F;
       if (black > 0) { wg.globalAlpha = Math.round(black * 5) / 5; wg.fillStyle = hex(1); wg.fillRect(0, 0, W, h); wg.globalAlpha = 1; }
       // the floor keeps its height on screen at any zoom; a leap pulls the view up with it
       top = Math.min(P.hidden ? 0 : P.y, V.hidden ? 0 : V.y);
-      sy = Math.round(fy - fy * sh / h); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
-      sy = clamp(sy + Math.round(cam.ky), 0, h - sh);
+      wg = wg0; sy = fy - fy * sh / h; if (!hd) sy = Math.round(sy); if (fy + top - 62 < sy) sy = Math.max(0, Math.round(fy + top - 62));
+      sy = clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
       if (cam.sh > 0) { n = Math.ceil(cam.sh); sx += ((Math.random() * (2 * n + 1)) | 0) - n; sy = clamp(sy + ((Math.random() * (2 * n + 1)) | 0) - n, 0, h - sh); }
       sx = clamp(sx, 0, W - sw);
       g.imageSmoothingEnabled = false;
       n = Math.round(cam.roll + tilt);
+      if (hd) present(g, A.y, h, fy, sx, sy, sw, sh);
+      else {
       if (st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
       if (!n) g.drawImage(cv, sx, sy, sw, sh, 0, A.y, W, h);
       else {                                                                    // a dutch tilt in whole-pixel steps: no rotated pixels
@@ -551,11 +565,28 @@
           g.drawImage(cv, sx + sw * k / 12, clamp(sy + u, 0, h - sh), sw / 12, sh, k * 15, A.y, 15, h);
         }
       }
+      }
+      if (hd && st.flipY) { g.save(); g.translate(0, A.y * 2 + h); g.scale(1, -1); }
       if (cur > 0) drawCurtain(g, A.y, h);
       if (!st.over) drawShards(g);
       if (st.flipY) g.restore();
-      VW.sx = VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
+      VW.sx = hd ? sx : VW.x - (Math.round((W - sw) / 2)) + sx; VW.sy = sy; VW.sh = sh; VW.fy = fy; VW.ay = A.y; VW.h = h; VW.ex = ox + sx;
     };
+    // The seventh fight's own places: the lit picture lies under the buffer (E.under), and the arena's window is left clear.
+    var VO = { sx: 0, sy: 0, sw: 0, sh: 0, h: 0, roll: 0, flip: false }, AY = 0;
+    function under(ctx, x, y, s) { R.Lens7.show(ctx, x, y + AY * s, s, VO); }
+    function present(g, ay, h, fy, sx, sy, sw, sh) {
+      var Q = R.Lens7, q = Q.look, k, u, s;
+      q.t = st.clock; q.fogY = fy;
+      if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
+      q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1) { q.flat = 1; q.grain = 0; }
+      if (sil.mode === 2) q.flat = 0.75;
+      for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }
+      for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }
+      q.chroma = Math.max(q.chroma, cam.sh * 0.22 + cam.punch * 1.4);
+      VO.sx = sx; VO.sy = sy; VO.sw = sw; VO.sh = sh; VO.h = h; VO.roll = cam.roll + tilt; VO.flip = st.flipY; AY = ay;
+      g.clearRect(0, ay, W, h); E.under = under;
+    }
     st.screenX = function (a) { return clamp(Math.round((a.x - (VW.ex || 0)) * W / VW.sw), 8, W - 8); };
     st.headY = function (a) { if (st.flipY && VW.h) return clamp(Math.round(VW.ay + VW.h - (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh) - 14, VW.ay + 18, VW.ay + VW.h - 40); return VW.h ? clamp(Math.round(VW.ay + (VW.fy + a.y - 52 - VW.sy) * VW.h / VW.sh), VW.ay + 4, VW.ay + VW.h - 40) : 90; };
 
@@ -669,6 +700,7 @@
     // where his shoulders are in the frame he is in: the middle of his cloth (never of his steel), and up
     function shoulders(a) {
       var d = a.def, f = frameOf(a), row = d.sh || (d.sh = []), img, x, y, c, sx = 0, sy = 0, n = 0, q = row[f];
+      if (d.hd) return R.Art.shoulder7(a.who, a.clip, f);
       if (!q) {
         img = R.Art.frameImg(a.who, a.clip, f);
         for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) { c = img.d[y * img.w + x]; if (c === 17 || c === 18 || c === 16 || c === 13 || c === 14) { sx += x; sy += y; n++; } }
@@ -876,6 +908,7 @@
     function drawPale(g, a, fy) {
       var f, d = a.def, row, k, img, cv2, x = a.x - ox, y = fy + a.y;
       if (a.hidden) return;
+      if (d.hd) { R.Art.pale7(g, a.who, a.clip, frameOf(a), a.flip, x, y, a.white > 0); return; }
       f = frameOf(a); k = f * 2 + (a.flip ? 1 : 0); row = d.pale || (d.pale = []);
       if (!row[k]) { img = R.Pix.remapped(R.Art.frameImg(a.who, a.clip, f), PALE); if (a.flip) img = R.Pix.flipX(img); row[k] = R.Pix.toCanvas(img); }
       cv2 = row[k];
@@ -903,7 +936,7 @@
     // The screen itself, broken: whatever was last shown, cut into pieces that come toward you.
     var shards = { on: false, t: 0, list: [] };
     function breakScreen() {
-      var src = E.buffer, w = W, h = E.H, sx = [], sy = [], n = 34, k, x, y, b, bd, dd, id, img, own, q, cg, cc, i2, cx, cy2;
+      var src = E.snapshot ? E.snapshot() : E.buffer, w = W, h = E.H, sx = [], sy = [], n = 34, k, x, y, b, bd, dd, id, img, own, q, cg, cc, i2, cx, cy2;
       shards.list.length = 0; if (!src) return;
       cc = document.createElement('canvas'); cc.width = w; cc.height = h; cg = cc.getContext('2d', { willReadFrequently: true }); cg.drawImage(src, 0, 0, w, h, 0, 0, w, h); img = cg.getImageData(0, 0, w, h);
       cx = 90; cy2 = h * 0.42; for (k = 0; k < n; k++) { b = k * 2.4 + rnd(-0.2, 0.2); bd = 10 + Math.pow(k / n, 0.8) * 165; sx.push(cx + Math.cos(b) * bd * 0.75); sy.push(cy2 + Math.sin(b) * bd); }
