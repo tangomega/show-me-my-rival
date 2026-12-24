@@ -139,7 +139,7 @@
   // The ruthless one does not stop: the blow that has just hit you comes again (R.Karma.TUNE.AGAIN: how often). That move, or null.
   function again(duel) {
     var a = duel.altar, l = duel.p.results, m = duel.r.moves[duel.r.moves.length - 1];
-    return a.soul === 'S' && l.length && l[l.length - 1] === 'L' && R.Combat.legal(duel, 'r').indexOf(m) >= 0 ? m : null;
+    return a.soul === 'S' && l.length && a.rowed !== l.length && l[l.length - 1] === 'L' && R.Combat.legal(duel, 'r').indexOf(m) >= 0 ? m : null;
   }
   // PUBLIC. The rule of a pure route: { k, rage, fury | word, trust, need, belief (of each move) | signs, out }, or null. What he pretends is
   // never told, and neither is which sign it is.
