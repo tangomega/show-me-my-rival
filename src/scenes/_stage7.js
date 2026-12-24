@@ -210,7 +210,7 @@
       if (a.sink) return;
       var q = gh[gi = (gi + 1) % GN];
       q.life = q.l0 = life || 0.16; q.def = a.def; q.who = a.who; q.clip = a.clip; q.f = frameOf(a); q.flip = a.flip; q.x = a.x; q.y = a.y; q.col = col || a.tcol; q.vx = vx || 0;
-      q.snap = a.def.hd && !arena ? q.own = R.Art.snap7(a, q.own || null, q.col) : null;
+      q.snap = a.def.hd && (!arena || arena.light) ? q.own = R.Art.snap7(a, q.own || null, q.col) : null;
     }
     function slash(x, y, r, ang, sweep, th, sy, big) {
       var q = sl[si = (si + 1) % SN];
@@ -242,7 +242,7 @@
     function kick(x, y, roll) { cam.kx += x; cam.ky += y || 0; cam.roll += roll || 0; }
     function shake(m) { if (m > cam.sh) cam.sh = m; }
     function punch(z) { cam.punch = Math.max(cam.punch, z); }
-    function impact(mode, bg, a, b) { if (hd && !ff && R.Art.hit7 && R.Art.hit7.peak(mode, bg)) return; sil.t = 2; sil.mode = mode; sil.bg = bg; sil.a = a; sil.b = b; }
+    function impact(mode, bg, a, b) { if (hd && !arena && !ff && R.Art.hit7 && R.Art.hit7.peak(mode, bg)) return; sil.t = 2; sil.mode = mode; sil.bg = bg; sil.a = a; sil.b = b; }
     function blood(x, y, n, dir) { if (hd && R.Art.fx7 && R.Art.fx7.burst('blood', x, y, n, dir, 1.3, 1.25, st)) return; BO.dir = dir; BO.spread = 1.3; BO.speed = 1.25; BO.colors = null; st.fx.burst('blood', x, y, n, BO); }
     function burst(k, x, y, n, dir, spread, speed) { if (hd && R.Art.fx7 && R.Art.fx7.burst(k, x, y, n, dir, spread, speed || 1, st)) return; BO.dir = dir; BO.spread = spread; BO.speed = speed || 1; BO.colors = null; st.fx.burst(k, x, y, n, BO); }
     function prop(k, kind, x, y, vx, vy, va) { var q = pr[k]; q.on = true; q.gd = 0; q.move = null; q.kind = kind; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.a = 0; q.va = va; q.stuck = false; q.t = 0; return q; }
@@ -264,6 +264,7 @@
     // ---------------------------------------------------------------- act
     // Duels 1 to 6: a place of the caller's own, fought in the manner of one of the seven styles.
     // q: { back(g, t, cam, o), front(g, t, cam, o), style: 1..7, tag (a letter: phrases added with it belong to this room), bounds: [x0, x1], walls: [x|null, x|null], opts }
+    // light(q, t, cx, fy, o, st): the room is drawn through R.Lens7 and lights itself, as R.Art.look7 does for the seventh fight.
     // or, for a room with its own live options: { o, mirror (reflections), glow (their strength), wet }; o gets floorY, top and bottom, and bounds are then what the camera may show.
     // opts: as setAct's, and strings (style 6 in this room hangs you on them), rim, wet / quiet (rain on the ground, a mirror of water underfoot).
     st.setArena = function (q) {
@@ -560,7 +561,8 @@
       g.fillStyle = hex(act === 4 ? 26 : 3); g.fillRect(0, fy, W, h - fy); g.fillStyle = hex(act === 4 ? 27 : 5); g.fillRect(0, fy, W, 1);
       for (k = 0; k < 14; k++) { x = k * 34 - 140 - Math.round(ox); if (x > -20 && x < W) g.fillRect(x, fy + 8 + (k % 3) * 6, 14, 1); }
     }
-    var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : null;      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
+    function no() {}
+    var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : { peak: no, slabs: no, chips: no, dust: no, gash: no, after: no, lamp: no, hush: no, hot: no, speed: no, gust: no };      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
     var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
       var z = clamp(cam.zt + cam.punch, 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b;
@@ -585,7 +587,7 @@
       if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
       moved = false;
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
-      hd = !arena && R.Lens7 ? R.Lens7.layers(h) : null;
+      hd = R.Lens7 && (!arena || arena.light) ? R.Lens7.layers(h) : null;
       var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = B;
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
@@ -661,7 +663,7 @@
     function present(g, ay, h, fy, sx, sy, sw, sh) {
       var Q = R.Lens7, q = Q.look, k, u, s;
       q.t = st.clock; q.fogY = fy;
-      if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
+      if (arena) arena.light(q, st.clock, ox, fy, arena.o || aopt, st); else if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
       q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
       if (sil.mode === 2) q.flat = 0.75;
       if (R.Art.fx7) R.Art.fx7.lights(POOL, ox, fy, st, frozenN); else {
@@ -1859,7 +1861,7 @@
       if (res.events) for (k = 0; k < res.events.length; k++) if (res.events[k].t === 'rupture') c.rup = true;
       if (c.fatal) c.pow = Math.max(c.pow, 1.5);
       if (hd && R.Art.fx7) { c.cp = R.Art.fx7.move(pm, c.cp); c.cr = R.Art.fx7.move(rm, c.cr); }
-      curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (R.Art.hit7) R.Art.hit7.begin(c);
+      curCol = W1 === P ? c.cp : c.cr; st.top = W1 === P ? 'p' : 'r'; if (arena) c.nopeak = true; if (R.Art.hit7) R.Art.hit7.begin(c);
       if (P.y === 0) face(P); if (V.y === 0) face(V);
       v = x.force ? find(clash ? pm + pm : (side === 'p' ? pm : rm), x.force) : choose(clash ? pm + pm : (side === 'p' ? pm : rm), side, Math.abs(P.x - V.x), { beat: x.beat, last: x.last, heavy: heavy, fatal: c.fatal });
       if (st.act === 6 && (!arena || st.opts.strings) && !P.hidden && P.y === 0 && v.id !== 'cutstrings') {       // something moves you before you do

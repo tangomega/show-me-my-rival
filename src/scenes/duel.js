@@ -709,9 +709,9 @@
       diamond(g, 76 + i * 10, y + 14 - (on && pop ? 1 : 0), on ? ((Math.floor(S.clock * 8 + i) & 1) ? 22 : 21) : 4);
     }
     // boon ledger button
-    g.fillStyle = hex(S.ledgerHot ? 25 : 24); g.fillRect(83, y + 23, 14, 9);
-    g.fillStyle = hex(3); g.fillRect(84, y + 24, 12, 7);
-    g.fillStyle = hex(12); g.fillRect(86, y + 26, 8, 1); g.fillRect(86, y + 28, 8, 1);
+    g.fillStyle = hex(S.ledgerHot ? 25 : 24); g.fillRect(83, y + 22, 14, 11);
+    g.fillStyle = hex(3); g.fillRect(84, y + 23, 12, 9);
+    R.Font.draw(g, '?', 90, y + 24, 12, OPT_C);
     if (S.room && S.room.hud) S.room.hud(g, y + 11);      // duel 7: posture, and the movements fought so far
     // the scars it has taken in this run, dim once spent in this fight (R.Forge); the seventh fight wears them as a wheel
     if (n < 7) R.SceneForge.drawHud(g, S.forge, d, 101, y + 24);
@@ -755,7 +755,7 @@
       var dis = !S.finish && (!S.input || !canPick(m));
       S.bst.pressed = S.press === m && !dis;
       S.bst.disabled = dis;
-      S.bst.icon = m;
+      S.bst.icon = m; S.bst.foot = !!S.room;
       S.bst.glow = S.input && S.glow === m;
       S.bst.accent = MCOL[m];
       S.bst.broken = S.input && !S.legal[m] && !S.finish;
@@ -765,7 +765,7 @@
     }
   }
 
-  // Boon ledger: one page per fighter (S.overlay 1 = its boons, 2 = yours). Wrapped once when it opens.
+  // The book (_learn.js): the rules of this fight, its boons, yours. S.overlay = the open page, from 1. Wrapped once when it opens.
   function ledgerPage(ids, its) {
     var out = [], i, b;
     for (i = 0; i < ids.length; i++) {
@@ -780,18 +780,21 @@
     [s.a, s.b].sort().forEach(function (k) { if (s.n[k][1]) l.push(T.slipLine(k, s.n[k][0], s.n[k][1])); });
     return { name: T.slipHead, lines: l.length ? l : [T.slipNone] };
   }
-  function openLedger() { S.ledger = [[signPage()].concat(ledgerPage(S.duel.r.boons, true)), ledgerPage(S.duel.p.boons)]; S.overlay = 1; sfx('tick'); }
+  function openLedger() {
+    S.ledger = R.Learn.book(G.run, S.duel, L.btnY + L.btnH - 30 - L.arenaY - 18, function (side) { return side === 'r' ? [signPage()].concat(ledgerPage(S.duel.r.boons, true)) : ledgerPage(S.duel.p.boons); });
+    S.overlay = 1; sfx('tick');
+  }
   function drawOverlay(g) {
-    var pg = S.overlay, its = pg === 1, list = S.ledger[pg - 1], y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
+    var T = R.Learn.T, page = S.ledger[S.overlay - 1], list = page.list, y = L.arenaY + 6, bot = L.btnY + L.btnH, i, k;
     R.UI.panel(g, 4, L.arenaY, 172, bot - L.arenaY, 'dark');
-    R.Font.draw(g, its ? 'ITS BOONS' : 'YOUR BOONS', 10, y, its ? 19 : 21);
-    R.Font.draw(g, its ? 'TAP: YOURS' : 'TAP: CLOSE', 170, y, 7, OPT_R);
+    R.Font.draw(g, page.title, 10, y, page.col);
+    R.Font.draw(g, S.overlay < S.ledger.length ? T.next : T.close, 170, y, 7, OPT_R);
     y += 12;
-    if (!list.length) R.Font.draw(g, '(none yet)', 10, y, 7);
+    if (!list.length) R.Font.draw(g, T.none, 10, y, 7);
     R.UI.button(g, 10, bot - 26, 160, 22, S.muteText, MUTE_ST);
-    for (i = 0; i < list.length && y + 9 + list[i].lines.length * 8 <= bot - 30; i++) {
-      R.Font.draw(g, list[i].name, 10, y, 10); y += 9;
-      for (k = 0; k < list[i].lines.length; k++) { R.Font.draw(g, list[i].lines[k], 14, y, 8); y += 8; }
+    for (i = 0; i < list.length; i++) {
+      R.Font.draw(g, list[i].name, 10, y, page.col === 23 ? 21 : 10); y += 9;
+      for (k = 0; k < list[i].lines.length; k++) { R.Font.draw(g, list[i].lines[k], 14, y, page.col === 23 ? 10 : 8); y += 8; }
       y += 2;
     }
   }
@@ -968,11 +971,12 @@
           R.Save.commit(); sfx('tick');
           return;
         }
-        S.overlay = S.overlay === 1 ? 2 : 0; sfx(S.overlay ? 'tick' : 'back'); return;
+        S.overlay = S.overlay < S.ledger.length ? S.overlay + 1 : 0; sfx(S.overlay ? 'tick' : 'back'); return;
       }
       S.tapped = true;
       if (S.room && S.room.skips && S.room.skips(x, y)) return;
       if (y >= L.hudY + 14 && y < L.hudY + 34 && x >= 74 && x < 106) { openLedger(); return; }
+      if (S.input && S.room && y >= L.arenaY - 1 && y < L.arenaY + 12) { openLedger(); return; }      // the strip: the rule it is about
       var a = activeAt(x, y), m = btnAt(x, y);
       if (S.finish) { if (S.clock < S.finish.from) return; if (m) { S.press = m; sfx('tick'); } else if (S.finish.bleed && y >= L.btnY - 25 && y < L.btnY - 3 && x > 8 && x < 172) pick('B'); return; }
       if (S.fourth && S.input && y >= L.btnY - 36 && y < L.btnY - 10) { S.press = 'B'; sfx('tick'); return; }      // press7: break off

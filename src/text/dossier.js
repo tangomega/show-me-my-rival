@@ -608,7 +608,7 @@
     embers: { name: "EMBERS", line: "Tension never falls below one pip." },
     called_shot: { name: "CALLED SHOT", line: "Obey, lose: +2. Defy, win: its guard breaks." },
     // the other faces (R.Run.BOSSES phase `cards`)
-    jester: { name: "THE JESTER", line: "It lies often. A lying stance: winner deals +1." },
+    jester: { name: "THE JESTER", line: "It lies often. When its stance was a lie, the winner deals 1 more." },
     mourner: { name: "THE MOURNER", line: "Its ripostes deal +1. Its first wound is dulled." },
     blank: { name: "THE BLANK", line: "It shows no stance. Read it anyway." },
     hours: { name: "THE HOURS", line: "The bell has rung. Tension never falls below one pip." },
@@ -619,8 +619,8 @@
     likeness: { name: "THE LIKENESS", line: "It plays as you would in its place." },
     reflection: { name: "THE REFLECTION", line: "Your boons. Your habits. One pip of tension." },
     // the seventh fight (SEVENTH.md)
-    balance: { name: "BALANCE", line: "A won Guard strains its posture most. Break it, win the act." },
-    stagger: { name: "YOUR POSTURE", line: "A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
+    balance: { name: "ITS POSTURE", line: "The bar under its health. Fill it and you win this act. A won Guard strains it most." },
+    stagger: { name: "YOUR POSTURE", line: "Your own bar. A clash strains it by 2, a lost blow by 1 to 3. Full: 2 damage." },
     law_one_lie: { name: "ONE LIE", line: "It seals three blows at once. Exactly one stance is false." },
     law_one_truth: { name: "ONE TRUTH", line: "It seals three blows at once. Exactly one stance is true." },
     law_no_repeat: { name: "NO TWO ALIKE", line: "No stances. One Strike, one Guard, one Feint, in any order." },
@@ -628,18 +628,18 @@
     thief: { name: "THE THIEF", line: "It holds one of your moves. Win or clash to take it back." },
     open_mind: { name: "THE OPEN MIND", line: "The eye sits over the move it expects. It often counters that." },
     // Which of these open a movement and which wait for their moment: R.Run.cfg().cards / .later
-    wheel: { name: "THE WHEEL", line: "In the gold frame: halved, no strain, and a clash costs you 1." },
-    wheel_2: { name: "THE WHEEL TURNS", line: "Each win turns it. A coloured mark: where that move takes it." },
-    wheel_3: { name: "THE DARK BLADE", line: "On top, nothing strains it and bleeding does no harm." },
+    wheel: { name: "THE WHEEL", line: "The move in the gold frame hits for half and strains nothing. Clash with it: it costs you 1." },
+    wheel_2: { name: "THE WHEEL TURNS", line: "Each win of yours turns it. The coloured lines show where each move would take it." },
+    wheel_3: { name: "THE DARK BLADE", line: "While it is in the gold frame, your wins strain nothing and bleeding does no harm." },
     learn: { name: "NEW TO IT", line: "A blow it never learned deals +1, once. Then it has." },
-    edge: { name: "ITS BEST BLOW", line: "A blow on 3+ blades: when on top, its own hits harder." },
-    habit: { name: "A HABIT", line: "This never fails. Beat it that way twice, and it drops it." },
+    edge: { name: "ITS BEST BLOW", line: "A blow on 3 or more blades hits you harder while it is in the gold frame." },
+    habit: { name: "A HABIT", line: "The line above says what it always does. Beat it that way twice, and it stops." },
     hand_S: { name: "RED HAND", line: "Three red blades: your Strike deals +1." },
     hand_G: { name: "BLUE HAND", line: "Three blue blades: a won Guard heals you 1." },
     hand_F: { name: "VIOLET HAND", line: "Three violet blades: a won Feint strains it by 2 more." },
     hand_B: { name: "DARK HAND", line: "Three dark blades: it starts each movement 1 HP down." },
-    scars: { name: "SCARS", line: "Five blades alike: each movement starts it with fortify 1. Six: 2." },
-    bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it starts with fortify 1." },
+    scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act begins. Six: 2." },
+    bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it blocks 1 of your first hit." },
     burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
     recital: { name: "SIX ENDINGS", line: "It replays your six endings in order. Beat each blow." },
     fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
@@ -648,12 +648,12 @@
     fierce_6: { name: "FIERCER", line: "You met that challenge. The stake starts at 2." },
     fierce_7: { name: "FIERCER", line: "You met that challenge. The late blow hits for 2." },
     returns: { name: "ONCE MORE", line: "One rule of tonight comes back." },
-    toll: { name: "THE TOLL", line: "After 2, 1: no stance shown, damage and strain doubled." },
+    toll: { name: "THE TOLL", line: "When the count ends, it shows no stance, and damage and strain are doubled." },
     toll_2: { name: "HOLD THE BELL", line: "A clash holds the count where it is." },
-    wager: { name: "THE WAGER", line: "It bets you repeat your last move. Do it and lose: +stake." },
-    wager_2: { name: "THE STAKE", line: "Win with another: +stake to it. Repeats raise it, up to 3." },
-    late: { name: "THE LATE MIRROR", line: "Your previous move meets its blow too, one beat late." },
-    late_2: { name: "ONE BEAT LATE", line: "It wins: the Rival takes 1. It loses: you do, never fatally." }
+    wager: { name: "THE WAGER", line: "It bets that you repeat your last move. Repeat it and lose: the stake is added." },
+    wager_2: { name: "THE STAKE", line: "Win with another move and the stake is yours to deal. Each repeat raises it, up to 3." },
+    late: { name: "THE LATE MIRROR", line: "The move you played last turn strikes again, against this turn's blow." },
+    late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }
   };
 
   // The seventh duel as announced before it, and the four masks it used to open in (ids kept for old saves; the lines

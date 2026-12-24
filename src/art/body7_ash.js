@@ -1,44 +1,38 @@
 // SHOW ME MY RIVAL - THE ASHEN (ash7), the player's own fighter in all seven movements of the last fight: small, heavy, stubborn.
 // Warm brown and ash, linen on the forearms, a sword that has been broken and put together again with iron. No gold: gold is the Rival's.
+// Drawn on the grid that is shown (px): flat tones, few folds, a dark hood with one pixel of an eye in it.
 // See ART7.md, "Bodies". Two hands on the hilt: u: [1] in a pose lays the far hand on it, whatever `o` says.
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, sin = C.wave, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone, BZ = P7.bronze;
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, WO = P7.wood, BO = P7.bone, ST = P7.steel, SN = P7.stone;
 
-  // ---------------------------------------------------------------- cloth
-  var DOWN = false, OVER = false;                                                        // the second pass of a cloth: only what faces you, laid over the body
-  var WN = new Uint8Array(128), TR = new Float32Array(1024);
-  (function () { var i, k; for (i = 0; i < 128; i++) { k = M.imul(i + 11, 374761393); WN[i] = ((k ^ (k >>> 13)) >>> 0) % 100; } for (i = 0; i < 1024; i++) { k = i / 512; TR[i] = 0.045 * M.sin(k * 23 + 1) + 0.05 * M.sin(k * 41) + 0.0011 * WN[k * 34 & 127]; } })();
-  function worn(U, n) { return WN[U * n & 127]; }
-  function tear(U) { return TR[U * 512 & 1023]; }      // how much of the hem is gone, 0..0.2
-  var CLOAK = [WO[0], WO[1], WO[2], WO[3], WO[4]], LINE = [NI[0], WO[0], WO[0], WO[1], WO[2]], HOOD = [WO[0], WO[1], WO[2], WO[3], WO[4], WO[5]];
-  function pick(r, t) { var n = r.length - 1; return r[t < 0 ? 0 : t > n ? n : t | 0]; }
+  // Thirteen colours and no more: night 0; wood 0 .. 5; stone 2, 3; steel 1, 3, 5; one pixel of bone for the eye.
+  var CO = [WO[0], WO[1], WO[2], WO[3], WO[4], WO[5]];
+  function pick(t) { return CO[t < 0 ? 0 : t > 5 ? 5 : t]; }
+
+  // ---------------------------------------------------------------- cloth: broad folds, drawn where they are, and a hem of a few big rags
+  var DOWN = false, OVER = false;                                                        // OVER: the second pass of a cloth: only what faces you, laid over the body
+  var RAG = new Float32Array(129); (function () { var p = [0, 0.02, 0.07, 0.15, 0.10, 0, 0.19, 0.14, 0.22, 0.0, 0.31, 0.17, 0.36, 0.02, 0.45, 0.12, 0.50, 0, 0.58, 0.15, 0.64, 0.02, 0.73, 0.16, 0.78, 0, 0.88, 0.12, 1, 0.03], i, k = 0, u; for (i = 0; i < 129; i++) { u = i / 128; while (k + 4 < p.length && p[k + 2] < u) k += 2; RAG[i] = p[k + 1] + (p[k + 3] - p[k + 1]) * (u - p[k]) / (p[k + 2] - p[k]); } })();
+  function rag(U) { return RAG[U * 128 & 127]; }
+  var CLOAKF = C.folds([0, -1, 0.05, 1, 0.10, 0, 0.17, -1, 0.22, 0, 0.27, 1, 0.33, 0, 0.40, -1, 0.46, 0, 0.55, -1, 0.62, 0, 0.70, 1, 0.76, 0, 0.84, -1, 0.92, 0]);
+  var SKIRTF = C.folds([0, 0, 0.10, -1, 0.17, 0, 0.27, -1, 0.34, 0, 0.44, -1, 0.5, 0, 0.62, -1, 0.7, 0, 0.8, -1, 0.88, 0]);
   function cloakCol(U, V, T, inner) {
-    var e = 0.93 - tear(U), p, t;
-    if (V > e || inner && OVER) return 0;
-    if (inner) return pick(LINE, 0.9 + T * 1.8 + V * 0.6);
-    p = sin(U * 38 + sin(V * 3 + U * 7) * 0.8); t = 2.05 + T * 2.1 + p * (0.25 + V * 0.75) - V * 0.55;
-    if (V > e - 0.035) return WO[0];
-    if (U < 0.02 || U > 0.98) return pick(CLOAK, t - 1);
-    if (U > 0.2 && U < 0.31 && V > 0.52 && V < 0.68) { if (U < 0.215 || U > 0.297 || V < 0.535 || V > 0.665) return WO[1]; return pick(PATCH, t); }     // a patch, sewn on in a hurry
-    return pick(CLOAK, t);
+    if (V > 1 - rag(U) || inner && OVER) return 0;
+    if (inner) return V > 0.86 - rag(U) ? WO[1] : WO[0];
+    return pick(2 + (V > 0.12 ? CLOAKF(U) : 0) + (T > 0.62 && V < 0.45 ? 1 : T < 0.02 ? -1 : 0));
   }
-  var PATCH = [WO[0], SN[1], BO[0], WO[3], WO[4]];
   function capeCol(U, V, T, inner) {
-    var e = 0.95 - tear(U + 0.3) * 1.5, t;
-    if (V > e || inner && OVER) return 0;
-    if (inner) return pick(LINE, 0.8 + T * 1.8);
-    t = 2.3 + T * 2.2 + sin(U * 34 + 2) * V * 0.7;
-    return V > e - 0.09 ? WO[1] : pick(CLOAK, t);
+    if (V > 1 - rag(U + 0.2 > 1 ? U - 0.8 : U + 0.2) * 1.3 || inner && OVER) return 0;
+    if (inner) return WO[0];
+    return pick(V > 0.72 ? 2 : T > 0.38 ? 4 : T > -0.1 ? 3 : 2);
   }
   function skirtCol(U, V, T, inner) {
-    var e = 0.95 - tear(U + 0.6) * 1.2;
-    if (V > e) return 0; if (inner) return WO[0];
-    if (V > e - 0.08) return BZ[0];
-    return pick(DOWN ? CLOAK : TUNIC, 1.6 + T * 2.0 + sin(U * 44) * (0.3 + V * 0.6));
+    if (V > 1 - rag(U) * 0.8) return 0; if (inner) return WO[0];
+    if (DOWN) return pick(2 + SKIRTF(U));
+    return V > 0.86 - rag(U) * 0.8 ? WO[1] : SKIRTF(U) < 0 ? SN[2] : SN[3];
   }
-  var TUNIC = [SN[0], WO[1], BO[0], SN[3], BO[1]];
-  function linenCol(U, V, T, inner) { return pick(LINEN, (inner ? 1.2 : 2.6) + T * 1.4); }
+
+  function linenCol(U, V, T, inner) { return V > 0.85 ? WO[3] : WO[4]; }                  // the loose end of the bandage: the quickest thing on him
 
   // A cloak at full speed is not a line: it is a broad piece of wool with a wave running out of it. The way it streams, in degrees: along the floor, down a wall, straight up in a fall
   var FLY = { sprint: 172, wallrun: 262, wallclash: 262, ride: 94 }, flyN = -1, flyA = 172;                 // flyN: how much of it, eased in and out by live; -1 = a still
@@ -55,102 +49,59 @@
     }
   }
 
-  // ---------------------------------------------------------------- the hood: a real one, a ring of cloth round the face that closes behind the skull in a point
-  var HC = 17, HN = 7, HD = C.grid(HC, HN, { sub: 2, col: function (U, V, T, inner) {
-    var t, w = worn(U, 23), c = M.abs(U - 0.5) * 2;                       // c: 0 along the crown, 1 at the throat
-    if (V < 0.035 && w < 20 && c > 0.25) return 0;                                    // the rim is worn through in places
-    if (inner) return V < 0.07 ? WO[1] : NI[0];
-    if (V < 0.085) return pick(HOOD, 2.5 + T * 2.4);                       // the rolled hem
-    if (V < 0.12) return pick(HOOD, 0.3 + T * 1.3);
-    if (V > 0.3 && V < 0.94 && c < 0.045) return pick(HOOD, 0.6 + T * 1.6);  // a seam over the crown
-    t = 1.5 + T * 2.75 + sin(c * 11 + V * 5) * (0.2 + 0.5 * V) * M.min(1, c * 3) - (c > 0.7 ? (c - 0.7) * 1.6 : 0);
-    return pick(HOOD, t > 4.7 ? 4.7 : t);
-  } });
-  //           forward  up  half height  half width  how far it falls on the nape
-  var HOODR = [[3.9, 0.0, 4.6, 3.3, 0.2], [2.5, 0.3, 5.2, 4.2, 0.8], [0.2, 0.6, 5.7, 4.7, 1.8], [-2.4, 0.9, 5.2, 4.4, 3.0], [-4.9, 1.5, 3.6, 3.2, 3.6], [-7.2, 1.9, 1.7, 1.6, 2.0], [-9.4, 0.7, 0.4, 0.4, 0.2]];
-  function hood(K) {
-    var i, j, q, a = K.r * RAD, ca = M.cos(a), sa = M.sin(a), yw = C.near(0, 34 + K.look) * RAD, cy = M.cos(yw), sy = M.sin(yw), ph, f, u, s, X, o, top, w, sway = M.max(-1, M.min(1, K.vx / 200));
-    for (i = 0; i < HN; i++) {
-      q = HOODR[i];
-      for (j = 0; j < HC; j++) {
-        ph = (j / (HC - 1) * 2 - 1) * M.PI; top = M.cos(ph);              // 1 at the crown, -1 under the chin
-        f = q[0] + (i < 2 ? (top > 0 ? top * 1.7 : top * 2.0) : 0); u = q[1] + q[2] * (top > 0 ? top * (1 + 0.05 * top) : top) - (top < 0 ? q[4] * top * top : 0); s = q[3] * M.sin(ph) * (1 - 0.12 * top);
-        if (i > 3) { w = i - 3; f -= M.abs(sway) * w * 0.7; u += (sway * 0.9 + 0.12 * M.sin(K.t * 2.3 + i)) * w; }
-        X = f * cy + s * sy; o = i * HC + j;
-        HD.x[o] = K.head[0] + X * ca - u * sa; HD.y[o] = K.head[1] + X * sa + u * ca; HD.z[o] = f * sy - s * cy;
-      }
-    }
-    K.fy = yw / RAD;
-  }
-  function skull(v) { return M.sqrt(M.max(0, 1 - v * v)) * (v < 0 ? 1 + v * 0.22 : 1); }
-  function faceSh(lon, v, l) {                                             // what the hood lets you see: linen over a jaw, the ridge of a nose, one eye
-    var a = M.abs(lon);
-    if (a > 84) return NI[0];
-    if (v < -0.30) { if (a > 62) return NI[0]; if (v > -0.42) return WO[2]; return (v * 9 + a * 0.02 | 0) & 1 ? WO[3] : a < 24 ? WO[5] : WO[4]; }
-    if (a < 7 && v < 0.02) return WO[2];
-    if (v > 0.01 && v < 0.12 && a > 16 && a < 34) return BO[2];
-    return NI[0];
-  }
+  // ---------------------------------------------------------------- the hood: four drawings of it, as one draws a head for a sheet: from the side, towards you, turned back, from behind.
+  // All in units from the middle of the head, for one who looks to the right. The tilt goes in steps of ten degrees
+  var H1 = [-4.6, -4.8, -5.2, -1.4, -6.4, 1.0, -8.2, 2.6, -5.0, 3.6, -2.6, 6.0, -0.4, 7.0, 1.6, 6.8, 3.8, 5.0, 5.6, 2.2, 5.4, 0.8, 5.0, -2.4, 3.8, -4.8, 1.0, -6.0, -3.4, -6.2];
+  var L1 = [-3.0, 3.6, -1.4, 5.4, 0.0, 6.4, 1.6, 6.2, 3.6, 4.6, 5.4, 2.2, 3.4, 3.0, 1.4, 3.2, -0.6, 2.4], S1 = [-7.6, 2.8, -5.4, 1.4, -3.6, -1.2, -2.0, -3.6, 0.8, -4.6, 2.4, -6.6, -3.6, -6.8, -7.0, -4.4];
+  var F1 = [0.8, 1.2, 1.8, 2.4, 3.6, 2.2, 4.8, 0.4, 5.2, -2.0, 4.0, -4.2, 2.0, -4.4, 0.8, -2.8, 0.2, -0.8];
+  var H2 = [-4.8, -4.6, -5.4, -1, -5, 2.6, -2.8, 5.2, 0, 6, 2.8, 5.2, 5, 2.6, 5.4, -1, 4.8, -4.6, 2, -5.8, -2, -5.8], L2 = [-3.6, 2.6, -2, 4.6, 0.4, 5, 3, 4.4, 4.2, 2.6, 2.4, 3.4, 0, 3.6, -2, 3.0], S2 = [-5.6, 0.6, -3.8, -0.2, -3.2, -3.8, -1, -5, -1, -6.6, -6, -6.6];
+  var F2 = [-2.8, 1.2, -1.4, 3, 1.6, 3, 3, 1.2, 3, -2, 1.8, -4, -1.6, -4, -2.8, -2];
+  var H4 = [-5.2, -4.8, -5.6, -0.6, -4.8, 2.8, -2.2, 5.6, 0.8, 6.4, 2.6, 5.4, 4.6, 5.6, 4.4, 2.6, 5.2, -1.6, 4.4, -4.8, 1.0, -6.0, -3.0, -6.0], L4 = [-0.4, 4.8, 2.4, 4.4, 4, 2, 4.2, -0.8, 2.4, -0.4, 1, 2.2], S4 = [-5.8, 0, -3.6, -0.6, -2.4, -3.4, 0.6, -4.6, 0.6, -6.4, -6, -6.4];
+  function flat(p, c, K, m) { C.poly(p, c, K.head[0], K.head[1], m < 0 ? -K.hr : K.hr, m); }
   function head(K) {
-    var a = K.r * RAD, c = M.cos(a), s = M.sin(a), x = K.head[0], y = K.head[1], yw = K.fy;
-    C.next(); C.sheet(HD, -1);
-    C.egg(x + 0.9 * M.cos(yw * RAD) * c, y - 0.4, K.r, 90 - yw, 3.2, 4.3, skull, faceSh);
-    C.next(); C.sheet(HD, 1);
+    var w = C.near(0, 34 + K.look), m = 1, a, c, s, x, y; K.hr = C.step(K.r, 10);
+    if (w > 118 && w < 200) { m = -1; w = 180 - w; } else if (w < -30 || w >= 200) w = 200;                    // m: he looks the other way. 200: his back
+    C.next();
+    if (w === 200) { m = C.near(0, 34 + K.look) > -90 ? 1 : -1; flat(H4, WO[3], K, m); flat(S4, WO[2], K, m); flat(L4, WO[4], K, m); return; }
+    if (m < 0) { a = K.hr; K.hr = a; }
+    if (w > 72) { flat(H2, WO[3], K, m); flat(S2, WO[2], K, m); flat(L2, WO[4], K, m); flat(F2, NI[0], K, m); x = 0.9; } else { flat(H1, WO[3], K, m); flat(S1, WO[2], K, m); flat(L1, WO[4], K, m); flat(F1, NI[0], K, m); x = 3.0; }
+    a = K.hr * RAD; c = M.cos(a); s = M.sin(a); x *= m; y = -0.5; if (K.eye !== false) C.px(K.head[0] + x * c - y * s, K.head[1] + x * s + y * c, BO[3]);        // the one thing in there that looks out
   }
 
   // ---------------------------------------------------------------- the body
-  function wrapF(t, along, side) { var k = (along + side * 0.9) % 4.4; return k < 0.9 && k >= 0 ? t - 1.5 : t; }         // linen, wound round and round
-  var LINEN = [WO[1], WO[3], WO[4], WO[5], WO[5], BO[4]];
-  var MAIL = function (t, along, side, X, Y) { return (Y & 1) === 0 && (X + (Y & 2)) % 4 === 0 ? t + 1 : t; };
-  var linen = mat(LINEN, 1.3, 3.75, wrapF), linenF = mat([WO[0], WO[1], WO[2], WO[3], WO[4]], 0.6, 3, wrapF);
-  var sleeve = mat([WO[0], WO[1], BO[0], WO[2], WO[3]], 0.5, 2.9), sleeveF = mat([NI[0], WO[0], WO[1], WO[2]], 0.3, 2.4);
-  var hose = mat([SN[0], SN[1], BO[0], SN[3], BO[1]], 0.6, 2.9), hoseF = mat([SN[0], SN[1], SN[1], BO[0]], 0, 2.6);
-  var shin = mat([WO[1], WO[2], WO[3], WO[4], WO[5]], 0.8, 3.0, wrapF), shinF = mat([WO[0], WO[1], WO[2], WO[3]], 0.7, 2.8, wrapF);
-  var mail = mat([NI[0], ST[0], ST[1], ST[2], ST[3]], 0.4, 2.4, MAIL);
-  var hide = mat([SN[0], WO[1], BO[0], SN[3], BO[1]], 0.6, 2.9), belt = mat([WO[0], WO[1], WO[2]], 0.5, 2), iron = mat('steel', 0.8, 3);
-  var palm = mat([WO[0], WO[1], WO[2], WO[3], WO[4]], 1.0, 3.2), palmF = mat([WO[0], WO[0], WO[1], WO[2], WO[3]], 0.8, 2.8);
-  // an arm: sleeve, a bandaged forearm that narrows to the wrist, a bare hand closed on something. what: as C.arm
+  var sleeve = mat([WO[1], WO[2], WO[3]], 0, 3), sleeveF = mat([WO[0], WO[1], WO[1]], 0, 3), linen = mat([WO[3], WO[4], WO[5]], 0, 3), linenF = mat([WO[1], WO[2], WO[3]], 0, 3);
+  var hose = mat([SN[2], SN[2], SN[3]], 0, 3), hoseF = mat([WO[0], SN[2], SN[2]], 0, 3), shin = mat([WO[2], WO[3], WO[4]], 0, 3), shinF = mat([WO[1], WO[2], WO[2]], 0, 3);
+  var hide = mat([SN[2], SN[2], SN[3]], 0, 3), rings = mat([NI[0], ST[1], ST[1]], 0, 3), iron = mat([ST[1], ST[1], ST[3]], 0, 3), palm = mat([WO[2], WO[4], WO[4]], 0, 3), palmF = mat([WO[1], WO[2], WO[3]], 0, 3);
+  // an arm: sleeve, a bandaged forearm, a hand of three pixels by three closed on something. what: as C.arm
   function limb(K, B, far, what) {
-    var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, w = B.armw, m = far ? palmF : palm, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1, a, c, n, k, x, y, open = far && K.fg > 0.5; dx /= L; dy /= L;
+    var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, w = B.armw, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
     if (what !== 2) { C.next(); C.cap(s[0], s[1], w[0], e[0], e[1], w[1], far ? sleeveF : sleeve); }
     if (what === 1) return;
     C.next(); C.cap(e[0], e[1], w[1], h[0] - dx * 1.6, h[1] - dy * 1.6, w[2], far ? linenF : linen);
-    if (open) { C.next(); C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, far ? linenF : linen, true, 0); return; }
-    C.next(); C.cap(h[0] - dx * 0.7, h[1] - dy * 0.7, 1.45, h[0] + dx * 0.4, h[1] + dy * 0.4, 1.4, m);
-    a = K.s * RAD; c = M.cos(a); n = M.sin(a);                              // the knuckles, along the hilt
-    for (k = -1; k < 2; k++) { x = h[0] + dx * 1.1 + c * k; y = h[1] + dy * 1.1 + n * k; C.px(x, y, far ? WO[3] : WO[5]); }
+    if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, linenF, true, 0); return; }
+    C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? palmF : palm);
   }
   function torso(K) {
-    var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.84 + 0.16 * M.abs(K.cos), i, x, y;
+    var h = K.hip, m = K.mid, n = K.neck, U = K.U, F = K.F, w = 0.84 + 0.16 * M.abs(K.cos);
     C.next(); C.cap(m[0], m[1], 4.1 * w, h[0], h[1] + 0.4, 4.2 * w, hide); C.cap(n[0] - U[0] * 4.2, n[1] - U[1] * 4.2, 4.1 * w, m[0], m[1], 4.1 * w, hide);
-    if (K.cos > -0.1) {                                                    // the strap that carries nothing any more, and the stitches of a long cut
-      C.line(n[0] - 2.4, n[1] - 3, h[0] + 3.2, h[1] + 3.4, WO[1], 2);
-      for (i = 0; i < 4; i++) { x = m[0] + F[0] * 1.6 + U[0] * (2.6 - i * 1.6); y = m[1] + F[1] * 1.6 + U[1] * (2.6 - i * 1.6); C.px(x, y, WO[4]); C.px(x + 0.5, y, WO[0]); }
-    }
-    C.next(); C.cap(h[0] - F[0] * 3.6, h[1] + 1.8 - F[1] * 3.6, 1.1, h[0] + F[0] * 3.6, h[1] + 1.8 + F[1] * 3.6, 1.1, belt); if (K.cos > 0) C.cap(h[0] + 1.6, h[1] + 1.8, 0.9, h[0] + 1.6, h[1] + 1.8, 0.9, iron);
+    C.line(h[0] - F[0] * 4, h[1] + 2 - F[1] * 4, h[0] + F[0] * 4, h[1] + 2 + F[1] * 4, WO[1], 2); if (K.cos > 0) C.px(h[0] + 1.8, h[1] + 2, ST[3]);
   }
-  function gorget(K) {                                                     // the collar of rings, over the cape, under the hood
-    var n = K.neck, U = K.U, F = K.F, k = K.sin;
-    C.next(); C.cap(n[0] - U[0] * 2.6 + F[0] * 1.3 * k, n[1] - U[1] * 2.6 + F[1] * 1.3 * k, 3.2, n[0] + F[0] * k, n[1] + F[1] * k, 3.2, mail);
+  function gorget(K) {                                                     // the collar of rings: one dark band that lifts the hood off the shoulders
+    var n = K.neck, U = K.U, F = K.F, k = K.sin; C.next(); C.cap(n[0] - U[0] * 2 + F[0] * 1.3 * k, n[1] - U[1] * 2 + F[1] * 1.3 * k, 3, n[0] + F[0] * k, n[1] + F[1] * k, 3, rings);
   }
 
-  // ---------------------------------------------------------------- the sword: broad, notched, broken once and put together with an iron sleeve
-  var BL = [1.6, -1.35, 0, 0, 0, 0, 0, 0, 0, 0, 1.6, 1.35], LEN = 1;
-  function bladeCol(x, y) {
-    var u = x / LEN, w = 1.35 - 0.35 * u, n;
-    if (y > w - 0.9) { n = u * 29; if ((n > 12.2 && n < 13.2) || (n > 22 && n < 22.8) || (n > 6.4 && n < 7)) return 0; }        // the notches
-    if (u > 0.44 && u < 0.54) return u < 0.455 || u > 0.525 ? ST[0] : y > 0.35 ? ST[2] : ST[1];                                    // the sleeve
-    if (y > w - 0.45) return ST[5]; if (y > 0.25) return ST[4]; if (y > -0.3) return ST[2]; return ST[3];
-  }
+  // ---------------------------------------------------------------- the sword: broad, broken once and put together with an iron sleeve. Laid pixel by pixel on an even slope
   function sword(K, B) {
-    var L = K.L, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1], fl = c < -0.2 ? -1 : 1, q = 3.1;
-    if (L < 2) return; if (y < 3 && M.abs(s) < 0.2) q = 1.2;                 // lying flat, the guard lies flat too
-    LEN = L; BL[2] = L - 3; BL[3] = -1.0; BL[4] = L; BL[5] = 0.3; BL[6] = L - 1.4; BL[7] = 1.0; BL[8] = L - 6; BL[9] = 1.1;
-    if (s < -0.9 && L < B.blade * 0.86) { LEN = B.blade; BL[2] = BL[4] = BL[6] = BL[8] = L; BL[3] = -1.2; BL[5] = 0; BL[7] = 0.6; BL[9] = 1.2; }        // the rest of it is in the ground
-    C.next(); C.poly(BL, bladeCol, x, y, K.s, 1, fl);
-    C.next(); C.line(x - c * 5.4, y - s * 5.4, x + c * 1.6, y + s * 1.6, WO[2], 2);
-    C.next(); C.cap(x + c * 1.8 + s * q, y + s * 1.8 - c * q, 0.75, x + c * 1.8 - s * q, y + s * 1.8 + c * q, 0.75, iron);
-    C.cap(x - c * 5.8, y - s * 5.8, 1.15, x - c * 5.8, y - s * 5.8, 1.15, iron);
+    var D = C.D, L = K.L, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1], n, w = M.round((K.bn && K.bm && K.bn / K.bm < 2.1 && K.bm / K.bn < 2.1 ? 2.9 : 2.2) * D), st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, bx, by, i, k, q, X, Y, m, whole = B.blade / (L || 1), q0, t;
+    if (L < 2) return; n = M.round(L * D * M.max(M.abs(c), M.abs(s))); bx = M.floor(C.X0 + x * D); by = M.floor(C.Y0 - y * D); C.next(); m = M.round(n * M.min(1, whole) * 0.52); if (w < 2) w = 2;
+    if (s < -0.9 && whole > 1.16) t = 0; else t = M.round(2 * D);                                              // t: the point. None while it stands in the ground
+    for (i = M.round(1.5 * D); i <= n; i++) {
+      k = M.floor(i * b / a + 0.5); q0 = i > n - t ? M.max(1, M.round(w * (n - i) / (t + 1))) : w; X = bx + sx * (st ? k : i); Y = by + sy * (st ? i : k); X += st ? sx * (w >> 1) : 0; Y -= st ? 0 : w >> 1;
+      if (i === m + M.round(6 * D) || i === m + M.round(6 * D) + 1 && D > 1.4) q0--;                          // the one notch that is worth drawing
+      for (k = 0; k < q0; k++) { q = i >= m && i < m + 2 * D ? ST[1] : k === 0 ? ST[5] : ST[3]; q = q0 < w && i <= n - t ? k === 0 ? ST[3] : q : q; C.set(st ? X - sx * k : X, st ? Y : Y + k, q); }
+    }
+    q = y < 3 && M.abs(s) < 0.2 ? 1.2 : 2.8;                                 // lying flat, the guard lies flat too
+    C.next(); C.line(x - c * 4.4, y - s * 4.4, x + c * 1, y + s * 1, WO[1], 2); C.line(x + c * 1.6 + s * q, y + s * 1.6 - c * q, x + c * 1.6 - s * q, y + s * 1.6 + c * q, ST[3], 2); C.cap(x - c * 5.2, y - s * 5.2, 1, x - c * 5.2, y - s * 5.2, 1, iron);
   }
 
   // the far hand on the hilt, exactly, whatever the pose between two key poses says
@@ -171,15 +122,15 @@
   G.habit = habit;
 
   G.body('ash7', {
-    from: 'player', poses: 'player', scale: [1.32, 1.42], face: 42, shoulder: 5.6, hipw: 2.3, drop: 3.3, arm: [8, 7.8], leg: [7.3, 7.4], ankle: 2, blade: 25, head: [5.6, 1.5],
-    armw: [2.1, 2.0, 1.5], legw: [3.1, 2.3, 1.8], cuff: false,
+    px: true, from: 'player', poses: 'player', scale: [1.32, 1.42], face: 42, shoulder: 5.6, hipw: 2.3, drop: 3.3, arm: [8, 7.8], leg: [7.3, 7.4], ankle: 2, blade: 25, head: [5.6, 1.5],
+    armw: [2.0, 2.0, 1.5], legw: [3.0, 2.0, 2.0], cuff: false,
     mat: { arm: sleeve, armF: sleeveF, glove: linen, gloveF: linenF, leg: hose, legF: hoseF, boot: shin, bootF: shinF },
     solid: [4.8, 4.6, 3.3],
     cloth: [
       { id: 'cloak', C: 15, N: 9, th: [58, 302], pin: 'neck', top: [2.6, 3.4], drop: 1.4, yoke: [4.6, 7.0, 3.0, 0.8], hem: [9, 10], len: function (th) { var b = 0.5 - 0.5 * M.cos(th * RAD); return 17 + 6 * b; }, mem: 0.07, lean: 1.1, air: 3, weight: 160, damp: 3, follow: 0.35, col: cloakCol, sub: 2 },
       { id: 'cape', C: 15, N: 4, th: [10, 350], pin: 'neck', top: [2.8, 3.6], drop: 0.2, yoke: [4.9, 7.4, 2.4, 0.9], hem: [6.4, 9.0], len: 5.4, mem: 0.08, air: 2, follow: 0.45, col: capeCol, sub: 2, solid: false },
       { id: 'skirt', C: 13, N: 4, th: [2, 358], pin: 'hip', top: [3.5, 4.2], drop: -1.2, hem: [5.4, 6.2], len: 7.4, mem: 0.06, air: 2, col: skirtCol, sub: 2 },
-      { id: 'strip', chain: true, N: 7, len: 9, w: 0.8, ph: 1, air: 3.2, damp: 4, mem: 0.004, at: function (K, o) { o[0] = K.hand[0] * 0.7 + K.el[0] * 0.3; o[1] = K.hand[1] * 0.7 + K.el[1] * 0.3; o[2] = 6; }, col: linenCol, solid: false }
+      { id: 'strip', chain: true, N: 7, len: 9, w: 1.7, ph: 1, air: 3.2, damp: 4, mem: 0.004, at: function (K, o) { o[0] = K.hand[0] * 0.7 + K.el[0] * 0.3; o[1] = K.hand[1] * 0.7 + K.el[1] * 0.3; o[2] = 6; }, col: linenCol, solid: false }
     ],
     over: {
       idle: [
@@ -282,7 +233,7 @@
     },
     live: function (P, s, a) { var w = FLY[a.clip]; s.fly7 = (s.fly7 || 0) + ((w ? 1 : 0) - (s.fly7 || 0)) * 0.34; if (w) s.flyA = s.fly7 < 0.4 || !s.flyA ? w : s.flyA + C.near(s.flyA, w) * 0.3; flyN = s.fly7; flyA = s.flyA || 172; if (s.echo >= 0) habit(P, s.echo, 1); },
     draw: function (C, K) {
-      var B = this, near = K.swN && !K.sb, bk = K.u[2] > 0.5, fr = K.off || K.u[0] > 0.5; twoHands(K, B); hood(K); fly(K); DOWN = K.clip === 'death' && K.U[1] < 0.45;          // dead, he is one heap of brown cloth
+      var B = this, near = K.swN && !K.sb, bk = K.u[2] > 0.5, fr = K.off || K.u[0] > 0.5; twoHands(K, B); fly(K); DOWN = K.clip === 'death' && K.U[1] < 0.45;          // dead, he is one heap of brown cloth
       C.next(); C.sheet(K.cloak, -1); C.next(); C.sheet(K.cape, -1);
       if (!near) { limb(K, B, false, 0); sword(K, B); }
       if (!fr) limb(K, B, true, 0);

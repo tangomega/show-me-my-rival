@@ -21,7 +21,7 @@ Each turn you and the Rival secretly pick one of three moves.
 - **Read the stance.** Before you pick, the Rival takes a stance that hints at its move, and the game names it for you. Early in a run the stance is honest. Later it lies, and it lies more the more you believe it.
 - **A run is seven duels** with a bonfire between each. Your health is one pool for the whole run (26, with a small heal at each fire). When you win one of the first six you choose the blow that ends it. At the bonfire the Rival drafts a boon *first*, you see what it took, then you pick one of three; at the second and fourth fire one of them is a keystone, a rare card to build a run on. What the last blow changes there is under the Forge below.
 - **The seventh duel is four fights in one**, and how you fought the first six decides what it is made of (see below).
-- Tap the small ledger button under the tension pips to read both fighters' boons mid-duel, and to toggle sound.
+- Tap the **?** under the tension pips, or the line of words under the health bars, to read the rules of this fight again, then both fighters' boons, and to toggle sound.
 
 The first duel teaches all of this in under 30 seconds, with the Rival doing the teaching.
 
