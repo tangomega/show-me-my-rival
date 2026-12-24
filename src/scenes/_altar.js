@@ -498,7 +498,7 @@
         G.duelOver('p');
       } else {
         if (AU) AU.music(null, 1.2);
-        E.buzz(200);
+        E.buzz(200); if (act() === 8) six.close();
         yield* st.quick(st.defeat());
         t = line('death_' + act()); if (t) yield* K.sayWait(t, 0.8);
         S.dying = 0.001; yield 0.8;

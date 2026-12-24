@@ -34,7 +34,7 @@
   function create(q) {
     var S = q.S, st = q.st, k = st.kit, P = st.p, V = st.r, sfx = k.sfx, run = q.run, swapd = false;
     var N = k.actor('rival', 0, true), H = [], gen = null, wait = 0, ready = true, landed = true, bod = V, side = 1;
-    var cur = 0, nx = -1, total = 6, blows = [], rooms = [], set = [], ring = { on: 0, to: 0, t: 0, close: 0 }, moon = null, rope = null, thread = null, busy = false, front = null;
+    var cur = 0, nx = -1, total = 6, blows = [], rooms = [], set = [], ring = { on: 0, to: 0, t: 0, close: 0, near: 0 }, moon = null, rope = null, thread = null, busy = false, front = null;
     var pend = null, plan = null, lampT = 0, amb = 0, on = false, paints = {}, live = 0, warmN = 0;
     var i;
     for (i = 0; i < 4; i++) { H.push({ a: k.actor('rival', 0, true), t: 9, k: 0, how: 'f', life: 0.6, ash: 0 }); H[i].a.hidden = true; }
@@ -312,7 +312,8 @@
     // They go round you, all one way: across the back of the place, and past its edges out of the picture.
     function spot(n) {
       var u = ((n * 0.21 + ring.t * 0.028) % 1) * 2 - 1;
-      return { x: (st.cam.foc || 90) * 0.8 + 18 + u * 126, y: -13 + 6 * u * u, d: 1 };
+      var c = ring.near * ring.near * (3 - 2 * ring.near), x = (st.cam.foc || 90) * 0.8 + 18 + u * 126;       // you are down: they come and stand over you
+      return { x: x + (P.x + u * 54 - x) * c, y: -13 + 6 * u * u + c * 7, d: x > P.x && c > 0.2 ? -1 : 1 };
     }
     var RS = { opt: 0 };
     function drawRing(g, fy, ox) {
@@ -340,7 +341,7 @@
       step: function (dt, rdt) {
         var n, h, b, L;
         if (!on) return;
-        live += rdt; ring.t += rdt * (S.input ? 0.55 : 1); ring.on += clamp(ring.to - ring.on, -rdt * 3, rdt * 3); if (lampT > 0) lampT -= dt;
+        live += rdt; ring.t += rdt * (S.input ? 0.55 : ring.close ? 0 : 1); if (ring.close) ring.near = Math.min(1, ring.near + rdt * 0.55); ring.on += clamp(ring.to - ring.on, -rdt * 3, rdt * 3); if (lampT > 0) lampT -= dt;
         feed(dt); if (!N.hidden) k.step(N, dt);
         if (pend && (pend.t -= dt) <= 0) { n = pend; pend = null; if (n.two) { husk(N, cur + 1, 'f'); N.hidden = true; } come(n.n); }
         if (nx >= 0 && !N.hidden && !gen) { if (!ready) ready = true; }

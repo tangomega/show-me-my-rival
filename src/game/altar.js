@@ -128,7 +128,7 @@
     res.six = { from: s.i, to: s.i, hit: n, felled: 0, broke: 0, none: false, cut: false };
     if (w === 'r') return n > 0 ? Math.max(1, Math.floor(n * TUNE.SHADE)) : 0;
     if (s.blows[s.i] === pm) { res.six.none = true; res.events.push({ t: 'none', move: pm }); return 0; }
-    if (n > 0) k = n >= TUNE.SWEEP && s.i < 4 && s.blows[s.i + 1] !== pm ? 2 : 1;
+    k = n >= TUNE.SWEEP && s.i < 4 && s.blows[s.i + 1] !== pm ? 2 : 1;          // no veil and no fortify saves it: a win fells one
     s.fresh = k > 0;                                            // another one stands there now: no broken guard, no seal
     return (res.six.felled = k);
   }

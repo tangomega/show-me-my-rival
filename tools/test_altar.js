@@ -728,6 +728,8 @@ section('18. The Six: none of them falls to the blow that ended it');
     if (end === pm) { eq(d.tension, Math.min(3, T0 + 1), 'the pips stay, and one more'); eq(d.altar.poise.r, T.NONE, 'a little strain'); eq(d.r.status.guardBroken, 0, 'nothing broke'); ok(ev(r, 'none').length === 1 && ev(r, 'dmg').every(e => e.side !== 'r' || !e.n), 'and it says so ' + J(r.events)); }
     else eq(d.r.status.guardBroken, 0, 'whoever steps in is fresh');
   })))));
+  // whatever it wears: a veil that would eat the whole blow eats nothing
+  M.forEach(m => { const run = at8({ wheel: 'BBBBBB'.split('') }), d = run.duel; d.p.boons = []; d.r.boons = []; C.beginTurn(d); d.r.status.fortify = 3; const r = C.resolve(d, m, BEATS[m]); eq([r.six.felled, d.altar.six.i, d.r.status.fortify], [1, 1, 0], 'fortify does not save a ghost'); whole(d); });
   // it cuts you: half its blow, and it is gone; the last one stays
   M.forEach(m => { const run = at8(), d = run.duel; d.altar.max.p = 1e9; d.r.boons = []; const full = C.resolve(Object.assign(rt(d), { altar: Object.assign(rt(d.altar), { six: null }) }), BEATS[m], m); const hp = d.p.hp, r = lose(d, m); eq([hp - d.p.hp, d.altar.six.past[0], d.r.hp, A.lentOf(d.altar.six)], [Math.max(1, Math.floor(full.dmgP * T.SHADE)), 'c', 5, 1], 'half, rounded down; gone; one more health for him'); ok(ev(r, 'lent').length === 1, 'lent event'); whole(d);
     d.altar.six.i = 5; d.altar.six.past = ['f', 'f', 'c', 'c', 'c', 'c']; d.r.hp = 1; d.p.hp = 20; lose(d, m); eq([d.altar.six.i, d.r.hp, A.lentOf(d.altar.six)], [5, 1, T.LEND], 'the last one stays; never more than ' + T.LEND); });
