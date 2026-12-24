@@ -34,9 +34,10 @@
     // it to kill is the room's own way. urge: by fight, how often it does what the wind makes it want.
     draught: { hp: 1.5, slack: 0.06, grow: 1, turned: 2, cap: 6, big: 3, urge: [0.4, 0.5, 0.6], hold: 0.5, value: 0.35 },
     // Its word is the move it announces. word: by trust, how often it keeps it, breaks it (and beats whoever kept faith) or doubts you (and
-    // beats whoever breaks faith). wary: how much more it doubts you at the trust at which you last broke faith. trust: what each level adds to
+    // beats whoever breaks faith). wary: how much more it doubts you at the trust at which you last broke faith. tired: for each time after the first in a row
+    // that you kept faith, how much more it lies instead of doubting you. trust: what each level adds to
     // your hit when you break faith, and betrayed: to its own. most: the deepest trust. need: ghosts killed while they trusted you.
-    wake: { hp: 0.6, ghosts: 3, word: [[0.42, 0.24, 0.34], [0.46, 0.32, 0.22], [0.4, 0.38, 0.22]], wary: 0.2, trust: 3, betrayed: 2, most: 2, need: 2 },
+    wake: { hp: 0.6, ghosts: 3, word: [[0.42, 0.24, 0.34], [0.46, 0.32, 0.22], [0.4, 0.38, 0.22]], wary: 0.2, tired: 0.1, trust: 3, betrayed: 2, most: 2, need: 2 },
     // deep: share of its bets that expect you to break the pattern, before and after you did. stall: exchanges it will stand
     // waiting for a first eye before the sky turns without one.
     moon: { hp: 1.7, k: [0, 0.24, 0.42, 0.62], eclipse: 0.4, pay: [0, 2, 4, 6], curse: [0, 0, 1, 2], deep: [0.25, 0.45], value: 0.4, nerve: 0.5, stall: 2 },
@@ -51,11 +52,11 @@
 
   // line: the rule. goal: what the room's own way of winning asks for. turn: what changes at the turning point.
   var LIST = [
-    { id: 'nave', name: 'The Nave', line: 'Win with Strike to push it toward the doors, further each time in a row. Each pillar you pass adds 1 to all your hits. Lose and you slip back.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win drives it one pace more. A Strike no longer kills it: it throws it out.', ways: ['doors', 'blood'] },
+    { id: 'nave', name: 'The Nave', line: 'Win with Strike to push it toward the doors, further each time in a row. Each pillar you pass adds 1 to all your hits. Lose and you slip back.', goal: 'Drive it out of the doors.', turn: 'The doors are open. Every win drives it one pace more, and a Strike that kills throws it out.', ways: ['doors', 'blood'] },
     { id: 'vespers', name: 'Vespers', line: 'Every third turn the bell rings. Then you and it each put all three moves in order. Win the turns before it to hear part of its order.', goal: 'Kill it on the bell.', turn: 'The bell will not wait. It rings every second turn.', ways: ['bell', 'silence'] },
-    { id: 'leak', name: 'The Leak', line: 'Its body shows one move, its reflection another. One is always true, most often the same one again. A clash costs you 2, then 3, then 4, but the next hit deals 2 more.', goal: 'Clash twice in a row, then kill it with the next hit.', turn: 'The world turns over. Now the truth likes to change sides.', ways: ['drowned', 'shallow'] },
+    { id: 'leak', name: 'The Leak', line: 'Its body shows one move, its reflection another. One is always true. A clash costs you 2, then 3, then 4, but the next hit deals 2 more.', goal: 'Clash twice in a row, then kill it with the next hit.', turn: 'The world turns over. Now the truth likes to change sides.', ways: ['drowned', 'shallow'] },
     { id: 'draught', name: 'Draught', line: 'Win and the wind is yours. It grows every turn, until a winning Strike spends it all as damage. Lose a turn and it is the Rival\'s.', goal: 'Kill it with a Strike that spends 3 or more.', turn: 'The wall is gone. The wind grows twice as fast.', ways: ['gust', 'calm'] },
-    { id: 'wake', name: 'The Wake', line: 'Three of your dead tell you their next move. KEEP faith to earn trust. BREAK it, and each trust adds 3. They can lie too: DOUBT beats that.', goal: 'Kill two of the three while they trust you.', turn: 'The last one gives your own last move as its word.', ways: ['habit', 'force'] },
+    { id: 'wake', name: 'The Wake', line: 'Your dead tell you their next move. KEEP to it and they trust you. BREAK it: 3 more for each trust. If they lie, DOUBT wins.', goal: 'Kill two of the three by breaking a trust they gave you.', turn: 'The last one gives your own last move as its word.', ways: ['habit', 'force'] },
     { id: 'moon', name: 'Blood Moon', line: 'Play the same move twice and an eye opens: it hides its stance and bets you repeat again. Win with another move to hit harder.', goal: 'Kill it by breaking a pattern under two eyes.', turn: 'Eclipse. One eye never closes, but under one eye it must stand. A clash burns you both for 1.', ways: ['betrayal', 'blind'] },
     { id: 'kiln', name: 'The Kiln', line: 'A move you do not use heats up and hits harder. Use it and it goes cold and hits weaker. Its moves do the same.', goal: 'Kill it with a white-hot move.', turn: 'The fire is out of its cage. Moves heat up twice as fast.', ways: ['white', 'ash'] },
     { id: 'feast', name: 'The Feast', line: 'Every win fills the loser\'s cup. A clash swaps the cups. At 5 in all comes a toast: whoever loses it drinks their cup as damage.', goal: 'Kill it with its own cup.', turn: 'The host pours for both of you now, every turn.', ways: ['toast', 'hunger'] },
@@ -85,7 +86,7 @@
     if (id === 'draught') { t.wind = null; t.pot = 0; t.urge = Math.abs(Math.floor(seed || 0)) % TUNE.draught.urge.length; t.wary = { p: 0, r: 0 }; }   // wary: its urge failed last time, while p or r held the wind
     if (id === 'wake') {
       ask = function (last) { return brain ? top(brain.predict({ last: last }, MOVES)) : (last === 'W' ? 'S' : last === 'L' ? 'G' : 'F'); }; last = Math.abs(Math.floor(seed || 0)) % 6;
-      t.ghost = 0; t.known = 0; t.laid = []; t.hit = false; t.trust = 0; t.told = null;      // laid: which ghosts died trusting you; told: at which trust you last broke faith. They talk to each other
+      t.ghost = 0; t.known = 0; t.laid = []; t.hit = false; t.trust = t.kept = 0; t.told = null;      // laid: which ghosts died trusting you; told: at which trust you last broke faith. They talk to each other
       t.after = { W: ask('W'), L: ask('L'), C: ask('C') };
       if (last > 2 || (t.after.W === t.after.L && t.after.L === t.after.C)) { ask = ORDERS[last]; t.after = { W: ask[0], L: ask[1], C: ask[2] }; }   // half the time a stranger's habits, so it is not always the same first ghost
     }
@@ -104,7 +105,7 @@
     if (t.id === 'nave') return t.d >= 0 && t.d0 > 0 && t.run >= 0;
     if (t.id === 'vespers') return t.count >= 0 && typeof t.ear === 'number';
     if (t.id === 'draught') return t.pot >= 0 && TUNE.draught.urge[t.urge] > 0 && !!t.wary && typeof t.wary === 'object';
-    if (t.id === 'wake') return t.known >= 0 && !!TUNE.wake.word[t.trust] && Array.isArray(t.laid) && t.ghost >= 0 && t.ghost < TUNE.wake.ghosts && !!t.after;
+    if (t.id === 'wake') return t.known >= 0 && t.kept >= 0 && !!TUNE.wake.word[t.trust] && Array.isArray(t.laid) && t.ghost >= 0 && t.ghost < TUNE.wake.ghosts && !!t.after;
     if (t.id === 'leak') return typeof t.meek === 'number' && t.row >= 0;
     if (t.id === 'moon') return t.eyes >= 0 && t.eyes <= 3 && t.wait >= 0;
     if (t.id === 'kiln') return hot(t.p) && hot(t.r);
@@ -137,8 +138,8 @@
   function pillars(t) { var n = TUNE.nave.pillars; return clamp(Math.floor((n + 1) * (t.d0 - t.d) / t.d0), 0, n); }
   // How often a ghost keeps its word, breaks it or doubts you (public): by its trust, and by what the dead have told each other.
   function oath(t) {
-    var W = TUNE.wake, a = W.word[t.trust], x = t.told === t.trust ? W.wary : 0;
-    return { keep: a[0] - x, lie: a[1], doubt: a[2] + x };
+    var W = TUNE.wake, a = W.word[t.trust], x = t.told === t.trust ? W.wary : 0, k = Math.min(W.most, Math.max(0, t.kept - 1)) * W.tired;
+    return { keep: a[0] - x, lie: a[1] + k, doubt: a[2] + x - k };
   }
 
   // The word the ghost in front of you gives (public), or null. Only moves both of you can make.
@@ -323,7 +324,6 @@
     if (t.id === 'vespers') t.own = w === 'p' && t.beat >= 0;
     if (t.id === 'draught') t.own = w === 'p' && t.wind === 'p' && wm === 'S' && t.pot >= TUNE.draught.big;
     if (t.id === 'moon') t.own = w === 'p' && !!betOf(t) && wm !== betOf(t) && t.eyes >= 2;
-    t.cling = t.id === 'nave' && w === 'p' && wm === 'S';
     if (t.id === 'nave') n = w === 'p' ? TUNE.nave.cut[wm] + pillars(t) : Math.min(TUNE.nave.hurt, t.run);
     if (t.id === 'leak') n = TUNE.leak.tide * T + (w === 'r' ? TUNE.leak.twice : 0);
     if (t.id === 'vespers' && t.beat >= 0) {
@@ -332,8 +332,7 @@
     }
     if (t.id === 'draught' && t.wind === w && wm === 'S') n = t.pot;
     if (t.id === 'wake' && t.live) {
-      if (w === 'p') t.hit = t.trust > 0;
-      if (w === 'p' && lm === t.live) { n = TUNE.wake.trust * t.trust; t.told = t.trust; }
+      if (w === 'p' && lm === t.live) { n = TUNE.wake.trust * t.trust; t.hit = t.trust > 0; t.told = t.trust; }
       if (w === 'r' && lm === t.live) n = TUNE.wake.betrayed * t.trust;
     }
     bet = t.id === 'moon' ? betOf(t) : null;
@@ -353,7 +352,6 @@
   // Called by the lethal step. The counters stay: they are once per duel.
   function rise(duel, ev) {
     var t = duel.trial;
-    if (t.cling && t.turned) { duel.r.hp = 1; duel.r.status.bleed = 0; ev.push({ t: 'hold', side: 'r' }); return true; }        // a Strike in the nave throws it, it does not kill
     if (t.id !== 'wake' && !t.turned && !t.own && !t.sig) {
       t.spare = (t.spare || 0) + Math.max(0, 1 - duel.r.hp);                   // what the blow had left
       duel.r.hp = 1; duel.r.status.bleed = 0; t.fresh = true;
@@ -387,6 +385,7 @@
         else t.run = 0;
         res.push = n;
         if (n > 0) ev.push({ t: 'push', side: 'r', n: n, left: t.d });
+        if (duel.over === 'p' && t.turned && res.pm === 'S') { t.d = 0; ev.push({ t: 'ringout' }); }       // the doors are open: a Strike that kills throws it all the way
         if (t.d <= 0 && duel.over !== 'r') { sig = true; if (!duel.over) { duel.over = 'p'; ev.push({ t: 'ringout' }); } }
       } else if (w) {
         n = Math.min(t.max, t.d + T.back) - t.d;
@@ -423,16 +422,17 @@
     }
     if (t.id === 'wake') {
       T = TUNE.wake; held = !!t.live && res.pm === LOSES_TO[t.live];                     // you broke faith
-      n = w === 'p' && t.trust > 0;
+      n = held && w === 'p' && t.trust > 0;
       sig = !t.fresh && t.known + (n ? 1 : 0) >= T.need;
       if (n || t.hit) t.used = true;
       if (t.live) { res.broke = res.rm === LOSES_TO[t.live]; res.doubted = res.rm === BEATS[t.live]; }
       if (!t.fresh) {
-        res.trusted = n && held ? t.trust : 0;
+        res.trusted = n ? t.trust : 0;
         if (held) t.told = t.trust;
         if (!w && t.live && res.pm === t.live) { if (t.trust < T.most) { t.trust++; ev.push({ t: 'trust', n: t.trust }); } }
         else if (t.live) t.trust = held ? 0 : w === 'r' ? Math.max(0, t.trust - 1) : t.trust;       // a lie costs one trust. Breaking faith costs it all
       }
+      t.kept = t.live && res.pm === t.live ? t.kept + 1 : 0;
       t.live = null; t.hit = false;
     }
     if (t.id === 'moon') {
@@ -487,7 +487,7 @@
     t.wins = n || w !== 'p' || t.fresh ? 0 : (t.wins || 0) + 1;
     if (res.cornered && w === 'p') ev.push({ t: 'held' });
     t.raw = null;
-    t.fresh = false; t.own = t.cling = false;
+    t.fresh = false; t.own = false;
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way
     n = duel.r.counters;                                           // one you spared: beaten with Guard often enough, it yields (R.Karma)
     if (w === 'p' && res.pm === 'G' && n.yield > 0 && duel.over !== 'r') {

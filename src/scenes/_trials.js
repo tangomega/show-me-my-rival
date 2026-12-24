@@ -197,7 +197,7 @@
     }
     // A word over a button: what this move is in this room. A blow that ought to kill and will not says so before you spend it.
     function note(m, up) {
-      if (up && id !== 'wake' && !(id === 'nave' && m === 'S')) return ['LEAVES 1', 19];
+      if (up && id !== 'wake') return ['LEAVES 1', 19];
       if (id === 'nave' && m === 'S') return [PUSH[view.next], 21];
       if (id === 'wake' && shown.habit) return FAITH[m === shown.habit ? 0 : m === R.LOSES_TO[shown.habit] ? 1 : 2];
       return null;
@@ -310,7 +310,7 @@
       duel.intel.honest = sealed.honest; duel.intel.tell = TR.believed(duel, sealed); duel.intel.pred = sealed.pred; duel.intel.coin = S.coin;
       TR.open(duel, sealed);
       var was = view, rs = flur ? TR.flurry(duel, order, sealed) : [R.Combat.resolve(duel, pm, sealed.move)];
-      if (!tut || tut.observe) brain.observe(ctx, sealed.tell, pm, sealed.move);
+      if (!tut || tut.observe) brain.observe(ctx, sealed.habit || sealed.mirror ? null : sealed.tell, pm, sealed.move);          // a word or one of two images is not a stance: it says nothing about how you take those
       for (i = 0; i < rs.length; i++) R.Run.record(run, G.meta, rs[i], i ? null : sealed);
       run.pending = null;
       if (tut && tut.last) G.meta.seenTutorial = true;

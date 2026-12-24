@@ -43,7 +43,7 @@ console.log('--- the rules, one by one');
   ({ d } = duelIn('nave', 30, { d: 2, d0: 20, max: 20, turned: true })); C.resolve(d, 'S', 'F');
   ok(d.over === 'p' && d.r.hp > 0 && d.trial.way === 'doors' && d.p.moves[d.p.moves.length - 1] === 'S', 'nave: out through the doors with health left, credited to the last move');
   ({ d } = duelIn('nave', 30, { d: 3, d0: 4, max: 5, run: 2 })); C.resolve(d, 'S', 'F'); ok(!d.over && d.trial.d === 1 && d.trial.turned, 'nave: the doors are shut until the room has turned');
-  ({ d } = duelIn('nave', 30, { d: 12, d0: 20, max: 21, turned: true })); d.r.hp = 1; C.resolve(d, 'S', 'F'); ok(!d.over && d.r.hp === 1 && d.trial.d < 12, 'nave: once the doors are open a Strike throws it and does not kill'); C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'blood', 'nave: a Guard does');
+  ({ d } = duelIn('nave', 30, { d: 12, d0: 20, max: 21, turned: true })); d.r.hp = 1; C.resolve(d, 'S', 'F'); ok(d.over === 'p' && d.trial.way === 'doors' && d.trial.d === 0, 'nave: once the doors are open a Strike that kills throws it out'); ({ d } = duelIn('nave', 30, { d: 12, d0: 20, max: 21, turned: true })); d.r.hp = 1; C.resolve(d, 'G', 'S'); ok(d.over === 'p' && d.trial.way === 'blood', 'nave: a Guard does not');
   ({ d } = duelIn('nave', 9)); T.lesson(d, true); d.r.hp = 3; C.resolve(d, 'S', 'F'); ok(!d.trial.turned, 'nave: no turning during the lesson'); T.lesson(d, false); C.resolve(d, 'S', 'F'); ok(d.trial.turned, 'nave: and right after it');
 }
 {
@@ -83,7 +83,7 @@ console.log('--- the rules, one by one');
   T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); ok(c.trial.trust === 2, 'wake: and more each time');
   T.open(c, { habit: 'S' }); const ct = c.tension, r1 = C.resolve(c, 'G', 'S'); ok(r1.dmgR === Math.min(C.HIT_CAP || 8, 2 + ct + 6) && c.trial.trust === 0 && r1.trusted === 2 && c.trial.told === 2, 'wake: breaking faith deals 3 more for each trust, and it is remembered');
   T.open(c, { habit: 'S' }); C.resolve(c, 'S', 'S'); T.open(c, { habit: 'S' }); const cu = c.tension, r2 = C.resolve(c, 'S', 'G'); ok(c.trial.trust === 0 && r2.broke && r2.dmgP === 2 + cu + 2, 'wake: it can break faith too, for 2 more, and that costs one trust'); c.p.status.guardBroken = 0;
-  T.open(c, { habit: 'S' }); ok(C.resolve(c, 'G', 'F').doubted && T.oath({ trust: 1, told: 1 }).doubt > T.oath({ trust: 1, told: 2 }).doubt, 'wake: it doubts you, most of all where you broke faith before');
+  T.open(c, { habit: 'S' }); ok(C.resolve(c, 'G', 'F').doubted && T.oath({ trust: 1, told: 1, kept: 0 }).doubt > T.oath({ trust: 1, told: 2, kept: 0 }).doubt, 'wake: it doubts you, most of all where you broke faith before');
   c.p.status.guardBroken = 0; c.p.status.sealed.S = 2; c.p.moves.push('S'); c.trial.ghost = 2; ok(T.habit(c, null) === 'G', 'wake: it only gives a word that you can keep and break');
 }
 {
