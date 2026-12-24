@@ -51,7 +51,12 @@
       for (i = 0; i < 3; i++) if (i) box(g, 6, x + 20 + i * 3, y + 35, 1, 1); else pen(g, HUE[m], x + 20, y + 35, x + 21, y + 29);
     }
     // the beam of the Scale: the whole picture hangs askew (_stage7.js, VO.roll), and a chair that came along slides about on it
-    function chair(g, ox, fy) { var x = 90 + Math.sin(st.clock * 0.7) * 64; x = Math.round(x); box(g, 1, x - 1, fy - 15, 4, 15); box(g, 1, x, fy - 9, 10, 4); box(g, 1, x + 6, fy - 9, 4, 9); box(g, 22, x, fy - 14, 2, 14); box(g, 22, x, fy - 8, 9, 2); box(g, 22, x + 7, fy - 8, 2, 8); }
+    function chair(g, ox, fy) {                  // from the front: two posts, three rungs between them, a seat and four legs. From the side it is a letter
+      var x = Math.round(84 + Math.sin(st.clock * 0.7) * 64), i;
+      box(g, 1, x - 1, fy - 24, 14, 16); box(g, 1, x - 2, fy - 11, 16, 5); box(g, 1, x - 1, fy - 6, 4, 6); box(g, 1, x + 9, fy - 6, 4, 6);
+      box(g, 14, x, fy - 23, 2, 13); box(g, 13, x + 10, fy - 23, 2, 13); for (i = 0; i < 3; i++) box(g, i ? 13 : 12, x + 2, fy - 22 + i * 4, 8, 2);
+      box(g, 12, x - 1, fy - 10, 14, 2); box(g, 14, x - 1, fy - 8, 14, 1); box(g, 14, x, fy - 7, 2, 7); box(g, 13, x + 10, fy - 7, 2, 7); box(g, 14, x + 3, fy - 7, 1, 4); box(g, 14, x + 8, fy - 7, 1, 4);
+    }
     function paper(g, a, x, y) {
       var i, c = [[-1, 0], [1, 0], [0, -1], [0, 1]]; for (i = 0; i < 4; i++) K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 1, 0, x + c[i][0], y + c[i][1]);
       K.drawGhost(g, a.def, a.who, a.clip, a.f, a.flip, 23, 0, x, y);
