@@ -16,7 +16,7 @@
     GF: { noun: "Confessor", made: "Guard led. Feint followed." },
     FS: { noun: "Assassin", made: "Feint led. Strike followed." },
     FG: { noun: "Thief", made: "Feint led. Guard followed." },
-    even: { noun: "Mirror", made: "A little of everything." },
+    even: { noun: "Mirror", made: "You used a little of everything." },
     B: { noun: "Martyr", made: "You kept letting it bleed." }
   };
   var TEMPER = {
@@ -86,8 +86,10 @@
     name: name, made: made, why: why, how: how, nudge: nudge, split: split,
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
     carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
-    gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Two doors. The other one waits.', enter: 'ENTER',
-    unwalked: 'YOU HAVE NOT WON HERE YET', again: 'AGAIN', toTitle: 'TITLE'
+    gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
+    steer: 'ONE MORE FIGHT, MOSTLY WITH', goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'A NEW BLOW: ONE CARD MORE',
+    freshLine: 'A new blow: one card more.', staleLine: 'The same blow again: no extra card.',
+    ghostDown: 'IT STAYS DOWN', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };
 
   // Spoken at the start of a fight. {move} is the blow of the newest scar.
@@ -107,6 +109,11 @@
       "I bled out. Slowly. I had time to think.",
       "You let me drip to death. I have learned to clot."
     ],
+    forge_ghost: [
+      "You made me. Did you think I would stay down?",
+      "Remember me? You gave me every one of these.",
+      "I heard you were making another. I was here first."
+    ],
     forge_carry: [
       "You ended the last one of me with {move}. I start there.",
       "That {move} was a fine ending. It makes a better beginning."
@@ -114,5 +121,64 @@
     forge_carry_B: [
       "The last one of me bled out. This one was born bandaged."
     ]
+  });
+
+  // ---------------------------------------------------------------- after a run (victory, death, title, the gallery)
+  // How to get there, for a Rival never met: one line for the body, one for the temper (the limits are R.Forge's).
+  var STEER_BODY = {
+    S: "Fight almost only with Strike.", G: "Fight almost only with Guard.", F: "Fight almost only with Feint.",
+    SG: "Mostly Strike, then Guard.", SF: "Mostly Strike, then Feint.", GS: "Mostly Guard, then Strike.",
+    GF: "Mostly Guard, then Feint.", FS: "Mostly Feint, then Strike.", FG: "Mostly Feint, then Guard.",
+    even: "Use all three moves equally.", B: "Let it bleed out in 3 fights."
+  };
+  var STEER_TEMPER = {
+    trust: "Answer the stance it shows, two turns in three.",
+    read: "Fall into habits. Let it read you, often.",
+    blood: "Lose 7 HP or more in most fights. Win anyway.",
+    haste: "Win in 6 turns or less, fight after fight.",
+    clean: "Lose no HP at all in half of your fights.",
+    cold: "No extremes: doubt it, take your time, stay whole."
+  };
+  // near = { key, n: the fight, k: how many fights, move, whole } from R.SceneAfter.near.
+  function nearLine(q) {
+    var m = T.move(q.move);
+    return q.k > 1 ? 'If the last ' + q.k + ' had been all ' + m + '.' : q.whole ? 'If fight ' + q.n + ' had been all ' + m + '.' : 'One more ' + m + ' to end fight ' + q.n + '.';
+  }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  // One thing to do about a habit (a stat of R.Brain.runInsights), in the Rival's words.
+  function tip(stat) {
+    var v = T.tauntVars(stat), m = { Strike: 'S', Guard: 'G', Feint: 'F' }[v.move];
+    if (m) return (v.ctxPhrase === 'in general' ? 'I' : cap(v.ctxPhrase) + ', I') + ' wait for your ' + v.move + '. Play ' + T.move(R.LOSES_TO[R.LOSES_TO[m]]) + '.';
+    return { Trust: "You answer the stance I show. Once, do not.", Doubt: "You never believe my stances. Some of them are true.",
+      Repeat: "You play a move twice. I count on it. Switch.", Switch: "You never play a move twice in a row. Do it once.",
+      Copy: "You copy my last move. I am already past it.", Counter: "You answer my last move. Answer my next one." }[v.move] || null;
+  }
+  Object.assign(T.forge, {
+    steerBody: function (key) { return STEER_BODY[split(key).body] || ''; }, steerTemper: function (key) { return STEER_TEMPER[split(key).temper] || ''; },
+    nearLine: nearLine, nearHead: function (k) { return k > 1 ? k + ' FIGHTS AWAY' : 'ONE FIGHT AWAY'; }, tip: tip,
+    never: 'NEVER MET', isNew: 'NEW', metCount: ' MET',
+    waits: 'In fight 4 it comes back, scarred.', waitsName: '{name} is in fight 4.', nextCarry: 'The next one already knows {move}.', nextCarryB: 'The next one is born bandaged.',
+    killed: 'WHAT KILLED YOU', tryThis: 'TRY THIS', diedAt: 'FIGHT {duel} OF 7 · IT HAD {hp} HP LEFT', readYou: 'I read you {reads} times in {turns} turns.', readOnce: 'I read you once in {turns} turns.', notRead: 'I never even read you. You just lost the exchanges.',
+    wearMask: 'A new face for you: SETTINGS.', wearArena: 'A new place to fight: SETTINGS.',
+    unbeaten: 'UNBEATEN', nobody: 'NOBODY YET', noScar: 'No scar on it. Win one fight and it starts to become somebody.',
+    lastMade: 'YOUR LAST ONE',
+    settle: 'It is in fight 4 next time, with these six scars. Settle it there.',
+    toGo: function (n) { return n === 1 ? '1 scar to go' : n + ' scars to go'; }, steerOn: 'One more fight with {move} was making {name}.'
+  });
+
+  // ---- the fire (scenes/bonfire.js): what the first scar shows, and what it says as the last fights come near.
+  T.forge.fireKept = 'IT KEPT YOUR'; T.forge.fireOpen = ['YOU LEFT IT', 'OPEN'];
+  Object.assign(T.taunts, {
+    // over its pick, fires 4 and 5, when no habit of yours explains it
+    fire_late: [
+      "{rivalBoon}. Do you hear how quiet it has become?",
+      "{rivalBoon}. I moved closer. You did not notice.",
+      "I take {rivalBoon}. The fire is smaller. You are not.",
+      "{rivalBoon}. I hardly need it. I know your hands.",
+      "{rivalBoon}. Look at me. Look what you have made.",
+      "Give me {rivalBoon}. Few things are missing now."
+    ],
+    // the last fire: it stands. At most two lines of 86 px.
+    fire_last: ["Sit. I will stand.", "No more fires after this.", "I am nearly done.", "Finish what you made.", "Look up. Look at me.", "You did this. All of it."]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

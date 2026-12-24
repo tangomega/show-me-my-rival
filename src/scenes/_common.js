@@ -15,6 +15,7 @@
   var TYPE_COL = { boon: 21, relic: 30, mask: 11, arena: 28, face: 19 };
   var ARENA_SWATCH = { cathedral: [26, 28], blood_moon: [16, 18], pale_dawn: [7, 22] };
   var BAYER = [0, 2, 3, 1];
+  var KIND = { RIP: 'GUARD', TEN: 'CLASH', BLD: 'BLEED', TRK: 'FEINT', GMB: 'LOW HP', INF: 'INSIGHT', CHA: 'SURPRISE', EXE: 'DAMAGE' };   // what the icon of a card stands for
   var RAMP = [3, 5, 7, 8];                        // fade-in ramp for text on black (then the real colour)
 
   var L = { top: 0, bottom: 320, h: 320 };
@@ -268,8 +269,14 @@
   K.scroll = function () { return new Scroll(); };
 
   // ------------------------------------------------------------------ boon / unlock info (build in enter, never per frame)
+  // Whose card is it? No boon is ever held by both, so what the Rival holds or is about to take tells.
+  function heldByRival(id) {
+    var run = R.Game && R.Game.run, o = run && run.offer;
+    return !!run && ((run.rBoons || []).indexOf(id) >= 0 || !!o && (o.rivalPick === id || !!o.other && o.other.id === id));
+  }
   // nameW = px available for the name on a card tile; detailW = px for desc/flavor lines.
-  K.boonInfo = function (id, nameW, detailW) {
+  // its: read it as the Rival's card ("its Strike", "you Guard"). Left out: the Rival's if it holds it in this run.
+  K.boonInfo = function (id, nameW, detailW, its) {
     var b = R.Boons && R.Boons.byId ? R.Boons.byId[id] : null;
     var t = R.Text && R.Text.boon ? R.Text.boon[id] : null;
     var name = (t && t.name) || (b && b.name) || String(id);
@@ -277,15 +284,18 @@
     var tags = b && b.tags ? b.tags : [];
     var relic = !!(b && b.relic);
     var tagLine = relic ? 'RELIC' : rar.toUpperCase();
-    for (var i = 0; i < tags.length; i++) tagLine += ' · ' + tags[i];
+    if (!relic && tags.length) tagLine += ' · ' + KIND[tags[0]];
+    if (its === undefined) its = heldByRival(id);
+    var desc = b ? (its ? b.its : b.desc) : '', note = (b && b.note) || '';
     return {
-      id: id, name: name, desc: b ? b.desc : '', flavor: (t && t.flavor) || '',
+      id: id, name: name, desc: desc, note: note, flavor: (t && t.flavor) || '',
       rarity: rar, rarCol: RAR_COL[rar], rarSprite: 'rar_' + rar,
       icon: relic || !tags.length ? 'tag_relic' : 'tag_' + tags[0],
       relic: relic, rival: !!(b && b.who === 'rival'), swatch: null,
       tagLine: tagLine,
       nameLines: wrap(name, nameW || 48, 3),
-      descLines: wrap(b ? b.desc : '', detailW || 164, 3),
+      descLines: wrap(desc, detailW || 164, 3),
+      noteLines: wrap(note, detailW || 164, 2),
       flavorLines: wrap((t && t.flavor) || '', detailW || 164, 2)
     };
   };
@@ -301,7 +311,7 @@
       nameLines: null, howLines: null, descLines: null
     };
     if (u.type === 'boon' || u.type === 'relic') {
-      x = K.boonInfo(u.ref, 48, detailW || 164);
+      x = K.boonInfo(u.ref, 48, detailW || 164, false);
       o.name = x.name; o.icon = x.icon; o.desc = x.desc; o.rival = x.rival; o.rarCol = x.rarCol;
       if (x.rival) { o.typeLabel = 'ITS BOON'; o.typeCol = 19; }
     } else if (u.type === 'mask') {
@@ -367,9 +377,10 @@
     }
   };
 
-  // Detail panel body for a boonInfo: name, kind note, rarity + tags, exact desc, flavor.
-  // Draws inside (x, y, w); the caller draws the panel. Returns nothing; needs about 62 px of height.
-  K.detail = function (g, x, y, w, info, note, noteCol) {
+  // Detail panel body for a boonInfo: name, whose it is, rarity + kind, exact desc, then what its words mean, or the flavor.
+  // Draws inside (x, y, w); the caller draws the panel. Returns nothing; needs about 62 px of height. h: the px there are
+  // from y down, when there may be fewer: the last lines are left out where they do not fit whole.
+  K.detail = function (g, x, y, w, info, note, noteCol, h) {
     var i, ty = y;
     R.Font.draw(g, info.name, x, ty, info.rival ? 19 : 10);
     if (note) R.Font.draw(g, note, x + w, ty, noteCol || 7, K.RT);
@@ -379,7 +390,9 @@
     ty += 10;
     for (i = 0; i < info.descLines.length; i++) { R.Font.draw(g, info.descLines[i], x, ty, 10); ty += 9; }
     ty += 2;
-    for (i = 0; i < info.flavorLines.length; i++) { R.Font.draw(g, info.flavorLines[i], x, ty, 12); ty += 9; }
+    var more = info.noteLines.length ? info.noteLines : info.flavorLines;
+    if (h && ty + more.length * 9 - 2 > y + h) return;
+    for (i = 0; i < more.length; i++) { R.Font.draw(g, more[i], x, ty, info.noteLines.length ? 8 : 12); ty += 9; }
   };
 
   // ------------------------------------------------------------------ unlock reel (death / victory)

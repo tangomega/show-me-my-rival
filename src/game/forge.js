@@ -8,9 +8,11 @@
   var MOVES = ['S', 'G', 'F'];
   var BLOWS = ['S', 'G', 'F', 'B'];               // B: it bled out
   var FIGHTS = 6;                                 // the fights that leave a scar
-  // How much each part of a fight weighs in what the Rival becomes. The whole fight outweighs its last blow:
-  // the exchanges won in a fight share WON between them, the killing blow adds BLOW, the carried scar CARRY.
-  var W = { WON: 2, BLOW: 1.25, CARRY: 0.75 };
+  // How much each part of a fight weighs in what the Rival becomes. What you do outweighs what happens to work:
+  // the moves played in a fight share USED between them, the exchanges won share WON, the last blow adds BLOW, the
+  // carried scar CARRY.
+  var W = { USED: 1.75, WON: 0.5, BLOW: 1.25, CARRY: 0.75 };
+  var GHOST = 4;                                  // the fight in which the Rival of the last run comes back
   var PURE = 0.62, EVEN = 0.13, BLED = 3;         // share of the leader for 'pure'; spread for 'even'; blood scars for an open wound
 
   function num(v, d) { return typeof v === 'number' && v === v && isFinite(v) ? v : d; }
@@ -76,7 +78,8 @@
     lost = d.tally ? num(d.tally.lostP, 0) : Math.max(0, s.hp - d.p.hp);
     out = {
       n: n, room: (t && t.id) || roomAt(run, n), way: (t && t.way) || null,
-      blow: s.kill || 'B', lean: leanOf(s.won) || leanOf(s.used) || s.kill || 'S', how: howOf(s, d, lost),
+      blow: s.kill || (s.turns === 0 && d.p.results[d.p.results.length - 1] === 'W' && d.p.moves[d.p.moves.length - 1]) || 'B',   // no notes: a fight begun in an older build
+      lean: leanOf(s.won) || leanOf(s.used) || s.kill || 'S', how: howOf(s, d, lost),
       won: { S: s.won.S, G: s.won.G, F: s.won.F }, used: { S: s.used.S, G: s.used.G, F: s.used.F },
       turns: s.turns, lost: lost, told: s.told, trust: s.trust, read: s.read
     };
@@ -90,9 +93,34 @@
     for (i = 0; l && i < l.length; i++) if (isBlow(l[i].blow)) c[l[i].blow]++;
     return c;
   }
+  function tally(blows) { var c = { S: 0, G: 0, F: 0, B: 0 }, i; for (i = 0; i < blows.length; i++) c[blows[i]]++; return c; }
+  // The last finished Rival comes back once, in fight GHOST, with the six scars it had then and not the new ones.
+  // run.ghost = { key, scars: [blow x6] } is stamped when the run is made. Returns it in that fight, else null.
+  function ghostFrom(meta) {
+    var l = repair(meta).last;
+    return l && l.done && l.scars.length === FIGHTS && l.scars.every(isBlow) ? { key: l.key, scars: l.scars.slice() } : null;
+  }
+  function ghostOf(run) { return run && run.ghost && run.duelN === GHOST ? run.ghost : null; }
+  // Was the last fight ended with another blow than the one before it (or than the carried one)? The fire then
+  // offers one card more. Nothing to compare with after the very first fight: false.
+  function fresh(run) {
+    var l = (run && run.scars) || [], n = l.length, was = n > 1 ? l[n - 2].blow : isBlow(run && run.carry) ? run.carry : null;
+    return n > 0 && was !== null && l[n - 1].blow !== was;
+  }
+  // The blow that would earn nothing in the fight in front of it: the newest scar, or the carried one. null: none yet.
+  function stale(run) { var l = (run && run.scars) || []; return l.length ? l[l.length - 1].blow : isBlow(run && run.carry) ? run.carry : null; }
+  // What one more fight fought and ended with each move would make of it: { S: key, G: key, F: key }.
+  function ahead(run) {
+    var out = {}, l = (run && run.scars) || [], i, m, one, last = l[l.length - 1] || {};
+    for (i = 0; i < 3; i++) {
+      m = MOVES[i]; one = { S: 0, G: 0, F: 0 }; one[m] = 1;
+      out[m] = of(Object.assign({}, run, { scars: l.concat([Object.assign({}, last, { n: l.length + 1, blow: m, used: one, won: one, how: 'plain' })]) })).key;
+    }
+    return out;
+  }
   // The scars as the Rival's fighter holds them: ids for its boon list, charges in its counters.
   function arm(fighter, run) {
-    var c = counts(run), i, id;
+    var g = ghostOf(run), c = g ? tally(g.scars) : counts(run), i, id;
     for (i = 0; i < 4; i++) {
       id = 'scar_' + BLOWS[i];
       if (c[BLOWS[i]] > 0 && R.Boons.byId[id]) {
@@ -123,6 +151,8 @@
       s = l[i];
       sum = s.won ? s.won.S + s.won.G + s.won.F : 0;
       for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.WON * s.won[m] / sum; }
+      sum = s.used ? s.used.S + s.used.G + s.used.F : 0;
+      for (j = 0; j < 3; j++) { m = MOVES[j]; if (sum > 0) w[m] += W.USED * s.used[m] / sum; }
       if (isMove(s.blow)) w[s.blow] += W.BLOW;
       turns += num(s.turns, 0); told += num(s.told, 0); trust += num(s.trust, 0); read += num(s.read, 0); lost += num(s.lost, 0);
       if (s.how === 'clean') clean++;
@@ -221,6 +251,7 @@
     return first || !R.Trials ? ids : rng.shuffle(ids);
   }
   // The two rooms offered after fight n: null when the road is fixed or only one room is left.
+  function sane(rooms) { return Array.isArray(rooms) && rooms.slice().sort().join() === roadIds().slice().sort().join(); }
   function doors(run, n) {
     if (!R.Trials || !run.freeRoad || !Array.isArray(run.rooms) || n + 1 >= FIGHTS) return null;
     return [run.rooms[n], run.rooms[n + 1]];
@@ -236,7 +267,8 @@
     FIGHTS: FIGHTS, BLOWS: BLOWS, BODIES: BODIES, TEMPERS: TEMPERS, W: W, ROAD: ROAD,
     begin: begin, note: note, scar: scar, counts: counts, arm: arm, of: of,
     defaults: defaults, repair: repair, finish: finish,
-    road: road, doors: doors, takeDoor: takeDoor, roomAt: roomAt
+    ghostFrom: ghostFrom, ghostOf: ghostOf, tally: tally, fresh: fresh, stale: stale, ahead: ahead, GHOST: GHOST,
+    road: road, saneRoad: sane, doors: doors, takeDoor: takeDoor, roomAt: roomAt
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

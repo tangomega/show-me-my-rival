@@ -380,7 +380,7 @@ section('1. Fairness, determinism, commit does not learn');
 })();
 
 // ================================================================ 1b. the boss modes keep the seal blind
-// Section 1 covers exploit / mix only. The Blank (q.noTell) and the Reflection (q.mimic) take their own
+// Section 1 covers exploit / mix only. A hidden stance (q.noTell) and the swapped bodies (q.mimic) take their own
 // branches in commit(), so each gets the same proof: the sealed output AND the number of dice it rolls are
 // a function of q alone. Every commit runs on a fresh copy of the same brain from the same rng state; the
 // three copies differ only in the player move smuggled into q, q.ctx and q.mimic.
@@ -466,16 +466,17 @@ section('1c. The scripted first duel (force) never meets a hidden stance (noTell
   const RUN = R.Run;
   const bad = [], hidden = [];
   let cells = 0;
-  RUN.BOSSES.forEach(function (b) {
-    const run = RUN.create(RUN.defaultMeta(), { seed: 11, now: 1.7e12, boss: b.id });
+  R.Trials.IDS.forEach(function (room) {                // whichever room duel 1 is in
+    const run = RUN.create(RUN.defaultMeta(), { seed: 11, now: 1.7e12 });
+    run.rooms = [room].concat(R.Trials.IDS.filter(function (x) { return x !== room; }));
     const c = RUN.cfg(run, { n: 1, phase: 1 });
     const d = RUN.startDuel(run);
     cells++;
-    if (run.duelN !== 1 || c.stance === 'none' || d.stance === 'none') bad.push(b.id);
-    for (let n = 2; n <= 6; n++) if (RUN.cfg(run, { n: n, phase: 1 }).stance === 'none') hidden.push('duel ' + n + ' ' + b.id);
+    if (run.duelN !== 1 || c.stance === 'none' || d.stance === 'none') bad.push(room);
+    for (let n = 2; n <= 6; n++) if (RUN.cfg(run, { n: n, phase: 1 }).stance === 'none') hidden.push('duel ' + n + ' after ' + room);
   });
-  console.log('  ' + cells + ' faces;  duels 2-6 that hide the stance: ' + (hidden.length ? hidden.join(', ') : 'none'));
-  check('duel 1 shows a stance for every face (R.Run.cfg and startDuel)', bad.length === 0 && cells === RUN.BOSSES.length, bad.join(', '));
+  console.log('  ' + cells + ' rooms;  duels 2-6 that hide the stance: ' + (hidden.length ? hidden.join(', ') : 'none'));
+  check('duel 1 shows a stance in every room (R.Run.cfg and startDuel)', bad.length === 0 && cells === 6, bad.join(', '));
   // the scene side of the premise: q.force comes only from the tutorial, and the tutorial runs only in duel 1
   const scene = fs.readFileSync(path.join(SRC, 'scenes', 'duel.js'), 'utf8');
   const tutGate = /tutorial:\s*run\.duelN === 1 && !meta\.seenTutorial/.test(scene);
@@ -597,7 +598,7 @@ section('2b. Dominated moves by mode (2,000 random payoffs with a strictly domin
           'n ' + n + ', illegal ' + illegal + ', wrong mode ' + badMode);
     if (mode !== 'mimic') check('dominated moves by mode: ' + mode + (BOUND[mode] ? ' <= ' + (100 * BOUND[mode]) + '%' : ' none'), n > 0 && dom <= BOUND[mode] * n, dom + ' of ' + n);
   });
-  // The Reflection samples the player's own habits without a dominance filter (brain.js mimic branch).
+  // A mimic samples the player's own habits without a dominance filter (brain.js mimic branch).
   // Report-only until the filter lands; it becomes an assertion then.
   console.log('INFO c1-mimic-dominated: ' + (100 * out.mimic.dom / Math.max(1, out.mimic.n)).toFixed(1) + '% (fix P1.2, B18/V6)');
 })();
@@ -1180,8 +1181,8 @@ section('8. Timing and bounded state');
   check('state size after 20,000 turns still under 12 KB', JSON.stringify(st.brain.serialize()).length < 12288, JSON.stringify(st.brain.serialize()).length + ' bytes');
 })();
 
-// ------------------------------------------------------------------ the faces: no stance, and playing as the player
-section('Boss modes: noTell (The Blank) and mimic (The Reflection)');
+// ------------------------------------------------------------------ the seventh fight: no stance, and playing as the player
+section('Boss modes: noTell (a hidden stance) and mimic (it plays as the player)');
 (function () {
   const pay = { S: { S: 0, G: -2, F: 3 }, G: { S: 2, G: 0, F: -2 }, F: { S: -3, G: 2, F: 0 } };
   const ctxW = { duel: 7, phase: 2, turn: 4, prev1: 'G', prev2: 'S', prevR: 'F', last: 'W', pHp: 12, pMaxHp: 26, rHp: 4, rMaxHp: 5, tension: 0, pBroken: false, rBroken: false };

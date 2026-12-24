@@ -1,38 +1,75 @@
 // SHOW ME MY RIVAL — the bonfire: rest, the Rival drafts first (and says why), then the player picks.
-// From the second run on the player then picks one of two doors: the room of the next fight (R.Forge.doors).
+// From the second run on two doors come first (R.Forge.doors): the room of the next fight, and what the Rival drafts there.
 // The Rival's pick and both boon lists stay on screen while the player chooses: that is the counter-draft.
+// Nothing here makes the player wait after the first fire of the first run: the doors or cards open at once, and what the
+// Rival has become (news), its pick and its line play above them. From fire to fire the light shrinks and it sits closer.
 (function (R) {
   'use strict';
 
   var E, G, K, S = null;
   var memo = { key: null, step: 0 };           // which bonfire has already played its intro (dossier round trip)
-  var L = { top: 0, bottom: 320, btnY: 0, detY: 0, cardsY: 0, stripY: 0, floorY: 0, panelY: 0, header: false };
+  var L = { top: 0, bottom: 320, btnY: 0, detY: 0, cardsY: 0, stripY: 0, floorY: 0, panelY: 0, detH: 66, pitch: 13, header: false, talkY: 0, maskY: 0, mask: false };
   var PX = 44, RX = 136;                       // seated figures (centre x)
-  var DET_H = 66, CARD_H = 46, STRIP_H = 20;
+  var DET_H = 66, DET_SHORT = 55, CARD_H = 46, STRIP_H = 20, GRID_H = 26;
+  // By fire 1..6: where it sits (at the last one it stands), how far the light has shrunk, sparks a second, its pulse.
+  var SEAT = [0, 136, 136, 132, 126, 117, 118], DARK = [0, 0, 0, 1, 2, 3, 4], SPARKS = [0, 6, 7, 10, 14, 20, 28], PULSE = [0, 0, 0, 0, 0, 40, 52];
+  var LIGHT = [0, 92, 76, 62, 50, 38, 26, 16];   // radius of the firelight by darkness; two more steps for a flicker
+  var HOT = [20, 19, 19, 18];
+  var CUT = { S: 'clash_s', G: 'clash_g', F: 'clash_f', B: 'seal' };
+  var MASK = 64, PUSH = 0.5;
   var DOOR_COL = { nave: [24, 21], vespers: [29, 30], leak: [26, 28], draught: [6, 8], wake: [24, 22], moon: [16, 18] };
   var DOOR_Y = { nave: 62, vespers: 96, leak: 96, draught: 80, wake: 96, moon: 40 };      // which part of the backdrop shows
   var NOTE = { choice: '', pick: 'ITS PICK', own: 'YOURS', its: 'ITS' };
   var NOTE_COL = { choice: 7, pick: 19, own: 28, its: 19 };
 
+  // What the offer and both boon lists hold now (again once a door is taken: the Rival's pick depends on it).
+  function readOffer() {
+    var o = S.offer, run = G.run, pick = S.doors ? null : o.rivalPick, i, next = (o.bonfire || run.duelN) + 1, names = (R.Text && R.Text.duelNames) || [];
+    S.rv.info = pick ? K.boonInfo(pick, 48, 160) : null;
+    if (pick && S.rv.info.nameLines.length > 2 && S.rv.info.nameLines[0] === 'The') S.rv.info.nameLines.shift();     // the full name stands beside the card
+    S.rv.desc = pick ? K.wrap(S.rv.info.desc, 104, 3) : null;
+    S.pStrip.length = S.rStrip.length = 0;
+    for (i = 0; i < run.pBoons.length && i < 7; i++) S.pStrip.push(K.boonInfo(run.pBoons[i], 48, 160));
+    for (i = 0; i < run.rBoons.length && i < 7; i++) {
+      if (S.doors && run.rBoons[i] === o.rivalPick) continue;            // not drafted yet: it waits for the door
+      S.rStrip.push(run.rBoons[i] === pick ? S.rv.info : K.boonInfo(run.rBoons[i], 48, 160));
+    }
+    layStrip();
+    S.nextA = S.doors ? '' : 'NEXT: DUEL ' + next;
+    S.nextB = S.doors ? '' : String(next < 7 && R.Trials ? R.Trials.byId[R.Forge.roomAt(run, next)].name : names[next - 1] || '').toUpperCase();
+  }
+
+  // The boons of both sides spread over the row as far as it goes: up to 22 px each; an icon is 12.
+  function layStrip() {
+    var n = S.pStrip.length + S.rStrip.length;
+    L.pitch = Math.max(12, Math.min(22, Math.floor((n <= 9 ? 138 : 172) / Math.max(1, n))));
+  }
+
   function layout() {
-    var b = K.layout(), n = S.cards.length, i, c, x0;
+    var b = K.layout(), n = S.cards.length, i, c, x0, dy;
     L.top = b.top; L.bottom = b.bottom;
     L.btnY = b.bottom - 40;
-    L.detY = L.btnY - 3 - DET_H;
-    L.cardsY = L.detY - 2 - CARD_H;
+    L.detH = b.h < 306 ? DET_SHORT : DET_H;                  // browser bars showing: the fire needs the rows more
+    L.detY = L.btnY - 3 - L.detH;
+    L.cardsY = L.detY - 2 - (n > 3 ? GRID_H * 2 + 1 : CARD_H);
     L.stripY = L.cardsY - 3 - STRIP_H;
-    L.floorY = L.stripY - 36;
-    L.panelY = Math.max(b.top + 2, L.floorY - 78);
-    L.header = L.panelY - 11 >= b.top + 1;
+    L.floorY = L.stripY - (L.stripY - L.top < 150 ? 30 : 36);
+    L.talkY = L.floorY - 34;                                 // over their heads: its line, or its name
+    L.panelY = Math.max(b.top + 2, L.talkY - 77);
+    L.header = L.panelY - 11 >= b.top + 1;                   // else the panel says it in place of the name (the card has that)
+    L.maskY = L.talkY - 2 - MASK;
+    L.mask = L.maskY >= b.top;
+    if (L.mask) L.maskY -= (L.maskY - b.top) >> 1;
     if (n <= 3) {
       x0 = (180 - (n * 56 + (n - 1) * 2)) >> 1;
       for (i = 0; i < n; i++) { c = S.cards[i]; c.x = x0 + i * 58; c.y = L.cardsY; c.w = 56; c.h = CARD_H; }
     } else {
-      for (i = 0; i < n; i++) { c = S.cards[i]; c.x = 4 + (i & 1) * 87; c.y = L.cardsY + (i >> 1) * 24; c.w = 85; c.h = 22; }
+      for (i = 0; i < n; i++) { c = S.cards[i]; c.x = 4 + (i & 1) * 87; c.y = L.cardsY + (i >> 1) * (GRID_H + 1); c.w = 85; c.h = GRID_H; }
     }
     S.bDos.set(4, L.btnY, 56, 38);
     S.bOk.set(64, L.btnY, 112, 38);
-    for (i = 0; S.doors && i < 2; i++) { S.doors[i].x = 4 + i * 87; S.doors[i].y = L.cardsY; }
+    dy = n > 3 ? 4 : 0;
+    for (i = 0; S.doors && i < 2; i++) { S.doors[i].x = 4 + i * 87; S.doors[i].y = L.cardsY + dy; }
     S.emberArea.x = 80; S.emberArea.y = L.floorY - 36; S.emberArea.w = 20; S.emberArea.h = 26;
   }
 
@@ -63,106 +100,197 @@
     yield* wait(hold);
   }
 
+  // Its line over its pick: about a habit of yours if it has one, darker near the end. Two lines where three do not fit.
   function rivalLine() {
-    var o = S.offer, v = { rivalBoon: S.rv.info.name }, t = null;
-    if (o.rivalWhy) t = K.taunt('bonfire_rival_pick_' + o.rivalWhy, v);
-    return t || K.taunt('bonfire_rival_pick', v);
+    var o = S.offer, v = { rivalBoon: S.rv.info.name }, t = null, i, room = L.talkY - L.panelY - 44 >= 33;
+    for (i = 0; i < 6; i++) {
+      t = S.n === 6 ? K.taunt('fire_last', v) : null;
+      if (!t && o.rivalWhy) t = K.taunt('bonfire_rival_pick_' + o.rivalWhy, v);
+      if (!t && S.n >= 4) t = K.taunt('fire_late', v);
+      if (!t) t = K.taunt('bonfire_rival_pick', v);
+      if (S.n === 6 || room || !t || K.wrap(t, 164).length < 3) break;
+    }
+    return t;
+  }
+
+  // ------------------------------------------------------------------ what it has become
+  // Letter i of the name turns at LET * i seconds after the cut.
+  var CUT_T = 0.3, LET = 0.035;
+  function nameOf(scars) {
+    var k = R.Text.forge.split(R.Forge.of(Object.assign({}, G.run, { scars: scars })).key), b = R.Text.forge.BODY[k.body], t = R.Text.forge.TEMPER[k.temper];
+    return ['THE ' + t.adj.toUpperCase(), b.noun.toUpperCase()];
+  }
+  function letters(two) {
+    var out = [], i, j, x, sc;
+    for (j = 0; two && j < 2; j++) {
+      for (i = 0, x = 8, sc = j + 1; i < two[j].length; i++) {
+        out.push({ ch: two[j].charAt(i), x: x, big: j === 1, i: i });
+        x += R.Font.width(two[j].slice(0, i + 1) + 'I', sc) - R.Font.width(two[j].slice(0, i) + 'I', sc);
+      }
+    }
+    return out;
+  }
+  // now, was: the name of this fire and of the last one (a first scar has no name yet: it shows the blow it kept).
+  function newsOf(scars) {
+    var n = scars.length, F = R.Text.forge, blow = n ? scars[n - 1].blow : null, now, was = null, i, a, b;
+    if (!n) return null;
+    if (n === 1) now = blow === 'B' ? F.fireOpen : [F.fireKept, R.Text.move(blow).toUpperCase()];
+    else { now = nameOf(scars); if (n > 2) was = nameOf(scars.slice(0, n - 1)); }
+    a = letters(now); b = letters(was);
+    return { now: a, was: b, n: Math.max(now[0].length, was ? was[0].length : 0), m: Math.max(now[1].length, was ? was[1].length : 0), blow: blow,
+      col: n === 1 ? R.SceneForge.LIT[blow] : 19, head: n === 1 ? '' : F.becoming, fresh: n < 3 || now.join() !== was.join(), t: -1, step: -1, len: 0 };
+  }
+  function endNews() { if (S.news) S.news.t = 9; }
+  // The scar is cut, the fire ducks, and the name is forged again letter by letter. Plays over a screen that already works.
+  function startNews() {
+    var N = S.news;
+    N.t = 0; N.len = CUT_T + (N.n + N.m) * LET + 0.45;
+    K.sfx(CUT[N.blow], { pitch: 0.7 }); E.buzz([12, 30, 20]); E.shake(1, 0.12);
+    S.duck = 0.5;
+    if (L.mask) S.fx.burst(N.blow === 'B' ? 'blood' : 'spark', 146, L.maskY + 30, 14);
+    S.fx.burst('ash', 90, L.floorY - 20, 8);
+  }
+  function stepNews(dt) {
+    var N = S.news, k;
+    if (!N || N.t < 0 || N.t >= 9) return;
+    N.t += dt;
+    k = Math.floor((N.t - CUT_T) / LET);
+    if (k !== N.step && k >= 0 && k <= N.n + N.m) {
+      N.step = k;
+      if (k === N.n + N.m) { K.sfx('bell', { pitch: 0.6 }); E.buzz(15); S.duck = 0.2; S.fx.burst('ember', 90, L.floorY - 14, 14); }
+      else {
+        if (k % 3 === 0) K.sfx('ember', { pitch: 0.8 + k * 0.03 });
+        S.fx.burst('ember', 8 + (k < N.n ? k * 6 : (k - N.n) * 12 + 5), L.nameY + (k < N.n ? 14 : 30), 1);
+      }
+    }
+    if (N.t > N.len) N.t = 9;
+  }
+  function newsOn() { return !!S.news && S.news.t >= 0 && S.news.t < 9; }
+
+  // The Rival's pick comes up and it speaks; nobody waits for it.
+  function showPick(quick) {
+    S.rv.shown = S.rv.text = true; S.rv.rise = 0;
+    E.tween(S.rv, 'rise', 1, quick ? 0.25 : 0.45, 'out');
+    K.sfx('rival_draft'); E.buzz(12);
+    S.fx.burst('ember', 90, L.floorY - 16, 8);
   }
 
   // ------------------------------------------------------------------ the sequence
-  function* flow(skipIntro) {
-    var o = S.offer, T = (R.Text && R.Text.tutorial) || {}, i, c, e, n = 0;
-    if (!skipIntro) {
-      yield* wait(0.5);
-      // (a) the rest
-      if (o.healed > 0) {
-        K.sfx('heal'); E.buzz(10);
-        S.fx.burst('heal', PX, L.floorY - 14, 12);
-        floatText(K.fill(K.ui('healed', '+{n}'), { n: o.healed }), PX, L.floorY - 40, 22);
-        E.tween(S, 'hpShown', S.hp, 0.6);
-      }
-      for (i = 0; o.events && i < o.events.length; i++) {
-        e = o.events[i];
-        if (e && e.t === 'boon' && e.id && n < 3) { floatText(K.boonInfo(e.id, 48).name.toUpperCase(), 62, L.floorY - 52 - n * 9, 21); n++; }
-        else if (e && e.t === 'forget') { floatText('IT FORGETS', RX - 14, L.floorY - 44, 28); S.fx.burst('ash', RX, L.floorY - 24, 10); }
-      }
-      yield* wait(1.1);
-      // (b) what the last blow is making of it (R.Forge)
-      if (S.become) {
-        S.becomeT = 0; K.sfx('bell', { pitch: 0.6 });
-        yield* wait(S.becomeNew ? 1.7 : 0.8);
-      }
-      // (c) the Rival drafts first
-      if (S.rv.info) {
-        if (S.firstEver && T.bonfire_first) yield* sayWait(T.bonfire_first, 0.8);
-        S.rv.shown = true; S.rv.rise = 0;
-        E.tween(S.rv, 'rise', 1, 0.45, 'out');
-        K.sfx('rival_draft'); E.buzz(12);
-        S.fx.burst('ember', 90, L.floorY - 16, 8);
-        yield* wait(0.5);
-        S.rv.text = true;
-        yield* sayWait(rivalLine(), 1.3);
-      }
+  function rest() {
+    var o = S.offer, i, e, n = 0;
+    if (o.healed > 0) {
+      K.sfx('heal'); E.buzz(10);
+      S.fx.burst('heal', PX, L.floorY - 14, 12);
+      floatText(K.fill(K.ui('healed', '+{n}'), { n: o.healed }), PX, L.floorY - 34, 22);
+      E.tween(S, 'hpShown', S.hp, 0.6);
     }
-    // (d) the player's cards
-    S.hpShown = S.hp; S.banner = 9; if (S.become) S.becomeT = 9;
-    S.rv.shown = S.rv.text = !!S.rv.info;
-    if (!(S.rv.rise < 1 && S.rv.rise > 0)) S.rv.rise = 1;
+    for (i = 0; o.events && i < o.events.length; i++) {
+      e = o.events[i];
+      if (e && e.t === 'boon' && e.id && n < 3) { floatText(K.boonInfo(e.id, 48).name.toUpperCase(), 62, L.floorY - 24 + n * 9, 21); n++; }
+      else if (e && e.t === 'forget') { floatText('IT FORGETS', 142, L.floorY - 38, 28); S.fx.burst('ash', S.rx, L.floorY - 24, 10); }
+    }
+  }
+  function* flow(skip) {
+    if (skip) { S.hpShown = S.hp; S.banner = 9; if (!S.doors) { endNews(); yield* deal(true); return; } }
+    if (S.firstEver) { yield* firstFire(); return; }
+    S.banner = 9;
+    if (S.doors) { if (!skip) E.after(0.25, function () { if (S) rest(); }); yield* chooseDoor(); yield* deal(false); return; }
+    // no doors: its news and then its pick play over the open cards
+    yield 0.2;
+    rest();
+    yield* deal(false, S.news && S.news.fresh);
+  }
+  // The first fire there ever was: one thing after another.
+  function* firstFire() {
+    var T = (R.Text && R.Text.tutorial) || {};
+    yield* wait(0.5);
+    rest();
+    yield* wait(0.9);
+    if (S.news) { startNews(); yield* wait(S.news.len + 0.2); endNews(); }
+    if (S.rv.info) {
+      if (T.bonfire_first) yield* sayWait(T.bonfire_first, 0.8);
+      showPick(false);
+      yield* wait(0.5);
+      yield* sayWait(rivalLine(), 1.1);
+    }
+    yield* deal(true, false, true);
+    if (T.bonfire_cards) S.typer.set(T.bonfire_cards, 2.6, false);
+    else if (S.typer.active) S.typer.release(1.6);
+  }
+  // The player's cards. still: nothing left to tell. news: what it became comes before its pick.
+  function* deal(still, news, slow) {
+    var o = S.offer, i, c;
+    if (!still && S.rv.info && !news) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
+    if (o.fresh && !(still && !slow)) K.sfx('unlock', { pitch: 1.2 });
+    if (still) { S.rv.shown = S.rv.text = !!S.rv.info; S.rv.rise = 1; }
     for (i = 0; i < S.cards.length; i++) {
       c = S.cards[i];
       c.shown = true;
-      if (!skipIntro) {
-        c.oy = 10; E.tween(c, 'oy', 0, 0.2, 'out');
-        K.sfx('boon', { pitch: 1 + i * 0.06 });
-        yield 0.14;
-      }
+      if (!still || slow) { c.oy = 10; E.tween(c, 'oy', 0, 0.2, 'out'); K.sfx('boon', { pitch: 1 + i * 0.06 }); yield 0.07; }
     }
     S.step = 1; S.tapped = false;
     memo.key = S.key; memo.step = 1;
     if (!o.seen) { o.seen = true; G.save(); }       // a reload resumes at the card choice
-    if (!skipIntro && S.firstEver && T.bonfire_cards) S.typer.set(T.bonfire_cards, 2.6, false);
-    else if (S.typer.active) S.typer.release(1.6);
+    if (still || !news) return;
+    yield 0.25;
+    if (!S || S.step !== 1) return;
+    startNews();
+    yield function () { return !S || S.step !== 1 || !newsOn(); };
+    if (!S || S.step !== 1) return;
+    if (S.rv.info) { showPick(true); S.typer.set(rivalLine(), 1.8, false); }
   }
 
-  function* leave(card, room) {
-    var line = G.crng.chance(0.7) ? K.taunt('bonfire_player_pick', { boon: card.info.name }) : null;
+  function* leave(card) {
+    var line = S.n < 6 && G.crng.chance(0.35) ? K.taunt('bonfire_player_pick', { boon: card.info.name }) : null;
     K.sfx('select'); E.buzz(15);
     S.fx.burst('ember', card.x + (card.w >> 1), card.y + 8, 10);
-    S.typer.clear();
-    yield 0.3;
-    if (line) yield* sayWait(line, 1.2);
-    else yield 0.25;
-    G.draft(card.info.id, room);
+    S.typer.clear(); endNews();
+    if (S.n === 6) {                               // the last fire goes out
+      S.duck = 9; S.fx.ambient('ember', 0); S.fx.burst('ash', 90, L.floorY - 12, 24);
+      K.sfx('guard_up', { pitch: 0.4 });
+      yield 0.6;
+    } else {
+      yield 0.2;
+      if (line && S.typer.set(line, 0, true)) { S.typer.skip(); yield* wait(1); }
+      else yield 0.1;
+    }
+    E.go('duel', null, 0.6);
   }
 
   // ------------------------------------------------------------------ the doors
-  function doorInfo(id) {
-    var x = R.Trials.byId[id], T = R.Text.forge, w = R.Run.repairMeta(G.meta).forge.ways, won = [], i;
-    for (i = 0; i < x.ways.length; i++) if (w[id + '.' + x.ways[i]]) won.push(T.WAYS[id][x.ways[i]]);
-    return { id: id, name: x.name.toUpperCase(), lines: K.wrap(x.line, 160, 3), won: won, x: 0, y: 0, w: 85, h: CARD_H, oy: 0 };
+  // Door i: the room, what the Rival takes behind it, and the room's own way to win (gold until you have done it once).
+  function doorInfo(id, i, o) {
+    var x = R.Trials.byId[id], T = R.Text.forge, won = !!R.Run.repairMeta(G.meta).forge.ways[id + '.' + x.ways[0]], b = i ? (o.other || {}).id : o.rivalPick;
+    b = b ? K.boonInfo(b, 48, 160) : null;
+    return { id: id, name: x.name.toUpperCase(), takes: b ? T.takes + b.name.toUpperCase() : '', desc: b ? K.wrap(b.desc, 160, 2) : [], won: won,
+             goal: K.wrap((won ? T.goalOld : T.goalNew) + x.goal, 160, 2), x: 0, y: 0, w: 85, h: CARD_H, oy: 0 };
   }
-  function openDoors() {
-    S.step = 5; S.door = -1;
-    S.bDos.label = K.ui('back', 'BACK'); S.bOk.label = R.Text.forge.enter;
+  // The player goes first here: where the next fight is decides what the Rival drafts.
+  function* chooseDoor() {
+    var i;
+    S.step = 5; S.door = -1; S.tapped = false;
+    S.bOk.label = R.Text.forge.enter;
     S.typer.clear();
     K.sfx('step'); E.buzz(10);
-    for (var i = 0; i < 2; i++) { S.doors[i].oy = 12; E.tween(S.doors[i], 'oy', 0, 0.25 + i * 0.1, 'out'); }
-  }
-  function closeDoors() {
-    S.step = 1; S.door = -1;
-    S.bDos.label = K.ui('dossier', 'DOSSIER'); S.bOk.label = K.ui('confirm', 'CONFIRM');
-    K.sfx('back');
+    for (i = 0; i < 2; i++) { S.doors[i].oy = 12; S.doors[i].shown = true; E.tween(S.doors[i], 'oy', 0, 0.2 + i * 0.08, 'out'); }
+    if (S.news && S.news.fresh) E.after(0.7, function () { if (S && S.step === 5) startNews(); });
+    yield function () { return !S || S.step !== 5; };
+    if (S.push) yield PUSH;                        // through the door
+    S.doors = null; S.push = null; S.step = 0; S.tapped = false; endNews();
+    S.bOk.label = K.ui('confirm', 'CONFIRM');
+    S.hpShown = S.hp;
+    readOffer();
   }
   function doorAt(x, y) {
     for (var i = 0; i < 2; i++) { var d = S.doors[i]; if (x >= d.x && x < d.x + d.w && y >= d.y - 3 && y < d.y + d.h) return i; }
     return -1;
   }
   function enterDoor() {
-    if (S.step !== 5 || S.door < 0) return;
-    var card = S.cards[S.sel], id = S.doors[S.door].id;
-    S.step = 2;
-    K.sfx('guard_up', { pitch: 0.5 }); E.buzz([10, 40, 20]);
-    E.co(function* () { yield* leave(card, id); });
+    if (S.step !== 5 || S.door < 0 || !G.door(S.doors[S.door].id)) return;
+    S.step = 2; S.push = S.doors[S.door]; S.pushT = 0;
+    S.typer.clear();
+    K.sfx('guard_up', { pitch: 0.5 }); K.sfx('step'); E.buzz([10, 40, 20]);
+    E.after(0.22, function () { K.sfx('step', { pitch: 0.85 }); });
   }
   // An 81 x 31 picture of a room, half size, baked once from its own backdrop.
   var VIEWS = {};                                    // by room id: six at most, kept for the page
@@ -175,8 +303,23 @@
       A.bg(c.getContext('2d'), 1, { x: 0, y: 0, z: 1 }, { floorY: 160, top: 0, bottom: 200, turn: 0, flash: 0, end: 0, doors: 0, passed: 0, ring: 0, count: 0, water: 0.3, wind: 0, gust: 0, laid: 0, habit: 0, eyes: id === 'moon' ? 2 : 0, look: 0 });
       o = document.createElement('canvas'); o.width = 81; o.height = 31; t = o.getContext('2d'); t.imageSmoothingEnabled = false;
       t.drawImage(c, 9, DOOR_Y[id], 162, 62, 0, 0, 81, 31);
+      o.room = c;                                    // the whole room, for the way in
       return o;
     } catch (e) { return null; }
+  }
+  // Walking in: the picture grows out of its frame over the fire, closer and closer, and goes dark.
+  function drawPush(g) {
+    var d = S.push, t = Math.min(1, S.pushT / PUSH), k = Math.min(1, t * 1.25), x, y, w, h, z, sw, sh, sy, end = L.stripY;
+    if (!d || !d.view) return;
+    k = k * k * (3 - 2 * k);
+    x = Math.round((d.x + 2) * (1 - k)); y = Math.round((d.y - 1) * (1 - k)); w = Math.round(81 + 99 * k); h = Math.round(31 + (end - 31) * k);
+    z = Math.max(0.5 + 1.3 * t, h / 200, w / 180);
+    sw = Math.min(180, w / z); sh = Math.min(200, h / z);
+    sy = Math.max(0, Math.min(200 - sh, DOOR_Y[d.id] + 31 - sh / 2));
+    g.fillStyle = K.hex(1); g.fillRect(x - 1, y - 1, w + 2, h + 2);
+    g.drawImage(d.view.room, (180 - sw) / 2, sy, sw, sh, x, y, w, h);
+    z = t < 0.7 ? 0 : t < 0.8 ? 1 : t < 0.9 ? 2 : 3;
+    if (z) { g.globalAlpha = z / 4; g.fillStyle = K.hex(1); g.fillRect(x, y, w, h); g.globalAlpha = 1; }
   }
   function drawDoor(g, d, sel, dim) {
     var c = DOOR_COL[d.id] || DOOR_COL.nave, x = d.x, y = d.y + Math.round(d.oy) - (sel ? 3 : 0), i, w, on = sel && (Math.floor(S.clock * 3) & 1) === 0;
@@ -198,20 +341,31 @@
     R.Font.draw(g, d.name, x + 42, y + 35, dim ? 6 : sel ? 23 : 10, K.C);
   }
   function drawDoorDetail(g) {
-    var T = R.Text.forge, d = S.door >= 0 ? S.doors[S.door] : null, i, y = L.detY + 5;
-    if (!d) { R.Font.draw(g, T.where, 90, L.detY + 14, 21, K.C); R.Font.draw(g, T.whereHint, 90, L.detY + 28, 8, K.C); return; }
-    R.Font.draw(g, d.name, 10, y, 21); y += 11;
-    for (i = 0; i < d.lines.length; i++) { R.Font.draw(g, d.lines[i], 10, y, 10); y += 9; }
-    y = L.detY + DET_H - 10 - (d.won.length > 1 ? 9 : 0);
-    if (!d.won.length) R.Font.draw(g, T.unwalked, 10, y, 7);
-    for (i = 0; i < d.won.length; i++) R.Font.draw(g, d.won[i], 10, y + i * 9, 25);
+    var d = S.door >= 0 ? S.doors[S.door] : null, i, y = L.detY + 5;
+    if (!d) { drawSteer(g, R.Text.forge.where, R.Text.forge.whereHint); return; }
+    R.Font.draw(g, d.takes, 10, y, 19); y += 10;
+    for (i = 0; i < d.desc.length; i++) { R.Font.draw(g, d.desc[i], 10, y, 10); y += 9; }
+    y = L.detY + L.detH - 3 - d.goal.length * 9;
+    for (i = 0; i < d.goal.length; i++) R.Font.draw(g, d.goal[i], 10, y + i * 9, d.won ? 7 : 21);
+  }
+  // Nothing chosen yet: where each move would take the Rival from here (from the second scar on, while one more counts).
+  function drawSteer(g, head, hint) {
+    var i, up = L.detH < DET_H ? 2 : 0;
+    if (!S.steer) {
+      R.Font.draw(g, head, 90, L.detY + 14, 21, K.C);
+      if (typeof hint === 'string') R.Font.draw(g, hint, 90, L.detY + 28, 8, K.C);
+      else for (i = 0; i < hint.length; i++) R.Font.draw(g, hint[i], 90, L.detY + 28 + i * 9, 8, K.C);
+      return;
+    }
+    R.Font.draw(g, head, 90, L.detY + 6 - up, 21, K.C);
+    R.Font.draw(g, R.Text.forge.steer, 90, L.detY + 18 - up * 2, 7, K.C);
+    R.SceneForge.drawSteer(g, 22, L.detY + (up ? 24 : 31), S.steer);
   }
 
   function confirm() {
     if (S.step !== 1 || S.sel < 0) return;
     var card = S.cards[S.sel];
-    if (S.view !== card.info) return;
-    if (S.doors) { K.sfx('select'); openDoors(); return; }
+    if (S.view !== card.info || !G.draft(card.info.id)) return;         // stored at once: closing the page now loses nothing
     S.step = 2;
     E.co(function* () { yield* leave(card); });
   }
@@ -233,10 +387,14 @@
   function pickAt(x, y) { return S.rv.text && x >= 4 && x < 176 && y >= L.panelY && y < L.panelY + 44; }
   // >= 0: the player's boon i; <= -2: the Rival's boon (-2 - j); -1: nothing.
   function stripAt(x, y) {
-    if (y < L.stripY || y >= L.stripY + STRIP_H) return -1;
-    if (x >= 4 && x < 4 + S.pStrip.length * 13) return ((x - 4) / 13) | 0;
-    if (x < 176 && x >= 176 - S.rStrip.length * 13) return -2 - (((175 - x) / 13) | 0);
-    return -1;
+    if (y < L.stripY - 4 || y >= L.stripY + STRIP_H) return -1;
+    var i = iconAt(x, S.pStrip.length), j = iconAt(179 - x, S.rStrip.length);
+    return i >= 0 ? i : j >= 0 ? -2 - j : -1;
+  }
+  // Which of n icons, counted from the edge: an icon is 12 px wide, 4 px in; its zone reaches halfway to the next, and to the edge.
+  function iconAt(d, n) {
+    if (!n || d < 0 || d >= 4 + n * L.pitch) return -1;
+    return Math.max(0, Math.min(n - 1, Math.floor((d - 4 + ((L.pitch - 12) >> 1)) / L.pitch)));
   }
 
   // ------------------------------------------------------------------ drawing
@@ -249,28 +407,94 @@
     R.SceneForge.row(g, 6, y + 10, S.scars);
   }
 
-  // Its name: large news in the middle first, then a line at the top.
+  // The dark around the fire: one baked ring per step.
+  var RINGS = [];
+  function ring(n) {
+    var c, t, x, y, d, r = LIGHT[n], B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    if (RINGS[n] !== undefined) return RINGS[n];
+    if (typeof document === 'undefined') return (RINGS[n] = null);
+    c = document.createElement('canvas'); c.width = 180; c.height = 230; t = c.getContext('2d');
+    t.fillStyle = K.hex(1);
+    for (y = 0; y < 230; y++) for (x = 0; x < 180; x++) {
+      d = Math.sqrt((x - 90) * (x - 90) + (y - 212) * (y - 212) * 1.2) - r;
+      if (d > 0 && d / 46 * 16 > B[(y & 3) * 4 + (x & 3)]) t.fillRect(x, y, 1, 1);
+    }
+    return (RINGS[n] = c);
+  }
+  function drawDark(g) {
+    var n = DARK[S.n], c;
+    if (S.duck > 0) n = S.duck > 1 ? 7 : Math.min(7, n + 1 + (Math.floor(S.clock * 14) & 1) * 2);
+    c = n ? ring(n) : null;
+    if (c) g.drawImage(c, 0, L.floorY - 224);
+    if (c && L.floorY > 224) { g.fillStyle = K.hex(1); g.fillRect(0, 0, 180, L.floorY - 224); }
+  }
+  function drawSitters(g) {
+    var x = S.rx, y = L.floorY, a;
+    R.Art.sprite(g, 'bonfire_player', PX - 16, y - 32);
+    if (S.n < 6) { R.Art.sprite(g, 'bonfire_rival', x - 16, y - 32); return; }
+    a = R.Art.anim('rival', 'idle');                         // the last fire: it is on its feet
+    R.Art.fighter(g, 'rival', 'idle', a ? R.Art.frameAt(a, S.clock * 1000 % a.total) : 0, x, y, S.standOpts);
+  }
+
+  // Its mask with every scar, and its name. News: the newest cut opens, then the letters turn from the old name to the new.
   function drawBecome(g) {
-    var t = S.becomeT, y;
-    if (!S.become || t < 0) return;
-    if (t < 9) {
-      y = L.floorY - 66;
-      g.fillStyle = K.hex(1); g.fillRect(0, y, 180, 27);
-      g.fillStyle = K.hex(18); g.fillRect(0, y, 180, 1); g.fillRect(0, y + 26, 180, 1);
-      R.Font.draw(g, S.becomeHead, 90, y + 5, 8, K.CS);
-      if (t > 0.35) R.Font.draw(g, S.become, 90, y + 15, t < 0.5 ? 23 : 19, K.CS);
-    } else if (L.header && L.panelY - 21 >= L.top) R.Font.draw(g, S.become, 90, L.panelY - 21, 13, K.CS);
+    var N = S.news, i, l, k, at, t, y, live, n = S.scars.length;
+    if (!N) return;
+    live = newsOn();
+    if (!(S.doors || live)) return;
+    t = N.t >= 9 || !N.fresh ? 99 : N.t;
+    L.nameY = y = L.mask ? L.maskY + 13 : Math.max(L.top + 1, L.talkY - 37);
+    if (L.mask) {
+      g.save(); g.beginPath(); g.rect(114, L.maskY, 64, 57); g.clip();        // the face alone, not the ash it lies in
+      R.SceneForge.mask(g, 114, L.maskY, S.scars, t === 99 ? null : t < 0 ? (n - 1) * 0.28 - 0.001 : (n - 1) * 0.28 + t * 0.7);
+      g.restore();
+    }
+    if (N.head) R.Font.draw(g, N.head, 8, y, 8, K.LS);
+    for (i = 0; i < N.was.length; i++) {
+      l = N.was[i]; at = CUT_T + (l.big ? N.n + l.i : l.i) * LET;
+      if (t < at) drawLetter(g, l, y, 13);
+    }
+    for (i = 0; i < N.now.length; i++) {
+      l = N.now[i]; at = CUT_T + (l.big ? N.n + l.i : l.i) * LET; k = t - at;
+      if (k < 0) continue;
+      drawLetter(g, l, y, k < 0.06 ? 23 : k < 0.14 ? 22 : k < 0.24 ? 20 : t > N.len - 0.45 && t < N.len - 0.35 ? 23 : N.col);
+    }
+  }
+  function drawLetter(g, l, y, col) { if (l.ch !== ' ') R.Font.draw(g, l.ch, l.x, y + (l.big ? 23 : 12), col, l.big ? S.big : K.LS); }
+  // Afterwards the name stays over its head.
+  function drawPlate(g) {
+    if (!S.become || S.doors || newsOn() || S.typer.active || S.step === 0 || L.panelY + 44 > L.talkY - 12 || S.n > 5) return;
+    R.Font.draw(g, S.become, 174, L.talkY - 10, 19, K.RS);
+  }
+  // Its words, over its head. At the last fire it stands, so they hang to its left.
+  function drawTalk(g) {
+    var v = S.typer.view(), n = S.typer.lines.length, h = n * 9 + 5, y = L.talkY - 4 - h, x, low;
+    while (v.length < n) v.push('');                         // the bubble keeps its size while it types
+    if (S.n === 6) y = L.floorY - 32 - h;
+    low = S.rv.shown && !S.doors && y < L.panelY + 45;       // a short screen: under its pick, never over it
+    if (low) y = Math.min(L.panelY + 45, L.floorY + 8 - h);
+    if (y < L.top) y = L.top;
+    if (S.n < 6) {
+      R.UI.bubble(g, 4, y, 172, v, S.rx - 3, low ? null : 'down');
+      if (low) return;
+      g.fillStyle = K.hex(10); g.fillRect(S.rx - 6, y + h - 2, 4, 2);          // the tail grows out of the body
+      return;
+    }
+    x = 4 + S.lastW;
+    R.UI.bubble(g, 4, y, S.lastW, v, 0, null);
+    g.fillStyle = K.hex(1); g.fillRect(x, y + 6, 2, 5); g.fillRect(x + 2, y + 7, 2, 3); g.fillRect(x + 4, y + 8, 1, 1);
+    g.fillStyle = K.hex(10); g.fillRect(x - 1, y + 7, 2, 3); g.fillRect(x + 1, y + 8, 2, 1);
   }
 
   function drawPick(g) {
     var rv = S.rv, k, x, y, i;
-    if (!rv.shown) return;
+    if (!rv.shown || S.doors || newsOn()) return;
     k = rv.rise;
     x = Math.round(62 + (120 - 62) * k); y = Math.round(L.floorY - 48 + (L.panelY - (L.floorY - 48)) * k);
     if (rv.text) {
       if (L.header) R.Font.draw(g, S.pickHead, 90, L.panelY - 10, 19, K.CS);
       R.UI.panel(g, 4, L.panelY, 114, 44, 'dark');
-      R.Font.draw(g, rv.info.name, 9, L.panelY + 4, 19);
+      R.Font.draw(g, L.header ? rv.info.name : S.pickHead, 9, L.panelY + 4, 19);
       for (i = 0; i < rv.desc.length; i++) R.Font.draw(g, rv.desc[i], 9, L.panelY + 14 + i * 9, 10);
     }
     S.cst.sel = S.view === rv.info; S.cst.dim = false; S.cst.pressed = S.pressPick;
@@ -284,27 +508,27 @@
     g.fillStyle = K.hex(5); g.fillRect(0, y, 180, 1);
     g.fillStyle = K.hex(3); g.fillRect(0, y + STRIP_H - 1, 180, 1);
     for (i = 0; i < np; i++) {
-      info = S.pStrip[i]; x = 4 + i * 13;
+      info = S.pStrip[i]; x = 4 + i * L.pitch;
       if (S.view === info) { g.fillStyle = K.hex(5); g.fillRect(x - 1, y + 2, 14, 16); }
       K.icon(g, info, x, y + 3);
       g.fillStyle = K.hex(28); g.fillRect(x + 1, y + 16, 10, 1);
     }
     for (i = 0; i < nr; i++) {
-      info = S.rStrip[i]; x = 164 - i * 13;
+      info = S.rStrip[i]; x = 164 - i * L.pitch;
       if (S.view === info) { g.fillStyle = K.hex(5); g.fillRect(x - 1, y + 2, 14, 16); }
       K.icon(g, info, x, y + 3);
       g.fillStyle = K.hex(i === nr - 1 && blink ? 23 : 18); g.fillRect(x + 1, y + 16, 10, 1);
     }
     if (np + nr <= 9) {
-      R.Font.draw(g, 'YOU', 6 + np * 13, y + 7, 6);
-      R.Font.draw(g, 'IT', 174 - nr * 13, y + 7, 6, K.RT);
+      R.Font.draw(g, 'YOU', 6 + np * L.pitch, y + 7, 6);
+      R.Font.draw(g, 'IT', 174 - nr * L.pitch, y + 7, 6, K.RT);
     }
   }
 
   function drawCards(g) {
     var i, c, st = S.cst;
-    if (S.doors && S.door > -2 && (S.step === 5 || S.step === 2)) {
-      for (i = 0; i < 2; i++) drawDoor(g, S.doors[i], i === S.door, S.step === 2 && i !== S.door);
+    if (S.doors) {
+      for (i = 0; i < 2; i++) if (S.doors[i].shown) drawDoor(g, S.doors[i], i === S.door, S.step === 2 && i !== S.door);
       return;
     }
     for (i = 0; i < S.cards.length; i++) {
@@ -317,46 +541,41 @@
   }
 
   function drawDetail(g) {
-    var i;
-    R.UI.panel(g, 4, L.detY, 172, DET_H, 'dark');
-    if (S.doors && (S.step === 5 || S.step === 2)) { drawDoorDetail(g); return; }
-    if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol); return; }
+    R.UI.panel(g, 4, L.detY, 172, L.detH, 'dark');
+    if (S.doors) { if (S.doors[0].shown && !S.push) drawDoorDetail(g); return; }
+    if (S.view) { K.detail(g, 10, L.detY + 5, 160, S.view, S.note, S.noteCol, L.detH - 7); return; }
     if (S.step < 1) return;
-    R.Font.draw(g, S.pickOne, 90, L.detY + 14, 21, K.C);
-    for (i = 0; i < S.hint.length; i++) R.Font.draw(g, S.hint[i], 90, L.detY + 28 + i * 9, 8, K.C);
+    drawSteer(g, S.pickOne, S.hint);
   }
 
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
-      var run = G.run, o = run && run.offer, mem = (G.meta && G.meta.memory) || {}, i, skip, key, next, names, doors, become, becomeNew, n;
+      var run = G.run, o = run && run.offer, mem = (G.meta && G.meta.memory) || {}, i, skip, key, doors, become, now, n;
       if (!run || !o) { S = null; E.go('title'); return; }
       key = run.seed + ':' + (o.bonfire || run.duelN);
       skip = (memo.key === key && memo.step >= 1) || !!o.seen;
-      next = (o.bonfire || run.duelN) + 1;
-      names = (R.Text && R.Text.duelNames) || [];
-      doors = o.doors && o.doors.length === 2 ? o.doors.map(doorInfo) : null;
+      doors = o.doors && o.doors.length === 2 ? o.doors.map(function (id, i) { return doorInfo(id, i, o); }) : null;
       // its name so far, from the second scar on; news when it is not the name of the last fire
-      n = (run.scars || []).length;
+      n = (run.scars || []).length; now = Math.max(1, Math.min(6, o.bonfire || run.duelN));
       become = n >= 2 ? R.Text.forge.name(R.Forge.of(run).key).toUpperCase() : null;
-      becomeNew = n === 2 || (n > 2 && become !== R.Text.forge.name(R.Forge.of(Object.assign({}, run, { scars: run.scars.slice(0, n - 1) })).key).toUpperCase());
       S = {
-        clock: 0, step: 0, tapped: false, key: key, offer: o,
+        clock: 0, step: 0, tapped: false, key: key, offer: o, n: now, rx: SEAT[now], duck: 0, sparks: 0, push: null, pushT: 0,
         firstEver: (mem.runs | 0) <= 1 && (mem.deaths | 0) === 0 && (mem.wins | 0) === 0 && (o.bonfire || run.duelN) === 1,
         cards: [], sel: -1, view: null, kind: '', note: '', noteCol: 7,
         pressCard: -1, pressPick: false, pressStrip: -1, pressDoor: -1,
-        rv: { info: o.rivalPick ? K.boonInfo(o.rivalPick, 48, 160) : null, desc: null, shown: false, text: false, rise: 0 },
+        rv: { info: null, desc: null, shown: false, text: false, rise: 0 },
         pStrip: [], rStrip: [],
         hp: run.pHp, hpMax: Math.max(1, run.pMaxHp), hpShown: skip ? run.pHp : Math.max(0, run.pHp - (o.healed || 0)), hpN: -1, hpStr: '',
         barOpts: { ticks: Math.max(1, run.pMaxHp) },
-        nextA: doors ? 'NEXT: ' + doors[0].name : 'NEXT: DUEL ' + next,
-        nextB: doors ? 'OR ' + doors[1].name : String(next < 7 && R.Trials ? R.Trials.byId[R.Forge.roomAt(run, next)].name : names[next - 1] || '').toUpperCase(),
+        nextA: '', nextB: '', steer: n >= 2 && n < 6 ? R.SceneForge.steer(run) : null,
         doors: doors, door: -1, scars: R.SceneForge.blowsOf(run),
-        become: become, becomeNew: becomeNew, becomeT: skip ? 9 : -1, becomeHead: R.Text.forge.becoming,
+        become: become, news: newsOf(run.scars || []), big: { scale: 2, shadow: 1 }, lastW: 94,
+        standOpts: { flip: true, mask: R.Save.data && R.Save.data.settings ? R.Save.data.settings.mask : null },
         banner: skip ? 9 : 0, restText: K.ui('rest', 'REST'),
-        pickHead: K.ui('itChoosesFirst', 'IT CHOOSES FIRST'), pickOne: K.ui('pickOne', 'PICK ONE'),
+        pickHead: K.ui('itChoosesFirst', 'IT CHOOSES FIRST'), pickOne: o.fresh ? R.Text.forge.oneMore : K.ui('pickOne', 'PICK ONE'),
         hint: K.wrap('Tap a card to read it. Its pick is above.', 160, 2),
-        typer: K.typer(164, 3), fx: R.FX.create(160), floats: [],
+        typer: K.typer(now === 6 ? 86 : 164, 3), fx: R.FX.create(160), floats: [], redOpts: { colors: HOT, speed: 1.6 },
         emberArea: { x: 80, y: 0, w: 20, h: 26 }, bgOpts: { floorY: 0 }, dosArgs: { from: 'bonfire' },
         cst: { sel: false, dim: false, pressed: false, label: null },
         bDos: K.Button(4, 0, 56, 38, K.ui('dossier', 'DOSSIER')),
@@ -364,76 +583,84 @@
         btns: null
       };
       S.btns = [S.bDos, S.bOk];
-      if (S.rv.info) S.rv.desc = K.wrap(S.rv.info.desc, 104, 3);
+      readOffer();
       for (i = 0; o.choices && i < o.choices.length && i < 4; i++) {
         S.cards.push({ info: K.boonInfo(o.choices[i], o.choices.length > 3 ? 60 : 48, 160), x: 0, y: 0, w: 56, h: CARD_H, oy: 0, shown: false });
       }
-      for (i = 0; i < run.pBoons.length && i < 7; i++) S.pStrip.push(K.boonInfo(run.pBoons[i], 48, 160));
-      for (i = 0; i < run.rBoons.length && i < 7; i++) {      // 7: six drafts plus The Empty Hand's head start
-        S.rStrip.push(run.rBoons[i] === o.rivalPick && S.rv.info ? S.rv.info : K.boonInfo(run.rBoons[i], 48, 160));
-      }
       layout();
       hpText();
-      S.fx.ambient('ember', 7, S.emberArea);
-      K.music('bonfire', 1.2);
+      S.fx.ambient('ember', SPARKS[now] * 0.6, S.emberArea);
+      K.music(now === 6 ? 'drone' : 'bonfire', 1.2);          // no tune at the last one: wind, a bell, and its pulse
+      if (R.Audio && PULSE[now]) R.Audio.heartbeat(PULSE[now]);
       E.co(function* () { yield* flow(skip); });
     },
-    exit: function () { S = null; },
+    exit: function () { if (S && PULSE[S.n] && R.Audio) R.Audio.heartbeat(0); S = null; },
     resize: function () { if (S) layout(); },
     update: function (dt) {
       if (!S) return;
       var i, f;
       S.clock += dt;
       if (S.banner < 9) S.banner += dt;
-      if (S.becomeT >= 0 && S.becomeT < 9) S.becomeT += dt;
+      stepNews(dt);
+      if (S.duck > 0 && S.duck < 9) S.duck -= dt;
+      if (S.push) S.pushT += dt;
+      S.sparks += SPARKS[S.n] * (S.n > 3 && S.duck < 9 ? 0.4 : 0) * dt;                 // redder sparks, later on
+      while (S.sparks >= 1) { S.sparks--; S.fx.burst('ember', S.emberArea.x + G.crng.next() * 20, L.floorY - 10, 1, S.redOpts); }
       S.typer.update(dt);
       S.fx.update(dt);
       hpText();
       for (i = 0; i < S.floats.length; i++) { f = S.floats[i]; if (f.life > 0) { f.life -= dt; f.y -= 12 * dt; } }
       S.bOk.st.disabled = S.step === 5 ? S.door < 0 : !(S.step === 1 && S.sel >= 0 && S.view === S.cards[S.sel].info);
       S.bOk.st.glow = !S.bOk.st.disabled;
-      S.bDos.st.disabled = S.step !== 1 && S.step !== 5;
+      S.bDos.st.disabled = S.step !== 1;
     },
     draw: function (g) {
       if (!S) return;
       var i, f;
       S.bgOpts.floorY = L.floorY;
       R.Art.bg(g, 'bonfire', S.clock, S.bgOpts);
-      R.Art.sprite(g, 'bonfire_player', PX - 16, L.floorY - 32);
-      R.Art.sprite(g, 'bonfire_rival', RX - 16, L.floorY - 32);
+      drawDark(g);
+      drawSitters(g);
       S.fx.draw(g);
       drawGround(g);
       drawBecome(g);
       drawPick(g);
+      drawPlate(g);
       drawStrip(g);
       drawCards(g);
       drawDetail(g);
       S.bDos.draw(g); S.bOk.draw(g);
-      if (S.typer.active) R.UI.bubble(g, 4, L.floorY + 6, 172, S.typer.view(), RX - 2, 'up');
       for (i = 0; i < S.floats.length; i++) {
         f = S.floats[i];
         if (f.life > 0 && (f.life > 0.3 || (Math.floor(f.life * 30) & 1))) R.Font.draw(g, f.text, Math.round(f.x), Math.round(f.y), f.col, K.CS);
       }
-      if (S.banner < 1.5 && !S.rv.shown && (S.banner < 1.2 || (Math.floor(S.banner * 20) & 1))) {
+      if (S.typer.active) drawTalk(g);
+      if (S.push) drawPush(g);
+      if (S.banner < 1.5 && (S.banner < 1.2 || (Math.floor(S.banner * 20) & 1))) {
         R.Font.draw(g, S.restText, 90, L.top + 8, 22, K.C2S);
       }
     },
     down: function (x, y) {
-      if (!S) return;
-      if (S.step === 5) { if (!K.press(S.btns, x, y)) { S.pressDoor = doorAt(x, y); if (S.pressDoor >= 0) K.sfx('tick'); } return; }
-      if (S.step !== 1) { S.tapped = true; return; }
-      if (K.press(S.btns, x, y)) return;
+      if (!S) return false;
+      if (S.step === 5) {
+        if (K.press(S.btns, x, y)) return true;
+        S.pressDoor = doorAt(x, y);
+        if (S.pressDoor >= 0) K.sfx('tick');
+        return S.pressDoor >= 0;
+      }
+      if (S.step !== 1) { S.tapped = true; return false; }
+      if (K.press(S.btns, x, y)) return true;
       S.pressCard = cardAt(x, y);
-      if (S.pressCard >= 0) { K.sfx('tick'); return; }
-      if (pickAt(x, y)) { S.pressPick = true; return; }
+      if (S.pressCard >= 0) { K.sfx('tick'); return true; }
+      if (pickAt(x, y)) { S.pressPick = true; return true; }
       S.pressStrip = stripAt(x, y);
+      return S.pressStrip !== -1;
     },
     up: function (x, y) {
       if (!S) return;
       var b = K.release(S.btns, x, y), c, s;
       if (S.step === 5) {
         if (b === S.bOk) enterDoor();
-        else if (b === S.bDos) closeDoors();
         else if (S.pressDoor >= 0 && doorAt(x, y) === S.pressDoor) { S.door = S.pressDoor; E.buzz(6); }
         S.pressDoor = -1;
       } else if (S.step === 1) {
@@ -468,9 +695,9 @@
       else if (k === 'OK') confirm();
     },
     pause: function () { if (S && G) G.save(); },
-    back: function () { if (S && S.step === 5) closeDoors(); else if (S) S.tapped = true; },
+    back: function () { if (S) S.tapped = true; },
     // Test hook: the doors on screen.
-    peek: function () { return S ? { step: S.step, doors: S.doors, door: S.door } : null; }
+    peek: function () { return S ? { step: S.step, doors: S.doors, door: S.door, cards: S.cards, pickY: L.panelY, strip: { y: L.stripY, h: STRIP_H, pitch: L.pitch, own: S.pStrip.length, its: S.rStrip.length }, view: S.view, news: S.news, talking: S.typer.active } : null; }
   };
 
   R.Scenes = R.Scenes || {};

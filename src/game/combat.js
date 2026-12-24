@@ -131,6 +131,15 @@
       if (name === 'guardBroken' && st.strain) st.strain[side] = 1;
       return false;
     }
+    // A string is sealed whole: nothing may change the blows still to come. A guard broken inside it opens when it ends.
+    if (side === 'r' && (name === 'guardBroken' || name === 'sealed') && altarOf(st.duel) && st.duel.altar.str && (!st.res || st.duel.altar.str.i < 2)) {
+      if (name === 'sealed') return false;
+      cur = st.duel.altar.str.open || 0;
+      if (n <= cur) return false;
+      st.duel.altar.str.open = n;
+      if (!cur) ev.push({ t: 'string_open' });
+      return true;
+    }
     if (name === 'fortify' || name === 'focus') {
       cur = s[name];
       nv = opts && opts.max ? Math.max(cur, Math.min(STATUS_CAP, n)) : Math.min(STATUS_CAP, cur + n);
@@ -306,6 +315,11 @@
     var f = st.duel[side];
     if (f.status.bleed <= 0 || f.hp <= 0) return;
     f.status.bleed--;
+    if (side === 'r' && altarOf(st.duel) && R.Altar.wheel(st.duel) && R.Altar.wheel(st.duel).top === 'B') {   // he has bled to death before
+      st.ev.push({ t: 'resist', move: 'B' });
+      if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
+      return;
+    }
     hurt(st, side, 1, 'bleed');
     st.ev.push({ t: 'bleed', side: side, n: 1, left: f.status.bleed });
     if (f.status.bleed === 0) st.ev.push({ t: 'status', side: side, id: 'bleed', n: 0, op: 'expire' });
@@ -357,6 +371,14 @@
     };
     var xp = new X(st, 'p', pm, rm), xr = new X(st, 'r', rm, pm);
     var i, m, side, f, s;
+    var al = altarOf(duel);
+    if (al) {
+      res.doubled = R.Altar.tolls(duel);
+      res.resisted = res.unlearned = false;
+      res.edge = 0;
+      res.bet = res.late = null;
+      if (al.bet && R.Altar.betOn(duel)) res.bet = { on: al.bet.on, stake: al.bet.stake, won: null };
+    }
 
     if (pm === rm) {
       // ---- clash -------------------------------------------------------------
@@ -382,6 +404,11 @@
       } else {
         duel.tension = Math.min(TENSION_MAX, T + Math.max(1, xp.pips, xr.pips));
         ev.push({ t: 'tension', n: duel.tension, from: T });
+      }
+      if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
+        hurt(st, 'r', R.Altar.TUNE.WRENCH_DMG, 'wrench');
+        ev.push({ t: 'dmg', side: 'r', n: R.Altar.TUNE.WRENCH_DMG, by: 'wrench' });
+        if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
       runHooks('afterExchange', P, xp);
       runHooks('afterExchange', RV, xr);
@@ -412,6 +439,8 @@
       var hv = altarOf(duel) ? R.Altar.heavy(duel) : 0;       // the third blow of a string
       if (hv > 0) { dmg += hv; ev.push({ t: 'heavy', side: w, n: hv }); }
 
+      if (al) dmg += R.Altar.bonus(duel, res, w, pm);         // an unlearned blow, the wager
+
       dmg += T;                                               // tension pips
       duel.tension = floorOf(duel);                           // Embers: back to the floor, not to 0
       if (T > 0) ev.push({ t: 'tension', n: duel.tension, from: T, spent: T });
@@ -425,6 +454,8 @@
         W.status.focus = 0;
       }
 
+      if (res.doubled) dmg *= R.Altar.TUNE.TOLL_X;            // the bell
+
       dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
 
       if (L.status.fortify > 0 && dmg > 0) {                  // loser's fortify: consumed by this hit
@@ -436,6 +467,11 @@
 
       dmg = Math.round(dmg);
       if (!(dmg > 0)) dmg = 0;
+      if (al && R.Altar.resists(duel, w, pm)) {               // the wheel: he has died of this blow before
+        dmg = dmg > 0 ? Math.max(1, Math.floor(dmg / 2)) : 0;
+        res.resisted = true;
+        ev.push({ t: 'resist', move: pm });
+      }
       if (dmg > HIT_CAP) {                                    // hit cap
         res.overkill = dmg - HIT_CAP;
         ev.push({ t: 'overkill', side: l, n: dmg - HIT_CAP, raw: dmg });
@@ -449,7 +485,7 @@
 
       if (L.hp <= 0) lethal(st, l, xl.my, xl.their);
 
-      if (wm === 'F' && L.hp > 0) {                           // Feint beat Guard: guard break
+      if (wm === 'F' && L.hp > 0 && !res.resisted) {          // Feint beat Guard: guard break (not on a guard that knows it)
         if (applyStatus(st, l, 'guardBroken', 1)) { xw.brokeFoe = true; xl.brokeSelf = true; }
       }
       if (called && w === 'p' && pm !== called) {             // Called Shot missed: the Rival staggers
@@ -462,6 +498,21 @@
       if (L.hp > 0) runHooks('afterExchange', L, xl);
       W.results.push('W');
       L.results.push('L');
+    }
+
+    if (al && !duel.over) {                                   // the late mirror
+      var lb = R.Altar.lateBlow(duel, rm), ln = R.Altar.TUNE.LATE;
+      if (lb) {
+        res.late = lb;
+        ev.push({ t: 'late', move: lb.move, result: lb.result });
+        side = lb.result === 'W' ? 'r' : lb.result === 'L' ? 'p' : null;
+        if (side === 'p') ln = Math.min(ln, P.hp - 1);        // it cannot kill you
+        if (side && ln > 0) {
+          hurt(st, side, ln, 'late');
+          ev.push({ t: 'dmg', side: side, n: ln, by: 'late' });
+          if (side === 'r' && RV.hp <= 0) lethal(st, 'r', rm, pm);
+        }
+      }
     }
 
     P.moves.push(pm);
@@ -534,6 +585,7 @@
         r = doResolve(c, MOVES[j], MOVES[i]);
         v = r.dmgP - r.dmgR + r.healR - r.healP + BREAK_VALUE * (r.brokenP - r.brokenR);
         if (r.poiseP !== undefined) v += R.Altar.TUNE.V_STRAIN * (r.poiseP - r.poiseR) + (c.altar.stolen ? R.Altar.TUNE.V_HOLD : 0);
+        if (c.altar && c.altar.str) v -= BREAK_VALUE * ((c.altar.str.open || 0) - (duel.altar.str.open || 0));   // it opens when the string ends
         if (trialOf(c)) v += R.Trials.value(duel.trial, c);
         if (c.over === 'r') v += LETHAL_VALUE;  // the cell kills the player
         if (c.over === 'p') v -= LETHAL_VALUE;  // the cell kills the Rival

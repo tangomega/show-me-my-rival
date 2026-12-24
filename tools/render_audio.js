@@ -1,9 +1,10 @@
 // SHOW ME MY RIVAL — render the audio offline in Chromium and measure it (we cannot listen, so we look).
-//   node tools/render_audio.js [cues|sfx|breath|compare|all] [name ...] [--sec 40] [--src file] [--x 0.2,0.6,1] [--full]
+//   node tools/render_audio.js [cues|sfx|breath|dials|compare|all] [name ...] [--sec 40] [--src file] [--x 0.2,0.6,1] [--full]
 // Writes spectrogram PNGs (log frequency 30 Hz - 16 kHz, 90 dB range) and WAVs into tools/out/audio/.
-//   cues     altar1..4 at each intensity plus the old cues once; RMS, peak, crest, centroid, onsets, limiter, bar similarity
+//   cues     altar1..7 at each intensity plus the old cues once; RMS, peak, crest, centroid, onsets, limiter, bar similarity
 //   sfx      every sound: length, peak, RMS, centroid
 //   breath   how far breath(), silence and screen_cut pull the mix down and how fast it comes back
+//   dials    altar5 at each tollCount, altar6 at each stake, altar7's mirror (lag and level of the far side), worst-case mixes
 //   compare  --src OLD: renders the seven original cues and 26 original sfx from both files with a seeded RNG, prints max sample difference
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -14,11 +15,12 @@ const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'audi
 const av = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < av.length; i++) { if (av[i] === '--full') opt.full = true; else if (av[i].startsWith('--')) opt[av[i].slice(2)] = av[++i]; else pos.push(av[i]); }
 const mode = pos.shift() || 'all', only = pos, SEC = +(opt.sec || 40), XS = (opt.x || '0.2,0.6,1').split(',').map(Number), SR = 44100;
-const OLD = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits'], ALTAR = ['altar1', 'altar2', 'altar3', 'altar4'];
+const OLD = ['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits'], ALTAR = ['altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7'];
 const OLDSFX = ['whoosh_s', 'whoosh_f', 'guard_up', 'hit', 'clang', 'clash_s', 'clash_g', 'clash_f', 'guard_break', 'seal', 'crack', 'tick',
   'select', 'back', 'heal', 'boon', 'rival_draft', 'deathblow', 'final_blow', 'you_died', 'phase2', 'bell', 'type', 'unlock', 'step', 'ember'];
 const NEWSFX = ['parry', 'lock', 'cut_big', 'dash', 'leap', 'land', 'splash', 'thunder', 'glass_storm', 'posture', 'string', 'lie', 'truth', 'steal', 'give_back',
-  'screen_cut', 'mask_off', 'mind', 'bow'];
+  'screen_cut', 'mask_off', 'mind', 'bow',
+  'clank', 'wheel_arm', 'resist', 'unlearned', 'toll', 'tick_low', 'bet', 'bet_win', 'bet_lose', 'yank', 'curtain', 'late', 'title_false', 'eye'];
 
 // Runs in the page. script: [[time, method, ...args]]. The game's 50 ms timer is replaced by OfflineAudioContext.suspend points.
 async function pageRender(job) {
@@ -97,7 +99,7 @@ function wav(file, L, R) {
   for (let i = 0; i < L.length; i++) { b.writeInt16LE(q(L[i]), 44 + i * 4); b.writeInt16LE(q(R[i]), 46 + i * 4); }
   fs.writeFileSync(file, b);
 }
-const BAR_S = { altar1: 240 / 76, altar2: 240 / 148, altar3: 14 * 15 / 96, altar4: 4 }, LOOP = { altar1: 24, altar2: 32, altar3: 24, altar4: 32 };
+const BAR_S = { altar1: 240 / 76, altar2: 240 / 148, altar3: 14 * 15 / 96, altar4: 4, altar5: 240 / 63, altar6: 180 / 172 * 1.0275, altar7: 240 / 54 }, LOOP = { altar1: 24, altar2: 32, altar3: 24, altar4: 32, altar5: 32, altar6: 64, altar7: 24 };
 function chroma(an, hop, a, b) {                           // onset-shaped spectrum of one bar: 8 slices x 36 log bands
   const v = []; for (let s = 0; s < 8; s++) { const o = new Float64Array(36), f0 = (a + (b - a) * s / 8) * SR / hop | 0, f1 = (a + (b - a) * (s + 1) / 8) * SR / hop | 0;
     for (let f = f0; f < f1 && f < an.frames.length; f++) for (let k = 3; k < 400; k++) o[Math.min(35, Math.log2(k / 3) * 5 | 0)] += an.frames[f][k]; for (let k = 0; k < 36; k++) v.push(Math.log1p(200 * o[k] / Math.max(1, f1 - f0))); }
@@ -138,7 +140,7 @@ const pad = (s, n) => String(s).padEnd(n), f1 = (x) => x.toFixed(1);
     console.log('\n' + pad('sfx', 13) + pad('len -50dB', 10) + pad('peak', 7) + pad('RMS 0.3s', 9) + pad('centroid', 9) + pad('limiter', 8));
     const cells = [];
     for (const name of (only.length ? only : OLDSFX.concat(NEWSFX))) {
-      const r = await render(3.6, [[0.1, 'sfx', name]]), an = analyse(r.L, r.R, 128); let last = 0, e = 0, w = 0;
+      const r = await render(name === 'toll' || name === 'title_false' ? 7 : 3.6, [[0.1, 'sfx', name]]), an = analyse(r.L, r.R, 128); let last = 0, e = 0, w = 0;
       for (let i = 0; i < an.m.length; i++) if (Math.abs(an.m[i]) > 0.003) last = i;
       const lo = 0.1 * SR / 128 | 0; for (let i = lo; i < Math.min(an.frames.length, lo + 260); i++) { let s = 0; for (let k = 1; k < N / 2; k++) s += an.frames[i][k]; e += an.cent[i] * s; w += s; }
       let best = 0; for (let p = 0; p < 3 * SR; p += 2000) best = Math.max(best, rmsOf(an.m, p, p + 0.3 * SR));
@@ -167,6 +169,33 @@ const pad = (s, n) => String(s).padEnd(n), f1 = (x) => x.toFixed(1);
       console.log(pad(label, 44) + probes.map((p) => p[0] + '-' + p[1] + 's ' + f1(db(rmsOf(an.m, p[0] * SR, p[1] * SR))) + ' dB ' + cen(p[0], p[1]) + ' Hz').join(' | '));
       spectro(path.join(OUT, 'mix_' + label.replace(/[^a-z0-9]+/gi, '_') + '.png'), an, 256);
     }
+  }
+  if (mode === 'dials' || mode === 'all') {
+    const line = (label, r, an) => console.log(pad(label, 40) + 'RMS ' + pad(f1(db(an.rms)), 7) + 'peak ' + pad(an.pk.toFixed(2), 6) + 'limiter ' + pad(f1(r.red), 7) + 'centroid ' + pad(Math.round(an.cent.reduce((a, b) => a + b, 0) / an.cent.length), 6) + 'onsets/s ' + an.on.toFixed(2));
+    for (const [cue, fn, ns] of [['altar5', 'tollCount', [3, 2, 1, 0]], ['altar6', 'stake', [1, 2, 3]]]) for (const n of ns) for (const x of XS) {
+      const r = await render(SEC, [[0, 'intensity', x], [0, fn, n], [0, 'music', cue, 0.05]]), an = analyse(r.L, r.R, 1024);
+      line(cue + ' ' + fn + ' ' + n + ' x ' + x, r, an); spectro(path.join(OUT, cue + '_' + fn + n + '_x' + x + '.png'), an, 1024);
+      if (x === XS[1]) wav(path.join(OUT, cue + '_' + fn + n + '.wav'), r.L, r.R);
+    }
+    {                                                      // a whole count, as the fight will play it
+      const r = await render(40, [[0, 'intensity', 0.7], [0, 'music', 'altar5', 0.05], [8, 'tollCount', 2], [16, 'tollCount', 1], [24, 'tollCount', 0], [34, 'tollCount', 3]]), an = analyse(r.L, r.R, 1024);
+      console.log('count 3 2 1 0 3: ' + [[0, 8], [9, 16], [17, 24], [24.1, 24.88], [24.9, 25.4], [26, 28], [30, 34], [34.5, 40]].map((p) => p[0] + '-' + p[1] + 's ' + f1(db(rmsOf(an.m, p[0] * SR, p[1] * SR)))).join(' | ') + ' peak ' + an.pk.toFixed(2) + ' limiter ' + f1(r.red));
+      spectro(path.join(OUT, 'mix_count.png'), an, 1024); wav(path.join(OUT, 'mix_count.wav'), r.L, r.R);
+    }
+    {                                                      // the mirror: how late is the right channel, and how much of it is there
+      const r = await render(60, [[0, 'intensity', 0.6], [0, 'music', 'altar7', 0.05]]), h = 441, env = (d) => { const o = []; for (let p = 0; p + h < d.length; p += h) o.push(rmsOf(d, p, p + h)); return o.map((v, i) => Math.max(0, db(v) - db(o[Math.max(0, i - 8)] || 1e-4))); }, a = env(r.L), b = env(r.R);
+      let best = 0, at = 0; for (let lag = -200; lag <= 200; lag++) { if (Math.abs(lag) < 25) continue; let s = 0; for (let i = 200; i < a.length - 200; i++) s += a[i] * b[i + lag]; if (s > best) { best = s; at = lag; } }
+      console.log('altar7 far side: ' + (at / 100).toFixed(2) + ' s late (want 1.11), level ' + f1(db(rmsOf(r.R, 0, r.R.length)) - db(rmsOf(r.L, 0, r.L.length))) + ' dB against the near side');
+      const pk = (d, t) => { const M = 65536, re = new Float64Array(M), im = new Float64Array(M); for (let i = 0; i < M; i++) re[i] = d[(t * SR | 0) + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / M)); fft(re, im); let b = 0, v = 0; for (let k = 560 * M / SR | 0; k < 620 * M / SR; k++) { const m = Math.hypot(re[k], im[k]); if (m > v) { v = m; b = k; } } return b * SR / M; };
+      const T = 0.05 + 8 * 60 / 54, l = pk(r.L, T + 0.2), rr = pk(r.R, T + 60 / 54 + 0.2);   // bar 2: a held D5
+      console.log('altar7 held D: near ' + l.toFixed(1) + ' Hz, far ' + rr.toFixed(1) + ' Hz = ' + (1200 * Math.log2(rr / l)).toFixed(0) + ' cents (want -50)');
+    }
+    const cut = (t) => [[t, 'sfx', 'cut_big'], [t, 'sfx', 'parry'], [t + 0.05, 'sfx', 'clank']];
+    for (const [label, script] of [
+      ['toll at 1: cuts, clank, unlearned, zero', [[0, 'intensity', 1], [0, 'tollCount', 1], [0, 'music', 'altar5', 0.05]].concat(cut(2), cut(2.3), [[3, 'sfx', 'unlearned'], [3, 'sfx', 'hit'], [3.1, 'sfx', 'clank'], [5, 'tollCount', 0], [5.9, 'sfx', 'unlearned'], [5.9, 'sfx', 'posture'], [5.95, 'sfx', 'cut_big']])],
+      ['stake 3: cuts, coins, laugh, wheel', [[0, 'intensity', 1], [0, 'stake', 3], [0, 'music', 'altar6', 0.05]].concat(cut(2), cut(2.3), [[3, 'sfx', 'bet_lose'], [3, 'sfx', 'hit'], [3, 'sfx', 'yank'], [3.05, 'sfx', 'clank'], [5, 'sfx', 'bet_win'], [5, 'sfx', 'unlearned'], [5, 'sfx', 'final_blow'], [5.05, 'sfx', 'clank']])],
+      ['mirror: the blow and its echo', [[0, 'intensity', 1], [0, 'music', 'altar7', 0.05]].concat(cut(2), [[3, 'sfx', 'late'], [3, 'sfx', 'resist'], [3.05, 'sfx', 'clank'], [5, 'sfx', 'final_blow'], [5, 'sfx', 'unlearned'], [5, 'sfx', 'late'], [5, 'sfx', 'wheel_arm']])]
+    ]) { const r = await render(9, script), an = analyse(r.L, r.R, 256); line(label, r, an); spectro(path.join(OUT, 'mix_' + label.slice(0, 4).trim() + '4.png'), an, 256); }
   }
   if (mode === 'compare') {
     const old = fs.readFileSync(opt.src, 'utf8'); let worst = 0;
