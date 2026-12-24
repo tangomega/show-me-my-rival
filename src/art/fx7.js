@@ -288,6 +288,11 @@
     key(PANE[d], x, y, e.d, 0, 1, e.d, c[d < 1 ? 1 : d < 4 ? 2 : 3]); if (GLASS[d]) key(GLASS[d], x, y, e.d, 0, 1, e.d, c[0]);
     if (d === 0) { k = C.sc; seg(x - 6 * k * e.d, y - 10 * k, x + 2 * k * e.d, y - 2 * k, k, k, c[4]); seg(x + 2 * k * e.d, y - 2 * k, x + 8 * k * e.d, y + 5 * k, k, k, c[4]); seg(x + 2 * k * e.d, y - 2 * k, x - 3 * k * e.d, y + 12 * k, k, k, c[4]); }
   }
+  // the same in the quiet field: nothing breaks. One wave goes out from the two through the grass, six drawings, each blade bowed the way it goes
+  function ripple(e) {
+    var d = M.floor(e.run * 13 + 0.1), z = C.sc, c = act(9).dust, k, s, x, y, h; if (d > 5) return;
+    for (k = 0; k < 14; k++) { s = k & 1 ? 1 : -1; h = [5, 8, 10, 8, 6, 3][d] * (0.6 + 0.5 * rn(k, e.seed)) * z; x = X(e.x + s * (6 + d * 15 + k * 2.2)); y = Y(3 + k % 3 * 3); s *= h; seg(x, y, x + s * 0.4, y - h * 0.8, 2 * z, z, c[4]); seg(x + s * 0.4, y - h * 0.8, x + s * 1.2, y - h * 1.1, z, z, c[k % 3 ? 4 : 2]); }
+  }
   // posture gone: light stands up out of the ground where he does. Half width at the floor and above, how far up it still hangs together
   var PW = [9, 13, 9, 5, 2.4, 1], PG = [0, 0, 0, 0.16, 0.34, 0.55];
   function pillar(e) {
@@ -385,7 +390,7 @@
     for (k = 0; k < EN; k++) if (ev[k].on && ev[k].k === 'clash' && ev[k].pw >= 0.5 && ev[k].run < 0.13) met = one = true;      // while the star of two blades stands, no crescent beside it
     for (k = 0; k < pool.slashes.length; k++) { q = pool.slashes[k]; if (q.t >= 0.3) continue; if (q._o === undefined || q.t < q._s) q._o = H7 && H7.owns ? H7.owns(q.x) : false; q._s = q.t; if (!q._o && !met) { cut(q, st); one = true; } }      // a body with steel in its hand draws its own (hit7.js, trail)
     for (k = 0; k < pool.lines.length; k++) { q = pool.lines[k]; if (q.t < q.life && (q.life > 0.2 || since > 0.05)) { lance(q); if (q.th > 2) one = true; } }
-    for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; if (e.k === 'clash') star(e); else if (e.k === 'hit') { if (!one && e.n >= 0 && !(H7 && H7.drew())) struck(e); } else if (e.k === 'broke') plate(e); else if (e.k === 'posture') pillar(e); else if (e.k === 'resist') known(e); }
+    for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; if (e.k === 'clash') star(e); else if (e.k === 'hit') { if (!one && e.n >= 0 && !(H7 && H7.drew())) struck(e); } else if (e.k === 'broke') { if (e.act === 9) ripple(e); else plate(e); } else if (e.k === 'posture') pillar(e); else if (e.k === 'resist') known(e); }
     for (k = 0; k < pool.props.length; k++) if (pool.props[k].on) prop(pool.props[k]);
     if (H7) H7.over(met);
     tidy(); if (mirror) water(); WS = null;
@@ -577,14 +582,14 @@
     // d = the way the blow goes; him = the Rival is the one who is hit
     hit: function (x, y, d, pw, dmg, broke, him, col, st) {
       var e; last.c = OF[col] || TONE.S; last.x = x; last.y = y; last.d = d;
-      beat(9); if (broke) { e = add(st, 'broke', x, y, d, pw); e.him = him; }
+      beat(9); last.still = broke && st.act === 9 ? st.clock : -1; if (broke) { e = add(st, 'broke', x, y, d, pw); e.him = him; }
       e = add(st, 'hit', x, y, d, dmg ? pw : 0.35); e.c = st.act === 8 ? him ? MINE : HIS : last.c; e.him = him && dmg; if (broke) e.n = -1;
     },
     clash: function (x, y, big, d, parry, col, st) { if (R.Art.hit7) R.Art.hit7.steel(x, y, big || 0, d, parry); beat(big || 0.15); var e = add(st, 'clash', x, y, d, big || 0.15); if (big >= 0.9) { last.x = x; last.y = y; last.d = d; } e.n = parry ? 1 : 0; e.c = parry ? TONE.G : OF[col] || TONE.N; },
     resist: function (x, y, col, st) { add(st, 'resist', x, y, 1, 1).c = OF[col] || TONE.N; },
     posture: function (x, y, him, st) { var e = add(st, 'posture', x, y, 1, 1.5); e.him = him; last.x = x; last.y = y; last.c = him ? TONE.N : TONE.S; },
     burst: function (k, x, y, n, dir, spread, spd, st) {
-      if (k !== 'blood' && k !== 'shard' && k !== 'ash' && k !== 'ember' && k !== 'dust') return false;
+      if (k !== 'blood' && k !== 'shard' && k !== 'ash' && k !== 'ember' && k !== 'dust') return false; if (k === 'shard' && last.still === st.clock) return true;
       var e = add(st, k, x, y, M.cos(dir) < 0 ? -1 : 1, 1); e.n = n; e.dir = dir; e.spread = spread === undefined ? 6.28 : spread; e.spd = spd || 1; e.ink = st.act === 8 && mover(x, st) === HIS; return true;
     }
   };

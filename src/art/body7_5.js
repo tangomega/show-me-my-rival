@@ -77,7 +77,7 @@
     if (what !== 3) C.next(); if (what !== 3) C.cap(e[0], e[1], 2.6, h[0] - dx * 5, h[1] - dy * 5, 2, far ? DARKI : IRONF);
     if (far && what === 3 && K.u[0] > 0.6) { C.next(); C.cap(h[0], h[1], 2, h[0], h[1], 2, LINK); return; }                       // the second hand on the hilt: only the hand
     GFAR = far ? 1 : 0; GUP = dx >= 0 ? 1 : -1; C.next(); C.poly(GAUN, gaunSh, h[0], h[1], M.atan2(dy, dx) / RAD, what === 3 ? 0.8 : 1);
-    if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, LINK, true, 0); return; }
+    if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, LINK, true, 0); return; }
     C.next(); C.cap(h[0], h[1], 2, h[0], h[1], 2, far ? LINK : IRON);
   }
 
@@ -85,6 +85,7 @@
   var BL = [2, -2, 16, -2.6, 26, -4, 36.4, -7, 34, -2, 31.6, 2.6, 2, 2], GRD = [0, -6, 3, -6, 3, 6, 0, 6];
   function bladeSh(x, y) { var e = x < 16 ? -2 - (x - 2) * 0.043 : x < 26 ? -2.6 - (x - 16) * 0.14 : -4 - (x - 26) * 0.29; return y - e < 1.3 || x > 34.6 + y * 0.3 ? WHITE : x > 24 && x < 27 ? BD : y > 1 ? I1 : I2; }
   function sword(K, B) {
+    if (K.in > 0.5 && K.L < 2) return;
     var a = K.s, c = M.cos(a * RAD), s = M.sin(a * RAD), x = K.grip[0], y = K.grip[1];
     C.next(); C.line(x - c * 8, y - s * 8, x + c * 2, y + s * 2, SOOT, 2);
     C.next(); C.poly(BL, bladeSh, x, y, a, K.L / B.blade, 1); C.next(); C.poly(GRD, BR, x, y, a); C.next(); C.cap(x - c * 9, y - s * 9, 1.5, x - c * 9, y - s * 9, 1.5, belt);

@@ -11469,10 +11469,10 @@ function show(g, a, src, now, cx, map) {
 if (!R.Art.live7 || !a.def || a.hidden) return; if (a.map7 !== map) { a.map7 = map; if (a.rig7) a.rig7.mode = ''; } a.x = src.x + (a.near || 0); R.Art.live7(g, a, a.x - cx, 0, now, 0);
 }
 function host(g, now, cx, o, map) {
-var a = A.V, r = A.r, w = knows(o), q; note(r, now); if (r.who && r.who !== 'k10' && r.who !== a.who) return;
+var a = A.V, r = A.r, w = knows(o), q, clap; note(r, now); if (r.who && r.who !== 'k10' && r.who !== a.who) return;
 if (w === 2) { lie(a, 'truth10'); a.flip = r.flip; a.hidden = false; a.wrong = 0; }
 else if (a.clip === 'truth10' || a.clip === 'back10' && now >= A.since && now - A.since < 0.14) { if (a.clip === 'truth10') A.since = now; lie(a, 'back10'); a.flip = r.flip; }
-else { q = w || A.wrong ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w) a.t += LATE * 1000 * (r.rate || 0); }
+else { q = w || A.wrong || (clap = r.clip === 'clap10') ? r : past(now); same(a, q.hidden || !q.def ? r : q); a.hidden = r.hidden || r.y > 20; a.wrong = w ? 3 : A.wrong; if (w) a.t += LATE * 1000 * (r.rate || 0); else if (clap) a.t = M.max(0, a.t - 120); }
 if (r.clip !== 'host10') A.bows = now; a.near = now - A.bows > NEAR && !r.hidden ? A.p.x < r.x ? -13 : 13 : 0;
 if (w === 1) map = null;
 if (R.Art.anim(a.who, a.clip)) show(g, a, r, w === 2 || a.clip === 'back10' ? M.floor(now * 15) / 15 : now, cx, map);
@@ -11719,7 +11719,7 @@ for (y = y0; y <= y1; y++) for (o = y * W + RA[y], x = y * W + RB[y]; o <= x; o+
 bx0 = x0; bx1 = x1; by0 = y0; by1 = y1;
 }
 function glow(X, Y, c, over) { X |= 0; Y |= 0; if (X > 0 && Y > 0 && X < W - 1 && Y < H - 1) { var o = Y * W + X; if (over || !ix[o]) { ix[o] = c; grow(X, Y, X, Y); } } }
-var CH = { h: 0, n: 2, b: 4, f: 5, g: 7, k: 9, a: 11, e: 13, s: 14, l: 15, o: 16, oe: 18, of: 19, r: 20, q: 21, y: 23, t: 24, w: 25, pw: 27, fg: 29, gl: 30, sb: 31, u: 32 }, NC = 36;
+var CH = { h: 0, n: 2, b: 4, f: 5, g: 7, k: 9, a: 11, e: 13, s: 14, l: 15, o: 16, oe: 18, of: 19, r: 20, q: 21, y: 23, t: 24, w: 25, pw: 27, fg: 29, gl: 30, sb: 31, u: 32, in: 36 }, NC = 37;
 var XY = { h: 1, n: 1, f: 1, g: 1, a: 1, o: 1, w: 1, q: 1 }, TILT = { tiltF: -11, tiltB: 9, bowed: -16, back: 10 };
 var POSE = {}, BODY = {}, DEF = {};
 function flat(p, B) {
@@ -11749,7 +11749,7 @@ function blend(o, a, b, t) {
 var i, v; for (i = 0; i < NC; i++) { v = i === 14 || i === 20 ? near(a[i], b[i]) : b[i] - a[i]; o[i] = a[i] + v * t; }
 return o;
 }
-var PART = new Uint8Array([0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 2, 3, 3, 2, 2, 2, 2, 1, 1, 1, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]), LATE = new Float32Array(4);
+var PART = new Uint8Array([0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 2, 3, 3, 2, 2, 2, 2, 1, 1, 1, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]), LATE = new Float32Array(4);
 function follow(o, a, b, T) {
 var i, v; for (i = 0; i < NC; i++) { v = i === 14 || i === 20 ? near(a[i], b[i]) : b[i] - a[i]; o[i] = a[i] + v * T[PART[i]]; }
 return o;
@@ -11792,7 +11792,7 @@ if (K.grip[1] + M.sin(v[14] * RAD) * K.L < 0 && K.grip[1] > 0 && q < 0.5) { p = 
 K.tip[0] = K.grip[0] + M.cos(K.s * RAD) * K.L; K.tip[1] = K.grip[1] + M.sin(K.s * RAD) * K.L;
 K.r = v[20]; K.look = v[23] + v[24]; q = v[20] * RAD;
 K.head[0] = v[2] + (ux * 0.65 - M.sin(q) * 0.35) * B.head[0] + uy * B.head[1] + v[21]; K.head[1] = v[3] + (uy * 0.65 + M.cos(q) * 0.35) * B.head[0] - ux * B.head[1] + v[22];
-K.planted = v[27] > 0.5; K.off = v[19] > 0.5 ? 1 : 0; K.sb = v[31] > 0.5 ? 1 : 0; K.fg = v[29]; K.gl = v[30]; K.u[0] = v[32]; K.u[1] = v[33]; K.u[2] = v[34]; K.u[3] = v[35];
+K.planted = v[27] > 0.5; K.off = v[19] > 0.5 ? 1 : 0; K.sb = v[31] > 0.5 ? 1 : 0; K.fg = v[29]; K.gl = v[30]; K.in = v[36]; K.u[0] = v[32]; K.u[1] = v[33]; K.u[2] = v[34]; K.u[3] = v[35];
 return K;
 }
 var PT = [0, 0, 0], AX = [0, 0];
@@ -11866,7 +11866,7 @@ var REST = ['neck', 'hip', 'el'];
 function pinOf(s, K) { if (s.q.chain) { s.q.at(K, PT); return; } PT[0] = s.ax; PT[1] = s.ay; }
 function fall(s, st, q, steps, h, mem, d, it, p, C, N, ax, ay, dir, dt, wq, hush, tq, jump) {
 var X = s.x, Y = s.y, Z = s.z, OX = s.ox, OY = s.oy, OZ = s.oz, RX = s.rx, RY = s.ry, RZ = s.rz, LEN = s.len, WID = s.wid, S = WV, n = C * N, k, o, i, j, c, w, l, a0, a1, vx, vy, vz, fl, dx, dy, dz, x, y, z, v, sh, live,
-air = d * h > 0.5 ? 0.5 : d * h, fall_ = (q.weight || 260) * h, flut = q.flutter === undefined ? 1 : q.flutter, t1 = tq * 2.1, t2 = tq * 5.3, damp = q.damp && !jump ? M.min(0.5, q.damp * h) : 0, dvx = (ax - st.ax) / dt, dvy = (ay - st.ay) / dt, calm_ = st.rest > 0.12, slow = 1 - 9 * h;
+air = d * h > 0.5 ? 0.5 : d * h, fall_ = (q.weight || 260) * h * (st.drift ? -0.3 : 1), flut = q.flutter === undefined ? 1 : q.flutter, t1 = tq * 2.1, t2 = tq * 5.3, damp = q.damp && !jump ? M.min(0.5, q.damp * h) : 0, dvx = (ax - st.ax) / dt, dvy = (ay - st.ay) / dt, calm_ = st.rest > 0.12, slow = 1 - 9 * h;
 for (k = 1; k <= steps; k++) {
 w = 1 / (steps - k + 1); sh = s.h; live = sh > 0;
 for (o = 0; o < p; o++) { x = OX[o] = X[o]; y = OY[o] = Y[o]; z = OZ[o] = Z[o]; X[o] = x + (ax + dir * RX[o] - x) * w; Y[o] = y + (ay + RY[o] - y) * w; Z[o] = z + (RZ[o] - z) * w; }
@@ -11897,7 +11897,7 @@ for (o = p; o < n; o++) { a0 = o - C; dx = X[o] - X[a0]; dy = Y[o] - Y[a0]; dz =
 }
 function simulate(st, B, K, ax, ay, dir, dt0, wx) {
 var dt = dt0, wq, hush, tq, n, s, q, i, j, k, o, C, N, p, steps, h, vx, vy, vz, w, it, dx, dy, dz, d, l, jump = M.abs(ax - st.ax) + M.abs(ay - st.ay) > 46, mem, t = st.time, fl, a0, a1;
-solids(B, K);
+solids(B, K); st.drift = EXTRA[K.clip] && EXTRA[K.clip].drift || 0;
 for (n = 0; n < st.cloth.length; n++) {
 s = st.cloth[n]; q = s.q; C = s.C; N = s.N; dt = dt0; wq = q.against ? -wx : wx; hush = 1; tq = t;
 if (q.stops && st.shut) dt = 0;
@@ -11907,11 +11907,11 @@ s.ax = (q.pin === 'hip' ? K.hip[0] : K.neck[0]) - K.U[0] * ((q.yoke ? q.yoke[2] 
 if (s.first) { shape(s, B, B.stand); if (!q.chain) { s.ax = (q.pin === 'hip' ? B.stand.hip[0] : B.stand.neck[0]); s.ay = (q.pin === 'hip' ? B.stand.hip[1] : B.stand.neck[1]) - (q.yoke ? q.yoke[2] : q.drop || 0); shape(s, B, B.stand); rests(s); }
 s.ax = (q.pin === 'hip' ? K.hip[0] : K.neck[0]) - K.U[0] * ((q.yoke ? q.yoke[2] : q.drop || 0)); s.ay = (q.pin === 'hip' ? K.hip[1] : K.neck[1]) - K.U[1] * ((q.yoke ? q.yoke[2] : q.drop || 0)); }
 if (st.rest < 0.5 || s.first || jump) s.lies = false; else { pinOf(s, K); if (!s.lies) { s.lies = true; s.tw = t; s.lx = ax; s.ly = ay; s.px = PT[0]; s.py = PT[1]; s.ox.set(s.x); s.oy.set(s.y); s.oz.set(s.z); } lie(s, st, ax, ay, dir, t, hush === 0 && q.still && st.alone || q.stops && st.shut ? 0 : (0.95 + M.min(1.8, M.abs(wq) * 0.01)) * M.min(1.2, q.flutter === undefined ? 1 : q.flutter)); continue; }
-shape(s, B, K); p = s.pins * C;
+shape(s, B, K); p = s.pins * C; if (st.drift) for (o = p; o < C * N; o++) { w = ((o / C | 0) - s.pins + 1) / (N - s.pins); l = s.rx[o] - K.hip[0]; d = st.drift + 0.1 * M.sin(t * 1.3 + w * 2 + n); s.ry[o] += (s.ax === undefined ? 0 : s.ay - s.ry[o]) * w * d; s.rx[o] += (l + (s.rx[o] < s.ax ? -4 : 3)) * w * 1.1; }
 if (s.first) { for (o = 0; o < C * N; o++) { s.x[o] = s.ox[o] = ax + dir * s.rx[o]; s.y[o] = s.oy[o] = ay + s.ry[o]; s.z[o] = s.oz[o] = s.rz[o]; } s.first = false; }
 else if (jump) { dx = ax - st.ax; dy = ay - st.ay; for (o = 0; o < C * N; o++) { s.x[o] += dx; s.ox[o] += dx; s.y[o] += dy; s.oy[o] += dy; } }
 if (dt > 0) {
-steps = M.min(7, M.max(1, M.ceil(dt * 90))); h = dt / steps; mem = 1 - M.pow(1 - (q.mem === undefined ? 0.03 : q.mem), h * 90); d = q.air === undefined ? 2.4 : q.air; it = q.it || 3;
+steps = M.min(7, M.max(1, M.ceil(dt * 90))); h = dt / steps; mem = 1 - M.pow(1 - (q.mem === undefined ? 0.03 : q.mem) , h * 90); d = q.air === undefined ? 2.4 : q.air; it = q.it || 3;
 fall(s, st, q, steps, h, mem, d, it, p, C, N, ax, ay, dir, dt, wq, hush, tq, jump);
 }
 if (q.chain) band(s, ax, ay, dir, t); else for (o = 0; o < C * N; o++) { s.g.x[o] = dir * (s.x[o] - ax); s.g.y[o] = s.y[o] - ay; s.g.z[o] = s.z[o]; }
@@ -11960,12 +11960,12 @@ return slow ? smooth(u) : u * 0.35 + smooth(u) * 0.65;
 function snapTo(u, k) { return u < k ? 0.05 * M.sin(u / k * M.PI / 2) : 0.05 + 0.95 * M.pow((u - k) / (1 - k), 1.6); }
 function poseAt(who, clip, i, j, u, o, q) {
 var L = posesOf(who, clip), d = DEF[who][clip], g, v, k; if (i === j) return blend(o, L[i], L[i], 0); q = M.min(0.12, q || 0); k = d.snap ? d.snap.length ? d.snap[i] : d.snap : 0;
-for (g = 0; g < 4; g++) { v = turn(u, g, q, j === d.contact); LATE[g] = d.snap ? snapTo(v, k) : warp(v, i, j, d.contact, d.dur[i] > 200); }
+for (g = 0; g < 4; g++) { v = turn(u, g, q, j === d.contact); LATE[g] = d.even ? u : d.snap ? snapTo(v, k) : warp(v, i, j, d.contact, d.dur[i] > 200); }
 return follow(o, L[i], L[j], LATE);
 }
 var FAST = { hit: 0.03, launch: 0.03, stagger: 0.03, tumble: 0.04, parry: 0, iai: 0, clash: 0.03, lock: 0.05, strike: 0.06, slash2: 0.05, thrust: 0.05, dash: 0.05, leap: 0.05 };
 var YOU = { at: -9, it: 0, x: 0, y: 0 }, MANNER = { level: 1, breath: 1, wait: 0, echo: 0 }, NOTHING = { level: 0, breath: 0, wait: 0, echo: 0 };
-var SOLO = { idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 2, taunt2: 2, victory: 2, bow: 2, sheathe: 2 };
+var SOLO = { stand: 1, turnaway: 2, backwall: 2, idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 2, taunt2: 2, victory: 2, bow: 2, sheathe: 2 };
 function mannerOf(B) { var m = B.manner, k; if (B.mann) return B.mann; if (m === false || m === undefined && B.from === 'player') return (B.mann = NOTHING); B.mann = {}; for (k in MANNER) B.mann[k] = m && m[k] !== undefined ? m[k] : MANNER[k]; return B.mann; }
 function held(a, d) { return a.clip === 'idle' || SOLO[a.clip] === 1 && a.t >= d.total - d.tail && !(a.seg > 0); }
 function even(u) { return u < 0.4 ? 0 : (u - 0.4) / 0.6; }
@@ -12016,7 +12016,7 @@ raw: new Uint8Array(W * H), big: null, upn: -1, d: 2, rx0: 0, ry0: 0, rx1: -1, r
 N: new Float32Array(NC), rt: 0, rdt: 0, it: 0, moved: -9, alone: false, shut: false, own: 0, soon: 0, quiet: 0, br: 9, hs: 0, hx: 0, hy: 0, hw: 0, hc: 0, tx: 0, ty: 0, ex: 0, ey: 0, feet: { on: false, k: -1, at: 0, moved: 0, x: 0, p0: 0, p1: 0, w: new Float32Array(2) }, rest: 0, beat: 0, wind: 0, ref: new Float32Array(10) };
 }
 function stateOf(a) { if (!a.rig7 || a.rig7.who !== a.who) { a.rig7 = makeState(a.who); } return a.rig7; }
-var CALM = { idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 1, taunt2: 1, victory: 1, bow: 1, sheathe: 1, kneel: 1, rise: 1, unmask: 1, death: 1 };
+var CALM = { idle: 1, tell_S: 1, tell_G: 1, tell_F: 1, taunt: 1, taunt2: 1, victory: 1, bow: 1, sheathe: 1, kneel: 1, rise: 1, unmask: 1, death: 1, stand: 1, turnaway: 1, lookhands7: 1, backwall: 1 };
 function onTwos(a, d) { return !(a.y < -1) && (CALM[a.clip] === 1 && !(a.pre > 0) || d.contact < 0 && d.tail > 0 && a.t > d.total - d.tail && !(M.abs(a.vx || 0) > 60) || a.clip === 'stagger' && a.t > d.total - (d.tail || 0)); }
 function advance(a, clock) {
 var s = stateOf(a), B = BODY[a.who], d = a.def, dt, wt, t, cut_, dir = a.flip ? -1 : 1, ay = -a.y, i, fresh, back, W7 = mannerOf(B), still_, now; grade(B, density());
@@ -12054,9 +12054,14 @@ if (dt > 0) { for (i = HN * 5 - 1; i >= 5; i--) s.hist[i] = s.hist[i - 5]; if (s
 s.hist[0] = K.grip[0]; s.hist[1] = K.grip[1]; s.hist[2] = K.s; s.hist[3] = K.L; s.hist[4] = a.def.contact >= 0 && !a.def.quiet && !(a.def.snap && s.fi < a.def.contact - 1) && s.bt >= s.bd * 0.5 ? 1 : 0; if (!s.hn) s.hn = 1;
 paint(B, K, s); keep(s); s.n++; s.mode = ''; return true;
 }
+function scabbard(K, B) {
+var m = M.max(-1, M.min(1, K.cos * 1.35)), c = -M.sin(65 * RAD) * m, s = -M.sqrt(1 - c * c), x = K.hip[0] + 4.4 * m, y = K.hip[1] + 2, L = M.min(B.blade * 0.8, (y - 1.4) / -s);
+next(); line(x, y, x + c * L, y + s * L, P7.wood[1], 2); line(x + c * (L - 2.4), y + s * (L - 2.4), x + c * L, y + s * L, P7.steel[1], 2);
+if (K.in > 1.5) { next(); line(x, y, x - c * 5, y - s * 5, P7.wood[2], 2); line(x + s * 2.6, y - c * 2.6, x - s * 2.6, y + c * 2.6, P7.steel[3], 2); }
+}
 function paint(B, K, s) {
 var i, n; clear(); for (i = 0, n = s.cloth.length; i < n; i++) K[s.cloth[i].q.id] = s.cloth[i].g;
-B.draw(C, K); finish(); if (B.after) B.after(C, K);
+if (K.in > 0.5) scabbard(K, B); B.draw(C, K); finish(); if (B.after) B.after(C, K);
 if (K.gl > 0.05) glint(K);
 }
 function keep(s) {
@@ -12097,7 +12102,7 @@ U32[p] = INL[c] < 0.13 ? a : INL[c] > 0.86 || v && s > t * 0.35 || s > t * 1.25 
 }
 }
 function struck(s, a) {
-var f = R.Engine && R.Engine.frame !== undefined ? R.Engine.frame : s.n; if (!(a.white > 0)) { s.wf = -1; return false; }
+var f = R.Engine && R.Engine.frame !== undefined ? R.Engine.frame : s.n; if (!(a.white > 0) || INK.still) { s.wf = -1; return false; }
 if (!(s.wf >= 0)) s.wf = f; return f - s.wf < 2;
 }
 var HIST = new Float32Array(33), TWO = null, SEEN = null, PILE = null, BIG = new Int32Array(6);
@@ -12211,9 +12216,11 @@ cap(x - c * 0.7, y - s * 0.7, 1.35, x + c * 0.5, y + s * 0.5, 1.25, m);
 for (k = -1; k < 3; k++) { a = ang + (k - 0.5) * 21 + (k === -1 ? -24 : 0); c = M.cos(a * RAD); s = M.sin(a * RAD); line(x + c, y + s, x + c * (k < 0 ? 2.6 : 3.9), y + s * (k < 0 ? 2.6 : 3.9), m.r[M.min(m.r.length - 1, 3)]); }
 }
 function leg(K, B, far) {
-var h = far ? K.hipF : K.hipN, k = far ? K.knF : K.kn, f = far ? K.ftF : K.ft, m = B.mat, w = B.legw, a = f[1] + B.ankle, dx = f[0] - k[0], dy = a - k[1], L = M.sqrt(dx * dx + dy * dy) || 1, air = f[1] > 1.2, g;
+var h = far ? K.hipF : K.hipN, k = far ? K.knF : K.kn, f = far ? K.ftF : K.ft, m = B.mat, w = B.legw, a = f[1] + B.ankle, dx = f[0] - k[0], dy = a - k[1], L = M.sqrt(dx * dx + dy * dy) || 1, air = f[1] > 1.2, e = EXTRA[K.clip], w7 = e && e.feet, sx = 1, g;
 next(); cap(h[0], h[1], w[0], k[0], k[1], w[1], far ? m.legF : m.leg); next(); cap(k[0], k[1], w[1], f[0], a, w[2], far ? m.bootF : m.boot);
-FM = m; g = air ? M.atan2(dy, dx) / RAD + 62 : 0; next(); poly(B.foot || FOOT, far ? footF : footN, f[0], air ? a - 0.6 : f[1] + 0.9, g);
+FM = m; g = air ? M.atan2(dy, dx) / RAD + 62 : 0;
+if (w7 === 1) { e = (f[0] - K.hip[0]) / (B.leg[0] + B.leg[1]); g = e > 0.3 ? 24 : e < -0.3 ? -34 : f[1] > 1.2 ? -20 : 0; air = false; } else if (w7 && !air) sx = K.cos < -0.3 || w7 === 3 && !far ? -1 : 1;
+next(); poly(B.foot || FOOT, far ? footF : footN, f[0], air ? a - 0.6 : f[1] + 0.9, g, sx);
 }
 var FM = null, FOOT = [-1.9, -0.9, 2.6, -0.9, 5.6, -0.7, 4.2, 0.3, 1.7, 1.2, 1.5, 2.4, -1.5, 2.4, -2.1, 0.6];
 function footN(x, y) { var r = FM.boot.r; return r[M.min(r.length - 1, y > 0.9 ? 2 : y > 0.1 ? 3 : y < -0.45 ? 0 : 1)]; }
@@ -13030,19 +13037,106 @@ V.getup7 = [
 { h: [-1, 12.6], n: [6.4, 22], b: -2.8, f: [8, 0], g: [-8, 0], a: [13.8, 17], s: -86, w: [14, 17], l: 15.4, o: [12.8, 19.4], of: 1, r: -30 },
 { h: [-0.6, 14.6], n: [3, 25.4], b: -1.2, f: [7, 0], g: [-7, 0], a: [12, 20], s: -70, o: [10, 22], of: 1, r: -16 },
 { h: [-0.4, 16], n: [0.6, 27.6], b: 0.2, f: [6, 0], g: [-6, 0], a: [11, 18], s: -52, o: [-6, 17], r: -2 }];
+function seq(s, T) { var o; return s.split(' ').map(function (q) { o = mix(q[0] === '+' ? o : T, {}); q.replace(/([a-z]+)([-.\d,]+)/g, function (_, k, v) { o[k] = v.indexOf(',') < 0 ? +v : v.split(',').filter(String).map(Number); }); return o; }); }
+function tall(p, o) {
+var r = mix(p, {}), k, q = 'hnaowfg', x; for (k = 0; k < 7; k++) if ((x = p[q[k]])) r[q[k]] = k > 4 ? [x[0] * 1.5, x[1] * 1.6] : [x[0] * 1.3, x[1] < 11.5 ? x[1] * 1.5 : 17.25 + (x[1] - 11.5) * 1.22];
+return o ? mix(r, o) : r;
+}
+function talls(L, o) { return L.map(function (p, i) { return tall(p, o && o[i]); }); }
+function meet(D, sa, p, sb, out, up) { return [(D - p[0] * sa[0] + (out || 0)) / sb[0], (p[1] * sa[1] + (up || 0)) / sb[1]]; }
+function join(L, to, D, sa, Q, from, sb, out, up) { return L.map(function (p, i) { var o = {}; if (!p[to]) o[to] = meet(D, sa, Q[i][from], sb, out, up); return mix(p, o); }); }
+function drawn(p, v, sk, whole) { return mix(p, { a: [p.h[0] + (4.4 + v * 0.906) / sk[0], p.h[1] + (2 + v * 0.423) / sk[1]], s: 205, l: v * whole, in: 1 }); }
+function duo(a, b, durs, o, fast) { o.quiet = true; o.fast = fast; clip(a, durs, o); clip(b, durs, o); }
+var T;
+clip('stand', [900, 800, 900, 800], { loop: true, quiet: true, fast: 0.16 });
+T = seq('h-.9,11.4n-.7,20.6b.5f-.8,0g3.8,0k1,1a-3.6,9.4s212o3,9.8r0')[0];
+P.stand = seq('= n-.6,20.3o3,9.6r-2 n-.6,20.1a-3.6,9.2o3,9.4r-3 n-.6,20.3r-1', T);
+V.stand = talls(P.stand);
+clip('walk', [117, 116, 117, 117, 116, 117], { loop: true, even: 1, feet: 1, quiet: true, fast: 0.14, go: [40, 0] });
+function steps(w, m) {
+var L = [], i, k, a, b, q; for (i = 0; i < 6; i++) { k = i % 3; a = [w - k * w * 2 / 3, [0.5, 0, 0.6][k]]; b = [[-w, -w * 0.3, w * 0.62][k], [1.7, 2.6, 2][k]]; q = m(k, [1, 0.35, -0.6][k] * (i < 3 ? 1 : -1)); q.f = i < 3 ? a : b; q.g = i < 3 ? b : a; L.push(q); } return L;
+}
+function short(L) { L.forEach(function (p) { p.f[0] *= 0.76; p.g[0] *= 0.76; }); return L; }
+P.walk = steps(5.3, function (k, s) { return { h: [0.2, [10.5, 11.3, 11.1][k]], n: [1.6, [19.4, 20.3, 20.1][k]], b: -0.2, a: [-3.4 - s * 2.6, 9.8 + M.abs(s) * 0.5], s: 208 - s * 5, o: [2.4 + s * 5.4, 10.4 + M.abs(s)], y: -7 * s, t: 6 * s, r: -2 }; });
+V.walk = short(talls(P.walk));
+clip('stalk', [167, 166, 167, 167, 166, 167], { loop: true, even: 1, feet: 1, quiet: true, fast: 0.14, go: [22, 0] });
+P.stalk = steps(4.2, function (k, s) { return { h: [-0.4, [8.7, 9.3, 9.1][k]], n: [2.4, [16.6, 17.3, 17.1][k]], b: -0.8, a: [9.4, 13 + k * 0.4], s: 24, u: [1], y: -4 * s, t: 4 * s, r: -10 }; });
+V.stalk = short(talls(P.stalk, [0, 1, 2, 0, 1, 2].map(function (i) { return { u: [0], a: [12.6, 19.4 + i * 0.4], s: 14, o: [-7, 21], oe: 1, fg: 1, r: -4 }; })));
+clip('turnaway', [170, 160, 200, 1500, 1500], { loop: true, loopFrom: 3, feet: 2, quiet: true, fast: 0.1 });
+T = seq('h.6,11.3n.2,20.4b-.2f-2.2,0g2,0k-1,-1a-3.6,9.4s214sb1o3.6,9.6y176t0r4')[0];
+P.turnaway = seq('y16t30', P.stand[0]).concat(seq('h0,10.8n0,19.6f3,0g-2,1.4k1,1y74t-34sb0r-4 y140t-10n.2,20r0 = n.3,20.1r7', T));
+V.turnaway = talls(P.turnaway);
+clip('lookhands7', [240, 320, 1200, 460, 1500], { loop: true, loopFrom: 2, quiet: true, fast: 0.16 });
+T = seq('h-.6,11.2n.8,19.8b-.9f2.6,0g-2.6,0a7,13.2s0l0in2o10.4,14.8of1fg2y14t4r-28q.6,-.8')[0];
+P.lookhands7 = seq('a2,9o5,9.6n0,20.6b0r-6q0,0 a6.4,11.4o9.6,12.6r-16 = a7.6,14.2o9.6,13.8r-30 n.8,19.6', T);
+V.lookhands7 = talls(P.lookhands7).map(function (p) { p.r *= 0.7; return p; });
+clip('sheathe7', [260, 260, 200, 520, 260], { quiet: true, fast: 0.16 }); clip('draw7', [200, 260, 90, 260, 420], { quiet: true, fast: 0.1, snap: [0, 0.3, 0.2, 0, 0] });
+function belt(sk, f, B, off) {
+var h = f(seq('h-.4,11.2n.4,20.2b-.4f3,0g-2.8,0a0,0o4.4,11.4of1y-30t24r-16')[0]);
+return [f(seq('h-.5,11.2n0,20.4f3,0g-2.8,0a8,16s84o2.6,11in1r-2')[0]), drawn(h, 10.6 * B, sk, off), drawn(h, 5.4 * B, sk, off), drawn(mix(h, { r: -10 }), 1, sk, 0), mix(h, f(seq('a-3,9.4l0s205in2o3,9.8of0y0t0b.2r0')[0]))];
+}
+function same(p) { return p; }
+P.sheathe7 = belt(PS, same, 1, 0.68); V.sheathe7 = belt(VS, tall, 1.5, 0.56);
+P.draw7 = P.sheathe7.slice().reverse(); V.draw7 = V.sheathe7.slice().reverse(); P.draw7[4] = P.stand[0]; V.draw7[4] = V.stand[0];
+clip('backwall', [120, 160, 1700, 260, 900, 240, 1500], { loop: true, loopFrom: 2, feet: 3, quiet: true, fast: 0.07 });
+T = seq('h0,11.4n0,20.4b0f-1.9,0g1.9,0k-1,1a-6.6,7.9e1s270l0in2o6.6,7.9oe-1of1fg2y50t8r0')[0];
+P.backwall = seq('h0,10n.6,18.4y20a-5,12o8,12 n0,20.8 = t-44r-3 t-44r-3 = n0,20.2r3', T);
+V.backwall = talls(P.backwall);
+duo('pushaside', 'pushed', [90, 80, 150, 420, 260], { contact: 1, snap: [0.3, 0, 0, 0, 0] }, 0.05);
+T = seq('a-5,9.4s200of1fg1')[0];
+P.pushaside = seq('h-1,10.6n.8,19.4b-.2f5,0g-5,0o6,16r-4 h2.6,10n5.6,18.6f8,0g-7,.5o18,20.6r-2 h3.6,10.6n7,19.4f8.6,0g-6.6,.8o19,23r6 +h4,10.8n7.4,19.8g-6,.8o19.2,23.8r10 h2,10.8n3,19.8f5.6,0g-4,0o8.4,15r0', T);
+V.pushaside = seq('h-1,14.6n1,25.6f7,0g-8,0a-8,16s208o8,23of1fg1r-4 +h3,12.6n7.4,22.6b-.4f13,0g-11,.6a-7,15s204o15.2,13r-14 +h4,11n9.4,20b-1a-8,16s200o15,9.4r-24 +h4,10.6n9.6,19.4b-1.2a-8.4,16.4s198o14.8,8.6r-26 h2,13.6n4.6,24f9,0g-8,0a-7,15s206o11,20of1r-6');
+V.pushed = join(seq('h0,14.6n2,25.4f8,0g-8,0a13,20s14o-6,21fg1r-4 h-.6,14.4n0,25.2b.6f8,0g-8,0s40o-7,22fg1r4 +h-3,14.6n-3.6,25b1.4f8,.8g-10,0e1s84o-12,22oe1r12y-24t14 +h-4,14n-5.4,24b1.6f7,1g-12,0s112o-15,20r16y-34t22 h-3,13n-1.6,23.4b-.6f7,0g-11,0a5,24s96o-6,16fg1r-4'), 'a', 42, PS, P.pushaside, 'o', VS, -1, 2.3);
+P.pushed = join(seq('h-.6,10.2n1.4,18.8b-.2f5.6,0g-5.6,0a11.6,16s14o-3,12r-4 h-.4,9.8n2,18b-.4f6,0g-6,0s-8o-4,14fg1r-8 +h-.4,8.8n4,15.8b-1.4f7,0g-8.6,.8s-24o-6,18oe1r-18 +h-.2,8.4n4.8,14.8b-1.8g-9,1.2s-18o-7,18r-24 h-1.6,9.4n.4,17.8b-.6f6,0g-8,0a6,10s-30u1,r-8'), 'a', 40, VS, V.pushaside, 'o', PS, -2.3, -1.4);
+duo('graspwrist', 'wristheld', [80, 90, 700, 800, 700], { contact: 1, loop: true, loopFrom: 2, snap: [0.4, 0, 0, 0, 0] }, 0.05);
+T = seq('h.6,10n3,18.8b.4f6,0g-7,0a-7,10s206of1o12.6,23r14')[0];
+P.graspwrist = seq('o4,15h-1,10.6n0,19.4fg1r4 = h.4,9.5n2.6,18o12.4,22.2 h.6,9.8n2.8,18.5o12.6,22.8r16 h.4,9.6n2.6,18.1o12.4,22.4', T);
+V.wristheld = join(seq('h-2,14.6n-1,25b1f8,0g-10,0a-3,35e1s150o9,26of0fg1r0 h-1.6,14.6n.6,25b-.8f8,0g-10,0e1s105o7,18of0fg1r-16 +h-2,14.6s100 +h-1.6,14.6s105 +h-2,14.6s100'), 'a', 32, PS, P.graspwrist, 'o', VS, -2, 2.4);
+T = seq('h0,16.4n1,27.6b.2f6,0g-6,0a-8,17s212of1o14.2,21.4r-12')[0];
+V.graspwrist = seq('o8,20fg1 = o14,21.8n.6,27.8 o14,22.1n.5,28r-8 o14,21.9n.6,27.8', T);
+P.wristheld = join(seq('h0,9.6n1,17.6b0f7,0g-7,0a-4,24e1s140o6,20of0fg1r0 h0,9.6n3,17.6b.8f7,0g-7,0e1s118o8,13of0fg1r14 +h1.6,11.4n3,20f3.4,1.1g-4,1.1s112 +s118 +s112'), 'a', 32, VS, V.graspwrist, 'o', PS, -1.4, 1.6);
+duo('offhand', 'takehand', [260, 420, 160, 300, 380, 900], { contact: 2 }, 0.14);
+T = seq('a-5,9s206of1')[0];
+P.offhand = seq('h-.6,11n1,19.8f4,0g-4,0o4,12r-10 h-1.4,9.4n4.4,16.8b-1f6,0g-6,0o13.4,13.4fg1r-20 h-1.4,9n4.8,16.2b-1f6,0g-6,0o14,12.6r-22 +h-4.4,8n-2,16.6b1g-7,0o9.6,15r-4 h-1,10.8n-.4,19.8b.4f4.6,0g-4.6,0o10.6,16.6r6 h-.6,11.2n.4,20.2f4,0g-4,0o12.4,16.4r8', T);
+V.takehand = join(seq('h-3,3.8n-7,14.4b-1.4f10,0g5,0k1,1a-14,1.4s180o2,7of1r-26 h-3,3.8n-6.4,14.8b-1f10,0g5,0a-14,1.4s180o4,9of1fg1r14 h-2.6,4n-3.6,14.8b-1.6f9,0g2,0a-13,1.6s180of1r10 +h-.6,8.6n5,17.4b-1.8f6,0g-5,0a-9,9s194r-4 +h0,15n3,25.4b-.6f5,0g-6,0a-7,16s208r-14 h0,16.8n2.4,27.4f4,0g-4,0a-5.6,17s212of1r-14'), 'o', 38, PS, P.offhand, 'o', VS, 0.6);
+T = seq('a-7,16s212of1')[0];
+V.offhand = seq('h-.4,16.8n1,27.8f5,0g-5,0o5,19r-14 h-2.4,14n6.4,22.8b-1.4f8,0g-8,0o14.4,11fg1r-26 h-2.4,13.4n7.2,21.8b-1.4f8,0g-8,0o15,9.8r-28 +h-4,13.6n-.4,24b.6g-9,0o11.6,13.4r-14 h-1,16.4n.4,27.4f6,0g-6,0o12,16.4r-14 +h-.4,17n.6,28f5,0g-5,0o12.2,16.2', T);
+P.takehand = join(seq('h-3,2.8n-5,10.8b-1.4f6.6,0g3,0a-10,1.4s180o1,6of1r-34 +n-4.6,11.4b-1o4,8fg1r22 h-2.4,3n-1.8,11.4b-1f6.4,0g1.6,0a-9,1.6s180of1r18 +h0,6.6n4,13.8b-1.2f4.6,0g-4,0a-7,6s192r8 +h.4,10.4n2.4,19b-.2f3.6,0a-5,9s206r12 h-.4,11.3n.4,20.4f3.2,0g-3,0a-4,9.4s210of1r12'), 'o', 36, VS, V.offhand, 'o', PS, 0.6);
+duo('hold', 'held7', [90, 120, 500, 600, 600, 1300, 1300], { contact: 1, loop: true, loopFrom: 5, snap: [0.3, 0, 0, 0, 0, 0, 0] }, 0.05);
+T = seq('a-8,7s190of1')[0];
+P.hold = seq('h0,9.8n4,18f9,0g-7,0o14,18fg1r-4 h3.4,9n8,17.4f10,0g-8,0o21,20.6r-6 +h1.4,7.8n7.4,15.2b-.4g-8.4,0o21,17r-12 +h1,6n7.2,13b-.8a-8,5s184o20.6,12.4r-20 h.4,4.8n7.2,11.4b-1f9.6,0g-8.6,0a-8,2.4s181o20.2,7r-28 +n7.4,11.1r-31 +n7.2,11.5r-29', T);
+V.held7 = seq('h0,14n-2,25b1f8,0g-2,0a2,28s60o6,26fg1r14 +h2,14n-5.6,23.6b2g3,0a-4,14s200o-10,14oe1r34 +h2.4,11.6n-6.6,19.4b1.4f9,0g4,0a-10,9s192o-13,8r46 +h2.6,7.4n-7,15b.8f10,0g5,0a-10,5s184o-15,4r54 +h2.6,3.8n-7.4,11b1g5.6,0a-10,1.6s180o-17,1r60 +n-7.4,10.8r62 +n-7.4,11.1r58');
+T = seq('a-11,13s200of1')[0];
+V.hold = seq('h-1,14.4n4,24.6f10,0g-9,0o15,20fg1r-8 h0,12.6n6.8,21.8b-.6f11,0g-11,0o18,11.6r-18 +h-.6,11n7,19.4b-1g-12,0o18,9.4r-24 +h-1,9n7.4,16.6b-1.4g-13,0a-11,9s192o18,6r-32 +h-1.4,7.4n8,14b-1.8g-14,0a-11,6s187o17.4,4.4r-42 +n8.2,13.6r-46 +n8,14.2r-43', T);
+P.held7 = seq('h0,9.6n-1.6,18b.8f6,0g-2,0a2,21s60o5,19fg1r14 +h1.6,9.4n-4,16.8b1.6f6.4,0g2,0a-4,10s200o-7,10oe1r30 +h2,7.6n-5,13.6b1f7.4,0g3,0a-8,6s190o-10,6r42 +h2,5n-5.4,11b.6f8,0g4,0a-8,2.4s182o-11,2.4r52 +h2,2.8n-5.6,8.8b.8f7,0a-7,1.4s180o-12.6,1r60 +n-5.6,8.6r62 +n-5.6,8.9r57');
+clip('float', [900, 1000, 900, 1000], { loop: true, quiet: true, fast: 0.4, drift: 0.55, rise: 1 });
+T = seq('n.6,20.8f5,3g-5,4a-9,15.6s196o11,18r14 n.4,21f6.6,4.4g-6.4,5a-10,18s184o11.6,20.6r20 n.4,21f7.4,6g-7.6,6a-10,21s172o11,23.6r26 n.4,21f6,4.6g-6.6,4.6a-10,18.4s186o12,21r18');
+function adrift(sk, f) { return T.map(function (p, i) { return turned(f(mix(p, { h: [0, 12], b: 1.6, k: [1, -1], e: 1, oe: 1, fg: 1, y: -8 * (i % 3) })), [16, 21, 26, 21][i], sk, 0, 12 * sk[1] / 1.42); }); }
+P.float = adrift(PS, same); V.float = adrift(VS, tall);
+clip('onstring', [250, 250, 250, 250], { loop: true, even: 1, quiet: true, fast: 0.12, go: [0, 40] });
+function climb(sk, top, foot, p) { return [0, 1, 2, 3].map(function (i) { var u = i / 3, s = 4; return mix(p(u, i), { o: [7.4 / sk[0], (top - i * s) / sk[1]], of: 1, g: [4 / sk[0], (foot - (i + 2) % 4 * s) / sk[1]] }); }); }
+P.onstring = climb(PS, 37, 13.6, function (u, i) { return { h: [-3.4, 11 - [0, -0.6, 0.6, 0.6][i]], n: [-6 + u * 1.4, 18.4 + u], b: 1 - u, f: [-6 + u * 3, 3 + u * 3], k: [1, 1], a: [-11, 14 - u], e: 1, s: 214 + u * 8, r: 16 - u * 8 }; });
+V.onstring = climb(VS, 61, 21, function (u, i) { return { h: [-3.8, 16.4], n: [-6 + u * 1.6, 26.4 + u], b: 1 - u, f: [-9 + u * 4, 4 + u * 4], k: [1, 1], a: [-17, 20 - u], e: 1, s: 214 + u * 8, r: 12 - u * 6 }; });
 (function () {
-var T = G.TWEAK.k3 = {}, HOLD = { catch: [0.5, 0.1, 0.6, 0.72, 0.68], hurl: [0.6, 0.6, 0.6, 0.05, 0.3] }, k;
+var T = G.TWEAK.k3 = {}, HOLD = { catch: [0.5, 0.1, 0.6, 0.72, 0.68], hurl: [0.6, 0.6, 0.6, 0.05, 0.3] }, TOUCH = { pushaside: 0.2, graspwrist: 0.6, offhand: 0.35, takehand: 0.4, hold: 0.2, onstring: 0.7 }, k;
 function great(name) {
 return V[name].map(function (p, i) {
 var o = p.o || [p.h[0] + 6, p.h[1] + 4], sx = p.n[0] * VS[0] + 4, sy = p.n[1] * VS[1] - 3, dx = o[0] * VS[0] - sx, dy = o[1] * VS[1] - sy, d = M.sqrt(dx * dx + dy * dy) || 1, y, floor;
-if (d > 14) { d = M.min(32, d * 1.2) / d; dx *= d; dy *= d; } y = sy + dy; floor = y < 7;
-return { u: [sx + dx, floor ? 6.3 : y, floor ? -12 : M.atan2(dy, dx) / RAD, HOLD[name] ? HOLD[name][i] : floor ? 0.25 : 0.12], fg: floor ? 1 : 0.4 };
+if (TOUCH[name]) { d = M.max(9, d - 8) / d; dx *= d; dy *= d; } else if (d > 14) { d = M.min(32, d * 1.2) / d; dx *= d; dy *= d; } y = sy + dy; floor = y < 7;
+return { u: [sx + dx, floor ? 6.3 : y, floor ? -12 : M.atan2(dy, dx) / RAD, TOUCH[name] ? i || name === 'onstring' ? TOUCH[name] : 0.1 : HOLD[name] ? HOLD[name][i] : floor ? 0.25 : 0.12], fg: floor ? 1 : 0.4 };
 });
 }
 for (k in G.EXTRA) T[k] = great(k);
 G.TWEAK.k5 = { catch: [null, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.3 }, { oe: -0.3 }], hurl: [{ oe: -0.3 }, null, null, { oe: -0.3 }, null] };
 })();
+function small(p, o) {
+var r = mix(p, {}), k, q = 'hnaofg', x; for (k = 0; k < 6; k++) if ((x = p[q[k]])) r[q[k]] = k > 3 ? [x[0] / 1.5, x[1] / 1.6] : [x[0] / 1.3, x[1] < 17.25 ? x[1] / 1.5 : 11.5 + (x[1] - 17.25) / 1.22]; return mix(r, o);
+}
+function hand4(L, D, M_, from, to, out, up, cut) { return L.map(function (p, i) { var q = M_[i][from], o = {}; if (q && i) o[to] = meet(D, PS, q, PS, out, up); return cut ? small(p, o) : o; }); }
 G.TWEAK.k4 = {
+pushed: hand4(V.pushed, 34, P.pushaside, 'o', 'a', -1, 2, 1).map(function (p, i) { return i < 4 ? p : mix(p, { a: [4, 17] }); }), wristheld: hand4(V.wristheld, 28, P.graspwrist, 'o', 'a', -2, 2, 1), takehand: hand4(P.takehand, 33, P.offhand, 'o', 'o', 0.6, 0),
+pushaside: hand4(V.pushaside, 36, P.pushed, 'a', 'o', 2, 1, 1), graspwrist: hand4(V.graspwrist, 26, P.wristheld, 'a', 'o', 1.4, -1.6, 1), offhand: hand4(P.offhand, 33, P.takehand, 'o', 'o', 0.6, 0),
+hold: V.hold.map(function (p) { return { o: [18, p.o[1] * 1.17] }; }),
 airlock: P.airlock.map(function (p, i) { return turned(mix(p, { a: [i ? 11.4 : -7, i ? 15.6 : 25], e: i ? -1 : 1, s: i ? -32 - i % 2 : 140, u: [0, 0, i ? 0 : 1], o: [-9, 20], oe: 1, fg: 1 }), 180, PS, 0, 15); }),
 wallclash: P.sprint.slice(2, 3).concat(P.sprint.slice(0, 1), P.sprint).map(function (p) { var k = turned(mix(p, { n: [p.h[0] + 6.4, p.h[1] + 5.8], b: 0.4, a: [p.h[0] - 8, p.h[1] + 3], e: 1, s: 154, o: [p.h[0] + 13, p.h[1] + 9], of: 1, fg: 1, r: 6, y: -20, t: -30 }), 90, PS, 0, 9, 4); k.w = k.a; return k; })
 };
@@ -13290,7 +13384,7 @@ var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, 
 if (what !== 2) { C.next(); C.cap(s[0], s[1], w[0], e[0], e[1], w[1], far ? sleeveF : sleeve); }
 if (what === 1) return;
 C.next(); C.cap(e[0], e[1], w[1], h[0] - dx * 1.6, h[1] - dy * 1.6, w[2], ASH ? far ? wrapF : wrap : far ? linenF : linen);
-if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, linenF, true, 0); return; }
+if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, far ? linenF : palm, true, 0); return; }
 C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? palmF : palm);
 }
 function torso(K) {
@@ -13616,7 +13710,7 @@ mask(D, yaw, M.abs(a) > 20 && D < 1.4); ox = M.abs(yaw) > 58 ? 1.2 * (s < 0 ? -1
 var SKIN = mat([BO[2], BO[4], BO[4]], 0, 3), SKINF = mat([BO[1], BO[3], BO[3]], 0, 3);
 function hold(K, far) {
 var h = far ? K.handF : K.hand, e = far ? K.elF : K.el, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1, m = far ? SKINF : SKIN, i; dx /= L; dy /= L; C.next();
-if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) * 180 / M.PI, m, true, 0); return; }
+if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) * 180 / M.PI, m, true, 0); return; }
 if (!K.w) { C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, m); return; }
 C.cap(h[0] - dx, h[1] - dy, 1.5, h[0] + dx * 0.6, h[1] + dy * 0.6, 1.5, m);
 for (i = 0; i < 2; i++) C.line(h[0] + 1.6, h[1] + 0.6 - i * 1.7, h[0] + 3.2 - i * 0.8, h[1] - 0.8 - i * 1.7, far ? BO[3] : i ? BO[2] : BO[4]);
@@ -14109,7 +14203,7 @@ function limb(K, far, what) {
 var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
 if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.4, e[0], e[1], 1.6, far ? sleeveF : sleeve); } if (what === 1) return;
 C.next(); C.cap(e[0], e[1], 1.9, h[0] - dx * 1.6, h[1] - dy * 1.6, 1.4, far ? wrapF : wrap);
-if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, wrapF, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? wrapF : hand);
+if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, wrapF, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? wrapF : hand);
 }
 var KN = [0, 0], FT = [0, 0], LT = 13, LS = 12.4;
 function leg(K, far) {
@@ -14566,12 +14660,13 @@ if (what === 1) return;
 if (what !== 3) C.next(); if (what !== 3) C.cap(e[0], e[1], 2.6, h[0] - dx * 5, h[1] - dy * 5, 2, far ? DARKI : IRONF);
 if (far && what === 3 && K.u[0] > 0.6) { C.next(); C.cap(h[0], h[1], 2, h[0], h[1], 2, LINK); return; }
 GFAR = far ? 1 : 0; GUP = dx >= 0 ? 1 : -1; C.next(); C.poly(GAUN, gaunSh, h[0], h[1], M.atan2(dy, dx) / RAD, what === 3 ? 0.8 : 1);
-if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, LINK, true, 0); return; }
+if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, LINK, true, 0); return; }
 C.next(); C.cap(h[0], h[1], 2, h[0], h[1], 2, far ? LINK : IRON);
 }
 var BL = [2, -2, 16, -2.6, 26, -4, 36.4, -7, 34, -2, 31.6, 2.6, 2, 2], GRD = [0, -6, 3, -6, 3, 6, 0, 6];
 function bladeSh(x, y) { var e = x < 16 ? -2 - (x - 2) * 0.043 : x < 26 ? -2.6 - (x - 16) * 0.14 : -4 - (x - 26) * 0.29; return y - e < 1.3 || x > 34.6 + y * 0.3 ? WHITE : x > 24 && x < 27 ? BD : y > 1 ? I1 : I2; }
 function sword(K, B) {
+if (K.in > 0.5 && K.L < 2) return;
 var a = K.s, c = M.cos(a * RAD), s = M.sin(a * RAD), x = K.grip[0], y = K.grip[1];
 C.next(); C.line(x - c * 8, y - s * 8, x + c * 2, y + s * 2, SOOT, 2);
 C.next(); C.poly(BL, bladeSh, x, y, a, K.L / B.blade, 1); C.next(); C.poly(GRD, BR, x, y, a); C.next(); C.cap(x - c * 9, y - s * 9, 1.5, x - c * 9, y - s * 9, 1.5, belt);
@@ -14884,7 +14979,7 @@ function arm(K, far, what) {
 var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand;
 if (what !== 2) shard(LONG, s[0], s[1], e[0], e[1], far ? T3 : T4, far ? T2 : T3); if (what === 1) return;
 shard(SHORT, e[0], e[1], h[0], h[1], far ? T3 : WHITE, far ? T1 : T3);
-C.next(); if (far && K.fg > 0.5) C.hand(h[0], h[1], M.atan2(h[1] - e[1], h[0] - e[0]) / RAD, FISTF, true, 0); else C.cap(h[0], h[1], 1.6, h[0], h[1], 1.6, far ? FISTF : FIST);
+C.next(); if (K.fg > (far ? 0.5 : 1.5)) C.hand(h[0], h[1], M.atan2(h[1] - e[1], h[0] - e[0]) / RAD, far ? FISTF : FIST, true, 0); else C.cap(h[0], h[1], 1.6, h[0], h[1], 1.6, far ? FISTF : FIST);
 }
 var FOOT = [-1.8, 0, 7.4, 0, 1.2, 3.4, -1.4, 3.4];
 function leg(K, far) {
@@ -15043,7 +15138,7 @@ function limb(K, B, far, what) {
 var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
 if (what !== 2) { C.next(); C.cap(s[0], s[1], 2.9, e[0], e[1], 1.7, far ? skinF : skin); } if (what === 1) return;
 C.next(); C.cap(e[0], e[1], 2.0, h[0] - dx * 2, h[1] - dy * 2, 1.5, far ? wrapF : wrap);
-if (far && K.fg > 0.5) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, skinF, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? skinF : skin);
+if (K.fg > (far ? 0.5 : 1.5)) { C.hand(h[0], h[1], M.atan2(dy, dx) / RAD, far ? skinF : skin, true, 0); return; } C.next(); C.cap(h[0], h[1], 1.5, h[0], h[1], 1.5, far ? skinF : skin);
 }
 function wrapCol(U, V, T, inner) { return V > 1 - TEETH[U * 12 | 0] ? 0 : inner ? INK : T > 0.35 ? G1 : INK; }
 var TEETH = [0, 0.2, 0.36, 0.1, 0, 0.24, 0.4, 0.12, 0, 0.3, 0.16, 0, 0];
@@ -15753,6 +15848,10 @@ var d = M.floor(e.run * 24 + 0.2), x = X(e.x - e.d * 9), y = Y(e.y - 2), c = TON
 key(PANE[d], x, y, e.d, 0, 1, e.d, c[d < 1 ? 1 : d < 4 ? 2 : 3]); if (GLASS[d]) key(GLASS[d], x, y, e.d, 0, 1, e.d, c[0]);
 if (d === 0) { k = C.sc; seg(x - 6 * k * e.d, y - 10 * k, x + 2 * k * e.d, y - 2 * k, k, k, c[4]); seg(x + 2 * k * e.d, y - 2 * k, x + 8 * k * e.d, y + 5 * k, k, k, c[4]); seg(x + 2 * k * e.d, y - 2 * k, x - 3 * k * e.d, y + 12 * k, k, k, c[4]); }
 }
+function ripple(e) {
+var d = M.floor(e.run * 13 + 0.1), z = C.sc, c = act(9).dust, k, s, x, y, h; if (d > 5) return;
+for (k = 0; k < 14; k++) { s = k & 1 ? 1 : -1; h = [5, 8, 10, 8, 6, 3][d] * (0.6 + 0.5 * rn(k, e.seed)) * z; x = X(e.x + s * (6 + d * 15 + k * 2.2)); y = Y(3 + k % 3 * 3); s *= h; seg(x, y, x + s * 0.4, y - h * 0.8, 2 * z, z, c[4]); seg(x + s * 0.4, y - h * 0.8, x + s * 1.2, y - h * 1.1, z, z, c[k % 3 ? 4 : 2]); }
+}
 var PW = [9, 13, 9, 5, 2.4, 1], PG = [0, 0, 0, 0.16, 0.34, 0.55];
 function pillar(e) {
 var d = M.floor(e.run * 15 + 0.1), x = X(e.x), f = Y(2), c = st0.act === 8 ? e.him ? MINE : HIS : e.him ? TONE.N : TONE.S, z = C.sc, w, k, r, up; if (d > 5) return;
@@ -15843,7 +15942,7 @@ for (k = 0; k < BN; k++) if (bv[k].on) gore(bv[k], false);
 for (k = 0; k < EN; k++) if (ev[k].on && ev[k].k === 'clash' && ev[k].pw >= 0.5 && ev[k].run < 0.13) met = one = true;
 for (k = 0; k < pool.slashes.length; k++) { q = pool.slashes[k]; if (q.t >= 0.3) continue; if (q._o === undefined || q.t < q._s) q._o = H7 && H7.owns ? H7.owns(q.x) : false; q._s = q.t; if (!q._o && !met) { cut(q, st); one = true; } }
 for (k = 0; k < pool.lines.length; k++) { q = pool.lines[k]; if (q.t < q.life && (q.life > 0.2 || since > 0.05)) { lance(q); if (q.th > 2) one = true; } }
-for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; if (e.k === 'clash') star(e); else if (e.k === 'hit') { if (!one && e.n >= 0 && !(H7 && H7.drew())) struck(e); } else if (e.k === 'broke') plate(e); else if (e.k === 'posture') pillar(e); else if (e.k === 'resist') known(e); }
+for (k = 0; k < EN; k++) { e = ev[k]; if (!e.on) continue; if (e.k === 'clash') star(e); else if (e.k === 'hit') { if (!one && e.n >= 0 && !(H7 && H7.drew())) struck(e); } else if (e.k === 'broke') { if (e.act === 9) ripple(e); else plate(e); } else if (e.k === 'posture') pillar(e); else if (e.k === 'resist') known(e); }
 for (k = 0; k < pool.props.length; k++) if (pool.props[k].on) prop(pool.props[k]);
 if (H7) H7.over(met);
 tidy(); if (mirror) water(); WS = null;
@@ -16014,14 +16113,14 @@ wheel: wheel,
 move: function (m, c) { return m === 'S' ? 19 : m === 'G' ? 28 : m === 'F' ? 30 : c; },
 hit: function (x, y, d, pw, dmg, broke, him, col, st) {
 var e; last.c = OF[col] || TONE.S; last.x = x; last.y = y; last.d = d;
-beat(9); if (broke) { e = add(st, 'broke', x, y, d, pw); e.him = him; }
+beat(9); last.still = broke && st.act === 9 ? st.clock : -1; if (broke) { e = add(st, 'broke', x, y, d, pw); e.him = him; }
 e = add(st, 'hit', x, y, d, dmg ? pw : 0.35); e.c = st.act === 8 ? him ? MINE : HIS : last.c; e.him = him && dmg; if (broke) e.n = -1;
 },
 clash: function (x, y, big, d, parry, col, st) { if (R.Art.hit7) R.Art.hit7.steel(x, y, big || 0, d, parry); beat(big || 0.15); var e = add(st, 'clash', x, y, d, big || 0.15); if (big >= 0.9) { last.x = x; last.y = y; last.d = d; } e.n = parry ? 1 : 0; e.c = parry ? TONE.G : OF[col] || TONE.N; },
 resist: function (x, y, col, st) { add(st, 'resist', x, y, 1, 1).c = OF[col] || TONE.N; },
 posture: function (x, y, him, st) { var e = add(st, 'posture', x, y, 1, 1.5); e.him = him; last.x = x; last.y = y; last.c = him ? TONE.N : TONE.S; },
 burst: function (k, x, y, n, dir, spread, spd, st) {
-if (k !== 'blood' && k !== 'shard' && k !== 'ash' && k !== 'ember' && k !== 'dust') return false;
+if (k !== 'blood' && k !== 'shard' && k !== 'ash' && k !== 'ember' && k !== 'dust') return false; if (k === 'shard' && last.still === st.clock) return true;
 var e = add(st, k, x, y, M.cos(dir) < 0 ? -1 : 1, 1); e.n = n; e.dir = dir; e.spread = spread === undefined ? 6.28 : spread; e.spd = spd || 1; e.ink = st.act === 8 && mover(x, st) === HIS; return true;
 }
 };
@@ -16514,6 +16613,7 @@ function doGash(x, d, n) { if (st.act === 9) return; var e = add('gash', x, 0, d
 function doAfter(x, y, d, pw) { if (B.act(st.act).clean) return; var e = add('rags', x, y, d, pw); e.act = st.act; e.n = 2 + pw * 2 | 0; if (st.act > 7) return; e = add('fall', x, 0, d, pw); e.act = st.act; e.n = 3 + pw * 3 | 0; }
 function blow(c, how, d, pw, y, col) {
 var m, L = c.L, k, q; if (!X || !brush()) return; m = moveOf(col); tell(L.x - d * 4, y, d, pw, m, c.W, c.fatal, false); for (k = 0; k < 2; k++) { q = TRK[k]; if ((k ? X.V : X.P) === c.W && m !== 'F' && q.n > 1) { q.fast = now(); q.at = -1; q.hit = true; } else { q.fast = -9; q.n = 0; } } dimW = 0; dimT = 0;
+if (st.act === 9 && c.broke && !c.fatal) { shock(L.x, d, 1.7); return; }
 lamp(L.x - d * 6, y, pw, m); if (how === 'slam') { doSlabs(L.x - d * 4, d, pw); doWall(L.x + 6, 1, pw * 0.9); doWall(L.x - 6, -1, pw * 0.6); doChips(L.x, -3, d, pw, 5 + pw * 7 | 0); shock(L.x, d, 0.5 + pw * 0.4); }
 else if (pw >= 1.05) { if (m === 'S') doGash(L.x - d * 20, d, 44 + 26 * pw | 0); else if (m === 'G') doSlabs(L.x + d * 4, d, pw * 0.75); else doWall(L.x + d * 4, d, pw); doChips(L.x, m === 'F' ? y : -3, d, pw, 4 + pw * 4 | 0); shock(L.x, d, pw * 0.75); } else if (pw > 0.6) doChips(L.x - d * 3, -4, d, pw * 0.8, 3);
 if (pw >= 1.05) doAfter(L.x, y, d, pw);
@@ -16525,7 +16625,7 @@ if (!X || !brush()) return; if (big >= 0.5) { tell(x, y, d, big, 'G', st.top ===
 function land(a) { var h; if (!X || !brush()) return; h = (a.mh || 0) + M.max(0, -(a.my0 || 0)); if (h < 34) return; h = M.min(1.2, h / 62); doWall(a.x + 5, 1, h); doWall(a.x - 5, -1, h * 0.75); if (h > 0.8) doChips(a.x, -2, a.vx < 0 ? -1 : 1, 0.6, 4); }
 var dimL = -9;
 function wind(a, lead) { if (!X || !ctx || ctx.done || a !== ctx.W || ctx.clash || ctx.pow < 1.05 || !(lead > 0.055) || M.abs(R.Engine.real - dimL) < 1.4) return; dimL = R.Engine.real; dimW = (ctx.fatal ? 0.62 : 0.42) * (st.act === 4 || X.calm ? 0.4 : 1); dimT = lead + 0.05; }
-function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
+function begin(c) { var k; ctx = c; R.Art.ink7.flash = st && st.act === 8 ? K[3] : 0; R.Art.ink7.still = st && st.act === 9 && !c.fatal; choosing = false; thin = 0; for (k = 0; k < EN; k++) if (ev[k].on && lying(ev[k]) && !ev[k].old) ev[k].old = 0.001; }
 function choose(on) { var k; if (!on && choosing) for (k = 0; k < EN; k++) if (ev[k].on && !lying(ev[k])) ev[k].on = false;
 choosing = on; if (on) { gust = 0; dimT = dimK = dragT = 0; Q.on = false; Q.want = null; } }
 function peak(mode, bg) {
