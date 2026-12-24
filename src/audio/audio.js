@@ -986,12 +986,12 @@
     for (var i = 0, up = inten > c.x; i < c.lay.length; i++) c.lay[i][0].setTargetAtTime(layV(c.lay[i]), t, up ? 0.3 : 0.9);
     c.x = inten;
   }
-  function altar(c, lo) {                                   // a layered cue, with a pulse that the held breath does not touch
+  function altar(c, lo, hi) {                                   // a layered cue, with a pulse that the held breath does not touch
     c.lay = []; c.x = inten;
     c.pls = gainNode(0, plsG);
     [[c.out, musLP], [c.send, musSendLP]].forEach(function (o) {   // the whole cue swells too, about 5 dB
       var g = cg(c, 1, o[1]);
-      kill(o[0]); o[0].connect(g); lay(c, g.gain, 0, 1, lo, 1);
+      kill(o[0]); o[0].connect(g); lay(c, g.gain, 0, 1, lo * (hi || 1), hi || 1);
     });
     return mono(c, cg(c, 0.5, c.pls), ['sine', 1, 1, 'triangle', 2, 0.35, 'sine', 3, 0.12]);
   }
@@ -1007,6 +1007,13 @@
     m.g.gain.setTargetAtTime(pk, t, a);
     m.g.gain.setTargetAtTime(pk * 0.72, t + Math.min(dur * 0.45, a * 5), dur * 0.35);
     m.g.gain.setTargetAtTime(0.0001, t + dur * 0.93, Math.min(0.12, dur * 0.1));
+  }
+  // The voice: one singer, D5, almost a sine. It has the motif alone before the first bar of the fight, crosses the storm once,
+  // carries the last movement, and is what is left when resolve() has sent everybody else home.
+  function singer(c, dst) {
+    var m = mono(c, dst, ['sine', 1, 0.8, 'triangle', 1, 0.35, 'sine', 2, 0.1]), vib = clfo(c, 4.6, 9), k;
+    for (k = 0; k < 3; k++) vib.connect(m.o[k].detune);
+    return m;
   }
   function pad(c, dst, type, lvl, det, n) { for (var k = 0, p = []; k < (n || 6); k++) p.push(cosc(c, type, D3, k & 1 ? det : -det, lvl, dst)); return p; }
   function chord(p, ch, base, t, tc) { for (var k = 0, n = p.length; k < n; k++) p[k].frequency.setTargetAtTime(base * st(CT[ch][k * 3 / n | 0]), t, tc); }
@@ -1025,6 +1032,8 @@
     A1C = 'dedcddddgdefdd55' + 'dgbeggedeedchhdd' + 'dedcddddgdefee55',
     A1B = [0, 0, 0, -2, 0, 0, -5, -5, 5, 3, 1, -2, 0, 0, 0, 0, 0, 5, -4, 1, 5, 5, 1, 0, 1, 1, 0, -2, -6, -6, 0, 0,
       0, 0, 0, -2, 0, 0, -5, -5, 5, 3, 1, -2, 1, 1, 0, 0],
+    // the voice, in quarters: the answer over bar 7, and the motif itself across the loop, so that the low strings take it over from her
+    A1V = { 7: [7, 8, 10, 8], 8: [7, H, H, X], 15: [0, 1, 3, 1], 16: [0, H, X, X], 22: [X, X, X, X], 23: [0, 1, 3, 1], 24: [0, H, X, X] }, A1I = [0, 1, 3, 1, 0, H, -5, H],
     A1K = [2, 1, 0, 1, 2, 1, 2, 0];                                         // counter-line: chord tones only
   CUES.altar1 = function (c, t) {
     var pl = altar(c, 0.5), e = 30 / 76, lowB = cbus(c, 0.25, 0.15), melB = cbus(c, 0.37, 0.4), padB = cbus(c, 0.15, 0.5), bellB = cbus(c, 0.3, 0.7),
@@ -1032,11 +1041,19 @@
       blp = cf(c, 'lowpass', 340, 2, lowB), mlp = cf(c, 'lowpass', 1200, 1.5, melB), padG = cg(c, 0, padB), plp = cf(c, 'lowpass', 700, 1, padG),
       upG = cg(c, 0, upB), ulp = cf(c, 'lowpass', 1800, 1, upG),
       bass = str(c, blp, 'sawtooth', 9), mel = str(c, mlp, 'sawtooth', -8), oct = str(c, mlp, 'pulse', 6), cnt = str(c, cf(c, 'lowpass', 2200, 1, cntB), 'triangle', 7),
-      p1 = pad(c, plp, 'sawtooth', 0.3, 7), p2 = pad(c, ulp, 'sawtooth', 0.35, 5, 3), dr = drum(c, drB);
+      p1 = pad(c, plp, 'sawtooth', 0.3, 7), p2 = pad(c, ulp, 'sawtooth', 0.35, 5, 3), dr = drum(c, drB), vox = singer(c, cbus(c, 0.2, 0.75));
     lay(c, mlp.frequency, 0.1, 1, 900, 2200);
     clfo(c, 6.5, 0.12, upG.gain);
     cseq(c, e, t + 0.05, function (i, tt) {
-      var s = i & 7, bar = (i >> 3) % 24, sec = bar >> 3, h = bar * 2 + (s >> 2), n, k, v;
+      if (i < 16) {                                        // before anything else: the motif, bare, once
+        if (!(i & 1) && A1I[i >> 1] > X) bow(vox, D4 * 2 * st(A1I[i >> 1]), tt, tones(A1I, i >> 1) * 2 * e, 1, 0.05);
+        if (!i) { bow(bass, D2, tt, e * 15, 0.4, 0.5); fmBell(voice(bellB, 0, 1), D3, tt, 4.2, 0.4, 1.1); }
+        if (!(i & 3)) thump(pl, tt, i & 7 ? 0.4 : 0.7);
+        return;
+      }
+      i -= 16;
+      var s = i & 7, bar = (i >> 3) % 24, sec = bar >> 3, h = bar * 2 + (s >> 2), row = A1V[bar || (i > 7 ? 24 : 0)], n, k, v;
+      if (row && !(s & 1) && row[s >> 1] > X) bow(vox, D4 * 2 * st(row[s >> 1]), tt, tones(row, s >> 1) * 2 * e, 0.8, 0.05);
       if (!(s & 1)) thump(pl, tt, s ? 0.5 : 0.85);
       if (!(s & 3)) {
         n = A1C[h];
@@ -1070,14 +1087,14 @@
     WAR = ['9003006090030070', '9003006090360676', '9000000070000050', '9030604090306077'], SNR = ['0000700000007003', '0000700300007034', '0000000080000000', '0000700000407040'],
     ARP = [0, 1, 2, 4, 5, 4, 2, 1];
   CUES.altar2 = function (c, t) {
-    var pl = altar(c, 0.45), d = 15 / 148, bassB = cbus(c, 0.25, 0.05), leadB = cbus(c, 0.21, 0.35), warB = cbus(c, 0.48, 0.2), padB = cbus(c, 0.16, 0.45), bellB = cbus(c, 0.3, 0.7),
+    var pl = altar(c, 0.4, 0.86), d = 15 / 148, bassB = cbus(c, 0.25, 0.05), leadB = cbus(c, 0.21, 0.35), warB = cbus(c, 0.48, 0.2), padB = cbus(c, 0.16, 0.45), bellB = cbus(c, 0.3, 0.7),
       drB = lbus(c, 0.42, 0.18, 0.15, 0.6), snB = lbus(c, 0.4, 0.4, 0.25, 0.7), hatB = lbus(c, 0.16, 0.2, 0.45, 0.95), cntB = lbus(c, 0.13, 0.4, 0.35, 0.8), upB = lbus(c, 0.12, 0.6, 0.5, 1),
       blp = cf(c, 'lowpass', 500, 7, grit(c, 2.5, bassB)), llp = cf(c, 'lowpass', 2000, 2, grit(c, 1.6, leadB)),
       padG = cg(c, 0, padB), plp = cf(c, 'lowpass', 1100, 1, padG), upG = cg(c, 0, upB), ulp = cf(c, 'lowpass', 3000, 1, upG),
       bass = mono(c, blp, ['sawtooth', 1, 1, 'sawtooth', 2, 0.35]), lead = mono(c, llp, ['pulse', 1, 0.9, 'sawtooth', 0.5, 0.6, 'sawtooth', 1, 0.4]),
       cnt = mono(c, cf(c, 'lowpass', 3600, 1, cntB), ['pulse', 1, 0.8]), kick = mono(c, drB, ['sine', 1, 1, 'triangle', 2, 0.3]), body = mono(c, snB, ['triangle', 1, 0.6]),
       sg = cg(c, 0.0001, snB), hg = cg(c, 0.0001, hatB), war = drum(c, warB), roar = cg(c, 0, cbus(c, 0.5, 0.3)),
-      p1 = pad(c, plp, 'sawtooth', 0.3, 8), p2 = pad(c, ulp, 'sawtooth', 0.32, 6, 3), vib = clfo(c, 5.5, 8), k;
+      p1 = pad(c, plp, 'sawtooth', 0.3, 8), p2 = pad(c, ulp, 'sawtooth', 0.32, 6, 3), vib = clfo(c, 5.5, 8), vox = singer(c, cbus(c, 0.3, 0.9)), k;
     lead.o[2].detune.value = 12;
     for (k = 0; k < 3; k++) vib.connect(lead.o[k].detune);
     cnoise(c, white, cf(c, 'bandpass', 1900, 0.7, sg)); cnoise(c, white, cf(c, 'highpass', 6500, 0.7, hg));
@@ -1087,6 +1104,8 @@
     cseq(c, d, t + 0.05, function (i, tt) {
       var s = i & 15, bar = (i >> 4) & 31, sec = bar >> 3, hole = bar === 15 && s, run = bar === 31, ch = A2C[bar], q = s >> 2, row = A2M[bar], n, o;
       if (!(s & 7)) thump(pl, tt, s ? 0.5 : 0.8);
+      if (bar === 15 && !(s & 3)) bow(vox, D4 * 2 * st(A2M[0][q]), tt, d * 4, 0.9, 0.03);   // in the hole, over the roar, the voice, once
+      if (bar === 16 && !s) bow(vox, D4 * 2, tt, d * 12, 0.7, 0.03);
       if (!s) {
         chord(p1, ch, D3, tt, 0.015); chord(p2, ch, D4 * (sec === 2 ? 2 : 1), tt, 0.015);
         padG.gain.setTargetAtTime(0.35, tt, 0.012); padG.gain.setTargetAtTime(1, tt + 0.04, 0.25);
@@ -1132,12 +1151,13 @@
   var DET = [0, 22, 0, -38, -16, 16, -16, 16, -16, 16];
   CUES.altar3 = function (c, t) {
     var pl = altar(c, 0.55), d = 15 / 96, tape = cg(c, 1), dry = cg(c, 1), dl = ctx.createDelay(0.2), din = cg(c, 1, dl), fb = cg(c, 0, dl), wet = cg(c, 0),
-      out = cbus(c, 1, 0.35), clkB = cbus(c, 0.16, 0.12), bass = str(c, cf(c, 'lowpass', 360, 3, cg(c, 0.3, tape)), 'sawtooth', 22),
-      mel = str(c, cf(c, 'lowpass', 1500, 3, cg(c, 0.3, tape)), 'pulse', -38), padG = cg(c, 0, cg(c, 0.14, tape)), p1 = pad(c, cf(c, 'lowpass', 750, 2, padG), 'sawtooth', 0.3, 16),
+      out = cbus(c, 1.45, 0.35), box = cg(c, 1), clkB = cbus(c, 0.16, 0.12), bass = str(c, cf(c, 'lowpass', 360, 3, cg(c, 0.3, tape)), 'sawtooth', 22),
+      mel = str(c, cf(c, 'lowpass', 3000, 3, cg(c, 0.34, tape)), 'pulse', -38), padG = cg(c, 0, cg(c, 0.14, tape)), p1 = pad(c, cf(c, 'lowpass', 750, 2, padG), 'sawtooth', 0.3, 16),
       revB = cg(c, 0.3, tape), drB = lbus(c, 0.55, 0.3, 0.2, 0.7, 0.04), cntB = lbus(c, 0.2, 0.6, 0.35, 0.8), upB = lbus(c, 0.1, 0.6, 0.55, 1),
       dr = drum(c, drB), ug = cg(c, 0.8, upB), det = [], wow = clfo(c, 0.37, 24), k;
     c.n.push(dl); dl.delayTime.value = d;
-    tape.connect(dry); dry.connect(out); tape.connect(din); dl.connect(fb); dl.connect(wet); wet.connect(out);
+    box.connect(cf(c, 'highpass', 330, 0.7, cg(c, 0.62, out))); box.connect(cf(c, 'bandpass', 1500, 1.1, cg(c, 1.1, out)));   // the stolen music comes out of something small
+    tape.connect(dry); dry.connect(box); tape.connect(din); dl.connect(fb); dl.connect(wet); wet.connect(box);
     cosc(c, 'sine', D4 * 2, 0, 0.5, ug); cosc(c, 'sine', D4 * 2 * st(1), 0, 0.4, ug); clfo(c, 7.3, 0.3, ug.gain);   // a wire: D against E flat
     bass.o.concat(mel.o, p1).forEach(function (o) { wow.connect(o.detune); det.push(o.detune); });
     lay(c, clkB.gain, 0, 1, 0.13, 0.22);
@@ -1189,14 +1209,16 @@
       0, 7, 5, 0, 5, 9, 7, 0, 4, 7, 9, 5, 7, 2, 0, H];
   CUES.altar4 = function (c, t) {
     var pl = altar(c, 0.6), line = cbus(c, 0.24, 0.9), lowB = cbus(c, 0.11, 0.3), padB = cbus(c, 0.2, 0.7), cntB = lbus(c, 0.22, 0.6, 0.25, 0.7, 0.03), upB = lbus(c, 0.12, 0.8, 0.45, 1), drB = lbus(c, 0.4, 0.5, 0.3, 0.8),
-      hi = mono(c, line, ['sine', 1, 0.8, 'triangle', 1, 0.35, 'sine', 2, 0.1]), low = mono(c, lowB, ['sine', 1, 1, 'triangle', 2, 0.35, 'sine', 3, 0.12]),
+      hi = singer(c, line), low = mono(c, lowB, ['sine', 1, 1, 'triangle', 2, 0.35, 'sine', 3, 0.12]),
       cnt = str(c, cf(c, 'lowpass', 1100, 1, cntB), 'sawtooth', 8), padG = cg(c, 0, padB), upG = cg(c, 0, upB), p1 = pad(c, cf(c, 'lowpass', 1000, 0.7, padG), 'triangle', 0.3, 6), p2 = pad(c, upG, 'sine', 0.45, 5, 3),
-      dr = drum(c, drB), vg = cg(c, 1), vib = clfo(c, 4.6, 9), off = -1, k;
-    for (k = 0; k < 3; k++) vib.connect(hi.o[k].detune);
+      dr = drum(c, drB), off = -1;
     clfo(c, 0.13, 0.15, upG.gain); lay(c, padB.gain, 0, 1, 0.09, 0.19);
-    c.n.push(vg);
     cseq(c, 1, t + 0.1, function (i, tt) {
-      if (c.res && off < 0 && !(i & 3)) off = i;           // resolve(): the coda starts on this barline
+      if (c.res && off < 0) {                              // resolve(): on this beat everyone stops but the voice. The motif as it was, bare; then the coda
+        off = i + 4;
+        [padG, upG, low.g, cnt.g, hi.g].forEach(function (g) { g.gain.cancelScheduledValues(tt); g.gain.setTargetAtTime(0.0001, tt, g === hi.g ? 0.03 : 0.3); });
+      }
+      if (i < off) { bow(hi, D4 * 2 * st(A1I[i - off + 4]), tt, 1, 0.75, 0.06); return; }
       var s = i & 3, bar = off < 0 ? (i >> 2) & 31 : 32 + ((i - off) >> 2), end = bar > 39, n, ch, full;
       if (end) bar = 39;
       ch = A4C[bar]; full = bar > 15 && bar < 31 || bar > 31;
@@ -1237,16 +1259,17 @@
       b = function (lvl, snd) { var g = cg(c, lvl, body); g.connect(cg(c, snd, room)); return g; },
       dl = function (dst, a) { var g = cg(c, 1, dst); dial(c, g.gain, a); return g; },
       il = function (dst, lvl, lo, hi, v0) { var g = cg(c, 0, dst); lay(c, g.gain, lo, hi, v0 || 0, lvl); return g; },
-      low = b(0.3, 0.2), melB = b(0.34, 0.5), bellB = b(0.62, 0.7), padB = b(0.15, 0.6), clkB = dl(b(0.42, 0.1), [0, 0.7, 1, 0]), hiB = dl(b(0.17, 0.5), [0, 0.25, 1, 0]),
+      low = b(0.42, 0.2), melB = b(0.44, 0.5), bellB = b(0.66, 0.7), padB = b(0.17, 0.6), clkB = dl(b(0.42, 0.1), [0, 0.7, 1, 0]), hiB = dl(b(0.17, 0.5), [0, 0.25, 1, 0]),
       drB = il(b(0.6, 0.25), 1, 0.1, 0.8, 0.25), octB = dl(melB, [0, 0.7, 1, 0]),
-      shB = cg(c, 0.115, c.out), blp = cf(c, 'lowpass', 340, 4, low), mlp = cf(c, 'lowpass', 1100, 1.5, melB), padG = cg(c, 0, padB),
+      shB = cg(c, 0.115, c.out), blp = cf(c, 'lowpass', 340, 4, low), mlp = cg(c, 1), vow = cf(c, 'bandpass', 430, 5, cg(c, 1.5, melB)), vo2 = cf(c, 'bandpass', 860, 6, cg(c, 1.1, melB)), vo3 = cf(c, 'bandpass', 2700, 5, cg(c, 0.8, melB)), padG = cg(c, 0, padB),
       hiG = cg(c, 1, il(hiB, 1, 0, 0.8, 0.45)), bass = str(c, blp, 'sawtooth', 9), mel = str(c, mlp, 'sawtooth', -8), oct = str(c, cf(c, 'lowpass', 2600, 1.5, octB), 'pulse', 7),
-      p1 = pad(c, cf(c, 'lowpass', 700, 1, padG), 'sawtooth', 0.3, 7), p2 = pad(c, cf(c, 'lowpass', 3200, 1, hiG), 'sawtooth', 0.32, 8, 3), dr = drum(c, drB),
+      p1 = pad(c, cf(c, 'lowpass', 500, 1, padG), 'triangle', 0.4, 7), p2 = pad(c, cf(c, 'lowpass', 3200, 1, hiG), 'sawtooth', 0.32, 8, 3), dr = drum(c, drB),
       cg1 = cg(c, 0.0001, clkB), cg2 = cg(c, 0.0001, clkB), iro = mono(c, clkB, ['triangle', 1, 0.6, 'sine', 2.71, 0.4, 'sine', 5.4, 0.2]),
       aft = cg(c, 0, c.out), sh = [], base = 0, grp = 0, k;
     dial(c, body.gain, [0.86, 1, 1, 0]); dial(c, room.gain, [1.15, 0.55, 0.08, 0]);
     dial(c, shB.gain, [0.045, 0.085, 0.14, 0]); shB.connect(cg(c, 0.5, room));
-    lay(c, mlp.frequency, 0.1, 1, 900, 2300); lay(c, blp.frequency, 0, 1, 280, 620);
+    mlp.connect(vow); mlp.connect(vo2); mlp.connect(vo3);  // three formants: men's voices, no words
+    lay(c, vo2.frequency, 0.1, 1, 760, 1020); lay(c, blp.frequency, 0, 1, 170, 380);
     cnoise(c, white, cf(c, 'bandpass', 3100, 5, cg1)); cnoise(c, white, cf(c, 'bandpass', 5200, 3, cg2));
     clfo(c, 8.4, 0.42, hiG.gain);
     aft.connect(cg(c, 0.7, c.send));                       // what is left at zero: the hum of the bell and a wire of D against E flat
@@ -1400,6 +1423,7 @@
       if (s === 0 || s === 2) thump(pl, tt, s ? 0.3 : 0.75);                    // one heart, and what answers it
       sd.forEach(function (o) {
         var u = tt + (o.m === (sec === 2 ? 0 : 1) ? q : 0), v, f, h;
+        if (bar === 23 && o.m && !(s & 1)) bow(o.g, D4 * 2 * st(A1I[z]), tt, q, 0.6, 0.12);   // nobody plays on this side: the pane has the motif to itself
         if (n > X) { h = Math.min(tones(A7M, bar * 4 + z), 8) * q; bow(o.g, D4 * 2 * st(n), u, h, 0.85, 0.14); if (sec === 1 || !s) { v = voice(o.ping, 0, 1); osc(v, 'sine', D4 * 8 * st(n), u, 1.4, 0.4, { c: o.dt, a: 0.002 }); osc(v, 'sine', D4 * 8.06 * st(n), u, 1.1, 0.25, { c: o.dt, a: 0.002 }); } }
         if (!s) {
           chord(o.p, ch, D3, u, 0.25); o.pg.gain.setTargetAtTime(bar === 23 ? 0 : 0.4, u, 0.3); o.pg.gain.setTargetAtTime(bar === 23 ? 0 : 1, u + 1.2, 0.9);
@@ -1597,7 +1621,11 @@
     }
   }
   function intensity(x) { inten = clamp(num(x, inten), 0, 1); }   // applied (and smoothed) by the scheduler: safe to call every frame
-  function resolve() { if (cue) cue.res = true; }          // altar4 only: at the next barline, the D major coda
+  function resolve() {                                     // altar4 only: at the next beat the voice alone, the motif once, then the D major coda
+    if (!cue || cue.res) return;
+    cue.res = true;
+    if (drawTo > now()) { drawTo = 0; dip(now(), 1, 0.08, 0.1, 0.1); }   // a drawn breath does not bury her: she is the silence now
+  }
   // The Toll's count (3, 2, 1, 0). At 0 the music stops dead and the great bell falls `wait` seconds later, by itself.
   function tollCount(n, wait) {
     var was = toll, t, v;
@@ -1636,7 +1664,7 @@
     tollCount: safe(tollCount),// (3|2|1|0, wait = 0.9)  altar5: sheds the room and adds a layer per step; 0 = silence, then the bell after `wait` s
     stake: safe(stake),        // (1|2|3)  altar6: how drunk the waltz is. Both dials return to their first value when their cue ends
     tension: safe(tension),    // (0..3)  the bind so far: how high the next clash starts
-    resolve: safe(resolve),    // ()  altar4: leave for the D major coda at the next barline and stay there
+    resolve: safe(resolve),    // ()  altar4: at the next beat the bare motif (4 s), then the D major coda, and stay there
     _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm, x: inten, breath: brOn, toll: toll, stake: stk, tension: tens }; }
   };
   // ------------------------------------------------------------------ extension point for src/audio/rooms.js
