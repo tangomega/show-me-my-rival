@@ -690,7 +690,7 @@
     c.pendingEvents = [];
     e = R.Combat.resolve(c, m, r);
     for (i = 0; i < e.events.length; i++) if (e.events[i].t === 'dmg') out[e.events[i].side] += e.events[i].n;
-    out.over = c.over; out.poise = e.finish === 'poise'; out.held = e.held;
+    out.over = c.over; out.finish = e.finish || null; out.poise = e.finish === 'poise'; out.held = e.held;
     if (!c.over) { lost = c.tally.lostP; R.Combat.beginTurn(c); out.bled = c.tally.lostP - lost; }      // an open wound takes its share before the next choice
     out.dead = c.over === 'r';
     return out;

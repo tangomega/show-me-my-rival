@@ -372,7 +372,7 @@
   // water, one of a string or of the bell's three, or while the first fight is still a lesson.
   function slip(run, duel, turn, sealed) {
     if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed.mirror || sealed.flurry || (sealed.beat !== null && sealed.beat !== undefined)) return null;
-    if (duel.n === 1 && !run.freeRoad) return null;
+    if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;             // a pure route has signs of its own, or none
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
     var o = slipOdds(duel);
     if (x < (sealed.honest === false ? o.lie : o.truth)) return s.a;

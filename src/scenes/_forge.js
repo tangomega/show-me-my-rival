@@ -131,6 +131,12 @@
     if (q.life > 0 && q.text && !S.finish && !(st && st.scene && !S.input) && !(S.input && S.order)) { px(g, 1, 90 - q.hw, L.bandY - 30, q.hw * 2, 11); R.Font.draw(g, q.text, 90, L.bandY - 28, q.col, CS); }
   }
 
+  // Several signs at once, for the seventh fight of a deceitful run (_soul7.js).
+  function signs(g, S, L, list, t) {
+    var st = S.room.st, V = st.r, m = st.face ? st.face(V) : null, d = V.x < st.p.x ? 1 : -1, i;
+    for (i = 0; i < list.length; i++) slipSign(g, list[i], t, m ? m.x - d * 3 : st.screenX(V), m ? m.y + 1 : st.headY(V) + 22, d, L.floorY);
+  }
+
   // ---------------------------------------------------------------- the finishing blow
   // It is beaten and on its knees. The player ends it with a move of their choice; nothing hurries them. Returns the blow.
   // S.finish = { cols: [{ m, act, piece, lines, next }], met, head, sel, from }: before S.clock is from, a tap still belongs to
@@ -202,7 +208,7 @@
     return taunt('karma_' + last + (last === prev ? '2' : ''));
   }
 
-  R.SceneForge = { slipBegin: slipBegin, slipEnd: slipEnd, drawSlip: drawSlip,
+  R.SceneForge = { slipBegin: slipBegin, slipEnd: slipEnd, drawSlip: drawSlip, signs: signs,
     DEEP: DEEP, LIT: LIT, CS: CS, CS2: CS2,
     mark: mark, row: row, blowsOf: blowsOf, mask: mask,
     hud: hud, drawHud: drawHud, learned: learned, called: called, drawLearn: drawLearn, introLine: introLine, finisher: finisher, drawFinisher: drawFinisher
