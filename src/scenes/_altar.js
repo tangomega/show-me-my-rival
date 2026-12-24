@@ -447,7 +447,7 @@
       if (res.six) { if (!res.over) S.rSigil = S.pSigil = 'gone'; if (res.six.broke) word(ui('six_break'), 23, true); if (res.six.cut) word(ui('six_gone'), 19); yield* six.after(res); }
       if (res.late && !held) yield* reflection(res);      // held: _echo7.js has told it
       if (res.play && !res.over) {               // one of the six, answered or not
-        e = has(ev, 'blade'); word(e ? (e.side === 'p' ? 'ITS ' + WORD[e.move] + ' IS YOURS NOW' : 'IT KEEPS THAT ' + WORD[e.move]) : S.duel.altar.places && res.clash ? R.Text.forge.broke : res.play.right ? R.Text.forge.right : R.Text.forge.wrong, e && e.side === 'r' || !res.play.right ? 19 : res.clash ? 9 : 21, !!e); if (e) st.kit.ring((e.side === 'p' ? P : V).x, -30, 44, 1, 0.3, MCOL[e.move], 4); sfx(res.play.right ? 'mind' : 'tick_low');
+        e = has(ev, 'blade'); word(e ? (e.side === 'p' ? 'ITS ' + WORD[e.move] + ' IS YOURS NOW' : 'IT KEEPS THAT ' + WORD[e.move]) + (e.n > 1 ? ' x2' : '') : S.duel.altar.places && res.clash ? R.Text.forge.broke : res.play.right ? R.Text.forge.right : R.Text.forge.wrong, e && e.side === 'r' || !res.play.right ? 19 : res.clash ? 9 : 21, !!e); if (e) st.kit.ring((e.side === 'p' ? P : V).x, -30, 44, 1, 0.3, MCOL[e.move], 4); sfx(res.play.right ? 'mind' : 'tick_low');
         if ((e = has(ev, 'played'))) { K.say(K.taunt(e.all ? 'recital_all' : e.n ? 'returns' : 'recital_none') || line('returns_' + S.duel.altar.rule), true); if (e.all) word(R.Text.forge.perfect, 23, true); st.setWheel(S.duel.altar.wheel); stripT = 0; yield 0.4; }
       }
       if ((e = has(ev, 'return'))) yield* giveBack(e.move, !!has(ev, 'burn'));
@@ -675,10 +675,10 @@
         if (AU && AU.resolve && !(soul.kind() === 'S' || soul.kind() === 'F')) AU.resolve();
         S.hp.r = 0; S.lag.r = 0; K.hpText();
         if (soul.kind()) { bare = true; yield* st.quick(soul.end(m)); G.duelOver('p'); return; }
-        wideTo = 1; bare = true;
+        wideTo = 1; bare = true; st.left = null;
         if (st.last7) yield* st.last7(m, run.form7);      // through every place once more (last7.js)
         yield* st.quick(st.end(m));
-        yield* last(S.duel.altar.five ? K.taunt('five_end_' + S.duel.altar.five) : S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
+        yield* last(S.duel.altar.five && S.duel.altar.five !== m ? K.taunt('five_end_' + S.duel.altar.five) : S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m), G.meta.memory.wins ? 0.55 : 1.1);
         G.duelOver('p');
       } else {
         if (AU) AU.music(null, 1.2);

@@ -60,6 +60,7 @@
     BLADE: 2,                         // the last stage: what one of the six blades adds to the hit it strikes along with
     BACK_S: 2, BACK_G: 2, BACK_F: 3,  // what a right answer does there: damage of a Strike, health of a Guard, strain of a Feint
     BREAK4: 6,                        // what breaking his balance takes there
+    MID: 3, SWELL: 2,                 // the last stage: exchanges its middle part lasts at least; health he gains with each place that comes back
     LEAST: 5, LAST: 2,                // exchanges a middle stage lasts at least; until the last so many of them two thirds of his health is the most you can take
     BEND: [0.25, 0.4, 0.55, 0.7],     // share of the lies that are bent to the move that ties with the safe answer: more for every time you gave it to a sign, less for every time you did not
     HEAVY: 1,                         // extra damage on the third blow of a string
@@ -131,7 +132,7 @@
       open: plain || SOULS[o.trait] ? false : o.open !== undefined ? !!o.open : act === 4,
       first: first, shut: isMove(o.shut) ? o.shut : null, fin: null,
       places: play && places.length ? places : null, all: null, blades: play && places.length ? { p: { S: 0, G: 0, F: 0 }, r: { S: 0, G: 0, F: 0 } } : null,      // the last stage: the places that come back, those that have, and who has which of the six blades
-      least: plain || act === 4 || act === SIX ? 0 : Math.max(0, int(o.least, 0)), safe: plain ? 0 : Math.max(0, Math.min(TUNE.BEND.length - 1, int(o.safe, 0))),
+      least: plain || act === SIX ? 0 : act === 4 ? play && places.length ? TUNE.MID : 0 : Math.max(0, int(o.least, 0)), safe: plain ? 0 : Math.max(0, Math.min(TUNE.BEND.length - 1, int(o.safe, 0))),
       trait: act === 4 && !plain && SOULS[o.trait] ? o.trait : null, guards: R.Karma.TUNE.LAY,      // what most of the six endings were (R.Karma.trait), live once the recital is over
       // The pure routes (R.Karma.pure). stage: 1 to 4. rage, fury: hits he and you have landed in a row. word: the move you
       // promised this turn, trust of need, bel: how sure he is of each of your words. liar: { all, it, now, out }, the signs. feign: deaths he can still pretend;
@@ -195,7 +196,7 @@
   function breaths(a) { return a.half && a.stage === 3 ? R.Karma.TUNE.AIR : R.Karma.TUNE.BREATH[a.stage]; }
   // Until he has turned no blow takes more than two thirds of his health, so that fight 5 shows in every stage.
   function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || a.soul === 'S' && a.stage === 2 && !a.reds) && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED); return !!a && !a.six && (a.places ? !a.all : a.least > TUNE.LAST || !!a.five && !a.turned && !a.play); }
-  function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / (duel.altar.places ? 2 : 3)))) : dmg; }
+  function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
   // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
   function twin(duel, q, s) {
     var low = q.legalR.filter(function (m) { return LOSES_TO[m] === s.move; })[0], high = q.legalR.filter(function (m) { return m === LOSES_TO[s.move]; })[0], x;
@@ -420,9 +421,9 @@
     }
   }
   // ---------------------------------------------------------------- the last part of the last stage (mixed runs)
-  // At half his health, once the rule that returned has happened, the places of this run come back: the first at once, one more after every exchange, and all
+  // At half his health, once the rule that returned has been there for MID exchanges, the places of this run come back: the first at once, one more after every exchange, and all
   // of them stay. Every other rule rests. He cannot fall before the last of them is there, and then only to a blow of yours.
-  function gathers(duel) { var a = duel.altar; return !!a && !!a.places && !a.all && !a.play && !a.str && !(a.owed > 0) && !duel.over && duel.r.hp * 2 <= duel.r.maxHp; }
+  function gathers(duel) { var a = duel.altar; return !!a && !!a.places && !a.all && !a.play && !a.str && !(a.least > 0) && !duel.over && duel.r.hp * 2 <= duel.r.maxHp; }
   function gather(duel) {
     var a = duel.altar;
     a.all = { due: a.places.slice(1), on: [leftOf(a.places[0])] }; a.owed = a.all.due.length;
@@ -434,11 +435,11 @@
   function all(duel) { var x = duel && duel.altar && duel.altar.all; return x ? { on: x.on.map(function (l) { return l.id; }), due: x.due.length } : null; }
   // There his balance ends nothing: what broke it takes BREAK4 health, and he stands again.
   function crack(duel, res) {
-    var a = duel.altar, n = Math.max(0, Math.min(TUNE.BREAK4, duel.r.hp - 1, a.all ? 99 : duel.r.hp - Math.ceil(duel.r.maxHp / 2)));
+    var a = duel.altar, n = Math.max(0, Math.min(TUNE.BREAK4, duel.r.hp - 1, a.all ? 99 : duel.r.hp - Math.ceil(duel.r.maxHp / 3)));
     a.poise.r = 0; res.shaken = n; res.events.push({ t: 'poise_break', side: 'r' });
     if (n > 0) { duel.r.hp -= n; duel.tally.lostR += n; res.dmgR += n; res.events.push({ t: 'dmg', side: 'r', n: n, by: 'posture' }); }
   }
-  // The six blades. Beat an ending and that blade is yours, lose to it and it is his, tie and it breaks. Each strikes along once, with the next
+  // The six blades. Beat an ending and that blade is yours, lose to it and it is his, tie and it breaks. An ending with its challenge met is worth two of them. Each strikes along once, with the next
   // hit of its own move (BLADE). PUBLIC: { p: { S, G, F }, r: ... } or null
   function blades(duel) { var a = duel && duel.altar; return a && a.blades || null; }
   // What a right answer to this ending takes from him: a Strike is given back twice as hard.
@@ -450,7 +451,7 @@
     res.play.blade = w;
     if (w === 'p' && (n = Math.min(x.blow === 'G' ? TUNE.BACK_G : x.blow === 'B' ? 1 : 0, duel.p.maxHp - duel.p.hp)) > 0) { duel.p.hp += n; res.healP += n; res.events.push({ t: 'heal', side: 'p', n: n, by: 'blade' }); }
     if (w === 'p' && x.blow === 'F' && (n = Math.min(TUNE.BACK_F, a.max.r - 1 - a.poise.r)) > 0) { a.poise.r += n; res.poiseR = (res.poiseR || 0) + n; res.events.push({ t: 'poise', side: 'r', n: n }); }
-    if (isMove(x.blow)) { a.blades[w][x.blow]++; res.events.push({ t: 'blade', side: w, move: x.blow }); }
+    if (isMove(x.blow)) { a.blades[w][x.blow] += x.met ? 2 : 1; res.events.push({ t: 'blade', side: w, move: x.blow, n: x.met ? 2 : 1 }); }
   }
 
   function tolls(duel) { var a = duel && duel.altar; return !!(a && holds(a, 5) && a.toll === 0); }
@@ -670,14 +671,14 @@
     return s;
   }
 
-  // The recital: the blow that ended fight i, and no stance; with its challenge met, it shows it. Where you turned your back (or
+  // The recital: the blow that ended fight i, and no stance: you have to remember. (An old fight without places: with its challenge met, it shows it.) Where you turned your back (or
   // its move is not open to it) it fights as it likes, under a stance that is true.
   function recite(duel, brain, q) {
     var c = duel.altar.play.seq[duel.altar.play.i], set = isMove(c.blow) && q.legalR.indexOf(c.blow) >= 0, s;
     q = copy(q);
-    if (set) { q.force = { move: c.blow, tell: c.blow }; q.noTell = !c.met; } else q.honest = true;
+    if (set) { q.force = { move: c.blow, tell: c.blow }; q.noTell = !c.met || !!duel.altar.places; } else q.honest = true;
     s = brain.commit(q);
-    s.beat = null; s.shown = !set || !!c.met;
+    s.beat = null; s.shown = !set || !!c.met && !duel.altar.places;
     return s;
   }
 
@@ -804,8 +805,11 @@
     if (n <= 0 || !res) return Math.max(0, n);
     return n - (k === 1 || (k === 2 ? a.str : k === 3 ? a.stolen && (w === 'p' || (!w && TUNE.WRENCH)) : k === 5 ? res.doubled : k === 6 ? res.bet && res.bet.won : a.late) ? 1 : 0);
   }
-  // PUBLIC. Can nothing make him fall yet? Not before the rule of the place has happened, nor before the stage has lasted LEAST exchanges.
-  function stands(duel, res) { return owes(duel, res) > 0 || duel.altar.least > (res ? 1 : 0); }
+  // PUBLIC. Can nothing make him fall yet? Not before the rule of the place has happened, nor before the stage has lasted LEAST exchanges. A held blow (res null)
+  // only waits for the rule: what its panel has promised happens.
+  function stands(duel, res) { return owes(duel, res) > 0 || !!res && duel.altar.least > 1; }
+  // PUBLIC. What a clash costs under the sign of a lie: more for every time in a row that you gave it the safe answer.
+  function signTie(duel) { return TUNE.SIGN_TIE + (duel.altar.safe | 0); }
 
   // The Late Mirror: what he would play most, if he knew nothing of you: his own best mix against this board. PUBLIC, for it is worked out from
   // what is on the screen. True 4 to 5 times in 10, against 2 for his least likely: with a stance that says the same it is worth more.
@@ -951,7 +955,7 @@
     R.Lesson7.after(duel, res);
     a.sign = false;
     leftAfter(duel, res);
-    if (a.all && a.all.due.length && !duel.over) { x = a.all.due.shift(); a.all.on.push(leftOf(x)); a.owed = a.all.due.length; ev.push({ t: 'come', id: x, due: a.owed }); }
+    if (a.all && a.all.due.length && !duel.over) { x = a.all.due.shift(); a.all.on.push(leftOf(x)); a.owed = a.all.due.length; ev.push({ t: 'come', id: x, due: a.owed }); x = Math.min(T.SWELL, duel.r.maxHp - duel.r.hp); if (x > 0) { duel.r.hp += x; res.healR += x; ev.push({ t: 'heal', side: 'r', n: x, by: 'place' }); } }
     if (w === 'p' && a.wheel && !a.play && res.unlearned && !res.known) {                  // a new blow works once: it is engraved over the top blade
       a.wheel.spokes[a.wheel.i] = res.pm;
       ev.push({ t: 'learn', i: a.wheel.i, move: res.pm });
@@ -1095,7 +1099,7 @@
 
   R.Altar = {
     SHUTS: SHUTS,
-    HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, stands: stands, forecast: forecast,
+    HABITS: HABITS, habits: habits, habit: habit, habitMove: habitMove, hand: hand, handOf: handOf, covers: covers, clashes: clashes, owes: owes, stands: stands, signTie: signTie, forecast: forecast,
     play: play, all: all, blades: blades, answers: answers, lefts: lefts, used: used, opens: opens, trait: trait, five: five, soul: soul, pull: pull, bluff: bluff, proved: proved, toy: toy, breaths: breaths, honest: honest, give: give, bare: bare, feign: feign, tuned: tuned, LAWS: LAWS, TUNE: TUNE, SHOWN: SHOWN, six: six, sixHit: sixHit, lentOf: lentOf, holds: holds, happened: happened,
     lawIndex: lawIndex, make: make, sane: sane, wheel: wheel, wheelOf: wheelOf, scarOf: scarOf, edgeMax: edgeMax, tolls: tolls, betOn: betOn, bonus: bonus, bolts: bolts, lean: lean, resists: resists, lateBlow: lateBlow, onTurn: onTurn, denied: denied, stringDue: stringDue, seal: seal, known: known, mind: mind,
     left: left, leftOf: leftOf, rings: rings, gate: gate, gated: gated, heavy: heavy, after: after, finishers: finishers, choose: choose, finish: finish, breathe: breathe

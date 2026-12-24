@@ -433,7 +433,7 @@
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
       if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel, pm);
-      if (al && al.sign) i += R.Altar.TUNE.SIGN_TIE;             // a lie you knew about, and still only met
+      if (al && al.sign) i += R.Altar.signTie(duel);             // a lie you knew about, and still only met
       if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a

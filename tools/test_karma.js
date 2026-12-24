@@ -58,13 +58,13 @@ for (let n = 0; n < 240; n++) {
     eq([p.i, p.of, p.n, p.met, p.back, p.grim, Object.keys(p).join()], [i, order.length, order[i] + 1, c !== b, b === 'B', five === 'S' ? i - right : 0, 'i,of,n,room,met,back,grim'], 'what it says');
     ok(A.wheel(d) === null && !A.known(d).n && A.habitMove(d) === null && !A.tolls(d) && A.betOn(d) === null && A.mind(d, { pred: { S: 1, G: 0, F: 0 } }) === null, 'no other rule meanwhile');
     const x = seal(d, br, rng), set = b !== 'B' && legal.indexOf(b) >= 0;
-    if (set) ok(x.move === b && x.shown === (c !== b) && x.tell === (x.shown ? b : x.tell), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');
+    if (set) ok(x.move === b && x.shown === (c !== b && !d.altar.places), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');
     const lp = C.legal(d, 'p'), want = ANSWER[x.move], pm = skill && lp.indexOf(want) >= 0 ? want : rng.pick(lp), r = C.resolve(d, pm, x.move); turns++;
-    if (r.winner === 'p') ok(r.dmgR === (set && b === 'S' ? A.TUNE.BACK_S : K.TUNE.RIGHT) || d.r.hp * 2 <= d.r.maxHp + 1 && r.dmgR === 1, 'a right answer'); const fine = r.winner !== 'r' || b === 'B'; if (fine) right++; eq([r.play.n, r.play.right, r.play.blade], [order[i] + 1, fine, r.winner || undefined], 'res.play'); if (b !== 'B' && r.winner) mine[r.winner][b]++; eq(A.blades(d), mine, 'whose blade it is now');
+    if (r.winner === 'p') ok(r.dmgR === (set && b === 'S' ? A.TUNE.BACK_S : K.TUNE.RIGHT) || d.r.hp * 3 <= d.r.maxHp + 3 && r.dmgR === 1, 'a right answer'); const fine = r.winner !== 'r' || b === 'B'; if (fine) right++; eq([r.play.n, r.play.right, r.play.blade], [order[i] + 1, fine, r.winner || undefined], 'res.play'); if (b !== 'B' && r.winner) mine[r.winner][b] += c !== b ? 2 : 1; eq(A.blades(d), mine, 'whose blade it is now');
     const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === order.length - 1), 'it ends after the last'); if (e) eq([e.n, e.all], [right, right === order.length], 'the count');
     ok(!d.over, 'nobody falls to it');
   }
-  ok(d.altar.play === null && A.wheel(d) && J(d.altar.wheel) === wheel && d.altar.owed === owed && d.r.hp * 2 >= d.r.maxHp - 6, 'then the fight begins as it would have');
+  ok(d.altar.play === null && A.wheel(d) && J(d.altar.wheel) === wheel && d.altar.owed === owed && d.r.hp * 3 >= d.r.maxHp - 6, 'then the fight begins as it would have');
   C.beginTurn(d); { const lean = K.trait(run.scars); eq(d.altar.trait, lean, 'the last stage is what most of the six were'); ok(RUN.tell(run, d, null).indexOf(lean ? 'lean_' + lean : 'open_mind') >= 0, 'and its own cards come'); }
 }
 { // the last part: half his health gone and the returned rule seen, every place comes back, one an exchange; nothing but a landed blow ends it, and not before all are there
@@ -79,7 +79,7 @@ for (let n = 0; n < 240; n++) {
       if (x) { eq(x.due, due, 'one more every turn'); ok(!d.altar.str && !d.altar.bet && !A.tolls(d) && !A.known(d).n && A.habitMove(d) === null && A.five(d.altar) === null, 'the other rules rest'); }
       const s = seal(d, br, rng), lp = C.legal(d, 'p'), pm = rng.next() < 0.5 && lp.indexOf(ANSWER[s.move]) >= 0 ? ANSWER[s.move] : rng.pick(lp), hp = d.r.hp, f = A.forecast(d, null, pm, s.move), res = C.resolve(d, pm, s.move);
       eq(f.over, d.over, 'the buttons know');
-      if (!x) ok(hp * 2 <= d.r.maxHp ? hp - d.r.hp <= 3 : d.r.hp * 2 >= d.r.maxHp - 6, 'hardly under half before ' + J([hp, d.r.hp, d.r.maxHp])); if (x && due) { ok(d.r.hp >= 1 && !d.over, 'not before all are there'); due--; }
+      if (!x) ok(hp * 3 <= d.r.maxHp + 2 ? hp - d.r.hp <= 3 : d.r.hp * 3 >= d.r.maxHp - 6, 'hardly under a third before ' + J([hp, d.r.hp, d.r.maxHp])); if (x && due) { ok(d.r.hp >= 1 && !d.over, 'not before all are there'); due--; }
       if (d.over) { ended++; ok(d.over === 'p' && res.winner === 'p' && !res.finish && x && !x.due && hp > 0, 'only a blow you landed ends it ' + J([d.over, res.winner, res.finish])); }
     }
     ok(d.over, 'it ends');

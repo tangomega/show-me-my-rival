@@ -88,7 +88,7 @@
       o = ask_.o; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
       n = S.press && AMT[S.press] && o.can.indexOf(S.press) >= 0 ? AMT[S.press] : 0;
       breath(g, L.bandY + 5, 'YOU HAVE', o.p, H.TUNE.FULL, 28, n); breath(g, L.bandY + 16, 'IT HAS', o.r, H.TUNE.FULL, 19, 0);
-      R.Font.draw(g, 'PUSH ' + (o.n + 1) + ' OF ' + (o.of - 1) + '. KEEP SOME FOR THE END', 90, L.btnY - 16, 9, C2);
+      R.Font.draw(g, o.can.length < 3 ? 'KEEP 1 BREATH FOR EACH PUSH LEFT' : 'PUSH ' + (o.n + 1) + ' OF ' + (o.of - 1) + '. KEEP SOME FOR THE END', 90, L.btnY - 16, 9, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; c = can ? 21 : 5;
         g.fillStyle = hex(c); g.fillRect(x, y, 56, L.btnH); g.fillStyle = hex(3); g.fillRect(x + 1, y + 1, 54, L.btnH - 2); g.fillStyle = hex(1); g.fillRect(x + 2, y + 2, 52, 1);
