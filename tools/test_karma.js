@@ -70,6 +70,9 @@ for (let n = 0; n < 240; n++) {
 { const run = at7('SGFSFB', 6); run.scars.length = 0; RUN.startPhase(run, 6, { rebuild: true }); eq([run.duel.altar.play, RUN.cfg(run, run.duel).cards], [null, ['open_mind', 'returns']], 'without six endings the last stage is as before'); }
 console.log('  ' + turns + ' turns');
 
+{ const M = l => { const m = K.mood(l.split('').map(b => ({ blow: b }))); return String(m.lean) + m.n; };
+    eq(M(''), 'null0', 'no past before the first ending'); eq(M('SSSSS'), 'S5', 'five kills'); eq(M('SGGS'), 'S2', 'a tie goes to the later one'); eq(M('SSG'), 'S2', 'most, not latest'); eq(M('BB'), 'null0', 'an unknown ending has no character'); }
+
 console.log('== 4. the three pure routes');
 {
   const T = K.TUNE, br = () => R.Brain.create({}), go = (k, st) => { const run = at7(k.repeat(6), 1); for (let q = 2; q <= st; q++) { run.duel.over = 'p'; RUN.startPhase(run, q, { finish: k }); } return run; };

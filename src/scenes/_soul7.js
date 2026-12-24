@@ -269,7 +269,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     api.labels = function () { return LABEL[kind()] || null; };
     api.end = function* (m) {
       var soul = kind();
-      if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V); yield* tell('slain', 1.2); return; }
+      if (soul === 'G' && m !== 'G') { yield* R.KarmaScene.finish(st, m, P, V, false, R.Karma.mood(run.scars)); yield* tell('slain', 1.2); return; }
       if (soul === 'S') yield* thanks(); else if (soul === 'F') yield* swap(); else yield* dawn();
     };
     // A line of his that is waited for. In seconds, because st.quick only knows those.
@@ -278,7 +278,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     // RUTHLESS: you do not stop. Then he gets up, thanks you, and shows you what he has learned: your six endings, in your order.
     function* thanks() {
       var l = run.scars || [], i, d;
-      yield* R.KarmaScene.finish(st, 'S', P, V);
+      yield* R.KarmaScene.finish(st, 'S', P, V, false, R.Karma.mood(run.scars));
       if (R.Audio) R.Audio.music(null, 0.5);
       yield 0.7;                               // nothing
       k.play(V, 'rise', 0.8); yield 0.85; k.play(V, 'idle'); k.face(V); d = V.x < P.x ? 1 : -1; k.cam.fast = 2; k.cam.zf = 1.4; k.cam.hold = (P.x + V.x) / 2; yield 0.7;

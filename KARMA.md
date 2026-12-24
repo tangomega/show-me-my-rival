@@ -37,6 +37,19 @@ A place is fought once: where an earlier fight has called it already, `placeOf` 
 
 **What an ending pays.** Each of the nine rooms asks its own question and pays in its own coin (`R.Forge.PAY`: a card, health, a denied draft, a harder first hit, a wounded Rival, a softer first wound). A met challenge doubles it. The screen shows "?" until you have done that ending in that room once.
 
+## How the last blow looks
+
+The same blow is done differently by somebody with another past (`R.Karma.mood`: the character with the most endings before this one, the later one in a tie, and how many; `src/scenes/_karma_ways.js`, plain ways in `_karma.js`).
+
+| past | Strike | Guard | Feint |
+|---|---|---|---|
+| none | hesitates, then steps back (`first`) | plain | plain |
+| ruthless | plain at 1 and 2, `brutal` at 3 and 4, `last` at 5 | the blade stops at the throat (`throat`) | the lie is hardly told (`bored`) |
+| merciful | one quick cut and a bow (`mercy`) | kneels with it (`hand`), from 3 on catches it (`kin`) | holds it until it is over (`regret`) |
+| deceitful | from behind, as it goes home (`back`) | it does not believe you (`unsure`) | helps it up first (`charm`), from 3 on in its arms (`cradle`) |
+
+If the challenge of the room was met, the room's own kill follows and only the beginning plays. In fight 7 he does your last blow to you the same way. A tap goes past it. `node tools/film_ends.js` films all of them as contact sheets.
+
 ## The pure routes (six of a kind)
 
 No wheel, no habits, no rule of a place. Five stages each, a place and a body of their own (ART7.md, stages 8 to 10).

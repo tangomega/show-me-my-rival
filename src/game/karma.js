@@ -157,6 +157,13 @@
   function spotKey(o) { return 'S' + o.S + 'G' + o.G + 'F' + o.F; }
   function spotOf(key) { var m = /^S([0-6])G([0-6])F([0-6])$/.exec(key), o = m ? { S: +m[1], G: +m[2], F: +m[3] } : null; return o && o.S + o.G + o.F === FIGHTS ? o : null; }
   // What most of a mixed run's six endings were: 'S' | 'G' | 'F', or null when no character leads (or it leads alone: pure).
+  // What the endings so far have made of whoever holds the sword: the character with the most of them, the later one if two have as many. n: how many, 0 before the first.
+  function mood(scars) {
+    var n = { S: 0, G: 0, F: 0 }, best = null, i, b;
+    for (i = 0; Array.isArray(scars) && i < scars.length; i++) { b = scars[i] && scars[i].blow; if (isKind(b) && n[b] !== undefined) n[b]++; }
+    for (i = (scars && scars.length || 0) - 1; i >= 0; i--) { b = scars[i] && scars[i].blow; if (n[b] > (best ? n[best] : 0)) best = b; }
+    return { lean: best, n: best ? n[best] : 0 };
+  }
   function trait(scars) {
     var o = spot(scars), t, l;
     if (!o) return null;
@@ -170,7 +177,7 @@
 
   R.Karma = {
     CARDS: CARDS, KINDS: KINDS, CHARS: CHARS, STAGE: STAGE, PLACES: PLACES, placeOf: placeOf, called: called, MIDDLES: MIDDLES, PIECE: PIECE, TAGS: TAGS, SIGNKINDS: SIGNKINDS, TUNE: TUNE, met: met, metNow: metNow, stage: stage, form: form, last: last, blow: blow,
-    cause: cause, replay: replay, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, SPOTS: SPOTS
+    cause: cause, replay: replay, recital: recital, lean: lean, pure: pure, odd: odd, depth: depth, spot: spot, spotKey: spotKey, spotOf: spotOf, trait: trait, mood: mood, SPOTS: SPOTS
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
