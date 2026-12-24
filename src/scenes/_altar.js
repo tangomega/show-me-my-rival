@@ -676,7 +676,8 @@
       if (card) top = cardB = drawCard(g, top + 3);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
       if (S.input && shown && !choosing) {
-        if (know.n && !press.asking()) {                          // three blows, sealed together
+        if (knot && knot.asking()) {}                             // it says so itself (_knot7.js)
+        else if (know.n && !press.asking()) {                          // three blows, sealed together
           q = Math.max(4, Math.min(118, x - 31));
           for (i = 0; i < 3; i++) {
             m = i < know.i ? know.past[i].move : know.tells[i];
