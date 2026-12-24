@@ -8,7 +8,7 @@
 
   // A: { S, K, L, st, num, word, sfx, line, show(tell), odds(o), cfg() }
   function create(A) {
-    var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, told_ = 0;
+    var E = R.Engine, G = R.Game, H = R.Press7, S = A.S, K = A.K, L = A.L, st = A.st, T = st.storm, on = false, held = 0, shownHeld = 0, pop = 0, ask_ = null, told_ = 0, stay = false;      // stay: the last blow of all keeps the whole screen until the sea has gone by
     function d() { return S.duel; }
     function save() { if (!G.save() && R.Save.stale) { G.reboot(); return false; } return true; }
     function way() { var a = d().altar; return ((G.run.seed >>> 0) + (a.pressed | 0)) % 3; }                                     // which of the three roads to the edge: never the same one twice running
@@ -17,17 +17,17 @@
     // what the numbers do while the bodies move
     function hold(n) { held = n; pop = 0.35; A.sfx('string', { pitch: 1 + n * 0.03 }); A.num('r', 'HELD ' + n, 21, n > 9, 6); E.buzz(20); }
     function fall(f) {
-      if (!f || f.told) return; f.told = true; held = 0;
+      if (!stay) A.wide(false); if (!f || f.told) return; f.told = true; held = 0;      // the bars are back in time to show it
       if (f.n > 0) { K.hurt('r', Math.min(f.n, S.hp.r)); A.num('r', '-' + f.n, 19, f.n > 6); }
       if (f.shed) A.num('p', 'STRAIN -' + f.shed, 28, false, 10);
       if (f.carry) { A.word('ITS NEXT FORM STARTS ' + f.carry + ' LOWER', 21); }
       E.buzz([30, 40, 90]);
     }
-    function hurt(o) { if (o.told) return; o.told = true; if (o.hit) { K.hurt('p', o.hit); A.num('p', '-' + o.hit, 19, true); E.buzz([40, 30, 80]); } for (var i = 0; i < o.events.length; i++) if (o.events[i].t === 'saved') A.num('p', 'NOT YET', 23, false, 16); }
+    function hurt(o) { A.wide(false); if (o.told) return; o.told = true; if (o.hit) { K.hurt('p', o.hit); A.num('p', '-' + o.hit, 19, true); E.buzz([40, 30, 80]); } for (var i = 0; i < o.events.length; i++) if (o.events[i].t === 'saved') A.num('p', 'NOT YET', 23, false, 16); }
 
     // The exchange that opened it has been resolved; its blow is held. was: the health on screen stays as it is.
     function* begin(res) {
-      var p = H.of(d()), n = p.held; on = true; S.rSigil = S.pSigil = 'gone';
+      var p = H.of(d()), n = p.held; on = true; A.wide(true); S.rSigil = S.pSigil = 'gone';
       yield* T.open(res.pm, { hit: function () { hold(n); }, fall: function () {}, hurt: function () {} }, way());
       yield* loop();
     }
@@ -35,28 +35,28 @@
       var p, i, m, o, sealed, run = G.run;
       on = true; S.noSkip = true;
       while ((p = H.of(d()))) {
-        i = p.n; held = p.held; T.freeze(i, p.path.charAt(0), way());
+        i = p.n; held = p.held; T.freeze(i, p.path.charAt(0), way()); A.wide(false);
         sealed = yield* ask();
         m = S.choice; if (!sealed) return;
         if (m === 'B') {
           o = H.out(d()); run.pending = null; sync(); if (!save()) yield function () { return false; };
-          A.sfx('draw', { sec: 0.5 }); yield* T.out(i, { fall: function () { fall(o); }, hit: function () {}, dead: o.over === 'p' }); fall(o);
+          A.sfx('draw', { sec: 0.5 }); A.wide(true); yield* T.out(i, { fall: function () { fall(o); }, hit: function () {}, dead: o.over === 'p' }); fall(o);
           break;
         }
         o = H.play(d(), m, sealed.move);
         G.brain.observe(sealed.ctx, sealed.tell, m, sealed.move, MOVES);
         R.Forge.noteSlip(run, d(), o.turn, sealed);
         run.pending = null; sync(); if (!save()) yield function () { return false; };
-        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; yield 0.16;
+        S.rSigil = S.pSigil = 'crack'; S.rSigilT = S.pSigilT = 0; S.shownR = o.rm; S.shownP = o.pm; A.sfx('crack'); yield 0.09; S.rSigil = S.pSigil = 'open'; told_ = 0.6; A.wide(true); yield 0.16;
         if (o.clash) { yield* T.clash(i, m, {}); hold(o.held); A.word('YOUR GRIP SLIPS', 9); if (o.done) yield* T.lose(i, sealed.move, { fall: function () {}, hurt: function () {}, hit: function () {} }); }
         else if (o.winner === 'p') {
-          yield* T.win(i, m, { hit: function () { hold(o.held); }, fall: function () { fall(o.fall); }, dead: o.over === 'p' }); if (o.fall) fall(o.fall);
+          stay = i === 2; yield* T.win(i, m, { hit: function () { if (!stay) hold(o.held); }, calm: function () { stay = false; A.wide(false); }, fall: function () { fall(o.fall); }, dead: o.over === 'p' }); stay = false; if (o.fall) fall(o.fall);
         } else {
-          yield* T.lose(i, sealed.move, { fall: function () { fall(o.fall); }, hurt: function () { hurt(o); }, hit: function () {}, dead: o.over }); fall(o.fall); hurt(o);
+          stay = true; yield* T.lose(i, sealed.move, { fall: function () { fall(o.fall); }, hurt: function () { stay = false; hurt(o); }, hit: function () {}, dead: o.over }); stay = false; fall(o.fall); hurt(o);
         }
         S.rSigil = S.pSigil = 'gone';
       }
-      on = false; held = 0; K.syncHp(); K.setLegal();
+      A.wide(false); on = false; held = 0; K.syncHp(); K.setLegal();
     }
     // The world has stopped. He seals an answer; the player has all the time there is.
     function* ask() {

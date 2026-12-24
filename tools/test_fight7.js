@@ -26,6 +26,7 @@ const verbose = process.argv.includes('--verbose');
 const M = [2, 3, 5, 6, 7];
 let PAIRS = [];                                                      // all ten pairs, each order used about as often
 M.forEach((a, i) => M.forEach((b, j) => { if (a < b) PAIRS.push((i + j) % 2 ? [b, a] : [a, b]); }));
+PAIRS = PAIRS.map((p, i) => i % 3 ? p.concat(M.filter(x => p.indexOf(x) < 0)[i % 3]) : p);      // two of three have five stages, as a mixed run does
 const fi = process.argv.indexOf('--forms');
 if (fi > 0) PAIRS = process.argv[fi + 1].split(';').map(p => p.split(',').map(Number));
 

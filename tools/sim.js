@@ -49,7 +49,7 @@ const BUCKETS = [[1, 10], [11, 50], [51, 200], [201, 1e9]];
 const BUCKET_NAMES = ['1-10', '11-50', '51-200', '201+'];
 
 const FACE_IDS = RUN.BOSSES.map(function (b) { return b.id; });
-const MAX_PHASES = RUN.BOSSES.reduce(function (m, b) { return Math.max(m, b.phases.length); }, 0);
+const MAX_PHASES = 5;                                 // a mixed run's last fight has five stages, any other four
 const HIST = 64;                                      // turns / decisive-exchange histograms: bins 0..63 (63 = 63 or more)
 // "insufficient sample" rules shared by the W/A lines and tools/sim_tables.js
 const SAMPLE = { chainArrivals: 30, sdChains: 6, pooledArrivals: 100 };
@@ -739,7 +739,7 @@ function newStats() {
     healHist: zeros(16), brkN: 0, brkNet: 0, brkDealt: 0, coinN: 0, coinNet: 0, nocoinN: 0, nocoinNet: 0,
     mirrorHeal: 0, ruptureP: 0, ruptures: 0, ruptDuels: 0, lockDuels: 0, ruptLost: 0, unlockRun: {}, ms: 0,
     coerced: 0, bell: 0, ph: [], ways: {},
-    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }, row: { n: 0, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, knot: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }   // the seventh fight as a whole
+    fightHist: zeros(HIST), fightWinHist: zeros(HIST), law: {}, fin: { S: 0, G: 0, F: 0 }, sureN: 0, sureWon: 0, mvt: {}, rule: {}, form: {}, wheel: {}, lead: {}, exch7: 0, stag7: 0, bet: { p: 0, r: 0, n: 0 }, late: { W: 0, L: 0, C: 0 }, hp7: [0, 1, 2, 3, 4, 5].map(function () { return zeros(40); }), hit7: zeros(13), hab: { n: 0, named: 0, won: 0 }, press: { n: 0, asked: zeros(3), won: 0, clash: 0, lost: 0, out: 0, fell: 0, ended: 0 }, row: { n: 0, links: 0, fell: { p: 0, r: 0 }, sum: { p: 0, r: 0 }, ended: { p: 0, r: 0 } }, knot: { n: 0, links: 0, out: 0, fell: { p: 0, r: 0, x: 0 }, sum: { p: 0, r: 0, x: 0 }, ended: { p: 0, r: 0 } }   // the seventh fight as a whole
   };
   for (let k = 0; k <= 8; k++) s.seg.push(newSeg());
   for (let k = 0; k <= MAX_PHASES; k++) s.ph.push(newSeg());
@@ -1169,7 +1169,7 @@ function runChain(job) {
         fightTurns += run.duel.p.moves.length;
         st.fightHist[Math.min(HIST - 1, fightTurns)]++;
         if (winner === 'p') st.fightWinHist[Math.min(HIST - 1, fightTurns)]++;
-        [[st.form, run.form7.slice(1, 3).join(',')], [st.wheel, run.wheel7.join('')], [st.lead, run.lead7]].forEach(function (x) {
+        [[st.form, run.form7.slice(1, -1).join(',')], [st.wheel, run.wheel7.join('')], [st.lead, run.lead7]].forEach(function (x) {
           const y = x[0][x[1]] || (x[0][x[1]] = { n: 0, w: 0 });
           y.n++; if (winner === 'p') y.w++;
         });
