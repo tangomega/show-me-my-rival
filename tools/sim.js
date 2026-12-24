@@ -365,7 +365,7 @@ function chooseBlow(run) {
 }
 // The merciful route (R.Altar, soul G): the word a bot gives, the one he believes least, and how often it then keeps it.
 const KEEPS = 0.85;
-function wordOf(duel) { const s = ALTAR.soul(duel), l = C.legal(duel, 'p'); return l.reduce(function (a, b) { return s.belief[b] < s.belief[a] ? b : a; }); }
+function wordOf(duel) { const s = ALTAR.soul(duel), l = C.legal(duel, 'p'); if (s.guess) return l[0]; return l.reduce(function (a, b) { return s.belief[b] < s.belief[a] ? b : a; }); }
 // The recital: how often a bot remembers what it did (nothing tells it). --set recall=0.7
 let RECALL = 0.7;
 function randomRelic(rng) { return function (owned) { return owned.length ? rng.pick(owned) : null; }; }
@@ -1051,7 +1051,7 @@ function runChain(job) {
       const cq = { ctx: ctx, payoff: payoff, legalR: legalR, legalP: legalP, exploit: cfg.exploit, honestyBase: cfg.honesty, rng: rng };
       if (noStance) cq.noTell = true;                                   // as scenes/duel.js turn()
       if (duel.mimic) cq.mimic = C.ctx(duel, 'r');
-      if (duel.altar && duel.altar.soul === 'G' && !duel.altar.word) ALTAR.give(duel, wordOf(duel));
+      if (duel.altar && (duel.altar.soul === 'G' || duel.altar.guess) && !duel.altar.word) ALTAR.give(duel, wordOf(duel));
       const sealed = duel.altar ? ALTAR.seal(duel, brain, cq) : TR.seal(duel, brain, cq);
       const kn = duel.altar ? ALTAR.known(duel) : null;
       const hidden = noStance || sealed.tell === null || (!!duel.altar && !sealed.shown);       // a string may hide a stance

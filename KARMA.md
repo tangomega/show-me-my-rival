@@ -23,7 +23,7 @@ There is no neutral button: neutral is what mixing gives. The challenge of a roo
 | 5 | stage 2, by the same table; and how the last stage begins (`replay`) |
 | 6 | the rule his last stage (5) brings back |
 
-A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, fight 5 last, and what fight 5 chose is met first, so the newest choice shows soonest. A mixed run has five stages, a pure route four, a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
+A place is fought once: where an earlier fight has called it already, `placeOf` gives the next one of that character (`PLACES`: the Storm or the Thief). Fight 2 chooses first, fight 5 last, and what fight 5 chose is met first, so the newest choice shows soonest. A mixed run and a pure route have five stages, a save from before keeps its own. Read the last one as `form7[form7.length - 1]`.
 
 27 orders under two openings; 729 combinations. `tools/test_karma.js` checks that no two make the same fight, so changing any one ending changes it.
 
@@ -39,11 +39,13 @@ A place is fought once: where an earlier fight has called it already, `placeOf` 
 
 ## The pure routes (six of a kind)
 
-No wheel, no habits, no rule of a place. Four stages each, a place and a body of their own (ART7.md, stages 8 to 10).
+No wheel, no habits, no rule of a place. Five stages each, a place and a body of their own (ART7.md, stages 8 to 10).
 
 - **Ruthless.** Every hit in a row deals 1 more, his and yours. Every exchange you lose costs a breath, a win gives one back, a clash neither, and without breath it costs 2 HP. The blow that has just hit you mostly comes again (`AGAIN`): answering it is the skill of the fight. In stages 1 and 2 a line says so, after that you have to remember it. In stages 3 and 4 he shows no stance after two hits in a row. There is no clock (DESIGN.md, ruling 20). **The row** (`src/game/red7.js`, at most twice in each of stages 2 to 4): the second hit in a row, yours or his, does not land. It hangs over the one it was meant for, every exchange adds to it, and a win makes it yours. After four exchanges it falls on whoever is under it; before that you can let yours fall, or give way under his and take half. State: `duel.altar.red` and `reds`; the scene is `scene7_red.js` (your move picks one of three ways through each exchange), the screen `_red7.js`.
-- **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs all trust and 2 HP, unless it spared him a hit. From stage 2 on the same word twice in a row is worth 1 less. Full trust ends the stage; the light in the sky counts all four. In stages 3 and 4 his stance is always true. He does not bleed here. Once a stage, a kept word that would kill him stops at 1 health (`altar.back`); the next one kills. Killing him ends the route (`run.broke7`) and the game skips the last choice. In stage 4, close to full trust, he is left with 1 health once and his next move is one your word beats (`altar.frail`): keeping it kills him, so everybody has to lie once and pays 2 trust (`SPARED`).
-- **Deceitful.** Most of his stances are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. Three of his deaths are pretended (`FEIGNS`). The signs change after three lies caught, not after a death. A clash is free only against a lie you did not follow, and only once in a row; once the sign is found every clash is. In stage 3 it is your own death that is pretended, in stage 4 the end of the run.
+- **Merciful.** You give your word before he moves, then keep it or not. A kept word earns trust, double if it cost health. A broken one costs half the trust and 2 HP, unless it spared him a hit. From stage 2 on the same word twice in a row is worth 1 less. Full trust ends the stage; the light in the sky counts all four. In stages 3 and 4 his stance is always true. He does not bleed here. Once a stage, a kept word that would kill him stops at 1 health (`altar.back`); the next one kills. Killing him ends the route (`run.broke7`) and the game skips the last choice; nothing heals you on the way to what comes next, and that has 8 health more (`BETRAYED`). On the map the mark slides out of the corner. In stage 5, close to full trust, he is left with 1 health once and his next move is one your word beats (`altar.frail`): keeping it kills him, so everybody has to lie once and pays 2 trust (`SPARED`).
+- **Deceitful.** Most of his stances are lies. One of the signs on his body never comes with a true one; a sign seen with the truth is crossed out. Three of his deaths are pretended (`FEIGNS`). The signs change after three lies caught, not after a death. A clash is free only against a lie you did not follow, and only once in a row; once the sign is found every clash is. In stage 3 it is your own death that is pretended, in stage 5 the end of the run.
+
+**Stage 4 of each has a rule of its own.** Ruthless (`SHARED`): one life for two, what one loses the other gets, until one has all of it. Merciful (`BLEEDS`, `BIND`): the Rival loses 1 health a turn, a kept Guard gives it 3, and full trust has to come before it bleeds to death. Deceitful (`BLUFF`): you show the stance (`altar.word`) and he guesses the truth, the lie or the lie behind the lie; `altar.guess` is what he expects, it is on the screen, and he learns from what you did (`LEARN`).
 
 ## What stays
 
@@ -55,7 +57,7 @@ The fires show whom you spared and whom you did not. `R.Forge.landing` puts ever
 
 | route | good | without it | exchanges in a win |
 |---|---|---|---|
-| ruthless | 32% | not measured again | 26 |
+| ruthless | 38% | not measured again | 26 |
 | merciful | 36% | not measured again | 28 |
 | deceitful | 33% | not measured again | 34 |
 | mixed (eight runs) | 32 to 57% | 0 to 16% | 45 to 48 |

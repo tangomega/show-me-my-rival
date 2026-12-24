@@ -19,9 +19,9 @@ console.log('== 1. every ending sets a piece of its own');
   for (let n = 0; n < 729; n++) {
     const s = [0, 1, 2, 3, 4, 5].map(i => W[Math.floor(n / Math.pow(3, i)) % 3]).join(''), f = K.form(scars(s)); all.add(f.join());
     const want = []; for (const b of s[1] + s[2] + s[4]) want.push(K.placeOf(b, want));
-    if (/^(.)\1{5}$/.test(s)) { eq(f, [1, want[0], want[1], 4], 'a pure route has four stages'); sigs[s] = sig(at7(s, 1)); continue; }
+    if (/^(.)\1{5}$/.test(s)) { eq(f, [1, want[0], want[1], want[2], 4], 'a pure route has five stages'); sigs[s] = sig(at7(s, 1)); continue; }
     eq(f, [s[0] === 'S' ? 8 : 1].concat(want.slice().reverse(), 4), 'form of ' + s); eq(new Set(f).size, 5, 'no place twice');
-    for (const b of W) if (b !== s[4]) { const g = K.form(scars(s.slice(0, 4) + b + s[5])); ok(g[1] !== f[1] && (g.length < 5 || g[2] === f[2] && g[3] === f[3]), 'fight 5 alone changes stage 2: ' + s + ' / ' + b); }
+    for (const b of W) if (b !== s[4]) { const g = K.form(scars(s.slice(0, 4) + b + s[5])); ok(g[1] !== f[1] && (K.pure(scars(s.slice(0, 4) + b + s[5])) || g[2] === f[2] && g[3] === f[3]), 'fight 5 alone changes stage 2: ' + s + ' / ' + b); }
     sigs[s] = sig(at7(s, 1));
   }
   eq(all.size, 57, '27 middles under two openings, and the three pure ones');
@@ -73,7 +73,7 @@ console.log('== 4. the three pure routes');
 {
   const T = K.TUNE, br = () => R.Brain.create({}), go = (k, st) => { const run = at7(k.repeat(6), 1); for (let q = 2; q <= st; q++) { run.duel.over = 'p'; RUN.startPhase(run, q, { finish: k }); } return run; };
   const turn = (d, pm, rm, honest, tell) => { C.beginTurn(d); if (honest !== undefined) d.intel = { honest: honest, tell: tell }; return C.resolve(d, pm, rm, { unchecked: true }); };
-  for (const k of M) for (let st = 1; st <= 4; st++) {
+  for (const k of M) for (let st = 1; st <= 5; st++) {
     const run = go(k, st), a = run.duel.altar; eq([a.soul, a.stage, a.wheel, a.owed, a.habit, a.play, A.sane(a)], [k, st, null, 0, null, null, true], 'route ' + k + st); eq(RUN.cfg(run, run.duel).cards, K.CARDS[k][st], 'and its cards');
   }
   ok(M.every(k => at7(k.repeat(5) + (k === 'S' ? 'G' : 'S'), 1).duel.altar.soul === null), 'five of a kind are not a route');
@@ -81,16 +81,25 @@ console.log('== 4. the three pure routes');
   { const d = go('S', 1).duel; d.p.hp = d.p.maxHp = d.r.hp = d.r.maxHp = 60; turn(d, 'S', 'G'); turn(d, 'S', 'G'); eq([d.altar.rage, d.altar.fury], [2, 0], 'his row grows'); d.p.hp = 40; turn(d, 'G', 'S'); eq([d.altar.rage, d.altar.fury, d.p.hp], [0, 1, 40], 'one hit of yours ends it'); d.p.status.guardBroken = 0; turn(d, 'G', 'S'); eq(d.p.hp, 40 + T.FEED, 'the second in a row feeds you'); }
   // merciful: words
   { const d = go('G', 1).duel, w = (m, pm, rm) => { d.p.status.fortify = 0; d.p.hp = d.p.maxHp = 60; d.r.hp = d.r.maxHp = 30; d.p.status.guardBroken = d.r.status.guardBroken = 0; d.p.status.sealed = { S: 0, G: 0, F: 0 }; C.beginTurn(d); ok(A.give(d, m) && !A.give(d, 'S'), 'a word is given once'); return C.resolve(d, pm, rm, { unchecked: true }); };
-    let r = w('S', 'S', 'G'); eq(d.altar.trust, T.PAID, 'a word kept at a cost'); r = w('G', 'G', 'S'); eq(d.altar.trust, T.PAID + T.KEPT, 'a word kept'); ok(r.dmgR <= T.PROMISED, 'a promised blow is a light one'); eq(d.altar.word, null, 'the next turn asks again');
-    r = w('S', 'F', 'S'); eq(d.altar.trust, 0, 'a broken word'); ok(r.events.some(e => e.t === 'broken_word') && d.p.hp <= 60 - T.BROKEN, 'costs health'); d.altar.trust = 3; r = w('F', 'G', 'G'); eq([d.altar.trust, r.events.some(e => e.t === 'spared')], [3, true], 'a lie that spares him is forgiven');
+    let x, r = w('S', 'S', 'G'); eq(d.altar.trust, T.PAID, 'a word kept at a cost'); r = w('G', 'G', 'S'); eq(d.altar.trust, T.PAID + T.KEPT, 'a word kept'); ok(r.dmgR <= T.PROMISED, 'a promised blow is a light one'); eq(d.altar.word, null, 'the next turn asks again');
+    x = d.altar.trust; r = w('S', 'F', 'S'); eq(d.altar.trust, Math.floor(x / 2), 'a broken word costs half the trust'); ok(r.events.some(e => e.t === 'broken_word') && d.p.hp <= 60 - T.BROKEN, 'costs health'); d.altar.trust = 3; r = w('F', 'G', 'G'); eq([d.altar.trust, r.events.some(e => e.t === 'spared')], [3, true], 'a lie that spares him is forgiven');
     d.altar.trust = d.altar.need - 1; r = w('G', 'G', 'G'); eq([d.over, r.finish, d.altar.slain], ['p', 'trust', false], 'full trust ends the stage'); }
-  { const run = go('G', 1), d = run.duel; d.p.hp = 40; d.r.hp = 1; d.r.status.fortify = 0; d.r.counters.grudge_G = 0; C.beginTurn(d); A.give(d, 'S'); C.resolve(d, 'S', 'F', { unchecked: true }); eq([d.over, d.r.hp, d.altar.back], [null, 1, true], 'once a night a word kept stops short of its life'); C.beginTurn(d); A.give(d, 'S'); C.resolve(d, 'S', 'F', { unchecked: true }); eq([d.over, d.altar.slain], ['p', true], 'he can die of it'); RUN.startPhase(run, 2, { finish: 'S' }); eq([run.broke7, run.duel.altar.soul], [true, null], 'and then it is a fight like any other'); }
+  { const run = go('G', 1), d = run.duel; d.p.hp = 40; d.r.hp = 1; d.r.status.fortify = 0; d.r.counters.grudge_G = 0; C.beginTurn(d); A.give(d, 'S'); C.resolve(d, 'S', 'F', { unchecked: true }); eq([d.over, d.r.hp, d.altar.back], [null, 1, true], 'once a night a word kept stops short of its life'); C.beginTurn(d); A.give(d, 'S'); C.resolve(d, 'S', 'F', { unchecked: true }); eq([d.over, d.altar.slain], ['p', true], 'he can die of it'); d.p.hp = 9; RUN.startPhase(run, 2, { finish: 'S' }); eq([run.broke7, run.duel.altar.soul, run.duel.p.hp], [true, null, 9], 'then it is a fight like any other, and nothing heals you'); ok(run.duel.r.hp === run.duel.r.maxHp && run.duel.r.hp > d.r.maxHp && run.duel.r.hp > T.BETRAYED, 'what comes for you is whole: ' + run.duel.r.hp + ' of ' + run.duel.r.maxHp); }
   // deceitful: the sign never comes with the truth, and he dies twice
   { const rng = R.RNG.create(77); let lies = 0, shown = 0, bad = 0, n = 0;
-    for (let st = 1; st <= 4; st++) { const d = go('F', st).duel, b = br(); eq(d.altar.liar.all.length, T.SIGNS[st], 'signs of stage ' + st); for (let i = 0; i < 400; i++) { d.altar.liar.now = null; d.turn = 2 + i; const x = seal(d, b, rng), it = d.altar.liar.now.indexOf(d.altar.liar.it) >= 0; n++; if (!x.honest) { lies++; if (it) shown++; } else if (it) bad++; } }
+    for (const st of [1, 2, 3, 5]) { const d = go('F', st).duel, b = br(); eq(d.altar.liar.all.length, T.SIGNS[st], 'signs of stage ' + st); for (let i = 0; i < 400; i++) { d.altar.liar.now = null; d.turn = 2 + i; const x = seal(d, b, rng), it = d.altar.liar.now.indexOf(d.altar.liar.it) >= 0; n++; if (!x.honest) { lies++; if (it) shown++; } else if (it) bad++; } }
     eq(bad, 0, 'the true sign never comes with a true stance'); ok(lies / n > 0.45 && lies / n < 0.68 && shown / lies > 0.7, 'he lies ' + lies + ' of ' + n + ', signed ' + shown);
     const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 60; d.r.hp = 1; let r = turn(d, 'S', 'F', true, 'F'); eq([d.over, r.feigned, d.r.hp], [null, true, T.FEIGN], 'the first death is pretended'); d.r.hp = 1; d.r.status.guardBroken = 0; r = turn(d, 'G', 'S', true, 'S'); eq(d.over, 'p', 'the second is not'); }
   { const cost = (tell, pm, rm) => { const d = go('F', 1).duel; d.p.hp = d.p.maxHp = 40; turn(d, pm, rm, tell === rm, tell); return 40 - d.p.hp; }, x = T.CLASH_F[1]; eq([cost('S', 'S', 'S'), cost('S', 'F', 'F'), cost('S', 'G', 'G')], [x, 0, x], 'a clash is free only when a lie was not believed'); }
+  // the fifth stages. Ruthless: one life for two
+  { const d = go('S', T.SHARED).duel; d.p.hp = 10; d.r.hp = 10; d.p.maxHp = d.r.maxHp = 60; d.p.status.fortify = d.r.status.fortify = 0; let r = turn(d, 'S', 'F'); ok(r.dmgR > 0, 'a hit'); eq([d.p.hp, d.r.hp], [10 + r.dmgR, 10 - r.dmgR], 'what he loses is yours'); const a = d.p.hp, b = d.r.hp; r = turn(d, 'S', 'G'); eq([d.p.hp, d.r.hp], [a - r.dmgP, b + r.dmgP], 'and what you lose is his'); }
+  // merciful: it bleeds, and a kept Guard binds it
+  { const t = (pm, rm, word, hp) => { const d = go('G', T.BLEEDS).duel; d.p.hp = d.p.maxHp = 60; d.r.hp = hp; d.r.status.fortify = 0; C.beginTurn(d); A.give(d, word); C.resolve(d, pm, rm, { unchecked: true }); return [d.r.hp, d.over, d.altar.slain]; };
+    eq(t('S', 'S', 'S', 5), [4, null, false], 'one health a turn'); eq(t('G', 'G', 'G', 3), [6, null, false], 'a kept Guard gives three'); eq(t('G', 'F', 'G', 3)[0], 6, 'also when it hurts you'); eq(t('S', 'S', 'S', 1), [0, 'p', true], 'and it can die of it'); }
+  // deceitful: the stance is yours
+  { const rng = R.RNG.create(5), n = { T: 0, L: 0, D: 0 }; for (let i = 0; i < 3000; i++) { const d = go('F', T.BLUFF).duel; C.beginTurn(d); ok(A.give(d, 'S'), 'a stance is shown'); const x = seal(d, br(), rng); ok(!x.shown, 'he shows none'); n[A.bluff('S', M.filter(m => R.LOSES_TO[m] === x.move)[0])]++; }
+    M.forEach((m, i) => { const k = 'TLD'[i]; ok(Math.abs(n[k] / 3000 - T.GUESS[k]) < 0.04, 'he expects ' + k + ' as often as the bar says: ' + n[k]); });
+    const d = go('F', T.BLUFF).duel; d.p.hp = d.p.maxHp = d.r.hp = d.r.maxHp = 60; C.beginTurn(d); A.give(d, 'S'); const r = C.resolve(d, 'F', 'G', { unchecked: true }); ok(r.bought && d.altar.guess.L > T.GUESS.L && d.altar.word === null, 'a lie believed hits harder, and he learns'); ok(Math.abs(d.altar.guess.T + d.altar.guess.L + d.altar.guess.D - 1) < 1e-9, 'the bars add up'); }
   // reload anywhere
   for (const k of M) { const d = go(k, 3).duel; eq(A.sane(JSON.parse(J(d.altar))), true, 'a reload of route ' + k); }
 }

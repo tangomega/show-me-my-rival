@@ -560,7 +560,7 @@ section('13. The forge, the form and the opening');
     const om = RUN.omen(run), k7 = R.Karma.form(f.scars); ok(J(run) === before, 'omen() writes nothing');
     const twin = rt(run); RUN.build7(run); RUN.build7(twin); eq([run.form7, run.wheel7, run.lead7], [twin.form7, twin.wheel7, twin.lead7], 'the same run builds the same fight');
     if (om) { ok(run.form7[1] === om, 'what it says at the last fire comes: ' + om + ' in ' + run.form7); }
-    const fm = run.form7; ok(fm[0] === (R.Karma.blow(f.scars, 1) === 'S' && !R.Karma.pure(f.scars) ? 8 : 1) && fm[fm.length - 1] === 4 && fm.length === (R.Karma.pure(f.scars) ? 4 : 5) && fm.slice(1, -1).every((x, i, l) => l.indexOf(x) === i) && fm.slice(1, -1).every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
+    const fm = run.form7; ok(fm[0] === (R.Karma.blow(f.scars, 1) === 'S' && !R.Karma.pure(f.scars) ? 8 : 1) && fm[fm.length - 1] === 4 && fm.length === 5 && fm.slice(1, -1).every((x, i, l) => l.indexOf(x) === i) && fm.slice(1, -1).every(x => RUN.MIDDLE.indexOf(x) >= 0), 'form ' + fm);
     eq(fm, k7, 'the endings of fights 2, 3 and 5 are its middle');
     if (fm.length === 5) forms[fm.slice(1, -1)] = (forms[fm.slice(1, -1)] || 0) + 1; fm.slice(1, -1).forEach(x => { seen[x] = (seen[x] || 0) + 1; }); runs++;
     const was = J([run.form7, run.wheel7, run.lead7]); s.moves = { S: 0, G: 0, F: 99 }; run.kills = ['F', 'F', 'F', 'F', 'F', 'F']; RUN.build7(run); RUN.startDuel(run); eq([run.form7, run.wheel7, run.lead7], JSON.parse(was), 'copied once, never recomputed');
