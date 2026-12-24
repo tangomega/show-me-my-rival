@@ -83,7 +83,7 @@
         if (!w) o.hit = c ? 'CLASH' : 'HIT 0';
         x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
         if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
-        o.dead = !!w && w.dead && !!soul.kind() || !!l && l.dead || !!c && c.dead && !!soul.kind();
+        o.dead = !!w && w.dead && soul.kind() === 'G' || !!l && l.dead || !!c && c.dead && !!soul.kind();
         o.c = !w ? 9 : 21;
         end = S.form.last ? 'ENDS IT' : 'IT FALLS';      // a stage he loses is not the end of him
         if (a.six && w) {
@@ -348,6 +348,7 @@
         if (e.t === 'bleed') { K.hurt(e.side, e.n || 1); num(e.side, '-' + (e.n || 1), 19); if (e.side === 'p' && soul.kind()) word(R.Text.karma.bled, 19); a.white = 40; st.kit.blood(a.x, -24, 5, -Math.PI / 2); sfx('hit', { pitch: 0.6 }); yield 0.16; }
         else if (e.t === 'steal') yield* theft(e.move);
         else if (e.t === 'five') yield* turning(e.k);
+        else if (e.t === 'tempts') { word(R.Text.karma.tempts + S.duel.altar.tempt, 30, true); K.say(K.taunt('tempts'), true); read(); yield 0.6; }
         else if (e.t === 'half') { yield* soul.turn(e); cards(['half_' + e.k + e.stage]); read(); }
         else side(e);
       }

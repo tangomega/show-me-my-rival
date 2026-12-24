@@ -51,7 +51,7 @@
       var c = MCOL[e.k];
       turning = true; S.bub = null; k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
       api.read(); turning = false; E.flash(c, 0.16); k.shake(e.k === 'S' ? 5 : 2); k.dark(0); k.ring(V.x, -28, 90, 1, 0.5, c, 5);
-      turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* gesture(e.k); turnOf = null; k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V);
+      turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(gesture(e.k)); turnOf = null; k.play(P, 'idle'); k.play(V, 'idle'); k.face(P); k.face(V);
       if (e.k !== 'G' && !(e.k === 'S' && e.stage === R.Karma.TUNE.SHARED)) word(T.wind, 28);
     };
     // What the two do while the place changes round them and the new rule is read: three seconds
@@ -182,6 +182,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     api.after = function* (res) {
       var ev = res.events, e, i;
       api.read();
+      if (has(ev, 'dmg', 'tie')) word(T.tie2, 19, true);
       if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);
       if ((e = has(ev, 'kept'))) { trustT = 0.6; word(e.same ? T.same : e.n > 1 ? T.paid : T.kept, e.same ? 22 : e.n > 1 ? 21 : 28, e.n > 1); num('r', T.trust + ' +' + e.n, 21, false, 14); sfx('bell', { pitch: 1.1 + S.duel.altar.trust * 0.06, vol: 0.6 }); k.ring(V.x, -30, 40, 1, 0.5, 28, 2); if (!res.over && R.Game.crng.chance(0.4)) K.say(K.taunt(e.n > 1 ? 'kept_hurt' : 'kept')); yield 0.2; }
       if (has(ev, 'toyed')) { word(T.toyed, 30, true); sfx('mind', { pitch: 0.5 }); K.say(K.taunt('toyed'), true); yield 0.9; }
@@ -204,13 +205,13 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     // He dies very well. The screen believes him, too.
     // And never twice the same way: first his death, then yours, then the end of the run itself.
     function* feigned(n) {
-      var i, AU = R.Audio, stage = S.duel.altar.stage, was = S.duel.p.hp;
-      if (stage === 3) {                       // it is you who falls
+      var i, AU = R.Audio, stage = S.duel.altar.stage, fake = S.duel.altar.fake, was = S.duel.p.hp;
+      if (fake === undefined ? stage === 3 : fake === 'you') {                       // it is you who falls
         S.bub = null; k.reset(); if (AU) AU.music(null, 0.4); k.play(V, 'stagger', 0.3); yield 0.5; k.cut(V, 'slash2', 0.06); k.impact(1, 1, 10, 19); sfx('final_blow'); P.white = 20; k.shake(5);
         S.hp.p = S.lag.p = 0; K.hpText(); k.play(P, 'death', 0.9, 2); S.hp.r = S.lag.r = n; api.lie = 0.01; api.lieAs = ['YOU LOST', 'IT SAW YOU COMING']; yield 2.6;
         api.lie = 0; sfx('mind', { pitch: 0.4 }); E.flash(30, 0.12); k.play(P, 'rise', 0.5); S.hp.p = S.lag.p = was; K.hpText(); K.syncHp(); word(T.feignYou, 30, true); K.say(K.taunt('feign_you'), true); if (AU) AU.music(S.form.music, 0.6); yield 1.2; k.play(P, 'idle'); k.play(V, 'idle'); return;
       }
-      if (stage === 5) api.lieAs = ['SEVEN OF SEVEN', 'TAP TO GO ON']; else api.lieAs = null;
+      api.lieAs = (stage === 5 ? T.fakeEnd : T.fakeWin)[fake > 0 ? fake : 0];
       S.hp.r = S.lag.r = 0; K.hpText(); S.bub = null;
       k.reset(); k.play(V, 'death', 0.7, 2); sfx('final_blow'); k.shake(4); if (AU) AU.music(null, 0.6); api.lie = 0.01;
       yield 2.2;

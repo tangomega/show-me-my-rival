@@ -686,7 +686,7 @@
       run.fin7[k - 1] = fin;
     }
     var cold = !!(oa && oa.slain) && !rebuild;      // the Rival that trusted you is dead: nothing heals you, and what comes for you is whole
-    if (fin === 'G' && !cold) { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
+    if (fin === 'G' && !cold) { var gift = R.Altar.breathe(p, oa && oa.soul === 'G' ? R.Karma.TUNE.HEAL_G : phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
     if (!rebuild && !cold && p.boons.indexOf('vow_G') >= 0 && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
     if (!rebuild && !cold && !R.Karma.pure(run.scars) && phaseCount(run) === 5) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
     if (!rebuild && !cold && !soul7(run) && p.hp < Math.min(T.LOW, p.maxHp)) { healed += Math.min(T.LOW, p.maxHp) - p.hp; p.hp = Math.min(T.LOW, p.maxHp); }
@@ -703,9 +703,8 @@
       for (key in old.r.charges) r.charges[key] = old.r.charges[key];
     }
     applySpent(r, s.spent.r);
-    if (soul7(run) === 'S' && k === R.Karma.TUNE.SHARED && !rebuild) {      // one life for two: a little more of it yours
-      var life = R.Karma.TUNE.LIFE;
-      p.hp = Math.min(p.maxHp, Math.round(life * 0.6)); r.maxHp = life; r.hp = life - p.hp;
+    if (soul7(run) === 'S' && k === R.Karma.TUNE.SHARED && !rebuild) {      // one life for two: a little more of it yours: yours is what you bring
+      r.hp = Math.max(8, Math.round(p.hp * R.Karma.TUNE.LIFE / (1 - R.Karma.TUNE.LIFE))); r.maxHp = r.hp + p.hp;
     }
     run.phase = k;
     run.stage = 'duel';

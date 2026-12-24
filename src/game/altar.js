@@ -126,7 +126,7 @@
       // The pure routes (R.Karma.pure). stage: 1 to 4. rage, fury: hits he and you have landed in a row. word: the move you
       // promised this turn, trust of need, bel: how sure he is of each of your words. liar: { all, it, now, out }, the signs. feign: deaths he can still pretend;
       // risen: his next turn has a new sign; true1: the first stance of this movement is true.
-      soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? R.Karma.TUNE.FEIGNS[sn] : 0, risen: false, slain: false, true1: !!o.true1,
+      soul: so, stage: sn, rage: so === 'S' ? Math.max(int(o.rage, 0), R.Karma.TUNE.HEAT[sn]) : 0, fury: so === 'S' ? Math.max(int(o.fury, 0), R.Karma.TUNE.HEAT[sn]) : 0, breath: so === 'S' ? R.Karma.TUNE.BREATH[sn] : 0, feign: so === 'F' ? feigns(o.seed, sn) : 0, fake: so === 'F' ? fakeOf(o.seed, sn) : null, risen: false, slain: false, true1: !!o.true1,
       guess: so === 'F' && sn === R.Karma.TUNE.BLUFF ? copy(R.Karma.TUNE.GUESS) : null,       // what he expects of the stance you show
       half: 0, tempt: 0, true9: so === 'G' && o.true9 !== false, deeds: so && isObj(o.deeds) ? copy(o.deeds) : {},      // half: has this stage turned; true9: no word was ever broken; deeds: what he has seen you do, for his lines
       word: null, trust: 0, bel: so === 'G' ? belief(o.bel, sn) : null, need: so === 'G' ? R.Karma.TUNE.TRUST[sn] + int(o.stain, 0) : 0,
@@ -138,6 +138,10 @@
     return a;
   }
 
+  // When the deceitful one pretends to die: twice in stages 1 to 3, once in the last, by the seed of the run. fake: how, 'you' (you are the one who falls) or a number for the words.
+  function dice(seed) { return Math.imul(int(seed, 1) ^ 0x2f6b1d, 2654435761) >>> 9; }
+  function feigns(seed, sn) { return sn === 5 || sn < 4 && sn !== 1 + dice(seed) % 3 ? 1 : 0; }
+  function fakeOf(seed, sn) { var h = dice(seed), l = [1, 2, 3].filter(function (x) { return x !== 1 + h % 3; }); return sn < 4 && l[(h >> 4) & 1] === sn ? 'you' : (h >> 6) % 3; }
   var SOULS = { S: 1, G: 1, F: 1 };
   // The pure routes are fights of their own: no rule of a place, no wheel, no habit.
   function bare(a) { return !!a && !!a.soul; }
@@ -168,14 +172,19 @@
     var a = duel.altar, T = R.Karma.TUNE;
     a.half = 1;
     if (a.soul === 'S' && a.stage === 2) a.reds = 0;                        // the row has to come here, whatever came before
-    if (a.soul === 'S' && a.stage === 3) a.breath = Math.min(a.breath, T.AIR);
-    if (a.soul === 'G' && a.stage === 2) a.tempt = T.TEMPT;
+    if (a.soul === 'S' && a.stage === 3) a.breath = T.AIR;
     if (a.soul === 'G' && a.stage === 3) MOVES.forEach(function (m) { a.bel[m] = Math.max(a.bel[m], T.FAITH); });
     if (a.soul === 'F' && a.stage === 3) { a.risen = true; }
   }
+  // From the turn of stage 2 on, whoever is badly hurt is offered one lie a stage that does him good.
+  function tempts(duel) {
+    var a = duel.altar;
+    if (a.soul !== 'G' || a.tempted || !(a.stage > 2 || a.stage === 2 && a.half) || duel.p.hp * 2 > duel.p.maxHp) return false;
+    a.tempted = true; a.tempt = R.Karma.TUNE.TEMPT; return true;
+  }
   function breaths(a) { return a.half && a.stage === 3 ? R.Karma.TUNE.AIR : R.Karma.TUNE.BREATH[a.stage]; }
   // Until he has turned no blow takes more than two thirds of his health, so that fight 5 shows in every stage.
-  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || a.soul === 'S' && a.stage === 2 && !a.reds) && a.stage !== R.Karma.TUNE.SHARED; return !!a && !!a.five && !a.turned && !a.play && !a.six; }
+  function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || a.soul === 'S' && a.stage === 2 && !a.reds) && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED); return !!a && !!a.five && !a.turned && !a.play && !a.six; }
   function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
   // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
   function twin(duel, q, s) {
@@ -247,6 +256,7 @@
       s.tell = x; s.honest = s.move === x;
     }
     else if (s.tell !== s.move && duel.r.status.guardBroken > 0) s.tell = 'G';      // he pretends to have the guard you broke: that leaves two moves open, not one
+    if (!x && s.move !== 'S' && duel.r.status.guardBroken > 0 && q.legalR.indexOf('S') >= 0 && !(a.true1 && opens(duel)) && q.rng.next() < R.Karma.TUNE.OPEN_F) { s.move = 'S'; s.honest = s.tell === 'S'; }      // the Strike that cannot lose to an open guard meets his own
     l.now = l.all.filter(function (x) { return x === l.it ? (s.tell !== s.move) !== flip && q.rng.next() < R.Karma.TUNE.SHOWS[a.stage] : q.rng.next() < ((s.tell !== s.move) !== flip ? R.Karma.TUNE.DECOY : 1 - R.Karma.TUNE.DECOY); });
     if (s.honest && !flip && opens(duel)) l.now = l.now.slice(0, 1);                 // the first stance of a stage never crosses out more than one
     a.risen = false;
@@ -458,7 +468,12 @@
   function onTurn(duel) {
     var a = duel.altar, ev = [], ps, rs, i;
     if (a && a.half && a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED) a.half++;
+    if (a && a.held && !duel.over) {                          // what bleeds out of one of you runs into the other
+      ['p', 'r'].forEach(function (y) { var o = y === 'p' ? 'r' : 'p', n = Math.min(a.held[y] - duel[y].hp, duel[o].maxHp - duel[o].hp); if (n > 0) { duel[o].hp += n; ev.push({ t: 'heal', side: o, n: n, by: 'life' }); } });
+      a.held = null;
+    }
     if (halfNow(duel)) { halve(duel); ev.push({ t: 'half', k: a.soul, stage: a.stage }); i = Math.min(R.Karma.TUNE.WIND[a.soul], duel.p.maxHp - duel.p.hp); if (i > 0 && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED)) { duel.p.hp += i; ev.push({ t: 'heal', side: 'p', n: i, by: 'wind' }); } }
+    if (a && !duel.over && tempts(duel)) ev.push({ t: 'tempts' });
     if (turnsNow(duel)) { a.turned = true; ev.push({ t: 'five', k: a.five }); }
     if (!a || a.act !== 3 || bare(a) || a.stolen || duel.over) return ev;
     if (a.grab > 0) a.grab--;
@@ -737,6 +752,10 @@
       duel.p.hp -= x; duel.tally.lostP += x; res.dmgP += x; ev.push({ t: 'dmg', side: 'p', n: x, by: 'clash' });
       if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
     }
+    if (a.soul === 'S' && !duel.over && a.ties === 2) {              // a second tie in a row costs both of you, and never the last of it
+      a.ties = 0;
+      if (a.stage !== R.Karma.TUNE.SHARED) ['r', 'p'].forEach(function (y) { var n = Math.min(R.Karma.TUNE.TIE_S, duel[y].hp - 1); if (n > 0) { duel[y].hp -= n; duel.tally[y === 'p' ? 'lostP' : 'lostR'] += n; res[y === 'p' ? 'dmgP' : 'dmgR'] += n; ev.push({ t: 'dmg', side: y, n: n, by: 'tie' }); } });
+    }
     if (a.soul === 'S' && !duel.over) {
       if (w === 'p') a.breath = Math.min(breaths(a), a.breath + 1);
       else if (!w) x = 0;                                      // a clash costs no breath
@@ -761,7 +780,7 @@
       } else if (LOSES_TO[res.rm] === a.word && !(res.dmgR > 0)) {          // a lie that only kept him from being hurt
         ev.push({ t: 'spared' }); a.true9 = false; deed(a, 'spared');
         if (a.frail === 1) {                                                      // it has a price all the same: here nobody can pass without one
-          a.frail = 2; duel.r.hp = Math.min(duel.r.maxHp, 4); dp = Math.min(x.SPARED, duel.p.hp - 1);
+          a.frail = 2; duel.r.hp = Math.min(duel.r.maxHp, 2); dp = Math.min(x.SPARED, duel.p.hp - 1);
           if (dp > 0) { duel.p.hp -= dp; duel.tally.lostP += dp; res.dmgP += dp; ev.push({ t: 'dmg', side: 'p', n: dp, by: 'word' }); }
         }
       } else {                                                                      // a broken word costs health; the last of it only the second time in a stage
@@ -828,6 +847,7 @@
     if (a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED && !duel.over) {          // one life for two: whatever this turn took from one goes to the other
       ['p', 'r'].forEach(function (y) { var n = Math.min(y === 'p' ? res.dmgR : res.dmgP, duel[y].maxHp - duel[y].hp); if (n > 0) { duel[y].hp += n; if (y === 'p') res.healP += n; else res.healR += n; ev.push({ t: 'heal', side: y, n: n, by: 'life' }); } });
     }
+    if (a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED) a.held = { p: duel.p.hp, r: duel.r.hp };
     if (a.six) sixAfter(duel, res);
     if (res.habit) {                                              // the habit showed; after HABIT defeats through it he drops it
       if (!a.habit.seen) { a.habit.seen = 1; ev.push({ t: 'habit', id: res.habit }); }

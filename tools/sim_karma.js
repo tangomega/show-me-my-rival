@@ -74,7 +74,7 @@ function keep(d, tell, w, rng, first) { if (d.altar.frail === 1) return C.legal(
   l.forEach(m => { f[m] = A.forecast(d, null, m, r); });
   const danger = m => f[m].dead || (f[m].over === 'p' && !(d.altar.trust + 2 >= d.altar.need) && f[m].r >= d.r.hp);
   if (first && rng.chance(0.25)) return rng.pick(l);
-  if (d.altar.tempt && d.altar.trust <= 5 && d.p.hp <= 12) { const s = l.filter(m => m !== w && !danger(m) && !(f[m].r > 0)); if (s.length) return s[0]; }
+  if (d.altar.tempt && d.altar.trust <= 6 && d.p.hp <= 10) { const s = l.filter(m => m !== w && !danger(m) && !(f[m].r > 0)); if (s.length) return s[0]; }
   if (st === T.BLEEDS && f[w].r > 0 && w !== 'G' && d.r.hp - f[w].r <= 2) { const s = l.filter(m => !(f[m].r > 0) && !danger(m)); if (s.length) return s[0]; }
   if (!danger(w)) return w;
   const safe = l.filter(m => !danger(m) && !(f[m].r > 0)); if (safe.length) return safe[0];
