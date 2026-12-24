@@ -26596,7 +26596,7 @@ run.fin7 = finsOf(run.fin7);
 run.fin7[k - 1] = fin;
 }
 if (fin === 'G') { var gift = R.Altar.breathe(p, phaseHealOf(D)); healed = gift.heal; p.hp += healed; p.status.fortify = gift.block; }
-if (!rebuild && R.Forge.vow(run) === 'G' && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
+if (!rebuild && p.boons.indexOf('vow_G') >= 0 && p.hp < p.maxHp) { healed += Math.min(R.Karma.TUNE.REST7, p.maxHp - p.hp); p.hp = Math.min(p.maxHp, p.hp + R.Karma.TUNE.REST7); }
 if (!rebuild && phaseCount(run) === 5) { var rest = Math.min(R.Karma.TUNE.MIX_REST[k], p.maxHp - p.hp); healed += rest; p.hp += rest; }
 if (!rebuild && oa && oa.soul === 'S') { healed = Math.min(R.Karma.TUNE.FELL, p.maxHp - p.hp); p.hp += healed; }
 r = rivalFighter(run, D);
@@ -28189,7 +28189,7 @@ m = S.choice; choosing = null; sfx('draw', { sec: 1.6 }); E.buzz(30);
 return m;
 }
 function healed() {
-var o = A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0), K = R.Karma.TUNE, more = (R.Forge.vow(run) === 'G' ? K.REST7 : 0) + (run.form7 && run.form7.length === 5 ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
+var o = A.breathe(S.duel.p, R.Run.PHASE2_HEAL || 0), K = R.Karma.TUNE, more = (S.duel.p.boons.indexOf('vow_G') >= 0 ? K.REST7 : 0) + (run.form7 && run.form7.length === 5 ? K.MIX_REST[S.duel.phase + 1] || 0 : 0);
 o.heal = Math.min(S.duel.p.maxHp - S.duel.p.hp, o.heal + more);
 return o;
 }
