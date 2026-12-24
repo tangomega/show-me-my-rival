@@ -18,8 +18,9 @@
   // how much less likely each further one is to be true.
   // CORNER: win `at` exchanges in a row and it is cornered: it hides its stance for one turn, and until it lands one or the
   // blades clash its hit deals `hit` more and yours `take` more: whoever wins the next one wins a lot.
+  // REVENGE: how often it then goes for the move that beats your last one, instead of choosing (the screen says so).
   // LUNGE: with its guard broken a side has nothing to lose: Strike against its Strike costs the other this much, but never its last health.
-  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
+  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, REVENGE = 0.35, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
   // ART: the heavy blow it gathers, in every room (ROOMS.md §1b). first, rest: exchanges before the first one and between two. wind: how many exchanges
   // it takes, before and after the room turned. locks: how many moves of yours it asks for. hit: what it deals, by fight; turned: more after the turn.
   // soft: where it hits less, for that room costs you enough already. stagger: what breaking it adds to your next hit. fear: how much a blow one exchange further away is worth to it.
@@ -226,7 +227,12 @@
   }
   // A stance and a move, as brain.commit makes them; without a guard by the rule above.
   function stand(brain, q, duel) {
-    if (hides(duel)) { q = blind(brain, q); q.tell = null; return q; }
+    if (hides(duel)) {
+      var r = blind(brain, q), m = LOSES_TO[duel.p.moves[duel.p.moves.length - 1]];
+      if (q.rng.next() < REVENGE && has(q.legalR, m)) r.move = m;
+      r.tell = null;
+      return r;
+    }
     if (q.legalR.length !== 2) return brain.commit(q);
     var s = blind(brain, q);
     s.honest = q.rng.next() < brain.honesty(q.honestyBase);
@@ -558,8 +564,8 @@
     t.sig = sig;                                                   // a wound this blow left behind ends it the same way
     n = duel.r.counters;                                           // one you spared: beaten with Guard often enough, it yields (R.Karma)
     if (w === 'p' && res.pm === 'G' && n.yield > 0 && duel.over !== 'r') {
-      n.yield--;
-      ev.push({ t: 'yield', n: n.yield });
+      if (n.yield > 1 || t.turned) n.yield--;                      // not before the room has turned: the last one has to be won after it
+      ev.push({ t: 'yield', n: n.yield, early: !t.turned && n.yield === 1 });
       if (!n.yield) { res.yielded = true; if (!duel.over) duel.over = 'p'; }
     }
     settle(duel, ev, sig);
