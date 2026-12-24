@@ -419,6 +419,7 @@
     if (!run || !duel || !sealed || !sealed.tell || sealed.shown === false || sealed.mirror || sealed.flurry || (sealed.beat !== null && sealed.beat !== undefined)) return null;
     if (sealed.two) return null;                       // two stances: one of them is a lie by the rule of the fight
     if (duel.n === 1 && !run.freeRoad || duel.altar && duel.altar.soul) return null;             // a pure route has signs of its own, or none
+    if (/[hew]\d/.test(turn)) return null;             // at the house, in the same second again and among the shapes the screen says how often it is true, and a sign would say something else
     var s = slips(run), h = R.RNG.hash([run.seed, duel.n, duel.phase, turn].join('.')), x = (h >>> 8) % 1000 / 1000, y = (R.RNG.hash('b' + h) >>> 8) % 1000 / 1000;
     var o = slipOdds(run, duel);
     if (sealed.habit && sealed.honest === false && !lied(sealed)) return null;

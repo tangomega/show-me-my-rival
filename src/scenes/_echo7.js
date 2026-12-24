@@ -3,7 +3,7 @@
 // it. His answer is a local of ask(), saved before the buttons light, like every seal of this fight.
 (function (R) {
   'use strict';
-  var MOVES = ['S', 'G', 'F'], COL = { S: 19, G: 28, F: 30 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, DOES = { S: 'STRIKES', G: 'GUARDS', F: 'FEINTS' }, C2 = { align: 'center' }, BIG = { align: 'center', shadow: 1, scale: 3 };
+  var MOVES = ['S', 'G', 'F'], COL = { S: 19, G: 28, F: 30 }, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, C2 = { align: 'center' }, BIG = { align: 'center', shadow: 1, scale: 3 };
   function hex(i) { return R.Pal.hex[i]; }
 
   // A: as for R.Knot7Scene
@@ -91,28 +91,21 @@
       g.fillStyle = hex(col(val)); g.fillRect(90 - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(90 - w, y - 3, 2 * w, 27);
       R.Font.draw(g, String(n), 90, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : col(val), BIG);
     }
-    // One column for each of his moves: what it does to those who stand there
-    function cell(g, x, r, q) {
-      R.Font.draw(g, 'IT ' + DOES[r], x, L.bandY + 5, COL[r], C2);
-      var a = q.add ? '+' + q.add + ' ' : '', n = q.broke.length, w = R.Font.width(a) + n * 9 + R.Font.width('GONE'), i, l;      // the past moves he breaks, as the buttons draw them
-      if (!n) { R.Font.draw(g, a ? '+' + q.add : 'NOTHING', x, L.bandY + 14, a ? 21 : 9, C2); return; }
-      l = x - (w >> 1); if (a) R.Font.draw(g, a, l, L.bandY + 14, 21); l += R.Font.width(a);
-      for (i = 0; i < n; i++) R.Art.sprite(g, 'mini_' + q.broke.charAt(i), l + i * 9, L.bandY + 14);
-      R.Font.draw(g, 'GONE', l + n * 9, L.bandY + 14, 19);
-    }
     function over(g) {
       var o, y = L.btnY - 34, p, c, w, i, s;
       if (!ask_ || !S.input) return;
       o = ask_.o; c = col(o.val);
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
-      if (o.list) for (i = 0; i < 3; i++) cell(g, 31 + i * 59, MOVES[i], o.by[MOVES[i]]); else R.Font.draw(g, 'NOBODY STANDS WITH YOU', 90, L.bandY + 9, 9, C2);
+      // Which of them would hit and which would break is on their own heads (scene7_echo.js), for the move he shows
+      R.Font.draw(g, o.val ? 'A TIE MAKES IT ' + (o.out + R.Echo7.TUNE.TIE) : 'A TIE CHANGES NOTHING', 90, L.bandY + 4, 9, C2);
+      R.Font.draw(g, !o.list ? 'NOBODY STANDS WITH YOU' : o.list.length === 1 ? 'YOUR LAST ' + WORD[o.list] + ' FIGHTS WITH YOU' : o.by[S.tell].hits || o.by[S.tell].broke ? 'GREEN HITS WITH YOU, RED BREAKS' : 'YOUR LAST MOVES FIGHT WITH YOU', 90, L.bandY + 14, 9, C2);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
-      R.Font.draw(g, o.val > 0 ? o.out + ' DAMAGE ON ITS WAY TO IT' : o.val < 0 ? o.out + ' DAMAGE ON ITS WAY TO YOU' : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 3, c, C2);
-      R.Font.draw(g, !o.list ? 'IT BROKE ALL OF YOUR PAST' : o.left === R.Echo7.TUNE.LINKS ? 'YOUR PAST MOVE PLAYS AGAIN' : 'YOUR PAST MOVES PLAY AGAIN', 90, L.arenaY + 13, 9, C2);
-      p = ['SHOWS', WORD[S.tell], 'TRUE ' + (S.slip && S.slip.k ? 0 : ask_.n) + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
+      R.Font.draw(g, 'PRESS ON, OR LET IT COME?', 90, L.arenaY + 3, 23, C2);
+      R.Font.draw(g, o.val > 0 ? o.out + ' DAMAGE ON ITS WAY TO IT' : o.val < 0 ? o.out + ' DAMAGE ON ITS WAY TO YOU' : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 13, c, C2);
+      p = ['SHOWS', WORD[S.tell], S.slip && S.slip.k ? 'A LIE' : 'TRUE ' + ask_.n + ' TIMES IN 10']; for (i = w = 0; i < 3; i++) w += R.Font.width(p[i]) + 6; w = 93 - (w >> 1);
       for (i = 0; i < 3; i++) { R.Font.draw(g, p[i], w, L.arenaY + 23, i === 1 ? COL[S.tell] : 9); w += R.Font.width(p[i]) + 6; }
       p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
-      R.Font.draw(g, o.val > 0 ? 'LET IT COME: IT TAKES ' + o.out : o.val < 0 ? 'LET IT COME: YOU TAKE ' + o.out : 'LET IT END HERE', 90, y + 4 + p, 23, C2);
+      R.Font.draw(g, 'LET IT COME', 90, y + 4 + p, 23, C2);
       R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR TAP A MOVE TO ADD IT' : 'OR TAP ONE LAST MOVE TO ADD IT', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }

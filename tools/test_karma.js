@@ -2,7 +2,7 @@
 //   node tools/test_karma.js     exit 1 on failure
 'use strict';
 const path = require('path');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/karma', 'game/forge', 'game/press7', 'game/red7', 'game/knot7', 'game/echo7', 'game/heave7', 'game/shape7', 'game/run'].forEach(f => require(path.join(__dirname, '..', 'src', f + '.js')));
 const R = globalThis.RIVAL, C = R.Combat, A = R.Altar, K = R.Karma, RUN = R.Run, M = ['S', 'G', 'F'], ANSWER = { S: 'G', G: 'F', F: 'S' }, J = JSON.stringify;
 let checks = 0, fails = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; if (fails < 40) console.log('FAIL ' + m); } }, eq = (a, b, m) => ok(J(a) === J(b), m + ': got ' + J(a) + ', want ' + J(b));
@@ -59,7 +59,7 @@ for (let n = 0; n < 240; n++) {
     const x = seal(d, br, rng), set = b !== 'B' && legal.indexOf(b) >= 0;
     if (set) ok(x.move === b && x.shown === (c !== b) && x.tell === (x.shown ? b : x.tell), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');
     const lp = C.legal(d, 'p'), want = ANSWER[x.move], pm = skill && lp.indexOf(want) >= 0 ? want : rng.pick(lp), r = C.resolve(d, pm, x.move); turns++;
-    if (r.winner === 'p') { right++; eq(r.dmgR, K.TUNE.RIGHT, 'a right answer'); } eq(r.play, { n: order[i] + 1, right: r.winner === 'p' }, 'res.play');
+    if (r.winner === 'p') eq(r.dmgR, K.TUNE.RIGHT, 'a right answer'); const fine = r.winner !== 'r' || b === 'B'; if (fine) right++; eq(r.play, { n: order[i] + 1, right: fine }, 'res.play');
     const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === order.length - 1), 'it ends after the last'); if (e) eq([e.n, e.all], [right, right === order.length], 'the count');
     ok(!d.over, 'nobody falls to it');
   }

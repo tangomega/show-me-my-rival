@@ -641,7 +641,7 @@
     scars: { name: "SCARS", line: "Five blades alike: it blocks 1 damage as each act begins. Six: 2." },
     bulwark: { name: "THE BULWARK", line: "Its posture is 2 stronger here, and it blocks 1 of your first hit." },
     burn: { name: "IT BURNS", line: "The move you took back: its next win deals +2, never halved." },
-    recital: { name: "SIX ENDINGS", line: "It repeats your six finishing blows, in order. Beat each one." },
+    recital: { name: "SIX ENDINGS", line: "It uses the blows you ended the six fights with. Beat each one." },
     fierce_2: { name: "FIERCER", line: "You met that challenge. The third blow of three hits harder." },
     fierce_3: { name: "FIERCER", line: "You met that challenge. It steals again without a pause." },
     fierce_5: { name: "FIERCER", line: "You met that challenge. The bell triples, and not only for it." },
@@ -655,7 +655,7 @@
     toll: { name: "THE TOLL", line: "When the count ends, it shows no stance, and damage and strain are doubled." },
     toll_2: { name: "HOLD THE BELL", line: "A clash stops the count for a turn." },
     wager: { name: "THE WAGER", line: "It bets that you repeat your last move. Repeat it and lose: the stake is added." },
-    strings: { name: "THE STRINGS", line: "Each move you play is gone. Win more often than it, and the blow falls on it." },
+    strings: { name: "THE STRINGS", line: "Each move you play is gone. The blow hangs over whoever lost last." },
     wager_2: { name: "THE STAKE", line: "Win with another move and the stake is yours to deal. Each repeat raises it, up to 3." },
     late: { name: "THE LATE MIRROR", line: "The move you played last turn strikes again, against this turn's blow." },
     late_2: { name: "ONE BEAT LATE", line: "If that old move wins, it takes 1. If it loses, you do, but it never kills you." }

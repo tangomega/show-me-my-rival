@@ -449,6 +449,10 @@ const ECHO_PICK = 'const m = bot.press ? bot.press() : knotPick(sealed.tell, bra
 const HEAVE_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = HEAVE.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = HEAVE.odds(duel), ends = HEAVE.payoff(duel);';
 const HEAVE_PICK = 'const m = bot.press ? bot.press() : heavePick(sealed.tell, brain.honesty(o.truth), o, ends);';
 const HEAVE_ARGS = 'function heavePick(tell, h, o, ends) {';
+// The seventh: the shapes of the Thief (R.Shape7, src/scenes/_shape7.js). Which places are left is on the screen, and whether he was heard to step over (sealed.step).
+const SHAPE_SEAL = 'const ctx = C.ctx(duel), cfg = RUN.cfg(run, duel), sealed = SHAPE.seal(duel, brain, { ctx: ctx, exploit: cfg.exploit, rng: rng }), o = SHAPE.odds(duel), ends = SHAPE.payoff(duel);';
+const SHAPE_PICK = "const h = brain.honesty(o.truth), m = bot.press ? bot.press() : shapePick(sealed.tell, h, o, ends, o.n && o.hides === 'r' ? seen : null, sealed.step);";
+const SHAPE_ARGS = 'function shapePick(tell, h, o, ends, seen, step) {';
 const KNOT_ARGS = 'function knotPick(tell, h, o, lp, lr, ends) {';
 const SIM_BOT_SEAL = ['bot.after(view, pm, sealed.move, res)', 'bot.after(v, m, sealed.move, r)'];                 // bot calls that read the seal (after the resolve)
 // The only route from the seal to a bot before it picks: view.use, the Keyhole / Candle of Truth reveals (the same
@@ -565,7 +569,9 @@ function checkSimView(simText, fails) {
   const rows = norm1(kept).split('function rowOn(').slice(1).join('').split('function heaveOn(')[0].split('function echoOn(')[0].split('function knotOn(')[0].split('function pressOn(')[0].split(ROW_ARGS);
   if (rows.length !== 2 || rows[0].split(ROW_SEAL + ' ' + ROW_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|ROW)\b/.test(rows[1])) bad('what a bot sees of a row changed (pinned: ROW_SEAL, ROW_PICK, ROW_ARGS)');
   if (norm1(kept).split('function echoOn(').slice(1).join('').split('function knotOn(')[0].split(ECHO_SEAL + ' ' + ECHO_PICK).length !== 2) bad('what a bot sees of the same second again changed (pinned: ECHO_SEAL, ECHO_PICK)');
-  const house = norm1(kept).split('function heaveOn(').slice(1).join('').split('function echoOn(')[0].split(HEAVE_ARGS);
+  const house = norm1(kept).split('function heaveOn(').slice(1).join('').split('function shapeOn(')[0].split(HEAVE_ARGS);
+  const shapes = norm1(kept).split('function shapeOn(').slice(1).join('').split('function echoOn(')[0].split(SHAPE_ARGS);
+  if (shapes.length !== 2 || shapes[0].split(SHAPE_SEAL + ' ' + SHAPE_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|SHAPE)\b/.test(shapes[1])) bad('what a bot sees of the shapes changed (pinned: SHAPE_SEAL, SHAPE_PICK, SHAPE_ARGS)');
   if (house.length !== 2 || house[0].split(HEAVE_SEAL + ' ' + HEAVE_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|HEAVE)\b/.test(house[1])) bad('what a bot sees of the house changed (pinned: HEAVE_SEAL, HEAVE_PICK, HEAVE_ARGS)');
   const ties = norm1(kept).split('function knotOn(').slice(1).join('').split('function pressOn(')[0].split(KNOT_ARGS);
   if (ties.length !== 2 || ties[0].split(KNOT_SEAL + ' ' + KNOT_PICK).length !== 2 || /\b(sealed|cur|brain|duel|run|KNOT)\b/.test(ties[1])) bad('what a bot sees of the strings changed (pinned: KNOT_SEAL, KNOT_PICK, KNOT_ARGS)');
