@@ -119,7 +119,8 @@ const CARD_SITES = [
   'scenes/_altar.js: cards((S.form.cards || []).slice(n));',
   'scenes/_altar.js: i = due.filter(function (id) { return !R.Run.LOCAL[id]; }); due = []; cards(S.form.cards); cards(i);',
   "scenes/_altar.js: if (id === 'returns' && a.rule) c = { name: ui('act_' + a.rule) + ' RETURNS', line: R.Text.rules[a.rule === 2 ? 'law_' + run.law : a.rule === 5 ? 'toll' : a.rule === 6 ? 'wager' : 'late'].line };",
-  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;'
+  'scenes/_altar.js: var id = due.shift(), c = R.Text.rules[id], a = S.duel.altar;',
+  'scenes/_learn.js: var out = [], t = duel.trial, x, ids = [], k, c, told = run.told7 || {}, all = R.Text.rules || {};'
 ];
 
 const WHO_KNOWN = ['rival', 'rival2', 'mirror'];
@@ -134,7 +135,7 @@ const PHASE_KEYS = ['name', 'hp', 'exploit', 'honesty', 'heal', 'floor', 'calls'
 // The faces whose intro / phase-2 line may come from the classic categories (scenes/duel.js bossTaunt fallback).
 const TAUNT_FALLBACK = { unmasked: { intro: 'final_duel_intro', p2: 'phase2' } };
 
-const CARD_NAME_PX = 150, CARD_LINE_PX = 140, CARD_LINES = 2, CARDS_AT_ONCE = 3;
+const CARD_NAME_PX = 150, CARD_LINE_PX = 140, CARD_LINES = 3, CARDS_AT_ONCE = 3;
 
 // Known-open defects, each scheduled for a later push. A failure a row's predicate matches is KNOWN only when its
 // cell is pinned below; a new cell is a FAIL, and a pinned cell that no longer fails is a FAIL (remove it in the fix).

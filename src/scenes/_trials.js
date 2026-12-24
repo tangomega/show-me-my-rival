@@ -18,7 +18,8 @@
     feast: { style: 1, tag: 'f', bounds: [-60, 240] },
     stage: { style: 2, tag: 's', bounds: [-60, 240] }
   };
-  var STRIKES = [0, 1, 2, 3, 4, 5].map(function (n) { return 'STRIKE: ' + n; }), PACES = ['', '1 PACE'];
+  var PUSH = [0, 1, 2, 3, 4, 5].map(function (n) { return 'PUSH: ' + n; }), PACES = ['', '1 PACE'];
+  var SAFE = '\u2665-0';                       // a move that can cost you nothing
   var DOOR = 360, NAVE0 = 78, NAVE1 = 306;     // the doors; where the pair stands at the first pace and at the last
   var C = { align: 'center', shadow: 1 }, RT = { align: 'right' }, C2 = { align: 'center' };
 
@@ -84,7 +85,7 @@
     function label() {
       var n, w = view;
       stripCol = 10;
-      if (id === 'nave') { strip = STRIKES[w.next]; if (w.run) stripCol = 21; }
+      if (id === 'nave') { strip = PUSH[w.next]; if (w.run) stripCol = 21; }
       if (id === 'vespers') {
         n = w.every - 1 - w.count;
         if (w.flurry) { strip = 'THE BELL! ORDER ALL THREE'; stripCol = 21; }
@@ -181,20 +182,21 @@
       return q;
     }
     function reckon(legalR) {
-      var i, m, w, l;
+      var i, m, w, l, c, x;
       price = {};
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; if (!S.legal[m]) continue;
-        w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null;
-        price[m] = { hit: !w ? 'NO HIT' : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: l ? '\u2665-' + l.p : 'SAFE', dead: !!l && l.over === 'r' };
+        w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null; c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
+        x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);                    // the worst that can happen, a clash included: some clashes cost health
+        price[m] = { hit: !w ? (c ? 'CLASH' : 'HIT 0') : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: x ? '\u2665-' + x : SAFE, dead: !!l && l.over === 'r' || !!c && c.over === 'r' };
       }
     }
     room.foot = function (g, x, y, m) {
       var o = price[m], by = y + L.btnH - 12;
-      if (!o) return;
+      if (!o) { if (S.tutorial && !S.order) R.Learn.beats(g, x, y, L.btnH, m); return; }
       g.fillStyle = hex(1); g.fillRect(x + 4, by, 48, 9);
       R.Font.draw(g, o.hit, x + 6, by + 1, o.col);
-      if (o.dead) R.UI.skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === 'SAFE' ? 28 : 19, RT);
+      if (o.dead) R.UI.skull(g, x + 43, by + 1, Math.floor(S.clock * 4) & 1 ? 23 : 19); else R.Font.draw(g, o.risk, x + 51, by + 1, o.risk === SAFE ? 28 : 19, RT);
     };
 
     // ---------------------------------------------------------------- one turn
@@ -246,13 +248,14 @@
       if (id === 'wake') want.habit = 1;
       shown = { tell: sealed.tell, mirror: sealed.mirror || null, habit: sealed.habit || null, tells: sealed.tells || null };
       plates.a = shown.mirror ? 'BODY: ' + WORD[shown.tell] : shown.habit ? (view.ghost === 1 ? 'YOU WOULD: ' : view.ghost === 2 ? 'YOU DID: ' : 'HABIT: ') + WORD[shown.habit] : shown.tell ? 'STANCE: ' + WORD[shown.tell] : view.want ? 'IT ' + MAY[view.urge] + WORD[view.want] : '';
-      if (view.cornered) {
+      if (tut) { /* one lesson at a time: these rules cannot come into play while the first fight is scripted */ }
+      else if (view.cornered) {
         if (view.hides) { sfx('mind', { pitch: 0.55 }); k.shake(2); k.kick(-2, 0); k.play(V, 'stagger', 0.2); k.burst('ember', V.x, -18, 10, -Math.PI / 2, 2.4);       // bent, bleeding, and about to try anything
           if (!plates.a) plates.a = 'CORNERED: NO STANCE'; else word('CORNERED', 19); }
-        if (view.hides) yield* once('corner', 'CORNERED', 'Beat me twice running and I hide my stance for a turn. My hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until I land one or we clash.');
+        if (view.hides) yield* once('corner', 'CORNERED', 'Beat it twice in a row and it hides its stance for a turn. Its hit deals ' + TR.CORNER.hit + ' more and yours ' + TR.CORNER.take + ' more, until it lands one or you clash.');
       } else if (view.lunge) {
         word('STRIKE ON STRIKE: YOU LOSE ' + TR.LUNGE, 28);
-        yield* once('lunge', 'NOTHING TO LOSE', 'A broken guard makes a wild blade. If you both Strike while mine is broken, you lose ' + TR.LUNGE + '. While yours is broken, I do.');
+        yield* once('lunge', 'NOTHING TO LOSE', 'Its guard is broken, so it swings wildly. If you both Strike now, you lose ' + TR.LUNGE + '. When your guard is broken, it does.');
       }
       plates.b = shown.mirror ? 'WATER: ' + WORD[shown.mirror] : '';
       S.tell = sealed.tell; S.noStance = !sealed.tell;
@@ -305,7 +308,10 @@
       S.called = null; S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.order = null;
       if (S.cool > 0) S.cool--;
       var res = rs[rs.length - 1], line = tut ? K.tutorialResult(res.turn, pm) : null;
-      if (!line && !tut && !res.over && !turnedNow) line = comment(rs, was) || K.reaction(res, sealed, pm, called);
+      var now = !line && !tut && !turnedNow ? R.Learn.after(run, res, S.slip) : null;         // a rule of the whole game, the first time it happens
+      if (now && now.say) yield* K.sayWait(now.say, 1.2);
+      else if (now) yield* showCard(now.card[0], now.card[1], 7);
+      if (!line && !now && !tut && !res.over && !turnedNow) line = comment(rs, was) || K.reaction(res, sealed, pm, called);
       if (line) {
         if (tut || S.forceLine) { S.forceLine = false; if (tut && !res.over) yield* K.sayWait(line, 1.2); else K.say(line, true); }
         else K.say(line);
@@ -398,6 +404,8 @@
           return;
         }
         K.hurt(ls, dmg);
+        if (r.beat === undefined && (dmg = R.Learn.why(run, r))) word(dmg, w === 'p' ? 21 : 19);
+        dmg = ls === 'p' ? r.dmgP : r.dmgR;
         if (ls === 'r' && has(r.events, 'rally')) { S.hp.r = S.duel.r.hp; K.hpText(); word('IT HOLDS ON. YOUR NEXT HIT +' + S.duel.trial.owed, 21); }
         num(ls, dmg > 0 ? '-' + dmg : '0', dmg > 0 ? 19 : 8, dmg >= 4);
         if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
