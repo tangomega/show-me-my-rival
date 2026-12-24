@@ -158,8 +158,7 @@
     armw: [2.4, 1.9, 1.5], legw: [2.7, 2, 1.5], bladeu: 1, quillon: 3,
     mat: { arm: ivory, armF: ivoryF, glove: glove, gloveF: gloveF, leg: hose, legF: hoseF, boot: hose, bootF: hoseF },
     solid: [4.8, 4.6, 3.4],
-    over: { bow: BOW, idle: [rest({}), rest({})], death: FALL,
-      rise: [{ h: [-3, 9], n: [4, 18], b: -1, f: [7, 0], g: [-9, 0], a: [12, 18], s: -90, l: 0.9 * 17, r: -15 }, { h: [-1, 13], n: [2, 24], f: [6, 0], g: [-6, 0], a: [10, 20], s: -60, r: -6 }, rest({ h: [-0.6, 15.4], n: [0, 27] }), rest({})] },
+    over: { bow: BOW, idle: [rest({}), rest({})], death: FALL },
     tweak: {                                                                                // a fencing master shows you a guard: the other hand behind the back, nothing hurried, nothing hidden
       tell_S: [{ o: [-5, 18], oe: 1, of: 0 }, { a: [-1, 36], s: 92, o: [-6, 18], oe: 1 }, { n: [-1.4, 27.4], h: [-1.2, 15.2], b: 0.6, a: [-10, 35.6], e: 1, s: 166, r: 0, o: [-6.4, 17], oe: 1, fg: 0, gl: 0 }, { n: [-0.8, 27.8], h: [-1, 15.6], b: 0.5, a: [-9.2, 36.2], e: 1, s: 166, r: 0, o: [-6, 17.4], oe: 1, fg: 0, gl: 0 }, { n: [-1, 27.6], h: [-1.1, 15.4], b: 0.5, a: [-9.4, 36], e: 1, s: 166, r: 0, o: [-6.2, 17.2], oe: 1, fg: 0, gl: 0 }],
       tell_G: [{ o: [-5, 18], oe: 1, of: 0 }, { o: [-6, 15], oe: 1, of: 0, r: 0 }, { h: [0, 11.6], n: [1, 23], o: [-6, 14], oe: 1, of: 0, r: 0, a: [10, 15] }, { h: [0, 12], n: [0.8, 23.4], o: [-6, 14.4], oe: 1, of: 0, r: 0, a: [10, 15.4] }, { h: [0, 11.8], n: [0.9, 23.2], o: [-6, 14.2], oe: 1, of: 0, r: 0, a: [10, 15.2] }]
@@ -195,4 +194,25 @@
     B.draw = function (C, K) { undo(); A.draw.call(this, C, K); };
     G.body('ash10', B);
   };
+  // struck down? Oh, he is wounded to death: the back of a hand to the forehead, one leg after the other in the air, and he is laid on the floor as on a sofa, the ankles crossed.
+  // Then the evening goes on. He sits up on a chair that is not there, rises from it, and there is something on his sleeve
+  G.fall('k10', {
+    launch: [
+      { h: [-7, 15], n: [1, 21.6], b: -4, f: [8, 5], g: [4, 2], a: [13, 20], s: -14, o: [12, 14.6], of: 1, fg: 1, r: -50, q: [1.4, -1] },
+      { h: [-6, 17.6], n: [-6, 28.6], b: 1.4, f: [4, 5], g: [-4, 4], a: [5, 25], s: 20, o: [-1, 34.4], oe: 1, of: 1, r: 14 },
+      { h: [-4, 18.4], n: [-9, 28], b: 2.4, f: [10, 14], g: [0, 6], a: [-15, 28], e: 1, s: 150, o: [-4.4, 35], oe: 1, of: 1, r: 24 },
+      { h: [-2, 16.4], n: [-10.4, 23], b: 2, f: [13, 21], g: [6, 9], a: [-20, 23], e: 1, s: 166, o: [-7, 30.6], oe: 1, of: 1, r: 40 },
+      { h: [0, 11.6], n: [-10, 16], b: 1.4, f: [14, 21], g: [11, 13], a: [-20, 15], e: 1, s: 176, o: [-8, 23.4], oe: 1, of: 1, r: 54 }],
+    tumble: [
+      { h: [2, 4.6], n: [-8.6, 9], b: 0.6, f: [13, 19], g: [15, 13], a: [-18, 7], e: 1, s: 180, o: [-7.6, 16], oe: 1, of: 1, r: 56 },
+      { h: [2, 3.2], n: [-9.4, 5], b: -0.4, f: [14, 15], g: [16, 14.6], a: [-19, 2], e: 1, s: 180, o: [-9.6, 11.4], oe: 1, of: 1, r: 70 },
+      { h: [2, 3.2], n: [-9, 5.4], b: -0.6, f: [15, 12], g: [15.6, 0], a: [-18, 1.4], e: 1, s: 180, o: [-9.4, 11.6], oe: 1, of: 1, r: 66 },
+      { h: [2, 3.2], n: [-9, 5.4], b: -0.6, f: [16, 1.4], g: [14.6, 0], a: [-18, 1.4], e: 1, s: 180, o: [-9.6, 11.4], oe: 1, of: 1, r: 68 }, 
+      { h: [2, 3.2], n: [-9, 5.4], b: -0.6, f: [16, 1.4], g: [14.6, 0], a: [-18, 1.4], e: 1, s: 180, o: [-9.6, 11.4], oe: 1, of: 1, r: 64 }],
+    rise: [
+      { h: [2, 3.2], n: [-9, 5.4], b: -0.6, f: [16, 1.4], g: [14.6, 0], a: [-18, 1.4], e: 1, s: 180, o: [-9.6, 11.4], oe: 1, of: 1, r: 64 },
+      rest({ h: [-3, 9.4], n: [-3.6, 21], b: 0.6, f: [6.4, 0], g: [7.8, 0], a: [-8, 11], e: 1, s: 200, w: [-6, 10.4], o: [5, 12], r: 0 }),
+      rest({ h: [-1, 14], n: [2.6, 25], b: -0.6, f: [5, 0], g: [-3, 0], w: [-4.4, 14.6], o: [6, 16], r: -8 }),
+      rest({ a: [11.6, 21], e: -1, o: [4.6, 25], r: -14 }), rest({ a: [11.6, 21], e: -1, o: [12, 24.4], r: -14 }), rest({})]
+  }, { tumble: [60, 80, 70, 60, 70], rise: [90, 200, 110, 90, 130, 140] }, { tumble: [0.3, 0.5, 0.4, 0.4, 0], rise: [0.3, 0.6, 0.2, 0.2, 0.4, 0] });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -136,4 +136,39 @@
       if (K.swN && !K.sb) { C.blade(K, B); if (!K.w) { if (K.off) forearm(K, true); forearm(K, false); } else { forearm(K, false); if (K.off) forearm(K, true); } } else if (K.off) forearm(K, true);
     }
   });
+  // ================================================================ how each of them goes down and gets up again. One call for every body, in its own file, after G.body:
+  // rows { launch, tumble, rise }, ms the time of each drawing, held the share of it in which it stands still. launch 0 is the contact, the last of tumble is how he lies, and rise begins there
+  // Who was only on his knees when he is told to rise has not been on the floor: he goes straight from there to the last drawing
+  var FLOOR = { launch: 1, tumble: 1, slam: 1, flung: 1, sink: 1, undone: 1, death: 1 };
+  function knees(id, P, s, a) {
+    var L, u, i, d; if (s.was7 !== a.clip) { s.low7 = a.clip !== 'rise' || !s.was7 || s.bt >= 9 || FLOOR[s.was7] === 1; s.was7 = a.clip; } if (s.low7 || a.clip !== 'rise') return;
+    L = G.posesOf(id, 'rise'); L = L[L.length - 1]; u = a.t / (a.seg > 0 ? a.seg * 1000 : a.def.total); u = u < 0.2 ? 0 : u > 0.9 ? 1 : (u - 0.2) / 0.7; u = u * u * (3 - 2 * u);
+    for (i = 0; i < 36; i++) { d = i === 14 || i === 20 ? C.near(s.Q[i], L[i]) : L[i] - s.Q[i]; P[i] = s.Q[i] + d * u; }
+  }
+  G.fall = function (id, rows, ms, held) {
+    var o = {}, k, d, i, was = G.OWN[id], B = G.BODY[id], live = B.live; B.live = function (P, s, a) { knees(id, P, s, a); if (live) live.call(this, P, s, a); }; for (k in was) o[k] = was[k]; G.OWN[id] = o;                             // a table of his own: some of them share theirs
+    for (k in rows) { o[k] = rows[k]; d = R.Art.anim(id, k); d.n = rows[k].length; if (ms[k]) d.dur = ms[k]; if (held[k] !== undefined) d.snap = held[k]; for (d.total = i = 0; i < d.n; i++) d.total += d.dur[i]; d.pose = null; d.im = {}; d.gc = null; }
+  };
+  // He refuses it: upright as he was painted, thrown back like a statue on a cart. The knees come down first and he stays on them a moment, chin up; then he goes over, and the mantle comes down on all of it.
+  // Up again without a hand: the face first, out of the red; then the back, straight; one foot; and he stands as he stood
+  G.fall('k1', {
+    launch: [
+      { h: [-7, 15], n: [1, 21.6], b: -4, f: [8, 5], g: [4, 2], a: [13, 20], s: -14, o: [12, 14.6], of: 1, fg: 1, r: -50, q: [1.4, -1] },
+      { h: [-6, 17.6], n: [-8, 28.8], b: 1.4, f: [2, 9], g: [-2, 5], a: [6, 25], s: -20, o: [4, 23], of: 1, r: 18 },
+      { h: [-5, 18.4], n: [-7, 30], b: 0.6, f: [-2, 9], g: [-9, 8], a: [4.6, 22], s: -44, o: [2.6, 23.4], of: 1, r: 8 },
+      { h: [-4, 16], n: [-5.4, 27.4], b: 0.4, f: [-9, 7], g: [-12, 7], a: [4.8, 19.4], s: -40, o: [3, 21], of: 1, r: 4 },
+      { h: [-3, 12.6], n: [-4, 24], b: 0.4, f: [-11, 3.6], g: [-13, 3], a: [6, 16], s: -30, o: [4, 18], of: 1, r: 4 }],
+    tumble: [
+      { h: [-2, 7.6], n: [-1.4, 18], b: -0.6, f: [-11, 0], g: [-13, 0], a: [9, 9], s: -14, o: [7, 11], of: 1, r: -14 },
+      { h: [-2, 8.6], n: [-2.6, 20], b: 1, f: [-11, 0], g: [-13, 0], a: [8, 10], s: -16, o: [2, 11], of: 1, r: 14 },
+      { h: [-3, 7.6], n: [5, 15], b: -2, f: [-12, 0], g: [-14, 0], a: [12, 6], s: -4, o: [10, 9], of: 1, r: -14 },
+      { h: [-4, 6], n: [9, 6.4], b: -2.4, f: [-14, 0], g: [-16, 0], a: [15, 2], s: 0, o: [15, 3], of: 1, fg: 1, r: -48 },
+      { h: [-4.4, 5], n: [9.4, 4.4], b: -2, f: [-15, 0], g: [-17, 0], a: [15, 1.4], s: 0, o: [16, 1], of: 1, fg: 1, r: -70 }],
+    rise: [
+      { h: [-4.4, 5], n: [9.4, 4.4], b: -2, f: [-15, 0], g: [-17, 0], a: [15, 1.4], s: 0, o: [16, 1], of: 1, fg: 1, r: -70 },
+      { h: [-4.4, 5.4], n: [9, 7.4], b: 0.8, f: [-14, 0], g: [-16, 0], a: [9, 1.6], s: 0, o: [6, 1.4], of: 1, r: 14 },
+      { h: [-2.4, 8.4], n: [-3, 19.8], b: 1.2, f: [-11, 0], g: [-13, 0], a: [0, 8.4], s: -8, o: [-7, 9], of: 0, r: 8 },
+      { h: [-0.8, 12.6], n: [-0.4, 24.4], b: 0.6, f: [6, 0], g: [-9, 0], a: [2, 13], s: -26, o: [-6, 13], of: 0, r: 4 },
+      { h: [0, 16.4], n: [0, 28.2], b: 0.4, f: [3, 0], g: [-2.6, 0], a: [7, 20], s: -80, o: [5, 19], of: 1, r: 2, y: -9 }]
+  }, { tumble: [60, 110, 60, 50, 80], rise: [110, 150, 150, 130, 120] }, { tumble: [0.6, 0.6, 0.3, 0.4, 0], rise: [0.4, 0.45, 0.45, 0.4, 0] });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

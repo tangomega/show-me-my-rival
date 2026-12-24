@@ -21,29 +21,34 @@
   function even(a) { var q = M.floor(a / 90), r = a - q * 90, i, b = 0; for (i = 1; i < 7; i++) if (M.abs(EVEN[i] - r) < M.abs(EVEN[b] - r)) b = i; return q * 90 + EVEN[b]; }
   var HIM = { x: 0, y: 0, d: 1 };
   function onSun(X, Y) { var q = R.Art.sun8, x, y; if (!q) return false; x = HIM.x + HIM.d * (X + 0.5 - C.X0) / C.D - q.x; y = HIM.y + (Y + 0.5 - C.Y0) / C.D - q.y; return x * x + y * y < q.r * q.r; }
-  // a straight bar, t pixels thick, in even steps, in colour c (0: bone or ink, as above): one pixel along its longer way at a time
+  // a straight bar, t pixels thick, in even steps: one pixel along its longer way at a time
   function bar(x0, y0, x1, y1, t, c) {
     var D = C.D, a = C.X0 + x0 * D, b = C.Y0 - y0 * D, dx = (x1 - x0) * D, dy = -(y1 - y0) * D, st = M.abs(dy) > M.abs(dx), n = M.max(1, M.round(st ? M.abs(dy) : M.abs(dx))), i, k, X, Y, o, d, e; dx /= n; dy /= n; o = (t - 1) / 2;
-    for (i = 0; i <= n; i++) { X = M.floor(a + dx * i + 0.01); Y = M.floor(b + dy * i + 0.01); for (k = 0; k < t; k++) { d = st ? X + k - M.floor(o) : X; e = st ? Y : Y + k - M.floor(o); C.set(d, e, c || (onSun(d, e) ? BONE : INK)); } }
+    for (i = 0; i <= n; i++) { X = M.floor(a + dx * i + 0.01); Y = M.floor(b + dy * i + 0.01); for (k = 0; k < t; k++) { d = st ? X + k - M.floor(o) : X; e = st ? Y : Y + k - M.floor(o); C.set(d, e, c); } }
   }
-  function sword(x, y, dx, dy, a) {                                                      // x, y the guard; dx, dy the way of the grip; a of bare steel behind it
-    var D = C.D, t = M.round(2 * D), e = 1 / D, q = 2.8, w = M.min(M.abs(dx), M.abs(dy)) > 0.4 ? 1 : 0; C.next(); t += w;
-    bar(x - dx * a, y - dy * a, x, y, M.round(D) + 2 + w, INK); bar(x - dx * a, y - dy * a, x, y, M.round(D) + w, WHITE);
-    bar(x, y, x + dx * (8.6 + e), y + dy * (8.6 + e), t + 2, INK); bar(x - dy * (q + e) - dx * e, y + dx * (q + e) - dy * e, x + dy * (q + e) - dx * e, y - dx * (q + e) - dy * e, t + 2, INK);
-    bar(x + dx, y + dy, x + dx * 8.6, y + dy * 8.6, t, 0); bar(x - dy * q, y + dx * q, x + dy * q, y - dx * q, t, 0);
+  // x, y the guard; dx, dy the way of the grip; a of bare steel behind it. One hilt is one colour from end to end, whatever stands behind it, and the ink round all six goes down
+  // before any of their bone: so none is bitten by its neighbour and none falls to pieces on the edge of the sun
+  function sword(x, y, dx, dy, a, ink) {
+    var D = C.D, t = M.round(2 * D), e = 1 / D, q = 2.8, w = M.min(M.abs(dx), M.abs(dy)) > 0.4 ? 1 : 0, c; t += w;
+    if (ink) { bar(x - dx * a, y - dy * a, x, y, M.round(D) + 2 + w, INK); bar(x, y, x + dx * (8.6 + e), y + dy * (8.6 + e), t + 2, INK); bar(x - dy * (q + e) - dx * e, y + dx * (q + e) - dy * e, x + dy * (q + e) - dx * e, y - dx * (q + e) - dy * e, t + 2, INK); return; }
+    c = onSun(C.X0 + (x + dx * 3) * D, C.Y0 - (y + dy * 3) * D) ? BONE : INK;
+    bar(x - dx * a, y - dy * a, x, y, M.round(D) + w, WHITE); bar(x + dx, y + dy, x + dx * 8.6, y + dy * 8.6, t, c); bar(x - dy * q, y + dx * q, x + dy * q, y - dx * q, t, c);
   }
   // when he holds the blade out behind him (F), the fan stands higher and the sash falls lower: nothing lies on the steel
+  var PUT = new Float32Array(30), LOW = { launch: 1, tumble: 1, rise: 1, slam: 1, death: 0 };
   function six(K) {
     var i, q, a, dx, dy, U = K.U, F = K.F, m = M.max(-1, M.min(1, K.cos * 1.7)), sg = m < 0 ? -1 : 1, x, y, r, n = 0, o, base = R.Art.shed8, gone = base + (K.u[0] > 5.9 ? 6 : K.u[0]) / 6 * (6 - base); FAN.n = 0;
     loose(K); if (K.clip === 'death') R.Art.gone8 = M.max(base, M.floor(gone + 0.02)); if (R.Art.last8 && K.clip !== 'death' || gone > 5.98) return;
     C.next(); C.cap(K.neck[0] - U[0] * 8 - F[0] * 4 * m, K.neck[1] - U[1] * 8 - F[1] * 4 * m, 9, K.neck[0] - U[0] * 9 - F[0] * 4 * m, K.neck[1] - U[1] * 9 - F[1] * 4 * m, 9, INKS);      // the dark they stand in
     FAN.p[0] = K.neck[0] - U[0] * 20; FAN.p[1] = K.neck[1] - U[1] * 20; FAN.p[2] = K.neck[0]; FAN.p[3] = K.neck[1] + 3; n = 2;
     for (i = 0; i < 6; i++) {
-      o = gone - RANK[i]; if (o >= 0.98) continue; q = SIX[i]; a = even(M.atan2(U[1], U[0]) / RAD + (q[0] - (K.clip === 'tell_F' ? 26 : 0) + M.round(LAG[i] / 4) * 4) * sg) * RAD; dx = M.cos(a); dy = M.sin(a); r = q[1] - 4 * (1 - M.abs(m));
+      o = gone - RANK[i]; PUT[i * 5 + 4] = -1; if (o >= 0.98) continue; q = SIX[i]; a = even(M.atan2(U[1], U[0]) / RAD + (q[0] - (K.clip === 'tell_F' ? 26 : 0) + M.round(LAG[i] / 4) * 4) * sg) * RAD; dx = M.cos(a); dy = M.sin(a); r = q[1] - 4 * (1 - M.abs(m));
       x = K.neck[0] - U[0] * (4 + i * 1.3) - F[0] * 2 * m; y = K.neck[1] - U[1] * (4 + i * 1.3) - F[1] * 2 * m;      // where it went in: down the spine, one under the other
       if (o > 0) r += M.round(o * 4) * 3.5;                                                // it comes out by itself, straight. Then it drops, and the place has it
-      x += dx * r; y += dy * r; sword(x, y, dx, dy, r - 5); if (n === 2) { FAN.p[4] = x + dy * 6 * sg; FAN.p[5] = y - dx * 6 * sg; n = 3; } FAN.p[n * 2] = x + dx * 12 + dy * 6 * sg; FAN.p[n * 2 + 1] = y + dy * 12 - dx * 6 * sg; n++; FAN.p[n * 2] = x + dx * 12 - dy * 6 * sg; FAN.p[n * 2 + 1] = y + dy * 12 + dx * 6 * sg; n++;
+      if (LOW[K.clip] && dy < -0.2) { o = (y - 1.6) / -dy - 9; if (r > o) r = M.max(5, o); }      // on the floor they go deeper into him
+      x += dx * r; y += dy * r; q = i * 5; PUT[q] = x; PUT[q + 1] = y; PUT[q + 2] = dx; PUT[q + 3] = dy; PUT[q + 4] = M.max(0, r - 5); C.next(); sword(x, y, dx, dy, r - 5, true); if (n === 2) { FAN.p[4] = x + dy * 6 * sg; FAN.p[5] = y - dx * 6 * sg; n = 3; } FAN.p[n * 2] = x + dx * 12 + dy * 6 * sg; FAN.p[n * 2 + 1] = y + dy * 12 - dx * 6 * sg; n++; FAN.p[n * 2] = x + dx * 12 - dy * 6 * sg; FAN.p[n * 2 + 1] = y + dy * 12 + dx * 6 * sg; n++;
     }
+    for (i = 0; i < 30; i += 5) if (PUT[i + 4] >= 0) sword(PUT[i], PUT[i + 1], PUT[i + 2], PUT[i + 3], PUT[i + 4], false);
     FAN.n = n;
   }
 
@@ -149,4 +154,24 @@
   });
   // it takes its time, and the stage only waits for the last of it
   (function (d) { var i; d.dur = [150, 270, 270, 270, 270, 270, 500]; for (d.total = i = 0; i < 7; i++) d.total += d.dur[i]; })(R.Art.anim('k8', 'death'));
+  // He does not reach the ground: the hilts do. They are driven in, ring, and throw him off again; he hangs on them like a bridge. And then he is up, in one straight line, forward, already coming
+  G.fall('k8', {
+    launch: [
+      { h: [-7, 15], n: [1, 21.6], b: -4, f: [8, 5], g: [4, 2], a: [13, 20], s: -14, o: [12, 14.6], of: 1, r: -50, q: [1.4, -1] },
+      { h: [-6, 18.6], n: [-6, 29.4], b: 1.6, f: [8, 10], g: [2, 5], a: [8, 26], s: 0, o: [6, 23], of: 1, r: 12 },
+      { h: [-3, 21], n: [-13, 26.6], b: 2.4, f: [11, 17], g: [7, 11], a: [0, 27], s: 20, o: [-8, 17], r: 44 },
+      { h: [-1, 20], n: [-13, 22], b: 2.6, f: [13, 18], g: [10, 11], a: [-2, 24], s: 14, o: [-9, 13], r: 66 },
+      { h: [0, 17], n: [-12, 17], b: 1, f: [14, 21], g: [12, 14], a: [-1, 19], s: 10, o: [-11, 8], r: 88 }],
+    tumble: [
+      { h: [0, 13], n: [-11.6, 12], b: -0.6, f: [14, 18], g: [13, 12], a: [0, 15], s: 10, o: [-12, 4], r: 96 },
+      { h: [-0.6, 10.6], n: [-12, 9.6], b: -1.6, f: [14, 9], g: [11, 4], a: [-1, 11], s: 0, o: [-15, 2], r: 104 },
+      { h: [-0.4, 17], n: [-11.6, 19.6], b: 3, f: [10, 6], g: [6, 2.6], a: [1, 21], s: 16, o: [-8, 12], r: 70 },
+      { h: [-0.6, 13], n: [-11.4, 14], b: 1.4, f: [10, 0], g: [6, 0], a: [1, 12], s: -4, o: [-9, 6], r: 84 },
+      { h: [-0.4, 13.8], n: [-11, 15], b: 2, f: [10, 0], g: [6, 0], a: [1.6, 13], s: -4, o: [-8.6, 7], r: 76 }],
+    rise: [
+      { h: [-0.4, 13.8], n: [-11, 15], b: 2, f: [10, 0], g: [6, 0], a: [1.6, 13], s: -4, o: [-8.6, 7], r: 76 },
+      { h: [1.6, 13.4], n: [-3.4, 24], b: 1.6, f: [9, 0], g: [-1, 0], a: [6, 14], s: -10, o: [-10, 17], r: 22 },
+      { h: [3.4, 13], n: [9.6, 23], b: -0.4, f: [12, 0], g: [-11, 0.8], a: [2, 12], s: 206, o: [-1, 16], r: -10 },
+      { h: [0.4, 16.2], n: [1.4, 28], b: 0.2, f: [3.8, 0], g: [-3.4, 0], a: [7, 14.6], e: -1, s: -40, o: [-3.4, 13], oe: -1, r: 0 }]
+  }, { tumble: [45, 65, 80, 60, 90], rise: [50, 80, 170, 150] }, { tumble: [0.2, 0.7, 0.5, 0.3, 0], rise: [0, 0, 0.6, 0] });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

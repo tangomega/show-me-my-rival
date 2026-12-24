@@ -139,6 +139,8 @@
     // what is wrong with him: he does what you do while you think, a third of a second before you do it. In a stance too, but there the blade stays where it is
     d.manner = { level: 0, breath: 0, echo: 0.34 };
     d.live = function (P, s, a) { var b, e = s.echo; AT.x = a.x; AT.flip = !!a.flip; s.echo = -1; A.live.call(A, P, s, a); s.echo = e; b = P[14]; if (e < 0) return; G.habit(P, e, a.clip === 'idle' ? 1 : 0.6); if (a.clip !== 'idle') P[14] = b; }; G.body('k4', d);
+    // He falls as you fall and gets up as you get up, drawing for drawing, whatever yours are; only one beat after you: what you have done he still lies there and considers
+    var Y = {}, y, ms = {}, beat = { tumble: 70, rise: 110 }; for (k in beat) { y = G.OWN.ash7 && G.OWN.ash7[k]; Y[k] = y && y[0].h ? y : A.over && A.over[k] || G.POSE.player[k]; ms[k] = R.Art.anim('ash7', k).dur.slice(); ms[k][0] += beat[k]; } G.fall('k4', Y, ms, {});
   }
   var body0;
   if (G.BODY.ash7) make(G.BODY.ash7);

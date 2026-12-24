@@ -2,6 +2,7 @@
 //   node tools/film7.js stills [acts]              one 720 px wide still of each movement -> tools/out/film7/still_<act>.png
 //   node tools/film7.js strip <act> <cells> [every] [scale]   frames of real exchanges as a contact sheet; cells like SF,SS,GS (player, Rival), tells included
 //   node tools/film7.js key <act> [option]        the one picture staged by tools/key7_<act>.js (st, tick, R, opt), 1080 px wide
+//   node tools/film7.js reel <act> <cells> [karma as json|json] [end: v:clip:seconds,w:seconds]   a film at 30 pictures a second, as numbered files
 //   node tools/film7.js bench <act>                milliseconds per frame on this machine (no graphics chip here: only compare runs)
 //   PLAIN=1 no WebGL.  WHO=<body id> puts that body in the Rival's place.  SPOKES=SGSFBG the wheel.
 'use strict';
@@ -37,6 +38,20 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/_st
     const cols = Math.max(2, Math.floor(1500 / (180 * S))), w = fr[0][0].width, h = fr[0][0].height, o = document.createElement('canvas'); o.width = cols * (w + 3); o.height = Math.ceil(fr.length / cols) * (h + 3); const g = o.getContext('2d'); g.fillStyle = '#f0f'; g.fillRect(0, 0, o.width, o.height); g.font = '12px monospace';
     fr.forEach(([c, l], i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(c, x, y); g.fillStyle = '#fd8'; g.fillText(i * every + ' ' + l, x + 4, y + 13); }); return o.toDataURL('image/jpeg', 0.9);
   }, [a[0], a[1] || 'SF,SS,GS', +a[2] || 4, S]));
+  else if (cmd === 'reel') {                                     // a silent film: frames as numbered pictures, for ffmpeg
+    const dir = path.join(out, 'reel_' + a[0]); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    await p.evaluate(([n, cells, karma, end]) => {
+      act(+n); const E = RIVAL.Engine, K = karma ? karma.split('|') : [], P = st.p, V = st.r; let i = 0; window.over = false; if (+n > 7) st.setWheel(null);
+      const set = k => { if (!K.length) return; const o = JSON.parse(K[Math.min(k, K.length - 1)]); if (o.k !== undefined) st.opts.k = o.k; st.opts.karma = o; };
+      set(0); E.co(function* () { yield 0.5; for (const c of cells.split(',')) { set(i++); yield* st.tell(c[1], {}); yield 0.45; yield* st.exchange(mk(c[0], c[1]), { pm: c[0], rm: c[1], act: +n, hit() {} }); }
+        yield 0.3; set(i); for (const q of end ? end.split(',') : []) { const [w, name, t] = q.split(':'), b = w === 'p' ? P : V; if (w === 'w') { yield +name; continue; } st.act_ ? st.act_(b, name) : (d => { b.anim = b.clip = name; b.def = d; b.f0 = 0; b.f1 = d.n - 1; b.seg = 0; b.pre = 0; b.t = 0; b.stance = null; })(RIVAL.Art.anim(b.who, name)); if (t) yield +t; }
+        yield 0.5; window.over = true; });
+    }, [a[0], a[1], a[2] || '', a[3] || '']);
+    for (let f = 0, done = false; !done && f < 900;) {
+      const r = await p.evaluate(() => { const o = []; for (let i = 0; i < 12 && !over; i++) { tick(1000 / 60); tick(1000 / 60); o.push(pic(4, 1)); } return [o, over]; });
+      for (const d of r[0]) fs.writeFileSync(path.join(dir, String(f++).padStart(4, '0') + '.jpg'), Buffer.from(d.split(',')[1], 'base64')); done = r[1];
+    } console.log(dir, fs.readdirSync(dir).length);
+  }
   else if (cmd === 'bench') console.log(await p.evaluate(n => { act(+n); const t = performance.now(); for (let i = 0; i < 60; i++) tick(16); return { ms: (performance.now() - t) / 60, lens: RIVAL.Lens7.state() }; }, a[0] || 1));
   await b.close();
 })();

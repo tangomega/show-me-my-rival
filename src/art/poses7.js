@@ -39,6 +39,7 @@
 //  undone      4  -  tipping over, hold 1 2 3 (0.4 s each)                 falling on his back, head first and to his rear. The cloth goes up even if the actor stands and the picture moves
 //  sink        7  1  falling, FLOOR, deepest, down 0.9 s, stir, hold 5 6   a.y must be 0 at frame 1. The head comes up from 1.2 to 1.85 s; stop it before that with play(a, 'sink', sec, 0, 3)
 //  getup7      7  -  kneeling, lean, half up, back down, up, draw, idle    2.7 s, from sink. Its last frame is idle
+//  swept 2, twisted 3, sway 4, low 2, sinking 3      a guard cut from in front, from behind; two misses (0 1 and 2 3); a lock that goes down. See their comments
 //  k2 has his own sprint, wallrun and kick: he swims, and the rags are the whip. kick: once round himself, tip of the rags at 41,22 on frame 2, D 43
 //
 // Stage stand-ins for a sprite body: see ALT in _stage7.js. R.Rig7.clip (rig7.js) makes a clip; the k3 / k5 lines at the end fit two odd bodies to these poses.
@@ -207,6 +208,47 @@
     { h: [-3, 9.4], n: [0, 20], b: 2.4, f: [-14, 0], g: [9, 0], a: [-14, 16], s: 214, o: [5, 19], of: 1, fg: 1, r: 36 },
     { h: [-4, 9], n: [0, 20], b: 2.8, f: [-14, 0], g: [8, 0], a: [-14, 15], s: 218, o: [5, 19], of: 1, fg: 1, r: 40 },
     { h: [-3.4, 9.4], n: [0, 20], b: 2.4, f: [-14, 0], g: [9, 0], a: [-14, 15.4], s: 215, o: [5, 19], of: 1, fg: 1, r: 36 }];
+
+  // ---------------------------------------------------------------- swept, twisted: what two cuts in passing leave of a guard. sway: the cut that misses. sinking: locked, and going down
+  // swept: the blade thrown 30 degrees off its line. twisted: struck from behind, the back foot goes from under him, the chest comes round after it. Both hold their last frame
+  clip('swept', [34, 60], { snap: [0.5, 0], fast: 0.02, quiet: true });
+  P.swept = [
+    { h: [-1.4, 8.6], n: [-3.4, 16.6], b: 1.2, f: [6, 0], g: [-8, 0], a: [5, 19.6], s: 108, e: 1, o: [9, 20], fg: 1, r: 12, y: -10 },
+    { h: [-2, 8], n: [-4.6, 15.8], b: 1.6, f: [6, 0], g: [-8.6, 0], a: [2.6, 20.6], s: 124, e: 1, o: [9, 17], fg: 1, r: 8, y: -16 }];
+  V.swept = [
+    { h: [-1, 13.8], n: [-4, 24.6], b: 1.4, f: [7, 0], g: [-9, 0], a: [6.6, 29], s: 106, e: 1, o: [12, 29], fg: 1, r: 14, y: -10 },
+    { h: [-2, 13.2], n: [-5.6, 23.6], b: 2, f: [7, 0], g: [-10, 0], a: [3, 30.6], s: 122, e: 1, o: [12.6, 25], fg: 1, r: 9, y: -18 }];
+  clip('twisted', [40, 50, 60], { snap: [0.5, 0, 0], fast: 0.02, quiet: true });
+  P.twisted = [
+    { h: [1, 7.4], n: [6, 14.4], b: 1.6, f: [8, 0], g: [-8, 1.4], a: [12, 20], s: 40, e: 1, o: [-6, 18], oe: 1, fg: 1, r: 18, y: 46, t: -50 },
+    { h: [1.6, 6], n: [7, 12], b: 0.6, f: [8, 0], g: [-13, 2], a: [14, 14.6], s: 8, e: 1, o: [-7, 17], oe: 1, fg: 1, r: 4, y: 66, t: -60 },
+    { h: [1.6, 5.2], n: [7.4, 10.6], b: -0.4, f: [8, 0], g: [-15, 0], a: [13, 10], s: -14, o: [-6, 14], oe: 1, fg: 1, r: -8, y: 72, t: -60 }];
+  V.twisted = [
+    { h: [1, 12.6], n: [6, 22.6], b: 2.2, f: [9, 0], g: [-10, 1.6], a: [15, 30], s: 40, e: 1, o: [-8, 28], oe: 1, fg: 1, r: 20, y: 46, t: -50 },
+    { h: [2, 10.4], n: [8, 19.6], b: 1, f: [10, 0], g: [-17, 3], a: [18, 22], s: 8, e: 1, o: [-10, 26], oe: 1, fg: 1, r: 6, y: 66, t: -60 },
+    { h: [2, 9], n: [8.6, 17.4], b: -0.4, f: [10, 0], g: [-19.6, 0], a: [17, 15], s: -12, o: [-9, 22], oe: 1, fg: 1, r: -8, y: 72, t: -60 }];
+  // sway: 0 1 back from a cut that comes down: the front heel stays, all the rest leaves. 2 3 round from one that comes up: the shoulder turned out of its way, the feet crossed over
+  clip('sway', [60, 90, 60, 90], { snap: [0.35, 0, 0.35, 0], fast: 0.04, quiet: true, go: [-120, 0] });
+  P.sway = [
+    { h: [-4, 7.6], n: [-8, 15], b: 2, f: [9, 0], g: [-9, 0], a: [-8, 12], s: 200, o: [5, 20], oe: 1, fg: 1, r: 16, y: 14, t: -10 },
+    { h: [-3, 7], n: [-4.4, 14.6], b: 0.6, f: [7, 0], g: [-9, 0], a: [-8, 9.6], s: 196, o: [7, 15], fg: 1, r: 2, y: 20, t: -14 },
+    { h: [-3, 8.4], n: [-6, 16.4], b: 1.4, f: [2, 2], g: [-7, 0], a: [-3, 10], s: 230, o: [-6, 18], oe: 1, fg: 1, r: 10, y: 80, t: -74 },
+    { h: [-3, 6.6], n: [-2, 14], b: -0.6, f: [7, 0], g: [-10, 0], a: [-8, 9], s: 194, o: [8, 11], of: 1, fg: 1, r: -4, y: 40, t: -30 }];
+  V.sway = [
+    { h: [-6, 12], n: [-12, 22], b: 2.6, f: [14, 0], g: [-12, 0], a: [-12, 18], s: 198, o: [5, 28], oe: 1, fg: 1, r: 18, y: 14, t: -10 },
+    { h: [-4, 11.4], n: [-6.4, 21.8], b: 1, f: [10, 0], g: [-12, 0], a: [-11, 14.6], s: 196, o: [10, 23], fg: 1, r: 2, y: 20, t: -14 },
+    { h: [-4, 13.6], n: [-8, 24.4], b: 1.8, f: [3, 2.4], g: [-9, 0], a: [-3, 15.6], s: 226, o: [-8, 26], oe: 1, fg: 1, r: 12, y: 80, t: -74 },
+    { h: [-4, 10.4], n: [-3, 20.6], b: -0.6, f: [10, 0], g: [-13, 0], a: [-10, 14], s: 194, o: [12, 18], of: 1, fg: 1, r: -4, y: 40, t: -30 }];
+  clip('low', [60, 60], { snap: 0.3, fast: 0.04, quiet: true }); P.low = P.slash2.slice(0, 2); V.low = V.slash2.slice(0, 2);          // a cut that stays by the floor
+  clip('sinking', [70, 80, 110], { snap: [0.4, 0, 0], fast: 0, quiet: true });
+  P.sinking = [
+    { h: [-2, 7.6], n: [5, 14.4], b: -0.6, f: [7, 0], g: [-11, 0], a: [13, 18], s: 70, o: [12, 16], of: 1, r: -6 },
+    { h: [-3, 6], n: [4, 12], b: -1.2, f: [8, 0], g: [-12, 0], a: [12.6, 16], s: 76, o: [12, 14], of: 1, r: -10 },
+    { h: [-4, 4.8], n: [2.6, 10.4], b: -1.8, f: [8, 0], g: [-13, 0], a: [12, 14.4], s: 82, o: [12, 12.6], of: 1, r: -14 }];
+  V.sinking = [
+    { h: [-2, 12.6], n: [5, 21.6], b: -0.6, f: [8, 0], g: [-14, 0], a: [15, 21], s: 68, o: [14, 19], of: 1, r: -6 },
+    { h: [-3, 10.2], n: [4.6, 18.6], b: -1.4, f: [10, 0], g: [-15, 0], a: [15, 18.6], s: 74, o: [14, 16.6], of: 1, r: -10 },
+    { h: [-4, 8.2], n: [3.6, 16.4], b: -2, f: [11, 0], g: [-16, 0], a: [14.6, 16.6], s: 80, o: [13.8, 14.6], of: 1, r: -14 }];
 
   // ---------------------------------------------------------------- hurl / flung: round once, and let go
   clip('hurl', [90, 60, 60, 110, 130], { contact: 3, snap: [0.4, 0, 0, 0.5, 0], fast: 0.05, quiet: true });
