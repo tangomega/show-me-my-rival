@@ -95,6 +95,8 @@ function pageTools(src) {                                            // after th
     return { t: t / 1000, peek: p, pending: r.pending && JSON.parse(JSON.stringify(r.pending)), phase: d.phase, turn: d.turn, act: d.altar.act, hp: [d.p.hp, d.r.hp], rng: G.rng.state(),
              known: RIVAL.Altar.known(d), press: d.altar.press ? JSON.parse(JSON.stringify(d.altar.press)) : null, tolls: RIVAL.Altar.tolls(d), play: d.altar.play ? JSON.parse(JSON.stringify(d.altar.play.seq[d.altar.play.i])) : null, saved: key ? JSON.parse(key).run : null, log: window.__log.splice(0) };
   };
+  const pick = RIVAL.Scenes7.pick;                                      // which long scenes came, kept over a reload
+  RIVAL.Scenes7.pick = function () { const q = pick.apply(this, arguments); if (q) sessionStorage.setItem('__scenes', (sessionStorage.getItem('__scenes') || '') + q.scene.id + ' '); return q; };
   window.__key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   window.__colours = () => {
     const c = document.getElementById('game'), n = document.createElement('canvas'); n.width = 90; n.height = 160;
@@ -254,9 +256,10 @@ async function fight(browser, html, idx, arrival, cover) {
     let k = 0;
     while (k < Math.max(log.length, slog.length) && J(log[k]) === J(slog[k])) k++;
     ok(k === log.length && k === slog.length, 'scene and sim part at record ' + k + ' of ' + log.length + '/' + slog.length + ': scene ' + J(log[k] || null).slice(0, 420) + ' sim ' + J(slog[k] || null).slice(0, 420));
-    cover.blows += blows.length; if (end.run) (JSON.parse(end.run).scenes7 || { used: [] }).used.forEach(id => { cover.scenes[id] = (cover.scenes[id] || 0) + 1; }); cover.commits += log.filter(x => x.k === 'commit').length;
+    cover.blows += blows.length; cover.commits += log.filter(x => x.k === 'commit').length;
     if (verbose) console.log(where + ': ' + (won ? 'won' : 'lost') + ' in ' + blows.length + ' exchanges, ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s');
   }
+  (await page.evaluate(() => (sessionStorage.getItem('__scenes') || '').split(' ').filter(Boolean))).forEach(id => { cover.scenes[id] = (cover.scenes[id] || 0) + 1; });
   cover.frames += await page.evaluate(() => window.__frames);
   await ctx.close();
 }

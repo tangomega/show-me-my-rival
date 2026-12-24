@@ -288,11 +288,13 @@
     // A long scene in place of a phrase (R.Scenes7): only for an exchange that stands alone, when something was earned by it or
     // when there has been none for a while. Everything it needs to know is already resolved.
     function scene(res, was, fin) {
-      var a = S.duel.altar, mem, earned;
+      var a = S.duel.altar, mem, earned, cell, side;
       if (soul.kind() || a.six || a.press || res.six || res.play || res.rupture || was.beat !== null || res.over === 'r' || S.duel.over && S.duel.phase === 4) return null;
       mem = R.Scenes7.stateOf(run); earned = !!(res.burned || res.unlearned || res.doubled || res.heavy || res.habit || fin);
       if (!earned && mem.since < 3) { mem.since++; return null; }
-      return R.Scenes7.pick(run, G.meta, { act: a.act, cell: res.clash ? res.pm + res.pm : res.winner === 'p' ? res.pm : res.rm, side: res.clash ? 'x' : res.winner, pose: 'open', earned: earned, end: !!fin, rng: G.crng });
+      cell = res.clash ? res.pm + res.pm : res.winner === 'p' ? res.pm : res.rm; side = res.clash ? 'x' : res.winner;
+      if (!R.Scenes7.all().some(function (q) { return q.cell === cell && q.acts.indexOf('' + a.act) >= 0 && (q.who === 'x' || q.who === side) && mem.used.indexOf(q.id) < 0; })) { mem.since++; return null; }      // each comes once a fight
+      return R.Scenes7.pick(run, G.meta, { act: a.act, cell: cell, side: side, pose: 'open', earned: earned, end: !!fin, rng: G.crng });
     }
     function* present(res, was, sealed) {
       var ev = res.events, i, e, lateKill = res.late && res.over === 'p' && was.hpR - sumBy(ev, 'r', null, ['late', 'wrench']) > 0, r = res, fin = !!res.over && !lateKill && res.finish !== 'poise', fast = was.beat !== null && !res.over;
