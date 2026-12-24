@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
 const root = path.resolve(__dirname, '..'), out = process.env.OUT || path.join(__dirname, 'out', 'film7');
 const order = /const ORDER = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8'))[1].replace(/\/\/.*/g, '').match(/'[^']+'/g).map(s => s.slice(1, -1));
-const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/scene7_storm.js', 'scenes/scene7_storm_b.js', 'scenes/scene7_echo.js', 'scenes/_stage7.js']);
+const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['game/scenes7.js', 'scenes/scene7_places.js', 'scenes/scene7_places2.js', 'scenes/scene7_storm.js', 'scenes/scene7_storm_b.js', 'scenes/scene7_echo.js', 'scenes/_stage7.js']);
 (async () => {
   const a = process.argv.slice(2), S = +a[2] || 2; fs.mkdirSync(out, { recursive: true });
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -24,6 +24,7 @@ const FILES = order.filter(f => /^(core|art|gfx)\//.test(f)).concat(['scenes/sce
     let lab = '', done = false, k = 0, t0 = 0; const fr = [], marks = [], [op, rest] = seq.split(':');
     const c = { hit() { lab += '*'; }, fall() { lab += '!'; }, hurt() { lab += 'X'; } }, mark = n => { marks.push(n + ' ' + ((k - t0) / 60).toFixed(2) + 's'); t0 = k; };
     E.co(function* () {
+      if (op === 'scene') { const s = R.Scenes7.get(rest), q = s.cell[0]; lab = rest; yield* st.exchange({ pm: q, rm: q, clash: true, winner: null, dmgP: 0, dmgR: 0, tension: 1, tensionBefore: 0 }, { pm: q, rm: q, act: 7, hit() { lab += '*'; }, scene: { id: s.id, fn: s.fn } }); mark(rest); yield 0.3; done = true; return; }
       const T = st.echo; T.vary = +VARY; const B = { S: 'F', G: 'S', F: 'G' }, won = (a, b) => a === b ? null : B[a] === b ? 'p' : 'r', L = rest.split('.'), side = op[0], m = op[1], pm = side === 'p' ? m : 'SGF'.split('').find(q => won(q, m) === 'r'), kn = { list: pm, n: 0 }; let v = side === 'p' ? 3 : -3, i;
       c.mark = n => { lab += n; }; lab = 'open'; yield* T.open(side, m, pm, c); mark('open');
       for (i = 0; i < 3; i++) {

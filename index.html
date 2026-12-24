@@ -26942,12 +26942,13 @@ heavy: res.heavy || res.tensionBefore >= 2 || res.doubled || res.unlearned || re
 };
 if (sc) { ex.scene = sc.scene; ex.brief = !sc.whole || res.winner === 'r'; }      // the long way is for what you win, or share
 if (sc && !ex.brief || ex.fatal && !S.duel.altar.press && !S.duel.altar.knot && !S.duel.altar.echo) wideTo = 1;
+var held = !!S.duel.altar.echo;
 if (S.duel.altar.press) { strain(res); yield* press.begin(res); } else if (S.duel.altar.red) { strain(res); yield* red.begin(res); } else if (S.duel.altar.knot) { strain(res); yield* knot.begin(res); } else if (S.duel.altar.echo) { strain(res); yield* echo.begin(res); } else if (sc) { yield* st.quick(st.exchange(r, ex)); if (!ex.brief) R.Scenes7.done(G.meta, sc.scene.id); } else yield* st.exchange(r, ex);
 wideTo = 0;
 if (was.beat !== null && was.beat < 2) S.rSigil = S.pSigil = 'gone';
 for (i = 0; i < ev.length; i++) side(ev[i]);
 if (res.six) { if (!res.over) S.rSigil = S.pSigil = 'gone'; if (res.six.broke) word(ui('six_break'), 23, true); if (res.six.cut) word(ui('six_gone'), 19); yield* six.after(res); }
-if (res.late) yield* reflection(res);
+if (res.late && !held) yield* reflection(res);      // held: _echo7.js has told it
 if (res.play && !res.over) {               // one of the six, answered or not
 word(res.play.right ? R.Text.forge.right : R.Text.forge.wrong, res.play.right ? 21 : 19); sfx(res.play.right ? 'mind' : 'tick_low');
 if ((e = has(ev, 'played'))) { K.say(K.taunt(e.all ? 'recital_all' : e.n ? 'returns' : 'recital_none') || line('returns_' + S.duel.altar.rule), true); if (e.all) word(R.Text.forge.perfect, 23, true); st.setWheel(S.duel.altar.wheel); stripT = 0; yield 0.4; }
@@ -27808,10 +27809,14 @@ E.buzz([30, 40, 120]); for (i = 0; i < f.events.length; i++) if (f.events[i].t =
 }
 function falls(f) { return { hit: function () {}, fall: function () { fall(f); }, mark: function () { pop = 0.3; E.buzz(30); }, dead: d().over || null, kneel: true }; }
 function calls(v) { return { hit: function (k) { if (k >= 1) way(v); else { pop = 0.3; E.buzz(12); } }, fall: function () {} }; }
+function reflected(res) {
+var n = 0, w = res.late && (res.late.result === 'W' ? 'r' : res.late.result === 'L' ? 'p' : null); if (!w) return;
+res.events.forEach(function (e) { if (e.t === 'dmg' && e.by === 'late' && e.side === w) n += e.n; }); if (n) { K.hurt(w, Math.min(n, S.hp[w])); A.num(w, '-' + n, w === 'r' ? 28 : 19); }
+}
 function* begin(res) {
 var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; val = 0; A.wide(true);
 T.vary = (G.run.seed >>> 0) % 2;
-yield* T.open(k.by, k.first, res.pm, calls(k.val)); A.word('THE SAME SECOND, AGAIN', 23);
+yield* T.open(k.by, k.first, res.pm, calls(k.val)); reflected(res); A.word('THE SAME SECOND, AGAIN', 23);
 yield* loop();
 }
 function* loop() {
@@ -27846,8 +27851,8 @@ sealed = H.seal(duel, G.brain, { ctx: ctx, exploit: cfg.exploit, rng: G.rng });
 run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
 if (!save()) { yield function () { return false; }; return null; }
 }
-K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.win, c: 21, risk: '\u2665-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
+K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.win, c: 21, risk: '-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
 A.odds(q); S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
 if (AUD() && AUD().breath) AUD().breath(true);
 S.input = true;
@@ -27869,7 +27874,7 @@ R.Font.draw(g, String(n), 90, y, pop > 0 && Math.floor(S.clock * 20) & 1 ? 23 : 
 }
 function cell(g, x, r, q) {
 R.Font.draw(g, 'IT ' + DOES[r], x, L.bandY + 5, COL[r], C2);
-R.Font.draw(g, (q.add ? '+' + q.add : '') + (q.add && q.broke ? ' ' : '') + (q.broke ? 'LOSE ' + q.broke : '') || 'NOTHING', x, L.bandY + 14, q.add ? 21 : q.broke ? 19 : 9, C2);
+R.Font.draw(g, (q.add ? '+' + q.add : '') + (q.add && q.broke ? ' ' : '') + (q.broke ? q.broke + ' BREAKS' : '') || 'NOTHING', x, L.bandY + 14, q.add ? 21 : q.broke ? 19 : 9, C2);
 }
 function over(g) {
 var o, y = L.btnY - 34, p, c, w, i, s;
@@ -27879,11 +27884,11 @@ g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
 if (o.list) for (i = 0; i < 3; i++) cell(g, 31 + i * 59, MOVES[i], o.by[MOVES[i]]); else R.Font.draw(g, 'NOBODY STANDS WITH YOU', 90, L.bandY + 9, 9, C2);
 g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
 R.Font.draw(g, o.val > 0 ? o.out + ' ON ITS WAY TO IT. IT HAS ' + o.hp : o.val < 0 ? o.out + ' ON ITS WAY TO YOU. YOU HAVE ' + o.php : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 3, c, C2);
-R.Font.draw(g, o.list ? 'YOUR PAST MOVES PLAY AGAIN' : 'IT BROKE ALL OF YOUR PAST', 90, L.arenaY + 13, 9, C2);
+R.Font.draw(g, !o.list ? 'IT BROKE ALL OF YOUR PAST' : o.left === R.Echo7.TUNE.LINKS ? 'YOUR PAST MOVE PLAYS AGAIN' : 'YOUR PAST MOVES PLAY AGAIN', 90, L.arenaY + 13, 9, C2);
 p = 'SHOWS ' + WORD[S.tell] + '. TRUE ' + ask_.n + ' TIMES IN 10'; w = 90 - (R.Font.width(p) >> 1); R.Font.draw(g, p, w, L.arenaY + 23, 9); R.Font.draw(g, WORD[S.tell], w + R.Font.width('SHOWS '), L.arenaY + 23, COL[S.tell]);
 p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
 R.Font.draw(g, o.val > 0 ? 'LET IT COME: IT TAKES ' + o.out : o.val < 0 ? 'LET IT COME: YOU TAKE ' + o.out : 'LET IT END HERE', 90, y + 4 + p, 23, C2);
-R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR AGAIN. ' + o.left + ' MORE TIMES' : 'OR ONCE MORE, THEN IT ARRIVES', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
+R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR AGAIN: YOUR MOVE STAYS TOO' : 'OR ONCE MORE, THEN IT ARRIVES', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
 }
 function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
 return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return val; } };
@@ -36102,7 +36107,7 @@ R.Scenes.relic = scene;
 var PI = Math.PI, X = 90, COL = { S: 19, G: 28, F: 30 }, BEATS = { S: 'F', G: 'S', F: 'G' }, SLOT = [56, -72, 74, -30];      // where each of them stands in the first frame of it; you are at HOME
 var HOME = -52, D = { strike: [30, 42], slash2: [31, 43], kick: [34, 44], pommel: [36, 39], spincut: [32, 44], aerial: [32, 42], thrust: [38, 50] };
 function create(st) {
-var K = st.kit, P = st.p, V = st.r, cam = K.cam, on = false, all = [], tape = [], rec = 0, turn = 0, seen = {};      // all: those who stand there, the oldest first: actors with m (their move), v (their way), k (their place)
+var K = st.kit, P = st.p, V = st.r, cam = K.cam, on = false, all = [], tape = [], rec = 0, turn = 0, seen = {}, guests = [];      // all: those who stand there, the oldest first: actors with m (their move), v (their way), k (their place)
 if (!K.hit) { K = Object.create(K); K.hit = {}; ['dust', 'gash', 'hot', 'hush', 'peak', 'slabs', 'speed'].forEach(function (n) { K.hit[n] = function () {}; }); }
 function sg(a, b) { return b.x < a.x ? -1 : 1; }
 function reach(a, clip) { return D[clip][a === V ? 1 : 0]; }
@@ -36130,12 +36135,14 @@ for (i = l.length - 1; i >= 0; i--) { l[i].t -= n; while (l[i].t <= 0.001) { r =
 }
 function* late(t, q) { yield t; yield* q; }
 function mirror(m, k, v, x) { var a = K.actor(P.who, x === undefined ? X + SLOT[k] : x, SLOT[k] > 0); a.m = m; a.k = k; a.v = v; a.free = true; K.pose(a, 'idle', 0); a.x = a.px = x === undefined ? X + SLOT[k] : x; return a; }
+function cast(who, x, flip) { var a = K.actor(who, x, flip); a.free = true; K.pose(a, 'idle', 0); a.x = a.px = x; guests.push(a); return a; }
+function dismiss() { guests.forEach(function (a) { if (!a.hidden) glass(a, 1); }); guests = []; }
 function free() { var k, i, b; for (k = 0; k < SLOT.length; k++) { for (b = false, i = 0; i < all.length; i++) if (all[i].k === k) b = true; if (!b) return k; } return 0; }
 function sync(list) {                        // after a reload: exactly those the rules know of
 var i, h = all.map(function (a) { return a.m; }).join(''); if (h === list) return; all = []; for (i = 0; i < list.length; i++) all.push(mirror(list.charAt(i), i, i & 1));
 }
 function draw(q, ox, fy, front) {
-var i, a, x, y; if (!on) return;
+var i, a, x, y; for (i = 0; i < guests.length; i++) if (!guests[i].hidden) K.pale(q, guests[i], fy); if (!on) return;
 for (i = 0; i < all.length; i++) {
 a = all[i]; if (a.hidden || (a.k > 1) === !front) continue; x = a.x - ox; y = fy + a.y; K.pale(q, a, fy);
 if (st.still && x > 6 && x < 174) { q.fillStyle = R.Pal.hex[1]; q.fillRect(Math.round(x) - 5, y - 58, 11, 11); q.fillStyle = R.Pal.hex[COL[a.m]]; q.fillRect(Math.round(x) - 4, y - 57, 9, 9); R.Font.draw(q, a.m, Math.round(x) + 1, y - 56, 1, { align: 'center' }); }
@@ -36143,7 +36150,7 @@ if (st.still && x > 6 && x < 174) { q.fillStyle = R.Pal.hex[1]; q.fillRect(Math.
 }
 function snap(a) { return { a: a, c: a.clip, f: K.frameOf(a), l: a.flip, x: a.x, y: a.y, h: a.hidden }; }
 function update(dt) {
-var i; if (!on) return; for (i = 0; i < all.length; i++) K.step(all[i], dt);
+var i; if (guests.length && !st.busy) guests = []; for (i = 0; i < guests.length; i++) K.step(guests[i], dt); if (!on) return; for (i = 0; i < all.length; i++) K.step(all[i], dt);
 if (rec && (rec += dt) > 1.033) { rec = 1; tape.push([V, P].concat(all).map(snap)); if (tape.length > 260) tape.shift(); }
 }
 function* back(sec) {                        // all of it, the other way
@@ -36157,6 +36164,7 @@ tape = [];
 }
 function stand(who) { var i, a; put(V, X); K.pose(V, 'idle', 0); put(P, X + HOME); K.pose(P, 'idle', 0); P.hidden = V.hidden = false; for (i = 0; i < all.length; i++) { a = all[i]; a.fresh = false; a.hidden = false; put(a, X + SLOT[a.k]); K.pose(a, 'tell_' + a.m, 2); look(a, V); } look(P, V); look(V, P); if (who) top(who); }
 function freeze(k) { begin(); sync(k.list); stand(P); cam.zf = 1.05; turn = k.n; st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true); }
+function show(m) { K.pose(V, 'tell_' + m, 2); }                // his stance, in his body
 function thaw() { st.still = false; if (R.Art.hit7) R.Art.hit7.choose(false); cam.zf = 0; tape = []; rec = 1; tape.push([V, P].concat(all).map(snap)); }
 var WARD = ['parry', 'deflect', 'guard', 'slash2', 'parry', 'spincut'], ward = 0;
 function answer(a, k, y) { look(V, a); K.play(V, WARD[ward++ % WARD.length], 0.13); meet(k, (a.x + V.x) / 2, y === undefined ? a.y - 26 : y); }
@@ -36199,7 +36207,7 @@ v = seen[o.pm] ? 1 - (seen[o.pm] - 1) : (api.vary + i) & 1; seen[o.pm] = v + 1;
 for (j = 0; j < n; j++) h.push(late(j * (0.36 - n * 0.03), PHRASE[all[j].m][all[j].v](all[j], SLOT[all[j].k] > 0 ? -1 : 1))); h.push(late(n * (0.36 - n * 0.03), PHRASE[o.pm][v](P, 1)));
 for (j = 0; j < n; j++) K.pane(all[j].x, 0.4); yield* par(h);
 l = all.slice(); s = P.x < V.x ? 1 : -1; K.go(P, X - s * 62, 0.16); K.play(P, 'tell_' + o.pm, 0.3, 0, 2); look(P, { x: P.x + s }); for (j = 0; j < n; j++) { K.play(l[j], 'tell_' + l[j].m, 0.3, 0, 2); K.go(l[j], X + (SLOT[l[j].k] > 0 ? 1 : -1) * (56 + 12 * (l[j].k >> 1)), 0.18); l[j].flip = SLOT[l[j].k] > 0; }
-K.go(V, X, 0.12); K.play(V, 'tell_' + o.rm, 0.34, 0, 3); cam.zf = 1.1; K.hit.hush(0.3, 0.8); K.sfx('draw', 0.8, 0.8); yield 0.36; cam.zf = 0; top(V);
+K.go(V, X, 0.12); K.play(V, 'tell_' + o.rm, 0.34, 0, 3); cam.zf = 1.1; if (i !== 1) K.hit.hush(0.3, 0.8); else K.hit.speed(0.2, s, true); K.sfx('draw', 0.8 + i * 0.15, 0.8); yield [0.34, 0.2, 0.46][i]; cam.zf = 0; top(V);
 for (j = 0; j < n; j++) yield* judge(l[j], o.rm, j, c);
 all = all.filter(function (a) { return !a.broke; }); top(A); look(P, V); look(V, P); K.go(P, X - sg(P, V) * 50, 0.08); yield 0.08;
 if (o.winner) { yield* BLOW[o.winner === 'p' ? o.pm : o.rm](A, L); c.hit(1); K.play(L, 'stagger', 0.3, 0, 3); K.go(L, L.x + sg(A, L) * 20, 0.26); yield 0.3; }
@@ -36209,36 +36217,39 @@ if (o.winner !== 'r') { j = mirror(o.pm, free(), v, P.x); j.y = P.y; j.flip = P.
 function* again() { var j, a; for (j = 0; j < all.length; j++) if (all[j].fresh) { a = all[j]; K.play(a, 'tell_' + a.m, 0.4, 0, 2); K.go(a, X + SLOT[a.k], 0.4, K.eIO); a.flip = SLOT[a.k] > 0; } yield* back(0.55); stand(P); }
 function* open(side, m, pm, c) {
 var A = side === 'p' ? P : V, L = A === P ? V : P, a, s; begin(); K.go(V, X, 0.16); K.play(V, 'dash', 0.16); K.go(P, X + HOME, 0.16); K.play(P, 'dash', 0.16); yield 0.17; look(P, V); look(V, P); top(A); thaw(); cam.fast = 9;
-if (side === 'p') yield* PHRASE[m][0](P, 1); else { yield* PHRASE[pm][0](P, 1); } look(P, V); look(V, P); yield* BLOW[m](A, L); K.ts(0.12); K.hit.hush(0.4, 0.9); s = sg(A, L); K.play(L, 'bentback', 0.3, 0, 2); yield 0.07; K.ts(1);
-st.still = true; K.sfx('crack', 0.6, 1); K.line(X - 100, -92, X + 100, -4, 1, 0.8, 1); K.line(X + 100, -70, X - 60, -2, 1, 0.8, 28); yield 0.42; st.still = false; c.hit(1); K.sfx('glass_storm', 0.8, 0.8); all = []; seen = {}; seen[pm] = 1;
-a = mirror(pm, 0, 0, P.x); a.y = P.y; a.flip = P.flip; K.pose(a, P.clip, K.frameOf(P)); a.white = 120; a.fresh = true; all.push(a); K.pane(P.x, 0.6); yield 0.2; yield* again(); K.shake(2);
+yield* PHRASE[pm][api.vary & 1](P, 1); look(P, V); look(V, P); yield* BLOW[m](A, L); K.ts(0.12); K.hit.hush(0.4, 0.9); s = sg(A, L); K.play(L, 'bentback', 0.3, 0, 2); yield 0.07; K.ts(1);
+st.still = true; K.sfx('crack', 0.6, 1); K.line(X - 100, -92, X + 100, -4, 1, 0.8, 1); K.line(X + 100, -70, X - 60, -2, 1, 0.8, 28); yield 0.42; st.still = false; c.hit(1); K.sfx('glass_storm', 0.8, 0.8); all = []; seen = {}; seen[pm] = 1 + (api.vary & 1);
+a = mirror(pm, 0, api.vary & 1, P.x); a.y = P.y; a.flip = P.flip; K.pose(a, P.clip, K.frameOf(P)); a.white = 120; a.fresh = true; all.push(a); K.pane(P.x, 0.6); yield 0.2; yield* again(); K.shake(2);
 }
 function* arrive(side, c) {
 var l = all.slice(), n, i, j, s, t, A, d; thaw(); rec = 0; look(P, V); look(V, P); cam.hold = X; cam.fast = 6;
 if (side === 'r') {
 top(P); K.go(V, X, 0.2); K.play(V, 'idle'); l.push(P); n = l.length; for (i = 0; i < n; i++) { d = i & 1 || l[i] === P ? -1 : 1; l[i].d = d; K.play(l[i], 'dash', 0.2, 0, 1); K.go(l[i], X + d * (46 + 25 * (i >> 1)), 0.26); l[i].flip = d > 0; } K.hit.hush(0.4, 0.7); yield 0.42;
-for (i = 0; i < n; i++) { A = l[i]; d = A.d; K.play(A, 'dash', 0.1); A.trail = 0.3; K.cut(A, i & 1 ? 'slash2' : 'thrust', 0.09); K.go(A, X - d * (44 + 25 * (i >> 1)), 0.13, K.eLin); K.sfx('dash', 1 + i * 0.12, 1); yield 0.06; K.line(X + d * 110, -40 + i * 9, X - d * 110, -14 - i * 6, 2, 0.5, i & 1 ? 28 : 1); K.sfx('whoosh_s', 1 + i * 0.1, 0.8); yield 0.09 - i * 0.01; }
-yield 0.1; for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.7); K.hit.hush(1, 0.9); cam.zf = 1; cam.fast = 3; K.sfx('draw', 0.7, 0.6); yield 0.95; K.play(V, 'guard', 0.4, 0, 1); yield 0.35; K.sfx('tick', 0.6, 1); yield 0.2;
+if (api.vary & 1) {                      // over him, all at once, and down through him. They land with their backs to him
+for (i = 0; i < n; i++) { A = l[i]; K.play(A, 'leap', 0.1); A.trail = 0.6; K.hop(A, X - A.d * (44 + 25 * (i >> 1)), 88 + 12 * (i & 1), 0.46 + 0.04 * i, 0); } K.sfx('whoosh_f', 0.8, 1); yield 0.2; K.ts(0.35); yield 0.04; K.ts(1);
+for (i = 0; i < n; i++) { A = l[i]; K.cut(A, i & 1 ? 'spincut' : 'aerial', 0.08); K.line(X + A.d * (30 + i * 8), -130, X - A.d * (34 + i * 8), 0, 2, 0.5, i & 1 ? 28 : 1); K.sfx('whoosh_s', 1 + i * 0.1, 0.8); yield 0.05; } yield 0.24 + 0.02 * n; for (i = 0; i < n; i++) { l[i].flip = l[i].d > 0; K.play(l[i], 'crouchland', 0.2, 1, 3); } yield 0.1;
+} else for (i = 0; i < n; i++) { A = l[i]; d = A.d; K.play(A, 'dash', 0.1); A.trail = 0.3; K.cut(A, i & 1 ? 'slash2' : 'thrust', 0.09); K.go(A, X - d * (44 + 25 * (i >> 1)), 0.13, K.eLin); K.sfx('dash', 1 + i * 0.12, 1); yield 0.06; K.line(X + d * 110, -40 + i * 9, X - d * 110, -14 - i * 6, 2, 0.5, i & 1 ? 28 : 1); K.sfx('whoosh_s', 1 + i * 0.1, 0.8); yield 0.09 - i * 0.01; }
+yield 0.1; for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.7); K.hit.hush(1, 0.9); cam.zf = 1; cam.fast = 3; K.sfx('draw', 0.7, 0.6); yield 0.7; K.play(V, 'guard', 0.3, 0, 1); yield 0.22; K.sfx('tick', 0.6, 1); yield 0.12;
 t = 0.34; cam.zf = 1; for (i = 0, j = 0; i < n + 3; i++) {
 A = l[i % n]; d = A.d; V.flip = d < 0; K.play(V, i & 1 ? 'bentback' : 'stagger', 0.2, 0, 2); V.white = 40; V.hurt = 0.1; K.lift(V, -4 - i * 3, 0.06); K.go(V, X - d * (3 + i), 0.06); K.line(X + d * 90, -34 + (i * 13) % 26, X - d * 90, -30 + (i * 17) % 24, 2 + (i >> 1), 0.2, i & 1 ? 19 : 1); K.blood(V.x, -26, 7 + i, d > 0 ? PI + 0.3 : -0.3); K.sfx('hit', 0.8 + i * 0.07, 1); K.shake(2 + i * 0.6); K.kick(-d * (4 + i), 0); if (R.Art.fx7) R.Art.fx7.hit(V.x, V.y - 24, -d, 0.7, true, false, true, 9, st); if (c.mark) c.mark(i + 1, n + 3); yield t; t *= 0.76;
 if (i >= 3 && j < n - 1) { l[j].broke = l[j].hidden = true; glass(l[j], 1); j++; }
 }
 for (; j < n - 1; j++) { l[j].broke = l[j].hidden = true; glass(l[j], 1); } K.play(V, 'flung', 0.3); K.lift(V, -46, 0.2); K.ts(0.35); K.hit.hush(0.2, 0.8); yield 0.12; K.ts(1); s = sg(P, V) || 1; K.lift(V, 0, 0.16, K.eIn); yield 0.15;
-c.fall(); put(V, V.x); K.play(V, 'slam', 0.6, 1, 4); land(P, V, 1.7, 'burst', -4); K.hold(0.16); K.hit.slabs(V.x, 1, 1.8); K.hit.slabs(V.x, -1, 1.8); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); K.sfx('glass_storm', 0.6, 1); cam.zf = 0; yield 0.6; look(P, V);
-if (c.dead) { if (c.kneel) K.play(V, 'kneel', 0.4); yield 0.5; yield* end(); return; } K.play(V, 'getup7', 0.6, 1, 6); yield 0.5; yield* end(); return;
+c.fall(); put(V, V.x); K.play(V, 'slam', 0.6, 1, 4); land(P, V, 1.7, 'burst', -4); K.hold(0.16); K.hit.slabs(V.x, 1, 1.8); K.hit.slabs(V.x, -1, 1.8); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); K.sfx('glass_storm', 0.6, 1); cam.zf = 0; yield 0.36; look(P, V);
+if (c.dead) { if (c.kneel) K.play(V, 'kneel', 0.4); yield 0.5; yield* end(); return; } K.play(V, 'getup7', 0.45, 1, 6); yield 0.34; yield* end(); return;
 }
 if (side === 'p') {
-top(V); if (!l.length) { l = [mirror('S', 0, 0), mirror('F', 1, 0)]; all = l; for (i = 0; i < 2; i++) { l[i].white = 90; K.pane(l[i].x, 0.6); } } n = l.length; K.play(V, 'idle'); K.play(P, 'guard', 0.3, 0, 1); K.go(P, X, 0.4, K.eIO); K.go(V, X + 34, 0.4, K.eIO); K.hit.hush(0.8, 0.8); K.sfx('draw', 0.6, 0.7); yield 0.4; K.pane(V.x, 1); K.vanish(V); K.sfx('crack', 0.7, 1);
-for (i = 0; i < n; i++) { d = i & 1 ? 1 : -1; l[i].d = d; K.go(l[i], X + d * (46 + 25 * (i >> 1)), 0.3); l[i].flip = d > 0; K.play(l[i], 'tell_S', 0.6, 0, 3); yield 0.1; } cam.zf = 1.2; cam.fast = 3; yield 0.5;
+top(V); if (!l.length) { l = [mirror('S', 0, 0), mirror('F', 1, 0)]; all = l; for (i = 0; i < 2; i++) { l[i].who = V.who; K.pose(l[i], 'idle', 0); l[i].white = 90; K.pane(l[i].x, 0.6); } } n = l.length; K.play(V, 'idle'); K.play(P, 'guard', 0.3, 0, 1); K.go(P, X, 0.4, K.eIO); K.go(V, X + 34, 0.4, K.eIO); K.hit.hush(0.8, 0.8); K.sfx('draw', 0.6, 0.7); yield 0.4; K.pane(V.x, 1); K.vanish(V); K.sfx('crack', 0.7, 1);
+for (i = 0; i < n; i++) { d = i & 1 ? 1 : -1; l[i].d = d; K.go(l[i], X + d * (46 + 25 * (i >> 1)), 0.3); l[i].flip = d > 0; K.play(l[i], 'tell_S', 0.6, 0, 3); yield 0.1; } cam.zf = 1; cam.fast = 3; yield 0.3;
 for (i = 0; i < n; i++) { A = l[i]; d = A.d; A.trail = 0.3; K.cut(A, i & 1 ? 'slash2' : 'thrust', 0.09); K.go(A, X - d * (44 + 25 * (i >> 1)), 0.13, K.eLin); K.sfx('dash', 1 + i * 0.12, 1); P.flip = d < 0; yield 0.06; K.line(X + d * 110, -36 + i * 9, X - d * 110, -14 - i * 6, 2, 0.4, i & 1 ? 28 : 9); if (i < n - 1) { K.play(P, 'parry', 0.1); meet(0.5, X, -26); } yield 0.1; }
-K.hit.hush(0.7, 0.9); for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.6); K.play(P, 'guard', 0.4, 0, 1); yield 0.75; K.sfx('tick', 0.6, 1); yield 0.15;
+K.hit.hush(0.7, 0.9); for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.6); K.play(P, 'guard', 0.4, 0, 1); yield 0.55; K.sfx('tick', 0.6, 1); yield 0.12;
 t = 0.26; for (i = 0; i < 4; i++) { d = i & 1 ? 1 : -1; P.flip = d < 0; K.play(P, i & 1 ? 'bentback' : 'stagger', 0.2, 0, 2); P.white = 40; K.lift(P, -4 - i * 4, 0.06); K.go(P, X - d * (4 + i), 0.06); K.line(X + d * 80, -34 + i * 6, X - d * 80, -10 - i * 5, 2 + (i >> 1), 0.2, i & 1 ? 19 : 1); K.blood(P.x, -24, 7 + i, d > 0 ? PI + 0.3 : -0.3); K.sfx('hit', 0.9 + i * 0.07, 1); K.shake(3 + i); if (c.mark) c.mark(i + 1, 4); if (i && l[i - 1]) { l[i - 1].hidden = true; glass(l[i - 1], 0.6); } yield t; t *= 0.74; }
 for (i = 0; i < n; i++) if (!l[i].hidden) { l[i].hidden = true; glass(l[i], 0.6); } V.hidden = false; put(V, X + 40, -66); look(V, P); K.play(V, 'aerial', 0.18, 0, 2); K.lift(V, 0, 0.16, K.eIn); K.go(V, P.x + 40, 0.16); V.trail = 0.2; yield 0.15; c.fall(); put(P, P.x); K.play(P, 'slam', 0.6, 1, 4); land(V, P, 1.7, 'burst', -4); if (c.dead) P.white = 0; K.hold(0.16); K.hit.slabs(P.x, 1, 1.6); K.hit.slabs(P.x, -1, 1.6); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); K.sfx('glass_storm', 0.6, 1); cam.zf = 0; yield 0.12; K.play(V, 'crouchland', 0.2, 1, 3); yield 0.4;
 if (c.dead) { yield 0.4; yield* end(); return; } K.play(P, 'getup7', 0.6, 1, 6); K.go(V, P.x + 60, 0.4, K.eIO); yield 0.5; yield* end(); return;
 }
 top(P); K.play(P, 'idle'); K.play(V, 'idle'); K.hit.hush(0.8, 0.8); K.sfx('tick', 0.6, 1); yield 0.4; for (i = 0; i < l.length; i++) { l[i].hidden = true; glass(l[i], 1); K.shake(2); yield 0.14; } c.fall(); K.sfx('glass_storm', 0.6, 1); K.line(X - 100, -92, X + 100, -4, 1, 0.4, 1); yield 0.3; yield* end();
 }
-var api = { open: open, freeze: freeze, link: link, again: again, arrive: arrive, draw: draw, update: update, on: function () { return on; }, list: function () { return all.map(function (a) { return a.m; }).join(''); }, vary: 0 };
+var api = { open: open, freeze: freeze, link: link, again: again, arrive: arrive, draw: draw, update: update, on: function () { return on; }, cast: cast, dismiss: dismiss, show: show, list: function () { return all.map(function (a) { return a.m; }).join(''); }, vary: 0 };
 return api;
 }
 R.Echo7Moves = { create: create };
@@ -36694,13 +36705,19 @@ k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 24 + i * 6, 1, 0.24, 28, 3);
 both('stagger', 0.3); k.apart(c, 34, 0.4); cam.zf = 0.95; cam.hold = null; yield 0.6; st.opts.k = k0;
 } });
 add({ id: 'mirror_without', cell: 'GG', acts: '7', who: 'x', len: 8.8, tags: [], fn: function* (c) {
-var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 3 : 9, C = ['strike', 'guard', 'slash2', 'thrust', 'parry', 'aerial', 'strike', 'spin', 'lock'], x;
-cam.fast = 1.8; cam.zf = 0.92; cam.hold = 90; k.go(P, 90 - d * 50, 0.6, k.eIO); k.go(V, 90 + d * 50, 0.6, k.eIO); both('guard', 0.2, 0, 1); yield 0.8; both('low', 0.4); k.sfx('step', 0.6); yield 0.9;
-for (i = 9 - n; i < 9; i++) {              // between them, two shapes; each blow of theirs is one that was struck here before
-x = 90 + Math.sin(i * 1.7) * 18; s = i % 3 === 2 ? -s : s; shade(P, C[i], 2, x - s * 13, s < 0, 0.34, 10); shade(V, C[(i + 4) % 9], 2, x + s * 13, s > 0, 0.34, 28);
-k.line(x - 9, -28 - (i % 3) * 7, x + 9, -28 - (i % 3) * 7, 2, 0.1); k.sfx('clash_s', 0.8 + (i % 3) * 0.1, 0.5); yield [0.42, 0.34, 0.24, 0.4, 0.2, 0.2, 0.2, 0.16, 0.5][i];
+var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 3 : 9;
+cam.fast = 1.8; cam.zf = 1; cam.hold = 90; k.go(P, 90 - d * 62, 0.6, k.eIO); k.go(V, 90 + d * 62, 0.6, k.eIO); both('guard', 0.2, 0, 1); yield 0.5; both('low', 0.3); k.sfx('step', 0.6); yield 0.3;
+var T = st.echo, a = T.cast(P.who, P.x, P.flip), b = T.cast(V.who, V.x, V.flip), m = 90, t, u, w, z;
+function near(q, o, clip, sec) { k.cut(q, clip, sec); k.go(q, o.x - (o.x < q.x ? -1 : 1) * (q === a ? 32 : 43), sec, k.eIn); }
+function touch(p) { a.flip = b.x < a.x; b.flip = a.x < b.x; k.tink({ clash: p > 1, W: P, L: V, o: {} }, 6 + p * 5, p, (a.y + b.y) / 2 - 27); k.ring((a.x + b.x) / 2, (a.y + b.y) / 2 - 27, 10 + 9 * p, 1, 0.16, 28, 3); }
+k.pane(P.x, 0.5); k.pane(V.x, 0.5); k.play(a, 'sprint'); k.play(b, 'dash'); k.go(a, m - d * 24, 0.26, k.eLin); k.go(b, m + d * 24, 0.26, k.eLin); a.trail = b.trail = 0.3; yield 0.18; k.cut(a, 'slash2', 0.06); k.cut(b, 'strike', 0.06); yield 0.06; touch(0.8); yield 0.12;
+for (i = 9 - n; i < 9; i++) {              // high and low, over and under, all the way across the room and back, between two people who do not move
+u = i & 1 ? b : a; w = u === a ? b : a; z = w.x < u.x ? -1 : 1; t = 0.3 - i * 0.012;
+if (i % 3 === 0) { k.play(u, 'leap', 0.1); u.trail = 0.3; k.hop(u, Math.max(40, Math.min(140, w.x + z * 34)), 58, t, 0); k.play(w, 'slide', 0.18); k.go(w, w.x - z * 12, 0.18, k.eLin); yield t * 0.45; k.cut(u, 'aerial', 0.05); k.cut(w, u === a ? 'strike' : 'spincut', 0.05); yield 0.05; touch(0.7); yield Math.max(0.02, t * 0.55 - 0.03); }
+else if (i % 3 === 1) { near(u, w, 'thrust', 0.08); yield 0.08; k.play(w, 'deflect', 0.12); touch(0.5); yield 0.09; near(w, u, 'kick', 0.07); yield 0.07; k.play(u, 'guard', 0.1, 0, 1); touch(0.6); k.go(u, Math.max(40, Math.min(140, u.x - z * 26)), 0.14); yield 0.12; }
+else { k.play(u, 'spin', 0.14); u.trail = 0.2; k.go(u, Math.max(40, Math.min(140, w.x + z * 36)), 0.14, k.eLin); yield 0.1; near(u, w, 'spincut', 0.06); k.cut(w, 'slash2', 0.06); yield 0.07; touch(0.9); yield 0.1; }
 }
-jump(1); k.sfx('tick', 0.5); yield 0.07; dim(); yield 0.9;                                                      // the shapes have stopped. They are looking this way
+k.play(a, 'lock', 0.08); k.play(b, 'lock', 0.08); k.go(a, m - d * 21, 0.1); k.go(b, m + d * 21, 0.1); yield 0.1; touch(1.4); jump(1); k.sfx('tick', 0.5); yield 0.07; dim(); yield 0.45; a.flip = !a.flip; b.flip = !b.flip; k.play(a, 'idle'); k.play(b, 'idle'); k.sfx('tick', 0.4); yield 0.6; T.dismiss(); yield 0.12;      // they have stopped. They are looking this way
 both('guard', 0.12, 0, 1); k.go(P, 90 - d * 11, 0.14, k.eIn); k.go(V, 90 + d * 11, 0.14, k.eIn); yield 0.14; k.tink(c, 20, 1.6); k.fire(c); k.apart(c, 36, 0.4); cam.zf = 0.95; cam.hold = null; yield 0.7; st.opts.k = k0;
 } });
 add({ id: 'mirror_return', cell: 'G', acts: '7', who: 'x', len: 9.4, tags: ['blow:G'], end: false, fn: function* (c, A, L, d) {

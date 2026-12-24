@@ -22,10 +22,16 @@
     function falls(f) { return { hit: function () {}, fall: function () { fall(f); }, mark: function () { pop = 0.3; E.buzz(30); }, dead: d().over || null, kneel: true }; }
     function calls(v) { return { hit: function (k) { if (k >= 1) way(v); else { pop = 0.3; E.buzz(12); } }, fall: function () {} }; }
 
+    // The late blow of that exchange has landed long ago (altar.js); it is told here, because nothing comes after this
+    function reflected(res) {
+      var n = 0, w = res.late && (res.late.result === 'W' ? 'r' : res.late.result === 'L' ? 'p' : null); if (!w) return;
+      res.events.forEach(function (e) { if (e.t === 'dmg' && e.by === 'late' && e.side === w) n += e.n; }); if (n) { K.hurt(w, Math.min(n, S.hp[w])); A.num(w, '-' + n, w === 'r' ? 28 : 19); }
+    }
+
     function* begin(res) {
       var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; val = 0; A.wide(true);
       T.vary = (G.run.seed >>> 0) % 2;
-      yield* T.open(k.by, k.first, res.pm, calls(k.val)); A.word('THE SAME SECOND, AGAIN', 23);
+      yield* T.open(k.by, k.first, res.pm, calls(k.val)); reflected(res); A.word('THE SAME SECOND, AGAIN', 23);
       yield* loop();
     }
     function* loop() {
@@ -61,8 +67,8 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.win, c: 21, risk: '\u2665-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
+      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.win, c: 21, risk: '-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
       A.odds(q); S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD() && AUD().breath) AUD().breath(true);
       S.input = true;
@@ -88,7 +94,7 @@
     // One column for each of his moves: what it does to those who stand there
     function cell(g, x, r, q) {
       R.Font.draw(g, 'IT ' + DOES[r], x, L.bandY + 5, COL[r], C2);
-      R.Font.draw(g, (q.add ? '+' + q.add : '') + (q.add && q.broke ? ' ' : '') + (q.broke ? 'LOSE ' + q.broke : '') || 'NOTHING', x, L.bandY + 14, q.add ? 21 : q.broke ? 19 : 9, C2);
+      R.Font.draw(g, (q.add ? '+' + q.add : '') + (q.add && q.broke ? ' ' : '') + (q.broke ? q.broke + ' BREAKS' : '') || 'NOTHING', x, L.bandY + 14, q.add ? 21 : q.broke ? 19 : 9, C2);
     }
     function over(g) {
       var o, y = L.btnY - 34, p, c, w, i, s;
@@ -98,11 +104,11 @@
       if (o.list) for (i = 0; i < 3; i++) cell(g, 31 + i * 59, MOVES[i], o.by[MOVES[i]]); else R.Font.draw(g, 'NOBODY STANDS WITH YOU', 90, L.bandY + 9, 9, C2);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
       R.Font.draw(g, o.val > 0 ? o.out + ' ON ITS WAY TO IT. IT HAS ' + o.hp : o.val < 0 ? o.out + ' ON ITS WAY TO YOU. YOU HAVE ' + o.php : 'NOTHING IS ON ITS WAY', 90, L.arenaY + 3, c, C2);
-      R.Font.draw(g, o.list ? 'YOUR PAST MOVES PLAY AGAIN' : 'IT BROKE ALL OF YOUR PAST', 90, L.arenaY + 13, 9, C2);
+      R.Font.draw(g, !o.list ? 'IT BROKE ALL OF YOUR PAST' : o.left === R.Echo7.TUNE.LINKS ? 'YOUR PAST MOVE PLAYS AGAIN' : 'YOUR PAST MOVES PLAY AGAIN', 90, L.arenaY + 13, 9, C2);
       p = 'SHOWS ' + WORD[S.tell] + '. TRUE ' + ask_.n + ' TIMES IN 10'; w = 90 - (R.Font.width(p) >> 1); R.Font.draw(g, p, w, L.arenaY + 23, 9); R.Font.draw(g, WORD[S.tell], w + R.Font.width('SHOWS '), L.arenaY + 23, COL[S.tell]);
       p = S.press === 'B' ? 1 : 0; s = 172; g.fillStyle = hex(p ? 23 : c); g.fillRect(90 - (s >> 1), y + p, s, 22); g.fillStyle = hex(3); g.fillRect(91 - (s >> 1), y + 1 + p, s - 2, 20);
       R.Font.draw(g, o.val > 0 ? 'LET IT COME: IT TAKES ' + o.out : o.val < 0 ? 'LET IT COME: YOU TAKE ' + o.out : 'LET IT END HERE', 90, y + 4 + p, 23, C2);
-      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR AGAIN. ' + o.left + ' MORE TIMES' : 'OR ONCE MORE, THEN IT ARRIVES', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
+      R.Font.draw(g, o.outDead ? 'AND IT KILLS YOU' : o.left > 1 ? 'OR AGAIN: YOUR MOVE STAYS TOO' : 'OR ONCE MORE, THEN IT ARRIVES', 90, y + 13 + p, o.outDead ? 19 : 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (told_ > 0 && (told_ -= dt) <= 0 && on && !ask_) S.rSigil = S.pSigil = 'gone'; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return val; } };

@@ -14,7 +14,7 @@
   var PI = Math.PI, X = 90, COL = { S: 19, G: 28, F: 30 }, BEATS = { S: 'F', G: 'S', F: 'G' }, SLOT = [56, -72, 74, -30];      // where each of them stands in the first frame of it; you are at HOME
   var HOME = -52, D = { strike: [30, 42], slash2: [31, 43], kick: [34, 44], pommel: [36, 39], spincut: [32, 44], aerial: [32, 42], thrust: [38, 50] };
   function create(st) {
-    var K = st.kit, P = st.p, V = st.r, cam = K.cam, on = false, all = [], tape = [], rec = 0, turn = 0, seen = {};      // all: those who stand there, the oldest first: actors with m (their move), v (their way), k (their place)
+    var K = st.kit, P = st.p, V = st.r, cam = K.cam, on = false, all = [], tape = [], rec = 0, turn = 0, seen = {}, guests = [];      // all: those who stand there, the oldest first: actors with m (their move), v (their way), k (their place)
     if (!K.hit) { K = Object.create(K); K.hit = {}; ['dust', 'gash', 'hot', 'hush', 'peak', 'slabs', 'speed'].forEach(function (n) { K.hit[n] = function () {}; }); }
     function sg(a, b) { return b.x < a.x ? -1 : 1; }
     function reach(a, clip) { return D[clip][a === V ? 1 : 0]; }
@@ -44,12 +44,15 @@
 
     // ================================================================ those who stand there
     function mirror(m, k, v, x) { var a = K.actor(P.who, x === undefined ? X + SLOT[k] : x, SLOT[k] > 0); a.m = m; a.k = k; a.v = v; a.free = true; K.pose(a, 'idle', 0); a.x = a.px = x === undefined ? X + SLOT[k] : x; return a; }
+    // For the long scenes of this place: somebody else, out of the glass. dismiss(): and gone
+    function cast(who, x, flip) { var a = K.actor(who, x, flip); a.free = true; K.pose(a, 'idle', 0); a.x = a.px = x; guests.push(a); return a; }
+    function dismiss() { guests.forEach(function (a) { if (!a.hidden) glass(a, 1); }); guests = []; }
     function free() { var k, i, b; for (k = 0; k < SLOT.length; k++) { for (b = false, i = 0; i < all.length; i++) if (all[i].k === k) b = true; if (!b) return k; } return 0; }
     function sync(list) {                        // after a reload: exactly those the rules know of
       var i, h = all.map(function (a) { return a.m; }).join(''); if (h === list) return; all = []; for (i = 0; i < list.length; i++) all.push(mirror(list.charAt(i), i, i & 1));
     }
     function draw(q, ox, fy, front) {
-      var i, a, x, y; if (!on) return;
+      var i, a, x, y; for (i = 0; i < guests.length; i++) if (!guests[i].hidden) K.pale(q, guests[i], fy); if (!on) return;
       for (i = 0; i < all.length; i++) {
         a = all[i]; if (a.hidden || (a.k > 1) === !front) continue; x = a.x - ox; y = fy + a.y; K.pale(q, a, fy);
         if (st.still && x > 6 && x < 174) { q.fillStyle = R.Pal.hex[1]; q.fillRect(Math.round(x) - 5, y - 58, 11, 11); q.fillStyle = R.Pal.hex[COL[a.m]]; q.fillRect(Math.round(x) - 4, y - 57, 9, 9); R.Font.draw(q, a.m, Math.round(x) + 1, y - 56, 1, { align: 'center' }); }
@@ -57,7 +60,7 @@
     }
     function snap(a) { return { a: a, c: a.clip, f: K.frameOf(a), l: a.flip, x: a.x, y: a.y, h: a.hidden }; }
     function update(dt) {
-      var i; if (!on) return; for (i = 0; i < all.length; i++) K.step(all[i], dt);
+      var i; if (guests.length && !st.busy) guests = []; for (i = 0; i < guests.length; i++) K.step(guests[i], dt); if (!on) return; for (i = 0; i < all.length; i++) K.step(all[i], dt);
       if (rec && (rec += dt) > 1.033) { rec = 1; tape.push([V, P].concat(all).map(snap)); if (tape.length > 260) tape.shift(); }
     }
     function* back(sec) {                        // all of it, the other way
@@ -73,6 +76,7 @@
     // ================================================================ the first frame of it
     function stand(who) { var i, a; put(V, X); K.pose(V, 'idle', 0); put(P, X + HOME); K.pose(P, 'idle', 0); P.hidden = V.hidden = false; for (i = 0; i < all.length; i++) { a = all[i]; a.fresh = false; a.hidden = false; put(a, X + SLOT[a.k]); K.pose(a, 'tell_' + a.m, 2); look(a, V); } look(P, V); look(V, P); if (who) top(who); }
     function freeze(k) { begin(); sync(k.list); stand(P); cam.zf = 1.05; turn = k.n; st.still = true; if (R.Art.hit7) R.Art.hit7.choose(true); }
+    function show(m) { K.pose(V, 'tell_' + m, 2); }                // his stance, in his body
     function thaw() { st.still = false; if (R.Art.hit7) R.Art.hit7.choose(false); cam.zf = 0; tape = []; rec = 1; tape.push([V, P].concat(all).map(snap)); }
 
     // ================================================================ what each of them does in it, every time. a: whoever does it, he is where he always is
@@ -122,7 +126,7 @@
       for (j = 0; j < n; j++) K.pane(all[j].x, 0.4); yield* par(h);
       // everyone is somewhere round him, and he has made up his mind
       l = all.slice(); s = P.x < V.x ? 1 : -1; K.go(P, X - s * 62, 0.16); K.play(P, 'tell_' + o.pm, 0.3, 0, 2); look(P, { x: P.x + s }); for (j = 0; j < n; j++) { K.play(l[j], 'tell_' + l[j].m, 0.3, 0, 2); K.go(l[j], X + (SLOT[l[j].k] > 0 ? 1 : -1) * (56 + 12 * (l[j].k >> 1)), 0.18); l[j].flip = SLOT[l[j].k] > 0; }
-      K.go(V, X, 0.12); K.play(V, 'tell_' + o.rm, 0.34, 0, 3); cam.zf = 1.1; K.hit.hush(0.3, 0.8); K.sfx('draw', 0.8, 0.8); yield 0.36; cam.zf = 0; top(V);
+      K.go(V, X, 0.12); K.play(V, 'tell_' + o.rm, 0.34, 0, 3); cam.zf = 1.1; if (i !== 1) K.hit.hush(0.3, 0.8); else K.hit.speed(0.2, s, true); K.sfx('draw', 0.8 + i * 0.15, 0.8); yield [0.34, 0.2, 0.46][i]; cam.zf = 0; top(V);
       for (j = 0; j < n; j++) yield* judge(l[j], o.rm, j, c);
       all = all.filter(function (a) { return !a.broke; }); top(A); look(P, V); look(V, P); K.go(P, X - sg(P, V) * 50, 0.08); yield 0.08;
       if (o.winner) { yield* BLOW[o.winner === 'p' ? o.pm : o.rm](A, L); c.hit(1); K.play(L, 'stagger', 0.3, 0, 3); K.go(L, L.x + sg(A, L) * 20, 0.26); yield 0.3; }
@@ -135,10 +139,10 @@
     // ================================================================ open
     function* open(side, m, pm, c) {
       var A = side === 'p' ? P : V, L = A === P ? V : P, a, s; begin(); K.go(V, X, 0.16); K.play(V, 'dash', 0.16); K.go(P, X + HOME, 0.16); K.play(P, 'dash', 0.16); yield 0.17; look(P, V); look(V, P); top(A); thaw(); cam.fast = 9;
-      if (side === 'p') yield* PHRASE[m][0](P, 1); else { yield* PHRASE[pm][0](P, 1); } look(P, V); look(V, P); yield* BLOW[m](A, L); K.ts(0.12); K.hit.hush(0.4, 0.9); s = sg(A, L); K.play(L, 'bentback', 0.3, 0, 2); yield 0.07; K.ts(1);
+      yield* PHRASE[pm][api.vary & 1](P, 1); look(P, V); look(V, P); yield* BLOW[m](A, L); K.ts(0.12); K.hit.hush(0.4, 0.9); s = sg(A, L); K.play(L, 'bentback', 0.3, 0, 2); yield 0.07; K.ts(1);
       // it was good. And it has not happened yet
-      st.still = true; K.sfx('crack', 0.6, 1); K.line(X - 100, -92, X + 100, -4, 1, 0.8, 1); K.line(X + 100, -70, X - 60, -2, 1, 0.8, 28); yield 0.42; st.still = false; c.hit(1); K.sfx('glass_storm', 0.8, 0.8); all = []; seen = {}; seen[pm] = 1;
-      a = mirror(pm, 0, 0, P.x); a.y = P.y; a.flip = P.flip; K.pose(a, P.clip, K.frameOf(P)); a.white = 120; a.fresh = true; all.push(a); K.pane(P.x, 0.6); yield 0.2; yield* again(); K.shake(2);
+      st.still = true; K.sfx('crack', 0.6, 1); K.line(X - 100, -92, X + 100, -4, 1, 0.8, 1); K.line(X + 100, -70, X - 60, -2, 1, 0.8, 28); yield 0.42; st.still = false; c.hit(1); K.sfx('glass_storm', 0.8, 0.8); all = []; seen = {}; seen[pm] = 1 + (api.vary & 1);
+      a = mirror(pm, 0, api.vary & 1, P.x); a.y = P.y; a.flip = P.flip; K.pose(a, P.clip, K.frameOf(P)); a.white = 120; a.fresh = true; all.push(a); K.pane(P.x, 0.6); yield 0.2; yield* again(); K.shake(2);
     }
 
     // ================================================================ late: everything that was on its way
@@ -147,23 +151,26 @@
       if (side === 'r') {
         // all of you, once, from everywhere. He does not move. Nothing happens to him
         top(P); K.go(V, X, 0.2); K.play(V, 'idle'); l.push(P); n = l.length; for (i = 0; i < n; i++) { d = i & 1 || l[i] === P ? -1 : 1; l[i].d = d; K.play(l[i], 'dash', 0.2, 0, 1); K.go(l[i], X + d * (46 + 25 * (i >> 1)), 0.26); l[i].flip = d > 0; } K.hit.hush(0.4, 0.7); yield 0.42;
-        for (i = 0; i < n; i++) { A = l[i]; d = A.d; K.play(A, 'dash', 0.1); A.trail = 0.3; K.cut(A, i & 1 ? 'slash2' : 'thrust', 0.09); K.go(A, X - d * (44 + 25 * (i >> 1)), 0.13, K.eLin); K.sfx('dash', 1 + i * 0.12, 1); yield 0.06; K.line(X + d * 110, -40 + i * 9, X - d * 110, -14 - i * 6, 2, 0.5, i & 1 ? 28 : 1); K.sfx('whoosh_s', 1 + i * 0.1, 0.8); yield 0.09 - i * 0.01; }
-        yield 0.1; for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.7); K.hit.hush(1, 0.9); cam.zf = 1; cam.fast = 3; K.sfx('draw', 0.7, 0.6); yield 0.95; K.play(V, 'guard', 0.4, 0, 1); yield 0.35; K.sfx('tick', 0.6, 1); yield 0.2;
+        if (api.vary & 1) {                      // over him, all at once, and down through him. They land with their backs to him
+          for (i = 0; i < n; i++) { A = l[i]; K.play(A, 'leap', 0.1); A.trail = 0.6; K.hop(A, X - A.d * (44 + 25 * (i >> 1)), 88 + 12 * (i & 1), 0.46 + 0.04 * i, 0); } K.sfx('whoosh_f', 0.8, 1); yield 0.2; K.ts(0.35); yield 0.04; K.ts(1);
+          for (i = 0; i < n; i++) { A = l[i]; K.cut(A, i & 1 ? 'spincut' : 'aerial', 0.08); K.line(X + A.d * (30 + i * 8), -130, X - A.d * (34 + i * 8), 0, 2, 0.5, i & 1 ? 28 : 1); K.sfx('whoosh_s', 1 + i * 0.1, 0.8); yield 0.05; } yield 0.24 + 0.02 * n; for (i = 0; i < n; i++) { l[i].flip = l[i].d > 0; K.play(l[i], 'crouchland', 0.2, 1, 3); } yield 0.1;
+        } else for (i = 0; i < n; i++) { A = l[i]; d = A.d; K.play(A, 'dash', 0.1); A.trail = 0.3; K.cut(A, i & 1 ? 'slash2' : 'thrust', 0.09); K.go(A, X - d * (44 + 25 * (i >> 1)), 0.13, K.eLin); K.sfx('dash', 1 + i * 0.12, 1); yield 0.06; K.line(X + d * 110, -40 + i * 9, X - d * 110, -14 - i * 6, 2, 0.5, i & 1 ? 28 : 1); K.sfx('whoosh_s', 1 + i * 0.1, 0.8); yield 0.09 - i * 0.01; }
+        yield 0.1; for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.7); K.hit.hush(1, 0.9); cam.zf = 1; cam.fast = 3; K.sfx('draw', 0.7, 0.6); yield 0.7; K.play(V, 'guard', 0.3, 0, 1); yield 0.22; K.sfx('tick', 0.6, 1); yield 0.12;
         // and now they arrive, in the order they were struck in, faster and faster
         t = 0.34; cam.zf = 1; for (i = 0, j = 0; i < n + 3; i++) {
           A = l[i % n]; d = A.d; V.flip = d < 0; K.play(V, i & 1 ? 'bentback' : 'stagger', 0.2, 0, 2); V.white = 40; V.hurt = 0.1; K.lift(V, -4 - i * 3, 0.06); K.go(V, X - d * (3 + i), 0.06); K.line(X + d * 90, -34 + (i * 13) % 26, X - d * 90, -30 + (i * 17) % 24, 2 + (i >> 1), 0.2, i & 1 ? 19 : 1); K.blood(V.x, -26, 7 + i, d > 0 ? PI + 0.3 : -0.3); K.sfx('hit', 0.8 + i * 0.07, 1); K.shake(2 + i * 0.6); K.kick(-d * (4 + i), 0); if (R.Art.fx7) R.Art.fx7.hit(V.x, V.y - 24, -d, 0.7, true, false, true, 9, st); if (c.mark) c.mark(i + 1, n + 3); yield t; t *= 0.76;
           if (i >= 3 && j < n - 1) { l[j].broke = l[j].hidden = true; glass(l[j], 1); j++; }
         }
         for (; j < n - 1; j++) { l[j].broke = l[j].hidden = true; glass(l[j], 1); } K.play(V, 'flung', 0.3); K.lift(V, -46, 0.2); K.ts(0.35); K.hit.hush(0.2, 0.8); yield 0.12; K.ts(1); s = sg(P, V) || 1; K.lift(V, 0, 0.16, K.eIn); yield 0.15;
-        c.fall(); put(V, V.x); K.play(V, 'slam', 0.6, 1, 4); land(P, V, 1.7, 'burst', -4); K.hold(0.16); K.hit.slabs(V.x, 1, 1.8); K.hit.slabs(V.x, -1, 1.8); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); K.sfx('glass_storm', 0.6, 1); cam.zf = 0; yield 0.6; look(P, V);
-        if (c.dead) { if (c.kneel) K.play(V, 'kneel', 0.4); yield 0.5; yield* end(); return; } K.play(V, 'getup7', 0.6, 1, 6); yield 0.5; yield* end(); return;
+        c.fall(); put(V, V.x); K.play(V, 'slam', 0.6, 1, 4); land(P, V, 1.7, 'burst', -4); K.hold(0.16); K.hit.slabs(V.x, 1, 1.8); K.hit.slabs(V.x, -1, 1.8); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); K.sfx('glass_storm', 0.6, 1); cam.zf = 0; yield 0.36; look(P, V);
+        if (c.dead) { if (c.kneel) K.play(V, 'kneel', 0.4); yield 0.5; yield* end(); return; } K.play(V, 'getup7', 0.45, 1, 6); yield 0.34; yield* end(); return;
       }
       if (side === 'p') {
         // he steps back out of it. They have all turned round, and it is you they are looking at
-        top(V); if (!l.length) { l = [mirror('S', 0, 0), mirror('F', 1, 0)]; all = l; for (i = 0; i < 2; i++) { l[i].white = 90; K.pane(l[i].x, 0.6); } } n = l.length; K.play(V, 'idle'); K.play(P, 'guard', 0.3, 0, 1); K.go(P, X, 0.4, K.eIO); K.go(V, X + 34, 0.4, K.eIO); K.hit.hush(0.8, 0.8); K.sfx('draw', 0.6, 0.7); yield 0.4; K.pane(V.x, 1); K.vanish(V); K.sfx('crack', 0.7, 1);
-        for (i = 0; i < n; i++) { d = i & 1 ? 1 : -1; l[i].d = d; K.go(l[i], X + d * (46 + 25 * (i >> 1)), 0.3); l[i].flip = d > 0; K.play(l[i], 'tell_S', 0.6, 0, 3); yield 0.1; } cam.zf = 1.2; cam.fast = 3; yield 0.5;
+        top(V); if (!l.length) { l = [mirror('S', 0, 0), mirror('F', 1, 0)]; all = l; for (i = 0; i < 2; i++) { l[i].who = V.who; K.pose(l[i], 'idle', 0); l[i].white = 90; K.pane(l[i].x, 0.6); } } n = l.length; K.play(V, 'idle'); K.play(P, 'guard', 0.3, 0, 1); K.go(P, X, 0.4, K.eIO); K.go(V, X + 34, 0.4, K.eIO); K.hit.hush(0.8, 0.8); K.sfx('draw', 0.6, 0.7); yield 0.4; K.pane(V.x, 1); K.vanish(V); K.sfx('crack', 0.7, 1);
+        for (i = 0; i < n; i++) { d = i & 1 ? 1 : -1; l[i].d = d; K.go(l[i], X + d * (46 + 25 * (i >> 1)), 0.3); l[i].flip = d > 0; K.play(l[i], 'tell_S', 0.6, 0, 3); yield 0.1; } cam.zf = 1; cam.fast = 3; yield 0.3;
         for (i = 0; i < n; i++) { A = l[i]; d = A.d; A.trail = 0.3; K.cut(A, i & 1 ? 'slash2' : 'thrust', 0.09); K.go(A, X - d * (44 + 25 * (i >> 1)), 0.13, K.eLin); K.sfx('dash', 1 + i * 0.12, 1); P.flip = d < 0; yield 0.06; K.line(X + d * 110, -36 + i * 9, X - d * 110, -14 - i * 6, 2, 0.4, i & 1 ? 28 : 9); if (i < n - 1) { K.play(P, 'parry', 0.1); meet(0.5, X, -26); } yield 0.1; }
-        K.hit.hush(0.7, 0.9); for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.6); K.play(P, 'guard', 0.4, 0, 1); yield 0.75; K.sfx('tick', 0.6, 1); yield 0.15;
+        K.hit.hush(0.7, 0.9); for (i = 0; i < n; i++) K.play(l[i], 'sheathe', 0.6); K.play(P, 'guard', 0.4, 0, 1); yield 0.55; K.sfx('tick', 0.6, 1); yield 0.12;
         t = 0.26; for (i = 0; i < 4; i++) { d = i & 1 ? 1 : -1; P.flip = d < 0; K.play(P, i & 1 ? 'bentback' : 'stagger', 0.2, 0, 2); P.white = 40; K.lift(P, -4 - i * 4, 0.06); K.go(P, X - d * (4 + i), 0.06); K.line(X + d * 80, -34 + i * 6, X - d * 80, -10 - i * 5, 2 + (i >> 1), 0.2, i & 1 ? 19 : 1); K.blood(P.x, -24, 7 + i, d > 0 ? PI + 0.3 : -0.3); K.sfx('hit', 0.9 + i * 0.07, 1); K.shake(3 + i); if (c.mark) c.mark(i + 1, 4); if (i && l[i - 1]) { l[i - 1].hidden = true; glass(l[i - 1], 0.6); } yield t; t *= 0.74; }
         for (i = 0; i < n; i++) if (!l[i].hidden) { l[i].hidden = true; glass(l[i], 0.6); } V.hidden = false; put(V, X + 40, -66); look(V, P); K.play(V, 'aerial', 0.18, 0, 2); K.lift(V, 0, 0.16, K.eIn); K.go(V, P.x + 40, 0.16); V.trail = 0.2; yield 0.15; c.fall(); put(P, P.x); K.play(P, 'slam', 0.6, 1, 4); land(V, P, 1.7, 'burst', -4); if (c.dead) P.white = 0; K.hold(0.16); K.hit.slabs(P.x, 1, 1.6); K.hit.slabs(P.x, -1, 1.6); K.shake(8); K.kick(0, 12); K.sfx('land', 0.4, 1); K.sfx('glass_storm', 0.6, 1); cam.zf = 0; yield 0.12; K.play(V, 'crouchland', 0.2, 1, 3); yield 0.4;
         if (c.dead) { yield 0.4; yield* end(); return; } K.play(P, 'getup7', 0.6, 1, 6); K.go(V, P.x + 60, 0.4, K.eIO); yield 0.5; yield* end(); return;
@@ -172,7 +179,7 @@
       top(P); K.play(P, 'idle'); K.play(V, 'idle'); K.hit.hush(0.8, 0.8); K.sfx('tick', 0.6, 1); yield 0.4; for (i = 0; i < l.length; i++) { l[i].hidden = true; glass(l[i], 1); K.shake(2); yield 0.14; } c.fall(); K.sfx('glass_storm', 0.6, 1); K.line(X - 100, -92, X + 100, -4, 1, 0.4, 1); yield 0.3; yield* end();
     }
 
-    var api = { open: open, freeze: freeze, link: link, again: again, arrive: arrive, draw: draw, update: update, on: function () { return on; }, list: function () { return all.map(function (a) { return a.m; }).join(''); }, vary: 0 };
+    var api = { open: open, freeze: freeze, link: link, again: again, arrive: arrive, draw: draw, update: update, on: function () { return on; }, cast: cast, dismiss: dismiss, show: show, list: function () { return all.map(function (a) { return a.m; }).join(''); }, vary: 0 };
     return api;
   }
   R.Echo7Moves = { create: create };
