@@ -120,8 +120,7 @@
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
-    slipSly: function (k) { return 'IT MAY FAKE ' + SLIPS[k].toUpperCase() + ' NOW'; },
-    slipFake: function (k) { return 'IT KNOWS YOU WATCH ' + SLIPS[k].toUpperCase(); },
+    slipTurn: function (k) { return SLIPS[k].toUpperCase() + ' MEANS THE OPPOSITE NOW'; },
     endIt: 'HOW DO YOU END IT?', endMet: 'CHALLENGE MET: MAX HP +2', nextFight: 'NEXT FIGHT',
     // under the cards at the fires where it speaks of the last fight: over the name of the place it means
     omenHead: function () { return 'YOU PUT INTO THE LAST FIGHT'; },

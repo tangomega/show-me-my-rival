@@ -1007,7 +1007,7 @@ function runChain(job) {
       view.room = TR.view(duel); view.body = sealed.tell; view.mirror = sealed.mirror || null; view.habit = sealed.habit || null; view.tells = sealed.tells || null;
       view.odds = roomOdds(view);
       view.tell = sealed.mirror ? trusted(view) : hidden ? null : sealed.tell;
-      view.slip = R.Forge.slip(run, duel, duel.turn, sealed); view.liar = ADAPT.WATCH ? R.Forge.slips(run).a : null; view.slipOdds = ADAPT.WATCH ? R.Forge.slipOdds(duel) : null;
+      view.slip = R.Forge.slip(run, duel, duel.turn, sealed); view.liar = ADAPT.WATCH ? R.Forge.slips(run).a : null; view.slipOdds = ADAPT.WATCH ? R.Forge.slipOdds(run, duel) : null;
       view.mimic = !!duel.mimic;                                        // public: the rule card says it plays as you do
       view.known = kn; view.mind = duel.altar ? ALTAR.mind(duel, sealed) : null; view.poise = duel.altar ? { p: duel.altar.poise.p, r: duel.altar.poise.r } : null;
       view.pHp = duel.p.hp; view.rHp = duel.r.hp; view.pBoons = duel.p.boons; view.rBoons = duel.r.boons; view.charges = duel.p.charges;

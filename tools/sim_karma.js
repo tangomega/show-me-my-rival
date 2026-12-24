@@ -121,7 +121,7 @@ function fight(ends, seed, skill, hp, out, trace) {
     st.t += t; st.hist.push(t);
     if (d.over !== 'p') { out.died[run.phase]++; return; }
     if (d.altar.slain) out.slain++;
-    if (run.phase >= 4) { out.won++; if (!run.broke7 && !d.altar.slain) out.pure++; out.left += d.p.hp; return; }
+    if (run.phase >= RUN.phaseCount(run)) { out.won++; if (!run.broke7 && !d.altar.slain) out.pure++; out.left += d.p.hp; return; }
     const open = A.finishers(meta, d), so = d.altar.soul, m = A.finish(d, so === 'S' ? 'S' : open.G ? 'G' : 'S');
     RUN.endDuel(run, meta, 'p', null); RUN.nextPhase(run, { finish: m });
   }

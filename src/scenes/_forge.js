@@ -89,16 +89,17 @@
   // The stage of the seventh fight that this ending would call, or null when this fight calls none (R.Karma.PIECE).
   function called(run, blow) {
     var p = R.Karma.PIECE[run.duelN], l = (run.scars || []).filter(function (c) { return c.n !== run.duelN; }).concat([{ n: run.duelN, blow: blow }]);
-    return p === 'stage2' ? R.Karma.stage(l, 2) : p === 'stage3' ? R.Karma.stage(l, 3) : p === 'last' ? R.Karma.last(l) : null;
+    return p === 'stage2' ? R.Karma.stage(l, 2) : p === 'stage3' ? R.Karma.stage(l, 3) : p === 'stage4' ? R.Karma.stage(l, 4) : p === 'last' ? R.Karma.last(l) : null;
   }
 
   // ---------------------------------------------------------------- the slip
   // A small sign on its body while it stands and you choose (R.Forge.slip). S.slip = { k, t, n, told, text, life }.
   function slipBegin(S, run) {
     var p = run.pending, k = p && R.Forge.slip(run, S.duel, p.key || S.duel.turn, p.sealed), s = R.Forge.slips(run), T = R.Text.forge, q = S.slip;
+    var mixed = S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul), was = mixed && S.duel.phase > 1 && S.duel.turn === 1 && s.at === S.duel.phase - 1 && s.n[s.a][1] > 0;
+    R.Forge.stageSlips(run, S.duel);
     q.k = k; q.t = 0; q.open = true; q.n = k ? s.n[k].slice() : null;
-    if (R.Forge.fakes(S.duel) && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipFake(s.a); q.life = 4; q.col = 19; }
-    else if (S.duel.n === 7 && !(S.duel.altar && S.duel.altar.soul) && S.duel.phase === 1 && S.duel.turn === 1 && s.n[s.a][0] > 1) { q.text = T.slipSly(s.a); q.life = 4; q.col = 19; }
+    if (was && R.Forge.turned(run, S.duel.phase) !== R.Forge.turned(run, S.duel.phase - 1)) { q.text = T.slipTurn(s.a); q.life = 5; q.col = 21; }       // it means the other thing from here on
     else if (k && run.runNo <= 1 && s.n[s.a][1] + s.n[s.b][1] === 0) { q.text = T.slipFirst; q.life = 3; q.col = 10; }
     else q.life = Math.min(q.life, 0.6);
     q.hw = q.text ? (R.Font.width(q.text) >> 1) + 3 : 0;

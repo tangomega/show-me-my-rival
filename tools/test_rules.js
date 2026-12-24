@@ -420,7 +420,7 @@ const VIEW_PUBLIC = {
   room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)',
   // the sign on its body (R.Forge.slip) is drawn while the player chooses. Which sign goes with a lie, and how often, is
   // never told: only a bot set to have learned it (A.WATCH) is handed that, and never whether this stance is one.
-  slip: 'R.Forge.slip(run, duel, duel.turn, sealed)', liar: 'ADAPT.WATCH ? R.Forge.slips(run).a : null', slipOdds: 'ADAPT.WATCH ? R.Forge.slipOdds(duel) : null'
+  slip: 'R.Forge.slip(run, duel, duel.turn, sealed)', liar: 'ADAPT.WATCH ? R.Forge.slips(run).a : null', slipOdds: 'ADAPT.WATCH ? R.Forge.slipOdds(run, duel) : null'
 };
 // view.ahead (the planner's look one exchange ahead) is public because of what it is made of: the exchange tried on copies
 // of the duel, then the payoff table of the turn after it. Neither depends on what is still sealed (tools/test_altar.js

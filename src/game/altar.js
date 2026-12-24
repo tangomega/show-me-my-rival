@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL — the seventh fight's rules (R.Altar): the wheel, balance, strings under a law, the thief, the
 // toll, the wager, the late mirror, the open mind, the finishers. Pure (no DOM, no Date, no Math.random). Design and
 // contract: SEVENTH.md §1-2, §4. altar.act is the movement id: 1 altar, 2 storm, 3 thief, 4 still water, 5 toll,
-// 6 wager, 7 late mirror, 8 the six (an opening, in the place of the altar). Which four a fight has is R.Run's (run.form7). The still water also examines one rule of the
+// 6 wager, 7 late mirror, 8 the six (an opening, in the place of the altar). Which of them a fight has is R.Run's (run.form7). The still water also examines one rule of the
 // middle movements: altar.rule is its id (2, 5, 6 or 7). What is live is read from the fields: law, toll, bet, late.
 //
 // All state is duel.altar (plain JSON). A duel without it is untouched by everything here.
