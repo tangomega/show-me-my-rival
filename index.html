@@ -21504,6 +21504,7 @@ carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
 gallery: 'RIVALS YOU MADE', where: 'WHERE NEXT?', whereHint: 'Choose a door.', takes: 'IT TAKES ',
 goalNew: 'Never done: ', goalOld: 'Done before: ', oneMore: 'ONE CARD MORE. PICK ONE', takesNone: 'IT TAKES NO POWER',
 GIFT: GIFT, manner: manner, mannerHead: function (t) { return 'IT TURNS ' + TEMPER[t].adj.toUpperCase(); },
+signName: function (k) { return SLIPS[k].toUpperCase(); },
 slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
 slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
 slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipFirst: 'A SIGN. WAS IT A LIE?',
@@ -26896,7 +26897,7 @@ w = legalR.indexOf(BEATS[m]) >= 0 ? sim(m, BEATS[m]) : null;
 l = legalR.indexOf(BEATS_BY[m]) >= 0 ? sim(m, BEATS_BY[m]) : null;
 if (w) o.hit = 'HIT ' + w.r;
 c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
-if (!w) { o.hit = 'HIT 0'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
+if (!w) { o.hit = c ? 'CLASH' : 'HIT 0'; if (c && c.r) { o.tag = 'CLASH ' + c.r; o.col = 9; } }
 x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);      // the worst of what he can still answer with
 if (x) { o.risk = '\u2665-' + x; o.big = x >= 5; }
 o.dead = !!l && l.dead;
@@ -28601,10 +28602,11 @@ fight: 'THIS FIGHT', its: 'ITS BOONS', yours: 'YOUR BOONS', next: 'TAP: NEXT', c
 turned: 'Now', goal: 'A better end',
 moves: 'The moves', movesLine: 'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
 clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
-price: 'Under each move', priceLine: 'Gold: what you deal if it wins. Red: what you lose if it is beaten.',
+price: 'Under each move', priceLine: 'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',
 status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'Its next hit deals {n} more.'] },
 you: 'You: ', it: 'The Rival: ',
-sign: ['A SIGN', 'Something small, while it stood there. Some signs come with lies, some mean nothing. Keep count: the book does too.']
+sign: 'A SIGN: ', signLine: ' Some signs come with lies, some mean nothing. The ? keeps count.',
+signs: { breath: 'Its breath showed as it stood.', eye: 'An eye flashed in the mask.', drip: 'A drop fell from its face.', feather: 'A feather fell beside it.', dust: 'Its heel stirred up dust.' }
 };
 function wrap(t) { return R.Font.wrap(t, 158); }
 function entry(name, text) { return { name: name, lines: wrap(text) }; }
@@ -28662,7 +28664,7 @@ if (res.clash && res.tensionAfter > res.tensionBefore) {
 if (first('clash')) return { say: L.first_clash };
 if (first('pips')) return { say: L.first_tension };
 }
-if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && first('sign')) return { card: T.sign };
+if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && run.runNo <= 1 && first('sign_' + slip.k)) return { card: [T.sign + R.Text.forge.signName(slip.k), T.signs[slip.k] + T.signLine] };
 return null;
 }
 function why(run, res) {
@@ -31966,7 +31968,7 @@ feast: { style: 1, tag: 'f', bounds: [-60, 240] },
 stage: { style: 2, tag: 's', bounds: [-60, 240] }
 };
 var PUSH = [0, 1, 2, 3, 4, 5].map(function (n) { return 'PUSH: ' + n; }), PACES = ['', '1 PACE'];
-var SAFE = '\u2665-0';                       // a move that costs nothing if it is beaten
+var SAFE = '\u2665-0';                       // a move that can cost you nothing
 var DOOR = 360, NAVE0 = 78, NAVE1 = 306;     // the doors; where the pair stands at the first pace and at the last
 var C = { align: 'center', shadow: 1 }, RT = { align: 'right' }, C2 = { align: 'center' };
 function hex(i) { return R.Pal.hex[i]; }
@@ -32108,12 +32110,13 @@ q.over = c.over;
 return q;
 }
 function reckon(legalR) {
-var i, m, w, l;
+var i, m, w, l, c, x;
 price = {};
 for (i = 0; i < 3; i++) {
 m = MOVES[i]; if (!S.legal[m]) continue;
-w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null;
-price[m] = { hit: !w ? 'HIT 0' : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: l ? '\u2665-' + l.p : SAFE, dead: !!l && l.over === 'r' };
+w = legalR.indexOf(R.BEATS[m]) >= 0 ? sim(m, R.BEATS[m]) : null; l = legalR.indexOf(R.LOSES_TO[m]) >= 0 ? sim(m, R.LOSES_TO[m]) : null; c = legalR.indexOf(m) >= 0 ? sim(m, m) : null;
+x = Math.max(l ? l.p : 0, c ? c.p : 0, w ? w.p : 0);                    // the worst that can happen, a clash included: some clashes cost health
+price[m] = { hit: !w ? (c ? 'CLASH' : 'HIT 0') : w.over === 'p' ? 'KILLS' : 'HIT ' + w.r, col: !w ? 9 : w.over === 'p' ? 23 : 21, risk: x ? '\u2665-' + x : SAFE, dead: !!l && l.over === 'r' || !!c && c.over === 'r' };
 }
 }
 room.foot = function (g, x, y, m) {

@@ -10,10 +10,11 @@
     turned: 'Now', goal: 'A better end',
     moves: 'The moves', movesLine: 'Strike beats Feint. Guard beats Strike. Feint beats Guard, and breaks it for a turn. The corner of each button shows what it beats.',
     clash: 'A clash', clashLine: 'The same move twice. It lights a pip under the health bars, and the next hit deals 1 more for each pip. Three is the most.',
-    price: 'Under each move', priceLine: 'Gold: what you deal if it wins. Red: what you lose if it is beaten.',
+    price: 'Under each move', priceLine: 'Left: what you deal if it wins. CLASH: it cannot win this turn. Right: the most it can cost you, a clash included.',
     status: { guardBroken: ['Broken guard', 'No Guard until the next turn is over.'], bleed: ['Bleeding', 'Loses 1 health as each turn begins, {n} more.'], fortify: ['Block', 'Takes {n} off the next hit.'], focus: ['Focus', 'Its next hit deals {n} more.'] },
     you: 'You: ', it: 'The Rival: ',
-    sign: ['A SIGN', 'Something small, while it stood there. Some signs come with lies, some mean nothing. Keep count: the book does too.']
+    sign: 'A SIGN: ', signLine: ' Some signs come with lies, some mean nothing. The ? keeps count.',
+    signs: { breath: 'Its breath showed as it stood.', eye: 'An eye flashed in the mask.', drip: 'A drop fell from its face.', feather: 'A feather fell beside it.', dust: 'Its heel stirred up dust.' }
   };
 
   function wrap(t) { return R.Font.wrap(t, 158); }
@@ -78,7 +79,7 @@
       if (first('clash')) return { say: L.first_clash };
       if (first('pips')) return { say: L.first_tension };
     }
-    if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && first('sign')) return { card: T.sign };
+    if (slip && slip.n && run.slip && run.slip.n[slip.k] && run.slip.n[slip.k][1] > slip.n[1] && run.runNo <= 1 && first('sign_' + slip.k)) return { card: [T.sign + R.Text.forge.signName(slip.k), T.signs[slip.k] + T.signLine] };
     return null;
   }
   // A player's first two fights: the reason for every hit, in three words.
