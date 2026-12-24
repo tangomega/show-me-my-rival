@@ -61,7 +61,7 @@ The same blow is done differently by somebody with another past (`R.Karma.mood`:
 | merciful | one quick cut and a bow (`mercy`) | kneels with it (`hand`), from 3 on catches it (`kin`) | holds it until it is over (`regret`) |
 | deceitful | from behind, as it goes home (`back`) | it does not believe you (`unsure`) | helps it up first (`charm`), from 3 on in its arms (`cradle`) |
 
-If the challenge of the room was met, the room's own kill follows and only the beginning plays. In fight 7 he does your last blow to you the same way. A tap goes past it. `node tools/film_ends.js` films all of them as contact sheets.
+This is the how. What is done is on the button (`DROP THE BELL`): `src/scenes/_ends.js` plays it in the room, three acts for each of the nine. A kill and a lie begin in the manner above and end in the act, a mercy begins with the act and goes on in the manner. The Rival who comes back in fight 4 falls to pieces instead, whatever the button said; only a mercy is played in full. `--acts` films the 27. In fight 7 he does your last blow to you the same way. A tap goes past it. `node tools/film_ends.js` films all of them as contact sheets.
 
 ## The pure routes (six of a kind)
 
