@@ -12,6 +12,7 @@ const bots = {
   guard: F => F.p.hand.G ? ['G', 0] : bots.random(F),
   greedy: F => pickW(F, b => guess(F, b)),
   learner: F => { const h = N.habitNow(F), kn = N.known(F).some(q => h && q.sit === h[0] && q.k === h[2]); return kn ? bots.reader(F) : bots.greedy(F); },      // knows only what your file on him would say
+  wary: F => { const h = N.habitNow(F), s = h && F.shy === h[0] + h[2], t = h && N.ANS[N.ANS[h[1]]]; return pickW(F, b => !h ? guess(F, b) : s ? (b === t ? 0.5 : 0) + 0.5 * guess(F, b) / 3 : (b === h[1] ? F.hold : 0) + (1 - F.hold) * guess(F, b) / 3); },      // knows that he is warned
   reader: F => { const h = N.habitNow(F); return pickW(F, b => h ? (b === h[1] ? F.hold : 0) + (1 - F.hold) * guess(F, b) / 3 : guess(F, b)); }
 };
 function fight(bot, o) {

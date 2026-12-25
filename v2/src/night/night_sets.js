@@ -85,16 +85,17 @@
     church: {
       // the gate on his hand, and you lean
       break: function* (S) {
-        var k = S.kit, P = S.P, V = S.V, E = R.Engine, i;
-        k.go(V, DOOR + 6, 0.3, k.eIO); k.play(P, 'dash'); k.go(P, DOOR - 32, 0.3, k.eIn); cam(S, 1.5, DOOR - 14); yield 0.32; k.play(P, 'guard', 0.12, 0, 2); close(S, 0.34, 0.16); yield 0.16; sfx('guard_break', 0.6); sfx('hit', 0.6); V.white = 30; V.hurt = 0.3; k.shake(5); k.hold(0.12); yield 0.5;
-        for (i = 0; i < 3; i++) { k.go(P, P.x + 3, 0.14, k.eIn); k.play(P, 'guard', 0.14, 0, 2); yield 0.14; E.tween(S.o, 'doors', 0.24 - i * 0.07, 0.1); E.tween(S.o, 'turn', 0.24 - i * 0.07, 0.1); sfx('guard_break', 0.5 - i * 0.05, 0.8); k.shake(4); V.hurt = 0.2; k.spark(DOOR - 6, -14, 8, PI, 1.4, 140, 18, 19); yield 0.42; }
-        close(S, 0, 0.08); yield 0.1; V.hidden = true; sfx('door_burst', 0.5); sfx('big_bell', 0.5, 0.8); k.shake(7); k.dark(0.5); yield 0.9; k.play(P, 'idle', 0.4); yield 0.5;
+        var k = S.kit, P = S.P, V = S.V, E = R.Engine, i, A;
+        k.go(V, DOOR + 4, 0.3, k.eIO); k.play(P, 'dash'); k.go(P, DOOR - 34, 0.3, k.eIn); cam(S, 1.6, DOOR - 16); yield 0.32; k.play(P, 'guard', 0.12, 0, 2); close(S, 0.3, 0.16); yield 0.12;
+        V.hidden = true; V.x = V.px = DOOR; A = S.arm = { lift: 0, dead: false, dark: S.name === 'n_gate' }; yield 0.04; sfx('guard_break', 0.6); sfx('hit', 0.6); k.shake(5); k.hold(0.12); yield 0.55;      // the leaves shut on his arm: only that is still inside
+        for (i = 0; i < 3; i++) { E.tween(A, 'lift', 7 - i * 2, 0.1, 'out'); k.go(P, DOOR - 34 + i, 0.1); yield 0.16; k.go(P, DOOR - 25 + i, 0.12, k.eIn); k.play(P, 'guard', 0.12, 0, 2); yield 0.12; E.tween(S.o, 'doors', 0.2 - i * 0.07, 0.08); E.tween(S.o, 'turn', 0.2 - i * 0.07, 0.08); E.tween(A, 'lift', 0, 0.08); sfx('guard_break', 0.5 - i * 0.05, 0.9); sfx('hit', 0.5 - i * 0.06); k.shake(4 + i); k.blood(DOOR - 9, -8, 5 + i * 4, PI); yield 0.5; }
+        A.dead = true; sfx('door_burst', 0.5); sfx('big_bell', 0.5, 0.8); k.shake(7); k.dark(0.5); yield 1.3; k.play(P, 'idle', 0.4); k.go(P, P.x - 10, 0.5, k.eIO); yield 0.6;
       },
       // back inside, and he lights the lamp himself
       letup: function* (S) {
         var k = S.kit, P = S.P, V = S.V, i; S.o.passed = 1; cam(S, 1.2, DOOR - 50);
         k.play(P, 'walk'); k.go(P, DOOR - 26, 0.6, k.eIO); yield 0.65; k.play(P, 'bow', 0.4, 0, 2); yield 0.45; sfx('step', 0.5, 0.6); k.play(V, 'rise', 0.7); for (i = 0; i < 2; i++) { k.go(P, P.x - 26, 0.3, k.eIO); k.go(V, V.x - 13, 0.3, k.eIO); sfx('step', 0.55 + i * 0.05, 0.6); yield 0.34; }
-        k.play(P, 'idle', 0.3); close(S, 0, 0.7); yield 0.7; sfx('shove', 0.5, 0.7); k.play(V, 'walk'); V.flip = true; k.go(V, V.x - 10, 0.4, k.eLin); yield 0.4; k.play(V, 'idle', 0.3); cam(S, 1, DOOR - 110); for (i = 2; i <= 5; i++) { S.o.passed = i; sfx('ember', 0.9 + i * 0.1, 0.7); yield 0.28; } sfx('bell', 1.2, 0.4); yield 0.7;
+        k.play(P, 'idle', 0.3); close(S, 0, 0.7); yield 0.7; sfx('shove', 0.5, 0.7); k.play(V, 'walk'); V.flip = true; k.go(V, V.x - 10, 0.4, k.eLin); yield 0.4; k.play(V, 'idle', 0.3); k.play(V, 'walk'); k.go(V, DOOR - 146, 2.4, k.eLin); cam(S, 1.1, DOOR - 100); for (i = 2; i <= 5; i++) { S.o.passed = i; sfx('ember', 0.9 + i * 0.1, 0.7); sfx('step', 0.6, 0.5); yield 0.62; } k.play(V, 'idle', 0.3); k.face(P, V.x); sfx('bell', 1.2, 0.4); yield 0.7;
       },
       // your hand. Then the blade
       betray: function* (S) {
@@ -102,6 +103,10 @@
         k.play(P, 'walk'); k.go(P, DOOR - 30, 0.6, k.eIO); yield 0.65; k.play(P, 'bow', 0.4, 0, 2); yield 0.5; k.play(V, 'rise', 0.8); yield 0.9; k.play(V, 'bow', 0.5, 0, 2); sfx('bow', 0.8); yield 0.8;
         k.dark(0.5); yield* blade(S, 'thrust', true); k.pose(V, 'hit', 1); yield 0.6; k.play(V, 'launch', 0.4); V.airborne = true; V.trail = 0.6; k.go(V, DOOR + 90, 0.6, k.eOut); k.lift(V, -14, 0.4); sfx('shove', 0.7); yield 0.6; V.hidden = true; k.dark(0); S.o.doors = 1; close(S, 0.35, 0.8); sfx('gust', 0.7); yield 0.9; k.play(P, 'idle', 0.3); yield 0.3;
       }
+    },
+    road: {
+      // the point of his own sword goes into the ground. He gets up, and goes
+      letup: function* (S) { var k = S.kit, P = S.P, V = S.V, d = V.x > P.x ? 1 : -1, i; cam(S, 1.3, (P.x + V.x) / 2); k.play(P, 'bow', 0.6, 0, 2); sfx('sheathe', 0.7); sfx('clang', 1.2, 0.4); yield 1.1; k.play(P, 'idle', 0.4); k.play(V, 'rise', 1.1); yield 1.2; V.flip = d < 0; k.play(V, 'walk'); k.go(V, V.x + d * 120, 5, k.eLin); cam(S, 1, P.x + d * 34); for (i = 0; i < 5; i++) { sfx('step', 0.45 + (i & 1) * 0.04, 0.9 - i * 0.12); yield 0.5; } }
     },
     kiln: {
       // his sword hand, on the anvil
@@ -112,5 +117,5 @@
       betray: function* (S) { var k = S.kit, P = S.P, V = S.V, d = V.x > P.x ? 1 : -1; cam(S, 1.5, V.x - d * 8); k.play(P, 'walk'); k.go(P, V.x - d * 24, 0.5, k.eIO); yield 0.55; k.play(P, 'bow', 0.4, 0, 2); yield 0.6; k.play(V, 'rise', 0.6); yield 0.7; k.dark(0.4); k.play(P, 'lock', 0.1); sfx('clang', 1.4, 0.6); yield 0.12; V.white = 40; V.hurt = 0.5; S.flare(1.4, 1.2); S.jolt(1); k.shake(5); k.hold(0.14); sfx('ember', 0.4); sfx('hit', 0.7); k.burst('ember', V.x - d * 10, -26, 16, -PI / 2, 2.4, 1.8); k.pose(V, 'hit', 1); yield 0.5; for (var i = 0; i < 3; i++) { k.burst('ember', V.x - d * 10, -26, 6, -PI / 2, 2, 1.4); V.hurt = 0.1; k.shake(2); sfx('ember', 0.5 + i * 0.1); yield 0.3; } k.play(V, 'death', 0.9, 1); k.go(P, P.x - d * 12, 0.3); k.dark(0); yield 1; k.play(P, 'idle', 0.3); }
     }
   };
-  N.act = function* (S, deed) { S.kneeling = false; S.kit.face(S.P, S.V.x); yield* (S.church ? ACT.church : ACT.kiln)[deed](S); };
+  N.act = function* (S, deed) { S.kneeling = false; S.kit.face(S.P, S.V.x); yield* (S.church ? ACT.church : S.name === 'n_road' ? ACT.road : ACT.kiln)[deed](S); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

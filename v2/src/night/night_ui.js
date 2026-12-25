@@ -61,7 +61,7 @@
     var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, c, fg, glow, m, on = sc.picking, dy = sc.slide || 0, w;
     g.save(); if (dy) g.translate(0, dy);
     D.rect(g, 0, L.y, 180, 400, INK); D.rect(g, 0, L.y, 180, 1, EDGE);
-    if (sc.strip) { var ls = U.rows(sc.strip.s), sy = L.strip + (ls.length > 1 ? 0 : 5); for (i = 0; i < ls.length && i < 2; i++) T(g, ls[i], 90, sy + i * 9, sc.strip.c, 'center'); }
+    if (sc.strip) { T(g, sc.strip.s, 90, L.strip, sc.strip.c, 'center'); T(g, sc.strip.t, 90, L.strip + 9, sc.strip.d, 'center'); }
     for (i = 0; i < 3; i++) {
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; glow = F.p.glow.indexOf(b.k) >= 0 || F.room === 'hunt' && F.open.indexOf(b.k) >= 0; c = !n ? BACK : dn ? INK : BONE; fg = !n ? EDGE : dn ? BONE : INK;
       if (n && !dn) D.rect(g, b.x + 1, b.y + 2, b.w, b.h - 1, EDGE);
@@ -74,7 +74,7 @@
     m = sc.more || []; w = m.length ? Math.floor(176 / m.length) : 0;
     for (i = 0; i < m.length; i++) { dn = sc.pressed === m[i].id; var hot = m[i].on; box(g, 2 + i * w, L.more, w - 1, L.moreH, dn ? BONE : hot ? BLOOD : BACK, hot ? HOT : 6); T(g, m[i].s, 2 + i * w + (w >> 1), L.more + 6, dn ? INK : hot ? WHITE : BONE, 'center'); }
     if (!m.length && F.room === 'hunt') T(g, 'A HIT FROM HIM TAKES ' + N.weight(F, 'r'), 90, L.more + 5, SOFT, 'center');
-    else if (!m.length && F.room !== 'nave') { T(g, 'A HIT NOW TAKES ' + N.weight(F, 'p') + (F.pot ? ' (' + F.pot + ' FROM TIES)' : ''), 90, L.more + 5, SOFT, 'center'); }
+    else if (!m.length && F.room !== 'nave') { T(g, 'A HIT NOW TAKES ' + N.weight(F, 'p') , 90, L.more + 5, SOFT, 'center'); }
     else if (!m.length) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, DIM, 'center');
     g.restore();
   };
@@ -86,10 +86,10 @@
 
   // ------------------------------------------------------------------ over him
   U.kneelH = 172;
-  function crects() { var E = R.Engine, b = E.H - Math.min(10, E.safe.bottom || 0), h = Math.max(54, Math.min(60, Math.floor((E.H - 150) / 3))), i, o = []; U.kneelH = 3 * h + 10; for (i = 0; i < 3; i++) o.push({ k: ['break', 'letup', 'betray'][i], x: 3, y: b - (3 - i) * (h + 2), w: 174, h: h }); return o; }
+  function crects() { var E = R.Engine, kn = R.Scenes.nfight.kneel, ks = ['break', 'letup', 'betray'].filter(function (k) { return !kn || kn[k]; }), n = ks.length, b = E.H - Math.min(10, E.safe.bottom || 0), h = Math.max(54, Math.min(60, Math.floor((E.H - 150) / 3))), i, o = []; U.kneelH = n * h + 10; for (i = 0; i < n; i++) o.push({ k: ks[i], x: 3, y: b - (n - i) * (h + 2), w: 174, h: h }); return o; }
   U.choices = function (g, sc) {
     var D = R.D, rs = crects(), i, j, b, c = sc.kneel, dn, ls, col = [RED, 27, 29]; D.rect(g, 0, rs[0].y - 4, 180, 400, INK); D.rect(g, 0, rs[0].y - 4, 180, 1, EDGE);
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < rs.length; i++) {
       b = rs[i]; dn = sc.pressed === b.k; if (!dn) D.rect(g, b.x + 1, b.y + 2, b.w, b.h - 1, EDGE); box(g, b.x, b.y + (dn ? 1 : 0), b.w - 1, b.h - 1, dn ? INK : BONE, INK); D.rect(g, b.x + 1, b.y + 1, 3, b.h - 3, col[i]);
       T(g, c[b.k].name, b.x + 9, b.y + 5, dn ? BONE : INK); ls = R.Font.wrap(c[b.k].act, 160).slice(0, 2); for (j = 0; j < ls.length; j++) T(g, ls[j], b.x + 9, b.y + 16 + j * 9, dn ? SOFT : 4);
       ls = R.Font.wrap(c[b.k].price, 160).slice(0, 2); for (j = 0; j < ls.length; j++) T(g, ls[j], b.x + 9, b.y + b.h - 4 - (ls.length - j) * 9, dn ? GOLD : BLOOD);
@@ -98,7 +98,7 @@
 
   U.hit = function (sc, x, y) {
     var L, i, bs, m, w;
-    if (sc.choosing) { bs = crects(); for (i = 0; i < 3; i++) if (y >= bs[i].y && y < bs[i].y + bs[i].h + 2) return bs[i].k; return null; }
+    if (sc.choosing) { bs = crects(); for (i = 0; i < bs.length; i++) if (y >= bs[i].y && y < bs[i].y + bs[i].h + 2) return bs[i].k; return null; }
     if (!sc.picking || sc.cardLines) return null; L = U.layout(); bs = rects(L); m = sc.more || []; w = m.length ? 176 / m.length : 1;
     if (y >= L.cards - 2 && y < L.cards + L.cardH) { for (i = 0; i < 3; i++) if (x < bs[i].x + bs[i].w + 1) return sc.view.p.hand[bs[i].k] > 0 ? bs[i].k : null; return sc.view.p.hand.F > 0 ? 'F' : null; }
     if (m.length && y >= L.more - 1) return m[Math.max(0, Math.min(m.length - 1, Math.floor((x - 2) / w)))].id;

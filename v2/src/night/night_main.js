@@ -17,8 +17,8 @@
   var MARK = { break: 'dark', letup: 'lamp', betray: 'ajar' };
   function price(o) {                                               // o: options of the fight that comes; returns words for its first card
     var d = S.next, w = null, gone = S.night > 1 && S.step === 'gate' && o.habits[0]; if (!d) return null;
-    if (d.deed === 'break') { o.things = d.room === 'kiln' ? { coal: true } : { bread: true }; if (S.night > 1 && S.step === 'gate') o.habits = o.habits.slice(1); else o.habits = []; w = S.step === 'gate' && S.night > 1 ? 'YOU BROKE HIS HAND AND TOOK A COAL. IT TOOK ONE OF YOUR HABITS OUT OF HIM' + (gone ? ': ' + R.NightUI.HE[gone[0]] + ', ' + WORD[gone[1]] : '') + '.' : 'YOU BROKE HIM. YOU HAVE ' + (d.room === 'kiln' ? 'A COAL' : 'HIS BREAD') + '. HE HAS NO HABITS IN HERE.'; }
-    if (d.deed === 'betray') { o.turned = true; if (o.room === 'nave') o.steps.r--; else if (o.room === 'kiln') o.hpR -= 4; else o.open = [['S', 'G', 'F'][Math.floor(R.Game.rng.next() * 3)]]; w = 'YOU BETRAYED HIM. HE COMES HURT. AND HE KNOWS YOU READ HIM: WHERE YOUR FILE NAMES A BLOW, HE THROWS THE ONE THAT BEATS YOUR ANSWER.'; }
+    if (d.deed === 'break') { o.things = d.room !== 'nave' && !(d.room === 'gate' && S.step !== 'gate') ? { coal: true } : { bread: true }; if (S.night > 1 && S.step === 'gate') o.habits = o.habits.slice(1); else o.habits = []; w = S.step === 'gate' && S.night > 1 ? 'YOU BROKE HIS HAND AND TOOK A COAL. IT TOOK ONE OF YOUR HABITS OUT OF HIM' + (gone ? ': ' + R.NightUI.HE[gone[0]] + ', ' + WORD[gone[1]] : '') + '.' : 'YOU BROKE HIM. YOU HAVE ' + (o.things.coal ? 'A COAL' : 'HIS BREAD') + '. HE HAS NO HABITS IN HERE.'; }
+    if (d.deed === 'betray') { o.turned = true; if (o.room === 'nave') o.steps.r--; else if (o.room === 'kiln') o.hpR -= 4; else o.open = [['S', 'G', 'F'][Math.floor(R.Game.rng.next() * 3)]]; w = 'YOU BETRAYED HIM. HE COMES HURT.', 'AND HE NO LONGER DOES WHAT THE FILE SAYS. HE THROWS WHAT BEATS YOUR ANSWER TO IT.'; }
     return w;
   }
   function kneel(room) {
@@ -26,20 +26,28 @@
     if (kiln) return {
       look: 'HIS SLEEVE BURNS. HE HANDS YOU HIS HAMMER.',
       break: { name: 'BREAK HIM', act: 'HIS SWORD HAND. THE ANVIL.', price: first ? 'A COAL, ONE HARDER BLOW. THE NEXT HAS ONE HABIT LESS.' : 'A COAL, ONE HARDER BLOW. HE HAS NO HABITS OUTSIDE.', after: ['THE HAMMER IS QUIET. THE HAND IS NOT A HAND ANY MORE.'] },
-      letup: { name: 'LET HIM UP', act: 'SMOTHER THE FIRE IN YOUR COAT.', price: 'NOTHING FOR YOU. HE KEEPS HIS HABITS.', after: ['HE LOOKS AT YOUR COAT, NOT AT YOU.'] },
-      betray: { name: 'BETRAY HIM', act: 'CLOSE HIS HAND ON THE HOT END.', price: 'NEXT TIME HE IS HURT, AND TURNS HIS HABITS ON YOU.', after: ['HE GAVE IT TO YOU HANDLE FIRST.'] }
+      letup: { name: 'LET HIM UP', act: 'SMOTHER THE FIRE IN YOUR COAT.', price: 'YOU GET NOTHING FOR IT.', after: ['HE LOOKS AT YOUR COAT, NOT AT YOU.'] },
+      betray: { name: 'BETRAY HIM', act: 'CLOSE HIS HAND ON THE HOT END.', price: 'NEXT TIME HE IS HURT, AND DOES WHAT YOU DO NOT EXPECT.', after: ['HE GAVE IT TO YOU HANDLE FIRST.'] }
     };
     return {
       look: gate ? 'HE HAS YOUR SHAPE. HE KNEELS THE WAY YOU WOULD.' : 'HE COMES BACK TO THE THRESHOLD, AND KNEELS.', says: gate ? '"YOU KNOW WHAT I WOULD DO."' : '"LET ME BACK IN."',
-      break: { name: 'BREAK HIM', act: gate ? 'CLOSE THE GATE ON YOUR OWN HAND.' : 'CLOSE THE GATE ON HIS HAND.', price: '5 HEALTH IN THE NEXT ROOM. HE HAS NO HABITS THERE.', after: [gate ? 'IT SOUNDED LIKE YOUR OWN HAND.' : 'HE DOES NOT SAY A WORD AFTER THAT. NOT TONIGHT.'] },
-      letup: { name: 'LET HIM UP', act: gate ? 'PULL YOURSELF BACK INSIDE.' : 'PULL HIM BACK INSIDE.', price: 'NOTHING FOR YOU. HE KEEPS HIS HABITS.', after: ['HE LIGHTS THE CANDLES AGAIN.', gate ? '"SO THAT IS WHO I WAS," HE SAYS.' : '"YOU WILL BE SORRY," HE SAYS, ALMOST FRIENDLY.'] },
-      betray: { name: 'BETRAY HIM', act: gate ? 'YOUR HAND, THEN STEEL. HE BELIEVES YOU.' : 'GIVE HIM YOUR HAND, THEN STEEL.', price: 'NEXT TIME HE IS HURT, AND TURNS HIS HABITS ON YOU.', after: ['HE TOOK YOUR HAND. THAT IS THE PART HE WILL KEEP.'] }
+      break: { name: 'BREAK HIM', act: gate ? 'CLOSE THE GATE ON YOUR OWN HAND.' : 'CLOSE THE GATE ON HIS HAND.', price: 'HIS BREAD: 5 HEALTH IN THE NEXT ROOM. NO HABITS THERE.', after: [gate ? 'IT SOUNDED LIKE YOUR OWN HAND.' : 'HE DOES NOT SAY A WORD. NOT TONIGHT.'] },
+      letup: { name: 'LET HIM UP', act: gate ? 'PULL YOURSELF BACK INSIDE.' : 'PULL HIM BACK INSIDE.', price: 'YOU GET NOTHING FOR IT.', after: ['HE LIGHTS THE CANDLES AGAIN.', gate ? '"SO THAT IS WHO I WAS," HE SAYS.' : '"YOU WILL BE SORRY," HE SAYS, ALMOST FRIENDLY.'] },
+      betray: { name: 'BETRAY HIM', act: gate ? 'YOUR HAND, THEN STEEL. HE BELIEVES YOU.' : 'GIVE HIM YOUR HAND, THEN STEEL.', price: 'NEXT TIME HE IS HURT, AND DOES WHAT YOU DO NOT EXPECT.', after: ['HE TOOK YOUR HAND. THAT IS THE PART HE WILL KEEP.'] }
+    };
+  }
+  // The end of the hunt: he is out of swords, and you hold his.
+  function spoils() {
+    return {
+      look: 'HE KNEELS. NOBODY MADE HIM. YOU HOLD HIS SWORD.',
+      break: { name: 'GIVE IT ALL BACK', act: 'EVERY BLOW HE EVER LANDED ON YOU.', price: 'A COAL. TOMORROW\'S MAN HAS ONE HABIT LESS.', after: [] },
+      letup: { name: 'PUT THE SWORD DOWN', act: 'LET HIM WALK AWAY.', price: 'YOU GET NOTHING FOR IT.', after: ['HE GOES. HE DOES NOT LOOK BACK.', '"TOMORROW, THEN."'] }
     };
   }
   // What he makes of the last thing you did, when you meet again.
   function meets() {
     var d = S.deeds[S.deeds.length - 1]; if (!d) return null; if (S.night > 1 && S.step === 'gate') return null;
-    if (S.step === 'road') return d.deed === 'break' ? 'HE HOLDS UP THE HAND YOU BROKE.' : d.deed === 'letup' ? '"YOU LET ME UP. I NEVER ASKED YOU TO."' : '"GIVE ME YOUR HAND AGAIN."';
+    if (S.step === 'road') return d.deed === 'break' ? 'HE HOLDS UP THE HAND YOU BROKE.' : d.deed === 'letup' ? '"YOU LET ME UP. LOOK WHAT STOOD UP."' : '"GIVE ME YOUR HAND AGAIN."';
     return d.deed === 'break' ? 'HE SAYS NOTHING. HE HOLDS HIS HAND CLOSE.' : d.deed === 'letup' ? '"YOU LET ME UP. WHY?"' : 'HE LOOKS AT THE HAND YOU GAVE HIM.';
   }
 
@@ -57,13 +65,13 @@
       if (room === 'gate') { cards.push([['THIS IS WHO YOU WERE'].concat(S.known.length ? ['HE HAS YOUR HABITS FROM LAST NIGHT, AND KEEPS THEM 3 TIMES IN 4:', S.known.map(function (q) { return R.NightUI.HE[q.sit] + ', ' + WORD[q.k]; }).join('. ') + '.'] : ['HE FIGHTS THE WAY YOU DID LAST NIGHT.'], ['PUT YOURSELF OUT OF THE GATE.'])]); }
       if (room === 'kiln') cards.push([['THE KILN', 'A HIT OF 3 OR MORE MAKES ITS KIND GLOW. LAND A GLOWING KIND AGAIN, AND THE OTHER FALLS.', 'BOTH THROW THE SAME: LESS HEALTH WINS.']]);
       if (room === 'road') cards.push([['THE HUNT', 'HE IS NOT KNEELING ANY MORE. A BLOW CAN ONLY HURT HIM AFTER IT HAS HIT YOU.', 'PAY HIM BACK THREE TIMES: EACH PULLS A SWORD OUT OF HIS BACK.']]);
-      if (w) cards.push([[S.next.deed === 'break' ? 'WHAT YOU TOOK' : 'WHAT YOU DID', w]]);
+      if (w) cards.push([[S.next.deed === 'break' ? 'WHAT YOU TOOK' : 'WHAT YOU DID'].concat(w)]);
       go(room, set, F, cards, 'long', mine);
     } else go(room, set, F, [], 'none', mine);
   }
   function go(room, set, F, cards, intro, mine) {
     var last = F.log.length;
-    E.go('nfight', { room: room, set: set, F: F, music: { nave: 'nave', gate: 'nave', kiln: 'kiln', road: 'hunt1' }[room], cards: cards, intro: intro, mine: mine, known: S.known, beats: S.beats, kneel: room === 'road' ? null : kneel(room), say: intro === 'long' ? { first: meets() } : null, done: function (r) { done(room, r, last); } }, 0.35);
+    E.go('nfight', { room: room, set: set, F: F, music: { nave: 'nave', gate: 'nave', kiln: 'kiln', road: 'hunt1' }[room], cards: cards, intro: intro, mine: mine, known: S.known, beats: S.beats, kneel: room === 'road' ? spoils() : kneel(room), say: intro === 'long' ? { first: meets() } : null, done: function (r) { done(room, r, last); } }, 0.35);
   }
 
   function done(room, r, last) {
@@ -77,19 +85,19 @@
     }
     S.again = false; S.next = null;
     if (r.deed) {
-      d = { room: room, deed: r.deed, hurt: F.room === 'nave' ? F.p.steps / (F.p.steps + F.r.steps) : F.p.hp / F.p.max }; S.deeds.push(d); S.all[r.deed]++; S.next = d; S.rooms[room === 'gate' ? 'nave' : room] = MARK[r.deed];
+      d = { room: room, deed: r.deed, hurt: F.room === 'nave' ? F.p.steps / (F.p.steps + F.r.steps) : F.p.hp / F.p.max }; S.deeds.push(d); S.all[r.deed]++; S.next = d; if (room !== 'road') S.rooms[room === 'gate' ? 'nave' : room] = MARK[r.deed];
     }
     S.step = room === 'nave' ? 'map1' : room === 'gate' ? 'map2' : room === 'kiln' ? (S.night === 1 ? 'file' : 'map3') : 'end'; save(); step();
   }
 
   // ------------------------------------------------------------------ his file on you
   var DID = { break: 'BROKE ME', letup: 'LET ME UP', betray: 'GAVE ME YOUR HAND, AND IT WAS A LIE' };
-  function rname(d) { return d.room === 'gate' ? 'IN THE NAVE' : 'IN THE KILN'; }
+  function rname(d) { return { gate: 'AT THE GATE', nave: 'IN THE NAVE', kiln: 'IN THE KILN', road: 'ON THE ROAD' }[d.room]; }
   function sentence() {
     var D = S.deeds, n = D.length, all = n && D.every(function (q) { return q.deed === D[0].deed; }), a = D[D.length - 2], b = D[D.length - 1], t; if (!b) return 'I HAVE NOTHING ON YOU YET.'; if (!a) return 'I WAS ON MY KNEES, AND YOU ' + DID[b.deed] + '.';
     if (all) return (n === 2 ? 'TWICE' : n + ' TIMES') + ' I WAS ON MY KNEES. ' + (n === 2 ? 'TWICE' : n + ' TIMES') + ' YOU ' + DID[a.deed] + '.'; if (a.deed === b.deed) return 'NOT LIKE THE FIRST TIME. NOW YOU ' + DID[b.deed] + ', AND AGAIN.';
-    if (Math.abs(a.hurt - b.hurt) > 0.25) { t = function (d, o) { return (d.room === 'kiln' ? 'IN THE KILN' : 'IN THE NAVE') + ' YOU WERE ' + (d.hurt > o.hurt ? 'SAFE' : 'BLEEDING') + ', AND ' + DID[d.deed] + '.'; }; return t(a, b) + ' ' + t(b, a); }
-    return (a.room === 'kiln' ? 'IN THE KILN' : 'IN THE NAVE') + ' YOU ' + DID[a.deed] + '. ' + (b.room === 'kiln' ? 'IN THE KILN' : 'IN THE NAVE') + ' YOU ' + DID[b.deed] + '. I CANNOT PUT THE TWO TOGETHER.';
+    if (Math.abs(a.hurt - b.hurt) > 0.25) { t = function (d, o) { return rname(d) + ' YOU WERE ' + (d.hurt > o.hurt ? 'SAFE' : 'BLEEDING') + ', AND ' + DID[d.deed] + '.'; }; return t(a, b) + ' ' + t(b, a); }
+    return rname(a) + ' YOU ' + DID[a.deed] + '. ' + rname(b) + ' YOU ' + DID[b.deed] + '. I CANNOT PUT THE TWO TOGETHER.';
   }
   function word() { var a = S.all, k = a.break, l = a.letup, b = a.betray, m = Math.max(k, l, b); if (!m) return 'NOBODY YET'; if (k && b && !l) return 'CRUEL'; if (k && l && !b) return k > l ? 'HONORABLY RUTHLESS' : l > k ? 'HARSH, THEN MERCIFUL' : 'HONORABLY RUTHLESS'; if (l && b && !k) return 'A FALSE FRIEND'; if (k && l && b) return 'NO TWO DAYS THE SAME'; return k ? 'RUTHLESS' : l ? 'MERCIFUL' : 'DECEITFUL'; }
   function file(button, next) { E.go('nfile', { night: S.night, deeds: S.all, word: word(), says: '"' + sentence() + '"', counts: N.counts(S.log, 3), him: S.night === 1 ? N.known({ seen: S.seen }) : null, did: S.deeds.slice(S.night === 1 ? 0 : S.dawnDeeds || 0), button: button, done: next }, 0.35); }
@@ -99,13 +107,13 @@
 
   function lines() {
     if (S.night > 1) return S.known.length ? ['YOUR HABITS, IN HIS HANDS:'].concat(S.known.map(function (q) { return R.NightUI.HE[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of; })) : [];
-    var k = N.known({ seen: S.seen }); return ['YOUR FILE ON HIM:'].concat(k.length ? k.map(function (q) { return R.NightUI.HE[q.sit] + ', HE THROWS ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of; }) : ['NOTHING SURE YET.']);
+    var k = N.known({ seen: S.seen }); return ['YOUR FILE ON HIM:'].concat(k.length ? k.map(function (q) { return R.NightUI.HE[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of; }) : ['NOTHING SURE YET.']);
   }
   function step() {
     var s = S.step;
     if (s === 'nave' || s === 'gate' || s === 'kiln' || s === 'road') { fight(s); return; }
     if (s === 'map1') { E.go('nmap', { rooms: S.rooms, open: ['kiln'], from: 'nave', line: 'YOU ARE IN. MOST DOORS ARE NAILED SHUT. BELOW YOU SOMETHING IS BURNING.', file: lines(), go: [{ id: 'kiln', s: 'DOWN: THE KILN' }], done: function () { S.step = 'kiln'; save(); step(); } }, 0.35); return; }
-    if (s === 'map2') { E.go('nmap', { rooms: S.rooms, open: ['kiln', 'out'], from: 'nave', line: 'THE GATE IS OPEN BEHIND YOU. DOWN AGAIN, OR OUT ON THE ROAD, WHERE HE WAITS.', file: lines(), go: [{ id: 'kiln', s: 'DOWN: KILN' }, { id: 'out', s: 'OUT: THE HUNT' }], done: function (k) { S.step = k === 'kiln' ? 'kiln' : 'road'; save(); step(); } }, 0.35); return; }
+    if (s === 'map2') { E.go('nmap', { rooms: S.rooms, open: ['kiln', 'out'], from: 'nave', line: 'THE GATE IS OPEN BEHIND YOU. DOWN AGAIN, OR OUT, INTO THE HUNT.', file: lines(), go: [{ id: 'kiln', s: 'DOWN: KILN' }, { id: 'out', s: 'OUT: THE HUNT' }], done: function (k) { S.step = k === 'kiln' ? 'kiln' : 'road'; save(); step(); } }, 0.35); return; }
     if (s === 'map3') { E.go('nmap', { rooms: S.rooms, open: ['out'], from: 'kiln', line: 'THERE IS ONE WAY OUT, AND HE IS ON IT.', file: lines(), go: [{ id: 'out', s: 'OUT: THE HUNT' }], done: function () { S.step = 'road'; save(); step(); } }, 0.35); return; }
     if (s === 'file') { file('DAWN', function () { S.step = 'mask'; save(); step(); }); return; }
     if (s === 'mask') { E.go('nmask', { done: function () { dawn(); step(); } }, 0.35); return; }

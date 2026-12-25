@@ -68,7 +68,7 @@
       for (i = 0; i < ti.bs.length; i++) button(g, ti.bs[i], ti.pressed === ti.bs[i].id);
     },
     down: function (x, y) { ti.pressed = hitB(ti.bs, x, y); },
-    up: function (x, y) { var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); },
+    up: function (x, y) { var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); else if (!k && x > 126 && y < ti.bs[0].y - 150) { E.debug = !E.debug; sfx('tick'); } },      // a tap on the moon: pictures a second, on the screen
     key: function (k) { ti.press(k === 'n' && ti.o.goon ? 'new' : 'go'); },
     press: function (k) { sfx('select'); if (k === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); ti.make(); return; } ti.o.done(k); }
   };

@@ -6,7 +6,8 @@
 //   kiln   health, blows of 1,2,3,4,5. A landed hit of 3 or more makes its kind glow; a glowing kind landed again fells the other.
 //   hunt   a kind of blow is closed until it has hit you; then you can hurt him with it, once. Pull three swords out of his back.
 //          Any other blow you land gives you 1 health back.
-// The Rival has habits [situation, kind] and keeps to one 3 times in 5 (3 in 4 when they are the player's own).
+// The Rival has habits [situation, kind] and keeps to one 3 times in 5 (3 in 4 when they are the player's own). Once you have
+// beaten a habit he is warned (F.shy): the next time that moment comes he may throw what beats your answer to it.
 // Every random draw comes from the rng handed in (R.RNG: next() -> 0..1), so a fight can be replayed.
 (function (R) {
   'use strict';
@@ -24,7 +25,7 @@
     var F = { v: 1, room: o.room, t: 0, turn: 0, pot: 0, res: null, fresh: true, over: null, last: null, now: null,
       p: { hp: o.hp || 20, max: o.hpMax || 20, hand: hand(), steps: 0, glow: [], bet: true },
       r: { hp: o.hpR || 20, max: o.hpRMax || 20, hand: hand(), steps: 0, glow: [], bet: true },
-      habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, bets: !!o.bet, wise: !!o.wise, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
+      habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, bets: !!o.bet, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
       swords: o.swords || 0, open: clone(o.open || []), hands: 0, heavy: 0, log: [], seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
     return F;
@@ -78,7 +79,7 @@
   // The Rival's sealed blow for this turn. It is drawn before the player may choose and never changed after.
   function seal(F, g) {
     var hs = kinds(F.r.hand), ps = kinds(F.p.hand), h = habitNow(F), i, j, v, e = [], sum = 0, x, bet = false, k = null, forced = false;
-    if (h && F.shy === h[0] + h[2]) F.shy = null;                 // he was just made to pay for this one: once, he thinks instead
+    if (h && F.shy === h[0] + h[2]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; if (!F.r.hand[k]) k = null; } h = h.concat('shy'); }      // he was just made to pay for this one: once he lays a trap for it, or thinks
     else if (h && rnd(g) < F.hold) { k = h[1]; forced = true; }
     if (!k) {
       for (i = 0; i < hs.length; i++) { v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], hs[i], false) * (1 + 0.5 * worth(F, 'p', ps[j], false)) / ps.length; e.push(Math.exp(1.1 * v)); sum += e[i]; }
@@ -91,8 +92,8 @@
     F.now = { k: k, habit: h, forced: forced, bet: bet };
     return F.now;
   }
-  // THE BET: from the third blow of a hand, once a hand for each. Not at the last step.
-  function mayBet(F, side) { return F.bets && F.t >= 2 && F[side].bet && count(F.p.hand) > 1; }
+  // THE BET: from the second blow of a hand, once a hand for each. Not at the last step.
+  function mayBet(F, side) { return F.bets && F.t >= 1 && F[side].bet && count(F.p.hand) > 1; }
   function mayYield(F, side) { return F[side].steps > 1; }
   // Does he give way to the player's bet? He knows his own sealed blow and which kinds you still hold, not which one you bet on.
   function heYields(F, g) {
@@ -112,7 +113,7 @@
   function resolve(F, a, bet) {
     var b = F.now.k, w = winner(F, a, b), res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? (w ? 'behind' : 'even') : 'beats', dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p') }, l, sw = F.swords, q, h = F.now.habit;
     F.log.push([sits(F, 'p'), a, kinds(F.p.hand)]);
-    if (h && !F.turned) { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
+    if (h && !F.turned && !h[3]) { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
     if (F.room !== 'nave' && !w) { F.pot = Math.min(6, F.pot + 2); res.ev.push('pot'); }
     if (w) {
       l = other(w);
@@ -120,7 +121,7 @@
       else {
         res.dmg = weight(F, w); F.pot = 0;
         if (F.room === 'hunt') {
-          if (w === 'p') { if (F.open.indexOf(a) >= 0 || F.coalOn) { F.swords--; F.open = F.open.filter(function (k) { return k !== a; }); res.ev.push('sword'); if (F.swords <= 0) F.over = { winner: 'p', by: 'swords' }; } else { res.ev.push('dull'); F.p.hp = Math.min(F.p.max, F.p.hp + HEAL); } res.dmg = 0; }
+          if (w === 'p') { if (F.open.indexOf(a) >= 0 || F.coalOn) { F.swords--; F.open = F.open.filter(function (k) { return k !== a; }); res.ev.push('sword'); if (F.swords <= 0) F.over = { winner: 'p', by: 'swords' }; } else { res.ev.push('dull'); res.back = Math.min(HEAL, F.p.max - F.p.hp); F.p.hp += res.back; } res.dmg = 0; }
           else { F.p.hp = Math.max(0, F.p.hp - res.dmg); if (F.open.indexOf(b) < 0) { F.open.push(b); res.ev.push('open'); } if (F.p.hp <= 0) F.over = { winner: 'r', by: 'hp' }; }
         } else {
           q = w === 'p' ? a : b;
@@ -138,7 +139,7 @@
     F.p.hand[a]--; F.r.hand[b]--; F.t++; F.fresh = false; F.res = w; F.now = null;
     if (!F.over && (kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { F.p.hand = hand(); F.r.hand = hand(); F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
-    if (h && w === 'p' && b === h[1] && F.wise) F.shy = h[0] + h[2];
+    if (h && w === 'p' && b === h[1] && !F.turned) F.shy = h[0] + h[2];
     F.last = { p: a, r: b, won: w };
     return res;
   }
