@@ -6,7 +6,7 @@
 //   var st = R.Beats.stage({ W: 180, H: 200, place: 'kiln' });
 //   var r = st.play({ you: 'S', he: 'F', won: 'you', weight: 4 });   // r.sec, r.cues [{ t, name: 'wind' | 'hit' | 'land' | 'end' }]
 //   st.update(dt); st.draw(g, x, y);      // or st.frame() -> { px, W, H, rgb } without a canvas
-// Needs nothing else of the game. Moves live in beats_moves.js (R.Beats.add).
+// Needs nothing else of the game. Moves live in the moves_*.js files beside this one (R.Beats.add).
 (function (R) {
   'use strict';
   var M = Math, PI = M.PI, DEG = PI / 180;
@@ -152,11 +152,12 @@
   function flip(p, m) { if (m > 0) return p; var q = {}, k; for (k in p) q[k] = p[k]; q.x = -p.x; q.f = -(p.f || 1); return q; }
   function stancePose(name, left) { return left ? STANCE[name] : flip(STANCE[name], -1); }
 
-  var SIZES = { wide: 0.62, mid: 0.95, close: 1.6 }, SIZE_NAMES = ['wide', 'mid', 'close'];
+  function placeName(p) { var n = String(p && typeof p === 'object' ? p.look || p.id || p.name || '' : p || '').toLowerCase(); return n.indexOf('kiln') >= 0 ? 'kiln' : n.indexOf('paper') >= 0 ? 'paper' : 'steps'; }
+  var SIZES = { wide: 0.7, mid: 1, close: 1.4 }, SIZE_NAMES = ['wide', 'mid', 'close'];
 
   function stage(o) {
     o = o || {};
-    var W = o.W || 180, H = o.H || 200, ras = raster(W, H), place = typeof o.place === 'object' ? o.place : PLACES[o.place || 'steps'], pal = {}, rgb = [], i;
+    var W = o.W || 180, H = o.H || 200, ras = raster(W, H), place = o.place && o.place.back && o.place.pal ? o.place : PLACES[placeName(o.place)] || PLACES.steps, pal = {}, rgb = [], i;
     for (i = 0; i < KEYS.length; i++) { pal[KEYS[i]] = i + 1; rgb[i + 1] = hex(place.pal[KEYS[i]]); } rgb[0] = [0, 0, 0];
     var st = { name: 'A', youLeft: true, streak: 0, who: 0 }, tl = null, time = 0, shown = -1, dirty = true, size = 'mid', seed = o.seed || 7, cam = { x: 0, y: 40, z: SIZES.mid }, idleT = 0, canvas = null, img = null, drawn = 0;
     function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
@@ -203,10 +204,10 @@
       drawn++;
     }
     function camFor(sz, dr, at) {
-      var mx = (dr.you.x + dr.he.x) / 2, z = SIZES[sz];
-      if (sz === 'close') return { x: at ? at[0] : mx, y: at ? M.max(34, at[1]) : 52, z: z };
-      if (sz === 'wide') return { x: mx * 0.6, y: 62, z: z };
-      return { x: mx * 0.85, y: 46, z: z };
+      var mx = (dr.you.x + dr.he.x) / 2, gap = M.abs(dr.you.x - dr.he.x), z = SIZES[sz], fit = (W - 8) / (gap + 78);
+      if (sz === 'close') { z = M.max(1.12, M.min(z, fit)); return { x: at ? (at[0] + mx) / 2 : mx, y: at ? M.max(40, M.min(60, at[1])) : 50, z: z }; }   // never so near that one of them leaves the picture
+      if (sz === 'wide') return { x: mx * 0.6, y: 56, z: z };
+      return { x: mx * 0.85, y: 46, z: M.min(z, M.max(0.84, fit)) };
     }
     function nextSize(want) { var c = [], j; for (j = 0; j < 3; j++) if (SIZE_NAMES[j] !== size) c.push(SIZE_NAMES[j]); size = want && want !== size ? want : c[rnd() < 0.5 ? 0 : 1]; return size; }
 
@@ -215,11 +216,11 @@
 
     // lay one move on the timeline. winner: 'you' | 'he'. Moves are written with the winner starting on the left.
     function lay(mv, winner, weight, t0, cues, last, hitAt) {
-      var wLeft = (winner === 'you') === st.youLeft, m = wLeft ? 1 : -1, j, f, dr, d, sz = size, cut = false, at, hitT = null, pre = 0, stretch;
-      for (j = 0; j < mv.fr.length && mv.fr[j].k !== 'hit'; j++) pre += mv.fr[j].d * (mv.fr[j].k === 'wind' ? 1 + weight * 0.06 : 1);
+      var wLeft = (winner === 'you') === st.youLeft, m = wLeft ? 1 : -1, j, f, dr, d, sz = size, cut = false, at, hitT = null, pre = 0, stretch, wt = M.min(9, weight);
+      for (j = 0; j < mv.fr.length && mv.fr[j].k !== 'hit'; j++) pre += mv.fr[j].d * (mv.fr[j].k === 'wind' ? 1 + wt * 0.06 : 1);
       stretch = hitAt && hitAt > pre ? hitAt - pre : 0;                                       // the wind-up is held until the music is ready
       for (j = 0; j < mv.fr.length; j++) {
-        f = mv.fr[j]; d = f.d; if (f.k === 'wind') { d = d * (1 + weight * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'wind' }); cues.wound = 1; } }
+        f = mv.fr[j]; d = f.d; if (f.k === 'wind') { d = d * (1 + wt * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'windup' }); cues.wound = 1; } }
         dr = { fx: {}, k: f.k, front: winner === 'you' ? 'you' : 'he' };
         dr[winner] = flip(f.W, m); dr[winner === 'you' ? 'he' : 'you'] = flip(f.L, m);
         if (f.front === 'L') dr.front = winner === 'you' ? 'he' : 'you';
@@ -229,12 +230,12 @@
         if (f.lines) dr.fx.lines = f.lines * m;
         if (f.dust) { dr.fx.dust = []; for (i = 0; i < f.dust.length; i += 2) dr.fx.dust.push(f.dust[i] * m, f.dust[i + 1] * m); }
         if (f.k === 'hit') {
-          hitT = t0; cues.push({ t: t0, name: 'hit' }); d *= 1 + weight * 0.08 + (last ? 0.8 : 0);
-          if (f.hit) dr.fx.hit = [f.hit[0] * m, f.hit[1], (f.hit[2] || 16) * (0.8 + weight * 0.07), m > 0 ? (f.hit[3] || 0) : 180 - (f.hit[3] || 0), f.hit[4] || 'cut'];
+          hitT = t0; cues.push({ t: t0, name: 'hit' }); d *= 1 + wt * 0.08 + (last ? 0.8 : 0);
+          if (f.hit) dr.fx.hit = [f.hit[0] * m, f.hit[1], (f.hit[2] || 16) * (0.8 + wt * 0.06), m > 0 ? (f.hit[3] || 0) : 180 - (f.hit[3] || 0), f.hit[4] || 'cut'];
           at = at || (f.hit ? [f.hit[0] * m, f.hit[1]] : null);
           dr.cam = camFor(sz, dr, at);
           if (weight >= 5 || last) tl.push({ t: t0, dr: { you: dr.you, he: dr.he, cam: dr.cam, front: dr.front, fx: { hit: dr.fx.hit, inv: 1 } } }), t0 += 0.07;   // one drawing with paper and ink changed over. One.
-          dr.fx.shake = [m * -(2 + M.min(4, weight >> 1)), 1]; tl.push({ t: t0, dr: dr }); t0 += 0.07;
+          dr.fx.shake = [m * -(2 + M.min(4, wt >> 1)), 1]; tl.push({ t: t0, dr: dr }); t0 += 0.07;
           dr = { you: dr.you, he: dr.he, cam: dr.cam, front: dr.front, fx: { hit: dr.fx.hit } }; tl.push({ t: t0, dr: dr }); t0 += M.max(0.05, d - 0.07); continue;
         }
         dr.cam = camFor(sz, dr, at); tl.push({ t: t0, dr: dr }); t0 += d;
@@ -261,6 +262,7 @@
     function idleDrawing() {
       var k = M.floor(idleT / 0.55) % 2, a = stancePose(st.name, st.youLeft), b = stancePose(st.name, !st.youLeft), dr;
       if (k) { a = Object.assign({}, a, { c: a.c + 8, y: a.y - 1 }); b = Object.assign({}, b, { c: b.c + 8, y: b.y - 1 }); }
+      if (held.you) a = Object.assign({ x: a.x, f: a.f }, HELD[held.you]); if (held.he) b = Object.assign({ x: b.x, f: b.f }, HELD[held.he]);
       dr = { you: a, he: b, fx: {} }; dr.cam = camFor(size, dr); return dr;
     }
     function update(dt) {
@@ -275,8 +277,11 @@
       if (was) { d = img.data; for (j = 0; j < px.length; j++) { c = rgb[px[j]]; d[j * 4] = c[0]; d[j * 4 + 1] = c[1]; d[j * 4 + 2] = c[2]; d[j * 4 + 3] = 255; } canvas.getContext('2d').putImageData(img, 0, 0); }
       g.drawImage(canvas, x || 0, y || 0);
     }
+    // a held pose outside a move: 'down', 'kneel', 'rise' (back to the stance). who: 'you' | 'he'
+    var HELD = { down: { y: 7, t: 172, tw: 0.2, af: [170, 150], ab: [-160, -170], b: 160, lf: [26, 0], lb: [14, 0], c: 180, cl: 0.7 }, kneel: { y: 24, t: 58, tw: 0.3, h: -24, af: [-70, -88], ab: [-100, -80], b: -86, lf: [14, 0], lb: [-18, 0], c: -100, cl: 0.8 } }, held = {};
+    function pose(who, name) { if (who !== 'you' && who !== 'he') return; if (HELD[name]) held[who] = name; else delete held[who]; dirty = true; }
     function skip() { if (tl) { tl = null; idleT = 0; dirty = true; } }
-    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, render: function (dr) { render(dr); return { px: ras.px, W: W, H: H, rgb: rgb }; }, state: st, busy: function () { return !!tl; }, timeline: function () { return tl; }, drawn: function () { return drawn; },
+    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, render: function (dr) { render(dr); return { px: ras.px, W: W, H: H, rgb: rgb }; }, state: st, busy: function () { return !!tl; }, timeline: function () { return tl; }, drawn: function () { return drawn; },
       setSize: function (s) { size = s; dirty = true; }, setStance: function (n, youLeft) { st.name = n; st.youLeft = youLeft !== false; dirty = true; } };
   }
 
