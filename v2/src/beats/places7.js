@@ -155,7 +155,7 @@
   // ------------------------------------------------------------------ one arena as a place of R.Beats
   function arena(form, o) {
     o = o || {};
-    var A = ARENAS[form] || ARENAS.hunt, pal = {}, k, r, j, slip = null, scars = [], moon = !!o.moon, gun = o.gun ? { x: +o.gun.x || 0 } : null;
+    var A = ARENAS[form] || ARENAS.hunt, pal = {}, k, r, j, slip = null, scars = [], moon = !!o.moon, gun = o.gun ? { x: +o.gun.x || 0 } : null, whole = null, changed = false;
     for (k in A.pal) pal[k] = A.pal[k];
     for (r in ROOMS) for (j = 0; j < 4; j++) pal[r + '_' + ROOM_KEYS[j]] = ROOMS[r].pal[ROOM_KEYS[j]];
 
@@ -186,10 +186,12 @@
         if (gun) { d.poly([gun.x - 6, 0, gun.x + 7, 0, gun.x + 7, 3, gun.x - 2, 3, gun.x - 3, 6, gun.x - 6, 6], 'ink'); }   // the liar's handgun, lying on the floor from the first second
         if (moon) lay(d, cam, { x: 0, y: 96, ang: 0, side: -1 }, 'moon', function (s) { return s > 0; }, false);      // stage 6: the sky above their heads is the other place
         for (i = 0; i < scars.length; i++) lay(d, cam, scars[i], null, scar, false);
+        if (whole) lay(d, cam, { x: 0, y: 0, ang: 90, side: 1 }, whole, function () { return true; }, false);         // the walk back: the whole picture is the other place
         if (slip && slip.step >= 0) lay(d, cam, slip, slip.room, SHAPES[slip.step], slip.step < 3);
       },
       update: function (dt) {
         var s;
+        if (changed) { changed = false; if (!slip) return true; slip.t += dt; return true; }
         if (!slip) return false;
         slip.t += dt;
         if (slip.shut === null) s = M.min(STEPS, M.floor(slip.t / OPEN));
@@ -200,6 +202,8 @@
       // a room breaks in. at: { x, y: where the blow lands (world), ang: the angle of the blow's line, 90 = upright, side: 1 the room on the right, -1 on the left }
       slip: function (room, at) { at = at || {}; if (!ROOMS[room]) return 0; slip = { room: room, x: at.x || 0, y: at.y === undefined ? 44 : at.y, ang: at.ang === undefined ? 74 : at.ang, side: at.side < 0 ? -1 : 1, t: 0, shut: null, step: -1 }; return OPEN * STEPS; },
       close: function () { if (slip && slip.shut === null) { slip.shut = slip.t; slip.step = -2; } return OPEN * STEPS; },
+      // the whole picture becomes one room (the fighters stay where they stand); show(null) gives the arena back
+      show: function (room) { whole = ROOMS[room] ? room : null; changed = true; },
       slipping: function () { return slip ? slip.room : null; },
       moon: function (on) { moon = on !== false; },
       gun: function (x) { gun = x === false ? null : { x: +x || 0 }; },                          // gun(0) lays it at the middle, gun(false) takes it away
@@ -211,5 +215,17 @@
     return place;
   }
 
-  R.Places7 = { arena: arena, forms: ['hunt', 'duel', 'liar', 'cruel'], rooms: ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon'], look: { rooms: ROOMS, arenas: ARENAS } };
+  // the walk back before the last stage: the six rooms in the order of fights 1 to 6, half a second each, then the arena again.
+  // A played part for a scene: yield* R.Places7.walk(sc, place, { skip: true, each: function (room, i) { ...sound... } })
+  function* walk(sc, place, o) {
+    var order = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon'], i, t;
+    o = o || {};
+    for (i = 0; i < order.length; i++) {
+      place.show(order[i]); if (o.each) o.each(order[i], i);
+      for (t = 0; t < (o.sec || 0.5); t += 1 / 60) { yield 0; if (o.skip && sc && sc.tapped && sc.tapped()) { place.show(null); return false; } }
+    }
+    place.show(null); return true;
+  }
+
+  R.Places7 = { arena: arena, walk: walk, forms: ['hunt', 'duel', 'liar', 'cruel'], rooms: ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon'], look: { rooms: ROOMS, arenas: ARENAS } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
