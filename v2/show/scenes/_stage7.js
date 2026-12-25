@@ -630,7 +630,7 @@
       if (arena && Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
       if (framed()) sw = clamp((cam.up + cam.low) * W / cv.height, sw, W);
       if (!P.free && !V.free && !V.off && !P.hidden && !V.hidden) {
-        k = arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
+        k = arena && arena.bold && !(cam.zf > 1.6) ? 15 : arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
         a = Math.min(P.x - m, V.x - m - (V.flip ? k * 0.4 : k)); b = Math.max(P.x + m, V.x + m + (V.flip ? k : k * 0.4));
         if (framed()) for (k = 0; k < 2; k++) { lo = k ? V : P; hi = lo.x + (lo.flip ? 4 - lo.eyeX : lo.eyeX - 4); if (lo.eyeX !== undefined) { a = Math.min(a, hi - 11); b = Math.max(b, hi + 11); } }
         sw = Math.max(sw, Math.min(W, hd ? b - a : Math.ceil((b - a) / 2) * 2));                // never crop a fighter while the zoom catches up
@@ -744,7 +744,7 @@
       var Q = R.Lens7, q = Q.look, k, u, s;
       q.t = st.clock; q.fogY = fy;
       if (arena) arena.light(q, st.clock, ox, fy, arena.o || aopt, st); else if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
-      q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
+      q.dim = clamp(Math.max(dim, dark), 0, 1) * (arena && arena.bold ? 0 : 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
       if (sil.mode === 2) q.flat = 0.75; if (wildNow) { q.flat = 1; q.grain = 0; }
       if (R.Art.fx7) R.Art.fx7.lights(POOL, ox, fy, st, frozenN); else {
       for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }

@@ -12,7 +12,7 @@ const shots = arg('--shots'), fight = arg('--fight'), maxSec = +(arg('--sec') ||
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.stack || e)));
-  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
+  page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html') + (fight ? '?fight=' + fight : ''));
   await page.waitForTimeout(700);
   let n = 0;

@@ -81,10 +81,10 @@
       var g = V.x - P.x, d = g >= 0 ? 1 : -1, near = set.near || 78, mid = Math.max(60, Math.min(120, (P.x + V.x) / 2)), a = mid - d * near / 2, b = mid + d * near / 2, t = 0;
       [P, V].forEach(function (f) { if (f.down || f.clip === 'tumble' || f.clip === 'slam' || f.clip === 'launch' || f.clip === 'kneel') { k.play(f, 'rise'); t = Math.max(t, 0.45); } });
       if (t) yield t;
-      if (Math.abs(P.x - a) > 6) { k.play(P, Math.abs(P.x - a) > 40 ? 'dash' : 'walk', 0.12); P.flip = d < 0; k.go(P, a, Math.min(0.5, Math.abs(P.x - a) / 60), k.eIO); }
-      if (Math.abs(V.x - b) > 6) { k.play(V, set.walk || 'walk', 0.12); V.flip = d > 0; k.go(V, b, Math.min(0.7, Math.abs(V.x - b) / 50), k.eIO); }
-      while ((P.mt < P.md || V.mt < V.md) && t++ < 70) yield 0.016;
-      P.flip = d < 0; V.flip = d > 0; k.play(P, 'idle', 0.18); k.play(V, 'idle', 0.18);
+      if (Math.abs(P.x - a) > 6) { k.play(P, Math.abs(P.x - a) > 30 ? 'dash' : 'walk', 0.1); P.flip = a < P.x; k.go(P, a, Math.min(0.36, Math.abs(P.x - a) / 90), k.eIO); }
+      if (Math.abs(V.x - b) > 6) { k.play(V, set.walk || 'walk', 0.12); V.flip = d > 0; k.go(V, b, Math.min(0.5, Math.abs(V.x - b) / 70), k.eIO); }
+      t = 0; while ((P.mt < P.md || V.mt < V.md) && t++ < 70) { yield 0.016; if (P.mt >= P.md && P.clip !== 'idle') { P.flip = d < 0; k.play(P, 'idle', 0.14); } if (V.mt >= V.md && V.clip !== 'idle') { V.flip = d > 0; k.play(V, 'idle', 0.18); } }
+      P.flip = d < 0; V.flip = d > 0; if (P.clip !== 'idle') k.play(P, 'idle', 0.18); if (V.clip !== 'idle') k.play(V, 'idle', 0.18);
     };
     S.pose = function (who, n) { var a = who === 'he' ? V : P; S.over = S.over || (a === V ? 'p' : 'r'); S.pace = null; if (n === 'down') { if (!a.down && a.clip !== 'slam' && a.clip !== 'death') k.play(a, 'death'); } else if (n === 'kneel') { if (!a.down && a.clip !== 'death' && a.clip !== 'kneel') k.play(a, 'kneel'); } else k.play(a, n === 'stand' ? 'idle' : n); };
     S.play = function () { return { sec: 0.6, cues: [{ name: 'hit', t: 0.3 }] }; };      // only for a room's own scene that asks the flat stage for a drawing
