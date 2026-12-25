@@ -35,8 +35,9 @@
     'fight.end': function (e) {
       if (!mine(e)) return;
       var down = e.winner === 'p' ? 'r' : e.winner === 'r' ? 'p' : null;
+      var end = e.ending && typeof e.ending === 'object' ? e.ending.blow : e.ending;      // karma hands { blow, cost }
       R.Record.onFightEnd({ run: e.run, fight: e.fight, room: e.room, stage: e.stage || 0, down: down, by: e.finisher,
-        ending: down === 'r' && Object.prototype.hasOwnProperty.call(END, e.ending) ? END[e.ending] : null });
+        ending: down === 'r' && typeof end === 'string' && Object.prototype.hasOwnProperty.call(END, end) ? END[end] : null });
     },
     'fire': function (e) {
       if (mine(e)) R.Record.onFire({ run: e.run, after: e.after, took: e.mended ? 'mend' : 'heal', burned: e.burned === undefined ? null : e.burned });

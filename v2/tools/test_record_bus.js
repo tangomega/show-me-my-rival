@@ -33,7 +33,7 @@ function playFight(ctx, opts, chooseP, chooseR, extra) {
     thrown.push(mine);
     const won = F.over && F.over.winner === 'p';
     R.Bus.emit('fight.end', Object.assign({ winner: F.over ? F.over.winner : null, finisher: F.over ? F.over.finisher : null,
-      ending: won ? F.over.finisher : undefined, turns: F.turn }, ctx, extra));
+      ending: won ? { blow: F.over.finisher, cost: 0 } : null, turns: F.turn }, ctx, extra));
     if (won || !F.over || rise >= 8) return { thrown, F, rise };
     rise++;
   }
