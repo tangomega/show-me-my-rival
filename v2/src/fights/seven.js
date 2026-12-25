@@ -73,7 +73,8 @@
     };
     def.outro = function* (sc, over) {
       if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }      // the tear shuts on him and leaves a scar
-      if (base && base.outro && lastOne) yield* base.outro(sc, over);
+      if (base && base.outro && lastOne) yield* base.outro(sc, over);                      // a form with its own last scene unmasks him itself
+      else if (lastOne && R.Unmask && R.Unmask.play) { sc.hud = false; yield* R.Unmask.play(sc, {}); sc.hud = true; }      // every won fight 7 ends with the mask coming off
     };
     built = sv.n;
     return def;
