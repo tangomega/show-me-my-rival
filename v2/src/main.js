@@ -27,7 +27,7 @@
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
         run.rises++; G.save();
-        E.go('card', { head: def.form ? 'HE HAS YOU' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN. WHAT IS TORN STAYS TORN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+        E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN. WHAT IS TORN STAYS TORN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
       run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };

@@ -106,7 +106,7 @@
       if (!sc.hud) return;
       D.rect(g, 0, r.y, 180, 14, 1);
       for (i = 0; i < n; i++) D.rect(g, 6 + i * 9, y, 7, 4, i < gap ? 23 : 4);
-      R.Font.draw(g, gap + (gap === 1 ? ' STEP' : ' STEPS') + (F.room.runup ? ': STRIKE +' + gap * F.room.runup : ''), 6 + n * 9 + 3, y - 2, gap <= 1 ? 19 : 10);
+      R.Font.draw(g, gap + (gap === 1 ? ' STEP' : ' STEPS') + (F.room.runup ? ': STRIKE +' + gap * F.room.runup : ''), 6 + n * 9 + 3, y - 2, 10);
     },
     on: function* (sc, res) {
       var i, ev, F = sc.F;
@@ -116,10 +116,15 @@
         if (ev.t === 'room' && (ev.what === 'back' || ev.what === 'closer')) { sc.gapShown = ev.gap; if (sc.stage.setFar) sc.stage.setFar(far(ev.gap)); sfx('step'); yield 0.25; }
         if (ev.t === 'room' && ev.what === 'caught') { var tr = null; for (var j = i; j < res.ev.length; j++) if (res.ev[j].t === 'tear') tr = res.ev[j]; yield* beating(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); }
       }
+      if (res.won !== 'p' && !R.Save.data.seen.walk && !F.over) {
+        R.Save.data.seen.walk = true;
+        sc.cardLines = ['HE WALKS', 'WHENEVER YOU DO NOT WIN, HE COMES A STEP CLOSER. AT NO STEPS HE HAS YOU.']; sc.cardOpt = { head: true, tap: true };
+        yield 0.25; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null;
+      }
       sc.gapShown = undefined;
       if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
       try { if (R.Audio.prowl) R.Audio.prowl(Math.max(0, 3 - F.room.gap)); } catch (e) { /* silent */ }
     },
-    bookY: 16, ends: false
+    bookY: 16, ends: false, tremble: 0.3
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

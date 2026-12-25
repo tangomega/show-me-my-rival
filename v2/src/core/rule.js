@@ -87,7 +87,7 @@
   function mend(F, side, k) { var t = F[side].tears; if (k) { if (t[k] > 0) { t[k]--; return k; } return null; } for (var i = 0; i < 3; i++) if (t[R.MOVES[i]] > 0) { t[R.MOVES[i]]--; return R.MOVES[i]; } return null; }
   function hurt(F, side, n, ev, why) {
     if (n <= 0) return 0;
-    var f = F[side], floor = hook(F, 'floor', { side: side, dmg: n }) || 0;
+    var f = F[side], floor = hook(F, 'floor', { side: side, dmg: n, why: why || 'hit' }) || 0;
     var to = Math.max(floor, f.hp - n), d = f.hp - to;
     f.hp = to;
     if (ev) ev.push({ t: 'hurt', side: side, n: d, why: why || 'hit' });
@@ -120,7 +120,7 @@
       res.pot = F.pot; res.dmg = res[w].w + F.pot; F.pot = 0;
       hook(F, 'hit', res);                        // a sentence may change res.dmg, or push events of its own
       if (res.dmg > 0) {
-        res.dmg = hurt(F, l, res.dmg, res.ev, 'hit');
+        res.force = res.dmg; res.dmg = hurt(F, l, res.dmg, res.ev, 'hit');
         if (F.cfg.tearAt && res.dmg >= F.cfg.tearAt && F[l].hp > 0) { tear(F, l, res[l].k, null); res.torn = { side: l, k: res[l].k }; }
       }
     } else {

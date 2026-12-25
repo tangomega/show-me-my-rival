@@ -12,11 +12,17 @@
   }
   // His bar, y 0..15: health, what his next blow weighs, his six blows.
   function his(g, view, lag, rule) {
-    var D = R.D, s = view.r.slots, i, w = -1;
+    var D = R.D, s = view.r.slots, KS = ['S', 'G', 'F'], i, j;
     D.rect(g, 0, 0, 180, 16, 1);
-    bar(g, 4, 5, 84, view.r.hp, view.r.max, lag, 18);
-    for (i = 0; i < s.length; i++) { D.icon(g, s[i].k, 124 + i * 9 + (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0), 4, s[i].spent ? EDGE : INK); if (!s[i].spent && w < 0) w = i; }
-    if (w >= 0 && rule) R.Font.draw(g, String(rule.weight(view, 'r', w)), 119, 4, HOT, { align: 'right' });
+    bar(g, 4, 5, 62, view.r.hp, view.r.max, lag, 18);
+    for (i = 0; i < 3; i++) {                     // each kind: its sign, how many he still holds, what it would hit for now
+      var k = KS[i], x = 88 + i * 31, n = 0, slot = -1;
+      for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) { n++; if (slot < 0) slot = j; }
+      D.icon(g, k, x, 2, n ? INK : EDGE);
+      for (j = 0; j < 2; j++) D.rect(g, x + j * 4, 11, 3, 3, j < n ? INK : EDGE);
+      if (n && rule) R.Font.draw(g, String(rule.weight(view, 'r', slot) + (view.pot || 0)), x + 10, 4, HOT);
+      else if (!n) R.Font.draw(g, '-', x + 10, 4, EDGE);
+    }
   }
   function yours(g, view, lag, y) {
     var D = R.D;
