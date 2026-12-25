@@ -15,7 +15,7 @@
     tieCap: 6,        // ... up to this
     tieFirst: 'fewer',   // first tie-breaker: fewer blows of that kind left wins ('fewer' | 'none')
     tieSecond: 'none', // second: less health wins ('health' | 'none')
-    letGo: true,     // rule sheet 7: with one blow left you may drop it for a fresh hand
+    letCost: 0, letHis: -1, letGo: true,     // rule sheet 7: with one blow left you may drop it for a fresh hand
     mark: 1,          // each mark of a kind adds this to both blows of that kind
     tearAt: 9,        // a hit of this size or more tears the kind the loser threw (0 = off)
     tear: 1,          // each tear makes both blows of that kind hit this much less, never below 1

@@ -13,15 +13,16 @@
   }
   // His bar, y 0..15: health in his red, and his six blows as six marks under their three signs.
   // o (a fight's def.hud, optional): { number: false } leaves out what his last blow hits for (a fight in which his blows do no damage: the hunt)
-  function his(g, view, lag, rule, o) {
-    var D = R.D, s = view.r.slots, KS = ['S', 'G', 'F'], i, j;
+  // facts (optional): the fight as it was when you chose. Its numbers stand still until the blow has been played.
+  function his(g, view, lag, rule, o, facts) {
+    var D = R.D, s = view.r.slots, fc = facts || view, fs = fc.r.slots, KS = ['S', 'G', 'F'], i, j;
     D.rect(g, 0, 0, 180, 16, NIGHT);
-    bar(g, 5, 5, 60, view.r.hp, view.r.max, lag, RED);
+    bar(g, 5, 5, 44, view.r.hp, view.r.max, lag, RED);
     for (i = 0; i < 3; i++) {
-      var k = KS[i], x = 102 + i * 26, n = 0;
+      var k = KS[i], x = 84 + i * 33, n = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) n++;
       D.icon(g, k, x, 2, n ? BONE : EDGE);
-      if (n && rule && !(o && o.number === false) && rule.live(view, 'r') === 1) { for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) R.Font.draw(g, String(rule.weight(view, 'r', j) + (view.pot || 0)), x + 11, 4, BONE); continue; }   // his last blow: the one number that decides whether you let go
+      if (n && rule && !(o && o.number === false)) { var hv = -1; for (j = 0; j < fs.length; j++) if (fs[j].k === k && !fs[j].spent) hv = Math.max(hv, rule.weight(fc, 'r', j)); if (hv >= 0) R.Font.draw(g, String(hv + (fc.pot || 0)), x + 21, 4, BONE); }   // what that kind of his hits for now: players took 5 where their own button said 3
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + 10 + m * 5, s[j].spent ? 8 : 4, 3, s[j].spent ? 2 : 7, s[j].spent ? EDGE : s[j].from ? BONE : RED); m++; }   // a blow he still holds is a red tally; one of yours in his hand is bone
     }
   }
@@ -34,7 +35,7 @@
   // The three buttons: three bone cards on the dark. On each: the sign, the name, how many are left as tallies, and one number: what it hits for.
   // st: { y, h, pressed:kind|null, on:bool (may be tapped), marks:fn(kind)->colour }
   function rects(y, h) { return [{ k: 'S', x: 2, y: y, w: 57, h: h }, { k: 'G', x: 61, y: y, w: 58, h: h }, { k: 'F', x: 121, y: y, w: 57, h: h }]; }
-  function hand(g, view, st, rule) {
+  function hand(g, view, st, rule, facts) {
     var D = R.D, rs = rects(st.y, st.h), i, j;
     D.rect(g, 0, st.y - 2, 180, st.h + 4, NIGHT);
     for (i = 0; i < 3; i++) {
@@ -49,17 +50,19 @@
       var s = view.p.slots, shown = 0, tot = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k) tot++;
       for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, b.x + dy + ((b.w - 2) >> 1) - tot * 4 + shown * 8 + 1, b.y + dy + (s[j].spent ? 49 : 44), 5, s[j].spent ? 2 : 7, s[j].spent ? soft : s[j].from ? RED : fg); shown++; }   // tallies: standing = held, a low dash = thrown, red = one of his
-      if (live) {
-        var w = (rule.weightOf ? rule.weightOf(view, 'p', k) : rule.weight(view, 'p', rule.slotOf(view, 'p', k))) + view.pot;
-        var sn = rule.sentenceOf && rule.sentenceOf(view), fc = sn && sn.face ? sn.face(view, { k: k, w: w }) : null;      // a sentence may turn a blow into something that is not a hit: { n, word }
+      var v = facts || view, vl = v === view ? held : rule.left(v, 'p', k);
+      if (v !== view) lg = !vl && rule.lets ? rule.lets(v, 'p', k) && rule.can(v, 'p', k) : false;
+      if (live && (vl || lg)) {
+        var w = Math.max(0, (rule.weightOf ? rule.weightOf(v, 'p', k) : rule.weight(v, 'p', rule.slotOf(v, 'p', k))) + v.pot);
+        var sn = rule.sentenceOf && rule.sentenceOf(v), fc = sn && sn.face ? sn.face(v, { k: k, w: w }) : null;      // a sentence may turn a blow into something that is not a hit: { n, word }
         if (fc) { w = fc.n; R.Font.draw(g, fc.word, b.x + dy + b.w - 8, b.y + dy + 23, fg, { align: 'right' }); }
         R.Font.draw(g, String(w), b.x + dy + b.w - 8, b.y + dy + 8, fg, { align: 'right', scale: 2 });
         if (lg) R.Font.draw(g, 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, soft, { align: 'center' });
-        else if (rule.left(view, 'r', k) > 0 && st.h >= 70) {
-          var tw = rule.tieWinner(view, k);
-          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : 'TIE: +' + view.cfg.tieStep, b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
+        else if (rule.left(v, 'r', k) > 0 && st.h >= 70) {
+          var tw = rule.tieWinner(v, k), more = Math.min(v.cfg.tieStep, v.cfg.tieCap - v.pot);      // what an even tie still adds: nothing once the bonus is full
+          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : more > 0 ? 'TIE: +' + more : 'TIE: EVEN', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
         }
-      } else R.Font.draw(g, 'SPENT', b.x + ((b.w - 2) >> 1), b.y + 57, EDGE, { align: 'center' });
+      } else if (!live) R.Font.draw(g, 'SPENT', b.x + ((b.w - 2) >> 1), b.y + 57, EDGE, { align: 'center' });
     }
   }
   function hitTest(x, y, st) { var rs = rects(st.y, st.h); for (var i = 0; i < 3; i++) if (x >= rs[i].x && x < rs[i].x + rs[i].w && y >= rs[i].y && y < rs[i].y + rs[i].h) return rs[i].k; return null; }

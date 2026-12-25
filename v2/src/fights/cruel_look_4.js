@@ -2,21 +2,25 @@
 // The place is black. One door is left and it stands open: a tall bone-white slit, far too tall for you. The thing is
 // black in the black; you see only the part of it that stands in front of the door. It does not walk: it is in one
 // place, then in another, so the door is clear, then blocked, then cut by a piece of it. When it strikes, only its
-// arm comes out to you, in bone. When you strike it you see all of it for the length of the blow, and the door is shut.
+// arm comes out to you, in bone. Sometimes its head is before
+// the door, and all the light there is comes through the hole. When you strike it the door is thrown wide for the length
+// of the blow, and it stands in it, black. Its bone is never seen here but for the arm.
 (function (R) {
   'use strict';
   var SX = 96, SW = 14, SH = 128, EDGE = 80, FLOOR = 70;      // the door; where its arm comes out of the dark; where your floor ends
   var DOORS = [[14, 0.52], [41, 0.5], [66, 0.53], [97, 0.5]];
   var STOPS = [                                                // where it is between exchanges, and for how long
-    { x: SX + 15, pose: 'idle', sec: 0.9 }, { x: 156, pose: 'idle', sec: 1.9 }, { x: SX + 7, pose: 'kneel', sec: 2.4 },
-    { x: 176, pose: 'idle', sec: 1.2 }, { x: SX + 24, pose: 'ready', sec: 2.8 }, { x: SX - 26, pose: 'idle', sec: 1.6 },
-    { x: SX + 13, pose: 'idle', hung: true, sec: 1.1 }, { x: 160, pose: 'idle', sec: 2.2 }
-  ];
-  function stop(fx, i) { var p = STOPS[i % STOPS.length]; fx.i = i % STOPS.length; fx.x = p.x; fx.pose = p.pose; fx.hung = !!p.hung; fx.tm = p.sec; }
+    { x: 176, sec: 1.4 }, { x: 176, eye: 52, sec: 2.6 }, { x: 176, sec: 1.8 }, { x: SX + 15, pose: 'idle', sec: 1.1 },
+    { x: 176, eye: 100, sec: 2.2 }, { x: 176, sec: 2.2 }, { x: 176, eye: 74, sec: 0.35 }, { x: 176, eye: 40, sec: 2.4 }
+  ];                                                           // eye: its head is before the door, so near that only the hole lets light through
+  function stop(fx, i) { var p = STOPS[i % STOPS.length]; fx.i = i % STOPS.length; fx.x = p.x; fx.pose = p.pose || 'idle'; fx.eye = p.eye || 0; fx.hung = !!p.hung; fx.tm = p.sec; }
   function init(st) {
     var fx = st.he.fx;
     if (fx.look !== 4) { fx.look = 4; fx.s = 9; fx.doors = 0; fx.slit = 2; fx.dark = 999; fx.arm = 0; fx.seen = 0; stop(fx, 0); }
     return fx;
+  }
+  function eye(g, x, y) {                                      // the hole of its head, lit from behind: nothing else of the door is left
+    R.D.poly(g, [x - 1, y - 12, x + SW - 2, y - 14, x + SW, y + 5, x + 5, y + 15, x, y + 6], 10);
   }
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* silent */ } }
   function seg(g, ax, ay, bx, by, edge, th) {                  // a bone line, only where it is left of the dark's edge
@@ -34,17 +38,19 @@
       var D = R.D, fx = init(st), fy = y + st.floorY, i, w = fx.s < 9 ? W : FLOOR, h;
       for (i = DOORS.length - fx.doors; i < DOORS.length - 1; i++) D.rect(g, x + DOORS[i][0], y + Math.round(H * DOORS[i][1]) - 6, 9, 19, 4);
       if (fx.slit === 0) D.rect(g, x + 97, y + Math.round(H * 0.5) - 6, 9, 19, 7);
-      else if (!fx.seen) { h = fx.slit === 1 ? 58 : SH; D.rect(g, x + SX, fy - h, SW, h, 10); }      // the open door. Shut while you see the thing
+      else if (fx.seen) D.rect(g, x + SX - 34, fy - SH, 96, SH, st.he.flash > 0 ? 23 : 10);          // struck: the door is thrown wide, and there it is, black, all of it, once
+      else if (fx.eye && !fx.arm) eye(g, x + SX, fy - fx.eye);
+      else { h = fx.slit === 1 ? 58 : SH; D.rect(g, x + SX, fy - h, SW, h, 10); }      // the open door. Shut while you see the thing
       D.rect(g, x - 8, fy, w + 8, 1, 4); D.rect(g, x - 8, fy + 1, w + 8, H - st.floorY - 1, 2);     // a floor only under you
     },
     body: function (g, o, st) {
       var fx = init(st), D = R.D, sx = o.x - st.he.x, top = o.y - st.floorY, tg = o.to, S, E, a, q;
       o.x = sx + fx.x;
       if (fx.s < 8) { o.still = true; o.pose = 'idle'; return; }       // become: still in bone, on its floor
-      if (fx.seen) { o.pose = 'recoil'; o.lag = -8; return; }          // struck: all of it, once
-      o.flat = 1; o.pose = fx.arm ? { lean: 0.2, crouch: 0.1, reach: -0.6 } : fx.pose; o.to = null;
+      o.flat = 1; o.pose = fx.seen ? 'recoil' : fx.arm ? { lean: 0.2, crouch: 0.1, reach: -0.6 } : fx.pose; o.to = null;
       if (fx.hung) { o.hung = true; o.y = top + 1; }
       R.Under.draw(g, st.rec, o);                                      // black on black: it shows only before the door
+      if (fx.seen) { o.chest = { x: o.chest.x, y: o.chest.y }; return false; }
       if (fx.arm && tg) {                                              // its arm, out of the dark, onto you
         S = o.chest; E = { x: S.x + (tg.x - S.x) * 0.66 + 4, y: S.y + (tg.y - S.y) * 0.5 - 12 };      // the elbow is out in your light
         seg(g, S.x, S.y, E.x, E.y, sx + EDGE, 5); seg(g, E.x, E.y, tg.x, tg.y, sx + EDGE, 4);
@@ -60,7 +66,7 @@
     },
     move: function (st, phase, x) {
       var fx = init(st), he = st.he;
-      if (phase === 'wind') { fx.x = SX + 13; fx.pose = 'windS'; fx.hung = false; fx.arm = 0; }      // it is before the door
+      fx.eye = 0; if (phase === 'wind') { fx.x = SX + 13; fx.pose = 'windS'; fx.hung = false; fx.arm = 0; }      // it is before the door
       else if (phase === 'strike') { fx.arm = 1; fx.x = SX + 9; }
       else if (phase === 'hit') { if (x.won === 'you') { fx.arm = 0; fx.seen = 1; fx.x = SX + 14; } }   // nearer than the door said
       else if (phase === 'after') { if (fx.seen) { fx.seen = 0; fx.x = 176; fx.pose = 'idle'; } }
@@ -80,7 +86,8 @@
       fx.doors = 3; yield 0.3; fx.doors = 2; yield 0.3; fx.doors = 1; yield 0.4;
       fx.slit = 1; sfx('seal', { pitch: 0.5 }); yield 0.2; fx.slit = 2; yield 0.35;       // the last door opens, too tall
       fx.dark = st.he.home + 20; yield 0.3; fx.dark = SX + SW + 3; yield 0.25;                  // half of it is gone
-      fx.dark = 999; fx.s = 9; fx.tm = 99; yield 0.5;                                     // all of it is gone. The door is not clear
+      fx.dark = 999; fx.s = 9; fx.x = 176; fx.eye = 0; fx.tm = 99; yield 0.7;                      // all of it is gone. The door is clear
+      fx.eye = 74; yield 0.9;                                            // the door is not clear
       stop(fx, 0);
     }
   };

@@ -12,6 +12,7 @@
   function ends(F, side, k) { return !!F.room.hot[side][k] && R.Rule.can(F, side, k) && R.Rule.weightOf(F, side, k) + F.pot >= HEAVY; }
   R.Rule.sentence('kiln', {
     text: 'A LANDED BLOW OF 3 OR MORE MAKES ITS KIND HOT FOR GOOD. LAND A HOT KIND AGAIN AT 3 OR MORE AND YOU WIN',
+    noPage: true,                                      // his book writes no page here: the room itself asks for one kind twice
     heavy: HEAVY, ends: ends, count: count,
     setup: function (F) { F.room.hot = { p: { S: 0, G: 0, F: 0 }, r: { S: 0, G: 0, F: 0 } }; F.room.full = null; },
     after: function (F, res) {

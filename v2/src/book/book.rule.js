@@ -4,7 +4,7 @@
 //   Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page
 //   is banked for fight 7, where each banked page is one sure hit of 3 at the start, three at most.
 //   At a fire you pick one of three: MEND a tear, BURN a page he holds (the next fight starts 2 health down), or
-//   LEAN (until the next fire one kind of yours hits 2 harder and another 1 lighter). The fire is book.scene.js.
+//   LEAN (one kind of yours hits 2 harder and another 1 lighter, until you lean another way at a later fire). The fire is book.scene.js.
 // A page is a fact: it has no odds and nothing about it is hidden. Lab: project files dossier/book-2.0/RESULTS.md.
 //
 // In a fight the book lives in F.book (plain JSON), and its weights are slot bonuses, so R.Rule.weight shows them,
@@ -35,6 +35,18 @@
     for (var i = 0; held && i < held.length; i++) if (MOVES.indexOf(held[i]) >= 0 && !F.book.pages[held[i]]) write(F, held[i], 'held', null);
     return F.book;
   }
+  // Pages that were turned earlier in the same fight 7: they are yours from the first blow of this stage on.
+  function keep(F, kinds) {
+    if (!F || !F.book || F.book.kept) return;
+    F.book.kept = true;
+    for (var i = 0; kinds && i < kinds.length; i++) {
+      var k = kinds[i], pg = F.book.pages[k]; if (MOVES.indexOf(k) < 0 || pg && pg.st === 'turned') continue;
+      if (pg) add(F, 'r', answer(k), -num(F, 'page'));
+      F.book.pages[k] = { st: 'turned', cracks: num(F, 'cracks'), from: 'kept' }; add(F, 'p', k, num(F, 'turned'));
+    }
+  }
+  // A room that asks for the same kind twice does not also punish it: its sentence says noPage.
+  function writes(F) { var s = Rule.sentenceOf(F); return !(s && s.noPage); }
   // After every exchange (called from inside R.Rule.resolve and peek, see the wrap below).
   function step(F, res) {
     var B = F.book, k, pk, pg;
@@ -49,7 +61,7 @@
       } else res.ev.push({ t: 'book', what: 'crack', k: pk, a: res.r.k, n: pg.cracks });
     }
     k = res.p.k;
-    if (B.row === k && !B.pages[k]) write(F, k, 'fight', res.ev);
+    if (B.row === k && !B.pages[k] && writes(F)) write(F, k, 'fight', res.ev);
     B.row = k;
   }
   // The book rides on the rule: one wrap, put on once. peek must go through the wrapped resolve.
@@ -67,7 +79,7 @@
     return out;
   }
   // Would kind k, landing now, make him write? (For the button: a fact, since only winning is uncertain.)
-  function wouldWrite(F, k) { var B = F && F.book; return !!B && B.row === k && !B.pages[k]; }
+  function wouldWrite(F, k) { var B = F && F.book; return !!B && B.row === k && !B.pages[k] && writes(F); }
 
   // ---- through a run ----
   function sane(B) {
@@ -86,6 +98,7 @@
     for (i = 0; P && i < 3; i++) {
       k = MOVES[i]; at = B.held.indexOf(k);
       if (!P[k]) continue;
+      if (P[k].from === 'kept') continue;                          // counted when it was turned
       if (P[k].st === 'turned') { if (at >= 0) B.held.splice(at, 1); B.banked++; B.turned++; out.turned.push(k); if (P[k].from === 'fight') B.wrote++; }
       else if (at < 0) { B.held.push(k); B.wrote++; out.wrote.push(k); }
     }
@@ -104,6 +117,6 @@
   // The run is over: the pages that go with him into your next one (the newest).
   function carry(B) { return B.held.slice(-R.Cfg.book.carry); }
 
-  R.Book = { answer: answer, open: open, step: step, pages: pages, wouldWrite: wouldWrite,
+  R.Book = { answer: answer, open: open, keep: keep, step: step, pages: pages, wouldWrite: wouldWrite,
     start: start, enter: enter, leave: leave, lean: lean, burn: burn, cash: cash, carry: carry, sane: sane };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
