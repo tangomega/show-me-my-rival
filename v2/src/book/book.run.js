@@ -4,7 +4,7 @@
 // The screens of the book are book.scene.js. (This file is book.run.js so that the build, which is alphabetical,
 // puts it after book.rule.js.)
 //   data.book = { run: B (see book.rule.js), carry:[kinds for the next run], ever:{ wrote, turned, burnt, runs },
-//                 owed: health a burnt page still costs at the next fight, lean: { up, down } | null, the standing lean, sure: sure hits of this run's last fight }
+//                 owed: health a burnt page still costs at the next fight, pick: { id, up, down } | null, what was taken at the last fire, sure: sure hits of this run's last fight }
 (function (R) {
   'use strict';
   var Book = R.Book, NAME = R.NAME, S;
@@ -16,7 +16,8 @@
     ['wrote', 'turned', 'burnt', 'runs'].forEach(function (k) { if (typeof b.ever[k] !== 'number') b.ever[k] = 0; });
     if (typeof b.owed !== 'number' || !(b.owed >= 0)) b.owed = 0;
     if (typeof b.sure !== 'number' || !(b.sure >= 0)) b.sure = 0;
-    if (!b.lean || typeof b.lean !== 'object' || R.MOVES.indexOf(b.lean.up) < 0 || R.MOVES.indexOf(b.lean.down) < 0 || b.lean.up === b.lean.down) b.lean = null;
+    if (!b.pick || typeof b.pick !== 'object' || !b.pick.id) b.pick = null;
+    delete b.lean;
     return b;
   }
   function save() { R.Save.commit(); }
@@ -28,7 +29,6 @@
     turn: function (k) { return ['THE PAGE IS YOURS', 'YOUR ' + NAME[k] + ' HITS 1 HARDER']; },
     held: function (k) { return ['HE HAS READ YOUR ' + NAME[k], 'HIS ' + NAME[Book.answer(k)] + ' HITS ' + R.Cfg.book.page + ' HARDER']; },
     warn: 'HE WRITES',                                // on a button whose blow would be written if it lands
-    fire: ['BURN A PAGE?', 'YOU START THE NEXT FIGHT 2 DOWN'], keep: 'KEEP THEM', burn: 'BURN IT', none: 'HE HOLDS NO PAGE ON YOU',
     won: function (n) {                                // pages you turned, and what each is for; only sureMax of them count
       var h = Math.min(n, R.Cfg.book.sureMax);
       return ['YOU WON ' + n + (n === 1 ? ' PAGE FROM HIM' : ' PAGES FROM HIM'), 'IN FIGHT 7 HE STARTS ' + h * R.Cfg.book.sure + ' DOWN'];
@@ -51,12 +51,13 @@
   Book.run = function () { return data().run; };
   // What the fire shows: the pages he holds, and what burning one costs. burnAt(k) burns it and returns the cost.
   Book.fire = function () { var b = data().run; return { pages: b.held.slice(), cost: R.Cfg.book.burn, banked: b.banked }; };
-  Book.leanOn = function (up, down) { var d = data(); d.lean = up ? { up: up, down: down } : null; save(); };
-  Book.leaning = function () { return data().lean; };
-  Book.burnAt = function (k) { var d = data(), c = Book.burn(d.run, k); if (c) { d.ever.burnt++; d.owed += c; save(); } return c; };
+  // The pick of the last fire: { id, up, down } | null. It holds until the next fire.
+  Book.pick = function (p) { var d = data(); d.pick = p || null; save(); };
+  Book.picked = function () { return data().pick; };
+  Book.burnAt = function (k) { var d = data(); if (!Book.burn(d.run, k)) return false; d.ever.burnt++; d.owed += R.Cfg.book.burn; save(); return true; };
 
   var B = R.Bus;
-  B.on('run.start', function () { var d = data(); d.run = Book.start(d.carry); d.carry = []; d.owed = 0; d.sure = 0; d.lean = null; d.ever.runs++; save(); });
+  B.on('run.start', function () { var d = data(); d.run = Book.start(d.carry); d.carry = []; d.owed = 0; d.sure = 0; d.pick = null; d.ever.runs++; save(); });
   // e.F is the fight that is about to begin. In the first stage of fight 7 the banked pages are cashed:
   // e.F.book.cashed = [3, 3] tells the scene what to play before the first exchange.
   B.on('fight.start', function (e) {
@@ -65,7 +66,7 @@
     var df = R.Fights && R.Fights.get(e.room); if (df && df.book === false) return;      // a fight without the book
     if (e.F.book) return;                               // a fight taken up again from the save has its book already
     Book.enter(d.run, e.F);
-    if (d.lean) { Book.lean(e.F, d.lean.up, d.lean.down); e.F.book.lean = { up: d.lean.up, down: d.lean.down }; }     // stands until it is aimed anew at a fire
+    Book.take(e.F, d.pick, !last || !e.stage || e.stage === 1);       // in fight 7 the extra health comes once, with the first stage
     if (d.owed > 0) { e.F.book.owed = Math.min(d.owed, e.F.p.hp - 1); e.F.p.hp -= e.F.book.owed; }     // a burnt page: until this fight is won
     if (last && (!e.stage || e.stage === 1)) {          // the sure hits come again each time this stage begins again
       if (d.run.banked > 0) { e.F.book.cashed = Book.cash(d.run, e.F, null); d.sure = e.F.book.cashed.length; }
@@ -77,7 +78,7 @@
     if (!e) return;
     var d = data(), F = e.F || Book.last, out;
     if (!F || !F.book || F.book.left) return;
-    out = Book.leave(d.run, F); F.book.left = true;
+    out = Book.leave(d.run, F, e.winner === 'p'); F.book.left = true;
     if (e.winner === 'p') d.owed = 0;
     d.ever.wrote += out.wrote.length; d.ever.turned += out.turned.length; save();
   });
