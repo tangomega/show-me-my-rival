@@ -46,7 +46,7 @@
     var D = defaults(over);
     return {
       text: TEXT, kind: kind, name: NAMES[kind], lines: linesOf(kind, D), sub: linesOf(kind, D).pop(), defaults: D,
-      linesFor: function (F) { return linesOf(kind, F && F.room && typeof F.room.push === 'number' ? { push: F.room.push, close: F.room.close, chipS: F.room.chipS, dbl: F.room.dbl, dblAt: F.room.dblAt, braced: F.room.braced, beat: F.room.beat, land: F.room.land, fresh: F.room.fresh, breaks: F.room.breaks, gapMax: F.room.road } : D); },
+      linesFor: function (F) { return linesOf(kind, F && F.room && typeof F.room.push === 'number' ? { gapStart: F.room.gapStart, push: F.room.push, close: F.room.close, chipS: F.room.chipS, dbl: F.room.dbl, dblAt: F.room.dblAt, braced: F.room.braced, beat: F.room.beat, land: F.room.land, fresh: F.room.fresh, breaks: F.room.breaks, gapMax: F.room.road } : D); },
       setup: function (F) {
         var r = F.room, k;
         for (k in D) if (typeof r[k] !== 'number') r[k] = D[k];
