@@ -9,7 +9,7 @@
     var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k], n = res.force === undefined ? res.dmg : res.force, tie = res.p.k === res.r.k;
     if (!w) return 'BOTH ' + y + ': EVEN. NEXT HIT +' + res.potNow;
     var tail = res.steps ? 'HE IS THROWN BACK' : (w === 'p' ? 'HE TAKES ' : 'YOU TAKE ') + n;
-    if (tie) return 'BOTH ' + y + '. ' + (res.why === 'health' ? (w === 'p' ? 'YOU ARE WEAKER' : 'HE IS WEAKER') : (w === 'p' ? 'YOU HAD FEWER' : 'HE HAD FEWER')) + ': ' + tail;
+    if (tie) return 'BOTH ' + y + '. ' + (res.why === 'health' ? (w === 'p' ? 'YOU ARE NEARER FALLING' : 'HE IS NEARER FALLING') : (w === 'p' ? 'YOU HAD FEWER' : 'HE HAD FEWER')) + ': ' + tail;
     return (w === 'p' ? y + ' BEATS ' + h : h + ' BEATS ' + y) + ': ' + tail;
   }
   function leftOf(F, side) { return [Rule.left(F, side, 'S'), Rule.left(F, side, 'G'), Rule.left(F, side, 'F')]; }
@@ -98,7 +98,7 @@
     if (sc.F.over) return;
     if (res.p.k === res.r.k && !seen.tie) {
       seen.tie = true;
-      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF IT LEFT WINS. THEN WHOEVER HAS LESS HEALTH.', 'EVERY BUTTON SAYS WHO TAKES ITS TIE.'], { head: true, tap: true });
+      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF IT LEFT WINS. THEN WHOEVER IS CLOSER TO FALLING.', 'EVERY BUTTON SAYS WHO TAKES ITS TIE.'], { head: true, tap: true });
     } else if (res.torn && !seen.tear) {
       seen.tear = true;
       yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS UNTIL A FIRE MENDS THEM.'], { head: true, tap: true });

@@ -3,7 +3,7 @@
 (function (R) {
   'use strict';
   var E;
-  var ORDER = ['kiln', 'hunt1'];
+  var ORDER = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon', 'hunt1'];
   function seed() { return ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0; }
   function zero() { return { S: 0, G: 0, F: 0 }; }
 
