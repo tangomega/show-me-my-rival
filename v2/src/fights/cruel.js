@@ -26,7 +26,7 @@
 
   // The stage: the interface of R.Stage0.stage, with the thing in the Rival's place.
   function stage(o, rec, step) {
-    var W = o.W, H = o.H, t = 0, floorY = Math.round(H * 0.84), big = 1 + 0.07 * ((step || 1) - 1), doors = Math.max(1, DOORS.length - ((step || 1) - 1));      // each stage it stands closer, and a door has gone out
+    var W = o.W, H = o.H, t = 0, floorY = Math.round(H * 0.84), big = 1 + 0.07 * ((step || 1) - 1), doors = Math.max(1, DOORS.length - ((step || 1) - 1)), grow = ((step || 1) - 1) * 3;      // each stage it stands closer, and a door has gone out
     var you = { who: 'p', pose: 'idle', x: 40, home: 40, cols: YOU, flash: 0 };
     var he = { pose: 'idle', x: W - 54, home: W - 54, flash: 0, lag: 0, up: 7 };
     var seq = null, seqT = 0, shake = 0, num = null, riv = { mode: 'cling', k: null, flash: 0 }, hang = null;
@@ -64,7 +64,7 @@
       var D = R.D, sx = shake > 0 ? Math.round((Math.floor(t / 0.04) % 2 ? 1 : -1) * shake) : 0, ts = Math.floor(t / STEP) * STEP, i;
       g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip();
       D.rect(g, x, y, W, H, 1);
-      for (i = 0; i < doors; i++) D.rect(g, x + sx + DOORS[i][0], y + Math.round(H * DOORS[i][1]), DOORS[i][2], DOORS[i][2] * 2 + 1, i === Math.min(3, doors - 1) ? 10 : 7);   // small white doors, far off
+      for (i = 0; i < doors; i++) D.rect(g, x + sx + DOORS[i][0], y + Math.round(H * DOORS[i][1]) - grow, DOORS[i][2] + grow, (DOORS[i][2] + grow) * 2 + 1, i === Math.min(3, doors - 1) ? 10 : 7);   // small white doors, far off
       D.rect(g, x, y + floorY, W, 1, 4); D.rect(g, x, y + floorY + 1, W, H - floorY - 1, 2);
       var yo = R.Fig.draw(g, { who: 'p', pose: you.pose, x: x + sx + you.x, y: y + floorY, s: 1, t: ts, cols: you.cols, flat: you.flash > 0 ? 23 : 0 });
       var it = R.Under.draw(g, rec, { x: x + sx + he.x, y: y + floorY, flip: true, t: t, pose: he.pose, lag: -he.lag, up: he.up, s: big,
@@ -103,8 +103,9 @@
     if (sc.stage.rival) sc.stage.rival(!on ? 'dark' : pin ? 'hold' : 'cling', pin);
     try { R.Audio.sour((6 - R.Cruel.left(F)) * 1.5 + (on ? 0 : 1)); } catch (e) { /* no music is not a fault */ }      // the room sinks with every turn he has lost
     var live = 0, i; for (i = 0; i < F.p.slots.length; i++) if (!F.p.slots[i].spent) live++;
-    if (live === 1) return 'NOTHING IS LET GO HERE';          // where any other fight would let you drop your last blow
-    return !on ? 'DARK TURN: NOTHING HELD BACK' : pin ? 'THE MASK HOLDS BACK ITS ' + WORD[pin] : 'NOTHING HELD BACK THIS TURN';
+    if (live === 1) return 'YOUR LAST BLOW MUST BE THROWN';          // where any other fight would let you drop your last blow
+    var wy = R.Cruel.why(F);
+    return pin ? 'THE MASK HOLDS BACK ITS ' + WORD[pin] : wy === 'dark' ? 'TURN ' + ROMAN[F.r.thrown % 6] + ' IS DARK: THE MASK IS DOWN' : wy === 'tired' ? 'THE MASK IS TOO TIRED THIS TURN' : 'TOO FEW BLOWS LEFT TO HOLD ONE';
   }
 
   // The offer. Returns after R.Cruel.answer.
@@ -114,7 +115,7 @@
     sfx('seal', { pitch: 0.6 }); sc.line = null;
     if (!seen.cruelOffer) {
       seen.cruelOffer = true; yield 0.5;
-      sc.cardLines = ['HE CAN CARRY THAT', 'THE PALE ONE HIT YOU ON A TURN THE MASK WAS HOLDING IT. THE WOUND WAITS.', 'TAP: YOU TAKE THE WOUND.', 'HOLD: THE MASK TAKES IT FOR YOU. THE PALE ONE HEALS BY HALF AS MUCH, AND ON THAT TURN THE MASK HOLDS NOTHING BACK AGAIN.'];
+      sc.cardLines = ['HE CAN CARRY THAT', 'THE PALE ONE HIT YOU WHILE THE MASK HELD IT. THE WOUND WAITS.', 'TAP: YOU TAKE THE WOUND.', 'HOLD: THE MASK TAKES IT. THE PALE ONE HEALS BY HALF AS MUCH, PAST FULL IF NEED BE, AND THAT TURN OF SIX STAYS DARK: THERE THE MASK IS DOWN AND THE BLOW IS HEAVIER.', 'WIN A STAGE WITHOUT HOLDING AND ONE DARK TURN COMES BACK.'];
       sc.cardOpt = { head: true, tap: true }; yield 0.25; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null;
     }
     sc.cover = function (g) {
@@ -179,27 +180,27 @@
       rival(g, Math.min(W + 30, B.cape), fy - 5, Math.min(W + 40, B.cape + 14), fy, t, 0);
       if (B.lab) { R.Font.draw(g, B.lab[0], cx, H * 0.72, 7, { align: 'center' }); R.Font.draw(g, B.lab[1], cx, H * 0.72 + 12, 10, { align: 'center', scale: 2 }); }
       if (B.n) R.Font.draw(g, String(B.n), cx, 22, 4, { align: 'center', scale: 6 });
-      if (B.ask) { R.Font.draw(g, 'HOLD: HE CAN CARRY THAT', cx, H * 0.86, 18, { align: 'center' }); D.rect(g, 40, H * 0.86 + 12, 100, 3, 3); D.rect(g, 40, H * 0.86 + 12, Math.round(100 * Math.min(1, B.hold / 1.2)), 3, 18); }
+      if (B.ask) { R.Font.draw(g, 'HOLD: THE MASK COVERS YOU', cx, H * 0.86, 18, { align: 'center' }); D.rect(g, 40, H * 0.86 + 12, 100, 3, 3); D.rect(g, 40, H * 0.86 + 12, Math.round(100 * Math.min(1, B.hold / 1.2)), 3, 18); }
     };
     function* tick(sec) { var w = 0; while (w < sec) { yield 0; var d = tk(); w += d; if (B.flash > 0) B.flash -= d; if (B.jolt > 0) B.jolt = Math.max(0, B.jolt - d * 3); B.cape -= d * 5.5; } }
     function land(i2) { B.flash = 0.08; B.jolt = 1; B.n = i2 + 1; sfx('hit', { vol: 1.1, pitch: 0.62 - i2 * 0.04 }); sfx('deathblow', { vol: 0.5 + i2 * 0.1, pitch: 0.7 }); E.shake(3 + i2, 0.25); E.hitStop(0.08); if (E.buzz) E.buzz([30 + i2 * 10]); B.cape += 9; }
-    yield* tick(quick ? 0.4 : 1.4);
+    yield* tick(quick ? 0.4 : 1.0);
     for (i = 0; i < 6 && !quick; i++) {
       var k = rec.endings[i];
       B.lab = ['FIGHT ' + ROMAN[i], 'YOU ' + END[k]]; sfx('type');
       if (k === 'F') {                                                 // a betrayal: it turns its back on you, and the arm comes anyway
-        B.flip = false; B.pose = 'ready'; yield* tick(1.2); B.pose = 'windF'; yield* tick(0.5); B.flip = true; B.pose = 'hitF'; land(i); yield* tick(0.9);
+        B.flip = false; B.pose = 'ready'; yield* tick(0.8); B.pose = 'windF'; yield* tick(0.4); B.flip = true; B.pose = 'hitF'; land(i); yield* tick(0.6);
       } else if (k === 'G') {                                          // a mercy: it lifts you to your feet, and lets go
         B.pose = 'hitG'; B.you = 'stagger'; while (B.lift < 1) { B.lift += tk() * 1.8; yield 0; } yield* tick(0.8); B.pose = 'idle'; B.lift = 0; B.you = 'down'; land(i); yield* tick(0.7);
       } else {                                                         // a kill: slowly up, and down
-        B.pose = 'windS'; yield* tick(1.3 - i * 0.1); B.pose = 'hitS'; land(i); yield* tick(0.9);
+        B.pose = 'windS'; yield* tick(0.9 - i * 0.08); B.pose = 'hitS'; land(i); yield* tick(0.6);
       }
-      B.pose = 'idle'; B.z = 1 - (i + 1) * 0.085; yield* tick(0.5);
+      B.pose = 'idle'; B.z = 1 - (i + 1) * 0.085; yield* tick(0.3);
     }
     // the last one
     B.lab = null; B.pose = 'windS'; B.ask = true; B.cape = Math.min(B.cape, W / 2 + 10); sfx('seal', { pitch: 0.5 });
     var w = 0; sc.taps = 0;
-    while (w < 3 && B.hold < 1.2) { yield 0; var d2 = tk(); w += d2; if (sc.held) B.hold += d2; else B.hold = Math.max(0, B.hold - d2 * 2); B.cape -= d2 * (sc.held ? 70 : 6); }
+    while (w < 7 && B.hold < 1.2) { yield 0; var d2 = tk(); w += d2; if (sc.held) B.hold += d2; else B.hold = Math.max(0, B.hold - d2 * 2); B.cape -= d2 * (sc.held ? 70 : 6); }
     B.ask = false;
     if (B.hold >= 1.2) { B.end = 'red'; sfx('guard_break', { vol: 1, pitch: 0.4 }); sfx('hit', { vol: 0.5, pitch: 0.4 }); E.shake(2, 0.3); yield 1.6; }
     else { B.pose = 'hitS'; B.end = 'white'; sfx('deathblow', { vol: 1.2 }); sfx('hit', { vol: 1.3, pitch: 0.45 }); E.hitStop(0.2); E.shake(7, 0.5); if (E.buzz) E.buzz([90]); yield 0.25; }
@@ -229,8 +230,8 @@
   }
 
   R.Fights.add({
-    id: 'cruel', name: 'THE CRUEL', form: 'cruel', sentence: 'cruel', row: 7, hpR: 20, sloppy: 0, depth: 3, music: 'cruel', fallbackMusic: 'boss', bookY: 16,
-    room: { heavy: 5, bare: 3 },
+    id: 'cruel', name: 'THE CRUEL', form: 'cruel', sentence: 'cruel', row: 7, hpR: 16, sloppy: 0, depth: 3, music: 'cruel', fallbackMusic: 'boss', bookY: 16,
+    room: { heavy: 3, bare: 3 },
     place: { bg: [1, 1, 2], accent: 18 },
     enter: function (sc) {
       if (!mine(sc)) return;
@@ -249,7 +250,7 @@
       if (!sc.F.over) { var l = setRival(sc); if (!sc.line || res.offer) sc.say(l); else { yield 0.5; sc.say(l); } }
     },
     draw: function (g, sc) { if (sc.hud && (mine(sc) || (sc.def && sc.def.form === 'cruel'))) turns(g, sc); },
-    lost: function* (sc) { if (!mine(sc)) return; sc.stage.rival('dark'); sc.say('NOBODY HOLDS IT NOW'); yield 0.9; yield* finisher(sc); }
+    lost: function* (sc) { if (!mine(sc)) return; sc.stage.rival('dark'); sc.say('THE MASK IS DOWN. IT COMES'); yield 0.9; yield* finisher(sc); }
   });
   R.CruelScreen = { stage: stage, rival: rival };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
