@@ -303,7 +303,9 @@
       else {
         st.streak = st.who === w ? st.streak + 1 : 1; st.who = w; chain = q.chain === undefined ? st.streak % 3 === 0 : q.chain;
         if (same) { mv = pick('T', st.name); t = lay(mv, w, 1, t, [], false, 0); }            // the same blow from both: they lock, and one comes through
-        mv = pick(CLS[q[w]], st.name); t = lay(mv, w, weight, t, cues, q.last && !chain, same ? 0 : q.hitAt);
+        mv = null; if (w === 'he' && (q.signature || (q.signature !== false && (weight >= 5 || q.last)))) for (i = 0; i < MOVES.length; i++) if (MOVES[i].cls === 'SIG' && FORMS[MOVES[i].form] === FORMS[form] && (!MOVES[i].on || MOVES[i].on === q.he)) mv = MOVES[i];   // his body's own move, for his heavy blows
+        if (mv) chain = false; else mv = pick(CLS[q[w]], st.name);
+        t = lay(mv, w, weight, t, cues, q.last && !chain, same ? 0 : q.hitAt);
         if (chain && !same) { mv2 = pick(CLS[q[w] === 'S' ? 'F' : q[w] === 'F' ? 'G' : 'S'], st.name) || pick(CLS[q[w]], st.name); t = lay(mv2, w, weight, t - 0.08, cues, q.last, 0); }
       }
       cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true;

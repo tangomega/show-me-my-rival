@@ -11,7 +11,7 @@ function sheet(file, pics, w, h, cols, s) {
 }
 exports.sheet = sheet;
 if (require.main === module) {
-  const [out, what = 'stances', place = 'paper', zoom = '2'] = process.argv.slice(2), W = 180, H = 150, pics = [], st = B.stage({ W, H, place });
+  const [out, what = 'stances', place = 'paper', zoom = '2'] = process.argv.slice(2), W = 180, H = 150, pics = [], st = B.stage({ W, H, place, form: process.env.FORM });
   const snap = () => { const f = st.frame(); pics.push({ px: Uint8Array.from(f.px), rgb: f.rgb }); };
   if (what === 'stances') { for (const n of ['A', 'B', 'C']) for (const z of ['wide', 'mid', 'close']) { st.setStance(n); st.setSize(z); snap(); } sheet(out, pics, W, H, 3, +zoom); }
   else {
