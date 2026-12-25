@@ -2,8 +2,9 @@
 // burning of a page at a fire. The fight scene and the run call in here if R.Book is in the build:
 //   yield* R.Book.begin(sc)        before the first exchange (pages he brings, sure hits of the last fight)
 //   yield* R.Book.after(sc, res)   after every exchange (what he wrote, what cracked, what turned)
-//   R.Book.drawFight(g, sc)        on top of the stage and the hand (the strip, and the notes on the buttons)
-//   R.Book.atFire(next)            at a fire: next(lines) goes on, with what to add to the fire's card
+//   R.Book.drawFight(g, sc)        on top of the stage: the strip of pages, which moves only when a page is at stake
+//   R.Book.atFire(next)            at a fire: the one pick of three (MEND, BURN, LEAN), then next(lines, what) with
+//                                  lines for the fire's card and what = { pick:'mend'|'burn'|'lean', mended:kind|null }
 (function (R) {
   'use strict';
   var Book = R.Book, T = Book.text, NAME = R.NAME;
@@ -21,10 +22,18 @@
     sc.say(null);
   };
   Book.after = function* (sc, res) {
-    var say = Book.say(res), seen = R.Save.data.seen, i, e, wrote = null, turned = null;
-    if (!say || sc.F.over) return;
+    var say = Book.say(res), seen = R.Save.data.seen, i, e, wrote = null, turned = null, pg;
+    if (sc.F.over || !sc.F.book) return;
+    pg = res.won === 'r' ? sc.F.book.pages[R.BEATS[res.r.k]] : null;      // his blow that landed was the answer of a page: it is felt
+    if (pg && pg.st === 'open' && !say) { sc.bookFlash = 1; sfx('type'); try { R.Engine.shake(2, 0.25); } catch (e2) { /* no engine */ } sc.say('HE READ THAT: ' + R.Cfg.book.page + ' HARDER'); yield 0.8; }
+    if (!say) return;
     for (i = 0; i < res.ev.length; i++) { e = res.ev[i]; if (e.t === 'book' && e.what === 'write') wrote = e; if (e.t === 'book' && e.what === 'turn') turned = e; }
     sc.bookFlash = 1;                                                  // the fight scene has just shown Book.say(res)
+    if (wrote) {                                                       // the page itself, in his words, then it goes to the strip
+      sc.bookFly = { k: wrote.k, t: 0 }; sfx('type');
+      yield function () { sc.bookFly.t += 1 / 60; return sc.bookFly.t >= 1.9 || (sc.bookFly.t > 0.5 && sc.tapped()); };
+      sc.bookFly = null;
+    }
     if (turned && wrote) { sfx('type'); yield* two(sc, T.write(wrote.k), 1.0); }   // both happened: the turn was shown, now what he wrote
     if (wrote && !seen.book) {
       seen.book = true;
@@ -37,73 +46,111 @@
   // The strip sits in the top left corner of the stage. A note stands on a button whose blow he would write, has
   // read or has lost: always a fact, never a guess.
   Book.drawFight = function (g, sc) {
-    var F = sc.view, B = F && F.book, r = sc.rect, i, k, p, b, n, x, w, run = Book.run();
+    var F = sc.view, B = F && F.book, r = sc.rect, i, k, x, w, run = Book.run();
     if (!B || !sc.hud) return;
     if (sc.bookFlash > 0) sc.bookFlash = Math.max(0, sc.bookFlash - 1 / 45);
     x = 122; w = r.y + (sc.def.bookY || 2);              // top right of the stage; a fight may move it down with def.bookY
     Book.draw(g, F, x, w + (sc.bookFlash > 0 && (Math.floor(sc.bookFlash * 12) & 1) ? 1 : 0));
     if (run.banked > 0) R.Font.draw(g, 'YOURS: ' + run.banked, 176, w + 15, 10, { align: 'right' });
+    if (sc.bookFly) {                                    // 1.4 s in the middle, then half a second on its way to the strip
+      var u = Math.max(0, (sc.bookFly.t - 1.4) / 0.5), W = Math.round(150 - 132 * u), H = Math.round(34 - 22 * u);
+      Book.leaf(g, sc.bookFly.k, Math.round(15 + (x - 15) * u), Math.round(r.y + 60 + (w - r.y - 60) * u), W, H, u < 0.15);
+    }
     if (!sc.picking || sc.cardLines) return;
+    // No words on the buttons (test players did not use them). Only on a turn when a page can be won or lost does
+    // the book move: a leaf that can crack this turn rocks, and the place of a page that can be written blinks.
+    var ps = Book.pages(F), blink = Math.floor(R.Engine.time * 4) & 1, slot = ps.length;
+    for (i = 0; i < ps.length; i++) if (ps[i].st === 'open' && R.Rule.left(F, 'r', ps[i].a) > 0 && R.Rule.left(F, 'p', R.LOSES_TO[ps[i].a]) > 0 && blink) R.D.rect(g, x + i * 20, w + 12, 18, 1, 10);
     for (i = 0; i < 3; i++) {
-      k = R.MOVES[i]; p = B.pages[k]; x = [30, 90, 150][i]; n = null;
-      if (R.Rule.left(F, 'p', k) <= 0) continue;
-      if (p && p.st === 'open') n = { s: 'HE READ IT', c: 7 };
-      else if (p) n = { s: 'YOURS +' + R.Cfg.book.turned, c: 10 };
-      else if (Book.wouldWrite(F, k)) n = { s: T.warn, c: 23 };
-      b = R.BEATS[R.BEATS[k]];                           // this blow beats his answer to the page on b: a hit cracks it
-      if (B.pages[b] && B.pages[b].st === 'open' && R.Rule.left(F, 'r', R.BEATS[k]) > 0) n = n && n.c === 23 ? n : { s: 'CRACKS IT', c: 10 };
-      if (n) R.Font.draw(g, n.s, x, sc.handY + 68, sc.pressed === k ? 1 : n.c, { align: 'center' });
+      k = R.MOVES[i];
+      if (R.Rule.left(F, 'p', k) > 0 && Book.wouldWrite(F, k)) { if (blink) { R.D.rect(g, x + slot * 20, w, 18, 12, Book.COL[k]); R.D.rect(g, x + slot * 20 + 1, w + 1, 16, 10, 1); R.D.icon(g, k, x + slot * 20 + 5, w + 2, Book.COL[k]); } slot++; }
     }
   };
 
-  // ---- the fire ----
+  // One page as a leaf in his words: what he saw, and what it does. Small sizes show the paper only.
+  Book.leaf = function (g, k, x, y, w, h, words) {
+    var D = R.D, a = Book.answer(k);
+    D.rect(g, x, y, w, h, 1); D.rect(g, x + 1, y + 1, w - 2, h - 2, 11); D.rect(g, x + 1, y + h - 3, w - 2, 2, Book.COL[a]);
+    if (!words) return;
+    R.Font.draw(g, 'YOUR ' + NAME[k] + ', TWICE', x + (w >> 1), y + 4, Book.COL[k], { align: 'center' });
+    R.Font.draw(g, 'MY ' + NAME[a] + ' HITS ' + R.Cfg.book.page + ' HARDER', x + (w >> 1), y + 15, 15, { align: 'center' });
+  };
+
+  // ---- the fire: one pick of three, each with its price on the button ----
   function inside(b, x, y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
-  function btn(g, b, label, down, c) { var D = R.D; D.rect(g, b.x, b.y, b.w, b.h, down ? 10 : c || 4); D.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, down ? 10 : 2); R.Font.draw(g, label, b.x + (b.w >> 1), b.y + ((b.h - 7) >> 1), down ? 1 : 10, { align: 'center' }); }
   var fire = {
     enter: function (a) {
-      var E = R.Engine, f = Book.fire(), i, y = 152;
-      fire.next = a.next; fire.pages = f.pages; fire.cost = f.cost; fire.banked = f.banked; fire.b = []; fire.pr = null; fire.armed = false; fire.gone = null;
-      for (i = 0; i < f.pages.length; i++) { fire.b.push({ id: f.pages[i], x: 14, y: y, w: 152, h: 30 }); y += 34; }
-      fire.b.push({ id: 'keep', x: 30, y: E.H - 60, w: 120, h: 26 });
+      var E = R.Engine;
+      fire.next = a.next; fire.pr = null; fire.armed = false; fire.upK = null;
+      Book.leanOn(null);                                  // the last fire's lean ends here
+      fire.set('top');
       E.after(0.4, function () { fire.armed = true; });
       try { R.Audio.music('bonfire', 1); } catch (e) { /* silent */ }
     },
-    draw: function (g) {
-      var E = R.Engine, D = R.D, t = E.time, f = Math.floor(t * 7) % 3, i, b, k;
-      D.rect(g, 0, 0, E.W, E.H, 1);
-      D.poly(g, [70, 84, 78, 44 - f * 2, 90, 24 + f * 3, 102, 46 - f, 110, 84], 20); D.poly(g, [79, 84, 84, 58 + f, 90, 44 - f * 2, 97, 60, 101, 84], 22);
-      D.rect(g, 62, 84, 56, 3, 13);
-      R.Fig.draw(g, { who: 'p', pose: 'kneel', x: 40, y: 87, s: 1, cols: { body: 3, inner: 4, dark: 1 }, noBlade: true });
-      R.Fig.draw(g, { who: 'r', pose: 'kneel', x: 142, y: 87, s: 1, flip: true, t: Math.floor(t * 12) / 12, cols: { body: 2, inner: 2, mask: 10, scarf: 18, blade: 8, spent: 5 }, hand: R.Rule.makeHand(R.Cfg.hand), noBlade: false });
-      R.Font.draw(g, 'HIS BOOK LIES OPEN', 90, 100, 23, { align: 'center' });
-      D.para(g, 'BURN ONE PAGE AND YOU START THE NEXT FIGHT ' + fire.cost + ' HEALTH DOWN. KEEP IT AND HE BRINGS IT ALONG.', 90, 114, 164, 10);
-      for (i = 0; i < fire.b.length; i++) {
-        b = fire.b[i]; k = b.id;
-        if (k === 'keep') { btn(g, b, fire.pages.length > 1 ? T.keep : 'KEEP IT', fire.pr === k); continue; }
-        btn(g, b, '', fire.pr === k, Book.COL[Book.answer(k)]);
-        R.Font.draw(g, 'BURN: YOUR ' + NAME[k], b.x + (b.w >> 1), b.y + 5, fire.pr === k ? 1 : 10, { align: 'center' });
-        R.Font.draw(g, 'HIS ' + NAME[Book.answer(k)] + ' HITS ' + R.Cfg.book.page + ' HARDER', b.x + (b.w >> 1), b.y + 17, fire.pr === k ? 1 : 7, { align: 'center' });
+    // A step is a list of buttons: { id, label, sub, c (edge colour) }. fire.off are shown but cannot be picked.
+    set: function (step) {
+      var f = Book.fire(), run = R.Game.run, tears = run ? run.tears : {}, torn = R.MOVES.filter(function (k) { return tears[k] > 0; }), C = R.Cfg.book, list = [], off = [], i, y;
+      fire.step = step; fire.pages = f.pages; fire.banked = f.banked; fire.torn = torn;
+      if (step === 'top') {
+        (torn.length ? list : off).push({ id: 'mend', label: 'MEND', sub: torn.length ? (torn.length === 1 ? 'YOUR ' + NAME[torn[0]] : 'ONE TORN BLOW') + ' IS WHOLE AGAIN' : 'NOTHING OF YOURS IS TORN' });
+        (f.pages.length ? list : off).push({ id: 'burn', label: 'BURN A PAGE', sub: f.pages.length ? 'START THE NEXT FIGHT ' + C.burn + ' DOWN' : 'HE HOLDS NO PAGE ON YOU' });
+        list.push({ id: 'lean', label: 'LEAN', sub: 'ONE KIND +' + C.leanUp + ', ANOTHER -' + C.leanDown });
+        fire.head = 'PICK ONE'; fire.all = [{ id: 'mend' }, { id: 'burn' }, { id: 'lean' }].map(function (o) { for (var j = 0; j < list.length; j++) if (list[j].id === o.id) return list[j]; for (j = 0; j < off.length; j++) if (off[j].id === o.id) { off[j].off = true; return off[j]; } });
+      } else {
+        var ks = step === 'mend' ? torn : step === 'burn' ? f.pages : step === 'down' ? R.MOVES.filter(function (k) { return k !== fire.upK; }) : R.MOVES.slice();
+        for (i = 0; i < ks.length; i++) list.push({ id: ks[i], label: (step === 'burn' ? 'HIS PAGE ON YOUR ' : 'YOUR ') + NAME[ks[i]],
+          sub: step === 'mend' ? 'IT HITS AS IT DID' : step === 'burn' ? 'HIS ' + NAME[Book.answer(ks[i])] + ' LOSES ITS +' + C.page : step === 'up' ? 'HITS ' + C.leanUp + ' HARDER' : 'HITS ' + C.leanDown + ' LIGHTER', c: step === 'burn' ? Book.COL[Book.answer(ks[i])] : Book.COL[ks[i]] });
+        list.push({ id: 'back', label: 'BACK', small: true });
+        fire.head = step === 'mend' ? 'MEND WHICH?' : step === 'burn' ? 'BURN WHICH?' : step === 'up' ? 'WHICH HITS HARDER?' : 'AND WHICH LIGHTER?'; fire.all = list;
       }
-      if (fire.banked > 0) R.Font.draw(g, T.banked(fire.banked), 90, E.H - 74, 7, { align: 'center' });
+      y = 76 + (step === 'top' ? Math.max(1, f.pages.length) * 32 : 0);
+      for (i = 0; i < fire.all.length; i++) { var b = fire.all[i]; b.x = 14; b.w = 152; b.y = y; b.h = b.small ? 20 : 30; y += b.h + 4; }
+      fire.b = list;
     },
+    draw: function (g) {
+      var E = R.Engine, D = R.D, t = E.time, f = Math.floor(t * 7) % 3, i, b, down, y;
+      D.rect(g, 0, 0, E.W, E.H, 1);
+      D.poly(g, [76, 50, 82, 22 - f * 2, 90, 8 + f * 3, 98, 24 - f, 104, 50], 20); D.poly(g, [82, 50, 86, 32 + f, 90, 22 - f * 2, 95, 34, 98, 50], 22);
+      D.rect(g, 68, 50, 44, 3, 13);
+      R.Fig.draw(g, { who: 'p', pose: 'kneel', x: 40, y: 53, s: 1, cols: { body: 3, inner: 4, dark: 1 }, noBlade: true });
+      R.Fig.draw(g, { who: 'r', pose: 'kneel', x: 142, y: 53, s: 1, flip: true, t: Math.floor(t * 12) / 12, cols: { body: 2, inner: 2, mask: 10, scarf: 18, blade: 8, spent: 5 }, hand: R.Rule.makeHand(R.Cfg.hand), noBlade: false });
+      R.Font.draw(g, fire.head, 90, 62, 23, { align: 'center' });
+      if (fire.step === 'top') {
+        y = 76;
+        if (!fire.pages.length) R.Font.draw(g, 'HIS BOOK HAS NO PAGE ON YOU', 90, y + 8, 7, { align: 'center' });
+        for (i = 0; i < fire.pages.length; i++) Book.leaf(g, fire.pages[i], 14, y + i * 32, 152, 30, true);
+      }
+      for (i = 0; i < fire.all.length; i++) {
+        b = fire.all[i]; down = fire.pr === b.id && !b.off;
+        D.rect(g, b.x, b.y, b.w, b.h, down ? 10 : b.off ? 3 : b.c || 4); D.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, down ? 10 : 2);
+        R.Font.draw(g, b.label, 90, b.y + (b.small ? 6 : 5), down ? 1 : b.off ? 5 : 10, { align: 'center' });
+        if (b.sub) R.Font.draw(g, b.sub, 90, b.y + 17, down ? 1 : b.off ? 5 : 7, { align: 'center' });
+      }
+      if (fire.banked > 0 && fire.step === 'top') R.Font.draw(g, T.banked(fire.banked), 90, fire.all[2].y + 40, 7, { align: 'center' });
+    },
+    done: function (lines, what) { fire.armed = false; fire.next(lines, what); },
     pick: function (id) {
+      var st = fire.step, run = R.Game.run, C = R.Cfg.book;
       if (!fire.armed) return;
-      fire.armed = false; sfx(id === 'keep' ? 'select' : 'guard_break');
-      var lines = [];
-      if (id !== 'keep' && Book.burnAt(id)) lines.push('THE PAGE ON YOUR ' + NAME[id] + ' BURNS. YOU START ' + fire.cost + ' DOWN.');
-      else lines.push(fire.pages.length === 1 ? 'HE KEEPS HIS PAGE ON YOUR ' + NAME[fire.pages[0]] + '.' : 'HE KEEPS HIS ' + fire.pages.length + ' PAGES.');
-      fire.next(lines);
+      sfx(id === 'back' ? 'tick' : 'select');
+      if (id === 'back') return fire.set(st === 'down' ? 'up' : 'top');
+      if (st === 'top') {
+        if (id === 'mend' && fire.torn.length === 1) { st = 'mend'; id = fire.torn[0]; }
+        else if (id === 'burn' && fire.pages.length === 1) { st = 'burn'; id = fire.pages[0]; }
+        else return fire.set(id === 'lean' ? 'up' : id);
+      }
+      if (st === 'mend') { run.tears[id] = Math.max(0, run.tears[id] - 1); R.Game.save(); sfx('seal'); return fire.done(['THE FIRE MENDS YOUR TORN ' + NAME[id] + '.'], { pick: 'mend', mended: id }); }
+      if (st === 'burn') { Book.burnAt(id); sfx('guard_break'); return fire.done(['HIS PAGE ON YOUR ' + NAME[id] + ' BURNS. YOU START THE NEXT FIGHT ' + C.burn + ' DOWN.'], { pick: 'burn', mended: null }); }
+      if (st === 'up') { fire.upK = id; return fire.set('down'); }
+      Book.leanOn(fire.upK, id);
+      fire.done(['UNTIL THE NEXT FIRE YOUR ' + NAME[fire.upK] + ' HITS ' + C.leanUp + ' HARDER AND YOUR ' + NAME[id] + ' ' + C.leanDown + ' LIGHTER.'], { pick: 'lean', mended: null });
     },
-    down: function (x, y) { fire.pr = null; for (var i = 0; i < fire.b.length; i++) if (inside(fire.b[i], x, y)) fire.pr = fire.b[i].id; },
-    up: function (x, y) { var d = fire.pr, hit = null; fire.pr = null; for (var i = 0; i < fire.b.length; i++) if (inside(fire.b[i], x, y)) hit = fire.b[i].id; if (d && d === hit) fire.pick(d); },
-    key: function (k) { var m = { s: 'S', g: 'G', f: 'F' }[k]; fire.pick(m && fire.pages.indexOf(m) >= 0 ? m : 'keep'); }
+    hit: function (x, y) { for (var i = 0; i < fire.b.length; i++) if (inside(fire.b[i], x, y)) return fire.b[i].id; return null; },
+    down: function (x, y) { fire.pr = fire.hit(x, y); },
+    up: function (x, y) { var d = fire.pr; fire.pr = null; if (d && d === fire.hit(x, y)) fire.pick(d); },
+    key: function () { fire.pick(fire.b[0].id); }
   };
   R.Scenes = R.Scenes || {};
   R.Scenes.bookfire = fire;
-  // next(lines): lines to add to the fire's own card. With no page in his hands the fire goes straight on.
-  Book.atFire = function (next) {
-    var f = Book.fire();
-    if (!f.pages.length) { next(f.banked > 0 ? [T.banked(f.banked) + '.'] : []); return; }
-    R.Engine.go('bookfire', { next: next });
-  };
+  Book.atFire = function (next) { R.Engine.go('bookfire', { next: next }); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
