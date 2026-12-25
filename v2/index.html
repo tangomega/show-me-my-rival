@@ -4495,6 +4495,115 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   R.Mind = { choose: choose, value: function (F, side, depth) { Rule = R.Rule; return value(F, side, depth); }, solve: solve, stand: function (F, s) { Rule = R.Rule; return stand(F, s); } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- v2/src/fights/_seven.rule.js ----
+// SHOW ME MY RIVAL 2.0 - fight 7 as a whole (R.Seven, pure): how its stages are put together from the six endings,
+// what each stage hands to R.Rule.newFight, and what falling in a stage costs. Text: FIGHT7.md beside INTERFACES.md.
+//
+// An ending is the blow that put him down: 'S' a kill, 'G' a mercy, 'F' a betrayal. Six of them, fights 1 to 6.
+//   The form: hunt (mostly kills), duel (mostly mercies), liar (mostly betrayals); tied kinds: the later one wins.
+//             cruel: never spared, with at least CRUEL kills and CRUEL betrayals.
+//   Stages 1 to 5, in the order of the endings: an ending of the form's kind is a stage under the form's sentence, one
+//   step harder each time. Any other ending is a slip: that room's own sentence, with the body he had there. At most
+//   SLIPS of them: the oldest fade and are fought as the form.
+//   Stage 6 is always the form's, at its highest step, and his blows carry the six endings: each ending makes both of
+//   his blows of that kind hit ECHO harder. A sixth ending of another kind only sets the place.
+//   Six endings of one kind: no slips, and a seventh stage that nobody else sees.
+// A form's thread registers its steps:   R.Seven.form('hunt', { steps: [ { sentence:'hunt.steps', room:{...}, cfg:{...}, fight:'hunt1' }, ... ] })
+// A room's thread registers its slip:    R.Seven.slip('feast', { sentence:'feast', room:{...}, cfg:{...}, fight:'feast' })
+// A form may add hooks for a secret that runs through the whole fight (the liar's one lie):
+//   begin(plan, rng) -> state (plain JSON) ; arm(st, state) -> st ; after(state, F) ; choose(F, rng, opts) ; view(F)
+// This file loads first in fights/ (its name begins with _), so every form and room can register when it loads.
+// A step that is not there yet falls back to the highest one that is, and at last to the shared rule alone.
+(function (R) {
+  'use strict';
+  var KINDS = ['S', 'G', 'F'], FORM = { S: 'hunt', G: 'duel', F: 'liar' }, ROOMS = ['nave', 'tower', 'kiln', 'wake', 'feast', 'moon'];
+  var TUNE = {
+    CRUEL: 2, SLIPS: 3,
+    ECHO: 0.5,      // stage 6: every second ending of a kind (rounded up) adds 1 to both of his blows of that kind
+    FLOOR: 3,       // getting up: never under 1/FLOOR of your health
+    REST: 30,       // health given back between stages (never above full): every stage starts whole, as every fight does
+    MEND: 9,        // tears mended between stages (9: all of them)
+    HPR: [14, 16, 18, 20, 22, 24, 26],   // his health by stage, unless the stage's own definition sets it
+    PAGES: 2        // what he may learn from your falls in one stage
+  };
+  var forms = {}, slips = {};
+
+  function ok(e) { return Array.isArray(e) && e.length === 6 && e.every(function (k) { return KINDS.indexOf(k) >= 0; }); }
+  function count(e) { var n = { S: 0, G: 0, F: 0 }; e.forEach(function (k) { n[k]++; }); return n; }
+  function most(e, kinds) {      // the most frequent of `kinds`; tied, the one that came last
+    var n = count(e), best = null;
+    kinds.forEach(function (k) { if (!n[k]) return; if (!best || n[k] > n[best] || n[k] === n[best] && e.lastIndexOf(k) > e.lastIndexOf(best)) best = k; });
+    return best;
+  }
+  function formOf(e) {
+    var n = count(e);
+    if (!n.G && n.S >= TUNE.CRUEL && n.F >= TUNE.CRUEL) return { id: 'cruel', kind: most(e, ['S', 'F']) };
+    var k = most(e, KINDS); return { id: FORM[k], kind: k };
+  }
+  // PUBLIC: the plan of the whole fight, or null for anything that is not six of S, G, F.
+  function of(e) {
+    if (!ok(e)) return null;
+    var f = formOf(e), stages = [], i, sl = [], step = 0, pure = e.every(function (k) { return k === e[0]; });
+    for (i = 0; i < 5; i++) if (e[i] !== f.kind) sl.push(i);
+    sl = sl.slice(Math.max(0, sl.length - TUNE.SLIPS));
+    for (i = 0; i < 6; i++) {
+      var slip = sl.indexOf(i) >= 0;
+      stages.push({ n: i + 1, room: ROOMS[i], ending: e[i], kind: slip ? 'slip' : i === 5 ? 'last' : 'form', step: slip ? 0 : ++step,
+        place: slip || i === 5 && e[i] !== f.kind ? ROOMS[i] : null, faded: !slip && i < 5 && e[i] !== f.kind });
+    }
+    if (pure) stages.push({ n: 7, room: null, ending: e[0], kind: 'beyond', step: ++step, place: null, faded: false });
+    return { form: f.id, kind: f.kind, pure: pure, steps: step, slips: sl.length, endings: e.slice(), echo: count(e), stages: stages };
+  }
+
+  function form(id, def) { if (def) forms[id] = def; return forms[id] || null; }
+  function slip(room, def) { if (def) slips[room] = def; return slips[room] || null; }
+  function copy(o) { return o ? JSON.parse(JSON.stringify(o)) : {}; }
+
+  // PUBLIC: what stage n (from 1) of `plan` hands to R.Rule.newFight. carry: { hp, max, marks, tears } of the player now.
+  // -> { opts (for newFight), sloppy, depth, fight (an R.Fights id or null), stage (the plan's entry), missing (true if a fallback was used) }
+  function stage(plan, n, carry, state) {
+    var s = plan.stages[n - 1], def = null, missing = false, row = R.Ladder[7], c = carry || {};
+    if (!s) return null;
+    if (s.kind === 'slip') { def = slips[s.room]; missing = !def; }
+    else { var st = (forms[plan.form] || {}).steps || []; def = st[s.step - 1]; if (!def) { missing = true; def = st[st.length - 1] || null; } }
+    def = def || {};
+    var cfg = copy(def.cfg), r = { hp: def.hpR || TUNE.HPR[n - 1] || row.hpR };
+    if (s.kind === 'last' || s.kind === 'beyond') {
+      r.slots = R.Cfg.hand.map(function (k) { return { k: k, spent: false, bonus: Math.ceil(TUNE.ECHO * plan.echo[k]) }; });
+    }
+    var max = c.max || R.Cfg.hpP;
+    var out = { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
+        p: { hp: Math.min(max, c.hp || max), max: max, marks: copy(c.marks), tears: copy(c.tears) }, r: r },
+      sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing };
+    var fd = forms[plan.form];
+    if (fd && fd.arm && state) out = fd.arm(out, state) || out;
+    return out;
+  }
+  // PUBLIC: the form's own state for one whole fight 7 (null if it keeps none), and what it does after a stage or a fall.
+  function begin(plan, rng) { var fd = forms[plan.form]; return fd && fd.begin ? fd.begin(plan, rng) : null; }
+  function after(plan, state, F) { var fd = forms[plan.form]; if (fd && fd.after && state) fd.after(state, F); return state; }
+  // PUBLIC: his choice and what the player's side may see, through the form if it has a say (the liar), else as always.
+  function choose(plan, F, rng, opts) { var fd = forms[plan.form]; return fd && fd.choose && F.sentence && F.sentence.indexOf(plan.form) === 0 ? fd.choose(F, rng, opts) : R.Mind.choose(F, rng, opts); }
+  function view(plan, F) { var fd = forms[plan.form]; return fd && fd.view && F.sentence && F.sentence.indexOf(plan.form) === 0 ? fd.view(F) : F; }
+  // PUBLIC: a stage is won. What you carry into the next one.
+  function rest(F) {
+    var t = copy(F.p.tears), m = TUNE.MEND, i;
+    for (i = 0; i < 3 * 9 && m > 0; i++) { var k = KINDS[i % 3]; if (t[k] > 0) { t[k]--; m--; } }
+    return { hp: Math.min(F.p.max, F.p.hp + TUNE.REST), max: F.p.max, marks: copy(F.p.marks), tears: t };
+  }
+  // PUBLIC: you fell in a stage. entry: what you carried into it. falls: how often you have fallen in it, this one included.
+  // You get up where the stage began, never under a share of your health. He keeps what he learned.
+  function again(entry, falls) {
+    var floor = Math.ceil(entry.max / TUNE.FLOOR), out = copy(entry);
+    out.hp = Math.max(entry.hp, floor);
+    return { carry: out, lifted: entry.hp < floor, pages: Math.min(falls, TUNE.PAGES), short: falls > 1 };
+  }
+
+  R.Seven = { TUNE: TUNE, ROOMS: ROOMS, KINDS: KINDS, of: of, formOf: formOf, form: form, slip: slip, stage: stage, rest: rest, again: again, begin: begin, after: after, choose: choose, view: view };
+  // What is built so far: the hunt's first step and the Kiln as a slip.
+  if (R.Rule && R.Rule.sentence) { form('hunt', { steps: [{ sentence: 'hunt.steps', fight: 'hunt1' }] }); slip('kiln', { sentence: 'kiln', fight: 'kiln' }); }
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- v2/src/fights/hunt.rule.js ----
 // SHOW ME MY RIVAL 2.0 - the hunt's sentence, first stage "the steps" (pure):
 //   "Only your Strikes hurt him. Every other win buys steps."
@@ -4680,103 +4789,6 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   R.Liar = { view: view, suppose: suppose, choose: choose, draw: draw, arm: arm, told: told, chance: chance };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
-// ---- v2/src/fights/seven.rule.js ----
-// SHOW ME MY RIVAL 2.0 - fight 7 as a whole (R.Seven, pure): how its stages are put together from the six endings,
-// what each stage hands to R.Rule.newFight, and what falling in a stage costs. Text: FIGHT7.md beside INTERFACES.md.
-//
-// An ending is the blow that put him down: 'S' a kill, 'G' a mercy, 'F' a betrayal. Six of them, fights 1 to 6.
-//   The form: hunt (mostly kills), duel (mostly mercies), liar (mostly betrayals); tied kinds: the later one wins.
-//             cruel: never spared, with at least CRUEL kills and CRUEL betrayals.
-//   Stages 1 to 5, in the order of the endings: an ending of the form's kind is a stage under the form's sentence, one
-//   step harder each time. Any other ending is a slip: that room's own sentence, with the body he had there. At most
-//   SLIPS of them: the oldest fade and are fought as the form.
-//   Stage 6 is always the form's, at its highest step, and his blows carry the six endings: each ending makes both of
-//   his blows of that kind hit ECHO harder. A sixth ending of another kind only sets the place.
-//   Six endings of one kind: no slips, and a seventh stage that nobody else sees.
-// A form's thread registers its steps:   R.Seven.form('hunt', { steps: [ { sentence:'hunt.steps', room:{...}, cfg:{...}, fight:'hunt1' }, ... ] })
-// A room's thread registers its slip:    R.Seven.slip('feast', { sentence:'feast', room:{...}, cfg:{...}, fight:'feast' })
-// A step that is not there yet falls back to the highest one that is, and at last to the shared rule alone.
-(function (R) {
-  'use strict';
-  var KINDS = ['S', 'G', 'F'], FORM = { S: 'hunt', G: 'duel', F: 'liar' }, ROOMS = ['nave', 'tower', 'kiln', 'wake', 'feast', 'moon'];
-  var TUNE = {
-    CRUEL: 2, SLIPS: 3,
-    ECHO: 0.5,      // stage 6: every second ending of a kind (rounded up) adds 1 to both of his blows of that kind
-    FLOOR: 3,       // getting up: never under 1/FLOOR of your health
-    REST: 30,       // health given back between stages (never above full): every stage starts whole, as every fight does
-    MEND: 9,        // tears mended between stages (9: all of them)
-    HPR: [14, 16, 18, 20, 22, 24, 26],   // his health by stage, unless the stage's own definition sets it
-    PAGES: 2        // what he may learn from your falls in one stage
-  };
-  var forms = {}, slips = {};
-
-  function ok(e) { return Array.isArray(e) && e.length === 6 && e.every(function (k) { return KINDS.indexOf(k) >= 0; }); }
-  function count(e) { var n = { S: 0, G: 0, F: 0 }; e.forEach(function (k) { n[k]++; }); return n; }
-  function most(e, kinds) {      // the most frequent of `kinds`; tied, the one that came last
-    var n = count(e), best = null;
-    kinds.forEach(function (k) { if (!n[k]) return; if (!best || n[k] > n[best] || n[k] === n[best] && e.lastIndexOf(k) > e.lastIndexOf(best)) best = k; });
-    return best;
-  }
-  function formOf(e) {
-    var n = count(e);
-    if (!n.G && n.S >= TUNE.CRUEL && n.F >= TUNE.CRUEL) return { id: 'cruel', kind: most(e, ['S', 'F']) };
-    var k = most(e, KINDS); return { id: FORM[k], kind: k };
-  }
-  // PUBLIC: the plan of the whole fight, or null for anything that is not six of S, G, F.
-  function of(e) {
-    if (!ok(e)) return null;
-    var f = formOf(e), stages = [], i, sl = [], step = 0, pure = e.every(function (k) { return k === e[0]; });
-    for (i = 0; i < 5; i++) if (e[i] !== f.kind) sl.push(i);
-    sl = sl.slice(Math.max(0, sl.length - TUNE.SLIPS));
-    for (i = 0; i < 6; i++) {
-      var slip = sl.indexOf(i) >= 0;
-      stages.push({ n: i + 1, room: ROOMS[i], ending: e[i], kind: slip ? 'slip' : i === 5 ? 'last' : 'form', step: slip ? 0 : ++step,
-        place: slip || i === 5 && e[i] !== f.kind ? ROOMS[i] : null, faded: !slip && i < 5 && e[i] !== f.kind });
-    }
-    if (pure) stages.push({ n: 7, room: null, ending: e[0], kind: 'beyond', step: ++step, place: null, faded: false });
-    return { form: f.id, kind: f.kind, pure: pure, steps: step, slips: sl.length, endings: e.slice(), echo: count(e), stages: stages };
-  }
-
-  function form(id, def) { if (def) forms[id] = def; return forms[id] || null; }
-  function slip(room, def) { if (def) slips[room] = def; return slips[room] || null; }
-  function copy(o) { return o ? JSON.parse(JSON.stringify(o)) : {}; }
-
-  // PUBLIC: what stage n (from 1) of `plan` hands to R.Rule.newFight. carry: { hp, max, marks, tears } of the player now.
-  // -> { opts (for newFight), sloppy, depth, fight (an R.Fights id or null), stage (the plan's entry), missing (true if a fallback was used) }
-  function stage(plan, n, carry) {
-    var s = plan.stages[n - 1], def = null, missing = false, row = R.Ladder[7], c = carry || {};
-    if (!s) return null;
-    if (s.kind === 'slip') { def = slips[s.room]; missing = !def; }
-    else { var st = (forms[plan.form] || {}).steps || []; def = st[s.step - 1]; if (!def) { missing = true; def = st[st.length - 1] || null; } }
-    def = def || {};
-    var cfg = copy(def.cfg), r = { hp: def.hpR || TUNE.HPR[n - 1] || row.hpR };
-    if (s.kind === 'last' || s.kind === 'beyond') {
-      r.slots = R.Cfg.hand.map(function (k) { return { k: k, spent: false, bonus: Math.ceil(TUNE.ECHO * plan.echo[k]) }; });
-    }
-    var max = c.max || R.Cfg.hpP;
-    return { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
-        p: { hp: Math.min(max, c.hp || max), max: max, marks: copy(c.marks), tears: copy(c.tears) }, r: r },
-      sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing };
-  }
-  // PUBLIC: a stage is won. What you carry into the next one.
-  function rest(F) {
-    var t = copy(F.p.tears), m = TUNE.MEND, i;
-    for (i = 0; i < 3 * 9 && m > 0; i++) { var k = KINDS[i % 3]; if (t[k] > 0) { t[k]--; m--; } }
-    return { hp: Math.min(F.p.max, F.p.hp + TUNE.REST), max: F.p.max, marks: copy(F.p.marks), tears: t };
-  }
-  // PUBLIC: you fell in a stage. entry: what you carried into it. falls: how often you have fallen in it, this one included.
-  // You get up where the stage began, never under a share of your health. He keeps what he learned.
-  function again(entry, falls) {
-    var floor = Math.ceil(entry.max / TUNE.FLOOR), out = copy(entry);
-    out.hp = Math.max(entry.hp, floor);
-    return { carry: out, lifted: entry.hp < floor, pages: Math.min(falls, TUNE.PAGES), short: falls > 1 };
-  }
-
-  R.Seven = { TUNE: TUNE, ROOMS: ROOMS, KINDS: KINDS, of: of, formOf: formOf, form: form, slip: slip, stage: stage, rest: rest, again: again };
-  // What is built so far: the hunt's first step and the Kiln as a slip.
-  if (R.Rule && R.Rule.sentence) { form('hunt', { steps: [{ sentence: 'hunt.steps', fight: 'hunt1' }] }); slip('kiln', { sentence: 'kiln', fight: 'kiln' }); }
-})(globalThis.RIVAL = globalThis.RIVAL || {});
-;
 // ---- v2/src/fights/seven_liar.rule.js ----
 // SHOW ME MY RIVAL 2.0 - the liar's steps for fight 7 (pure). A file of its own, named to load after seven.rule.js:
 // files load in alphabetical order, and "liar.rule.js" comes before "seven.rule.js", where R.Seven is made.
@@ -4786,7 +4798,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   'use strict';
   var steps = [];
   for (var i = 1; i <= 7; i++) steps.push({ sentence: 'liar', fight: 'liar' + i });
-  R.Seven.form('liar', { steps: steps });
+  R.Seven.form('liar', { steps: steps, begin: R.Liar.draw, arm: R.Liar.arm, after: R.Liar.told, choose: R.Liar.choose, view: R.Liar.view });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
 // ---- v2/src/art/draw.js ----
@@ -5104,6 +5116,727 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   R.Stage0 = { stage: stage };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- v2/src/beats/a_stage.js ----
+// SHOW ME MY RIVAL 2.0 - Beats: the one look, and the moves of an ordinary turn.
+// Two flat fighters on a poster: paper, ink, one middle tone, one accent; red is the Rival's alone. No facets, no light, no blur.
+// Every exchange is a beat set by hand: a wind-up, a smear, a contact and a recoil, each one drawing that is held. A beat knows the
+// stance it starts from and the one it leaves behind, so the next blow answers this one. The camera has three sizes, never the same
+// twice running, and cuts on the smear.
+//   var st = R.Beats.stage({ W: 180, H: 200, place: 'kiln' });
+//   var r = st.play({ you: 'S', he: 'F', won: 'you', weight: 4 });   // r.sec, r.cues [{ t, name: 'wind' | 'hit' | 'land' | 'end' }]
+//   st.update(dt); st.draw(g, x, y);      // or st.frame() -> { px, W, H, rgb } without a canvas
+// Needs nothing else of the game. Moves live in the moves_*.js files beside this one (R.Beats.add).
+(function (R) {
+  'use strict';
+  var M = Math, PI = M.PI, DEG = PI / 180;
+  function num(a, b) { return a[0] - b[0]; }
+
+  // ------------------------------------------------------------------ the picture: one small number a pixel, whole pixels only
+  function raster(W, H) {
+    var px = new Uint8Array(W * H), xs = [];
+    function span(y, x0, x1, c) { if (y < 0 || y >= H) return; if (x0 < 0) x0 = 0; if (x1 > W) x1 = W; for (var i = y * W + x0, e = y * W + x1; i < e; i++) px[i] = c; }
+    function poly(p, c) {
+      var n = p.length >> 1, y0 = 1e9, y1 = -1e9, i, j, y, k, a, b, yc, w, x;
+      for (i = 0; i < n; i++) { if (p[i * 2 + 1] < y0) y0 = p[i * 2 + 1]; if (p[i * 2 + 1] > y1) y1 = p[i * 2 + 1]; }
+      y0 = M.max(0, M.floor(y0)); y1 = M.min(H - 1, M.ceil(y1));
+      for (y = y0; y <= y1; y++) {
+        yc = y + 0.5; xs.length = 0;
+        for (i = 0, j = n - 1; i < n; j = i++) { a = p[i * 2 + 1]; b = p[j * 2 + 1]; if ((a <= yc) !== (b <= yc)) xs.push([p[i * 2] + (yc - a) / (b - a) * (p[j * 2] - p[i * 2]), a < b ? 1 : -1]); }
+        xs.sort(num); for (k = 0, w = 0; k < xs.length; k++) { if (w !== 0) span(y, M.round(x), M.round(xs[k][0]), c); w += xs[k][1]; x = xs[k][0]; }
+      }
+    }
+    function disc(cx, cy, r, c) { var y, w; for (y = M.floor(cy - r); y <= M.ceil(cy + r); y++) { w = r * r - (y + 0.5 - cy) * (y + 0.5 - cy); if (w > 0) { w = M.sqrt(w); span(y, M.round(cx - w), M.round(cx + w), c); } } }
+    function rect(x, y, w, h, c) { x = M.round(x); y = M.round(y); for (var j = M.max(0, y), e = M.min(H, y + M.round(h)); j < e; j++) span(j, x, x + M.round(w), c); }
+    // a stroke of whole pixels, th wide: never thinner than it says
+    function line(x0, y0, x1, y1, th, c) { var n = M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0))), i, u, o = th / 2; for (i = 0; i <= n; i++) { u = n ? i / n : 0; rect(x0 + (x1 - x0) * u - o, y0 + (y1 - y0) * u - o, th, th, c); } }
+    return { W: W, H: H, px: px, poly: poly, disc: disc, rect: rect, line: line, span: span };
+  }
+
+  // ------------------------------------------------------------------ a body. Its own space: x forward, y up, the floor at 0
+  // pose: { x, y: hip height (46 stands), f: 1 faces right, t: torso 90 upright (less leans forward), tw: -1..1 chest turned to us,
+  //   h: head nod, af: [upper, fore] weapon arm, ab: [upper, fore] other arm or 'grip', lf, lb: [dx, h] foot from the hip's x and the
+  //   floor (a third 1: from the hip, turning with the body), b: blade angle, bl: blade length, sw: degrees the blade swept to get here
+  //   (a smear), c: where the cloth streams (-90 hangs, 180 behind), cl: how far 0..1.4, r: the whole body turned about the hip }
+  // angles: 0 forward, 90 up, -90 down, 180 back.
+  var TH = 24, SH = 24, UA = 13, FA = 13;
+  function dir(a) { return [M.cos(a * DEG), M.sin(a * DEG)]; }
+  function body(p, who) {
+    var out = [], f = p.f || 1, r = (p.r || 0) * DEG, cr = M.cos(r), sr = M.sin(r), hy = p.y === undefined ? 46 : p.y, t = p.t === undefined ? 84 : p.t, tw = p.tw || 0, a = M.abs(tw);
+    var U = dir(t), V = dir(t - 90), c = p.c === undefined ? -100 : p.c, cl = p.cl === undefined ? 1 : p.cl, bl = p.bl || 44, k;
+    function w(q) { var x = q[0], y = q[1] - hy; return [p.x + f * (x * cr - y * sr), hy + x * sr + y * cr]; }   // body space -> world
+    function T(u, v) { return [U[0] * u + V[0] * v, hy + U[1] * u + V[1] * v]; }                                // along the torso, across it
+    function add(col, pts, kind) { for (var i = 0, o = []; i < pts.length; i++) { k = w(pts[i]); o.push(k[0], k[1]); } out.push({ c: col, p: o, k: kind || 'poly' }); }
+    function limb(col, A, B, wa, wb) { var dx = B[0] - A[0], dy = B[1] - A[1], l = M.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l; add(col, [[A[0] + nx * wa, A[1] + ny * wa], [A[0] - nx * wa, A[1] - ny * wa], [B[0] - nx * wb, B[1] - ny * wb], [B[0] + nx * wb, B[1] + ny * wb]]); }
+    function ik(A, B, l1, l2, fwd) { var dx = B[0] - A[0], dy = B[1] - A[1], d = M.sqrt(dx * dx + dy * dy) || 0.01, m = l1 + l2 - 0.2, g, q, e1, e2; if (d > m) { B = [A[0] + dx / d * m, A[1] + dy / d * m]; d = m; } g = M.atan2(dy, dx); q = M.acos(M.max(-1, M.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); e1 = [A[0] + M.cos(g + q) * l1, A[1] + M.sin(g + q) * l1]; e2 = [A[0] + M.cos(g - q) * l1, A[1] + M.sin(g - q) * l1]; return [(e1[0] > e2[0]) === (fwd > 0) ? e1 : e2, B]; }
+    function leg(spec, off) {
+      var hip = [off, hy], foot, kn, fd, n, an;
+      if (spec[2]) foot = [spec[0], hy + spec[1]]; else { foot = [spec[0], spec[1] + 1.5]; if (r) { k = [foot[0], foot[1] - hy]; foot = [k[0] * cr + k[1] * sr, hy - k[0] * sr + k[1] * cr]; } }   // a foot on the floor stays there when the body turns
+      kn = ik(hip, foot, TH, SH, 1); an = kn[1]; kn = kn[0]; limb('ink', hip, kn, 4.2, 3.2); limb('ink', kn, an, 3.2, 1.8);
+      if (!spec[2] && spec[1] < 1 && !r) add('ink', [[an[0] - 2.2, 0], [an[0] - 1.5, 3.2], [an[0] + 2, 3], [an[0] + 7.5, 0]]);
+      else { fd = [an[0] - kn[0], an[1] - kn[1]]; n = M.sqrt(fd[0] * fd[0] + fd[1] * fd[1]) || 1; fd = [fd[0] / n * 0.75 + 0.6, fd[1] / n * 0.75 - 0.25]; add('ink', [[an[0] - fd[1] * 2, an[1] + fd[0] * 2], [an[0] + fd[1] * 2, an[1] - fd[0] * 2], [an[0] + fd[0] * 7.5, an[1] + fd[1] * 7.5]]); }
+      return kn;
+    }
+    function ribbon(col, A, ang, len, wd) { var d1 = dir(ang + 14), d2 = dir(ang - 10), d3 = dir(ang + 4); add(col, [[A[0], A[1] + wd], [A[0], A[1] - wd], [A[0] + d2[0] * len * 0.55, A[1] + d2[1] * len * 0.55 - wd], [A[0] + d3[0] * len, A[1] + d3[1] * len], [A[0] + d1[0] * len * 0.5, A[1] + d1[1] * len * 0.5 + wd * 0.6]]); }
+    var hip = [0, hy], neck = T(31, 0), sF = T(27, tw * 5), sB = T(27, -tw * 5), hd = dir(t + (p.h || 0)), hv = dir(t + (p.h || 0) - 90), head = [neck[0] + hd[0] * 7, neck[1] + hd[1] * 7];
+    function Hh(u, v) { return [head[0] + hd[0] * u + hv[0] * v, head[1] + hd[1] * u + hv[1] * v]; }
+    var cd = dir(c), kb, kf, eb, hb, ef, hf, bd, tip, g, i, u, ang, pts, in0;
+    // the far side first
+    kb = leg(p.lb || [-12, 0], -1.5);
+    if (p.ab !== 'grip') { g = p.ab || [-110, -60]; eb = [sB[0] + dir(g[0])[0] * UA, sB[1] + dir(g[0])[1] * UA]; hb = [eb[0] + dir(g[1])[0] * FA, eb[1] + dir(g[1])[1] * FA]; limb('ink', sB, eb, 3, 2.5); limb('ink', eb, hb, 2.5, 1.8); }
+    // the coat: two tails that stream, and a skirt between the knees
+    add('ink', [T(6, -6), T(-1, 5), [hip[0] + cd[0] * 30 * cl + dir(c - 14)[0] * 4, hy + cd[1] * 30 * cl + dir(c - 14)[1] * 4]]);
+    add('ink', [T(8, -6.5), T(-2, -1), [hip[0] + dir(c + 22)[0] * 22 * cl, hy + dir(c + 22)[1] * 22 * cl]]);
+    kf = leg(p.lf || [12, 0], 1.5);
+    add('ink', [T(2, -6), T(2, 6), [kf[0] + 2.5, kf[1] - 2], [kb[0] - 2.5, kb[1] - 2]]);
+    // the trunk
+    add('ink', [T(-1, -6), T(-1, 6), T(18, 6.5 + 2 * a), T(28, 6 + 4 * a), T(32, 2.5), T(32, -2.5), T(28, -6 - 4 * a), T(14, -5.5 - a)]);
+    if (who === 'rival') {
+      // blades grown out of his back, and the sash: the only red on the page
+      add('ink', [T(25, -4), T(20, -4), [T(34, -24)[0] + cd[0] * 3, T(34, -24)[1] + cd[1] * 3]]);
+      add('ink', [T(20, -4), T(15, -4), [T(21, -29)[0] + cd[0] * 4, T(21, -29)[1] + cd[1] * 4]]);
+      add('ink', [T(14, -4), T(10, -4), [T(7, -23)[0] + cd[0] * 3, T(7, -23)[1] + cd[1] * 3]]);
+      ribbon('red', T(5, -4), c + 6, 34 * cl, 2.4); ribbon('red', T(5, -4), c - 16, 22 * cl, 1.8);
+      add('ink', [T(3, -6.5), T(3, 6.5), T(7.5, 6.5), T(7.5, -6.5)]);
+      add('ink', [Hh(6.5, 0), Hh(4, 5), Hh(-2, 6), Hh(-6, 2), Hh(-5, -4), Hh(1, -6.5), Hh(5, -4)]);
+      add('mask', [Hh(4.6, 1.6), Hh(2.6, 4.8), Hh(-3.4, 4.6), Hh(-5, 2.2), Hh(-3, 0.4), Hh(2, -0.4)]);
+    } else {
+      // a hood with a point, a cowl over the shoulders, and a scarf in the one middle tone
+      ribbon('mid', T(29, -3), c + 10, 30 * cl, 2.2);
+      add('ink', [Hh(7, 1), Hh(4, 5.5), Hh(-3, 6), Hh(-6.5, 2), Hh(-5, -5), Hh(2, -7), Hh(6, -4)]);
+      add('ink', [Hh(6.5, -1), Hh(0, -6.5), [Hh(4, -15)[0] + cd[0] * 3 * cl, Hh(4, -15)[1] + cd[1] * 3 * cl]]);
+      add('ink', [Hh(-1, 6), Hh(-1, -6.5), T(21, -9 - 4 * a), T(23, 8.5 + 4 * a)]);
+      add('paper', [Hh(2.6, 4.4), Hh(-2.6, 5), Hh(-3.6, 2.6), Hh(1.2, 1.8)]);                // the dark in the hood, cut out of it
+      add('ink', [Hh(1.6, 4.2), Hh(-2.2, 4.6), Hh(-2.8, 3.2), Hh(0.8, 2.8)]);
+    }
+    // the weapon arm, last and in front
+    g = p.af || [-60, 10]; ef = [sF[0] + dir(g[0])[0] * UA, sF[1] + dir(g[0])[1] * UA]; hf = [ef[0] + dir(g[1])[0] * FA, ef[1] + dir(g[1])[1] * FA];
+    if (p.ab === 'grip') { bd = dir(p.b === undefined ? 60 : p.b); k = ik(sB, [hf[0] - bd[0] * 3.5, hf[1] - bd[1] * 3.5], UA, FA + 1, -1); limb('ink', sB, k[0], 3, 2.5); limb('ink', k[0], k[1], 2.5, 1.8); }
+    limb('ink', sF, ef, 3.2, 2.6); limb('ink', ef, hf, 2.6, 2);
+    if (p.b !== undefined && p.b !== null) {
+      bd = dir(p.b); tip = [hf[0] + bd[0] * bl, hf[1] + bd[1] * bl];
+      if (p.sw) {                                                                            // the smear: everywhere the edge has been since the last drawing
+        pts = []; in0 = [];
+        for (i = 0; i <= 10; i++) { u = i / 10; ang = p.b - p.sw * (1 - u); g = dir(ang); pts.push([hf[0] + g[0] * bl, hf[1] + g[1] * bl]); k = bl * (0.94 - 0.8 * u * u); in0.unshift([hf[0] + g[0] * k, hf[1] + g[1] * k]); }
+        add('edge', pts.concat(in0), 'smear'); add('blade', pts.concat(in0));
+      }
+      k = w(hf); g = w(tip); out.push({ c: 'blade', p: [k[0], k[1], g[0], g[1]], k: 'blade' });
+      k = w([hf[0] - bd[0] * 4, hf[1] - bd[1] * 4]); g = w([hf[0] + bd[0] * 1.5, hf[1] + bd[1] * 1.5]); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' });
+    }
+    out.hand = w(hf); out.tip = tip ? w(tip) : out.hand; out.chest = w(T(20, 0)); out.head = w(head);
+    return out;
+  }
+
+  // ------------------------------------------------------------------ places: three values and one accent, one large thing each
+  var PLACES = {
+    // the hunt's steps: bone sky, the red sun, a stair of ink going up out of the picture
+    steps: {
+      pal: { paper: '#e9e2cf', mid: '#a9a089', ink: '#141112', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#c8141c', edge: '#141112' },
+      back: function (d, cam) {
+        var i, x; d.fill('paper'); d.disc(40, 132, 78, 'accent', 0.25);
+        for (i = 0; i < 9; i++) { x = -260 + i * 46; d.box(x, i * 15 - 8, 46 * (9 - i) + 400, 15, 'mid', 0.5); }
+        d.floor('ink');
+      }
+    },
+    // the Kiln: the fire is the only light. A wall lit by it, the mouth of the oven, blades hanging above
+    kiln: {
+      pal: { paper: '#e8a445', mid: '#b5601f', ink: '#190d0a', blade: '#ffffff', mask: '#fff3d6', red: '#c8141c', accent: '#fff1b8', edge: '#190d0a' },
+      back: function (d, cam) {
+        var i; d.fill('paper');
+        d.box(-74, 0, 148, 96, 'mid', 0.4); d.disc(0, 96, 74, 'mid', 0.4); d.box(-52, 0, 104, 84, 'accent', 0.4); d.disc(0, 84, 52, 'accent', 0.4);
+        for (i = 0; i < 16; i++) d.tri(-230 + i * 31 + (i * 37 % 11), 400, -224 + i * 31 + (i * 37 % 11), 400, -227 + i * 31 + (i * 37 % 11), 196 + (i * 53 % 44), 'ink', 0.4);
+        d.floor('ink');
+      }
+    },
+    // bare paper, for looking at poses
+    paper: { pal: { paper: '#e9e2cf', mid: '#a9a089', ink: '#141112', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#c8141c', edge: '#141112' }, back: function (d) { d.fill('paper'); d.floor('ink'); } }
+  };
+  var KEYS = ['paper', 'mid', 'ink', 'blade', 'mask', 'red', 'accent', 'edge'];
+
+  // the one impact drawing of a scene, set by hand in a square of -1..1: a cut that opens, and the splinters it throws. No star.
+  var IMPACT = {
+    cut: [['edge', [-1.5, 0.02, -0.5, 0.2, 0.3, 0.3, 1.6, 0.06, 0.4, -0.26, -0.6, -0.16]], ['blade', [-1.25, 0.02, -0.5, 0.12, 0.3, 0.2, 1.35, 0.06, 0.4, -0.17, -0.6, -0.09]],
+      ['edge', [0.5, 0.36, 0.72, 0.4, 1.0, 0.95]], ['edge', [-0.1, 0.34, 0.1, 0.36, 0.05, 0.8]], ['edge', [0.2, -0.3, 0.45, -0.3, 0.75, -0.9]], ['edge', [-0.7, -0.22, -0.5, -0.24, -0.85, -0.6]]],
+    block: [['edge', [-0.2, 1.3, 0.3, 0.3, 0.05, 0.25, 0.5, -0.3, 0.1, -0.3, 0.3, -1.3, -0.4, -0.1, -0.1, -0.05, -0.6, 0.5, -0.25, 0.5]], ['blade', [-0.17, 0.95, 0.18, 0.3, -0.1, 0.22, 0.32, -0.22, -0.05, -0.22, 0.18, -0.95, -0.25, -0.12, 0.05, -0.08, -0.4, 0.42, -0.1, 0.42]],
+      ['edge', [0.6, 0.5, 0.75, 0.4, 1.3, 0.8]], ['edge', [0.65, -0.45, 0.8, -0.6, 1.3, -0.7]]]
+  };
+
+  // ------------------------------------------------------------------ stances, as the left fighter stands in them (the right one is its mirror)
+  var STANCE = {
+    A: { x: -60, y: 43, f: 1, t: 80, tw: 0.3, af: [-70, -20], ab: 'grip', b: 35, lf: [14, 0], lb: [-13, 0], c: -110, cl: 0.9 },      // apart, on guard
+    B: { x: -31, y: 41, f: 1, t: 76, tw: 0.5, af: [10, 60], ab: 'grip', b: 56, lf: [15, 0], lb: [-15, 0], c: -130, cl: 1 },        // in the bind, blades crossed
+    C: { x: -26, y: 44, f: -1, t: 84, tw: -0.4, af: [-95, -70], ab: [-80, -100], b: -62, lf: [10, 0], lb: [-10, 0], c: -70, cl: 0.9 } // past each other, back to back
+  };
+  var MOVES = [];
+  function add(list) { for (var i = 0; i < list.length; i++) MOVES.push(list[i]); }
+  function flip(p, m) { if (m > 0) return p; var q = {}, k; for (k in p) q[k] = p[k]; q.x = -p.x; q.f = -(p.f || 1); return q; }
+  function stancePose(name, left) { return left ? STANCE[name] : flip(STANCE[name], -1); }
+
+  function placeName(p) { var n = String(p && typeof p === 'object' ? p.look || p.id || p.name || '' : p || '').toLowerCase(); return n.indexOf('kiln') >= 0 ? 'kiln' : n.indexOf('paper') >= 0 ? 'paper' : 'steps'; }
+  var SIZES = { wide: 0.7, mid: 1, close: 1.4 }, SIZE_NAMES = ['wide', 'mid', 'close'];
+
+  function stage(o) {
+    o = o || {};
+    var W = o.W || 180, H = o.H || 200, ras = raster(W, H), place = o.place && o.place.back && o.place.pal ? o.place : PLACES[placeName(o.place)] || PLACES.steps, pal = {}, rgb = [], i;
+    for (i = 0; i < KEYS.length; i++) { pal[KEYS[i]] = i + 1; rgb[i + 1] = hex(place.pal[KEYS[i]]); } rgb[0] = [0, 0, 0];
+    for (i in place.pal) if (!pal[i]) { rgb.push(hex(place.pal[i])); pal[i] = rgb.length - 1; }   // a place may bring more colours of its own (a second ground behind a tear)
+    var spare = null;
+    var st = { name: 'A', youLeft: true, streak: 0, who: 0 }, tl = null, time = 0, shown = -1, dirty = true, size = 'mid', seed = o.seed || 7, cam = { x: 0, y: 40, z: SIZES.mid }, idleT = 0, canvas = null, img = null, drawn = 0;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    function hex(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
+
+    // world -> picture. The floor of the world is y = 0; depth k < 1 moves and grows less (far things)
+    function sx(x, k) { return W / 2 + (x - cam.x * (k || 1)) * (k ? 1 + (cam.z - 1) * k : cam.z) + cam.sx; }
+    function sy(y, k) { var z = k ? 1 + (cam.z - 1) * k : cam.z; return H * 0.56 - (y - (k ? 40 + (cam.y - 40) * k : cam.y)) * z + cam.sy; }
+    var D = {
+      fill: function (c) { ras.px.fill(pal[c]); },
+      box: function (x, y, w, h, c, k) { var z = k ? 1 + (cam.z - 1) * k : cam.z; ras.rect(sx(x, k), sy(y + h, k), w * z, h * z + 1, pal[c]); },
+      disc: function (x, y, r, c, k) { ras.disc(sx(x, k), sy(y, k), r * (k ? 1 + (cam.z - 1) * k : cam.z), pal[c]); },
+      tri: function (x0, y0, x1, y1, x2, y2, c, k) { ras.poly([sx(x0, k), sy(y0, k), sx(x1, k), sy(y1, k), sx(x2, k), sy(y2, k)], pal[c]); },
+      poly: function (p, c, k) { for (var q = [], j = 0; j < p.length; j += 2) q.push(sx(p[j], k), sy(p[j + 1], k)); ras.poly(q, pal[c]); },
+      floor: function (c) { var y = M.round(sy(0)); if (y < H) ras.rect(0, y, W, H - y, pal[c]); },
+      W: W, H: H, pal: pal, X: sx, Y: sy,
+      px: function () { return ras.px; },
+      // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
+      layer: function (fn) { var keep = ras, out; ras = spare || (spare = raster(W, H)); fn(); out = ras.px; ras = keep; return out; }
+    };
+    function put(shapes) {
+      var j, s, q, n, th = M.max(2, M.round(2.1 * cam.z));
+      for (j = 0; j < shapes.length; j++) {
+        s = shapes[j];
+        if (s.k === 'blade') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal.edge); ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th, pal.blade); continue; }
+        if (s.k === 'hilt') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal.ink); continue; }
+        for (q = [], n = 0; n < s.p.length; n += 2) q.push(sx(s.p[n]), sy(s.p[n + 1]));
+        if (s.k === 'smear') { for (n = 0; n < q.length; n += 2) ras.line(q[n], q[n + 1], q[(n + 2) % q.length], q[(n + 3) % q.length], 3, pal.edge); continue; }
+        ras.poly(q, pal[s.c]);
+      }
+    }
+    function impact(kind, x, y, s, ang) {
+      var L = IMPACT[kind] || IMPACT.cut, j, n, q, c = M.cos(ang * DEG), sn = M.sin(ang * DEG), p;
+      for (j = 0; j < L.length; j++) { p = L[j][1]; for (q = [], n = 0; n < p.length; n += 2) q.push(sx(x + (p[n] * c - p[n + 1] * sn) * s), sy(y + (p[n] * sn + p[n + 1] * c) * s)); ras.poly(q, pal[L[j][0]]); }
+    }
+    // one drawing: { you: pose, he: pose, cam: {x, y, z}, fx: { lines, hit: [x, y, size, angle, kind], inv, dust: [x, dir], shake: [x, y] }, front: 'you' | 'he' }
+    function render(dr) {
+      var a, b, j, y, n, fx = dr.fx || {}, px = ras.px;
+      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
+      place.back(D, cam);
+      if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
+      a = body(dr.he, 'rival'); b = body(dr.you, 'you');
+      if (dr.front === 'he') { put(b); put(a); } else { put(a); put(b); }
+      if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
+      if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
+      if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];
+      drawn++;
+    }
+    function camFor(sz, dr, at) {
+      var mx = (dr.you.x + dr.he.x) / 2, gap = M.abs(dr.you.x - dr.he.x), z = SIZES[sz], fit = (W - 8) / (gap + 78);
+      if (sz === 'close') { z = M.max(1.12, M.min(z, fit)); return { x: at ? (at[0] + mx) / 2 : mx, y: at ? M.max(40, M.min(60, at[1])) : 50, z: z }; }   // never so near that one of them leaves the picture
+      if (sz === 'wide') return { x: mx * 0.6, y: 56, z: z };
+      return { x: mx * 0.85, y: 46, z: M.min(z, M.max(0.84, fit)) };
+    }
+    function nextSize(want) { var c = [], j; for (j = 0; j < 3; j++) if (SIZE_NAMES[j] !== size) c.push(SIZE_NAMES[j]); size = want && want !== size ? want : c[rnd() < 0.5 ? 0 : 1]; return size; }
+
+    function pick(cls, from, not) { var c = [], j; for (j = 0; j < MOVES.length; j++) if (MOVES[j].cls === cls && MOVES[j].from === from && MOVES[j] !== not) c.push(MOVES[j]); return c.length ? c[M.floor(rnd() * c.length) % c.length] : null; }
+    var CLS = { S: 'SF', F: 'FG', G: 'GS' };
+
+    // lay one move on the timeline. winner: 'you' | 'he'. Moves are written with the winner starting on the left.
+    function lay(mv, winner, weight, t0, cues, last, hitAt) {
+      var wLeft = (winner === 'you') === st.youLeft, m = wLeft ? 1 : -1, j, f, dr, d, sz = size, cut = false, at, hitT = null, pre = 0, stretch, wt = M.min(9, weight);
+      for (j = 0; j < mv.fr.length && mv.fr[j].k !== 'hit'; j++) pre += mv.fr[j].d * (mv.fr[j].k === 'wind' ? 1 + wt * 0.06 : 1);
+      stretch = hitAt && hitAt > pre ? hitAt - pre : 0;                                       // the wind-up is held until the music is ready
+      for (j = 0; j < mv.fr.length; j++) {
+        f = mv.fr[j]; d = f.d; if (f.k === 'wind') { d = d * (1 + wt * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'windup' }); cues.wound = 1; } }
+        dr = { fx: {}, k: f.k, front: winner === 'you' ? 'you' : 'he' };
+        dr[winner] = flip(f.W, m); dr[winner === 'you' ? 'he' : 'you'] = flip(f.L, m);
+        if (f.front === 'L') dr.front = winner === 'you' ? 'he' : 'you';
+        at = f.at ? [f.at[0] * m, f.at[1]] : null;
+        if (f.k === 'smear' && !cut) { sz = nextSize(f.size || (weight >= 6 ? 'close' : null)); cut = true; }
+        if (f.size && f.k !== 'smear') sz = size = f.size;
+        if (f.lines) dr.fx.lines = f.lines * m;
+        if (f.dust) { dr.fx.dust = []; for (i = 0; i < f.dust.length; i += 2) dr.fx.dust.push(f.dust[i] * m, f.dust[i + 1] * m); }
+        if (f.k === 'hit') {
+          hitT = t0; cues.push({ t: t0, name: 'hit' }); d *= 1 + wt * 0.08 + (last ? 0.8 : 0);
+          if (f.hit) dr.fx.hit = [f.hit[0] * m, f.hit[1], (f.hit[2] || 16) * (0.8 + wt * 0.06), m > 0 ? (f.hit[3] || 0) : 180 - (f.hit[3] || 0), f.hit[4] || 'cut'];
+          at = at || (f.hit ? [f.hit[0] * m, f.hit[1]] : null);
+          dr.cam = camFor(sz, dr, at);
+          if (weight >= 5 || last) tl.push({ t: t0, dr: { you: dr.you, he: dr.he, cam: dr.cam, front: dr.front, fx: { hit: dr.fx.hit, inv: 1 } } }), t0 += 0.07;   // one drawing with paper and ink changed over. One.
+          dr.fx.shake = [m * -(2 + M.min(4, wt >> 1)), 1]; tl.push({ t: t0, dr: dr }); t0 += 0.07;
+          dr = { you: dr.you, he: dr.he, cam: dr.cam, front: dr.front, fx: { hit: dr.fx.hit } }; tl.push({ t: t0, dr: dr }); t0 += M.max(0.05, d - 0.07); continue;
+        }
+        dr.cam = camFor(sz, dr, at); tl.push({ t: t0, dr: dr }); t0 += d;
+        if (f.k === 'land') cues.push({ t: t0 - d, name: 'land' });
+      }
+      if (mv.swap) st.youLeft = !st.youLeft; st.name = mv.to;
+      return t0;
+    }
+
+    // o: { you: 'S'|'G'|'F', he: ..., won: 'you'|'he'|'none', weight: 1..9, last: bool, hitAt: seconds until the music's next accent, chain: true|false }
+    function play(q) {
+      var cues = [], t = 0, w = q.won === 'he' ? 'he' : 'you', weight = q.weight || 2, same = q.you === q.he, mv, mv2, chain;
+      tl = []; time = 0; shown = -1;
+      if (q.won === 'none' || !q.won) { st.streak = 0; mv = pick('T', st.name); t = lay(mv, 'you', 1, t, cues, false, q.hitAt); }
+      else {
+        st.streak = st.who === w ? st.streak + 1 : 1; st.who = w; chain = q.chain === undefined ? st.streak % 3 === 0 : q.chain;
+        if (same) { mv = pick('T', st.name); t = lay(mv, w, 1, t, [], false, 0); }            // the same blow from both: they lock, and one comes through
+        mv = pick(CLS[q[w]], st.name); t = lay(mv, w, weight, t, cues, q.last && !chain, same ? 0 : q.hitAt);
+        if (chain && !same) { mv2 = pick(CLS[q[w] === 'S' ? 'F' : q[w] === 'F' ? 'G' : 'S'], st.name) || pick(CLS[q[w]], st.name); t = lay(mv2, w, weight, t - 0.08, cues, q.last, 0); }
+      }
+      cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true;
+      return { sec: t, cues: cues, moves: [mv && mv.id, mv2 && mv2.id] };
+    }
+    function idleDrawing() {
+      var k = M.floor(idleT / 0.55) % 2, a = stancePose(st.name, st.youLeft), b = stancePose(st.name, !st.youLeft), dr;
+      if (k) { a = Object.assign({}, a, { c: a.c + 8, y: a.y - 1 }); b = Object.assign({}, b, { c: b.c + 8, y: b.y - 1 }); }
+      if (held.you) a = Object.assign({ x: a.x, f: a.f }, HELD[held.you]); if (held.he) b = Object.assign({ x: b.x, f: b.f }, HELD[held.he]);
+      dr = { you: a, he: b, fx: {} }; dr.cam = camFor(size, dr); return dr;
+    }
+    function update(dt) {
+      var j, n;
+      if (place.update && place.update(dt)) dirty = true;                                     // a place that moves by itself says so
+      if (tl) { time += dt; for (n = -1, j = 0; j < tl.length; j++) if (tl[j].t <= time) n = j; if (time >= tl.end) { tl = null; idleT = 0; dirty = true; } else if (n !== shown) { shown = n; dirty = true; } }
+      else { j = M.floor(idleT / 0.55); idleT += dt; if (M.floor(idleT / 0.55) !== j) dirty = true; }
+    }
+    function frame() { if (dirty) { render(tl && shown >= 0 ? tl[shown].dr : idleDrawing()); dirty = false; } return { px: ras.px, W: W, H: H, rgb: rgb }; }
+    function draw(g, x, y) {
+      var px = ras.px, d, j, c, was = dirty; frame();
+      if (!canvas) { canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : document.createElement('canvas'); canvas.width = W; canvas.height = H; img = canvas.getContext('2d').createImageData(W, H); was = true; }
+      if (was) { d = img.data; for (j = 0; j < px.length; j++) { c = rgb[px[j]]; d[j * 4] = c[0]; d[j * 4 + 1] = c[1]; d[j * 4 + 2] = c[2]; d[j * 4 + 3] = 255; } canvas.getContext('2d').putImageData(img, 0, 0); }
+      g.drawImage(canvas, x || 0, y || 0);
+    }
+    // a held pose outside a move: 'down', 'kneel', 'rise' (back to the stance). who: 'you' | 'he'
+    var HELD = { down: { y: 7, t: 172, tw: 0.2, af: [170, 150], ab: [-160, -170], b: 160, lf: [26, 0], lb: [14, 0], c: 180, cl: 0.7 }, kneel: { y: 24, t: 58, tw: 0.3, h: -24, af: [-70, -88], ab: [-100, -80], b: -86, lf: [14, 0], lb: [-18, 0], c: -100, cl: 0.8 } }, held = {};
+    function pose(who, name) { if (who !== 'you' && who !== 'he') return; if (HELD[name]) held[who] = name; else delete held[who]; dirty = true; }
+    function skip() { if (tl) { tl = null; idleT = 0; dirty = true; } }
+    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, render: function (dr) { render(dr); return { px: ras.px, W: W, H: H, rgb: rgb }; }, state: st, busy: function () { return !!tl; }, timeline: function () { return tl; }, drawn: function () { return drawn; },
+      setSize: function (s) { size = s; dirty = true; }, setStance: function (n, youLeft) { st.name = n; st.youLeft = youLeft !== false; dirty = true; } };
+  }
+
+  R.Beats = { stage: stage, add: add, body: body, raster: raster, places: PLACES, stances: STANCE, moves: MOVES, impacts: IMPACT, sizes: SIZES };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/beats/moves_fg.js ----
+(function (R) {
+  'use strict';
+  var S = R.Beats.stances;
+  function P(base, o) { var q = {}, k; for (k in base) q[k] = base[k]; for (k in o) q[k] = o[k]; return q; }
+  function mir(p) { return P(p, { x: -p.x, f: -(p.f || 1) }); }
+  var AL = S.A, AR = mir(S.A), BL = S.B, BR = mir(S.B), CL = S.C, CR = mir(S.C);
+  R.Beats.add([
+    // 1. Feint over Guard, from apart: the whole sky comes down on him, he roofs himself against it, and the cut goes in under the roof
+    { id: 'falsehigh', cls: 'FG', from: 'A', to: 'B', swap: false, fr: [
+      { k: 'wind', d: 0.32, W: P(AL, { x: -58, y: 39, t: 106, tw: 0.7, h: -10, af: [95, 105], ab: 'grip', b: 112, lf: [16, 0], lb: [-10, 0], c: -60, cl: 0.9 }), L: P(AR, { x: 58, y: 42, t: 86, af: [-40, 20], ab: 'grip', b: 60 }) },
+      { k: 'wind', d: 0.26, W: P(AL, { x: -44, y: 50, t: 84, tw: 0.8, h: -6, af: [95, 80], ab: 'grip', b: 112, lf: [18, 0], lb: [-16, 0], c: -150, cl: 1.1 }), L: P(AR, { x: 40, y: 38, t: 98, tw: 0.6, h: 14, af: [70, 100], ab: 'grip', b: 168, lf: [16, 0], lb: [-16, 0], c: -60, cl: 1 }) },
+      { k: 'smear', d: 0.08, lines: 1, W: P(AL, { x: -26, y: 26, t: 40, tw: 0.3, af: [-30, -12], ab: [170, 160], b: -8, sw: 180, lf: [28, 0], lb: [-30, 0], c: 170, cl: 1.3 }), L: P(AR, { x: 40, y: 38, t: 100, tw: 0.6, h: 18, af: [70, 100], ab: 'grip', b: 168, lf: [16, 0], lb: [-16, 0], c: -60, cl: 1 }) },
+      { k: 'hit', d: 0.2, hit: [38, 36, 26, 4, 'cut'], dust: [0, -1], W: P(AL, { x: -22, y: 24, t: 34, tw: 0.2, af: [0, 6], ab: [176, 170], b: 6, lf: [30, 0], lb: [-32, 0], c: 178, cl: 1.4 }), L: P(AR, { x: 52, y: 46, t: 44, tw: 0.2, h: -24, af: [110, 150], ab: [40, 10], b: 160, lf: [10, 0], lb: [-12, 6], c: 170, cl: 1.2 }) },
+      { k: 'rec', d: 0.3, W: P(AL, { x: -36, y: 34, t: 66, tw: 0.4, af: [-10, 40], ab: 'grip', b: 50, lf: [22, 0], lb: [-20, 0], c: -150, cl: 1 }), L: P(AR, { x: 42, y: 34, t: 52, tw: 0.3, h: -24, af: [-20, 30], ab: [-80, -30], b: 80, lf: [14, 0], lb: [-14, 0], c: -120, cl: 1 }) },
+      { k: 'land', d: 0.24, W: P(BL, { }), L: P(BR, { y: 37, t: 66 }) }
+    ] },
+    // 2. Feint over Guard, from the bind: the wall he leans on is taken away, he falls through the door, and is cut across the back going out
+    { id: 'slip', cls: 'FG', from: 'B', to: 'C', swap: true, fr: [
+      { k: 'wind', d: 0.28, W: P(BL, { x: -34, y: 34, t: 70, tw: 0.6, af: [20, 66], ab: 'grip', b: 62, lf: [18, 0], lb: [-16, 0], c: -150, cl: 1 }), L: P(BR, { x: 30, y: 44, t: 64, tw: 0.5, af: [20, 50], ab: 'grip', b: 50, lf: [16, 0], lb: [-18, 0], c: -160, cl: 1.1 }) },
+      { k: 'wind', d: 0.22, W: P(BL, { x: -38, y: 32, t: 108, tw: 1, h: -10, af: [-150, -170], ab: [-60, -20], b: 176, lf: [22, 0], lb: [-10, 0], c: -40, cl: 0.9 }), L: P(BR, { x: 22, y: 44, t: 46, tw: 0.4, h: 10, af: [40, 60], ab: 'grip', b: 66, lf: [22, 0], lb: [-20, 6], c: 170, cl: 1.2 }) },
+      { k: 'smear', d: 0.08, lines: 1, W: P(BL, { x: 30, y: 34, t: 62, tw: 0.8, af: [120, 150], ab: [-20, 10], b: 150, sw: 170, lf: [26, 0], lb: [-24, 4], c: 176, cl: 1.4 }), L: P(BR, { x: -16, y: 36, t: 34, tw: 0.3, h: 10, af: [20, 30], ab: [0, 20], b: 30, lf: [26, 0], lb: [-22, 10], c: 170, cl: 1.3 }) },
+      { k: 'hit', d: 0.2, hit: [-12, 62, 26, 176, 'cut'], dust: [30, -1], W: P(BL, { x: 38, y: 34, t: 58, tw: 1, af: [172, 178], ab: [10, 30], b: 178, lf: [28, 0], lb: [-28, 0], c: 178, cl: 1.4 }), L: P(BR, { x: -14, y: 45, t: 114, tw: 0.8, h: -24, af: [100, 140], ab: [150, 110], b: 130, lf: [14, 0], lb: [-6, 8], c: 10, cl: 1.2 }) },
+      { k: 'rec', d: 0.3, W: P(BL, { x: 32, y: 38, t: 72, tw: 0.3, af: [-140, -120], ab: [-70, -60], b: -150, lf: [18, 0], lb: [-18, 0], c: -150, cl: 1.1 }), L: P(BR, { x: -22, y: 30, t: 54, tw: 0.3, h: -20, af: [-60, -30], ab: [-50, -10], b: -40, lf: [20, 0], lb: [-14, 0], c: -40, cl: 1 }) },
+      { k: 'land', d: 0.24, W: P(mir(CL), { }), L: P(mir(CR), { y: 37, t: 72 }) }
+    ] },
+    // 3. Feint over Guard, from back to back: the blade goes up on one side for him to look at, and the heel comes up on the other
+    { id: 'heel', cls: 'FG', from: 'C', to: 'A', swap: false, fr: [
+      { k: 'wind', d: 0.28, W: P(CL, { x: -28, y: 36, t: 70, tw: -0.9, af: [-20, 10], ab: [-60, -20], b: 20, lf: [14, 0], lb: [-12, 0], c: -100, cl: 0.9 }), L: P(CR, { x: 24, y: 42, t: 90, tw: 1, af: [60, 100], ab: [120, 100], b: 110, lf: [8, 0], lb: [-10, 0], c: -40, cl: 1 }) },
+      { k: 'wind', d: 0.22, W: P(CL, { x: -38, y: 42, t: 62, tw: -0.6, af: [40, 70], ab: [-40, 0], b: 60, lf: [2, 0], lb: [16, 34], c: -60, cl: 0.8 }), L: P(AR, { x: 16, y: 40, t: 96, tw: 0.6, h: 10, af: [60, 96], ab: 'grip', b: 104, lf: [14, 0], lb: [-14, 0], c: -20, cl: 1.2 }) },
+      { k: 'smear', d: 0.08, lines: 1, W: P(CL, { x: -38, y: 42, t: 36, tw: -0.4, af: [110, 125], ab: [-30, 0], b: 138, sw: 90, lf: [4, 0], lb: [-30, 34], c: -150, cl: 1.1 }), L: P(AR, { x: 16, y: 40, t: 98, tw: 0.6, h: 14, af: [64, 98], ab: 'grip', b: 104, lf: [14, 0], lb: [-14, 0], c: -40, cl: 1.1 }) },
+      { k: 'hit', d: 0.2, hit: [8, 58, 22, 20, 'block'], W: P(CL, { x: -38, y: 44, t: 30, tw: -0.3, h: 20, af: [100, 112], ab: [-20, 10], b: 124, lf: [2, 0], lb: [-44, 56], c: -170, cl: 1.2 }), L: P(AR, { x: 20, y: 60, t: 46, tw: 0.3, h: -20, af: [30, 50], ab: [10, 30], b: 70, lf: [22, -18, 1], lb: [12, -28, 1], c: 10, cl: 1.3 }) },
+      { k: 'rec', d: 0.26, lines: 1, W: P(AL, { x: -54, y: 38, t: 80, tw: 0.6, af: [-80, -40], ab: [-110, -60], b: -10, lf: [18, 0], lb: [-10, 0], c: -60, cl: 1 }), L: P(AR, { x: 54, y: 56, t: 70, tw: 0.3, r: 16, h: -10, af: [10, 40], ab: [-10, 20], b: 60, lf: [16, -30, 1], lb: [-4, -36, 1], c: 10, cl: 1.4 }) },
+      { k: 'land', d: 0.26, dust: [56, 1], W: P(AL, { }), L: P(AR, { y: 34, t: 62, lf: [18, 0], lb: [-16, 0], c: 20, cl: 1.2 }) }
+    ] }
+  ]);
+})(globalThis.RIVAL);
+;
+// ---- v2/src/beats/moves_gs.js ----
+// SHOW ME MY RIVAL 2.0 - Beats, Guard over Strike: the loser commits first and biggest, the winner barely moves and answers at once.
+(function (R) {
+  'use strict';
+  var S = R.Beats.stances;
+  function P(base, o) { var q = {}, k; for (k in base) q[k] = base[k]; for (k in o) q[k] = o[k]; return q; }
+  function mir(p) { return P(p, { x: -p.x, f: -(p.f || 1) }); }
+  var AL = S.A, AR = mir(S.A), BL = S.B, BR = mir(S.B), CL = S.C, CR = mir(S.C);
+  R.Beats.add([
+    // 1. Riposte, from apart: a long lunge dies on a blade that only stood up; the answer comes back down the same line
+    { id: 'riposte', cls: 'GS', from: 'A', to: 'B', swap: false, fr: [
+      { k: 'wind', d: 0.3, W: P(AL, { y: 42 }), L: P(AR, { x: 68, y: 31, t: 68, tw: 0.6, af: [-135, -20], ab: [-150, -100], b: 4, lf: [21, 0], lb: [-7, 0], c: -40, cl: 0.8 }) },
+      { k: 'pre', d: 0.24, lines: -1, W: P(AL, { y: 42, t: 86, af: [-45, 5], ab: [-100, -85], b: 92, sw: 34 }), L: P(AR, { x: 36, y: 36, t: 55, tw: 0.1, h: 12, af: [10, 10], ab: [172, 180], b: 12, lf: [30, 0], lb: [-38, 0], c: 176, cl: 1.4 }), dust: [70, 1] },
+      { k: 'smear', d: 0.08, W: P(AL, { x: -46, y: 40, t: 70, af: [20, 0], ab: [-140, -120], b: -6, sw: -98, lf: [24, 0], lb: [-27, 0], c: 170, cl: 1.1 }), L: P(AR, { x: 36, y: 35, t: 60, h: 0, af: [-10, -10], ab: [172, 180], b: -4, lf: [30, 0], lb: [-38, 0], c: 176, cl: 1.2 }) },
+      { k: 'hit', d: 0.2, hit: [33, 68, 22, 4], W: P(AL, { x: -44, y: 38, t: 64, af: [14, 2], ab: [-150, -160], b: 4, lf: [22, 0], lb: [-29, 0], c: 175, cl: 1.2 }), L: P(AR, { x: 38, y: 32, t: 90, tw: 0.7, h: -28, af: [-40, -75], ab: [150, 110], b: -48, lf: [32, 0], lb: [-36, 0], c: 10, cl: 1.1 }) },
+      { k: 'rec', d: 0.3, W: P(AL, { x: -36, y: 41, t: 76, tw: 0.4, af: [-10, 40], ab: 'grip', b: 48, lf: [14, 0], lb: [-15, 0], c: -140, cl: 1 }), L: P(AR, { x: 34, y: 26, t: 48, tw: 0.3, h: 22, af: [-70, -30], ab: [-80, -110], b: -18, lf: [22, 0], lb: [-30, 0], c: -60, cl: 0.9 }) },
+      { k: 'land', d: 0.25, W: P(BL, { }), L: P(BR, { y: 38, t: 70 }) }
+    ] },
+    // 2. Turned aside, from the bind: he heaves down with everything, the other swings away like a door on its hinge foot;
+    //    the blow buries itself where he stood, and a rising cut lifts the bent body and throws it back the way it came
+    { id: 'turnaside', cls: 'GS', from: 'B', to: 'A', swap: false, fr: [
+      { k: 'wind', d: 0.3, W: P(BL, { y: 39, t: 72 }), L: P(BR, { x: 38, y: 47, t: 104, tw: 0.3, af: [80, 110], ab: 'grip', b: 135, lf: [22, 0], lb: [-8, 0], c: -50, cl: 0.9 }) },
+      { k: 'pre', d: 0.24, lines: -1, W: P(BL, { x: -55, y: 47, t: 96, tw: 1, af: [-110, -130], ab: [-80, -60], b: -125, lf: [9, 0], lb: [-9, 0], c: -20, cl: 0.9 }), L: P(BR, { x: 25, y: 36, t: 45, tw: 0.2, h: 14, af: [-70, -80], ab: 'grip', b: -42, sw: -115, lf: [28, 0], lb: [-21, 3], c: 150, cl: 1.3 }) },
+      { k: 'smear', d: 0.08, W: P(BL, { x: -46, y: 36, t: 62, tw: 0.3, af: [10, 30], ab: [-160, -170], b: 45, sw: 170, lf: [24, 0], lb: [-18, 0], c: 178, cl: 1.2 }), L: P(BR, { x: 28, y: 40, t: 58, h: -5, af: [-60, -60], ab: [-90, -40], b: -30, lf: [28, 0], lb: [-20, 3], c: 150, cl: 1 }) },
+      { k: 'hit', d: 0.2, hit: [34, 80, 24, 28], W: P(BL, { x: -40, y: 38, t: 58, tw: 0.3, af: [10, 20], ab: [-170, -160], b: 25, lf: [18, 0], lb: [-24, 0], c: 176, cl: 1.3 }), L: P(BR, { x: 36, y: 56, r: 25, t: 108, tw: 0.8, h: -20, af: [70, 20], ab: [30, -20], b: 150, lf: [16, -30, 1], lb: [-6, -42, 1], c: -10, cl: 1.3 }) },
+      { k: 'rec', d: 0.3, W: P(AL, { x: -50, y: 44, t: 88, af: [40, 70], ab: [-100, -80], b: 62, lf: [4, 0], lb: [-14, 0], c: -150, cl: 1 }), L: P(AR, { x: 60, y: 30, t: 60, tw: 0.5, h: 10, af: [-60, -30], ab: [-95, -85], b: 20, lf: [20, 0], lb: [-16, 0], c: 20, cl: 1.2 }), dust: [72, 1] },
+      { k: 'land', d: 0.25, W: P(AL, { }), L: P(AR, { y: 40, t: 74 }) }
+    ] },
+    // 3. Blind, from back to back: he spins with a great cut at the turned back; the blade drops behind the shoulders and stops it
+    //    unseen; then the turn, inside his arms, hilt first into the body
+    { id: 'blind', cls: 'GS', from: 'C', to: 'B', swap: false, fr: [
+      { k: 'wind', d: 0.3, W: P(CL, { y: 42, af: [-70, -110], b: -78 }), L: P(CR, { f: -1, x: 38, y: 36, t: 80, tw: 1, af: [120, 160], ab: 'grip', b: 190, lf: [22, 0], lb: [-12, 0], c: 60, cl: 1.2 }) },
+      { k: 'pre', d: 0.34, W: P(CL, { y: 43, t: 86, h: 8, af: [98, 178], ab: [-90, -80], b: -94, c: -80, cl: 0.9 }), L: P(CR, { f: -1, x: 36, y: 38, t: 68, tw: 0.3, af: [70, 58], ab: 'grip', b: -30, sw: -180, lf: [26, 0], lb: [-14, 0], c: 170, cl: 1.3 }) },
+      { k: 'smear', d: 0.08, W: P(CL, { f: 1, x: -24, y: 38, t: 66, tw: 0.8, af: [-30, -10], ab: [-150, -120], b: 125, sw: 95, lf: [8, 0], lb: [-12, 0], c: 120, cl: 1.2 }), L: P(CR, { f: -1, x: 40, y: 41, t: 96, tw: 0.5, af: [100, 120], ab: [70, 90], b: 140, lf: [26, 0], lb: [-14, 0], c: 170, cl: 1 }) },
+      { k: 'hit', d: 0.2, hit: [36, 50, 20, 0], W: P(CL, { f: 1, x: -12, y: 31, t: 44, tw: 0.2, af: [-14, -2], ab: [-165, -175], b: 150, lf: [16, 0], lb: [-24, 0], c: 176, cl: 1.3 }), L: P(CR, { f: -1, x: 47, y: 47, t: 68, tw: 0.2, h: 42, af: [165, 150], ab: [150, 200], b: 135, lf: [30, 5], lb: [-3, 0], c: 10, cl: 1.2 }) },
+      { k: 'rec', d: 0.3, W: P(BL, { x: -24, y: 40, t: 74, af: [0, 50], b: 70, lf: [10, 0], lb: [-14, 0], c: -150, cl: 1 }), L: P(BR, { x: 36, y: 34, t: 60, h: 15, af: [-40, 20], ab: [-70, -120], b: 80, lf: [18, 0], lb: [-12, 0], c: -50, cl: 1 }) },
+      { k: 'land', d: 0.25, W: P(BL, { }), L: P(BR, { y: 39, t: 72 }) }
+    ] }
+  ]);
+})(globalThis.RIVAL);
+;
+// ---- v2/src/beats/moves_sf.js ----
+(function (R) {
+  'use strict';
+  var S = R.Beats.stances;
+  function P(base, o) { var q = {}, k; for (k in base) q[k] = base[k]; for (k in o) q[k] = o[k]; return q; }
+  function mir(p) { return P(p, { x: -p.x, f: -(p.f || 1) }); }
+  // feet given as places in the world (fx front, bx back; fh, bh heights), so a planted foot can be seen to stay where it was
+  function Q(base, o) {
+    var q = P(base, o), f = q.f || 1;
+    if (o.fx !== undefined) q.lf = [(o.fx - q.x) * f, o.fh || 0];
+    if (o.bx !== undefined) q.lb = [(o.bx - q.x) * f, o.bh || 0];
+    delete q.fx; delete q.bx; delete q.fh; delete q.bh; return q;
+  }
+  var AL = S.A, AR = mir(S.A), BL = S.B, BR = mir(S.B), CL = S.C, CR = mir(S.C);
+  R.Beats.add([
+    // 1. Strike over Feint, from apart. He comes in on a false step, his point drawing circles; the other sinks onto the back leg,
+    //    goes through under the circling point in one stride with the blade trailing flat across his belly, and stands up beyond him.
+    { id: 'pass', cls: 'SF', from: 'A', to: 'C', swap: true, fr: [
+      { k: 'wind', d: 0.28, W: Q(AL, { x: -62, y: 36, t: 66, tw: 0.5, h: 14, af: [-95, -150], b: 150, bl: 36, fx: -46, bx: -73, c: -60, cl: 0.8 }),
+        L: Q(AR, { x: 46, y: 46, t: 92, tw: 0.2, af: [25, 60], ab: [-150, -120], b: 80, sw: 150, bl: 40, fx: 28, bx: 58, c: -70, cl: 0.9 }) },
+      { k: 'wind', d: 0.24, W: Q(AL, { x: -67, y: 27, t: 44, tw: 0.7, h: 30, af: [-110, -165], b: 160, bl: 30, fx: -46, bx: -73, c: -20, cl: 0.7 }), dust: [-74, -1],
+        L: Q(AR, { x: 26, y: 43, t: 80, tw: 0.2, af: [20, 10], ab: [170, 130], b: 12, sw: -100, bl: 40, fx: 6, bx: 42, c: 170, cl: 0.8 }) },
+      { k: 'smear', d: 0.08, lines: 1, W: Q(AL, { x: 44, y: 31, t: 32, tw: 0.3, h: 30, af: [178, 180], ab: [-10, 20], b: 181, bl: 92, sw: 11, fx: 72, bx: 16, bh: 5, c: 180, cl: 1.4 }),
+        L: Q(AR, { x: 4, y: 47, t: 94, tw: 0.3, af: [60, 80], ab: [160, 120], b: 84, fx: -6, bx: 16, c: 150, cl: 0.8 }) },
+      { k: 'hit', d: 0.2, hit: [-6, 55, 24, 4], dust: [30, -1],
+        W: Q(AL, { x: 54, y: 28, t: 40, tw: 0.4, h: 26, af: [150, 140], ab: [-30, 10], b: 124, fx: 80, bx: 27, c: 178, cl: 1.3 }),
+        L: Q(AR, { x: -6, y: 50, t: 36, tw: 0.3, h: -40, af: [-30, -70], ab: [-140, -100], b: -110, fx: -14, bx: 4, bh: 7, c: 20, cl: 1.2 }) },
+      { k: 'rec', d: 0.32, W: Q(AL, { x: 36, y: 38, t: 70, tw: 0.2, af: [-150, -120], ab: [-70, -40], b: -100, fx: 50, bx: 24, c: -150, cl: 1 }),
+        L: Q(AR, { x: -16, y: 24, t: 50, tw: -0.2, h: -30, af: [-60, -80], ab: [-120, -70], b: -75, bl: 30, fx: -32, bx: -4, c: -30, cl: 1 }) },
+      { k: 'land', d: 0.25, W: P(mir(CL), {}), L: P(mir(CR), { y: 40, t: 74 }) }
+    ] },
+    // 2. Strike over Feint, from the bind. He slips his blade off the cross to come round; the other puts a shoulder into him,
+    //    goes up tall with both hands and brings the whole blade straight down. He is beaten to a knee and skids off to arm's length.
+    { id: 'cleave', cls: 'SF', from: 'B', to: 'A', swap: false, fr: [
+      { k: 'wind', d: 0.26, dust: [-48, -1],
+        W: Q(BL, { x: -17, y: 37, t: 54, tw: 0.9, h: 20, af: [60, 100], b: 100, fx: -2, bx: -46, c: 175, cl: 1 }),
+        L: Q(BR, { x: 40, y: 45, t: 108, tw: 0.4, h: 10, af: [-40, -80], ab: [140, 100], b: -110, sw: -110, bl: 34, fx: 22, fh: 7, bx: 50, c: 10, cl: 1 }) },
+      { k: 'wind', d: 0.3,
+        W: Q(BL, { x: -32, y: 50, t: 98, tw: 0.2, h: -8, af: [80, 110], b: 150, fx: -18, bx: -46, c: -80, cl: 1.1 }),
+        L: Q(BR, { x: 46, y: 42, t: 100, tw: 0.5, af: [-20, 40], ab: [-150, -170], b: 70, fx: 30, bx: 58, c: 0, cl: 0.8 }) },
+      { k: 'smear', d: 0.08,
+        W: Q(BL, { x: -20, y: 36, t: 54, tw: 0.3, h: 14, af: [-6, -14], b: -22, sw: -176, fx: 12, bx: -46, c: 120, cl: 1.2 }),
+        L: Q(BR, { x: 47, y: 38, t: 96, tw: 0.5, af: [40, 70], ab: [-150, -170], b: 150, fx: 30, bx: 58, c: -20, cl: 0.8 }) },
+      { k: 'hit', d: 0.22, hit: [46, 40, 26, -58], dust: [-40, -1, 70, 1],
+        W: Q(BL, { x: -12, y: 29, t: 34, tw: 0.3, h: 32, af: [-12, -16], b: -30, fx: 14, bx: -46, c: 125, cl: 1.1 }),
+        L: Q(BR, { x: 58, y: 22, t: 70, tw: 0.4, h: -36, af: [150, 110], ab: [-150, -100], b: 60, fx: 40, bx: 70, c: 90, cl: 1.3 }) },
+      { k: 'rec', d: 0.3, dust: [44, -1],
+        W: Q(BL, { x: -44, y: 37, t: 68, tw: 0.3, af: [-60, -40], b: -38, fx: -26, bx: -60, c: -150, cl: 1 }),
+        L: Q(BR, { x: 64, y: 28, t: 58, tw: 0.3, h: 10, af: [-50, 10], ab: [-110, -80], b: 98, fx: 46, bx: 76, c: 160, cl: 1.1 }) },
+      { k: 'land', d: 0.25, W: P(AL, {}), L: P(AR, { y: 40, t: 76 }) }
+    ] },
+    // 3. Strike over Feint, back to back. He starts a turn the long way round with his blade wheeling overhead; the other turns
+    //    the short way, flat and level at the height of the chest. He gets his blade in the way with his back bent over it, and they lock.
+    { id: 'turncut', cls: 'SF', from: 'C', to: 'B', swap: false, fr: [
+      { k: 'wind', d: 0.26,
+        W: Q(CL, { x: -24, y: 38, t: 72, tw: -0.9, h: 10, af: [-20, 40], ab: [-30, 10], b: 60, bl: 36, fx: -36, bx: -16, c: -120, cl: 0.9 }),
+        L: Q(CR, { x: 27, y: 49, t: 90, tw: -0.9, af: [70, 110], ab: [40, 100], b: 150, sw: 140, bl: 40, fx: 36, bx: 16, bh: 6, c: -60, cl: 1 }) },
+      { k: 'wind', d: 0.24,
+        W: Q(BL, { x: -30, y: 33, t: 104, tw: 1, h: -16, af: [170, 150], ab: [-170, 160], b: 172, bl: 32, fx: -16, bx: -38, c: -20, cl: 1 }),
+        L: Q(BR, { x: 27, y: 50, t: 86, tw: 1, af: [100, 70], ab: [60, 100], b: 20, sw: -130, bl: 40, fx: 16, bx: 40, bh: 12, c: -150, cl: 1.2 }) },
+      { k: 'smear', d: 0.08, lines: 1,
+        W: Q(BL, { x: -31, y: 37, t: 70, tw: 0.9, h: 10, af: [10, 2], ab: [176, 170], b: 0, bl: 58, sw: -32, fx: -16, bx: -48, c: 150, cl: 1.4 }),
+        L: Q(BR, { x: 33, y: 45, t: 108, tw: 0.6, af: [10, 40], ab: 'grip', b: 62, fx: 16, bx: 50, bh: 3, c: -160, cl: 1 }) },
+      { k: 'hit', d: 0.2, hit: [35, 63, 14, 0, 'block'], dust: [56, 1],
+        W: Q(BL, { x: -30, y: 35, t: 62, tw: 0.9, h: 14, af: [10, 2], ab: [174, 168], b: 0, bl: 37, fx: -16, bx: -50, c: 176, cl: 1.4 }),
+        L: Q(BR, { x: 38, y: 40, t: 125, tw: 0.4, h: -20, af: [-50, -20], ab: 'grip', b: 99, bl: 48, fx: 16, bx: 54, c: 0, cl: 1.3 }) },
+      { k: 'rec', d: 0.3,
+        W: Q(BL, { x: -29, y: 38, t: 68, tw: 0.6, af: [12, 40], b: 34, fx: -16, bx: -48, c: -160, cl: 1.1 }),
+        L: Q(BR, { x: 34, y: 39, t: 100, tw: 0.5, af: [30, 70], b: 100, fx: 16, bx: 50, c: -50, cl: 1 }) },
+      { k: 'land', d: 0.25, W: P(BL, {}), L: P(BR, {}) }
+    ] }
+  ]);
+})(globalThis.RIVAL);
+;
+// ---- v2/src/beats/moves_tie.js ----
+// SHOW ME MY RIVAL 2.0 - the same blow from both: three ways two equal blades meet. Written like every move: W starts on the left.
+(function (R) {
+  'use strict';
+  var S = R.Beats.stances;
+  function P(base, o) { var q = {}, k; for (k in base) q[k] = base[k]; for (k in o) q[k] = o[k]; return q; }
+  function mir(p) { return P(p, { x: -p.x, f: -(p.f || 1) }); }
+  function both(k, d, w, l, more) { var f = { k: k, d: d, W: w, L: mir(P(w, l || {})) }, n; for (n in more || {}) f[n] = more[n]; return f; }
+  var AL = S.A, BL = S.B, CL = S.C;
+  R.Beats.add([
+    // apart: both coil, both come, and the blades stop each other in the middle
+    { id: 'clash', cls: 'T', from: 'A', to: 'B', swap: false, fr: [
+      both('wind', 0.3, P(AL, { x: -66, y: 33, t: 60, tw: 0.7, af: [-150, -165], b: 160, bl: 38, lf: [18, 0], lb: [-16, 0], c: -50, cl: 0.8 }), { y: 36, t: 66 }),
+      both('smear', 0.08, P(AL, { x: -38, y: 36, t: 56, af: [20, 44], b: 62, sw: -98, lf: [24, 0], lb: [-24, 3], c: 176, cl: 1.3 }), { b: 56, sw: -104 }),
+      both('hit', 0.2, P(AL, { x: -35, y: 38, t: 64, af: [16, 54], b: 60, lf: [22, 0], lb: [-22, 0], c: 172, cl: 1.2 }), { t: 68, b: 55 }, { hit: [0, 84, 17, 90, 'block'], dust: [-58, -1, 58, 1] }),
+      both('rec', 0.26, P(AL, { x: -37, y: 43, t: 90, af: [30, 72], b: 72, lf: [16, 0], lb: [-14, 0], c: -40, cl: 1 }), { t: 86, y: 41 }),
+      both('land', 0.22, BL)
+    ] },
+    // in the bind: both give at once, and both go through to the other's side
+    { id: 'breakpast', cls: 'T', from: 'B', to: 'C', swap: true, fr: [
+      both('wind', 0.3, P(BL, { x: -29, y: 35, t: 62, af: [20, 66], b: 66, lf: [15, 0], lb: [-19, 0], c: -140, cl: 1 }), { y: 37 }),
+      both('smear', 0.08, P(BL, { x: 12, y: 35, t: 48, tw: 0.2, af: [-12, -4], ab: [172, 164], b: -4, sw: -68, lf: [24, 0], lb: [-24, 3], c: 178, cl: 1.4 }), { b: 2, y: 37 }, { front: 'L' }),
+      both('hit', 0.2, P(BL, { x: 40, y: 33, t: 46, tw: 0.2, af: [2, -4], ab: [176, 168], b: -3, lf: [24, 0], lb: [-28, 0], c: 178, cl: 1.4 }), { t: 52, b: 4 }, { hit: [0, 50, 22, 0, 'block'], dust: [14, -1, -14, 1] }),
+      both('rec', 0.28, P(BL, { x: 32, y: 40, t: 72, af: [-70, -56], ab: [-100, -80], b: -56, lf: [16, 0], lb: [-12, 0], c: -130, cl: 1.1 }), { t: 76 }),
+      both('land', 0.22, mir(CL))
+    ] },
+    // back to back: both turn with the same cut, the blades meet, and it throws them apart
+    { id: 'spinapart', cls: 'T', from: 'C', to: 'A', swap: false, fr: [
+      both('wind', 0.26, P(CL, { y: 37, t: 72, af: [-150, -165], ab: [-60, -30], b: -170, bl: 38, c: -40, cl: 0.9 }), { y: 39 }),
+      both('wind', 0.14, { x: -32, f: 1, y: 37, t: 70, tw: 0.9, af: [150, 172], ab: [-140, -110], b: 176, bl: 38, lf: [14, 0], lb: [-12, 0], c: -10, cl: 1.1 }, { t: 74 }),
+      both('smear', 0.08, { x: -37, f: 1, y: 38, t: 64, tw: 0.4, af: [8, 30], ab: 'grip', b: 38, sw: -138, lf: [18, 0], lb: [-18, 0], c: 160, cl: 1.3 }, { b: 32 }),
+      both('hit', 0.2, { x: -36, f: 1, y: 39, t: 68, tw: 0.4, af: [8, 34], ab: 'grip', b: 40, lf: [18, 0], lb: [-18, 0], c: 150, cl: 1.2 }, { b: 34, t: 72 }, { hit: [0, 70, 19, 90, 'block'] }),
+      both('rec', 0.3, { x: -56, f: 1, y: 35, t: 98, tw: 0.4, af: [50, 86], ab: [-150, -120], b: 96, lf: [20, 0], lb: [-8, 0], c: 14, cl: 1.2 }, { t: 94, b: 88 }, { dust: [-34, 1, 34, -1] }),
+      both('land', 0.24, AL)
+    ] }
+  ]);
+})(globalThis.RIVAL);
+;
+// ---- v2/src/beats/places7.js ----
+// SHOW ME MY RIVAL 2.0 - the places of fight 7 (R.Places7), in the one poster look of R.Beats.
+// Four arenas, one for each form, and the six rooms as they are seen when one of them breaks into an arena:
+// never the way fights 1 to 6 showed them, always from inside the room's own big object.
+//   var place = R.Places7.arena('duel');                    // 'hunt' | 'duel' | 'liar' | 'cruel'
+//   var st = R.Beats.stage({ W: 180, H: 240, place: place });
+//   place.slip('bell', { x: 12, y: 44, ang: 72, side: 1 }); // the room tears in along the line of a blow; side 1 = the room stands on the right
+//   place.close();                                          // the tear shuts and leaves the arena one step further broken (place.broken 0..3)
+//   place.moon(true);                                       // stage 6 after a differing sixth ending: the Blood Moon stands behind the arena
+// A tear is two flat grounds in two palettes with one hard edge. Nothing fades. The fighters keep their ink on both sides.
+(function (R) {
+  'use strict';
+  var M = Math, DEG = M.PI / 180;
+  var OPEN = 0.08, STEPS = 3;                                                                 // three drawings to open, three to shut
+
+  // ------------------------------------------------------------------ the six rooms, each in four colours of its own
+  var ROOMS = {
+    // the Nave stood on end: you fight on the inside of his doors, and the church goes up from them like a well
+    nave: {
+      pal: { paper: '#8d9db3', mid: '#4f5d75', ink: '#0d1118', accent: '#f1c463' },
+      back: function (d) {
+        var i, r; d.fill('mid');
+        for (i = 0; i < 6; i++) { r = 190 - i * 30; d.disc(0, 150, r, i % 2 ? 'mid' : 'paper', 0.4); }
+        d.box(-3, 110, 6, 400, 'accent', 0.4);                                                // the line of evening between the doors, now overhead
+        for (i = 0; i < 7; i++) { r = 150 - i * 19; d.box(-r - 2, 18 + i * 17, 3, 9 - i, 'accent', 0.6); d.box(r - 1, 18 + i * 17, 3, 9 - i, 'accent', 0.6); }   // the candles, climbing
+        d.box(-600, -200, 1200, 200, 'ink'); d.box(-1, -200, 2, 200, 'accent');                // the doors under your feet, and the gap between them
+      }
+    },
+    // the Bell Tower from inside the bell: bronze all round, the clapper over your heads, the night under your feet
+    bell: {
+      pal: { paper: '#d39a3c', mid: '#8f5c1d', ink: '#170f08', accent: '#cfdcea' },
+      back: function (d) {
+        d.fill('mid'); d.disc(0, 30, 205, 'paper', 0.5); d.disc(0, 20, 150, 'mid', 0.5); d.disc(0, 14, 128, 'paper', 0.5);
+        d.box(-4, 96, 8, 400, 'ink', 0.7); d.disc(0, 92, 24, 'ink', 0.7);                      // the clapper
+        d.box(-600, -200, 1200, 200, 'accent');                                               // the mouth of the bell: you stand on the night
+        d.box(-26, -200, 52, 150, 'ink'); d.tri(-34, -50, 34, -50, 0, -18, 'ink');             // the tower, far below, seen from above its roof
+      }
+    },
+    // the Kiln from inside the fire, looking out at the cold room
+    kiln: {
+      pal: { paper: '#fff1b8', mid: '#e8a445', ink: '#190d0a', accent: '#35435e' },
+      back: function (d) {
+        var i, x; d.fill('paper');
+        for (i = 0; i < 9; i++) { x = -260 + i * 62 + (i * 37 % 17); d.tri(x - 34, 0, x + 34, 0, x + (i % 2 ? 14 : -12), 120 + (i * 53 % 70), 'mid', 0.6); }
+        d.box(-44, 0, 88, 62, 'accent', 0.35); d.disc(0, 62, 44, 'accent', 0.35);               // the oven's mouth, and the dark you came from
+        for (i = 0; i < 5; i++) d.tri(-30 + i * 14, 106, -26 + i * 14, 106, -28 + i * 14, 70 + (i * 29 % 16), 'ink', 0.35);   // the blades still hang there
+        d.floor('ink');
+      }
+    },
+    // the Wake from inside the coffin: boards all round, and the morning in the gap of the lid
+    wake: {
+      pal: { paper: '#c9c2b2', mid: '#7b7366', ink: '#12100e', accent: '#ffffff' },
+      back: function (d) {
+        var i; d.fill('mid');
+        for (i = -6; i <= 6; i++) d.box(i * 44 - 1, 0, 2, 400, 'ink', 0.8);                     // the boards
+        d.poly([-400, 128, 400, 100, 400, 400, -400, 400], 'ink', 0.8); d.poly([-400, 128, 400, 100, 400, 118, -400, 134], 'accent', 0.8);   // the lid, ajar
+        d.box(52, 0, 7, 122, 'paper', 0.9);                                                   // the strap comes down through the gap
+        d.floor('ink');
+      }
+    },
+    // the Feast from under the table: the cloth hangs like a sky, the chairs stand like a wood, and it drips
+    feast: {
+      pal: { paper: '#efe8d8', mid: '#b5a88f', ink: '#0d0b0b', accent: '#8e1522' },
+      back: function (d) {
+        var i, x; d.fill('paper');
+        for (i = 0; i < 8; i++) { x = -310 + i * 86; d.poly([x, 400, x + 86, 400, x + 86, 96, x + 43, 70 + (i * 31 % 18), x, 96], i % 2 ? 'mid' : 'paper', 0.5); }   // the cloth, in folds
+        for (i = 0; i < 7; i++) { x = -246 + i * 82; d.box(x, 0, 5, 84, 'ink', 0.7); d.box(x + 30, 0, 5, 84, 'ink', 0.7); d.box(x - 3, 80, 41, 6, 'ink', 0.7); }    // chairs nobody sits on
+        d.box(-600, 118, 1200, 400, 'ink', 0.9);                                              // the board of the table, close over your heads
+        d.box(30, 0, 2, 118, 'accent', 0.9); d.disc(31, 0, 13, 'accent', 0.9);                 // somebody's cup is running over
+        d.floor('ink');
+      }
+    },
+    // the Blood Moon, stood upon: the stone with its three eyes is the ground, and the hill of flowers hangs in the sky
+    moon: {
+      pal: { paper: '#bdb7b4', mid: '#847d7c', ink: '#131012', accent: '#c8141c' },
+      back: function (d) {
+        d.fill('mid'); d.disc(0, 138, 50, 'accent', 0.25); d.disc(0, 138, 45, 'paper', 0.25);   // the hill you fought on, far off, in its red ring
+        d.disc(-17, 142, 5, 'ink', 0.25); d.disc(0, 148, 6, 'ink', 0.25); d.disc(17, 142, 5, 'ink', 0.25);   // it has the three eyes now
+      }
+    }
+  };
+  var ROOM_KEYS = ['paper', 'mid', 'ink', 'accent'];
+  function painter(d, pre) {                                                                  // the same brush, dipped in one room's colours
+    function c(n) { return pre + n; }
+    return { fill: function (n) { d.fill(c(n)); }, box: function (x, y, w, h, n, k) { d.box(x, y, w, h, c(n), k); }, disc: function (x, y, r, n, k) { d.disc(x, y, r, c(n), k); },
+      tri: function (a, b, e, f, g, h, n, k) { d.tri(a, b, e, f, g, h, c(n), k); }, poly: function (p, n, k) { d.poly(p, c(n), k); }, floor: function (n) { d.floor(c(n)); }, W: d.W, H: d.H };
+  }
+
+  // ------------------------------------------------------------------ the four arenas. n = how often a room has broken in (0..3)
+  var ARENAS = {
+    // the hunt: the look's own steps. Every slip takes stairs away, then the sun
+    hunt: {
+      pal: { paper: '#e9e2cf', mid: '#a9a089', ink: '#141112', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#c8141c', edge: '#141112', gone: '#f7f4ec' },
+      back: function (d, cam, n) {
+        var i, x; d.fill('paper');
+        d.disc(40, 132, 78, 'accent', 0.25);
+        if (n === 2) { d.box(-300, 126, 700, 5, 'paper', 0.25); d.box(-300, 152, 700, 2, 'paper', 0.25); }   // the sun, cut twice
+        if (n > 2) d.disc(40, 132, 71, 'paper', 0.25);                                           // and then only where it was
+        for (i = 0; i < 9; i++) {
+          x = -260 + i * 46;
+          if (!n) { d.box(x, i * 15 - 8, 46 * (9 - i) + 400, 15, 'mid', 0.5); continue; }
+          if ((i * 4 + 1) % 9 < n * 3 - 1) continue;                                             // stairs that are no longer there
+          d.box(x, i * 15 - 8, 46, 15, 'mid', 0.5); if (n < 3) d.box(x + 46, i * 15 - 8, 46 * (8 - i) + 400, 5, 'mid', 0.5);
+        }
+        d.floor('ink');
+      }
+    },
+    // the duel: cold morning, and one sword as tall as the sky planted behind you both. Its guard is the only gold
+    duel: {
+      pal: { paper: '#e4e9ec', mid: '#a7b4bf', ink: '#11161d', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#d9a52b', edge: '#11161d', gone: '#f8f9f7' },
+      back: function (d, cam, n) {
+        d.fill('paper');
+        d.box(-600, 0, 1200, 9, 'mid', 0.25);                                                  // the far edge of the field
+        if (n < 3) {
+          d.poly([-13, -20, 13, -20, 13, n ? 74 : 152, -13, n ? 92 : 152], 'mid', 0.35); d.box(-1, -20, 2, n ? 76 : 172, 'paper', 0.35);
+          if (n) { d.poly([-13 + 9, 100, 13 + 9, 82, 13 + 9, 152, -13 + 9, 152], 'mid', 0.35); d.box(8, 96, 2, 56, 'paper', 0.35); }   // cut through once, and the upper half has slid
+          if (n < 2) d.box(-66 + (n ? 9 : 0), 152, 132, 9, 'accent', 0.35); else { d.box(9, 152, 66, 9, 'accent', 0.35); d.poly([-118, 0, -112, 8, -52, 30, -50, 21], 'accent', 0.35); }   // half the guard lies on the field
+          d.box(-5 + (n ? 9 : 0), 161, 10, 400, 'ink', 0.35);
+        } else { d.poly([-13, -20, 13, -20, 13, 20, -13, 34], 'mid', 0.35); d.poly([-118, 0, -112, 8, -52, 30, -50, 21], 'accent', 0.35); d.poly([60, 0, 64, 9, 132, 20, 131, 11], 'accent', 0.35); }
+        d.floor('ink');
+      }
+    },
+    // the liar: a painted sky that does not reach the edge of the picture. Behind it, bare canvas and the ropes it hangs from
+    liar: {
+      pal: { paper: '#cbd6c3', mid: '#82988a', ink: '#0f1512', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#f7f5ee', edge: '#0f1512', gone: '#f7f5ee' },
+      back: function (d, cam, n) {
+        var t = n === 1 ? 9 : 0, i;
+        function flat(x0, x1, y1, tilt, k) {                                                   // one painted cloth: a sun and a stair that are not there
+          d.poly([x0, -30, x1, -30 + tilt * 2, x1, y1 + tilt * 3, x0, y1], 'paper', k); d.disc((x0 + x1) / 2 - 20, y1 * 0.62 + tilt, (x1 - x0) * 0.17, 'mid', k);
+          for (i = 0; i < 4; i++) d.poly([x0, i * 13 - 6, x0 + (x1 - x0) * (0.7 - i * 0.14), i * 13 - 6 + tilt, x0 + (x1 - x0) * (0.7 - i * 0.14), i * 13 + 7 + tilt, x0, i * 13 + 7], 'mid', k);
+          d.box(x0 + 22, y1 - 2, 2, 400, 'ink', k); if (!tilt) d.box(x1 - 24, y1, 2, 400, 'ink', k); else d.poly([x1 - 24, y1 + tilt * 3, x1 - 22, y1 + tilt * 3, x1 - 4, y1 + 44, x1 - 6, y1 + 44], 'ink', k);
+        }
+        d.fill('accent');
+        for (i = -4; i < 5; i++) d.box(i * 70 + 20, 0, 3, 400, 'paper', 0.3);                   // the struts of the wall behind everything
+        if (n >= 2 && n < 3) flat(-120, 60, 112, 0, 0.35);                                      // the same sky again, smaller, behind the one that fell
+        if (n < 2) flat(-190, 96, 150, t, 0.5);
+        else if (n < 3) d.poly([-200, 0, 110, 0, 118, 12, -196, 16], 'paper', 0.5);            // the first cloth, on the floor
+        else { d.poly([-200, 0, 110, 0, 118, 12, -196, 16], 'paper', 0.5); d.poly([-130, 0, 70, 0, 66, 9, -126, 12], 'mid', 0.35); }
+        d.floor('ink');
+      }
+    },
+    // the Cruel: no light of its own. One white door a long way off. Every room that breaks in leaves another door, nearer
+    cruel: {
+      pal: { paper: '#5a1116', mid: '#33090c', ink: '#070304', blade: '#ffffff', mask: '#ffffff', red: '#e8222c', accent: '#f1ece0', edge: '#070304', gone: '#000000' },
+      back: function (d, cam, n) {
+        d.fill('paper'); d.box(-600, -40, 1200, 62, 'mid', 0.25);
+        d.box(-6, 8, 9, 30, 'accent', 0.25);
+        if (n > 0) { d.box(-92, 2, 17, 58, 'ink', 0.45); d.box(-90, 2, 13, 54, 'accent', 0.45); }
+        if (n > 1) { d.box(96, 0, 30, 98, 'ink', 0.7); d.box(99, 0, 24, 94, 'accent', 0.7); }
+        if (n > 2) { d.box(-44, 0, 60, 190, 'ink', 0.9); d.box(-39, 0, 50, 184, 'gone', 0.9); }   // the last one stands open, and there is nothing in it
+        d.floor('ink');
+      }
+    }
+  };
+
+  // ------------------------------------------------------------------ one arena as a place of R.Beats
+  function arena(form, o) {
+    o = o || {};
+    var A = ARENAS[form] || ARENAS.hunt, pal = {}, k, r, j, slip = null, scars = [], moon = !!o.moon, gun = o.gun ? { x: +o.gun.x || 0 } : null, whole = null, changed = false;
+    for (k in A.pal) pal[k] = A.pal[k];
+    for (r in ROOMS) for (j = 0; j < 4; j++) pal[r + '_' + ROOM_KEYS[j]] = ROOMS[r].pal[ROOM_KEYS[j]];
+
+    // every pixel on the tear's side of a line gets the other ground. shape(s, l): s = distance from the line towards the room, l = along it
+    function lay(d, cam, at, room, shape, edge) {
+      var W = d.W, H = d.H, a = at.ang * DEG, dx = M.cos(a), dy = -M.sin(a), nx = M.sin(a) * at.side, ny = M.cos(a) * at.side, x0 = d.X(at.x), y0 = d.Y(at.y), z = cam.z,
+        other = room ? d.layer(function () { ROOMS[room].back(painter(d, room + '_'), cam); }) : null, px = d.px(), gone = d.pal.gone, white = d.pal.blade, x, y, s, l, i;
+      for (y = 0, i = 0; y < H; y++) for (x = 0; x < W; x++, i++) {
+        s = ((x + 0.5 - x0) * nx + (y + 0.5 - y0) * ny) / z; l = ((x + 0.5 - x0) * dx + (y + 0.5 - y0) * dy) / z;
+        if (!shape(s, l)) continue;
+        px[i] = edge && s > -1.2 && s < 1.2 ? white : other ? other[i] : gone;
+      }
+    }
+    function taper(l, L) { l = 1 - M.abs(l) / L; return l > 0 ? l : 0; }
+    var SHAPES = [
+      function (s, l) { return M.abs(s) < 2.6 * taper(l, 52); },                                // the line of the blow, and it is white
+      function (s, l) { return s > -2 && s < 4 + 9 * taper(l, 260); },                          // it opens like a cut
+      function (s) { return s > -1 && s < 62; },                                               // a band of the other place
+      function (s) { return s > 0; }                                                           // half of each
+    ];
+    function scar(s, l) { return s >= 0 && s < 5 * taper(l, 170); }
+
+    var place = {
+      form: A === ARENAS[form] ? form : 'hunt', pal: pal, broken: M.max(0, M.min(3, o.broken | 0)),
+      back: function (d, cam) {
+        var i;
+        A.back(d, cam, place.broken, place);
+        if (gun) { d.poly([gun.x - 6, 0, gun.x + 7, 0, gun.x + 7, 3, gun.x - 2, 3, gun.x - 3, 6, gun.x - 6, 6], 'ink'); }   // the liar's handgun, lying on the floor from the first second
+        if (moon) lay(d, cam, { x: 0, y: 96, ang: 0, side: -1 }, 'moon', function (s) { return s > 0; }, false);      // stage 6: the sky above their heads is the other place
+        for (i = 0; i < scars.length; i++) lay(d, cam, scars[i], null, scar, false);
+        if (whole) lay(d, cam, { x: 0, y: 0, ang: 90, side: 1 }, whole, function () { return true; }, false);         // the walk back: the whole picture is the other place
+        if (slip && slip.step >= 0) lay(d, cam, slip, slip.room, SHAPES[slip.step], slip.step < 3);
+      },
+      update: function (dt) {
+        var s;
+        if (changed) { changed = false; if (!slip) return true; slip.t += dt; return true; }
+        if (!slip) return false;
+        slip.t += dt;
+        if (slip.shut === null) s = M.min(STEPS, M.floor(slip.t / OPEN));
+        else { s = STEPS - 1 - M.floor((slip.t - slip.shut) / OPEN); if (s < 0) { scars.push(slip); if (scars.length > 3) scars.shift(); if (place.broken < 3) place.broken++; slip = null; return true; } }
+        if (s === slip.step) return false;
+        slip.step = s; return true;
+      },
+      // a room breaks in. at: { x, y: where the blow lands (world), ang: the angle of the blow's line, 90 = upright, side: 1 the room on the right, -1 on the left }
+      slip: function (room, at) { at = at || {}; if (!ROOMS[room]) return 0; slip = { room: room, x: at.x || 0, y: at.y === undefined ? 44 : at.y, ang: at.ang === undefined ? 74 : at.ang, side: at.side < 0 ? -1 : 1, t: 0, shut: null, step: -1 }; return OPEN * STEPS; },
+      close: function () { if (slip && slip.shut === null) { slip.shut = slip.t; slip.step = -2; } return OPEN * STEPS; },
+      // the whole picture becomes one room (the fighters stay where they stand); show(null) gives the arena back
+      show: function (room) { whole = ROOMS[room] ? room : null; changed = true; },
+      slipping: function () { return slip ? slip.room : null; },
+      moon: function (on) { moon = on !== false; },
+      gun: function (x) { gun = x === false ? null : { x: +x || 0 }; },                          // gun(0) lays it at the middle, gun(false) takes it away
+
+      // for a checkpoint: stand the arena as it was after n slips, with their scars (list of { x, y, ang, side })
+      set: function (n, list) { place.broken = M.max(0, M.min(3, n | 0)); scars = (list || []).slice(-3); slip = null; },
+      scars: function () { return scars.map(function (q) { return { x: q.x, y: q.y, ang: q.ang, side: q.side }; }); }
+    };
+    return place;
+  }
+
+  // the walk back before the last stage: the six rooms in the order of fights 1 to 6, half a second each, then the arena again.
+  // A played part for a scene: yield* R.Places7.walk(sc, place, { skip: true, each: function (room, i) { ...sound... } })
+  function* walk(sc, place, o) {
+    var order = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon'], i, t;
+    o = o || {};
+    for (i = 0; i < order.length; i++) {
+      place.show(order[i]); if (o.each) o.each(order[i], i);
+      for (t = 0; t < (o.sec || 0.5); t += 1 / 60) { yield 0; if (o.skip && sc && sc.tapped && sc.tapped()) { place.show(null); return false; } }
+    }
+    place.show(null); return true;
+  }
+
+  R.Places7 = { arena: arena, walk: walk, forms: ['hunt', 'duel', 'liar', 'cruel'], rooms: ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon'], look: { rooms: ROOMS, arenas: ARENAS } };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- v2/src/fights/_fights.js ----
 // SHOW ME MY RIVAL 2.0 - R.Fights: the list of fights the fight scene can play. See v2/INTERFACES.md.
 (function (R) {
@@ -5395,6 +6128,168 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   for (var n = 1; n <= 7; n++) make(n);
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 ;
+// ---- v2/src/fights/seven.js ----
+// SHOW ME MY RIVAL 2.0 - fight 7 on the screen: its stages one after another in the fight scene. The plan, the
+// numbers and what a fall costs are R.Seven (_seven.rule.js); this file is the chain and what is seen between stages.
+//   A run reaches it as the fight 'seven' (R.Game.run.order ends with it). Its stages come from the run's six
+//   endings. Opened alone for tests and films: ?fight=seven&endings=SSSSGS&stage=5
+//   A stage borrows place, music and played scenes from the fight its form or room registered (R.Seven.form / slip,
+//   field `fight`). Until that exists it stands in a plain place of its own, so the whole fight can be played today.
+//   Between stages: a slip tears in along the line of the last blow; a stage of the form comes back with a cut.
+//   A fall: you get up where the stage began. The last stage shows the six endings on his blows before it starts.
+(function (R) {
+  'use strict';
+  var S = R.Seven, NAME = { hunt: 'THE HUNT', duel: 'THE DUEL', liar: 'THE LIAR', cruel: 'THE CRUEL' };
+  var ROOM = { nave: 'THE NAVE', tower: 'THE BELL TOWER', kiln: 'THE KILN', wake: 'THE WAKE', feast: 'THE FEAST', moon: 'THE BLOOD MOON' };
+  var WORD = { S: 'KILL', G: 'SPARE', F: 'BETRAY' }, ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  // Plain places until the real ones are joined: three flat grounds and one accent, by form and by room.
+  var PLACE = {
+    hunt: { bg: [18, 16, 1], accent: 10 }, duel: { bg: [9, 27, 25], accent: 22 }, liar: { bg: [29, 28, 1], accent: 30 }, cruel: { bg: [2, 1, 1], accent: 17 },
+    nave: { bg: [5, 3, 1], accent: 21 }, tower: { bg: [7, 4, 2], accent: 24 }, kiln: { bg: [24, 15, 1], accent: 21 }, wake: { bg: [26, 25, 1], accent: 27 }, feast: { bg: [16, 15, 1], accent: 20 }, moon: { bg: [17, 3, 1], accent: 18 }
+  };
+  var def = { id: 'seven', seven: true }, wrapped = false, built = -1, was = null;
+
+  function query() { var q = ''; try { q = window.location.search || ''; } catch (e) { q = ''; } return q; }
+  function state() {
+    var G = R.Game, run = G && G.run, m, e;
+    if (!run) return null;
+    if (!run.seven) {
+      e = run.endings && run.endings.length >= 6 ? run.endings.slice(0, 6) : null;
+      if (!e) { m = /[?&]endings=([SGF]{6})/.exec(query()); e = (m ? m[1] : 'SSSSGS').split(''); }
+      var plan = S.of(e); m = /[?&]stage=([1-7])/.exec(query());
+      run.seven = { endings: e, form: S.begin(plan, G.rng), n: m ? Math.min(plan.stages.length, +m[1]) : 1, falls: 0, fallen: 0, carry: { hp: R.Cfg.hpP, max: R.Cfg.hpP, marks: run.marks, tears: { S: 0, G: 0, F: 0 } } };
+    }
+    return run.seven;
+  }
+  function wrap() {
+    var G = R.Game; if (wrapped || !G) return; wrapped = true;
+    var done = G.fightDone;
+    G.fightDone = function (d, over, ending, F) { if (d && d.seven) return stageDone(done, over, ending, F); return done.apply(G, arguments); };
+  }
+  function clear() { for (var k in def) if (k !== 'id' && k !== 'seven') delete def[k]; }
+  // Make `def` the stage the run stands in. Called whenever the scene asks for the fight 'seven'.
+  function sync() {
+    wrap();
+    var sv = state(); if (!sv) return def;
+    var plan = S.of(sv.endings), st = S.stage(plan, sv.n, sv.carry, sv.form), s = st.stage, base = st.fight && R.Fights.all[st.fight], k;
+    clear();
+    if (base) for (k in base) if (k !== 'id' && k !== 'intro' && k !== 'outro' && k !== 'enter') def[k] = base[k];
+    var slip = s.kind === 'slip', lastOne = sv.n === plan.stages.length;
+    def.name = slip ? ROOM[s.room] : NAME[plan.form] + ' ' + ROMAN[s.step];
+    def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
+    def.hpR = st.opts.r.hp; def.sloppy = st.sloppy; def.depth = st.depth;
+    def.ends = lastOne;                                   // only the blow that ends the whole fight is an ending
+    var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
+    for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
+    def.arena = null;
+    if (P7 && (slip || !def.place)) { def.arena = def.place = P7.arena(plan.form, { broken: Math.min(3, before) }); if (s.place === 'moon' && !slip) def.arena.moon(true); }
+    if (!def.place) def.place = PLACE[slip ? s.room : (s.place || plan.form)] || PLACE[plan.form];
+    if (!def.music) def.music = 'boss';
+    def.plan = plan; def.st = st;
+    def.choose = function (F, rng, opts) { return S.choose(plan, F, rng, opts); };     // his choice and the player's view go through the form
+    def.view = function (F) { return S.view(plan, F); };
+    def.enter = function (sc) {
+      if (sc.F.id !== st.opts.id) {                       // a fresh stage: his health, his hand and what you carry come from R.Seven
+        sc.F = R.Rule.newFight(st.opts); sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
+        if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
+      }
+      if (slip && def.arena && sc.F.turn > 0) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // a saved fight opened again
+      if (base && base.enter) base.enter(sc);
+    };
+    def.intro = function* (sc) {
+      if (sv.fallen !== sv.n || !sv.falls) {              // not after a fall: he does not arrive twice
+        if (slip && def.arena) yield* slipIn(sc, def.arena, s); else if (slip) yield* tear(sc, s); else if (sv.n > 1) yield* cut(sc);
+        if (sv.n === 1 && base && base.intro) yield* base.intro(sc);
+      } else if (slip && def.arena) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // after a fall the room is simply there
+      was = def.place;
+      if (s.kind === 'last' && def.arena && R.Places7.walk && !sv.falls) yield* R.Places7.walk(sc, def.arena, { skip: true, sec: 0.5, each: function (room, i) { sfx('clang', { vol: 0.5, pitch: 0.7 + i * 0.08 }); } });
+      if (s.kind === 'last' || s.kind === 'beyond') yield* echo(sc, plan, s);
+    };
+    def.outro = function* (sc, over) {
+      if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }      // the tear shuts on him and leaves a scar
+      if (base && base.outro && lastOne) yield* base.outro(sc, over);
+    };
+    built = sv.n;
+    return def;
+  }
+
+  var P7ROOM = { tower: 'bell' };
+  // A slip in the real places: a white line where the last blow went, and the room stands on his side of it.
+  function* slipIn(sc, place, s) {
+    var E = R.Engine;
+    sc.hud = false; yield 0.35;
+    sfx('whoosh_s', { pitch: 0.7 }); yield 0.1;
+    place.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });
+    sfx('guard_break', { vol: 1 }); sfx('deathblow', { vol: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12);
+    sc.say(ROOM[s.room], 0); yield 1.1; sc.line = null; sc.hud = true;
+  }
+  function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
+  // A slip: the arena is torn open along the line of the last blow and the room stands behind it.
+  function* tear(sc, s) {
+    var E = R.Engine, D = R.D, T = { t: 0 }, old = (was && was.bg) || [2, 1, 1], r = sc.rect, i;
+    var teeth = []; for (i = 0; i <= 12; i++) teeth.push(((i * 37 + s.n * 11) % 9) - 4);
+    sc.hud = false;
+    sc.cover = function (g) {
+      var open = Math.max(0, T.t - 0.35) / 0.75, w = Math.round(open * open * (r.w + 60)), a = [], b = [], y, x;
+      for (i = 0; i <= 12; i++) { y = r.y + Math.round(i * r.h / 12); x = r.x + r.w - 24 - Math.round(i * (r.w - 48) / 12) + teeth[i]; a.push(x - w, y); b.unshift(x + w, y); b.unshift(0, 0); b.splice(0, 2); }
+      // the two halves of the arena that was, sliding off each other
+      var left = [r.x - 80, r.y].concat(a).concat([r.x - 80, r.y + r.h]), right = [];
+      for (i = 12; i >= 0; i--) { y = r.y + Math.round(i * r.h / 12); x = r.x + r.w - 24 - Math.round(i * (r.w - 48) / 12) + teeth[i]; right.push(x + w, y); }
+      right = [r.x + r.w + 80, r.y + r.h].concat(right).concat([r.x + r.w + 80, r.y]);
+      if (T.t < 0.35) D.rect(g, r.x, r.y, r.w, r.h, old[0]);
+      else { D.poly(g, left, old[0]); D.poly(g, right, old[1]); }
+      if (T.t < 0.35 || w < 6) for (i = 0; i < 12; i++) D.line(g, a[i * 2] + (T.t < 0.35 ? 0 : w), a[i * 2 + 1], a[i * 2 + 2] + (T.t < 0.35 ? 0 : w), a[i * 2 + 3], 23, T.t < 0.12 ? 1 : 2);
+      D.rect(g, 0, 0, E.W, r.y, 1); D.rect(g, 0, r.y + r.h, E.W, E.H - r.y - r.h, 1);
+      if (T.t > 0.5) R.Font.draw(g, ROOM[s.room], E.W >> 1, r.y + r.h + 14, 10, { align: 'center' });
+    };
+    sfx('whoosh_s', { pitch: 0.7 }); yield 0.12; sfx('guard_break', { vol: 1 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12);
+    while (T.t < 1.25) { yield 0; T.t += 1 / 60; if (T.t > 0.5 && sc.tapped()) break; }
+    sfx('deathblow', { vol: 0.6 });
+    sc.cover = null; sc.hud = true; yield 0.25;
+  }
+  // The form comes back: one hard cut.
+  function* cut(sc) {
+    var E = R.Engine, D = R.D, T = { t: 0 }, r = sc.rect;
+    sc.hud = false;
+    sc.cover = function (g) { D.rect(g, 0, 0, E.W, E.H, 1); var h = Math.round(Math.min(1, T.t / 0.18) * r.h / 2); D.rect(g, r.x, r.y + r.h / 2 - h, r.w, h * 2, T.t < 0.24 ? 23 : 1); if (T.t >= 0.24) R.Font.draw(g, def.name, E.W >> 1, r.y + (r.h >> 1) - 4, 10, { align: 'center' }); };
+    sfx('clang', { vol: 0.8, pitch: 0.7 });
+    while (T.t < 0.9) { yield 0; T.t += 1 / 60; if (T.t > 0.3 && sc.tapped()) break; }
+    sc.cover = null; sc.hud = true;
+  }
+  // The last stage: the six endings go onto his blows, one after another, and then it is said once.
+  function* echo(sc, plan, s) {
+    var e = plan.endings, i, lines = [], ks = ['S', 'G', 'F'], n;
+    for (i = 0; i < e.length; i++) { sc.say((i + 1) + ': ' + WORD[e[i]], 0); sfx(e[i] === 'S' ? 'hit' : e[i] === 'G' ? 'clang' : 'whoosh_f', { vol: 0.7, pitch: 0.8 + i * 0.06 }); R.Engine.shake(1 + (i >> 1), 0.1); yield 0.32; if (sc.tapped()) break; }
+    sc.line = null;
+    for (i = 0; i < 3; i++) { n = Math.ceil(S.TUNE.ECHO * plan.echo[ks[i]]); if (n) lines.push('HIS ' + R.NAME[ks[i]] + 'S HIT ' + n + ' HARDER.'); }
+    sc.cardLines = [s.kind === 'beyond' ? 'NOBODY ELSE SEES THIS' : 'WHAT YOU DID TO HIM', e.map(function (k) { return WORD[k]; }).join(' ')].concat(lines);
+    sc.cardOpt = { head: true, tap: true }; yield 0.3; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select');
+  }
+
+  function stageDone(done, over, ending, F) {
+    var G = R.Game, E = R.Engine, run = G.run, sv = run.seven, plan = S.of(sv.endings);
+    run.F = null; run.sealed = null; S.after(plan, sv.form, F);
+    if (over.winner !== 'p') {
+      if (sv.fallen !== sv.n) { sv.fallen = sv.n; sv.falls = 0; }
+      sv.falls++; run.rises++;
+      var a = S.again(sv.carry, sv.falls); sv.carry = a.carry; G.save();
+      E.go('card', { head: 'HE HAS YOU', lines: ['YOU GET UP WHERE THIS STAGE BEGAN.', 'HE KEEPS WHAT HE LEARNED.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+      return;
+    }
+    if (sv.n < plan.stages.length) {
+      sv.carry = S.rest(F); sv.n++; sv.falls = 0; sv.fallen = 0; run.rises = 0; G.save();
+      G.startFight(); return;
+    }
+    run.seven = null;
+    done.call(G, def, over, ending, F);
+  }
+
+  R.Fights.add(def);
+  var get = R.Fights.get;
+  R.Fights.get = function (id) { return id === 'seven' ? sync() : get(id); };
+  S.screen = { sync: sync, def: def };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
 // ---- v2/src/scenes/fight.js ----
 // SHOW ME MY RIVAL 2.0 - the fight scene: one fight under the shared rule, with whatever sentence its room adds.
 // E.go('fight', { fight:'kiln', F?:saved state, sealed?:saved slot }). Contract: v2/INTERFACES.md.
@@ -5416,7 +6311,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
 
   // A form whose state holds a secret (the liar) hands in def.see(F): what may be drawn. Everything shown goes through it.
-  function see(F) { return sc.def.see ? sc.def.see(F) : F; }
+  function see(F) { var f = sc.def.see || sc.def.view; return f ? f(F) : F; }
   function* wait(sec) { yield sec; }
   function* tap() { sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; }
   function* card(lines, o) { sc.cardLines = lines; sc.cardOpt = o || { tap: true }; yield 0.25; yield* tap(); sc.cardLines = null; sfx('select'); }

@@ -18,7 +18,7 @@
   function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
 
   // A form whose state holds a secret (the liar) hands in def.see(F): what may be drawn. Everything shown goes through it.
-  function see(F) { return sc.def.see ? sc.def.see(F) : F; }
+  function see(F) { var f = sc.def.see || sc.def.view; return f ? f(F) : F; }
   function* wait(sec) { yield sec; }
   function* tap() { sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; }
   function* card(lines, o) { sc.cardLines = lines; sc.cardOpt = o || { tap: true }; yield 0.25; yield* tap(); sc.cardLines = null; sfx('select'); }
