@@ -9,7 +9,7 @@
     var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k], n = res.force === undefined ? res.dmg : res.force, tie = res.p.k === res.r.k;
     var lg = res.let && (res.let.p || res.let.r) ? (res.let.p && res.let.r ? 'BOTH LET GO. ' : res.let.p ? 'YOU LET GO. ' : 'HE LETS GO. ') : '';
     if (lg) return lg + line(Object.assign({}, res, { let: null }));
-    var own = sc.def.line ? sc.def.line(res, sc) : null;
+    var own = typeof sc.def.line === 'function' ? sc.def.line(res, sc) : null;
     if (own) return own;                                         // a fight may word its own exchanges (the hunt)
     if (!w) return 'BOTH ' + y + ': EVEN. NEXT HIT +' + res.potNow;
     var tail = res.steps ? 'HE IS THROWN BACK' : (w === 'p' ? 'HE TAKES ' : 'YOU TAKE ') + n;
