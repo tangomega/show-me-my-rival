@@ -80,8 +80,11 @@
     return { paid: n };
   }
 
+  var TWIST = { blunt: 'WHILE YOU HOLD HIS BLOW, HIS OWN BLOWS OF THAT KIND HIT ONLY 1. THE SAME FOR YOU.', choose: 'WHEN A BLOW LANDS ON YOU, YOU CHOOSE WHICH OF HIS BLOWS YOU TAKE. NEVER HIS LAST OF A KIND. THE SAME FOR HIM.' };
+  function twists(F) { var out = [], k; for (k in TWIST) if (F.room[k]) out.push(k); return out; }
   R.Rule.sentence('duel', {
     text: 'WHAT HITS YOU IS YOURS',
+    textOf: function (F) { var t = twists(F); return t.length === 2 ? 'WHAT HITS YOU IS YOURS. BOTH RULES OF THIS MORNING HOLD NOW.' : t.length ? TWIST[t[0]] : 'WHAT HITS YOU IS YOURS'; },
     defaults: D,
     setup: function (F) {
       var r = F.room, k, s, i;
@@ -174,22 +177,28 @@
     for (i = 0; i < ks.length; i++) { c = clone(F); if (!repick(c, ks[i])) continue; v = R.Mind.value(c, p.by, depth || 2); if (v > bv + 1e-9) { bv = v; bk = ks[i]; } }
     if (bk) repick(F, bk); return bk;
   }
+  // The fight scene's hook: his blow is sealed as a plan and applied right before the exchange (R.Duel.unseal).
+  var sealedPlan = null;
+  function chooseR(F, rng, opts) { var p = mind(F, rng, opts), s = R.Rule.slotOf(F, 'r', p.k), i; if (s < 0) for (i = 0; i < F.r.slots.length; i++) if (!F.r.slots[i].spent) { s = i; break; } sealedPlan = { turn: F.turn, plan: p }; return { slot: s, k: p.k }; }
+  function unseal(F, ev) { var sp = sealedPlan; sealedPlan = null; if (!sp || sp.turn !== F.turn) return null; apply(F, 'r', sp.plan, ev); var s = R.Rule.slotOf(F, 'r', sp.plan.k); return { slot: s, let: sp.plan.let && s >= 0 }; }
+  R.Duel.choose = chooseR; R.Duel.unseal = unseal; R.Duel.twists = twists; R.Duel.TWIST = TWIST;
   R.Duel.plans = plans; R.Duel.apply = apply; R.Duel.mind = mind; R.Duel.mindPick = mindPick;
 
   // The steps of the form, one for every mercy among the six endings (FIGHT7.md). One sentence; a step changes only
   // who opens holding what, and how long his bar is. open.p: his blow that you hold; open.r: yours that he holds.
   // hpR: bots on this code (v2/tools/lab.js sentence=duel, 240 fights a line): a planner three blows ahead wins 84 in
   // 100 against 22, 70 against 26 and 52 against 30; random buttons 38, 28 and 16.
-  var STEPS = [
-    { hpR: 26, room: { teach: 1 } },                           // 1 empty hands: what does a hit do?
-    { hpR: 27, room: { open: { p: 'G' } } },                   // 2 you are armed and he is a Guard short: use it or keep him short?
-    { hpR: 27, room: { open: { r: 'S' } } },                   // 3 he holds your Strike, aimed at your Feints
-    { hpR: 28, room: { open: { p: 'S', r: 'S' } } },           // 4 both hold the same kind
-    { hpR: 29, room: { open: { p: 'F', r: 'G' } } },           // 5 crossed: what you hold beats what he holds
-    { hpR: 30, room: { open: { p: 'G', r: 'F' } } },           // 6 crossed the other way: what he holds beats what you hold
-    { hpR: 30, room: { open: { r: 'G' } } }                    // 7 (pure run) he opens holding the blow you need to spare him
+  // Four stages (25 Dec): the plain loan, each of the two twists that players said changed what they wanted, then both.
+  var STAGES = [
+    { hpR: 26, room: { teach: 1 } },
+    { hpR: 28, room: { blunt: 1 } },
+    { hpR: 29, room: { choose: 1 } },
+    { hpR: 30, room: { blunt: 1, choose: 1 } }
   ];
+  // Until the fight 7 frame carries six endings over four stages, its seven steps borrow the four like this.
+  var STEPS = [0, 1, 1, 2, 2, 3, 3].map(function (n) { return STAGES[n]; });
+  R.Duel.STAGES = STAGES;
   R.Duel.STEPS = STEPS;
-  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, fight: 'duel' + (i + 1) }; }) }); };
+  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, fight: 'duel' + (i + 1) }; }), choose: chooseR }); };
   R.Duel.register();      // the frame (_seven.rule.js) loads first
 })(globalThis.RIVAL = globalThis.RIVAL || {});
