@@ -120,11 +120,11 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
   Rule.resolve(F, 'S', 'G'); eq(R.Hunt.want(F), 'G', 'a blow you lose does not count against it');
   r = Rule.resolve(F, 'F', 'G'); eq([room(r, 'mark').k, R.Hunt.want(F)], ['F', 'F'], 'another kind that lands takes its place');
   F = mk('hunt.lure', { plan: 'L', gapStart: 2, gapMax: 3 });
-  r = Rule.resolve(F, 'S', 'F'); eq([F.room.done, F.room.gap, now(F)], [0, 3, 'LURE 1 OF 1: TOO FAR'], 'a win while he is far counts nothing and pushes him');
+  r = Rule.resolve(F, 'S', 'F'); eq([F.room.done, F.room.gap, now(F)], [0, 3, 'LURE 1 OF 1: LET HIM COME'], 'a win while he is far counts nothing and pushes him');
   Rule.resolve(F, 'S', 'G'); Rule.resolve(F, 'G', 'F'); eq([F.room.gap, now(F)], [1, 'LURE 1 OF 1: ANY WIN'], 'let come: one step away');
   r = Rule.resolve(F, 'F', 'G'); eq([r.over && r.over.winner, room(r, 'goal').goal], ['p', 'LURE'], 'any win at one step counts');
   F = mk('hunt.turn', { plan: 'CC', gapStart: 3, gapMax: 3, push: 1 });
-  r = Rule.resolve(F, 'S', 'F'); eq([room(r, 'near').gap, now(F)], [2, 'NOT BY HIS STRIKE'], 'your win brings you closer, and names the kind that turns him');
+  r = Rule.resolve(F, 'S', 'F'); eq([room(r, 'near').gap, now(F)], [2, 'HIS STRIKE TURNS HIM'], 'your win brings you closer, and names the kind that turns him');
   r = Rule.resolve(F, 'S', 'G'); eq([room(r, 'away').gap, F.p.hp, F.room.lastK], [3, 99, 'S'], 'his win with another kind: he gets away, no hurt');
   r = Rule.resolve(F, 'F', 'S'); eq([!!room(r, 'turns'), !!room(r, 'caught'), F.p.hp, F.room.gap, F.room.lastK], [true, true, 81, 3, ''], 'the kind you landed last beats you: he turns, the beating');
   F = mk('hunt.turn', { plan: 'C', gapStart: 1, gapMax: 3 }); r = Rule.resolve(F, 'G', 'S'); eq([room(r, 'yours').n, r.over.winner], [1, 'p'], 'at one step a win has him');
@@ -171,13 +171,13 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
     const s = R.Seven.stage(plan, i); eq([s.missing, s.opts.sentence], [false, st[i - 1].sentence], 'stage ' + i + ' is the ladder\'s');
     const F = Rule.newFight(s.opts); eq([F.p.hp, F.p.tears], [30, { S: 0, G: 0, F: 0 }], 'stage ' + i + ' starts whole');
     const L = R.Hunt.lines(F), x = i > 5 ? 3 : 0; ok(L.length <= 8 && L.every(l => l.length <= 28 && l === l.toUpperCase()), 'stage ' + i + ': at most 8 lines of 28 capitals');
-    ok(L.includes(i === 6 ? 'HIS EVERY WIN CATCHES YOU:' : i === 7 ? 'HIS WINS GET HIM 2 FURTHER' : 'HIS WINS BRING HIM 1 CLOSER'), 'stage ' + i + ': what his wins do');
+    ok(L.includes(i === 6 ? 'HIS EVERY WIN CATCHES YOU:' : i === 7 ? 'HIS WINS: 2 FURTHER, MAX 3' : 'HIS WINS BRING HIM 1 CLOSER'), 'stage ' + i + ': what his wins do');
     if (i === 1) ok(L.includes('CAUGHT AT 0: LOSE 18 AND RUN') && L.includes('TAP IN TIME: LOSE ONLY 12'), 'stage 1: what a beating costs');
-    else ok(L.includes(i > 5 ? 'THAT IS -' + (18 + x) + ', WITH A TAP -' + (12 + x) : 'CAUGHT AT 0: -18, TAP -12'), 'stage ' + i + ': what a beating costs (six kills: 3 more in stages 6 and 7)');
+    else ok(L.includes(i > 5 ? (i === 6 ? 'THAT IS -11, WITH A TAP -8' : 'THAT IS -21, WITH A TAP -15') : 'CAUGHT AT 0: -18, TAP -12'), 'stage ' + i + ': what a beating costs (six kills: 3 more in stages 6 and 7)');
   }
   eq(R.Seven.stage(plan, 4).opts.r.hp, st[3].hpR, 'his health is the step\'s own');
   ok(st.every(s => s.sentence !== 'hunt.steps'), 'no step uses the first tuning\'s sentence');
-  eq(st.map(s => s.room.plan || ''), ['', 'GFS', 'DD', 'LL', 'GDL', 'LL', 'CC'], 'no two stages ask for the same');
+  eq(st.map(s => s.room.plan || ''), ['', 'GFS', 'DD', 'LL', 'GDL', 'LLLL', 'CC'], 'no two stages ask for the same');
 })();
 console.log(fails ? fails + ' of ' + n + ' FAILED' : 'hunt: all ' + n + ' checks pass');
 process.exit(fails ? 1 : 0);

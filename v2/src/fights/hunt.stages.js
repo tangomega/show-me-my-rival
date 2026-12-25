@@ -88,6 +88,7 @@
   }
 
   // ---------------------------------------------------------------- the places in the move library's own pixels
+  function sc_t() { return cur && !(cur.F.over) ? R.Engine.time : 0; }      // the chase: posts and road go by as long as he runs
   function won7() { return cur && cur.def ? Math.max(0, num(cur.def.stage, 1) - 1) : 0; }
   // The sun wears every stage you have won: he went through it, and it stays broken.
   var HOLES = [[8, 170, 9, 40], [74, 100, 12, -30], [44, 150, 14, 75], [2, 104, 11, 10], [80, 158, 15, -60], [38, 112, 17, 25]];
@@ -105,7 +106,7 @@
   function gates(d) {
     var F = cur && (cur.goalSeen || cur.F), g = goalOf(F), i, x, y, n, open;
     if (!g || !/^[SGF]+$/.test(F.room.plan)) return;
-    for (n = F.room.plan.length, i = 0; i < n; i++) { x = -26 + i * 52; y = 12 + i * 18; open = i < F.room.done; d.box(x - 17, y, 34, 50, 'ink', 0.5); if (open) d.box(x - 11, y, 22, 42, 'accent', 0.5); else { d.box(x - 1, y, 2, 42, 'mid', 0.5); d.box(x - 11, y + 20, 22, 2, 'mid', 0.5); } d.box(x - 22, y + 48, 44, 6, 'ink', 0.5); }
+    for (n = F.room.plan.length, i = 0; i < n; i++) { x = -26 + i * 52; y = 12 + i * 18; open = i < F.room.done; d.box(x - 17, y, 34, 50, 'ink', 0.5); d.box(x - 14, y, 28, 46, open ? 'accent' : 'paper', 0.5); if (!open) for (n = 0; n < 4; n++) d.box(x - 12 + n * 7, y, 3, 46, 'mid', 0.5); n = F.room.plan.length; d.box(x - 22, y + 48, 44, 6, 'ink', 0.5); }
   }
   var BACK = {
     steps: function (d) { var i; sun(d); for (i = 0; i < 9; i++) d.box(-260 + i * 46, i * 15 - 8, 46 * (9 - i) + 400, 15, 'mid', 0.5); gates(d); d.floor('ink'); },
@@ -122,7 +123,7 @@
     },
     hands: function (d) { d.fill('paper'); d.disc(40, 132, 78, 'mid', 0.25); scars(d, 'paper'); d.box(-400, 0, 800, 9, 'mid', 0.5); d.floor('ink'); },      // no red but the sash
     // the hunt turned round: the sky is his blood red now and the broken sun is black
-turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d, 'accent'); for (var i = 0; i < 9; i++) d.box(-420, i * 9 - 4, 460 - i * 46, 9, 'mid', 0.5); d.floor('ink'); }
+turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d, 'accent'); var t = sc_t(), i, x; for (i = 0; i < 9; i++) { x = 340 - (t * 210 + i * 83) % 747; d.box(x, 0, 9 + i % 3 * 5, 60 + (i * 37) % 70, 'mid', 0.6); } for (i = 0; i < 6; i++) { x = 320 - (t * 420 + i * 131) % 786; d.box(x, 6 + (i * 29) % 22, 60, 2, 'ink', 0.9); } d.floor('ink'); }
   };
   // THE ROAD: you stand ON it. The deck of the viaduct under both of you, its piers going down into nothing, and behind
   // you the broken end with the drop. The far spans (above) still show which steps are left.
@@ -189,7 +190,7 @@ turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d
   // Which blow beat which, in one line, held before the cut to the beating.
   function hasYou(res, turns) {
     var W = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, y = W[res.p.k], h = W[res.r.k];
-    return (res.p.k === res.r.k ? 'BOTH ' + y + '. THE TIE IS HIS' : 'HIS ' + h + ' BEAT YOUR ' + y) + (turns ? '. HE TURNS' : '. HE HAS YOU');
+    return (res.p.k === res.r.k ? 'BOTH ' + y + ', HIS TIE' : 'HIS ' + h + ' BEAT YOUR ' + y) + (turns ? '. HE TURNS' : '. HE HAS YOU');
   }
   // Would a tap in time save you from a catch that kills? Asked of the rule itself, on a copy of the fight.
   function tapSaves(F) {
@@ -216,7 +217,7 @@ turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d
     name = R.NAME[k];
     sc.view = F; sc.lag.p = Math.max(sc.lag.p, F.p.hp);
     sc.gapSeen = num(F.room.gap, 0); sc.gapShown = undefined;                                       // he has let you go: now the band shows where you stand
-    sc.say((ok ? (kind === 'hands' ? 'YOU KICKED OUT' : 'YOU HELD ON') : 'HE HAD YOU') + '. HEALTH -' + lost + (F.room.tear || tornNow ? '\nYOUR ' + name + (tornNow ? ' IS TORN' : ' IS WHOLE') : ok ? '\nYOU GOT AWAY' : ''));
+    sc.say((ok ? (kind === 'hands' ? 'YOU KICKED OUT' : 'YOU HELD ON') : 'HE HAD YOU') + '. HEALTH -' + lost + (F.room.tear || tornNow ? '\nYOUR ' + name + (tornNow ? ' IS TORN' : ' IS WHOLE') : ok && num(F.room.gapMax, 2) > 1 && kind !== 'turn' ? '\nYOU GOT AWAY' : ''));
     HS_last = { ok: ok, lost: lost, torn: tornNow, k: k, line: sc.line };
     yield 1.5;
   }
@@ -228,9 +229,10 @@ turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d
     for (i = 0; i < res.ev.length; i++) { ev = res.ev[i]; if (!ev) continue; if (ev.t === 'room' && ev.what === 'back') back += num(ev.n, 0); if (ev.t === 'room' && ev.what === 'closer') closer += num(ev.n, 0); if (ev.t === 'hurt' && ev.side === 'p' && ev.why !== 'beating') lostP += num(ev.n, 0); }
     var gl = null, owed = null, near = 0, away = -1; for (i = 0; i < res.ev.length; i++) if (res.ev[i] && res.ev[i].t === 'room') { if (res.ev[i].what === 'near') near = 1; if (res.ev[i].what === 'away') away = num(res.ev[i].n, 0); if (res.ev[i].what === 'goal') gl = res.ev[i]; if (res.ev[i].what === 'owed') owed = res.ev[i]; }
     head = res.p.k === res.r.k ? 'BOTH ' + y + '. TIE GOES TO ' + (w === 'p' ? 'YOU' : 'HIM') : w === 'p' ? 'YOUR ' + y + ' BEAT HIS ' + h : 'HIS ' + h + ' BEAT YOUR ' + y;
-    if (w === 'p') tail = gl ? { DOOR: 'THE DOOR OPENS', KNOT: 'A KNOT GOES', DEBT: 'PAID BACK', LURE: 'IT COUNTS', CATCH: 'YOU HAVE HIM' }[gl.goal] + '. ' + gl.n + ' OF ' + gl.of + ' DONE' : near ? 'YOU ARE ' + near + (near === 1 ? ' STEP' : ' STEPS') + ' CLOSER' : res.dmg > 0 ? 'HE LOSES ' + res.dmg : back > 0 ? 'HE IS THROWN BACK ' + back + (back === 1 ? ' STEP' : ' STEPS') : 'NO DAMAGE';
+    if (w === 'p') tail = gl ? { DOOR: 'THE DOOR OPENS', KNOT: 'A KNOT GOES', DEBT: 'PAID BACK', LURE: 'IT COUNTS', CATCH: 'YOU HAVE HIM' }[gl.goal] + '. ' + gl.n + ' OF ' + gl.of + ' DONE' : near ? 'YOU ARE ' + near + (near === 1 ? ' STEP' : ' STEPS') + ' CLOSER' : res.dmg > 0 ? 'HE LOSES ' + res.dmg : goalOf(sc.F) && !back ? 'HE IS HELD WHERE HE IS' : back > 0 ? 'HE IS THROWN BACK ' + back + (back === 1 ? ' STEP' : ' STEPS') : 'NO DAMAGE';
     else if (away >= 0) tail = away ? 'HE GETS ' + away + (away === 1 ? ' STEP' : ' STEPS') + ' FURTHER' : 'HE IS AS FAR AS HE GETS';
-    else tail = (lostP > 0 ? 'YOU LOSE ' + lostP : 'NO DAMAGE') + (closer > 0 ? '. HE IS ' + closer + (closer === 1 ? ' STEP' : ' STEPS') + ' CLOSER' : '');
+    else if (res.ev.some(function (e) { return e && e.what === 'caught'; })) tail = kindOf(sc.F) === 'turn' ? 'HE TURNS ON YOU' : 'HE HAS YOU';
+    else tail = (lostP > 0 ? 'YOU LOSE ' + lostP + '. ' : '') + (closer > 0 ? 'HE IS ' + closer + (closer === 1 ? ' STEP' : ' STEPS') + ' CLOSER' : '');
     if (owed) tail += (tail ? '. ' : '') + 'PAY BACK A ' + W[owed.k];
     return head + '\n' + tail;
   }
@@ -252,9 +254,9 @@ turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d
   function goalHud(g, sc) {
     var D = R.D, F = sc.goalSeen || sc.F, s = goalOf(F), v = sc.view, w, i, k, r = F.room, n = r.plan ? r.plan.length : 1, x, want, push, W = { DOOR: 'OPENS', KNOT: 'KNOT', DEBT: 'PAYS', LURE: 'COUNTS', CATCH: 'CATCHES' };
     if (!s) return;
-    D.rect(g, 0, 0, 98, 16, 1); w = Math.floor(90 / n);
+    D.rect(g, 0, 0, 81, 16, 1); w = Math.floor(74 / n);
     for (i = 0; i < n; i++) { x = 5 + i * w; D.rect(g, x, 4, w - 3, 8, i < r.done ? 18 : 4); if (i >= r.done) D.rect(g, x + 1, 5, w - 5, 6, 1); }
-    if (F.over && F.over.winner !== 'p') return;
+    if (sc.F.over && sc.F.over.winner !== 'p') return;      // his hand is on you: the buttons are gone
     want = s.want(F); push = Math.min(num(r.push, 1), num(r.gapMax, 2) - num(r.gap, 0));
     for (i = 0; i < 3; i++) {
       k = 'SGF'[i]; if (!R.Rule.left(v, 'p', k)) continue;
@@ -289,13 +291,14 @@ turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d
   }
   // The beating the other way round. In the last stage every catch is one; every other won stage ends on one (R.Seven
   // calls `won`), each bigger than the last. n: which of the six beatings; full: in its long form, up to where he lies.
-  var PAY = [{ n: 1 }, { n: 2 }, { n: 0 }, { n: 4, bare: true }, { n: 3 }, { n: 5, bare: true }], LAST = { n: 3, full: true, until: 12.9 };
+  var PAY = [{ n: 1 }, { n: 2 }, { n: 0 }, { n: 4, bare: true }, { n: 3 }, { n: 5, bare: true }], LAST = { n: 3, full: true, until: 12.9 },
+    CATCH = { n: 2, flip: true }, THROWS = [{ n: 4, bare: true, until: 4.3 }, { n: 1, bare: true, until: 4 }, { n: 2, bare: true, until: 3.7 }];      // stage 6: every blow you land is a throw, cut before he is up
   function* yours(sc, p) {
     if (!real()) return;
-    try { yield* R.HuntShow.beat(sc, p.n, { swap: true, short: !p.full, bare: !!p.bare, flip: false, until: p.until }); }
+    try { yield* R.HuntShow.beat(sc, p.n, { swap: true, short: !p.full, bare: !!p.bare, flip: !!p.flip, until: p.until }); }
     catch (e) { if (typeof console !== 'undefined') console.error('the hunt, your beating ' + p.n + ': ' + (e && e.stack || e)); }
   }
-  function* wonStage(sc, over, won) { yield* yours(sc, PAY[Math.max(0, Math.min(PAY.length - 1, (won ? won.n : num(sc.def.stage, 1)) - 1))]); }
+  function* wonStage(sc, over, won) { yield* yours(sc, PAY[Math.max(0, Math.min(PAY.length - 1, (won ? won.n : num(sc.def.stage, 1)) - 1))]); sc.hud = false; sc.cover = function (g) { R.D.rect(g, 0, 0, R.Engine.W, R.Engine.H, 1); }; }
 
   // ---------------------------------------------------------------- one stage
   function make(step, n) {
@@ -347,7 +350,7 @@ turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d
           if ((ev.what === 'back' || ev.what === 'closer') && typeof ev.gap === 'number') { sc.gapShown = ev.gap; redraw(sc); sfx('step'); yield 0.25; }
           else if (ev.what === 'mark' || ev.what === 'owed') sc.goalSeen = null;
           else if ((ev.what === 'near' || ev.what === 'away') && typeof ev.gap === 'number') { sc.goalSeen = null; sc.gapShown = ev.gap; redraw(sc); sfx('step'); yield 0.25; }
-          else if (ev.what === 'yours') { sc.gapShown = 0; redraw(sc); sc.say('YOU HAVE HIM'); yield 0.6; if (ev.n < ev.of) yield* yours(sc, PAY[0]); }
+          else if (ev.what === 'yours') { sc.gapShown = 0; redraw(sc); sc.say(kind === 'turn' ? 'YOU HAVE HIM' : 'YOUR THROW'); yield 0.6; if (ev.n < ev.of) yield* yours(sc, kind === 'turn' ? CATCH : THROWS[(ev.n - 1) % THROWS.length]); }
           else if (ev.what === 'goal') { sc.goalSeen = null; sfx(ev.goal === 'DOOR' ? 'guard_break' : ev.goal === 'KNOT' ? 'whoosh_f' : 'clang', { vol: 0.9, pitch: 0.8 }); R.Engine.shake(3, 0.2); yield 0.45; }
           else if (ev.what === 'break') { yield* breaks(sc, ev); sc.maxSeen = num(ev.gapMax, sc.maxSeen); }
           else if (ev.what === 'run' && typeof ev.gap === 'number') { sc.gapShown = ev.gap; redraw(sc); }

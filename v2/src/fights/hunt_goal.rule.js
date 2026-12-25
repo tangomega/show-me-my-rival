@@ -28,13 +28,13 @@
   // The stage's rule in at most 8 lines of 28 letters, each always true.
   function linesOf(r) {
     var p = r.plan, L = [], i, n = p.length, one = same(p), w = WHAT[p[0]];
-    if (w === 'CATCH') return ['HE RUNS. CATCH HIM ' + (n > 1 ? n + ' TIMES' : 'ONCE'), 'YOUR WINS BRING YOU 1 CLOSER', 'HIS WINS GET HIM ' + r.push + ' FURTHER', 'BUT IF HE LANDS THE KIND', 'YOU LANDED LAST, HE TURNS:',
+    if (w === 'CATCH') return ['HE RUNS. CATCH HIM ' + (n > 1 ? n + ' TIMES' : 'ONCE'), 'YOUR WINS BRING YOU 1 CLOSER', 'HIS WINS: ' + r.push + ' FURTHER, MAX ' + r.gapMax, 'BUT IF HE LANDS THE KIND', 'YOU LANDED LAST, HE TURNS:',
       'THAT IS -' + r.beat + ', WITH A TAP -' + r.braced, 'AT 1 KIND YOU GET ALL 6 BACK'];
-    if (one && w === 'LURE') { if (r.gapMax === 1) return ['HE IS AT 1 STEP AND STAYS', 'LAND ' + n + ' BLOWS, ANY KIND', 'HIS EVERY WIN CATCHES YOU:', 'THAT IS -' + r.beat + ', WITH A TAP -' + r.braced, 'AT 1 KIND YOU GET ALL 6 BACK'];
+    if (one && w === 'LURE') { if (r.gapMax === 1) return ['HE IS AT 1 STEP AND STAYS', 'THROW HIM ' + n + ' TIMES:', 'YOUR EVERY WIN IS A THROW', 'HIS EVERY WIN CATCHES YOU:', 'THAT IS -' + r.beat + ', WITH A TAP -' + r.braced, 'AT 1 KIND YOU GET ALL 6 BACK'];
       L.push('LAND ' + n + ' BLOWS, ANY KIND, BUT', 'ONLY WHILE HE IS AT 1 STEP'); }
     else if (one && w === 'DOOR') L.push(n + (n > 1 ? ' DOORS' : ' DOOR') + '. LAND THE KIND', n > 1 ? 'ON EACH: ' + p.split('').map(function (k) { return KN[k]; }).join(' ') : 'ON IT: ' + KN[p]);
     else if (one && w === 'KNOT') L.push(n + ' KNOT' + (n > 1 ? 'S' : '') + '. FOR EACH, LAND ONE', 'KIND, THEN THE SAME AGAIN');
-    else if (one) L.push('PAY HIM BACK ' + (n > 1 ? n + ' TIMES' : 'ONCE') + ':', 'FIRST HE MUST BEAT YOU,', 'THEN LAND THE KIND THAT', 'BEAT YOU LAST');
+    else if (one) L.push('PAY HIM BACK ' + (n > 1 ? n + ' TIMES' : 'ONCE') + ': LAND', 'THE KIND THAT BEAT YOU LAST', 'SO HE MUST BEAT YOU FIRST');
     else for (i = 0; i < n; i++) L.push((i + 1) + ' ' + WHAT[p[i]] + ': ' + (p[i] === 'T' ? 'LAND ONE KIND TWICE' : p[i] === 'D' ? 'LAND WHAT BEAT YOU' : p[i] === 'L' ? 'WIN AT 1 STEP' : 'LAND A ' + KN[p[i]]));
     L.push('OTHER WINS PUSH HIM ' + st(r.push), 'HIS WINS BRING HIM ' + r.close + ' CLOSER', 'CAUGHT AT 0: -' + r.beat + ', TAP -' + r.braced);
     L.push(r.both ? 'AT 1 KIND: BOTH GET 6 BACK' : 'AT 1 KIND YOU GET ALL 6 BACK');
@@ -47,8 +47,8 @@
   function now(F) {
     var r = F.room, g = r.plan[r.done], w = want(F), n = r.plan.length;
     if (!g) return 'DONE';
-    if (g === 'C') return r.lastK ? 'NOT BY HIS ' + KN[r.lastK] : 'CATCH ' + (r.done + 1) + ' OF ' + n;
-    return WHAT[g] + ' ' + (r.done + 1) + ' OF ' + n + ': ' + (g === 'T' ? (w ? KN[w] + ' AGAIN' : 'LAND ANY') : g === 'D' ? (w ? KN[w] : 'NOT HIT YET') : g === 'L' ? (w ? 'ANY WIN' : 'TOO FAR') : KN[g]);
+    if (g === 'C') return r.lastK ? 'HIS ' + KN[r.lastK] + ' TURNS HIM' : 'CATCH ' + (r.done + 1) + ' OF ' + n;
+    return (r.gapMax === 1 && r.road === 1 ? 'THROW ' + (r.done + 1) + ' OF ' + n : same(r.plan) ? WHAT[g] + ' ' + (r.done + 1) + ' OF ' + n : (r.done + 1) + ' OF ' + n + ', ' + WHAT[g]) + ': ' + (g === 'T' ? (w ? KN[w] + ' AGAIN' : 'LAND ANY') : g === 'D' ? (w ? KN[w] : 'NOT HIT YET') : g === 'L' ? (w ? 'ANY WIN' : 'LET HIM COME') : KN[g]);
   }
   function make(kind, name, over) {
     var D = {}, k; for (k in BASE) D[k] = BASE[k]; for (k in over) D[k] = over[k];
@@ -70,7 +70,7 @@
         r.pend = null;
         if (res.won === 'p' && (w === '*' || k === w)) {
           r.done++; r.lastK = ''; r.owed = '';
-          if (g === 'C') res.ev.push({ t: 'room', what: 'yours', n: r.done, of: r.plan.length, k: k });
+          if (g === 'C' || g === 'L' && r.road === 1) res.ev.push({ t: 'room', what: 'yours', n: r.done, of: r.plan.length, k: k });
           res.ev.push({ t: 'room', what: 'goal', goal: WHAT[g], n: r.done, of: r.plan.length, k: k });
           if (r.breaks && r.gapMax > r.roadMin && r.done < r.plan.length) {
             r.gapMax = Math.max(r.roadMin, r.gapMax - r.breaks); r.broken = r.road - r.gapMax; if (r.gapStart > r.gapMax) r.gapStart = r.gapMax;
@@ -125,7 +125,7 @@
   // Later steps of the same places, each under its own name.
   R.Rule.sentence('hunt.lure', make('hands', 'PULL HIM IN', { plan: 'LL', pin: 1 }));
   R.Rule.sentence('hunt.mixed', make('road', 'NO WAY BACK', { plan: 'GDL', gapMax: 3, breaks: 1 }));
-  R.Rule.sentence('hunt.face', make('hands', 'NO SLACK LEFT', { plan: 'LLL', gapMax: 1, pin: 1 }));
+  R.Rule.sentence('hunt.face', make('hands', 'FOUR THROWS', { plan: 'LLLL', gapMax: 1, pin: 1, beat: 8, braced: 5 }));
   R.Rule.sentence('hunt.turn', make('turn', 'THE HUNT TURNS', { plan: 'CC', gapMax: 3 }));
   R.Hunt = R.Hunt || {}; R.Hunt.want = want; R.Hunt.now = now;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

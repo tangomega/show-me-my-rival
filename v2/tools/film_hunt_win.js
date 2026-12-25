@@ -1,5 +1,5 @@
 // Dev-only: films the end of a won stage of the hunt in the chain (?seven=SSSSSS): the last blow, what it pays, the next stage.
-//   node v2/tools/film_hunt_win.js [stage ...]     1..7, 7c its first catch   (none: all of them)
+//   node v2/tools/film_hunt_win.js [stage ...]     1..7, 6c and 7c a throw and a catch before the last   (none: all of them)
 //   EVERY=<frames between pictures, 30>   H=<screen height, 330>   OUT=<folder, /tmp/v2film>
 // The clock is stepped, so a film is the same every time.
 'use strict';
@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright')); }
 const page = path.resolve(__dirname, '..', 'index.html'), out = process.env.OUT || '/tmp/v2film';
 const EVERY = +process.env.EVERY || 30, HH = +process.env.H || 330;
-const ALL = ['1', '2', '3', '4', '5', '6', '7c', '7'];
+const ALL = ['1', '2', '3', '4', '5', '6c', '6', '7c', '7'];
 async function film(b, what) {
   const p = await b.newPage({ viewport: { width: 180, height: HH } }); let err = '';
   p.on('pageerror', e => { err += 'PAGE ' + (e.stack || e.message) + '\n'; }); p.on('console', m => { if (m.type() === 'error') err += 'console: ' + m.text() + '\n'; });
@@ -31,13 +31,13 @@ async function film(b, what) {
     ask(1500); if (!sc.picking) return { err: 'the fight never asked for a blow' };
     const F = sc.F, room = F.room, beats = { S: 'F', G: 'S', F: 'G' };
     // one goal from the end, he at the right place, and he throws what loses
-    if (room.plan) { room.done = room.plan.length - (what === '7c' ? 2 : 1); room.gap = 1; if (room.plan[room.done] === 'D') room.owed = 'S'; } else { F.r.hp = 1; }
+    if (room.plan) { room.done = room.plan.length - (what[1] === 'c' ? 2 : 1); room.gap = 1; if (room.plan[room.done] === 'D') room.owed = 'S'; } else { F.r.hp = 1; }
     const w = R.Hunt.want && room.plan ? R.Hunt.want(F) : 'S', mine = !w || w === '*' ? 'S' : w;
     const res0 = R.Rule.resolve; R.Rule.resolve = (F2, a, b) => { if (F2 !== sc.F) return res0(F2, a, b); R.Rule.resolve = res0; return res0(F2, mine, beats[mine]); };
     for (let i = 0; i < 20; i++) tick(); shot('BEFORE');
     sc.pick ? sc.pick(mine) : 0; const at = { S: 30, G: 90, F: 150 }[mine]; sc.down && sc.down(at, E.H - 50); sc.up && sc.up(at, E.H - 50);
     const k0 = k, sec = () => (k - k0) / 60; let live = false;
-    while (k - k0 < 3600) { tick(); if (!sc.picking) live = true; if ((k - k0) % every === 0) shot(sec().toFixed(1)); if (live && what === '7c' && sc.picking) break; if (live && !last && R.SevenRun.n > stage) break; if (last && R.SevenRun.n > 7) break; }
+    while (k - k0 < 3600) { tick(); if (!sc.picking) live = true; if ((k - k0) % every === 0) shot(sec().toFixed(1)); if (live && what[1] === 'c' && sc.picking) break; if (live && !last && R.SevenRun.n > stage) break; if (last && R.SevenRun.n > 7) break; }
     for (let i = 0; i < 40; i++) tick(); shot('AFTER');
     const cols = 11, W = E.W, h = E.H, c = document.createElement('canvas'); c.width = cols * (W + 3); c.height = Math.ceil(fr.length / cols) * (h + 3); const g = c.getContext('2d'); g.font = '11px monospace';
     fr.forEach(([q, l], i) => { const x = i % cols * (W + 3), y = (i / cols | 0) * (h + 3); g.drawImage(q, x, y); g.fillStyle = '#000'; g.fillRect(x, y, W, 13); g.fillStyle = '#fd8'; g.fillText(l.slice(0, 26), x + 2, y + 10); });
@@ -47,7 +47,7 @@ async function film(b, what) {
   if (r.err || err) { console.log(what, 'FAILED', r.err || '', err.slice(0, 600)); if (r.err) return false; }
   const f = path.join(out, 'win_' + what + '.jpg'); fs.writeFileSync(f, Buffer.from(r.url.split(',')[1], 'base64'));
   console.log(f, r.sec.toFixed(1) + ' s', 'stage now ' + r.n, JSON.stringify(r.over));
-  return !err && (what === '7c' || r.n === +what + 1);
+  return !err && (what[1] === 'c' || r.n === +what + 1);
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true });

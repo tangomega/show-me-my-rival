@@ -44,7 +44,7 @@
       }
       if (def.ready) yield* def.ready(sc);
     }
-    if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
+    if (R.Book && R.Book.begin && def.bookSay !== false) yield* R.Book.begin(sc);
     while (!F.over) {
       var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0), tremble: def.tremble || 0 };
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
