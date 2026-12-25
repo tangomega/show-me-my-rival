@@ -1,6 +1,10 @@
-# The Cruel's looks: one for each of its stages
+# The Cruel's looks
 
-`R.CruelLooks[step] = look` (step 1 to 7), one file a look: `v2/src/fights/cruel_look_<step>.js`. The stage in `cruel.js` calls it. Every field is optional.
+1 stands too still. 2 has lost its legs. 3 hangs from the ceiling. 4 is seen only against one open door. 5 stands over you.
+Which stage has which is `looksOf` in `cruel.js`: the first stage turns from 1 into 2 at half its health, the last is always 5,
+and 3 and 4 share what lies between (two stages, or one that turns at half). A `become` plays in full once, then quicker.
+
+`R.CruelLooks[n] = look` (n from 1 to 5), one file a look: `v2/src/fights/cruel_look_<n>.js`. The stage in `cruel.js` calls it. Every field is optional.
 
 ```
 look = {
@@ -17,4 +21,4 @@ look = {
 st = { W, H, floorY, t, step, rec, big, busy, you:{x, home, pose}, he:{x, home, pose, up, lag, flash, fx:{}}, youAt (the player as drawn: head, chest), riv }
 ```
 
-Draw it without a browser: `node v2/tools/render_look.js <step> out.png` (text is a bar there). In the page: `?fight=seven&endings=SFSSFS&stage=<n>`.
+Draw it without a browser: `node v2/tools/render_look.js <n> out.png` (text is a bar there). In the page: `?fight=seven&endings=SFSSFS&stage=<n>`.
