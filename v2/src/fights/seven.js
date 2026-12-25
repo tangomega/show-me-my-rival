@@ -146,7 +146,7 @@
     // A pure duel: if you cut him at one of his falls, the mask is cracked and the seventh stage stays shut.
     var shut = plan.form === 'duel' && plan.pure && run.duelCuts > 0 && sv.n === 6;
     if (sv.n < plan.stages.length && !shut) {
-      sv.carry = S.rest(F); sv.n++; sv.falls = 0; sv.fallen = 0; run.rises = 0; G.save();
+      sv.carry = S.rest(F, sv.carry); sv.n++; sv.falls = 0; sv.fallen = 0; run.rises = 0; G.save();
       G.startFight(); return;
     }
     run.seven = null;

@@ -42,6 +42,14 @@ ok(P.stage(ex, 5).missing && P.stage(ex, 5).opts.sentence === null && P.stage(P.
   ok(a.carry.hp >= hp && a.carry.hp >= Math.ceil(max / P.TUNE.FLOOR) && a.carry.hp <= max && a.lifted === (a.carry.hp > hp) && a.pages === Math.min(d, P.TUNE.PAGES) && a.short === (d > 1) && a.carry.tears.S === 1, 'again ' + hp + '/' + max + ' x' + d);
 }));
 const Fr = R.Rule.newFight(P.stage(ex, 1, { hp: 28, max: 30 }).opts); Fr.p.hp = 27; ok(P.rest(Fr).hp === 30, 'the rest never goes above full'); Fr.p.hp = 5; ok(P.rest(Fr).hp === Math.min(30, 5 + P.TUNE.REST), 'the rest gives health back');
+{ // falls are paid in later stages, never in the one you fell in (rule sheet v7)
+  const pl = P.of(['G', 'G', 'G', 'F', 'G', 'G']), e0 = { hp: 30, max: 30 }, h = c => R.Rule.newFight(P.stage(pl, 2, c).opts).r.hp, base = h(e0);
+  const a1 = P.again(e0, 1).carry, a2 = P.again(a1, 2).carry, F2 = R.Rule.newFight(P.stage(pl, 1, a2).opts);
+  ok(R.Rule.newFight(P.stage(pl, 1, a2).opts).r.hp === R.Rule.newFight(P.stage(pl, 1, e0).opts).r.hp, 'a fall never makes the same stage harder');
+  const c2 = P.rest(F2, a2); ok(c2.deaths === 2 && !c2.fell && h(c2) === base + 2 * P.TUNE.DEATH, 'two falls: 2 more health for him in every later stage');
+  ok(h({ hp: 30, max: 30, deaths: 99 }) === base + P.TUNE.DEATHS * P.TUNE.DEATH, 'and never more than the cap');
+  F2.p.tears = { S: 2, G: 1, F: 0 }; const t = P.rest(F2, a2).tears; ok(t.S + t.G + t.F === 3 - P.TUNE.MEND, 'a won stage mends one tear');
+}
 console.log(JSON.stringify({ forms, slips, shapes: seen.size }));
 console.log(bad ? 'test_seven: FAILED ' + bad : 'test_seven: all ' + n + ' checks passed');
 process.exit(bad ? 1 : 0);

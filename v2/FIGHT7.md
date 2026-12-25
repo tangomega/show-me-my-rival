@@ -56,7 +56,8 @@ carry = R.Seven.rest(F)                // the stage is won
 a = R.Seven.again(entry, falls)        // the player fell: a.carry (what he gets up with), a.pages, a.short, a.lifted
 ```
 - Every stage is a checkpoint. You get up where the stage began.
-- Every stage starts at full health and with tears mended, like every fight of the run (rule sheet v2: health is per fight). Marks stay.
+- Every stage starts at full health. Getting up mends the tears of the lost try; a won stage mends one tear (rule sheet v7). Marks stay.
+- A fall never makes the stage you fell in harder. It is paid later: each fall gives him 1 more health in every later stage, 6 at most in one fight 7 (`carry.deaths`; pass the old carry to `R.Seven.rest(F, entry)`).
 - He keeps what he learned: `a.pages` (one page a fall, two a stage at most) is for the book. `a.short` says his finishing blow has been seen in full in this stage and plays as a cut.
 - In the last stage (and the seventh) his blows carry the six endings: every second ending of a kind, rounded up, adds 1 to both of his blows of that kind (`slots[].bonus`, so it shows in the weight on his blows). His hand stays two of each.
 
@@ -67,6 +68,8 @@ a = R.Seven.again(entry, falls)        // the player fell: a.carry (what he gets
 | Random buttons | 8 to 10 | 160 to 180 |
 | Plans 3 blows ahead | 4 to 5 (pure run 5.5) | 110 to 145 |
 | Plans 4 blows ahead | 3.5 to 4 | 100 to 115 |
+
+With the forms joined and the death rule of sheet v7 (16 fights a line, planner 3 ahead): Cruel SFSSFS 3.7 falls in 88 exchanges, duel GGSGFG 4.6 in 130, liar FFGFSF 6.3 in 137, pure duel GGGGGG 9.9 in 223.
 
 Target for a form's step, so that these hold with the sentence on: a player who plans 3 blows ahead wins a step about 2 times in 3 early and 1 in 2 at the last stage. Check with `node v2/tools/lab_seven.js endings=GGGGFG only=1 n=100`.
 
