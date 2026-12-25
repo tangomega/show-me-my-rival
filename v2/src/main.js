@@ -27,12 +27,12 @@
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
         run.rises++; G.save();
-        E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN. WHAT IS TORN STAYS TORN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+        E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
       run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };
       if (ending && ending.cost) { if (ending.cost.side === 'p') run.hpNext = Math.max(1, R.Cfg.hpP - ending.cost.hp); else run.hpRNext = ending.cost.hp; }
-      if (ending) { run.endings.push(ending.blow); run.marks = (R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings); }
+      if (ending) { run.endings.push(ending.blow); run.marks = G.capped((R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings), 3); run.his = G.hisOf(run.endings); }
       run.fight++; run.rises = 0;
       if (run.fight >= run.order.length) {
         run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
@@ -42,6 +42,9 @@
       }
       G.save(); G.fire();
     },
+    capped: function (m, top) { return { S: Math.min(top, m.S || 0), G: Math.min(top, m.G || 0), F: Math.min(top, m.F || 0) }; },
+    // Rule sheet 5: each repeat of an ending makes the blow that beats that kind 1 heavier in his hand, 2 at most.
+    hisOf: function (endings) { var n = G.marksOf(endings), BY = { S: 'G', G: 'F', F: 'S' }, h = zero(), k; for (k in BY) h[BY[k]] = Math.max(0, Math.min(2, n[k] - 1)); return h; },
     marksOf: function (endings) { var m = zero(); for (var i = 0; i < endings.length; i++) m[endings[i]]++; return m; },
     // The fire between two fights. Health is per fight; the fire mends one torn kind.
     fire: function () {
