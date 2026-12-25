@@ -62,13 +62,13 @@
     var c = F.cfg, h = hook(F, 'tie', { k: k });
     if (h === 'p' || h === 'r' || h === 'even') return h === 'even' ? null : h;
     if (c.tieFirst === 'fewer') { var a = left(F, 'p', k), b = left(F, 'r', k); if (a < b) return 'p'; if (b < a) return 'r'; }
-    if (c.tieSecond === 'health') { if (F.p.hp < F.r.hp) return 'p'; if (F.r.hp < F.p.hp) return 'r'; }
+    if (c.tieSecond === 'health') { var sp = F.p.hp * F.r.max, sr = F.r.hp * F.p.max; if (sp < sr) return 'p'; if (sr < sp) return 'r'; }   // the smaller share of his own health (rule sheet 5)
     return null;
   }
   function tieWhy(F, k) {
     var c = F.cfg;
     if (c.tieFirst === 'fewer' && left(F, 'p', k) !== left(F, 'r', k)) return 'fewer';
-    if (c.tieSecond === 'health' && F.p.hp !== F.r.hp) return 'health';
+    if (c.tieSecond === 'health' && F.p.hp * F.r.max !== F.r.hp * F.p.max) return 'health';
     return 'even';
   }
 
