@@ -146,7 +146,7 @@
       sv.falls++; run.rises++;
       var a = S.again(sv.carry, sv.falls); sv.carry = a.carry; G.save();
       var owes = (sv.carry.deaths || 0) + (sv.carry.fell || 0) <= S.TUNE.DEATHS && sv.n < plan.stages.length;
-      E.go('card', { head: 'YOU GET UP', lines: ['THIS STAGE BEGINS AGAIN, AS YOU ENTERED IT.'].concat(owes ? ['HE HAS ' + S.TUNE.DEATH + ' MORE HEALTH IN EVERY LATER STAGE.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
+      E.go('card', { head: 'YOU GET UP', lines: ['THIS STAGE BEGINS AGAIN.'].concat(sv.n < plan.stages.length ? [owes ? 'HE NOW HAS ' + Math.min(S.TUNE.DEATHS, (sv.carry.deaths || 0) + (sv.carry.fell || 0)) + ' MORE HEALTH IN EVERY LATER STAGE. ' + S.TUNE.DEATHS + ' AT MOST.' : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
       return;
     }
     // A pure duel: if you cut him at one of his falls, the mask is cracked and the seventh stage stays shut.
