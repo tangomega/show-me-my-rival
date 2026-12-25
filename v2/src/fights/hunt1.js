@@ -86,8 +86,9 @@
   }
 
   R.Fights.add({
-    id: 'hunt1', name: 'THE HUNT', form: 'hunt', stage: 1, sentence: 'hunt.steps', row: 7, hpR: 10, sloppy: 0, depth: 3, music: 'hunt1', fallbackMusic: 'boss2',
-    room: { walk: 0 },
+    id: 'hunt1', name: 'THE HUNT', form: 'hunt', stage: 1, sentence: 'hunt.steps', row: 7, hpR: 18, sloppy: 0, depth: 3, music: 'hunt1', fallbackMusic: 'boss2',
+    room: { walk: 1, runup: 2 },
+    look: 'steps',
     place: {
       bg: [12, 13, 1], accent: 18, floor: 0.82,
       you: { body: 3, inner: 4, blade: 23, dark: 1 },
@@ -103,11 +104,13 @@
     draw: function (g, sc) {        // the steps between you, counted: a fact, not a hint
       var D = R.D, r = sc.rect, F = sc.F, n = F.room.gapMax, gap = sc.gapShown === undefined ? F.room.gap : sc.gapShown, i, y = r.y + 6;
       if (!sc.hud) return;
-      for (i = 0; i < n; i++) D.rect(g, 6 + i * 9, y, 7, 4, i < gap ? 23 : 13);
-      R.Font.draw(g, gap + (gap === 1 ? ' STEP' : ' STEPS'), 6 + n * 9 + 3, y - 2, gap <= 1 ? 18 : 1);
+      D.rect(g, 0, r.y, 180, 14, 1);
+      for (i = 0; i < n; i++) D.rect(g, 6 + i * 9, y, 7, 4, i < gap ? 23 : 4);
+      R.Font.draw(g, gap + (gap === 1 ? ' STEP' : ' STEPS') + (F.room.runup ? ': STRIKE +' + gap * F.room.runup : ''), 6 + n * 9 + 3, y - 2, gap <= 1 ? 19 : 10);
     },
     on: function* (sc, res) {
       var i, ev, F = sc.F;
+      if (res.won === 'p' && res.dmg > 0) { try { if (R.Audio.stagger) R.Audio.stagger(); } catch (e) { /* silent */ } }
       for (i = 0; i < res.ev.length; i++) {
         ev = res.ev[i];
         if (ev.t === 'room' && (ev.what === 'back' || ev.what === 'closer')) { sc.gapShown = ev.gap; if (sc.stage.setFar) sc.stage.setFar(far(ev.gap)); sfx('step'); yield 0.25; }
@@ -117,6 +120,6 @@
       if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
       try { if (R.Audio.prowl) R.Audio.prowl(Math.max(0, 3 - F.room.gap)); } catch (e) { /* silent */ }
     },
-    ends: false
+    bookY: 16, ends: false
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
