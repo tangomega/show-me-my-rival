@@ -78,7 +78,7 @@
   if (A) {
     var first = A.back;
     for (k in PAL) A.pal[k] = PAL[k];
-    A.back = function (d, cam, n, place) { var r = ROOMS[STEP]; if (r && r.back) { r.back(d, S || LS.begin(STEP)); return; } var f = ROOM[M.min(6, STEP)]; if (f) f(d); else first(d, cam, n, place); };
+    A.back = function (d, cam, n, place) { var r = ROOMS[STEP]; if (r && r.back) { r.back(d, S || LS.begin(STEP)); if (FX && FX.tear) tear(d, FX.tear); return; } var f = ROOM[M.min(6, STEP)]; if (f) f(d); else first(d, cam, n, place); };
   }
 
   // ---------------------------------------------------------------- what is drawn over the two bodies: dark metal, cloth, the shot
@@ -110,6 +110,23 @@
     }
   };
 
+  // a won stage: the blow that beat him goes on into the picture behind him, and there is another picture under it
+  var UNDER = [null, null, ['eve', 'eve2'], ['nig', 'nig3'], ['raw', 'raw2'], ['hou', 'hou3'], ['btn', 'ink'], ['mask', 'red']];
+  function tear(d, o) {                                     // o: { u: how far open 0..1, k: the blow, size, n: the room under it }
+    var c = UNDER[M.min(7, o.n)] || UNDER[7], w = 16 + o.size * 34, j, a, r, p, q, g, W = [1, 0.7, 1.25, 0.8, 1.1, 0.75, 1.2, 0.85, 1.05, 0.7, 1.15, 0.9];
+    for (g = 1; g >= 0; g--) {                              // first its edge, then what lies under
+      p = []; q = [];
+      if (o.k === 'G') { r = (26 + o.size * 74) * o.u + g * 4; for (j = 0; j < 12; j++) { a = j * M.PI / 6; p.push(6 + M.cos(a) * r * W[j], 112 + M.sin(a) * r * W[j]); } }      // a guard bursts it
+      else for (j = 0; j <= 8; j++) {                       // a strike cuts it from corner to corner, a feint goes round
+        a = j / 8; if (a > o.u * 1.02) break;
+        var x = o.k === 'F' ? 6 - M.cos(a * 3.3) * 78 : -118 + a * 236, y = o.k === 'F' ? 92 + M.sin(a * 3.3) * 92 : 44 + a * 158, h = (M.sin(a * M.PI) * w * o.u + (j % 2 ? 2 : 0)) * 0.5 + g * 3;
+        p.push(x, y + h); q.unshift(x, y - h);
+      }
+      p = p.concat(q); if (p.length > 5) d.poly(p, g ? 'edge' : c[0]);
+    }
+    if (o.u >= 1) { if (o.k === 'G') d.disc(6, 112, 7 + o.size * 16, c[1]); else if (o.k === 'S') d.disc(6, 124, 4 + o.size * 9, c[1]); }
+  }
+
   // ---------------------------------------------------------------- the pictures
   function P(o, x, f) { var q = {}, j; for (j in B) q[j] = B[j]; for (j in o) q[j] = o[j]; q.x = x; q.f = f; return q; }
   var B = { y: 45, t: 84, tw: 0.2, h: 0, af: [-60, 10], ab: [-110, -60], b: 40, lf: [13, 0], lb: [-13, 0], c: -100, cl: 0.9 };
@@ -139,6 +156,24 @@
   function* pic(sc, you, he, sec, cam, fx, front) { sc.stage.show({ you: you, he: he, raw: true, cam: cam || CAM, fx: fx || {}, front: front || 'he' }); yield sec; }
   function done(sc) { FX = null; sc.stage.show(null); }
   LS.HE = HE; LS.YOU = YOU; LS.CAM = CAM; LS.NEAR = NEAR; LS.pic = pic; LS.P = P; LS.done = done;
+
+  // he is beaten, plainly, for as long as it takes to believe it. Then the picture turns out to be one. won: see the end of FIGHT7.md
+  var LIE = { y: 13, t: 14, h: -8, af: [-10, -4], ab: [-150, -160], b: 4, lf: [-26, 3], lb: [-34, 0], c: 178, cl: 0.6 };
+  LS.won = function* (sc, over, won) {
+    if (!has(sc) || !S) return;
+    var z = won.size || 0, k = won.blow || 'S', T = { u: 0, k: k, size: z, n: M.min(7, S.n + 1) }, i, A2 = { x: 0, y: 56 + z * 12, z: 0.86 - z * 0.24 };
+    function snd(n, o) { try { R.Audio.sfx(n, o || {}); } catch (e) { /* silent */ } }
+    sc.stage.lock(null); if (sc.stage.setHand) sc.line = null;
+    yield* pic(sc, P(YOU.dash, 26, 1), P(HE.shot, 4, -1), 0.12, NEAR);
+    yield* pic(sc, P(YOU.dash, 38, 1), P(HE.knee, 0, -1), 0.55, NEAR);
+    snd('step', { pitch: 0.6 }); yield* pic(sc, P(YOU.ready, 42, 1), P(LIE, 0, -1), 0.09, NEAR);
+    yield* pic(sc, P(YOU.ready, 42, 1), P(LIE, 0, -1), 0.9 + z * 0.5, CAM);                       // he is down. Nothing else
+    FX = { tear: T }; snd('swing', { pitch: 0.7 }); 
+    for (i = 1; i <= 4; i++) { T.u = [0, 0.3, 0.62, 0.94, 1][i]; yield* pic(sc, P(YOU.ready, 42, 1), P(LIE, 0, -1), i === 4 ? 0.1 : 0.06, A2, i === 4 ? { shake: [3, 2] } : {}); }
+    snd('guard_break', { vol: 0.6 + z * 0.4, pitch: 1.1 - z * 0.4 }); R.Engine.shake(2 + M.round(z * 4), 0.3);
+    yield* pic(sc, P(YOU.ready, 42, -1), P(LIE, 0, -1), 1.3 + z * 0.8, A2);                       // you turn round and see it
+    FX = null;
+  };
 
   LS.shotAtYou = function* (sc, o) {
     if (!has(sc)) { o.fire(); yield 1.2; return; }

@@ -52,7 +52,7 @@
       return out;
     },
     // The wrapped blow is thrown, never let go: his sentence says so (rule sheet 7, as agreed with the rule's thread).
-    letgo: function (F, c) { var r = F.room; return (c.side === 'r' && r.cloth && c.slot === r.wrap) ? false : undefined; },
+    letgo: function (F, c) { var r = F.room; return (c.side === 'r' && r.cloth && !F.r.slots[r.wrap].spent) ? false : undefined; },
     // To him the false blow is worth more in the hand than thrown, so he keeps it for a heavy place. (Only the
     // truth holds r.lie: in the player's view this is always 0, so it gives nothing away.)
     value: function (F, side) {

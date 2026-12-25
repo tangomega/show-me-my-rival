@@ -56,7 +56,7 @@
   function body(p, who) {
     var out = [], f = p.f || 1, r = (p.r || 0) * DEG, cr = M.cos(r), sr = M.sin(r), hy = p.y === undefined ? 46 : p.y, t = p.t === undefined ? 84 : p.t, tw = p.tw || 0, a = M.abs(tw);
     var F = who === 'rival' ? FORMS[p.form] || FORMS.rival : FORMS.rival, K = who === 'rival' ? F.thick : 1, th = TH * F.leg, sh = SH * F.leg, ua = UA * F.arm, fa = FA * F.arm;
-    if (who !== 'rival') F = FORMS.rival; hy *= F.leg; var SC = F.sc || 1;
+    if (who !== 'rival') F = FORMS.rival; hy *= F.leg; var SC = (F.sc || 1) * (p.s || 1);
     var U = dir(t), V = dir(t - 90), c = p.c === undefined ? -100 : p.c, cl = (p.cl === undefined ? 1 : p.cl) * F.coat, bl = (p.bl || 44) * F.reach, k;
     function w(q) { var x = q[0], y = q[1] - hy; var wy = (hy + x * sr + y * cr) * SC; return [p.x + f * (x * cr - y * sr) * SC, F.hang ? F.hang - wy : wy]; }   // body space -> world
     function T(u, v) { u *= F.tall; v *= F.wide; return [U[0] * u + V[0] * v, hy + U[1] * u + V[1] * v]; }                                // along the torso, across it
@@ -213,13 +213,13 @@
       poly: function (p, c, k) { for (var q = [], j = 0; j < p.length; j += 2) q.push(sx(p[j], k), sy(p[j + 1], k)); ras.poly(q, pal[c]); },
       floor: function (c) { var y = M.round(sy(0)); if (y < H) ras.rect(0, y, W, H - y, pal[c]); },
       line: function (x0, y0, x1, y1, th, c) { ras.line(sx(x0), sy(y0), sx(x1), sy(y1), M.max(1, M.round(th * cam.z)), pal[c]); },   // for a place's `over`
-      W: W, H: H, pal: pal, X: sx, Y: sy,
+      W: W, H: H, pal: pal, X: sx, Y: sy, raw: function () { return ras; },
       px: function () { return ras.px; },
       // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
       layer: function (fn) { var keep = ras, out; ras = spare || (spare = raster(W, H)); fn(); out = ras.px; ras = keep; return out; }
     };
     var tagged = o.tag !== false, anchors = null, dressed = {}, blades = { you: 1, he: 1 }, form = FORMS[o.form || o.body] ? o.form || o.body : (place.form && FORMS[place.form] ? place.form : 'rival'), wounds = [];
-    function shaped(p) { if (form === 'rival') return p; var q = Object.assign({}, p); q.form = form; return q; }
+    function shaped(p) { if (form === 'rival' || p.form) return p; var q = Object.assign({}, p); q.form = form; return q; }
     // what the last ending left on him: a shape cut out of the body at one of its anchors, in every drawing
     function scar(b) { for (var j = 0, v, a2, s2; j < wounds.length; j++) { v = wounds[j]; a2 = b[v.at] || b.chest; s2 = (v.size || 5); if (v.k === 'hole') ras.disc(sx(a2[0]), sy(a2[1]), s2 * cam.z * 0.6, pal[v.c || 'paper']); else ras.poly([sx(a2[0] - s2), sy(a2[1] - s2 * 0.9), sx(a2[0] - s2 * 0.2), sy(a2[1] + s2 * 0.3), sx(a2[0] + s2), sy(a2[1] + s2 * 0.9), sx(a2[0] + s2 * 0.3), sy(a2[1] - s2 * 0.2)], pal[v.c || 'paper']); } }
     // how many blades a fighter holds: 0 an empty hand, 2 a second one in the other hand
@@ -244,14 +244,19 @@
     // one drawing: { you: pose, he: pose, cam: {x, y, z}, fx: { lines, hit: [x, y, size, angle, kind], inv, dust: [x, dir], shake: [x, y] }, front: 'you' | 'he' }
     function render(dr) {
       var a, b, j, y, n, fx = dr.fx || {}, px = ras.px;
-      if (place.pose) dr = place.pose(dr) || dr;                                              // a place may change how the two stand in every drawing (the liar's rooms)
-      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z * (place.zoom || 1), sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
-      place.back(D, cam);
+      if (place.pose && !dr.back) dr = place.pose(dr) || dr;                                              // a place may change how the two stand in every drawing (the liar's rooms)
+      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z * (place.zoom && !dr.back ? place.zoom : 1), sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
+      if (dr.back) dr.back(D, cam, dr); else place.back(D, cam);
+      if (dr.under) dr.under(D, cam, dr);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
+      var HIDE = dr.hide || {}, staged = !!dr.back;
       a = body(shaped(apart(dr.raw ? dr.he : armed(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(place.bareYou && place.bareYou() ? Object.assign({}, dr.you, { b: null, sw: 0 }) : dr.you, blades.you)), 'you');   // place.bare() / place.bareYou(): no sword in that hand (the hunt's bare hands)
-      if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); scar(a); put(b.filter(function (s2) { return s2.c === 'you'; }), dressed.you); } else { put(a, dressed.he); scar(a); put(b, dressed.you); }   // the pale mantle is never covered, whoever is in front
+      if (place.under && !staged) place.under(D, { he: a, you: b, cam: cam });                 // and behind them (a coffin on a back)
+      if (HIDE.he) a.length = 0; if (HIDE.you) b.length = 0;
+      if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); if (!HIDE.he) scar(a); put(b.filter(function (s2) { return s2.c === 'you'; }), dressed.you); } else { put(a, dressed.he); if (!HIDE.he) scar(a); put(b, dressed.you); }   // the pale mantle is never covered, whoever is in front
       if (dr.tag) { j = b.head; n = M.max(3, M.round(3.2 * cam.z)); y = sy(j[1] + 15); ras.poly([sx(j[0]) - n - 1.5, y - n - 2.5, sx(j[0]) + n + 1.5, y - n - 2.5, sx(j[0]), y + 2.5], pal.paper); ras.poly([sx(j[0]) - n, y - n - 1, sx(j[0]) + n, y - n - 1, sx(j[0]), y], pal.ink); }   // which of the two is you
-      if (place.over) place.over(D, { he: a, you: b, cam: cam });                             // a place may draw over the two bodies, in the same pixels (the sash)
+      if (place.over && !staged) place.over(D, { he: a, you: b, cam: cam });                             // a place may draw over the two bodies, in the same pixels (the sash)
+      if (dr.over) dr.over(D, cam, dr);
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
       if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
       if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];
@@ -367,11 +372,20 @@
       blades[from] = M.max(0, blades[from] - 1); blades[to] = M.min(2, blades[to] + 1); st.name = 'A';
       cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true; return { sec: t, cues: cues };
     }
+    // a staged scene: your own drawings on the stage's clock. shots: [{ d: seconds, you: pose, he: pose, cam: { x, y, z }, front, hide: { you, he },
+    //   back(D, cam) in place of the place, under(D, cam) behind the bodies, over(D, cam) in front, fx: { lines, hit, inv, shake, dust }, tag, cue: name }]
+    // A pose may carry s (size, 1 = as in a fight) for a body far away, and form for another of his bodies. -> { sec, cues }
+    function reel(shots) {
+      var t = 0, cues = [], j, sh, dr, n;
+      tl = []; time = 0; shown = -1; custom = null;
+      for (j = 0; j < shots.length; j++) { sh = shots[j]; dr = { raw: true, fx: sh.fx || {} }; for (n in sh) if (n !== 'd' && n !== 'fx' && n !== 'cue') dr[n] = sh[n]; dr.you = dr.you || stancePose('A', true); dr.he = dr.he || stancePose('A', false); if (!dr.cam) dr.cam = camFor(size, dr); if (sh.cue) cues.push({ t: t, name: sh.cue }); tl.push({ t: t, dr: dr }); t += sh.d || 0.2; }
+      cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true; st.name = 'A'; return { sec: t, cues: cues };
+    }
     var custom = null;
     function skip() { custom = null; if (tl) { tl = null; idleT = 0; } dirty = true; }
     // a drawing of your own ({ you: pose, he: pose, cam: { x, y, z } or none, fx, front }), held until show(null), skip() or the next play()
     function show(dr) { custom = dr ? Object.assign({ fx: {} }, dr) : null; if (custom && !custom.cam) custom.cam = camFor(size, custom); dirty = true; }
-    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, show: show, give: give,
+    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, show: show, give: give, reel: reel,
       // form('nave' | 'bell' | 'kiln' | 'wake' | 'feast' | 'moon' | 'rival'): which of his bodies stands there; form() asks
       form: function (n) { if (n && FORMS[n]) { form = n; dirty = true; } return form; },
       // wound({ at: 'side' | 'chest' | 'back' | 'head' | 'arm', k: 'gash' | 'hole', size, c: a key of the place's pal }) stays on him; wound(null) heals all
@@ -387,5 +401,5 @@
       setSize: function (s) { size = s; dirty = true; }, setStance: function (n, youLeft) { st.name = n; st.youLeft = youLeft !== false; dirty = true; } };
   }
 
-  R.Beats = { forms: FORMS, stage: stage, add: add, body: body, raster: raster, places: PLACES, stances: STANCE, moves: MOVES, impacts: IMPACT, sizes: SIZES };
+  R.Beats = { moments: {}, forms: FORMS, stage: stage, add: add, body: body, raster: raster, places: PLACES, stances: STANCE, moves: MOVES, impacts: IMPACT, sizes: SIZES };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

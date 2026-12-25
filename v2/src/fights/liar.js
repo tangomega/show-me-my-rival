@@ -395,6 +395,7 @@ lock(sc);
         glass(false); if (sc.stage.lock) sc.stage.lock(null);
         if (run && run.liar) R.Liar.told(run.liar, sc.F);
         // After the blow that ends the whole fight the mask comes off. ('seven' calls this outro in its last stage only.)
+        if (R.Unmask && run && R.LiarStage.unmask && run.seven && sc.stage.show) { if (sc.stage.lock) sc.stage.lock(null); yield* R.LiarStage.unmask(sc, api(sc, null)); }      // the seven rooms fall over like cards
         if (R.Unmask && run && (run.seven || run.fight >= run.order.length - 1)) yield* R.Unmask.play(sc, { open: edgeOn, pose: 'kneel' });
         else yield 0;
       },
@@ -403,4 +404,5 @@ lock(sc);
     });
   }
   for (var n = 1; n <= 7; n++) make(n);
+  var form = R.Seven && R.Seven.form && R.Seven.form('liar'); if (form) form.won = R.LiarStage.won;      // what a won stage pays (FIGHT7.md)
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -1,29 +1,27 @@
 // SHOW ME MY RIVAL 2.0 - the Feast's one sentence (pure):
-// "What you beat, you eat: every beaten blow crosses the table into the winner's hand."
-// The winner's own thrown blow is replaced in its slot by the blow he beat, so he holds as many as before and hits as
-// softly as before. The loser is one thinner. A hand comes back as 2, 2, 2 only when its owner holds nothing.
-// F.room = { stood:n (times one fighter was on his last blow against four or more), eaten:{p,r} }.
+// "Three dishes: land a Strike, a Guard and a Feint. The first to all three wins at once."
+// Health stays: a fighter at 0 falls as everywhere. A tie that is won counts as landing that kind.
+// F.room = { ate:{p:{S,G,F}, r:{S,G,F}} (1 = landed), full:null|'p'|'r' }.
+// The goal was tested by the rule thread with three text players: /mnt/project-files/2.0-rules/one-way-to-win/RESULTS.md (sections 7 and 8).
 (function (R) {
   'use strict';
+  function count(F, side) { var a = F.room.ate[side]; return a.S + a.G + a.F; }
+  // The one kind a fighter still needs, or null if he needs more than one (or none).
+  function need(F, side) { var a = F.room.ate[side]; if (count(F, side) !== 2) return null; return !a.S ? 'S' : !a.G ? 'G' : 'F'; }
+  var WORTH = [0, 0.08, 0.3, 1];
   R.Rule.sentence('feast', {
-    text: 'WHAT YOU BEAT, YOU EAT: A BEATEN BLOW JOINS THE WINNER\'S HAND',
-    setup: function (F) { F.room.stood = 0; F.room.eaten = { p: 0, r: 0 }; F.room.tilt = 0; },
+    text: 'LAND A STRIKE, A GUARD AND A FEINT. THE FIRST TO ALL THREE WINS',
+    count: count, need: need,
+    setup: function (F) { F.room.ate = { p: { S: 0, G: 0, F: 0 }, r: { S: 0, G: 0, F: 0 } }; F.room.full = null; },
     after: function (F, res) {
-      var i, side, f;
-      if (res.won) {
-        var w = res.won, l = R.Rule.other(w), s = F[w].slots[res[w].slot];
-        s.k = res[l].k; s.spent = false; s.bonus = 0; s.ate = true;
-        F[w].thrown = Math.max(0, F[w].thrown - 1);
-        F.room.eaten[w]++;
-        res.ev.push({ t: 'room', what: 'eat', side: w, slot: res[w].slot, k: s.k });
-      }
-      for (i = 0; i < 2; i++) {
-        side = i ? 'r' : 'p'; f = F[side];
-        if (R.Rule.live(F, side) === 0) for (var j = 0; j < f.slots.length; j++) { f.slots[j].k = F.cfg.hand[j]; f.slots[j].ate = false; }
-      }
-      var a = R.Rule.live(F, 'p') || 6, b = R.Rule.live(F, 'r') || 6;
-      F.room.tilt = a - b;                                  // above 0: the table leans to the player's fuller hand
-      if ((a === 1 && b >= 4) || (b === 1 && a >= 4)) { F.room.stood++; res.ev.push({ t: 'room', what: 'stand', thin: a === 1 ? 'p' : 'r' }); }
-    }
+      var w = res.won, l;
+      if (!w || F.room.full) return;
+      l = R.Rule.other(w);
+      if (F.room.ate[w][res[w].k]) return;
+      F.room.ate[w][res[w].k] = 1;
+      res.ev.push({ t: 'room', what: 'eat', side: w, k: res[w].k, n: count(F, w) });
+      if (count(F, w) === 3) { F.room.full = w; F[l].hp = 0; res.ev.push({ t: 'room', what: 'full', side: w }); }
+    },
+    value: function (F, side) { return WORTH[count(F, side)] - WORTH[count(F, R.Rule.other(side))]; }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

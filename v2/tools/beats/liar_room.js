@@ -1,5 +1,5 @@
 // looks at one of the liar's rooms without a browser. node v2/tools/beats/liar_room.js <out.png> <room 1..7> [what] [zoom=1]
-//   what: life (the room by itself and as it reacts, default) | enter | lost (the wrapped blow lands on you) | won (you beat it) | end (the unmasking's opening, if the last room has one)
+//   what: life (the room by itself and as it reacts, default) | enter | lost (the wrapped blow lands on you) | won (you beat it) | beat (what a won stage pays; BLOW=S|G|F) | end (the unmasking's opening, if the last room has one)
 'use strict';
 const path = require('path'), root = path.resolve(__dirname, '../../..'), fs = require('fs'), { sheet } = require('./sheet.js'), R = globalThis.RIVAL;
 const [out, nn = '1', what = 'life', zoom = '1'] = process.argv.slice(2), n = +nn, W = 180, H = 211;
@@ -21,6 +21,7 @@ if (what === 'life') {      // at rest; a thumb down on each button; he is hit; 
   S.hits.r = 4; S.hits.p = 3; S.turn = 11; S.hp.r = 0.2; S.hp.p = 0.3; S.cloth = false; S.out = true; run(0.5); snap(); run(1.5); snap();
   for (const q of [{ you: 'S', he: 'F', won: 'you', weight: 4 }, { you: 'S', he: 'G', won: 'he', weight: 4 }]) { const p = st.play(q); run(p.sec * 0.35); snap(); run(p.sec * 0.2); snap(); run(p.sec * 0.6); snap(); }
 } else if (what === 'enter') { if (r.enter) play(r.enter(sc, S, api)); }
+else if (what === 'beat') { R.Engine = { shake() {} }; play(LS.won(sc, null, { size: (n - 1) / 6, blow: process.env.BLOW || 'S' })); }
 else if (what === 'end') { if (LS.unmask) play(LS.unmask(sc, api)); }
 else { const lost = what === 'lost', res = { won: lost ? 'r' : 'p', dmg: 6, pot: 0, p: { k: lost ? 'G' : 'S', w: 5 }, r: { k: 'F', w: 6 }, ev: [], lie: process.env.LIE ? { shows: 'G', truth: 'F' } : undefined }; if (r.wrapped) play(r.wrapped(sc, res, S, api)); if (!api.did) console.log('api.hit() was not called'); }
 sheet(out, pics, W, H, 6, +zoom); console.log('room ' + n + ' ' + what + ': ' + pics.length + ' pictures' + (sec ? ', ' + sec.toFixed(1) + ' s' : ''));
