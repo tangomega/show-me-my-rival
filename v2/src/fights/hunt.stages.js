@@ -216,7 +216,7 @@ turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d
     var k = (pr && pr.k) || ev.k || torn || res.p.k, lost = Math.max(0, num(sc.hpCaught, F.p.hp) - F.p.hp), tornNow = !!(F.p.tears && F.p.tears[k] > 0);
     name = R.NAME[k];
     sc.view = F; sc.lag.p = Math.max(sc.lag.p, F.p.hp);
-    sc.gapSeen = num(F.room.gap, 0); sc.gapShown = undefined;                                       // he has let you go: now the band shows where you stand
+    sc.goalSeen = null; sc.gapSeen = num(F.room.gap, 0); sc.gapShown = undefined;                                       // he has let you go: now the band shows where you stand
     sc.say((ok ? (kind === 'hands' ? 'YOU KICKED OUT' : 'YOU HELD ON') : 'HE HAD YOU') + '. HEALTH -' + lost + (F.room.tear || tornNow ? '\nYOUR ' + name + (tornNow ? ' IS TORN' : ' IS WHOLE') : ok && num(F.room.gapMax, 2) > 1 && kind !== 'turn' ? '\nYOU GOT AWAY' : ''));
     HS_last = { ok: ok, lost: lost, torn: tornNow, k: k, line: sc.line };
     yield 1.5;
