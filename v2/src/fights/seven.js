@@ -45,7 +45,9 @@
     var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
     for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
     def.arena = null;
-    if (P7 && (slip || !def.look)) { def.arena = def.look = P7.arena(plan.form, { broken: Math.min(3, before) }); if (s.place === 'moon' && !slip) def.arena.moon(true); }
+    if (P7 && !slip && def.look && def.look.slip && def.look.set) { def.arena = def.look; if (def.arena.broken !== Math.min(3, before)) def.arena.set(Math.min(3, before), []); }      // the form's own arena, as far broken as the fight is
+    else if (P7 && (slip || !def.look)) def.arena = def.look = P7.arena(plan.form, { broken: Math.min(3, before) });
+    if (def.arena && def.arena.moon) def.arena.moon(s.place === 'moon' && !slip);
     if (!def.place) def.place = PLACE[slip ? s.room : (s.place || plan.form)] || PLACE[plan.form];
     if (!def.music) def.music = 'boss';
     def.plan = plan; def.st = st;
