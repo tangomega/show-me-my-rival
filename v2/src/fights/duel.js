@@ -86,14 +86,17 @@
         sc.say(e.to === 'r' ? 'HE TAKES YOUR ' + NAME[e.k] + ': +' + F.room.lent : 'YOU TAKE HIS ' + NAME[e.k] + ': +' + F.room.lent);
         t = st ? yield* run(sc, sec, 'duelB' + sz) : 0; sec = 0;
         if (t < 0.9) yield 0.9 - t;
-        if (!s.duelYours && !F.over) { s.duelYours = true; sc.cardLines = ['WHAT HITS YOU IS YOURS', 'THE BLOW THAT LANDED IS HELD BY THE ONE IT HIT, 2 HEAVIER. HE THROWS IT ONCE AND IT GOES HOME.', 'UNTIL THEN THE HAND IT CAME FROM IS ONE BLOW SHORT.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
+        if (!s.duelYours && !F.over) { s.duelYours = true; sc.cardLines = ['WHAT HITS YOU IS YOURS', 'THE BLOW THAT LANDED IS HELD BY THE ONE IT HIT, 2 HEAVIER. HE THROWS IT ONCE AND IT GOES HOME.', 'UNTIL THEN THE HAND IT CAME FROM IS ONE BLOW SHORT. EACH HOLDS ONE AT A TIME: A NEW ONE SENDS THE OLD ONE HOME.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
       }
       else if (e.what === 'fall' && !F.over) {
         if (st) { if (sec) yield* run(sc, sec, 'duelB' + sz); sec = 0; sc.line = null; yield* run(sc, st.fall(e.side), 'duelF' + e.side); }
         if (e.side === 'r') {
-          if (!s.duelThumb) { s.duelThumb = true; sc.cardLines = ['HE IS DOWN', 'HOLD YOUR THUMB ON THE SCREEN AND HE GETS UP. IT COSTS YOU ' + F.room.pay + ' HEALTH, AND HE GETS IT.', 'LIFT IT AND YOUR BLADE COMES DOWN: ' + F.room.cut + '. HIS NEXT HIT GIVES IT BACK, AND HE WILL NOT GET YOU UP. TOUCH AGAIN BEFORE IT LANDS TO TAKE IT BACK.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sc.held = false; }
+          if (!s.duelThumb) { s.duelThumb = true; sc.cardLines = ['HE IS DOWN', 'AT HALF HEALTH EACH OF YOU FALLS, ONCE.', 'HOLD YOUR THUMB ON THE SCREEN AND HE GETS UP. IT COSTS YOU ' + F.room.pay + ' HEALTH, AND HE GETS IT.', 'LIFT IT AND YOUR BLADE COMES DOWN: ' + F.room.cut + '. HIS NEXT HIT GIVES IT BACK, AND HE WILL NOT GET YOU UP. TOUCH AGAIN BEFORE IT LANDS TO TAKE IT BACK.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sc.held = false; }
           yield* thumbYou(sc);
-        } else yield* thumbHe(sc);
+        } else {
+          if (!s.duelDown) { s.duelDown = true; sc.cardLines = ['YOU ARE DOWN', 'AT HALF HEALTH EACH OF YOU FALLS, ONCE.', 'HE GETS YOU UP AND PAYS ' + F.room.pay + ' OF HIS HEALTH FOR IT, UNLESS YOU HAVE CUT HIM.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
+          yield* thumbHe(sc);
+        }
       }
     }
     if (st && sec) yield* run(sc, sec, 'duelB' + sz);
