@@ -12,6 +12,7 @@
 //     o: { x, y (feet), s, flip (true: it faces left), t (seconds), pose (a name of R.Fig.P or {lean, crouch, reach}),
 //          up (0..7: how many joints have stood up, arms at 7; default all), lag (pixels the cut parts trail),
 //          hung:true (upside down, its feet on a ceiling at y),
+//          legs:false (it has none),
 //          to:{x,y} (screen point the striking arm goes for), cols:{bone, inner}, flat:colour, still:true (no tremble) }
 // Authored facing right, feet at (0,0), about 92 pixels tall when nothing bows it. Flat shapes, two tones, whole pixels.
 (function (R) {
@@ -76,8 +77,8 @@
     }
     function leg(k, col) {
       var h = [hip[0] + hipsX[k], hip[1]], ft = feet[k], kp = knee(h, ft, L, kn), fd = is(0, 'b') ? -1 : 1;
-      quad([ft[0] - fd * 2, ft[1] - 1.5], [ft[0] + fd * 12, ft[1] - 1], 1.6, 1.1, 0, col);           // the foot, too long: backwards if the ankles were betrayed
-      quad([ft[0], ft[1] - 3], [kp[0], kp[1] + 2], 1.6, 2.6, 1, col);
+      quad([ft[0] + fd * 2, ft[1] - 0.5], [ft[0], ft[1] - 6], 0.7, 1.3, 0, col);                    // no foot: the leg comes to a point, bent the wrong way if the ankles were betrayed
+      quad([ft[0], ft[1] - 6], [kp[0], kp[1] + 2], 1.3, 2.6, 1, col);
       quad([kp[0], kp[1] - 2], h, 2.4, 4.2, 2, col);
       if (!is(1, 'k')) D.disc(g, X(kp, 1), Y(kp, 1), M.max(2, 3.6 * s), col);                         // the knee, a knob
     }
@@ -107,7 +108,8 @@
       }
     }
     // ---- far things first
-    leg(1, inner); farArm(); leg(0, bone);
+    if (o.legs !== false) leg(1, inner);
+    farArm(); if (o.legs !== false) leg(0, bone);
     var tb = dir(a1 - M.PI / 2), mid1 = add(waist, dir(a1), 13);       // tb: toward its back
     quad(hip, waist, 7.5, 3.4, 3, bone);                               // the hips, a wedge
     D.disc(g, X(add(mid1, tb, 3), 4), Y(add(mid1, tb, 3), 4), M.max(3, 10.5 * s), bone);   // the barrel of the ribs, and the hump of the back
