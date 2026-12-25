@@ -63,22 +63,23 @@ ok(Rule.weight(F, 'p', Rule.slotOf(F, 'p', 'S')) === 2 && Rule.weight(F, 'r', Ru
 res = Rule.resolve(F, 'F', F.r.slots.findIndex(s => s.k === 'S'));       // he wins without it
 ok(res.dmg === 1 && F.room.holder === 'p', 'wake: without the coffin a winning blow deals 1 and it stays');
 
-// the Feast: the first to have landed a Strike, a Guard and a Feint wins at once
-const slotR = k => F.r.slots.findIndex(s => s.k === k && !s.spent), FE = Rule.sentences.feast;
-F = nf('feast', { cfg: { hpP: 20, hpR: 20 } });
+// the Feast: a landed blow takes the dish of its kind; all three win at once
+const slotR = k => F.r.slots.findIndex(s => s.k === k && !s.spent), FE = Rule.sentences.feast, give = (a, b, c) => { F.room.dish = { S: a, G: b, F: c }; };
+F = nf('feast');
 res = Rule.resolve(F, 'S', slotR('F'));
-ok(F.room.ate.p.S === 1 && FE.count(F, 'p') === 1 && FE.count(F, 'r') === 0 && FE.need(F, 'p') === null, 'feast: a landed Strike is marked, for the one who landed it');
-res = Rule.resolve(F, 'S', slotR('F'));
-ok(FE.count(F, 'p') === 1 && !res.ev.some(e => e.what === 'eat') && F.r.hp === 17, 'feast: a second Strike adds no dish but hurts as everywhere');
+ok(F.room.dish.S === 'p' && FE.count(F, 'p') === 1 && FE.need(F, 'p') === null, 'feast: a landed Strike takes the Strike dish');
+res = Rule.resolve(F, 'F', slotR('S'));
+ok(res.won === 'r' && F.room.dish.S === 'r' && FE.count(F, 'p') === 0 && res.ev.some(e => e.what === 'dish' && e.from === 'p'), 'feast: he lands a Strike and it is his');
 res = Rule.resolve(F, 'G', slotR('G'));
-ok(!res.won && FE.count(F, 'p') === 1 && FE.count(F, 'r') === 0, 'feast: an even tie feeds nobody');
-res = Rule.resolve(F, 'G', slotR('S'));
-ok(FE.need(F, 'p') === 'F' && !F.over, 'feast: with two kinds landed the third is named');
-const hpWas = F.r.hp; res = Rule.resolve(F, 'F', slotR('G'));
-ok(F.over && F.over.winner === 'p' && F.over.finisher === 'F' && hpWas > res.dmg && F.room.full === 'p', 'feast: the third kind wins at once, whatever health is left, and it is the ending');
-F = nf('feast'); F.r.slots.forEach(s => { if (s.k === 'S') s.spent = true; }); F.r.slots[slotR('S') < 0 ? F.r.slots.findIndex(s => s.k === 'S') : 0].spent = false;
+ok(!res.won && F.room.dish.G === null, 'feast: an even tie moves no dish');
+give('p', 'p', 'r'); ok(FE.need(F, 'p') === 'F' && FE.need(F, 'r') === null, 'feast: with two dishes the third is named');
+res = Rule.resolve(F, 'F', slotR('G'));
+ok(F.over && F.over.winner === 'p' && F.over.finisher === 'F' && F.room.full === 'p' && F.room.hp > 0, 'feast: the third dish wins at once, whatever health is left, and its blow is the ending');
+F = nf('feast'); give('p', 'p', null); res = Rule.resolve(F, 'S', slotR('F'));
+ok(!F.over && !res.ev.some(e => e.what === 'dish'), 'feast: a kind you hold already moves nothing');
+F = nf('feast'); F.r.slots[F.r.slots.findIndex(s => s.k === 'S')].spent = true;
 res = Rule.resolve(F, 'S', slotR('S'));
-ok(res.won === 'r' && F.room.ate.r.S === 1, 'feast: a tie that is won counts as landing that kind');
+ok(res.won === 'r' && F.room.dish.S === 'r', 'feast: a tie that is won counts as landing that kind');
 F = nf('feast'); F.r.hp = 1; Rule.resolve(F, 'S', slotR('F'));
 ok(F.over && F.over.winner === 'p' && !F.room.full, 'feast: a fighter at 0 still falls');
 
