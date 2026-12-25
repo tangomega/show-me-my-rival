@@ -78,7 +78,7 @@
     def.outro = function* (sc, over) {
       // A won stage pays: `won` says which it is and how far in, so that each can be bigger than the one before.
       var won = { n: sv.n, of: plan.stages.length, size: plan.stages.length > 1 ? (sv.n - 1) / (plan.stages.length - 1) : 1, form: plan.form, step: s.step, room: slip ? s.room : null, ending: s.ending, blow: over.finisher };
-      if (slip) yield* reel(sc, 'shut_' + s.room, won, def.look);
+      if (slip) yield* reel(sc, 'shut_' + s.room, won, inks(def.look, s.room));
       if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }
       if (!slip && !lastOne) { if (fx.won) yield* fx.won(sc, over, won); else if (!(yield* reel(sc, 'win_' + plan.form, won, def.look))) yield* reel(sc, 'win', won, def.look); }                              // the form's own beat for a won stage      // the tear shuts on him and leaves a scar
       if (base && base.outro && lastOne) yield* base.outro(sc, over);                      // a form with its own last scene unmasks him itself
@@ -107,6 +107,14 @@
     };
     sc.cover = null; sc.hud = hud; sc.taps = 0; if (sc.stage.skip) sc.stage.skip();
     return true;
+  }
+  // A returning room ends in its own colours, not in the arena's.
+  function inks(look, room) {
+    var own = R.Places7 && R.Places7.look && R.Places7.look.rooms[P7ROOM[room] || room], pal = {}, out = {}, k;
+    if (!own || !own.pal || !look) return look;
+    for (k in look) out[k] = look[k];
+    pal = { blade: '#ffffff', mask: '#ffffff', red: '#c8141c' }; for (k in own.pal) pal[k] = own.pal[k]; pal.edge = own.pal.edge || own.pal.ink;
+    out.pal = pal; return out;
   }
   function cue(n, size) {
     var E = R.Engine, v = 0.7 + 0.3 * size;
