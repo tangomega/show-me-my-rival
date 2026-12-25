@@ -7,14 +7,14 @@ Five rooms, each one sentence on the shared rule (`fights/<id>.rule.js`, pure) a
 | 1 Nave | The loser steps back one stone and gets his whole hand back. No stone left behind him: out the door. | ground | 18, 0.6 |
 | 2 Bell Tower | Every blow that lands comes back to its thrower's hand two exchanges later. | time | 28, 0.6 |
 | 4 Wake | Without the coffin a winning blow deals only 1; land a blow with the coffin and he carries it. | a burden one carries | 22, 0.1 |
-| 5 Feast | What you beat, you eat: every beaten blow crosses the table into the winner's hand. | exchange between the hands | 30, 0.15 |
+| 5 Feast | Land a Strike, a Guard and a Feint. The first to all three wins. | which kind of blow lands | 20 (you 20 too), 0.15 |
 | 6 Blood Moon | Your last hand is his path: on it he hits double, off it 1, and repeating it yourself cannot kill. | your own past | 30, 0.05 |
 
 Details that follow from each sentence and are in the code:
 - Nave: two free stones behind each at the start; the winner gains the stone the loser gives up. An even tie goes to the one with fewer stones behind him, not to the one with less health (with the shared tie-break one point of his health flipped the whole fight).
 - Bell Tower: a blow that came back is `slot.bronze`. It makes the next hit one smaller. If the whole hand came back first, the hanging blow is lost.
 - Wake: he carries the coffin first. A carrier who loses takes 1 and keeps it.
-- Feast: the winner's thrown blow is replaced in its slot by the blow he beat, so every hand keeps six slots and holds 1 to 6. A hand comes back as 2, 2, 2 only when its owner holds nothing. This is the one room where the two hands differ in size on purpose.
+- Feast: three marks for each fighter. A won tie counts as landing that kind. Health stays, so a fighter at 0 falls too. The blow that brings the third kind is also the ending, so the order in which you land your kinds decides what you do to him.
 - Blood Moon: the first hand has no path. His weights on the screen already show double and 1.
 
 ## Bots on the real rule code (`node v2/tools/lab.js sentence=<id> n=300 skill=<1 - sloppy> hpR=<n>`, the Nave with `stones0=2`)
@@ -55,3 +55,4 @@ The Nave, the Bell Tower, the Wake and the Feast are registered as slips (`R.Sev
 - No fresh player has played any reworked room.
 - The Wake is cut to about half its length: both come to it with less health (you 16, he 14, sloppy 0.1). 200 fights a line: random 35, Strike when he can 22, one turn ahead 35, planner 66, 13 to 14 exchanges (before: 24 to 26). The coffin now stands over the grave, because the fighters change sides.
 - First staged moments (`R.Rooms.scene`, a few seconds without bars and buttons, a tap skips): the bell tearing loose and falling with both on it, the coffin swung round out of the grave onto him, two specks crossing the moon and one shadow landing. They are flat drawings of my own, not yet in the move library's look, and none shows his body of that room.
+- The Feast has a new goal (the rule thread's THREE KINDS, tested there with three text players: changed what I wanted 8, 7, 6; fun 7, 7, 7). The old sentence about beaten blows crossing the table is gone; every older Feast number in this file belongs to it. 300 fights at 20 against 20, sloppy 0.15: random 31, Strike when he can 27, one turn ahead 44, planner 54, 7 to 9 exchanges. Weak spots: random is a little above half a planner, the fight is short, and health sometimes ends it before the goal does. No player has seen it on the screen.
