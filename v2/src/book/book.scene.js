@@ -72,17 +72,16 @@
     var D = R.D, a = Book.answer(k);
     D.rect(g, x, y, w, h, 1); D.rect(g, x + 1, y + 1, w - 2, h - 2, 11); D.rect(g, x + 1, y + h - 3, w - 2, 2, Book.COL[a]);
     if (!words) return;
-    R.Font.draw(g, 'YOUR ' + NAME[k] + ', TWICE', x + (w >> 1), y + 5, Book.COL[k], { align: 'center' });
-    R.Font.draw(g, 'MY ' + NAME[a] + ' HITS ' + R.Cfg.book.page + ' HARDER', x + (w >> 1), y + 17, 15, { align: 'center' });
+    R.Font.draw(g, 'YOUR ' + NAME[k] + ', TWICE', x + (w >> 1), y + 4, Book.COL[k], { align: 'center' });
+    R.Font.draw(g, 'MY ' + NAME[a] + ' HITS ' + R.Cfg.book.page + ' HARDER', x + (w >> 1), y + 15, 15, { align: 'center' });
   };
 
   // ---- the fire: one pick of three, each with its price on the button ----
   function inside(b, x, y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
-  function names(ks) { return ks.map(function (k) { return NAME[k]; }).join(', '); }
   var fire = {
     enter: function (a) {
       var E = R.Engine;
-      fire.next = a.next; fire.pr = null; fire.armed = false; fire.up = null;
+      fire.next = a.next; fire.pr = null; fire.armed = false; fire.upK = null;
       Book.leanOn(null);                                  // the last fire's lean ends here
       fire.set('top');
       E.after(0.4, function () { fire.armed = true; });
@@ -93,18 +92,18 @@
       var f = Book.fire(), run = R.Game.run, tears = run ? run.tears : {}, torn = R.MOVES.filter(function (k) { return tears[k] > 0; }), C = R.Cfg.book, list = [], off = [], i, y;
       fire.step = step; fire.pages = f.pages; fire.banked = f.banked; fire.torn = torn;
       if (step === 'top') {
-        (torn.length ? list : off).push({ id: 'mend', label: 'MEND', sub: torn.length ? 'YOUR TORN ' + names(torn) + ': 1 LESS' : 'NOTHING OF YOURS IS TORN' });
+        (torn.length ? list : off).push({ id: 'mend', label: 'MEND', sub: torn.length ? (torn.length === 1 ? 'YOUR ' + NAME[torn[0]] : 'ONE TORN BLOW') + ' IS WHOLE AGAIN' : 'NOTHING OF YOURS IS TORN' });
         (f.pages.length ? list : off).push({ id: 'burn', label: 'BURN A PAGE', sub: f.pages.length ? 'START THE NEXT FIGHT ' + C.burn + ' DOWN' : 'HE HOLDS NO PAGE ON YOU' });
         list.push({ id: 'lean', label: 'LEAN', sub: 'ONE KIND +' + C.leanUp + ', ANOTHER -' + C.leanDown });
         fire.head = 'PICK ONE'; fire.all = [{ id: 'mend' }, { id: 'burn' }, { id: 'lean' }].map(function (o) { for (var j = 0; j < list.length; j++) if (list[j].id === o.id) return list[j]; for (j = 0; j < off.length; j++) if (off[j].id === o.id) { off[j].off = true; return off[j]; } });
       } else {
-        var ks = step === 'mend' ? torn : step === 'burn' ? f.pages : step === 'down' ? R.MOVES.filter(function (k) { return k !== fire.up; }) : R.MOVES.slice();
+        var ks = step === 'mend' ? torn : step === 'burn' ? f.pages : step === 'down' ? R.MOVES.filter(function (k) { return k !== fire.upK; }) : R.MOVES.slice();
         for (i = 0; i < ks.length; i++) list.push({ id: ks[i], label: (step === 'burn' ? 'HIS PAGE ON YOUR ' : 'YOUR ') + NAME[ks[i]],
           sub: step === 'mend' ? 'IT HITS AS IT DID' : step === 'burn' ? 'HIS ' + NAME[Book.answer(ks[i])] + ' LOSES ITS +' + C.page : step === 'up' ? 'HITS ' + C.leanUp + ' HARDER' : 'HITS ' + C.leanDown + ' LIGHTER', c: step === 'burn' ? Book.COL[Book.answer(ks[i])] : Book.COL[ks[i]] });
         list.push({ id: 'back', label: 'BACK', small: true });
         fire.head = step === 'mend' ? 'MEND WHICH?' : step === 'burn' ? 'BURN WHICH?' : step === 'up' ? 'WHICH HITS HARDER?' : 'AND WHICH LIGHTER?'; fire.all = list;
       }
-      y = 76 + (step === 'top' ? Math.max(1, f.pages.length) * 28 : 0);
+      y = 76 + (step === 'top' ? Math.max(1, f.pages.length) * 32 : 0);
       for (i = 0; i < fire.all.length; i++) { var b = fire.all[i]; b.x = 14; b.w = 152; b.y = y; b.h = b.small ? 20 : 30; y += b.h + 4; }
       fire.b = list;
     },
@@ -119,7 +118,7 @@
       if (fire.step === 'top') {
         y = 76;
         if (!fire.pages.length) R.Font.draw(g, 'HIS BOOK HAS NO PAGE ON YOU', 90, y + 8, 7, { align: 'center' });
-        for (i = 0; i < fire.pages.length; i++) Book.leaf(g, fire.pages[i], 14, y + i * 28, 152, 26, true);
+        for (i = 0; i < fire.pages.length; i++) Book.leaf(g, fire.pages[i], 14, y + i * 32, 152, 30, true);
       }
       for (i = 0; i < fire.all.length; i++) {
         b = fire.all[i]; down = fire.pr === b.id && !b.off;
@@ -142,9 +141,9 @@
       }
       if (st === 'mend') { run.tears[id] = Math.max(0, run.tears[id] - 1); R.Game.save(); sfx('seal'); return fire.done(['THE FIRE MENDS YOUR TORN ' + NAME[id] + '.'], { pick: 'mend', mended: id }); }
       if (st === 'burn') { Book.burnAt(id); sfx('guard_break'); return fire.done(['HIS PAGE ON YOUR ' + NAME[id] + ' BURNS. YOU START THE NEXT FIGHT ' + C.burn + ' DOWN.'], { pick: 'burn', mended: null }); }
-      if (st === 'up') { fire.up = id; return fire.set('down'); }
-      Book.leanOn(fire.up, id);
-      fire.done(['UNTIL THE NEXT FIRE YOUR ' + NAME[fire.up] + ' HITS ' + C.leanUp + ' HARDER AND YOUR ' + NAME[id] + ' ' + C.leanDown + ' LIGHTER.'], { pick: 'lean', mended: null });
+      if (st === 'up') { fire.upK = id; return fire.set('down'); }
+      Book.leanOn(fire.upK, id);
+      fire.done(['UNTIL THE NEXT FIRE YOUR ' + NAME[fire.upK] + ' HITS ' + C.leanUp + ' HARDER AND YOUR ' + NAME[id] + ' ' + C.leanDown + ' LIGHTER.'], { pick: 'lean', mended: null });
     },
     hit: function (x, y) { for (var i = 0; i < fire.b.length; i++) if (inside(fire.b[i], x, y)) return fire.b[i].id; return null; },
     down: function (x, y) { fire.pr = fire.hit(x, y); },
