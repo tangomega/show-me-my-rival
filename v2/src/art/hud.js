@@ -15,8 +15,10 @@
     var D = R.D, s = view.r.slots, i, w = -1;
     D.rect(g, 0, 0, 180, 16, 1);
     bar(g, 4, 5, 84, view.r.hp, view.r.max, lag, 18);
-    for (i = 0; i < s.length; i++) { D.icon(g, s[i].k, 124 + i * 9 + (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0), 4, s[i].spent ? EDGE : INK); if (!s[i].spent && w < 0) w = i; }
-    if (w >= 0 && rule) R.Font.draw(g, String(rule.weight(view, 'r', w)), 119, 4, HOT, { align: 'right' });
+    // six blows as a rule; a sentence may leave him five or seven (a blow held from the other side has `from`)
+    var x0 = s.length > 6 ? 180 - s.length * 8 : 124, st = s.length > 6 ? 8 : 9;
+    for (i = 0; i < s.length; i++) { D.icon(g, s[i].k, x0 + i * st + (s.length === 6 ? (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0) : 0), 4, s[i].spent ? EDGE : s[i].from ? HOT : INK); if (!s[i].spent && w < 0) w = i; }
+    if (w >= 0 && rule) R.Font.draw(g, String(rule.weight(view, 'r', w)), x0 - 5, 4, HOT, { align: 'right' });
   }
   function yours(g, view, lag, y) {
     var D = R.D;
@@ -38,7 +40,7 @@
       D.icon(g, k, b.x + 5, b.y + 7, fg, 3);
       R.Font.draw(g, R.NAME[k], b.x + (b.w >> 1), b.y + 32, fg, { align: 'center' });
       var s = view.p.slots, shown = 0;
-      for (j = 0; j < s.length; j++) if (s[j].k === k) { D.icon(g, k, b.x + (b.w >> 1) - 9 + shown * 11, b.y + 44, s[j].spent ? (down ? 8 : EDGE) : fg); shown++; }
+      for (j = 0; j < s.length; j++) if (s[j].k === k) { D.icon(g, k, b.x + (b.w >> 1) - 9 + shown * 11, b.y + 44, s[j].spent ? (down ? 8 : EDGE) : s[j].from ? (down ? 1 : HOT) : fg); shown++; }
       if (n > 0) {
         var slot = rule.slotOf(view, 'p', k), w = rule.weight(view, 'p', slot) + view.pot;
         R.Font.draw(g, String(w), b.x + b.w - 6, b.y + 8, down ? 1 : HOT, { align: 'right', scale: 2 });
