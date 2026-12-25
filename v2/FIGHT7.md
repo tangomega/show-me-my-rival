@@ -17,7 +17,7 @@ Design text for Frank: https://claude.ai/artifact/PD7jHqAp3YV9smZjF7b8ja . This 
 2. Stages 1 to 5 follow fights 1 to 5. An ending of the form's kind is a stage of the form, one `step` harder each time. Any other ending is a slip: that room's own sentence.
 3. At most three slips. If more endings differ, the oldest fade and are fought as the form (`faded`).
 4. Stage 6 (`last`) is always the form at its highest step. A sixth ending of another kind only sets `place`.
-5. Six endings of one kind: no slips and a seventh stage (`beyond`).
+5. Six endings of one kind: no slips and a seventh stage (`beyond`). In a pure duel it stays shut if the player cut him at one of his falls (`run.duelCuts`).
 
 Over all 729 orders: hunt 218, duel 243, liar 218, Cruel 50. A form is asked for 3 or 4 steps in most orders, 6 (and the seventh) only in a pure run, the Cruel for 5 at most.
 
