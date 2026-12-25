@@ -26,7 +26,7 @@ for (let g = 0; g < 300; g++) {
     const res = Rule.resolve(F, lp[Math.floor(rnd() * lp.length)], Rule.slotOf(F, 'r', lr[Math.floor(rnd() * lr.length)]));
     ok(F.room.ask === 0, 'ask not cleared');
     if (res.offer) { seen++; ok(F.room.open && F.p.hp === hp, 'the wound did not wait');
-      if (seen % 2) { const a = C.answer(F, true); ok(a.gave && F.room.turns[t] === 0 && F.p.hp === hp && C.left(F) === a.left, 'handing over'); }
+      if (seen % 2) { const a = C.answer(F, true); ok(a.gave && F.room.turns[t] === 0 && F.p.hp === hp && C.left(F) === a.left && a.fed === Math.ceil(res.offer.dmg * F.room.feed), 'handing over'); }
       else { const a = C.answer(F, false); ok(!a.gave && F.p.hp === Math.max(0, hp - res.offer.dmg) && F.room.turns[t] === 1, 'taking it'); }
       ok(!F.room.open && C.answer(F, true) === null, 'offer answered twice'); } } }
   ok(seen >= 20, 'no offers seen'); }

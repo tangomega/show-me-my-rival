@@ -63,7 +63,7 @@ for (const name of (args.bots || 'masher,believer,wary,cheat').split(',')) {
   let guns = 0, gunHit = 0, win = 0, turns = 0, lies = 0, landed = 0, caught = 0, dmg = 0, dead = 0, pos = [0, 0, 0, 0, 0, 0], winLie = 0, winNo = 0, nNo = 0;
   for (let g = 0; g < N; g++) {
     const wrap = rng.int(6), here = rng.next() < prior, shows = R.Cfg.hand[wrap], oth = KINDS.filter(k => k !== shows);
-    const F = Rule.newFight({ sentence: 'liar', cfg: { hpR }, room: Object.assign({ wrap, truth: here ? oth[rng.int(2)] : null }, args.keep === undefined ? {} : { keep: +args.keep }) });
+    const F = Rule.newFight({ sentence: 'liar', cfg: { hpR }, room: Object.assign({ wrap, truth: here ? oth[rng.int(2)] : null }, args.keep === undefined ? {} : { keep: +args.keep }, { late: !!+(args.late || 0), heavy: +(args.heavy || 0) }) });
     if (bot.reset) bot.reset();
     while (!F.over && F.turn < 300) {
       const c = L.choose(F, rng, { depth }), F0 = bot.saw ? Rule.clone(F) : null; let pm = bot.pick(F, rng);

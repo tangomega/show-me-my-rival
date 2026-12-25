@@ -55,7 +55,17 @@
       stages.push({ n: i + 1, room: ROOMS[i], ending: e[i], kind: slip ? 'slip' : i === 5 ? 'last' : 'form', step: slip ? 0 : ++step,
         place: slip || i === 5 && e[i] !== f.kind ? ROOMS[i] : null, faded: !slip && i < 5 && e[i] !== f.kind });
     }
-    if (pure) stages.push({ n: 7, room: null, ending: e[0], kind: 'beyond', step: ++step, place: null, faded: false });
+    // A form may have fewer stages of its own than six (form(id, { count: 4 })): then only count - 1 of its stages stand
+    // before the last one, every returning room stays, and there is no stage beyond. Dropped first: stages whose ending
+    // differed and faded, then the latest ones, so the form's first stage is always played.
+    var cnt = (forms[f.id] || {}).count;
+    if (cnt > 0 && cnt < 6) {
+      var own = stages.filter(function (x) { return x.kind === 'form'; }), drop = own.filter(function (x) { return x.faded; }).concat(own.filter(function (x) { return !x.faded; }).reverse());
+      drop = drop.slice(0, Math.max(0, own.length - (cnt - 1)));
+      stages = stages.filter(function (x) { return drop.indexOf(x) < 0; }); step = 0;
+      for (i = 0; i < stages.length; i++) { stages[i].n = i + 1; if (stages[i].kind !== 'slip') stages[i].step = ++step; }
+      if (stages[stages.length - 1].step < cnt) { stages[stages.length - 1].step = cnt; step = cnt; }      // the last stage is always the form's last
+    } else if (pure) stages.push({ n: 7, room: null, ending: e[0], kind: 'beyond', step: ++step, place: null, faded: false });
     return { form: f.id, kind: f.kind, pure: pure, steps: step, slips: sl.length, endings: e.slice(), echo: count(e), stages: stages };
   }
 
