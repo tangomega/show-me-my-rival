@@ -191,7 +191,7 @@
     },
     down: function (x, y) {
       sc.held = true;
-      if (sc.picking && !sc.cardLines) { var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH }); sc.pressed = (k && Rule.left(sc.F, 'p', k) > 0) ? k : null; if (sc.pressed) sfx('tick'); }
+      if (sc.picking && !sc.cardLines) { var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH }); sc.pressed = (k && Rule.legal(sc.F, 'p').indexOf(k) >= 0) ? k : null; if (sc.pressed) sfx('tick'); }
     },
     up: function (x, y) {
       sc.held = false;
@@ -205,7 +205,7 @@
     },
     key: function (k) {
       var m = { s: 'S', g: 'G', f: 'F', '1': 'S', '2': 'G', '3': 'F', S: 'S', G: 'G', F: 'F' }[k];
-      if (sc.picking && !sc.cardLines && m && Rule.left(sc.F, 'p', m) > 0 && sc.choice === null) { sc.choice = m; return; }
+      if (sc.picking && !sc.cardLines && m && Rule.legal(sc.F, 'p').indexOf(m) >= 0 && sc.choice === null) { sc.choice = m; return; }
       sc.taps++;
     }
   };

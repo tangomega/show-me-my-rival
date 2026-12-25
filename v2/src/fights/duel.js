@@ -48,7 +48,7 @@
       if (T.rise >= 1 || T.swing >= 1) break;
     }
     var held = T.rise >= 1, out;
-    if (held) { if (sc.stage.pose) sc.stage.pose('he', 'rise'); sfx('seal'); out = R.Duel.thumb(F, true, null); sc.say('YOU PAID ' + out.paid + ' TO GET HIM UP'); }
+    if (held) { if (sc.stage.pose) sc.stage.pose('he', 'rise'); sfx('seal'); out = R.Duel.thumb(F, true, null); sc.say(out.paid ? 'YOU PAID ' + out.paid + ' TO GET HIM UP' : 'YOU HAVE 1 LEFT, AND STILL GET HIM UP'); }
     else { sfx('hit', { vol: 1, pitch: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12); out = R.Duel.thumb(F, false, null); if (mine(sc)) sc.stage.cutHim(); else if (sc.stage.pose) sc.stage.pose('he', 'rise'); sc.say('YOU CUT HIM: ' + out.cut + '. HE OWES IT BACK');
       var run = R.Game && R.Game.run; if (run) run.duelCuts = (run.duelCuts || 0) + 1; }
     thumbS = null; sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp; sc.taps = 0;
@@ -65,7 +65,7 @@
       sc.view = R.Rule.clone(F); sc.view.p.hp = hp0 + T.paid; sc.view.r.hp = hr0 - T.paid; }
     if (mine(sc) && sc.stage.raised) { thumbS = null; sc.stage.raised(alone); } else if (sc.stage.pose) sc.stage.pose('you', 'rise');
     var out = R.Duel.thumb(F, true, null);
-    sc.say(alone ? 'YOU GET UP ALONE' : 'HE PAID ' + out.paid + ' TO GET YOU UP'); if (!alone) sfx('seal');
+    sc.say(alone ? 'YOU GET UP ALONE' : out.paid ? 'HE PAID ' + out.paid + ' TO GET YOU UP' : 'HE HAS 1 LEFT, AND STILL GETS YOU UP'); if (!alone) sfx('seal');
     thumbS = null; sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp; sc.taps = 0;
     yield 1.4;
   }
@@ -87,7 +87,7 @@
     if (pickS) { b = pickBoxes(sc); for (i = 0; i < b.length; i++) if (inBox(b[i], x, y)) { pickS.k = b[i].k; sfx('select'); } return true; }
     if (!sc.picking || sc.choice !== null) return false;
     b = boxes(sc);
-    if (inBox(b.let, x, y)) { D.letGo(F, 'p'); sc.view = F; if (mine(sc) && sc.stage.letGo) sc.stage.letGo('p'); sfx('seal', { vol: 0.6 }); sc.say('YOU LET IT GO. A FRESH HAND: THIS BLOW HITS AS THE FIRST'); return true; }
+    if (inBox(b.let, x, y)) { var h0 = F.p.hp; D.letGo(F, 'p'); sc.view = F; if (mine(sc) && sc.stage.letGo) sc.stage.letGo('p'); sfx('seal', { vol: 0.6 }); sc.lag.p = F.p.hp; sc.say('YOU LET GO. IT COST ' + (h0 - F.p.hp) + '. A FRESH HAND'); return true; }
     if (inBox(b.own, x, y)) { D.ownFirst(F, 'p', !F.room.own.p); sc.view = F; sfx('tick'); return true; }
     return false;
   }
@@ -104,12 +104,13 @@
     var F = sc.F, D = R.Duel, p = F.room.picked, s = seen(), st = mine(sc), ks, k, i;
     if (!p || F.over) return;
     ks = D.pickable(F);
+    if (ks.length < 2) return;                              // nothing to choose: the plain hand-over
+    if (!s.duelChoose) { s.duelChoose = true; sc.cardLines = [p.by === 'r' ? 'HE CHOOSES' : 'YOU CHOOSE', 'THE ONE WHO WAS HIT TAKES THE BLOW HE LIKES FROM THE OTHER HAND: TO THROW IT, OR SO THAT THE OTHER HAS IT NO MORE.', 'NEVER THE LAST OF A KIND.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
     sc.line = null; if (p.by === 'r' && ks.length > 1) sc.say('HE CHOOSES ONE OF YOUR BLOWS');      // no caption of the exchange before
     if (st && st.choose) yield* run(sc, st.choose(p.by, ks, p.k), 'duelC' + p.by);      // the one who was hit goes to the other's blades
     if (p.by === 'r') k = D.mindPick(F, 2) || p.k;
     else if (ks.length < 2) k = p.k;
     else {
-      if (!s.duelChoose) { s.duelChoose = true; sc.cardLines = ['YOU CHOOSE', 'HIS BLOW LANDED. TAKE THE BLOW OF HIS HAND YOU LIKE: THE ONE YOU WANT TO THROW, OR THE ONE YOU WANT HIM NOT TO HAVE.', 'NEVER HIS LAST OF A KIND.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
       pickS = { ks: ks, k: null }; sc.line = null; sc.view = F;
       sc.taps = 0; yield function () { return pickS.k !== null || sc.taps > 0; };      // a key keeps the blow that hit
       k = pickS.k || p.k; pickS = null; D.repick(F, k); sc.taps = 0;
@@ -158,7 +159,7 @@
     // the last stage: the first time each holds a blade of the other, both blunted, the picture stops for it
     if (st && st.standoff && F.room.blunt && F.room.choose && !F.over && !F.room.down && !sc.duelStood && R.Duel.held(F, 'p') && R.Duel.held(F, 'r')) { sc.duelStood = true; sc.line = null; yield* run(sc, st.standoff(), 'duelS'); }
     // before the first press where a last blow may be let go, not after it
-    if (!s.duelLet && !F.over && !F.room.down && (R.Duel.canLet(F, 'p') || R.Duel.canLet(F, 'r'))) { s.duelLet = true; sc.cardLines = ['LET GO', 'WITH ONE BLOW OF YOUR OWN LEFT YOU MAY LET IT GO AND THROW ANY BLOW FROM A FRESH HAND. IT HITS AS THE FIRST OF THAT HAND.', 'SO MAY HE. HIS LAST BLOW IS NEVER CERTAIN.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
+    if (!s.duelLet && !F.over && !F.room.down && (R.Duel.canLet(F, 'p') || R.Duel.canLet(F, 'r'))) { s.duelLet = true; sc.cardLines = ['LET GO', 'WITH ONE OR TWO BLOWS OF YOUR OWN LEFT YOU MAY DROP THEM FOR A FRESH HAND AND THROW A KIND YOU DID NOT HAVE. IT COSTS ' + R.Duel.LETCOST + ' HEALTH.', 'SO MAY HE.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
   }
 
   // The end of a stage, drawn by the duel's stage (THE ENDINGS there). Won: he honours it, another act each hour, and
@@ -174,7 +175,7 @@
   // The last stage: he has knelt by his own choice, and the mask comes off (the unmasking all forms of fight 7 share).
   function* outro(sc, over) {
     yield* ending(sc, 'won');
-    if (sc.def.ends !== false || sc.def.unmask) { if (R.Unmask && R.Unmask.play) { var hud = sc.hud; sc.hud = false; yield* R.Unmask.play(sc, { pose: 'kneel' }); sc.hud = hud; } }
+    if (sc.def.ends !== false || sc.def.unmask) { if (R.Unmask && R.Unmask.play) { var hud = sc.hud; sc.hud = false; yield* R.Unmask.play(sc, sc.def.unmask ? { pose: 'kneel', record: R.Under.record(['G', 'G', 'G', 'G', 'G', 'G']) } : { pose: 'kneel' }); sc.hud = hud; } }
   }
   function* lost(sc, over) { yield* ending(sc, 'lost'); }
   R.Duel.won = outro; R.Duel.lost = lost;
@@ -188,14 +189,15 @@
     }
     if (pickS) {
       var pb = pickBoxes(sc);
+      D.rect(g, 0, pb[0].y - 17, r.w, 13, 1);
       R.Font.draw(g, 'TAKE WHICH OF HIS BLOWS?', cx, pb[0].y - 11, HOT, { align: 'center' });
       for (i = 0; i < pb.length; i++) { D.rect(g, pb[i].x, pb[i].y, pb[i].w, pb[i].h, INK); D.rect(g, pb[i].x + 1, pb[i].y + 1, pb[i].w - 2, pb[i].h - 2, 1); D.icon(g, pb[i].k, pb[i].x + 19, pb[i].y + 4, INK, 2); R.Font.draw(g, NAME[pb[i].k], pb[i].x + (pb[i].w >> 1), pb[i].y + 19, INK, { align: 'center' }); }
     }
     if (sc.picking && !sc.cardLines && sc.choice === null && !T) {
       var bx2 = boxes(sc), F2 = sc.F;
-      if (bx2.let) { D.rect(g, bx2.let.x, bx2.let.y, bx2.let.w, bx2.let.h, HOT); D.rect(g, bx2.let.x + 1, bx2.let.y + 1, bx2.let.w - 2, bx2.let.h - 2, 1); R.Font.draw(g, 'LET GO', bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, HOT, { align: 'center' }); }
+      if (bx2.let) { D.rect(g, bx2.let.x, bx2.let.y, bx2.let.w, bx2.let.h, HOT); D.rect(g, bx2.let.x + 1, bx2.let.y + 1, bx2.let.w - 2, bx2.let.h - 2, 1); R.Font.draw(g, 'LET GO: -' + Math.min(R.Duel.LETCOST, F2.p.hp - 1), bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, HOT, { align: 'center' }); }
       if (bx2.own) { D.rect(g, bx2.own.x, bx2.own.y, bx2.own.w, bx2.own.h, INK); D.rect(g, bx2.own.x + 1, bx2.own.y + 1, bx2.own.w - 2, bx2.own.h - 2, 1); R.Font.draw(g, NAME[bx2.own.k] + ': ' + (F2.room.own.p ? 'YOUR OWN' : 'HIS, HELD'), bx2.own.x + (bx2.own.w >> 1), bx2.own.y + 4, F2.room.own.p ? INK : HOT, { align: 'center' }); }
-      if (R.Duel.canLet(F2, 'r')) R.Font.draw(g, 'HE MAY LET HIS LAST BLOW GO', cx, r.y + r.h - 50, INK, { align: 'center' });
+      if (R.Duel.canLet(F2, 'r')) R.Font.draw(g, 'HE MAY LET GO', bx2.let ? 122 : cx, r.y + r.h - 50, INK, { align: 'center' });
     }
     if (T) {
       var y0 = r.y + r.h - 34;
@@ -225,6 +227,10 @@
 
   R.Duel.picking = function (sc) { return pickS ? pickBoxes(sc) : null; };      // for tests: the boxes of the choosing
   R.Duel.buttons = function (sc) { return sc.picking && !sc.cardLines ? boxes(sc) : {}; };
+  function over(g, sc) {
+    var F = sc.F, b = F.room && F.room.ban && F.room.ban.p, i, x; if (!b || !sc.picking || sc.cardLines) return;
+    for (i = 0; i < 3; i++) if (b.indexOf('SGF'[i]) >= 0) { x = [2, 61, 121][i]; R.D.rect(g, x + 1, sc.handY + 1, i === 1 ? 56 : 55, sc.handH - 2, 1); R.Font.draw(g, 'YOU LET', x + 29, sc.handY + 30, 7, { align: 'center' }); R.Font.draw(g, 'IT GO', x + 29, sc.handY + 41, 7, { align: 'center' }); }
+  }
   R.Duel.thumbing = function () { return thumbS ? thumbS.who : null; };      // for tests: who is down and being decided on
   // The scene has made its stage; the duel puts its own in its place. Every step is another hour of the morning.
   function enterAs(n) { return function (sc) { sc.duelStood = false; if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
@@ -239,7 +245,7 @@
   for (i = 1; i <= R.Duel.STEPS.length; i++) {
     def = R.Duel.STEPS[i - 1];
     // 'duel3': what fight 7 borrows (its arena is the place). 'duel3p': the same step alone, in the plain place.
-    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, enter: enterAs(def.look || i) });
-    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, place: PLACE, book: false, ends: false, unmask: i === R.Duel.STEPS.length, done: doneAt(i), enter: enterAs(def.look || i) });
+    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, over: over, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, enter: enterAs(def.look || i) });
+    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, over: over, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, place: PLACE, book: false, ends: false, unmask: i === R.Duel.STEPS.length, done: doneAt(i), enter: enterAs(def.look || i) });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
