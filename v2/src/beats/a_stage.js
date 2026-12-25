@@ -40,67 +40,43 @@
   //   (a smear; b: null hides the blade, prop: 'gun' puts a short barrel in the hand along b), c: where the cloth streams (-90 hangs, 180 behind), cl: how far 0..1.4, r: the whole body turned about the hip }
   // angles: 0 forward, 90 up, -90 down, 180 back.
   var TH = 24, SH = 24, UA = 13, FA = 13;
-  // the Rival's bodies: one mask, six ways of being built. leg, arm, tall, wide, thick: against the plain body. reach: the weapon's length.
-  // time: how long his fights hold a wind-up, a smear, a hit, a recoil (the rhythm of the whole room). cam: the size the hit likes.
-  var FORMS = {
-    rival:   { leg: 1, arm: 1, tall: 1, wide: 1, thick: 1, coat: 1, reach: 1, head: 'mask', spines: 1, weapon: 'blade', time: { wind: 1, smear: 1, hit: 1, rec: 1 } },
-    door:    { sc: 1.3, leg: 0.86, arm: 1.1, tall: 1.12, wide: 3, thick: 1.6, coat: 0.5, reach: 1.15, head: 'mask', neck: -5, slab: 1, weapon: 'bar', time: { wind: 1.6, smear: 1, hit: 1.5, rec: 1.3 }, cam: 'wide' },      // the Nave: a door that walks, and the bar that shut it
-    rope:    { sc: 1.2, hang: 132, leg: 1.2, arm: 1.6, tall: 1.05, wide: 0.55, thick: 0.6, coat: 0.4, reach: 1.25, head: 'mask', weapon: 'rope', time: { wind: 0.65, smear: 1, hit: 0.8, rec: 1.5 }, cam: 'mid' },               // the Bell Tower: knotted rope, arms too long, the head hanging
-    smith:   { sc: 1.22, leg: 0.95, arm: 1.3, tall: 1.1, wide: 1.7, thick: 1.6, coat: 0.6, reach: 0.9, head: 'mask', oven: 1, weapon: 'hammer', time: { wind: 1.9, smear: 0.7, hit: 1.4, rec: 1.2 }, cam: 'close' },             // the Kiln: burnt stone, an oven for a chest; the lift is long, the drop is one drawing
-    mourner: { sc: 1.15, leg: 1.3, arm: 1.05, tall: 1.12, wide: 0.8, thick: 0.8, coat: 1.7, reach: 1.1, head: 'horns', strap: 1, weapon: 'spade', time: { wind: 1.25, smear: 1, hit: 1.1, rec: 1.6 }, cam: 'wide' },                       // the Wake: tall, horned with cloth, the grave's spade
-    host:    { sc: 1.4, leg: 0.8, arm: 1.15, tall: 1.2, wide: 1.5, thick: 1.2, coat: 1.1, reach: 1.2, head: 'mask', belly: 1, ruff: 1, weapon: 'ladle', time: { wind: 1.3, smear: 1, hit: 1.2, rec: 1 }, cam: 'mid' },           // the Feast: a mountain of a coat, a white ruff, and the ladle
-    twin:    { sc: 1.12, leg: 1, arm: 1, tall: 1, wide: 1, thick: 1, coat: 1, reach: 1.45, head: 'hood', weapon: 'blade', time: { wind: 0.8, smear: 1, hit: 1, rec: 0.8 }, cam: 'close' }                                        // the Blood Moon: you, with his mask in your hood and a sword too long
-  };
-  FORMS.nave = FORMS.door; FORMS.bell = FORMS.rope; FORMS.kiln = FORMS.smith; FORMS.wake = FORMS.mourner; FORMS.feast = FORMS.host; FORMS.moon = FORMS.twin;
   function dir(a) { return [M.cos(a * DEG), M.sin(a * DEG)]; }
   function body(p, who) {
     var out = [], f = p.f || 1, r = (p.r || 0) * DEG, cr = M.cos(r), sr = M.sin(r), hy = p.y === undefined ? 46 : p.y, t = p.t === undefined ? 84 : p.t, tw = p.tw || 0, a = M.abs(tw);
-    var F = who === 'rival' ? FORMS[p.form] || FORMS.rival : FORMS.rival, K = who === 'rival' ? F.thick : 1, th = TH * F.leg, sh = SH * F.leg, ua = UA * F.arm, fa = FA * F.arm;
-    if (who !== 'rival') F = FORMS.rival; hy *= F.leg; var SC = F.sc || 1;
-    var U = dir(t), V = dir(t - 90), c = p.c === undefined ? -100 : p.c, cl = (p.cl === undefined ? 1 : p.cl) * F.coat, bl = (p.bl || 44) * F.reach, k;
-    function w(q) { var x = q[0], y = q[1] - hy; var wy = (hy + x * sr + y * cr) * SC; return [p.x + f * (x * cr - y * sr) * SC, F.hang ? F.hang - wy : wy]; }   // body space -> world
-    function T(u, v) { u *= F.tall; v *= F.wide; return [U[0] * u + V[0] * v, hy + U[1] * u + V[1] * v]; }                                // along the torso, across it
+    var U = dir(t), V = dir(t - 90), c = p.c === undefined ? -100 : p.c, cl = p.cl === undefined ? 1 : p.cl, bl = p.bl || 44, k;
+    function w(q) { var x = q[0], y = q[1] - hy; return [p.x + f * (x * cr - y * sr), hy + x * sr + y * cr]; }   // body space -> world
+    function T(u, v) { return [U[0] * u + V[0] * v, hy + U[1] * u + V[1] * v]; }                                // along the torso, across it
     function add(col, pts, kind) { for (var i = 0, o = []; i < pts.length; i++) { k = w(pts[i]); o.push(k[0], k[1]); } out.push({ c: col, p: o, k: kind || 'poly' }); }
-    function limb(col, A, B, wa, wb) { wa *= K; wb *= K; var dx = B[0] - A[0], dy = B[1] - A[1], l = M.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l; add(col, [[A[0] + nx * wa, A[1] + ny * wa], [A[0] - nx * wa, A[1] - ny * wa], [B[0] - nx * wb, B[1] - ny * wb], [B[0] + nx * wb, B[1] + ny * wb]]); }
+    function limb(col, A, B, wa, wb) { var dx = B[0] - A[0], dy = B[1] - A[1], l = M.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l; add(col, [[A[0] + nx * wa, A[1] + ny * wa], [A[0] - nx * wa, A[1] - ny * wa], [B[0] - nx * wb, B[1] - ny * wb], [B[0] + nx * wb, B[1] + ny * wb]]); }
     function ik(A, B, l1, l2, fwd) { var dx = B[0] - A[0], dy = B[1] - A[1], d = M.sqrt(dx * dx + dy * dy) || 0.01, m = l1 + l2 - 0.2, g, q, e1, e2; if (d > m) { B = [A[0] + dx / d * m, A[1] + dy / d * m]; d = m; } g = M.atan2(dy, dx); q = M.acos(M.max(-1, M.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); e1 = [A[0] + M.cos(g + q) * l1, A[1] + M.sin(g + q) * l1]; e2 = [A[0] + M.cos(g - q) * l1, A[1] + M.sin(g - q) * l1]; return [(e1[0] > e2[0]) === (fwd > 0) ? e1 : e2, B]; }
     function leg(spec, off) {
       var hip = [off, hy], foot, kn, fd, n, an;
       if (spec[2]) foot = [spec[0], hy + spec[1]]; else { foot = [spec[0], spec[1] + 1.5]; if (r) { k = [foot[0], foot[1] - hy]; foot = [k[0] * cr + k[1] * sr, hy - k[0] * sr + k[1] * cr]; } }   // a foot on the floor stays there when the body turns
-      kn = ik(hip, foot, th, sh, 1); an = kn[1]; kn = kn[0]; limb('ink', hip, kn, 4.2, 3.2); limb('ink', kn, an, 3.2, 1.8);
+      kn = ik(hip, foot, TH, SH, 1); an = kn[1]; kn = kn[0]; limb('ink', hip, kn, 4.2, 3.2); limb('ink', kn, an, 3.2, 1.8);
       if (!spec[2] && spec[1] < 1 && !r) add('ink', [[an[0] - 2.2, 0], [an[0] - 1.5, 3.2], [an[0] + 2, 3], [an[0] + 7.5, 0]]);
       else { fd = [an[0] - kn[0], an[1] - kn[1]]; n = M.sqrt(fd[0] * fd[0] + fd[1] * fd[1]) || 1; fd = [fd[0] / n * 0.75 + 0.6, fd[1] / n * 0.75 - 0.25]; add('ink', [[an[0] - fd[1] * 2, an[1] + fd[0] * 2], [an[0] + fd[1] * 2, an[1] - fd[0] * 2], [an[0] + fd[0] * 7.5, an[1] + fd[1] * 7.5]]); }
       return kn;
     }
     function ribbon(col, A, ang, len, wd) { var d1 = dir(ang + 14), d2 = dir(ang - 10), d3 = dir(ang + 4); add(col, [[A[0], A[1] + wd], [A[0], A[1] - wd], [A[0] + d2[0] * len * 0.55, A[1] + d2[1] * len * 0.55 - wd], [A[0] + d3[0] * len, A[1] + d3[1] * len], [A[0] + d1[0] * len * 0.5, A[1] + d1[1] * len * 0.5 + wd * 0.6]]); }
-    var hip = [0, hy], neck = T(31 + (F.neck || 0), 0), sF = T(27, tw * 5 / F.wide), sB = T(27, -tw * 5 / F.wide), hd = dir(t + (p.h || 0) + (F.nod || 0)), hv = dir(t + (p.h || 0) + (F.nod || 0) - 90), head = [neck[0] + hd[0] * 7, neck[1] + hd[1] * 7];
+    var hip = [0, hy], neck = T(31, 0), sF = T(27, tw * 5), sB = T(27, -tw * 5), hd = dir(t + (p.h || 0)), hv = dir(t + (p.h || 0) - 90), head = [neck[0] + hd[0] * 7, neck[1] + hd[1] * 7];
     function Hh(u, v) { return [head[0] + hd[0] * u + hv[0] * v, head[1] + hd[1] * u + hv[1] * v]; }
     var cd = dir(c), kb, kf, eb, hb, ef, hf, bd, tip, g, i, u, ang, pts, in0;
-    if (F.hang) { k = w([0, 0]); out.push({ c: 'ink', p: [k[0], k[1], k[0] - f * 6, 420], k: 'thick', w: 2 }); }   // he hangs head down in the bell rope
     // the far side first
     kb = leg(p.lb || [-12, 0], -1.5);
-    if (p.ab !== 'grip') { g = p.ab || [-110, -60]; eb = [sB[0] + dir(g[0])[0] * ua, sB[1] + dir(g[0])[1] * ua]; hb = [eb[0] + dir(g[1])[0] * fa, eb[1] + dir(g[1])[1] * fa]; limb('ink', sB, eb, 3, 2.5); limb('ink', eb, hb, 2.5, 1.8);
-      if (p.b2 !== undefined && p.b2 !== null) { k = w(hb); g = w([hb[0] + dir(p.b2)[0] * bl, hb[1] + dir(p.b2)[1] * bl]); out.push({ c: 'blade', p: [k[0], k[1], g[0], g[1]], k: 'blade' }); } }
+    if (p.ab !== 'grip') { g = p.ab || [-110, -60]; eb = [sB[0] + dir(g[0])[0] * UA, sB[1] + dir(g[0])[1] * UA]; hb = [eb[0] + dir(g[1])[0] * FA, eb[1] + dir(g[1])[1] * FA]; limb('ink', sB, eb, 3, 2.5); limb('ink', eb, hb, 2.5, 1.8); }
     // the coat: two tails that stream, and a skirt between the knees
     add('ink', [T(6, -6), T(-1, 5), [hip[0] + cd[0] * 30 * cl + dir(c - 14)[0] * 4, hy + cd[1] * 30 * cl + dir(c - 14)[1] * 4]]);
     add('ink', [T(8, -6.5), T(-2, -1), [hip[0] + dir(c + 22)[0] * 22 * cl, hy + dir(c + 22)[1] * 22 * cl]]);
     kf = leg(p.lf || [12, 0], 1.5);
     add('ink', [T(2, -6), T(2, 6), [kf[0] + 2.5, kf[1] - 2], [kb[0] - 2.5, kb[1] - 2]]);
     // the trunk
-    if (F.slab) add('ink', [T(-6, -6), T(-6, 6), T(31, 6), T(31, -6)]);                       // a door: one board, no waist
-    else add('ink', [T(-1, -6), T(-1, 6), T(18, 6.5 + 2 * a), T(28, 6 + 4 * a), T(32, 2.5), T(32, -2.5), T(28, -6 - 4 * a), T(14, -5.5 - a)]);
-    if (F.belly) { for (pts = [], i = 0; i < 12; i++) pts.push(T(11 + 15 * M.sin(i * PI / 6), 9.5 * M.cos(i * PI / 6))); add('ink', pts); }
-    if (F.oven) { add('accent', [T(9, -1.5), T(9, 4.6), T(22, 4.6), T(22, -1.5)]); add('ink', [T(13, -1.5), T(13, 4.6), T(14.5, 4.6), T(14.5, -1.5)]); add('ink', [T(17.5, -1.5), T(17.5, 4.6), T(19, 4.6), T(19, -1.5)]); }
+    add('ink', [T(-1, -6), T(-1, 6), T(18, 6.5 + 2 * a), T(28, 6 + 4 * a), T(32, 2.5), T(32, -2.5), T(28, -6 - 4 * a), T(14, -5.5 - a)]);
     if (who === 'rival') {
       // blades grown out of his back, and the sash: the only red on the page
-      if (F.spines) {
-        add('ink', [T(25, -4), T(20, -4), [T(34, -24)[0] + cd[0] * 3, T(34, -24)[1] + cd[1] * 3]]);
-        add('ink', [T(20, -4), T(15, -4), [T(21, -29)[0] + cd[0] * 4, T(21, -29)[1] + cd[1] * 4]]);
-        add('ink', [T(14, -4), T(10, -4), [T(7, -23)[0] + cd[0] * 3, T(7, -23)[1] + cd[1] * 3]]);
-      }
-      if (F.head === 'horns') { add('ink', [Hh(4, -6), Hh(5, -1), Hh(25, -10)]); add('ink', [Hh(5, 0), Hh(4, 5.5), Hh(25, 8)]); add('ink', [Hh(4, -6), Hh(-3, -6.5), [T(6, -9)[0] + cd[0] * 5, T(6, -9)[1] + cd[1] * 5], T(20, -5)]); }
-      if (F.head === 'hood') { add('ink', [Hh(6.5, -1), Hh(0, -6.5), [Hh(4, -15)[0] + cd[0] * 3, Hh(4, -15)[1] + cd[1] * 3]]); add('ink', [Hh(-1, 6), Hh(-1, -6.5), T(21, -9 - 4 * a), T(23, 8.5 + 4 * a)]); add('ink', [Hh(7.5, 1), Hh(5, 6.5), Hh(-3, 7), Hh(-6, -5), Hh(3, -7.5)]); }
-      if (F.ruff) add('mask', [[neck[0] - 9, neck[1] + 1], [neck[0] - 6, neck[1] + 4], [neck[0] + 7, neck[1] + 4], [neck[0] + 10, neck[1] + 1], [neck[0] + 6, neck[1] - 2], [neck[0] - 6, neck[1] - 2]]);
-      if (F.strap) add('red', [T(27, -5.5), T(29, -3), T(5, 6.5), T(3, 4)]); else { ribbon('red', T(5, -4), c + 6, 34 * cl, 2.4); ribbon('red', T(5, -4), c - 16, 22 * cl, 1.8); }
+      add('ink', [T(25, -4), T(20, -4), [T(34, -24)[0] + cd[0] * 3, T(34, -24)[1] + cd[1] * 3]]);
+      add('ink', [T(20, -4), T(15, -4), [T(21, -29)[0] + cd[0] * 4, T(21, -29)[1] + cd[1] * 4]]);
+      add('ink', [T(14, -4), T(10, -4), [T(7, -23)[0] + cd[0] * 3, T(7, -23)[1] + cd[1] * 3]]);
+      ribbon('red', T(5, -4), c + 6, 34 * cl, 2.4); ribbon('red', T(5, -4), c - 16, 22 * cl, 1.8);
       add('ink', [T(3, -6.5), T(3, 6.5), T(7.5, 6.5), T(7.5, -6.5)]);
       add('ink', [Hh(6.5, 0), Hh(4, 5), Hh(-2, 6), Hh(-6, 2), Hh(-5, -4), Hh(1, -6.5), Hh(5, -4)]);
       add('mask', [Hh(4.6, 1.6), Hh(2.6, 4.8), Hh(-3.4, 4.6), Hh(-5, 2.2), Hh(-3, 0.4), Hh(2, -0.4)]);
@@ -114,8 +90,8 @@
       add('ink', [Hh(1.6, 4.2), Hh(-2.2, 4.6), Hh(-2.8, 3.2), Hh(0.8, 2.8)]);
     }
     // the weapon arm, last and in front
-    g = p.af || [-60, 10]; ef = [sF[0] + dir(g[0])[0] * ua, sF[1] + dir(g[0])[1] * ua]; hf = [ef[0] + dir(g[1])[0] * fa, ef[1] + dir(g[1])[1] * fa];
-    if (p.ab === 'grip') { bd = dir(p.b === undefined ? 60 : p.b); k = ik(sB, [hf[0] - bd[0] * 3.5, hf[1] - bd[1] * 3.5], ua, fa + 1, -1); limb('ink', sB, k[0], 3, 2.5); limb('ink', k[0], k[1], 2.5, 1.8); }
+    g = p.af || [-60, 10]; ef = [sF[0] + dir(g[0])[0] * UA, sF[1] + dir(g[0])[1] * UA]; hf = [ef[0] + dir(g[1])[0] * FA, ef[1] + dir(g[1])[1] * FA];
+    if (p.ab === 'grip') { bd = dir(p.b === undefined ? 60 : p.b); k = ik(sB, [hf[0] - bd[0] * 3.5, hf[1] - bd[1] * 3.5], UA, FA + 1, -1); limb('ink', sB, k[0], 3, 2.5); limb('ink', k[0], k[1], 2.5, 1.8); }
     limb('ink', sF, ef, 3.2, 2.6); limb('ink', ef, hf, 2.6, 2);
     if (p.b !== undefined && p.b !== null) {
       bd = dir(p.b); tip = [hf[0] + bd[0] * bl, hf[1] + bd[1] * bl];
@@ -125,23 +101,10 @@
         add('edge', pts.concat(in0), 'smear'); add('blade', pts.concat(in0));
       }
       if (p.prop === 'gun') { tip = [hf[0] + bd[0] * 10, hf[1] + bd[1] * 10]; k = w([hf[0] - bd[0] * 1.5, hf[1] - bd[1] * 1.5]); g = w(tip); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' }); k = w(hf); g = w([hf[0] + bd[1] * 4.5 - bd[0] * 1.5, hf[1] - bd[0] * 4.5 - bd[1] * 1.5]); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' }); out.hand = w(hf); out.tip = w(tip); out.chest = w(T(20, 0)); out.head = w(head); return out; }
-<<<<<<< v2/src/beats/a_stage.js
-=======
-      if (who === 'rival' && F.weapon !== 'blade' && !p.prop) {
-        var nb = [-bd[1], bd[0]], at = function (u, v) { return [hf[0] + bd[0] * u + nb[0] * v, hf[1] + bd[1] * u + nb[1] * v]; }, lit = function (q) { for (var o = [], j = 0, e; j < q.length; j++) { e = w(q[j]); o.push(e[0], e[1]); } out.push({ c: 'blade', p: o, k: 'lit' }); }, shaft = function (u0, u1, wd, col) { var e = w(at(u0, 0)), e2 = w(at(u1, 0)); out.push({ c: col || 'ink', p: [e[0], e[1], e2[0], e2[1]], k: 'thick', w: wd }); };
-        if (F.weapon === 'bar') { lit([at(-bl * 0.35, -2.6), at(-bl * 0.35, 2.6), at(bl, 2.6), at(bl, -2.6)]); shaft(bl * 0.78, bl * 0.86, 7); shaft(-bl * 0.3, -bl * 0.24, 7); }
-        else if (F.weapon === 'hammer') { shaft(-6, bl, 2.2); lit([at(bl - 6, -9), at(bl - 6, 9), at(bl + 6, 9), at(bl + 6, -9)]); }
-        else if (F.weapon === 'spade') { shaft(-8, bl - 8, 1.8); lit([at(bl - 10, -4.5), at(bl - 10, 4.5), at(bl - 1, 4), at(bl + 4, 0), at(bl - 1, -4)]); }
-        else if (F.weapon === 'ladle') { shaft(-6, bl - 4, 1.8); for (pts = [], i = 0; i < 10; i++) pts.push(at(bl + 5.5 * M.cos(i * PI / 5), 5.5 * M.sin(i * PI / 5))); lit(pts); }
-        else if (F.weapon === 'rope') { k = (p.sw ? 0 : 1) * bl * 0.22; g = [at(0, 0), at(bl * 0.35, -k), at(bl * 0.7, k * 0.6), at(bl, -k * 0.3)]; for (i = 0; i < 3; i++) { var e0 = w(g[i]), e1 = w(g[i + 1]); out.push({ c: 'blade', p: [e0[0], e0[1], e1[0], e1[1]], k: 'blade' }); } lit([at(bl - 3, -3), at(bl - 3, 3), at(bl + 3, 3), at(bl + 3, -3)]); }
-        out.hand = w(hf); out.tip = w(tip); out.chest = w(T(20, 0)); out.head = w(head); out.side = w(T(12, 5)); out.back = w(T(18, -5)); out.arm = w(ef);
-        return out;
-      }
->>>>>>> /tmp/theirs.js
       k = w(hf); g = w(tip); out.push({ c: 'blade', p: [k[0], k[1], g[0], g[1]], k: 'blade' });
       k = w([hf[0] - bd[0] * 4, hf[1] - bd[1] * 4]); g = w([hf[0] + bd[0] * 1.5, hf[1] + bd[1] * 1.5]); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' });
     }
-    out.hand = w(hf); out.tip = tip ? w(tip) : out.hand; out.chest = w(T(20, 0)); out.head = w(head); out.side = w(T(12, 5)); out.back = w(T(18, -5)); out.arm = w(ef);
+    out.hand = w(hf); out.tip = tip ? w(tip) : out.hand; out.chest = w(T(20, 0)); out.head = w(head);
     return out;
   }
 
@@ -218,16 +181,7 @@
       // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
       layer: function (fn) { var keep = ras, out; ras = spare || (spare = raster(W, H)); fn(); out = ras.px; ras = keep; return out; }
     };
-<<<<<<< v2/src/beats/a_stage.js
     var dressed = {};
-=======
-    var anchors = null, dressed = {}, blades = { you: 1, he: 1 }, form = FORMS[o.form || o.body] ? o.form || o.body : (place.form && FORMS[place.form] ? place.form : 'rival'), wounds = [];
-    function shaped(p) { if (form === 'rival') return p; var q = Object.assign({}, p); q.form = form; return q; }
-    // what the last ending left on him: a shape cut out of the body at one of its anchors, in every drawing
-    function scar(b) { for (var j = 0, v, a2, s2; j < wounds.length; j++) { v = wounds[j]; a2 = b[v.at] || b.chest; s2 = (v.size || 5); if (v.k === 'hole') ras.disc(sx(a2[0]), sy(a2[1]), s2 * cam.z * 0.6, pal[v.c || 'paper']); else ras.poly([sx(a2[0] - s2), sy(a2[1] - s2 * 0.9), sx(a2[0] - s2 * 0.2), sy(a2[1] + s2 * 0.3), sx(a2[0] + s2), sy(a2[1] + s2 * 0.9), sx(a2[0] + s2 * 0.3), sy(a2[1] - s2 * 0.2)], pal[v.c || 'paper']); } }
-    // how many blades a fighter holds: 0 an empty hand, 2 a second one in the other hand
-    function armed(p, n) { if (n === 1) return p; var q = Object.assign({}, p); if (p.ab === 'grip' || !p.ab) q.ab = n ? [-128, -84] : [-100, -72]; if (n) q.b2 = p.b2 === undefined ? (p.b === undefined || p.b === null ? -60 : p.b - 104) : p.b2; else { q.b = null; q.sw = 0; } return q; }
->>>>>>> /tmp/theirs.js
     function put(shapes, map) {
       var j, s, q, n, th = M.max(2, M.round(2.1 * cam.z));
       for (j = 0; j < shapes.length; j++) {
@@ -235,8 +189,6 @@
         if (s.k === 'blade') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal.edge); ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th, pal.blade); continue; }
         if (s.k === 'hilt') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal[map && map.ink || 'ink']); continue; }
         for (q = [], n = 0; n < s.p.length; n += 2) q.push(sx(s.p[n]), sy(s.p[n + 1]));
-        if (s.k === 'thick') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), M.max(2, M.round(s.w * cam.z)), pal[map && map[s.c] || s.c]); continue; }
-        if (s.k === 'lit') { ras.poly(q, pal.blade); for (n = 0; n < q.length; n += 2) ras.line(q[n], q[n + 1], q[(n + 2) % q.length], q[(n + 3) % q.length], 1, pal.edge); continue; }
         if (s.k === 'smear') { for (n = 0; n < q.length; n += 2) ras.line(q[n], q[n + 1], q[(n + 2) % q.length], q[(n + 3) % q.length], 3, pal.edge); continue; }
         ras.poly(q, pal[map && map[s.c] || s.c]);
       }
@@ -251,13 +203,8 @@
       cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
-<<<<<<< v2/src/beats/a_stage.js
       a = body(apart(dr.he), 'rival'); b = body(apart(dr.you), 'you');
       if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); } else { put(a, dressed.he); put(b, dressed.you); }
-=======
-      a = body(shaped(apart(dr.raw ? dr.he : armed(dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(dr.you, blades.you)), 'you');
-      if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); scar(a); } else { put(a, dressed.he); scar(a); put(b, dressed.you); }
->>>>>>> /tmp/theirs.js
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
       if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
       if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];
@@ -283,12 +230,12 @@
       for (j = 0; j < mv.fr.length && mv.fr[j].k !== 'hit'; j++) pre += mv.fr[j].d * (mv.fr[j].k === 'wind' ? 1 + wt * 0.06 : 1);
       stretch = hitAt && hitAt > pre ? hitAt - pre : 0;                                       // the wind-up is held until the music is ready
       for (j = 0; j < mv.fr.length; j++) {
-        f = mv.fr[j]; d = f.d * (FORMS[form].time[f.k] || 1); if (f.k === 'wind') { d = d * (1 + wt * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'windup' }); cues.wound = 1; } }
+        f = mv.fr[j]; d = f.d; if (f.k === 'wind') { d = d * (1 + wt * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'windup' }); cues.wound = 1; } }
         dr = { fx: {}, k: f.k, front: winner === 'you' ? 'you' : 'he' };
         dr[winner] = flip(f.W, m); dr[winner === 'you' ? 'he' : 'you'] = flip(f.L, m);
         if (f.front === 'L') dr.front = winner === 'you' ? 'he' : 'you';
         at = f.at ? [f.at[0] * m, f.at[1]] : null;
-        if (f.k === 'smear' && !cut) { sz = nextSize(f.size || (weight >= 6 ? 'close' : FORMS[form].cam || null)); cut = true; }
+        if (f.k === 'smear' && !cut) { sz = nextSize(f.size || (weight >= 6 ? 'close' : null)); cut = true; }
         if (f.size && f.k !== 'smear') sz = size = f.size;
         if (f.lines) dr.fx.lines = f.lines * m;
         if (f.dust) { dr.fx.dust = []; for (i = 0; i < f.dust.length; i += 2) dr.fx.dust.push(f.dust[i] * m, f.dust[i + 1] * m); }
@@ -316,9 +263,7 @@
       else {
         st.streak = st.who === w ? st.streak + 1 : 1; st.who = w; chain = q.chain === undefined ? st.streak % 3 === 0 : q.chain;
         if (same) { mv = pick('T', st.name); t = lay(mv, w, 1, t, [], false, 0); }            // the same blow from both: they lock, and one comes through
-        mv = null; if (w === 'he' && (q.signature || (q.signature !== false && (weight >= 5 || q.last)))) for (i = 0; i < MOVES.length; i++) if (MOVES[i].cls === 'SIG' && FORMS[MOVES[i].form] === FORMS[form] && (!MOVES[i].on || MOVES[i].on === q.he)) mv = MOVES[i];   // his body's own move, for his heavy blows
-        if (mv) chain = false; else mv = pick(CLS[q[w]], st.name);
-        t = lay(mv, w, weight, t, cues, q.last && !chain, same ? 0 : q.hitAt);
+        mv = pick(CLS[q[w]], st.name); t = lay(mv, w, weight, t, cues, q.last && !chain, same ? 0 : q.hitAt);
         if (chain && !same) { mv2 = pick(CLS[q[w] === 'S' ? 'F' : q[w] === 'F' ? 'G' : 'S'], st.name) || pick(CLS[q[w]], st.name); t = lay(mv2, w, weight, t - 0.08, cues, q.last, 0); }
       }
       cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true;
@@ -346,41 +291,11 @@
     // a held pose outside a move: 'down', 'kneel', 'rise' (back to the stance). who: 'you' | 'he'
     var HELD = { down: { y: 7, t: 172, tw: 0.2, af: [170, 150], ab: [-160, -170], b: 160, lf: [26, 0], lb: [14, 0], c: 180, cl: 0.7 }, kneel: { y: 24, t: 58, tw: 0.3, h: -24, af: [-70, -88], ab: [-100, -80], b: -86, lf: [14, 0], lb: [-18, 0], c: -100, cl: 0.8 } }, held = {};
     function pose(who, name) { if (who !== 'you' && who !== 'he') return; if (HELD[name]) held[who] = name; else delete held[who]; dirty = true; }
-<<<<<<< v2/src/beats/a_stage.js
-=======
-    // one fighter hands his blade to the other: he walks in, holds it out hilt first, it is taken, and he stands with an empty hand.
-    // -> { sec, cues: [{ t, name: 'offer' | 'taken' | 'end' }] }. Afterwards both stand apart (stance A) and keep their hands as they are now.
-    function give(from) {
-      var to = from === 'you' ? 'he' : 'you', m = (from === 'you') === st.youLeft ? 1 : -1, n = blades[to], t = 0, G, T2, keep = armed({ ab: 'grip', b: -70 }, n);
-      function d(sec, g, r, name) { var dr = { fx: {}, raw: true, front: to }; dr[from] = flip(g, m); dr[to] = flip(Object.assign({ x: 29, f: -1, lf: [13, 0], lb: [-13, 0], c: -104, cl: 0.9 }, r), m); dr.cam = camFor('mid', dr); tl.push({ t: t, dr: dr }); if (name) cues.push({ t: t, name: name }); t += sec; }
-      var cues = []; tl = []; time = 0; shown = -1; custom = null; size = 'mid';
-      G = { x: -29, f: 1, lf: [13, 0], lb: [-13, 0], c: -100, cl: 0.9 };
-      T2 = n ? { ab: keep.ab, b2: -62 } : { ab: [-100, -72] };
-      d(0.3, Object.assign({}, G, { x: -40, y: 44, t: 82, af: [-70, -40], ab: [-100, -70], b: -150, lf: [16, 0], lb: [-12, 4], c: -150, cl: 1 }), Object.assign({ y: 45, t: 88, af: [-80, -60], b: null }, T2, n ? { b: null, b2: -62 } : {}));
-      d(0.45, Object.assign({}, G, { y: 43, t: 76, h: -14, af: [8, 2], ab: [-100, -70], b: 180, bl: 40 }), Object.assign({ y: 45, t: 86, af: [-30, 0], b: null }, T2), 'offer');
-      d(0.4, Object.assign({}, G, { y: 44, t: 80, h: -8, af: [4, -6], ab: [-100, -70], b: null }), Object.assign({ y: 44, t: 84, af: [-20, 30], b: 78 }, T2), 'taken');
-      d(0.45, Object.assign({}, G, { y: 46, t: 90, af: [-96, -84], ab: [-98, -80], b: null }), Object.assign({ y: 45, t: 86, af: [-50, 10], b: 50 }, T2));
-      blades[from] = M.max(0, blades[from] - 1); blades[to] = M.min(2, blades[to] + 1); st.name = 'A';
-      cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true; return { sec: t, cues: cues };
-    }
->>>>>>> /tmp/theirs.js
     var custom = null;
     function skip() { custom = null; if (tl) { tl = null; idleT = 0; } dirty = true; }
     // a drawing of your own ({ you: pose, he: pose, cam: { x, y, z } or none, fx, front }), held until show(null), skip() or the next play()
     function show(dr) { custom = dr ? Object.assign({ fx: {} }, dr) : null; if (custom && !custom.cam) custom.cam = camFor(size, custom); dirty = true; }
-<<<<<<< v2/src/beats/a_stage.js
     return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, show: show,
-=======
-    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, show: show, give: give,
-      // form('nave' | 'bell' | 'kiln' | 'wake' | 'feast' | 'moon' | 'rival'): which of his bodies stands there; form() asks
-      form: function (n) { if (n && FORMS[n]) { form = n; dirty = true; } return form; },
-      // wound({ at: 'side' | 'chest' | 'back' | 'head' | 'arm', k: 'gash' | 'hole', size, c: a key of the place's pal }) stays on him; wound(null) heals all
-      wound: function (v) { if (v) wounds.push(v); else wounds = []; dirty = true; },
-      // where his parts are in the last drawing, in picture pixels: { head, chest, side, back, arm, hand, tip } each [x, y]. The mask is at head.
-      where: function () { var o2 = {}, n2; frame(); if (anchors) for (n2 in { head: 1, chest: 1, side: 1, back: 1, arm: 1, hand: 1, tip: 1 }) o2[n2] = [M.round(sx(anchors[n2][0])), M.round(sy(anchors[n2][1]))]; return o2; },
-      // hands('he', 0 | 1 | 2): how many blades he holds in every drawing from now on; hands('he') asks
-      hands: function (who, n) { if (n !== undefined) { blades[who] = n; dirty = true; } return blades[who]; },
->>>>>>> /tmp/theirs.js
       // dress('he', { ink: 'paper', mask: 'ink' }): draw one fighter's colours as other keys of the place's pal; dress('he', null) undoes it
       dress: function (who, map) { dressed[who] = map || null; dirty = true; },
       // lock({ size: 'wide' | 'mid' | 'close', gap: extra distance between the two, y, z }): the camera stays, whatever the move; lock(null) frees it
@@ -388,5 +303,5 @@
       setSize: function (s) { size = s; dirty = true; }, setStance: function (n, youLeft) { st.name = n; st.youLeft = youLeft !== false; dirty = true; } };
   }
 
-  R.Beats = { forms: FORMS, stage: stage, add: add, body: body, raster: raster, places: PLACES, stances: STANCE, moves: MOVES, impacts: IMPACT, sizes: SIZES };
+  R.Beats = { stage: stage, add: add, body: body, raster: raster, places: PLACES, stances: STANCE, moves: MOVES, impacts: IMPACT, sizes: SIZES };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
