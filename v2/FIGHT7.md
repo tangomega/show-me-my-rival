@@ -1,6 +1,7 @@
 # Fight 7 in 2.0: how it is put together, and what a form or a room hands in
 
 Code: `v2/src/fights/_seven.rule.js` (`R.Seven`, pure). Test: `node v2/tools/test_seven.js`. Whole fights by bots: `node v2/tools/lab_seven.js`.
+The Cruel: rule and form `v2/src/fights/cruel.rule.js`, screen `v2/src/fights/cruel.js`, test `node v2/tools/test_cruel.js`, bots `node v2/tools/lab_cruel.js`, stills `node v2/tools/film_cruel.js <dir>`. The unmasking all forms share: `R.Unmask.play` in `v2/src/fights/_unmask.js`; the body under every mask: `R.Under` in `v2/src/art/under.js` (stills: `node v2/tools/render_under.js`).
 Design text for Frank: https://claude.ai/artifact/PD7jHqAp3YV9smZjF7b8ja . This file is the contract for builders and adds to `INTERFACES.md`.
 
 ## The plan
