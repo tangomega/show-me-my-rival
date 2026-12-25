@@ -4,7 +4,7 @@
   'use strict';
   // R.MOVES, R.BEATS (key beats value) and R.LOSES_TO come from src/core/rng.js, as in the first game.
   R.NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
-  R.RULES_VERSION = 8;
+  R.RULES_VERSION = 13;
 
   R.Cfg = {
     hand: ['S', 'S', 'G', 'G', 'F', 'F'],  // the six blows, in the order they are shown
@@ -15,7 +15,7 @@
     tieCap: 6,        // ... up to this
     tieFirst: 'fewer',   // first tie-breaker: fewer blows of that kind left wins ('fewer' | 'none')
     tieSecond: 'none', // second: less health wins ('health' | 'none')
-    letCost: 0, letHis: -1, letGo: true,     // rule sheet 7: with one blow left you may drop it for a fresh hand
+    letGo: true, letAt: 2, letCost: 3, letHis: -1,   // rule sheet 13, LET GO: with letAt blows or fewer left you may drop them for a fresh hand; it costs letCost health, never below 1; letHis: how often he may in a fight, -1 = no limit
     mark: 1,          // each mark of a kind adds this to both blows of that kind
     tearAt: 9,        // a hit of this size or more tears the kind the loser threw (0 = off)
     tear: 1,          // each tear makes both blows of that kind hit this much less, never below 1

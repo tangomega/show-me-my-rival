@@ -26,8 +26,8 @@
     fightDone: function (def, over, ending, F) {
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
-        run.rises++; run.falls = (run.falls || 0) + 1; run.deaths = Math.min(3, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
-        E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+        run.rises++; run.falls = (run.falls || 0) + 1; var had = run.deaths || 0; run.deaths = Math.min(3, had + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
+        E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', run.deaths > had ? 'PUTTING YOU DOWN MADE HIM STRONGER: 1 MORE HEALTH' + (run.deaths === 3 ? '. IT STOPS THERE.' : '.') : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
       run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };

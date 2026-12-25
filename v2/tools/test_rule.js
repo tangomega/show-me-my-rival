@@ -60,11 +60,12 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   Rule.resolve(F, 'S', 'S'); eq([Rule.weight(F, 'r', 2), Rule.weight(F, 'r', 1)], [1, 2], 'torn Guard hits 1 less');
   eq(Rule.mend(F, 'r'), 'G', 'mended'); eq(Rule.weight(F, 'r', 2), 2, 'whole again');
 })();
-// Kiln: twice as fast.
+// Kiln: two heavy blows of one kind in a row.
 (function () {
-  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } }), got = [];
-  ['S', 'S', 'G', 'G', 'F', 'F'].forEach((k, i) => got.push(Rule.resolve(F, k, ['F', 'F', 'S', 'S', 'G', 'G'][i]).dmg));
-  eq(got, [1, 3, 5, 7, 9, 14], 'kiln weights');
+  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } });
+  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'S', 'F'); eq(F.room.hot, { p: null, r: null }, 'kiln: 1 and 2 are light, no iron is hot');
+  Rule.resolve(F, 'G', 'S'); eq([F.room.hot.p, F.over], ['G', null], 'kiln: a Guard of 3 is hot');
+  Rule.resolve(F, 'G', 'S'); eq([F.over && F.over.winner, F.over && F.over.finisher, F.room.full, F.room.hp > 0], ['p', 'G', 'p', true], 'kiln: the second heavy Guard wins at once');
 })();
 // Hunt, the steps.
 (function () {
@@ -89,6 +90,26 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
     }
     eq(!!F.over, true, 'fight ends (' + sentence + ')');
   }
+})();
+// LET GO (rule sheet 13): with two blows or one left, a kind no longer held may be thrown from a fresh hand, for 3 health.
+(function () {
+  const start = (keep, hp, cfg) => { const F = Rule.newFight({ cfg: Object.assign({ hpP: 30, hpR: 30 }, cfg) }); F.p.slots.forEach((s, i) => { s.spent = keep.indexOf(i) < 0; }); F.p.thrown = 6 - keep.length; if (hp) F.p.hp = hp; return F; };
+  const lets = F => R.MOVES.filter(k => Rule.lets(F, 'p', k)).join('');
+  eq(lets(start([0, 1, 2])), '', 'three blows left: nobody lets go');
+  eq(lets(start([0, 1])), 'GF', 'two Strikes left: Guard or Feint');
+  eq(lets(start([0, 2])), 'F', 'a Strike and a Guard left: only the kind he does not hold');
+  eq(lets(start([5])), 'SG', 'one Feint left: Strike or Guard');
+  eq(lets(start([0, 1], 0, { letAt: 1 })), '', 'letAt 1: only with the last blow');
+  eq(lets(start([5], 0, { letGo: false })), '', 'letGo false: never');
+  let F = start([0, 1]); eq(Rule.weightOf(F, 'p', 'G'), 1, 'it weighs as a first blow');
+  let r = Rule.resolve(F, 'G', 'S'); eq([r.won, r.dmg, F.p.hp, F.r.hp, F.p.thrown, Rule.live(F, 'p')], ['p', 1, 27, 29, 1, 5], 'won: 1 to him, 3 paid, a fresh hand less one');
+  F = start([5]); r = Rule.resolve(F, 'S', 'G'); eq([r.won, F.p.hp], ['r', 26], 'lost: 3 paid and the blow taken');
+  F = start([5], 2); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 1], 'at 2 health it is allowed and costs 1');
+  Rule.resolve(F, 'S', 'F'); eq(F.p.hp, 1, 'the price never kills');
+  F = start([5], 1); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 0], 'at 1 health it is free');
+  Rule.sentence('t.hold', { letgo: (G, c) => c.k === 'S' ? false : undefined });
+  F = start([0, 2]); F.sentence = 't.hold'; eq(lets(F), '', 'a form holds one of the two blows: he may not drop it');
+  F = start([2, 4]); F.sentence = 't.hold'; eq(lets(F), 'S', 'without that blow he may');
 })();
 console.log(fails ? fails + ' of ' + n + ' checks FAILED' : 'rule: all ' + n + ' checks passed');
 process.exit(fails ? 1 : 0);

@@ -107,6 +107,7 @@
       if (F.room.blunt && !s[c.slot].from) { var o = F[other(c.side)].slots; for (i = 0; i < o.length; i++) if (o[i].from === c.side && !o[i].spent && o[i].k === c.k) return 1; }
       return c.w + (ownLive(F, c.side) === 1 && all > 1 ? F.cfg.lastBonus : 0) + (F.room.owed ? F.room.owed[c.side] : 0);      // a cut that is owed sits on every blow until one lands
     },
+    letgo: function () { return false; },               // the shared LET GO is off: the duel has its own (R.Duel.letGo), with the held blow kept
     slot: function (F, c) {
       if (!F.room.own || !F.room.own[c.side]) return -1;
       var s = F[c.side].slots; for (var i = 0; i < s.length; i++) if (!s[i].spent && !s[i].from && s[i].k === c.k) return i;

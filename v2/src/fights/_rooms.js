@@ -46,8 +46,11 @@
     };
     sc.cover = null; st.skip(); sc.hud = hud; sc.taps = 0; loud(0.8);
   }
+  // def.see for a room with a goal of its own: who loses by the goal keeps his health on the bar, since it was not the hit
+  // that put him down. The rule sets room.full (the winner) and room.hp (the loser's health at that moment).
+  function keepHp(F) { if (!F.room.full) return F; var C = R.Rule.clone(F); C[R.Rule.other(F.room.full)].hp = F.room.hp; return C; }
   // two small flat fighters for staged moments: the hood (pale) and him (ink, white mask, red scarf)
   function hood(g, x, y, s) { var D = R.D; D.poly(g, [x - 3 * s, y, x + 3 * s, y, x + 2 * s, y - 9 * s, x, y - 13 * s, x - 2 * s, y - 9 * s], 10); }
   function him(g, x, y, s) { var D = R.D; D.poly(g, [x - 3 * s, y, x + 3 * s, y, x + 2 * s, y - 10 * s, x, y - 14 * s, x - 2 * s, y - 10 * s], 2); D.rect(g, x - s, y - 12 * s, 2 * s, 2 * s, 10); D.rect(g, x - 3 * s, y - 9 * s, 2 * s, 4 * s, 18); }
-  R.Rooms = { scene: scene, moment: moment, hood: hood, him: him, NAME: NAME, lastEnding: lastEnding, strip: strip, evs: evs, sfx: sfx, loud: loud, breakOpen: breakOpen, half: half, fresh: fresh, tick: tick };
+  R.Rooms = { scene: scene, keepHp: keepHp, moment: moment, hood: hood, him: him, NAME: NAME, lastEnding: lastEnding, strip: strip, evs: evs, sfx: sfx, loud: loud, breakOpen: breakOpen, half: half, fresh: fresh, tick: tick };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
