@@ -63,7 +63,8 @@
     var cd = dir(c), kb, kf, eb, hb, ef, hf, bd, tip, g, i, u, ang, pts, in0;
     // the far side first
     kb = leg(p.lb || [-12, 0], -1.5);
-    if (p.ab !== 'grip') { g = p.ab || [-110, -60]; eb = [sB[0] + dir(g[0])[0] * UA, sB[1] + dir(g[0])[1] * UA]; hb = [eb[0] + dir(g[1])[0] * FA, eb[1] + dir(g[1])[1] * FA]; limb('ink', sB, eb, 3, 2.5); limb('ink', eb, hb, 2.5, 1.8); }
+    if (p.ab !== 'grip') { g = p.ab || [-110, -60]; eb = [sB[0] + dir(g[0])[0] * UA, sB[1] + dir(g[0])[1] * UA]; hb = [eb[0] + dir(g[1])[0] * FA, eb[1] + dir(g[1])[1] * FA]; limb('ink', sB, eb, 3, 2.5); limb('ink', eb, hb, 2.5, 1.8);
+      if (p.b2 !== undefined && p.b2 !== null) { k = w(hb); g = w([hb[0] + dir(p.b2)[0] * bl, hb[1] + dir(p.b2)[1] * bl]); out.push({ c: 'blade', p: [k[0], k[1], g[0], g[1]], k: 'blade' }); } }
     // the coat: two tails that stream, and a skirt between the knees
     add('ink', [T(6, -6), T(-1, 5), [hip[0] + cd[0] * 30 * cl + dir(c - 14)[0] * 4, hy + cd[1] * 30 * cl + dir(c - 14)[1] * 4]]);
     add('ink', [T(8, -6.5), T(-2, -1), [hip[0] + dir(c + 22)[0] * 22 * cl, hy + dir(c + 22)[1] * 22 * cl]]);
@@ -181,7 +182,9 @@
       // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
       layer: function (fn) { var keep = ras, out; ras = spare || (spare = raster(W, H)); fn(); out = ras.px; ras = keep; return out; }
     };
-    var dressed = {};
+    var dressed = {}, blades = { you: 1, he: 1 };
+    // how many blades a fighter holds: 0 an empty hand, 2 a second one in the other hand
+    function armed(p, n) { if (n === 1) return p; var q = Object.assign({}, p); if (p.ab === 'grip' || !p.ab) q.ab = n ? [-128, -84] : [-100, -72]; if (n) q.b2 = p.b2 === undefined ? (p.b === undefined || p.b === null ? -60 : p.b - 104) : p.b2; else { q.b = null; q.sw = 0; } return q; }
     function put(shapes, map) {
       var j, s, q, n, th = M.max(2, M.round(2.1 * cam.z));
       for (j = 0; j < shapes.length; j++) {
@@ -203,7 +206,7 @@
       cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
-      a = body(apart(dr.he), 'rival'); b = body(apart(dr.you), 'you');
+      a = body(apart(dr.raw ? dr.he : armed(dr.he, blades.he)), 'rival'); b = body(apart(dr.raw ? dr.you : armed(dr.you, blades.you)), 'you');
       if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); } else { put(a, dressed.he); put(b, dressed.you); }
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
       if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
@@ -291,11 +294,28 @@
     // a held pose outside a move: 'down', 'kneel', 'rise' (back to the stance). who: 'you' | 'he'
     var HELD = { down: { y: 7, t: 172, tw: 0.2, af: [170, 150], ab: [-160, -170], b: 160, lf: [26, 0], lb: [14, 0], c: 180, cl: 0.7 }, kneel: { y: 24, t: 58, tw: 0.3, h: -24, af: [-70, -88], ab: [-100, -80], b: -86, lf: [14, 0], lb: [-18, 0], c: -100, cl: 0.8 } }, held = {};
     function pose(who, name) { if (who !== 'you' && who !== 'he') return; if (HELD[name]) held[who] = name; else delete held[who]; dirty = true; }
+    // one fighter hands his blade to the other: he walks in, holds it out hilt first, it is taken, and he stands with an empty hand.
+    // -> { sec, cues: [{ t, name: 'offer' | 'taken' | 'end' }] }. Afterwards both stand apart (stance A) and keep their hands as they are now.
+    function give(from) {
+      var to = from === 'you' ? 'he' : 'you', m = (from === 'you') === st.youLeft ? 1 : -1, n = blades[to], t = 0, G, T2, keep = armed({ ab: 'grip', b: -70 }, n);
+      function d(sec, g, r, name) { var dr = { fx: {}, raw: true, front: to }; dr[from] = flip(g, m); dr[to] = flip(Object.assign({ x: 29, f: -1, lf: [13, 0], lb: [-13, 0], c: -104, cl: 0.9 }, r), m); dr.cam = camFor('mid', dr); tl.push({ t: t, dr: dr }); if (name) cues.push({ t: t, name: name }); t += sec; }
+      var cues = []; tl = []; time = 0; shown = -1; custom = null; size = 'mid';
+      G = { x: -29, f: 1, lf: [13, 0], lb: [-13, 0], c: -100, cl: 0.9 };
+      T2 = n ? { ab: keep.ab, b2: -62 } : { ab: [-100, -72] };
+      d(0.3, Object.assign({}, G, { x: -40, y: 44, t: 82, af: [-70, -40], ab: [-100, -70], b: -150, lf: [16, 0], lb: [-12, 4], c: -150, cl: 1 }), Object.assign({ y: 45, t: 88, af: [-80, -60], b: null }, T2, n ? { b: null, b2: -62 } : {}));
+      d(0.45, Object.assign({}, G, { y: 43, t: 76, h: -14, af: [8, 2], ab: [-100, -70], b: 180, bl: 40 }), Object.assign({ y: 45, t: 86, af: [-30, 0], b: null }, T2), 'offer');
+      d(0.4, Object.assign({}, G, { y: 44, t: 80, h: -8, af: [4, -6], ab: [-100, -70], b: null }), Object.assign({ y: 44, t: 84, af: [-20, 30], b: 78 }, T2), 'taken');
+      d(0.45, Object.assign({}, G, { y: 46, t: 90, af: [-96, -84], ab: [-98, -80], b: null }), Object.assign({ y: 45, t: 86, af: [-50, 10], b: 50 }, T2));
+      blades[from] = M.max(0, blades[from] - 1); blades[to] = M.min(2, blades[to] + 1); st.name = 'A';
+      cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true; return { sec: t, cues: cues };
+    }
     var custom = null;
     function skip() { custom = null; if (tl) { tl = null; idleT = 0; } dirty = true; }
     // a drawing of your own ({ you: pose, he: pose, cam: { x, y, z } or none, fx, front }), held until show(null), skip() or the next play()
     function show(dr) { custom = dr ? Object.assign({ fx: {} }, dr) : null; if (custom && !custom.cam) custom.cam = camFor(size, custom); dirty = true; }
-    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, show: show,
+    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, show: show, give: give,
+      // hands('he', 0 | 1 | 2): how many blades he holds in every drawing from now on; hands('he') asks
+      hands: function (who, n) { if (n !== undefined) { blades[who] = n; dirty = true; } return blades[who]; },
       // dress('he', { ink: 'paper', mask: 'ink' }): draw one fighter's colours as other keys of the place's pal; dress('he', null) undoes it
       dress: function (who, map) { dressed[who] = map || null; dirty = true; },
       // lock({ size: 'wide' | 'mid' | 'close', gap: extra distance between the two, y, z }): the camera stays, whatever the move; lock(null) frees it

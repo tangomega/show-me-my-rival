@@ -12,6 +12,7 @@ st.play({ you, he, won: 'you' | 'he' | 'none', weight, last, hitAt: seconds unti
 st.update(dt); st.draw(g, x, y); st.skip(); st.pose('you' | 'he', 'down' | 'kneel' | 'rise'); st.busy()
 ```
 - `st.dress(who, { ink: 'paper', mask: 'ink' })` draws one fighter in other colours of the place; `st.lock({ size, gap })` keeps the camera still and the two further apart (blows then no longer touch: meant for fights at a distance); `st.show(dr)` holds a drawing of your own; pose fields `b: null` (no blade) and `prop: 'gun'`.
+- `st.give('you' | 'he')` plays a hand-over: that fighter walks in, holds his blade out hilt first, it is taken, and he stands with an empty hand (cues `offer`, `taken`, `end`). `st.hands(who, 0 | 1 | 2)` sets how many blades a fighter holds in every drawing after that, moves included.
 - The same blow from both with a winner plays a tie move and then the winner's move. Every third win running of one side is two moves (`chain` overrides).
 - The camera has three sizes, takes another one at every smear, and never comes so near that a fighter leaves the picture.
 - `weight` (capped at 9 for timing) holds the wind-up and the hit longer; from 5, and on `last`, one drawing has paper and ink changed over.
