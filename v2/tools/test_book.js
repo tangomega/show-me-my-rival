@@ -77,7 +77,7 @@ const what = res => res.ev.filter(e => e.t === 'book').map(e => e.what + ':' + e
   let F = Rule.newFight({ cfg: big }); Book.enter(B, F);
   Rule.resolve(F, 'F', 'G'); Rule.resolve(F, 'F', 'G');                 // turns the Strike page, and Feint landed twice in a row
   const out = Book.leave(B, F); eq([out.turned, out.wrote, B.held, B.banked, B.wrote], [['S'], ['F'], ['G', 'F'], 1, 1], 'after the fight: one banked, one new page, one still his');
-  eq([Book.burn(B, 'G'), Book.burn(B, 'G'), B.held, B.burnt], [2, 0, ['F'], 1], 'burning costs 2 of the fire, once');
+  eq([Book.burn(B, 'G'), Book.burn(B, 'G'), B.held, B.burnt], [true, false, ['F'], 1], 'a page burns once');
   B.banked = 5; F = Rule.newFight({ cfg: { hpR: 30 } }); Book.enter(B, F);
   eq([Book.cash(B, F), F.r.hp, B.banked], [[3, 3, 3], 21, 0], 'fight 7: three sure hits of 3 at most, then spent');
   F = Rule.newFight({ cfg: { hpR: 5 } }); B.banked = 3; eq([Book.cash(B, F), F.r.hp, F.over], [[3, 1], 1, null], 'sure hits never put him down');
@@ -91,6 +91,19 @@ const what = res => res.ev.filter(e => e.t === 'book').map(e => e.what + ':' + e
   Rule.resolve(F, 'G', 'S'); Rule.resolve(F, 'G', 'S');
   eq([w(F, 'p', 'S'), w(F, 'p', 'F')], [5, 2], 'two blows later: Strike 2 over, Feint 1 under');
   eq(PG, 1, 'his page weighs 1 (sheet v9)');
+})();
+// What is taken at the fire lasts one fight: in the weights, the tie, the price of letting go, the health.
+(function () {
+  const at = (id, cfg) => { const F = Rule.newFight({ cfg: Object.assign({}, big, cfg) }); Book.open(F, []); Book.take(F, { id: id }); return F; };
+  let F = at('first'); eq([w(F, 'p', 'S'), w(F, 'r', 'S')], [3, 1], 'open hard: his first blow is as it was'); Rule.resolve(F, 'S', 'F'); eq(w(F, 'p', 'G'), 2, 'only the first blow of the hand');
+  F = at('tie', { tieSecond: 'none' }); eq(Rule.tieWinner(F, 'S'), 'p', 'the even tie is yours');
+  let r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why, r.dmg], ['p', 'edge', 1], 'and lands'); eq(Rule.tieWinner(F, 'G'), null, 'the second even tie is even again');
+  F = at('tie'); Rule.resolve(F, 'S', 'F'); r = Rule.resolve(F, 'S', 'S'); eq([r.why, F.p.edge.tie], ['fewer', 1], 'a tie won by having fewer does not use it up');
+  F = at('let'); eq([Rule.letPrice(F, 'p'), Rule.letPrice(F, 'r')], [R.Cfg.book.let, R.Cfg.letCost], 'letting go is cheap for you only');
+  F = at('rest'); eq([F.p.hp, F.p.max, F.r.hp], [102, 102, 99], 'rest: 3 up');
+  F = Rule.newFight({ cfg: big }); Book.open(F, []); Book.take(F, { id: 'rest' }, false); eq(F.p.hp, 99, 'rest comes once in fight 7');
+  const B = Book.start(['S']); F = Rule.newFight({ cfg: big }); Book.enter(B, F);
+  Book.leave(B, F, false); eq(B.held, ['S'], 'a lost try keeps his page'); Book.leave(B, F, true); eq(B.held, [], 'a won fight uses it up');
 })();
 console.log(fails ? 'test_book: FAILED ' + fails + ' of ' + n : 'test_book: ALL PASS - ' + n + ' checks');
 process.exit(fails ? 1 : 0);

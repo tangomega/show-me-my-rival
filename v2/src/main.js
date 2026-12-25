@@ -30,7 +30,8 @@
         E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', run.deaths > had ? 'PUTTING YOU DOWN MADE HIM STRONGER: 1 MORE HEALTH' + (run.deaths === 3 ? '. IT STOPS THERE.' : '.') : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
-      run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };
+      var in0 = run.tears || zero(), t1 = F.p.tears;      // a torn blow heals with the next fight won; what this fight tore goes along
+      run.tears = { S: Math.max(0, t1.S - in0.S), G: Math.max(0, t1.G - in0.G), F: Math.max(0, t1.F - in0.F) };
       if (ending && ending.cost) { if (ending.cost.side === 'p') run.hpNext = Math.max(1, R.Cfg.hpP - ending.cost.hp); else run.hpRNext = ending.cost.hp; }
       if (ending) { run.endings.push(ending.blow); run.marks = G.capped((R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings), 3); run.his = G.hisOf(run.endings); }
       run.fight++; run.rises = 0;

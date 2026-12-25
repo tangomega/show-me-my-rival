@@ -3,8 +3,8 @@
 //   between does not count). His answer to that kind then hits 1 harder (rule sheet v9; it was 2).
 //   Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page
 //   is banked for fight 7, where each banked page is one sure hit of 3 at the start, three at most.
-//   At a fire you pick one of three: MEND a tear, BURN a page he holds (the next fight starts 2 health down), or
-//   LEAN (one kind of yours hits 2 harder and another 1 lighter, until you lean another way at a later fire). The fire is book.scene.js.
+//   At a fire you take ONE thing for the next fight (fire.js; take() below): one of three edges, MEND, or BURN his page.
+//   A page he brings is used up by the fight you win against it.
 // A page is a fact: it has no odds and nothing about it is hidden. Lab: project files dossier/book-2.0/RESULTS.md.
 //
 // In a fight the book lives in F.book (plain JSON), and its weights are slot bonuses, so R.Rule.weight shows them,
@@ -19,7 +19,8 @@
 (function (R) {
   'use strict';
   var Rule = R.Rule, MOVES = R.MOVES;
-  R.Cfg.book = { page: 1, turned: 1, cracks: 2, burn: 2, sure: 3, sureMax: 3, carry: 2, leanUp: 2, leanDown: 1 };   // page was 2 until sheet v9
+  R.Cfg.book = { page: 1, turned: 1, cracks: 2, burn: 0, sure: 3, sureMax: 3, carry: 2, leanUp: 2, leanDown: 1,
+    first: 2, tie: 1, let: 1, rest: 3 };   // page was 2 until sheet v9
   function num(F, key) { var c = F && F.cfg && F.cfg.book; return c && typeof c[key] === 'number' ? c[key] : R.Cfg.book[key]; }
   function answer(k) { return R.LOSES_TO[k]; }                  // his kind that beats your k
   function add(F, side, kind, n) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].k === kind) s[i].bonus = (s[i].bonus || 0) + n; }
@@ -93,18 +94,20 @@
   function start(carry) { return sane({ held: carry }); }
   function enter(B, F) { return open(F, B.held); }
   // The fight is over, whoever won: what he wrote he keeps, what you turned is yours.
-  function leave(B, F) {
+  // A page he brought is used up by the fight that is won; a lost try changes nothing about it.
+  function leave(B, F, won) {
     var P = F && F.book && F.book.pages, i, k, at, out = { wrote: [], turned: [] };
     for (i = 0; P && i < 3; i++) {
       k = MOVES[i]; at = B.held.indexOf(k);
       if (!P[k]) continue;
       if (P[k].from === 'kept') continue;                          // counted when it was turned
       if (P[k].st === 'turned') { if (at >= 0) B.held.splice(at, 1); B.banked++; B.turned++; out.turned.push(k); if (P[k].from === 'fight') B.wrote++; }
+      else if (P[k].from === 'held') { if (won && at >= 0) B.held.splice(at, 1); }
       else if (at < 0) { B.held.push(k); B.wrote++; out.wrote.push(k); }
     }
     return out;
   }
-  function burn(B, k) { var at = B.held.indexOf(k); if (at < 0) return 0; B.held.splice(at, 1); B.burnt++; return R.Cfg.book.burn; }
+  function burn(B, k) { var at = B.held.indexOf(k); if (at < 0) return false; B.held.splice(at, 1); B.burnt++; return true; }
   // Fight 7 begins: every banked page is one sure hit. Returns the hits (he is never put down by them) and spends them.
   function cash(B, F, ev) {
     var n = Math.min(B.banked, num(F, 'sureMax')), hits = [], i, d;
@@ -114,9 +117,23 @@
   }
   // LEAN, chosen at a fire: put into a fight that is about to begin. Never below 1: R.Rule.weight sees to that.
   function lean(F, up, down) { if (MOVES.indexOf(up) >= 0) add(F, 'p', up, num(F, 'leanUp')); if (MOVES.indexOf(down) >= 0 && down !== up) add(F, 'p', down, -num(F, 'leanDown')); }
+  // What was taken at the fire, put into the fight that is about to begin. pick = { id, up, down }. All of it lasts one
+  // fight, so that no pick is right by default; which are offered before which room is in R.Fire.OFFER. Measured with
+  // v2/tools/lab_fire.js on every room's own rule.
+  function take(F, pick, opening) {
+    if (!pick) return;
+    var id = pick.id;
+    if (id === 'lean') lean(F, pick.up, pick.down);
+    else if (id === 'first') F.p.edge = { first: num(F, 'first') };     // the first blow of a hand hits harder
+    else if (id === 'tie') F.p.edge = { tie: num(F, 'tie') };           // the first even tie is yours
+    else if (id === 'let') F.p.edge = { let: num(F, 'let') };           // letting go costs this much instead of cfg.letCost
+    else if (id === 'read') F.p.edge = { read: true };                  // the first blow of each of his full hands is shown (book.scene.js)
+    else if (id === 'rest' && opening !== false) { F.p.hp += num(F, 'rest'); F.p.max += num(F, 'rest'); }
+    F.book.pick = { id: id, up: pick.up || null, down: pick.down || null };
+  }
   // The run is over: the pages that go with him into your next one (the newest).
   function carry(B) { return B.held.slice(-R.Cfg.book.carry); }
 
   R.Book = { answer: answer, open: open, keep: keep, step: step, pages: pages, wouldWrite: wouldWrite,
-    start: start, enter: enter, leave: leave, lean: lean, burn: burn, cash: cash, carry: carry, sane: sane };
+    start: start, enter: enter, leave: leave, lean: lean, take: take, burn: burn, cash: cash, carry: carry, sane: sane };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
