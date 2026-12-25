@@ -21,7 +21,7 @@
     id: 'nave', name: 'THE NAVE', sentence: 'nave', row: 1, hpR: 18, sloppy: 0.6, depth: 3, music: 'nave', fallbackMusic: 'boss',
     room: { stones0: 2 }, enter: fresh(NV), update: tick(NV),
     look: {
-      look: 'nave',
+      look: 'nave', form: 'nave',
       pal: { paper: '#cfd2d4', mid: '#8a9099', ink: '#14161b', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#ecc66c', edge: '#14161b' },
       back: function (d) {
         var i, st = NV.F && NV.F.room.stones ? NV.F.room.stones : { p: 2, r: 2 };
@@ -61,7 +61,7 @@
     id: 'bell', name: 'THE BELL TOWER', sentence: 'bell', row: 2, hpR: 28, sloppy: 0.6, depth: 3, music: 'bell', fallbackMusic: 'boss',
     enter: fresh(BT), update: tick(BT),
     look: {
-      look: 'bell',
+      look: 'bell', form: 'bell',
       pal: { paper: '#bcc6d6', mid: '#5f6b8c', ink: '#10131e', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#d7a544', edge: '#10131e' },
       back: function (d) {
         var i, f = BT.broken ? (BT.t - BT.t0) : 0, sw = Math.sin(BT.t * 1.3) * 8;
@@ -102,7 +102,7 @@
     id: 'wake', name: 'THE WAKE', sentence: 'wake', row: 4, hpR: 22, sloppy: 0.1, depth: 3, music: 'wake', fallbackMusic: 'boss',
     enter: fresh(WK), update: tick(WK),
     look: {
-      look: 'wake',
+      look: 'wake', form: 'wake',
       pal: { paper: '#d8d3c3', mid: '#8c897b', ink: '#15130f', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#e4b24e', edge: '#15130f' },
       back: function (d) {
         var i, h = WK.F && WK.F.room.holder === 'p' ? -1 : 1, x;
@@ -135,7 +135,7 @@
     id: 'feast', name: 'THE FEAST', sentence: 'feast', row: 5, hpR: 30, sloppy: 0.15, depth: 3, music: 'feast', fallbackMusic: 'boss',
     enter: fresh(FS),
     look: {
-      look: 'feast',
+      look: 'feast', form: 'feast',
       pal: { paper: '#e7d3a6', mid: '#a9783b', ink: '#1b120c', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#f6f1e2', edge: '#1b120c' },
       back: function (d) {
         var i, tilt = FS.F ? (FS.F.room.tilt || 0) : 0, up = FS.stand || 0, k = up ? up * 150 : tilt * 5, a = FS.standSide === 'p' ? -1 : 1;
@@ -169,7 +169,7 @@
     id: 'moon', name: 'THE BLOOD MOON', sentence: 'moon', row: 6, hpR: 30, sloppy: 0.05, depth: 3, music: 'moon', fallbackMusic: 'boss',
     enter: fresh(MN), update: tick(MN),
     look: {
-      look: 'moon',
+      look: 'moon', form: 'moon',
       pal: { paper: '#e2c8b6', mid: '#a4655b', ink: '#160c0f', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#b3312b', edge: '#160c0f' },
       back: function (d) {
         var i, low = MN.F && MN.F.p.hp <= 5 && MN.F.r.hp <= 5, r = MN.broken ? 150 : 96;
