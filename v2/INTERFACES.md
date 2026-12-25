@@ -155,6 +155,30 @@ Without `R.Karma` the scene shows one plain card and takes `blow` as the ending.
 
 `R.Audio` of the first game, as it is: `R.Audio.sfx(name, {vol, pitch})`, `R.Audio.music(name|null, fadeSec)`. The fight scene calls `R.Audio.music(def.music)` and falls back to `'boss'` if that cue is unknown, `R.Audio.music(null)` before a last blow, and, if they exist, `R.Audio.prowl(0..3)` by distance and `R.Audio.pummel(bool)` around a beating in the hunt, and `R.Audio.accent()` to place a hit on the music's next accent. New audio files go to `src/audio/` (first game) or `v2/src/audio/`; both are in the 2.0 build.
 
+#### The music of 2.0 (built, music thread)
+
+`src/audio/` holds the first game's newer sound engine (`audio.js` with its kit `R.Audio._kit`, `fight.js`, `impact.js`, `hunt.js`, `hunt_music.js`), the same files as on the branches of the first game. No file may depend on the order in which the build loads them beyond "audio.js first".
+
+| Cue | Fight | What plays |
+|---|---|---|
+| `kiln` `nave` `bell` `wake` `feast` `moon` | fights 1 to 6 | one motif on the room's instrument (anvil, organ pipe, bronze bell, one plucked string, struck glass, bowed string), 70 to 88 beats a minute. `R.Audio.intensity(x)` above 0.6 is the break: a second layer joins |
+| `hunt1` .. `hunt5` | the hunt, by stage | recorded drums and guitar (see `v2/SAMPLES.md`), 120 to 130 beats a minute, stage 4 (bare hands) 84 |
+| `duel` | the duel | a drum and low strings in a slow three |
+| `liar` | the liar | a waltz |
+| `cruel` | the Cruel | almost nothing: air and a tone |
+
+```
+R.Audio.accent(most, tight) -> seconds until the music's next strong beat, 0 if that is more than `most` (default 0.6) away or there is no beat.
+                               tight: the next step of the music's grid instead. Delay the hit of a beat by this much.
+R.Audio.prowl(0..3)         the hunt: 0 far (only kick and cymbal reach you) .. 3 at your back (no gap left)
+R.Audio.pummel(on)          the hunt: true, he has you: the riff stops and each of his blows strikes the guitars. 2: silence under it. false: the riff returns
+R.Audio.stagger()           the hunt: your blow landed, the guitars miss one beat
+R.Audio.windup(on)          the duel: true, silence within 60 ms (the held breath before a blow). false: the music returns on the next beat
+R.Audio.lie()               the liar: the next bar has two beats instead of three
+R.Audio.sour(0..10)         the Cruel: how far out of tune the room is. One step for each turn he loses. It stays until set again, so call sour(0) when the fight starts
+```
+Every call is safe when its music is not playing. Tools: `node v2/tools/test_music.js` (all 14 cues in a browser without speakers), `node v2/tools/render_audio.js hunt`, `node v2/tools/render_rooms.js`, `node v2/tools/render_bosses.js all` (measure loudness on full speakers and on a phone, and write WAV files to `v2/tools/out/audio/`), `node v2/tools/make_samples.js` (cuts the recordings).
+
 ### The run: `v2/src/main.js`
 
 ```

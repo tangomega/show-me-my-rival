@@ -387,6 +387,6 @@ section('4. two minutes of `type` at 18 Hz');
 
 const size = fs.statSync(FILE).size;
 console.log('\naudio.js ' + (size / 1024).toFixed(1) + ' KB; boss creates ' + stats.boss.perMin + ' nodes/min, boss2 ' + stats.boss2.perMin + ' nodes/min');
-ok(size < 48 * 1024, 'audio.js is ' + size + ' bytes');
+ok(size < 112 * 1024, 'audio.js is ' + size + ' bytes');
 console.log(passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);
