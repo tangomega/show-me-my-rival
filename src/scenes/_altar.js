@@ -719,6 +719,7 @@
         S.hp.r = 0; S.lag.r = 0; K.hpText();
         if (soul.kind()) { bare = true; yield* st.quick(soul.end(m)); G.duelOver('p'); return; }
         wideTo = 1; bare = true; st.left = null;
+        if (st.unmask) st.unmask.blows = (run.scars || []).map(function (c) { return c.blow; }).join('');
         if (st.last7) yield* st.last7(m, run.form7);      // through every place once more (last7.js)
         yield* st.quick(st.end(m));
         t = S.duel.altar.five && S.duel.altar.five !== m ? K.taunt('five_end_' + S.duel.altar.five) : S.duel.altar.trait ? K.taunt('mostly_' + S.duel.altar.trait) : line('end_' + m);
@@ -889,9 +890,11 @@
       var x, y, i, q, m, top, bob = Math.floor(S.clock * 1.7) & 1;
       if (F.on) { F.draw(g); return; }
       st.draw(g);
+      if (st.unmask && st.unmask.on) { st.drawUnmask(g); return; }      // the mask, as large as the screen (last7.js)
       top = ended || wide > 0 || pick && pick.on() || red && red.on() || knot && knot.on() || echo && echo.on() || heave && heave.on() || shape && shape.on() || press && (press.on() || S.duel.over && S.duel.altar.pressed) ? L.arenaY + (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() || shape && shape.asking() ? 32 : red && red.asking() ? 22 : 0) : strips(g);
       if (arriving) arrivals(g);
       x = at(V); y = Math.max(top + 14, st.headY(V) - 14);
+      if (S.input && !choosing && S.duel.turn === 1 && !P.hidden && !soul.kind()) plate(g, 'YOU', at(P), Math.max(top + 14, st.headY(P) - 14), 28);      // the bodies change from stage to stage: on the first turn of each, whatever is asked there
       if (S.input && shown && !choosing) {
         if (knot && knot.asking() || echo && echo.asking() || heave && heave.asking() || shape && shape.asking()) {}                             // it says so itself (_knot7.js)
         else if (know.n && !press.asking()) {                          // three blows, sealed together: at the top, where nobody's face is
@@ -905,7 +908,6 @@
           plate(g, know.sure ? 'IT PLAYS ' + WORD[know.sure] : shown.tell ? stance() : 'NO STANCE', q + 28, y + 24, know.sure ? 21 : S.slip.k ? 19 : shown.tell ? MCOL[shown.tell] : 8);
         } else if (shown.tell || !reciting && !S.duel.altar.guess) plate(g, shown.tell ? stance() : (S.duel.altar.hunt ? hunt7.plate() || 'NO STANCE' : soul.kind() === 'S' ? R.Text.karma.fast : 'NO STANCE'), x, y, !shown.tell || S.slip.k ? 19 : MCOL[shown.tell]);
         if (know.bow && shown.tell) plate(g, 'IT BOWS. THIS ONE IS TRUE', 90, top + 4, 28);
-        if (S.duel.turn === 1 && !P.hidden && !soul.kind()) plate(g, 'YOU', at(P), Math.max(top + 14, st.headY(P) - 14), 28);      // the bodies change from stage to stage
         if (S.glass) R.Art.sigil(g, Math.min(162, x + 14), y + 34, 'open', S.glass, 'r');
         if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y + 12, S.stamp ? 28 : 19);
       } else if (S.pSigil !== 'gone' && !ended && !S.input) {
@@ -1021,7 +1023,7 @@
       g.fillStyle = hex(1); g.fillRect(0, y + 1, 180, L.btnY - y - 1);
       R.Font.draw(g, end ? 'HOW DOES IT END?' : ui('choose'), 90, y + 3, Math.floor(S.clock * 2) & 1 ? 23 : 21, C);
       for (i = 0; i < 3; i++) {
-        m = MOVES[i]; open = choosing.open[m]; c = BX[m] + 28; j = 0; if (choosing.t < i * 0.08) continue;
+        m = MOVES[i]; open = choosing.open[m]; c = BX[m] + 28; j = 0;      // all three at once: a first look has to find every answer
         if (i) { g.fillStyle = hex(5); g.fillRect(BX[m] - 2, y + 17, 1, 36); }
         if (end) { l = (soul.labels() || CHOICE.end)[m]; R.Font.draw(g, l[0], c, y + 22 + j, MCOL[m], C2); R.Font.draw(g, l[1], c, y + 32 + j, MCOL[m], C2); continue; }
         if (!open) { R.Font.draw(g, 'TAKEN HERE', c, y + 24, 6, C2); R.Font.draw(g, 'LAST RUN', c, y + 34, 6, C2); continue; }
