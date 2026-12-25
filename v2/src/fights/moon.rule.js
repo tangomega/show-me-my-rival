@@ -9,10 +9,16 @@
     text: 'YOUR LAST HAND IS HIS PATH: ON IT HE HITS DOUBLE, OFF IT 1. YOUR REPEAT CANNOT KILL',
     setup: function (F) { F.room.path = null; F.room.cur = []; F.room.low = 0; },
     pathNow: at,
-    weight: function (F, o) { var k = at(F); if (!k || o.side !== 'r') return o.w; return o.k === k ? o.w * 2 : 1; },
+    // His blow on the path weighs double, off it 1. Your own repeat of the path cannot kill: it never weighs more than
+    // leaves him at 1 (the tie bonus counted in), so the number on the button is the number that lands.
+    weight: function (F, o) {
+      var k = at(F); if (!k) return o.w;
+      if (o.side === 'r') return o.k === k ? o.w * 2 : 1;
+      return o.k === k ? Math.min(o.w, F.r.hp - 1 - F.pot) : o.w;   // below 0 only to cancel a waiting tie bonus
+    },
     hit: function (F, res) {
       var k = at(F);
-      if (k && res.won === 'p' && res.p.k === k && res.dmg >= F.r.hp) { res.dmg = Math.max(0, F.r.hp - 1); res.ev.push({ t: 'room', what: 'repeat' }); }
+      if (k && res.won === 'p' && res.p.k === k && F.r.hp - res.dmg <= 1) res.ev.push({ t: 'room', what: 'repeat' });
       if (k && res.won === 'r') res.ev.push({ t: 'room', what: res.r.k === k ? 'on' : 'off' });
     },
     after: function (F, res) {

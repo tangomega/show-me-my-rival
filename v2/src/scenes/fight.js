@@ -9,6 +9,8 @@
     var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k], n = res.force === undefined ? res.dmg : res.force, tie = res.p.k === res.r.k;
     var lg = res.let && (res.let.p || res.let.r) ? (res.let.p && res.let.r ? 'BOTH LET GO. ' : res.let.p ? 'YOU LET GO. ' : 'HE LETS GO. ') : '';
     if (lg) return lg + line(Object.assign({}, res, { let: null }));
+    var own = sc.def.line ? sc.def.line(res, sc) : null;
+    if (own) return own;                                         // a fight may word its own exchanges (the hunt)
     if (!w) return 'BOTH ' + y + ': EVEN. NEXT HIT +' + res.potNow;
     var tail = res.steps ? 'HE IS THROWN BACK' : (w === 'p' ? 'HE TAKES ' : 'YOU TAKE ') + n;
     if (tie) return 'BOTH ' + y + '. ' + (res.why === 'health' ? (w === 'p' ? 'YOU ARE NEARER FALLING' : 'HE IS NEARER FALLING') : (w === 'p' ? 'YOU HAD FEWER' : 'HE HAD FEWER')) + ': ' + tail;
@@ -23,7 +25,7 @@
   function see(F) { var f = sc.def.see || sc.def.view; return f ? f(F) : F; }
   function* wait(sec) { yield sec; }
   function* tap() { sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; }
-  function* card(lines, o) { sc.cardLines = lines; sc.cardOpt = o || { tap: true }; yield 0.25; yield* tap(); sc.cardLines = null; sfx('select'); }
+  function* card(lines, o) { sc.cardLines = lines; sc.cardOpt = o || { tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select'); }   // a tap in the first quarter second is kept, not lost
 
   function* main() {
     var def = sc.def, F = sc.F, G = R.Game, run = G.run, seen = R.Save.data.seen, s = Rule.sentenceOf(F), fightNo = run ? run.fight + 1 : 1;
@@ -35,8 +37,11 @@
         yield* card(['SIX BLOWS', 'STRIKE BEATS FEINT. GUARD BEATS STRIKE. FEINT BEATS GUARD.', 'A THROWN BLOW IS SPENT UNTIL ALL SIX ARE THROWN.'], { head: true, tap: true });
         seen.rule = true;
       }
-      if (s && s.text && !def.said) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
-      if (def.line) yield* card([def.name, def.line], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
+      if (def.rules) yield* def.rules(sc, card);                 // a fight may show its own rule card (the hunt: the stage's name and lines)
+      else {
+        if (s && s.text && !def.said) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
+        if (def.line) yield* card([def.name, def.line], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
+      }
       if (def.ready) yield* def.ready(sc);
     }
     if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
@@ -60,7 +65,7 @@
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (def.on) yield* def.on(sc, res);
       sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
-      if (R.Book && R.Book.after) yield* R.Book.after(sc, res);
+      if (R.Book && R.Book.after && def.bookSay !== false) yield* R.Book.after(sc, res);      // def.bookSay false: a fight that does not explain the book shows none of it (the hunt)
       yield* lessons(res);
     }
     yield* finish(F.over);
@@ -92,12 +97,13 @@
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;   // room damage shows with the room's own scene
     sc.line = line(res);
     var bk = R.Book && R.Book.say ? R.Book.say(res) : null;
-    yield Math.max(0.2, p.sec - tHit);
-    if (bk && !res.over) { sc.line = bk[0]; sfx('type'); yield 1.1; if (bk[1]) { sc.line = bk[1]; yield 1.3; } }
+    yield Math.max(def0().lineSec || 0.2, p.sec - tHit);      // def.lineSec: the result line stands at least that long
+    if (bk && !res.over && def0().bookSay !== false) { sc.line = bk[0]; sfx('type'); yield 1.1; if (bk[1]) { sc.line = bk[1]; yield 1.3; } }
     if (res.torn) { sc.line = (res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[res.torn.k] + ' IS TORN: IT HITS 1 LESS'; sfx('guard_break'); yield 0.9; }
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'refill' && res.ev[i].side === 'p' && !res.over) { sfx('seal', { vol: 0.5 }); break; }
   }
 
+  function def0() { return sc.def || {}; }
   function* lessons(res) {
     var seen = R.Save.data.seen;
     if (sc.F.over) return;
@@ -189,12 +195,12 @@
       if (sc.cover) { sc.cover(g, sc); }
       if (sc.hud) {
         var vw = def.view ? def.view(sc.view) : sc.view;
-        R.Hud.his(g, vw, sc.lag.r, Rule);
+        R.Hud.his(g, vw, sc.lag.r, Rule, def.hud);
         R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
         if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
-      if (R.Book && R.Book.drawFight) R.Book.drawFight(g, sc);
+      if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);
       if (def.over && sc.hud) def.over(g, sc);          // drawn over the bars and buttons (the liar's cloth and the hole)
       if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);      // after the bars are blacked out: karma draws its own button there
       if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
@@ -205,6 +211,7 @@
     },
     up: function (x, y) {
       sc.held = false;
+      if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a fight's own button (the hunt's RULES)
       if (sc.picking && !sc.cardLines) {
         var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
         if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a form's own thing to tap while you choose (the liar: call the cloth)

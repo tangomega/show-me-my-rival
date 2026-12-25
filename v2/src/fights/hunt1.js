@@ -57,10 +57,14 @@
     sc.beatLast = n;
     try { out = yield* R.HuntShow.beat(sc, n, { short: R.HuntShow.seen(n), brace: true, window: 0.6 }); }
     catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); }
-    if (out && out.braced) R.Rule.heal(F, 'p', KICK, null);
+    // The line states what happened, from the state: a sentence that keeps the beating open (F.room.pend) is answered
+    // through R.Hunt.press, which may mend the blow; this stage's own hunt.steps gives back KICK and mends nothing.
+    var hp0 = F.p.hp + (ev.beat || 0), pr = null;
+    if (F.room.pend && R.Hunt && R.Hunt.press) { try { pr = R.Hunt.press(F, !!(out && out.braced)); } catch (e2) { pr = null; } }
+    else if (out && out.braced) R.Rule.heal(F, 'p', KICK, null);
     R.Save.data.seen.beat = true;
     sc.view = F; sc.lag.p = F.p.hp;
-    sc.say(out && out.braced ? 'YOU HELD ON: ' + (F.room.beat - KICK) + '. YOUR ' + R.NAME[ev.k] + ' IS TORN' : 'HE HAD YOU: ' + F.room.beat + '. YOUR ' + R.NAME[ev.k] + ' IS TORN');
+    sc.say((out && out.braced ? 'YOU HELD ON' : 'HE HAD YOU') + '. HEALTH -' + Math.max(0, hp0 - F.p.hp) + '\nYOUR ' + R.NAME[ev.k] + (F.p.tears[ev.k] > 0 ? ' IS TORN' : ' IS WHOLE'));
     if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
     yield 0.8;
   }
@@ -132,7 +136,7 @@
       for (i = 0; i < res.ev.length; i++) {
         ev = res.ev[i];
         if (ev.t === 'room' && (ev.what === 'back' || ev.what === 'closer')) { sc.gapShown = ev.gap; if (sc.stage.setFar) sc.stage.setFar(far(ev.gap)); sfx('step'); yield 0.25; }
-        if (ev.t === 'room' && ev.what === 'caught') { var tr = null; for (var j = i; j < res.ev.length; j++) if (res.ev[j].t === 'tear') tr = res.ev[j]; if (real() && !F.over) yield* beatingReal(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); else if (!real()) yield* beating(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); }
+        if (ev.t === 'room' && ev.what === 'caught') { var tr = null; for (var j = i; j < res.ev.length; j++) if (res.ev[j].t === 'tear') tr = res.ev[j]; if (real() && !F.over) { var bh = 0; for (j = 0; j < res.ev.length; j++) if (res.ev[j].t === 'hurt' && res.ev[j].side === 'p' && res.ev[j].why === 'beating') bh += res.ev[j].n; yield* beatingReal(sc, { n: ev.n, k: tr ? tr.k : res.p.k, beat: bh }); } else if (!real()) yield* beating(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); }
       }
       if (res.won !== 'p' && !R.Save.data.seen.walk && !F.over) {
         R.Save.data.seen.walk = true;
@@ -147,4 +151,6 @@
     lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
     bookY: 16, ends: false, tremble: 0.3
   });
+  // Alone (?fight=hunt1) the first stage is the same one the chain plays: the ladder's first step (hunt.stages.js).
+  if (R.HuntStages && R.HuntStages.first && R.HuntStages.first.id === 'hunt1') R.Fights.add(R.HuntStages.first);
 })(globalThis.RIVAL = globalThis.RIVAL || {});

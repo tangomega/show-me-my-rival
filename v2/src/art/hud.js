@@ -12,7 +12,8 @@
     R.Font.draw(g, String(Math.max(0, hp)), x + w + 5, y - 1, BONE);
   }
   // His bar, y 0..15: health in his red, and his six blows as six marks under their three signs.
-  function his(g, view, lag, rule) {
+  // o (a fight's def.hud, optional): { number: false } leaves out what his last blow hits for (a fight in which his blows do no damage: the hunt)
+  function his(g, view, lag, rule, o) {
     var D = R.D, s = view.r.slots, KS = ['S', 'G', 'F'], i, j;
     D.rect(g, 0, 0, 180, 16, NIGHT);
     bar(g, 5, 5, 60, view.r.hp, view.r.max, lag, RED);
@@ -20,7 +21,7 @@
       var k = KS[i], x = 102 + i * 26, n = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) n++;
       D.icon(g, k, x, 2, n ? BONE : EDGE);
-      if (n && rule && rule.live(view, 'r') === 1) { for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) R.Font.draw(g, String(rule.weight(view, 'r', j) + (view.pot || 0)), x + 11, 4, BONE); continue; }   // his last blow: the one number that decides whether you let go
+      if (n && rule && !(o && o.number === false) && rule.live(view, 'r') === 1) { for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) R.Font.draw(g, String(rule.weight(view, 'r', j) + (view.pot || 0)), x + 11, 4, BONE); continue; }   // his last blow: the one number that decides whether you let go
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + 10 + m * 5, s[j].spent ? 8 : 4, 3, s[j].spent ? 2 : 7, s[j].spent ? EDGE : s[j].from ? BONE : RED); m++; }   // a blow he still holds is a red tally; one of yours in his hand is bone
     }
   }
