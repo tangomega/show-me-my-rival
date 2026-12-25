@@ -1,6 +1,7 @@
 # Fight 7 in 2.0: how it is put together, and what a form or a room hands in
 
-Code: `v2/src/fights/seven.rule.js` (`R.Seven`, pure). Test: `node v2/tools/test_seven.js`. Whole fights by bots: `node v2/tools/lab_seven.js`.
+Code: `v2/src/fights/_seven.rule.js` (`R.Seven`, pure). Test: `node v2/tools/test_seven.js`. Whole fights by bots: `node v2/tools/lab_seven.js`.
+The Cruel: rule and form `v2/src/fights/cruel.rule.js`, screen `v2/src/fights/cruel.js`, test `node v2/tools/test_cruel.js`, bots `node v2/tools/lab_cruel.js`, stills `node v2/tools/film_cruel.js <dir>`. The unmasking all forms share: `R.Unmask.play` in `v2/src/fights/_unmask.js`; the body under every mask: `R.Under` in `v2/src/art/under.js` (stills: `node v2/tools/render_under.js`).
 Design text for Frank: https://claude.ai/artifact/PD7jHqAp3YV9smZjF7b8ja . This file is the contract for builders and adds to `INTERFACES.md`.
 
 ## The plan
@@ -16,7 +17,7 @@ Design text for Frank: https://claude.ai/artifact/PD7jHqAp3YV9smZjF7b8ja . This 
 2. Stages 1 to 5 follow fights 1 to 5. An ending of the form's kind is a stage of the form, one `step` harder each time. Any other ending is a slip: that room's own sentence.
 3. At most three slips. If more endings differ, the oldest fade and are fought as the form (`faded`).
 4. Stage 6 (`last`) is always the form at its highest step. A sixth ending of another kind only sets `place`.
-5. Six endings of one kind: no slips and a seventh stage (`beyond`).
+5. Six endings of one kind: no slips and a seventh stage (`beyond`). In a pure duel it stays shut if the player cut him at one of his falls (`run.duelCuts`).
 
 Over all 729 orders: hunt 218, duel 243, liar 218, Cruel 50. A form is asked for 3 or 4 steps in most orders, 6 (and the seventh) only in a pure run, the Cruel for 5 at most.
 
@@ -32,6 +33,12 @@ R.Seven.form('duel', { steps: [
 - `fight` is the id given to `R.Fights.add` for the screen side (place, intro, `on`, outro).
 - `hpR`, `sloppy`, `depth` are optional. Left out: his health by stage is `R.Seven.TUNE.HPR` = 14, 16, 18, 20, 22, 24, 26 and he never plays sloppily.
 - A step that is missing falls back to the highest step that exists, then to the shared rule alone, so the whole fight can be played from the first day.
+
+A form with a secret that runs through the whole fight (the liar's one lie) adds hooks to the same call: `begin(plan, rng) -> state` (plain JSON, saved with the run), `arm(st, state) -> st` before each stage, `after(state, F)` after each stage or fall, `choose(F, rng, opts)` for his choice and `view(F)` for everything the player's side may see. Fight 7 calls them as `R.Seven.begin / stage(plan, n, carry, state) / after / choose / view`.
+
+`_seven.rule.js` loads first in `fights/`, so a form or a room can register in its own rule file.
+
+On the screen (`v2/src/fights/seven.js`, the fight `'seven'`, opened alone with `?fight=seven&endings=SSSSGS&stage=5`) a stage borrows place, music, `draw`, `on` and `update` from the fight named in `fight`.
 
 ## What a room hands in
 

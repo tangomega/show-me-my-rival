@@ -1,7 +1,10 @@
 // SHOW ME MY RIVAL 2.0 - R.Book through a run: it listens on R.Bus, keeps the book in the save (data.book) and gives
 // the scenes its facts and its words. The rule itself is book.rule.js. Nothing here draws by itself except
 // R.Book.draw, which a scene may call for the strip of pages.
-//   data.book = { run: B (see book.rule.js), carry:[kinds for the next run], ever:{ wrote, turned, burnt, runs } }
+// The screens of the book are book.scene.js. (This file is book.run.js so that the build, which is alphabetical,
+// puts it after book.rule.js.)
+//   data.book = { run: B (see book.rule.js), carry:[kinds for the next run], ever:{ wrote, turned, burnt, runs },
+//                 owed: health a burnt page still costs at the next fight, sure: sure hits of this run's last fight }
 (function (R) {
   'use strict';
   var Book = R.Book, NAME = R.NAME, S;
@@ -11,21 +14,23 @@
     b.run = Book.sane(b.run); b.carry = Book.sane({ held: b.carry }).held;
     if (!b.ever || typeof b.ever !== 'object') b.ever = {};
     ['wrote', 'turned', 'burnt', 'runs'].forEach(function (k) { if (typeof b.ever[k] !== 'number') b.ever[k] = 0; });
+    if (typeof b.owed !== 'number' || !(b.owed >= 0)) b.owed = 0;
+    if (typeof b.sure !== 'number' || !(b.sure >= 0)) b.sure = 0;
     return b;
   }
   function save() { R.Save.commit(); }
 
   // ---- the words (capitals, at most 28 letters a line: the scene's one line of text) ----
   var T = Book.text = {
-    write: function (k) { return ['IT WRITES: ' + NAME[k] + ', TWICE', 'ITS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
+    write: function (k) { return ['HE WRITES: ' + NAME[k] + ', TWICE', 'HIS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
     crack: function (k) { return ['THE PAGE ON ' + NAME[k] + ' CRACKS', 'ONCE MORE AND IT IS YOURS']; },
     turn: function (k) { return ['THE PAGE IS YOURS', 'YOUR ' + NAME[k] + ' HITS 1 HARDER']; },
-    held: function (k) { return ['IT HAS READ YOUR ' + NAME[k], 'ITS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
-    warn: 'TWICE IN A ROW: IT WRITES',                 // over a button whose blow would be written if it lands
-    fire: ['BURN A PAGE?', 'THIS FIRE THEN HEALS 2 LESS'], keep: 'KEEP THEM', burn: 'BURN IT', none: 'IT HOLDS NO PAGE ON YOU',
-    banked: function (n) { return n === 1 ? '1 PAGE IS YOURS FOR THE END' : n + ' PAGES ARE YOURS FOR THE END'; },
-    cash: function (n) { return n === 1 ? 'ONE PAGE: IT BELIEVED IT' : n + ' PAGES: IT BELIEVED THEM'; },
-    carry: function (n) { return n === 1 ? 'IT TAKES 1 PAGE ALONG' : 'IT TAKES ' + n + ' PAGES ALONG'; }
+    held: function (k) { return ['HE HAS READ YOUR ' + NAME[k], 'HIS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
+    warn: 'HE WRITES',                                // on a button whose blow would be written if it lands
+    fire: ['BURN A PAGE?', 'YOU START THE NEXT FIGHT 2 DOWN'], keep: 'KEEP THEM', burn: 'BURN IT', none: 'HE HOLDS NO PAGE ON YOU',
+    banked: function (n) { return n === 1 ? '1 PAGE IS YOURS FOR FIGHT 7' : n + ' PAGES ARE YOURS FOR FIGHT 7'; },
+    cash: function (n) { return n === 1 ? 'ONE PAGE: HE BELIEVED IT' : n + ' PAGES: HE BELIEVED THEM'; },
+    carry: function (n) { return n === 1 ? 'HE TAKES 1 PAGE ALONG' : 'HE TAKES ' + n + ' PAGES ALONG'; }
   };
   // The two lines for what the book did in an exchange, or null. A scene shows them after the blow.
   Book.say = function (res) {
@@ -42,17 +47,22 @@
   Book.run = function () { return data().run; };
   // What the fire shows: the pages he holds, and what burning one costs. burnAt(k) burns it and returns the cost.
   Book.fire = function () { var b = data().run; return { pages: b.held.slice(), cost: R.Cfg.book.burn, banked: b.banked }; };
-  Book.burnAt = function (k) { var c = Book.burn(data().run, k); if (c) { data().ever.burnt++; save(); } return c; };
+  Book.burnAt = function (k) { var d = data(), c = Book.burn(d.run, k); if (c) { d.ever.burnt++; d.owed += c; save(); } return c; };
 
   var B = R.Bus;
-  B.on('run.start', function () { var d = data(); d.run = Book.start(d.carry); d.carry = []; d.ever.runs++; save(); });
+  B.on('run.start', function () { var d = data(); d.run = Book.start(d.carry); d.carry = []; d.owed = 0; d.sure = 0; d.ever.runs++; save(); });
   // e.F is the fight that is about to begin. In the first stage of fight 7 the banked pages are cashed:
   // e.F.book.cashed = [3, 3] tells the scene what to play before the first exchange.
   B.on('fight.start', function (e) {
     if (!e || !e.F) return;
     var d = data(), last = e.fight === 7 || !!e.form;
+    if (e.F.book) return;                               // a fight taken up again from the save has its book already
     Book.enter(d.run, e.F);
-    if (last && (!e.stage || e.stage === 1) && !e.rise && d.run.banked > 0) e.F.book.cashed = Book.cash(d.run, e.F, null);
+    if (d.owed > 0) { e.F.book.owed = Math.min(d.owed, e.F.p.hp - 1); e.F.p.hp -= e.F.book.owed; }     // a burnt page: until this fight is won
+    if (last && (!e.stage || e.stage === 1)) {          // the sure hits come again each time this stage begins again
+      if (d.run.banked > 0) { e.F.book.cashed = Book.cash(d.run, e.F, null); d.sure = e.F.book.cashed.length; }
+      else if (d.sure > 0) e.F.book.cashed = Book.cash({ banked: d.sure }, e.F, null);
+    }
     save();
   });
   B.on('fight.end', function (e) {
@@ -60,6 +70,7 @@
     var d = data(), F = e.F || Book.last, out;
     if (!F || !F.book || F.book.left) return;
     out = Book.leave(d.run, F); F.book.left = true;
+    if (e.winner === 'p') d.owed = 0;
     d.ever.wrote += out.wrote.length; d.ever.turned += out.turned.length; save();
   });
   // The fight.end event carries no F, so the newest one is remembered from the exchanges.

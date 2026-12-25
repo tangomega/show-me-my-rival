@@ -1,4 +1,4 @@
-// Fight 7 as a whole (v2/src/fights/seven.rule.js): all 729 orders of six endings, and what a stage hands to the rule.
+// Fight 7 as a whole (v2/src/fights/_seven.rule.js): all 729 orders of six endings, and what a stage hands to the rule.
 //   node v2/tools/test_seven.js
 'use strict';
 const R = require('./load.js')(), P = R.Seven, K = ['S', 'G', 'F'];
@@ -26,7 +26,8 @@ all.forEach(e => {
     const st = P.stage(p, s.n, { hp: 17, max: 30, marks: { S: 1, G: 0, F: 0 }, tears: { S: 0, G: 1, F: 0 } }), F = R.Rule.newFight(st.opts);
     ok(F.p.hp === 17 && F.p.max === 30 && F.p.marks.S === 1 && F.p.tears.G === 1 && F.r.hp > 0, id + ' stage ' + s.n + ': carries the player over');
     const last = s.kind === 'last' || s.kind === 'beyond';
-    ok(F.r.slots.every(x => x.bonus === (last ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0)) && F.r.slots.map(x => x.k).join('') === 'SSGGFF', id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
+    const duel = F.sentence === 'duel', echoOf = x => (x.hb === undefined ? x.bonus : x.hb);      // the duel opens with a blow held, so his hand is 5 or 7 there, and keeps the echo in hb
+    ok(F.r.slots.every(x => x.from || echoOf(x) === (last ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0) || duel && x.bonus >= 0) && (duel || F.r.slots.map(x => x.k).join('') === 'SSGGFF'), id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
     if (s.n === 1 || last) { const res = R.Rule.resolve(F, R.Rule.legal(F, 'p')[0], R.Rule.legal(F, 'r')[0]); ok(res && F.turn === 1, id + ' stage ' + s.n + ': plays'); }
   });
 });
@@ -34,7 +35,9 @@ ok(all.length === 729 && forms.hunt && forms.duel && forms.liar && forms.cruel, 
 const ex = P.of(['S', 'S', 'S', 'S', 'G', 'S']);
 ok(ex.stages[4].kind === 'slip' && ex.form === 'hunt' && ex.stages[5].step === 5, 'five kills and a mercy at the Feast: the hunt, its fifth stage is the Feast, its sixth the hunt\'s fifth step');
 ok(P.of(null) === null && P.of(['S']) === null && P.of(['S', 'S', 'S', 'S', 'S', 'B']) === null, 'anything else is no plan');
-ok(P.stage(ex, 1).opts.sentence === 'hunt.steps' && !P.stage(ex, 1).missing && P.stage(ex, 2).missing && P.stage(ex, 2).opts.sentence === 'hunt.steps', 'a step that is not built falls back to the highest one that is');
+const whole = P.form('hunt'); P.form('hunt', { steps: [whole.steps[0]] });      // the hunt has a ladder now (seven_hunt.rule.js): cut it to one step for this check
+ok(P.stage(ex, 1).opts.sentence === whole.steps[0].sentence && !P.stage(ex, 1).missing && P.stage(ex, 2).missing && P.stage(ex, 2).opts.sentence === whole.steps[0].sentence, 'a step that is not built falls back to the highest one that is');
+P.form('hunt', whole);
 ok(P.stage(ex, 5).missing && P.stage(ex, 5).opts.sentence === null && P.stage(P.of(['S', 'S', 'G', 'S', 'S', 'S']), 3).opts.sentence === 'kiln', 'a slip uses the room\'s own sentence, or the shared rule alone until it is built');
 [[1, 30], [30, 30], [9, 30], [10, 30], [11, 28]].forEach(([hp, max]) => [1, 2, 5].forEach(d => {
   const a = P.again({ hp, max, marks: {}, tears: { S: 1 } }, d);

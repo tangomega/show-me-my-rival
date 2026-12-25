@@ -1,7 +1,7 @@
 // plays exchanges through the stage as the game would, and lays every drawing on a sheet. node v2/tools/beats/play.js out.png [place] [H]
 'use strict';
 const path = require('path'), root = path.resolve(__dirname, '../../..'), dir = path.join(root, 'v2/src/beats');
-globalThis.RIVAL = {}; for (const f of require('fs').readdirSync(dir).sort()) require(path.join(dir, f));
+globalThis.RIVAL = {}; for (const f of require('fs').readdirSync(dir).filter(f => f.endsWith('.js')).sort()) require(path.join(dir, f));
 const { sheet } = require('./sheet.js'), B = RIVAL.Beats, [out, place = 'kiln', Hs = '200'] = process.argv.slice(2), W = 180, H = +Hs, st = B.stage({ W, H, place }), pics = [];
 const seq = [['S', 'F', 'you', 2], ['G', 'F', 'he', 3], ['G', 'S', 'you', 4], ['S', 'S', 'none', 1], ['F', 'G', 'you', 6], ['F', 'F', 'he', 5], ['S', 'G', 'he', 9]];
 let t0 = Date.now(), n = 0, total = 0; const raw = out.endsWith('.rgb') ? require('fs').openSync(out, 'w') : 0, fb = Buffer.alloc(W * H * 3);

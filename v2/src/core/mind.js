@@ -70,6 +70,7 @@
     else {
       var mix = [0, 0, 0], ks = [];
       value(F, side, opts.depth || 3, mix, ks);
+      if (opts.tremble) for (i = 0; i < ks.length; i++) mix[i] = mix[i] * (1 - opts.tremble) + opts.tremble / ks.length;   // never quite the same opening
       var u = rng.next(), s = 0; k = null;
       for (i = 0; i < ks.length; i++) { mixm[ks[i]] = mix[i]; s += mix[i]; if (k === null && u < s) k = ks[i]; }
       if (k === null) for (i = ks.length - 1; i >= 0; i--) if (mix[i] > 0) { k = ks[i]; break; }
