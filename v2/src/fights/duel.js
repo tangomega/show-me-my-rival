@@ -63,7 +63,7 @@
     yield 0.6;
     step(); while (T.rise < 1) { yield 0; T.rise += step() / (alone ? RISE * 1.5 : RISE); T.paid = Math.min(pay, Math.floor(T.rise * (pay + 0.999)));
       sc.view = R.Rule.clone(F); sc.view.p.hp = hp0 + T.paid; sc.view.r.hp = hr0 - T.paid; }
-    if (sc.stage.pose) sc.stage.pose('you', 'rise');
+    if (mine(sc) && sc.stage.raised) { thumbS = null; sc.stage.raised(alone); } else if (sc.stage.pose) sc.stage.pose('you', 'rise');
     var out = R.Duel.thumb(F, true, null);
     sc.say(alone ? 'YOU GET UP ALONE' : 'HE PAID ' + out.paid + ' TO GET YOU UP'); if (!alone) sfx('seal');
     thumbS = null; sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp; sc.taps = 0;
@@ -104,6 +104,7 @@
     var F = sc.F, D = R.Duel, p = F.room.picked, s = seen(), st = mine(sc), ks, k, i;
     if (!p || F.over) return;
     ks = D.pickable(F);
+    sc.line = null; if (p.by === 'r' && ks.length > 1) sc.say('HE CHOOSES ONE OF YOUR BLOWS');      // no caption of the exchange before
     if (st && st.choose) yield* run(sc, st.choose(p.by, ks, p.k), 'duelC' + p.by);      // the one who was hit goes to the other's blades
     if (p.by === 'r') k = D.mindPick(F, 2) || p.k;
     else if (ks.length < 2) k = p.k;
@@ -115,7 +116,7 @@
     }
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'room' && res.ev[i].what === 'yours') res.ev[i].k = k;
     sc.view = F;
-    if (st && st.chosen) { sc.say((p.by === 'r' ? (ks.length > 1 ? 'HE CHOOSES YOUR ' : 'HE TAKES YOUR ') : (ks.length > 1 ? 'YOU CHOOSE HIS ' : 'YOU TAKE HIS ')) + NAME[k] + (ks.length > 1 ? '' : ', THE ONLY PAIR')); yield* run(sc, st.chosen(p.by, k), 'duelD' + p.by); res.chosenShown = true; }      // he draws it; st.after must not hand it over again
+    if (st && st.chosen) { sc.say((p.by === 'r' ? (ks.length > 1 ? 'HE CHOOSES YOUR ' : 'HE TAKES YOUR ') : (ks.length > 1 ? 'YOU CHOOSE HIS ' : 'YOU TAKE HIS ')) + NAME[k] + (ks.length > 1 ? ': +' + F.room.lent : ', THE ONLY PAIR')); yield* run(sc, st.chosen(p.by, k), 'duelD' + p.by); res.chosenShown = true; }      // he draws it; st.after must not hand it over again
   }
 
   function* on(sc, res) {
@@ -136,9 +137,10 @@
       else if (e.what === 'yours' && F.over) { /* the fight is over: nobody takes anything */ }
       else if (e.what === 'yours') {
         if (!st) yield* cross(sc, e.k, e.to, false);
+        if (res.chosenShown && !F.room.down && sec) { yield* run(sc, sec, 'duelB' + sz); sec = 0; } else {
         sc.say(e.to === 'r' ? 'HE TAKES YOUR ' + NAME[e.k] + ': +' + F.room.lent : 'YOU TAKE HIS ' + NAME[e.k] + ': +' + F.room.lent);
         t = st ? yield* run(sc, sec, 'duelB' + sz) : 0; sec = 0;
-        if (t < 0.9) yield 0.9 - t;
+        if (t < 0.9) yield 0.9 - t; }
         if (!s.duelYours && !F.over) { s.duelYours = true; sc.cardLines = ['WHAT HITS YOU IS YOURS', 'THE BLOW THAT LANDED IS HELD BY THE ONE IT HIT, 2 HEAVIER. HE THROWS IT ONCE AND IT GOES HOME.', 'UNTIL THEN THE HAND IT CAME FROM IS ONE BLOW SHORT. EACH HOLDS ONE AT A TIME: A NEW ONE SENDS THE OLD ONE HOME.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
       }
       else if (e.what === 'fall' && !F.over) {
@@ -180,7 +182,7 @@
     }
     if (pickS) {
       var pb = pickBoxes(sc);
-      R.Font.draw(g, 'TAKE WHICH OF HIS BLOWS?', cx, pb[0].y - 14, HOT, { align: 'center' });
+      R.Font.draw(g, 'TAKE WHICH OF HIS BLOWS?', cx, pb[0].y - 11, HOT, { align: 'center' });
       for (i = 0; i < pb.length; i++) { D.rect(g, pb[i].x, pb[i].y, pb[i].w, pb[i].h, INK); D.rect(g, pb[i].x + 1, pb[i].y + 1, pb[i].w - 2, pb[i].h - 2, 1); D.icon(g, pb[i].k, pb[i].x + 19, pb[i].y + 4, INK, 2); R.Font.draw(g, NAME[pb[i].k], pb[i].x + (pb[i].w >> 1), pb[i].y + 19, INK, { align: 'center' }); }
     }
     if (sc.picking && !sc.cardLines && sc.choice === null && !T) {
