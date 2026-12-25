@@ -16,12 +16,10 @@
     D.rect(g, 0, 0, 180, 16, 1);
     bar(g, 4, 5, 62, view.r.hp, view.r.max, lag, 18);
     for (i = 0; i < 3; i++) {                     // each kind: its sign, how many he still holds, what it would hit for now
-      var k = KS[i], x = 88 + i * 31, n = 0, slot = -1;
+      var k = KS[i], x = 100 + i * 27, n = 0, slot = -1;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) { n++; if (slot < 0) slot = j; }
       D.icon(g, k, x, 2, n ? INK : EDGE);
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + m * 4, 11, 3, 3, s[j].spent ? EDGE : s[j].from ? HOT : INK); m++; }   // a blow held from the other side is lit
-      if (n && rule) R.Font.draw(g, String(rule.weight(view, 'r', slot) + (view.pot || 0)), x + 10, 4, HOT);
-      else if (!n) R.Font.draw(g, '-', x + 10, 4, EDGE);
     }
   }
   function yours(g, view, lag, y) {
@@ -36,7 +34,7 @@
     var D = R.D, rs = rects(st.y, st.h), i, j;
     D.rect(g, 0, st.y - 2, 180, st.h + 4, 1);
     for (i = 0; i < 3; i++) {
-      var b = rs[i], k = b.k, n = rule.left(view, 'p', k), can = n > 0 && st.on, down = st.pressed === k && can;
+      var b = rs[i], k = b.k, held = rule.left(view, 'p', k), lg = rule.lets ? rule.lets(view, 'p', k) && rule.can(view, 'p', k) : false, n = held || (lg ? 1 : 0), can = n > 0 && st.on, down = st.pressed === k && can;
       var fg = down ? 1 : (n > 0 ? INK : EDGE), bgc = down ? INK : BACK, mc = st.marks ? st.marks(k) : 0;
       D.rect(g, b.x, b.y, b.w, b.h, n > 0 ? (down ? INK : EDGE) : 3);
       D.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, bgc);
@@ -46,9 +44,10 @@
       var s = view.p.slots, shown = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k) { D.icon(g, k, b.x + (b.w >> 1) - 9 + shown * 11, b.y + 44, s[j].spent ? (down ? 8 : EDGE) : s[j].from ? (down ? 1 : HOT) : fg); shown++; }
       if (n > 0) {
-        var slot = rule.slotOf(view, 'p', k), w = rule.weight(view, 'p', slot) + view.pot;
+        var w = (rule.weightOf ? rule.weightOf(view, 'p', k) : rule.weight(view, 'p', rule.slotOf(view, 'p', k))) + view.pot;
         R.Font.draw(g, String(w), b.x + b.w - 6, b.y + 8, down ? 1 : HOT, { align: 'right', scale: 2 });
-        if (rule.left(view, 'r', k) > 0) {
+        if (lg) R.Font.draw(g, 'LET GO', b.x + (b.w >> 1), b.y + 57, down ? 3 : 7, { align: 'center' });
+        else if (rule.left(view, 'r', k) > 0) {
           var tw = rule.tieWinner(view, k);
           R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : 'TIE: +' + view.cfg.tieStep, b.x + (b.w >> 1), b.y + 57, tw === 'p' ? fg : (down ? 3 : 7), { align: 'center' });
         }
