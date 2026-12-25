@@ -156,6 +156,7 @@
       if (lib) so.place = def.look;
       sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
+      if (R.Karma && R.Karma.dress && R.Game.run) R.Karma.dress(sc.stage, R.Game.run.endings);      // his body carries the kills and betrayals so far
       sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
       if (def.enter) def.enter(sc);
       sc.co = E.co(main);

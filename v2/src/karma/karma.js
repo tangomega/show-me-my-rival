@@ -86,6 +86,20 @@
     }
   }
 
+  // What the endings so far left on his body, for a stage that can carry wounds (the move library's stage.wound):
+  // a kill is a cut that shows the place through him, a betrayal a hole in his back. A mercy leaves his body alone.
+  var CUTS = ['side', 'chest', 'arm', 'side', 'chest', 'arm'];
+  function dress(stage, endings) {
+    var i, s = 0, f = 0;
+    if (!stage || !stage.wound) return 0;
+    stage.wound(null);
+    for (i = 0; i < (endings || []).length; i++) {
+      if (endings[i] === 'S') stage.wound({ at: CUTS[s % 6], k: 'gash', size: 5 + (s > 2 ? 2 : 0), c: 'paper' }), s++;
+      if (endings[i] === 'F') stage.wound({ at: 'back', k: 'hole', size: 4 + f, c: 'paper' }), f++;
+    }
+    return s + f;
+  }
+
   // ---------------------------------------------------------------- the end of a fight
   var A = null;                                        // the ending that plays now
   function* ending(sc, o) {
@@ -144,6 +158,6 @@
     if (A.blow === 'G' && !A.sel && A.t > 1.1) { px(g, A.hold ? 28 : 5, 40, y, 100, 30); px(g, 1, 41, y + 1, 98, 28); px(g, 27, 41, y + 1, Math.round(98 * A.q), 28); R.Font.draw(g, A.hold ? TEXT.held : TEXT.here, 90, y + 11, A.hold ? 23 : 10, C); if (sc.F) R.Font.draw(g, 'YOUR HEALTH ' + sc.F.p.hp, 90, y - 12, A.q > 0 ? 28 : 8, C); }
   }
 
-  R.Karma = { ending: ending, draw: draw, marks: marks, colour: colour, lean: lean, drawMask: drawMask, drawMaskMarks: drawMaskMarks, drawMaskSign: drawMaskSign, playing: function () { return !!A; }, COST: COST, TEXT: TEXT };
+  R.Karma = { ending: ending, draw: draw, marks: marks, colour: colour, lean: lean, drawMask: drawMask, drawMaskMarks: drawMaskMarks, drawMaskSign: drawMaskSign, dress: dress, playing: function () { return !!A; }, COST: COST, TEXT: TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

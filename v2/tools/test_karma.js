@@ -26,4 +26,7 @@ a = play('G', t => t > 1.5);
 ok(a.out && eq(a.out.cost, { side: 'p', hp: 3 }) && a.hp === 27 && a.sec > 3.5 && a.sec < 6.5, 'a mercy held through costs 3: ' + a.hp + ' ' + a.sec.toFixed(1));
 a = play('G', t => t > 1.5 && !(t > 2.5 && t < 3.5));
 ok(a.out && a.hp === 27 && a.sec > 6, 'letting go on the way costs time, not more health: ' + a.hp + ' ' + a.sec.toFixed(1));
+{ const got = [], st = { wound: v => got.push(v) };
+  ok(R.Karma.dress(st, ['S', 'G', 'F', 'S']) === 3 && got[0] === null && got.filter(v => v && v.k === 'gash').length === 2 && got.filter(v => v && v.k === 'hole' && v.at === 'back').length === 1, 'two kills and a betrayal leave two cuts and a hole, a mercy none');
+  ok(R.Karma.dress({}, ['S']) === 0, 'a stage without wounds is left alone'); }
 console.log(bad ? bad + ' FAILED' : 'karma: all passed'); process.exitCode = bad ? 1 : 0;
