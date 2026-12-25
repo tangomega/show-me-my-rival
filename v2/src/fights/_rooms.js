@@ -13,5 +13,17 @@
   function fresh(S) { return function (sc) { S.broken = false; S.t = 0; S.t0 = 0; S.end = lastEnding(); S.F = sc.F; loud(0.3); }; }
   function tick(S) { return function (sc, dt) { S.t += dt; S.F = sc.F; }; }
 
-  R.Rooms = { NAME: NAME, lastEnding: lastEnding, strip: strip, evs: evs, sfx: sfx, loud: loud, breakOpen: breakOpen, half: half, fresh: fresh, tick: tick };
+  // A staged moment: `sec` seconds in which the bars and buttons are gone and draw(g, rect, u, D) paints the whole fight
+  // band itself, u from 0 to 1. Flat shapes in palette numbers, whole pixels, nothing soft. A tap skips it after a third.
+  function* scene(S, sc, sec, draw) {
+    var t0 = S.t, hud = sc.hud;
+    sc.hud = false; sc.line = null; sc.taps = 0;
+    sc.cover = function (g) { var r = sc.rect, u = Math.min(1, (S.t - t0) / sec); R.D.rect(g, 0, 0, R.Engine.W, R.Engine.H, 1); draw(g, r, u, R.D); };
+    yield function () { return S.t - t0 >= sec || (sc.taps > 0 && S.t - t0 > sec / 3); };
+    sc.cover = null; sc.hud = hud; sc.taps = 0;
+  }
+  // two small flat fighters for staged moments: the hood (pale) and him (ink, white mask, red scarf)
+  function hood(g, x, y, s) { var D = R.D; D.poly(g, [x - 3 * s, y, x + 3 * s, y, x + 2 * s, y - 9 * s, x, y - 13 * s, x - 2 * s, y - 9 * s], 10); }
+  function him(g, x, y, s) { var D = R.D; D.poly(g, [x - 3 * s, y, x + 3 * s, y, x + 2 * s, y - 10 * s, x, y - 14 * s, x - 2 * s, y - 10 * s], 2); D.rect(g, x - s, y - 12 * s, 2 * s, 2 * s, 10); D.rect(g, x - 3 * s, y - 9 * s, 2 * s, 4 * s, 18); }
+  R.Rooms = { scene: scene, hood: hood, him: him, NAME: NAME, lastEnding: lastEnding, strip: strip, evs: evs, sfx: sfx, loud: loud, breakOpen: breakOpen, half: half, fresh: fresh, tick: tick };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
