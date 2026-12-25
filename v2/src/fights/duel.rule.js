@@ -190,15 +190,16 @@
   // 100 against 22, 70 against 26 and 52 against 30; random buttons 38, 28 and 16.
   // Four stages (25 Dec): the plain loan, each of the two twists that players said changed what they wanted, then both.
   var STAGES = [
-    { hpR: 26, room: { teach: 1 } },
-    { hpR: 28, room: { blunt: 1 } },
-    { hpR: 29, room: { choose: 1 } },
-    { hpR: 30, room: { blunt: 1, choose: 1 } }
+    { hpR: 26, room: { teach: 1 }, look: 1 },
+    { hpR: 28, room: { blunt: 1 }, look: 3 },
+    { hpR: 29, room: { choose: 1 }, look: 5 },
+    { hpR: 30, room: { blunt: 1, choose: 1 }, look: 7 }
   ];
-  // Until the fight 7 frame carries six endings over four stages, its seven steps borrow the four like this.
-  var STEPS = [0, 1, 1, 2, 2, 3, 3].map(function (n) { return STAGES[n]; });
+  // The fight 7 frame plays the four in a pure run and puts a room back between them for each differing ending (count: 4).
+  // The duel has its own LET GO (a held blow stays held), so the core's is off here.
+  var STEPS = STAGES;
   R.Duel.STAGES = STAGES;
   R.Duel.STEPS = STEPS;
-  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, fight: 'duel' + (i + 1) }; }), choose: chooseR }); };
+  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { count: 4, steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, cfg: { letGo: false }, fight: 'duel' + (i + 1) }; }), choose: chooseR }); };
   R.Duel.register();      // the frame (_seven.rule.js) loads first
 })(globalThis.RIVAL = globalThis.RIVAL || {});

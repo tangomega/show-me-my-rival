@@ -48,8 +48,8 @@
       for (j = 0; j < c.kinds.length; j++) for (i = 0; i < s.length; i++) if (i !== r.wrap && !s[i].spent && s[i].k === c.kinds[j]) { out.push(c.kinds[j]); break; }
       return out;
     },
-    // LET GO: the wrapped blow must be thrown, he may not drop it for a fresh hand.
-    letgo: function (F, c) { return !(c.side === 'r' && F.room.cloth && c.slot === F.room.wrap); },
+    // The wrapped blow is thrown, never let go: his sentence says so (rule sheet 7, as agreed with the rule's thread).
+    letgo: function (F, c) { var r = F.room; return (c.side === 'r' && r.cloth && c.slot === r.wrap) ? false : undefined; },
     // To him the false blow is worth more in the hand than thrown, so he keeps it for a heavy place. (Only the
     // truth holds r.lie: in the player's view this is always 0, so it gives nothing away.)
     value: function (F, side) { var r = F.room; if (!r.lie || !r.cloth) return 0; return side === 'r' ? r.keep : -r.keep; },

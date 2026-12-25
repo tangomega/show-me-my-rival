@@ -40,7 +40,7 @@
       if (def.rules) yield* def.rules(sc, card);                 // a fight may show its own rule card (the hunt: the stage's name and lines)
       else {
         if (s && s.text && !def.said) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
-        if (def.line) yield* card([def.name, def.line], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
+        if (def.stageLine) yield* card([def.name, def.stageLine], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
       }
       if (def.ready) yield* def.ready(sc);
     }

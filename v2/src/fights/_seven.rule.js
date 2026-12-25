@@ -82,14 +82,16 @@
     else { var st = (forms[plan.form] || {}).steps || []; def = st[s.step - 1]; if (!def) { missing = true; def = st[st.length - 1] || null; } }
     def = def || {};
     var cfg = copy(def.cfg), r = { hp: (def.hpR || TUNE.HPR[n - 1] || row.hpR) + (Math.min(TUNE.DEATHS, c.deaths || 0) + Math.min(TUNE.BEFORE, c.before || 0)) * TUNE.DEATH };
-    if (s.kind === 'last' || s.kind === 'beyond') {
+    var fd = forms[plan.form], last = s.kind === 'last' || s.kind === 'beyond';
+    if (last && !(fd && fd.echo)) {
       r.slots = R.Cfg.hand.map(function (k) { return { k: k, spent: false, bonus: Math.ceil(TUNE.ECHO * plan.echo[k]) }; });
     }
     var max = c.max || R.Cfg.hpP;
     var out = { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
         p: { hp: Math.min(max, c.hp || max), max: max, marks: copy(c.marks), tears: copy(c.tears) }, r: r },
       sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing, line: (!missing && def.line) || null };
-    var fd = forms[plan.form];
+    // What the six endings do in the last stage: heavier blows, unless the form says it its own way (echo(plan, out) -> lines).
+    if (last) out.echo = fd && fd.echo ? fd.echo(plan, out) : ['S', 'G', 'F'].map(function (k) { var b = Math.ceil(TUNE.ECHO * plan.echo[k]); return b ? 'HIS ' + R.NAME[k] + 'S HIT ' + b + ' HARDER.' : ''; }).filter(Boolean);
     if (fd && fd.arm && state) out = fd.arm(out, state) || out;
     return out;
   }

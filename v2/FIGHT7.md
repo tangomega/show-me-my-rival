@@ -88,3 +88,9 @@ Then a pure run is those four stages and nothing beyond. Every returning room st
 between them (three at most), so a run has 4 to 6 stages (with three returning rooms the form plays its stages 1, 2 and 4): `GGSGFG` is duel 1, duel 2, Kiln, duel 3, Feast, duel 4.
 The form's first stage is always played first among its own and its last stage is always the last of the fight.
 Without `count` nothing changes: six stages, and a seventh beyond in a pure run.
+
+## What the six endings do in the last stage
+
+By default each second ending of a kind makes his blows of that kind hit 1 harder there, and a card says so. A form whose
+blows do no damage says it its own way: `R.Seven.form('hunt', { echo: function (plan, out) { ...change out.opts.room...;
+return ['BEING CAUGHT COSTS 3 MORE.']; } })`. The lines returned are the ones on the card, so they are true.
