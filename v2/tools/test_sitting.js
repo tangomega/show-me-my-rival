@@ -19,7 +19,7 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   const state = () => page.evaluate(() => {
     const R = globalThis.RIVAL, E = R.Engine, c = document.getElementById('game').getBoundingClientRect(), name = E.sceneName, sc = R.Scenes[name] || {};
     const o = { scene: name, W: E.W, H: E.H, box: { x: c.x, y: c.y, w: c.width, h: c.height }, over: !!(R.Game.run && R.Game.run.over) };
-    if (name === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; }
+    if (name === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.best = R.Mind.choose(sc.F, R.RNG.create(sc.F.turn * 7 + 1), { side: 'p', depth: 3, skill: 1 }).k; o.handY = sc.handY; o.handH = sc.handH; }
     if (name === 'seat' && sc.F) { o.picking = sc.picking; o.opening = sc.opening; o.legal = R.Rule.legal(sc.F, 'r'); o.handY = sc.handY; o.handH = sc.handH; o.shown = sc.shown; o.turns = sc.turns; o.room = sc.room; o.i = sc.i; o.plan = sc.plan; o.line = sc.line; o.hp = sc.F.r.hp; }
     if (name === 'unmask') { o.phase = sc.phase; o.lift = sc.lift; o.handY = sc.handY; o.handH = sc.handH; o.results = sc.results; o.presses = sc.presses; }
     if (name === 'card') { const b = R.Scenes.card.b; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; o.head = R.Scenes.card.a.head; o.lines = R.Scenes.card.a.lines; }
@@ -33,13 +33,29 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   let t0 = Date.now(), done = false;
   while (Date.now() - t0 < 200000 && !done) {
     const s = await state();
+    if (s.scene !== 'fight' && await page.evaluate(() => { try { return !!JSON.parse(window.localStorage.getItem('rival2.record.v1')).first.kiln; } catch (e) { return false; } })) { done = true; break; }   // the fight is over once its record is saved, whatever scene follows
     if (s.scene === 'card') { if (s.over) { done = true; break; } await page.waitForTimeout(400); await tap(s, s.btn.x, s.btn.y); }
-    else if (s.scene === 'fight') { if (s.picking) await tap(s, X[s.legal[Math.floor(Math.random() * s.legal.length)]], s.handY + s.handH / 2); else await tap(s, 90, 150); }
+    else if (s.scene === 'fight') { if (s.picking) await tap(s, X[s.best], s.handY + s.handH / 2); else await tap(s, 90, 150); }
     await page.waitForTimeout(120);
   }
-  const rec0 = await page.evaluate(() => window.localStorage.getItem('rival2.record.v1'));
+  let rec0 = await page.evaluate(() => window.localStorage.getItem('rival2.record.v1'));
 
-  await page.goto(file + '?seat=all'); await page.waitForTimeout(900);
+  // the ending is due only once all four forms of fight 7 are beaten; then the next run opens in the seat
+  await page.goto(file); await page.waitForTimeout(900);
+  const due = await page.evaluate(() => {
+    const R = globalThis.RIVAL, out = [R.Seat.due()];
+    ['hunt', 'duel', 'liar', 'cruel'].forEach((form, i) => {
+      R.Seat.forget(); R.Bus.emit('run.start', { run: 90 + i, rules: R.RULES_VERSION, seat: 'x' });
+      R.Bus.emit('fight.end', { run: 90 + i, fight: 7, room: 'seven', form, stage: 6, winner: 'p', finisher: 'S', ending: null, seat: 'x' });
+      R.Bus.emit('run.end', { run: 90 + i, won: true, endings: [], seat: 'x' });
+      out.push(R.Seat.due());
+    });
+    R.Game.newRun();
+    return out;
+  });
+  await page.waitForTimeout(1500);
+  const opened = (await state()).scene;
+  const recB = await page.evaluate(() => window.localStorage.getItem('rival2.record.v1'));      // with the four test runs in it
   const rooms = [], comeBack = []; let key = '', end = null, plan = null, liftLow = null, results = null, exchanges = 0, holding = false, tStart = Date.now();
   t0 = Date.now();
   while (Date.now() - t0 < 420000 && !end) {
@@ -48,7 +64,7 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
     if (s.scene === 'seat') {
       plan = s.plan;
       if (rooms[rooms.length - 1] !== s.room) rooms.push(s.room);
-      if (s.line && /WOUND|FIRST BLOW/.test(s.line) && !comeBack.includes(s.line)) { comeBack.push(s.line); await snap('come-back'); }
+      if (s.line && /WOUND|FIRST BLOW/.test(s.line) && !comeBack.includes(s.i)) { comeBack.push(s.i); await snap('come-back'); }
       if (s.line && /^IT (KILLS|SPARES|BETRAYS) YOU$/.test(s.line)) await snap('room-' + (s.i + 1) + '-ends');
       if (s.opening) { for (const k of ['S', 'F', 'G']) { await tap(s, X[k], s.handY + s.handH / 2); await page.waitForTimeout(220); } }
       else if (s.picking && key !== s.i + ':' + s.turns) {
@@ -78,11 +94,17 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   }
   const secs = Math.round((Date.now() - tStart) / 1000);
   const rec1 = await page.evaluate(() => window.localStorage.getItem('rival2.record.v1'));
+  const dueAfter = await page.evaluate(() => { const R = globalThis.RIVAL; R.Seat.forget(); return R.Seat.due(); });
+  await page.evaluate(() => globalThis.RIVAL.Game.newRun()); await page.waitForTimeout(1500);
+  const afterScene = (await state()).scene;
   await browser.close();
 
   let fails = 0; const check = (c, name) => { if (!c) { fails++; console.log('FAIL ' + name); } };
   check(done && !!rec0, 'the Kiln was played and recorded first');
   check(!errors.length, 'no page error: ' + errors[0]);
+  check(JSON.stringify(due) === '[false,false,false,false,true]', 'the ending is due only when all four forms are beaten (' + JSON.stringify(due) + ')');
+  check(opened === 'seat', 'the next run then opens in the seat (' + opened + ')');
+  check(dueAfter === false && afterScene === 'fight', 'once played, the next run is an ordinary run again (' + dueAfter + ', ' + afterScene + ')');
   check(plan && plan.length === 3 && plan[0] === 'nave' && plan[1] === 'kiln' && plan[2] === 'seven', 'three rooms: the Nave, the room with the longest record, the arena (' + plan + ')');
   check(JSON.stringify(rooms) === JSON.stringify(plan), 'every room of the plan was played in order (' + rooms + ')');
   check(results && results.length === 3, 'the unmasking got a result for each room');
@@ -94,7 +116,7 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
     const need = results.slice(0, 2).filter(r => r.end === 'kill' || r.end === 'spare').length;
     check(comeBack.length === need, 'you come back wounded after a kill and give the first blow after a mercy (' + comeBack.length + ' of ' + need + ')');
   }
-  check(rec0 === rec1, 'the sitting left the record untouched');
+  check(recB === rec1, 'the sitting left the record untouched');
   console.log('rooms ' + rooms.join(' > ') + '; ' + exchanges + ' exchanges; ' + secs + ' s with a bot tapping at once; results ' + JSON.stringify(results) + '; ' + (end && end.head) + ' / ' + (end && end.lines && end.lines[0]));
   console.log(fails ? fails + ' failed' : 'all checks passed');
   process.exit(fails ? 1 : 0);

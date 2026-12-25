@@ -18,7 +18,7 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   const state = () => page.evaluate(() => {
     const R = globalThis.RIVAL, E = R.Engine, c = document.getElementById('game').getBoundingClientRect(), name = E.sceneName, sc = R.Scenes[name] || {};
     const o = { scene: name, W: E.W, H: E.H, box: { x: c.x, y: c.y, w: c.width, h: c.height }, over: !!(R.Game.run && R.Game.run.over) };
-    if (name === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; }
+    if (name === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.best = R.Mind.choose(sc.F, R.RNG.create(sc.F.turn * 7 + 1), { side: 'p', depth: 3, skill: 1 }).k; o.handY = sc.handY; o.handH = sc.handH; }
     if (name === 'seat' && sc.F) { o.picking = sc.picking; o.opening = sc.opening; o.legal = R.Rule.legal(sc.F, 'r'); o.handY = sc.handY; o.handH = sc.handH; o.shown = sc.shown; o.turns = sc.turns; o.downs = sc.downs; o.from = sc.from; o.line = sc.line; o.last = sc.F.last || null; }
     if (name === 'card') { const b = R.Scenes.card.b; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; o.head = R.Scenes.card.a.head; o.result = R.Scenes.seat.result; }
     return o;
@@ -31,8 +31,9 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   let t0 = Date.now(), done = false;
   while (Date.now() - t0 < 200000 && !done) {
     const s = await state();
+    if (s.scene !== 'fight' && await page.evaluate(() => { try { return !!JSON.parse(window.localStorage.getItem('rival2.record.v1')).first.kiln; } catch (e) { return false; } })) { done = true; break; }   // the fight is over once its record is saved, whatever scene follows
     if (s.scene === 'card') { if (s.over) { done = true; break; } await page.waitForTimeout(400); await tap(s, s.btn.x, s.btn.y); }
-    else if (s.scene === 'fight') { if (s.picking) await tap(s, X[s.legal[Math.floor(Math.random() * s.legal.length)]], s.handY + s.handH / 2); else await tap(s, 90, 150); }
+    else if (s.scene === 'fight') { if (s.picking) await tap(s, X[s.best], s.handY + s.handH / 2); else await tap(s, 90, 150); }
     await page.waitForTimeout(120);
   }
   const rec0 = await page.evaluate(() => window.localStorage.getItem('rival2.record.v1'));
@@ -72,7 +73,7 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   const opened = shownLog.filter((k, i) => fromLog[i] === 'first').join('');
   let same = 0; while (same < opened.length && same < list.length && opened[same] === list[same]) same++;
   check(opened.length > 0 && same >= Math.min(3, opened.length), 'the first rise shows the blows of the first time, in order (' + opened + ' against ' + list.slice(0, opened.length + 2) + ')');
-  check(shownLog.every((k, i) => (fromLog[i] === 'mind') === !k || fromLog[i] !== 'mind'), 'nothing is shown once it plays its own best');
+  check(shownLog.every((k, i) => fromLog[i] === 'first' || !k), 'only the first rise shows its blows');
   check(end && end.result && typeof end.result.downs === 'number' && end.result.downs <= 3, 'it got up at most three times');
   check(end && ['IT KILLS YOU', 'IT SPARES YOU', 'IT BETRAYS YOU'].includes(end.head), 'the room ends with what it does to you: ' + (end && end.head));
   check(rec0 === rec1, 'the sitting left the record untouched');

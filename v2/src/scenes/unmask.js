@@ -78,11 +78,12 @@
       // the mask: on the face, lifting with the hold, then lying on the floor
       if (!after('empty')) {
         var my = top - 24 - Math.round(sc.lift * 22);
-        D.rect(g, cx - 14, my, 20, 25, BONE); D.rect(g, cx - 12, my + 25, 16, 3, BONE);
-        D.rect(g, cx - 11, my + 10, 5, 2, INK); D.rect(g, cx - 2, my + 10, 5, 2, INK);
+        var cracks = 0, q; for (q = 0; q < sc.results.length; q++) cracks += sc.results[q].downs || 0;
+        if (R.Mask) R.Mask.draw(g, cx - 4, my + 13, 30, { col: R.Pal.hex[BONE], edge: R.Pal.hex[INK], crack: Math.min(3, cracks / 2), tilt: -sc.lift * 14 });      // the one shared drawing of the mask
+        else D.rect(g, cx - 14, my, 20, 25, BONE);
         // its hand at the mask
         D.line(g, hx + 14, fy - 66, cx - 16, my + 18, BROWN, 5);
-      } else { D.rect(g, 52, fy + 8, 22, 7, BONE); D.rect(g, 56, fy + 10, 5, 2, INK); D.rect(g, 65, fy + 10, 5, 2, INK); }
+      } else if (R.Mask) R.Mask.draw(g, 62, fy + 12, 22, { col: R.Pal.hex[BONE], tilt: 78 }); else D.rect(g, 52, fy + 8, 22, 7, BONE);      // it lies where it fell, face down
       // the blades that have slid out lie on the floor; a button moves its own
       for (i = 0; i < sc.out; i++) {
         var kk = KINDS[i], up = sc.twitch[kk] > 0 ? 3 : 0;

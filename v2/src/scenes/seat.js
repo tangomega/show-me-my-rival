@@ -2,15 +2,17 @@
 // E.go('seat') plays the whole sitting (R.Seat.plan: three rooms, or seven with CFG.rooms = 7), E.go('seat',
 // { room:'kiln' }) one room. In the address: ?seat=all or ?seat=kiln. Design and bot numbers: true-ending/ in the project
 // files. It adds no rule. The hood (seat p) throws what the player threw in that room, and the next recorded blow is
-// shown, because the player once chose it. It gets up RISES times: first the first visit, then the latest visit,
-// then its best play with nothing shown. Then the room ends. Nothing played here goes into the record (seat:'r').
+// shown, because the player once chose it. It gets up RISES times: first the first visit, with each blow shown,
+// then the latest visit, not shown, then its best play. Then the room ends. Nothing played here goes into the record (seat:'r').
 (function (R) {
   'use strict';
   var E, Rule, sc;
   var WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, END = { S: 'kill', G: 'spare', F: 'betray' }, KS = ['S', 'G', 'F'];
   // hood, me, rises: measured with bots, 3,000 sittings a line (true-ending/bots/results.md). rooms: 3 or 7.
+  // shown: in how many rises the hood's next blow is shown. 1 since LET GO (rule sheet 7): with two, answering
+  // every shown blow held 63% of rooms without a thought (node v2/tools/lab_seat.js show=2); with one, 27%.
   // wound and given: what you start a room down after it killed or spared you in the room before (guessed).
-  var CFG = { hood: 14, me: 24, rises: 3, rooms: 3, wound: 4, given: 1 };
+  var CFG = { hood: 14, me: 24, rises: 3, rooms: 3, wound: 4, given: 1, shown: 1 };
   var ORDER = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon', 'seven'];
 
   // Which rooms a sitting goes through. Seven: all of them. Three: the Nave, the room where this player's first
@@ -45,7 +47,7 @@
   function hoodFor(rise) {
     var rep = null, used = false;
     if (rise < 2 && R.Replay && R.Record && R.Record.data) {
-      try { rep = R.Replay.replayFor(R.Record.data, sc.room, rise, { rules: String(R.RULES_VERSION), hand: function () { return lefts(sc.F, 'p'); } }); } catch (e) { rep = null; }
+      try { rep = R.Replay.replayFor(R.Record.data, sc.room, rise, { rules: String(R.RULES_VERSION), hand: function () { return R.Replay.mayThrow(sc.F, 'p'); } }); } catch (e) { rep = null; }
       if (rep && (!rep.pick || !rep.pick.moves || !rep.pick.moves.length || rep.pick.fallback === 'none')) rep = null;
     }
     return {
@@ -54,7 +56,7 @@
         if (rep && !used) {
           var c = rep.choose(sc.F), last = rep.choose.last || {};
           if (last.wrapped) used = true;                     // a list that has run out is never started again
-          if (c && Rule.left(sc.F, 'p', c.k) > 0 && !last.fallback) return { k: c.k, shown: true };
+          if (c && Rule.legal(sc.F, 'p').indexOf(c.k) >= 0 && !last.fallback) return { k: c.k, shown: true };
           used = true;
         }
         return { k: R.Mind.choose(sc.F, R.Game.rng, { side: 'p', depth: 3, skill: 1 }).k, shown: false };
@@ -84,8 +86,9 @@
       R.Bus.emit('fight.start', { run: 0, fight: no, room: sc.room, form: 'seat', stage: no, seat: 'r', rise: rise, F: F });
       while (!F.over) {
         var its = hood.next();
-        sc.shown = its.shown ? its.k : null;
-        sc.line = its.shown ? (hood.from === 'first' ? 'FIRST TIME HERE: ' : hood.from === 'latest' ? 'LAST TIME HERE: ' : 'YOU ONCE THREW: ') + WORD[its.k] : null;
+        var open = its.shown && rise < CFG.shown;
+        sc.shown = open ? its.k : null;
+        sc.line = open ? (hood.from === 'first' ? 'FIRST TIME HERE: ' : hood.from === 'latest' ? 'LAST TIME HERE: ' : 'YOU ONCE THREW: ') + WORD[its.k] : null;
         sc.choice = null; sc.picking = true; var t0 = Date.now();
         yield function () { return sc.choice !== null; };
         sc.picking = false;
@@ -130,7 +133,7 @@
     if (sc.plan.length > 1) {
       sc.line = head; yield 1.8;
       if (!lastRoom) E.go('seat', { plan: sc.plan, i: sc.i + 1, results: sc.results }, 0.5);
-      else E.go('unmask', { results: sc.results }, 0.8);
+      else { log().done = (log().done || 0) + 1; log().last = sc.results; put(); E.go('unmask', { results: sc.results }, 0.8); }
       return;
     }
     var lines = [held ? 'YOU PUT IT DOWN ' + CFG.rises + ' TIMES. THEN IT DID WHAT YOU DID HERE THE FIRST TIME.' : 'ITS LAST BLOW WAS A ' + WORD[F.over.finisher] + '.',
@@ -173,12 +176,15 @@
       sc.base = 0; for (var q = 0; q < sc.results.length; q++) sc.base += sc.results[q].downs || 0;      // scratches stay for the sitting
       var id = sc.plan[sc.i], def = R.Fights.get(id) || { id: id };          // a room not built yet: the plain stage
       sc.def = def; sc.room = id;
-      sc.F = Rule.newFight({ id: 'seat.' + id, sentence: def.sentence || null, cfg: { hpP: CFG.hood, hpR: CFG.me }, room: def.room });
+      // The bare shared rule in every room: a room's own sentence is written for the player's seat and is not mirrored yet.
+      sc.F = Rule.newFight({ id: 'seat.' + id, sentence: null, cfg: { hpP: CFG.hood, hpR: CFG.me } });
       sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
       sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
       sc.handY = E.H - 90; sc.handH = 88 - (E.safe ? Math.min(8, E.safe.bottom || 0) : 0);
-      var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
-      sc.stage = (R.Beats && R.Beats.stage) ? R.Beats.stage(so) : R.Stage0.stage(so);
+      var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: (id !== 'seven' && def.place) || {} };
+      var lib = R.Beats && R.Beats.stage && !args.plain && !(R.Game && R.Game.plain) && id !== 'seven' && def.look;      // the room as the run draws it
+      if (lib) so.place = def.look;
+      sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
       sc.line = null; sc.picking = false; sc.choice = null; sc.pressed = null; sc.shown = null; sc.opening = false; sc.presses = 0;
       sc.downs = 0; sc.scratches = 0; sc.turns = 0; sc.from = null; sc.result = null;
@@ -214,7 +220,7 @@
     down: function (x, y) {
       if (!sc.picking) return;
       var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
-      sc.pressed = (k && Rule.left(sc.F, 'r', k) > 0) ? k : null;
+      sc.pressed = (k && Rule.can(sc.F, 'r', k)) ? k : null;
       if (sc.pressed) sfx('tick');
     },
     up: function (x, y) {
@@ -228,18 +234,51 @@
       var m = { s: 'S', g: 'G', f: 'F', '1': 'S', '2': 'G', '3': 'F', S: 'S', G: 'G', F: 'F' }[k];
       if (!sc.picking || !m) return;
       if (sc.opening) { sc.presses++; return; }
-      if (Rule.left(sc.F, 'r', m) > 0 && sc.choice === null) sc.choice = m;
+      if (Rule.can(sc.F, 'r', m) && sc.choice === null) sc.choice = m;
     }
   };
+  // ---- when the ending is due. Its own small note, apart from the save and the record: which of the four forms of
+  // fight 7 this player has beaten, and how often the ending has been played. R.Seat.due() is true once all four are
+  // beaten and the ending has not been played since. The next run then opens in the seat (R.Seat.join wraps
+  // R.Game.newRun after boot; the core may call R.Seat.due() and R.Seat.start() itself instead and drop the wrap).
+  var KEY = 'rival2.seat.v1', FORMS = ['hunt', 'duel', 'liar', 'cruel'], note = null, lastForm = null;
+  function store() { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch (e) { return null; } }
+  function log() {
+    if (note) return note;
+    var raw = null, st = store();
+    try { raw = st ? JSON.parse(st.getItem(KEY) || 'null') : null; } catch (e) { raw = null; }
+    note = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    if (!note.forms || typeof note.forms !== 'object') note.forms = {};
+    return note;
+  }
+  function put() { var st = store(); try { if (st) st.setItem(KEY, JSON.stringify(log())); } catch (e) { /* a failed write never stops the game */ } }
+  function due() { var f = log().forms, i; for (i = 0; i < FORMS.length; i++) if (!f[FORMS[i]]) return false; return !log().done; }
+  function start() { E = R.Engine; E.go('seat', {}, 0.8); }
+  if (R.Bus) {
+    R.Bus.on('fight.end', function (e) { if (e && e.seat !== 'r' && e.form && e.winner === 'p') lastForm = e.form; });
+    R.Bus.on('run.start', function (e) { if (e && e.seat !== 'r') lastForm = null; });
+    R.Bus.on('run.end', function (e) { if (e && e.seat !== 'r' && e.won && lastForm && FORMS.indexOf(lastForm) >= 0) { log().forms[lastForm] = (log().forms[lastForm] || 0) + 1; put(); } });
+  }
+  function join() {
+    var G = R.Game;
+    if (!G || !G.newRun || G.newRun.seat) return false;
+    var plainRun = G.newRun;
+    G.newRun = function () { if (due()) { start(); return; } return plainRun.apply(G, arguments); };
+    G.newRun.seat = true;
+    return true;
+  }
+
   R.Scenes = R.Scenes || {};
   R.Scenes.seat = scene;
-  R.Seat = { CFG: CFG, ORDER: ORDER, plan: plan, most: most };
+  R.Seat = { CFG: CFG, ORDER: ORDER, FORMS: FORMS, KEY: KEY, plan: plan, most: most, due: due, start: start, join: join, log: log,
+    forget: function () { note = null; } };
 
   // ?seat=<room> opens the room directly once the page has booted (for tests and for a first look).
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('load', function () {
       var m = null;
       try { m = /[?&]seat=([a-z0-9.]+)/.exec(window.location.search || ''); } catch (e) { m = null; }
+      join();
       if (m) setTimeout(function () { R.Engine.go('seat', m[1] === 'all' ? {} : { room: m[1] }); }, 0);
     });
   }
