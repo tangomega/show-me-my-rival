@@ -132,6 +132,17 @@ function inPage() {
           const fr = window.__ex(pk, rk), n = Math.min(fr.length, Math.round(fr.length * 0.8)); return { url: window.__sheet(window.__pick(fr.slice(0, n), 32), 8, 1), len: (fr.length / 30).toFixed(1), log: (window.__log || []).join(' | ') }; }, m);
         url = r.url; secs = 'seconds: ' + r.len + '\n  ' + r.log;
       }
+    } else if (/^c-/.test(job)) {     // builder C: a stage's end, from the killing blow to the last frame. c-won<1..4>[-S|G|F], c-lost<1..4>[-S|G|F]
+      const m = /^c-(won|lost)(\d)-?([SGF])?/.exec(job), won = m[1] === 'won';
+      page = await open([1, 2, 4, 6][m[2] - 1]);
+      const r = await page.evaluate(a => { const R = RIVAL, sc = R.Scenes.fight, F = sc.F, k = a.k, lose = { S: 'F', G: 'S', F: 'G' }[k], fr = [], log = []; let n = 0, was = '', s, t0;
+        F.room.fell = { p: true, r: true }; F.room.moved = { p: 1, r: 1 }; F[a.won ? 'r' : 'p'].hp = 1; window.__weigh(a.won ? 'p' : 'r', 3, k); s = R.Rule.slotOf(F, 'r', a.won ? lose : k);
+        const raw = R.Rule.resolve; R.Rule.resolve = function (G, pm, rm) { R.Rule.resolve = raw; return raw.call(this, G, pm, s); }; const stage = sc.stage; let done = -1;
+        sc.choice = a.won ? k : lose; t0 = R.Engine.time;
+        while (n++ < 1200 && done < 0) { window.__step(1); if (sc.cardLines) { sc.taps++; continue; } const now = R.Engine.sceneName + (F.over ? ' over' : '') + (sc.hud ? '' : ' ending') + (sc.stage === stage ? '' : ' next'); if (now !== was) { was = now; log.push((R.Engine.time - t0).toFixed(2) + ' ' + now); } fr.push(window.__grab()); if (sc.stage !== stage || R.Engine.sceneName !== 'fight') done = n; }
+        for (let i = 0; i < 12; i++) { window.__step(1); if (R.Engine.sceneName === 'fight') fr.push(window.__grab()); }
+        const f = fr.slice(8), every = 5, pick = f.filter((x, i) => i % every === 0); return { url: window.__sheet(pick, 12, 1), len: (f.length / 30).toFixed(1), n: pick.length, log: log.join(' | '), hud: sc.hud }; }, { won, k: m[3] || 'S' });
+      url = r.url; secs = 'seconds: ' + r.len + ', one picture each 1/6 s (' + r.n + '): ' + r.log;
     } else { console.log('unknown sheet ' + job); continue; }
     save((arg('--pre', '')) + job, url); if (secs) console.log('  ' + secs);
     await page.context().close();

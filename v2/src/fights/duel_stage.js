@@ -196,14 +196,16 @@
       for (j = 0; L.clouds && j < L.clouds.length; j++) quad(CX + (L.clouds[j][0] - cam.x * 0.25) * zk, fy - L.clouds[j][1] * zk, L.clouds[j][2] * zk, M.max(2, 3 * zk), 'band2');
       if (L.birds) for (j = 0; j < 3; j++) { x = CX + (-60 + j * 17 - cam.x * 0.25) * zk + M.floor(idleT * 2) % 90; y = fy - (140 - j * 9) * zk; quad(x, y, 3, 1, 'ink'); quad(x + 3, y + 1, 1, 1, 'ink'); quad(x + 4, y, 3, 1, 'ink'); }
       // the great sword: point in the ground, guard high, the grip out of the picture
+      if (S.gs) { bx = wx(S.gs.x); gsDraw(sh); } else {      // (endings) it stands on the field itself, whole
       u = L.ss * (1 + (cam.z - 1) * 0.5); bx = CX + (L.sx - cam.x * 0.5) * (1 + (cam.z - 1) * 0.5) + sh;
       quad(bx - 9 * u, fy - 152 * u, 18 * u, 152 * u, 'sword'); if (L.swordL !== L.sword) quad(bx - 9 * u, fy - 152 * u, 6 * u, 152 * u, 'swordL'); quad(bx + 1 * u, fy - 152 * u, M.max(1, 2 * u), 140 * u, 'far');
       quad(bx - 5 * u, fy - 420 * u, 10 * u, 262 * u, 'ink'); quad(bx - 38 * u, fy - 160 * u, 76 * u, M.max(3, 9 * u), 'gold'); quad(bx - 42 * u, fy - 164 * u, 8 * u, M.max(4, 17 * u), 'gold'); quad(bx + 34 * u, fy - 164 * u, 8 * u, M.max(4, 17 * u), 'gold');
+      }
       // the blades of the hours before, far off in the field: more of them every hour
       for (j = 0; j < HEk.far; j++) { x = CX + (((j * 67 + 23) % 330) - 165 - cam.x * 0.5) * zk; u = M.round((10 + (j * 5) % 9) * zk); quad(x, fy - u, 2, u, 'far'); quad(x - 2, fy - M.round(u * 0.72), 6, 1, 'far'); }
       quad(-60, fy - M.max(2, 4 * zk), W + 120, M.max(2, 4 * zk) + 1, 'far');
       quad(-80, fy, W + 160, H + 80, 'ground');
-      if (L.shadow !== undefined) { u = rot(bx - 9 * L.ss, fy); x = rot(bx + 9 * L.ss, fy); y = rot(bx + L.shadow * 90 + 26, H + 40); j = rot(bx + L.shadow * 90 - 26, H + 40); ras.poly([u[0], u[1], x[0], x[1], y[0], y[1], j[0], j[1]], pal.gmark); }
+      if (L.shadow !== undefined && !(S.gs && S.gs.a !== 90)) { u = rot(bx - 9 * L.ss, fy); x = rot(bx + 9 * L.ss, fy); y = rot(bx + L.shadow * 90 + 26, H + 40); j = rot(bx + L.shadow * 90 - 26, H + 40); ras.poly([u[0], u[1], x[0], x[1], y[0], y[1], j[0], j[1]], pal.gmark); }
       for (j = 1; j < 5; j++) {              // marks in the ground: the nearer row moves faster
         y = fy + j * j * 4.5 * cam.z + 2; u = 1 + j * 0.4;
         for (x = -6; x < 7; x++) { bx = CX + (x * 70 + (j * 29 % 50) - cam.x) * cam.z * u; if (bx > -30 && bx < W + 30) quad(bx, y, M.max(3, 9 * cam.z * u), j > 2 ? 2 : 1, 'gmark'); }
@@ -261,7 +263,7 @@
       if (T0) thumbPoses(T0);
       if ((idle || T0) && M.floor(idleT / 0.55) % 2) { a.pose = P(a.pose, { y: a.pose.y - 1, c: a.pose.c + 7 }); h.pose = P(h.pose, { c: h.pose.c + 6 }); }
       back();
-      for (j = 0; j < HEk.near; j++) sword(h.home + NEAR[j][0], NEAR[j][1], -90 + NEAR[j][2], NEAR[j][1] + 3, 'gold', 1);
+      for (j = 0; !S.gs && j < HEk.near; j++) sword(h.home + NEAR[j][0], NEAR[j][1], -90 + NEAR[j][2], NEAR[j][1] + 3, 'gold', 1);
       for (k = 0; k < 2; k++) { b = k ? h : a; for (j = 0; j < b.planted; j++) { x = slot(b.who, j); sword(x + (j % 2 ? 7 : -4) * (k ? -1 : 1), 30 + (j % 3) * 2, k ? -100 + (j % 2) * 14 : -80 - (j % 2) * 14, 31 + (j % 3) * 2, k ? 'red' : 'blue', 1); } }
       for (j = 0; j < S.ring.length; j++) sword(S.ring[j][0] + S.ring[j][1], 28, -90 - (S.ring[j][1] > 0 ? 9 : -9), 29, 'red', 1);
       if (stg.marks) stg.marks();      // A1: the blades that were let go
@@ -649,55 +651,19 @@
     }
 
     // ---------------------------------------------------------------- the end of a stage
-    // Won: he gets up from his knee and honours it, another way each hour. He never falls over.
-    var WON = [
-      [[0.6, 'salute']],                                                                        // the blade upright before the mask
-      [[0.6, 'grab'], [0.9, 'plant', 1]],                                                       // plants it, both hands on the pommel
-      [[0.6, 'rest', 0, { h: -26, af: [-40, 150] }]],                                           // a hand to his chest, the head bowed
-      [[0.6, 'salute'], [1.4, 'rest', 0, { af: [-70, -60], b: -62 }]],                          // salutes, and lowers it to his side
-      [[0.6, 'grab'], [0.9, 'plant', 1], [1.6, 'open', 2]],                                     // plants it and leaves it standing for you
-      [[0.6, 'rest', 3], [1.0, 'rest', 0, { h: -26 }], [2.0, 'rest', 3]],                       // turns to the great sword and bows to it
-      [[0.5, 'salute'], [1.2, 'plant', 1], [1.9, 'plant', 0, { h: -24 }]]                       // all of it
-    ];
-    function won() {
-      var h = S.r, a = S.p, t = T + 0.05, seq = WON[stepNo - 1], j, te = 0;
-      keys.length = 0; S.fx = {}; h.f = a.x <= h.x ? -1 : 1; h.bc = 'red'; h.bl = 42; h.carry = null; S.inB = null;
-      K(t, 0, function () { pose(a, 'rest'); pose(h, 'half'); if (stepNo % 2) both(1.2, { y: 6 }); else shot({ x: h.x + h.f * 18, z: 1.5, y: 14 }); });
-      K(t + 0.3, 0, function () { pose(h, 'rest'); });
-      for (j = 0; j < seq.length; j++) (function (q) {
-        K(t + q[0], 0, function () {
-          if (q[2] === 3) h.f = -h.f;
-          pose(h, q[1], q[3]);
-          if (q[2] === 1) { dust(h.x + h.f * 4, 1); dust(h.x + h.f * 18, -1); sfx('tick', { vol: 0.8, pitch: 0.5 }); }
-          if (q[2] === 2) { S.stuck = [h.hand ? h.hand[0] : h.x + h.f * 12, -90, 'red']; S.fx.dust = null; }
-          if (q[1] === 'salute') sfx('seal', { vol: 0.5 });
-        });
-        K(t + q[0] + 0.25, 0, function () { S.fx.dust = null; });
-        te = q[0];
-      })(seq[j]);
-      K(t + te + 0.85, 0, function () { });
-      return te + 0.9;
-    }
-    // Lost: he walks to you, one clean, large cut that opens the ground beside you, and then his hand.
-    function lost() {
-      var h = S.r, a = S.p, t = T + 0.05, d, n, j, sd;
-      keys.length = 0; S.fx = {}; S.inB = null; a.carry = h.carry = null; sd = a.x <= h.x ? -1 : 1; h.f = sd; h.bc = 'red'; h.bl = 46;
-      d = M.abs(a.x - h.x); if (d > 136) { h.x = a.x - sd * 136; d = 136; }
-      n = M.max(0, M.min(5, M.ceil((d - 56) / 16)));
-      K(t, 0, function () { pose(a, 'down'); pose(h, 'rest'); both(0.9, { y: -8 }); });
-      for (j = 0; j < n; j++) (function (j) { K(t + 0.2 + j * 0.17, 0, function () { pose(h, j % 2 ? 'walk2' : 'walk1'); h.x += sd * (d - 56) / n; both(0.9, { y: -8 }); }); })(j);
-      t += 0.25 + n * 0.17;
-      K(t, 0, function () { pose(h, 'draw1', { bl: 22 }); h.n = M.max(0, h.n - 1); sfx('tick', { vol: 0.5 }); });
-      K(t + 0.22, 0, function () { pose(h, 'windS'); shot({ x: (a.x + h.x) / 2, z: 1.4, y: 22 }); hush(true); });
-      t += 1.15;
-      K(t, 0, function () { pose(h, 'hitS'); S.fx.inv = 1; both(0.8, { r: 6 * sd, y: -10 }); S.fx.hit = [h.x + sd * 44, 26, 44, sd > 0 ? -24 : 204, 'cut']; S.furrows.push([h.x + sd * 26, h.x + sd * 250]); hush(false); sfx('hit', { vol: 1, pitch: 0.6 }); sfx('deathblow', { vol: 0.7 }); S.shud = 2; });
-      K(t + 0.1, 0, function () { S.fx.inv = 0; S.fx.lines = sd; });
-      K(t + 0.3, 0, function () { pose(h, 'hitS', { sw: 0 }); S.fx = {}; S.shud = 0; both(0.8, { y: -10 }); });
-      t += 1.0;
-      K(t, 0, function () { S.stuck = [h.x - sd * 16, -90, 'red']; pose(h, 'open'); sfx('tick', { vol: 0.7, pitch: 0.6 }); both(1.25, { y: 2 }); });
-      K(t + 0.45, 0, function () { pose(h, 'hand', { af: [-58, -46], h: -22 }); });
-      K(t + 2.0, 0, function () { });
-      return t + 2.0 - T;
+    // stg.won() and stg.lost() stand at the end of this file (THE ENDINGS), with the blow that ends a stage.
+    // The great sword as a thing on the field (S.gs = { x, a, lit }): the whole of it, point in the ground at x, turned
+    // to a (90 stands, 0 and 180 lie). lit: how far up its edge the light has come, 0..1.
+    var GL = 262, GG = 160;      // its length to the pommel, and where the guard is
+    function gsPt(u, v) { var G = S.gs, k = L.ss, d = dir(G.a); u *= k; v *= k; return [G.x + d[0] * u + d[1] * v, d[1] * u - d[0] * v ]; }
+    function gsBox(u0, u1, v0, v1, c, dx) { for (var q = [], j = 0, r, a = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; j < 4; j++) { r = gsPt(a[j][0], a[j][1]); q.push(r[0] + dx, r[1]); } wpoly(q, c); }
+    function gsDraw(sh) {
+      if (S.gs.hide) return;
+      var G = S.gs, dx = sh / cam.z, lit = G.lit === undefined ? 1 : G.lit;
+      gsBox(GG, GL - 8, -5, 5, 'ink', dx); gsBox(GL - 10, GL, -9, 9, 'gold', dx);
+      gsBox(-4, GG, -9, 9, 'sword', dx); if (lit > 0 && L.swordL !== L.sword) gsBox(-4, GG * lit, -9, -3, 'swordL', dx);
+      gsBox(0, GG - 12, 1, 3, 'far', dx);
+      gsBox(GG - 4, GG + 5, -38, 38, 'gold', dx); gsBox(GG - 8, GG + 9, -42, -34, 'gold', dx); gsBox(GG - 8, GG + 9, 34, 42, 'gold', dx);
     }
 
     function draw(g, x, y) {
@@ -709,7 +675,7 @@
       g.drawImage(canvas, x || 0, y || 0);
     }
 
-    stg.play = play; stg.after = after; stg.fall = fall; stg.cutHim = cutHim; stg.settle = settle; stg.sync = sync; stg.skip = skip; stg.busy = busy; stg.draw = draw; stg.won = won; stg.lost = lost;
+    stg.play = play; stg.after = after; stg.fall = fall; stg.cutHim = cutHim; stg.settle = settle; stg.sync = sync; stg.skip = skip; stg.busy = busy; stg.draw = draw;
     stg.left = function () { return M.max(0, endT() - T); };
     stg.update = function (dt) { idleT += dt; step(dt); };
     stg.idle = function () { skip(); home(); sync(); };
@@ -993,6 +959,249 @@
       return 3.6;
     };
     // ---- end B2
+    //
+    //
+    // ================================================================== THE ENDINGS (builder C)
+    // The blow that ends a stage has a finish of its own, whatever it weighed: the picture turns over and is held, the
+    // other is driven across the whole field into the foot of the great sword (Strike: through the air, Guard: on his
+    // feet down a furrow; Feint: both stand still back to back, and then he sinks), and the sword shakes.
+    // Then stg.won(): HE honours it, one act an hour, and the light goes on to the next. stg.lost(): he sets your blade
+    // beside your hand and stands watch a whole day and night, until it is this hour again. Both hand over the picture
+    // the next stage (or this one again) begins with. The last win ends with him on his knee because he chose it.
+    var end = null, play2 = stg.play, look2 = stg.look, pose2 = stg.pose, marks2 = stg.marks;
+    function clearEnd() { end = null; S.gs = null; S.all = null; S.hop = 0; }
+    function put(f, name, o, x, face) { if (x !== undefined) f.x = x; if (face) f.f = face; f.lift = 0; pose(f, name, o); }
+    function field(l) { L = l; for (var j = 0; j < KEYS.length; j++) rgb[j + 1] = hex(L[KEYS[j]] || FIX[KEYS[j]]); }      // another hour over the same field, at once
+    function hour(j, o) { field(P(LOOKS[j], o || {})); }
+    // f walks from where he stands to x1 in n steps
+    function walkTo(f, t, st, n, x1, o, cm) {
+      var x0, j;
+      for (j = 0; j < n; j++) (function (j) { K(t + j * st, 0, function () { if (!j) x0 = f.x; f.lift = 0; pose(f, j % 2 ? 'walk2' : 'walk1', o); f.x = x0 + (x1 - x0) * (j + 1) / n; if (cm) cm(); sfx('step', { vol: 0.5, pitch: f.who === 'r' ? 0.6 : 1 }); }); })(j);
+      return t + n * st;
+    }
+    stg.marks = function () {
+      marks2(); var j, q;
+      for (j = 0; S.all && j < S.all.length; j++) { q = S.all[j]; sword(q[0], (q[4] || 0) + q[1] * M.cos(q[2] * DEG) + (S.hop || 0) * (1 + j % 3), -90 + q[2], q[1] + 3, q[3], S.all.live ? 0 : q[4] ? 2 : 1); }
+    };
+    stg.look = function (n) { clearEnd(); look2(n); };
+    stg.pose = function (who, name) {      // the scene and the ending ask for poses he already holds: nothing jumps
+      var r = who === 'r' || who === 'he';
+      if (!end) return pose2(who, name);
+      if (!end.told || !r) return;
+      pose(S.r, name === 'rise' ? 'rest' : 'kneel', { h: 0 });
+    };
+    stg.play = function (x) {
+      var res = stg.res, out; clearEnd(); out = play2(x);
+      if (res && res.over && res.won && res.over.winner === res.won) finishBlow(res, out);
+      return out;
+    };
+    var SLAM = { p: { y: 40, t: 112, tw: 0.8, h: 20, af: [150, 120], ab: [-160, 170], lf: [18, 0], lb: [6, 0], c: -60, cl: 1.2 }, r: { y: 42, t: 100, tw: 0.8, h: 10, af: [165, 150], ab: [-165, -175], lf: [16, 0], lb: [4, 0], c: -70, cl: 1.3 } };
+    var ONE = { af: [-50, -62], b: -90, bl: 30 };      // on one knee, holding himself up on his blade
+    function finishBlow(res, out) {
+      var w = res.won, A = S[w], B = S[w === 'p' ? 'r' : 'p'], me = B.who === 'p', k = res[w].k, dA = w === 'p' ? 1 : -1, tI = out.sec - 0.3, t = tI + 0.09, j, x0, gx, fur;
+      for (j = keys.length - 1; j >= 0; j--) if (keys[j].t > t - 0.005) keys.splice(j, 1);
+      end = { win: w, k: k };
+      // 1. the blow itself, near, turned over and held
+      K(t, 0, function () { S.free.length = 0; S.fx = { inv: 1, hit: [B.x + dA * 12, 62, 24, dA > 0 ? 8 : 172, k === 'G' ? 'block' : 'cut'] }; pose(A, 'hit' + k, { sw: 0 }); pose(B, 'struck'); shot({ x: (A.x + B.x) / 2, z: 1.7, y: 22, r: 7 * dA }); hush(false); S.inB = null; B.carry = null; B.held = null; A.held = null; S.shud = 0; });
+      t += 0.3;
+      gx = function () { return S.gs.x; };
+      if (k !== 'F') {
+        // 2. far out: across the field into the foot of the great sword
+        K(t, 0, function () { x0 = B.x; S.gs = { x: B.x + dA * 214, a: 90 }; S.fx = {}; fur = [x0, x0]; if (k === 'G') S.furrows.push(fur); });
+        K(t, 0.5, function (u) {
+          var e = k === 'G' ? 1 - (1 - u) * (1 - u) : u; B.x = x0 + dA * 198 * e; B.lift = k === 'G' ? 0 : M.sin(M.min(1, u) * M.PI) * 62 + 14 * u;
+          pose(B, k === 'G' ? (me ? 'skid' : 'brace') : me ? (u < 0.4 ? 'air1' : u < 0.75 ? 'air2' : 'air1') : 'air'); fur[1] = B.x;
+          shot({ x: x0 + dA * 90, z: 0.5, y: -10, r: dA * [9, 9, 6, 6, 3, 3, 0][M.floor(u * 6)] });
+          S.fx.trail = [x0, B.x, 40 + B.lift]; S.fx.dust = [B.x - dA * 20, -dA, B.x - dA * 66, -dA, B.x - dA * 116, -dA];
+        });
+        t += 0.52;
+        // 3. the great sword takes him
+        K(t, 0, function () { B.x = gx() - dA * 13; B.lift = k === 'G' ? 0 : 10; B.pose = SLAM[B.who]; S.fx = { inv: 1, hit: [gx(), 58, 40, 90, 'block'] }; S.shud = 5; sfx('hit', { vol: 1, pitch: 0.4 }); sfx('clang', { vol: 0.8, pitch: 0.4 }); });
+        K(t + 0.1, 0, function () { S.fx = { dust: [] }; for (var q = 0; q < 5; q++) { dust(gx() - dA * (30 + q * 44), -dA); dust(gx() + dA * (24 + q * 30), dA); } S.hop = 3; });
+        K(t + 0.26, 0, function () { S.shud = 2; S.fx = {}; S.hop = 0; pose(A, 'lost' + (k === 'S' ? 'S' : 'G')); });
+        K(t + 0.6, 0, function () { S.shud = 0; });
+        t += 0.75;
+      } else {
+        // 2. both stand, back to back, far off, and nothing moves
+        K(t, 0, function () { S.gs = { x: B.x - dA * 34, a: 90 }; A.x = B.x + dA * 104; A.f = dA; B.f = -dA; S.fx = { trail: [B.x - dA * 90, A.x, 40] }; pose(A, 'hitF', { sw: 0 }); pose(B, 'rest', { h: 8 }); shot({ x: B.x + dA * 34, z: 0.62, y: -10 }); hush(true); });
+        K(t + 0.2, 0, function () { S.fx = {}; });
+        t += 0.85;
+        // 3. the cut opens across the whole picture, the sword with it, and he sinks
+        K(t, 0, function () { hush(false); S.fx = { inv: 1, trail: [B.x - dA * 400, B.x + dA * 400, 52], hit: [B.x, 56, 40, 0, 'cut'] }; S.shud = 5; pose(B, 'struck'); sfx('hit', { vol: 1, pitch: 0.4 }); sfx('clang', { vol: 0.8, pitch: 0.4 }); });
+        K(t + 0.22, 0, function () { S.fx = {}; S.shud = 3; dust(B.x - 18, -1); dust(B.x + 18, 1); });
+        K(t + 0.4, 0, function () { S.fx = {}; S.shud = 0; });
+        t += 0.5;
+      }
+      // 4. down: he on one knee, on his blade; you on the ground, and your blade standing between the two of you
+      K(t, 0, function () { B.lift = 0; S.fx = {}; if (me) pose(B, 'knee'); else pose(B, 'half'); });
+      K(t + 0.22, 0, function () {
+        if (me) { if (k !== 'F') B.x -= dA * 26; pose(B, 'down'); A.bc = 'red'; S.stuck = [B.x - (k === 'F' ? -dA : dA) * 62, dA < 0 ? -80 : -100, 'blue']; }
+        else { B.bc = 'red'; pose(B, 'kneel', ONE); }
+        dust(B.x - 24, -1); dust(B.x + 24, 1); sfx('hit', { vol: 0.5, pitch: 0.5 }); shot(k === 'F' ? { x: B.x + dA * 44, z: 1, y: -6 } : { x: (B.x + gx()) / 2 - dA * 20, z: 1.05, y: -6 });
+      });
+      K(t + 0.42, 0, function () { S.fx = {}; });
+      t += 0.45; K(t, 0, function () { });
+      stg.tR = t; out.cues[out.cues.length - 1].t = t;
+    }
+    // where the end is told: the great sword at the back of the one who fell, the other at `gap` from him
+    function setEnd(f, g, gap) {
+      var d = g.x >= f.x ? 1 : -1; keys.length = 0; S.free.length = 0; S.fx = {}; S.shud = 0; S.hop = 0; S.inB = null; f.carry = g.carry = f.held = g.held = null; S.furrows.length = 0;
+      if (!end) { end = { win: g.who }; pose(f, f.who === 'r' ? 'kneel' : 'down'); }
+      if (!S.gs) S.gs = { x: f.x - d * 26, a: 90 };
+      f.f = d; g.f = -d; g.x = f.x + d * gap; S.gs.a = 90; return d;
+    }
+    // the first picture of a stage: he comes to his place, and both stand as it begins
+    function next(t, n) {
+      K(t, 0, function () { stg.look(n); end = { win: 'p' }; S.stuck = null; S.furrows.length = 0; S.p.n = S.r.n = 6; S.p.planted = S.r.planted = 0; S.p.held = S.r.held = null; S.r.x = S.r.home + 44; pose(S.r, 'walk1'); });
+      t = walkTo(S.r, t + 0.14, 0.15, 3, S.r.home);
+      K(t, 0, function () { S.r.f = -1; pose(S.r, 'idle'); }); K(t + 0.3, 0, function () { });
+      return t + 0.32;
+    }
+    stg.won = function () {
+      var h = S.r, a = S.p, t = T + 0.03, last = stepNo === 7 || (sc.def && sc.def.ends !== false && sc.def.ends !== undefined), d = setEnd(h, a, 112);
+      h.bc = 'red'; h.bl = 46; a.bc = 'blue'; a.bl = 46;
+      K(t, 0, function () { pose(a, 'rest', { b: -58 }); pose(h, 'kneel', ONE); shot({ x: h.x + d * 34, z: 1.25, y: 4 }); });
+      K(t + 0.25, 0, function () { pose(h, 'half', { af: [-60, -72], b: -84, bl: 32, h: 0 }); });
+      K(t + 0.5, 0, function () { pose(h, 'rest', { b: -62 }); });
+      t += 0.75;
+      t = last ? giveIt(t, d) : stepNo <= 2 ? ringIt(t, d) : stepNo <= 4 ? throwIt(t, d) : climbIt(t, d);
+      return t - T;
+    };
+    // before dawn: he strikes the great sword once, like a bell, and the first light climbs its edge
+    function ringIt(t, d) {
+      var h = S.r, G = S.gs, j;
+      K(t, 0, function () { put(h, 'windS', null, G.x + d * 62, -d); shot({ x: G.x + d * 34, z: 1.15, y: 26 }); hush(true); });
+      t += 0.55;
+      K(t, 0, function () { G.lit = 0; pose(h, 'hitG', { sw: 80, bl: 46 }); h.x = G.x + d * 50; S.fx = { inv: 1, hit: [G.x + d * 8, 78, 40, 90, 'block'] }; S.shud = 5; hush(false); sfx('clang', { vol: 1, pitch: 0.35 }); sfx('clash_g', { vol: 0.8, pitch: 0.5 }); });
+      K(t + 0.2, 0, function () { S.fx = { hit: S.fx.hit }; pose(h, 'hitG', { sw: 0, bl: 46 }); });
+      t += 0.3;
+      K(t + 0.13, 0, function () { S.fx = {}; S.shud = 3; shot({ x: G.x + d * 60, z: 0.6, y: -12 }); field(P(L, { sword: '#1c2744', swordL: '#ebc2b6' })); });
+      for (j = 1; j <= 6; j++) (function (j) { K(t + 0.2 + j * 0.09, 0, function () { G.lit = j / 6; if (j === 4) S.shud = 0; }); })(j);      // up the edge
+      K(t + 0.84, 0, function () { field(P(L, { gold: '#d9a52b', sun: '#fff1e0' })); sfx('seal', { vol: 0.7, pitch: 0.7 }); });                  // and the guard takes it
+      K(t + 1.05, 0, function () { hour(1, { ss: L.ss, swordL: '#ebc2b6', gold: '#d9a52b' }); });
+      K(t + 1.35, 0, function () { hour(2, { ss: L.ss, sunAt: [d * 44, 20, 26] }); h.f = d; pose(h, 'rest', { b: -58 }); });
+      K(t + 1.6, 0, function () { pose(h, 'salute'); pose(S.p, 'raise'); });
+      return next(t + 2.35, 3);
+    }
+    // a pink dawn: he throws his blade up across the sun, and it comes down between you and stays in the field
+    function throwIt(t, d) {
+      var h = S.r, a = S.p, m = h.x + d * 56, was = L, f = { x: 0, y: 0, a: 90, len: 118, c: 'red', dim: 0 };
+      K(t, 0, function () { pose(h, 'windF', { af: [-110, -150], b: 205, ab: [20, 30], y: 40 }); hush(true); });
+      K(t + 0.4, 0, function () { pose(h, 'rest', { af: [84, 90], ab: [-120, -100], y: 47, h: 26, lb: [-12, 3] }); S.free.push({ x: h.x + d * 6, y: 108, a: 80, len: 60, c: 'red', dim: 0 }); shot({ x: h.x + d * 30, z: 1.1, y: 40 }); sfx('whoosh_s', { vol: 0.9, pitch: 0.7 }); });
+      t += 0.7;
+      K(t, 1.0, function (u) {      // the sky alone: the sun, and the blade across it
+        if (S.free[0] !== f) { S.free.length = 0; S.free.push(f); field(P(was, { sunAt: [0, 308, 66], clouds: [[-104, 292, 74], [22, 276, 90], [-20, 338, 46]] })); shot({ x: 0, y: 250, z: 1 }); S.gs.hide = 1; }
+        var q = M.floor(u * 9.99) / 9.99, c = dir(68 - q * 520); f.a = 68 - q * 520; f.x = -46 * d + 92 * d * q - c[0] * 58; f.y = 236 + M.sin(q * M.PI) * 66 - c[1] * 58;
+      });
+      K(t + 0.35, 0, function () { sfx('whoosh_f', { vol: 0.6, pitch: 0.8 }); }); K(t + 0.7, 0, function () { sfx('whoosh_f', { vol: 0.6, pitch: 0.6 }); });
+      t += 1.02;
+      K(t, 0, function () { hush(false); S.gs.hide = 0; S.free.length = 0; field(was); pose(h, 'open', { h: 0 }); S.free.push({ x: m, y: 150, a: -90, len: 60, c: 'red', dim: 0 }); S.fx = {}; shot({ x: m, z: 1.12, y: 14 }); });
+      K(t + 0.09, 0, function () { S.free.length = 0; S.all = [[m, 58, 0, 'red']]; S.all.live = 1; S.fx = { inv: 1, hit: [m, 4, 30, 90, 'block'] }; dust(m + 9, 1); dust(m - 9, -1); S.shud = 4; S.furrows.push([m - 64, m + 64]); sfx('hit', { vol: 1, pitch: 0.45 }); sfx('tick', { vol: 0.9, pitch: 0.4 }); });
+      K(t + 0.2, 0, function () { S.fx = {}; dust(m + 34, 1); dust(m - 34, -1); hour(3, { ss: L.ss }); });
+      K(t + 0.42, 0, function () { S.fx = {}; S.shud = 0; hour(4, { ss: L.ss }); });
+      K(t + 0.75, 0, function () { pose(h, 'bow'); });
+      K(t + 1.0, 0, function () { pose(a, 'bow'); });
+      return next(t + 1.7, 5);
+    }
+    // a clear morning: he runs up the great sword, stands on its guard and holds the sun up for you; then he drops into his place
+    function climbIt(t, d) {
+      var h = S.r, a = S.p, G = S.gs, k = 1.14, top = (GG + 6) * L.ss / k, wall = G.x + d * (9 * L.ss + 38), gx = G.x + d * 27, x0;
+      var R1 = { r: 90, y: 40, t: 74, af: [-140, -160], ab: [20, 40], b: undefined, lf: [20, -31, 1], lb: [-18, -33, 1], c: 182, cl: 1.5 }, R2 = P(R1, { af: [10, 40], ab: [-140, -150], lf: [-6, -34, 1], lb: [10, -34, 1] });
+      K(t, 0, function () { h.f = -d; pose(h, 'walk1', { t: 66, y: 40, lf: [24, 0], lb: [-22, 4], c: 176, cl: 1.4 }); h.x = G.x + d * 78; shot({ x: G.x + d * 50, z: 0.56, y: 0 }); dust(h.x + d * 16, d); sfx('step', { vol: 0.8 }); });
+      K(t + 0.12, 0, function () { h.x = wall; });
+      t += 0.14;
+      K(t, 0.62, function (u) { var q = M.floor(u * 8); h.f = -d; h.pose = P(h.set.rest, q % 2 ? R2 : R1); h.x = wall; h.lift = 6 + (top - 44) * u; S.fx = { trail: [wall - d * 20, wall - d * 20, 8 + h.lift] }; S.fx.trail = null; S.fx.dust = u < 0.3 ? [G.x + d * 16, d] : null; });
+      K(t + 0.2, 0, function () { sfx('step', { vol: 0.7 }); }); K(t + 0.4, 0, function () { sfx('step', { vol: 0.7, pitch: 1.2 }); });
+      t += 0.64;
+      K(t, 0, function () { h.lift = top + 6; h.x = G.x + d * 74; pose(h, 'air'); h.pose = P(h.pose, { r: 200 }); sfx('whoosh_s', { vol: 0.7 }); });
+      K(t + 0.12, 0, function () { h.lift = top + 22; h.x = G.x + d * 60; h.pose = P(h.pose, { r: 310 }); });
+      K(t + 0.24, 0, function () { h.lift = top; h.x = gx; h.f = d; pose(h, 'knee2'); S.shud = 2; sfx('clang', { vol: 0.7, pitch: 0.5 }); });
+      // near, from below: he stands on it against the open sky and lifts the blade into the sun
+      K(t + 0.5, 0, function () { S.shud = 0; h.bl = 52; pose(h, 'rest', { af: [84, 90], b: 90, h: 20, ab: [-120, -100], c: 176, cl: 1.6 }); shot({ x: gx + d * 6, y: 168, z: 1 }); field(P(L, { sun: '#ffffff', sunAt: [(gx + d * 6) * 0.2 + d * 9, 318, 40] })); sfx('seal', { vol: 0.8, pitch: 0.6 }); });
+      K(t + 0.85, 0, function () { S.fx.inv = 1; });      // the day breaks on the point
+      K(t + 0.93, 0, function () { S.fx.inv = 0; field(P(LOOKS[5], { ss: L.ss, sun: '#ffffff', birds: 0, clouds: null, sunAt: [(gx + d * 6) * 0.2 + d * 9, 318, 70] })); });
+      K(t + 1.15, 0, function () { field(P(LOOKS[6], { ss: L.ss, sky: '#e6edf0', sunAt: [(gx + d * 6) * 0.2 + d * 9, 318, 110] })); });
+      t += 1.6;
+      // he drops: straight into the last hour, between the grounds of both
+      K(t, 0, function () { stg.look(7); end = { win: 'p' }; S.stuck = null; S.furrows.length = 0; S.p.n = h.n = 6; S.p.planted = h.planted = 0; a.held = h.held = null; h.f = -1; h.x = h.home; h.lift = 74; pose(h, 'air'); shot({ x: 0, z: 0.9, y: -4 }); sfx('whoosh_s', { vol: 0.8, pitch: 0.6 }); });
+      K(t + 0.12, 0, function () { h.lift = 0; pose(h, 'knee2', { ab: [-150, -160] }); S.fx = { inv: 1 }; S.shud = 3; S.furrows.push([h.x - 40, h.x + 40]); sfx('hit', { vol: 1, pitch: 0.4 }); });
+      K(t + 0.2, 0, function () { S.fx = {}; dust(h.x + 16, 1); dust(h.x - 16, -1); });
+      K(t + 0.32, 0, function () { S.fx = {}; dust(h.x + 44, 1); dust(h.x - 44, -1); });
+      K(t + 0.45, 0, function () { S.fx = {}; S.shud = 0; pose(h, 'half'); });
+      K(t + 0.7, 0, function () { pose(h, 'idle'); shot(BASE); });
+      K(t + 1.05, 0, function () { });
+      return t + 1.07;
+    }
+    // full day, the end of it: every blade of the duel stands in the field. All through it a blade that was given went over
+    // hilt first. He leans on the great sword until it falls, and its hilt lies before you. Then, unasked, he kneels.
+    function giveIt(t, d) {
+      var h = S.r, a = S.p, G = S.gs, j, B0 = -d * 20, FALL = [88, 85, 80, 72, 60, 43, 26, 15], tI, all = [], you = G.x + d * 236;
+      for (j = 0; j < 22; j++) all.push([G.x + d * (-96 + j * 19 + (j * 7) % 9), 22 + (j * 11) % 17, ((j * 5) % 13) - 6, j % 2 ? 'blue' : 'red', 0]);      // three rows, the near ones lower in the picture
+      for (j = 0; j < 14; j++) all.push([G.x + d * (-100 + j * 31 + (j * 11) % 13), 34 + (j * 7) % 13, ((j * 7) % 15) - 7, j % 2 ? 'red' : 'blue', -34]);
+      for (j = 0; j < 9; j++) all.push([G.x + d * (-90 + j * 47 + (j * 13) % 19), 48 + (j * 5) % 12, ((j * 5) % 13) - 6, j % 2 ? 'blue' : 'red', -86]);
+      // far: the whole field, his own blade the last to go in
+      K(t, 0, function () { S.all = all; put(h, 'raise' in h.set ? 'raise' : 'salute', { af: [84, 90], b: 90 }, G.x + d * 40, d); put(a, 'rest', { h: 12 }, you, -d); S.anchor = null; cam = { x: G.x + d * 118, y: -14, z: 0.52, r: 0 }; sfx('seal', { vol: 0.8, pitch: 0.5 }); });
+      K(t + 0.6, 0, function () { pose(h, 'open', { y: 40, t: 70, af: [-60, -76] }); S.all = all.concat([[h.x + d * 20, 40, 0, 'red']]); dust(h.x + d * 28, d); dust(h.x + d * 12, -d); sfx('hit', { vol: 0.6, pitch: 0.5 }); });
+      K(t + 0.8, 0, function () { S.fx = {}; });
+      t += 1.0;
+      // round behind the great sword, both hands on it
+      t = walkTo(h, t, 0.15, 5, G.x + B0 - d * 17, null, function () { h.f = -d; });
+      K(t, 0, function () { h.f = d; h.pose = P(h.set.rest, { y: 40, t: 66, af: [34, 22], ab: [30, 14], lf: [8, 0], lb: [-24, 0] }); shot({ x: G.x + d * 26, z: 1.2, y: 10 }); });
+      K(t + 0.4, 0, function () { h.pose = P(h.set.rest, { y: 33, t: 48, h: 22, af: [30, 24], ab: [26, 16], lf: [2, 0], lb: [-34, 0], c: -120, cl: 1.1 }); S.shud = 2; dust(h.x - d * 34, -d); hush(true); sfx('step', { vol: 0.8, pitch: 0.5 }); });
+      K(t + 0.75, 0, function () { S.fx = {}; G.a = 90 + (d > 0 ? -2 : 2); h.x += d * 5; dust(h.x - d * 34, -d); sfx('guard_break', { vol: 0.8, pitch: 0.4 }); });
+      t += 1.05;
+      // it falls across the whole picture
+      K(t, 0, function () { S.shud = 0; S.fx = {}; pose(h, 'lostS', { b: undefined, ab: [10, 0] }); cam = { x: G.x + d * 118, y: -14, z: 0.52, r: 0 }; });
+      for (j = 0; j < FALL.length; j++) (function (j) { K(t + [0, 0.22, 0.4, 0.55, 0.67, 0.76, 0.83, 0.89][j], 0, function () { G.a = d > 0 ? FALL[j] : 180 - FALL[j]; if (j === 4) { pose(a, 'rest', { h: 20 }); sfx('whoosh_s', { vol: 1, pitch: 0.4 }); } }); })(j);
+      tI = t + 0.89;
+      K(tI, 0, function () { hush(false); S.fx = { inv: 1 }; S.hop = 5; cam.r = 3 * d; cam.y = -8; sfx('hit', { vol: 1, pitch: 0.3 }); sfx('deathblow', { vol: 1, pitch: 0.5 }); sfx('clang', { vol: 0.8, pitch: 0.3 }); try { R.Engine.shake(6, 0.5); } catch (e) { /* no engine: no shake */ } });
+      K(tI + 0.12, 0, function () { S.fx = { dust: [] }; for (var q = 0; q < 8; q++) { dust(G.x + d * (20 + q * 40), q % 2 ? 1 : -1); } S.hop = 9; cam.r = -2 * d; G.a = 90 - d * 70; S.all.forEach(function (q) { var u = (q[0] - G.x) * d; if (!q[4] && u > 8 && u < 262) q[2] = (u > 150 ? 1 : -1) * d * 66; }); });      // it bounces once, and the blades under it are thrown flat
+      K(tI + 0.24, 0, function () { S.fx = { dust: [] }; for (var q = 0; q < 6; q++) { dust(G.x + d * (-20 + q * 56), q % 2 ? 1 : -1); } S.hop = 4; cam.r = 0; G.a = 90 - d * 75; cam.y = -14; });
+      K(tI + 0.36, 0, function () { S.fx = {}; S.hop = 0; field(P(L, { sky: '#f4f7f6', sunAt: [d * 6, 120, 30], sun: '#ffffff', birds: 1 })); pose(h, 'rest'); pose(a, 'rest'); });
+      t = tI + 0.95;
+      // he walks the length of it, between the blades, to you
+      t = walkTo(h, t, 0.15, 8, G.x + d * 134);
+      K(t, 0, function () { h.f = d; put(a, 'rest', null, you, -d); shot({ x: G.x + d * 181, z: 1.16, y: 4 }); });
+      K(t + 0.3, 0, function () { pose(h, 'offer', { b: undefined, af: [-8, 12], h: -12 }); });      // the open hand, toward the hilt: it is yours
+      K(t + 0.6, 0, function () { pose(a, 'open', { af: [-34, 0] }); sfx('seal', { vol: 0.7, pitch: 0.7 }); });
+      K(t + 1.0, 0, function () { pose(h, 'half', { af: [-80, -88], h: 0 }); });
+      K(t + 1.25, 0, function () { end.told = true; pose(h, 'kneel', { h: 0 }); dust(h.x + 20, 1); dust(h.x - 20, -1); sfx('hit', { vol: 0.5, pitch: 0.5 }); });
+      K(t + 1.42, 0, function () { S.fx = {}; });
+      K(t + 2.2, 0, function () { });
+      return t + 2.22;
+    }
+    // Lost: he takes your blade out of the ground, sets it upright beside your hand, salutes, and stands watch with his
+    // back to the great sword while the light goes once round, day and night, to this same hour. Then his hand.
+    stg.lost = function () {
+      var h = S.r, a = S.p, t = T + 0.03, n0 = stepNo - 1, d = setEnd(a, h, 128), xb, seq = [], j, ss = L.ss;
+      h.bc = 'red'; h.bl = 46; h.f = -d; xb = a.x + d * 24;
+      if (!S.stuck) S.stuck = [a.x + d * 62, d > 0 ? -100 : -80, 'blue'];
+      K(t, 0, function () { pose(a, 'down'); pose(h, 'rest', { b: -58 }); shot({ x: a.x + d * 48, z: 0.98, y: -4 }); });
+      K(t + 0.25, 0, function () { pose(h, 'rest'); });
+      t = walkTo(h, t + 0.3, 0.12, 3, a.x + d * 88, null);
+      K(t, 0, function () { pose(h, 'pull'); });
+      K(t + 0.22, 0, function () { S.stuck = null; h.bc = 'blue'; h.bl = 44; pose(h, 'grab'); sfx('whoosh_f', { vol: 0.5, pitch: 1.2 }); });
+      t = walkTo(h, t + 0.36, 0.14, 2, xb + d * 25, { b: 88 });
+      K(t, 0, function () { h.f = -d; pose(h, 'rest', { af: [64, 88], ab: 'grip', b: -88 }); shot({ x: a.x + d * 14, z: 1.4, y: 8 }); });
+      K(t + 0.25, 0, function () { S.all = [[xb, 50, 0, 'blue']]; S.all.live = 1; pose(h, 'plant', { b: undefined, ab: [-70, -60], h: -22 }); S.shud = 2; dust(xb + 9, 1); dust(xb - 9, -1); sfx('hit', { vol: 0.8, pitch: 0.5 }); sfx('tick', { vol: 0.8, pitch: 0.5 }); });
+      K(t + 0.45, 0, function () { S.fx = {}; S.shud = 0; });
+      K(t + 0.55, 0, function () { h.x = xb + d * 44; h.bc = 'red'; h.bl = 46; pose(h, 'salute'); shot({ x: a.x + d * 22, z: 1.15, y: 8 }); sfx('seal', { vol: 0.6 }); });
+      t += 1.0;
+      // the watch: far off, he does not move, and the hours go over the two of you
+      K(t, 0, function () { h.f = d; h.x = a.x + d * 46; pose(h, 'plant', { h: 0, bl: 36 }); S.anchor = null; cam = { x: a.x + d * 22, y: -28, z: 0.6, r: 0 }; });
+      for (j = n0 + 1; j < 7; j++) seq.push([j, j >= 4 ? (j - 5) * 0.8 : undefined]);
+      seq.push([3, 1.6], [2, undefined], [0, undefined]); for (j = 1; j <= n0; j++) seq.push([j, undefined]);
+      seq = seq.filter(function (q, i, l) { return !i || l[i - 1][0] !== q[0]; }); if (seq[seq.length - 1][0] !== n0) seq.push([n0, LOOKS[n0].shadow]);
+      j = 1.6 / seq.length;
+      seq.forEach(function (q, i) { K(t + 0.25 + i * j, 0, function () { var o = { ss: ss, shadow: q[1], sunAt: q[1] === undefined ? LOOKS[q[0]].sunAt : [-q[1] * 60, 175 - M.abs(q[1]) * 60, 14] }; hour(q[0], o); pose(h, 'plant', { h: 0, bl: 36, c: i % 2 ? -80 : -110 }); sfx('tick', { vol: 0.4, pitch: 0.6 }); }); });
+      t += 0.25 + 1.6 + 0.1;
+      // the same hour again: his hand
+      K(t, 0, function () { field(P(LOOKS[n0], { ss: ss })); h.f = -d; h.x = a.x + d * 58; pose(h, 'hand', { af: [-50, -40], h: -22, t: 72, y: 42 }); pose(a, 'sit'); shot({ x: a.x + d * 18, z: 1.35, y: 0 }); sfx('seal', { vol: 0.6 }); });
+      K(t + 0.35, 0, function () { pose(a, 'sit', { af: [40, 20], h: -8 }); });
+      K(t + 0.95, 0, function () { });
+      return t + 0.97 - T;
+    };
+    // ---- end C
     home(); sync();
     return stg;
   }

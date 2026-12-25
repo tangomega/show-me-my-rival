@@ -159,13 +159,15 @@
     if (!s.duelLet && !F.over && !F.room.down && (R.Duel.canLet(F, 'p') || R.Duel.canLet(F, 'r'))) { s.duelLet = true; sc.cardLines = ['LET GO', 'WITH ONE BLOW OF YOUR OWN LEFT YOU MAY LET IT GO AND THROW ANY BLOW FROM A FRESH HAND. IT HITS AS THE FIRST OF THAT HAND.', 'SO MAY HE. HIS LAST BLOW IS NEVER CERTAIN.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
   }
 
-  // The end of a stage, drawn by the duel's stage. Won: he gets up and honours it, another way each hour (under 3 s).
-  // Lost: he walks to you, one clean large cut beside you, and then his hand (about 5 s). The fight 7 frame calls a
-  // base fight's outro only in its last stage, so both are also R.Duel.won(sc, over) and R.Duel.lost(sc, over).
+  // The end of a stage, drawn by the duel's stage (THE ENDINGS there). Won: he honours it, another act each hour, and
+  // the light goes on to the next (the last: about 10 s, and he kneels). Lost: he stands watch over you, then his hand.
+  // The bars go away for it. Seen once, a tap ends it. The fight 7 frame calls a base fight's outro only in its last
+  // stage, so both are also R.Duel.won(sc, over) and R.Duel.lost(sc, over).
   function* ending(sc, which) {
-    var st = mine(sc), n = 0; if (!st || !st[which]) return;
-    sc.line = null; st[which]();
-    while (st.busy() && n++ < 600) yield 0;
+    var st = mine(sc), hud = sc.hud; if (!st || !st[which]) return;
+    sc.line = null; sc.hud = false;
+    yield* run(sc, st[which](), which === 'won' ? 'duelW' + (sc.def.stage || String(sc.def.id).replace(/\D/g, '')) : 'duelL');
+    sc.hud = hud;
   }
   function* outro(sc, over) { yield* ending(sc, 'won'); }
   function* lost(sc, over) { yield* ending(sc, 'lost'); }
