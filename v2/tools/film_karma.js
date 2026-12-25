@@ -11,7 +11,7 @@ const code = ['src/art/palette.js', 'src/art/pix.js', 'src/art/font.js', 'v2/src
     const R = RIVAL, K = R.Karma, big = (c, s) => { const q = document.createElement('canvas'); q.width = c.width * s; q.height = c.height * s; const g = q.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, q.width, q.height); return q.toDataURL('image/png'); };
     const L = ['', 'S', 'SS', 'SSSSSS', 'G', 'GGG', 'GGGGGG', 'F', 'FFF', 'FFFFFF', 'SGF', 'SSGFFS', 'GFGSFG', 'FSSGSF'], c = document.createElement('canvas'); c.width = 7 * 50; c.height = 2 * 70; let g = c.getContext('2d');
     g.fillStyle = R.Pal.hex[2]; g.fillRect(0, 0, c.width, c.height);
-    L.forEach((e, i) => { const x = (i % 7) * 50 + 5, y = Math.floor(i / 7) * 70 + 4; K.drawMask(g, x, y, e.split(''), 1, 1); R.Font.draw(g, e || 'NONE', x + 20, y + 56, 8, { align: 'center' }); K.drawMaskSign(g, x - 14, y + 1, e.split('')); });
+    L.forEach((e, i) => { const x = (i % 7) * 50 + 5, y = Math.floor(i / 7) * 70 + 4; K.drawMask(g, x, y, e.split(''), 1, 1); R.Font.draw(g, e || 'NONE', x + 20, y + 56, 8, { align: 'center' }); K.drawMaskSign(g, x - 14, y + 1, e.split('')); K.drawMaskMarks(g, x + 42, y + 50, e.split('')); });
     const out = { marks: big(c, 4) }, H = 360, s = document.createElement('canvas'); s.width = 8 * 182; s.height = 3 * (H + 2); const sg = s.getContext('2d');
     ['S', 'G', 'F'].forEach((blow, row) => {
       let t = 0, n = 0, col = 0; const sc = { F: { p: { hp: 30 }, r: { hp: 0 } }, hud: true, held: false, clock: () => t, rect: { x: 0, y: 16, w: 180, h: H - 121 }, stage: { pose() {} } };
