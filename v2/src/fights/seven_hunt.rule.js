@@ -17,9 +17,9 @@
   // Everywhere: caught costs 18 and you run to the far end; a tap in time makes it 12. Nothing is torn.
   // Same blow at an equal count: nobody wins, nobody moves (room.tie 1).
   R.Hunt.STEPS = [
-    { sentence: 'hunt.walk',  fight: 'hunt1', hpR: 9,  room: room({ gap: 3, gapStart: 3, gapMax: 4, braced: 12, beat: 18, teach: 1 }) },
-    { sentence: 'hunt.walk',  fight: 'hunt2', hpR: 10, room: room({ gap: 2, gapStart: 2, gapMax: 3, braced: 12, beat: 18 }) },
-    { sentence: 'hunt.road',  fight: 'hunt3', hpR: 10, room: room({ gap: 2, gapStart: 2, gapMax: 4, roadMin: 2, breaks: 1, braced: 12, beat: 18 }) },
+        { sentence: 'hunt.walk',  fight: 'hunt1', hpR: 12, room: room({ gap: 2, gapStart: 2, gapMax: 3, braced: 12, beat: 18, teach: 1 }) },
+        { sentence: 'hunt.walk',  fight: 'hunt2', hpR: 13, room: room({ gap: 1, gapStart: 1, gapMax: 3, braced: 12, beat: 18 }) },
+        { sentence: 'hunt.road',  fight: 'hunt3', hpR: 12, room: room({ gap: 2, gapStart: 1, gapMax: 4, roadMin: 2, breaks: 1, braced: 12, beat: 18 }) },
     { sentence: 'hunt.hands', fight: 'hunt4', hpR: 12, room: room({ gap: 2, gapStart: 2, gapMax: 2, braced: 12, beat: 18 }) },
     { sentence: 'hunt.road',  fight: 'hunt5', hpR: 10, room: room({ gap: 3, gapStart: 3, gapMax: 5, roadMin: 1, breaks: 2, braced: 12, beat: 18 }) },
     { sentence: 'hunt.road',  fight: 'hunt6', hpR: 8,  room: room({ gap: 3, gapStart: 3, gapMax: 4, roadMin: 2, breaks: 1, close: 2, braced: 12, beat: 18 }) },

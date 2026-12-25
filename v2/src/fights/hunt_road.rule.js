@@ -38,7 +38,7 @@
     if (r.braced < r.beat) L.push('TAP IN TIME: LOSE ONLY ' + r.braced);
     else if (!far) L.push('TAP IN TIME AND YOU RUN');
     if (r.fresh) L.push(r.fresh > 1 ? 'ONE KIND LEFT: A NEW HAND' : 'YOUR LAST KIND: A NEW HAND');
-    L.push(kind === 'road' ? 'EACH HIT BREAKS ' + st(r.breaks) + ' OFF' : (kind === 'hands' ? 'THE SASH IS ' : 'THE STAIR IS ') + st(r.gapMax) + ' LONG');
+    L.push(kind === 'road' ? 'EACH HIT BREAKS ' + st(r.breaks) + ' OFF' : kind !== 'hands' && r.gapStart === 1 && r.gapMax > 1 ? 'STAIR OF ' + r.gapMax + '. HE STARTS AT 1' : (kind === 'hands' ? 'THE SASH IS ' : 'THE STAIR IS ') + st(r.gapMax) + ' LONG');
     return L;
   }
 
