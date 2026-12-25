@@ -1,5 +1,5 @@
 // Bots against the liar on the real rule code, one stage at a time. Usage:
-//   node v2/tools/lab_liar.js [n=300] [prior=1] [hpR=30] [depth=3] [bots=masher,believer,wary,cheat]
+//   node v2/tools/lab_liar.js [n=300] [prior=1] [hpR=30] [depth=3] [bots=masher,believer,wary,cheat] [gun=1 gunAt=5]
 // prior: the chance that this stage holds the lie (1 in the liar stages still to come). The wrapped blow and the truth are drawn.
 // Bots, all on R.Liar.view (what a player sees), except the last:
 //   masher    any legal blow
@@ -10,7 +10,7 @@
 const R = require('./load.js')(), Rule = R.Rule, L = R.Liar, args = {};
 process.argv.slice(2).forEach(a => { const i = a.indexOf('='); args[a.slice(0, i)] = a.slice(i + 1); });
 const N = +(args.n || 300), prior = args.prior === undefined ? 1 : +args.prior, hpR = +(args.hpR || 30), depth = +(args.depth || 3);
-const KINDS = ['S', 'G', 'F'];
+const KINDS = ['S', 'G', 'F'], useGun = !!+(args.gun || 0), gunAt = +(args.gunAt || 5);
 function wary() {
   let P = null, last = null;
   return {
@@ -60,13 +60,22 @@ const bots = {
 console.log('the liar, one stage: n=' + N + ' chance of the lie here=' + prior + ' his health=' + hpR + ' depth=' + depth);
 for (const name of (args.bots || 'masher,believer,wary,cheat').split(',')) {
   const rng = R.RNG.create(R.RNG.hash(name) ^ 31), bot = bots[name];
-  let win = 0, turns = 0, lies = 0, landed = 0, caught = 0, dmg = 0, dead = 0, pos = [0, 0, 0, 0, 0, 0], winLie = 0, winNo = 0, nNo = 0;
+  let guns = 0, gunHit = 0, win = 0, turns = 0, lies = 0, landed = 0, caught = 0, dmg = 0, dead = 0, pos = [0, 0, 0, 0, 0, 0], winLie = 0, winNo = 0, nNo = 0;
   for (let g = 0; g < N; g++) {
     const wrap = rng.int(6), here = rng.next() < prior, shows = R.Cfg.hand[wrap], oth = KINDS.filter(k => k !== shows);
     const F = Rule.newFight({ sentence: 'liar', cfg: { hpR }, room: Object.assign({ wrap, truth: here ? oth[rng.int(2)] : null }, args.keep === undefined ? {} : { keep: +args.keep }) });
     if (bot.reset) bot.reset();
     while (!F.over && F.turn < 300) {
-      const c = L.choose(F, rng, { depth }), F0 = bot.saw ? Rule.clone(F) : null, pm = bot.pick(F, rng), res = Rule.resolve(F, pm, c.slot);
+      const c = L.choose(F, rng, { depth }), F0 = bot.saw ? Rule.clone(F) : null; let pm = bot.pick(F, rng);
+      if (useGun && F.room.gun === 1 && Rule.weight(F, 'p', Rule.slotOf(F, 'p', pm)) >= gunAt) {      // your own lie: fire it on a heavy blow if it pays against his mix
+        const V = L.view(F), his = R.Mind.choose(V, { next: () => 0.5, int: () => 0 }, { side: 'r', depth }).mix; let best = -9, bk = pm, bg = false;
+        for (const k of Rule.legal(V, 'p')) for (const g of [false, true]) {
+          let v = 0; for (const j of KINDS) if (his[j] > 0) { const W = Rule.clone(V); W.room.gunNow = g; const r = Rule.resolve(W, k, j); v += his[j] * R.Mind.value(W, 'p', 1); }
+          if (v > best + (g ? 0.02 : 0)) { best = v; bk = k; bg = g; }
+        }
+        pm = bk; F.room.gunNow = bg; if (bg) guns++;
+      }
+      const res = Rule.resolve(F, pm, c.slot); if (res.gun && res.won === 'p') gunHit++;
       if (bot.saw) bot.saw(F0, res);
       if (res.lie) { lies++; pos[res.turn - 1]++; if (res.won === 'r') { landed++; dmg += res.dmg; if (F.over) dead++; } else if (res.won === 'p') caught++; }
     }
@@ -75,5 +84,5 @@ for (const name of (args.bots || 'masher,believer,wary,cheat').split(',')) {
   }
   const pc = (a, b) => b ? (100 * a / b).toFixed(0) + '%' : '-';
   console.log(name.padEnd(9) + 'wins ' + pc(win, N).padStart(4) + '  (stage with the lie ' + pc(winLie, lies) + ', honest stage ' + pc(winNo, nNo) + ')  turns ' + (turns / N).toFixed(1) +
-    '  lie lands ' + pc(landed, lies) + ' caught ' + pc(caught, lies) + '  hit when it lands ' + (landed ? (dmg / landed).toFixed(1) : '-') + '  dies on it ' + pc(dead, lies) + '  thrown as blow 1..6 ' + pos.map(x => pc(x, lies)).join(' '));
+    '  lie lands ' + pc(landed, lies) + ' caught ' + pc(caught, lies) + '  hit when it lands ' + (landed ? (dmg / landed).toFixed(1) : '-') + '  dies on it ' + pc(dead, lies) + '  thrown as blow 1..6 ' + pos.map(x => pc(x, lies)).join(' ') + (useGun ? '  your lie fired ' + pc(guns, N) + ' lands ' + pc(gunHit, guns) : ''));
 }

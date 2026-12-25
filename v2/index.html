@@ -4679,6 +4679,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 //
 //   F.room = { wrap: slot or -1 (nothing wrapped), truth: 'S'|'G'|'F'|null (secret: null = it is what it shows),
 //              cloth: is the wrapped blow still in his hand, lie: (secret) is this the stage, out: has the lie been thrown,
+//              gun: 0 he has it, 1 it is yours, 2 you have fired it; gunNow: your next blow is the false one,
 //              must: this is his last stage, so he cannot fall before the lie, shows, landed, caught }
 (function (R) {
   'use strict';
@@ -4691,7 +4692,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       var o = F.room, s, r;
       // The room is written afresh in one fixed order, so that two stages that look alike are alike as data.
       r = F.room = { wrap: typeof o.wrap === 'number' ? o.wrap : 2, truth: kind(o.truth), keep: typeof o.keep === 'number' ? o.keep : KEEP,
-        out: !!o.out, must: !!o.must, landed: 0, caught: 0, cloth: false, lie: false, shows: null };
+        out: !!o.out, must: !!o.must, gun: o.gun | 0, gunNow: false, landed: 0, caught: 0, cloth: false, lie: false, shows: null };
       s = F.r.slots[r.wrap];
       r.cloth = !!s; r.shows = s ? s.k : null;
       if (!s) { r.wrap = -1; r.truth = null; return; }
@@ -4711,13 +4712,24 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     // In the last liar stage he cannot fall before he has lied: his sentence has to come true. (By then the player
     // knows the wrapped blow is the false one, so this gives nothing away.)
     floor: function (F, c) { var r = F.room; return (c.side === 'r' && r.must && r.lie && r.cloth) ? 1 : 0; },
+    // Your one lie (the gun he hands back once his own is out, r.gun 1): the scene or a bot sets r.gunNow before the
+    // exchange. The blow you throw shows its kind, is spent as that kind, and is truly the kind it would have beaten.
+    before: function (F, res) {
+      var r = F.room;
+      if (!r.gunNow || r.gun !== 1) { r.gunNow = false; return; }
+      var shows = res.p.k, k = R.BEATS[shows];
+      res.gun = { shows: shows, truth: k }; res.p.k = k;
+      if (k === res.r.k) { res.won = R.Rule.tieWinner(F, k); res.why = res.won ? R.Rule.tieWhy(F, k) : 'even'; }
+      else { res.won = R.BEATS[k] === res.r.k ? 'p' : 'r'; res.why = 'beats'; }
+    },
     after: function (F, res) {
       var r = F.room;
+      if (res.gun) { r.gun = 2; r.gunNow = false; res.ev.push({ t: 'room', what: 'gun', shows: res.gun.shows, truth: res.gun.truth, landed: res.won === 'p' }); }
       if (!r.cloth || res.r.slot !== r.wrap) return;
       r.cloth = false;
       var ev = { t: 'room', what: 'cloth', lie: r.lie, shows: r.shows, truth: res.r.k, landed: res.won === 'r', caught: res.won === 'p' };
       if (r.lie) {
-        r.out = true; r.landed = ev.landed ? 1 : 0; r.caught = ev.caught ? 1 : 0;
+        r.out = true; if (!r.gun) r.gun = 1; r.landed = ev.landed ? 1 : 0; r.caught = ev.caught ? 1 : 0;
         var s = F.r.slots[r.wrap]; s.k = r.shows; delete s.shows;      // from now on everything he shows is true
         res.lie = { shows: r.shows, truth: res.r.k };
       }
@@ -4762,6 +4774,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   function arm(st, lie) {
     var n = st.stage.n, room = st.opts.room = st.opts.room || {};
     if (st.opts.sentence !== 'liar') return st;
+    room.gun = lie.gun | 0;
     if (lie.out || !(n in lie.wraps)) { room.wrap = -1; room.out = !!lie.out; return st; }
     room.wrap = lie.wraps[n]; room.truth = n === lie.stage ? lie.truth : null;
     room.must = n === lie.stages[lie.stages.length - 1];
@@ -4771,6 +4784,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
   // it, the lie moves to his next stage (you cannot tell); in his last stage he cannot fall before it (hook floor).
   function told(lie, F) {
     if (F.sentence !== 'liar') return lie;
+    if (F.room.gun > (lie.gun | 0)) lie.gun = F.room.gun;      // the gun, once handed over or fired, stays so
     if (F.room.out) { lie.out = true; return lie; }
     if (F.room.lie && F.over && F.over.winner === 'p' && !F.room.moved) {
       F.room.moved = true;                       // told may be called more than once for one stage
@@ -6008,7 +6022,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
 // First meeting: whatever you press first, he shoots you through that button (3) and lays the gun down. "That wasn't
 // it." The hole stays in that button in every later run. One of his six blows is wrapped in cloth each stage; the
 // rule (liar.rule.js) keeps the truth, and everything drawn here comes from R.Liar.view.
-// Not built yet: the gun handed back through the hole (your own one lie), the unmasking, his finishing blow on you.
+// After his lie he hands the gun back through the hole: once, hold that button and your blow is not what it shows.
+// Not built yet: the unmasking, his finishing blow on you.
 (function (R) {
   'use strict';
   var SHOT = 3, BX = { S: 2, G: 61, F: 121 };
@@ -6080,7 +6095,8 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
       enter: function (sc) {
         var run = R.Game.run;
         gun(sc, !!mem().hole);
-        sc.L = { gun: mem().hole ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0 };
+        if (sc.F.room.gun >= 1) gun(sc, false);
+        sc.L = { hold: 0, gun: (mem().hole && sc.F.room.gun < 1) ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0 };
         if (sc.stage.setFar) sc.stage.setFar(far(n));
         sc.view = R.Liar.view(sc.F); if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);      // whoever made F: nothing shows through the cloth
       },
@@ -6096,7 +6112,16 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         seen.cloth = true;
         yield* tapCard(sc, ['THE CLOTH', 'ONE OF HIS SIX BLOWS IS WRAPPED. IN ONE OF HIS STAGES IT IS NOT WHAT IT SHOWS. THROWN, IT IS SEEN FOR WHAT IT WAS.', 'A TIE COUNTS WHAT HIS BLOWS TRULY ARE.']);
       },
-      update: function (sc, dt) { if (sc.L.flash > 0) sc.L.flash -= dt; },
+      update: function (sc, dt) {
+        var L = sc.L, r = sc.F.room, hole = mem().hole || 'F';
+        if (L.flash > 0) L.flash -= dt;
+        if (r.gun !== 1 || !sc.picking) { L.hold = 0; return; }
+        // Your one lie: hold the button with the hole instead of tapping it.
+        if (sc.held && sc.pressed === hole) {
+          L.hold += dt;
+          if (L.hold > 0.55 && !r.gunNow) { r.gunNow = true; sfx('seal', { pitch: 0.7 }); if (R.Engine.buzz) R.Engine.buzz([25]); }
+        } else if (sc.choice === null) { L.hold = 0; r.gunNow = false; }
+      },
       over: function (g, sc) {
         var D = R.D, E = R.Engine, v = sc.view, r = v.room, m = mem(), i;
         if (r.cloth && r.wrap >= 0 && !v.r.slots[r.wrap].spent) {       // the cloth: a white frame round the wrapped blow in his hand
@@ -6108,17 +6133,35 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
           D.disc(g, hx, hy, 6, 5); D.disc(g, hx, hy, 5, 1);
           D.line(g, hx + 3, hy - 3, hx + 9, hy - 8, 5, 1); D.line(g, hx - 4, hy + 2, hx - 10, hy + 5, 5, 1); D.line(g, hx + 1, hy + 4, hx + 3, hy + 10, 5, 1);
         }
+        if (m.hole && r.gun === 1) {                                    // the gun, pushed up through the hole, grip first
+          var gx = BX[m.hole] + 10, gy = sc.handY + 16, hot = sc.F.room.gunNow;
+          D.rect(g, gx, gy, 6, 9, hot ? 23 : 10); D.rect(g, gx + 1, gy + 1, 4, 7, hot ? 10 : 6);
+          R.Font.draw(g, hot ? 'IT IS A ' + R.NAME[R.BEATS[m.hole]] : 'HOLD: ONCE', BX[m.hole] + 28, sc.handY + 68, hot ? 23 : 7, { align: 'center' });
+          if (sc.L.hold > 0 && !hot) D.rect(g, BX[m.hole] + 2, sc.handY + 2, Math.round(53 * Math.min(1, sc.L.hold / 0.55)), 2, 23);
+        }
         if (sc.L.flash > 0) D.rect(g, 0, 0, E.W, E.H, 23);
       },
       on: function* (sc, res) {
         var i, ev, N = R.NAME;
         for (i = 0; i < res.ev.length; i++) {
           ev = res.ev[i];
+          if (ev.t === 'room' && ev.what === 'gun') {
+            sc.L.flash = 0.06; sfx('clang', { vol: 1.1, pitch: 1.9 });
+            sc.say('YOUR ' + N[ev.shows] + ' WAS A ' + N[ev.truth] + (ev.landed ? '. THAT WAS YOURS.' : '. HE SAW IT.')); yield 1.8;
+          }
           if (ev.t !== 'room' || ev.what !== 'cloth') continue;
           sfx('whoosh_f', { vol: 0.5, pitch: 1.6 });
           if (ev.lie) {
             sc.say(N[ev.shows] + ' WAS ' + N[ev.truth] + '. THAT WAS IT.'); sfx('seal'); yield 2.0;
             sc.say(ev.caught ? 'YOU CAUGHT IT. NOW HE SHOWS ONLY THE TRUTH' : 'NOW HE SHOWS ONLY THE TRUTH'); yield 1.4;
+            if (sc.F.room.gun === 1 && !sc.F.over) {          // he picks the gun up, walks to the bottom edge and pushes it up through the hole
+              var h = mem().hole || 'F';
+              if (sc.stage.pose) sc.stage.pose('r', 'kneel');
+              gun(sc, false); sc.L.gun = null; sfx('step'); yield 0.9;
+              if (sc.stage.pose) sc.stage.pose('r', 'idle');
+              sc.say('NOW YOU. EXACTLY ONCE.'); sfx('seal'); yield 1.6; sc.line = null;
+              yield* tapCard(sc, ['THE GUN', 'HE PUSHES IT UP THROUGH THE HOLE IN YOUR ' + N[h] + '. ONCE, HOLD THAT BUTTON INSTEAD OF TAPPING IT: THE BLOW SHOWS ' + N[h] + ' AND IS A ' + N[R.BEATS[h]] + '.', 'THE BLOW THAT PUTS HIM DOWN IS STILL THE ENDING.']);
+            }
           } else { sc.say('THE CLOTH FALLS: ' + N[ev.truth] + '. NOT THIS ONE.'); yield 1.2; }
         }
         if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F);

@@ -10,6 +10,7 @@
 //
 //   F.room = { wrap: slot or -1 (nothing wrapped), truth: 'S'|'G'|'F'|null (secret: null = it is what it shows),
 //              cloth: is the wrapped blow still in his hand, lie: (secret) is this the stage, out: has the lie been thrown,
+//              gun: 0 he has it, 1 it is yours, 2 you have fired it; gunNow: your next blow is the false one,
 //              must: this is his last stage, so he cannot fall before the lie, shows, landed, caught }
 (function (R) {
   'use strict';
@@ -22,7 +23,7 @@
       var o = F.room, s, r;
       // The room is written afresh in one fixed order, so that two stages that look alike are alike as data.
       r = F.room = { wrap: typeof o.wrap === 'number' ? o.wrap : 2, truth: kind(o.truth), keep: typeof o.keep === 'number' ? o.keep : KEEP,
-        out: !!o.out, must: !!o.must, landed: 0, caught: 0, cloth: false, lie: false, shows: null };
+        out: !!o.out, must: !!o.must, gun: o.gun | 0, gunNow: false, landed: 0, caught: 0, cloth: false, lie: false, shows: null };
       s = F.r.slots[r.wrap];
       r.cloth = !!s; r.shows = s ? s.k : null;
       if (!s) { r.wrap = -1; r.truth = null; return; }
@@ -42,13 +43,24 @@
     // In the last liar stage he cannot fall before he has lied: his sentence has to come true. (By then the player
     // knows the wrapped blow is the false one, so this gives nothing away.)
     floor: function (F, c) { var r = F.room; return (c.side === 'r' && r.must && r.lie && r.cloth) ? 1 : 0; },
+    // Your one lie (the gun he hands back once his own is out, r.gun 1): the scene or a bot sets r.gunNow before the
+    // exchange. The blow you throw shows its kind, is spent as that kind, and is truly the kind it would have beaten.
+    before: function (F, res) {
+      var r = F.room;
+      if (!r.gunNow || r.gun !== 1) { r.gunNow = false; return; }
+      var shows = res.p.k, k = R.BEATS[shows];
+      res.gun = { shows: shows, truth: k }; res.p.k = k;
+      if (k === res.r.k) { res.won = R.Rule.tieWinner(F, k); res.why = res.won ? R.Rule.tieWhy(F, k) : 'even'; }
+      else { res.won = R.BEATS[k] === res.r.k ? 'p' : 'r'; res.why = 'beats'; }
+    },
     after: function (F, res) {
       var r = F.room;
+      if (res.gun) { r.gun = 2; r.gunNow = false; res.ev.push({ t: 'room', what: 'gun', shows: res.gun.shows, truth: res.gun.truth, landed: res.won === 'p' }); }
       if (!r.cloth || res.r.slot !== r.wrap) return;
       r.cloth = false;
       var ev = { t: 'room', what: 'cloth', lie: r.lie, shows: r.shows, truth: res.r.k, landed: res.won === 'r', caught: res.won === 'p' };
       if (r.lie) {
-        r.out = true; r.landed = ev.landed ? 1 : 0; r.caught = ev.caught ? 1 : 0;
+        r.out = true; if (!r.gun) r.gun = 1; r.landed = ev.landed ? 1 : 0; r.caught = ev.caught ? 1 : 0;
         var s = F.r.slots[r.wrap]; s.k = r.shows; delete s.shows;      // from now on everything he shows is true
         res.lie = { shows: r.shows, truth: res.r.k };
       }
@@ -93,6 +105,7 @@
   function arm(st, lie) {
     var n = st.stage.n, room = st.opts.room = st.opts.room || {};
     if (st.opts.sentence !== 'liar') return st;
+    room.gun = lie.gun | 0;
     if (lie.out || !(n in lie.wraps)) { room.wrap = -1; room.out = !!lie.out; return st; }
     room.wrap = lie.wraps[n]; room.truth = n === lie.stage ? lie.truth : null;
     room.must = n === lie.stages[lie.stages.length - 1];
@@ -102,6 +115,7 @@
   // it, the lie moves to his next stage (you cannot tell); in his last stage he cannot fall before it (hook floor).
   function told(lie, F) {
     if (F.sentence !== 'liar') return lie;
+    if (F.room.gun > (lie.gun | 0)) lie.gun = F.room.gun;      // the gun, once handed over or fired, stays so
     if (F.room.out) { lie.out = true; return lie; }
     if (F.room.lie && F.over && F.over.winner === 'p' && !F.room.moved) {
       F.room.moved = true;                       // told may be called more than once for one stage
