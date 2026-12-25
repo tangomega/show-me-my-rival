@@ -5,13 +5,12 @@
   var E, Rule, sc;
   var WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
 
-  function line(res) {            // one true line about the exchange that just happened
-    var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k];
-    if (!w) return 'BOTH ' + y + '. NEXT HIT +' + res.potNow;
-    if (res.why === 'fewer') return 'BOTH ' + y + '. ' + (w === 'p' ? 'YOU HAD FEWER LEFT: ' : 'HE HAD FEWER LEFT: ') + res.dmg;
-    if (res.why === 'health') return 'BOTH ' + y + '. ' + (w === 'p' ? 'YOU ARE WEAKER: ' : 'HE IS WEAKER: ') + res.dmg;
-    if (res.why === 'steps') return 'YOUR ' + y + ' BEAT HIS ' + h + ': HE IS THROWN BACK';
-    return w === 'p' ? 'YOUR ' + y + ' BEAT HIS ' + h + ': ' + res.dmg : 'HIS ' + h + ' BEAT YOUR ' + y + ': ' + res.dmg;
+  function line(res) {            // one true line about the exchange that just happened, short enough for the screen
+    var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k], n = res.force === undefined ? res.dmg : res.force, tie = res.p.k === res.r.k;
+    if (!w) return 'BOTH ' + y + ': EVEN. NEXT HIT +' + res.potNow;
+    var tail = res.steps ? 'HE IS THROWN BACK' : (w === 'p' ? 'HE TAKES ' : 'YOU TAKE ') + n;
+    if (tie) return 'BOTH ' + y + '. ' + (res.why === 'health' ? (w === 'p' ? 'YOU ARE NEARER FALLING' : 'HE IS NEARER FALLING') : (w === 'p' ? 'YOU HAD FEWER' : 'HE HAD FEWER')) + ': ' + tail;
+    return (w === 'p' ? y + ' BEATS ' + h : h + ' BEATS ' + y) + ': ' + tail;
   }
   function leftOf(F, side) { return [Rule.left(F, side, 'S'), Rule.left(F, side, 'G'), Rule.left(F, side, 'F')]; }
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
@@ -40,7 +39,7 @@
     }
     if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
     while (!F.over) {
-      var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) };
+      var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0), tremble: def.tremble || 0 };
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
       sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
@@ -99,7 +98,7 @@
     if (sc.F.over) return;
     if (res.p.k === res.r.k && !seen.tie) {
       seen.tie = true;
-      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF THAT BLOW LEFT WINS IT. IF THAT IS EVEN, WHOEVER HAS LESS HEALTH. IF THAT IS EVEN TOO, THE NEXT HIT IS 2 HARDER.', 'EVERY BUTTON SAYS WHO WOULD TAKE ITS TIE.'], { head: true, tap: true });
+      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF IT LEFT WINS. THEN WHOEVER IS CLOSER TO FALLING.', 'EVERY BUTTON SAYS WHO TAKES ITS TIE.'], { head: true, tap: true });
     } else if (res.torn && !seen.tear) {
       seen.tear = true;
       yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS UNTIL A FIRE MENDS THEM.'], { head: true, tap: true });
@@ -144,9 +143,9 @@
       args = args || {};
       var def = R.Fights.get(args.fight) || R.Fights.get('kiln'), G = R.Game, run = G.run, row = R.Ladder[def.row || 3] || {};
       if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
-      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = Math.max(1, def.hpR - ((run && !args.F && run.hpRNext) || 0));
+      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = Math.max(1, def.hpR - ((run && !args.F && run.hpRNext) || 0)) + ((run && !def.seven && run.deaths) || 0);
       sc.def = def;
-      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.roomFor ? def.roomFor(run, G.rng) : def.room, p: { hp: (run && run.hpNext) || undefined, max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears } });
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.roomFor ? def.roomFor(run, G.rng) : def.room, p: { hp: (run && run.hpNext) || undefined, max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears }, r: { marks: (run && run.his) || undefined } });
       if (run && !args.F) { run.hpNext = null; run.hpRNext = 0; }
       sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
       sc.view = see(sc.F); sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
@@ -157,6 +156,7 @@
       if (lib) so.place = def.look;
       sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
+      if (R.Karma && R.Karma.dress && R.Game.run) R.Karma.dress(sc.stage, R.Game.run.endings);      // his body carries the kills and betrayals so far
       sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
       if (def.enter) def.enter(sc);
       sc.co = E.co(main);
@@ -181,7 +181,7 @@
         R.Hud.his(g, vw, sc.lag.r, Rule);
         R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
         R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
-        if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
+        if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight) R.Book.drawFight(g, sc);
       if (def.over && sc.hud) def.over(g, sc);          // drawn over the bars and buttons (the liar's cloth and the hole)
@@ -209,7 +209,7 @@
   };
   function markColour(k) {
     var F = sc.view; if (F.p.tears[k] > 0) return 7;
-    if (F.p.marks[k] > 0) return (R.Karma && R.Karma.colour) ? R.Karma.colour(k, F.p.marks[k]) : (k === 'S' ? 18 : k === 'G' ? 27 : 29);
+    if (F.p.marks[k] > 0) return (R.Karma && R.Karma.colour) ? R.Karma.colour(k, F.p.marks[k]) : (k === 'S' ? 10 : k === 'G' ? 27 : 29);
     return 0;
   }
   R.Scenes = R.Scenes || {};

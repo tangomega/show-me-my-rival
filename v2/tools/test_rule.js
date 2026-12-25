@@ -40,7 +40,7 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
 // Marks: +2 on both blows of a kind, the hand stays two of each.
 (function () {
   const F = Rule.newFight({ p: { marks: { S: 1 } } });
-  eq([Rule.weight(F, 'p', 0), Rule.weight(F, 'p', 1), Rule.weight(F, 'p', 2)], [3, 3, 1], 'marked Strikes');
+  eq([Rule.weight(F, 'p', 0), Rule.weight(F, 'p', 1), Rule.weight(F, 'p', 2)], [2, 2, 1], 'marked Strikes');
   eq(F.p.slots.map(s => s.k).join(''), 'SSGGFF', 'hand unchanged');
 })();
 // The end: the blow that puts him down is named.

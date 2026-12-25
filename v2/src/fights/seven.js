@@ -73,7 +73,8 @@
     };
     def.outro = function* (sc, over) {
       if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }      // the tear shuts on him and leaves a scar
-      if (base && base.outro && lastOne) yield* base.outro(sc, over);
+      if (base && base.outro && lastOne) yield* base.outro(sc, over);                      // a form with its own last scene unmasks him itself
+      else if (lastOne && R.Unmask && R.Unmask.play) { sc.hud = false; yield* R.Unmask.play(sc, {}); sc.hud = true; }      // every won fight 7 ends with the mask coming off
     };
     built = sv.n;
     return def;
@@ -142,12 +143,14 @@
       E.go('card', { head: 'HE HAS YOU', lines: ['YOU GET UP WHERE THIS STAGE BEGAN.', 'HE KEEPS WHAT HE LEARNED.'], button: 'AGAIN', next: G.startFight, music: 'death' });
       return;
     }
-    if (sv.n < plan.stages.length) {
+    // A pure duel: if you cut him at one of his falls, the mask is cracked and the seventh stage stays shut.
+    var shut = plan.form === 'duel' && plan.pure && run.duelCuts > 0 && sv.n === 6;
+    if (sv.n < plan.stages.length && !shut) {
       sv.carry = S.rest(F); sv.n++; sv.falls = 0; sv.fallen = 0; run.rises = 0; G.save();
       G.startFight(); return;
     }
     run.seven = null;
-    G.fightDone(def, over, ending, F);
+    G.fightDone(def, over, ending || (shut ? { blow: over.finisher, cost: 0 } : null), F);
   }
 
   R.Fights.add(def);
