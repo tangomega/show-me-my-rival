@@ -81,8 +81,19 @@
   var heRise  = P(HE, { x: 72, y: 29, t: 44, tw: 0.3, h: 2, af: [-40, -30], ab: [-110, -96], b: 96, lf: [18, 0], lb: [-18, 0], c: -60, cl: 0.9 });
   var heCarry = P(HE, { x: 66, y: 38, t: 56, tw: 0.3, h: 8, af: [-46, -30], ab: [-116, -100], b: 96, lf: [15, 0], lb: [-15, 0], c: -96, cl: 1 });     // he stands again, bent, and it stays on him
 
+  var BOW = [0, -30];                                                                          // where the row looks: down into the hole
+  // the place it leaves: the open grave, and the coffin on the back of whoever carries it (f: which way he looks)
+  (B.after = B.after || {}).wake = {
+    back: function (D) { sky(D); mourners(D, BOW[0], BOW[1]); ground(D, 2); },
+    carried: function (D, k, f, E) {
+      var a = M.atan2(k.chest[1] - k.back[1] + 14, (k.chest[0] - k.back[0]) || f) / DEG, x, y, e; a = f > 0 ? M.max(50, M.min(100, a)) : M.max(80, M.min(130, a < 0 ? a + 360 : a));
+      x = k.back[0] - f * 15; y = k.back[1] + 6; coffin(D, x, y, a, 1, E);
+      e = at(x, y, a, 1, f * 17, 15); D.line(e[0], e[1], k.chest[0], k.chest[1], 5, 'red');
+    }
+  };
+
   R.Beats.moments.wake = function (o) {
-    var E = o && o.ending, shots = [], BOW = [0, -30];                                        // where the row looks: down into the hole
+    var E = o && o.ending, shots = [];
     function S(d, s) { s.d = d; shots.push(s); }
     function scene(D, look, open, out) { sky(D); mourners(D, look[0], look[1]); if (!open || out) candles(D, out); ground(D, open); }
     // the coffin lying along his bent back, and the strap that comes from it over the shoulder into his fist

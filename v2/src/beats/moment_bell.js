@@ -82,6 +82,12 @@
   function feet(p) { var r = p.r * DEG, l = 66; return [p.x + (p.f || 1) * M.sin(r) * l, p.y * 1.44 - M.cos(r) * l]; }
   var OFF = { x: 0, y: 900 };
 
+  // the place it leaves, for the rest of the fight: back(D), under(D), over(D), each as the place's own
+  (B.after = B.after || {}).bell = {
+    back: function (D) { bottom(D); bell(D, REST, 24); coils(D, 94, 0); },
+    over: function (D) { ground(D); }
+  };
+
   R.Beats.moments.bell = function (o) {
     var shots = [], b, h, y;
     function S(d, s) { s.d = d; s.hide = { you: !s.you, he: !s.he }; s.you = s.you || OFF; s.he = s.he || OFF; shots.push(s); return s; }

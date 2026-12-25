@@ -106,6 +106,7 @@
 
   // ---------------------------------------------------------------- the sword: broad, broken once and put together with an iron sleeve. Laid pixel by pixel on an even slope
   function sword(K, B) {
+    if (R.Art.bareYou7) return;      // 2.0, bare hands: your hands are empty too
     var D = C.D, L = K.L, c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1], n, w = M.round((K.bn && K.bm && K.bn / K.bm < 2.1 && K.bm / K.bn < 2.1 ? 2.9 : 2.2) * D), st = K.bm > K.bn, a = st ? K.bm : K.bn, b = st ? K.bn : K.bm, sx = c < 0 ? -1 : 1, sy = s < 0 ? 1 : -1, bx, by, i, k, q, X, Y, m, whole = B.blade / (L || 1), q0, t;
     if (L < 2) return; n = M.round(L * D * M.max(M.abs(c), M.abs(s))); bx = M.floor(C.X0 + x * D); by = M.floor(C.Y0 - y * D); C.next(); m = M.round(n * M.min(1, whole) * 0.52); if (w < 2) w = 2;
     if (s < -0.9 && whole > 1.16) t = 0; else t = M.round(2 * D);                                              // t: the point. None while it stands in the ground

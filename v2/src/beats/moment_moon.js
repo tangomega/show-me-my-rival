@@ -64,8 +64,15 @@
   var LIFT = { x: -34, y: 26, f: -1, t: 64, tw: 0.5, h: 14, af: [-40, -64], ab: [-110, -80], b: -152, bl: 36, lf: [17, 0], lb: [-20, 0], c: -132, cl: 1 };
   var BACK = P(LIFT, { x: -24, y: 38, t: 80, h: 4, af: [-40, 10], b: 74, bl: 38, lf: [14, 0], lb: [-15, 0], c: -100, cl: 0.9 });
 
+  // how the cut left it, by the last ending: a kill parts it wide, a betrayal pushes it out of true
+  function cutOf(e) { return { gap: e === 'S' ? 26 : e === 'G' ? 10 : 16, slip: e === 'F' ? 44 : 26 }; }
+  // the place it leaves
+  (B.after = B.after || {}).moon = {
+    back: function (D, cam, e) { var c = cutOf(e); D.fill('paper'); moon(D, -12, 134, 104, c.gap, c.slip); field(D, cam, { flat: [[-60, 30], [60, 30]] }); }
+  };
+
   B.moments.moon = function (o) {
-    var H = (o && o.H) || 240, W = (o && o.W) || 180, e = o && o.ending, gap = e === 'S' ? 26 : e === 'G' ? 10 : 16, slip = e === 'F' ? 44 : 26, shots = [], none = { you: true, he: true };
+    var H = (o && o.H) || 240, W = (o && o.W) || 180, ct = cutOf(o && o.ending), gap = ct.gap, slip = ct.slip, shots = [], none = { you: true, he: true };
     function at(cam, px, py) { return [cam.x + (px - W / 2) / cam.z, cam.y + (H * 0.56 - py) / cam.z]; }   // a place in the picture -> the world
     function sky(mx, my, r, g, s, fo) { return function (D, cam) { D.fill('paper'); moon(D, mx, my, r, g, s); field(D, cam, fo); }; }
     function cut(fo) { return sky(-12, 134, 104, gap, slip, fo); }                                             // the changed place
