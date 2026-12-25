@@ -43,14 +43,16 @@
         R.Fire.offer(fire.room).forEach(function (id) { list.push({ id: id, label: EDGE[id].label, sub: EDGE[id].sub }); });
         R.MOVES.forEach(function (k) { if (tears[k] > 0) list.push({ id: 'mend' + k, label: 'MEND', sub: 'YOUR ' + NAME[k] + ' IS WHOLE AGAIN', c: Book.COL[k] }); });
         f.pages.forEach(function (k) { list.push({ id: 'burn' + k, label: 'BURN HIS PAGE', sub: 'HIS ' + NAME[Book.answer(k)] + ' LOSES ITS +' + C.page, c: 11 }); });
+        list.push({ id: 'none', label: 'TAKE NOTHING', small: true });
       } else {
         R.MOVES.forEach(function (k) { if (step === 'up' || k !== fire.upK) list.push({ id: k, label: 'YOUR ' + NAME[k], sub: step === 'up' ? 'HITS ' + C.leanUp + ' HARDER' : 'HITS ' + C.leanDown + ' LIGHTER', c: Book.COL[k] }); });
         list.push({ id: 'back', label: 'BACK' });
       }
       fire.head = step === 'top' ? (fire.room === 'seven' ? 'TAKE ONE. IT LASTS TO THE END.' : 'TAKE ONE. IT LASTS ONE FIGHT.') : step === 'up' ? 'WHICH HITS HARDER?' : 'AND WHICH LIGHTER?';
-      y = 126; n = list.length;                             // up to five cards fit whole; more (rare) are drawn lower
-      var h = Math.min(30, Math.floor((R.Engine.H - y - (step === 'top' && f.banked > 0 ? 28 : 6)) / n) - 3);
-      for (i = 0; i < n; i++) { list[i].x = 10; list[i].w = 160; list[i].y = y; list[i].h = h; y += h + 3; }
+      y = 126; n = list.length; if (step === 'top') n--;     // TAKE NOTHING is a low bar under the cards
+                                  // up to five cards fit whole; more (rare) are drawn lower
+      var h = Math.min(30, Math.floor((R.Engine.H - y - (step === 'top' ? (f.banked > 0 ? 47 : 25) : 6)) / n) - 3);
+      for (i = 0; i < list.length; i++) { list[i].x = 10; list[i].w = 160; list[i].y = y; list[i].h = list[i].small ? 16 : h; y += list[i].h + 3; }
       fire.b = list; fire.foot = y;
     },
     draw: function (g) {
@@ -83,6 +85,7 @@
       if (id === 'back') return fire.set(fire.step === 'down' ? 'up' : 'top');
       if (fire.step === 'up') { fire.upK = id; return fire.set('down'); }
       if (fire.step === 'down') { Book.pick({ id: 'lean', up: fire.upK, down: id }); return fire.done([R.Fire.say(Book.picked()) + '.'], { pick: 'lean', mended: null }); }
+      if (id === 'none') return fire.done(['YOU TAKE NOTHING FROM THIS FIRE.'], { pick: null, mended: null });
       if (id === 'lean') return fire.set('up');
       if (id.slice(0, 4) === 'mend') { run.tears[k] = 0; R.Game.save(); sfx('seal'); return fire.done(['YOUR ' + NAME[k] + ' IS WHOLE AGAIN.'], { pick: 'mend', mended: k }); }
       if (id.slice(0, 4) === 'burn') { Book.burnAt(k); sfx('guard_break'); return fire.done(['HIS PAGE ON YOUR ' + NAME[k] + ' BURNS.'], { pick: 'burn', mended: null }); }

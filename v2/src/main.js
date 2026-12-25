@@ -15,7 +15,7 @@
     resumable: function () { var r = R.Save.data.run; return !!(r && r.order && r.fight < r.order.length && !r.over); },
     newRun: function () {
       var m = R.Save.data.meta; m.runs = (m.runs || 0) + 1;
-      G.run = { n: m.runs, fight: 0, order: (G.order || ORDER).slice(), endings: [], marks: zero(), tears: zero(), rises: 0, F: null, sealed: null, over: false, hpNext: null, hpRNext: 0 };
+      G.run = { n: m.runs, fight: 0, order: (G.order || ORDER).slice(), endings: [], marks: zero(), tears: zero(), rises: 0, F: null, sealed: null, over: false, hpNext: null, hpLess: 0, hpRNext: 0 };
       G.save();
       R.Bus.emit('run.start', { run: G.run.n, rules: R.RULES_VERSION, t: Date.now() });
       G.startFight();
@@ -32,14 +32,14 @@
       }
       var in0 = run.tears || zero(), t1 = F.p.tears;      // a torn blow heals with the next fight won; what this fight tore goes along
       run.tears = { S: Math.max(0, t1.S - in0.S), G: Math.max(0, t1.G - in0.G), F: Math.max(0, t1.F - in0.F) };
-      if (ending && ending.cost) { if (ending.cost.side === 'p') run.hpNext = Math.max(1, R.Cfg.hpP - ending.cost.hp); else run.hpRNext = ending.cost.hp; }
+      if (ending && ending.cost) { if (ending.cost.side === 'p') run.hpLess = ending.cost.hp; else run.hpRNext = ending.cost.hp; }
       if (ending) { run.endings.push(ending.blow); run.marks = G.capped((R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings), 3); run.his = G.hisOf(run.endings); }
       run.fight++; run.rises = 0;
       if (run.fight >= run.order.length) {
         run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
         R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
         var fl = run.falls || 0, one = run.order.length === 1 && def.form && !def.seven;      // a single stage opened by ?fight=: say only what is true
-        E.go('card', { head: 'HE IS DOWN', lines: one ? ['STAGE ' + (def.stage || 1) + ' OF ' + (def.name || 'FIGHT 7') + ' IS WON.', def.form === 'hunt' && R.HuntStages && R.HuntStages.tally ? R.HuntStages.tally(fl) : fl ? 'YOU FELL ' + fl + (fl === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'] : ['SIX ROOMS AND THE ONE WHO WAITED.', 'WHAT YOU DID: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        E.go('card', { head: 'HE IS DOWN', lines: one ? ['STAGE ' + (def.stage || 1) + ' OF ' + (def.name || 'FIGHT 7') + ' IS WON.', def.form === 'hunt' && R.HuntStages && R.HuntStages.tally ? R.HuntStages.tally(fl) : fl ? 'YOU FELL ' + fl + (fl === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'] : ['SIX ROOMS AND THE ONE WHO WAITED.', 'YOUR LAST BLOWS: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')].concat(ending && R.Karma && R.Karma.TEXT.last[def.form] ? [R.Karma.TEXT.last[def.form][ending.blow]] : []), button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
         return;
       }
       G.save(); G.fire();
@@ -56,7 +56,7 @@
       G.save();
       var show = function (more, what) {
         R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: what ? what.mended : torn, pick: what ? what.pick : null });
-        E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: (pick ? [] : [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.']).concat(more || [], ['HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
+        E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: (pick ? [] : [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.']).concat(more || [], [R.Karma && R.Karma.TEXT.fire[run.endings[run.endings.length - 1]] || 'HE SITS ACROSS FROM YOU.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
       if (pick) R.Book.atFire(show); else show();
     }
   };

@@ -107,6 +107,8 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   F = start([5], 2); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 1], 'at 2 health it is allowed and costs 1');
   Rule.resolve(F, 'S', 'F'); eq(F.p.hp, 1, 'the price never kills');
   F = start([5], 1); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 0], 'at 1 health it is free');
+  // the tie a button shows is the tie that is played, also when somebody lets go
+  { const g = R.RNG.create(31); let bad = 0, seen = 0; for (let q = 0; q < 400; q++) { const T = Rule.newFight({}); for (let t = 0; t < 14 && !T.over; t++) { for (const k of R.MOVES) if (Rule.can(T, 'p', k) && Rule.can(T, 'r', k)) { const w = Rule.tieShown(T, k), x = Rule.peek(T, k, k); if (x.let.p || x.let.r) seen++; if (x.won !== w) bad++; } const l = Rule.legal(T, 'p'), m = Rule.legal(T, 'r'); Rule.resolve(T, l[g.int(l.length)], m[g.int(m.length)]); } } eq([bad, seen > 100], [0, true], 'the shown tie is the played tie'); }
   Rule.sentence('t.hold', { letgo: (G, c) => c.k === 'S' ? false : undefined });
   F = start([0, 2]); F.sentence = 't.hold'; eq(lets(F), '', 'a form holds one of the two blows: he may not drop it');
   F = start([2, 4]); F.sentence = 't.hold'; eq(lets(F), 'S', 'without that blow he may');

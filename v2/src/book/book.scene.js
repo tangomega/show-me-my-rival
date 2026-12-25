@@ -24,7 +24,7 @@
     var say = Book.say(res), seen = R.Save.data.seen, i, e, wrote = null, turned = null, pg;
     if (sc.F.over || !sc.F.book) return;
     pg = res.won === 'r' ? sc.F.book.pages[R.BEATS[res.r.k]] : null;      // his blow that landed was the answer of a page: it is felt
-    if (pg && pg.st === 'open' && !say) { sc.bookFlash = 1; sfx('type'); try { R.Engine.shake(2, 0.25); } catch (e2) { /* no engine */ } sc.say('HE READ THAT: ' + R.Cfg.book.page + ' HARDER'); yield 0.8; }
+    if (pg && pg.st === 'open' && !say) { sc.bookFlash = 1; sfx('type'); try { R.Engine.shake(2, 0.25); } catch (e2) { /* no engine */ } sc.say('HIS PAGE ON YOUR ' + NAME[R.BEATS[res.r.k]] + ': THAT HIT ' + R.Cfg.book.page + ' HARDER'); yield 0.8; }
     if (!say) return;
     for (i = 0; i < res.ev.length; i++) { e = res.ev[i]; if (e.t === 'book' && e.what === 'write') wrote = e; if (e.t === 'book' && e.what === 'turn') turned = e; }
     sc.bookFlash = 1;                                                  // the fight scene has just shown Book.say(res)

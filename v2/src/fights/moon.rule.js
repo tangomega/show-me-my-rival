@@ -16,7 +16,7 @@
       if (o.side === 'r') return o.k === k ? o.w * 2 : 1;
       return o.k === k ? Math.min(o.w, F.r.hp - 1 - F.pot) : o.w;   // below 0 only to cancel a waiting tie bonus
     },
-    face: function (F, o) { return at(F) === o.k ? { n: o.w, word: 'REPEAT' } : null; },      // why this number is held down
+    face: function (F, o) { return at(F) === o.k ? { n: o.w, foot: 'NO KILL' } : null; },      // why this number is held down
     hit: function (F, res) {
       var k = at(F);
       if (k && res.won === 'p' && res.p.k === k && F.r.hp - res.dmg <= 1) res.ev.push({ t: 'room', what: 'repeat' });
