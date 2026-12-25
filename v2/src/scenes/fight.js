@@ -17,6 +17,8 @@
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
   function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
 
+  // A form whose state holds a secret (the liar) hands in def.see(F): what may be drawn. Everything shown goes through it.
+  function see(F) { return sc.def.see ? sc.def.see(F) : F; }
   function* wait(sec) { yield sec; }
   function* tap() { sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; }
   function* card(lines, o) { sc.cardLines = lines; sc.cardOpt = o || { tap: true }; yield 0.25; yield* tap(); sc.cardLines = null; sfx('select'); }
@@ -33,25 +35,26 @@
         seen.rule = true;
       }
       if (s && s.text) yield* card([def.name, s.text], { head: true, tap: true });
+      if (def.ready) yield* def.ready(sc);
     }
     while (!F.over) {
-      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : R.Mind.choose(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
+      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose || R.Mind.choose)(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
       sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
       sc.picking = false;
       var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
-      sc.view = Rule.clone(F);
+      sc.view = Rule.clone(see(F));
       var res = Rule.resolve(F, pk, sealed.slot);
       sc.sealed = null; sc.pressed = null; G.saveFight(F, null);
       before.p.k = res.p.k; before.p.slot = res.p.slot; before.r.k = res.r.k; before.r.slot = res.r.slot;
       R.Bus.emit('exchange', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0,
         turn: res.turn, p: before.p, r: before.r, win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: ms, res: res, F: F });
       yield* show(res);
-      sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
-      if (sc.stage.setHand) sc.stage.setHand(F.r.slots);
+      sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (def.on) yield* def.on(sc, res);
-      sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       yield* lessons(res);
     }
     yield* finish(F.over);
@@ -137,14 +140,14 @@
       if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
       var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = def.hpR;
       sc.def = def;
-      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.room, p: { marks: run && run.marks, tears: run && run.tears } });
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.roomFor ? def.roomFor(run, G.rng) : def.room, p: { marks: run && run.marks, tears: run && run.tears } });
       sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
-      sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
+      sc.view = see(sc.F); sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
       sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
       sc.handY = E.H - 90; sc.handH = 88 - (E.safe ? Math.min(8, E.safe.bottom || 0) : 0);
       var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
       sc.stage = (R.Beats && R.Beats.stage && !args.plain) ? R.Beats.stage(so) : R.Stage0.stage(so);
-      if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
+      if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
       if (def.enter) def.enter(sc);
       sc.co = E.co(main);
@@ -171,6 +174,7 @@
         R.Hud.hand(g, sc.view, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      if (def.over && sc.hud) def.over(g, sc);          // drawn over the bars and buttons (the liar's cloth and the hole)
       if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
     },
     down: function (x, y) {
