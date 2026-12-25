@@ -4,7 +4,7 @@
 //   1. from the first game's src/: core/rng.js, art/palette.js, art/pix.js, art/font.js, art/fx.js, audio/*.js
 //      (audio.js first), core/engine.js. They are used as they are, under the same global RIVAL.
 //   2. from v2/src/: core/ (save.js, config.js, bus.js, rule.js, mind.js, then the rest), then every *.rule.js of
-//      fights/, then art/, audio/, beats/, karma/, book/, record/, fights/ (the rest), scenes/, each alphabetical,
+//      fights/, book/, karma/ and record/, then art/, audio/, beats/, karma/, book/, record/, fights/ (the rest), scenes/, each alphabetical,
 //      then main.js. A new file in one of these folders is picked up without touching this script.
 'use strict';
 const fs = require('fs');
@@ -24,8 +24,8 @@ const CORE = ['save.js', 'config.js', 'bus.js', 'rule.js', 'mind.js'];
 const files = [].concat(
   ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js'].map(f => path.join(old, f)), oldAudio, [path.join(old, 'core/engine.js')],
   CORE.map(f => path.join(src, 'core', f)), ls(path.join(src, 'core'), f => !CORE.includes(f)),
-  ls(path.join(src, 'fights'), f => f.endsWith('.rule.js')),
-  ls(path.join(src, 'art')), ls(path.join(src, 'audio')), ls(path.join(src, 'beats')), ls(path.join(src, 'karma')), ls(path.join(src, 'book')), ls(path.join(src, 'record')),
+  ['fights', 'book', 'karma', 'record'].reduce((a, d) => a.concat(ls(path.join(src, d), f => f.endsWith('.rule.js'))), []),
+  ls(path.join(src, 'art')), ls(path.join(src, 'audio')), ls(path.join(src, 'beats')), ls(path.join(src, 'karma'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'book'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'record'), f => !f.endsWith('.rule.js')),
   ls(path.join(src, 'fights'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'scenes')), [path.join(src, 'main.js')]);
 
 const parts = [];

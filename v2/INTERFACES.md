@@ -122,6 +122,10 @@ R.Fights.add({
   draw: function (g, sc) {},     // optional, each frame over the stage picture (room state such as the road's steps)
   on: function* (sc, res) {},    // optional, after each exchange has been shown: play room events (a beating)
   outro: function* (sc, over) {} // optional, after the last blow, before the ending
+  choose: function (F, rng, {depth, skill}) -> { slot },   // optional: his choice, instead of R.Mind.choose
+  view: function (F) -> F',      // optional: the state the bars and buttons are drawn from (the liar's covered blade)
+  done: function (over, ending, F) {},   // optional: called instead of R.Game.fightDone when the fight is over
+  look: 'kiln',                  // the move library's place; without it the plain stage and `place` are used
 });
 E.go('fight', { fight:'kiln' })
 ```
@@ -141,19 +145,78 @@ stage.pose(who, name)      // optional: 'down', 'kneel', 'rise' for endings and 
 ```
 `g` is the engine's 2D canvas context of the 180 × `E.H` buffer. Colours are palette numbers of `R.Pal`.
 
-### Karma: the blow that puts him down is the ending (planned, karma thread)
+### Karma: the blow that puts him down is the ending: `v2/src/karma/karma.js` (built, karma thread)
 
 When a fight ends with the Rival down, the scene calls, if present:
 ```
-ending = yield* R.Karma.ending(sc, { blow:F.over.finisher, room:id, endings:[earlier 'S'|'G'|'F'] })   // -> { blow, cost }
+ending = yield* R.Karma.ending(sc, { blow:F.over.finisher, room:id, endings:[earlier 'S'|'G'|'F'] })
+         // -> { blow, cost: null | { side:'p'|'r', hp:3 } }
+R.Karma.draw(g, sc)                              // each frame after the scene's own picture; draws only while an ending plays
 R.Karma.marks(endings) -> { S:n, G:n, F:n }      // marks on the player's hand for the next fight
-R.Karma.colour(kind, n) -> palette number        // how a marked blow is drawn
+R.Karma.colour(kind, n) -> palette number        // how a blow of that kind with n marks is drawn
+R.Karma.lean(endings) -> 'S'|'G'|'F'|null        // the kind there is most of, the later one in a tie
+R.Karma.drawMask(g, x, y, endings, t, k)         // his mask close, 40 x 50: a crack per kill, a longer smile per betrayal, eyes a line wider per mercy
+R.Karma.drawMaskMarks(g, x, y, endings)          // the same small on his body; (x, y) is between the eyes of the mask
 ```
+- A Strike kills, a Guard spares, a Feint betrays. Nothing is picked. A mercy needs `sc.held` while he gets up (2.4 seconds, he sinks again at half that speed) and never ends without it.
+- While it plays, karma sets `sc.hud = false` and gives it back. It uses `sc.F`, `sc.rect`, `sc.handY`, `sc.handH`, `sc.held`, `sc.stage.pose('r', 'kneel'|'rise'|'down')` and `R.Engine.time` (or `sc.clock()` if the scene has one).
+- `cost` is for the run to apply, because health is per fight: `{side:'p', hp:3}` after a mercy (during the hold `sc.F.p.hp` already drops by 3 for the eye, never below 1), `{side:'r', hp:3}` after a betrayal: he starts the next fight with 3 less.
+- `'karma.ending' { blow, room, endings (with this one), cost }` goes over `R.Bus` at the moment the mark is made.
+- `node v2/tools/test_karma.js` and `node v2/tools/film_karma.js` check and picture it without the scene.
+
 Without `R.Karma` the scene shows one plain card and takes `blow` as the ending. The scene draws the six blows.
+
+### The book: `v2/src/book/` (built; rule sheet v3, "The book")
+
+He writes a page when two blows of yours that land one after the other are of one kind (what he lands in between does not count). His answer to that kind then hits 2 harder. Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page is banked for fight 7 (one sure hit of 3 each, three at most). At a fire you may burn a page he holds; that fire then heals 2 less. Two pages go with him into the next run.
+
+`book.rule.js` is pure and is loaded by `load.js`. It wraps `R.Rule.resolve` and `R.Rule.peek` once; a fight without `F.book` is untouched. The page weights are slot bonuses, so `R.Rule.weight` already shows them on the buttons and on his blades, and the Rival's mind sees a page coming when it looks ahead. A sentence that moves a blow into the other hand should set that slot's `bonus` to 0.
+
+```
+F.book = { row:null|kind, pages:{ S|G|F: null | { st:'open'|'turned', cracks, from:'fight'|'held' } }, cashed?:[3,3] }
+events in res.ev: {t:'book', what:'write'|'crack'|'turn', k (your kind), a (his answer), n}
+R.Book.pages(F) -> [{ k, a, st, cracks, need, bonus, from }]      // facts for the screen
+R.Book.wouldWrite(F, kind) -> bool      // this kind, landing now, would be written (for a mark on the button)
+R.Book.say(res) -> [line, line] | null  // what the book did in this exchange, for the scene's one line of text
+R.Book.draw(g, F, x, y) -> width        // the strip of pages, one leaf of 18 x 12 each
+R.Book.fire() -> { pages:[kinds he holds], cost:2, banked:n }     // for the fire scene
+R.Book.burnAt(kind) -> 2 | 0            // burns it; the fire scene heals that much less
+R.Book.text                             // every word of the book
+R.Cfg.book = { page:2, turned:1, cracks:2, burn:2, sure:3, sureMax:3, carry:2 }     // F.cfg.book may override in a fight
+```
+`book.run.js` does the rest by itself on `R.Bus`: `run.start` (he brings the carried pages), `fight.start` (puts `F.book` into `e.F`; in the first stage of fight 7 it cashes the banked pages and sets `e.F.book.cashed = [3, 3]` for the scene to play before the first exchange), `exchange` and `fight.end` (what he wrote he keeps, also when he won; what you turned is banked), `run.end`. It keeps `R.Save.data.book`. **The fight scene must send `fight.start` with the live `F` before the first exchange**, and `exchange` with the live `F`.
+
+`book.scene.js` is the book on screen, called by the fight scene and the run if it is in the build: `yield* R.Book.begin(sc)` before the first exchange (a burnt page's cost, the sure hits, the pages he brings), `yield* R.Book.after(sc, res)` after an exchange (the first-time cards), `R.Book.drawFight(g, sc)` (the strip at x 122, `def.bookY` moves it down, and a note on each button: HE WRITES, HE READ IT, CRACKS IT, YOURS +1), and `R.Book.atFire(next)`, which shows the scene `bookfire` if he holds a page and then calls `next(lines)` with lines for the fire's card. A burnt page costs 2 health at the start of the next fight until that fight is won (`F.book.owed`). The sure hits of fight 7 come again each time its first stage begins again.
+
+Tools: `node v2/tools/test_book.js`, and `node v2/tools/lab_book.js n=400 fights=1,3,6,7` for bots with the book in.
 
 ### Audio
 
 `R.Audio` of the first game, as it is: `R.Audio.sfx(name, {vol, pitch})`, `R.Audio.music(name|null, fadeSec)`. The fight scene calls `R.Audio.music(def.music)` and falls back to `'boss'` if that cue is unknown, `R.Audio.music(null)` before a last blow, and, if they exist, `R.Audio.prowl(0..3)` by distance and `R.Audio.pummel(bool)` around a beating in the hunt, and `R.Audio.accent()` to place a hit on the music's next accent. New audio files go to `src/audio/` (first game) or `v2/src/audio/`; both are in the 2.0 build.
+
+#### The music of 2.0 (built, music thread)
+
+`src/audio/` holds the first game's newer sound engine (`audio.js` with its kit `R.Audio._kit`, `fight.js`, `impact.js`, `hunt.js`, `hunt_music.js`), the same files as on the branches of the first game. No file may depend on the order in which the build loads them beyond "audio.js first".
+
+| Cue | Fight | What plays |
+|---|---|---|
+| `kiln` `nave` `bell` `wake` `feast` `moon` | fights 1 to 6 | one motif on the room's instrument (anvil, organ pipe, bronze bell, one plucked string, struck glass, bowed string), 70 to 88 beats a minute. `R.Audio.intensity(x)` above 0.6 is the break: a second layer joins |
+| `hunt1` .. `hunt5` | the hunt, by stage | recorded drums and guitar (see `v2/SAMPLES.md`), 120 to 130 beats a minute, stage 4 (bare hands) 84 |
+| `duel` | the duel | a drum and low strings in a slow three |
+| `liar` | the liar | a waltz |
+| `cruel` | the Cruel | almost nothing: air and a tone |
+
+```
+R.Audio.accent(most, tight) -> seconds until the music's next strong beat, 0 if that is more than `most` (default 0.6) away or there is no beat.
+                               tight: the next step of the music's grid instead. Delay the hit of a beat by this much.
+R.Audio.prowl(0..3)         the hunt: 0 far (only kick and cymbal reach you) .. 3 at your back (no gap left)
+R.Audio.pummel(on)          the hunt: true, he has you: the riff stops and each of his blows strikes the guitars. 2: silence under it. false: the riff returns
+R.Audio.stagger()           the hunt: your blow landed, the guitars miss one beat
+R.Audio.windup(on)          the duel: true, silence within 60 ms (the held breath before a blow). false: the music returns on the next beat
+R.Audio.lie()               the liar: the next bar has two beats instead of three
+R.Audio.sour(0..10)         the Cruel: how far out of tune the room is. One step for each turn he loses. It stays until set again, so call sour(0) when the fight starts
+```
+Every call is safe when its music is not playing. Tools: `node v2/tools/test_music.js` (all 14 cues in a browser without speakers), `node v2/tools/render_audio.js hunt`, `node v2/tools/render_rooms.js`, `node v2/tools/render_bosses.js all` (measure loudness on full speakers and on a phone, and write WAV files to `v2/tools/out/audio/`), `node v2/tools/make_samples.js` (cuts the recordings).
 
 ### The run: `v2/src/main.js`
 
@@ -165,8 +228,10 @@ The first playable is: title → the Kiln → a fire → the first stage of the 
 ## Tools
 
 ```
-node v2/tools/build.js              // writes v2/index.html
+node v2/tools/build.js              // writes v2/index.html (built, not tracked in git: never commit it)
 node v2/tools/test_rule.js          // the rule against the rule sheet
+node v2/tools/test_book.js          // the book against the rule sheet
 node v2/tools/lab.js sentence=kiln n=400 skill=0.4 hpR=22     // bots on the real rule code
-node v2/tools/test_play.js          // plays the built page in a browser with real taps (planned)
+node v2/tools/test_play.js          // plays the built page in a browser with real taps, to the end card
+// ?fight=<id> in the page's address starts a run at that one fight; ?plain uses the plain stage
 ```

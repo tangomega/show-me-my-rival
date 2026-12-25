@@ -17,7 +17,7 @@
   }
   function fighter(hp, kinds, o) {
     o = o || {};
-    return { hp: o.hp || hp, max: o.max || o.hp || hp, slots: o.slots ? clone(o.slots) : makeHand(o.hand || kinds),
+    return { hp: Math.min(o.hp || hp, o.max || o.hp || hp), max: o.max || o.hp || hp, slots: o.slots ? clone(o.slots) : makeHand(o.hand || kinds),
       thrown: 0, tears: { S: (o.tears && o.tears.S) || 0, G: (o.tears && o.tears.G) || 0, F: (o.tears && o.tears.F) || 0 }, marks: { S: (o.marks && o.marks.S) || 0, G: (o.marks && o.marks.G) || 0, F: (o.marks && o.marks.F) || 0 } };
   }
 
@@ -62,13 +62,13 @@
     var c = F.cfg, h = hook(F, 'tie', { k: k });
     if (h === 'p' || h === 'r' || h === 'even') return h === 'even' ? null : h;
     if (c.tieFirst === 'fewer') { var a = left(F, 'p', k), b = left(F, 'r', k); if (a < b) return 'p'; if (b < a) return 'r'; }
-    if (c.tieSecond === 'health') { if (F.p.hp < F.r.hp) return 'p'; if (F.r.hp < F.p.hp) return 'r'; }
+    if (c.tieSecond === 'health') { var sp = F.p.hp * F.r.max, sr = F.r.hp * F.p.max; if (sp < sr) return 'p'; if (sr < sp) return 'r'; }   // the smaller share of his own health (rule sheet 5)
     return null;
   }
   function tieWhy(F, k) {
     var c = F.cfg;
     if (c.tieFirst === 'fewer' && left(F, 'p', k) !== left(F, 'r', k)) return 'fewer';
-    if (c.tieSecond === 'health' && F.p.hp !== F.r.hp) return 'health';
+    if (c.tieSecond === 'health' && F.p.hp * F.r.max !== F.r.hp * F.p.max) return 'health';
     return 'even';
   }
 
@@ -87,7 +87,7 @@
   function mend(F, side, k) { var t = F[side].tears; if (k) { if (t[k] > 0) { t[k]--; return k; } return null; } for (var i = 0; i < 3; i++) if (t[R.MOVES[i]] > 0) { t[R.MOVES[i]]--; return R.MOVES[i]; } return null; }
   function hurt(F, side, n, ev, why) {
     if (n <= 0) return 0;
-    var f = F[side], floor = hook(F, 'floor', { side: side, dmg: n }) || 0;
+    var f = F[side], floor = hook(F, 'floor', { side: side, dmg: n, why: why || 'hit' }) || 0;
     var to = Math.max(floor, f.hp - n), d = f.hp - to;
     f.hp = to;
     if (ev) ev.push({ t: 'hurt', side: side, n: d, why: why || 'hit' });
@@ -120,7 +120,7 @@
       res.pot = F.pot; res.dmg = res[w].w + F.pot; F.pot = 0;
       hook(F, 'hit', res);                        // a sentence may change res.dmg, or push events of its own
       if (res.dmg > 0) {
-        res.dmg = hurt(F, l, res.dmg, res.ev, 'hit');
+        res.force = res.dmg; res.dmg = hurt(F, l, res.dmg, res.ev, 'hit');
         if (F.cfg.tearAt && res.dmg >= F.cfg.tearAt && F[l].hp > 0) { tear(F, l, res[l].k, null); res.torn = { side: l, k: res[l].k }; }
       }
     } else {
