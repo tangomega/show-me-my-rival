@@ -15,6 +15,7 @@
   }
   function leftOf(F, side) { return [Rule.left(F, side, 'S'), Rule.left(F, side, 'G'), Rule.left(F, side, 'F')]; }
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
+  function accent() { try { return (R.Audio.accent && R.Audio.accent()) || 0; } catch (e) { return 0; } }
   function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
 
   function* wait(sec) { yield sec; }
@@ -23,7 +24,7 @@
 
   function* main() {
     var def = sc.def, F = sc.F, G = R.Game, run = G.run, seen = R.Save.data.seen, s = Rule.sentenceOf(F), fightNo = run ? run.fight + 1 : 1;
-    music(def.music && R.Audio && R.Audio.has && R.Audio.has(def.music) ? def.music : (def.fallbackMusic || 'boss'));
+    music(def.music || 'boss');
     R.Bus.emit('fight.start', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0, F: F });
     if (def.intro && F.turn === 0) yield* def.intro(sc);
     if (F.turn === 0) {
@@ -32,10 +33,11 @@
         yield* card(['THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS', 'THE NUMBER ON A BUTTON IS WHAT IT HITS FOR NOW. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
         seen.rule = true;
       }
-      if (s && s.text) yield* card([def.name, s.text], { head: true, tap: true });
+      if (s && s.text) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });
     }
     while (!F.over) {
-      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : R.Mind.choose(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
+      var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) };
+      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
       sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
@@ -64,7 +66,7 @@
     sc.line = null;
     if (last) { music(null); yield 0.35; }
     var w = res.won ? res[res.won].w + res.pot : 1;
-    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], chain: 0, shown: res.dmg || 0 });
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
     var tHit = p.sec * 0.5, i;
     for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
     sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
@@ -80,7 +82,9 @@
     v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;          // the bars move on the hit
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;   // room damage shows with the room's own scene
     sc.line = line(res);
+    var bk = R.Book && R.Book.say ? R.Book.say(res) : null;
     yield Math.max(0.2, p.sec - tHit);
+    if (bk && !res.over) { sc.line = bk[0]; sfx('type'); yield 1.1; if (bk[1]) { sc.line = bk[1]; yield 1.3; } }
     if (res.torn) { sc.line = (res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[res.torn.k] + ' IS TORN: IT HITS 1 LESS'; sfx('guard_break'); yield 0.9; }
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'refill' && res.ev[i].side === 'p' && !res.over) { sfx('seal', { vol: 0.5 }); break; }
   }
@@ -104,7 +108,7 @@
     var def = sc.def, G = R.Game, run = G.run, fightNo = run ? run.fight + 1 : 1, ending = null;
     sc.picking = false;
     if (over.winner === 'p') {
-      if (sc.stage.pose) sc.stage.pose('r', 'kneel');
+      if (sc.stage.pose) sc.stage.pose('he', 'kneel');
       sfx('final_blow'); yield 0.9;
       if (def.outro) yield* def.outro(sc, over);
       if (def.ends !== false) {
@@ -112,12 +116,12 @@
         else ending = yield* plainEnding(over);
       }
     } else {
-      if (sc.stage.pose) sc.stage.pose('p', 'down');
+      if (sc.stage.pose) sc.stage.pose('you', 'down');
       sfx('you_died'); yield 1.2;
       if (def.lost) yield* def.lost(sc, over);
     }
     R.Bus.emit('fight.end', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, winner: over.winner, finisher: over.finisher, ending: ending, turns: over.turn });
-    G.fightDone(def, over, ending, sc.F);
+    if (def.done) def.done(over, ending, sc.F); else G.fightDone(def, over, ending, sc.F);
   }
   var END = {
     S: ['YOU KILLED HIM', 'YOUR LAST BLOW WAS A STRIKE.', 'YOUR STRIKES HIT 2 HARDER FROM NOW ON.'],
@@ -135,15 +139,18 @@
       args = args || {};
       var def = R.Fights.get(args.fight) || R.Fights.get('kiln'), G = R.Game, run = G.run, row = R.Ladder[def.row || 3] || {};
       if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
-      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = def.hpR;
+      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = Math.max(1, def.hpR - ((run && !args.F && run.hpRNext) || 0));
       sc.def = def;
-      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.room, p: { marks: run && run.marks, tears: run && run.tears } });
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.room, p: { hp: (run && run.hpNext) || undefined, max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears } });
+      if (run && !args.F) { run.hpNext = null; run.hpRNext = 0; }
       sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
       sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
       sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
       sc.handY = E.H - 90; sc.handH = 88 - (E.safe ? Math.min(8, E.safe.bottom || 0) : 0);
       var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
-      sc.stage = (R.Beats && R.Beats.stage && !args.plain) ? R.Beats.stage(so) : R.Stage0.stage(so);
+      var lib = R.Beats && R.Beats.stage && !args.plain && !R.Game.plain && def.look;
+      if (lib) so.place = def.look;
+      sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
       sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
       if (def.enter) def.enter(sc);
@@ -163,14 +170,16 @@
       D.rect(g, 0, 0, E.W, E.H, 1);
       sc.stage.draw(g, r.x, r.y);
       if (def.draw) def.draw(g, sc);
+      if (sc.hud && R.Book && R.Book.draw && sc.F.book) R.Book.draw(g, sc.F, 122, r.y + (def.bookY || 2));
       if (sc.cover) { sc.cover(g, sc); }
-      if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);
       if (sc.hud) {
-        R.Hud.his(g, sc.view, sc.lag.r, Rule);
-        R.Hud.yours(g, sc.view, sc.lag.p, E.H - 104);
-        R.Hud.hand(g, sc.view, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
+        var vw = def.view ? def.view(sc.view) : sc.view;
+        R.Hud.his(g, vw, sc.lag.r, Rule);
+        R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
+        R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);      // after the bars are blacked out: karma draws its own button there
       if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
     },
     down: function (x, y) {
