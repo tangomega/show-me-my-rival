@@ -14,7 +14,7 @@ const { chromium, devices } = require('playwright');
   const state = () => page.evaluate(() => {
     const R = globalThis.RIVAL, E = R.Engine, c = document.getElementById('game').getBoundingClientRect(), sc = R.Scenes.fight;
     const o = { scene: E.sceneName, W: E.W, H: E.H, box: { x: c.x, y: c.y, w: c.width, h: c.height }, rises: R.Game.run ? R.Game.run.rises : 0, over: !!(R.Game.run && R.Game.run.over) };
-    if (E.sceneName === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; }
+    if (E.sceneName === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.best = R.Mind.choose(sc.F, R.RNG.create(sc.F.turn * 7 + 1), { side: 'p', depth: 3, skill: 1 }).k; o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; }
     if (E.sceneName === 'card') { const b = R.Scenes.card.b; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }
     return o;
   });
@@ -26,7 +26,7 @@ const { chromium, devices } = require('playwright');
     else if (s.scene === 'fight') {
       if (s.rises !== lastRise) { lastRise = s.rises; thrown.push([]); lastTurn = -1; pending = null; }
       if (pending && s.turn > lastTurn) { thrown[thrown.length - 1].push(pending); pending = null; }
-      if (s.picking && !pending) { const k = s.legal[Math.floor(Math.random() * s.legal.length)]; lastTurn = s.turn; pending = k; await tap(s, { S: 30, G: 90, F: 150 }[k], s.handY + s.handH / 2); }
+      if (s.picking && !pending) { const k = s.best; lastTurn = s.turn; pending = k; await tap(s, { S: 30, G: 90, F: 150 }[k], s.handY + s.handH / 2); }
       else if (!s.picking) await tap(s, 90, 150);
     }
     await page.waitForTimeout(120);
