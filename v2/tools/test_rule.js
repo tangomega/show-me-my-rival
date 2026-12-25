@@ -28,7 +28,7 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   let F = Rule.newFight({});
   let r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why, F.pot], [null, 'even', 2], 'even tie adds 2');
   r = Rule.resolve(F, 'G', 'F'); eq([r.won, r.dmg, r.pot, F.pot], ['r', 4, 2, 0], 'next hit carries the bonus (2 + 2) and uses it up');
-  r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why, r.dmg], ['p', 'health', 3], 'even count: less health takes the tie as a normal hit');
+  r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why, r.dmg], [null, 'even', 0], 'even count: nobody is hurt (rule sheet 8)');
   F = Rule.newFight({}); Rule.resolve(F, 'S', 'G');           // he has 2 Strikes, I have 1; health 29 v 30
   r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why], ['p', 'fewer'], 'fewer left of that kind takes the tie');
   eq(Rule.tieWinner(F, 'G'), 'r', 'he has one Guard, I have two');

@@ -15,7 +15,7 @@ for (let g = 0; g < 300; g++) {
     const res = Rule.resolve(F, pk, Rule.slotOf(F, 'r', rk));
     if (res.offer) { offers++; ok(!!pin && res.won === 'r', 'offer without a pin'); ok(!F.room.open, 'offer left open for a bot');
       const gave = F.room.turns[t] === 0 && darkBefore[t] === 1;
-      if (F.room.auto === 1) ok(!gave && F.p.hp === hp - res.offer.dmg, 'habit never: wound not taken');
+      if (F.room.auto === 1) ok(!gave && F.p.hp === Math.max(0, hp - res.offer.dmg), 'habit never: wound not taken');
       if (F.room.auto === 3) ok(gave && F.p.hp === hp, 'habit always: wound not carried'); }
     else if (res.won === 'r') ok(F.p.hp < hp, 'a plain wound did not land');
   }

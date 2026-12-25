@@ -7,6 +7,8 @@
 
   function line(res) {            // one true line about the exchange that just happened, short enough for the screen
     var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k], n = res.force === undefined ? res.dmg : res.force, tie = res.p.k === res.r.k;
+    var lg = res.let && (res.let.p || res.let.r) ? (res.let.p && res.let.r ? 'BOTH LET GO. ' : res.let.p ? 'YOU LET GO. ' : 'HE LETS GO. ') : '';
+    if (lg) return lg + line(Object.assign({}, res, { let: null }));
     if (!w) return 'BOTH ' + y + ': EVEN. NEXT HIT +' + res.potNow;
     var tail = res.steps ? 'HE IS THROWN BACK' : (w === 'p' ? 'HE TAKES ' : 'YOU TAKE ') + n;
     if (tie) return 'BOTH ' + y + '. ' + (res.why === 'health' ? (w === 'p' ? 'YOU ARE NEARER FALLING' : 'HE IS NEARER FALLING') : (w === 'p' ? 'YOU HAD FEWER' : 'HE HAD FEWER')) + ': ' + tail;
@@ -30,11 +32,11 @@
     if (def.intro && F.turn === 0) yield* def.intro(sc);
     if (F.turn === 0) {
       if (!seen.rule) {
-        yield* card(['SIX BLOWS', 'YOU BOTH HOLD TWO STRIKES, TWO GUARDS, TWO FEINTS. A THROWN BLOW IS SPENT UNTIL ALL SIX ARE THROWN.', 'STRIKE BEATS FEINT. GUARD BEATS STRIKE. FEINT BEATS GUARD.'], { head: true, tap: true });
-        yield* card(['THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS', 'THE NUMBER ON A BUTTON IS WHAT IT HITS FOR NOW. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
+        yield* card(['SIX BLOWS', 'STRIKE BEATS FEINT. GUARD BEATS STRIKE. FEINT BEATS GUARD.', 'A THROWN BLOW IS SPENT UNTIL ALL SIX ARE THROWN.'], { head: true, tap: true });
         seen.rule = true;
       }
-      if (s && s.text) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });
+      if (s && s.text && !def.said) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
+      if (def.line) yield* card([def.name, def.line], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
       if (def.ready) yield* def.ready(sc);
     }
     if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
@@ -65,6 +67,8 @@
 
   function* show(res) {
     var F = sc.F, v = sc.view, last = res.over && res.won === res.over.winner;
+    var q; if (res.let && res.let.p) for (q = 0; q < v.p.slots.length; q++) v.p.slots[q].spent = false;      // a hand let go is fresh
+    if (res.let && res.let.r) for (q = 0; q < v.r.slots.length; q++) v.r.slots[q].spent = false;
     v.p.slots[res.p.slot].spent = true; v.r.slots[res.r.slot].spent = true;       // both blows leave the hands at once
     if (sc.stage.setHand) sc.stage.setHand(v.r.slots);
     sc.line = null;
@@ -96,12 +100,18 @@
   function* lessons(res) {
     var seen = R.Save.data.seen;
     if (sc.F.over) return;
-    if (res.p.k === res.r.k && !seen.tie) {
+    if (!seen.ramp) {
+      seen.ramp = true;
+      yield* card(['THE NUMBERS GREW', 'THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
+    } else if (res.p.k === res.r.k && !seen.tie) {
       seen.tie = true;
-      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF IT LEFT WINS. THEN WHOEVER IS CLOSER TO FALLING.', 'EVERY BUTTON SAYS WHO TAKES ITS TIE.'], { head: true, tap: true });
+      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF IT LEFT WINS. IF EVEN, NOBODY IS HURT AND THE NEXT HIT IS 2 HARDER.', 'EVERY BUTTON SAYS WHO TAKES ITS TIE.'], { head: true, tap: true });
     } else if (res.torn && !seen.tear) {
       seen.tear = true;
-      yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS UNTIL A FIRE MENDS THEM.'], { head: true, tap: true });
+      yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS.'], { head: true, tap: true });
+    } else if (Rule.live(sc.F, 'p') === 1 && sc.F.cfg.letGo && !seen.letgo) {
+      seen.letgo = true;
+      yield* card(['ONE BLOW LEFT', 'THROW IT: IT HITS HARDEST. OR LET IT GO AND THROW ANOTHER KIND FROM A FRESH HAND, FOR 1.', 'HE MAY DO THE SAME.'], { head: true, tap: true });
     } else if (sc.F.p.thrown === 0 && sc.F.turn > 0 && !seen.refill) {
       seen.refill = true;
       yield* card(['ALL SIX ARE BACK', 'THE COUNT STARTS AGAIN AT 1.'], { head: true, tap: true });
@@ -180,7 +190,7 @@
         var vw = def.view ? def.view(sc.view) : sc.view;
         R.Hud.his(g, vw, sc.lag.r, Rule);
         R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
-        R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
+        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight) R.Book.drawFight(g, sc);
@@ -190,7 +200,7 @@
     },
     down: function (x, y) {
       sc.held = true;
-      if (sc.picking && !sc.cardLines) { var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH }); sc.pressed = (k && Rule.left(sc.F, 'p', k) > 0) ? k : null; if (sc.pressed) sfx('tick'); }
+      if (sc.picking && !sc.cardLines) { var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH }); sc.pressed = (k && Rule.can(sc.F, 'p', k)) ? k : null; if (sc.pressed) sfx('tick'); }
     },
     up: function (x, y) {
       sc.held = false;
@@ -203,7 +213,7 @@
     },
     key: function (k) {
       var m = { s: 'S', g: 'G', f: 'F', '1': 'S', '2': 'G', '3': 'F', S: 'S', G: 'G', F: 'F' }[k];
-      if (sc.picking && !sc.cardLines && m && Rule.left(sc.F, 'p', m) > 0 && sc.choice === null) { sc.choice = m; return; }
+      if (sc.picking && !sc.cardLines && m && Rule.can(sc.F, 'p', m) && sc.choice === null) { sc.choice = m; return; }
       sc.taps++;
     }
   };

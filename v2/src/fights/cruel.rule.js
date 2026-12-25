@@ -7,6 +7,7 @@
 //      the wound that would end you.
 //   3. He takes it whole, and that turn of his is dark for the rest of fight 7: on it nobody holds the thing, nobody
 //      offers, and its blow is heavier still (F.room.bare).
+//   Nothing is let go here: with one blow left, you throw it, and so does the thing (rule sheet 7's LET GO is off).
 //   4. Win a stage without handing him anything and one dark turn of his comes back. Fall, and you get up where the
 //      stage began, with the turns he had then.
 // The choice is the player's and is not part of an exchange, so the rule can leave the wound open:
@@ -48,7 +49,11 @@
       if (!Array.isArray(r.turns)) { r.turns = [1, 1, 1, 1, 1, 1]; for (k = 0; k < (r.dark || 0); k++) r.turns[k] = 0; }
       r.given = 0; r.carried = 0; r.owed = 0; r.open = null;
     },
+    // LET GO (rule sheet 7) is off here for both, on purpose: what you were handed you throw. With it on for the player
+    // alone a planner falls less than once in a whole fight 7 (bots); on for the thing, its sixth turn never comes.
+    letgo: function () { return false; },
     weight: function (F, c) { return c.side === 'r' ? c.w + F.room.heavy + (F.room.turns[F.r.thrown % 6] ? 0 : F.room.bare) : c.w; },
+    letgo: function () { return false; },      // LET GO (rule sheet 7) is off here until the pin and the dark turns are fitted to it
     legal: function (F, c) {
       var pin = c.side === 'r' ? pinOf(F) : null;
       return pin ? c.kinds.filter(function (k) { return k !== pin; }) : c.kinds;
@@ -71,7 +76,7 @@
     value: function (F, side) { var v = (left(F) - 6) * 0.03; return side === 'p' ? v : -v; }
   });
   // ---- the form in fight 7: five steps at most, one sentence; a step is harder through its weight and his health alone
-  var HP = [14, 14, 16, 16, 18, 18, 18], HEAVY = [4, 4, 4, 5, 5, 5, 5], steps = [];
+  var HP = [20, 20, 22, 22, 24, 24, 24], HEAVY = [5, 5, 5, 6, 6, 6, 6], steps = [];      // tuned on rule sheet 8 (lab_cruel.js)
   for (var i = 0; i < 7; i++) steps.push({ sentence: 'cruel', fight: 'cruel', hpR: HP[i], room: { heavy: HEAVY[i], bare: 3 } });
   function isCruel(F) { return !!(F && F.sentence === 'cruel' && F.room && F.room.turns); }
   if (R.Seven) R.Seven.form('cruel', {

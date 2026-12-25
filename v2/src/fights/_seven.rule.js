@@ -15,6 +15,7 @@
 // A form may add hooks for a secret that runs through the whole fight (the liar's one lie):
 //   begin(plan, rng) -> state (plain JSON) ; arm(st, state) -> st ; after(state, F) ; choose(F, rng, opts) ; view(F)
 // This file loads first in fights/ (its name begins with _), so every form and room can register when it loads.
+// A step may carry one line of its own (`line`) for the one thing it changes about the form's rule through room or cfg.
 // A step that is not there yet falls back to the highest one that is, and at last to the shared rule alone.
 (function (R) {
   'use strict';
@@ -24,7 +25,8 @@
     ECHO: 0.5,      // stage 6: every second ending of a kind (rounded up) adds 1 to both of his blows of that kind
     FLOOR: 3,       // getting up: never under 1/FLOOR of your health
     REST: 30,       // health given back between stages (never above full): every stage starts whole, as every fight does
-    MEND: 9,        // tears mended between stages (9: all of them)
+    MEND: 1,        // tears mended by a won stage (rule sheet v7)
+    DEATH: 1, DEATHS: 3, BEFORE: 3,   // each fall gives him this much more health in every later stage, never in the stage you fell in: at most DEATHS from falls inside fight 7 and BEFORE from deaths in fights 1 to 6 (rule sheet v8)
     HPR: [14, 16, 18, 20, 22, 24, 26],   // his health by stage, unless the stage's own definition sets it
     PAGES: 2        // what he may learn from your falls in one stage
   };
@@ -69,14 +71,14 @@
     if (s.kind === 'slip') { def = slips[s.room]; missing = !def; }
     else { var st = (forms[plan.form] || {}).steps || []; def = st[s.step - 1]; if (!def) { missing = true; def = st[st.length - 1] || null; } }
     def = def || {};
-    var cfg = copy(def.cfg), r = { hp: def.hpR || TUNE.HPR[n - 1] || row.hpR };
+    var cfg = copy(def.cfg), r = { hp: (def.hpR || TUNE.HPR[n - 1] || row.hpR) + (Math.min(TUNE.DEATHS, c.deaths || 0) + Math.min(TUNE.BEFORE, c.before || 0)) * TUNE.DEATH };
     if (s.kind === 'last' || s.kind === 'beyond') {
       r.slots = R.Cfg.hand.map(function (k) { return { k: k, spent: false, bonus: Math.ceil(TUNE.ECHO * plan.echo[k]) }; });
     }
     var max = c.max || R.Cfg.hpP;
     var out = { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
         p: { hp: Math.min(max, c.hp || max), max: max, marks: copy(c.marks), tears: copy(c.tears) }, r: r },
-      sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing };
+      sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing, line: (!missing && def.line) || null };
     var fd = forms[plan.form];
     if (fd && fd.arm && state) out = fd.arm(out, state) || out;
     return out;
@@ -87,17 +89,17 @@
   // PUBLIC: his choice and what the player's side may see, through the form if it has a say (the liar), else as always.
   function choose(plan, F, rng, opts) { var fd = forms[plan.form]; return fd && fd.choose && F.sentence && F.sentence.indexOf(plan.form) === 0 ? fd.choose(F, rng, opts) : R.Mind.choose(F, rng, opts); }
   function view(plan, F) { var fd = forms[plan.form]; return fd && fd.view && F.sentence && F.sentence.indexOf(plan.form) === 0 ? fd.view(F) : F; }
-  // PUBLIC: a stage is won. What you carry into the next one.
-  function rest(F) {
-    var t = copy(F.p.tears), m = TUNE.MEND, i;
+  // PUBLIC: a stage is won. What you carry into the next one. entry: what you carried into this one (it holds the falls).
+  function rest(F, entry) {
+    var t = copy(F.p.tears), m = TUNE.MEND, i, e = entry || {};
     for (i = 0; i < 3 * 9 && m > 0; i++) { var k = KINDS[i % 3]; if (t[k] > 0) { t[k]--; m--; } }
-    return { hp: Math.min(F.p.max, F.p.hp + TUNE.REST), max: F.p.max, marks: copy(F.p.marks), tears: t };
+    return { hp: Math.min(F.p.max, F.p.hp + TUNE.REST), max: F.p.max, marks: copy(F.p.marks), tears: t, deaths: Math.min(TUNE.DEATHS, (e.deaths || 0) + (e.fell || 0)), before: e.before || 0 };
   }
   // PUBLIC: you fell in a stage. entry: what you carried into it. falls: how often you have fallen in it, this one included.
   // You get up where the stage began, never under a share of your health. He keeps what he learned.
   function again(entry, falls) {
     var floor = Math.ceil(entry.max / TUNE.FLOOR), out = copy(entry);
-    out.hp = Math.max(entry.hp, floor);
+    out.hp = Math.max(entry.hp, floor); out.fell = (entry.fell || 0) + 1;      // paid in the stages after this one, never here
     return { carry: out, lifted: entry.hp < floor, pages: Math.min(falls, TUNE.PAGES), short: falls > 1 };
   }
 
