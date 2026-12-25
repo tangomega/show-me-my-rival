@@ -209,7 +209,7 @@
       return c.filter(function (id) { return id.indexOf('law_') === 0; })[0] || c.filter(function (id) { return id !== 'wheel'; })[0] || c[0] || null;
     }
     function timely(id) { return id === 'wager' ? !!bet : id === 'open_mind' ? !!mind : true; }
-    function habitNow() { return !(habit && habit.wary && S.duel.altar.sign && shown && shown.tell === habit.move) && !(habit && habit.wary && shown && shown.two && shown.tell !== habit.move && shown.two !== habit.move) && !!(habit && habit.move) && !reciting; }        // his habit holds this very turn
+    function habitNow() { return !(habit && habit.wary) && !(habit && habit.wary && shown && shown.two && shown.tell !== habit.move && shown.two !== habit.move) && !!(habit && habit.move) && !reciting; }        // his habit holds this very turn
     function waitsNow() { return S.input && !reciting ? R.Lesson7.waits(S.duel, shown && !shown.two && shown.tell || null) : null; }      // the move it waits for this very turn
     // Of the rules of the places before this one, those that still mean something here.
     function lasting(id) { return id === 'balance' || id === 'wheel' || !R.Run.LOCAL[id] && R.Run.laterOf(run, S.duel.phase).indexOf(id) >= 0; }
@@ -845,7 +845,7 @@
       m = S.duel.phase * 100 + S.duel.turn; if (!A.five(a)) fiveAt = 0; else if (!fiveAt) fiveAt = m;
       n = habitNow() && S.input; i = !n && waitsNow();      // while you choose there is one line of rule, two at most: what counts this very turn goes first
       j = (n || i || rest_ && rest_.now || law) && m - fiveAt > 1;
-      if ((n = A.five(a)) && !(j && n !== 'F') && !(n === 'G' && S.input && !S.legal.G) && !(n === 'S' && m - fiveAt > 2) && !(n === 'F' && S.input && shown && shown.tell && !shown.two)) {                    // what fight 5 has made of him, for the rest of this stage
+      if ((n = A.five(a)) && !(j && n !== 'F') && !(n === 'G' && S.input && !S.legal.G) && !(n !== 'G' && m - fiveAt > 2) && !(n === 'F' && S.input && shown && shown.tell && !shown.two)) {                    // what fight 5 has made of him, for the rest of this stage
         g.fillStyle = hex(fiveT > 0 && Math.floor(S.clock * 8) & 1 ? 23 : R.SceneForge.LIT[n]); g.fillRect(0, y, 180, 10);
         R.Font.draw(g, n === 'F' && S.input && S.noStance ? R.Text.karma.five.F.blind : R.Text.karma.five[n].strip, 90, y + 1, 1, C2); y += 10;
       }

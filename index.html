@@ -29677,7 +29677,7 @@ var c=S.form.cards||[];
 return c.filter(function(id){return id.indexOf('law_')===0;})[0]||c.filter(function(id){return id!=='wheel';})[0]||c[0]||null;
 }
 function timely(id){return id==='wager'?!!bet:id==='open_mind'?!!mind:true;}
-function habitNow(){return!(habit&&habit.wary&&S.duel.altar.sign&&shown&&shown.tell===habit.move)&&!(habit&&habit.wary&&shown&&shown.two&&shown.tell!==habit.move&&shown.two!==habit.move)&&!!(habit&&habit.move)&&!reciting;}
+function habitNow(){return!(habit&&habit.wary)&&!(habit&&habit.wary&&shown&&shown.two&&shown.tell!==habit.move&&shown.two!==habit.move)&&!!(habit&&habit.move)&&!reciting;}
 function waitsNow(){return S.input&&!reciting?R.Lesson7.waits(S.duel,shown&&!shown.two&&shown.tell||null):null;}
 function lasting(id){return id==='balance'||id==='wheel'||!R.Run.LOCAL[id]&&R.Run.laterOf(run,S.duel.phase).indexOf(id)>=0;}
 function fold(){if(card)told7()[card.id]=2;while(quiet.length)told7()[quiet.pop()]=2;card=null;}
@@ -30269,7 +30269,7 @@ var top_=y;
 m=S.duel.phase*100+S.duel.turn;if(!A.five(a))fiveAt=0;else if(!fiveAt)fiveAt=m;
 n=habitNow()&&S.input;i=!n&&waitsNow();
 j=(n||i||rest_&&rest_.now||law)&&m-fiveAt>1;
-if((n=A.five(a))&&!(j&&n!=='F')&&!(n==='G'&&S.input&&!S.legal.G)&&!(n==='S'&&m-fiveAt>2)&&!(n==='F'&&S.input&&shown&&shown.tell&&!shown.two)){
+if((n=A.five(a))&&!(j&&n!=='F')&&!(n==='G'&&S.input&&!S.legal.G)&&!(n!=='G'&&m-fiveAt>2)&&!(n==='F'&&S.input&&shown&&shown.tell&&!shown.two)){
 g.fillStyle=hex(fiveT>0&&Math.floor(S.clock*8)&1?23:R.SceneForge.LIT[n]);g.fillRect(0,y,180,10);
 R.Font.draw(g,n==='F'&&S.input&&S.noStance?R.Text.karma.five.F.blind:R.Text.karma.five[n].strip,90,y+1,1,C2);y+=10;
 }
