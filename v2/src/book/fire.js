@@ -8,11 +8,11 @@
   var Book = R.Book, T = Book.text, NAME = R.NAME, C = R.Cfg.book;
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
   var EDGE = {
-    lean: { label: 'LEAN', sub: 'ONE KIND +' + C.leanUp + ', ANOTHER -' + C.leanDown },
+    lean: { label: 'LEAN', sub: 'YOU PICK: ONE +' + C.leanUp + ', ONE -' + C.leanDown },
     first: { label: 'OPEN HARD', sub: 'FIRST BLOW OF A HAND +' + C.first },
     tie: { label: 'HOLD THE TIE', sub: 'YOUR FIRST EVEN TIE WINS' },
     let: { label: 'LET GO LIGHTLY', sub: 'LETTING GO COSTS ' + C.let + ', NOT ' + R.Cfg.letCost },
-    read: { label: 'READ HIM', sub: 'YOU SEE HIS FIRST BLOWS' },
+    read: { label: 'READ HIM', sub: 'SEE HOW HE OPENS EACH HAND' },
     rest: { label: 'REST', sub: 'START ' + C.rest + ' HEALTH UP' }
   };
   // Which three lie at the fire before which room: close to each other there, and best for different players.
