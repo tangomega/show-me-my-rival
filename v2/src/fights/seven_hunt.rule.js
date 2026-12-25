@@ -25,5 +25,10 @@
     { sentence: 'hunt.road',  fight: 'hunt6', hpR: 8,  room: room({ gap: 3, gapStart: 3, gapMax: 4, roadMin: 2, breaks: 1, close: 2, braced: 12, beat: 18 }) },
     { sentence: 'hunt.hands', fight: 'hunt7', hpR: 8,  room: room({ gap: 1, gapStart: 1, gapMax: 1, braced: 12, beat: 18, window: 0.6, press: 0.55 }) }
   ];
-  R.Seven.form('hunt', { steps: R.Hunt.STEPS });
+  // In the hunt his blows do no damage, so the six endings weigh on the beating instead: every second kill makes it 1 dearer.
+  R.Seven.form('hunt', { steps: R.Hunt.STEPS, echo: function (plan, out) {
+    var n = Math.ceil(R.Seven.TUNE.ECHO * plan.echo.S), r = out.opts.room;
+    if (typeof r.beat !== 'number' || typeof r.braced !== 'number' || !n) return [];
+    r.beat += n; r.braced += n; return ['YOU KILLED HIM ' + (plan.echo.S === 1 ? 'ONCE' : plan.echo.S + ' TIMES') + '.', 'BEING CAUGHT COSTS ' + n + ' MORE.'];
+  } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

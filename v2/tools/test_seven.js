@@ -6,20 +6,20 @@ let n = 0, bad = 0; function ok(v, m) { n++; if (!v && bad++ < 20) console.log('
 const all = []; (function go(e) { if (e.length === 6) { all.push(e); return; } K.forEach(k => go(e.concat(k))); })([]);
 const forms = {}, slips = [0, 0, 0, 0], seen = new Set();
 all.forEach(e => {
-  const p = P.of(e), id = e.join(''), c = k => e.filter(x => x === k).length;
+  const p = P.of(e), id = e.join(''), c = k => e.filter(x => x === k).length, few = P.form(p.form).count, end = p.stages[p.stages.length - 1];
   ok(p && JSON.stringify(p) === JSON.stringify(P.of(e.slice())), id + ': a plan, and the same one twice');
   forms[p.form] = (forms[p.form] || 0) + 1; slips[p.slips]++; seen.add(p.form + ':' + p.stages.map(s => s.kind[0] + (s.place ? 'p' : '')).join(''));
-  ok(p.stages.length === (p.pure ? 7 : 6) && p.stages.every((s, i) => s.n === i + 1), id + ': six stages, a seventh only for a pure run');
-  ok(p.stages[5].kind === 'last' && p.stages[5].step === p.steps - (p.pure ? 1 : 0), id + ': the sixth stage is the form\'s, at its highest step');
+  ok((few ? p.stages.length >= few && p.stages.length <= 6 && (!p.pure || p.stages.length === few) : p.stages.length === (p.pure ? 7 : 6)) && p.stages.every((s, i) => s.n === i + 1), id + ': six stages, a seventh only for a pure run; a form with a count has its count and its rooms');
+  ok(few ? end.kind === 'last' && end.step === few : p.stages[5].kind === 'last' && p.stages[5].step === p.steps - (p.pure ? 1 : 0), id + ': the last stage is the form\'s, at its highest step');
   ok(p.slips <= P.TUNE.SLIPS && p.slips === p.stages.filter(s => s.kind === 'slip').length, id + ': never more slips than allowed');
-  ok(p.stages.filter(s => s.kind !== 'slip').map(s => s.step).join() === Array.from({ length: p.steps }, (_, i) => i + 1).join(), id + ': the form\'s stages rise one step each');
+  { const st = p.stages.filter(s => s.kind !== 'slip').map(s => s.step); ok(few ? st[0] === 1 && st[st.length - 1] === few && st.every((v, i) => !i || v > st[i - 1]) : st.join() === Array.from({ length: p.steps }, (_, i) => i + 1).join(), id + ': the form\'s stages rise, from its first to its last'); }
   ok(p.stages.every(s => s.kind !== 'slip' || s.ending !== p.kind && s.place === s.room && !s.step), id + ': a slip is an ending of another kind, in its own room');
   ok(p.stages.every(s => s.kind !== 'form' || s.ending === p.kind || s.faded), id + ': a stage of the form is an ending of its kind, or one that faded');
   ok(p.stages.filter(s => s.faded).every(s => p.stages.filter(t => t.kind === 'slip').every(t => t.n > s.n)), id + ': only the oldest fade');
-  ok((p.stages[5].place !== null) === (e[5] !== p.kind), id + ': a sixth ending of another kind is only a place');
+  ok((p.stages.find(s => s.kind === 'last').place !== null) === (e[5] !== p.kind), id + ': a sixth ending of another kind is only a place');
   ok(c(p.kind) > 0 && (p.form === 'cruel' ? !c('G') && c('S') >= 2 && c('F') >= 2 : K.every(k => c(k) <= c(p.kind))), id + ': the form is what was done most');
   if (p.form !== 'cruel') ok(K.every(k => c(k) < c(p.kind) || e.lastIndexOf(k) <= e.lastIndexOf(p.kind)), id + ': tied, the later kind wins');
-  ok(p.pure === (c(e[0]) === 6) && (!p.pure || p.slips === 0 && p.stages[6].kind === 'beyond'), id + ': pure');
+  ok(p.pure === (c(e[0]) === 6) && (!p.pure || p.slips === 0 && (few || p.stages[6].kind === 'beyond')), id + ': pure');
   ok(K.every(k => p.echo[k] === c(k)), id + ': the echo counts the endings');
   // every stage can be started and played one exchange on the real rule
   p.stages.forEach(s => {
@@ -27,7 +27,8 @@ all.forEach(e => {
     ok(F.p.hp === 17 && F.p.max === 30 && F.p.marks.S === 1 && F.p.tears.G === 1 && F.r.hp > 0, id + ' stage ' + s.n + ': carries the player over');
     const last = s.kind === 'last' || s.kind === 'beyond';
     const duel = F.sentence === 'duel', echoOf = x => (x.hb === undefined ? x.bonus : x.hb);      // the duel opens with a blow held, so his hand is 5 or 7 there, and keeps the echo in hb
-    ok(F.r.slots.every(x => x.from || echoOf(x) === (last ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0) || duel && x.bonus >= 0) && (duel || F.r.slots.map(x => x.k).join('') === 'SSGGFF'), id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
+    ok(F.r.slots.every(x => x.from || echoOf(x) === (last && !P.form(p.form).echo ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0) || duel && x.bonus >= 0) && (duel || F.r.slots.map(x => x.k).join('') === 'SSGGFF'), id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
+    if (last) ok(st.echo.length && (p.form !== 'hunt' || st.opts.room.beat === P.form('hunt').steps[s.step - 1].room.beat + Math.ceil(P.TUNE.ECHO * c('S')) && F.room.beat === st.opts.room.beat), id + ' stage ' + s.n + ': the endings weigh, and are said');
     if (s.n === 1 || last) { const res = R.Rule.resolve(F, R.Rule.legal(F, 'p')[0], R.Rule.legal(F, 'r')[0]); ok(res && F.turn === 1, id + ' stage ' + s.n + ': plays'); }
   });
 });

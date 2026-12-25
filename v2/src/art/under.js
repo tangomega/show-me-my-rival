@@ -11,6 +11,7 @@
 //   R.Under.draw(g, record, o)              -> o, with o.head, o.hand, o.chest, o.top set (screen points)
 //     o: { x, y (feet), s, flip (true: it faces left), t (seconds), pose (a name of R.Fig.P or {lean, crouch, reach}),
 //          up (0..7: how many joints have stood up, arms at 7; default all), lag (pixels the cut parts trail),
+//          hung:true (upside down, its feet on a ceiling at y),
 //          to:{x,y} (screen point the striking arm goes for), cols:{bone, inner}, flat:colour, still:true (no tremble) }
 // Authored facing right, feet at (0,0), about 92 pixels tall when nothing bows it. Flat shapes, two tones, whole pixels.
 (function (R) {
@@ -66,7 +67,7 @@
     for (i = 0; i < 6; i++) { var q = off[i].slice(); if (is(i, 'k') && stood(i) > 0.5) { n++; q[0] += 5 * sg - lag * 0.5; q[1] -= 2; sg = -sg; } off.push(q); }
     var step = M.floor(t * 8), who = o.still ? -1 : (step * 7 + 3) % 11;         // one piece trembles at a time
     function X(p, l) { return o.x + f * (p[0] + off[l][0] + (who === l ? ((step >> 1) % 2 ? 1 : -1) : 0)) * s; }
-    function Y(p, l) { return o.y + (p[1] + off[l][1]) * s; }
+    function Y(p, l) { return o.y + (o.hung ? -1 : 1) * (p[1] + off[l][1]) * s; }      // hung: it stands on the ceiling, feet at o.y
     function bar(a, b, l, w, col, l2) { D.line(g, X(a, l), Y(a, l), X(b, l2 === undefined ? l : l2), Y(b, l2 === undefined ? l : l2), col, M.max(2, w * s)); }
     function quad(a, b, wa, wb, l, col) {                               // a tapering slab from a to b
       var dx = b[0] - a[0], dy = b[1] - a[1], d = M.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;

@@ -55,7 +55,17 @@
       stages.push({ n: i + 1, room: ROOMS[i], ending: e[i], kind: slip ? 'slip' : i === 5 ? 'last' : 'form', step: slip ? 0 : ++step,
         place: slip || i === 5 && e[i] !== f.kind ? ROOMS[i] : null, faded: !slip && i < 5 && e[i] !== f.kind });
     }
-    if (pure) stages.push({ n: 7, room: null, ending: e[0], kind: 'beyond', step: ++step, place: null, faded: false });
+    // A form may have fewer stages of its own than six (form(id, { count: 4 })): then only count - 1 of its stages stand
+    // before the last one, every returning room stays, and there is no stage beyond. Dropped first: stages whose ending
+    // differed and faded, then the latest ones, so the form's first stage is always played.
+    var cnt = (forms[f.id] || {}).count;
+    if (cnt > 0 && cnt < 6) {
+      var own = stages.filter(function (x) { return x.kind === 'form'; }), drop = own.filter(function (x) { return x.faded; }).concat(own.filter(function (x) { return !x.faded; }).reverse());
+      drop = drop.slice(0, Math.max(0, own.length - (cnt - 1)));
+      stages = stages.filter(function (x) { return drop.indexOf(x) < 0; }); step = 0;
+      for (i = 0; i < stages.length; i++) { stages[i].n = i + 1; if (stages[i].kind !== 'slip') stages[i].step = ++step; }
+      if (stages[stages.length - 1].step < cnt) { stages[stages.length - 1].step = cnt; step = cnt; }      // the last stage is always the form's last
+    } else if (pure) stages.push({ n: 7, room: null, ending: e[0], kind: 'beyond', step: ++step, place: null, faded: false });
     return { form: f.id, kind: f.kind, pure: pure, steps: step, slips: sl.length, endings: e.slice(), echo: count(e), stages: stages };
   }
 
@@ -72,14 +82,16 @@
     else { var st = (forms[plan.form] || {}).steps || []; def = st[s.step - 1]; if (!def) { missing = true; def = st[st.length - 1] || null; } }
     def = def || {};
     var cfg = copy(def.cfg), r = { hp: (def.hpR || TUNE.HPR[n - 1] || row.hpR) + (Math.min(TUNE.DEATHS, c.deaths || 0) + Math.min(TUNE.BEFORE, c.before || 0)) * TUNE.DEATH };
-    if (s.kind === 'last' || s.kind === 'beyond') {
+    var fd = forms[plan.form], last = s.kind === 'last' || s.kind === 'beyond';
+    if (last && !(fd && fd.echo)) {
       r.slots = R.Cfg.hand.map(function (k) { return { k: k, spent: false, bonus: Math.ceil(TUNE.ECHO * plan.echo[k]) }; });
     }
     var max = c.max || R.Cfg.hpP;
     var out = { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
         p: { hp: Math.min(max, c.hp || max), max: max, marks: copy(c.marks), tears: copy(c.tears) }, r: r },
       sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing, line: (!missing && def.line) || null };
-    var fd = forms[plan.form];
+    // What the six endings do in the last stage: heavier blows, unless the form says it its own way (echo(plan, out) -> lines).
+    if (last) out.echo = fd && fd.echo ? fd.echo(plan, out) : ['S', 'G', 'F'].map(function (k) { var b = Math.ceil(TUNE.ECHO * plan.echo[k]); return b ? 'HIS ' + R.NAME[k] + 'S HIT ' + b + ' HARDER.' : ''; }).filter(Boolean);
     if (fd && fd.arm && state) out = fd.arm(out, state) || out;
     return out;
   }

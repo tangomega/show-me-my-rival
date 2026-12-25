@@ -141,7 +141,7 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
     const F = Rule.newFight(s.opts); eq([F.p.hp, F.p.tears], [30, { S: 0, G: 0, F: 0 }], 'stage ' + i + ' starts whole');
     const L = R.Hunt.lines(F); ok(L.length <= 8 && L.every(l => l.length <= 28 && l === l.toUpperCase()), 'stage ' + i + ': at most 8 lines of 28 capitals');
     eq(L[L.length - 1], ['THE STAIR IS 3 STEPS LONG', 'STAIR OF 3. HE STARTS AT 1', 'EACH HIT BREAKS 1 STEP OFF', 'THE SASH IS 2 STEPS LONG', 'EACH HIT BREAKS 2 STEPS OFF', 'EACH HIT BREAKS 1 STEP OFF', 'THE SASH IS 1 STEP LONG'][i - 1], 'stage ' + i + ': its own last line');
-    eq([L[3], L[4], L[5]], ['HIS WINS BRING HIM ' + (i === 6 ? 2 : 1) + ' CLOSER', 'CAUGHT AT 0: LOSE 18' + (i === 7 ? '' : ' AND RUN'), 'TAP IN TIME: LOSE ONLY 12'], 'stage ' + i + ': the lines say this step\'s numbers');
+    eq([L[3], L[4], L[5]], ['HIS WINS BRING HIM ' + (i === 6 ? 2 : 1) + ' CLOSER', 'CAUGHT AT 0: LOSE ' + (18 + (i > 5 ? 3 : 0)) + (i === 7 ? '' : ' AND RUN'), 'TAP IN TIME: LOSE ONLY ' + (12 + (i > 5 ? 3 : 0))], 'stage ' + i + ': the lines say this step\'s numbers (six kills: being caught costs 3 more in stages 6 and 7)');
   }
   eq(R.Seven.stage(plan, 4).opts.r.hp, st[3].hpR, 'his health is the step\'s own');
   ok(st.every(s => s.sentence !== 'hunt.steps'), 'no step uses the first tuning\'s sentence');

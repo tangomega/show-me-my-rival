@@ -9,7 +9,7 @@
     var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k], n = res.force === undefined ? res.dmg : res.force, tie = res.p.k === res.r.k;
     var lg = res.let && (res.let.p || res.let.r) ? (res.let.p && res.let.r ? 'BOTH LET GO. ' : res.let.p ? 'YOU LET GO. ' : 'HE LETS GO. ') : '';
     if (lg) return lg + line(Object.assign({}, res, { let: null }));
-    var own = sc.def.line ? sc.def.line(res, sc) : null;
+    var own = typeof sc.def.line === 'function' ? sc.def.line(res, sc) : null;
     if (own) return own;                                         // a fight may word its own exchanges (the hunt)
     if (!w) return 'BOTH ' + y + ': EVEN. NEXT HIT +' + res.potNow;
     var tail = res.steps ? 'HE IS THROWN BACK' : (w === 'p' ? 'HE TAKES ' : 'YOU TAKE ') + n;
@@ -40,7 +40,7 @@
       if (def.rules) yield* def.rules(sc, card);                 // a fight may show its own rule card (the hunt: the stage's name and lines)
       else {
         if (s && s.text && !def.said) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
-        if (def.line) yield* card([def.name, def.line], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
+        if (def.stageLine) yield* card([def.name, def.stageLine], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
       }
       if (def.ready) yield* def.ready(sc);
     }
@@ -53,6 +53,7 @@
       yield function () { return sc.choice !== null; };
       sc.picking = false;
       var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
+      if (def.before) { var alt = def.before(sc, pk, sealed); if (alt) { pk = alt.p; sealed.slot = alt.r; } }      // a form may act between the pick and the exchange (the duel: he lets go)
       sc.view = Rule.clone(see(F));
       var res = Rule.resolve(F, pk, sealed.slot);
       sc.sealed = null; sc.pressed = null; G.saveFight(F, null);
@@ -213,6 +214,7 @@
       if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a fight's own button (the hunt's RULES)
       if (sc.picking && !sc.cardLines) {
         var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
+        if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a form's own thing to tap while you choose (the liar: call the cloth)
         if (k && k === sc.pressed && sc.choice === null) { sc.choice = k; return; }
         sc.pressed = null; return;
       }

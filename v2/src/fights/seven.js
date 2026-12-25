@@ -25,7 +25,7 @@
     if (!run.seven) {
       e = run.endings && run.endings.length >= 6 ? run.endings.slice(0, 6) : null;
       if (!e) { m = /[?&]endings=([SGF]{6})/.exec(query()); e = (m ? m[1] : 'SSSSGS').split(''); }
-      var plan = S.of(e); m = /[?&]stage=([1-7])/.exec(query());
+      var plan = S.of(e); if (R.HuntStages) R.HuntStages.reset(); m = /[?&]stage=([1-7])/.exec(query());
       run.seven = { endings: e, form: S.begin(plan, G.rng), n: m ? Math.min(plan.stages.length, +m[1]) : 1, falls: 0, fallen: 0, carry: { hp: R.Cfg.hpP, max: R.Cfg.hpP, marks: run.marks, tears: { S: 0, G: 0, F: 0 }, deaths: 0, before: typeof run.deaths === 'number' ? run.deaths : 0 } };      // the cap on what deaths cost is for the whole run
     }
     return run.seven;
@@ -42,7 +42,7 @@
     def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
     def.hpR = st.opts.r.hp; def.sloppy = st.sloppy; def.depth = st.depth;
     sv.said = sv.said || {};
-    def.said = !!(def.sentence && sv.said[def.sentence]); def.line = st.line;      // the sentence is shown once in a fight 7, a stage's own line every time
+    def.said = !!(def.sentence && sv.said[def.sentence]); def.stageLine = st.line;      // the sentence is shown once in a fight 7, a stage's own line every time
     def.ends = lastOne;                                   // only the blow that ends the whole fight is an ending
     var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
     for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
@@ -69,11 +69,11 @@
     def.intro = function* (sc) {
       if (sv.fallen !== sv.n || !sv.falls) {              // not after a fall: he does not arrive twice
         if (slip && def.arena) yield* slipIn(sc, def.arena, s); else if (slip) yield* tear(sc, s); else if (sv.n > 1) yield* cut(sc);
-        if (!slip && s.step === 1 && base && base.intro) yield* base.intro(sc);      // the form arrives once, in its first stage, wherever that falls
+        if (!slip && (s.step === 1 || plan.form === 'hunt') && base && base.intro) yield* base.intro(sc);      // a form arrives once, in its first stage, wherever that falls; the hunt's stages each have their own
       } else if (slip && def.arena) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // after a fall the room is simply there
       was = def.place; if (def.sentence) sv.said[def.sentence] = 1;
       if (s.kind === 'last' && def.arena && R.Places7.walk && !sv.falls) yield* R.Places7.walk(sc, def.arena, { skip: true, sec: 0.5, each: function (room, i) { sfx('clang', { vol: 0.5, pitch: 0.7 + i * 0.08 }); } });
-      if (s.kind === 'last' || s.kind === 'beyond') yield* echo(sc, plan, s);
+      if (s.kind === 'last' || s.kind === 'beyond') yield* echo(sc, plan, s, st.echo);
     };
     def.outro = function* (sc, over) {
       if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }
@@ -129,11 +129,10 @@
     sc.cover = null; sc.hud = true;
   }
   // The last stage: the six endings go onto his blows, one after another, and then it is said once.
-  function* echo(sc, plan, s) {
-    var e = plan.endings, i, lines = [], ks = ['S', 'G', 'F'], n;
+  function* echo(sc, plan, s, said) {
+    var e = plan.endings, i, lines = said || [];
     for (i = 0; i < e.length; i++) { sc.say((i + 1) + ': ' + WORD[e[i]], 0); sfx(e[i] === 'S' ? 'hit' : e[i] === 'G' ? 'clang' : 'whoosh_f', { vol: 0.7, pitch: 0.8 + i * 0.06 }); R.Engine.shake(1 + (i >> 1), 0.1); yield 0.32; if (sc.tapped()) break; }
     sc.line = null;
-    for (i = 0; i < 3; i++) { n = Math.ceil(S.TUNE.ECHO * plan.echo[ks[i]]); if (n) lines.push('HIS ' + R.NAME[ks[i]] + 'S HIT ' + n + ' HARDER.'); }
     sc.cardLines = [s.kind === 'beyond' ? 'NOBODY ELSE SEES THIS' : 'YOUR SIX ENDINGS', e.map(function (k) { return WORD[k]; }).join(' ')].concat(lines);
     sc.cardOpt = { head: true, tap: true }; yield 0.3; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select');
   }
@@ -149,14 +148,12 @@
       E.go('card', { head: 'YOU GET UP', lines: ['THIS STAGE BEGINS AGAIN.'].concat(sv.n < plan.stages.length ? [owes ? 'HE NOW HAS ' + Math.min(S.TUNE.DEATHS, (sv.carry.deaths || 0) + (sv.carry.fell || 0)) + ' MORE HEALTH IN EVERY LATER STAGE. ' + S.TUNE.DEATHS + ' AT MOST.' : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
       return;
     }
-    // A pure duel: if you cut him at one of his falls, the mask is cracked and the seventh stage stays shut.
-    var shut = plan.form === 'duel' && plan.pure && run.duelCuts > 0 && sv.n === 6;
-    if (sv.n < plan.stages.length && !shut) {
+    if (sv.n < plan.stages.length) {
       sv.carry = S.rest(F, sv.carry); sv.n++; sv.falls = 0; sv.fallen = 0; run.rises = 0; G.save();
       G.startFight(); return;
     }
     run.seven = null;
-    G.fightDone(def, over, ending || (shut ? { blow: over.finisher, cost: 0 } : null), F);
+    G.fightDone(def, over, ending, F);
   }
 
   R.Fights.add(def);
