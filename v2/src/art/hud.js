@@ -19,7 +19,7 @@
       var k = KS[i], x = 88 + i * 31, n = 0, slot = -1;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) { n++; if (slot < 0) slot = j; }
       D.icon(g, k, x, 2, n ? INK : EDGE);
-      for (j = 0; j < 2; j++) D.rect(g, x + j * 4, 11, 3, 3, j < n ? INK : EDGE);
+      var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + m * 4, 11, 3, 3, s[j].spent ? EDGE : s[j].from ? HOT : INK); m++; }   // a blow held from the other side is lit
       if (n && rule) R.Font.draw(g, String(rule.weight(view, 'r', slot) + (view.pot || 0)), x + 10, 4, HOT);
       else if (!n) R.Font.draw(g, '-', x + 10, 4, EDGE);
     }
@@ -44,7 +44,7 @@
       D.icon(g, k, b.x + 5, b.y + 7, fg, 3);
       R.Font.draw(g, R.NAME[k], b.x + (b.w >> 1), b.y + 32, fg, { align: 'center' });
       var s = view.p.slots, shown = 0;
-      for (j = 0; j < s.length; j++) if (s[j].k === k) { D.icon(g, k, b.x + (b.w >> 1) - 9 + shown * 11, b.y + 44, s[j].spent ? (down ? 8 : EDGE) : fg); shown++; }
+      for (j = 0; j < s.length; j++) if (s[j].k === k) { D.icon(g, k, b.x + (b.w >> 1) - 9 + shown * 11, b.y + 44, s[j].spent ? (down ? 8 : EDGE) : s[j].from ? (down ? 1 : HOT) : fg); shown++; }
       if (n > 0) {
         var slot = rule.slotOf(view, 'p', k), w = rule.weight(view, 'p', slot) + view.pot;
         R.Font.draw(g, String(w), b.x + b.w - 6, b.y + 8, down ? 1 : HOT, { align: 'right', scale: 2 });

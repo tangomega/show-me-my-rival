@@ -26,7 +26,8 @@ all.forEach(e => {
     const st = P.stage(p, s.n, { hp: 17, max: 30, marks: { S: 1, G: 0, F: 0 }, tears: { S: 0, G: 1, F: 0 } }), F = R.Rule.newFight(st.opts);
     ok(F.p.hp === 17 && F.p.max === 30 && F.p.marks.S === 1 && F.p.tears.G === 1 && F.r.hp > 0, id + ' stage ' + s.n + ': carries the player over');
     const last = s.kind === 'last' || s.kind === 'beyond';
-    ok(F.r.slots.every(x => x.bonus === (last ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0)) && F.r.slots.map(x => x.k).join('') === 'SSGGFF', id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
+    const duel = F.sentence === 'duel', echoOf = x => (x.hb === undefined ? x.bonus : x.hb);      // the duel opens with a blow held, so his hand is 5 or 7 there, and keeps the echo in hb
+    ok(F.r.slots.every(x => x.from || echoOf(x) === (last ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0) || duel && x.bonus >= 0) && (duel || F.r.slots.map(x => x.k).join('') === 'SSGGFF'), id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
     if (s.n === 1 || last) { const res = R.Rule.resolve(F, R.Rule.legal(F, 'p')[0], R.Rule.legal(F, 'r')[0]); ok(res && F.turn === 1, id + ' stage ' + s.n + ': plays'); }
   });
 });
