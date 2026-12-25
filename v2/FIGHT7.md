@@ -85,6 +85,6 @@ What failed, so nobody tries it again:
 
 A form may say how many stages of its own it has: `R.Seven.form('duel', { count: 4, steps: [four steps], ... })`.
 Then a pure run is those four stages and nothing beyond. Every returning room still comes back as a stage of its own
-between them (three at most), so a run has 4 to 7 stages: `GGSGFG` is duel 1, duel 2, Kiln, duel 3, Feast, duel 4.
+between them (three at most), so a run has 4 to 6 stages (with three returning rooms the form plays its stages 1, 2 and 4): `GGSGFG` is duel 1, duel 2, Kiln, duel 3, Feast, duel 4.
 The form's first stage is always played first among its own and its last stage is always the last of the fight.
 Without `count` nothing changes: six stages, and a seventh beyond in a pure run.
