@@ -1,0 +1,95 @@
+// SHOW ME MY RIVAL 2.0 - the Cruel's one sentence (pure): "He can carry that."
+// What was under the mask comes for you, and its blows are heavier than yours (F.room.heavy). Your Rival, a mask and
+// a red cape with nobody inside, hangs on to it. A hand is six turns and he has six turns (F.room.turns).
+//   1. On a turn he still has, and while it holds all three kinds of blow, he holds one kind back: it cannot throw
+//      that kind this turn (R.Cruel.pinOf(F), shown before you choose).
+//   2. If it wounds you on such a turn, it offers him: "He can carry that." Take the wound, or hand it to him, even
+//      the wound that would end you.
+//   3. He takes it whole, and that turn of his is dark for the rest of fight 7: on it nobody holds the thing, nobody
+//      offers, and its blow is heavier still (F.room.bare).
+//   4. Win a stage without handing him anything and one dark turn of his comes back. Fall, and you get up where the
+//      stage began, with the turns he had then.
+// The choice is the player's and is not part of an exchange, so the rule can leave the wound open:
+//   res.offer = { dmg, turn (0..5), lethal, k }   and   F.room.open = the same, until R.Cruel.answer(F, give) is called.
+//   The screen sets F.room.ask = 1 before the real exchange; then the wound waits (F.over is not set by it).
+//   Everywhere else (bots, the mind's look-ahead) the offer is answered at once by a habit, F.room.auto: 1 never,
+//   2 when the wound leaves `low` or less (or would end you), 3 always, 4 only the wound that would end you.
+// The six turns live through the whole fight 7 in the form's state (R.Seven begin / arm / after), saved with the run.
+(function (R) {
+  'use strict';
+  var KINDS = ['S', 'G', 'F'];
+  var D = { heavy: 4, low: 12, auto: 4, need: 3, back: 0, bare: 3, ask: 0 };
+
+  function held(F) { var out = []; for (var i = 0; i < 3; i++) if (R.Rule.left(F, 'r', KINDS[i]) > 0) out.push(KINDS[i]); return out; }
+  // The kind he holds back now, or null. A fact of the visible state: the kind it has most of; of equals, they take turns.
+  function pinOf(F) {
+    var r = F.room, t = F.r.thrown % 6, h = held(F), best = [], n = 0, i;
+    if (!r.turns[t] || h.length < r.need) return null;
+    for (i = 0; i < h.length; i++) { var c = R.Rule.left(F, 'r', h[i]); if (c > n) { n = c; best = [h[i]]; } else if (c === n) best.push(h[i]); }
+    return best[(F.p.hp + F.r.hp + F.r.thrown) % best.length];
+  }
+  function left(F) { var n = 0; for (var i = 0; i < 6; i++) n += F.room.turns[i] ? 1 : 0; return n; }
+  // The player's answer to an open offer. give: true hands the wound to him. Returns what happened.
+  function answer(F, give) {
+    var r = F.room, o = r.open; if (!o) return null;
+    r.open = null;
+    if (give) { r.turns[o.turn] = 0; r.given++; r.carried += o.dmg; if (r.back) r.owed++; return { gave: true, dmg: o.dmg, turn: o.turn, left: left(F) }; }
+    F.p.hp = Math.max(0, F.p.hp - o.dmg);
+    if (F.p.hp <= 0 && !F.over) F.over = { winner: 'r', finisher: o.k, turn: F.turn, by: 'blow' };
+    return { gave: false, dmg: o.dmg, turn: o.turn, left: left(F), over: F.over };
+  }
+
+  R.Rule.sentence('cruel', {
+    text: 'HE CAN CARRY THAT',
+    defaults: D,
+    setup: function (F) {
+      var r = F.room, k;
+      for (k in D) if (typeof r[k] !== 'number') r[k] = D[k];
+      if (!Array.isArray(r.turns)) { r.turns = [1, 1, 1, 1, 1, 1]; for (k = 0; k < (r.dark || 0); k++) r.turns[k] = 0; }
+      r.given = 0; r.carried = 0; r.owed = 0; r.open = null;
+    },
+    weight: function (F, c) { return c.side === 'r' ? c.w + F.room.heavy + (F.room.turns[F.r.thrown % 6] ? 0 : F.room.bare) : c.w; },
+    letgo: function () { return false; },      // LET GO (rule sheet 7) is off here until the pin and the dark turns are fitted to it
+    legal: function (F, c) {
+      var pin = c.side === 'r' ? pinOf(F) : null;
+      return pin ? c.kinds.filter(function (k) { return k !== pin; }) : c.kinds;
+    },
+    hit: function (F, res) {
+      var r = F.room;
+      if (res.won === 'p' && r.owed > 0) { r.owed--; res.back = res.dmg; res.dmg = 0; res.why = 'back'; return; }   // it lands in his back
+      if (res.won !== 'r' || !pinOf(F)) return;
+      var o = { dmg: res.dmg, turn: (F.r.thrown) % 6, lethal: res.dmg >= F.p.hp, k: res.r.k };
+      res.offer = o; r.open = o; res.dmg = 0;                       // the wound waits for the answer
+    },
+    after: function (F, res) {
+      var r = F.room;
+      var ask = r.ask; r.ask = 0;
+      if (r.open && !ask) {
+        var give = r.auto === 3 || (r.auto === 2 && (r.open.lethal || F.p.hp - r.open.dmg <= r.low)) || (r.auto === 4 && r.open.lethal);
+        var a = answer(F, give); res.ev.push({ t: 'room', what: give ? 'carried' : 'kept', n: a.dmg, turn: a.turn, left: a.left });
+      }
+    },
+    value: function (F, side) { var v = (left(F) - 6) * 0.03; return side === 'p' ? v : -v; }
+  });
+  // ---- the form in fight 7: five steps at most, one sentence; a step is harder through its weight and his health alone
+  var HP = [14, 14, 16, 16, 18, 18, 18], HEAVY = [4, 4, 4, 5, 5, 5, 5], steps = [];
+  for (var i = 0; i < 7; i++) steps.push({ sentence: 'cruel', fight: 'cruel', hpR: HP[i], room: { heavy: HEAVY[i], bare: 3 } });
+  function isCruel(F) { return !!(F && F.sentence === 'cruel' && F.room && F.room.turns); }
+  if (R.Seven) R.Seven.form('cruel', {
+    steps: steps,
+    begin: function () { return { turns: [1, 1, 1, 1, 1, 1], given: 0, back: 0 }; },
+    arm: function (st, state) {
+      if (st.opts.sentence === 'cruel') { st.opts.room.turns = state.turns.slice(); if (R.Cruel.habit) st.opts.room.auto = R.Cruel.habit; }
+      return st;
+    },
+    // after a stage or a fall. Won: his turns stay as they ended, and a stage won without handing him anything
+    // gives one back (the earliest dark one). Fallen: nothing changes, the stage starts again as it began.
+    after: function (state, F) {
+      if (!isCruel(F) || !F.over || F.over.winner !== 'p') return;
+      state.turns = F.room.turns.slice(); state.given += F.room.given;
+      if (!F.room.given) { var d = state.turns.indexOf(0); if (d >= 0) { state.turns[d] = 1; state.back++; } }
+    },
+    choose: function (F, rng, opts) { return R.Mind.choose(F, rng, opts); }
+  });
+  R.Cruel = { answer: answer, pinOf: pinOf, left: left, held: held, habit: 0, HP: HP, HEAVY: HEAVY };
+})(globalThis.RIVAL = globalThis.RIVAL || {});

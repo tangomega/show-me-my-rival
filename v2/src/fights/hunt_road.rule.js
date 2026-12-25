@@ -116,6 +116,10 @@
         return 'even';
       },
       before: function (F, res) { res.kinds1 = kindsLeft(F, 'p') === 1; },
+      // The core's LET GO (rule sheet 7) is off in the hunt, for both: you never stand with one blow left (your last
+      // kind is a new hand, above), and his last blow is thrown as it is, as the stage's card and its tuning have it.
+      // room.letgo 1 gives it back (lab).
+      letgo: function (F) { return F.room.letgo ? undefined : false; },
       floor: function (F, c) { return (F.room.teach && c.side === 'p' && !(F.room.struck && F.room.bought)) ? 1 : 0; },
       // For the one looking ahead: how near a beating is (half of one at 1 step, a quarter at 2, ...) and what is torn.
       value: function (F, side) {

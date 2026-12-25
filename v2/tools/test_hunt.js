@@ -26,6 +26,17 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
   eq(w(), 5 * 2, 'at 1 step the Strike is double');
   r = Rule.resolve(F, 'S', 'F'); eq([r.won, r.dmg, F.r.hp, F.room.gap, room(r, 'back')], ['p', 10, 89, 1, null], 'it lands: 10, and he stays where he is');
 })();
+// On the core with LET GO (rule sheet 7): in the hunt nobody lets go. His last blow is the one he holds; you never hold just one.
+(function () {
+  if (!Rule.lets) return;
+  MINE.forEach(id => {
+    const F = Rule.newFight({ sentence: id, cfg: big });
+    for (let i = 0; i < 5; i++) F.r.slots[i].spent = true;
+    eq(Rule.legal(F, 'r'), [F.r.slots[5].k], id + ': with one blow left he throws that blow');
+    ok(!['S', 'G', 'F'].some(k => Rule.lets(F, 'r', k) || Rule.lets(F, 'p', k)), id + ': nobody may let go');
+    F.room.letgo = 1; ok(Rule.legal(F, 'r').length === 3, id + ': room.letgo gives the core\'s LET GO back');
+  });
+})();
 // One kind left in your hand: a new hand, at once. No blow of yours is ever forced.
 (function () {
   const F = Rule.newFight({ sentence: 'hunt.walk', cfg: big, room: { gap: 3, gapMax: 9 } });

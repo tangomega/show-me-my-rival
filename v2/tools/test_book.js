@@ -4,7 +4,7 @@ const R = require('./load.js')();
 const Rule = R.Rule, Book = R.Book;
 let fails = 0, n = 0;
 function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fails++; console.log('FAIL ' + msg + ': got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b)); } }
-const big = { hpP: 99, hpR: 99, tearAt: 0 };
+const big = { tieSecond: 'health', /* these checks were written on the tie of sheet 5; the book does not depend on it */  hpP: 99, hpR: 99, tearAt: 0 };
 const w = (F, side, k) => Rule.weight(F, side, Rule.slotOf(F, side, k));
 const what = res => res.ev.filter(e => e.t === 'book').map(e => e.what + ':' + e.k);
 
@@ -28,14 +28,14 @@ const what = res => res.ev.filter(e => e.t === 'book').map(e => e.what + ':' + e
   eq(w(F, 'r', 'S'), 3, 'his Strike is as it was');
   r = Rule.resolve(F, 'G', 'G');                        // even in kind and health? no: he has less health, he takes it
   eq([r.won, r.dmg], ['r', 3 + 2], 'his heavier Guard lands for 2 more');
-  eq(F.book.row, null, 'his hit breaks the row');
+  eq(F.book.row, 'S', 'his hit leaves the row as it is');
   Rule.resolve(F, 'F', 'S'); Rule.resolve(F, 'F', 'S'); Rule.resolve(F, 'G', 'G');
   eq([Rule.live(F, 'r'), w(F, 'r', 'G')], [6, 1 + 2], 'a new hand: his Guards still carry the page');
 })();
-// A hit of his between two landings: no page. An even tie between them: still a row.
+// A hit of his between two landings does not count, nor does an even tie: the page is written all the same.
 (function () {
   let F = Rule.newFight({ cfg: big }); Book.open(F, []);
-  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'F', 'S'); let r = Rule.resolve(F, 'S', 'F'); eq(what(r), [], 'Strike, his hit, Strike: no page');
+  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'F', 'S'); let r = Rule.resolve(F, 'S', 'F'); eq(what(r), ['write:S'], 'Strike, his hit, Strike: a page');
   F = Rule.newFight({ cfg: big }); Book.open(F, []);
   Rule.resolve(F, 'S', 'F'); r = Rule.resolve(F, 'G', 'G'); eq(r.won, 'r', 'he has less health and takes that tie');
   F = Rule.newFight({ cfg: big }); Book.open(F, []);

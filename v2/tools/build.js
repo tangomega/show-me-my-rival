@@ -22,7 +22,7 @@ for (let i = 0; i < argv.length; i++) { if (argv[i] === '--out' && argv[i + 1]) 
 function ls(dir, test) { return fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js') && (!test || test(f))).sort().map(f => path.join(dir, f)) : []; }
 const oldAudio = ls(path.join(old, 'audio')).sort((a, b) => (path.basename(a) === 'audio.js' ? -1 : path.basename(b) === 'audio.js' ? 1 : a < b ? -1 : 1));
 const CORE = ['save.js', 'config.js', 'bus.js', 'rule.js', 'mind.js'];
-// ---- THE HUNT'S SHOW: the first game's beatings, the pin and his finishing blows, reused UNCHANGED from src/ ----
+// ---- THE HUNT'S SHOW: the first game's beatings, the pin and his finishing blows, copied UNCHANGED from the first game's newest branch into v2/show/ ----
 // (played by v2/src/fights/hunt.beat.js, R.HuntShow). SHOW_ART goes in before the engine, SHOW_SCENES after it, in the
 // order of the first game's own build. It is the smallest set that paints every picture of them as the first game does:
 // frame for frame the same as with all 71 files of tools/film_beat7.js. Leave a file out and R.HuntShow.ready() is false
@@ -34,8 +34,8 @@ const SHOW_ART = ['art/sprites.js',                                             
 const SHOW_SCENES = ['scenes/_stage7.js', 'scenes/scene7_beat.js', 'scenes/scene7_fall.js', 'scenes/scene7_fall2.js', 'scenes/scene7_hands.js', 'scenes/scene7_hands2.js'];
 const show = !noShow;
 const files = [].concat(
-  ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js'].map(f => path.join(old, f)), show ? SHOW_ART.map(f => path.join(old, f)) : [], oldAudio, [path.join(old, 'core/engine.js')],
-  show ? SHOW_SCENES.map(f => path.join(old, f)) : [],
+  ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js'].map(f => path.join(old, f)), show ? SHOW_ART.map(f => path.join(v2, 'show', f)) : [], oldAudio, [path.join(old, 'core/engine.js')],
+  show ? SHOW_SCENES.map(f => path.join(v2, 'show', f)) : [],
   CORE.map(f => path.join(src, 'core', f)), ls(path.join(src, 'core'), f => !CORE.includes(f)),
   ['fights', 'book', 'karma', 'record'].reduce((a, d) => a.concat(ls(path.join(src, d), f => f.endsWith('.rule.js'))), []),
   ls(path.join(src, 'art')), ls(path.join(src, 'audio')), ls(path.join(src, 'beats')), ls(path.join(src, 'karma'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'book'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'record'), f => !f.endsWith('.rule.js')),

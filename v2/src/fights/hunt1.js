@@ -9,7 +9,7 @@
 
   function* beating(sc, ev) {
     var E = R.Engine, F = sc.F, n = ev.n, first = !R.Save.data.seen.beat, hits = first ? 30 : 14, B = { t: 0, count: 0, h: 0, vh: 0, phase: 'grab', kick: null, ring: 0, flash: 0, x: 0, done: false };
-    sc.hud = false; sc.cover = function (g) { drawBeating(g, sc, B); };
+    sc.hud = false; sc.cover = function (g) { sc.beatPhase = B.phase; drawBeating(g, sc, B); };
     try { if (R.Audio.pummel) R.Audio.pummel(true); } catch (e) { /* silent */ }
     sfx('guard_break'); E.shake(4, 0.3); yield 0.55;
     B.phase = 'up';
@@ -128,7 +128,7 @@
       if (!sc.hud) return;
       D.rect(g, 0, r.y, 180, 14, 1);
       for (i = 0; i < n; i++) D.rect(g, 6 + i * 9, y, 7, 4, i < gap ? 23 : 4);
-      R.Font.draw(g, gap + (gap === 1 ? ' STEP' : ' STEPS') + (F.room.runup ? ': STRIKE +' + gap * F.room.runup : ''), 6 + n * 9 + 3, y - 2, gap <= 1 ? 19 : 10);
+      R.Font.draw(g, gap + (gap === 1 ? ' STEP' : ' STEPS') + (F.room.runup ? ': STRIKE +' + gap * F.room.runup : ''), 6 + n * 9 + 3, y - 2, 10);
     },
     on: function* (sc, res) {
       var i, ev, F = sc.F;
@@ -138,12 +138,17 @@
         if (ev.t === 'room' && (ev.what === 'back' || ev.what === 'closer')) { sc.gapShown = ev.gap; if (sc.stage.setFar) sc.stage.setFar(far(ev.gap)); sfx('step'); yield 0.25; }
         if (ev.t === 'room' && ev.what === 'caught') { var tr = null; for (var j = i; j < res.ev.length; j++) if (res.ev[j].t === 'tear') tr = res.ev[j]; if (real() && !F.over) { var bh = 0; for (j = 0; j < res.ev.length; j++) if (res.ev[j].t === 'hurt' && res.ev[j].side === 'p' && res.ev[j].why === 'beating') bh += res.ev[j].n; yield* beatingReal(sc, { n: ev.n, k: tr ? tr.k : res.p.k, beat: bh }); } else if (!real()) yield* beating(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); }
       }
+      if (res.won !== 'p' && !R.Save.data.seen.walk && !F.over) {
+        R.Save.data.seen.walk = true;
+        sc.cardLines = ['HE WALKS', 'WHENEVER YOU DO NOT WIN, HE COMES A STEP CLOSER. AT NO STEPS HE HAS YOU.']; sc.cardOpt = { head: true, tap: true };
+        yield 0.25; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null;
+      }
       sc.gapShown = undefined;
       if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
       try { if (R.Audio.prowl) R.Audio.prowl(Math.max(0, 3 - F.room.gap)); } catch (e) { /* silent */ }
     },
     // he ends it: his finishing blow for the blow he won with (a beating that would have killed you is this instead, as in the first game)
     lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
-    bookY: 16, ends: false
+    bookY: 16, ends: false, tremble: 0.3
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

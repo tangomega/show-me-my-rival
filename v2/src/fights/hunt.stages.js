@@ -269,7 +269,7 @@
         sc.gapSeen = num(F.room.gap, 0); sc.maxSeen = num(F.room.gapMax, 5); sc.gapShown = undefined; sc.view = F; redraw(sc); prowl(F);
       },
       lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher, { bare: kindOf(sc.F) === 'hands' }); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
-      hud: { big: true, number: false },             // his six blows large, spent ones crossed out; no weight beside them (his blows do no damage here)
+      hud: { number: false },                        // the core's bar (tallies under three signs) without the number at his last blow: his blows do no damage here
       bookY: BAND + 2, ends: false
     };
     if (typeof step.hpR === 'number') def.hpR = step.hpR; else def.hpR = (R.Seven && R.Seven.TUNE && R.Seven.TUNE.HPR[n - 1]) || 20;
