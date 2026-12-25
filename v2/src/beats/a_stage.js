@@ -44,10 +44,10 @@
   // time: how long his fights hold a wind-up, a smear, a hit, a recoil (the rhythm of the whole room). cam: the size the hit likes.
   var FORMS = {
     rival:   { leg: 1, arm: 1, tall: 1, wide: 1, thick: 1, coat: 1, reach: 1, head: 'mask', spines: 1, weapon: 'blade', time: { wind: 1, smear: 1, hit: 1, rec: 1 } },
-    door:    { sc: 1.3, leg: 0.86, arm: 1.1, tall: 1.12, wide: 2.3, thick: 1.6, coat: 0.5, reach: 1.15, head: 'mask', neck: -5, slab: 1, weapon: 'bar', time: { wind: 1.6, smear: 1, hit: 1.5, rec: 1.3 }, cam: 'wide' },      // the Nave: a door that walks, and the bar that shut it
-    rope:    { sc: 1.12, leg: 1.2, arm: 1.6, tall: 1.05, wide: 0.55, thick: 0.6, coat: 0.4, reach: 1.25, head: 'mask', nod: -50, weapon: 'rope', time: { wind: 0.65, smear: 1, hit: 0.8, rec: 1.5 }, cam: 'mid' },               // the Bell Tower: knotted rope, arms too long, the head hanging
+    door:    { sc: 1.3, leg: 0.86, arm: 1.1, tall: 1.12, wide: 3, thick: 1.6, coat: 0.5, reach: 1.15, head: 'mask', neck: -5, slab: 1, weapon: 'bar', time: { wind: 1.6, smear: 1, hit: 1.5, rec: 1.3 }, cam: 'wide' },      // the Nave: a door that walks, and the bar that shut it
+    rope:    { sc: 1.2, hang: 132, leg: 1.2, arm: 1.6, tall: 1.05, wide: 0.55, thick: 0.6, coat: 0.4, reach: 1.25, head: 'mask', weapon: 'rope', time: { wind: 0.65, smear: 1, hit: 0.8, rec: 1.5 }, cam: 'mid' },               // the Bell Tower: knotted rope, arms too long, the head hanging
     smith:   { sc: 1.22, leg: 0.95, arm: 1.3, tall: 1.1, wide: 1.7, thick: 1.6, coat: 0.6, reach: 0.9, head: 'mask', oven: 1, weapon: 'hammer', time: { wind: 1.9, smear: 0.7, hit: 1.4, rec: 1.2 }, cam: 'close' },             // the Kiln: burnt stone, an oven for a chest; the lift is long, the drop is one drawing
-    mourner: { sc: 1.15, leg: 1.3, arm: 1.05, tall: 1.12, wide: 0.8, thick: 0.8, coat: 1.7, reach: 1.1, head: 'horns', weapon: 'spade', time: { wind: 1.25, smear: 1, hit: 1.1, rec: 1.6 }, cam: 'wide' },                       // the Wake: tall, horned with cloth, the grave's spade
+    mourner: { sc: 1.15, leg: 1.3, arm: 1.05, tall: 1.12, wide: 0.8, thick: 0.8, coat: 1.7, reach: 1.1, head: 'horns', strap: 1, weapon: 'spade', time: { wind: 1.25, smear: 1, hit: 1.1, rec: 1.6 }, cam: 'wide' },                       // the Wake: tall, horned with cloth, the grave's spade
     host:    { sc: 1.4, leg: 0.8, arm: 1.15, tall: 1.2, wide: 1.5, thick: 1.2, coat: 1.1, reach: 1.2, head: 'mask', belly: 1, ruff: 1, weapon: 'ladle', time: { wind: 1.3, smear: 1, hit: 1.2, rec: 1 }, cam: 'mid' },           // the Feast: a mountain of a coat, a white ruff, and the ladle
     twin:    { sc: 1.12, leg: 1, arm: 1, tall: 1, wide: 1, thick: 1, coat: 1, reach: 1.45, head: 'hood', weapon: 'blade', time: { wind: 0.8, smear: 1, hit: 1, rec: 0.8 }, cam: 'close' }                                        // the Blood Moon: you, with his mask in your hood and a sword too long
   };
@@ -58,7 +58,7 @@
     var F = who === 'rival' ? FORMS[p.form] || FORMS.rival : FORMS.rival, K = who === 'rival' ? F.thick : 1, th = TH * F.leg, sh = SH * F.leg, ua = UA * F.arm, fa = FA * F.arm;
     if (who !== 'rival') F = FORMS.rival; hy *= F.leg; var SC = F.sc || 1;
     var U = dir(t), V = dir(t - 90), c = p.c === undefined ? -100 : p.c, cl = (p.cl === undefined ? 1 : p.cl) * F.coat, bl = (p.bl || 44) * F.reach, k;
-    function w(q) { var x = q[0], y = q[1] - hy; return [p.x + f * (x * cr - y * sr) * SC, (hy + x * sr + y * cr) * SC]; }   // body space -> world
+    function w(q) { var x = q[0], y = q[1] - hy; var wy = (hy + x * sr + y * cr) * SC; return [p.x + f * (x * cr - y * sr) * SC, F.hang ? F.hang - wy : wy]; }   // body space -> world
     function T(u, v) { u *= F.tall; v *= F.wide; return [U[0] * u + V[0] * v, hy + U[1] * u + V[1] * v]; }                                // along the torso, across it
     function add(col, pts, kind) { for (var i = 0, o = []; i < pts.length; i++) { k = w(pts[i]); o.push(k[0], k[1]); } out.push({ c: col, p: o, k: kind || 'poly' }); }
     function limb(col, A, B, wa, wb) { wa *= K; wb *= K; var dx = B[0] - A[0], dy = B[1] - A[1], l = M.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l; add(col, [[A[0] + nx * wa, A[1] + ny * wa], [A[0] - nx * wa, A[1] - ny * wa], [B[0] - nx * wb, B[1] - ny * wb], [B[0] + nx * wb, B[1] + ny * wb]]); }
@@ -75,6 +75,7 @@
     var hip = [0, hy], neck = T(31 + (F.neck || 0), 0), sF = T(27, tw * 5 / F.wide), sB = T(27, -tw * 5 / F.wide), hd = dir(t + (p.h || 0) + (F.nod || 0)), hv = dir(t + (p.h || 0) + (F.nod || 0) - 90), head = [neck[0] + hd[0] * 7, neck[1] + hd[1] * 7];
     function Hh(u, v) { return [head[0] + hd[0] * u + hv[0] * v, head[1] + hd[1] * u + hv[1] * v]; }
     var cd = dir(c), kb, kf, eb, hb, ef, hf, bd, tip, g, i, u, ang, pts, in0;
+    if (F.hang) { k = w([0, 0]); out.push({ c: 'ink', p: [k[0], k[1], k[0] - f * 6, 420], k: 'thick', w: 2 }); }   // he hangs head down in the bell rope
     // the far side first
     kb = leg(p.lb || [-12, 0], -1.5);
     if (p.ab !== 'grip') { g = p.ab || [-110, -60]; eb = [sB[0] + dir(g[0])[0] * ua, sB[1] + dir(g[0])[1] * ua]; hb = [eb[0] + dir(g[1])[0] * fa, eb[1] + dir(g[1])[1] * fa]; limb('ink', sB, eb, 3, 2.5); limb('ink', eb, hb, 2.5, 1.8);
@@ -99,7 +100,7 @@
       if (F.head === 'horns') { add('ink', [Hh(4, -6), Hh(5, -1), Hh(25, -10)]); add('ink', [Hh(5, 0), Hh(4, 5.5), Hh(25, 8)]); add('ink', [Hh(4, -6), Hh(-3, -6.5), [T(6, -9)[0] + cd[0] * 5, T(6, -9)[1] + cd[1] * 5], T(20, -5)]); }
       if (F.head === 'hood') { add('ink', [Hh(6.5, -1), Hh(0, -6.5), [Hh(4, -15)[0] + cd[0] * 3, Hh(4, -15)[1] + cd[1] * 3]]); add('ink', [Hh(-1, 6), Hh(-1, -6.5), T(21, -9 - 4 * a), T(23, 8.5 + 4 * a)]); add('ink', [Hh(7.5, 1), Hh(5, 6.5), Hh(-3, 7), Hh(-6, -5), Hh(3, -7.5)]); }
       if (F.ruff) add('mask', [[neck[0] - 9, neck[1] + 1], [neck[0] - 6, neck[1] + 4], [neck[0] + 7, neck[1] + 4], [neck[0] + 10, neck[1] + 1], [neck[0] + 6, neck[1] - 2], [neck[0] - 6, neck[1] - 2]]);
-      ribbon('red', T(5, -4), c + 6, 34 * cl, 2.4); ribbon('red', T(5, -4), c - 16, 22 * cl, 1.8);
+      if (F.strap) add('red', [T(27, -5.5), T(29, -3), T(5, 6.5), T(3, 4)]); else { ribbon('red', T(5, -4), c + 6, 34 * cl, 2.4); ribbon('red', T(5, -4), c - 16, 22 * cl, 1.8); }
       add('ink', [T(3, -6.5), T(3, 6.5), T(7.5, 6.5), T(7.5, -6.5)]);
       add('ink', [Hh(6.5, 0), Hh(4, 5), Hh(-2, 6), Hh(-6, 2), Hh(-5, -4), Hh(1, -6.5), Hh(5, -4)]);
       add('mask', [Hh(4.6, 1.6), Hh(2.6, 4.8), Hh(-3.4, 4.6), Hh(-5, 2.2), Hh(-3, 0.4), Hh(2, -0.4)]);
