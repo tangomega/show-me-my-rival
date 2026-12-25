@@ -59,8 +59,9 @@
     E = R.Engine;
     try { storage = window.localStorage; storage.getItem('x'); } catch (e) { storage = null; }
     R.Save.init(storage);
-    G.rng = R.RNG.create(seed());
     try { q = window.location.search || ''; } catch (e2) { q = ''; }
+    var sm = /[?&]seed=(\d+)/.exec(q);                 // ?seed=7: the same Rival every time (tests and test players)
+    G.rng = R.RNG.create(sm ? +sm[1] : seed());
     E.init(document.getElementById('game'));
     for (name in R.Scenes) E.scene(name, R.Scenes[name]);
     G.plain = /[?&]plain\b/.test(q);                    // ?plain: the plain stage instead of the move library
