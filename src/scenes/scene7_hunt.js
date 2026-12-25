@@ -9,10 +9,12 @@
 
   // o: { S, K, L, st, sfx, num, word, wide(on) } as _altar.js has them.
   function create(o) {
-    var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0, OWN = null, mir = false, pin = null, lost = null, gap3 = null, blade = null, ownAt = 3, ownWas = 3, ownT = 1, clock = 0;
+    var E = R.Engine, T = R.Text.karma.hunt, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, word = o.word, num = o.num, api = {}, beatT = 0, end = null, moved = 0, OWN = null, mir = false, pin = null, br = null, lost = null, gap3 = null, blade = null, ownAt = 3, ownWas = 3, ownT = 1, clock = 0;
     function view() { var h = R.Altar.soul(S.duel); return h && h.hunt; }
     function pummel(on) { if (R.Audio && R.Audio.pummel) R.Audio.pummel(on); }      // the riff stops, and his blows play it (audio/hunt_music.js). 2: and nobody else plays at all
-    api.pinned = function () { return !!pin; };      // while the ground counts every tap and every key is the one press
+    if (!R.Hunt7.TUNE.BRACE) R.Hunt7.TUNE.BRACE = 0;      // 1: every beating has its hold-on, and what came of it is in h.braced
+    api.held = function () { return !!br && !br.free; };      // a beating with its hold-on ahead (TUNE.BRACE): a tap is kept for it, and skips nothing
+    api.pinned = function () { return !!pin || api.held(); };      // while the ground counts every tap and every key is the one press
     // Which way the strip runs: you stand on the side where you stand in the picture. Not while you both move
     function side() { mir = chase() ? V.x < P.x : V.x > P.x; }
     api.on = function () { return !!S.duel.altar.hunt; };
@@ -68,7 +70,8 @@
         q = { m: res.rm, dead: res.over === 'r', pin: c.pin || 0, hit: hurt, short: R.Beat7.seen(c.beat), say: function () { word(why, 19, true); S.rSigil = S.pSigil = 'gone'; } };
         if (c.by === 'own') lend(true); pummel(true);
         if (q.dead && c.by === 'own') { q.m = 'F'; q.own = true; }      // yours is the quiet one: it has your face
-        try { if (q.dead && st.huntEnd) yield* ending(q); else yield* st.quick(st.beat(c.beat, q)); } finally { lend(false); pummel(false); }      // the last one is not a beating any more
+        if (R.Hunt7.TUNE.BRACE && !q.pin && !q.dead) { S.tapped = false; q.brace = br = { window: 0.6, asked: R.Pin7.taps(S), done: function (ok) { var h = S.duel.altar.hunt; if (h) h.braced = ok; } }; }
+        try { if (q.dead && st.huntEnd) yield* ending(q); else yield* st.quick(st.beat(c.beat, q)); } finally { br = null; lend(false); pummel(false); }      // the last one is not a beating any more
         lost = c.by === 'own' ? 'own' : res.clash ? 'tie' : 'lost'; if (c.pin) yield* counts();
         if (S.duel.over === 'r') { if (c.pin && !q.dead && st.huntEnd) { q.dead = true; q.hit = q.say = function () {}; yield* ending(q); } o.wide(false); K.syncHp(); return; }      // counted out: then he ends it
         if (st.opts) k.halt(V); S.rSigil = S.pSigil = 'gone'; K.syncHp(); o.wide(false); k.reset(); if (res.over !== 'r') { if (P.down || P.clip === 'slam' || P.clip === 'getup7') k.play(P, 'idle', 0.1); V.hidden = P.hidden = false; }

@@ -18,6 +18,9 @@
   // a stroke of whole pixels, th wide
   function bar(g, c, x0, y0, x1, y1, th) { var n = M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0)) / M.max(1, th * 0.5)), i, u; if (n > 600) n = 600; g.fillStyle = hex[c]; for (i = 0; i <= n; i++) { u = i / M.max(1, n); g.fillRect(M.round((mix(x0, x1, u) - th / 2) * 2) / 2, M.round((mix(y0, y1, u) - th / 2) * 2) / 2, th, th); } }
 
+  // the word of the one press, as the pin has it. rim: on any page
+  function tap(g, y, t, rim) { var k = rim ? 2 : 1; if (rim) { box(g, INK, 30, y - 10, 120, 34); box(g, WHITE, 32, y - 8, 116, 30); } box(g, RED, 90 - 28 * k, y - 3 * k, 56 * k, 13 * k); R.Font.draw(g, t, 90, y, WHITE, { align: 'center', scale: k }); }
+
   function create(st) {
     var K = st.kit, P = st.p, V = st.r, cam = K.cam, sfx = K.sfx, sh = 0, pops = [], bits = [], H = 330, d = 1, clock = 0;
 
@@ -47,6 +50,21 @@
     function big(g, t, x, y, c, s) { for (var i = 0; i < 4; i++) R.Font.draw(g, String(t), M.round(x) + (i === 0) * 2 - (i === 1) * 2, M.round(y) + (i === 2) * 2 - (i === 3) * 2, 1, { align: 'center', scale: s || 3 }); R.Font.draw(g, String(t), M.round(x), M.round(y), c, { align: 'center', scale: s || 3 }); }
     function gone() { st.wild = null; pops.length = bits.length = 0; sh = 0; }
     function sun(g, x, y, r, rim) { disc(g, rim, x, y, r + 2, H); disc(g, INK, x, y, r, H); }
+    // THE HOLD-ON. c.brace = { window: seconds (0.6), asked(): true once for every new tap, done(ok): once, when the beating is over }. Each beating has one moment, before its biggest blow, at which
+    // time stands for that window: one tap then and you have something in the way (true). A tap in the half second before it is spent. It writes brace.open (the window has opened) and brace.free (a tap may skip again)
+    function* brace(c) {
+      var B = c.B, b = c.brace, w = st.wild, E = R.Engine, t = 0, a, n, say; if (!B || B.past || st.skip) return false;
+      n = B.n; say = B.t - B.tap < 0.5 ? 'TOO SOON' : 'TAP NOW'; b.open = true; sfx('hunt_silence', 1, 1);
+      st.wild = function (g, h) { var r = w(g, h); tap(g, M.round(h * 0.78), say, 1); return r; };
+      while (t < (b.window || 0.6) && !B.ok && !st.skip) { a = E.time; yield 0; a = clamp(E.time - a, 0, 0.1); t += a; tick(a * 0.05); B.ok = B.n > n && say === 'TAP NOW'; }
+      st.wild = w; B.past = true; b.free = !!c.short; if (B.ok) K.pose(P, 'guard', 1); return B.ok;
+    }
+    // what a blow leaves that met something: a white ring, and no drawing of its own. page: x is on a page that may be turned round
+    function* ring(x, y, page) {
+      var w = st.wild, u = 0; if (page && d < 0) x = 180 - x; sh = 5; sfx('clash_g', 1.3, 1); sfx('clank', 0.8, 0.8);
+      st.wild = function (g, h) { var r = w(g, h), q = 10 + 46 * K.eOut(u), k, i, a; for (k = 0; k < 2; k++) for (i = 0; i < 24; i++) { a = i * PI / 12; bar(g, k ? WHITE : INK, x + M.cos(a) * q, y + M.sin(a) * q, x + M.cos(a + PI / 12) * q, y + M.sin(a + PI / 12) * q, k ? 3 : 7); } return r; };
+      yield* run(0.3, function (v) { u = v; }); st.wild = w;
+    }
 
     // How it begins, whichever it is: his blow, slow enough to be seen. This is the exchange you lost
     var BLOW = { S: ['strike', 40, 'hit'], G: ['pommel', 37, 'stagger'], F: ['slash2', 42, 'stagger'] };
@@ -60,9 +78,13 @@
       if (c.say) c.say(); yield 0.24 * q;
     }
     // and how it ends: you come down where you began, on the other side of him, and it is quiet. from: where you come from, 'side' or 'top'
-    function* back(from, q, near) {
+    function* back(from, q, near, ok) {
       var x = d > 0 ? 34 : 146, e = d > 0 ? 1 : -1, i;      // from the right you come in at the left: it is a round world
       gone(); K.reset(); cam.hold = 90; cam.zf = 1; cam.fast = 30; cam.foc = 90; V.x = V.px = x + e * (near || 112); V.y = 0; V.hidden = false; K.play(V, 'stand'); V.flip = e > 0; P.hidden = false; st.top = 'p';
+      if (ok) {                                // braced: on your feet, and the ground takes the rest of it
+        P.x = P.px = x + e * 60; P.y = -44; P.flip = e < 0; K.pose(P, 'guard', 1); K.go(P, x + e * 34, 0.14, K.eLin); K.lift(P, 0, 0.14, K.eIn); sfx('whoosh_s', 0.8, 0.8); yield 0.14; P.y = 0; K.play(P, 'crouchland', 0.5); K.go(P, x, 0.45, K.eOut); P.skid = 0.45;
+        if (K.hit.gash) K.hit.gash(P.x, -e, 40); K.shake(4); sfx('land', 0.8, 0.8); K.puff(P.x, 40 * e, true); yield q ? 0.45 : 0.65; K.play(P, 'idle', 0.15); cam.hold = null; cam.zf = 0; cam.fast = 6; return;
+      }
       if (from === 'drop') { P.x = P.px = x; P.y = 0; P.flip = e < 0; K.pose(P, 'slam', 4); sfx('hunt_step', 1, 1, { near: 2 }); yield q ? 0.25 : 0.4; cam.hold = null; cam.zf = 0; cam.fast = 6; return; }      // nothing falls: he has put you down
       if (from === 'top') {
         P.x = P.px = x; P.y = -230; P.flip = e < 0; K.play(P, 'undone'); K.lift(P, 0, 0.2, K.eIn); P.trail = 0.3; sfx('whoosh_f', 0.5, 1); yield 0.2; P.y = 0; K.play(P, 'slam', 0.6, 1, 4);
@@ -132,6 +154,7 @@
       });
       d = -d; K.cut(V, 'lariat', q ? 0.22 : 0.9); X = 146; yield* run(q ? 0.12 : 0.75, function (u) { X = 152 - u * 6; });      // his arm is already out
       sfx('dash', 0.5, 1); yield* run(0.1, function (u) { X = mix(146, px2 + 40, K.eIn(u)); });
+      if (yield* brace(c)) { arm = true; K.pose(V, 'lariat', 1); yield* ring(d > 0 ? px2 + 10 : 170 - px2, H * 0.56 - 44); yield* earth(1); yield* back('side', q, 0, 1); return; }
       arm = true; flash = 1; K.pose(V, 'lariat', 1); K.pose(P, 'bentback', 2); sh = 14; sfx('final_blow', 0.6, 1, { to: 'p' }); sfx('land', 0.35, 1); pop(d > 0 ? px2 + 10 : 170 - px2, H * 0.56 - 44, 90, RED); if (st.ts) K.ts(1); K.hold(q ? 0.2 : 0.34); yield* run(0.12); flash = 0; yield* run(0.16, function (u) { X = px2 + 40 - 14 * u; });
       yield* earth(q); yield* back('side', q);
     }
@@ -198,6 +221,7 @@
         fall = s ? 0.19 : 0.64 - i * 0.05; var y0 = y, m = i;
         K.play(V, i % 2 ? 'flurry' : 'ride');
         yield* run(fall, function (u, dt) { y = y0 + DEEP * (u * 0.5 + u * u * 0.5); light = u; eye += (y - 10 - eye) * M.min(1, dt * 12); for (var k = 0; k < broke.length; k++) broke[k] += dt; vy = m % 2 ? -46 : -40; turn = m % 2 ? M.sin(u * 12) * 0.12 : 0; if (m % 2 && M.floor(u * 5) !== n) { n = M.floor(u * 5); sfx('hit', 1 + n * 0.08, 0.9); pop(90 + (n & 1 ? 9 : -9), H * 0.5 + y - eye - 30, 26, RED); sh = 3; spill(90, H * 0.5 + y - eye - 24, 4, RED, -PI / 2, 120, 200); } });
+        if (i > 4 && (yield* brace(c))) { turn = 0; K.pose(P, 'crouchland', 1); yield* ring(90, H * 0.5 + y - eye); yield* back('top', s, 0, 1); return; }
         fl++; broke[i + 1] = 0; light = 0; K.play(P, 'slam', 0.2, 1, 2); K.play(V, 'land', 0.12); sh = 9 + i; sfx('land', 0.75 - i * 0.05, 1); sfx(['clank', 'glass_storm', 'land', 'bell', 'glass_storm', 'final_blow'][i], 0.7, 1); K.hold((s ? 0.02 : 0.07) + (i === 5 ? 0.14 : 0)); pop(90, H * 0.5 + y - eye, 80, 23, 0); spill(90, H * 0.5 + y - eye, 16, FLOORS[i][2], -PI / 2, 240, 420); yield* run(0.05); K.play(P, 'undone');
       }
       // Under the sixth there is no seventh. It is white, and you fall into it from above
@@ -240,6 +264,7 @@
       }
       // the last time the glass does not hold
       z0 = pz; K.play(P, 'flung'); sfx('whoosh_f', 0.4, 1); vz = 0.3; yield* run(s ? 0.28 : 0.42, function (u) { var e = K.eIn(u); pz = mix(0.2, 3.4, e); px = 90; py = mix(gyy - 68, H * 0.5 + 76, e); pt = (1 - u) * 6; });
+      if (yield* brace(c)) { yield* ring(90, H * 0.5); yield* back('top', s, 0, 1); return; }
       crack(90, H * 0.45, 190); crack(50, H * 0.7, 130); sh = 18; sfx('final_blow', 0.5, 1); sfx('glass_storm', 0.5, 1); K.hold(0.3); yield* run(0.06); var SH = [], j; for (j = 0; j < 30; j++) SH.push([noise(j) * 180, noise(j + 40) * H, 14 + noise(j + 80) * 34, (noise(j + 5) - 0.5) * 160, -60 + noise(j + 6) * 120]);
       paint(function (g) { box(g, INK, 0, 0, 180, H); for (var i = 0, q, k; i < SH.length; i++) { q = SH[i]; for (k = 0; k < q[2]; k += 1) box(g, i % 5 ? WHITE : RED, q[0] + q[3] * w + k * 0.3, q[1] + q[4] * w + 420 * w * w + k, (q[2] - k) * 0.8, 1); } });
       yield* run(s ? 0.4 : 0.8, function (u) { w = u * 0.9; }); sfx('hunt_silence', 1, 1); yield* run(s ? 0.08 : 0.5); yield* back('top', s);
@@ -360,8 +385,9 @@
       K.pose(V, 'axe', 1); a = 0;
       shot(function (g) { box(g, INK, 0, 0, 180, H); disc(g, WHITE, 90, H * 0.36, 70 + a * 14, H); for (var i = 0; i < 16; i++) box(g, i % 4 ? G1 : RED, noise(i) * 220 - 40, (noise(i + 5) * H + a * 200) % H, 40, 2); cut(g, V, 104, H * 0.62 + 130 + a * 24, 3.7 + a * 0.5, null, RED, 0, false); });
       yield* run(s ? 0.12 : 0.42, function (u) { a = u; });
-      // the one drawing of it
-      K.pose(V, 'axe', 2); K.pose(P, 'bentback', 2); shot(function (g) { var i, q; box(g, RED, 0, 0, 180, H); for (i = 0; i < 26; i++) { q = i * PI / 13 + noise(i) * 0.1; bar(g, i % 3 ? INK : WHITE, 112 + M.cos(q) * (74 + noise(i + 4) * 30), H * 0.52 + M.sin(q) * (74 + noise(i + 4) * 30), 112 + M.cos(q) * 260, H * 0.52 + M.sin(q) * 260, 1 + i % 4); } cut(g, P, 126, H * 0.68, 2.2, WHITE, INK, 0.5, true); cut(g, V, 58, H * 0.6, 2.4, INK, WHITE, 0.15, false); });
+      // the one drawing of it. gd: with your arm before it, and so it is white
+      var gd = yield* brace(c); K.pose(V, 'axe', 2); if (!gd) K.pose(P, 'bentback', 2); shot(function (g) { var i, q; box(g, gd ? WHITE : RED, 0, 0, 180, H); for (i = 0; i < 26; i++) { q = i * PI / 13 + noise(i) * 0.1; bar(g, i % 3 ? INK : WHITE, 112 + M.cos(q) * (74 + noise(i + 4) * 30), H * 0.52 + M.sin(q) * (74 + noise(i + 4) * 30), 112 + M.cos(q) * 260, H * 0.52 + M.sin(q) * 260, 1 + i % 4); } cut(g, P, 126, H * 0.68, 2.2, gd ? null : WHITE, INK, gd ? 0 : 0.5, true); cut(g, V, 58, H * 0.6, 2.4, INK, WHITE, 0.15, false); });
+      if (gd) { yield* ring(112, H * 0.52, 1); V.who = who; yield* back('drop', s, 0, 1); return; }
       sh = 16; sfx('final_blow', 0.5, 1); sfx('thunder', 0.5, 1); K.hold(s ? 0.16 : 0.26); yield* run(0.05);
 
       // 10. down. The tower opens like wood
@@ -407,19 +433,19 @@
       V.who = who; yield* back('drop', s);
     }
 
-    var LIST = [up, down, out, skyline], pen = { run: run, paint: paint, fig: fig, cut: cut, pop: pop, spill: spill, fx: fx, big: big, gone: gone, begin: begin, back: back, rises: rises, sun: sun, house: house, box: box, bar: bar, disc: disc, noise: noise, clamp: clamp, mix: mix,
+    var LIST = [up, down, out, skyline], pen = { brace: brace, ring: ring, run: run, paint: paint, fig: fig, cut: cut, pop: pop, spill: spill, fx: fx, big: big, gone: gone, begin: begin, back: back, rises: rises, sun: sun, house: house, box: box, bar: bar, disc: disc, noise: noise, clamp: clamp, mix: mix,
       quake: function (n) { sh = n; }, wipe: function () { pops.length = bits.length = 0; }, dir: function () { return d; }, now: function () { return clock; }, hand: function (b) { BLOW = b ? FIST : STEEL; } }, k0;
     var STEEL = BLOW, FIST = { S: ['straight', 45, 'hit'], G: ['knee', 28, 'gutted'], F: ['uppercut', 26, 'stagger'] };      // with his sword, and without
     for (k0 in R.Beat7.more) LIST[k0] = R.Beat7.more[k0](st, pen);      // beatings from other files (scene7_hands.js): more[n] = function (st, pen) -> function* (c). They end themselves: c.pin true leaves you on your back at his feet
-    function* play(n, c) { if (n > 3) { yield* LIST[n](c); if (!c.pin) yield* rises(c.dead, c.short); return; } yield* begin(c); yield* LIST[n](c); yield* rises(c.dead, c.short); }
+    function* play(n, c) { if (n < 4) yield* begin(c); yield* LIST[n](c); if (!(n > 3 && c.pin) && !(c.B && c.B.ok)) yield* rises(c.dead, c.short); }
     return function (n, c) {                   // whatever happens in there, the picture is given back
-      var D = R.Hunt7 && R.Hunt7.demo, k = {}, i, it, r, t = 0, done = !!D; for (i in c) k[i] = c[i]; if (D) { if (D.beat >= 0) n = D.beat; k.short = !!D.short; } n = LIST[n | 0] ? n | 0 : 0; it = play(n, k);
-      return (function* () { try { while (!(r = it.next()).done) { yield r.value; t += r.value; if (!done && !st.skip && t >= 3) { done = true; mark(n); } } } finally { it.return(); gone(); P.hidden = V.hidden = false; P.y = V.y = 0; K.ts(1); cam.hold = null; cam.zf = 0; cam.fast = 6; } })();
+      var D = R.Hunt7 && R.Hunt7.demo, k = {}, i, it, r, t = 0, done = !!D, b = c.brace, B; for (i in c) k[i] = c[i]; if (b && !c.pin && !c.dead) k.B = B = { t: 0, tap: -9, n: 0 }; if (D) { if (D.beat >= 0) n = D.beat; k.short = !!D.short; } n = LIST[n | 0] ? n | 0 : 0; it = play(n, k);
+      return (function* () { try { while (!(r = it.next()).done) { yield r.value; t += r.value; if (b && !b.free && b.asked() && B && !B.past) { B.n++; B.tap = t; } if (B) B.t = t; if (!done && !st.skip && t >= 3) { done = true; mark(n); } } } finally { it.return(); gone(); if (b) b.done(!!(B && B.ok)); P.hidden = V.hidden = false; P.y = V.y = 0; K.ts(1); cam.hold = null; cam.zf = 0; cam.fast = 6; } })();
     };
   }
   // Which of them have been there for longer than three seconds, in any fight
   function told() { var m = R.Game && R.Game.meta; if (!m) return null; if (!m.told || typeof m.told !== 'object') m.told = {}; return m.told; }
   function seen(n) { var t = told(); return !!(t && t['beat' + (n | 0)]); }
   function mark(n) { var t = told(); if (t) t['beat' + n] = 1; }
-  R.Beat7 = { create: create, seen: seen, N: 4, more: R.Beat7 && R.Beat7.more || {} };      // more: 4 THROWN (scene7_hands.js), 5 (scene7_hands2.js)
+  R.Beat7 = { create: create, seen: seen, tap: tap, N: 4, more: R.Beat7 && R.Beat7.more || {} };      // more: 4 THROWN (scene7_hands.js), 5 (scene7_hands2.js)
 })(globalThis.RIVAL = globalThis.RIVAL || {});

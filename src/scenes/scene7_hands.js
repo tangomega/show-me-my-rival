@@ -171,16 +171,18 @@
         if (M.floor(th / PI) !== q) { tours++; sfx(tours & 1 ? 'whoosh_s' : 'whoosh_f', 0.4 + u * 0.5, 0.9); if (!(tours % 4)) sfx('hit', 0.5 + u * 0.3, 0.7); }
         if (u > 0.72) { rot += dt * 9 * M.pow((u - 0.72) / 0.28, 2); if (!x0.on && u > 0.8) { x0 = { on: 1 }; sfx('thunder', 0.4, 1); } }      // and then the earth goes with it
       });
+      var ok = yield* U.brace(c);
       // and lets go
       k = 0; thread = function () { return [at(0, 0), [mix(90, 200, k), mix(oy * H, -30, k), true]]; }; swing = 0; px = 0; pt = 0; U.quake(15); sfx('final_blow', 0.5, 1); sfx('whoosh_f', 0.3, 1); u0 = rot; yield* go(s ? 0.12 : 0.26, function (u, dt) { k = K.eOut(u); px = 1e5; rot = u0; });
       thread = null; rot = 0;
 
       // ---- THE MOON, as near as you will ever be. The one drawing of the scene
-      var flash = 1, tilt = 0, back = 0; K.pose(P, 'star', 0); card(function (g) {
+      var flash = 1, tilt = 0, back = 0; K.pose(P, 'star', 0); if (ok) { flash = 0; K.pose(P, 'crouchland', 1); } card(function (g) {
         var i, a, q, x = 186 + tilt * 20, y = H * 0.4; box(g, flash ? RED : INK, 0, 0, 180, H); if (!flash) for (i = 0; i < 50; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, 1, 1);
         disc(g, flash ? INK : PAPER, x, y, 112, H); if (!flash) { for (i = 0; i < 9; i++) disc(g, G3, x - 58 + noise(i + 4) * 90, y - 80 + noise(i + 21) * 160, 3 + noise(i) * 9, H); disc(g, G1, x - 104, y, 22 * tilt, H); for (i = 0; i < 11; i++) { a = (i - 5) * 0.27; q = 88 * tilt; bar(g, INK, x - 108, y, x - 108 + M.cos(a) * q * (0.6 + noise(i)), y + M.sin(a) * q, 3); } for (i = 0; i < 18; i++) { a = noise(i + 3); box(g, i % 3 ? PAPER : G3, x - 114 - a * 96 * tilt, y + (noise(i) - 0.5) * 240 * tilt, 4 + a * 10, 4 + noise(i + 5) * 8); } }
-        U.cut(g, P, x - 114, y + 36, 1.6, flash ? INK : null, flash ? INK : WHITE, PI / 2 - 0.2, true);
+        U.cut(g, P, x - (ok ? 136 : 114), y + 36, 1.6, flash ? INK : null, flash ? INK : WHITE, ok ? -PI / 2 : PI / 2 - 0.2, true);
       });
+      if (ok) { yield* U.ring(74, H * 0.4 + 12, 1); yield* U.back('drop', s, 0, 1); return; }      // braced: feet first
       U.quake(16); sfx('big_bell', 1.1, 1); sfx('land', 0.35, 1); sfx('stone', 0.5, 1); K.hold(s ? 0.1 : 0.22); yield* go(0.05); flash = 0; yield* go(s ? 0.12 : 0.34, function (u) { tilt = K.eOut(u); });
 
       // ---- MOON AND EARTH, from behind the moon. It is a long way down

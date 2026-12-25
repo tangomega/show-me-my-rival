@@ -744,8 +744,8 @@
       if (arriving) for (i = 0; i < 6; i++) if (arriving[i]) arriving[i].t += dt;
       if (S.infoLine && S.infoLine.indexOf('LIES ') === 0 && (S.stamp !== null || st.opts.karma && st.opts.karma.lying)) S.infoLine = null;      // the screen knows it by now
       if (F.on) F.update(dt);
-      if (st.long && S.tapped && wasLong) st.skip = true;      // only a tap made while it plays: the one that chose the move is no wish to skip what it brings
-      if (st.long) S.tapped = false; wasLong = st.long;
+      if (st.long && S.tapped && wasLong && !hunt7.held()) st.skip = true;      // only a tap made while it plays: the one that chose the move is no wish to skip what it brings
+      if (st.long && !hunt7.held()) S.tapped = false; wasLong = st.long;
       for (i = 0; i < S.floats.length; i++) if (S.floats[i].life > 0 && S.floats[i].a) S.floats[i].x = at(S.floats[i].a);
       bars.fp += (bars.p - bars.fp) * Math.min(1, dt * 6); bars.fr += (bars.r - bars.fr) * Math.min(1, dt * 6);
       if (fly) fly.t += dt; if (choosing) choosing.t += dt;

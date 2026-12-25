@@ -85,7 +85,7 @@
     }
   }
 
-  function suplex(st) {
+  function suplex(st, B7) {
     var K = st.kit, P = st.p, V = st.r, sfx = K.sfx, A = means(st), run = A.run, man = A.man;
     return function* (c, d) {
       var who = V.who; if (who === 'k8') V.who = BODY; try { yield* play(c, d); } finally { V.who = who; K.play(V, 'stand', 0.01); }
@@ -195,10 +195,10 @@
         for (i = 0; i < 2; i++) { x = i ? 12 : 17; bar(g, i ? INK : WHITE, 66, k - 22, 60, k + 36, x); bar(g, i ? INK : WHITE, 60, k + 36, 40, k - 2, x); } bar(g, G1, 64, k - 18, 60, k + 28, 4); bar(g, G2, 49, k + 14, 41, k - 1, 12); A.fx(g);      // the elbow, before all the rest of him
       });
       yield* run(s ? 0.26 : 0.62, function (u) { f = u; A.sh = 2 + u * 4; });
-      if (!s) {                                  // what you see of it
-        K.play(P, 'slam', 0.1, 4, 4); A.paint(function (g, h) { box(g, WHITE, 0, 0, 180, h); var i, a, r; for (i = 0; i < 30; i++) { a = i * PI / 15; r = 60 + noise(i + M.floor(A.clock * 24)) * 60 - near * 30; bar(g, i % 5 ? INK : RED, 90 + M.cos(a) * r, h * 0.45 + M.sin(a) * r, 90 + M.cos(a) * 260, h * 0.45 + M.sin(a) * 260, 1 + i % 3); } man(g, V, 90, h * 0.45 + near * 30, 0.18 + near * 4.2, near * 0.5, true, WHITE, near < 0.92 ? INK : RED); });
-        yield* run(0.36, function (u) { near = u * u * u; }); 
-      }
+      var gd = 0; function see(g, h) { box(g, WHITE, 0, 0, 180, h); var i, a, r; for (i = 0; i < 30; i++) { a = i * PI / 15; r = 60 + noise(i + M.floor(A.clock * 24)) * 60 - near * 30; bar(g, i % 5 ? INK : RED, 90 + M.cos(a) * r, h * 0.45 + M.sin(a) * r, 90 + M.cos(a) * 260, h * 0.45 + M.sin(a) * 260, 1 + i % 3); } man(g, V, 90, h * 0.45 + near * 30, 0.18 + near * 4.2, near * 0.5, true, WHITE, near < 0.92 ? INK : RED); if (gd) man(g, P, 90, h * 0.86, 2.6, 0, false, WHITE); }
+      if (!s) { K.play(P, 'slam', 0.1, 4, 4); A.paint(see); yield* run(0.325, function (u) { near = M.pow(u * 0.325 / 0.36, 3); }); }      // what you see of it. In two parts that are one: the hold-on is between them
+      if (yield* B7.brace(c)) { gd = 1; if (s) { near = 0.7; A.paint(see); } yield* B7.ring(90, A.H * 0.5); A.wipe(); yield* B7.back('drop', s, 0, 1); return; }
+      if (!s) yield* run(0.03, function (u) { near = M.pow(M.min(1, (1 / 3 + u * 0.03) / 0.36), 3); });
       // the whole earth notices
       var t = 0; A.flash = 0.06; K.pose(V, 'w2_elbow', 3); K.play(P, 'slam', 0.3, 1, 3); A.hit(18, s ? 0.14 : 0.36, 'final_blow', 0.45, 'land', 0.3); sfx('thunder', 0.5, 1);
       A.paint(function (g, h) {
@@ -256,7 +256,7 @@
         if (twitch < 0.5) { g.save(); g.beginPath(); g.rect(0, 0, 70, h); g.clip(); A.man(g, P, 86, gy - 13 * z + 11 + x, z, 0, false, night ? INK : WHITE); g.restore(); }      // your hand, past his shoulder
         if (!red) A.fx(g);
       }, function (g, h) {
-        var y = gy + 38, c = night ? WHITE : INK, o = { align: 'center' }, i; if (night && !spent && !out && !fly) { box(g, RED, 62, y - 3, 56, 13); R.Font.draw(g, 'TAP NOW', 90, y, WHITE, o); y += 24; } else if (first && T > 0.12 && !fly && !W[2][1]) { R.Font.draw(g, 'WAIT FOR TWO. THEN TAP ONCE,', 90, y, c, o); R.Font.draw(g, 'BEFORE THREE', 90, y + 11, c, o); y += 24; }      // the moment itself is said every time
+        var y = gy + 38, c = night ? WHITE : INK, o = { align: 'center' }, i; if (night && !spent && !out && !fly) { R.Beat7.tap(g, y, 'TAP NOW'); y += 24; } else if (first && T > 0.12 && !fly && !W[2][1]) { R.Font.draw(g, 'WAIT FOR TWO. THEN TAP ONCE,', 90, y, c, o); R.Font.draw(g, 'BEFORE THREE', 90, y + 11, c, o); y += 24; }      // the moment itself is said every time
         if (say) R.Font.draw(g, say, 90, y, night ? WHITE : RED, o); else if (T > 0.12 && !fly && !W[2][1]) { box(g, c, 85, y, 10, 9); box(g, night ? G1 : PAPER, 86, y + 1, 8, 7); box(g, RED, 87, y + 2, 6, 5); }      // the one you have
       });
       // the press. It is heard in every frame, and it is heard once
@@ -289,6 +289,6 @@
     }
     return { play: count };
   }
-  R.Beat7.more[5] = function (st, U) { var it = suplex(st); return function* (c) { if (R.Hands7) R.Hands7.bare(st, true); U.hand(true); try { yield* U.begin(c); } finally { U.hand(false); } yield* it(c, U.dir()); }; };      // it begins with the blow that has you, as all of them do: with his fist
+  R.Beat7.more[5] = function (st, U) { var it = suplex(st, U); return function* (c) { if (R.Hands7) R.Hands7.bare(st, true); U.hand(true); try { yield* U.begin(c); } finally { U.hand(false); } yield* it(c, U.dir()); }; };      // it begins with the blow that has you, as all of them do: with his fist
   R.Pin7 = { create: pin, taps: function (S) { return function () { var a = !!S.tapped; S.tapped = false; return a; }; } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
