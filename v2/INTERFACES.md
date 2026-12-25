@@ -155,10 +155,12 @@ R.Karma.draw(g, sc)                              // each frame after the scene's
 R.Karma.marks(endings) -> { S:n, G:n, F:n }      // marks on the player's hand for the next fight
 R.Karma.colour(kind, n) -> palette number        // how a blow of that kind with n marks is drawn
 R.Karma.lean(endings) -> 'S'|'G'|'F'|null        // the kind there is most of, the later one in a tie
-R.Karma.drawMask(g, x, y, endings, t, k)         // his mask close, 40 x 50: a crack per kill, a longer smile per betrayal, eyes a line wider per mercy
-R.Karma.drawMaskMarks(g, x, y, endings)          // the same small on his body; (x, y) is between the eyes of the mask
+R.Karma.drawMask(g, x, y, endings, t, k)         // his mask close, 40 x 50: the blank shield of R.Mask, no features: a crack per kill, a bite out of the rim per betrayal, a blue line on the chin per mercy
+R.Karma.drawMaskMarks(g, x, y, endings)          // the same small on his body; (x, y) is the middle of the mask
 ```
 - A Strike kills, a Guard spares, a Feint betrays. Nothing is picked. A mercy needs `sc.held` while he gets up (2.4 seconds, he sinks again at half that speed) and never ends without it.
+- Between endings, `R.Karma.draw` puts his mask as a sign (22 x 25, `R.Karma.drawMaskSign(g, x, y, endings)`) in the top right corner of the fight band (rooms draw their own strip at the top left), with one crack per kill, a blue line per mercy and a bite out of the rim per betrayal. His body in the fight is too small to carry them. It is drawn only once the run has an ending, while `sc.hud` is true and the fight is not over.
+- At the start of a fight the scene calls `R.Karma.dress(sc.stage, run.endings)`. On a stage with `wound` (the move library) every kill so far is a cut through him and every betrayal a hole in his back; a mercy leaves his body alone. On a stage without `wound` it does nothing.
 - While it plays, karma sets `sc.hud = false` and gives it back. It uses `sc.F`, `sc.rect`, `sc.handY`, `sc.handH`, `sc.held`, `sc.stage.pose('r', 'kneel'|'rise'|'down')` and `R.Engine.time` (or `sc.clock()` if the scene has one).
 - `cost` is for the run to apply, because health is per fight: `{side:'p', hp:3}` after a mercy (during the hold `sc.F.p.hp` already drops by 3 for the eye, never below 1), `{side:'r', hp:3}` after a betrayal: he starts the next fight with 3 less.
 - `'karma.ending' { blow, room, endings (with this one), cost }` goes over `R.Bus` at the moment the mark is made.
@@ -168,7 +170,7 @@ Without `R.Karma` the scene shows one plain card and takes `blow` as the ending.
 
 ### The book: `v2/src/book/` (built; rule sheet v3, "The book")
 
-He writes a page when one kind of your blows lands on him twice in a row. His answer to that kind then hits 2 harder. Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page is banked for fight 7 (one sure hit of 3 each, three at most). At a fire you may burn a page he holds; that fire then heals 2 less. Two pages go with him into the next run.
+He writes a page when two blows of yours that land one after the other are of one kind (what he lands in between does not count). His answer to that kind then hits 1 harder (sheet v9). Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page is banked for fight 7 (one sure hit of 3 each, three at most). At a fire you may burn a page he holds; that fire then heals 2 less. Two pages go with him into the next run.
 
 `book.rule.js` is pure and is loaded by `load.js`. It wraps `R.Rule.resolve` and `R.Rule.peek` once; a fight without `F.book` is untouched. The page weights are slot bonuses, so `R.Rule.weight` already shows them on the buttons and on his blades, and the Rival's mind sees a page coming when it looks ahead. A sentence that moves a blow into the other hand should set that slot's `bonus` to 0.
 
@@ -182,9 +184,11 @@ R.Book.draw(g, F, x, y) -> width        // the strip of pages, one leaf of 18 x 
 R.Book.fire() -> { pages:[kinds he holds], cost:2, banked:n }     // for the fire scene
 R.Book.burnAt(kind) -> 2 | 0            // burns it; the fire scene heals that much less
 R.Book.text                             // every word of the book
-R.Cfg.book = { page:2, turned:1, cracks:2, burn:2, sure:3, sureMax:3, carry:2 }     // F.cfg.book may override in a fight
+R.Cfg.book = { page:1, turned:1, cracks:2, burn:2, sure:3, sureMax:3, carry:2, leanUp:2, leanDown:1 }     // F.cfg.book may override in a fight
 ```
-`book.js` does the rest by itself on `R.Bus`: `run.start` (he brings the carried pages), `fight.start` (puts `F.book` into `e.F`; in the first stage of fight 7 it cashes the banked pages and sets `e.F.book.cashed = [3, 3]` for the scene to play before the first exchange), `exchange` and `fight.end` (what he wrote he keeps, also when he won; what you turned is banked), `run.end`. It keeps `R.Save.data.book`. **The fight scene must send `fight.start` with the live `F` before the first exchange**, and `exchange` with the live `F`.
+`book.run.js` does the rest by itself on `R.Bus`: `run.start` (he brings the carried pages), `fight.start` (puts `F.book` into `e.F`; in the first stage of fight 7 it cashes the banked pages and sets `e.F.book.cashed = [3, 3]` for the scene to play before the first exchange), `exchange` and `fight.end` (what he wrote he keeps, also when he won; what you turned is banked), `run.end`. It keeps `R.Save.data.book`. **The fight scene must send `fight.start` with the live `F` before the first exchange**, and `exchange` with the live `F`.
+
+`book.scene.js` is the book on screen, called by the fight scene and the run if it is in the build: `yield* R.Book.begin(sc)` before the first exchange (a burnt page's cost, the sure hits, the pages he brings), `yield* R.Book.after(sc, res)` after an exchange (the first-time cards), `R.Book.drawFight(g, sc)` (the strip at x 122, `def.bookY` moves it down, and no words on the buttons: the strip moves only on a turn when a page can be written or cracked, a new page is shown as a large leaf in his words and then flies to the strip, and his heavier answer landing is felt in a shake), and `R.Book.atFire(next)`, which shows the scene `bookfire` at every fire: the one pick of three of sheet v9, MEND one tear (`R.Game.run.tears`), BURN one page, or LEAN (until the next fire one kind +2, another -1; `R.Cfg.book.leanUp`, `leanDown`; `F.book.lean = { up, down }` in a fight). It then calls `next(lines, { pick:'mend'|'burn'|'lean', mended })`. With the book in the build `R.Game.fire` mends nothing by itself, and the `fire` event carries `pick`. A burnt page costs 2 health at the start of the next fight until that fight is won (`F.book.owed`). The sure hits of fight 7 come again each time its first stage begins again.
 
 Tools: `node v2/tools/test_book.js`, and `node v2/tools/lab_book.js n=400 fights=1,3,6,7` for bots with the book in.
 

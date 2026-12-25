@@ -3,7 +3,7 @@
 (function (R) {
   'use strict';
   var E;
-  var ORDER = ['kiln', 'hunt1'];
+  var ORDER = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon', 'seven'];
   function seed() { return ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0; }
   function zero() { return { S: 0, G: 0, F: 0 }; }
 
@@ -26,31 +26,36 @@
     fightDone: function (def, over, ending, F) {
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
-        run.rises++; G.save();
-        E.go('card', { head: def.form ? 'HE HAS YOU' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN. WHAT IS TORN STAYS TORN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+        run.rises++; run.deaths = Math.min(3, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
+        E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
       run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };
       if (ending && ending.cost) { if (ending.cost.side === 'p') run.hpNext = Math.max(1, R.Cfg.hpP - ending.cost.hp); else run.hpRNext = ending.cost.hp; }
-      if (ending) { run.endings.push(ending.blow); run.marks = (R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings); }
+      if (ending) { run.endings.push(ending.blow); run.marks = G.capped((R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings), 3); run.his = G.hisOf(run.endings); }
       run.fight++; run.rises = 0;
       if (run.fight >= run.order.length) {
         run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
         R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
-        E.go('card', { head: 'HE IS DOWN', lines: ['THIS IS AS FAR AS THE FIRST PLAYABLE GOES.', 'ONE ROOM AND THE FIRST STAGE OF THE HUNT, ON THE NEW RULE.'], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        E.go('card', { head: 'HE IS DOWN', lines: ['SIX ROOMS AND THE ONE WHO WAITED.', 'WHAT YOU DID: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
         return;
       }
       G.save(); G.fire();
     },
+    capped: function (m, top) { return { S: Math.min(top, m.S || 0), G: Math.min(top, m.G || 0), F: Math.min(top, m.F || 0) }; },
+    // Rule sheet 5: each repeat of an ending makes the blow that beats that kind 1 heavier in his hand, 2 at most.
+    hisOf: function (endings) { var n = G.marksOf(endings), BY = { S: 'G', G: 'F', F: 'S' }, h = zero(), k; for (k in BY) h[BY[k]] = Math.max(0, Math.min(2, n[k] - 1)); return h; },
     marksOf: function (endings) { var m = zero(); for (var i = 0; i < endings.length; i++) m[endings[i]]++; return m; },
     // The fire between two fights. Health is per fight; the fire mends one torn kind.
     fire: function () {
-      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i;
-      for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i];
-      if (torn) run.tears[torn]--;
+      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i, pick = !!(R.Book && R.Book.atFire);
+      // With the book in the build the fire mends nothing by itself: the player picks one of MEND, BURN, LEAN there.
+      if (!pick) { for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i]; if (torn) run.tears[torn]--; }
       G.save();
-      R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: torn });
-      E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.', 'HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.'], button: 'GO ON', next: G.startFight, music: 'bonfire' });
+      var show = function (more, what) {
+        R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: what ? what.mended : torn, pick: what ? what.pick : null });
+        E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: (pick ? [] : [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.']).concat(more || [], ['HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
+      if (pick) R.Book.atFire(show); else show();
     }
   };
 
@@ -59,13 +64,16 @@
     E = R.Engine;
     try { storage = window.localStorage; storage.getItem('x'); } catch (e) { storage = null; }
     R.Save.init(storage);
-    G.rng = R.RNG.create(seed());
     try { q = window.location.search || ''; } catch (e2) { q = ''; }
+    var sm = /[?&]seed=(\d+)/.exec(q);                 // ?seed=7: the same Rival every time (tests and test players)
+    G.rng = R.RNG.create(sm ? +sm[1] : seed());
     E.init(document.getElementById('game'));
     for (name in R.Scenes) E.scene(name, R.Scenes[name]);
     G.plain = /[?&]plain\b/.test(q);                    // ?plain: the plain stage instead of the move library
     var m = /[?&]fight=([a-z0-9.]+)/.exec(q);          // ?fight=hunt1 starts a run at that fight (for tests and films)
-    if (m && R.Fights.get(m[1])) { G.order = [m[1]]; E.start(); G.newRun(); G.order = null; }
+    var sv = /[?&]seven=([SGFsgf]{6})\b/.exec(q);     // ?seven=SSSSSS plays fight 7 for those six endings, stage after stage (fights/seven.chain.js)
+    if (sv && R.SevenRun) { E.start(); if (!R.SevenRun.start(sv[1])) E.go('title', null, 0.3); }
+    else if (m && R.Fights.get(m[1])) { G.order = [m[1]]; E.start(); G.newRun(); G.order = null; }
     else { E.go('title', null, 0.3); E.start(); }
     var flush = function () { if (G.run) G.save(); };
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
