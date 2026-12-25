@@ -102,6 +102,18 @@
     if (st && sec) yield* run(sc, sec, 'duelB' + sz);
   }
 
+  // The end of a stage, drawn by the duel's stage. Won: he gets up and honours it, another way each hour (under 3 s).
+  // Lost: he walks to you, one clean large cut beside you, and then his hand (about 5 s). The fight 7 frame calls a
+  // base fight's outro only in its last stage, so both are also R.Duel.won(sc, over) and R.Duel.lost(sc, over).
+  function* ending(sc, which) {
+    var st = mine(sc), n = 0; if (!st || !st[which]) return;
+    sc.line = null; st[which]();
+    while (st.busy() && n++ < 600) yield 0;
+  }
+  function* outro(sc, over) { yield* ending(sc, 'won'); }
+  function* lost(sc, over) { yield* ending(sc, 'lost'); }
+  R.Duel.won = outro; R.Duel.lost = lost;
+
   function draw(g, sc) {
     var D = R.D, r = sc.rect, E = R.Engine, T = thumbS, cx = r.x + (r.w >> 1), i;
     if (fly) {
@@ -143,7 +155,7 @@
   for (i = 1; i <= 7; i++) {
     def = R.Duel.STEPS[i - 1];
     // 'duel3': what fight 7 borrows (its arena is the place). 'duel3p': the same step alone, in the plain place.
-    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, enter: enterAs(i) });
-    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, place: PLACE, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, outro: outro, lost: lost, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, outro: outro, lost: lost, place: PLACE, enter: enterAs(i) });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
