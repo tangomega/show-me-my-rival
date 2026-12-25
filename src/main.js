@@ -21,7 +21,7 @@
                Array.isArray(d.p.results) && Array.isArray(d.r.results) && Array.isArray(d.p.boons) && Array.isArray(d.r.boons))) {
       run.duel = null; run.pending = null;
     }
-    if (run.pending && !(q && q.pred && typeof q.move === 'string' && typeof q.tell === 'string')) run.pending = null;
+    if (run.pending && !(q && q.pred && typeof q.move === 'string' && (q.tell === null || typeof q.tell === 'string'))) run.pending = null;
     return true;
   }
   // The run to resume from a loaded save (R.Save.data), or null. A run made under newer rules than this build's
@@ -75,15 +75,13 @@
 
     startFlow: function () {
       if (G.hasRun()) { G.resume(); return; }
-      // the relic screen is also where the Vigil is set: open it once there is anything to choose
-      if ((R.Run.relics(G.meta).length || R.Run.repairMeta(G.meta).vigil.max > 0) && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
+      if (R.Run.relics(G.meta).length && R.Scenes.relic) { E.go('relic', { from: 'title' }); return; }
       G.newRun(null);
     },
 
     newRun: function (relicId) {
       var t = now(), seed = freshSeed();
-      var vg = R.Run.repairMeta(G.meta).vigil;
-      G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t, stake: Math.min(vg.sel, vg.max), dossier: G.brain.dossier() });
+      G.run = R.Run.create(G.meta, { seed: seed, relicId: relicId || null, now: t });
       G.days = G.run.daysAway || 0;
       G.brain.beginRun({ days: G.days });
       G.rng = R.RNG.create(seed ^ 0x5bd1e995);
@@ -99,7 +97,8 @@
       if (run.stage === 'bonfire' && run.offer) { E.go('bonfire', null, 0.4); return; }
       if (run.stage === 'duel') {
         var d = run.duel;
-        if (d && d.over) {                       // the page closed between the last blow and the next screen
+        var kneels = !!d && !!d.altar && d.over === 'p' && !d.closed;    // a movement won, its last blow not chosen yet: the scene asks for it
+        if (d && d.over && !kneels && !R.Forge.waits(run)) {            // the page closed between the last blow and the next screen
           if (d.over === 'p' && run.duelN === 7 && d.phase < R.Run.phaseCount(run)) {
             R.Run.endDuel(run, G.meta, 'p', null);
             R.Run.nextPhase(run);
@@ -138,50 +137,52 @@
       var won = run.stage === 'won';
       run.stats.score = G.brain.runScore();
       var insights = G.brain.runInsights() || [];
-      var fin = R.Run.finish(run, meta, now()) || {};
+      var rec = R.Forge.of(run), fin = R.Run.finish(run, meta, now()) || {};
       var unlocks = [], src = fin.unlocks || [];
       for (var k = 0; k < src.length; k++) {
         var u = src[k];
         unlocks.push({ id: u.id, type: u.type, ref: u.ref, name: u.name, how: u.how });
       }
-      var stake = R.Run.stakeOf(run), TV = (R.Text && R.Text.vigil) || {};
-      if (fin.light > 0) {                       // a light of the Vigil was earned: it leads the reel
-        var li = R.SceneKit && R.SceneKit.light ? R.SceneKit.light(fin.light) : null;
-        if (li) unlocks.unshift({ id: 'vigil_' + li.id, type: 'vigil', ref: fin.light, name: li.name, how: R.Text.fill(TV.earned || '{rule}', { rule: li.rule }) });
-      }
       if (fin.face) {                            // a new face was earned: it leads everything
         var TB = (R.Text && R.Text.bosses) || {}, tf = TB[fin.face] || {};
         unlocks.unshift({ id: 'face_' + fin.face, type: 'face', ref: fin.face, name: tf.name || fin.face, how: tf.line || TB.earned || '' });
       }
-      if (!fin.light && won && stake >= R.Run.VIGIL.length && meta.vigil.wins[stake] === 1 && TV.lightlessWon) {
-        unlocks.unshift({ id: 'vigil_lightless', type: 'vigil', ref: stake, name: TV.lightlessWon.name, how: TV.lightlessWon.how });
-      }
-      G.last = {
-        won: won, duel: run.duelN, phase: run.phase, rivalHp: d ? Math.max(0, d.r.hp) : 0,
+      G.last = { stage7: d && d.altar && d.altar.soul ? d.altar.stage : 0,
+        won: won, duel: run.duelN, phase: run.phase, act: d && d.altar ? d.altar.act : 0, rivalHp: d ? Math.max(0, d.r.hp) : 0,
         turns: run.stats.turns || 0, score: run.stats.score || 0,
         finishingMove: run.stats.lastMove || null, hp: Math.max(0, run.pHp || 0),
         unlocks: unlocks, firstWin: !!fin.firstWin, insights: insights,
         boons: run.pBoons.slice(), rivalBoons: run.rBoons.slice(),
-        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(), stake: stake, boss: R.Run.bossOf(run).id
+        fell: d && !won && d.fell || null,         // or the held blow that did (R.Combat.strike)
+        blow: d && !won && !d.fell && d.p.results[d.p.results.length - 1] === 'L' ? { its: d.r.moves[d.r.moves.length - 1], yours: d.p.moves[d.p.moves.length - 1] } : null,      // the exchange that killed you
+        reads: run.stats.reads || 0, surprises: run.stats.surprises || 0, tease: nextGoal(),
+        // the Rival this run made (or was making): its record, whether it was new, the scar it began with
+        short: run.duel && run.duel.altar && run.duel.altar.soul === 'G' ? Math.max(1, run.duel.altar.need - run.duel.altar.trust) : 0,
+        rec: rec, made: fin.made || null, land: (fin.made && fin.made.land) || null, nudge: R.Text.forge ? R.Text.forge.nudge(rec, meta) : '', boss: R.Run.bossOf(run).id
       };
       G.run = null;
       G.save();
-      E.go(won ? 'victory' : 'death', null, won ? 0.9 : 0.7);
+      E.go(G.last.land ? 'where' : won ? 'victory' : 'death', null, won ? (fin.firstWin ? 0.9 : 0.5) : 0.7);      // where a seventh fight has landed comes first
     },
 
-    draft: function (boonId) {
-      var run = G.run;
-      if (!run) { E.go('title'); return; }
-      if (!R.Run.pick(run, boonId, G.meta)) return;
+    // The bonfire: a door, then a card. Each is stored in the moment it is taken; the scene leaves when it is done showing it.
+    door: function (room) {
+      if (!G.run || !R.Run.takeDoor(G.run, room)) return false;
       G.save();
-      E.go('duel', null, 0.6);
+      return true;
+    },
+    draft: function (boonId) {
+      if (!G.run || !R.Run.pick(G.run, boonId, G.meta)) return false;
+      G.save();
+      return true;
     },
 
     // Walk away from the current run. It counts as a death; the Rival will remember.
     abandon: function () {
       var run = G.run;
       if (!run) return;
-      if (run.stage !== 'won' && run.stage !== 'dead') R.Run.endDuel(run, G.meta, 'r', null);
+      var d = run.duel, won = !!d && d.over === 'p' && run.duelN === 7 && run.phase >= R.Run.phaseCount(run);   // closed on the last blow: that run was won
+      if (run.stage !== 'won' && run.stage !== 'dead') R.Run.endDuel(run, G.meta, won ? 'p' : 'r', null);
       run.stats.score = G.brain.runScore();
       R.Run.finish(run, G.meta, now());
       G.run = null; G.last = null;

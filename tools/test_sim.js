@@ -71,33 +71,41 @@ const S = require(SIM);
 check(Array.isArray(S.BOT_NAMES) && S.BOT_NAMES.indexOf('adaptive') >= 0 && S.BORED_AFTER === 9 && S.MAX_PHASES >= 4, 'exports BOT_NAMES, BORED_AFTER, MAX_PHASES');
 {
   let a = null, err = null;
-  try { a = S.parseArgs(['node', 'sim.js', '--quick', '--set', 'boss=all', '--set', 'stake=7', '--json']); } catch (e) { err = e; }
-  check(a && a.faces.length === 4 && a.stake === 7 && a.combos === false && a.timing === false && a.seeds === 2, 'parseArgs normalises boss=all, stake, --quick and --json (implies no timing)', err ? err.message : JSON.stringify(a && { faces: a.faces, stake: a.stake }));
+  try { a = S.parseArgs(['node', 'sim.js', '--quick', '--set', 'boss=all', '--json']); } catch (e) { err = e; }
+  check(a && a.faces.length === globalThis.RIVAL.Run.BOSSES.length && !('stake' in a) && a.combos === false && a.timing === false && a.seeds === 2, 'parseArgs normalises boss=all, --quick and --json (implies no timing)', err ? err.message : JSON.stringify(a && { faces: a.faces }));
 }
 
 // ------------------------------------------------------------------ 2. strict --set
 section('2. strict --set: bad values are refused before anything runs');
 const TINY = ['--runs', '2', '--seeds', '1', '--bot', 'guard', '--no-combos', '--no-boons', '--jobs', '1', '--json'];
 const BAD = [
-  [['--set', 'B.hours.4.stance=foo'], 'B.hours.4.stance=foo'],
-  [['--set', 'B.hours.4.floor=none'], 'B.hours.4.floor=none'],
-  [['--set', 'B.hours.4.nosuchkey=1'], 'B.hours.4.nosuchkey=1'],
+  [['--set', 'M.4.stance=foo'], 'M.4.stance=foo'],
+  [['--set', 'M.4.floor=none'], 'M.4.floor=none'],
+  [['--set', 'M.4.nosuchkey=1'], 'M.4.nosuchkey=1'],
   [['--set', 'hp=9,9,9'], 'hp=9,9,9'],
-  [['--set', 'B.hours.5.floor=1'], 'B.hours.5.floor=1'],
-  [['--set', 'B.nobody.1.hp=4'], 'B.nobody.1.hp=4'],
-  [['--set', 'B.hours.1.change=bell'], 'B.hours.1.change=bell'],
-  [['--set', 'stake=8'], 'stake=8'],
-  [['--set', 'stake=2.5'], 'stake=2.5'],
+  [['--set', 'M.8.floor=1'], 'M.8.floor=1'],
+  [['--set', 'M.x.hp=4'], 'M.x.hp=4'],
+  [['--set', 'M.1.change=bell'], 'M.1.change=bell'],
+  [['--set', 'stake=7'], 'stake=7'],
+  [['--set', 'B.hours.4.floor=2'], 'B.hours.4.floor=2'],
   [['--set', 'exploit=.1,.2'], 'exploit=.1,.2'],
   [['--set', 'K.NOPE=1'], 'K.NOPE=1'],
-  [['--set', 'V.nope=1'], 'V.nope=1'],
+  [['--set', 'V.hp=1'], 'V.hp=1'],
   [['--set', 'A.NOPE=1'], 'A.NOPE=1'],
   [['--set', 'K.LAMBDA=0.9'], 'K.LAMBDA=0.9'],
   [['--set', 'maxhp=abc'], 'maxhp=abc'],
   [['--set', 'heal=1e999'], 'heal=1e999'],
   [['--set', 'boss=nobody'], 'boss=nobody'],
+  [['--set', 'form=2,2'], 'form=2,2'],
+  [['--set', 'form=1,3'], 'form=1,3'],
+  [['--set', 'form=2,3,5'], 'form=2,3,5'],
+  [['--set', 'wheel=SGF'], 'wheel=SGF'],
+  [['--set', 'wheel=SGFSGX'], 'wheel=SGFSGX'],
+  [['--set', 'lead=Q'], 'lead=Q'],
+  [['--set', 'B.unmasked.2.hp=9'], 'B.unmasked.2.hp=9'],
+  [['--set', 'T.NOPE=1'], 'T.NOPE=1'],
   [['--set', 'nosuchkey=1'], 'nosuchkey=1'],
-  [['--set', 'B.reflection.2.innate=relic_rusty_nail'], 'B.reflection.2.innate=relic_rusty_nail'],
+  [['--set', 'M.2.innate=relic_rusty_nail'], 'M.2.innate=relic_rusty_nail'],
   [['--json', '--trace'], '--trace'],
   [['--unlocks', 'some'], '--unlocks'],
   [['--runs', 'many'], '--runs'],
@@ -118,7 +126,7 @@ BAD.forEach(function (c) {
   try { S.parseArgs(['node', 'sim.js'].concat(args)); } catch (e) { threw = e; }
   check(threw && threw.usage && /--label/.test(threw.message), 'refused: ' + args.join(' '), threw ? threw.message : 'accepted');
 });
-const GOOD = [['--set', 'B.hours.4.floor=2'], ['--set', 'B.three_faced.3.stance=none'], ['--set', 'boss=all'], ['--set', 'stake=7'], ['--set', 'K.LAMBDA=' + [0.93, 0.90, 0.85, 0.90, 0.85, 0.90, 0.80, 0.90, 0.88, 0.88, 0.92, 0.88, 0.88].join(',')]];
+const GOOD = [['--set', 'form=5,6'], ['--set', 'wheel=SGFBSG'], ['--set', 'lead=even'], ['--set', 'M.4.floor=2'], ['--set', 'M.3.stance=none'], ['--set', 'boss=all'], ['--set', 'K.LAMBDA=' + [0.93, 0.90, 0.85, 0.90, 0.85, 0.90, 0.80, 0.90, 0.88, 0.88, 0.92, 0.88, 0.88].join(',')]];
 GOOD.forEach(function (c) {
   const r = sim(TINY.concat(c));
   let ok = r.status === 0;
@@ -127,10 +135,10 @@ GOOD.forEach(function (c) {
 });
 {
   let threw = null;
-  try { S.parseSet(['B.hours.4.floor=2', 'hp=1,2']); } catch (e) { threw = e; }
+  try { S.parseSet(['M.4.floor=2', 'hp=1,2']); } catch (e) { threw = e; }
   check(threw && threw.usage && /hp=1,2/.test(threw.message), 'parseSet refuses the whole list when one entry is bad', threw ? threw.message : 'no error');
-  const items = S.parseSet(['B.three_faced.3.stance=none', 'B.hours.2.calls=true', 'B.hours.2.heal=null', 'stake=7', 'boss=hours']);
-  check(items[0].value === 'none' && items[1].value === true && items[2].del === true && items[3].value === 7 && items[4].value === 'hours', 'parseSet types its values (enum, boolean, null delete, integer, face)');
+  const items = S.parseSet(['M.3.stance=none', 'M.2.calls=true', 'M.2.heal=null', 'heal=7', 'boss=unmasked']);
+  check(items[0].value === 'none' && items[1].value === true && items[2].del === true && items[3].value === 7 && items[4].value === 'unmasked', 'parseSet types its values (enum, boolean, null delete, integer, face)');
 }
 
 // ------------------------------------------------------------------ 3. --json shape, invariants, determinism
@@ -155,8 +163,8 @@ if (doc) {
   })(doc, '');
   check(timingKeys.length === 0, '--json carries no timing or machine keys', timingKeys.slice(0, 5).join(' '));
   check(doc.format === 'rival-sim/1' && doc.args && doc.constants && doc.results && !doc.combos, 'top level: format, args, constants, results (no combos unless asked)');
-  check(deepEqual(doc.args.faces, ['unmasked', 'three_faced', 'hours', 'reflection']) && doc.args.stake === 0 && doc.args.runs === 40 && doc.args.seeds === 2 && doc.args.bots.length === 8, 'args are normalised (faces, stake, runs, seeds, bots)');
-  check(doc.constants.rivalHp.length === 7 && doc.constants.faces.hours.length === 4 && typeof doc.constants.vigil.callsFrom === 'number', 'constants carry the duel table, the Vigil tune and every face run');
+  check(deepEqual(doc.args.faces, ['unmasked']) && !('stake' in doc.args) && doc.args.runs === 40 && doc.args.seeds === 2 && deepEqual(doc.args.bots, S.BOT_NAMES), 'args are normalised (faces, runs, seeds, bots)');
+  check(doc.constants.rivalHp.length === 7 && Object.keys(doc.constants.movements).join() === '1,2,3,4,5,6,7,8,11,12' && Object.keys(doc.constants.leads).length === 4 && doc.constants.altar.TOLL === 2 && !('vigil' in doc.constants), 'constants carry the duel table, the altar numbers, every movement and every opening');
   const R = globalThis.RIVAL;
   const SEG_KEYS = ['n', 'w', 'deaths', 'turns', 'hist', 'decHist', 'le2dec', 'clash', 'rWin', 'pWin', 'big7', 'ruptDuels', 'lockDuels', 'bored', 'tells', 'honest', 'trap', 'counter', 'mirror', 'mv', 'q', 'rate', 'legalSum'];
   const BOT_KEYS = ['runs', 'wins', 'chains', 'bRuns', 'bWins', 'reach', 'deathAt', 'final', 'perChain', 'duel', 'phase', 'coerced', 'pb', 'rb', 'lifeScore', 'trust'];
@@ -171,7 +179,7 @@ if (doc) {
       if (!B) { problems.push(P + 'missing'); return; }
       bots++;
       BOT_KEYS.forEach(function (k) { if (!(k in B)) problems.push(P + 'no ' + k); });
-      const nPh = face.phases.length, phs = Object.keys(B.phase || {});
+      const nPh = S.MAX_PHASES, phs = Object.keys(B.phase || {});
       if (phs.join(',') !== Array.from({ length: nPh }, function (_, i) { return String(i + 1); }).join(',')) problems.push(P + 'phase keys ' + phs.join(',') + ' (want 1..' + nPh + ')');
       if (Object.keys(B.duel).join(',') !== '1,2,3,4,5,6,7,P2+') problems.push(P + 'duel keys ' + Object.keys(B.duel).join(','));
       phs.concat([]).forEach(function (k) { SEG_KEYS.forEach(function (s) { if (!(s in B.phase[k])) problems.push(P + 'phase ' + k + ' has no ' + s); }); });
@@ -190,10 +198,9 @@ if (doc) {
         if (hist !== g.n) problems.push(P + 'phase ' + k + ' turn histogram holds ' + hist + ' of ' + g.n);
         const ex = g.mv.S.ex + g.mv.G.ex + g.mv.F.ex;
         if (ex !== g.turns || g.mv.S.pWin + g.mv.G.pWin + g.mv.F.pWin !== g.pWin) problems.push(P + 'phase ' + k + ' per-move counts disagree');
-        const stanceless = face.phases[+k - 1].stance === 'none';
-        if (stanceless && (g.tells !== 0 || g.honest !== 0 || g.rate.truth !== null)) problems.push(P + 'phase ' + k + ' shows no stance but tells ' + g.tells + ', truth ' + g.rate.truth);
-        if (!stanceless && g.tells !== g.turns) problems.push(P + 'phase ' + k + ' tells ' + g.tells + ' != turns ' + g.turns);
+        if (g.tells > g.turns) problems.push(P + 'phase ' + k + ' tells ' + g.tells + ' > turns ' + g.turns);
       });
+      ['1', '2', '3', '4', '5', '6'].forEach(function (k) { if (B.duel[k].tells > B.duel[k].turns || (B.duel[k].turns >= 20 && !B.duel[k].tells)) problems.push(P + 'duel ' + k + ' tells ' + B.duel[k].tells + ' of ' + B.duel[k].turns + ' turns'); });
       if (B.perChain.length !== B.chains) problems.push(P + 'perChain length ' + B.perChain.length + ' != chains ' + B.chains);
       if (sum(B.perChain, Object.keys(B.perChain), 'runs') !== B.runs) problems.push(P + 'perChain runs do not add up');
       let fa = 0, fw = 0;
@@ -202,40 +209,49 @@ if (doc) {
       if (B.perChain.map(function (c) { return c.seed; }).join(',') !== '1000,1001') problems.push(P + 'perChain is not in seed order');
     });
   });
-  check(bots === 32 && problems.length === 0, 'every face x bot has the required keys and the invariants hold (' + bots + ' bots)', problems.slice(0, 6).join('; '));
+  check(bots === S.BOT_NAMES.length && problems.length === 0, 'every face x bot has the required keys and the invariants hold (' + bots + ' bots)', problems.slice(0, 6).join('; '));
   // A coercion throws and fails the run (caught by '--json runs exit 0'), so a finished run can only report 0: this
   // checks that the field is there and is 0. The controls in section 5 prove each detection path really throws.
   check(coerced === 0, 'every face x bot reports coerced: 0 (the field is present; a coercion throws instead, see the section 5 controls)', coerced + ' bots without coerced: 0');
-  // one face alone gives the same numbers as that face inside boss=all: the face travels with each job
-  const one = sim(['--json', '--seed', '1', '--seeds', '2', '--runs', '40', '--no-combos', '--unlocks', 'all', '--set', 'boss=hours', '--jobs', '2']);
+  // the seventh fight's make-up travels with every job
+  const one = sim(['--json', '--seed', '1', '--seeds', '2', '--runs', '40', '--no-combos', '--unlocks', 'all', '--bot', 'mixer', '--set', 'form=5,6', '--set', 'wheel=GGGGGG', '--jobs', '2']);
   let oneDoc = null;
   try { oneDoc = JSON.parse(one.out); } catch (e) { /* reported below */ }
-  check(oneDoc && deepEqual(oneDoc.results.hours, doc.results.hours), 'boss=hours alone equals the hours results of boss=all (no face leaks between jobs)');
+  const m1 = oneDoc && oneDoc.results.unmasked.mixer, m0 = doc.results.unmasked.mixer;
+  check(m1 && !deepEqual(m1.phase, m0.phase), '--set form / wheel reach the workers and change the seventh fight');
 }
 
 section('4. --no-timing text: byte-identical across runs and --jobs values');
 {
-  const TARGS = ['--seed', '2', '--seeds', '2', '--runs', '30', '--unlocks', 'all', '--set', 'boss=reflection', '--set', 'stake=7', '--no-timing'];
+  const TARGS = ['--seed', '2', '--seeds', '2', '--runs', '30', '--unlocks', 'all', '--set', 'form=5,7', '--no-timing'];
   const a = sim(TARGS.concat(['--jobs', '3'])), b = sim(TARGS.concat(['--jobs', '3'])), c = sim(TARGS.concat(['--jobs', '1']));
   check(a.status === 0 && b.status === 0 && c.status === 0, '--no-timing runs exit 0', [a.status, b.status, c.status].join(' ') + ' ' + a.err.slice(0, 300));
   check(a.out.length > 0 && a.out === b.out, 'two --no-timing runs are byte-identical (combos included)', firstDiff(a.out, b.out));
   check(a.out === c.out, '--no-timing with --jobs 1 and --jobs 3 is byte-identical', firstDiff(a.out, c.out));
   check(!/runs\/s|wall clock| workers/.test(a.out), '--no-timing prints no runs/s, wall clock or worker count');
-  check(/=== FINAL DUEL BY PHASE \(face reflection, stake 7\) ===/.test(a.out) && /final win \| arrival: \d+\/\d+/.test(a.out) && /=== DANGEROUS COMBOS/.test(a.out),
+  check(/=== FINAL DUEL BY PHASE \(face unmasked\) ===/.test(a.out) && /final win \| arrival: \d+\/\d+/.test(a.out) && /=== DANGEROUS COMBOS/.test(a.out),
     'the text report has the per-phase table, the raw W/A lines and the combos');
 }
 
 // ------------------------------------------------------------------ 5. commit log and script replay (in process)
 section('5. commit log: the exact brain.commit inputs, and a script that replays them');
 {
-  const base = { bot: 'mixer', tag: 'cl', seed: 4242, runs: 14, unlocks: 'all', noTiming: true };
-  ['reflection', 'three_faced'].forEach(function (face) {
-    const job = Object.assign({}, base, { boss: face, stake: 7 });
+  const base = { bot: 'reader', tag: 'cl', seed: 4242, runs: 24, unlocks: 'all', noTiming: true };
+  // two seventh fights that between them hold every kind of input: strings, a theft, a bell, a wager
+  const FIGHTS = { 'form 2,3 lead S': { form: [1, 2, 3, 4], lead: 'S' }, 'form 5,6 lead F': { form: [1, 5, 6, 4], lead: 'F', wheel: ['F', 'F', 'F', 'S', 'G', 'B'] } };
+  Object.keys(FIGHTS).forEach(function (face) {
+    const job = Object.assign({}, base, FIGHTS[face], { boss: 'unmasked' });
     const plainRun = S.runChain(Object.assign({}, job));
     const logged = S.runChain(Object.assign({ commitLog: true, record: true }, job));
     check(!plainRun.commitLog && deepEqual(plainRun.stats, logged.stats), face + ': logging changes no statistic (no extra draw)');
     const L = logged.commitLog || [];
-    check(L.length > 0 && L.length === logged.stats.turns && logged.commits.length === L.length, face + ': one record per seal (' + L.length + ' seals)', L.length + ' records, ' + logged.stats.turns + ' turns');
+    // Fights 1-6: one record per turn, except the bell, whose order of three is not asked of the brain. Fight 7 seals
+    // strings of up to three at once, and an act can end inside one: never fewer records than turns that were not promised.
+    const early = L.filter(function (r) { return r.duel < 7; }).length;
+    let turns6 = 0;
+    for (let k = 1; k <= 6; k++) turns6 += logged.stats.seg[k].turns;
+    check(L.length > 0 && early === turns6 - logged.stats.bell && L.length >= logged.stats.turns - logged.stats.bell && logged.commits.length === L.length,
+      face + ': every seal that asks the brain is on record (' + L.length + ' seals; the bell orders its own ' + logged.stats.bell + ' blows)', L.length + ' records, ' + early + ' in fights 1-6 of ' + turns6 + ' turns; ' + logged.stats.turns + ' turns in all');
     let shapeBad = 0, firstShape = '', jsonBad = 0, firstJson = '', strBad = 0;
     L.forEach(function (r, i) {
       const keys = Object.keys(r).sort().join(','), qk = Object.keys(r.q || {}).filter(function (k) { return ['ctx', 'payoff', 'legalR', 'legalP', 'exploit', 'honestyBase', 'noTell', 'mimic', 'force'].indexOf(k) < 0; });
@@ -249,8 +265,8 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     check(shapeBad === 0, face + ': every record is {duel, phase, turn, q, rngState} with the brain.commit input fields in q', shapeBad + ' bad, first ' + firstShape);
     check(jsonBad === 0, face + ': every record is plain JSON (no function, undefined, non-finite number, hole or class instance)', jsonBad + ' bad, first ' + firstJson);
     check(strBad === 0, face + ': commits[i] is record i as JSON with keys sorted at every depth (checked by an independent writer)', strBad + ' differ');
-    const special = face === 'reflection' ? L.filter(function (r) { return r.q.mimic; }).length : L.filter(function (r) { return r.q.noTell; }).length;
-    check(special > 0, face + ': the log carries ' + (face === 'reflection' ? 'mimic' : 'noTell') + ' inputs (' + special + ')');
+    const acts = Object.keys(logged.stats.mvt).sort().join();
+    check(acts === (face === 'form 2,3 lead S' ? '1,2,3,4' : '1,4,5,6'), face + ': the chain fought all four movements', acts);
     const sc = logged.script;
     const coins = sc ? sc.runs.reduce(function (n, r) { return n + r.moves.filter(function (m) { return m === 'coin'; }).length; }, 0) : 0;
     const replay = sc ? S.runChain({ bot: 'script', tag: 'replay', seed: 0, unlocks: 'all', noTiming: true, script: sc, commitLog: true }) : null;
@@ -269,17 +285,17 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
   function control(name, re, install, uninstall) {
     let thrown = null, ran = 0;
     install(function () { ran++; });
-    try { S.runChain(Object.assign({}, base, { boss: 'hours', stake: 0 })); } catch (e) { thrown = e; } finally { uninstall(); }
+    try { S.runChain(Object.assign({}, base, { boss: 'unmasked' })); } catch (e) { thrown = e; } finally { uninstall(); }
     check(ran > 0 && thrown && re.test(thrown.message), 'control: ' + name + ' stops the chain with a clear error', thrown ? thrown.message.slice(0, 140) : 'no error (tamper ran ' + ran + ' times)');
   }
-  // 1. the 30th seal names a move the Rival may not play (caught before resolve)
+  // 1. from the 30th seal on it names a move the Rival may not play (caught before resolve; a room may overrule a single one)
   control('an illegal sealed move', /the Rival sealed an illegal move/, function (hit) {
     Brain.create = function (x) {
       const br = realCreate(x), commit = br.commit;
       let k = 0;
       br.commit = function (q) {
         const s = commit(q);
-        if (++k !== 30) return s;
+        if (++k < 30) return s;
         hit();
         const off = ['S', 'G', 'F'].filter(function (m) { return q.legalR.indexOf(m) < 0; });
         return Object.assign({}, s, { move: off.length ? off[0] : 'X' });
@@ -292,7 +308,7 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     let k = 0;
     Combat.resolve = function (duel, pm, rm) {
       const res = realResolve.apply(this, arguments);
-      if (++k !== 30) return res;
+      if (++k < 30) return res;                       // from the 30th on: some calls only try an order out on a copy (the bell)
       hit();
       return Object.assign({}, res, { rm: rm === 'S' ? 'G' : 'S' });
     };
@@ -302,7 +318,7 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
     let k = 0;
     Combat.resolve = function () {
       const res = realResolve.apply(this, arguments);
-      if (++k !== 30) return res;
+      if (++k < 30) return res;                       // from the 30th on: some calls only try an order out on a copy (the bell)
       hit();
       return Object.assign({}, res, { events: (res.events || []).concat([{ t: 'note', side: 'r', text: 'illegal move replaced' }]) });
     };
@@ -312,6 +328,23 @@ section('5. commit log: the exact brain.commit inputs, and a script that replays
   const q = { ctx: { duel: 3, phase: 1, turn: 2 }, payoff: { S: { S: 0, G: 1, F: -1 } }, legalR: ['S', 'G'], legalP: ['S', 'G', 'F'], exploit: 0.5, honestyBase: 0.8, rng: globalThis.RIVAL.RNG.create(7) };
   const before = q.rng.state(), rec = S.commitRecord(q);
   check(rec.rngState === before && q.rng.state() === before && rec.duel === 3 && rec.turn === 2 && !('noTell' in rec.q) && S.commitInput(q) === JSON.stringify(S.canon(rec)), 'commitRecord reads the dice state without drawing');
+}
+
+// ------------------------------------------------------------------ 6. which seventh fight a run leads to
+section('6. real runs lead to all seven middle movements (R.Run.AXIS still fits fights 1 to 6)');
+{
+  const n = { 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 11: 0, 12: 0 };
+  let all = 0;
+  ['adaptive', 'reader', 'mixer', 'planner'].forEach(function (bot, i) {
+    const form = S.runChain({ bot: bot, tag: bot, seed: 77 + i, runs: 340, unlocks: 'natural', noTiming: true, idx: i }).stats.form, got = { 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 11: 0, 12: 0 };
+    let sum = 0;
+    Object.keys(form).forEach(function (f) { sum += form[f].n; f.split(',').forEach(function (x) { got[x] += form[f].n; }); });
+    Object.keys(n).forEach(function (x) { n[x] += got[x] / sum / 4; });         // every bot counts the same
+    all += sum;
+  });
+  check(all > 200, 'enough runs reach the seventh fight', all);
+  Object.keys(n).forEach(function (x) { check(n[x] > 0.35 && n[x] < 0.86, 'movement ' + x + ' comes in 35 to 86% of seventh fights (four of the seven are in every mixed one; the Scale in 72 to 83% over four seeds of about 250 fights, so 80 was inside the noise)', (100 * n[x]).toFixed(0) + '%'); });
+  console.log('  ' + all + ' seventh fights: ' + Object.keys(n).map(function (x) { return 'movement ' + x + ' ' + (100 * n[x]).toFixed(0) + '%'; }).join(', '));
 }
 
 console.log('\ntest_sim: ' + (fails ? 'FAILED ' + fails + ' of ' + checks : 'ALL PASS - ' + checks) + ' checks, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
