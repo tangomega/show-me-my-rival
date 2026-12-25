@@ -1,0 +1,44 @@
+# Fights 1, 2, 4, 5 and 6 on the 2.0 rule
+
+Five rooms, each one sentence on the shared rule (`fights/<id>.rule.js`, pure) and one place in the one look (`fights/rooms5.js`). The Kiln (fight 3) is the core's. Open one with `?fight=nave`, `bell`, `wake`, `feast` or `moon`. They are not in the run's order yet (`main.js` is the core's).
+
+| Fight | Sentence | Shape | His health, sloppy |
+| --- | --- | --- | --- |
+| 1 Nave | The loser steps back one stone and gets his whole hand back. No stone left behind him: out the door. | ground | 18, 0.6 |
+| 2 Bell Tower | Every blow that lands comes back to its thrower's hand two exchanges later. | time | 28, 0.6 |
+| 4 Wake | Without the coffin a winning blow deals only 1; land a blow with the coffin and he carries it. | a burden one carries | 22, 0.1 |
+| 5 Feast | What you beat, you eat: every beaten blow crosses the table into the winner's hand. | exchange between the hands | 30, 0.15 |
+| 6 Blood Moon | Your last hand is his path: on it he hits double, off it 1, and repeating it yourself cannot kill. | your own past | 30, 0.05 |
+
+Details that follow from each sentence and are in the code:
+- Nave: two free stones behind each at the start; the winner gains the stone the loser gives up. An even tie goes to the one with fewer stones behind him, not to the one with less health (with the shared tie-break one point of his health flipped the whole fight).
+- Bell Tower: a blow that came back is `slot.bronze`. It makes the next hit one smaller. If the whole hand came back first, the hanging blow is lost.
+- Wake: he carries the coffin first. A carrier who loses takes 1 and keeps it.
+- Feast: the winner's thrown blow is replaced in its slot by the blow he beat, so every hand keeps six slots and holds 1 to 6. A hand comes back as 2, 2, 2 only when its owner holds nothing. This is the one room where the two hands differ in size on purpose.
+- Blood Moon: the first hand has no path. His weights on the screen already show double and 1.
+
+## Bots on the real rule code (`node v2/tools/lab.js sentence=<id> n=300 skill=<1 - sloppy> hpR=<n>`, the Nave with `stones0=2`)
+
+Wins in 100 against the game's own Rival (looks three ahead, thinks in `skill` of his turns), player health 30.
+
+| Fight | Random buttons | Strike when he can | One turn ahead | Plans three ahead | Exchanges | Health left on a win |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 Nave | 48 | 67 | 72 | 82 | 11 to 15 | 19 to 22 |
+| 2 Bell Tower | 38 | 35 | 68 | 80 | 13 to 14 | 9 to 11 |
+| 4 Wake | 18 | 16 | 15 | 62 | 20 to 25 | 5 |
+| 5 Feast | 16 | 14 | 36 | 61 | 16 to 19 | 7 to 10 |
+| 6 Blood Moon | 25 | 8 | 22 | 59 | 15 to 19 | 9 |
+
+The exact models of the six designers (the Rival at his best mix, lazy policies, dropped candidates) are in `/mnt/project-files/fights-1-to-6-2.0/<room>/rule.md`.
+
+## What is weak or missing
+- Bots only. No person and no fresh player has played a room.
+- The Wake runs 20 to 25 exchanges, mostly hits of 1, and the right play is often to lose early in a hand on purpose.
+- In the Feast and in the designers' Kiln candidate, being beaten is sometimes the better result. Players may feel robbed.
+- The Nave teaches "your hand comes back when you are pushed" before the player has seen a hand run out. "Strike when he can" wins 67 there.
+- The Moon's sentence carries three effects. One lazy policy ("beat the path") came within 10 points of perfect play in the exact model.
+- He has one body in all five. The six bodies of the proposal (door bar, rope, hammer, horns, ladle, long sword) need the move library to draw another body, which it cannot yet.
+- The place breaks open once per fight (at half his health or at the room's own moment). The last ending changes only small things in that picture, and only in the Bell Tower does it change the whole backdrop. The big moments are a line of text, a shake and a changed place, not yet staged scenes.
+- Not registered for fight 7 (`R.Seven.slip`), and not checked at fight 7's health numbers.
+
+`node v2/tools/test_rooms.js` checks each sentence against its own words.
