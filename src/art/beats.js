@@ -1,0 +1,284 @@
+// SHOW ME MY RIVAL 2.0 - Beats: the one look, and the moves of an ordinary turn.
+// Two flat fighters on a poster: paper, ink, one middle tone, one accent; red is the Rival's alone. No facets, no light, no blur.
+// Every exchange is a beat set by hand: a wind-up, a smear, a contact and a recoil, each one drawing that is held. A beat knows the
+// stance it starts from and the one it leaves behind, so the next blow answers this one. The camera has three sizes, never the same
+// twice running, and cuts on the smear.
+//   var st = R.Beats.stage({ W: 180, H: 200, place: 'kiln' });
+//   var r = st.play({ you: 'S', he: 'F', won: 'you', weight: 4 });   // r.sec, r.cues [{ t, name: 'wind' | 'hit' | 'land' | 'end' }]
+//   st.update(dt); st.draw(g, x, y);      // or st.frame() -> { px, W, H, rgb } without a canvas
+// Needs nothing else of the game. Moves live in beats_moves.js (R.Beats.add).
+(function (R) {
+  'use strict';
+  var M = Math, PI = M.PI, DEG = PI / 180;
+  function num(a, b) { return a[0] - b[0]; }
+
+  // ------------------------------------------------------------------ the picture: one small number a pixel, whole pixels only
+  function raster(W, H) {
+    var px = new Uint8Array(W * H), xs = [];
+    function span(y, x0, x1, c) { if (y < 0 || y >= H) return; if (x0 < 0) x0 = 0; if (x1 > W) x1 = W; for (var i = y * W + x0, e = y * W + x1; i < e; i++) px[i] = c; }
+    function poly(p, c) {
+      var n = p.length >> 1, y0 = 1e9, y1 = -1e9, i, j, y, k, a, b, yc, w, x;
+      for (i = 0; i < n; i++) { if (p[i * 2 + 1] < y0) y0 = p[i * 2 + 1]; if (p[i * 2 + 1] > y1) y1 = p[i * 2 + 1]; }
+      y0 = M.max(0, M.floor(y0)); y1 = M.min(H - 1, M.ceil(y1));
+      for (y = y0; y <= y1; y++) {
+        yc = y + 0.5; xs.length = 0;
+        for (i = 0, j = n - 1; i < n; j = i++) { a = p[i * 2 + 1]; b = p[j * 2 + 1]; if ((a <= yc) !== (b <= yc)) xs.push([p[i * 2] + (yc - a) / (b - a) * (p[j * 2] - p[i * 2]), a < b ? 1 : -1]); }
+        xs.sort(num); for (k = 0, w = 0; k < xs.length; k++) { if (w !== 0) span(y, M.round(x), M.round(xs[k][0]), c); w += xs[k][1]; x = xs[k][0]; }
+      }
+    }
+    function disc(cx, cy, r, c) { var y, w; for (y = M.floor(cy - r); y <= M.ceil(cy + r); y++) { w = r * r - (y + 0.5 - cy) * (y + 0.5 - cy); if (w > 0) { w = M.sqrt(w); span(y, M.round(cx - w), M.round(cx + w), c); } } }
+    function rect(x, y, w, h, c) { x = M.round(x); y = M.round(y); for (var j = M.max(0, y), e = M.min(H, y + M.round(h)); j < e; j++) span(j, x, x + M.round(w), c); }
+    // a stroke of whole pixels, th wide: never thinner than it says
+    function line(x0, y0, x1, y1, th, c) { var n = M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0))), i, u, o = th / 2; for (i = 0; i <= n; i++) { u = n ? i / n : 0; rect(x0 + (x1 - x0) * u - o, y0 + (y1 - y0) * u - o, th, th, c); } }
+    return { W: W, H: H, px: px, poly: poly, disc: disc, rect: rect, line: line, span: span };
+  }
+
+  // ------------------------------------------------------------------ a body. Its own space: x forward, y up, the floor at 0
+  // pose: { x, y: hip height (46 stands), f: 1 faces right, t: torso 90 upright (less leans forward), tw: -1..1 chest turned to us,
+  //   h: head nod, af: [upper, fore] weapon arm, ab: [upper, fore] other arm or 'grip', lf, lb: [dx, h] foot from the hip's x and the
+  //   floor (a third 1: from the hip, turning with the body), b: blade angle, bl: blade length, sw: degrees the blade swept to get here
+  //   (a smear), c: where the cloth streams (-90 hangs, 180 behind), cl: how far 0..1.4, r: the whole body turned about the hip }
+  // angles: 0 forward, 90 up, -90 down, 180 back.
+  var TH = 24, SH = 24, UA = 13, FA = 13;
+  function dir(a) { return [M.cos(a * DEG), M.sin(a * DEG)]; }
+  function body(p, who) {
+    var out = [], f = p.f || 1, r = (p.r || 0) * DEG, cr = M.cos(r), sr = M.sin(r), hy = p.y === undefined ? 46 : p.y, t = p.t === undefined ? 84 : p.t, tw = p.tw || 0, a = M.abs(tw);
+    var U = dir(t), V = dir(t - 90), c = p.c === undefined ? -100 : p.c, cl = p.cl === undefined ? 1 : p.cl, bl = p.bl || 44, k;
+    function w(q) { var x = q[0], y = q[1] - hy; return [p.x + f * (x * cr - y * sr), hy + x * sr + y * cr]; }   // body space -> world
+    function T(u, v) { return [U[0] * u + V[0] * v, hy + U[1] * u + V[1] * v]; }                                // along the torso, across it
+    function add(col, pts, kind) { for (var i = 0, o = []; i < pts.length; i++) { k = w(pts[i]); o.push(k[0], k[1]); } out.push({ c: col, p: o, k: kind || 'poly' }); }
+    function limb(col, A, B, wa, wb) { var dx = B[0] - A[0], dy = B[1] - A[1], l = M.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l; add(col, [[A[0] + nx * wa, A[1] + ny * wa], [A[0] - nx * wa, A[1] - ny * wa], [B[0] - nx * wb, B[1] - ny * wb], [B[0] + nx * wb, B[1] + ny * wb]]); }
+    function ik(A, B, l1, l2, fwd) { var dx = B[0] - A[0], dy = B[1] - A[1], d = M.sqrt(dx * dx + dy * dy) || 0.01, m = l1 + l2 - 0.2, g, q, e1, e2; if (d > m) { B = [A[0] + dx / d * m, A[1] + dy / d * m]; d = m; } g = M.atan2(dy, dx); q = M.acos(M.max(-1, M.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); e1 = [A[0] + M.cos(g + q) * l1, A[1] + M.sin(g + q) * l1]; e2 = [A[0] + M.cos(g - q) * l1, A[1] + M.sin(g - q) * l1]; return [(e1[0] > e2[0]) === (fwd > 0) ? e1 : e2, B]; }
+    function leg(spec, off) {
+      var hip = [off, hy], foot, kn, fd, n, an;
+      if (spec[2]) foot = [spec[0], hy + spec[1]]; else { foot = [spec[0], spec[1] + 1.5]; if (r) { k = [foot[0], foot[1] - hy]; foot = [k[0] * cr + k[1] * sr, hy - k[0] * sr + k[1] * cr]; } }   // a foot on the floor stays there when the body turns
+      kn = ik(hip, foot, TH, SH, 1); an = kn[1]; kn = kn[0]; limb('ink', hip, kn, 4.2, 3.2); limb('ink', kn, an, 3.2, 1.8);
+      if (!spec[2] && spec[1] < 1 && !r) add('ink', [[an[0] - 2.2, 0], [an[0] - 1.5, 3.2], [an[0] + 2, 3], [an[0] + 7.5, 0]]);
+      else { fd = [an[0] - kn[0], an[1] - kn[1]]; n = M.sqrt(fd[0] * fd[0] + fd[1] * fd[1]) || 1; fd = [fd[0] / n * 0.75 + 0.6, fd[1] / n * 0.75 - 0.25]; add('ink', [[an[0] - fd[1] * 2, an[1] + fd[0] * 2], [an[0] + fd[1] * 2, an[1] - fd[0] * 2], [an[0] + fd[0] * 7.5, an[1] + fd[1] * 7.5]]); }
+      return kn;
+    }
+    function ribbon(col, A, ang, len, wd) { var d1 = dir(ang + 14), d2 = dir(ang - 10), d3 = dir(ang + 4); add(col, [[A[0], A[1] + wd], [A[0], A[1] - wd], [A[0] + d2[0] * len * 0.55, A[1] + d2[1] * len * 0.55 - wd], [A[0] + d3[0] * len, A[1] + d3[1] * len], [A[0] + d1[0] * len * 0.5, A[1] + d1[1] * len * 0.5 + wd * 0.6]]); }
+    var hip = [0, hy], neck = T(31, 0), sF = T(27, tw * 5), sB = T(27, -tw * 5), hd = dir(t + (p.h || 0)), hv = dir(t + (p.h || 0) - 90), head = [neck[0] + hd[0] * 7, neck[1] + hd[1] * 7];
+    function Hh(u, v) { return [head[0] + hd[0] * u + hv[0] * v, head[1] + hd[1] * u + hv[1] * v]; }
+    var cd = dir(c), kb, kf, eb, hb, ef, hf, bd, tip, g, i, u, ang, pts, in0;
+    // the far side first
+    kb = leg(p.lb || [-12, 0], -1.5);
+    if (p.ab !== 'grip') { g = p.ab || [-110, -60]; eb = [sB[0] + dir(g[0])[0] * UA, sB[1] + dir(g[0])[1] * UA]; hb = [eb[0] + dir(g[1])[0] * FA, eb[1] + dir(g[1])[1] * FA]; limb('ink', sB, eb, 3, 2.5); limb('ink', eb, hb, 2.5, 1.8); }
+    // the coat: two tails that stream, and a skirt between the knees
+    add('ink', [T(6, -6), T(-1, 5), [hip[0] + cd[0] * 30 * cl + dir(c - 14)[0] * 4, hy + cd[1] * 30 * cl + dir(c - 14)[1] * 4]]);
+    add('ink', [T(8, -6.5), T(-2, -1), [hip[0] + dir(c + 22)[0] * 22 * cl, hy + dir(c + 22)[1] * 22 * cl]]);
+    kf = leg(p.lf || [12, 0], 1.5);
+    add('ink', [T(2, -6), T(2, 6), [kf[0] + 2.5, kf[1] - 2], [kb[0] - 2.5, kb[1] - 2]]);
+    // the trunk
+    add('ink', [T(-1, -6), T(-1, 6), T(18, 6.5 + 2 * a), T(28, 6 + 4 * a), T(32, 2.5), T(32, -2.5), T(28, -6 - 4 * a), T(14, -5.5 - a)]);
+    if (who === 'rival') {
+      // blades grown out of his back, and the sash: the only red on the page
+      add('ink', [T(25, -4), T(20, -4), [T(34, -24)[0] + cd[0] * 3, T(34, -24)[1] + cd[1] * 3]]);
+      add('ink', [T(20, -4), T(15, -4), [T(21, -29)[0] + cd[0] * 4, T(21, -29)[1] + cd[1] * 4]]);
+      add('ink', [T(14, -4), T(10, -4), [T(7, -23)[0] + cd[0] * 3, T(7, -23)[1] + cd[1] * 3]]);
+      ribbon('red', T(5, -4), c + 6, 34 * cl, 2.4); ribbon('red', T(5, -4), c - 16, 22 * cl, 1.8);
+      add('ink', [T(3, -6.5), T(3, 6.5), T(7.5, 6.5), T(7.5, -6.5)]);
+      add('ink', [Hh(6.5, 0), Hh(4, 5), Hh(-2, 6), Hh(-6, 2), Hh(-5, -4), Hh(1, -6.5), Hh(5, -4)]);
+      add('mask', [Hh(4.6, 1.6), Hh(2.6, 4.8), Hh(-3.4, 4.6), Hh(-5, 2.2), Hh(-3, 0.4), Hh(2, -0.4)]);
+    } else {
+      // a hood with a point, a cowl over the shoulders, and a scarf in the one middle tone
+      ribbon('mid', T(29, -3), c + 10, 30 * cl, 2.2);
+      add('ink', [Hh(7, 1), Hh(4, 5.5), Hh(-3, 6), Hh(-6.5, 2), Hh(-5, -5), Hh(2, -7), Hh(6, -4)]);
+      add('ink', [Hh(6.5, -1), Hh(0, -6.5), [Hh(4, -15)[0] + cd[0] * 3 * cl, Hh(4, -15)[1] + cd[1] * 3 * cl]]);
+      add('ink', [Hh(-1, 6), Hh(-1, -6.5), T(21, -9 - 4 * a), T(23, 8.5 + 4 * a)]);
+      add('paper', [Hh(2.6, 4.4), Hh(-2.6, 5), Hh(-3.6, 2.6), Hh(1.2, 1.8)]);                // the dark in the hood, cut out of it
+      add('ink', [Hh(1.6, 4.2), Hh(-2.2, 4.6), Hh(-2.8, 3.2), Hh(0.8, 2.8)]);
+    }
+    // the weapon arm, last and in front
+    g = p.af || [-60, 10]; ef = [sF[0] + dir(g[0])[0] * UA, sF[1] + dir(g[0])[1] * UA]; hf = [ef[0] + dir(g[1])[0] * FA, ef[1] + dir(g[1])[1] * FA];
+    if (p.ab === 'grip') { bd = dir(p.b === undefined ? 60 : p.b); k = ik(sB, [hf[0] - bd[0] * 3.5, hf[1] - bd[1] * 3.5], UA, FA + 1, -1); limb('ink', sB, k[0], 3, 2.5); limb('ink', k[0], k[1], 2.5, 1.8); }
+    limb('ink', sF, ef, 3.2, 2.6); limb('ink', ef, hf, 2.6, 2);
+    if (p.b !== undefined && p.b !== null) {
+      bd = dir(p.b); tip = [hf[0] + bd[0] * bl, hf[1] + bd[1] * bl];
+      if (p.sw) {                                                                            // the smear: everywhere the edge has been since the last drawing
+        pts = []; in0 = [];
+        for (i = 0; i <= 10; i++) { u = i / 10; ang = p.b - p.sw * (1 - u); g = dir(ang); pts.push([hf[0] + g[0] * bl, hf[1] + g[1] * bl]); k = bl * (0.94 - 0.8 * u * u); in0.unshift([hf[0] + g[0] * k, hf[1] + g[1] * k]); }
+        add('edge', pts.concat(in0), 'smear'); add('blade', pts.concat(in0));
+      }
+      k = w(hf); g = w(tip); out.push({ c: 'blade', p: [k[0], k[1], g[0], g[1]], k: 'blade' });
+      k = w([hf[0] - bd[0] * 4, hf[1] - bd[1] * 4]); g = w([hf[0] + bd[0] * 1.5, hf[1] + bd[1] * 1.5]); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' });
+    }
+    out.hand = w(hf); out.tip = tip ? w(tip) : out.hand; out.chest = w(T(20, 0)); out.head = w(head);
+    return out;
+  }
+
+  // ------------------------------------------------------------------ places: three values and one accent, one large thing each
+  var PLACES = {
+    // the hunt's steps: bone sky, the red sun, a stair of ink going up out of the picture
+    steps: {
+      pal: { paper: '#e9e2cf', mid: '#a9a089', ink: '#141112', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#c8141c', edge: '#141112' },
+      back: function (d, cam) {
+        var i, x; d.fill('paper'); d.disc(40, 132, 78, 'accent', 0.25);
+        for (i = 0; i < 9; i++) { x = -260 + i * 46; d.box(x, i * 15 - 8, 46 * (9 - i) + 400, 15, 'mid', 0.5); }
+        d.floor('ink');
+      }
+    },
+    // the Kiln: the fire is the only light. A wall lit by it, the mouth of the oven, blades hanging above
+    kiln: {
+      pal: { paper: '#e8a445', mid: '#b5601f', ink: '#190d0a', blade: '#ffffff', mask: '#fff3d6', red: '#c8141c', accent: '#fff1b8', edge: '#190d0a' },
+      back: function (d, cam) {
+        var i; d.fill('paper');
+        d.box(-74, 0, 148, 96, 'mid', 0.4); d.disc(0, 96, 74, 'mid', 0.4); d.box(-52, 0, 104, 84, 'accent', 0.4); d.disc(0, 84, 52, 'accent', 0.4);
+        for (i = 0; i < 16; i++) d.tri(-230 + i * 31 + (i * 37 % 11), 400, -224 + i * 31 + (i * 37 % 11), 400, -227 + i * 31 + (i * 37 % 11), 196 + (i * 53 % 44), 'ink', 0.4);
+        d.floor('ink');
+      }
+    },
+    // bare paper, for looking at poses
+    paper: { pal: { paper: '#e9e2cf', mid: '#a9a089', ink: '#141112', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#c8141c', edge: '#141112' }, back: function (d) { d.fill('paper'); d.floor('ink'); } }
+  };
+  var KEYS = ['paper', 'mid', 'ink', 'blade', 'mask', 'red', 'accent', 'edge'];
+
+  // the one impact drawing of a scene, set by hand in a square of -1..1: a cut that opens, and the splinters it throws. No star.
+  var IMPACT = {
+    cut: [['edge', [-1.5, 0.02, -0.5, 0.2, 0.3, 0.3, 1.6, 0.06, 0.4, -0.26, -0.6, -0.16]], ['blade', [-1.25, 0.02, -0.5, 0.12, 0.3, 0.2, 1.35, 0.06, 0.4, -0.17, -0.6, -0.09]],
+      ['edge', [0.5, 0.36, 0.72, 0.4, 1.0, 0.95]], ['edge', [-0.1, 0.34, 0.1, 0.36, 0.05, 0.8]], ['edge', [0.2, -0.3, 0.45, -0.3, 0.75, -0.9]], ['edge', [-0.7, -0.22, -0.5, -0.24, -0.85, -0.6]]],
+    block: [['edge', [-0.2, 1.3, 0.3, 0.3, 0.05, 0.25, 0.5, -0.3, 0.1, -0.3, 0.3, -1.3, -0.4, -0.1, -0.1, -0.05, -0.6, 0.5, -0.25, 0.5]], ['blade', [-0.17, 0.95, 0.18, 0.3, -0.1, 0.22, 0.32, -0.22, -0.05, -0.22, 0.18, -0.95, -0.25, -0.12, 0.05, -0.08, -0.4, 0.42, -0.1, 0.42]],
+      ['edge', [0.6, 0.5, 0.75, 0.4, 1.3, 0.8]], ['edge', [0.65, -0.45, 0.8, -0.6, 1.3, -0.7]]]
+  };
+
+  // ------------------------------------------------------------------ stances, as the left fighter stands in them (the right one is its mirror)
+  var STANCE = {
+    A: { x: -52, y: 43, f: 1, t: 80, tw: 0.3, af: [-60, 5], ab: 'grip', b: 42, lf: [14, 0], lb: [-13, 0], c: -110, cl: 0.9 },      // apart, on guard
+    B: { x: -27, y: 41, f: 1, t: 76, tw: 0.5, af: [5, 48], ab: 'grip', b: 56, lf: [15, 0], lb: [-15, 0], c: -130, cl: 1 },        // in the bind, blades crossed
+    C: { x: -26, y: 44, f: -1, t: 84, tw: -0.4, af: [-95, -70], ab: [-80, -100], b: -62, lf: [10, 0], lb: [-10, 0], c: -70, cl: 0.9 } // past each other, back to back
+  };
+  var MOVES = [];
+  function add(list) { for (var i = 0; i < list.length; i++) MOVES.push(list[i]); }
+  function flip(p, m) { if (m > 0) return p; var q = {}, k; for (k in p) q[k] = p[k]; q.x = -p.x; q.f = -(p.f || 1); return q; }
+  function stancePose(name, left) { return left ? STANCE[name] : flip(STANCE[name], -1); }
+
+  var SIZES = { wide: 0.62, mid: 0.95, close: 1.6 }, SIZE_NAMES = ['wide', 'mid', 'close'];
+
+  function stage(o) {
+    o = o || {};
+    var W = o.W || 180, H = o.H || 200, ras = raster(W, H), place = typeof o.place === 'object' ? o.place : PLACES[o.place || 'steps'], pal = {}, rgb = [], i;
+    for (i = 0; i < KEYS.length; i++) { pal[KEYS[i]] = i + 1; rgb[i + 1] = hex(place.pal[KEYS[i]]); } rgb[0] = [0, 0, 0];
+    var st = { name: 'A', youLeft: true, streak: 0, who: 0 }, tl = null, time = 0, shown = -1, dirty = true, size = 'mid', seed = o.seed || 7, cam = { x: 0, y: 40, z: SIZES.mid }, idleT = 0, canvas = null, img = null, drawn = 0;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    function hex(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
+
+    // world -> picture. The floor of the world is y = 0; depth k < 1 moves and grows less (far things)
+    function sx(x, k) { return W / 2 + (x - cam.x * (k || 1)) * (k ? 1 + (cam.z - 1) * k : cam.z) + cam.sx; }
+    function sy(y, k) { var z = k ? 1 + (cam.z - 1) * k : cam.z; return H * 0.56 - (y - (k ? 40 + (cam.y - 40) * k : cam.y)) * z + cam.sy; }
+    var D = {
+      fill: function (c) { ras.px.fill(pal[c]); },
+      box: function (x, y, w, h, c, k) { var z = k ? 1 + (cam.z - 1) * k : cam.z; ras.rect(sx(x, k), sy(y + h, k), w * z, h * z + 1, pal[c]); },
+      disc: function (x, y, r, c, k) { ras.disc(sx(x, k), sy(y, k), r * (k ? 1 + (cam.z - 1) * k : cam.z), pal[c]); },
+      tri: function (x0, y0, x1, y1, x2, y2, c, k) { ras.poly([sx(x0, k), sy(y0, k), sx(x1, k), sy(y1, k), sx(x2, k), sy(y2, k)], pal[c]); },
+      poly: function (p, c, k) { for (var q = [], j = 0; j < p.length; j += 2) q.push(sx(p[j], k), sy(p[j + 1], k)); ras.poly(q, pal[c]); },
+      floor: function (c) { var y = M.round(sy(0)); if (y < H) ras.rect(0, y, W, H - y, pal[c]); },
+      W: W, H: H
+    };
+    function put(shapes) {
+      var j, s, q, n, th = M.max(2, M.round(2.1 * cam.z));
+      for (j = 0; j < shapes.length; j++) {
+        s = shapes[j];
+        if (s.k === 'blade') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal.edge); ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th, pal.blade); continue; }
+        if (s.k === 'hilt') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal.ink); continue; }
+        for (q = [], n = 0; n < s.p.length; n += 2) q.push(sx(s.p[n]), sy(s.p[n + 1]));
+        if (s.k === 'smear') { for (n = 0; n < q.length; n += 2) ras.line(q[n], q[n + 1], q[(n + 2) % q.length], q[(n + 3) % q.length], 3, pal.edge); continue; }
+        ras.poly(q, pal[s.c]);
+      }
+    }
+    function impact(kind, x, y, s, ang) {
+      var L = IMPACT[kind] || IMPACT.cut, j, n, q, c = M.cos(ang * DEG), sn = M.sin(ang * DEG), p;
+      for (j = 0; j < L.length; j++) { p = L[j][1]; for (q = [], n = 0; n < p.length; n += 2) q.push(sx(x + (p[n] * c - p[n + 1] * sn) * s), sy(y + (p[n] * sn + p[n + 1] * c) * s)); ras.poly(q, pal[L[j][0]]); }
+    }
+    // one drawing: { you: pose, he: pose, cam: {x, y, z}, fx: { lines, hit: [x, y, size, angle, kind], inv, dust: [x, dir], shake: [x, y] }, front: 'you' | 'he' }
+    function render(dr) {
+      var a, b, j, y, n, fx = dr.fx || {}, px = ras.px;
+      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
+      place.back(D, cam);
+      if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
+      a = body(dr.he, 'rival'); b = body(dr.you, 'you');
+      if (dr.front === 'he') { put(b); put(a); } else { put(a); put(b); }
+      if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
+      if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
+      if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];
+      drawn++;
+    }
+    function camFor(sz, dr, at) {
+      var mx = (dr.you.x + dr.he.x) / 2, z = SIZES[sz];
+      if (sz === 'close') return { x: at ? at[0] : mx, y: at ? M.max(34, at[1]) : 52, z: z };
+      if (sz === 'wide') return { x: mx * 0.6, y: 62, z: z };
+      return { x: mx * 0.85, y: 46, z: z };
+    }
+    function nextSize(want) { var c = [], j; for (j = 0; j < 3; j++) if (SIZE_NAMES[j] !== size) c.push(SIZE_NAMES[j]); size = want && want !== size ? want : c[rnd() < 0.5 ? 0 : 1]; return size; }
+
+    function pick(cls, from, not) { var c = [], j; for (j = 0; j < MOVES.length; j++) if (MOVES[j].cls === cls && MOVES[j].from === from && MOVES[j] !== not) c.push(MOVES[j]); return c.length ? c[M.floor(rnd() * c.length) % c.length] : null; }
+    var CLS = { S: 'SF', F: 'FG', G: 'GS' };
+
+    // lay one move on the timeline. winner: 'you' | 'he'. Moves are written with the winner starting on the left.
+    function lay(mv, winner, weight, t0, cues, last, hitAt) {
+      var wLeft = (winner === 'you') === st.youLeft, m = wLeft ? 1 : -1, j, f, dr, d, sz = size, cut = false, at, hitT = null, pre = 0, stretch;
+      for (j = 0; j < mv.fr.length && mv.fr[j].k !== 'hit'; j++) pre += mv.fr[j].d * (mv.fr[j].k === 'wind' ? 1 + weight * 0.06 : 1);
+      stretch = hitAt && hitAt > pre ? hitAt - pre : 0;                                       // the wind-up is held until the music is ready
+      for (j = 0; j < mv.fr.length; j++) {
+        f = mv.fr[j]; d = f.d; if (f.k === 'wind') { d = d * (1 + weight * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'wind' }); cues.wound = 1; } }
+        dr = { fx: {}, k: f.k, front: winner === 'you' ? 'you' : 'he' };
+        dr[winner] = flip(f.W, m); dr[winner === 'you' ? 'he' : 'you'] = flip(f.L, m);
+        if (f.front === 'L') dr.front = winner === 'you' ? 'he' : 'you';
+        at = f.at ? [f.at[0] * m, f.at[1]] : null;
+        if (f.k === 'smear' && !cut) { sz = nextSize(f.size || (weight >= 6 ? 'close' : null)); cut = true; }
+        if (f.size && f.k !== 'smear') sz = size = f.size;
+        if (f.lines) dr.fx.lines = f.lines * m;
+        if (f.dust) { dr.fx.dust = []; for (i = 0; i < f.dust.length; i += 2) dr.fx.dust.push(f.dust[i] * m, f.dust[i + 1] * m); }
+        if (f.k === 'hit') {
+          hitT = t0; cues.push({ t: t0, name: 'hit' }); d *= 1 + weight * 0.08 + (last ? 0.8 : 0);
+          if (f.hit) dr.fx.hit = [f.hit[0] * m, f.hit[1], (f.hit[2] || 16) * (0.8 + weight * 0.07), m > 0 ? (f.hit[3] || 0) : 180 - (f.hit[3] || 0), f.hit[4] || 'cut'];
+          at = at || (f.hit ? [f.hit[0] * m, f.hit[1]] : null);
+          dr.cam = camFor(sz, dr, at);
+          if (weight >= 5 || last) tl.push({ t: t0, dr: { you: dr.you, he: dr.he, cam: dr.cam, front: dr.front, fx: { hit: dr.fx.hit, inv: 1 } } }), t0 += 0.07;   // one drawing with paper and ink changed over. One.
+          dr.fx.shake = [m * -(2 + M.min(4, weight >> 1)), 1]; tl.push({ t: t0, dr: dr }); t0 += 0.07;
+          dr = { you: dr.you, he: dr.he, cam: dr.cam, front: dr.front, fx: { hit: dr.fx.hit } }; tl.push({ t: t0, dr: dr }); t0 += M.max(0.05, d - 0.07); continue;
+        }
+        dr.cam = camFor(sz, dr, at); tl.push({ t: t0, dr: dr }); t0 += d;
+        if (f.k === 'land') cues.push({ t: t0 - d, name: 'land' });
+      }
+      if (mv.swap) st.youLeft = !st.youLeft; st.name = mv.to;
+      return t0;
+    }
+
+    // o: { you: 'S'|'G'|'F', he: ..., won: 'you'|'he'|'none', weight: 1..9, last: bool, hitAt: seconds until the music's next accent, chain: true|false }
+    function play(q) {
+      var cues = [], t = 0, w = q.won === 'he' ? 'he' : 'you', weight = q.weight || 2, same = q.you === q.he, mv, mv2, chain;
+      tl = []; time = 0; shown = -1;
+      if (q.won === 'none' || !q.won) { st.streak = 0; mv = pick('T', st.name); t = lay(mv, 'you', 1, t, cues, false, q.hitAt); }
+      else {
+        st.streak = st.who === w ? st.streak + 1 : 1; st.who = w; chain = q.chain === undefined ? st.streak % 3 === 0 : q.chain;
+        if (same) { mv = pick('T', st.name); t = lay(mv, w, 1, t, [], false, 0); }            // the same blow from both: they lock, and one comes through
+        mv = pick(CLS[q[w]], st.name); t = lay(mv, w, weight, t, cues, q.last && !chain, same ? 0 : q.hitAt);
+        if (chain && !same) { mv2 = pick(CLS[q[w] === 'S' ? 'F' : q[w] === 'F' ? 'G' : 'S'], st.name) || pick(CLS[q[w]], st.name); t = lay(mv2, w, weight, t - 0.08, cues, q.last, 0); }
+      }
+      cues.push({ t: t, name: 'end' }); tl.end = t; dirty = true;
+      return { sec: t, cues: cues, moves: [mv && mv.id, mv2 && mv2.id] };
+    }
+    function idleDrawing() {
+      var k = M.floor(idleT / 0.55) % 2, a = stancePose(st.name, st.youLeft), b = stancePose(st.name, !st.youLeft), dr;
+      if (k) { a = Object.assign({}, a, { c: a.c + 8, y: a.y - 1 }); b = Object.assign({}, b, { c: b.c + 8, y: b.y - 1 }); }
+      dr = { you: a, he: b, fx: {} }; dr.cam = camFor(size, dr); return dr;
+    }
+    function update(dt) {
+      var j, n;
+      if (tl) { time += dt; for (n = -1, j = 0; j < tl.length; j++) if (tl[j].t <= time) n = j; if (time >= tl.end) { tl = null; idleT = 0; dirty = true; } else if (n !== shown) { shown = n; dirty = true; } }
+      else { j = M.floor(idleT / 0.55); idleT += dt; if (M.floor(idleT / 0.55) !== j) dirty = true; }
+    }
+    function frame() { if (dirty) { render(tl && shown >= 0 ? tl[shown].dr : idleDrawing()); dirty = false; } return { px: ras.px, W: W, H: H, rgb: rgb }; }
+    function draw(g, x, y) {
+      var px = ras.px, d, j, c, was = dirty; frame();
+      if (!canvas) { canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : document.createElement('canvas'); canvas.width = W; canvas.height = H; img = canvas.getContext('2d').createImageData(W, H); was = true; }
+      if (was) { d = img.data; for (j = 0; j < px.length; j++) { c = rgb[px[j]]; d[j * 4] = c[0]; d[j * 4 + 1] = c[1]; d[j * 4 + 2] = c[2]; d[j * 4 + 3] = 255; } canvas.getContext('2d').putImageData(img, 0, 0); }
+      g.drawImage(canvas, x || 0, y || 0);
+    }
+    function skip() { if (tl) { tl = null; idleT = 0; dirty = true; } }
+    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, render: function (dr) { render(dr); return { px: ras.px, W: W, H: H, rgb: rgb }; }, state: st, busy: function () { return !!tl; }, timeline: function () { return tl; }, drawn: function () { return drawn; },
+      setSize: function (s) { size = s; dirty = true; }, setStance: function (n, youLeft) { st.name = n; st.youLeft = youLeft !== false; dirty = true; } };
+  }
+
+  R.Beats = { stage: stage, add: add, body: body, raster: raster, places: PLACES, stances: STANCE, moves: MOVES, impacts: IMPACT, sizes: SIZES };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
