@@ -1367,7 +1367,7 @@ function scriptedReloads() {
   // (f) the boon ledger must list every boon of both fighters, also late in a run
   where = 'scripted:ledger';
   store = makeStore(); page = makePage(store, VIEWS[10]);           // 375x553@2: H = 276, the smallest arena
-  playUntil(page, store, p => p.G.run && p.G.run.duelN === 7 && p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input, { what: 'duel 7 input', seed: 41, max: 600000 });
+  playUntil(page, store, p => p.G.run && p.G.run.duelN === 7 && p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input && !p.R.Scenes.duel.peek().book, { what: 'duel 7 input', seed: 41, max: 600000 });      // not with the book already open: the bot's own tap on the rule strip opens it, and then this would start in the middle of it
   if (page.G.run && page.G.run.duelN === 7) {
     const seen = new Set(), R = page.R, nameOf = id => ((R.Text.boon[id] || {}).name) || R.Boons.byId[id].name;
     page.keepTexts = true;
