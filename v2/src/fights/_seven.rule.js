@@ -26,7 +26,7 @@
     FLOOR: 3,       // getting up: never under 1/FLOOR of your health
     REST: 30,       // health given back between stages (never above full): every stage starts whole, as every fight does
     MEND: 1,        // tears mended by a won stage (rule sheet v7)
-    DEATH: 1, DEATHS: 6,   // each fall gives him this much more health in every later stage, up to DEATHS in all (rule sheet v7): never in the stage you fell in
+    DEATH: 1, DEATHS: 3, BEFORE: 3,   // each fall gives him this much more health in every later stage, never in the stage you fell in: at most DEATHS from falls inside fight 7 and BEFORE from deaths in fights 1 to 6 (rule sheet v8)
     HPR: [14, 16, 18, 20, 22, 24, 26],   // his health by stage, unless the stage's own definition sets it
     PAGES: 2        // what he may learn from your falls in one stage
   };
@@ -71,7 +71,7 @@
     if (s.kind === 'slip') { def = slips[s.room]; missing = !def; }
     else { var st = (forms[plan.form] || {}).steps || []; def = st[s.step - 1]; if (!def) { missing = true; def = st[st.length - 1] || null; } }
     def = def || {};
-    var cfg = copy(def.cfg), r = { hp: (def.hpR || TUNE.HPR[n - 1] || row.hpR) + Math.min(TUNE.DEATHS, c.deaths || 0) * TUNE.DEATH };
+    var cfg = copy(def.cfg), r = { hp: (def.hpR || TUNE.HPR[n - 1] || row.hpR) + (Math.min(TUNE.DEATHS, c.deaths || 0) + Math.min(TUNE.BEFORE, c.before || 0)) * TUNE.DEATH };
     if (s.kind === 'last' || s.kind === 'beyond') {
       r.slots = R.Cfg.hand.map(function (k) { return { k: k, spent: false, bonus: Math.ceil(TUNE.ECHO * plan.echo[k]) }; });
     }
@@ -93,7 +93,7 @@
   function rest(F, entry) {
     var t = copy(F.p.tears), m = TUNE.MEND, i, e = entry || {};
     for (i = 0; i < 3 * 9 && m > 0; i++) { var k = KINDS[i % 3]; if (t[k] > 0) { t[k]--; m--; } }
-    return { hp: Math.min(F.p.max, F.p.hp + TUNE.REST), max: F.p.max, marks: copy(F.p.marks), tears: t, deaths: Math.min(TUNE.DEATHS, (e.deaths || 0) + (e.fell || 0)) };
+    return { hp: Math.min(F.p.max, F.p.hp + TUNE.REST), max: F.p.max, marks: copy(F.p.marks), tears: t, deaths: Math.min(TUNE.DEATHS, (e.deaths || 0) + (e.fell || 0)), before: e.before || 0 };
   }
   // PUBLIC: you fell in a stage. entry: what you carried into it. falls: how often you have fallen in it, this one included.
   // You get up where the stage began, never under a share of your health. He keeps what he learned.

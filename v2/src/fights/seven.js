@@ -26,7 +26,7 @@
       e = run.endings && run.endings.length >= 6 ? run.endings.slice(0, 6) : null;
       if (!e) { m = /[?&]endings=([SGF]{6})/.exec(query()); e = (m ? m[1] : 'SSSSGS').split(''); }
       var plan = S.of(e); m = /[?&]stage=([1-7])/.exec(query());
-      run.seven = { endings: e, form: S.begin(plan, G.rng), n: m ? Math.min(plan.stages.length, +m[1]) : 1, falls: 0, fallen: 0, carry: { hp: R.Cfg.hpP, max: R.Cfg.hpP, marks: run.marks, tears: { S: 0, G: 0, F: 0 }, deaths: typeof run.deaths === 'number' ? run.deaths : 0 } };      // the cap on what deaths cost is for the whole run
+      run.seven = { endings: e, form: S.begin(plan, G.rng), n: m ? Math.min(plan.stages.length, +m[1]) : 1, falls: 0, fallen: 0, carry: { hp: R.Cfg.hpP, max: R.Cfg.hpP, marks: run.marks, tears: { S: 0, G: 0, F: 0 }, deaths: 0, before: typeof run.deaths === 'number' ? run.deaths : 0 } };      // the cap on what deaths cost is for the whole run
     }
     return run.seven;
   }

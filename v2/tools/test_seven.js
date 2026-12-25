@@ -47,7 +47,7 @@ const Fr = R.Rule.newFight(P.stage(ex, 1, { hp: 28, max: 30 }).opts); Fr.p.hp = 
   const a1 = P.again(e0, 1).carry, a2 = P.again(a1, 2).carry, F2 = R.Rule.newFight(P.stage(pl, 1, a2).opts);
   ok(R.Rule.newFight(P.stage(pl, 1, a2).opts).r.hp === R.Rule.newFight(P.stage(pl, 1, e0).opts).r.hp, 'a fall never makes the same stage harder');
   const c2 = P.rest(F2, a2); ok(c2.deaths === 2 && !c2.fell && h(c2) === base + 2 * P.TUNE.DEATH, 'two falls: 2 more health for him in every later stage');
-  ok(h({ hp: 30, max: 30, deaths: 99 }) === base + P.TUNE.DEATHS * P.TUNE.DEATH, 'and never more than the cap');
+  ok(h({ hp: 30, max: 30, deaths: 99 }) === base + P.TUNE.DEATHS * P.TUNE.DEATH && h({ hp: 30, max: 30, deaths: 99, before: 99 }) === base + (P.TUNE.DEATHS + P.TUNE.BEFORE) * P.TUNE.DEATH && P.rest(F2, { before: 2 }).before === 2, 'never more than the cap, and the run\'s own deaths count beside it');
   F2.p.tears = { S: 2, G: 1, F: 0 }; const t = P.rest(F2, a2).tears; ok(t.S + t.G + t.F === 3 - P.TUNE.MEND, 'a won stage mends one tear');
 }
 console.log(JSON.stringify({ forms, slips, shapes: seen.size }));
