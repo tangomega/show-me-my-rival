@@ -4,7 +4,7 @@
   var X = R.Rooms, NAME = X.NAME, strip = X.strip, evs = X.evs, sfx = X.sfx, breakOpen = X.breakOpen, half = X.half, fresh = X.fresh, tick = X.tick;
   var MN = {};
   R.Fights.add({
-    id: 'moon', name: 'THE BLOOD MOON', sentence: 'moon', row: 6, hpR: 30, sloppy: 0.05, depth: 3, music: 'moon', fallbackMusic: 'boss',
+    id: 'moon', name: 'THE BLOOD MOON', sentence: 'moon', row: 6, hpR: 34, sloppy: 0, depth: 3, music: 'moon', fallbackMusic: 'boss',
     enter: fresh(MN), update: tick(MN),
     look: {
       look: 'moon', form: 'moon',

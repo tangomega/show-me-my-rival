@@ -4,7 +4,7 @@
   var X = R.Rooms, NAME = X.NAME, strip = X.strip, evs = X.evs, sfx = X.sfx, breakOpen = X.breakOpen, half = X.half, fresh = X.fresh, tick = X.tick;
   var WK = {};
   R.Fights.add({
-    id: 'wake', name: 'THE WAKE', sentence: 'wake', row: 4, hpR: 22, sloppy: 0.1, depth: 3, music: 'wake', fallbackMusic: 'boss',
+    id: 'wake', name: 'THE WAKE', sentence: 'wake', row: 4, hpR: 26, sloppy: 0.1, depth: 3, music: 'wake', fallbackMusic: 'boss',
     enter: fresh(WK), update: tick(WK),
     look: {
       look: 'wake', form: 'wake',
