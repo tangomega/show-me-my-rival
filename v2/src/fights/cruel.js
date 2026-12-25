@@ -28,25 +28,27 @@
   function stage(o, rec, step) {
     var W = o.W, H = o.H, t = 0, floorY = Math.round(H * 0.84), big = 1 + 0.07 * ((step || 1) - 1), doors = Math.max(1, DOORS.length - ((step || 1) - 1)), grow = ((step || 1) - 1) * 3;      // each stage it stands closer, and a door has gone out
     var you = { who: 'p', pose: 'idle', x: 40, home: 40, cols: YOU, flash: 0 };
-    var he = { pose: 'idle', x: W - 54, home: W - 54, flash: 0, lag: 0, up: 7 };
+    var he = { pose: 'idle', x: W - 54, home: W - 54, flash: 0, lag: 0, up: 7, fx: {} }, look = (R.CruelLooks && R.CruelLooks[step || 1]) || {};
     var seq = null, seqT = 0, shake = 0, num = null, riv = { mode: 'cling', k: null, flash: 0 }, hang = null;
-    var st = { W: W, H: H, you: you, he: he, floorY: floorY, far: 1, t: 0, riv: riv };
+    var st = { W: W, H: H, you: you, he: he, floorY: floorY, far: 1, t: 0, riv: riv, step: step || 1, rec: rec, big: big, busy: false };
+    function mv(phase, x) { if (look.move) look.move(st, phase, x); }      // a look may change where and how it moves (he.x, he.pose, he.fx)
     function key(tm, fn) { seq.push({ t: tm, fn: fn, done: false }); }
     function play(x) {
       var w = Math.max(1, x.weight || 1), heavy = Math.min(1, (w - 1) / 10), wind = 0.34 + heavy * 0.5, hold = 0.16 + heavy * 0.3;
       var yw = x.won === 'you', hw = x.won === 'he', mid = W / 2, cues = [], tHit = wind + 0.09, tEnd = tHit + hold + 0.46;
       seq = []; seqT = 0;
-      key(0, function () { you.pose = WIND[x.you]; he.pose = WIND[x.he]; you.x = you.home - (yw ? 4 : 1); he.x = he.home + (hw ? 5 : 2); });
-      key(wind, function () { you.pose = HIT[x.you]; he.pose = HIT[x.he]; you.x = mid - 26; he.x = mid + 22; he.lag = 8; });
+      key(0, function () { you.pose = WIND[x.you]; he.pose = WIND[x.he]; you.x = you.home - (yw ? 4 : 1); he.x = he.home + (hw ? 5 : 2); st.busy = true; mv('wind', x); });
+      key(wind, function () { you.pose = HIT[x.you]; he.pose = HIT[x.he]; you.x = mid - 26; he.x = mid + 22; he.lag = 8; mv('strike', x); });
       key(tHit, function () {
         if (yw) { he.pose = 'recoil'; he.flash = 0.09; he.x = mid + 28 + heavy * 8; he.lag = -8; shake = 2 + heavy * 5; }
         else if (hw) { you.pose = 'recoil'; you.flash = x.hangs ? 0 : 0.09; you.x = mid - 30 - heavy * 10; shake = 2 + heavy * 5; }
         else { shake = 2; }
+        mv('hit', x);
         if (x.shown) num = { n: x.shown, x: yw ? he.x - 6 : you.x, y: floorY - (yw ? 96 : 62), t: 0.9, c: yw ? 23 : 19 };
       });
-      key(tHit + hold, function () { if (yw) he.pose = 'stagger'; else if (hw) you.pose = 'stagger'; });
-      key(tEnd - 0.12, function () { you.pose = 'ready'; he.pose = 'ready'; you.x = you.home; he.x = he.home; });
-      key(tEnd, function () { you.pose = 'idle'; he.pose = 'idle'; seq = null; });
+      key(tHit + hold, function () { if (yw) he.pose = 'stagger'; else if (hw) you.pose = 'stagger'; mv('after', x); });
+      key(tEnd - 0.12, function () { you.pose = 'ready'; he.pose = 'ready'; you.x = you.home; he.x = he.home; mv('home', x); });
+      key(tEnd, function () { you.pose = 'idle'; he.pose = 'idle'; seq = null; st.busy = false; mv('rest', x); });
       cues.push({ t: 0, name: 'windup' }, { t: tHit, name: 'hit' }, { t: tEnd - 0.12, name: 'land' });
       return { sec: tEnd, cues: cues };
     }
@@ -56,6 +58,7 @@
       if (you.flash > 0) you.flash -= dt; if (he.flash > 0) he.flash -= dt; if (riv.flash > 0) riv.flash -= dt;
       he.lag *= Math.max(0, 1 - dt * 5);
       if (num) { num.t -= dt; if (num.t <= 0) num = null; }
+      if (look.update) look.update(st, dt);
       if (!seq) return;
       seqT += dt;
       for (var i = 0; seq && i < seq.length; i++) if (!seq[i].done && seqT >= seq[i].t) { seq[i].done = true; seq[i].fn(); }
@@ -64,11 +67,16 @@
       var D = R.D, sx = shake > 0 ? Math.round((Math.floor(t / 0.04) % 2 ? 1 : -1) * shake) : 0, ts = Math.floor(t / STEP) * STEP, i;
       g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip();
       D.rect(g, x, y, W, H, 1);
-      for (i = 0; i < doors; i++) D.rect(g, x + sx + DOORS[i][0], y + Math.round(H * DOORS[i][1]) - grow, DOORS[i][2] + grow, (DOORS[i][2] + grow) * 2 + 1, i === Math.min(3, doors - 1) ? 10 : 7);   // small white doors, far off
-      D.rect(g, x, y + floorY, W, 1, 4); D.rect(g, x, y + floorY + 1, W, H - floorY - 1, 2);
+      if (look.back) look.back(g, x + sx, y, W, H, t, st);            // a look may draw its own dark
+      else for (i = 0; i < doors; i++) D.rect(g, x + sx + DOORS[i][0], y + Math.round(H * DOORS[i][1]) - grow, DOORS[i][2] + grow, (DOORS[i][2] + grow) * 2 + 1, i === Math.min(3, doors - 1) ? 10 : 7);   // small white doors, far off
+      if (!look.noFloor) { D.rect(g, x, y + floorY, W, 1, 4); D.rect(g, x, y + floorY + 1, W, H - floorY - 1, 2); }
       var yo = R.Fig.draw(g, { who: 'p', pose: you.pose, x: x + sx + you.x, y: y + floorY, s: 1, t: ts, cols: you.cols, flat: you.flash > 0 ? 23 : 0 });
-      var it = R.Under.draw(g, rec, { x: x + sx + he.x, y: y + floorY, flip: true, t: t, pose: he.pose, lag: -he.lag, up: he.up, s: big,
-        to: { x: yo.chest.x + 2, y: hang ? yo.head.y - 16 : yo.chest.y }, flat: he.flash > 0 ? 23 : 0 });
+      var it = { x: x + sx + he.x, y: y + floorY, flip: true, t: t, pose: he.pose, lag: -he.lag, up: he.up, s: big,
+        to: { x: yo.chest.x + 2, y: hang ? yo.head.y - 16 : yo.chest.y }, flat: he.flash > 0 ? 23 : 0 };
+      st.youAt = yo;
+      if (!look.body || look.body(g, it, st, t) !== false) R.Under.draw(g, rec, it);      // a look may change the options, or draw it itself and return false
+      if (!it.hand) { it.hand = { x: it.x - 20, y: it.y - 40 }; it.chest = { x: it.x, y: it.y - 60 }; it.head = { x: it.x, y: it.y - 90 }; }
+      if (look.front) look.front(g, x + sx, y, W, H, t, st, it);
       // the Rival, a mask and a cape
       if (riv.mode === 'none') { /* not there */ }
       else if (riv.mode === 'dark') rival(g, x + W - 15, y + floorY - 3, x + W - 4, y + floorY, 0, 0);
@@ -93,6 +101,7 @@
       busy: function () { return !!seq; },
       rival: function (mode, k) { riv.mode = mode; riv.k = k || null; },
       hang: function (n) { hang = n ? { n: n } : null; },
+      setLook: function (l) { look = l || {}; },
       flashRival: function () { riv.flash = 0.12; }, shake: function (n) { shake = n; }
     };
   }
@@ -214,6 +223,8 @@
     var he = sc.stage.st.he, E = R.Engine, i;
     sc.stage.rival('none'); sc.say('IT FOLDS. IT IS NOT DONE'); yield 0.5;
     for (i = 6; i >= 2; i--) { var w = 0, from = he.up; while (w < 1) { yield 0; w += tk() * 6; he.up = from - Math.min(1, w) * (from - i); } he.up = i; sfx('guard_break', { vol: 0.5, pitch: 0.5 + i * 0.12 }); E.shake(1, 0.08); yield 0.12; }
+    var nx = R.CruelLooks && R.CruelLooks[sc.stage.st.step + 1];       // it becomes what it is in the next stage, before your eyes
+    if (nx && nx.become) { sc.stage.setLook(nx); sc.stage.st.step++; he.up = 7; yield* nx.become(sc, sc.stage.st); }
     sc.stage.rival('cling'); sfx('seal', { pitch: 0.5 }); yield 0.9;
   }
 
@@ -252,5 +263,6 @@
     draw: function (g, sc) { if (sc.hud && (mine(sc) || (sc.def && sc.def.form === 'cruel'))) turns(g, sc); },
     lost: function* (sc) { if (!mine(sc)) return; sc.stage.rival('dark'); sc.say('THE MASK IS DOWN. IT COMES'); yield 0.9; yield* finisher(sc); }
   });
-  R.CruelScreen = { stage: stage, rival: rival };
+  R.CruelLooks = R.CruelLooks || {};      // step (1..7) -> look, see v2/src/fights/CRUEL_LOOKS.md
+  R.CruelScreen = { stage: stage, rival: rival, tk: tk };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
