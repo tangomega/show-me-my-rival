@@ -102,6 +102,8 @@
     var F = sc.F, pin = R.Cruel.pinOf(F), on = F.room.turns[F.r.thrown % 6];
     if (sc.stage.rival) sc.stage.rival(!on ? 'dark' : pin ? 'hold' : 'cling', pin);
     try { R.Audio.sour((6 - R.Cruel.left(F)) * 1.5 + (on ? 0 : 1)); } catch (e) { /* no music is not a fault */ }      // the room sinks with every turn he has lost
+    var live = 0, i; for (i = 0; i < F.p.slots.length; i++) if (!F.p.slots[i].spent) live++;
+    if (live === 1) return 'NOTHING IS LET GO HERE. THROW IT';          // where any other fight would let you drop your last blow
     return !on ? 'THIS TURN IS DARK. NOBODY HOLDS IT' : pin ? 'HE HOLDS BACK ITS ' + WORD[pin] : 'HE CANNOT HOLD IT THIS TURN';
   }
 
@@ -217,8 +219,8 @@
   }
 
   R.Fights.add({
-    id: 'cruel', name: 'THE CRUEL', form: 'cruel', sentence: 'cruel', row: 7, hpR: 14, sloppy: 0, depth: 3, music: 'cruel', fallbackMusic: 'boss', bookY: 16,
-    room: { heavy: 4, bare: 3 },
+    id: 'cruel', name: 'THE CRUEL', form: 'cruel', sentence: 'cruel', row: 7, hpR: 20, sloppy: 0, depth: 3, music: 'cruel', fallbackMusic: 'boss', bookY: 16,
+    room: { heavy: 5, bare: 3 },
     place: { bg: [1, 1, 2], accent: 18 },
     enter: function (sc) {
       if (!mine(sc)) return;
