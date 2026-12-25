@@ -32,7 +32,7 @@
         yield* card(['THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS', 'THE NUMBER ON A BUTTON IS WHAT IT HITS FOR NOW. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
         seen.rule = true;
       }
-      if (s && s.text) yield* card([def.name, s.text], { head: true, tap: true });
+      if (s && s.text) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });
     }
     while (!F.over) {
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : R.Mind.choose(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
@@ -104,7 +104,7 @@
     var def = sc.def, G = R.Game, run = G.run, fightNo = run ? run.fight + 1 : 1, ending = null;
     sc.picking = false;
     if (over.winner === 'p') {
-      if (sc.stage.pose) sc.stage.pose('r', 'kneel');
+      if (sc.stage.pose) sc.stage.pose('he', 'kneel');
       sfx('final_blow'); yield 0.9;
       if (def.outro) yield* def.outro(sc, over);
       if (def.ends !== false) {
@@ -112,7 +112,7 @@
         else ending = yield* plainEnding(over);
       }
     } else {
-      if (sc.stage.pose) sc.stage.pose('p', 'down');
+      if (sc.stage.pose) sc.stage.pose('you', 'down');
       sfx('you_died'); yield 1.2;
       if (def.lost) yield* def.lost(sc, over);
     }
@@ -135,15 +135,18 @@
       args = args || {};
       var def = R.Fights.get(args.fight) || R.Fights.get('kiln'), G = R.Game, run = G.run, row = R.Ladder[def.row || 3] || {};
       if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
-      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = def.hpR;
+      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = Math.max(1, def.hpR - ((run && !args.F && run.hpRNext) || 0));
       sc.def = def;
-      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.room, p: { marks: run && run.marks, tears: run && run.tears } });
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.room, p: { hp: (run && run.hpNext) || undefined, max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears } });
+      if (run && !args.F) { run.hpNext = null; run.hpRNext = 0; }
       sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
       sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
       sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
       sc.handY = E.H - 90; sc.handH = 88 - (E.safe ? Math.min(8, E.safe.bottom || 0) : 0);
       var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
-      sc.stage = (R.Beats && R.Beats.stage && !args.plain) ? R.Beats.stage(so) : R.Stage0.stage(so);
+      var lib = R.Beats && R.Beats.stage && !args.plain && !R.Game.plain && def.look;
+      if (lib) so.place = def.look;
+      sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
       sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
       if (def.enter) def.enter(sc);

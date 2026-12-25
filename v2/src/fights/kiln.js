@@ -5,6 +5,7 @@
   var BL = []; (function () { var s = 7; for (var i = 0; i < 26; i++) { s = (s * 73 + 11) % 997; BL.push([4 + i * 7 + (s % 3), 8 + (s % 34), s % 5 === 0 ? 2 : 1]); } })();
   R.Fights.add({
     id: 'kiln', name: 'THE KILN', sentence: 'kiln', row: 3, hpR: 30, sloppy: 0.55, depth: 3, music: 'kiln', fallbackMusic: 'boss',
+    look: 'kiln',
     place: {
       bg: [24, 15, 1], accent: 21, floor: 0.82, shadows: true,
       you: { body: 2, inner: 14, blade: 23, dark: 1 },
