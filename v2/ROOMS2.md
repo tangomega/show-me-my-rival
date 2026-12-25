@@ -42,3 +42,6 @@ The exact models of the six designers (the Rival at his best mix, lazy policies,
 - Not registered for fight 7 (`R.Seven.slip`), and not checked at fight 7's health numbers.
 
 `node v2/tools/test_rooms.js` checks each sentence against its own words.
+
+## Fight 7
+The Nave, the Bell Tower, the Wake and the Feast are registered as slips (`R.Seven.slip`), word for word. Against a Rival who never plays a random blow, a planner wins 77, 81, 86, 79 at his health 14 and 55, 61, 53, 45 at 26; random buttons 39, 43, 66, 36 and 22, 17, 4, 10. The Wake at 14 is too easy for random buttons: one point of his health is a cliff there.

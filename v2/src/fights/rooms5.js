@@ -195,4 +195,13 @@
       if ((half(sc) || (sc.F.p.hp <= 5 && sc.F.r.hp <= 5)) && breakOpen(MN, sc, 'THE MOON COMES DOWN TO LOOK')) yield 1.6;
     }
   });
+
+  // ---------------------------------------------------------------- fight 7: the rooms come back as slips, word for word
+  // The Blood Moon never returns. Health is the stage's own; the Nave keeps its two stones.
+  if (R.Seven && R.Seven.slip) {
+    R.Seven.slip('nave', { sentence: 'nave', room: { stones0: 2 }, fight: 'nave' });
+    R.Seven.slip('bell', { sentence: 'bell', fight: 'bell' });
+    R.Seven.slip('wake', { sentence: 'wake', fight: 'wake' });
+    R.Seven.slip('feast', { sentence: 'feast', fight: 'feast' });
+  }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
