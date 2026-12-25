@@ -80,7 +80,7 @@
     A = { blow: blow, endings: before.concat(blow), t: 0, q: 0, k: 0, sel: false, hold: false, said: null, lets: 0, n0: marks(before), n1: marks(before.concat(blow)) };
     held0 = sc.hud; sc.hud = false;
     if (R.Audio && R.Audio.music) R.Audio.music(null, 1.2); sfx('hit', { pitch: 0.5 });
-    if (st && st.pose) st.pose('he', 'kneel');
+    if (st && st.pose) st.pose('r', 'kneel');
     yield wait(1.1, function (dt) { A.t += dt; });
     if (blow === 'G') {                                 // it gets up only as long as you hold, and it costs you
       cost = { side: 'p', hp: COST };
@@ -89,12 +89,12 @@
         A.q = Math.max(0, Math.min(1, A.q + (A.hold ? dt / UP : -dt * SINK)));
         n = Math.floor(A.q * COST + 0.001);
         while (paid < n) { paid++; if (F && F.p.hp > 1) F.p.hp--; sfx('hit', { pitch: 0.7 + paid * 0.1, vol: 0.5 }); if (R.Engine && R.Engine.buzz) R.Engine.buzz(20); }
-        if (st && st.pose) { if (A.hold && was < 0.34 && A.q >= 0.34) st.pose('he', 'rise'); if (!A.hold && was >= 0.3 && A.q < 0.3) st.pose('he', 'kneel'); }
+        if (st && st.pose) { if (A.hold && was < 0.34 && A.q >= 0.34) st.pose('r', 'rise'); if (!A.hold && was >= 0.3 && A.q < 0.3) st.pose('r', 'kneel'); }
         if (A.hold) A.said = null; else if (was > 0.15 && A.q < was && !A.said) { A.said = TEXT.sink[Math.min(A.lets++, 2)]; sfx('step', { pitch: 0.6 }); }
         return A.q >= 1;
       };
     } else if (blow === 'F') { cost = { side: 'r', hp: COST }; sfx('bow', { pitch: 0.6 }); }
-    else if (st && st.pose) st.pose('he', 'down');
+    else if (st && st.pose) st.pose('r', 'down');
     A.sel = true; sfx('seal'); if (R.Engine && R.Engine.buzz) R.Engine.buzz([10, 30, 30]);
     if (R.Bus) R.Bus.emit('karma.ending', { blow: blow, room: o.room, endings: A.endings.slice(), cost: cost });
     yield wait(0.7, function (dt) { A.t += dt; t += dt; A.k = Math.min(1, t / 0.7); });      // the mark is made, on it and on you
@@ -111,7 +111,7 @@
   }
   function draw(g, sc) {
     if (!A) return;
-    var r = sc.rect || { x: 0, y: 16, w: 180, h: 200 }, top = r.y, C = { align: 'center', shadow: 1 }, mx = 114, H = 74, i, m, n, HH = R.Engine ? R.Engine.H : top + r.h + 105, y = HH - 62, mark = R.Cfg ? R.Cfg.mark : 2;
+    var r = sc.rect || { x: 0, y: 16, w: 180, h: 200 }, top = r.y, C = { align: 'center', shadow: 1 }, mx = 114, H = 74, i, m, n, HH = R.Engine ? R.Engine.H : top + r.h + 105, y = sc.handY !== undefined ? Math.round(sc.handY + ((sc.handH || 92) - 30) / 2) : HH - 62, mark = R.Cfg ? R.Cfg.mark : 2;
     g.globalAlpha = 0.9; px(g, 1, 0, top, 180, H); g.globalAlpha = 1; px(g, LIT[A.blow], 0, top + H, 180, 1);
     drawMask(g, 8, top + 6, A.sel ? A.endings : A.endings.slice(0, -1), A.t, A.sel ? A.k : 1);
     if (A.blow === 'G' && !A.sel && A.q > 0) px(g, 28, 8, top + 60, Math.round(40 * A.q), 2);
@@ -125,7 +125,7 @@
       if (A.sel && A.k < 1 && m === A.blow && Math.floor(A.t * 6) & 1) px(g, 23, mx - 34 + i * 26, top + 56, 20, 11);
       drawKind(g, mx - 32 + i * 26, top + 58, m, colour(m, n)); if (n) R.Font.draw(g, '+' + n * mark, mx - 23 + i * 26, top + 58, LIT[m], { shadow: 1 });
     }
-    if (A.blow === 'G' && !A.sel && A.t > 1.1) { px(g, A.hold ? 28 : 5, 40, y, 100, 30); px(g, 1, 41, y + 1, 98, 28); px(g, 27, 41, y + 1, Math.round(98 * A.q), 28); R.Font.draw(g, A.hold ? TEXT.held : TEXT.here, 90, y + 11, A.hold ? 23 : 10, C); }
+    if (A.blow === 'G' && !A.sel && A.t > 1.1) { px(g, A.hold ? 28 : 5, 40, y, 100, 30); px(g, 1, 41, y + 1, 98, 28); px(g, 27, 41, y + 1, Math.round(98 * A.q), 28); R.Font.draw(g, A.hold ? TEXT.held : TEXT.here, 90, y + 11, A.hold ? 23 : 10, C); if (sc.F) R.Font.draw(g, 'YOUR HEALTH ' + sc.F.p.hp, 90, y - 12, A.q > 0 ? 28 : 8, C); }
   }
 
   R.Karma = { ending: ending, draw: draw, marks: marks, colour: colour, lean: lean, drawMask: drawMask, drawMaskMarks: drawMaskMarks, playing: function () { return !!A; }, COST: COST, TEXT: TEXT };
