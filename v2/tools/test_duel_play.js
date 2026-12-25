@@ -16,10 +16,10 @@ const step = +(process.argv[2] || 1), cut = process.argv.includes('--cut'), si =
   let n = 0; const snap = async name => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, String(n++).padStart(2, '0') + '-' + name + '.png') }); } };
   const state = () => page.evaluate(() => { const R = globalThis.RIVAL, E = R.Engine, sc = R.Scenes.fight, c = document.getElementById('game').getBoundingClientRect();
     const o = { scene: E.sceneName, W: E.W, H: E.H, box: { x: c.x, y: c.y, w: c.width, h: c.height } };
-    if (E.sceneName === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.card = !!sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; o.hp = [sc.F.p.hp, sc.F.r.hp]; o.over = sc.F.over; o.thumb = R.Duel.thumbing(); o.room = sc.F.room; o.line = sc.line; }
+    if (E.sceneName === 'fight' && sc.F) { o.picking = sc.picking && !sc.cardLines; o.card = !!sc.cardLines; o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; o.hp = [sc.F.p.hp, sc.F.r.hp]; o.over = sc.F.over; o.pick = R.Duel.picking(sc); o.btn = R.Duel.buttons(sc); o.thumb = R.Duel.thumbing(); o.room = sc.F.room; o.line = sc.line; }
     return o; });
   const tap = (s, x, y) => page.touchscreen.tap(s.box.x + x / s.W * s.box.w, s.box.y + y / s.H * s.box.h);
-  const t0 = Date.now(); let over = null, thumbs = 0, lines = [], lastTurn = -1;
+  const t0 = Date.now(); let over = null, thumbs = 0, picks = 0, lets = 0, owns = 0, lines = [], lastTurn = -1;
   while (Date.now() - t0 < 200000) {
     const s = await state();
     if (s.scene !== 'fight') { over = over || 'left the fight'; break; }
@@ -35,12 +35,15 @@ const step = +(process.argv[2] || 1), cut = process.argv.includes('--cut'), si =
       await cdp.detach(); await page.waitForTimeout(400); continue;
     }
     if (s.thumb === 'p') { await snap('you-are-down'); await page.waitForTimeout(1500); continue; }
+    if (s.pick) { await snap('choose'); const b = s.pick[Math.floor(Math.random() * s.pick.length)]; picks++; await tap(s, b.x + b.w / 2, b.y + b.h / 2); await page.waitForTimeout(350); continue; }
+    if (s.picking && s.btn && s.btn.let && Math.random() < 0.6) { await snap('letgo'); lets++; await tap(s, s.btn.let.x + 10, s.btn.let.y + 7); await page.waitForTimeout(250); continue; }
+    if (s.picking && s.btn && s.btn.own && Math.random() < 0.3) { await snap('own'); owns++; await tap(s, s.btn.own.x + 10, s.btn.own.y + 7); await page.waitForTimeout(250); }
     if (s.card) { await snap('card'); await tap(s, 90, 150); await page.waitForTimeout(350); continue; }
     if (s.picking) { if (s.turn !== lastTurn && (s.turn === 1 || s.turn === 4)) await snap('turn' + s.turn); lastTurn = s.turn; const k = s.legal[Math.floor(Math.random() * s.legal.length)]; await tap(s, { S: 30, G: 90, F: 150 }[k], s.handY + s.handH / 2); }
     await page.waitForTimeout(250);
   }
   const s = await state();
-  console.log('step ' + step + (cut ? ' (cut)' : '') + ': ' + JSON.stringify(over) + ' thumbs ' + thumbs + ' room ' + JSON.stringify(s.room || {}));
+  console.log('step ' + step + (cut ? ' (cut)' : '') + ': ' + JSON.stringify(over) + ' thumbs ' + thumbs + ' chosen ' + picks + ' let go ' + lets + ' own ' + owns + ' room ' + JSON.stringify(s.room || {}));
   console.log(lines.slice(0, 14).join('\n'));
   await browser.close();
   if (errors.length) { console.log('PAGE ERRORS\n' + errors.join('\n')); process.exit(1); }

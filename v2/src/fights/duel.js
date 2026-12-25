@@ -70,11 +70,57 @@
     yield 1.4;
   }
 
+  // The small buttons of the duel, over the bottom of the picture while you pick: LET GO, and which of two blows of
+  // one kind you throw. And the three boxes of the choosing stage.
+  var pickS = null, heLet = false;
+  function boxes(sc) {
+    var r = sc.rect, y = r.y + r.h - 40, F = sc.F, D = R.Duel, out = {}, h = D.held(F, 'p'), i, dbl = false;
+    if (h && !h.spent) for (i = 0; i < F.p.slots.length; i++) if (!F.p.slots[i].spent && !F.p.slots[i].from && F.p.slots[i].k === h.k) dbl = true;
+    if (D.canLet(F, 'p')) out.let = { x: 4, y: y, w: 62, h: 14 };
+    if (dbl) out.own = { x: 70, y: y, w: 106, h: 14, k: h.k };
+    return out;
+  }
+  function pickBoxes(sc) { var r = sc.rect, ks = pickS ? pickS.ks : [], w = 50, x0 = (r.w - ks.length * (w + 4) + 4) >> 1, out = []; for (var i = 0; i < ks.length; i++) out.push({ k: ks[i], x: x0 + i * (w + 4), y: r.y + (r.h >> 1) - 4, w: w, h: 30 }); return out; }
+  function inBox(b, x, y) { return b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
+  function tap(sc, x, y) {
+    var F = sc.F, D = R.Duel, b, i;
+    if (pickS) { b = pickBoxes(sc); for (i = 0; i < b.length; i++) if (inBox(b[i], x, y)) { pickS.k = b[i].k; sfx('select'); } return true; }
+    if (!sc.picking || sc.choice !== null) return false;
+    b = boxes(sc);
+    if (inBox(b.let, x, y)) { D.letGo(F, 'p'); sc.view = F; sfx('seal', { vol: 0.6 }); sc.say('YOU LET IT GO. A FRESH HAND: THIS BLOW HITS AS THE FIRST'); return true; }
+    if (inBox(b.own, x, y)) { D.ownFirst(F, 'p', !F.room.own.p); sc.view = F; sfx('tick'); return true; }
+    return false;
+  }
+  function before(sc, pk, sealed) {
+    var u = R.Duel.unseal(sc.F, null); heLet = !!(u && u.let);
+    return u && u.slot >= 0 ? { p: pk, r: u.slot } : null;
+  }
+  // The choosing stage: the one who was hit takes the blow he likes. Returns after F holds the choice.
+  function* choosing(sc, res) {
+    var F = sc.F, D = R.Duel, p = F.room.picked, s = seen(), ks, k, i;
+    if (!p || F.over) return;
+    ks = D.pickable(F);
+    if (p.by === 'r') k = D.mindPick(F, 2) || p.k;
+    else if (ks.length < 2) k = p.k;
+    else {
+      if (!s.duelChoose) { s.duelChoose = true; sc.cardLines = ['YOU CHOOSE', 'HIS BLOW LANDED. TAKE THE BLOW OF HIS HAND YOU LIKE: THE ONE YOU WANT TO THROW, OR THE ONE YOU WANT HIM NOT TO HAVE.', 'NEVER HIS LAST OF A KIND.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
+      pickS = { ks: ks, k: null }; sc.line = null; sc.view = F;
+      sc.taps = 0; yield function () { return pickS.k !== null || sc.taps > 0; };      // a key keeps the blow that hit
+      k = pickS.k || p.k; pickS = null; D.repick(F, k); sc.taps = 0;
+    }
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'room' && res.ev[i].what === 'yours') res.ev[i].k = k;
+    sc.view = F;
+  }
+
   function* on(sc, res) {
     var i, e, s = seen(), F = sc.F, st = mine(sc), sec = 0, t, sz;
+    if (heLet) { heLet = false; sc.say('HE LET HIS LAST BLOW GO'); yield 0.9; if (!s.duelLet && !F.over) { s.duelLet = true; sc.cardLines = ['LET GO', 'WITH ONE BLOW OF YOUR OWN LEFT YOU MAY LET IT GO AND THROW ANY BLOW FROM A FRESH HAND. IT HITS AS THE FIRST OF THAT HAND.', 'SO DOES HE. HIS LAST BLOW IS NEVER CERTAIN.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; } }
     if (st) {
       sz = st.size || 0;
       yield* run(sc, st.left(), 'duelA' + sz);                 // what the weight did
+    }
+    yield* choosing(sc, res);
+    if (st) {
       sec = st.after(res);                                     // the blade changes hands, the winner settles standing
     }
     for (i = 0; i < res.ev.length; i++) {
@@ -121,6 +167,17 @@
       x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2;                // it moves on the picture's own grid
       D.icon(g, fly.k, x - 8, y - 8, 1, 3); D.icon(g, fly.k, x - 7, y - 7, fly.c, 2);
     }
+    if (pickS) {
+      var pb = pickBoxes(sc);
+      R.Font.draw(g, 'TAKE WHICH OF HIS BLOWS?', cx, pb[0].y - 14, HOT, { align: 'center' });
+      for (i = 0; i < pb.length; i++) { D.rect(g, pb[i].x, pb[i].y, pb[i].w, pb[i].h, INK); D.rect(g, pb[i].x + 1, pb[i].y + 1, pb[i].w - 2, pb[i].h - 2, 1); D.icon(g, pb[i].k, pb[i].x + 19, pb[i].y + 4, INK, 2); R.Font.draw(g, NAME[pb[i].k], pb[i].x + (pb[i].w >> 1), pb[i].y + 19, INK, { align: 'center' }); }
+    }
+    if (sc.picking && !sc.cardLines && sc.choice === null && !T) {
+      var bx2 = boxes(sc), F2 = sc.F;
+      if (bx2.let) { D.rect(g, bx2.let.x, bx2.let.y, bx2.let.w, bx2.let.h, HOT); D.rect(g, bx2.let.x + 1, bx2.let.y + 1, bx2.let.w - 2, bx2.let.h - 2, 1); R.Font.draw(g, 'LET GO', bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, HOT, { align: 'center' }); }
+      if (bx2.own) { D.rect(g, bx2.own.x, bx2.own.y, bx2.own.w, bx2.own.h, INK); D.rect(g, bx2.own.x + 1, bx2.own.y + 1, bx2.own.w - 2, bx2.own.h - 2, 1); R.Font.draw(g, NAME[bx2.own.k] + ': ' + (F2.room.own.p ? 'YOUR OWN' : 'HIS, HELD'), bx2.own.x + (bx2.own.w >> 1), bx2.own.y + 4, F2.room.own.p ? INK : HOT, { align: 'center' }); }
+      if (R.Duel.canLet(F2, 'r')) R.Font.draw(g, 'HE MAY LET HIS LAST BLOW GO', cx, r.y + 3, 7, { align: 'center' });
+    }
     if (T) {
       var y0 = r.y + r.h - 34;
       D.rect(g, cx - 51, y0, 102, 7, INK); D.rect(g, cx - 50, y0 + 1, 100, 5, 1);
@@ -147,6 +204,8 @@
     }
   };
 
+  R.Duel.picking = function (sc) { return pickS ? pickBoxes(sc) : null; };      // for tests: the boxes of the choosing
+  R.Duel.buttons = function (sc) { return sc.picking && !sc.cardLines ? boxes(sc) : {}; };
   R.Duel.thumbing = function () { return thumbS ? thumbS.who : null; };      // for tests: who is down and being decided on
   // The scene has made its stage; the duel puts its own in its place. Every step is another hour of the morning.
   function enterAs(n) { return function (sc) { if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
@@ -155,7 +214,7 @@
   for (i = 1; i <= 7; i++) {
     def = R.Duel.STEPS[i - 1];
     // 'duel3': what fight 7 borrows (its arena is the place). 'duel3p': the same step alone, in the plain place.
-    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, outro: outro, lost: lost, enter: enterAs(i) });
-    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, outro: outro, lost: lost, place: PLACE, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, place: PLACE, enter: enterAs(i) });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
