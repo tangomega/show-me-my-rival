@@ -143,8 +143,8 @@
 
   // ------------------------------------------------------------------ stances, as the left fighter stands in them (the right one is its mirror)
   var STANCE = {
-    A: { x: -52, y: 43, f: 1, t: 80, tw: 0.3, af: [-60, 5], ab: 'grip', b: 42, lf: [14, 0], lb: [-13, 0], c: -110, cl: 0.9 },      // apart, on guard
-    B: { x: -27, y: 41, f: 1, t: 76, tw: 0.5, af: [5, 48], ab: 'grip', b: 56, lf: [15, 0], lb: [-15, 0], c: -130, cl: 1 },        // in the bind, blades crossed
+    A: { x: -60, y: 43, f: 1, t: 80, tw: 0.3, af: [-70, -20], ab: 'grip', b: 35, lf: [14, 0], lb: [-13, 0], c: -110, cl: 0.9 },      // apart, on guard
+    B: { x: -31, y: 41, f: 1, t: 76, tw: 0.5, af: [10, 60], ab: 'grip', b: 56, lf: [15, 0], lb: [-15, 0], c: -130, cl: 1 },        // in the bind, blades crossed
     C: { x: -26, y: 44, f: -1, t: 84, tw: -0.4, af: [-95, -70], ab: [-80, -100], b: -62, lf: [10, 0], lb: [-10, 0], c: -70, cl: 0.9 } // past each other, back to back
   };
   var MOVES = [];
