@@ -218,10 +218,11 @@
   function gate(duel) { var a = duel.altar; if (a && a.soul) return a.soul !== 'G' && (!a.half || row(a) && a.stage === 2 && !a.reds) && !(a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED); return !!a && !a.six && !a.brink && (a.places ? !a.all : a.least > TUNE.LAST || !!a.five && !a.turned && !a.play); }
   // Too early in a middle stage for its held blow, which can end it: it lasts LEAST exchanges, and the held blow is for the last of them.
   function soon(duel) { var a = duel.altar; return !!a && !a.soul && !a.places && !a.brink && a.least > TUNE.LAST; }
-  function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / 3))) : dmg; }
+  function gated(duel, dmg) { return gate(duel) ? Math.max(1, Math.min(dmg, duel.r.hp - Math.ceil(duel.r.maxHp / (early(duel.altar) ? 2 : 3)))) : dmg; }      // in the first exchanges of a middle stage of a mixed fight he is held at half, and caught only when they are over (early, kept): a stage is not won before its place has been played in
   // THE BRINK. He is caught once in a stage, whether it was his health or his bar, and what was too much of that blow is lost. That is his turn: from then on every hit lands
   // in full and any of them can end it. The pure routes turn by their own rule (halve).
-  function caught(duel, ev) { var a = duel.altar; if (a.soul || a.six || a.brink) return; a.brink = true; ev.push({ t: 'brink' }); }
+  function early(a) { return !!a && !a.soul && !a.places && !a.six && !a.brink && a.least > TUNE.LAST + 1; }
+  function caught(duel, ev) { var a = duel.altar; if (a.soul || a.six || a.brink) return; if (early(a)) { a.kept = true; return; } a.kept = false; a.brink = true; ev.push({ t: 'brink' }); }
   // A hit that is not an exchange: what it takes from him now
   function lands(duel, n, ev) { var k = gated(duel, n); if (k < n && ev) caught(duel, ev); return k; }
   // The second stance: one he could be in, so that the answer that cannot lose to either mostly only ties.
@@ -441,13 +442,7 @@
     if (!w) return null;
     var never = MOVES.filter(function (m) { return w.spokes.indexOf(m) < 0; });
     return { spokes: w.spokes.slice(), i: w.i, top: w.spokes[w.i], edge: edgeOf(w), next: { S: turned(w, 'S'), G: turned(w, 'G'), F: turned(w, 'F') },
-             never: never, fresh: w.spokes[w.i] === 'B' ? [] : never.slice(), rear: rear(duel) };
-  }
-  // The Altar of a mixed run: the kind of the last blade of the row (the one before the top one) hits REAR harder, for you alone. So one move is halved and one is worth
-  // the risk, both of you know it, and the blow you win with says which it will be next. null: he learned that one as well, or it is the bleeding.
-  function rear(duel) {
-    var a = duel.altar, w = a.wheel, m; if (a.act !== 1 || !(a.stage > 0) || a.play || !w) return null;
-    m = w.spokes[(w.i + 5) % 6]; return isMove(m) && m !== w.spokes[w.i] ? m : null;
+             never: never, fresh: w.spokes[w.i] === 'B' ? [] : never.slice() };
   }
   function top(duel) { var w = duel.altar && !duel.altar.play && duel.altar.wheel; return w ? w.spokes[w.i] : null; }
   // PUBLIC. The toll: this exchange is the one the bell falls on (no stance, damage and strain doubled).
@@ -850,7 +845,6 @@
       res.unlearned = true;
       res.events.push({ t: 'unlearned', move: pm });
     }
-    if (w === 'p' && wh && wh.rear === pm) { n += R.Karma.TUNE.REAR; res.events.push({ t: 'rear', move: pm, n: R.Karma.TUNE.REAR }); }
     if (w && (on = left(duel, 11)) && on.n && on.side !== w) { n += TUNE.LEFT.SLIDE; res.slid = on.side; res.events.push({ t: 'slid', who: on.side, n: TUNE.LEFT.SLIDE }); }
     if (w && a.blades && !a.play && a.blades[w][w === 'p' ? pm : res.rm] > 0) {
       a.blades[w][w === 'p' ? pm : res.rm]--; n += TUNE.BLADE; res.blade = w; res.events.push({ t: 'cuts_along', side: w, move: w === 'p' ? pm : res.rm, n: TUNE.BLADE });
@@ -922,7 +916,8 @@
 
   // Called at the end of R.Combat's resolve, after the timers have ticked. Deterministic, and touches only its own duel:
   // payoff() runs it on clones. extra = { p, r }: strain from guard breaks the theft turned aside.
-  function after(duel, res, extra) {
+  function after(duel, res, extra) { var a = duel.altar; after0(duel, res, extra); if (a && a.kept && !early(a) && !duel.over) caught(duel, res.events); }      // the first exchanges are over: now he can be killed, and it is said
+  function after0(duel, res, extra) {
     var a = duel.altar, ev = res.events, T = TUNE, w = res.winner, dp, dr, s, st, x, i;
     if (!a) return;
     var free = !w && a.soul === 'F' && !!a.liar && !a.liar.code && proved(a) && duel.intel && (duel.intel.honest === false) !== !!a.liar.flip;      // a tie that the signs made free costs nothing, no posture either
@@ -946,9 +941,10 @@
       else if (a.guards <= 0) { duel.over = 'p'; res.finish = 'trust'; }
     }
     if (five(a) === 'G' && w === 'p' && res.pm === 'G' && !duel.over) { duel.over = 'p'; res.finish = 'trust'; ev.push({ t: 'offer' }); }
-    x = five(a); a.ties = w || x === 'G' ? 0 : (a.ties | 0) + 1;
-    x = w || duel.over || s ? 0 : x === 'S' ? R.Karma.TUNE.TIE5 : x === 'F' && !duel.mimic ? R.Karma.TUNE.TWIN_C + Math.min(2, a.ties - 1) : 0;
-    if ((x = Math.min(x, duel.p.hp)) > 0) {
+    x = five(a); a.ties = w ? 0 : (a.ties | 0) + 1;
+    var again = !a.soul && a.stage > 0 && !a.six && !a.play && !a.str ? Math.min(R.Karma.TUNE.TIE_ROW, a.ties - 1) : 0;      // a mixed fight: every tie in a row costs you 1 more than the one before, so the answer that cannot lose is no place to stay
+    x = w || duel.over || s ? 0 : x === 'S' ? R.Karma.TUNE.TIE5 + again : x === 'F' && !duel.mimic ? R.Karma.TUNE.TWIN_C + Math.min(2, a.ties - 1) : again;
+    if ((x = Math.min(x, duel.p.hp - (a.soul || five(a) ? 0 : 1), Math.max(0, TUNE.HIT_P - res.dmgP))) > 0) {
       duel.p.hp -= x; duel.tally.lostP += x; res.dmgP += x; ev.push({ t: 'dmg', side: 'p', n: x, by: 'clash' });
       if (duel.p.hp <= 0) { duel.over = 'r'; ev.push({ t: 'ko', side: 'p' }); }
     }

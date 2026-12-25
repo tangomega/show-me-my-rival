@@ -2249,9 +2249,9 @@ function sealTraceTests() {
   where = 'sealtrace';
   const t = Date.now(), O = oracle.R.Run;
   const CFGS = [{ name: 'T1 fresh', clock0: 1.804e12 }];
-  [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them
+  [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them. The first one's clock is picked so that its scripted player lives to the last movement: move it when the rules change
     const coin = i % 2 === 1;
-    CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: i ? 1.81e12 + i * 2e10 : 2.28e12, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
+    CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: i ? 1.81e12 + i * 2e10 : 2.29e12, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
   });
   const all = [];
   for (const c of CFGS) {

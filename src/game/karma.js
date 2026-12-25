@@ -83,7 +83,7 @@
     MIX_HP: [0, 1.1, 1.2, 1.1, 1.2, 1.25, 1.3], MIX_R: [0, 0, 1, 1, 2, 2, 3], MIX_HIT: [0, 0, 1, 0, 0, 1, 0], MIX_REST: [0, 0, 2, 2, 2, 2, 2], MIX_AT: { 7: 0.85, 11: 1.3, 12: 1.4 }, SOUL_R: { S: 0, G: 0, F: 6 },
     FORGOT: 4, FORGOT_T: 6,                             // the recital: what his hit gains on a wrong answer, and on one that was turned round
     RIGHT: 1, HP: 4, PERFECT: 2,                   // the recital: damage of a right answer, health it adds, strain when all are right
-    REAR: 2,                                       // the Altar: what your hit gains with the move of the last blade in the row
+    TIE_ROW: 2,                                    // a mixed fight: the most a tie in a row costs you on top (1 for the second, 2 from the third)
     TOLL_X: 3, STAKE: 2, LATE: 2, HEAVY: 2, GRAB: 1       // a fiercer stage, by the number of R.Altar.TUNE it replaces
   };
 

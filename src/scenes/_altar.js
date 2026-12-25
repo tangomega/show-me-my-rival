@@ -63,7 +63,6 @@
       else if (t === 3 && a.last) { law = a.grab > 1 ? 'STEALS YOUR LAST WIN IN ' + a.grab + ' TURNS' : 'IT STEALS YOUR ' + WORD[a.last] + ' NEXT'; lawC = 19; }
       else if (A.bolts(d)) { law = 'TIE AGAIN: LIGHTNING, BOTH LOSE ' + A.TUNE.BOLT; lawC = 23; }
       else if (a.law && a.rest > 0 && a.rest < 9 && !d.p.status.guardBroken && !d.r.status.guardBroken) { law = a.rest > 1 ? 'IT PLANS 3 BLOWS IN ' + a.rest + ' TURNS' : 'NEXT TURN: IT PLANS 3 BLOWS'; lawC = 21; }      // a broken guard puts it off, and then nothing is promised
-      else if (wheel && wheel.rear) { law = 'LAST BLADE: ' + WORD[wheel.rear] + ' HITS +' + R.Karma.TUNE.REAR; lawC = MCOL[wheel.rear]; }
       if (d.over && !a.six) law = null;          // he is beaten: nothing of what the place does comes any more
       if (law !== i) lawT = 0.3;
     }
@@ -822,7 +821,6 @@
         }
         g.restore();
         g.fillStyle = hex(roll ? 23 : 21); g.fillRect(3, y, 12, 1); g.fillRect(3, y + 11, 12, 1); g.fillRect(3, y, 1, 12); g.fillRect(14, y, 1, 12);
-        if (wheel.rear && !roll) { g.fillStyle = hex(MCOL[wheel.rear]); g.fillRect(58, y, 12, 1); g.fillRect(58, y, 1, 12); g.fillRect(69, y, 1, 12); }
         for (n in wheel.next) { j = (wheel.next[n] - wheel.i + 6) % 6; g.fillStyle = hex(MCOL[n]); g.fillRect(6 + j * 11, y + 12, 6, 1); }
         if (A.trait(a) && !soul.kind()) soul.lean(g, y);
         if (things) things.hud(g, y);
