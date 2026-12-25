@@ -45,7 +45,7 @@
     for (i = -1; i <= 1; i += 2) { a = cx + i * 9 - 4; px(g, 1, a, y + 20 - Math.round(open / 2), 8, 1 + Math.round(open)); px(g, 9, a, y + 18 - Math.round(open / 2), 8, 1); if (open >= 2) px(g, 4, a + 3, y + 20, 2, 1); }
     // the smile: drawn on, thin. Every betrayal makes it longer, and after the edge of the mask it goes up the cheek
     sm = 4 + 4 * (n.F - (endings[last] === 'F' ? 1 - k : 0));
-    for (i = 0; i < sm; i++) { xx = Math.min(i, 16); yy = y + 38 - (i > 8 ? Math.round((i - 8) * (i - 8) / 12) : 0); px(g, 1, cx + xx, yy, 1, 1); px(g, 1, cx - xx - 1, yy, 1, 1); }
+    for (i = 0; i < sm; i++) { xx = Math.min(i, 16); yy = y + 38 - (i > 8 ? Math.round((i - 8) * (i - 8) / 12) : 0); b = i && a > yy ? a - yy : 1; px(g, 1, cx + xx, yy, 1, b); px(g, 1, cx - xx - 1, yy, 1, b); a = yy; }
     // the cracks: one for every kill, from the top edge down, the first on the left
     for (e = 0; e <= last; e++) {
       if (endings[e] !== 'S') continue;
@@ -69,6 +69,22 @@
     if (n.G > 1) { px(g, 1, x - 3, y - 1, 2, 1); px(g, 1, x + 1, y - 1, 2, 1); }
   }
 
+
+  // The mask as a sign, 22 x 25 at (x, y), with what it carries: for the corner of the fight, where the body is too small to show it.
+  function drawMaskSign(g, x, y, endings) {
+    var n = marks(endings), cx = x + 11, j, w, i, c, xx, len, h, sm, yy;
+    for (j = -1; j < 26; j++) { w = Math.ceil(ROWS[Math.max(0, Math.min(49, j * 2))] / 2) + 1; px(g, 1, cx - w, y + j, w * 2, 1); }                 // a dark rim, so it reads on any place
+    for (j = 0; j < 25; j++) { w = Math.ceil(ROWS[j * 2] / 2); px(g, 10, cx - w, y + j, w * 2, 1); px(g, 9, cx + w - 2, y + j, 2, 1); }
+    px(g, 9, cx, y + 11, 1, 5);
+    h = 1 + Math.min(4, Math.ceil(n.G / 2) + (n.G ? 1 : 0)) - (n.G ? 1 : 0);                                        // the eyes: 1, 2, 2, 3, 3, 4 lines
+    for (i = -1; i <= 1; i += 2) px(g, 1, cx + i * 5 - 2, y + 10 - (h >> 1), 4, h);
+    sm = 2 + 2 * n.F;                                                                                             // the smile: 2 px a side more per betrayal, then up the cheek
+    for (i = 0; i < sm; i++) { xx = Math.min(i, 8); yy = y + 19 - (i > 5 ? i - 5 : 0); px(g, 1, cx + xx, yy, 1, 1); px(g, 1, cx - xx - 1, yy, 1, 1); }
+    for (c = 0; c < n.S; c++) {                                                                                   // the cracks: one per kill, from the top edge
+      xx = cx - 7 + c * 3; len = 5 + Math.round(rnd(c) * 4) + (c % 3);
+      for (j = 0; j < len; j++) { if (Math.abs(xx - cx) < Math.ceil(ROWS[j * 2 + 2] / 2)) px(g, 1, xx, y + 1 + j, 1, 1); if (rnd(c * 31 + j) < 0.4) xx += rnd(c * 17 + j) < 0.5 ? -1 : 1; }
+    }
+  }
 
   // ---------------------------------------------------------------- the end of a fight
   var A = null;                                        // the ending that plays now
@@ -110,7 +126,7 @@
     else { px(g, c, x + 1, y, 1, 3); px(g, c, x + 2, y + 2, 1, 3); px(g, c, x + 3, y + 4, 1, 2); px(g, c, x + 4, y + 2, 1, 3); px(g, c, x + 5, y, 1, 3); }
   }
   function draw(g, sc) {
-    if (!A) return;
+    if (!A) { var run = R.Game && R.Game.run; if (sc.hud && sc.rect && run && run.endings && run.endings.length && !(sc.F && sc.F.over)) drawMaskSign(g, sc.rect.x + 3, sc.rect.y + 4, run.endings); return; }
     var r = sc.rect || { x: 0, y: 16, w: 180, h: 200 }, top = r.y, C = { align: 'center', shadow: 1 }, mx = 114, H = 74, i, m, n, HH = R.Engine ? R.Engine.H : top + r.h + 105, y = sc.handY !== undefined ? Math.round(sc.handY + ((sc.handH || 92) - 30) / 2) : HH - 62, mark = R.Cfg ? R.Cfg.mark : 2;
     g.globalAlpha = 0.9; px(g, 1, 0, top, 180, H); g.globalAlpha = 1; px(g, LIT[A.blow], 0, top + H, 180, 1);
     drawMask(g, 8, top + 6, A.sel ? A.endings : A.endings.slice(0, -1), A.t, A.sel ? A.k : 1);
@@ -128,6 +144,6 @@
     if (A.blow === 'G' && !A.sel && A.t > 1.1) { px(g, A.hold ? 28 : 5, 40, y, 100, 30); px(g, 1, 41, y + 1, 98, 28); px(g, 27, 41, y + 1, Math.round(98 * A.q), 28); R.Font.draw(g, A.hold ? TEXT.held : TEXT.here, 90, y + 11, A.hold ? 23 : 10, C); if (sc.F) R.Font.draw(g, 'YOUR HEALTH ' + sc.F.p.hp, 90, y - 12, A.q > 0 ? 28 : 8, C); }
   }
 
-  R.Karma = { ending: ending, draw: draw, marks: marks, colour: colour, lean: lean, drawMask: drawMask, drawMaskMarks: drawMaskMarks, playing: function () { return !!A; }, COST: COST, TEXT: TEXT };
+  R.Karma = { ending: ending, draw: draw, marks: marks, colour: colour, lean: lean, drawMask: drawMask, drawMaskMarks: drawMaskMarks, drawMaskSign: drawMaskSign, playing: function () { return !!A; }, COST: COST, TEXT: TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

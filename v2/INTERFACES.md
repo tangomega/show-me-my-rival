@@ -159,6 +159,7 @@ R.Karma.drawMask(g, x, y, endings, t, k)         // his mask close, 40 x 50: a c
 R.Karma.drawMaskMarks(g, x, y, endings)          // the same small on his body; (x, y) is between the eyes of the mask
 ```
 - A Strike kills, a Guard spares, a Feint betrays. Nothing is picked. A mercy needs `sc.held` while he gets up (2.4 seconds, he sinks again at half that speed) and never ends without it.
+- Between endings, `R.Karma.draw` puts his mask as a sign (22 x 25, `R.Karma.drawMaskSign(g, x, y, endings)`) in the top left corner of the fight band, with one crack per kill, eyes that open per mercy and a smile that grows per betrayal. His body in the fight is too small to carry them. It is drawn only once the run has an ending, while `sc.hud` is true and the fight is not over.
 - While it plays, karma sets `sc.hud = false` and gives it back. It uses `sc.F`, `sc.rect`, `sc.handY`, `sc.handH`, `sc.held`, `sc.stage.pose('r', 'kneel'|'rise'|'down')` and `R.Engine.time` (or `sc.clock()` if the scene has one).
 - `cost` is for the run to apply, because health is per fight: `{side:'p', hp:3}` after a mercy (during the hold `sc.F.p.hp` already drops by 3 for the eye, never below 1), `{side:'r', hp:3}` after a betrayal: he starts the next fight with 3 less.
 - `'karma.ending' { blow, room, endings (with this one), cost }` goes over `R.Bus` at the moment the mark is made.
