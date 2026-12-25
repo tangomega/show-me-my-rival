@@ -11,6 +11,7 @@
   var STEP = 1 / 12, HOLD = 0.9, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, END = { S: 'KILLED', G: 'SPARED', F: 'BETRAYED' }, ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   var YOU = { body: 11, inner: 12, blade: 23, dark: 1 }, WIND = { S: 'windS', G: 'windG', F: 'windF' }, HIT = { S: 'hitS', G: 'hitG', F: 'hitF' };
   var DOORS = [[14, 0.52, 3], [41, 0.5, 2], [66, 0.53, 2], [97, 0.5, 3], [126, 0.52, 2], [158, 0.51, 3]];
+  function tk() { var n = R.Engine.time || 0, d = n - (tk.last === undefined ? n : tk.last); tk.last = n; return d > 0.1 || d <= 0 ? 1 / 60 : d; }      // seconds since the frame before, on any screen
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* silent */ } }
   function mine(sc) { return !!(sc && sc.F && sc.F.sentence === 'cruel'); }
   function recordOf() { return R.Under.record(R.Unmask.endings()); }
@@ -100,6 +101,7 @@
   function setRival(sc) {
     var F = sc.F, pin = R.Cruel.pinOf(F), on = F.room.turns[F.r.thrown % 6];
     if (sc.stage.rival) sc.stage.rival(!on ? 'dark' : pin ? 'hold' : 'cling', pin);
+    try { R.Audio.sour((6 - R.Cruel.left(F)) * 1.5 + (on ? 0 : 1)); } catch (e) { /* no music is not a fault */ }      // the room sinks with every turn he has lost
     return !on ? 'THIS TURN IS DARK. NOBODY HOLDS IT' : pin ? 'HE HOLDS BACK ITS ' + WORD[pin] : 'HE CANNOT HOLD IT THIS TURN';
   }
 
@@ -123,8 +125,8 @@
     };
     sc.taps = 0;
     while (give === null) {
-      yield 0; S.t += 1 / 60;
-      if (sc.held) { if (S.fresh) { S.hold += 1 / 60; if (S.hold >= HOLD) give = true; } }
+      yield 0; var d = tk(); S.t += d;
+      if (sc.held) { if (S.fresh) { S.hold += d; if (S.hold >= HOLD) give = true; } }
       else { if (S.fresh && S.t > 0.25 && sc.taps > 0) give = false; S.fresh = true; S.hold = 0; sc.taps = 0; }
     }
     sc.cover = null; sc.taps = 0; sc.stage.hang(0);
@@ -155,6 +157,55 @@
     sc.stage.idle();
   }
 
+  // Its finishing blow: nobody holds it now, and it gives you your own six endings back, one for each fight, in
+  // order, while you get smaller. The empty cape crawls toward you the whole time. The last one is played: hold, and
+  // he covers you and you do not see it. In full once (about 25 seconds), afterwards only the last one.
+  function* finisher(sc) {
+    var E = R.Engine, seen = R.Save.data.seen, quick = !!seen.cruelEnd, rec = sc.rec, W = E.W, H = E.H, i;
+    var B = { z: 1, pose: 'idle', flip: true, you: 'down', cape: W + 20, flash: 0, lab: null, n: 0, lift: 0, hold: 0, ask: false, end: null, jolt: 0, t0: E.time || 0 };
+    sc.hud = false; try { R.Audio.sour(10); } catch (e) { /* silent */ }
+    sc.cover = function (g) {
+      var D = R.D, fy = Math.round(H * 0.62), z = B.z, cx = W / 2, t = (E.time || 0);
+      D.rect(g, 0, 0, W, H, 1);
+      if (B.end === 'red') { D.rect(g, 0, 0, W, H, 18); D.poly(g, [cx - 6, H * 0.4 - 8, cx + 4, H * 0.4 - 8, cx + 4, H * 0.4 + 3, cx - 1, H * 0.4 + 10, cx - 6, H * 0.4 + 3], 10); return; }
+      if (B.end === 'white') { D.rect(g, 0, 0, W, H, 23); return; }
+      if (B.end === 'black') return;
+      D.rect(g, 0, fy, W, 1, 4);
+      var yx = cx - 34 * z, ix = cx + 26 * z, jy = B.jolt > 0 ? -Math.round(B.jolt * 6 * z) : 0;
+      R.Fig.draw(g, { who: 'p', pose: B.you, x: yx, y: fy + jy - B.lift * 30 * z, s: z, t: 0, cols: YOU, noBlade: true, flat: B.flash > 0 ? 23 : 0 });
+      R.Under.draw(g, rec, { x: ix, y: fy, s: z, flip: B.flip, t: t, pose: B.pose, to: { x: yx + 4 * z, y: fy - 6 * z - B.lift * 30 * z } });
+      rival(g, Math.min(W + 30, B.cape), fy - 5, Math.min(W + 40, B.cape + 14), fy, t, 0);
+      if (B.lab) { R.Font.draw(g, B.lab[0], cx, H * 0.72, 7, { align: 'center' }); R.Font.draw(g, B.lab[1], cx, H * 0.72 + 12, 10, { align: 'center', scale: 2 }); }
+      if (B.n) R.Font.draw(g, String(B.n), cx, 22, 4, { align: 'center', scale: 6 });
+      if (B.ask) { R.Font.draw(g, 'HOLD: HE CAN CARRY THAT', cx, H * 0.86, 18, { align: 'center' }); D.rect(g, 40, H * 0.86 + 12, 100, 3, 3); D.rect(g, 40, H * 0.86 + 12, Math.round(100 * Math.min(1, B.hold / 1.2)), 3, 18); }
+    };
+    function* tick(sec) { var w = 0; while (w < sec) { yield 0; var d = tk(); w += d; if (B.flash > 0) B.flash -= d; if (B.jolt > 0) B.jolt = Math.max(0, B.jolt - d * 3); B.cape -= d * 5.5; } }
+    function land(i2) { B.flash = 0.08; B.jolt = 1; B.n = i2 + 1; sfx('hit', { vol: 1.1, pitch: 0.62 - i2 * 0.04 }); sfx('deathblow', { vol: 0.5 + i2 * 0.1, pitch: 0.7 }); E.shake(3 + i2, 0.25); E.hitStop(0.08); if (E.buzz) E.buzz([30 + i2 * 10]); B.cape += 9; }
+    yield* tick(quick ? 0.4 : 1.4);
+    for (i = 0; i < 6 && !quick; i++) {
+      var k = rec.endings[i];
+      B.lab = ['FIGHT ' + ROMAN[i], 'YOU ' + END[k]]; sfx('type');
+      if (k === 'F') {                                                 // a betrayal: it turns its back on you, and the arm comes anyway
+        B.flip = false; B.pose = 'ready'; yield* tick(1.2); B.pose = 'windF'; yield* tick(0.5); B.flip = true; B.pose = 'hitF'; land(i); yield* tick(0.9);
+      } else if (k === 'G') {                                          // a mercy: it lifts you to your feet, and lets go
+        B.pose = 'hitG'; B.you = 'stagger'; while (B.lift < 1) { B.lift += tk() * 1.8; yield 0; } yield* tick(0.8); B.pose = 'idle'; B.lift = 0; B.you = 'down'; land(i); yield* tick(0.7);
+      } else {                                                         // a kill: slowly up, and down
+        B.pose = 'windS'; yield* tick(1.3 - i * 0.1); B.pose = 'hitS'; land(i); yield* tick(0.9);
+      }
+      B.pose = 'idle'; B.z = 1 - (i + 1) * 0.085; yield* tick(0.5);
+    }
+    // the last one
+    B.lab = null; B.pose = 'windS'; B.ask = true; B.cape = Math.min(B.cape, W / 2 + 10); sfx('seal', { pitch: 0.5 });
+    var w = 0; sc.taps = 0;
+    while (w < 3 && B.hold < 1.2) { yield 0; var d2 = tk(); w += d2; if (sc.held) B.hold += d2; else B.hold = Math.max(0, B.hold - d2 * 2); B.cape -= d2 * (sc.held ? 70 : 6); }
+    B.ask = false;
+    if (B.hold >= 1.2) { B.end = 'red'; sfx('guard_break', { vol: 1, pitch: 0.4 }); sfx('hit', { vol: 0.5, pitch: 0.4 }); E.shake(2, 0.3); yield 1.6; }
+    else { B.pose = 'hitS'; B.end = 'white'; sfx('deathblow', { vol: 1.2 }); sfx('hit', { vol: 1.3, pitch: 0.45 }); E.hitStop(0.2); E.shake(7, 0.5); if (E.buzz) E.buzz([90]); yield 0.25; }
+    B.end = 'black'; yield 1.1;
+    seen.cruelEnd = true;
+    sc.cover = null; sc.hud = true;
+  }
+
   // his six turns, top left of the place: red while he has it, hollow when dark, a line under the one that comes
   function turns(g, sc) {
     var D = R.D, F = sc.view && sc.view.room && sc.view.room.turns ? sc.view : sc.F, t = F.room.turns, now = F.r.thrown % 6, x = 5, y = sc.rect.y + 4, i;
@@ -166,7 +217,7 @@
   }
 
   R.Fights.add({
-    id: 'cruel', name: 'THE CRUEL', form: 'cruel', sentence: 'cruel', row: 7, hpR: 14, sloppy: 0, depth: 3, music: 'boss', bookY: 16,
+    id: 'cruel', name: 'THE CRUEL', form: 'cruel', sentence: 'cruel', row: 7, hpR: 14, sloppy: 0, depth: 3, music: 'cruel', fallbackMusic: 'boss', bookY: 16,
     room: { heavy: 4, bare: 3 },
     place: { bg: [1, 1, 2], accent: 18 },
     enter: function (sc) {
@@ -183,7 +234,7 @@
       if (!sc.F.over) { var l = setRival(sc); if (!sc.line || res.offer) sc.say(l); else { yield 0.5; sc.say(l); } }
     },
     draw: function (g, sc) { if (mine(sc) && sc.hud) turns(g, sc); },
-    lost: function* (sc) { if (!mine(sc)) return; sc.stage.rival('dark'); sc.stage.pose('he', 'hitS'); sc.say('NOBODY HELD IT'); yield 1.4; }
+    lost: function* (sc) { if (!mine(sc)) return; sc.stage.rival('dark'); sc.say('NOBODY HOLDS IT NOW'); yield 0.9; yield* finisher(sc); }
   });
   R.CruelScreen = { stage: stage, rival: rival };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
