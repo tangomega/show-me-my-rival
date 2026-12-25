@@ -164,13 +164,13 @@
       sc.stage.draw(g, r.x, r.y);
       if (def.draw) def.draw(g, sc);
       if (sc.cover) { sc.cover(g, sc); }
-      if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);
       if (sc.hud) {
         R.Hud.his(g, sc.view, sc.lag.r, Rule);
         R.Hud.yours(g, sc.view, sc.lag.p, E.H - 104);
         R.Hud.hand(g, sc.view, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);      // after the bars are blacked out: karma draws its own button there
       if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
     },
     down: function (x, y) {
