@@ -20,7 +20,7 @@ const shots = arg('--shots'), fight = arg('--fight'), maxSec = +(arg('--sec') ||
   const state = () => page.evaluate(() => {
     const R = globalThis.RIVAL, E = R.Engine, c = document.getElementById('game').getBoundingClientRect(), sc = R.Scenes.fight;
     const o = { scene: E.sceneName, W: E.W, H: E.H, box: { x: c.x, y: c.y, w: c.width, h: c.height }, run: R.Game.run && { fight: R.Game.run.fight, over: R.Game.run.over, rises: R.Game.run.rises } };
-    if (E.sceneName === 'fight' && sc.F) { o.karma = !!(R.Karma && R.Karma.playing && R.Karma.playing()); o.picking = sc.picking && !sc.cardLines; o.card = !!sc.cardLines; o.cover = !!sc.cover; o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; o.hp = [sc.F.p.hp, sc.F.r.hp]; o.id = sc.def.id; o.over = sc.F.over; }
+    if (E.sceneName === 'fight' && sc.F) { o.karma = !!(R.Karma && R.Karma.playing && R.Karma.playing()); o.picking = sc.picking && !sc.cardLines; o.card = !!sc.cardLines; o.cover = !!sc.cover; o.legal = R.Rule.legal(sc.F, 'p').filter(function (k) { return R.Rule.left(sc.F, 'p', k) > 0 || Math.random() < 0.15; }); if (!o.legal.length) o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; o.hp = [sc.F.p.hp, sc.F.r.hp]; o.id = sc.def.id; o.over = sc.F.over; }
     if (E.sceneName === 'card') { const b = R.Scenes.card.b; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; o.head = R.Scenes.card.a.head; }
     if (E.sceneName === 'bookfire') { const bs = R.Scenes.bookfire.b, b = bs[Math.floor(Math.random() * bs.length)]; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }
     if (E.sceneName === 'title') { const b = R.Scenes.title.b[0]; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }

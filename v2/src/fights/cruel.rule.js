@@ -49,6 +49,7 @@
       r.given = 0; r.carried = 0; r.owed = 0; r.open = null;
     },
     weight: function (F, c) { return c.side === 'r' ? c.w + F.room.heavy + (F.room.turns[F.r.thrown % 6] ? 0 : F.room.bare) : c.w; },
+    letgo: function () { return false; },      // LET GO (rule sheet 7) is off here until the pin and the dark turns are fitted to it
     legal: function (F, c) {
       var pin = c.side === 'r' ? pinOf(F) : null;
       return pin ? c.kinds.filter(function (k) { return k !== pin; }) : c.kinds;

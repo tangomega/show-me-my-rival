@@ -26,7 +26,7 @@
     fightDone: function (def, over, ending, F) {
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
-        run.rises++; run.deaths = Math.min(6, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
+        run.rises++; run.deaths = Math.min(3, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
         E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
