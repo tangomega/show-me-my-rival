@@ -156,7 +156,8 @@
     },
     // the Kiln: the fire is the only light. A wall lit by it, the mouth of the oven, blades hanging above
     kiln: {
-      pal: { paper: '#e8a445', mid: '#b5601f', ink: '#190d0a', blade: '#ffffff', mask: '#fff3d6', red: '#c8141c', accent: '#fff1b8', edge: '#190d0a' },
+      form: 'kiln',
+      pal: { you: '#ffffff', paper: '#e8a445', mid: '#b5601f', ink: '#190d0a', blade: '#ffffff', mask: '#fff3d6', red: '#c8141c', accent: '#fff1b8', edge: '#190d0a' },
       back: function (d, cam) {
         var i; d.fill('paper');
         d.box(-74, 0, 148, 96, 'mid', 0.4); d.disc(0, 96, 74, 'mid', 0.4); d.box(-52, 0, 104, 84, 'accent', 0.4); d.disc(0, 84, 52, 'accent', 0.4);
