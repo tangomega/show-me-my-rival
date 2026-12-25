@@ -66,16 +66,19 @@
     var side = opts.side || 'r', kinds = Rule.legal(F, side), mixm = { S: 0, G: 0, F: 0 }, k, i;
     var thought = !(typeof opts.skill === 'number' && rng.next() >= opts.skill);
     if (kinds.length === 1) { k = kinds[0]; mixm[k] = 1; }
-    else if (!thought) { k = kinds[rng.int(kinds.length)]; for (i = 0; i < kinds.length; i++) mixm[kinds[i]] = 1 / kinds.length; }
+    else if (!thought) { var own = kinds.filter(function (q) { return Rule.left(F, side, q) > 0; }); k = (own.length ? own : kinds)[rng.int((own.length ? own : kinds).length)];   /* a careless blow is one he holds, never a letting go */ for (i = 0; i < kinds.length; i++) mixm[kinds[i]] = 1 / kinds.length; }
     else {
       var mix = [0, 0, 0], ks = [];
       value(F, side, opts.depth || 3, mix, ks);
+      var tr = Math.max(opts.tremble || 0, F[side].thrown === 0 ? (opts.open === undefined ? 0.45 : opts.open) : 0);   // the first blow of a hand is never a habit
+      if (tr) { opts = Object.assign({}, opts, { tremble: tr }); }
+      if (opts.tremble) for (i = 0; i < ks.length; i++) mix[i] = mix[i] * (1 - opts.tremble) + opts.tremble / ks.length;   // never quite the same opening
       var u = rng.next(), s = 0; k = null;
       for (i = 0; i < ks.length; i++) { mixm[ks[i]] = mix[i]; s += mix[i]; if (k === null && u < s) k = ks[i]; }
       if (k === null) for (i = ks.length - 1; i >= 0; i--) if (mix[i] > 0) { k = ks[i]; break; }
       if (k === null) k = ks[0];
     }
-    return { k: k, slot: Rule.slotOf(F, side, k), mix: mixm, thought: thought };
+    var sl = Rule.slotOf(F, side, k); return { k: k, slot: sl, mix: mixm, thought: thought };   // a kind he does not hold: he lets go (the rule takes the kind's letter)
   }
 
   R.Mind = { choose: choose, value: function (F, side, depth) { Rule = R.Rule; return value(F, side, depth); }, solve: solve, stand: function (F, s) { Rule = R.Rule; return stand(F, s); } };
