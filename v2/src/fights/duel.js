@@ -1,6 +1,8 @@
 // SHOW ME MY RIVAL 2.0 - the duel on the screen (the form of fight 7 for a player who mostly spared him).
-// The rule is duel.rule.js. Here: the blow that lands is seen crossing over into the other hand, the fall at half
-// health with the held thumb, and the plain place it stands in until the arena of fight 7 is joined.
+// The rule is duel.rule.js. The picture is duel_stage.js: the scene's stage is replaced by the duel's own when the
+// fight is entered (def.enter), so the hand-over, the ladder of weight and the falls are drawn with the fighters.
+// Here: what is played after each exchange, the fall at half health with the held thumb, the texts and the cards.
+// Without the move library's bodies (R.Beats.body) the plain stage stays and a blow crosses as an icon.
 //   Fights 'duel1' .. 'duel7' are the steps R.Seven borrows from; ?fight=duel1 opens one alone.
 // The held thumb: nothing starts until you touch. While you hold, he gets up and your health runs into him. Lift,
 // and your blade starts to come down; touch again before it lands and the rise goes on. Only the blade arriving is the cut.
@@ -11,6 +13,13 @@
   var fly = null, thumbS = null;                    // what def.draw shows over the fight
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
   function seen() { var s = R.Save.data.seen; return s; }
+  function mine(sc) { return sc.stage && sc.stage.after ? sc.stage : null; }      // the duel's own stage
+  // Lets the stage play for `sec`. A scene that was seen before ends at a tap.
+  function* run(sc, sec, key) {
+    var s = seen(), t0 = R.Engine.time, can = !!s[key], n = 0; sc.taps = 0;
+    while (sc.stage.busy() && n++ < 1200) { yield 0; if (can && sc.tapped()) { sc.stage.skip(); break; } }
+    s[key] = true; return R.Engine.time - t0;
+  }
 
   // A blow crosses the picture from one hand to the other. to: 'p' | 'r' (who takes it). back: it goes home.
   function* cross(sc, k, to, back) {
@@ -24,7 +33,7 @@
   // He is down: the player decides with the thumb. Returns true if he was let up.
   function* thumbYou(sc) {
     var E = R.Engine, F = sc.F, T = thumbS = { who: 'r', rise: 0, swing: 0, touched: false, paid: 0 }, pay = Math.min(F.room.pay, F.p.hp - 1), hp0 = F.p.hp, hr0 = F.r.hp;
-    if (sc.stage.pose) sc.stage.pose('he', 'kneel');
+    if (!mine(sc) && sc.stage.pose) sc.stage.pose('he', 'kneel');
     sc.line = null; sc.taps = 0; sfx('guard_break', { vol: 0.7 });
     yield 0.5;
     for (;;) {
@@ -38,7 +47,7 @@
     }
     var held = T.rise >= 1, out;
     if (held) { if (sc.stage.pose) sc.stage.pose('he', 'rise'); sfx('seal'); out = R.Duel.thumb(F, true, null); sc.say('YOU PAID ' + out.paid + ' TO GET HIM UP'); }
-    else { sfx('hit', { vol: 1, pitch: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12); out = R.Duel.thumb(F, false, null); if (sc.stage.pose) sc.stage.pose('he', 'rise'); sc.say('YOU CUT HIM: ' + out.cut + '. HE OWES IT BACK');
+    else { sfx('hit', { vol: 1, pitch: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12); out = R.Duel.thumb(F, false, null); if (mine(sc)) sc.stage.cutHim(); else if (sc.stage.pose) sc.stage.pose('he', 'rise'); sc.say('YOU CUT HIM: ' + out.cut + '. HE OWES IT BACK');
       var run = R.Game && R.Game.run; if (run) run.duelCuts = (run.duelCuts || 0) + 1; }
     thumbS = null; sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp; sc.taps = 0;
     yield 1.4;
@@ -47,7 +56,7 @@
   // You are down. He holds, unless you cut him in this stage: then you get up alone.
   function* thumbHe(sc) {
     var F = sc.F, alone = F.room.cuts.p > 0, T = thumbS = { who: 'p', rise: 0, swing: 0, touched: true, paid: 0, alone: alone }, pay = alone ? 0 : Math.min(F.room.pay, F.r.hp - 1), hp0 = F.p.hp, hr0 = F.r.hp;
-    if (sc.stage.pose) sc.stage.pose('you', 'down');
+    if (!mine(sc) && sc.stage.pose) sc.stage.pose('you', 'down');
     sc.line = null; sfx('guard_break', { vol: 0.7 });
     yield 0.6;
     while (T.rise < 1) { yield 0; T.rise += (1 / 60) / (alone ? RISE * 1.5 : RISE); T.paid = Math.min(pay, Math.floor(T.rise * (pay + 0.999)));
@@ -60,24 +69,32 @@
   }
 
   function* on(sc, res) {
-    var i, e, s = seen(), F = sc.F;
+    var i, e, s = seen(), F = sc.F, st = mine(sc), sec = 0, t, sz;
+    if (st) {
+      sz = st.size || 0;
+      yield* run(sc, st.left(), 'duelA' + sz);                 // what the weight did
+      sec = st.after(res);                                     // the blade changes hands, the winner settles standing
+    }
     for (i = 0; i < res.ev.length; i++) {
       e = res.ev[i]; if (e.t !== 'room') continue;
-      if (e.what === 'home') { yield* cross(sc, e.k, e.to, true); }
+      if (e.what === 'home') { if (!st) yield* cross(sc, e.k, e.to, true); }
       else if (e.what === 'repaid') { sc.say(e.by === 'r' ? 'HE HAS GIVEN YOUR CUT BACK: ' + e.n : 'YOU HAVE GIVEN HIS CUT BACK: ' + e.n); yield 0.9; }
       else if (e.what === 'yours') {
-        yield* cross(sc, e.k, e.to, false);
-        sc.say(e.to === 'r' ? 'YOUR ' + NAME[e.k] + ' IS HIS NOW. IT HITS 2 HARDER' : 'HIS ' + NAME[e.k] + ' IS YOURS NOW. IT HITS 2 HARDER');
-        yield 0.9;
+        if (!st) yield* cross(sc, e.k, e.to, false);
+        sc.say(e.to === 'r' ? 'HE TAKES YOUR ' + NAME[e.k] + ': +' + F.room.lent : 'YOU TAKE HIS ' + NAME[e.k] + ': +' + F.room.lent);
+        t = st ? yield* run(sc, sec, 'duelB' + sz) : 0; sec = 0;
+        if (t < 0.9) yield 0.9 - t;
         if (!s.duelYours && !F.over) { s.duelYours = true; sc.cardLines = ['WHAT HITS YOU IS YOURS', 'THE BLOW THAT LANDED IS HELD BY THE ONE IT HIT, 2 HEAVIER. HE THROWS IT ONCE AND IT GOES HOME.', 'UNTIL THEN THE HAND IT CAME FROM IS ONE BLOW SHORT.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
       }
       else if (e.what === 'fall' && !F.over) {
+        if (st) { if (sec) yield* run(sc, sec, 'duelB' + sz); sec = 0; sc.line = null; yield* run(sc, st.fall(e.side), 'duelF' + e.side); }
         if (e.side === 'r') {
           if (!s.duelThumb) { s.duelThumb = true; sc.cardLines = ['HE IS DOWN', 'HOLD YOUR THUMB ON THE SCREEN AND HE GETS UP. IT COSTS YOU ' + F.room.pay + ' HEALTH, AND HE GETS IT.', 'LIFT IT AND YOUR BLADE COMES DOWN: ' + F.room.cut + '. HIS NEXT HIT GIVES IT BACK, AND HE WILL NOT GET YOU UP. TOUCH AGAIN BEFORE IT LANDS TO TAKE IT BACK.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sc.held = false; }
           yield* thumbYou(sc);
         } else yield* thumbHe(sc);
       }
     }
+    if (st && sec) yield* run(sc, sec, 'duelB' + sz);
   }
 
   function draw(g, sc) {
@@ -94,7 +111,7 @@
       if (T.who === 'r') {
         // your blade above him: it comes down while the thumb is off
         var by = r.y + 20 + Math.round(T.swing * (r.h * 0.45)), bx = r.x + r.w - 52;
-        if (T.touched && T.swing > 0) { D.rect(g, bx, by - 26, 2, 26, HOT); D.rect(g, bx - 3, by - 28, 8, 2, HOT); }
+        if (!mine(sc) && T.touched && T.swing > 0) { D.rect(g, bx, by - 26, 2, 26, HOT); D.rect(g, bx - 3, by - 28, 8, 2, HOT); }
         R.Font.draw(g, !T.touched ? 'HOLD TO LET HIM RISE' : sc.held ? 'HE IS GETTING UP' : 'LIFTED: THE BLADE COMES DOWN', cx, y0 + 11, T.touched && !sc.held ? HOT : INK, { align: 'center' });
         if (!T.touched) R.Font.draw(g, 'HE WAITS AS LONG AS YOU LIKE', cx, y0 + 21, 7, { align: 'center' });
       } else R.Font.draw(g, T.alone ? 'HE TURNS AWAY AND WAITS' : 'HE HOLDS. HE PAYS FOR YOU', cx, y0 + 11, INK, { align: 'center' });
@@ -114,11 +131,14 @@
   };
 
   R.Duel.thumbing = function () { return thumbS ? thumbS.who : null; };      // for tests: who is down and being decided on
+  // The scene has made its stage; the duel puts its own in its place. Every step is another hour of the morning.
+  function enterAs(n) { return function (sc) { if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
+  R.Bus.on('exchange', function (e) { var sc = R.Scenes && R.Scenes.fight, st = sc && sc.stage && sc.stage.after ? sc.stage : null; if (st && e.form === 'duel') st.res = e.res; });
   var i, def;
   for (i = 1; i <= 7; i++) {
     def = R.Duel.STEPS[i - 1];
     // 'duel3': what fight 7 borrows (its arena is the place). 'duel3p': the same step alone, in the plain place.
-    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw });
-    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, place: PLACE });
+    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, place: PLACE, enter: enterAs(i) });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
