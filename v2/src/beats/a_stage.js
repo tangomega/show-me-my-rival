@@ -248,7 +248,7 @@
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
       a = body(shaped(apart(dr.raw ? dr.he : armed(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(dr.you, blades.you)), 'you');
-      if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); scar(a); } else { put(a, dressed.he); scar(a); put(b, dressed.you); }
+      if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); scar(a); put(b.filter(function (s2) { return s2.c === 'you'; }), dressed.you); } else { put(a, dressed.he); scar(a); put(b, dressed.you); }   // the pale mantle is never covered, whoever is in front
       if (dr.tag) { j = b.head; n = M.max(3, M.round(3.2 * cam.z)); y = sy(j[1] + 15); ras.poly([sx(j[0]) - n - 1.5, y - n - 2.5, sx(j[0]) + n + 1.5, y - n - 2.5, sx(j[0]), y + 2.5], pal.paper); ras.poly([sx(j[0]) - n, y - n - 1, sx(j[0]) + n, y - n - 1, sx(j[0]), y], pal.ink); }   // which of the two is you
       if (place.over) place.over(D, { he: a, you: b, cam: cam });                             // a place may draw over the two bodies, in the same pixels (the sash)
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
@@ -297,6 +297,17 @@
         if (tagged && (f.k === 'land' || j === 0)) dr.tag = true;
         dr.cam = camFor(sz, dr, at); tl.push({ t: t0, dr: dr }); t0 += d;
         if (f.k === 'land') cues.push({ t: t0 - d, name: 'land' });
+      }
+      if (mv.swap && !o.swaps) {                                                              // they have changed sides: both wheel round and go through once more, so each lands on his own side again
+        var RT = [[0.13, { x: 30, f: -1, y: 36, t: 64, tw: 0.8, af: [-150, -162], ab: [-60, -30], b: -172, bl: 38, lf: [14, 0], lb: [-14, 0], c: -20, cl: 1 }, null],
+                  [0.09, { x: -5, f: -1, y: 34, t: 50, tw: 0.2, af: [-16, -8], ab: [172, 164], b: -6, lf: [24, 0], lb: [-24, 3], c: 178, cl: 1.4 }, null],
+                  [0.2, STANCE.C, [26, -1, -26, 1]]];
+        for (j = 0; j < RT.length; j++) {
+          dr = { fx: {}, k: 'back', front: winner }; dr[winner] = flip(RT[j][1], m); dr[winner === 'you' ? 'he' : 'you'] = flip(Object.assign({}, RT[j][1], { x: -RT[j][1].x, f: -RT[j][1].f, y: RT[j][1].y + 2 }), m);
+          if (RT[j][2]) { dr.fx.dust = [RT[j][2][0] * m, RT[j][2][1] * m, RT[j][2][2] * m, RT[j][2][3] * m]; dr.tag = tagged; }
+          dr.cam = camFor(sz, dr); tl.push({ t: t0, dr: dr }); t0 += RT[j][0];
+        }
+        st.name = 'C'; return t0;
       }
       if (mv.swap) st.youLeft = !st.youLeft; st.name = mv.to;
       return t0;
