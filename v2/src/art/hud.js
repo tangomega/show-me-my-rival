@@ -19,6 +19,7 @@
       var k = KS[i], x = 100 + i * 27, n = 0, slot = -1;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) { n++; if (slot < 0) slot = j; }
       D.icon(g, k, x, 2, n ? INK : EDGE);
+      if (n && slot >= 0 && rule && rule.live(view, 'r') === 1) R.Font.draw(g, String(rule.weight(view, 'r', slot) + (view.pot || 0)), x + 10, 4, HOT);   // his last blow: the number that decides whether you let go
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + m * 4, 11, 3, 3, s[j].spent ? EDGE : s[j].from ? HOT : INK); m++; }   // a blow held from the other side is lit
     }
   }
