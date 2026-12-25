@@ -5,7 +5,7 @@
 const path = require('path'), fs = require('fs');
 const { chromium, devices } = require('playwright');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
-const shots = arg('--shots'), fight = arg('--fight'), maxSec = +(arg('--sec') || 240);
+const shots = arg('--shots'), fight = arg('--fight'), maxSec = +(arg('--sec') || (fight ? 240 : 1500));
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: shots ? 2 : 1 });
