@@ -173,6 +173,7 @@
       tri: function (x0, y0, x1, y1, x2, y2, c, k) { ras.poly([sx(x0, k), sy(y0, k), sx(x1, k), sy(y1, k), sx(x2, k), sy(y2, k)], pal[c]); },
       poly: function (p, c, k) { for (var q = [], j = 0; j < p.length; j += 2) q.push(sx(p[j], k), sy(p[j + 1], k)); ras.poly(q, pal[c]); },
       floor: function (c) { var y = M.round(sy(0)); if (y < H) ras.rect(0, y, W, H - y, pal[c]); },
+      line: function (x0, y0, x1, y1, th, c) { ras.line(sx(x0), sy(y0), sx(x1), sy(y1), M.max(1, M.round(th * cam.z)), pal[c]); },   // for a place's `over`
       W: W, H: H
     };
     function put(shapes) {
@@ -196,8 +197,9 @@
       cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
-      a = body(dr.he, 'rival'); b = body(dr.you, 'you');
+      a = body(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, 'rival'); b = body(dr.you, 'you');   // place.bare(): he has no sword (the hunt's bare hands)
       if (dr.front === 'he') { put(b); put(a); } else { put(a); put(b); }
+      if (place.over) place.over(D, { he: a, you: b, cam: cam });                             // a place may draw over the two bodies, in the same pixels (the sash)
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
       if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
       if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];

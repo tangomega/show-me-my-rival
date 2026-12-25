@@ -35,7 +35,7 @@ const ex = P.of(['S', 'S', 'S', 'S', 'G', 'S']);
 ok(ex.stages[4].kind === 'slip' && ex.form === 'hunt' && ex.stages[5].step === 5, 'five kills and a mercy at the Feast: the hunt, its fifth stage is the Feast, its sixth the hunt\'s fifth step');
 ok(P.of(null) === null && P.of(['S']) === null && P.of(['S', 'S', 'S', 'S', 'S', 'B']) === null, 'anything else is no plan');
 const whole = P.form('hunt'); P.form('hunt', { steps: [whole.steps[0]] });      // the hunt has a ladder now (seven_hunt.rule.js): cut it to one step for this check
-ok(P.stage(ex, 1).opts.sentence === 'hunt.steps' && !P.stage(ex, 1).missing && P.stage(ex, 2).missing && P.stage(ex, 2).opts.sentence === 'hunt.steps', 'a step that is not built falls back to the highest one that is');
+ok(P.stage(ex, 1).opts.sentence === whole.steps[0].sentence && !P.stage(ex, 1).missing && P.stage(ex, 2).missing && P.stage(ex, 2).opts.sentence === whole.steps[0].sentence, 'a step that is not built falls back to the highest one that is');
 P.form('hunt', whole);
 ok(P.stage(ex, 5).missing && P.stage(ex, 5).opts.sentence === null && P.stage(P.of(['S', 'S', 'G', 'S', 'S', 'S']), 3).opts.sentence === 'kiln', 'a slip uses the room\'s own sentence, or the shared rule alone until it is built');
 [[1, 30], [30, 30], [9, 30], [10, 30], [11, 28]].forEach(([hp, max]) => [1, 2, 5].forEach(d => {

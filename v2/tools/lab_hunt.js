@@ -1,6 +1,6 @@
 // The hunt's ladder on the real rule code: every step alone, then whole pure runs with checkpoints.
 //   node v2/tools/lab_hunt.js [n=100] [steps=1,2,3] [bots=masher,strike,flee,greedy,planner,deep] [press=0.7 (overrides room.press)]
-//                             [run=40 (whole pure runs for the planner; 0 = none)] [runbots=planner] [cap=120 (turns a fight may last)]
+//                             [run=40 (whole pure runs for the planner; 0 = none)] [runbots=planner] [cap=120 (turns a fight may last)] [seed=0]
 //   one step by hand:  node v2/tools/lab_hunt.js try=hunt.road hpR=18 gap=4 near=1 ...   (any room or cfg number)
 // The press of a beating is drawn here, not in the rule: in time with probability room.press (0.7).
 'use strict';
@@ -28,13 +28,13 @@ function play(st, bot, rng, stat) {
 }
 const zero = () => ({ forced: 0, even: 0, beat: 0, press: 0, turns: 0, capped: 0 });
 function custom() {
-  const cfg = {}, room = {}, skip = ['n', 'try', 'bots', 'press', 'run', 'cap', 'hpR', 'sloppy', 'depth', 'steps', 'runbots'];
+  const cfg = {}, room = {}, skip = ['n', 'try', 'bots', 'press', 'run', 'cap', 'hpR', 'sloppy', 'depth', 'steps', 'runbots', 'seed'];
   for (const k in args) { if (skip.includes(k)) continue; if (k in R.Cfg && k !== 'hand') cfg[k] = +args[k]; else room[k] = +args[k]; }
   return { opts: { sentence: args.try, cfg, room, r: { hp: +(args.hpR || 14) } }, sloppy: +(args.sloppy || 0), depth: +(args.depth || 3) };
 }
 function line(label, st, names) {
   for (const name of names) {
-    const rng = R.RNG.create(R.RNG.hash(name + label) ^ 31), s = zero(), n = name === 'deep' ? Math.max(20, Math.round(N / 3)) : N;
+    const rng = R.RNG.create(R.RNG.hash(name + label) ^ 31 ^ (+(args.seed || 0) * 7919)), s = zero(), n = name === 'deep' ? Math.max(20, Math.round(N / 3)) : N;
     let win = 0, wt = 0, wb = 0;
     for (let g = 0; g < n; g++) { const b0 = s.beat, t0 = s.turns, F = play(st, bots[name], rng, s); if (F.over && F.over.winner === 'p') { win++; wt += s.turns - t0; wb += s.beat - b0; } }
     console.log('  ' + name.padEnd(8) + ' wins ' + (100 * win / n).toFixed(0).padStart(3) + '%  exchanges ' + (s.turns / n).toFixed(1).padStart(5) + '  beatings ' + (s.beat / n).toFixed(2) +

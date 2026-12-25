@@ -65,7 +65,9 @@
     for (name in R.Scenes) E.scene(name, R.Scenes[name]);
     G.plain = /[?&]plain\b/.test(q);                    // ?plain: the plain stage instead of the move library
     var m = /[?&]fight=([a-z0-9.]+)/.exec(q);          // ?fight=hunt1 starts a run at that fight (for tests and films)
-    if (m && R.Fights.get(m[1])) { G.order = [m[1]]; E.start(); G.newRun(); G.order = null; }
+    var sv = /[?&]seven=([SGFsgf]{6})\b/.exec(q);     // ?seven=SSSSSS plays fight 7 for those six endings, stage after stage (fights/seven.chain.js)
+    if (sv && R.SevenRun) { E.start(); if (!R.SevenRun.start(sv[1])) E.go('title', null, 0.3); }
+    else if (m && R.Fights.get(m[1])) { G.order = [m[1]]; E.start(); G.newRun(); G.order = null; }
     else { E.go('title', null, 0.3); E.start(); }
     var flush = function () { if (G.run) G.save(); };
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });

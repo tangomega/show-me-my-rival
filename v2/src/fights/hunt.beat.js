@@ -105,6 +105,9 @@
     });
   };
 
+  // Any other played scene on the old stage: yield* R.HuntShow.scene(sc, function* (st, T) { ... }, { bare, flip })
+  HS.scene = function* (sc, body, o) { return yield* show(sc, o || {}, function* (s, T) { return yield* body(s, T); }); };
+
   // For films and tests: play one now, on the fight scene as it stands. RIVAL.HuntShow.demo(3, { brace: true, window: 0.6 })
   HS.demo = function (n, o) {
     var E = R.Engine, sc = R.Scenes && R.Scenes.fight;
