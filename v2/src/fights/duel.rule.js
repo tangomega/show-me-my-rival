@@ -78,9 +78,9 @@
     after: function (F, res) {
       var r = F.room, sides = ['p', 'r'], n, s, sl, w = res.won, i;
       // a held blow that was thrown goes home, whatever it did. (The engine has marked it spent.)
-      for (n = 0; n < 2; n++) { s = sides[n]; i = res[s].slot; sl = F[s].slots[i]; if (sl && sl.from) { F[s].thrown--; res[s].held = true; home(F, s, i, res.ev); res[s].slot = -1; } }
+      for (n = 0; n < 2; n++) { s = sides[n]; i = res[s].slot; sl = F[s].slots[i]; if (sl && sl.from) { F[s].thrown--; res[s].held = true; home(F, s, i, res.ev); } }
       // an own blow that landed goes over
-      if (w && res.dmg > 0 && !res[w].held) { i = res[w].slot; give(F, w, i, res.ev); res[w].slot = -1; res.gave = w; }
+      if (w && res.dmg > 0 && !res[w].held) { i = res[w].slot; give(F, w, i, res.ev); res.gave = w; }
       // own hands that are used up come back, one short if a blow is away
       for (n = 0; n < 2; n++) { s = sides[n]; if (ownLive(F, s) === 0) { sl = F[s].slots; for (i = 0; i < sl.length; i++) sl[i].spent = false; F[s].thrown = away(F, s); res.ev.push({ t: 'refill', side: s }); } }
       // the fall at half health
@@ -92,17 +92,18 @@
 
   // The steps of the form, one for every mercy among the six endings (FIGHT7.md). One sentence; a step changes only
   // who opens holding what, and how long his bar is. open.p: his blow that you hold; open.r: yours that he holds.
+  // hpR: bots on this code (v2/tools/lab.js sentence=duel): a planner three blows ahead wins about 70 in 100 against
+  // 22 and about 55 against 26 to 30; random buttons 34 and 17.
   var STEPS = [
-    { room: { teach: 1 } },                                    // 1 empty hands: what does a hit do?
-    { room: { open: { p: 'G' } } },                            // 2 you are armed and he is a Guard short: use it or keep him short?
-    { room: { open: { r: 'G' } } },                            // 3 he holds your Guard, aimed at your Strikes
-    { room: { open: { p: 'S', r: 'S' } } },                    // 4 both hold the same kind
-    { room: { open: { p: 'F', r: 'G' } } },                    // 5 crossed: what you hold beats what he holds
-    { room: {} },                                              // 6 empty hands again: the plain duel
-    { room: { open: { r: 'G' } } }                             // 7 (pure run) he opens holding the blow you need to spare him
+    { hpR: 22, room: { teach: 1 } },                           // 1 empty hands: what does a hit do?
+    { hpR: 23, room: { open: { p: 'G' } } },                   // 2 you are armed and he is a Guard short: use it or keep him short?
+    { hpR: 24, room: { open: { r: 'G' } } },                   // 3 he holds your Guard, aimed at your Strikes
+    { hpR: 25, room: { open: { p: 'S', r: 'S' } } },           // 4 both hold the same kind
+    { hpR: 26, room: { open: { p: 'F', r: 'G' } } },           // 5 crossed: what you hold beats what he holds
+    { hpR: 28, room: {} },                                     // 6 empty hands again: the plain duel
+    { hpR: 30, room: { open: { r: 'G' } } }                    // 7 (pure run) he opens holding the blow you need to spare him
   ];
   R.Duel.STEPS = STEPS;
-  // This file loads before seven.rule.js, so the form is handed in by whoever comes later (duel.js, a tool).
-  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, fight: 'duel' + (i + 1) }; }) }); };
-  R.Duel.register();
+  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, fight: 'duel' + (i + 1) }; }) }); };
+  R.Duel.register();      // the frame (_seven.rule.js) loads first
 })(globalThis.RIVAL = globalThis.RIVAL || {});
