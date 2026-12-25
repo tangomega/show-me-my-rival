@@ -43,15 +43,13 @@
       yield* card(sc, ['THE PAGE IS YOURS', 'YOUR ' + NAME[turned.k] + ' HITS ' + turned.n + ' HARDER UNTIL THIS FIGHT ENDS.'].concat(sc.def && sc.def.seven ? [] : ['IN THE LAST FIGHT EVERY PAGE THAT IS YOURS IS ONE SURE HIT OF ' + R.Cfg.book.sure + ' BEFORE THE FIRST BLOW.']));
     }
   };
-  // The strip sits in the top left corner of the stage. A note stands on a button whose blow he would write, has
-  // read or has lost: always a fact, never a guess.
+  // The strip of pages sits in the top right corner of the stage. It carries no words and moves only when a page is at stake.
   Book.drawFight = function (g, sc) {
-    var F = sc.view, B = F && F.book, r = sc.rect, i, k, x, w, run = Book.run();
+    var F = sc.view, B = F && F.book, r = sc.rect, i, k, x, w;
     if (!B || !sc.hud) return;
     if (sc.bookFlash > 0) sc.bookFlash = Math.max(0, sc.bookFlash - 1 / 45);
     x = 122; w = r.y + (sc.def.bookY || 2);              // top right of the stage; a fight may move it down with def.bookY
     Book.draw(g, F, x, w + (sc.bookFlash > 0 && (Math.floor(sc.bookFlash * 12) & 1) ? 1 : 0));
-    if (run.banked > 0) R.Font.draw(g, 'YOURS: ' + run.banked, 176, w + 15, 10, { align: 'right' });
     if (sc.bookFly) {                                    // 1.4 s in the middle, then half a second on its way to the strip
       var u = Math.max(0, (sc.bookFly.t - 1.4) / 0.5), W = Math.round(150 - 132 * u), H = Math.round(34 - 22 * u);
       Book.leaf(g, sc.bookFly.k, Math.round(15 + (x - 15) * u), Math.round(r.y + 60 + (w - r.y - 60) * u), W, H, u < 0.15);
@@ -126,7 +124,11 @@
         R.Font.draw(g, b.label, 90, b.y + (b.small ? 6 : 5), down ? 1 : b.off ? 5 : 10, { align: 'center' });
         if (b.sub) R.Font.draw(g, b.sub, 90, b.y + 17, down ? 1 : b.off ? 5 : 7, { align: 'center' });
       }
-      if (fire.banked > 0 && fire.step === 'top') R.Font.draw(g, T.banked(fire.banked), 90, fire.all[2].y + 40, 7, { align: 'center' });
+      if (fire.banked > 0 && fire.step === 'top') {          // what the pages you won are for: said here, and nowhere in a fight
+        var won = T.won(fire.banked);
+        R.Font.draw(g, won[0], 90, fire.all[2].y + 38, 23, { align: 'center' });
+        R.Font.draw(g, won[1], 90, fire.all[2].y + 49, 10, { align: 'center' });
+      }
     },
     done: function (lines, what) { fire.armed = false; fire.next(lines, what); },
     pick: function (id) {

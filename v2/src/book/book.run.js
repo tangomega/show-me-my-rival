@@ -29,7 +29,10 @@
     held: function (k) { return ['HE HAS READ YOUR ' + NAME[k], 'HIS ' + NAME[Book.answer(k)] + ' HITS ' + R.Cfg.book.page + ' HARDER']; },
     warn: 'HE WRITES',                                // on a button whose blow would be written if it lands
     fire: ['BURN A PAGE?', 'YOU START THE NEXT FIGHT 2 DOWN'], keep: 'KEEP THEM', burn: 'BURN IT', none: 'HE HOLDS NO PAGE ON YOU',
-    banked: function (n) { return n === 1 ? '1 PAGE IS YOURS FOR FIGHT 7' : n + ' PAGES ARE YOURS FOR FIGHT 7'; },
+    won: function (n) {                                // pages you turned, and what each is for; only sureMax of them count
+      var h = Math.min(n, R.Cfg.book.sureMax);
+      return ['YOU WON ' + n + (n === 1 ? ' PAGE FROM HIM' : ' PAGES FROM HIM'), 'IN FIGHT 7 HE STARTS ' + h * R.Cfg.book.sure + ' DOWN'];
+    },
     cash: function (n) { return n === 1 ? 'ONE PAGE: HE BELIEVED IT' : n + ' PAGES: HE BELIEVED THEM'; },
     carry: function (n) { return n === 1 ? 'HE TAKES 1 PAGE ALONG' : 'HE TAKES ' + n + ' PAGES ALONG'; }
   };
