@@ -14,13 +14,25 @@
   // His bar, y 0..15: health in his red, and his six blows as six marks under their three signs.
   function his(g, view, lag, rule) {
     var D = R.D, s = view.r.slots, KS = ['S', 'G', 'F'], i, j;
+<<<<<<< HEAD
     D.rect(g, 0, 0, 180, 16, NIGHT);
     bar(g, 5, 5, 60, view.r.hp, view.r.max, lag, RED);
     for (i = 0; i < 3; i++) {
       var k = KS[i], x = 102 + i * 26, n = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) n++;
       D.icon(g, k, x, 2, n ? BONE : EDGE);
+      if (n && rule && rule.live(view, 'r') === 1) { for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) R.Font.draw(g, String(rule.weight(view, 'r', j) + (view.pot || 0)), x + 11, 4, BONE); continue; }   // his last blow: the one number that decides whether you let go
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + 10 + m * 5, s[j].spent ? 8 : 4, 3, s[j].spent ? 2 : 7, s[j].spent ? EDGE : s[j].from ? BONE : RED); m++; }   // a blow he still holds is a red tally; one of yours in his hand is bone
+=======
+    D.rect(g, 0, 0, 180, 16, 1);
+    bar(g, 4, 5, 62, view.r.hp, view.r.max, lag, 18);
+    for (i = 0; i < 3; i++) {                     // each kind: its sign, how many he still holds, what it would hit for now
+      var k = KS[i], x = 100 + i * 27, n = 0, slot = -1;
+      for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) { n++; if (slot < 0) slot = j; }
+      D.icon(g, k, x, 2, n ? INK : EDGE);
+      if (n && slot >= 0 && rule && rule.live(view, 'r') === 1) R.Font.draw(g, String(rule.weight(view, 'r', slot) + (view.pot || 0)), x + 10, 4, HOT);   // his last blow: the number that decides whether you let go
+      var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + m * 4, 11, 3, 3, s[j].spent ? EDGE : s[j].from ? HOT : INK); m++; }   // a blow held from the other side is lit
+>>>>>>> 36a325a35f4234bb674b0cd3afc14ea7a9a8366f
     }
   }
   function yours(g, view, lag, y) {
