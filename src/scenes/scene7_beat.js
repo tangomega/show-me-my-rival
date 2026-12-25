@@ -54,10 +54,17 @@
     // time stands for that window: one tap then and you have something in the way (true). A tap in the half second before it is spent. It writes brace.open (the window has opened) and brace.free (a tap may skip again)
     function* brace(c) {
       var B = c.B, b = c.brace, w = st.wild, E = R.Engine, t = 0, a, n, say; if (!B || B.past || st.skip) return false;
-      n = B.n; say = B.t - B.tap < 0.5 ? 'TOO SOON' : 'TAP NOW'; b.open = true; sfx('hunt_silence', 1, 1);
+      if (b.wind > 0) {                      // 2.0 only (brace.wind seconds): a ring closes on the spot where TAP NOW will stand, with a rising sound. A tap while it closes is too soon
+        var u = 0, k = -1, n0 = B.n, soon = false, good = false; b.winding = true;
+        st.wild = function (g, h) { var r = w(g, h), y = M.round(h * 0.78), q = 34 + 62 * (1 - u), i, a2; box(g, INK, 30, y - 10, 120, 34); box(g, WHITE, 32, y - 8, 116, 30); if (soon) R.Font.draw(g, 'TOO SOON', 90, y + 3, RED, { align: 'center' });
+          for (i = 0; i < 28; i++) { a2 = i * PI / 14; bar(g, soon ? INK : RED, 90 + M.cos(a2) * q * 1.9, y + 7 + M.sin(a2) * q * 0.62, 90 + M.cos(a2 + PI / 14) * q * 1.9, y + 7 + M.sin(a2 + PI / 14) * q * 0.62, 3); } return r; };
+        while (t < b.wind && !st.skip) { a = E.time; yield 0; a = clamp(E.time - a, 0, 0.1); t += a; u = M.min(1, t / b.wind); tick(a * 0.05); if (M.floor(u * 8) !== k) { k = M.floor(u * 8); sfx('tick', 0.7 + k * 0.16, 0.5 + k * 0.05); } if (B.n > n0) { if (u > 0.9) good = true; else soon = true; n0 = B.n; } }
+        b.winding = false; t = 0; n = B.n; say = soon ? 'TOO SOON' : 'TAP NOW'; if (good && !soon) n--;      // a tap in the last tenth of the closing counts
+      } else { n = B.n; say = B.t - B.tap < 0.5 ? 'TOO SOON' : 'TAP NOW'; }
+      b.open = true; sfx('hunt_silence', 1, 1);
       st.wild = function (g, h) { var r = w(g, h); tap(g, M.round(h * 0.78), say, 1); return r; };
       while (t < (b.window || 0.6) && !B.ok && !st.skip) { a = E.time; yield 0; a = clamp(E.time - a, 0, 0.1); t += a; tick(a * 0.05); B.ok = B.n > n && say === 'TAP NOW'; }
-      st.wild = w; B.past = true; b.free = !!c.short; if (B.ok) K.pose(P, 'guard', 1); return B.ok;
+      st.wild = w; B.past = true; b.past = true; b.free = !!c.short; if (B.ok) K.pose(P, 'guard', 1); return B.ok;
     }
     // what a blow leaves that met something: a white ring, and no drawing of its own. page: x is on a page that may be turned round
     function* ring(x, y, page) {

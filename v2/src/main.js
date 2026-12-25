@@ -26,7 +26,7 @@
     fightDone: function (def, over, ending, F) {
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
-        run.rises++; G.save();
+        run.rises++; run.falls = (run.falls || 0) + 1; G.save();
         E.go('card', { head: def.form ? 'HE HAS YOU' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN. WHAT IS TORN STAYS TORN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
@@ -37,7 +37,8 @@
       if (run.fight >= run.order.length) {
         run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
         R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
-        E.go('card', { head: 'HE IS DOWN', lines: ['THIS IS AS FAR AS THE FIRST PLAYABLE GOES.', 'ONE ROOM AND THE FIRST STAGE OF THE HUNT, ON THE NEW RULE.'], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        var fl = run.falls || 0, one = run.order.length === 1 && def.form;      // a single stage opened by ?fight=: say only what is true
+        E.go('card', { head: 'HE IS DOWN', lines: one ? ['STAGE ' + (def.stage || 1) + ' OF ' + (def.name || 'FIGHT 7') + ' IS WON.', fl ? 'YOU FELL ' + fl + (fl === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'] : ['THIS IS AS FAR AS THE FIRST PLAYABLE GOES.', 'ONE ROOM AND THE FIRST STAGE OF THE HUNT, ON THE NEW RULE.'], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
         return;
       }
       G.save(); G.fire();

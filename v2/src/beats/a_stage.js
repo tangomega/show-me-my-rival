@@ -194,10 +194,10 @@
     // one drawing: { you: pose, he: pose, cam: {x, y, z}, fx: { lines, hit: [x, y, size, angle, kind], inv, dust: [x, dir], shake: [x, y] }, front: 'you' | 'he' }
     function render(dr) {
       var a, b, j, y, n, fx = dr.fx || {}, px = ras.px;
-      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
+      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z * (place.zoom || 1), sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
-      a = body(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, 'rival'); b = body(dr.you, 'you');   // place.bare(): he has no sword (the hunt's bare hands)
+      a = body(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, 'rival'); b = body(place.bareYou && place.bareYou() ? Object.assign({}, dr.you, { b: null, sw: 0 }) : dr.you, 'you');   // place.bare(): he has no sword (the hunt's bare hands)
       if (dr.front === 'he') { put(b); put(a); } else { put(a); put(b); }
       if (place.over) place.over(D, { he: a, you: b, cam: cam });                             // a place may draw over the two bodies, in the same pixels (the sash)
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');

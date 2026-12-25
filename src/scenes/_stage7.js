@@ -1044,6 +1044,7 @@
     // Runs a long sequence. As soon as st.skip is true (set by the caller, usually on a tap while st.long) the rest of
     // it is played out within one frame, unheard and unseen, under a blink of black: what it leaves is what it always leaves.
     st.skip = false; st.long = false;
+    st.fast = function (on) { if (on) { ff = true; E.timeScale = 1; } else if (ff) { ff = false; clearFx(true); holdTo = 0; cam.kx = cam.ky = cam.roll = cam.sh = cam.punch = 0; P.white = V.white = P.hurt = V.hurt = 0; P.trail = V.trail = 0; } };      // 2.0: unheard and unseen while a caller steps st.update itself
     st.quick = function* (gen) {               // one that breaks ends there: the picture is cleared and the fight goes on
       try { yield* quick(gen); } catch (e) {
         broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0; if (R.Art.way7) R.Art.way7.step = null;

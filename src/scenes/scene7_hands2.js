@@ -244,7 +244,7 @@
     function* count(c) {
       var W = [['ONE', 0], ['TWO', 0], ['THREE', 0]], z = 1.8, gy = 0, night = 0, spent = false, out = false, first = c.line !== false, vy = -60, fly = 0, burst = 0, T = 0, hush = false, jolt = 0, red = 0, who = V.who, twitch = 9, say = '';
       if (who === 'k8') V.who = BODY; A.d = P.flip ? -1 : 1; K.halt(P); K.halt(V); P.y = V.y = 0;
-      function letters(g, h) { var i; for (i = 0; i < 3; i++) slab(g, W[i][0], gy, i > 1 ? 146 : 128, W[i][1], i > 1 ? RED : night ? WHITE : INK, i > 1 ? WHITE : night ? INK : WHITE, i === 1 ? burst : 0); }
+      function letters(g, h) { var i; for (i = 0; i < 3; i++) slab(g, W[i][0], gy, i > 1 ? 146 : 128, W[i][1], i > 1 ? RED : night || (c.hollow && i === 1) ? WHITE : INK, i > 1 ? WHITE : night || (c.hollow && i === 1) ? INK : WHITE, i === 1 ? burst : 0); }      // c.hollow (2.0): TWO is an outline while it rises and filled, on black, from the frame in which a tap counts
       A.paint(function (g, h) {
         var i, k, x; gy = M.round(h * 0.6); box(g, red > 0 ? RED : night ? INK : WHITE, 0, 0, 180, h);
         if (!night) for (i = 0; i < 7; i++) box(g, G3, noise(i) * 160 - 20, 24 + i * 17, 40 + noise(i + 5) * 60, 1);
@@ -274,7 +274,7 @@
         K.play(P, 'w2_pinned'); K.pose(V, 'w2_pin', 0); yield* wait(0.14, false, function (u) { vy = -70 * (1 - u * u); }); vy = 0; K.play(V, 'w2_pin', 0.2, 1, 1); thud(1); K.hold(0.1); yield* wait(0.3, false); K.play(V, 'w2_pin', 0.8, 2, 3);
         lift.k = -1; yield* wait(0.9, false, function (u) { lift(0, u); }); thud(0);
         lift.k = -1; yield* wait(0.72, false, function (u) { W[0][1] = M.max(0, 1 - u * 5); lift(1, u * 0.8); }); W[0][1] = 0; W[1][1] = 1; thud(1);
-        night = 1; sfx('hunt_silence', 1, 1); yield* wait(c.breath || 0.75, true);      // now: from the frame in which it stands
+        night = 1; if (c.stand) c.stand(); sfx('hunt_silence', 1, 1); yield* wait(c.breath || 0.75, true);      // now: from the frame in which it stands
         if (out) {
           if (c.kick) c.kick(); night = 0; red = 0.07; say = ''; K.pose(P, 'w2_kick', 1); K.pose(V, 'flung', 1); fly = 0.01; A.pop(90, gy - 30, 110, INK); A.hit(16, 0.26, 'final_blow', 1, 'glass_storm', 0.7); A.spill(90, gy - 20, 40, RED, -PI / 2, 380, 500);
           out = false; spent = true; yield* wait(0.08, false); K.play(V, 'flung'); yield* wait(0.6, false, function (u) { if (u > 0.3 && P.clip === 'w2_kick') K.pose(P, 'w2_kick', u > 0.6 ? 3 : 2); fly = 0.01 + u; burst = u; }); out = true;

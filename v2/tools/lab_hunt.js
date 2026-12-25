@@ -12,21 +12,28 @@ const bots = {
   masher: (F, rng) => { const l = Rule.legal(F, 'p'); return l[rng.int(l.length)]; },
   strike: (F, rng) => { const l = Rule.legal(F, 'p'); return l.includes('S') ? 'S' : l[rng.int(l.length)]; },
   flee: (F, rng) => { let l = Rule.legal(F, 'p'); const m = l.filter(k => k !== 'S'); if (m.length) l = m; return l[rng.int(l.length)]; },
-  greedy: mind(1), planner: mind(3), deep: mind(4)
+  greedy: mind(1), planner: mind(3), deep: mind(4),
+  // the recipe of the test players: open every hand with Guard, then plan
+  guard1: (F, rng) => (F.p.thrown === 0 && Rule.left(F, 'p', 'G') > 0) ? 'G' : R.Mind.choose(F, rng, { side: 'p', depth: 3 }).k
 };
+const BEATER = { S: 'G', G: 'F', F: 'S' };
 function play(st, bot, rng, stat) {
   const F = Rule.newFight(st.opts), pp = args.press !== undefined ? +args.press : (typeof F.room.press === 'number' ? F.room.press : 0.7);
   while (!F.over && F.turn < CAP) {
     const c = R.Mind.choose(F, rng, { depth: st.depth, skill: 1 - st.sloppy });
-    if (Rule.legal(F, 'p').length === 1) stat.forced++;
+    const lp = Rule.legal(F, 'p'), one = lp.length === 1, sure = one && Rule.legal(F, 'r').includes(BEATER[lp[0]]);
+    if (one) stat.forced++;
+    if (sure) stat.sure++;                              // a forced blow he can beat for certain
+    if (F.r.thrown === 0) { stat.open[c.k]++; stat.hands++; }
     const res = Rule.resolve(F, bot(F, rng), c.slot);
+    if (one && res.ev.some(e => e.t === 'room' && e.what === 'caught')) stat.fbeat++;
     if (!res.won) stat.even++;
     for (const e of res.ev) if (e.t === 'room' && e.what === 'caught') { stat.beat++; if (R.Hunt.press(F, rng.next() < pp, { k: res.p.k, beat: e.beat })) stat.press++; }
   }
   stat.turns += F.turn; if (!F.over) stat.capped++;
   return F;
 }
-const zero = () => ({ forced: 0, even: 0, beat: 0, press: 0, turns: 0, capped: 0 });
+const zero = () => ({ forced: 0, sure: 0, fbeat: 0, hands: 0, open: { S: 0, G: 0, F: 0 }, even: 0, beat: 0, press: 0, turns: 0, capped: 0 });
 function custom() {
   const cfg = {}, room = {}, skip = ['n', 'try', 'bots', 'press', 'run', 'cap', 'hpR', 'sloppy', 'depth', 'steps', 'runbots', 'seed'];
   for (const k in args) { if (skip.includes(k)) continue; if (k in R.Cfg && k !== 'hand') cfg[k] = +args[k]; else room[k] = +args[k]; }
@@ -38,7 +45,7 @@ function line(label, st, names) {
     let win = 0, wt = 0, wb = 0;
     for (let g = 0; g < n; g++) { const b0 = s.beat, t0 = s.turns, F = play(st, bots[name], rng, s); if (F.over && F.over.winner === 'p') { win++; wt += s.turns - t0; wb += s.beat - b0; } }
     console.log('  ' + name.padEnd(8) + ' wins ' + (100 * win / n).toFixed(0).padStart(3) + '%  exchanges ' + (s.turns / n).toFixed(1).padStart(5) + '  beatings ' + (s.beat / n).toFixed(2) +
-      '  (in a won fight: ' + (win ? (wt / win).toFixed(1) + ' exchanges, ' + (wb / win).toFixed(2) + ' beatings' : '-') + ')  forced ' + (100 * s.forced / s.turns).toFixed(0) + '%  even ties ' + (100 * s.even / s.turns).toFixed(0) + '%' + (s.capped ? '  CAPPED ' + s.capped : '') + '  n ' + n);
+      '  (in a won fight: ' + (win ? (wt / win).toFixed(1) + ' exchanges, ' + (wb / win).toFixed(2) + ' beatings' : '-') + ')  forced ' + (100 * s.forced / s.turns).toFixed(0) + '% (sure loss ' + (100 * s.sure / s.turns).toFixed(1) + '%, a beating ' + (100 * s.fbeat / s.turns).toFixed(1) + '%)  he opens S/G/F ' + ['S', 'G', 'F'].map(k => (100 * s.open[k] / (s.hands || 1)).toFixed(0)).join('/') + ' of ' + s.hands + '  even ties ' + (100 * s.even / s.turns).toFixed(0) + '%' + (s.capped ? '  CAPPED ' + s.capped : '') + '  n ' + n);
   }
 }
 const names = (args.bots || 'masher,strike,flee,greedy,planner,deep').split(',');
