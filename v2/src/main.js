@@ -31,6 +31,7 @@
         return;
       }
       run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };
+      if (ending && ending.cost) { if (ending.cost.side === 'p') run.hpNext = Math.max(1, R.Cfg.hpP - ending.cost.hp); else run.hpRNext = ending.cost.hp; }
       if (ending) { run.endings.push(ending.blow); run.marks = (R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings); }
       run.fight++; run.rises = 0;
       if (run.fight >= run.order.length) {
@@ -63,6 +64,7 @@
     try { q = window.location.search || ''; } catch (e2) { q = ''; }
     E.init(document.getElementById('game'));
     for (name in R.Scenes) E.scene(name, R.Scenes[name]);
+    G.plain = /[?&]plain\b/.test(q);                    // ?plain: the plain stage instead of the move library
     var m = /[?&]fight=([a-z0-9.]+)/.exec(q);          // ?fight=hunt1 starts a run at that fight (for tests and films)
     if (m && R.Fights.get(m[1])) { G.order = [m[1]]; E.start(); G.newRun(); G.order = null; }
     else { E.go('title', null, 0.3); E.start(); }

@@ -22,15 +22,15 @@
 
   // ---- the words (capitals, at most 28 letters a line: the scene's one line of text) ----
   var T = Book.text = {
-    write: function (k) { return ['IT WRITES: ' + NAME[k] + ', TWICE', 'ITS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
+    write: function (k) { return ['HE WRITES: ' + NAME[k] + ', TWICE', 'HIS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
     crack: function (k) { return ['THE PAGE ON ' + NAME[k] + ' CRACKS', 'ONCE MORE AND IT IS YOURS']; },
     turn: function (k) { return ['THE PAGE IS YOURS', 'YOUR ' + NAME[k] + ' HITS 1 HARDER']; },
-    held: function (k) { return ['IT HAS READ YOUR ' + NAME[k], 'ITS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
-    warn: 'HE WRITES IT',                             // on a button whose blow would be written if it lands
-    fire: ['BURN A PAGE?', 'YOU START THE NEXT FIGHT 2 DOWN'], keep: 'KEEP THEM', burn: 'BURN IT', none: 'IT HOLDS NO PAGE ON YOU',
-    banked: function (n) { return n === 1 ? '1 PAGE IS YOURS FOR THE END' : n + ' PAGES ARE YOURS FOR THE END'; },
-    cash: function (n) { return n === 1 ? 'ONE PAGE: IT BELIEVED IT' : n + ' PAGES: IT BELIEVED THEM'; },
-    carry: function (n) { return n === 1 ? 'IT TAKES 1 PAGE ALONG' : 'IT TAKES ' + n + ' PAGES ALONG'; }
+    held: function (k) { return ['HE HAS READ YOUR ' + NAME[k], 'HIS ' + NAME[Book.answer(k)] + ' HITS 2 HARDER']; },
+    warn: 'HE WRITES',                                // on a button whose blow would be written if it lands
+    fire: ['BURN A PAGE?', 'YOU START THE NEXT FIGHT 2 DOWN'], keep: 'KEEP THEM', burn: 'BURN IT', none: 'HE HOLDS NO PAGE ON YOU',
+    banked: function (n) { return n === 1 ? '1 PAGE IS YOURS FOR FIGHT 7' : n + ' PAGES ARE YOURS FOR FIGHT 7'; },
+    cash: function (n) { return n === 1 ? 'ONE PAGE: HE BELIEVED IT' : n + ' PAGES: HE BELIEVED THEM'; },
+    carry: function (n) { return n === 1 ? 'HE TAKES 1 PAGE ALONG' : 'HE TAKES ' + n + ' PAGES ALONG'; }
   };
   // The two lines for what the book did in an exchange, or null. A scene shows them after the blow.
   Book.say = function (res) {

@@ -2,7 +2,7 @@
 // burning of a page at a fire. The fight scene and the run call in here if R.Book is in the build:
 //   yield* R.Book.begin(sc)        before the first exchange (pages he brings, sure hits of the last fight)
 //   yield* R.Book.after(sc, res)   after every exchange (what he wrote, what cracked, what turned)
-//   R.Book.drawFight(g, sc)        on top of the stage and the hand
+//   R.Book.drawFight(g, sc)        on top of the stage and the hand (the strip, and the notes on the buttons)
 //   R.Book.atFire(next)            at a fire: next(lines) goes on, with what to add to the fire's card
 (function (R) {
   'use strict';
@@ -24,10 +24,8 @@
     var say = Book.say(res), seen = R.Save.data.seen, i, e, wrote = null, turned = null;
     if (!say || sc.F.over) return;
     for (i = 0; i < res.ev.length; i++) { e = res.ev[i]; if (e.t === 'book' && e.what === 'write') wrote = e; if (e.t === 'book' && e.what === 'turn') turned = e; }
-    sfx(turned ? 'final_blow' : wrote ? 'seal' : 'tick', { vol: 0.6 });
-    sc.bookFlash = 1;
-    yield* two(sc, say, 0.9);
-    if (turned && wrote) yield* two(sc, T.write(wrote.k), 0.9);        // both happened: the turn first, then what he wrote
+    sc.bookFlash = 1;                                                  // the fight scene has just shown Book.say(res)
+    if (turned && wrote) { sfx('type'); yield* two(sc, T.write(wrote.k), 1.0); }   // both happened: the turn was shown, now what he wrote
     if (wrote && !seen.book) {
       seen.book = true;
       yield* card(sc, ['HE WRITES YOU DOWN', 'TWO BLOWS OF YOURS LANDED ONE AFTER THE OTHER AND BOTH WERE ' + NAME[wrote.k] + 'S. HE HAS A PAGE ON YOUR ' + NAME[wrote.k] + ' NOW: HIS ' + NAME[wrote.a] + ' HITS ' + wrote.n + ' HARDER.', 'BEAT HIS ' + NAME[wrote.a] + ' TWICE AND THE PAGE IS YOURS. A PAGE HE KEEPS COMES WITH HIM TO THE NEXT FIGHT.']);
@@ -42,17 +40,18 @@
     var F = sc.view, B = F && F.book, r = sc.rect, i, k, p, b, n, x, w, run = Book.run();
     if (!B || !sc.hud) return;
     if (sc.bookFlash > 0) sc.bookFlash = Math.max(0, sc.bookFlash - 1 / 45);
-    w = Book.draw(g, F, r.x + 3, r.y + 3 + (sc.bookFlash > 0 && (Math.floor(sc.bookFlash * 12) & 1) ? 1 : 0));
-    if (run.banked > 0) R.Font.draw(g, 'YOURS: ' + run.banked, r.x + 3 + w + (w ? 3 : 0), r.y + 6, 10);
+    x = 122; w = r.y + (sc.def.bookY || 2);              // top right of the stage; a fight may move it down with def.bookY
+    Book.draw(g, F, x, w + (sc.bookFlash > 0 && (Math.floor(sc.bookFlash * 12) & 1) ? 1 : 0));
+    if (run.banked > 0) R.Font.draw(g, 'YOURS: ' + run.banked, 176, w + 15, 10, { align: 'right' });
     if (!sc.picking || sc.cardLines) return;
     for (i = 0; i < 3; i++) {
       k = R.MOVES[i]; p = B.pages[k]; x = [30, 90, 150][i]; n = null;
       if (R.Rule.left(F, 'p', k) <= 0) continue;
-      if (p && p.st === 'open') n = { s: 'HE HAS READ IT', c: 7 };
-      else if (p) n = { s: 'YOURS: +' + R.Cfg.book.turned, c: 10 };
+      if (p && p.st === 'open') n = { s: 'HE READ IT', c: 7 };
+      else if (p) n = { s: 'YOURS +' + R.Cfg.book.turned, c: 10 };
       else if (Book.wouldWrite(F, k)) n = { s: T.warn, c: 23 };
       b = R.BEATS[R.BEATS[k]];                           // this blow beats his answer to the page on b: a hit cracks it
-      if (B.pages[b] && B.pages[b].st === 'open' && R.Rule.left(F, 'r', R.BEATS[k]) > 0) n = n && n.c === 23 ? n : { s: 'CRACKS A PAGE', c: 10 };
+      if (B.pages[b] && B.pages[b].st === 'open' && R.Rule.left(F, 'r', R.BEATS[k]) > 0) n = n && n.c === 23 ? n : { s: 'CRACKS IT', c: 10 };
       if (n) R.Font.draw(g, n.s, x, sc.handY + 68, sc.pressed === k ? 1 : n.c, { align: 'center' });
     }
   };
@@ -104,7 +103,7 @@
   // next(lines): lines to add to the fire's own card. With no page in his hands the fire goes straight on.
   Book.atFire = function (next) {
     var f = Book.fire();
-    if (!f.pages.length) { next(f.banked > 0 ? [T.banked(f.banked).replace('THE END', 'THE LAST FIGHT') + '.'] : []); return; }
+    if (!f.pages.length) { next(f.banked > 0 ? [T.banked(f.banked) + '.'] : []); return; }
     R.Engine.go('bookfire', { next: next });
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

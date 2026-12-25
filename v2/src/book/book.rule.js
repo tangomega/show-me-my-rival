@@ -13,7 +13,7 @@
 // hits broke the row a careful player saw about two pages in six fights; this way it is four to five.)
 //   F.book = { row: null|'S'|'G'|'F' (the kind of yours that landed last),
 //              pages: { S|G|F: null | { st:'open'|'turned', cracks, from:'fight'|'held' } } }   // keyed by YOUR kind
-// Through a run the book is one more plain object (kept by book.js in the save):
+// Through a run the book is one more plain object (kept by book.run.js in the save):
 //   B = { held:[kinds he holds, oldest first], banked:n, wrote:n, turned:n, burnt:n }
 (function (R) {
   'use strict';

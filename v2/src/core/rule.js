@@ -17,7 +17,7 @@
   }
   function fighter(hp, kinds, o) {
     o = o || {};
-    return { hp: o.hp || hp, max: o.max || o.hp || hp, slots: o.slots ? clone(o.slots) : makeHand(o.hand || kinds),
+    return { hp: Math.min(o.hp || hp, o.max || o.hp || hp), max: o.max || o.hp || hp, slots: o.slots ? clone(o.slots) : makeHand(o.hand || kinds),
       thrown: 0, tears: { S: (o.tears && o.tears.S) || 0, G: (o.tears && o.tears.G) || 0, F: (o.tears && o.tears.F) || 0 }, marks: { S: (o.marks && o.marks.S) || 0, G: (o.marks && o.marks.G) || 0, F: (o.marks && o.marks.F) || 0 } };
   }
 
