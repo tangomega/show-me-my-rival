@@ -80,7 +80,7 @@
     if (dbl) out.own = { x: 70, y: y, w: 106, h: 14, k: h.k };
     return out;
   }
-  function pickBoxes(sc) { var r = sc.rect, ks = pickS ? pickS.ks : [], w = 50, x0 = (r.w - ks.length * (w + 4) + 4) >> 1, out = []; for (var i = 0; i < ks.length; i++) out.push({ k: ks[i], x: x0 + i * (w + 4), y: r.y + (r.h >> 1) - 4, w: w, h: 30 }); return out; }
+  function pickBoxes(sc) { var r = sc.rect, ks = pickS ? pickS.ks : [], w = 50, x0 = (r.w - ks.length * (w + 4) + 4) >> 1, out = []; for (var i = 0; i < ks.length; i++) out.push({ k: ks[i], x: x0 + i * (w + 4), y: r.y + r.h - 62, w: w, h: 30 }); return out; }
   function inBox(b, x, y) { return b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
   function tap(sc, x, y) {
     var F = sc.F, D = R.Duel, b, i;

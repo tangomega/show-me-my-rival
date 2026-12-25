@@ -267,6 +267,7 @@
       if (stg.marks) stg.marks();      // A1: the blades that were let go
       near = M.abs(a.x - h.x) < 52;
       if (S.front === 'p') { figure(h); figure(a, near); } else { figure(a); figure(h, near); }
+      if (S.fan) fanDraw();      // B1: the offered back
       if (S.inB) { b = S.inB.f; d = S.inB.d; if (b.pose.y < 16) sword(b.chest[0] - d * 3, b.chest[1] + 30, -90 + d * 8, 34, S.inB.c, 0); else sword(b.chest[0] - d * 21, b.chest[1] + 5, d > 0 ? -9 : 189, 36, S.inB.c, 0); }
       if (S.stuck) sword(S.stuck[0], 33, S.stuck[1], 34, S.stuck[2], 0);
       for (j = 0; j < S.free.length; j++) { b = S.free[j]; sword(b.x, b.y, b.a, b.len, b.c, b.dim); }
@@ -386,6 +387,7 @@
       // how the blade that lands changes hands: the first time in a stage it is offered with a bow; after that the
       // Strike stays in the one it hit, the Feint is caught out of the blow, the Guard is offered hilt first
       mode = !w || !yours || res.over ? null : !S.gave && !fell ? 'rite' : wk === 'S' ? 'stuck' : wk === 'F' ? 'catch' : 'offer';
+      if (mode && !fell && sc.F && sc.F.room && sc.F.room.choose) mode = 'offer';      // B1: in a choosing stage the blade that hit stays in the winner's hand
       stg.mode = mode; dash = size === 5 && wk === 'F';
       // the wind-up shot: never the one the last exchange began with
       n = ((res.turn || 0) * 2 + stepNo + (w === 'r' ? 1 : 0)) % 5; if (n === lastWind) n = (n + 1) % 5; lastWind = n;
@@ -525,6 +527,7 @@
       for (j = 0; j < ev.length; j++) {
         e = ev[j];
         if (e.t !== 'room') continue;
+        if (res.chosenShown && S.chose && (e.what === 'yours' || (e.what === 'home' && e.to === A.who && !res[B.who].held))) continue;      // B1: chosen() has shown it
         if (e.what === 'home' && e.to === B.who && res[A.who].held) {          // he hit you with your own blade: it goes home, small and quick
           if (fell) K(t, 0, function () { pose(A, 'rest'); B.planted++; }); else t = toss(A, B, t, 0.3, 20, col(B), true);
         } else if (e.what === 'home' && e.to === A.who && !res[B.who].held) {  // the loser held one already: it goes back before the new one comes
@@ -881,10 +884,113 @@
     // ---- B1 (builder B): stg.choose(by, kinds, shown) then stg.chosen(by, kind). The one who was hit ('p' or 'r') goes
     //      to the other's blades and takes the one he likes. After chosen() the blade is his: after(res) with
     //      res.chosenShown must not hand it over a second time.
+    S.fan = null; S.chose = false; S.choseAt = { p: 0, r: 0 };
+    var GW = { S: 3.4, G: 5.6, F: 2.2 }, FL = { S: 56, G: 36, F: 45 };          // on an offered back the guard says the kind, as the length does
+    var SPREAD = { af: [-62, -78], b: -90, bl: 40, ab: [-138, -152] };      // the blow that hit grounded before him, the other hand open
+    function ownLive(side) { var sl = sc.F && sc.F[side] ? sc.F[side].slots : [], out = [], j; for (j = 0; j < sl.length; j++) if (!sl[j].spent && !sl[j].from) out.push(sl[j].k); return out; }
+    // the offered back: every blow he still has is one blade, hilt up behind the shoulder. White steel may be taken,
+    // grey is his last of a kind. One that is being drawn stands half out.
+    function fanDraw() {
+      var q = S.fan, f = q.f, kk = f.who === 'r' ? 1.14 : 1, j, e, x, y, d, a, n, dm, g = 0, len, c = col(f);
+      if (f.f !== q.ff) { S.fan = null; return; }
+      for (j = 0; j < q.list.length; j++) {
+        e = q.list[j]; if (e.gone) continue;
+        if (j && q.list[j - 1].k !== e.k) g += 3;          // a gap between the kinds
+        x = f.x - f.f * (8 + j * 4.6 + g) * kk; y = (f.pose.y + 44 + (j % 2) * 3) * kk + (e.up || 0); a = -90 - f.f * (2 + j * 3 + g + (e.up ? 6 : 0)); d = dir(a); len = FL[e.k]; dm = e.on ? 0 : 2;
+        if (e.k === 'G') { n = [-d[1] * 0.9, d[0] * 0.9]; steel(x + d[0] * 9 + n[0], y + d[1] * 9 + n[1], x + d[0] * len + n[0], y + d[1] * len + n[1], dm); steel(x + d[0] * 9 - n[0], y + d[1] * 9 - n[1], x + d[0] * len - n[0], y + d[1] * len - n[1], dm); }      // the Guard: short and broad
+        else if (e.k === 'F') { n = dir(a - f.f * 38); steel(x + d[0] * (len - 1), y + d[1] * (len - 1), x + d[0] * (len - 1) + n[0] * 10, y + d[1] * (len - 1) + n[1] * 10, dm); steel(x + d[0] * 9, y + d[1] * 9, x + d[0] * len, y + d[1] * len, dm); }      // the Feint: the point turned aside
+        else steel(x + d[0] * 9, y + d[1] * 9, x + d[0] * len, y + d[1] * len, dm);      // the Strike: long and straight
+        grip(x, y, x + d[0] * 9, y + d[1] * 9, c, GW[e.k]);
+      }
+      if (S.front !== f.who) figure(S[S.front], true);          // the one who passes in front of him passes in front of his blades
+    }
+    function closeOn(A, dA, he) { shot(he ? { x: A.x, z: 1.35, y: -8 } : { x: A.x + dA * 26, z: 1.5, y: -12 }); }
+    stg.choose = function (by, kinds, shown) {
+      var B = S[by], A = S[by === 'p' ? 'r' : 'p'], he = by === 'r', t = T + 0.02, dA = B.x >= A.x ? 1 : -1, first = S.choseAt[by] !== stepNo, d0 = M.abs(B.x - A.x), D = he ? 52 : 60, n, j, own, list = [], re, sd, st;
+      S.chose = false; S.fan = null; if (stg.fell || !sc.F) return 0;          // a blow that fells runs on into the fall: the blade is taken as he gets up
+      S.chose = true; S.choseAt[by] = stepNo; S.fx = {}; S.shud = 0;
+      own = ownLive(A.who); re = own.length > M.max(0, A.n - 1);               // his hand came back with this blow
+      own.push(shown); for (j = 0; j < 3; j++) own.forEach(function (k) { if (k === 'SGF'[j]) list.push({ k: k, on: kinds.indexOf(k) >= 0 }); });
+      function offer() { A.f = -dA; pose(A, 'rest', SPREAD); S.fan = { f: A, ff: -dA, list: list, first: first, re: re }; A.n = 0; if (re) A.planted = 0; }
+      if (!first) {                 // seen in this hour: he is there already, the back is offered, half a second
+        K(t, 0, function () { S.front = B.who; B.f = -dA; B.lift = 0; B.x = A.x + dA * (he ? -44 : D); pose(B, 'rest'); offer(); closeOn(A, dA, he); sfx('tick', { vol: 0.5, pitch: 0.8 }); if (he) S.front = 'p'; });
+        if (he) { for (j = 0; j < 3; j++) (function (j) { K(t + 0.14 + j * 0.12, 0, function () { B.f = dA; pose(B, j % 2 ? 'walk2' : 'walk1'); B.x += dA * (D + 44) / 3; sfx('step', { vol: 0.5, pitch: 0.7 }); }); })(j); K(t + 0.52, 0, function () { B.f = -dA; pose(B, 'rest'); }); return 0.66; }
+        K(t + 0.45, 0, function () { }); return 0.5;
+      }
+      // the first time in an hour. The winner grounds the blade that hit, turns his back and stands open.
+      K(t, 0, function () { S.front = B.who; B.f = -dA; B.lift = 0; pose(B, low(B) ? (he ? 'half' : 'knee') : 'rest'); A.f = dA; pose(A, 'rest', { b: -52 }); both(1, { y: -4 }); });
+      K(t + 0.25, 0, function () { pose(A, 'rest', SPREAD); pose(B, 'rest'); dust(A.x + dA * 14, 1); sfx('tick', { vol: 0.7, pitch: 0.6 }); });
+      K(t + 0.55, 0, function () { offer(); S.fx.dust = null; sfx('seal', { vol: 0.4, pitch: 0.8 }); });
+      t += 0.85; st = he ? 0.2 : 0.15;
+      n = M.max(0, M.min(5, M.ceil((d0 - D) / 15)));
+      for (j = 0; j < n; j++) (function (j) { K(t + j * st, 0, function () { pose(B, j % 2 ? 'walk2' : 'walk1'); B.x -= dA * (d0 - D) / n; both(1.1, { y: -4 }); sfx('step', { vol: he ? 0.7 : 0.4, pitch: he ? 0.6 : 1 }); }); })(j);
+      t += n * st;
+      if (!he) {                    // you stand at his back: the blades he wears, near
+        K(t, 0, function () { B.x = A.x + dA * D; pose(B, 'rest'); closeOn(A, dA, false); });
+        K(t + 0.6, 0, function () { }); return t + 0.62 - T;
+      }
+      // he walks round you once: past your face, in front of you, and back behind you to the blades
+      K(t, 0, function () { B.x = A.x + dA * D; pose(B, 'rest'); closeOn(A, dA, true); S.front = 'r'; });
+      t += 0.25; sd = (D + 46) / 5;
+      for (j = 0; j < 5; j++) (function (j) { K(t + j * 0.15, 0, function () { pose(B, j % 2 ? 'walk2' : 'walk1'); B.x -= dA * sd; sfx('step', { vol: 0.7, pitch: 0.6 }); }); })(j);
+      t += 0.75;
+      K(t, 0, function () { pose(B, 'rest', { h: 10 }); });
+      K(t + 0.3, 0, function () { B.f = dA; S.front = 'p'; pose(B, 'rest'); });
+      t += 0.4;
+      for (j = 0; j < 5; j++) (function (j) { K(t + j * 0.15, 0, function () { pose(B, j % 2 ? 'walk2' : 'walk1'); B.x += dA * sd; sfx('step', { vol: 0.7, pitch: 0.6 }); }); })(j);
+      t += 0.75;
+      K(t, 0, function () { B.f = -dA; pose(B, 'rest'); S.front = 'r'; });
+      K(t + 0.3, 0, function () { });
+      return t + 0.32 - T;
+    };
+    // He draws exactly that blade and steps back armed. Slower when it is HIM at your back.
+    stg.chosen = function (by, kind) {
+      var q = S.fan, B = S[by], A = S[by === 'p' ? 'r' : 'p'], he = by === 'r', t = T + 0.02, dA, j, e = null, first, c = col(A), o = { bl: BL[kind] }, w = 1;
+      if (!q || !S.chose) { S.chose = false; S.fan = null; return 0; }
+      for (j = 0; j < q.list.length; j++) if (q.list[j].k === kind && (q.list[j].on || !e)) e = q.list[j];
+      e = e || q.list[q.list.length - 1]; first = q.first; if (he && first) w = 1.25; dA = B.x >= A.x ? 1 : -1;
+      if (B.held) {                 // he held one already: it goes home before the new one comes
+        K(t, 0, function () { B.held = null; });
+        fly(t, 0.26, function () { return B.chest || [B.x, 40]; }, function () { return [slot(A.who, A.planted), 30]; }, 46, 90, A.who === 'p' ? -80 : -100, c, 31, function () { A.planted++; sfx('tick', { vol: 0.5 }); }, 1);
+      }
+      K(t, 0, function () { B.f = -dA; S.front = B.who; pose(B, 'rest', { af: [38, 24], h: 6 }); if (he) shot({ x: A.x + dA * 22, z: 1.5, y: -4 }); });
+      t += first ? 0.3 * w : 0.12;
+      K(t, 0, function () { e.up = 13; e.on = true; pose(B, 'rest', { af: [52, 40], h: 10 }); sfx('whoosh_f', { vol: 0.4, pitch: he ? 0.9 : 1.4 }); });
+      t += first ? 0.34 * w : 0.14;
+      K(t, 0, function () { e.gone = true; B.bc = c; B.bl = BL[kind]; pose(B, 'grab', o); sfx('seal', { vol: 0.6 }); });
+      t += first ? 0.3 * w : 0.16;
+      if (first) {                  // it is held up once, between them, and the one who gave it turns his head
+        K(t, 0, function () { pose(B, he ? 'salute' : 'raise', o); pose(A, 'rest', P(SPREAD, { h: -22 })); both(1.3, { y: 8 }); });
+        t += 0.55 * w;
+      }
+      for (j = 0; j < 2; j++) (function (j) { K(t + j * 0.15 * w, 0, function () { pose(B, j % 2 ? 'walk2' : 'walk1', { b: 76, bl: BL[kind] }); B.x += dA * 9; both(1.2, { y: 4 }); if (he) sfx('step', { vol: 0.6, pitch: 0.6 }); }); })(j);
+      t += 0.3 * w;
+      // the giver turns round again; the blade that hit goes to his field (or to his back, if his hand came back)
+      K(t, 0, function () { pose(B, 'hip1', { b: undefined }); B.held = kind; sfx('seal', { vol: 0.5 }); A.f = -dA; S.fan = null; A.n = ownLive(A.who).length - (q.re ? 1 : 0); A.f = dA; A.bc = c; A.bl = 40; pose(A, q.re ? 'draw1' : 'open', q.re ? { bl: 22 } : null); if (q.re) A.n++; both(1.1); });
+      if (!q.re) drop(A, t, A, 0.24, 20);
+      K(t + 0.18, 0, function () { pose(B, 'rest'); });
+      K(t + 0.3, 0, function () { pose(A, 'rest'); S.chose = true; });
+      return t + 0.32 - T;
+    };
     // ---- end B1
     //
     //
     // ---- B2 (builder B): stg.standoff(). The last stage, once: each holds a blade of the other, both blunted.
+    // One picture, the largest of the fight. Each draws the blade he holds of the other and lifts it; the picture
+    // goes far out, the whole great sword over two small figures; the two blades come level; then near again.
+    stg.standoff = function () {
+      var a = S.p, h = S.r, t = T + 0.05, ka, kh, gx = L.sx * 2;      // gx: where on the field the great sword stands right behind them, in every shot
+      keys.length = 0; home(); sync(); ka = a.held; kh = h.held; if (!ka || !kh) return 0;
+      K(t, 0, function () { a.x = gx - 58; h.x = gx + 58; both(1.05, { y: 4 }); pose(a, 'hip0'); pose(h, 'hip0'); });
+      K(t + 0.14, 0, function () { a.bc = 'red'; h.bc = 'blue'; a.held = h.held = null; pose(a, 'hip1', { bl: 22 }); pose(h, 'hip1', { bl: 22 }); sfx('tick', { vol: 0.6 }); });
+      K(t + 0.42, 0, function () { pose(a, 'raise', { bl: BL[ka] }); pose(h, 'salute', { bl: BL[kh] }); both(1.3, { y: 10 }); hush(true); sfx('seal', { vol: 0.6, pitch: 0.7 }); });
+      K(t + 1.0, 0, function () { a.x = gx - 72; h.x = gx + 72; S.anchor = null; cam = { x: gx, y: 104, z: 0.4, r: 0 }; });
+      K(t + 2.0, 0, function () { pose(a, 'tap', { b: 2, bl: BL[ka], sw: undefined }); pose(h, 'rest', { tw: 0.5, af: [4, 0], ab: [-150, -40], b: 0, bl: BL[kh] }); sfx('tick', { vol: 0.8, pitch: 0.5 }); });
+      K(t + 3.0, 0, function () { both(1.15, { y: 4 }); hush(false); });
+      K(t + 3.3, 0, function () { pose(a, 'hip1', { b: undefined }); pose(h, 'hip1', { b: undefined }); a.held = ka; h.held = kh; sfx('seal', { vol: 0.5 }); });
+      K(t + 3.5, 0, settle);
+      return 3.6;
+    };
     // ---- end B2
     home(); sync();
     return stg;
