@@ -22,8 +22,9 @@
   //   hold n: how many blows of the other each may hold at a time (1).
   //   take 1: a Guard that stops a Strike takes that Strike (the loser's blow goes over) and stays in its own hand.
   //   choose 1: the one who is hit takes any live blow of the hitter's hand he likes, not the one that hit (R.Duel.repick).
+  //   twice n: two landed blows of one kind that show n or more, one after the other, and the one they hit falls for good (GOALS.md). Light blows neither count nor break the row.
   //   lock 1: while you hold a blow of his, he may not throw that kind (never down to nothing).
-  var D = { lent: 2, pay: 2, cut: 4, teach: 0, keep: 0, grow: 0, hold: 1, lock: 0, take: 0, choose: 0, blunt: 0 };
+  var D = { lent: 2, pay: 2, cut: 4, teach: 0, keep: 0, grow: 0, hold: 1, lock: 0, take: 0, choose: 0, blunt: 0, twice: 0 };
   function other(s) { return s === 'p' ? 'r' : 'p'; }
   function ownLive(F, side) { var n = 0, s = F[side].slots; for (var i = 0; i < s.length; i++) if (!s[i].spent && !s[i].from) n++; return n; }
   function heldSlot(F, side) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].from) return i; return -1; }
@@ -46,13 +47,17 @@
   }
   // PUBLIC: for this exchange `side` throws his own blow of a kind, not the held one of that kind.
   function ownFirst(F, side, on) { F.room.own[side] = on ? 1 : 0; }
-  // PUBLIC (rule sheet 7, LET GO): with one own blow left, drop it for a fresh hand. A held blow stays held.
-  function canLet(F, side) { return !F.over && !F.room.down && ownLive(F, side) === 1; }
+  // PUBLIC (rule sheet 13, LET GO): with one or two own blows left, drop them for a fresh hand and throw a kind he did
+  // not hold among them. It costs 3 health, never the last point. A held blow stays held and is not counted.
+  var LETCOST = 3;
+  function canLet(F, side) { var n = ownLive(F, side); return !F.over && !F.room.down && !F.room.ban[side] && (n === 1 || n === 2); }
   function letGo(F, side, ev) {
     if (!canLet(F, side)) return false;
-    var sl = F[side].slots; for (var i = 0; i < sl.length; i++) if (!sl[i].from) sl[i].spent = false;
-    F[side].thrown = away(F, side); F.room.let[side]++;
-    if (ev) ev.push({ t: 'room', what: 'letgo', side: side });
+    var sl = F[side].slots, ban = '', cost = Math.min(LETCOST, F[side].hp - 1), i;
+    for (i = 0; i < sl.length; i++) if (!sl[i].from) { if (!sl[i].spent && ban.indexOf(sl[i].k) < 0) ban += sl[i].k; sl[i].spent = false; }
+    F[side].thrown = away(F, side); F.room.let[side]++; F.room.ban[side] = ban; F.room.own[side] = 1;
+    F[side].hp -= cost;
+    if (ev) ev.push({ t: 'room', what: 'letgo', side: side, n: cost });
     return true;
   }
   // choose: which live own kinds of `from` can be taken, and the swap that takes another one than the default.
@@ -89,7 +94,7 @@
     setup: function (F) {
       var r = F.room, k, s, i;
       for (k in D) if (typeof r[k] !== 'number') r[k] = D[k];
-      r.fell = { p: false, r: false }; r.down = null; r.cuts = { p: 0, r: 0 }; r.owed = { p: 0, r: 0 }; r.paid = { p: 0, r: 0 }; r.moved = { p: 0, r: 0 }; r.homed = 0; r.own = { p: 0, r: 0 }; r.let = { p: 0, r: 0 }; r.picked = null;
+      r.fell = { p: false, r: false }; r.down = null; r.cuts = { p: 0, r: 0 }; r.owed = { p: 0, r: 0 }; r.paid = { p: 0, r: 0 }; r.moved = { p: 0, r: 0 }; r.homed = 0; r.own = { p: 0, r: 0 }; r.row = { p: null, r: null }; r.ban = { p: '', r: '' }; r.let = { p: 0, r: 0 }; r.picked = null;
       // A stage may open with a blow already held: open.p is the kind of HIS blow that you hold, open.r the kind of yours he holds.
       for (s in { p: 1, r: 1 }) if (r.open && r.open[s]) { var o = F[other(s)].slots; for (i = 0; i < o.length; i++) if (o[i].k === r.open[s] && !o[i].from) { give(F, other(s), i, null); break; } }
       r.moved = { p: 0, r: 0 };
@@ -108,6 +113,8 @@
       return -1;
     },
     legal: function (F, c) {
+      // after letting go: an own blow of a kind that was not in the hand
+      if (F.room.ban && F.room.ban[c.side]) { var own = F[c.side].slots, ks = [], n; for (n = 0; n < c.kinds.length; n++) if (F.room.ban[c.side].indexOf(c.kinds[n]) < 0 && own.some(function (b) { return !b.from && !b.spent && b.k === c.kinds[n]; })) ks.push(c.kinds[n]); return ks; }
       if (!F.room.lock) return c.kinds;
       var s = F[other(c.side)].slots, out = c.kinds.slice(), i, j;
       for (i = 0; i < s.length; i++) if (s[i].from === c.side && !s[i].spent) { j = out.indexOf(s[i].k); if (j >= 0 && out.length > 1) out.splice(j, 1); }
@@ -134,7 +141,7 @@
       // an own blow that landed goes over
       if (w && r.take && res[w].k === 'G' && res.why === 'beats' && !res[other(w)].held) { give(F, other(w), res[other(w)].slot, res.ev); res.took = w; }
       else if (w && res.dmg > 0 && !res[w].held && !r.choose) { i = res[w].slot; give(F, w, i, res.ev); res.gave = w; }
-      r.own.p = 0; r.own.r = 0;
+      r.own.p = 0; r.own.r = 0; r.ban.p = r.ban.r = '';
       if (r.grow) for (n = 0; n < 2; n++) { sl = F[sides[n]].slots; for (i = 0; i < sl.length; i++) if (sl[i].from && !sl[i].spent && !sl[i].fresh) sl[i].bonus += r.grow; }
       for (n = 0; n < 2; n++) { sl = F[sides[n]].slots; for (i = 0; i < sl.length; i++) if (sl[i].fresh) delete sl[i].fresh; }
       // own hands that are used up come back, one short if a blow is away
@@ -146,12 +153,16 @@
         for (i = 0; i < sl.length; i++) if (!sl[i].spent && !sl[i].from && (bk === null || cnt[sl[i].k] > cnt[bk])) { bk = sl[i].k; bi = i; }
         if (bi >= 0 && cnt[bk] > 1) { give(F, w, bi, res.ev); res.gave = w; r.picked = { by: other(w), from: w, k: bk }; }
       }
+      if (r.twice && w && res.dmg > 0 && res[w].w + res.pot >= r.twice) {
+        if (r.row[w] === res[w].k && F[other(w)].hp > 0) { F[other(w)].hp = 0; res.ev.push({ t: 'room', what: 'twice', by: w, k: res[w].k }); }
+        else { r.row[w] = res[w].k; res.ev.push({ t: 'room', what: 'row', by: w, k: res[w].k }); }
+      }
       // the fall at half health. Only a blow fells: paying for the other never does.
       for (n = 0; n < 2; n++) { s = sides[n]; if (!r.fell[s] && F[s].hp > 0 && F[s].hp <= half(F, s) && w === other(s) && res.dmg > 0) { r.fell[s] = true; if (F[other(s)].hp > 0) { settle(F, res.ev); r.down = s; res.ev.push({ t: 'room', what: 'fall', side: s }); } } }
     }
   });
 
-  R.Duel = { thumb: thumb, held: function (F, side) { var i = heldSlot(F, side); return i < 0 ? null : F[side].slots[i]; }, ownLive: ownLive, away: away, ownFirst: ownFirst, canLet: canLet, letGo: letGo, pickable: pickable, repick: repick };
+  R.Duel = { thumb: thumb, held: function (F, side) { var i = heldSlot(F, side); return i < 0 ? null : F[side].slots[i]; }, ownLive: ownLive, away: away, ownFirst: ownFirst, canLet: canLet, LETCOST: LETCOST, letGo: letGo, pickable: pickable, repick: repick };
 
   // How a seat plays the duel: before its blow it may let go (one own blow left) and may throw its own blow where
   // it also holds one of that kind. It tries each of those with R.Mind and keeps the best, then picks its blow.
@@ -169,10 +180,10 @@
     var out = [{ let: 0, own: 0 }], h = heldSlot(F, side), s = F[side].slots, i, dbl = false;
     if (h >= 0 && !s[h].spent) for (i = 0; i < s.length; i++) if (!s[i].spent && !s[i].from && s[i].k === s[h].k) dbl = true;
     if (dbl) out.push({ let: 0, own: 1 });
-    if (canLet(F, side) && !sure(F, side)) { out.push({ let: 1, own: 0 }); if (h >= 0 && !s[h].spent) out.push({ let: 1, own: 1 }); }
+    if (canLet(F, side) && !sure(F, side)) out.push({ let: 1, own: 1 });
     return out;
   }
-  function apply(F, side, plan, ev) { if (plan.let) letGo(F, side, ev); ownFirst(F, side, plan.own); }
+  function apply(F, side, plan, ev) { if (plan.let) letGo(F, side, ev); ownFirst(F, side, plan.own || plan.let); }
   function mind(F, rng, opts) {
     opts = opts || {}; var side = opts.side || 'r', ps = plans(F, side), best = ps[0], bv = -9, i, c, v;
     if (ps.length > 1 && !(typeof opts.skill === 'number' && opts.skill < 1 && rng.next() >= opts.skill)) for (i = 0; i < ps.length; i++) { c = clone(F); apply(c, side, ps[i]); v = R.Mind.value(c, side, opts.depth || 3); if (v > bv + 1e-9) { bv = v; best = ps[i]; } }
