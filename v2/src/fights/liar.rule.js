@@ -103,7 +103,8 @@
   function told(lie, F) {
     if (F.sentence !== 'liar') return lie;
     if (F.room.out) { lie.out = true; return lie; }
-    if (F.room.lie && F.over && F.over.winner === 'p') {
+    if (F.room.lie && F.over && F.over.winner === 'p' && !F.room.moved) {
+      F.room.moved = true;                       // told may be called more than once for one stage
       var i = lie.stages.indexOf(lie.stage);
       if (i >= 0 && i < lie.stages.length - 1) {
         lie.stage = lie.stages[i + 1];

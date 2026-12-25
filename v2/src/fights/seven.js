@@ -36,7 +36,7 @@
     var sv = state(); if (!sv) return def;
     var plan = S.of(sv.endings), st = S.stage(plan, sv.n, sv.carry, sv.form), s = st.stage, base = st.fight && R.Fights.all[st.fight], k;
     clear();
-    if (base) for (k in base) if (k !== 'id' && k !== 'intro' && k !== 'outro' && k !== 'enter') def[k] = base[k];
+    if (base) for (k in base) if (k !== 'id' && k !== 'intro' && k !== 'outro' && k !== 'enter' && k !== 'roomFor' && k !== 'done') def[k] = base[k];
     var slip = s.kind === 'slip', lastOne = sv.n === plan.stages.length;
     def.name = slip ? ROOM[s.room] : NAME[plan.form] + ' ' + ROMAN[s.step];
     def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
@@ -54,8 +54,8 @@
     def.view = function (F) { return S.view(plan, F); };
     def.enter = function (sc) {
       if (sc.F.id !== st.opts.id) {                       // a fresh stage: his health, his hand and what you carry come from R.Seven
-        sc.F = R.Rule.newFight(st.opts); sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
-        if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
+        sc.F = R.Rule.newFight(st.opts); sc.view = S.view(plan, sc.F); sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
+        if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       }
       if (slip && def.arena && sc.F.turn > 0) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // a saved fight opened again
       if (base && base.enter) base.enter(sc);
@@ -63,7 +63,7 @@
     def.intro = function* (sc) {
       if (sv.fallen !== sv.n || !sv.falls) {              // not after a fall: he does not arrive twice
         if (slip && def.arena) yield* slipIn(sc, def.arena, s); else if (slip) yield* tear(sc, s); else if (sv.n > 1) yield* cut(sc);
-        if (sv.n === 1 && base && base.intro) yield* base.intro(sc);
+        if (!slip && s.step === 1 && base && base.intro) yield* base.intro(sc);      // the form arrives once, in its first stage, wherever that falls
       } else if (slip && def.arena) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // after a fall the room is simply there
       was = def.place;
       if (s.kind === 'last' && def.arena && R.Places7.walk && !sv.falls) yield* R.Places7.walk(sc, def.arena, { skip: true, sec: 0.5, each: function (room, i) { sfx('clang', { vol: 0.5, pitch: 0.7 + i * 0.08 }); } });
