@@ -3,16 +3,29 @@
   'use strict';
   var X = R.Rooms, NAME = X.NAME, strip = X.strip, evs = X.evs, sfx = X.sfx, breakOpen = X.breakOpen, half = X.half, fresh = X.fresh, tick = X.tick;
   var BT = {};
+  // The bell tears loose: it hangs, the rope parts, and then it is the floor, with the tower going past.
+  function tearLoose(g, r, u, D) {
+    var cx = r.x + r.w / 2, i, top = r.y, h = r.h, drop = u < 0.3 ? 0 : (u - 0.3) / 0.7, by = top + h * (0.3 + 0.3 * Math.min(1, drop * 3)), sw = u < 0.3 ? Math.sin(u * 40) * 6 * (1 - u / 0.3) : 0;
+    D.rect(g, r.x, top, r.w, h, 4);
+    for (i = 0; i < 10; i++) { var y = top + ((i * 53 + (drop > 0 ? -drop * 900 : 0)) % h + h) % h; D.rect(g, r.x + 2, y, 16, 9, 2); D.rect(g, r.x + r.w - 18, y + 20, 16, 9, 2); }   // the tower's stones, going up past them
+    if (u < 0.3) D.rect(g, cx - 1 + sw / 2, top, 3, by - top - 40, 7); else { D.rect(g, cx - 1, top, 3, 18, 7); D.line(g, cx, top + 18, cx + 9, top + 30, 7, 1); }             // the rope, then its end
+    D.poly(g, [cx - 26 + sw, by - 40, cx + 26 + sw, by - 40, cx + 44 + sw, by + 34, cx - 44 + sw, by + 34], 23); D.rect(g, cx - 48 + sw, by + 30, 96, 8, 23);
+    R.Rooms.hood(g, cx - 22 + sw, by - 40, 1.6); R.Rooms.him(g, cx + 22 + sw, by - 40, 1.6);
+    if (drop > 0) for (i = 0; i < 7; i++) D.rect(g, cx - 60 + i * 20, by + 44 + ((i * 37 + drop * 300) % 60), 1, 14, 10);                                             // air
+    R.Font.draw(g, u < 0.3 ? 'ONE BLOW HAS RUNG TWICE' : 'THE BELL TEARS LOOSE', cx, top + h - 16, 10, { align: 'center' });
+  }
+
   R.Fights.add({
     id: 'bell', name: 'THE BELL TOWER', sentence: 'bell', row: 2, hpR: 24, sloppy: 0.5, depth: 3, music: 'bell', fallbackMusic: 'boss',
-    enter: fresh(BT), update: tick(BT),
+    enter: fresh(BT), update: tick(BT), moment: tearLoose,
     look: {
       look: 'bell', form: 'bell',
       pal: { paper: '#bcc6d6', mid: '#5f6b8c', ink: '#10131e', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#d7a544', edge: '#10131e' },
       back: function (d) {
         var i, f = BT.broken ? (BT.t - BT.t0) : 0, hb = BT.F && BT.F.room && BT.F.room.bell, sw = Math.sin(BT.t * 1.3) * (hb ? (hb.due <= BT.F.turn + 1 ? 16 : 11) : 5);   // it swings wider while a blow hangs, widest when it is about to fall
+        if (BT.after) { R.Beats.after.bell.back(d); return; }                                       // after the fall: the foot of the tower, the bell is the floor
         d.fill('paper');
-        if (!BT.broken) {
+        if (!BT.broken || (R.Beats && R.Beats.moments && R.Beats.moments.bell)) {
           d.box(-300, 170, 600, 16, 'ink', 0.5); d.box(-150, 0, 14, 400, 'mid', 0.5); d.box(136, 0, 14, 400, 'mid', 0.5);
           d.box(-4 + sw * 0.3, 150, 8, 30, 'ink', 0.6);                                           // the bell, hanging, twice his height
           d.poly([-34 + sw, 150, 34 + sw, 150, 50 + sw, 70, -50 + sw, 70], 'accent', 0.6); d.box(-54 + sw, 62, 108, 10, 'accent', 0.6);
@@ -27,7 +40,8 @@
           if (BT.end === 'F') for (i = 0; i < 6; i++) d.box(-400, -30 + i * 22 + Math.sin(BT.t * 2 + i) * 3, 800, 3, 'mid', 0.9);
           d.poly([-150, 0, 150, 0, 110, -400, -110, -400], 'accent'); d.box(-160, -6, 320, 8, 'accent');
         }
-      }
+      },
+      over: function (d) { if (BT.after) R.Beats.after.bell.over(d); }
     },
     // The one thing this room adds to the screen: what hangs in the bell, whose it is, what it lands for and when it falls.
     // In the exchange it falls a second row says which blow turns it, and on whom.
@@ -64,12 +78,12 @@
         sfx('seal', { vol: 0.9 }); sfx(fall.what === 'rang' ? 'hit' : 'clang', { vol: 1, pitch: 0.7 }); R.Engine.shake(2 + Math.min(4, n >> 1), 0.3);
         v[who].hp -= n; v.room.bell = null;
         yield 1.5;
-        if (who === 'r' && !res.over) {   /* the first time the bell lands on HIM: your blow again, or his own turned by you */ tore = breakOpen(BT, sc, 'ONE BLOW HAS RUNG TWICE. THE BELL TEARS LOOSE'); if (tore) { sfx('deathblow'); yield 1.8; } }
+        if (who === 'r' && !res.over) {   /* the first time the bell lands on HIM: your blow again, or his own turned by you */ tore = breakOpen(BT, sc, 'ONE BLOW HAS RUNG TWICE. THE BELL TEARS LOOSE'); if (tore) { sfx('deathblow'); yield* X.moment(BT, sc, 'bell', 3.2, tearLoose); } }
       }
       sc.view = sc.def.view ? sc.def.view(F) : F;
       if (res.over) return;
       if (hung) { sc.say((hung.side === 'p' ? 'YOUR ' : 'HIS ') + NAME[hung.k] + ' HANGS IN THE BELL: ' + hung.dmg, 1.2); sfx('seal', { vol: 0.5 }); yield 1.1; }
-      if (!tore && half(sc)) { if (breakOpen(BT, sc, 'THE ROPE GIVES. THE BELL TEARS LOOSE')) { sfx('deathblow'); yield 1.8; } }
+      if (!tore && half(sc)) { if (breakOpen(BT, sc, 'THE ROPE GIVES. THE BELL TEARS LOOSE')) { sfx('deathblow'); yield* X.moment(BT, sc, 'bell', 3.2, tearLoose); } }
     }
   });
 

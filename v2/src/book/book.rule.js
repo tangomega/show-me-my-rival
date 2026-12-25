@@ -4,7 +4,7 @@
 //   Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page
 //   is banked for fight 7, where each banked page is one sure hit of 3 at the start, three at most.
 //   At a fire you pick one of three: MEND a tear, BURN a page he holds (the next fight starts 2 health down), or
-//   LEAN (until the next fire one kind of yours hits 2 harder and another 1 lighter). The fire is book.scene.js.
+//   LEAN (one kind of yours hits 2 harder and another 1 lighter, until you lean another way at a later fire). The fire is book.scene.js.
 // A page is a fact: it has no odds and nothing about it is hidden. Lab: project files dossier/book-2.0/RESULTS.md.
 //
 // In a fight the book lives in F.book (plain JSON), and its weights are slot bonuses, so R.Rule.weight shows them,
