@@ -52,13 +52,13 @@
       return ['BELL: ' + NAME[b.k] + ', ' + (mine ? 'YOURS ' : 'HIS ') + b.dmg + ', ' + (now ? 'NOW' : 'NEXT TURN')].concat(now ? [mine ? 'HIS ' + ans + ' TURNS IT ON YOU' : 'YOUR ' + ans + ' TURNS IT ON HIM'] : []);
     },
     draw: function (g, sc) {
-      var D = R.D, F = sc.view, b = F.room.bell, y = strip(g, sc, 122), x = 4, now, mine, ans;
+      var D = R.D, F = sc.view, b = F.room.bell, y = strip(g, sc, 140), x = 4, now, mine, ans;
       R.Font.draw(g, 'BELL', x, y, 7); x += 24;
       if (!b) { R.Font.draw(g, 'EMPTY', x, y, 5); return; }
       now = b.due <= F.turn + 1; mine = b.side === 'p'; ans = NAME[R.LOSES_TO[b.k]];
       D.icon(g, b.k, x, y, mine ? 23 : 18); x += 10;
       R.Font.draw(g, (mine ? 'YOURS ' : 'HIS ') + b.dmg, x, y, mine ? 23 : 18);
-      R.Font.draw(g, now ? 'NOW' : 'NEXT TURN', 119, y, now && (BT.t * 3 | 0) % 2 ? 23 : 10, { align: 'right' });
+      R.Font.draw(g, now ? 'NOW' : 'NEXT TURN', 137, y, now && (BT.t * 3 | 0) % 2 ? 23 : 10, { align: 'right' });
       if (now && sc.picking && !sc.cardLines) {
         D.rect(g, 0, sc.rect.y + 12, 152, 11, 1);
         R.Font.draw(g, mine ? 'HIS ' + ans + ' TURNS IT ON YOU' : 'YOUR ' + ans + ' TURNS IT ON HIM', 4, sc.rect.y + 13, 10);
