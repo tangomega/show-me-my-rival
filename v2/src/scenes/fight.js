@@ -35,6 +35,7 @@
       }
       if (s && s.text) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });
     }
+    if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
     while (!F.over) {
       var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) };
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
@@ -54,6 +55,7 @@
       if (sc.stage.setHand) sc.stage.setHand(F.r.slots);
       if (def.on) yield* def.on(sc, res);
       sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      if (R.Book && R.Book.after) yield* R.Book.after(sc, res);
       yield* lessons(res);
     }
     yield* finish(F.over);
@@ -170,7 +172,6 @@
       D.rect(g, 0, 0, E.W, E.H, 1);
       sc.stage.draw(g, r.x, r.y);
       if (def.draw) def.draw(g, sc);
-      if (sc.hud && R.Book && R.Book.draw && sc.F.book) R.Book.draw(g, sc.F, 122, r.y + (def.bookY || 2));
       if (sc.cover) { sc.cover(g, sc); }
       if (sc.hud) {
         var vw = def.view ? def.view(sc.view) : sc.view;
@@ -179,6 +180,7 @@
         R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      if (R.Book && R.Book.drawFight) R.Book.drawFight(g, sc);
       if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);      // after the bars are blacked out: karma draws its own button there
       if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
     },

@@ -168,7 +168,7 @@ Without `R.Karma` the scene shows one plain card and takes `blow` as the ending.
 
 ### The book: `v2/src/book/` (built; rule sheet v3, "The book")
 
-He writes a page when one kind of your blows lands on him twice in a row. His answer to that kind then hits 2 harder. Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page is banked for fight 7 (one sure hit of 3 each, three at most). At a fire you may burn a page he holds; that fire then heals 2 less. Two pages go with him into the next run.
+He writes a page when two blows of yours that land one after the other are of one kind (what he lands in between does not count). His answer to that kind then hits 2 harder. Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page is banked for fight 7 (one sure hit of 3 each, three at most). At a fire you may burn a page he holds; that fire then heals 2 less. Two pages go with him into the next run.
 
 `book.rule.js` is pure and is loaded by `load.js`. It wraps `R.Rule.resolve` and `R.Rule.peek` once; a fight without `F.book` is untouched. The page weights are slot bonuses, so `R.Rule.weight` already shows them on the buttons and on his blades, and the Rival's mind sees a page coming when it looks ahead. A sentence that moves a blow into the other hand should set that slot's `bonus` to 0.
 
@@ -184,7 +184,9 @@ R.Book.burnAt(kind) -> 2 | 0            // burns it; the fire scene heals that m
 R.Book.text                             // every word of the book
 R.Cfg.book = { page:2, turned:1, cracks:2, burn:2, sure:3, sureMax:3, carry:2 }     // F.cfg.book may override in a fight
 ```
-`book.js` does the rest by itself on `R.Bus`: `run.start` (he brings the carried pages), `fight.start` (puts `F.book` into `e.F`; in the first stage of fight 7 it cashes the banked pages and sets `e.F.book.cashed = [3, 3]` for the scene to play before the first exchange), `exchange` and `fight.end` (what he wrote he keeps, also when he won; what you turned is banked), `run.end`. It keeps `R.Save.data.book`. **The fight scene must send `fight.start` with the live `F` before the first exchange**, and `exchange` with the live `F`.
+`book.run.js` does the rest by itself on `R.Bus`: `run.start` (he brings the carried pages), `fight.start` (puts `F.book` into `e.F`; in the first stage of fight 7 it cashes the banked pages and sets `e.F.book.cashed = [3, 3]` for the scene to play before the first exchange), `exchange` and `fight.end` (what he wrote he keeps, also when he won; what you turned is banked), `run.end`. It keeps `R.Save.data.book`. **The fight scene must send `fight.start` with the live `F` before the first exchange**, and `exchange` with the live `F`.
+
+`book.scene.js` is the book on screen, called by the fight scene and the run if it is in the build: `yield* R.Book.begin(sc)` before the first exchange (a burnt page's cost, the sure hits, the pages he brings), `yield* R.Book.after(sc, res)` after an exchange (the first-time cards), `R.Book.drawFight(g, sc)` (the strip at x 122, `def.bookY` moves it down, and a note on each button: HE WRITES, HE READ IT, CRACKS IT, YOURS +1), and `R.Book.atFire(next)`, which shows the scene `bookfire` if he holds a page and then calls `next(lines)` with lines for the fire's card. A burnt page costs 2 health at the start of the next fight until that fight is won (`F.book.owed`). The sure hits of fight 7 come again each time its first stage begins again.
 
 Tools: `node v2/tools/test_book.js`, and `node v2/tools/lab_book.js n=400 fights=1,3,6,7` for bots with the book in.
 
