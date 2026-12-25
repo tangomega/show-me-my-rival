@@ -155,7 +155,7 @@
   // ------------------------------------------------------------------ one arena as a place of R.Beats
   function arena(form, o) {
     o = o || {};
-    var A = ARENAS[form] || ARENAS.hunt, pal = {}, k, r, j, slip = null, scars = [], moon = !!o.moon;
+    var A = ARENAS[form] || ARENAS.hunt, pal = {}, k, r, j, slip = null, scars = [], moon = !!o.moon, gun = o.gun ? { x: +o.gun.x || 0 } : null;
     for (k in A.pal) pal[k] = A.pal[k];
     for (r in ROOMS) for (j = 0; j < 4; j++) pal[r + '_' + ROOM_KEYS[j]] = ROOMS[r].pal[ROOM_KEYS[j]];
 
@@ -183,6 +183,7 @@
       back: function (d, cam) {
         var i;
         A.back(d, cam, place.broken, place);
+        if (gun) { d.poly([gun.x - 6, 0, gun.x + 7, 0, gun.x + 7, 3, gun.x - 2, 3, gun.x - 3, 6, gun.x - 6, 6], 'ink'); }   // the liar's handgun, lying on the floor from the first second
         if (moon) lay(d, cam, { x: 0, y: 96, ang: 0, side: -1 }, 'moon', function (s) { return s > 0; }, false);      // stage 6: the sky above their heads is the other place
         for (i = 0; i < scars.length; i++) lay(d, cam, scars[i], null, scar, false);
         if (slip && slip.step >= 0) lay(d, cam, slip, slip.room, SHAPES[slip.step], slip.step < 3);
@@ -201,6 +202,8 @@
       close: function () { if (slip && slip.shut === null) { slip.shut = slip.t; slip.step = -2; } return OPEN * STEPS; },
       slipping: function () { return slip ? slip.room : null; },
       moon: function (on) { moon = on !== false; },
+      gun: function (x) { gun = x === false ? null : { x: +x || 0 }; },                          // gun(0) lays it at the middle, gun(false) takes it away
+
       // for a checkpoint: stand the arena as it was after n slips, with their scars (list of { x, y, ang, side })
       set: function (n, list) { place.broken = M.max(0, M.min(3, n | 0)); scars = (list || []).slice(-3); slip = null; },
       scars: function () { return scars.map(function (q) { return { x: q.x, y: q.y, ang: q.ang, side: q.side }; }); }
