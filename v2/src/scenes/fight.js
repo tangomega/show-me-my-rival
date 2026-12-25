@@ -40,7 +40,7 @@
       if (def.rules) yield* def.rules(sc, card);                 // a fight may show its own rule card (the hunt: the stage's name and lines)
       else {
         if (s && s.text && !def.said) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
-        if (def.line) yield* card([def.name, def.line], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
+        if (def.stageLine) yield* card([def.name, def.stageLine], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
       }
       if (def.ready) yield* def.ready(sc);
     }
@@ -53,6 +53,7 @@
       yield function () { return sc.choice !== null; };
       sc.picking = false;
       var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
+      if (def.before) { var alt = def.before(sc, pk, sealed); if (alt) { pk = alt.p; sealed.slot = alt.r; } }      // a form may act between the pick and the exchange (the duel: he lets go)
       sc.view = Rule.clone(see(F));
       var res = Rule.resolve(F, pk, sealed.slot);
       sc.sealed = null; sc.pressed = null; G.saveFight(F, null);
@@ -78,8 +79,8 @@
     if (sc.stage.setHand) sc.stage.setHand(v.r.slots);
     sc.line = null;
     if (last) { music(null); yield 0.35; }
-    var w = res.won ? res[res.won].w + res.pot : 1;
-    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
+    var own = sc.def.heft ? sc.def.heft(res, sc) : null, w = own ? own.w : res.won ? res[res.won].w + res.pot : 1;      // def.heft: how heavy an exchange looks where the numbers do not say it (the hunt's goals)
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: own ? own.last : res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
     var tHit = p.sec * 0.5, i;
     for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
     sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
@@ -105,7 +106,7 @@
   function def0() { return sc.def || {}; }
   function* lessons(res) {
     var seen = R.Save.data.seen;
-    if (sc.F.over) return;
+    if (sc.F.over || sc.def.lessons === false) return;      // a fight whose blows do no damage teaches none of this
     if (!seen.ramp) {
       seen.ramp = true;
       yield* card(['THE NUMBERS GREW', 'THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
@@ -213,6 +214,7 @@
       if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a fight's own button (the hunt's RULES)
       if (sc.picking && !sc.cardLines) {
         var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
+        if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a form's own thing to tap while you choose (the liar: call the cloth)
         if (k && k === sc.pressed && sc.choice === null) { sc.choice = k; return; }
         sc.pressed = null; return;
       }

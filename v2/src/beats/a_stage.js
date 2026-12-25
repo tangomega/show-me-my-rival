@@ -330,13 +330,16 @@
       return { sec: t, cues: cues, moves: [mv && mv.id, mv2 && mv2.id] };
     }
     function idleDrawing() {
-      var k = M.floor(idleT / 0.55) % 2, a = stancePose(st.name, st.youLeft), b = stancePose(st.name, !st.youLeft), dr;
+      var k = M.floor(idleT / 0.55) % 2, a = stancePose(st.name, st.youLeft), b = stancePose(st.name, !st.youLeft), dr, j2;
       if (k) { a = Object.assign({}, a, { c: a.c + 8, y: a.y - 1 }); b = Object.assign({}, b, { c: b.c + 8, y: b.y - 1 }); }
+      if (apartNow) { j2 = a.x < b.x ? -1 : 1; a = Object.assign({}, a, { x: a.x + j2 * apartNow / 2 }); b = Object.assign({}, b, { x: b.x - j2 * apartNow / 2 }); }
       if (held.you) a = Object.assign({ x: a.x, f: a.f }, HELD[held.you]); if (held.he) b = Object.assign({ x: b.x, f: b.f }, HELD[held.he]);
-      dr = { you: a, he: b, fx: {}, tag: tagged }; dr.cam = camFor(size, dr); return dr;
+      dr = { you: a, he: b, fx: {}, tag: tagged }; dr.cam = camFor(size, dr); if (apartNow > 0) { dr.cam.z = M.min(dr.cam.z, (W - 8) / (M.abs(a.x - b.x) + 78) / (place.zoom || 1)); dr.cam.x = (a.x + b.x) / 2; } return dr;
     }
+    var apartNow = 0, apartTo = 0;
     function update(dt) {
       var j, n;
+      if (apartNow !== apartTo && !tl) { n = Math.round(apartNow); apartNow = apartTo > apartNow ? M.min(apartTo, apartNow + dt * 150) : M.max(apartTo, apartNow - dt * 90); if (Math.round(apartNow) !== n) dirty = true; }
       if (place.update && place.update(dt)) dirty = true;                                     // a place that moves by itself says so
       if (tl) { time += dt; for (n = -1, j = 0; j < tl.length; j++) if (tl[j].t <= time) n = j; if (time >= tl.end) { tl = null; idleT = 0; dirty = true; } else if (n !== shown) { shown = n; dirty = true; } }
       else { j = M.floor(idleT / 0.55); idleT += dt; if (M.floor(idleT / 0.55) !== j) dirty = true; }
@@ -383,6 +386,8 @@
       dress: function (who, map) { dressed[who] = map || null; dirty = true; },
       // lock({ size: 'wide' | 'mid' | 'close', gap: extra distance between the two, y, z }): the camera stays, whatever the move; lock(null) frees it
       lock: function (o) { locked = o || null; dirty = true; }, render: function (dr) { render(dr); return { px: ras.px, W: W, H: H, rgb: rgb }; }, state: st, busy: function () { return !!tl; }, timeline: function () { return tl; }, drawn: function () { return drawn; },
+      // spread(px): how much further apart than usual they stand between blows (a fight whose distance is a rule: the hunt). They walk there.
+      spread: function (n, now) { apartTo = n || 0; if (now) apartNow = apartTo; dirty = true; },
       setSize: function (s) { size = s; dirty = true; }, setStance: function (n, youLeft) { st.name = n; st.youLeft = youLeft !== false; dirty = true; } };
   }
 

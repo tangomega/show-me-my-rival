@@ -6,7 +6,7 @@ const path = require('path'), fs = require('fs'), { chromium } = require('playwr
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = arg('--out', '/mnt/project-files/merciful-duel/v3/built/');
 const ALL = ['six', 'w9', 'w9he', 'hand', 'hand3', 'ladder', 'fallhe', 'fallyou', 'cut', 'steps'];
-const want = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--out');
+const want = process.argv.slice(2).filter((a, i, l) => !a.startsWith('--') && l[i - 1] !== '--out' && l[i - 1] !== '--pre');
 const jobs = want.length ? want : ALL;
 
 function inPage() {
@@ -35,6 +35,24 @@ function inPage() {
     } while (!(sc.picking && !sc.cardLines) && !F.over && n < 900);
     sc.held = false; window.__log = log; return fr;
   };
+  // (moments B) one exchange in a choosing stage: frames from the choosing on. o.box: which box is tapped (after o.wait frames)
+  window.__exc = (pk, rk, o) => {
+    o = o || {}; const R = RIVAL, sc = R.Scenes.fight, F = sc.F, fr = []; let n = 0, w = 0, from = -1, stood = -1, s;
+    if (!window.__ready()) return { fr, from, stood };
+    s = R.Rule.slotOf(F, 'r', rk); if (s < 0) s = R.Rule.slotOf(F, 'r', R.Rule.legal(F, 'r')[0]);
+    if (R.Rule.left(F, 'p', pk) <= 0) pk = R.Rule.legal(F, 'p')[0];
+    if (!R.Rule.__raw) { R.Rule.__raw = R.Rule.resolve; R.Rule.resolve = function (G, pm, rm) { if (G === R.Scenes.fight.F && window.__his !== undefined && window.__his !== null) { rm = window.__his; window.__his = null; } return R.Rule.__raw.call(this, G, pm, rm); }; }
+    window.__his = s; sc.choice = pk;
+    do {
+      window.__step(1); n++;
+      if (sc.cardLines) { sc.taps++; continue; }
+      if (from < 0 && sc.stage.st.chose) from = fr.length;
+      if (stood < 0 && sc.duelStood) stood = fr.length;
+      const pb = R.Duel.picking(sc); if (pb && ++w === (o.wait || 20)) { const b = pb[Math.min(pb.length - 1, o.box || 0)]; sc.def.tap(sc, b.x + 5, b.y + 5); }
+      fr.push(window.__grab());
+    } while (!(sc.picking && !sc.cardLines) && !F.over && n < 1200);
+    return { fr, from, stood };
+  };
   // a sheet of frames, scaled by a whole number
   window.__sheet = (fr, cols, scale) => { const h = fr[0].height, rows = Math.ceil(fr.length / cols), c = document.createElement('canvas'); c.width = cols * (180 * scale + 2); c.height = rows * (h * scale + 2); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#ff00ff'; g.fillRect(0, 0, c.width, c.height);
     fr.forEach((f, i) => g.drawImage(f, 0, 0, 180, h, (i % cols) * (180 * scale + 2), Math.floor(i / cols) * (h * scale + 2), 180 * scale, h * scale)); return c.toDataURL('image/jpeg', 0.9); };
@@ -46,7 +64,7 @@ function inPage() {
   const browser = await chromium.launch(), errors = [];
   const open = async step => { const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1 }), page = await ctx.newPage();
     page.on('pageerror', e => errors.push(String(e && e.stack || e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.addInitScript(inPage); await page.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?plain&fight=duel' + step + 'p');
+    await page.addInitScript(inPage); await page.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?plain&fight=duel' + ({ 1: 1, 2: 2, 3: 2, 4: 3, 5: 3, 6: 4, 7: 4 })[step] + 'p'      /* the old seven steps, on the four stages */);
     await page.evaluate(() => { window.__step(20); return window.__ready(); }); return page; };
   const save = (name, url) => { const f = path.join(OUT, name + '.jpg'); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); console.log('wrote ' + f); };
   for (const job of jobs) {
@@ -70,6 +88,14 @@ function inPage() {
       const r = await page.evaluate(job => { const sc = RIVAL.Scenes.fight, F = sc.F, you = job === 'fallyou'; if (you) F.p.hp = 16; else F.r.hp = Math.ceil(F.r.max / 2) + 1; window.__weigh(you ? 'r' : 'p', 2, 'S');
         const fr = window.__ex(you ? 'F' : 'S', you ? 'S' : 'F', { lift: job === 'cut' ? 34 : 0 }), a = Math.round(fr.length * 0.28); return { url: window.__sheet(window.__pick(fr.slice(a), 24), 8, 1), len: (fr.length / 30).toFixed(1) }; }, job);
       url = r.url; secs = 'seconds with the exchange: ' + r.len;
+    } else if (job === 'choosep' || job === 'chooser') {      // (moments B) the choosing, first time and again: you choose his, or he chooses yours
+      page = await open(4);
+      const r = await page.evaluate(he => { const out = [], len = []; for (let i = 0; i < 2; i++) { const sc = RIVAL.Scenes.fight; sc.F.p.hp = 30; sc.F.r.hp = sc.F.r.max; sc.F.room.fell = { p: true, r: true }; const x = window.__exc(he ? 'S' : 'F', he ? 'F' : 'S', { box: 1 }), fr = x.fr.slice(Math.max(0, x.from - 8)); len.push((fr.length / 30).toFixed(1)); if (!i) window.__big = [fr[Math.round(fr.length * (he ? 0.3 : 0.42))], fr[Math.round(fr.length * (he ? 0.5 : 0.52))], fr[Math.round(fr.length * (he ? 0.62 : 0.6))]]; const m = i ? 20 : 50; window.__pick(fr, m).forEach(f => out.push(f)); } return { url: window.__sheet(out, 10, 1), big: window.__sheet(window.__big, 3, 3), len }; }, job === 'chooser');
+      url = r.url; save(arg('--pre', '') + job + '-big', r.big); secs = 'seconds from the choosing to the next press (first, later; yours includes 0.7 s of waiting for the tap): ' + r.len.join(' ');
+    } else if (job === 'standoff' || job === 'standoff7') {   // (moments B) the last stage: each holds a blade of the other
+      page = await open(job === 'standoff' ? 6 : 7);
+      const r = await page.evaluate(() => { const sc = RIVAL.Scenes.fight; sc.F.room.fell = { p: true, r: true }; window.__exc('S', 'F', {}); const x = window.__exc('F', 'S', { box: 0 }), fr = x.fr.slice(Math.max(0, x.stood - 4)); return { url: window.__sheet(window.__pick(fr, 30), 10, 1), big: window.__sheet([fr[Math.round(fr.length * 0.45)], fr[Math.round(fr.length * 0.72)]], 2, 3), len: (fr.length / 30).toFixed(1), stood: x.stood }; });
+      url = r.url; secs = 'seconds: ' + r.len + ' (stood at frame ' + r.stood + ')'; save(arg('--pre', '') + job + '-big', r.big);
     } else if (job === 'steps') {     // the first picture of all seven steps
       const urls = [];
       for (let s = 1; s <= 7; s++) { const p = await open(s); urls.push(await p.evaluate(() => window.__grab().toDataURL('image/png'))); await p.context().close(); }
@@ -78,8 +104,36 @@ function inPage() {
     } else if (job === 'poses') {     // every pose of both, held (for whoever sets them)
       page = await open(5);
       url = await page.evaluate(() => { const R = RIVAL, sc = R.Scenes.fight, st = sc.stage, fr = [], names = Object.keys(R.DuelStage.PL); names.forEach(n => { st.idle(); st.show('p', n); if (R.DuelStage.RV[n]) st.show('r', n); window.__step(1); fr.push(window.__grab()); }); return window.__sheet(fr, 10, 1); });
+    } else if (/^a-/.test(job)) {     // builder A: letting go (a-letp, a-lethe, a-lethe2) and the blunted blow (a-blunt-<he|you>-<raw>[-<kind>][-tie])
+      const m = job.split('-');
+      if (m[1] === 'letp') {
+        page = await open(1);
+        const r = await page.evaluate(() => { const R = RIVAL, sc = R.Scenes.fight, F = sc.F, fr = []; window.__weigh('p', 9, 'S'); window.__step(2); fr.push(window.__grab());
+          R.Duel.letGo(F, 'p'); sc.view = F; const sec = sc.stage.letGo('p'); let n = 0; while (sc.stage.busy() && n++ < 200) { window.__step(1); fr.push(window.__grab()); }
+          window.__step(2); fr.push(window.__grab()); let ex = window.__ex('S', 'F'); window.__pick(ex, 6).forEach(f => fr.push(f)); ex = window.__ex('G', 'S'); window.__pick(ex, 6).forEach(f => fr.push(f)); ex = window.__ex('F', 'G'); window.__pick(ex, 6).forEach(f => fr.push(f)); return { url: window.__sheet(fr, 8, 1), len: sec.toFixed(2) + ' (' + n + ' frames)' }; });
+        url = r.url; secs = 'seconds of the letting go: ' + r.len;
+      } else if (m[1] === 'lethe' || m[1] === 'lethe2') {
+        page = await open(m[1] === 'lethe' ? 1 : 2);
+        const r = await page.evaluate(twice => { const R = RIVAL, sc = R.Scenes.fight, un = R.Duel.unseal, out = [], len = [];
+          const one = () => { window.__weigh('r', 9, 'S'); R.Duel.unseal = F => { R.Duel.unseal = un; un(F, null); R.Duel.letGo(F, 'r'); const s = R.Rule.slotOf(F, 'r', 'S'); window.__his = s; return { slot: s, let: true }; };
+            const fr = window.__ex('F', 'S'); len.push((fr.length / 30).toFixed(1)); return fr; };
+          let fr = one(); window.__pick(fr.slice(0, Math.round(fr.length * 0.62)), 24).forEach(f => out.push(f)); window.__pick(fr.slice(Math.round(fr.length * 0.62)), 8).forEach(f => out.push(f));
+          if (twice) { fr = one(); window.__pick(fr.slice(0, Math.round(fr.length * 0.5)), 16).forEach(f => out.push(f)); }
+          return { url: window.__sheet(out, 8, 1), len: len.join(' ') }; }, m[1] === 'lethe2');
+        url = r.url; secs = 'seconds with the exchange: ' + r.len;
+      } else {
+        page = await open(m[1] === 'blunt4' ? 6 : 2);
+        const r = await page.evaluate(a => { const R = RIVAL, sc = R.Scenes.fight, F = sc.F, he = a[2] === 'he', A = he ? 'r' : 'p', B = he ? 'p' : 'r', raw = +a[3], k = a[4] && a[4] !== 'tie' ? a[4] : 'S', tie = a.indexOf('tie') > 0, lose = { S: 'F', G: 'S', F: 'G' }[k];
+          const i = F[A].slots.findIndex(s => s.k === k && !s.from), b = F[A].slots.splice(i, 1)[0]; F[B].slots.push({ k: b.k, spent: false, bonus: F.room.lent, hb: b.bonus || 0, from: A });
+          window.__weigh(A, raw, k); F.room.fell = { p: true, r: true };
+          const pk = he ? (tie ? k : lose) : k, rk = he ? k : (tie ? k : lose);
+          if (!he) R.Duel.ownFirst(F, 'p', 1);
+          const un = R.Duel.unseal; R.Duel.unseal = G => { R.Duel.unseal = un; un(G, null); return { slot: R.Rule.slotOf(G, 'r', rk), let: false }; };      // the stage is told of the blow the film forces
+          const fr = window.__ex(pk, rk), n = Math.min(fr.length, Math.round(fr.length * 0.8)); return { url: window.__sheet(window.__pick(fr.slice(0, n), 32), 8, 1), len: (fr.length / 30).toFixed(1), log: (window.__log || []).join(' | ') }; }, m);
+        url = r.url; secs = 'seconds: ' + r.len + '\n  ' + r.log;
+      }
     } else { console.log('unknown sheet ' + job); continue; }
-    save(job, url); if (secs) console.log('  ' + secs);
+    save((arg('--pre', '')) + job, url); if (secs) console.log('  ' + secs);
     await page.context().close();
   }
   await browser.close();
