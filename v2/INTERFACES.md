@@ -141,14 +141,25 @@ stage.pose(who, name)      // optional: 'down', 'kneel', 'rise' for endings and 
 ```
 `g` is the engine's 2D canvas context of the 180 × `E.H` buffer. Colours are palette numbers of `R.Pal`.
 
-### Karma: the blow that puts him down is the ending (planned, karma thread)
+### Karma: the blow that puts him down is the ending: `v2/src/karma/karma.js` (built, karma thread)
 
 When a fight ends with the Rival down, the scene calls, if present:
 ```
-ending = yield* R.Karma.ending(sc, { blow:F.over.finisher, room:id, endings:[earlier 'S'|'G'|'F'] })   // -> { blow, cost }
+ending = yield* R.Karma.ending(sc, { blow:F.over.finisher, room:id, endings:[earlier 'S'|'G'|'F'] })
+         // -> { blow, cost: null | { side:'p'|'r', hp:3 } }
+R.Karma.draw(g, sc)                              // each frame after the scene's own picture; draws only while an ending plays
 R.Karma.marks(endings) -> { S:n, G:n, F:n }      // marks on the player's hand for the next fight
-R.Karma.colour(kind, n) -> palette number        // how a marked blow is drawn
+R.Karma.colour(kind, n) -> palette number        // how a blow of that kind with n marks is drawn
+R.Karma.lean(endings) -> 'S'|'G'|'F'|null        // the kind there is most of, the later one in a tie
+R.Karma.drawMask(g, x, y, endings, t, k)         // his mask close, 40 x 50: a crack per kill, a longer smile per betrayal, eyes a line wider per mercy
+R.Karma.drawMaskMarks(g, x, y, endings)          // the same small on his body; (x, y) is between the eyes of the mask
 ```
+- A Strike kills, a Guard spares, a Feint betrays. Nothing is picked. A mercy needs `sc.held` while he gets up (2.4 seconds, he sinks again at half that speed) and never ends without it.
+- While it plays, karma sets `sc.hud = false` and gives it back. It uses `sc.F`, `sc.rect`, `sc.held`, `sc.stage.pose('he', 'kneel'|'rise'|'down')` and `R.Engine.time` (or `sc.clock()` if the scene has one).
+- `cost` is for the run to apply, because health is per fight: `{side:'p', hp:3}` after a mercy (during the hold `sc.F.p.hp` already drops by 3 for the eye, never below 1), `{side:'r', hp:3}` after a betrayal: he starts the next fight with 3 less.
+- `'karma.ending' { blow, room, endings (with this one), cost }` goes over `R.Bus` at the moment the mark is made.
+- `node v2/tools/test_karma.js` and `node v2/tools/film_karma.js` check and picture it without the scene.
+
 Without `R.Karma` the scene shows one plain card and takes `blow` as the ending. The scene draws the six blows.
 
 ### Audio
