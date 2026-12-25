@@ -16,12 +16,12 @@
   function his(g, view, lag, rule, o) {
     var D = R.D, s = view.r.slots, KS = ['S', 'G', 'F'], i, j;
     D.rect(g, 0, 0, 180, 16, NIGHT);
-    bar(g, 5, 5, 60, view.r.hp, view.r.max, lag, RED);
+    bar(g, 5, 5, 44, view.r.hp, view.r.max, lag, RED);
     for (i = 0; i < 3; i++) {
-      var k = KS[i], x = 102 + i * 26, n = 0;
+      var k = KS[i], x = 84 + i * 33, n = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) n++;
       D.icon(g, k, x, 2, n ? BONE : EDGE);
-      if (n && rule && !(o && o.number === false) && rule.live(view, 'r') === 1) { for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) R.Font.draw(g, String(rule.weight(view, 'r', j) + (view.pot || 0)), x + 11, 4, BONE); continue; }   // his last blow: the one number that decides whether you let go
+      if (n && rule && !(o && o.number === false)) { var hv = -1; for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) hv = Math.max(hv, rule.weight(view, 'r', j)); R.Font.draw(g, String(Math.max(0, hv) + (view.pot || 0)), x + 21, 4, BONE); }   // what that kind of his hits for now: players took 5 where their own button said 3
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + 10 + m * 5, s[j].spent ? 8 : 4, 3, s[j].spent ? 2 : 7, s[j].spent ? EDGE : s[j].from ? BONE : RED); m++; }   // a blow he still holds is a red tally; one of yours in his hand is bone
     }
   }

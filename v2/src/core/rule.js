@@ -58,6 +58,8 @@
   // switches it off; a sentence forbids it with the hook letgo(F, { side, slot, k }) -> false (a blow that must be thrown).
   function mayLet(F, side) {
     if (!F.cfg.letGo || live(F, side) !== 1) return false;
+    if (side === 'r' && F.cfg.letHis >= 0 && (F.r.letGone || 0) >= F.cfg.letHis) return false;            // he has used his up
+    if (F.cfg.letCost && F[side].hp <= F.cfg.letCost) return false;                                       // nobody lets go of his last health
     var s = F[side].slots, i; for (i = 0; i < s.length; i++) if (!s[i].spent) break;
     return hook(F, 'letgo', { side: side, slot: i, k: s[i].k }) !== false;
   }
@@ -126,14 +128,15 @@
   function resolve(F, pm, rm) {
     if (F.over) return null;
     var lastWas = { p: live(F, 'p') === 1, r: live(F, 'r') === 1 }, lg = { p: false, r: false };
-    if (typeof pm !== 'number' && lets(F, 'p', pm)) { refill(F, 'p'); lg.p = true; }
-    if (typeof rm !== 'number' && lets(F, 'r', rm)) { refill(F, 'r'); lg.r = true; }
+    if (typeof pm !== 'number' && lets(F, 'p', pm)) { refill(F, 'p'); lg.p = true; F.p.letGone = (F.p.letGone || 0) + 1; }
+    if (typeof rm !== 'number' && lets(F, 'r', rm)) { refill(F, 'r'); lg.r = true; F.r.letGone = (F.r.letGone || 0) + 1; }
     var ps = typeof pm === 'number' ? pm : slotOf(F, 'p', pm), rs = typeof rm === 'number' ? rm : slotOf(F, 'r', rm);
     var P = F.p.slots[ps], Q = F.r.slots[rs];
     if (!P || !Q || P.spent || Q.spent) throw new Error('rule: that blow is not in the hand');
     var res = { turn: ++F.turn, p: { k: P.k, slot: ps, w: weight(F, 'p', ps) }, r: { k: Q.k, slot: rs, w: weight(F, 'r', rs) },
       won: null, why: 'even', dmg: 0, pot: 0, potNow: 0, last: { p: lastWas.p && !lg.p, r: lastWas.r && !lg.r }, let: lg, ev: [], over: null };
     if (lg.p) res.ev.push({ t: 'letgo', side: 'p' }); if (lg.r) res.ev.push({ t: 'letgo', side: 'r' });
+    if (F.cfg.letCost) { if (lg.p) hurt(F, 'p', F.cfg.letCost, res.ev, 'letgo'); if (lg.r) hurt(F, 'r', F.cfg.letCost, res.ev, 'letgo'); }
     if (P.k === Q.k) { res.won = tieWinner(F, P.k); res.why = res.won ? tieWhy(F, P.k) : 'even'; }
     else { res.won = R.BEATS[P.k] === Q.k ? 'p' : 'r'; res.why = 'beats'; }
     hook(F, 'before', res);                       // a sentence may change res.won / res.why here
