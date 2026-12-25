@@ -71,7 +71,7 @@
     },
     // the Blood Moon, stood upon: the stone with its three eyes is the ground, and the hill of flowers hangs in the sky
     moon: {
-      pal: { paper: '#bdb7b4', mid: '#847d7c', ink: '#131012', accent: '#c8141c' },
+      pal: { paper: '#bdb7b4', mid: '#847d7c', ink: '#131012', accent: '#8e1522' },
       back: function (d) {
         d.fill('mid'); d.disc(0, 138, 50, 'accent', 0.25); d.disc(0, 138, 45, 'paper', 0.25);   // the hill you fought on, far off, in its red ring
         d.disc(-17, 142, 5, 'ink', 0.25); d.disc(0, 148, 6, 'ink', 0.25); d.disc(17, 142, 5, 'ink', 0.25);   // it has the three eyes now

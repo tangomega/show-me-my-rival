@@ -37,7 +37,7 @@
   // pose: { x, y: hip height (46 stands), f: 1 faces right, t: torso 90 upright (less leans forward), tw: -1..1 chest turned to us,
   //   h: head nod, af: [upper, fore] weapon arm, ab: [upper, fore] other arm or 'grip', lf, lb: [dx, h] foot from the hip's x and the
   //   floor (a third 1: from the hip, turning with the body), b: blade angle, bl: blade length, sw: degrees the blade swept to get here
-  //   (a smear), c: where the cloth streams (-90 hangs, 180 behind), cl: how far 0..1.4, r: the whole body turned about the hip }
+  //   (a smear; b: null hides the blade, prop: 'gun' puts a short barrel in the hand along b), c: where the cloth streams (-90 hangs, 180 behind), cl: how far 0..1.4, r: the whole body turned about the hip }
   // angles: 0 forward, 90 up, -90 down, 180 back.
   var TH = 24, SH = 24, UA = 13, FA = 13;
   function dir(a) { return [M.cos(a * DEG), M.sin(a * DEG)]; }
@@ -100,6 +100,7 @@
         for (i = 0; i <= 10; i++) { u = i / 10; ang = p.b - p.sw * (1 - u); g = dir(ang); pts.push([hf[0] + g[0] * bl, hf[1] + g[1] * bl]); k = bl * (0.94 - 0.8 * u * u); in0.unshift([hf[0] + g[0] * k, hf[1] + g[1] * k]); }
         add('edge', pts.concat(in0), 'smear'); add('blade', pts.concat(in0));
       }
+      if (p.prop === 'gun') { tip = [hf[0] + bd[0] * 10, hf[1] + bd[1] * 10]; k = w([hf[0] - bd[0] * 1.5, hf[1] - bd[1] * 1.5]); g = w(tip); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' }); k = w(hf); g = w([hf[0] + bd[1] * 4.5 - bd[0] * 1.5, hf[1] - bd[0] * 4.5 - bd[1] * 1.5]); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' }); out.hand = w(hf); out.tip = w(tip); out.chest = w(T(20, 0)); out.head = w(head); return out; }
       k = w(hf); g = w(tip); out.push({ c: 'blade', p: [k[0], k[1], g[0], g[1]], k: 'blade' });
       k = w([hf[0] - bd[0] * 4, hf[1] - bd[1] * 4]); g = w([hf[0] + bd[0] * 1.5, hf[1] + bd[1] * 1.5]); out.push({ c: 'ink', p: [k[0], k[1], g[0], g[1]], k: 'hilt' });
     }
@@ -180,15 +181,16 @@
       // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
       layer: function (fn) { var keep = ras, out; ras = spare || (spare = raster(W, H)); fn(); out = ras.px; ras = keep; return out; }
     };
-    function put(shapes) {
+    var dressed = {};
+    function put(shapes, map) {
       var j, s, q, n, th = M.max(2, M.round(2.1 * cam.z));
       for (j = 0; j < shapes.length; j++) {
         s = shapes[j];
         if (s.k === 'blade') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal.edge); ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th, pal.blade); continue; }
-        if (s.k === 'hilt') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal.ink); continue; }
+        if (s.k === 'hilt') { ras.line(sx(s.p[0]), sy(s.p[1]), sx(s.p[2]), sy(s.p[3]), th + 2, pal[map && map.ink || 'ink']); continue; }
         for (q = [], n = 0; n < s.p.length; n += 2) q.push(sx(s.p[n]), sy(s.p[n + 1]));
         if (s.k === 'smear') { for (n = 0; n < q.length; n += 2) ras.line(q[n], q[n + 1], q[(n + 2) % q.length], q[(n + 3) % q.length], 3, pal.edge); continue; }
-        ras.poly(q, pal[s.c]);
+        ras.poly(q, pal[map && map[s.c] || s.c]);
       }
     }
     function impact(kind, x, y, s, ang) {
@@ -201,14 +203,17 @@
       cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
-      a = body(dr.he, 'rival'); b = body(dr.you, 'you');
-      if (dr.front === 'he') { put(b); put(a); } else { put(a); put(b); }
+      a = body(apart(dr.he), 'rival'); b = body(apart(dr.you), 'you');
+      if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); } else { put(a, dressed.he); put(b, dressed.you); }
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
       if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
       if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];
       drawn++;
     }
+    var locked = null;
+    function apart(p) { if (!locked || !locked.gap) return p; var q = Object.assign({}, p); q.x = p.x + locked.gap / 2 * M.max(-1, M.min(1, p.x / 30)); return q; }
     function camFor(sz, dr, at) {
+      if (locked) return { x: 0, y: locked.y === undefined ? (locked.size === 'wide' ? 56 : 46) : locked.y, z: locked.z || SIZES[locked.size] || SIZES.wide };
       var mx = (dr.you.x + dr.he.x) / 2, gap = M.abs(dr.you.x - dr.he.x), z = SIZES[sz], fit = (W - 8) / (gap + 78);
       if (sz === 'close') { z = M.max(1.12, M.min(z, fit)); return { x: at ? (at[0] + mx) / 2 : mx, y: at ? M.max(40, M.min(60, at[1])) : 50, z: z }; }   // never so near that one of them leaves the picture
       if (sz === 'wide') return { x: mx * 0.6, y: 56, z: z };
@@ -253,7 +258,7 @@
     // o: { you: 'S'|'G'|'F', he: ..., won: 'you'|'he'|'none', weight: 1..9, last: bool, hitAt: seconds until the music's next accent, chain: true|false }
     function play(q) {
       var cues = [], t = 0, w = q.won === 'he' ? 'he' : 'you', weight = q.weight || 2, same = q.you === q.he, mv, mv2, chain;
-      tl = []; time = 0; shown = -1;
+      tl = []; time = 0; shown = -1; custom = null;
       if (q.won === 'none' || !q.won) { st.streak = 0; mv = pick('T', st.name); t = lay(mv, 'you', 1, t, cues, false, q.hitAt); }
       else {
         st.streak = st.who === w ? st.streak + 1 : 1; st.who = w; chain = q.chain === undefined ? st.streak % 3 === 0 : q.chain;
@@ -276,7 +281,7 @@
       if (tl) { time += dt; for (n = -1, j = 0; j < tl.length; j++) if (tl[j].t <= time) n = j; if (time >= tl.end) { tl = null; idleT = 0; dirty = true; } else if (n !== shown) { shown = n; dirty = true; } }
       else { j = M.floor(idleT / 0.55); idleT += dt; if (M.floor(idleT / 0.55) !== j) dirty = true; }
     }
-    function frame() { if (dirty) { render(tl && shown >= 0 ? tl[shown].dr : idleDrawing()); dirty = false; } return { px: ras.px, W: W, H: H, rgb: rgb }; }
+    function frame() { if (dirty) { render(custom ? custom : tl && shown >= 0 ? tl[shown].dr : idleDrawing()); dirty = false; } return { px: ras.px, W: W, H: H, rgb: rgb }; }
     function draw(g, x, y) {
       var px = ras.px, d, j, c, was = dirty; frame();
       if (!canvas) { canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : document.createElement('canvas'); canvas.width = W; canvas.height = H; img = canvas.getContext('2d').createImageData(W, H); was = true; }
@@ -286,8 +291,15 @@
     // a held pose outside a move: 'down', 'kneel', 'rise' (back to the stance). who: 'you' | 'he'
     var HELD = { down: { y: 7, t: 172, tw: 0.2, af: [170, 150], ab: [-160, -170], b: 160, lf: [26, 0], lb: [14, 0], c: 180, cl: 0.7 }, kneel: { y: 24, t: 58, tw: 0.3, h: -24, af: [-70, -88], ab: [-100, -80], b: -86, lf: [14, 0], lb: [-18, 0], c: -100, cl: 0.8 } }, held = {};
     function pose(who, name) { if (who !== 'you' && who !== 'he') return; if (HELD[name]) held[who] = name; else delete held[who]; dirty = true; }
-    function skip() { if (tl) { tl = null; idleT = 0; dirty = true; } }
-    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, render: function (dr) { render(dr); return { px: ras.px, W: W, H: H, rgb: rgb }; }, state: st, busy: function () { return !!tl; }, timeline: function () { return tl; }, drawn: function () { return drawn; },
+    var custom = null;
+    function skip() { custom = null; if (tl) { tl = null; idleT = 0; } dirty = true; }
+    // a drawing of your own ({ you: pose, he: pose, cam: { x, y, z } or none, fx, front }), held until show(null), skip() or the next play()
+    function show(dr) { custom = dr ? Object.assign({ fx: {} }, dr) : null; if (custom && !custom.cam) custom.cam = camFor(size, custom); dirty = true; }
+    return { play: play, update: update, draw: draw, frame: frame, skip: skip, idle: skip, pose: pose, show: show,
+      // dress('he', { ink: 'paper', mask: 'ink' }): draw one fighter's colours as other keys of the place's pal; dress('he', null) undoes it
+      dress: function (who, map) { dressed[who] = map || null; dirty = true; },
+      // lock({ size: 'wide' | 'mid' | 'close', gap: extra distance between the two, y, z }): the camera stays, whatever the move; lock(null) frees it
+      lock: function (o) { locked = o || null; dirty = true; }, render: function (dr) { render(dr); return { px: ras.px, W: W, H: H, rgb: rgb }; }, state: st, busy: function () { return !!tl; }, timeline: function () { return tl; }, drawn: function () { return drawn; },
       setSize: function (s) { size = s; dirty = true; }, setStance: function (n, youLeft) { st.name = n; st.youLeft = youLeft !== false; dirty = true; } };
   }
 
