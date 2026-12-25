@@ -28,7 +28,7 @@
     },
     update: function (sc, dt) { FS.t += dt; FS.F = sc.F; FS.stand = Math.max(0, (FS.stand || 0) - dt * 0.5); },
     // The one who loses by the goal keeps his health on the bar: it is the third dish that puts him down, not the hit
-    see: function (F) { if (!F.room.full) return F; var C = R.Rule.clone(F); C[R.Rule.other(F.room.full)].hp = F.room.hp; return C; },
+    see: X.keepHp,
     // three dishes, one for each kind: white yours, red his, empty nobody's. The one that would win it blinks
     draw: function (g, sc) {
       var r = sc.rect, F = sc.view, d = F.room.dish, S = R.Rule.sentences.feast, D = R.D, i, x, k, o, y = r.y, on = (FS.t % 0.8) < 0.5, np = S.need(F, 'p'), nr = S.need(F, 'r');

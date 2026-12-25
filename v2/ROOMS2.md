@@ -56,3 +56,15 @@ The Nave, the Bell Tower, the Wake and the Feast are registered as slips (`R.Sev
 - The Wake is cut to about half its length: both come to it with less health (you 16, he 14, sloppy 0.1). 200 fights a line: random 35, Strike when he can 22, one turn ahead 35, planner 66, 13 to 14 exchanges (before: 24 to 26). The coffin now stands over the grave, because the fighters change sides.
 - First staged moments (`R.Rooms.scene`, a few seconds without bars and buttons, a tap skips): the bell tearing loose and falling with both on it, the coffin swung round out of the grave onto him, two specks crossing the moon and one shadow landing. They are flat drawings of my own, not yet in the move library's look, and none shows his body of that room.
 - The Feast has a new goal (the rule thread's THREE KINDS, tested there with three text players: changed what I wanted 8, 7, 6; fun 7, 7, 7). The old sentence about beaten blows crossing the table is gone; every older Feast number in this file belongs to it. 300 fights at 20 against 20, sloppy 0.15: random 31, Strike when he can 27, one turn ahead 44, planner 54, 7 to 9 exchanges. Weak spots: random is a little above half a planner, the fight is short, and health sometimes ends it before the goal does. No player has seen it on the screen.
+
+## Goals (25 December, later): the Nave, the Kiln and the Feast
+These three no longer change numbers, they change how you win. Everything above about their old sentences is history. The goals come from the rule thread (/mnt/project-files/2.0-rules/GOALS.md). Health stays in all three; who loses by the goal keeps it on the bar (`R.Rooms.keepHp`).
+
+| Fight | Sentence | Health you, he; sloppy | random / Strike when he can / planner | Exchanges (short, middle, long) | Ends by the goal |
+|---|---|---|---|---|---|
+| 1 Nave | A Strike does not hurt, it pushes one step (two if it would hit for 4 or more). A landed Guard takes one step back. No step left: out of the door | 16, 16; 0.6 (measured at 0.4) | 38 / 25 / 64 | 6, 11, 14 | 51% |
+| 3 Kiln | Two heavy blows of one kind in a row win. Heavy is 3 or more | 20, 20; 0.45 | 35 / 31 / 60 | 6, 10, 14 | 52% |
+| 5 Feast | A landed blow takes the dish of its kind. All three dishes win | 26, 26; 0.15 | 36 / 23 / 53 | 4, 11, 16 | 75% |
+
+The first Feast of this family (each collects his own three kinds) was played on the screen by three fresh Claude players: changed what I wanted 8, 8, 7, fun 5, 6, 5, and two of three fights were over in 4 or 5 exchanges with no way back. With shared dishes a planner who is a dish or more behind still wins about 4 in 10.
+A Strike in the Nave shows PUSH and the steps in place of its hit (`face` in the sentence, read by `R.Hud.hand`).

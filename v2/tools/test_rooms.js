@@ -6,16 +6,20 @@ function ok(c, what) { n++; if (!c) { bad++; console.log('FAIL ' + what); } }
 const nf = (s, o) => Rule.newFight(Object.assign({ sentence: s }, o || {}));
 let F, res, i;
 
-// the Nave
-F = nf('nave', { room: { stones0: 2 } });
-res = Rule.resolve(F, 'G', F.r.slots.findIndex(s => s.k === 'S'));
-ok(res.won === 'p' && F.room.stones.r === 1 && F.room.stones.p === 3, 'nave: the loser steps back a stone, the winner gains it');
-ok(Rule.live(F, 'r') === 6 && F.r.thrown === 0 && Rule.live(F, 'p') === 5, 'nave: the loser holds six again, the winner does not');
-ok(Rule.tieWinner(F, 'S') === 'r', 'nave: an even tie goes to the one with fewer stones behind him');
-Rule.resolve(F, 'S', F.r.slots.findIndex(s => s.k === 'F'));
-ok(F.room.stones.r === 0 && !F.over, 'nave: no stone left is not yet the door');
-res = Rule.resolve(F, 'F', F.r.slots.findIndex(s => s.k === 'G'));
-ok(F.over && F.over.winner === 'p' && F.room.out === 'r' && F.over.finisher === 'F', 'nave: losing with no stone left is the door, and the blow is the ending');
+// the Nave: a Strike pushes, a landed Guard takes one step back, no step left is the door
+const at = k => F.r.slots.findIndex(s => s.k === k && !s.spent), NV = Rule.sentences.nave;
+F = nf('nave');
+ok(F.room.steps.p === 3 && F.room.steps.r === 3 && NV.face(F, { k: 'S', w: 3 }).n === 1 && NV.face(F, { k: 'S', w: 4 }).n === 2 && NV.face(F, { k: 'G', w: 4 }) === null, 'nave: a Strike shows the steps it pushes, the others their hit');
+res = Rule.resolve(F, 'S', at('F'));
+ok(res.won === 'p' && F.r.hp === F.r.max && F.room.steps.r === 2, 'nave: a landed Strike pushes one step and does not hurt');
+res = Rule.resolve(F, 'F', at('G'));
+ok(res.dmg === 2 && F.room.steps.r === 2, 'nave: a Feint hurts and pushes nobody');
+res = Rule.resolve(F, 'F', at('S'));
+ok(res.won === 'r' && F.room.steps.p === 2 && F.p.hp === F.p.max, 'nave: he pushes you');
+res = Rule.resolve(F, 'G', at('S'));
+ok(F.room.steps.p === 3 && res.dmg === 4, 'nave: a landed Guard hurts and takes one step back');
+F = nf('nave'); F.pot = 4; F.room.steps.r = 2; res = Rule.resolve(F, 'S', at('F'));
+ok(F.over && F.over.winner === 'p' && F.over.finisher === 'S' && F.room.full === 'p' && F.room.hp === F.r.max, 'nave: a push of two with two steps left is the door, whatever health is left');
 
 // the Bell Tower: "The bell keeps one landed blow two exchanges, then lands it again, or on its thrower if it is beaten."
 const hs = (F, k) => F.r.slots.findIndex(s => s.k === k && !s.spent);
@@ -99,10 +103,10 @@ if (!F.over) {
 }
 
 // every room: random play always ends, state stays plain JSON, and peek leaves F untouched
-for (const s of ['nave', 'bell', 'wake', 'feast', 'moon']) {
+for (const s of ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon']) {
   const rng = R.RNG.create(R.RNG.hash(s));
   for (let g = 0; g < 60; g++) {
-    F = nf(s, { room: s === 'nave' ? { stones0: 2 } : {} });
+    F = nf(s, { room: {} });
     while (!F.over && F.turn < 400) { const l = Rule.legal(F, 'p'), m = Rule.legal(F, 'r'), a = l[rng.int(l.length)], b = m[rng.int(m.length)], before = JSON.stringify(F); Rule.peek(F, a, b); if (JSON.stringify(F) !== before) { ok(false, s + ': peek changed the fight'); break; } Rule.resolve(F, a, b); }
     ok(!!F.over, s + ': a fight of random blows ends');
     ok(JSON.stringify(JSON.parse(JSON.stringify(F))) === JSON.stringify(F), s + ': the state is plain JSON');
