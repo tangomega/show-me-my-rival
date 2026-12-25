@@ -194,6 +194,7 @@
       sc.held = false;
       if (sc.picking && !sc.cardLines) {
         var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
+        if (!k && sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a form's own thing to tap while you choose (the liar: call the cloth)
         if (k && k === sc.pressed && sc.choice === null) { sc.choice = k; return; }
         sc.pressed = null; return;
       }
