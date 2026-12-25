@@ -23,6 +23,7 @@
   var st = null, AR = { y: 0, h: 0 };
   var ACT = { souls: 40, k: 0.55, karma: { heat: 1, time: 1, trust: 0, step: 2, broken: null, found: false, lying: false, sign: null, signs: [] } };
 
+  var SWAP = {}; for (var ak in ACT) SWAP[ak] = ACT[ak]; SWAP.swap = true;      // the two bodies trade places: you give the beating, he takes it (the end of the hunt)
   function audio(f) { try { if (R.Audio) f(R.Audio); } catch (e) { /* no sound is not a fault */ } }
   function pummel(on) { audio(function (A) { if (A.pummel) A.pummel(on); }); }
 
@@ -53,7 +54,7 @@
     var E = R.Engine, s = stage(), was = { cover: sc.cover, hud: sc.hud, update: sc.update, picking: sc.picking, line: sc.line, shake: E.shake }, SH = { mag: 0, t: 0, dur: 1 }, warm = 8, T = { q: false, held: null, pin: false, skip: true, t0: 0, jump: false }, out, inked = false;
     HS.busy = true; HS.state = 'in';
     try {
-      s.setAct(8, ACT); s.skip = false;
+      s.setAct(8, o.swap ? SWAP : ACT); s.skip = false;
       if (o.flip) { s.p.x = s.p.px = 130; s.r.x = s.r.px = 50; s.p.flip = true; s.r.flip = false; }
       R.Hands7.bare(s, !!o.bare); R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
       sc.picking = false; sc.line = null; sc.hud = false; sc.taps = 0;
@@ -120,7 +121,7 @@
     o = o || {}; n = n | 0; if (n < 0 || n > 5) n = 0;
     var times = shown[n] = (shown[n] || 0) + 1, flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
     var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
-    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip }, function* (s, T) {
+    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap }, function* (s, T) {
       var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
       if (ask) {
         res.braced = false;

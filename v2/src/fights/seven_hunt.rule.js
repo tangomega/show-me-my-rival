@@ -9,9 +9,9 @@
   function room(o) { return o; }
   R.Hunt = R.Hunt || {};
   //   1 the stair: your Strikes hurt him (the only stage with his health in it: it teaches the chase)
-  //   2 three doors: land the kind on each      3 the road: pay him back what he beat you with, twice
-  //   4 bare hands: the same kind twice, two knots      5 the road: doors and debts by turns
-  //   6 the road, three debts, a step gone with each      7 bare hands: a door, a knot, a debt
+  //   2 three doors: land the kind on each            3 the road: pay him back what he beat you with, twice
+  //   4 bare hands: only a win at 1 step counts, so let him come      5 the road again: a door, a debt, a lure, a step gone with each
+  //   6 bare hands at one step: every loss is a beating           7 the hunt turns: he runs, you catch him twice
   // Everywhere: caught costs 18 and you run to the far end; a tap in time makes it 12. Nothing is torn.
   var C = { braced: 12, beat: 18 };
   function goal(plan, o) { var r = { plan: plan, braced: C.braced, beat: C.beat }, k; for (k in o) r[k] = o[k]; return r; }
@@ -19,10 +19,10 @@
     { sentence: 'hunt.walk',  fight: 'hunt1', hpR: 12, room: room({ gap: 2, gapStart: 2, gapMax: 3, braced: 12, beat: 18, teach: 1 }) },
     { sentence: 'hunt.doors', fight: 'hunt2', hpR: 12, room: goal('GFS', { gapStart: 2, gapMax: 2 }) },
     { sentence: 'hunt.debt',  fight: 'hunt3', hpR: 12, room: goal('DD', { gapStart: 2, gapMax: 3, breaks: 1 }) },
-    { sentence: 'hunt.grip',  fight: 'hunt4', hpR: 12, room: goal('TT', { gapStart: 2, gapMax: 2 }) },
-    { sentence: 'hunt.mixed', fight: 'hunt5', hpR: 12, room: goal('GDFD', { gapStart: 2, gapMax: 2 }) },
-    { sentence: 'hunt.debt2', fight: 'hunt6', hpR: 12, room: goal('DDD', { gapStart: 3, gapMax: 3, breaks: 1 }) },
-    { sentence: 'hunt.all',   fight: 'hunt7', hpR: 12, room: goal('GTD', { gapStart: 2, gapMax: 2, window: 0.6, press: 0.55 }) }
+    { sentence: 'hunt.lure',  fight: 'hunt4', hpR: 12, room: goal('LL', { gapStart: 2, gapMax: 2 }) },
+    { sentence: 'hunt.mixed', fight: 'hunt5', hpR: 12, room: goal('GDL', { gapStart: 3, gapMax: 3, breaks: 1 }) },
+    { sentence: 'hunt.face',  fight: 'hunt6', hpR: 12, room: goal('LL', { gapStart: 1, gapMax: 1 }) },
+    { sentence: 'hunt.turn',  fight: 'hunt7', hpR: 12, room: goal('CC', { gapStart: 3, gapMax: 3, window: 0.6, press: 0.55 }) }
   ];
   // In the hunt his blows do no damage, so the six endings weigh on the beating instead: every second kill makes it 1 dearer.
   R.Seven.form('hunt', { steps: R.Hunt.STEPS, echo: function (plan, out) {

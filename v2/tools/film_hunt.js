@@ -30,6 +30,7 @@ async function film(b, what) {
     if (!HS || !HS.ready()) return { err: 'R.HuntShow is not ready: ON ' + (HS && HS.ON) + ', W ' + E.W };
     shot('BEFORE hud ' + sc.hud);
     const fall = what[0] === 'f', n = fall ? 0 : +what[0], o = { short: what[1] === 's', pin: what[1] === 'p', brace: !fall && what[1] !== 'p', window: 0.6 };
+    if (what.indexOf('w') > 0) { o.swap = true; o.brace = false; }
     const hp0 = sc.F.p.hp, k0 = k; let tO = null, tapped = false, pinT = null, mid = null;
     if (!(fall ? HS.demo('fall', { m: what[1] }) : HS.demo(n, o))) return { err: 'demo would not start' };
     while (HS.busy && k - k0 < 4000) {

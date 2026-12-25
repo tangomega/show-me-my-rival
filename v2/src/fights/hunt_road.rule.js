@@ -37,7 +37,7 @@
     L.push(far ? 'CAUGHT AT 0: LOSE ' + r.beat + (r.gapMax > 1 ? ' AND RUN' : '') : 'CAUGHT AT 0: ' + r.beat + ', HE IS AT ' + r.land);
     if (r.braced < r.beat) L.push('TAP IN TIME: LOSE ONLY ' + r.braced);
     else if (!far) L.push('TAP IN TIME AND YOU RUN');
-    if (r.fresh) L.push(r.fresh > 1 ? 'ONE KIND LEFT: A NEW HAND' : 'YOUR LAST KIND: A NEW HAND');
+    if (r.fresh) L.push(r.fresh > 1 ? 'ONE KIND LEFT: A NEW HAND' : 'AT 1 KIND YOU GET ALL 6 BACK');
     L.push(kind === 'road' ? 'EACH HIT BREAKS ' + st(r.breaks) + ' OFF' : kind !== 'hands' && r.gapStart === 1 && r.gapMax > 1 ? 'STAIR OF ' + r.gapMax + '. HE STARTS AT 1' : (kind === 'hands' ? 'THE SASH IS ' : 'THE STAIR IS ') + st(r.gapMax) + ' LONG');
     return L;
   }
@@ -153,5 +153,5 @@
     return out;
   }
   R.Hunt = R.Hunt || {};
-  R.Hunt.press = press; R.Hunt.TEXT = TEXT; R.Hunt.SUB = R.Rule.sentences['hunt.walk'].sub; R.Hunt.lines = function (F) { var s = R.Rule.sentenceOf(F); return s && s.linesFor ? s.linesFor(F) : null; }; R.Hunt.kinds = { 'hunt.steps': 'steps', 'hunt.walk': 'steps', 'hunt.road': 'road', 'hunt.hands': 'hands', 'hunt.doors': 'steps', 'hunt.debt': 'road', 'hunt.grip': 'hands', 'hunt.debt2': 'road', 'hunt.mixed': 'road', 'hunt.all': 'hands' };
+  R.Hunt.press = press; R.Hunt.TEXT = TEXT; R.Hunt.SUB = R.Rule.sentences['hunt.walk'].sub; R.Hunt.lines = function (F) { var s = R.Rule.sentenceOf(F); return s && s.linesFor ? s.linesFor(F) : null; }; R.Hunt.kinds = { 'hunt.steps': 'steps', 'hunt.walk': 'steps', 'hunt.road': 'road', 'hunt.hands': 'hands', 'hunt.doors': 'steps', 'hunt.debt': 'road', 'hunt.grip': 'hands', 'hunt.lure': 'hands', 'hunt.mixed': 'road', 'hunt.face': 'hands', 'hunt.turn': 'turn' };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
