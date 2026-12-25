@@ -120,9 +120,10 @@
     // straight down on the flowers: one shadow, growing
     function above(D, cam, s, x, y) {
       var i, p, c, px; D.fill('mid');
-      for (p = [], i = 0; i < CLOAK.length; i += 2) p.push(x + CLOAK[i] * s, y + CLOAK[i + 1] * s); D.poly(p, 'ink');
-      for (i = 0; i < 110; i++) {
-        p = at(cam, (i * 0.7549 % 1) * 196 - 6, (i * 0.5698 % 1) * 256 - 6); px = D.px()[M.max(0, M.min(H - 1, M.round(D.Y(p[1])))) * W + M.max(0, M.min(W - 1, M.round(D.X(p[0]))))];
+      for (p = [], i = 0; i < CLOAK.length; i += 2) p.push(x + CLOAK[i] * s, y + CLOAK[i + 1] * s); D.poly(p, 'ink'); D.line(x + 40 * s, y + 24 * s, x + 74 * s, y + 104 * s, 4 * s, 'ink'); D.line(x + 34 * s, y + 36 * s, x + 54 * s, y + 28 * s, 4 * s, 'ink');   // and the sword it holds over its head: a man falling, not an animal
+     
+      for (i = 0; i < H * 0.46; i++) {
+        p = at(cam, (i * 0.7549 % 1) * 196 - 6, (i * 0.5698 % 1) * (H + 16) - 6); px = D.px()[M.max(0, M.min(H - 1, M.round(D.Y(p[1])))) * W + M.max(0, M.min(W - 1, M.round(D.X(p[0]))))];
         c = px === D.pal.ink ? 'mid' : 'mask'; px = hash(i + 900) > 0.45 ? 3 : 2; D.box(p[0] - px, p[1], px, px - 1, c); D.box(p[0] + 1, p[1] + 1, px, px - 1, c); D.box(p[0] - 1, p[1] - px - 1, px, px - 1, c);
       }
     }

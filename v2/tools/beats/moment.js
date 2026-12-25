@@ -1,4 +1,4 @@
-// looks at a staged moment without a browser. node v2/tools/beats/moment.js out.png <bell|wake|moon> [ending S|G|F] [zoom]   (out.rgb: a film, 180 x 240 at 30 a second)
+// looks at a staged moment without a browser. node v2/tools/beats/moment.js out.png <bell|wake|moon> [ending S|G|F] [zoom] [height, 330 = a whole phone screen]   (out.rgb: a film at 30 a second)
 'use strict';
 const path = require('path'), fs = require('fs'), root = path.resolve(__dirname, '../../..'), dir = path.join(root, 'v2/src/beats');
 globalThis.RIVAL = globalThis.RIVAL || {}; require(path.join(root, 'v2/src/art/mask.js')); for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) require(path.join(dir, f));
@@ -7,7 +7,7 @@ const PAL = {   // the rooms' own colours (v2/src/fights/<room>.js)
   bell: { paper: '#bcc6d6', mid: '#5f6b8c', ink: '#10131e', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#d7a544', edge: '#10131e' },
   wake: { paper: '#d8d3c3', mid: '#8c897b', ink: '#15130f', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#e4b24e', edge: '#15130f' },
   moon: { paper: '#e2c8b6', mid: '#a4655b', ink: '#160c0f', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#b3312b', edge: '#160c0f' } };
-const [out, room = 'bell', ending = '', zoom = '1'] = process.argv.slice(2), W = 180, H = 240;
+const [out, room = 'bell', ending = '', zoom = '1', high = '330'] = process.argv.slice(2), W = 180, H = +high;
 const st = B.stage({ W, H, form: room, place: { pal: PAL[room], back: d => { d.fill('paper'); d.floor('ink'); } } });
 const shots = B.moments[room]({ ending: ending || null, W, H }), r = st.reel(shots), pics = [];
 console.log(room, shots.length, 'drawings,', r.sec.toFixed(2), 's', r.cues.map(c => c.name + '@' + c.t.toFixed(2)).join(' '));

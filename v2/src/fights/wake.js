@@ -36,7 +36,7 @@
         x = 0; d.poly([x - 14, 0, x + 14, 0, x + 18, 62, x + 8, 84, x - 8, 84, x - 18, 62], 'ink'); d.poly([x - 10, 4, x + 10, 4, x + 13, 60, x + 6, 78, x - 6, 78, x - 13, 60], 'mid'); d.box(x - 1, 30, 3, 34, 'accent'); d.box(x - 7, 52, 15, 3, 'accent');
       },
       // after it: whoever carries the coffin has it on his back, in every drawing
-      under: function (d, w) { if (WK.after && WK.F) { var you = WK.F.room.holder === 'p'; R.Beats.after.wake.carried(d, you ? w.you : w.he, you ? 1 : -1, WK.end); } }
+      under: function (d, w) { if (WK.after && WK.view) { var you = WK.view.room.holder === 'p'; R.Beats.after.wake.carried(d, you ? w.you : w.he, you ? 1 : -1, WK.end); } }
     },
     draw: function (g, sc) {
       var y = strip(g, sc), h = sc.view.room.holder;
@@ -47,8 +47,8 @@
       if (c && c.n >= 5) { sc.say(c.to === 'r' ? 'THE COFFIN SWINGS OUT OF THE GRAVE: ' + c.n : 'HE SWINGS THE COFFIN: ' + c.n, 1.3); sfx('deathblow'); R.Engine.shake(5, 0.4); yield 1; }
       else if (c) { sc.say(c.to === 'r' ? 'NOW HE CARRIES IT' : 'NOW YOU CARRY IT', 1); yield 0.7; }
       else if (res.won && !res.over) { sc.say((res.won === 'p' ? 'A BARE HAND: 1. HE STILL CARRIES IT' : 'A BARE HAND: 1. YOU STILL CARRY IT'), 1); yield 0.7; }
-      // it swings out of the grave when YOU land it: at a blow of 5 or more, or the first one after he is at half
-      if (!res.over && c && c.to === 'r' && (c.n >= 5 || half(sc)) && breakOpen(WK, sc, 'THE STRAP COMES DOWN. THEY ALL LOOK UP')) yield* X.moment(WK, sc, 'wake', 2.6, swing);
+      // it swings out of the grave when YOU land it: at a blow of 4 or more, or once he has lost a third (waiting for half, some fights ended without it)
+      if (!res.over && c && c.to === 'r' && (c.n >= 4 || sc.F.r.hp * 3 <= sc.F.r.max * 2) && breakOpen(WK, sc, 'THE STRAP COMES DOWN. THEY ALL LOOK UP')) yield* X.moment(WK, sc, 'wake', 2.6, swing);
     }
   });
 
