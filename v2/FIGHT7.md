@@ -99,3 +99,17 @@ return ['BEING CAUGHT COSTS 3 MORE.']; } })`. The lines returned are the ones on
 
 A page you turned stays turned until fight 7 is over, also after a fall (`run.seven.mine`, `R.Book.keep`). A returning
 room says why it is back: its name, then YOU KILLED / SPARED / BETRAYED HIM HERE.
+
+## Every won stage pays
+
+A won stage plays one scene before the next one begins. The frame passes `won = { n, of, size, form, step, room, ending, blow }`:
+`n` of `of` stages, `size` 0..1 (0 the first stage, 1 the last), `blow` the kind that put him down. Use `size` so that every
+scene is bigger than the one before it.
+
+- A form draws its own: `R.Seven.form(id, { won: function* (sc, over, won) {...} })`, or as held drawings
+  `R.Beats.moments.win_<form> = function (won) { return shots; }` (won also has W and H). `won` hook first, then the drawings,
+  then the plain `R.Beats.moments.win`.
+- A returning room closes with `R.Beats.moments.shut_<room>` (nave, tower, kiln, wake, feast), then the tear shuts.
+- The last stage has the form's own last scene (`outro`), and that is the biggest of all.
+- Drawings are full screen, 3 to 7 seconds, cues `break land ring cut hush`; a tap skips after a third. After it the place
+  should show that it happened (your look can read `R.Game.run.seven.n`).
