@@ -138,16 +138,17 @@
         d.floor('ink');
       }
     },
-    // the Cruel: no light of its own. One white door a long way off. Every room that breaks in leaves another door, nearer
+    // the Cruel: black, a floor line, doors far off, nothing else. Here the fighters are the light ones.
+    // Every room that breaks in leaves another door, nearer; the last one stands open
     cruel: {
-      pal: { paper: '#5a1116', mid: '#33090c', ink: '#070304', blade: '#ffffff', mask: '#ffffff', red: '#e8222c', accent: '#f1ece0', edge: '#070304', gone: '#000000' },
+      pal: { paper: '#0b0a10', mid: '#1b1a24', ink: '#d9d2bc', blade: '#ffffff', mask: '#ffffff', red: '#b3202a', accent: '#8c8a99', edge: '#0b0a10', gone: '#f4f1e6', line: '#34323f' },
       back: function (d, cam, n) {
-        d.fill('paper'); d.box(-600, -40, 1200, 62, 'mid', 0.25);
-        d.box(-6, 8, 9, 30, 'accent', 0.25);
-        if (n > 0) { d.box(-92, 2, 17, 58, 'ink', 0.45); d.box(-90, 2, 13, 54, 'accent', 0.45); }
-        if (n > 1) { d.box(96, 0, 30, 98, 'ink', 0.7); d.box(99, 0, 24, 94, 'accent', 0.7); }
-        if (n > 2) { d.box(-44, 0, 60, 190, 'ink', 0.9); d.box(-39, 0, 50, 184, 'gone', 0.9); }   // the last one stands open, and there is nothing in it
-        d.floor('ink');
+        d.fill('paper');
+        d.box(-58, 34, 3, 9, 'accent', 0.25); d.box(-6, 36, 3, 8, 'accent', 0.25); d.box(40, 34, 2, 6, 'accent', 0.25); d.box(86, 35, 4, 10, 'accent', 0.25);
+        if (n > 0) d.box(-92, 2, 13, 54, 'accent', 0.45);
+        if (n > 1) d.box(98, 0, 24, 94, 'accent', 0.7);
+        if (n > 2) { d.box(-44, 0, 60, 190, 'accent', 0.9); d.box(-39, 0, 50, 184, 'gone', 0.9); }   // and in its light they are hard to see
+        d.floor('mid'); d.box(-900, -1, 1800, 1, 'line');
       }
     }
   };
