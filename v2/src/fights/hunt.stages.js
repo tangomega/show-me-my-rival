@@ -23,7 +23,9 @@
   // The stage's rule in its own words, read when it is shown: the sentence's `name` and `lines`, or (older) `text` and `sub`.
   function rules(F, def) {
     var s = sentence(F.sentence), name = s.name || (def && def.title) || TITLE[kindOf(F)] || '', lines = [], i, t;
-    if (s.lines && s.lines.length) { for (i = 0; i < s.lines.length && i < 8; i++) lines.push(String(typeof s.lines[i] === 'function' ? s.lines[i](F) : s.lines[i])); }
+    var own = null; try { own = s.linesFor ? s.linesFor(F) : null; } catch (e) { own = null; }
+    if (own && own.length) lines = own.slice(0, 8).map(String);
+    else if (s.lines && s.lines.length) { for (i = 0; i < s.lines.length && i < 8; i++) lines.push(String(typeof s.lines[i] === 'function' ? s.lines[i](F) : s.lines[i])); }
     else { try { t = s.textOf ? s.textOf(F) : s.text; } catch (e) { t = s.text; } if (t) lines.push(String(t)); if (s.sub) lines.push(String(s.sub)); }
     return { name: String(name), lines: lines };
   }
