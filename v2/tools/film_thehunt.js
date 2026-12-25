@@ -1,0 +1,39 @@
+// Dev-only: plays the Hunt (v2/hunt.html) on a stepped clock and lays its pictures on a sheet. node v2/tools/film_thehunt.js key=value ...
+//   out=/tmp/x.png   stage=1..5   seed=7   every=6 (a picture every so many 1/60 s)   from=0 to=20 (seconds of play that go on the sheet)   cols=12   size=180x360   x=1 (picture scale, 2 for looking closely)
+//   play=SF,GG,R    the turns: your blow, his blow (his is forced); R or RS: you run from his S. After the last one the page stops.   bot=1: a simple bot plays on to the end of the stage
+//   set='{"open":["S"],"hp":4,"swords":1}'   changes the state before the first turn (held: "S" puts him on the ground)
+//   quick=1   skips the opening and the card      frames=1  writes single pictures out-0001.png instead of a sheet
+//   video=1   writes out.mp4 (no sound), 60 pictures a second
+'use strict';
+const cp = require('child_process'), fs = require('fs'), path = require('path'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright');
+const o = { out: '/tmp/hunt.png', stage: '1', seed: '7', every: '6', from: '0', to: '20', cols: '12', size: '180x360', x: '1', play: '', set: '', quick: '', bot: '', frames: '', video: '', page: path.resolve(__dirname, '../hunt.html') };
+for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || !(a.slice(0, i) in o)) { console.error('unknown: ' + a); process.exit(1); } o[a.slice(0, i)] = a.slice(i + 1); }
+(async () => {
+  const b = await pw.chromium.launch(), [w, h] = o.size.split('x').map(Number), p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +o.x }), errs = [];
+  p.on('pageerror', e => errs.push(e.stack || e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.addInitScript(s0 => { let s = s0; window.__now = 1000; window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Date.now = () => 1.7e12 + window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, +o.seed * 77 + 1);
+  await p.goto('file://' + o.page + '?seed=' + o.seed + '&stage=' + o.stage); await p.waitForTimeout(200);
+  await p.evaluate(o => {
+    const R = RIVAL, sc = R.Scenes.hfight, D = window.D = { k: 0, n: 0, pics: [], end: false, log: [], play: o.play ? o.play.split(',') : [], stopAt: 0 };
+    R.HuntGame.log = r => D.log.push([(D.k / 60).toFixed(1), (r.p || 'run') + ':' + r.r, r.won, r.ev.join('+'), 'hp ' + sc.F.hp + ' swords ' + sc.F.swords + (sc.F.both ? ' mine ' + sc.F.mine : '')].join(' '));
+    if (o.quick) for (const id in R.HuntMoves.enter) R.HuntMoves.enter[id] = function* () { yield 0.01; };
+    const setUp = () => { if (!o.set) return; const q = JSON.parse(o.set); for (const k in q) sc.F[k] = q[k]; sc.shed(); if (q.held) sc.stage.held = true; sc.view = R.Hunt.clone(sc.F); };
+    window.tick = () => { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; R.Engine.paused = false; if (f) f(window.__now); D.k++;
+      if (R.Engine.sceneName !== 'hfight') { if (D.n && !D.stopAt) D.stopAt = D.k + 60; }
+      else if (sc.cardLines && sc.taps === 0 && (o.quick || D.k % 90 === 0)) sc.key('x');
+      else if (sc.choosing) { if (D.k % 60 === 0) sc.key(o.play.slice(-1) || 'S'); }
+      else if (sc.picking && sc.choice === null && !D.wait) { D.wait = o.quick ? 6 : 40; if (!D.n) setUp(); }
+      else if (D.wait && --D.wait === 0) { const t = D.play[D.n]; let c; if (t) { c = t[0] === 'R' ? 'run' : t[0]; if (t[1]) sc.F.now.k = t[1]; } else if (o.bot) { const N = R.Hunt, F = sc.F; let best = -99; for (const k of N.kinds(F.p.hand)) { let v = 0; for (const j of N.kinds(F.r.hand)) v += N.value(F, k, j); v += Math.random(); if (v > best) { best = v; c = k; } } } else { if (!D.stopAt) D.stopAt = D.k + 45; return; }
+        D.n++; if (c !== 'run' && !(sc.F.p.hand[c] > 0)) sc.F.p.hand[c] = 1; if (!(sc.F.r.hand[sc.F.now.k] > 0)) sc.F.r.hand[sc.F.now.k] = 1; sc.choice = c; }
+      if (D.stopAt && D.k >= D.stopAt) D.end = true; };
+    window.shot = () => { const g = document.getElementById('game'), c = document.createElement('canvas'); c.width = innerWidth * o.x; c.height = innerHeight * o.x; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(g, 0, 0, c.width, c.height); return c; };
+    window.run = (n, every, from, to) => { const out = []; for (let i = 0; i < n && !D.end && D.k < to; i++) { tick(); if (D.k >= from && D.k % every === 0) { const c = shot(); if (o.frames || o.video) out.push(c.toDataURL('image/jpeg', 0.92)); else D.pics.push([c, D.k]); } } return { out, end: D.end || D.k >= to, k: D.k }; };
+    window.sheet = () => { const C = +o.cols, a = D.pics, W = a[0][0].width + 3, H = a[0][0].height + 11, c = document.createElement('canvas'); c.width = W * Math.min(C, a.length); c.height = H * Math.ceil(a.length / C); const x = c.getContext('2d'); x.fillStyle = '#444'; x.fillRect(0, 0, c.width, c.height); x.font = '10px monospace'; x.fillStyle = '#ff0'; a.forEach((q, i) => { x.drawImage(q[0], (i % C) * W, Math.floor(i / C) * H + 11); x.fillText((q[1] / 60).toFixed(2), (i % C) * W + 2, Math.floor(i / C) * H + 9); }); return c.toDataURL('image/png'); };
+  }, o);
+  const every = o.video ? 1 : +o.every, base = o.out.replace(/\.\w+$/, ''); let r, n = 0, ff = null;
+  if (o.video) ff = cp.spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', '60', '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p', '-crf', '16', base + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
+  do { r = await p.evaluate(([n, e, f, t]) => run(n, e, f, t), [120, every, +o.from * 60, +o.to * 60]); for (const u of r.out) { const d = Buffer.from(u.split(',')[1], 'base64'); if (ff) { if (!ff.stdin.write(d)) await new Promise(q => ff.stdin.once('drain', q)); } else fs.writeFileSync(base + '-' + String(++n).padStart(4, '0') + '.jpg', d); } } while (!r.end && errs.length < 6);
+  if (ff) { ff.stdin.end(); await new Promise(q => ff.on('close', q)); }
+  else if (!o.frames) fs.writeFileSync(o.out, Buffer.from((await p.evaluate(() => sheet())).split(',')[1], 'base64'));
+  console.log((await p.evaluate(() => D.log)).join('\n')); console.log('played ' + (r.k / 60).toFixed(1) + ' s, errors: ' + (errs.length ? errs.slice(0, 3).join('\n').slice(0, 1500) : 'none')); await b.close(); process.exit(errs.length ? 1 : 0);
+})();
