@@ -4,7 +4,7 @@
   var X = R.Rooms, NAME = X.NAME, strip = X.strip, evs = X.evs, sfx = X.sfx, breakOpen = X.breakOpen, half = X.half, fresh = X.fresh, tick = X.tick;
   var BT = {};
   // The bell tears loose: it hangs, the rope parts, and then it is the floor, with the tower going past.
-  function fall(g, r, u, D) {
+  function tearLoose(g, r, u, D) {
     var cx = r.x + r.w / 2, i, top = r.y, h = r.h, drop = u < 0.3 ? 0 : (u - 0.3) / 0.7, by = top + h * (0.3 + 0.3 * Math.min(1, drop * 3)), sw = u < 0.3 ? Math.sin(u * 40) * 6 * (1 - u / 0.3) : 0;
     D.rect(g, r.x, top, r.w, h, 2);
     for (i = 0; i < 10; i++) { var y = top + ((i * 53 + (drop > 0 ? -drop * 900 : 0)) % h + h) % h; D.rect(g, r.x + 2, y, 16, 9, 4); D.rect(g, r.x + r.w - 18, y + 20, 16, 9, 4); }   // the tower's stones, going up past them
@@ -17,7 +17,7 @@
 
   R.Fights.add({
     id: 'bell', name: 'THE BELL TOWER', sentence: 'bell', row: 2, hpR: 24, sloppy: 0.5, depth: 3, music: 'bell', fallbackMusic: 'boss',
-    enter: fresh(BT), update: tick(BT), moment: fall,
+    enter: fresh(BT), update: tick(BT), moment: tearLoose,
     look: {
       look: 'bell', form: 'bell',
       pal: { paper: '#bcc6d6', mid: '#5f6b8c', ink: '#10131e', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#d7a544', edge: '#10131e' },
@@ -76,12 +76,12 @@
         sfx('seal', { vol: 0.9 }); sfx(fall.what === 'rang' ? 'hit' : 'clang', { vol: 1, pitch: 0.7 }); R.Engine.shake(2 + Math.min(4, n >> 1), 0.3);
         v[who].hp -= n; v.room.bell = null;
         yield 1.5;
-        if (who === 'r' && !res.over) {   /* the first time the bell lands on HIM: your blow again, or his own turned by you */ tore = breakOpen(BT, sc, 'ONE BLOW HAS RUNG TWICE. THE BELL TEARS LOOSE'); if (tore) { sfx('deathblow'); yield* X.scene(BT, sc, 3.2, fall); } }
+        if (who === 'r' && !res.over) {   /* the first time the bell lands on HIM: your blow again, or his own turned by you */ tore = breakOpen(BT, sc, 'ONE BLOW HAS RUNG TWICE. THE BELL TEARS LOOSE'); if (tore) { sfx('deathblow'); yield* X.scene(BT, sc, 3.2, tearLoose); } }
       }
       sc.view = sc.def.view ? sc.def.view(F) : F;
       if (res.over) return;
       if (hung) { sc.say((hung.side === 'p' ? 'YOUR ' : 'HIS ') + NAME[hung.k] + ' HANGS IN THE BELL: ' + hung.dmg, 1.2); sfx('seal', { vol: 0.5 }); yield 1.1; }
-      if (!tore && half(sc)) { if (breakOpen(BT, sc, 'THE ROPE GIVES. THE BELL TEARS LOOSE')) { sfx('deathblow'); yield* X.scene(BT, sc, 3.2, fall); } }
+      if (!tore && half(sc)) { if (breakOpen(BT, sc, 'THE ROPE GIVES. THE BELL TEARS LOOSE')) { sfx('deathblow'); yield* X.scene(BT, sc, 3.2, tearLoose); } }
     }
   });
 
