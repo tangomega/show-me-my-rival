@@ -3,7 +3,7 @@
 (function (R) {
   'use strict';
   var E;
-  var ORDER = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon', 'hunt1'];
+  var ORDER = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon', 'seven'];
   function seed() { return ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0; }
   function zero() { return { S: 0, G: 0, F: 0 }; }
 
@@ -37,7 +37,7 @@
       if (run.fight >= run.order.length) {
         run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
         R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
-        E.go('card', { head: 'HE IS DOWN', lines: ['THIS IS AS FAR AS THE FIRST PLAYABLE GOES.', 'ONE ROOM AND THE FIRST STAGE OF THE HUNT, ON THE NEW RULE.'], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        E.go('card', { head: 'HE IS DOWN', lines: ['SIX ROOMS AND THE ONE WHO WAITED.', 'WHAT YOU DID: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
         return;
       }
       G.save(); G.fire();
