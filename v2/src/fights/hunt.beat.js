@@ -99,7 +99,7 @@
       for (;;) {
         r = gen.next(); if (r.done) break;
         w += +r.value > 0 ? +r.value : 0.001;
-        while (w > 0 && !stop) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; ctl.t = t; stop = ctl.jump ? ctl.jump(t) : null; }
+        while (w > 0 && !stop) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; ctl.t = t; if (ctl.until && t >= ctl.until) return; stop = ctl.jump ? ctl.jump(t) : null; }
         if (!stop) continue;
         if (s.fast) s.fast(true); E.timeScale = 1; n = 0; ctl.jumped = true;
         while (n++ < 4000 && !stop(t)) {
@@ -119,10 +119,10 @@
 
   HS.beat = function* (sc, n, o) {
     o = o || {}; n = n | 0; if (n < 0 || n > 5) n = 0;
-    var times = shown[n] = (shown[n] || 0) + 1, flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
+    var times = o.swap ? 1 : (shown[n] = (shown[n] || 0) + 1), flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
     var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
     yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap }, function* (s, T) {
-      var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
+      var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false, until: o.until || 0 }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
       if (ask) {
         res.braced = false;
         b = c.brace = { window: o.window || 0.6, wind: o.wind === undefined ? 0.8 : o.wind, asked: function () { var a = T.q; T.q = false; return a; }, done: function (ok) { res.braced = !!ok; } };
@@ -133,13 +133,14 @@
       // beating that asks nothing) goes to its end. A beating not seen before is played in full.
       ctl.jump = function () {
         if (!T.jump) return null; T.jump = false;
+        if (o.swap) return ctl.t > 2 ? never : null;                                        // your own beating of him: past it whenever you like
         if (!was) return null;
         if (b && !b.past) return function () { return !!(b.winding || b.open || b.past); };
         return never;
       };
       try { yield* drive(s, s.beat(n, c), ctl); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); } finally { pummel(false); T.held = null; HS.brace = null; }
       res.skipped = !!ctl.jumped; res.sec = E.time - t0;
-      if (!res.skipped && res.sec >= 3) mark(n);
+      if (!res.skipped && res.sec >= 3 && !o.swap) mark(n);
       if (pin && !o.dead) {                                                            // the ground counts: one press in time (never inside quick)
         var kick = false; T.pin = true; T.q = false; T.skip = false; E.timeScale = 1; pummel(2);
         try { kick = (yield* R.Pin7.create(s).play({ kick: function () { kick = true; return true; }, asked: function () { var a = T.q; T.q = false; return a; }, dead: !!o.pinDead, fair: true, breath: o.breath > 0 ? o.breath : undefined, stand: function () { HS.pinAt = E.time; } })) === true || kick; } finally { T.pin = false; pummel(false); }

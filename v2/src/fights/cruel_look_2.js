@@ -1,15 +1,15 @@
 // SHOW ME MY RIVAL 2.0 - the Cruel, stage 2: IT IS DOWN ON ITS HANDS, AND IT DOES NOT WALK.
-// It stands low, bent far over, the hole of its head near your height. It never moves smoothly: it holds dead
+// It has no legs any more: it is a back, a neck and an arm on the floor, the hole of its head near your height. It never moves smoothly: it holds dead
 // still, and between two frames it is somewhere nearer. Nothing of it breathes or trembles. The one wrong thing:
 // every few seconds its head hangs straight down off its neck for a moment, and then it is not. Contract: CRUEL_LOOKS.md
 (function (R) {
   'use strict';
-  var BACK = 18, LOW = { lean: 0.78, crouch: 0.8, reach: 0 }, TICK = 2.9, WRONG = 0.22;
+  var BACK = 18, LOW = { lean: 0.62, crouch: 1.42, reach: 0 }, TICK = 2.9, WRONG = 0.22;
   var MAP = {
     idle: LOW, ready: LOW,
-    windS: { lean: 0.78, crouch: 0.8, reach: -0.45 }, windG: { lean: 0.78, crouch: 0.8, reach: -0.45 }, windF: { lean: 0.78, crouch: 0.8, reach: -0.45 },
-    hitS: { lean: 0.78, crouch: 0.8, reach: 1 }, hitG: { lean: 0.78, crouch: 0.8, reach: 1 }, hitF: { lean: 0.78, crouch: 0.8, reach: 1 },
-    recoil: { lean: 0.05, crouch: 0.62, reach: -0.25 }, stagger: { lean: 0.3, crouch: 0.86, reach: 0 }
+    windS: { lean: 0.62, crouch: 1.42, reach: -0.45 }, windG: { lean: 0.62, crouch: 1.42, reach: -0.45 }, windF: { lean: 0.62, crouch: 1.42, reach: -0.45 },
+    hitS: { lean: 0.62, crouch: 1.42, reach: 1 }, hitG: { lean: 0.62, crouch: 1.42, reach: 1 }, hitF: { lean: 0.62, crouch: 1.42, reach: 1 },
+    recoil: { lean: -0.35, crouch: 1.42, reach: -0.25 }, stagger: { lean: 0.1, crouch: 1.42, reach: 0 }
   };
   // the far doors: three close together, low and to the left, and the bone one alone
   var DOORS = [[22, 0.47, 3, 7], [31, 0.48, 2, 7], [37, 0.47, 2, 7], [151, 0.4, 4, 10]];
@@ -28,7 +28,7 @@
     },
     body: function (g, o, st) {
       var f = fxOf(st), he = st.he;
-      o.still = true; o.lag = 0; o.x += BACK;                                       // nothing of it breathes, nothing trails
+      o.still = true; o.lag = 0; o.x += BACK; if (!f.legs) o.legs = false;                                       // nothing of it breathes, nothing trails
       if (f.pose) o.pose = f.pose; else if (typeof he.pose === 'string' && MAP[he.pose]) o.pose = MAP[he.pose];
       if (f.wrong > 0) { R.Under.draw(g, f.alt || (f.alt = other(st.rec)), o); return false; }
     },
@@ -52,9 +52,10 @@
     // The standing thing goes down in four held drawings: bent double, then the legs go, then the hand, then it is nearer.
     become: function* (sc, st) {
       var f = fxOf(st), he = st.he;
-      f.wrong = 0; f.hops = null; he.x = he.home; he.lag = 0;
+      f.wrong = 0; f.hops = null; he.x = he.home; he.lag = 0; f.legs = true;
       f.pose = { lean: 0, crouch: 0, reach: 0 }; yield 0.55;
       f.pose = { lean: 1.0, crouch: 0, reach: 0 }; sfx('guard_break', { vol: 0.5, pitch: 0.42 }); yield 0.75;        // it is bent double, and its legs have not noticed
+      f.legs = false; f.pose = { lean: LOW.lean, crouch: 0.2, reach: 0 }; yield 0.5;                 // there are no legs. It has not fallen yet
       f.pose = { lean: LOW.lean, crouch: LOW.crouch, reach: -0.45 }; sfx('guard_break', { vol: 0.4, pitch: 0.36 }); yield 0.6;       // the legs are gone, one arm is up
       f.pose = { lean: LOW.lean, crouch: LOW.crouch, reach: 0 }; sfx('guard_break', { vol: 0.6, pitch: 0.3 }); yield 0.7;   // the hand is down
       he.x = he.home - 6; yield 0.45;                                 // and it is nearer

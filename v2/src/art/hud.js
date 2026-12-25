@@ -16,12 +16,12 @@
   function his(g, view, lag, rule, o) {
     var D = R.D, s = view.r.slots, KS = ['S', 'G', 'F'], i, j;
     D.rect(g, 0, 0, 180, 16, NIGHT);
-    bar(g, 5, 5, 60, view.r.hp, view.r.max, lag, RED);
+    bar(g, 5, 5, 44, view.r.hp, view.r.max, lag, RED);
     for (i = 0; i < 3; i++) {
-      var k = KS[i], x = 102 + i * 26, n = 0;
+      var k = KS[i], x = 84 + i * 33, n = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) n++;
       D.icon(g, k, x, 2, n ? BONE : EDGE);
-      if (n && rule && !(o && o.number === false) && rule.live(view, 'r') === 1) { for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) R.Font.draw(g, String(rule.weight(view, 'r', j) + (view.pot || 0)), x + 11, 4, BONE); continue; }   // his last blow: the one number that decides whether you let go
+      if (n && rule && !(o && o.number === false)) { var hv = -1; for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) hv = Math.max(hv, rule.weight(view, 'r', j)); R.Font.draw(g, String(Math.max(0, hv) + (view.pot || 0)), x + 21, 4, BONE); }   // what that kind of his hits for now: players took 5 where their own button said 3
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + 10 + m * 5, s[j].spent ? 8 : 4, 3, s[j].spent ? 2 : 7, s[j].spent ? EDGE : s[j].from ? BONE : RED); m++; }   // a blow he still holds is a red tally; one of yours in his hand is bone
     }
   }
@@ -67,10 +67,10 @@
     o = o || {};
     for (i = 0; i < lines.length; i++) { var w = R.Font.wrap(lines[i], rect.w - 28); for (var j = 0; j < w.length; j++) wrapped.push({ s: w[j], head: i === 0 && o.head }); wrapped.push(null); }
     wrapped.pop(); n = wrapped.length;
-    var h = n * lh + 22 + (o.tap ? 10 : 0), y = rect.y + Math.round((rect.h - h) / 2);
+    var h = n * lh + 22, y = rect.y + Math.round((rect.h - h) / 2);
     D.rect(g, rect.x + 8, y + 2, rect.w - 12, h, NIGHT); D.rect(g, rect.x + 6, y, rect.w - 12, h, NIGHT); D.rect(g, rect.x + 7, y + 1, rect.w - 14, h - 2, BONE);
     for (i = 0; i < n; i++) if (wrapped[i]) R.Font.draw(g, wrapped[i].s, rect.x + (rect.w >> 1), y + 8 + i * lh, wrapped[i].head ? RED : NIGHT, { align: 'center' });
-    if (o.tap) R.Font.draw(g, 'TAP', rect.x + (rect.w >> 1), y + h - 13, 7, { align: 'center' });   // inside the card, never over the fighters
+    if (o.tap) R.Font.draw(g, 'TAP', rect.x + (rect.w >> 1), y + h + 4, 7, { align: 'center' });
   }
   R.Hud = { his: his, yours: yours, hand: hand, hitTest: hitTest, card: card, bar: bar };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

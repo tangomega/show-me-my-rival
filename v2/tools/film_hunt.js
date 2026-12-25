@@ -44,15 +44,18 @@ async function film(b, what) {
     }
     const sec = (k - k0) / 60; for (let i = 0; i < 20; i++) tick();
     shot('AFTER hud ' + sc.hud + ' cover ' + !!sc.cover);
+    // Does it show a picture at all? The share of the pictures in between in which at least 1 pixel in 20 is not near black.
+    const mids = fr.slice(1, -1), lit = mids.filter(([q]) => { const d = q.getContext('2d').getImageData(0, 0, q.width, q.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) n++; return n > d.length / 80; }).length / Math.max(1, mids.length);
     const cols = 11, w = E.W, h = E.H, c = document.createElement('canvas'); c.width = cols * (w + 3); c.height = Math.ceil(fr.length / cols) * (h + 3); const g = c.getContext('2d'); g.font = '11px monospace';
     fr.forEach(([q, l], i) => { const x = i % cols * (w + 3), y = (i / cols | 0) * (h + 3); g.drawImage(q, x, y); g.fillStyle = '#000'; g.fillRect(x, y, w, 13); g.fillStyle = '#fd8'; g.fillText(l.slice(0, 26), x + 2, y + 10); });
-    return { url: c.toDataURL('image/jpeg', 0.85), sec, size: c.width + 'x' + c.height, H: E.H, last: HS.last, busy: HS.busy, mid, after: { cover: !!sc.cover, hud: sc.hud, picking: sc.picking, update: sc.update === R.Scenes.fight.update, hp: [hp0, sc.F.p.hp] }, window: tO, seen: fall ? null : HS.seen(n) };
+    return { lit, url: c.toDataURL('image/jpeg', 0.85), sec, size: c.width + 'x' + c.height, H: E.H, last: HS.last, busy: HS.busy, mid, after: { cover: !!sc.cover, hud: sc.hud, picking: sc.picking, update: sc.update === R.Scenes.fight.update, hp: [hp0, sc.F.p.hp] }, window: tO, seen: fall ? null : HS.seen(n) };
   }, [what, EVERY, TAP === 'none' || TAP === 'early' ? TAP : +TAP, PRESS]);
   await p.close();
   if (r.err || err) { console.log(what, 'FAILED', r.err || '', err); return false; }
   const f = path.join(out, 'hunt_' + what + (TAP !== 0.25 && !/^f|p$/.test(what) ? '_tap' + TAP : '') + (HH !== 330 ? '_h' + HH : '') + '.jpg'); fs.writeFileSync(f, Buffer.from(r.url.split(',')[1], 'base64'));
-  console.log(f, r.size, r.sec.toFixed(1) + ' s', r.busy ? 'NEVER ENDED' : '', 'E.H ' + r.H, 'window at ' + (r.window === null ? '-' : r.window.toFixed(2)), 'out ' + JSON.stringify(r.last), 'mid ' + JSON.stringify(r.mid), 'after ' + JSON.stringify(r.after), 'seen ' + r.seen);
-  return !r.busy && r.after.hud && !r.after.cover && r.after.picking;
+  console.log(f, 'lit ' + Math.round(r.lit * 100) + '%', r.size, r.sec.toFixed(1) + ' s', r.busy ? 'NEVER ENDED' : '', 'E.H ' + r.H, 'window at ' + (r.window === null ? '-' : r.window.toFixed(2)), 'out ' + JSON.stringify(r.last), 'mid ' + JSON.stringify(r.mid), 'after ' + JSON.stringify(r.after), 'seen ' + r.seen);
+  if (r.lit < 0.5) console.log(what, 'BLACK: only ' + Math.round(r.lit * 100) + '% of its pictures show anything');
+  return r.lit >= 0.5 && !r.busy && r.after.hud && !r.after.cover && r.after.picking;
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true });

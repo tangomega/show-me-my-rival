@@ -25,10 +25,16 @@
   }
 
   // The stage: the interface of R.Stage0.stage, with the thing in the Rival's place.
-  function stage(o, rec, step) {
+  // Which looks a stage has. A Cruel fight has three or four stages of its own: the last is always look 5 (it no longer
+  // fits), the first turns from 1 into 2 at half its health, and what lies between is 3 and 4, in one stage or in two.
+  function looksOf(step, last, own) { return last ? [5] : step <= 1 ? [1, 2] : own <= 3 ? [3, 4] : step === 2 ? [3] : [4]; }
+  function ownStages() { var run = R.Game && R.Game.run, p = run && run.seven && R.Seven && R.Seven.of && R.Seven.of(run.seven.endings); return p ? p.stages.filter(function (s) { return s.kind !== 'slip'; }) : []; }
+  function* quicken(gen, k) { for (var r = gen.next(); !r.done; r = gen.next()) yield typeof r.value === 'number' ? r.value * k : r.value; }
+
+  function stage(o, rec, step, li) {
     var W = o.W, H = o.H, t = 0, floorY = Math.round(H * 0.84), big = 1 + 0.07 * ((step || 1) - 1), doors = Math.max(1, DOORS.length - ((step || 1) - 1)), grow = ((step || 1) - 1) * 3;      // each stage it stands closer, and a door has gone out
     var you = { who: 'p', pose: 'idle', x: 40, home: 40, cols: YOU, flash: 0 };
-    var he = { pose: 'idle', x: W - 54, home: W - 54, flash: 0, lag: 0, up: 7, fx: {} }, look = (R.CruelLooks && R.CruelLooks[step || 1]) || {};
+    var he = { pose: 'idle', x: W - 54, home: W - 54, flash: 0, lag: 0, up: 7, fx: {} }, look = (R.CruelLooks && R.CruelLooks[li || step || 1]) || {};
     var seq = null, seqT = 0, shake = 0, num = null, riv = { mode: 'cling', k: null, flash: 0 }, hang = null;
     var st = { W: W, H: H, you: you, he: he, floorY: floorY, far: 1, t: 0, riv: riv, step: step || 1, rec: rec, big: big, busy: false };
     function mv(phase, x) { if (look.move) look.move(st, phase, x); }      // a look may change where and how it moves (he.x, he.pose, he.fx)
@@ -84,7 +90,7 @@
       else if (riv.mode === 'hold' && !seq) {
         rival(g, it.hand.x + 3, it.hand.y - 7, it.hand.x + 16, Math.min(y + floorY, it.hand.y + 14), t, 0);
         if (riv.k) { D.icon(g, riv.k, it.hand.x - 2, it.hand.y - 24, 18); D.line(g, it.hand.x - 4, it.hand.y - 16, it.hand.x + 7, it.hand.y - 26, 18, 2); }
-      } else rival(g, it.chest.x + 6, it.chest.y + 4, it.chest.x + 14, it.chest.y + 30, t, 0);
+      } else rival(g, Math.min(x + W - 16, it.chest.x + 15), it.chest.y + 2, Math.min(x + W - 6, it.chest.x + 25), it.chest.y + 28, t, 0);      // on its back, never before its chest: there it reads as a wound
       if (hang) {                                                     // the wound that waits
         R.Font.draw(g, String(hang.n), yo.head.x + 2, yo.head.y - 44, 19, { align: 'center', scale: 3 });
       }
@@ -101,9 +107,26 @@
       busy: function () { return !!seq; },
       rival: function (mode, k) { riv.mode = mode; riv.k = k || null; },
       hang: function (n) { hang = n ? { n: n } : null; },
-      setLook: function (l) { look = l || {}; },
+      setLook: function (l) { look = l || {}; he.fx = {}; },
       flashRival: function () { riv.flash = 0.12; }, shake: function (n) { shake = n; }
     };
+  }
+
+  // His last stage: would this side's next blow of the kind it landed last end it, on the turn that comes?
+  function ends(F, side) {
+    var k = F.room.row && F.room.row[side]; if (!k || R.Rule.legal(F, side).indexOf(k) < 0) return null;
+    return R.Rule.weight(F, side, R.Rule.slotOf(F, side, k)) + F.pot >= 3 ? k : null;
+  }
+  // The threat, said loudly: the kind each has landed last, and what the same again would do. It beats while it is live.
+  function rows(g, sc) {
+    var D = R.D, F = sc.F, q = F.room && F.room.row, r = sc.rect, on = Math.floor(R.Engine.time * 3) % 2;
+    if (!q || F.over || !sc.picking) return;
+    function tag(k, right, t, c) {
+      var x = right ? r.x + r.w - 14 : r.x + 4, y = right ? r.y + 3 : r.y + sc.stage.st.floorY + 3, w = t.length * 5;
+      D.rect(g, right ? x - w - 4 : x - 2, y - 2, w + 18, 14, 1); D.icon(g, k, x, y, c); R.Font.draw(g, t, right ? x - 3 : x + 13, y + 2, c, { align: right ? 'right' : 'left' });
+    }
+    if (q.r) { var e = ends(F, 'r'); tag(q.r, true, e ? 'AGAIN: YOU FALL' : R.Cruel.pinOf(F) === q.r ? 'HELD BACK' : 'NOT THIS TURN', e ? (on ? 19 : 10) : 7); }
+    if (q.p) { var m = ends(F, 'p'); tag(q.p, false, m ? 'AGAIN: IT FALLS' : 'NOT THIS TURN', m ? (on ? 23 : 10) : 7); }
   }
 
   // what the Rival does on the turn that comes: holds a kind back, only hangs on, or lies dark
@@ -112,6 +135,8 @@
     if (sc.stage.rival) sc.stage.rival(!on ? 'dark' : pin ? 'hold' : 'cling', pin);
     try { R.Audio.sour((6 - R.Cruel.left(F)) * 1.5 + (on ? 0 : 1)); } catch (e) { /* no music is not a fault */ }      // the room sinks with every turn he has lost
     var live = 0, i; for (i = 0; i < F.p.slots.length; i++) if (!F.p.slots[i].spent) live++;
+    if (F.room.row) sc.stage.st.threat = !!ends(F, 'r');              // its head hangs in over you for as long as its next blow could end you
+    if (ends(F, 'r')) return 'ITS NEXT ' + WORD[F.room.row.r] + ' ENDS YOU';
     if (live === 1) return 'YOUR LAST BLOW MUST BE THROWN';          // where any other fight would let you drop your last blow
     var wy = R.Cruel.why(F);
     return pin ? 'THE MASK HOLDS BACK ITS ' + WORD[pin] : wy === 'dark' ? 'TURN ' + ROMAN[F.r.thrown % 6] + ' IS DARK: THE MASK IS DOWN' : wy === 'tired' ? 'THE MASK IS TOO TIRED THIS TURN' : 'TOO FEW BLOWS LEFT TO HOLD ONE';
@@ -218,13 +243,24 @@
     sc.cover = null; sc.hud = true;
   }
 
+  // It turns into another look, before your eyes. In full once, then shorter.
+  function* turnInto(sc, n) {
+    var nx = R.CruelLooks && R.CruelLooks[n], seen = R.Save.data.seen, was = seen['cruelLook' + n];
+    if (!nx || !nx.become) return;
+    sc.stage.setLook(nx); sc.stage.st.he.up = 7; sc.lookNow = n; seen['cruelLook' + n] = true;
+    sc.line = null; sc.hud = false;                                    // nothing else is in the picture while it changes
+    yield* quicken(nx.become(sc, sc.stage.st), was ? 0.4 : 1);
+    sc.hud = true;
+  }
+
   // A stage is won, and it is not over: it folds back down, joint by joint, and the mask climbs on.
   function* folds(sc) {
     var he = sc.stage.st.he, E = R.Engine, i;
     sc.stage.rival('none'); sc.say('IT FOLDS. IT IS NOT DONE'); yield 0.5;
     for (i = 6; i >= 2; i--) { var w = 0, from = he.up; while (w < 1) { yield 0; w += tk() * 6; he.up = from - Math.min(1, w) * (from - i); } he.up = i; sfx('guard_break', { vol: 0.5, pitch: 0.5 + i * 0.12 }); E.shake(1, 0.08); yield 0.12; }
-    var nx = R.CruelLooks && R.CruelLooks[sc.stage.st.step + 1];       // it becomes what it is in the next stage, before your eyes
-    if (nx && nx.become) { sc.stage.setLook(nx); sc.stage.st.step++; he.up = 7; yield* nx.become(sc, sc.stage.st); }
+    var own = ownStages(), here = sc.def.st && sc.def.st.stage, at = -1;
+    for (i = 0; i < own.length; i++) if (here && own[i].n === here.n) at = i;
+    if (at >= 0 && own[at + 1]) yield* turnInto(sc, looksOf(own[at + 1].step, at + 2 === own.length, own.length)[0]);       // it becomes what it is in the next stage, before your eyes
     sc.stage.rival('cling'); sfx('seal', { pitch: 0.5 }); yield 0.9;
   }
 
@@ -248,7 +284,8 @@
       if (!mine(sc)) return;
       sc.rec = recordOf();
       var stp = sc.def.st && sc.def.st.stage ? sc.def.st.stage.step || 1 : 1, run = R.Game.run, fs = run && run.seven && run.seven.form;
-      sc.stage = stage({ W: sc.rect.w, H: sc.rect.h }, sc.rec, stp);
+      var own = ownStages(); sc.looks = looksOf(stp, !!(sc.def.st && sc.def.ends), own.length || 4); sc.lookNow = sc.looks[0];
+      sc.stage = stage({ W: sc.rect.w, H: sc.rect.h }, sc.rec, stp, sc.lookNow);
       sc.line = setRival(sc);
       if (fs && fs.back > (fs.told || 0) && sc.F.turn === 0) { fs.told = fs.back; sc.line = 'ONE TURN OF THE MASK IS BACK'; }
     },
@@ -256,13 +293,15 @@
     update: function (sc) { if (mine(sc) && sc.picking && !sc.F.room.open) sc.F.room.ask = 1; },      // the real exchange waits for the player's answer
     on: function* (sc, res) {
       if (!mine(sc)) return;
+      if (res.twice) { sc.say(res.won === 'p' ? 'THE SAME BLOW TWICE. IT FALLS' : 'THE SAME BLOW TWICE. YOU FALL'); sfx('guard_break', { vol: 0.9, pitch: 0.4 }); R.Engine.shake(4, 0.3); yield 1; }
       if (res.offer && sc.F.room.open) yield* offer(sc, res);
       if (sc.F.over && sc.F.over.winner === 'p' && sc.def.ends === false) yield* folds(sc);
+      if (!sc.F.over && sc.looks[1] && sc.lookNow === sc.looks[0] && sc.F.r.hp <= sc.F.r.max / 2) { sc.stage.rival('none'); yield 0.3; yield* turnInto(sc, sc.looks[1]); }      // half its health is gone: it changes inside the stage
       if (!sc.F.over) { var l = setRival(sc); if (!sc.line || res.offer) sc.say(l); else { yield 0.5; sc.say(l); } }
     },
-    draw: function (g, sc) { if (sc.hud && (mine(sc) || (sc.def && sc.def.form === 'cruel'))) turns(g, sc); },
+    draw: function (g, sc) { if (sc.hud && (mine(sc) || (sc.def && sc.def.form === 'cruel'))) { turns(g, sc); if (mine(sc)) rows(g, sc); } },
     lost: function* (sc) { if (!mine(sc)) return; sc.stage.rival('dark'); sc.say('THE MASK IS DOWN. IT COMES'); yield 0.9; yield* finisher(sc); }
   });
-  R.CruelLooks = R.CruelLooks || {};      // step (1..7) -> look, see v2/src/fights/CRUEL_LOOKS.md
+  R.CruelLooks = R.CruelLooks || {};      // number (1..5) -> look; looksOf says which stage has which, see v2/src/fights/CRUEL_LOOKS.md
   R.CruelScreen = { stage: stage, rival: rival, tk: tk };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

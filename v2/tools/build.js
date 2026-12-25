@@ -2,7 +2,7 @@
 // repo root is not touched and nothing of 2.0 goes into it). Zero dependencies. Usage: node v2/tools/build.js [--out <path>]
 // What goes in, in this order:
 //   1. from the first game's src/: core/rng.js, art/palette.js, art/pix.js, art/font.js, art/fx.js, audio/*.js
-//      (audio.js first), core/engine.js. They are used as they are, under the same global RIVAL.
+//      (audio.js first), and v2/show/core/engine.js (a newer engine of the first game, with E.under, which the hunt's beatings need). They are used as they are, under the same global RIVAL.
 //      and, for the hunt, the lists SHOW_ART and SHOW_SCENES below (the first game's beatings, unchanged).
 //   2. from v2/src/: core/ (save.js, config.js, bus.js, rule.js, mind.js, then the rest), then every *.rule.js of
 //      fights/, book/, karma/ and record/, then art/, audio/, beats/, karma/, book/, record/, fights/ (the rest), scenes/, each alphabetical,
@@ -34,7 +34,7 @@ const SHOW_ART = ['art/sprites.js',                                             
 const SHOW_SCENES = ['scenes/_stage7.js', 'scenes/scene7_beat.js', 'scenes/scene7_fall.js', 'scenes/scene7_fall2.js', 'scenes/scene7_hands.js', 'scenes/scene7_hands2.js'];
 const show = !noShow;
 const files = [].concat(
-  ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js'].map(f => path.join(old, f)), show ? SHOW_ART.map(f => path.join(v2, 'show', f)) : [], oldAudio, [path.join(old, 'core/engine.js')],
+  ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js'].map(f => path.join(old, f)), show ? SHOW_ART.map(f => path.join(v2, 'show', f)) : [], oldAudio, [path.join(v2, 'show', 'core/engine.js')],
   show ? SHOW_SCENES.map(f => path.join(v2, 'show', f)) : [],
   CORE.map(f => path.join(src, 'core', f)), ls(path.join(src, 'core'), f => !CORE.includes(f)),
   ['fights', 'book', 'karma', 'record'].reduce((a, d) => a.concat(ls(path.join(src, d), f => f.endsWith('.rule.js'))), []),

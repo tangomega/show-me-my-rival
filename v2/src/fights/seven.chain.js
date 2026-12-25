@@ -19,6 +19,12 @@
       for (k in src) def[k] = src[k];
       def.form = S.plan.form; def.stage = S.n; def.sloppy = st.sloppy; def.depth = st.depth; def.ends = false; def.done = S.done; def.again = !!again;
       if (R.Seven.choose) { def.choose = function (F, rng, opts) { return R.Seven.choose(S.plan, F, rng, opts); }; def.view = function (F) { return R.Seven.view(S.plan, F); }; }      // his choice and what you may see go through the form, as in fights/seven.js
+      var fd = R.Seven.form(S.plan.form) || {}, n = S.n, of = S.plan.stages.length, own = def.outro;        // a won stage pays here too, as in fights/seven.js
+      if (st.stage.kind !== 'slip') def.outro = function* (sc, over) {
+        if (own) yield* own(sc, over);
+        if (n < of) { if (fd.won) yield* fd.won(sc, over, { n: n, of: of, size: (n - 1) / (of - 1), form: S.plan.form, step: st.stage.step, room: null, ending: st.stage.ending, blow: over.finisher }); }
+        else if (!own && R.Unmask && R.Unmask.play) { sc.hud = false; yield* R.Unmask.play(sc, { record: R.Under.record(S.plan.endings) }); sc.hud = true; }
+      };
       R.Fights.all['seven.live'] = def;                                        // the same fight, with the chain's own ending
       S.stage = st; S.entry = S.entry && again ? S.entry : { hp: st.opts.p.hp, max: st.opts.p.max, marks: st.opts.p.marks, tears: st.opts.p.tears };
       var kind = st.stage.kind === 'slip' ? 'A SLIP: ' + String(st.stage.room).toUpperCase() : R.HuntStages && S.plan.form === 'hunt' ? R.HuntStages.title(def) : (def.name || '');

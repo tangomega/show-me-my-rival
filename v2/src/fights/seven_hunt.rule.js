@@ -22,7 +22,7 @@
     { sentence: 'hunt.lure',  fight: 'hunt4', hpR: 12, room: goal('LL', { gapStart: 2, gapMax: 2 }) },
     { sentence: 'hunt.mixed', fight: 'hunt5', hpR: 12, room: goal('GDL', { gapStart: 3, gapMax: 3, breaks: 1 }) },
     { sentence: 'hunt.face',  fight: 'hunt6', hpR: 12, room: goal('LL', { gapStart: 1, gapMax: 1 }) },
-    { sentence: 'hunt.turn',  fight: 'hunt7', hpR: 12, room: goal('CC', { gapStart: 3, gapMax: 3, window: 0.6, press: 0.55 }) }
+    { sentence: 'hunt.turn',  fight: 'hunt7', hpR: 12, room: goal('CC', { gapStart: 3, gapMax: 3, push: 2, window: 0.6, press: 0.55 }) }
   ];
   // In the hunt his blows do no damage, so the six endings weigh on the beating instead: every second kill makes it 1 dearer.
   R.Seven.form('hunt', { steps: R.Hunt.STEPS, echo: function (plan, out) {

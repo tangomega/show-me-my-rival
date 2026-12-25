@@ -1,13 +1,14 @@
 // SHOW ME MY RIVAL 2.0 - the Cruel, look of stage 5 (the last): IT NO LONGER FITS IN THE PICTURE.
-// It stands so close and so large that only its legs and hips are in the frame, the dark above them, their feet below your floor line, and one arm
-// that comes down from above the top edge to a hand on the ground between you. No doors. Nothing moves between
-// blows. Its blow: the arm is gone upward in one frame, and is down on you in one frame. Your blow lands on a leg.
+// It stands over you: three thin limbs come down out of the dark and go through the floor, one of them behind your
+// back, and one arm hangs from above the top edge to the ground. No body, no doors. Nothing moves between blows.
+// Its blow: the arm is gone upward in one frame, and is down on you in one frame. Your blow lands on the near limb.
 // The one wrong thing: now and then, held for a long moment, the rim and the hole of its head hang into the top of
-// the frame, right over you, far from where its body is. It is gone again in one frame.
+// the frame, right over you. It is gone again in one frame. In a fight with the goal "twice running" (st.threat) it
+// hangs there exactly while its next blow could end you.
 // Contract: CRUEL_LOOKS.md. State is in st.he.fx: { arm:'rest'|'up'|'down', jerk, on, at, n, grow }
 (function (R) {
   'use strict';
-  var S = 2.6, X = 146, DROP = 30, HAND = { x: 71, y: 7 }, HELD = 1.9, DARK = 34;
+  var S = 2.6, X = 146, DROP = 30, HAND = { x: 71, y: 7 }, HELD = 1.9;
   var GROW = [{ s: 1.28, x: 126, d: 0 }, { s: 1.42, x: 131, d: 6 }, { s: 2, x: 139, d: 16 }, { s: S, x: X, d: DROP }];
   var RIM = [[-8, -10], [1, -13], [9, -8], [10, 3], [6, 12], [-4, 13], [-9, 5]], MSK = [[-1, -7], [6, -6], [6, 4], [2, 9], [-1, 4]];
   function fx(st) {
@@ -25,6 +26,17 @@
     for (i = 0; i <= MSK.length; i++) { v = MSK[i % MSK.length]; pts.push(Math.round(cx - (v[0] * cs - v[1] * sn) * s), Math.round(cy + (v[0] * sn + v[1] * cs) * s)); }
     R.D.poly(g, pts, c);
   }
+  // Its limbs, from the dark down through the floor: [top x, knee x, knee y (share of the way), floor x, tone]. One is
+  // behind you: you stand under it. The one in front is what your blow lands on.
+  var LIMBS = [[52, 7, 0.53, 13, 11], [165, 176, 0.44, 160, 11], [148, 112, 0.6, 126, 10]];
+  function limbs(g, o, bx, by, fl, jerk, bent) {
+    var i, L, ky, kx, j, c, y0 = by - 6;
+    for (i = 0; i < 3; i++) {
+      L = LIMBS[i]; c = o.flat || L[4]; j = i === 2 ? jerk : 0; ky = Math.round(y0 + (fl - y0) * (L[2] + (bent ? 0.24 : 0))); kx = L[1] + j * 2 + (bent ? (i ? 7 : -5) : 0);
+      slab(g, bx + L[0] + j, y0, bx + kx, ky, 3.4, 2.2, c); slab(g, bx + kx, ky, bx + L[3], fl + 4, 2.2, 1.2, c); R.D.disc(g, bx + kx, ky, 4, c);
+    }
+    o.chest = { x: bx + LIMBS[2][1] + 4, y: by + 74 }; o.head = { x: bx + 90, y: by + 20 }; o.hand = o.chest;
+  }
   R.CruelLooks = R.CruelLooks || {};
   R.CruelLooks[5] = {
     back: function () {},                                              // no doors: nothing is far off any more
@@ -40,6 +52,7 @@
     },
     update: function (st) {
       var f = fx(st), quiet = !st.busy && !f.grow && st.he.pose === 'idle' && st.he.up >= 7;
+      if (st.threat !== undefined) { f.on = quiet && st.threat; return; }      // the goal of the last stage: it looks at you when its next blow could end you, and only then
       if (f.on && (!quiet || st.t >= f.end)) { f.on = false; f.n++; f.at = st.t + 9 + (f.n * 5) % 8; }
       else if (!f.on && quiet && st.t >= f.at) { f.on = true; f.end = st.t + HELD; }
     },
@@ -49,9 +62,11 @@
       if (!st.busy && typeof p === 'string' && p.indexOf('hit') === 0) arm = 'down';       // its blow hangs over you (the offer)
       o.x = bx + G.x + f.jerk; o.y = fl + G.d; o.s = s; o.still = true; o.lag = 0;
       if (st.he.up >= 7) { o.up = 6.4; if (p === 'idle' || p === 'ready' || st.busy || arm === 'down') o.pose = 'idle'; }   // it draws no arms of its own; the legs stay where they are
-      R.Under.draw(g, st.rec, o);
+      var whole = st.he.up >= 7 && s === S;
+      if (whole) { limbs(g, o, bx, by, fl, f.jerk, !st.busy && (p === 'kneel' || p === 'down' || p === 'stagger')); }
+      else R.Under.draw(g, st.rec, o);
       if (st.he.up >= 7) {                                             // the arm, from wherever its shoulder is, above the top edge
-        sh = { x: o.chest.x, y: o.chest.y };
+        sh = whole ? { x: bx + 104, y: by - 40 } : { x: o.chest.x, y: o.chest.y };
         if (arm === 'up') h = { x: sh.x - 30, y: Math.min(sh.y, by) - 40 * s };
         else if (arm === 'down' && o.to) h = { x: Math.round(o.to.x) + 1, y: Math.round(o.to.y) - 11 };
         else h = { x: bx + HAND.x + f.jerk, y: fl + HAND.y };
@@ -69,7 +84,6 @@
     },
     front: function (g, x, y, W, H, t, st) {
       var f = fx(st);
-      if (!f.grow || f.grow.s === S) R.D.rect(g, x - 8, y, W + 16, DARK, 1);                   // the dark comes lower than the top edge: nothing above its hips is shown
       if (!f.grow || f.grow.s === S) { R.D.rect(g, x - 8, y + st.floorY, W + 16, 1, 4); R.D.rect(g, x - 8, y + st.floorY + 1, W + 16, H - st.floorY - 1, 2); }      // the floor is drawn over its feet: its legs go down through it, and it has no feet
       if (f.on && st.youAt) head(g, Math.round(st.youAt.head.x) + 9, y + 19, S, -0.55, 10);   // it looks. Over you, not over its legs
     },

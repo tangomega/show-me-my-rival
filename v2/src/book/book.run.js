@@ -4,7 +4,7 @@
 // The screens of the book are book.scene.js. (This file is book.run.js so that the build, which is alphabetical,
 // puts it after book.rule.js.)
 //   data.book = { run: B (see book.rule.js), carry:[kinds for the next run], ever:{ wrote, turned, burnt, runs },
-//                 owed: health a burnt page still costs at the next fight, lean: { up, down } | null chosen at the last fire, sure: sure hits of this run's last fight }
+//                 owed: health a burnt page still costs at the next fight, lean: { up, down } | null, the standing lean, sure: sure hits of this run's last fight }
 (function (R) {
   'use strict';
   var Book = R.Book, NAME = R.NAME, S;
@@ -29,7 +29,10 @@
     held: function (k) { return ['HE HAS READ YOUR ' + NAME[k], 'HIS ' + NAME[Book.answer(k)] + ' HITS ' + R.Cfg.book.page + ' HARDER']; },
     warn: 'HE WRITES',                                // on a button whose blow would be written if it lands
     fire: ['BURN A PAGE?', 'YOU START THE NEXT FIGHT 2 DOWN'], keep: 'KEEP THEM', burn: 'BURN IT', none: 'HE HOLDS NO PAGE ON YOU',
-    banked: function (n) { return n === 1 ? '1 PAGE IS YOURS FOR FIGHT 7' : n + ' PAGES ARE YOURS FOR FIGHT 7'; },
+    won: function (n) {                                // pages you turned, and what each is for; only sureMax of them count
+      var h = Math.min(n, R.Cfg.book.sureMax);
+      return ['YOU WON ' + n + (n === 1 ? ' PAGE FROM HIM' : ' PAGES FROM HIM'), 'IN FIGHT 7 HE STARTS ' + h * R.Cfg.book.sure + ' DOWN'];
+    },
     cash: function (n) { return n === 1 ? 'ONE PAGE: HE BELIEVED IT' : n + ' PAGES: HE BELIEVED THEM'; },
     carry: function (n) { return n === 1 ? 'HE TAKES 1 PAGE ALONG' : 'HE TAKES ' + n + ' PAGES ALONG'; }
   };
@@ -59,9 +62,10 @@
   B.on('fight.start', function (e) {
     if (!e || !e.F) return;
     var d = data(), last = e.fight === 7 || !!e.form;
+    var df = R.Fights && R.Fights.get(e.room); if (df && df.book === false) return;      // a fight without the book
     if (e.F.book) return;                               // a fight taken up again from the save has its book already
     Book.enter(d.run, e.F);
-    if (d.lean) { Book.lean(e.F, d.lean.up, d.lean.down); e.F.book.lean = { up: d.lean.up, down: d.lean.down }; }     // until the next fire
+    if (d.lean) { Book.lean(e.F, d.lean.up, d.lean.down); e.F.book.lean = { up: d.lean.up, down: d.lean.down }; }     // stands until it is aimed anew at a fire
     if (d.owed > 0) { e.F.book.owed = Math.min(d.owed, e.F.p.hp - 1); e.F.p.hp -= e.F.book.owed; }     // a burnt page: until this fight is won
     if (last && (!e.stage || e.stage === 1)) {          // the sure hits come again each time this stage begins again
       if (d.run.banked > 0) { e.F.book.cashed = Book.cash(d.run, e.F, null); d.sure = e.F.book.cashed.length; }

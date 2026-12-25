@@ -10,7 +10,7 @@
   'use strict';
   var S = R.Seven, NAME = { hunt: 'THE HUNT', duel: 'THE DUEL', liar: 'THE LIAR', cruel: 'THE CRUEL' };
   var ROOM = { nave: 'THE NAVE', tower: 'THE BELL TOWER', kiln: 'THE KILN', wake: 'THE WAKE', feast: 'THE FEAST', moon: 'THE BLOOD MOON' };
-  var WORD = { S: 'KILL', G: 'SPARE', F: 'BETRAY' }, ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  var DID = { S: 'KILLED', G: 'SPARED', F: 'BETRAYED' }, WORD = { S: 'KILL', G: 'SPARE', F: 'BETRAY' }, ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   // Plain places until the real ones are joined: three flat grounds and one accent, by form and by room.
   var PLACE = {
     hunt: { bg: [18, 16, 1], accent: 10 }, duel: { bg: [9, 27, 25], accent: 22 }, liar: { bg: [29, 28, 1], accent: 30 }, cruel: { bg: [2, 1, 1], accent: 17 },
@@ -76,8 +76,11 @@
       if (s.kind === 'last' || s.kind === 'beyond') yield* echo(sc, plan, s, st.echo);
     };
     def.outro = function* (sc, over) {
+      // A won stage pays: `won` says which it is and how far in, so that each can be bigger than the one before.
+      var won = { n: sv.n, of: plan.stages.length, size: plan.stages.length > 1 ? (sv.n - 1) / (plan.stages.length - 1) : 1, form: plan.form, step: s.step, room: slip ? s.room : null, ending: s.ending, blow: over.finisher };
+      if (slip) yield* reel(sc, 'shut_' + s.room, won, def.look);
       if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }
-      if (!slip && !lastOne && fx.won) yield* fx.won(sc, over);                              // the form's own beat for a won stage      // the tear shuts on him and leaves a scar
+      if (!slip && !lastOne) { if (fx.won) yield* fx.won(sc, over, won); else if (!(yield* reel(sc, 'win_' + plan.form, won, def.look))) yield* reel(sc, 'win', won, def.look); }                              // the form's own beat for a won stage      // the tear shuts on him and leaves a scar
       if (base && base.outro && lastOne) yield* base.outro(sc, over);                      // a form with its own last scene unmasks him itself
       else if (lastOne && R.Unmask && R.Unmask.play) { sc.hud = false; yield* R.Unmask.play(sc, {}); sc.hud = true; }      // every won fight 7 ends with the mask coming off
     };
@@ -86,6 +89,33 @@
   }
 
   var P7ROOM = { tower: 'bell' };
+  // A scene of held drawings over the whole screen (R.Beats.moments[id](won) -> shots, see beats/README.md). Cues: break, land,
+  // ring, cut, hush. A tap skips after a third. -> true if there was one to play.
+  function* reel(sc, id, won, look) {
+    var B = R.Beats, E = R.Engine, make = B && B.stage && B.moments && B.moments[id], full, tl, o, k, i = 0, t0, seen = 0, hud = sc.hud;
+    if (!make || !(sc.stage && sc.stage.reel)) return false;
+    o = { W: E.W, H: E.H }; for (k in won) o[k] = won[k];
+    full = B.stage({ W: E.W, H: E.H, place: look, form: (look && look.form) || undefined });
+    if (R.Karma && R.Karma.dress && R.Game && R.Game.run) R.Karma.dress(full, R.Game.run.endings);
+    tl = full.reel(make(o)); sc.hud = false; sc.line = null; sc.sayT = 0; sc.taps = 0;
+    sc.cover = function (g) { full.draw(g, 0, 0); };
+    t0 = E.time;
+    yield function () {
+      var t = E.time - t0; full.update(t - seen); seen = t;
+      while (i < tl.cues.length && tl.cues[i].t <= t) cue(tl.cues[i++].name, won.size);
+      return t >= tl.sec || (sc.taps > 0 && t > tl.sec / 3);
+    };
+    sc.cover = null; sc.hud = hud; sc.taps = 0; if (sc.stage.skip) sc.stage.skip();
+    return true;
+  }
+  function cue(n, size) {
+    var E = R.Engine, v = 0.7 + 0.3 * size;
+    if (n === 'break') { sfx('guard_break', { vol: v }); sfx('deathblow', { vol: v * 0.8 }); E.shake(3 + size * 3, 0.4); }
+    if (n === 'land') { sfx('deathblow', { vol: v }); sfx('hit', { vol: v, pitch: 0.55 }); E.shake(4 + size * 5, 0.6); }
+    if (n === 'ring') sfx('clang', { vol: v, pitch: 0.45 });
+    if (n === 'cut') sfx('whoosh_s', { vol: v, pitch: 0.6 });
+    if (n === 'hush') { try { if (R.Audio.duck) R.Audio.duck(0.15, 0.8); } catch (e) { /* no sound is not a fault */ } }
+  }
   // A slip in the real places: a white line where the last blow went, and the room stands on his side of it.
   function* slipIn(sc, place, s) {
     var E = R.Engine;
@@ -93,8 +123,18 @@
     sfx('whoosh_s', { pitch: 0.7 }); yield 0.1;
     place.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });
     sfx('guard_break', { vol: 1 }); sfx('deathblow', { vol: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12);
-    sc.say(ROOM[s.room], 0); yield 1.1; sc.line = null; sc.hud = true;
+    // The room's name, and why it is back: what you did to him there is not what you did most.
+    var T = { t: 0 }, r = sc.rect;
+    sc.cover = function (g) {
+      var D = R.D; D.rect(g, 0, 0, E.W, r.y, 1); D.rect(g, 0, r.y + r.h, E.W, E.H - r.y - r.h, 1);
+      R.Font.draw(g, ROOM[s.room], E.W >> 1, r.y + r.h + 14, 10, { align: 'center', scale: 2 });
+      if (T.t > 0.5) R.Font.draw(g, 'YOU ' + DID[s.ending] + ' HIM HERE', E.W >> 1, r.y + r.h + 40, 10, { align: 'center' });
+    };
+    while (T.t < 2.1) { yield 0; T.t += 1 / 60; if (T.t > 0.8 && sc.tapped()) break; }
+    sc.cover = null; sc.hud = true;
   }
+  // A page you turned is yours until fight 7 ends, not only until its stage does.
+  if (R.Bus) R.Bus.on('fight.start', function (e) { var sv = e && e.F && R.Game && R.Game.run && R.Game.run.seven; if (sv && sv.mine && R.Book && R.Book.keep) R.Book.keep(e.F, sv.mine); });
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
   // A slip: the arena is torn open along the line of the last blow and the room stands behind it.
   function* tear(sc, s) {
@@ -139,6 +179,7 @@
 
   function stageDone(over, ending, F) {
     var G = R.Game, E = R.Engine, run = G.run, sv = run.seven, plan = S.of(sv.endings);
+    if (R.Book && R.Book.pages) sv.mine = R.Book.pages(F).filter(function (p) { return p.st === 'turned'; }).map(function (p) { return p.k; });
     run.F = null; run.sealed = null; S.after(plan, sv.form, F);
     if (over.winner !== 'p') {
       if (sv.fallen !== sv.n) { sv.fallen = sv.n; sv.falls = 0; }

@@ -10,7 +10,7 @@
   var cur = null;                                  // the fight scene while one of these fights plays (for the place's own drawing)
   var seq = { last: -1, firsts: { 0: 1 }, catches: 0 };        // beatings across one fight 7: hunt1 opens with 0 (UP)
   var KIND = { 'hunt.steps': 'steps', 'hunt.walk': 'steps', 'hunt.road': 'road', 'hunt.hands': 'hands' };
-  var TITLE = { steps: 'THE STEPS', road: 'THE ROAD YOU BREAK', hands: 'BARE HANDS' };
+  var TITLE = { steps: 'THE STEPS', road: 'THE ROAD YOU BREAK', hands: 'BARE HANDS', turn: 'THE HUNT TURNS' };
   var MUSIC = [null, 'hunt1', 'hunt2', 'hunt3', 'hunt4', 'hunt5', 'hunt3', 'hunt5'];
   var PAL = { paper: '#e9e2cf', mid: '#a9a089', ink: '#141112', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#c8141c', edge: '#141112' };
 
@@ -71,7 +71,7 @@
     glyph(g, 12, fy, false);
     hx = m.gap <= 0 ? 19 : slabX(m, m.gap - 1) + (m.sw >> 1) - 3;
     glyph(g, hx, fy, true);
-    if (kind === 'hands') {                                                                      // the sash: slack inside its length, a straight line at it
+    if (kind === 'hands' && !(F.over && F.over.winner === 'p')) {                                                                      // the sash: slack inside its length, a straight line at it
       var taut = m.gap >= m.max || sc.pullT > 0, x0 = 17, x1 = hx - 1, ys = fy - 4;
       if (taut || x1 - x0 < 6) D.rect(g, x0, ys, Math.max(1, x1 - x0), sc.pullT > 0 ? 2 : 1, 18);
       else { D.line(g, x0, ys, (x0 + x1) >> 1, ys + 3, 18, 1); D.line(g, (x0 + x1) >> 1, ys + 3, x1, ys, 18, 1); }
@@ -88,9 +88,27 @@
   }
 
   // ---------------------------------------------------------------- the places in the move library's own pixels
-  function sun(d) { d.fill('paper'); d.disc(40, 132, 78, 'accent', 0.25); }
+  function won7() { return cur && cur.def ? Math.max(0, num(cur.def.stage, 1) - 1) : 0; }
+  // The sun wears every stage you have won: he went through it, and it stays broken.
+  var HOLES = [[8, 170, 9, 40], [74, 100, 12, -30], [44, 150, 14, 75], [2, 104, 11, 10], [80, 158, 15, -60], [38, 112, 17, 25]];
+  function scars(d, col) {
+    var i, j, h, a, n = Math.min(HOLES.length, won7());
+    for (i = 0; i < n; i++) {
+      h = HOLES[i]; var pts = [], q, l;
+      for (j = 0; j < 9; j++) { a = (h[3] + j * 40) * Math.PI / 180; q = h[2] * (0.5 + ((j * 5 + i * 3) % 7) * 0.09); pts.push(h[0] + Math.cos(a) * q, h[1] + Math.sin(a) * q); }
+      d.poly(pts, col, 0.25);
+      for (j = 0; j < 4; j++) { a = (h[3] + j * 97 + 20) * Math.PI / 180; q = h[2] * 0.6; l = h[2] * (1.5 + (j * 3 + i) % 3 * 0.5); d.line(h[0] + Math.cos(a) * q, h[1] + Math.sin(a) * q, h[0] + Math.cos(a + 0.15) * l * 0.7, h[1] + Math.sin(a + 0.15) * l * 0.7, 1.6, col, 0.25); d.line(h[0] + Math.cos(a + 0.15) * l * 0.7, h[1] + Math.sin(a + 0.15) * l * 0.7, h[0] + Math.cos(a - 0.05) * l, h[1] + Math.sin(a - 0.05) * l, 1, col, 0.25); }
+    }
+  }
+  function sun(d) { d.fill('paper'); d.disc(40, 132, 78, 'accent', 0.25); scars(d, 'paper'); }
+  // three gates up the stair, one for each door of the stage; an open one lets the sun through
+  function gates(d) {
+    var F = cur && (cur.goalSeen || cur.F), g = goalOf(F), i, x, y, n, open;
+    if (!g || !/^[SGF]+$/.test(F.room.plan)) return;
+    for (n = F.room.plan.length, i = 0; i < n; i++) { x = -26 + i * 52; y = 12 + i * 18; open = i < F.room.done; d.box(x - 17, y, 34, 50, 'ink', 0.5); if (open) d.box(x - 11, y, 22, 42, 'accent', 0.5); else { d.box(x - 1, y, 2, 42, 'mid', 0.5); d.box(x - 11, y + 20, 22, 2, 'mid', 0.5); } d.box(x - 22, y + 48, 44, 6, 'ink', 0.5); }
+  }
   var BACK = {
-    steps: function (d) { var i; sun(d); for (i = 0; i < 9; i++) d.box(-260 + i * 46, i * 15 - 8, 46 * (9 - i) + 400, 15, 'mid', 0.5); d.floor('ink'); },
+    steps: function (d) { var i; sun(d); for (i = 0; i < 9; i++) d.box(-260 + i * 46, i * 15 - 8, 46 * (9 - i) + 400, 15, 'mid', 0.5); gates(d); d.floor('ink'); },
     // the road, far off and high: one span for each step of it. A broken span is gone; its pier stands.
     road: function (d) {
       var sc = cur, m = sc ? room(sc) : { max: 5, road: 5 }, b = sc && sc.brk, i, x, n = m.road, w = Math.min(40, Math.floor(190 / n)), x0 = -n * w / 2, u;
@@ -102,7 +120,9 @@
       else if (b) { x = x0 + b.i * w; d.box(x, 100, w, 7, Math.floor(b.t * 20) % 2 ? 'blade' : 'mid', 0.4); }
       d.floor('ink');
     },
-    hands: function (d) { d.fill('paper'); d.disc(40, 132, 78, 'mid', 0.25); d.box(-400, 0, 800, 9, 'mid', 0.5); d.floor('ink'); }      // no red but the sash
+    hands: function (d) { d.fill('paper'); d.disc(40, 132, 78, 'mid', 0.25); scars(d, 'paper'); d.box(-400, 0, 800, 9, 'mid', 0.5); d.floor('ink'); },      // no red but the sash
+    // the hunt turned round: the sky is his blood red now and the broken sun is black
+turn: function (d) { d.fill('accent'); d.disc(40, 132, 78, 'mid', 0.25); scars(d, 'accent'); for (var i = 0; i < 9; i++) d.box(-420, i * 9 - 4, 460 - i * 46, 9, 'mid', 0.5); d.floor('ink'); }
   };
   // THE ROAD: you stand ON it. The deck of the viaduct under both of you, its piers going down into nothing, and behind
   // you the broken end with the drop. The far spans (above) still show which steps are left.
@@ -119,14 +139,15 @@
   };
   // the sash, from your sword hand to his empty one, over both bodies
   function sash(d, o) {
-    var sc = cur; if (!sc || !o.you || !o.he || !o.you.hand || !o.he.hand) return;
+    var sc = cur; if (!sc || sc.F.over && sc.F.over.winner === 'p' || !o.you || !o.he || !o.you.hand || !o.he.hand) return;
     var m = room(sc), a = o.you.hand, b = o.he.hand, taut = !sc.slack && (m.gap >= m.max || sc.pullT > 0), mx = (a[0] + b[0]) / 2, my;
     if (taut) d.line(a[0], a[1], b[0], b[1], sc.pullT > 0 ? 5 : 3, 'red');
     else { my = Math.max(4, Math.min(a[1], b[1]) - 10 - 8 * (sc.slack ? 2 : m.max - m.gap)); d.line(a[0], a[1], mx, my, 3, 'red'); d.line(mx, my, b[0], b[1], 3, 'red'); }
     d.disc(a[0], a[1], 3.6, 'red'); d.disc(b[0], b[1], 3.6, 'red');
   }
   function look(kind) {
-    var p = { look: 'steps', pal: PAL, back: BACK[kind] || BACK.steps };
+    var pal = PAL, q; if (kind === 'turn') { pal = {}; for (q in PAL) pal[q] = PAL[q]; pal.mid = '#6e0b10'; }
+    var p = { look: 'steps', pal: pal, back: BACK[kind] || BACK.steps };
     if (kind === 'hands') { p.bare = function () { return true; }; p.bareYou = p.bare; p.zoom = 1.16; p.over = sash; }      // no sword in either hand, a closer camera
     return p;
   }
@@ -166,9 +187,9 @@
     sc.beatLast = seq.last = n; return n;
   }
   // Which blow beat which, in one line, held before the cut to the beating.
-  function hasYou(res) {
+  function hasYou(res, turns) {
     var W = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, y = W[res.p.k], h = W[res.r.k];
-    return (res.p.k === res.r.k ? 'BOTH ' + y + '. THE TIE IS HIS' : 'HIS ' + h + ' BEAT YOUR ' + y) + '. HE HAS YOU';
+    return (res.p.k === res.r.k ? 'BOTH ' + y + '. THE TIE IS HIS' : 'HIS ' + h + ' BEAT YOUR ' + y) + (turns ? '. HE TURNS' : '. HE HAS YOU');
   }
   // Would a tap in time save you from a catch that kills? Asked of the rule itself, on a copy of the fight.
   function tapSaves(F) {
@@ -180,7 +201,7 @@
     for (j = 0; j < res.ev.length; j++) if (res.ev[j].t === 'tear' && res.ev[j].side === 'p') torn = res.ev[j].k;
     sc.gapShown = 0;                                                                                // he has you: no step is left
     seq.catches++;
-    sc.say(hasYou(res)); yield 0.6;                                                                 // which blow it was, before the picture is cut away
+    sc.say(hasYou(res, kind === 'turn')); yield 0.6;                                                                 // which blow it was, before the picture is cut away
     if (real()) {
       // A catch that kills is played too. The tap is asked only where the rule lets it change something.
       try { out = yield* R.HuntShow.beat(sc, n, { short: R.HuntShow.seen(n), bare: kind === 'hands', pin: ask && kind === 'hands', brace: ask && kind !== 'hands', breath: num(F.room.breath, 0), window: num(F.room.window, Math.max(0.4, 0.6 - 0.03 * (num(sc.def.stage, 2) - 1))) }); }
@@ -205,9 +226,10 @@
     var W = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, w = res.won, y = W[res.p.k], h = W[res.r.k], i, ev, back = 0, closer = 0, head, tail = '', lostP = 0;
     if (!w) return goalOf(sc.F) ? 'BOTH ' + y + ', EVEN\nNOBODY WINS, NOBODY MOVES' : null;
     for (i = 0; i < res.ev.length; i++) { ev = res.ev[i]; if (!ev) continue; if (ev.t === 'room' && ev.what === 'back') back += num(ev.n, 0); if (ev.t === 'room' && ev.what === 'closer') closer += num(ev.n, 0); if (ev.t === 'hurt' && ev.side === 'p' && ev.why !== 'beating') lostP += num(ev.n, 0); }
-    var gl = null, owed = null; for (i = 0; i < res.ev.length; i++) if (res.ev[i] && res.ev[i].t === 'room') { if (res.ev[i].what === 'goal') gl = res.ev[i]; if (res.ev[i].what === 'owed') owed = res.ev[i]; }
+    var gl = null, owed = null, near = 0, away = -1; for (i = 0; i < res.ev.length; i++) if (res.ev[i] && res.ev[i].t === 'room') { if (res.ev[i].what === 'near') near = 1; if (res.ev[i].what === 'away') away = num(res.ev[i].n, 0); if (res.ev[i].what === 'goal') gl = res.ev[i]; if (res.ev[i].what === 'owed') owed = res.ev[i]; }
     head = res.p.k === res.r.k ? 'BOTH ' + y + '. TIE GOES TO ' + (w === 'p' ? 'YOU' : 'HIM') : w === 'p' ? 'YOUR ' + y + ' BEAT HIS ' + h : 'HIS ' + h + ' BEAT YOUR ' + y;
-    if (w === 'p') tail = gl ? { DOOR: 'THE DOOR OPENS', KNOT: 'A KNOT GOES', DEBT: 'PAID BACK' }[gl.goal] + ': ' + gl.n + ' OF ' + gl.of : res.dmg > 0 ? 'HE LOSES ' + res.dmg : back > 0 ? 'HE IS THROWN BACK ' + back + (back === 1 ? ' STEP' : ' STEPS') : 'NO DAMAGE';
+    if (w === 'p') tail = gl ? { DOOR: 'THE DOOR OPENS', KNOT: 'A KNOT GOES', DEBT: 'PAID BACK', LURE: 'IT COUNTS', CATCH: 'YOU HAVE HIM' }[gl.goal] + '. ' + gl.n + ' OF ' + gl.of + ' DONE' : near ? 'YOU ARE ' + near + (near === 1 ? ' STEP' : ' STEPS') + ' CLOSER' : res.dmg > 0 ? 'HE LOSES ' + res.dmg : back > 0 ? 'HE IS THROWN BACK ' + back + (back === 1 ? ' STEP' : ' STEPS') : 'NO DAMAGE';
+    else if (away >= 0) tail = away ? 'HE GETS ' + away + (away === 1 ? ' STEP' : ' STEPS') + ' FURTHER' : 'HE IS AS FAR AS HE GETS';
     else tail = (lostP > 0 ? 'YOU LOSE ' + lostP : 'NO DAMAGE') + (closer > 0 ? '. HE IS ' + closer + (closer === 1 ? ' STEP' : ' STEPS') + ' CLOSER' : '');
     if (owed) tail += (tail ? '. ' : '') + 'PAY BACK A ' + W[owed.k];
     return head + '\n' + tail;
@@ -221,13 +243,14 @@
     if (red) D.rect(g, bx + d + 3, by + d + 67, bw - 8, 11, 18);
     R.Font.draw(g, t, mid, by + d + 69, red ? 10 : dn ? 10 : 1, { align: 'center' });
   }
+  function pushed(n) { return n > 0 ? '+' + n + (n === 1 ? ' STEP' : ' STEPS') : 'HOLDS HIM'; }
   function stepsTold(g, sc) {                       // where his health counts: the Guard and the Feint that win push him, they do not hurt
     var r = sc.F.room, n = Math.min(num(r.push, 1), num(r.gapMax, 2) - num(r.gap, 0)), i;
     if (sc.F.over || goalOf(sc.F) || typeof r.push !== 'number') return;
-    for (i = 1; i < 3; i++) if (R.Rule.left(sc.view, 'p', 'SGF'[i])) told(g, sc, 'SGF'[i], '+' + n + (n === 1 ? ' STEP' : ' STEPS'), false);
+    for (i = 1; i < 3; i++) if (R.Rule.left(sc.view, 'p', 'SGF'[i])) told(g, sc, 'SGF'[i], pushed(n), false);
   }
   function goalHud(g, sc) {
-    var D = R.D, F = sc.goalSeen || sc.F, s = goalOf(F), v = sc.view, w, i, k, r = F.room, n = r.plan ? r.plan.length : 1, x, want, push, W = { DOOR: 'OPENS', KNOT: 'KNOT', DEBT: 'PAYS' };
+    var D = R.D, F = sc.goalSeen || sc.F, s = goalOf(F), v = sc.view, w, i, k, r = F.room, n = r.plan ? r.plan.length : 1, x, want, push, W = { DOOR: 'OPENS', KNOT: 'KNOT', DEBT: 'PAYS', LURE: 'COUNTS', CATCH: 'CATCHES' };
     if (!s) return;
     D.rect(g, 0, 0, 98, 16, 1); w = Math.floor(90 / n);
     for (i = 0; i < n; i++) { x = 5 + i * w; D.rect(g, x, 4, w - 3, 8, i < r.done ? 18 : 4); if (i >= r.done) D.rect(g, x + 1, 5, w - 5, 6, 1); }
@@ -235,7 +258,7 @@
     want = s.want(F); push = Math.min(num(r.push, 1), num(r.gapMax, 2) - num(r.gap, 0));
     for (i = 0; i < 3; i++) {
       k = 'SGF'[i]; if (!R.Rule.left(v, 'p', k)) continue;
-      told(g, sc, k, k === want ? W[s.what[r.plan[r.done]]] : '+' + push + (push === 1 ? ' STEP' : ' STEPS'), k === want);
+      if (F.over) { told(g, sc, k, '', false); continue; } var hit = want === '*' || k === want, w1 = s.what[r.plan[r.done]]; told(g, sc, k, hit ? W[w1] : w1 === 'CATCH' ? '1 CLOSER' : pushed(push), hit);
     }
   }
 
@@ -244,15 +267,35 @@
   function* handsIntro(sc) {
     var E = R.Engine, was = sc.hud, seen = R.Save.data.seen;
     function* hold(sec) { var t = 0; while (t < sec) { yield 0; t += 1 / 60; if (t > 0.3 && seen['hunt.hands'] && sc.tapped()) return; } }
-    sc.hud = false; sc.slack = true; sc.taps = 0; sc.introLine = 'NO SWORDS'; redraw(sc);
+    sc.hud = false; sc.slack = true; sc.taps = 0; sc.introLine = num(sc.F.room.gapMax, 2) === 1 ? 'FACE TO FACE' : 'NO SWORDS'; redraw(sc);
     try {
       sfx('whoosh_s', { pitch: 0.7 }); yield* hold(1.1);
-      sc.slack = false; sc.pullT = 0.5; sc.introLine = 'HIS SASH HOLDS YOUR HAND'; sfx('whoosh_f', { pitch: 1.3 }); sfx('guard_break'); E.shake(4, 0.3); redraw(sc);
+      sc.slack = false; sc.pullT = 0.5; sc.introLine = num(sc.F.room.gapMax, 2) === 1 ? 'THE SASH IS WOUND TO THE END' : 'HIS SASH HOLDS YOUR HAND'; sfx('whoosh_f', { pitch: 1.3 }); sfx('guard_break'); E.shake(4, 0.3); redraw(sc);
       yield 0.5; sc.pullT = 0; redraw(sc);
       yield* hold(1.4);
       seen['hunt.hands'] = true;
     } finally { sc.hud = was; sc.slack = false; sc.pullT = 0; sc.introLine = null; sc.taps = 0; redraw(sc); }
   }
+
+  // THE HUNT TURNS, the way in: he stands close, and it is he who gives way.
+  function* turnIntro(sc) {
+    var was = sc.hud, g = sc.gapSeen;
+    function* hold(sec) { var t = 0; while (t < sec) { yield 0; t += 1 / 60; if (t > 0.3 && sc.tapped()) return; } }
+    sc.hud = false; sc.taps = 0; sc.gapShown = 1; sc.introLine = 'HE HAS NO ROAD LEFT'; redraw(sc);
+    try {
+      yield* hold(1.3); sfx('guard_break'); R.Engine.shake(4, 0.3); sc.introLine = 'NOW HE RUNS'; sc.gapShown = undefined; sc.gapSeen = num(sc.F.room.gap, 3); redraw(sc);
+      yield* hold(1.5);
+    } finally { sc.hud = was; sc.introLine = null; sc.gapShown = undefined; sc.gapSeen = g; sc.taps = 0; redraw(sc); }
+  }
+  // The beating the other way round. In the last stage every catch is one; every other won stage ends on one (R.Seven
+  // calls `won`), each bigger than the last. n: which of the six beatings; full: in its long form, up to where he lies.
+  var PAY = [{ n: 1 }, { n: 2 }, { n: 0 }, { n: 4, bare: true }, { n: 3 }, { n: 5, bare: true }], LAST = { n: 3, full: true, until: 12.9 };
+  function* yours(sc, p) {
+    if (!real()) return;
+    try { yield* R.HuntShow.beat(sc, p.n, { swap: true, short: !p.full, bare: !!p.bare, flip: false, until: p.until }); }
+    catch (e) { if (typeof console !== 'undefined') console.error('the hunt, your beating ' + p.n + ': ' + (e && e.stack || e)); }
+  }
+  function* wonStage(sc, over, won) { yield* yours(sc, PAY[Math.max(0, Math.min(PAY.length - 1, (won ? won.n : num(sc.def.stage, 1)) - 1))]); }
 
   // ---------------------------------------------------------------- one stage
   function make(step, n) {
@@ -261,6 +304,7 @@
       music: MUSIC[n] || 'hunt5', fallbackMusic: 'boss2', room: step.room, cfg: step.cfg, look: look(kind),
       place: { bg: [12, 13, 1], accent: 18, floor: 0.82, you: { body: 3, inner: 4, blade: 23, dark: 1 }, he: { body: 1, inner: 2, blade: kind === 'hands' ? 0 : 23, mask: 10, scarf: 18, dark: 1, spent: 6 },
         back: function (g, x, y, W, H) { var D = R.D, fy = y + Math.round(H * 0.82), hy = y + Math.round(H * 0.52); D.disc(g, x + 128, y + Math.round(H * 0.26), 30, 1); D.rect(g, x, hy, W, fy - hy, 13); D.poly(g, [x + 96, hy, x + 122, hy, x + W + 40, fy, x - 30, fy], 1); } },
+      blows: 'A THROWN BLOW IS SPENT. HE THROWS ALL SIX OF HIS BEFORE HE HAS SIX AGAIN.',
       lessons: sentence(step.sentence).goal ? false : undefined,
       lineSec: 1, bookSay: false,                    // a result line stands a second at least; the book's lines are not explained in the hunt and are not shown here
       line: lineOf,
@@ -281,7 +325,7 @@
         if (sc.picking && !sc.cardLines && sc.hud && x >= RB.x - 8 && y >= sc.rect.y && y <= sc.rect.y + RB.y + RB.h + 6) { if (!sc.ruleCard) { var ru = rules(sc.F, sc.def); sc.ruleCard = ['STAGE ' + (WORDS[sc.def.stage] || sc.def.stage) + ': ' + ru.name, ru.lines.join('\n')]; } sc.rulesOpen = true; sfx('tick'); return true; }
         return false;
       },
-      intro: kind === 'hands' ? handsIntro : undefined,
+      intro: kind === 'hands' ? handsIntro : kind === 'turn' ? turnIntro : undefined,
       update: function (sc, dt) {
         var st = sc.stage, F = sc.F; cur = sc; if (sc.brk) { sc.brk.t += dt; redraw(sc); }
         if (sc.picking) { sc.goalSeen = null; sc.gapSeen = num(F.room.gap, 0); sc.maxSeen = num(F.room.gapMax, 5); }
@@ -302,6 +346,8 @@
           ev = res.ev[i]; if (!ev || ev.t !== 'room') continue;
           if ((ev.what === 'back' || ev.what === 'closer') && typeof ev.gap === 'number') { sc.gapShown = ev.gap; redraw(sc); sfx('step'); yield 0.25; }
           else if (ev.what === 'mark' || ev.what === 'owed') sc.goalSeen = null;
+          else if ((ev.what === 'near' || ev.what === 'away') && typeof ev.gap === 'number') { sc.goalSeen = null; sc.gapShown = ev.gap; redraw(sc); sfx('step'); yield 0.25; }
+          else if (ev.what === 'yours') { sc.gapShown = 0; redraw(sc); sc.say('YOU HAVE HIM'); yield 0.6; if (ev.n < ev.of) yield* yours(sc, PAY[0]); }
           else if (ev.what === 'goal') { sc.goalSeen = null; sfx(ev.goal === 'DOOR' ? 'guard_break' : ev.goal === 'KNOT' ? 'whoosh_f' : 'clang', { vol: 0.9, pitch: 0.8 }); R.Engine.shake(3, 0.2); yield 0.45; }
           else if (ev.what === 'break') { yield* breaks(sc, ev); sc.maxSeen = num(ev.gapMax, sc.maxSeen); }
           else if (ev.what === 'run' && typeof ev.gap === 'number') { sc.gapShown = ev.gap; redraw(sc); }
@@ -310,6 +356,8 @@
         }
         sc.gapSeen = num(F.room.gap, 0); sc.maxSeen = num(F.room.gapMax, 5); sc.gapShown = undefined; sc.view = F; redraw(sc); prowl(F);
       },
+      // the end of the hunt: he is on his knee, and now he gets the longest beating of all; then the mask comes off
+      outro: kind === 'turn' ? function* (sc) { sc.hud = false; yield* yours(sc, LAST); if (R.Unmask && R.Unmask.play) { sc.hud = false; yield* R.Unmask.play(sc, R.SevenRun && R.SevenRun.plan && !(R.Game && R.Game.run) ? { record: R.Under.record(R.SevenRun.plan.endings) } : {}); } sc.hud = true; } : undefined,
       lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher, { bare: kindOf(sc.F) === 'hands' }); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
       hud: { number: false },                        // the core's bar (tallies under three signs) without the number at his last blow: his blows do no damage here
       bookY: BAND + 2, ends: false
@@ -320,8 +368,9 @@
   var steps = (R.Hunt && R.Hunt.STEPS) || [], i;
   for (i = 1; i < steps.length && i < 7; i++) if (steps[i] && !R.Fights.get(steps[i].fight || 'hunt' + (i + 1))) R.Fights.add(make(steps[i], i + 1));
 
+  if (R.Seven && R.Seven.form && R.Seven.form('hunt')) R.Seven.form('hunt').won = wonStage;
   // Stage 1 of the chain is made here too (steps[0]), so that it has the band, the card, the press and the line of the others.
-  R.HuntStages = { reset: function () { seq.last = -1; seq.firsts = { 0: 1 }; seq.catches = 0; }, catches: function () { return seq.catches; },
+  R.HuntStages = { won: wonStage, reset: function () { seq.last = -1; seq.firsts = { 0: 1 }; seq.catches = 0; }, catches: function () { return seq.catches; },
     // what is true at the end: how often you fell and how often he caught you
     tally: function (falls) { var c = seq.catches; return (falls ? 'YOU FELL ' + falls + (falls === 1 ? ' TIME' : ' TIMES') : 'YOU DID NOT FALL') + '. HE CAUGHT YOU ' + (c ? c + (c === 1 ? ' TIME.' : ' TIMES.') : 'NOT ONCE.'); }, title: function (def) { return sentence(def && def.sentence).name || (def && def.title) || TITLE[KIND[def && def.sentence]] || TITLE.steps; }, bonus: strikeBonus, TITLE: TITLE,
     first: steps[0] ? make(steps[0], 1) : null, rules: rules, lineOf: lineOf, last: function () { return HS_last; }, RB: RB };

@@ -28,7 +28,7 @@
   // The stage's rule in at most 8 lines of 28 letters, each always true.
   function linesOf(r) {
     var p = r.plan, L = [], i, n = p.length, one = same(p), w = WHAT[p[0]];
-    if (w === 'CATCH') return ['NOW HE RUNS. CATCH HIM ' + (n > 1 ? n + ' TIMES' : 'ONCE'), 'YOUR WINS BRING YOU 1 CLOSER', 'HIS WINS GET HIM 1 FURTHER', 'BUT IF HE LANDS THE KIND', 'YOU LANDED LAST, HE TURNS:',
+    if (w === 'CATCH') return ['HE RUNS. CATCH HIM ' + (n > 1 ? n + ' TIMES' : 'ONCE'), 'YOUR WINS BRING YOU 1 CLOSER', 'HIS WINS GET HIM ' + r.push + ' FURTHER', 'BUT IF HE LANDS THE KIND', 'YOU LANDED LAST, HE TURNS:',
       'THAT IS -' + r.beat + ', WITH A TAP -' + r.braced, 'AT 1 KIND YOU GET ALL 6 BACK'];
     if (one && w === 'LURE') { if (r.gapMax === 1) return ['HE IS AT 1 STEP AND STAYS', 'LAND ' + n + ' BLOWS, ANY KIND', 'HIS EVERY WIN CATCHES YOU:', 'THAT IS -' + r.beat + ', WITH A TAP -' + r.braced, 'AT 1 KIND YOU GET ALL 6 BACK'];
       L.push('LAND ' + n + ' BLOWS, ANY KIND, BUT', 'ONLY WHILE HE IS AT 1 STEP'); }
