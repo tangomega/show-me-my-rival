@@ -4,7 +4,7 @@ const R = require('./load.js')();
 const Rule = R.Rule, Book = R.Book;
 let fails = 0, n = 0;
 function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fails++; console.log('FAIL ' + msg + ': got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b)); } }
-const big = { hpP: 99, hpR: 99, tearAt: 0 };
+const big = { tieSecond: 'health', /* these checks were written on the tie of sheet 5; the book does not depend on it */  hpP: 99, hpR: 99, tearAt: 0 };
 const w = (F, side, k) => Rule.weight(F, side, Rule.slotOf(F, side, k));
 const PG = R.Cfg.book.page;
 const what = res => res.ev.filter(e => e.t === 'book').map(e => e.what + ':' + e.k);
