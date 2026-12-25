@@ -3,7 +3,8 @@
 // back, and one arm hangs from above the top edge to the ground. No body, no doors. Nothing moves between blows.
 // Its blow: the arm is gone upward in one frame, and is down on you in one frame. Your blow lands on the near limb.
 // The one wrong thing: now and then, held for a long moment, the rim and the hole of its head hang into the top of
-// the frame, right over you. It is gone again in one frame.
+// the frame, right over you. It is gone again in one frame. In a fight with the goal "twice running" (st.threat) it
+// hangs there exactly while its next blow could end you.
 // Contract: CRUEL_LOOKS.md. State is in st.he.fx: { arm:'rest'|'up'|'down', jerk, on, at, n, grow }
 (function (R) {
   'use strict';
@@ -51,6 +52,7 @@
     },
     update: function (st) {
       var f = fx(st), quiet = !st.busy && !f.grow && st.he.pose === 'idle' && st.he.up >= 7;
+      if (st.threat !== undefined) { f.on = quiet && st.threat; return; }      // the goal of the last stage: it looks at you when its next blow could end you, and only then
       if (f.on && (!quiet || st.t >= f.end)) { f.on = false; f.n++; f.at = st.t + 9 + (f.n * 5) % 8; }
       else if (!f.on && quiet && st.t >= f.at) { f.on = true; f.end = st.t + HELD; }
     },

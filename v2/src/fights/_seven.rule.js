@@ -63,8 +63,12 @@
       var own = stages.filter(function (x) { return x.kind === 'form'; }), drop = own.filter(function (x) { return x.faded; }).concat(own.filter(function (x) { return !x.faded; }).reverse());
       drop = drop.slice(0, Math.max(0, own.length - (cnt - 1)));
       stages = stages.filter(function (x) { return drop.indexOf(x) < 0; }); step = 0;
-      for (i = 0; i < stages.length; i++) { stages[i].n = i + 1; if (stages[i].kind !== 'slip') stages[i].step = ++step; }
-      if (stages[stages.length - 1].step < cnt) { stages[stages.length - 1].step = cnt; step = cnt; }      // the last stage is always the form's last
+      // its stages in order; where the rooms leave no place for all, `skip` says which go first (else the latest before the last)
+      var play = [], sk = ((forms[f.id].skip) || []).slice(), want = stages.filter(function (x) { return x.kind !== 'slip'; }).length;
+      for (i = 1; i <= cnt; i++) play.push(i);
+      for (i = cnt - 1; i > 1; i--) if (sk.indexOf(i) < 0) sk.push(i);
+      while (play.length > want) play.splice(play.indexOf(sk.shift()), 1);
+      for (i = 0; i < stages.length; i++) { stages[i].n = i + 1; if (stages[i].kind !== 'slip') stages[i].step = step = play.shift(); }
     } else if (pure) stages.push({ n: 7, room: null, ending: e[0], kind: 'beyond', step: ++step, place: null, faded: false });
     return { form: f.id, kind: f.kind, pure: pure, steps: step, slips: sl.length, endings: e.slice(), echo: count(e), stages: stages };
   }

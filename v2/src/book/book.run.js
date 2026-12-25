@@ -63,6 +63,7 @@
   B.on('fight.start', function (e) {
     if (!e || !e.F) return;
     var d = data(), last = e.fight === 7 || !!e.form;
+    var df = R.Fights && R.Fights.get(e.room); if (df && df.book === false) return;      // a fight without the book
     if (e.F.book) return;                               // a fight taken up again from the save has its book already
     Book.enter(d.run, e.F);
     Book.take(e.F, d.pick, !last || !e.stage || e.stage === 1);       // in fight 7 the extra health comes once, with the first stage

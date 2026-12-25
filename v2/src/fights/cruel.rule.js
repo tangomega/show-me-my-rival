@@ -9,6 +9,10 @@
 //   3. That turn of his is then dark for the rest of fight 7: on it nobody holds the thing, nobody
 //      offers, and its blow is heavier still (F.room.bare).
 //   Nothing is let go here: with one blow left, you throw it, and so does the thing (rule sheet 7's LET GO is off).
+//   In his last stage (F.room.twice) there is a second way to fall, for both: two blows of one kind that show 3 or more,
+//      landed one after the other. F.room.row = { p, r } is the kind each has landed heavily last. Lighter blows neither
+//      count nor break the row. The mask then holds back the very kind that would end you, so only its dark turns, and
+//      turns with fewer than three kinds left, let that blow through. A wound he carries never landed: it starts no row.
 //   4. Win a stage without handing him anything and one dark turn of his comes back. Fall, and you get up where the
 //      stage began, with the turns he had then.
 // The choice is the player's and is not part of an exchange, so the rule can leave the wound open:
@@ -20,13 +24,14 @@
 (function (R) {
   'use strict';
   var KINDS = ['S', 'G', 'F'];
-  var D = { heavy: 4, low: 12, auto: 4, need: 3, back: 0, bare: 3, ask: 0, feed: 0.5, every: 1 };
+  var D = { heavy: 4, low: 12, auto: 4, need: 3, back: 0, bare: 3, ask: 0, feed: 0.5, every: 1, twice: 0 }, HEAVYROW = 3;
 
   function held(F) { var out = []; for (var i = 0; i < 3; i++) if (R.Rule.left(F, 'r', KINDS[i]) > 0) out.push(KINDS[i]); return out; }
   // The kind he holds back now, or null. A fact of the visible state: the kind it has most of; of equals, they take turns.
   function pinOf(F) {
     var r = F.room, t = F.r.thrown % 6, h = held(F), best = [], n = 0, i;
     if (!r.turns[t] || h.length < r.need || (r.every > 1 && t % r.every)) return null;      // every: a tired mask holds only every second turn
+    if (r.twice && r.row.r && h.indexOf(r.row.r) >= 0) return r.row.r;                    // the blow that would end you
     for (i = 0; i < h.length; i++) { var c = R.Rule.left(F, 'r', h[i]); if (c > n) { n = c; best = [h[i]]; } else if (c === n) best.push(h[i]); }
     return best[(F.p.hp + F.r.hp + F.r.thrown) % best.length];
   }
@@ -41,7 +46,7 @@
       var fed = Math.ceil(o.dmg * r.feed); F.r.hp += fed; if (F.r.hp > F.r.max) F.r.max = F.r.hp;
       r.turns[o.turn] = 0; r.given++; r.carried += o.dmg; if (r.back) r.owed++; return { gave: true, dmg: o.dmg, fed: fed, turn: o.turn, left: left(F) };
     }
-    F.p.hp = Math.max(0, F.p.hp - o.dmg);
+    F.p.hp = Math.max(0, F.p.hp - o.dmg); if (r.twice && o.dmg >= HEAVYROW) r.row.r = o.k;
     if (F.p.hp <= 0 && !F.over) F.over = { winner: 'r', finisher: o.k, turn: F.turn, by: 'blow' };
     return { gave: false, dmg: o.dmg, turn: o.turn, left: left(F), over: F.over };
   }
@@ -55,6 +60,7 @@
       for (k in D) if (typeof r[k] !== 'number') r[k] = D[k];
       if (!Array.isArray(r.turns)) { r.turns = [1, 1, 1, 1, 1, 1]; for (k = 0; k < (r.dark || 0); k++) r.turns[k] = 0; }
       r.given = 0; r.carried = 0; r.owed = 0; r.open = null;
+      if (r.twice) r.row = { p: null, r: null };
     },
     // LET GO (rule sheet 7) is off here for both, on purpose: what you were handed you throw. With it on for the player
     // alone a planner falls less than once in a whole fight 7 (bots); on for the thing, its sixth turn never comes.
@@ -67,12 +73,18 @@
     hit: function (F, res) {
       var r = F.room;
       if (res.won === 'p' && r.owed > 0) { r.owed--; res.back = res.dmg; res.dmg = 0; res.why = 'back'; return; }   // it lands in his back
-      if (res.won !== 'r' || !pinOf(F)) return;
+      var w = res.won, holds = pinOf(F);
+      if (r.twice && res.dmg >= HEAVYROW && (w === 'p' || !holds)) {
+        if (r.row[w] === res[w].k) res.twice = true;      // the second of its kind, and the other falls
+        else r.row[w] = res[w].k;
+      }
+      if (w !== 'r' || !holds) return;
       var o = { dmg: res.dmg, turn: (F.r.thrown) % 6, lethal: res.dmg >= F.p.hp, k: res.r.k };
       res.offer = o; r.open = o; res.dmg = 0;                       // the wound waits for the answer
     },
     after: function (F, res) {
       var r = F.room;
+      if (res.twice) { F[res.won === 'p' ? 'r' : 'p'].hp = 0; res.ev.push({ t: 'room', what: 'twice', side: res.won, k: res[res.won].k }); }
       var ask = r.ask; r.ask = 0;
       if (r.open && ask) { res.dmg = r.open.dmg; res.waits = true; }      // the screen may say what the blow is worth while the wound waits
       if (r.open && !ask) {
@@ -80,7 +92,7 @@
         var a = answer(F, give); res.ev.push({ t: 'room', what: give ? 'carried' : 'kept', n: a.dmg, turn: a.turn, left: a.left });
       }
     },
-    value: function (F, side) { var v = (left(F) - 6) * 0.03; return side === 'p' ? v : -v; }
+    value: function (F, side) { var v = (left(F) - 6) * 0.03, q = F.room.row; if (q) v += (q.p && R.Rule.left(F, 'p', q.p) ? 0.12 : 0) - (q.r && R.Rule.left(F, 'r', q.r) ? 0.12 : 0); return side === 'p' ? v : -v; }
   });
   // ---- the form in fight 7: five steps at most, one sentence; a step is harder through its weight and his health alone
   // One line and one change a step, made true through room alone.
@@ -96,6 +108,9 @@
     steps: steps,
     begin: function () { return { turns: [1, 1, 1, 1, 1, 1], given: 0, back: 0 }; },
     arm: function (st, state) {
+      if (st.opts.sentence === 'cruel' && st.stage && st.stage.kind === 'last' && !R.Cruel.plainEnd) {      // his last stage has a goal of its own, and nothing else that is new
+        var m = st.opts.room; m.twice = 1; m.feed = D.feed; m.every = 1; m.bare = 3; st.line = 'LAND TWO BLOWS OF ONE KIND IN A ROW, EACH 3 OR MORE, AND IT FALLS. SO DO YOU';
+      }
       if (st.opts.sentence === 'cruel') { st.opts.room.turns = state.turns.slice(); if (R.Cruel.habit) st.opts.room.auto = R.Cruel.habit; }
       return st;
     },
