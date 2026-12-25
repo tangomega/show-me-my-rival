@@ -25,7 +25,7 @@
     var say = Book.say(res), seen = R.Save.data.seen, i, e, wrote = null, turned = null, pg;
     if (sc.F.over || !sc.F.book) return;
     pg = res.won === 'r' ? sc.F.book.pages[R.BEATS[res.r.k]] : null;      // his blow that landed was the answer of a page: it is felt
-    if (pg && pg.st === 'open' && !say) { sc.bookFlash = 1; sfx('type'); try { R.Engine.shake(2, 0.25); } catch (e2) { /* no engine */ } sc.say('HE READ THAT: ' + R.Cfg.book.page + ' HARDER'); yield 0.8; }
+    if (pg && pg.st === 'open' && !say) { sc.bookFlash = 1; sfx('type'); try { R.Engine.shake(2, 0.25); } catch (e2) { /* no engine */ } sc.say('HIS PAGE ON YOUR ' + NAME[R.BEATS[res.r.k]] + ': THAT HIT ' + R.Cfg.book.page + ' HARDER'); yield 0.8; }
     if (!say) return;
     for (i = 0; i < res.ev.length; i++) { e = res.ev[i]; if (e.t === 'book' && e.what === 'write') wrote = e; if (e.t === 'book' && e.what === 'turn') turned = e; }
     sc.bookFlash = 1;                                                  // the fight scene has just shown Book.say(res)
@@ -90,6 +90,7 @@
         var ln = Book.leaning();                           // a lean stands until it is aimed anew (sheet v12)
         list.push({ id: 'lean', label: ln ? 'LEAN ANOTHER WAY' : 'LEAN', sub: ln ? 'NOW: ' + NAME[ln.up] + ' +' + C.leanUp + ', ' + NAME[ln.down] + ' -' + C.leanDown : 'ONE KIND +' + C.leanUp + ', ANOTHER -' + C.leanDown });
         fire.head = 'PICK ONE'; fire.all = [{ id: 'mend' }, { id: 'burn' }, { id: 'lean' }].map(function (o) { for (var j = 0; j < list.length; j++) if (list[j].id === o.id) return list[j]; for (j = 0; j < off.length; j++) if (off[j].id === o.id) { off[j].off = true; return off[j]; } });
+        var no = { id: 'none', label: 'TAKE NOTHING', small: true }; list.push(no); fire.all.push(no);
       } else {
         var ks = step === 'mend' ? torn : step === 'burn' ? f.pages : step === 'down' ? R.MOVES.filter(function (k) { return k !== fire.upK; }) : R.MOVES.slice();
         for (i = 0; i < ks.length; i++) list.push({ id: ks[i], label: (step === 'burn' ? 'HIS PAGE ON YOUR ' : 'YOUR ') + NAME[ks[i]],
@@ -122,8 +123,8 @@
       }
       if (fire.banked > 0 && fire.step === 'top') {          // what the pages you won are for: said here, and nowhere in a fight
         var won = T.won(fire.banked);
-        R.Font.draw(g, won[0], 90, fire.all[2].y + 38, 23, { align: 'center' });
-        R.Font.draw(g, won[1], 90, fire.all[2].y + 49, 10, { align: 'center' });
+        R.Font.draw(g, won[0], 90, fire.all[3].y + 28, 23, { align: 'center' });
+        R.Font.draw(g, won[1], 90, fire.all[3].y + 39, 10, { align: 'center' });
       }
     },
     done: function (lines, what) { fire.armed = false; fire.next(lines, what); },
@@ -132,6 +133,7 @@
       if (!fire.armed) return;
       sfx(id === 'back' ? 'tick' : 'select');
       if (id === 'back') return fire.set(st === 'down' ? 'up' : 'top');
+      if (id === 'none') return fire.done(['YOU TAKE NOTHING FROM THIS FIRE.'], { pick: null, mended: null });
       if (st === 'top') {
         if (id === 'mend' && fire.torn.length === 1) { st = 'mend'; id = fire.torn[0]; }
         else if (id === 'burn' && fire.pages.length === 1) { st = 'burn'; id = fire.pages[0]; }

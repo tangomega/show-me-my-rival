@@ -69,7 +69,7 @@
         turn: res.turn, p: before.p, r: before.r, win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: ms, res: res, F: F });
       var own = def.played ? def.played(sc, res) : null;                          // a form may play an exchange its own way (the liar: your shot)
       if (own) yield* own; else yield* show(res);
-      sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      sc.view = see(F); sc.facts = null; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (def.on) yield* def.on(sc, res);
       sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
@@ -117,8 +117,8 @@
     if (sc.F.over || sc.def.lessons === false) return;      // a fight whose blows do no damage teaches none of this
     if (!seen.letgo && R.MOVES.some(function (k) { return Rule.lets(sc.F, 'p', k); })) {
       seen.letgo = true;
-      yield* card(['LET GO', 'WITH ' + (sc.F.cfg.letAt > 1 ? 'TWO BLOWS OR ONE' : 'ONE BLOW') + ' LEFT YOU MAY DROP THEM AND THROW A KIND YOU NO LONGER HOLD, FROM A FRESH HAND. IT HITS LIKE A FIRST BLOW.'.replace('THEM', sc.F.cfg.letAt > 1 ? 'THEM' : 'IT'), (sc.F.cfg.letCost ? 'IT COSTS YOU ' + sc.F.cfg.letCost + ' HEALTH. ' : '') + 'HE MAY DO THE SAME.'], { head: true, tap: true });
-    } else if (!seen.ramp) {
+      yield* card(['LET GO', 'WITH ' + (sc.F.cfg.letAt > 1 ? 'TWO BLOWS OR ONE' : 'ONE BLOW') + ' LEFT YOU MAY DROP THEM AND THROW A KIND YOU NO LONGER HOLD, FROM A FRESH HAND. IT HITS LIKE A FIRST BLOW.'.replace('THEM', sc.F.cfg.letAt > 1 ? 'THEM' : 'IT'), (sc.F.cfg.letCost ? 'IT COSTS YOU ' + sc.F.cfg.letCost + ' HEALTH, BUT NEVER YOUR LAST POINT. ' : '') + 'HE MAY DO THE SAME.'], { head: true, tap: true });
+    } else if (!seen.ramp && R.MOVES.some(function (k) { return Rule.left(sc.F, 'p', k) > 0 && Rule.weightOf(sc.F, 'p', k) > sc.F.cfg.base; })) {
       seen.ramp = true;
       yield* card(['THE NUMBERS GREW', 'THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
     } else if (res.p.k === res.r.k && !seen.tie) {
@@ -207,7 +207,7 @@
         var fa = sc.facts ? (def.view ? def.view(sc.facts) : sc.facts) : null;
         R.Hud.his(g, vw, sc.lag.r, Rule, def.hud, fa);
         R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
-        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour, ends: sc.brink && R.Karma ? function (k) { return sc.brink[k] ? R.Karma.TEXT.name[k] : null; } : null }, Rule, fa);
+        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, noLet: !sc.picking && !R.Save.data.seen.letgo, marks: markColour, ends: sc.brink && R.Karma ? function (k) { return sc.brink[k] ? R.Karma.TEXT.name[k] : null; } : null }, Rule, fa);
         if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);

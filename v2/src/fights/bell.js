@@ -16,7 +16,7 @@
   }
 
   R.Fights.add({
-    id: 'bell', name: 'THE BELL TOWER', sentence: 'bell', row: 2, hpR: 24, sloppy: 0.5, bookY: 25, depth: 3, music: 'bell', fallbackMusic: 'boss',
+    id: 'bell', name: 'THE BELL TOWER', sentence: 'bell', row: 2, hpR: 24, sloppy: 0.5, depth: 3, bookY: 24, music: 'bell', fallbackMusic: 'boss',
     enter: fresh(BT), update: tick(BT), moment: tearLoose,
     look: {
       look: 'bell', form: 'bell',

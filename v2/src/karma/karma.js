@@ -239,7 +239,7 @@
       if (B.long && B.t > 1.1) { var ls = R.Font.wrap(TEXT.first, 168); for (i = 0; i < ls.length; i++) R.Font.draw(g, ls[i], 90, r.y + r.h - k + 6 + i * 11, 10, C1); }
       return;
     }
-    if (es.length && !(sc.brink && sc.pressed)) { y = r.y + ((sc.def && sc.def.bookY) || 2) + 15; drawMaskSign(g, r.x + r.w - 25, y, es); }      // under the pages of the book
+    if (es.length && !(sc.brink && sc.pressed)) { y = r.y + ((sc.def && sc.def.bookY) || 2) + 16; drawMaskSign(g, r.x + r.w - 25, y, es); }      // under the pages of the book
     // Your thumb is on a blow that can end it: his mask, and the mark it would leave, growing for as long as you think about it.
     if (sc.brink && sc.pressed && sc.brink[sc.pressed]) {
       if (!P || P.k !== sc.pressed) P = { k: sc.pressed, t: R.Engine.time };

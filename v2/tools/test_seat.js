@@ -31,7 +31,7 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   let t0 = Date.now(), done = false;
   while (Date.now() - t0 < 200000 && !done) {
     const s = await state();
-    if (s.scene !== 'fight' && await page.evaluate(() => { try { return !!JSON.parse(window.localStorage.getItem('rival2.record.v1')).first.kiln; } catch (e) { return false; } })) { done = true; break; }   // the fight is over once its record is saved, whatever scene follows
+    if (s.scene !== 'fight' && await page.evaluate(() => { try { const e = JSON.parse(window.localStorage.getItem('rival2.record.v1')).sum.end; return e.kill + e.spare + e.betray > 0; } catch (e) { return false; } })) { done = true; break; }   // the fight is over once its ending is saved (a lost try is saved too), whatever scene follows
     if (s.scene === 'card') { if (s.over) { done = true; break; } await page.waitForTimeout(400); await tap(s, s.btn.x, s.btn.y); }
     else if (s.scene === 'fight' && await page.evaluate(() => { const K = RIVAL.Karma, on = !!(K && K.playing()); if (on) RIVAL.Scenes.fight.held = true; return on; })) { /* a mercy asks for a held thumb: taps alone never end it */ }
     else if (s.scene === 'fight') { if (s.picking) await tap(s, X[s.best], s.handY + s.handH / 2); else await tap(s, 90, 150); }
