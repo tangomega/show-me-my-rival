@@ -4,7 +4,8 @@
 // it." The hole stays in that button in every later run. One of his six blows is wrapped in cloth each stage; the
 // rule (liar.rule.js) keeps the truth, and everything drawn here comes from R.Liar.view.
 // After his lie he hands the gun back through the hole: once, hold that button and your blow is not what it shows.
-// Not built yet: the unmasking, his finishing blow on you.
+// When you fall: the hand (his finishing blow on you, about 24 seconds; a seen one can be cut short by a tap).
+// Not built yet: the unmasking.
 (function (R) {
   'use strict';
   var SHOT = 3, BX = { S: 2, G: 61, F: 121 };
@@ -25,9 +26,9 @@
   // The shot. The buttons light, you press one, and it does not matter which.
   function* shot(sc) {
     var E = R.Engine, F = sc.F, m = mem(), L = sc.L;
-    if (sc.stage.pose) sc.stage.pose('r', 'kneel');           // he bows
+    if (sc.stage.pose) sc.stage.pose('he', 'kneel');           // he bows
     yield 0.9;
-    if (sc.stage.pose) sc.stage.pose('r', 'idle');
+    if (sc.stage.pose) sc.stage.pose('he', 'idle');
     if (m.hole) {                                             // you have met before: the gun already lies there
       L.gun = 'floor'; gun(sc, true); L.shot = true;
       sc.say('I WON\'T SHOOT YOU TODAY.'); yield 1.6; sc.line = null; return;
@@ -39,12 +40,12 @@
     L.flash = 0.07; L.gun = 'hand';
     sfx('clang', { vol: 1.2, pitch: 1.9 }); sfx('hit', { vol: 1.1, pitch: 1.6 }); E.shake(5, 0.18); if (E.hitStop) E.hitStop(0.12); if (E.buzz) E.buzz([60]);
     R.Rule.hurt(F, 'p', SHOT, null); sc.view = R.Liar.view(F);
-    if (sc.stage.pose) sc.stage.pose('p', 'recoil');
+    if (sc.stage.pose) sc.stage.pose('you', 'recoil');
     sc.say('HE SHOT YOU THROUGH YOUR ' + R.NAME[k] + ': ' + SHOT);
     yield 1.5;
-    if (sc.stage.pose) { sc.stage.pose('p', 'idle'); sc.stage.pose('r', 'kneel'); }   // he lays it down, grip toward you
+    if (sc.stage.pose) { sc.stage.pose('you', 'idle'); sc.stage.pose('he', 'kneel'); }   // he lays it down, grip toward you
     L.gun = 'floor'; gun(sc, true); sfx('step'); yield 0.8;
-    if (sc.stage.pose) sc.stage.pose('r', 'idle');
+    if (sc.stage.pose) sc.stage.pose('he', 'idle');
     sc.say('THAT WASN\'T IT.'); yield 1.7; sc.line = null;
     L.shot = true;
   }
@@ -62,6 +63,88 @@
       };
   var ARENA = (R.Places7 && R.Beats && R.Beats.stage) ? R.Places7.arena('liar', {}) : null;
   function gun(sc, on) { var p = sc.def.look || sc.def.place; if (p && p.gun) p.gun(on ? 0 : false); }
+
+  // ------------------------------------------------------------------ his finishing blow on you: the hand (about 24 seconds)
+  // What you did to him six times, done to you once and gently: he helps you up, walks away, and shoots you over his
+  // shoulder without turning round. Drawn with the move library's bodies, twelve drawings a second, one camera.
+  var ST = { y: 46, t: 86, tw: 0.2, h: 0, af: [-82, -86], ab: [-100, -86], b: -86, lf: [8, 0], lb: [-8, 0], c: -95, cl: 0.8 };
+  function P(base, o) { var q = {}, k; for (k in base) q[k] = base[k]; for (k in o) q[k] = o[k]; return q; }
+  var HE = {
+    stand: P(ST, {}), stepA: P(ST, { t: 82, lf: [15, 0], lb: [-13, 2], c: -120 }), stepB: P(ST, { t: 82, lf: [-11, 2], lb: [13, 0], c: -120 }),
+    offer: P(ST, { y: 38, t: 60, h: -14, af: [-28, -22], lf: [15, 0], lb: [-14, 0], c: -110 }),
+    lift: P(ST, { y: 44, t: 78, af: [-40, 10], lf: [12, 0], lb: [-10, 0] }),
+    aim: P(ST, { t: 88, af: [118, 172], tw: -0.3 }), bow: P(ST, { y: 42, t: 48, h: -22, c: -80, cl: 0.6 })
+  };
+  var YOU = {
+    down: { y: 7, t: 172, tw: 0.2, h: 0, af: [170, 150], ab: [-160, -170], b: 160, lf: [26, 0], lb: [14, 0], c: 180, cl: 0.7 },
+    kneel: { y: 24, t: 58, tw: 0.3, h: -24, af: [-70, -88], ab: [-100, -80], b: -86, lf: [14, 0], lb: [-18, 0], c: -100, cl: 0.8 },
+    reach: { y: 26, t: 64, tw: 0.3, h: 10, af: [30, 40], ab: [-100, -80], b: -86, lf: [14, 0], lb: [-18, 0], c: -100, cl: 0.8 },
+    stand: P(ST, { af: [-84, -88] }), hit: P(ST, { t: 108, h: 20, af: [150, 120], ab: [160, 140], lf: [4, 0], lb: [-14, 0], c: 170, cl: 1.1 }),
+    fall: { y: 8, t: 6, tw: 0.2, h: -8, af: [10, -20], ab: [-20, -30], b: 10, lf: [-24, 0], lb: [-12, 0], c: 0, cl: 0.7 }
+  };
+  function mixPose(a, b, u) {
+    var o = {}, k, v; u = u < 0 ? 0 : u > 1 ? 1 : u; u = u * u * (3 - 2 * u);
+    for (k in a) { v = b[k] === undefined ? a[k] : b[k]; o[k] = typeof a[k] === 'number' ? a[k] + (v - a[k]) * u : [a[k][0] + (v[0] - a[k][0]) * u, a[k][1] + (v[1] - a[k][1]) * u]; }
+    return o;
+  }
+  function at(pose, x, f) { var q = P(pose, {}); q.x = x; q.f = f; return q; }
+  function* theHand(sc) {
+    var E = R.Engine, st = sc.stage, seen = R.Save.data.seen, again = !!seen.liarHand;
+    if (!st.render) { sc.say('HE HELPS YOU UP. HE DOES NOT CUT.'); yield 2.5; return; }
+    var X = { t: 0, text: null, flash: 0, black: 0, canvas: null, img: null, hole: false }, YX = -34, tookIt = null;
+    function drawing(t) {
+      var he, you, cam = { x: 4, y: 54, z: 0.74 }, fx = {}, hx, w;
+      if (t < 2.5) { he = at(HE.stand, 62, -1); you = at(YOU.down, YX, 1); }
+      else if (t < 7) { w = (t - 2.5) / 4.5; hx = 62 - 78 * w; he = at(Math.floor(t / 0.36) % 2 ? HE.stepA : HE.stepB, hx, -1); you = at(YOU.down, YX, 1); }
+      else if (t < 9) { he = at(mixPose(HE.stand, HE.offer, (t - 7) / 0.8), -16, -1); you = at(mixPose(YOU.down, YOU.kneel, (t - 8) / 0.9), YX, 1); cam.z = 0.9; cam.x = -20; }
+      else if (t < 10) { he = at(HE.offer, -16, -1); you = at(mixPose(YOU.kneel, YOU.reach, (t - 9) / 0.5), YX, 1); cam.z = 0.9; cam.x = -20; }
+      else if (t < 12.5) { he = at(mixPose(HE.offer, HE.lift, (t - 10) / 0.8), -16, -1); you = at(mixPose(YOU.reach, YOU.stand, (t - 10.2) / 1.2), YX, 1); cam.z = 0.9; cam.x = -20; }
+      else if (t < 16.5) { w = (t - 12.5) / 4; hx = -16 + 84 * w; he = at(Math.floor(t / 0.36) % 2 ? HE.stepA : HE.stepB, hx, 1); you = at(YOU.stand, YX, 1); cam.x = -20 + 24 * w; cam.z = 0.9 - 0.16 * w; }
+      else if (t < 18.6) { he = at(mixPose(HE.stand, HE.aim, (t - 17) / 0.9), 68, 1); you = at(YOU.stand, YX, 1); }
+      else if (t < 21) { he = at(mixPose(HE.aim, HE.stand, (t - 19.4) / 1), 68, 1); you = at(mixPose(YOU.hit, YOU.fall, (t - 18.9) / 0.7), YX - 10 * Math.min(1, (t - 18.6) / 1), 1);
+        if (t < 18.75) { fx.inv = 1; fx.hit = [YX + 4, 34, 22, 0, 'cut']; } if (t < 19) fx.shake = [Math.floor(t * 24) % 2 ? 2 : -2, 0]; }
+      else { he = at(mixPose(HE.stand, HE.bow, (t - 21.6) / 1), 68, t > 21.3 ? -1 : 1); you = at(YOU.fall, YX - 10, 1); }
+      return { you: you, he: he, cam: cam, fx: fx, front: 'you' };
+    }
+    sc.hud = false; try { R.Audio.music(null, 1.5); } catch (e) { /* silent */ }
+    sc.cover = function (g) {
+      var D = R.D, r = sc.rect, q = Math.floor(X.t * 12) / 12, o = st.render(drawing(q)), d, j, c;
+      if (!X.canvas) { X.canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(o.W, o.H) : document.createElement('canvas'); X.canvas.width = o.W; X.canvas.height = o.H; X.img = X.canvas.getContext('2d').createImageData(o.W, o.H); }
+      d = X.img.data; for (j = 0; j < o.px.length; j++) { c = o.rgb[o.px[j]]; d[j * 4] = c[0]; d[j * 4 + 1] = c[1]; d[j * 4 + 2] = c[2]; d[j * 4 + 3] = 255; }
+      X.canvas.getContext('2d').putImageData(X.img, 0, 0);
+      D.rect(g, 0, 0, E.W, E.H, 1); g.drawImage(X.canvas, r.x, r.y);
+      if (X.text) R.Font.draw(g, X.text, E.W >> 1, r.y + r.h + 30, 10, { align: 'center' });
+      if (X.prompt) R.Font.draw(g, X.prompt, E.W >> 1, E.H - 40, 23, { align: 'center' });
+      R.Hud.yours(g, sc.view, sc.lag.p, E.H - 104);
+      if (X.hole) { D.disc(g, 46, E.H - 98, 5, 5); D.disc(g, 46, E.H - 98, 4, 1); }      // the hole is in your health now
+      if (X.black > 0) { g.globalAlpha = Math.min(1, X.black); D.rect(g, 0, 0, E.W, E.H, 1); g.globalAlpha = 1; }
+    };
+    function* run(to, skippable) { while (X.t < to) { yield 0; X.t += 1 / 60; if (skippable && again && X.t > 2 && sc.tapped()) { X.t = Math.max(X.t, 16.4); return; } } }
+    sc.taps = 0; sfx('seal', { pitch: 0.5, vol: 0.6 });
+    yield* run(7, true);
+    if (X.t < 16) {
+      X.text = 'HE HOLDS OUT HIS HAND.'; yield* run(9, true);
+      if (X.t < 16) {
+        X.prompt = 'TAP: TAKE IT'; sc.taps = 0; var w0 = 0;
+        while (w0 < 4 && tookIt === null) { yield 0; w0 += 1 / 60; if (sc.tapped()) tookIt = true; }
+        if (tookIt === null) tookIt = false;
+        X.prompt = null; X.text = tookIt ? 'YOU TAKE IT.' : 'HE TAKES YOURS ANYWAY.'; sfx('select');
+        yield* run(12.5, false);
+        X.text = 'I HOLD NOTHING AGAINST YOU.'; sfx('step');
+        yield* run(16.5, false);
+      }
+    }
+    X.text = null; yield* run(17.2, false);
+    X.text = 'THIS IS NOT THE LIE EITHER.'; yield* run(18.6, false);
+    X.text = null; X.hole = true; sfx('clang', { vol: 1.2, pitch: 1.9 }); sfx('hit', { vol: 1.2, pitch: 1.5 }); E.shake(5, 0.2); if (E.hitStop) E.hitStop(0.14); if (E.buzz) E.buzz([80]);
+    yield* run(21.4, false);
+    X.text = 'THANK YOU FOR GETTING UP.'; sfx('seal', { pitch: 0.5, vol: 0.5 });
+    yield* run(23.2, false);
+    while (X.black < 1) { yield 0; X.black += 1 / 50; }
+    seen.liarHand = true; R.Save.commit();
+    yield 0.3;
+  }
+
   function make(n) {
     R.Fights.add({
       id: 'liar' + n, name: 'THE LIAR', form: 'liar', stage: n, sentence: 'liar', row: 7, sloppy: 0, depth: 3, music: 'liar', fallbackMusic: 'boss',
@@ -138,9 +221,9 @@
             sc.say(ev.caught ? 'YOU CAUGHT IT. NOW HE SHOWS ONLY THE TRUTH' : 'NOW HE SHOWS ONLY THE TRUTH'); yield 1.4;
             if (sc.F.room.gun === 1 && !sc.F.over) {          // he picks the gun up, walks to the bottom edge and pushes it up through the hole
               var h = mem().hole || 'F';
-              if (sc.stage.pose) sc.stage.pose('r', 'kneel');
+              if (sc.stage.pose) sc.stage.pose('he', 'kneel');
               gun(sc, false); sc.L.gun = null; sfx('step'); yield 0.9;
-              if (sc.stage.pose) sc.stage.pose('r', 'idle');
+              if (sc.stage.pose) sc.stage.pose('he', 'idle');
               sc.say('NOW YOU. EXACTLY ONCE.'); sfx('seal'); yield 1.6; sc.line = null;
               yield* tapCard(sc, ['THE GUN', 'HE PUSHES IT UP THROUGH THE HOLE IN YOUR ' + N[h] + '. ONCE, HOLD THAT BUTTON INSTEAD OF TAPPING IT: THE BLOW SHOWS ' + N[h] + ' AND IS A ' + N[R.BEATS[h]] + '.', 'THE BLOW THAT PUTS HIM DOWN IS STILL THE ENDING.']);
             }
@@ -150,7 +233,7 @@
       },
       // The stage is over, won or lost: a lie that was thrown is never thrown again, one he did not get to throw moves on.
       outro: function* (sc) { if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F); yield 0; },
-      lost: function* (sc) { if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F); yield 0; },
+      lost: function* (sc) { if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F); yield* theHand(sc); },
       ends: false
     });
   }
