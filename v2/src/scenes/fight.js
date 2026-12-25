@@ -52,6 +52,7 @@
       sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
       sc.picking = false;
+      if (def.aside && !R.BEATS[sc.choice]) { yield* def.aside(sc, sc.choice); sc.view = see(F); continue; }      // something of the form's own that is no blow (the liar: the call); his sealed blow stays
       var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
       if (def.before) { var alt = def.before(sc, pk, sealed); if (alt) { pk = alt.p; sealed.slot = alt.r; } }      // a form may act between the pick and the exchange (the duel: he lets go)
       sc.view = Rule.clone(see(F));
@@ -60,7 +61,8 @@
       before.p.k = res.p.k; before.p.slot = res.p.slot; before.r.k = res.r.k; before.r.slot = res.r.slot;
       R.Bus.emit('exchange', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0,
         turn: res.turn, p: before.p, r: before.r, win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: ms, res: res, F: F });
-      yield* show(res);
+      var own = def.played ? def.played(sc, res) : null;                          // a form may play an exchange its own way (the liar: your shot)
+      if (own) yield* own; else yield* show(res);
       sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (def.on) yield* def.on(sc, res);
