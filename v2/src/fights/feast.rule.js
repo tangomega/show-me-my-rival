@@ -12,7 +12,7 @@
   function need(F, side) { var d = F.room.dish; if (count(F, side) !== 2) return null; return d.S !== side ? 'S' : d.G !== side ? 'G' : 'F'; }
   var WORTH = [0, 0.08, 0.3, 1];
   R.Rule.sentence('feast', {
-    text: 'LAND A BLOW OF 3 OR MORE AND THE DISH OF ITS KIND IS YOURS. HOLD ALL THREE AND YOU WIN',
+    text: 'LAND A BLOW OF 3 OR MORE AND TAKE THE DISH OF ITS KIND, ALSO FROM HIM. HOLD ALL THREE AND YOU WIN',
     count: count, need: need,
     setup: function (F) { F.room.dish = { S: null, G: null, F: null }; F.room.full = null; if (F.room.min === undefined) F.room.min = 3; },
     after: function (F, res) {
