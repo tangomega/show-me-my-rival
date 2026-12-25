@@ -13,7 +13,7 @@
   var G = globalThis;
   var MASTER = 0.8, LOOK = 0.15, TICK = 50, MAXV = 24;
   var ctx = null, sr = 44100, ready = false, failed = false, muted = false, mutedSet = false, held = false;
-  var master, sfxBus, musBus, musLP, musSendLP, revIn, typeBus, hbGain, B = [];
+  var master, sfxBus, musBus, musLP, musSendLP, revIn, typeBus, hbGain, loud, B = [];
   var white, brown, typeBuf, type2Buf, hbBuf, crackBuf = null, pulse = null, curves = {};
   var live = 0, liveType = 0, timer = null;
   var cue = null, dying = [], want = null, hbWant = 0;
@@ -1497,6 +1497,7 @@
     roof = ctx.createWaveShaper(); roof.curve = roofCurve();
     comp.connect(roof); roof.connect(ctx.destination);
     master = gainNode(muted ? 0 : MASTER, comp);
+    loud = gainNode(muted ? 0 : MASTER, roof);              // past the limiter: the blows of the seventh fight (impact.js)
     mix = gainNode(1, master); over = gainNode(1, master);
     sfxBus = gainNode(1, mix); duckD = gainNode(1, mix); musBus = gainNode(0.55, duckD);
     brD = gainNode(1, musBus); brW = gainNode(0, musBus); plsG = gainNode(0.6, musBus);
@@ -1538,7 +1539,7 @@
   }
   function setMuted(b) {
     muted = !!b; mutedSet = true; A.muted = muted;
-    if (ready) master.gain.setTargetAtTime(muted ? 0 : MASTER, now(), 0.01);   // ~30 ms, no click
+    if (ready) [master, loud].forEach(function (g) { g.gain.setTargetAtTime(muted ? 0 : MASTER, now(), 0.01); });   // ~30 ms, no click
   }
   function suspend() {
     held = true;
@@ -1677,7 +1678,8 @@
   });
   A._kit = {
     CUES: CUES, def: def, H: H, X: X, D2: D2, D3: D3, D4: D4, st: st, clamp: clamp, rnd: rnd, biq: biq, env: env,
-    voice: voice, osc: osc, noise: noise, trem: trem, metal: metal, fmBell: fmBell, blade: blade, iron: iron, great: great, S: S, M: M,
+    voice: voice, osc: osc, noise: noise, trem: trem, metal: metal, fmBell: fmBell, blade: blade, iron: iron, great: great, S: S, M: M, dip: dip, lpTo: lpTo,
+    graph: function () { return ready ? { mus: musBus, sfx: sfxBus, loud: loud, hall: revIn } : null; },      // for src/audio/impact.js
     cg: cg, cf: cf, cbus: cbus, cosc: cosc, cnoise: cnoise, clfo: clfo, cseq: cseq, grit: grit, mono: mono, mnote: mnote,
     ctx: function () { return ctx; }, white: function () { return white; }, brown: function () { return brown; },
     level: function () { return inten; }

@@ -30,7 +30,7 @@
     kiln:     ['iron', 'iron', 'embers'], feast:   ['wood', 'steel', 'cups'],  stage: ['wood', 'wire', 'boards'],
     1: ['stone', 'bell', 'hum'], 2: ['wet', 'wet', 'wave'], 3: ['wood', 'shears', 'paper'], 4: ['water', 'glass', 'wave'], 5: ['iron', 'bell', 'hum'],
     6: ['wood', 'wire', 'boards'], 7: ['marble', 'glass', 'panes'], 8: ['ash', 'bone', 'drum'], 9: ['grass', 'steel', 'wind'], 10: ['marble', 'glass', 'cups'],
-    11: ['wood', 'bell', 'wind'], 12: ['grit', 'steel', 'paper']
+    11: ['wood', 'bell', 'beam'], 12: ['grit', 'steel', 'pencil']
   };
   var here = null, spot = null;
   function place(id) { here = id === undefined || id === null ? null : String(id); spot = here && Object.prototype.hasOwnProperty.call(PLACES, here) ? PLACES[here] : null; }
@@ -93,6 +93,13 @@
     boards: function (v, t, w) { for (var k = 0; k < 3; k++) thud(v, t + 0.08 + k * 0.09, 150 - k * 14, 95, 0.12, (0.5 - k * 0.13) * w); osc(v, 'sawtooth', 240, t + 0.2, 0.32, 0.06 * w, { f1: 330, a: 0.1 }); },
     paper: function (v, t, w) { noise(v, t + 0.06, 0.4, 0.9 * w, { ft: 'bandpass', f: 3000, f1: 1700, q: 1.3, a: 0.04, d: trem(v, t + 0.06, 47, 0.45, 0.48) }); },
     panes: function (v, t, w) { for (var k = 0, f; k < 8; k++) { f = 2100 + rnd() * 3200; osc(v, 'sine', f, t + 0.05 + k * k * 0.009 + rnd() * 0.03, 0.09 + rnd() * 0.12, 0.17 * w, { a: 0.0015 }); } },
+    beam: function (v, t, w) {                             // the whole length of it gives, and groans, and comes back
+      thud(v, t + 0.07, 96, 58, 0.5, 0.8 * w); osc(v, 'sawtooth', 116, t + 0.12, 0.7, 0.13 * w, { a: 0.15, f1: 92 }); noise(v, t + 0.12, 0.7, 0.9 * w, { ft: 'bandpass', f: 420, f1: 300, q: 7, a: 0.12, d: trem(v, t + 0.12, 17, 0.75, 0.48) });
+    },
+    pencil: function (v, t, w) {                           // the lead snaps, and it goes on drawing
+      edge(v, t + 0.07, 1.3 * w, 2400); knock(v, t + 0.07, 900, 600, 0.05, 0.6 * w);
+      for (var k = 0; k < 3; k++) air(v, t + 0.17 + k * 0.13, 0.11, 0.9 * w, k & 1 ? 3400 : 2300, k & 1 ? 2300 : 3400, 1.8, 0.03);
+    },
     drum: function (v, t, w) { thud(v, t + 0.14, 74, 48, 0.4, 0.8 * w); thud(v, t + 0.32, 66, 44, 0.45, 0.55 * w); knock(v, t + 0.14, 150, 96, 0.2, 0.35 * w); }
   };
   function answer(v, t, w) { if (spot && w > 0.05) ANSWER[spot[2]](v, t, w); }
@@ -281,7 +288,7 @@
 
   // The fire, the title and the end have floors of their own: a cue that belongs to none of the fights takes the place away.
   var music = A.music;
-  A.music = function (name, fade) { if (typeof name === 'string' && !/^(altar|room_|boss)/.test(name)) place(null); return music(name, fade); };
+  A.music = function (name, fade) { if (typeof name === 'string' && !/^(altar|room_|boss|hunt)/.test(name)) place(null); return music(name, fade); };
 
   A.place = place;                                         // (id|null)  safe before init()
   A._fight = { TAKES: TAKES, PLACES: PLACES, force: function (k) { forced = k; }, heat: function () { return heat; }, here: function () { return here; }, last: last };
